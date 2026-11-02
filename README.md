@@ -117,6 +117,21 @@
       另一年代的演示（调 1.26 prelude 没有的 native、SetProduce 少给参数），
       语法层照收、类型层如实报 23 条。`w3cli jass <file> --game <安装目录>`
       按引擎装载顺序拼前奏（.j 配 common.j+Blizzard.j，.ai 配 common.j+common.ai）
+- [x] **M4 第三刀：AST 解释器**（新 crate w3jassvm，依赖仅 w3jass）：装载 →
+      全局初始化 → 按名调入口函数。**确定性**（handle 顺序分配、无哈希迭代
+      参与执行——同脚本同结果，锁步录像的前提）与**有界性**（燃料预算 5000 万，
+      每语句/调用各耗 1，对抗脚本死循环只得 `OutOfFuel`，挂不死服务器）是
+      写进 crate 文档的两条纪律。语义对齐 1.26 运行时：int 32 位回绕、int
+      除零/数组越界（0..=8191）报错、**错型返回零化**（return bug 修复语义，
+      与类型检查层"返回不查"的决定配套）、and/or 短路、`debug` 语句不执行。
+      native 注册表从 common.j/common.ai 签名自动生成，未实现者按返回类型给
+      零值桩；真实现先补纯转换（R2S 固定 3 位小数、S2I 的 atoi 前缀语义）、
+      creator 型（CreateTimer/CreateGroup/… 每调一新柄）、Player（稳定柄
+      0x10000001 起，脚本里按柄比较天然正确）。**验收 = 官方语料装载执行**：
+      [common.j+Blizzard.j] 580 全局初始化 + `InitBlizzardGlobals` +
+      `InitBlizzard`（深水初始化链）零错误，双跑全局快照逐值相同；
+      [common.j+common.ai] 636 全局零错误。`w3cli jass <file> --game <目录>
+      --run InitBlizzardGlobals` 可复现（顺带打印原生调用 top 榜）
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -141,6 +156,7 @@ cargo run -p w3cli -- map obj-data "testdata/DotA v6.83d.w3x" --file war3map.w3a
 cargo run -p w3cli -- jass testdata/WarcraftIIIFrozenThrone/war3.mpq --name Scripts/common.j  # JASS 解析+统计（791 native）
 cargo run -p w3cli -- jass 某地图.w3x                          # 地图主脚本 war3map.j 诊断
 cargo run -p w3cli -- jass 某地图.w3x --game testdata/WarcraftIIIFrozenThrone   # + 类型检查（自动拼 prelude）
+cargo run -p w3cli -- jass 某地图.w3x --game testdata/WarcraftIIIFrozenThrone --run main   # + 装载执行（全局初始化后调 main）
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x"            # 底表×修改表合并总览
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x" --id Aamk   # 属性加成逐字段：基值 → 修改值
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                       # 俯视图 PNG → .w3cli-out/render.png

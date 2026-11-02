@@ -1,0 +1,177 @@
+//! native 注册表：签名驱动默认桩 + 少量真实现。
+//!
+//! 注册表由 common.j / common.ai 的 native 声明自动生成（签名 = 返回 Kind），
+//! 未实现的 native 按返回类型给零值——引擎里 native 永远存在且不缺席，
+//! 桩的意义是让"还没接真行为"与"行为就是返回默认"在脚本视角不可区分。
+//! 真实现清单逐步扩充（先纯函数与 creator：初始化语料的实际调用面）。
+
+use std::collections::HashMap;
+
+use crate::value::{Handle, Kind, Value, PLAYER_BASE};
+
+/// 返回 None = 注册表里没这个 native（未声明/拼写错——交给解释器报错）
+pub type NativeResult = Option<Value>;
+
+/// creator 型 native：每次调用分配新 handle。名字表即清单——引擎语义就是
+/// "每次调用产出新句柄"，先覆盖初始化语料实际触达的，其余按需补
+const CREATORS: &[&str] = &[
+    "CreateTimer",
+    "CreateGroup",
+    "CreateForce",
+    "CreateRegion",
+    "CreateTrigger",
+    "CreateSound",
+    "CreateSoundFromLabel",
+    "CreateCameraSetup",
+    "CreateQuest",
+    "CreateMultiboard",
+    "CreateLeaderboard",
+    "CreateTextTag",
+    "CreateImage",
+    "CreateFogModifierRect",
+    "CreateFogModifierRadius",
+    "Location",
+    "Rect",
+    "Filter",
+    "Condition",
+];
+
+pub struct NativeTable {
+    /// native 名 → 返回 Kind（来自解析出的声明签名）
+    rets: HashMap<String, Kind>,
+    /// 调用计数（观测：脚本到底用了哪些 native、用了多少）
+    pub counts: HashMap<String, u64>,
+}
+
+impl NativeTable {
+    pub fn new() -> Self {
+        Self {
+            rets: HashMap::new(),
+            counts: HashMap::new(),
+        }
+    }
+
+    /// 注册一条 native 签名（重复注册以先到为准——引擎装载顺序同理）
+    pub fn register(&mut self, name: &str, ret: Kind) {
+        self.rets.entry(name.to_string()).or_insert(ret);
+    }
+
+    pub fn contains(&self, name: &str) -> bool {
+        self.rets.contains_key(name)
+    }
+
+    /// 调用。`alloc` 是常规 handle 分配器（creator 用）；玩家柄不占常规空间
+    pub fn call(&mut self, name: &str, args: &[Value], alloc: &mut u32) -> NativeResult {
+        let ret = *self.rets.get(name)?;
+        *self.counts.entry(name.to_string()).or_insert(0) += 1;
+        match name {
+            // —— 纯转换：引擎语义逐条对齐 ——
+            "I2R" => Some(Value::Real(get_real(&args[0]))),
+            "R2I" => Some(Value::Int(get_real(&args[0]) as i32)),
+            "S2I" => Some(Value::Int(prefix_int(get_str(&args[0])))),
+            "S2R" => Some(Value::Real(prefix_real(get_str(&args[0])))),
+            "I2S" => Some(Value::Str(get_int(&args[0]).to_string().into())),
+            // 引擎 R2S 固定 3 位小数（"1.000"）
+            "R2S" => Some(Value::Str(format!("{:.3}", get_real(&args[0])).into())),
+            // R2SW(real, width, precision)：宽度右对齐
+            "R2SW" => {
+                let (r, w, p) = (get_real(&args[0]), get_int(&args[1]), get_int(&args[2]));
+                Some(Value::Str(
+                    format!("{:>w$.p$}", r, w = w.max(0) as usize, p = p.max(0) as usize).into(),
+                ))
+            }
+            "B2S" => Some(Value::Str(
+                if get_bool(&args[0]) { "true" } else { "false" }.into(),
+            )),
+            "GetHandleId" => Some(Value::Int(match &args[0] {
+                Value::Handle(h) => h.0 as i32,
+                _ => 0,
+            })),
+            // —— Player：稳定柄（脚本里按柄比较/做字典键都依赖确定性）——
+            "Player" => Some(Value::Handle(Handle(
+                PLAYER_BASE + get_int(&args[0]).max(0) as u32,
+            ))),
+            _ if CREATORS.contains(&name) => {
+                *alloc += 1;
+                Some(Value::Handle(Handle(*alloc)))
+            }
+            // —— 其余：签名驱动零值桩 ——
+            _ => Some(ret.default()),
+        }
+    }
+}
+
+impl Default for NativeTable {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// native 实现侧的取参助手：类型检查已过的脚本不会走错型，
+// 但解释器要能安全面对任何输入（含绕过类型检查的调用路径）——错型一律取零值
+fn get_int(v: &Value) -> i32 {
+    match v {
+        Value::Int(i) => *i,
+        _ => 0,
+    }
+}
+
+fn get_real(v: &Value) -> f32 {
+    match v {
+        Value::Real(r) => *r,
+        Value::Int(i) => *i as f32,
+        _ => 0.0,
+    }
+}
+
+fn get_bool(v: &Value) -> bool {
+    matches!(v, Value::Bool(true))
+}
+
+fn get_str(v: &Value) -> &str {
+    match v {
+        Value::Str(s) => s,
+        _ => "",
+    }
+}
+
+/// C atoi 风格：前导数字（可带符号/小数部分忽略），无数字则 0
+fn prefix_int(s: &str) -> i32 {
+    let t = s.trim_start();
+    let bytes = t.as_bytes();
+    let mut i = 0;
+    if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
+        i += 1;
+    }
+    let start = i;
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i == start {
+        return 0;
+    }
+    t[..i].parse().unwrap_or(0)
+}
+
+/// C atof 风格前缀解析，失败 0.0
+fn prefix_real(s: &str) -> f32 {
+    let t = s.trim_start();
+    let bytes = t.as_bytes();
+    let mut i = 0;
+    if i < bytes.len() && (bytes[i] == b'+' || bytes[i] == b'-') {
+        i += 1;
+    }
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i < bytes.len() && bytes[i] == b'.' {
+        i += 1;
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            i += 1;
+        }
+    }
+    if i == 0 {
+        return 0.0;
+    }
+    t[..i].parse().unwrap_or(0.0)
+}

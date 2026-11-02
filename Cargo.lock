@@ -4183,6 +4183,7 @@ dependencies = [
  "tokio",
  "w3formats",
  "w3jass",
+ "w3jassvm",
  "w3map",
  "w3mpq",
  "w3net",
@@ -4206,6 +4207,14 @@ dependencies = [
 name = "w3jass"
 version = "0.1.0"
 dependencies = [
+ "w3mpq",
+]
+
+[[package]]
+name = "w3jassvm"
+version = "0.1.0"
+dependencies = [
+ "w3jass",
  "w3mpq",
 ]
 

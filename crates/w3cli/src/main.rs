@@ -78,6 +78,10 @@ enum Command {
         /// 每地块像素数（8 → 128×128 的地图得 1024²）
         #[arg(long, default_value_t = 8)]
         px_per_tile: u32,
+        /// 游戏安装目录：给出则铺真地形贴图（Terrain.slk + 地形 BLP），
+        /// 缺图的地表自动回退程序配色
+        #[arg(long)]
+        game: Option<PathBuf>,
     },
     /// 无头渲染：跑一局并把指定 tick 的画面写成 PNG 序列（无需 GPU/窗口）
     Render {
@@ -163,6 +167,10 @@ enum Command {
         /// .ai 配 common.j+common.ai；缺省只做语法层）
         #[arg(long)]
         game: Option<PathBuf>,
+        /// 装载后执行的入口函数（--game 时生效：先全局初始化，再调它；
+        /// 如 InitBlizzardGlobals / war3map.j 的 main）
+        #[arg(long, requires = "game")]
+        run: Option<String>,
     },
 }
 
@@ -229,6 +237,13 @@ enum MpqCmd {
         #[arg(short, long)]
         out: Option<PathBuf>,
     },
+    /// BLP 贴图 → PNG（看一眼 MPQ 里的贴图长什么样）
+    Blp {
+        archive: PathBuf,
+        name: String,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
 }
 
 fn main() {
@@ -245,6 +260,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             MpqCmd::List { archive, blocks } => list(&archive, blocks),
             MpqCmd::Extract { archive, name, out } => extract(&archive, &name, out),
             MpqCmd::Unpack { archive, out } => unpack(&archive, out),
+            MpqCmd::Blp { archive, name, out } => blp_to_png(&archive, &name, out),
         },
         Command::Map { cmd } => match cmd {
             MapCmd::Load { archive } => map_load(&archive),
@@ -325,17 +341,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             ids,
             top,
         } => objdata_run(&game, &map, &kind, &ids, top),
-        Command::Jass { path, name, game } => jass_run(&path, &name, game.as_deref()),
+        Command::Jass {
+            path,
+            name,
+            game,
+            run,
+        } => jass_run(&path, &name, game.as_deref(), run.as_deref()),
     }
 }
 
 /// JASS 脚本检查（w3jass 前端）：.j/.ai 直接读；归档则按名取成员（默认 war3map.j）。
 /// 有诊断逐条打印（pjass 风格 行号+消息），全净则打印语料统计。
-/// `--game` 给出时再做类型检查：按引擎装载顺序拼前奏后整体过 checker
+/// `--game` 给出时再做类型检查并装载执行（全局初始化 + 可选 `--run` 入口）
 fn jass_run(
     path: &Path,
     name: &str,
     game: Option<&Path>,
+    run: Option<&str>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let is_file = path
         .extension()
@@ -397,6 +419,27 @@ fn jass_run(
         let diags = w3jass::check(&unit);
         if diags.is_empty() {
             println!("类型检查通过（{used} 个前奏 + 目标）");
+            // 装载执行：引擎行为 = 先全局初始化，再按需调入口函数
+            let mut it = w3jassvm::Interp::new();
+            it.load(&unit);
+            it.init_globals()
+                .map_err(|e| format!("全局初始化失败：{e}"))?;
+            println!(
+                "全局初始化完成：{} 个全局，原生调用 {} 次，燃料余 {}",
+                it.stats().globals_init,
+                it.stats().native_calls,
+                it.fuel_remaining()
+            );
+            if let Some(entry) = run {
+                it.call(entry)
+                    .map_err(|e| format!("执行 {entry} 失败：{e}"))?;
+                println!("执行 {entry} 完毕，燃料余 {}", it.fuel_remaining());
+            }
+            let top = it.top_natives(8);
+            if !top.is_empty() {
+                let fmt: Vec<String> = top.iter().map(|(n, c)| format!("{n}×{c}")).collect();
+                println!("原生 top：{}", fmt.join("  "));
+            }
         } else {
             let label = if is_file {
                 path.display().to_string()
@@ -409,6 +452,38 @@ fn jass_run(
             return Err(format!("{} 条语义诊断", diags.len()).into());
         }
     }
+    Ok(())
+}
+
+/// BLP → PNG：抽出来、解码 mip0、落盘。看美术资产最短路径
+fn blp_to_png(
+    archive: &Path,
+    name: &str,
+    out: Option<PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(archive)?;
+    let bytes = arc.read_file(name)?;
+    let tex = w3formats::blp::Blp::parse(&bytes)?.decode(0)?;
+    let out = out.unwrap_or_else(|| {
+        PathBuf::from(".w3cli-out").join(format!(
+            "{}.png",
+            name.rsplit(['\\', '/'])
+                .next()
+                .unwrap_or("blp")
+                .trim_end_matches(".blp")
+        ))
+    });
+    println!(
+        "{name}: {}×{} {} → {}",
+        tex.width,
+        tex.height,
+        match w3formats::blp::Blp::parse(&bytes)?.storage {
+            w3formats::blp::BlpStorage::Jpeg => "JPEG",
+            w3formats::blp::BlpStorage::Palette => "调色板",
+        },
+        out.display()
+    );
+    write_png(&out, tex.width, tex.height, &tex.rgba)?;
     Ok(())
 }
 

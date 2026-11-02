@@ -150,7 +150,9 @@ war3rs/
 │  ├─ w3objdata/         # 对象数据系统：解析、合并
 │  ├─ w3jass/            # JASS 编译前端（已实现 ✅ 词法/语法/AST/类型检查，零依赖；
 │  │                     #   验收 = 官方 Scripts 语料零诊断 + 统计锁定，语义参考 pjass）
-│  ├─ w3jassvm/          # VM、字节码、handle 系统、native 注册表
+│  ├─ w3jassvm/          # JASS 虚拟机（已实现 ✅ AST 解释器先行：确定性 + 燃料预算；
+│  │                     #   native 注册表从 common.j 签名生成，零值桩→真实现渐进；
+│  │                     #   字节码是后续优化，接口不变）
 │  ├─ w3sim/             # ★ 模拟核心 + 迷雾可见性网格
 │  ├─ w3proto/           # 线格式：命令/快照/事件/量化（两端共享，无 I/O）
 │  ├─ w3server/          # 会话、调度、可见性过滤、命令校验、录像、重连
@@ -229,6 +231,20 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
   诊断；demo.ai 是另一年代的演示（调 1.26 prelude 没有的 native、SetProduce 少给
   参数），语法层照收、类型层如实报错——不进类型检查语料。`--game` 给出时 CLI
   自动拼前奏做整体检查。
+- **AST 解释器已落地**（w3jassvm crate，字节码是后续优化、接口不变）：装载 →
+  全局初始化 → 按名调入口。两条写进 crate 文档的纪律——**确定性**（handle
+  顺序分配、无哈希迭代参与执行；同脚本同结果，锁步录像的前提）与**有界性**
+  （燃料预算 5000 万，对抗脚本死循环只得 `OutOfFuel`，挂不死服务器——这是
+  服务器跑不可信脚本的安全属性，不是性能选项）。运行时语义对齐 1.26：int
+  32 位回绕、int 除零/数组越界（0..=8191）运行时错误、**错型返回零化**
+  （return bug 修复语义，与类型检查层"返回不查"的决定配套：int→real 真转、
+  其余错型给签名零值）、and/or 短路、`debug` 语句不执行。native 注册表从
+  common.j/common.ai 声明签名自动生成（未实现者按返回类型零值桩），真实现
+  渐进：纯转换（R2S 固定 3 位小数、S2I 的 atoi 前缀）、creator 型、Player
+  稳定柄（0x10000001 起）。**验收 = 官方语料装载执行**：[common.j+Blizzard.j]
+  580 全局 + `InitBlizzardGlobals` + `InitBlizzard` 零错误且双跑快照逐值相同；
+  [common.j+common.ai] 636 全局零错误。`w3cli jass --game <目录> --run <函数>`
+  即时执行（打印原生调用 top 榜）。
 - **★ 同步/本地 native 路由**（服务端权威下的核心新设计）：
   - **同步类**（创建单位、伤害、移动指令、计时器、触发注册…）：服务器执行，产出状态；
   - **本地类**（UI/FrameAPI、本地音效、显示文本给单玩家、GetLocalPlayer 分支）：**转为客户端定向事件**下发。社区逆向的 desync 规则文档就是这张分类表，直接照抄语义；
@@ -344,7 +360,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
 | **M1** 资产链 | BLP/MDX/地形渲染（单机 viewer，Bevy） | 官方对战地图可漫游查看 |
 | **M2** 全格式 ✅ | 全部地图段解析+黄金快照、objdata 合并。**地图段解析已收官（10 格式：w3i/w3e/wpm/wts/doo/shd/w3o/mmp/w3r/imp，DotA 6.83d 真图验证）；整图装载 API 已就绪（w3map：`Map::load` 17 段聚合 + LoadReport 三态清单 + tile_of/pathing_cell_of/is_walkable/z_at 坐标助手）；objdata 合并已收官（w3objdata：SLK 解析器 + `GameData` 四档级联 war3→war3x→War3Patch→War3xLocal 后开覆盖 + 合并引擎，解析链 = w3o 字段 4CC → 元数据 SLK 行键 → 底表行 parent → 列 field[+等级]，repeat≥1 才加级数后缀、type 决定转型）**。实战发现：doo 为 7/11 混合布局；shd 与 wpm 同分辨率；w3a 修改表 39k 条字段（法术书机制）；**元数据列语义：行键=字段 4CC、field 列=底表列名、index 列只对 Profile 有意义**；**DotA 1364 个标准段技能修改里 1361 个是自定义 A0xx 平铺**（引擎对未知原版 id 建默认对象，孤儿是实态非 bug）；标准段 new id 恒为零；**w3b=可破坏物/w3d=装饰物/w3h=buff**（bhps∈DestructableMetaData 实证）；DoodadMetaData 的 slk 列写 "DoodadData"；**6.83d 归档无 Units.doo/w3u/w3t/w3r/imp**（保护图，全由脚本生成 → M4 是 DotA 实体数据唯一来源）；余量（按需）：Profile/Misc TXT 字段（名称/提示文本） | 完整静态场景 + 结构化 dump |
 | **M3** ★C/S 骨架 ✅ | w3server tick 循环 + w3proto + 客户端渲染快照；自制单路 3v3 简化图；迷雾过滤；自有录像。**已就绪：w3proto 线格式（20Hz/i16 量化/防截断防巨包/全量+增量双形态）→ w3sim 确定性模拟（决策执行两拍、同 tick 伤害同时结算、id 序遍历即规范、FNV-1a 逐 tick 哈希）→ w3server 会话（所有权校验、id 为键的可见性台账、事件脱敏、录像=命令流）→ w3net 传输（长度前缀 TCP、槽位分配、有界下发、命令定序）→ 增量快照（静止 tick 不发包、丢帧后关键帧自愈，实测省 66% 带宽）。泄漏测试：几何 oracle + 事件负载 id 白名单 + 增量重建一致性 + 隐藏实体 17B 记录金丝雀 + 录像逐 tick 重放** → 录像落盘（w3replay：W3RP v1 命令流 + 哈希检查点，`w3cli replay` 重放并把分叉钉到具体 tick，服务端终局自动写盘）。客户端输入（`w3render::input`：纯几何点选 + 右键攻击/移动 + 空格停止，选中圆盘/落点涟漪/HUD 三处即时反馈）与命令回执（`ServerMsg::Rejected` 原因码下发，被拒不再表现为"点了没反应"）。**收官三件：迷雾残影（v1.2，建筑"最后所见"冻结 + 雾中实况字节金丝雀）；隐身/真视（v1.3，影袭者永隐 + 古树真视 + UnseenTarget 同码目标闸，哈希纳入隐身位）；单位美术（BLP1 解码（JPEG 变体 = 共享表区 + 每 mip 自带帧头）+ `--art` MPQ 级联抽图标 + raster/bevy 共用美术表，无图回退色块）** | 两客户端连一台服务器打完一局（**无头真客户端已通**：6 客户端真 TCP 打到 GameOver，同队视图逐帧一致、硬拒绝为零）；泄漏测试绿 |
-| **M4** JASS | 编译器+VM+核心 native（以 6.83d 实际调用集为准）+ 同步/本地路由。**前端已落地两刀**：①词法/语法/AST（零依赖，pjass 优先级与 1.26 方言，官方语料零诊断全过且统计锁定）；②类型检查（`w3jass::check`，pjass 语义 + war3 分歧点：返回表达式不查类型——Blizzard.j:5042/5231 铁证；[common.j+Blizzard.j]、[common.j+common.ai] 编译单元零语义诊断；demo.ai 过时如实报错）。`w3cli jass [--game 安装目录]` 即时检查。**已证实的坑**：6.83d 保护图哈希表里根本没有 war3map.j 名字（全表扫描实证，1296/1298 块文件名加密），脚本抽取另立研究线（密钥恢复/社区名单），当前语料 = 官方 Scripts。下一刀：AST 解释器/字节码 | **6.83d 可载入并完成模式选择/出兵**；覆盖率报告以 6.83d 为基准 |
+| **M4** JASS | 编译器+VM+核心 native（以 6.83d 实际调用集为准）+ 同步/本地路由。**已落地三刀**：①词法/语法/AST（零依赖，pjass 优先级与 1.26 方言，官方语料零诊断全过且统计锁定）；②类型检查（`w3jass::check`，pjass 语义 + war3 分歧点：返回表达式不查类型——Blizzard.j:5042/5231 铁证；[common.j+Blizzard.j]、[common.j+common.ai] 编译单元零语义诊断；demo.ai 过时如实报错）；③AST 解释器（w3jassvm：确定性 + 燃料预算，错型返回零化，native 注册表从签名生成 + 零值桩；官方语料装载执行零错误、双跑快照逐值相同）。`w3cli jass [--game 安装目录] [--run 函数]` 即时检查/执行。**已证实的坑**：6.83d 保护图哈希表里根本没有 war3map.j 名字（全表扫描实证，1296/1298 块文件名加密），脚本抽取另立研究线（密钥恢复/社区名单），当前语料 = 官方 Scripts。下一刀：触发器/计时器语义 + 同步 native 真实现 | **6.83d 可载入并完成模式选择/出兵**；覆盖率报告以 6.83d 为基准 |
 | **M5** ★DotA 可玩 | 技能/buff/物品/幻象/伤害类型全语义、真视迷雾、寻路挤兑 parity | **DoD：10 人 + 观察位打完一整局 6.83d**；命令延迟 ≤150ms；泄漏测试绿；录像可回放 |
 | **M6** 运营面 | 断线重连（DotA 痛点）、观战延迟流、6.83d 录像库回归、desync 工具 | 掉线重连恢复对局；录像库批量回放不 desync |
 | **M7** 生态（可选） | 其他地图 native 补全、melee 系统、fdf UI、Lua、多局托管/大厅 | 按需 |
