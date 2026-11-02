@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  # 与 rust-toolchain.toml 一致；CI 里显式声明便于日志比对
+  RUST_VERSION: "1.96.0"
+
+jobs:
+  # 1) 纪律检查：格式 + clippy（含 clippy.toml 里的确定性红线）
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: 格式
+        run: cargo fmt --all --check
+      - name: clippy（警告即错误）
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+  # 2) 测试：testdata/ 不入库，真图用例会自动跳过
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: Swatinem/rust-cache@v2
+      - name: 全量测试
+        run: cargo test --workspace
+      - name: 泄漏自检与带宽指标（实跑一局）
+        run: cargo run --release -p w3cli -- sim
+
+  # 3) 构建图守门：客户端构建必须不含模拟核心（反开图的地基）
+  client-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: Swatinem/rust-cache@v2
+      - name: 客户端路径不链接 w3sim/w3server
+        run: |
+          cargo build -p w3net --no-default-features
+          if cargo tree -p w3net --no-default-features -e normal | grep -E "w3sim|w3server"; then
+            echo "::error::客户端构建链接了模拟核心 —— 反开图的物理隔离被破坏"
+            exit 1
+          fi
+      - name: 服务端路径必须链接模拟核心（对照组）
+        run: cargo tree -p w3net -e normal | grep -q w3sim

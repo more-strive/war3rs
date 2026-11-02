@@ -94,7 +94,9 @@ async fn garbage_first_frame_is_rejected() {
     let (addr, stats, h) = start(50).await;
     let mut raw = TcpStream::connect(addr).await.unwrap();
     let junk = vec![0xEEu8; 8];
-    raw.write_all(&(junk.len() as u32).to_le_bytes()).await.unwrap();
+    raw.write_all(&(junk.len() as u32).to_le_bytes())
+        .await
+        .unwrap();
     raw.write_all(&junk).await.unwrap();
     let mut buf = [0u8; 1];
     assert_eq!(raw.read(&mut buf).await.unwrap_or(0), 0);
@@ -216,12 +218,12 @@ async fn six_clients_play_a_full_match_over_tcp() {
         }
         // 决策：按自己视图，每 20 tick 一次（与服务器机器人同节奏）
         for i in 0..SLOT_COUNT {
-            let team = (players[i] / 3) as u8;
+            let team = players[i] / 3;
             if team != 0 {
                 continue; // 东队挂机，对局才有明确走向
             }
             let tick = views[i].tick;
-            if tick == sent_at[i] || tick % 20 != 0 {
+            if tick == sent_at[i] || !tick.is_multiple_of(20) {
                 continue;
             }
             if let Some(o) = push_orders(&views[i], heroes[i], team) {
@@ -243,8 +245,7 @@ async fn six_clients_play_a_full_match_over_tcp() {
         views[0].keyframes
     );
     assert_eq!(
-        winner_seen,
-        SLOT_COUNT,
+        winner_seen, SLOT_COUNT,
         "六个客户端都应收到 GameOver（实际 {winner_seen}；{} tick 后超时）",
         views[0].tick
     );
@@ -274,11 +275,7 @@ async fn six_clients_play_a_full_match_over_tcp() {
     assert!(frames > 0);
 
     // 命令通道健康：机器人命令不该被拒（配额/seq/越权任一环节坏了都会红）
-    assert_eq!(
-        stats.get(&stats.rejected_cmds),
-        0,
-        "机器人命令不该被拒"
-    );
+    assert_eq!(stats.get(&stats.rejected_cmds), 0, "机器人命令不该被拒");
     assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64);
     h.abort();
-} 
+}

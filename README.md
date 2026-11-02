@@ -5,7 +5,7 @@
 
 架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
 
-## 当前状态：M0/M2 完成，M3 C/S 骨架 + 传输 + 增量快照就绪（待真客户端）
+## 当前状态：M0/M2 完成，M3 全链路打通（真客户端可打完一局，缺渲染层）
 
 - [x] **M0** 读取链路：纯 Rust MPQ v1（ADR-0001）+ w3cli，DotA 6.83d 真图验收通过
 - [x] **M2 地图段解析** w3formats 十个格式：`w3i` `w3e` `wpm` `wts` `doo` `shd` `w3o`
@@ -63,6 +63,8 @@
 
 ```powershell
 cargo test --workspace                                # 全部测试（含 MPQ 写读往返 + 真图 e2e + 泄漏三件套）
+cargo clippy --workspace --all-targets -- -D warnings  # CI 同款：含 clippy.toml 的确定性红线
+cargo fmt --all --check                                # CI 同款
 cargo run -p w3cli -- mpq info    "testdata/DotA v6.83d.w3x"
 cargo run -p w3cli -- mpq list    "testdata/DotA v6.83d.w3x"
 cargo run -p w3cli -- mpq extract "testdata/DotA v6.83d.w3x" war3mapMisc.txt -o out.txt

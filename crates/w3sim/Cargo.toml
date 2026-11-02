@@ -4,5 +4,8 @@ version.workspace = true
 edition.workspace = true
 description = "确定性模拟核心（服务器专用；单线程、无墙钟、无哈希遍历、浮点白名单纪律）"
 
+[lints]
+workspace = true
+
 [dependencies]
 w3proto = { path = "../w3proto" }

@@ -27,8 +27,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use w3proto::{
-    quant, Delta, EntityId, EntityKind, EntityState, GameEvent, PlayerId, ServerMsg, Snapshot, Tick,
-    TICK_RATE_HZ,
+    quant, Delta, EntityId, EntityKind, EntityState, GameEvent, PlayerId, ServerMsg, Snapshot,
+    Tick, TICK_RATE_HZ,
 };
 use w3sim::{def, Kind, SimEvent, World};
 
@@ -50,7 +50,6 @@ pub const APPLY_ERROR_KEEP: usize = 64;
 /// 每玩家每 tick 可生效的命令条数上限（64 条 × 20Hz = 1280/s，远超人类操作）。
 /// 没有这道闸，一个客户端在 50 ms 内塞几千条命令就能让 tick 超时
 pub const MAX_ORDERS_PER_TICK: usize = 64;
-
 
 /// 槽位：玩家 ↔ 队伍 ↔ 英雄（单路 3v3：槽位 0..=5，英雄 id = 槽位 + 3）
 #[derive(Debug, Clone, Copy)]
@@ -221,12 +220,7 @@ impl Match {
     /// - 应用顺序只由 `(player, seq)` 决定，与调用/到达顺序无关，
     ///   所以两个实例收到同一批命令的任何排列都会收敛到同一世界（可测：见
     ///   `submit_order_across_players_does_not_change_outcome`）。
-    pub fn submit_seq(
-        &mut self,
-        player: PlayerId,
-        seq: u64,
-        orders: &[SimOrder],
-    ) -> Vec<Reject> {
+    pub fn submit_seq(&mut self, player: PlayerId, seq: u64, orders: &[SimOrder]) -> Vec<Reject> {
         if self.slot_of(player).is_none() {
             return vec![Reject::NoSuchPlayer(player)];
         }
@@ -390,10 +384,8 @@ impl Match {
                     .collect()
             })
             .collect();
-        let events_of: Vec<Vec<GameEvent>> = pre
-            .iter()
-            .map(|vis| filter_events(&events, vis))
-            .collect();
+        let events_of: Vec<Vec<GameEvent>> =
+            pre.iter().map(|vis| filter_events(&events, vis)).collect();
 
         let roster: Vec<(PlayerId, usize)> = self
             .slots
@@ -411,7 +403,7 @@ impl Match {
                 .unwrap_or(true)
                 // 错峰：按玩家 id 偏移关键帧相位，避免 6 个玩家每 5 s 同时收全量
                 // 形成周期性突发（总量不变，峰值带宽降到 1/6）
-                || (tick + player as Tick) % KEYFRAME_INTERVAL == 0;
+                || (tick + player as Tick).is_multiple_of(KEYFRAME_INTERVAL);
 
             if keyframe {
                 self.needs_keyframe.insert(player, false);
@@ -654,7 +646,12 @@ fn entity_check(world: &World, team: u8, e: &EntityState, tick: Tick) -> Result<
 }
 
 /// 事件负载 id 白名单判定：`allowed` = 该玩家此刻合法已知的 id 集合
-fn event_check(ev: &GameEvent, team: u8, tick: Tick, allowed: &BTreeSet<EntityId>) -> Result<(), Leak> {
+fn event_check(
+    ev: &GameEvent,
+    team: u8,
+    tick: Tick,
+    allowed: &BTreeSet<EntityId>,
+) -> Result<(), Leak> {
     for id in event_ids(ev) {
         if id == UNKNOWN_ENTITY || allowed.contains(&id) {
             continue;
@@ -746,7 +743,6 @@ impl ViewAudit {
     }
 }
 
-
 /// 泄漏种类
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LeakKind {
@@ -788,7 +784,6 @@ impl std::fmt::Display for Leak {
         }
     }
 }
-
 
 /// 服务端机器人（无头对局/测试用；确定性：无随机，平局取 id 序靠前）
 pub mod bots {
@@ -1084,7 +1079,7 @@ mod tests {
         // 总量不变：每人每 KEYFRAME_INTERVAL 一帧（±1 帧相位差）
         let total: usize = burst.iter().map(|v| v.len()).sum();
         assert!(
-            total >= 6 * 2 - 6 && total <= 6 * 2 + 6,
+            (6 * 2 - 6..=6 * 2 + 6).contains(&total),
             "错峰不该改变关键帧总量，实际 {total}"
         );
     }
@@ -1206,13 +1201,7 @@ mod tests {
 
         let mut died: Vec<(EntityId, Option<EntityId>)> = Vec::new();
         for _ in 0..60 {
-            m.submit(
-                0,
-                &[SO::Attack {
-                    unit: 3,
-                    target: 4,
-                }],
-            );
+            m.submit(0, &[SO::Attack { unit: 3, target: 4 }]);
             m.tick();
             // 首帧关键帧、后续是增量：两种形态都要看
             for msg in m.drain(0) {
@@ -1316,4 +1305,3 @@ mod tests {
         );
     }
 }
-

@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 description = "对象数据合并：游戏 MPQ 的 SLK 底表 × 地图 w3o 修改表"
 
+[lints]
+workspace = true
+
 [dependencies]
 w3mpq = { path = "../w3mpq" }
 w3formats = { path = "../w3formats" }

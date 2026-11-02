@@ -17,7 +17,6 @@
 
 use std::collections::BTreeMap;
 
-
 /// 服务器 tick 频率（对齐原版手感的目标值，§5.6）
 pub const TICK_RATE_HZ: u32 = 20;
 
@@ -199,7 +198,6 @@ impl ClientView {
     }
 }
 
-
 /// 客户端 → 服务器
 #[derive(Debug, Clone, PartialEq)]
 pub enum ClientMsg {
@@ -222,9 +220,7 @@ pub enum ServerMsg {
     /// 全量关键帧（开局、重连、周期重同步）
     Snapshot(Snapshot),
     /// 对局结束（winner = 队伍号）
-    GameOver {
-        winner: u8,
-    },
+    GameOver { winner: u8 },
     /// 实体级增量（相对上一帧）
     Delta(Delta),
 }
@@ -389,53 +385,53 @@ fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
 
 impl ServerMsg {
     pub fn encode(&self) -> Vec<u8> {
-    let mut out = Vec::new();
-    match self {
-        ServerMsg::Welcome {
-            player,
-            tick_rate,
-            hero,
-        } => {
-            out.put(1);
-            out.put(*player);
-            out.put_u32(*tick_rate);
-            out.put_u32(*hero);
+        let mut out = Vec::new();
+        match self {
+            ServerMsg::Welcome {
+                player,
+                tick_rate,
+                hero,
+            } => {
+                out.put(1);
+                out.put(*player);
+                out.put_u32(*tick_rate);
+                out.put_u32(*hero);
+            }
+            ServerMsg::Snapshot(s) => {
+                out.put(2);
+                out.put_u32(s.tick);
+                out.put_u16(s.entities.len().min(u16::MAX as usize) as u16);
+                for e in &s.entities {
+                    put_entity(&mut out, e);
+                }
+                out.put_u16(s.events.len().min(u16::MAX as usize) as u16);
+                for e in &s.events {
+                    put_event(&mut out, e);
+                }
+            }
+            ServerMsg::GameOver { winner } => {
+                out.put(3);
+                out.put(*winner);
+            }
+            ServerMsg::Delta(d) => {
+                out.put(4);
+                out.put_u32(d.tick);
+                out.put_u16(d.removed.len().min(u16::MAX as usize) as u16);
+                for id in &d.removed {
+                    out.put_u32(*id);
+                }
+                out.put_u16(d.upsert.len().min(u16::MAX as usize) as u16);
+                for e in &d.upsert {
+                    put_entity(&mut out, e);
+                }
+                out.put_u16(d.events.len().min(u16::MAX as usize) as u16);
+                for e in &d.events {
+                    put_event(&mut out, e);
+                }
+            }
         }
-        ServerMsg::Snapshot(s) => {
-            out.put(2);
-            out.put_u32(s.tick);
-            out.put_u16(s.entities.len().min(u16::MAX as usize) as u16);
-            for e in &s.entities {
-                put_entity(&mut out, e);
-            }
-            out.put_u16(s.events.len().min(u16::MAX as usize) as u16);
-            for e in &s.events {
-                put_event(&mut out, e);
-            }
-        }
-        ServerMsg::GameOver { winner } => {
-            out.put(3);
-            out.put(*winner);
-        }
-        ServerMsg::Delta(d) => {
-            out.put(4);
-            out.put_u32(d.tick);
-            out.put_u16(d.removed.len().min(u16::MAX as usize) as u16);
-            for id in &d.removed {
-                out.put_u32(*id);
-            }
-            out.put_u16(d.upsert.len().min(u16::MAX as usize) as u16);
-            for e in &d.upsert {
-                put_entity(&mut out, e);
-            }
-            out.put_u16(d.events.len().min(u16::MAX as usize) as u16);
-            for e in &d.events {
-                put_event(&mut out, e);
-            }
-        }
+        out
     }
-    out
-}
 
     pub fn decode(data: &[u8]) -> Result<Self, ProtoError> {
         let mut c = Cur::new(data);

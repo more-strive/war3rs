@@ -1,0 +1,6 @@
+[toolchain]
+# 版本基线：stable（本仓库在 1.96.0 上验证，CI 显式钉 1.96.0 见 .github/workflows/ci.yml）。
+# 这里写 "stable" 而不是写死小版本 —— 写死会让 rustup 试图下载一个命名工具链，
+# 在离线/受限网络环境直接卡住；真正的门禁交给 CI（它跑不过就红）。
+channel = "stable"
+components = ["rustfmt", "clippy"]

@@ -18,8 +18,10 @@ fn full_match_no_leak_and_ends() {
     for (p, _) in &players {
         m.drain(*p); // 丢弃 Welcome
     }
-    let mut views: BTreeMap<u8, ViewAudit> =
-        players.iter().map(|(p, t)| (*p, ViewAudit::new(*t))).collect();
+    let mut views: BTreeMap<u8, ViewAudit> = players
+        .iter()
+        .map(|(p, t)| (*p, ViewAudit::new(*t)))
+        .collect();
 
     let mut ticks = 0u32;
     let mut frames = 0u64;

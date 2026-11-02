@@ -9,6 +9,9 @@ description = "传输层：长度前缀 TCP、会话槽位分配、20Hz 下发�
 default = ["server"]
 server = ["dep:w3server"]
 
+[lints]
+workspace = true
+
 [dependencies]
 w3proto = { path = "../w3proto" }
 w3server = { path = "../w3server", optional = true }

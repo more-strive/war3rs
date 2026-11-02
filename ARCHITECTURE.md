@@ -206,15 +206,16 @@ war3rt/
 
 ### 5.5 确定性规范（服务器内部纪律，机器强制）
 
-| 项 | 规定 |
-|---|---|
-| 浮点 | f32/f64 `+ - * / sqrt neg abs`（IEEE 精确）允许 |
-| 超越函数 | 禁 std sin/cos/pow/exp/log，统一 `libm` crate；clippy `disallowed-methods` 强制 |
-| 随机 | 唯一种子流（原版算法，待逆向确认）；禁 `rand` |
-| 容器 | BTreeMap/IndexMap；禁遍历哈希表 |
-| 时间 | 模拟内时间 = tick 计数，禁墙钟 |
-| 线程 | 模拟单线程；网络 I/O（tokio）与模拟线程分离，消息队列交接 |
-| 用途 | 录像=命令流；重连=快照恢复；回归=逐 tick 哈希；双实例互校可选 |
+| 项 | 规定 | 强制方式 |
+|---|---|---|
+| 浮点 | f32/f64 `+ - * / sqrt neg abs`（IEEE 精确）允许 | 无（默认放行） |
+| 超越函数 | 禁 std sin/cos/pow/exp/log 等 | **已机器强制**：`clippy.toml` 的 `disallowed-methods` + workspace `[lints.clippy] disallowed_methods = "deny"`，CI 跑 `clippy -D warnings` |
+| 随机 | 唯一种子流（原版算法，待逆向确认）；禁 `rand` | 约定 + 依赖审查 |
+| 容器 | BTreeMap/IndexMap；禁遍历哈希表 | 约定（review 关注点） |
+| 时间 | 模拟内时间 = tick 计数，禁墙钟 | 约定（`w3cli` 的墙钟只进报告） |
+| 线程 | 模拟单线程；网络 I/O（tokio）与模拟线程分离，消息队列交接 | 代码结构（`w3net::sim_loop` 只收 channel） |
+| 用途 | 录像=命令流；重连=快照恢复；回归=逐 tick 哈希；双实例互校可选 | 逐 tick 哈希已在测试里断言 |
+| 客户端隔离 | 客户端构建不得链接 `w3sim`/`w3server` | **已机器强制**：CI 的 `client-isolation` 作业断言 `cargo tree --no-default-features` 里没有模拟核心 |
 
 ### 5.6 网络：客户端—服务器协议（w3proto / w3server / w3net）
 

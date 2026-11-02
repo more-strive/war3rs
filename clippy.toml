@@ -1,0 +1,51 @@
+# clippy 配置：把 ARCHITECTURE §5.5 的确定性纪律变成机器检查
+#
+# 为什么禁超越函数：sin/cos/exp/ln/pow 的实现在不同 libm / 不同 CPU 上最后一位
+# 可能不同。模拟层一旦用了它们，"同输入同输出"就不再成立——录像重放会漂移、
+# 双实例互校会分叉、逐 tick 哈希失去意义。sqrt 是 IEEE-754 精确定义的，允许。
+#
+# 生效方式：workspace 里 `[lints.clippy] disallowed_methods = "deny"`，
+# 各 crate 用 `[lints] workspace = true` 继承。CI 里 `clippy -D warnings` 兜住。
+
+disallowed-methods = [
+  { path = "f32::sin", reason = "超越函数不跨平台一致：模拟层禁（ARCHITECTURE §5.5）" },
+  { path = "f32::cos", reason = "同上" },
+  { path = "f32::tan", reason = "同上" },
+  { path = "f32::asin", reason = "同上" },
+  { path = "f32::acos", reason = "同上" },
+  { path = "f32::atan", reason = "同上" },
+  { path = "f32::atan2", reason = "同上" },
+  { path = "f32::sinh", reason = "同上" },
+  { path = "f32::cosh", reason = "同上" },
+  { path = "f32::tanh", reason = "同上" },
+  { path = "f32::exp", reason = "同上" },
+  { path = "f32::exp2", reason = "同上" },
+  { path = "f32::ln", reason = "同上" },
+  { path = "f32::log", reason = "同上" },
+  { path = "f32::log2", reason = "同上" },
+  { path = "f32::log10", reason = "同上" },
+  { path = "f32::powf", reason = "同上（powi 亦走 libm，见下）" },
+  { path = "f32::powi", reason = "同上" },
+  { path = "f32::cbrt", reason = "同上" },
+  { path = "f32::hypot", reason = "同上" },
+  { path = "f64::sin", reason = "超越函数不跨平台一致：模拟层禁（ARCHITECTURE §5.5）" },
+  { path = "f64::cos", reason = "同上" },
+  { path = "f64::tan", reason = "同上" },
+  { path = "f64::asin", reason = "同上" },
+  { path = "f64::acos", reason = "同上" },
+  { path = "f64::atan", reason = "同上" },
+  { path = "f64::atan2", reason = "同上" },
+  { path = "f64::sinh", reason = "同上" },
+  { path = "f64::cosh", reason = "同上" },
+  { path = "f64::tanh", reason = "同上" },
+  { path = "f64::exp", reason = "同上" },
+  { path = "f64::exp2", reason = "同上" },
+  { path = "f64::ln", reason = "同上" },
+  { path = "f64::log", reason = "同上" },
+  { path = "f64::log2", reason = "同上" },
+  { path = "f64::log10", reason = "同上" },
+  { path = "f64::powf", reason = "同上" },
+  { path = "f64::powi", reason = "同上" },
+  { path = "f64::cbrt", reason = "同上" },
+  { path = "f64::hypot", reason = "同上" },
+]

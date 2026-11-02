@@ -173,7 +173,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             name,
             watch,
             seconds,
-        } => client_run(&addr, &name, watch, seconds).map_err(Into::into),
+        } => client_run(&addr, &name, watch, seconds),
         Command::Objdata {
             game,
             map,
@@ -891,7 +891,7 @@ fn client_run(
             }
 
             // 决策：每 20 tick 一次（与服务器机器人同节奏），只用自己的视图
-            if !watch && view.tick != last_send && view.tick % 20 == 0 {
+            if !watch && view.tick != last_send && view.tick.is_multiple_of(20) {
                 if let Some(o) = bot_order(&view, c.hero, team) {
                     last_send = view.tick;
                     if c.send_orders(view.tick, &[o]).await.is_ok() {
@@ -957,7 +957,10 @@ fn dump_view(view: &w3proto::ClientView) {
         *counts.entry((e.team, k)).or_insert(0usize) += 1;
     }
     for ((team, k), n) in &counts {
-        println!("           {}队 {k} × {n}", if *team == 0 { "西" } else { "东" });
+        println!(
+            "           {}队 {k} × {n}",
+            if *team == 0 { "西" } else { "东" }
+        );
     }
 }
 
@@ -1011,7 +1014,7 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
                 if matches!(&msg, ServerMsg::Snapshot(_)) {
                     kf_tick += n;
                     kf_tick_unstaggered += n;
-                } else if tick_now % w3server::KEYFRAME_INTERVAL == 0 {
+                } else if tick_now.is_multiple_of(w3server::KEYFRAME_INTERVAL) {
                     // 未错峰相位：这个 tick 六人本该同时收全量
                     kf_tick_unstaggered += 6 + 17 * m.visible_state(*team).len() as u64;
                 }
@@ -1020,7 +1023,10 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
                         keyframes += 1;
                         entity_sum += s.entities.len() as u64;
                         event_sum += s.events.len() as u64;
-                        died_sum += s.events.iter().filter(|e| matches!(e, GameEvent::Died { .. }))
+                        died_sum += s
+                            .events
+                            .iter()
+                            .filter(|e| matches!(e, GameEvent::Died { .. }))
                             .count() as u64;
                         view.apply_snapshot(m.world(), &pre[*team as usize], s)
                             .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
@@ -1030,7 +1036,10 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
                     ServerMsg::Delta(d) => {
                         deltas += 1;
                         event_sum += d.events.len() as u64;
-                        died_sum += d.events.iter().filter(|e| matches!(e, GameEvent::Died { .. }))
+                        died_sum += d
+                            .events
+                            .iter()
+                            .filter(|e| matches!(e, GameEvent::Died { .. }))
                             .count() as u64;
                         view.apply_delta(m.world(), &pre[*team as usize], d)
                             .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
@@ -1099,9 +1108,7 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
         }
     );
     println!("模拟哈希 : {:#018x}（确定性指纹）", m.world().hash());
-    println!(
-        "泄漏自检 : ✓ 几何 oracle + 事件 id 白名单 + 增量重建，全部 {frames} 帧（§6.1）"
-    );
+    println!("泄漏自检 : ✓ 几何 oracle + 事件 id 白名单 + 增量重建，全部 {frames} 帧（§6.1）");
     println!(
         "耗时     : {elapsed_ms:.0} ms（{:.2} µs/tick，墙钟仅报告）",
         elapsed_ms * 1000.0 / ticks.max(1) as f64
