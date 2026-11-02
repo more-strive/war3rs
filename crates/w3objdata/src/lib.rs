@@ -1,0 +1,443 @@
+//! w3objdata —— 对象数据合并：SLK 底表 × w3o 修改表
+//!
+//! War3 的对象数据是两层结构：**底表**在游戏 MPQ 里（AbilityData.slk、
+//! UnitBalance.slk、Doodads.slk…），**地图修改表**（war3map.w3a 等）只记增量。
+//! 玩到的数值 = 底表行 + 修改覆盖。本 crate 把两层合成完整对象数据。
+//!
+//! 字段解析链（以技能冷却为例）：
+//! w3a 里的字段 4CC `acdn` → `AbilityMetaData.slk` 行（slk=AbilityData、
+//! index=Cool、repeat=4、type=unreal）→ `AbilityData.slk` 行键=对象代码（AHbz）、
+//! 列名 = index+等级（分级字段）或 index 本身（无级字段）。
+//!
+//! 归档级联按游戏加载序，**后开者覆盖**：war3 → war3x → War3Patch → War3xLocal
+//! （1.26 补丁把 AbilityData 从 537KB 换成 828KB，必须取补丁版）。
+//!
+//! v0 范围：SLK 可解析的字段全部合并；元数据指向 Profile/Misc 等 TXT 的字段
+//! 记账不合并（多为名称/提示文本，待后续）。物品复用单位元数据（游戏里没有
+//! ItemMetaData，社区常识）。
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use w3formats::slk::{Cell, Slk};
+use w3formats::w3o::{FieldValue, ObjKind, ObjectTable};
+use w3mpq::Archive;
+
+/// 游戏数据装载错误
+#[derive(Debug, thiserror::Error)]
+pub enum ObjDataError {
+    #[error("I/O：{0}")]
+    Io(#[from] std::io::Error),
+    #[error("MPQ：{0}")]
+    Mpq(#[from] w3mpq::MpqError),
+    #[error("格式：{0}")]
+    Format(#[from] w3formats::FormatError),
+    #[error("游戏目录里一个 MPQ 都没有：{0}")]
+    NoArchives(String),
+    /// 元数据指向的 SLK 不在注册表里（新补丁加表时更新注册表）
+    #[error("未知底表：{0}")]
+    UnknownSlk(String),
+    /// 该类对象的元数据文件归档里没有
+    #[error("缺少元数据：{0}")]
+    MissingMeta(String),
+}
+
+pub type Result<T> = std::result::Result<T, ObjDataError>;
+
+/// 游戏安装里的 MPQ，按加载序（后者覆盖前者）
+const LOAD_ORDER: [&str; 4] = ["war3.mpq", "war3x.mpq", "War3Patch.mpq", "War3xLocal.mpq"];
+
+/// SLK 名（元数据 `slk` 列的取值）→ 归档内路径。
+/// MPQ 哈希查找大小写不敏感，路径按社区惯用拼写。
+const SLK_PATHS: &[(&str, &str)] = &[
+    ("AbilityData", r"Units\AbilityData.slk"),
+    ("AbilityBuffData", r"Units\AbilityBuffData.slk"),
+    ("UnitData", r"Units\UnitData.slk"),
+    ("UnitBalance", r"Units\UnitBalance.slk"),
+    ("unitUI", r"Units\unitUI.slk"),
+    ("UnitWeapons", r"Units\UnitWeapons.slk"),
+    ("UnitAbilities", r"Units\UnitAbilities.slk"),
+    ("ItemData", r"Units\ItemData.slk"),
+    ("UpgradeData", r"Units\UpgradeData.slk"),
+    // 文件叫 Doodads.slk，但元数据 slk 列写 "DoodadData"——两个名都登记
+    ("Doodads", r"Doodads\Doodads.slk"),
+    ("DoodadData", r"Doodads\Doodads.slk"),
+    ("DestructableData", r"Units\DestructableData.slk"),
+];
+
+fn slk_path(name: &str) -> Option<&'static str> {
+    SLK_PATHS.iter().find(|(n, _)| *n == name).map(|(_, p)| *p)
+}
+
+/// 每类对象：元数据文件 + 主底表（判断"对象存在"用）
+fn kind_files(kind: ObjKind) -> (&'static str, &'static str) {
+    match kind {
+        ObjKind::Units => (r"Units\UnitMetaData.slk", "UnitData"),
+        // 物品没有专属元数据——复用单位元数据
+        ObjKind::Items => (r"Units\UnitMetaData.slk", "ItemData"),
+        ObjKind::Abilities => (r"Units\AbilityMetaData.slk", "AbilityData"),
+        ObjKind::Buffs => (r"Units\AbilityBuffMetaData.slk", "AbilityBuffData"),
+        ObjKind::Doodads => (r"Doodads\DoodadMetaData.slk", "DoodadData"),
+        ObjKind::Destructables => (r"Units\DestructableMetaData.slk", "DestructableData"),
+        ObjKind::Upgrades => (r"Units\UpgradeMetaData.slk", "UpgradeData"),
+    }
+}
+
+/// 游戏归档级联 + 解析缓存
+pub struct GameData {
+    /// 按加载序（后者覆盖前者）
+    archives: Vec<Archive>,
+    /// 参与级联的归档名（与 archives 同序，诊断用）
+    names: Vec<&'static str>,
+    slk_cache: BTreeMap<&'static str, Slk>,
+    /// 「行键 → 列名 → 格」视图缓存（by_key 全表重建，绝不能放进逐字段路径）
+    keyed_cache: BTreeMap<&'static str, BTreeMap<String, BTreeMap<String, Cell>>>,
+    meta_cache: BTreeMap<ObjKind, MetaData>,
+}
+
+impl GameData {
+    /// 注册表里的静态名（缓存键用）
+    fn static_name(name: &str) -> Option<&'static str> {
+        SLK_PATHS.iter().find(|(n, _)| *n == name).map(|(n, _)| *n)
+    }
+
+    /// 打开游戏安装目录。后三个归档缺席不算错（精简安装）；一个都没有才报错
+    pub fn open(game_dir: &Path) -> Result<Self> {
+        let mut archives = Vec::new();
+        let mut names = Vec::new();
+        for name in LOAD_ORDER {
+            let path = game_dir.join(name);
+            if path.is_file() {
+                archives.push(Archive::open(&path)?);
+                names.push(name);
+            }
+        }
+        if archives.is_empty() {
+            return Err(ObjDataError::NoArchives(game_dir.display().to_string()));
+        }
+        Ok(Self {
+            archives,
+            names,
+            slk_cache: BTreeMap::new(),
+            keyed_cache: BTreeMap::new(),
+            meta_cache: BTreeMap::new(),
+        })
+    }
+
+    /// 参与级联的归档名（按加载序，诊断用）
+    pub fn archive_names(&self) -> &[&'static str] {
+        &self.names
+    }
+
+    /// 级联读取（后开归档优先）
+    fn read(&self, path: &str) -> Option<Vec<u8>> {
+        self.archives.iter().rev().find_map(|a| a.read(path).ok())
+    }
+
+    /// 取底表（按 SLK 名，解析后缓存）。未知名走 [`ObjDataError::UnknownSlk`]
+    pub fn slk(&mut self, name: &str) -> Result<&Slk> {
+        let key =
+            Self::static_name(name).ok_or_else(|| ObjDataError::UnknownSlk(name.to_string()))?;
+        if !self.slk_cache.contains_key(key) {
+            let path = slk_path(name).expect("static_name 已确认存在");
+            let bytes = self.read(path).ok_or_else(|| {
+                ObjDataError::UnknownSlk(format!("{name}：级联归档里没有 {path}"))
+            })?;
+            self.slk_cache.insert(key, Slk::parse(&bytes)?);
+        }
+        Ok(self.slk_cache.get(&key).expect("刚插入"))
+    }
+
+    /// 底表的「行键 → 行」视图（缓存；逐字段查值走这里）
+    fn keyed(&mut self, name: &str) -> Result<&BTreeMap<String, BTreeMap<String, Cell>>> {
+        let key =
+            Self::static_name(name).ok_or_else(|| ObjDataError::UnknownSlk(name.to_string()))?;
+        if !self.keyed_cache.contains_key(key) {
+            let table = self.slk(key)?.by_key();
+            self.keyed_cache.insert(key, table);
+        }
+        Ok(self.keyed_cache.get(key).expect("刚插入"))
+    }
+
+    /// 底表行数（诊断/CLI）
+    pub fn slk_row_count(&mut self, name: &str) -> Result<usize> {
+        Ok(self.keyed(name)?.len())
+    }
+
+    /// 底表里是否存在该行键
+    fn row_exists(&mut self, name: &str, key: &str) -> Result<bool> {
+        Ok(self.keyed(name)?.contains_key(key))
+    }
+
+    /// 取某类对象的字段元数据（缓存）
+    pub fn meta(&mut self, kind: ObjKind) -> Result<&MetaData> {
+        if !self.meta_cache.contains_key(&kind) {
+            let (meta_path, _) = kind_files(kind);
+            let bytes = self
+                .read(meta_path)
+                .ok_or_else(|| ObjDataError::MissingMeta(meta_path.to_string()))?;
+            let slk = Slk::parse(&bytes)?;
+            let meta = MetaData::from_slk(&slk);
+            self.meta_cache.insert(kind, meta);
+        }
+        Ok(self.meta_cache.get(&kind).expect("刚插入"))
+    }
+}
+
+/// 一条字段元数据（元数据 SLK 一行的投影）。
+/// 行键（ID 列）= 字段 4CC；`field` 列 = 底表列名（如 Cool）；
+/// `index` 列只对 Profile 类字段有意义（v0 不用）。
+#[derive(Debug, Clone)]
+pub struct MetaRow {
+    pub slk: String,
+    /// 底表列名（分级字段为前缀：Cool → Cool1..Cool4）
+    pub field: String,
+    /// 分级数（0 = 无级）
+    pub repeat: u32,
+    pub ty: String,
+}
+
+/// 字段 4CC → 元数据行
+#[derive(Debug, Clone, Default)]
+pub struct MetaData {
+    pub rows: BTreeMap<[u8; 4], MetaRow>,
+}
+
+impl MetaData {
+    fn from_slk(slk: &Slk) -> Self {
+        let mut rows = BTreeMap::new();
+        for (key, row) in slk.by_key() {
+            let (Some(Cell::Str(field)), Some(Cell::Str(slk_name)), Some(Cell::Str(ty))) =
+                (row.get("field"), row.get("slk"), row.get("type"))
+            else {
+                continue;
+            };
+            let repeat = row
+                .get("repeat")
+                .and_then(Cell::as_f64)
+                .map(|v| v.max(0.0) as u32)
+                .unwrap_or(0);
+            let mut fcc = [0u8; 4];
+            let fb = key.as_bytes();
+            let n = fb.len().min(4);
+            fcc[..n].copy_from_slice(&fb[..n]);
+            rows.insert(
+                fcc,
+                MetaRow {
+                    slk: slk_name.clone(),
+                    field: field.clone(),
+                    repeat,
+                    ty: ty.clone(),
+                },
+            );
+        }
+        Self { rows }
+    }
+}
+
+/// 基值来源
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BaseSource {
+    /// SLK 底表（base = 解析到的值；None = 行/列缺失）
+    Slk,
+    /// 元数据指向 Profile/Misc 等 TXT（v0 不合并，只记账）
+    NonSlk,
+    /// 元数据里找不到该字段 4CC
+    UnknownField,
+}
+
+/// 一条合并后的字段
+#[derive(Debug, Clone)]
+pub struct MergedField {
+    pub field: [u8; 4],
+    /// w3a/w3q=等级、w3d=变体；其余 0
+    pub level: i32,
+    pub value: FieldValue,
+    /// SLK 底表基值（未解析到 = None）
+    pub base: Option<FieldValue>,
+    pub base_source: BaseSource,
+}
+
+/// 一个合并后的对象
+#[derive(Debug, Clone)]
+pub struct MergedObject {
+    /// 对象 id（自定义对象 = new id）
+    pub id: [u8; 4],
+    /// 底表查询键（自定义对象 = 父本）
+    pub parent: [u8; 4],
+    pub is_custom: bool,
+    /// 主底表里能找到 parent 行
+    pub base_exists: bool,
+    pub fields: Vec<MergedField>,
+}
+
+#[derive(Debug, Default)]
+pub struct MergeReport {
+    pub objects: Vec<MergedObject>,
+    /// 底表找不到行（自定义对象查父本）
+    pub orphans: Vec<[u8; 4]>,
+    /// 元数据解析不到的字段（对象 id × 字段 4CC）
+    pub unknown_fields: Vec<([u8; 4], [u8; 4])>,
+    /// 基值解析到 SLK 的字段数（base 是否有值不计，以来源计）
+    pub slk_fields: usize,
+    /// Profile/Misc 等 TXT 字段数（v0 不合并）
+    pub non_slk_fields: usize,
+}
+
+impl MergeReport {
+    pub fn total_fields(&self) -> usize {
+        self.slk_fields + self.non_slk_fields + self.unknown_fields.len()
+    }
+
+    pub fn find(&self, id: [u8; 4]) -> Option<&MergedObject> {
+        self.objects.iter().find(|o| o.id == id)
+    }
+}
+
+/// 合并一张 w3o 修改表：地图增量 × 游戏底表
+pub fn merge_table(game: &mut GameData, table: &ObjectTable) -> Result<MergeReport> {
+    let (_, primary) = kind_files(table.kind);
+    // 元数据整表克隆（体量小，几十 KB），把 game 的可变借用留给逐字段解析
+    let meta = game.meta(table.kind)?.clone();
+
+    let mut report = MergeReport::default();
+    for (is_custom, section) in [(false, &table.original), (true, &table.custom)] {
+        for obj in section {
+            // 标准段：new 恒为 0（社区规格：原版对象不使用 new id），对象 id = original；
+            // 自定义段：id = new、底表查询走父本 original
+            let id = if is_custom { obj.new } else { obj.original };
+            let parent = obj.original;
+            let base_exists =
+                game.row_exists(primary, String::from_utf8_lossy(&parent).as_ref())?;
+            if !base_exists {
+                report.orphans.push(id);
+            }
+            let mut fields = Vec::with_capacity(obj.fields.len());
+            for f in &obj.fields {
+                let Some(m) = meta.rows.get(&f.field).cloned() else {
+                    report.unknown_fields.push((id, f.field));
+                    fields.push(MergedField {
+                        field: f.field,
+                        level: f.level,
+                        value: f.value.clone(),
+                        base: None,
+                        base_source: BaseSource::UnknownField,
+                    });
+                    continue;
+                };
+                let (source, base) = resolve_base(game, &m, parent, f.level)?;
+                match source {
+                    BaseSource::Slk => report.slk_fields += 1,
+                    BaseSource::NonSlk => report.non_slk_fields += 1,
+                    BaseSource::UnknownField => unreachable!("resolve_base 不产此项"),
+                }
+                fields.push(MergedField {
+                    field: f.field,
+                    level: f.level,
+                    value: f.value.clone(),
+                    base,
+                    base_source: source,
+                });
+            }
+            report.objects.push(MergedObject {
+                id,
+                parent,
+                is_custom,
+                base_exists,
+                fields,
+            });
+        }
+    }
+    Ok(report)
+}
+
+/// 底表基值：元数据行 → 底表行（parent 键）→ 列（index[+等级]）→ 按 type 转值
+fn resolve_base(
+    game: &mut GameData,
+    m: &MetaRow,
+    parent: [u8; 4],
+    level: i32,
+) -> Result<(BaseSource, Option<FieldValue>)> {
+    if slk_path(&m.slk).is_none() {
+        return Ok((BaseSource::NonSlk, None)); // Profile/Misc 等 TXT
+    }
+    let column = if m.repeat >= 1 {
+        format!("{}{}", m.field, level.max(1))
+    } else {
+        m.field.clone()
+    };
+    let key = String::from_utf8_lossy(&parent).to_string();
+    let keyed = game.keyed(&m.slk)?;
+    let Some(row) = keyed.get(&key) else {
+        return Ok((BaseSource::Slk, None));
+    };
+    let Some(cell) = row.get(&column) else {
+        return Ok((BaseSource::Slk, None));
+    };
+    let value = match m.ty.as_str() {
+        "int" => cell.as_f64().map(|v| FieldValue::Int(v as i32)),
+        "real" | "unreal" => cell.as_f64().map(|v| FieldValue::Unreal(v as f32)),
+        _ => Some(FieldValue::Str(cell.as_str().to_string())),
+    };
+    Ok((BaseSource::Slk, value))
+}
+
+/// 四字符 id 显示（非可打印字节显示为 ?）
+pub fn id4(id: [u8; 4]) -> String {
+    id.iter()
+        .map(|&b| {
+            if b.is_ascii_graphic() || b == b' ' {
+                b as char
+            } else {
+                '?'
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn meta_row_projection() {
+        // 布局按真实元数据：行键（X1）= 字段 4CC，field 列 = 底表列名
+        let slk = Slk::parse(
+            concat!(
+                "ID;PWXL;N;E\n",
+                "B;X6;Y3\n",
+                "C;X1;Y1;K\"ID\"\nC;X2;K\"field\"\nC;X3;K\"slk\"\nC;X4;K\"index\"\nC;X5;K\"repeat\"\nC;X6;K\"type\"\n",
+                "C;X1;Y2;K\"acdn\"\nC;X2;K\"Cool\"\nC;X3;K\"AbilityData\"\nC;X4;K-1\nC;X5;K4\nC;X6;K\"unreal\"\n",
+                "C;X1;Y3;K\"fnam\"\nC;X2;K\"EditorName\"\nC;X3;K\"Profile\"\nC;X4;K0\nC;X6;K\"string\"\n"
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+        let m = MetaData::from_slk(&slk);
+        let acdn = &m.rows[b"acdn"];
+        assert_eq!(
+            (acdn.repeat, acdn.ty.as_str(), acdn.field.as_str()),
+            (4, "unreal", "Cool")
+        );
+        let fnam = &m.rows[b"fnam"];
+        assert_eq!(fnam.repeat, 0, "无 repeat 格 → 0");
+        assert_eq!(fnam.slk.as_str(), "Profile");
+        assert_eq!(m.rows.len(), 2);
+    }
+
+    #[test]
+    fn report_bookkeeping() {
+        let r = MergeReport {
+            slk_fields: 3,
+            non_slk_fields: 2,
+            unknown_fields: vec![([1, 2, 3, 4], [5, 6, 7, 8]), ([9, 1, 1, 1], [9, 2, 2, 2])],
+            ..Default::default()
+        };
+        assert_eq!(r.total_fields(), 7);
+    }
+
+    #[test]
+    fn id4_display() {
+        assert_eq!(id4(*b"AHbz"), "AHbz");
+        assert_eq!(id4([0x41, 0xE4, 0x00, 0x42]), "A??B");
+    }
+}

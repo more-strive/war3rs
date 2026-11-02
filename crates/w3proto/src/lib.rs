@@ -1,0 +1,535 @@
+//! w3proto —— 客户端↔服务器线格式（M3 v0）
+//!
+//! 设计要点（ARCHITECTURE §5.6）：
+//! - **与传输解耦**：只做消息 ↔ 字节，不碰 WebSocket/TCP；升级 QUIC 时线格式不动；
+//! - **下行按玩家可见性过滤后编码**——本 crate 不做过滤（那是 w3server 的职责），
+//!   但提供的量化（位置 i16、1 单位 = 1 LSB）保证编码不携带精度外的信息；
+//! - **上行 = 命令流**：命令也是自有录像的存储单元（录像 = 命令流重放）；
+//! - 解码面对不可信输入：计数设上限、任何截断/坏 tag 都报错，绝不 panic。
+//!
+//! v0 是全量快照（每 tick 全部可见实体）；增量快照/差分是带宽优化，M3 后期接。
+
+/// 服务器 tick 频率（对齐原版手感的目标值，§5.6）
+pub const TICK_RATE_HZ: u32 = 20;
+
+pub type PlayerId = u8; // 0..=15（对战槽位）
+pub type EntityId = u32;
+pub type Tick = u32;
+
+/// 世界坐标量化：1 单位 = 1 LSB。±32768 覆盖 16384 跨度的地图（DotA [-8192,8192]）绰绰有余
+pub mod quant {
+    pub fn encode_pos(v: f32) -> i16 {
+        v.round().clamp(-32768.0, 32767.0) as i16
+    }
+    pub fn decode_pos(v: i16) -> f32 {
+        v as f32
+    }
+}
+
+/// 玩家指令（上行/录像存储单元）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Order {
+    /// 移动到世界坐标（量化后的）
+    Move { unit: EntityId, x: i16, y: i16 },
+    /// 攻击目标
+    Attack { unit: EntityId, target: EntityId },
+    /// 停止
+    Stop { unit: EntityId },
+}
+
+/// 实体类别（v0 简化集；完整 rawcode 对象系统在 objdata 合并后接入）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntityKind {
+    Ancient,
+    Hero,
+    Melee,
+}
+
+impl EntityKind {
+    fn tag(self) -> u8 {
+        match self {
+            EntityKind::Ancient => 1,
+            EntityKind::Hero => 2,
+            EntityKind::Melee => 3,
+        }
+    }
+    fn from_tag(t: u8) -> Option<Self> {
+        Some(match t {
+            1 => EntityKind::Ancient,
+            2 => EntityKind::Hero,
+            3 => EntityKind::Melee,
+            _ => return None,
+        })
+    }
+}
+
+/// 快照中的一条实体状态（已过滤：只有该玩家可见的实体）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EntityState {
+    pub id: EntityId,
+    pub kind: EntityKind,
+    /// 0 = 西侧队，1 = 东侧队（v0 二阵营）
+    pub team: u8,
+    pub x: i16,
+    pub y: i16,
+    pub hp: u32,
+    pub max_hp: u32,
+}
+
+/// 对局事件（同样按可见性过滤后下发）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameEvent {
+    Damage {
+        source: EntityId,
+        target: EntityId,
+        amount: u32,
+    },
+    Died {
+        unit: EntityId,
+        killer: Option<EntityId>,
+    },
+}
+
+/// 单 tick 下行快照
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Snapshot {
+    pub tick: Tick,
+    pub entities: Vec<EntityState>,
+    pub events: Vec<GameEvent>,
+}
+
+/// 客户端 → 服务器
+#[derive(Debug, Clone, PartialEq)]
+pub enum ClientMsg {
+    /// 加入对局（名字仅回显用）
+    Join { name: String },
+    /// 命令批（ack_tick = 客户端已收到并据此发出本批命令的 tick）
+    Commands { ack_tick: Tick, orders: Vec<Order> },
+}
+
+/// 服务器 → 客户端
+#[derive(Debug, Clone, PartialEq)]
+pub enum ServerMsg {
+    Welcome {
+        player: PlayerId,
+        tick_rate: u32,
+    },
+    Snapshot(Snapshot),
+    /// 对局结束（winner = 队伍号）
+    GameOver {
+        winner: u8,
+    },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ProtoError {
+    #[error("数据截断：还需 {0} 字节")]
+    Truncated(usize),
+    #[error("未知 tag：{0}")]
+    BadTag(u8),
+    #[error("计数超上限：{what} {n} > {cap}")]
+    TooMany {
+        what: &'static str,
+        n: usize,
+        cap: usize,
+    },
+    #[error("名字过长：{0} > 32")]
+    NameTooLong(usize),
+}
+
+// —— 编码（稳定小端；先 tag 后负载）——
+trait Put {
+    fn put(&mut self, b: u8);
+    fn put_u16(&mut self, v: u16);
+    fn put_u32(&mut self, v: u32);
+    fn put_i16(&mut self, v: i16);
+}
+impl Put for Vec<u8> {
+    fn put(&mut self, b: u8) {
+        self.push(b);
+    }
+    fn put_u16(&mut self, v: u16) {
+        self.extend_from_slice(&v.to_le_bytes());
+    }
+    fn put_u32(&mut self, v: u32) {
+        self.extend_from_slice(&v.to_le_bytes());
+    }
+    fn put_i16(&mut self, v: i16) {
+        self.extend_from_slice(&v.to_le_bytes());
+    }
+}
+
+fn put_order(out: &mut Vec<u8>, o: &Order) {
+    match *o {
+        Order::Move { unit, x, y } => {
+            out.put(1);
+            out.put_u32(unit);
+            out.put_i16(x);
+            out.put_i16(y);
+        }
+        Order::Attack { unit, target } => {
+            out.put(2);
+            out.put_u32(unit);
+            out.put_u32(target);
+        }
+        Order::Stop { unit } => {
+            out.put(3);
+            out.put_u32(unit);
+        }
+    }
+}
+
+fn put_event(out: &mut Vec<u8>, e: &GameEvent) {
+    match *e {
+        GameEvent::Damage {
+            source,
+            target,
+            amount,
+        } => {
+            out.put(1);
+            out.put_u32(source);
+            out.put_u32(target);
+            out.put_u32(amount);
+        }
+        GameEvent::Died { unit, killer } => {
+            out.put(2);
+            out.put_u32(unit);
+            out.put_u32(killer.unwrap_or(u32::MAX));
+        }
+    }
+}
+
+fn put_entity(out: &mut Vec<u8>, e: &EntityState) {
+    out.put_u32(e.id);
+    out.put(e.kind.tag());
+    out.put(e.team);
+    out.put_i16(e.x);
+    out.put_i16(e.y);
+    out.put_u32(e.hp);
+    out.put_u32(e.max_hp);
+}
+
+impl ClientMsg {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        match self {
+            ClientMsg::Join { name } => {
+                out.put(1);
+                out.put(name.len().min(255) as u8);
+                out.extend_from_slice(name.as_bytes());
+            }
+            ClientMsg::Commands { ack_tick, orders } => {
+                out.put(2);
+                out.put_u32(*ack_tick);
+                out.put_u16(orders.len().min(u16::MAX as usize) as u16);
+                for o in orders {
+                    put_order(&mut out, o);
+                }
+            }
+        }
+        out
+    }
+
+    pub fn decode(data: &[u8]) -> Result<Self, ProtoError> {
+        let mut c = Cur::new(data);
+        match c.u8()? {
+            1 => {
+                let n = c.u8()? as usize;
+                if n > 32 {
+                    return Err(ProtoError::NameTooLong(n));
+                }
+                let b = c.take(n)?;
+                let name = String::from_utf8_lossy(b).into_owned();
+                Ok(ClientMsg::Join { name })
+            }
+            2 => {
+                let ack_tick = c.u32()?;
+                let n = c.u16()? as usize;
+                if n > 64 {
+                    return Err(ProtoError::TooMany {
+                        what: "命令",
+                        n,
+                        cap: 64,
+                    });
+                }
+                let mut orders = Vec::with_capacity(n);
+                for _ in 0..n {
+                    orders.push(read_order(&mut c)?);
+                }
+                Ok(ClientMsg::Commands { ack_tick, orders })
+            }
+            t => Err(ProtoError::BadTag(t)),
+        }
+    }
+}
+
+fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
+    match c.u8()? {
+        1 => Ok(Order::Move {
+            unit: c.u32()?,
+            x: c.i16()?,
+            y: c.i16()?,
+        }),
+        2 => Ok(Order::Attack {
+            unit: c.u32()?,
+            target: c.u32()?,
+        }),
+        3 => Ok(Order::Stop { unit: c.u32()? }),
+        t => Err(ProtoError::BadTag(t)),
+    }
+}
+
+impl ServerMsg {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        match self {
+            ServerMsg::Welcome { player, tick_rate } => {
+                out.put(1);
+                out.put(*player);
+                out.put_u32(*tick_rate);
+            }
+            ServerMsg::Snapshot(s) => {
+                out.put(2);
+                out.put_u32(s.tick);
+                out.put_u16(s.entities.len().min(u16::MAX as usize) as u16);
+                for e in &s.entities {
+                    put_entity(&mut out, e);
+                }
+                out.put_u16(s.events.len().min(u16::MAX as usize) as u16);
+                for e in &s.events {
+                    put_event(&mut out, e);
+                }
+            }
+            ServerMsg::GameOver { winner } => {
+                out.put(3);
+                out.put(*winner);
+            }
+        }
+        out
+    }
+
+    pub fn decode(data: &[u8]) -> Result<Self, ProtoError> {
+        let mut c = Cur::new(data);
+        match c.u8()? {
+            1 => Ok(ServerMsg::Welcome {
+                player: c.u8()?,
+                tick_rate: c.u32()?,
+            }),
+            2 => {
+                let tick = c.u32()?;
+                let n = c.u16()? as usize;
+                if n > 4096 {
+                    return Err(ProtoError::TooMany {
+                        what: "实体",
+                        n,
+                        cap: 4096,
+                    });
+                }
+                let mut entities = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let id = c.u32()?;
+                    let kind = EntityKind::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?;
+                    let team = c.u8()?;
+                    let x = c.i16()?;
+                    let y = c.i16()?;
+                    let hp = c.u32()?;
+                    let max_hp = c.u32()?;
+                    entities.push(EntityState {
+                        id,
+                        kind,
+                        team,
+                        x,
+                        y,
+                        hp,
+                        max_hp,
+                    });
+                }
+                let m = c.u16()? as usize;
+                if m > 8192 {
+                    return Err(ProtoError::TooMany {
+                        what: "事件",
+                        n: m,
+                        cap: 8192,
+                    });
+                }
+                let mut events = Vec::with_capacity(m);
+                for _ in 0..m {
+                    events.push(read_event(&mut c)?);
+                }
+                Ok(ServerMsg::Snapshot(Snapshot {
+                    tick,
+                    entities,
+                    events,
+                }))
+            }
+            3 => Ok(ServerMsg::GameOver { winner: c.u8()? }),
+            t => Err(ProtoError::BadTag(t)),
+        }
+    }
+}
+
+fn read_event(c: &mut Cur) -> Result<GameEvent, ProtoError> {
+    match c.u8()? {
+        1 => Ok(GameEvent::Damage {
+            source: c.u32()?,
+            target: c.u32()?,
+            amount: c.u32()?,
+        }),
+        2 => {
+            let unit = c.u32()?;
+            let killer = c.u32()?;
+            Ok(GameEvent::Died {
+                unit,
+                killer: (killer != u32::MAX).then_some(killer),
+            })
+        }
+        t => Err(ProtoError::BadTag(t)),
+    }
+}
+
+/// 只读游标（解码器面对不可信输入，任何读取都校验边界）
+struct Cur<'a> {
+    data: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> Cur<'a> {
+    fn new(data: &'a [u8]) -> Self {
+        Self { data, pos: 0 }
+    }
+    fn u8(&mut self) -> Result<u8, ProtoError> {
+        let b = *self.data.get(self.pos).ok_or(ProtoError::Truncated(1))?;
+        self.pos += 1;
+        Ok(b)
+    }
+    fn u16(&mut self) -> Result<u16, ProtoError> {
+        let b = self.take(2)?;
+        Ok(u16::from_le_bytes([b[0], b[1]]))
+    }
+    fn u32(&mut self) -> Result<u32, ProtoError> {
+        let b = self.take(4)?;
+        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+    fn i16(&mut self) -> Result<i16, ProtoError> {
+        Ok(self.u16()? as i16)
+    }
+    fn take(&mut self, n: usize) -> Result<&'a [u8], ProtoError> {
+        if self.pos + n > self.data.len() {
+            return Err(ProtoError::Truncated(self.pos + n - self.data.len()));
+        }
+        let s = &self.data[self.pos..self.pos + n];
+        self.pos += n;
+        Ok(s)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn order_roundtrip() {
+        let msgs = vec![
+            ClientMsg::Join {
+                name: "玩家一".into(),
+            },
+            ClientMsg::Commands {
+                ack_tick: 1234,
+                orders: vec![
+                    Order::Move {
+                        unit: 7,
+                        x: -8192,
+                        y: 8191,
+                    },
+                    Order::Attack {
+                        unit: 7,
+                        target: 99999,
+                    },
+                    Order::Stop { unit: 7 },
+                ],
+            },
+        ];
+        for m in msgs {
+            assert_eq!(ClientMsg::decode(&m.encode()).unwrap(), m);
+        }
+    }
+
+    #[test]
+    fn server_msg_roundtrip() {
+        let m = ServerMsg::Snapshot(Snapshot {
+            tick: 42,
+            entities: vec![EntityState {
+                id: 1,
+                kind: EntityKind::Hero,
+                team: 1,
+                x: -100,
+                y: 200,
+                hp: 500,
+                max_hp: 600,
+            }],
+            events: vec![
+                GameEvent::Damage {
+                    source: 1,
+                    target: 2,
+                    amount: 33,
+                },
+                GameEvent::Died {
+                    unit: 2,
+                    killer: None,
+                },
+            ],
+        });
+        assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+        let m = ServerMsg::GameOver { winner: 0 };
+        assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+    }
+
+    #[test]
+    fn quant_clamps_and_rounds() {
+        assert_eq!(quant::encode_pos(1.4), 1);
+        assert_eq!(quant::encode_pos(1.5), 2);
+        assert_eq!(quant::encode_pos(-1.5), -2); // round 半数远离零
+        assert_eq!(quant::encode_pos(99999.0), 32767);
+        assert_eq!(quant::encode_pos(-99999.0), -32768);
+    }
+
+    #[test]
+    fn decoder_rejects_garbage_without_panicking() {
+        // 确定性"迷你模糊"：LCG 产随机字节流喂解码器，只允许 Err、不允许 panic
+        let mut seed = 0x5EED_u64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for len in 0..40usize {
+            let mut buf = vec![0u8; len];
+            for b in buf.iter_mut() {
+                *b = (next() & 0xFF) as u8;
+            }
+            let _ = ClientMsg::decode(&buf);
+            let _ = ServerMsg::decode(&buf);
+        }
+        // 构造截断：合法消息从中间砍断
+        let full = ClientMsg::Commands {
+            ack_tick: 7,
+            orders: vec![Order::Stop { unit: 1 }],
+        }
+        .encode();
+        for cut in 0..full.len() {
+            assert!(
+                ClientMsg::decode(&full[..cut]).is_err(),
+                "cut={cut} 不应解码成功"
+            );
+        }
+        // 计数超限
+        let mut bad = vec![2u8, 0, 0, 0, 0, 255, 0]; // 255 条命令
+        assert!(ClientMsg::decode(&bad).is_err());
+        bad[0] = 9; // 坏 tag
+        assert!(matches!(
+            ClientMsg::decode(&bad),
+            Err(ProtoError::BadTag(9))
+        ));
+    }
+}

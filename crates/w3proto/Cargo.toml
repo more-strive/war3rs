@@ -1,0 +1,8 @@
+[package]
+name = "w3proto"
+version.workspace = true
+edition.workspace = true
+description = "客户端—服务器线格式：命令上行 / 可见性过滤后的快照与事件下行（无 I/O，与传输解耦）"
+
+[dependencies]
+thiserror = "2"

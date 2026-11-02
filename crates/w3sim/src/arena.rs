@@ -1,0 +1,134 @@
+//! 战场几何：导航网格 + 自制"单路 3v3"简化图
+//!
+//! v0 无寻路：移动只做直线推进 + 落点可走检查（不可走即停）。
+//! 网格与 w3map 寻路图同规格：格 = 32 世界单位，原点西南。
+
+/// 寻路格边长（世界单位）
+pub const CELL_SIZE: f32 = 32.0;
+
+#[derive(Debug, Clone)]
+pub struct Arena {
+    /// 格宽（= 世界宽 / 32）
+    pub width: usize,
+    pub height: usize,
+    /// 行主序（行 0 = 最南），1 = 可走
+    cells: Vec<u8>,
+    /// 世界包围盒（西南原点）
+    pub left: f32,
+    pub bottom: f32,
+    pub right: f32,
+    pub top: f32,
+}
+
+impl Arena {
+    fn new(width: usize, height: usize) -> Self {
+        Self {
+            width,
+            height,
+            cells: vec![0; width * height],
+            left: 0.0,
+            bottom: 0.0,
+            right: width as f32 * CELL_SIZE,
+            top: height as f32 * CELL_SIZE,
+        }
+    }
+
+    fn set_walkable(&mut self, cx: usize, cy: usize) {
+        self.cells[cy * self.width + cx] = 1;
+    }
+
+    pub fn walkable(&self, cx: usize, cy: usize) -> bool {
+        if cx >= self.width || cy >= self.height {
+            return false;
+        }
+        self.cells[cy * self.width + cx] != 0
+    }
+
+    /// 世界坐标处的格是否可走；越界视作不可走
+    pub fn walkable_at(&self, x: f32, y: f32) -> bool {
+        if x < self.left || y < self.bottom || x >= self.right || y >= self.top {
+            return false;
+        }
+        let cx = ((x - self.left) / CELL_SIZE) as usize;
+        let cy = ((y - self.bottom) / CELL_SIZE) as usize;
+        self.walkable(cx, cy)
+    }
+
+    pub fn contains(&self, x: f32, y: f32) -> bool {
+        x >= self.left && y >= self.bottom && x < self.right && y < self.top
+    }
+}
+
+/// 自制"单路 3v3"简化图（M3 骨架用）：
+/// 64×64 格 = 2048×2048 世界单位。中央东西向一条兵线（9 格宽，
+/// 覆盖三路英雄出生 y），两端各一片基地（8×12 格）。西 = 0 队，东 = 1 队。
+///
+/// v0 无寻路——兵线带做到足够宽，使各出生点直线可达敌方古树（图迁就模拟器）。
+///
+/// 世界坐标锚点：
+/// - 西古树 (128, 1024)，东古树 (1920, 1024)
+/// - 西英雄出生 x=192，东 x=1856，y ∈ {896, 1024, 1152}
+/// - 出兵口 西 (256,1024) / 东 (1792,1024)
+pub fn single_lane_3v3() -> Arena {
+    let (w, h) = (64usize, 64usize);
+    let mut a = Arena::new(w, h);
+    // 兵线：rows 28..37（世界 y 896..1184），全宽
+    for cy in 28..37 {
+        for cx in 0..w {
+            a.set_walkable(cx, cy);
+        }
+    }
+    // 基地：西 cols 0..8、东 cols 56..64，rows 26..38（世界 832..1216）
+    for cy in 26..38 {
+        for cx in 0..8 {
+            a.set_walkable(cx, cy);
+        }
+        for cx in 56..64 {
+            a.set_walkable(cx, cy);
+        }
+    }
+    a
+}
+
+/// 图上的关键世界坐标（服务器/测试与 single_lane_3v3 保持一致）
+pub mod anchors {
+    /// 西古树（0 队）
+    pub const WEST_ANCIENT: (f32, f32) = (128.0, 1024.0);
+    /// 东古树（1 队）
+    pub const EAST_ANCIENT: (f32, f32) = (1920.0, 1024.0);
+    /// 西 / 东出兵口
+    pub const WEST_SPAWN: (f32, f32) = (256.0, 1024.0);
+    pub const EAST_SPAWN: (f32, f32) = (1792.0, 1024.0);
+    /// 英雄出生列（y 为 896/1024/1152）
+    pub const WEST_HERO_X: f32 = 192.0;
+    pub const EAST_HERO_X: f32 = 1856.0;
+    pub const HERO_Y: [f32; 3] = [896.0, 1024.0, 1152.0];
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lane_geometry() {
+        let a = single_lane_3v3();
+        assert_eq!((a.width, a.height), (64, 64));
+        assert_eq!(
+            (a.left, a.bottom, a.right, a.top),
+            (0.0, 0.0, 2048.0, 2048.0)
+        );
+        // 兵线中心与边带可走，两侧森林不可走
+        assert!(a.walkable_at(1024.0, 1024.0));
+        assert!(a.walkable_at(1024.0, 900.0)); // 兵线南缘（英雄出生 y=896 可走）
+        assert!(!a.walkable_at(1024.0, 800.0));
+        assert!(!a.walkable_at(1024.0, 512.0));
+        // 基地可走
+        assert!(a.walkable_at(128.0, 1024.0));
+        assert!(a.walkable_at(1920.0, 1024.0));
+        // 基地外、兵线带外的夹角不可走
+        assert!(!a.walkable_at(300.0, 850.0));
+        // 越界
+        assert!(!a.walkable_at(-1.0, 0.0));
+        assert!(!a.walkable_at(2048.0, 0.0));
+    }
+}

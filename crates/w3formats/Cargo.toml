@@ -1,0 +1,8 @@
+[package]
+name = "w3formats"
+version.workspace = true
+edition.workspace = true
+description = "War3 地图格式族解析（w3i/w3e/wpm/…）"
+
+[dependencies]
+thiserror = "2"

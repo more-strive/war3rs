@@ -1,0 +1,66 @@
+# War3RT
+
+用 Rust 重构的 Warcraft III：**服务端权威架构**（根治开图）、北极星目标是完整可玩
+**War3 版 DotA（DotA1 6.83d）**、客户端表现层基于 Bevy。
+
+架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
+
+## 当前状态：M0/M2 完成，M3 C/S 骨架就绪（无传输）
+
+- [x] **M0** 读取链路：纯 Rust MPQ v1（ADR-0001）+ w3cli，DotA 6.83d 真图验收通过
+- [x] **M2 地图段解析** w3formats 十个格式：`w3i` `w3e` `wpm` `wts` `doo` `shd` `w3o`
+      （对象修改表）`mmp`（小地图）`w3r`（区域）`imp`（导入表）；
+      真图可验证的全部在 DotA 6.83d 上验证，w3r/imp 无真图语料（保护图改名）仅合成测试
+- [x] **整图装载**（w3map crate）：`Map::load(&archive)` 一次装载 17 段并聚合，
+      `LoadReport` 如实区分 装载/缺席/损坏；坐标助手 `tile_of`/`pathing_cell_of`/
+      `is_walkable`/`z_at`（wpm 网格与 w3e 共原点，DotA 实测验证）
+- [x] **俯视图渲染** `map render`：高度/水/阴影/禁走/树木/出生点 → PNG
+- [x] **M2 收官：对象数据合并**（w3objdata crate）——SLK 解析器（B 记录拆分、
+      X/Y 结转、`K"_"` 注释格）+ `GameData` 四档级联（war3 → war3x → War3Patch →
+      War3xLocal，后开覆盖，补丁版 AbilityData 828KB 实测胜出）+ 合并引擎
+      （w3o 字段 4CC → 元数据行 → 底表行 parent → 列 field+等级，按 type 转型）；
+      DotA 39424 条技能字段 **0 条未知**全部走通元数据链；w3b/w3d 修改全部
+      解析到基值。实测实态：DotA 1364 个"标准段"技能修改里 1361 个是自定义
+      A0xx 平铺进标准段（引擎按缺失建默认对象），孤儿是数据实态非 bug；
+      w3b=可破坏物/w3d=装饰物/w3h=buff（经验证修正）
+- [x] **M3 C/S 骨架（v0，无传输）** w3proto 线格式（20Hz、i16 量化、防截断/防巨包）
+      → w3sim 确定性模拟（自制单路 3v3：决策/执行两拍、同 tick 伤害同时结算、
+      id 序遍历即规范）→ w3server 会话（所有权校验、迷雾过滤 v1、录像=命令流）；
+      **★ 反开图第一枪**：泄漏测试三件套（几何 oracle 全量复核 + 隐藏实体
+      完整记录字节级金丝雀 + 录像逐 tick 重放哈希一致）进 CI；
+      `w3cli sim` 无头打完一局（55s 游戏时长、6600 份快照全过泄漏自检、16 µs/tick）
+- [ ] M3 余下：WebSocket/TCP 传输（tokio，搬运 `drain()` 出箱即换）、增量快照、
+      迷雾残影、录像落盘、两个真客户端打完一局
+- [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
+- 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
+      全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
+
+## 常用命令
+
+```powershell
+cargo test --workspace                                # 全部测试（含 MPQ 写读往返 + 真图 e2e + 泄漏三件套）
+cargo run -p w3cli -- mpq info    "testdata/DotA v6.83d.w3x"
+cargo run -p w3cli -- mpq list    "testdata/DotA v6.83d.w3x"
+cargo run -p w3cli -- mpq extract "testdata/DotA v6.83d.w3x" war3mapMisc.txt -o out.txt
+cargo run -p w3cli -- map load   "testdata/DotA v6.83d.w3x"   # 整图装载 + 逐段清单（w3map）
+cargo run -p w3cli -- map info   "testdata/DotA v6.83d.w3x"   # w3i + wts：玩家/势力（名字已解析）
+cargo run -p w3cli -- map terrain "testdata/DotA v6.83d.w3x"   # w3e：地形统计
+cargo run -p w3cli -- map pathing "testdata/DotA v6.83d.w3x"   # wpm：寻路统计
+cargo run -p w3cli -- map objects "testdata/DotA v6.83d.w3x"   # doo：装饰物统计
+cargo run -p w3cli -- map shadow  "testdata/DotA v6.83d.w3x"   # shd：阴影统计
+cargo run -p w3cli -- map minimap "testdata/DotA v6.83d.w3x"   # mmp：商店/出生点
+cargo run -p w3cli -- map obj-data "testdata/DotA v6.83d.w3x" --file war3map.w3a  # 修改表
+cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x"            # 底表×修改表合并总览
+cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x" --id Aamk   # 属性加成逐字段：基值 → 修改值
+cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                       # 俯视图 PNG → .w3cli-out/render.png
+cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x" -o dota.png --size 1024
+cargo run -p w3cli -- sim                                    # 无头对局：机器人 3v3 打完一局（迷雾泄漏自检）
+cargo run -p w3cli -- sim --max-ticks 5000                   # 同上，限定 tick 上限
+```
+
+## 注意
+
+- **游戏资产不入库**：`testdata/`、`*.mpq`、`*.w3x` 均已 gitignore；测试地图
+  （DotA v6.83d，社区免费发布物）需自行放入 `testdata/`
+- 国内网络走 rsproxy 镜像（`.cargo/config.toml`）
+- 经典 MPQ 仅 zlib 解压已实现；PKWARE DCL 等按需补（见 ADR-0001）

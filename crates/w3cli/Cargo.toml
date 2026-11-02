@@ -1,0 +1,15 @@
+[package]
+name = "w3cli"
+version.workspace = true
+edition.workspace = true
+description = "War3RT 命令行工具集"
+
+[dependencies]
+w3mpq = { path = "../w3mpq" }
+w3formats = { path = "../w3formats" }
+w3map = { path = "../w3map" }
+w3objdata = { path = "../w3objdata" }
+w3proto = { path = "../w3proto" }
+w3server = { path = "../w3server" }
+clap = { version = "4", features = ["derive"] }
+png = "0.17"

@@ -1,0 +1,7 @@
+/target
+/testdata
+*.mpq
+*.w3x
+*.w3m
+.w3cli-out/
+.scannerwork

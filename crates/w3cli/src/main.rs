@@ -1,0 +1,1104 @@
+//! w3cli —— War3RT 命令行工具集
+//!
+//! M0：`mpq info|list|extract|unpack`，服务于 MPQ 读取链路的人工验收与调试。
+
+use clap::{Parser, Subcommand};
+use std::collections::HashMap;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use w3mpq::VirtualFileSystem as _;
+use w3mpq::{Archive, MpqError};
+
+#[derive(Parser)]
+#[command(name = "w3cli", version, about = "War3RT 工具集")]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// MPQ 归档检查与读取
+    Mpq {
+        #[command(subcommand)]
+        cmd: MpqCmd,
+    },
+    /// 地图结构化解析（w3i/w3e/wpm）
+    Map {
+        #[command(subcommand)]
+        cmd: MapCmd,
+    },
+    /// 无头对局：自制单路 3v3，机器人打完一局（含迷雾泄漏自检）
+    Sim {
+        /// 对局 tick 上限（20Hz，防挂死）
+        #[arg(long, default_value_t = 60_000)]
+        max_ticks: u32,
+    },
+    /// 对象数据合并：游戏 SLK 底表 × 地图修改表（需游戏安装目录）
+    Objdata {
+        /// 游戏安装目录（含 war3.mpq 等）
+        #[arg(long)]
+        game: PathBuf,
+        /// 地图归档
+        #[arg(long)]
+        map: PathBuf,
+        /// 对象类别：ability/unit/item/destructable/doodad/buff/upgrade
+        #[arg(long, default_value = "ability")]
+        kind: String,
+        /// 只看这些对象 id（如 Aamk、B005）
+        #[arg(long = "id")]
+        ids: Vec<String>,
+        /// 样例对象数
+        #[arg(long, default_value_t = 8)]
+        top: usize,
+    },
+}
+
+#[derive(Subcommand)]
+enum MapCmd {
+    /// 整图装载清单（一次装载全部段并汇总；保护图缺席段如实标注）
+    Load { archive: PathBuf },
+    /// war3map.w3i：地图信息、玩家、势力
+    Info { archive: PathBuf },
+    /// war3map.w3e：地形统计
+    Terrain { archive: PathBuf },
+    /// war3map.wpm：寻路图统计
+    Pathing { archive: PathBuf },
+    /// war3map.doo + units.doo：地图实体统计
+    Objects {
+        archive: PathBuf,
+        #[arg(short, long, default_value_t = 15)]
+        top: usize,
+    },
+    /// war3map.shd：静态阴影统计
+    Shadow { archive: PathBuf },
+    /// war3map.mmp：小地图图标（商店/金矿/出生点）
+    Minimap { archive: PathBuf },
+    /// 渲染俯视图 PNG（地形/水/阴影/禁走/树木/出生点叠加）
+    Render {
+        archive: PathBuf,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// 输出边长（像素）
+        #[arg(short, long, default_value_t = 512)]
+        size: u32,
+    },
+    /// 对象修改表（w3a/w3b/w3d/w3u/w3t…）：自定义对象/字段统计
+    ObjData {
+        archive: PathBuf,
+        /// 归档内文件名
+        #[arg(short, long, default_value = "war3map.w3a")]
+        file: String,
+        #[arg(short, long, default_value_t = 10)]
+        top: usize,
+    },
+}
+
+#[derive(Subcommand)]
+enum MpqCmd {
+    /// 显示归档头部信息
+    Info { archive: PathBuf },
+    /// 列出归档内文件（--blocks 按块表原始列出）
+    List {
+        archive: PathBuf,
+        #[arg(long)]
+        blocks: bool,
+    },
+    /// 提取单个文件（缺省 -o 时写 stdout）
+    Extract {
+        archive: PathBuf,
+        name: String,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
+    /// 解包全部文件到目录（默认 <归档名>_unpacked）
+    Unpack {
+        archive: PathBuf,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
+}
+
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("错误: {e}");
+        std::process::exit(1);
+    }
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    match Cli::parse().command {
+        Command::Mpq { cmd } => match cmd {
+            MpqCmd::Info { archive } => info(&archive),
+            MpqCmd::List { archive, blocks } => list(&archive, blocks),
+            MpqCmd::Extract { archive, name, out } => extract(&archive, &name, out),
+            MpqCmd::Unpack { archive, out } => unpack(&archive, out),
+        },
+        Command::Map { cmd } => match cmd {
+            MapCmd::Load { archive } => map_load(&archive),
+            MapCmd::Info { archive } => map_info(&archive),
+            MapCmd::Terrain { archive } => map_terrain(&archive),
+            MapCmd::Pathing { archive } => map_pathing(&archive),
+            MapCmd::Objects { archive, top } => map_objects(&archive, top),
+            MapCmd::Shadow { archive } => map_shadow(&archive),
+            MapCmd::Minimap { archive } => map_minimap(&archive),
+            MapCmd::Render { archive, out, size } => map_render(&archive, out, size),
+            MapCmd::ObjData { archive, file, top } => map_objdata(&archive, &file, top),
+        },
+        Command::Sim { max_ticks } => sim_run(max_ticks),
+        Command::Objdata {
+            game,
+            map,
+            kind,
+            ids,
+            top,
+        } => objdata_run(&game, &map, &kind, &ids, top),
+    }
+}
+
+fn info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let exists = arc.block_count()
+        - arc
+            .blocks()
+            .filter(|b| b.flags & w3mpq::archive::FLAG_DELETE_MARKER != 0)
+            .count();
+    println!("归档       : {}", path.display());
+    println!("MPQ 起点   : {:#x}", arc.mpq_offset());
+    println!("格式       : v1（经典）");
+    println!("扇区大小   : {} B", arc.sector_size());
+    println!("哈希表     : {} 项", arc.hash_table_size());
+    println!("块表       : {} 项（有效 {}）", arc.block_count(), exists);
+    println!("声明大小   : {} B", arc.archive_size());
+    println!(
+        "(listfile) : {}",
+        if arc.find("(listfile)").is_some() {
+            "有"
+        } else {
+            "无（保护图？）"
+        }
+    );
+    if arc.is_truncated() {
+        println!(
+            "⚠ 归档被截断（声明 {:#x} > 实际），部分文件不可读",
+            arc.archive_size()
+        );
+    }
+    Ok(())
+}
+
+fn list(path: &Path, blocks: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    if blocks {
+        for (i, b) in arc.blocks().enumerate() {
+            let state = if b.flags & w3mpq::archive::FLAG_EXISTS == 0 {
+                "缺失"
+            } else if b.flags & w3mpq::archive::FLAG_DELETE_MARKER != 0 {
+                "删除"
+            } else {
+                "有效"
+            };
+            println!(
+                "#{i:4} [{state}] {:>10} -> {:<10} {:#010x} @{:#010x}",
+                b.file_size, b.compressed_size, b.flags, b.file_position
+            );
+        }
+        return Ok(());
+    }
+    for name in arc.file_names() {
+        match arc.find(&name).and_then(|i| arc.block(i)) {
+            Some(b) => println!("{:>10}  {:>10}  {}", b.file_size, b.compressed_size, name),
+            None => println!("{:>10}  {:>10}  {}", "?", "?", name),
+        }
+    }
+    Ok(())
+}
+
+fn extract(
+    path: &Path,
+    name: &str,
+    out: Option<PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let data = arc.read_file(name).map_err(|e| match e {
+        MpqError::NotFound(_) => format!("{e}\n  提示: 用 `w3cli mpq list` 查看实际文件名"),
+        other => other.to_string(),
+    })?;
+    match out {
+        Some(p) => {
+            if let Some(dir) = p.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            std::fs::write(&p, &data)?;
+            println!("已写出 {} ({} B)", p.display(), data.len());
+        }
+        None => {
+            std::io::stdout().write_all(&data)?;
+            std::io::stdout().flush()?;
+        }
+    }
+    Ok(())
+}
+
+/// map load：整图装载（w3map 聚合）+ 逐段清单
+fn map_load(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    use w3map::SegmentState;
+    let arc = Archive::open(path)?;
+    let (map, report) = w3map::Map::load(&arc)?;
+
+    let b = map.bounds();
+    println!(
+        "地图       : {}（作者：{}）",
+        map.display_name(),
+        map.display_author()
+    );
+    println!(
+        "玩家/势力  : {} / {}",
+        map.info.players.len(),
+        map.info.forces.len()
+    );
+    println!(
+        "地形       : {}×{} 地块，世界 [{:.0},{:.0}]~[{:.0},{:.0}]",
+        map.terrain.tile_width(),
+        map.terrain.tile_height(),
+        b.left,
+        b.bottom,
+        b.right,
+        b.top
+    );
+    if let Some(p) = &map.pathing {
+        println!(
+            "寻路       : {}×{} 格（可行走 {:.1}%）",
+            p.width,
+            p.height,
+            p.walkable_ratio() * 100.0
+        );
+    }
+    if let Some(d) = &map.doodads {
+        println!("装饰物     : {} 个", d.doodads.len());
+    }
+    if let Some(u) = &map.units {
+        println!("预置单位   : {} 个", u.units.len());
+    }
+    if let Some(m) = &map.minimap {
+        println!("小地图     : {} 图标", m.icons.len());
+    }
+    if let Some(r) = &map.regions {
+        println!("区域       : {} 个", r.regions.len());
+    }
+    let tables = [
+        ("w3u", &map.objects.units),
+        ("w3t", &map.objects.items),
+        ("w3b", &map.objects.destructibles),
+        ("w3d", &map.objects.doodads),
+        ("w3a", &map.objects.abilities),
+        ("w3h", &map.objects.buffs),
+        ("w3q", &map.objects.upgrades),
+    ];
+    let present: Vec<String> = tables
+        .iter()
+        .filter_map(|(n, t)| {
+            t.as_ref()
+                .map(|t| format!("{n}({}+{})", t.original.len(), t.custom.len()))
+        })
+        .collect();
+    if !present.is_empty() {
+        println!("修改表     : {}（标准+自定义）", present.join(" "));
+    }
+    if !map.strings.is_empty() {
+        println!("字符串表   : {} 条", map.strings.len());
+    }
+
+    println!();
+    println!(
+        "段清单     : {} 装载 / {} 缺席 / {} 损坏（共 {}）",
+        report.loaded_count(),
+        report.absent().len(),
+        report.failures().len(),
+        report.segments.len()
+    );
+    for (name, state) in &report.segments {
+        match state {
+            SegmentState::Loaded => println!("  ✓ {name}"),
+            SegmentState::Absent => println!("  — {name}（缺席）"),
+            SegmentState::Failed(why) => println!("  ✗ {name}：{why}"),
+        }
+    }
+    Ok(())
+}
+
+fn map_info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let wts = match arc.read_file("war3map.wts") {
+        Ok(data) => w3formats::wts::StringTable::parse(&data),
+        Err(_) => w3formats::wts::StringTable::default(),
+    };
+    let m = w3formats::w3i::MapInfo::parse(&arc.read_file("war3map.w3i")?)?;
+    let name = wts.resolve(&m.name);
+    println!("地图名     : {name}");
+    println!("作者       : {}", wts.resolve(&m.author));
+    println!("推荐玩家   : {}", wts.resolve(&m.recommended_players));
+    if !wts.is_empty() {
+        println!("字符串表   : {} 条", wts.len());
+    }
+    println!("格式版本   : {}", m.format_version);
+    println!("可玩尺寸   : {}×{} 地块", m.width, m.height);
+    println!("主地块     : {}", m.main_ground as char);
+    println!(
+        "脚本类型   : {}",
+        match m.script_type {
+            Some(0) => "JASS",
+            Some(1) => "Lua",
+            _ => "-",
+        }
+    );
+    println!("相机边界   : {:?}", m.camera_bounds);
+    println!(
+        "规则标志   : melee={} custom_force={} custom_tech={} custom_ability={}",
+        m.is_melee(),
+        m.flags & w3formats::w3i::w3i_flag::CUSTOM_FORCE != 0,
+        m.flags & w3formats::w3i::w3i_flag::CUSTOM_TECHTREE != 0,
+        m.flags & w3formats::w3i::w3i_flag::CUSTOM_ABILITY != 0,
+    );
+    println!("玩家 ({}):", m.players.len());
+    for p in &m.players {
+        println!(
+            "  #{:<2} {:<8} {:<10} 出生=({}, {}) 名=\"{}\"",
+            p.id,
+            match p.kind {
+                w3formats::w3i::player_type::HUMAN => "人",
+                w3formats::w3i::player_type::COMPUTER => "电脑",
+                w3formats::w3i::player_type::NEUTRAL => "中立",
+                _ => "?",
+            },
+            match p.race {
+                w3formats::w3i::player_race::HUMAN => "人族",
+                w3formats::w3i::player_race::ORC => "兽族",
+                w3formats::w3i::player_race::UNDEAD => "亡灵",
+                w3formats::w3i::player_race::NIGHT_ELF => "暗夜",
+                _ => "任意",
+            },
+            p.start_x,
+            p.start_y,
+            p.name
+        );
+    }
+    println!("势力 ({}):", m.forces.len());
+    for f in &m.forces {
+        println!(
+            "  \"{}\" 玩家掩码={:#06x} 同盟={}",
+            wts.resolve(&f.name),
+            f.players_bitmask,
+            f.flags & w3formats::w3i::force_flag::ALLY != 0
+        );
+    }
+    println!(
+        "自定义表  : 升级 {} 科技 {} 随机单位组 {} 随机物品组 {}",
+        m.upgrades.len(),
+        m.techs.len(),
+        m.random_groups.len(),
+        m.random_items.len()
+    );
+    Ok(())
+}
+
+fn map_terrain(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let t = w3formats::w3e::Terrain::parse(&arc.read_file("war3map.w3e")?)?;
+    println!("格式版本   : {}", t.format_version);
+    println!(
+        "地块网格   : {}×{} 地块（tilepoint {}×{}）",
+        t.tile_width(),
+        t.tile_height(),
+        t.width,
+        t.height
+    );
+    println!("基础地块   : '{}'", t.base_tileset as char);
+    println!(
+        "地块表     : 自定义={} 地面 {} 个 {:?} / 悬崖 {} 个",
+        t.custom_tileset,
+        t.ground_tilesets.len(),
+        t.ground_tilesets
+            .iter()
+            .map(|s| String::from_utf8_lossy(s))
+            .collect::<Vec<_>>(),
+        t.cliff_tilesets.len()
+    );
+    println!(
+        "世界偏移   : left={} bottom={}",
+        t.offset_left, t.offset_bottom
+    );
+    let mut z_min = f32::MAX;
+    let mut z_max = f32::MIN;
+    let (mut water, mut ramp, mut blight, mut boundary) = (0usize, 0usize, 0usize, 0usize);
+    for c in &t.cells {
+        z_min = z_min.min(c.z_world());
+        z_max = z_max.max(c.z_world());
+        water += c.is_water() as usize;
+        ramp += c.is_ramp() as usize;
+        blight += c.is_blight() as usize;
+        boundary += c.is_boundary() as usize;
+    }
+    println!("高度范围   : {:.1} ~ {:.1}", z_min, z_max);
+    println!(
+        "标志统计   : 水={} 坡道={} 荒芜={} 边界={} / 共 {}",
+        water,
+        ramp,
+        blight,
+        boundary,
+        t.cells.len()
+    );
+    Ok(())
+}
+
+fn map_pathing(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let p = w3formats::wpm::PathingMap::parse(&arc.read_file("war3map.wpm")?)?;
+    let count = |f: u8| p.cells.iter().filter(|c| *c & f != 0).count();
+    println!(
+        "寻路网格   : {}×{}（每格 {} 单位）",
+        p.width,
+        p.height,
+        w3formats::wpm::CELL_SIZE
+    );
+    println!("对应地块   : {}×{}", p.width / 4, p.height / 4);
+    println!("可行走占比 : {:.1}%", p.walkable_ratio() * 100.0);
+    println!(
+        "标志统计   : 禁走={} 禁飞={} 禁建={} 荒芜={} 禁泳={} 边界={}",
+        count(w3formats::wpm::pf_flag::CANT_WALK),
+        count(w3formats::wpm::pf_flag::CANT_FLY),
+        count(w3formats::wpm::pf_flag::CANT_BUILD),
+        count(w3formats::wpm::pf_flag::BLIGHT),
+        count(w3formats::wpm::pf_flag::CANT_SWIM),
+        count(w3formats::wpm::pf_flag::BORDER),
+    );
+    Ok(())
+}
+
+fn cc(id: &[u8; 4]) -> String {
+    String::from_utf8_lossy(id).into_owned()
+}
+
+fn map_objects(path: &Path, top: usize) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let doo = w3formats::doo::DoodadFile::parse(&arc.read_file("war3map.doo")?)?;
+    println!(
+        "== war3map.doo（装饰物 {} 个，特殊 {} 个）==",
+        doo.doodads.len(),
+        doo.specials.len()
+    );
+    let mut by_id: std::collections::BTreeMap<[u8; 4], usize> = Default::default();
+    for d in &doo.doodads {
+        *by_id.entry(d.id).or_default() += 1;
+    }
+    let mut rows: Vec<_> = by_id.into_iter().collect();
+    rows.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+    for (id, n) in rows.iter().take(top) {
+        println!("  {:>6} × {n}", cc(id));
+    }
+
+    match arc.read_file("war3mapUnits.doo") {
+        Ok(data) => {
+            let units = w3formats::doo::UnitFile::parse(&data)?;
+            println!("\n== war3mapUnits.doo（单位 {} 个）==", units.units.len());
+            let mut by_owner: std::collections::BTreeMap<i32, usize> = Default::default();
+            let mut by_id: std::collections::BTreeMap<[u8; 4], usize> = Default::default();
+            let mut sloc = 0usize;
+            for u in &units.units {
+                *by_owner.entry(u.owner).or_default() += 1;
+                if &u.id == b"sloc" {
+                    sloc += 1;
+                } else {
+                    *by_id.entry(u.id).or_default() += 1;
+                }
+            }
+            println!("出生点 sloc × {sloc}");
+            println!("按所有者: {:?}", by_owner);
+            println!("数量 Top {top}:");
+            let mut rows: Vec<_> = by_id.into_iter().collect();
+            rows.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+            for (id, n) in rows.iter().take(top) {
+                println!("  {} × {n}", cc(id));
+            }
+        }
+        Err(_) => println!("\n== war3mapUnits.doo 不存在（保护图改名或单位全由脚本生成）=="),
+    }
+    Ok(())
+}
+
+fn map_shadow(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let t = w3formats::w3e::Terrain::parse(&arc.read_file("war3map.w3e")?)?;
+    let s = w3formats::shd::ShadowMap::parse(
+        &arc.read_file("war3map.shd")?,
+        t.tile_width(),
+        t.tile_height(),
+    )?;
+    println!(
+        "阴影网格   : {}×{}（每地块 {}×{} 格）",
+        s.width,
+        s.height,
+        w3formats::shd::SHADOWS_PER_TILE,
+        w3formats::shd::SHADOWS_PER_TILE
+    );
+    println!("有阴影占比 : {:.1}%", s.shadowed_ratio() * 100.0);
+    Ok(())
+}
+
+fn map_minimap(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let m = w3formats::mmp::MinimapPreview::parse(&arc.read_file("war3map.mmp")?)?;
+    use w3formats::mmp::icon_type;
+    println!("图标总数   : {}", m.icons.len());
+    println!(
+        "  金矿={} 中立建筑={} 出生点={} 营地={}",
+        m.count_of(icon_type::GOLD_MINE),
+        m.count_of(icon_type::NEUTRAL_BUILDING),
+        m.count_of(icon_type::START_POSITION),
+        m.count_of(icon_type::CAMP) + m.count_of(icon_type::CAMP2),
+    );
+    for i in &m.icons {
+        if i.ty == icon_type::START_POSITION {
+            println!(
+                "  出生点 ({:3},{:3}) RGBA=({:3},{:3},{:3},{:3})",
+                i.x, i.y, i.bgra[2], i.bgra[1], i.bgra[0], i.bgra[3]
+            );
+        }
+    }
+    Ok(())
+}
+
+fn map_render(
+    path: &Path,
+    out: Option<PathBuf>,
+    size: u32,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    // 整图装载（w3map 聚合）；渲染需要的层缺席时报可读错误
+    let (map, _report) = w3map::Map::load(&arc)?;
+    let t = &map.terrain;
+    let p = map
+        .pathing
+        .as_ref()
+        .ok_or("缺 war3map.wpm：无法渲染禁走层")?;
+    let s = map
+        .shadows
+        .as_ref()
+        .ok_or("缺 war3map.shd：无法渲染阴影层")?;
+    let doo = map
+        .doodads
+        .as_ref()
+        .ok_or("缺 war3map.doo：无法渲染树木层")?;
+    let mmp = map
+        .minimap
+        .as_ref()
+        .ok_or("缺 war3map.mmp：无法渲染出生点")?;
+    let w3i = &map.info;
+
+    // 世界范围（w3e 原点 + 地块尺寸）；wpm/shd 网格与地块网格共原点
+    let (span_x, span_y) = (
+        t.tile_width() as f32 * w3formats::w3e::TILE_SIZE,
+        t.tile_height() as f32 * w3formats::w3e::TILE_SIZE,
+    );
+    let (left, bottom) = (t.offset_left, t.offset_bottom);
+    // wpm 网格 → 世界：每寻路格 32 单位，原点同 w3e
+    let px_of = |wx: f32| ((wx - left) / span_x * size as f32) as i64;
+    let py_of = |wy: f32| ((1.0 - (wy - bottom) / span_y) * size as f32) as i64;
+
+    // 高度范围（着色用）
+    let (mut z_min, mut z_max) = (f32::MAX, f32::MIN);
+    for c in &t.cells {
+        z_min = z_min.min(c.z_world());
+        z_max = z_max.max(c.z_world());
+    }
+
+    // 双线性采样地形高度/水面
+    let sample = |wx: f32, wy: f32| -> (f32, bool, f32) {
+        let gx = ((wx - left) / w3formats::w3e::TILE_SIZE) as usize;
+        let gy = ((wy - bottom) / w3formats::w3e::TILE_SIZE) as usize;
+        let gx = gx.min(t.width - 2);
+        let gy = gy.min(t.height - 2);
+        let c00 = t.cell(gx, gy);
+        let c10 = t.cell(gx + 1, gy);
+        let c01 = t.cell(gx, gy + 1);
+        let c11 = t.cell(gx + 1, gy + 1);
+        let z = (c00.z_world() + c10.z_world() + c01.z_world() + c11.z_world()) / 4.0;
+        let water = c00.is_water() || c10.is_water() || c01.is_water() || c11.is_water();
+        let depth = if water {
+            ((c00.water_z_world()
+                + c10.water_z_world()
+                + c01.water_z_world()
+                + c11.water_z_world())
+                / 4.0)
+                - z
+        } else {
+            0.0
+        };
+        (z, water, depth)
+    };
+
+    let mut img = vec![0u8; (size as usize) * (size as usize) * 4];
+    // 寻路格/阴影格 → 像素缩放（网格 512 固定 = 地块×4）
+    let grid = p.width; // 512
+    let scale = size as usize / grid;
+    for py in 0..size as usize {
+        // 网格行从南起；图像行从北起
+        let grow = grid - 1 - py / scale.max(1);
+        for px in 0..size as usize {
+            let gcol = (px / scale.max(1)).min(grid - 1);
+            let wx = left + (px as f32 + 0.5) / size as f32 * span_x;
+            let wy = bottom + (1.0 - (py as f32 + 0.5) / size as f32) * span_y;
+            let (z, water, depth) = sample(wx, wy);
+
+            let mut r;
+            let mut g;
+            let mut b;
+            if water {
+                // 按深度加深的蓝
+                let d = (depth / 64.0).clamp(0.0, 1.0);
+                r = 50.0 - 20.0 * d;
+                g = 110.0 - 40.0 * d;
+                b = 170.0 - 40.0 * d;
+            } else {
+                // 高度灰阶 → 暖色坡
+                let hgt = ((z - z_min) / (z_max - z_min).max(1.0)).clamp(0.0, 1.0);
+                r = 60.0 + 160.0 * hgt;
+                g = 58.0 + 154.0 * hgt;
+                b = 42.0 + 130.0 * hgt;
+            }
+            // 荒芜（不死地面）
+            if p.cell(gcol, grow) & w3formats::wpm::pf_flag::BLIGHT != 0 {
+                r = r * 0.75 + 60.0 * 0.25;
+                b = b * 0.75 + 30.0 * 0.25;
+            }
+            // 静态阴影
+            if s.has_shadow(gcol, grow) {
+                r *= 0.78;
+                g *= 0.78;
+                b *= 0.80;
+            }
+            // 不可行走
+            if p.cell(gcol, grow) & w3formats::wpm::pf_flag::CANT_WALK != 0 {
+                r = r * 0.55 + 95.0 * 0.45;
+                g = g * 0.55 + 40.0 * 0.45;
+                b = b * 0.55 + 40.0 * 0.45;
+            }
+            let o = (py * size as usize + px) * 4;
+            img[o] = r.clamp(0.0, 255.0) as u8;
+            img[o + 1] = g.clamp(0.0, 255.0) as u8;
+            img[o + 2] = b.clamp(0.0, 255.0) as u8;
+            img[o + 3] = 255;
+        }
+    }
+
+    // 对齐自检：树落在禁走格的比例（应显著高于全域禁走占比）
+    let tree_ids: &[[u8; 4]] = &[
+        *b"ATtr", *b"NTtw", *b"YTlb", *b"NTtc", *b"AOsr", *b"AOnt", *b"APms",
+    ];
+    let (mut tree_n, mut tree_blocked) = (0usize, 0usize);
+    let dot = |img: &mut Vec<u8>, px: i64, py: i64, c: [u8; 3], rad: i64| {
+        for dy in -rad..=rad {
+            for dx in -rad..=rad {
+                let (x, y) = (px + dx, py + dy);
+                if (0..size as i64).contains(&x) && (0..size as i64).contains(&y) {
+                    let o = (y as usize * size as usize + x as usize) * 4;
+                    img[o..o + 3].copy_from_slice(&c);
+                }
+            }
+        }
+    };
+    for d in &doo.doodads {
+        let tree = tree_ids.contains(&d.id);
+        let (px, py) = (px_of(d.x), py_of(d.y));
+        // 网格坐标换算（wpm/shd 系）
+        let gcol = ((d.x - left) / span_x * grid as f32) as i64;
+        let grow = grid as i64 - 1 - ((d.y - bottom) / span_y * grid as f32) as i64;
+        if tree {
+            tree_n += 1;
+            if (0..grid as i64).contains(&gcol)
+                && (0..grid as i64).contains(&grow)
+                && p.cell(gcol as usize, grow as usize) & w3formats::wpm::pf_flag::CANT_WALK != 0
+            {
+                tree_blocked += 1;
+            }
+            dot(&mut img, px, py, [26, 78, 22], 0);
+        } else {
+            dot(&mut img, px, py, [120, 118, 108], 0);
+        }
+    }
+
+    // mmp：出生点（大点，玩家色）与商店（白点）
+    use w3formats::mmp::icon_type;
+    for i in &mmp.icons {
+        let px = i.x as i64 * (size as i64 - 1) / 255;
+        let py = i.y as i64 * (size as i64 - 1) / 255;
+        let (rad, c) = if i.ty == icon_type::START_POSITION {
+            (2, [i.bgra[2], i.bgra[1], i.bgra[0]]) // BGRA→RGB
+        } else {
+            (1, [235, 235, 235])
+        };
+        dot(&mut img, px, py, c, rad);
+    }
+    // w3i 出生点（世界坐标，画空心框）
+    for pl in &w3i.players {
+        let (px, py) = (px_of(pl.start_x), py_of(pl.start_y));
+        for d in -3..=3 {
+            for (x, y) in [
+                (px + d, py - 3),
+                (px + d, py + 3),
+                (px - 3, py + d),
+                (px + 3, py + d),
+            ] {
+                dot(&mut img, x, y, [255, 255, 120], 0);
+            }
+        }
+    }
+
+    let out = out.unwrap_or_else(|| PathBuf::from(".w3cli-out/render.png"));
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let file = std::fs::File::create(&out)?;
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), size, size);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header()?.write_image_data(&img)?;
+    println!("已渲染 {}×{} → {}", size, size, out.display());
+    println!("图层     : 高度({z_min:.0}~{z_max:.0}) 水 阴影 禁走 树木 荒芜 出生点");
+    if tree_n > 0 {
+        // 参考值：树是可破坏物，碰撞为动态、未必烙进静态 wpm，此值只作对照不作对齐判据
+        println!(
+            "树木×禁走重合: {tree_blocked}/{tree_n}（{:.0}%，仅参考：树碰撞是动态的）",
+            tree_blocked as f64 / tree_n as f64 * 100.0
+        );
+    }
+    Ok(())
+}
+
+fn map_objdata(path: &Path, file: &str, top: usize) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let kind = w3formats::w3o::ObjKind::from_file_name(file)
+        .ok_or_else(|| format!("无法识别修改表类型：{file}（须为 w3u/w3t/w3b/w3d/w3a/w3h/w3q）"))?;
+    let t = w3formats::w3o::ObjectTable::parse(&arc.read_file(file)?, kind)?;
+    println!("== {file}（{:?}，版本 {}）==", t.kind, t.format_version);
+    println!(
+        "标准对象修改 {} 个，自定义对象 {} 个",
+        t.original.len(),
+        t.custom.len()
+    );
+    // 字段总数与最常被改的字段
+    use std::collections::BTreeMap;
+    let mut by_field: BTreeMap<[u8; 4], usize> = BTreeMap::new();
+    let mut total = 0usize;
+    for o in t.original.iter().chain(t.custom.iter()) {
+        total += o.fields.len();
+        for f in &o.fields {
+            *by_field.entry(f.field).or_default() += 1;
+        }
+    }
+    println!("修改字段总计 {total} 条");
+    let mut rows: Vec<_> = by_field.into_iter().collect();
+    rows.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+    if !rows.is_empty() {
+        println!("最常改字段 Top {top}:");
+        for (f, n) in rows.iter().take(top) {
+            println!("  {} × {n}", cc(f));
+        }
+    }
+    // 自定义对象样例（父本 → 新 ID）
+    for o in t.custom.iter().take(top) {
+        println!(
+            "  {} -> {}（{} 个字段）",
+            cc(&o.original),
+            cc(&o.new),
+            o.fields.len()
+        );
+    }
+    Ok(())
+}
+
+/// 无头对局：自制单路 3v3，机器人（西队推进 / 东队挂机）打完一局。
+/// 每 tick 用几何 oracle 复核全部玩家的下行快照——迷雾泄漏自检，发现即报错。
+/// 墙钟只进报告，不进模拟（§5.5：模拟时间 = tick 数）。
+fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
+    use std::time::Instant;
+    use w3proto::ServerMsg;
+    use w3server::{bots, verify_snapshot_visibility, Match};
+
+    println!("无头对局：单路 3v3（自制竞技场），西队推进 vs 东队挂机，tick 上限 {max_ticks}");
+    let started = Instant::now();
+    let mut m = Match::new_3v3();
+    let roster: Vec<(u8, u8)> = m.slots.iter().map(|s| (s.player, s.team)).collect();
+    for (p, _) in &roster {
+        m.drain(*p); // 丢弃 Welcome
+    }
+
+    let (mut ticks, mut snapshots, mut entity_sum, mut event_sum) = (0u32, 0u64, 0u64, 0u64);
+    let mut game_over_to: Vec<u8> = Vec::new();
+    while m.world().winner.is_none() && ticks < max_ticks {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            if let Some(r) = m.submit(p, &[o]).into_iter().next() {
+                return Err(format!("tick {}: 机器人指令被拒：{r}", m.world().tick).into());
+            }
+        }
+        m.tick();
+        ticks += 1;
+        for (p, team) in &roster {
+            for msg in m.drain(*p) {
+                match &msg {
+                    ServerMsg::Snapshot(s) => {
+                        snapshots += 1;
+                        entity_sum += s.entities.len() as u64;
+                        event_sum += s.events.len() as u64;
+                        verify_snapshot_visibility(m.world(), *team, s)
+                            .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
+                    }
+                    ServerMsg::GameOver { winner: _ } => game_over_to.push(*p),
+                    ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
+                }
+            }
+        }
+    }
+    let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+
+    let winner = m.world().winner;
+    let secs = ticks / w3proto::TICK_RATE_HZ;
+    println!(
+        "结束     : tick {ticks}（{}:{:02}，{}Hz），胜者 {}",
+        secs / 60,
+        secs % 60,
+        w3proto::TICK_RATE_HZ,
+        winner.map_or_else(
+            || "无（达上限）".to_string(),
+            |w| format!("{}队", if w == 0 { "西" } else { "东" })
+        )
+    );
+    if winner.is_none() {
+        println!("警告     : 达到 tick 上限未分胜负（对局设计或机器人策略有 bug 的信号）");
+    } else {
+        println!("终局送达 : 玩家 {game_over_to:?}");
+    }
+    println!(
+        "录像     : 命令 {} 条（重放可逐 tick 复现，见 w3server 泄漏测试）",
+        m.replay().len()
+    );
+    println!(
+        "下行     : 快照 {snapshots} 份（6 玩家 × {ticks} tick），实体均 {}/份，事件均 {}/份",
+        entity_sum / snapshots.max(1),
+        event_sum / snapshots.max(1)
+    );
+    println!("模拟哈希 : {:#018x}（确定性指纹）", m.world().hash());
+    println!("泄漏自检 : ✓ 几何 oracle 复核全部 {snapshots} 份快照（§6.1）");
+    println!(
+        "耗时     : {elapsed_ms:.0} ms（{:.2} µs/tick，墙钟仅报告）",
+        elapsed_ms * 1000.0 / ticks.max(1) as f64
+    );
+    Ok(())
+}
+
+/// 对象数据合并：游戏 SLK 底表 × 地图修改表
+fn objdata_run(
+    game: &Path,
+    map: &Path,
+    kind: &str,
+    ids: &[String],
+    top: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use w3formats::w3o::{FieldValue, ObjKind};
+    use w3objdata::{id4, merge_table, BaseSource, GameData};
+
+    let (kind, file) = match kind {
+        "ability" => (ObjKind::Abilities, "war3map.w3a"),
+        "unit" => (ObjKind::Units, "war3map.w3u"),
+        "item" => (ObjKind::Items, "war3map.w3t"),
+        "destructable" => (ObjKind::Destructables, "war3map.w3b"),
+        "doodad" => (ObjKind::Doodads, "war3map.w3d"),
+        "buff" => (ObjKind::Buffs, "war3map.w3h"),
+        "upgrade" => (ObjKind::Upgrades, "war3map.w3q"),
+        other => {
+            return Err(format!(
+                "未知类别 {other:?}（ability/unit/item/destructable/doodad/buff/upgrade）"
+            )
+            .into())
+        }
+    };
+
+    let mut g = GameData::open(game)?;
+    print!("级联     : {}", g.archive_names().join(" → "));
+    let arc = Archive::open(map)?;
+    let table = w3formats::w3o::ObjectTable::parse(&arc.read_file(file)?, kind)?;
+
+    let report = merge_table(&mut g, &table)?;
+    let n_std = report.objects.iter().filter(|o| !o.is_custom).count();
+    let n_custom = report.objects.len() - n_std;
+    println!();
+    println!("修改对象 : {n_std} 标准 + {n_custom} 自定义（{file}）");
+    println!(
+        "字段     : {} 条 = SLK {} + Profile {} + 未知 {}",
+        report.total_fields(),
+        report.slk_fields,
+        report.non_slk_fields,
+        report.unknown_fields.len()
+    );
+    println!(
+        "孤儿     : {}（底表无行；DotA 平铺技能是常态，见 w3objdata 测试注）",
+        report.orphans.len()
+    );
+
+    let fmt_v = |v: &FieldValue| match v {
+        FieldValue::Int(i) => i.to_string(),
+        FieldValue::Real(f) | FieldValue::Unreal(f) => format!("{f}"),
+        FieldValue::Str(s) => format!("{s:?}"),
+    };
+
+    // 指定 id：逐字段全量打印
+    for want in ids {
+        let bytes: [u8; 4] = want.as_bytes().try_into().map_err(|_| "id 须 4 字符")?;
+        let Some(o) = report.find(bytes) else {
+            println!("（{want} 不在修改表中）");
+            continue;
+        };
+        println!(
+            "{}{}：{} 字段，底表{}",
+            id4(o.id),
+            if o.is_custom {
+                format!("（父本 {}）", id4(o.parent))
+            } else {
+                String::new()
+            },
+            o.fields.len(),
+            if o.base_exists { "有行" } else { "无行" }
+        );
+        for f in &o.fields {
+            let base = f
+                .base
+                .as_ref()
+                .map(fmt_v)
+                .unwrap_or_else(|| match f.base_source {
+                    BaseSource::Slk => "—".into(),
+                    _ => "（非 SLK）".into(),
+                });
+            let lv = if f.level > 0 {
+                format!("L{}", f.level)
+            } else {
+                String::new()
+            };
+            println!("  {}{lv}: {base} → {}", id4(f.field), fmt_v(&f.value));
+        }
+    }
+
+    // 样例：前 top 个有基值差异的对象
+    if ids.is_empty() {
+        let mut shown = 0;
+        for o in &report.objects {
+            if shown >= top {
+                break;
+            }
+            let diffs: Vec<_> = o
+                .fields
+                .iter()
+                .filter(|f| {
+                    f.base
+                        .as_ref()
+                        .map(|b| fmt_v(b) != fmt_v(&f.value))
+                        .unwrap_or(false)
+                })
+                .collect();
+            if diffs.is_empty() {
+                continue;
+            }
+            shown += 1;
+            println!(
+                "  {}：{} 字段，改值 {} 条（底表{}）",
+                id4(o.id),
+                o.fields.len(),
+                diffs.len(),
+                if o.base_exists { "有行" } else { "无行" }
+            );
+            for f in diffs.iter().take(3) {
+                let lv = if f.level > 0 {
+                    format!("L{}", f.level)
+                } else {
+                    String::new()
+                };
+                println!(
+                    "    {}{lv}: {} → {}",
+                    id4(f.field),
+                    fmt_v(f.base.as_ref().unwrap()),
+                    fmt_v(&f.value)
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 把归档内文件名转成安全的相对路径（拒绝 `..`、盘符等逃逸成分）
+fn safe_rel_path(name: &str) -> PathBuf {
+    let mut p = PathBuf::new();
+    for part in name.replace('\\', "/").split('/') {
+        if part.is_empty() || part == "." || part == ".." || part.contains(':') {
+            continue;
+        }
+        p.push(part);
+    }
+    p
+}
+
+fn unpack(path: &Path, out: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    let arc = Archive::open(path)?;
+    let dir = out.unwrap_or_else(|| {
+        let stem = path
+            .file_stem()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "archive".into());
+        PathBuf::from(format!("{stem}_unpacked"))
+    });
+    std::fs::create_dir_all(&dir)?;
+
+    // 名字 → 块索引（listfile + 探测）
+    let mut by_block: HashMap<usize, String> = HashMap::new();
+    for name in arc.file_names() {
+        if let Some(i) = arc.find(&name) {
+            by_block.insert(i, name);
+        }
+    }
+
+    let mut ok = 0usize;
+    let mut failed: Vec<(String, String)> = Vec::new();
+    for i in 0..arc.block_count() {
+        let Some(b) = arc.block(i) else { continue };
+        if b.flags & w3mpq::archive::FLAG_EXISTS == 0
+            || b.flags & w3mpq::archive::FLAG_DELETE_MARKER != 0
+        {
+            continue;
+        }
+        let name = by_block
+            .get(&i)
+            .cloned()
+            .unwrap_or_else(|| format!("block_{i:04}.bin"));
+        let data = arc.read_block(i).or_else(|_| arc.read_file(&name));
+        match data {
+            Ok(d) => {
+                let target = dir.join(safe_rel_path(&name));
+                if let Some(parent) = target.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                std::fs::write(&target, d)?;
+                ok += 1;
+            }
+            Err(e) => failed.push((name, e.to_string())),
+        }
+    }
+    println!("解包完成: {ok} 个文件 → {}", dir.display());
+    if !failed.is_empty() {
+        println!("失败 {} 个:", failed.len());
+        for (name, err) in failed.iter().take(20) {
+            println!("  {name}: {err}");
+        }
+        if failed.len() > 20 {
+            println!("  ...（其余 {} 个略）", failed.len() - 20);
+        }
+    }
+    Ok(())
+}

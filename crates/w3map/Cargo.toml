@@ -1,0 +1,10 @@
+[package]
+name = "w3map"
+version.workspace = true
+edition.workspace = true
+description = "整图装载：把 MPQ 归档中的全部地图段聚合成一个 Map"
+
+[dependencies]
+w3mpq = { path = "../w3mpq" }
+w3formats = { path = "../w3formats" }
+thiserror = "2"

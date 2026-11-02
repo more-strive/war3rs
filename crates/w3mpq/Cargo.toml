@@ -1,0 +1,9 @@
+[package]
+name = "w3mpq"
+version.workspace = true
+edition.workspace = true
+description = "纯 Rust 的经典 MPQ 归档读取器（WarCraft III）"
+
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+thiserror = "2"
