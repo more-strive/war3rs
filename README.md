@@ -5,7 +5,7 @@
 
 架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
 
-## 当前状态：M0/M2 完成，M3 全链路打通（真客户端可打完一局，录像可复现，缺渲染层）
+## 当前状态：M0/M2 完成，M3 全链路打通（真客户端可打完一局并**出画面**，录像可复现）
 
 - [x] **M0** 读取链路：纯 Rust MPQ v1（ADR-0001）+ w3cli，DotA 6.83d 真图验收通过
 - [x] **M2 地图段解析** w3formats 十个格式：`w3i` `w3e` `wpm` `wts` `doo` `shd` `w3o`
@@ -59,7 +59,13 @@
       `w3cli replay` 在全新世界上重放并逐检查点比哈希，**分叉时精确报出 tick**。
       实测单局（1100 tick / 55 s）**3954 字节（3.6 字节/tick）**，重放终局哈希逐位一致；
       服务端 `serve --replay-dir` 在终局自动落盘
-- [ ] M3 余下：迷雾残影、Bevy 渲染层（客户端逻辑已就绪，缺画面）
+- [x] **M3 渲染层**（w3render crate）：把 `ClientView` 画成画面，**渲染逻辑与 GPU 解耦**——
+      `camera`（世界↔屏幕、剔除、跟随夹取）/ `terrain`（w3e → 位图：高度分位拉伸 +
+      地表类型着色 + 3×3 众数去噪 + 坡度光照，只读必需段，保护图照样出图）/
+      `scene`（ClientView → 绘制清单）/ `raster`（软件光栅化，CI 里出 PNG）四层全部
+      **无 bevy 依赖**，`app` 才是 Bevy 0.19 上屏且与 headless 共用同一份 `Scene`。
+      `cargo tree -p w3render` 里没有 `w3sim`/`w3server`——画面只能来自过滤后的视图
+- [ ] M3 余下：迷雾残影、隐身/真视、客户端输入（点地移动/选单位）、单位美术资源
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -95,7 +101,16 @@ cargo run -p w3cli -- serve --addr 127.0.0.1:7777            # 20Hz 权威服务
 cargo run -p w3cli -- serve --replay-dir replays             # 同上，终局自动把录像写进 replays/
 cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲  # 连入并自动打（只读自己的视图）
 cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 乙 --watch  # 只观战不发命令
+# 渲染层（无 GPU 也能跑前两条；第三条要窗口）
+cargo run -p w3cli -- bake "testdata/DotA v6.83d.w3x" -o dota-terrain.png  # 地形底图烘焙（只要 w3i/w3e）
+cargo run -p w3cli -- render --ticks 600 --every 20 -o frames              # 无头跑一局，按 tick 出 PNG 帧
+cargo run -p w3cli --features window -- watch --addr 127.0.0.1:7777        # 开窗口观战（WASD/滚轮/空格/Esc）
+cargo run -p w3cli --features window -- watch --shot shot.png --shot-after 3  # 无人值守截图后退出
 ```
+
+渲染层为什么值得单独一层：`Scene` 的推导完全不碰 GPU，所以 CI 能断言"英雄在视野内、
+血条比例对、阵亡后不再出现、同一 tick 不重复飘字"；窗口与截图共享同一份 `Scene`，
+画面不一致时能立刻判断是推导错还是上屏错。
 
 ## 注意
 

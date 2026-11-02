@@ -86,5 +86,47 @@ jobs:
             echo "::error::客户端构建链接了模拟核心 —— 反开图的物理隔离被破坏"
             exit 1
           fi
+      - name: 渲染层同样不得链接模拟核心
+        run: |
+          if cargo tree -p w3render -e normal | grep -E "w3sim|w3server"; then
+            echo "::error::渲染层链接了模拟核心 —— 它能绕过迷雾直接读真值"
+            exit 1
+          fi
       - name: 服务端路径必须链接模拟核心（对照组）
         run: cargo tree -p w3net -e normal | grep -q w3sim
+
+  # 5) 渲染：无 GPU、无显示器，靠软件光栅化验收。
+  #    这一关的意义是"画面里确实有东西"，而不是"进程没崩"——
+  #    管线接错时程序照样退出码 0，只是窗口一片空白。
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: Swatinem/rust-cache@v2
+      - name: 渲染层单测（相机/底图/剔除/飘字，全在无 bevy 路径上）
+        run: cargo test -p w3render
+      - name: 无头跑一局并出帧
+        run: cargo run --release -p w3cli -- render --ticks 400 --every 40 -o frames
+      - name: 帧必须真的画了东西
+        run: |
+          n=$(ls frames/*.png 2>/dev/null | wc -l)
+          if [ "$n" -lt 2 ]; then
+            echo "::error::出帧数不足（$n），渲染循环没跑起来"
+            exit 1
+          fi
+          # 粗筛：纯色图压缩后只有几百字节；有地形和单位的帧是几 KB 以上。
+          # 精确的像素断言在 w3render 的单测里，这里只防"整体退化成空白"。
+          small=$(find frames -name '*.png' -size -2k | wc -l)
+          if [ "$small" -gt 0 ]; then
+            echo "::error::$small 帧小于 2KB，画面可能退化成纯色"
+            exit 1
+          fi
+          echo "共 $n 帧，最小 $(find frames -name '*.png' -printf '%s\n' | sort -n | head -1) 字节"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-frames
+          path: frames/*.png
+          retention-days: 7
