@@ -75,11 +75,11 @@ pub fn decrypt_block(data: &mut [u8], key: u32) {
     let table = crypt_table();
     let mut key = key;
     let mut seed: u32 = 0xEEEE_EEEE;
-    for chunk in data.chunks_exact_mut(4) {
+    for chunk in data.as_chunks_mut::<4>().0 {
         seed = seed.wrapping_add(table[0x400 + (key & 0xFF) as usize]);
-        let value = u32::from_le_bytes(chunk.try_into().unwrap());
+        let value = u32::from_le_bytes(*chunk);
         let plain = value ^ key.wrapping_add(seed);
-        chunk.copy_from_slice(&plain.to_le_bytes());
+        *chunk = plain.to_le_bytes();
         key = ((!key << 0x15).wrapping_add(0x1111_1111)) | (key >> 0x0B);
         seed = plain
             .wrapping_add(seed)
@@ -93,11 +93,11 @@ pub fn encrypt_block(data: &mut [u8], key: u32) {
     let table = crypt_table();
     let mut key = key;
     let mut seed: u32 = 0xEEEE_EEEE;
-    for chunk in data.chunks_exact_mut(4) {
+    for chunk in data.as_chunks_mut::<4>().0 {
         seed = seed.wrapping_add(table[0x400 + (key & 0xFF) as usize]);
-        let plain = u32::from_le_bytes(chunk.try_into().unwrap());
+        let plain = u32::from_le_bytes(*chunk);
         let value = plain ^ key.wrapping_add(seed);
-        chunk.copy_from_slice(&value.to_le_bytes());
+        *chunk = value.to_le_bytes();
         key = ((!key << 0x15).wrapping_add(0x1111_1111)) | (key >> 0x0B);
         seed = plain
             .wrapping_add(seed)

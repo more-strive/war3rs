@@ -400,8 +400,10 @@ impl Archive {
                 crypt::decrypt_block(&mut raw, k.wrapping_sub(1));
             }
             Some(
-                raw.chunks_exact(4)
-                    .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
+                raw.as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|c| u32::from_le_bytes(*c))
                     .collect(),
             )
         } else {

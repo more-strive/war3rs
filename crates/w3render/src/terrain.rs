@@ -470,7 +470,9 @@ mod tests {
         // 所以这里查"没有任何像素的 RGB 全是 0"（alpha 恒为 255，不能拿它当依据）
         let black = img
             .rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|p| p[0] == 0 && p[1] == 0 && p[2] == 0)
             .count();
         assert_eq!(black, 0, "平地不该出现纯黑像素（NaN 会塌成 0）");
