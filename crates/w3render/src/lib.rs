@@ -6,6 +6,7 @@
 //! |---|---|---|---|
 //! | 相机/几何 | [`camera`] | 无 | 世界↔屏幕、剔除、跟随夹取 |
 //! | 底图 | [`terrain`] | w3formats | w3e → RGBA 位图 |
+//! | 底图美术 | [`terrain_art`] | w3formats | Terrain.slk + 地形 BLP → 变体库 |
 //! | 场景 | [`scene`] | w3proto | ClientView → 绘制清单 |
 //! | 输入 | [`input`] | 无 | 屏幕点击 → 选中 / 命令（纯几何，可单测） |
 //! | 软件光栅 | [`raster`] | 无 | 绘制清单 → RGBA（headless/CI 出图） |
@@ -30,6 +31,7 @@ pub mod input;
 pub mod raster;
 pub mod scene;
 pub mod terrain;
+pub mod terrain_art;
 
 #[cfg(feature = "window")]
 pub mod app;
@@ -38,4 +40,5 @@ pub use camera::{Bounds, Camera};
 pub use color::Rgba;
 pub use raster::Raster;
 pub use scene::{FloatText, Marker, MarkerKind, Renderer, Scene, Sprite};
-pub use terrain::{bake, BakeOptions, TerrainImage};
+pub use terrain::{bake, bake_with_art, BakeOptions, TerrainImage};
+pub use terrain_art::TileArt;

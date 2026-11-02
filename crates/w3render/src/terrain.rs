@@ -18,6 +18,7 @@ use w3formats::w3e::{Terrain, TILE_SIZE};
 
 use crate::camera::Bounds;
 use crate::color::{ground_color, tile_color, water_color, Rgba};
+use crate::terrain_art::{TileArt, VARIATIONS};
 
 /// 烘焙参数
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -284,13 +285,31 @@ impl<'a> Sampler<'a> {
     }
 }
 
-/// 烘焙底图。`terrain` 必须是已解析的 w3e（`Map::load` 保证）。
+/// 烘焙底图（程序配色）。`terrain` 必须是已解析的 w3e（`Map::load` 保证）。
 pub fn bake(terrain: &Terrain, opts: BakeOptions) -> TerrainImage {
+    bake_inner(terrain, opts, None)
+}
+
+/// 烘焙底图（真贴图版）：有图槽位直接铺暴雪地形贴图，缺图槽位回退程序配色。
+///
+/// 地块取其**西南角 tilepoint** 的地表索引与变体号（引擎同款约定）；
+/// 后处理（荒芜调色/坡度光照/水面）与程序配色版完全一致——
+/// 贴图管"长什么样"，高度与标志管"哪里高、哪里是水"
+pub fn bake_with_art(terrain: &Terrain, art: &TileArt, opts: BakeOptions) -> TerrainImage {
+    bake_inner(terrain, opts, Some(art))
+}
+
+fn bake_inner(terrain: &Terrain, opts: BakeOptions, art: Option<&TileArt>) -> TerrainImage {
     let ppt = opts.px_per_tile.clamp(1, 64);
     let width = (terrain.tile_width() as u32).saturating_mul(ppt).max(1);
     let height = (terrain.tile_height() as u32).saturating_mul(ppt).max(1);
     let bounds = Bounds::of_terrain(terrain);
     let s = Sampler::new(terrain);
+
+    // 真贴图查表：(地表索引 × 32 变体) → ppt×ppt 块。None = 无图，走程序配色
+    let atlas = art.map(|a| a.mini_atlas(ppt));
+    let tile_cols = terrain.tile_width() as i64 - 1;
+    let tile_rows = terrain.tile_height() as i64 - 1;
 
     // 水深归一化基准：取地图里最深处，避免用魔法数
     let mut deepest: f32 = 0.0;
@@ -314,10 +333,31 @@ pub fn bake(terrain: &Terrain, opts: BakeOptions) -> TerrainImage {
             let p = [wx, wy];
 
             let smp = s.sample(p);
-            // 高度管明度节奏，地表类型管色相：真实地图的平地高度几乎一致
-            // （DotA 的 p1 就等于 min），只靠高度整张图会糊成一块单色；
-            // 只用类型又会丢掉"哪里高"。两者各出一半才既有结构又有起伏。
-            let mut c = Rgba::lerp(ground_color(smp.h01), tile_color(smp.tile), 0.62);
+            // 基色三档：真贴图 > （缺图时）程序配色。
+            // 程序配色内部高度与类型各出一半（真实地图的平地高度几乎一致，
+            // 只靠高度整张图会糊成一块单色；只用类型又会丢掉"哪里高"）
+            let mut c = atlas
+                .as_ref()
+                .and_then(|a| {
+                    // 地块坐标与块内 UV：u 从西往右；v 翻转（块顶行 = 地块北缘）
+                    let fx = (p[0] - terrain.offset_left) / TILE_SIZE;
+                    let fy = (p[1] - terrain.offset_bottom) / TILE_SIZE;
+                    let col = (fx.floor() as i64).clamp(0, tile_cols.max(0)) as usize;
+                    let row = (fy.floor() as i64).clamp(0, tile_rows.max(0)) as usize;
+                    let corner = terrain.cell(col, row);
+                    let m = a
+                        .get(
+                            corner.ground_texture() as usize * VARIATIONS as usize
+                                + corner.ground_variation() as usize,
+                        )
+                        .and_then(|m| m.as_deref())?;
+                    let tx = ((fx - col as f32) * ppt as f32) as usize % ppt as usize;
+                    // 块内行 0 = 北：图像行 0 也在北，直接用块内相对行
+                    let ty = (((1.0 - (fy - row as f32)) * ppt as f32) as usize) % ppt as usize;
+                    let i = (ty * ppt as usize + tx) * 4;
+                    Some(Rgba::rgba(m[i], m[i + 1], m[i + 2], m[i + 3]))
+                })
+                .unwrap_or_else(|| Rgba::lerp(ground_color(smp.h01), tile_color(smp.tile), 0.62));
             if smp.blight > 0.5 {
                 // 荒芜地：往灰褐压一点，DotA 的野区靠这个区分
                 c = Rgba::lerp(c, Rgba::rgb(0x6a, 0x62, 0x48), 0.35);
@@ -485,5 +525,81 @@ mod tests {
         let a = bake(&t, BakeOptions::default());
         let b = bake(&t, BakeOptions::default());
         assert_eq!(a, b);
+    }
+
+    /// 真贴图路径：有图槽位出贴图色，水面照盖，无图槽位回退程序配色
+    #[test]
+    fn bake_with_art_uses_texture_where_present() {
+        use crate::terrain_art::TileArt;
+        use w3formats::w3e::TilePoint;
+
+        // 4×4 地块：西半干、东半成片水（比 toy_terrain 的 1 格水沟采得到强水色）
+        let (w, h) = (5usize, 5usize);
+        let cells = (0..h * w)
+            .map(|i| {
+                let col = i % w;
+                let mut tp = TilePoint {
+                    ground_height: 0x2000,
+                    water_raw: 0,
+                    texture_flags: 0,
+                    variations: 0,
+                    layer_cliff: 0,
+                };
+                if col >= 2 {
+                    tp.texture_flags = 0x40; // WATER
+                    tp.water_raw = 0x2100;
+                }
+                tp
+            })
+            .collect();
+        let t = Terrain {
+            format_version: 11,
+            base_tileset: b'A',
+            custom_tileset: false,
+            ground_tilesets: vec![*b"Adrt", *b"Adrd"],
+            cliff_tilesets: vec![],
+            width: w,
+            height: h,
+            offset_left: 0.0,
+            offset_bottom: 0.0,
+            cells,
+        };
+
+        // 造一张 256² 页：16 个变体块各自纯色（变体 0 = 亮红）
+        let (pw, ph) = (256u32, 256u32);
+        let mut rgba = vec![0u8; (pw * ph * 4) as usize];
+        for row in 0..4 {
+            for col in 0..4 {
+                for y in row * 64..(row + 1) * 64 {
+                    for x in col * 64..(col + 1) * 64 {
+                        let i = ((y * pw + x) * 4) as usize;
+                        rgba[i] = 0xD0;
+                        rgba[i + 1] = (col * 40) as u8;
+                        rgba[i + 2] = (row * 40) as u8;
+                        rgba[i + 3] = 255;
+                    }
+                }
+            }
+        }
+        let art = TileArt::from_raw_pages(vec![Some((pw, ph, rgba)), None]); // 槽 1 故意缺图
+
+        let opts = BakeOptions {
+            px_per_tile: 8,
+            shading: false,
+        };
+        let with_art = bake_with_art(&t, &art, opts);
+        let plain = bake(&t, opts);
+
+        // 干地（tile col 0）：应显出贴图红色块（变体 0 → RGB(0xD0,0,0)）
+        let dry = with_art.pixel(3, 16);
+        assert!(
+            dry.r > 0xB0 && dry.g < 0x30 && dry.b < 0x30,
+            "贴图色 {dry:?}"
+        );
+        assert_ne!(dry, plain.pixel(3, 16), "与程序配色应有分别");
+
+        // 成片水中央（tile col 3）：水面盖过红贴图，蓝主导
+        let water = with_art.pixel(27, 16);
+        assert!(water.b > water.r, "水面盖过贴图 {water:?}");
     }
 }

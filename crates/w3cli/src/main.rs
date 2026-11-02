@@ -283,7 +283,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             archive,
             out,
             px_per_tile,
-        } => bake_run(&archive, out, px_per_tile),
+            game,
+        } => bake_run(&archive, out, px_per_tile, game.as_deref()),
         Command::Render {
             ticks,
             every,
@@ -1535,10 +1536,31 @@ fn write_png(
 ///
 /// 与 `map render` 的区别：只要 w3i/w3e 两个必需段。保护图（DotA 6.83d）
 /// 没有 units.doo/w3r/imp，`map render` 会直接拒绝——而客户端必须能画出来。
+/// 打开游戏 MPQ 级联（按游戏加载序，后开优先）。目录下一个 MPQ 都没有才算用法错误
+fn open_cascade(game: &Path) -> Result<Vec<Archive>, Box<dyn std::error::Error>> {
+    // Patch127 是民间整合包补档，官方序里没有；放最后（优先级最高）以防覆盖贴图
+    const LOAD_ORDER: [&str; 5] = [
+        "war3.mpq",
+        "war3x.mpq",
+        "War3Patch.mpq",
+        "War3xLocal.mpq",
+        "Patch127.mpq",
+    ];
+    let arcs: Vec<Archive> = LOAD_ORDER
+        .iter()
+        .filter_map(|n| Archive::open(game.join(n)).ok())
+        .collect();
+    if arcs.is_empty() {
+        return Err(format!("{} 下找不到任何游戏 MPQ（war3.mpq 等）", game.display()).into());
+    }
+    Ok(arcs)
+}
+
 fn bake_run(
     archive: &Path,
     out: Option<PathBuf>,
     px_per_tile: u32,
+    game: Option<&Path>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use std::time::Instant;
     let started = Instant::now();
@@ -1546,13 +1568,42 @@ fn bake_run(
     let (map, report) = w3map::Map::load(&arc)?;
     let t = &map.terrain;
 
-    let img = w3render::bake(
-        t,
-        w3render::BakeOptions {
-            px_per_tile,
-            shading: true,
-        },
-    );
+    // 真贴图：--game 给安装目录时铺暴雪地形贴图，否则程序配色
+    let art = if let Some(game) = game {
+        let arcs = open_cascade(game)?;
+        let a = w3render::TileArt::load(&t.ground_tilesets, |path| {
+            arcs.iter().rev().find_map(|x| x.read_file(path).ok())
+        });
+        for (i, code) in t.ground_tilesets.iter().enumerate() {
+            let tag = String::from_utf8_lossy(code);
+            if a.has(i as u8) {
+                println!("地块 {i} {tag} : 真贴图");
+            } else {
+                println!("地块 {i} {tag} : 缺图，回退程序配色");
+            }
+        }
+        Some(a)
+    } else {
+        None
+    };
+
+    let img = match &art {
+        Some(a) => w3render::bake_with_art(
+            t,
+            a,
+            w3render::BakeOptions {
+                px_per_tile,
+                shading: true,
+            },
+        ),
+        None => w3render::bake(
+            t,
+            w3render::BakeOptions {
+                px_per_tile,
+                shading: true,
+            },
+        ),
+    };
     let out = out.unwrap_or_else(|| PathBuf::from(".w3cli-out/terrain.png"));
     write_png(&out, img.width, img.height, &img.rgba)?;
 
@@ -1642,8 +1693,6 @@ fn load_unit_art(game: &Path) -> Result<Vec<UnitArt>, Box<dyn std::error::Error>
     use w3formats::blp::Blp;
     use w3mpq::VirtualFileSystem as _;
     use w3proto::EntityKind;
-
-    const LOAD_ORDER: [&str; 4] = ["war3.mpq", "war3x.mpq", "War3Patch.mpq", "War3xLocal.mpq"];
     // (类别, 阵营) → 图标。古树/小兵两队同图（阵营靠底衬分），
     // 英雄各持本族脸：西圣骑士、东恶魔猎手，一眼认出双方主将
     let want: [(EntityKind, u8, &str); 6] = [
@@ -1679,15 +1728,7 @@ fn load_unit_art(game: &Path) -> Result<Vec<UnitArt>, Box<dyn std::error::Error>
         ),
     ];
 
-    let mut arcs = Vec::new();
-    for name in LOAD_ORDER {
-        if let Ok(a) = Archive::open(game.join(name)) {
-            arcs.push(a);
-        }
-    }
-    if arcs.is_empty() {
-        return Err(format!("{} 下找不到任何游戏 MPQ（war3.mpq 等）", game.display()).into());
-    }
+    let arcs = open_cascade(game)?;
 
     let mut out = Vec::new();
     for (kind, team, path) in want {
@@ -2214,4 +2255,74 @@ mod tests {
         std::fs::remove_dir(&dir).ok();
         assert!(r.is_err(), "无 MPQ 目录应报错");
     }
+
+    /// 真档端到端：级联 → Terrain.slk → 地形 BLP → bake_with_art。
+    /// testdata 只有 War3x/Patch 两个 MPQ：Ruins 系有图、Felwood 系缺图，
+    /// 正好验证"有图铺图、缺图回退程序配色"的混合路径
+    #[test]
+    fn bake_terrain_art_from_real_install() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone");
+        if !dir.is_dir() {
+            eprintln!("跳过：缺少 {}", dir.display());
+            return;
+        }
+        let arcs = open_cascade(&dir).unwrap();
+        let fetch = |p: &str| arcs.iter().rev().find_map(|a| a.read_file(p).ok());
+        let art_full = w3render::TileArt::load(&DOTA_TILESETS, fetch);
+        assert!(
+            art_full.art_count() >= 2,
+            "testdata 级联至少应有 Ruins 系贴图"
+        );
+
+        // 混合回退：拒掉 Ruins 路径 → Zbks/Zvin 缺图，其余照铺
+        let art = w3render::TileArt::load(&DOTA_TILESETS, |p| {
+            (!p.contains("Ruins")).then(|| fetch(p)).flatten()
+        });
+        assert!(!art.has(6), "被拒的 Zbks 应缺图");
+        assert!(art.has(0), "未拒的 Cdrt 应有图");
+
+        // 2×2 地块：西列 Cdrt（有图）、东列 Zbks（回退）
+        use w3formats::w3e::TilePoint;
+        let cells = (0..9)
+            .map(|i| {
+                let col = i % 3;
+                TilePoint {
+                    ground_height: 0x2000,
+                    water_raw: 0,
+                    texture_flags: if col == 0 { 0 } else { 6 },
+                    variations: 0,
+                    layer_cliff: 0,
+                }
+            })
+            .collect();
+        let t = w3formats::w3e::Terrain {
+            format_version: 11,
+            base_tileset: b'C',
+            custom_tileset: true,
+            ground_tilesets: DOTA_TILESETS.to_vec(),
+            cliff_tilesets: vec![],
+            width: 3,
+            height: 3,
+            offset_left: 0.0,
+            offset_bottom: 0.0,
+            cells,
+        };
+        let opts = w3render::BakeOptions {
+            px_per_tile: 8,
+            shading: false,
+        };
+        let with_art = w3render::bake_with_art(&t, &art, opts);
+        let plain = w3render::bake(&t, opts);
+        // 16×16 图：西半 (px 0..8) = tile 0 有图，东半 (px 8..16) = tile 1 回退
+        let west = with_art.pixel(3, 8);
+        let east = with_art.pixel(12, 8);
+        assert_ne!(west, plain.pixel(3, 8), "有图槽位应与程序配色不同 {west:?}");
+        assert_eq!(east, plain.pixel(12, 8), "缺图槽位应与程序配色完全一致");
+    }
+
+    /// DotA 6.83d 的 w3e 地块表（w3cli map terrain 实测）；与真图相关的测试共用
+    const DOTA_TILESETS: [[u8; 4]; 9] = [
+        *b"Cdrt", *b"Cdrd", *b"Cvin", *b"Cgrs", *b"Clvg", *b"Zvin", *b"Zbks", *b"Ndrd", *b"Arck",
+    ];
 }

@@ -435,7 +435,8 @@
       <!-- 可选真实底图（不入库）：从真图提取官方小地图
            cargo run -p w3cli -- mpq extract "testdata/DotA v6.83d.w3x" war3mapMap.blp
            （BLP1 内嵌 JPEG，从偏移 160 切到文件尾即为完整 jpg，转存为 PNG）
-           或地形烘焙：cargo run -p w3cli -- bake "testdata/DotA v6.83d.w3x" -o site/assets/dota-terrain.png
+           或地形烘焙（--game 铺真地形贴图，缺省程序配色）：
+           cargo run -p w3cli -- bake "testdata/DotA v6.83d.w3x" -o site/assets/dota-terrain.png --px-per-tile 16 --game <游戏安装目录>
            注意：BLP 存储方向即玩家视角（天辉左下/夜魇右上，河道左上→右下），直接使用，勿翻转
            文件存在时演示自动以它为底图，否则回退到手绘俯视图 -->
       <div class="demo-body">
