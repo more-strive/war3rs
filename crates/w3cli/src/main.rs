@@ -834,6 +834,7 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let (mut ticks, mut snapshots, mut entity_sum, mut event_sum) = (0u32, 0u64, 0u64, 0u64);
+    let mut died_sum = 0u64;
     let mut game_over_to: Vec<u8> = Vec::new();
     while m.world().winner.is_none() && ticks < max_ticks {
         for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
@@ -841,6 +842,9 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
                 return Err(format!("tick {}: 机器人指令被拒：{r}", m.world().tick).into());
             }
         }
+        // tick 前可见集合：事件负载审计的白名单（见 verify_snapshot_visibility）
+        let pre: Vec<std::collections::BTreeSet<w3proto::EntityId>> =
+            (0..2).map(|t| m.visible_ids(t)).collect();
         m.tick();
         ticks += 1;
         for (p, team) in &roster {
@@ -850,8 +854,18 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
                         snapshots += 1;
                         entity_sum += s.entities.len() as u64;
                         event_sum += s.events.len() as u64;
-                        verify_snapshot_visibility(m.world(), *team, s)
-                            .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
+                        died_sum += s
+                            .events
+                            .iter()
+                            .filter(|e| matches!(e, w3proto::GameEvent::Died { .. }))
+                            .count() as u64;
+                        verify_snapshot_visibility(
+                            m.world(),
+                            *team,
+                            &pre[*team as usize],
+                            s,
+                        )
+                        .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
                     }
                     ServerMsg::GameOver { winner: _ } => game_over_to.push(*p),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
@@ -883,12 +897,13 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
         m.replay().len()
     );
     println!(
-        "下行     : 快照 {snapshots} 份（6 玩家 × {ticks} tick），实体均 {}/份，事件均 {}/份",
-        entity_sum / snapshots.max(1),
-        event_sum / snapshots.max(1)
+        "下行     : 快照 {snapshots} 份（6 玩家 × {ticks} tick），实体均 {}/份，事件合计 {event_sum}（其中阵亡 {died_sum}）",
+        entity_sum / snapshots.max(1)
     );
     println!("模拟哈希 : {:#018x}（确定性指纹）", m.world().hash());
-    println!("泄漏自检 : ✓ 几何 oracle 复核全部 {snapshots} 份快照（§6.1）");
+    println!(
+        "泄漏自检 : ✓ 几何 oracle 复核实体 + 事件负载 id 白名单，全部 {snapshots} 份快照（§6.1）"
+    );
     println!(
         "耗时     : {elapsed_ms:.0} ms（{:.2} µs/tick，墙钟仅报告）",
         elapsed_ms * 1000.0 / ticks.max(1) as f64

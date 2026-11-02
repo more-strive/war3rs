@@ -10,19 +10,34 @@
 //! 传输（WebSocket/TCP）下一轮接入：本 crate 的输出是"每玩家消息队列"，
 //! 换任何传输都只是搬运 `drain()` 的内容，线格式与过滤逻辑不变。
 //!
-//! 可见性 v1 语义（队伍共享视野）：
+//! 可见性 v1.1 语义（队伍共享视野）：
 //! - 己方实体**恒可见**；
 //! - 敌方实体可见 ⇔ 存在己方存活单位与其距离 ≤ 该己方单位的视野半径；
-//! - 事件可见 ⇔ 参与方（伤害的攻击者/受击者、死亡的阵亡者）在**本 tick 开始时**可见
-//!   （死亡瞬间实体已被清理，用 tick 前掩码判定）；
+//! - **可见性以 id 为键**（`BTreeSet<EntityId>`）：tick 开始记账一次，事件按下标对齐的
+//!   掩码已废除——死者会在 `step()` 内被清理，按下标 zip 必然错位（历史 bug：Died
+//!   事件全部被吞）；
+//! - 事件过滤：**一方可见即下发，但不可见一方的 id 一律脱敏为
+//!   [`UNKNOWN_ENTITY`]**（你被雾里的东西打了，该知道自己掉血，但不该知道是谁、
+//!   也不该拿到它的 handle）；双方都不可见的战斗与玩家无关，整条丢弃；
+//! - `Died` 的 `killer` 只在攻击者同样可见时保留，否则置 None（否则等于白送凶手 id）；
 //! - "迷雾内建筑残影"、隐身/真视等原版语义是 v2 议题。
+//!
+//! 快照队列有上限（[`MAX_QUEUED_SNAPSHOTS`]）：客户端不取数据时丢弃最旧的快照而不是
+//! 无限堆内存——全量快照自包含，丢旧包不破坏可恢复性。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use w3proto::{
     quant, EntityId, EntityKind, EntityState, GameEvent, PlayerId, ServerMsg, Snapshot, Tick,
     TICK_RATE_HZ,
 };
 use w3sim::{def, Kind, Order as SimOrder, SimEvent, World};
+
+/// 不可见实体的 id 脱敏占位（0 不对应任何真实实体：id 从 1 起分配）
+pub const UNKNOWN_ENTITY: EntityId = 0;
+
+/// 每玩家待发快照上限（32 tick = 1.6 s @20Hz）。超出即丢最旧，防慢客户端拖爆内存
+pub const MAX_QUEUED_SNAPSHOTS: usize = 32;
+
 
 /// 槽位：玩家 ↔ 队伍 ↔ 英雄（单路 3v3：槽位 0..=5，英雄 id = 槽位 + 3）
 #[derive(Debug, Clone, Copy)]
@@ -59,6 +74,8 @@ pub struct Match {
     outbox: BTreeMap<PlayerId, Vec<ServerMsg>>,
     /// 自有录像：(生效 tick, 玩家, 指令)
     replay: Vec<(Tick, PlayerId, SimOrder)>,
+    /// 因队列上限被丢弃的快照数（背压信号；>0 说明该玩家跟不上）
+    dropped: BTreeMap<PlayerId, u64>,
     game_over_sent: bool,
 }
 
@@ -96,6 +113,7 @@ impl Match {
             slots,
             outbox,
             replay: Vec::new(),
+            dropped: BTreeMap::new(),
             game_over_sent: false,
         }
     }
@@ -145,87 +163,111 @@ impl Match {
         rejects
     }
 
+    /// 该队伍此刻的可见实体 id 集合（几何判定；台账口径的唯一来源）
+    pub fn visible_ids(&self, team: u8) -> BTreeSet<EntityId> {
+        visible_ids(&self.world, team)
+    }
+
+    /// 该玩家因队列上限被丢弃的快照数（0 = 从未落后）
+    pub fn dropped_snapshots(&self, player: PlayerId) -> u64 {
+        self.dropped.get(&player).copied().unwrap_or(0)
+    }
+
     /// 推进一个 tick：模拟 → 生成各玩家的可见性过滤快照 → 入队（终局补发 GameOver）
     pub fn tick(&mut self) {
         if self.world.winner.is_some() && self.game_over_sent {
             return;
         }
-        // tick 前掩码：本 tick 事件的可见性判定基准
-        let pre_masks: Vec<Vec<bool>> = (0..2)
-            .map(|team| team_visible_mask(&self.world, team))
-            .collect();
+        // ★ tick 开始时的可见集合（按 id）：事件的唯一判定基准。
+        // 不能等到 step 之后再用下标对齐——死者已被 step 内部清理，下标会整体前移。
+        let pre: Vec<BTreeSet<EntityId>> =
+            (0..2).map(|team| visible_ids(&self.world, team)).collect();
 
         let events = self.world.step();
-        let post_masks: Vec<Vec<bool>> = (0..2)
-            .map(|team| team_visible_mask(&self.world, team))
+
+        // tick 结束时的可见集合：快照口径（客户端看到的当下战场）
+        let post: Vec<BTreeSet<EntityId>> = (0..2).map(|team| visible_ids(&self.world, team)).collect();
+
+        // 每队只算一次实体表与事件流，玩家之间共享（同队视野相同）
+        let entities_of: Vec<Vec<EntityState>> = post
+            .iter()
+            .map(|vis| {
+                self.world
+                    .entities
+                    .iter()
+                    .filter(|e| vis.contains(&e.id))
+                    .map(|e| EntityState {
+                        id: e.id,
+                        kind: kind_of(e.kind),
+                        team: e.team,
+                        x: quant::encode_pos(e.x),
+                        y: quant::encode_pos(e.y),
+                        hp: e.hp,
+                        max_hp: def(e.kind).max_hp,
+                    })
+                    .collect()
+            })
             .collect();
-        for s in &self.slots {
-            let mask = &post_masks[s.team as usize];
-            let pre = &pre_masks[s.team as usize];
-            let entities: Vec<EntityState> = self
-                .world
-                .entities
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| mask[*i])
-                .map(|(_, e)| EntityState {
-                    id: e.id,
-                    kind: kind_of(e.kind),
-                    team: e.team,
-                    x: quant::encode_pos(e.x),
-                    y: quant::encode_pos(e.y),
-                    hp: e.hp,
-                    max_hp: def(e.kind).max_hp,
-                })
-                .collect();
-            let events: Vec<GameEvent> = events
-                .iter()
-                .filter(|ev| match ev {
-                    SimEvent::Damage { source, target, .. } => {
-                        visible_by_id(&self.world, pre, *source)
-                            || visible_by_id(&self.world, pre, *target)
-                    }
-                    SimEvent::Died { unit, .. } => visible_by_id(&self.world, pre, *unit),
-                })
-                .map(|ev| match ev {
-                    SimEvent::Damage {
-                        source,
-                        target,
-                        amount,
-                    } => GameEvent::Damage {
-                        source: *source,
-                        target: *target,
-                        amount: *amount,
-                    },
-                    SimEvent::Died { unit, killer } => GameEvent::Died {
-                        unit: *unit,
-                        killer: *killer,
-                    },
-                })
-                .collect();
-            self.outbox
-                .get_mut(&s.player)
-                .unwrap()
-                .push(ServerMsg::Snapshot(Snapshot {
-                    tick: self.world.tick,
-                    entities,
-                    events,
-                }));
+        let events_of: Vec<Vec<GameEvent>> = pre
+            .iter()
+            .map(|vis| filter_events(&events, vis))
+            .collect();
+
+        let roster: Vec<(PlayerId, usize)> = self
+            .slots
+            .iter()
+            .map(|s| (s.player, s.team as usize))
+            .collect();
+        for (player, t) in roster {
+            let msg = ServerMsg::Snapshot(Snapshot {
+                tick: self.world.tick,
+                entities: entities_of[t].clone(),
+                events: events_of[t].clone(),
+            });
+            self.push_bounded(player, msg);
         }
         if let Some(winner) = self.world.winner {
             for s in &self.slots {
                 self.outbox
                     .get_mut(&s.player)
-                    .unwrap()
+                    .expect("槽位建表时已插入")
                     .push(ServerMsg::GameOver { winner });
             }
             self.game_over_sent = true;
         }
     }
 
-    /// 取走该玩家待发的全部下行消息（传输层只需搬运这个）
+    /// 入队，并把该玩家的快照数量压回上限（丢最旧；Welcome/GameOver 永不丢）
+    fn push_bounded(&mut self, player: PlayerId, msg: ServerMsg) {
+        let q = self.outbox.get_mut(&player).expect("槽位建表时已插入");
+        q.push(msg);
+        let mut over = q
+            .iter()
+            .filter(|m| matches!(m, ServerMsg::Snapshot(_)))
+            .count()
+            .saturating_sub(MAX_QUEUED_SNAPSHOTS);
+        if over == 0 {
+            return;
+        }
+        let dropped = over;
+        q.retain(|m| {
+            if over > 0 && matches!(m, ServerMsg::Snapshot(_)) {
+                over -= 1;
+                false
+            } else {
+                true
+            }
+        });
+        *self.dropped.entry(player).or_insert(0) += dropped as u64;
+    }
+
+    /// 取走该玩家待发的全部下行消息（传输层只需搬运这个）。
+    /// 未知玩家返回空表而不 panic——玩家 id 来自会话，传输层不该能把进程搞崩
     pub fn drain(&mut self, player: PlayerId) -> Vec<ServerMsg> {
-        std::mem::take(self.outbox.get_mut(&player).expect("玩家不在对局中"))
+        match self.outbox.get_mut(&player) {
+            Some(q) => std::mem::take(q),
+            None => Vec::new(),
+        }
     }
 }
 
@@ -237,47 +279,104 @@ fn kind_of(k: Kind) -> EntityKind {
     }
 }
 
-/// 队伍视野掩码（与 `world.entities` 下标对齐）：
-/// 己方恒真；敌方须在某己方存活单位的视野圆内
-fn team_visible_mask(world: &World, team: u8) -> Vec<bool> {
-    let n = world.entities.len();
-    let mut mask = vec![false; n];
-    // 己方单位位置+视野（收集后按 id 序遍历，纪律同模拟层）
+/// 队伍视野集合（按 id）：己方恒真；敌方须在某己方存活单位的视野圆内。
+/// 只收存活己方单位做哨兵——死者不提供视野
+fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
+    // 己方存活单位的位置+视野（按 id 序收集，纪律同模拟层）
     let seers: Vec<(f32, f32, f32)> = world
         .entities
         .iter()
         .filter(|e| e.team == team && e.is_alive())
         .map(|e| (e.x, e.y, def(e.kind).vision))
         .collect();
-    for (i, e) in world.entities.iter().enumerate() {
+    let mut vis = BTreeSet::new();
+    for e in &world.entities {
+        if !e.is_alive() {
+            continue;
+        }
         if e.team == team {
-            mask[i] = true;
-        } else if e.is_alive() {
-            for &(sx, sy, vis) in &seers {
-                let (dx, dy) = (e.x - sx, e.y - sy);
-                if dx * dx + dy * dy <= vis * vis {
-                    mask[i] = true;
-                    break;
+            vis.insert(e.id);
+            continue;
+        }
+        if seers.iter().any(|(sx, sy, vision)| {
+            let (dx, dy) = (e.x - sx, e.y - sy);
+            dx * dx + dy * dy <= vision * vision
+        }) {
+            vis.insert(e.id);
+        }
+    }
+    vis
+}
+
+/// 事件过滤：一方可见即下发，不可见一方的 id 脱敏为 [`UNKNOWN_ENTITY`]。
+/// 双方都在雾里的战斗整条丢弃（与玩家无关，不该占用任何字节）
+fn filter_events(events: &[SimEvent], pre: &BTreeSet<EntityId>) -> Vec<GameEvent> {
+    let mut out = Vec::new();
+    for ev in events {
+        match *ev {
+            SimEvent::Damage {
+                source,
+                target,
+                amount,
+            } => {
+                let (s, t) = (pre.contains(&source), pre.contains(&target));
+                if !s && !t {
+                    continue;
                 }
+                out.push(GameEvent::Damage {
+                    source: if s { source } else { UNKNOWN_ENTITY },
+                    target: if t { target } else { UNKNOWN_ENTITY },
+                    amount,
+                });
+            }
+            SimEvent::Died { unit, killer } => {
+                if !pre.contains(&unit) {
+                    continue; // 没见过它生，就不告诉它死
+                }
+                out.push(GameEvent::Died {
+                    unit,
+                    // 凶手不可见 → 置 None：否则等于白送隐藏单位的 id
+                    killer: killer.filter(|k| pre.contains(k)),
+                });
             }
         }
     }
-    mask
+    out
 }
 
-/// 实体 id 是否在掩码内（事件过滤用；阵亡实体已被清理 → 不可见）
-fn visible_by_id(world: &World, mask: &[bool], id: EntityId) -> bool {
-    world
-        .entities
-        .iter()
-        .zip(mask)
-        .any(|(e, m)| e.id == id && *m)
+/// 事件里出现的实体 id（用于泄漏审计）
+pub fn event_ids(ev: &GameEvent) -> Vec<EntityId> {
+    match *ev {
+        GameEvent::Damage { source, target, .. } => vec![source, target],
+        GameEvent::Died { unit, killer } => {
+            let mut v = vec![unit];
+            if let Some(k) = killer {
+                v.push(k);
+            }
+            v
+        }
+    }
 }
 
-/// ★ 泄漏校验器（ARCHITECTURE §6.1 的可复用实现；测试与 CI 共用）：
-/// 用**几何 oracle**（与过滤代码独立实现）复核一份快照——
-/// 快照里的每个敌方实体都必须真的在某己方存活单位视野内，否则即泄漏。
-pub fn verify_snapshot_visibility(world: &World, team: u8, snap: &Snapshot) -> Result<(), Leak> {
+/// ★ 泄漏校验器（ARCHITECTURE §6.1 的可复用实现；测试、CI 与 `w3cli sim` 共用）：
+///
+/// 两项独立断言，任何一项不满足都是泄漏：
+/// 1. **实体**：快照里每个敌方实体都必须真的在某己方存活单位视野内（几何 oracle，
+///    与过滤代码独立实现）；
+/// 2. **事件负载**：事件里出现的每个 id 必须 ∈ 本快照实体集合 ∪ `pre_visible`
+///    ∪ `{UNKNOWN_ENTITY}`。`pre_visible` 是 tick 开始时的可见集合（调用方在
+///    `tick()` 之前用 [`Match::visible_ids`] 取得）——本 tick 开始时看得见、随即
+///    阵亡并被清理的实体，允许出现在 Died 事件里；除此之外的 id 都是越界。
+///
+/// 注：`pre_visible` 是"该玩家此刻合法已知"的上界，所以断言 2 不会放过
+/// "本 tick 才进入视野的隐藏单位"——它不在 tick 前的集合里。
+pub fn verify_snapshot_visibility(
+    world: &World,
+    team: u8,
+    pre_visible: &BTreeSet<EntityId>,
+    snap: &Snapshot,
+) -> Result<(), Leak> {
+    // —— 断言 1：实体几何可见 ——
     for e in &snap.entities {
         if e.team == team {
             continue; // 己方恒可见
@@ -300,10 +399,36 @@ pub fn verify_snapshot_visibility(world: &World, team: u8, snap: &Snapshot) -> R
                 tick: snap.tick,
                 team,
                 entity: e.id,
+                what: LeakKind::Entity,
+            });
+        }
+    }
+
+    // —— 断言 2：事件负载不得引用未知 id ——
+    let in_snapshot: BTreeSet<EntityId> = snap.entities.iter().map(|e| e.id).collect();
+    for ev in &snap.events {
+        for id in event_ids(ev) {
+            if id == UNKNOWN_ENTITY || in_snapshot.contains(&id) || pre_visible.contains(&id) {
+                continue;
+            }
+            return Err(Leak {
+                tick: snap.tick,
+                team,
+                entity: id,
+                what: LeakKind::EventRef,
             });
         }
     }
     Ok(())
+}
+
+/// 泄漏种类
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LeakKind {
+    /// 快照里出现了视野外的实体
+    Entity,
+    /// 事件负载引用了既不在快照、也非 tick 前可见的 id
+    EventRef,
 }
 
 /// 一次可见性泄漏（含定位信息）
@@ -312,17 +437,26 @@ pub struct Leak {
     pub tick: Tick,
     pub team: u8,
     pub entity: EntityId,
+    pub what: LeakKind,
 }
 
 impl std::fmt::Display for Leak {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "泄漏：tick {} 队伍 {} 的快照包含不可见实体 {}",
-            self.tick, self.team, self.entity
-        )
+        match self.what {
+            LeakKind::Entity => write!(
+                f,
+                "泄漏：tick {} 队伍 {} 的快照包含不可见实体 {}",
+                self.tick, self.team, self.entity
+            ),
+            LeakKind::EventRef => write!(
+                f,
+                "泄漏：tick {} 队伍 {} 的事件引用了不可见实体 {}",
+                self.tick, self.team, self.entity
+            ),
+        }
     }
 }
+
 
 /// 服务端机器人（无头对局/测试用；确定性：无随机，平局取 id 序靠前）
 pub mod bots {
@@ -453,6 +587,8 @@ mod tests {
         for p in 0..6u8 {
             m.drain(p);
         }
+        let pre0 = m.visible_ids(0);
+        let pre1 = m.visible_ids(1);
         m.tick();
         // 西队玩家 0：开局只见己方（3 英雄 + 古树 id 1）；敌方一切不可见
         let msgs = m.drain(0);
@@ -463,7 +599,7 @@ mod tests {
         assert!(!ids.contains(&2), "东古树开局不可见（距离 > 视野）");
         assert!(!ids.contains(&6), "东英雄开局不可见");
         assert!(ids.contains(&1) && ids.contains(&3), "己方恒可见");
-        verify_snapshot_visibility(m.world(), 0, s).unwrap();
+        verify_snapshot_visibility(m.world(), 0, &pre0, s).unwrap();
 
         // 东队玩家 3 对称：看不到西古树（id 1）
         let msgs = m.drain(3);
@@ -473,7 +609,7 @@ mod tests {
         let ids: Vec<EntityId> = s.entities.iter().map(|e| e.id).collect();
         assert!(!ids.contains(&1));
         assert!(ids.contains(&2));
-        verify_snapshot_visibility(m.world(), 1, s).unwrap();
+        verify_snapshot_visibility(m.world(), 1, &pre1, s).unwrap();
     }
 
     #[test]
@@ -489,12 +625,125 @@ mod tests {
             .find(|e| e.id == 3)
             .unwrap()
             .x = 1728.0 - 300.0;
+        let pre0 = m.visible_ids(0);
         m.tick();
         let msgs = m.drain(0);
         let ServerMsg::Snapshot(s) = &msgs[0] else {
             panic!("应下发快照")
         };
         assert!(s.entities.iter().any(|e| e.id == 6), "进入视野的敌人应可见");
-        verify_snapshot_visibility(m.world(), 0, s).unwrap();
+        verify_snapshot_visibility(m.world(), 0, &pre0, s).unwrap();
+    }
+
+    /// 事件过滤：不可见一方脱敏，双方都不可见整条丢弃，凶手不可见则置 None
+    #[test]
+    fn event_filter_scrubs_hidden_party() {
+        let pre: BTreeSet<EntityId> = [3u32].into_iter().collect();
+        let evs = vec![
+            // 雾里打我方单位：下发，但攻击者 id 脱敏
+            SimEvent::Damage {
+                source: 99,
+                target: 3,
+                amount: 10,
+            },
+            // 双方都在雾里：与玩家无关，丢弃
+            SimEvent::Damage {
+                source: 98,
+                target: 97,
+                amount: 10,
+            },
+            // 我方单位阵亡、凶手在雾里：保留死亡，凶手置 None
+            SimEvent::Died {
+                unit: 3,
+                killer: Some(99),
+            },
+        ];
+        let out = filter_events(&evs, &pre);
+        assert_eq!(out.len(), 2, "雾中互殴应被丢弃：{out:?}");
+        assert!(matches!(
+            out[0],
+            GameEvent::Damage {
+                source: UNKNOWN_ENTITY,
+                target: 3,
+                amount: 10
+            }
+        ));
+        assert!(matches!(
+            out[1],
+            GameEvent::Died {
+                unit: 3,
+                killer: None
+            }
+        ));
+    }
+
+    /// 回归：Died 事件必须真的送达（历史 bug —— post 世界 + pre 下标错位导致全部被吞）
+    #[test]
+    fn died_event_reaches_client() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        // 把西英雄 3 挪到东英雄 4 身边，并把 4 的血压到一刀可杀
+        {
+            let w = m.world_mut();
+            let (x, y) = w.entity(4).map(|e| (e.x, e.y)).unwrap();
+            let h = w.entities.iter_mut().find(|e| e.id == 3).unwrap();
+            h.x = x - 100.0;
+            h.y = y;
+            w.entities.iter_mut().find(|e| e.id == 4).unwrap().hp = 10;
+        }
+        let pre0 = m.visible_ids(0);
+        assert!(pre0.contains(&4), "贴身敌人应在视野内");
+
+        let mut died: Vec<(EntityId, Option<EntityId>)> = Vec::new();
+        for _ in 0..60 {
+            m.submit(
+                0,
+                &[SO::Attack {
+                    unit: 3,
+                    target: 4,
+                }],
+            );
+            m.tick();
+            for msg in m.drain(0) {
+                if let ServerMsg::Snapshot(s) = msg {
+                    for ev in s.events {
+                        if let GameEvent::Died { unit, killer } = ev {
+                            died.push((unit, killer));
+                        }
+                    }
+                }
+            }
+            if !died.is_empty() {
+                break;
+            }
+        }
+        assert_eq!(died, vec![(4, Some(3))], "应收到东英雄阵亡且凶手是西英雄 3");
+    }
+
+    /// drain 对未知玩家不 panic；快照队列有上限且丢最旧
+    #[test]
+    fn drain_unknown_player_and_bounded_queue() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        assert!(m.drain(9).is_empty(), "未知玩家应返回空表而非 panic");
+        for _ in 0..MAX_QUEUED_SNAPSHOTS + 10 {
+            m.tick();
+        }
+        let msgs = m.drain(0);
+        let snaps = msgs
+            .iter()
+            .filter(|x| matches!(x, ServerMsg::Snapshot(_)))
+            .count();
+        assert_eq!(snaps, MAX_QUEUED_SNAPSHOTS, "队列应被压回上限");
+        assert_eq!(m.dropped_snapshots(0), 10, "应记录丢弃数");
+        // 丢弃后仍能正常下发（全量快照自包含）
+        m.tick();
+        assert_eq!(m.drain(0).len(), 1);
+        assert_eq!(m.dropped_snapshots(0), 10, "恢复取数后不再丢");
     }
 }
+

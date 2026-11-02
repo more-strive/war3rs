@@ -1,12 +1,13 @@
 //! ★ 信息泄漏测试（ARCHITECTURE §6.1）——本项目存在的核心理由，进 CI
 //!
-//! 断言：任一玩家的下行快照**只含其队伍视野内的实体**。
-//! oracle 是几何判定（verify_snapshot_visibility），与过滤实现相互独立。
+//! 断言：任一玩家的下行快照**只含其队伍视野内的实体**，且**事件负载不引用任何
+//! 该玩家此刻无从知晓的 id**。oracle 是几何判定 + 白名单判定，与过滤实现相互独立。
 
-use w3proto::ServerMsg;
+use std::collections::BTreeSet;
+use w3proto::{EntityId, GameEvent, ServerMsg};
 use w3server::{bots, verify_snapshot_visibility, Match};
 
-/// 跑完整局（0 队推进 / 1 队挂机），逐玩家逐快照校验可见性
+/// 跑完整局（0 队推进 / 1 队挂机），逐玩家逐快照校验可见性与事件负载
 #[test]
 fn full_match_no_leak_and_ends() {
     let mut m = Match::new_3v3();
@@ -16,6 +17,8 @@ fn full_match_no_leak_and_ends() {
     }
     let mut ticks = 0u32;
     let mut snapshots = 0u64;
+    let mut damage_events = 0u64;
+    let mut died_events = 0u64;
     let mut got_game_over: Vec<u8> = Vec::new();
     while m.world().winner.is_none() {
         assert!(ticks < 40_000, "对局应在限定 tick 内结束");
@@ -29,6 +32,8 @@ fn full_match_no_leak_and_ends() {
                 o
             );
         }
+        // tick 开始时的可见集合 = 该玩家此刻合法已知的上界
+        let pre: Vec<BTreeSet<EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
         m.tick();
         ticks += 1;
         for (p, team) in &players {
@@ -36,7 +41,14 @@ fn full_match_no_leak_and_ends() {
                 match &msg {
                     ServerMsg::Snapshot(s) => {
                         snapshots += 1;
-                        verify_snapshot_visibility(m.world(), *team, s).unwrap();
+                        for ev in &s.events {
+                            match ev {
+                                GameEvent::Damage { .. } => damage_events += 1,
+                                GameEvent::Died { .. } => died_events += 1,
+                            }
+                        }
+                        verify_snapshot_visibility(m.world(), *team, &pre[*team as usize], s)
+                            .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
                     }
                     ServerMsg::GameOver { winner: 0 } => got_game_over.push(*p),
                     ServerMsg::GameOver { .. } => panic!("胜者应为西队"),
@@ -47,6 +59,9 @@ fn full_match_no_leak_and_ends() {
     }
     assert_eq!(m.world().winner, Some(0), "推进方应获胜");
     assert!(snapshots > 0);
+    assert!(damage_events > 0, "整局应有伤害事件");
+    // 回归：Died 事件曾因 post 世界 + pre 下标错位被全部吞掉（单局 0 条）
+    assert!(died_events > 0, "整局必须送达阵亡事件，实际 0 条");
     // 终局消息送达所有玩家
     assert_eq!(
         got_game_over,
