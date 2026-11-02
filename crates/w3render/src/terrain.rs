@@ -292,11 +292,135 @@ pub fn bake(terrain: &Terrain, opts: BakeOptions) -> TerrainImage {
 
 /// 烘焙底图（真贴图版）：有图槽位直接铺暴雪地形贴图，缺图槽位回退程序配色。
 ///
-/// 地块取其**西南角 tilepoint** 的地表索引与变体号（引擎同款约定）；
-/// 后处理（荒芜调色/坡度光照/水面）与程序配色版完全一致——
-/// 贴图管"长什么样"，高度与标志管"哪里高、哪里是水"
+/// 类型过渡走**四角混合**（见 [`ArtSampler`]）；后处理（荒芜调色/坡度光照/
+/// 水面）与程序配色版完全一致——贴图管"长什么样"，高度与标志管"哪里高、哪里是水"
 pub fn bake_with_art(terrain: &Terrain, art: &TileArt, opts: BakeOptions) -> TerrainImage {
     bake_inner(terrain, opts, Some(art))
+}
+
+/// 真贴图采样器：单地块硬取 + 跨类型四角混合。
+///
+/// 引擎的地表过渡靠预烘混合贴图（12/3/6 点钟旋转那套），复刻成本高；
+/// 这里用**像素级双线性**逼近：像素落在四个 tilepoint 之间，每个角各持
+/// 自己的地表类型，按角权重把各类型的变体块颜色混起来，得到 ~1 地块宽
+/// 的软过渡（引擎约半地块，观感等价）。三条纪律：
+///
+/// - **同类型不混**：变体块之间的硬切换是材质本性（同一张泥地换块泥地），
+///   混了反而把纹理糊成重影；混合只发生在类型不同的角之间
+/// - **跨悬崖层不混**：崖壁是立面，混了会把草地抹上崖顶；坡道（RAMP）
+///   是斜坡连接两层，必须放开
+/// - **缺图类型回退程序色相**：参与混合的角若缺贴图，用 `tile_color`
+///   顶上——美术缺席只降级不阻断（与单地块路径同一纪律）
+struct ArtSampler<'a> {
+    t: &'a Terrain,
+    /// (地表索引 × 32 变体) → ppt×ppt 块
+    a: &'a [Option<Vec<u8>>],
+    ppt: usize,
+}
+
+impl<'a> ArtSampler<'a> {
+    /// 像素基色；`None` = 该处完全无图可用，调用方走程序配色
+    fn base_color(&self, p: [f32; 2]) -> Option<Rgba> {
+        let t = self.t;
+        let fx = (p[0] - t.offset_left) / TILE_SIZE;
+        let fy = (p[1] - t.offset_bottom) / TILE_SIZE;
+        let x0 = (fx.floor() as i64).clamp(0, t.tile_width() as i64 - 1) as usize;
+        let y0 = (fy.floor() as i64).clamp(0, t.tile_height() as i64 - 1) as usize;
+        let u = fx - x0 as f32;
+        let v = fy - y0 as f32; // 0 = 南缘
+
+        let cs = [
+            t.cell(x0, y0),
+            t.cell(x0 + 1, y0),
+            t.cell(x0, y0 + 1),
+            t.cell(x0 + 1, y0 + 1),
+        ];
+        let ws = [(1.0 - u) * (1.0 - v), u * (1.0 - v), (1.0 - u) * v, u * v];
+
+        // 崖壁闸门：层高有跳变且无坡道 → 硬边（崖壁立面不该被抹糊）
+        let any_ramp = cs.iter().any(|c| c.is_ramp());
+        let layered = cs
+            .iter()
+            .map(|c| c.layer_height())
+            .fold(None::<(u8, u8)>, |acc, l| match acc {
+                None => Some((l, l)),
+                Some((lo, hi)) => Some((lo.min(l), hi.max(l))),
+            })
+            .is_some_and(|(lo, hi)| hi > lo);
+        let blendable = !layered || any_ramp;
+
+        // 按类型聚合角权重；代表角取该类型权重最大的第一个（确定性）
+        let mut types: [(usize, &w3formats::w3e::TilePoint, f32); 4] = [
+            (0, cs[0], 0.0),
+            (0, cs[1], 0.0),
+            (0, cs[2], 0.0),
+            (0, cs[3], 0.0),
+        ];
+        let mut n_types = 0usize;
+        for (c, w) in cs.iter().zip(ws) {
+            let key = c.ground_texture() as usize;
+            match types[..n_types].iter().position(|(k, _, _)| *k == key) {
+                Some(i) => types[i].2 += w,
+                None => {
+                    types[n_types] = (key, c, w);
+                    n_types += 1;
+                }
+            }
+        }
+
+        // 单类型（或崖壁闸门落下）→ 硬取代表角；多类型 → 按权重混
+        let mix = blendable && n_types > 1;
+        let mut acc = [0f32; 3];
+        let mut acc_w = 0f32;
+        for (key, corner, w) in types[..n_types].iter().copied() {
+            if mix && w < 1.0 / 256.0 {
+                continue; // 尾重贡献不足一个色阶，省一次查表
+            }
+            match self.block(key, corner.ground_variation(), u, v) {
+                Some(c) => {
+                    acc[0] += w * c.r as f32;
+                    acc[1] += w * c.g as f32;
+                    acc[2] += w * c.b as f32;
+                    acc_w += w;
+                }
+                None if mix => {
+                    // 混合路径缺图：程序色相顶上（保持过渡连续，不让缺口变成硬缝）
+                    let c = tile_color(key as u8);
+                    acc[0] += w * c.r as f32;
+                    acc[1] += w * c.g as f32;
+                    acc[2] += w * c.b as f32;
+                    acc_w += w;
+                }
+                // 硬取路径缺图：整像素让位程序配色（与单地块时代行为逐像素一致）
+                None => return None,
+            }
+            if !mix {
+                break; // 硬取只需代表角（第一个 = 权重聚到 SW 的那个）
+            }
+        }
+        if acc_w == 0.0 {
+            return None;
+        }
+        let c = [acc[0] / acc_w, acc[1] / acc_w, acc[2] / acc_w];
+        Some(Rgba::rgb(
+            c[0].round().clamp(0.0, 255.0) as u8,
+            c[1].round().clamp(0.0, 255.0) as u8,
+            c[2].round().clamp(0.0, 255.0) as u8,
+        ))
+    }
+
+    /// 变体块内取色：`u` 从西向东、块行 0 在北（与图像行向一致，`v` 用 1−南缘分数）
+    fn block(&self, key: usize, variation: u8, u: f32, v: f32) -> Option<Rgba> {
+        let m = self
+            .a
+            .get(key * VARIATIONS as usize + variation as usize)?
+            .as_deref()?;
+        let ppt = self.ppt;
+        let tx = ((u * ppt as f32) as usize).min(ppt - 1);
+        let ty = (((1.0 - v) * ppt as f32) as usize).min(ppt - 1);
+        let i = (ty * ppt + tx) * 4;
+        Some(Rgba::rgba(m[i], m[i + 1], m[i + 2], m[i + 3]))
+    }
 }
 
 fn bake_inner(terrain: &Terrain, opts: BakeOptions, art: Option<&TileArt>) -> TerrainImage {
@@ -306,10 +430,13 @@ fn bake_inner(terrain: &Terrain, opts: BakeOptions, art: Option<&TileArt>) -> Te
     let bounds = Bounds::of_terrain(terrain);
     let s = Sampler::new(terrain);
 
-    // 真贴图查表：(地表索引 × 32 变体) → ppt×ppt 块。None = 无图，走程序配色
+    // 真贴图：预缩放变体库 + 四角混合采样器；无美术时为 None（整图程序配色）
     let atlas = art.map(|a| a.mini_atlas(ppt));
-    let tile_cols = terrain.tile_width() as i64 - 1;
-    let tile_rows = terrain.tile_height() as i64 - 1;
+    let art_sampler = atlas.as_ref().map(|a| ArtSampler {
+        t: terrain,
+        a,
+        ppt: ppt as usize,
+    });
 
     // 水深归一化基准：取地图里最深处，避免用魔法数
     let mut deepest: f32 = 0.0;
@@ -333,30 +460,12 @@ fn bake_inner(terrain: &Terrain, opts: BakeOptions, art: Option<&TileArt>) -> Te
             let p = [wx, wy];
 
             let smp = s.sample(p);
-            // 基色三档：真贴图 > （缺图时）程序配色。
+            // 基色三档：真贴图（含缺图类型混程序色相）> 程序配色。
             // 程序配色内部高度与类型各出一半（真实地图的平地高度几乎一致，
             // 只靠高度整张图会糊成一块单色；只用类型又会丢掉"哪里高"）
-            let mut c = atlas
+            let mut c = art_sampler
                 .as_ref()
-                .and_then(|a| {
-                    // 地块坐标与块内 UV：u 从西往右；v 翻转（块顶行 = 地块北缘）
-                    let fx = (p[0] - terrain.offset_left) / TILE_SIZE;
-                    let fy = (p[1] - terrain.offset_bottom) / TILE_SIZE;
-                    let col = (fx.floor() as i64).clamp(0, tile_cols.max(0)) as usize;
-                    let row = (fy.floor() as i64).clamp(0, tile_rows.max(0)) as usize;
-                    let corner = terrain.cell(col, row);
-                    let m = a
-                        .get(
-                            corner.ground_texture() as usize * VARIATIONS as usize
-                                + corner.ground_variation() as usize,
-                        )
-                        .and_then(|m| m.as_deref())?;
-                    let tx = ((fx - col as f32) * ppt as f32) as usize % ppt as usize;
-                    // 块内行 0 = 北：图像行 0 也在北，直接用块内相对行
-                    let ty = (((1.0 - (fy - row as f32)) * ppt as f32) as usize) % ppt as usize;
-                    let i = (ty * ppt as usize + tx) * 4;
-                    Some(Rgba::rgba(m[i], m[i + 1], m[i + 2], m[i + 3]))
-                })
+                .and_then(|s| s.base_color(p))
                 .unwrap_or_else(|| Rgba::lerp(ground_color(smp.h01), tile_color(smp.tile), 0.62));
             if smp.blight > 0.5 {
                 // 荒芜地：往灰褐压一点，DotA 的野区靠这个区分
@@ -601,5 +710,130 @@ mod tests {
         // 成片水中央（tile col 3）：水面盖过红贴图，蓝主导
         let water = with_art.pixel(27, 16);
         assert!(water.b > water.r, "水面盖过贴图 {water:?}");
+    }
+
+    /// 供混合测试：整页同色（每个变体块都是 (r,g,b)）
+    fn solid_page(r: u8, g: u8, b: u8) -> (u32, u32, Vec<u8>) {
+        (
+            256,
+            256,
+            std::iter::repeat_n([r, g, b, 255], 256 * 256)
+                .flatten()
+                .collect(),
+        )
+    }
+
+    /// 供混合测试：西列类型 0（红）、东列类型 1（蓝），边界在 tilepoint 列 2。
+    /// `layer_east` 给东半层高，`ramp` 在边界列立 RAMP 标志
+    fn boundary_terrain(layer_east: u8, ramp: bool) -> Terrain {
+        use w3formats::w3e::TilePoint;
+        let (w, h) = (5usize, 5usize);
+        let cells = (0..h * w)
+            .map(|i| {
+                let col = i % w;
+                let east = col >= 2;
+                let mut tp = TilePoint {
+                    ground_height: if east && layer_east > 0 {
+                        0x2000 + 0x80 * layer_east as i16
+                    } else {
+                        0x2000
+                    },
+                    water_raw: 0,
+                    texture_flags: east as u8, // 低 4 位 = 类型索引
+                    variations: 0,
+                    layer_cliff: if east { layer_east } else { 0 },
+                };
+                if ramp && (col == 1 || col == 2) {
+                    tp.texture_flags |= 0x10; // RAMP
+                }
+                tp
+            })
+            .collect();
+        Terrain {
+            format_version: 11,
+            base_tileset: b'A',
+            custom_tileset: false,
+            ground_tilesets: vec![*b"Adrt", *b"Adrd"],
+            cliff_tilesets: vec![],
+            width: w,
+            height: h,
+            offset_left: 0.0,
+            offset_bottom: 0.0,
+            cells,
+        }
+    }
+
+    fn boundary_art() -> crate::terrain_art::TileArt {
+        use crate::terrain_art::TileArt;
+        TileArt::from_raw_pages(vec![
+            Some(solid_page(0xD0, 0, 0)), // 类型 0 = 红
+            Some(solid_page(0, 0, 0xD0)), // 类型 1 = 蓝
+        ])
+    }
+
+    /// 四角混合：类型边界上应出现红→蓝的连续渐变，两侧深处纯净
+    #[test]
+    fn corner_blend_smooths_type_boundary() {
+        let t = boundary_terrain(0, false);
+        let art = boundary_art();
+        let img = bake_with_art(
+            &t,
+            &art,
+            BakeOptions {
+                px_per_tile: 8,
+                shading: false,
+            },
+        );
+        // 两侧深处纯净
+        let west = img.pixel(4, 16);
+        let east = img.pixel(28, 16);
+        assert!(west.r > 0xB0 && west.b < 0x20, "西侧应纯红 {west:?}");
+        assert!(east.b > 0xB0 && east.r < 0x20, "东侧应纯蓝 {east:?}");
+        // 跨边界（px 8→20）红色单调衰减：软过渡而非硬切
+        let rs: [u8; 5] = [8, 12, 16, 20, 24].map(|px| img.pixel(px, 16).r);
+        assert!(
+            rs.windows(2).all(|w| w[0] >= w[1]) && rs[0] > rs[4],
+            "红分量应随 x 单调不增且两侧有别: {rs:?}"
+        );
+        // 边界正中应两侧色素都有（真正的混合区）
+        let mid = img.pixel(12, 16);
+        assert!(mid.r > 0x10 && mid.b > 0x10, "边界中点应是红蓝混合 {mid:?}");
+    }
+
+    /// 崖壁闸门：层高跳变处不混合，边界保持硬切（立面不糊）
+    #[test]
+    fn cliff_edge_stays_hard() {
+        let t = boundary_terrain(1, false); // 东半抬一层，无坡道
+        let art = boundary_art();
+        let img = bake_with_art(
+            &t,
+            &art,
+            BakeOptions {
+                px_per_tile: 8,
+                shading: false,
+            },
+        );
+        // 边界两侧都应纯净：px 15（西侧最后一格）纯红、px 16（东侧第一格）纯蓝
+        let west = img.pixel(15, 16);
+        let east = img.pixel(16, 16);
+        assert!(west.r > 0xB0 && west.b < 0x20, "崖西应纯红 {west:?}");
+        assert!(east.b > 0xB0 && east.r < 0x20, "崖东应纯蓝 {east:?}");
+    }
+
+    /// 坡道例外：RAMP 是连接两层的斜面，闸门必须放开让过渡混起来
+    #[test]
+    fn ramp_allows_blend_across_layers() {
+        let t = boundary_terrain(1, true);
+        let art = boundary_art();
+        let img = bake_with_art(
+            &t,
+            &art,
+            BakeOptions {
+                px_per_tile: 8,
+                shading: false,
+            },
+        );
+        let mid = img.pixel(12, 16);
+        assert!(mid.r > 0x10 && mid.b > 0x10, "坡道上应是红蓝混合 {mid:?}");
     }
 }
