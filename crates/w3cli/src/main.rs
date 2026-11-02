@@ -828,9 +828,11 @@ fn map_objdata(path: &Path, file: &str, top: usize) -> Result<(), Box<dyn std::e
 /// 每 tick 用几何 oracle 复核全部玩家的下行快照——迷雾泄漏自检，发现即报错。
 /// 墙钟只进报告，不进模拟（§5.5：模拟时间 = tick 数）。
 fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
+    use std::collections::{BTreeMap, BTreeSet};
     use std::time::Instant;
+    use w3proto::GameEvent;
     use w3proto::ServerMsg;
-    use w3server::{bots, verify_snapshot_visibility, Match};
+    use w3server::{bots, Match, ViewAudit};
 
     println!("无头对局：单路 3v3（自制竞技场），西队推进 vs 东队挂机，tick 上限 {max_ticks}");
     let started = Instant::now();
@@ -839,9 +841,15 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
     for (p, _) in &roster {
         m.drain(*p); // 丢弃 Welcome
     }
+    let mut views: BTreeMap<u8, ViewAudit> = roster
+        .iter()
+        .map(|(p, t)| (*p, ViewAudit::new(*t)))
+        .collect();
 
-    let (mut ticks, mut snapshots, mut entity_sum, mut event_sum) = (0u32, 0u64, 0u64, 0u64);
-    let mut died_sum = 0u64;
+    let mut ticks = 0u32;
+    let (mut keyframes, mut deltas) = (0u64, 0u64);
+    let (mut entity_sum, mut event_sum, mut died_sum) = (0u64, 0u64, 0u64);
+    let (mut bytes_sent, mut bytes_full_equiv) = (0u64, 0u64);
     let mut game_over_to: Vec<u8> = Vec::new();
     while m.world().winner.is_none() && ticks < max_ticks {
         for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
@@ -849,30 +857,35 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
                 return Err(format!("tick {}: 机器人指令被拒：{r}", m.world().tick).into());
             }
         }
-        // tick 前可见集合：事件负载审计的白名单（见 verify_snapshot_visibility）
-        let pre: Vec<std::collections::BTreeSet<w3proto::EntityId>> =
-            (0..2).map(|t| m.visible_ids(t)).collect();
+        // tick 前可见集合：事件负载审计的白名单
+        let pre: Vec<BTreeSet<w3proto::EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
         m.tick();
         ticks += 1;
         for (p, team) in &roster {
+            let view = views.get_mut(p).expect("每个玩家都有视角");
             for msg in m.drain(*p) {
+                bytes_sent += msg.encode().len() as u64;
                 match &msg {
                     ServerMsg::Snapshot(s) => {
-                        snapshots += 1;
+                        keyframes += 1;
                         entity_sum += s.entities.len() as u64;
                         event_sum += s.events.len() as u64;
-                        died_sum += s
-                            .events
-                            .iter()
-                            .filter(|e| matches!(e, w3proto::GameEvent::Died { .. }))
+                        died_sum += s.events.iter().filter(|e| matches!(e, GameEvent::Died { .. }))
                             .count() as u64;
-                        verify_snapshot_visibility(
-                            m.world(),
-                            *team,
-                            &pre[*team as usize],
-                            s,
-                        )
-                        .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
+                        view.apply_snapshot(m.world(), &pre[*team as usize], s)
+                            .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
+                        // 全量口径：假如同 tick 发全量快照要多少字节（17 B/实体 + 6 B 头）
+                        bytes_full_equiv += 6 + 17 * s.entities.len() as u64;
+                    }
+                    ServerMsg::Delta(d) => {
+                        deltas += 1;
+                        event_sum += d.events.len() as u64;
+                        died_sum += d.events.iter().filter(|e| matches!(e, GameEvent::Died { .. }))
+                            .count() as u64;
+                        view.apply_delta(m.world(), &pre[*team as usize], d)
+                            .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
+                        let visible = m.visible_state(*team).len() as u64;
+                        bytes_full_equiv += 6 + 17 * visible;
                     }
                     ServerMsg::GameOver { winner: _ } => game_over_to.push(*p),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
@@ -881,6 +894,8 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+    let frames = keyframes + deltas;
+    let quiet = 6 * ticks as u64 - frames;
 
     let winner = m.world().winner;
     let secs = ticks / w3proto::TICK_RATE_HZ;
@@ -904,12 +919,22 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
         m.replay().len()
     );
     println!(
-        "下行     : 快照 {snapshots} 份（6 玩家 × {ticks} tick），实体均 {}/份，事件合计 {event_sum}（其中阵亡 {died_sum}）",
-        entity_sum / snapshots.max(1)
+        "下行     : 关键帧 {keyframes} / 增量 {deltas} / 静默 {quiet}（6 玩家 × {ticks} tick），实体均 {}/关键帧，事件合计 {event_sum}（阵亡 {died_sum}）",
+        entity_sum / keyframes.max(1)
+    );
+    println!(
+        "带宽     : 实发 {:.1} KiB，逐 tick 全量口径 {:.1} KiB（省 {:.0}%）",
+        bytes_sent as f64 / 1024.0,
+        bytes_full_equiv as f64 / 1024.0,
+        if bytes_full_equiv == 0 {
+            0.0
+        } else {
+            (1.0 - bytes_sent as f64 / bytes_full_equiv as f64) * 100.0
+        }
     );
     println!("模拟哈希 : {:#018x}（确定性指纹）", m.world().hash());
     println!(
-        "泄漏自检 : ✓ 几何 oracle 复核实体 + 事件负载 id 白名单，全部 {snapshots} 份快照（§6.1）"
+        "泄漏自检 : ✓ 几何 oracle + 事件 id 白名单 + 增量重建，全部 {frames} 帧（§6.1）"
     );
     println!(
         "耗时     : {elapsed_ms:.0} ms（{:.2} µs/tick，墙钟仅报告）",

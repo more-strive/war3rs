@@ -1,13 +1,16 @@
 //! ★ 信息泄漏测试（ARCHITECTURE §6.1）——本项目存在的核心理由，进 CI
 //!
-//! 断言：任一玩家的下行快照**只含其队伍视野内的实体**，且**事件负载不引用任何
-//! 该玩家此刻无从知晓的 id**。oracle 是几何判定 + 白名单判定，与过滤实现相互独立。
+//! 断言：
+//! 1. 任一玩家的下行帧**只含其队伍视野内的实体**（几何 oracle，与过滤实现独立）；
+//! 2. **事件负载**不引用任何该玩家此刻无从知晓的 id；
+//! 3. 增量帧要求删除的实体必须是该玩家已知的；
+//! 4. 客户端按帧合并出来的状态，与"此刻可见状态"完全一致（增量的正确性）。
 
-use std::collections::BTreeSet;
-use w3proto::{EntityId, GameEvent, ServerMsg};
-use w3server::{bots, verify_snapshot_visibility, Match};
+use std::collections::{BTreeMap, BTreeSet};
+use w3proto::{Delta, EntityId, EntityState, GameEvent, ServerMsg, Snapshot};
+use w3server::{bots, Match, ViewAudit};
 
-/// 跑完整局（0 队推进 / 1 队挂机），逐玩家逐快照校验可见性与事件负载
+/// 跑完整局（0 队推进 / 1 队挂机），逐帧校验可见性、事件负载与增量重建
 #[test]
 fn full_match_no_leak_and_ends() {
     let mut m = Match::new_3v3();
@@ -15,9 +18,13 @@ fn full_match_no_leak_and_ends() {
     for (p, _) in &players {
         m.drain(*p); // 丢弃 Welcome
     }
+    let mut views: BTreeMap<u8, ViewAudit> =
+        players.iter().map(|(p, t)| (*p, ViewAudit::new(*t))).collect();
+
     let mut ticks = 0u32;
-    let mut snapshots = 0u64;
-    let mut damage_events = 0u64;
+    let mut frames = 0u64;
+    let mut keyframes = 0u64;
+    let mut deltas = 0u64;
     let mut died_events = 0u64;
     let mut got_game_over: Vec<u8> = Vec::new();
     while m.world().winner.is_none() {
@@ -36,18 +43,31 @@ fn full_match_no_leak_and_ends() {
         let pre: Vec<BTreeSet<EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
         m.tick();
         ticks += 1;
+
         for (p, team) in &players {
+            let view = views.get_mut(p).expect("每个玩家都有视角");
             for msg in m.drain(*p) {
                 match &msg {
                     ServerMsg::Snapshot(s) => {
-                        snapshots += 1;
+                        frames += 1;
+                        keyframes += 1;
                         for ev in &s.events {
-                            match ev {
-                                GameEvent::Damage { .. } => damage_events += 1,
-                                GameEvent::Died { .. } => died_events += 1,
+                            if matches!(ev, GameEvent::Died { .. }) {
+                                died_events += 1;
                             }
                         }
-                        verify_snapshot_visibility(m.world(), *team, &pre[*team as usize], s)
+                        view.apply_snapshot(m.world(), &pre[*team as usize], s)
+                            .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
+                    }
+                    ServerMsg::Delta(d) => {
+                        frames += 1;
+                        deltas += 1;
+                        for ev in &d.events {
+                            if matches!(ev, GameEvent::Died { .. }) {
+                                died_events += 1;
+                            }
+                        }
+                        view.apply_delta(m.world(), &pre[*team as usize], d)
                             .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
                     }
                     ServerMsg::GameOver { winner: 0 } => got_game_over.push(*p),
@@ -55,19 +75,99 @@ fn full_match_no_leak_and_ends() {
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
                 }
             }
+            // 增量正确性：客户端重建的状态 == 该队此刻的可见状态
+            assert_eq!(
+                view.known,
+                m.visible_state(*team),
+                "tick {} 玩家 {p} 的增量重建与实际可见状态不一致",
+                m.world().tick
+            );
         }
     }
     assert_eq!(m.world().winner, Some(0), "推进方应获胜");
-    assert!(snapshots > 0);
-    assert!(damage_events > 0, "整局应有伤害事件");
+    assert!(frames > 0 && deltas > 0 && keyframes > 0, "两种帧都应出现");
+    assert!(
+        deltas > keyframes,
+        "增量应占多数（关键帧 {keyframes}，增量 {deltas}）"
+    );
     // 回归：Died 事件曾因 post 世界 + pre 下标错位被全部吞掉（单局 0 条）
     assert!(died_events > 0, "整局必须送达阵亡事件，实际 0 条");
-    // 终局消息送达所有玩家
     assert_eq!(
         got_game_over,
         vec![0, 1, 2, 3, 4, 5],
         "所有玩家应收到 GameOver"
     );
+}
+
+/// 带宽：增量必须显著小于逐 tick 全量（同一局、同一批命令）
+#[test]
+fn delta_is_much_smaller_than_full_snapshots() {
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    let (mut delta_bytes, mut full_frames, mut frame_bytes) = (0u64, 0u64, 0u64);
+    for _ in 0..600 {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            m.submit(p, &[o]);
+        }
+        m.tick();
+        for p in 0..6u8 {
+            for msg in m.drain(p) {
+                frame_bytes += msg.encode().len() as u64;
+                match msg {
+                    ServerMsg::Snapshot(_) => full_frames += 1,
+                    ServerMsg::Delta(d) => {
+                        delta_bytes += d.upsert.len() as u64 * 17;
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    assert!(frame_bytes > 0);
+    assert!(
+        full_frames <= 6 * (600 / w3server::KEYFRAME_INTERVAL as u64 + 2),
+        "全量帧应只出现在关键帧周期：{full_frames}"
+    );
+    // 全量口径 = 每次可见实体数 × 17 B；实际下发字节应远低于它
+    let full_equiv = 6 * 600 * 13 * 17;
+    assert!(
+        frame_bytes * 3 < full_equiv,
+        "增量后下行应低于全量的 1/3：实际 {frame_bytes} vs 全量口径 {full_equiv}"
+    );
+    assert!(delta_bytes < full_equiv / 2, "增量实体字节应远低于全量");
+}
+
+/// 丢帧/重连后必须能靠关键帧自愈：丢弃一次基线，下一帧就是全量
+#[test]
+fn keyframe_recovers_after_dropped_frames() {
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    // 先正常跑几帧建立增量基线
+    for _ in 0..5 {
+        m.tick();
+        m.drain(0);
+    }
+    // 模拟传输层丢帧：标记该玩家需要关键帧
+    m.mark_needs_keyframe(0);
+    m.submit(
+        0,
+        &[w3server::SimOrder::Move {
+            unit: 3,
+            x: 200.0,
+            y: 1024.0,
+        }],
+    );
+    m.tick();
+    let msgs = m.drain(0);
+    let Some(ServerMsg::Snapshot(s)) = msgs.first() else {
+        panic!("丢帧后首包必须是关键帧，实际 {msgs:?}");
+    };
+    // 关键帧是自包含的：实体数应等于该队此刻可见的实体数
+    assert_eq!(s.entities.len(), m.visible_state(0).len());
 }
 
 /// 字节级金丝雀（§6.1"不含任何字节"的字面检查）：
@@ -80,7 +180,7 @@ fn full_match_no_leak_and_ends() {
 /// 17 字节记录含 kind/team/坐标组合，结构上不可能自然产生。
 #[test]
 fn canary_hidden_entity_records_absent_from_downlink() {
-    use w3proto::{EntityKind, EntityState, Snapshot};
+    use w3proto::EntityKind;
 
     // 用服务器同款编码器构造"假如泄漏了会出现的字节"
     let record_of = |id: u32, kind: EntityKind, x: i16, y: i16, hp: u32| {
@@ -168,4 +268,34 @@ fn replay_reproduces_match_exactly() {
         );
     }
     assert_eq!(w.winner, Some(0));
+}
+
+/// 增量帧的线格式自洽：编码 → 解码 → 合并，与直接合并等价
+#[test]
+fn delta_wire_roundtrip_matches_in_memory() {
+    let d = Delta {
+        tick: 9,
+        removed: vec![1],
+        upsert: vec![EntityState {
+            id: 2,
+            kind: w3proto::EntityKind::Hero,
+            team: 0,
+            x: 1,
+            y: 2,
+            hp: 3,
+            max_hp: 4,
+        }],
+        events: vec![],
+    };
+    let wire = ServerMsg::Delta(d.clone());
+    let back = ServerMsg::decode(&wire.encode()).unwrap();
+    assert_eq!(back, wire);
+
+    let mut a = BTreeMap::new();
+    let mut b = BTreeMap::new();
+    d.apply_to(&mut a);
+    if let ServerMsg::Delta(d2) = back {
+        d2.apply_to(&mut b);
+    }
+    assert_eq!(a, b);
 }

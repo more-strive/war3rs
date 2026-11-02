@@ -5,7 +5,7 @@
 
 架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
 
-## 当前状态：M0/M2 完成，M3 C/S 骨架就绪（无传输）
+## 当前状态：M0/M2 完成，M3 C/S 骨架 + 传输 + 增量快照就绪（待真客户端）
 
 - [x] **M0** 读取链路：纯 Rust MPQ v1（ADR-0001）+ w3cli，DotA 6.83d 真图验收通过
 - [x] **M2 地图段解析** w3formats 十个格式：`w3i` `w3e` `wpm` `wts` `doo` `shd` `w3o`
@@ -23,14 +23,26 @@
       解析到基值。实测实态：DotA 1364 个"标准段"技能修改里 1361 个是自定义
       A0xx 平铺进标准段（引擎按缺失建默认对象），孤儿是数据实态非 bug；
       w3b=可破坏物/w3d=装饰物/w3h=buff（经验证修正）
-- [x] **M3 C/S 骨架（v0，无传输）** w3proto 线格式（20Hz、i16 量化、防截断/防巨包）
+- [x] **M3 C/S 骨架** w3proto 线格式（20Hz、i16 量化、防截断/防巨包）
       → w3sim 确定性模拟（自制单路 3v3：决策/执行两拍、同 tick 伤害同时结算、
-      id 序遍历即规范）→ w3server 会话（所有权校验、迷雾过滤 v1、录像=命令流）；
+      id 序遍历即规范）→ w3server 会话（所有权校验、迷雾过滤、录像=命令流）；
       **★ 反开图第一枪**：泄漏测试三件套（几何 oracle 全量复核 + 隐藏实体
-      完整记录字节级金丝雀 + 录像逐 tick 重放哈希一致）进 CI；
-      `w3cli sim` 无头打完一局（55s 游戏时长、6600 份快照全过泄漏自检、16 µs/tick）
-- [ ] M3 余下：WebSocket/TCP 传输（tokio，搬运 `drain()` 出箱即换）、增量快照、
-      迷雾残影、录像落盘、两个真客户端打完一局
+      完整记录字节级金丝雀 + 录像逐 tick 重放哈希一致）进测试；
+      `w3cli sim` 无头打完一局（55s 游戏时长、4029 帧全过泄漏自检）
+- [x] **M3 事件链修复**（v1.1）：可见性台账改为 **id 为键**（原按下标对齐，
+      死者被清理后错位 → Died 事件全被吞，单局 0 条）。事件改为"一方可见即下发、
+      不可见一方 id 脱敏为哨兵 0"；`Died.killer` 仅在攻击者可见时保留。
+      oracle 扩到事件负载 + 增量重建一致性（`verify_snapshot_visibility` /
+      `ViewAudit`）
+- [x] **M3 传输**（w3net）：长度前缀 TCP（单帧上限 64 KiB、长度 0/超限即拒）、
+      槽位由服务器分配（协议里没有玩家字段，伪造身份无从下手）、
+      模拟任务与 I/O 分离、每连接有界队列 + `try_send`（慢客户端丢帧不阻塞模拟，
+      丢帧后自动改发关键帧自愈）、命令按 `(player, seq)` 定序后统一在 tick 边界应用
+- [x] **M3 增量快照**：实体级 delta（`removed` + 变化的 `upsert` + 事件），
+      静止 tick 一个字节都不发；每 100 tick（5s）或丢帧后强制全量关键帧。
+      实测单局下行 **339.6 KiB vs 逐 tick 全量 995.0 KiB（省 66%）**，
+      折合 ~8 kbps/玩家量级（目标 <64 kbps）
+- [ ] M3 余下：迷雾残影、录像落盘、Bevy 真客户端、两个真客户端打完一局
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -56,6 +68,7 @@ cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                    
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x" -o dota.png --size 1024
 cargo run -p w3cli -- sim                                    # 无头对局：机器人 3v3 打完一局（迷雾泄漏自检）
 cargo run -p w3cli -- sim --max-ticks 5000                   # 同上，限定 tick 上限
+cargo run -p w3cli -- serve --addr 127.0.0.1:7777            # 起服务端：TCP 长度前缀，20Hz 推迷雾过滤后的增量帧
 ```
 
 ## 注意

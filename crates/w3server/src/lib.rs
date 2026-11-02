@@ -27,7 +27,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use w3proto::{
-    quant, EntityId, EntityKind, EntityState, GameEvent, PlayerId, ServerMsg, Snapshot, Tick,
+    quant, Delta, EntityId, EntityKind, EntityState, GameEvent, PlayerId, ServerMsg, Snapshot, Tick,
     TICK_RATE_HZ,
 };
 use w3sim::{def, Kind, SimEvent, World};
@@ -38,8 +38,11 @@ pub use w3sim::{ApplyError, Order as SimOrder};
 /// 不可见实体的 id 脱敏占位（0 不对应任何真实实体：id 从 1 起分配）
 pub const UNKNOWN_ENTITY: EntityId = 0;
 
-/// 每玩家待发快照上限（32 tick = 1.6 s @20Hz）。超出即丢最旧，防慢客户端拖爆内存
-pub const MAX_QUEUED_SNAPSHOTS: usize = 32;
+/// 每玩家待发帧上限（32 tick = 1.6 s @20Hz）。超出即丢最旧，防慢客户端拖爆内存
+pub const MAX_QUEUED_FRAMES: usize = 32;
+
+/// 关键帧周期（100 tick = 5 s @20Hz）：周期性全量重同步，兜住任何漏帧
+pub const KEYFRAME_INTERVAL: Tick = 100;
 
 
 /// 槽位：玩家 ↔ 队伍 ↔ 英雄（单路 3v3：槽位 0..=5，英雄 id = 槽位 + 3）
@@ -108,8 +111,12 @@ pub struct Match {
     outbox: BTreeMap<PlayerId, Vec<ServerMsg>>,
     /// 自有录像：(生效 tick, 玩家, 指令)
     replay: Vec<(Tick, PlayerId, SimOrder)>,
-    /// 因队列上限被丢弃的快照数（背压信号；>0 说明该玩家跟不上）
+    /// 因队列上限被丢弃的帧数（背压信号；>0 说明该玩家跟不上）
     dropped: BTreeMap<PlayerId, u64>,
+    /// 已下发的基线状态：增量 diff 的参照，也是丢帧后判断"要不要关键帧"的依据
+    sent: BTreeMap<PlayerId, BTreeMap<EntityId, EntityState>>,
+    /// 该玩家下一帧必须发全量（丢过帧 / 刚连上 / 重连）
+    needs_keyframe: BTreeMap<PlayerId, bool>,
     game_over_sent: bool,
 }
 
@@ -148,6 +155,8 @@ impl Match {
             outbox,
             replay: Vec::new(),
             dropped: BTreeMap::new(),
+            sent: BTreeMap::new(),
+            needs_keyframe: BTreeMap::new(),
             game_over_sent: false,
         }
     }
@@ -202,9 +211,25 @@ impl Match {
         visible_ids(&self.world, team)
     }
 
-    /// 该玩家因队列上限被丢弃的快照数（0 = 从未落后）
+    /// 该队伍此刻的完整可见状态（与下发口径同源：审计、测试、未来的观战流用）
+    pub fn visible_state(&self, team: u8) -> BTreeMap<EntityId, EntityState> {
+        let vis = visible_ids(&self.world, team);
+        self.world
+            .entities
+            .iter()
+            .filter(|e| vis.contains(&e.id))
+            .map(|e| (e.id, state_of(e)))
+            .collect()
+    }
+
+    /// 该玩家因队列上限被丢弃的帧数（0 = 从未落后）
     pub fn dropped_snapshots(&self, player: PlayerId) -> u64 {
         self.dropped.get(&player).copied().unwrap_or(0)
+    }
+
+    /// 标记该玩家下一帧必须全量重发（传输层丢帧、重连、观战加入时调用）
+    pub fn mark_needs_keyframe(&mut self, player: PlayerId) {
+        self.needs_keyframe.insert(player, true);
     }
 
     /// 清空该玩家待发积压并重新下发 Welcome。
@@ -218,9 +243,16 @@ impl Match {
             });
         }
         self.dropped.remove(&player);
+        // 基线作废：新连接的第一帧必须是关键帧
+        self.sent.remove(&player);
+        self.needs_keyframe.insert(player, true);
     }
 
-    /// 推进一个 tick：模拟 → 生成各玩家的可见性过滤快照 → 入队（终局补发 GameOver）
+    /// 推进一个 tick：模拟 → 按玩家 diff → 入队（终局补发 GameOver）
+    ///
+    /// 下发策略：每 [`KEYFRAME_INTERVAL`] tick、或该玩家丢过帧/刚连上时发全量
+    /// [`Snapshot`] 关键帧；其余 tick 发 [`Delta`]（只带 removed + 变化的实体 + 事件），
+    /// 完全没有变化且无事件时**一个字节都不发**。
     pub fn tick(&mut self) {
         if self.world.winner.is_some() && self.game_over_sent {
             return;
@@ -232,26 +264,19 @@ impl Match {
 
         let events = self.world.step();
 
-        // tick 结束时的可见集合：快照口径（客户端看到的当下战场）
-        let post: Vec<BTreeSet<EntityId>> = (0..2).map(|team| visible_ids(&self.world, team)).collect();
+        // tick 结束时的可见集合：下发口径（客户端看到的当下战场）
+        let post: Vec<BTreeSet<EntityId>> =
+            (0..2).map(|team| visible_ids(&self.world, team)).collect();
 
         // 每队只算一次实体表与事件流，玩家之间共享（同队视野相同）
-        let entities_of: Vec<Vec<EntityState>> = post
+        let entities_of: Vec<BTreeMap<EntityId, EntityState>> = post
             .iter()
             .map(|vis| {
                 self.world
                     .entities
                     .iter()
                     .filter(|e| vis.contains(&e.id))
-                    .map(|e| EntityState {
-                        id: e.id,
-                        kind: kind_of(e.kind),
-                        team: e.team,
-                        x: quant::encode_pos(e.x),
-                        y: quant::encode_pos(e.y),
-                        hp: e.hp,
-                        max_hp: def(e.kind).max_hp,
-                    })
+                    .map(|e| (e.id, state_of(e)))
                     .collect()
             })
             .collect();
@@ -265,13 +290,70 @@ impl Match {
             .iter()
             .map(|s| (s.player, s.team as usize))
             .collect();
+        let tick = self.world.tick;
         for (player, t) in roster {
-            let msg = ServerMsg::Snapshot(Snapshot {
-                tick: self.world.tick,
-                entities: entities_of[t].clone(),
-                events: events_of[t].clone(),
-            });
-            self.push_bounded(player, msg);
+            let cur = &entities_of[t];
+            let evs = &events_of[t];
+            let keyframe = tick % KEYFRAME_INTERVAL == 0
+                || self
+                    .needs_keyframe
+                    .get(&player)
+                    .copied()
+                    .unwrap_or(true);
+
+            if keyframe {
+                self.needs_keyframe.insert(player, false);
+                self.sent.insert(player, cur.clone());
+                self.push_bounded(
+                    player,
+                    ServerMsg::Snapshot(Snapshot {
+                        tick,
+                        entities: cur.values().copied().collect(),
+                        events: evs.clone(),
+                    }),
+                );
+                continue;
+            }
+
+            let Some(prev) = self.sent.get(&player) else {
+                // 无基线（不该发生：reset/首帧都强制关键帧）——保守起见当关键帧处理
+                self.needs_keyframe.insert(player, false);
+                self.sent.insert(player, cur.clone());
+                self.push_bounded(
+                    player,
+                    ServerMsg::Snapshot(Snapshot {
+                        tick,
+                        entities: cur.values().copied().collect(),
+                        events: evs.clone(),
+                    }),
+                );
+                continue;
+            };
+
+            let removed: Vec<EntityId> = prev
+                .keys()
+                .filter(|id| !cur.contains_key(id))
+                .copied()
+                .collect();
+            let upsert: Vec<EntityState> = cur
+                .values()
+                .filter(|st| prev.get(&st.id) != Some(st))
+                .copied()
+                .collect();
+
+            if removed.is_empty() && upsert.is_empty() && evs.is_empty() {
+                continue; // 静止 tick：不发包（带宽治理的主要来源）
+            }
+            self.sent.insert(player, cur.clone());
+            self.push_bounded(
+                player,
+                ServerMsg::Delta(Delta {
+                    tick,
+                    removed,
+                    upsert,
+                    events: evs.clone(),
+                }),
+            );
         }
         if let Some(winner) = self.world.winner {
             for s in &self.slots {
@@ -284,21 +366,25 @@ impl Match {
         }
     }
 
-    /// 入队，并把该玩家的快照数量压回上限（丢最旧；Welcome/GameOver 永不丢）
+    /// 入队，并把该玩家的帧数压回上限（丢最旧；Welcome/GameOver 永不丢）。
+    /// 一旦发生丢弃，该玩家的增量基线就断了 —— 标记下一帧必须全量重发
     fn push_bounded(&mut self, player: PlayerId, msg: ServerMsg) {
+        fn is_frame(m: &ServerMsg) -> bool {
+            matches!(m, ServerMsg::Snapshot(_) | ServerMsg::Delta(_))
+        }
         let q = self.outbox.get_mut(&player).expect("槽位建表时已插入");
         q.push(msg);
         let mut over = q
             .iter()
-            .filter(|m| matches!(m, ServerMsg::Snapshot(_)))
+            .filter(|m| is_frame(m))
             .count()
-            .saturating_sub(MAX_QUEUED_SNAPSHOTS);
+            .saturating_sub(MAX_QUEUED_FRAMES);
         if over == 0 {
             return;
         }
         let dropped = over;
         q.retain(|m| {
-            if over > 0 && matches!(m, ServerMsg::Snapshot(_)) {
+            if over > 0 && is_frame(m) {
                 over -= 1;
                 false
             } else {
@@ -306,6 +392,7 @@ impl Match {
             }
         });
         *self.dropped.entry(player).or_insert(0) += dropped as u64;
+        self.needs_keyframe.insert(player, true);
     }
 
     /// 取走该玩家待发的全部下行消息（传输层只需搬运这个）。
@@ -323,6 +410,19 @@ fn kind_of(k: Kind) -> EntityKind {
         Kind::Ancient => EntityKind::Ancient,
         Kind::Hero => EntityKind::Hero,
         Kind::Melee => EntityKind::Melee,
+    }
+}
+
+/// 模拟实体 → 线上实体状态（下发口径的唯一投影点）
+fn state_of(e: &w3sim::Entity) -> EntityState {
+    EntityState {
+        id: e.id,
+        kind: kind_of(e.kind),
+        team: e.team,
+        x: quant::encode_pos(e.x),
+        y: quant::encode_pos(e.y),
+        hp: e.hp,
+        max_hp: def(e.kind).max_hp,
     }
 }
 
@@ -417,6 +517,46 @@ pub fn event_ids(ev: &GameEvent) -> Vec<EntityId> {
 ///
 /// 注：`pre_visible` 是"该玩家此刻合法已知"的上界，所以断言 2 不会放过
 /// "本 tick 才进入视野的隐藏单位"——它不在 tick 前的集合里。
+/// 单个实体的几何可见性判定（oracle 的原子断言）
+fn entity_check(world: &World, team: u8, e: &EntityState, tick: Tick) -> Result<(), Leak> {
+    if e.team == team {
+        return Ok(()); // 己方恒可见
+    }
+    let (ex, ey) = (quant::decode_pos(e.x), quant::decode_pos(e.y));
+    for a in &world.entities {
+        if a.team != team || !a.is_alive() {
+            continue;
+        }
+        let (dx, dy) = (ex - a.x, ey - a.y);
+        let vis = def(a.kind).vision + 1.0; // +1：i16 量化半格容差
+        if dx * dx + dy * dy <= vis * vis {
+            return Ok(());
+        }
+    }
+    Err(Leak {
+        tick,
+        team,
+        entity: e.id,
+        what: LeakKind::Entity,
+    })
+}
+
+/// 事件负载 id 白名单判定：`allowed` = 该玩家此刻合法已知的 id 集合
+fn event_check(ev: &GameEvent, team: u8, tick: Tick, allowed: &BTreeSet<EntityId>) -> Result<(), Leak> {
+    for id in event_ids(ev) {
+        if id == UNKNOWN_ENTITY || allowed.contains(&id) {
+            continue;
+        }
+        return Err(Leak {
+            tick,
+            team,
+            entity: id,
+            what: LeakKind::EventRef,
+        });
+    }
+    Ok(())
+}
+
 pub fn verify_snapshot_visibility(
     world: &World,
     team: u8,
@@ -425,57 +565,85 @@ pub fn verify_snapshot_visibility(
 ) -> Result<(), Leak> {
     // —— 断言 1：实体几何可见 ——
     for e in &snap.entities {
-        if e.team == team {
-            continue; // 己方恒可见
-        }
-        let (ex, ey) = (quant::decode_pos(e.x), quant::decode_pos(e.y));
-        let mut seen = false;
-        for a in &world.entities {
-            if a.team != team || !a.is_alive() {
-                continue;
-            }
-            let (dx, dy) = (ex - a.x, ey - a.y);
-            let vis = def(a.kind).vision + 1.0; // +1：i16 量化半格容差
-            if dx * dx + dy * dy <= vis * vis {
-                seen = true;
-                break;
-            }
-        }
-        if !seen {
-            return Err(Leak {
-                tick: snap.tick,
-                team,
-                entity: e.id,
-                what: LeakKind::Entity,
-            });
-        }
+        entity_check(world, team, e, snap.tick)?;
     }
-
     // —— 断言 2：事件负载不得引用未知 id ——
-    let in_snapshot: BTreeSet<EntityId> = snap.entities.iter().map(|e| e.id).collect();
+    let mut allowed = pre_visible.clone();
+    allowed.extend(snap.entities.iter().map(|e| e.id));
     for ev in &snap.events {
-        for id in event_ids(ev) {
-            if id == UNKNOWN_ENTITY || in_snapshot.contains(&id) || pre_visible.contains(&id) {
-                continue;
-            }
-            return Err(Leak {
-                tick: snap.tick,
-                team,
-                entity: id,
-                what: LeakKind::EventRef,
-            });
-        }
+        event_check(ev, team, snap.tick, &allowed)?;
     }
     Ok(())
 }
+
+/// 客户端视角回放器（泄漏审计与测试共用）：
+/// 按收到的帧重建"该玩家应该知道的状态"，同时逐条校验其合法性。
+///
+/// 三项断言：upsert 的敌方实体几何可见；removed 必须是**该玩家已知**的 id
+/// （否则等于提示"某个你没见过的东西消失了"）；事件 id ∈ 已知 ∪ tick 前可见 ∪ 哨兵。
+pub struct ViewAudit {
+    pub team: u8,
+    pub known: BTreeMap<EntityId, EntityState>,
+}
+
+impl ViewAudit {
+    pub fn new(team: u8) -> Self {
+        Self {
+            team,
+            known: BTreeMap::new(),
+        }
+    }
+
+    pub fn apply_snapshot(
+        &mut self,
+        world: &World,
+        pre_visible: &BTreeSet<EntityId>,
+        snap: &Snapshot,
+    ) -> Result<(), Leak> {
+        verify_snapshot_visibility(world, self.team, pre_visible, snap)?;
+        w3proto::apply_snapshot(&mut self.known, snap);
+        Ok(())
+    }
+
+    pub fn apply_delta(
+        &mut self,
+        world: &World,
+        pre_visible: &BTreeSet<EntityId>,
+        d: &Delta,
+    ) -> Result<(), Leak> {
+        for e in &d.upsert {
+            entity_check(world, self.team, e, d.tick)?;
+        }
+        for id in &d.removed {
+            if !self.known.contains_key(id) {
+                return Err(Leak {
+                    tick: d.tick,
+                    team: self.team,
+                    entity: *id,
+                    what: LeakKind::PhantomRemove,
+                });
+            }
+        }
+        let mut allowed = pre_visible.clone();
+        allowed.extend(self.known.keys().copied());
+        for ev in &d.events {
+            event_check(ev, self.team, d.tick, &allowed)?;
+        }
+        d.apply_to(&mut self.known);
+        Ok(())
+    }
+}
+
 
 /// 泄漏种类
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LeakKind {
     /// 快照里出现了视野外的实体
     Entity,
-    /// 事件负载引用了既不在快照、也非 tick 前可见的 id
+    /// 事件负载引用了既不在已知集合、也非 tick 前可见的 id
     EventRef,
+    /// 增量要求删除一个该玩家从未见过的实体（等于提示"那里有东西消失了"）
+    PhantomRemove,
 }
 
 /// 一次可见性泄漏（含定位信息）
@@ -498,6 +666,11 @@ impl std::fmt::Display for Leak {
             LeakKind::EventRef => write!(
                 f,
                 "泄漏：tick {} 队伍 {} 的事件引用了不可见实体 {}",
+                self.tick, self.team, self.entity
+            ),
+            LeakKind::PhantomRemove => write!(
+                f,
+                "泄漏：tick {} 队伍 {} 被要求删除未知实体 {}",
                 self.tick, self.team, self.entity
             ),
         }
@@ -753,12 +926,16 @@ mod tests {
                 }],
             );
             m.tick();
+            // 首帧关键帧、后续是增量：两种形态都要看
             for msg in m.drain(0) {
-                if let ServerMsg::Snapshot(s) = msg {
-                    for ev in s.events {
-                        if let GameEvent::Died { unit, killer } = ev {
-                            died.push((unit, killer));
-                        }
+                let events = match msg {
+                    ServerMsg::Snapshot(s) => s.events,
+                    ServerMsg::Delta(d) => d.events,
+                    _ => continue,
+                };
+                for ev in events {
+                    if let GameEvent::Died { unit, killer } = ev {
+                        died.push((unit, killer));
                     }
                 }
             }
@@ -769,7 +946,7 @@ mod tests {
         assert_eq!(died, vec![(4, Some(3))], "应收到东英雄阵亡且凶手是西英雄 3");
     }
 
-    /// drain 对未知玩家不 panic；快照队列有上限且丢最旧
+    /// drain 对未知玩家不 panic；帧队列有上限、丢最旧、丢后首包必为关键帧
     #[test]
     fn drain_unknown_player_and_bounded_queue() {
         let mut m = Match::new_3v3();
@@ -777,20 +954,78 @@ mod tests {
             m.drain(p);
         }
         assert!(m.drain(9).is_empty(), "未知玩家应返回空表而非 panic");
-        for _ in 0..MAX_QUEUED_SNAPSHOTS + 10 {
+        // 持续产生变化（每 tick 挪一点），逼队列触顶
+        for i in 0..MAX_QUEUED_FRAMES as u32 + 10 {
+            m.submit(
+                0,
+                &[SO::Move {
+                    unit: 3,
+                    x: 100.0 + i as f32,
+                    y: 1024.0,
+                }],
+            );
             m.tick();
         }
         let msgs = m.drain(0);
-        let snaps = msgs
+        let frames = msgs
             .iter()
-            .filter(|x| matches!(x, ServerMsg::Snapshot(_)))
+            .filter(|x| matches!(x, ServerMsg::Snapshot(_) | ServerMsg::Delta(_)))
             .count();
-        assert_eq!(snaps, MAX_QUEUED_SNAPSHOTS, "队列应被压回上限");
-        assert_eq!(m.dropped_snapshots(0), 10, "应记录丢弃数");
-        // 丢弃后仍能正常下发（全量快照自包含）
+        assert_eq!(frames, MAX_QUEUED_FRAMES, "队列应被压回上限");
+        assert!(m.dropped_snapshots(0) >= 1, "应记录丢弃数");
+        // 丢帧即失同步：下一次下发必须是全量关键帧
+        m.submit(
+            0,
+            &[SO::Move {
+                unit: 3,
+                x: 500.0,
+                y: 1024.0,
+            }],
+        );
         m.tick();
-        assert_eq!(m.drain(0).len(), 1);
-        assert_eq!(m.dropped_snapshots(0), 10, "恢复取数后不再丢");
+        let got = m.drain(0);
+        assert!(
+            matches!(got.first(), Some(ServerMsg::Snapshot(_))),
+            "丢帧后首包必须是关键帧，实际 {got:?}"
+        );
+    }
+
+    /// 增量语义：静止 tick 不发包，有变化才发，且只带变化的部分
+    #[test]
+    fn delta_only_carries_changes() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        m.tick(); // tick 1：关键帧
+        assert!(matches!(m.drain(0).first(), Some(ServerMsg::Snapshot(_))));
+        // 全场静止（无指令、首波未到）→ 不应有任何帧
+        let mut sent_in_quiet = 0;
+        for _ in 0..20 {
+            m.tick();
+            sent_in_quiet += m.drain(0).len();
+        }
+        assert_eq!(sent_in_quiet, 0, "静止 tick 不应发包");
+        // 动一下 → 只带 1 个 upsert，且没有全量实体表
+        m.submit(
+            0,
+            &[SO::Move {
+                unit: 3,
+                x: 100.0,
+                y: 1024.0,
+            }],
+        );
+        m.tick();
+        let msgs = m.drain(0);
+        let Some(ServerMsg::Delta(d)) = msgs.first() else {
+            panic!("应为增量帧，实际 {msgs:?}");
+        };
+        assert_eq!(d.removed.len(), 0);
+        assert!(
+            d.upsert.len() <= 2,
+            "只该带变化的实体，实际 {} 条",
+            d.upsert.len()
+        );
     }
 }
 

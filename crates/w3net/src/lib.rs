@@ -179,6 +179,8 @@ async fn sim_loop(mut ctrl: mpsc::Receiver<Ctrl>, stats: Arc<Stats>) {
     let mut m = Match::new_3v3();
     let mut free: BTreeSet<PlayerId> = (0..SLOT_COUNT as PlayerId).collect();
     let mut sinks: BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>> = BTreeMap::new();
+    // 送不出去的终局消息（客户端队列满），逐 tick 重试直到送达
+    let mut pending_over: BTreeMap<PlayerId, u8> = BTreeMap::new();
     let tick_ms = (1000 / TICK_RATE_HZ.max(1)).max(1) as u64;
     let mut interval = tokio::time::interval(Duration::from_millis(tick_ms));
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -207,6 +209,7 @@ async fn sim_loop(mut ctrl: mpsc::Receiver<Ctrl>, stats: Arc<Stats>) {
                 }
                 Ok(Ctrl::Leave(p)) => {
                     sinks.remove(&p);
+                    pending_over.remove(&p);
                     m.drain(p); // 丢弃该玩家积压，避免重连者继承旧包
                     free.insert(p);
                     stats.leaves.fetch_add(1, Ordering::Relaxed);
@@ -246,11 +249,27 @@ async fn sim_loop(mut ctrl: mpsc::Receiver<Ctrl>, stats: Arc<Stats>) {
 
         // —— 下发：try_send，满了丢帧，绝不 await ——
         for (player, sink) in &sinks {
+            // GameOver 丢不得：上一轮没送出去的，先补
+            if let Some(winner) = pending_over.get(player).copied() {
+                if sink
+                    .try_send(ServerMsg::GameOver { winner }.encode())
+                    .is_ok()
+                {
+                    pending_over.remove(player);
+                }
+            }
             for msg in m.drain(*player) {
-                let bytes = msg.encode();
-                if sink.try_send(bytes).is_err() {
+                let over = match msg {
+                    ServerMsg::GameOver { winner } => Some(winner),
+                    _ => None,
+                };
+                if sink.try_send(msg.encode()).is_err() {
                     stats.lagged_frames.fetch_add(1, Ordering::Relaxed);
-                    break; // 该玩家本 tick 余下的帧一并丢弃（下一 tick 的全量快照可自愈）
+                    // 丢帧即失同步：让模拟端下一帧改发全量关键帧自愈
+                    m.mark_needs_keyframe(*player);
+                    if let Some(w) = over {
+                        pending_over.insert(*player, w);
+                    }
                 }
             }
         }

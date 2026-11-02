@@ -7,7 +7,16 @@
 //! - **上行 = 命令流**：命令也是自有录像的存储单元（录像 = 命令流重放）；
 //! - 解码面对不可信输入：计数设上限、任何截断/坏 tag 都报错，绝不 panic。
 //!
-//! v0 是全量快照（每 tick 全部可见实体）；增量快照/差分是带宽优化，M3 后期接。
+//! v1 下行有两种形态（M3 后期接的增量）：
+//! - [`ServerMsg::Snapshot`] 全量关键帧：自包含，丢包/重连后从它重建；
+//! - [`ServerMsg::Delta`] 实体级增量：只带 `removed` + 变化的 `upsert` + 事件，
+//!   无变化且无事件时服务器干脆不发包。客户端用 [`Delta::apply_to`] 合并。
+//!
+//! 增量是**实体级**（整条 17 B 记录）而非字段级：13 个实体里变 1 个仍省 ~85%，
+//! 字段级 delta 等到带宽成为实测瓶颈再做——过早优化会把线格式锁死。
+
+use std::collections::BTreeMap;
+
 
 /// 服务器 tick 频率（对齐原版手感的目标值，§5.6）
 pub const TICK_RATE_HZ: u32 = 20;
@@ -90,13 +99,49 @@ pub enum GameEvent {
     },
 }
 
-/// 单 tick 下行快照
+/// 单 tick 下行快照（全量关键帧）
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Snapshot {
     pub tick: Tick,
     pub entities: Vec<EntityState>,
     pub events: Vec<GameEvent>,
 }
+
+/// 单 tick 实体级增量。
+///
+/// 语义是"相对上一帧的差"：`removed` 后 `upsert` 插入即可。服务器在
+/// 无变化且无事件时不发包；客户端必须容忍空 delta（虽然服务器不会发）。
+/// **丢帧即失同步**：任何一帧丢失都要等下一个关键帧（`Snapshot`）重建。
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Delta {
+    pub tick: Tick,
+    /// 离开视野（或阵亡被清理）的实体
+    pub removed: Vec<EntityId>,
+    /// 新出现或状态有变的实体（整条记录）
+    pub upsert: Vec<EntityState>,
+    pub events: Vec<GameEvent>,
+}
+
+impl Delta {
+    /// 客户端合并增量（与服务器分差逻辑互为逆运算）
+    pub fn apply_to(&self, state: &mut BTreeMap<EntityId, EntityState>) {
+        for id in &self.removed {
+            state.remove(id);
+        }
+        for e in &self.upsert {
+            state.insert(e.id, *e);
+        }
+    }
+}
+
+/// 把全量快照装进客户端状态（关键帧重建）
+pub fn apply_snapshot(state: &mut BTreeMap<EntityId, EntityState>, s: &Snapshot) {
+    state.clear();
+    for e in &s.entities {
+        state.insert(e.id, *e);
+    }
+}
+
 
 /// 客户端 → 服务器
 #[derive(Debug, Clone, PartialEq)]
@@ -114,11 +159,14 @@ pub enum ServerMsg {
         player: PlayerId,
         tick_rate: u32,
     },
+    /// 全量关键帧（开局、重连、周期重同步）
     Snapshot(Snapshot),
     /// 对局结束（winner = 队伍号）
     GameOver {
         winner: u8,
     },
+    /// 实体级增量（相对上一帧）
+    Delta(Delta),
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -281,32 +329,48 @@ fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
 
 impl ServerMsg {
     pub fn encode(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        match self {
-            ServerMsg::Welcome { player, tick_rate } => {
-                out.put(1);
-                out.put(*player);
-                out.put_u32(*tick_rate);
+    let mut out = Vec::new();
+    match self {
+        ServerMsg::Welcome { player, tick_rate } => {
+            out.put(1);
+            out.put(*player);
+            out.put_u32(*tick_rate);
+        }
+        ServerMsg::Snapshot(s) => {
+            out.put(2);
+            out.put_u32(s.tick);
+            out.put_u16(s.entities.len().min(u16::MAX as usize) as u16);
+            for e in &s.entities {
+                put_entity(&mut out, e);
             }
-            ServerMsg::Snapshot(s) => {
-                out.put(2);
-                out.put_u32(s.tick);
-                out.put_u16(s.entities.len().min(u16::MAX as usize) as u16);
-                for e in &s.entities {
-                    put_entity(&mut out, e);
-                }
-                out.put_u16(s.events.len().min(u16::MAX as usize) as u16);
-                for e in &s.events {
-                    put_event(&mut out, e);
-                }
-            }
-            ServerMsg::GameOver { winner } => {
-                out.put(3);
-                out.put(*winner);
+            out.put_u16(s.events.len().min(u16::MAX as usize) as u16);
+            for e in &s.events {
+                put_event(&mut out, e);
             }
         }
-        out
+        ServerMsg::GameOver { winner } => {
+            out.put(3);
+            out.put(*winner);
+        }
+        ServerMsg::Delta(d) => {
+            out.put(4);
+            out.put_u32(d.tick);
+            out.put_u16(d.removed.len().min(u16::MAX as usize) as u16);
+            for id in &d.removed {
+                out.put_u32(*id);
+            }
+            out.put_u16(d.upsert.len().min(u16::MAX as usize) as u16);
+            for e in &d.upsert {
+                put_entity(&mut out, e);
+            }
+            out.put_u16(d.events.len().min(u16::MAX as usize) as u16);
+            for e in &d.events {
+                put_event(&mut out, e);
+            }
+        }
     }
+    out
+}
 
     pub fn decode(data: &[u8]) -> Result<Self, ProtoError> {
         let mut c = Cur::new(data);
@@ -317,45 +381,8 @@ impl ServerMsg {
             }),
             2 => {
                 let tick = c.u32()?;
-                let n = c.u16()? as usize;
-                if n > 4096 {
-                    return Err(ProtoError::TooMany {
-                        what: "实体",
-                        n,
-                        cap: 4096,
-                    });
-                }
-                let mut entities = Vec::with_capacity(n);
-                for _ in 0..n {
-                    let id = c.u32()?;
-                    let kind = EntityKind::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?;
-                    let team = c.u8()?;
-                    let x = c.i16()?;
-                    let y = c.i16()?;
-                    let hp = c.u32()?;
-                    let max_hp = c.u32()?;
-                    entities.push(EntityState {
-                        id,
-                        kind,
-                        team,
-                        x,
-                        y,
-                        hp,
-                        max_hp,
-                    });
-                }
-                let m = c.u16()? as usize;
-                if m > 8192 {
-                    return Err(ProtoError::TooMany {
-                        what: "事件",
-                        n: m,
-                        cap: 8192,
-                    });
-                }
-                let mut events = Vec::with_capacity(m);
-                for _ in 0..m {
-                    events.push(read_event(&mut c)?);
-                }
+                let entities = read_entities(&mut c)?;
+                let events = read_events(&mut c)?;
                 Ok(ServerMsg::Snapshot(Snapshot {
                     tick,
                     entities,
@@ -363,9 +390,81 @@ impl ServerMsg {
                 }))
             }
             3 => Ok(ServerMsg::GameOver { winner: c.u8()? }),
+            4 => {
+                let tick = c.u32()?;
+                let n = c.u16()? as usize;
+                if n > 4096 {
+                    return Err(ProtoError::TooMany {
+                        what: "移除",
+                        n,
+                        cap: 4096,
+                    });
+                }
+                let mut removed = Vec::with_capacity(n);
+                for _ in 0..n {
+                    removed.push(c.u32()?);
+                }
+                let upsert = read_entities(&mut c)?;
+                let events = read_events(&mut c)?;
+                Ok(ServerMsg::Delta(Delta {
+                    tick,
+                    removed,
+                    upsert,
+                    events,
+                }))
+            }
             t => Err(ProtoError::BadTag(t)),
         }
     }
+}
+
+/// 读实体数组（计数上限 4096：单帧实体数不可能过千，超了就是坏负载）
+fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
+    let n = c.u16()? as usize;
+    if n > 4096 {
+        return Err(ProtoError::TooMany {
+            what: "实体",
+            n,
+            cap: 4096,
+        });
+    }
+    let mut entities = Vec::with_capacity(n);
+    for _ in 0..n {
+        let id = c.u32()?;
+        let kind = EntityKind::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?;
+        let team = c.u8()?;
+        let x = c.i16()?;
+        let y = c.i16()?;
+        let hp = c.u32()?;
+        let max_hp = c.u32()?;
+        entities.push(EntityState {
+            id,
+            kind,
+            team,
+            x,
+            y,
+            hp,
+            max_hp,
+        });
+    }
+    Ok(entities)
+}
+
+/// 读事件数组（计数上限 8192）
+fn read_events(c: &mut Cur) -> Result<Vec<GameEvent>, ProtoError> {
+    let m = c.u16()? as usize;
+    if m > 8192 {
+        return Err(ProtoError::TooMany {
+            what: "事件",
+            n: m,
+            cap: 8192,
+        });
+    }
+    let mut events = Vec::with_capacity(m);
+    for _ in 0..m {
+        events.push(read_event(c)?);
+    }
+    Ok(events)
 }
 
 fn read_event(c: &mut Cur) -> Result<GameEvent, ProtoError> {
@@ -482,6 +581,74 @@ mod tests {
         assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
         let m = ServerMsg::GameOver { winner: 0 };
         assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+    }
+
+    #[test]
+    fn delta_roundtrip_and_apply() {
+        let d = Delta {
+            tick: 77,
+            removed: vec![5, 6],
+            upsert: vec![EntityState {
+                id: 7,
+                kind: EntityKind::Melee,
+                team: 0,
+                x: 10,
+                y: -20,
+                hp: 300,
+                max_hp: 550,
+            }],
+            events: vec![GameEvent::Damage {
+                source: 7,
+                target: 0,
+                amount: 45,
+            }],
+        };
+        let msg = ServerMsg::Delta(d.clone());
+        assert_eq!(ServerMsg::decode(&msg.encode()).unwrap(), msg);
+
+        // 合并语义：先删后插；关键帧重建覆盖全部
+        let mut state = BTreeMap::new();
+        apply_snapshot(
+            &mut state,
+            &Snapshot {
+                tick: 1,
+                entities: vec![
+                    EntityState {
+                        id: 5,
+                        kind: EntityKind::Melee,
+                        team: 0,
+                        x: 0,
+                        y: 0,
+                        hp: 1,
+                        max_hp: 1,
+                    },
+                    EntityState {
+                        id: 7,
+                        kind: EntityKind::Melee,
+                        team: 0,
+                        x: 0,
+                        y: 0,
+                        hp: 1,
+                        max_hp: 1,
+                    },
+                ],
+                events: vec![],
+            },
+        );
+        d.apply_to(&mut state);
+        assert!(!state.contains_key(&5), "removed 应被删除");
+        assert_eq!(state[&7].hp, 300, "upsert 应覆盖");
+        assert_eq!(state.len(), 1);
+    }
+
+    #[test]
+    fn delta_decoder_rejects_oversized_counts() {
+        // tag=4, tick, removed 计数 65535（> 4096）
+        let bad = vec![4u8, 0, 0, 0, 0, 0xFF, 0xFF];
+        assert!(matches!(
+            ServerMsg::decode(&bad),
+            Err(ProtoError::TooMany { cap: 4096, .. })
+        ));
     }
 
     #[test]
