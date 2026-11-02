@@ -10,6 +10,7 @@ members = [
     "crates/w3server",
     "crates/w3replay",
     "crates/w3net",
+    "crates/w3render",
     "crates/w3cli",
 ]
 
