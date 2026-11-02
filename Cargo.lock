@@ -4182,6 +4182,7 @@ dependencies = [
  "png 0.17.16",
  "tokio",
  "w3formats",
+ "w3jass",
  "w3map",
  "w3mpq",
  "w3net",
@@ -4199,6 +4200,13 @@ version = "0.1.0"
 dependencies = [
  "thiserror 2.0.21",
  "zune-jpeg",
+]
+
+[[package]]
+name = "w3jass"
+version = "0.1.0"
+dependencies = [
+ "w3mpq",
 ]
 
 [[package]]

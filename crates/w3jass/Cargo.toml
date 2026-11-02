@@ -1,0 +1,13 @@
+[package]
+name = "w3jass"
+version.workspace = true
+edition.workspace = true
+description = "JASS 脚本前端：词法/语法/AST（对齐 pjass 语义，官方脚本语料验证）"
+
+[lints]
+workspace = true
+
+# 前端保持零依赖：诊断与 AST 都是自有类型，别让工具链细节渗进来
+
+[dev-dependencies]
+w3mpq = { path = "../w3mpq" }

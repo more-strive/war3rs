@@ -95,6 +95,16 @@
       小兵索敌同步无视隐身；机器人只打看得见的目标。泄漏审计升级：oracle 双圈
       重算 + "眼皮底下的隐形"字节金丝雀（隐身单位记录在敌方普通视野内也不得出现
       在下行）。代价：世界哈希纳入隐身位，旧录像检查点不再可比（命令流格式未动）
+- [x] **M4 JASS 前端第一刀**（w3jass crate）：词法 → 语法 → AST，**零依赖**；
+      方言对齐 pjass（1.26）：优先级 or < and < 比较 < 加减 < 乘除 < 一元，`$FF`/`0x`
+      十六进制、`'AHwe'` 四字符码、`4.` 实数、`function NAME` 代码引用、`debug` 前缀、
+      裸 `return` 后接行注释（demo.ai:152 实写）。**验收 = 官方语料全量零诊断**：
+      TFT war3.mpq 的 common.j（71 类型/**791 native**/279 全局）、Blizzard.j
+      （611 函数/1932 语句）、common.ai、demo.ai——统计精确锁定且经 grep 独立复核
+      （common.j 有 141 条双空格对齐的 native，单空格 grep 会少数）。
+      `w3cli jass <file|.j|地图>` 即时检查任意脚本。挖坑实录：DotA 6.83d 保护图
+      名字表里根本没有 war3map.j（全表扫描实证）——脚本抽取另立研究线，
+      语料改用官方 Scripts（common.j 本来就是 native 注册表的正典）
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -116,6 +126,8 @@ cargo run -p w3cli -- map objects "testdata/DotA v6.83d.w3x"   # doo：装饰物
 cargo run -p w3cli -- map shadow  "testdata/DotA v6.83d.w3x"   # shd：阴影统计
 cargo run -p w3cli -- map minimap "testdata/DotA v6.83d.w3x"   # mmp：商店/出生点
 cargo run -p w3cli -- map obj-data "testdata/DotA v6.83d.w3x" --file war3map.w3a  # 修改表
+cargo run -p w3cli -- jass testdata/WarcraftIIIFrozenThrone/war3.mpq --name Scripts/common.j  # JASS 解析+统计（791 native）
+cargo run -p w3cli -- jass 某地图.w3x                          # 地图主脚本 war3map.j 诊断
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x"            # 底表×修改表合并总览
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x" --id Aamk   # 属性加成逐字段：基值 → 修改值
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                       # 俯视图 PNG → .w3cli-out/render.png

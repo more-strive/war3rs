@@ -152,6 +152,14 @@ enum Command {
         #[arg(long, default_value_t = 8)]
         top: usize,
     },
+    /// JASS 脚本检查：解析 .j 文件或地图里的脚本，报诊断/打印统计
+    Jass {
+        /// 脚本文件（.j）或地图/MPQ 归档（读归档内脚本）
+        path: PathBuf,
+        /// 归档内脚本名（path 是归档时用，默认地图主脚本）
+        #[arg(long, default_value = "war3map.j")]
+        name: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -313,6 +321,38 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             ids,
             top,
         } => objdata_run(&game, &map, &kind, &ids, top),
+        Command::Jass { path, name } => jass_run(&path, &name),
+    }
+}
+
+/// JASS 脚本检查（w3jass 前端）：.j 直接读；归档则按名取成员（默认 war3map.j）。
+/// 有诊断逐条打印（pjass 风格 行号+消息），全净则打印语料统计
+fn jass_run(path: &Path, name: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let src = if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("j"))
+    {
+        std::fs::read_to_string(path)?
+    } else {
+        let arc = Archive::open(path)?;
+        let d = arc.read(name).map_err(|e| format!("读取 {name}: {e}"))?;
+        String::from_utf8(d).map_err(|_| format!("{name} 非 UTF-8"))?
+    };
+    match w3jass::parse(&src) {
+        Ok(prog) => {
+            let s = prog.stats();
+            println!(
+                "解析通过：类型 {} 原生 {} 函数 {} 全局 {} 局部 {} 语句 {}",
+                s.types, s.natives, s.functions, s.globals, s.locals, s.stmts
+            );
+            Ok(())
+        }
+        Err(diags) => {
+            for d in &diags {
+                eprintln!("{name}:{}", d);
+            }
+            Err(format!("{} 条语法诊断", diags.len()).into())
+        }
     }
 }
 
