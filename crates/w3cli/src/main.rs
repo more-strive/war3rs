@@ -1,4 +1,4 @@
-//! w3cli —— War3RT 命令行工具集
+//! w3cli —— war3rs 命令行工具集
 //!
 //! M0：`mpq info|list|extract|unpack`，服务于 MPQ 读取链路的人工验收与调试。
 
@@ -10,7 +10,7 @@ use w3mpq::VirtualFileSystem as _;
 use w3mpq::{Archive, MpqError};
 
 #[derive(Parser)]
-#[command(name = "w3cli", version, about = "War3RT 工具集")]
+#[command(name = "w3cli", version, about = "war3rs 工具集")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -1650,7 +1650,7 @@ fn watch_run(
     w3render::app::run(
         w3render::app::WatchConfig {
             viewport,
-            title: format!("War3RT — 玩家 {player}（英雄 {hero}）"),
+            title: format!("war3rs — 玩家 {player}（英雄 {hero}）"),
             scale,
             player,
             hero,

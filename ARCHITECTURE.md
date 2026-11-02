@@ -1,4 +1,4 @@
-# War3RT 架构设计（v0.2 基线）
+# war3rs 架构设计（v0.2 基线）
 
 > 目标：用 Rust 重构 Warcraft III，**服务端权威（server-authoritative）**，
 > 根治开图（maphack）等作弊；**首要验收 = War3 版 DotA（DotA1）完整可玩**；客户端表现层基于 **Bevy**。
@@ -140,7 +140,7 @@
 ## 4. Workspace 布局
 
 ```
-war3rt/
+war3rs/
 ├─ Cargo.toml            # workspace，Bevy 版本全局锁定
 ├─ crates/
 │  ├─ w3mpq/             # MPQ：纯 Rust v1 读取器（ADR-0001）

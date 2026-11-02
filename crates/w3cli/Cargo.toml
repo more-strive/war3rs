@@ -2,7 +2,7 @@
 name = "w3cli"
 version.workspace = true
 edition.workspace = true
-description = "War3RT 命令行工具集"
+description = "war3rs 命令行工具集"
 
 [lints]
 workspace = true

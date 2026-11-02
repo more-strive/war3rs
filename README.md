@@ -1,4 +1,4 @@
-# War3RT
+# war3rs
 
 用 Rust 重构的 Warcraft III：**服务端权威架构**（根治开图）、北极星目标是完整可玩
 **War3 版 DotA（DotA1 6.83d）**、客户端表现层基于 Bevy。

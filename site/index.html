@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>War3RT — 服务端权威的 Warcraft III 引擎重构</title>
+<title>war3rs — 服务端权威的 Warcraft III 引擎重构</title>
 <meta name="description" content="用 Rust 重构的 Warcraft III 引擎：服务端权威架构从根上杜绝开图，北极星目标是完整可玩的 DotA 6.83d。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2310151f'/><path d='M16 5l9 4v7c0 6-4 10-9 11-5-1-9-5-9-11V9z' fill='none' stroke='%23e8b04a' stroke-width='2.5'/></svg>">
 <style>
@@ -192,7 +192,7 @@
   <div class="wrap">
     <a class="logo" href="#">
       <svg width="26" height="26" viewBox="0 0 32 32"><path d="M16 4l10 4.5v7.5c0 6.5-4.3 10.8-10 12-5.7-1.2-10-5.5-10-12V8.5z" fill="none" stroke="#e8b04a" stroke-width="2.4"/><path d="M11 16l3.5 3.5L21 13" fill="none" stroke="#4fc3b0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      War3RT
+      war3rs
     </a>
     <ul>
       <li><a href="#why">为什么</a></li>
@@ -200,7 +200,7 @@
       <li><a href="#arch">架构</a></li>
       <li><a href="#roadmap">路线图</a></li>
       <li><a href="#start">快速开始</a></li>
-      <li><a href="https://github.com/more-strive/war3rt">GitHub</a></li>
+      <li><a href="https://github.com/more-strive/war3rs">GitHub</a></li>
     </ul>
   </div>
 </nav>
@@ -212,12 +212,12 @@
       <span class="tag">Rust · 开发中 · M3 C/S 骨架阶段</span>
       <h1>开图挂读不到<br>它<em>没收到</em>的东西</h1>
       <p class="lead">
-        War3RT 用 Rust 重写 Warcraft III 引擎，采用<strong>服务端权威</strong>架构：
+        war3rs 用 Rust 重写 Warcraft III 引擎，采用<strong>服务端权威</strong>架构：
         模拟只在服务器上跑，你视野外的单位从不发到客户端。
         目标是完整可玩的 <strong>DotA 6.83d</strong>。
       </p>
       <div class="btns">
-        <a class="btn btn-primary" href="https://github.com/more-strive/war3rt">查看源码 →</a>
+        <a class="btn btn-primary" href="https://github.com/more-strive/war3rs">查看源码 →</a>
         <a class="btn btn-ghost" href="#roadmap">项目进度</a>
       </div>
     </div>
@@ -257,7 +257,7 @@
   <div class="wrap">
     <div class="eyebrow">Why</div>
     <h2>开图是架构问题，补丁解决不了</h2>
-    <p class="sub">原版 War3 走 P2P 锁步同步：每台机器都要算出完整的游戏状态，所以全图数据本来就在你的内存里，开图挂直接去读就行。War3RT 改的是架构本身。</p>
+    <p class="sub">原版 War3 走 P2P 锁步同步：每台机器都要算出完整的游戏状态，所以全图数据本来就在你的内存里，开图挂直接去读就行。war3rs 改的是架构本身。</p>
     <div class="compare">
       <div class="cmp bad">
         <h3>原版：P2P 锁步</h3>
@@ -270,7 +270,7 @@
         </ul>
       </div>
       <div class="cmp good">
-        <h3>War3RT：服务端权威</h3>
+        <h3>war3rs：服务端权威</h3>
         <div class="kind">客户端只拿到看得见的东西</div>
         <ul>
           <li>模拟只在服务器上跑，客户端只发指令</li>
@@ -353,7 +353,7 @@
   <div class="wrap">
     <div class="eyebrow">Roadmap</div>
     <h2>路线图</h2>
-    <p class="sub">每个里程碑都有可以验收的完成标准。M5 是北极星：10 名玩家加观察位，在 War3RT 上打完一整局 DotA 6.83d。</p>
+    <p class="sub">每个里程碑都有可以验收的完成标准。M5 是北极星：10 名玩家加观察位，在 war3rs 上打完一整局 DotA 6.83d。</p>
     <div class="roadmap">
       <div class="ms done"><h3>M0 · 骨架 <span class="badge done">已完成</span></h3><p>纯 Rust 实现的 MPQ 读取加命令行工具，从 DotA 6.83d 真图中提取出 13 个数据段。</p></div>
       <div class="ms"><h3>M1 · 资产链 <span class="badge todo">计划中</span></h3><p>BLP 贴图、MDX 模型、地形渲染，做成单机地图查看器。</p></div>
@@ -375,7 +375,7 @@
     <div class="term">
       <div class="term-bar"><i></i><i></i><i></i></div>
 <pre><span class="c"># 克隆并跑全部测试（含泄漏测试三件套）</span>
-<span class="p">$ </span>git clone https://github.com/more-strive/war3rt.git &amp;&amp; cd war3rt
+<span class="p">$ </span>git clone https://github.com/more-strive/war3rs.git &amp;&amp; cd war3rs
 <span class="p">$ </span>cargo test --workspace
 
 <span class="c"># 无头对局：机器人 3v3 打完一局，每帧都做迷雾泄漏自检</span>
@@ -384,14 +384,14 @@
 <span class="c"># 启动服务端：20Hz 推送迷雾过滤后的增量帧</span>
 <span class="p">$ </span>cargo run -p w3cli -- serve --addr 127.0.0.1:7777</pre>
     </div>
-    <p class="note">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rt#readme">README</a>。</p>
+    <p class="note">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rs#readme">README</a>。</p>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <p>War3RT 是非官方的社区开源项目，与 Blizzard Entertainment 无关联。Warcraft 是 Blizzard Entertainment 的商标。本项目不分发任何游戏资产，运行需要你自己合法持有的游戏文件。</p>
-    <p><a href="https://github.com/more-strive/war3rt">GitHub</a> · 用 Rust 构建</p>
+    <p>war3rs 是非官方的社区开源项目，与 Blizzard Entertainment 无关联。Warcraft 是 Blizzard Entertainment 的商标。本项目不分发任何游戏资产，运行需要你自己合法持有的游戏文件。</p>
+    <p><a href="https://github.com/more-strive/war3rs">GitHub</a> · 用 Rust 构建</p>
   </div>
 </footer>
 
