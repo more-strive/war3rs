@@ -1,17 +1,18 @@
 //! # w3jass
 //!
-//! JASS 脚本前端：词法 → 语法 → AST。
+//! JASS 脚本前端：词法 → 语法 → AST → 类型检查。
 //!
 //! 验收基准是官方语料（TFT 安装 war3.mpq 的 `Scripts\common.j` / `Blizzard.j` /
-//! `common.ai` / `demo.ai`）——**生产级 JASS 必须零诊断通过**，统计数锁定在
-//! [`tests/real_scripts`]。方言按 pjass 语义对齐（1.26），后续类型检查 /
-//! 字节码 / VM 都以这里的 AST 为输入。
+//! `common.ai` / `demo.ai`）——**生产级 JASS 必须零诊断通过**（语法 + 语义两层），
+//! 统计数锁定在 [`tests/real_scripts`]。方言按 pjass 语义对齐（1.26），
+//! 后续字节码 / VM 都以这里的 AST 为输入。
 //!
 //! 设计约束：**零依赖**（诊断与 AST 都是自有类型），不绑定任何工具链细节。
 
 pub mod ast;
 pub mod lexer;
 pub mod parser;
+pub mod tycheck;
 
 pub use ast::{
     BinOp, Decl, Expr, ExprKind, FuncDecl, GlobalDecl, LocalDecl, NativeDecl, Param, Program,
@@ -19,6 +20,7 @@ pub use ast::{
 };
 pub use lexer::{Spanned, Tok};
 pub use parser::parse;
+pub use tycheck::check;
 
 /// 一条诊断（词法/语法错误）。行号 1 起；0 = 无法定位
 #[derive(Debug, Clone, PartialEq, Eq)]

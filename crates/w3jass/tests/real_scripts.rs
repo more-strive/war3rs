@@ -90,6 +90,51 @@ fn official_scripts_parse_clean() {
     }
 }
 
+/// 类型检查（pjass 对齐）过官方语料。编译单元按引擎装载顺序拼：
+/// common.j 是 prelude（71 类型 + 791 native），主脚本接在后面。
+/// 每个单元必须零语义诊断——pjass 全过、war3 能装的东西我们不过 = 检查器退化
+#[test]
+fn official_scripts_typecheck_clean() {
+    let Some(root) = &*MPQ_ROOT else {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    };
+    let a = w3mpq::Archive::open(root.join("war3.mpq")).expect("打开 war3.mpq");
+    let parse_it = |name: &str| {
+        let src = a.read(name).unwrap_or_else(|e| panic!("读取 {name}: {e}"));
+        w3jass::parse(&String::from_utf8(src).expect("UTF-8"))
+            .unwrap_or_else(|d| panic!("{name} 语法诊断: {d:?}"))
+    };
+
+    let common = parse_it("Scripts\\common.j");
+    let units: &[(&str, Vec<w3jass::Program>)] = &[
+        // 引擎装载 war3map.j 的顺序：common.j + Blizzard.j + 地图脚本
+        (
+            "Blizzard.j 单元",
+            vec![common.clone(), parse_it("Scripts\\Blizzard.j")],
+        ),
+        // AI 语境：common.j + common.ai 是 AI 脚本的 prelude
+        (
+            "common.ai 单元",
+            vec![common.clone(), parse_it("Scripts\\common.ai")],
+        ),
+        // demo.ai 不进类型检查语料：它是另一年代的演示（调 GetAiMineBusy/
+        // *StoneCost 等 1.26 任何 prelude 都没声明的 native，SetProduce 给 2 参
+        // 而 1.26 common.ai 要 3 参）——语法层照收，语义层无从对表
+    ];
+    for (name, unit) in units {
+        let diags = w3jass::check(unit);
+        for d in diags.iter().take(10) {
+            eprintln!("{name}: {d}");
+        }
+        assert!(
+            diags.is_empty(),
+            "{name} 应零语义诊断（共 {} 条）",
+            diags.len()
+        );
+    }
+}
+
 /// 损坏输入必须有诊断，不能 panic（解析器吃不可信地图脚本的底线）
 #[test]
 fn malformed_sources_report_not_crash() {

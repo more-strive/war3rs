@@ -105,6 +105,18 @@
       `w3cli jass <file|.j|地图>` 即时检查任意脚本。挖坑实录：DotA 6.83d 保护图
       名字表里根本没有 war3map.j（全表扫描实证）——脚本抽取另立研究线，
       语料改用官方 Scripts（common.j 本来就是 native 注册表的正典）
+- [x] **M4 JASS 前端第二刀：类型检查**（`w3jass::check`，语义对齐 pjass）：类型宇宙
+      = 6 原语 + `type X extends Y` 子树（common.j 的 71 类型即类型表）；int→real
+      单向隐转、handle 继承链可上行、null 除 boolean 通吃；二元/比较/等值运算逐条
+      按 pjass misc.c 语义；编译期禁递归（声明先于使用，唯一环 = 自调用）；
+      缺 return 流分析（顺序 OR / 分支 AND）。**关键分歧**：返回表达式**不做类型
+      检查**——pjass 默认会拒、war3 编译器从不查（return bug 时代的血统，1.24+
+      改为运行时零化而非拒绝）；铁证是随游戏发行的 Blizzard.j:5042（real→int）、
+      :5231（widget→destructable 下转）pjass 都拒而游戏照装。验收 = [common.j+
+      Blizzard.j] 与 [common.j+common.ai] 两个编译单元零语义诊断；demo.ai 是
+      另一年代的演示（调 1.26 prelude 没有的 native、SetProduce 少给参数），
+      语法层照收、类型层如实报 23 条。`w3cli jass <file> --game <安装目录>`
+      按引擎装载顺序拼前奏（.j 配 common.j+Blizzard.j，.ai 配 common.j+common.ai）
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -128,6 +140,7 @@ cargo run -p w3cli -- map minimap "testdata/DotA v6.83d.w3x"   # mmp：商店/�
 cargo run -p w3cli -- map obj-data "testdata/DotA v6.83d.w3x" --file war3map.w3a  # 修改表
 cargo run -p w3cli -- jass testdata/WarcraftIIIFrozenThrone/war3.mpq --name Scripts/common.j  # JASS 解析+统计（791 native）
 cargo run -p w3cli -- jass 某地图.w3x                          # 地图主脚本 war3map.j 诊断
+cargo run -p w3cli -- jass 某地图.w3x --game testdata/WarcraftIIIFrozenThrone   # + 类型检查（自动拼 prelude）
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x"            # 底表×修改表合并总览
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x" --id Aamk   # 属性加成逐字段：基值 → 修改值
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                       # 俯视图 PNG → .w3cli-out/render.png
