@@ -42,6 +42,10 @@ pub struct Stats {
     pub refused: AtomicU64,
     /// 被拒绝的命令（越权/不合法的 ack_tick/过期 seq/生效期失败）
     pub rejected_cmds: AtomicU64,
+    /// 其中"目标不可见"的拒绝（UnseenTarget）。lawful 客户端也会偶发：
+    /// 依据最新帧选中的目标，在命令落地前阵亡/出雾——这是新迷雾语义下的
+    /// 合法现象，与越权/配额等硬拒绝分开统计，测试各断言各的
+    pub unseen_target_rejects: AtomicU64,
     /// 因下行队列满被丢弃的帧（背压信号）
     pub lagged_frames: AtomicU64,
     /// 坏帧/坏负载（超长、垃圾、非 Join 首帧）
@@ -269,9 +273,18 @@ async fn sim_loop(
                 orders.iter().map(w3server::order_from_wire).collect();
             let rejects = m.submit_seq(*p, *seq, &sim_orders);
             if !rejects.is_empty() {
+                let unseen = rejects
+                    .iter()
+                    .filter(|r| matches!(r.code(), w3proto::RejectCode::UnseenTarget))
+                    .count() as u64;
+                if unseen > 0 {
+                    stats
+                        .unseen_target_rejects
+                        .fetch_add(unseen, Ordering::Relaxed);
+                }
                 stats
                     .rejected_cmds
-                    .fetch_add(rejects.len() as u64, Ordering::Relaxed);
+                    .fetch_add(rejects.len() as u64 - unseen, Ordering::Relaxed);
                 // 拒因回执。**可丢**：它只影响客户端的一行提示，不影响状态机，
                 // 所以走 try_send 而不是 await——不能为了报错把 tick 卡住
                 if let Some(sink) = sinks.get(p) {

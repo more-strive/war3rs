@@ -274,8 +274,15 @@ async fn six_clients_play_a_full_match_over_tcp() {
     );
     assert!(frames > 0);
 
-    // 命令通道健康：机器人命令不该被拒（配额/seq/越权任一环节坏了都会红）
-    assert_eq!(stats.get(&stats.rejected_cmds), 0, "机器人命令不该被拒");
+    // 命令通道健康：硬拒绝（配额/seq/越权任一环节坏了都会红）必须为零；
+    // "目标不可见"是合法偶发——机器人按最新帧选中的目标可能在命令落地前
+    // 阵亡/出雾，服务器正确地拒了它。给它一个宽松上限只为防退化成无视野乱点
+    assert_eq!(stats.get(&stats.rejected_cmds), 0, "机器人命令不该被硬拒");
+    assert!(
+        stats.get(&stats.unseen_target_rejects) < 100,
+        "unseen 目标拒绝异常地多：{}",
+        stats.get(&stats.unseen_target_rejects)
+    );
     assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64);
     h.abort();
 }

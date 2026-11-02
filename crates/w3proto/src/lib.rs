@@ -246,6 +246,9 @@ pub enum RejectCode {
     NoSuchUnit,
     /// 该玩家不在本对局
     NotInMatch,
+    /// 目标不可见（隐身/雾外/残影/不存在——**刻意同码不区分**：
+    /// 客户端能靠"哪种拒绝"探测出"这个 id 存在但隐身"，本身就是情报）
+    UnseenTarget,
 }
 
 impl RejectCode {
@@ -258,6 +261,7 @@ impl RejectCode {
             RejectCode::UnitDead => 5,
             RejectCode::NoSuchUnit => 6,
             RejectCode::NotInMatch => 7,
+            RejectCode::UnseenTarget => 8,
         }
     }
 
@@ -270,6 +274,7 @@ impl RejectCode {
             5 => RejectCode::UnitDead,
             6 => RejectCode::NoSuchUnit,
             7 => RejectCode::NotInMatch,
+            8 => RejectCode::UnseenTarget,
             _ => return None,
         })
     }
@@ -285,6 +290,7 @@ impl RejectCode {
             RejectCode::UnitDead => "unit is dead",
             RejectCode::NoSuchUnit => "no such unit",
             RejectCode::NotInMatch => "not in this match",
+            RejectCode::UnseenTarget => "target not visible",
         }
     }
 }

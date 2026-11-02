@@ -248,6 +248,88 @@ fn canary_hidden_entity_records_absent_from_downlink() {
     }
 }
 
+/// 隐身金丝雀（v1.3）：东影袭者（id 8，永久隐身）站进西队的普通视野圈内——
+/// 贴着西英雄——它的完整实体记录**一个字节都不许**出现在西队下行里。
+/// 真视圈（西古树 700）内的现形是正向验收，由 lib 内单测覆盖
+#[test]
+fn canary_invisible_hero_record_absent_even_in_plain_sight() {
+    // 与上面的金丝雀同款 needle 构造：完整 19 B 记录，含 kind/team/坐标组合
+    let record_of = |x: i16, y: i16| -> Vec<u8> {
+        let probe = ServerMsg::Snapshot(Snapshot {
+            tick: 0,
+            entities: vec![EntityState {
+                id: 8,
+                kind: w3proto::EntityKind::Hero,
+                team: 1,
+                x,
+                y,
+                hp: 1500,
+                max_hp: 1500,
+                ghost: false,
+            }],
+            events: vec![],
+        })
+        .encode();
+        probe[7..7 + 19].to_vec()
+    };
+
+    let mut m = Match::new_3v3();
+    let west: Vec<u8> = m
+        .slots
+        .iter()
+        .filter(|s| s.team == 0)
+        .map(|s| s.player)
+        .collect();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    // 西英雄 3 挪到中线（距西古树 >700，真视外），东影袭者 8 贴它身旁 50：
+    // 视野 1200 内、真视 700 外——"眼皮底下的隐形"
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 3)
+        .unwrap()
+        .x = 900.0;
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 8)
+        .unwrap()
+        .x = 950.0;
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 8)
+        .unwrap()
+        .y = 1024.0;
+    let needle = record_of(950, 1024); // 量化是 1:1 取整，位置不会动（无人攻击、无指令）
+                                       // 30 tick（< 首波兵 50，场上无人会动它）：扫西队全部下行
+    for _ in 0..30 {
+        m.tick();
+        for p in &west {
+            for msg in m.drain(*p) {
+                let bytes = msg.encode();
+                assert!(
+                    !bytes.windows(19).any(|w| w == needle.as_slice()),
+                    "隐身单位（普通视野内）的记录出现在玩家 {p} 的下行中"
+                );
+            }
+        }
+    }
+    // 对照组：同一单位挪进西古树真视圈 → 必须现形（可见性语义的正向钉子）
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 8)
+        .unwrap()
+        .x = 228.0;
+    assert!(
+        m.visible_ids(0).contains(&8),
+        "真视圈内隐身单位应现形（对照组失败说明金丝雀本身没对准语义）"
+    );
+}
+
 /// 残影的端到端验收：实见 → 成影 → 雾中实况变化。
 /// 残影必须逐位冻结（ViewAudit 对账），且"雾中实况"的完整记录（两种残影位取值）
 /// 一个字节都不得出现在下行里；这一局里没有任何东西会替残影刷新，直到重新照亮。

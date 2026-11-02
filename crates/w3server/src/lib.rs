@@ -29,7 +29,15 @@
 //!   （雾中被拆掉的建筑会以残影留到你再去照亮那块地——过期情报是特性不是 bug）；
 //! - 单位（英雄/小兵）无残影，走出视野即 `removed`（与原版一致）：
 //!   单位会动，"最后所见"很快失真成误导；建筑不会动，残影才有价值；
-//! - 隐身/真视仍是余项。
+//!
+//! 可见性 v1.3（隐身/真视）：
+//! - 敌方**隐身**单位不吃普通视野圈，只吃己方单位的**真视圈**（`Def.true_sight`，
+//!   v0 只有古树自带 700）：隐身刺客贴脸也看不见，推到基地才被真视照出来；
+//! - 己方隐身单位恒可见（自己的影袭者自己总看得见，且照常给全队提供视野）；
+//! - **攻击指令的目标必须此刻可见**（[`Reject::UnseenTarget`]）：隐身/雾外/
+//!   残影/不存在的 id **共用同一个拒绝码**——区分它们等于给改包客户端
+//!   提供一台"id 探测器"（挨个攻击试探 + 看拒绝分类 = 免费全图扫描）。
+//!   该闸在受理时判，判定是当前世界的纯函数，不破坏确定性。
 //!
 //! 快照队列有上限（[`MAX_QUEUED_SNAPSHOTS`]）：客户端不取数据时丢弃最旧的快照而不是
 //! 无限堆内存——全量快照自包含，丢旧包不破坏可恢复性。
@@ -104,6 +112,12 @@ pub enum Reject {
     StaleSeq { got: u64, last: u64 },
     /// 该玩家本 tick 命令配额已满（刷包防护）
     OrderBudget { cap: usize },
+    /// 攻击目标当前不可见（隐身 / 雾外 / 残影 / 已不存在）。
+    ///
+    /// 反探测关键：**这些情形共用一个码**。若"不存在"与"隐身"分码下发，
+    /// 改包客户端扫一遍 id 空间就能绘出全图隐身单位的位置——
+    /// 拒绝原因本身就是情报，这里是泄漏面而不只是 UX
+    UnseenTarget(EntityId),
 }
 
 impl std::fmt::Display for Reject {
@@ -118,6 +132,7 @@ impl std::fmt::Display for Reject {
             Reject::OrderBudget { cap } => {
                 write!(f, "本 tick 命令配额已满（每 tick 上限 {cap} 条）")
             }
+            Reject::UnseenTarget(id) => write!(f, "目标 {id} 不可见（隐身或雾外）"),
         }
     }
 }
@@ -135,6 +150,7 @@ impl Reject {
             Reject::NoSuchPlayer(_) => C::NotInMatch,
             Reject::StaleSeq { .. } => C::StaleSeq,
             Reject::OrderBudget { .. } => C::Budget,
+            Reject::UnseenTarget(_) => C::UnseenTarget,
         }
     }
 }
@@ -396,6 +412,13 @@ impl Match {
         }
         let mut rejects = Vec::new();
         let mut accepted = Vec::new();
+        // 攻击目标校验用：该玩家所属队伍的可见集合（受理时口径，纯函数于当前世界）。
+        // 玩家在局已在前面上方校验过，这里直接取
+        let team = self
+            .slot_of(player)
+            .unwrap_or_else(|| panic!("submit_seq 前置校验已保证玩家 {player} 在局"))
+            .team;
+        let vis = visible_ids(&self.world, team);
         for &o in orders {
             let actor = match o {
                 SimOrder::Move { unit, .. }
@@ -407,7 +430,19 @@ impl Match {
             // 而这两件事对玩家是完全不同的问题。
             match self.world.entity(actor).and_then(|e| e.owner) {
                 None => rejects.push(Reject::NoSuchUnit(actor)),
-                Some(owner) if owner == player => accepted.push(o),
+                Some(owner) if owner == player => {
+                    // 敌方攻击目标必须此刻可见（隐身/雾外/残影/不存在一律同码）。
+                    // 这道闸不做的话，改包客户端拿一串 id 挨个攻击试探，
+                    // 单位的移动行为就是免费的隐身探测器。己方目标恒可见，不拦
+                    if let SimOrder::Attack { target, .. } = o {
+                        let enemy = self.world.entity(target).is_none_or(|t| t.team != team);
+                        if enemy && !vis.contains(&target) {
+                            rejects.push(Reject::UnseenTarget(target));
+                            continue;
+                        }
+                    }
+                    accepted.push(o);
+                }
                 Some(_) => rejects.push(Reject::NotYourUnit(actor)),
             }
         }
@@ -707,14 +742,16 @@ fn state_of(e: &w3sim::Entity) -> EntityState {
 }
 
 /// 队伍视野集合（按 id）：己方恒真；敌方须在某己方存活单位的视野圆内。
-/// 只收存活己方单位做哨兵——死者不提供视野
+/// **隐身敌方只认真视圈**（`Def.true_sight`）：普通视野照得见它的圈和
+/// 真视圈是两回事——隐身单位站在你眼皮底下也不可见，除非有真视哨兵。
+/// 只收存活己方单位做哨兵——死者不提供视野/真视
 fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
-    // 己方存活单位的位置+视野（按 id 序收集，纪律同模拟层）
-    let seers: Vec<(f32, f32, f32)> = world
+    // 己方存活单位的位置 + 视野 + 真视（按 id 序收集，纪律同模拟层）
+    let seers: Vec<(f32, f32, f32, f32)> = world
         .entities
         .iter()
         .filter(|e| e.team == team && e.is_alive())
-        .map(|e| (e.x, e.y, def(e.kind).vision))
+        .map(|e| (e.x, e.y, def(e.kind).vision, def(e.kind).true_sight))
         .collect();
     let mut vis = BTreeSet::new();
     for e in &world.entities {
@@ -725,10 +762,16 @@ fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
             vis.insert(e.id);
             continue;
         }
-        if seers.iter().any(|(sx, sy, vision)| {
+        let seen = seers.iter().any(|&(sx, sy, vision, true_sight)| {
             let (dx, dy) = (e.x - sx, e.y - sy);
-            dx * dx + dy * dy <= vision * vision
-        }) {
+            let d2 = dx * dx + dy * dy;
+            if e.invisible {
+                true_sight > 0.0 && d2 <= true_sight * true_sight // 隐身：只有真视圈照得出来
+            } else {
+                d2 <= vision * vision
+            }
+        });
+        if seen {
             vis.insert(e.id);
         }
     }
@@ -867,19 +910,27 @@ pub fn event_ids(ev: &GameEvent) -> Vec<EntityId> {
 ///
 /// 注：`pre_visible` 是"该玩家此刻合法已知"的上界，所以断言 2 不会放过
 /// "本 tick 才进入视野的隐藏单位"——它不在 tick 前的集合里。
-/// 单个实体的几何可见性判定（oracle 的原子断言）
+/// 单个实体的几何可见性判定（oracle 的原子断言）。
+/// 隐身目标只有真视圈能通过（与过滤实现同语义、独立重算的几何）
 fn entity_check(world: &World, team: u8, e: &EntityState, tick: Tick) -> Result<(), Leak> {
     if e.team == team {
         return Ok(()); // 己方恒可见
     }
     let (ex, ey) = (quant::decode_pos(e.x), quant::decode_pos(e.y));
+    let invisible = world.entity(e.id).is_some_and(|t| t.invisible);
     for a in &world.entities {
         if a.team != team || !a.is_alive() {
             continue;
         }
         let (dx, dy) = (ex - a.x, ey - a.y);
-        let vis = def(a.kind).vision + 1.0; // +1：i16 量化半格容差
-        if dx * dx + dy * dy <= vis * vis {
+        // 隐身目标换用真视圈；+1 是 i16 量化半格容差（0 半径不放大）
+        let r = if invisible {
+            def(a.kind).true_sight
+        } else {
+            def(a.kind).vision
+        };
+        let vis = if r > 0.0 { r + 1.0 } else { 0.0 };
+        if vis > 0.0 && dx * dx + dy * dy <= vis * vis {
             return Ok(());
         }
     }
@@ -1172,10 +1223,16 @@ pub mod bots {
         if !hero.is_alive() {
             return None;
         }
-        // 600 内最近敌方（id 序破平局）
+        // 只打**本队看得见**的目标：服务器会拒掉对隐身/雾外单位的攻击指令
+        // （UnseenTarget），机器人无视野硬点只会白吃拒绝
+        let vis = m.visible_ids(s.team);
+        // 600 内最近可见敌方（id 序破平局；隐身敌人天然不在集合里）
         let mut best: Option<(f32, EntityId)> = None;
         for e in &w.entities {
             if !e.is_alive() || e.team == s.team || e.kind == Kind::Ancient {
+                continue;
+            }
+            if !vis.contains(&e.id) {
                 continue;
             }
             let (dx, dy) = (e.x - hero.x, e.y - hero.y);
@@ -1187,13 +1244,29 @@ pub mod bots {
                 best = Some((d2, e.id));
             }
         }
-        let target = best
-            .map(|(_, id)| id)
-            .unwrap_or(if s.team == 0 { 2 } else { 1 });
-        Some(SimOrder::Attack {
-            unit: s.hero,
-            target,
-        })
+        if let Some((_, id)) = best {
+            return Some(SimOrder::Attack {
+                unit: s.hero,
+                target: id,
+            });
+        }
+        // 无可见目标 → 冲敌方古树：看得见就点它，看不见就走过去。
+        // 古树坐标是静态地图数据（公开情报），走位不构成信息泄漏；
+        // 索敌半径 600 < 英雄视野 1200，走到跟前古树必然已进视野
+        let ancient = enemy_ancient(s.team);
+        if vis.contains(&ancient) {
+            Some(SimOrder::Attack {
+                unit: s.hero,
+                target: ancient,
+            })
+        } else {
+            let (x, y) = if s.team == 0 {
+                anchors::EAST_ANCIENT
+            } else {
+                anchors::WEST_ANCIENT
+            };
+            Some(SimOrder::Move { unit: s.hero, x, y })
+        }
     }
 
     /// 敌方古树 id（西=1 东=2）
@@ -1495,15 +1568,23 @@ mod tests {
         for p in 0..6u8 {
             m.drain(p);
         }
-        // 西英雄 3 空降到东古树旁（顺带照亮东英雄 4/6/8，它们稍后一起退出视野）
+        // 西英雄 3 空降到东古树旁（顺带照亮东英雄 4/6；影袭者 8 是隐身单位，
+        // 普通视野照不见——它从一开始就不在画面里，也永远不会出现在 removed）
         {
             let w = m.world_mut();
             let h = w.entities.iter_mut().find(|e| e.id == 3).unwrap();
             h.x = 1920.0 - 200.0;
             h.y = 1024.0;
         }
-        m.tick(); // tick 1：关键帧（此刻东古树与东英雄都以实见入画）
-        m.drain(0);
+        m.tick(); // tick 1：关键帧（此刻东古树与东英雄 4/6 以实见入画；8 隐身不入画）
+        let first = m.drain(0);
+        let Some(ServerMsg::Snapshot(s1)) = first.first() else {
+            panic!("tick 1 应为关键帧，实际 {first:?}")
+        };
+        assert!(
+            !s1.entities.iter().any(|e| e.id == 8),
+            "隐身的东影袭者即使在英雄 3 视野内也不得入画"
+        );
         // 撤出视野（英雄 3 到 x=320：距东古树 1600 > 1200；其余己方哨兵也照不到）
         m.world_mut()
             .entities
@@ -1525,9 +1606,13 @@ mod tests {
         assert!(!d.removed.contains(&2), "建筑成影后不得再发 removed");
         assert_eq!(ghost.hp, 2000, "残影冻结在最后实见的状态");
         assert!(
-            d.removed.contains(&4) && d.removed.contains(&6) && d.removed.contains(&8),
+            d.removed.contains(&4) && d.removed.contains(&6),
             "单位走出视野应直接 removed（无残影），实际 removed={:?}",
             d.removed
+        );
+        assert!(
+            !d.removed.contains(&8),
+            "隐身的影袭者从未入画，不该有 removed（它根本不在已知集合里）"
         );
 
         // 雾中掉血（模拟雾中被拆）：残影必须一字不刷新，且静默期一帧都不发
@@ -1973,5 +2058,87 @@ mod tests {
             }
         }
         assert!(m.checkpoints.is_empty(), "关掉后不再累积检查点");
+    }
+
+    /// 测试辅助：直接空降实体（改世界会断录像对应关系——tampering 测试钉的就是它）
+    fn tp(m: &mut Match, id: EntityId, x: f32, y: f32) {
+        let e = m
+            .world_mut()
+            .entities
+            .iter_mut()
+            .find(|e| e.id == id)
+            .unwrap_or_else(|| panic!("实体 {id} 应存在"));
+        e.x = x;
+        e.y = y;
+    }
+
+    /// 隐身/真视的可见性语义：影袭者站在敌方普通视野圈内也隐形，
+    /// 只有进真视圈（v0 = 己方古树 700）才现形；己方永远看得见自己的影袭者
+    #[test]
+    fn invisible_hero_needs_true_sight_to_be_seen() {
+        let mut m = Match::new_3v3();
+        // 西英雄 3 挪到中线，把东影袭者 8 放它身旁：在视野 1200 内、
+        // 但距西古树 >700（真视外）——"眼皮底下也看不见"正是要验的语义
+        tp(&mut m, 3, 900.0, 1024.0);
+        tp(&mut m, 8, 950.0, 1024.0);
+        let vis = m.visible_ids(0);
+        assert!(vis.contains(&3), "前提：西英雄 3 在自己视野内");
+        assert!(!vis.contains(&8), "隐身单位在普通视野内也不可见");
+        assert!(m.visible_ids(1).contains(&8), "己方恒可见自己的影袭者");
+
+        // 贴到西古树（(128,1024) 真视 700 内）→ 现形
+        tp(&mut m, 8, 228.0, 1024.0);
+        assert!(m.visible_ids(0).contains(&8), "真视圈内隐身单位应现形");
+    }
+
+    /// 攻击指令的目标闸：隐身 / 雾外 / 不存在的 id **同码**拒（UnseenTarget）——
+    /// 区分它们就是给改包客户端递 id 探测器。真视现形后同一目标立即放行
+    #[test]
+    fn attack_orders_require_visible_target() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        // 雾外：东英雄 4 在地图对面
+        let r = m.submit(0, &[SO::Attack { unit: 3, target: 4 }]);
+        assert!(
+            matches!(r.as_slice(), [Reject::UnseenTarget(4)]),
+            "雾外目标应拒，实际 {r:?}"
+        );
+        // 隐身：东影袭者 8（此刻在东半场，本就在雾外，但语义走的是隐身位）
+        let r = m.submit(0, &[SO::Attack { unit: 3, target: 8 }]);
+        assert!(
+            matches!(r.as_slice(), [Reject::UnseenTarget(8)]),
+            "隐身目标应拒，实际 {r:?}"
+        );
+        // 不存在：同一个码，不给"这个 id 是否存在"的探测口
+        let r = m.submit(
+            0,
+            &[SO::Attack {
+                unit: 3,
+                target: 999,
+            }],
+        );
+        assert!(
+            matches!(r.as_slice(), [Reject::UnseenTarget(999)]),
+            "不存在目标应与不可见同码，实际 {r:?}"
+        );
+        // Move 吃的是公开坐标，不受目标闸约束
+        assert!(m
+            .submit(
+                0,
+                &[SO::Move {
+                    unit: 3,
+                    x: 300.0,
+                    y: 1024.0
+                }]
+            )
+            .is_empty());
+        // 真视现形 → 同一目标立刻可打
+        tp(&mut m, 8, 228.0, 1024.0);
+        assert!(
+            m.submit(0, &[SO::Attack { unit: 3, target: 8 }]).is_empty(),
+            "真视现形后应放行"
+        );
     }
 }

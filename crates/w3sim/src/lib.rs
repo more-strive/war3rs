@@ -13,6 +13,8 @@
 //!
 //! v0 已知简化：无寻路（直线推进 + 落点可走检查，不可走即停）、无弹道（近战即时命中）、
 //! 无 buff/光环、伤害无掷骰。这些按里程碑逐项替换，流水结构保持。
+//! 隐身（v0）：出生即永隐（每队 3 号英雄"影袭者"），攻击不破隐、无渐隐时间；
+//! 真视仅古树自带（Def.true_sight），塔/守卫/道具的真视等 M5 技能体系。
 
 pub mod arena;
 
@@ -61,6 +63,8 @@ pub struct Def {
     pub aggro: f32,
     /// 视野半径（w3server 迷雾过滤用）
     pub vision: f32,
+    /// 真视半径：照出**隐身**敌方单位的圈（0 = 无真视；普通视野照不出隐身）
+    pub true_sight: f32,
 }
 
 pub fn def(kind: Kind) -> Def {
@@ -73,6 +77,8 @@ pub fn def(kind: Kind) -> Def {
             cooldown: 0,
             aggro: 0.0,
             vision: 1400.0,
+            // 基地自带真视（对应原版塔防真视）：隐身刺客贴到基地才现形
+            true_sight: 700.0,
         },
         Kind::Hero => Def {
             max_hp: 1500,
@@ -82,6 +88,7 @@ pub fn def(kind: Kind) -> Def {
             cooldown: 35,
             aggro: 900.0,
             vision: 1200.0,
+            true_sight: 0.0,
         },
         Kind::Melee => Def {
             max_hp: 550,
@@ -91,6 +98,7 @@ pub fn def(kind: Kind) -> Def {
             cooldown: 30,
             aggro: 500.0,
             vision: 800.0,
+            true_sight: 0.0,
         },
     }
 }
@@ -141,6 +149,8 @@ pub struct Entity {
     pub attack: Option<EntityId>,
     /// 攻击冷却剩余 tick
     pub cooldown: u32,
+    /// 永久隐身（影袭者）：无真视的单位/玩家看不见它；攻击不破隐（v0 简化）
+    pub invisible: bool,
 }
 
 impl Entity {
@@ -162,7 +172,8 @@ pub struct World {
 }
 
 impl World {
-    /// 自制单路 3v3：两古树 + 每队 3 英雄（英雄 id 3..=8，槽位 0..=5）
+    /// 自制单路 3v3：两古树 + 每队 3 英雄（英雄 id 3..=8，槽位 0..=5）。
+    /// 每队 3 号英雄是**影袭者**（永久隐身）——隐身/真视语义的确定性载体
     pub fn new_single_lane_3v3() -> Self {
         let arena = single_lane_3v3();
         let mut w = Self {
@@ -176,26 +187,38 @@ impl World {
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
         for i in 0..3 {
-            w.spawn(
+            let west = w.spawn(
                 Kind::Hero,
                 0,
                 Some(i as PlayerId),
                 (anchors::WEST_HERO_X, anchors::HERO_Y[i]),
             );
-            w.spawn(
+            let east = w.spawn(
                 Kind::Hero,
                 1,
                 Some(3 + i as PlayerId),
                 (anchors::EAST_HERO_X, anchors::HERO_Y[i]),
             );
+            if i == 2 {
+                // 影袭者：双方镜像对称，公平性不破
+                w.entity_mut(west).unwrap().invisible = true;
+                w.entity_mut(east).unwrap().invisible = true;
+            }
         }
         w
     }
 
-    fn spawn(&mut self, kind: Kind, team: u8, owner: Option<PlayerId>, (x, y): (f32, f32)) {
+    fn spawn(
+        &mut self,
+        kind: Kind,
+        team: u8,
+        owner: Option<PlayerId>,
+        (x, y): (f32, f32),
+    ) -> EntityId {
         let d = def(kind);
+        let id = self.next_id;
         self.entities.push(Entity {
-            id: self.next_id,
+            id,
             kind,
             team,
             owner,
@@ -205,8 +228,10 @@ impl World {
             goal: None,
             attack: None,
             cooldown: 0,
+            invisible: false,
         });
         self.next_id += 1;
+        id
     }
 
     pub fn entity(&self, id: EntityId) -> Option<&Entity> {
@@ -447,6 +472,7 @@ impl World {
     }
 
     /// 小兵索敌：aggro 内最近的敌方非古树；否则 aggro 内古树；否则 None。
+    /// 隐身单位不参与索敌——小兵没有真视，看不见就打不着。
     /// 返回 (目标下标, 是否已进射程)
     fn pick_creep_target(&self, i: usize) -> Option<(usize, bool)> {
         let me = &self.entities[i];
@@ -455,7 +481,7 @@ impl World {
         let mut best_unit: Option<(usize, f32)> = None;
         let mut best_ancient: Option<(usize, f32)> = None;
         for (j, t) in self.entities.iter().enumerate() {
-            if j == i || !t.is_alive() || t.team == me.team {
+            if j == i || !t.is_alive() || t.team == me.team || t.invisible {
                 continue;
             }
             let d2 = dist2(me, t);
@@ -502,6 +528,8 @@ impl World {
             }
             feed(e.kind.tag() as u8, &mut h);
             feed(e.team, &mut h);
+            // 隐身位也进哈希：它改变"谁能看见谁"，语义字段漏掉 = 哈希失真
+            feed(u8::from(e.invisible), &mut h);
             for b in e.hp.to_le_bytes() {
                 feed(b, &mut h);
             }
@@ -743,5 +771,54 @@ mod tests {
         let h = w.hash();
         w.step();
         assert_eq!(h, w.hash());
+    }
+
+    /// 影袭者（每队 3 号英雄）出生即永隐，双方镜像对称；其余单位不隐身。
+    /// 隐身位进哈希：翻转必须可分辨，否则"谁能看见谁"的变化从录像校验里漏掉
+    #[test]
+    fn strikers_spawn_invisible_and_hash_covers_the_bit() {
+        let w = World::new_single_lane_3v3();
+        let inv: Vec<EntityId> = w
+            .entities
+            .iter()
+            .filter(|e| e.invisible)
+            .map(|e| e.id)
+            .collect();
+        assert_eq!(inv, vec![7, 8], "西 7 / 东 8 两位影袭者，别的不隐身");
+
+        let mut b = World::new_single_lane_3v3();
+        b.entity_mut(3).unwrap().invisible = true;
+        let a = World::new_single_lane_3v3();
+        assert_ne!(a.hash(), b.hash(), "隐身位必须进哈希");
+    }
+
+    /// 小兵没有真视：隐身英雄贴脸也不进索敌（对照：同距离下可见英雄立刻被咬）
+    #[test]
+    fn creeps_do_not_aggro_invisible_units() {
+        let mut w = World::new_single_lane_3v3();
+        run(&mut w, FIRST_WAVE + 1); // 快进到首波兵在场
+        let full = def(Kind::Hero).max_hp;
+        // 西影袭者 7 传送到东小兵身旁 20 单位（远小于索敌 500 / 射程 40）
+        let (cx, cy) = w
+            .entities
+            .iter()
+            .find(|e| e.kind == Kind::Melee && e.team == 1)
+            .map(|e| (e.x, e.y))
+            .unwrap();
+        {
+            let h = w.entity_mut(7).unwrap();
+            h.x = cx + 20.0;
+            h.y = cy;
+        }
+        run(&mut w, 5);
+        assert_eq!(w.entity(7).unwrap().hp, full, "隐身贴脸不应挨打");
+
+        // 对照组：同位置关掉隐身，5 tick 内必被咬掉血
+        w.entity_mut(7).unwrap().invisible = false;
+        run(&mut w, 5);
+        assert!(
+            w.entity(7).unwrap().hp < full,
+            "可见目标在同距离应被索敌攻击"
+        );
     }
 }
