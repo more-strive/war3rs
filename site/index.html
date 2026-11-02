@@ -8,191 +8,389 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2310151f'/><path d='M16 5l9 4v7c0 6-4 10-9 11-5-1-9-5-9-11V9z' fill='none' stroke='%23e8b04a' stroke-width='2.5'/></svg>">
 <style>
   :root {
-    --bg: #0b0f17;
-    --bg-2: #10151f;
-    --panel: #151b27;
-    --line: #232c3d;
-    --text: #e6e9ef;
-    --muted: #8b95a8;
-    --gold: #e8b04a;
-    --gold-dim: #a77d2e;
-    --teal: #4fc3b0;
-    --red: #e0605a;
-    --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    --bg0: #06090f;
+    --bg1: #090d16;
+    --panel: #101625;
+    --panel2: #0c1120;
+    --line: #1c263d;
+    --line-soft: #162034;
+    --text: #edf0f6;
+    --muted: #97a1b6;
+    --faint: #5d6880;
+    --gold: #eeb54f;
+    --gold-hi: #f8d488;
+    --gold-lo: #c9862a;
+    --teal: #46d0b9;
+    --red: #ef6a60;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "SF Mono", monospace;
+    --sans: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --rad: 16px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
   body {
-    background: var(--bg);
+    background: var(--bg0);
     color: var(--text);
-    font: 16px/1.7 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font: 16px/1.75 var(--sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
   }
+  ::selection { background: rgba(238, 181, 79, .32); color: #fff; }
   a { color: var(--gold); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  code { font-family: var(--mono); font-size: .9em; color: var(--teal); }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  code { font-family: var(--mono); font-size: .88em; color: var(--teal); background: rgba(70, 208, 185, .08); padding: 1px 6px; border-radius: 5px; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 28px; }
 
-  /* 导航 */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--bg0); }
+  ::-webkit-scrollbar-thumb { background: #1d2842; border-radius: 6px; border: 2px solid var(--bg0); }
+  ::-webkit-scrollbar-thumb:hover { background: #2b3a5e; }
+
+  /* ---------- 进场动效 ---------- */
+  .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s cubic-bezier(.16, 1, .3, 1); transition-delay: var(--d, 0s); will-change: opacity, transform; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* ---------- 导航 ---------- */
   nav {
-    position: sticky; top: 0; z-index: 10;
-    background: rgba(11, 15, 23, .85);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--line);
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(6, 9, 15, .72);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border-bottom: 1px solid transparent;
+    transition: border-color .3s, background .3s, box-shadow .3s;
   }
-  nav .wrap { display: flex; align-items: center; height: 60px; gap: 32px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); }
+  nav.scrolled { border-bottom-color: var(--line-soft); background: rgba(6, 9, 15, .88); box-shadow: 0 8px 32px -16px rgba(0, 0, 0, .8); }
+  nav .wrap { display: flex; align-items: center; height: 66px; gap: 36px; transition: height .3s; }
+  nav.scrolled .wrap { height: 56px; }
+  .logo { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 19px; letter-spacing: .3px; color: var(--text); }
   .logo:hover { text-decoration: none; }
-  nav ul { display: flex; gap: 24px; list-style: none; margin-left: auto; }
-  nav ul a { color: var(--muted); font-size: 14px; }
-  nav ul a:hover { color: var(--text); text-decoration: none; }
+  .logo svg { filter: drop-shadow(0 0 8px rgba(238, 181, 79, .45)); }
+  .logo b { color: var(--gold); font-weight: 800; }
+  nav ul { display: flex; gap: 6px; list-style: none; margin-left: auto; }
+  nav ul a {
+    color: var(--muted); font-size: 14px; padding: 7px 13px; border-radius: 8px;
+    transition: color .2s, background .2s;
+  }
+  nav ul a:hover { color: var(--text); text-decoration: none; background: rgba(255, 255, 255, .05); }
+  nav ul a.active { color: var(--gold-hi); background: rgba(238, 181, 79, .1); }
+  .gh {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13.5px; font-weight: 600; color: var(--text);
+    padding: 7px 16px; border: 1px solid var(--line); border-radius: 9px;
+    background: rgba(255, 255, 255, .03); transition: border-color .2s, background .2s, transform .15s;
+  }
+  .gh:hover { border-color: rgba(238, 181, 79, .5); background: rgba(238, 181, 79, .08); text-decoration: none; transform: translateY(-1px); }
+  .progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--gold), var(--teal)); box-shadow: 0 0 10px rgba(238, 181, 79, .6); }
 
-  /* 首屏 */
-  .hero { position: relative; padding: 110px 0 90px; overflow: hidden; }
+  /* ---------- 首屏 ---------- */
+  .hero { position: relative; padding: 158px 0 96px; overflow: clip; }
   .hero::before {
     content: ""; position: absolute; inset: 0;
     background:
-      radial-gradient(ellipse 60% 50% at 75% 40%, rgba(232, 176, 74, .12), transparent 70%),
-      radial-gradient(ellipse 40% 40% at 15% 80%, rgba(79, 195, 176, .08), transparent 70%);
+      radial-gradient(ellipse 55% 45% at 78% 32%, rgba(238, 181, 79, .13), transparent 68%),
+      radial-gradient(ellipse 42% 42% at 8% 86%, rgba(70, 208, 185, .09), transparent 70%),
+      radial-gradient(ellipse 60% 60% at 50% 120%, rgba(20, 32, 58, .8), transparent 70%);
   }
   .hero-grid {
-    position: absolute; inset: 0; opacity: .25;
-    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 32px 32px;
-    mask-image: radial-gradient(ellipse 70% 70% at 60% 40%, #000, transparent 75%);
+    position: absolute; inset: 0; opacity: .3;
+    background-image:
+      linear-gradient(rgba(29, 40, 64, .55) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(29, 40, 64, .55) 1px, transparent 1px);
+    background-size: 36px 36px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 75% at 62% 38%, #000, transparent 78%);
+    mask-image: radial-gradient(ellipse 75% 75% at 62% 38%, #000, transparent 78%);
   }
-  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: center; }
+  .hero-noise {
+    position: absolute; inset: 0; opacity: .5; pointer-events: none; mix-blend-mode: overlay;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2"/></filter><rect width="140" height="140" filter="url(%23n)" opacity="0.16"/></svg>');
+  }
+  .orb { position: absolute; border-radius: 50%; filter: blur(70px); pointer-events: none; animation: drift 16s ease-in-out infinite alternate; }
+  .orb.o1 { width: 380px; height: 380px; right: -60px; top: -80px; background: rgba(238, 181, 79, .1); }
+  .orb.o2 { width: 300px; height: 300px; left: -100px; bottom: -60px; background: rgba(70, 208, 185, .08); animation-delay: -8s; }
+  @keyframes drift { to { transform: translate(34px, -26px) scale(1.1); } }
+
+  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.06fr .94fr; gap: 56px; align-items: center; }
   .tag {
-    display: inline-block; padding: 4px 12px; border: 1px solid var(--gold-dim);
-    border-radius: 999px; color: var(--gold); font-size: 13px; margin-bottom: 20px;
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 6px 15px; border: 1px solid rgba(238, 181, 79, .4);
+    border-radius: 999px; color: var(--gold-hi); font-size: 13px; margin-bottom: 26px;
+    background: rgba(238, 181, 79, .06);
   }
-  h1 { font-size: 52px; line-height: 1.15; letter-spacing: -.5px; margin-bottom: 20px; }
-  h1 em { font-style: normal; color: var(--gold); }
-  .lead { color: var(--muted); font-size: 18px; max-width: 560px; margin-bottom: 32px; }
+  .tag .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 0 rgba(70, 208, 185, .6); animation: pulse 2.2s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(70, 208, 185, 0); } 100% { box-shadow: 0 0 0 0 rgba(70, 208, 185, 0); } }
+  h1 { font-size: clamp(38px, 5.4vw, 62px); line-height: 1.16; font-weight: 800; margin-bottom: 22px; letter-spacing: .5px; }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(102deg, var(--gold-hi) 5%, var(--gold) 45%, var(--gold-lo) 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 22px rgba(238, 181, 79, .28));
+  }
+  .lead { color: var(--muted); font-size: 17.5px; max-width: 560px; margin-bottom: 36px; }
+  .lead strong { color: #cdd5e4; font-weight: 600; }
   .btns { display: flex; gap: 14px; flex-wrap: wrap; }
   .btn {
-    display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px;
-    border-radius: 8px; font-weight: 600; font-size: 15px; transition: transform .15s;
+    display: inline-flex; align-items: center; gap: 9px; padding: 13px 26px;
+    border-radius: 11px; font-weight: 700; font-size: 15px;
+    transition: transform .18s, box-shadow .25s, border-color .2s;
   }
-  .btn:hover { text-decoration: none; transform: translateY(-1px); }
-  .btn-primary { background: var(--gold); color: #1a1205; }
-  .btn-ghost { border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+  .btn:hover { text-decoration: none; transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+    color: #241503;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 6px 26px -6px rgba(238, 181, 79, .55);
+  }
+  .btn-primary:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 34px -6px rgba(238, 181, 79, .75); }
+  .btn-ghost { border: 1px solid var(--line); color: var(--text); background: rgba(255, 255, 255, .03); }
+  .btn-ghost:hover { border-color: rgba(238, 181, 79, .45); background: rgba(238, 181, 79, .06); }
 
-  /* 首屏右侧：迷雾示意 */
-  .fog-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
-  .fog-card .cap { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
-  .fog-card svg { width: 100%; height: auto; display: block; border-radius: 8px; }
-  .legend { display: flex; gap: 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  /* ---------- 首屏演示卡 ---------- */
+  .demo-card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(18, 25, 41, .92), rgba(10, 14, 24, .92));
+    border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    box-shadow: 0 24px 70px -30px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .05);
+  }
+  .demo-card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 19px; padding: 1px; pointer-events: none;
+    background: linear-gradient(140deg, rgba(238, 181, 79, .45), transparent 30%, transparent 70%, rgba(70, 208, 185, .3));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  .demo-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 6px 12px; }
+  .live { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--teal); font-weight: 600; letter-spacing: 1px; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 0 rgba(70, 208, 185, .6); animation: pulse 2.2s infinite; }
+  .demo-title { font-size: 12.5px; color: var(--faint); }
+  .demo-body { position: relative; border-radius: 11px; overflow: hidden; border: 1px solid var(--line-soft); background: #080c14; }
+  .demo-body canvas { display: block; width: 100%; aspect-ratio: 1 / 1; touch-action: pan-y; cursor: crosshair; }
+  .demo-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); font-size: 13px; }
+  .hud { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; margin-top: 12px; }
+  .hud-item {
+    background: rgba(10, 15, 26, .8); border: 1px solid var(--line-soft); border-radius: 10px;
+    padding: 9px 12px 7px; display: flex; flex-direction: column; gap: 1px;
+  }
+  .hud-item span { font-size: 11px; color: var(--faint); letter-spacing: .5px; }
+  .hud-item b { font-family: var(--mono); font-size: 16px; font-weight: 600; color: #d8dfec; }
+  .hud-item.ok b { color: var(--teal); text-shadow: 0 0 14px rgba(70, 208, 185, .4); }
+  .hud-item.ok { border-color: rgba(70, 208, 185, .3); background: rgba(70, 208, 185, .05); }
+  .legend { display: flex; gap: 15px; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; padding: 0 4px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .legend .ghost-ic { border-radius: 50%; border: 1.5px dashed var(--red); background: none; opacity: .8; }
+  .demo-tip { margin-top: 8px; padding: 0 4px; font-size: 12px; color: var(--faint); }
 
-  /* 通用段落 */
-  section { padding: 90px 0; border-top: 1px solid var(--line); }
-  section.alt { background: var(--bg-2); }
-  .eyebrow { color: var(--gold); font-size: 13px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
-  h2 { font-size: 34px; line-height: 1.3; margin-bottom: 16px; }
-  .sub { color: var(--muted); max-width: 720px; margin-bottom: 48px; }
+  /* ---------- 通用段落 ---------- */
+  section { padding: 104px 0; border-top: 1px solid var(--line-soft); position: relative; }
+  section.alt { background: linear-gradient(180deg, var(--bg1), var(--bg0)); }
+  .eyebrow {
+    display: flex; align-items: center; gap: 12px;
+    color: var(--gold); font-family: var(--mono); font-size: 12.5px; letter-spacing: 3px;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  .eyebrow::before { content: ""; width: 30px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .eyebrow::after { content: ""; flex: 1; max-width: 60px; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+  h2 { font-size: clamp(27px, 3.6vw, 38px); line-height: 1.3; font-weight: 750; margin-bottom: 16px; letter-spacing: .3px; }
+  .sub { color: var(--muted); max-width: 740px; margin-bottom: 52px; font-size: 16.5px; }
 
-  /* 对比 */
-  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  .cmp { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px; }
-  .cmp h3 { font-size: 20px; margin-bottom: 6px; }
+  /* ---------- 对比 ---------- */
+  .compare { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+  .vs {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+    width: 54px; height: 54px; border-radius: 50%;
+    background: var(--bg0); border: 1px solid var(--line);
+    display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--faint);
+    box-shadow: 0 0 0 8px var(--bg0), 0 12px 30px -8px rgba(0, 0, 0, .7);
+  }
+  .cmp { background: var(--panel); border: 1px solid var(--line); border-radius: var(--rad); padding: 30px 30px 22px; position: relative; overflow: hidden; transition: transform .25s, border-color .25s; }
+  .cmp:hover { transform: translateY(-3px); }
+  .cmp::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; }
+  .cmp.bad::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
+  .cmp.good::before { background: linear-gradient(90deg, transparent, var(--teal), transparent); }
+  .cmp.bad:hover { border-color: rgba(239, 106, 96, .35); }
+  .cmp.good:hover { border-color: rgba(70, 208, 185, .35); }
+  .cmp h3 { font-size: 20px; margin-bottom: 4px; display: flex; align-items: center; gap: 11px; }
+  .cmp h3 svg { width: 22px; height: 22px; flex: none; }
+  .cmp.bad h3 svg { color: var(--red); }
+  .cmp.good h3 svg { color: var(--teal); }
   .cmp .kind { font-size: 13px; margin-bottom: 18px; }
-  .cmp.bad { border-top: 3px solid var(--red); }
   .cmp.bad .kind { color: var(--red); }
-  .cmp.good { border-top: 3px solid var(--teal); }
   .cmp.good .kind { color: var(--teal); }
   .cmp ul { list-style: none; }
-  .cmp li { padding: 8px 0 8px 26px; position: relative; color: #c5cbd6; border-bottom: 1px dashed var(--line); }
+  .cmp li { padding: 9.5px 0 9.5px 27px; position: relative; color: #c3cad9; font-size: 14.5px; border-bottom: 1px dashed var(--line-soft); }
   .cmp li:last-child { border-bottom: 0; }
-  .cmp.bad li::before { content: "✕"; position: absolute; left: 0; color: var(--red); }
-  .cmp.good li::before { content: "✓"; position: absolute; left: 0; color: var(--teal); }
+  .cmp li::before { position: absolute; left: 2px; top: 9px; font-size: 13px; font-weight: 700; }
+  .cmp.bad li::before { content: "✕"; color: var(--red); }
+  .cmp.good li::before { content: "✓"; color: var(--teal); }
 
-  /* 特性卡片 */
+  /* ---------- 特性卡片 ---------- */
   .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .feat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
-  .feat .ico { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(232, 176, 74, .12); color: var(--gold); font-size: 20px; margin-bottom: 14px; }
-  .feat h3 { font-size: 17px; margin-bottom: 8px; }
-  .feat p { color: var(--muted); font-size: 14.5px; }
+  .feat {
+    position: relative; background: linear-gradient(180deg, var(--panel), var(--panel2));
+    border: 1px solid var(--line); border-radius: var(--rad); padding: 28px 26px;
+    transition: transform .28s cubic-bezier(.16, 1, .3, 1), border-color .28s, box-shadow .28s;
+    overflow: hidden;
+  }
+  .feat::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(400px 130px at 50% -10%, rgba(238, 181, 79, .09), transparent 70%);
+    opacity: 0; transition: opacity .35s;
+  }
+  .feat:hover { transform: translateY(-5px); border-color: rgba(238, 181, 79, .32); box-shadow: 0 22px 48px -22px rgba(0, 0, 0, .8); }
+  .feat:hover::after { opacity: 1; }
+  .feat .ico {
+    width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(160deg, rgba(238, 181, 79, .16), rgba(238, 181, 79, .04));
+    border: 1px solid rgba(238, 181, 79, .22); color: var(--gold); margin-bottom: 17px;
+  }
+  .feat .ico svg { width: 23px; height: 23px; }
+  .feat h3 { font-size: 17px; margin-bottom: 9px; }
+  .feat p { color: var(--muted); font-size: 14.5px; line-height: 1.72; }
+  .feat p strong { color: #c8d0df; font-weight: 600; }
 
-  /* 数据 */
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-  .stat { border-left: 2px solid var(--gold); padding: 4px 0 4px 18px; }
-  .stat b { display: block; font-size: 34px; font-family: var(--mono); color: var(--text); line-height: 1.2; }
-  .stat span { color: var(--muted); font-size: 14px; }
+  /* ---------- 数据带 ---------- */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .stat { position: relative; padding: 8px 0 8px 22px; }
+  .stat::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, var(--gold), rgba(238, 181, 79, .15)); }
+  .stat b {
+    display: flex; align-items: baseline; gap: 3px; font-family: var(--mono);
+    font-size: clamp(36px, 4.4vw, 52px); font-weight: 650; line-height: 1.15;
+    background: linear-gradient(180deg, #ffffff, #a9b6cf);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .stat b em { font-style: normal; font-size: .42em; color: var(--gold); font-weight: 600; -webkit-text-fill-color: var(--gold); }
+  .stat span { color: var(--muted); font-size: 14px; display: block; margin-top: 4px; }
 
-  /* 架构流水线 */
-  .pipeline { display: flex; flex-direction: column; gap: 14px; }
-  .lane { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; }
-  .lane-label { color: var(--muted); font-size: 13px; text-align: right; }
+  /* ---------- 架构流水线 ---------- */
+  .pipeline { display: flex; flex-direction: column; gap: 16px; }
+  .lane { display: grid; grid-template-columns: 128px 1fr; gap: 18px; align-items: center; }
+  .lane-label { color: var(--muted); font-size: 13px; text-align: right; line-height: 1.5; }
+  .lane-label small { display: block; color: var(--faint); font-size: 11px; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .chip {
-    font-family: var(--mono); font-size: 14px; padding: 8px 14px; border-radius: 8px;
+    font-family: var(--mono); font-size: 13.5px; padding: 8px 14px; border-radius: 10px;
     background: var(--panel); border: 1px solid var(--line);
+    display: inline-flex; align-items: center; gap: 8px;
+    width: 158px;
+    transition: transform .2s, border-color .2s, background .2s;
   }
-  .chip small { display: block; font-family: inherit; color: var(--muted); font-size: 11.5px; }
-  .chip.done { border-color: rgba(79, 195, 176, .5); }
-  .chip.wip { border-color: rgba(232, 176, 74, .55); }
+  .chip:hover { transform: translateY(-2px); background: #141b2d; }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .chip.done { border-color: rgba(70, 208, 185, .38); }
+  .chip.done i { background: var(--teal); box-shadow: 0 0 8px rgba(70, 208, 185, .55); }
+  .chip.wip { border-color: rgba(238, 181, 79, .5); }
+  .chip.wip i { background: var(--gold); box-shadow: 0 0 8px rgba(238, 181, 79, .55); }
   .chip.todo { opacity: .55; border-style: dashed; }
-  .arrow { color: var(--muted); }
-  .pipe-legend { margin-top: 24px; display: flex; gap: 20px; font-size: 13px; color: var(--muted); }
-  .pipe-legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid; }
-  .pipe-legend .l-done::before { border-color: var(--teal); }
-  .pipe-legend .l-wip::before { border-color: var(--gold); }
-  .pipe-legend .l-todo::before { border-color: var(--muted); border-style: dashed; }
+  .chip.todo i { background: var(--faint); }
+  .chip small { display: block; font-family: var(--sans); color: var(--muted); font-size: 11px; font-weight: 400; }
+  .chip .txt { display: flex; flex-direction: column; line-height: 1.3; text-align: left; }
+  .arrow { color: var(--faint); user-select: none; }
+  .pipe-legend { margin-top: 26px; display: flex; gap: 22px; font-size: 13px; color: var(--muted); }
+  .pipe-legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+  .pipe-legend .l-done::before { background: var(--teal); box-shadow: 0 0 6px rgba(70, 208, 185, .5); }
+  .pipe-legend .l-wip::before { background: var(--gold); }
+  .pipe-legend .l-todo::before { background: transparent; border: 1.5px dashed var(--faint); width: 9px; height: 9px; }
 
-  /* 路线图 */
-  .roadmap { position: relative; padding-left: 32px; }
-  .roadmap::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
-  .ms { position: relative; padding: 0 0 30px; }
-  .ms::before {
-    content: ""; position: absolute; left: -29px; top: 6px; width: 14px; height: 14px;
-    border-radius: 50%; background: var(--bg-2); border: 2px solid var(--muted);
+  /* ---------- 路线图 ---------- */
+  .roadmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .ms {
+    position: relative; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, var(--panel), var(--panel2));
+    border: 1px solid var(--line); border-radius: var(--rad);
+    padding: 22px 22px 20px; overflow: hidden;
+    transition: transform .28s cubic-bezier(.16, 1, .3, 1), border-color .28s, box-shadow .28s, opacity .28s;
   }
-  .ms.done::before { background: var(--teal); border-color: var(--teal); }
-  .ms.wip::before { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 0 5px rgba(232, 176, 74, .18); }
-  .ms h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .badge { font-size: 12px; padding: 2px 9px; border-radius: 999px; font-weight: 500; }
-  .badge.done { background: rgba(79, 195, 176, .15); color: var(--teal); }
-  .badge.wip { background: rgba(232, 176, 74, .15); color: var(--gold); }
-  .badge.todo { background: rgba(139, 149, 168, .12); color: var(--muted); }
-  .badge.star { background: rgba(224, 96, 90, .15); color: var(--red); }
-  .ms p { color: var(--muted); font-size: 14.5px; margin-top: 4px; max-width: 760px; }
+  .ms::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--line); }
+  .ms.done::before { background: linear-gradient(90deg, transparent, var(--teal), transparent); }
+  .ms.wip::before { background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .ms.star::before { background: linear-gradient(90deg, transparent, var(--red), var(--gold), transparent); }
+  .ms:not(.done):not(.wip):not(.star) { opacity: .8; }
+  .ms:hover { transform: translateY(-4px); box-shadow: 0 18px 44px -20px rgba(0, 0, 0, .8); }
+  .ms.done:hover { border-color: rgba(70, 208, 185, .35); }
+  .ms.wip:hover { border-color: rgba(238, 181, 79, .4); }
+  .ms.star { border-color: rgba(239, 106, 96, .38); background: linear-gradient(180deg, rgba(62, 27, 26, .4), var(--panel2)); }
+  .ms.star:hover { border-color: rgba(239, 106, 96, .65); }
+  .ms-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ms-num { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--faint); letter-spacing: 1px; }
+  .ms.done .ms-num { color: var(--teal); }
+  .ms.wip .ms-num { color: var(--gold); }
+  .ms.star .ms-num { color: var(--red); }
+  .ms h3 { font-size: 17.5px; margin-bottom: 8px; }
+  .ms p { color: var(--muted); font-size: 13.5px; line-height: 1.72; flex: 1; }
+  .ms p strong { color: #c8d0df; font-weight: 600; }
+  .badge { font-size: 12px; padding: 2.5px 11px; border-radius: 999px; font-weight: 600; letter-spacing: .5px; }
+  .badge.done { background: rgba(70, 208, 185, .13); color: var(--teal); border: 1px solid rgba(70, 208, 185, .3); }
+  .badge.wip { background: rgba(238, 181, 79, .13); color: var(--gold-hi); border: 1px solid rgba(238, 181, 79, .35); }
+  .badge.todo { background: rgba(151, 161, 182, .09); color: var(--muted); border: 1px solid var(--line); }
+  .badge.star { background: rgba(239, 106, 96, .12); color: #ff8d84; border: 1px solid rgba(239, 106, 96, .38); }
 
-  /* 快速开始 */
-  .term { background: #070a10; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .term-bar { display: flex; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  .term-bar i { width: 11px; height: 11px; border-radius: 50%; background: #2a3242; }
-  .term pre { padding: 20px 22px; overflow-x: auto; font: 14px/1.9 var(--mono); color: #c9d1dc; }
-  .term .c { color: #5d6processing; color: #5d687c; }
+  /* ---------- 快速开始 ---------- */
+  .term { background: #05080e; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px -30px rgba(0, 0, 0, .9); }
+  .term-head { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--line-soft); background: rgba(255, 255, 255, .015); }
+  .term-dots { display: flex; gap: 7px; }
+  .term-dots i { width: 11px; height: 11px; border-radius: 50%; background: #232d45; }
+  .term-dots i:first-child { background: #3d2a2c; }
+  .term-name { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+  .copy-btn {
+    margin-left: auto; font-size: 12px; font-family: var(--sans); color: var(--muted);
+    background: none; border: 1px solid var(--line); border-radius: 7px; padding: 4px 12px;
+    cursor: pointer; transition: color .2s, border-color .2s;
+  }
+  .copy-btn:hover { color: var(--gold-hi); border-color: rgba(238, 181, 79, .45); }
+  .copy-btn.ok { color: var(--teal); border-color: rgba(70, 208, 185, .45); }
+  .term pre { padding: 22px 26px; overflow-x: auto; font: 13.5px/2 var(--mono); color: #ccd5e3; }
+  .term .c { color: #5a6478; }
   .term .p { color: var(--gold); user-select: none; }
-  .note { margin-top: 18px; color: var(--muted); font-size: 14px; }
+  .term .f { color: var(--teal); }
+  .term .s { color: #d8b06a; }
+  .note { margin-top: 20px; color: var(--muted); font-size: 14px; }
 
-  footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--muted); font-size: 13.5px; }
-  footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-  footer p { max-width: 640px; }
+  /* ---------- 页脚 ---------- */
+  footer { border-top: 1px solid var(--line-soft); padding: 46px 0; color: var(--faint); font-size: 13.5px; background: var(--bg1); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  footer p { max-width: 660px; line-height: 1.8; }
+  footer a:hover { text-decoration: underline; }
 
-  @media (max-width: 900px) {
-    h1 { font-size: 38px; }
-    .hero { padding: 70px 0 60px; }
-    .hero .wrap, .compare { grid-template-columns: 1fr; }
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 1020px) {
+    .hero { padding: 128px 0 72px; }
+    .hero .wrap { grid-template-columns: 1fr; gap: 44px; }
+    .lead { max-width: 640px; }
+    .compare { grid-template-columns: 1fr; }
+    .vs { display: none; }
     .features { grid-template-columns: 1fr 1fr; }
-    .stats { grid-template-columns: 1fr 1fr; gap: 28px; }
-    .lane { grid-template-columns: 1fr; gap: 6px; }
-    .lane-label { text-align: left; }
-    nav ul { display: none; }
+    .roadmap { grid-template-columns: 1fr 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; gap: 30px 24px; }
   }
-  @media (max-width: 560px) {
+  @media (max-width: 640px) {
+    nav ul { display: none; }
+    .hero { padding: 106px 0 60px; }
     .features { grid-template-columns: 1fr; }
-    h2 { font-size: 27px; }
+    .lane { grid-template-columns: 1fr; gap: 8px; }
+    .lane-label { text-align: left; }
+    .chips { display: grid; grid-template-columns: 1fr 1fr; }
+    .arrow { display: none; }
+    .chip { width: auto; }
+    .roadmap { grid-template-columns: 1fr; }
+    .hud { grid-template-columns: 1fr 1fr; }
+    section { padding: 72px 0; }
+  }
+
+  /* ---------- 动效偏好 ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .orb, .tag .pulse, .live i, .ms.wip::before { animation: none; }
+    * { transition-duration: .01ms !important; }
   }
 </style>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
 
-<nav>
+<nav id="nav">
   <div class="wrap">
     <a class="logo" href="#">
-      <svg width="26" height="26" viewBox="0 0 32 32"><path d="M16 4l10 4.5v7.5c0 6.5-4.3 10.8-10 12-5.7-1.2-10-5.5-10-12V8.5z" fill="none" stroke="#e8b04a" stroke-width="2.4"/><path d="M11 16l3.5 3.5L21 13" fill="none" stroke="#4fc3b0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      war3rs
+      <svg width="27" height="27" viewBox="0 0 32 32"><path d="M16 4l10 4.5v7.5c0 6.5-4.3 10.8-10 12-5.7-1.2-10-5.5-10-12V8.5z" fill="none" stroke="#eeb54f" stroke-width="2.4"/><path d="M11 16l3.5 3.5L21 13" fill="none" stroke="#46d0b9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      war3<b>rs</b>
     </a>
     <ul>
       <li><a href="#why">为什么</a></li>
@@ -200,67 +398,74 @@
       <li><a href="#arch">架构</a></li>
       <li><a href="#roadmap">路线图</a></li>
       <li><a href="#start">快速开始</a></li>
-      <li><a href="https://github.com/more-strive/war3rs">GitHub</a></li>
     </ul>
+    <a class="gh" href="https://github.com/more-strive/war3rs">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
   </div>
+  <div class="progress" id="progress"></div>
 </nav>
 
 <header class="hero">
   <div class="hero-grid"></div>
+  <div class="hero-noise"></div>
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
   <div class="wrap">
     <div>
-      <span class="tag">Rust · 开发中 · M3 C/S 骨架阶段</span>
-      <h1>开图挂读不到<br>它<em>没收到</em>的东西</h1>
-      <p class="lead">
+      <span class="tag reveal"><span class="pulse"></span>Rust · M3 收官 · 进军 M4 JASS</span>
+      <h1 class="reveal" style="--d:.08s">开图挂读不到<br>它<em>没收到</em>的东西</h1>
+      <p class="lead reveal" style="--d:.16s">
         war3rs 用 Rust 重写 Warcraft III 引擎，采用<strong>服务端权威</strong>架构：
-        模拟只在服务器上跑，你视野外的单位从不发到客户端。
-        目标是完整可玩的 <strong>DotA 6.83d</strong>。
+        模拟只在服务器上跑，你视野外的单位从不进网络包。
+        北极星目标是完整可玩的 <strong>DotA 6.83d</strong>。
       </p>
-      <div class="btns">
+      <div class="btns reveal" style="--d:.24s">
         <a class="btn btn-primary" href="https://github.com/more-strive/war3rs">查看源码 →</a>
         <a class="btn btn-ghost" href="#roadmap">项目进度</a>
       </div>
     </div>
 
-    <div class="fog-card" aria-label="迷雾过滤示意图">
-      <div class="cap"><span>服务器看到的</span><span>→ 下发给你的</span></div>
-      <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <radialGradient id="vis" cx="50%" cy="50%" r="50%">
-            <stop offset="70%" stop-color="#4fc3b0" stop-opacity=".16"/>
-            <stop offset="100%" stop-color="#4fc3b0" stop-opacity="0"/>
-          </radialGradient>
-          <pattern id="g" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#1d2535" stroke-width="1"/></pattern>
-        </defs>
-        <!-- 左：服务器全量 -->
-        <rect x="0" y="0" width="190" height="220" fill="#0d121b"/>
-        <rect x="0" y="0" width="190" height="220" fill="url(#g)"/>
-        <path d="M0 200 L190 20" stroke="#1f3a52" stroke-width="16"/>
-        <circle cx="45" cy="160" r="6" fill="#4fc3b0"/><circle cx="62" cy="175" r="6" fill="#4fc3b0"/><circle cx="80" cy="150" r="6" fill="#4fc3b0"/>
-        <circle cx="120" cy="80" r="6" fill="#e0605a"/><circle cx="150" cy="55" r="6" fill="#e0605a"/><circle cx="100" cy="125" r="6" fill="#e0605a"/>
-        <!-- 右：客户端视角 -->
-        <rect x="210" y="0" width="190" height="220" fill="#06080d"/>
-        <rect x="210" y="0" width="190" height="220" fill="url(#g)" opacity=".5"/>
-        <circle cx="272" cy="160" r="58" fill="url(#vis)"/>
-        <path d="M210 200 L400 20" stroke="#1f3a52" stroke-width="16" opacity=".35"/>
-        <circle cx="255" cy="160" r="6" fill="#4fc3b0"/><circle cx="272" cy="175" r="6" fill="#4fc3b0"/><circle cx="290" cy="150" r="6" fill="#4fc3b0"/>
-        <circle cx="310" cy="125" r="6" fill="#e0605a"/>
-        <text x="345" y="72" fill="#3a4458" font-size="22" font-family="monospace" text-anchor="middle">?</text>
-        <line x1="200" y1="10" x2="200" y2="210" stroke="#232c3d" stroke-dasharray="4 4"/>
-      </svg>
-      <div class="legend"><span><i style="background:#4fc3b0"></i>己方</span><span><i style="background:#e0605a"></i>敌方</span><span>视野外的敌人：字节都不发</span></div>
+    <div class="demo-card reveal" style="--d:.2s" aria-label="迷雾过滤交互演示">
+      <div class="demo-head">
+        <span class="live"><i></i>实时演示</span>
+        <span class="demo-title">迷雾过滤 · DotA 6.83d 布局示意</span>
+      </div>
+      <!-- 可选真实底图（不入库）：从真图提取官方小地图
+           cargo run -p w3cli -- mpq extract "testdata/DotA v6.83d.w3x" war3mapMap.blp
+           （BLP1 内嵌 JPEG，从偏移 160 切到文件尾即为完整 jpg，转存为 PNG）
+           或地形烘焙：cargo run -p w3cli -- bake "testdata/DotA v6.83d.w3x" -o site/assets/dota-terrain.png
+           注意：BLP 存储方向即玩家视角（天辉左下/夜魇右上，河道左上→右下），直接使用，勿翻转
+           文件存在时演示自动以它为底图，否则回退到手绘俯视图 -->
+      <div class="demo-body">
+        <div class="demo-fallback">迷雾过滤示意图（启用 JavaScript 查看实时演示）</div>
+        <canvas id="fog-canvas" aria-label="迷雾过滤交互演示：移动鼠标控制英雄视野，视野外敌人不下发"></canvas>
+      </div>
+      <div class="hud">
+        <div class="hud-item"><span>可见敌人</span><b id="hud-vis">– / –</b></div>
+        <div class="hud-item"><span>下行流量</span><b id="hud-rate">–</b></div>
+        <div class="hud-item ok"><span>视野外下发</span><b id="hud-leak">0 B</b></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:#46d0b9"></i>己方英雄</span>
+        <span><i style="background:#ef6a60"></i>敌方英雄</span>
+        <span><i style="background:#e8b04a;border-radius:2px"></i>建筑</span>
+        <span><i class="ghost-ic"></i>残影 · 最后所见</span>
+      </div>
+      <div class="demo-tip">移动鼠标 = 操作中单英雄。敌方英雄与建筑走出视野后冻结为残影，实况一个字节都不下发。</div>
     </div>
   </div>
 </header>
 
 <section id="why" class="alt">
   <div class="wrap">
-    <div class="eyebrow">Why</div>
-    <h2>开图是架构问题，补丁解决不了</h2>
-    <p class="sub">原版 War3 走 P2P 锁步同步：每台机器都要算出完整的游戏状态，所以全图数据本来就在你的内存里，开图挂直接去读就行。war3rs 改的是架构本身。</p>
+    <div class="eyebrow reveal">01 · Why</div>
+    <h2 class="reveal" style="--d:.05s">开图是架构问题，补丁解决不了</h2>
+    <p class="sub reveal" style="--d:.1s">原版 War3 走 P2P 锁步同步：每台机器都要算出完整的游戏状态，所以全图数据本来就在你的内存里，开图挂直接去读就行。war3rs 改的是架构本身。</p>
     <div class="compare">
-      <div class="cmp bad">
-        <h3>原版：P2P 锁步</h3>
+      <div class="cmp bad reveal" style="--d:.1s">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/><path d="M4.5 19.5l15-15"/></svg>原版：P2P 锁步</h3>
         <div class="kind">全部状态在每个客户端</div>
         <ul>
           <li>全场单位、位置、血量都在本地内存</li>
@@ -269,13 +474,14 @@
           <li>一人掉线或卡顿，全场一起等</li>
         </ul>
       </div>
-      <div class="cmp good">
-        <h3>war3rs：服务端权威</h3>
+      <div class="vs">VS</div>
+      <div class="cmp good reveal" style="--d:.2s">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M7.6 7.5h.01M7.6 16.5h.01M12 7.5h4M12 16.5h4"/></svg>war3rs：服务端权威</h3>
         <div class="kind">客户端只拿到看得见的东西</div>
         <ul>
           <li>模拟只在服务器上跑，客户端只发指令</li>
           <li>迷雾过滤在服务器完成，视野外的实体不进网络包</li>
-          <li>每条指令都校验所有权，协议里也没有玩家身份字段可伪造</li>
+          <li>每条指令都校验所有权，协议里没有玩家身份字段可伪造</li>
           <li>慢客户端只丢自己的帧，不拖慢整局</li>
         </ul>
       </div>
@@ -285,16 +491,40 @@
 
 <section id="features">
   <div class="wrap">
-    <div class="eyebrow">Features</div>
-    <h2>核心设计</h2>
-    <p class="sub">反开图是第一位的不变量，测试会逐 tick 验证它；其余设计都围绕确定性和 DotA 的兼容精度展开。</p>
+    <div class="eyebrow reveal">02 · Features</div>
+    <h2 class="reveal" style="--d:.05s">核心设计</h2>
+    <p class="sub reveal" style="--d:.1s">反开图是第一位的不变量，测试会逐 tick 验证它；其余设计都围绕确定性和 DotA 的兼容精度展开。</p>
     <div class="features">
-      <div class="feat"><div class="ico">⛨</div><h3>泄漏测试三件套</h3><p>独立的几何 oracle 逐 tick 复核每份快照；隐藏实体的完整 17 字节记录做字节级金丝雀扫描；录像逐 tick 重放，哈希必须和线上一致。三项全部进 CI。</p></div>
-      <div class="feat"><div class="ico">⚙</div><h3>确定性模拟</h3><p>单线程、id 升序遍历、决策和执行分两拍、同一 tick 的伤害统一结算。浮点运算走白名单加 libm，禁止 HashMap 遍历，RNG 只有一个种子。</p></div>
-      <div class="feat"><div class="ico">⇄</div><h3>增量快照</h3><p>只发实体级 delta，静止的 tick 一个字节都不发；每 5 秒或丢帧后补一个全量关键帧自愈。实测比逐 tick 全量下发省 66% 带宽。</p></div>
-      <div class="feat"><div class="ico">▤</div><h3>纯 Rust 读格式</h3><p>MPQ 归档、10 种地图段、SLK 底表到对象修改表的合并全部自己实现，在 DotA 6.83d 真图上验证。39,424 条技能字段没有一条未识别。</p></div>
-      <div class="feat"><div class="ico">◎</div><h3>以 DotA 为准</h3><p>兼容目标收敛到"一张图跑通"：DotA 6.83d 加 1.26/1.27 引擎。补刀、伪随机分布、寻路挤位、真视迷雾都要做到 tick 级一致。</p></div>
-      <div class="feat"><div class="ico">◈</div><h3>Bevy 客户端</h3><p>客户端只负责表现层，基于 Bevy。模拟核心 w3sim 不依赖渲染，可以无头运行，跑一个 tick 约 16 µs。</p></div>
+      <div class="feat reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.2c0 4.6-3 7.7-7 8.8-4-1.1-7-4.2-7-8.8V6z"/><path d="M9 11.6l2.1 2.1 4.3-4.7"/></svg></div>
+        <h3>泄漏测试三件套</h3>
+        <p>独立的几何 oracle 逐 tick 复核每份快照；隐藏实体的完整记录做<strong>字节级金丝雀</strong>扫描；录像逐 tick 重放，哈希必须和线上一致。三项全部进 CI，实测对局 <strong>4029 帧全过</strong>。</p>
+      </div>
+      <div class="feat reveal" style="--d:.07s">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M18 6l-1.8 1.8M7.8 16.2L6 18"/></svg></div>
+        <h3>确定性模拟</h3>
+        <p>单线程、id 升序遍历、决策和执行分两拍、同一 tick 的伤害统一结算。浮点运算走白名单加 libm，禁止 HashMap 遍历，RNG 只有一个种子——<strong>录像才能逐哈希重放</strong>。</p>
+      </div>
+      <div class="feat reveal" style="--d:.14s">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.9 5.4"/><path d="M4 12a8 8 0 0 1 13.9-5.4"/><path d="M17.9 2.4v4.2h-4.2M6.1 21.6v-4.2h4.2"/></svg></div>
+        <h3>增量快照</h3>
+        <p>只发实体级 delta，静止的 tick <strong>一个字节都不发</strong>；每 5 秒或丢帧后补一个全量关键帧自愈，且按玩家错峰（峰值突发 1945 B → 351 B）。实测比逐 tick 全量省 66% 带宽。</p>
+      </div>
+      <div class="feat reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M5 20L19 4.5" stroke-dasharray="2.5 2.5"/></svg></div>
+        <h3>迷雾残影</h3>
+        <p>敌方建筑走出视野后<strong>冻结于最后所见</strong>：残影期间状态逐位冻结——雾中被拆掉半血，你看到的还是满血。残影必须"确在雾中"且逐位等于最后一次实见，由 ViewAudit 从下行流自建基准对账。</p>
+      </div>
+      <div class="feat reveal" style="--d:.07s">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8.5 4.5L12 12 3.5 7.5z"/><path d="M4.5 12.2L12 16.2l7.5-4"/><path d="M4.5 16.4L12 20.4l7.5-4"/></svg></div>
+        <h3>纯 Rust 读格式</h3>
+        <p>MPQ 归档、10 种地图段、SLK 底表到对象修改表的合并全部自己实现，在 DotA 6.83d 真图上验证。<strong>39,424 条技能字段没有一条未识别</strong>，全部走通元数据链。</p>
+      </div>
+      <div class="feat reveal" style="--d:.14s">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 9h17M8.5 5v0M8.5 14.5l2.5 2 3-4.5 2.5 3"/></svg></div>
+        <h3>录像即命令流</h3>
+        <p>录像不是逐帧画面，是<strong>命令流 + 哈希检查点</strong>：55 秒对局只有 3954 字节（3.6 B/tick）。FNV-1a 覆盖全文件，改一字节即拒；重放分叉时精确报出 tick。</p>
+      </div>
     </div>
   </div>
 </section>
@@ -302,89 +532,134 @@
 <section class="alt">
   <div class="wrap">
     <div class="stats">
-      <div class="stat"><b>66%</b><span>增量快照比逐 tick 全量省下的带宽</span></div>
-      <div class="stat"><b>~8 kbps</b><span>每个玩家的下行带宽（目标是 64 kbps 以内）</span></div>
-      <div class="stat"><b>16 µs</b><span>3v3 对局中每个 tick 的模拟耗时</span></div>
-      <div class="stat"><b>0</b><span>泄漏自检失败的快照数（每局 6600 份全部复核）</span></div>
+      <div class="stat reveal"><b><span class="cnt" data-count="66">0</span><em>%</em></b><span>增量快照比逐 tick 全量省下的带宽</span></div>
+      <div class="stat reveal" style="--d:.07s"><b><em>~</em><span class="cnt" data-count="8">0</span> <em>kbps</em></b><span>每个玩家的下行带宽（目标 64 kbps 以内）</span></div>
+      <div class="stat reveal" style="--d:.14s"><b><span class="cnt" data-count="16">0</span> <em>µs</em></b><span>3v3 对局中每个 tick 的模拟耗时</span></div>
+      <div class="stat reveal" style="--d:.21s"><b><span class="cnt" data-count="3.6" data-dec="1">0</span> <em>B</em></b><span>录像每 tick 平均体积（命令流而非画面）</span></div>
     </div>
   </div>
 </section>
 
 <section id="arch">
   <div class="wrap">
-    <div class="eyebrow">Architecture</div>
-    <h2>Crate 划分</h2>
-    <p class="sub">从读取资产到联网对局，按 crate 分层。模拟核心只依赖数据层，不碰渲染和网络。</p>
+    <div class="eyebrow reveal">03 · Architecture</div>
+    <h2 class="reveal" style="--d:.05s">Crate 划分</h2>
+    <p class="sub reveal" style="--d:.1s">从读取资产到联网对局，按 crate 分层。模拟核心只依赖数据层，不碰渲染和网络；渲染层无 GPU 依赖，CI 里就能断言画面。</p>
     <div class="pipeline">
-      <div class="lane"><div class="lane-label">资产与格式</div>
+      <div class="lane reveal"><div class="lane-label">资产与格式</div>
         <div class="chips">
-          <span class="chip done">w3mpq<small>MPQ 归档</small></span><span class="arrow">→</span>
-          <span class="chip done">w3formats<small>地图段 · SLK</small></span><span class="arrow">→</span>
-          <span class="chip done">w3map<small>整图装载</small></span><span class="arrow">→</span>
-          <span class="chip done">w3objdata<small>对象数据合并</small></span>
+          <span class="chip done"><i></i><span class="txt">w3mpq<small>MPQ 归档</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3formats<small>地图段 · SLK</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3map<small>整图装载</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3objdata<small>对象数据合并</small></span></span>
         </div>
       </div>
-      <div class="lane"><div class="lane-label">脚本</div>
+      <div class="lane reveal" style="--d:.05s"><div class="lane-label">模拟与服务</div>
         <div class="chips">
-          <span class="chip todo">w3jass<small>JASS 编译器</small></span><span class="arrow">→</span>
-          <span class="chip todo">w3jassvm<small>虚拟机 · native</small></span>
+          <span class="chip done"><i></i><span class="txt">w3sim<small>确定性模拟</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3server<small>会话 · 迷雾过滤</small></span></span><span class="arrow">↔</span>
+          <span class="chip done"><i></i><span class="txt">w3proto<small>线格式</small></span></span><span class="arrow">↔</span>
+          <span class="chip done"><i></i><span class="txt">w3net<small>TCP 传输</small></span></span>
         </div>
       </div>
-      <div class="lane"><div class="lane-label">模拟与服务</div>
+      <div class="lane reveal" style="--d:.1s"><div class="lane-label">录像与渲染</div>
         <div class="chips">
-          <span class="chip wip">w3sim<small>确定性模拟</small></span><span class="arrow">→</span>
-          <span class="chip wip">w3server<small>会话 · 迷雾过滤</small></span><span class="arrow">↔</span>
-          <span class="chip done">w3proto<small>线格式</small></span><span class="arrow">↔</span>
-          <span class="chip done">w3net<small>TCP 传输</small></span>
+          <span class="chip done"><i></i><span class="txt">w3replay<small>命令流录像</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3render<small>Bevy 上屏 · 软光栅</small></span></span>
         </div>
       </div>
-      <div class="lane"><div class="lane-label">客户端与工具</div>
+      <div class="lane reveal" style="--d:.15s"><div class="lane-label">脚本<small>下一站</small></div>
         <div class="chips">
-          <span class="chip todo">w3game<small>Bevy 客户端</small></span>
-          <span class="chip done">w3cli<small>命令行工具</small></span>
+          <span class="chip todo"><i></i><span class="txt">w3jass<small>JASS 编译器</small></span></span><span class="arrow">→</span>
+          <span class="chip todo"><i></i><span class="txt">w3jassvm<small>虚拟机 · native</small></span></span>
+        </div>
+      </div>
+      <div class="lane reveal" style="--d:.2s"><div class="lane-label">工具</div>
+        <div class="chips">
+          <span class="chip done"><i></i><span class="txt">w3cli<small>命令行入口</small></span></span>
         </div>
       </div>
     </div>
-    <div class="pipe-legend"><span class="l-done">已完成</span><span class="l-wip">进行中</span><span class="l-todo">计划中</span></div>
+    <div class="pipe-legend reveal" style="--d:.2s"><span class="l-done">已完成</span><span class="l-wip">进行中</span><span class="l-todo">计划中</span></div>
   </div>
 </section>
 
 <section id="roadmap" class="alt">
   <div class="wrap">
-    <div class="eyebrow">Roadmap</div>
-    <h2>路线图</h2>
-    <p class="sub">每个里程碑都有可以验收的完成标准。M5 是北极星：10 名玩家加观察位，在 war3rs 上打完一整局 DotA 6.83d。</p>
+    <div class="eyebrow reveal">04 · Roadmap</div>
+    <h2 class="reveal" style="--d:.05s">路线图</h2>
+    <p class="sub reveal" style="--d:.1s">每个里程碑都有可以验收的完成标准。M5 是北极星：10 名玩家加观察位，在 war3rs 上打完一整局 DotA 6.83d。</p>
     <div class="roadmap">
-      <div class="ms done"><h3>M0 · 骨架 <span class="badge done">已完成</span></h3><p>纯 Rust 实现的 MPQ 读取加命令行工具，从 DotA 6.83d 真图中提取出 13 个数据段。</p></div>
-      <div class="ms"><h3>M1 · 资产链 <span class="badge todo">计划中</span></h3><p>BLP 贴图、MDX 模型、地形渲染，做成单机地图查看器。</p></div>
-      <div class="ms done"><h3>M2 · 全格式 <span class="badge done">已完成</span></h3><p>10 种地图段解析、整图装载、俯视图渲染、SLK 四档级联加对象修改表合并。</p></div>
-      <div class="ms wip"><h3>M3 · C/S 骨架 <span class="badge wip">进行中</span></h3><p>线格式、确定性模拟、迷雾过滤、TCP 传输、增量快照都已完成，泄漏测试全绿。还差迷雾残影、录像落盘，以及两个 Bevy 真客户端连上同一台服务器打完一局。</p></div>
-      <div class="ms"><h3>M4 · JASS <span class="badge todo">计划中</span></h3><p>JASS 编译器、虚拟机和核心 native。DotA 的单位、物品全部由脚本生成，所以这是能载入 6.83d、完成模式选择和出兵的前提。</p></div>
-      <div class="ms"><h3>M5 · DotA 可玩 <span class="badge star">★ 北极星</span></h3><p>技能、buff、物品、幻象、伤害类型的完整语义，加上真视迷雾和寻路挤位的精确复刻。完成标准：10 人加观察位打完一局，命令延迟不超过 150 ms。</p></div>
-      <div class="ms"><h3>M6 · 运营面 <span class="badge todo">计划中</span></h3><p>断线重连、观战延迟流、录像库批量回归、desync 排查工具。</p></div>
-      <div class="ms"><h3>M7 · 生态 <span class="badge todo">可选</span></h3><p>其他地图的 native 补全、对战模式、fdf UI、Lua、大厅与多局托管。</p></div>
+      <div class="ms done reveal">
+        <div class="ms-top"><span class="ms-num">M0</span><span class="badge done">已完成</span></div>
+        <h3>骨架</h3>
+        <p>纯 Rust 实现的 MPQ 读取加命令行工具，从 DotA 6.83d 真图中提取出 13 个数据段。</p>
+      </div>
+      <div class="ms reveal" style="--d:.06s">
+        <div class="ms-top"><span class="ms-num">M1</span><span class="badge todo">计划中</span></div>
+        <h3>资产链</h3>
+        <p>BLP 贴图、MDX 模型与 3D 渲染。俯视图渲染（<code>map render</code>）与地形烘焙（<code>bake</code>）已提前可用，3D 部分按需补。</p>
+      </div>
+      <div class="ms done reveal" style="--d:.12s">
+        <div class="ms-top"><span class="ms-num">M2</span><span class="badge done">已完成</span></div>
+        <h3>全格式</h3>
+        <p>10 种地图段解析、整图装载、俯视图渲染、SLK 四档级联加对象修改表合并，DotA 39,424 条技能字段 0 条未知。</p>
+      </div>
+      <div class="ms done reveal" style="--d:.18s">
+        <div class="ms-top"><span class="ms-num">M3</span><span class="badge done">收官</span></div>
+        <h3>C/S 骨架</h3>
+        <p>线格式、确定性模拟、迷雾过滤与残影、增量快照、录像落盘、渲染与输入<strong>全部打通</strong>；6 个真客户端真 TCP 打完整局，同队视图逐帧一致。余下：隐身/真视、美术资源。</p>
+      </div>
+      <div class="ms wip reveal">
+        <div class="ms-top"><span class="ms-num">M4</span><span class="badge wip">进行中</span></div>
+        <h3>JASS</h3>
+        <p>编译器、虚拟机与核心 native。DotA 的单位、物品全部由脚本生成（归档里没有单位段），这是载入真图、出兵的前提。</p>
+      </div>
+      <div class="ms star reveal" style="--d:.06s">
+        <div class="ms-top"><span class="ms-num">M5</span><span class="badge star">★ 北极星</span></div>
+        <h3>DotA 可玩</h3>
+        <p>技能、buff、物品、伤害类型的完整语义，真视迷雾与寻路挤位的精确复刻。标准：10 人加观察位打完一局，延迟 ≤ 150 ms。</p>
+      </div>
+      <div class="ms reveal" style="--d:.12s">
+        <div class="ms-top"><span class="ms-num">M6</span><span class="badge todo">计划中</span></div>
+        <h3>运营面</h3>
+        <p>断线重连、观战延迟流、录像库批量回归、desync 排查工具。</p>
+      </div>
+      <div class="ms reveal" style="--d:.18s">
+        <div class="ms-top"><span class="ms-num">M7</span><span class="badge todo">可选</span></div>
+        <h3>生态</h3>
+        <p>其他地图的 native 补全、对战模式、fdf UI、Lua、大厅与多局托管。</p>
+      </div>
     </div>
   </div>
 </section>
 
 <section id="start">
   <div class="wrap">
-    <div class="eyebrow">Quick Start</div>
-    <h2>快速开始</h2>
-    <p class="sub">需要 Rust 稳定版工具链。下面的命令不需要任何游戏资产就能运行。</p>
-    <div class="term">
-      <div class="term-bar"><i></i><i></i><i></i></div>
+    <div class="eyebrow reveal">05 · Quick Start</div>
+    <h2 class="reveal" style="--d:.05s">快速开始</h2>
+    <p class="sub reveal" style="--d:.1s">需要 Rust 稳定版工具链。下面的命令不需要任何游戏资产就能运行。</p>
+    <div class="term reveal" style="--d:.1s">
+      <div class="term-head">
+        <div class="term-dots"><i></i><i></i><i></i></div>
+        <span class="term-name">bash — war3rs</span>
+        <button class="copy-btn" id="copy-cmd" type="button">复制命令</button>
+      </div>
 <pre><span class="c"># 克隆并跑全部测试（含泄漏测试三件套）</span>
 <span class="p">$ </span>git clone https://github.com/more-strive/war3rs.git &amp;&amp; cd war3rs
-<span class="p">$ </span>cargo test --workspace
+<span class="p">$ </span>cargo test <span class="f">--workspace</span>
 
-<span class="c"># 无头对局：机器人 3v3 打完一局，每帧都做迷雾泄漏自检</span>
-<span class="p">$ </span>cargo run -p w3cli -- sim
+<span class="c"># 无头对局：机器人 3v3 打完一局，迷雾泄漏逐帧自检，顺手落盘录像</span>
+<span class="p">$ </span>cargo run -p w3cli -- sim <span class="f">--save-replay</span> <span class="s">out.w3r</span>
 
-<span class="c"># 启动服务端：20Hz 推送迷雾过滤后的增量帧</span>
-<span class="p">$ </span>cargo run -p w3cli -- serve --addr 127.0.0.1:7777</pre>
+<span class="c"># 校验录像：在全新世界重放，逐检查点比哈希，分叉即报 tick</span>
+<span class="p">$ </span>cargo run -p w3cli -- replay <span class="s">out.w3r</span>
+
+<span class="c"># 联网对局：先起 20Hz 权威服务器（唯一持有世界），再连客户端</span>
+<span class="p">$ </span>cargo run -p w3cli -- serve <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span>
+<span class="p">$ </span>cargo run -p w3cli -- client <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span> <span class="f">--name</span> <span class="s">甲</span></pre>
     </div>
-    <p class="note">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rs#readme">README</a>。</p>
+    <p class="note reveal" style="--d:.15s">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rs#readme">README</a>。</p>
   </div>
 </section>
 
@@ -394,6 +669,442 @@
     <p><a href="https://github.com/more-strive/war3rs">GitHub</a> · 用 Rust 构建</p>
   </div>
 </footer>
+
+<script>
+(function () {
+  'use strict';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ===== 进场动效 ===== */
+  var revealEls = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); rio.unobserve(en.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function (el) { rio.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  /* ===== 数字滚动 ===== */
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function runCounter(el) {
+    var to = parseFloat(el.getAttribute('data-count') || '0');
+    var from = parseFloat(el.getAttribute('data-from') || '0');
+    var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
+    function render(v) {
+      el.textContent = dec > 0 ? v.toFixed(dec) : String(Math.round(v));
+    }
+    if (reduceMotion || to === from) { render(to); return; }
+    var t0 = performance.now(), dur = 1500;
+    (function tick(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      render(from + (to - from) * easeOut(p));
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  var cntEls = document.querySelectorAll('.cnt');
+  if ('IntersectionObserver' in window) {
+    var cio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { cio.unobserve(en.target); runCounter(en.target); }
+      });
+    }, { threshold: 0.6 });
+    cntEls.forEach(function (el) { cio.observe(el); });
+  } else {
+    cntEls.forEach(runCounter);
+  }
+
+  /* ===== 导航：滚动状态 + 进度条 + 高亮当前段 ===== */
+  var nav = document.getElementById('nav');
+  var progress = document.getElementById('progress');
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var s = window.scrollY || document.documentElement.scrollTop;
+      nav.classList.toggle('scrolled', s > 10);
+      var h = document.documentElement;
+      var max = h.scrollHeight - h.clientHeight;
+      progress.style.width = (max > 0 ? (s / max) * 100 : 0) + '%';
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('nav ul a'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section[id]'));
+  if ('IntersectionObserver' in window) {
+    var sio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var id = '#' + en.target.id;
+        navLinks.forEach(function (l) { l.classList.toggle('active', l.getAttribute('href') === id); });
+      });
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    sections.forEach(function (s) { sio.observe(s); });
+  }
+
+  /* ===== 复制命令 ===== */
+  var copyBtn = document.getElementById('copy-cmd');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var text = 'git clone https://github.com/more-strive/war3rs.git && cd war3rs\n' +
+        'cargo test --workspace\n\n' +
+        'cargo run -p w3cli -- sim --save-replay out.w3r\n\n' +
+        'cargo run -p w3cli -- replay out.w3r\n\n' +
+        'cargo run -p w3cli -- serve --addr 127.0.0.1:7777\n' +
+        'cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲\n';
+      function done() {
+        copyBtn.textContent = '已复制 ✓';
+        copyBtn.classList.add('ok');
+        setTimeout(function () { copyBtn.textContent = '复制命令'; copyBtn.classList.remove('ok'); }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta); done();
+      }
+    });
+  }
+
+  /* ===== 首屏迷雾演示 ===== */
+  var canvas = document.getElementById('fog-canvas');
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  var fogCv = document.createElement('canvas');
+  var fx = fogCv.getContext('2d');
+  var visEl = document.getElementById('hud-vis');
+  var rateEl = document.getElementById('hud-rate');
+  var leakEl = document.getElementById('hud-leak');
+
+  var W = 460, H = 300;
+  function resize() {
+    var rect = canvas.getBoundingClientRect();
+    if (rect.width < 2) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width; H = rect.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    fogCv.width = canvas.width; fogCv.height = canvas.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(canvas);
+  else window.addEventListener('resize', resize);
+  resize();
+
+  /* —— 场景：DotA 风格俯视（手绘几何，零资产）—— */
+  var LANE_TOP = [[0.13, 0.80], [0.105, 0.36], [0.16, 0.12], [0.48, 0.085], [0.84, 0.12], [0.875, 0.16]];
+  var LANE_MID = [[0.15, 0.85], [0.50, 0.50], [0.85, 0.15]];
+  var LANE_BOT = [[0.15, 0.87], [0.50, 0.915], [0.84, 0.88], [0.885, 0.82], [0.875, 0.18]];
+  var RIVER = [[0.05, 0.09], [0.30, 0.27], [0.50, 0.50], [0.71, 0.70], [0.95, 0.92]];
+
+  var allies = [
+    { rx: 0.22, ry: 0.78, hero: true, label: '你', wp: [[0.20, 0.80], [0.40, 0.60]], wi: 1, speed: 0.045, r: 9 },
+    { rx: 0.12, ry: 0.55, label: 'CM', wp: [[0.13, 0.72], [0.105, 0.36], [0.16, 0.14], [0.42, 0.10]], wi: 1, speed: 0.038, r: 7.5 },
+    { rx: 0.30, ry: 0.90, label: 'THD', wp: [[0.18, 0.88], [0.50, 0.91], [0.80, 0.88], [0.87, 0.66]], wi: 1, speed: 0.036, r: 7.5 }
+  ];
+  var enemies = [
+    { rx: 0.62, ry: 0.38, label: 'SF', wp: [[0.63, 0.37], [0.47, 0.53]], wi: 1, speed: 0.042, r: 7.5 },
+    { rx: 0.55, ry: 0.12, label: 'AXE', wp: [[0.55, 0.115], [0.26, 0.115]], wi: 1, speed: 0.036, r: 7.5 },
+    { rx: 0.80, ry: 0.62, label: 'POM', wp: [[0.84, 0.62], [0.52, 0.88]], wi: 1, speed: 0.036, r: 7.5 },
+    { rx: 0.68, ry: 0.30, label: 'LN', wp: [[0.66, 0.30], [0.74, 0.40], [0.63, 0.38]], wi: 1, speed: 0.030, r: 7.5 },
+    { rx: 0.28, ry: 0.66, label: 'NS', wp: [[0.30, 0.66], [0.23, 0.75], [0.35, 0.76]], wi: 1, speed: 0.028, r: 7.5 },
+    { rx: 0.72, ry: 0.26, label: 'WK', wp: [[0.70, 0.28], [0.58, 0.20], [0.76, 0.44]], wi: 1, speed: 0.030, r: 7.5 },
+    { rx: 0.315, ry: 0.265, label: 'ROS', wp: [[0.315, 0.265], [0.345, 0.305], [0.285, 0.245]], wi: 1, speed: 0.012, r: 9, roshan: true }
+  ].map(function (e) { e.ghost = null; return e; });
+  var buildings = [
+    { rx: 0.115, ry: 0.865, s: 17, own: true },
+    { rx: 0.105, ry: 0.74, s: 9, own: true },
+    { rx: 0.245, ry: 0.895, s: 9, own: true },
+    { rx: 0.885, ry: 0.135, s: 17, own: false },
+    { rx: 0.635, ry: 0.365, s: 9, own: false },
+    { rx: 0.565, ry: 0.115, s: 9, own: false },
+    { rx: 0.865, ry: 0.56, s: 9, own: false },
+    { rx: 0.845, ry: 0.28, s: 9, own: false }
+  ].map(function (b) { b.seen = false; return b; });
+  var trees = [
+    [0.22, 0.60], [0.29, 0.70], [0.35, 0.80], [0.63, 0.22], [0.70, 0.31], [0.76, 0.40],
+    [0.20, 0.46], [0.80, 0.54], [0.38, 0.86], [0.62, 0.14], [0.27, 0.32], [0.73, 0.68],
+    [0.44, 0.30], [0.56, 0.74], [0.33, 0.50], [0.67, 0.50]
+  ];
+
+  /* 官方小地图（war3mapMap.blp）存储方向即玩家视角：天辉左下、夜魇右上，河道左上→右下，无需变换 */
+
+  /* 可选：真实地形底图（本地 bake 生成；加载失败即回退手绘） */
+  var bgImg = null;
+  (function () {
+    var im = new Image();
+    im.onload = function () { bgImg = im; };
+    im.src = 'assets/dota-terrain.png';
+  })();
+
+  function drawToken(x, y, r, ring, label, labelColor, glow) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6);
+    g.addColorStop(0, glow);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#0d1320';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = ring;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = labelColor;
+    ctx.font = '700 ' + Math.max(6.5, r - 1.5) + 'px Consolas, "Segoe UI", "Microsoft YaHei", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, y + 0.5);
+  }
+
+  var mouse = null;
+  canvas.addEventListener('pointermove', function (e) {
+    var rect = canvas.getBoundingClientRect();
+    mouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  });
+  canvas.addEventListener('pointerdown', function (e) {
+    var rect = canvas.getBoundingClientRect();
+    mouse = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  });
+  canvas.addEventListener('pointerleave', function () { mouse = null; });
+
+  function allyR(a) { return Math.min(W, H) * (a.hero ? 0.34 : 0.26); }
+  function isVisible(e) {
+    for (var i = 0; i < allies.length; i++) {
+      var a = allies[i];
+      var dx = (a.rx - e.rx) * W, dy = (a.ry - e.ry) * H;
+      if (dx * dx + dy * dy < allyR(a) * allyR(a)) return true;
+    }
+    return false;
+  }
+  function moveWaypoint(u, dt) {
+    var t = u.wp[u.wi];
+    var dx = t[0] - u.rx, dy = t[1] - u.ry;
+    var d = Math.hypot(dx, dy);
+    if (d < 0.02) { u.wi = (u.wi + 1) % u.wp.length; return; }
+    u.rx += (dx / d) * u.speed * dt;
+    u.ry += (dy / d) * u.speed * dt;
+  }
+  function step(dt, now) {
+    var hero = allies[0];
+    if (mouse) {
+      var k = Math.min(1, 3.5 * dt);
+      hero.rx += (mouse.x / W - hero.rx) * k;
+      hero.ry += (mouse.y / H - hero.ry) * k;
+    } else {
+      moveWaypoint(hero, dt);
+    }
+    for (var i = 1; i < allies.length; i++) moveWaypoint(allies[i], dt);
+    enemies.forEach(function (e) {
+      moveWaypoint(e, dt);
+      if (isVisible(e)) e.ghost = { rx: e.rx, ry: e.ry, t: now };
+    });
+    buildings.forEach(function (b) {
+      if (isVisible(b)) b.seen = true;
+    });
+  }
+
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
+    /* 底图：真实烘焙图（可选）或手绘 DotA 俯视 */
+    if (bgImg && bgImg.naturalWidth) {
+      var bs = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
+      var bw = bgImg.naturalWidth * bs, bh = bgImg.naturalHeight * bs;
+      ctx.drawImage(bgImg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+      ctx.fillStyle = 'rgba(6, 10, 17, 0.55)';
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#0a0f19';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(36, 48, 72, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var x = 26; x < W; x += 26) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+      for (var y = 26; y < H; y += 26) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+      ctx.stroke();
+      /* 三路 */
+      [LANE_TOP, LANE_MID, LANE_BOT].forEach(function (lane) {
+        ctx.strokeStyle = 'rgba(148, 170, 210, 0.07)';
+        ctx.lineWidth = 10;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        lane.forEach(function (p, i) {
+          if (i === 0) ctx.moveTo(p[0] * W, p[1] * H); else ctx.lineTo(p[0] * W, p[1] * H);
+        });
+        ctx.stroke();
+      });
+      /* 河道（对角） */
+      ctx.strokeStyle = 'rgba(43, 78, 112, 0.6)';
+      ctx.lineWidth = 13;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      RIVER.forEach(function (p, i) {
+        if (i === 0) ctx.moveTo(p[0] * W, p[1] * H); else ctx.lineTo(p[0] * W, p[1] * H);
+      });
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(70, 130, 180, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      /* Roshan 坑 */
+      ctx.strokeStyle = 'rgba(120, 110, 95, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0.315 * W, 0.265 * H, 11, 0, 7); ctx.stroke();
+      /* 树木 */
+      ctx.fillStyle = 'rgba(46, 66, 52, 0.9)';
+      trees.forEach(function (t) {
+        var tx = t[0] * W, ty = t[1] * H;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - 4.5);
+        ctx.lineTo(tx + 4, ty + 3);
+        ctx.lineTo(tx - 4, ty + 3);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+    /* 建筑：己方常显，敌方视野内亮显、出视野冻结为残影、从未照亮则不画 */
+    buildings.forEach(function (b) {
+      var bx = b.rx * W, by = b.ry * H, s = b.s;
+      var vis = b.own || isVisible(b);
+      if (b.own) {
+        ctx.fillStyle = 'rgba(70, 208, 185, 0.16)';
+        ctx.strokeStyle = 'rgba(70, 208, 185, 0.8)';
+        ctx.setLineDash([]);
+      } else if (vis) {
+        ctx.fillStyle = 'rgba(239, 106, 96, 0.16)';
+        ctx.strokeStyle = 'rgba(239, 106, 96, 0.85)';
+        ctx.setLineDash([]);
+      } else if (b.seen) {
+        ctx.fillStyle = 'rgba(120, 128, 142, 0.07)';
+        ctx.strokeStyle = 'rgba(140, 148, 164, 0.55)';
+        ctx.setLineDash([4, 3]);
+      } else {
+        return; /* 从未照亮过的敌方建筑：不画——这就是"没收到" */
+      }
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.rect(bx - s / 2, by - s / 2, s, s);
+      ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      if (s > 12) {
+        ctx.beginPath();
+        ctx.moveTo(bx - s / 2 + 3, by - s / 2 + 3);
+        ctx.lineTo(bx + s / 2 - 3, by + s / 2 - 3);
+        ctx.moveTo(bx + s / 2 - 3, by - s / 2 + 3);
+        ctx.lineTo(bx - s / 2 + 3, by + s / 2 - 3);
+        ctx.stroke();
+      }
+    });
+    /* 敌人：可见画实况，否则画残影 */
+    enemies.forEach(function (e) {
+      var ex = e.rx * W, ey = e.ry * H;
+      if (isVisible(e)) {
+        drawToken(ex, ey, e.r,
+          e.roshan ? 'rgba(224, 161, 94, 0.95)' : 'rgba(239, 106, 96, 0.95)',
+          e.label, '#ffd9d5',
+          e.roshan ? 'rgba(224, 161, 94, 0.45)' : 'rgba(239, 106, 96, 0.45)');
+      } else if (e.ghost && now - e.ghost.t < 5000) {
+        var a = 1 - (now - e.ghost.t) / 5000;
+        var gx = e.ghost.rx * W, gy = e.ghost.ry * H;
+        ctx.textBaseline = 'alphabetic';
+        ctx.strokeStyle = 'rgba(239, 106, 96, ' + (0.55 * a).toFixed(3) + ')';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(gx, gy, e.r, 0, 7); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(239, 106, 96, ' + (0.7 * a).toFixed(3) + ')';
+        ctx.font = '600 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('?', gx, gy - e.r - 4);
+      }
+    });
+    /* 迷雾：暗层 + 视野挖洞 */
+    fx.clearRect(0, 0, W, H);
+    fx.fillStyle = 'rgba(4, 7, 13, 0.87)';
+    fx.fillRect(0, 0, W, H);
+    fx.globalCompositeOperation = 'destination-out';
+    allies.forEach(function (al) {
+      var R = allyR(al), ax = al.rx * W, ay = al.ry * H;
+      var grad = fx.createRadialGradient(ax, ay, R * 0.3, ax, ay, R);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      fx.fillStyle = grad;
+      fx.beginPath(); fx.arc(ax, ay, R, 0, 7); fx.fill();
+    });
+    fx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(fogCv, 0, 0, W, H);
+    /* 己方英雄与视野环 */
+    allies.forEach(function (al) {
+      var ax = al.rx * W, ay = al.ry * H, R = allyR(al);
+      ctx.strokeStyle = al.hero ? 'rgba(238, 181, 79, 0.4)' : 'rgba(70, 208, 185, 0.3)';
+      ctx.setLineDash([5, 6]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(ax, ay, R, 0, 7); ctx.stroke();
+      ctx.setLineDash([]);
+      drawToken(ax, ay, al.r,
+        al.hero ? 'rgba(248, 212, 136, 0.95)' : 'rgba(70, 208, 185, 0.95)',
+        al.label, '#eafffb', 'rgba(70, 208, 185, 0.5)');
+      if (al.hero) {
+        ctx.strokeStyle = 'rgba(248, 212, 136, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(ax, ay, al.r + 3.5, 0, 7); ctx.stroke();
+      }
+    });
+  }
+
+  function updateHud() {
+    var visN = 0, knownB = 0;
+    enemies.forEach(function (e) { if (isVisible(e)) visN++; });
+    buildings.forEach(function (b) { if (b.own || b.seen) knownB++; });
+    if (visEl) visEl.textContent = visN + ' / ' + enemies.length;
+    if (rateEl) rateEl.textContent = '≈ ' + ((allies.length + visN + knownB) * 19) + ' B/tick';
+    if (leakEl) leakEl.textContent = '0 B';
+  }
+
+  var raf = 0, last = 0, lastHud = 0, running = false;
+  function frame(now) {
+    if (!running) return;
+    var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now;
+    step(dt, now);
+    draw(now);
+    if (now - lastHud > 250) { updateHud(); lastHud = now; }
+    raf = requestAnimationFrame(frame);
+  }
+  function start() {
+    if (running || reduceMotion) return;
+    running = true;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); }
+
+  if (reduceMotion) {
+    step(0.5, performance.now());
+    draw(performance.now());
+    updateHud();
+  } else {
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        entries[0].isIntersecting ? start() : stop();
+      }, { threshold: 0.05 }).observe(canvas);
+    } else {
+      start();
+    }
+    document.addEventListener('visibilitychange', function () {
+      document.hidden ? stop() : start();
+    });
+  }
+})();
+</script>
 
 </body>
 </html>
