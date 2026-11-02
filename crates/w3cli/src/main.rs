@@ -34,6 +34,12 @@ enum Command {
         #[arg(long, default_value_t = 60_000)]
         max_ticks: u32,
     },
+    /// 起服务端：TCP 长度前缀传输，20Hz 推送按迷雾过滤的快照（Ctrl-C 退出）
+    Serve {
+        /// 监听地址
+        #[arg(long, default_value = "127.0.0.1:7777")]
+        addr: String,
+    },
     /// 对象数据合并：游戏 SLK 底表 × 地图修改表（需游戏安装目录）
     Objdata {
         /// 游戏安装目录（含 war3.mpq 等）
@@ -146,6 +152,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             MapCmd::ObjData { archive, file, top } => map_objdata(&archive, &file, top),
         },
         Command::Sim { max_ticks } => sim_run(max_ticks),
+        Command::Serve { addr } => w3net::run_blocking(&addr).map_err(Into::into),
         Command::Objdata {
             game,
             map,

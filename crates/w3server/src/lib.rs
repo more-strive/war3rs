@@ -30,7 +30,10 @@ use w3proto::{
     quant, EntityId, EntityKind, EntityState, GameEvent, PlayerId, ServerMsg, Snapshot, Tick,
     TICK_RATE_HZ,
 };
-use w3sim::{def, Kind, Order as SimOrder, SimEvent, World};
+use w3sim::{def, Kind, SimEvent, World};
+
+/// 对外暴露模拟层的指令与错误类型（传输层/工具不必直接依赖 w3sim）
+pub use w3sim::{ApplyError, Order as SimOrder};
 
 /// 不可见实体的 id 脱敏占位（0 不对应任何真实实体：id 从 1 起分配）
 pub const UNKNOWN_ENTITY: EntityId = 0;
@@ -64,6 +67,37 @@ impl std::fmt::Display for Reject {
             Reject::NoSuchPlayer(p) => write!(f, "玩家 {p} 不在对局中"),
             Reject::Sim(e) => write!(f, "模拟层拒绝：{e:?}"),
         }
+    }
+}
+
+/// 线上指令（i16 量化坐标）→ 模拟指令（f32 世界单位）。
+///
+/// **服务器是唯一换算点**：协议层只传量化值，模拟层只认世界坐标，
+/// 两者之间的转换集中在这里，避免量化误差散落到模拟逻辑里
+pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
+    use w3proto::quant;
+    match *o {
+        w3proto::Order::Move { unit, x, y } => SimOrder::Move {
+            unit,
+            x: quant::decode_pos(x),
+            y: quant::decode_pos(y),
+        },
+        w3proto::Order::Attack { unit, target } => SimOrder::Attack { unit, target },
+        w3proto::Order::Stop { unit } => SimOrder::Stop { unit },
+    }
+}
+
+/// 模拟指令 → 线上指令（录像回放、测试与未来观战流用）
+pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
+    use w3proto::quant;
+    match *o {
+        SimOrder::Move { unit, x, y } => w3proto::Order::Move {
+            unit,
+            x: quant::encode_pos(x),
+            y: quant::encode_pos(y),
+        },
+        SimOrder::Attack { unit, target } => w3proto::Order::Attack { unit, target },
+        SimOrder::Stop { unit } => w3proto::Order::Stop { unit },
     }
 }
 
@@ -171,6 +205,19 @@ impl Match {
     /// 该玩家因队列上限被丢弃的快照数（0 = 从未落后）
     pub fn dropped_snapshots(&self, player: PlayerId) -> u64 {
         self.dropped.get(&player).copied().unwrap_or(0)
+    }
+
+    /// 清空该玩家待发积压并重新下发 Welcome。
+    /// 新连接（或未来重连）时用：占位期间攒下的旧快照对新人毫无意义。
+    pub fn reset_outbox(&mut self, player: PlayerId) {
+        if let Some(q) = self.outbox.get_mut(&player) {
+            q.clear();
+            q.push(ServerMsg::Welcome {
+                player,
+                tick_rate: TICK_RATE_HZ,
+            });
+        }
+        self.dropped.remove(&player);
     }
 
     /// 推进一个 tick：模拟 → 生成各玩家的可见性过滤快照 → 入队（终局补发 GameOver）
