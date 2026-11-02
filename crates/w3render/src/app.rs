@@ -109,6 +109,11 @@ struct HudNote;
 #[derive(Resource)]
 struct CircleTex(Handle<Image>);
 
+/// 单位美术句柄表。顺序与 [`Scene::arts`] 的下标一致（同一张 BTreeMap），
+/// setup 里一次建好，之后每帧只按 `Sprite::art` 下标取用
+#[derive(Resource)]
+struct ArtTex(Vec<Handle<Image>>);
+
 /// 生成抗锯齿的白色圆盘。边缘按到圆心的距离做 1px 过渡，
 /// 否则放大后是一圈肉眼可见的锯齿。
 fn circle_image(px: u32) -> Image {
@@ -173,15 +178,36 @@ fn image_from_rgba(t: &TerrainImage) -> Image {
     )
 }
 
+/// 单位贴图（BLP 解码出的 RGBA）→ Bevy Image，同样走 sRGB 直传
+fn image_from_texture(t: &w3formats::blp::Texture) -> Image {
+    Image::new(
+        Extent3d {
+            width: t.width,
+            height: t.height,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        t.rgba.clone(),
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::RENDER_WORLD | RenderAssetUsages::MAIN_WORLD,
+    )
+}
+
 /// 起窗口并阻塞到退出。`frames` 由网络线程喂，`orders` 反向送出。
+/// `art` 是 `(类别, 阵营, 贴图)` 清单——由 CLI 从游戏 MPQ 解出，渲染层本身
+/// 不碰 MPQ（保持它只依赖 w3formats 的分层约束）
 pub fn run(
     cfg: WatchConfig,
     terrain: TerrainImage,
+    art: Vec<(w3proto::EntityKind, u8, w3formats::blp::Texture)>,
     frames: Receiver<ServerMsg>,
     orders: Sender<Vec<Order>>,
 ) {
     let viewport = cfg.viewport;
     let mut renderer = Renderer::from_image(terrain, viewport);
+    for (kind, team, tex) in art {
+        renderer.set_art(kind, team, tex);
+    }
     renderer.hero = Some(cfg.hero);
     renderer.me = Some(cfg.player);
     // 一进游戏就选中自己的英雄：这是 RTS 惯例，也让 HUD 第二行一开就有内容
@@ -267,6 +293,15 @@ fn auto_shot(
 fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonSend<Viewer>) {
     commands.spawn(Camera2d);
     commands.insert_resource(CircleTex(images.add(circle_image(64))));
+    // 单位美术：一次性把美术表转成句柄（顺序即 Scene::arts 的下标序）
+    commands.insert_resource(ArtTex(
+        viewer
+            .renderer
+            .arts()
+            .values()
+            .map(|t| images.add(image_from_texture(t)))
+            .collect(),
+    ));
     // HUD：一行等宽字。用绝对定位贴在左上角，不参与相机变换
     commands.spawn((
         HudLine,
@@ -361,14 +396,11 @@ fn pump_frames(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
     }
     // 提示到期自动消失，免得几秒前的"move (300,900)"被当成当前命令
     const NOTE_LIFE: f32 = 2.5;
-    match &mut viewer.note {
-        Some((_, age)) => {
-            *age += dt;
-            if *age > NOTE_LIFE {
-                viewer.note = None;
-            }
+    if let Some((_, age)) = &mut viewer.note {
+        *age += dt;
+        if *age > NOTE_LIFE {
+            viewer.note = None;
         }
-        None => {}
     }
 }
 
@@ -378,6 +410,7 @@ fn sync_units(
     mut commands: Commands,
     viewer: NonSend<Viewer>,
     circle: Option<Res<CircleTex>>,
+    art: Option<Res<ArtTex>>,
     existing: Query<Entity, With<UnitSprite>>,
 ) {
     for e in &existing {
@@ -388,11 +421,18 @@ fn sync_units(
     // 除以 scale 就是它在世界里该占多大。相机缩放时单位跟着放大，正确。
     let inv = 1.0 / scene.camera.scale.max(1e-4);
     let circle_img = circle.map(|c| c.0.clone());
+    let art_imgs: Option<&[Handle<Image>]> = art.as_deref().map(|a| a.0.as_slice());
 
     for s in &scene.entities {
         // z 用 y 反序：南边（y 小）压住北边，和等距视角的遮挡直觉一致
         let z = -s.world[1] * 0.001;
         let size = s.size_px.max(2.0) * inv;
+        let art_img = s
+            .art
+            .and_then(|i| art_imgs.and_then(|v| v.get(i as usize)).cloned());
+        // 有贴图时色块退成阵营底衬：四周多露出 2 屏幕像素（与光栅化一致），
+        // 满屏图标下"这是谁的兵"仍靠这圈颜色分辨
+        let under = if art_img.is_some() { 4.0 * inv } else { 0.0 };
 
         // 描边：底层放一块略大的同形状，露出 3 屏幕像素的边
         if let Some(oc) = s.outline {
@@ -405,7 +445,7 @@ fn sync_units(
                         Shape::Square => Handle::default(),
                     },
                     color: to_color(oc),
-                    custom_size: Some(Vec2::splat(size + pad)),
+                    custom_size: Some(Vec2::splat(size + pad + under)),
                     ..default()
                 },
                 Transform::from_xyz(s.world[0], s.world[1], z - 0.0001),
@@ -420,11 +460,30 @@ fn sync_units(
                     Shape::Square => Handle::default(),
                 },
                 color: to_color(s.fill),
-                custom_size: Some(Vec2::splat(size)),
+                custom_size: Some(Vec2::splat(size + under)),
                 ..default()
             },
             Transform::from_xyz(s.world[0], s.world[1], z),
         ));
+
+        // 单位美术：贴图压在底衬上。残影不染灰只降不透明度——
+        // 光栅化侧 blit 也是原色 + alpha 0.55，两边逐像素对得上
+        if let Some(img) = art_img {
+            commands.spawn((
+                UnitSprite,
+                Sprite {
+                    image: img,
+                    color: if s.ghost {
+                        to_color_a(color::Rgba::rgb(255, 255, 255), 0.55)
+                    } else {
+                        Color::srgb(1.0, 1.0, 1.0)
+                    },
+                    custom_size: Some(Vec2::splat(size)),
+                    ..default()
+                },
+                Transform::from_xyz(s.world[0], s.world[1], z + 0.0001),
+            ));
+        }
 
         // 血条：与 headless 光栅化用同一套几何（宽 = size 夹到 16..96 屏幕像素，
         // 高 4，间隙 4），否则窗口和截图对比时永远差几个像素，看不出是谁错了
@@ -545,8 +604,8 @@ fn update_hud(
     // 第二行：选中 + 最近一条命令/拒绝。三段各自可缺省，缺省就地省略，
     // 免得 HUD 常驻一串"No selection  |  -  |  sent 0"的噪声
     let mut parts: Vec<String> = Vec::new();
-    match s.selection {
-        Some(id) => match s.entity(id) {
+    if let Some(id) = s.selection {
+        match s.entity(id) {
             Some(sp) => parts.push(format!(
                 "sel #{id} {} {}/{}",
                 kind_name(sp.kind),
@@ -554,8 +613,7 @@ fn update_hud(
                 100
             )),
             None => parts.push(format!("sel #{id} (out of view)")),
-        },
-        None => {}
+        }
     }
     if let Some((note, _)) = &viewer.note {
         parts.push(note.clone());
@@ -641,7 +699,7 @@ fn window_viewport(w: &Window) -> [f32; 2] {
 /// 就会出现"点偏半个屏幕"的经典 bug，而且只在别人的机器上复现。
 fn cursor_screen(w: &Window) -> Option<[f32; 2]> {
     let p = w.cursor_position()?;
-    let k = w.scale_factor() as f32;
+    let k = w.scale_factor();
     Some([p.x * k, p.y * k])
 }
 

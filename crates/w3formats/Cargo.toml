@@ -9,3 +9,4 @@ workspace = true
 
 [dependencies]
 thiserror = "2"
+zune-jpeg = "0.4"

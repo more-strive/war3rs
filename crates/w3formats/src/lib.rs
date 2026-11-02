@@ -8,6 +8,7 @@
 //! 列从左边（西）开始；地块(tile)=128 世界单位，寻路格=32。
 //! 例外：mmp 小地图坐标从**左上角**起（y 向南增长）。
 
+pub mod blp;
 pub mod doo;
 pub mod imp;
 pub mod mmp;

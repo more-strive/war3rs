@@ -13,7 +13,9 @@
 //! 想画一个自己看不见的单位，连查表的地方都没有。
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
+use w3formats::blp::Texture;
 use w3proto::{ClientView, EntityId, EntityKind, GameEvent, PlayerId, Tick};
 
 use crate::camera::{Bounds, Camera};
@@ -69,6 +71,8 @@ pub struct Sprite {
     /// 迷雾残影：走出视野的建筑以"最后所见"冻结显示（压向石灰色、不闪烁）。
     /// 不可点选——它不在战场上了，只在玩家的记忆里
     pub ghost: bool,
+    /// 单位贴图在 [`Scene::arts`] 里的下标；`None` = 没有美术，画色块
+    pub art: Option<u16>,
 }
 
 /// 飘字（伤害/阵亡）。生命周期由 [`Renderer`] 管理。
@@ -111,6 +115,8 @@ pub struct Scene {
     pub terrain: TerrainImage,
     /// 只含视野内的实体，按 id 升序（顺序稳定，出图可做逐像素回归）
     pub entities: Vec<Sprite>,
+    /// 单位贴图表（`Sprite::art` 的下标指向这里）。空 = 全色块
+    pub arts: Vec<Arc<Texture>>,
     pub floats: Vec<FloatText>,
     /// 命令落点标记（最多几条，按产生顺序）
     pub markers: Vec<Marker>,
@@ -211,6 +217,8 @@ pub struct Renderer {
     flash: BTreeMap<EntityId, f32>,
     last_hp: BTreeMap<EntityId, u32>,
     last_tick: Option<Tick>,
+    /// 单位美术：按 (kind, team) 挂贴图（两阵营同图就各挂一份）
+    art: BTreeMap<(EntityKind, u8), Arc<Texture>>,
 }
 
 impl Renderer {
@@ -246,7 +254,20 @@ impl Renderer {
             flash: BTreeMap::new(),
             last_hp: BTreeMap::new(),
             last_tick: None,
+            art: BTreeMap::new(),
         }
+    }
+
+    /// 挂一张单位贴图（解码自 BLP，见 `w3formats::blp`）。
+    /// 挂图后该类实体以贴图绘制，原色块退为阵营底衬；
+    /// 不挂任何贴图时行为与之前完全一致（色块）
+    pub fn set_art(&mut self, kind: EntityKind, team: u8, tex: Texture) {
+        self.art.insert((kind, team), Arc::new(tex));
+    }
+
+    /// 美术表（窗口端把它一次性转成 GPU 句柄；迭代顺序 = [`Scene::arts`] 的下标序）
+    pub fn arts(&self) -> &BTreeMap<(EntityKind, u8), Arc<Texture>> {
+        &self.art
     }
 
     /// 窗口尺寸变化
@@ -374,6 +395,16 @@ impl Renderer {
         // 剔除时外扩半个最大实体，避免边缘单位的描边被切掉一半
         let cull_bounds = view_bounds.inflate(world_size(EntityKind::Ancient) * 0.5);
 
+        // 美术表：BTreeMap 按 (kind, team) 有序 → 下标帧间稳定，
+        // 渲染端拿 Sprite::art 对 Scene::arts 取图即可
+        let arts: Vec<Arc<Texture>> = self.art.values().cloned().collect();
+        let art_ix: BTreeMap<(EntityKind, u8), u16> = self
+            .art
+            .keys()
+            .enumerate()
+            .map(|(i, k)| (*k, i as u16))
+            .collect();
+
         let mut entities = Vec::with_capacity(view.entities.len());
         let mut culled = 0usize;
         let mut hp_now = BTreeMap::new();
@@ -428,6 +459,7 @@ impl Renderer {
                 flash,
                 is_self,
                 ghost: e.ghost,
+                art: art_ix.get(&(e.kind, e.team)).copied(),
             });
         }
         self.last_hp = hp_now;
@@ -465,6 +497,7 @@ impl Renderer {
             viewport: self.viewport,
             terrain: self.terrain.clone(),
             entities,
+            arts,
             floats,
             markers,
             selection: self.selection,
@@ -753,6 +786,42 @@ mod tests {
         assert_eq!(s.entity(3).unwrap().flash, 0.0);
         // 点在残影正中也选不中
         assert_eq!(s.pick(ghost.screen), None);
+    }
+
+    #[test]
+    fn art_table_maps_kinds_to_stable_indices() {
+        let mut r = renderer();
+        // 乱序塞入，BTreeMap 落位后下标仍按 (kind, team) 有序
+        r.set_art(EntityKind::Melee, 1, art_tex(1));
+        r.set_art(EntityKind::Ancient, 1, art_tex(2));
+        r.set_art(EntityKind::Hero, 0, art_tex(3));
+        let v = view_with(
+            10,
+            vec![
+                ent(3, EntityKind::Hero, 0, 2048, 2048, 100),
+                ent(5, EntityKind::Melee, 1, 2100, 2100, 100),
+                ent(7, EntityKind::Melee, 0, 2000, 2000, 100), // 无美术：英雄方小兵没配图
+            ],
+            vec![],
+        );
+        let s = r.update(&v, 0.0);
+        // (Ancient,1)=0, (Hero,0)=1, (Melee,1)=2 —— 与塞入顺序无关
+        assert_eq!(s.arts.len(), 3);
+        assert_eq!(s.entity(3).unwrap().art, Some(1));
+        assert_eq!(s.entity(5).unwrap().art, Some(2));
+        assert_eq!(s.entity(7).unwrap().art, None, "没配图的单位回退色块");
+        // 索引能取回对应贴图（值 = 贴图灰度标号）
+        let hero_tex = s.entity(3).unwrap().art.unwrap() as usize;
+        assert_eq!(s.arts[hero_tex].rgba[1], 3);
+    }
+
+    /// 2×2 单色贴图，G 通道带标号便于断言
+    fn art_tex(tag: u8) -> w3formats::blp::Texture {
+        w3formats::blp::Texture {
+            width: 2,
+            height: 2,
+            rgba: [255u8, tag, 255, 255].repeat(4),
+        }
     }
 
     #[test]

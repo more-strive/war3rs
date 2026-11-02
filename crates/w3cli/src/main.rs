@@ -100,6 +100,9 @@ enum Command {
         /// 缩放（像素/世界单位；缺省让整张图入画）
         #[arg(long)]
         scale: Option<f32>,
+        /// 游戏安装目录：从 war3.mpq 等抽单位图标做美术（缺省色块）
+        #[arg(long)]
+        art: Option<PathBuf>,
     },
     /// 实时观战：连服务器开窗口看对局（需 --features window，先起 serve）
     #[cfg(feature = "window")]
@@ -127,6 +130,9 @@ enum Command {
         /// 没有人在键盘前时用它验证"点击 → 命令 → 服务器 → 画面"整条链路
         #[arg(long)]
         demo: bool,
+        /// 游戏安装目录：从 war3.mpq 等抽单位图标做美术（缺省色块）
+        #[arg(long)]
+        art: Option<PathBuf>,
     },
     /// 对象数据合并：游戏 SLK 底表 × 地图修改表（需游戏安装目录）
     Objdata {
@@ -258,7 +264,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             width,
             height,
             scale,
-        } => render_run(ticks, every, &out, player, [width, height], scale),
+            art,
+        } => render_run(
+            ticks,
+            every,
+            &out,
+            player,
+            [width, height],
+            scale,
+            art.as_deref(),
+        ),
         #[cfg(feature = "window")]
         Command::Watch {
             addr,
@@ -269,6 +284,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             shot,
             shot_after,
             demo,
+            art,
         } => watch_run(
             &addr,
             &name,
@@ -279,6 +295,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 path: p,
             }),
             demo,
+            art.as_deref(),
         ),
         Command::Serve { addr, replay_dir } => {
             w3net::run_blocking(&addr, replay_dir).map_err(Into::into)
@@ -1442,6 +1459,83 @@ fn arena_terrain(a: &w3sim::arena::Arena) -> w3formats::w3e::Terrain {
     }
 }
 
+/// 一张单位美术：（类别, 阵营) → 解码好的贴图。渲染层只认这个成品
+type UnitArt = (w3proto::EntityKind, u8, w3formats::blp::Texture);
+
+/// 从游戏安装目录抽单位图标（`--art`）。
+///
+/// 归档按游戏加载序级联（后开者覆盖，与 w3objdata 同一套规则）。
+/// 单张缺图只降级不报错——美术是增益不是门槛，`Renderer` 没挂图的
+/// 类别自动回退色块。目录下一个 MPQ 都没有才算用法错误。
+fn load_unit_art(game: &Path) -> Result<Vec<UnitArt>, Box<dyn std::error::Error>> {
+    use w3formats::blp::Blp;
+    use w3mpq::VirtualFileSystem as _;
+    use w3proto::EntityKind;
+
+    const LOAD_ORDER: [&str; 4] = ["war3.mpq", "war3x.mpq", "War3Patch.mpq", "War3xLocal.mpq"];
+    // (类别, 阵营) → 图标。古树/小兵两队同图（阵营靠底衬分），
+    // 英雄各持本族脸：西圣骑士、东恶魔猎手，一眼认出双方主将
+    let want: [(EntityKind, u8, &str); 6] = [
+        (
+            EntityKind::Ancient,
+            0,
+            r"ReplaceableTextures\CommandButtons\BTNTreeOfEternity.blp",
+        ),
+        (
+            EntityKind::Ancient,
+            1,
+            r"ReplaceableTextures\CommandButtons\BTNTreeOfEternity.blp",
+        ),
+        (
+            EntityKind::Melee,
+            0,
+            r"ReplaceableTextures\CommandButtons\BTNFootman.blp",
+        ),
+        (
+            EntityKind::Melee,
+            1,
+            r"ReplaceableTextures\CommandButtons\BTNFootman.blp",
+        ),
+        (
+            EntityKind::Hero,
+            0,
+            r"ReplaceableTextures\CommandButtons\BTNHeroPaladin.blp",
+        ),
+        (
+            EntityKind::Hero,
+            1,
+            r"ReplaceableTextures\CommandButtons\BTNHeroDemonHunter.blp",
+        ),
+    ];
+
+    let mut arcs = Vec::new();
+    for name in LOAD_ORDER {
+        if let Ok(a) = Archive::open(game.join(name)) {
+            arcs.push(a);
+        }
+    }
+    if arcs.is_empty() {
+        return Err(format!("{} 下找不到任何游戏 MPQ（war3.mpq 等）", game.display()).into());
+    }
+
+    let mut out = Vec::new();
+    for (kind, team, path) in want {
+        // 倒序找：级联里最后开的归档优先
+        match arcs.iter().rev().find_map(|a| a.read_file(path).ok()) {
+            Some(bytes) => {
+                let tex = Blp::parse(&bytes)?.decode(0)?;
+                println!(
+                    "美术     : {kind:?} 队{team} ← {path}（{}×{}）",
+                    tex.width, tex.height
+                );
+                out.push((kind, team, tex));
+            }
+            None => eprintln!("美术     : 缺 {path}，{kind:?} 队{team} 回退色块"),
+        }
+    }
+    Ok(out)
+}
+
 /// 无头渲染：跑一局，按 tick 出 PNG 帧。
 ///
 /// 这条路径刻意**不经过网络**（直接 Match → drain → ClientView），
@@ -1454,6 +1548,7 @@ fn render_run(
     player: u8,
     viewport: [u32; 2],
     scale: Option<f32>,
+    art_dir: Option<&Path>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use std::time::Instant;
     use w3server::{bots, Match};
@@ -1473,6 +1568,11 @@ fn render_run(
     r.me = Some(player);
     if let Some(s) = scale {
         r.camera.scale = s.clamp(w3render::Camera::MIN_SCALE, w3render::Camera::MAX_SCALE);
+    }
+    if let Some(dir) = art_dir {
+        for (kind, team, tex) in load_unit_art(dir)? {
+            r.set_art(kind, team, tex);
+        }
     }
     // 开局先对准英雄出生点，否则第一帧是整图缩略图，看不出发生了什么
     if let Some(e) = m.world().entities.iter().find(|e| e.id == hero) {
@@ -1555,6 +1655,7 @@ fn watch_run(
     scale: Option<f32>,
     shot: Option<w3render::app::ShotPlan>,
     demo: bool,
+    art_dir: Option<&Path>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use std::sync::mpsc;
     use std::time::Duration;
@@ -1654,6 +1755,10 @@ fn watch_run(
     );
     println!("操作     : WASD/方向键平移 · 滚轮缩放 · 左键选中 · 右键移动/攻击 · 空格停止 · F 跟随 · Esc 退出");
 
+    let art = match art_dir {
+        Some(dir) => load_unit_art(dir)?,
+        None => Vec::new(),
+    };
     w3render::app::run(
         w3render::app::WatchConfig {
             viewport,
@@ -1666,6 +1771,7 @@ fn watch_run(
             demo,
         },
         img,
+        art,
         frame_rx,
         order_tx,
     );
@@ -1877,4 +1983,64 @@ fn unpack(path: &Path, out: Option<PathBuf>) -> Result<(), Box<dyn std::error::E
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use w3proto::EntityKind;
+
+    /// 真档端到端：MPQ 级联 → BLP 解析 → JPEG 变体解码全通
+    /// （依赖 `testdata/WarcraftIIIFrozenThrone`，缺失时跳过）
+    #[test]
+    fn load_unit_art_from_real_install() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone");
+        if !dir.is_dir() {
+            eprintln!("跳过：缺少 {}", dir.display());
+            return;
+        }
+        let art = load_unit_art(&dir).unwrap();
+        assert_eq!(art.len(), 6, "TFT 安装应集齐 6 张图标");
+        for (kind, team, tex) in &art {
+            assert_eq!(
+                (tex.width, tex.height),
+                (64, 64),
+                "{kind:?} 队{team} 图标尺寸"
+            );
+            assert_eq!(tex.rgba.len(), 64 * 64 * 4);
+            assert!(
+                tex.rgba
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .any(|p| p[..3] != [0, 0, 0]),
+                "{kind:?} 队{team} 解出全黑贴图"
+            );
+        }
+        let tex_of = |k: EntityKind, t: u8| {
+            art.iter()
+                .find(|(kind, team, _)| *kind == k && *team == t)
+                .unwrap()
+                .2
+                .clone()
+        };
+        // 古树/小兵两队同图（阵营靠底衬分），英雄两队异脸
+        assert_eq!(
+            tex_of(EntityKind::Ancient, 0),
+            tex_of(EntityKind::Ancient, 1)
+        );
+        assert_eq!(tex_of(EntityKind::Melee, 0), tex_of(EntityKind::Melee, 1));
+        assert_ne!(tex_of(EntityKind::Hero, 0), tex_of(EntityKind::Hero, 1));
+    }
+
+    /// 一个 MPQ 都没有的目录是用法错误，不悄悄回退
+    #[test]
+    fn load_unit_art_rejects_dir_without_mpq() {
+        let dir = std::env::temp_dir().join(format!("war3rs-art-empty-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let r = load_unit_art(&dir);
+        std::fs::remove_dir(&dir).ok();
+        assert!(r.is_err(), "无 MPQ 目录应报错");
+    }
 }

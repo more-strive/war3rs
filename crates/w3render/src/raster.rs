@@ -140,6 +140,34 @@ impl Raster {
         }
     }
 
+    /// 最近邻采样把一张贴图铺到屏幕方块上（单位美术）。
+    ///
+    /// 不做双线性：图标本身 64px，画到几十像素的 sprite 上，
+    /// 最近邻保住图标的"形"，双线性只会糊成一团；也不做旋转——
+    /// 俯视图 billboard 没有朝向
+    fn blit(&mut self, tex: &w3formats::blp::Texture, cx: f32, cy: f32, side: f32, alpha: f32) {
+        let n = side.round().max(1.0) as i32;
+        let (x0, y0) = (
+            (cx - side * 0.5).round() as i32,
+            (cy - side * 0.5).round() as i32,
+        );
+        let (tw, th) = (tex.width.max(1) as i32, tex.height.max(1) as i32);
+        for dy in 0..n {
+            let v = ((dy as f32 + 0.5) / n as f32 * th as f32) as i32;
+            for dx in 0..n {
+                let u = ((dx as f32 + 0.5) / n as f32 * tw as f32) as i32;
+                let i = ((v.clamp(0, th - 1) * tw + u.clamp(0, tw - 1)) * 4) as usize;
+                let c = Rgba::rgba(
+                    tex.rgba[i],
+                    tex.rgba[i + 1],
+                    tex.rgba[i + 2],
+                    tex.rgba[i + 3],
+                );
+                self.blend(x0 + dx, y0 + dy, c, alpha * c.a as f32 / 255.0);
+            }
+        }
+    }
+
     fn draw_text(&mut self, x: f32, y: f32, text: &str, c: Rgba, alpha: f32) {
         const SCALE: i32 = 2;
         const ADVANCE: i32 = 4 * SCALE; // 3 列字模 + 1 列间距
@@ -197,17 +225,48 @@ impl Raster {
             if scene.selection == Some(s.id) {
                 r.fill_circle(cx, cy + half * 0.30, half * 1.25, SELECT_RING, 0.30);
             }
-            match s.shape {
-                Shape::Square => {
-                    r.fill_rect(cx - half, cy - half, cx + half, cy + half, s.fill, 1.0);
-                    if let Some(oc) = s.outline {
-                        r.stroke_rect(cx - half, cy - half, cx + half, cy + half, oc, 2);
+            // 单位美术：有贴图画贴图，色块退成阵营底衬（外扩 2 px 的一圈）。
+            // 底衬继续用 s.fill——残影压灰、受击闪白这些语义在底衬上照常成立
+            if let Some(tex) = s.art.and_then(|i| scene.arts.get(i as usize)) {
+                match s.shape {
+                    Shape::Square => r.fill_rect(
+                        cx - half - 2.0,
+                        cy - half - 2.0,
+                        cx + half + 2.0,
+                        cy + half + 2.0,
+                        s.fill,
+                        1.0,
+                    ),
+                    Shape::Circle => r.fill_circle(cx, cy, half + 2.0, s.fill, 1.0),
+                }
+                if let Some(oc) = s.outline {
+                    match s.shape {
+                        Shape::Square => r.stroke_rect(
+                            cx - half - 2.0,
+                            cy - half - 2.0,
+                            cx + half + 2.0,
+                            cy + half + 2.0,
+                            oc,
+                            2,
+                        ),
+                        Shape::Circle => r.stroke_circle(cx, cy, half + 2.0, oc, 2),
                     }
                 }
-                Shape::Circle => {
-                    r.fill_circle(cx, cy, half, s.fill, 1.0);
-                    if let Some(oc) = s.outline {
-                        r.stroke_circle(cx, cy, half, oc, 2);
+                // 残影半透：它在雾里"不在场"，画成记忆的浓度
+                r.blit(tex, cx, cy, s.size_px, if s.ghost { 0.55 } else { 1.0 });
+            } else {
+                match s.shape {
+                    Shape::Square => {
+                        r.fill_rect(cx - half, cy - half, cx + half, cy + half, s.fill, 1.0);
+                        if let Some(oc) = s.outline {
+                            r.stroke_rect(cx - half, cy - half, cx + half, cy + half, oc, 2);
+                        }
+                    }
+                    Shape::Circle => {
+                        r.fill_circle(cx, cy, half, s.fill, 1.0);
+                        if let Some(oc) = s.outline {
+                            r.stroke_circle(cx, cy, half, oc, 2);
+                        }
                     }
                 }
             }
@@ -409,6 +468,39 @@ mod tests {
         let img = Raster::render(&s);
         let got = img.pixel(sprite.screen[0] as u32, sprite.screen[1] as u32);
         assert_eq!(got, sprite.fill, "实体中心像素应是阵营色");
+    }
+
+    #[test]
+    fn unit_art_bilts_over_team_underlay() {
+        let (mut r, v) = setup();
+        // 2×2 贴图：左上角不透明的醒目色，其余全透明。
+        // 取样点选在单位半高的一半处（远离血条、且无论方圆形状都在底衬内）
+        r.set_art(
+            EntityKind::Hero,
+            0,
+            w3formats::blp::Texture {
+                width: 2,
+                height: 2,
+                rgba: vec![240, 30, 200, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            },
+        );
+        let s = r.update(&v, 0.0);
+        let sprite = s.entity(1).unwrap().clone();
+        let (cx, cy) = (sprite.screen[0], sprite.screen[1]);
+        let q = sprite.size_px * 0.25;
+        let img = Raster::render(&s);
+        // 左上象限落在不透明像素上：画的是贴图，不是色块
+        assert_eq!(
+            img.pixel((cx - q) as u32, (cy - q) as u32),
+            Rgba::rgb(240, 30, 200),
+            "贴图不透明处应原样落在画布上"
+        );
+        // 右下象限落在全透明像素上：露出阵营底衬
+        assert_eq!(
+            img.pixel((cx + q) as u32, (cy + q) as u32),
+            sprite.fill,
+            "贴图透明处应露出阵营底衬"
+        );
     }
 
     #[test]
