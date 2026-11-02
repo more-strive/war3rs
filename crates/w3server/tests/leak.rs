@@ -237,39 +237,33 @@ fn canary_hidden_entity_records_absent_from_downlink() {
     }
 }
 
-/// 录像 = 命令流：用录像逐 tick 重放，哈希必须与线上完全一致（自有录像的根基）
+/// 录像 = 命令流：逐 tick 记检查点后重放，每一 tick 的哈希都必须与线上一致。
+/// 这是自有录像的根基，也是"文件格式"层面的验收（不只是内存里的 Vec 对得上）
 #[test]
 fn replay_reproduces_match_exactly() {
     let mut m = Match::new_3v3();
+    m.set_hash_checkpoints(1); // 逐 tick 记账：任何一 tick 跑偏都藏不住
     for p in 0..6u8 {
         m.drain(p);
     }
-    let mut live_hashes = Vec::new();
     while m.world().winner.is_none() {
-        assert!(live_hashes.len() < 40_000);
+        assert!(m.world().tick < 40_000, "对局应在上限内结束");
         for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
             m.submit(p, &[o]);
         }
         m.tick();
-        live_hashes.push(m.world().hash());
     }
-
-    // 重放：fresh world，按生效 tick 应用命令流
-    let replay: Vec<(u32, u8, w3sim::Order)> = m.replay().to_vec();
-    let mut w = w3sim::World::new_single_lane_3v3();
-    let total = live_hashes.len() as u32;
-    for t in 1..=total {
-        for (_, _, o) in replay.iter().filter(|(et, _, _)| *et == t) {
-            w.apply(*o).unwrap();
-        }
-        w.step();
-        assert_eq!(
-            w.hash(),
-            live_hashes[(t - 1) as usize],
-            "tick {t} 录像重放漂移"
-        );
-    }
-    assert_eq!(w.winner, Some(0));
+    let ticks = m.world().tick;
+    let doc = m.replay_doc().expect("完整对局应能导出录像");
+    let pb = doc.play().expect("逐 tick 重放必须完全一致");
+    assert_eq!(pb.tick, ticks);
+    assert_eq!(pb.final_hash, m.world().hash(), "终局哈希必须一致");
+    assert_eq!(pb.winner, m.world().winner);
+    assert_eq!(
+        pb.checkpoints as u32,
+        ticks + 1,
+        "逐 tick 记账：1..=tick 各一个，外加 tick 0 的起点"
+    );
 }
 
 /// 增量帧的线格式自洽：编码 → 解码 → 合并，与直接合并等价

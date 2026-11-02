@@ -8,6 +8,7 @@ members = [
     "crates/w3proto",
     "crates/w3sim",
     "crates/w3server",
+    "crates/w3replay",
     "crates/w3net",
     "crates/w3cli",
 ]

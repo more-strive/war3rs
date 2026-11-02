@@ -478,7 +478,11 @@ impl World {
         Some((j, d2.sqrt() <= range))
     }
 
-    /// 逐 tick 确定性哈希（CI 回归/双实例互校用）
+    /// 逐 tick 确定性哈希（CI 回归/双实例互校/录像回放校验用）
+    ///
+    /// 覆盖面**包含待执行意图**（`goal` / `attack`）：只比位置与血量的话，
+    /// 一条打错目标的命令在下一次挥击前哈希完全相同，录像校验会放过它。
+    /// 新增实体字段时必须同步加进这里，否则"哈希一致"就不再等于"世界一致"。
     pub fn hash(&self) -> u64 {
         let mut h: u64 = 0xcbf29ce484222325; // FNV-1a 64
         let feed = |b: u8, h: &mut u64| {
@@ -509,6 +513,29 @@ impl World {
             }
             for b in e.cooldown.to_le_bytes() {
                 feed(b, &mut h);
+            }
+            // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
+            match e.goal {
+                None => feed(0, &mut h),
+                Some((gx, gy)) => {
+                    feed(1, &mut h);
+                    for b in gx.to_bits().to_le_bytes() {
+                        feed(b, &mut h);
+                    }
+                    for b in gy.to_bits().to_le_bytes() {
+                        feed(b, &mut h);
+                    }
+                }
+            }
+            // attack：同上，None 与 id 0 必须可区分
+            match e.attack {
+                None => feed(0, &mut h),
+                Some(t) => {
+                    feed(1, &mut h);
+                    for b in t.to_le_bytes() {
+                        feed(b, &mut h);
+                    }
+                }
             }
         }
         h
@@ -556,6 +583,35 @@ mod tests {
             w.entities.windows(2).all(|p| p[0].id < p[1].id),
             "实体应按 id 升序"
         );
+    }
+
+    /// 哈希必须覆盖"待执行意图"：命令打错目标时位置与血量暂时不变，
+    /// 若哈希漏掉 attack/goal，录像校验会放过这类分叉
+    #[test]
+    fn hash_covers_pending_intent() {
+        let mut a = World::new_single_lane_3v3();
+        let mut b = World::new_single_lane_3v3();
+        a.apply(Order::Attack {
+            unit: 3,
+            target: 2, // 东古树
+        })
+        .unwrap();
+        b.apply(Order::Attack {
+            unit: 3,
+            target: 4, // 东英雄 —— 与上者位置血量此刻都还没变
+        })
+        .unwrap();
+        // 预置条件：两者位置/血量此刻一致，只有意图不同
+        assert_eq!(a.entities.len(), b.entities.len());
+        assert_ne!(a.hash(), b.hash(), "attack 目标不同，哈希必须不同");
+
+        // None 与 Some(0) 不能撞价
+        let mut c = World::new_single_lane_3v3();
+        let mut d = World::new_single_lane_3v3();
+        c.apply(Order::Stop { unit: 3 }).unwrap();
+        d.entities[2].attack = Some(0);
+        assert_ne!(c.hash(), d.hash(), "None 与 Some(0) 必须可区分");
+        let _ = d.step();
     }
 
     #[test]

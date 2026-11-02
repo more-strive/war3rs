@@ -10,3 +10,4 @@ workspace = true
 [dependencies]
 w3proto = { path = "../w3proto" }
 w3sim = { path = "../w3sim" }
+w3replay = { path = "../w3replay" }

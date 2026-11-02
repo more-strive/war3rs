@@ -347,6 +347,7 @@ dependencies = [
  "w3net",
  "w3objdata",
  "w3proto",
+ "w3replay",
  "w3server",
 ]
 
@@ -380,6 +381,7 @@ version = "0.1.0"
 dependencies = [
  "tokio",
  "w3proto",
+ "w3replay",
  "w3server",
 ]
 
@@ -400,10 +402,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "w3replay"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+ "w3proto",
+ "w3sim",
+]
+
+[[package]]
 name = "w3server"
 version = "0.1.0"
 dependencies = [
  "w3proto",
+ "w3replay",
  "w3sim",
 ]
 

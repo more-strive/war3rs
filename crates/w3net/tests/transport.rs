@@ -279,3 +279,87 @@ async fn six_clients_play_a_full_match_over_tcp() {
     assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64);
     h.abort();
 }
+
+/// ★ 落盘验收：一局真 TCP 对局结束后，服务端写出的录像必须能被读回并精确重放。
+/// 录像里只有命令流，能重放出同一个终局哈希 —— 这等于证明了"网络 → 模拟"这条链路
+/// 没有在传输中被污染（乱序、丢帧、越权都不可能悄悄改变对局结果）。
+#[tokio::test]
+async fn server_writes_a_verifiable_replay() {
+    let dir = std::env::temp_dir().join(format!("w3net-replay-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_replay_dir(&dir);
+    let addr = srv.local_addr().unwrap();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let mut clients: Vec<Client> = Vec::new();
+    for i in 0..SLOT_COUNT {
+        clients.push(
+            Client::connect(&addr_s, &format!("rec{i}"))
+                .await
+                .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e}")),
+        );
+    }
+    let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
+    let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
+    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline && views[0].winner.is_none() {
+        for i in 0..SLOT_COUNT {
+            while let Some(msg) = clients[i].try_recv() {
+                views[i].apply(&msg);
+            }
+        }
+        for i in 0..SLOT_COUNT {
+            let team = players[i] / 3;
+            if team != 0 {
+                continue; // 东队挂机，对局才有明确走向
+            }
+            let tick = views[i].tick;
+            if tick == sent_at[i] || !tick.is_multiple_of(20) {
+                continue;
+            }
+            if let Some(o) = push_orders(&views[i], heroes[i], team) {
+                sent_at[i] = tick;
+                let _ = clients[i].send_orders(tick, &[o]).await;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    let winner = views[0].winner.expect("一局应分出胜负");
+    drop(clients);
+
+    // 录像在检测到终局的那次唤醒里写盘，等它落地（最多 4 s）
+    let mut found: Option<std::path::PathBuf> = None;
+    for _ in 0..200 {
+        if let Ok(rd) = std::fs::read_dir(&dir) {
+            if let Some(Ok(e)) = rd.into_iter().next() {
+                found = Some(e.path());
+                break;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    h.abort();
+    let path = found.expect("对局结束后应写出录像文件");
+
+    let r = w3replay::Replay::open(&path).expect("服务端写出的录像应能解码");
+    let pb = r
+        .play()
+        .expect("录像应精确重放（否则说明传输改变了模拟结果）");
+    assert_eq!(
+        pb.winner,
+        Some(winner),
+        "重放出的胜者必须与客户端看到的一致"
+    );
+    assert!(pb.orders > 0, "录像里应有命令，实际 {}", pb.orders);
+    assert!(pb.checkpoints > 5, "应有检查点，实际 {}", pb.checkpoints);
+    std::fs::remove_dir_all(&dir).ok();
+}

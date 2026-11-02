@@ -14,6 +14,7 @@ w3map = { path = "../w3map" }
 w3objdata = { path = "../w3objdata" }
 w3proto = { path = "../w3proto" }
 w3server = { path = "../w3server" }
+w3replay = { path = "../w3replay" }
 w3net = { path = "../w3net" }
 clap = { version = "4", features = ["derive"] }
 png = "0.17"

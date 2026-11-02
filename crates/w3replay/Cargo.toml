@@ -1,0 +1,13 @@
+[package]
+name = "w3replay"
+version.workspace = true
+edition.workspace = true
+description = "录像格式（W3RP v1）：命令流落盘 + 逐段哈希检查点，回放可判定「是否精确复现」"
+
+[lints]
+workspace = true
+
+[dependencies]
+w3proto = { path = "../w3proto" }
+w3sim = { path = "../w3sim" }
+thiserror = "2"

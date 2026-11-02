@@ -5,7 +5,7 @@
 
 架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
 
-## 当前状态：M0/M2 完成，M3 全链路打通（真客户端可打完一局，缺渲染层）
+## 当前状态：M0/M2 完成，M3 全链路打通（真客户端可打完一局，录像可复现，缺渲染层）
 
 - [x] **M0** 读取链路：纯 Rust MPQ v1（ADR-0001）+ w3cli，DotA 6.83d 真图验收通过
 - [x] **M2 地图段解析** w3formats 十个格式：`w3i` `w3e` `wpm` `wts` `doo` `shd` `w3o`
@@ -54,7 +54,12 @@
 - [x] **M3 客户端隔离成为构建期约束**：`w3net` 的服务端在 `server` 特性后面，
       `default-features = false` 时 `cargo tree` 里没有 `w3server`/`w3sim`——
       "客户端进程里不存在权威世界"不再只是文档里的约定
-- [ ] M3 余下：迷雾残影、录像落盘、Bevy 渲染层（客户端逻辑已就绪，缺画面）
+- [x] **M3 录像落盘**（w3replay crate）：录像 = **命令流 + 哈希检查点**，不是逐帧画面。
+      `W3RP v1` 格式（流式写、单文件 64 MiB 上限、FNV-1a 覆盖全文件，改一字节即拒）；
+      `w3cli replay` 在全新世界上重放并逐检查点比哈希，**分叉时精确报出 tick**。
+      实测单局（1100 tick / 55 s）**3954 字节（3.6 字节/tick）**，重放终局哈希逐位一致；
+      服务端 `serve --replay-dir` 在终局自动落盘
+- [ ] M3 余下：迷雾残影、Bevy 渲染层（客户端逻辑已就绪，缺画面）
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -81,12 +86,15 @@ cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "tes
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                       # 俯视图 PNG → .w3cli-out/render.png
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x" -o dota.png --size 1024
 cargo run -p w3cli -- sim                                    # 无头对局：机器人 3v3 打完一局（迷雾泄漏自检）
+cargo run -p w3cli -- sim --max-ticks 5000                   # 同上，限定 tick 上限
+cargo run -p w3cli -- sim --save-replay out.w3r              # 打完并落盘（写完立刻读回重放自校验）
+cargo run -p w3cli -- sim --save-replay bug.w3r --checkpoint-every 1  # 逐 tick 记账，bug 精确到单 tick
+cargo run -p w3cli -- replay out.w3r                         # 校验录像：重放并逐检查点比哈希（分叉即非零退出）
 # 真客户端联调（三个终端）：先起服务器，再各连一个客户端
 cargo run -p w3cli -- serve --addr 127.0.0.1:7777            # 20Hz 权威服务器（唯一持有世界）
+cargo run -p w3cli -- serve --replay-dir replays             # 同上，终局自动把录像写进 replays/
 cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲  # 连入并自动打（只读自己的视图）
 cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 乙 --watch  # 只观战不发命令
-cargo run -p w3cli -- sim --max-ticks 5000                   # 同上，限定 tick 上限
-cargo run -p w3cli -- serve --addr 127.0.0.1:7777            # 起服务端：TCP 长度前缀，20Hz 推迷雾过滤后的增量帧
 ```
 
 ## 注意

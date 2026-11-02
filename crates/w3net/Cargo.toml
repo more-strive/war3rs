@@ -27,3 +27,4 @@ tokio = { version = "1", features = [
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros", "test-util"] }
 w3server = { path = "../w3server" }
+w3replay = { path = "../w3replay" }

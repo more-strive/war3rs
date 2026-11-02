@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Error as IoError, ErrorKind, Result as IoResult};
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -85,6 +86,10 @@ pub struct Server {
     /// 并不能变快；一次唤醒连推 N 个 tick 才能让"跑完一局"落到秒级。
     /// **模拟语义不变**——下发仍逐 tick 做，背压/丢帧/关键帧逻辑照旧。
     burst: u32,
+    /// 录像输出目录（`None` = 不落盘）。对局结束时写一份 `.w3r`
+    replay_dir: Option<PathBuf>,
+    /// 录像哈希检查点间隔（tick）
+    checkpoint_every: Tick,
 }
 
 impl Server {
@@ -100,7 +105,23 @@ impl Server {
             stats: Arc::new(Stats::default()),
             tick_ms: tick_ms.max(1),
             burst: burst.max(1),
+            replay_dir: None,
+            checkpoint_every: w3server::HASH_CHECKPOINT_EVERY,
         })
+    }
+
+    /// 对局结束时把录像写到 `dir`（目录不存在会自动创建）。
+    ///
+    /// 默认不落盘：无人值守的服务端不该悄悄往磁盘里写文件。
+    pub fn with_replay_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.replay_dir = Some(dir.into());
+        self
+    }
+
+    /// 调整录像的哈希检查点间隔（0 = 不记；定位疑难 bug 时设 1）
+    pub fn with_checkpoint_every(mut self, every: Tick) -> Self {
+        self.checkpoint_every = every;
+        self
     }
 
     pub fn local_addr(&self) -> IoResult<SocketAddr> {
@@ -117,7 +138,11 @@ impl Server {
         let stats = self.stats.clone();
         let tick_ms = self.tick_ms;
         let burst = self.burst;
-        let sim = tokio::spawn(async move { sim_loop(ctrl_rx, stats, tick_ms, burst).await });
+        let replay_dir = self.replay_dir.clone();
+        let checkpoint_every = self.checkpoint_every;
+        let sim = tokio::spawn(async move {
+            sim_loop(ctrl_rx, stats, tick_ms, burst, replay_dir, checkpoint_every).await
+        });
 
         loop {
             let (stream, _peer) = match self.listener.accept().await {
@@ -142,26 +167,47 @@ impl Server {
     }
 }
 
-/// 阻塞式入口（CLI 用）：内部建 runtime
-pub fn run_blocking(addr: &str) -> IoResult<()> {
+/// 阻塞式入口（CLI 用）：内部建 runtime。`replay_dir` 为 `None` 则不落盘
+pub fn run_blocking(addr: &str, replay_dir: Option<PathBuf>) -> IoResult<()> {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
     rt.block_on(async {
-        let srv = Server::bind(addr).await?;
+        let mut srv = Server::bind(addr).await?;
+        if let Some(dir) = &replay_dir {
+            srv = srv.with_replay_dir(dir);
+        }
         println!(
             "监听     : {}（{}Hz，{} 槽位）",
             srv.local_addr()?,
             TICK_RATE_HZ,
             SLOT_COUNT
         );
+        println!(
+            "录像     : {}",
+            replay_dir
+                .as_ref()
+                .map(|d| format!("对局结束后写入 {}", d.display()))
+                .unwrap_or_else(|| "不落盘（--replay-dir 可开启）".to_string())
+        );
         srv.run().await
     })
 }
 
 /// 模拟任务：固定步长推进 + 会话/命令交接 + 有界下发
-async fn sim_loop(mut ctrl: mpsc::Receiver<Ctrl>, stats: Arc<Stats>, tick_ms: u64, burst: u32) {
+async fn sim_loop(
+    mut ctrl: mpsc::Receiver<Ctrl>,
+    stats: Arc<Stats>,
+    tick_ms: u64,
+    burst: u32,
+    replay_dir: Option<PathBuf>,
+    checkpoint_every: Tick,
+) {
     let mut m = Match::new_3v3();
+    if replay_dir.is_some() {
+        m.set_hash_checkpoints(checkpoint_every);
+    }
+    let mut replay_written = false;
     let mut free: BTreeSet<PlayerId> = (0..SLOT_COUNT as PlayerId).collect();
     let mut sinks: BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>> = BTreeMap::new();
     // 送不出去的终局消息（客户端队列满），逐 tick 重试直到送达
@@ -240,7 +286,33 @@ async fn sim_loop(mut ctrl: mpsc::Receiver<Ctrl>, stats: Arc<Stats>, tick_ms: u6
             }
             deliver(&mut m, &sinks, &mut pending_over, &stats);
         }
+
+        // 对局结束就落一份录像（只写一次）。写盘失败不影响对局，只打日志
+        if !replay_written {
+            if let Some(dir) = &replay_dir {
+                if m.world().winner.is_some() {
+                    replay_written = true;
+                    match write_replay(&m, dir) {
+                        Ok(path) => println!("录像：{}", path.display()),
+                        Err(e) => eprintln!("录像写入失败：{e}"),
+                    }
+                }
+            }
+        }
     }
+}
+
+/// 把当前对局的录像写进 `dir`，文件名带终局 tick 与哈希（同一局重复跑会得到同名文件）
+fn write_replay(m: &Match, dir: &std::path::Path) -> IoResult<PathBuf> {
+    let doc = m
+        .replay_doc()
+        .ok_or_else(|| IoError::other("对局未结束或录像被截断，拒绝写出半份录像"))?;
+    std::fs::create_dir_all(dir)?;
+    let tick = m.world().tick;
+    let name = format!("replay-{tick:06}-{:016x}.w3r", m.world().hash());
+    let path = dir.join(name);
+    doc.save(&path).map_err(|e| IoError::other(e.to_string()))?;
+    Ok(path)
 }
 
 /// 把一个 tick 的下行消息推给各连接：`try_send`，满了丢帧，绝不 await

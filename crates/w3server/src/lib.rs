@@ -51,6 +51,26 @@ pub const APPLY_ERROR_KEEP: usize = 64;
 /// 没有这道闸，一个客户端在 50 ms 内塞几千条命令就能让 tick 超时
 pub const MAX_ORDERS_PER_TICK: usize = 64;
 
+/// 录像里哈希检查点的间隔（20 tick = 1 s @20Hz）。
+///
+/// 记太密浪费（每点 12 字节），太疏定位不准；1 s 粒度足够把 bug 缩小到
+/// 二十个 tick 内，再按需用 [`Match::set_hash_checkpoints`] 调成逐 tick 复现。
+pub const HASH_CHECKPOINT_EVERY: Tick = 20;
+
+/// 内存里最多攒多少条录像命令（100 万条 ≈ 24 MB）。
+/// 超出即停止记录并标记——宁可交出一份"明确不完整"的录像，
+/// 也不要让一个刷包的客户端把服务器内存吃光
+pub const MAX_RECORDED_ORDERS: usize = 1_000_000;
+
+/// 一条已生效的命令（录像单元：`seq` 保留下来，便于对照原对局的定序）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RecordedOrder {
+    pub tick: Tick,
+    pub player: PlayerId,
+    pub seq: u64,
+    pub order: SimOrder,
+}
+
 /// 槽位：玩家 ↔ 队伍 ↔ 英雄（单路 3v3：槽位 0..=5，英雄 id = 槽位 + 3）
 #[derive(Debug, Clone, Copy)]
 pub struct Slot {
@@ -122,8 +142,18 @@ pub struct Match {
     world: World,
     pub slots: Vec<Slot>,
     outbox: BTreeMap<PlayerId, Vec<ServerMsg>>,
-    /// 自有录像：(生效 tick, 玩家, 指令)
-    replay: Vec<(Tick, PlayerId, SimOrder)>,
+    /// 自有录像：命令流（生效序）。`replay()` 可读，[`Match::replay_doc`] 导出成文件格式
+    replay: Vec<RecordedOrder>,
+    /// 录像是否因超出 [`MAX_RECORDED_ORDERS`] 被截断（截断的录像不许冒充完整对局）
+    replay_truncated: bool,
+    /// 录像的哈希检查点：(tick, 该 tick 结束后的世界哈希)
+    checkpoints: Vec<(Tick, u64)>,
+    /// 录像的终局：(tick, 胜者, 终局哈希)。`None` = 对局还没打完
+    recorded_end: Option<(Tick, Option<u8>, u64)>,
+    /// 开局世界哈希：回放的起点校验（模拟版本一变，录像立刻会被拒绝而不是悄悄错放）
+    start_hash: u64,
+    /// 哈希检查点间隔（0 = 不记）；默认 [`HASH_CHECKPOINT_EVERY`]
+    checkpoint_every: Tick,
     /// 因队列上限被丢弃的帧数（背压信号；>0 说明该玩家跟不上）
     dropped: BTreeMap<PlayerId, u64>,
     /// 已下发的基线状态：增量 diff 的参照，也是丢帧后判断"要不要关键帧"的依据
@@ -171,11 +201,16 @@ impl Match {
                 }],
             );
         }
-        Self {
+        let mut m = Self {
             world,
             slots,
             outbox,
             replay: Vec::new(),
+            replay_truncated: false,
+            checkpoints: Vec::new(),
+            recorded_end: None,
+            start_hash: 0,
+            checkpoint_every: HASH_CHECKPOINT_EVERY,
             dropped: BTreeMap::new(),
             sent: BTreeMap::new(),
             needs_keyframe: BTreeMap::new(),
@@ -184,7 +219,10 @@ impl Match {
             apply_errors: Vec::new(),
             apply_error_total: 0,
             game_over_sent: false,
-        }
+        };
+        m.start_hash = m.world.hash();
+        m.checkpoints.push((0, m.start_hash)); // tick 0 的检查点：起点本身也要可校验
+        m
     }
 
     pub fn world(&self) -> &World {
@@ -196,8 +234,79 @@ impl Match {
         &mut self.world
     }
 
-    pub fn replay(&self) -> &[(Tick, PlayerId, SimOrder)] {
+    /// 至今已生效的命令流（录像的本体）
+    pub fn replay(&self) -> &[RecordedOrder] {
         &self.replay
+    }
+
+    /// 设置哈希检查点间隔（tick）；`0` = 关闭（省 CPU）。
+    ///
+    /// 定位疑难 bug 时把它设成 1（逐 tick 记账），录像就能精确到"哪一 tick 开始不一样"。
+    /// 关闭后导出的录像仍能重放，但只能比对终局，无法判定中途是否跑偏
+    pub fn set_hash_checkpoints(&mut self, every: Tick) {
+        self.checkpoint_every = every;
+        self.checkpoints.clear();
+        if every > 0 {
+            self.checkpoints.push((0, self.start_hash));
+        }
+    }
+
+    /// 导出录像文档；对局未结束或记录被截断时返回 None。
+    ///
+    /// 之所以在这里做「要么完整、要么不给」的判断，是因为半份录像比没有录像更危险：
+    /// 它会被当成完整对局去复现，然后得出错误结论
+    pub fn replay_doc(&self) -> Option<w3replay::Replay> {
+        let (end_tick, winner, end_hash) = self.recorded_end?;
+        if self.replay_truncated {
+            return None;
+        }
+        let slots = self
+            .slots
+            .iter()
+            .map(|s| w3replay::SlotInfo {
+                player: s.player,
+                team: s.team,
+                hero: s.hero,
+            })
+            .collect();
+        let mut records = Vec::with_capacity(self.replay.len() + self.checkpoints.len() + 1);
+        // 记录按 tick 单调输出。同一 tick 内**命令必须排在检查点之前**：
+        // 检查点记的是"这一步算完之后"的哈希，先比哈希再应用命令必然对不上。
+        let (mut ci, mut pi) = (0usize, 0usize);
+        while ci < self.checkpoints.len() || pi < self.replay.len() {
+            let take_cp = match (self.checkpoints.get(ci), self.replay.get(pi)) {
+                (Some((ct, _)), Some(o)) => *ct < o.tick,
+                (Some(_), None) => true,
+                _ => false,
+            };
+            if take_cp {
+                let (tick, hash) = self.checkpoints[ci];
+                records.push(w3replay::Record::Checkpoint { tick, hash });
+                ci += 1;
+            } else {
+                let o = self.replay[pi];
+                records.push(w3replay::Record::Order(w3replay::OrderRecord {
+                    tick: o.tick,
+                    player: o.player,
+                    seq: o.seq,
+                    order: order_to_wire(&o.order),
+                }));
+                pi += 1;
+            }
+        }
+        records.push(w3replay::Record::End {
+            tick: end_tick,
+            winner,
+            hash: end_hash,
+        });
+        Some(w3replay::Replay {
+            tick_rate: TICK_RATE_HZ,
+            hash_every: self.checkpoint_every,
+            setup: w3replay::Setup::SingleLane3v3,
+            start_hash: self.start_hash,
+            slots,
+            records,
+        })
     }
 
     pub fn slot_of(&self, player: PlayerId) -> Option<&Slot> {
@@ -346,10 +455,22 @@ impl Match {
         }
         // —— 命令生效：迭代序 = (player, seq) 升序，与提交顺序无关 ——
         let eff_tick = self.world.tick + 1;
-        for ((player, _seq), orders) in std::mem::take(&mut self.pending) {
+        for ((player, seq), orders) in std::mem::take(&mut self.pending) {
             for o in orders {
                 match self.world.apply(o) {
-                    Ok(()) => self.replay.push((eff_tick, player, o)),
+                    Ok(()) => {
+                        if self.replay.len() >= MAX_RECORDED_ORDERS {
+                            // 刷包把录像撑爆：停记并标记，导出的录像会因此被拒
+                            self.replay_truncated = true;
+                        } else {
+                            self.replay.push(RecordedOrder {
+                                tick: eff_tick,
+                                player,
+                                seq,
+                                order: o,
+                            });
+                        }
+                    }
                     Err(e) => {
                         self.apply_error_total += 1;
                         if self.apply_errors.len() >= APPLY_ERROR_KEEP {
@@ -367,6 +488,11 @@ impl Match {
             (0..2).map(|team| visible_ids(&self.world, team)).collect();
 
         let events = self.world.step();
+
+        // 录像检查点：这一步之后的世界哈希（错峰不需要——它不是下发，只是本地记账）
+        if self.checkpoint_every > 0 && self.world.tick.is_multiple_of(self.checkpoint_every) {
+            self.checkpoints.push((self.world.tick, self.world.hash()));
+        }
 
         // tick 结束时的可见集合：下发口径（客户端看到的当下战场）
         let post: Vec<BTreeSet<EntityId>> =
@@ -460,6 +586,10 @@ impl Match {
             );
         }
         if let Some(winner) = self.world.winner {
+            // 终局快照：录像的收尾（胜者 + 终局哈希，二者都用于回放的最终断言）
+            if self.recorded_end.is_none() {
+                self.recorded_end = Some((self.world.tick, Some(winner), self.world.hash()));
+            }
             for s in &self.slots {
                 self.outbox
                     .get_mut(&s.player)
@@ -1303,5 +1433,122 @@ mod tests {
             "只该带变化的实体，实际 {} 条",
             d.upsert.len()
         );
+    }
+
+    /// 跑完一整局并导出录像（测试与 CLI 共用的编排）
+    fn play_to_end(max_ticks: u32) -> Match {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        while m.world().winner.is_none() && m.world().tick < max_ticks {
+            for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+                assert!(m.submit(p, &[o]).is_empty(), "机器人指令不该被拒");
+            }
+            m.tick();
+            for p in 0..6u8 {
+                m.drain(p);
+            }
+        }
+        m
+    }
+
+    /// ★ 录像的验收：一局打完 → 落盘 → 读回 → 在全新世界上重放，终局哈希必须一致
+    #[test]
+    fn replay_reproduces_the_whole_match() {
+        let m = play_to_end(4_000);
+        assert!(m.world().winner.is_some(), "测试前提：应分出胜负");
+        let doc = m.replay_doc().expect("完整对局应能导出录像");
+        assert!(!doc.records.is_empty());
+
+        let dir = std::env::temp_dir();
+        let path = dir.join(format!("w3server-replay-{}.w3r", std::process::id()));
+        doc.save(&path).expect("落盘");
+        let back = w3replay::Replay::open(&path).expect("读回");
+        std::fs::remove_file(&path).ok();
+
+        let pb = back.play().expect("回放必须精确复现");
+        assert_eq!(pb.final_hash, m.world().hash(), "终局哈希必须一致");
+        assert_eq!(pb.winner, m.world().winner);
+        assert_eq!(pb.orders as usize, m.replay().len());
+        assert!(
+            pb.checkpoints > 10,
+            "应有成规模的检查点，实际 {}",
+            pb.checkpoints
+        );
+    }
+
+    /// 对局没打完就不该有录像：半份录像会被误当成完整对局复现
+    #[test]
+    fn replay_unavailable_until_match_ends() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        for _ in 0..50 {
+            m.tick();
+            for p in 0..6u8 {
+                m.drain(p);
+            }
+        }
+        assert!(m.replay_doc().is_none(), "无终局就不导出");
+    }
+
+    /// world_mut 是"绕过一切校验改世界"的逃生口 —— 用了它，录像与世界的对应关系就断了。
+    /// 这里把这条代价钉成测试：回放必须报分叉，而不是默默跑完
+    #[test]
+    fn tampering_world_breaks_the_replay() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        for _ in 0..30 {
+            m.tick();
+            for p in 0..6u8 {
+                m.drain(p);
+            }
+        }
+        // 空降英雄：直接影响后续所有检查点
+        m.world_mut()
+            .entities
+            .iter_mut()
+            .find(|e| e.id == 3)
+            .unwrap()
+            .x = 1800.0;
+        for _ in 0..40 {
+            m.tick();
+            for p in 0..6u8 {
+                m.drain(p);
+            }
+        }
+        // 强行伪造一个终局，好让 replay_doc 肯导出
+        m.recorded_end = Some((m.world().tick, Some(0), m.world().hash()));
+        let doc = m.replay_doc().expect("伪造终局后可以导出");
+        match doc.play() {
+            Err(w3replay::ReplayError::Diverged { tick, .. }) => {
+                assert!(
+                    tick >= HASH_CHECKPOINT_EVERY,
+                    "分叉应落在篡改之后的检查点，实际 {tick}"
+                );
+            }
+            other => panic!("篡改过世界，回放不该通过，实际 {other:?}"),
+        }
+    }
+
+    /// 检查点可以关（省 CPU），但关了之后的录像不能冒充"可校验"
+    #[test]
+    fn checkpoints_can_be_disabled() {
+        let mut m = Match::new_3v3();
+        m.set_hash_checkpoints(0);
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        for _ in 0..25 {
+            m.tick();
+            for p in 0..6u8 {
+                m.drain(p);
+            }
+        }
+        assert!(m.checkpoints.is_empty(), "关掉后不再累积检查点");
     }
 }

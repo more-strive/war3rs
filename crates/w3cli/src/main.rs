@@ -33,12 +33,26 @@ enum Command {
         /// 对局 tick 上限（20Hz，防挂死）
         #[arg(long, default_value_t = 60_000)]
         max_ticks: u32,
+        /// 录像输出路径（写完后立刻读回并重放自校验）
+        #[arg(long)]
+        save_replay: Option<PathBuf>,
+        /// 哈希检查点间隔（tick，0 = 关闭；设 1 可把 bug 钉到单 tick）
+        #[arg(long, default_value_t = w3server::HASH_CHECKPOINT_EVERY)]
+        checkpoint_every: u32,
+    },
+    /// 校验录像：在全新世界上重放，逐检查点比对哈希（分叉即非零退出）
+    Replay {
+        /// 录像文件（.w3r）
+        file: PathBuf,
     },
     /// 起服务端：TCP 长度前缀传输，20Hz 推送按迷雾过滤的快照（Ctrl-C 退出）
     Serve {
         /// 监听地址
         #[arg(long, default_value = "127.0.0.1:7777")]
         addr: String,
+        /// 录像输出目录（对局结束时写 .w3r；不填则不落盘）
+        #[arg(long)]
+        replay_dir: Option<PathBuf>,
     },
     /// 真客户端：连上服务器，用只读视图驱动机器人打一局（Bevy 客户端的无头前身）
     Client {
@@ -166,8 +180,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             MapCmd::Render { archive, out, size } => map_render(&archive, out, size),
             MapCmd::ObjData { archive, file, top } => map_objdata(&archive, &file, top),
         },
-        Command::Sim { max_ticks } => sim_run(max_ticks),
-        Command::Serve { addr } => w3net::run_blocking(&addr).map_err(Into::into),
+        Command::Sim {
+            max_ticks,
+            save_replay,
+            checkpoint_every,
+        } => sim_run(max_ticks, save_replay.as_deref(), checkpoint_every),
+        Command::Replay { file } => replay_run(&file),
+        Command::Serve { addr, replay_dir } => {
+            w3net::run_blocking(&addr, replay_dir).map_err(Into::into)
+        }
         Command::Client {
             addr,
             name,
@@ -967,7 +988,11 @@ fn dump_view(view: &w3proto::ClientView) {
 /// 无头对局：自制单路 3v3，机器人（西队推进 / 东队挂机）打完一局。
 /// 每 tick 用几何 oracle 复核全部玩家的下行快照——迷雾泄漏自检，发现即报错。
 /// 墙钟只进报告，不进模拟（§5.5：模拟时间 = tick 数）。
-fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
+fn sim_run(
+    max_ticks: u32,
+    save_replay: Option<&Path>,
+    checkpoint_every: u32,
+) -> Result<(), Box<dyn std::error::Error>> {
     use std::collections::{BTreeMap, BTreeSet};
     use std::time::Instant;
     use w3proto::GameEvent;
@@ -977,6 +1002,9 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
     println!("无头对局：单路 3v3（自制竞技场），西队推进 vs 东队挂机，tick 上限 {max_ticks}");
     let started = Instant::now();
     let mut m = Match::new_3v3();
+    if checkpoint_every != w3server::HASH_CHECKPOINT_EVERY {
+        m.set_hash_checkpoints(checkpoint_every);
+    }
     let roster: Vec<(u8, u8)> = m.slots.iter().map(|s| (s.player, s.team)).collect();
     for (p, _) in &roster {
         m.drain(*p); // 丢弃 Welcome
@@ -1109,11 +1137,87 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
     );
     println!("模拟哈希 : {:#018x}（确定性指纹）", m.world().hash());
     println!("泄漏自检 : ✓ 几何 oracle + 事件 id 白名单 + 增量重建，全部 {frames} 帧（§6.1）");
+
+    if let Some(path) = save_replay {
+        // 半份录像不许落盘：没分出胜负就没有终局哈希，重放无法断言"是否复现"
+        let doc = m
+            .replay_doc()
+            .ok_or("对局未结束（达到 tick 上限）：拒绝写出半份录像")?;
+        doc.save(path)?;
+        // 写完立刻读回重放：写盘成功不等于内容可用
+        let back = w3replay::Replay::open(path)?;
+        let (orders, cps) = back.counts();
+        let pb = back.play()?;
+        let size = std::fs::metadata(path)?.len();
+        println!(
+            "录像     : {} （{} 字节：命令 {orders} 条 + 检查点 {cps} 个，{:.1} 字节/tick）",
+            path.display(),
+            size,
+            size as f64 / pb.tick.max(1) as f64
+        );
+        println!(
+            "录像自检 : ✓ 在全新世界上重放 {} tick / {} 个检查点全过，终局哈希 {:#018x}",
+            pb.tick, pb.checkpoints, pb.final_hash
+        );
+    }
     println!(
         "耗时     : {elapsed_ms:.0} ms（{:.2} µs/tick，墙钟仅报告）",
         elapsed_ms * 1000.0 / ticks.max(1) as f64
     );
     Ok(())
+}
+
+/// 校验一份录像：解码 → 在全新世界上重放 → 逐检查点比哈希。
+/// 失败时刻意打印分叉 tick —— 这正是录像存在的意义（把 bug 钉到一个可复现的 tick）
+fn replay_run(file: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let size = std::fs::metadata(file)?.len();
+    let r = w3replay::Replay::open(file)?;
+    let (orders, cps) = r.counts();
+    let span = r.last_tick().max(1);
+    println!("录像     : {} （{} 字节）", file.display(), size);
+    println!(
+        "格式     : W3RP v1，{}Hz，初始化 {:?}，槽位 {} 个",
+        r.tick_rate,
+        r.setup,
+        r.slots.len()
+    );
+    println!(
+        "内容     : 命令 {orders} 条 + 检查点 {cps} 个，跨度 {} tick（{:.1} s）",
+        r.last_tick(),
+        r.last_tick() as f64 / r.tick_rate.max(1) as f64
+    );
+    println!(
+        "密度     : {:.1} 字节/tick（{:.1} KiB/s），初始哈希 {:#018x}",
+        size as f64 / span as f64,
+        size as f64 / span as f64 * r.tick_rate.max(1) as f64 / 1024.0,
+        r.start_hash
+    );
+    for s in &r.slots {
+        println!(
+            "           玩家 {} → {}队，英雄 {}",
+            s.player,
+            if s.team == 0 { "西" } else { "东" },
+            s.hero
+        );
+    }
+    match r.play() {
+        Ok(pb) => {
+            println!(
+                "重放     : ✓ {} tick / {} 条命令 / {} 个检查点全部一致，终局哈希 {:#018x}，胜者 {}",
+                pb.tick,
+                pb.orders,
+                pb.checkpoints,
+                pb.final_hash,
+                pb.winner
+                    .map_or_else(|| "无（未分胜负）".to_string(), |w| format!("{}队", if w == 0 { "西" } else { "东" }))
+            );
+            Ok(())
+        }
+        Err(e) => Err(format!(
+            "{e}\n这条录像无法被本程序精确复现——先怀疑模拟逻辑改动，而不是录像损坏"
+        )
+        .into()),
+    }
 }
 
 /// 对象数据合并：游戏 SLK 底表 × 地图修改表
