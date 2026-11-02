@@ -12,7 +12,7 @@
 //! - [`ServerMsg::Delta`] 实体级增量：只带 `removed` + 变化的 `upsert` + 事件，
 //!   无变化且无事件时服务器干脆不发包。客户端用 [`Delta::apply_to`] 合并。
 //!
-//! 增量是**实体级**（整条 17 B 记录）而非字段级：13 个实体里变 1 个仍省 ~85%，
+//! 增量是**实体级**（整条 19 B 记录，含 1 B 残影标志）而非字段级：13 个实体里变 1 个仍省 ~85%，
 //! 字段级 delta 等到带宽成为实测瓶颈再做——过早优化会把线格式锁死。
 
 use std::collections::BTreeMap;
@@ -82,6 +82,13 @@ pub struct EntityState {
     pub y: i16,
     pub hp: u32,
     pub max_hp: u32,
+    /// 迷雾残影：true = 这不是实况，而是**最后一次实见时的冻结状态**。
+    ///
+    /// 原版语义里建筑走出视野后客户端保留"最后所见"的残影——在服务端权威架构下，
+    /// 这份记忆由服务器持有并下发（客户端不自己记，防止本地推演出隐藏状态）。
+    /// 残影期间服务器**不得刷新它的任何字段**：刷新即泄漏
+    /// （等于告诉你雾里那个建筑现在的状态）。实体重新被照亮时以实况（false）覆盖。
+    pub ghost: bool,
 }
 
 /// 对局事件（同样按可见性过滤后下发）
@@ -387,6 +394,7 @@ fn put_entity(out: &mut Vec<u8>, e: &EntityState) {
     out.put_i16(e.y);
     out.put_u32(e.hp);
     out.put_u32(e.max_hp);
+    out.put(u8::from(e.ghost));
 }
 
 impl ClientMsg {
@@ -600,6 +608,11 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
         let y = c.i16()?;
         let hp = c.u32()?;
         let max_hp = c.u32()?;
+        let ghost = c.u8()?;
+        if ghost > 1 {
+            // 残影标志只有 0/1 两个合法值，其余按坏负载拒收而不是"猜一个"
+            return Err(ProtoError::BadTag(ghost));
+        }
         entities.push(EntityState {
             id,
             kind,
@@ -608,6 +621,7 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
             y,
             hp,
             max_hp,
+            ghost: ghost != 0,
         });
     }
     Ok(entities)
@@ -744,15 +758,29 @@ mod tests {
     fn server_msg_roundtrip() {
         let m = ServerMsg::Snapshot(Snapshot {
             tick: 42,
-            entities: vec![EntityState {
-                id: 1,
-                kind: EntityKind::Hero,
-                team: 1,
-                x: -100,
-                y: 200,
-                hp: 500,
-                max_hp: 600,
-            }],
+            entities: vec![
+                EntityState {
+                    id: 1,
+                    kind: EntityKind::Hero,
+                    team: 1,
+                    x: -100,
+                    y: 200,
+                    hp: 500,
+                    max_hp: 600,
+                    ghost: false,
+                },
+                // 残影：冻结的最后所见（建筑走出视野后仍留在客户端画面上）
+                EntityState {
+                    id: 2,
+                    kind: EntityKind::Ancient,
+                    team: 1,
+                    x: 500,
+                    y: -200,
+                    hp: 1200,
+                    max_hp: 2000,
+                    ghost: true,
+                },
+            ],
             events: vec![
                 GameEvent::Damage {
                     source: 1,
@@ -783,6 +811,7 @@ mod tests {
                 y: -20,
                 hp: 300,
                 max_hp: 550,
+                ghost: false,
             }],
             events: vec![GameEvent::Damage {
                 source: 7,
@@ -808,6 +837,7 @@ mod tests {
                         y: 0,
                         hp: 1,
                         max_hp: 1,
+                        ghost: false,
                     },
                     EntityState {
                         id: 7,
@@ -817,6 +847,7 @@ mod tests {
                         y: 0,
                         hp: 1,
                         max_hp: 1,
+                        ghost: false,
                     },
                 ],
                 events: vec![],
@@ -836,6 +867,32 @@ mod tests {
             ServerMsg::decode(&bad),
             Err(ProtoError::TooMany { cap: 4096, .. })
         ));
+    }
+
+    #[test]
+    fn ghost_flag_must_be_zero_or_one() {
+        // 手工拼一条 Snapshot：单个实体记录，末位残影标志 = 2（只允许 0/1）
+        let mut buf = vec![2u8]; // tag = Snapshot
+        buf.extend_from_slice(&0u32.to_le_bytes()); // tick
+        buf.extend_from_slice(&1u16.to_le_bytes()); // 实体数
+        buf.extend_from_slice(&7u32.to_le_bytes()); // id
+        buf.push(1); // kind = Ancient
+        buf.push(0); // team
+        buf.extend_from_slice(&0i16.to_le_bytes()); // x
+        buf.extend_from_slice(&0i16.to_le_bytes()); // y
+        buf.extend_from_slice(&0u32.to_le_bytes()); // hp
+        buf.extend_from_slice(&0u32.to_le_bytes()); // max_hp
+        buf.push(2); // ghost = 2：非法取值
+        buf.extend_from_slice(&0u16.to_le_bytes()); // 事件数 = 0
+        assert!(matches!(
+            ServerMsg::decode(&buf),
+            Err(ProtoError::BadTag(2))
+        ));
+        buf[7 + 18] = 1; // 记录内第 19 字节 = 残影位：合法取值必须能解回 ghost=true
+        let ServerMsg::Snapshot(s) = ServerMsg::decode(&buf).unwrap() else {
+            panic!("合法负载必须可解");
+        };
+        assert!(s.entities[0].ghost);
     }
 
     #[test]

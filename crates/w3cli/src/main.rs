@@ -1121,10 +1121,12 @@ fn sim_run(
                 return Err(format!("tick {}: 机器人指令被拒：{r}", m.world().tick).into());
             }
         }
-        // tick 前可见集合：事件负载审计的白名单
+        // tick 前可见集合：事件负载审计的白名单；tick 后再取一份 post，
+        // 残影审计靠它判定"成影的实体此刻确实不在雾外"
         let pre: Vec<BTreeSet<w3proto::EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
         m.tick();
         ticks += 1;
+        let post: Vec<BTreeSet<w3proto::EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
         let tick_now = m.world().tick;
         let (mut kf_tick, mut kf_tick_unstaggered) = (0u64, 0u64);
         for (p, team) in &roster {
@@ -1138,7 +1140,7 @@ fn sim_run(
                     kf_tick_unstaggered += n;
                 } else if tick_now.is_multiple_of(w3server::KEYFRAME_INTERVAL) {
                     // 未错峰相位：这个 tick 六人本该同时收全量
-                    kf_tick_unstaggered += 6 + 17 * m.visible_state(*team).len() as u64;
+                    kf_tick_unstaggered += 6 + 19 * m.visible_state(*team).len() as u64;
                 }
                 match &msg {
                     ServerMsg::Snapshot(s) => {
@@ -1150,10 +1152,15 @@ fn sim_run(
                             .iter()
                             .filter(|e| matches!(e, GameEvent::Died { .. }))
                             .count() as u64;
-                        view.apply_snapshot(m.world(), &pre[*team as usize], s)
-                            .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
-                        // 全量口径：假如同 tick 发全量快照要多少字节（17 B/实体 + 6 B 头）
-                        bytes_full_equiv += 6 + 17 * s.entities.len() as u64;
+                        view.apply_snapshot(
+                            m.world(),
+                            &pre[*team as usize],
+                            &post[*team as usize],
+                            s,
+                        )
+                        .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
+                        // 全量口径：假如同 tick 发全量快照要多少字节（19 B/实体 + 6 B 头）
+                        bytes_full_equiv += 6 + 19 * s.entities.len() as u64;
                     }
                     ServerMsg::Delta(d) => {
                         deltas += 1;
@@ -1163,10 +1170,10 @@ fn sim_run(
                             .iter()
                             .filter(|e| matches!(e, GameEvent::Died { .. }))
                             .count() as u64;
-                        view.apply_delta(m.world(), &pre[*team as usize], d)
+                        view.apply_delta(m.world(), &pre[*team as usize], &post[*team as usize], d)
                             .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
                         let visible = m.visible_state(*team).len() as u64;
-                        bytes_full_equiv += 6 + 17 * visible;
+                        bytes_full_equiv += 6 + 19 * visible;
                     }
                     ServerMsg::GameOver { winner: _ } => game_over_to.push(*p),
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"

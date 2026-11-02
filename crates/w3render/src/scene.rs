@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 use w3proto::{ClientView, EntityId, EntityKind, GameEvent, PlayerId, Tick};
 
 use crate::camera::{Bounds, Camera};
-use crate::color::{self, Rgba, FLASH, HP_BACK, HP_FILL, SELF_OUTLINE, TEAM_COLORS};
+use crate::color::{self, Rgba, FLASH, GHOST, HP_BACK, HP_FILL, SELF_OUTLINE, TEAM_COLORS};
 use crate::terrain::{bake, BakeOptions, TerrainImage};
 use w3formats::w3e::Terrain;
 
@@ -66,6 +66,9 @@ pub struct Sprite {
     pub flash: f32,
     /// 是否是自己操控的英雄
     pub is_self: bool,
+    /// 迷雾残影：走出视野的建筑以"最后所见"冻结显示（压向石灰色、不闪烁）。
+    /// 不可点选——它不在战场上了，只在玩家的记忆里
+    pub ghost: bool,
 }
 
 /// 飘字（伤害/阵亡）。生命周期由 [`Renderer`] 管理。
@@ -134,6 +137,9 @@ impl Scene {
     pub fn pick(&self, screen: [f32; 2]) -> Option<EntityId> {
         self.entities
             .iter()
+            // 残影不可点：点上去按空地处理（走过去看看），
+            // 而不是对着一段记忆发起攻击
+            .filter(|s| !s.ghost)
             .filter(|s| {
                 let dx = screen[0] - s.screen[0];
                 let dy = screen[1] - s.screen[1];
@@ -388,7 +394,17 @@ impl Renderer {
             let size_px = world_size(e.kind) * self.camera.scale;
             let team = TEAM_COLORS[(e.team as usize).min(TEAM_COLORS.len() - 1)];
             let is_self = Some(*id) == self.hero;
-            let flash = self.flash.get(id).copied().unwrap_or(0.0);
+            // 残影压向石灰色、不闪烁：它只是记忆，不在"此刻"里
+            let base = if e.ghost {
+                Rgba::lerp(team, GHOST, 0.6)
+            } else {
+                team
+            };
+            let flash = if e.ghost {
+                0.0
+            } else {
+                self.flash.get(id).copied().unwrap_or(0.0)
+            };
             entities.push(Sprite {
                 id: *id,
                 kind: e.kind,
@@ -396,7 +412,7 @@ impl Renderer {
                 world,
                 screen: self.camera.world_to_screen(world, self.viewport),
                 size_px,
-                fill: Rgba::lerp(team, FLASH, flash * 0.7),
+                fill: Rgba::lerp(base, FLASH, flash * 0.7),
                 shape: match e.kind {
                     EntityKind::Hero => Shape::Circle,
                     _ => Shape::Square,
@@ -411,6 +427,7 @@ impl Renderer {
                 show_hp_bar: is_self || !matches!(e.kind, EntityKind::Melee),
                 flash,
                 is_self,
+                ghost: e.ghost,
             });
         }
         self.last_hp = hp_now;
@@ -512,6 +529,7 @@ mod tests {
             y,
             hp,
             max_hp: 100,
+            ghost: false,
         }
     }
 
@@ -711,6 +729,30 @@ mod tests {
         r.camera.scale *= 2.0;
         let b = r.update(&v, 0.0).entity(1).unwrap().size_px;
         assert!((b - a * 2.0).abs() < 1e-3, "{a} → {b}");
+    }
+
+    #[test]
+    fn ghosts_are_dimmed_unflashing_and_unpickable() {
+        let mut r = renderer();
+        let mut foe = ent(5, EntityKind::Ancient, 1, 2400, 2048, 100);
+        foe.ghost = true;
+        let v = view_with(
+            10,
+            vec![ent(3, EntityKind::Hero, 0, 2048, 2048, 100), foe],
+            vec![],
+        );
+        let s = r.update(&v, 0.0);
+        let ghost = s.entity(5).unwrap();
+        assert!(ghost.ghost);
+        // 压向石灰色：残影的填充色必须与实况阵营色不同
+        assert_ne!(ghost.fill, TEAM_COLORS[1]);
+        // 闪烁表里就算有它也显示不出：残影不参与"此刻"的任何动画
+        r.flash.insert(5, 1.0);
+        let s = r.update(&v, 0.0);
+        assert_eq!(s.entity(5).unwrap().flash, 0.0);
+        assert_eq!(s.entity(3).unwrap().flash, 0.0);
+        // 点在残影正中也选不中
+        assert_eq!(s.pick(ghost.screen), None);
     }
 
     #[test]

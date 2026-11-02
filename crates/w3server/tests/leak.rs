@@ -4,7 +4,8 @@
 //! 1. 任一玩家的下行帧**只含其队伍视野内的实体**（几何 oracle，与过滤实现独立）；
 //! 2. **事件负载**不引用任何该玩家此刻无从知晓的 id；
 //! 3. 增量帧要求删除的实体必须是该玩家已知的；
-//! 4. 客户端按帧合并出来的状态，与"此刻可见状态"完全一致（增量的正确性）。
+//! 4. 客户端按帧合并出来的状态，与"此刻可见状态"完全一致（增量的正确性）；
+//! 5. **迷雾残影不携带最后所见之外的任何字节**——冻结对账 + 雾中实况的字节金丝雀。
 
 use std::collections::{BTreeMap, BTreeSet};
 use w3proto::{Delta, EntityId, EntityState, GameEvent, ServerMsg, Snapshot};
@@ -41,10 +42,12 @@ fn full_match_no_leak_and_ends() {
                 o
             );
         }
-        // tick 开始时的可见集合 = 该玩家此刻合法已知的上界
+        // tick 开始时的可见集合 = 该玩家此刻合法已知的上界；
+        // tick 结束后再取一份 post：残影必须"确在雾中"就靠它判定
         let pre: Vec<BTreeSet<EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
         m.tick();
         ticks += 1;
+        let post: Vec<BTreeSet<EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
 
         for (p, team) in &players {
             let view = views.get_mut(p).expect("每个玩家都有视角");
@@ -58,8 +61,13 @@ fn full_match_no_leak_and_ends() {
                                 died_events += 1;
                             }
                         }
-                        view.apply_snapshot(m.world(), &pre[*team as usize], s)
-                            .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
+                        view.apply_snapshot(
+                            m.world(),
+                            &pre[*team as usize],
+                            &post[*team as usize],
+                            s,
+                        )
+                        .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
                     }
                     ServerMsg::Delta(d) => {
                         frames += 1;
@@ -69,7 +77,7 @@ fn full_match_no_leak_and_ends() {
                                 died_events += 1;
                             }
                         }
-                        view.apply_delta(m.world(), &pre[*team as usize], d)
+                        view.apply_delta(m.world(), &pre[*team as usize], &post[*team as usize], d)
                             .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
                     }
                     ServerMsg::GameOver { winner: 0 } => got_game_over.push(*p),
@@ -122,7 +130,7 @@ fn delta_is_much_smaller_than_full_snapshots() {
                 match msg {
                     ServerMsg::Snapshot(_) => full_frames += 1,
                     ServerMsg::Delta(d) => {
-                        delta_bytes += d.upsert.len() as u64 * 17;
+                        delta_bytes += d.upsert.len() as u64 * 19;
                     }
                     _ => {}
                 }
@@ -134,8 +142,8 @@ fn delta_is_much_smaller_than_full_snapshots() {
         full_frames <= 6 * (600 / w3server::KEYFRAME_INTERVAL as u64 + 2),
         "全量帧应只出现在关键帧周期：{full_frames}"
     );
-    // 全量口径 = 每次可见实体数 × 17 B；实际下发字节应远低于它
-    let full_equiv = 6 * 600 * 13 * 17;
+    // 全量口径 = 每次可见实体数 × 19 B；实际下发字节应远低于它
+    let full_equiv = 6 * 600 * 13 * 19;
     assert!(
         frame_bytes * 3 < full_equiv,
         "增量后下行应低于全量的 1/3：实际 {frame_bytes} vs 全量口径 {full_equiv}"
@@ -176,12 +184,12 @@ fn keyframe_recovers_after_dropped_frames() {
 
 /// 字节级金丝雀（§6.1"不含任何字节"的字面检查）：
 /// 开局雾窗内（前 60 tick，无任何接触），东队古树与三英雄距西队 > 视野，
-/// 其**完整实体记录字节**（17 B：id/kind/team/量化坐标/hp/max_hp）不得出现在
-/// 西队任何玩家的下行里。
+/// 其**完整实体记录字节**（19 B：id/kind/team/量化坐标/hp/max_hp/残影位）不得
+/// 出现在西队任何玩家的下行里。
 ///
 /// 用完整记录而非裸 id 扫描：4 字节 id 模式会与数值字段撞车
 /// （如 hp=550 编码 26 02 00 00 内含 02 00 00 00），那是误报不是泄漏；
-/// 17 字节记录含 kind/team/坐标组合，结构上不可能自然产生。
+/// 19 字节记录含 kind/team/坐标组合，结构上不可能自然产生。
 #[test]
 fn canary_hidden_entity_records_absent_from_downlink() {
     use w3proto::EntityKind;
@@ -198,12 +206,13 @@ fn canary_hidden_entity_records_absent_from_downlink() {
                 y,
                 hp,
                 max_hp: hp,
+                ghost: false,
             }],
             events: vec![],
         })
         .encode();
-        // 头部 = tag(1) + tick(4) + count(2)；记录长 17
-        probe[7..7 + 17].to_vec()
+        // 头部 = tag(1) + tick(4) + count(2)；记录长 19
+        probe[7..7 + 19].to_vec()
     };
     // 东古树 id 2 @ (1920,1024) hp 2000；东英雄 4/6/8 @ (1856, y) hp 1500
     let needles: Vec<(u32, Vec<u8>)> = vec![
@@ -230,13 +239,112 @@ fn canary_hidden_entity_records_absent_from_downlink() {
                 let bytes = msg.encode();
                 for (id, needle) in &needles {
                     assert!(
-                        !bytes.windows(17).any(|w| w == needle.as_slice()),
+                        !bytes.windows(19).any(|w| w == needle.as_slice()),
                         "隐藏实体 {id} 的完整记录出现在玩家 {p} 的下行中"
                     );
                 }
             }
         }
     }
+}
+
+/// 残影的端到端验收：实见 → 成影 → 雾中实况变化。
+/// 残影必须逐位冻结（ViewAudit 对账），且"雾中实况"的完整记录（两种残影位取值）
+/// 一个字节都不得出现在下行里；这一局里没有任何东西会替残影刷新，直到重新照亮。
+#[test]
+fn ghost_carries_no_fresh_information() {
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    let mut audit = ViewAudit::new(0);
+
+    // 西英雄 3 前压到东古树旁：实见（首帧关键帧）
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 3)
+        .unwrap()
+        .x = 1720.0;
+    let pre = m.visible_ids(0);
+    m.tick();
+    let post = m.visible_ids(0);
+    for msg in &m.drain(0) {
+        match msg {
+            ServerMsg::Snapshot(s) => audit.apply_snapshot(m.world(), &pre, &post, s).unwrap(),
+            other => panic!("开局首帧应为关键帧：{other:?}"),
+        }
+    }
+    assert!(!audit.known[&2].ghost, "此时东古树应是实见");
+
+    // 撤出视野：建筑成影（单位直接 removed）
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 3)
+        .unwrap()
+        .x = 320.0;
+    let pre = m.visible_ids(0);
+    m.tick();
+    let post = m.visible_ids(0);
+    for msg in &m.drain(0) {
+        match msg {
+            ServerMsg::Delta(d) => audit.apply_delta(m.world(), &pre, &post, d).unwrap(),
+            other => panic!("应有增量帧：{other:?}"),
+        }
+    }
+    assert!(audit.known[&2].ghost, "走出视野后东古树应转为残影");
+
+    // 雾中实况变化（模拟雾中被拆）：两种残影位取值的"新血量"记录做字节金丝雀
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 2)
+        .unwrap()
+        .hp = 777;
+    let record_of = |ghost: bool| -> Vec<u8> {
+        let probe = ServerMsg::Snapshot(Snapshot {
+            tick: 0,
+            entities: vec![EntityState {
+                id: 2,
+                kind: w3proto::EntityKind::Ancient,
+                team: 1,
+                x: 1920,
+                y: 1024,
+                hp: 777,
+                max_hp: 2000,
+                ghost,
+            }],
+            events: vec![],
+        })
+        .encode();
+        probe[7..7 + 19].to_vec()
+    };
+    let needles = [record_of(true), record_of(false)];
+    // 40 tick：全场静止 + 残影冻结 → 理想情况一帧不发；发出来的帧逐条过审计
+    for _ in 0..40 {
+        let pre = m.visible_ids(0);
+        m.tick();
+        let post = m.visible_ids(0);
+        for msg in &m.drain(0) {
+            let bytes = msg.encode();
+            for needle in &needles {
+                assert!(
+                    !bytes.windows(19).any(|w| w == needle.as_slice()),
+                    "雾中实况（新血量记录）出现在下行里"
+                );
+            }
+            match msg {
+                ServerMsg::Snapshot(s) => audit.apply_snapshot(m.world(), &pre, &post, s).unwrap(),
+                ServerMsg::Delta(d) => audit.apply_delta(m.world(), &pre, &post, d).unwrap(),
+                _ => {}
+            }
+        }
+    }
+    assert_eq!(
+        audit.known[&2].hp, 2000,
+        "残影必须冻结在最后实见的血量上（若中途刷新，上面的审计已会报错）"
+    );
 }
 
 /// 录像 = 命令流：逐 tick 记检查点后重放，每一 tick 的哈希都必须与线上一致。
@@ -282,6 +390,7 @@ fn delta_wire_roundtrip_matches_in_memory() {
             y: 2,
             hp: 3,
             max_hp: 4,
+            ghost: false,
         }],
         events: vec![],
     };

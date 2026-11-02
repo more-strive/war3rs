@@ -136,6 +136,7 @@ mod tests {
             y,
             hp: 100,
             max_hp: 100,
+            ghost: false,
         }
     }
 
@@ -226,6 +227,24 @@ mod tests {
         let s = scene(vec![ent(1, EntityKind::Hero, 0, 2048, 2048)]);
         let o = command(&s, screen_of(&s, 1), Some(1));
         assert!(matches!(o, Some(Order::Move { .. })), "{o:?}");
+    }
+
+    #[test]
+    fn right_click_on_ghost_enemy_is_a_move() {
+        // 残影不在战场上：点它应当走过去（去看看），而不是对一段记忆发起攻击
+        let mut foe = ent(2, EntityKind::Ancient, 1, 2200, 2048);
+        foe.ghost = true;
+        let s = scene(vec![ent(1, EntityKind::Hero, 0, 2048, 2048), foe]);
+        let at = screen_of(&s, 2);
+        assert_eq!(select(&s, at), None, "左键也选不中残影");
+        match command(&s, at, Some(1)) {
+            Some(Order::Move { unit, x, y }) => {
+                assert_eq!(unit, 1);
+                assert!((x as i32 - 2200).abs() <= 1, "x={x}");
+                assert!((y as i32 - 2048).abs() <= 1, "y={y}");
+            }
+            other => panic!("点残影应是移动到该处：{other:?}"),
+        }
     }
 
     #[test]

@@ -78,6 +78,9 @@ pub const ATTACK_MARK: Rgba = Rgba::rgb(0xe8, 0x6c, 0x4a);
 pub const DAMAGE_TEXT: Rgba = Rgba::rgb(0xff, 0x6b, 0x5e);
 /// 阵亡飘字
 pub const DEATH_TEXT: Rgba = Rgba::rgb(0xd8, 0xd0, 0xc0);
+/// 迷雾残影：石灰色。残影不是"淡出的当前状态"，是一段冻结的记忆——
+/// 它不闪烁、不更新血条，颜色也要和一切实况拉开距离
+pub const GHOST: Rgba = Rgba::rgb(0x8a, 0x8f, 0x99);
 
 /// 地形分层色（自低到高）。高度按地图相对高差归一化后查表。
 ///

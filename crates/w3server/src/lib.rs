@@ -20,7 +20,16 @@
 //!   [`UNKNOWN_ENTITY`]**（你被雾里的东西打了，该知道自己掉血，但不该知道是谁、
 //!   也不该拿到它的 handle）；双方都不可见的战斗与玩家无关，整条丢弃；
 //! - `Died` 的 `killer` 只在攻击者同样可见时保留，否则置 None（否则等于白送凶手 id）；
-//! - "迷雾内建筑残影"、隐身/真视等原版语义是 v2 议题。
+//!
+//! 可见性 v1.2（迷雾残影）：
+//! - 敌方**建筑**走出视野后不下发 `removed`，改发一条 `ghost=true` 的冻结状态——
+//!   原版"迷雾内建筑留最后所见残影"的语义，且这份记忆**由服务器持有**（ARCHITECTURE §5.4）；
+//! - 残影期间任何字段不刷新（刷新即泄漏：等于告诉你雾里建筑现在的状态）；
+//! - 残影终结于"原址再次被照亮"：实体还在 → 实况覆盖；实体已消失 → `removed`
+//!   （雾中被拆掉的建筑会以残影留到你再去照亮那块地——过期情报是特性不是 bug）；
+//! - 单位（英雄/小兵）无残影，走出视野即 `removed`（与原版一致）：
+//!   单位会动，"最后所见"很快失真成误导；建筑不会动，残影才有价值；
+//! - 隐身/真视仍是余项。
 //!
 //! 快照队列有上限（[`MAX_QUEUED_SNAPSHOTS`]）：客户端不取数据时丢弃最旧的快照而不是
 //! 无限堆内存——全量快照自包含，丢旧包不破坏可恢复性。
@@ -194,6 +203,10 @@ pub struct Match {
     dropped: BTreeMap<PlayerId, u64>,
     /// 已下发的基线状态：增量 diff 的参照，也是丢帧后判断"要不要关键帧"的依据
     sent: BTreeMap<PlayerId, BTreeMap<EntityId, EntityState>>,
+    /// 每队的"最后所见"台账（残影数据源）：敌方**建筑**最后一次实见时的状态。
+    /// 只在实见时刷新；隐藏期间冻结；实体消失后保留到原址再次被照亮（见
+    /// [`update_last_seen`]）。同队玩家共享一份——队伍共享视野，记忆也共享
+    last_seen: Vec<BTreeMap<EntityId, EntityState>>,
     /// 该玩家下一帧必须发全量（丢过帧 / 刚连上 / 重连）
     needs_keyframe: BTreeMap<PlayerId, bool>,
     /// 该玩家已接受的最后一个命令 seq（定序契约：同玩家只接受严格递增）
@@ -249,6 +262,7 @@ impl Match {
             checkpoint_every: HASH_CHECKPOINT_EVERY,
             dropped: BTreeMap::new(),
             sent: BTreeMap::new(),
+            last_seen: vec![BTreeMap::new(), BTreeMap::new()],
             needs_keyframe: BTreeMap::new(),
             last_seq: BTreeMap::new(),
             pending: BTreeMap::new(),
@@ -409,15 +423,11 @@ impl Match {
         visible_ids(&self.world, team)
     }
 
-    /// 该队伍此刻的完整可见状态（与下发口径同源：审计、测试、未来的观战流用）
+    /// 该队伍此刻的完整可见状态（与下发口径同源：实见 ∪ 冻结残影）。
+    /// 台账在 [`Match::tick`] 里刷新，两次 tick 之间查询时残影口径与上一帧一致
     pub fn visible_state(&self, team: u8) -> BTreeMap<EntityId, EntityState> {
         let vis = visible_ids(&self.world, team);
-        self.world
-            .entities
-            .iter()
-            .filter(|e| vis.contains(&e.id))
-            .map(|e| (e.id, state_of(e)))
-            .collect()
+        compose_view(&self.world, &vis, &self.last_seen[team as usize])
     }
 
     /// 该玩家因队列上限被丢弃的帧数（0 = 从未落后）
@@ -535,17 +545,15 @@ impl Match {
         let post: Vec<BTreeSet<EntityId>> =
             (0..2).map(|team| visible_ids(&self.world, team)).collect();
 
-        // 每队只算一次实体表与事件流，玩家之间共享（同队视野相同）
+        // 每队只算一次实体表与事件流，玩家之间共享（同队视野相同）。
+        // 先刷新"最后所见"台账，再按 实见 ∪ 冻结残影 组出下发口径
+        for (team, vis) in post.iter().enumerate() {
+            update_last_seen(&self.world, team as u8, vis, &mut self.last_seen[team]);
+        }
         let entities_of: Vec<BTreeMap<EntityId, EntityState>> = post
             .iter()
-            .map(|vis| {
-                self.world
-                    .entities
-                    .iter()
-                    .filter(|e| vis.contains(&e.id))
-                    .map(|e| (e.id, state_of(e)))
-                    .collect()
-            })
+            .enumerate()
+            .map(|(team, vis)| compose_view(&self.world, vis, &self.last_seen[team]))
             .collect();
         let events_of: Vec<Vec<GameEvent>> =
             pre.iter().map(|vis| filter_events(&events, vis)).collect();
@@ -684,7 +692,7 @@ fn kind_of(k: Kind) -> EntityKind {
     }
 }
 
-/// 模拟实体 → 线上实体状态（下发口径的唯一投影点）
+/// 模拟实体 → 线上实体状态（下发口径的唯一投影点；残影由 [`compose_view`] 另行标旗）
 fn state_of(e: &w3sim::Entity) -> EntityState {
     EntityState {
         id: e.id,
@@ -694,6 +702,7 @@ fn state_of(e: &w3sim::Entity) -> EntityState {
         y: quant::encode_pos(e.y),
         hp: e.hp,
         max_hp: def(e.kind).max_hp,
+        ghost: false,
     }
 }
 
@@ -724,6 +733,74 @@ fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
         }
     }
     vis
+}
+
+/// 下发口径：实见实体（`ghost=false`）∪ 隐藏建筑的冻结残影（`ghost=true`）。
+///
+/// 台账里"当前不可见"的条目就是残影；同 id 永远以实见优先（实见先入表，
+/// 残影只补差集）。残影期间状态逐位不变——它就是台账里的那份冻结值
+fn compose_view(
+    world: &World,
+    vis: &BTreeSet<EntityId>,
+    ledger: &BTreeMap<EntityId, EntityState>,
+) -> BTreeMap<EntityId, EntityState> {
+    let mut cur: BTreeMap<EntityId, EntityState> = world
+        .entities
+        .iter()
+        .filter(|e| vis.contains(&e.id))
+        .map(|e| (e.id, state_of(e)))
+        .collect();
+    for (id, seen) in ledger {
+        if !cur.contains_key(id) {
+            let mut ghost = *seen;
+            ghost.ghost = true;
+            cur.insert(*id, ghost);
+        }
+    }
+    cur
+}
+
+/// 刷新一队的"最后所见"台账（残影数据源）。确定性：只做集合运算，无顺序效应。
+///
+/// - 实见（在场且可见）→ 刷新为实况；
+/// - 敌方建筑隐藏 → 保留旧值不动（冻结——这就是"最后所见"的本体）；
+/// - 敌方单位隐藏 → 移除（单位无残影，走出视野即从画面消失）；
+/// - 实体已从世界消失（雾中阵亡被清理）→ 残影保留到**原址再次被照亮**，
+///   照亮即清除：不去看，"那里曾有建筑"的记忆就一直留着。
+fn update_last_seen(
+    world: &World,
+    team: u8,
+    vis: &BTreeSet<EntityId>,
+    ledger: &mut BTreeMap<EntityId, EntityState>,
+) {
+    for e in &world.entities {
+        if e.team == team {
+            continue; // 己方恒可见，不需要残影记忆
+        }
+        if vis.contains(&e.id) {
+            ledger.insert(e.id, state_of(e));
+        } else if e.kind != Kind::Ancient {
+            ledger.remove(&e.id);
+        }
+        // 敌方建筑隐藏：保留冻结旧值（从未实见过则台账里本来就没有它）
+    }
+    ledger.retain(|id, st| world.entity(*id).is_some() || !spot_visible(world, team, st.x, st.y));
+}
+
+/// 某点是否被该队的视野照亮（残影的"原址复查"判定）。
+///
+/// 坐标用残影里存的量化值：与泄漏 oracle 的 [`entity_check`] 同一容差（+1 LSB），
+/// 两边必须一致，否则边界上一边判"已照亮"、一边判"还在雾里"，对不上账
+fn spot_visible(world: &World, team: u8, x: i16, y: i16) -> bool {
+    let (x, y) = (quant::decode_pos(x), quant::decode_pos(y));
+    world.entities.iter().any(|a| {
+        if a.team != team || !a.is_alive() {
+            return false;
+        }
+        let (dx, dy) = (x - a.x, y - a.y);
+        let vis = def(a.kind).vision + 1.0;
+        dx * dx + dy * dy <= vis * vis
+    })
 }
 
 /// 事件过滤：一方可见即下发，不可见一方的 id 脱敏为 [`UNKNOWN_ENTITY`]。
@@ -778,10 +855,12 @@ pub fn event_ids(ev: &GameEvent) -> Vec<EntityId> {
 
 /// ★ 泄漏校验器（ARCHITECTURE §6.1 的可复用实现；测试、CI 与 `w3cli sim` 共用）：
 ///
-/// 两项独立断言，任何一项不满足都是泄漏：
+/// 三项独立断言，任何一项不满足都是泄漏：
 /// 1. **实体**：快照里每个敌方实体都必须真的在某己方存活单位视野内（几何 oracle，
-///    与过滤代码独立实现）；
-/// 2. **事件负载**：事件里出现的每个 id 必须 ∈ 本快照实体集合 ∪ `pre_visible`
+///    与过滤代码独立实现）；残影条目（`ghost=true`）豁免本项，改受第 2 项约束；
+/// 2. **残影**：确在雾中（`post_visible` 不含它——可见却按残影下发即漏刷新），
+///    且逐位冻结于最后一次实见（见 [`ViewAudit`] 的基准重建）；
+/// 3. **事件负载**：事件里出现的每个 id 必须 ∈ 本快照实体集合 ∪ `pre_visible`
 ///    ∪ `{UNKNOWN_ENTITY}`。`pre_visible` 是 tick 开始时的可见集合（调用方在
 ///    `tick()` 之前用 [`Match::visible_ids`] 取得）——本 tick 开始时看得见、随即
 ///    阵亡并被清理的实体，允许出现在 Died 事件里；除此之外的 id 都是越界。
@@ -837,11 +916,16 @@ pub fn verify_snapshot_visibility(
     world: &World,
     team: u8,
     pre_visible: &BTreeSet<EntityId>,
+    post_visible: &BTreeSet<EntityId>,
     snap: &Snapshot,
 ) -> Result<(), Leak> {
-    // —— 断言 1：实体几何可见 ——
+    // —— 断言 1：实体几何可见（实见走几何 oracle，残影走形状检查）——
     for e in &snap.entities {
-        entity_check(world, team, e, snap.tick)?;
+        if e.ghost {
+            ghost_shape_check(team, post_visible, e, snap.tick)?;
+        } else {
+            entity_check(world, team, e, snap.tick)?;
+        }
     }
     // —— 断言 2：事件负载不得引用未知 id ——
     let mut allowed = pre_visible.clone();
@@ -852,14 +936,73 @@ pub fn verify_snapshot_visibility(
     Ok(())
 }
 
+/// 残影的结构检查（与冻结值无关的部分）：
+/// - 己方实体不可能有残影——恒可见，没有"最后所见"一说；
+/// - 实体此刻在可见集合里就必须以实见下发，仍按残影即漏刷新（正确性也是泄漏面：
+///   残影语义被破坏的下一站就是把"实况"藏进残影里下发）
+fn ghost_shape_check(
+    team: u8,
+    post_visible: &BTreeSet<EntityId>,
+    e: &EntityState,
+    tick: Tick,
+) -> Result<(), Leak> {
+    if e.team == team || post_visible.contains(&e.id) {
+        return Err(Leak {
+            tick,
+            team,
+            entity: e.id,
+            what: LeakKind::GhostLive,
+        });
+    }
+    Ok(())
+}
+
+/// 残影冻结检查：残影必须逐位等于"最后一次实见"（旗标除外）。
+/// 没有实见来源的残影同样算泄漏——服务器凭空透露了一个从未照亮的实体
+fn ghost_frozen_check(
+    last_live: &BTreeMap<EntityId, EntityState>,
+    team: u8,
+    tick: Tick,
+    e: &EntityState,
+) -> Result<(), Leak> {
+    let mut frozen = match last_live.get(&e.id) {
+        Some(s) => *s,
+        None => {
+            return Err(Leak {
+                tick,
+                team,
+                entity: e.id,
+                what: LeakKind::GhostDrift,
+            })
+        }
+    };
+    frozen.ghost = true;
+    if frozen != *e {
+        return Err(Leak {
+            tick,
+            team,
+            entity: e.id,
+            what: LeakKind::GhostDrift,
+        });
+    }
+    Ok(())
+}
+
 /// 客户端视角回放器（泄漏审计与测试共用）：
 /// 按收到的帧重建"该玩家应该知道的状态"，同时逐条校验其合法性。
 ///
-/// 三项断言：upsert 的敌方实体几何可见；removed 必须是**该玩家已知**的 id
+/// 断言：upsert 的敌方实体几何可见；残影**确在雾中**（`post_visible` 不含它）且
+/// **逐位冻结**于最后一次实见；removed 必须是**该玩家已知**的 id
 /// （否则等于提示"某个你没见过的东西消失了"）；事件 id ∈ 已知 ∪ tick 前可见 ∪ 哨兵。
+///
+/// 残影冻结的对账基准由**下行帧本身**重建（独立于服务器台账）：关键帧自包含、
+/// 整体重建基准，其中的残影条目没有记忆可比（重连冷启动，只做形状检查）；
+/// 其后增量链上的残影条目则要求逐位等于基准——"雾中刷新"在这里被抓现行。
 pub struct ViewAudit {
     pub team: u8,
     pub known: BTreeMap<EntityId, EntityState>,
+    /// 残影对账基准：每个敌方实体最后一次实见（ghost=false）的状态
+    last_live: BTreeMap<EntityId, EntityState>,
 }
 
 impl ViewAudit {
@@ -867,6 +1010,7 @@ impl ViewAudit {
         Self {
             team,
             known: BTreeMap::new(),
+            last_live: BTreeMap::new(),
         }
     }
 
@@ -874,9 +1018,17 @@ impl ViewAudit {
         &mut self,
         world: &World,
         pre_visible: &BTreeSet<EntityId>,
+        post_visible: &BTreeSet<EntityId>,
         snap: &Snapshot,
     ) -> Result<(), Leak> {
-        verify_snapshot_visibility(world, self.team, pre_visible, snap)?;
+        verify_snapshot_visibility(world, self.team, pre_visible, post_visible, snap)?;
+        // 关键帧自包含：实见条目整体替换基准；残影条目无基准可比（冷启动）
+        self.last_live = snap
+            .entities
+            .iter()
+            .filter(|e| !e.ghost && e.team != self.team)
+            .map(|e| (e.id, *e))
+            .collect();
         w3proto::apply_snapshot(&mut self.known, snap);
         Ok(())
     }
@@ -885,10 +1037,16 @@ impl ViewAudit {
         &mut self,
         world: &World,
         pre_visible: &BTreeSet<EntityId>,
+        post_visible: &BTreeSet<EntityId>,
         d: &Delta,
     ) -> Result<(), Leak> {
         for e in &d.upsert {
-            entity_check(world, self.team, e, d.tick)?;
+            if e.ghost {
+                ghost_shape_check(self.team, post_visible, e, d.tick)?;
+                ghost_frozen_check(&self.last_live, self.team, d.tick, e)?;
+            } else {
+                entity_check(world, self.team, e, d.tick)?;
+            }
         }
         for id in &d.removed {
             if !self.known.contains_key(id) {
@@ -905,6 +1063,16 @@ impl ViewAudit {
         for ev in &d.events {
             event_check(ev, self.team, d.tick, &allowed)?;
         }
+        // 校验通过才落账：removed 的实体不再是合法的残影来源；
+        // 实见条目刷新基准——下一次成影必须冻结在这份值上
+        for id in &d.removed {
+            self.last_live.remove(id);
+        }
+        for e in &d.upsert {
+            if !e.ghost && e.team != self.team {
+                self.last_live.insert(e.id, *e);
+            }
+        }
         d.apply_to(&mut self.known);
         Ok(())
     }
@@ -919,6 +1087,10 @@ pub enum LeakKind {
     EventRef,
     /// 增量要求删除一个该玩家从未见过的实体（等于提示"那里有东西消失了"）
     PhantomRemove,
+    /// 残影本应实见：实体已被照亮（或根本是自己人），却仍按残影下发
+    GhostLive,
+    /// 残影不冻结：携带了最后所见之外的信息，或压根没有实见来源
+    GhostDrift,
 }
 
 /// 一次可见性泄漏（含定位信息）
@@ -946,6 +1118,16 @@ impl std::fmt::Display for Leak {
             LeakKind::PhantomRemove => write!(
                 f,
                 "泄漏：tick {} 队伍 {} 被要求删除未知实体 {}",
+                self.tick, self.team, self.entity
+            ),
+            LeakKind::GhostLive => write!(
+                f,
+                "泄漏：tick {} 队伍 {} 的实体 {} 已在视野内却仍按残影下发",
+                self.tick, self.team, self.entity
+            ),
+            LeakKind::GhostDrift => write!(
+                f,
+                "泄漏：tick {} 队伍 {} 的残影 {} 携带了最后所见之外的信息",
                 self.tick, self.team, self.entity
             ),
         }
@@ -1270,7 +1452,7 @@ mod tests {
         assert!(!ids.contains(&2), "东古树开局不可见（距离 > 视野）");
         assert!(!ids.contains(&6), "东英雄开局不可见");
         assert!(ids.contains(&1) && ids.contains(&3), "己方恒可见");
-        verify_snapshot_visibility(m.world(), 0, &pre0, s).unwrap();
+        verify_snapshot_visibility(m.world(), 0, &pre0, &m.visible_ids(0), s).unwrap();
 
         // 东队玩家 3 对称：看不到西古树（id 1）
         let msgs = m.drain(3);
@@ -1280,7 +1462,7 @@ mod tests {
         let ids: Vec<EntityId> = s.entities.iter().map(|e| e.id).collect();
         assert!(!ids.contains(&1));
         assert!(ids.contains(&2));
-        verify_snapshot_visibility(m.world(), 1, &pre1, s).unwrap();
+        verify_snapshot_visibility(m.world(), 1, &pre1, &m.visible_ids(1), s).unwrap();
     }
 
     #[test]
@@ -1303,7 +1485,210 @@ mod tests {
             panic!("应下发快照")
         };
         assert!(s.entities.iter().any(|e| e.id == 6), "进入视野的敌人应可见");
-        verify_snapshot_visibility(m.world(), 0, &pre0, s).unwrap();
+        verify_snapshot_visibility(m.world(), 0, &pre0, &m.visible_ids(0), s).unwrap();
+    }
+
+    /// 残影生命周期：实见 → 走出视野成影（冻结、不 removed）→ 再照亮（实况覆盖）
+    #[test]
+    fn ghost_freezes_while_hidden_and_revives_on_re_vision() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        // 西英雄 3 空降到东古树旁（顺带照亮东英雄 4/6/8，它们稍后一起退出视野）
+        {
+            let w = m.world_mut();
+            let h = w.entities.iter_mut().find(|e| e.id == 3).unwrap();
+            h.x = 1920.0 - 200.0;
+            h.y = 1024.0;
+        }
+        m.tick(); // tick 1：关键帧（此刻东古树与东英雄都以实见入画）
+        m.drain(0);
+        // 撤出视野（英雄 3 到 x=320：距东古树 1600 > 1200；其余己方哨兵也照不到）
+        m.world_mut()
+            .entities
+            .iter_mut()
+            .find(|e| e.id == 3)
+            .unwrap()
+            .x -= 1400.0;
+        m.tick(); // tick 2：建筑成影，单位直接 removed
+        let msgs = m.drain(0);
+        let Some(ServerMsg::Delta(d)) = msgs.first() else {
+            panic!("tick 2 应为增量帧，实际 {msgs:?}");
+        };
+        let ghost = d
+            .upsert
+            .iter()
+            .find(|e| e.id == 2)
+            .expect("东古树应以残影形态出现在增量里");
+        assert!(ghost.ghost, "走出视野的建筑应转为残影");
+        assert!(!d.removed.contains(&2), "建筑成影后不得再发 removed");
+        assert_eq!(ghost.hp, 2000, "残影冻结在最后实见的状态");
+        assert!(
+            d.removed.contains(&4) && d.removed.contains(&6) && d.removed.contains(&8),
+            "单位走出视野应直接 removed（无残影），实际 removed={:?}",
+            d.removed
+        );
+
+        // 雾中掉血（模拟雾中被拆）：残影必须一字不刷新，且静默期一帧都不发
+        m.world_mut()
+            .entities
+            .iter_mut()
+            .find(|e| e.id == 2)
+            .unwrap()
+            .hp = 777;
+        let mut quiet = 0;
+        for _ in 0..20 {
+            m.tick();
+            quiet += m.drain(0).len();
+        }
+        assert_eq!(quiet, 0, "全场静止（含冻结残影）不该有任何帧");
+        let view = m.visible_state(0);
+        let frozen = view.get(&2).expect("残影应留在可见状态里");
+        assert!(frozen.ghost);
+        assert_eq!(frozen.hp, 2000, "雾中的实况 777 不得渗进残影");
+
+        // 回去照亮：实况覆盖残影
+        m.world_mut()
+            .entities
+            .iter_mut()
+            .find(|e| e.id == 3)
+            .unwrap()
+            .x += 1400.0;
+        m.tick();
+        let msgs = m.drain(0);
+        let seen = msgs.iter().find_map(|x| match x {
+            ServerMsg::Delta(d) => d.upsert.iter().find(|e| e.id == 2).map(|e| (e.ghost, e.hp)),
+            _ => None,
+        });
+        assert_eq!(seen, Some((false, 777)), "重新照亮应以实况覆盖残影");
+    }
+
+    /// 雾中消亡的建筑：残影一直留到原址再次被照亮为止（过期情报是特性不是 bug）
+    #[test]
+    fn ghost_of_dead_building_lingers_until_spot_relit() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        {
+            let w = m.world_mut();
+            let h = w.entities.iter_mut().find(|e| e.id == 3).unwrap();
+            h.x = 1920.0 - 200.0;
+            h.y = 1024.0;
+        }
+        m.tick();
+        m.drain(0);
+        m.world_mut()
+            .entities
+            .iter_mut()
+            .find(|e| e.id == 3)
+            .unwrap()
+            .x -= 1400.0;
+        m.tick(); // 成影
+        m.drain(0);
+        // 直接把东古树移出世界（绕过胜负判定，只测台账语义：等价于雾中被拆）
+        m.world_mut().entities.retain(|e| e.id != 2);
+        m.tick();
+        let msgs = m.drain(0);
+        for msg in &msgs {
+            if let ServerMsg::Delta(d) = msg {
+                assert!(
+                    !d.removed.contains(&2),
+                    "原址未被照亮前，雾中消亡的建筑残影不得消失"
+                );
+            }
+        }
+        assert!(m.visible_state(0).contains_key(&2), "残影应留在下发口径里");
+        // 英雄回访原址 → 残影被清除（"那里曾有建筑"的记忆到此更新）
+        m.world_mut()
+            .entities
+            .iter_mut()
+            .find(|e| e.id == 3)
+            .unwrap()
+            .x += 1400.0;
+        m.tick();
+        let msgs = m.drain(0);
+        let removed = msgs.iter().any(|x| match x {
+            ServerMsg::Delta(d) => d.removed.contains(&2),
+            _ => false,
+        });
+        assert!(removed, "照亮原址后残影应被 removed");
+        assert!(!m.visible_state(0).contains_key(&2));
+    }
+
+    /// oracle 自身必须抓得住残影的两类错：雾中刷新（GhostDrift）与应实见却仍残影（GhostLive）
+    #[test]
+    fn audit_rejects_drifted_and_stale_ghosts() {
+        let w = World::new_single_lane_3v3();
+        // (1500,1024) 距西古树 1372 < 1400：对西队是实见位置
+        let live = EntityState {
+            id: 2,
+            kind: EntityKind::Ancient,
+            team: 1,
+            x: 1500,
+            y: 1024,
+            hp: 2000,
+            max_hp: 2000,
+            ghost: false,
+        };
+        let mut audit = ViewAudit::new(0);
+        audit
+            .apply_snapshot(
+                &w,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                &Snapshot {
+                    tick: 1,
+                    entities: vec![live],
+                    events: vec![],
+                },
+            )
+            .unwrap();
+
+        // 雾中刷新：残影携带了实见之后的新血量
+        let mut drifted = live;
+        drifted.ghost = true;
+        drifted.hp = 777;
+        assert!(matches!(
+            audit.apply_delta(
+                &w,
+                &BTreeSet::new(),
+                &BTreeSet::new(),
+                &Delta {
+                    tick: 2,
+                    removed: vec![],
+                    upsert: vec![drifted],
+                    events: vec![],
+                }
+            ),
+            Err(Leak {
+                what: LeakKind::GhostDrift,
+                ..
+            })
+        ));
+
+        // 应实见却仍残影：post_visible 含该实体
+        let mut stale = live;
+        stale.ghost = true;
+        let lit: BTreeSet<EntityId> = [2u32].into_iter().collect();
+        assert!(matches!(
+            audit.apply_delta(
+                &w,
+                &BTreeSet::new(),
+                &lit,
+                &Delta {
+                    tick: 3,
+                    removed: vec![],
+                    upsert: vec![stale],
+                    events: vec![],
+                }
+            ),
+            Err(Leak {
+                what: LeakKind::GhostLive,
+                ..
+            })
+        ));
     }
 
     /// 事件过滤：不可见一方脱敏，双方都不可见整条丢弃，凶手不可见则置 None

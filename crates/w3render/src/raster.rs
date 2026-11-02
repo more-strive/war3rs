@@ -385,6 +385,7 @@ mod tests {
                 y: 1024,
                 hp: 50,
                 max_hp: 100,
+                ghost: false,
             }],
             events: vec![],
         }));
