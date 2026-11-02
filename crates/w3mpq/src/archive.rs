@@ -51,7 +51,7 @@ impl BlockEntry {
 struct HashEntry {
     name1: u32,
     name2: u32,
-    #[allow(dead_code)]
+    /// 语言 id：0 = 中性。保护图用它做文章（见 [`Archive::find`]）
     locale: u16,
     #[allow(dead_code)]
     platform: u16,
@@ -280,27 +280,31 @@ impl Archive {
         self.block_table.iter()
     }
 
-    /// 按文件名查块索引（线性探测匹配，大小写不敏感，`/` 与 `\` 等价）
+    /// 按文件名查块索引（线性探测匹配，大小写不敏感，`/` 与 `\` 等价）。
+    ///
+    /// 同名多 locale 条目：优先中性（locale 0），否则取首个有效同名条目——
+    /// 保护图常给 war3map.j 挂非零 locale 甩开"只认中性条目"的工具，
+    /// StormLib 的打开语义就是"中性优先，退而求其次"
     pub fn find(&self, name: &str) -> Option<usize> {
         let mask = self.hash_table.len() - 1;
         let mut idx = (crypt::hash_string(name, crypt::hash_type::TABLE_OFFSET) as usize) & mask;
         let name1 = crypt::hash_string(name, crypt::hash_type::NAME_A);
         let name2 = crypt::hash_string(name, crypt::hash_type::NAME_B);
+        let mut fallback: Option<usize> = None;
         for _ in 0..self.hash_table.len() {
             let e = &self.hash_table[idx];
-            if e.name1 == name1
-                && e.name2 == name2
-                && e.locale == 0
-                && e.block_index < HASH_ENTRY_DELETED
-            {
-                return Some(e.block_index as usize);
+            if e.name1 == name1 && e.name2 == name2 && e.block_index < HASH_ENTRY_DELETED {
+                if e.locale == 0 {
+                    return Some(e.block_index as usize);
+                }
+                fallback = fallback.or(Some(e.block_index as usize));
             }
             if e.block_index == HASH_ENTRY_FREE {
-                return None;
+                break;
             }
             idx = (idx + 1) & mask;
         }
-        None
+        fallback
     }
 
     /// 按文件名读取（加密文件的密钥由文件名推导）
