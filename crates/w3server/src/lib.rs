@@ -44,6 +44,13 @@ pub const MAX_QUEUED_FRAMES: usize = 32;
 /// 关键帧周期（100 tick = 5 s @20Hz）：周期性全量重同步，兜住任何漏帧
 pub const KEYFRAME_INTERVAL: Tick = 100;
 
+/// 生效期拒绝记录最多保留几条（计数另外统计，不受此限）
+pub const APPLY_ERROR_KEEP: usize = 64;
+
+/// 每玩家每 tick 可生效的命令条数上限（64 条 × 20Hz = 1280/s，远超人类操作）。
+/// 没有这道闸，一个客户端在 50 ms 内塞几千条命令就能让 tick 超时
+pub const MAX_ORDERS_PER_TICK: usize = 64;
+
 
 /// 槽位：玩家 ↔ 队伍 ↔ 英雄（单路 3v3：槽位 0..=5，英雄 id = 槽位 + 3）
 #[derive(Debug, Clone, Copy)]
@@ -59,8 +66,10 @@ pub enum Reject {
     NotYourUnit(EntityId),
     /// 该玩家不在本对局
     NoSuchPlayer(PlayerId),
-    /// 模拟层拒绝（单位不存在/已死/坐标越界）
-    Sim(w3sim::ApplyError),
+    /// 命令序号不递增（重复投递/乱序/重放注入）：整批丢弃
+    StaleSeq { got: u64, last: u64 },
+    /// 该玩家本 tick 命令配额已满（刷包防护）
+    OrderBudget { cap: usize },
 }
 
 impl std::fmt::Display for Reject {
@@ -68,7 +77,12 @@ impl std::fmt::Display for Reject {
         match self {
             Reject::NotYourUnit(id) => write!(f, "单位 {id} 不属于你"),
             Reject::NoSuchPlayer(p) => write!(f, "玩家 {p} 不在对局中"),
-            Reject::Sim(e) => write!(f, "模拟层拒绝：{e:?}"),
+            Reject::StaleSeq { got, last } => {
+                write!(f, "命令序号过期：收到 {got}，该玩家已接受 {last}")
+            }
+            Reject::OrderBudget { cap } => {
+                write!(f, "本 tick 命令配额已满（每 tick 上限 {cap} 条）")
+            }
         }
     }
 }
@@ -117,6 +131,14 @@ pub struct Match {
     sent: BTreeMap<PlayerId, BTreeMap<EntityId, EntityState>>,
     /// 该玩家下一帧必须发全量（丢过帧 / 刚连上 / 重连）
     needs_keyframe: BTreeMap<PlayerId, bool>,
+    /// 该玩家已接受的最后一个命令 seq（定序契约：同玩家只接受严格递增）
+    last_seq: BTreeMap<PlayerId, u64>,
+    /// 待生效命令，键为 `(玩家, seq)`：**迭代序即应用序**，
+    /// 于是"谁的网络包先到"不影响模拟结果（见 [`Match::tick`]）
+    pending: BTreeMap<(PlayerId, u64), Vec<SimOrder>>,
+    /// 生效期被模拟层拒绝的命令（合法的迟到命令：目标已死/越界），只留最近若干条
+    apply_errors: Vec<(Tick, PlayerId, ApplyError)>,
+    apply_error_total: u64,
     game_over_sent: bool,
 }
 
@@ -157,6 +179,10 @@ impl Match {
             dropped: BTreeMap::new(),
             sent: BTreeMap::new(),
             needs_keyframe: BTreeMap::new(),
+            last_seq: BTreeMap::new(),
+            pending: BTreeMap::new(),
+            apply_errors: Vec::new(),
+            apply_error_total: 0,
             game_over_sent: false,
         }
     }
@@ -178,14 +204,44 @@ impl Match {
         self.slots.iter().find(|s| s.player == player)
     }
 
-    /// 提交命令批：校验所有权后交给模拟（在下次 [`tick`](Self::tick) 生效）。
-    /// 返回被拒命令及原因（顺序对应）
+    /// 提交命令批（seq 由服务器按该玩家自增），等价于
+    /// `submit_seq(player, 上一条 + 1, orders)`。工具与测试用这个入口即可
     pub fn submit(&mut self, player: PlayerId, orders: &[SimOrder]) -> Vec<Reject> {
+        let seq = self.last_seq.get(&player).copied().unwrap_or(0) + 1;
+        self.submit_seq(player, seq, orders)
+    }
+
+    /// 提交命令批并指定序号：**校验所有权、按 seq 入队，等到 tick 边界才生效**。
+    /// 返回被当场拒的命令（顺序对应）；生效期的拒绝见 [`Match::take_apply_errors`]。
+    ///
+    /// 定序契约在本层强制，而不是交给传输层：
+    /// - 同玩家的 `seq` 必须严格递增，重复/倒退一律 [`Reject::StaleSeq`]——
+    ///   迟到包不可能覆盖新命令，重放的命令流也不会被二次注入；
+    /// - 应用顺序只由 `(player, seq)` 决定，与调用/到达顺序无关，
+    ///   所以两个实例收到同一批命令的任何排列都会收敛到同一世界（可测：见
+    ///   `submit_order_across_players_does_not_change_outcome`）。
+    pub fn submit_seq(
+        &mut self,
+        player: PlayerId,
+        seq: u64,
+        orders: &[SimOrder],
+    ) -> Vec<Reject> {
         if self.slot_of(player).is_none() {
             return vec![Reject::NoSuchPlayer(player)];
         }
+        let last = self.last_seq.get(&player).copied().unwrap_or(0);
+        if seq <= last {
+            return vec![Reject::StaleSeq { got: seq, last }];
+        }
+        // 刷包防护：单 tick 配额（含已排队未生效的）
+        let queued = self.queued_orders(player);
+        if queued + orders.len() > MAX_ORDERS_PER_TICK {
+            return vec![Reject::OrderBudget {
+                cap: MAX_ORDERS_PER_TICK,
+            }];
+        }
         let mut rejects = Vec::new();
-        let eff_tick = self.world.tick + 1; // 本批命令的生效 tick
+        let mut accepted = Vec::new();
         for &o in orders {
             let owns =
                 |m: &Self, id: EntityId| m.world.entity(id).and_then(|e| e.owner) == Some(player);
@@ -198,10 +254,11 @@ impl Match {
                 rejects.push(Reject::NotYourUnit(actor));
                 continue;
             }
-            match self.world.apply(o) {
-                Ok(()) => self.replay.push((eff_tick, player, o)),
-                Err(e) => rejects.push(Reject::Sim(e)),
-            }
+            accepted.push(o);
+        }
+        self.last_seq.insert(player, seq);
+        if !accepted.is_empty() {
+            self.pending.insert((player, seq), accepted);
         }
         rejects
     }
@@ -227,6 +284,35 @@ impl Match {
         self.dropped.get(&player).copied().unwrap_or(0)
     }
 
+    /// 生效期被模拟层拒绝的命令（最近 [`APPLY_ERROR_KEEP`] 条）——
+    /// 与 `submit` 的当场拒绝区分：这类命令当时合法，生效时目标已不可用
+    pub fn apply_errors(&self) -> &[(Tick, PlayerId, ApplyError)] {
+        &self.apply_errors
+    }
+
+    /// 取走生效期拒绝记录（传输层每 tick 汇总用）
+    pub fn take_apply_errors(&mut self) -> Vec<(Tick, PlayerId, ApplyError)> {
+        std::mem::take(&mut self.apply_errors)
+    }
+
+    /// 累计生效期拒绝数（记录本身会被滚动丢弃，计数不丢）
+    pub fn apply_error_count(&self) -> u64 {
+        self.apply_error_total
+    }
+
+    /// 尚未生效的待处理命令批数（测试断言"命令确实排在 tick 边界"）
+    pub fn pending_batches(&self) -> usize {
+        self.pending.len()
+    }
+
+    /// 该玩家本 tick 已排队、尚未生效的命令条数
+    fn queued_orders(&self, player: PlayerId) -> usize {
+        self.pending
+            .range((player, 0)..=(player, u64::MAX))
+            .map(|(_, v)| v.len())
+            .sum()
+    }
+
     /// 标记该玩家下一帧必须全量重发（传输层丢帧、重连、观战加入时调用）
     pub fn mark_needs_keyframe(&mut self, player: PlayerId) {
         self.needs_keyframe.insert(player, true);
@@ -246,17 +332,37 @@ impl Match {
         // 基线作废：新连接的第一帧必须是关键帧
         self.sent.remove(&player);
         self.needs_keyframe.insert(player, true);
+        // 新连接的命令流从 seq 1 重新开始：不清零会把重连者的首批命令全判为过期
+        self.last_seq.remove(&player);
+        self.pending.retain(|(p, _), _| *p != player);
     }
 
-    /// 推进一个 tick：模拟 → 按玩家 diff → 入队（终局补发 GameOver）
+    /// 推进一个 tick：**命令生效 → 模拟 → 按玩家 diff → 入队**（终局补发 GameOver）
     ///
-    /// 下发策略：每 [`KEYFRAME_INTERVAL`] tick、或该玩家丢过帧/刚连上时发全量
+    /// 下发策略：该玩家的错峰关键帧 tick、或丢过帧/刚连上时发全量
     /// [`Snapshot`] 关键帧；其余 tick 发 [`Delta`]（只带 removed + 变化的实体 + 事件），
     /// 完全没有变化且无事件时**一个字节都不发**。
     pub fn tick(&mut self) {
         if self.world.winner.is_some() && self.game_over_sent {
             return;
         }
+        // —— 命令生效：迭代序 = (player, seq) 升序，与提交顺序无关 ——
+        let eff_tick = self.world.tick + 1;
+        for ((player, _seq), orders) in std::mem::take(&mut self.pending) {
+            for o in orders {
+                match self.world.apply(o) {
+                    Ok(()) => self.replay.push((eff_tick, player, o)),
+                    Err(e) => {
+                        self.apply_error_total += 1;
+                        if self.apply_errors.len() >= APPLY_ERROR_KEEP {
+                            self.apply_errors.remove(0); // 只留最近的，计数不受影响
+                        }
+                        self.apply_errors.push((eff_tick, player, e));
+                    }
+                }
+            }
+        }
+
         // ★ tick 开始时的可见集合（按 id）：事件的唯一判定基准。
         // 不能等到 step 之后再用下标对齐——死者已被 step 内部清理，下标会整体前移。
         let pre: Vec<BTreeSet<EntityId>> =
@@ -294,12 +400,14 @@ impl Match {
         for (player, t) in roster {
             let cur = &entities_of[t];
             let evs = &events_of[t];
-            let keyframe = tick % KEYFRAME_INTERVAL == 0
-                || self
-                    .needs_keyframe
-                    .get(&player)
-                    .copied()
-                    .unwrap_or(true);
+            let keyframe = self
+                .needs_keyframe
+                .get(&player)
+                .copied()
+                .unwrap_or(true)
+                // 错峰：按玩家 id 偏移关键帧相位，避免 6 个玩家每 5 s 同时收全量
+                // 形成周期性突发（总量不变，峰值带宽降到 1/6）
+                || (tick + player as Tick) % KEYFRAME_INTERVAL == 0;
 
             if keyframe {
                 self.needs_keyframe.insert(player, false);
@@ -762,6 +870,14 @@ mod tests {
     use super::*;
     use w3sim::Order as SO;
 
+    /// 某玩家的英雄 id（英雄 id 是东西交替分配的，不能靠 slot + 3 推算）
+    fn hero_of(player: PlayerId) -> EntityId {
+        Match::new_3v3()
+            .slot_of(player)
+            .unwrap_or_else(|| panic!("玩家 {player} 应有槽位"))
+            .hero
+    }
+
     #[test]
     fn welcome_and_ownership() {
         let mut m = Match::new_3v3();
@@ -797,8 +913,176 @@ mod tests {
                 }]
             )
             .is_empty());
-        // 录像记录了刚接受的那条
-        assert_eq!(m.replay().len(), 1);
+        // 命令先入队，tick 边界才生效并进录像
+        assert_eq!(m.pending_batches(), 1, "命令应排在 tick 边界，不立即生效");
+        assert_eq!(m.replay().len(), 0);
+        m.tick();
+        assert_eq!(m.replay().len(), 1, "生效后进录像");
+        assert_eq!(m.pending_batches(), 0);
+    }
+
+    /// 定序契约：seq 必须严格递增，重复/倒退整批拒
+    #[test]
+    fn stale_seq_is_rejected() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        let o = SO::Stop { unit: 3 };
+        assert!(m.submit_seq(0, 5, &[o]).is_empty());
+        assert_eq!(
+            m.submit_seq(0, 5, &[o]),
+            vec![Reject::StaleSeq { got: 5, last: 5 }],
+            "同一 seq 重放必须被拒"
+        );
+        assert_eq!(
+            m.submit_seq(0, 3, &[o]),
+            vec![Reject::StaleSeq { got: 3, last: 5 }],
+            "倒序 seq 必须被拒"
+        );
+        assert!(m.submit_seq(0, 6, &[o]).is_empty(), "递增 seq 正常接受");
+        // 每个玩家独立计数：玩家 3 的 seq 1 不受玩家 0 影响
+        // （英雄 id 不是 slot+3：东西队交替分配，一律查 Slot.hero）
+        let h3 = m.slot_of(3).unwrap().hero;
+        assert!(m.submit_seq(3, 1, &[SO::Stop { unit: h3 }]).is_empty());
+
+        // 重连：seq 从 1 重新开始必须能通过（否则重连者的命令全被判过期）
+        m.reset_outbox(0);
+        assert!(m.submit_seq(0, 1, &[o]).is_empty(), "重连后 seq 归零");
+    }
+
+    /// 同一批命令，提交顺序不同 → 世界必须一致（定序只认 (player, seq)）
+    #[test]
+    fn order_budget_blocks_flood() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        let h = hero_of(0);
+        let o = SO::Stop { unit: h };
+        // 配额内：逐批塞满
+        for seq in 1..=MAX_ORDERS_PER_TICK as u64 {
+            assert!(m.submit_seq(0, seq, &[o]).is_empty(), "第 {seq} 条应被接受");
+        }
+        // 超一条也不行（含已排队的）
+        assert_eq!(
+            m.submit_seq(0, MAX_ORDERS_PER_TICK as u64 + 1, &[o]),
+            vec![Reject::OrderBudget {
+                cap: MAX_ORDERS_PER_TICK
+            }]
+        );
+        // 单批超限同样整批拒
+        m.tick();
+        let over = vec![o; MAX_ORDERS_PER_TICK + 1];
+        assert_eq!(
+            m.submit_seq(0, MAX_ORDERS_PER_TICK as u64 + 2, &over),
+            vec![Reject::OrderBudget {
+                cap: MAX_ORDERS_PER_TICK
+            }]
+        );
+    }
+
+    /// 同一批命令，提交顺序不同 → 世界必须一致（定序只认 (player, seq)）
+    #[test]
+    fn submit_order_across_players_does_not_change_outcome() {
+        let mk = || {
+            let mut m = Match::new_3v3();
+            for p in 0..6u8 {
+                m.drain(p);
+            }
+            m
+        };
+        let (o0, o3) = (
+            SO::Move {
+                unit: hero_of(0),
+                x: 1500.0,
+                y: 700.0,
+            },
+            SO::Move {
+                unit: hero_of(3),
+                x: 1900.0,
+                y: 700.0,
+            },
+        );
+        let mut a = mk();
+        a.submit(0, &[o0]);
+        a.submit(3, &[o3]);
+        let mut b = mk();
+        b.submit(3, &[o3]);
+        b.submit(0, &[o0]);
+        for _ in 0..20 {
+            a.tick();
+            b.tick();
+        }
+        assert_eq!(a.world().hash(), b.world().hash(), "提交顺序不得影响世界");
+        assert_eq!(a.replay().len(), b.replay().len());
+        assert_eq!(a.replay(), b.replay(), "录像顺序也必须一致");
+    }
+
+    /// 生效期拒绝走独立通道：不 panic、不污染录像，计数可查
+    #[test]
+    fn apply_error_is_recorded_separately() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        // 坐标越界：所有权这关是过的（单位是自己的），生效时被模拟层拒
+        let rejects = m.submit(
+            0,
+            &[SO::Move {
+                unit: hero_of(0),
+                x: -50_000.0,
+                y: -50_000.0,
+            }],
+        );
+        assert!(rejects.is_empty(), "所有权这关是过的");
+        m.tick();
+        assert_eq!(m.apply_error_count(), 1);
+        assert_eq!(m.apply_errors().len(), 1);
+        assert_eq!(m.apply_errors()[0].1, 0);
+        assert!(m.replay().is_empty(), "被拒命令不进录像");
+        assert_eq!(m.take_apply_errors().len(), 1);
+        assert_eq!(m.apply_errors().len(), 0);
+        assert_eq!(m.apply_error_count(), 1, "取走明细不归零计数");
+    }
+
+    /// 关键帧错峰：热身之后同一 tick 不出现两个玩家同时收全量
+    #[test]
+    fn keyframes_are_staggered() {
+        let mut m = Match::new_3v3();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+        let mut per_tick: BTreeMap<Tick, Vec<PlayerId>> = BTreeMap::new();
+        for _ in 0..KEYFRAME_INTERVAL * 2 {
+            m.tick();
+            for p in 0..6u8 {
+                let keyframe = m
+                    .drain(p)
+                    .iter()
+                    .any(|x| matches!(x, ServerMsg::Snapshot(_)));
+                if keyframe {
+                    per_tick.entry(m.world().tick).or_default().push(p);
+                }
+            }
+        }
+        // 开局每人一帧关键帧（needs_keyframe 初始为真），之后必须错开
+        let burst: Vec<&Vec<PlayerId>> = per_tick
+            .iter()
+            .filter(|(t, _)| **t > 1)
+            .map(|(_, v)| v)
+            .collect();
+        assert!(
+            burst.iter().all(|v| v.len() <= 1),
+            "错峰后每 tick 至多一个玩家收全量，实际 {:?}",
+            burst
+        );
+        // 总量不变：每人每 KEYFRAME_INTERVAL 一帧（±1 帧相位差）
+        let total: usize = burst.iter().map(|v| v.len()).sum();
+        assert!(
+            total >= 6 * 2 - 6 && total <= 6 * 2 + 6,
+            "错峰不该改变关键帧总量，实际 {total}"
+        );
     }
 
     #[test]

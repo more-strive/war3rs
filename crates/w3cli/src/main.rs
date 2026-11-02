@@ -850,6 +850,8 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
     let (mut keyframes, mut deltas) = (0u64, 0u64);
     let (mut entity_sum, mut event_sum, mut died_sum) = (0u64, 0u64, 0u64);
     let (mut bytes_sent, mut bytes_full_equiv) = (0u64, 0u64);
+    // 关键帧引发的单 tick 突发：错峰前后对比（未错峰相位下 tick%100==0 六人同时收全量）
+    let (mut peak_keyframe_tick, mut peak_keyframe_tick_unstaggered) = (0u64, 0u64);
     let mut game_over_to: Vec<u8> = Vec::new();
     while m.world().winner.is_none() && ticks < max_ticks {
         for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
@@ -861,10 +863,21 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
         let pre: Vec<BTreeSet<w3proto::EntityId>> = (0..2).map(|t| m.visible_ids(t)).collect();
         m.tick();
         ticks += 1;
+        let tick_now = m.world().tick;
+        let (mut kf_tick, mut kf_tick_unstaggered) = (0u64, 0u64);
         for (p, team) in &roster {
             let view = views.get_mut(p).expect("每个玩家都有视角");
             for msg in m.drain(*p) {
-                bytes_sent += msg.encode().len() as u64;
+                let n = msg.encode().len() as u64;
+                bytes_sent += n;
+                // 关键帧导致的单 tick 突发：错峰只影响这一项（增量与事件突发不受影响）
+                if matches!(&msg, ServerMsg::Snapshot(_)) {
+                    kf_tick += n;
+                    kf_tick_unstaggered += n;
+                } else if tick_now % w3server::KEYFRAME_INTERVAL == 0 {
+                    // 未错峰相位：这个 tick 六人本该同时收全量
+                    kf_tick_unstaggered += 6 + 17 * m.visible_state(*team).len() as u64;
+                }
                 match &msg {
                     ServerMsg::Snapshot(s) => {
                         keyframes += 1;
@@ -891,6 +904,12 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
                 }
             }
+        }
+        // 跳过开局 6 tick 的首次同步（那时人人都是关键帧，峰值不代表稳态）
+        if ticks > 6 {
+            peak_keyframe_tick = peak_keyframe_tick.max(kf_tick);
+            peak_keyframe_tick_unstaggered =
+                peak_keyframe_tick_unstaggered.max(kf_tick_unstaggered);
         }
     }
     let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
@@ -930,6 +949,16 @@ fn sim_run(max_ticks: u32) -> Result<(), Box<dyn std::error::Error>> {
             0.0
         } else {
             (1.0 - bytes_sent as f64 / bytes_full_equiv as f64) * 100.0
+        }
+    );
+    println!(
+        "突发     : 关键帧单 tick 峰值 {} B（未错峰相位 {} B，降 {:.0}%）",
+        peak_keyframe_tick,
+        peak_keyframe_tick_unstaggered,
+        if peak_keyframe_tick_unstaggered == 0 {
+            0.0
+        } else {
+            (1.0 - peak_keyframe_tick as f64 / peak_keyframe_tick_unstaggered as f64) * 100.0
         }
     );
     println!("模拟哈希 : {:#018x}（确定性指纹）", m.world().hash());

@@ -7,9 +7,11 @@
 //! 1. **玩家 id 由服务器分配**：`ClientMsg` 里根本没有玩家字段，客户端无法自称是别人；
 //! 2. **慢客户端不反压模拟线程**：每连接有界队列 + `try_send`，满了就丢这一帧
 //!    （全量快照自包含，丢旧不破坏一致性），丢帧数计入 [`Stats`]；
-//! 3. **命令按 (player, seq) 排序后在 tick 边界统一应用**：网络乱序不影响模拟，
-//!    两个服务器实例收到同批命令的不同排列不会分叉（seq 由服务器按连接自增，
-//!    不采信客户端）。
+//! 3. **命令带 seq 交给对局层，由对局层在 tick 边界按 (player, seq) 统一应用**：
+//!    网络乱序不影响模拟，两个服务器实例收到同批命令的不同排列不会分叉。
+//!    seq 由服务器按连接自增（`ClientMsg` 里没有这个字段，客户端伪造不了），
+//!    乱序/重复的 seq 由 `Match::submit_seq` 当场拒绝——定序契约不在传输层，
+//!    换传输时不需要重新实现一遍。
 //!
 //! 线程模型：一个模拟任务（固定 20Hz）+ 每连接两个 I/O 任务（读/写），
 //! 之间只通过有界 channel 交接——模拟线程从不 await 网络。
@@ -232,12 +234,11 @@ async fn sim_loop(mut ctrl: mpsc::Receiver<Ctrl>, stats: Arc<Stats>) {
             }
         }
 
-        // —— 定序应用：与网络到达顺序无关 ——
-        cmds.sort_by_key(|(p, s, _)| (*p, *s));
-        for (p, _, orders) in &cmds {
+        // —— 定序应用：seq 由本层按连接自增，排序与"到达顺序"的脱钩在 Match 内部生效 ——
+        for (p, seq, orders) in &cmds {
             let sim_orders: Vec<w3server::SimOrder> =
                 orders.iter().map(w3server::order_from_wire).collect();
-            let rejects = m.submit(*p, &sim_orders);
+            let rejects = m.submit_seq(*p, *seq, &sim_orders);
             if !rejects.is_empty() {
                 stats
                     .rejected_cmds
@@ -246,6 +247,11 @@ async fn sim_loop(mut ctrl: mpsc::Receiver<Ctrl>, stats: Arc<Stats>) {
         }
 
         m.tick();
+        // 生效期拒绝（目标已死/越界）也计入拒绝数：命令合法不等于能执行
+        let late = m.take_apply_errors().len() as u64;
+        if late > 0 {
+            stats.rejected_cmds.fetch_add(late, Ordering::Relaxed);
+        }
 
         // —— 下发：try_send，满了丢帧，绝不 await ——
         for (player, sink) in &sinks {
