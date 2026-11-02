@@ -1,0 +1,125 @@
+//! 客户端侧：连接、握手、（后台）收帧解码、发命令。
+//!
+//! **本模块及其依赖不链接模拟核心**（`w3server`/`w3sim` 在 `server` 特性后面）：
+//! 客户端拿不到任何权威世界，只能读服务器发来的字节——这正是反开图的物理边界。
+//! 关心"自己的世界长什么样"请用 [`w3proto::ClientView`]。
+
+use std::io::{Error as IoError, ErrorKind, Result as IoResult};
+
+use tokio::io::AsyncWriteExt;
+use tokio::net::TcpStream;
+use tokio::sync::mpsc;
+
+use w3proto::{ClientMsg, EntityId, Order, PlayerId, ServerMsg, Tick};
+
+use crate::frame::{read_frame, write_frame};
+use crate::OUTBOX_DEPTH;
+
+/// 已加入对局的客户端句柄：后台任务读帧、解码、入队
+pub struct Client {
+    pub player: PlayerId,
+    pub tick_rate: u32,
+    /// 自己开局掌控的英雄（服务器在 Welcome 里告知，客户端据此发命令）
+    pub hero: EntityId,
+    rx: mpsc::Receiver<ServerMsg>,
+    tx: mpsc::Sender<Vec<u8>>,
+}
+
+impl Client {
+    /// 连接并完成 Join 握手（首帧必须是 Welcome）
+    pub async fn connect(addr: &str, name: &str) -> IoResult<Self> {
+        let stream = TcpStream::connect(addr).await?;
+        stream.set_nodelay(true)?;
+        let (mut rd, mut wr) = stream.into_split();
+
+        let join = ClientMsg::Join {
+            name: name.to_string(),
+        };
+        write_frame(&mut wr, &join.encode()).await?;
+
+        let mut buf = Vec::new();
+        let n = read_frame(&mut rd, &mut buf).await?;
+        let (player, tick_rate, hero) = match ServerMsg::decode(&buf[..n]) {
+            Ok(ServerMsg::Welcome {
+                player,
+                tick_rate,
+                hero,
+            }) => (player, tick_rate, hero),
+            other => {
+                return Err(IoError::new(
+                    ErrorKind::InvalidData,
+                    format!("握手失败：{other:?}"),
+                ))
+            }
+        };
+
+        let (out_tx, mut out_rx) = mpsc::channel::<Vec<u8>>(OUTBOX_DEPTH);
+        tokio::spawn(async move {
+            while let Some(frame) = out_rx.recv().await {
+                if write_frame(&mut wr, &frame).await.is_err() {
+                    break;
+                }
+            }
+            let _ = wr.shutdown().await;
+        });
+
+        let (msg_tx, msg_rx) = mpsc::channel::<ServerMsg>(256);
+        tokio::spawn(async move {
+            let mut buf = Vec::new();
+            loop {
+                let n = match read_frame(&mut rd, &mut buf).await {
+                    Ok(n) => n,
+                    Err(_) => break,
+                };
+                match ServerMsg::decode(&buf[..n]) {
+                    Ok(msg) => {
+                        if msg_tx.send(msg).await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+
+        Ok(Self {
+            player,
+            tick_rate,
+            hero,
+            rx: msg_rx,
+            tx: out_tx,
+        })
+    }
+
+    /// 取下一条下行消息（服务端断开时返回 None）
+    pub async fn recv(&mut self) -> Option<ServerMsg> {
+        self.rx.recv().await
+    }
+
+    /// 非阻塞取帧：一帧一帧剥干净（渲染循环里"把积压的都吃掉"用它）
+    pub fn try_recv(&mut self) -> Option<ServerMsg> {
+        self.rx.try_recv().ok()
+    }
+
+    /// 发一批命令（ack_tick = 已收到的最后 tick）
+    pub async fn send_orders(&self, ack_tick: Tick, orders: &[Order]) -> IoResult<()> {
+        let msg = ClientMsg::Commands {
+            ack_tick,
+            orders: orders.to_vec(),
+        };
+        self.tx
+            .send(msg.encode())
+            .await
+            .map_err(|_| IoError::new(ErrorKind::BrokenPipe, "写任务已退出"))
+    }
+}
+
+/// 便捷：连接后阻塞等到第一条快照（测试/冒烟用）
+pub async fn wait_snapshot(client: &mut Client) -> Option<w3proto::Snapshot> {
+    while let Some(msg) = client.recv().await {
+        if let ServerMsg::Snapshot(s) = msg {
+            return Some(s);
+        }
+    }
+    None
+}

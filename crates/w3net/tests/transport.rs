@@ -1,0 +1,284 @@
+//! 传输层集成测试（需要 `server` 特性）：一切走真 TCP，不碰服务器内部状态。
+#![cfg(feature = "server")]
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
+
+use w3net::{wait_snapshot, Client, Server, Stats, SLOT_COUNT};
+use w3proto::{ClientView, EntityKind, Order, PlayerId, ServerMsg, TICK_RATE_HZ};
+
+async fn start(tick_ms: u64) -> (SocketAddr, Arc<Stats>, tokio::task::JoinHandle<()>) {
+    let srv = Server::bind_tuned("127.0.0.1:0", tick_ms, 1).await.unwrap();
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+    (addr, stats, h)
+}
+
+#[tokio::test]
+async fn two_clients_join_get_distinct_slots_and_distinct_heroes() {
+    let (addr, _stats, h) = start(50).await;
+    let mut a = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let mut b = Client::connect(&addr.to_string(), "乙").await.unwrap();
+    assert_ne!(a.player, b.player, "槽位必须互斥");
+    assert_ne!(a.hero, b.hero, "不同玩家掌控不同英雄");
+    assert_eq!(a.tick_rate, TICK_RATE_HZ);
+    assert!(wait_snapshot(&mut a).await.is_some());
+    assert!(wait_snapshot(&mut b).await.is_some());
+    h.abort();
+}
+
+#[tokio::test]
+async fn welcome_carries_own_hero() {
+    let (addr, _stats, h) = start(50).await;
+    let mut c = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let snap = wait_snapshot(&mut c).await.expect("应有快照");
+    let me = snap
+        .entities
+        .iter()
+        .find(|e| e.id == c.hero)
+        .expect("自己的英雄必须在自己视野里");
+    assert_eq!(me.kind, EntityKind::Hero);
+    let heroes: Vec<u32> = snap
+        .entities
+        .iter()
+        .filter(|e| e.kind == EntityKind::Hero)
+        .map(|e| e.id)
+        .collect();
+    assert!(heroes.contains(&c.hero));
+    h.abort();
+}
+
+#[tokio::test]
+async fn seventh_client_is_refused() {
+    let (addr, stats, h) = start(50).await;
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        clients.push(
+            Client::connect(&addr.to_string(), &format!("p{i}"))
+                .await
+                .unwrap_or_else(|e| panic!("第 {i} 个客户端应成功：{e}")),
+        );
+    }
+    // 第 7 个：满员 → 握手失败（连接被关）
+    let extra = Client::connect(&addr.to_string(), "多余").await;
+    assert!(extra.is_err(), "第 7 个客户端应被拒");
+    assert_eq!(stats.get(&stats.refused), 1);
+    h.abort();
+}
+
+#[tokio::test]
+async fn oversized_frame_closes_connection_but_server_survives() {
+    let (addr, stats, h) = start(50).await;
+    let mut raw = TcpStream::connect(addr).await.unwrap();
+    // 声明 1 MiB 帧 → 服务端必须立刻拒绝，而不是分配 1 MiB 再说
+    raw.write_all(&(1_048_576u32).to_le_bytes()).await.unwrap();
+    let mut buf = [0u8; 1];
+    let n = raw.read(&mut buf).await.unwrap_or(0);
+    assert_eq!(n, 0, "服务端应关闭该连接");
+    // 服务本身还活着
+    let mut ok = Client::connect(&addr.to_string(), "正常").await.unwrap();
+    assert!(wait_snapshot(&mut ok).await.is_some());
+    assert!(stats.get(&stats.bad_frames) >= 1);
+    h.abort();
+}
+
+#[tokio::test]
+async fn garbage_first_frame_is_rejected() {
+    let (addr, stats, h) = start(50).await;
+    let mut raw = TcpStream::connect(addr).await.unwrap();
+    let junk = vec![0xEEu8; 8];
+    raw.write_all(&(junk.len() as u32).to_le_bytes()).await.unwrap();
+    raw.write_all(&junk).await.unwrap();
+    let mut buf = [0u8; 1];
+    assert_eq!(raw.read(&mut buf).await.unwrap_or(0), 0);
+    let mut ok = Client::connect(&addr.to_string(), "正常").await.unwrap();
+    assert!(wait_snapshot(&mut ok).await.is_some());
+    assert!(stats.get(&stats.bad_frames) >= 1);
+    h.abort();
+}
+
+#[tokio::test]
+async fn commands_flow_and_bad_ones_are_rejected() {
+    let (addr, stats, h) = start(50).await;
+    let mut c = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let snap = wait_snapshot(&mut c).await.unwrap();
+    let hero = c.hero;
+    c.send_orders(
+        snap.tick,
+        &[Order::Move {
+            unit: hero,
+            x: 300,
+            y: 1024,
+        }],
+    )
+    .await
+    .unwrap();
+    // 越权命令（指挥别人的兵/古树）应被 Match 拒
+    c.send_orders(snap.tick, &[Order::Stop { unit: 9999 }])
+        .await
+        .unwrap();
+    // ack 来自未来 = 坏客户端，直接拒
+    c.send_orders(snap.tick + 10_000, &[Order::Stop { unit: hero }])
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(stats.get(&stats.rejected_cmds) >= 2, "应记录至少 2 条拒绝");
+    h.abort();
+}
+
+// ---------------------------------------------------------------- 端到端：真客户端打完整一局
+
+/// 客户端 lawful 策略：**只读自己的视图**。
+/// 视野内有敌人就打最近的；视野内没有目标就往敌方半场走
+/// （坐标是静态地图数据，不是隐藏状态——人类玩家也看得见地图）。
+///
+/// 只打 600 单位内的敌人这点很关键：无差别攻击最近的可见敌人会被兵线牵着走，
+/// 永远推不到对面基地（第一版就是这么写的，一局要跑 9000+ tick）。
+fn push_orders(view: &ClientView, hero: u32, team: u8) -> Option<Order> {
+    const ENGAGE_R2: i64 = 600 * 600;
+    let me = view.entities.get(&hero)?;
+    let mut best: Option<(i64, u32)> = None;
+    for e in view.entities.values() {
+        if e.team == team {
+            continue;
+        }
+        let (dx, dy) = (e.x as i64 - me.x as i64, e.y as i64 - me.y as i64);
+        let d2 = dx * dx + dy * dy;
+        if d2 > ENGAGE_R2 {
+            continue;
+        }
+        if best.map(|(bd, _)| d2 < bd).unwrap_or(true) {
+            best = Some((d2, e.id));
+        }
+    }
+    match best {
+        Some((_, target)) => Some(Order::Attack { unit: hero, target }),
+        // 自制单路竞技场：西古树 (128,1024)、东古树 (1920,1024)
+        None => Some(Order::Move {
+            unit: hero,
+            x: if team == 0 { 1920 } else { 128 },
+            y: 1024,
+        }),
+    }
+}
+
+/// 六个真客户端（真 TCP、真服务器、真增量）打完一局：
+/// - 同队客户端的视图必须**逐帧一致**（增量合并与关键帧重建的正确性）
+/// - 必须收到 GameOver，且胜者只有一个
+/// - 机器人命令不该被拒（配额、seq、越权任一环节出问题都会在这里暴露）
+#[tokio::test]
+async fn six_clients_play_a_full_match_over_tcp() {
+    // 快进：每次唤醒推进 20 个 tick（模拟语义不变，下发仍逐 tick）。
+    // Windows 的定时器粒度约 15.6 ms，老老实实 1 tick/唤醒跑一局要 17 s。
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20).await.unwrap();
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+    let addr_s = addr.to_string();
+
+    let mut clients: Vec<Client> = Vec::new();
+    for i in 0..SLOT_COUNT {
+        clients.push(
+            Client::connect(&addr_s, &format!("bot{i}"))
+                .await
+                .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e}")),
+        );
+    }
+    let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
+    let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
+    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut winner_seen = 0usize;
+    let mut frames = 0u32;
+
+    while Instant::now() < deadline && winner_seen < SLOT_COUNT {
+        let mut got = false;
+        for i in 0..SLOT_COUNT {
+            while let Some(msg) = clients[i].try_recv() {
+                views[i].apply(&msg);
+                frames += 1;
+                got = true;
+                if matches!(msg, ServerMsg::GameOver { .. }) {
+                    winner_seen += 1;
+                }
+            }
+        }
+        // 决策：按自己视图，每 20 tick 一次（与服务器机器人同节奏）
+        for i in 0..SLOT_COUNT {
+            let team = (players[i] / 3) as u8;
+            if team != 0 {
+                continue; // 东队挂机，对局才有明确走向
+            }
+            let tick = views[i].tick;
+            if tick == sent_at[i] || tick % 20 != 0 {
+                continue;
+            }
+            if let Some(o) = push_orders(&views[i], heroes[i], team) {
+                sent_at[i] = tick;
+                let _ = clients[i].send_orders(tick, &[o]).await;
+            }
+        }
+        // ★ 必须无条件让出：单线程 runtime 上忙等会把模拟任务饿死
+        //   （踩过一次：only-sleep-when-idle 让每 tick 变成 13 ms）
+        let _ = got;
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+
+    eprintln!(
+        "端到端：终局 tick={} 帧数={} lagged={} keyframes={}",
+        views[0].tick,
+        frames,
+        stats.get(&stats.lagged_frames),
+        views[0].keyframes
+    );
+    assert_eq!(
+        winner_seen,
+        SLOT_COUNT,
+        "六个客户端都应收到 GameOver（实际 {winner_seen}；{} tick 后超时）",
+        views[0].tick
+    );
+    let winner = views[0].winner.expect("应有胜者");
+    assert!(
+        views.iter().all(|v| v.winner == Some(winner)),
+        "胜者必须一致"
+    );
+
+    // 同队视图逐字段一致：增量的 removed/upsert 只要错一次就会在这里炸
+    for team in 0..2u8 {
+        let idx: Vec<usize> = (0..SLOT_COUNT)
+            .filter(|i| players[*i] / 3 == team)
+            .collect();
+        let a = &views[idx[0]];
+        for &j in &idx[1..] {
+            assert_eq!(a.entities, views[j].entities, "同队客户端视图必须一致");
+            assert_eq!(a.tick, views[j].tick, "同队客户端 tick 必须一致");
+        }
+    }
+
+    // 每个客户端都真的合并过增量（否则"一致"可能只是都没收到东西）
+    assert!(
+        views.iter().all(|v| v.deltas > 0 || v.keyframes > 1),
+        "每个客户端都该有真实帧流"
+    );
+    assert!(frames > 0);
+
+    // 命令通道健康：机器人命令不该被拒（配额/seq/越权任一环节坏了都会红）
+    assert_eq!(
+        stats.get(&stats.rejected_cmds),
+        0,
+        "机器人命令不该被拒"
+    );
+    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64);
+    h.abort();
+} 

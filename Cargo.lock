@@ -340,6 +340,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "png",
+ "tokio",
  "w3formats",
  "w3map",
  "w3mpq",
@@ -377,7 +378,6 @@ dependencies = [
 name = "w3net"
 version = "0.1.0"
 dependencies = [
- "thiserror",
  "tokio",
  "w3proto",
  "w3server",

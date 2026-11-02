@@ -154,6 +154,8 @@ war3rt/
 │  ├─ w3proto/           # 线格式：命令/快照/事件/量化（两端共享，无 I/O）
 │  ├─ w3server/          # 会话、调度、可见性过滤、命令校验、录像、重连
 │  ├─ w3net/             # 传输：长度前缀 TCP、槽位分配、有界下发（I/O 与模拟分离）
+│  │                     #   服务端代码在 `server` 特性后：客户端用 default-features=false
+│  │                     #   构建时，依赖树里根本没有 w3server/w3sim（反开图的构建期约束）
 │  ├─ w3game/            # Bevy 客户端（唯一依赖 bevy 全家的 crate）
 │  └─ w3cli/             # 无头工具（dump/回放/覆盖率/泄漏审计）
 ├─ fuzz/                 # cargo-fuzz 目标（全部解析器 + w3proto 解码）
@@ -228,6 +230,13 @@ war3rt/
     `seq` 由服务器按连接自增，同玩家不递增（重复/重放/倒退）整批拒（`Reject::StaleSeq`），
     重连时随 `reset_outbox` 归零；`ack_tick` 来自"未来"直接拒。传输层只负责打 `seq`，
     换传输不必重实现定序。
+- **上下行共用的状态机**：`w3proto::ClientView` 是"客户端的世界"——只由下行字节驱动
+  （关键帧重建 + 增量合并，收到旧帧即丢），渲染、输入、UI 都读它；
+  `Welcome` 携带 `hero`（自己掌控的英雄），否则客户端看到同队三个英雄却不知道自己是谁；
+  客户端 lawful 决策只能读 `ClientView`——服务器没发的东西，客户端不可能知道。
+- **客户端不链接模拟核心**：`w3net` 的服务端在 `server` 特性下，
+  `w3net = { default-features = false }` 时依赖树里没有 `w3server`/`w3sim`。
+  这是把"客户端进程里不存在权威世界"变成构建期约束，而不是文档约定。
 - **下行（重点）**：
   - **可见性过滤**：每玩家迷雾 → 该玩家只收到可见实体 + 原版允许的残影/音效/小地图事件。**这一步同时就是带宽治理**：迷雾天然砍掉大部分实体，兴趣管理免费获得；
   - **增量快照**：仅变化实体与事件（实体级 delta，字段级留给带宽真成瓶颈时）；静止 tick 一个字节不发；
@@ -274,7 +283,7 @@ war3rt/
 | **M0** 骨架 ✅ | workspace/ADR、**纯 Rust w3mpq**（ADR-0001）、w3cli（info/list/extract/unpack） | ~~dump 本机 MPQ 内任意文件~~ **已验收：提取 DotA 6.83d 的 war3mapMisc.txt 等 13 个段** |
 | **M1** 资产链 | BLP/MDX/地形渲染（单机 viewer，Bevy） | 官方对战地图可漫游查看 |
 | **M2** 全格式 ✅ | 全部地图段解析+黄金快照、objdata 合并。**地图段解析已收官（10 格式：w3i/w3e/wpm/wts/doo/shd/w3o/mmp/w3r/imp，DotA 6.83d 真图验证）；整图装载 API 已就绪（w3map：`Map::load` 17 段聚合 + LoadReport 三态清单 + tile_of/pathing_cell_of/is_walkable/z_at 坐标助手）；objdata 合并已收官（w3objdata：SLK 解析器 + `GameData` 四档级联 war3→war3x→War3Patch→War3xLocal 后开覆盖 + 合并引擎，解析链 = w3o 字段 4CC → 元数据 SLK 行键 → 底表行 parent → 列 field[+等级]，repeat≥1 才加级数后缀、type 决定转型）**。实战发现：doo 为 7/11 混合布局；shd 与 wpm 同分辨率；w3a 修改表 39k 条字段（法术书机制）；**元数据列语义：行键=字段 4CC、field 列=底表列名、index 列只对 Profile 有意义**；**DotA 1364 个标准段技能修改里 1361 个是自定义 A0xx 平铺**（引擎对未知原版 id 建默认对象，孤儿是实态非 bug）；标准段 new id 恒为零；**w3b=可破坏物/w3d=装饰物/w3h=buff**（bhps∈DestructableMetaData 实证）；DoodadMetaData 的 slk 列写 "DoodadData"；**6.83d 归档无 Units.doo/w3u/w3t/w3r/imp**（保护图，全由脚本生成 → M4 是 DotA 实体数据唯一来源）；余量（按需）：Profile/Misc TXT 字段（名称/提示文本） | 完整静态场景 + 结构化 dump |
-| **M3** ★C/S 骨架 🔶 | w3server tick 循环 + w3proto + 客户端渲染快照；自制单路 3v3 简化图；迷雾过滤；自有录像。**已就绪：w3proto 线格式（20Hz/i16 量化/防截断防巨包/全量+增量双形态）→ w3sim 确定性模拟（决策执行两拍、同 tick 伤害同时结算、id 序遍历即规范、FNV-1a 逐 tick 哈希）→ w3server 会话（所有权校验、id 为键的可见性台账、事件脱敏、录像=命令流）→ w3net 传输（长度前缀 TCP、槽位分配、有界下发、命令定序）→ 增量快照（静止 tick 不发包、丢帧后关键帧自愈，实测省 66% 带宽）。泄漏测试：几何 oracle + 事件负载 id 白名单 + 增量重建一致性 + 隐藏实体 17B 记录金丝雀 + 录像逐 tick 重放**。余：迷雾残影、录像落盘、Bevy 真客户端对局 | 两客户端连一台服务器打完一局（**传输与增量已通，缺真客户端**）；泄漏测试绿 |
+| **M3** ★C/S 骨架 🔶 | w3server tick 循环 + w3proto + 客户端渲染快照；自制单路 3v3 简化图；迷雾过滤；自有录像。**已就绪：w3proto 线格式（20Hz/i16 量化/防截断防巨包/全量+增量双形态）→ w3sim 确定性模拟（决策执行两拍、同 tick 伤害同时结算、id 序遍历即规范、FNV-1a 逐 tick 哈希）→ w3server 会话（所有权校验、id 为键的可见性台账、事件脱敏、录像=命令流）→ w3net 传输（长度前缀 TCP、槽位分配、有界下发、命令定序）→ 增量快照（静止 tick 不发包、丢帧后关键帧自愈，实测省 66% 带宽）。泄漏测试：几何 oracle + 事件负载 id 白名单 + 增量重建一致性 + 隐藏实体 17B 记录金丝雀 + 录像逐 tick 重放**。余：迷雾残影、录像落盘、Bevy 渲染层（客户端逻辑已就绪） | 两客户端连一台服务器打完一局（**无头真客户端已通**：6 客户端真 TCP 打到 GameOver，同队视图逐帧一致、命令零拒绝）；泄漏测试绿 |
 | **M4** JASS | 编译器+VM+核心 native（以 6.83d 实际调用集为准）+ 同步/本地路由 | **6.83d 可载入并完成模式选择/出兵**；覆盖率报告以 6.83d 为基准 |
 | **M5** ★DotA 可玩 | 技能/buff/物品/幻象/伤害类型全语义、真视迷雾、寻路挤兑 parity | **DoD：10 人 + 观察位打完一整局 6.83d**；命令延迟 ≤150ms；泄漏测试绿；录像可回放 |
 | **M6** 运营面 | 断线重连（DotA 痛点）、观战延迟流、6.83d 录像库回归、desync 工具 | 掉线重连恢复对局；录像库批量回放不 desync |

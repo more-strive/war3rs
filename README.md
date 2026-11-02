@@ -46,7 +46,15 @@
 - [x] **M3 命令定序下沉**：`Match::submit_seq` 让命令排队到 tick 边界、按
       `(player, seq)` 升序应用——提交顺序与到达顺序都不影响结果（有测试锁定），
       重复/倒退 seq 整批拒，重连归零
-- [ ] M3 余下：迷雾残影、录像落盘、Bevy 真客户端、两个真客户端打完一局
+- [x] **M3 真客户端打完整一局（无头版）**：`w3proto::ClientView` 让客户端只凭下行字节
+      重建世界；`Welcome` 带 `hero`（客户端因此知道自己指挥谁）；`w3cli client` 连服务器、
+      用**只读视图**决策打完一局。集成测试 6 个真客户端走真 TCP 打到 GameOver，断言
+      **同队视图逐帧一致**、命令零拒绝（约 1.3 s；Windows 定时器粒度 15.6 ms，
+      测试用"每次唤醒推 20 tick"快进，下发仍逐 tick）
+- [x] **M3 客户端隔离成为构建期约束**：`w3net` 的服务端在 `server` 特性后面，
+      `default-features = false` 时 `cargo tree` 里没有 `w3server`/`w3sim`——
+      "客户端进程里不存在权威世界"不再只是文档里的约定
+- [ ] M3 余下：迷雾残影、录像落盘、Bevy 渲染层（客户端逻辑已就绪，缺画面）
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -71,6 +79,10 @@ cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "tes
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                       # 俯视图 PNG → .w3cli-out/render.png
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x" -o dota.png --size 1024
 cargo run -p w3cli -- sim                                    # 无头对局：机器人 3v3 打完一局（迷雾泄漏自检）
+# 真客户端联调（三个终端）：先起服务器，再各连一个客户端
+cargo run -p w3cli -- serve --addr 127.0.0.1:7777            # 20Hz 权威服务器（唯一持有世界）
+cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲  # 连入并自动打（只读自己的视图）
+cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 乙 --watch  # 只观战不发命令
 cargo run -p w3cli -- sim --max-ticks 5000                   # 同上，限定 tick 上限
 cargo run -p w3cli -- serve --addr 127.0.0.1:7777            # 起服务端：TCP 长度前缀，20Hz 推迷雾过滤后的增量帧
 ```

@@ -168,6 +168,7 @@ impl Match {
                 vec![ServerMsg::Welcome {
                     player: s.player,
                     tick_rate: TICK_RATE_HZ,
+                    hero: s.hero,
                 }],
             );
         }
@@ -321,12 +322,15 @@ impl Match {
     /// 清空该玩家待发积压并重新下发 Welcome。
     /// 新连接（或未来重连）时用：占位期间攒下的旧快照对新人毫无意义。
     pub fn reset_outbox(&mut self, player: PlayerId) {
-        if let Some(q) = self.outbox.get_mut(&player) {
-            q.clear();
-            q.push(ServerMsg::Welcome {
-                player,
-                tick_rate: TICK_RATE_HZ,
-            });
+        if let Some(hero) = self.slot_of(player).map(|s| s.hero) {
+            if let Some(q) = self.outbox.get_mut(&player) {
+                q.clear();
+                q.push(ServerMsg::Welcome {
+                    player,
+                    tick_rate: TICK_RATE_HZ,
+                    hero,
+                });
+            }
         }
         self.dropped.remove(&player);
         // 基线作废：新连接的第一帧必须是关键帧

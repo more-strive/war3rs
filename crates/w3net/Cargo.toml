@@ -4,9 +4,14 @@ version.workspace = true
 edition.workspace = true
 description = "传输层：长度前缀 TCP、会话槽位分配、20Hz 下发与背压（模拟线程与 I/O 分离）"
 
+[features]
+# 默认含服务端；客户端一侧请用 default-features = false —— 那样不会链接 w3server/w3sim
+default = ["server"]
+server = ["dep:w3server"]
+
 [dependencies]
 w3proto = { path = "../w3proto" }
-w3server = { path = "../w3server" }
+w3server = { path = "../w3server", optional = true }
 tokio = { version = "1", features = [
     "rt-multi-thread",
     "net",
@@ -15,7 +20,7 @@ tokio = { version = "1", features = [
     "io-util",
     "macros",
 ] }
-thiserror = "2"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros", "test-util"] }
+w3server = { path = "../w3server" }

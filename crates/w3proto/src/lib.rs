@@ -142,6 +142,63 @@ pub fn apply_snapshot(state: &mut BTreeMap<EntityId, EntityState>, s: &Snapshot)
     }
 }
 
+/// 客户端本地视图：**只由下行消息驱动**，不接触任何服务器内部状态。
+///
+/// 这是客户端的"世界"——渲染、输入、UI 都读它；也是端到端测试的断言对象
+/// （两个同队客户端的视图必须逐 tick 一致）。
+/// 关键帧重建与增量合并互逆，逻辑极薄，所以直接放在无依赖的协议 crate 里。
+#[derive(Debug, Clone, Default)]
+pub struct ClientView {
+    /// 已合并到的最后 tick（0 = 还没收到任何帧）
+    pub tick: Tick,
+    /// 当前可见实体（客户端认为的世界）
+    pub entities: BTreeMap<EntityId, EntityState>,
+    /// 最近一帧的事件（每帧覆盖，不累积）
+    pub events: Vec<GameEvent>,
+    /// 计数：关键帧 / 增量 / 过期帧（乱序或重放）
+    pub keyframes: u32,
+    pub deltas: u32,
+    pub stale_frames: u32,
+    /// 收到过的 GameOver（winner = 队伍号）
+    pub winner: Option<u8>,
+}
+
+impl ClientView {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 应用一帧下行消息。`Welcome` 只带会话参数，不动世界状态。
+    pub fn apply(&mut self, msg: &ServerMsg) {
+        match msg {
+            ServerMsg::Welcome { .. } => {}
+            ServerMsg::Snapshot(s) => {
+                apply_snapshot(&mut self.entities, s);
+                self.tick = s.tick;
+                self.events.clone_from(&s.events);
+                self.keyframes += 1;
+            }
+            ServerMsg::Delta(d) => {
+                if d.tick <= self.tick {
+                    // 比手头更旧（重排/重放）或重复：丢弃，否则会回滚状态
+                    self.stale_frames += 1;
+                    return;
+                }
+                d.apply_to(&mut self.entities);
+                self.tick = d.tick;
+                self.events.clone_from(&d.events);
+                self.deltas += 1;
+            }
+            ServerMsg::GameOver { winner } => self.winner = Some(*winner),
+        }
+    }
+
+    /// 自己是否还掌握着某个实体（输入层判权限用）
+    pub fn has(&self, id: EntityId) -> bool {
+        self.entities.contains_key(&id)
+    }
+}
+
 
 /// 客户端 → 服务器
 #[derive(Debug, Clone, PartialEq)]
@@ -158,6 +215,9 @@ pub enum ServerMsg {
     Welcome {
         player: PlayerId,
         tick_rate: u32,
+        /// 该玩家开局掌控的英雄（**客户端唯一能指挥的实体标识**）：
+        /// 没有它，客户端看到同一队伍的三个英雄却不知道自己是谁
+        hero: EntityId,
     },
     /// 全量关键帧（开局、重连、周期重同步）
     Snapshot(Snapshot),
@@ -331,10 +391,15 @@ impl ServerMsg {
     pub fn encode(&self) -> Vec<u8> {
     let mut out = Vec::new();
     match self {
-        ServerMsg::Welcome { player, tick_rate } => {
+        ServerMsg::Welcome {
+            player,
+            tick_rate,
+            hero,
+        } => {
             out.put(1);
             out.put(*player);
             out.put_u32(*tick_rate);
+            out.put_u32(*hero);
         }
         ServerMsg::Snapshot(s) => {
             out.put(2);
@@ -378,6 +443,7 @@ impl ServerMsg {
             1 => Ok(ServerMsg::Welcome {
                 player: c.u8()?,
                 tick_rate: c.u32()?,
+                hero: c.u32()?,
             }),
             2 => {
                 let tick = c.u32()?;
