@@ -78,6 +78,26 @@ pub struct FloatText {
     pub progress: f32,
 }
 
+/// 命令落点标记的种类。颜色不同，一眼区分"走过去"和"打它"
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkerKind {
+    Move,
+    Attack,
+}
+
+/// 一次命令的落点反馈（地面上的一圈涟漪）
+///
+/// 存在的理由：命令要到下一个 tick 才生效，服务器 20Hz、渲染 60fps，
+/// 中间这段空窗如果不给任何反馈，玩家会以为点错/没点上，然后反复点。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Marker {
+    pub world: [f32; 2],
+    pub screen: [f32; 2],
+    pub kind: MarkerKind,
+    /// 0..=1，越大越接近消失
+    pub progress: f32,
+}
+
 /// 一帧的完整绘制清单
 #[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
@@ -89,6 +109,10 @@ pub struct Scene {
     /// 只含视野内的实体，按 id 升序（顺序稳定，出图可做逐像素回归）
     pub entities: Vec<Sprite>,
     pub floats: Vec<FloatText>,
+    /// 命令落点标记（最多几条，按产生顺序）
+    pub markers: Vec<Marker>,
+    /// 当前选中的实体（可以是视野外的：选中一个走出视野的单位不该丢选中）
+    pub selection: Option<EntityId>,
     /// 视野外被剔除的数量（诊断用：它应该随相机移动而变化）
     pub culled: usize,
     /// 对局结束提示（winner = 队伍号）
@@ -102,10 +126,43 @@ impl Scene {
     pub fn entity(&self, id: EntityId) -> Option<&Sprite> {
         self.entities.iter().find(|s| s.id == id)
     }
+
+    /// 点选：返回屏幕点命中的实体。
+    ///
+    /// 命中规则与光栅化**同一套遮挡顺序**（南边压北边，同 y 时 id 大的后画），
+    /// 所以"看见谁在上面"和"点到谁"永远一致——两边各写一份必然错位。
+    pub fn pick(&self, screen: [f32; 2]) -> Option<EntityId> {
+        self.entities
+            .iter()
+            .filter(|s| {
+                let dx = screen[0] - s.screen[0];
+                let dy = screen[1] - s.screen[1];
+                let r = s.size_px * 0.5 + crate::input::PICK_SLOP;
+                dx * dx + dy * dy <= r * r
+            })
+            .max_by(|a, b| {
+                // "最上层"= y 最小（最南，后画），同 y 时 id 大的后画
+                b.world[1].total_cmp(&a.world[1]).then(a.id.cmp(&b.id))
+            })
+            .map(|s| s.id)
+    }
+
+    /// 该实体对我而言是否敌对。自己是谁未知时一律当作"不是敌人"：
+    /// 宁可漏一次攻击（右键会退化成移动），也不要对友军发出攻击命令。
+    pub fn is_enemy_of_me(&self, id: EntityId) -> bool {
+        let (Some(me), Some(e)) = (self.me, self.entity(id)) else {
+            return false;
+        };
+        // 队伍约定：0..2 西、3..5 东（与 w3server 的 slot 分配一致）
+        e.team != me / 3
+    }
 }
 
 /// 飘字存活时间（秒）
 const FLOAT_LIFE: f32 = 0.9;
+/// 命令落点标记存活时间（秒）。比飘字短：它只用来"确认点到了"，
+/// 停留太久会被误读成"单位还没走到"
+const MARKER_LIFE: f32 = 0.55;
 /// 飘字每帧上浮像素
 const FLOAT_RISE: f32 = 56.0;
 /// 受击闪烁衰减（每秒衰减量）
@@ -117,6 +174,12 @@ struct ActiveFloat {
     world: [f32; 2],
     text: String,
     color: Rgba,
+    age: f32,
+}
+
+struct ActiveMark {
+    world: [f32; 2],
+    kind: MarkerKind,
     age: f32,
 }
 
@@ -135,7 +198,10 @@ pub struct Renderer {
     pub me: Option<PlayerId>,
     /// 是否让相机跟随英雄
     pub follow_hero: bool,
+    /// 当前选中的实体（输入层写入，绘制层只读）
+    pub selection: Option<EntityId>,
     floats: Vec<ActiveFloat>,
+    marks: Vec<ActiveMark>,
     flash: BTreeMap<EntityId, f32>,
     last_hp: BTreeMap<EntityId, u32>,
     last_tick: Option<Tick>,
@@ -168,7 +234,9 @@ impl Renderer {
             hero: None,
             me: None,
             follow_hero: true,
+            selection: None,
             floats: Vec::new(),
+            marks: Vec::new(),
             flash: BTreeMap::new(),
             last_hp: BTreeMap::new(),
             last_tick: None,
@@ -179,6 +247,26 @@ impl Renderer {
     pub fn resize(&mut self, viewport: [f32; 2]) {
         self.viewport = viewport;
         self.camera.clamp_to(viewport, &self.bounds);
+    }
+
+    /// 选中（`None` = 取消选择）。选中视野外的单位也允许：
+    /// 命令下达后单位走出视野，选择不该被"看不见"这件事抹掉。
+    pub fn select(&mut self, id: Option<EntityId>) {
+        self.selection = id;
+    }
+
+    /// 画一次命令落点。只是表现层反馈，不改任何模拟状态。
+    pub fn mark(&mut self, world: [f32; 2], kind: MarkerKind) {
+        // 只留最近几条：连点十次不该堆成一片
+        const MAX_MARKS: usize = 6;
+        if self.marks.len() >= MAX_MARKS {
+            self.marks.remove(0);
+        }
+        self.marks.push(ActiveMark {
+            world,
+            kind,
+            age: 0.0,
+        });
     }
 
     /// 相机立刻对准某点（开局不用从地图中心飞过去）
@@ -265,6 +353,10 @@ impl Renderer {
             f.age += dt;
             f.age < FLOAT_LIFE
         });
+        self.marks.retain_mut(|m| {
+            m.age += dt;
+            m.age < MARKER_LIFE
+        });
         self.flash.retain(|_, v| {
             *v = (*v - FLASH_DECAY * dt).max(0.0);
             *v > 0.0
@@ -339,6 +431,17 @@ impl Renderer {
             })
             .collect();
 
+        let markers = self
+            .marks
+            .iter()
+            .map(|m| Marker {
+                world: m.world,
+                screen: self.camera.world_to_screen(m.world, self.viewport),
+                kind: m.kind,
+                progress: (m.age / MARKER_LIFE).clamp(0.0, 1.0),
+            })
+            .collect();
+
         Scene {
             tick: view.tick,
             camera: self.camera,
@@ -346,6 +449,8 @@ impl Renderer {
             terrain: self.terrain.clone(),
             entities,
             floats,
+            markers,
+            selection: self.selection,
             culled,
             game_over: view.winner,
             hero: self.hero,

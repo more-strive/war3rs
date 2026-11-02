@@ -67,6 +67,13 @@ pub const HP_BACK: Rgba = Rgba::rgb(0x14, 0x14, 0x16);
 pub const HP_FILL: Rgba = Rgba::rgb(0x5f, 0xc9, 0x5a);
 /// 高亮（选中/受击闪烁）
 pub const FLASH: Rgba = Rgba::rgb(0xff, 0xf2, 0xd0);
+/// 选中环：白亮，和金色"自己的描边"区分开——
+/// 金描边回答"这是我的单位"，白环回答"我当前选了它"，两个问题别用同一个颜色
+pub const SELECT_RING: Rgba = Rgba::rgb(0xf4, 0xf6, 0xf2);
+/// 移动落点标记：绿
+pub const MOVE_MARK: Rgba = Rgba::rgb(0x6f, 0xd0, 0x78);
+/// 攻击落点标记：橙红
+pub const ATTACK_MARK: Rgba = Rgba::rgb(0xe8, 0x6c, 0x4a);
 /// 伤害飘字
 pub const DAMAGE_TEXT: Rgba = Rgba::rgb(0xff, 0x6b, 0x5e);
 /// 阵亡飘字

@@ -8,8 +8,8 @@
 //! 没有抗锯齿、没有混合模式、没有粒子——那些属于表现层打磨，
 //! 而当前要证明的是"客户端只画它该看见的东西"。
 
-use crate::color::{Rgba, HP_BACK, HP_FILL, VOID};
-use crate::scene::{Scene, Shape};
+use crate::color::{Rgba, ATTACK_MARK, HP_BACK, HP_FILL, MOVE_MARK, SELECT_RING, VOID};
+use crate::scene::{MarkerKind, Scene, Shape};
 
 /// 一块 CPU 侧位图（行主序 RGBA，可直接写 PNG 或上传 GPU）
 #[derive(Debug, Clone, PartialEq)]
@@ -191,6 +191,12 @@ impl Raster {
         for s in &order {
             let half = s.size_px * 0.5;
             let (cx, cy) = (s.screen[0], s.screen[1]);
+            // 选中：脚下一块半透明圆盘，压在实体**下面**。
+            // 用填充而不是描边环，是因为窗口侧只有 sprite（没有线条管线），
+            // 两边要画成同一个东西才能拿截图做逐像素验收。
+            if scene.selection == Some(s.id) {
+                r.fill_circle(cx, cy + half * 0.30, half * 1.25, SELECT_RING, 0.30);
+            }
             match s.shape {
                 Shape::Square => {
                     r.fill_rect(cx - half, cy - half, cx + half, cy + half, s.fill, 1.0);
@@ -229,6 +235,23 @@ impl Raster {
                 by + bar_h,
                 HP_FILL,
                 1.0,
+            );
+        }
+
+        // 命令落点：环从小涨大并淡出。静态圈会被读成"那儿有个东西"，
+        // 涟漪才读得出"刚刚发生过一个动作"
+        for m in &scene.markers {
+            let c = match m.kind {
+                MarkerKind::Move => MOVE_MARK,
+                MarkerKind::Attack => ATTACK_MARK,
+            };
+            let t = m.progress.clamp(0.0, 1.0);
+            r.fill_circle(
+                m.screen[0],
+                m.screen[1],
+                7.0 + 11.0 * t,
+                c,
+                0.75 * (1.0 - t),
             );
         }
 
@@ -385,6 +408,53 @@ mod tests {
         let img = Raster::render(&s);
         let got = img.pixel(sprite.screen[0] as u32, sprite.screen[1] as u32);
         assert_eq!(got, sprite.fill, "实体中心像素应是阵营色");
+    }
+
+    #[test]
+    fn selection_disc_is_painted_under_the_unit() {
+        let (mut r, v) = setup();
+        let before = Raster::render(&r.update(&v, 0.0));
+        r.select(Some(1));
+        let s = r.update(&v, 0.0);
+        let sprite = s.entity(1).unwrap().clone();
+        assert_eq!(s.selection, Some(1));
+        let after = Raster::render(&s);
+        // 圆盘半径 1.25×半高、中心下移 0.30×半高：取圆盘边缘附近一点，
+        // 那里在实体之外、必定被圆盘覆盖
+        let half = sprite.size_px * 0.5;
+        let px = sprite.screen[0].round() as u32;
+        let py = (sprite.screen[1] + half * 0.30 + half * 1.15).round() as u32;
+        let got = after.pixel(px, py);
+        assert_ne!(got, before.pixel(px, py), "选中后脚下应多出一块圆盘");
+        // 实体颜色本身不能被圆盘改掉（圆盘画在实体之前）
+        let c = (sprite.screen[0] as u32, sprite.screen[1] as u32);
+        assert_eq!(after.pixel(c.0, c.1), sprite.fill);
+    }
+
+    #[test]
+    fn move_marker_paints_then_expires() {
+        let (mut r, v) = setup();
+        // 先取一张没有标记的底样：标记是半透明的，直接比对色值会把自己
+        // 绑死在"地形混色公式"上，改一次配色就得改测试
+        let before = Raster::render(&r.update(&v, 0.0));
+
+        // 落在实体右侧空地上，圆心不会被实体盖住
+        r.mark([1600.0, 1024.0], crate::scene::MarkerKind::Move);
+        let s = r.update(&v, 0.0);
+        assert_eq!(s.markers.len(), 1);
+        let img = Raster::render(&s);
+        let m = s.markers[0].screen;
+        let (x, y) = (m[0].round() as u32, m[1].round() as u32);
+        let (now, was) = (img.pixel(x, y), before.pixel(x, y));
+        assert_ne!(now, was, "落点标记应当真的画上去");
+        assert!(
+            now.g > was.g + 20,
+            "标记是绿色，绿通道应明显抬高：{was:?} → {now:?}"
+        );
+
+        // 存活期过后必须消失，否则"刚下过的命令"会永远贴在画面上
+        let gone = r.tick_effects(&v, 10.0);
+        assert!(gone.markers.is_empty());
     }
 
     #[test]

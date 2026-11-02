@@ -83,6 +83,12 @@ pub struct Slot {
 pub enum Reject {
     /// 不是你的单位（所有权红线：他人英雄/小兵/古树一律拒）
     NotYourUnit(EntityId),
+    /// 世界里没有这个实体（已阵亡清理 / 无主单位）
+    ///
+    /// 与 [`Reject::NotYourUnit`] 分开的理由：玩家点自己**已阵亡**的英雄时，
+    /// 实体已被清理、所有权无从查起，若笼统报"不是你的单位"，玩家会以为
+    /// 是权限问题去翻设置——实际只是兵已经死了。
+    NoSuchUnit(EntityId),
     /// 该玩家不在本对局
     NoSuchPlayer(PlayerId),
     /// 命令序号不递增（重复投递/乱序/重放注入）：整批丢弃
@@ -95,6 +101,7 @@ impl std::fmt::Display for Reject {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Reject::NotYourUnit(id) => write!(f, "单位 {id} 不属于你"),
+            Reject::NoSuchUnit(id) => write!(f, "单位 {id} 不存在（可能已阵亡）"),
             Reject::NoSuchPlayer(p) => write!(f, "玩家 {p} 不在对局中"),
             Reject::StaleSeq { got, last } => {
                 write!(f, "命令序号过期：收到 {got}，该玩家已接受 {last}")
@@ -103,6 +110,35 @@ impl std::fmt::Display for Reject {
                 write!(f, "本 tick 命令配额已满（每 tick 上限 {cap} 条）")
             }
         }
+    }
+}
+
+impl Reject {
+    /// 线上原因码（下行 [`w3proto::ServerMsg::Rejected`] 用）。
+    ///
+    /// 刻意丢掉具体 id：客户端知道自己刚点了谁，回显 id 只是把上行数据
+    /// 原样送回，白占带宽；出问题时服务端日志里有完整版本。
+    pub fn code(&self) -> w3proto::RejectCode {
+        use w3proto::RejectCode as C;
+        match self {
+            Reject::NotYourUnit(_) => C::NotYourUnit,
+            Reject::NoSuchUnit(_) => C::NoSuchUnit,
+            Reject::NoSuchPlayer(_) => C::NotInMatch,
+            Reject::StaleSeq { .. } => C::StaleSeq,
+            Reject::OrderBudget { .. } => C::Budget,
+        }
+    }
+}
+
+/// 生效期错误 → 线上原因码。分开写是因为两类拒绝的触发点不同：
+/// `Reject` 在**受理**时判（越权/序号/配额），`ApplyError` 在**执行**时判
+/// （单位已死/目标越界），但发给客户端的只有同一张表。
+pub fn apply_error_code(e: ApplyError) -> w3proto::RejectCode {
+    use w3proto::RejectCode as C;
+    match e {
+        ApplyError::NoSuchUnit => C::NoSuchUnit,
+        ApplyError::UnitDead => C::UnitDead,
+        ApplyError::OutOfBounds => C::OutOfBounds,
     }
 }
 
@@ -347,18 +383,19 @@ impl Match {
         let mut rejects = Vec::new();
         let mut accepted = Vec::new();
         for &o in orders {
-            let owns =
-                |m: &Self, id: EntityId| m.world.entity(id).and_then(|e| e.owner) == Some(player);
             let actor = match o {
                 SimOrder::Move { unit, .. }
                 | SimOrder::Attack { unit, .. }
                 | SimOrder::Stop { unit } => unit,
             };
-            if !owns(self, actor) {
-                rejects.push(Reject::NotYourUnit(actor));
-                continue;
+            // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
+            // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，
+            // 而这两件事对玩家是完全不同的问题。
+            match self.world.entity(actor).and_then(|e| e.owner) {
+                None => rejects.push(Reject::NoSuchUnit(actor)),
+                Some(owner) if owner == player => accepted.push(o),
+                Some(_) => rejects.push(Reject::NotYourUnit(actor)),
             }
-            accepted.push(o);
         }
         self.last_seq.insert(player, seq);
         if !accepted.is_empty() {
@@ -1025,9 +1062,10 @@ mod tests {
             }],
         );
         assert_eq!(rejects, vec![Reject::NotYourUnit(4)]);
-        // 也不能指挥小兵/古树
+        // 也不能指挥小兵/古树（无主单位：报"不存在"比报"不是你的"更准确，
+        // 因为所有权压根无从查起）
         let rejects = m.submit(0, &[SO::Stop { unit: 1 }]);
-        assert_eq!(rejects, vec![Reject::NotYourUnit(1)]);
+        assert_eq!(rejects, vec![Reject::NoSuchUnit(1)]);
         // 未知玩家
         let rejects = m.submit(9, &[SO::Stop { unit: 3 }]);
         assert_eq!(rejects, vec![Reject::NoSuchPlayer(9)]);

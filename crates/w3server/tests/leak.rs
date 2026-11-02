@@ -74,6 +74,8 @@ fn full_match_no_leak_and_ends() {
                     }
                     ServerMsg::GameOver { winner: 0 } => got_game_over.push(*p),
                     ServerMsg::GameOver { .. } => panic!("胜者应为西队"),
+                    // 这个测试只喂合法命令，不该出现拒绝；真出现了要当失败看
+                    ServerMsg::Rejected { code } => panic!("合法命令被拒：{code:?}"),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
                 }
             }

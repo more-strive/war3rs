@@ -65,7 +65,14 @@
       `scene`（ClientView → 绘制清单）/ `raster`（软件光栅化，CI 里出 PNG）四层全部
       **无 bevy 依赖**，`app` 才是 Bevy 0.19 上屏且与 headless 共用同一份 `Scene`。
       `cargo tree -p w3render` 里没有 `w3sim`/`w3server`——画面只能来自过滤后的视图
-- [ ] M3 余下：迷雾残影、隐身/真视、客户端输入（点地移动/选单位）、单位美术资源
+- [x] **M3 客户端输入**（w3render `input` 层）：左键选中、右键对敌攻击/对地移动、
+      空格停止、F 回位。点选判定是纯几何（含遮挡顺序与地图边界夹取），所以能单测；
+      画面侧给三样即时反馈——选中圆盘、落点涟漪、"已发出"HUD——因为命令要到下一个
+      tick 才生效，这段空窗没有任何反馈的话，玩家会以为没点上而重复点
+- [x] **M3 命令回执**（`ServerMsg::Rejected`）：服务端把拒因（越权/序号/配额/越界/
+      已阵亡/无此单位）压成一个原因码下发，客户端 HUD 直显。此前命令被拒在客户端
+      **完全不可见**——"点了没反应"和"服务器拒了"从画面上看是一回事
+- [ ] M3 余下：迷雾残影、隐身/真视、单位美术资源
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
@@ -104,13 +111,18 @@ cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 乙 --watch  # 只观�
 # 渲染层（无 GPU 也能跑前两条；第三条要窗口）
 cargo run -p w3cli -- bake "testdata/DotA v6.83d.w3x" -o dota-terrain.png  # 地形底图烘焙（只要 w3i/w3e）
 cargo run -p w3cli -- render --ticks 600 --every 20 -o frames              # 无头跑一局，按 tick 出 PNG 帧
-cargo run -p w3cli --features window -- watch --addr 127.0.0.1:7777        # 开窗口观战（WASD/滚轮/空格/Esc）
+cargo run -p w3cli --features window -- watch --addr 127.0.0.1:7777        # 开窗口观战/操作
 cargo run -p w3cli --features window -- watch --shot shot.png --shot-after 3  # 无人值守截图后退出
+cargo run -p w3cli --features window -- watch --demo --shot shot.png      # 演示模式：自动选中英雄并下达移动命令
 ```
 
 渲染层为什么值得单独一层：`Scene` 的推导完全不碰 GPU，所以 CI 能断言"英雄在视野内、
 血条比例对、阵亡后不再出现、同一 tick 不重复飘字"；窗口与截图共享同一份 `Scene`，
 画面不一致时能立刻判断是推导错还是上屏错。
+
+输入层同理：`input::select` / `input::command` 是纯函数，"重叠单位点中谁""点地图边缘
+会不会发出越界命令"都写在测试里，不用拿鼠标试。窗口热键：WASD/方向键平移、滚轮缩放、
+左键选中、右键移动/攻击、空格停止、F 回位、Esc 退出。
 
 ## 注意
 

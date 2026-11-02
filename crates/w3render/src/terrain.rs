@@ -466,9 +466,14 @@ mod tests {
             c.texture_flags = 0;
         }
         let img = bake(&t, BakeOptions::default());
-        assert!(img.rgba.iter().all(|b| *b != 0 || true));
-        assert_eq!(img.rgba[0..3], [img.rgba[0], img.rgba[1], img.rgba[2]]);
-        // NaN → 0u8，表现为纯黑；平地不该整张黑
+        // 整型缓冲区表达不了 NaN：它经 `as u8` 会塌成 0，表现为纯黑像素。
+        // 所以这里查"没有任何像素的 RGB 全是 0"（alpha 恒为 255，不能拿它当依据）
+        let black = img
+            .rgba
+            .chunks_exact(4)
+            .filter(|p| p[0] == 0 && p[1] == 0 && p[2] == 0)
+            .count();
+        assert_eq!(black, 0, "平地不该出现纯黑像素（NaN 会塌成 0）");
         assert!(img.rgba[0] > 0, "平地底色不应为黑");
     }
 

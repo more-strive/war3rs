@@ -272,6 +272,13 @@ async fn sim_loop(
                 stats
                     .rejected_cmds
                     .fetch_add(rejects.len() as u64, Ordering::Relaxed);
+                // 拒因回执。**可丢**：它只影响客户端的一行提示，不影响状态机，
+                // 所以走 try_send 而不是 await——不能为了报错把 tick 卡住
+                if let Some(sink) = sinks.get(p) {
+                    for r in &rejects {
+                        let _ = sink.try_send(ServerMsg::Rejected { code: r.code() }.encode());
+                    }
+                }
             }
         }
 
@@ -280,9 +287,17 @@ async fn sim_loop(
         for _ in 0..burst {
             m.tick();
             // 生效期拒绝（目标已死/越界）也计入拒绝数：命令合法不等于能执行
-            let late = m.take_apply_errors().len() as u64;
-            if late > 0 {
-                stats.rejected_cmds.fetch_add(late, Ordering::Relaxed);
+            let late = m.take_apply_errors();
+            if !late.is_empty() {
+                stats
+                    .rejected_cmds
+                    .fetch_add(late.len() as u64, Ordering::Relaxed);
+                for (_, p, e) in &late {
+                    if let Some(sink) = sinks.get(p) {
+                        let code = w3server::apply_error_code(*e);
+                        let _ = sink.try_send(ServerMsg::Rejected { code }.encode());
+                    }
+                }
             }
             deliver(&mut m, &sinks, &mut pending_over, &stats);
         }

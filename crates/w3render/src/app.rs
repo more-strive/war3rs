@@ -23,8 +23,9 @@ use bevy::render::view::screenshot::{save_to_disk, Screenshot};
 use w3proto::{ClientView, EntityId, Order, PlayerId, ServerMsg};
 
 use crate::camera::Camera;
-use crate::color::Rgba;
-use crate::scene::{Renderer, Scene, Shape};
+use crate::color::{self, Rgba};
+use crate::input;
+use crate::scene::{MarkerKind, Renderer, Scene, Shape};
 use crate::terrain::TerrainImage;
 
 /// 上屏参数
@@ -42,6 +43,10 @@ pub struct WatchConfig {
     /// 存在的理由是"窗口画得对不对"没法靠 CI 断言——把截图落盘后
     /// 人（或另一个程序）可以拿它和 headless 出的帧比对。
     pub shot: Option<ShotPlan>,
+    /// 无人值守演示：没有人在键盘前时，用它证明"输入 → 命令 → 服务器 → 画面"
+    /// 这条链路是通的（`--shot` 拍下来的画面里能同时看到选中圆盘、落点标记、
+    /// 英雄真的动了）。走的是与真实鼠标**同一批函数**，不是专用捷径。
+    pub demo: bool,
 }
 
 /// 截图计划
@@ -54,15 +59,29 @@ pub struct ShotPlan {
 /// 与网络线程共享的通道 + 纯逻辑状态。**非 Send**，用 NonSend 资源挂进 App。
 struct Viewer {
     frames: Receiver<ServerMsg>,
-    /// 上行命令通道。窗口目前是**观战**用途，还没接"点地移动"的拾取，
-    /// 所以暂时只持有不发；接输入时从这里 `send`。
-    #[allow(dead_code)]
+    /// 上行命令通道：网络线程每轮取空，自己按 ack_tick 打包发出
     orders: Sender<Vec<Order>>,
     view: ClientView,
     renderer: Renderer,
     scene: Option<Scene>,
     /// 距上一帧的秒数（超过 1s 视为断流，trace 里看得见）
     since_frame: f32,
+    /// 最近一条上行命令的可读描述 + 已显示时长（秒）。
+    /// 命令要下一个 tick 才生效，这段空窗必须给出反馈，否则玩家会重复点。
+    note: Option<(String, f32)>,
+    /// 已发出的命令批数（HUD 诊断用：它应该随着点击增长）
+    orders_sent: u32,
+    /// 上一次看到的拒绝计数（用来判断"有没有新的拒绝"）
+    seen_rejects: u32,
+    /// 是否在跑无人值守演示
+    demo: bool,
+    /// 演示已经跑了多久 / 进行到第几步
+    demo_t: f32,
+    demo_stage: u8,
+    /// 下一次重发演示命令的时刻（秒）
+    demo_next: f32,
+    /// 演示目标在两个路点之间切换
+    demo_dir: f32,
     shot: Option<ShotPlan>,
     /// 截图后的计时（等文件真正落盘再退出）
     shot_done_at: Option<f32>,
@@ -77,9 +96,13 @@ struct UnitSprite;
 #[derive(Component)]
 struct TerrainSprite;
 
-/// 左上角状态栏
+/// 左上角状态栏（第一行：对局状态）
 #[derive(Component)]
 struct HudLine;
+
+/// 左上角状态栏（第二行：选中/命令/拒绝）
+#[derive(Component)]
+struct HudNote;
 
 /// 圆形遮罩贴图（64×64 白色 + alpha）。一次生成、所有圆形实体共用，
 /// 靠 Sprite 的 color 染色——比给每个单位各生成一张图省得多。
@@ -114,10 +137,26 @@ fn circle_image(px: u32) -> Image {
     )
 }
 
+/// 贴地标记的 z：地形在 -100，单位在 [-2, 0]，取中间——
+/// 标记必须压在所有单位之下，否则"画在地上的圈"会盖住单位
+const MARKER_Z: f32 = -50.0;
+
+/// 实体 z：y 越小（越靠南）越大，后画，压住北边的。系数只要远小于 1 即可，
+/// 只为排序，不参与任何几何计算。
+fn z_of(world_y: f32) -> f32 {
+    -world_y * 0.001
+}
+
 /// 把 [`Rgba`] 换成 Bevy 颜色。用 sRGB 字节直传：
 /// 底图是 sRGB 编码的，中间任何一次"当线性处理"都会让画面发白。
 fn to_color(c: Rgba) -> Color {
     Color::srgba_u8(c.r, c.g, c.b, c.a)
+}
+
+/// 带 alpha 的转换（选中圆盘、落点标记都要半透明）
+fn to_color_a(c: Rgba, alpha: f32) -> Color {
+    let a = (alpha.clamp(0.0, 1.0) * 255.0).round() as u8;
+    Color::srgba_u8(c.r, c.g, c.b, a)
 }
 
 fn image_from_rgba(t: &TerrainImage) -> Image {
@@ -145,6 +184,8 @@ pub fn run(
     let mut renderer = Renderer::from_image(terrain, viewport);
     renderer.hero = Some(cfg.hero);
     renderer.me = Some(cfg.player);
+    // 一进游戏就选中自己的英雄：这是 RTS 惯例，也让 HUD 第二行一开就有内容
+    renderer.selection = Some(cfg.hero);
     if let Some(s) = cfg.scale {
         renderer.camera.scale = s.clamp(Camera::MIN_SCALE, Camera::MAX_SCALE);
     }
@@ -165,6 +206,14 @@ pub fn run(
         renderer,
         scene: None,
         since_frame: 0.0,
+        note: None,
+        orders_sent: 0,
+        seen_rejects: 0,
+        demo: cfg.demo,
+        demo_t: 0.0,
+        demo_stage: 0,
+        demo_next: 0.0,
+        demo_dir: 1.0,
         shot: cfg.shot,
         shot_done_at: None,
         elapsed: 0.0,
@@ -173,12 +222,13 @@ pub fn run(
     .add_systems(
         Update,
         (
+            handle_input,
             pump_frames,
             sync_units,
             update_hud,
             sync_camera,
-            handle_input,
             trace,
+            demo_driver,
             auto_shot,
         )
             .chain(),
@@ -233,9 +283,24 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
             ..default()
         },
     ));
+    commands.spawn((
+        HudNote,
+        Text::new(""),
+        TextFont {
+            font_size: FontSize::Px(14.0),
+            ..default()
+        },
+        TextColor(Color::srgba(0.80, 0.86, 0.78, 0.95)),
+        Node {
+            position_type: PositionType::Absolute,
+            top: Val::Px(28.0),
+            left: Val::Px(10.0),
+            ..default()
+        },
+    ));
     // 底部操作提示（一次性，不逐帧更新）
     commands.spawn((
-        Text::new("WASD pan   wheel zoom   space follow   Esc quit"),
+        Text::new("WASD/arrows pan   wheel zoom   LMB select   RMB move/attack   Space stop   F follow   Esc quit"),
         TextFont {
             font_size: FontSize::Px(13.0),
             ..default()
@@ -285,6 +350,25 @@ fn pump_frames(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
         viewer.since_frame = 0.0;
     } else {
         viewer.since_frame += dt;
+    }
+
+    // 新到的拒绝：覆盖提示（拒绝比"已发出"更该被看见）
+    if viewer.view.rejected != viewer.seen_rejects {
+        viewer.seen_rejects = viewer.view.rejected;
+        if let Some(code) = viewer.view.last_reject {
+            viewer.note = Some((format!("REJECTED: {}", code.text()), 0.0));
+        }
+    }
+    // 提示到期自动消失，免得几秒前的"move (300,900)"被当成当前命令
+    const NOTE_LIFE: f32 = 2.5;
+    match &mut viewer.note {
+        Some((_, age)) => {
+            *age += dt;
+            if *age > NOTE_LIFE {
+                viewer.note = None;
+            }
+        }
+        None => {}
     }
 }
 
@@ -374,29 +458,78 @@ fn sync_units(
             ));
         }
     }
+
+    // 选中：脚下一块半透明圆盘（几何与光栅化一致：下移 0.30×半高、半径 1.25×半高）
+    if let Some(sel) = scene.selection {
+        if let Some(s) = scene.entity(sel) {
+            let half = s.size_px * 0.5;
+            let r = half * 1.25 * inv;
+            commands.spawn((
+                UnitSprite,
+                Sprite {
+                    image: circle_img.clone().unwrap_or_default(),
+                    color: to_color_a(color::SELECT_RING, 0.30),
+                    custom_size: Some(Vec2::splat(r * 2.0)),
+                    ..default()
+                },
+                Transform::from_xyz(
+                    s.world[0],
+                    s.world[1] - half * 0.30 * inv,
+                    z_of(s.world[1]) - 0.0002,
+                ),
+            ));
+        }
+    }
+
+    // 命令落点：涨大 + 淡出的实心圆。z 固定贴地（MARKER_Z）——
+    // 在单位之下、地形之上，才像"画在地上的圈"
+    for m in &scene.markers {
+        let t = m.progress.clamp(0.0, 1.0);
+        let r = (7.0 + 11.0 * t) * inv;
+        let c = match m.kind {
+            MarkerKind::Move => color::MOVE_MARK,
+            MarkerKind::Attack => color::ATTACK_MARK,
+        };
+        commands.spawn((
+            UnitSprite,
+            Sprite {
+                image: circle_img.clone().unwrap_or_default(),
+                color: to_color_a(c, 0.75 * (1.0 - t)),
+                custom_size: Some(Vec2::splat(r * 2.0)),
+                ..default()
+            },
+            Transform::from_xyz(m.world[0], m.world[1], MARKER_Z),
+        ));
+    }
 }
 
 /// 逐帧刷新 HUD。放在 sync_camera 之前，保证和同帧场景对得上。
-fn update_hud(viewer: NonSend<Viewer>, mut hud: Query<&mut Text, With<HudLine>>) {
+///
+/// HUD 全 ASCII：Bevy 自带的是 FiraMono，没有 CJK 字形——写中文会渲染成
+/// 一排豆腐块。要中文就得内嵌几 MB 的字体文件，在"能看清单局状态"
+/// 这个需求面前不值得。
+fn update_hud(
+    viewer: NonSend<Viewer>,
+    mut lines: Query<(&mut Text, Option<&HudNote>), With<HudLine>>,
+    mut notes: Query<&mut Text, (With<HudNote>, Without<HudLine>)>,
+) {
     let Some(s) = &viewer.scene else { return };
-    let Ok(mut text) = hud.single_mut() else {
-        return;
-    };
-    // HUD 用 ASCII：Bevy 自带的是 FiraMono，没有中文字形，
-    // 写中文会渲染成一排豆腐块。要中文就得内嵌几 MB 的字体文件，
-    // 在"能看清单局状态"这个需求面前不值得。
+
+    let side = |t: u8| if t == 0 { "west" } else { "east" };
     let me =
-        s.me.map(|p| format!("P{p} {}", if p / 3 == 0 { "west" } else { "east" }))
+        s.me.map(|p| format!("P{p} {}", side(p / 3)))
             .unwrap_or_else(|| "spectator".to_string());
     let hero = s
         .hero
         .map(|h| format!("#{h}"))
         .unwrap_or_else(|| "-".to_string());
     let over = match s.game_over {
-        Some(w) => format!("  |  {} wins", if w == 0 { "west" } else { "east" }),
+        Some(w) => format!("  |  {} wins", side(w)),
         None => String::new(),
     };
-    text.0 = format!(
+
+    // 第一行：对局状态
+    let line1 = format!(
         "tick {}  |  {}  |  hero {}  |  {} in view ({} culled){}",
         s.tick,
         me,
@@ -405,6 +538,46 @@ fn update_hud(viewer: NonSend<Viewer>, mut hud: Query<&mut Text, With<HudLine>>)
         s.culled,
         over
     );
+    if let Some((mut text, _)) = lines.iter_mut().next() {
+        text.0 = line1;
+    }
+
+    // 第二行：选中 + 最近一条命令/拒绝。三段各自可缺省，缺省就地省略，
+    // 免得 HUD 常驻一串"No selection  |  -  |  sent 0"的噪声
+    let mut parts: Vec<String> = Vec::new();
+    match s.selection {
+        Some(id) => match s.entity(id) {
+            Some(sp) => parts.push(format!(
+                "sel #{id} {} {}/{}",
+                kind_name(sp.kind),
+                (sp.hp_frac * 100.0).round() as u32,
+                100
+            )),
+            None => parts.push(format!("sel #{id} (out of view)")),
+        },
+        None => {}
+    }
+    if let Some((note, _)) = &viewer.note {
+        parts.push(note.clone());
+    }
+    if viewer.orders_sent > 0 {
+        parts.push(format!("sent {}", viewer.orders_sent));
+    }
+    if viewer.since_frame > 1.0 {
+        parts.push(format!("no frames {:.1}s", viewer.since_frame));
+    }
+    if let Ok(mut text) = notes.single_mut() {
+        text.0 = parts.join("  |  ");
+    }
+}
+
+/// 实体类别的短名（HUD 用，ASCII）
+fn kind_name(k: w3proto::EntityKind) -> &'static str {
+    match k {
+        w3proto::EntityKind::Ancient => "ancient",
+        w3proto::EntityKind::Hero => "hero",
+        w3proto::EntityKind::Melee => "melee",
+    }
 }
 
 fn sync_camera(
@@ -438,12 +611,16 @@ fn trace(viewer: NonSend<Viewer>, time: Res<Time>, mut last: Local<f32>) {
     *last = 0.0;
     match &viewer.scene {
         Some(s) => eprintln!(
-            "[trace] tick {} 实体 {} 剔除 {} 相机 ({:.0},{:.0}) scale {:.3} 视口 {:.0}×{:.0} 无帧 {:.1}s",
+            "[trace] tick {} 实体 {} 剔除 {} 相机 ({:.0},{:.0}) 英雄 {:?} scale {:.3} 视口 {:.0}×{:.0} 无帧 {:.1}s",
             s.tick,
             s.entities.len(),
             s.culled,
             s.camera.center[0],
             s.camera.center[1],
+            s.hero.and_then(|h| s.entity(h)).map(|e| [
+                e.world[0].round() as i32,
+                e.world[1].round() as i32
+            ]),
             s.camera.scale,
             s.viewport[0],
             s.viewport[1],
@@ -453,19 +630,150 @@ fn trace(viewer: NonSend<Viewer>, time: Res<Time>, mut last: Local<f32>) {
     }
 }
 
-/// 键盘/滚轮：WASD 平移（同时关掉跟随）、滚轮缩放、空格切跟随、Esc 退出
+/// 把物理像素尺寸换成渲染层视口（窗口缩放后必须同步，否则点击位置会偏移）
+fn window_viewport(w: &Window) -> [f32; 2] {
+    [w.physical_width() as f32, w.physical_height() as f32]
+}
+
+/// 鼠标位置 → 与渲染层一致的屏幕坐标（左上原点、**物理**像素）。
+///
+/// Bevy 的 `cursor_position` 给的是逻辑像素；高 DPI 下不乘 `scale_factor`
+/// 就会出现"点偏半个屏幕"的经典 bug，而且只在别人的机器上复现。
+fn cursor_screen(w: &Window) -> Option<[f32; 2]> {
+    let p = w.cursor_position()?;
+    let k = w.scale_factor() as f32;
+    Some([p.x * k, p.y * k])
+}
+
+/// 命令的可读描述（HUD 一行）
+fn describe(o: &Order) -> String {
+    match *o {
+        Order::Move { x, y, .. } => format!("move ({x},{y})"),
+        Order::Attack { target, .. } => format!("attack #{target}"),
+        Order::Stop { .. } => "stop".to_string(),
+    }
+}
+
+/// 上行一条命令：落点标记 + HUD 提示 + 计数 + 送进通道。
+///
+/// 鼠标右键、空格（停止）、`--demo` 都走这里。**只有一条发送路径**——
+/// 分成两条的话，"演示能跑、真点了没反应"这种问题会一直藏着。
+fn submit(
+    renderer: &mut Renderer,
+    scene: &Scene,
+    orders: &Sender<Vec<Order>>,
+    note: &mut Option<(String, f32)>,
+    sent: &mut u32,
+    order: Order,
+) {
+    if let Some(world) = input::marker_point(scene, &order) {
+        let kind = match order {
+            Order::Attack { .. } => MarkerKind::Attack,
+            _ => MarkerKind::Move,
+        };
+        renderer.mark(world, kind);
+    }
+    *note = Some((describe(&order), 0.0));
+    *sent += 1;
+    // 发送失败（网络线程已退出，比如服务器挂了）不是致命错误：
+    // 画面还在跑，继续尝试即可，没必要把窗口关掉
+    let _ = orders.send(vec![order]);
+}
+
+/// 无人值守演示（`--demo`）：0.8 s 选中英雄，之后每 0.5 s 在两个固定路点之间
+/// 交替发移动命令。
+///
+/// 用**固定路点**而不是"英雄东/西 N 单位"：后者会一路把英雄顶到地图边界，
+/// 之后每次落点都压在英雄自己脚下——截图里看不到标记，测试看起来像坏了。
+///
+/// 为什么是**持续**发而不是发一次：落点标记只活 0.55 s，而截图时刻受连接、
+/// 烘焙、开窗耗时影响，抓一次几乎必然错过。持续重发让"选中圆盘 + 落点标记 +
+/// 正在移动的英雄"在任意时刻都同时在场，截图才有验收价值。
+///
+/// 走的是 `input::command` + [`submit`]，与真人右键同一条判定与发送路径。
+fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
+    if !viewer.demo {
+        return;
+    }
+    viewer.demo_t += time.delta_secs();
+    let t = viewer.demo_t;
+
+    let Viewer {
+        renderer,
+        scene,
+        orders,
+        note,
+        orders_sent,
+        demo_stage,
+        demo_next,
+        demo_dir,
+        ..
+    } = &mut *viewer;
+    let Some(sc) = scene.as_ref() else { return };
+
+    match *demo_stage {
+        0 if t > 0.8 => {
+            renderer.select(renderer.hero);
+            *demo_stage = 1;
+            // 下一轮标记重发时刻
+            *demo_next = 1.4;
+        }
+        1 if t > *demo_next => {
+            *demo_next = t + 0.5;
+            *demo_dir = -*demo_dir;
+            let target = if *demo_dir > 0.0 {
+                [1700.0, 1100.0]
+            } else {
+                [400.0, 900.0]
+            };
+            // **不检查英雄是否可见**：阵亡时玩家照样会点地图，那时服务器会
+            // 回一条 "unit is dead" —— 这正是要验证的拒绝路径。
+            // 只有"英雄不存在"（观战）才什么都不发。
+            if let Some(h) = renderer.hero {
+                let screen = sc.camera.world_to_screen(target, sc.viewport);
+                if let Some(order) = input::command(sc, screen, Some(h)) {
+                    submit(renderer, sc, orders, note, orders_sent, order);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// 输入：WASD/方向键平移、滚轮缩放、左键选中、右键移动/攻击、空格停止、F 跟随
 fn handle_input(
     mut viewer: NonSendMut<Viewer>,
     keys: Res<ButtonInput<KeyCode>>,
+    mouse: Res<ButtonInput<MouseButton>>,
     mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
+    windows: Query<&Window>,
     mut exit: MessageWriter<AppExit>,
 ) {
     if keys.just_pressed(KeyCode::Escape) {
         exit.write(AppExit::Success);
         return;
     }
-    let vp = viewer.renderer.viewport;
-    let bounds = viewer.renderer.bounds;
+
+    // 窗口尺寸可能被拖动改变：先同步视口，后面的点击换算才与画面对得上
+    if let Ok(w) = windows.single() {
+        let vp = window_viewport(w);
+        if (vp[0] - viewer.renderer.viewport[0]).abs() > 0.5
+            || (vp[1] - viewer.renderer.viewport[1]).abs() > 0.5
+        {
+            viewer.renderer.resize(vp);
+        }
+    }
+
+    let Viewer {
+        renderer,
+        scene,
+        orders,
+        note,
+        orders_sent,
+        ..
+    } = &mut *viewer;
+    let vp = renderer.viewport;
+    let bounds = renderer.bounds;
 
     let mut pan = Vec2::ZERO;
     if keys.pressed(KeyCode::KeyW) || keys.pressed(KeyCode::ArrowUp) {
@@ -482,14 +790,11 @@ fn handle_input(
     }
     if pan != Vec2::ZERO {
         // 手动平移视为"我要自己看"，自动解除跟随，否则下一帧就被拉回去
-        viewer.renderer.follow_hero = false;
-        let step = 900.0 / viewer.renderer.camera.scale.max(0.01) * 0.02;
-        viewer.renderer.camera.center[0] += pan.x * step.max(8.0);
-        viewer.renderer.camera.center[1] += pan.y * step.max(8.0);
-        viewer.renderer.camera.clamp_to(vp, &bounds);
-    }
-    if keys.just_pressed(KeyCode::Space) {
-        viewer.renderer.follow_hero = !viewer.renderer.follow_hero;
+        renderer.follow_hero = false;
+        let step = 900.0 / renderer.camera.scale.max(0.01) * 0.02;
+        renderer.camera.center[0] += pan.x * step.max(8.0);
+        renderer.camera.center[1] += pan.y * step.max(8.0);
+        renderer.camera.clamp_to(vp, &bounds);
     }
     for ev in wheel.read() {
         if ev.y.abs() < f32::EPSILON {
@@ -497,6 +802,43 @@ fn handle_input(
         }
         let factor = if ev.y > 0.0 { 1.15 } else { 1.0 / 1.15 };
         let anchor = [vp[0] * 0.5, vp[1] * 0.5];
-        viewer.renderer.camera.zoom_at(factor, anchor, vp, &bounds);
+        renderer.camera.zoom_at(factor, anchor, vp, &bounds);
+    }
+
+    let Some(sc) = scene.as_ref() else { return };
+    let cursor = windows.single().ok().and_then(cursor_screen);
+
+    // 左键：选中/取消。选中不限于自己的单位（看敌情是基本操作）
+    if mouse.just_pressed(MouseButton::Left) {
+        if let Some(p) = cursor {
+            renderer.select(input::select(sc, p));
+        }
+    }
+
+    // 右键：对敌攻击，对地移动。落点标记在本地立刻画出来——
+    // 命令要下一个 tick 才生效，这段时间没有任何反馈会让人以为没点上
+    if mouse.just_pressed(MouseButton::Right) {
+        if let Some(p) = cursor {
+            if let Some(order) = input::command(sc, p, renderer.hero) {
+                submit(renderer, sc, orders, note, orders_sent, order);
+            }
+        }
+    }
+
+    // 空格：停止。WASD 已经占用了 S，所以停止键让给空格
+    if keys.just_pressed(KeyCode::Space) {
+        if let Some(order) = input::stop(renderer.hero) {
+            submit(renderer, sc, orders, note, orders_sent, order);
+        }
+    }
+
+    // F：回到自己的英雄并把镜头跟随打开（打团时最容易迷路）
+    if keys.just_pressed(KeyCode::KeyF) {
+        renderer.follow_hero = true;
+        if let Some(h) = renderer.hero {
+            if let Some(sp) = sc.entity(h) {
+                renderer.snap_to(sp.world);
+            }
+        }
     }
 }

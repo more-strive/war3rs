@@ -123,6 +123,10 @@ enum Command {
         /// 截图前等待的秒数（默认 3：留出连上服务器并跑起来的时间）
         #[arg(long, default_value_t = 3.0)]
         shot_after: f32,
+        /// 无人值守演示：自动选中英雄并向东发一条移动命令。
+        /// 没有人在键盘前时用它验证"点击 → 命令 → 服务器 → 画面"整条链路
+        #[arg(long)]
+        demo: bool,
     },
     /// 对象数据合并：游戏 SLK 底表 × 地图修改表（需游戏安装目录）
     Objdata {
@@ -264,6 +268,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             scale,
             shot,
             shot_after,
+            demo,
         } => watch_run(
             &addr,
             &name,
@@ -273,6 +278,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 at: shot_after,
                 path: p,
             }),
+            demo,
         ),
         Command::Serve { addr, replay_dir } => {
             w3net::run_blocking(&addr, replay_dir).map_err(Into::into)
@@ -1163,6 +1169,8 @@ fn sim_run(
                         bytes_full_equiv += 6 + 17 * visible;
                     }
                     ServerMsg::GameOver { winner: _ } => game_over_to.push(*p),
+                    // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
+                    ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
                 }
             }
@@ -1539,6 +1547,7 @@ fn watch_run(
     viewport: [f32; 2],
     scale: Option<f32>,
     shot: Option<w3render::app::ShotPlan>,
+    demo: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use std::sync::mpsc;
     use std::time::Duration;
@@ -1636,7 +1645,7 @@ fn watch_run(
         img.bounds.width(),
         img.bounds.height()
     );
-    println!("操作     : WASD/方向键平移 · 滚轮缩放 · 空格切跟随 · Esc 退出");
+    println!("操作     : WASD/方向键平移 · 滚轮缩放 · 左键选中 · 右键移动/攻击 · 空格停止 · F 跟随 · Esc 退出");
 
     w3render::app::run(
         w3render::app::WatchConfig {
@@ -1647,6 +1656,7 @@ fn watch_run(
             hero,
             tick_rate,
             shot,
+            demo,
         },
         img,
         frame_rx,

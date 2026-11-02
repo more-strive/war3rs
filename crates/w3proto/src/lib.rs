@@ -160,6 +160,11 @@ pub struct ClientView {
     pub stale_frames: u32,
     /// 收到过的 GameOver（winner = 队伍号）
     pub winner: Option<u8>,
+    /// 累计被服务器拒绝的命令批数
+    pub rejected: u32,
+    /// 最近一次被拒的原因（照实显示给玩家：点了没反应最伤，
+    /// 而"没反应"和"服务器拒了"从画面上看是一样的）
+    pub last_reject: Option<RejectCode>,
 }
 
 impl ClientView {
@@ -189,6 +194,10 @@ impl ClientView {
                 self.deltas += 1;
             }
             ServerMsg::GameOver { winner } => self.winner = Some(*winner),
+            ServerMsg::Rejected { code } => {
+                self.rejected += 1;
+                self.last_reject = Some(*code);
+            }
         }
     }
 
@@ -207,6 +216,71 @@ pub enum ClientMsg {
     Commands { ack_tick: Tick, orders: Vec<Order> },
 }
 
+/// 命令被拒的**原因码**（服务器 → 客户端）。
+///
+/// 为什么需要这条消息：上行命令是"发出去没回音"的单向流，客户端**无法**从快照
+/// 推断"这条命令是被拒了、还是还没生效"。缺了它，所有输入侧的失败在玩家眼里
+/// 都长成同一个样子——点了没反应。它只带原因码、不回显单位 id：
+/// 客户端自己知道刚点了谁，回显只是白占带宽。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RejectCode {
+    /// 不是你的单位（所有权红线）
+    NotYourUnit,
+    /// 命令序号不递增（重复投递/乱序/重放）
+    StaleSeq,
+    /// 本 tick 命令配额已满
+    Budget,
+    /// 目标点在地图之外
+    OutOfBounds,
+    /// 单位已阵亡
+    UnitDead,
+    /// 单位不存在（可能已被清理）
+    NoSuchUnit,
+    /// 该玩家不在本对局
+    NotInMatch,
+}
+
+impl RejectCode {
+    fn tag(self) -> u8 {
+        match self {
+            RejectCode::NotYourUnit => 1,
+            RejectCode::StaleSeq => 2,
+            RejectCode::Budget => 3,
+            RejectCode::OutOfBounds => 4,
+            RejectCode::UnitDead => 5,
+            RejectCode::NoSuchUnit => 6,
+            RejectCode::NotInMatch => 7,
+        }
+    }
+
+    fn from_tag(t: u8) -> Option<Self> {
+        Some(match t {
+            1 => RejectCode::NotYourUnit,
+            2 => RejectCode::StaleSeq,
+            3 => RejectCode::Budget,
+            4 => RejectCode::OutOfBounds,
+            5 => RejectCode::UnitDead,
+            6 => RejectCode::NoSuchUnit,
+            7 => RejectCode::NotInMatch,
+            _ => return None,
+        })
+    }
+
+    /// 给玩家看的一行说明。**刻意用 ASCII**：窗口侧用的是 Bevy 自带字体，
+    /// 没有 CJK 字形，中文会渲染成一排方框（HUD 因此全 ASCII）。
+    pub fn text(self) -> &'static str {
+        match self {
+            RejectCode::NotYourUnit => "not your unit",
+            RejectCode::StaleSeq => "stale order seq",
+            RejectCode::Budget => "order budget for this tick",
+            RejectCode::OutOfBounds => "target out of map",
+            RejectCode::UnitDead => "unit is dead",
+            RejectCode::NoSuchUnit => "no such unit",
+            RejectCode::NotInMatch => "not in this match",
+        }
+    }
+}
+
 /// 服务器 → 客户端
 #[derive(Debug, Clone, PartialEq)]
 pub enum ServerMsg {
@@ -223,6 +297,8 @@ pub enum ServerMsg {
     GameOver { winner: u8 },
     /// 实体级增量（相对上一帧）
     Delta(Delta),
+    /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
+    Rejected { code: RejectCode },
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -447,6 +523,10 @@ impl ServerMsg {
                     put_event(&mut out, e);
                 }
             }
+            ServerMsg::Rejected { code } => {
+                out.put(5);
+                out.put(code.tag());
+            }
         }
         out
     }
@@ -470,6 +550,9 @@ impl ServerMsg {
                 }))
             }
             3 => Ok(ServerMsg::GameOver { winner: c.u8()? }),
+            5 => Ok(ServerMsg::Rejected {
+                code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,
+            }),
             4 => {
                 let tick = c.u32()?;
                 let n = c.u16()? as usize;
@@ -631,6 +714,30 @@ mod tests {
         for m in msgs {
             assert_eq!(ClientMsg::decode(&m.encode()).unwrap(), m);
         }
+    }
+
+    #[test]
+    fn reject_codes_roundtrip_and_update_view() {
+        let codes = [
+            RejectCode::NotYourUnit,
+            RejectCode::StaleSeq,
+            RejectCode::Budget,
+            RejectCode::OutOfBounds,
+            RejectCode::UnitDead,
+            RejectCode::NoSuchUnit,
+            RejectCode::NotInMatch,
+        ];
+        let mut view = ClientView::new();
+        for (i, code) in codes.iter().enumerate() {
+            let m = ServerMsg::Rejected { code: *code };
+            // 线格式往返：客户端与服务端必须对同一张原因码表
+            assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+            view.apply(&m);
+            assert_eq!(view.last_reject, Some(*code));
+            assert_eq!(view.rejected as usize, i + 1, "计数应当累加");
+        }
+        // 未知原因码要被当成坏负载，而不是映射成某个"差不多"的枚举
+        assert!(ServerMsg::decode(&[5, 200]).is_err());
     }
 
     #[test]
