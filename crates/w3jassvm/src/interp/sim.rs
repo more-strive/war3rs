@@ -31,6 +31,8 @@ pub struct UnitInitialState {
     pub max_life: f32,
     pub max_mana: f32,
     pub initial_mana: f32,
+    /// 分类位（IsUnitType 谓词面，分发在 classify 域）
+    pub class: super::classify::UnitClassification,
 }
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
@@ -134,5 +136,6 @@ pub(crate) fn on_unit_created(it: &mut super::Interp<'_>, handle: Handle) {
         unit.max_life = initial.max_life;
         unit.max_mana = initial.max_mana;
         unit.mana = initial.initial_mana.min(initial.max_mana);
+        unit.class = initial.class;
     }
 }

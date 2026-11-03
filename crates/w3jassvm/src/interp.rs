@@ -24,13 +24,15 @@
 //! [`hashtable`]（两级键值容器——1.24+ 补丁版 API）、
 //! [`units`]（单位身份表）、[`geometry`]（location/rect 坐标表 + 空间枚举
 //! 判据）、[`regions`]（rect/cell 聚合容器 + enter/leave 穿越）、
-//! [`states`]（UNIT_STATE/limitop 常量 + 生命/魔法阈值事件）——
-//! 单位/几何/事件/region/状态五域的表随域走。
+//! [`states`]（UNIT_STATE/limitop 常量 + 生命/魔法阈值事件）、
+//! [`classify`]（UNIT_TYPE 常量族 + IsUnitType 分类谓词）——
+//! 单位/几何/事件/region/状态/分类六域的表随域走。
 //! 时间模型见 [`sched`] 模块注释：宿主按固定步长泵
 //! [`Interp::advance_clock`]，到期回调按 (到期时刻, 布防序) 触发。
 
 mod abilities;
 mod chat;
+pub(crate) mod classify; // 分类位经 UnitInitialState 出生入表，分发对内
 mod damage;
 pub(crate) mod events; // 事件域：SpellCtx/SpellPhase 经 crate 根 re-export，分发对内
 mod exec;
@@ -150,6 +152,8 @@ pub struct Interp<'a> {
     pub(crate) players: players::PlayerTable,
     /// 状态码记账 + 阈值注册表（见 states 模块）
     pub(crate) states: states::StateTable,
+    /// unittype 码记账（见 classify 模块——UNIT_TYPE 常量族 + IsUnitType）
+    pub(crate) classify: classify::ClassifyTable,
     /// 模拟后端桥（见 sim 模块——backend 在场时 CreateUnit 同步落世界）
     pub(crate) sim: sim::SimBridge,
 }
@@ -185,6 +189,7 @@ impl<'a> Interp<'a> {
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
             states: states::StateTable::new(),
+            classify: classify::ClassifyTable::new(),
             sim: sim::SimBridge::new(),
         }
     }
@@ -479,7 +484,7 @@ impl<'a> Interp<'a> {
     }
 
     /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → chat 域 →
-    /// 状态域 → 组域 → 力域 → 玩家域 → hashtable 域 → 模拟桥域
+    /// 状态域 → 分类域 → 组域 → 力域 → 玩家域 → hashtable 域 → 模拟桥域
     /// （backend 在场时）→ 伤害域 → ability 记账域 → 单位域 → 几何域 →
     /// region 域 → RNG 域 → 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
@@ -510,6 +515,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = states::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = classify::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

@@ -11,7 +11,8 @@
 //! 单位域已入表（interp::units），枚举按创建序——本域承接其枚举面：
 //! **GroupEnumUnitsOfPlayer / GroupEnumUnitsInRange[Counted]**（重建语义
 //! 与 ForceEnumPlayers 同制：先清空 → 候选逐个过 filter → 收满即停，
-//! 过滤回调内 GetEnumUnit = 当前候选）。OfType 要单位名（objdata 元数据）、
+//! 过滤回调内 GetEnumUnit/GetFilterUnit = 当前候选）。OfType 要单位名
+//! （objdata 元数据）、
 //! InRect*/OfLoc* 要几何域（rect/location 表）、Selected 要选区状态——留桩。
 //!
 //! **假设而非实证**（记此处待定案）：null/已销毁组的一切操作空转不报错；
@@ -74,7 +75,12 @@ pub(crate) fn native(
             };
             r(Value::Bool(hit))
         }
-        "GetEnumUnit" => r(it.sched.enum_unit().map_or(Value::Null, Value::Handle)),
+        // 枚举/过滤上下文共栈（EnumCtx 同一槽：过滤回调内 GetFilterUnit =
+        // 当前候选，与 ForGroup 内 GetEnumUnit = 当前成员——假设档：引擎侧
+        // 两 native 是否分槽未证，真图用法各居其位，语义面等价）
+        "GetEnumUnit" | "GetFilterUnit" => {
+            r(it.sched.enum_unit().map_or(Value::Null, Value::Handle))
+        }
         "GroupEnumUnitsOfPlayer" => {
             let g = handle(0)?;
             let p = handle(1)?;
@@ -494,6 +500,68 @@ endfunction",
             int(&it, "visits"),
             2,
             "死单位仍被枚举（尸体在衰变前可查），移除单位不在"
+        );
+    }
+
+    /// 过滤上下文：枚举过滤回调内 GetFilterUnit = 当前候选、按创建序逐个
+    /// 可见（与 GetEnumUnit 共栈——DotA 1226 处 GetFilterUnit 全在此形状的
+    /// 过滤器里，零值桩时代拿 null 致过滤器形同虚设，本测试锁死补面语义）
+    #[test]
+    fn filter_callback_sees_candidates_via_get_filter_unit() {
+        let it = load(
+            "
+globals
+group g = null
+unit u1 = null
+unit u2 = null
+integer u1_id = -1
+integer u2_id = -1
+integer visits = 0
+string seen = \"\"
+boolean kept_u1 = false
+boolean kept_u2 = false
+boolean filter_null_out_of_context = false
+endglobals
+function OnlyMarked takes nothing returns boolean
+    set visits = visits + 1
+    set seen = seen + I2S(GetHandleId(GetFilterUnit()))
+    return GetUnitUserData(GetFilterUnit()) == 1
+endfunction
+function main takes nothing returns nothing
+    set filter_null_out_of_context = GetFilterUnit() == null
+    set g = CreateGroup()
+    set u1 = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set u2 = CreateUnit(Player(0), 'hfoo', 1.0, 0.0, 0.0)
+    set u1_id = GetHandleId(u1)
+    set u2_id = GetHandleId(u2)
+    call SetUnitUserData(u2, 1)
+    call GroupEnumUnitsInRange(g, 0.0, 0.0, 10.0, Filter(function OnlyMarked))
+    set kept_u1 = IsUnitInGroup(u1, g)
+    set kept_u2 = IsUnitInGroup(u2, g)
+endfunction",
+        );
+        assert_eq!(
+            it.global("filter_null_out_of_context"),
+            Some(&Value::Bool(true)),
+            "上下文外读 GetFilterUnit = null（constant native 零值语义）"
+        );
+        assert_eq!(int(&it, "visits"), 2, "两个候选都进了过滤回调");
+        assert_eq!(
+            it.global("seen"),
+            Some(&Value::Str(
+                format!("{}{}", id(&it, "u1"), id(&it, "u2")).into()
+            )),
+            "候选按创建序经 GetFilterUnit 可见"
+        );
+        assert_eq!(
+            it.global("kept_u1"),
+            Some(&Value::Bool(false)),
+            "未标记的被过滤掉"
+        );
+        assert_eq!(
+            it.global("kept_u2"),
+            Some(&Value::Bool(true)),
+            "标记的按 GetFilterUnit 判定保留"
         );
     }
 }

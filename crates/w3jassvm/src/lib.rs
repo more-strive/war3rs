@@ -22,6 +22,7 @@ pub mod interp;
 pub mod natives;
 pub mod value;
 
+pub use interp::classify::UnitClassification;
 pub use interp::events::{SpellCtx, SpellPhase};
 pub use interp::sim::{SimBackend, UnitInitialState};
 pub use interp::{ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX, DEFAULT_FUEL};

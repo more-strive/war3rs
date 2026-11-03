@@ -24,7 +24,7 @@
 //! VM 的 chat 触发管线——真图"模式选择 → 周期出兵"链路的起点。
 
 use w3formats::w3e::Terrain;
-use w3jassvm::{Interp, SimBackend, UnitInitialState};
+use w3jassvm::{Interp, SimBackend, UnitClassification, UnitInitialState};
 use w3objdata::{UnitCatalog, UnitData};
 use w3sim::{Def, UnitDefinition, World};
 
@@ -55,6 +55,14 @@ impl SimBackend for WorldBackend {
             max_life: data.max_life.round() as u32 as f32,
             max_mana: data.max_mana,
             initial_mana: data.initial_mana,
+            class: UnitClassification {
+                is_hero: data.is_hero,
+                is_building: data.is_building,
+                moves_ground: data.moves_ground,
+                moves_flying: data.moves_flying,
+                // bit 布局与 objdata::units::CLASS_* 同值对应（1<<UNIT_TYPE 码）
+                classes: data.classes,
+            },
         })
     }
 

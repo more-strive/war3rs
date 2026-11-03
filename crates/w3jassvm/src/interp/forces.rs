@@ -92,7 +92,10 @@ pub(crate) fn native(
             };
             r(Value::Bool(hit))
         }
-        "GetEnumPlayer" => r(it.sched.enum_player().map_or(Value::Null, Value::Handle)),
+        // 枚举/过滤上下文共栈（与组域 GetEnumUnit/GetFilterUnit 同规）
+        "GetEnumPlayer" | "GetFilterPlayer" => {
+            r(it.sched.enum_player().map_or(Value::Null, Value::Handle))
+        }
         "ForceEnumPlayers" => {
             let f = handle(0)?;
             // 未绑定 boolexpr 句柄（类型检查过的脚本到不了）视同 null = 全过
@@ -324,6 +327,40 @@ endfunction",
             "filter+Counted 叠加：低槽前 2 位 = 0,1"
         );
         assert_eq!(it.global("cnt_low_has2"), Some(&Value::Bool(false)));
+    }
+
+    /// 过滤上下文：ForceEnumPlayers 的过滤回调内 GetFilterPlayer = 当前
+    /// 候选槽（与 GetEnumPlayer 共栈——组域 GetFilterUnit 的同族补面）
+    #[test]
+    fn filter_callback_sees_players_via_get_filter_player() {
+        let it = load(
+            "
+globals
+force f = null
+integer visits = 0
+integer last_seen = -1
+boolean first_was_zero = false
+endglobals
+function HighOnly takes nothing returns boolean
+    set visits = visits + 1
+    if visits == 1 then
+        set first_was_zero = GetPlayerId(GetFilterPlayer()) == 0
+    endif
+    set last_seen = GetPlayerId(GetFilterPlayer())
+    return GetPlayerId(GetFilterPlayer()) >= 14
+endfunction
+function main takes nothing returns nothing
+    set f = CreateForce()
+    call ForceEnumPlayers(f, Filter(function HighOnly))
+endfunction",
+        );
+        assert_eq!(int(&it, "visits"), 16, "16 槽全部过筛");
+        assert_eq!(
+            it.global("first_was_zero"),
+            Some(&Value::Bool(true)),
+            "首候选 = 槽 0"
+        );
+        assert_eq!(int(&it, "last_seen"), 15, "末候选 = 槽 15（中立被动）");
     }
 
     /// ForForce 快照语义（回调里移除当前成员不影响本轮）+ 防御面：

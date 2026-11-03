@@ -9,10 +9,26 @@ use crate::{resolve_base, GameData, ObjDataError, Result};
 
 const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
-    *b"ua1c", *b"uacq", *b"usid", *b"usin",
+    *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt",
 ];
 
+// —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
+// 码锚点 = patch_common.j ConvertUnitType 实参：GIANT=9 SUMMONED=10 UNDEAD=14
+// MECHANICAL=15 PEON=16 SAPPER=17 TOWNHALL=18 ANCIENT=19 TAUREN=20
+pub const CLASS_GIANT: u32 = 1 << 9;
+pub const CLASS_SUMMONED: u32 = 1 << 10;
+pub const CLASS_UNDEAD: u32 = 1 << 14;
+pub const CLASS_MECHANICAL: u32 = 1 << 15;
+pub const CLASS_PEON: u32 = 1 << 16;
+pub const CLASS_SAPPER: u32 = 1 << 17;
+pub const CLASS_TOWNHALL: u32 = 1 << 18;
+pub const CLASS_ANCIENT: u32 = 1 << 19;
+pub const CLASS_TAUREN: u32 = 1 << 20;
+
 /// 未计升级、英雄属性、技能或光环的基础数值；单位和秒均保持 SLK 口径。
+/// 分类位来源（生效层 SLK 实证，2026-11-03）：isbldg（建筑）、type 逗号表
+/// （分类）、movetp（foot/horse/amph=地面，fly/hover/float=飞行，_=无）、
+/// sort2∈{uher,vher}=英雄——后者不是元数据字段，直读底表列。
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct UnitData {
     pub max_life: f32,
@@ -28,10 +44,49 @@ pub struct UnitData {
     pub acquisition_range: f32,
     pub day_vision: f32,
     pub night_vision: f32,
+    /// 英雄（UnitBalance.sort2 = uher/vher；defType=="hero" 漏 3 个战役位，
+    /// sort2 全中 88 个——选 sort2，假设档：引擎真判据未逆向，换判据只动此处）
+    pub is_hero: bool,
+    /// 建筑（UnitBalance.isbldg ≠ 0）
+    pub is_building: bool,
+    /// 地面/飞行移动（UnitData.movetp；hover/float 计飞行——气旋/浮行单位
+    /// 可被对空攻击，社区共识；假设档记此）
+    pub moves_ground: bool,
+    pub moves_flying: bool,
+    /// 逗号分类表位或（见 CLASS_* 常量；未知 token 忽略）
+    pub classes: u32,
 }
 
 impl UnitData {
     fn set(&mut self, field: [u8; 4], value: &FieldValue) {
+        // 分类三字段走字符串/布尔路径（元数据 type = unitClass/moveType/bool）
+        match &field {
+            b"ubdg" => {
+                self.is_building = match value {
+                    FieldValue::Int(v) => *v != 0,
+                    FieldValue::Str(s) => s.trim().parse::<i32>().is_ok_and(|v| v != 0),
+                    _ => false,
+                };
+                return;
+            }
+            b"utyp" => {
+                if let FieldValue::Str(s) = value {
+                    self.classes = parse_classes(s);
+                }
+                return;
+            }
+            b"umvt" => {
+                if let FieldValue::Str(s) = value {
+                    match s.trim() {
+                        "foot" | "horse" | "amph" => self.moves_ground = true,
+                        "fly" | "hover" | "float" => self.moves_flying = true,
+                        _ => {}
+                    }
+                }
+                return;
+            }
+            _ => {}
+        }
         let v = match value {
             FieldValue::Int(v) => *v as f32,
             FieldValue::Real(v) | FieldValue::Unreal(v) if v.is_finite() => *v,
@@ -77,6 +132,27 @@ pub struct UnitCatalog {
     pub orphans: Vec<[u8; 4]>,
 }
 
+/// type 逗号表 → 分类位或（大小写不敏感；Ward/standon/neutral 等无
+/// UNIT_TYPE 常量的 token 忽略——生效层 6.83d 观测值域见模块注释）
+fn parse_classes(s: &str) -> u32 {
+    s.split(',')
+        .map(str::trim)
+        .filter(|t| !t.is_empty() && *t != "_")
+        .map(|t| match t.to_ascii_lowercase().as_str() {
+            "giant" => CLASS_GIANT,
+            "summoned" => CLASS_SUMMONED,
+            "undead" => CLASS_UNDEAD,
+            "mechanical" => CLASS_MECHANICAL,
+            "peon" => CLASS_PEON,
+            "sapper" => CLASS_SAPPER,
+            "townhall" => CLASS_TOWNHALL,
+            "ancient" => CLASS_ANCIENT,
+            "tauren" => CLASS_TAUREN,
+            _ => 0,
+        })
+        .fold(0, |acc, bit| acc | bit)
+}
+
 impl GameData {
     /// 读取全部标准单位基值，并覆盖标准段与自定义段；无 w3u 的图照用基值。
     pub fn unit_catalog(&mut self, changes: Option<&ObjectTable>) -> Result<UnitCatalog> {
@@ -100,6 +176,18 @@ impl GameData {
                         data.set(*field, &value);
                     }
                 }
+            }
+            // 英雄位不是元数据字段（不可被 w3u 修改），直读底表列：
+            // UnitBalance.sort2 ∈ {uher, vher}（melee/战役英雄两个编辑器桶）。
+            // 表缺席（合成夹具）容错——无数据即无英雄位
+            let key = String::from_utf8_lossy(&id).to_string();
+            if let Some(cell) = self
+                .keyed("UnitBalance")
+                .ok()
+                .and_then(|t| t.get(&key))
+                .and_then(|row| row.get("sort2"))
+            {
+                data.is_hero = matches!(cell.as_str().trim(), "uher" | "vher");
             }
             base.insert(id, data);
         }

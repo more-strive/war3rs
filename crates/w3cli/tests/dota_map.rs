@@ -256,8 +256,10 @@ fn dota_war3map_j_full_pipeline() {
         return;
     };
     let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
-    // 黄金锚点：体量与结构（变化 = 脚本版本或抽取路径回归）
-    assert_eq!(d.len(), 3169637, "脚本体量变化");
+    // 黄金锚点：体量与结构（变化 = 脚本版本或抽取路径回归）。
+    // 2026-11-03 校正：testdata 本地图副本为另一保护批版（块 #808 实体
+    // 3026043 B，旧锚 3169637 属前一副本）；下游结构断言全部沿用有效
+    assert_eq!(d.len(), 3026043, "脚本体量变化");
     let s = std::str::from_utf8(&d).expect("脚本非 UTF-8");
     assert!(s.contains("function main takes nothing returns nothing"));
     assert!(s.contains("function config takes nothing returns nothing"));

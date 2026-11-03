@@ -1,7 +1,7 @@
 //! 真实 1.26 语料：单位数值来自有效 SLK 与元数据；没有资产时合成测试仍覆盖合并。
 use std::path::Path;
 
-use w3objdata::GameData;
+use w3objdata::{GameData, CLASS_MECHANICAL, CLASS_PEON, CLASS_UNDEAD};
 
 #[test]
 fn effective_footman_values_load_via_unit_metadata() {
@@ -21,4 +21,47 @@ fn effective_footman_values_load_via_unit_metadata() {
     assert_eq!(footman.damage_range(), (12.0, 13.0));
     assert_eq!(footman.attack_interval, 1.35);
     assert_eq!(footman.day_vision, 1400.0);
+}
+
+/// 分类位三源（2026-11-03 生效层 SLK 实证）：isbldg/type 逗号表/movetp/
+/// sort2 英雄桶——引擎英雄、建筑、飞行、亡灵机械各取代表样本钉死
+#[test]
+fn classification_bits_load_from_effective_slk() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+    let archmage = catalog.units.get(b"Hamg").expect("大法师");
+    assert!(archmage.is_hero, "sort2=uher → 英雄");
+    assert!(!archmage.is_building);
+    assert!(archmage.moves_ground);
+    assert!(!archmage.moves_flying);
+
+    let farm = catalog.units.get(b"hhou").expect("农场");
+    assert!(!farm.is_hero);
+    assert!(farm.is_building, "isbldg=1 → 建筑");
+    assert!(farm.classes & CLASS_MECHANICAL != 0, "type=Mechanical");
+    assert!(!farm.moves_ground && !farm.moves_flying, "movetp=_ 皆非");
+
+    let ziggurat = catalog.units.get(b"uzig").expect("绞肉塔");
+    assert!(ziggurat.is_building);
+    assert!(ziggurat.classes & CLASS_UNDEAD != 0, "逗号表多位：undead");
+    assert!(
+        ziggurat.classes & CLASS_MECHANICAL != 0,
+        "逗号表多位：Mechanical"
+    );
+
+    let gryphon = catalog.units.get(b"hgry").expect("狮鹫骑士");
+    assert!(gryphon.moves_flying, "movetp=fly → 飞行");
+    assert!(!gryphon.moves_ground);
+
+    let peasant = catalog.units.get(b"hpea").expect("农民");
+    assert!(peasant.classes & CLASS_PEON != 0, "type=Peon");
+    assert!(!peasant.is_hero && !peasant.is_building);
+
+    let footman = catalog.units.get(b"hfoo").expect("步兵");
+    assert_eq!(footman.classes, 0, "type=_ 无分类位");
 }

@@ -23,7 +23,10 @@ use w3formats::w3o::{FieldValue, ObjKind, ObjectTable};
 use w3mpq::Archive;
 
 mod units;
-pub use units::{UnitCatalog, UnitData};
+pub use units::{
+    UnitCatalog, UnitData, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER,
+    CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL, CLASS_UNDEAD,
+};
 
 /// 游戏数据装载错误
 #[derive(Debug, thiserror::Error)]

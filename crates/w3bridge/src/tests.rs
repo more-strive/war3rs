@@ -156,3 +156,73 @@ endfunction
     }
     assert_eq!(game.vm().sim_bridged_units(), 2);
 }
+
+/// 分类位经真目录管线进 VM：UnitData 分类字段 → UnitInitialState →
+/// IsUnitType 谓词（自造 rawcode 无目录走默认对象语义 = 全 false）
+#[test]
+fn catalog_classification_reaches_is_unit_type_predicates() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertUnitType takes integer i returns unittype
+native IsUnitType takes unit u, unittype t returns boolean
+globals
+unittype hero = ConvertUnitType(0)
+unittype structure = ConvertUnitType(2)
+unittype mechanical = ConvertUnitType(15)
+boolean mage_is_hero = false
+boolean tower_is_structure = false
+boolean tower_is_mech = false
+boolean custom_is_hero = true
+endglobals
+function main takes nothing returns nothing
+    set mage_is_hero = IsUnitType(CreateUnit(Player(0), 'Hamg', 0.0, 0.0, 0.0), hero)
+    set tower_is_structure = IsUnitType(CreateUnit(Player(1), 'hhou', 1.0, 0.0, 0.0), structure)
+    set tower_is_mech = IsUnitType(CreateUnit(Player(1), 'hhou', 1.0, 1.0, 0.0), mechanical)
+    set custom_is_hero = IsUnitType(CreateUnit(Player(0), 'e00E', 2.0, 0.0, 0.0), hero)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"Hamg",
+        UnitData {
+            is_hero: true,
+            moves_ground: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(
+        *b"hhou",
+        UnitData {
+            is_building: true,
+            classes: w3objdata::CLASS_MECHANICAL,
+            ..data()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    for (name, expected) in [
+        ("mage_is_hero", true),
+        ("tower_is_structure", true),
+        ("tower_is_mech", true),
+        ("custom_is_hero", false),
+    ] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Bool(expected)),
+            "{name}"
+        );
+    }
+}

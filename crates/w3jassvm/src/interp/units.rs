@@ -55,6 +55,8 @@ pub(crate) struct Unit {
     /// 技能记账槽（native 分发在 abilities 域；添加序 = 遍历序）。
     /// 死单位保留（引擎同构）；RemoveUnit 随单位整体出表
     pub(crate) abilities: Vec<AbilityEntry>,
+    /// 分类位（IsUnitType 谓词面，分发在 classify 域；真值随出生状态写入）
+    pub(crate) class: super::classify::UnitClassification,
 }
 
 /// 技能记账条目：4CC 技能码 + 等级 + 永久标记
@@ -123,6 +125,7 @@ impl UnitTable {
             max_life: 0.0,
             max_mana: 0.0,
             abilities: Vec::new(),
+            class: super::classify::UnitClassification::default(),
         });
     }
 

@@ -1001,3 +1001,83 @@ endfunction
         o => panic!("got 应为整数，实际 {o:?}"),
     }
 }
+
+/// 第 2.7 刀探针：真 common.j 常量族 + 过滤上下文——UNIT_TYPE_* 是全局
+/// 初始化式 `= ConvertUnitType(n)`（与 EVENT_*/UNIT_STATE_* 同构），本探针
+/// 用真常量走 IsUnitType 全链（DEAD 纯 VM 面；HERO 无目录如实 false）；
+/// GetFilterUnit 在 GroupEnumUnits* 过滤回调内 = 当前候选（DotA 1226 处
+/// 惯用法——零值桩时代过滤器拿 null 形同虚设）
+#[test]
+fn common_unit_type_constants_and_filter_context() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit u = null
+group g = null
+integer f_visits = 0
+integer f_typeid = 0
+boolean dead_before = true
+boolean dead_after = false
+boolean hero_no_catalog = true
+boolean filter_out_of_context = false
+endglobals
+function FootmenOnly takes nothing returns boolean
+    set f_visits = f_visits + 1
+    set f_typeid = GetUnitTypeId(GetFilterUnit())
+    return GetUnitTypeId(GetFilterUnit()) == 'hfoo'
+endfunction
+function ProbeClassify takes nothing returns nothing
+    set filter_out_of_context = GetFilterUnit() == null
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set dead_before = IsUnitType(u, UNIT_TYPE_DEAD)
+    call KillUnit(u)
+    set dead_after = IsUnitType(u, UNIT_TYPE_DEAD)
+    set hero_no_catalog = IsUnitType(u, UNIT_TYPE_HERO)
+    set g = CreateGroup()
+    call CreateUnit(Player(0), 'hrif', 1.0, 0.0, 0.0)
+    call GroupEnumUnitsOfPlayer(g, Player(0), Filter(function FootmenOnly))
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeClassify").expect("ProbeClassify");
+    assert_eq!(
+        it.global("filter_out_of_context"),
+        Some(&Value::Bool(true)),
+        "上下文外 GetFilterUnit = null"
+    );
+    assert_eq!(
+        it.global("dead_before"),
+        Some(&Value::Bool(false)),
+        "活单位不是 DEAD"
+    );
+    assert_eq!(
+        it.global("dead_after"),
+        Some(&Value::Bool(true)),
+        "KillUnit 后 DEAD（真常量 UNIT_TYPE_DEAD 全链）"
+    );
+    assert_eq!(
+        it.global("hero_no_catalog"),
+        Some(&Value::Bool(false)),
+        "无对象目录时 HERO 如实 false（默认对象语义）"
+    );
+    assert_eq!(
+        it.global("f_visits"),
+        Some(&Value::Int(2)),
+        "两个候选都过筛"
+    );
+    match it.global("f_typeid") {
+        Some(Value::Int(v)) => assert_eq!(
+            *v,
+            i32::from_be_bytes(*b"hrif"),
+            "末候选（创建序第二）经 GetFilterUnit 可见"
+        ),
+        o => panic!("f_typeid 应为整数，实际 {o:?}"),
+    }
+}
