@@ -10,7 +10,7 @@ use crate::{resolve_base, GameData, ObjDataError, Result};
 const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
-    *b"ua1w",
+    *b"ua1w", *b"ua1t", *b"udty",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -65,6 +65,66 @@ pub struct UnitData {
     /// TXT 段（元数据键 ua1z，本 crate 未接——见路线图余量），桥接层以常量
     /// 供给（假设档记桥侧）
     pub is_ranged: bool,
+    /// 攻击类型（UnitWeapons.atkType1，减免表行键）
+    pub attack_type: AttackKind,
+    /// 护甲类型（UnitBalance.defType，减免表列键）
+    pub armor_type: ArmorKind,
+}
+
+/// 攻击类型（atkType1 的 SLK 值域；w3sim 侧各有同值枚举，桥映射——classify 模式）
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum AttackKind {
+    #[default]
+    Normal,
+    Piercing,
+    Siege,
+    Magic,
+    Chaos,
+    Hero,
+    Spell,
+}
+
+impl AttackKind {
+    /// SLK token（大小写不敏感）；未知 token → Normal（假设档记此处）
+    pub fn from_slk(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "piercing" | "pierce" => Self::Piercing,
+            "siege" => Self::Siege,
+            "magic" => Self::Magic,
+            "chaos" => Self::Chaos,
+            "hero" => Self::Hero,
+            "spell" => Self::Spell,
+            _ => Self::Normal,
+        }
+    }
+}
+
+/// 护甲类型（defType 的 SLK 值域：small/medium/large/fort/hero/normal/divine）
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ArmorKind {
+    Light,
+    #[default]
+    Medium,
+    Heavy,
+    Fortified,
+    Hero,
+    Unarmored,
+    Divine,
+}
+
+impl ArmorKind {
+    /// SLK token（大小写不敏感）；未知 token → Medium（假设档记此处）
+    pub fn from_slk(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "small" | "light" => Self::Light,
+            "large" | "heavy" => Self::Heavy,
+            "fort" | "fortified" => Self::Fortified,
+            "hero" => Self::Hero,
+            "normal" | "none" | "unarmored" | "_" => Self::Unarmored,
+            "divine" => Self::Divine,
+            _ => Self::Medium,
+        }
+    }
 }
 
 impl UnitData {
@@ -99,6 +159,18 @@ impl UnitData {
                 // weaponType：normal = 近战即时；missile/artillery 等均为远程
                 if let FieldValue::Str(s) = value {
                     self.is_ranged = !matches!(s.trim(), "normal" | "_" | "");
+                }
+                return;
+            }
+            b"ua1t" => {
+                if let FieldValue::Str(s) = value {
+                    self.attack_type = AttackKind::from_slk(s);
+                }
+                return;
+            }
+            b"udty" => {
+                if let FieldValue::Str(s) = value {
+                    self.armor_type = ArmorKind::from_slk(s);
                 }
                 return;
             }

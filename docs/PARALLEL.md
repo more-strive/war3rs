@@ -47,15 +47,35 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 对面窗口 | ① multiboard 记账刀（第二十二刀：桩册最大面 ~23.1 万次，纯 VM 记账） | 🔨 在途 | `w3jassvm/src/interp/multiboard.rs`（新）+ tests、`interp.rs`（壳三行）、`w3jassvm/tests/corpus.rs` | 2026-11-03 |
-| 四号窗口 | ① 2.2b 原版 PRNG parity port（ADR-0007 附录 A/B 即规格） | 🔨 在途 | `w3jassvm/src/interp/rng.rs`、`w3jassvm/src/interp/rng/tests.rs`、`ARCHITECTURE.md`（§5.5 随机行 + §9 #3 划线，③占用已释放）、`docs/ROADMAP.md`（2.2b 状态行）。不碰 interp.rs/corpus.rs（①在途面） | 2026-11-03 |
+| 三号窗口 | ③-续 观战槽（M5 DoD「观察位」：协议加观察位 + 全量视图 + 客户端接入；3.9 后续） | 🔨 在途 | `w3proto/src/lib.rs`、`w3net/src/{client,server}.rs`、`w3net/tests/transport.rs`、`w3server/src/{session.rs,view.rs,session/tests*}`、`w3game/`、`w3render/src/app.rs`（Option 化 5 行）、`w3cli/src/{cli,main,render}.rs`（--spectate 旗标）、`docs/ROADMAP.md`（新行 3.10，提交回写）。不碰 w3sim/objdata/bridge/interp | 2026-11-03 |
 
-⑤ 两刀已提交（四号窗口，2026-11-03）——ADR-0007 原版 1.26 PRNG 逆向定案
-（2ff9e40：算法逐位规格 + 常数表 + 真机金标准，独立复现对拍通过；代码
-port 排 **2.2b**，文件面 `interp/rng.rs`+tests，随时可认领）+ ADR-0008
-AST 解释器转正（8c35395：闭 §9 #3，字节码降为触发式重启项）。遗留两处
-ARCHITECTURE 划线（§9 #3、§5.5 随机行）待下一笔 ARCHITECTURE 动刀顺带。
+3.6a 掷骰 + 减免表已落库（本窗口，2026-11-03）——w3sim 转录 ADR-0007
+原版 PRNG（`rng.rs` 双副本同规格，金标准双侧同锁）逐骰真分布 + 攻甲乘数
+表 + 护甲值公式（负甲迭代乘法）impact 结算；探针定案 **ua1t（atkType1）/
+udty（UnitBalance.defType）**，语料锁 hfoo Normal·Heavy / hrif Piercing·Medium
+/ Hamg Hero·Hero。**`crates/w3sim/`、`w3objdata/`、`w3bridge/` 文件面已
+释放**——3.7 寻路挤压 / 3.8 迷雾 / ④ attack-2 档余量可认领；**世界哈希又变**
+（dice/sides/双类型入哈希，连续第二刀），旧录像检查点再失效。
+第二十六刀 2.4a hero 属性记账域已提交（四号窗口，e2c1b44，2026-11-03）
+——13 native（属性/XP 门槛双向重算/Suspend 门/剥级/技能点），**interp.rs
+壳缝已释放**；GetLocalPlayer 实现刀与 gamecache 域可进。
+ADR-0009 GetLocalPlayer 灰区定界已提交（对面窗口，5147ddf，2026-11-03）
+——319 处普查零模拟态喂入，决策规范视点槽；GetLocalPlayer native 实现
+刀已解锁（players.rs 小臂 + set_local_player 宿主 API，**与四号 2.4a 的
+interp.rs 壳缝错峰**），gamecache 域（Sync 退化语义）随之排队。
+⑤ 两刀 + 2.2b port + leaderboard 均已提交（四号窗口，2026-11-03）——
+ADR-0007 原版 1.26 PRNG 逆向定案（2ff9e40）+ ADR-0008 AST 解释器转正
+（8c35395：闭 §9 #3）+ **2.2b parity port**（035b981：splitmix64 →
+原版逐位复刻，真机金标准回归锁，ARCHITECTURE 四处划线闭账）+
+**第二十五刀 leaderboard 记账域**（69467d4：27 native 真读回族，UI
+记账族收尾，桩册 ×1670 整面出册，估 ~94%）。leaderboard 覆盖率**复报
+待 ③ 落库顺带**（其在途时 w3server 编译阻断 w3cli coverage）。real 侧
+soft-float bit-exact 留 4.3 前按需。
 classify 域刀已提交（aac9f46，2026-11-03）——GetFilterUnit/IsUnitType 出桩册，覆盖率基线 52.8%。
+multiboard 记账域已提交（9928b62，第二十二刀，2026-11-03）——桩册最大面
+~23 万次整面出册，**调用加权覆盖率 52.8%→93.5%**；轨道① jassvm 文件面
+已释放。leaderboard 姊妹记账刀（×1670）与 GetLocalPlayer（灰区待 ADR）
+仍在册。
 3.9 w3game 客户端壳已提交（第二十三刀，2026-11-03）——轨道③收官：组装层
 （NetBridge 桥 + 无头 bot + 窗口组装）自 w3cli 升格为新 crate，客户端侧
 不再链接 w3sim（竞技场几何内置副本 + 锚点测试锁同步）；w3render/w3net 零改动。

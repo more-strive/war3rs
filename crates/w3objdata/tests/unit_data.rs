@@ -1,7 +1,7 @@
 //! 真实 1.26 语料：单位数值来自有效 SLK 与元数据；没有资产时合成测试仍覆盖合并。
 use std::path::Path;
 
-use w3objdata::{GameData, CLASS_MECHANICAL, CLASS_PEON, CLASS_UNDEAD};
+use w3objdata::{ArmorKind, AttackKind, GameData, CLASS_MECHANICAL, CLASS_PEON, CLASS_UNDEAD};
 
 #[test]
 fn effective_footman_values_load_via_unit_metadata() {
@@ -47,6 +47,35 @@ fn attack_timing_loads_from_effective_slk() {
     let footman = catalog.units.get(b"hfoo").expect("步兵");
     assert!(!footman.is_ranged);
     assert!(footman.attack_point > 0.0 && footman.backswing > 0.0);
+}
+
+/// 攻/甲类型双源（2026-11-03 生效层 SLK 实证）：ua1t → UnitWeapons.atkType1、
+/// udty → UnitBalance.defType——减免表的行/列键。样本钉死经典克制三角锚点：
+/// 步兵 Normal×Heavy、步枪兵 Piercing×Medium、英雄 Hero×Hero、建筑 Fortified
+#[test]
+fn attack_and_armor_types_load_from_effective_slk() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+
+    let footman = catalog.units.get(b"hfoo").expect("步兵");
+    assert_eq!(footman.attack_type, AttackKind::Normal);
+    assert_eq!(footman.armor_type, ArmorKind::Heavy);
+
+    let rifleman = catalog.units.get(b"hrif").expect("步枪兵");
+    assert_eq!(rifleman.attack_type, AttackKind::Piercing);
+    assert_eq!(rifleman.armor_type, ArmorKind::Medium);
+
+    let archmage = catalog.units.get(b"Hamg").expect("大法师");
+    assert_eq!(archmage.attack_type, AttackKind::Hero, "atkType1=hero");
+    assert_eq!(archmage.armor_type, ArmorKind::Hero);
+
+    let farm = catalog.units.get(b"hhou").expect("农场");
+    assert_eq!(farm.armor_type, ArmorKind::Fortified);
 }
 
 /// 分类位三源（2026-11-03 生效层 SLK 实证）：isbldg/type 逗号表/movetp/

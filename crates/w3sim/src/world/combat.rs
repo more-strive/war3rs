@@ -20,12 +20,12 @@
 //! 本 tick 出手——本 tick 发射的弹道下一次弹道拍才开始移动。
 
 use crate::entity::{Projectile, Windup};
-use crate::{EntityId, SimEvent};
+use crate::{AttackType, EntityId, SimEvent, TYPE_MULTIPLIER};
 
 use super::{dist, Act, World};
 
-/// 一笔待结算伤害（弹道到达或近战出手）
-type Hit = (EntityId, EntityId, u32); // (攻击者, 目标, 伤害)
+/// 一笔待结算伤害（弹道到达或近战出手；raw = 掷骰后未减免值）
+type Hit = (EntityId, EntityId, u32, AttackType); // (攻击者, 目标, raw 伤害, 攻击类型)
 
 /// 战斗拍入口（[`World::step`] 移动拍之后调用）
 pub(crate) fn resolve(world: &mut World, acts: &[Act], events: &mut Vec<SimEvent>) {
@@ -56,13 +56,13 @@ fn advance_projectiles(world: &mut World) -> Vec<Hit> {
         let (dx, dy) = (tx - px, ty - py);
         let d = (dx * dx + dy * dy).sqrt();
         if d <= speed {
-            // 到达：伤害用发射时快照（攻击者可能已不在场）
-            let (sid, dmg) = {
+            // 到达：raw 伤害与攻击类型用发射时快照（攻击者可能已不在场）
+            let (sid, dmg, atk) = {
                 let p = &world.projectiles[i];
-                (p.source, p.damage)
+                (p.source, p.damage, p.attack_type)
             };
             world.projectiles.remove(i);
-            arrivals.push((sid, tid, dmg));
+            arrivals.push((sid, tid, dmg, atk));
             continue;
         }
         let p = &mut world.projectiles[i];
@@ -122,22 +122,39 @@ fn advance_windups(world: &mut World, acts: &[Act]) -> Vec<Hit> {
     melee
 }
 
-/// 出手：判定通过 → 近战入 pending / 远程发射弹道；判定失败 → 取消不耗冷却
+/// 出手：判定通过 → 掷骰 → 近战入 pending / 远程发射弹道；判定失败 → 取消不耗冷却
 fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
-    let (sid, tid, def, profile, ex, ey, ok) = {
+    let (sid, tid, def, profile, ex, ey, ok, dice, sides, atk) = {
         let e = &world.entities[i];
         let t = &world.entities[j];
         let ok = t.is_alive() && dist(e, t) <= e.definition().range;
-        (e.id, t.id, e.definition(), e.profile, e.x, e.y, ok)
+        let (dice, sides) = e
+            .unit_definition
+            .map_or((0, 0), |d| (d.damage_dice, d.damage_sides));
+        (
+            e.id,
+            t.id,
+            e.definition(),
+            e.profile,
+            e.x,
+            e.y,
+            ok,
+            dice,
+            sides,
+            e.attack_type(),
+        )
     };
     world.entities[i].windup = None;
     if !ok {
-        return; // 出手判定失败：目标逃出射程/已亡——冷却不耗
+        return; // 出手判定失败：目标逃出射程/已亡——冷却不耗、不掷骰
     }
+    // 掷骰（原版 GetRandomInt(1,sides) 同映射逐骰真分布）：base.damage 已含
+    // 骰数下限（min = base+骰数），故加 Σ(骰值-1)；无定义/无骰 = 恒定下限
+    let raw = def.damage + (0..dice).map(|_| world.rng.die(sides) - 1).sum::<u32>();
     world.entities[i].cooldown = def.cooldown; // BAT 自出手起算
                                                // 非正弹道速度按即时命中处理（防御面：坏数据不得令弹道永飞）
     match profile.projectile.filter(|&s| s > 0.0) {
-        None => melee.push((sid, tid, def.damage)),
+        None => melee.push((sid, tid, raw, atk)),
         Some(speed) => {
             let seq = world.next_projectile_seq;
             world.next_projectile_seq += 1;
@@ -148,20 +165,24 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
                 x: ex,
                 y: ey,
                 speed,
-                damage: def.damage,
+                damage: raw,
+                attack_type: atk,
             });
         }
     }
 }
 
 /// 合并结算：pending 内的伤害同 tick 同时生效（v0 语义原样：结算量按剩余血
-/// 封顶、过量伤害不再发 Damage/Died、互杀双方都落地）
+/// 封顶、过量伤害不再发 Damage/Died、互杀双方都落地）；结算前先过减免
 fn apply(world: &mut World, pending: &[Hit], events: &mut Vec<SimEvent>) {
-    for &(sid, tid, dmg) in pending {
+    for &(sid, tid, raw, atk) in pending {
         let Some(t) = world.entity_mut(tid) else {
             continue;
         };
         let was_alive = t.is_alive();
+        // impact 时刻取目标现甲（buff 改甲在飞行途中生效——war3 同构）
+        let (armor, armor_type) = (t.armor_value(), t.armor_type());
+        let dmg = reduce(raw, atk, armor, armor_type);
         let amount = dmg.min(t.hp); // 结算量按剩余血封顶（事件与血量一致）
         t.hp = t.hp.saturating_sub(dmg);
         if amount > 0 {
@@ -177,6 +198,36 @@ fn apply(world: &mut World, pending: &[Hit], events: &mut Vec<SimEvent>) {
                 killer: Some(sid),
             });
         }
+    }
+}
+
+/// 减免结算：round(raw × 类型乘数 × 护甲值乘数)，raw ≥ 1 时下限 1。
+/// **假设而非实证**（记此处待真机探针定案）：取整方向取 round-half-up、
+/// 下限 1 钳制——社区口径只说「取整到整数」，方向未指明。
+fn reduce(raw: u32, atk: AttackType, armor: f32, armor_type: crate::ArmorType) -> u32 {
+    if raw == 0 {
+        return 0;
+    }
+    let tm = TYPE_MULTIPLIER[atk.tag() as usize][armor_type.tag() as usize];
+    let f = raw as f32 * tm * armor_multiplier(armor);
+    let r = (f + 0.5).floor().max(1.0);
+    r as u32
+}
+
+/// 护甲值乘数（社区定案公式）：A ≥ 0 → 1 - 0.06A/(1+0.06A)；A < 0 →
+/// 2 - 0.94^(-A)。负甲指数**迭代乘法**（powf/powi 在 §5.5 禁用清单）；
+/// 指数 = ceil(-A) 封顶 2000（0.94^2000 已下溢饱和，防病态循环——假设档）
+fn armor_multiplier(armor: f32) -> f32 {
+    if armor >= 0.0 {
+        let x = 0.06 * armor;
+        1.0 - x / (1.0 + x)
+    } else {
+        let k = ((-armor).ceil() as u32).min(2000);
+        let mut pow = 1.0f32;
+        for _ in 0..k {
+            pow *= 0.94;
+        }
+        2.0 - pow
     }
 }
 

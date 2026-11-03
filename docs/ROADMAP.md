@@ -165,10 +165,11 @@ GetPlayerId ×4641（2.6）、GetHeroLevel ×1990（2.4）、LeaderboardDisplay
 | 3.3 | 技能/buff 语义（ability 记账 + 施法五相位管道已就绪，纯消费侧） | 3.1 | 未始 |
 | 3.4 | 物品/背包/信使/合成 | 3.1 | 未始 |
 | 3.5 | 英雄循环：经验/升级/属性成长/复活 | 3.1、2.4 | 未始 |
-| 3.6 | PRD 伪随机 + 伤害类型/护甲减免表（社区公式完备） | 3.1、2.2 | 未始 |
+| 3.6 | PRD 伪随机 + 伤害类型/护甲减免表（社区公式完备） | 3.1、2.2 | ✅ 3.6a 完成（2026-11-03，**掷骰 + 减免表**；PRD 留 3.3 技能刀——消费方是暴击/闪避类技能）：w3sim 转录 ADR-0007 原版 PRNG（`rng.rs`，与 jassvm 同规格双副本、金标准 seed 12345→189832/638801/925099 双侧同锁）逐骰真分布掷骰（出手/发射时刻，消费序 = 攻击者 id 序；RNG 不进世界哈希——历史确定派生）；减免 = round(raw × 攻甲乘数表 × 护甲值公式) impact 时刻结算，公式 = 正甲 1-0.06A/(1+0.06A)、负甲 2-0.94^(-A)（迭代乘法，powf 在 §5.5 禁单）；**乘数表社区定案**（普通克中甲 150%/穿刺克轻甲 200%/攻城克城甲 150%/魔法克重甲 200%/混沌全通）；数据面探针定案 **ua1t（atkType1）/udty（UnitBalance.defType）**，语料锁 hfoo Normal·Heavy、hrif Piercing·Medium、Hamg Hero·Hero；**假设档**：取整方向 round-half-up、下限 1 钳制、内置类别缺省（英雄英雄攻/古树城甲）——待真机探针。哈希入 dice/sides/双类型（旧录像检查点连续第二刀失效） |
 | 3.7 | 寻路挤压/让位 parity（整数 A* v1 已落；卡兵/拉野依赖碰撞怪癖） | — | 未始 |
 | 3.8 | DotA 迷雾语义（真视 v1.3 已有基础：哨岗/显影尘/宝石） | — | 未始 |
 | 3.9 | w3game 客户端壳（crate 未建：w3render + input + w3net 客户端组装；M3 无头真客户端已验证，缺组装层） | — | ✅ v1 完成（2026-11-03，第二十三刀）：新 crate `w3game`——`NetBridge` 网络桥（tokio 后台线程 + 双 mpsc + ack 记账）、`run_headless` 无头 bot（自 w3cli 升格）、`window::run_watch` 组装入口（feature `window`）；**客户端解 w3sim 依赖**（竞技场几何改内置副本，锚点采样测试锁两份几何同步，`cargo tree -e normal` 零模拟核心）；w3cli 退薄转发。测试：5 lib + 3 真 TCP 桥集成；窗口 `--demo --shot` 冒烟实证「输入→命令→服务器→画面」全链 |
+| 3.10 | 观战槽（M5 DoD「观察位」分解项） | 3.9 | ✅ v1 完成（2026-11-03，第二十七刀）：协议 `JoinSpectate`（上行 tag 3）+ `Welcome.spectator`（下行尾字节，ghost 位纪律）；观察位**不进 `Match::slots`**（`observers` 集 + `join_observer`，零新 RejectCode——命令自动 NotInMatch），视图 `all_ids` 全量无迷雾复用 `compose_view/filter_events` 零分支；传输 `SPECTATOR_COUNT=4`（id 6..=9）独立槽池；客户端 `connect_spectate`/桥/`--spectate`（WatchConfig Option 化）。测试：proto 9 + server 25+8 + net 11（迷雾差分/拒因/容量）+ game 4；真 TCP 冒烟：玩家 10 实体（雾）vs 观察位 16 实体（全量） |
 
 M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤150ms；泄漏测试绿；录像可回放。
 

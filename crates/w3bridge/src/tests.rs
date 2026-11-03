@@ -15,6 +15,8 @@ fn data() -> UnitData {
         attack_interval: 1.35,
         day_vision: 1400.0,
         night_vision: 800.0,
+        // Light 甲（Normal×Light=1.0）：减免只走护甲值公式，不混入类型表
+        armor_type: ArmorKind::Light,
         ..UnitData::default()
     }
 }
@@ -44,7 +46,11 @@ fn object_values_drive_world_movement_attacks_and_initial_state() {
     assert_eq!(e.hp, 420);
     assert_eq!(e.definition().speed, 13.5, "270 u/s → 13.5 u/tick");
     assert_eq!(e.definition().cooldown, 27, "1.35s → 27 tick");
-    assert_eq!(e.unit_definition.unwrap().armor, 2.0);
+    let def = e.unit_definition.unwrap();
+    assert_eq!(def.armor, 2.0);
+    assert_eq!((def.damage_dice, def.damage_sides), (1, 2), "1d2 骰入定义");
+    assert_eq!(def.attack_type, AttackType::Normal);
+    assert_eq!(def.armor_type, ArmorType::Light, "fixture 覆盖");
     assert_eq!(
         backend.unit_initial_state(rawcode).unwrap().initial_mana,
         80.0
@@ -61,6 +67,8 @@ fn object_values_drive_world_movement_attacks_and_initial_state() {
     backend.advance();
     assert_eq!(backend.world.entity(unit).unwrap().x, 141.5);
     backend.world.apply(Order::Attack { unit, target }).unwrap();
+    // 掷骰 + 减免的确定性落点：默认种子首掷 die(2)=2 → raw=14；
+    // 14 × 1.0(Normal×Light) × (1-0.12/1.12) 在 f32 位级恰为 12.5 → half-up 13
     assert_eq!(
         backend.world.step(),
         vec![SimEvent::Damage {

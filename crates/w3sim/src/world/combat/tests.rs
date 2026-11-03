@@ -3,14 +3,18 @@
 
 use crate::arena::Arena;
 use crate::entity::{Def, Windup};
-use crate::{AttackProfile, EntityId, Order, SimEvent, UnitDefinition, World};
+use crate::{
+    ArmorType, AttackProfile, AttackType, EntityId, Order, SimEvent, UnitDefinition, World,
+};
 
 /// 16×16 全开阔地（512×512 世界单位），不出兵（empty 即 next_wave=MAX）
 fn combat_world() -> World {
     World::empty(Arena::from_cells(16, 16, vec![1u8; 16 * 16]))
 }
 
-/// hp 1000 / 伤 100 / 射程 300 / BAT 20 tick 的定义（速度可调）
+/// hp 1000 / 伤 100 / 射程 300 / BAT 20 tick 的定义（速度可调）。
+/// 无骰（恒 100）+ Normal×Unarmored=1.0 + 0 甲 → 既有断言全部保持原值；
+/// 掷骰/减免的专测用结构体更新语法覆盖字段
 fn fighter_def(speed: f32) -> UnitDefinition {
     UnitDefinition {
         type_id: 0,
@@ -29,6 +33,10 @@ fn fighter_def(speed: f32) -> UnitDefinition {
         initial_mana: 0.0,
         damage_max: 100,
         night_vision: 0.0,
+        damage_dice: 0,
+        damage_sides: 0,
+        attack_type: AttackType::Normal,
+        armor_type: ArmorType::Unarmored,
     }
 }
 
@@ -382,6 +390,138 @@ fn ranged_combat_double_run_deterministic() {
         .unwrap();
         let mut hashes = Vec::new();
         for _ in 0..200 {
+            w.step();
+            hashes.push(w.hash());
+        }
+        hashes
+    };
+    assert_eq!(run(), run());
+}
+
+/// 减免表 + 护甲值公式锚点（无骰 raw=100；含正甲/负甲路径）
+#[test]
+fn reduction_table_and_armor_formula() {
+    let cases: &[(AttackType, ArmorType, f32, u32)] = &[
+        (AttackType::Normal, ArmorType::Medium, 0.0, 150),
+        (AttackType::Piercing, ArmorType::Light, 0.0, 200),
+        (AttackType::Siege, ArmorType::Fortified, 0.0, 150),
+        (AttackType::Chaos, ArmorType::Divine, 0.0, 100),
+        (AttackType::Hero, ArmorType::Fortified, 0.0, 50),
+        // armor 10：100×1.5×(1-0.6/1.6) = 93.75 → 94
+        (AttackType::Normal, ArmorType::Medium, 10.0, 94),
+        // armor -5：100×0.35×(2-0.94^5) ≈ 44.31 → 44（迭代乘法路径）
+        (AttackType::Piercing, ArmorType::Fortified, -5.0, 44),
+    ];
+    for &(atk, arm, armor, want) in cases {
+        let mut w = combat_world();
+        let a = w.spawn_defined_script(
+            0,
+            100.0,
+            256.0,
+            UnitDefinition {
+                attack_type: atk,
+                ..fighter_def(0.0)
+            },
+        );
+        let b = w.spawn_defined_script(
+            5,
+            200.0,
+            256.0,
+            UnitDefinition {
+                armor,
+                armor_type: arm,
+                ..fighter_def(0.0)
+            },
+        );
+        w.apply(Order::Attack { unit: a, target: b }).unwrap();
+        assert_eq!(
+            w.step(),
+            vec![SimEvent::Damage {
+                source: a,
+                target: b,
+                amount: want
+            }],
+            "{atk:?} vs {arm:?} armor {armor}"
+        );
+    }
+}
+
+/// 减免下限 1：raw 1 × 穿刺 × 城甲 × 20 甲 ≈ 0.16 → 钳到 1
+#[test]
+fn reduction_floors_at_one() {
+    let mut w = combat_world();
+    let mut atk = fighter_def(0.0);
+    atk.base.damage = 1;
+    atk.attack_type = AttackType::Piercing;
+    let a = w.spawn_defined_script(0, 100.0, 256.0, atk);
+    let mut t = fighter_def(0.0);
+    t.armor = 20.0;
+    t.armor_type = ArmorType::Fortified;
+    let b = w.spawn_defined_script(5, 200.0, 256.0, t);
+    w.apply(Order::Attack { unit: a, target: b }).unwrap();
+    assert_eq!(
+        w.step(),
+        vec![SimEvent::Damage {
+            source: a,
+            target: b,
+            amount: 1
+        }]
+    );
+}
+
+/// 掷骰真分布：2d3+10 → 全档 ∈ [12,16]，固定种子下多档可见
+#[test]
+fn dice_roll_within_true_distribution_bounds() {
+    let mut w = combat_world();
+    let mut atk = fighter_def(0.0);
+    atk.base.damage = 12; // 下限 = 基数 10 + 骰数 2（bridge 同口径）
+    atk.damage_dice = 2;
+    atk.damage_sides = 3; // raw ∈ [12, 16]
+    let a = w.spawn_defined_script(0, 100.0, 256.0, atk);
+    let mut t = fighter_def(0.0);
+    t.base.max_hp = 10_000;
+    t.base.damage = 0;
+    let b = w.spawn_defined_script(5, 200.0, 256.0, t);
+    w.apply(Order::Attack { unit: a, target: b }).unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..100 * 21 {
+        for e in w.step() {
+            if let SimEvent::Damage { amount, .. } = e {
+                assert!((12..=16).contains(&amount), "2d3+10 掷出 {amount}");
+                seen.insert(amount);
+            }
+        }
+    }
+    assert!(
+        seen.len() >= 2,
+        "固定种子下 100 掷应见多个档位（实测 {seen:?}）"
+    );
+}
+
+/// 掷骰 + 减免下的双跑确定性（掷骰序 = 世界历史的确定函数，RNG 不进哈希
+/// 的前提即此：同起点同命令必同流）
+#[test]
+fn dice_and_reduction_double_run_deterministic() {
+    let run = || {
+        let mut w = combat_world();
+        let mut atk = fighter_def(0.0);
+        atk.damage_dice = 2;
+        atk.damage_sides = 4;
+        atk.attack_type = AttackType::Piercing;
+        let a = w.spawn_defined_script(0, 100.0, 256.0, atk);
+        let mut t = fighter_def(20.0);
+        t.armor = 3.0;
+        t.armor_type = ArmorType::Light;
+        let b = w.spawn_defined_script(5, 300.0, 256.0, t);
+        w.apply(Order::Attack { unit: a, target: b }).unwrap();
+        w.apply(Order::Move {
+            unit: b,
+            x: 480.0,
+            y: 480.0,
+        })
+        .unwrap();
+        let mut hashes = Vec::new();
+        for _ in 0..300 {
             w.step();
             hashes.push(w.hash());
         }

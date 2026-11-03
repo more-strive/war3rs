@@ -25,8 +25,8 @@
 
 use w3formats::w3e::Terrain;
 use w3jassvm::{Interp, SimBackend, UnitClassification, UnitInitialState};
-use w3objdata::{UnitCatalog, UnitData};
-use w3sim::{AttackProfile, Def, UnitDefinition, World};
+use w3objdata::{ArmorKind, AttackKind, UnitCatalog, UnitData};
+use w3sim::{ArmorType, AttackProfile, AttackType, Def, UnitDefinition, World};
 
 /// 引擎逻辑步长（秒）：20Hz，与 w3sim 每 tick 一步一致
 pub const TICK_SECONDS: f32 = 0.05;
@@ -167,7 +167,9 @@ impl<'a> ScriptedGame<'a> {
     }
 }
 
-/// objdata 的世界单位/秒 → 模拟每 tick 数值；v1 不做护甲减免或伤害掷骰。
+/// objdata 的世界单位/秒 → 模拟每 tick 数值。伤害 = 下限 + 骰子（模拟侧
+/// 原版 PRNG 逐骰真分布）；减免（攻击×护甲类型表 + 护甲值公式）在模拟侧
+/// impact 时刻结算。枚举映射是双 crate 同值集的桥（classify 分类位格局）。
 fn definition(type_id: i32, data: &UnitData) -> UnitDefinition {
     let (min, max) = data.damage_range();
     let attack_micros = (f64::from(data.attack_interval) * 1_000_000.0 + 0.5) as u64;
@@ -188,6 +190,34 @@ fn definition(type_id: i32, data: &UnitData) -> UnitDefinition {
         initial_mana: data.initial_mana.min(data.max_mana),
         damage_max: max as u32,
         night_vision: data.night_vision,
+        damage_dice: data.damage_dice.floor().max(0.0) as u32,
+        damage_sides: data.damage_sides.floor().max(0.0) as u32,
+        attack_type: map_attack(data.attack_type),
+        armor_type: map_armor(data.armor_type),
+    }
+}
+
+fn map_attack(k: AttackKind) -> AttackType {
+    match k {
+        AttackKind::Normal => AttackType::Normal,
+        AttackKind::Piercing => AttackType::Piercing,
+        AttackKind::Siege => AttackType::Siege,
+        AttackKind::Magic => AttackType::Magic,
+        AttackKind::Chaos => AttackType::Chaos,
+        AttackKind::Hero => AttackType::Hero,
+        AttackKind::Spell => AttackType::Spell,
+    }
+}
+
+fn map_armor(k: ArmorKind) -> ArmorType {
+    match k {
+        ArmorKind::Light => ArmorType::Light,
+        ArmorKind::Medium => ArmorType::Medium,
+        ArmorKind::Heavy => ArmorType::Heavy,
+        ArmorKind::Fortified => ArmorType::Fortified,
+        ArmorKind::Hero => ArmorType::Hero,
+        ArmorKind::Unarmored => ArmorType::Unarmored,
+        ArmorKind::Divine => ArmorType::Divine,
     }
 }
 

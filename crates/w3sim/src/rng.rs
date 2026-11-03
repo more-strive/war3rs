@@ -1,0 +1,137 @@
+//! 确定性 RNG —— 模拟侧掷骰种子流（原版 1.26 parity）。
+//!
+//! w3sim 不许依赖 w3jassvm（构建图隔离），故与 jassvm 的 `interp/rng.rs`
+//! 各持一份**同规格副本**（classify 分类位的既有格局）——算法、常数表、
+//! 金标准全部同源自 ADR-0007，两侧任何一处改动都意味着分叉，须同步。
+//!
+//! 消费点 = 战斗掷骰（world::combat 的出手/发射时刻），消费序 = 攻击者
+//! id 序——是「世界历史」的确定函数：同起点 + 同命令必同流。
+//! **RNG 状态不进世界哈希**（与 VM 侧 RNG 同等待遇，ADR-0007 决策 4 的
+//! 同款论证：状态是历史的确定派生，录像重放按命令序重演即复现）。
+//!
+//! 算法（ADR-0007「定案的算法」节，规格以 ADR 为准）：
+//! - 状态 = `seed_bits`（四字节 b3..b0 打包）+ `current`（u32 加法累加器）；
+//! - 步进：四字节各减固定步长（4/12/24/28，负回卷 +184/+200/+212/+216，
+//!   字节周期 47/53/59/61 全素数，**原始流总周期 lcm = 8,974,009**——
+//!   parity 意味继承，不做「改良」）；各结果作字节偏移查 256B 常数表
+//!   （非对齐读），旋转异或混合后累加；
+//! - 播种：位域（s%{61,59,53} 与 (s/47)·17+s 各占 6bit×4 错位）+
+//!   current = s + **立即步进一次**；
+//! - 整数映射：乘法移位取高字（`lo + (u64(raw)·span >> 32)`）。
+
+/// 默认种子（固定 = 确定性；与 jassvm 侧同值保持血缘一致，值本身无意义）
+const DEFAULT_SEED: u32 = 0x7F4A_7C15;
+
+/// game.dll v1.26.0.6401 常数表（ADR-0007 附录 A；按字节偏移非对齐读取）
+const TABLE: [u8; 256] = [
+    0x8e, 0x14, 0x27, 0x99, 0xfd, 0xaa, 0xc7, 0x08, 0xd5, 0xe6, 0x3e, 0x1f, 0xf6, 0xbb, 0x55, 0xda,
+    0x75, 0xa0, 0x4a, 0x6a, 0xe8, 0xbd, 0x97, 0xff, 0xde, 0x9b, 0xbc, 0x9f, 0x81, 0x8a, 0xa1, 0x46,
+    0x6e, 0x0b, 0xe3, 0x63, 0x76, 0x7a, 0x6c, 0x5d, 0x88, 0xd3, 0x69, 0xca, 0xc3, 0x47, 0xb9, 0x25,
+    0x83, 0xab, 0xa2, 0x3f, 0xa6, 0x41, 0x7c, 0xba, 0xe5, 0xac, 0x95, 0x01, 0x7e, 0xcf, 0x09, 0xc1,
+    0xd9, 0x62, 0x70, 0x71, 0x8d, 0xdb, 0x05, 0x02, 0x24, 0x87, 0xef, 0x54, 0xc6, 0xd4, 0x37, 0x30,
+    0xd0, 0x1b, 0xcb, 0x7b, 0xb8, 0xe4, 0xd8, 0xec, 0x49, 0xce, 0xad, 0xdc, 0x13, 0xa9, 0x94, 0xc4,
+    0x8f, 0x39, 0xae, 0x0d, 0x18, 0x52, 0xdd, 0x0e, 0x78, 0xfa, 0xf5, 0x85, 0x58, 0xd2, 0xaf, 0x6d,
+    0xa4, 0xb2, 0x53, 0x3b, 0x51, 0xa5, 0x50, 0xbe, 0xfc, 0x2d, 0xf4, 0x11, 0x48, 0x98, 0x16, 0xf1,
+    0x86, 0xdf, 0x3d, 0x66, 0x5e, 0x44, 0x2e, 0x2f, 0x36, 0x07, 0x6b, 0x17, 0x8b, 0x29, 0x4c, 0xb6,
+    0xe2, 0x89, 0x5f, 0xe7, 0xcd, 0xa7, 0x21, 0xe1, 0x4d, 0xc9, 0x65, 0xed, 0xfe, 0xee, 0x9c, 0x23,
+    0x33, 0x7d, 0xb7, 0x04, 0x9e, 0x9a, 0x2a, 0x40, 0xb3, 0x10, 0x5b, 0xf3, 0x82, 0x77, 0x1c, 0x92,
+    0x20, 0x4e, 0x1e, 0x57, 0x22, 0x72, 0x06, 0x8c, 0x67, 0x2c, 0x73, 0xfb, 0x59, 0xc2, 0x0a, 0xbf,
+    0x79, 0x5c, 0xf9, 0x0c, 0x28, 0x1a, 0x12, 0x68, 0x74, 0x34, 0x19, 0x42, 0xb1, 0xc0, 0x84, 0xf8,
+    0x38, 0xf0, 0x15, 0x9d, 0x60, 0xf2, 0x3a, 0x6f, 0xb4, 0x90, 0xeb, 0x91, 0x1d, 0x7f, 0x35, 0x61,
+    0x5a, 0x32, 0x03, 0x56, 0xa3, 0xc5, 0x2b, 0x93, 0x80, 0x0f, 0x4b, 0x43, 0xf7, 0xa8, 0xe0, 0x3c,
+    0x96, 0xd1, 0x64, 0x26, 0xd7, 0x45, 0xcc, 0x4f, 0xc8, 0xb0, 0xe9, 0xb5, 0x00, 0xd6, 0x31, 0xea,
+];
+
+/// 字节计数器递减：b < k 则回卷加 wrap（各字节周期 47/53/59/61，素数）
+#[inline]
+fn dec(b: u8, k: u8, wrap: u8) -> u8 {
+    if b < k {
+        b + wrap
+    } else {
+        b - k
+    }
+}
+
+/// 常数表非对齐小端读（索引 ≤ 248，读至偏移 252，不出界）
+#[inline]
+fn const_at(i: u8) -> u32 {
+    let i = i as usize;
+    u32::from_le_bytes([TABLE[i], TABLE[i + 1], TABLE[i + 2], TABLE[i + 3]])
+}
+
+/// 种子流状态（原版 1.26：四字节计数器 + 加法累加器，ADR-0007）
+pub(crate) struct Rng {
+    seed_bits: u32,
+    current: u32,
+}
+
+impl Rng {
+    pub(crate) fn new() -> Self {
+        let mut r = Self {
+            seed_bits: 0,
+            current: 0,
+        };
+        r.set_seed(DEFAULT_SEED);
+        r
+    }
+
+    /// 播种：位域 + current = s + 立即步进一次（原版 SetRandomSeed 同构；
+    /// 宿主将来喂对局种子时用——v1 固定默认种子）
+    pub(crate) fn set_seed(&mut self, seed: u32) {
+        self.seed_bits = (seed % 61) << 2
+            | (seed % 59) << 10
+            | (seed % 53) << 18
+            | (((seed / 47) * 17 + seed) & 0x3F) << 26;
+        self.current = seed;
+        self.step();
+    }
+
+    /// 步进：四字节递减 → 查表旋转异或 → 累加（返回新 current）
+    fn step(&mut self) -> u32 {
+        let (b3, b2, b1, b0) = (
+            (self.seed_bits >> 24) as u8,
+            (self.seed_bits >> 16) as u8,
+            (self.seed_bits >> 8) as u8,
+            self.seed_bits as u8,
+        );
+        let i0 = dec(b3, 4, 184);
+        let i1 = dec(b2, 12, 200);
+        let i2 = dec(b1, 24, 212);
+        let i3 = dec(b0, 28, 216);
+        let mix = const_at(i2).rotate_left(3)
+            ^ const_at(i1).rotate_left(2)
+            ^ const_at(i3)
+            ^ const_at(i0).rotate_left(1);
+        self.current = self.current.wrapping_add(mix);
+        self.seed_bits =
+            (u32::from(i0) << 24) | (u32::from(i1) << 16) | (u32::from(i2) << 8) | u32::from(i3);
+        self.current
+    }
+
+    /// [lo, hi] 闭区间整数（乘法移位取高字——原版 GetRandomInt 映射）
+    pub(crate) fn int_in(&mut self, lo: i32, hi: i32) -> i32 {
+        if lo == hi {
+            return lo; // 原版早退：不消费流
+        }
+        let span = (hi as i64 - lo as i64).unsigned_abs();
+        let t = ((self.step() as u64) * (span + 1)) >> 32;
+        lo.wrapping_add(t as u32 as i32)
+    }
+
+    /// 掷一枚 [1, sides] 骰（= int_in(1, sides)；sides ≤ 1 恒 1 不消费流）
+    pub(crate) fn die(&mut self, sides: u32) -> u32 {
+        if sides <= 1 {
+            return 1;
+        }
+        self.int_in(1, sides.min(i32::MAX as u32) as i32) as u32
+    }
+}
+
+impl Default for Rng {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests;

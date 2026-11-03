@@ -3,6 +3,7 @@
 //! 类型与数值表见 [`crate::entity`]，竞技场几何见 [`crate::arena`]。
 
 use crate::arena::{anchors, single_lane_3v3, Arena};
+use crate::rng::Rng;
 use crate::{
     def, pathing, ApplyError, AttackProfile, Entity, EntityId, Kind, Order, PlayerId, Projectile,
     SimEvent, Tick, UnitDefinition,
@@ -31,6 +32,9 @@ pub struct World {
     next_id: EntityId,
     next_projectile_seq: u64,
     next_wave: Tick,
+    /// 掷骰种子流（战斗出手时消费；**不进哈希**——世界历史的确定派生，
+    /// 见 rng 模块注释。v1 固定默认种子，对局种子将来随 w3replay 头接入）
+    pub(crate) rng: Rng,
     /// 对局胜者（某队古树被摧毁后冻结）
     pub winner: Option<u8>,
 }
@@ -48,6 +52,7 @@ impl World {
             next_id: 1,
             next_projectile_seq: 1,
             next_wave: FIRST_WAVE,
+            rng: Rng::new(),
             winner: None,
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
@@ -119,6 +124,7 @@ impl World {
             next_id: 1,
             next_projectile_seq: 1,
             next_wave: Tick::MAX,
+            rng: Rng::new(),
             winner: None,
         }
     }

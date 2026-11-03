@@ -1,6 +1,7 @@
 //! World 行为测试：确定性、指令校验、移动/战斗、出兵、胜负、隐身语义。
 
 use super::*;
+use crate::rng::Rng;
 use crate::{Kind, Order};
 
 fn run(w: &mut World, ticks: Tick) -> Vec<SimEvent> {
@@ -263,6 +264,7 @@ fn hero_detours_around_wall() {
         next_id: 1,
         next_projectile_seq: 1,
         next_wave: Tick::MAX, // 不出兵，聚焦单实体
+        rng: Rng::new(),
         winner: None,
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
@@ -309,6 +311,7 @@ fn detour_determinism_double_run() {
             next_id: 1,
             next_projectile_seq: 1,
             next_wave: Tick::MAX,
+            rng: Rng::new(),
             winner: None,
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));

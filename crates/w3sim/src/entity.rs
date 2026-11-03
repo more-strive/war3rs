@@ -46,8 +46,78 @@ pub struct Def {
     pub true_sight: f32,
 }
 
+/// 攻击类型（减免表行键；值域 = atkType1 SLK token，桥接层映射——
+/// w3objdata 侧有同值枚举 AttackKind，classify 分类位的双 crate 格局）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AttackType {
+    Normal,
+    Piercing,
+    Siege,
+    Magic,
+    Chaos,
+    Hero,
+    Spell,
+}
+
+impl AttackType {
+    pub fn tag(self) -> u32 {
+        match self {
+            AttackType::Normal => 0,
+            AttackType::Piercing => 1,
+            AttackType::Siege => 2,
+            AttackType::Magic => 3,
+            AttackType::Chaos => 4,
+            AttackType::Hero => 5,
+            AttackType::Spell => 6,
+        }
+    }
+}
+
+/// 护甲类型（减免表列键；值域 = defType SLK token，桥接层映射）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArmorType {
+    Light,
+    Medium,
+    Heavy,
+    Fortified,
+    Hero,
+    Unarmored,
+    Divine,
+}
+
+impl ArmorType {
+    pub fn tag(self) -> u32 {
+        match self {
+            ArmorType::Light => 0,
+            ArmorType::Medium => 1,
+            ArmorType::Heavy => 2,
+            ArmorType::Fortified => 3,
+            ArmorType::Hero => 4,
+            ArmorType::Unarmored => 5,
+            ArmorType::Divine => 6,
+        }
+    }
+}
+
+/// 攻击×护甲乘数表（社区定案：Blizzard 官方指南 + liquipedia/wiki.gg 交叉
+/// 一致，2026-11-03）。行 = [`AttackType::tag`] 序，列 = [`ArmorType::tag`] 序。
+/// 锚点：普通克中甲 150%、穿刺克轻甲 200%、攻城克城甲 150%、魔法克重甲
+/// 200%、混沌全通（神圣仅混沌有效）。
+pub(crate) const TYPE_MULTIPLIER: [[f32; 7]; 7] = [
+    //                     Light  Medium  Heavy  Fort   Hero   Unarm  Divine
+    /* Normal   */
+    [1.00, 1.50, 1.00, 0.70, 1.00, 1.00, 0.05],
+    /* Piercing */ [2.00, 0.75, 1.00, 0.35, 0.50, 1.50, 0.05],
+    /* Siege    */ [1.00, 0.50, 1.00, 1.50, 0.50, 1.50, 0.05],
+    /* Magic    */ [1.25, 0.75, 2.00, 0.35, 0.50, 1.00, 0.05],
+    /* Chaos    */ [1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00],
+    /* Hero     */ [1.00, 1.00, 1.00, 0.50, 1.00, 1.00, 0.05],
+    /* Spell    */ [1.00, 1.00, 1.00, 1.00, 0.70, 1.00, 0.05],
+];
+
 /// 脚本单位的对象定义（桥接层从合并后的 objdata 转换；模拟层不依赖资产 I/O）。
-/// v1：伤害取骰子范围下限、生命量化到整数；护甲和魔法值先保留供后续管线消费。
+/// 伤害 = 掷骰（base.damage 为下限 = base+骰数，另见 damage_dice/sides——
+/// 按 [`crate::rng`] 逐骰真分布，非均匀区间）；结算 = 减免表 × 护甲值公式。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct UnitDefinition {
     pub type_id: i32,
@@ -57,6 +127,14 @@ pub struct UnitDefinition {
     pub initial_mana: f32,
     pub damage_max: u32,
     pub night_vision: f32,
+    /// 骰子数（atkType1 同表的 dmgDice1；0 = 平底不掷）
+    pub damage_dice: u32,
+    /// 骰面数（dmgSidesPerDie1；< 2 的骰恒 1）
+    pub damage_sides: u32,
+    /// 攻击类型（减免表行键）
+    pub attack_type: AttackType,
+    /// 护甲类型（减免表列键）
+    pub armor_type: ArmorType,
 }
 
 impl UnitDefinition {
@@ -77,6 +155,10 @@ impl UnitDefinition {
             self.initial_mana.to_bits(),
             self.damage_max,
             self.night_vision.to_bits(),
+            self.damage_dice,
+            self.damage_sides,
+            self.attack_type.tag(),
+            self.armor_type.tag(),
         ];
         let mut h = 0xcbf29ce484222325u64;
         for byte in words.into_iter().flat_map(u32::to_le_bytes) {
@@ -152,8 +234,10 @@ pub struct Projectile {
     pub y: f32,
     /// 每 tick 位移（发射时从攻击者画像快照）
     pub speed: f32,
-    /// 单发伤害（发射时从攻击者定义骰子下限快照）
+    /// 单发 raw 伤害（发射时掷骰快照；impact 时过减免）
     pub damage: u32,
+    /// 攻击类型（发射时快照——impact 时攻击者可能已不在场）
+    pub attack_type: AttackType,
 }
 
 pub fn def(kind: Kind) -> Def {
@@ -265,6 +349,35 @@ impl Entity {
     pub fn definition(&self) -> Def {
         self.unit_definition
             .map_or_else(|| def(self.kind), |d| d.base)
+    }
+
+    /// 攻击类型：无对象定义时按类别缺省（内置简化图的原型对位——英雄打
+    /// 英雄攻击，其余普通；假设档：内置局不经对象数据）
+    pub fn attack_type(&self) -> AttackType {
+        self.unit_definition.map_or_else(
+            || match self.kind {
+                Kind::Hero => AttackType::Hero,
+                _ => AttackType::Normal,
+            },
+            |d| d.attack_type,
+        )
+    }
+
+    /// 护甲类型：无定义时古树城甲/英雄英雄甲/其余中甲；无定义也无甲值
+    pub fn armor_type(&self) -> ArmorType {
+        self.unit_definition.map_or_else(
+            || match self.kind {
+                Kind::Ancient => ArmorType::Fortified,
+                Kind::Hero => ArmorType::Hero,
+                Kind::Melee | Kind::Script => ArmorType::Medium,
+            },
+            |d| d.armor_type,
+        )
+    }
+
+    /// 护甲值：无定义 = 0（内置类别不参与护甲公式）
+    pub fn armor_value(&self) -> f32 {
+        self.unit_definition.map_or(0.0, |d| d.armor)
     }
 
     pub fn is_alive(&self) -> bool {

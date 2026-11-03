@@ -114,6 +114,7 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in p.damage.to_le_bytes() {
             feed(b, &mut h);
         }
+        feed(p.attack_type.tag() as u8, &mut h);
     }
     h
 }
