@@ -330,6 +330,8 @@ fn fire_region_regs(
                 player: None,
                 event: None,
                 region: Some(region),
+                damage: None,
+                damage_source: None,
             });
             let pass = it.call_code(&f, 0);
             it.sched.pop_firing();
@@ -344,6 +346,8 @@ fn fire_region_regs(
             player: None,
             event: None,
             region: Some(region),
+            damage: None,
+            damage_source: None,
         });
         let res = super::triggers::fire(it, t);
         it.sched.pop_firing();

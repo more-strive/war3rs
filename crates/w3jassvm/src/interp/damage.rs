@@ -1,0 +1,303 @@
+//! 伤害域 native（UnitDamageTarget 单体伤害 + 受击事件分发 + 类型常量族）。
+//!
+//! 第十二刀：伤害是"扣血 → 受击事件 → 阈值 → 死亡"四连分发序的第一个
+//! 引擎内伤害源，战斗语义的地基。语义锁（语料实证）：
+//! - **受击只有单位级通道**：common.j 无 EVENT_PLAYER_UNIT_DAMAGED 常量
+//!   （常量表全查无）——受击注册只走 TriggerRegisterUnitEvent + 码 52
+//!   （patch_common.j:550），DotA 伤害检测系统逐单位注册之因；
+//! - 目标参数是 `widget` 基型（common.j:1619——单位/可破坏物/物品共型）：
+//!   本刀只有单位表，非单位 widget 答 false 不动表；
+//! - GetEventDamage/GetEventDamageSource（common.j:1291/1292）读受击上下文。
+//!
+//! **假设而非实证**（记此处待定案，待探针地图定案）：
+//! - 分发序：先扣血，再受击事件（handler 读到的 life 已是扣后值——
+//!   "GetUnitState(t,LIFE)<=0 判击杀"惯用法成立），再阈值边沿（与
+//!   SetUnitState 同判据），最后死亡迁移；
+//! - 类型三元组（attacktype/damagetype/weapontype，码表 common.j:209-263）
+//!   **透传不减免**——护甲/抗性表在对象数据侧，接线后按码减免；
+//!   Convert*Type 三 native 只产身份句柄（无码记账：无分发需求，与
+//!   事件/状态 Convert 族的差异如实记——那两族要按码匹配注册）；
+//! - amount<=0 / 死亡或不在表的目标 / null 单位 → false 空转（引擎对
+//!   无效伤害返回 false 的社区共识）；
+//! - attack/ranged 布尔参透传（无攻击管线，语义位不消费）；
+//! - UnitDamagePoint/Area（区域伤害，common.j:1618 族）未实现留桩。
+
+use crate::value::{Handle, Value};
+use crate::ExecError;
+
+/// 命中伤害域 native → Some；None = 不是本域的，交给下一层分发
+pub(crate) fn native(
+    it: &mut super::Interp<'_>,
+    name: &str,
+    args: &[Value],
+    _line: u32,
+) -> Option<Result<Value, ExecError>> {
+    let handle = |i: usize| args.get(i).and_then(Value::as_handle);
+    let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
+    let r = |v: Value| Some(Ok(v));
+    match name {
+        // 类型常量工厂：纯身份句柄（码透明，见模块注释的透传档）
+        "ConvertAttackType" | "ConvertDamageType" | "ConvertWeaponType" => {
+            r(Value::Handle(it.alloc_handle()))
+        }
+        "UnitDamageTarget" => {
+            let (Some(src), Some(tgt)) = (handle(0), handle(1)) else {
+                return r(Value::Bool(false));
+            };
+            let amount = num(2);
+            // 活着的单位目标才可伤（widget 其余基型无表 → false）
+            let Some(u) = it.units.get_mut(tgt) else {
+                return r(Value::Bool(false));
+            };
+            if !u.alive || amount <= 0.0 {
+                return r(Value::Bool(false));
+            }
+            let old = u.life;
+            let new = (old - amount).max(0.0);
+            u.life = new;
+            // 受击事件先行（handler 读扣后 life，见模块注释的分发序假设）
+            if let Some(e) = fire_unit_damaged(it, src, tgt, amount).err() {
+                return Some(Err(e));
+            }
+            // 阈值边沿（与 SetUnitState 写路径同判据同通道）
+            if let Some(e) =
+                super::states::on_state_changed(it, tgt, super::states::LIFE, old, new).err()
+            {
+                return Some(Err(e));
+            }
+            // 打空 = 死亡迁移（kill 归零 life，与 KillUnit 同规）
+            if new <= 0.0 && it.units.kill(tgt) {
+                if let Some(e) = super::events::fire_unit_death(it, tgt).err() {
+                    return Some(Err(e));
+                }
+            }
+            r(Value::Bool(true))
+        }
+        _ => None,
+    }
+}
+
+/// 受击事件分发（单位级单通道，注册序）：Firing 带伤害量/来源/当事单位/
+/// 注册常量句柄——动作内 GetEventDamage/GetEventDamageSource/
+/// GetTriggerUnit/GetTriggerEventId 全可见
+pub(crate) fn fire_unit_damaged(
+    it: &mut super::Interp<'_>,
+    source: Handle,
+    target: Handle,
+    amount: f32,
+) -> Result<(), ExecError> {
+    for (t, ev) in it.events.unit_damaged_regs(target) {
+        it.sched.push_firing(super::Firing {
+            timer: None,
+            trigger: Some(t),
+            unit: Some(target),
+            player: None,
+            event: Some(ev),
+            region: None,
+            damage: Some(amount),
+            damage_source: Some(source),
+        });
+        let res = super::triggers::fire(it, t);
+        it.sched.pop_firing();
+        res?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Interp, Value};
+
+    const NATIVES: &str = "
+constant native ConvertUnitEvent takes integer i returns unitevent
+constant native ConvertAttackType takes integer i returns attacktype
+constant native ConvertDamageType takes integer i returns damagetype
+constant native ConvertWeaponType takes integer i returns weapontype
+native UnitDamageTarget takes unit whichUnit, widget target, real amount, boolean attack, boolean ranged, attacktype attackType, damagetype damageType, weapontype weaponType returns boolean
+constant native ConvertUnitState takes integer i returns unitstate
+constant native ConvertLimitOp takes integer i returns limitop
+native TriggerRegisterUnitStateEvent takes trigger whichTrigger, unit whichUnit, unitstate whichState, limitop opcode, real limitval returns event
+native KillUnit takes unit whichUnit returns nothing
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native CreateTrigger takes nothing returns trigger
+native TriggerAddAction takes trigger whichTrigger, code actionFunc returns triggeraction
+native TriggerRegisterUnitEvent takes trigger whichTrigger, unit whichUnit, unitevent whichEvent returns event
+constant native GetTriggerUnit takes nothing returns unit
+constant native GetTriggerEventId takes nothing returns eventid
+constant native GetEventDamage takes nothing returns real
+constant native GetEventDamageSource takes nothing returns unit
+constant native GetUnitState takes unit whichUnit, unitstate whichUnitState returns real
+native SetUnitState takes unit whichUnit, unitstate whichUnitState, real newVal returns nothing
+native Player takes integer number returns player
+native I2S takes integer i returns string
+";
+
+    fn load(src: &str) -> Interp<'static> {
+        let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+        let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+        let mut it = Interp::new();
+        it.load(units);
+        it.init_globals().expect("全局初始化");
+        it.call("main").expect("main");
+        it
+    }
+
+    fn int(it: &Interp<'_>, n: &str) -> i32 {
+        match it.global(n) {
+            Some(Value::Int(i)) => *i,
+            o => panic!("{n} 应为整数，实际 {o:?}"),
+        }
+    }
+
+    /// 受击全链：真码 52 注册 → 伤害 → 事件触发一次，动作内四上下文
+    /// （伤害量/来源/当事单位/事件常量句柄）+ 读到扣后 life
+    #[test]
+    fn damaged_fires_with_full_context() {
+        let it = load(
+            "
+globals
+unitstate US_LIFE = null
+unit u = null
+unit src = null
+unitevent EVT_DAMAGED = null
+integer hits = 0
+boolean amount_ok = false
+boolean source_ok = false
+boolean target_ok = false
+boolean event_ok = false
+real life_seen = -1.0
+endglobals
+function OnDamaged takes nothing returns nothing
+    set hits = hits + 1
+    set amount_ok = GetEventDamage() == 50.5
+    set source_ok = GetEventDamageSource() == src
+    set target_ok = GetTriggerUnit() == u
+    set event_ok = GetTriggerEventId() == EVT_DAMAGED
+    set life_seen = GetUnitState(u, US_LIFE)
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set US_LIFE = ConvertUnitState(0)
+    set EVT_DAMAGED = ConvertUnitEvent(52)
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set src = CreateUnit(Player(1), 'orkn', 5.0, 5.0, 0.0)
+    call SetUnitState(u, US_LIFE, 100.0)
+    call TriggerRegisterUnitEvent(t, u, EVT_DAMAGED)
+    call TriggerAddAction(t, function OnDamaged)
+    call UnitDamageTarget(src, u, 50.5, true, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+endfunction",
+        );
+        assert_eq!(int(&it, "hits"), 1);
+        assert!(
+            matches!(it.global("amount_ok"), Some(Value::Bool(true))),
+            "GetEventDamage = 伤害量"
+        );
+        assert!(
+            matches!(it.global("source_ok"), Some(Value::Bool(true))),
+            "GetEventDamageSource = 攻击方"
+        );
+        assert!(
+            matches!(it.global("target_ok"), Some(Value::Bool(true))),
+            "GetTriggerUnit = 受击方"
+        );
+        assert!(
+            matches!(it.global("event_ok"), Some(Value::Bool(true))),
+            "GetTriggerEventId = 注册常量句柄"
+        );
+        assert!(
+            matches!(it.global("life_seen"), Some(Value::Real(49.5))),
+            "handler 读扣后 life（100 − 50.5）"
+        );
+    }
+
+    /// 四连分发序（受击 → 阈值 → 死亡）+ 打空迁移；同一刀内嵌套伤害可再入
+    #[test]
+    fn damage_chain_order_and_lethal() {
+        let it = load(
+            "
+globals
+unitstate US_LIFE = null
+unit u = null
+string log = \"\"
+integer deaths = 0
+boolean dmg_ok = false
+endglobals
+function OnDamaged takes nothing returns nothing
+    set log = log + \"D\"
+endfunction
+function OnLow takes nothing returns nothing
+    set log = log + \"T\"
+endfunction
+function OnDeath takes nothing returns nothing
+    set deaths = deaths + 1
+    set log = log + \"K\"
+endfunction
+function main takes nothing returns nothing
+    local trigger t1 = CreateTrigger()
+    local trigger t2 = CreateTrigger()
+    local trigger t3 = CreateTrigger()
+    set US_LIFE = ConvertUnitState(0)
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    call SetUnitState(u, US_LIFE, 80.0)
+    call TriggerRegisterUnitEvent(t1, u, ConvertUnitEvent(52))
+    call TriggerAddAction(t1, function OnDamaged)
+    call TriggerRegisterUnitStateEvent(t2, u, US_LIFE, ConvertLimitOp(0), 30.0)
+    call TriggerAddAction(t2, function OnLow)
+    call TriggerRegisterUnitEvent(t3, u, ConvertUnitEvent(53))
+    call TriggerAddAction(t3, function OnDeath)
+    set dmg_ok = UnitDamageTarget(u, u, 100.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    call UnitDamageTarget(u, u, 50.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+endfunction",
+        );
+        assert_eq!(
+            match it.global("log") {
+                Some(Value::Str(s)) => s.to_string(),
+                o => panic!("{o:?}"),
+            },
+            "DTK",
+            "受击 → 阈值（80→0 过 30 线）→ 死亡的分发序；死单位再伤零事件"
+        );
+        assert_eq!(int(&it, "deaths"), 1, "打空迁移死亡一次");
+        assert!(
+            matches!(it.global("dmg_ok"), Some(Value::Bool(true))),
+            "有效伤害答 true"
+        );
+    }
+
+    /// 防御面：amount<=0 / 死亡目标 / null 单位都答 false 且零事件
+    #[test]
+    fn invalid_damage_is_false_and_silent() {
+        let it = load(
+            "
+globals
+unit u = null
+integer hits = 0
+boolean r_zero = true
+boolean r_neg = true
+boolean r_dead = true
+boolean r_null = true
+endglobals
+function OnDamaged takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    call TriggerRegisterUnitEvent(t, u, ConvertUnitEvent(52))
+    call TriggerAddAction(t, function OnDamaged)
+    set r_zero = UnitDamageTarget(u, u, 0.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    set r_neg = UnitDamageTarget(u, u, -10.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    call KillUnit(u)
+    set r_dead = UnitDamageTarget(u, u, 5.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    set r_null = UnitDamageTarget(null, u, 5.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+endfunction",
+        );
+        assert_eq!(int(&it, "hits"), 0, "无效伤害零事件");
+        for k in ["r_zero", "r_neg", "r_dead", "r_null"] {
+            assert!(
+                matches!(it.global(k), Some(Value::Bool(false))),
+                "{k} 应为 false"
+            );
+        }
+    }
+}

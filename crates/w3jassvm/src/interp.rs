@@ -14,15 +14,18 @@
 //!
 //! 模块分工：本文件是壳（结构/装载/入口/观测/分发/时间泵）；语句与表达式
 //! 执行在 [`exec`]；计时器轮/触发器表/组力容器等引擎状态在 [`sched`]，
-//! 其 native 实现按域分文件：[`timers`]（Timer API 全集）、[`triggers`]
+//! 其 native 实现按域分文件：[`damage`]（UnitDamageTarget + 受击分发）、
+//! [`timers`]（Timer API 全集）、[`triggers`]
 //! （触发器计时器事件子集）、[`events`]（单位事件族 + 死亡同步触发）、
 //! [`groups`]（组容器 + 单位枚举）、[`forces`]（力容器 + GetPlayerId）、
 //! [`units`]（单位身份表）、[`geometry`]（location/rect 坐标表 + 空间枚举
-//! 判据）、[`regions`]（rect/cell 聚合容器 + enter/leave 穿越）——
-//! 单位/几何/事件/region 四域的表随域走。
+//! 判据）、[`regions`]（rect/cell 聚合容器 + enter/leave 穿越）、
+//! [`states`]（UNIT_STATE/limitop 常量 + 生命/魔法阈值事件）——
+//! 单位/几何/事件/region/状态五域的表随域走。
 //! 时间模型见 [`sched`] 模块注释：宿主按固定步长泵
 //! [`Interp::advance_clock`]，到期回调按 (到期时刻, 布防序) 触发。
 
+mod damage;
 mod events;
 mod exec;
 mod forces;
@@ -31,6 +34,7 @@ mod groups;
 mod regions;
 mod sched;
 pub(crate) mod sim; // 桥接域：SimBackend 契约经 crate 根 re-export，分派对内
+mod states;
 mod timers;
 mod triggers;
 mod units;
@@ -124,6 +128,8 @@ pub struct Interp<'a> {
     pub(crate) events: events::EventTable,
     /// region 容器与 enter/leave 注册表（见 regions 模块）
     pub(crate) regions: regions::RegionTable,
+    /// 状态码记账 + 阈值注册表（见 states 模块）
+    pub(crate) states: states::StateTable,
     /// 模拟后端桥（见 sim 模块——backend 在场时 CreateUnit 同步落世界）
     pub(crate) sim: sim::SimBridge,
 }
@@ -154,6 +160,7 @@ impl<'a> Interp<'a> {
             geom: geometry::Geometry::new(),
             events: events::EventTable::new(),
             regions: regions::RegionTable::new(),
+            states: states::StateTable::new(),
             sim: sim::SimBridge::new(),
         }
     }
@@ -269,6 +276,8 @@ impl<'a> Interp<'a> {
                         player: None,
                         event: None,
                         region: None,
+                        damage: None,
+                        damage_source: None,
                     });
                     let r = self.call_code(&code, 0);
                     self.sched.pop_firing();
@@ -282,6 +291,8 @@ impl<'a> Interp<'a> {
                         player: None,
                         event: None,
                         region: None,
+                        damage: None,
+                        damage_source: None,
                     });
                     let r = triggers::fire(self, trigger);
                     self.sched.pop_firing();
@@ -400,8 +411,8 @@ impl<'a> Interp<'a> {
     }
 
     /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → 状态域 →
-    /// 组域 → 力域 → 模拟桥域（backend 在场时）→ 单位域 → 几何域 →
-    /// region 域 → 签名注册表（纯/桩）
+    /// 组域 → 力域 → 模拟桥域（backend 在场时）→ 伤害域 → 单位域 →
+    /// 几何域 → region 域 → 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
         &mut self,
         name: &str,
@@ -425,6 +436,10 @@ impl<'a> Interp<'a> {
             self.natives.touch(name);
             return r;
         }
+        if let Some(r) = states::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
         if let Some(r) = groups::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
@@ -434,6 +449,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = sim::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = damage::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

@@ -45,8 +45,8 @@ pub(crate) enum FireKind {
 }
 
 /// 正在触发的回调上下文（GetExpiredTimer / GetTriggeringTrigger /
-/// GetTriggerUnit / GetTriggerPlayer / GetTriggerEventId / GetTriggeringRegion
-/// 读栈顶）
+/// GetTriggerUnit / GetTriggerPlayer / GetTriggerEventId / GetTriggeringRegion /
+/// GetEventDamage / GetEventDamageSource 读栈顶）
 pub(crate) struct Firing {
     pub(crate) timer: Option<Handle>,
     pub(crate) trigger: Option<Handle>,
@@ -58,6 +58,10 @@ pub(crate) struct Firing {
     pub(crate) event: Option<Handle>,
     /// enter/leave region 事件的当事 region（其余事件为 None）
     pub(crate) region: Option<Handle>,
+    /// 受击事件的伤害量（GetEventDamage 的应答；其余事件为 None → 读 0.0）
+    pub(crate) damage: Option<f32>,
+    /// 受击事件的伤害来源单位（GetEventDamageSource 的应答）
+    pub(crate) damage_source: Option<Handle>,
 }
 
 pub(crate) struct Armed {
@@ -419,6 +423,15 @@ impl Scheduler {
 
     pub(crate) fn triggering_region(&self) -> Option<Handle> {
         self.firing.last().and_then(|f| f.region)
+    }
+
+    /// 受击事件的伤害量（非受击上下文读 0.0——constant native 的零值语义）
+    pub(crate) fn event_damage(&self) -> f32 {
+        self.firing.last().and_then(|f| f.damage).unwrap_or(0.0)
+    }
+
+    pub(crate) fn event_damage_source(&self) -> Option<Handle> {
+        self.firing.last().and_then(|f| f.damage_source)
     }
 
     // ———— 枚举上下文栈（组/力迭代与过滤器） ————

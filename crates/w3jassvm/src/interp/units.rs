@@ -10,8 +10,12 @@
 //!   同单位制），原样存取不做规范化；
 //! - **KillUnit ≠ RemoveUnit**：死单位保留在表里——引擎尸体衰变前仍被
 //!   GroupEnumUnits* 枚举到；RemoveUnit 才出表（出表即永不再枚举）；
+//! - **KillUnit 归零 life**：官方死亡判词 `GetUnitState(u, LIFE) <= 0`
+//!   （Blizzard.j:3308）要求死单位读 0——迁移时同步写零；
 //! - 查询面全是 constant native（GetUnitX/Y/Facing/TypeId/OwningPlayer/
 //!   GetUnitUserData）——引擎保证无副作用，我们也只读。
+//! - Get/SetUnitState 四槽（LIFE/MAX_LIFE/MANA/MAX_MANA，码表见 states
+//!   域）：普通可写状态槽，写生命走阈值分发 + 非正即死（语义见 states）。
 //!
 //! **假设而非实证**（记此处待定案）：null/已移除单位的查询 = 类型零值
 //! （位置 0.0、UserData 0、OwningPlayer null）；CreateUnit 的 player 参数
@@ -42,6 +46,34 @@ pub(crate) struct Unit {
     pub(crate) alive: bool,
     /// SetUnitUserData 的脚本侧挂载位（引擎每个单位一个整数槽，社区惯用法）
     pub(crate) userdata: i32,
+    /// 状态四槽（码表见 states 域）。初值 0 = 对象数据未接线的如实桩
+    /// （Blizzard.j:3741/3746 对 max 槽自带 >0 守卫，官方包装对零值安全）
+    pub(crate) life: f32,
+    pub(crate) mana: f32,
+    pub(crate) max_life: f32,
+    pub(crate) max_mana: f32,
+}
+
+impl Unit {
+    /// 状态槽读写。调用方已做码校验（states::state_code 只放行记账过的
+    /// 0..3），`_` 分支是不可达兜底（读 0 写空转）
+    pub(crate) fn state(&self, code: u32) -> f32 {
+        match code {
+            super::states::LIFE => self.life,
+            super::states::MAX_LIFE => self.max_life,
+            super::states::MANA => self.mana,
+            _ => self.max_mana,
+        }
+    }
+
+    pub(crate) fn set_state(&mut self, code: u32, v: f32) {
+        match code {
+            super::states::LIFE => self.life = v,
+            super::states::MAX_LIFE => self.max_life = v,
+            super::states::MANA => self.mana = v,
+            _ => self.max_mana = v,
+        }
+    }
 }
 
 /// 单位表：创建序存放（alloc_handle 单调 → = id 升序）。
@@ -75,6 +107,10 @@ impl UnitTable {
             face,
             alive: true,
             userdata: 0,
+            life: 0.0,
+            mana: 0.0,
+            max_life: 0.0,
+            max_mana: 0.0,
         });
     }
 
@@ -82,12 +118,14 @@ impl UnitTable {
         self.units.retain(|u| u.handle != h);
     }
 
-    /// 标记死亡。返回是否发生存活→死亡迁移——死亡事件只在迁移时发一次
-    /// （已死/已移除再 Kill = false，见 events 域的触发语义）
+    /// 标记死亡（同时归零 life——官方判词 `GetUnitState(u, LIFE) <= 0`
+    /// 要求死单位读 0）。返回是否发生存活→死亡迁移——死亡事件只在迁移时
+    /// 发一次（已死/已移除再 Kill = false，见 events 域的触发语义）
     pub(crate) fn kill(&mut self, h: Handle) -> bool {
         if let Some(u) = self.units.iter_mut().find(|u| u.handle == h) {
             if u.alive {
                 u.alive = false;
+                u.life = 0.0;
                 return true;
             }
         }
@@ -216,6 +254,43 @@ pub(crate) fn native(
             });
             if let Some((old, new)) = crossed {
                 return Some(super::regions::on_unit_moved(it, h, old, new).map(|_| Value::Null));
+            }
+            r(Value::Null)
+        }
+        // 状态面：四槽读写（码经 states 域记账校验；null/未知 = 零值/空转）
+        "GetUnitState" => {
+            let v = handle(0)
+                .and_then(|h| it.units.get(h))
+                .zip(handle(1).and_then(|s| it.states.state_code(s)))
+                .map_or(0.0, |(u, c)| u.state(c));
+            r(Value::Real(v))
+        }
+        "SetUnitState" => {
+            let (Some(h), Some(code)) =
+                (handle(0), handle(1).and_then(|s| it.states.state_code(s)))
+            else {
+                return r(Value::Null);
+            };
+            let (old, new) = match it.units.get_mut(h) {
+                Some(u) => {
+                    // 死单位生命恒 0（kill 归零的不变式，官方判词 LIFE<=0
+                    // 要求）——写生命空转，不触发阈值也不复活（假设档）
+                    if code == super::states::LIFE && !u.alive {
+                        return r(Value::Null);
+                    }
+                    let old = u.state(code);
+                    u.set_state(code, num(2));
+                    (old, u.state(code))
+                }
+                None => return r(Value::Null),
+            };
+            // 阈值先行：写入边沿分发（假设档见 states 模块）
+            if let Some(e) = super::states::on_state_changed(it, h, code, old, new).err() {
+                return Some(Err(e));
+            }
+            // 写非正生命给活单位 = 死亡迁移（真引擎语义；迁移才发死亡）
+            if code == super::states::LIFE && new <= 0.0 && it.units.kill(h) {
+                return Some(super::events::fire_unit_death(it, h).map(|_| Value::Null));
             }
             r(Value::Null)
         }

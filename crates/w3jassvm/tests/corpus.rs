@@ -339,3 +339,147 @@ endfunction
         "再出界 → leave 一次"
     );
 }
+
+/// 状态域扛住官方链：真常量 UNIT_STATE_LIFE/LESS_THAN（common.j 全局
+/// 初始化式 ConvertUnitState(0)/ConvertLimitOp(0) 的产物）+ Blizzard.j:1796
+/// 官方包装 TriggerRegisterUnitLifeEvent 注册阈值；边沿触发；写零生命
+/// 经玩家单位死亡通道发死亡
+#[test]
+fn blizzard_state_events_fire_via_official_wrappers() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit probe_u = null
+integer probe_alarms = 0
+integer probe_deaths = 0
+boolean probe_unit_ok = false
+real probe_life = -1.0
+endglobals
+function ProbeLow takes nothing returns nothing
+    set probe_alarms = probe_alarms + 1
+    set probe_unit_ok = GetTriggerUnit() == probe_u
+endfunction
+function ProbeDeath takes nothing returns nothing
+    set probe_deaths = probe_deaths + 1
+endfunction
+function ProbeState takes nothing returns nothing
+    local trigger t1 = CreateTrigger()
+    local trigger t2 = CreateTrigger()
+    set probe_u = CreateUnit(Player(1), 'hfoo', 0.0, 0.0, 0.0)
+    call SetUnitState(probe_u, UNIT_STATE_LIFE, 500.0)
+    call TriggerRegisterUnitLifeEvent(t1, probe_u, LESS_THAN, 300.0)
+    call TriggerAddAction(t1, function ProbeLow)
+    call TriggerRegisterPlayerUnitEvent(t2, Player(1), EVENT_PLAYER_UNIT_DEATH, null)
+    call TriggerAddAction(t2, function ProbeDeath)
+    call SetUnitState(probe_u, UNIT_STATE_LIFE, 250.0)
+    call SetUnitState(probe_u, UNIT_STATE_LIFE, 200.0)
+    call SetUnitState(probe_u, UNIT_STATE_LIFE, 400.0)
+    call SetUnitState(probe_u, UNIT_STATE_LIFE, 250.0)
+    set probe_life = GetUnitState(probe_u, UNIT_STATE_LIFE)
+    call SetUnitState(probe_u, UNIT_STATE_LIFE, 0.0)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j", "Scripts\\Blizzard.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeState").expect("ProbeState");
+    assert_eq!(
+        it.global("probe_alarms"),
+        Some(&Value::Int(2)),
+        "入界两次各发一次（界内续降/出界不发）——官方包装 + 真常量整链有效"
+    );
+    assert_eq!(
+        it.global("probe_unit_ok"),
+        Some(&Value::Bool(true)),
+        "动作内 GetTriggerUnit = 当事单位"
+    );
+    assert_eq!(
+        it.global("probe_life"),
+        Some(&Value::Real(250.0)),
+        "GetUnitState 读回写入值（真常量 UNIT_STATE_LIFE 全链）"
+    );
+    assert_eq!(
+        it.global("probe_deaths"),
+        Some(&Value::Int(1)),
+        "写零生命 → 玩家单位死亡通道触发一次"
+    );
+}
+
+/// 伤害域扛住官方链：真常量 EVENT_UNIT_DAMAGED（码 52）+ 类型三元组
+/// （ATTACK_TYPE_NORMAL/DAMAGE_TYPE_NORMAL/WEAPON_TYPE_WHOKNOWS 全是
+/// common.j 全局初始化式）；受击上下文四件套；打空经死亡通道
+#[test]
+fn blizzard_damage_events_fire_full_chain() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit probe_u = null
+unit probe_src = null
+integer probe_hits = 0
+integer probe_deaths = 0
+boolean probe_amount_ok = false
+boolean probe_source_ok = false
+boolean probe_event_ok = false
+endglobals
+function ProbeDamaged takes nothing returns nothing
+    set probe_hits = probe_hits + 1
+    set probe_amount_ok = GetEventDamage() == 100.0
+    set probe_source_ok = GetEventDamageSource() == probe_src
+    set probe_event_ok = GetTriggerEventId() == EVENT_UNIT_DAMAGED
+endfunction
+function ProbeDeath takes nothing returns nothing
+    set probe_deaths = probe_deaths + 1
+endfunction
+function ProbeDamage takes nothing returns nothing
+    local trigger t1 = CreateTrigger()
+    local trigger t2 = CreateTrigger()
+    set probe_u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set probe_src = CreateUnit(Player(1), 'orkn', 5.0, 5.0, 0.0)
+    call SetUnitState(probe_u, UNIT_STATE_LIFE, 90.0)
+    call TriggerRegisterUnitEvent(t1, probe_u, EVENT_UNIT_DAMAGED)
+    call TriggerAddAction(t1, function ProbeDamaged)
+    call TriggerRegisterPlayerUnitEvent(t2, Player(0), EVENT_PLAYER_UNIT_DEATH, null)
+    call TriggerAddAction(t2, function ProbeDeath)
+    call UnitDamageTarget(probe_src, probe_u, 100.0, true, false, ATTACK_TYPE_NORMAL, DAMAGE_TYPE_NORMAL, WEAPON_TYPE_WHOKNOWS)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j", "Scripts\\Blizzard.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeDamage").expect("ProbeDamage");
+    assert_eq!(
+        it.global("probe_hits"),
+        Some(&Value::Int(1)),
+        "受击一次（真常量码 52 注册整链有效）"
+    );
+    assert_eq!(
+        it.global("probe_amount_ok"),
+        Some(&Value::Bool(true)),
+        "GetEventDamage = 伤害量（实参原值，不因打空截断）"
+    );
+    assert_eq!(
+        it.global("probe_source_ok"),
+        Some(&Value::Bool(true)),
+        "GetEventDamageSource = 攻击方"
+    );
+    assert_eq!(
+        it.global("probe_event_ok"),
+        Some(&Value::Bool(true)),
+        "GetTriggerEventId == EVENT_UNIT_DAMAGED（官方常量逐句柄相等）"
+    );
+    assert_eq!(
+        it.global("probe_deaths"),
+        Some(&Value::Int(1)),
+        "90 − 100 打空 → 死亡迁移，玩家单位死亡通道触发一次"
+    );
+}

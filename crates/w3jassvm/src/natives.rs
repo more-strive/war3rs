@@ -3,9 +3,10 @@
 //! 注册表由 common.j / common.ai 的 native 声明自动生成（签名 = 返回 Kind），
 //! 未实现的 native 按返回类型给零值——引擎里 native 永远存在且不缺席，
 //! 桩的意义是让"还没接真行为"与"行为就是返回默认"在脚本视角不可区分。
-//! 真实现分八处：本文件的纯函数/creator；计时器域（interp::timers）；
-//! 触发器域（interp::triggers）；单位事件域（interp::events）；组域
-//! （interp::groups）；力域（interp::forces）；单位域/几何域/region 域
+//! 真实现分九处：本文件的纯函数/creator；计时器域（interp::timers）；
+//! 触发器域（interp::triggers）；单位事件域（interp::events）；状态域
+//! （interp::states）；组域（interp::groups）；力域（interp::forces）；
+//! 单位域/几何域/region 域
 //! （interp::units / interp::geometry / interp::regions）——引擎域
 //! native 需要解释器状态，落在那边。
 
