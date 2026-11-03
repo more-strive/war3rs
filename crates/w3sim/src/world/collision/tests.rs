@@ -170,7 +170,10 @@ fn zero_collision_units_overlap_free() {
         w.step();
     }
     let (x, y) = pos(&w, walker);
-    assert!((x - 300.0).abs() < 1.0 && (y - 200.0).abs() < 1.0, "零碰撞不挡路");
+    assert!(
+        (x - 300.0).abs() < 1.0 && (y - 200.0).abs() < 1.0,
+        "零碰撞不挡路"
+    );
 }
 
 /// 分离不许把单位推进墙：32 宽走廊塞两个 48 档（半径和 96 > 走廊宽）——

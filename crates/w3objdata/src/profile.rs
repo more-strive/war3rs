@@ -88,23 +88,29 @@ mod tests {
     fn parses_sections_keys_and_comments() {
         // 结构按生效层 HumanUnitFunc.txt 实证：无引号值、// 行注释、
         // 段名大小写混杂（[Hamg] 英雄大写、[hfoo] 单位小写）
-        let t = parse(
-            concat!(
-                "// Blood Elf Spell Breaker\n",
-                "[hfoo]\n",
-                "Name=Footman\n",
-                "Missilespeed=1800\n",
-                "\n",
-                "[Hamg]\n",
-                "Missilespeed=900\n",
-                "Missileart=Abilities\\FireBallMissile.mdl\n",
-                "[hfoo]\n",          // 重复段：并入同名段
-                "Missilespeed=1900\n", // 同键后值覆盖
-            ),
-        );
+        let t = parse(concat!(
+            "// Blood Elf Spell Breaker\n",
+            "[hfoo]\n",
+            "Name=Footman\n",
+            "Missilespeed=1800\n",
+            "\n",
+            "[Hamg]\n",
+            "Missilespeed=900\n",
+            "Missileart=Abilities\\FireBallMissile.mdl\n",
+            "[hfoo]\n",            // 重复段：并入同名段
+            "Missilespeed=1900\n", // 同键后值覆盖
+        ));
         assert_eq!(t.get("hfoo", "Name"), Some("Footman"));
-        assert_eq!(t.get("hfoo", "Missilespeed"), Some("1900"), "重复段同键后值覆盖");
-        assert_eq!(t.get("hamg", "Missilespeed"), Some("900"), "段名查找大小写不敏感");
+        assert_eq!(
+            t.get("hfoo", "Missilespeed"),
+            Some("1900"),
+            "重复段同键后值覆盖"
+        );
+        assert_eq!(
+            t.get("hamg", "Missilespeed"),
+            Some("900"),
+            "段名查找大小写不敏感"
+        );
         assert_eq!(t.get("Hamg", "Missilespeed"), Some("900"));
         assert_eq!(t.get("hfoo", "Absent"), None);
     }
@@ -126,8 +132,14 @@ mod tests {
     #[test]
     fn load_merges_files_with_later_wins() {
         let seq = [
-            (r"Units\HumanUnitFunc.txt".to_string(), b"[hfoo]\nMissilespeed=1\n".to_vec()),
-            (r"Units\OrcUnitFunc.txt".to_string(), b"[hfoo]\nMissilespeed=2\n".to_vec()),
+            (
+                r"Units\HumanUnitFunc.txt".to_string(),
+                b"[hfoo]\nMissilespeed=1\n".to_vec(),
+            ),
+            (
+                r"Units\OrcUnitFunc.txt".to_string(),
+                b"[hfoo]\nMissilespeed=2\n".to_vec(),
+            ),
         ];
         let t = load(|p| {
             seq.iter()

@@ -96,6 +96,7 @@ fn observer_receives_game_over() {
     let last = m.drain(6);
     assert!(
         last.iter().any(|m| matches!(m, ServerMsg::GameOver { .. })),
-        "观察位应收到终局，实际最后一批共 {} 条", last.len()
+        "观察位应收到终局，实际最后一批共 {} 条",
+        last.len()
     );
 }

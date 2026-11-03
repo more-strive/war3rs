@@ -414,7 +414,7 @@
   <div class="orb o2"></div>
   <div class="wrap">
     <div>
-      <span class="tag reveal"><span class="pulse"></span>Rust · M3 收官 · 进军 M4 JASS</span>
+      <span class="tag reveal"><span class="pulse"></span>Rust · M4 JASS · DotA 真图已载入</span>
       <h1 class="reveal" style="--d:.08s">开图挂读不到<br>它<em>没收到</em>的东西</h1>
       <p class="lead reveal" style="--d:.16s">
         war3rs 用 Rust 重写 Warcraft III 引擎，采用<strong>服务端权威</strong>架构：
@@ -504,7 +504,7 @@
       <div class="feat reveal" style="--d:.07s">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M18 6l-1.8 1.8M7.8 16.2L6 18"/></svg></div>
         <h3>确定性模拟</h3>
-        <p>单线程、id 升序遍历、决策和执行分两拍、同一 tick 的伤害统一结算。浮点运算走白名单加 libm，禁止 HashMap 遍历，RNG 只有一个种子——<strong>录像才能逐哈希重放</strong>。</p>
+        <p>单线程、id 升序遍历、决策和执行分两拍、同一 tick 的伤害统一结算。浮点运算走白名单加 libm，禁止 HashMap 遍历，RNG 逐位复刻原版 1.26（真机金标准锁定）——<strong>录像才能逐哈希重放</strong>。</p>
       </div>
       <div class="feat reveal" style="--d:.14s">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.9 5.4"/><path d="M4 12a8 8 0 0 1 13.9-5.4"/><path d="M17.9 2.4v4.2h-4.2M6.1 21.6v-4.2h4.2"/></svg></div>
@@ -545,7 +545,7 @@
   <div class="wrap">
     <div class="eyebrow reveal">03 · Architecture</div>
     <h2 class="reveal" style="--d:.05s">Crate 划分</h2>
-    <p class="sub reveal" style="--d:.1s">从读取资产到联网对局，按 crate 分层。模拟核心只依赖数据层，不碰渲染和网络；渲染层无 GPU 依赖，CI 里就能断言画面。</p>
+    <p class="sub reveal" style="--d:.1s">从读取资产到联网对局，按 crate 分层。模拟核心只依赖数据层，不碰渲染和网络；客户端 crate 在构建图上就不链接模拟核心——客户端进程里不存在权威世界，这是反开图的地基；渲染层无 GPU 依赖，CI 里就能断言画面。</p>
     <div class="pipeline">
       <div class="lane reveal"><div class="lane-label">资产与格式</div>
         <div class="chips">
@@ -566,13 +566,15 @@
       <div class="lane reveal" style="--d:.1s"><div class="lane-label">录像与渲染</div>
         <div class="chips">
           <span class="chip done"><i></i><span class="txt">w3replay<small>命令流录像</small></span></span><span class="arrow">→</span>
-          <span class="chip done"><i></i><span class="txt">w3render<small>Bevy 上屏 · 软光栅</small></span></span>
+          <span class="chip done"><i></i><span class="txt">w3render<small>Bevy 上屏 · 软光栅</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3game<small>客户端组装</small></span></span>
         </div>
       </div>
-      <div class="lane reveal" style="--d:.15s"><div class="lane-label">脚本<small>下一站</small></div>
+      <div class="lane reveal" style="--d:.15s"><div class="lane-label">脚本<small>M4 · 进行中</small></div>
         <div class="chips">
-          <span class="chip todo"><i></i><span class="txt">w3jass<small>JASS 编译器</small></span></span><span class="arrow">→</span>
-          <span class="chip todo"><i></i><span class="txt">w3jassvm<small>虚拟机 · native</small></span></span>
+          <span class="chip done"><i></i><span class="txt">w3jass<small>词法 · 语法 · 类型检查</small></span></span><span class="arrow">→</span>
+          <span class="chip wip"><i></i><span class="txt">w3jassvm<small>AST 解释器 · native</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3bridge<small>脚本↔模拟桥</small></span></span>
         </div>
       </div>
       <div class="lane reveal" style="--d:.2s"><div class="lane-label">工具</div>
@@ -614,7 +616,7 @@
       <div class="ms wip reveal">
         <div class="ms-top"><span class="ms-num">M4</span><span class="badge wip">进行中</span></div>
         <h3>JASS</h3>
-        <p>编译器、虚拟机与核心 native。DotA 的单位、物品全部由脚本生成（归档里没有单位段），这是载入真图、出兵的前提。</p>
+        <p>编译器与 AST 解释器已跑通（ADR-0008 转正）：DotA 6.83d 真图可载入并执行 config+main，native 调用加权覆盖率 <strong>93.5%</strong>，原版 PRNG 逐位复刻。向模式选择与出兵推进。</p>
       </div>
       <div class="ms star reveal" style="--d:.06s">
         <div class="ms-top"><span class="ms-num">M5</span><span class="badge star">★ 北极星</span></div>
@@ -656,11 +658,14 @@
 <span class="c"># 校验录像：在全新世界重放，逐检查点比哈希，分叉即报 tick</span>
 <span class="p">$ </span>cargo run -p w3cli -- replay <span class="s">out.w3r</span>
 
+<span class="c"># native 覆盖率剖面：真图跑完整局，逐 native 报真实现/桩册（需自备地图）</span>
+<span class="p">$ </span>cargo run -p w3cli -- coverage <span class="s">"testdata/DotA v6.83d.w3x"</span>
+
 <span class="c"># 联网对局：先起 20Hz 权威服务器（唯一持有世界），再连客户端</span>
 <span class="p">$ </span>cargo run -p w3cli -- serve <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span>
 <span class="p">$ </span>cargo run -p w3cli -- client <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span> <span class="f">--name</span> <span class="s">甲</span></pre>
     </div>
-    <p class="note reveal" style="--d:.15s">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rs#readme">README</a>。</p>
+    <p class="note reveal" style="--d:.15s">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code>、<code>coverage</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rs#readme">README</a>。</p>
   </div>
 </section>
 
@@ -758,6 +763,7 @@
         'cargo test --workspace\n\n' +
         'cargo run -p w3cli -- sim --save-replay out.w3r\n\n' +
         'cargo run -p w3cli -- replay out.w3r\n\n' +
+        'cargo run -p w3cli -- coverage "testdata/DotA v6.83d.w3x"\n\n' +
         'cargo run -p w3cli -- serve --addr 127.0.0.1:7777\n' +
         'cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲\n';
       function done() {

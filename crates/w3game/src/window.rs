@@ -78,7 +78,11 @@ pub fn run_watch(
             title: if spect {
                 format!("war3rs — 观察位 {}", meta.player)
             } else {
-                format!("war3rs — 玩家 {}（英雄 {}）", meta.player, meta.hero.unwrap())
+                format!(
+                    "war3rs — 玩家 {}（英雄 {}）",
+                    meta.player,
+                    meta.hero.unwrap()
+                )
             },
             scale: args.scale,
             // 观察位无我方身份：HUD 落到 spectator 分支，无金描边/开局选中

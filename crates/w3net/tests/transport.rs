@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-use w3net::{wait_snapshot, Client, Server, Stats, SPECTATOR_COUNT, SLOT_COUNT};
+use w3net::{wait_snapshot, Client, Server, Stats, SLOT_COUNT, SPECTATOR_COUNT};
 use w3proto::{ClientView, EntityKind, Order, PlayerId, ServerMsg, TICK_RATE_HZ};
 
 async fn start(tick_ms: u64) -> (SocketAddr, Arc<Stats>, tokio::task::JoinHandle<()>) {
@@ -81,7 +81,9 @@ async fn seventh_client_is_refused() {
 async fn spectator_sees_both_teams_while_players_have_fog() {
     let (addr, _stats, h) = start(5).await;
     let mut player = Client::connect(&addr.to_string(), "甲").await.unwrap();
-    let mut spec = Client::connect_spectate(&addr.to_string(), "看戏").await.unwrap();
+    let mut spec = Client::connect_spectate(&addr.to_string(), "看戏")
+        .await
+        .unwrap();
     assert!(spec.spectator, "握手应带回观察位标记");
     assert_eq!(spec.hero, 0, "观察位 hero = 0 哨兵");
     assert!(spec.player >= SLOT_COUNT as u8, "观察位 id 在玩家槽之外");
@@ -93,7 +95,10 @@ async fn spectator_sees_both_teams_while_players_have_fog() {
             .iter()
             .any(|e| e.kind == EntityKind::Ancient && e.team == team)
     };
-    assert!(ancient(&s_snap, 0) && ancient(&s_snap, 1), "观察位应见双方古树");
+    assert!(
+        ancient(&s_snap, 0) && ancient(&s_snap, 1),
+        "观察位应见双方古树"
+    );
     assert!(!ancient(&p_snap, 1), "西队玩家开局不该见东古树（迷雾对照）");
     assert!(ancient(&p_snap, 0));
     assert!(s_snap.entities.iter().all(|e| !e.ghost), "观察位视图无残影");
@@ -104,7 +109,9 @@ async fn spectator_sees_both_teams_while_players_have_fog() {
 #[tokio::test]
 async fn spectator_commands_are_rejected() {
     let (addr, stats, h) = start(5).await;
-    let mut spec = Client::connect_spectate(&addr.to_string(), "看戏").await.unwrap();
+    let mut spec = Client::connect_spectate(&addr.to_string(), "看戏")
+        .await
+        .unwrap();
     let snap = wait_snapshot(&mut spec).await.unwrap();
     spec.send_orders(snap.tick, &[Order::Stop { unit: 3 }])
         .await

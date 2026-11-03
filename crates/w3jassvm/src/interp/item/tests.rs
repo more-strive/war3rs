@@ -105,7 +105,11 @@ function main takes nothing returns nothing
     set it1 = CreateItem('ratf', 0.0, 0.0)
 endfunction",
     );
-    assert_eq!(int(&it, "tid"), i32::from_be_bytes(*b"gold"), "4CC 原样存取");
+    assert_eq!(
+        int(&it, "tid"),
+        i32::from_be_bytes(*b"gold"),
+        "4CC 原样存取"
+    );
     assert_eq!(real(&it, "x0"), 100.0);
     assert_eq!(real(&it, "y0"), 200.0);
     assert_eq!(real(&it, "x1"), 300.0);
@@ -255,5 +259,8 @@ endfunction",
     assert_eq!(it.global("in1_after"), Some(&Value::Null), "槽 1 已空");
     assert!(bool(&it, "dt"));
     assert_eq!(real(&it, "tx"), 900.0, "目标掉落落目标单位 x 位");
-    assert!(!bool(&it, "mv_occupied"), "移到他人占用槽 false（无交换，假设档）");
+    assert!(
+        !bool(&it, "mv_occupied"),
+        "移到他人占用槽 false（无交换，假设档）"
+    );
 }

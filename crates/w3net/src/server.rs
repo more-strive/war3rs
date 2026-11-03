@@ -243,14 +243,13 @@ async fn sim_loop(
                     reply,
                 }) => {
                     // 槽位按 id 升序分配（确定性），发完 Welcome 才进 sinks
-                    let pool = if spectator {
-                        &mut free_spec
-                    } else {
-                        &mut free
-                    };
+                    let pool = if spectator { &mut free_spec } else { &mut free };
                     let Some(p) = pool.iter().next().copied() else {
                         stats.refused.fetch_add(1, Ordering::Relaxed);
-                        println!("拒绝加入：{name}（{}满员）", if spectator { "观察位" } else { "" });
+                        println!(
+                            "拒绝加入：{name}（{}满员）",
+                            if spectator { "观察位" } else { "" }
+                        );
                         let _ = reply.send(None);
                         continue;
                     };
@@ -272,7 +271,7 @@ async fn sim_loop(
                     sinks.remove(&p);
                     pending_over.remove(&p);
                     m.drain(p); // 丢弃该玩家积压，避免重连者继承旧包
-                    // 槽位归还各自池（观察位 id ≥ SLOT_COUNT，玩家槽 <）
+                                // 槽位归还各自池（观察位 id ≥ SLOT_COUNT，玩家槽 <）
                     if p as usize >= SLOT_COUNT {
                         free_spec.insert(p);
                     } else {

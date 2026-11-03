@@ -124,9 +124,9 @@ pub(crate) fn native(
             it.gamecache.create(h);
             r(Value::Handle(h))
         }
-        "SaveGameCache" => r(Value::Bool(handle(0).is_some_and(|h| {
-            it.gamecache.caches.contains_key(&h.0)
-        }))),
+        "SaveGameCache" => r(Value::Bool(
+            handle(0).is_some_and(|h| it.gamecache.caches.contains_key(&h.0)),
+        )),
         "ReloadGameCachesFromDisk" => r(Value::Bool(true)),
         // ———— 存族：Integer/Real/Boolean 返 nothing；Unit/String 返 boolean ————
         "StoreInteger" | "StoreReal" | "StoreBoolean" => {

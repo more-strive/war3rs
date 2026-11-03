@@ -157,7 +157,10 @@ function main takes nothing returns nothing
 endfunction",
     );
     assert!(bool(&it, "have_i"));
-    assert!(bool(&it, "have_s_same_slot"), "Have 型盲（同槽异型名也 true）");
+    assert!(
+        bool(&it, "have_s_same_slot"),
+        "Have 型盲（同槽异型名也 true）"
+    );
     assert_eq!(int(&it, "v_after_sync"), 7, "Sync no-op：值原样可读");
     assert!(!bool(&it, "have_flushed"), "typed flush 整槽移除（假设档）");
 }

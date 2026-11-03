@@ -100,9 +100,7 @@ impl ItemTable {
     }
 
     fn get_mut(&mut self, h: Handle) -> Option<&mut ItemEntry> {
-        self.items
-            .iter_mut()
-            .find(|e| e.handle == h && e.alive)
+        self.items.iter_mut().find(|e| e.handle == h && e.alive)
     }
 
     /// unit 的槽 s 是否空闲（只看活物品）
@@ -133,10 +131,7 @@ fn detach_at_unit(it: &mut super::Interp<'_>, h: Handle) -> bool {
     let Some(unit) = e.holder.take() else {
         return true; // 已是地面物品：视作成功
     };
-    let (x, y) = it
-        .units
-        .get(unit)
-        .map_or((e.x, e.y), |u| (u.x, u.y));
+    let (x, y) = it.units.get(unit).map_or((e.x, e.y), |u| (u.x, u.y));
     let e = it.item.get_mut(h).unwrap();
     e.slot = 0;
     e.x = x;
@@ -166,7 +161,9 @@ pub(crate) fn native(
         // ———— 实体：建档 / 移除 / 位置 ————
         "CreateItem" => {
             let h = it.alloc_handle();
-            it.item.items.push(ItemEntry::new(h, int(0), num(1), num(2)));
+            it.item
+                .items
+                .push(ItemEntry::new(h, int(0), num(1), num(2)));
             r(Value::Handle(h))
         }
         "RemoveItem" => {
@@ -185,13 +182,16 @@ pub(crate) fn native(
         }
         // ———— 类型/归属/名册读回（无 ItemData 档）————
         "GetItemTypeId" => r(Value::Int(
-            handle(0).and_then(|h| it.item.get(h)).map_or(0, |e| e.typeid),
-        )),
-        "GetItemX" | "GetItemY" => r(Value::Real(
             handle(0)
                 .and_then(|h| it.item.get(h))
-                .map_or(0.0, |e| if name == "GetItemX" { e.x } else { e.y }),
+                .map_or(0, |e| e.typeid),
         )),
+        "GetItemX" | "GetItemY" => {
+            r(Value::Real(handle(0).and_then(|h| it.item.get(h)).map_or(
+                0.0,
+                |e| if name == "GetItemX" { e.x } else { e.y },
+            )))
+        }
         "GetItemPlayer" => r(handle(0)
             .and_then(|h| it.item.get(h))
             .and_then(|e| e.owner)
@@ -206,7 +206,9 @@ pub(crate) fn native(
         "GetItemLevel" => r(Value::Int(0)),        // 同上
         "GetItemType" => r(Value::Int(0)),         // UNKNOWN 档（同上）
         "GetItemCharges" => r(Value::Int(
-            handle(0).and_then(|h| it.item.get(h)).map_or(0, |e| e.charges),
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .map_or(0, |e| e.charges),
         )),
         "SetItemCharges" => {
             if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
@@ -215,7 +217,9 @@ pub(crate) fn native(
             r(Value::Null)
         }
         "GetItemUserData" => r(Value::Int(
-            handle(0).and_then(|h| it.item.get(h)).map_or(0, |e| e.userdata),
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .map_or(0, |e| e.userdata),
         )),
         "SetItemUserData" => {
             if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
@@ -287,10 +291,7 @@ pub(crate) fn native(
         "UnitInventorySize" => r(Value::Int(INVENTORY_SLOTS as i32)),
         "UnitHasItem" => {
             let v = match (handle(0), handle(1)) {
-                (Some(u), Some(i)) => it
-                    .item
-                    .get(i)
-                    .is_some_and(|e| e.holder == Some(u)),
+                (Some(u), Some(i)) => it.item.get(i).is_some_and(|e| e.holder == Some(u)),
                 _ => false,
             };
             r(Value::Bool(v))
@@ -440,7 +441,10 @@ pub(crate) fn native(
                 (Some(u), Some(i)) => {
                     let s = int(2);
                     let held = it.item.get(i).is_some_and(|e| e.holder == Some(u));
-                    if held && s >= 0 && (s as usize) < INVENTORY_SLOTS && it.item.slot_free(u, s as usize)
+                    if held
+                        && s >= 0
+                        && (s as usize) < INVENTORY_SLOTS
+                        && it.item.slot_free(u, s as usize)
                     {
                         if let Some(e) = it.item.get_mut(i) {
                             e.slot = s as usize;

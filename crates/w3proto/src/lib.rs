@@ -981,7 +981,8 @@ mod tests {
         buf[10] = 1;
         let ServerMsg::Welcome {
             hero, spectator, ..
-        } = ServerMsg::decode(&buf).unwrap() else {
+        } = ServerMsg::decode(&buf).unwrap()
+        else {
             panic!("合法负载必须可解");
         };
         assert!(spectator);

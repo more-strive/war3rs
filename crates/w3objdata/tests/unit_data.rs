@@ -107,8 +107,7 @@ fn projectile_speed_loads_from_unit_funcs() {
 
     let footman = catalog.units.get(b"hfoo").expect("步兵");
     assert_eq!(
-        footman.projectile_speed,
-        None,
+        footman.projectile_speed, None,
         "真近战段内无 Missilespeed 键（HumanUnitFunc 实证）"
     );
 }

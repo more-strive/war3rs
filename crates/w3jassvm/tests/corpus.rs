@@ -1569,7 +1569,11 @@ endfunction
     it.load(&units);
     it.init_globals().expect("全局初始化");
     it.call("ProbeItem").expect("ProbeItem");
-    assert_eq!(it.global("size"), Some(&Value::Int(6)), "InventorySize 恒 6（假设档）");
+    assert_eq!(
+        it.global("size"),
+        Some(&Value::Int(6)),
+        "InventorySize 恒 6（假设档）"
+    );
     assert_eq!(
         it.global("tid"),
         Some(&Value::Int(i32::from_be_bytes(*b"tglt"))),

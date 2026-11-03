@@ -36,7 +36,10 @@ pub fn run_headless(
             _ => w3net::Client::connect(addr, name).await?,
         };
         if c.spectator {
-            println!("已加入   : 观察位 {}（{}Hz，服务器 {addr}）", c.player, c.tick_rate);
+            println!(
+                "已加入   : 观察位 {}（{}Hz，服务器 {addr}）",
+                c.player, c.tick_rate
+            );
         } else {
             println!(
                 "已加入   : 玩家 {} / 英雄 {} / {}Hz（服务器 {addr}）",
@@ -69,10 +72,7 @@ pub fn run_headless(
             }
 
             // 决策：每 20 tick 一次（与服务器机器人同节奏），只用自己的视图
-            if mode == ClientMode::Play
-                && view.tick != last_send
-                && view.tick.is_multiple_of(20)
-            {
+            if mode == ClientMode::Play && view.tick != last_send && view.tick.is_multiple_of(20) {
                 if let Some(o) = bot_order(&view, c.hero, team) {
                     last_send = view.tick;
                     if c.send_orders(view.tick, &[o]).await.is_ok() {
@@ -185,7 +185,10 @@ mod tests {
         ]);
         assert_eq!(
             bot_order(&v, 7, 0),
-            Some(Order::Attack { unit: 7, target: 11 })
+            Some(Order::Attack {
+                unit: 7,
+                target: 11
+            })
         );
     }
 
@@ -194,12 +197,20 @@ mod tests {
         let v = view_of(vec![state(7, 0, 1000, 1024)]);
         assert_eq!(
             bot_order(&v, 7, 0),
-            Some(Order::Move { unit: 7, x: 1920, y: 1024 })
+            Some(Order::Move {
+                unit: 7,
+                x: 1920,
+                y: 1024
+            })
         );
         let v = view_of(vec![state(8, 1, 1000, 1024)]);
         assert_eq!(
             bot_order(&v, 8, 1),
-            Some(Order::Move { unit: 8, x: 128, y: 1024 })
+            Some(Order::Move {
+                unit: 8,
+                x: 128,
+                y: 1024
+            })
         );
     }
 

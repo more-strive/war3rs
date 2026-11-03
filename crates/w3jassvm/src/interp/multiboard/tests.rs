@@ -399,5 +399,9 @@ function main takes nothing returns nothing
     set rows = MultiboardGetRowCount(mb)
 endfunction",
     );
-    assert_eq!(it.global("rows"), Some(&Value::Int(16777217)), "大计数不经 f32");
+    assert_eq!(
+        it.global("rows"),
+        Some(&Value::Int(16777217)),
+        "大计数不经 f32"
+    );
 }

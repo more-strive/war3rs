@@ -211,10 +211,7 @@ mod softfloat {
         } else {
             ((mag as i32) >> (shift & 0x1F)) as u32
         };
-        (((-clz + 7) * 0x0080_0000) as u32)
-            .wrapping_add(exp_big)
-            | (mag & 0x007F_FFFF)
-            | sign
+        (((-clz + 7) * 0x0080_0000) as u32).wrapping_add(exp_big) | (mag & 0x007F_FFFF) | sign
     }
 
     /// 减法：b 取反符号后走加法
