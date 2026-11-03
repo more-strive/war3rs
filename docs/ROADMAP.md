@@ -82,7 +82,8 @@ rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤�
 | 刀 | 真图调用密度 | 备注 | 状态 |
 |---|---|---|---|
 | 2.1 触发器计数对 | EvalCount×288 + ExecCount | ✅ **核实已落地**（2026-11-03）：随第四刀实现——`bump_eval/bump_exec` 先加再跑、ResetTrigger 清零、禁用不计数，lib 测试在册；真图 e2e 第二波实证调用且拿到真值。无需新代码 | ✅ 完成（随第四刀） |
-| 2.2 确定性 RNG 族 | RandomInt×108 + RandomReal×68 | ✅ **已落地**（2026-11-03，作为 1.0 修复前移实现）：`interp/rng.rs` splitmix64（纯 u64 位运算，§5.5 合规；原版 PRNG 精确算法 parity 留 ADR，换算法只动 `next_u64`）。GetRandomInt 闭区间/GetRandomReal/SetRandomSeed 三 native + R1O 惯用法回归锁 + corpus 真签名探针（79 lib + 16 corpus 全绿）。**残余待办：原版算法逆向 ADR** | ✅ 完成（ADR 待写） |
+| 2.2 确定性 RNG 族 | RandomInt×108 + RandomReal×68 | ✅ **已落地**（2026-11-03，作为 1.0 修复前移实现）：`interp/rng.rs` splitmix64（纯 u64 位运算，§5.5 合规；换算法只动 `next_u64`）。GetRandomInt 闭区间/GetRandomReal/SetRandomSeed 三 native + R1O 惯用法回归锁 + corpus 真签名探针（79 lib + 16 corpus 全绿）。原版算法已逆向定案：**ADR-0007**（2026-11-03：game.dll v1.26 逐位规格 + 常数表 + 真机金标准；MT19937 传闻证伪；独立复现对拍通过） | ✅ 完成（ADR-0007 已定案） |
+| 2.2b 原版 PRNG parity port | ADR-0007 附录 A/B 即实现规格（256B 常数表 + 四字节计数器 + 乘法移位取高字） | 独立刀：文件面 `interp/rng.rs`(+tests)；现测试全为性质断言应保绿，e2e 观测值会漂移；lo>hi 语义修正（原版不交换）；real 侧 soft-float bit-exact 与 §5.5 行更新随本刀 | 未始 |
 | 2.3 命令上下文族 | Issue*×286 + IssuedOrderId×62 | 需 sim 命令管线协同（跨 VM/桥/sim 三层）；「脚本驱动」→「可玩」的桥 | 未始 |
 | 2.4 英雄属性族 | Str/Agi/Int/经验/等级 | M5 前置 | 未始 |
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |
@@ -122,7 +123,7 @@ rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤�
 | 3.6 | PRD 伪随机 + 伤害类型/护甲减免表（社区公式完备） | 3.1、2.2 | 未始 |
 | 3.7 | 寻路挤压/让位 parity（整数 A* v1 已落；卡兵/拉野依赖碰撞怪癖） | — | 未始 |
 | 3.8 | DotA 迷雾语义（真视 v1.3 已有基础：哨岗/显影尘/宝石） | — | 未始 |
-| 3.9 | w3game 客户端壳（crate 未建：w3render + input + w3net 客户端组装；M3 无头真客户端已验证，缺组装层） | — | 未始 |
+| 3.9 | w3game 客户端壳（crate 未建：w3render + input + w3net 客户端组装；M3 无头真客户端已验证，缺组装层） | — | ✅ v1 完成（2026-11-03，第二十一刀）：新 crate `w3game`——`NetBridge` 网络桥（tokio 后台线程 + 双 mpsc + ack 记账）、`run_headless` 无头 bot（自 w3cli 升格）、`window::run_watch` 组装入口（feature `window`）；**客户端解 w3sim 依赖**（竞技场几何改内置副本，锚点采样测试锁两份几何同步，`cargo tree -e normal` 零模拟核心）；w3cli 退薄转发。测试：5 lib + 3 真 TCP 桥集成；窗口 `--demo --shot` 冒烟实证「输入→命令→服务器→画面」全链 |
 
 M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤150ms；泄漏测试绿；录像可回放。
 
