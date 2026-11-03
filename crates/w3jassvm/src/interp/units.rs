@@ -52,6 +52,17 @@ pub(crate) struct Unit {
     pub(crate) mana: f32,
     pub(crate) max_life: f32,
     pub(crate) max_mana: f32,
+    /// 技能记账槽（native 分发在 abilities 域；添加序 = 遍历序）。
+    /// 死单位保留（引擎同构）；RemoveUnit 随单位整体出表
+    pub(crate) abilities: Vec<AbilityEntry>,
+}
+
+/// 技能记账条目：4CC 技能码 + 等级 + 永久标记
+/// （UnitMakeAbilityPermanent 的位——变形管线接线前记账不消费）
+pub(crate) struct AbilityEntry {
+    pub(crate) code: i32,
+    pub(crate) level: i32,
+    pub(crate) permanent: bool,
 }
 
 impl Unit {
@@ -111,6 +122,7 @@ impl UnitTable {
             mana: 0.0,
             max_life: 0.0,
             max_mana: 0.0,
+            abilities: Vec::new(),
         });
     }
 

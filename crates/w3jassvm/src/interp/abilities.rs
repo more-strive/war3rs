@@ -1,0 +1,133 @@
+//! ability 记账域（unit→技能等级表——DotA buff 系统的地基）。
+//!
+//! 第十五刀。选型数据驱动：真图调用点 GetUnitAbilityLevel×1241 /
+//! UnitRemoveAbility×1487 / UnitAddAbility×276 / SetUnitAbilityLevel×256
+//! / MakeAbilityPermanent×66 / Inc×1，合计 ~3300 处——DotA 把 buff/debuff
+//! 整个实现为"哑技能的加减与等级查询"（加 'Bxxx' = 上 buff，
+//! GetUnitAbilityLevel>0 = 判在身，Remove = 驱散），记账形状比技能
+//! 语义（对象数据侧，后续刀）更先行。
+//!
+//! 语义锁（语料签名实证，patch_common.j:1508-1511/1596-1598）：
+//! - 七个 native 全带返回值（等级族返 integer、加删永久族返 boolean）；
+//! - **记账数据随单位走**（units::Unit.abilities）：死单位保留（引擎
+//!   同构——死亡不清技能），RemoveUnit 随单位出表自动清理；
+//! - 单位不在表 / null → 等级族答 0、布尔族答 false（与各域无效参同规）。
+//!
+//! **假设而非实证**（记此处待定案，待探针地图定案）：
+//! - **入表即 1 级**（对象数据未接线的如实桩——引擎按数据初值给级，
+//!   接线后按 abilcode 查数据）；
+//! - 已有技能再 Add = 不动等级（返 true）；Remove 不存在的技能返 false；
+//! - SetUnitAbilityLevel：等级 <1 拒绝答 0（引擎等级域 [1,∞)）；技能
+//!   不在身 → 0 空转；成功答新等级；
+//! - Inc/Dec：不在身答 0 空转；Dec 下限 1（不自动移除——引擎的 0 级
+//!   技能存在与否未证，保守不删）；
+//! - MakeAbilityPermanent 只记账（true=标记、false=清标记），消费在
+//!   变形管线（熊形态变身清非永久技能——未接线，标记先行）；
+//! - 活死单位都收记账（无生理闸——脚本给尸体挂效果是合法用法）。
+
+use crate::value::Value;
+use crate::ExecError;
+
+/// 命中 ability 记账域 native → Some；None = 不是本域的，交给下一层分发
+pub(crate) fn native(
+    it: &mut super::Interp<'_>,
+    name: &str,
+    args: &[Value],
+    _line: u32,
+) -> Option<Result<Value, ExecError>> {
+    let handle = |i: usize| args.get(i).and_then(Value::as_handle);
+    // int 取参：错型一律 0（类型检查过的脚本不会错型，防御性）
+    let int = |i: usize| {
+        args.get(i).map_or(0, |v| match v {
+            Value::Int(i) => *i,
+            _ => 0,
+        })
+    };
+    let r = |v: Value| Some(Ok(v));
+    match name {
+        "UnitAddAbility" => {
+            let Some((u, code)) = handle(0)
+                .map(|h| (h, int(1)))
+                .filter(|(h, _)| it.units.get(*h).is_some())
+            else {
+                return r(Value::Bool(false));
+            };
+            let u = it.units.get_mut(u).expect("上面已校验在表");
+            if !u.abilities.iter().any(|a| a.code == code) {
+                // 入表即 1 级（假设档，见模块注释）
+                u.abilities.push(super::units::AbilityEntry {
+                    code,
+                    level: 1,
+                    permanent: false,
+                });
+            }
+            r(Value::Bool(true))
+        }
+        "UnitRemoveAbility" => {
+            let Some(u) = handle(0).filter(|h| it.units.get(*h).is_some()) else {
+                return r(Value::Bool(false));
+            };
+            let u = it.units.get_mut(u).expect("上面已校验在表");
+            let before = u.abilities.len();
+            u.abilities.retain(|a| a.code != int(1));
+            r(Value::Bool(u.abilities.len() != before))
+        }
+        "UnitMakeAbilityPermanent" => {
+            let (Some(u), Some(flag)) = (handle(0), args.get(1).map(Value::as_bool)) else {
+                return r(Value::Bool(false));
+            };
+            let Some(unit) = it.units.get_mut(u) else {
+                return r(Value::Bool(false));
+            };
+            match unit.abilities.iter_mut().find(|a| a.code == int(2)) {
+                Some(a) => {
+                    a.permanent = flag;
+                    r(Value::Bool(true))
+                }
+                None => r(Value::Bool(false)),
+            }
+        }
+        "GetUnitAbilityLevel" => {
+            let lvl = handle(0)
+                .and_then(|h| it.units.get(h))
+                .and_then(|u| u.abilities.iter().find(|a| a.code == int(1)))
+                .map_or(0, |a| a.level);
+            r(Value::Int(lvl))
+        }
+        "SetUnitAbilityLevel" => {
+            let (Some(u), level) = (handle(0), int(2)) else {
+                return r(Value::Int(0));
+            };
+            let Some(unit) = it.units.get_mut(u) else {
+                return r(Value::Int(0));
+            };
+            match unit.abilities.iter_mut().find(|a| a.code == int(1)) {
+                Some(a) if level >= 1 => {
+                    a.level = level;
+                    r(Value::Int(level))
+                }
+                _ => r(Value::Int(0)),
+            }
+        }
+        "IncUnitAbilityLevel" | "DecUnitAbilityLevel" => {
+            let Some(u) = handle(0) else {
+                return r(Value::Int(0));
+            };
+            let Some(unit) = it.units.get_mut(u) else {
+                return r(Value::Int(0));
+            };
+            let delta = if name == "IncUnitAbilityLevel" { 1 } else { -1 };
+            match unit.abilities.iter_mut().find(|a| a.code == int(1)) {
+                Some(a) => {
+                    a.level = (a.level + delta).max(1); // Dec 下限 1（假设档）
+                    r(Value::Int(a.level))
+                }
+                None => r(Value::Int(0)),
+            }
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests;

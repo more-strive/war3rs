@@ -68,6 +68,29 @@ pub(crate) enum FireKind {
 /// 正在触发的回调上下文（GetExpiredTimer / GetTriggeringTrigger /
 /// GetTriggerUnit / GetTriggerPlayer / GetTriggerEventId / GetTriggeringRegion /
 /// GetEventDamage / GetEventDamageSource 读栈顶）
+/// 施法上下文（GetSpell* 族的读取面）。ability 是 4CC 整数（非句柄）；
+/// 目标四选一（单位/物品/可破坏物/点坐标）由施法管线给出，缺者 None/0
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpellCtx {
+    pub ability: i32,
+    pub target_unit: Option<Handle>,
+    pub target_item: Option<Handle>,
+    pub target_destructable: Option<Handle>,
+    pub x: f32,
+    pub y: f32,
+}
+
+/// 聊天上下文（GetEventPlayerChatString/Matched 的读取面）：
+/// msg = 玩家实敲全串；matched = 注册串（官方注释语义，恒等注册串）
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ChatCtx {
+    pub msg: Rc<str>,
+    pub matched: Rc<str>,
+}
+
+/// Firing 可整体 Default：字面量站点一律 `..Default::default()`，
+/// 后续加上下文槽不再逐站补字段
+#[derive(Default)]
 pub(crate) struct Firing {
     pub(crate) timer: Option<Handle>,
     pub(crate) trigger: Option<Handle>,
@@ -83,6 +106,10 @@ pub(crate) struct Firing {
     pub(crate) damage: Option<f32>,
     /// 受击事件的伤害来源单位（GetEventDamageSource 的应答）
     pub(crate) damage_source: Option<Handle>,
+    /// 施法五相位事件的上下文（GetSpell* 的应答；其余事件为 None）
+    pub(crate) spell: Option<SpellCtx>,
+    /// 玩家聊天事件的上下文（GetEventPlayerChatString 的应答）
+    pub(crate) chat: Option<ChatCtx>,
 }
 
 pub(crate) struct Armed {
@@ -478,6 +505,16 @@ impl Scheduler {
 
     pub(crate) fn event_damage_source(&self) -> Option<Handle> {
         self.firing.last().and_then(|f| f.damage_source)
+    }
+
+    /// 施法上下文（施法五相位事件内可见；其余事件/裸调用 None）
+    pub(crate) fn spell_ctx(&self) -> Option<SpellCtx> {
+        self.firing.last().and_then(|f| f.spell)
+    }
+
+    /// 聊天上下文（玩家聊天事件内可见；其余事件/裸调用 None）
+    pub(crate) fn chat_ctx(&self) -> Option<ChatCtx> {
+        self.firing.last().and_then(|f| f.chat.clone())
     }
 
     // ———— 枚举上下文栈（组/力迭代与过滤器） ————

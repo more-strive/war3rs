@@ -324,14 +324,9 @@ fn fire_region_regs(
     for (t, filter) in regs {
         if let Some(f) = filter {
             it.sched.push_firing(super::Firing {
-                timer: None,
-                trigger: None, // filter 在触发器外：GetTriggeringTrigger 为 null
-                unit: Some(unit),
-                player: None,
-                event: None,
+                unit: Some(unit), // filter 在触发器外：GetTriggeringTrigger 为 null
                 region: Some(region),
-                damage: None,
-                damage_source: None,
+                ..Default::default()
             });
             let pass = it.call_code(&f, 0);
             it.sched.pop_firing();
@@ -340,14 +335,10 @@ fn fire_region_regs(
             }
         }
         it.sched.push_firing(super::Firing {
-            timer: None,
             trigger: Some(t),
             unit: Some(unit),
-            player: None,
-            event: None,
             region: Some(region),
-            damage: None,
-            damage_source: None,
+            ..Default::default()
         });
         let res = super::triggers::fire(it, t);
         it.sched.pop_firing();

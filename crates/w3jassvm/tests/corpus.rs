@@ -633,3 +633,214 @@ endfunction
         "GetHandleId 喂键惯用法（真常量 API 面）"
     );
 }
+
+/// 第十五刀探针：ability 记账族——真 common.j 七签名（等级族返 integer、
+/// 加删永久族返 boolean）下的 DotA buff 惯用法面形：加哑技能=上 buff、
+/// GetUnitAbilityLevel>0=判在身、Set 改级、Remove=驱散
+#[test]
+fn common_ability_bookkeeping_buff_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit probe_u = null
+integer probe_lv_fresh = -1
+integer probe_lv_set = -1
+integer probe_lv_absent = 1
+boolean probe_rm = false
+boolean probe_rm_twice = true
+integer probe_inc = -1
+boolean probe_perm = false
+endglobals
+function ProbeAbility takes nothing returns nothing
+    set probe_u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call UnitAddAbility(probe_u, 'A000')
+    set probe_lv_fresh = GetUnitAbilityLevel(probe_u, 'A000')
+    set probe_lv_set = SetUnitAbilityLevel(probe_u, 'A000', 3)
+    set probe_inc = IncUnitAbilityLevel(probe_u, 'A000')
+    set probe_perm = UnitMakeAbilityPermanent(probe_u, true, 'A000')
+    set probe_lv_absent = GetUnitAbilityLevel(probe_u, 'C000')
+    set probe_rm = UnitRemoveAbility(probe_u, 'A000')
+    set probe_rm_twice = UnitRemoveAbility(probe_u, 'A000')
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeAbility").expect("ProbeAbility");
+    assert_eq!(
+        it.global("probe_lv_fresh"),
+        Some(&Value::Int(1)),
+        "入表即 1 级（对象数据未接线如实桩）"
+    );
+    assert_eq!(
+        it.global("probe_lv_set"),
+        Some(&Value::Int(3)),
+        "Set 成功答新等级"
+    );
+    assert_eq!(
+        it.global("probe_inc"),
+        Some(&Value::Int(4)),
+        "Inc 答增量后等级"
+    );
+    assert_eq!(
+        it.global("probe_perm"),
+        Some(&Value::Bool(true)),
+        "永久标记成功"
+    );
+    assert_eq!(
+        it.global("probe_lv_absent"),
+        Some(&Value::Int(0)),
+        "未加过的技能答 0（buff 判据面）"
+    );
+    assert_eq!(
+        it.global("probe_rm"),
+        Some(&Value::Bool(true)),
+        "驱散（删在身）返 true"
+    );
+    assert_eq!(
+        it.global("probe_rm_twice"),
+        Some(&Value::Bool(false)),
+        "再删返 false"
+    );
+}
+
+/// 第十六刀探针：施法事件注册面——真常量 EVENT_UNIT_SPELL_EFFECT（=
+/// ConvertUnitEvent(291)）挂上单位级注册（真图 116 处同款惯用法）；
+/// 上下文外 GetSpell* 族零值语义（点火路径由宿主管线经
+/// Interp::fire_spell_event 走，lib 测试已覆盖）
+#[test]
+fn common_spell_event_registration_and_zero_reads() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit probe_u = null
+event probe_ev = null
+integer probe_abil = 1
+real probe_x = 1.0
+boolean probe_tgt = true
+boolean probe_loc_null = false
+endglobals
+function ProbeSpellRead takes nothing returns nothing
+    set probe_abil = GetSpellAbilityId()
+    set probe_x = GetSpellTargetX()
+    set probe_tgt = GetSpellTargetUnit() != null
+    set probe_loc_null = GetSpellTargetLoc() == null
+endfunction
+function ProbeSpell takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set probe_u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set probe_ev = TriggerRegisterUnitEvent(t, probe_u, EVENT_UNIT_SPELL_EFFECT)
+    call TriggerAddAction(t, function ProbeSpellRead)
+    call TriggerExecute(t)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeSpell").expect("ProbeSpell");
+    assert!(
+        matches!(it.global("probe_ev"), Some(Value::Handle(_))),
+        "真常量 291 注册挂上（返回 event 对象句柄）"
+    );
+    assert_eq!(
+        it.global("probe_abil"),
+        Some(&Value::Int(0)),
+        "上下文外 GetSpellAbilityId 答 0"
+    );
+    assert_eq!(
+        it.global("probe_x"),
+        Some(&Value::Real(0.0)),
+        "上下文外 GetSpellTargetX 答 0.0"
+    );
+    assert_eq!(
+        it.global("probe_tgt"),
+        Some(&Value::Bool(false)),
+        "上下文外 GetSpellTargetUnit 答 null"
+    );
+    assert_eq!(
+        it.global("probe_loc_null"),
+        Some(&Value::Bool(true)),
+        "上下文外 GetSpellTargetLoc 答 null"
+    );
+}
+
+/// 第十七刀·chat 事件域：真 common.j 签名注册（event 句柄 + exact/prefix 双注册），
+/// Rust 侧 fire_player_chat 点火验证模式判别面——ChatString/Matched 的官方注释语义
+#[test]
+fn common_chat_registration_and_mode_pattern() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+event probe_ev_exact = null
+event probe_ev_prefix = null
+integer probe_ap_hits = 0
+integer probe_load_hits = 0
+boolean probe_msg_ok = false
+boolean probe_matched_ok = false
+endglobals
+function ProbeApRead takes nothing returns nothing
+    set probe_ap_hits = probe_ap_hits + 1
+endfunction
+function ProbeLoadRead takes nothing returns nothing
+    set probe_load_hits = probe_load_hits + 1
+    set probe_msg_ok = GetEventPlayerChatString() == \"-load 1234\"
+    set probe_matched_ok = GetEventPlayerChatStringMatched() == \"-load\"
+endfunction
+function ProbeChat takes nothing returns nothing
+    local trigger t1 = CreateTrigger()
+    local trigger t2 = CreateTrigger()
+    set probe_ev_exact = TriggerRegisterPlayerChatEvent(t1, Player(0), \"-ap\", true)
+    call TriggerAddAction(t1, function ProbeApRead)
+    set probe_ev_prefix = TriggerRegisterPlayerChatEvent(t2, Player(0), \"-load\", false)
+    call TriggerAddAction(t2, function ProbeLoadRead)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeChat").expect("ProbeChat");
+    assert!(
+        matches!(it.global("probe_ev_exact"), Some(Value::Handle(_)))
+            && matches!(it.global("probe_ev_prefix"), Some(Value::Handle(_))),
+        "真签名注册挂上（两路均返回 event 对象句柄）"
+    );
+    let p0 = w3jassvm::Handle(w3jassvm::PLAYER_BASE);
+    // 前缀注册命中带参串（模式选择 -load 载入码面）；exact 不吸扩张串
+    it.fire_player_chat(p0, "-load 1234").expect("点火");
+    it.fire_player_chat(p0, "-apem").expect("点火");
+    assert_eq!(
+        it.global("probe_load_hits"),
+        Some(&Value::Int(1)),
+        "前缀注册命中 \"-load 1234\""
+    );
+    assert_eq!(
+        it.global("probe_ap_hits"),
+        Some(&Value::Int(0)),
+        "exact \"-ap\" 不吸 \"-apem\""
+    );
+    assert_eq!(
+        it.global("probe_msg_ok"),
+        Some(&Value::Bool(true)),
+        "ChatString = 实敲全串"
+    );
+    assert_eq!(
+        it.global("probe_matched_ok"),
+        Some(&Value::Bool(true)),
+        "Matched = 注册串（官方注释语义）"
+    );
+}

@@ -182,14 +182,9 @@ pub(crate) fn on_state_changed(
     for (t, op, limit) in it.states.regs_of(unit, code) {
         if !holds(op, old, limit) && holds(op, new, limit) {
             it.sched.push_firing(super::Firing {
-                timer: None,
                 trigger: Some(t),
                 unit: Some(unit),
-                player: None,
-                event: None,
-                region: None,
-                damage: None,
-                damage_source: None,
+                ..Default::default()
             });
             let res = super::triggers::fire(it, t);
             it.sched.pop_firing();

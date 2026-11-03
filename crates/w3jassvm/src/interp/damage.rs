@@ -129,16 +129,17 @@ pub(crate) fn fire_unit_damaged(
     target: Handle,
     amount: f32,
 ) -> Result<(), ExecError> {
-    for (t, ev) in it.events.unit_damaged_regs(target) {
+    for (t, ev) in it
+        .events
+        .unit_event_regs(target, super::events::UNIT_EVENT_DAMAGED)
+    {
         it.sched.push_firing(super::Firing {
-            timer: None,
             trigger: Some(t),
             unit: Some(target),
-            player: None,
             event: Some(ev),
-            region: None,
             damage: Some(amount),
             damage_source: Some(source),
+            ..Default::default()
         });
         let res = super::triggers::fire(it, t);
         it.sched.pop_firing();

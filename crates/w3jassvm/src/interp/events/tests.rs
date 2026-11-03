@@ -1,6 +1,6 @@
 //! 事件域模块测试（随模块走，§4.1 的 foo.rs + foo/tests.rs 布局）
 
-use crate::{Interp, Value};
+use crate::{Interp, SpellCtx, SpellPhase, Value};
 
 const NATIVES: &str = "
 constant native ConvertUnitEvent takes integer i returns unitevent
@@ -9,11 +9,23 @@ native CreateTrigger takes nothing returns trigger
 native DestroyTrigger takes trigger whichTrigger returns nothing
 native DisableTrigger takes trigger whichTrigger returns nothing
 native TriggerAddAction takes trigger whichTrigger, code actionFunc returns triggeraction
+native TriggerExecute takes trigger whichTrigger returns nothing
 native TriggerRegisterUnitEvent takes trigger whichTrigger, unit whichUnit, unitevent whichEvent returns event
 native TriggerRegisterPlayerUnitEvent takes trigger whichTrigger, player whichPlayer, playerunitevent whichPlayerUnitEvent, boolexpr filter returns event
 constant native GetTriggerUnit takes nothing returns unit
 constant native GetTriggerPlayer takes nothing returns player
 constant native GetTriggerEventId takes nothing returns eventid
+constant native GetSpellAbilityId takes nothing returns integer
+constant native GetSpellAbilityUnit takes nothing returns unit
+constant native GetSpellAbility takes nothing returns ability
+constant native GetSpellTargetUnit takes nothing returns unit
+constant native GetSpellTargetItem takes nothing returns item
+constant native GetSpellTargetDestructable takes nothing returns destructable
+constant native GetSpellTargetX takes nothing returns real
+constant native GetSpellTargetY takes nothing returns real
+constant native GetSpellTargetLoc takes nothing returns location
+constant native GetLocationX takes location whichLocation returns real
+constant native GetLocationY takes location whichLocation returns real
 native Filter takes code func returns filterfunc
 native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
 native KillUnit takes unit whichUnit returns nothing
@@ -229,4 +241,180 @@ endfunction",
         "12",
         "外层先记账 1，嵌套层 2——调用栈深度优先"
     );
+}
+
+/// 施法五相位：双通道齐发（单位级先、玩家单位级后）、上下文逐项对表、
+/// 相位不串道（只发 Effect 时 Channel 注册不跑）——Rust 侧经公开入口点火
+#[test]
+fn spell_event_dual_channel_full_context() {
+    let mut it = load(
+        "
+globals
+unit caster = null
+unit victim = null
+unitevent EVT_EFFECT = null
+unitevent EVT_CHANNEL = null
+playerunitevent PEVT_EFFECT = null
+string log = \"\"
+boolean abil_ok = false
+boolean target_ok = false
+boolean caster_ok = false
+boolean xy_ok = false
+boolean event_ok = false
+boolean filter_saw = false
+endglobals
+function SpellFilter takes nothing returns boolean
+    set filter_saw = GetTriggerUnit() == caster and GetSpellAbilityId() == 'A000'
+    return true
+endfunction
+function OnUnitSpell takes nothing returns nothing
+    set log = log + \"U\"
+    set abil_ok = GetSpellAbilityId() == 'A000'
+    set target_ok = GetSpellTargetUnit() == victim
+    set caster_ok = GetSpellAbilityUnit() == caster
+    set xy_ok = GetSpellTargetX() == 12.5 and GetSpellTargetY() == -7.25
+    set event_ok = GetTriggerEventId() == EVT_EFFECT
+endfunction
+function OnPlayerSpell takes nothing returns nothing
+    set log = log + \"P\"
+endfunction
+function OnChannel takes nothing returns nothing
+    set log = log + \"C\"
+endfunction
+function main takes nothing returns nothing
+    local trigger t1 = CreateTrigger()
+    local trigger t2 = CreateTrigger()
+    local trigger t3 = CreateTrigger()
+    set caster = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set victim = CreateUnit(Player(1), 'hfoo', 5.0, 5.0, 0.0)
+    set EVT_EFFECT = ConvertUnitEvent(291)
+    set EVT_CHANNEL = ConvertUnitEvent(289)
+    set PEVT_EFFECT = ConvertPlayerUnitEvent(274)
+    call TriggerRegisterUnitEvent(t1, caster, EVT_EFFECT)
+    call TriggerAddAction(t1, function OnUnitSpell)
+    call TriggerRegisterPlayerUnitEvent(t2, Player(0), PEVT_EFFECT, Filter(function SpellFilter))
+    call TriggerAddAction(t2, function OnPlayerSpell)
+    call TriggerRegisterUnitEvent(t3, caster, EVT_CHANNEL)
+    call TriggerAddAction(t3, function OnChannel)
+endfunction",
+    );
+    let victim = match it.global("victim") {
+        Some(Value::Handle(h)) => *h,
+        o => panic!("{o:?}"),
+    };
+    let caster = match it.global("caster") {
+        Some(Value::Handle(h)) => *h,
+        o => panic!("{o:?}"),
+    };
+    it.fire_spell_event(
+        caster,
+        SpellPhase::Effect,
+        SpellCtx {
+            ability: i32::from_be_bytes(*b"A000"),
+            target_unit: Some(victim),
+            x: 12.5,
+            y: -7.25,
+            ..Default::default()
+        },
+    )
+    .expect("点火");
+    assert_eq!(
+        match it.global("log") {
+            Some(Value::Str(s)) => s.to_string(),
+            o => panic!("{o:?}"),
+        },
+        "UP",
+        "单位级先、玩家单位级后；Channel 相位不串道"
+    );
+    assert!(flag(&it, "abil_ok"), "GetSpellAbilityId = 4CC");
+    assert!(flag(&it, "target_ok"), "GetSpellTargetUnit");
+    assert!(flag(&it, "caster_ok"), "GetSpellAbilityUnit = 施法者");
+    assert!(flag(&it, "xy_ok"), "GetSpellTargetX/Y");
+    assert!(flag(&it, "event_ok"), "GetTriggerEventId = 注册常量句柄");
+    assert!(flag(&it, "filter_saw"), "filter 内施法上下文可见");
+}
+
+/// 施法上下文外全零值：普通触发器动作里 GetSpell* 族答 0/null
+#[test]
+fn spell_reads_zero_out_of_context() {
+    let it = load(
+        "
+globals
+integer abil = 1
+real x = 1.0
+boolean tgt = true
+boolean loc_null = false
+endglobals
+function OnPlain takes nothing returns nothing
+    set abil = GetSpellAbilityId()
+    set x = GetSpellTargetX()
+    set tgt = GetSpellTargetUnit() != null
+    set loc_null = GetSpellTargetLoc() == null
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerAddAction(t, function OnPlain)
+    call TriggerExecute(t)
+endfunction",
+    );
+    assert_eq!(int(&it, "abil"), 0);
+    assert!(
+        matches!(it.global("x"), Some(Value::Real(0.0))),
+        "上下文外 X 答 0.0"
+    );
+    assert!(!flag(&it, "tgt"), "上下文外目标答 null");
+    assert!(flag(&it, "loc_null"), "上下文外 Loc 答 null");
+}
+
+/// GetSpellTargetLoc 每调产新 location（引擎同构：脚本自行销毁）
+#[test]
+fn spell_target_loc_fresh_location() {
+    let mut it = load(
+        "
+globals
+unit caster = null
+location l1 = null
+location l2 = null
+real lx = 1.0
+real ly = 1.0
+boolean fresh = true
+endglobals
+function OnSpell takes nothing returns nothing
+    set l1 = GetSpellTargetLoc()
+    set l2 = GetSpellTargetLoc()
+    set lx = GetLocationX(l1)
+    set ly = GetLocationY(l1)
+    set fresh = l1 != l2
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set caster = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call TriggerRegisterUnitEvent(t, caster, ConvertUnitEvent(291))
+    call TriggerAddAction(t, function OnSpell)
+endfunction",
+    );
+    let caster = match it.global("caster") {
+        Some(Value::Handle(h)) => *h,
+        o => panic!("{o:?}"),
+    };
+    it.fire_spell_event(
+        caster,
+        SpellPhase::Effect,
+        SpellCtx {
+            ability: i32::from_be_bytes(*b"A000"),
+            x: 3.5,
+            y: -2.5,
+            ..Default::default()
+        },
+    )
+    .expect("点火");
+    assert!(
+        matches!(it.global("lx"), Some(Value::Real(3.5))),
+        "location 携施法上下文坐标"
+    );
+    assert!(
+        matches!(it.global("ly"), Some(Value::Real(-2.5))),
+        "location 携施法上下文坐标"
+    );
+    assert!(flag(&it, "fresh"), "两次调用产两个 location");
 }

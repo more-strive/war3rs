@@ -1,4 +1,14 @@
-//! 单位事件域 native（Convert* 事件常量 + 单位/玩家单位事件注册 + 死亡同步触发）。
+//! 单位事件域 native（Convert* 事件常量 + 单位/玩家单位事件注册 + 死亡
+//! 同步触发 + 施法五相位分发）。
+//!
+//! 第十六刀：**施法五相位**（CHANNEL/CAST/EFFECT/FINISH/ENDCAST，单位级
+//! 码 289-293、玩家单位级 272-276，patch_common.j:658-662/644-648——
+//! **双通道都有**，与受击的单通道不同；同一相位两通道码不同）。真图
+//! ~1270 调用点（GetSpellAbilityId×612/GetSpellTargetUnit×419/X/Y×63/
+//! TargetLoc×80）。注册走既有 TriggerRegisterUnitEvent/PlayerUnitEvent
+//! （码记账零改动）；点火 = 宿主施法管线调 [`Interp::fire_spell_event`]
+//! （w3sim/桥接线时用，本刀先通管道）；GetSpell* 读 Firing.spell 槽，
+//! 上下文外零值/null（constant native 语义）。
 //!
 //! 事件常量的真相（语料实证，patch_common.j:499-564）：EVENT_UNIT_* 不是
 //! native，是 common.j 的**全局初始化式**——`constant unitevent
@@ -13,7 +23,8 @@
 //! - **GetTriggerEventId 返回注册所用的常量句柄**（Convert 的产物），不是
 //!   Register 返回的 event 对象——脚本惯用法
 //!   `GetTriggerEventId() == EVENT_UNIT_DEATH` 由此成立；
-//! - 注册 natives 返回独立 event 对象句柄（与计时器事件注册同规）。
+//! - 注册 natives 返回独立 event 对象句柄（与计时器事件注册同规）；
+//! - GetSpellAbilityId/TargetX/Y（patch_common.j:1245-1253）读施法上下文。
 //!
 //! **假设而非实证**（记此处待定案，待探针地图定案）：
 //! - KillUnit 在击杀调用栈内**同步**分发死亡事件（社区共识），嵌套击杀
@@ -23,7 +34,10 @@
 //!   触发器不跑；filter 内 GetTriggerUnit 可见、GetTriggeringTrigger 为 null；
 //! - 单位级事件里 GetTriggerPlayer 答 null（玩家单位级才答注册玩家）；
 //! - 已死单位再 KillUnit 不重发（存活→死亡迁移才发）；触发器销毁后注册
-//!   悬挂空转（与计时器 expire 绑定同规，见 triggers 模块）。
+//!   悬挂空转（与计时器 expire 绑定同规，见 triggers 模块）；
+//! - GetSpellTargetLoc 上下文外答 null、上下文内**每次调用产新 location**
+//!   （脚本自行 DestroyLocation——引擎泄漏式惯用法）；GetSpellAbility
+//!   答 null（无 ability 句柄域，真图 0 调用）；已移出表的单位点火空转。
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -31,13 +45,58 @@ use std::rc::Rc;
 use crate::value::{Handle, Value};
 use crate::ExecError;
 
+/// 施法上下文（定义随 Firing 存储侧在 sched，门面在events 域）
+pub use super::sched::SpellCtx;
+
 /// 事件码锚点：common.j Convert 调用的实参（引擎事件枚举值）
 const UNIT_EVENT_DEATH: u32 = 53;
 /// 受击（patch_common.j:550 `EVENT_UNIT_DAMAGED = ConvertUnitEvent(52)`）。
 /// **语料铁证：common.j 无 EVENT_PLAYER_UNIT_DAMAGED——受击只有单位级通道**
 /// （DotA 伤害检测系统逐单位注册之因）；分发在 damage 域
-const UNIT_EVENT_DAMAGED: u32 = 52;
+pub(crate) const UNIT_EVENT_DAMAGED: u32 = 52;
 const PLAYER_UNIT_EVENT_DEATH: u32 = 20;
+/// 施法五相位（patch_common.j:658-662 单位级 / 644-648 玩家单位级——
+/// **双通道都有**，与受击的单通道不同；同一相位两通道码不同：
+/// 单位级 289-293、玩家单位级 272-276，逐相位 +1）
+const SPELL_PHASE_CODES: [(u32, u32); 5] = [
+    (289, 272), // Channel
+    (290, 273), // Cast
+    (291, 274), // Effect
+    (292, 275), // Finish
+    (293, 276), // Endcast
+];
+
+/// 施法相位（桥/宿主施法管线点火用；码表见 SPELL_PHASE_CODES）
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpellPhase {
+    Channel,
+    Cast,
+    Effect,
+    Finish,
+    Endcast,
+}
+
+impl SpellPhase {
+    fn idx(self) -> usize {
+        match self {
+            SpellPhase::Channel => 0,
+            SpellPhase::Cast => 1,
+            SpellPhase::Effect => 2,
+            SpellPhase::Finish => 3,
+            SpellPhase::Endcast => 4,
+        }
+    }
+
+    /// 单位级通道码（ConvertUnitEvent 实参）
+    pub fn unit_code(self) -> u32 {
+        SPELL_PHASE_CODES[self.idx()].0
+    }
+
+    /// 玩家单位级通道码（ConvertPlayerUnitEvent 实参）
+    pub fn player_code(self) -> u32 {
+        SPELL_PHASE_CODES[self.idx()].1
+    }
+}
 
 pub(crate) struct UnitEventReg {
     pub(crate) trigger: Handle,
@@ -90,34 +149,26 @@ impl EventTable {
         self.player_unit_events.push(reg);
     }
 
-    /// 死亡触发快照（先快照后执行：回调里可再注册/销毁，不迭代活表）。
-    /// 返回 (触发器, 常量句柄) 序列，按注册序
-    pub(crate) fn unit_death_regs(&self, unit: Handle) -> Vec<(Handle, Handle)> {
+    /// 单位级注册快照（先快照后执行：回调里可再注册/销毁，不迭代活表）。
+    /// (触发器, 常量句柄) 序列，按注册序；码任意（死亡 53/受击 52/施法 289-293…）
+    pub(crate) fn unit_event_regs(&self, unit: Handle, code: u32) -> Vec<(Handle, Handle)> {
         self.unit_events
             .iter()
-            .filter(|r| r.unit == unit && r.code == UNIT_EVENT_DEATH)
+            .filter(|r| r.unit == unit && r.code == code)
             .map(|r| (r.trigger, r.event))
             .collect()
     }
 
-    /// (触发器, 常量句柄, filter) 序列，按注册序
-    pub(crate) fn player_unit_death_regs(
+    /// 玩家单位级注册快照（注册序）。(触发器, 常量句柄, filter) 序列
+    pub(crate) fn player_unit_event_regs(
         &self,
         owner: Handle,
+        code: u32,
     ) -> Vec<(Handle, Handle, Option<Rc<str>>)> {
         self.player_unit_events
             .iter()
-            .filter(|r| r.player == owner && r.code == PLAYER_UNIT_EVENT_DEATH)
+            .filter(|r| r.player == owner && r.code == code)
             .map(|r| (r.trigger, r.event, r.filter.clone()))
-            .collect()
-    }
-
-    /// 受击触发快照（注册序）。受击只有单位级通道（码锚点注释的语料铁证）
-    pub(crate) fn unit_damaged_regs(&self, unit: Handle) -> Vec<(Handle, Handle)> {
-        self.unit_events
-            .iter()
-            .filter(|r| r.unit == unit && r.code == UNIT_EVENT_DAMAGED)
-            .map(|r| (r.trigger, r.event))
             .collect()
     }
 }
@@ -204,6 +255,37 @@ pub(crate) fn native(
             .sched
             .event_damage_source()
             .map_or(Value::Null, Value::Handle)),
+        // —— 施法上下文（施法五相位事件内可见；其余读零值/null）——
+        "GetSpellAbilityId" => r(Value::Int(it.sched.spell_ctx().map_or(0, |c| c.ability))),
+        "GetSpellAbilityUnit" => r(it.sched.trigger_unit().map_or(Value::Null, Value::Handle)),
+        // 无 ability 句柄域（4CC 整数即全貌）；真图 0 调用，如实答 null
+        "GetSpellAbility" => r(Value::Null),
+        "GetSpellTargetUnit" => r(it
+            .sched
+            .spell_ctx()
+            .and_then(|c| c.target_unit)
+            .map_or(Value::Null, Value::Handle)),
+        "GetSpellTargetItem" => r(it
+            .sched
+            .spell_ctx()
+            .and_then(|c| c.target_item)
+            .map_or(Value::Null, Value::Handle)),
+        "GetSpellTargetDestructable" => r(it
+            .sched
+            .spell_ctx()
+            .and_then(|c| c.target_destructable)
+            .map_or(Value::Null, Value::Handle)),
+        "GetSpellTargetX" => r(Value::Real(it.sched.spell_ctx().map_or(0.0, |c| c.x))),
+        "GetSpellTargetY" => r(Value::Real(it.sched.spell_ctx().map_or(0.0, |c| c.y))),
+        // 每次调用产新 location（引擎同构：脚本自行 DestroyLocation）
+        "GetSpellTargetLoc" => {
+            let Some(c) = it.sched.spell_ctx() else {
+                return r(Value::Null); // 施法上下文外答 null（假设档）
+            };
+            let h = it.alloc_handle();
+            it.geom.loc_create(h, c.x, c.y);
+            r(Value::Handle(h))
+        }
         _ => None,
     }
 }
@@ -214,18 +296,16 @@ pub(crate) fn fire_unit_death(it: &mut super::Interp<'_>, unit: Handle) -> Resul
     let Some(owner) = it.units.get(unit).map(|u| u.owner) else {
         return Ok(()); // 已移出表：无主可发
     };
-    let unit_regs = it.events.unit_death_regs(unit);
-    let player_regs = it.events.player_unit_death_regs(owner);
+    let unit_regs = it.events.unit_event_regs(unit, UNIT_EVENT_DEATH);
+    let player_regs = it
+        .events
+        .player_unit_event_regs(owner, PLAYER_UNIT_EVENT_DEATH);
     for (t, ev) in unit_regs {
         it.sched.push_firing(super::Firing {
-            timer: None,
             trigger: Some(t),
             unit: Some(unit),
-            player: None,
             event: Some(ev),
-            region: None,
-            damage: None,
-            damage_source: None,
+            ..Default::default()
         });
         let res = super::triggers::fire(it, t);
         it.sched.pop_firing();
@@ -234,14 +314,10 @@ pub(crate) fn fire_unit_death(it: &mut super::Interp<'_>, unit: Handle) -> Resul
     for (t, ev, filter) in player_regs {
         if let Some(f) = filter {
             it.sched.push_firing(super::Firing {
-                timer: None,
-                trigger: None, // filter 在触发器外：GetTriggeringTrigger 为 null
-                unit: Some(unit),
+                unit: Some(unit), // filter 在触发器外：GetTriggeringTrigger 为 null
                 player: Some(owner),
                 event: Some(ev),
-                region: None,
-                damage: None,
-                damage_source: None,
+                ..Default::default()
             });
             let pass = it.call_code(&f, 0);
             it.sched.pop_firing();
@@ -250,14 +326,67 @@ pub(crate) fn fire_unit_death(it: &mut super::Interp<'_>, unit: Handle) -> Resul
             }
         }
         it.sched.push_firing(super::Firing {
-            timer: None,
             trigger: Some(t),
             unit: Some(unit),
             player: Some(owner),
             event: Some(ev),
-            region: None,
-            damage: None,
-            damage_source: None,
+            ..Default::default()
+        });
+        let res = super::triggers::fire(it, t);
+        it.sched.pop_firing();
+        res?;
+    }
+    Ok(())
+}
+
+/// 施法五相位事件分发（宿主施法管线调 [`Interp::fire_spell_event`]）：
+/// 单位级先、玩家单位级后各按注册序（与死亡分发同序假设档）；
+/// 玩家单位级带 filter 门与注册玩家上下文；施法上下文全程可见
+pub(crate) fn fire_unit_spell(
+    it: &mut super::Interp<'_>,
+    unit: Handle,
+    phase: SpellPhase,
+    ctx: SpellCtx,
+) -> Result<(), ExecError> {
+    let Some(owner) = it.units.get(unit).map(|u| u.owner) else {
+        return Ok(()); // 已移出表：无主可发（单位级也不发——与死亡同规）
+    };
+    let unit_regs = it.events.unit_event_regs(unit, phase.unit_code());
+    let player_regs = it.events.player_unit_event_regs(owner, phase.player_code());
+    for (t, ev) in unit_regs {
+        it.sched.push_firing(super::Firing {
+            trigger: Some(t),
+            unit: Some(unit),
+            event: Some(ev),
+            spell: Some(ctx),
+            ..Default::default()
+        });
+        let res = super::triggers::fire(it, t);
+        it.sched.pop_firing();
+        res?;
+    }
+    for (t, ev, filter) in player_regs {
+        if let Some(f) = filter {
+            it.sched.push_firing(super::Firing {
+                unit: Some(unit), // filter 在触发器外：GetTriggeringTrigger 为 null
+                player: Some(owner),
+                event: Some(ev),
+                spell: Some(ctx),
+                ..Default::default()
+            });
+            let pass = it.call_code(&f, 0);
+            it.sched.pop_firing();
+            if !matches!(pass?, Value::Bool(true)) {
+                continue;
+            }
+        }
+        it.sched.push_firing(super::Firing {
+            trigger: Some(t),
+            unit: Some(unit),
+            player: Some(owner),
+            event: Some(ev),
+            spell: Some(ctx),
+            ..Default::default()
         });
         let res = super::triggers::fire(it, t);
         it.sched.pop_firing();

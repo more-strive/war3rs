@@ -15,8 +15,10 @@
 //! 模块分工：本文件是壳（结构/装载/入口/观测/分发/时间泵）；语句与表达式
 //! 执行在 [`exec`]；计时器轮/触发器表/组力容器等引擎状态在 [`sched`]，
 //! 其 native 实现按域分文件：[`damage`]（UnitDamageTarget + 受击分发）、
+//! [`abilities`]（unit→技能等级记账——DotA buff 系统地基）、
 //! [`timers`]（Timer API 全集）、[`triggers`]
 //! （触发器计时器事件子集）、[`events`]（单位事件族 + 死亡同步触发）、
+//! [`chat`]（玩家聊天注册 + 模式选择指令管道——DotA -ap/-load 面）、
 //! [`groups`]（组容器 + 单位枚举）、[`forces`]（力容器 + GetPlayerId）、
 //! [`hashtable`]（两级键值容器——1.24+ 补丁版 API）、
 //! [`units`]（单位身份表）、[`geometry`]（location/rect 坐标表 + 空间枚举
@@ -26,8 +28,10 @@
 //! 时间模型见 [`sched`] 模块注释：宿主按固定步长泵
 //! [`Interp::advance_clock`]，到期回调按 (到期时刻, 布防序) 触发。
 
+mod abilities;
+mod chat;
 mod damage;
-mod events;
+pub(crate) mod events; // 事件域：SpellCtx/SpellPhase 经 crate 根 re-export，分发对内
 mod exec;
 mod forces;
 mod geometry;
@@ -48,7 +52,7 @@ use sched::{FireKind, Firing, Scheduler};
 use w3jass::{Decl, FuncDecl, GlobalDecl, Program};
 
 use crate::natives::NativeTable;
-use crate::value::{Kind, Value};
+use crate::value::{Handle, Kind, Value};
 
 /// 数组下标上限（1.24+ 越界是运行时错误；下界 0）
 pub const ARRAY_MAX_INDEX: i32 = 8191;
@@ -132,6 +136,8 @@ pub struct Interp<'a> {
     pub(crate) regions: regions::RegionTable,
     /// 两级键值容器（见 hashtable 模块——1.24+ API，补丁版语料）
     pub(crate) hashtables: hashtable::HashTables,
+    /// 聊天注册表（见 chat 模块——模式选择指令管道）
+    pub(crate) chat: chat::ChatTable,
     /// 状态码记账 + 阈值注册表（见 states 模块）
     pub(crate) states: states::StateTable,
     /// 模拟后端桥（见 sim 模块——backend 在场时 CreateUnit 同步落世界）
@@ -165,6 +171,7 @@ impl<'a> Interp<'a> {
             events: events::EventTable::new(),
             regions: regions::RegionTable::new(),
             hashtables: hashtable::HashTables::new(),
+            chat: chat::ChatTable::new(),
             states: states::StateTable::new(),
             sim: sim::SimBridge::new(),
         }
@@ -276,13 +283,7 @@ impl<'a> Interp<'a> {
                     let Some(code) = code else { continue }; // null handler：只走钟不调代码
                     self.sched.push_firing(Firing {
                         timer: Some(timer),
-                        trigger: None,
-                        unit: None,
-                        player: None,
-                        event: None,
-                        region: None,
-                        damage: None,
-                        damage_source: None,
+                        ..Default::default()
                     });
                     let r = self.call_code(&code, 0);
                     self.sched.pop_firing();
@@ -292,12 +293,7 @@ impl<'a> Interp<'a> {
                     self.sched.push_firing(Firing {
                         timer,
                         trigger: Some(trigger),
-                        unit: None,
-                        player: None,
-                        event: None,
-                        region: None,
-                        damage: None,
-                        damage_source: None,
+                        ..Default::default()
                     });
                     let r = triggers::fire(self, trigger);
                     self.sched.pop_firing();
@@ -320,6 +316,27 @@ impl<'a> Interp<'a> {
     /// 游戏时钟（秒）。1.26 无 GetGameTime native，时钟只归宿主读
     pub fn game_time(&self) -> f32 {
         self.sched.clock
+    }
+
+    /// 施法五相位事件分发（宿主施法管线入口——w3sim/桥检测到施法时调）。
+    /// 单位级与玩家单位级双通道（码表见 events::SPELL_PHASE_CODES），
+    /// 注册者动作内 GetSpell* 族 / GetTriggerUnit / GetTriggerEventId 全可见；
+    /// 单位不在表（已移除）= 空转零事件
+    pub fn fire_spell_event(
+        &mut self,
+        unit: Handle,
+        phase: events::SpellPhase,
+        ctx: events::SpellCtx,
+    ) -> Result<(), ExecError> {
+        events::fire_unit_spell(self, unit, phase, ctx)
+    }
+
+    /// 玩家聊天事件分发（宿主聊天管线入口——服务端/桥收到玩家指令时调）。
+    /// 按注册序触发该玩家命中的注册（exact 全等 / 非 exact 前缀）；
+    /// 动作内 GetEventPlayerChatString（实敲全串）/ GetEventPlayerChatStringMatched
+    /// （注册串，官方注释语义）/ GetTriggerPlayer 可见
+    pub fn fire_player_chat(&mut self, player: Handle, message: &str) -> Result<(), ExecError> {
+        chat::fire_player_chat(self, player, message)
     }
 
     pub fn global(&self, name: &str) -> Option<&Value> {
@@ -424,9 +441,10 @@ impl<'a> Interp<'a> {
         }
     }
 
-    /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → 状态域 →
-    /// 组域 → 力域 → hashtable 域 → 模拟桥域（backend 在场时）→ 伤害域 →
-    /// 单位域 → 几何域 → region 域 → 签名注册表（纯/桩）
+    /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → chat 域 →
+    /// 状态域 → 组域 → 力域 → hashtable 域 → 模拟桥域（backend 在场时）→
+    /// 伤害域 → ability 记账域 → 单位域 → 几何域 → region 域 →
+    /// 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
         &mut self,
         name: &str,
@@ -447,6 +465,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = events::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = chat::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }
@@ -471,6 +493,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = damage::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = abilities::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }
