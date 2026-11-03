@@ -1,0 +1,134 @@
+//! 实体类型与数值表 —— 模拟层的"数据定义"部分。
+//!
+//! 与 [`crate::world`]（行为）分文件：M5 起数值表将由 objdata 运行时定义替换、
+//! 字段会大量增加，定义与行为分开演化，互相不拖拽。
+
+use crate::{EntityId, PlayerId};
+
+/// 实体类别
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Ancient,
+    Hero,
+    Melee,
+}
+
+impl Kind {
+    pub fn tag(self) -> u32 {
+        match self {
+            Kind::Ancient => 1,
+            Kind::Hero => 2,
+            Kind::Melee => 3,
+        }
+    }
+}
+
+/// 类别数值表（v0 硬编码；objdata 合并后由运行时定义替换）
+pub struct Def {
+    pub max_hp: u32,
+    /// 每 tick 位移（世界单位）
+    pub speed: f32,
+    pub damage: u32,
+    /// 攻击距离（中心到中心，v0 不算碰撞半径）
+    pub range: f32,
+    /// 攻击间隔（tick）
+    pub cooldown: u32,
+    /// 索敌范围
+    pub aggro: f32,
+    /// 视野半径（w3server 迷雾过滤用）
+    pub vision: f32,
+    /// 真视半径：照出**隐身**敌方单位的圈（0 = 无真视；普通视野照不出隐身）
+    pub true_sight: f32,
+}
+
+pub fn def(kind: Kind) -> Def {
+    match kind {
+        Kind::Ancient => Def {
+            max_hp: 2000,
+            speed: 0.0,
+            damage: 0,
+            range: 0.0,
+            cooldown: 0,
+            aggro: 0.0,
+            vision: 1400.0,
+            // 基地自带真视（对应原版塔防真视）：隐身刺客贴到基地才现形
+            true_sight: 700.0,
+        },
+        Kind::Hero => Def {
+            max_hp: 1500,
+            speed: 15.0, // 300 u/s
+            damage: 70,
+            range: 110.0,
+            cooldown: 35,
+            aggro: 900.0,
+            vision: 1200.0,
+            true_sight: 0.0,
+        },
+        Kind::Melee => Def {
+            max_hp: 550,
+            speed: 11.0, // 220 u/s
+            damage: 45,
+            range: 40.0,
+            cooldown: 30,
+            aggro: 500.0,
+            vision: 800.0,
+            true_sight: 0.0,
+        },
+    }
+}
+
+/// 玩家指令（模拟层用 f32；线上/录像走 w3proto::Order 的 i16 量化，由服务器换算）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Order {
+    Move { unit: EntityId, x: f32, y: f32 },
+    Attack { unit: EntityId, target: EntityId },
+    Stop { unit: EntityId },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApplyError {
+    NoSuchUnit,
+    UnitDead,
+    OutOfBounds,
+}
+
+/// 对局事件（与 w3proto::GameEvent 同形；模拟层不量化）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SimEvent {
+    Damage {
+        source: EntityId,
+        target: EntityId,
+        amount: u32,
+    },
+    Died {
+        unit: EntityId,
+        killer: Option<EntityId>,
+    },
+}
+
+#[derive(Debug, Clone)]
+pub struct Entity {
+    pub id: EntityId,
+    pub kind: Kind,
+    /// 0 = 西队，1 = 东队
+    pub team: u8,
+    /// 控制它的玩家槽位（英雄专有；小兵/古树为 None）
+    pub owner: Option<PlayerId>,
+    pub x: f32,
+    pub y: f32,
+    pub hp: u32,
+    /// 显式移动目标
+    pub goal: Option<(f32, f32)>,
+    /// 当前攻击目标
+    pub attack: Option<EntityId>,
+    /// 攻击冷却剩余 tick
+    pub cooldown: u32,
+    /// 永久隐身（影袭者）：无真视的单位/玩家看不见它；攻击不破隐（v0 简化）
+    pub invisible: bool,
+}
+
+impl Entity {
+    pub fn is_alive(&self) -> bool {
+        self.hp > 0
+    }
+}

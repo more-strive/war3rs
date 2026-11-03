@@ -1,0 +1,260 @@
+//! 迷雾投影 —— 世界 → 下发口径的唯一变换点。
+//!
+//! 可见性判定（队伍视野圈 + 隐身/真视）、残影台账、事件脱敏都在这里；
+//! [`crate::session`] 只做编排，[`crate::audit`] 用独立几何复核这里的输出。
+//!
+//! 可见性 v1.1 语义（队伍共享视野）：
+//! - 己方实体**恒可见**；
+//! - 敌方实体可见 ⇔ 存在己方存活单位与其距离 ≤ 该己方单位的视野半径；
+//! - **可见性以 id 为键**（`BTreeSet<EntityId>`）：tick 开始记账一次，事件按下标对齐的
+//!   掩码已废除——死者会在 `step()` 内被清理，按下标 zip 必然错位（历史 bug：Died
+//!   事件全部被吞）；
+//! - 事件过滤：**一方可见即下发，但不可见一方的 id 一律脱敏为
+//!   [`crate::UNKNOWN_ENTITY`]**（你被雾里的东西打了，该知道自己掉血，但不该知道是谁、
+//!   也不该拿到它的 handle）；双方都不可见的战斗与玩家无关，整条丢弃；
+//! - `Died` 的 `killer` 只在攻击者同样可见时保留，否则置 None（否则等于白送凶手 id）；
+//!
+//! 可见性 v1.2（迷雾残影）：
+//! - 敌方**建筑**走出视野后不下发 `removed`，改发一条 `ghost=true` 的冻结状态——
+//!   原版"迷雾内建筑留最后所见残影"的语义，且这份记忆**由服务器持有**（ARCHITECTURE §5.4）；
+//! - 残影期间任何字段不刷新（刷新即泄漏：等于告诉你雾里建筑现在的状态）；
+//! - 残影终结于"原址再次被照亮"：实体还在 → 实况覆盖；实体已消失 → `removed`
+//!   （雾中被拆掉的建筑会以残影留到你再去照亮那块地——过期情报是特性不是 bug）；
+//! - 单位（英雄/小兵）无残影，走出视野即 `removed`（与原版一致）：
+//!   单位会动，"最后所见"很快失真成误导；建筑不会动，残影才有价值；
+//!
+//! 可见性 v1.3（隐身/真视）：
+//! - 敌方**隐身**单位不吃普通视野圈，只吃己方单位的**真视圈**（`Def.true_sight`，
+//!   v0 只有古树自带 700）：隐身刺客贴脸也看不见，推到基地才被真视照出来；
+//! - 己方隐身单位恒可见（自己的影袭者自己总看得见，且照常给全队提供视野）。
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use w3proto::{quant, EntityId, EntityKind, EntityState, GameEvent};
+use w3sim::{def, Entity, Kind, SimEvent, World};
+
+use crate::UNKNOWN_ENTITY;
+
+fn kind_of(k: Kind) -> EntityKind {
+    match k {
+        Kind::Ancient => EntityKind::Ancient,
+        Kind::Hero => EntityKind::Hero,
+        Kind::Melee => EntityKind::Melee,
+    }
+}
+
+/// 模拟实体 → 线上实体状态（下发口径的唯一投影点；残影由 [`compose_view`] 另行标旗）
+pub(crate) fn state_of(e: &Entity) -> EntityState {
+    EntityState {
+        id: e.id,
+        kind: kind_of(e.kind),
+        team: e.team,
+        x: quant::encode_pos(e.x),
+        y: quant::encode_pos(e.y),
+        hp: e.hp,
+        max_hp: def(e.kind).max_hp,
+        ghost: false,
+    }
+}
+
+/// 队伍视野集合（按 id）：己方恒真；敌方须在某己方存活单位的视野圆内。
+/// **隐身敌方只认真视圈**（`Def.true_sight`）：普通视野照得见它的圈和
+/// 真视圈是两回事——隐身单位站在你眼皮底下也不可见，除非有真视哨兵。
+/// 只收存活己方单位做哨兵——死者不提供视野/真视
+pub(crate) fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
+    // 己方存活单位的位置 + 视野 + 真视（按 id 序收集，纪律同模拟层）
+    let seers: Vec<(f32, f32, f32, f32)> = world
+        .entities
+        .iter()
+        .filter(|e| e.team == team && e.is_alive())
+        .map(|e| (e.x, e.y, def(e.kind).vision, def(e.kind).true_sight))
+        .collect();
+    let mut vis = BTreeSet::new();
+    for e in &world.entities {
+        if !e.is_alive() {
+            continue;
+        }
+        if e.team == team {
+            vis.insert(e.id);
+            continue;
+        }
+        let seen = seers.iter().any(|&(sx, sy, vision, true_sight)| {
+            let (dx, dy) = (e.x - sx, e.y - sy);
+            let d2 = dx * dx + dy * dy;
+            if e.invisible {
+                true_sight > 0.0 && d2 <= true_sight * true_sight // 隐身：只有真视圈照得出来
+            } else {
+                d2 <= vision * vision
+            }
+        });
+        if seen {
+            vis.insert(e.id);
+        }
+    }
+    vis
+}
+
+/// 下发口径：实见实体（`ghost=false`）∪ 隐藏建筑的冻结残影（`ghost=true`）。
+///
+/// 台账里"当前不可见"的条目就是残影；同 id 永远以实见优先（实见先入表，
+/// 残影只补差集）。残影期间状态逐位不变——它就是台账里的那份冻结值
+pub(crate) fn compose_view(
+    world: &World,
+    vis: &BTreeSet<EntityId>,
+    ledger: &BTreeMap<EntityId, EntityState>,
+) -> BTreeMap<EntityId, EntityState> {
+    let mut cur: BTreeMap<EntityId, EntityState> = world
+        .entities
+        .iter()
+        .filter(|e| vis.contains(&e.id))
+        .map(|e| (e.id, state_of(e)))
+        .collect();
+    for (id, seen) in ledger {
+        if !cur.contains_key(id) {
+            let mut ghost = *seen;
+            ghost.ghost = true;
+            cur.insert(*id, ghost);
+        }
+    }
+    cur
+}
+
+/// 刷新一队的"最后所见"台账（残影数据源）。确定性：只做集合运算，无顺序效应。
+///
+/// - 实见（在场且可见）→ 刷新为实况；
+/// - 敌方建筑隐藏 → 保留旧值不动（冻结——这就是"最后所见"的本体）；
+/// - 敌方单位隐藏 → 移除（单位无残影，走出视野即从画面消失）；
+/// - 实体已从世界消失（雾中阵亡被清理）→ 残影保留到**原址再次被照亮**，
+///   照亮即清除：不去看，"那里曾有建筑"的记忆就一直留着。
+pub(crate) fn update_last_seen(
+    world: &World,
+    team: u8,
+    vis: &BTreeSet<EntityId>,
+    ledger: &mut BTreeMap<EntityId, EntityState>,
+) {
+    for e in &world.entities {
+        if e.team == team {
+            continue; // 己方恒可见，不需要残影记忆
+        }
+        if vis.contains(&e.id) {
+            ledger.insert(e.id, state_of(e));
+        } else if e.kind != Kind::Ancient {
+            ledger.remove(&e.id);
+        }
+        // 敌方建筑隐藏：保留冻结旧值（从未实见过则台账里本来就没有它）
+    }
+    ledger.retain(|id, st| world.entity(*id).is_some() || !spot_visible(world, team, st.x, st.y));
+}
+
+/// 某点是否被该队的视野照亮（残影的"原址复查"判定）。
+///
+/// 坐标用残影里存的量化值：与泄漏 oracle 的 [`crate::audit::entity_check`] 同一容差（+1 LSB），
+/// 两边必须一致，否则边界上一边判"已照亮"、一边判"还在雾里"，对不上账
+fn spot_visible(world: &World, team: u8, x: i16, y: i16) -> bool {
+    let (x, y) = (quant::decode_pos(x), quant::decode_pos(y));
+    world.entities.iter().any(|a| {
+        if a.team != team || !a.is_alive() {
+            return false;
+        }
+        let (dx, dy) = (x - a.x, y - a.y);
+        let vis = def(a.kind).vision + 1.0;
+        dx * dx + dy * dy <= vis * vis
+    })
+}
+
+/// 事件过滤：一方可见即下发，不可见一方的 id 脱敏为 [`UNKNOWN_ENTITY`]。
+/// 双方都在雾里的战斗整条丢弃（与玩家无关，不该占用任何字节）
+pub(crate) fn filter_events(events: &[SimEvent], pre: &BTreeSet<EntityId>) -> Vec<GameEvent> {
+    let mut out = Vec::new();
+    for ev in events {
+        match *ev {
+            SimEvent::Damage {
+                source,
+                target,
+                amount,
+            } => {
+                let (s, t) = (pre.contains(&source), pre.contains(&target));
+                if !s && !t {
+                    continue;
+                }
+                out.push(GameEvent::Damage {
+                    source: if s { source } else { UNKNOWN_ENTITY },
+                    target: if t { target } else { UNKNOWN_ENTITY },
+                    amount,
+                });
+            }
+            SimEvent::Died { unit, killer } => {
+                if !pre.contains(&unit) {
+                    continue; // 没见过它生，就不告诉它死
+                }
+                out.push(GameEvent::Died {
+                    unit,
+                    // 凶手不可见 → 置 None：否则等于白送隐藏单位的 id
+                    killer: killer.filter(|k| pre.contains(k)),
+                });
+            }
+        }
+    }
+    out
+}
+
+/// 事件里出现的实体 id（用于泄漏审计）
+pub fn event_ids(ev: &GameEvent) -> Vec<EntityId> {
+    match *ev {
+        GameEvent::Damage { source, target, .. } => vec![source, target],
+        GameEvent::Died { unit, killer } => {
+            let mut v = vec![unit];
+            if let Some(k) = killer {
+                v.push(k);
+            }
+            v
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 事件过滤：不可见一方脱敏，双方都不可见整条丢弃，凶手不可见则置 None
+    #[test]
+    fn event_filter_scrubs_hidden_party() {
+        let pre: BTreeSet<EntityId> = [3u32].into_iter().collect();
+        let evs = vec![
+            // 雾里打我方单位：下发，但攻击者 id 脱敏
+            SimEvent::Damage {
+                source: 99,
+                target: 3,
+                amount: 10,
+            },
+            // 双方都在雾里：与玩家无关，丢弃
+            SimEvent::Damage {
+                source: 98,
+                target: 97,
+                amount: 10,
+            },
+            // 我方单位阵亡、凶手在雾里：保留死亡，凶手置 None
+            SimEvent::Died {
+                unit: 3,
+                killer: Some(99),
+            },
+        ];
+        let out = filter_events(&evs, &pre);
+        assert_eq!(out.len(), 2, "雾中互殴应被丢弃：{out:?}");
+        assert!(matches!(
+            out[0],
+            GameEvent::Damage {
+                source: UNKNOWN_ENTITY,
+                target: 3,
+                amount: 10
+            }
+        ));
+        assert!(matches!(
+            out[1],
+            GameEvent::Died {
+                unit: 3,
+                killer: None
+            }
+        ));
+    }
+}

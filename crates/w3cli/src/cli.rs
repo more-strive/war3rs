@@ -1,0 +1,244 @@
+//! 命令行界面定义（clap）。
+//!
+//! 只放参数结构，不放实现——分发在 `main.rs`，各命令域的实现
+//! 在同名模块（mpq/map/bake/render/...）里。
+
+use clap::{Parser, Subcommand};
+use std::path::PathBuf;
+
+#[derive(Parser)]
+#[command(name = "w3cli", version, about = "war3rs 工具集")]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+#[derive(Subcommand)]
+pub enum Command {
+    /// MPQ 归档检查与读取
+    Mpq {
+        #[command(subcommand)]
+        cmd: MpqCmd,
+    },
+    /// 地图结构化解析（w3i/w3e/wpm）
+    Map {
+        #[command(subcommand)]
+        cmd: MapCmd,
+    },
+    /// 无头对局：自制单路 3v3，机器人打完一局（含迷雾泄漏自检）
+    Sim {
+        /// 对局 tick 上限（20Hz，防挂死）
+        #[arg(long, default_value_t = 60_000)]
+        max_ticks: u32,
+        /// 录像输出路径（写完后立刻读回并重放自校验）
+        #[arg(long)]
+        save_replay: Option<PathBuf>,
+        /// 哈希检查点间隔（tick，0 = 关闭；设 1 可把 bug 钉到单 tick）
+        #[arg(long, default_value_t = w3server::HASH_CHECKPOINT_EVERY)]
+        checkpoint_every: u32,
+    },
+    /// 校验录像：在全新世界上重放，逐检查点比对哈希（分叉即非零退出）
+    Replay {
+        /// 录像文件（.w3r）
+        file: PathBuf,
+    },
+    /// 起服务端：TCP 长度前缀传输，20Hz 推送按迷雾过滤的快照（Ctrl-C 退出）
+    Serve {
+        /// 监听地址
+        #[arg(long, default_value = "127.0.0.1:7777")]
+        addr: String,
+        /// 录像输出目录（对局结束时写 .w3r；不填则不落盘）
+        #[arg(long)]
+        replay_dir: Option<PathBuf>,
+    },
+    /// 真客户端：连上服务器，用只读视图驱动机器人打一局（Bevy 客户端的无头前身）
+    Client {
+        /// 服务器地址
+        #[arg(long, default_value = "127.0.0.1:7777")]
+        addr: String,
+        /// 昵称
+        #[arg(long, default_value = "w3cli")]
+        name: String,
+        /// 只观战不发命令
+        #[arg(long)]
+        watch: bool,
+        /// 最长运行秒数
+        #[arg(long, default_value_t = 120)]
+        seconds: u64,
+    },
+    /// 地形底图烘焙：w3e → PNG（只依赖必需段，保护图也能出图）
+    Bake {
+        /// 地图归档（.w3x/.w3m）
+        archive: PathBuf,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// 每地块像素数（8 → 128×128 的地图得 1024²）
+        #[arg(long, default_value_t = 8)]
+        px_per_tile: u32,
+        /// 游戏安装目录：给出则铺真地形贴图（Terrain.slk + 地形 BLP），
+        /// 缺图的地表自动回退程序配色
+        #[arg(long)]
+        game: Option<PathBuf>,
+    },
+    /// 无头渲染：跑一局并把指定 tick 的画面写成 PNG 序列（无需 GPU/窗口）
+    Render {
+        /// 对局 tick 上限
+        #[arg(long, default_value_t = 600)]
+        ticks: u32,
+        /// 每 N tick 落一帧
+        #[arg(long, default_value_t = 20)]
+        every: u32,
+        /// 输出目录（帧名 frame_0001.png）
+        #[arg(short, long)]
+        out: PathBuf,
+        /// 视角玩家（0..5；决定看得到什么）
+        #[arg(long, default_value_t = 0)]
+        player: u8,
+        #[arg(long, default_value_t = 960)]
+        width: u32,
+        #[arg(long, default_value_t = 540)]
+        height: u32,
+        /// 缩放（像素/世界单位；缺省让整张图入画）
+        #[arg(long)]
+        scale: Option<f32>,
+        /// 游戏安装目录：从 war3.mpq 等抽单位图标做美术（缺省色块）
+        #[arg(long)]
+        art: Option<PathBuf>,
+    },
+    /// 实时观战：连服务器开窗口看对局（需 --features window，先起 serve）
+    #[cfg(feature = "window")]
+    Watch {
+        /// 服务器地址
+        #[arg(long, default_value = "127.0.0.1:7777")]
+        addr: String,
+        /// 昵称
+        #[arg(long, default_value = "w3cli-watch")]
+        name: String,
+        #[arg(long, default_value_t = 1280)]
+        width: u32,
+        #[arg(long, default_value_t = 720)]
+        height: u32,
+        /// 初始缩放（像素/世界单位；缺省 0.5，约 2560 世界单位满屏）
+        #[arg(long)]
+        scale: Option<f32>,
+        /// 无人值守：开窗 N 秒后截图到该路径并退出（验收窗口渲染用）
+        #[arg(long)]
+        shot: Option<PathBuf>,
+        /// 截图前等待的秒数（默认 3：留出连上服务器并跑起来的时间）
+        #[arg(long, default_value_t = 3.0)]
+        shot_after: f32,
+        /// 无人值守演示：自动选中英雄并向东发一条移动命令。
+        /// 没有人在键盘前时用它验证"点击 → 命令 → 服务器 → 画面"整条链路
+        #[arg(long)]
+        demo: bool,
+        /// 游戏安装目录：从 war3.mpq 等抽单位图标做美术（缺省色块）
+        #[arg(long)]
+        art: Option<PathBuf>,
+    },
+    /// 对象数据合并：游戏 SLK 底表 × 地图修改表（需游戏安装目录）
+    Objdata {
+        /// 游戏安装目录（含 war3.mpq 等）
+        #[arg(long)]
+        game: PathBuf,
+        /// 地图归档
+        #[arg(long)]
+        map: PathBuf,
+        /// 对象类别：ability/unit/item/destructable/doodad/buff/upgrade
+        #[arg(long, default_value = "ability")]
+        kind: String,
+        /// 只看这些对象 id（如 Aamk、B005）
+        #[arg(long = "id")]
+        ids: Vec<String>,
+        /// 样例对象数
+        #[arg(long, default_value_t = 8)]
+        top: usize,
+    },
+    /// JASS 脚本检查：解析 .j 文件或地图里的脚本，报诊断/打印统计
+    Jass {
+        /// 脚本文件（.j/.ai）或地图/MPQ 归档（读归档内脚本）
+        path: PathBuf,
+        /// 归档内脚本名（path 是归档时用，默认地图主脚本）
+        #[arg(long, default_value = "war3map.j")]
+        name: String,
+        /// 游戏安装目录：给出则做类型检查（.j 配 common.j+Blizzard.j 前奏，
+        /// .ai 配 common.j+common.ai；缺省只做语法层）
+        #[arg(long)]
+        game: Option<PathBuf>,
+        /// 装载后执行的入口函数（--game 时生效：先全局初始化，再调它；
+        /// 如 InitBlizzardGlobals / war3map.j 的 main）
+        #[arg(long, requires = "game")]
+        run: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum MapCmd {
+    /// 整图装载清单（一次装载全部段并汇总；保护图缺席段如实标注）
+    Load { archive: PathBuf },
+    /// war3map.w3i：地图信息、玩家、势力
+    Info { archive: PathBuf },
+    /// war3map.w3e：地形统计
+    Terrain { archive: PathBuf },
+    /// war3map.wpm：寻路图统计
+    Pathing { archive: PathBuf },
+    /// war3map.doo + units.doo：地图实体统计
+    Objects {
+        archive: PathBuf,
+        #[arg(short, long, default_value_t = 15)]
+        top: usize,
+    },
+    /// war3map.shd：静态阴影统计
+    Shadow { archive: PathBuf },
+    /// war3map.mmp：小地图图标（商店/金矿/出生点）
+    Minimap { archive: PathBuf },
+    /// 渲染俯视图 PNG（地形/水/阴影/禁走/树木/出生点叠加）
+    Render {
+        archive: PathBuf,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// 输出边长（像素）
+        #[arg(short, long, default_value_t = 512)]
+        size: u32,
+    },
+    /// 对象修改表（w3a/w3b/w3d/w3u/w3t…）：自定义对象/字段统计
+    ObjData {
+        archive: PathBuf,
+        /// 归档内文件名
+        #[arg(short, long, default_value = "war3map.w3a")]
+        file: String,
+        #[arg(short, long, default_value_t = 10)]
+        top: usize,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum MpqCmd {
+    /// 显示归档头部信息
+    Info { archive: PathBuf },
+    /// 列出归档内文件（--blocks 按块表原始列出）
+    List {
+        archive: PathBuf,
+        #[arg(long)]
+        blocks: bool,
+    },
+    /// 提取单个文件（缺省 -o 时写 stdout）
+    Extract {
+        archive: PathBuf,
+        name: String,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
+    /// 解包全部文件到目录（默认 <归档名>_unpacked）
+    Unpack {
+        archive: PathBuf,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
+    /// BLP 贴图 → PNG（看一眼 MPQ 里的贴图长什么样）
+    Blp {
+        archive: PathBuf,
+        name: String,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
+}

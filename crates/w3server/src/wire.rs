@@ -1,0 +1,108 @@
+//! 线格式边界 —— 拒绝码与坐标量化换算。
+//!
+//! **服务器是唯一换算点**：协议层（w3proto）只传 i16 量化值，模拟层（w3sim）
+//! 只认 f32 世界坐标，两者之间的转换集中在本文件，量化误差不散落到业务逻辑。
+//! `Reject` 同样只在这里定义：受理期（submit）与生效期（apply）两类拒绝
+//! 在客户端眼里是同一张原因码表。
+
+use w3proto::{EntityId, PlayerId};
+use w3sim::{ApplyError, Order as SimOrder};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reject {
+    /// 不是你的单位（所有权红线：他人英雄/小兵/古树一律拒）
+    NotYourUnit(EntityId),
+    /// 世界里没有这个实体（已阵亡清理 / 无主单位）
+    ///
+    /// 与 [`Reject::NotYourUnit`] 分开的理由：玩家点自己**已阵亡**的英雄时，
+    /// 实体已被清理、所有权无从查起，若笼统报"不是你的单位"，玩家会以为
+    /// 是权限问题去翻设置——实际只是兵已经死了。
+    NoSuchUnit(EntityId),
+    /// 该玩家不在本对局
+    NoSuchPlayer(PlayerId),
+    /// 命令序号不递增（重复投递/乱序/重放注入）：整批丢弃
+    StaleSeq { got: u64, last: u64 },
+    /// 该玩家本 tick 命令配额已满（刷包防护）
+    OrderBudget { cap: usize },
+    /// 攻击目标当前不可见（隐身 / 雾外 / 残影 / 已不存在）。
+    ///
+    /// 反探测关键：**这些情形共用一个码**。若"不存在"与"隐身"分码下发，
+    /// 改包客户端扫一遍 id 空间就能绘出全图隐身单位的位置——
+    /// 拒绝原因本身就是情报，这里是泄漏面而不只是 UX
+    UnseenTarget(EntityId),
+}
+
+impl std::fmt::Display for Reject {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Reject::NotYourUnit(id) => write!(f, "单位 {id} 不属于你"),
+            Reject::NoSuchUnit(id) => write!(f, "单位 {id} 不存在（可能已阵亡）"),
+            Reject::NoSuchPlayer(p) => write!(f, "玩家 {p} 不在对局中"),
+            Reject::StaleSeq { got, last } => {
+                write!(f, "命令序号过期：收到 {got}，该玩家已接受 {last}")
+            }
+            Reject::OrderBudget { cap } => {
+                write!(f, "本 tick 命令配额已满（每 tick 上限 {cap} 条）")
+            }
+            Reject::UnseenTarget(id) => write!(f, "目标 {id} 不可见（隐身或雾外）"),
+        }
+    }
+}
+
+impl Reject {
+    /// 线上原因码（下行 [`w3proto::ServerMsg::Rejected`] 用）。
+    ///
+    /// 刻意丢掉具体 id：客户端知道自己刚点了谁，回显 id 只是把上行数据
+    /// 原样送回，白占带宽；出问题时服务端日志里有完整版本。
+    pub fn code(&self) -> w3proto::RejectCode {
+        use w3proto::RejectCode as C;
+        match self {
+            Reject::NotYourUnit(_) => C::NotYourUnit,
+            Reject::NoSuchUnit(_) => C::NoSuchUnit,
+            Reject::NoSuchPlayer(_) => C::NotInMatch,
+            Reject::StaleSeq { .. } => C::StaleSeq,
+            Reject::OrderBudget { .. } => C::Budget,
+            Reject::UnseenTarget(_) => C::UnseenTarget,
+        }
+    }
+}
+
+/// 生效期错误 → 线上原因码。分开写是因为两类拒绝的触发点不同：
+/// `Reject` 在**受理**时判（越权/序号/配额），`ApplyError` 在**执行**时判
+/// （单位已死/目标越界），但发给客户端的只有同一张表。
+pub fn apply_error_code(e: ApplyError) -> w3proto::RejectCode {
+    use w3proto::RejectCode as C;
+    match e {
+        ApplyError::NoSuchUnit => C::NoSuchUnit,
+        ApplyError::UnitDead => C::UnitDead,
+        ApplyError::OutOfBounds => C::OutOfBounds,
+    }
+}
+
+/// 线上指令（i16 量化坐标）→ 模拟指令（f32 世界单位）
+pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
+    use w3proto::quant;
+    match *o {
+        w3proto::Order::Move { unit, x, y } => SimOrder::Move {
+            unit,
+            x: quant::decode_pos(x),
+            y: quant::decode_pos(y),
+        },
+        w3proto::Order::Attack { unit, target } => SimOrder::Attack { unit, target },
+        w3proto::Order::Stop { unit } => SimOrder::Stop { unit },
+    }
+}
+
+/// 模拟指令 → 线上指令（录像回放、测试与未来观战流用）
+pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
+    use w3proto::quant;
+    match *o {
+        SimOrder::Move { unit, x, y } => w3proto::Order::Move {
+            unit,
+            x: quant::encode_pos(x),
+            y: quant::encode_pos(y),
+        },
+        SimOrder::Attack { unit, target } => w3proto::Order::Attack { unit, target },
+        SimOrder::Stop { unit } => w3proto::Order::Stop { unit },
+    }
+}

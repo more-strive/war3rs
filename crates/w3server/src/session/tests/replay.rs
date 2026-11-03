@@ -1,0 +1,105 @@
+//! 录像语义：完整对局导出 → 落盘 → 读回 → 精确复现；半份录像拒出；
+//! 篡改世界必须被回放抓到（这两个测试直接动 Match 的私有字段，
+//! 所以放在 session 的子模块里）。
+
+use super::*;
+use crate::HASH_CHECKPOINT_EVERY;
+
+/// ★ 录像的验收：一局打完 → 落盘 → 读回 → 在全新世界上重放，终局哈希必须一致
+#[test]
+fn replay_reproduces_the_whole_match() {
+    let m = super::play_to_end(4_000);
+    assert!(m.world().winner.is_some(), "测试前提：应分出胜负");
+    let doc = m.replay_doc().expect("完整对局应能导出录像");
+    assert!(!doc.records.is_empty());
+
+    let dir = std::env::temp_dir();
+    let path = dir.join(format!("w3server-replay-{}.w3r", std::process::id()));
+    doc.save(&path).expect("落盘");
+    let back = w3replay::Replay::open(&path).expect("读回");
+    std::fs::remove_file(&path).ok();
+
+    let pb = back.play().expect("回放必须精确复现");
+    assert_eq!(pb.final_hash, m.world().hash(), "终局哈希必须一致");
+    assert_eq!(pb.winner, m.world().winner);
+    assert_eq!(pb.orders as usize, m.replay().len());
+    assert!(
+        pb.checkpoints > 10,
+        "应有成规模的检查点，实际 {}",
+        pb.checkpoints
+    );
+}
+
+/// 对局没打完就不该有录像：半份录像会被误当成完整对局复现
+#[test]
+fn replay_unavailable_until_match_ends() {
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    for _ in 0..50 {
+        m.tick();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+    }
+    assert!(m.replay_doc().is_none(), "无终局就不导出");
+}
+
+/// world_mut 是"绕过一切校验改世界"的逃生口 —— 用了它，录像与世界的对应关系就断了。
+/// 这里把这条代价钉成测试：回放必须报分叉，而不是默默跑完
+#[test]
+fn tampering_world_breaks_the_replay() {
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    for _ in 0..30 {
+        m.tick();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+    }
+    // 空降英雄：直接影响后续所有检查点
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == 3)
+        .unwrap()
+        .x = 1800.0;
+    for _ in 0..40 {
+        m.tick();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+    }
+    // 强行伪造一个终局，好让 replay_doc 肯导出
+    m.recorded_end = Some((m.world().tick, Some(0), m.world().hash()));
+    let doc = m.replay_doc().expect("伪造终局后可以导出");
+    match doc.play() {
+        Err(w3replay::ReplayError::Diverged { tick, .. }) => {
+            assert!(
+                tick >= HASH_CHECKPOINT_EVERY,
+                "分叉应落在篡改之后的检查点，实际 {tick}"
+            );
+        }
+        other => panic!("篡改过世界，回放不该通过，实际 {other:?}"),
+    }
+}
+
+/// 检查点可以关（省 CPU），但关了之后的录像不能冒充"可校验"
+#[test]
+fn checkpoints_can_be_disabled() {
+    let mut m = Match::new_3v3();
+    m.set_hash_checkpoints(0);
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    for _ in 0..25 {
+        m.tick();
+        for p in 0..6u8 {
+            m.drain(p);
+        }
+    }
+    assert!(m.checkpoints.is_empty(), "关掉后不再累积检查点");
+}
