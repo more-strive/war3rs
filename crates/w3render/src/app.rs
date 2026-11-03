@@ -635,6 +635,7 @@ fn kind_name(k: w3proto::EntityKind) -> &'static str {
         w3proto::EntityKind::Ancient => "ancient",
         w3proto::EntityKind::Hero => "hero",
         w3proto::EntityKind::Melee => "melee",
+        w3proto::EntityKind::Script => "script",
     }
 }
 

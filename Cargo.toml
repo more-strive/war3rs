@@ -13,6 +13,7 @@ members = [
     "crates/w3render",
     "crates/w3jass",
     "crates/w3jassvm",
+    "crates/w3bridge",
     "crates/w3cli",
 ]
 

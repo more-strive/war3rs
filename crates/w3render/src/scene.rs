@@ -30,6 +30,8 @@ fn world_size(kind: EntityKind) -> f32 {
         EntityKind::Ancient => 150.0,
         EntityKind::Hero => 96.0,
         EntityKind::Melee => 64.0,
+        // 桥接摆件：中立杂兵/建筑观感，最小圈
+        EntityKind::Script => 48.0,
     }
 }
 

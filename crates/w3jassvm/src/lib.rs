@@ -21,6 +21,7 @@ pub mod interp;
 pub mod natives;
 pub mod value;
 
+pub use interp::sim::SimBackend;
 pub use interp::{ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX, DEFAULT_FUEL};
 pub use natives::NativeTable;
 pub use value::{Handle, Kind, Value, PLAYER_BASE};

@@ -108,6 +108,7 @@ fn dump_view(view: &ClientView) {
             EntityKind::Ancient => "古树",
             EntityKind::Hero => "英雄",
             EntityKind::Melee => "小兵",
+            EntityKind::Script => "摆件",
         };
         *counts.entry((e.team, k)).or_insert(0usize) += 1;
     }

@@ -312,3 +312,72 @@ fn dota_war3map_j_full_pipeline() {
     // main 完成 = 4742 函数 / 240 CreateUnit 量级（原生桩值下不炸即引擎域语义成立）
     assert!(it.fuel_remaining() > 0);
 }
+
+/// 桥接 e2e（M5 起步）：同一条装载链，但 VM 挂上 w3bridge backend——
+/// config/main 期间的 CreateUnit 同步落 w3sim 世界（v0 一律 Script 摆件）。
+/// 断言：main 后世界实体 = 桥接记账数（真图 240 预置单位量级）；
+/// 时间泵推进 60 游戏秒不炸（真·周期出兵需模式选择指令族，后续刀）
+#[test]
+fn dota_scripted_game_bridge() {
+    let Some(arc) = open_map() else {
+        eprintln!("跳过：缺少 {}", MAP);
+        return;
+    };
+    let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
+    let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let war3 = match w3mpq::Archive::open(game.join("war3.mpq")) {
+        Ok(a) => a,
+        Err(_) => {
+            eprintln!("跳过桥接 e2e：缺少游戏目录");
+            return;
+        }
+    };
+    let read_effective = |name: &str| -> Option<Vec<u8>> {
+        for m in ["War3Patch.mpq", "war3xlocal.mpq", "war3x.mpq"] {
+            if let Ok(a) = w3mpq::Archive::open(game.join(m)) {
+                if let Ok(d) = a.read(name) {
+                    return Some(d);
+                }
+            }
+        }
+        war3.read(name).ok()
+    };
+    let mut unit = Vec::new();
+    for pn in ["Scripts\\common.j", "Scripts\\Blizzard.j"] {
+        let d = read_effective(pn).expect("读前奏");
+        unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("前奏语法"));
+    }
+    unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("真图语法"));
+
+    // 空世界（脚本驱动内容）+ backend 在位状态下跑入口
+    let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let mut vm = w3jassvm::Interp::with_fuel(2_000_000_000);
+    vm.load(&unit);
+    vm.init_globals().expect("全局初始化");
+    let mut g = w3bridge::ScriptedGame::new(vm, world);
+    g.call("config").expect("执行 config");
+    g.call("main").expect("执行 main");
+
+    // main 的 240 CreateUnit 全部落世界（v0 摆件；数量与装载序确定）
+    let bridged = g.vm().sim_bridged_units();
+    assert!(bridged >= 200, "预置单位量级异常: {bridged}");
+    assert!(bridged <= 300, "预置单位量级异常: {bridged}");
+
+    // 时间泵 60 游戏秒（1200 tick）。真图后台地形扫描会撞**已知桩值边界**：
+    // IsPointBlighted/GetTerrainType 零值桩 → 扫描把全图都算非荒地 →
+    // 脚本第 32783 行 SL[ML] 溢出 JASS 数组上限 8192（真引擎有地形数据不溢）。
+    // 泵到边界为止（BadIndex 白名单）；terrain native 接 w3map 真数据后
+    // 本断言自然变为全 1200 泵通过
+    let mut pumped = 0u32;
+    for _ in 0..1200 {
+        match g.step() {
+            Ok(()) => pumped += 1,
+            Err(e) if matches!(e.kind, w3jassvm::ExecErrorKind::BadIndex(_)) => break,
+            Err(e) => panic!("泵推进意外错误: {e:?}"),
+        }
+    }
+    assert!(pumped >= 1, "至少应推进 1 tick，实际 {pumped}");
+    // 未选模式不应追加出兵（边界前后皆然）
+    assert_eq!(g.vm().sim_bridged_units(), bridged, "未选模式不应追加出兵");
+}

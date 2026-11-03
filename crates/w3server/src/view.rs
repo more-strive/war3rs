@@ -40,6 +40,7 @@ fn kind_of(k: Kind) -> EntityKind {
         Kind::Ancient => EntityKind::Ancient,
         Kind::Hero => EntityKind::Hero,
         Kind::Melee => EntityKind::Melee,
+        Kind::Script => EntityKind::Script,
     }
 }
 

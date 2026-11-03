@@ -52,6 +52,8 @@ pub enum EntityKind {
     Ancient,
     Hero,
     Melee,
+    /// JASS CreateUnit 落世界的摆件（桥接 v0）：不动不打，占位进快照
+    Script,
 }
 
 impl EntityKind {
@@ -60,6 +62,7 @@ impl EntityKind {
             EntityKind::Ancient => 1,
             EntityKind::Hero => 2,
             EntityKind::Melee => 3,
+            EntityKind::Script => 4,
         }
     }
     fn from_tag(t: u8) -> Option<Self> {
@@ -67,6 +70,7 @@ impl EntityKind {
             1 => EntityKind::Ancient,
             2 => EntityKind::Hero,
             3 => EntityKind::Melee,
+            4 => EntityKind::Script,
             _ => return None,
         })
     }

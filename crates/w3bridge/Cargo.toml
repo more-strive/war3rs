@@ -1,0 +1,15 @@
+[package]
+name = "w3bridge"
+version.workspace = true
+edition.workspace = true
+description = "VM↔模拟桥：脚本驱动的对局（JASS CreateUnit 落 w3sim 世界，时间泵推进）"
+
+[lints]
+workspace = true
+
+[dependencies]
+w3jassvm = { path = "../w3jassvm" }
+w3sim = { path = "../w3sim" }
+
+[dev-dependencies]
+w3jass = { path = "../w3jass" }

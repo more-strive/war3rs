@@ -30,6 +30,7 @@ mod geometry;
 mod groups;
 mod regions;
 mod sched;
+pub(crate) mod sim; // 桥接域：SimBackend 契约经 crate 根 re-export，分派对内
 mod timers;
 mod triggers;
 mod units;
@@ -123,6 +124,8 @@ pub struct Interp<'a> {
     pub(crate) events: events::EventTable,
     /// region 容器与 enter/leave 注册表（见 regions 模块）
     pub(crate) regions: regions::RegionTable,
+    /// 模拟后端桥（见 sim 模块——backend 在场时 CreateUnit 同步落世界）
+    pub(crate) sim: sim::SimBridge,
 }
 
 impl Default for Interp<'_> {
@@ -151,6 +154,7 @@ impl<'a> Interp<'a> {
             geom: geometry::Geometry::new(),
             events: events::EventTable::new(),
             regions: regions::RegionTable::new(),
+            sim: sim::SimBridge::new(),
         }
     }
 
@@ -223,6 +227,31 @@ impl<'a> Interp<'a> {
                 kind: ExecErrorKind::UnknownFunction(code.to_string()),
             }),
         }
+    }
+
+    /// 注入模拟后端（桥接 crate 用）。在场后 CreateUnit 先落世界再进单位表，
+    /// 并建立句柄↔世界 id 双向映射（见 sim 模块）
+    pub fn set_sim_backend(&mut self, backend: Box<dyn sim::SimBackend>) {
+        self.sim.backend = Some(backend);
+    }
+
+    /// 借出后端驱动世界（take/put 防 Interp 与 backend 互借）。None = 未注入。
+    /// 注意：闭包内**不要**再进 VM——backend 已被借出，期间 CreateUnit
+    /// 会直通 units 域独立行为（不落世界）。宿主泵序应是先 advance_clock
+    /// 再本方法（见 w3bridge 的 ScriptedGame::step）
+    pub fn with_sim_backend<R>(
+        &mut self,
+        f: impl FnOnce(&mut dyn sim::SimBackend) -> R,
+    ) -> Option<R> {
+        let mut backend = self.sim.backend.take()?;
+        let r = f(backend.as_mut());
+        self.sim.backend = Some(backend);
+        Some(r)
+    }
+
+    /// 已桥接（世界侧有映射）的单位数——e2e 断言 VM↔世界落表一致用
+    pub fn sim_bridged_units(&self) -> usize {
+        self.sim.world_of.len()
     }
 
     /// 推进游戏时钟并执行到期回调（宿主每 tick 调一次；dt 必须固定步长，
@@ -370,8 +399,9 @@ impl<'a> Interp<'a> {
         }
     }
 
-    /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → 组域 → 力域 →
-    /// 单位域 → 几何域 → region 域 → 签名注册表（纯/桩）
+    /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → 状态域 →
+    /// 组域 → 力域 → 模拟桥域（backend 在场时）→ 单位域 → 几何域 →
+    /// region 域 → 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
         &mut self,
         name: &str,
@@ -400,6 +430,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = forces::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = sim::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

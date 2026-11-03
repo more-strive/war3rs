@@ -28,6 +28,7 @@ w3net = { path = "../w3net" }
 w3render = { path = "../w3render" }
 w3jass = { path = "../w3jass" }
 w3jassvm = { path = "../w3jassvm" }
+w3bridge = { path = "../w3bridge" }
 clap = { version = "4", features = ["derive"] }
 png = "0.17"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "macros"] }
