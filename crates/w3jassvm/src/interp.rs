@@ -375,6 +375,14 @@ impl<'a> Interp<'a> {
         chat::fire_player_chat(self, player, message)
     }
 
+    /// 设置规范视点槽（ADR-0009）：此后 GetLocalPlayer 返回该槽玩家。
+    /// 视点槽是**初始化参数**而非运行态（同 RNG 种子纪律）——不进逐
+    /// tick 世界哈希，换视点 = 换初始化参数的另一次规范执行；
+    /// 越界钳到末位有效槽（15）。DotA 泵建议槽 1（WO，令宿主同步门点火）
+    pub fn set_local_player(&mut self, slot: usize) {
+        self.players.set_local(slot);
+    }
+
     pub fn global(&self, name: &str) -> Option<&Value> {
         self.globals.get(name)
     }

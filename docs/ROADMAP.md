@@ -122,7 +122,7 @@ GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
 | 2.3 命令上下文族 | Issue*×286 + IssuedOrderId×62 | 需 sim 命令管线协同（跨 VM/桥/sim 三层）；「脚本驱动」→「可玩」的桥 | 未始 |
 | 2.4 英雄属性族 | GetHeroLevel×1832 + Str/Agi/Int/XP/技能点 | ✅ **2.4a 记账面已落地**（2026-11-03，第二十六刀）：`interp/hero.rs` 13 native（patch_common.j:1484-1506）——三属性读写（permanent/includeBonuses 无 buff 层直通）、XP 门槛双向重算（标准对战表 100/…/4500@10/30000@25，封顶 25）、SuspendHeroXP 只门 Add（Set 旁路）、UnitStripHeroLevel 归门槛剥级、技能点增减拒负、GetHeroProperName 暂空串；**不做英雄性门控**（2.7 实证 DotA 自定义 rawcode 分类位全 false）、纯读也建档（出生 level 1）。测试 5 lib + corpus 探针全绿。**后续半边**：成长喂数（objdata 英雄基值）、击杀 XP 管线（sim，3.5）、ReviveHero（3.5）、门槛表换地图 gameplay constants（objdata Misc 接线，换表只动 XP_THRESHOLD） | ✅ 2.4a 完成（3.5 依赖面就绪） |
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |
-| 2.6 玩家槽位真值 | GetPlayerSlotState 等 | 需 w3server 会话协同；消除 WO 兜底 Player(1) 绕行 | 未始 |
+| 2.6 玩家槽位真值 | GetPlayerSlotState 等 | 需 w3server 会话协同；消除 WO 兜底 Player(1) 绕行。VM 侧视点槽已备（第二十八刀 `set_local_player`，ADR-0009）——2.6 落地时由会话槽推导其值 | 未始 |
 | 2.7 分类域（过滤上下文） | GetFilterUnit×8902 + IsUnitType×497 | ✅ **已落地**（2026-11-03，第二十一刀）：EnumCtx 过滤上下文 + ConvertUnitType 常量族 + IsUnitType 谓词；分类位三源见现状快照。覆盖率 52.6%→52.8% | ✅ 完成 |
 
 **覆盖率基线副产物**（`w3cli coverage` 6.83d 首报，2026-11-03，改第二批排刀序的实证）：
@@ -144,11 +144,21 @@ GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
 加权 **93.5%**（桩调用 22.9 万→3.1 万、真名 133、桩名 126）——首批基线的
 「Multiboard 占桩调用八成」实锤。剩余桩面降一档：GetLocalPlayer ×16224
 （灰区已定界：**ADR-0009 规范视点槽**，2026-11-03——war3map.j 319 处普查
-全在 UI 面 + 43 处宿主同步门，零模拟态喂入；native 实现刀已解锁，等
-interp.rs 壳缝空闲）、UnitInventorySize ×4840（3.4 物品域的最大单点）、
+全在 UI 面 + 43 处宿主同步门，零模拟态喂入；native 实现刀已落地，见
+第二十八刀复报）、UnitInventorySize ×4840（3.4 物品域的最大单点）、
 GetPlayerId ×4641（2.6）、GetHeroLevel ×1990（2.4）、LeaderboardDisplay
 ×1670（姊妹记账刀，四号窗口在途）。jassvm 域刀线自此以**语义刀**为主
 （数字墙已拆）。
+
+**第二十八刀后复报**（2026-11-03，ADR-0009 落地）：GetLocalPlayer 出册
+（`interp/players.rs` 小臂 + `Interp::set_local_player` 宿主 API；规范视点槽
+默认 0、越界钳 15、初始化参数不进 tick 哈希；未注入时行为 = 旧桩保真）。
+桩时代恒 Player(0) 令宿主同步门（==WO）永不点火——×16224 调用全走错支，
+此为语义修正而非记账。**桥侧 `with_local_player` 透传与 DotA 泵槽 1 是
+5 行后续**（w3bridge 已被 2.3 认领，随其刀顺带）。覆盖率数字复报由
+④（objdata 线）顺带跑——leaderboard（第二十五刀）+ 本刀 + hero（第二十六刀）
+三刀增量合报。剩余桩面头名易主：UnitInventorySize ×4840（3.4）、
+GetPlayerId ×4641（2.6）、Issue* 族（2.3 在途）。
 
 ## 第三批：M5 ★DotA 可玩（最重的主体工程）
 

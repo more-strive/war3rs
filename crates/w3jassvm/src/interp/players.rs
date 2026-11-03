@@ -8,6 +8,13 @@
 //! `SetPlayerState(GOLD, 4375/人数)`（war3map.j:8438），对局判据半数是
 //! IsUnitEnemy/Ally。
 //!
+//! 第二十七刀（ADR-0009 落地）：GetLocalPlayer **规范视点槽**——单份规范
+//! VM 里它返回宿主注入的固定槽（`Interp::set_local_player`，默认 0，越界
+//! 钳 15），是初始化参数而非运行态：不进逐 tick 世界哈希（同 RNG 种子
+//! 纪律），换视点 = 换初始化参数的另一次规范执行。普查实证 war3map.j
+//! 319 处用法全在 UI 面 + 43 处宿主同步门（==WO），零模拟态喂入——定界
+//! 全文见 docs/adr/0009。
+//!
 //! 语义锁（语料实证，patch_common.j）：
 //! - 四个 Convert 族签名：ConvertPlayerState(:104)/ConvertAllianceType(:100)/
 //!   ConvertPlayerColor(:127)/ConvertPlayerSlotState(:128)——玩家域常量
@@ -65,6 +72,9 @@ pub(crate) struct PlayerTable {
     slots: Vec<PlayerSlot>,
     /// [source][target][alliance 码] 有向旗标，默认全 false
     alliances: Vec<[[bool; ALLIANCE_CODES]; PLAYERS]>,
+    /// 规范视点槽（ADR-0009）：GetLocalPlayer 的答案——初始化参数，
+    /// 不进逐 tick 世界哈希（同 RNG 种子纪律）
+    local: usize,
     /// Convert 族 memo：码→柄（同码同柄，== 惯用法）与反查柄→码
     state_h: HashMap<i32, u32>,
     state_c: HashMap<u32, i32>,
@@ -90,6 +100,7 @@ impl PlayerTable {
         Self {
             slots,
             alliances: vec![[[false; ALLIANCE_CODES]; PLAYERS]; PLAYERS],
+            local: 0,
             state_h: HashMap::new(),
             state_c: HashMap::new(),
             alliance_h: HashMap::new(),
@@ -98,6 +109,11 @@ impl PlayerTable {
             color_c: HashMap::new(),
             slot_h: HashMap::new(),
         }
+    }
+
+    /// 宿主注入规范视点槽（ADR-0009）：越界钳到末位有效槽
+    pub(crate) fn set_local(&mut self, slot: usize) {
+        self.local = slot.min(PLAYERS - 1);
     }
 
     /// 槽号（越界/非玩家柄 → None）
@@ -268,6 +284,8 @@ pub(crate) fn native(
                 .is_none_or(|un| !it.players.is_ally(un.owner, p)),
             _ => true,
         })),
+        // —— 视点（ADR-0009 规范视点槽：宿主注入、默认槽 0、稳定柄）——
+        "GetLocalPlayer" => r(Value::Handle(Handle(PLAYER_BASE + it.players.local as u32))),
         // —— 队伍 / 颜色 / 名字 / 槽位 ——
         "GetPlayerTeam" => r(Value::Int(
             handle(0)

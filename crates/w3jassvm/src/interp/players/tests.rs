@@ -26,6 +26,8 @@ native SetPlayerName takes player whichPlayer, string name returns nothing
 native SetPlayerAbilityAvailable takes player whichPlayer, integer abilid, boolean avail returns nothing
 constant native GetOwningPlayer takes unit whichUnit returns player
 native Player takes integer number returns player
+constant native GetLocalPlayer takes nothing returns player
+native GetRandomInt takes integer low, integer high returns integer
 native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
 ";
 
@@ -221,4 +223,103 @@ endfunction",
     assert_eq!(int(&it, "weird_read"), 0, "越界码读 0");
     assert_eq!(int(&it, "null_read"), 0, "null 玩家读 0");
     assert!(!flag(&it, "null_ally"), "null 玩家关系判据 false");
+}
+
+// ———— 第二十七刀：GetLocalPlayer 规范视点槽（ADR-0009） ————
+
+/// 默认视点 = Player(0)；桩时代恒 Player(0) 的行为在未注入时保持不变
+#[test]
+fn local_player_defaults_to_slot_zero() {
+    let it = load(
+        "
+globals
+boolean is_p0 = false
+boolean is_p1 = true
+endglobals
+function main takes nothing returns nothing
+    set is_p0 = GetLocalPlayer() == Player(0)
+    set is_p1 = GetLocalPlayer() == Player(1)
+endfunction",
+    );
+    assert!(flag(&it, "is_p0"), "默认视点槽 0");
+    assert!(!flag(&it, "is_p1"), "未注入时非 0 槽不命中");
+}
+
+/// 宿主切换视点：==Player(N) 惯用法成立；宿主同步门形状（门内记账）
+/// 随视点点火/静默；同一 VM 生命周期内可再换
+#[test]
+fn local_player_switches_by_host() {
+    let mut it = load(
+        "
+globals
+boolean is_p3 = false
+integer fires = 0
+endglobals
+function probe takes nothing returns nothing
+    set is_p3 = GetLocalPlayer() == Player(3)
+    if GetLocalPlayer() == Player(3) then
+        set fires = fires + 1
+    endif
+endfunction
+function main takes nothing returns nothing
+endfunction",
+    );
+    it.set_local_player(3);
+    it.call("probe").expect("probe");
+    assert!(flag(&it, "is_p3"), "注入槽 3 后 ==Player(3) 成立");
+    assert_eq!(int(&it, "fires"), 1, "宿主同步门形状：门内分支点火");
+    it.set_local_player(0);
+    it.call("probe").expect("probe 二跑");
+    assert!(!flag(&it, "is_p3"), "换回槽 0 后不命中");
+    assert_eq!(int(&it, "fires"), 1, "非视点门静默（计数不再增长）");
+}
+
+/// 越界钳位：999 → 末位有效槽 15
+#[test]
+fn local_player_clamps_to_valid_slots() {
+    let mut it = load(
+        "
+globals
+boolean is_p15 = false
+endglobals
+function probe takes nothing returns nothing
+    set is_p15 = GetLocalPlayer() == Player(15)
+endfunction
+function main takes nothing returns nothing
+endfunction",
+    );
+    it.set_local_player(999);
+    it.call("probe").expect("probe");
+    assert!(flag(&it, "is_p15"), "越界槽钳到 15");
+}
+
+/// 确定性：视点槽是初始化参数——同配置双跑逐值相同（混入 RNG 证明
+/// 视点不扰动种子流）
+#[test]
+fn local_player_deterministic_double_run() {
+    let src = "
+globals
+integer mark = 0
+endglobals
+function probe takes nothing returns nothing
+    if GetLocalPlayer() == Player(1) then
+        set mark = mark * 10 + 1
+    else
+        set mark = mark * 10 + 2
+    endif
+    set mark = mark * 10 + GetRandomInt(0, 9)
+endfunction
+function main takes nothing returns nothing
+endfunction";
+    let mut a = load(src);
+    a.set_local_player(1);
+    a.call("probe").expect("probe a");
+    let mut b = load(src);
+    b.set_local_player(1);
+    b.call("probe").expect("probe b");
+    assert_eq!(
+        a.global("mark"),
+        b.global("mark"),
+        "同视点同种子 → 逐值相同"
+    );
 }

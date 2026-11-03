@@ -1234,10 +1234,7 @@ endfunction
         Some(&Value::Bool(false)),
         "裸建不显示（CreateLeaderboardBJ 显式 Display 实证）"
     );
-    assert_eq!(
-        it.global("label"),
-        Some(&Value::Str("DotA Ranking".into()))
-    );
+    assert_eq!(it.global("label"), Some(&Value::Str("DotA Ranking".into())));
     assert_eq!(it.global("count3"), Some(&Value::Int(3)));
     assert_eq!(it.global("has1"), Some(&Value::Bool(true)));
     assert_eq!(
@@ -1339,15 +1336,99 @@ endfunction
         "SetHeroXP 旁路 Suspend（假设档）"
     );
     assert_eq!(it.global("stripped"), Some(&Value::Bool(true)));
-    assert_eq!(
-        it.global("lvl4"),
-        Some(&Value::Int(4)),
-        "级 6 剥 2 → 4"
-    );
-    assert_eq!(
-        it.global("xp4"),
-        Some(&Value::Int(600)),
-        "XP 归到级 4 门槛"
-    );
+    assert_eq!(it.global("lvl4"), Some(&Value::Int(4)), "级 6 剥 2 → 4");
+    assert_eq!(it.global("xp4"), Some(&Value::Int(600)), "XP 归到级 4 门槛");
     assert_eq!(it.global("sp"), Some(&Value::Int(2)));
+}
+
+/// 第二十七刀探针（ADR-0009 落地）：真 common.j 签名的 GetLocalPlayer
+/// 规范视点槽——DotA 普查的三大形状：音效/UI 门（== 某玩家）、宿主
+/// 同步门（==WO=Player(1)，普查 ×43 全此形状）、本地槽写入（每端只写
+/// 自己的数组槽，槽号经 Player(i) 扫描——GetPlayerId 尚为 2.6 桩不引）。
+/// 桩时代恒 Player(0)：宿主门永不点火、UI 门走错支 → ×16224 全歪
+#[test]
+fn common_local_player_view_slot_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+integer default_slot = -1
+boolean gate_wo = false
+boolean gate_p0 = true
+integer host_pushes = 0
+integer local_writes = -1
+boolean own_sound = false
+endglobals
+function ProbeDefault takes nothing returns nothing
+    if GetLocalPlayer() == Player(0) then
+        set default_slot = 0
+    endif
+    if GetLocalPlayer() == Player(1) then
+        set default_slot = 1
+    endif
+endfunction
+function ProbeView takes nothing returns nothing
+    local integer me = -1
+    local integer i = 0
+    // 宿主同步门（war3map.j 普查 ×43 全此形状）：WO=Player(1) 门内推值
+    if GetLocalPlayer() == Player(1) then
+        set gate_wo = true
+        set host_pushes = host_pushes + 1
+    endif
+    set gate_p0 = GetLocalPlayer() == Player(0)
+    // 本地槽写入惯用法：先认自己的槽号，再只写自己的槽
+    loop
+        exitwhen i >= 16
+        if GetLocalPlayer() == Player(i) then
+            set me = i
+        endif
+        set i = i + 1
+    endloop
+    set local_writes = me
+    // 音效门形状（普查主力类）：视点 == 某指定玩家
+    if GetLocalPlayer() == Player(1) then
+        set own_sound = true
+    endif
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeDefault").expect("ProbeDefault");
+    assert_eq!(
+        it.global("default_slot"),
+        Some(&Value::Int(0)),
+        "未注入时默认视点槽 0（桩行为保真）"
+    );
+    it.set_local_player(1);
+    it.call("ProbeView").expect("ProbeView");
+    assert_eq!(
+        it.global("gate_wo"),
+        Some(&Value::Bool(true)),
+        "宿主同步门点火（==WO=Player(1)）"
+    );
+    assert_eq!(
+        it.global("gate_p0"),
+        Some(&Value::Bool(false)),
+        "非视点门静默"
+    );
+    assert_eq!(
+        it.global("host_pushes"),
+        Some(&Value::Int(1)),
+        "门内记账恰好一次"
+    );
+    assert_eq!(
+        it.global("local_writes"),
+        Some(&Value::Int(1)),
+        "本地槽写入 = 视点槽（Player 扫描认槽）"
+    );
+    assert_eq!(
+        it.global("own_sound"),
+        Some(&Value::Bool(true)),
+        "音效门形状成立"
+    );
 }
