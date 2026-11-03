@@ -84,5 +84,11 @@ mod tests {
         assert_eq!(t("0x10"), Tok::Int(16));
         assert_eq!(t("4."), Tok::Real(4.0));
         assert_eq!(t("0.08"), Tok::Real(0.08));
+        // 省前导零实数（DotA war3map.j 实证：TriggerRegisterTimerEvent(t,.1,true)）
+        assert_eq!(t(".1"), Tok::Real(0.1));
+        assert_eq!(t(".05"), Tok::Real(0.05));
+        assert_eq!(t(".0"), Tok::Real(0.0));
+        // 孤立点仍是非法字符
+        assert!(lexer::lex("a . b").is_err());
     }
 }

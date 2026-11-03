@@ -28,6 +28,9 @@ pub enum Mode {
     EncryptedSingleUnit,
     /// 单单元 + zlib + 加密 + FIX_KEY
     FixKeyEncryptedSingleUnit,
+    /// 保护图形态：哈希条目挂路径名，内容却用**裸文件名**的密钥做
+    /// 扇区化加密（DotA 6.83d 的 scripts\war3map.j 实证形态）
+    PathedBasenameKey,
 }
 
 struct Out {
@@ -36,6 +39,8 @@ struct Out {
     payload: Vec<u8>,
     flags: u32,
     file_pos: u32,
+    /// payload 已在构建时完成加密（扇区化加密须分段处理，见 Mode::PathedBasenameKey）
+    pre_encrypted: bool,
 }
 
 pub fn zlib(data: &[u8]) -> Vec<u8> {
@@ -108,6 +113,28 @@ pub fn build_archive(files: &[(String, Vec<u8>, Mode)]) -> Vec<u8> {
                     }
                     p
                 }
+                Mode::PathedBasenameKey => {
+                    // 复刻保护图：单扇区（内容 < SECTOR）+ zlib + 偏移表，
+                    // 偏移表用 key-1、扇区用 key+0 分开加密；key 取自裸文件名
+                    assert!(content.len() <= SECTOR, "该模式只构造单扇区形态");
+                    flags |= COMPRESS | ENCRYPTED;
+                    let mut sector = vec![0x02u8];
+                    sector.extend_from_slice(&zlib(content));
+                    while sector.len() % 4 != 0 {
+                        sector.push(0);
+                    }
+                    assert!(sector.len() < content.len(), "测试内容可压缩性不足");
+                    let base = name.rsplit(['\\', '/']).next().unwrap_or(name);
+                    let key = crypt::hash_string(base, crypt::hash_type::FILE_KEY);
+                    let mut table = Vec::with_capacity(8);
+                    table.extend_from_slice(&8u32.to_le_bytes());
+                    table.extend_from_slice(&((8 + sector.len()) as u32).to_le_bytes());
+                    crypt::encrypt_block(&mut table, key.wrapping_sub(1));
+                    crypt::encrypt_block(&mut sector, key);
+                    let mut p = table;
+                    p.extend_from_slice(&sector);
+                    p
+                }
             };
             Out {
                 name: name.clone(),
@@ -115,6 +142,7 @@ pub fn build_archive(files: &[(String, Vec<u8>, Mode)]) -> Vec<u8> {
                 payload,
                 flags,
                 file_pos: 0,
+                pre_encrypted: matches!(mode, Mode::PathedBasenameKey),
             }
         })
         .collect();
@@ -136,6 +164,7 @@ pub fn build_archive(files: &[(String, Vec<u8>, Mode)]) -> Vec<u8> {
         payload: lp,
         flags: EXISTS | COMPRESS | SINGLE_UNIT,
         file_pos: 0,
+        pre_encrypted: false,
     });
 
     // ---- 3. 布局：header(0x20) + 哈希表 + 块表 + 文件区 ----
@@ -147,8 +176,11 @@ pub fn build_archive(files: &[(String, Vec<u8>, Mode)]) -> Vec<u8> {
         pos += o.payload.len();
     }
 
-    // ---- 4. 文件加密（FIX_KEY 依赖 file_pos，须在布局后） ----
+    // ---- 4. 文件加密（FIX_KEY 依赖 file_pos，须在布局后；构建时已加密的跳过） ----
     for o in &mut outs {
+        if o.pre_encrypted {
+            continue;
+        }
         if o.flags & ENCRYPTED != 0 {
             let mut key = crypt::hash_string(&o.name, crypt::hash_type::FILE_KEY);
             if o.flags & FIX_KEY != 0 {

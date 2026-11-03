@@ -15,7 +15,7 @@ pub mod crypt;
 pub mod decompress;
 pub mod error;
 
-pub use archive::{Archive, BlockEntry};
+pub use archive::{Archive, BlockEntry, HashEntryInfo};
 pub use error::{MpqError, Result};
 
 /// 常见 war3 地图段名（保护图常删 `(listfile)`，按此探测）
@@ -24,6 +24,8 @@ pub const WAR3_MAP_SEGMENTS: &[&str] = &[
     "(attributes)",
     "(signature)",
     "war3map.j",
+    // 保护图常把脚本挂在 Scripts\ 前缀名下（引擎的备用查找路径）
+    "scripts\\war3map.j",
     "war3map.lua",
     "war3map.w3e",
     "war3map.w3i",

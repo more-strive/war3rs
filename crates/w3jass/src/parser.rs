@@ -135,13 +135,14 @@ impl Parser {
                 s.tok,
                 Tok::KwType | Tok::KwNative | Tok::KwFunction | Tok::KwGlobals | Tok::KwConstant
             ) {
-                // `constant` 只有后随 native 才是顶层锚点；否则只是 globals 块里的修饰词
+                // `constant` 只有后随 native/function 才是顶层锚点；
+                // 否则只是 globals 块里的修饰词
                 if s.tok != Tok::KwConstant {
                     return;
                 }
                 if matches!(
                     self.toks.get(self.pos + 1).map(|t| &t.tok),
-                    Some(Tok::KwNative)
+                    Some(Tok::KwNative) | Some(Tok::KwFunction)
                 ) {
                     return;
                 }
@@ -168,6 +169,13 @@ impl Parser {
             }
             Some(Tok::KwNative) | Some(Tok::KwConstant) => {
                 let constant = self.eat_kw(&Tok::KwConstant);
+                // `constant` 后随 native（官方 common.j）或 function（DotA 方言：
+                // constant function AcidSpray_RawCode ...）。constant function 的
+                // 修饰词仅作文档性——引擎按普通函数装载执行
+                if constant && self.peek().is_some_and(|s| s.tok == Tok::KwFunction) {
+                    self.pos += 1;
+                    return self.function_body(line);
+                }
                 self.expect(&Tok::KwNative, "native 声明")?;
                 let (name, _) = self.expect_ident("native 名")?;
                 let sig = self.signature(name)?;
@@ -179,30 +187,7 @@ impl Parser {
             }
             Some(Tok::KwFunction) => {
                 self.pos += 1;
-                let (name, _) = self.expect_ident("function 名")?;
-                let sig = self.signature(name)?;
-                // 局部变量声明必须在语句之前（语言规定；语法层按出现的顺序收，
-                // 交错顺序留给类型检查报）
-                let mut locals = Vec::new();
-                while self.peek().is_some_and(|s| s.tok == Tok::KwLocal) {
-                    locals.push(self.local_decl()?);
-                }
-                let mut body = Vec::new();
-                loop {
-                    if self.peek().is_none() {
-                        return Err(err(self.line(), "function 未闭合（缺 endfunction）"));
-                    }
-                    if self.eat_kw(&Tok::KwEndFunction) {
-                        break;
-                    }
-                    body.push(self.stmt()?);
-                }
-                Ok(Some(Decl::Function(FuncDecl {
-                    sig,
-                    locals,
-                    body,
-                    line,
-                })))
+                self.function_body(line)
             }
             Some(Tok::KwGlobals) => {
                 self.pos += 1;
@@ -229,6 +214,34 @@ impl Parser {
                 Err(e)
             }
         }
+    }
+
+    /// function 声明（`function`/`constant function` 关键字已消费）
+    fn function_body(&mut self, line: u32) -> PResult<Option<Decl>> {
+        let (name, _) = self.expect_ident("function 名")?;
+        let sig = self.signature(name)?;
+        // 局部变量声明必须在语句之前（语言规定；语法层按出现的顺序收，
+        // 交错顺序留给类型检查报）
+        let mut locals = Vec::new();
+        while self.peek().is_some_and(|s| s.tok == Tok::KwLocal) {
+            locals.push(self.local_decl()?);
+        }
+        let mut body = Vec::new();
+        loop {
+            if self.peek().is_none() {
+                return Err(err(self.line(), "function 未闭合（缺 endfunction）"));
+            }
+            if self.eat_kw(&Tok::KwEndFunction) {
+                break;
+            }
+            body.push(self.stmt()?);
+        }
+        Ok(Some(Decl::Function(FuncDecl {
+            sig,
+            locals,
+            body,
+            line,
+        })))
     }
 
     /// `takes PARAMS returns TYPE|nothing`（签名前半的名字已消费）

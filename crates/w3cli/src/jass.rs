@@ -41,8 +41,22 @@ pub(crate) fn run(
         std::fs::read_to_string(path)?
     } else {
         let arc = Archive::open(path)?;
-        let d = arc.read(name).map_err(|e| format!("读取 {name}: {e}"))?;
-        String::from_utf8(d).map_err(|_| format!("{name} 非 UTF-8"))?
+        // 保护图兼容：根名不在时试引擎的备用查找路径 scripts\ 前缀
+        // （DotA 6.83d：条目挂 scripts\war3map.j，密钥用裸名——read 内建回退）
+        let effective = if arc.find(name).is_none() {
+            let alt = format!("scripts\\{name}");
+            if arc.find(&alt).is_some() {
+                alt
+            } else {
+                name.to_string()
+            }
+        } else {
+            name.to_string()
+        };
+        let d = arc
+            .read(&effective)
+            .map_err(|e| format!("读取 {effective}: {e}"))?;
+        String::from_utf8(d).map_err(|_| format!("{effective} 非 UTF-8"))?
     };
     let prog = match w3jass::parse(&src) {
         Ok(p) => p,

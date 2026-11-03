@@ -245,3 +245,70 @@ fn dota_w3o() {
         "D00B 效果溯源失败"
     );
 }
+
+/// M4 硬阻塞已解：脚本藏在 `scripts\war3map.j` 名下（引擎备用查找路径），
+/// 内容密钥用裸名 `war3map.j` 推导（w3mpq::Archive::read 内建裸名回退）。
+/// 全链路：抽取 → 语法 → 配前奏语义检查 → VM 装载 + 全局初始化 + config/main。
+#[test]
+fn dota_war3map_j_full_pipeline() {
+    let Some(arc) = open_map() else {
+        eprintln!("跳过：缺少 {}", MAP);
+        return;
+    };
+    let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
+    // 黄金锚点：体量与结构（变化 = 脚本版本或抽取路径回归）
+    assert_eq!(d.len(), 3169637, "脚本体量变化");
+    let s = std::str::from_utf8(&d).expect("脚本非 UTF-8");
+    assert!(s.contains("function main takes nothing returns nothing"));
+    assert!(s.contains("function config takes nothing returns nothing"));
+    // 声明闭合配平（行首对齐，排除 Condition(function X) 之类的函数引用子串）
+    let decls = s
+        .lines()
+        .filter(|l| l.starts_with("function ") || l.starts_with("constant function "))
+        .count();
+    let ends = s.lines().filter(|l| l.starts_with("endfunction")).count();
+    assert_eq!(decls, ends, "function/endfunction 配平失败");
+
+    let prog = w3jass::parse(s).expect("真图脚本语法诊断");
+    let st = prog.stats();
+    assert!(st.functions > 4000, "函数数异常: {}", st.functions);
+    assert!(st.globals > 2000, "全局数异常: {}", st.globals);
+
+    // 有游戏目录时做全链路（前奏 + VM 装载 + config/main 完整执行）
+    let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let war3 = match w3mpq::Archive::open(game.join("war3.mpq")) {
+        Ok(a) => a,
+        Err(_) => {
+            eprintln!("跳过全链路：缺少游戏目录");
+            return;
+        }
+    };
+    let read_effective = |name: &str| -> Option<Vec<u8>> {
+        for m in ["War3Patch.mpq", "war3xlocal.mpq", "war3x.mpq"] {
+            if let Ok(a) = w3mpq::Archive::open(game.join(m)) {
+                if let Ok(d) = a.read(name) {
+                    return Some(d);
+                }
+            }
+        }
+        war3.read(name).ok()
+    };
+    // 编译单元顺序 = 引擎装载序：前奏在前（type 定义须先于使用），目标殿后
+    let mut unit = Vec::new();
+    for pn in ["Scripts\\common.j", "Scripts\\Blizzard.j"] {
+        let d = read_effective(pn).expect("读前奏");
+        unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("前奏语法"));
+    }
+    unit.push(prog);
+    let diags = w3jass::check(&unit);
+    assert!(diags.is_empty(), "真图语义诊断: {diags:?}");
+
+    let mut it = w3jassvm::Interp::new();
+    it.load(&unit);
+    it.init_globals().expect("全局初始化");
+    it.call("config").expect("执行 config");
+    it.call("main").expect("执行 main");
+    // main 完成 = 4742 函数 / 240 CreateUnit 量级（原生桩值下不炸即引擎域语义成立）
+    assert!(it.fuel_remaining() > 0);
+}

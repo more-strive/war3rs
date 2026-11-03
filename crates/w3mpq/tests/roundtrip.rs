@@ -88,3 +88,40 @@ fn w3x_style_offset_respected() {
     assert_eq!(arc.mpq_offset(), 0x200);
     assert_eq!(arc.read("war3map.j").unwrap(), files[0].1);
 }
+
+#[test]
+fn protected_style_basename_key_fallback() {
+    // 保护图形态（DotA 6.83d 实证）：哈希条目挂 scripts\ 路径名，
+    // 内容密钥却用裸名 war3map.j 推导——read() 须靠裸名回退解开
+    let content = sample(3000, 9);
+    let files = vec![(
+        "scripts\\war3map.j".to_string(),
+        content.clone(),
+        Mode::PathedBasenameKey,
+    )];
+    let bytes = build_archive(&files);
+    let arc = Archive::from_bytes(bytes).expect("打开自建归档");
+
+    // 根名确实不存在（保护生效），路径名 + 密钥回退后可读回原文
+    assert!(arc.find("war3map.j").is_none());
+    assert_eq!(
+        &arc.read("scripts\\war3map.j").unwrap(),
+        &content,
+        "裸名密钥回退失败"
+    );
+    // 正常名字的加密文件不受回退影响（主密钥一次命中）
+    let files2 = vec![
+        (
+            "scripts\\war3map.j".to_string(),
+            content.clone(),
+            Mode::PathedBasenameKey,
+        ),
+        (
+            "plain\\entry.dat".to_string(),
+            sample(2000, 10),
+            Mode::Compressed,
+        ),
+    ];
+    let arc2 = Archive::from_bytes(build_archive(&files2)).unwrap();
+    assert_eq!(arc2.read("plain\\entry.dat").unwrap(), files2[1].1);
+}

@@ -193,6 +193,13 @@ pub fn lex(src: &str) -> Result<Vec<Spanned>, Vec<Diagnostic>> {
                 out.push(Spanned { tok, line });
                 i = ni;
             }
+            // 实数可省前导零：`.1` == 0.1（DotA war3map.j 实证，pjass 接受）。
+            // 孤立的 `.` 仍按非法字符报（JASS 无成员访问语法）
+            b'.' if b.get(i + 1).is_some_and(u8::is_ascii_digit) => {
+                let (tok, ni) = lex_number(b, i);
+                out.push(Spanned { tok, line });
+                i = ni;
+            }
             b'_' | b'A'..=b'Z' | b'a'..=b'z' => {
                 let start = i;
                 while i < b.len() && matches!(b[i], b'_' | b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9')
@@ -352,7 +359,8 @@ fn lex_number(b: &[u8], start: usize) -> (Tok, usize) {
     while i < b.len() && b[i].is_ascii_digit() {
         i += 1;
     }
-    // 实数：整数部分后跟 '.'（`4.` 合法；`.5` 在词法层根本进不了这里）
+    // 实数：整数部分后跟 '.'（`4.` 合法）；或 start 直接落在 '.' 上
+    // （`.5` 省前导零形态，整数部分循环自然吃 0 位后落入此分支）
     if b.get(i) == Some(&b'.') {
         let mut j = i + 1;
         while j < b.len() && b[j].is_ascii_digit() {

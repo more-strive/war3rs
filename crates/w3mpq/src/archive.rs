@@ -19,8 +19,31 @@ pub const FLAG_SECTOR_CRC: u32 = 0x0400_0000;
 pub const FLAG_EXISTS: u32 = 0x8000_0000;
 
 /// 哈希表中的哨兵值
-const HASH_ENTRY_FREE: u32 = 0xFFFF_FFFF;
-const HASH_ENTRY_DELETED: u32 = 0xFFFF_FFFE;
+pub const HASH_ENTRY_FREE: u32 = 0xFFFF_FFFF;
+pub const HASH_ENTRY_DELETED: u32 = 0xFFFF_FFFE;
+
+/// 哈希表条目快照（取证/名字字典反查用）
+#[derive(Debug, Clone)]
+pub struct HashEntryInfo {
+    pub name1: u32,
+    pub name2: u32,
+    pub locale: u16,
+    pub platform: u16,
+    pub block_index: u32,
+}
+
+impl HashEntryInfo {
+    pub fn is_free(&self) -> bool {
+        self.block_index == HASH_ENTRY_FREE
+    }
+    pub fn is_deleted(&self) -> bool {
+        self.block_index == HASH_ENTRY_DELETED
+    }
+    /// 指向有效块（名字存在且未删除）
+    pub fn is_valid(&self) -> bool {
+        self.block_index < HASH_ENTRY_DELETED
+    }
+}
 
 /// 块表项（描述归档内一个文件）
 #[derive(Debug, Clone)]
@@ -280,6 +303,23 @@ impl Archive {
         self.block_table.iter()
     }
 
+    /// 按桶下标迭代全部哈希表条目（含 FREE/DELETED 哨兵，用 [`HashEntryInfo::is_valid`] 判别）。
+    /// 研究线用：名字字典反查（对候选名算 name1/name2 与全表比对）
+    pub fn hash_entries(&self) -> impl Iterator<Item = (usize, HashEntryInfo)> + '_ {
+        self.hash_table.iter().enumerate().map(|(i, e)| {
+            (
+                i,
+                HashEntryInfo {
+                    name1: e.name1,
+                    name2: e.name2,
+                    locale: e.locale,
+                    platform: e.platform,
+                    block_index: e.block_index,
+                },
+            )
+        })
+    }
+
     /// 按文件名查块索引（线性探测匹配，大小写不敏感，`/` 与 `\` 等价）。
     ///
     /// 同名多 locale 条目：优先中性（locale 0），否则取首个有效同名条目——
@@ -307,7 +347,12 @@ impl Archive {
         fallback
     }
 
-    /// 按文件名读取（加密文件的密钥由文件名推导）
+    /// 按文件名读取（加密文件的密钥由文件名推导）。
+    ///
+    /// 保护图兼容：条目名与内容密钥可以不同源——DotA 6.83d 把条目挂在
+    /// `scripts\war3map.j` 名下，内容却用裸名 `war3map.j` 的密钥加密。
+    /// 首次解密校验失败（扇区偏移表越界/大小不符）时，用去路径的裸文件名
+    /// 重推密钥再试一次（Ladik's MPQ Editor 同款兼容行为）。
     pub fn read(&self, name: &str) -> Result<Vec<u8>> {
         let idx = self
             .find(name)
@@ -319,12 +364,23 @@ impl Archive {
             )));
         }
         let block = &self.block_table[idx];
-        let key = if block.is_encrypted() {
-            Some(self.file_key(block, name))
-        } else {
-            None
-        };
-        self.read_block_inner(idx, key)
+        if !block.is_encrypted() {
+            return self.read_block_inner(idx, None);
+        }
+        let key = self.file_key(block, name);
+        match self.read_block_inner(idx, Some(key)) {
+            Ok(d) => Ok(d),
+            Err(primary) => {
+                let base = name.rsplit(['\\', '/']).next().unwrap_or(name);
+                if base != name {
+                    let alt = self.file_key(block, base);
+                    if let Ok(d) = self.read_block_inner(idx, Some(alt)) {
+                        return Ok(d);
+                    }
+                }
+                Err(primary)
+            }
+        }
     }
 
     /// 按块索引读取（加密块需要文件名推导密钥，此处无法提供）

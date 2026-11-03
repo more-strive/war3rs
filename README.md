@@ -103,8 +103,10 @@
       （611 函数/1932 语句）、common.ai、demo.ai——统计精确锁定且经 grep 独立复核
       （common.j 有 141 条双空格对齐的 native，单空格 grep 会少数）。
       `w3cli jass <file|.j|地图>` 即时检查任意脚本。挖坑实录：DotA 6.83d 保护图
-      名字表里根本没有 war3map.j（全表扫描实证）——脚本抽取另立研究线，
-      语料改用官方 Scripts（common.j 本来就是 native 注册表的正典）
+      名字表里没有根名 war3map.j——**已破**（见 M4 第八刀前的抽取线）：条目挂在
+      `scripts\war3map.j`（引擎备用查找路径）、内容密钥却用裸名 `war3map.j` 推导、
+      扇区位移 15 造"单扇区"假象；`Archive::read` 内建裸名密钥回退后真图脚本
+      可读（3,169,637 B，w3mpq 合成往返 + w3cli 真图 e2e 双测试锁定）
 - [x] **M4 JASS 前端第二刀：类型检查**（`w3jass::check`，语义对齐 pjass）：类型宇宙
       = 6 原语 + `type X extends Y` 子树（common.j 的 71 类型即类型表）；int→real
       单向隐转、handle 继承链可上行、null 除 boolean 通吃；二元/比较/等值运算逐条
@@ -154,7 +156,7 @@ cargo run -p w3cli -- map shadow  "testdata/DotA v6.83d.w3x"   # shd：阴影统
 cargo run -p w3cli -- map minimap "testdata/DotA v6.83d.w3x"   # mmp：商店/出生点
 cargo run -p w3cli -- map obj-data "testdata/DotA v6.83d.w3x" --file war3map.w3a  # 修改表
 cargo run -p w3cli -- jass testdata/WarcraftIIIFrozenThrone/war3.mpq --name Scripts/common.j  # JASS 解析+统计（791 native）
-cargo run -p w3cli -- jass 某地图.w3x                          # 地图主脚本 war3map.j 诊断
+cargo run -p w3cli -- jass 某地图.w3x                          # 地图主脚本诊断（根名缺失自动试 scripts\ 前缀）
 cargo run -p w3cli -- jass 某地图.w3x --game testdata/WarcraftIIIFrozenThrone   # + 类型检查（自动拼 prelude）
 cargo run -p w3cli -- jass 某地图.w3x --game testdata/WarcraftIIIFrozenThrone --run main   # + 装载执行（全局初始化后调 main）
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x"            # 底表×修改表合并总览
