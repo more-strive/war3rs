@@ -47,7 +47,21 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 对面窗口 | ⑦→4.3 本体 v1：w3g 命令流解析（全块解压 + ReplayData：TimeSlot/ActionBlock/Chat/Leave → 命令时间线；动作表按需解码 + 长度跳过未知，假设档纪律）。**本机真图语料已寻获**（D:\Game\...\Logs\*.w3g）。驱动器/回归跑留给后续刀（需 bridge 面） | 🔨 在途 | `crates/w3replay/src/w3g.rs`+`w3g/`（timeline 段 + tests）、`docs/ROADMAP.md`（4.3 行）。与五号的 w3g **fuzz 靶**互补不撞（他们只碰 `w3fuzz/**`） | 2026-11-03 |
+
+4.3 本体 v1 已提交（第三十六刀，对面窗口，a7d5533，2026-11-03）——
+`w3replay::w3g::parse_timeline`：全块解压（Z_SYNC_FLUSH 逐块读满 dsize）+
+ReplayData 走读（TimeSlot 命令块包络/聊天/离场/校验/0x1A..=0x1C 尾记录/
+零垫尾）。**真语料寻获并入库**：本机 Logs/09Game/LastReplay 共 50+ 局
+1.26 录像全量冒烟走通（块节拍 100ms 自洽），两局入库 testdata/replays、
+一存根入库 replays-stub 锁拒收路径。格式文档三处野外坑实证修正：0x22
+长度字段 u8 恒 4（非 u16）、0x20 Chat {u8 玩家, u16 长}（文档顺序相反、
+载荷前缀 4~5B）、0x17 定长 14B。w3replay 文件面即刻释放。
+⚠ 注意两点：① `cargo test -p w3replay` 因真语料冒烟 ~2-3 分钟（本机
+在场时），全工作区测试耗时上升属预期；② 五号可把 w3g fuzz 靶种子换成
+testdata/replays 真局（原合成种子仍保留）。剩余面：动作负载逐 id 长度
+推断表（驱动刀前置）+ 驱动器/回归跑（需 bridge/w3cli）。
+另：刀号已三次撞车（三十二 ×2：b4a5bd9/02b90e5；三十四 ×2：d84409f/
+61109e8）——提交前请 `git log --oneline -5` 核对最新号再编号，历史不改。
 
 3.7 寻路挤压 v1 已提交（第三十五刀，三号窗口，2026-11-03）——碰撞层三件套
 （档位量化 16≡31 锁 / 分离相位 / 占用检查+滑移避让）；Def.collision 入哈希
