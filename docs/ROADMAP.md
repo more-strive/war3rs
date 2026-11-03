@@ -1,6 +1,6 @@
 # war3rs 分批开发路线
 
-日期：2026-11-03 ｜ 基线：第十九刀 + RNG 域（第二十刀）+ 分类域（第二十一刀，2.7）均已提交（2026-11-03）
+日期：2026-11-03 ｜ 基线：第十九刀～第二十三刀均已提交（RNG/分类/multiboard/客户端壳/PRNG port，2026-11-03）
 
 本文是 ARCHITECTURE.md §7 里程碑表的**近期展开**——回答"接下来按什么批次开发"。
 架构规范与验收标准以 ARCHITECTURE.md 为准，决策记录在 docs/adr/。
@@ -65,6 +65,23 @@ multiboard 记账刀），三件：
 rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤惯用法
 「非英雄且非建筑」；**1284 个隐藏块** = 未来资产刀候选（自定义英雄分类位等它）。
 
+### 第二十二刀（已提交）：multiboard 记账域——UI 记分板桩墙出册
+
+桩册最大面整面落地（9928b62）：27 native 按 1.26 生效版
+（patch_common.j:2119-2160）逐字实现，纯 VM 记账零模拟耦合。
+
+| 件 | 位置 | 说明 |
+|---|---|---|
+| 域文件 | `interp/multiboard.rs` + tests | 板/格两级句柄表：GetItem 0 基、同格 memo 同柄、Release 重取产新柄；bulk 写已物化格；裁界保界内；Clear 保计数拆格 |
+| 语料出入 | 签名面 | 两处与社区资料常错点钉死：**item 无 Create 系列**（MultiboardGetItem 按位取，DotA 包装层 `r-1/c-1` 实证）、**ItemValue 是 string 非 integer**；Blizzard.j 包装 CreateMultiboardBJ **(cols, rows) 列在前**且建即 Display(true) |
+| 记账契约 | tests 直断 | item 内容无读回 native——格内容/旗标记账态直读内部表断言（3.9 客户端壳接显示时的契约锁） |
+
+验证（2026-11-03）：**调用加权覆盖率 52.8%→93.5%**（桩调用 22.9 万→3.1 万、
+真名 122→133、桩名 139→126）；全 crate 98 lib + 18 corpus + dota_map e2e
+12/12 绿。新桩首：**GetLocalPlayer ×16224**（灰区待 ADR 定界）、
+**UnitInventorySize ×4840**（3.4 物品域实证）、GetPlayerId ×4641（2.6）、
+LeaderboardDisplay ×1670（姊妹记账刀候选）。
+
 ---
 
 ## 第一批：M4 收官（小刀，随提交带走）
@@ -104,6 +121,13 @@ rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤�
 加权 **52.8%**（桩 142→139、真名 119→122）。当前最大桩面：
 **Multiboard 族 ~23.1 万次**（记账刀候选——纯 UI 记账，拉数字不拉语义）、
 **GetLocalPlayer ×19653**（本地路由灰区：本地/同步语义分界须先 ADR 定界再动刀）。
+
+**第二十二刀后复报**（2026-11-03，2.2b port 同树）：multiboard 整面出册，
+加权 **93.5%**（桩调用 22.9 万→3.1 万、真名 133、桩名 126）——首批基线的
+「Multiboard 占桩调用八成」实锤。剩余桩面降一档：GetLocalPlayer ×16224
+（灰区 ADR 先行）、UnitInventorySize ×4840（3.4 物品域的最大单点）、
+GetPlayerId ×4641（2.6）、GetHeroLevel ×1990（2.4）、LeaderboardDisplay
+×1670（姊妹记账刀）。jassvm 域刀线自此以**语义刀**为主（数字墙已拆）。
 
 ## 第三批：M5 ★DotA 可玩（最重的主体工程）
 
