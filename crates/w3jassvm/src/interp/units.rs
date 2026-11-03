@@ -15,8 +15,12 @@
 //!
 //! **假设而非实证**（记此处待定案）：null/已移除单位的查询 = 类型零值
 //! （位置 0.0、UserData 0、OwningPlayer null）；CreateUnit 的 player 参数
-//! 为 null 时归中立被动槽 15（引擎未定义，中立归属是无主兜底）；死亡事件
-//! 挂接（TriggerRegisterUnitEvent 族）待 Firing 扩展后下一刀接。
+//! 为 null 时归中立被动槽 15（引擎未定义，中立归属是无主兜底）。死亡事件
+//! 在 KillUnit 调用栈内同步分发（触发语义与触发序假设见 events 模块）。
+//! 位置迁移族（SetUnitX/Y/Position[Loc]）改完后做 region 边界穿越分发、
+//! CreateUnit 入界 / RemoveUnit 离界（语义与触发序假设见 regions 模块）——
+//! SetUnitPosition 与 SetUnitX/Y 引擎里有寻路挤兑差异，本表无路径层，
+//! 行为等价（如实记录）。
 
 use crate::value::{Handle, Value, PLAYER_BASE};
 use crate::ExecError;
@@ -78,10 +82,16 @@ impl UnitTable {
         self.units.retain(|u| u.handle != h);
     }
 
-    pub(crate) fn kill(&mut self, h: Handle) {
+    /// 标记死亡。返回是否发生存活→死亡迁移——死亡事件只在迁移时发一次
+    /// （已死/已移除再 Kill = false，见 events 域的触发语义）
+    pub(crate) fn kill(&mut self, h: Handle) -> bool {
         if let Some(u) = self.units.iter_mut().find(|u| u.handle == h) {
-            u.alive = false;
+            if u.alive {
+                u.alive = false;
+                return true;
+            }
         }
+        false
     }
 
     pub(crate) fn get(&self, h: Handle) -> Option<&Unit> {
@@ -118,6 +128,15 @@ impl UnitTable {
             .map(|u| u.handle)
             .collect()
     }
+
+    /// 矩形内候选（创建序，闭区间含四边——与 in_range 的边界等号同规）
+    pub(crate) fn in_rect(&self, minx: f32, miny: f32, maxx: f32, maxy: f32) -> Vec<Handle> {
+        self.units
+            .iter()
+            .filter(|u| u.x >= minx && u.x <= maxx && u.y >= miny && u.y <= maxy)
+            .map(|u| u.handle)
+            .collect()
+    }
 }
 
 impl Default for UnitTable {
@@ -144,28 +163,66 @@ pub(crate) fn native(
         "CreateUnit" => {
             // 无主（null/错型）归中立被动 15；类型检查过的脚本到不了错型分支
             let owner = handle(0).unwrap_or(Handle(PLAYER_BASE + NEUTRAL_PASSIVE));
+            let (x, y) = (num(2), num(3));
             let h = it.alloc_handle();
-            it.units.create(h, owner, int(1), num(2), num(3), num(4));
-            r(Value::Handle(h))
+            it.units.create(h, owner, int(1), x, y, num(4));
+            // 落点在 region 内 = enter（假设档见 regions 模块）
+            Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
         "KillUnit" => {
             if let Some(h) = handle(0) {
-                it.units.kill(h);
+                // 存活→死亡迁移才同步分发死亡事件（回调错误原样上抛，同时间泵）
+                if it.units.kill(h) {
+                    return Some(super::events::fire_unit_death(it, h).map(|_| Value::Null));
+                }
             }
             r(Value::Null)
         }
         "RemoveUnit" => {
             if let Some(h) = handle(0) {
+                // 出表前取位置：界内 → leave（假设档见 regions 模块）
+                let pos = it.units.get(h).map(|u| (u.x, u.y));
                 it.units.remove(h);
+                if let Some((x, y)) = pos {
+                    return Some(super::regions::on_unit_removed(it, h, x, y).map(|_| Value::Null));
+                }
             }
             r(Value::Null)
         }
-        "SetUnitX" | "SetUnitY" | "SetUnitFacing" | "SetUnitUserData" => {
+        // 位置迁移族：改完后做 region 边界穿越分发（事件语义见 regions 模块）
+        "SetUnitX" | "SetUnitY" | "SetUnitPosition" | "SetUnitPositionLoc" => {
+            let h = handle(0)?;
+            // PositionLoc 的目标取自 location（null/已移除 → 空转，与几何域同规）
+            let target = match name {
+                "SetUnitX" => (num(1), 0.0),
+                "SetUnitY" => (0.0, num(1)),
+                "SetUnitPosition" => (num(1), num(2)),
+                _ => match handle(1).and_then(|l| it.geom.loc_get(l)) {
+                    Some(p) => p,
+                    None => return r(Value::Null),
+                },
+            };
+            let crossed = it.units.get_mut(h).map(|u| {
+                let old = (u.x, u.y);
+                match name {
+                    "SetUnitX" => u.x = target.0,
+                    "SetUnitY" => u.y = target.1,
+                    _ => {
+                        u.x = target.0;
+                        u.y = target.1;
+                    }
+                }
+                (old, (u.x, u.y))
+            });
+            if let Some((old, new)) = crossed {
+                return Some(super::regions::on_unit_moved(it, h, old, new).map(|_| Value::Null));
+            }
+            r(Value::Null)
+        }
+        "SetUnitFacing" | "SetUnitUserData" => {
             let h = handle(0)?;
             if let Some(u) = it.units.get_mut(h) {
                 match name {
-                    "SetUnitX" => u.x = num(1),
-                    "SetUnitY" => u.y = num(1),
                     "SetUnitFacing" => u.face = num(1),
                     _ => u.userdata = int(1),
                 }

@@ -7,9 +7,10 @@
 //! - **TriggerExecute 直接跑动作，不看条件**——同上函数把两步分开调；
 //! - 条件 = 按加入序 AND（boolexpr 包装，Filter/Condition 绑定 code）。
 //!
-//! 事件面本期只接计时器族：TriggerRegisterTimerEvent（内置计时器，
-//! GetExpiredTimer 答 null）与 TriggerRegisterTimerExpireEvent（挂用户计时器）。
-//! 其余 Register*（单位/玩家/区域…）留签名零值桩，事件体系随 w3sim 接入再补。
+//! 事件面本期接两族：计时器族在本域（TriggerRegisterTimerEvent 内置计时器
+//! /TriggerRegisterTimerExpireEvent 挂用户计时器）；单位事件族（Convert*
+//! 常量 + Register[Unit|PlayerUnit]Event + 死亡同步触发）在 events 域。
+//! 其余 Register*（玩家/区域…）留签名零值桩，事件体系随 w3sim 接入再补。
 //!
 //! **假设而非实证**（记此处待定案）：事件触发过 enabled 门，而脚本直调
 //! TriggerEvaluate/TriggerExecute 不过（引擎的 enable 检查在事件分发路径）；

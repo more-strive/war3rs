@@ -128,8 +128,9 @@ fn for_group(it: &mut super::Interp<'_>, g: Handle, code: &Rc<str>) -> Result<()
 }
 
 /// 重建组：清空 → 候选（调用方按判据取好的创建序快照）逐个过 filter
-/// （null = 全过）→ 收满 limit 即停。过滤回调内 GetEnumUnit = 当前候选
-fn enum_units(
+/// （null = 全过）→ 收满 limit 即停。过滤回调内 GetEnumUnit = 当前候选。
+/// 候选判据按域给：OfPlayer/InRange 在本域，InRect/OfLoc 在几何域
+pub(crate) fn enum_units(
     it: &mut super::Interp<'_>,
     g: Handle,
     cands: Vec<Handle>,

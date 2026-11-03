@@ -15,14 +15,20 @@
 //! 模块分工：本文件是壳（结构/装载/入口/观测/分发/时间泵）；语句与表达式
 //! 执行在 [`exec`]；计时器轮/触发器表/组力容器等引擎状态在 [`sched`]，
 //! 其 native 实现按域分文件：[`timers`]（Timer API 全集）、[`triggers`]
-//! （触发器计时器事件子集）、[`groups`]（组容器 + 单位枚举）、[`forces`]
-//! （力容器 + GetPlayerId）、[`units`]（单位身份表，表随域走）。
+//! （触发器计时器事件子集）、[`events`]（单位事件族 + 死亡同步触发）、
+//! [`groups`]（组容器 + 单位枚举）、[`forces`]（力容器 + GetPlayerId）、
+//! [`units`]（单位身份表）、[`geometry`]（location/rect 坐标表 + 空间枚举
+//! 判据）、[`regions`]（rect/cell 聚合容器 + enter/leave 穿越）——
+//! 单位/几何/事件/region 四域的表随域走。
 //! 时间模型见 [`sched`] 模块注释：宿主按固定步长泵
 //! [`Interp::advance_clock`]，到期回调按 (到期时刻, 布防序) 触发。
 
+mod events;
 mod exec;
 mod forces;
+mod geometry;
 mod groups;
+mod regions;
 mod sched;
 mod timers;
 mod triggers;
@@ -111,6 +117,12 @@ pub struct Interp<'a> {
     pub(crate) sched: Scheduler,
     /// 单位身份表（见 units 模块——表随域走，不在 sched）
     pub(crate) units: units::UnitTable,
+    /// location/rect 坐标表（见 geometry 模块）
+    pub(crate) geom: geometry::Geometry,
+    /// 事件码/单位事件注册表（见 events 模块）
+    pub(crate) events: events::EventTable,
+    /// region 容器与 enter/leave 注册表（见 regions 模块）
+    pub(crate) regions: regions::RegionTable,
 }
 
 impl Default for Interp<'_> {
@@ -136,6 +148,9 @@ impl<'a> Interp<'a> {
             stats: InterpStats::default(),
             sched: Scheduler::new(),
             units: units::UnitTable::new(),
+            geom: geometry::Geometry::new(),
+            events: events::EventTable::new(),
+            regions: regions::RegionTable::new(),
         }
     }
 
@@ -221,6 +236,10 @@ impl<'a> Interp<'a> {
                     self.sched.push_firing(Firing {
                         timer: Some(timer),
                         trigger: None,
+                        unit: None,
+                        player: None,
+                        event: None,
+                        region: None,
                     });
                     let r = self.call_code(&code, 0);
                     self.sched.pop_firing();
@@ -230,6 +249,10 @@ impl<'a> Interp<'a> {
                     self.sched.push_firing(Firing {
                         timer,
                         trigger: Some(trigger),
+                        unit: None,
+                        player: None,
+                        event: None,
+                        region: None,
                     });
                     let r = triggers::fire(self, trigger);
                     self.sched.pop_firing();
@@ -347,8 +370,8 @@ impl<'a> Interp<'a> {
         }
     }
 
-    /// 调用分发：用户函数 → 计时器域 → 触发器域 → 组域 → 力域 → 单位域 →
-    /// 签名注册表（纯/桩）
+    /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → 组域 → 力域 →
+    /// 单位域 → 几何域 → region 域 → 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
         &mut self,
         name: &str,
@@ -368,6 +391,10 @@ impl<'a> Interp<'a> {
             self.natives.touch(name);
             return r;
         }
+        if let Some(r) = events::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
         if let Some(r) = groups::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
@@ -377,6 +404,14 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = units::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = geometry::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = regions::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

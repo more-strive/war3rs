@@ -44,10 +44,20 @@ pub(crate) enum FireKind {
     },
 }
 
-/// 正在触发的回调上下文（GetExpiredTimer / GetTriggeringTrigger 读栈顶）
+/// 正在触发的回调上下文（GetExpiredTimer / GetTriggeringTrigger /
+/// GetTriggerUnit / GetTriggerPlayer / GetTriggerEventId / GetTriggeringRegion
+/// 读栈顶）
 pub(crate) struct Firing {
     pub(crate) timer: Option<Handle>,
     pub(crate) trigger: Option<Handle>,
+    /// 单位事件的当事单位（计时器/触发器事件为 None）
+    pub(crate) unit: Option<Handle>,
+    /// 玩家单位事件的注册玩家（单位级/计时器事件为 None）
+    pub(crate) player: Option<Handle>,
+    /// 本次事件注册所用的常量句柄（GetTriggerEventId 的应答；计时器族为 None）
+    pub(crate) event: Option<Handle>,
+    /// enter/leave region 事件的当事 region（其余事件为 None）
+    pub(crate) region: Option<Handle>,
 }
 
 pub(crate) struct Armed {
@@ -393,6 +403,22 @@ impl Scheduler {
 
     pub(crate) fn triggering_trigger(&self) -> Option<Handle> {
         self.firing.last().and_then(|f| f.trigger)
+    }
+
+    pub(crate) fn trigger_unit(&self) -> Option<Handle> {
+        self.firing.last().and_then(|f| f.unit)
+    }
+
+    pub(crate) fn trigger_player(&self) -> Option<Handle> {
+        self.firing.last().and_then(|f| f.player)
+    }
+
+    pub(crate) fn trigger_event(&self) -> Option<Handle> {
+        self.firing.last().and_then(|f| f.event)
+    }
+
+    pub(crate) fn triggering_region(&self) -> Option<Handle> {
+        self.firing.last().and_then(|f| f.region)
     }
 
     // ———— 枚举上下文栈（组/力迭代与过滤器） ————

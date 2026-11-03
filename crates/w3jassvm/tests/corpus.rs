@@ -167,3 +167,175 @@ endfunction
         "ForceEnumPlayers 枚举全部 16 槽（含中立 12..15）"
     );
 }
+
+/// 几何域真实现扛住官方初始化：InitMapRects 用真 Rect 建出
+/// bj_mapInitialPlayableArea（相机 native 是零值桩 → 边界全 0，但句柄为真），
+/// 探针另跑 Location/Rect 读写 roundtrip
+#[test]
+fn blizzard_geometry_has_real_semantics() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+real probe_lx = -1.0
+real probe_cx = -1.0
+boolean probe_rect_ok = false
+boolean probe_area_ok = false
+endglobals
+function ProbeGeometry takes nothing returns nothing
+    local location l = Location(3.5, -2.5)
+    call MoveLocation(l, 10.0, 20.0)
+    set probe_lx = GetLocationX(l)
+    set probe_cx = GetRectCenterX(Rect(1.0, 0.0, 5.0, 8.0))
+    set probe_rect_ok = bj_mapInitialPlayableArea != null
+    set probe_area_ok = GetRectMaxX(bj_mapInitialPlayableArea) == 0.0
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j", "Scripts\\Blizzard.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    // InitMapRects 在 InitBlizzard 链上；相机桩给全零边界 → 面积 0 的真 rect
+    it.call("InitBlizzard").expect("InitBlizzard");
+    it.call("ProbeGeometry").expect("ProbeGeometry");
+    assert_eq!(
+        match it.global("probe_lx") {
+            Some(Value::Real(v)) => *v,
+            o => panic!("{o:?}"),
+        },
+        10.0,
+        "Location/MoveLocation/GetLocationX roundtrip"
+    );
+    assert_eq!(
+        match it.global("probe_cx") {
+            Some(Value::Real(v)) => *v,
+            o => panic!("{o:?}"),
+        },
+        3.0,
+        "Rect 中点 (1+5)/2"
+    );
+    assert_eq!(
+        it.global("probe_rect_ok"),
+        Some(&Value::Bool(true)),
+        "InitMapRects 的 Rect 是真句柄（不再是 null 桩）"
+    );
+    assert_eq!(
+        it.global("probe_area_ok"),
+        Some(&Value::Bool(true)),
+        "相机 native 桩全零 → 初始区域边界 0（如实申报桩边界）"
+    );
+}
+
+/// 单位事件域扛住官方常量：EVENT_UNIT_DEATH 是 common.j 全局初始化式
+/// `= ConvertUnitEvent(53)` 的产物（真句柄），探针注册后 KillUnit 同步触发，
+/// 动作内 GetTriggerEventId 与官方常量逐句柄相等
+#[test]
+fn blizzard_unit_events_fire_death() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+integer probe_deaths = 0
+boolean probe_event_ok = false
+integer probe_owner = -1
+boolean probe_fresh_distinct = false
+endglobals
+function ProbeDeath takes nothing returns nothing
+    set probe_deaths = probe_deaths + 1
+    set probe_event_ok = GetTriggerEventId() == EVENT_UNIT_DEATH
+    set probe_owner = GetPlayerId(GetOwningPlayer(GetTriggerUnit()))
+endfunction
+function ProbeKill takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    local unit u = CreateUnit(Player(2), 'hfoo', 0.0, 0.0, 0.0)
+    call TriggerRegisterUnitEvent(t, u, EVENT_UNIT_DEATH)
+    call TriggerAddAction(t, function ProbeDeath)
+    // 引擎同构自检：现调 Convert(53) 是新句柄（与常量句柄不同 id、同事件码）
+    set probe_fresh_distinct = ConvertUnitEvent(53) != EVENT_UNIT_DEATH
+    call KillUnit(u)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j", "Scripts\\Blizzard.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeKill").expect("ProbeKill");
+    assert_eq!(
+        it.global("probe_deaths"),
+        Some(&Value::Int(1)),
+        "官方常量注册后 KillUnit 同步触发一次"
+    );
+    assert_eq!(
+        it.global("probe_event_ok"),
+        Some(&Value::Bool(true)),
+        "GetTriggerEventId == EVENT_UNIT_DEATH（逐句柄相等）"
+    );
+    assert_eq!(
+        it.global("probe_owner"),
+        Some(&Value::Int(2)),
+        "动作内 GetTriggerUnit → 归属玩家"
+    );
+    assert_eq!(
+        it.global("probe_fresh_distinct"),
+        Some(&Value::Bool(true)),
+        "Convert 产物每次新句柄（引擎同构假设，记档）"
+    );
+}
+
+/// Region 域扛住官方包装：Blizzard.j:1772/1779 的 EnterRect/LeaveRect
+/// 包装（CreateRegion + RegionAddRect + RegisterEnterRegion 三连）是真代码，
+/// 探针经它们注册后移动单位，enter/leave 各按假设档触发
+#[test]
+fn blizzard_region_events_fire_via_official_wrappers() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+integer probe_enters = 0
+integer probe_leaves = 0
+endglobals
+function ProbeEnter takes nothing returns nothing
+    set probe_enters = probe_enters + 1
+endfunction
+function ProbeLeave takes nothing returns nothing
+    set probe_leaves = probe_leaves + 1
+endfunction
+function ProbeRegion takes nothing returns nothing
+    local trigger t1 = CreateTrigger()
+    local trigger t2 = CreateTrigger()
+    local rect r = Rect(0.0, 0.0, 64.0, 64.0)
+    local unit u
+    call TriggerAddAction(t1, function ProbeEnter)
+    call TriggerRegisterEnterRectSimple(t1, r)
+    call TriggerAddAction(t2, function ProbeLeave)
+    call TriggerRegisterLeaveRectSimple(t2, r)
+    set u = CreateUnit(Player(0), 'hfoo', 128.0, 0.0, 0.0)
+    call SetUnitPosition(u, 5.0, 5.0)
+    call SetUnitPosition(u, 256.0, 256.0)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j", "Scripts\\Blizzard.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeRegion").expect("ProbeRegion");
+    assert_eq!(
+        it.global("probe_enters"),
+        Some(&Value::Int(1)),
+        "界外创建 → Position 入界一次（官方包装链整链有效）"
+    );
+    assert_eq!(
+        it.global("probe_leaves"),
+        Some(&Value::Int(1)),
+        "再出界 → leave 一次"
+    );
+}
