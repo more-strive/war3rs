@@ -11,6 +11,9 @@ pub enum Kind {
     Ancient,
     Hero,
     Melee,
+    /// JASS 脚本 CreateUnit 落世界的单位（桥接起步档）：静止摆件——
+    /// 无移动无攻击，只占位进哈希/事件流；数值/AI 待 objdata 接入再分流
+    Script,
 }
 
 impl Kind {
@@ -19,6 +22,7 @@ impl Kind {
             Kind::Ancient => 1,
             Kind::Hero => 2,
             Kind::Melee => 3,
+            Kind::Script => 4,
         }
     }
 }
@@ -74,6 +78,16 @@ pub fn def(kind: Kind) -> Def {
             vision: 800.0,
             true_sight: 0.0,
         },
+        Kind::Script => Def {
+            max_hp: 500,
+            speed: 0.0, // 摆件：不动不打，被打了也不还手
+            damage: 0,
+            range: 0.0,
+            cooldown: 0,
+            aggro: 0.0,
+            vision: 0.0,
+            true_sight: 0.0,
+        },
     }
 }
 
@@ -119,6 +133,9 @@ pub struct Entity {
     pub hp: u32,
     /// 显式移动目标
     pub goal: Option<(f32, f32)>,
+    /// 剩余路径拐点（世界坐标，首元素 = 下一拐点）。
+    /// **派生态**：(位置, goal, 网格) 的确定函数——不进哈希/快照/线协议
+    pub path: Vec<(f32, f32)>,
     /// 当前攻击目标
     pub attack: Option<EntityId>,
     /// 攻击冷却剩余 tick

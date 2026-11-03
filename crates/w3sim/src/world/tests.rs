@@ -133,7 +133,9 @@ fn movement_stops_at_wall_and_reaches_goal() {
     }
     let e = w.entity(3).unwrap();
     assert_eq!((e.x, e.y), (1344.0, 1024.0), "应精确到点");
-    // 朝墙（森林）走：应停在兵线南缘且 goal 清空
+    // 朝墙（森林）走：目标格不可走 → v1 寻路给"最近可达格"的部分路径，
+    // 停在该格中心（兵线南缘行 28 = y 896..928，中心 912）且 goal 清空。
+    // v0 是直线撞墙停在半格——语义升级为走到最近可达点，断言同步收紧
     w.apply(Order::Move {
         unit: 3,
         x: 1344.0,
@@ -145,11 +147,12 @@ fn movement_stops_at_wall_and_reaches_goal() {
     }
     let e = w.entity(3).unwrap();
     assert!(
-        (896.0..912.0).contains(&e.y),
-        "应停在兵线南缘（y≈896），实际 y={}",
+        (896.0..=928.0).contains(&e.y),
+        "应停在兵线南缘行内（y 896..928），实际 y={}",
         e.y
     );
-    assert!(e.goal.is_none(), "撞墙应清空 goal");
+    assert!(e.goal.is_none(), "到达最近可达点应清空 goal");
+    assert!(e.path.is_empty(), "路径应走完");
 }
 
 #[test]
@@ -240,4 +243,84 @@ fn creeps_do_not_aggro_invisible_units() {
         w.entity(7).unwrap().hp < full,
         "可见目标在同距离应被索敌攻击"
     );
+}
+
+/// 绕障寻路 e2e：竖墙封死中线、缺口在北端——显式 goal 必须绕行而非撞墙止步
+#[test]
+fn hero_detours_around_wall() {
+    let (w, h) = (64usize, 64usize);
+    let mut cells = vec![1u8; w * h];
+    // 竖墙 x=32 全高，只留 y 0..4 的北端缺口
+    for y in 4..h {
+        cells[y * w + 32] = 0;
+    }
+    let arena = Arena::from_cells(w, h, cells);
+    let mut world = World {
+        tick: 0,
+        arena,
+        entities: Vec::new(),
+        next_id: 1,
+        next_wave: Tick::MAX, // 不出兵，聚焦单实体
+        winner: None,
+    };
+    let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
+
+    world
+        .apply(Order::Move {
+            unit: hero,
+            x: 1552.0,
+            y: 1040.0,
+        })
+        .unwrap();
+    let mut min_y = f32::MAX;
+    for _ in 0..2000 {
+        world.step();
+        let e = world.entity(hero).unwrap();
+        min_y = min_y.min(e.y);
+        // 墙列 x∈[1024,1056) 只许在北端缺口（y<128）穿越
+        if e.x >= 1024.0 && e.x < 1056.0 {
+            assert!(e.y < 128.0, "穿墙: x={} y={}", e.x, e.y);
+        }
+        if e.goal.is_none() {
+            break;
+        }
+    }
+    let e = world.entity(hero).unwrap();
+    assert_eq!((e.x, e.y), (1552.0, 1040.0), "绕行后应精确到点");
+    assert!(min_y < 128.0, "应从北端缺口绕行（min_y={min_y}）");
+}
+
+/// 寻路确定性：同一场绕障对局跑两遍，逐 50 tick 哈希序列相同
+#[test]
+fn detour_determinism_double_run() {
+    let run_once = || {
+        let (w, h) = (64usize, 64usize);
+        let mut cells = vec![1u8; w * h];
+        for y in 4..h {
+            cells[y * w + 32] = 0;
+        }
+        let mut world = World {
+            tick: 0,
+            arena: Arena::from_cells(w, h, cells),
+            entities: Vec::new(),
+            next_id: 1,
+            next_wave: Tick::MAX,
+            winner: None,
+        };
+        let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
+        world
+            .apply(Order::Move {
+                unit: hero,
+                x: 1552.0,
+                y: 1040.0,
+            })
+            .unwrap();
+        let mut hashes = Vec::new();
+        for _ in 0..600 {
+            world.step();
+            hashes.push(world.hash());
+        }
+        hashes
+    };
+    assert_eq!(run_once(), run_once(), "双跑哈希序列分叉");
 }

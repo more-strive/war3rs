@@ -33,6 +33,21 @@ impl Arena {
         }
     }
 
+    /// 由现成格子表构建（行主序，非 0 = 可走）。
+    /// 测试造图与未来 w3map 的 wpm 接入共用此入口；格子数须等于 w×h
+    pub fn from_cells(width: usize, height: usize, cells: Vec<u8>) -> Self {
+        assert_eq!(cells.len(), width * height, "格子数与维度不符");
+        Self {
+            width,
+            height,
+            cells,
+            left: 0.0,
+            bottom: 0.0,
+            right: width as f32 * CELL_SIZE,
+            top: height as f32 * CELL_SIZE,
+        }
+    }
+
     fn set_walkable(&mut self, cx: usize, cy: usize) {
         self.cells[cy * self.width + cx] = 1;
     }
@@ -56,6 +71,30 @@ impl Arena {
 
     pub fn contains(&self, x: f32, y: f32) -> bool {
         x >= self.left && y >= self.bottom && x < self.right && y < self.top
+    }
+
+    /// 世界坐标 → 格坐标（越界钳到边界格；调用方用 [`Arena::walkable`] 判真伪）
+    pub fn cell_of(&self, x: f32, y: f32) -> (i32, i32) {
+        let cx = (((x - self.left) / CELL_SIZE) as i32).clamp(0, self.width as i32 - 1);
+        let cy = (((y - self.bottom) / CELL_SIZE) as i32).clamp(0, self.height as i32 - 1);
+        (cx, cy)
+    }
+
+    /// 格坐标 → 该格中心的世界坐标
+    pub fn cell_center(&self, cx: i32, cy: i32) -> (f32, f32) {
+        (
+            self.left + cx as f32 * CELL_SIZE + CELL_SIZE / 2.0,
+            self.bottom + cy as f32 * CELL_SIZE + CELL_SIZE / 2.0,
+        )
+    }
+
+    /// 寻路网格视图（[`crate::pathing`] 的输入）
+    pub fn path_grid(&self) -> crate::pathing::PathGrid<'_> {
+        crate::pathing::PathGrid {
+            width: self.width,
+            height: self.height,
+            cells: &self.cells,
+        }
     }
 }
 

@@ -3,7 +3,7 @@
 //! 类型与数值表见 [`crate::entity`]，竞技场几何见 [`crate::arena`]。
 
 use crate::arena::{anchors, single_lane_3v3, Arena};
-use crate::{def, ApplyError, Entity, EntityId, Kind, Order, PlayerId, SimEvent, Tick};
+use crate::{def, pathing, ApplyError, Entity, EntityId, Kind, Order, PlayerId, SimEvent, Tick};
 
 /// 出兵波间隔（15 s @ 20Hz）
 pub const WAVE_INTERVAL: Tick = 300;
@@ -81,6 +81,7 @@ impl World {
             y,
             hp: d.max_hp,
             goal: None,
+            path: Vec::new(),
             attack: None,
             cooldown: 0,
             invisible: false,
@@ -91,6 +92,30 @@ impl World {
 
     pub fn entity(&self, id: EntityId) -> Option<&Entity> {
         self.entities.iter().find(|e| e.id == id)
+    }
+
+    /// 空世界（桥接用）：给定竞技场、零实体、不出兵——世界内容全部由
+    /// 脚本侧 CreateUnit 驱动
+    pub fn empty(arena: Arena) -> Self {
+        Self {
+            tick: 0,
+            arena,
+            entities: Vec::new(),
+            next_id: 1,
+            next_wave: Tick::MAX,
+            winner: None,
+        }
+    }
+
+    /// 桥接入口：JASS CreateUnit 落世界（v0 一律 [`Kind::Script`] 摆件）。
+    /// 阵营按 DotA 槽位约定：0..=4 近卫 / 5..=9 天灾 / 其余（含中立 15）→ 中立 2
+    pub fn spawn_script(&mut self, owner_slot: u8, x: f32, y: f32) -> EntityId {
+        let team = match owner_slot {
+            0..=4 => 0,
+            5..=9 => 1,
+            _ => 2,
+        };
+        self.spawn(Kind::Script, team, None, (x, y))
     }
 
     fn entity_mut(&mut self, id: EntityId) -> Option<&mut Entity> {
@@ -119,6 +144,7 @@ impl World {
             Order::Move { x, y, .. } => {
                 let e = self.entity_mut(id).unwrap();
                 e.goal = Some((x, y));
+                e.path.clear(); // 缓存失效，移动拍按新 goal 重算
                 e.attack = None;
             }
             Order::Attack { target, .. } => {
@@ -128,11 +154,13 @@ impl World {
                 e.attack = ok.then_some(target);
                 if ok {
                     e.goal = None;
+                    e.path.clear();
                 }
             }
             Order::Stop { .. } => {
                 let e = self.entity_mut(id).unwrap();
                 e.goal = None;
+                e.path.clear();
                 e.attack = None;
             }
         }
@@ -170,7 +198,7 @@ impl World {
                 continue;
             }
             match e.kind {
-                Kind::Ancient => acts.push(Act::Stand),
+                Kind::Ancient | Kind::Script => acts.push(Act::Stand),
                 Kind::Melee => {
                     let a = self.pick_creep_target(i);
                     acts.push(match a {
@@ -204,7 +232,11 @@ impl World {
             }
         }
 
-        // —— 移动（v0：直线推进 + 落点可走检查；显式 goal 的实体照走）——
+        // —— 移动 ——
+        // v1：显式 goal 走"网格 A* + 视线拉直"的路径（[world 语义不变性]开阔地拉直后
+        // 路径退化为 [终点] 单拐点，移动算术与 v0 直线逐位相同）；追击/推进仍直线
+        // （追击目标每 tick 在动、宽兵线直线即最优）。路径是 (位置, goal, 网格) 的
+        // 确定函数：指令只清缓存，重算集中在移动拍。
         for (i, act) in acts.iter().enumerate() {
             let e = &self.entities[i];
             if !e.is_alive() {
@@ -227,24 +259,71 @@ impl World {
                 _ => e.goal,
             };
             let Some((gx, gy)) = dest else { continue };
-            let (dx, dy) = (gx - e.x, gy - e.y);
+            // 后文要写 path/位置，先把 e 的读值拷出（全部 Copy），借用到此为止
+            let (ex, ey, goal) = (e.x, e.y, e.goal);
+
+            // 显式 goal 且无缓存路径：现算（起点格不可走则回退 v0 直线语义）
+            if goal.is_some() && self.entities[i].path.is_empty() {
+                let start = self.arena.cell_of(ex, ey);
+                let goal_cell = self.arena.cell_of(gx, gy);
+                let grid = self.arena.path_grid();
+                let wps: Vec<(f32, f32)> = match pathing::find_path(&grid, start, goal_cell) {
+                    pathing::PathResult::Complete(cells) => {
+                        let mut v: Vec<(f32, f32)> = cells[..cells.len().saturating_sub(1)]
+                            .iter()
+                            .map(|&(cx, cy)| self.arena.cell_center(cx, cy))
+                            .collect();
+                        v.push((gx, gy)); // 末拐点 = 精确目标
+                        v
+                    }
+                    // 不可达：走到离目标最近的可达格中心为止（末拐点取格中心，
+                    // 不能是墙里的精确目标）
+                    pathing::PathResult::Partial(cells) => cells
+                        .iter()
+                        .map(|&(cx, cy)| self.arena.cell_center(cx, cy))
+                        .collect(),
+                    pathing::PathResult::NoStart => Vec::new(),
+                };
+                self.entities[i].path = wps;
+            }
+
+            // 当前行进目标：路径下一拐点（显式 goal），否则目的地点本身（追击/推进）
+            let (tx, ty) = match self.entities[i].path.first() {
+                Some(&(x, y)) => (x, y),
+                None => (gx, gy),
+            };
+            let (dx, dy) = (tx - ex, ty - ey);
             let d = (dx * dx + dy * dy).sqrt();
             if d <= step_len {
-                // 到点：只有显式 goal 会清（追击/推进下一点继续追）
-                if matches!(act, Act::Stand) || e.goal.is_some() {
-                    self.entities[i].x = gx;
-                    self.entities[i].y = gy;
-                    self.entities[i].goal = None;
+                if self.entities[i].path.is_empty() {
+                    // 直线到点：只有显式 goal 会清（追击/推进下一点继续追）
+                    if matches!(act, Act::Stand) || goal.is_some() {
+                        self.entities[i].x = gx;
+                        self.entities[i].y = gy;
+                        self.entities[i].goal = None;
+                    }
+                } else {
+                    // 到拐点：吸附拐点，本 tick 止步（下一 tick 走下一段，
+                    // 速度不跨段叠加）；走完最后一段 = 到达（goal 清）
+                    self.entities[i].path.remove(0);
+                    self.entities[i].x = tx;
+                    self.entities[i].y = ty;
+                    if self.entities[i].path.is_empty() && goal.is_some() {
+                        self.entities[i].goal = None;
+                    }
                 }
                 continue;
             }
-            let (nx, ny) = (e.x + dx / d * step_len, e.y + dy / d * step_len);
+            let (nx, ny) = (ex + dx / d * step_len, ey + dy / d * step_len);
             if self.arena.walkable_at(nx, ny) {
                 self.entities[i].x = nx;
                 self.entities[i].y = ny;
-            } else {
-                // 不可走：停（v0 无寻路绕行）
+            } else if self.entities[i].path.is_empty() {
+                // 直线路线被挡且无路：停（v0 语义；NoStart 回退也落在这）
                 self.entities[i].goal = None;
+            } else {
+                // 路径段被挡（理论上拉直后不应发生——保险丝）：弃缓存下一 tick 重算
+                self.entities[i].path.clear();
             }
         }
 
