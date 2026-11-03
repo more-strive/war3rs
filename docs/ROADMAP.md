@@ -123,7 +123,7 @@ rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤�
 | 3.6 | PRD 伪随机 + 伤害类型/护甲减免表（社区公式完备） | 3.1、2.2 | 未始 |
 | 3.7 | 寻路挤压/让位 parity（整数 A* v1 已落；卡兵/拉野依赖碰撞怪癖） | — | 未始 |
 | 3.8 | DotA 迷雾语义（真视 v1.3 已有基础：哨岗/显影尘/宝石） | — | 未始 |
-| 3.9 | w3game 客户端壳（crate 未建：w3render + input + w3net 客户端组装；M3 无头真客户端已验证，缺组装层） | — | ✅ v1 完成（2026-11-03，第二十一刀）：新 crate `w3game`——`NetBridge` 网络桥（tokio 后台线程 + 双 mpsc + ack 记账）、`run_headless` 无头 bot（自 w3cli 升格）、`window::run_watch` 组装入口（feature `window`）；**客户端解 w3sim 依赖**（竞技场几何改内置副本，锚点采样测试锁两份几何同步，`cargo tree -e normal` 零模拟核心）；w3cli 退薄转发。测试：5 lib + 3 真 TCP 桥集成；窗口 `--demo --shot` 冒烟实证「输入→命令→服务器→画面」全链 |
+| 3.9 | w3game 客户端壳（crate 未建：w3render + input + w3net 客户端组装；M3 无头真客户端已验证，缺组装层） | — | ✅ v1 完成（2026-11-03，第二十三刀）：新 crate `w3game`——`NetBridge` 网络桥（tokio 后台线程 + 双 mpsc + ack 记账）、`run_headless` 无头 bot（自 w3cli 升格）、`window::run_watch` 组装入口（feature `window`）；**客户端解 w3sim 依赖**（竞技场几何改内置副本，锚点采样测试锁两份几何同步，`cargo tree -e normal` 零模拟核心）；w3cli 退薄转发。测试：5 lib + 3 真 TCP 桥集成；窗口 `--demo --shot` 冒烟实证「输入→命令→服务器→画面」全链 |
 
 M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤150ms；泄漏测试绿；录像可回放。
 

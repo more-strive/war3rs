@@ -11,6 +11,7 @@ members = [
     "crates/w3replay",
     "crates/w3net",
     "crates/w3render",
+    "crates/w3game",
     "crates/w3jass",
     "crates/w3jassvm",
     "crates/w3bridge",

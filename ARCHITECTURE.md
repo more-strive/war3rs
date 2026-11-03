@@ -166,7 +166,8 @@ war3rs/
 │  ├─ w3render/          # 渲染层 + 客户端输入（已实现 ✅）：ClientView → 画面
 │  │                     #   camera/terrain/scene/raster/input 五层**不依赖 bevy**，
 │  │                     #   可在无 GPU 的 CI 里断言像素与点选；app 在 window 特性后上屏
-│  ├─ w3game/            # （规划）客户端壳：UI、音频、表观预测的组合层（输入已落地在 w3render）
+│  ├─ w3game/            # 客户端壳（已实现 ✅ v1）：网络桥 + 无头 bot + 窗口组装
+│  │                     #   （UI、音频、表观预测的组合层后续在此生长；输入在 w3render）
 │  └─ w3cli/             # 无头工具（dump/回放/出帧/泄漏审计）
 ├─ fuzz/                 # cargo-fuzz 目标（全部解析器 + w3proto 解码）
 ├─ testdata/             # 黄金语料

@@ -11,7 +11,7 @@ workspace = true
 # 默认不编译 bevy：CI 只需要 headless 路径，拉整套渲染器会让流水线多等十几分钟。
 # 看实时画面：cargo run -p w3cli --features window -- watch
 default = []
-window = ["w3render/window"]
+window = ["w3render/window", "w3game/window"]
 
 [dependencies]
 w3mpq = { path = "../w3mpq" }
@@ -21,14 +21,15 @@ w3objdata = { path = "../w3objdata" }
 w3proto = { path = "../w3proto" }
 w3server = { path = "../w3server" }
 # 工具层可以链接模拟核心（它是开发工具，不是客户端进程）；
-# 客户端渲染路径走 w3render，那边刻意没有 w3sim。
+# 客户端组装层走 w3game/w3render，那边刻意没有 w3sim。
 w3sim = { path = "../w3sim" }
 w3replay = { path = "../w3replay" }
 w3net = { path = "../w3net" }
 w3render = { path = "../w3render" }
+# 客户端壳：client（无头 bot）与 watch（窗口）的组装层
+w3game = { path = "../w3game" }
 w3jass = { path = "../w3jass" }
 w3jassvm = { path = "../w3jassvm" }
 w3bridge = { path = "../w3bridge" }
 clap = { version = "4", features = ["derive"] }
 png = "0.17"
-tokio = { version = "1", features = ["rt-multi-thread", "time", "macros"] }

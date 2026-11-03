@@ -48,11 +48,13 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 本窗口 | ② 3.2 战斗 v1——**提交 2：时序数据接线**（ua1p/ua1q/ua1m 探针 → objdata → 桥 → `set_attack_profile`；提交 1 w3sim 机制已随本刀落库） | 🔨 在途 | `w3objdata/src/{lib.rs,units.rs}`、`w3objdata/tests/unit_data.rs`、`w3bridge/src/{lib.rs,tests.rs}`、`docs/ROADMAP.md`（3.2 状态列行） | 2026-11-03 |
-| 三号窗口 | ③ 3.9 w3game 客户端壳（组装层升格出 w3cli，客户端解 w3sim 依赖） | 🔨 在途 | 新 crate `crates/w3game/`、`w3cli/{Cargo.toml,src/{cli,main,render}.rs}`、删 `w3cli/src/client.rs`、根 `Cargo.toml`(+1 行)、`ARCHITECTURE.md`(去「规划」标记)、`docs/ROADMAP.md`+本文件（提交回写）。w3render/w3net 零改动 | 2026-11-03 |
 | 四号窗口 | ⑤ ADR-0007 原版 PRNG 逆向（闭 2.2 残余；顺落则续 ADR-0008 AST vs 字节码闭 §9 #3） | 🔨 在途 | `docs/adr/0007-*.md`（新文件）、`docs/ROADMAP.md`（仅 2.2 状态列行） | 2026-11-03 |
 | 对面窗口 | ① multiboard 记账刀（第二十二刀：桩册最大面 ~23.1 万次，纯 VM 记账） | 🔨 在途 | `w3jassvm/src/interp/multiboard.rs`（新）+ tests、`interp.rs`（壳三行）、`w3jassvm/tests/corpus.rs` | 2026-11-03 |
 
 classify 域刀已提交（aac9f46，2026-11-03）——GetFilterUnit/IsUnitType 出桩册，覆盖率基线 52.8%。
+3.9 w3game 客户端壳已提交（第二十三刀，2026-11-03）——轨道③收官：组装层
+（NetBridge 桥 + 无头 bot + 窗口组装）自 w3cli 升格为新 crate，客户端侧
+不再链接 w3sim（竞技场几何内置副本 + 锚点测试锁同步）；w3render/w3net 零改动。
 3.2 战斗 v1 提交 1 已落库（w3sim：攻击点 windup + homing 弹道 + 哈希拆分
 world/{combat,hash}——默认画像 = 即时近战，内置局行为不变、哈希值变，
 旧录像检查点失效（先例：隐身位））——`crates/w3sim/` 文件面已释放，

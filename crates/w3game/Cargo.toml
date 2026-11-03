@@ -1,0 +1,29 @@
+[package]
+name = "w3game"
+version.workspace = true
+edition.workspace = true
+description = "客户端壳：把 w3net 连接、w3render 画面与输入组装成可玩客户端（人操窗口 + 无头 bot）"
+
+[features]
+# 默认只有无头件（网络桥 / bot / 地形），可在无 GPU、无显示器的环境里跑测试。
+default = []
+# 实时窗口：连带 w3render 的 bevy 路径（编译慢是刻意代价）。
+window = ["w3render/window"]
+
+[lints]
+workspace = true
+
+[dependencies]
+w3proto = { path = "../w3proto" }
+# 客户端构建：不带 server 特性 → 不链接 w3server/w3sim。
+# "客户端进程里不存在权威世界"是反开图的地基，这里用特性把它变成构建期约束。
+w3net = { path = "../w3net", default-features = false }
+w3formats = { path = "../w3formats" }
+w3render = { path = "../w3render" }
+# 网络桥的后台线程需要一个 current_thread runtime（enable_all + sleep）
+tokio = { version = "1", features = ["rt", "net", "time", "io-util"] }
+
+[dev-dependencies]
+# 集成测试要起真服务端（bind_tuned 快进），dev 侧放开 w3net 的 server 特性
+w3net = { path = "../w3net" }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros"] }

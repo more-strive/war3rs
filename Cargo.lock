@@ -4191,9 +4191,9 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "png 0.17.16",
- "tokio",
  "w3bridge",
  "w3formats",
+ "w3game",
  "w3jass",
  "w3jassvm",
  "w3map",
@@ -4213,6 +4213,17 @@ version = "0.1.0"
 dependencies = [
  "thiserror 2.0.21",
  "zune-jpeg",
+]
+
+[[package]]
+name = "w3game"
+version = "0.1.0"
+dependencies = [
+ "tokio",
+ "w3formats",
+ "w3net",
+ "w3proto",
+ "w3render",
 ]
 
 [[package]]

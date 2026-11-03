@@ -4,13 +4,13 @@
 //! [`mpq`]（归档读取）｜[`map`]（地图段结构化 dump）｜[`map_render`]（俯视图）｜
 //! [`objdata`]（对象合并）｜[`jass`]（脚本检查/执行）｜[`coverage`]（真图
 //! native 覆盖率剖面）｜[`sim`]（无头对局/录像）｜
-//! [`client`]（真客户端）｜[`bake`]（地形底图）｜[`render`]（无头出帧/实时观战）｜
+//! [`bake`]（地形底图）｜[`render`]（无头出帧/实时观战）｜
 //! [`art`]（游戏资产抽取）｜[`png`]（PNG 写盘小工具）。
+//! `client`/`watch` 的客户端组装层在 `w3game`（本 crate 只留胶水）。
 
 mod art;
 mod bake;
 mod cli;
-mod client;
 mod coverage;
 mod jass;
 mod map;
@@ -112,7 +112,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             name,
             watch,
             seconds,
-        } => client::run(&addr, &name, watch, seconds),
+        } => w3game::run_headless(&addr, &name, watch, seconds),
         Command::Objdata {
             game,
             map,

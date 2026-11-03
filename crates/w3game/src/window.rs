@@ -1,0 +1,75 @@
+//! 实时窗口客户端（`window` 特性）：网络桥 + 地形烘焙 + Bevy 上屏的组装入口。
+//!
+//! 这一层刻意薄——所有窗口内逻辑（相机跟随、输入、HUD）都在 `w3render::app`，
+//! 这里只负责把「连接 → 会话参数 → 底图 → 美术表 → app::run」按顺序接起来。
+
+use w3formats::blp::Texture;
+use w3proto::EntityKind;
+use w3render::app::{self, ShotPlan, WatchConfig};
+
+/// 窗口客户端参数。会话参数（player/hero/tick_rate）由握手填，不在此列。
+pub struct WatchArgs {
+    pub addr: String,
+    pub name: String,
+    pub viewport: [f32; 2],
+    pub scale: Option<f32>,
+    /// 无人值守验收：开窗 `at` 秒后截图到 `path` 并退出
+    pub shot: Option<ShotPlan>,
+    /// 无人值守演示：自动选中英雄并发一条命令，验证输入→命令→服务器→画面
+    pub demo: bool,
+}
+
+/// 连服务器并开窗口，阻塞至窗口关闭。
+///
+/// 美术表由调用方装载（资产抽取在工具层 w3cli，本 crate 不依赖 w3mpq）；
+/// 缺席时单位以色块呈现，降级不阻断。
+pub fn run_watch(
+    args: WatchArgs,
+    art: Vec<(EntityKind, u8, Texture)>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let bridge = crate::bridge::NetBridge::connect(&args.addr, &args.name)?;
+    let meta = bridge.meta;
+    println!(
+        "已加入   : 玩家 {} / 英雄 {} / {}Hz（服务器 {}）",
+        meta.player, meta.hero, meta.tick_rate, args.addr
+    );
+
+    // 服务器跑的是自制单路 3v3，客户端内置同一份几何——两边坐标系必须同源，
+    // 否则单位会画到地图外的黑边里（这条比"用真地图好看"重要）
+    let terrain = crate::terrain::single_lane_3v3();
+    // 目标底图边长约 2048 px：再大是浪费显存，再小放大后糊成色块
+    let px_per_tile = (2048 / terrain.tile_width().max(1)).clamp(1, 64) as u32;
+    let img = w3render::bake(
+        &terrain,
+        w3render::BakeOptions {
+            px_per_tile,
+            shading: true,
+        },
+    );
+    println!(
+        "地形     : {}×{} 像素（{px_per_tile} px/地块），范围 {:.0}×{:.0} 世界单位",
+        img.width,
+        img.height,
+        img.bounds.width(),
+        img.bounds.height()
+    );
+    println!("操作     : WASD/方向键平移 · 滚轮缩放 · 左键选中 · 右键移动/攻击 · 空格停止 · F 跟随 · Esc 退出");
+
+    app::run(
+        WatchConfig {
+            viewport: args.viewport,
+            title: format!("war3rs — 玩家 {}（英雄 {}）", meta.player, meta.hero),
+            scale: args.scale,
+            player: meta.player,
+            hero: meta.hero,
+            tick_rate: meta.tick_rate,
+            shot: args.shot,
+            demo: args.demo,
+        },
+        img,
+        art,
+        bridge.frames,
+        bridge.orders,
+    );
+    Ok(())
+}

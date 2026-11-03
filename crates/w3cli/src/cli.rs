@@ -51,7 +51,7 @@ pub enum Command {
         #[arg(long)]
         replay_dir: Option<PathBuf>,
     },
-    /// 真客户端：连上服务器，用只读视图驱动机器人打一局（Bevy 客户端的无头前身）
+    /// 真客户端：连上服务器，用只读视图驱动机器人打一局（组装层 w3game；Bevy 客户端的无头前身）
     Client {
         /// 服务器地址
         #[arg(long, default_value = "127.0.0.1:7777")]
@@ -105,7 +105,7 @@ pub enum Command {
         #[arg(long)]
         art: Option<PathBuf>,
     },
-    /// 实时观战：连服务器开窗口看对局（需 --features window，先起 serve）
+    /// 实时观战：连服务器开窗口看对局（需 --features window，组装层 w3game，先起 serve）
     #[cfg(feature = "window")]
     Watch {
         /// 服务器地址
