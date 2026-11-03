@@ -19,15 +19,19 @@ fn data() -> UnitData {
     }
 }
 
-fn backend_fixture() -> WorldBackend {
+fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
     WorldBackend {
         world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
         terrain: None,
         units: UnitCatalog {
-            units: std::collections::BTreeMap::from([(*b"hfoo", data())]),
+            units: std::collections::BTreeMap::from([(*key, data)]),
             ..Default::default()
         },
     }
+}
+
+fn backend_fixture() -> WorldBackend {
+    backend_with_unit(b"hfoo", data())
 }
 
 #[test]
@@ -87,6 +91,85 @@ fn object_values_drive_world_movement_attacks_and_initial_state() {
         same.world.hash(),
         "未掉血前定义变化即进哈希"
     );
+}
+
+/// 战斗 v1 时序接线：攻击点 µs→tick 量化（ADR-0005 纪律）+ 远程弹道常量。
+/// 近战 0.5s 前置 → 第 11 tick 落伤；远程 0.17s → ceil(3.4)=4 tick 前置 +
+/// 40 距离 / 50 每 tick → 第 6 tick 落伤（tick5 发射、tick6 到达）
+#[test]
+fn attack_timing_drives_windup_and_projectile() {
+    let mut backend = backend_with_unit(
+        b"hfoo",
+        UnitData {
+            attack_point: 0.5,
+            ..data()
+        },
+    );
+    let rawcode = i32::from_be_bytes(*b"hfoo");
+    let unit = backend.spawn_unit(0, rawcode, 128.0, 128.0, 0.0);
+    let target = backend.spawn_unit(5, rawcode, 168.0, 128.0, 0.0);
+    let p = backend.world.entity(unit).unwrap().profile;
+    assert_eq!(p.attack_point, 10, "0.5s → 10 tick");
+    assert!(p.projectile.is_none(), "weapTp1=normal 近战即时");
+
+    backend.world.apply(Order::Attack { unit, target }).unwrap();
+    for i in 1..=10 {
+        assert!(
+            backend.world.step().is_empty(),
+            "前置期第 {i} tick 不得有事件"
+        );
+    }
+    assert_eq!(
+        backend.world.step(),
+        vec![SimEvent::Damage {
+            source: unit,
+            target,
+            amount: 13
+        }],
+        "第 11 tick 出手落伤"
+    );
+
+    let mut backend = backend_with_unit(
+        b"hrif",
+        UnitData {
+            attack_point: 0.17,
+            attack_range: 400.0,
+            is_ranged: true,
+            ..data()
+        },
+    );
+    let rifle = backend.spawn_unit(0, i32::from_be_bytes(*b"hrif"), 128.0, 128.0, 0.0);
+    let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hrif"), 168.0, 128.0, 0.0);
+    let p = backend.world.entity(rifle).unwrap().profile;
+    assert_eq!(p.attack_point, 4, "0.17s → ceil(3.4) = 4 tick");
+    assert_eq!(
+        p.projectile,
+        Some(PROJECTILE_SPEED_PER_TICK),
+        "远程常量弹道"
+    );
+    backend
+        .world
+        .apply(Order::Attack {
+            unit: rifle,
+            target: victim,
+        })
+        .unwrap();
+    for i in 1..=5 {
+        assert!(
+            backend.world.step().is_empty(),
+            "前置+飞行第 {i} tick 不得有事件"
+        );
+    }
+    assert_eq!(
+        backend.world.step(),
+        vec![SimEvent::Damage {
+            source: rifle,
+            target: victim,
+            amount: 13
+        }],
+        "第 6 tick：windup 4（tick5 发射）+ 飞行 1（tick6 到达）"
+    );
+    assert!(backend.world.projectiles.is_empty(), "弹道已结算");
 }
 
 #[test]

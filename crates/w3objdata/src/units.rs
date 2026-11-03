@@ -9,7 +9,8 @@ use crate::{resolve_base, GameData, ObjDataError, Result};
 
 const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
-    *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt",
+    *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
+    *b"ua1w",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -55,6 +56,15 @@ pub struct UnitData {
     pub moves_flying: bool,
     /// 逗号分类表位或（见 CLASS_* 常量；未知 token 忽略）
     pub classes: u32,
+    /// 出手前置（UnitWeapons.dmgpt1，秒；战斗 v1 消费）
+    pub attack_point: f32,
+    /// 攻击收回（UnitWeapons.backSw1，秒）——v1 折叠进 BAT 不消费，读出备用
+    /// （取消后摇提前下一击是后续刀）
+    pub backswing: f32,
+    /// 远程攻击（UnitWeapons.weapTp1 ≠ normal）。弹道**速度**真值在 Profile
+    /// TXT 段（元数据键 ua1z，本 crate 未接——见路线图余量），桥接层以常量
+    /// 供给（假设档记桥侧）
+    pub is_ranged: bool,
 }
 
 impl UnitData {
@@ -85,6 +95,13 @@ impl UnitData {
                 }
                 return;
             }
+            b"ua1w" => {
+                // weaponType：normal = 近战即时；missile/artillery 等均为远程
+                if let FieldValue::Str(s) = value {
+                    self.is_ranged = !matches!(s.trim(), "normal" | "_" | "");
+                }
+                return;
+            }
             _ => {}
         }
         let v = match value {
@@ -106,6 +123,8 @@ impl UnitData {
             b"uacq" => self.acquisition_range = v.max(0.0),
             b"usid" => self.day_vision = v.max(0.0),
             b"usin" => self.night_vision = v.max(0.0),
+            b"udp1" => self.attack_point = v.max(0.0),
+            b"ubs1" => self.backswing = v.max(0.0),
             _ => {}
         }
     }

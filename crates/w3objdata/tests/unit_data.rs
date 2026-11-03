@@ -21,6 +21,32 @@ fn effective_footman_values_load_via_unit_metadata() {
     assert_eq!(footman.damage_range(), (12.0, 13.0));
     assert_eq!(footman.attack_interval, 1.35);
     assert_eq!(footman.day_vision, 1400.0);
+    // 战斗 v1 时序（2026-11-03 生效层 SLK 实证）
+    assert_eq!(footman.attack_point, 0.5, "udp1 → UnitWeapons.dmgpt1");
+    assert_eq!(footman.backswing, 0.5, "ubs1 → UnitWeapons.backSw1");
+    assert!(!footman.is_ranged, "ua1w → weapTp1=normal 近战");
+}
+
+/// 攻击时序三源（2026-11-03 生效层 SLK 实证）：dmgpt1/backSw1/weapTp1——
+/// 近战步兵慢前摇、步枪兵快前摇长后摇且远程，样本钉死
+#[test]
+fn attack_timing_loads_from_effective_slk() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+
+    let rifleman = catalog.units.get(b"hrif").expect("步枪兵");
+    assert_eq!(rifleman.attack_point, 0.17, "dmgpt1：快前摇");
+    assert_eq!(rifleman.backswing, 0.7, "backSw1：长后摇");
+    assert!(rifleman.is_ranged, "weapTp1=missile → 远程");
+
+    let footman = catalog.units.get(b"hfoo").expect("步兵");
+    assert!(!footman.is_ranged);
+    assert!(footman.attack_point > 0.0 && footman.backswing > 0.0);
 }
 
 /// 分类位三源（2026-11-03 生效层 SLK 实证）：isbldg/type 逗号表/movetp/

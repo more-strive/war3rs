@@ -26,10 +26,15 @@
 use w3formats::w3e::Terrain;
 use w3jassvm::{Interp, SimBackend, UnitClassification, UnitInitialState};
 use w3objdata::{UnitCatalog, UnitData};
-use w3sim::{Def, UnitDefinition, World};
+use w3sim::{AttackProfile, Def, UnitDefinition, World};
 
 /// 引擎逻辑步长（秒）：20Hz，与 w3sim 每 tick 一步一致
 pub const TICK_SECONDS: f32 = 0.05;
+
+/// 远程弹道速度（每 tick 位移 = 1000 世界单位/秒）。真值在 Profile TXT 段
+/// （Missilespeed，元数据键 ua1z）——该段未接线（路线图余量），v1 全远程
+/// 统一常量，**假设档记此处**；Profile 接线后改为逐单位真值
+pub const PROJECTILE_SPEED_PER_TICK: f32 = 1000.0 * TICK_SECONDS;
 
 /// w3sim::World 的 backend 适配器（注入 VM；World 由它持有）
 struct WorldBackend {
@@ -42,9 +47,22 @@ struct WorldBackend {
 impl SimBackend for WorldBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
         match self.units.units.get(&typeid.to_be_bytes()) {
-            Some(data) => self
-                .world
-                .spawn_defined_script(owner, x, y, definition(typeid, data)),
+            Some(data) => {
+                let id = self
+                    .world
+                    .spawn_defined_script(owner, x, y, definition(typeid, data));
+                // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
+                // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度
+                let ap_micros = (f64::from(data.attack_point) * 1_000_000.0 + 0.5) as u64;
+                self.world.set_attack_profile(
+                    id,
+                    AttackProfile {
+                        attack_point: ap_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
+                        projectile: data.is_ranged.then_some(PROJECTILE_SPEED_PER_TICK),
+                    },
+                );
+                id
+            }
             None => self.world.spawn_script(owner, x, y),
         }
     }

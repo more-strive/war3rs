@@ -47,10 +47,14 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 本窗口 | ② 3.2 战斗 v1——**提交 2：时序数据接线**（ua1p/ua1q/ua1m 探针 → objdata → 桥 → `set_attack_profile`；提交 1 w3sim 机制已随本刀落库） | 🔨 在途 | `w3objdata/src/{lib.rs,units.rs}`、`w3objdata/tests/unit_data.rs`、`w3bridge/src/{lib.rs,tests.rs}`、`docs/ROADMAP.md`（3.2 状态列行） | 2026-11-03 |
-| 四号窗口 | ⑤ ADR-0007 原版 PRNG 逆向（闭 2.2 残余；顺落则续 ADR-0008 AST vs 字节码闭 §9 #3） | 🔨 在途 | `docs/adr/0007-*.md`（新文件）、`docs/ROADMAP.md`（仅 2.2 状态列行） | 2026-11-03 |
 | 对面窗口 | ① multiboard 记账刀（第二十二刀：桩册最大面 ~23.1 万次，纯 VM 记账） | 🔨 在途 | `w3jassvm/src/interp/multiboard.rs`（新）+ tests、`interp.rs`（壳三行）、`w3jassvm/tests/corpus.rs` | 2026-11-03 |
+| 四号窗口 | ① 2.2b 原版 PRNG parity port（ADR-0007 附录 A/B 即规格） | 🔨 在途 | `w3jassvm/src/interp/rng.rs`、`w3jassvm/src/interp/rng/tests.rs`、`ARCHITECTURE.md`（§5.5 随机行 + §9 #3 划线，③占用已释放）、`docs/ROADMAP.md`（2.2b 状态行）。不碰 interp.rs/corpus.rs（①在途面） | 2026-11-03 |
 
+⑤ 两刀已提交（四号窗口，2026-11-03）——ADR-0007 原版 1.26 PRNG 逆向定案
+（2ff9e40：算法逐位规格 + 常数表 + 真机金标准，独立复现对拍通过；代码
+port 排 **2.2b**，文件面 `interp/rng.rs`+tests，随时可认领）+ ADR-0008
+AST 解释器转正（8c35395：闭 §9 #3，字节码降为触发式重启项）。遗留两处
+ARCHITECTURE 划线（§9 #3、§5.5 随机行）待下一笔 ARCHITECTURE 动刀顺带。
 classify 域刀已提交（aac9f46，2026-11-03）——GetFilterUnit/IsUnitType 出桩册，覆盖率基线 52.8%。
 3.9 w3game 客户端壳已提交（第二十三刀，2026-11-03）——轨道③收官：组装层
 （NetBridge 桥 + 无头 bot + 窗口组装）自 w3cli 升格为新 crate，客户端侧
@@ -59,16 +63,26 @@ classify 域刀已提交（aac9f46，2026-11-03）——GetFilterUnit/IsUnitType
 world/{combat,hash}——默认画像 = 即时近战，内置局行为不变、哈希值变，
 旧录像检查点失效（先例：隐身位））——`crates/w3sim/` 文件面已释放，
 ② 的 3.6/3.7/3.8 可认领。
+3.2 提交 2（时序数据接线）已落库——探针定案 **udp1（dmgpt1）/ubs1
+（backSw1）/ua1w（weapTp1）**（推翻预想的 ua1p/ua1q/ua1m——分别是溅射/
+面积/弹道贴图），objdata FIELDS+UnitData → 桥 µs→tick 量化注入
+`set_attack_profile`；语料锁 hfoo 0.5s·近战、hrif 0.17s·远程；**弹道速度
+真值在 Profile TXT（ua1z，段未接）暂以 1000 u/s 常量**（假设档）。
+`w3objdata/`、`w3bridge/` 文件面已释放，④（UnitWeapons 余量：attack-2 档、
+ua1t 攻击类型喂 3.6）与 2.2b（RNG 算法 port）可认领。
 
 状态记号：🔨 在途 ｜ ✅ 已提交（回写后删行）｜ ⏸ 挂起（注明进度与预计恢复）
 
 ## 四、当前占用下的安全起步清单
 
-（2026-11-03 战况：①multiboard / ③w3game / ⑤ADR / ②提交2 在途）
+（2026-11-03 战况：①multiboard 在途；②③⑤ 已收官）
 - **⑥ fuzz**（w3formats/w3mpq/w3proto）：无人触碰，可立即开工。
-- **② 3.6 减免表 / 3.7 寻路 / 3.8 迷雾**（`crates/w3sim/`）：提交 1 已释放，可认领。
-- **④ UnitWeapons 接线**：`w3objdata` 被本窗口提交 2 占用——排队等落库。
-- **⑦ 跨层宽刀**（2.3/3.3~3.5）：占用表四行在途，暂不满足"基本空旷"条件。
+- **② 3.6 减免表 / 3.7 寻路 / 3.8 迷雾**（`crates/w3sim/`）：可认领。
+- **④ UnitWeapons 余量**（attack-2 档/ua1t 攻击类型）与 **2.2b** RNG port
+  （`interp/rng.rs`，ADR-0007 规格）：`w3objdata`/`w3jassvm`（rng 文件）已释放，可认领
+  ——`interp.rs` 壳若与①multiboard 撞，错峰（铁律 4）。
+- **⑦ 跨层宽刀**（2.3/3.3~3.5）：占用表现仅一行在途，条件放宽中——认领前
+  与①对齐 `interp.rs` 壳的错峰。
 
 ## 五、提交后回写清单（每刀三件事）
 
