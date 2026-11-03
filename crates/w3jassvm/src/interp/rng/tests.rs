@@ -137,7 +137,10 @@ endfunction",
     );
     assert_eq!(int(&it, "k"), 5, "lo==hi 恒等");
     let s = int(&it, "s");
-    assert!((7..=11).contains(&s), "lo>hi 原版不交换：7+[0,4]∈[7,11]：{s}");
+    assert!(
+        (7..=11).contains(&s),
+        "lo>hi 原版不交换：7+[0,4]∈[7,11]：{s}"
+    );
     assert!(
         int(&it, "wmin") <= 0 && int(&it, "wmax") >= 0,
         "全跨度千掷应跨零分布（min≤0≤max）"
@@ -166,6 +169,39 @@ endfunction",
     assert_eq!(int(&it, "g1"), 189832, "金标准 #1（ADR-0007 附录 B）");
     assert_eq!(int(&it, "g2"), 638801, "金标准 #2（ADR-0007 附录 B）");
     assert_eq!(int(&it, "g3"), 925099, "金标准 #3（ADR-0007 附录 B）");
+}
+
+/// real 侧软浮点位级金标准（ADR-0007 决策 3 收尾）：seed 12345 三掷后
+/// 连续六抽（Hive 帖 r4/r4W/r5/r5W/r6/r6W 序列），期望位型 = 独立参考
+/// 脚本逐位对拍 PyJASSPrng 的输出。**真机显示残差记录**：三位 R2S 显示
+/// （2.566/1.568/-0.997）按四舍五入语义全吻合；9 位 R2SW 显示与参考差
+/// ~1ulp——与作者 demo 自身输出同样不一致（游戏侧逐位取数显示链的截
+/// 断累差），终审挂 4.3 真机探针
+#[test]
+fn real_softfloat_golden_bits() {
+    let mut r = super::Rng::new();
+    r.set_seed(12345);
+    assert_eq!(r.int_in(0, 1000000), 189832);
+    assert_eq!(r.int_in(0, 1000000), 638801);
+    assert_eq!(r.int_in(0, 1000000), 925099);
+    // (lo, hi, 期望位型, 帖内标签)。3.14 是帖内原参数值（非 π 拼写错）
+    #[allow(clippy::approx_constant)]
+    let pi_ish: f32 = 3.14;
+    let cases: [(f32, f32, u32, &str); 6] = [
+        (2.245, 6.532, 0x4024_339C, "r4"),
+        (2.245, 6.532, 0x408C_F668, "r4W"),
+        (1.1, 2.5, 0x3FC8_BE2C, "r5"),
+        (1.1, 2.5, 0x3FA3_3FF6, "r5W"),
+        (-2.1, pi_ish, 0xBF7F_47CC, "r6"),
+        (-2.1, pi_ish, 0x3D12_A180, "r6W"),
+    ];
+    for (lo, hi, want, tag) in cases {
+        let got = r.real_in(lo, hi).to_bits();
+        assert_eq!(
+            got, want,
+            "{tag} 位型偏离参考（软浮点三件套或 real 路径转写走样）"
+        );
+    }
 }
 
 /// 实数区间：界内 + 非退化

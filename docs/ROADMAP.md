@@ -118,7 +118,7 @@ GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
 |---|---|---|---|
 | 2.1 触发器计数对 | EvalCount×288 + ExecCount | ✅ **核实已落地**（2026-11-03）：随第四刀实现——`bump_eval/bump_exec` 先加再跑、ResetTrigger 清零、禁用不计数，lib 测试在册；真图 e2e 第二波实证调用且拿到真值。无需新代码 | ✅ 完成（随第四刀） |
 | 2.2 确定性 RNG 族 | RandomInt×108 + RandomReal×68 | ✅ **已落地**（2026-11-03，作为 1.0 修复前移实现）：`interp/rng.rs` splitmix64（纯 u64 位运算，§5.5 合规；换算法只动 `next_u64`）。GetRandomInt 闭区间/GetRandomReal/SetRandomSeed 三 native + R1O 惯用法回归锁 + corpus 真签名探针（79 lib + 16 corpus 全绿）。原版算法已逆向定案：**ADR-0007**（2026-11-03：game.dll v1.26 逐位规格 + 常数表 + 真机金标准；MT19937 传闻证伪；独立复现对拍通过） | ✅ 完成（ADR-0007 已定案） |
-| 2.2b 原版 PRNG parity port | ADR-0007 附录 A/B 即实现规格（256B 常数表 + 四字节计数器 + 乘法移位取高字） | ✅ **已落地**（2026-11-03）：`interp/rng.rs` splitmix64 → 原版逐位复刻（lo>hi 不交换语义修正；real 侧原版形状 IEEE 近似档——早退阈值/尾数位 [0,1)/恒加原 lo）；**真机金标准回归锁**（seed 12345→189832/638801/925099）+ 既有性质断言全绿（98 lib + 18 corpus）+ clippy 净；ARCHITECTURE §4/§5.4/§5.5/§9 四处顺带回写。real soft-float bit-exact 4.3 前按需 | ✅ 完成 |
+| 2.2b 原版 PRNG parity port | ADR-0007 附录 A/B 即实现规格（256B 常数表 + 四字节计数器 + 乘法移位取高字） | ✅ **已落地**（2026-11-03）：`interp/rng.rs` splitmix64 → 原版逐位复刻（lo>hi 不交换语义修正）；**真机金标准回归锁**（seed 12345→189832/638801/925099）+ 既有性质断言全绿 + clippy 净；ARCHITECTURE §4/§5.4/§5.5/§9 四处顺带回写。**real 侧 bit-exact 已补**（第三十一刀，决策 3 提前闭）：软浮点三件套（截断不进位/次正规清零/纯整数位运算）Rust 移植，六抽位型金标准逐位锁 = 独立参考脚本对拍 PyJASSPrng；三位 R2S 显示四舍五入语义全吻合，9 位 R2SW ~1ulp 残差与作者 demo 自身一致（记录在案，终审挂 4.3 真机探针） | ✅ 完成（含 real 侧） |
 | 2.3 命令上下文族 | Issue*×286 + IssuedOrderId×62 | 需 sim 命令管线协同（跨 VM/桥/sim 三层）；「脚本驱动」→「可玩」的桥 | ✅ v1 完成（2026-11-03，四个字符串变体）：Issue{Point,PointOrderLoc,Target,Immediate}Order 收进 **sim 域既有分发器**（ADR-0004「接触面不增」兑现——interp.rs 壳零改动）→ SimBackend 四 order 方法 → 桥直通 world.apply；指令串路由 move/attack/smart/stop（未识如实 false，假设档：大小写敏感）；**attack-move** = apply(Move)+set_auto_acquire（不加 Order 变体——w3proto/w3server 零波及）：决策拍逐 tick 重采集（索敌圈=逐实体 definition().aggro，**objdata acquisition_range 首个行为消费**）、交战中原地、敌灭自动恢复行军；顺带修一个潜伏 bug：**路径重算曾用行动目的地而非 goal**（v0 里 Follow 与 goal 互斥故等价，attack-move 打破后敌位路径会冒充「到达」清行军目标）。ById/Instant/Build 变体与发令事件（GetIssuedOrderId×62）诚实留桩。真图 coverage：Issue* 出桩册。**残余**：ById 族、发令事件族、玩家侧 attack-move（w3proto 面） |
 | 2.4 英雄属性族 | GetHeroLevel×1832 + Str/Agi/Int/XP/技能点 | ✅ **2.4a 记账面已落地**（2026-11-03，第二十六刀）：`interp/hero.rs` 13 native（patch_common.j:1484-1506）——三属性读写（permanent/includeBonuses 无 buff 层直通）、XP 门槛双向重算（标准对战表 100/…/4500@10/30000@25，封顶 25）、SuspendHeroXP 只门 Add（Set 旁路）、UnitStripHeroLevel 归门槛剥级、技能点增减拒负、GetHeroProperName 暂空串；**不做英雄性门控**（2.7 实证 DotA 自定义 rawcode 分类位全 false）、纯读也建档（出生 level 1）。测试 5 lib + corpus 探针全绿。**后续半边**：成长喂数（objdata 英雄基值）、击杀 XP 管线（sim，3.5）、ReviveHero（3.5）、门槛表换地图 gameplay constants（objdata Misc 接线，换表只动 XP_THRESHOLD） | ✅ 2.4a 完成（3.5 依赖面就绪） |
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |
@@ -214,4 +214,6 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
 - 第一、二批各条**相互独立**，可按调用密度/手感自由排序，延续一刀一提交。
 - 第三批必须先做 3.1；其余可并行排期。
 - 横切关注（每批顺手盯）：性能预算（tick < 25ms 单核——真图 e2e 的 wall 时间
-  即第一手信号）、泄漏测试保持绿、§4.1 体量门禁、fuzz（解析器 + w3proto）。
+  即第一手信号）、泄漏测试保持绿、§4.1 体量门禁、fuzz（解析器 + w3proto；
+  **v1 已落地**：`w3fuzz` crate——库内确定性变异手柄，无 cargo-fuzz 依赖，
+  见第三十刀）。

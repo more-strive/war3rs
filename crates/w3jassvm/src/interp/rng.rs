@@ -115,10 +115,8 @@ impl Rng {
             ^ const_at(i3)
             ^ const_at(i0).rotate_left(1);
         self.current = self.current.wrapping_add(mix);
-        self.seed_bits = (u32::from(i0) << 24)
-            | (u32::from(i1) << 16)
-            | (u32::from(i2) << 8)
-            | u32::from(i3);
+        self.seed_bits =
+            (u32::from(i0) << 24) | (u32::from(i1) << 16) | (u32::from(i2) << 8) | u32::from(i3);
         self.current
     }
 
@@ -132,22 +130,120 @@ impl Rng {
         lo.wrapping_add(t as u32 as i32) // t ≤ span；JASS int 32 位回绕
     }
 
-    /// [lo, hi] 实数（原版形状的 IEEE 近似档，见模块注释）
+    /// [lo, hi] 实数——原版 soft-float 位运算路径（ADR-0007 决策 3 收尾，
+    /// 见模块注释：与 PyJASSPrng 参考逐位一致；真机 ±1ulp 残差记录在案）
     fn real_in(&mut self, lo: f32, hi: f32) -> f32 {
-        // 原版早退：|lo - hi| < ~1.09e-4（0x3456BF95）直接回 lo
-        if (lo - hi).abs() < f32::from_bits(0x3456_BF95) {
-            return lo;
+        let (u_min, u_max) = (lo.to_bits(), hi.to_bits());
+        // 原版早退：|min - max|（软浮点 sub）< ~1.09e-4（0x3456BF95）回 min
+        let mut width = softfloat::sub(u_min, u_max);
+        if f32::from_bits(width).abs() < f32::from_bits(0x3456_BF95) {
+            return f32::from_bits(u_min);
         }
-        let width = if lo <= hi { hi - lo } else { lo - hi };
-        // u ∈ [0,1)：尾数位拼 [1,2) 再减 1（此步 IEEE 精确，无位差）
-        let one_to_two = f32::from_bits((self.step() & 0x007F_FFFF) | 0x3F80_0000);
-        lo + width * (one_to_two - 1.0)
+        width = if lo <= hi {
+            softfloat::sub(u_max, u_min)
+        } else {
+            softfloat::sub(u_min, u_max)
+        };
+        // u ∈ [0,1)：尾数位拼 [1,2)，软浮点加 -1.0f
+        let one_to_two = (self.step() & 0x007F_FFFF) | 0x3F80_0000;
+        let u = softfloat::add(one_to_two, 0xBF80_0000);
+        // result = min + width·u（恒加原 min——lo>hi 同不对称，与 int 侧同规）
+        f32::from_bits(softfloat::add(u_min, softfloat::mult(width, u)))
     }
 }
 
 impl Default for Rng {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// WC3 游戏逻辑软浮点三件套（ADR-0007：GetRandomReal 的真引擎语义——
+/// **截断不进位、次正规数清零、无 NaN/Inf 处理**，纯整数位运算 §5.5 合规）。
+/// 逐行移植自 PyJASSPrng 参考实现（game.dll v1.26 逆向），经独立参考
+/// 脚本对拍逐位一致；真机显示残差（±1ulp，源自游戏侧逐位取数显示链）
+/// 记录于 tests 金标准注释——终审挂 4.3 真机探针
+mod softfloat {
+    /// 有符号尾数×2（含隐藏位，符号并入两补形状）：加法对齐用
+    fn signed_sig_x2(u: u32) -> i32 {
+        let m2 = ((u & 0x007F_FFFF) | 0x0080_0000) * 2;
+        let s = u as i32 >> 31; // 0 或 -1
+        let v = (m2 ^ s as u32) as i32;
+        v.wrapping_sub(s)
+    }
+
+    /// 加法：次正规/零输入直通 → 指数对齐（算术右移截断）→ 有符号和 →
+    /// 分支重归一化（移位量 = 8 - clz，指数差 = (7 - clz)·0x800000）
+    pub(super) fn add(a: u32, b: u32) -> u32 {
+        let exp_a = a & 0x7F80_0000;
+        if exp_a == 0 {
+            return b;
+        }
+        let exp_b = b & 0x7F80_0000;
+        if exp_b == 0 {
+            return a;
+        }
+        let (sig_a, sig_b) = (signed_sig_x2(a), signed_sig_x2(b));
+        let diff = exp_b.wrapping_sub(exp_a);
+        let (sig_a, sig_b, exp_big) = if (diff as i32) < 1 {
+            if (diff as i32) < -0x0B7F_FFFF {
+                return a; // 指数差过大：小边被移没
+            }
+            let sh = (exp_a.wrapping_sub(exp_b) >> 23) & 0x1F;
+            (sig_a, sig_b >> sh, exp_a)
+        } else {
+            if (diff as i32) > 0x0B7F_FFFF {
+                return b;
+            }
+            let sh = (diff >> 23) & 0x1F;
+            (sig_a >> sh, sig_b, exp_b)
+        };
+        let sum = sig_a.wrapping_add(sig_b);
+        if sum == 0 {
+            return 0;
+        }
+        let sign = if sum < 0 { 0x8000_0000u32 } else { 0 };
+        let mag = sum.unsigned_abs();
+        let clz = mag.leading_zeros() as i32;
+        let shift = 8 - clz;
+        let mag = if shift < 0 {
+            mag << (-shift) as u32
+        } else {
+            ((mag as i32) >> (shift & 0x1F)) as u32
+        };
+        (((-clz + 7) * 0x0080_0000) as u32)
+            .wrapping_add(exp_big)
+            | (mag & 0x007F_FFFF)
+            | sign
+    }
+
+    /// 减法：b 取反符号后走加法
+    pub(super) fn sub(op1: u32, op2: u32) -> u32 {
+        add(op1, op2 ^ 0x8000_0000)
+    }
+
+    /// 乘法：24×24 位积取高 23 位（截断不进位），指数和 - bias（0xC0800000
+    /// = -0x3F800000 mod 2^32），≥2.0 时补一档指数；下溢出清零
+    pub(super) fn mult(a: u32, b: u32) -> u32 {
+        let sign = (a ^ b) & 0x8000_0000;
+        let (ea, eb) = (a & 0x7F80_0000, b & 0x7F80_0000);
+        if ea == 0 || eb == 0 {
+            return 0; // 次正规/零：积清零
+        }
+        let ma1 = (1 << 23) | (a & 0x007F_FFFF);
+        let mb1 = (1 << 23) | (b & 0x007F_FFFF);
+        let p = ma1 as u64 * mb1 as u64; // < 2^48，无截断
+        let topbit = (p >> 47) & 1;
+        let mant = (p >> (23 + topbit)) as u32 & 0x007F_FFFF;
+        let mut e = ea.wrapping_add(eb).wrapping_add(0xC080_0000);
+        if topbit == 1 {
+            e = e.wrapping_add(0x0080_0000);
+        }
+        if e.wrapping_sub(0x0080_0000) >> 31 == 1 {
+            0 // 下溢（含指数下溢出的"次正规"）：清零
+        } else {
+            sign | (e & 0x7F80_0000) | mant
+        }
     }
 }
 
