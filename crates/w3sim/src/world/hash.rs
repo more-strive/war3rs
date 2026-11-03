@@ -91,6 +91,8 @@ pub(crate) fn hash_of(world: &World) -> u64 {
                 }
             }
         }
+        // attack-move 姿态位：改变"谁会打谁"，语义字段漏掉 = 哈希失真
+        feed(u8::from(e.auto_acquire), &mut h);
     }
     for p in &world.projectiles {
         for b in p.seq.to_le_bytes() {

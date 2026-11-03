@@ -47,9 +47,34 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 对面窗口 | ① GetLocalPlayer native 实现刀（ADR-0009 落地：players.rs 小臂 + `Interp::set_local_player` 宿主 API；×16224 头号桩出册。桥侧 with_local_player 透传与 DotA 泵槽 1 待 ②③ 释放后补） | 🔨 在途 | `w3jassvm/src/interp/players.rs`+tests、`w3jassvm/src/interp.rs`（+1 方法）、`w3jassvm/tests/corpus.rs`（探针）、`docs/ROADMAP.md`（复报/新刀节）、`ARCHITECTURE.md`（M4 候选行） | 2026-11-03 |
-| 本窗口 | ⑦ 2.3 命令上下文族（Issue* 四 native + sim 攻击移动 AI + 桥路由；「脚本驱动→可玩」的桥） | 🔨 规划中（**interp.rs 壳与①错峰**——等 GetLocalPlayer 落库后再动壳） | `w3jassvm/src/interp/sim.rs`、`w3jassvm/src/interp/orders.rs`（新）+ tests、`w3jassvm/src/interp.rs`（壳两行，错峰）、`w3jassvm/tests/corpus.rs`、`crates/w3sim/`（attack-move AI）、`w3bridge/src/{lib.rs,tests.rs}`、`docs/ROADMAP.md`（2.3 行） | 2026-11-03 |
+| 三号窗口 | ④ Profile TXT 段接线（ua1z 弹道速度真值出 1000u/s 假设档 + Misc/Profile 余量盘点；sim 侧消费面待 ② 2.3 后续，本刀只出数） | 🔨 在途 | `w3objdata/src/`（新文件为主，lib.rs/tests 缝——改前 git diff 错峰）、`docs/ROADMAP.md`（④ 行；顺带 leaderboard 覆盖率复报注记）。不碰 bridge/sim/jassvm | 2026-11-03 |
+| 对面窗口 | ⑥ fuzz 线 v1（w3mpq/w3formats 解析器 no-panic 契约：确定性变异引擎 + 真图语料种子 + 发现即修；w3proto 帧解码视 API 顺带） | 🔨 在途 | `crates/w3fuzz/`（新 crate：变异引擎 + 测试）、根 `Cargo.toml`（members +1 行，缝已核干净）、`w3mpq/src/`、`w3formats/src/`（**仅 panic 修复**，发现即修 + 回归测试）、`docs/ROADMAP.md`（⑥ 行）。不碰 jassvm/sim/bridge/objdata | 2026-11-03 |
+| 五号窗口 | ⑥ 基建·fuzz 刀（`fuzz/` 从零起：解析器 + w3proto 解码目标 + 真图语料种子；本机仅 stable MSVC 无 nightly，落稳定工具链可跑的等价 harness，留 cargo-fuzz 升级位） | 🔨 规划中 | `fuzz/**`（新目录，全仓无人占用）；解析器 crate 仅在 fuzz 暴露 bug 时小修：`w3formats/w3mpq/w3proto` 为主，`w3map/w3jass` 视接线；`docs/ROADMAP.md`（横切关注行，回写错峰）；`docs/PARALLEL.md`（本行）。**不碰** w3replay（四号 w3g 在途）、interp 壳/corpus（⑦ 2.3 排队中）、w3sim/w3bridge（在途）、w3objdata（三号）、leaderboard/rng（树上有未归属在途小改） | 2026-11-03 |
+| 四号窗口 | ① GetRandomReal soft-float bit-exact（ADR-0007 决策 3 收尾：PyJASSPrng 软浮点三件套 Rust 移植 + 独立参考位对拍） | 🔨 在途 | `w3jassvm/src/interp/rng.rs`（real 侧换软浮点位运算 + 私有助手）、`w3jassvm/src/interp/rng/tests.rs`（位级金标准）、`docs/ROADMAP.md`（2.2b 行注记）。树上有未归属 rng.rs 格式化小改——随本刀提交并披露 | 2026-11-03 |
 
+2.3 命令族 v1 已落库（本窗口，2026-11-03）——Issue* 四字符串变体收进
+sim 域既有分发器（**interp.rs 壳零改动**，ADR-0004「接触面不增」兑现；
+实际文件面比认领行小：无 orders.rs/interp.rs）；attack-move = apply(Move)
++ set_auto_acquire（**不加 Order 变体**，w3proto/w3server 零波及）；决策拍
+逐 tick 重采集，索敌圈 = 逐实体 definition().aggro；顺带修**路径重算用
+行动目的地而非 goal** 的潜伏 bug（v0 Follow/goal 互斥故等价，attack-move
+暴露）。真图 Issue* 出桩册（w3cli coverage 断言已翻转）。`w3jassvm/sim.rs`
++corpus、`w3sim/*`、`w3bridge/*` 文件面释放；**残余排刀**：ById 族/发令
+事件族（GetIssuedOrderId）/玩家侧 attack-move（w3proto 面）。
+第三十刀 w3g 种子读取器已提交（四号窗口，c3f6635，2026-11-03）——
+`w3replay::w3g::parse_seed`（v1 头 + 首块 zlib + GameStartRecord(0x19)
+RandomSeed），**ADR-0007 决策 4 勘误**（种子在 0x19 非 0x1E）随刀更正；
+4.3 种子前置闭账，真图 .w3g 语料获取挂 4.3。w3replay 文件面释放。
+第二十九刀 gamecache 域已提交（四号窗口，7bc86cf，2026-11-03）——31
+native（两级字符串 KV + SyncStored×5 退化 no-op），corpus 同步链探针与
+第二十八刀咬合（视点槽 1 门内 Store→Sync→GetStored 收敛读回）；115 lib
++ 22 corpus 全绿、clippy 净。**interp.rs 壳缝即刻释放**（顺位归 ② 2.3）。
+gamecache 真调用须泵配槽 1（桥侧 with_local_player 透传挂 2.3 顺带）。
+第二十八刀 GetLocalPlayer 规范视点槽已提交（对面窗口，bc3c19b，
+2026-11-03）——ADR-0009 落地：players.rs 小臂 + `Interp::set_local_player`
+（默认槽 0 未注入保真、越界钳 15、初始化参数不进 tick 哈希），×16224
+头号桩出册。覆盖率复报（leaderboard+hero+本刀三刀增量）
+仍挂 ④ 顺带。
 3.10 观战槽已提交（第二十七刀，三号窗口，2026-11-03）——M5 DoD「观察位」
 落地：`JoinSpectate`/`Welcome.spectator` 协议、观察位不进 slots（命令自动
 NotInMatch）、`all_ids` 全量无迷雾、`SPECTATOR_COUNT=4` 槽池、客户端

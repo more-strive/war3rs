@@ -57,6 +57,23 @@ pub trait SimBackend {
     fn point_blighted(&mut self, _x: f32, _y: f32) -> bool {
         false
     }
+    /// 指令族（命令上下文 2.3）：单位/目标用**世界实体 id**（VM 侧已由
+    /// world_of 映射好）。默认 false = 与零值桩行为一致——无世界指令概念
+    /// 的后端不破坏缺席链路
+    fn order_move(&mut self, _unit: u32, _x: f32, _y: f32) -> bool {
+        false
+    }
+    fn order_attack(&mut self, _unit: u32, _target: u32) -> bool {
+        false
+    }
+    fn order_stop(&mut self, _unit: u32) -> bool {
+        false
+    }
+    /// 攻击移动（"attack"/"smart" 指向地面）：goal + 逐 tick 自动索敌，
+    /// 目标死后恢复行军——DotA 兵线行为
+    fn order_attack_move(&mut self, _unit: u32, _x: f32, _y: f32) -> bool {
+        false
+    }
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。
@@ -111,6 +128,80 @@ pub(crate) fn native(
         };
         it.sim.backend = Some(backend);
         return Some(Ok(v));
+    }
+
+    // —— 指令族（命令上下文 2.3，v1 = 四个字符串变体；ById/Instant/Build
+    // 留零值桩——诚实留在桩册）。参数序：单位句柄、指令串、（点/位置/目标）。
+    // 指令串大小写敏感、未识指令如实 false（war3 对单位不能接受的指令亦
+    // 返 false——假设档：未逐一逆向，按字面匹配）。
+    if let Some(order) = name.strip_prefix("Issue").and_then(|n| {
+        // IssuePointOrder / IssuePointOrderLoc / IssueTargetOrder / IssueImmediateOrder
+        // （ById 后缀的整型指令变体不在此列——仍在桩册）
+        match n {
+            "PointOrder" | "PointOrderLoc" | "TargetOrder" | "ImmediateOrder" => Some(n),
+            _ => None,
+        }
+    }) {
+        let unit = args
+            .first()
+            .and_then(Value::as_handle)
+            .and_then(|h| it.sim.world_of.get(&h.0).copied());
+        let order_str = match args.get(1) {
+            Some(Value::Str(s)) => s.as_ref(),
+            _ => "",
+        };
+        // 点坐标：PointOrder 直接实参；PointOrderLoc 从几何域位置表读
+        // （对齐 units 域 CreateUnitAtLoc 的 loc_get 读法；坏柄 → (0,0)）
+        let point = if order == "PointOrder" {
+            Some((
+                args.get(2).map_or(0.0, Value::as_num),
+                args.get(3).map_or(0.0, Value::as_num),
+            ))
+        } else if order == "PointOrderLoc" {
+            args.get(2)
+                .and_then(Value::as_handle)
+                .and_then(|l| it.geom.loc_get(l))
+        } else {
+            None
+        };
+        let target = if order == "TargetOrder" {
+            args.get(2).and_then(Value::as_handle).and_then(|h| {
+                // 目标是 widget 基型：非单位句柄（物品/可破坏物）无世界映射 → None
+                it.sim.world_of.get(&h.0).copied()
+            })
+        } else {
+            None
+        };
+        let Some(unit) = unit else {
+            return Some(Ok(Value::Bool(false))); // 未桥接单位（backend 后挂/摆件）
+        };
+        let mut backend = it.sim.backend.take().expect("checked above");
+        let ok = match order {
+            _ if order_str == "stop" && order == "ImmediateOrder" => backend.order_stop(unit),
+            _ if (order_str == "attack" || order_str == "smart") && order == "TargetOrder" => {
+                match target {
+                    Some(t) => backend.order_attack(unit, t),
+                    None => false,
+                }
+            }
+            _ if (order_str == "attack" || order_str == "smart")
+                && (order == "PointOrder" || order == "PointOrderLoc") =>
+            {
+                match point {
+                    Some((x, y)) => backend.order_attack_move(unit, x, y),
+                    None => false,
+                }
+            }
+            _ if order_str == "move" && (order == "PointOrder" || order == "PointOrderLoc") => {
+                match point {
+                    Some((x, y)) => backend.order_move(unit, x, y),
+                    None => false,
+                }
+            }
+            _ => false, // 未识指令串 / 形参不匹配的组合
+        };
+        it.sim.backend = Some(backend);
+        return Some(Ok(Value::Bool(ok)));
     }
     None
 }

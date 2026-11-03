@@ -26,7 +26,7 @@
 use w3formats::w3e::Terrain;
 use w3jassvm::{Interp, SimBackend, UnitClassification, UnitInitialState};
 use w3objdata::{ArmorKind, AttackKind, UnitCatalog, UnitData};
-use w3sim::{ArmorType, AttackProfile, AttackType, Def, UnitDefinition, World};
+use w3sim::{ArmorType, AttackProfile, AttackType, Def, Order, UnitDefinition, World};
 
 /// 引擎逻辑步长（秒）：20Hz，与 w3sim 每 tick 一步一致
 pub const TICK_SECONDS: f32 = 0.05;
@@ -100,6 +100,27 @@ impl SimBackend for WorldBackend {
 
     fn point_blighted(&mut self, x: f32, y: f32) -> bool {
         self.terrain.as_ref().is_some_and(|t| t.blight_at(x, y))
+    }
+
+    // —— 指令族（命令上下文 2.3）：直通 world.apply（存在性/存活/越界校验
+    // 在 sim 侧；脚本侧无所有权概念——玩家校验属 w3server 层）。失败 =
+    // war3 同构的 false
+    fn order_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.world.apply(Order::Move { unit, x, y }).is_ok()
+    }
+
+    fn order_attack(&mut self, unit: u32, target: u32) -> bool {
+        self.world.apply(Order::Attack { unit, target }).is_ok()
+    }
+
+    fn order_stop(&mut self, unit: u32) -> bool {
+        self.world.apply(Order::Stop { unit }).is_ok()
+    }
+
+    /// 攻击移动 = apply(Move)（清姿态）成功后再开姿态——顺序保证标志存活
+    fn order_attack_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.world.apply(Order::Move { unit, x, y }).is_ok()
+            && self.world.set_auto_acquire(unit, true)
     }
 }
 

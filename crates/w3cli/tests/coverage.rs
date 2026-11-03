@@ -94,11 +94,16 @@ fn dota_native_coverage_profile() {
     );
     assert!(total - stub_calls > 0, "真实现侧不应为空");
 
-    // 已知桩：命令族未实现（2.3 待刀），出兵波会触达（诊断实证 ×24）
+    // 命令族 2.3 已接（v1 四字符串变体）：IssuePointOrderLoc 走 sim 域真实现，
+    // **不得**再落桩册；ById/Instant/Build 变体仍留桩（v1 范围外，诚实记账）。
+    // 对照锚：UnitItemInSlot（物品域 3.4 未接，本窗口稳定在册）
     let names: Vec<&str> = stubs.iter().map(|(n, _)| n.as_str()).collect();
+    for real in ["IssuePointOrderLoc", "IssuePointOrder", "IssueTargetOrder"] {
+        assert!(!names.contains(&real), "{real} 已是 sim 域真实现，不应落桩册");
+    }
     assert!(
-        names.contains(&"IssuePointOrderLoc"),
-        "命令族应落桩册，实际桩册头: {:?}",
+        names.contains(&"UnitItemInSlot"),
+        "物品域未接（留桩对照锚），实际桩册头: {:?}",
         &names[..names.len().min(10)]
     );
     // 已知真实现（域分发，不进桩册）：转换/字符串三件套/RNG/单位创建

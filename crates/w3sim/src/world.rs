@@ -9,6 +9,7 @@ use crate::{
     SimEvent, Tick, UnitDefinition,
 };
 
+mod ai;
 mod combat;
 mod hash;
 
@@ -100,6 +101,7 @@ impl World {
             goal: None,
             path: Vec::new(),
             attack: None,
+            auto_acquire: false,
             cooldown: 0,
             profile: AttackProfile::default(),
             windup: None,
@@ -196,12 +198,14 @@ impl World {
                 e.goal = Some((x, y));
                 e.path.clear(); // 缓存失效，移动拍按新 goal 重算
                 e.attack = None;
+                e.auto_acquire = false; // 新显式指令取消姿态（attack-move 由桥随后单独开启）
             }
             Order::Attack { target, .. } => {
                 // 目标须存在且存活；已死者视同无目标（对局中目标可能刚死）
                 let ok = self.entity(target).map(|t| t.is_alive()).unwrap_or(false);
                 let e = self.entity_mut(id).unwrap();
                 e.attack = ok.then_some(target);
+                e.auto_acquire = false;
                 if ok {
                     e.goal = None;
                     e.path.clear();
@@ -212,9 +216,23 @@ impl World {
                 e.goal = None;
                 e.path.clear();
                 e.attack = None;
+                e.auto_acquire = false;
             }
         }
         Ok(())
+    }
+
+    /// attack-move 姿态开关（命令族 2.3 的桥接注入口）：on = goal 保留 +
+    /// 逐 tick 自动索敌。apply 的显式指令一律先清此位——桥侧顺序 =
+    /// apply(Move) 成功后再开位。无此实体返回 false
+    pub fn set_auto_acquire(&mut self, id: EntityId, on: bool) -> bool {
+        match self.entity_mut(id) {
+            Some(e) => {
+                e.auto_acquire = on;
+                true
+            }
+            None => false,
+        }
     }
 
     /// 推进一个 tick，返回本 tick 的事件（按发生顺序）
@@ -230,7 +248,7 @@ impl World {
             e.cooldown = e.cooldown.saturating_sub(1);
         }
 
-        // —— AI 指令：小兵索敌（英雄/古树只执行显式指令）——
+        // —— AI 指令：小兵索敌 / attack-move 姿态（古树只执行显式指令）——
         // 决策与执行分两拍：先按 id 序读全场算好每个实体的行动，再统一应用，
         // 避免同 tick 内先手实体改变后手实体的决策输入（顺序效应是确定性的，但要显式）。
         let n = self.entities.len();
@@ -243,7 +261,7 @@ impl World {
             match e.kind {
                 Kind::Ancient => acts.push(Act::Stand),
                 Kind::Melee => {
-                    let a = self.pick_creep_target(i);
+                    let a = ai::acquire(&self.entities, i);
                     acts.push(match a {
                         Some((j, in_range)) if in_range => Act::AttackAt(j),
                         Some((j, _)) => Act::Follow(j),
@@ -251,7 +269,10 @@ impl World {
                     });
                 }
                 Kind::Hero | Kind::Script => {
-                    // 英雄：显式 attack 指令驱动（v0 无自动反击）
+                    // 显式 attack 指令驱动（v0 无自动反击）；无显式目标但持有
+                    // attack-move 姿态 → 逐 tick 自动索敌（决策只读：不落
+                    // e.attack，每 tick 重采集即"挽留"——目标出索敌圈即放行，
+                    // 死亡即恢复行军，goal 从未被清）
                     match e.attack {
                         Some(tid) => match self
                             .entities
@@ -269,7 +290,17 @@ impl World {
                             }
                             None => acts.push(Act::Stand),
                         },
-                        None => acts.push(Act::Stand), // 移动在移动拍处理
+                        None => {
+                            acts.push(if e.auto_acquire && e.goal.is_some() {
+                                match ai::acquire(&self.entities, i) {
+                                    Some((j, true)) => Act::AttackAt(j),
+                                    Some((j, false)) => Act::Follow(j),
+                                    None => Act::Stand, // 无敌 → 移动拍按 goal 行军
+                                }
+                            } else {
+                                Act::Stand // 移动在移动拍处理
+                            });
+                        }
                     }
                 }
             }
@@ -282,9 +313,10 @@ impl World {
         // 确定函数：指令只清缓存，重算集中在移动拍。
         for (i, act) in acts.iter().enumerate() {
             let e = &self.entities[i];
-            if !e.is_alive() || e.windup.is_some() {
-                // 挥击中（windup）止步：出手前置期单位不移动（假设档——war3
-                // 攻击动画锁定，取消后摇是后续刀；取消本身在战斗拍处理）
+            if !e.is_alive() || e.windup.is_some() || matches!(act, Act::AttackAt(_)) {
+                // 挥击中（windup）/ 射程内攻击中（AttackAt）止步：出手前置期与
+                // 交战中的单位不移动（attack-move 保留 goal 但交战时原地打——
+                // v0 显式攻击本就无 goal，此闸对既有路径零漂移；假设档同 windup）
                 continue;
             }
             let step_len = e.definition().speed;
@@ -307,10 +339,13 @@ impl World {
             // 后文要写 path/位置，先把 e 的读值拷出（全部 Copy），借用到此为止
             let (ex, ey, goal) = (e.x, e.y, e.goal);
 
-            // 显式 goal 且无缓存路径：现算（起点格不可走则回退 v0 直线语义）
-            if goal.is_some() && self.entities[i].path.is_empty() {
+            // 显式 goal 且无缓存路径：现算（起点格不可走则回退 v0 直线语义）。
+            // **路径永远算向 goal**（非当前行动目的地——追击期 dest 是敌人，
+            // v0 里 Follow 与 goal 互斥故旧写法等价；attack-move 打破互斥后
+            // 敌位路径会在交战结束后冒充"到达"清掉行军目标）
+            if let Some((g2x, g2y)) = goal.filter(|_| self.entities[i].path.is_empty()) {
                 let start = self.arena.cell_of(ex, ey);
-                let goal_cell = self.arena.cell_of(gx, gy);
+                let goal_cell = self.arena.cell_of(g2x, g2y);
                 let grid = self.arena.path_grid();
                 let wps: Vec<(f32, f32)> = match pathing::find_path(&grid, start, goal_cell) {
                     pathing::PathResult::Complete(cells) => {
@@ -318,7 +353,7 @@ impl World {
                             .iter()
                             .map(|&(cx, cy)| self.arena.cell_center(cx, cy))
                             .collect();
-                        v.push((gx, gy)); // 末拐点 = 精确目标
+                        v.push((g2x, g2y)); // 末拐点 = 精确目标
                         v
                     }
                     // 不可达：走到离目标最近的可达格中心为止（末拐点取格中心，
@@ -332,17 +367,27 @@ impl World {
                 self.entities[i].path = wps;
             }
 
-            // 当前行进目标：路径下一拐点（显式 goal），否则目的地点本身（追击/推进）
-            let (tx, ty) = match self.entities[i].path.first() {
-                Some(&(x, y)) => (x, y),
-                None => (gx, gy),
+            // 当前行进目标：追击 = 直接瞄准目标（v0 语义——attack-move 的追击
+            // 要真正逼近敌人，不沿 goal 旧路径走过；交战结束后沿旧路径恢复
+            // 行军，段被挡时保险丝重算——假设档记此）；否则路径下一拐点
+            // （显式 goal），无路径则目的地点本身（推进）
+            let (tx, ty) = if matches!(act, Act::Follow(_)) {
+                (gx, gy)
+            } else {
+                match self.entities[i].path.first() {
+                    Some(&(x, y)) => (x, y),
+                    None => (gx, gy),
+                }
             };
             let (dx, dy) = (tx - ex, ty - ey);
             let d = (dx * dx + dy * dy).sqrt();
             if d <= step_len {
                 if self.entities[i].path.is_empty() {
-                    // 直线到点：只有显式 goal 会清（追击/推进下一点继续追）
-                    if matches!(act, Act::Stand) || goal.is_some() {
+                    // 直线到点：吸附目的地；**只有目的地 = 显式 goal（Stand）才清
+                    // goal**——追击（Follow）到点只吸附不清（attack-move 的行军
+                    // 目标必须保留；v0 里 Follow 与 goal 互斥，此条件对既有路径
+                    // 零漂移）
+                    if matches!(act, Act::Stand) && goal.is_some() {
                         self.entities[i].x = gx;
                         self.entities[i].y = gy;
                         self.entities[i].goal = None;
@@ -408,39 +453,6 @@ impl World {
             self.winner = Some(1 - loser);
         }
         events
-    }
-
-    /// 小兵索敌：aggro 内最近的敌方非古树；否则 aggro 内古树；否则 None。
-    /// 隐身单位不参与索敌——小兵没有真视，看不见就打不着。
-    /// 返回 (目标下标, 是否已进射程)
-    fn pick_creep_target(&self, i: usize) -> Option<(usize, bool)> {
-        let me = &self.entities[i];
-        let aggro2 = def(Kind::Melee).aggro * def(Kind::Melee).aggro;
-        let range = def(Kind::Melee).range;
-        let mut best_unit: Option<(usize, f32)> = None;
-        let mut best_ancient: Option<(usize, f32)> = None;
-        for (j, t) in self.entities.iter().enumerate() {
-            if j == i || !t.is_alive() || t.team == me.team || t.invisible {
-                continue;
-            }
-            let d2 = dist2(me, t);
-            if d2 > aggro2 {
-                continue;
-            }
-            let better = |slot: &Option<(usize, f32)>| match slot {
-                Some((_, bd)) => d2 < *bd,
-                None => true,
-            };
-            if t.kind == Kind::Ancient {
-                if better(&best_ancient) {
-                    best_ancient = Some((j, d2));
-                }
-            } else if better(&best_unit) {
-                best_unit = Some((j, d2));
-            }
-        }
-        let (j, d2) = best_unit.or(best_ancient)?;
-        Some((j, d2.sqrt() <= range))
     }
 
     /// 逐 tick 确定性哈希（CI 回归/双实例互校/录像回放校验用）。

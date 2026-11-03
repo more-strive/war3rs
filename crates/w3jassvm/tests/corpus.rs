@@ -1487,3 +1487,43 @@ endfunction
         "StoreString 活缓存答 true（语料签名分层）"
     );
 }
+
+/// 命令族 2.3 缺席臂：无 backend 时 Issue* 不受理 → 落签名零值桩（false），
+/// 不炸、不进 sim 域——缺席链路零破坏（真签名单元：common.j 已声明齐全）
+#[test]
+fn common_issue_orders_without_backend_are_false_stubs() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+    boolean v1 = true
+    boolean v2 = true
+    boolean v3 = true
+endglobals
+function ProbeOrders takes nothing returns nothing
+    set v1 = IssuePointOrder(null, \"attack\", 0.0, 0.0)
+    set v2 = IssueImmediateOrder(null, \"stop\")
+    set v3 = IssueTargetOrder(null, \"attack\", null)
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeOrders").expect("ProbeOrders");
+    for name in ["v1", "v2", "v3"] {
+        assert_eq!(
+            it.global(name),
+            Some(&Value::Bool(false)),
+            "{name}：backend 缺席 = 零值桩 false"
+        );
+    }
+    // 桩册在计（coverage 依据：缺席侧如实记账）
+    assert!(it
+        .stub_natives()
+        .iter()
+        .any(|(n, _)| n == "IssuePointOrder"));
+}

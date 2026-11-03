@@ -335,6 +335,10 @@ pub struct Entity {
     pub path: Vec<(f32, f32)>,
     /// 当前攻击目标
     pub attack: Option<EntityId>,
+    /// 攻击移动姿态（命令族 2.3）：goal 保留 + 逐 tick 自动索敌（索敌圈 =
+    /// definition().aggro）；交战中 goal 不清——目标死后恢复行军。
+    /// apply 的新显式指令一律清此位；桥经 set_auto_acquire 单独开启
+    pub auto_acquire: bool,
     /// 攻击冷却剩余 tick（自**出手**起算——BAT 语义，前置期不计时）
     pub cooldown: u32,
     /// 攻击时序画像（默认即时近战；桥接层经 set_attack_profile 注入真实时序）
