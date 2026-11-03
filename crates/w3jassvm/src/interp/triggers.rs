@@ -125,6 +125,16 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
+        // 动态函数执行（TriggerExecute 的串名变体）：立即按名调零参函数。
+        // DotA 模式系统全靠它——PMI(名,模式旗标) → ExecuteFunc(名) 分派
+        // 各模式的启动函数（WS2/AP、WM2/AR…），零桩下整族静默空转
+        "ExecuteFunc" => {
+            let ret = match args.first() {
+                Some(Value::Str(s)) => it.call_code(s, _line).map(|_| Value::Null),
+                _ => Ok(Value::Null), // 非串参：引擎同判错，这里防御零值
+            };
+            Some(ret)
+        }
         "TriggerEvaluate" => {
             let g = handle(0)?;
             Some(evaluate(it, g).map(Value::Bool))

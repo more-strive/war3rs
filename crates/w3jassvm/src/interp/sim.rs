@@ -9,7 +9,8 @@
 //! v0 只桥 CreateUnit：先请 backend 落世界拿 world id，再原样走 units 域
 //! 既有路径（alloc → 落表 → region enter）拿 VM 句柄，记双向映射。
 //! backend 缺席时本域全程 None——链路直通 units 域独立行为，既有测试不动。
-//! 死亡/移动的世界侧同步是后续刀，映射表先立。
+//! CreateUnitAtLoc 同径并入（真图出兵走 Blizzard.j 的 CreateNUnitsAtLoc
+//! 包装 → 循环 CreateUnitAtLoc，不并它则出兵全空转）。
 //!
 //! 地形读三件套（GetTerrainType/Variance、IsPointBlighted）也走 backend：
 //! 真值是 w3e 地图数据（w3bridge 持有），不是 VM 容器——零值桩溢出真图
@@ -78,8 +79,8 @@ pub(crate) fn native(
     line: u32,
 ) -> Option<Result<Value, ExecError>> {
     it.sim.backend.as_ref()?; // backend 缺席 = 本域不受理（借用即弃，只做判空）
-    // 地形读三件套（写侧 SetTerrainType/SetBlight 是后续刀，仍是零值桩）：
-    // 真值在 backend（w3bridge 持 w3e 数据）；签名 x,y 两实参
+                              // 地形读三件套（写侧 SetTerrainType/SetBlight 是后续刀，仍是零值桩）：
+                              // 真值在 backend（w3bridge 持 w3e 数据）；签名 x,y 两实参
     if matches!(
         name,
         "GetTerrainType" | "GetTerrainVariance" | "IsPointBlighted"
@@ -97,7 +98,7 @@ pub(crate) fn native(
         it.sim.backend = Some(backend);
         return Some(Ok(v));
     }
-    if name != "CreateUnit" {
+    if !matches!(name, "CreateUnit" | "CreateUnitAtLoc") {
         return None;
     }
     // player 句柄 → 槽位；null/错型归中立 15（与 units 域 CreateUnit 同规）
@@ -106,20 +107,32 @@ pub(crate) fn native(
         Some(h) if h.0 >= PLAYER_BASE => (h.0 - PLAYER_BASE).min(15) as u8,
         _ => NEUTRAL_SLOT,
     };
-    let (typeid, x, y, face) = (
-        match args.get(1) {
-            Some(Value::Int(v)) => *v,
-            _ => 0,
-        },
-        args.get(2).map_or(0.0, Value::as_num),
-        args.get(3).map_or(0.0, Value::as_num),
-        args.get(4).map_or(0.0, Value::as_num),
-    );
+    // 位置/朝向取参：CreateUnit = (x,y) 实参 + face@4；
+    // CreateUnitAtLoc = location 句柄@2（几何域取 xy；null/坏柄 → (0,0)，
+    // 与 units 域创建侧防御同规）+ face@3
+    let (x, y, face) = if name == "CreateUnit" {
+        (
+            args.get(2).map_or(0.0, Value::as_num),
+            args.get(3).map_or(0.0, Value::as_num),
+            args.get(4).map_or(0.0, Value::as_num),
+        )
+    } else {
+        let (x, y) = args
+            .get(2)
+            .and_then(Value::as_handle)
+            .and_then(|l| it.geom.loc_get(l))
+            .unwrap_or((0.0, 0.0));
+        (x, y, args.get(3).map_or(0.0, Value::as_num))
+    };
+    let typeid = match args.get(1) {
+        Some(Value::Int(v)) => *v,
+        _ => 0,
+    };
     // 先落世界（take/put：backend 借出期间 Interp 可变借用不冲突）
     let mut backend = it.sim.backend.take().expect("checked above");
     let world_id = backend.spawn_unit(owner_slot, typeid, x, y, face);
     it.sim.backend = Some(backend);
-    // 再走 units 域既有 CreateUnit 全路径（分配/落表/region enter 语义零漂移）
+    // 再走 units 域既有创建全路径（分配/落表/region enter 语义零漂移）
     let ret = super::units::native(it, name, args, line)?;
     if let Ok(Value::Handle(h)) = &ret {
         it.sim.world_of.insert(h.0, world_id);

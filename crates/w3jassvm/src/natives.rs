@@ -97,6 +97,36 @@ impl NativeTable {
             "Player" => Some(Value::Handle(Handle(
                 PLAYER_BASE + get_int(&args[0]).max(0) as u32,
             ))),
+            // —— 字符串三件套（纯函数；DotA 模式选择解析链 W62/W22 的
+            // 最小需求——零值桩下 "-ap" 归一化为空串、逐段匹配全空转，
+            // 33184 无标志静默 return，出兵链断在第一步）——
+            // JASS 字符串按字节计（ASCII 图脚本）；SubString 端点 [start,end)
+            // 越界钳位、负 end = 到串尾（社区实证语义）
+            "StringLength" => Some(Value::Int(get_str(&args[0]).len() as i32)),
+            "SubString" => {
+                let (s, start, end) = (
+                    get_str(&args[0]).as_bytes(),
+                    get_int(&args[1]),
+                    get_int(&args[2]),
+                );
+                let len = s.len() as i32;
+                let start = start.clamp(0, len);
+                let end = if end < 0 { len } else { end.clamp(start, len) };
+                Some(Value::Str(
+                    String::from_utf8_lossy(&s[start as usize..end as usize]).into(),
+                ))
+            }
+            "StringCase" => {
+                let s = get_str(&args[0]);
+                Some(Value::Str(
+                    if get_bool(&args[1]) {
+                        s.to_ascii_uppercase()
+                    } else {
+                        s.to_ascii_lowercase()
+                    }
+                    .into(),
+                ))
+            }
             _ if CREATORS.contains(&name) => {
                 *alloc += 1;
                 Some(Value::Handle(Handle(*alloc)))

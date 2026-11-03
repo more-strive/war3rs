@@ -12,5 +12,13 @@
  固定 id 序遍历、FNV-1a 逐 tick 哈希；墙钟只进报告不进模拟。
 - **CI 未启用**：门禁 = 本地 `cargo fmt --all` + `cargo clippy --workspace
   --all-targets -- -D warnings` + `cargo test --workspace`，提交前跑全。
+- **并发会话提交纪律**（双窗口共享工作树）：只提交自己工作流的文件，
+ 对方在途刀（src + tests）绝不卷入；验收测试依赖对方在途刀时，以
+ 「离开谁的提交、测试会挂」判定先后——会挂的那个后提（等对方文件
+ 离开未提交清单再提），提交信息写明依赖顺序。
+- **VM 死循环定位**（燃料探针，2026-11 实战）：解释器 `Stmt::Loop` 每圈
+ 烧燃料、死循环不会自然 panic——把 `with_fuel` 压到「挂点前合法消耗 +
+ 小余量」（TICK 日志读挂点燃料值），死循环几秒烧干、`ExecError(line)`
+ 直接点名 JASS 行号。别拿全额预算干等：4e9 在 debug 模式要烧 30+ 分钟。
 - 公共 API 走 crate 根 re-export 保持路径稳定；w3render/w3game 等 client 侧
   crate 不得依赖 w3sim/w3server（构建图物理隔离，勿"顺手"加依赖）。

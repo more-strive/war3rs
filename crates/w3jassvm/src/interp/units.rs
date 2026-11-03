@@ -219,6 +219,17 @@ pub(crate) fn native(
             // 落点在 region 内 = enter（假设档见 regions 模块）
             Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
+        // 位置取自 location（Blizzard.j 的 CreateNUnitsAtLoc 包装循环走这里；
+        // null/坏柄 loc → (0,0) 创建，假设档——引擎真值未证，记此待探针）
+        "CreateUnitAtLoc" => {
+            let owner = handle(0).unwrap_or(Handle(PLAYER_BASE + NEUTRAL_PASSIVE));
+            let (x, y) = handle(2)
+                .and_then(|l| it.geom.loc_get(l))
+                .unwrap_or((0.0, 0.0));
+            let h = it.alloc_handle();
+            it.units.create(h, owner, int(1), x, y, num(3));
+            Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
+        }
         "KillUnit" => {
             if let Some(h) = handle(0) {
                 // 存活→死亡迁移才同步分发死亡事件（回调错误原样上抛，同时间泵）

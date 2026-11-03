@@ -17,6 +17,9 @@
 //! 地形读三件套（GetTerrainType/Variance、IsPointBlighted）真值 = w3e 数据：
 //! [`ScriptedGame::with_terrain`] 挂图后经 backend 供值（不挂 = 零值，
 //! 与零值桩等价——真图 `-terrain` 扫描在零值下会溢出，挂图即解）。
+//!
+//! 指令入口 [`ScriptedGame::chat`]：宿主把玩家指令（"-ap" 等模式选择）注入
+//! VM 的 chat 触发管线——真图"模式选择 → 周期出兵"链路的起点。
 
 use w3formats::w3e::Terrain;
 use w3jassvm::{Interp, SimBackend};
@@ -97,6 +100,15 @@ impl<'a> ScriptedGame<'a> {
     /// 同步落世界。main 应在 step 泵开始前调完
     pub fn call(&mut self, name: &str) -> Result<w3jassvm::Value, w3jassvm::ExecError> {
         self.vm.call(name)
+    }
+
+    /// 玩家聊天注入（模式选择的入口）：按注册序点燃该玩家命中的 chat
+    /// 触发器（chat 域第十七刀的点火面）。slot = 玩家槽位 0..=15。
+    /// 真图 WO（聊天注册者）实证解析为 Player(1)，但宿主不必预判——
+    /// 对全部槽位逐一点火即桩免疫（只有注册者的触发器命中）
+    pub fn chat(&mut self, slot: u8, msg: &str) -> Result<(), w3jassvm::ExecError> {
+        self.vm
+            .fire_player_chat(w3jassvm::Handle(w3jassvm::PLAYER_BASE + slot as u32), msg)
     }
 
     /// VM 只读访问（统计/桥接观测：`sim_bridged_units`、`global` 等）

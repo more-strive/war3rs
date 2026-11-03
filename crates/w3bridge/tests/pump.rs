@@ -226,3 +226,45 @@ fn terrain_queries_without_backend_are_zero() {
     assert_eq!(vm_global_int(&vm, "tvar"), 0);
     assert!(matches!(vm.global("blight"), Some(Value::Bool(false))));
 }
+
+// ---------------------------------------------------------------------------
+// chat 注入 → CreateUnitAtLoc → 世界落兵（模式选择管道的合成微缩）
+// ---------------------------------------------------------------------------
+
+const CHAT_SCRIPT: &str = "
+native CreateTrigger takes nothing returns trigger
+native TriggerAddAction takes trigger t, code handlerFunc returns triggeraction
+native TriggerRegisterPlayerChatEvent takes trigger t, player p, string chatMessageToDetect, boolean exactMatchOnly returns event
+native CreateUnitAtLoc takes player id, integer unitid, location whichLocation, real face returns unit
+native Location takes real x, real y returns location
+native Player takes integer i returns player
+globals
+integer chat_spawned = 0
+endglobals
+function OnChat takes nothing returns nothing
+    set chat_spawned = chat_spawned + 1
+    call CreateUnitAtLoc(Player(0), 'hfoo', Location(256.0, 512.0), 90.0)
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    call TriggerRegisterPlayerChatEvent(t, Player(0), \"-spawn\", true)
+    call TriggerAddAction(t, function OnChat)
+endfunction";
+
+/// 宿主 chat 注入按玩家命中注册、AtLoc 创建同步落世界；
+/// 他人聊天不串台（注册按玩家）
+#[test]
+fn chat_injection_spawns_at_loc_into_world() {
+    let (mut g, _) = game(CHAT_SCRIPT, empty_world());
+    g.call("main").expect("main");
+
+    // 他人槽位喊同串：PF0 只注册给 Player(0)，不触发
+    g.chat(1, "-spawn").expect("chat 他家");
+    assert_eq!(g_int(&g, "chat_spawned"), 0, "他家聊天不应触发");
+    assert_eq!(g.vm().sim_bridged_units(), 0);
+
+    // 注册玩家命中：回调 CreateUnitAtLoc → 单位落世界
+    g.chat(0, "-spawn").expect("chat 本家");
+    assert_eq!(g_int(&g, "chat_spawned"), 1);
+    assert_eq!(g.vm().sim_bridged_units(), 1, "AtLoc 创建应落世界");
+}

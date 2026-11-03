@@ -326,51 +326,10 @@ fn dota_war3map_j_full_pipeline() {
 /// 记录与还原的才是真地形，而非全零垃圾。
 #[test]
 fn dota_scripted_game_bridge() {
-    let Some(arc) = open_map() else {
+    let Some(mut g) = load_bridged_game() else {
         eprintln!("跳过：缺少 {}", MAP);
         return;
     };
-    let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
-    let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../testdata/WarcraftIIIFrozenThrone");
-    let war3 = match w3mpq::Archive::open(game.join("war3.mpq")) {
-        Ok(a) => a,
-        Err(_) => {
-            eprintln!("跳过桥接 e2e：缺少游戏目录");
-            return;
-        }
-    };
-    let read_effective = |name: &str| -> Option<Vec<u8>> {
-        for m in ["War3Patch.mpq", "war3xlocal.mpq", "war3x.mpq"] {
-            if let Ok(a) = w3mpq::Archive::open(game.join(m)) {
-                if let Ok(d) = a.read(name) {
-                    return Some(d);
-                }
-            }
-        }
-        war3.read(name).ok()
-    };
-    let mut unit = Vec::new();
-    for pn in ["Scripts\\common.j", "Scripts\\Blizzard.j"] {
-        let d = read_effective(pn).expect("读前奏");
-        unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("前奏语法"));
-    }
-    unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("真图语法"));
-
-    // 真图地形（w3e）：三件套的真值来源
-    let (map, _report) = w3map::Map::load(&arc).expect("整图装载");
-    assert_eq!(
-        (map.terrain.width, map.terrain.height),
-        (129, 129),
-        "地形网格锚点"
-    );
-
-    // 空世界（脚本驱动内容）+ backend + 地形在位状态下跑入口
-    let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
-    let mut vm = w3jassvm::Interp::with_fuel(2_000_000_000);
-    vm.load(&unit);
-    vm.init_globals().expect("全局初始化");
-    let mut g = w3bridge::ScriptedGame::with_terrain(vm, world, map.terrain);
     g.call("config").expect("执行 config");
     g.call("main").expect("执行 main");
 
@@ -388,4 +347,131 @@ fn dota_scripted_game_bridge() {
     }
     // 未选模式不应追加出兵
     assert_eq!(g.vm().sim_bridged_units(), bridged, "未选模式不应追加出兵");
+}
+
+/// 缺地图/游戏目录 → None（调用方跳过）。泄漏式装载（测试专用）——
+/// 'static 借住后 ScriptedGame 可自由返回
+fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
+    let arc = open_map()?;
+    let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
+    let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let war3 = w3mpq::Archive::open(game.join("war3.mpq")).ok()?;
+    let read_effective = |name: &str| -> Option<Vec<u8>> {
+        for m in ["War3Patch.mpq", "war3xlocal.mpq", "war3x.mpq"] {
+            if let Ok(a) = w3mpq::Archive::open(game.join(m)) {
+                if let Ok(d) = a.read(name) {
+                    return Some(d);
+                }
+            }
+        }
+        war3.read(name).ok()
+    };
+    let mut unit = Vec::new();
+    for pn in ["Scripts\\common.j", "Scripts\\Blizzard.j"] {
+        let d = read_effective(pn).expect("读前奏");
+        unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("前奏语法"));
+    }
+    unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("真图语法"));
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(unit));
+
+    // 真图地形（w3e）：三件套的真值来源（锚点随链自检）
+    let (map, _report) = w3map::Map::load(&arc).expect("整图装载");
+    assert_eq!(
+        (map.terrain.width, map.terrain.height),
+        (129, 129),
+        "地形网格锚点"
+    );
+
+    // 空世界（脚本驱动内容）+ backend + 地形在位
+    let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
+    vm.load(units);
+    vm.init_globals().expect("全局初始化");
+    Some(w3bridge::ScriptedGame::with_terrain(vm, world, map.terrain))
+}
+
+/// 模式选择 → 周期出兵 e2e（M4 验收"出兵"半边的闭环）。
+///
+/// 脚本链（行号见 d:/tmp/dota_war3map.j 抽取本）：main 起 0.01s 计时器
+/// XY2（33435）为 WO 注册前缀 "-" 的 chat 触发 PF0；宿主注入 "-ap" →
+/// XX2（33432）同步进 W82（32869）解析模式——字符串三件套
+/// （StringLength/SubString/StringCase）把 "-ap" 归一化、逐段匹配后
+/// 剥净残渣，AP 旗标经 PMI（3966）→ **ExecuteFunc**（33377 起）分派
+/// WS2（33444）：即刻 CreateUnitAtLoc×10 英雄选择圈 + BL=150、
+/// VU2（32820）TimerStart(OL, BL+1=151s)；IU2（27846）0.25s 轮询
+/// TimerGetRemaining(OL)==0 → GameStart：ZG 30s 周期（27878）+ 即时
+/// TriggerExecute → SPO（23226）经 Blizzard.j 的 CreateNUnitsAtLoc
+/// 循环 CreateUnitAtLoc 出兵。
+///
+/// WO 解析（3748 RTI：首个 T3I 槽检查通过的玩家）在 GetPlayerSlotState
+/// 桩下恒 false → 兜底 WO = **Player(1)**（实证探针：chat 扫 0..=11 唯
+/// 命中槽 1）；逐槽注入桩免疫，宿主无须预判注册者。
+#[test]
+fn dota_mode_selection_creep_waves() {
+    let Some(mut g) = load_bridged_game() else {
+        eprintln!("跳过：缺少 {}", MAP);
+        return;
+    };
+    g.call("config").expect("执行 config");
+    g.call("main").expect("执行 main");
+    let baseline = g.vm().sim_bridged_units();
+    assert!(
+        (200..=300).contains(&baseline),
+        "预置单位量级异常: {baseline}"
+    );
+    // 1 泵即过 0.01s（XY2 → PF0 注册）；2 泵保险。此间无兵
+    for i in 0..2 {
+        if let Err(e) = g.step() {
+            panic!("泵第 {i} tick 意外错误: {e:?}");
+        }
+    }
+    assert_eq!(g.vm().sim_bridged_units(), baseline, "注册段不应出兵");
+
+    // 模式注入（逐槽桩免疫，见模块注释；实证唯一命中槽 1 = WO）
+    for slot in 0..=11u8 {
+        g.chat(slot, "-ap")
+            .unwrap_or_else(|e| panic!("槽 {slot} 注入失败: {e:?}"));
+    }
+    // 模式解析同步起 WS2：10 个英雄选择圈即刻 CreateUnitAtLoc 落世界
+    // （实证 263→273）——AtLoc 桥的真图实证
+    let after_mode = g.vm().sim_bridged_units();
+    assert!(
+        after_mode > baseline,
+        "模式入口应即刻落兵（选择圈）: {baseline} -> {after_mode}"
+    );
+
+    // 到 150 游戏秒：151.1s 倒计时未尽（OL 到期边界前 1s）。此间倒计时
+    // 并非死寂——65/90/120s 单发计时器家族（RO2/R32/R52）照常造兵
+    // （实证 273→307），与真实游戏一致；记录此刻为 GameStart 前基线
+    for i in 0..3000 {
+        if let Err(e) = g.step() {
+            panic!("泵第 {i} tick 意外错误: {e:?}");
+        }
+    }
+    let pre_gamestart = g.vm().sim_bridged_units();
+    assert!(pre_gamestart > after_mode, "倒计时期间应有中期计时器单位");
+
+    // 到 165 游戏秒：倒计时尽 → IU2 r==0 → GameStart → ZG 即时首波
+    // （SPO 三路两营出兵，≥12 为一波的保守下限——边界两侧的增量
+    // 归属首波，不受中期单位污染）
+    for i in 0..300 {
+        if let Err(e) = g.step() {
+            panic!("泵第 {i} tick 意外错误: {e:?}");
+        }
+    }
+    let wave1 = g.vm().sim_bridged_units();
+    assert!(
+        wave1 - pre_gamestart >= 12,
+        "首波未出: {pre_gamestart} -> {wave1}"
+    );
+
+    // 再 35s（到 200s）：181s 第二波已过（ZG 30s 周期）
+    for i in 0..700 {
+        if let Err(e) = g.step() {
+            panic!("泵第 {i} tick 意外错误: {e:?}");
+        }
+    }
+    let wave2 = g.vm().sim_bridged_units();
+    assert!(wave2 > wave1, "第二波未出: {wave1} -> {wave2}");
 }
