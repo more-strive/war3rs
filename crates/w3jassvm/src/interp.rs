@@ -11,10 +11,28 @@
 //! 见 w3jass 类型检查的分歧说明；运行时按函数签名零化，int→real 合法隐转除外）、
 //! `debug` 语句不执行。输入假定已过类型检查（CLI 顺序保证）；解释器对
 //! 绕过检查的输入只保证不 panic，一律防御性报错。
+//!
+//! 模块分工：本文件是壳（结构/装载/入口/观测/分发/时间泵）；语句与表达式
+//! 执行在 [`exec`]；计时器轮/触发器表/组力容器等引擎状态在 [`sched`]，
+//! 其 native 实现按域分文件：[`timers`]（Timer API 全集）、[`triggers`]
+//! （触发器计时器事件子集）、[`groups`]（组容器 + 单位枚举）、[`forces`]
+//! （力容器 + GetPlayerId）、[`units`]（单位身份表，表随域走）。
+//! 时间模型见 [`sched`] 模块注释：宿主按固定步长泵
+//! [`Interp::advance_clock`]，到期回调按 (到期时刻, 布防序) 触发。
+
+mod exec;
+mod forces;
+mod groups;
+mod sched;
+mod timers;
+mod triggers;
+mod units;
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
-use w3jass::{BinOp, Decl, Expr, ExprKind, FuncDecl, GlobalDecl, Program, Stmt, UnOp};
+use sched::{FireKind, Firing, Scheduler};
+use w3jass::{Decl, FuncDecl, GlobalDecl, Program};
 
 use crate::natives::NativeTable;
 use crate::value::{Kind, Value};
@@ -72,31 +90,9 @@ pub struct InterpStats {
 }
 
 /// 数组槽：声明类型 + 稀疏元素（未写槽读出 = 类型零值）
-struct ArraySlot {
+pub(crate) struct ArraySlot {
     kind: Kind,
     elems: HashMap<i32, Value>,
-}
-
-/// 一个函数调用的局部环境（标量线性扫——JASS 局部个位数；数组罕见）
-struct Frame {
-    scalars: Vec<(String, Value)>,
-    arrays: Vec<(String, ArraySlot)>,
-}
-
-impl Frame {
-    fn new() -> Self {
-        Self {
-            scalars: Vec::new(),
-            arrays: Vec::new(),
-        }
-    }
-}
-
-/// 控制流信号：Normal 继续；Exit 被 loop 消费；Return 传到函数边界
-enum Flow {
-    Normal,
-    Exit,
-    Return(Option<Value>),
 }
 
 /// JASS 解释器。`'a` 借住编译单元（AST 不复制，执行只读遍历）
@@ -108,9 +104,13 @@ pub struct Interp<'a> {
     pending_globals: Vec<&'a GlobalDecl>,
     natives: NativeTable,
     /// 常规 handle 分配器（玩家柄除外，见 value::PLAYER_BASE）
-    next_handle: u32,
+    pub(crate) next_handle: u32,
     fuel: u64,
     stats: InterpStats,
+    /// 引擎调度器：时钟/计时器轮/触发器表（见 sched 模块）
+    pub(crate) sched: Scheduler,
+    /// 单位身份表（见 units 模块——表随域走，不在 sched）
+    pub(crate) units: units::UnitTable,
 }
 
 impl Default for Interp<'_> {
@@ -134,6 +134,8 @@ impl<'a> Interp<'a> {
             next_handle: 0,
             fuel,
             stats: InterpStats::default(),
+            sched: Scheduler::new(),
+            units: units::UnitTable::new(),
         }
     }
 
@@ -176,7 +178,7 @@ impl<'a> Interp<'a> {
                 );
             } else {
                 let v = match &g.init {
-                    Some(e) => self.eval(e, &mut Frame::new())?,
+                    Some(e) => self.eval(e, &mut exec::Frame::new())?,
                     None => kind.default(),
                 };
                 self.globals.insert(g.name.clone(), v);
@@ -195,6 +197,52 @@ impl<'a> Interp<'a> {
                 kind: ExecErrorKind::UnknownFunction(name.to_string()),
             }),
         }
+    }
+
+    /// 按函数名调用（计时器 handler / 触发器动作与条件共用的入口）
+    pub(crate) fn call_code(&mut self, code: &Rc<str>, line: u32) -> Result<Value, ExecError> {
+        match self.funcs.get(code.as_ref()) {
+            Some(&f) => self.call_function(f, &[]),
+            None => Err(ExecError {
+                line,
+                kind: ExecErrorKind::UnknownFunction(code.to_string()),
+            }),
+        }
+    }
+
+    /// 推进游戏时钟并执行到期回调（宿主每 tick 调一次；dt 必须固定步长，
+    /// 见 sched 模块的确定性说明）。回调内错误原样上抛——比如 handler 里
+    /// 整数除零，宿主收到的是带行号的 `ExecError`，而不是静默吞掉
+    pub fn advance_clock(&mut self, dt: f32) -> Result<(), ExecError> {
+        for job in self.sched.advance(dt) {
+            match job.kind {
+                FireKind::Handler { timer, code } => {
+                    let Some(code) = code else { continue }; // null handler：只走钟不调代码
+                    self.sched.push_firing(Firing {
+                        timer: Some(timer),
+                        trigger: None,
+                    });
+                    let r = self.call_code(&code, 0);
+                    self.sched.pop_firing();
+                    r?;
+                }
+                FireKind::Trigger { trigger, timer } => {
+                    self.sched.push_firing(Firing {
+                        timer,
+                        trigger: Some(trigger),
+                    });
+                    let r = triggers::fire(self, trigger);
+                    self.sched.pop_firing();
+                    r?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// 游戏时钟（秒）。1.26 无 GetGameTime native，时钟只归宿主读
+    pub fn game_time(&self) -> f32 {
+        self.sched.clock
     }
 
     pub fn global(&self, name: &str) -> Option<&Value> {
@@ -235,7 +283,7 @@ impl<'a> Interp<'a> {
         v
     }
 
-    fn burn(&mut self, line: u32) -> Result<(), ExecError> {
+    pub(crate) fn burn(&mut self, line: u32) -> Result<(), ExecError> {
         if self.fuel == 0 {
             return Err(ExecError {
                 line,
@@ -247,9 +295,19 @@ impl<'a> Interp<'a> {
         Ok(())
     }
 
-    fn call_function(&mut self, f: &'a FuncDecl, args: &[Value]) -> Result<Value, ExecError> {
+    /// 常规句柄分配（creator 型 native 共用；从 1 起，0 是引擎 null）
+    pub(crate) fn alloc_handle(&mut self) -> crate::value::Handle {
+        self.next_handle += 1;
+        crate::value::Handle(self.next_handle)
+    }
+
+    pub(crate) fn call_function(
+        &mut self,
+        f: &'a FuncDecl,
+        args: &[Value],
+    ) -> Result<Value, ExecError> {
         self.burn(f.line)?;
-        let mut frame = Frame::new();
+        let mut frame = exec::Frame::new();
         for (p, v) in f.sig.params.iter().zip(args) {
             frame
                 .scalars
@@ -280,170 +338,48 @@ impl<'a> Interp<'a> {
             .as_deref()
             .map_or(Kind::Nothing, Kind::from_ty);
         match self.exec_stmts(&f.body, &mut frame)? {
-            Flow::Return(Some(v)) => Ok(zero_on_mismatch(ret_kind, v)),
-            Flow::Return(None) | Flow::Normal => Ok(ret_kind.default()),
-            Flow::Exit => Err(ExecError {
+            exec::Flow::Return(Some(v)) => Ok(exec::zero_on_mismatch(ret_kind, v)),
+            exec::Flow::Return(None) | exec::Flow::Normal => Ok(ret_kind.default()),
+            exec::Flow::Exit => Err(ExecError {
                 line: f.line,
                 kind: ExecErrorKind::ExitOutsideLoop,
             }),
         }
     }
 
-    fn exec_stmts(&mut self, stmts: &'a [Stmt], frame: &mut Frame) -> Result<Flow, ExecError> {
-        for s in stmts {
-            match self.exec_stmt(s, frame)? {
-                Flow::Normal => {}
-                other => return Ok(other),
-            }
-        }
-        Ok(Flow::Normal)
-    }
-
-    fn exec_stmt(&mut self, s: &'a Stmt, frame: &mut Frame) -> Result<Flow, ExecError> {
-        match s {
-            Stmt::Set(st) => {
-                if st.debug {
-                    return Ok(Flow::Normal); // debug 语句只在调试模式执行——照引擎不跑
-                }
-                let line = st.value.line;
-                self.burn(line)?;
-                let v = self.eval(&st.value, frame)?;
-                match &st.index {
-                    Some(ix) => {
-                        let i = self.array_index(ix, frame)?;
-                        self.write_array(&st.name, i, v, frame, line)?;
-                    }
-                    None => {
-                        if frame.arrays.iter().any(|(n, _)| n == &st.name)
-                            || self.arrays.contains_key(&st.name)
-                        {
-                            return Err(ExecError {
-                                line,
-                                kind: ExecErrorKind::BareArray(st.name.clone()),
-                            });
-                        }
-                        if !self.set_scalar(&st.name, v, frame) {
-                            return Err(ExecError {
-                                line,
-                                kind: ExecErrorKind::UnknownVariable(st.name.clone()),
-                            });
-                        }
-                    }
-                }
-                Ok(Flow::Normal)
-            }
-            Stmt::Call(c) => {
-                if c.debug {
-                    return Ok(Flow::Normal);
-                }
-                let line = c.args.first().map_or(0, |e| e.line);
-                self.burn(line)?;
-                let args = self.eval_args(&c.args, frame)?;
-                self.dispatch_call(&c.name, &args, line)?;
-                Ok(Flow::Normal)
-            }
-            Stmt::If(i) => {
-                if truthy(self.eval(&i.cond, frame)?, i.cond.line)? {
-                    return self.exec_stmts(&i.then, frame);
-                }
-                for (c, body) in &i.else_ifs {
-                    if truthy(self.eval(c, frame)?, c.line)? {
-                        return self.exec_stmts(body, frame);
-                    }
-                }
-                self.exec_stmts(&i.else_, frame)
-            }
-            Stmt::Loop(body) => loop {
-                // 燃料在每条内层语句消耗；这里再补一刀，防空循环体 0 消耗死循环
-                self.burn(stmts_line(body))?;
-                match self.exec_stmts(body, frame)? {
-                    Flow::Exit => return Ok(Flow::Normal),
-                    Flow::Return(r) => return Ok(Flow::Return(r)),
-                    Flow::Normal => {}
-                }
-            },
-            Stmt::ExitWhen(cond) => {
-                self.burn(cond.line)?;
-                if truthy(self.eval(cond, frame)?, cond.line)? {
-                    Ok(Flow::Exit)
-                } else {
-                    Ok(Flow::Normal)
-                }
-            }
-            Stmt::Return { value, line } => {
-                self.burn(*line)?;
-                let v = match value {
-                    Some(e) => Some(self.eval(e, frame)?),
-                    None => None,
-                };
-                Ok(Flow::Return(v))
-            }
-        }
-    }
-
-    fn eval(&mut self, e: &'a Expr, frame: &mut Frame) -> Result<Value, ExecError> {
-        match &e.kind {
-            ExprKind::Int(i) => Ok(Value::Int(*i as i32)),
-            ExprKind::Real(r) => Ok(Value::Real(*r)),
-            ExprKind::Str(s) => Ok(Value::Str(s.as_str().into())),
-            ExprKind::FourCC(b) => Ok(Value::Int(i32::from_be_bytes(*b))),
-            ExprKind::Bool(b) => Ok(Value::Bool(*b)),
-            ExprKind::Null => Ok(Value::Null),
-            ExprKind::CodeRef(name) => Ok(Value::Code(name.as_str().into())),
-            ExprKind::Var(name) => self.read_var(name, frame, e.line),
-            ExprKind::Index { name, index } => {
-                let i = self.array_index(index, frame)?;
-                self.read_array(name, i, frame, e.line)
-            }
-            ExprKind::Call { name, args } => {
-                let args = self.eval_args(args, frame)?;
-                self.dispatch_call(name, &args, e.line)
-            }
-            ExprKind::Unary { op, expr } => {
-                let v = self.eval(expr, frame)?;
-                match (op, v) {
-                    (UnOp::Neg, Value::Int(i)) => Ok(Value::Int(i.wrapping_neg())),
-                    (UnOp::Neg, Value::Real(r)) => Ok(Value::Real(-r)),
-                    (UnOp::Not, Value::Bool(b)) => Ok(Value::Bool(!b)),
-                    (_, v) => Err(ExecError {
-                        line: e.line,
-                        kind: ExecErrorKind::BadValue(format!("一元运算作用于 {v:?}")),
-                    }),
-                }
-            }
-            ExprKind::Binary { op, lhs, rhs } => {
-                // and/or 短路（引擎语义：假 and 右侧不求值）
-                if *op == BinOp::And {
-                    if !truthy(self.eval(lhs, frame)?, lhs.line)? {
-                        return Ok(Value::Bool(false));
-                    }
-                    return Ok(Value::Bool(truthy(self.eval(rhs, frame)?, rhs.line)?));
-                }
-                if *op == BinOp::Or {
-                    if truthy(self.eval(lhs, frame)?, lhs.line)? {
-                        return Ok(Value::Bool(true));
-                    }
-                    return Ok(Value::Bool(truthy(self.eval(rhs, frame)?, rhs.line)?));
-                }
-                let l = self.eval(lhs, frame)?;
-                let r = self.eval(rhs, frame)?;
-                binop(*op, l, r, e.line)
-            }
-        }
-    }
-
-    fn eval_args(&mut self, args: &'a [Expr], frame: &mut Frame) -> Result<Vec<Value>, ExecError> {
-        args.iter()
-            .map(|a| self.eval(a, frame))
-            .collect::<Result<Vec<_>, _>>()
-    }
-
-    fn dispatch_call(&mut self, name: &str, args: &[Value], line: u32) -> Result<Value, ExecError> {
+    /// 调用分发：用户函数 → 计时器域 → 触发器域 → 组域 → 力域 → 单位域 →
+    /// 签名注册表（纯/桩）
+    pub(crate) fn dispatch_call(
+        &mut self,
+        name: &str,
+        args: &[Value],
+        line: u32,
+    ) -> Result<Value, ExecError> {
         if let Some(&f) = self.funcs.get(name) {
             return self.call_function(f, args);
         }
         self.burn(line)?;
         self.stats.native_calls += 1;
+        if let Some(r) = timers::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = triggers::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = groups::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = forces::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = units::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
         match self.natives.call(name, args, &mut self.next_handle) {
             Some(v) => Ok(v),
             None => Err(ExecError {
@@ -452,251 +388,4 @@ impl<'a> Interp<'a> {
             }),
         }
     }
-
-    fn array_index(&mut self, ix: &'a Expr, frame: &mut Frame) -> Result<i32, ExecError> {
-        match self.eval(ix, frame)? {
-            Value::Int(i) if (0..=ARRAY_MAX_INDEX).contains(&i) => Ok(i),
-            Value::Int(i) => Err(ExecError {
-                line: ix.line,
-                kind: ExecErrorKind::BadIndex(i as i64),
-            }),
-            _ => Err(ExecError {
-                line: ix.line,
-                kind: ExecErrorKind::BadValue("数组下标须为整数".to_string()),
-            }),
-        }
-    }
-
-    fn read_var(&self, name: &str, frame: &Frame, line: u32) -> Result<Value, ExecError> {
-        for (n, v) in &frame.scalars {
-            if n == name {
-                return Ok(v.clone());
-            }
-        }
-        if let Some(v) = self.globals.get(name) {
-            return Ok(v.clone());
-        }
-        if frame.arrays.iter().any(|(n, _)| n == name) || self.arrays.contains_key(name) {
-            return Err(ExecError {
-                line,
-                kind: ExecErrorKind::BareArray(name.to_string()),
-            });
-        }
-        Err(ExecError {
-            line,
-            kind: ExecErrorKind::UnknownVariable(name.to_string()),
-        })
-    }
-
-    fn read_array(&self, name: &str, i: i32, frame: &Frame, line: u32) -> Result<Value, ExecError> {
-        for (n, slot) in &frame.arrays {
-            if n == name {
-                return Ok(slot
-                    .elems
-                    .get(&i)
-                    .cloned()
-                    .unwrap_or_else(|| slot.kind.default()));
-            }
-        }
-        if let Some(slot) = self.arrays.get(name) {
-            return Ok(slot
-                .elems
-                .get(&i)
-                .cloned()
-                .unwrap_or_else(|| slot.kind.default()));
-        }
-        Err(ExecError {
-            line,
-            kind: ExecErrorKind::UnknownVariable(format!("{name}[..]")),
-        })
-    }
-
-    fn write_array(
-        &mut self,
-        name: &str,
-        i: i32,
-        v: Value,
-        frame: &mut Frame,
-        line: u32,
-    ) -> Result<(), ExecError> {
-        for (n, slot) in &mut frame.arrays {
-            if n == name {
-                slot.elems.insert(i, v);
-                return Ok(());
-            }
-        }
-        if let Some(slot) = self.arrays.get_mut(name) {
-            slot.elems.insert(i, v);
-            return Ok(());
-        }
-        Err(ExecError {
-            line,
-            kind: ExecErrorKind::UnknownVariable(format!("{name}[..]")),
-        })
-    }
-
-    fn set_scalar(&mut self, name: &str, v: Value, frame: &mut Frame) -> bool {
-        for (n, old) in &mut frame.scalars {
-            if n == name {
-                *old = v;
-                return true;
-            }
-        }
-        if let Some(old) = self.globals.get_mut(name) {
-            *old = v;
-            return true;
-        }
-        false
-    }
-}
-
-// ———— 自由函数：不碰解释器状态的纯语义 ————
-
-/// 1.24+ 错型返回零化（return bug 修复语义）：返回值类型与签名不符 →
-/// 签名类型零值；唯一豁免 int→real（语言级合法隐转，真转值）
-fn zero_on_mismatch(ret: Kind, v: Value) -> Value {
-    if let Value::Int(i) = &v {
-        if ret == Kind::Real {
-            return Value::Real(*i as f32);
-        }
-    }
-    let ok = matches!(
-        (&v, ret),
-        (Value::Int(_), Kind::Integer)
-            | (Value::Real(_), Kind::Real)
-            | (Value::Bool(_), Kind::Boolean)
-            | (Value::Str(_), Kind::String)
-            | (Value::Code(_), Kind::Code)
-            | (Value::Handle(_), Kind::Handle)
-            | (Value::Null, Kind::Handle)
-    );
-    if ok {
-        v
-    } else {
-        ret.default()
-    }
-}
-
-fn stmts_line(stmts: &[Stmt]) -> u32 {
-    stmts.first().map_or(0, |s| match s {
-        Stmt::Set(x) => x.value.line,
-        Stmt::Call(c) => c.args.first().map_or(0, |e| e.line),
-        Stmt::If(i) => i.cond.line,
-        Stmt::Loop(b) => stmts_line(b),
-        Stmt::ExitWhen(e) => e.line,
-        Stmt::Return { line, .. } => *line,
-    })
-}
-
-fn truthy(v: Value, line: u32) -> Result<bool, ExecError> {
-    match v {
-        Value::Bool(b) => Ok(b),
-        _ => Err(ExecError {
-            line,
-            kind: ExecErrorKind::BadValue("条件须为布尔".to_string()),
-        }),
-    }
-}
-
-fn real_of(v: &Value) -> f32 {
-    match v {
-        Value::Real(r) => *r,
-        Value::Int(i) => *i as f32,
-        _ => 0.0,
-    }
-}
-
-fn values_eq(l: &Value, r: &Value) -> bool {
-    match (l, r) {
-        (Value::Int(_), Value::Int(_))
-        | (Value::Bool(_), Value::Bool(_))
-        | (Value::Str(_), Value::Str(_))
-        | (Value::Code(_), Value::Code(_))
-        | (Value::Handle(_), Value::Handle(_)) => l == r,
-        // 判空：null 只等于 null（常规分配器从 1 起，不存在 0 句柄）
-        (Value::Null, Value::Null) => true,
-        // 数值混合相等（int == real 在 JASS 合法）
-        _ => {
-            matches!(l, Value::Int(_) | Value::Real(_))
-                && matches!(r, Value::Int(_) | Value::Real(_))
-                && real_of(l) == real_of(r)
-        }
-    }
-}
-
-fn binop(op: BinOp, l: Value, r: Value, line: u32) -> Result<Value, ExecError> {
-    let bad = |what: &str| ExecError {
-        line,
-        kind: ExecErrorKind::BadValue(what.to_string()),
-    };
-    match op {
-        BinOp::Add => match (&l, &r) {
-            (Value::Int(a), Value::Int(b)) => Ok(Value::Int(a.wrapping_add(*b))),
-            (Value::Str(a), Value::Str(b)) => Ok(Value::Str(format!("{a}{b}").into())),
-            _ if is_num(&l) && is_num(&r) => Ok(Value::Real(real_of(&l) + real_of(&r))),
-            _ => Err(bad("加法要求两整数/两实数/两字符串")),
-        },
-        BinOp::Sub | BinOp::Mul => {
-            if let (Value::Int(a), Value::Int(b)) = (&l, &r) {
-                let v = if op == BinOp::Sub {
-                    a.wrapping_sub(*b)
-                } else {
-                    a.wrapping_mul(*b)
-                };
-                Ok(Value::Int(v))
-            } else if is_num(&l) && is_num(&r) {
-                let v = if op == BinOp::Sub {
-                    real_of(&l) - real_of(&r)
-                } else {
-                    real_of(&l) * real_of(&r)
-                };
-                Ok(Value::Real(v))
-            } else {
-                Err(bad("算术要求数值"))
-            }
-        }
-        BinOp::Div => match (&l, &r) {
-            (Value::Int(a), Value::Int(b)) => {
-                if *b == 0 {
-                    return Err(ExecError {
-                        line,
-                        kind: ExecErrorKind::DivByZero,
-                    });
-                }
-                Ok(Value::Int(a.wrapping_div(*b)))
-            }
-            _ if is_num(&l) && is_num(&r) => Ok(Value::Real(real_of(&l) / real_of(&r))),
-            _ => Err(bad("除法要求数值")),
-        },
-        BinOp::Eq => Ok(Value::Bool(values_eq(&l, &r))),
-        BinOp::NotEq => Ok(Value::Bool(!values_eq(&l, &r))),
-        BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
-            if !is_num(&l) || !is_num(&r) {
-                return Err(bad("比较要求数值"));
-            }
-            let v = if let (Value::Int(a), Value::Int(b)) = (&l, &r) {
-                match op {
-                    BinOp::Lt => a < b,
-                    BinOp::Le => a <= b,
-                    BinOp::Gt => a > b,
-                    _ => a >= b,
-                }
-            } else {
-                let (a, b) = (real_of(&l), real_of(&r));
-                match op {
-                    BinOp::Lt => a < b,
-                    BinOp::Le => a <= b,
-                    BinOp::Gt => a > b,
-                    _ => a >= b,
-                }
-            };
-            Ok(Value::Bool(v))
-        }
-        // 短路已在 eval 处理；到这里说明操作数错型
-        BinOp::And | BinOp::Or => Err(bad("and/or 要求布尔")),
-    }
-}
-
-fn is_num(v: &Value) -> bool {
-    matches!(v, Value::Int(_) | Value::Real(_))
 }

@@ -3,6 +3,28 @@
 use std::path::Path;
 use w3mpq::Archive;
 
+/// 引擎装载序的逆序（先命中先生效）：补丁包最优先——1.26 实际生效的
+/// Scripts/* 是补丁版（1.24+ 的 hashtable/UserData 等 native 只在那里），
+/// 只读 war3.mpq 会拿基础包旧 API 面
+const MPQ_CHAIN: &[&str] = &["War3Patch.mpq", "war3xlocal.mpq", "war3x.mpq", "war3.mpq"];
+
+/// 按链序读生效版本的游戏脚本（基础包句柄兜底：链上包缺失/无此名时）
+fn read_effective(game: &Path, name: &str, war3: &Archive) -> Result<Vec<u8>, String> {
+    for m in MPQ_CHAIN {
+        let p = game.join(m);
+        if !p.is_file() {
+            continue;
+        }
+        let Ok(a) = Archive::open(&p) else {
+            continue;
+        };
+        if let Ok(d) = a.read(name) {
+            return Ok(d);
+        }
+    }
+    war3.read(name).map_err(|e| format!("读前奏 {name}: {e}"))
+}
+
 /// JASS 脚本检查：.j/.ai 直接读；归档则按名取成员（默认 war3map.j）。
 /// 有诊断逐条打印（pjass 风格 行号+消息），全净则打印语料统计。
 /// `--game` 给出时再做类型检查并装载执行（全局初始化 + 可选 `--run` 入口）
@@ -63,7 +85,7 @@ pub(crate) fn run(
             if target_is(pn) {
                 continue;
             }
-            let d = war3.read(pn).map_err(|e| format!("读前奏 {pn}: {e}"))?;
+            let d = read_effective(game, pn, &war3)?;
             let src = String::from_utf8(d).map_err(|_| format!("{pn} 非 UTF-8"))?;
             unit.push(w3jass::parse(&src).map_err(|ds| format!("前奏 {pn} 语法诊断 {ds:?}"))?);
             used += 1;

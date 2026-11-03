@@ -3,7 +3,9 @@
 //! 注册表由 common.j / common.ai 的 native 声明自动生成（签名 = 返回 Kind），
 //! 未实现的 native 按返回类型给零值——引擎里 native 永远存在且不缺席，
 //! 桩的意义是让"还没接真行为"与"行为就是返回默认"在脚本视角不可区分。
-//! 真实现清单逐步扩充（先纯函数与 creator：初始化语料的实际调用面）。
+//! 真实现分五处：本文件的纯函数/creator；计时器域（interp::timers）；
+//! 触发器域（interp::triggers）；组域（interp::groups）；力域
+//! （interp::forces）——引擎域 native 需要解释器状态，落在那边。
 
 use std::collections::HashMap;
 
@@ -13,13 +15,11 @@ use crate::value::{Handle, Kind, Value, PLAYER_BASE};
 pub type NativeResult = Option<Value>;
 
 /// creator 型 native：每次调用分配新 handle。名字表即清单——引擎语义就是
-/// "每次调用产出新句柄"，先覆盖初始化语料实际触达的，其余按需补
+/// "每次调用产出新句柄"，先覆盖初始化语料实际触达的，其余按需补。
+/// （CreateTimer/CreateTrigger/Filter/Condition/CreateGroup/CreateForce
+///   已升格真实现，见模块注释）
 const CREATORS: &[&str] = &[
-    "CreateTimer",
-    "CreateGroup",
-    "CreateForce",
     "CreateRegion",
-    "CreateTrigger",
     "CreateSound",
     "CreateSoundFromLabel",
     "CreateCameraSetup",
@@ -32,8 +32,6 @@ const CREATORS: &[&str] = &[
     "CreateFogModifierRadius",
     "Location",
     "Rect",
-    "Filter",
-    "Condition",
 ];
 
 pub struct NativeTable {
@@ -54,6 +52,11 @@ impl NativeTable {
     /// 注册一条 native 签名（重复注册以先到为准——引擎装载顺序同理）
     pub fn register(&mut self, name: &str, ret: Kind) {
         self.rets.entry(name.to_string()).or_insert(ret);
+    }
+
+    /// 引擎域 native（interp::timers/triggers）经此记账，调用统计不分家
+    pub(crate) fn touch(&mut self, name: &str) {
+        *self.counts.entry(name.to_string()).or_insert(0) += 1;
     }
 
     pub fn contains(&self, name: &str) -> bool {

@@ -1,0 +1,342 @@
+//! 单位域 native（最小单位身份表：身份 + 位置 + 朝向 + 用户数据）。
+//!
+//! 这是 JASS 视角的实体底账，不是 w3sim 的战斗模拟——模拟层接进来时以
+//! 本表为桥（脚本经 native 改位置/生死，模拟读表进 tick）。表随域走
+//! （表 + native + 测试一体），不进 sched：调度器管时间/集合/上下文，
+//! 单位域自包含，且 sched 已近体量软目标。
+//!
+//! 语义锁（语料实证，1.26 签名照抄）：
+//! - CreateUnit(player, unitid, x, y, face)：face 为角度（GetUnitFacing
+//!   同单位制），原样存取不做规范化；
+//! - **KillUnit ≠ RemoveUnit**：死单位保留在表里——引擎尸体衰变前仍被
+//!   GroupEnumUnits* 枚举到；RemoveUnit 才出表（出表即永不再枚举）；
+//! - 查询面全是 constant native（GetUnitX/Y/Facing/TypeId/OwningPlayer/
+//!   GetUnitUserData）——引擎保证无副作用，我们也只读。
+//!
+//! **假设而非实证**（记此处待定案）：null/已移除单位的查询 = 类型零值
+//! （位置 0.0、UserData 0、OwningPlayer null）；CreateUnit 的 player 参数
+//! 为 null 时归中立被动槽 15（引擎未定义，中立归属是无主兜底）；死亡事件
+//! 挂接（TriggerRegisterUnitEvent 族）待 Firing 扩展后下一刀接。
+
+use crate::value::{Handle, Value, PLAYER_BASE};
+use crate::ExecError;
+
+/// 中立被动槽（CreateUnit 无主时的兜底归属；bj_PLAYER_NEUTRAL_PASSIVE=15 实证）
+const NEUTRAL_PASSIVE: u32 = 15;
+
+pub(crate) struct Unit {
+    pub(crate) handle: Handle,
+    /// 归属玩家柄
+    pub(crate) owner: Handle,
+    /// 单位类型 4CC（'hfoo' 等，原样整数存取）
+    pub(crate) typeid: i32,
+    pub(crate) x: f32,
+    pub(crate) y: f32,
+    /// 朝向（度）
+    pub(crate) face: f32,
+    /// KillUnit 置 false；死单位仍可枚举（RemoveUnit 才出表）
+    pub(crate) alive: bool,
+    /// SetUnitUserData 的脚本侧挂载位（引擎每个单位一个整数槽，社区惯用法）
+    pub(crate) userdata: i32,
+}
+
+/// 单位表：创建序存放（alloc_handle 单调 → = id 升序）。
+/// **枚举候选一律按此序产出**——确定性纪律（同脚本同枚举序，锁步前提）。
+/// 候选以快照返回（Vec<Handle>），调用方先取快照再跑回调，避免跨可变借用
+pub(crate) struct UnitTable {
+    units: Vec<Unit>,
+}
+
+impl UnitTable {
+    pub(crate) fn new() -> Self {
+        Self { units: Vec::new() }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn create(
+        &mut self,
+        handle: Handle,
+        owner: Handle,
+        typeid: i32,
+        x: f32,
+        y: f32,
+        face: f32,
+    ) {
+        self.units.push(Unit {
+            handle,
+            owner,
+            typeid,
+            x,
+            y,
+            face,
+            alive: true,
+            userdata: 0,
+        });
+    }
+
+    pub(crate) fn remove(&mut self, h: Handle) {
+        self.units.retain(|u| u.handle != h);
+    }
+
+    pub(crate) fn kill(&mut self, h: Handle) {
+        if let Some(u) = self.units.iter_mut().find(|u| u.handle == h) {
+            u.alive = false;
+        }
+    }
+
+    pub(crate) fn get(&self, h: Handle) -> Option<&Unit> {
+        self.units.iter().find(|u| u.handle == h)
+    }
+
+    pub(crate) fn get_mut(&mut self, h: Handle) -> Option<&mut Unit> {
+        self.units.iter_mut().find(|u| u.handle == h)
+    }
+
+    /// 指定玩家的候选（创建序）
+    pub(crate) fn of_player(&self, p: Handle) -> Vec<Handle> {
+        self.units
+            .iter()
+            .filter(|u| u.owner == p)
+            .map(|u| u.handle)
+            .collect()
+    }
+
+    /// 圆内候选（创建序）。**平方距离比较，不开方**——开方是超越函数
+    /// （确定性纪律禁用），平方比较同时更精确：dx²+dy² <= r² 逐位可推。
+    /// r < 0 → 空；r = 0 → 恰在圆心的单位（边界含等号）
+    pub(crate) fn in_range(&self, x: f32, y: f32, r: f32) -> Vec<Handle> {
+        if r < 0.0 {
+            return Vec::new();
+        }
+        let r2 = r * r;
+        self.units
+            .iter()
+            .filter(|u| {
+                let (dx, dy) = (u.x - x, u.y - y);
+                dx * dx + dy * dy <= r2
+            })
+            .map(|u| u.handle)
+            .collect()
+    }
+}
+
+impl Default for UnitTable {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 命中单位域 native → Some；None = 不是本域的，交给下一层分发
+pub(crate) fn native(
+    it: &mut super::Interp<'_>,
+    name: &str,
+    args: &[Value],
+    _line: u32,
+) -> Option<Result<Value, ExecError>> {
+    let handle = |i: usize| args.get(i).and_then(Value::as_handle);
+    let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
+    let int = |i: usize| match args.get(i) {
+        Some(Value::Int(v)) => *v,
+        _ => 0,
+    };
+    let r = |v: Value| Some(Ok(v));
+    match name {
+        "CreateUnit" => {
+            // 无主（null/错型）归中立被动 15；类型检查过的脚本到不了错型分支
+            let owner = handle(0).unwrap_or(Handle(PLAYER_BASE + NEUTRAL_PASSIVE));
+            let h = it.alloc_handle();
+            it.units.create(h, owner, int(1), num(2), num(3), num(4));
+            r(Value::Handle(h))
+        }
+        "KillUnit" => {
+            if let Some(h) = handle(0) {
+                it.units.kill(h);
+            }
+            r(Value::Null)
+        }
+        "RemoveUnit" => {
+            if let Some(h) = handle(0) {
+                it.units.remove(h);
+            }
+            r(Value::Null)
+        }
+        "SetUnitX" | "SetUnitY" | "SetUnitFacing" | "SetUnitUserData" => {
+            let h = handle(0)?;
+            if let Some(u) = it.units.get_mut(h) {
+                match name {
+                    "SetUnitX" => u.x = num(1),
+                    "SetUnitY" => u.y = num(1),
+                    "SetUnitFacing" => u.face = num(1),
+                    _ => u.userdata = int(1),
+                }
+            }
+            r(Value::Null)
+        }
+        "GetUnitX" | "GetUnitY" | "GetUnitFacing" => {
+            let v = handle(0)
+                .and_then(|h| it.units.get(h))
+                .map_or(0.0, |u| match name {
+                    "GetUnitX" => u.x,
+                    "GetUnitY" => u.y,
+                    _ => u.face,
+                });
+            r(Value::Real(v))
+        }
+        "GetUnitTypeId" => r(Value::Int(
+            handle(0)
+                .and_then(|h| it.units.get(h))
+                .map_or(0, |u| u.typeid),
+        )),
+        "GetUnitUserData" => r(Value::Int(
+            handle(0)
+                .and_then(|h| it.units.get(h))
+                .map_or(0, |u| u.userdata),
+        )),
+        "GetOwningPlayer" => r(handle(0)
+            .and_then(|h| it.units.get(h))
+            .map_or(Value::Null, |u| Value::Handle(u.owner))),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Interp, Value};
+
+    const NATIVES: &str = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native KillUnit takes unit whichUnit returns nothing
+native RemoveUnit takes unit whichUnit returns nothing
+native SetUnitX takes unit whichUnit, real newX returns nothing
+native SetUnitY takes unit whichUnit, real newY returns nothing
+native SetUnitFacing takes unit whichUnit, real facingAngle returns nothing
+native SetUnitUserData takes unit whichUnit, integer data returns nothing
+constant native GetUnitX takes unit whichUnit returns real
+constant native GetUnitY takes unit whichUnit returns real
+constant native GetUnitFacing takes unit whichUnit returns real
+constant native GetOwningPlayer takes unit whichUnit returns player
+constant native GetUnitTypeId takes unit whichUnit returns integer
+constant native GetUnitUserData takes unit whichUnit returns integer
+native Player takes integer number returns player
+native GetPlayerId takes player whichPlayer returns integer
+native GetHandleId takes handle h returns integer
+";
+
+    fn load(src: &str) -> Interp<'static> {
+        let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+        let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+        let mut it = Interp::new();
+        it.load(units);
+        it.init_globals().expect("全局初始化");
+        it.call("main").expect("main");
+        it
+    }
+
+    /// CreateUnit 全参落表；查询面 roundtrip；Set* 就地改后读到新值；
+    /// 类型 4CC 原样存取（脚本侧 'hfoo' 直接比较）
+    #[test]
+    fn create_query_roundtrip() {
+        let it = load(
+            "
+globals
+unit u = null
+real px = -1.0
+real py = -1.0
+real face = -1.0
+real px2 = -1.0
+real py2 = -1.0
+real face2 = -1.0
+integer owner = -1
+boolean tid_ok = false
+integer ud = -1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(2), 'hfoo', 100.5, -50.0, 270.0)
+    set px = GetUnitX(u)
+    set py = GetUnitY(u)
+    set face = GetUnitFacing(u)
+    set owner = GetPlayerId(GetOwningPlayer(u))
+    set tid_ok = GetUnitTypeId(u) == 'hfoo'
+    call SetUnitX(u, 200.0)
+    call SetUnitY(u, 300.0)
+    call SetUnitFacing(u, 90.0)
+    call SetUnitUserData(u, 77)
+    set px2 = GetUnitX(u)
+    set py2 = GetUnitY(u)
+    set face2 = GetUnitFacing(u)
+    set ud = GetUnitUserData(u)
+endfunction",
+        );
+        let real = |n: &str| match it.global(n) {
+            Some(Value::Real(v)) => *v,
+            o => panic!("{n} 应为实数，实际 {o:?}"),
+        };
+        assert_eq!(real("px"), 100.5);
+        assert_eq!(real("py"), -50.0);
+        assert_eq!(real("face"), 270.0, "朝向原样存取（度）");
+        assert_eq!(real("px2"), 200.0, "SetUnitX 就地改");
+        assert_eq!(real("py2"), 300.0);
+        assert_eq!(real("face2"), 90.0);
+        assert_eq!(
+            it.global("owner"),
+            Some(&Value::Int(2)),
+            "GetOwningPlayer → GetPlayerId roundtrip"
+        );
+        assert_eq!(it.global("tid_ok"), Some(&Value::Bool(true)), "4CC 原样");
+        assert_eq!(it.global("ud"), Some(&Value::Int(77)), "UserData roundtrip");
+    }
+
+    /// 防御面：已移除/未创建单位的查询 = 类型零值，不报错
+    #[test]
+    fn removed_unit_queries_are_zero() {
+        let it = load(
+            "
+globals
+unit u = null
+unit ghost = null
+real px = -1.0
+boolean owner_null = false
+integer ud = -1
+integer tid = -1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hpea', 1.0, 1.0, 0.0)
+    call SetUnitUserData(u, 5)
+    call RemoveUnit(u)
+    set px = GetUnitX(u)
+    set owner_null = GetOwningPlayer(u) == null
+    set ud = GetUnitUserData(u)
+    set tid = GetUnitTypeId(ghost)
+endfunction",
+        );
+        assert_eq!(
+            it.global("px"),
+            Some(&Value::Real(0.0)),
+            "已移除单位位置 = 0.0"
+        );
+        assert_eq!(
+            it.global("owner_null"),
+            Some(&Value::Bool(true)),
+            "已移除单位归属 = null"
+        );
+        assert_eq!(it.global("ud"), Some(&Value::Int(0)));
+        assert_eq!(it.global("tid"), Some(&Value::Int(0)), "null 单位类型 = 0");
+    }
+
+    /// CreateUnit 的 player 参数为 null → 归中立被动槽 15（假设档，见模块注释）
+    #[test]
+    fn unowned_unit_goes_to_neutral_passive() {
+        let it = load(
+            "
+globals
+unit u = null
+integer owner = -1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(null, 'hfoo', 0.0, 0.0, 0.0)
+    set owner = GetPlayerId(GetOwningPlayer(u))
+endfunction",
+        );
+        assert_eq!(it.global("owner"), Some(&Value::Int(15)));
+    }
+}

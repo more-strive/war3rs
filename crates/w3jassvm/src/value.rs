@@ -20,6 +20,39 @@ pub enum Value {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Handle(pub u32);
 
+impl Value {
+    /// 数值强制（JASS int→real 隐转在 native 调参处落地；错型取 0——
+    /// 类型检查过的脚本不会走到，这是给绕过检查的调用路径兜底）
+    pub(crate) fn as_num(&self) -> f32 {
+        match self {
+            Value::Real(r) => *r,
+            Value::Int(i) => *i as f32,
+            _ => 0.0,
+        }
+    }
+
+    /// 布尔强制（错型取 false）
+    pub(crate) fn as_bool(&self) -> bool {
+        matches!(self, Value::Bool(true))
+    }
+
+    /// 句柄参数（null / 错型 → None）
+    pub(crate) fn as_handle(&self) -> Option<Handle> {
+        match self {
+            Value::Handle(h) => Some(*h),
+            _ => None,
+        }
+    }
+
+    /// code 参数（null / 错型 → None；引擎里 null handler 合法，见 Blizzard.j:770）
+    pub(crate) fn as_code(&self) -> Option<Rc<str>> {
+        match self {
+            Value::Code(c) => Some(c.clone()),
+            _ => None,
+        }
+    }
+}
+
 /// 玩家柄基址：引擎里 Player(0) 的 GetHandleId 是 0x10000001（社区通识），
 /// 照抄使地图脚本里 `GetHandleId(Player(0))` 类比较天然正确
 pub const PLAYER_BASE: u32 = 0x1000_0001;
