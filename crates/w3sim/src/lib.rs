@@ -26,7 +26,7 @@ pub mod pathing;
 pub mod world;
 
 pub use arena::{anchors, single_lane_3v3, Arena};
-pub use entity::{def, ApplyError, Entity, Kind, Order, SimEvent};
+pub use entity::{def, ApplyError, Def, Entity, Kind, Order, SimEvent, UnitDefinition};
 pub use world::{World, FIRST_WAVE, MAX_ALIVE_MELEE, WAVE_INTERVAL, WAVE_SIZE};
 
 pub use w3proto::{EntityId, PlayerId, Tick};

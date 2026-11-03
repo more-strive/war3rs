@@ -54,5 +54,12 @@ regions → 签名注册表桩），没有外部扩展点。
 - 真图泵暴露 terrain 桩值边界（IsPointBlighted/GetTerrainType
   零值 → 地形扫描溢出 SL[8192]）：terrain native 接 w3map 真数据
   后，w3cli e2e 的 BadIndex 白名单自然失效（测试已按此设计）；
-- 观察项：f32 时钟累加漂移（advance_clock 累加 0.05，40 泵 ≈ 1 泵
-  级误差，波次 20/41/61/81）——sched 域若改整数 tick 时钟可消。
+- f32 时钟累加漂移已修复（2026-11-03，见 [ADR-0005](0005-integer-vm-clock.md)）：
+  调度器统一整数微秒；20Hz 出兵已由容许一泵误差收紧为严格第 20/40 泵。
+
+## 后续扩展：对象数据接线（2026-11-03）
+
+[ADR-0006](0006-unit-data-runtime-wiring.md) 将创建钩子移入 units 的公共创建路径：
+VM 分配/落表 → backend 落世界 + 出生数值 + 双向映射 → region enter。
+这样区域回调第一次查询就能读到正确出生值，映射也在回调前就绪。
+CreateUnit/AtLoc 不再在 sim 分派里重复解析位置参数，独立 VM 仍不依赖 w3sim。

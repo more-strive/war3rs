@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 w3formats = { path = "../w3formats" }
+w3objdata = { path = "../w3objdata" }
 w3jassvm = { path = "../w3jassvm" }
 w3sim = { path = "../w3sim" }
 

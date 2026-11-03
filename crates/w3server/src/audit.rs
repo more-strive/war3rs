@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use w3proto::{quant, Delta, EntityId, EntityState, Snapshot, Tick};
-use w3sim::{def, World};
+use w3sim::World;
 
 use crate::view::event_ids;
 use crate::UNKNOWN_ENTITY;
@@ -36,9 +36,9 @@ fn entity_check(world: &World, team: u8, e: &EntityState, tick: Tick) -> Result<
         let (dx, dy) = (ex - a.x, ey - a.y);
         // 隐身目标换用真视圈；+1 是 i16 量化半格容差（0 半径不放大）
         let r = if invisible {
-            def(a.kind).true_sight
+            a.definition().true_sight
         } else {
-            def(a.kind).vision
+            a.definition().vision
         };
         let vis = if r > 0.0 { r + 1.0 } else { 0.0 };
         if vis > 0.0 && dx * dx + dy * dy <= vis * vis {

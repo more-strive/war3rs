@@ -2,8 +2,8 @@
 //! 上下文栈、组/力容器表。
 //!
 //! **时间模型 = 宿主推进制**：解释器不自己走时间，宿主（测试 / 将来的服务器
-//! tick 循环）按固定步长调 [`crate::Interp::advance_clock`]。f32 定步长累计
-//! 是确定性的（IEEE 同操作同结果）；换步长 = 换输入，不破坏"同输入同输出"。
+//! tick 循环）按固定步长调 [`crate::Interp::advance_clock`]。内部以整数微秒
+//! 累计；宿主 dt / native timeout 就近量化到微秒，脚本查询时才转回 real 秒。
 //!
 //! 到期语义（对齐引擎"每个游戏循环每计时器至多触发一次"的粒度）：
 //! - 每次泵先**快照**当时已到期的回调再逐个执行；泵内新布防（含周期重布防）
@@ -24,6 +24,11 @@ use std::rc::Rc;
 use crate::value::Handle;
 
 mod firing;
+#[cfg(test)]
+mod tests;
+mod time;
+
+use time::Time;
 
 pub use firing::{ChatCtx, SpellCtx};
 pub(crate) use firing::{EnumCtx, Firing};
@@ -31,13 +36,13 @@ pub(crate) use firing::{EnumCtx, Firing};
 /// 一次到期待执行的回调（泵的产物，由解释器执行）
 pub(crate) struct FireJob {
     /// 排序键：(到期时刻, 布防序, 同计时器内的收集序——handler 先于其绑定的触发器)
-    key: (f32, u32, u32),
+    key: (Time, u32, u32),
     pub(crate) kind: FireKind,
 }
 
 /// 引擎侧延迟伤害作业（UnitDamagePoint delay>0）：与计时器同泵同键序
 pub(crate) struct DamageJob {
-    due: f32,
+    due: Time,
     /// 布防序（与计时器共用计数器 → 同刻排序不冲突）
     seq: u32,
     pub(crate) source: Handle,
@@ -71,8 +76,8 @@ pub(crate) enum FireKind {
 }
 
 pub(crate) struct Armed {
-    pub(crate) due: f32,
-    pub(crate) timeout: f32,
+    due: Time,
+    timeout: Time,
     pub(crate) periodic: bool,
     pub(crate) handler: Option<Rc<str>>,
     pub(crate) arm_seq: u32,
@@ -84,9 +89,9 @@ pub(crate) struct Timer {
     pub(crate) internal: bool,
     pub(crate) armed: Option<Armed>,
     /// Some(暂停时刻)：暂停中（elapsed/remaining 冻结于此）
-    pub(crate) paused_at: Option<f32>,
+    paused_at: Option<Time>,
     /// 最近一次布防起点（过期后 elapsed 继续用它算）
-    pub(crate) last_started: Option<f32>,
+    last_started: Option<Time>,
     pub(crate) last_timeout: f32,
     /// `TriggerRegisterTimerExpireEvent` 绑定的触发器（绑定序触发）
     pub(crate) expire_triggers: Vec<Handle>,
@@ -169,8 +174,8 @@ impl Default for SetTable {
 }
 
 pub(crate) struct Scheduler {
-    /// 游戏时钟（秒）。宿主固定步长推进；1.26 无 GetGameTime native，不给脚本读
-    pub(crate) clock: f32,
+    /// 游戏时钟（整数微秒）；1.26 无 GetGameTime native，不给脚本读
+    clock: Time,
     arm_seq: u32,
     /// 创建序存放；到期判定线性扫（脚本计时器个位数到百位，无热点）
     pub(crate) timers: Vec<Timer>,
@@ -191,7 +196,7 @@ pub(crate) struct Scheduler {
 impl Scheduler {
     pub(crate) fn new() -> Self {
         Self {
-            clock: 0.0,
+            clock: Time::default(),
             arm_seq: 0,
             timers: Vec::new(),
             triggers: HashMap::new(),
@@ -232,15 +237,19 @@ impl Scheduler {
             handle,
             internal: true,
             armed: Some(Armed {
-                due: self.clock + timeout,
-                timeout,
+                due: self.clock.plus(Time::from_seconds(timeout)),
+                timeout: Time::from_seconds(timeout),
                 periodic,
                 handler: None,
                 arm_seq: seq,
             }),
             paused_at: None,
             last_started: Some(self.clock),
-            last_timeout: timeout,
+            last_timeout: if timeout.is_finite() {
+                timeout.max(0.0)
+            } else {
+                0.0
+            },
             expire_triggers: vec![trigger],
         });
     }
@@ -270,10 +279,14 @@ impl Scheduler {
         if let Some(t) = self.timers.iter_mut().find(|t| t.handle == handle) {
             t.paused_at = None;
             t.last_started = Some(clock);
-            t.last_timeout = timeout;
+            t.last_timeout = if timeout.is_finite() {
+                timeout.max(0.0)
+            } else {
+                0.0
+            };
             t.armed = Some(Armed {
-                due: clock + timeout,
-                timeout,
+                due: clock.plus(Time::from_seconds(timeout)),
+                timeout: Time::from_seconds(timeout),
                 periodic,
                 handler,
                 arm_seq: seq,
@@ -299,12 +312,12 @@ impl Scheduler {
             return;
         };
         // 恢复 = 整体顺延：due 与起点都加暂停时长（elapsed 不含暂停区间）
-        let paused_for = clock - paused_at;
+        let paused_for = clock.since(paused_at);
         if let Some(a) = &mut t.armed {
-            a.due += paused_for;
+            a.due = a.due.plus(paused_for);
         }
         if let Some(start) = &mut t.last_started {
-            *start += paused_for;
+            *start = start.plus(paused_for);
         }
     }
 
@@ -315,7 +328,7 @@ impl Scheduler {
         let Some(start) = t.last_started else {
             return 0.0;
         };
-        (t.paused_at.unwrap_or(self.clock) - start).max(0.0)
+        t.paused_at.unwrap_or(self.clock).since(start).seconds()
     }
 
     pub(crate) fn timer_remaining(&self, handle: Handle) -> f32 {
@@ -323,13 +336,11 @@ impl Scheduler {
             return 0.0;
         };
         let Some(a) = &t.armed else { return 0.0 };
-        (a.due - t.paused_at.unwrap_or(self.clock)).max(0.0)
+        a.due.since(t.paused_at.unwrap_or(self.clock)).seconds()
     }
 
     pub(crate) fn timer_timeout(&self, handle: Handle) -> f32 {
-        self.timer(handle).map_or(0.0, |t| {
-            t.armed.as_ref().map_or(t.last_timeout, |a| a.timeout)
-        })
+        self.timer(handle).map_or(0.0, |t| t.last_timeout)
     }
 
     // ———— 触发器 ————
@@ -405,7 +416,7 @@ impl Scheduler {
     ) {
         self.arm_seq += 1;
         self.damage_jobs.push(DamageJob {
-            due: self.clock + delay,
+            due: self.clock.plus(Time::from_seconds(delay)),
             seq: self.arm_seq,
             source,
             x,
@@ -420,7 +431,7 @@ impl Scheduler {
     /// 推进时钟并收集到期回调（快照制：见模块注释）。**只收集与重布防，不执行**——
     /// 执行要进解释器（回调是 JASS 代码，会烧燃料、会再布防）
     pub(crate) fn advance(&mut self, dt: f32) -> Vec<FireJob> {
-        self.clock += dt;
+        self.clock = self.clock.plus(Time::from_seconds(dt));
         let now = self.clock;
         let mut jobs = Vec::new();
         for t in &mut self.timers {
@@ -454,7 +465,7 @@ impl Scheduler {
             let seq = self.arm_seq;
             let a = t.armed.as_mut().expect("上面已确认 armed 在");
             if a.periodic {
-                a.due += a.timeout;
+                a.due = a.due.plus(a.timeout);
                 a.arm_seq = seq;
             } else {
                 t.armed = None;
@@ -477,14 +488,12 @@ impl Scheduler {
         }
         rest.retain(|j| j.due > now);
         self.damage_jobs = rest;
-        jobs.sort_by(|x, y| {
-            x.key
-                .0
-                .total_cmp(&y.key.0)
-                .then(x.key.1.cmp(&y.key.1))
-                .then(x.key.2.cmp(&y.key.2))
-        });
+        jobs.sort_by_key(|job| job.key);
         jobs
+    }
+
+    pub(crate) fn game_time(&self) -> f32 {
+        self.clock.seconds()
     }
 }
 

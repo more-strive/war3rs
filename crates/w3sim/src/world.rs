@@ -3,7 +3,10 @@
 //! 类型与数值表见 [`crate::entity`]，竞技场几何见 [`crate::arena`]。
 
 use crate::arena::{anchors, single_lane_3v3, Arena};
-use crate::{def, pathing, ApplyError, Entity, EntityId, Kind, Order, PlayerId, SimEvent, Tick};
+use crate::{
+    def, pathing, ApplyError, Entity, EntityId, Kind, Order, PlayerId, SimEvent, Tick,
+    UnitDefinition,
+};
 
 /// 出兵波间隔（15 s @ 20Hz）
 pub const WAVE_INTERVAL: Tick = 300;
@@ -75,6 +78,7 @@ impl World {
         self.entities.push(Entity {
             id,
             kind,
+            unit_definition: None,
             team,
             owner,
             x,
@@ -116,6 +120,21 @@ impl World {
             _ => 2,
         };
         self.spawn(Kind::Script, team, None, (x, y))
+    }
+
+    /// 对象目录已就绪时的脚本创建入口：位置/类别沿用桥接路径，数值由定义决定。
+    pub fn spawn_defined_script(
+        &mut self,
+        owner_slot: u8,
+        x: f32,
+        y: f32,
+        definition: UnitDefinition,
+    ) -> EntityId {
+        let id = self.spawn_script(owner_slot, x, y);
+        let entity = self.entity_mut(id).expect("刚创建");
+        entity.hp = definition.base.max_hp;
+        entity.unit_definition = Some(definition);
+        id
     }
 
     fn entity_mut(&mut self, id: EntityId) -> Option<&mut Entity> {
@@ -198,7 +217,7 @@ impl World {
                 continue;
             }
             match e.kind {
-                Kind::Ancient | Kind::Script => acts.push(Act::Stand),
+                Kind::Ancient => acts.push(Act::Stand),
                 Kind::Melee => {
                     let a = self.pick_creep_target(i);
                     acts.push(match a {
@@ -207,7 +226,7 @@ impl World {
                         None => Act::March,
                     });
                 }
-                Kind::Hero => {
+                Kind::Hero | Kind::Script => {
                     // 英雄：显式 attack 指令驱动（v0 无自动反击）
                     match e.attack {
                         Some(tid) => match self
@@ -217,7 +236,7 @@ impl World {
                         {
                             Some(j) => {
                                 let dist = dist(e, &self.entities[j]);
-                                let in_range = dist <= def(Kind::Hero).range;
+                                let in_range = dist <= e.definition().range;
                                 acts.push(if in_range {
                                     Act::AttackAt(j)
                                 } else {
@@ -242,7 +261,7 @@ impl World {
             if !e.is_alive() {
                 continue;
             }
-            let step_len = def(e.kind).speed;
+            let step_len = e.definition().speed;
             if step_len == 0.0 {
                 continue;
             }
@@ -340,7 +359,7 @@ impl World {
             if !e.is_alive() || !t.is_alive() || e.cooldown > 0 {
                 continue;
             }
-            let d = def(e.kind);
+            let d = e.definition();
             if dist(e, t) > d.range {
                 continue;
             }
@@ -348,7 +367,7 @@ impl World {
         }
         for (i, j, dmg) in pending {
             let sid = self.entities[i].id;
-            self.entities[i].cooldown = def(self.entities[i].kind).cooldown;
+            self.entities[i].cooldown = self.entities[i].definition().cooldown;
             let (tid, amount, was_alive) = {
                 let t = &mut self.entities[j];
                 let was_alive = t.is_alive();
@@ -461,6 +480,11 @@ impl World {
                 feed(b, &mut h);
             }
             feed(e.kind.tag() as u8, &mut h);
+            if let Some(definition) = e.unit_definition {
+                for byte in definition.hash().to_le_bytes() {
+                    feed(byte, &mut h);
+                }
+            }
             feed(e.team, &mut h);
             // 隐身位也进哈希：它改变"谁能看见谁"，语义字段漏掉 = 哈希失真
             feed(u8::from(e.invisible), &mut h);

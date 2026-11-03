@@ -38,7 +38,16 @@ fn bridged() -> Option<w3bridge::ScriptedGame<'static>> {
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().ok()?;
-    Some(w3bridge::ScriptedGame::with_terrain(vm, world, map.terrain))
+    let data = w3objdata::GameData::open(&game)
+        .unwrap()
+        .unit_catalog(map.objects.units.as_ref())
+        .unwrap();
+    Some(w3bridge::ScriptedGame::with_unit_data(
+        vm,
+        world,
+        Some(map.terrain),
+        data,
+    ))
 }
 
 /// 真图剖面：init + 模式选择 + 出兵首波三个行为段后，
@@ -51,11 +60,19 @@ fn dota_native_coverage_profile() {
     };
     g.call("config").expect("执行 config");
     g.call("main").expect("执行 main");
+    for _ in 0..2 {
+        g.step().expect("聊天触发器注册预热");
+    }
+    let before_mode = g.vm().sim_bridged_units();
     // 逐槽注入（GetPlayerSlotState 桩免疫，同 e2e），泵到首波后（165s > 151s GameStart）
     for slot in 0..=11u8 {
         g.chat(slot, "-ap")
             .unwrap_or_else(|e| panic!("槽 {slot} 注入失败：{e:?}"));
     }
+    assert!(
+        g.vm().sim_bridged_units() > before_mode,
+        "模式指令必须真正创建英雄选择圈"
+    );
     for i in 0..3300 {
         g.step()
             .unwrap_or_else(|e| panic!("泵第 {i} tick 失败：{e:?}"));

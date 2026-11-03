@@ -73,6 +73,8 @@ pub struct ExecError {
 #[derive(Debug, Clone, PartialEq)]
 pub enum ExecErrorKind {
     OutOfFuel,
+    /// 宿主不得倒退时钟或传入非有限步长。
+    InvalidTimeStep,
     UnknownFunction(String),
     UnknownVariable(String),
     /// 对数组整体取值/赋值（缺下标）
@@ -90,6 +92,7 @@ impl std::fmt::Display for ExecError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self.kind {
             ExecErrorKind::OutOfFuel => write!(f, "燃料耗尽（死循环或超出预算）"),
+            ExecErrorKind::InvalidTimeStep => write!(f, "时钟步长必须为有限非负秒数"),
             ExecErrorKind::UnknownFunction(n) => write!(f, "未声明函数 {n}"),
             ExecErrorKind::UnknownVariable(n) => write!(f, "未声明变量 {n}"),
             ExecErrorKind::BareArray(n) => write!(f, "数组 {n} 缺下标"),
@@ -257,8 +260,8 @@ impl<'a> Interp<'a> {
         }
     }
 
-    /// 注入模拟后端（桥接 crate 用）。在场后 CreateUnit 先落世界再进单位表，
-    /// 并建立句柄↔世界 id 双向映射（见 sim 模块）
+    /// 注入模拟后端（桥接 crate 用）。CreateUnit 落表后、region enter 前
+    /// 同步落世界、写出生数值并建立句柄↔世界 id 双向映射（见 sim 模块）
     pub fn set_sim_backend(&mut self, backend: Box<dyn sim::SimBackend>) {
         self.sim.backend = Some(backend);
     }
@@ -282,10 +285,17 @@ impl<'a> Interp<'a> {
         self.sim.world_of.len()
     }
 
-    /// 推进游戏时钟并执行到期回调（宿主每 tick 调一次；dt 必须固定步长，
-    /// 见 sched 模块的确定性说明）。回调内错误原样上抛——比如 handler 里
+    /// 推进游戏时钟并执行到期回调（宿主每 tick 调一次；dt 就近量化到整数
+    /// 微秒，建议固定步长）。非有限/负 dt 报错且不改状态；零 dt 仍泵已到期作业。
+    /// 回调内错误原样上抛——比如 handler 里
     /// 整数除零，宿主收到的是带行号的 `ExecError`，而不是静默吞掉
     pub fn advance_clock(&mut self, dt: f32) -> Result<(), ExecError> {
+        if !dt.is_finite() || dt < 0.0 {
+            return Err(ExecError {
+                line: 0,
+                kind: ExecErrorKind::InvalidTimeStep,
+            });
+        }
         for job in self.sched.advance(dt) {
             match job.kind {
                 FireKind::Handler { timer, code } => {
@@ -324,7 +334,7 @@ impl<'a> Interp<'a> {
 
     /// 游戏时钟（秒）。1.26 无 GetGameTime native，时钟只归宿主读
     pub fn game_time(&self) -> f32 {
-        self.sched.clock
+        self.sched.game_time()
     }
 
     /// 施法五相位事件分发（宿主施法管线入口——w3sim/桥检测到施法时调）。

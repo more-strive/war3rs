@@ -11,8 +11,8 @@ pub enum Kind {
     Ancient,
     Hero,
     Melee,
-    /// JASS 脚本 CreateUnit 落世界的单位（桥接起步档）：静止摆件——
-    /// 无移动无攻击，只占位进哈希/事件流；数值/AI 待 objdata 接入再分流
+    /// JASS 脚本 CreateUnit 落世界的单位：有对象定义时可执行显式移动/攻击；
+    /// 无定义时为静止摆件。自动索敌/兵线指令仍由后续脚本命令管线接线。
     Script,
 }
 
@@ -28,6 +28,7 @@ impl Kind {
 }
 
 /// 类别数值表（v0 硬编码；objdata 合并后由运行时定义替换）
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Def {
     pub max_hp: u32,
     /// 每 tick 位移（世界单位）
@@ -43,6 +44,46 @@ pub struct Def {
     pub vision: f32,
     /// 真视半径：照出**隐身**敌方单位的圈（0 = 无真视；普通视野照不出隐身）
     pub true_sight: f32,
+}
+
+/// 脚本单位的对象定义（桥接层从合并后的 objdata 转换；模拟层不依赖资产 I/O）。
+/// v1：伤害取骰子范围下限、生命量化到整数；护甲和魔法值先保留供后续管线消费。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UnitDefinition {
+    pub type_id: i32,
+    pub base: Def,
+    pub armor: f32,
+    pub max_mana: f32,
+    pub initial_mana: f32,
+    pub damage_max: u32,
+    pub night_vision: f32,
+}
+
+impl UnitDefinition {
+    /// 定义也属于模拟输入：同血量但移速/伤害等不同必须立即产生不同哈希。
+    pub(crate) fn hash(&self) -> u64 {
+        let words = [
+            self.type_id as u32,
+            self.base.max_hp,
+            self.base.speed.to_bits(),
+            self.base.damage,
+            self.base.range.to_bits(),
+            self.base.cooldown,
+            self.base.aggro.to_bits(),
+            self.base.vision.to_bits(),
+            self.base.true_sight.to_bits(),
+            self.armor.to_bits(),
+            self.max_mana.to_bits(),
+            self.initial_mana.to_bits(),
+            self.damage_max,
+            self.night_vision.to_bits(),
+        ];
+        let mut h = 0xcbf29ce484222325u64;
+        for byte in words.into_iter().flat_map(u32::to_le_bytes) {
+            h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+        }
+        h
+    }
 }
 
 pub fn def(kind: Kind) -> Def {
@@ -124,6 +165,8 @@ pub enum SimEvent {
 pub struct Entity {
     pub id: EntityId,
     pub kind: Kind,
+    /// None = 自制简化图/未接对象目录；Some = 真实脚本单位基础数值。
+    pub unit_definition: Option<UnitDefinition>,
     /// 0 = 西队，1 = 东队
     pub team: u8,
     /// 控制它的玩家槽位（英雄专有；小兵/古树为 None）
@@ -145,6 +188,11 @@ pub struct Entity {
 }
 
 impl Entity {
+    pub fn definition(&self) -> Def {
+        self.unit_definition
+            .map_or_else(|| def(self.kind), |d| d.base)
+    }
+
     pub fn is_alive(&self) -> bool {
         self.hp > 0
     }

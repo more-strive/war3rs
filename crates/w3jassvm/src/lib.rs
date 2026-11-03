@@ -16,13 +16,14 @@
 //! - **时间模型 = 宿主推进制**：解释器不自己走时间，宿主按固定步长泵
 //!   [`Interp::advance_clock`]，计时器/触发器事件按 (到期时刻, 布防序)
 //!   确定-触发（引擎"每循环每计时器至多一次"的粒度，见 interp::sched）。
+//!   内部时间用整数微秒，入参就近量化，避免 real 秒累加导致 tick 边界漂移。
 
 pub mod interp;
 pub mod natives;
 pub mod value;
 
 pub use interp::events::{SpellCtx, SpellPhase};
-pub use interp::sim::SimBackend;
+pub use interp::sim::{SimBackend, UnitInitialState};
 pub use interp::{ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX, DEFAULT_FUEL};
 pub use natives::NativeTable;
 pub use value::{Handle, Kind, Value, PLAYER_BASE};

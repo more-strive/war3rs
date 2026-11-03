@@ -60,25 +60,23 @@ fn timer_wave_spawns_into_world() {
     assert_eq!(g.vm().sim_bridged_units(), 0, "0.95s 不应出兵");
     assert_eq!(g_int(&g, "spawned"), 0, "回调未跑");
 
-    // ~1.00s：首波 2 兵落世界（f32 时钟 0.05×20 有舍入，边界容差 1 泵）
-    for _ in 0..2 {
-        g.step().expect("pump");
-    }
+    // 第 20 泵精确到 1.00s，首波 2 兵落世界。
+    g.step().expect("pump");
     assert_eq!(g.vm().sim_bridged_units(), 2, "首波应出 2 兵");
     assert_eq!(g_int(&g, "spawned"), 1);
     // 脚本侧句柄可用（不是零值桩）：第二次 CreateUnit 的返回值
     assert!(matches!(g.vm().global("last"), Some(Value::Handle(_))));
 
-    // 周期重布防（due+timeout）：2.25s 内必有第二波（实测泵 41 触发，
-    // f32 累加致 1 泵级边界抖动——见模块注释与探针记录）
-    for _ in 0..25 {
+    assert_eq!(g.vm().game_time(), 1.0);
+    // 周期重布防（due+timeout）：第 39 泵尚未到期，第 40 泵恰出第二波。
+    for _ in 0..19 {
         g.step().expect("pump");
     }
-    assert!(
-        g.vm().sim_bridged_units() >= 4,
-        "第二波未到: {}",
-        g.vm().sim_bridged_units()
-    );
+    assert_eq!(g_int(&g, "spawned"), 1);
+    g.step().expect("pump");
+    assert_eq!(g.vm().sim_bridged_units(), 4);
+    assert_eq!(g_int(&g, "spawned"), 2);
+    assert_eq!(g.vm().game_time(), 2.0);
 }
 
 /// 无 backend 的 VM 走原链路（CreateUnit 直通 units 域）——回归护栏：
@@ -91,13 +89,12 @@ fn vm_without_backend_unchanged() {
     vm.load(units);
     vm.init_globals().unwrap();
     vm.call("main").unwrap();
-    for _ in 0..45 {
+    for _ in 0..40 {
         vm.advance_clock(TICK_SECONDS).unwrap();
     }
-    // 独立 VM：计时器照跑、单位表照收，但没有桥接记账（泵 45 = 2.25s
-    // ≥ 两波；f32 时钟边界抖动给 1 泵余量）
+    // 独立 VM：第 40 泵精确到 2s，计时器照跑，但没有桥接记账。
     assert_eq!(vm.sim_bridged_units(), 0);
-    assert!(vm_global_int(&vm, "spawned") >= 2);
+    assert_eq!(vm_global_int(&vm, "spawned"), 2);
 }
 
 /// 桥接对局双跑确定性：同脚本同世界，40 泵后全局快照逐值相同

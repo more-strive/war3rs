@@ -388,7 +388,16 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().expect("全局初始化");
-    Some(w3bridge::ScriptedGame::with_terrain(vm, world, map.terrain))
+    let data = w3objdata::GameData::open(&game)
+        .expect("打开对象数据")
+        .unit_catalog(map.objects.units.as_ref())
+        .expect("装载单位目录");
+    Some(w3bridge::ScriptedGame::with_unit_data(
+        vm,
+        world,
+        Some(map.terrain),
+        data,
+    ))
 }
 
 /// 模式选择 → 周期出兵 e2e（M4 验收"出兵"半边的闭环）。

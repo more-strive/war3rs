@@ -63,21 +63,32 @@ pub(crate) fn run(
 
     // e2e 同构：空世界（脚本驱动内容）+ 真图地形桥 + 整图燃料预算
     let (map, _report) = w3map::Map::load(&arc).map_err(|e| format!("整图装载失败：{e:?}"))?;
+    let unit_data = w3objdata::GameData::open(game)?.unit_catalog(map.objects.units.as_ref())?;
+    let unit_count = unit_data.units.len();
+    let orphan_count = unit_data.orphans.len();
     let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals()
         .map_err(|e| format!("全局初始化失败：{e}"))?;
-    let mut g = w3bridge::ScriptedGame::with_terrain(vm, world, map.terrain);
+    let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), unit_data);
     g.call("config")
         .map_err(|e| format!("执行 config 失败：{e}"))?;
     g.call("main").map_err(|e| format!("执行 main 失败：{e}"))?;
+    let initial_units = g.vm().sim_bridged_units();
+    // 真图经 0.01s 初始化计时器注册聊天触发器；先泵两次，再注入模式指令。
+    let warmup = if chat.is_empty() { 0 } else { 2 };
+    for i in 0..warmup {
+        g.step()
+            .map_err(|e| format!("聊天注册预热第 {i} tick 失败：{e}"))?;
+    }
     for msg in chat {
         for slot in 0..=11u8 {
             g.chat(slot, msg)
                 .map_err(|e| format!("chat 槽 {slot} 注入 {msg} 失败：{e}"))?;
         }
     }
+    let after_chat_units = g.vm().sim_bridged_units();
     for i in 0..ticks {
         g.step().map_err(|e| format!("泵第 {i} tick 失败：{e}"))?;
     }
@@ -98,13 +109,18 @@ pub(crate) fn run(
         }
     };
     println!("覆盖率剖面：{}", archive.display());
+    println!("单位对象目录：{unit_count} 个定义，{orphan_count} 个缺父本对象");
+    println!(
+        "累计桥接单位（初始/聊天后/结束）：{initial_units}/{after_chat_units}/{}",
+        it.sim_bridged_units()
+    );
     let chat_label = if chat.is_empty() {
         "无".to_string()
     } else {
         chat.join("、")
     };
     println!(
-        "泵 {ticks} tick ｜chat 注入：{chat_label} ｜wall {:.2}s ｜燃料余 {}",
+        "预热 {warmup} tick，随后泵 {ticks} tick ｜chat 注入：{chat_label} ｜wall {:.2}s ｜燃料余 {}",
         started.elapsed().as_secs_f64(),
         it.fuel_remaining()
     );

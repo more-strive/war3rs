@@ -31,7 +31,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use w3proto::{quant, EntityId, EntityKind, EntityState, GameEvent};
-use w3sim::{def, Entity, Kind, SimEvent, World};
+use w3sim::{Entity, Kind, SimEvent, World};
 
 use crate::UNKNOWN_ENTITY;
 
@@ -53,7 +53,7 @@ pub(crate) fn state_of(e: &Entity) -> EntityState {
         x: quant::encode_pos(e.x),
         y: quant::encode_pos(e.y),
         hp: e.hp,
-        max_hp: def(e.kind).max_hp,
+        max_hp: e.definition().max_hp,
         ghost: false,
     }
 }
@@ -68,7 +68,7 @@ pub(crate) fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
         .entities
         .iter()
         .filter(|e| e.team == team && e.is_alive())
-        .map(|e| (e.x, e.y, def(e.kind).vision, def(e.kind).true_sight))
+        .map(|e| (e.x, e.y, e.definition().vision, e.definition().true_sight))
         .collect();
     let mut vis = BTreeSet::new();
     for e in &world.entities {
@@ -158,7 +158,7 @@ fn spot_visible(world: &World, team: u8, x: i16, y: i16) -> bool {
             return false;
         }
         let (dx, dy) = (x - a.x, y - a.y);
-        let vis = def(a.kind).vision + 1.0;
+        let vis = a.definition().vision + 1.0;
         dx * dx + dy * dy <= vis * vis
     })
 }
@@ -216,6 +216,45 @@ pub fn event_ids(ev: &GameEvent) -> Vec<EntityId> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn object_definitions_drive_snapshot_health_and_visibility_oracle() {
+        let mut base = w3sim::def(Kind::Script);
+        base.max_hp = 900;
+        base.vision = 100.0;
+        let definition = w3sim::UnitDefinition {
+            type_id: i32::from_be_bytes(*b"hfoo"),
+            base,
+            armor: 2.0,
+            max_mana: 0.0,
+            initial_mana: 0.0,
+            damage_max: 0,
+            night_vision: 50.0,
+        };
+        let mut world = World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+        let own = world.spawn_defined_script(0, 100.0, 100.0, definition);
+        let seen = world.spawn_script(5, 150.0, 100.0);
+        let hidden = world.spawn_script(5, 250.0, 100.0);
+        let visible = visible_ids(&world, 0);
+        assert_eq!(visible, BTreeSet::from([own, seen]));
+        let view = compose_view(&world, &visible, &BTreeMap::new());
+        assert_eq!(view[&own].max_hp, 900);
+        assert_eq!(view[&own].hp, 900);
+        assert!(!view.contains_key(&hidden));
+        let mut snapshot = w3proto::Snapshot {
+            tick: world.tick,
+            entities: view.into_values().collect(),
+            events: vec![],
+        };
+        crate::audit::verify_snapshot_visibility(&world, 0, &visible, &visible, &snapshot).unwrap();
+        snapshot
+            .entities
+            .push(state_of(world.entity(hidden).unwrap()));
+        assert!(
+            crate::audit::verify_snapshot_visibility(&world, 0, &visible, &visible, &snapshot)
+                .is_err()
+        );
+    }
 
     /// 事件过滤：不可见一方脱敏，双方都不可见整条丢弃，凶手不可见则置 None
     #[test]

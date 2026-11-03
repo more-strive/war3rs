@@ -9,21 +9,24 @@
 //! backend 在位时同步落世界；随后 `backend.advance()` ——世界推进一步。
 //! 顺序保证：脚本本 tick 生成的单位下一 tick 起进世界流水。
 //!
-//! v0 桥面只有 CreateUnit（句柄↔世界 id 双向映射在 w3jassvm::interp::sim）；
+//! 创建桥支持 CreateUnit/AtLoc 与可选对象目录（with_unit_data）；
+//! 句柄↔世界 id 双向映射在 w3jassvm::interp::sim。
 //! 观测走 VM 侧（[`ScriptedGame::vm`] 的 `sim_bridged_units`）。世界的直接
 //! 只读访问、死亡/移动同步、指令族（IssueOrder）、真图 arena 是后续刀——
 //! 世界在 backend 内，外部访问面等 w3server 快照需求落地时一并设计。
 //!
 //! 地形读三件套（GetTerrainType/Variance、IsPointBlighted）真值 = w3e 数据：
-//! [`ScriptedGame::with_terrain`] 挂图后经 backend 供值（不挂 = 零值，
-//! 与零值桩等价——真图 `-terrain` 扫描在零值下会溢出，挂图即解）。
+//! [`ScriptedGame::with_terrain`] 挂图后经 backend 供值（不挂 = 零值）。
+//! [`ScriptedGame::with_unit_data`] 再挂合并后的单位目录，为世界和 VM 的出生
+//! 状态提供数值；未知 rawcode 保留占位行为，缺父本由目录 orphans 如实记录。
 //!
 //! 指令入口 [`ScriptedGame::chat`]：宿主把玩家指令（"-ap" 等模式选择）注入
 //! VM 的 chat 触发管线——真图"模式选择 → 周期出兵"链路的起点。
 
 use w3formats::w3e::Terrain;
-use w3jassvm::{Interp, SimBackend};
-use w3sim::World;
+use w3jassvm::{Interp, SimBackend, UnitInitialState};
+use w3objdata::{UnitCatalog, UnitData};
+use w3sim::{Def, UnitDefinition, World};
 
 /// 引擎逻辑步长（秒）：20Hz，与 w3sim 每 tick 一步一致
 pub const TICK_SECONDS: f32 = 0.05;
@@ -33,12 +36,26 @@ struct WorldBackend {
     world: World,
     /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
     terrain: Option<Terrain>,
+    units: UnitCatalog,
 }
 
 impl SimBackend for WorldBackend {
-    fn spawn_unit(&mut self, owner: u8, _typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
-        // v0：typeid 不分流，一律 Script 摆件（见 World::spawn_script）
-        self.world.spawn_script(owner, x, y)
+    fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
+        match self.units.units.get(&typeid.to_be_bytes()) {
+            Some(data) => self
+                .world
+                .spawn_defined_script(owner, x, y, definition(typeid, data)),
+            None => self.world.spawn_script(owner, x, y),
+        }
+    }
+
+    fn unit_initial_state(&mut self, typeid: i32) -> Option<UnitInitialState> {
+        let data = self.units.units.get(&typeid.to_be_bytes())?;
+        Some(UnitInitialState {
+            max_life: data.max_life.round() as u32 as f32,
+            max_mana: data.max_mana,
+            initial_mana: data.initial_mana,
+        })
     }
 
     fn advance(&mut self) {
@@ -69,21 +86,28 @@ impl<'a> ScriptedGame<'a> {
     /// 组装：VM（已 load/init_globals，config/main 由调用方决定）+ 世界。
     /// 世界内容全部由脚本驱动——用 [`World::empty`] 造空场
     pub fn new(vm: Interp<'a>, world: World) -> Self {
-        let mut vm = vm;
-        vm.set_sim_backend(Box::new(WorldBackend {
-            world,
-            terrain: None,
-        }));
-        Self { vm }
+        Self::with_unit_data(vm, world, None, UnitCatalog::default())
     }
 
     /// [`new`] + 挂真图地形：GetTerrainType/GetTerrainVariance/IsPointBlighted
     /// 自此答 w3e 真值（世界仍由脚本驱动；arena 与 w3e 各管各的坐标面）
     pub fn with_terrain(vm: Interp<'a>, world: World, terrain: Terrain) -> Self {
+        Self::with_unit_data(vm, world, Some(terrain), UnitCatalog::default())
+    }
+
+    /// 同时挂载已合并单位数值与可选地形；应在执行 config/main 前调用。
+    /// 未在目录内的 rawcode 继续按无数值的 Script 占位，不伪造父本。
+    pub fn with_unit_data(
+        vm: Interp<'a>,
+        world: World,
+        terrain: Option<Terrain>,
+        units: UnitCatalog,
+    ) -> Self {
         let mut vm = vm;
         vm.set_sim_backend(Box::new(WorldBackend {
             world,
-            terrain: Some(terrain),
+            terrain,
+            units,
         }));
         Self { vm }
     }
@@ -116,3 +140,30 @@ impl<'a> ScriptedGame<'a> {
         &self.vm
     }
 }
+
+/// objdata 的世界单位/秒 → 模拟每 tick 数值；v1 不做护甲减免或伤害掷骰。
+fn definition(type_id: i32, data: &UnitData) -> UnitDefinition {
+    let (min, max) = data.damage_range();
+    let attack_micros = (f64::from(data.attack_interval) * 1_000_000.0 + 0.5) as u64;
+    UnitDefinition {
+        type_id,
+        base: Def {
+            max_hp: data.max_life.round() as u32,
+            speed: data.move_speed * TICK_SECONDS,
+            damage: min as u32,
+            range: data.attack_range,
+            cooldown: attack_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
+            aggro: data.acquisition_range,
+            vision: data.day_vision,
+            true_sight: 0.0,
+        },
+        armor: data.armor,
+        max_mana: data.max_mana,
+        initial_mana: data.initial_mana.min(data.max_mana),
+        damage_max: max as u32,
+        night_vision: data.night_vision,
+    }
+}
+
+#[cfg(test)]
+mod tests;

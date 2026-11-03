@@ -46,8 +46,8 @@ pub(crate) struct Unit {
     pub(crate) alive: bool,
     /// SetUnitUserData 的脚本侧挂载位（引擎每个单位一个整数槽，社区惯用法）
     pub(crate) userdata: i32,
-    /// 状态四槽（码表见 states 域）。初值 0 = 对象数据未接线的如实桩
-    /// （Blizzard.j:3741/3746 对 max 槽自带 >0 守卫，官方包装对零值安全）
+    /// 状态四槽（码表见 states 域）。无对象目录时初值 0；backend 提供
+    /// UnitInitialState 时在 region enter 前替换为对象数值。
     pub(crate) life: f32,
     pub(crate) mana: f32,
     pub(crate) max_life: f32,
@@ -216,6 +216,7 @@ pub(crate) fn native(
             let (x, y) = (num(2), num(3));
             let h = it.alloc_handle();
             it.units.create(h, owner, int(1), x, y, num(4));
+            super::sim::on_unit_created(it, h);
             // 落点在 region 内 = enter（假设档见 regions 模块）
             Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
@@ -228,6 +229,7 @@ pub(crate) fn native(
                 .unwrap_or((0.0, 0.0));
             let h = it.alloc_handle();
             it.units.create(h, owner, int(1), x, y, num(3));
+            super::sim::on_unit_created(it, h);
             Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
         "KillUnit" => {

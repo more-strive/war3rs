@@ -6,9 +6,9 @@
 //! 拥有 w3sim::World）经 [`crate::Interp::set_sim_backend`] 注入，w3jassvm
 //! 自身不依赖 w3sim（构建图保持 VM 纯净，语料测试可独立跑）。
 //!
-//! v0 只桥 CreateUnit：先请 backend 落世界拿 world id，再原样走 units 域
-//! 既有路径（alloc → 落表 → region enter）拿 VM 句柄，记双向映射。
-//! backend 缺席时本域全程 None——链路直通 units 域独立行为，既有测试不动。
+//! 创建路径：units 域分配并落表 → 本域 on_unit_created 落世界、初始化对象
+//! 状态、建立双向映射 → region enter。回调读到的已经是完整出生状态。
+//! backend 缺席时创建钩子空转——保留 units 域独立行为。
 //! CreateUnitAtLoc 同径并入（真图出兵走 Blizzard.j 的 CreateNUnitsAtLoc
 //! 包装 → 循环 CreateUnitAtLoc，不并它则出兵全空转）。
 //!
@@ -19,11 +19,19 @@
 
 use std::collections::HashMap;
 
-use crate::value::{Value, PLAYER_BASE};
+use crate::value::{Handle, Value, PLAYER_BASE};
 use crate::ExecError;
 
 /// 无主单位的槽位兜底（与 units 域 NEUTRAL_PASSIVE 同值：bj_ 实证 15）
 const NEUTRAL_SLOT: u8 = 15;
+
+/// 对象定义给出的出生状态；在 region enter 回调前写入，避免脚本读到零值初态。
+#[derive(Debug, Clone, Copy)]
+pub struct UnitInitialState {
+    pub max_life: f32,
+    pub max_mana: f32,
+    pub initial_mana: f32,
+}
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
@@ -32,6 +40,10 @@ pub trait SimBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, face: f32) -> u32;
     /// 世界推进一步（宿主每泵时钟前后调用；无世界时间概念的后端空转）
     fn advance(&mut self);
+    /// 未接对象目录/未知 rawcode 返回 None，沿用独立 VM 的零值状态。
+    fn unit_initial_state(&mut self, _typeid: i32) -> Option<UnitInitialState> {
+        None
+    }
     /// 地形查询族（GetTerrainType/Variance、IsPointBlighted 的世界侧真值）。
     /// 默认零值 = 与零值桩行为一致——无地形概念的后端不破坏缺席链路
     fn terrain_type_at(&mut self, _x: f32, _y: f32) -> i32 {
@@ -76,7 +88,7 @@ pub(crate) fn native(
     it: &mut super::Interp<'_>,
     name: &str,
     args: &[Value],
-    line: u32,
+    _line: u32,
 ) -> Option<Result<Value, ExecError>> {
     it.sim.backend.as_ref()?; // backend 缺席 = 本域不受理（借用即弃，只做判空）
                               // 地形读三件套（写侧 SetTerrainType/SetBlight 是后续刀，仍是零值桩）：
@@ -98,45 +110,29 @@ pub(crate) fn native(
         it.sim.backend = Some(backend);
         return Some(Ok(v));
     }
-    if !matches!(name, "CreateUnit" | "CreateUnitAtLoc") {
-        return None;
-    }
-    // player 句柄 → 槽位；null/错型归中立 15（与 units 域 CreateUnit 同规）
-    let owner = args.first().and_then(Value::as_handle);
-    let owner_slot = match owner {
-        Some(h) if h.0 >= PLAYER_BASE => (h.0 - PLAYER_BASE).min(15) as u8,
+    None
+}
+
+/// 单位表落表后、region enter 前调用；创建、默认状态与双向映射在回调前就绪。
+pub(crate) fn on_unit_created(it: &mut super::Interp<'_>, handle: Handle) {
+    let Some(mut backend) = it.sim.backend.take() else {
+        return;
+    };
+    let unit = it.units.get(handle).expect("创建后调用");
+    let owner_slot = match unit.owner.0.checked_sub(PLAYER_BASE) {
+        Some(slot) => slot.min(15) as u8,
         _ => NEUTRAL_SLOT,
     };
-    // 位置/朝向取参：CreateUnit = (x,y) 实参 + face@4；
-    // CreateUnitAtLoc = location 句柄@2（几何域取 xy；null/坏柄 → (0,0)，
-    // 与 units 域创建侧防御同规）+ face@3
-    let (x, y, face) = if name == "CreateUnit" {
-        (
-            args.get(2).map_or(0.0, Value::as_num),
-            args.get(3).map_or(0.0, Value::as_num),
-            args.get(4).map_or(0.0, Value::as_num),
-        )
-    } else {
-        let (x, y) = args
-            .get(2)
-            .and_then(Value::as_handle)
-            .and_then(|l| it.geom.loc_get(l))
-            .unwrap_or((0.0, 0.0));
-        (x, y, args.get(3).map_or(0.0, Value::as_num))
-    };
-    let typeid = match args.get(1) {
-        Some(Value::Int(v)) => *v,
-        _ => 0,
-    };
-    // 先落世界（take/put：backend 借出期间 Interp 可变借用不冲突）
-    let mut backend = it.sim.backend.take().expect("checked above");
-    let world_id = backend.spawn_unit(owner_slot, typeid, x, y, face);
+    let world_id = backend.spawn_unit(owner_slot, unit.typeid, unit.x, unit.y, unit.face);
+    let initial = backend.unit_initial_state(unit.typeid);
     it.sim.backend = Some(backend);
-    // 再走 units 域既有创建全路径（分配/落表/region enter 语义零漂移）
-    let ret = super::units::native(it, name, args, line)?;
-    if let Ok(Value::Handle(h)) = &ret {
-        it.sim.world_of.insert(h.0, world_id);
-        it.sim.handle_of.insert(world_id, h.0);
+    it.sim.world_of.insert(handle.0, world_id);
+    it.sim.handle_of.insert(world_id, handle.0);
+    if let Some(initial) = initial {
+        let unit = it.units.get_mut(handle).expect("创建后调用");
+        unit.life = initial.max_life;
+        unit.max_life = initial.max_life;
+        unit.max_mana = initial.max_mana;
+        unit.mana = initial.initial_mana.min(initial.max_mana);
     }
-    Some(ret)
 }

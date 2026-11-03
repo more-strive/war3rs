@@ -4181,6 +4181,7 @@ dependencies = [
  "w3formats",
  "w3jass",
  "w3jassvm",
+ "w3objdata",
  "w3sim",
 ]
 

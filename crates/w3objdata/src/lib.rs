@@ -22,6 +22,9 @@ use w3formats::slk::{Cell, Slk};
 use w3formats::w3o::{FieldValue, ObjKind, ObjectTable};
 use w3mpq::Archive;
 
+mod units;
+pub use units::{UnitCatalog, UnitData};
+
 /// 游戏数据装载错误
 #[derive(Debug, thiserror::Error)]
 pub enum ObjDataError {
@@ -39,6 +42,8 @@ pub enum ObjDataError {
     /// 该类对象的元数据文件归档里没有
     #[error("缺少元数据：{0}")]
     MissingMeta(String),
+    #[error("单位数值需要 Units 修改表，实际为 {0:?}")]
+    NotUnits(ObjKind),
 }
 
 pub type Result<T> = std::result::Result<T, ObjDataError>;

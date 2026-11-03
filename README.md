@@ -5,6 +5,11 @@
 
 架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
 
+最新开发增量（2026-11-03）：VM 调度时间统一为整数微秒，20Hz 周期出兵
+严格第 20/40 泵触发；对象数值接线 v1 已提供 `GameData::unit_catalog` 和
+`ScriptedGame::with_unit_data`，单位出生生命/魔法、移速、基础攻击及视野可消费
+SLK+w3u 合并值。护甲减免、英雄成长、命令与持续状态同步仍按 M5 路线推进。
+
 ## 当前状态：M0/M2 完成，**M3 收官**（真客户端可打完一局并**出画面**，迷雾/残影/隐身/真视语义齐备，录像可复现）
 
 - [x] **M0** 读取链路：纯 Rust MPQ v1（ADR-0001）+ w3cli，DotA 6.83d 真图验收通过
@@ -161,6 +166,7 @@ cargo run -p w3cli -- jass 某地图.w3x --game testdata/WarcraftIIIFrozenThrone
 cargo run -p w3cli -- jass 某地图.w3x --game testdata/WarcraftIIIFrozenThrone --run main   # + 装载执行（全局初始化后调 main）
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x"            # 底表×修改表合并总览
 cargo run -p w3cli -- objdata --game testdata/WarcraftIIIFrozenThrone --map "testdata/DotA v6.83d.w3x" --id Aamk   # 属性加成逐字段：基值 → 修改值
+cargo run -p w3cli -- coverage "testdata/DotA v6.83d.w3x" --game testdata/WarcraftIIIFrozenThrone --chat=-ap --ticks 4000 # 挂单位目录、预热聊天注册后选模式并跑 200s，报告桩调用与累计创建单位
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x"                       # 俯视图 PNG → .w3cli-out/render.png
 cargo run -p w3cli -- map render  "testdata/DotA v6.83d.w3x" -o dota.png --size 1024
 cargo run -p w3cli -- sim                                    # 无头对局：机器人 3v3 打完一局（迷雾泄漏自检）

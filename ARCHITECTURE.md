@@ -280,6 +280,11 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
 - **迷雾是模拟状态**：每玩家（含共享视野、隐身/真视、地图脚本改视野）维护可见性网格；原版语义里"迷雾内建筑留最后所见残影"也由服务器记录并作为过期快照下发——客户端连"那里曾有建筑"的记忆都以服务器为准。v1.2 已落地（w3server 视图层 per-team "最后所见"台账：实见刷新、雾中建筑冻结、单位隐藏即除、雾中阵亡的残影留到原址再照亮）。v1.3 隐身/真视已落地（敌方隐身单位只认真视圈 `Def.true_sight`，v0 载体 = 每队 3 号英雄"影袭者"永隐 + 古树 700 真视；攻击目标闸：隐身/雾外/残影/不存在同码拒 `UnseenTarget`——分码即给改包客户端递 id 探测器）。v1.2 时代"模拟核心与录像格式不动"在 v1.3 被打破：世界哈希纳入隐身位，旧录像检查点不再可比（命令流格式未动）。
 - 寻路：32 cell 网格 A* + 碰撞半径 + 转向/挤压；飞行单位无视地面网格。怪癖用行为测试固化。
 - 战斗：减伤表/攻击点/弹道/暴击闪避掷骰顺序/buff 叠加，规则代码化、数值来自 objdata。
+- **对象数值接线 v1 已落地**（ADR-0006）：`GameData::unit_catalog` 经元数据读取
+  13 项基础数值并叠加 w3u，`ScriptedGame::with_unit_data` 给 CreateUnit/AtLoc
+  注入出生生命/魔法与世界单位定义。移动、显式攻击间隔/范围/基础伤害、下发
+  max_hp 和视野消费对象值，定义全字段参与哈希；护甲、夜视、伤害上限先保留。
+  命令族、VM↔世界持续状态同步、护甲减免、攻击点/弹道、英雄属性仍是后续语义。
 
 ### 5.5 确定性规范（服务器内部纪律，机器强制）
 
@@ -289,7 +294,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
 | 超越函数 | 禁 std sin/cos/pow/exp/log 等 | **已机器强制**：`clippy.toml` 的 `disallowed-methods` + workspace `[lints.clippy] disallowed_methods = "deny"`，CI 跑 `clippy -D warnings` |
 | 随机 | 唯一种子流**已落地**（`interp/rng.rs` splitmix64，纯整数位运算）；原版算法精确 parity 待逆向 ADR；禁 `rand` | 代码 + 测试（双实例逐位相同/种子复现，rng/tests.rs + corpus 探针） |
 | 容器 | BTreeMap/IndexMap；禁遍历哈希表 | 约定（review 关注点） |
-| 时间 | 模拟内时间 = tick 计数，禁墙钟 | 约定（`w3cli` 的墙钟只进报告） |
+| 时间 | 世界按整数 tick 推进；VM 时钟/到期时间/周期/暂停/延迟伤害统一整数微秒，real 秒只在接口边界转换（就近舍入）；禁墙钟 | `sched/time.rs` + 两小时 20Hz 周期回归、桥接出兵精确第 20/40 泵；决策见 ADR-0005（`w3cli` 的墙钟只进报告） |
 | 线程 | 模拟单线程；网络 I/O（tokio）与模拟线程分离，消息队列交接 | 代码结构（`w3net::sim_loop` 只收 channel） |
 | 用途 | 录像=命令流；重连=快照恢复；回归=逐 tick 哈希；双实例互校可选 | 逐 tick 哈希已在测试里断言 |
 | 客户端隔离 | 客户端构建不得链接 `w3sim`/`w3server` | **已机器强制**：CI 的 `client-isolation` 作业断言 `cargo tree --no-default-features` 里没有模拟核心 |
