@@ -923,3 +923,81 @@ endfunction
         "槽位默认 PLAYING（真常量同柄）"
     );
 }
+
+/// 第 2.2 刀探针（前移为 1.0 修复）：真 common.j 签名的 RNG 族——
+/// 区间/确定性/种子重置 + R1O 惯用法（「掷骰直到与上次不同」，零值桩
+/// 时代死循环的直击面，w3cli e2e 第二波挂起根因）
+#[test]
+fn common_rng_range_determinism_and_reroll() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+integer vmin = 1000
+integer vmax = -1000
+integer seq1 = 0
+integer seq2 = 0
+integer re1 = 0
+integer re2 = 0
+integer got = 0
+integer r = 0
+integer i = 0
+integer array S30
+endglobals
+function R1O takes integer ROO,integer G0O,integer R2O returns integer
+local integer R3O=S30[ROO]
+local integer R4O=GetRandomInt(G0O,R2O)
+loop
+exitwhen R3O!=R4O
+set R4O=GetRandomInt(G0O,R2O)
+endloop
+set S30[ROO]=R4O
+return R4O
+endfunction
+function ProbeRng takes nothing returns nothing
+    loop
+    exitwhen i >= 5000
+        set r = GetRandomInt(-3, 7)
+        if r < vmin then
+            set vmin = r
+        endif
+        if r > vmax then
+            set vmax = r
+        endif
+        set i = i + 1
+    endloop
+    set seq1 = GetRandomInt(0, 1000000)
+    set seq2 = GetRandomInt(0, 1000000)
+    call SetRandomSeed(42)
+    set re1 = GetRandomInt(0, 1000000)
+    call SetRandomSeed(42)
+    set re2 = GetRandomInt(0, 1000000)
+    set got = R1O(0, 1, 100)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let run = || {
+        let mut it = Interp::new();
+        it.load(&units);
+        it.init_globals().expect("全局初始化");
+        it.call("ProbeRng").expect("ProbeRng");
+        it
+    };
+    let it1 = run();
+    let it2 = run();
+    assert_eq!(it1.global("vmin"), Some(&Value::Int(-3)), "下界命中");
+    assert_eq!(it1.global("vmax"), Some(&Value::Int(7)), "上界命中");
+    // 双实例逐位相同（真签名全链的确定性）
+    assert_eq!(it1.global("seq1"), it2.global("seq1"), "双跑序列相同");
+    assert_eq!(it1.global("seq2"), it2.global("seq2"), "双跑序列相同");
+    // 种子重置复现
+    assert_eq!(it1.global("re1"), it1.global("re2"), "重置同种子复现");
+    // R1O 惯用法：首调（S30[0]=0）必出 [1,100]——零值桩时代此处死循环
+    match it1.global("got") {
+        Some(Value::Int(g)) => assert!((1..=100).contains(g), "R1O 首调应出 [1,100]：{g}"),
+        o => panic!("got 应为整数，实际 {o:?}"),
+    }
+}

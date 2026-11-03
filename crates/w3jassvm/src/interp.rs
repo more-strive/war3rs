@@ -40,6 +40,7 @@ mod groups;
 mod hashtable;
 mod players;
 mod regions;
+mod rng;
 mod sched;
 pub(crate) mod sim; // 桥接域：SimBackend 契约经 crate 根 re-export，分派对内
 mod states;
@@ -136,6 +137,8 @@ pub struct Interp<'a> {
     pub(crate) events: events::EventTable,
     /// region 容器与 enter/leave 注册表（见 regions 模块）
     pub(crate) regions: regions::RegionTable,
+    /// 随机数种子流（见 rng 模块——脚本随机的唯一来源，确定性纪律）
+    pub(crate) rng: rng::Rng,
     /// 两级键值容器（见 hashtable 模块——1.24+ API，补丁版语料）
     pub(crate) hashtables: hashtable::HashTables,
     /// 聊天注册表（见 chat 模块——模式选择指令管道）
@@ -174,6 +177,7 @@ impl<'a> Interp<'a> {
             geom: geometry::Geometry::new(),
             events: events::EventTable::new(),
             regions: regions::RegionTable::new(),
+            rng: rng::Rng::new(),
             hashtables: hashtable::HashTables::new(),
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
@@ -449,7 +453,7 @@ impl<'a> Interp<'a> {
     /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → chat 域 →
     /// 状态域 → 组域 → 力域 → 玩家域 → hashtable 域 → 模拟桥域
     /// （backend 在场时）→ 伤害域 → ability 记账域 → 单位域 → 几何域 →
-    /// region 域 → 签名注册表（纯/桩）
+    /// region 域 → RNG 域 → 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
         &mut self,
         name: &str,
@@ -518,6 +522,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = regions::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = rng::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }
