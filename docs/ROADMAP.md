@@ -143,9 +143,12 @@ GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
 **第二十二刀后复报**（2026-11-03，2.2b port 同树）：multiboard 整面出册，
 加权 **93.5%**（桩调用 22.9 万→3.1 万、真名 133、桩名 126）——首批基线的
 「Multiboard 占桩调用八成」实锤。剩余桩面降一档：GetLocalPlayer ×16224
-（灰区 ADR 先行）、UnitInventorySize ×4840（3.4 物品域的最大单点）、
+（灰区已定界：**ADR-0009 规范视点槽**，2026-11-03——war3map.j 319 处普查
+全在 UI 面 + 43 处宿主同步门，零模拟态喂入；native 实现刀已解锁，等
+interp.rs 壳缝空闲）、UnitInventorySize ×4840（3.4 物品域的最大单点）、
 GetPlayerId ×4641（2.6）、GetHeroLevel ×1990（2.4）、LeaderboardDisplay
-×1670（姊妹记账刀）。jassvm 域刀线自此以**语义刀**为主（数字墙已拆）。
+×1670（姊妹记账刀，四号窗口在途）。jassvm 域刀线自此以**语义刀**为主
+（数字墙已拆）。
 
 ## 第三批：M5 ★DotA 可玩（最重的主体工程）
 
