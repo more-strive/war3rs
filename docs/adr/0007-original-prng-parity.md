@@ -8,6 +8,9 @@
 假设档：换 parity 只动 `next_u64`）。§5.5 挂账「原版算法精确 parity 待逆向
 ADR」。parity 的真实下游需求：4.3 原版录像库回归（复现原版随机流必须逐位
 同算法）、M5 行为保真。对局种子同步入口 = w3g 录像头 0x1E Random Seed 块
+（**勘误 2026-11-03（随 w3g 读取器刀）**：种子实在 **GameStartRecord
+（0x19）内的 RandomSeed dword**——0x1E 是 ≤1.02 旧 TimeSlot id，初稿误记；
+读取器已落地 `w3replay::w3g::parse_seed`，下文 0x1E 字样按此理解）
 （本仓 `w3replay` 尚未解析该块）。
 
 2025-08 社区完成逆向：PyJASSPrng（huntergregal，逆向对象 game.dll
@@ -96,7 +99,7 @@ GetRandomReal(lo,hi):  // 全程 WC3 soft-float 位运算（截断不进位、�
 - Hive Workshop「JASS Prng Reverse Engineered」（2025-08，真机对拍数据）：
   https://www.hiveworkshop.com/threads/jass-prng-reverse-engineered.364064
   （经 Wayback Machine 存档读取）
-- w3g 格式 Random Seed 块（0x1E）：https://gist.github.com/bbcallen/d78c3fe03ede6f08914fde94815843ed
+- w3g 格式描述（v1.18；GameStartRecord 0x19 内 RandomSeed，§4.10/4.12）：https://gist.github.com/bbcallen/d78c3fe03ede6f08914fde94815843ed
 
 ## 附录 A：常数表（64×u32 小端 = 256 字节，game.dll v1.26.0.6401）
 

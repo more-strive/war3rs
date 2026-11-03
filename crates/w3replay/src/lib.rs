@@ -39,6 +39,10 @@ use thiserror::Error;
 use w3proto::{quant, EntityId, PlayerId, Tick};
 use w3sim::World;
 
+/// w3g（原版 Warcraft III 录像）最小读取器——4.3 原版录像回归前置，
+/// 目前只出游戏初始化种子（GameStartRecord 0x19 内 RandomSeed）
+pub mod w3g;
+
 /// 文件魔数
 pub const MAGIC: [u8; 4] = *b"W3RP";
 /// 格式版本（改动布局时 +1，旧文件会被拒绝而不是误读）

@@ -11,3 +11,4 @@ workspace = true
 w3proto = { path = "../w3proto" }
 w3sim = { path = "../w3sim" }
 thiserror = "2"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
