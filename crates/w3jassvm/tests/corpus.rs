@@ -1081,3 +1081,99 @@ endfunction
         o => panic!("f_typeid 应为整数，实际 {o:?}"),
     }
 }
+
+/// 第 2.8 刀探针：multiboard 记账域——真 patch common.j 声明面（27 native
+/// 全在生效版，基础包 113KB 无此族）走 DotA 记分板惯用法全链：BJ 建板
+/// 形状（Create→设行列→标题→Display）、GetItem 0 基 memo/释放重取、越界
+/// null、bulk 铺值。ItemValue 是 string（社区资料常误作 integer）
+#[test]
+fn common_multiboard_scoreboard_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+multiboard mb = null
+multiboarditem it0 = null
+multiboarditem it1 = null
+integer rows = 0
+integer cols = 0
+string title = \"\"
+boolean shown = false
+boolean minimized = false
+boolean memo_same = false
+boolean fresh_after_release = false
+boolean oob_null = false
+boolean zero_board_null = false
+endglobals
+function ProbeMultiboard takes nothing returns nothing
+    set mb = CreateMultiboard()
+    set zero_board_null = MultiboardGetItem(mb, 0, 0) == null
+    call MultiboardSetRowCount(mb, 3)
+    call MultiboardSetColumnCount(mb, 13)
+    call MultiboardSetTitleText(mb, \"DotA Allstars\")
+    call MultiboardDisplay(mb, true)
+    call MultiboardMinimize(mb, true)
+    set rows = MultiboardGetRowCount(mb)
+    set cols = MultiboardGetColumnCount(mb)
+    set title = MultiboardGetTitleText(mb)
+    set shown = IsMultiboardDisplayed(mb)
+    set minimized = IsMultiboardMinimized(mb)
+    set it0 = MultiboardGetItem(mb, 2, 12)
+    set it1 = MultiboardGetItem(mb, 2, 12)
+    set memo_same = it0 == it1
+    call MultiboardReleaseItem(it0)
+    set fresh_after_release = MultiboardGetItem(mb, 2, 12) != it1
+    set oob_null = MultiboardGetItem(mb, 3, 0) == null
+    call MultiboardSetItemValue(MultiboardGetItem(mb, 0, 0), \"3:2\")
+    call MultiboardSetItemsValue(mb, \"-\")
+    call MultiboardSetItemsWidth(mb, 0.03)
+    call MultiboardSuppressDisplay(true)
+    call MultiboardClear(mb)
+    call DestroyMultiboard(mb)
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeMultiboard").expect("ProbeMultiboard");
+    assert_eq!(
+        it.global("zero_board_null"),
+        Some(&Value::Bool(true)),
+        "裸建板 0×0 取格 = null（假设档：裸默认无读回路径可证）"
+    );
+    assert_eq!(
+        it.global("rows"),
+        Some(&Value::Int(3)),
+        "BJ：SetRowCount(3)"
+    );
+    assert_eq!(
+        it.global("cols"),
+        Some(&Value::Int(13)),
+        "BJ：SetColumnCount(13)——包装层 (cols, rows) 列在前"
+    );
+    assert_eq!(
+        it.global("title"),
+        Some(&Value::Str("DotA Allstars".into()))
+    );
+    assert_eq!(it.global("shown"), Some(&Value::Bool(true)));
+    assert_eq!(it.global("minimized"), Some(&Value::Bool(true)));
+    assert_eq!(
+        it.global("memo_same"),
+        Some(&Value::Bool(true)),
+        "同格 memo 同柄"
+    );
+    assert_eq!(
+        it.global("fresh_after_release"),
+        Some(&Value::Bool(true)),
+        "Release 后重取产新柄"
+    );
+    assert_eq!(
+        it.global("oob_null"),
+        Some(&Value::Bool(true)),
+        "行 3 越界（0 基，rows=3 时行 0..2）"
+    );
+}
