@@ -13,7 +13,12 @@
 //! 观测走 VM 侧（[`ScriptedGame::vm`] 的 `sim_bridged_units`）。世界的直接
 //! 只读访问、死亡/移动同步、指令族（IssueOrder）、真图 arena 是后续刀——
 //! 世界在 backend 内，外部访问面等 w3server 快照需求落地时一并设计。
+//!
+//! 地形读三件套（GetTerrainType/Variance、IsPointBlighted）真值 = w3e 数据：
+//! [`ScriptedGame::with_terrain`] 挂图后经 backend 供值（不挂 = 零值，
+//! 与零值桩等价——真图 `-terrain` 扫描在零值下会溢出，挂图即解）。
 
+use w3formats::w3e::Terrain;
 use w3jassvm::{Interp, SimBackend};
 use w3sim::World;
 
@@ -23,6 +28,8 @@ pub const TICK_SECONDS: f32 = 0.05;
 /// w3sim::World 的 backend 适配器（注入 VM；World 由它持有）
 struct WorldBackend {
     world: World,
+    /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
+    terrain: Option<Terrain>,
 }
 
 impl SimBackend for WorldBackend {
@@ -33,6 +40,20 @@ impl SimBackend for WorldBackend {
 
     fn advance(&mut self) {
         self.world.step();
+    }
+
+    fn terrain_type_at(&mut self, x: f32, y: f32) -> i32 {
+        self.terrain.as_ref().map_or(0, |t| t.terrain_type_at(x, y))
+    }
+
+    fn terrain_variance_at(&mut self, x: f32, y: f32) -> i32 {
+        self.terrain
+            .as_ref()
+            .map_or(0, |t| t.terrain_variance_at(x, y))
+    }
+
+    fn point_blighted(&mut self, x: f32, y: f32) -> bool {
+        self.terrain.as_ref().is_some_and(|t| t.blight_at(x, y))
     }
 }
 
@@ -46,7 +67,21 @@ impl<'a> ScriptedGame<'a> {
     /// 世界内容全部由脚本驱动——用 [`World::empty`] 造空场
     pub fn new(vm: Interp<'a>, world: World) -> Self {
         let mut vm = vm;
-        vm.set_sim_backend(Box::new(WorldBackend { world }));
+        vm.set_sim_backend(Box::new(WorldBackend {
+            world,
+            terrain: None,
+        }));
+        Self { vm }
+    }
+
+    /// [`new`] + 挂真图地形：GetTerrainType/GetTerrainVariance/IsPointBlighted
+    /// 自此答 w3e 真值（世界仍由脚本驱动；arena 与 w3e 各管各的坐标面）
+    pub fn with_terrain(vm: Interp<'a>, world: World, terrain: Terrain) -> Self {
+        let mut vm = vm;
+        vm.set_sim_backend(Box::new(WorldBackend {
+            world,
+            terrain: Some(terrain),
+        }));
         Self { vm }
     }
 

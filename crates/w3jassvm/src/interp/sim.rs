@@ -10,6 +10,11 @@
 //! 既有路径（alloc → 落表 → region enter）拿 VM 句柄，记双向映射。
 //! backend 缺席时本域全程 None——链路直通 units 域独立行为，既有测试不动。
 //! 死亡/移动的世界侧同步是后续刀，映射表先立。
+//!
+//! 地形读三件套（GetTerrainType/Variance、IsPointBlighted）也走 backend：
+//! 真值是 w3e 地图数据（w3bridge 持有），不是 VM 容器——零值桩溢出真图
+//! `-terrain` 扫描的边界就是本分派接上的动机。写侧（SetTerrainType/
+//! SetBlight/SetTerrainPathable）后续刀。
 
 use std::collections::HashMap;
 
@@ -26,6 +31,17 @@ pub trait SimBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, face: f32) -> u32;
     /// 世界推进一步（宿主每泵时钟前后调用；无世界时间概念的后端空转）
     fn advance(&mut self);
+    /// 地形查询族（GetTerrainType/Variance、IsPointBlighted 的世界侧真值）。
+    /// 默认零值 = 与零值桩行为一致——无地形概念的后端不破坏缺席链路
+    fn terrain_type_at(&mut self, _x: f32, _y: f32) -> i32 {
+        0
+    }
+    fn terrain_variance_at(&mut self, _x: f32, _y: f32) -> i32 {
+        0
+    }
+    fn point_blighted(&mut self, _x: f32, _y: f32) -> bool {
+        false
+    }
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。
@@ -61,7 +77,27 @@ pub(crate) fn native(
     args: &[Value],
     line: u32,
 ) -> Option<Result<Value, ExecError>> {
-    if it.sim.backend.is_none() || name != "CreateUnit" {
+    it.sim.backend.as_ref()?; // backend 缺席 = 本域不受理（借用即弃，只做判空）
+    // 地形读三件套（写侧 SetTerrainType/SetBlight 是后续刀，仍是零值桩）：
+    // 真值在 backend（w3bridge 持 w3e 数据）；签名 x,y 两实参
+    if matches!(
+        name,
+        "GetTerrainType" | "GetTerrainVariance" | "IsPointBlighted"
+    ) {
+        let (x, y) = (
+            args.first().map_or(0.0, Value::as_num),
+            args.get(1).map_or(0.0, Value::as_num),
+        );
+        let mut backend = it.sim.backend.take().expect("checked above");
+        let v = match name {
+            "GetTerrainType" => Value::Int(backend.terrain_type_at(x, y)),
+            "GetTerrainVariance" => Value::Int(backend.terrain_variance_at(x, y)),
+            _ => Value::Bool(backend.point_blighted(x, y)),
+        };
+        it.sim.backend = Some(backend);
+        return Some(Ok(v));
+    }
+    if name != "CreateUnit" {
         return None;
     }
     // player 句柄 → 槽位；null/错型归中立 15（与 units 域 CreateUnit 同规）

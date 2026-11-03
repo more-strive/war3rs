@@ -181,6 +181,47 @@ impl Terrain {
             self.offset_bottom + row as f32 * TILE_SIZE,
         )
     }
+
+    /// 世界坐标 → tilepoint 网格（floor：点落在哪个地块，答其西南角 tilepoint）。
+    ///
+    /// 图外钳到边界 tilepoint（假设档：引擎图外行为未证。DotA 的 `-terrain`
+    /// 扫描步进恰与 129×129 网格边缘重合，采不到图外——假设不影响真图）。
+    pub fn grid_at(&self, x: f32, y: f32) -> (usize, usize) {
+        let col = ((x - self.offset_left) / TILE_SIZE).floor() as isize;
+        let row = ((y - self.offset_bottom) / TILE_SIZE).floor() as isize;
+        (
+            col.clamp(0, self.width as isize - 1) as usize,
+            row.clamp(0, self.height as isize - 1) as usize,
+        )
+    }
+
+    /// `GetTerrainType(x,y)` 语义：纹理索引（**0 基**，实证见下）→
+    /// `ground_tilesets` 槽位 → 4CC 整数（大端）。
+    ///
+    /// 0 基实证：6.83d 观测索引分布 0..7 共 8 值，脚本地形皮肤函数 VV2
+    /// 恰好按 8 个 4CC 分支（Cdrt/Cdrd/Cvin/Cgrs/Clvg/Zvin/Zbks/Ndrd），
+    /// 列表第 9 项 Arck 未用——一一对应；渲染层 TileArt 同序（视觉验收过）。
+    /// 索引越界（合成地形的无语义 flags）答 0。
+    pub fn terrain_type_at(&self, x: f32, y: f32) -> i32 {
+        let (col, row) = self.grid_at(x, y);
+        let tex = self.cell(col, row).ground_texture() as usize;
+        self.ground_tilesets
+            .get(tex)
+            .map_or(0, |code| i32::from_be_bytes(*code))
+    }
+
+    /// `GetTerrainVariance(x,y)` 语义：地面变体（低 5 位，0..=31）
+    pub fn terrain_variance_at(&self, x: f32, y: f32) -> i32 {
+        let (col, row) = self.grid_at(x, y);
+        self.cell(col, row).ground_variation() as i32
+    }
+
+    /// `IsPointBlighted(x,y)` 语义：荒芜标志。只读图初值——`SetBlight`
+    /// 的动态蔓延是后续刀，接上后本查询改走动态台账。
+    pub fn blight_at(&self, x: f32, y: f32) -> bool {
+        let (col, row) = self.grid_at(x, y);
+        self.cell(col, row).is_blight()
+    }
 }
 
 #[cfg(test)]
@@ -263,5 +304,69 @@ mod tests {
         let mut b = build();
         b[4..8].copy_from_slice(&10u32.to_le_bytes());
         assert!(Terrain::parse(&b).is_err());
+    }
+
+    /// 引擎地形查询三件套（GetTerrainType/Variance、IsPointBlighted）的
+    /// 坐标换算与取值。fixture：offset(-512,-1024)、3×2、tilesets=[Adrt,Adrd]
+    #[test]
+    fn engine_terrain_queries() {
+        let t = Terrain::parse(&build()).unwrap();
+        let (x20, y20) = t.world_xy(2, 0);
+        let (x11, y11) = t.world_xy(1, 1);
+        let (x21, y21) = t.world_xy(2, 1);
+
+        // floor 语义：tilepoint 坐标恰好落在自身格点上
+        assert_eq!(t.grid_at(-512.0, -1024.0), (0, 0));
+        assert_eq!(t.grid_at(x21, y21), (2, 1));
+        // 块内点 → 西南角 tilepoint
+        assert_eq!(t.grid_at(-400.0, -1000.0), (0, 0));
+        // 图外钳边界
+        assert_eq!(t.grid_at(-9999.0, 0.0), (0, 1));
+        assert_eq!(t.grid_at(9999.0, 9999.0), (2, 1));
+
+        // 纹理索引 0 基取列表：cell(0,0) tex=1 → Adrd；cell(2,1) tex=0 → Adrt
+        assert_eq!(
+            t.terrain_type_at(-512.0, -1024.0),
+            i32::from_be_bytes(*b"Adrd")
+        );
+        assert_eq!(t.terrain_type_at(x21, y21), i32::from_be_bytes(*b"Adrt"));
+        // 标志位不影响纹理：cell(2,0) 是坡道但 tex=1
+        assert_eq!(t.terrain_type_at(x20, y20), i32::from_be_bytes(*b"Adrd"));
+
+        // 变体：cell(2,0) 低 5 位 = 5（0x25）
+        assert_eq!(t.terrain_variance_at(x20, y20), 5);
+
+        // 荒地：cell(1,1) 带荒芜标志
+        assert!(t.blight_at(x11, y11));
+        assert!(!t.blight_at(-512.0, -1024.0));
+    }
+
+    /// 索引越界（合成地形的无语义 flags，如 arena 的 7 配 1 项列表）答 0
+    #[test]
+    fn terrain_type_out_of_list_is_zero() {
+        let t = Terrain {
+            format_version: 11,
+            base_tileset: b'L',
+            custom_tileset: false,
+            ground_tilesets: vec![*b"Ldrt"],
+            cliff_tilesets: vec![],
+            width: 2,
+            height: 2,
+            offset_left: 0.0,
+            offset_bottom: 0.0,
+            cells: vec![
+                TilePoint {
+                    ground_height: 0x2000,
+                    water_raw: 0,
+                    texture_flags: 7, // arena 合成值：索引 7 越界（列表长 1）
+                    variations: 0,
+                    layer_cliff: 0,
+                };
+                4
+            ],
+        };
+        assert_eq!(t.terrain_type_at(64.0, 64.0), 0);
+        assert_eq!(t.terrain_variance_at(64.0, 64.0), 0);
+        assert!(!t.blight_at(64.0, 64.0));
     }
 }

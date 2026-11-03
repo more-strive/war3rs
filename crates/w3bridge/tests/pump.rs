@@ -127,3 +127,102 @@ fn vm_global_int(vm: &Interp<'_>, name: &str) -> i32 {
         other => panic!("全局 {name} 应为整数，实际 {other:?}"),
     }
 }
+
+// ---------------------------------------------------------------------------
+// 地形读三件套：backend 在位 + w3e 数据 → 真值；无图/无 backend → 零值
+// ---------------------------------------------------------------------------
+
+/// 与 w3formats::w3e 单测 fixture 同布局的小地形：offset(-512,-1024)、
+/// 3×2 tilepoint、tilesets=[Adrt,Adrd]。锚点：cell(0,0) tex=1(Adrd)、
+/// cell(2,0) 变体 5、cell(1,1) 荒地、cell(2,1) tex=0(Adrt)
+fn probe_terrain() -> w3formats::w3e::Terrain {
+    use w3formats::w3e::{Terrain, TilePoint};
+    let mk = |tex: u8, var: u8| TilePoint {
+        ground_height: 0x2000,
+        water_raw: 0,
+        texture_flags: tex,
+        variations: var,
+        layer_cliff: 0,
+    };
+    // 行主序、行 0 最南：3 宽 2 高
+    Terrain {
+        format_version: 11,
+        base_tileset: b'A',
+        custom_tileset: false,
+        ground_tilesets: vec![*b"Adrt", *b"Adrd"],
+        cliff_tilesets: vec![],
+        width: 3,
+        height: 2,
+        offset_left: -512.0,
+        offset_bottom: -1024.0,
+        // cell(0,0)=tex1  cell(1,0)=tex1  cell(2,0)=tex1+var5
+        // cell(0,1)=tex1  cell(1,1)=荒地(tex 0x21→1)  cell(2,1)=tex0
+        cells: vec![
+            mk(0x01, 0),
+            mk(0x01, 0),
+            mk(0x01, 0x05),
+            mk(0x01, 0),
+            mk(0x21, 0),
+            mk(0x00, 0),
+        ],
+    }
+}
+
+const TERRAIN_SCRIPT: &str = "
+native GetTerrainType takes real x, real y returns integer
+native GetTerrainVariance takes real x, real y returns integer
+native IsPointBlighted takes real x, real y returns boolean
+globals
+integer ttype = -1
+integer tvar = -1
+boolean blight = true
+endglobals
+function Probe takes nothing returns nothing
+    set ttype = GetTerrainType(-512.0, -1024.0)
+    set tvar = GetTerrainVariance(-256.0, -1024.0)
+    set blight = IsPointBlighted(-384.0, -896.0)
+endfunction
+function main takes nothing returns nothing
+endfunction";
+
+/// 挂图后三件套答 w3e 真值（4CC 整数 / 变体 / 荒地标志）
+#[test]
+fn terrain_queries_with_terrain() {
+    let prog = w3jass::parse(TERRAIN_SCRIPT).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().expect("全局初始化");
+    let world = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let mut g = w3bridge::ScriptedGame::with_terrain(vm, world, probe_terrain());
+    g.call("Probe").expect("Probe");
+
+    // cell(0,0) tex=1 → Adrd；cell(2,0) 变体 5；cell(1,1) 荒地
+    assert_eq!(g_int(&g, "ttype"), i32::from_be_bytes(*b"Adrd"));
+    assert_eq!(g_int(&g, "tvar"), 5);
+    assert!(matches!(g.vm().global("blight"), Some(Value::Bool(true))));
+}
+
+/// backend 在位但无图（new 而非 with_terrain）→ 与零值桩等价
+#[test]
+fn terrain_queries_without_terrain_are_zero() {
+    let (mut g, _) = game(TERRAIN_SCRIPT, empty_world());
+    g.call("Probe").expect("Probe");
+    assert_eq!(g_int(&g, "ttype"), 0);
+    assert_eq!(g_int(&g, "tvar"), 0);
+    assert!(matches!(g.vm().global("blight"), Some(Value::Bool(false))));
+}
+
+/// backend 缺席 → 三件套仍是零值桩（回归护栏：桥不改变缺席链路）
+#[test]
+fn terrain_queries_without_backend_are_zero() {
+    let prog = w3jass::parse(TERRAIN_SCRIPT).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().unwrap();
+    vm.call("Probe").unwrap();
+    assert_eq!(vm_global_int(&vm, "ttype"), 0);
+    assert_eq!(vm_global_int(&vm, "tvar"), 0);
+    assert!(matches!(vm.global("blight"), Some(Value::Bool(false))));
+}

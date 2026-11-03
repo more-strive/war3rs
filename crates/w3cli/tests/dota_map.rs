@@ -315,8 +315,15 @@ fn dota_war3map_j_full_pipeline() {
 
 /// 桥接 e2e（M5 起步）：同一条装载链，但 VM 挂上 w3bridge backend——
 /// config/main 期间的 CreateUnit 同步落 w3sim 世界（v0 一律 Script 摆件）。
-/// 断言：main 后世界实体 = 桥接记账数（真图 240 预置单位量级）；
-/// 时间泵推进 60 游戏秒不炸（真·周期出兵需模式选择指令族，后续刀）
+/// 地形三件套（GetTerrainType/Variance、IsPointBlighted）自本刀起挂 w3e
+/// 真数据（`with_terrain`）。
+///
+/// 溢出史实勘误：7cb9bf9 时代记录的"扫描溢出 SL[8192]（32783 行）"主因
+/// 是 hashtable 零值桩——SaveReal/LoadReal 空转令 `-terrain` 分段扫描的
+/// 进度键恒读 0，每次触发都从头重扫，ML 无界增长；hashtable 域落地
+/// （088f8ee）后即使地形仍是零值，泵也能走完全程（分段扫描正确推进）。
+/// 本刀补的是**语义正确性**：三件套答真值，快照/恢复（`-terrain` 换肤）
+/// 记录与还原的才是真地形，而非全零垃圾。
 #[test]
 fn dota_scripted_game_bridge() {
     let Some(arc) = open_map() else {
@@ -350,12 +357,20 @@ fn dota_scripted_game_bridge() {
     }
     unit.push(w3jass::parse(&String::from_utf8(d).unwrap()).expect("真图语法"));
 
-    // 空世界（脚本驱动内容）+ backend 在位状态下跑入口
+    // 真图地形（w3e）：三件套的真值来源
+    let (map, _report) = w3map::Map::load(&arc).expect("整图装载");
+    assert_eq!(
+        (map.terrain.width, map.terrain.height),
+        (129, 129),
+        "地形网格锚点"
+    );
+
+    // 空世界（脚本驱动内容）+ backend + 地形在位状态下跑入口
     let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
     let mut vm = w3jassvm::Interp::with_fuel(2_000_000_000);
     vm.load(&unit);
     vm.init_globals().expect("全局初始化");
-    let mut g = w3bridge::ScriptedGame::new(vm, world);
+    let mut g = w3bridge::ScriptedGame::with_terrain(vm, world, map.terrain);
     g.call("config").expect("执行 config");
     g.call("main").expect("执行 main");
 
@@ -364,20 +379,13 @@ fn dota_scripted_game_bridge() {
     assert!(bridged >= 200, "预置单位量级异常: {bridged}");
     assert!(bridged <= 300, "预置单位量级异常: {bridged}");
 
-    // 时间泵 60 游戏秒（1200 tick）。真图后台地形扫描会撞**已知桩值边界**：
-    // IsPointBlighted/GetTerrainType 零值桩 → 扫描把全图都算非荒地 →
-    // 脚本第 32783 行 SL[ML] 溢出 JASS 数组上限 8192（真引擎有地形数据不溢）。
-    // 泵到边界为止（BadIndex 白名单）；terrain native 接 w3map 真数据后
-    // 本断言自然变为全 1200 泵通过
-    let mut pumped = 0u32;
-    for _ in 0..1200 {
-        match g.step() {
-            Ok(()) => pumped += 1,
-            Err(e) if matches!(e.kind, w3jassvm::ExecErrorKind::BadIndex(_)) => break,
-            Err(e) => panic!("泵推进意外错误: {e:?}"),
+    // 时间泵 60 游戏秒（1200 tick）全程无错（地形真数据下 `-terrain`
+    // 扫描不溢出；真·周期出兵需模式选择指令族，后续刀）
+    for i in 0..1200 {
+        if let Err(e) = g.step() {
+            panic!("泵第 {i} tick 意外错误: {e:?}");
         }
     }
-    assert!(pumped >= 1, "至少应推进 1 tick，实际 {pumped}");
-    // 未选模式不应追加出兵（边界前后皆然）
+    // 未选模式不应追加出兵
     assert_eq!(g.vm().sim_bridged_units(), bridged, "未选模式不应追加出兵");
 }
