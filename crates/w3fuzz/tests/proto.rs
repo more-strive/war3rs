@@ -7,7 +7,7 @@ mod common;
 
 use common::{assert_no_panic, iters};
 use w3fuzz::mutate::Mutator;
-use w3proto::{ClientMsg, Order, RejectCode, ServerMsg};
+use w3proto::{ClientMsg, ClientView, Order, RejectCode, ServerMsg};
 
 const SEED: u64 = 0x5052_4F54_6F7A_7A7A; // "PROTozzz"
 
@@ -39,7 +39,9 @@ fn proto_decode_never_panic() {
             let data = m.variant(s, 4, 256);
             assert_no_panic("proto-seed", SEED, i, || {
                 let _ = ClientMsg::decode(&data);
-                let _ = ServerMsg::decode(&data);
+                if let Ok(msg) = ServerMsg::decode(&data) {
+                    feed_view(&msg);
+                }
                 let _ = Order::decode(&data);
             });
         }
@@ -50,8 +52,17 @@ fn proto_decode_never_panic() {
         let data = m.small_buffer(48);
         assert_no_panic("proto-rand", SEED, i, || {
             let _ = ClientMsg::decode(&data);
-            let _ = ServerMsg::decode(&data);
+            if let Ok(msg) = ServerMsg::decode(&data) {
+                feed_view(&msg);
+            }
             let _ = Order::decode(&data);
         });
     }
+}
+
+/// 成功解码的下行帧再喂视图状态机——快照/增量/终局三分支的 apply 路径
+fn feed_view(msg: &ServerMsg) {
+    let mut view = ClientView::new();
+    view.apply(msg);
+    let _ = view.has(0);
 }

@@ -168,8 +168,8 @@ war3rs/
 │  │                     #   可在无 GPU 的 CI 里断言像素与点选；app 在 window 特性后上屏
 │  ├─ w3game/            # 客户端壳（已实现 ✅ v1）：网络桥 + 无头 bot + 窗口组装
 │  │                     #   （UI、音频、表观预测的组合层后续在此生长；输入在 w3render）
+│  ├─ w3fuzz/            # 解析器 no-panic 契约的库内 fuzz 手柄（第三十二刀 ✅，稳定工具链）
 │  └─ w3cli/             # 无头工具（dump/回放/出帧/泄漏审计）
-├─ fuzz/                 # cargo-fuzz 目标（全部解析器 + w3proto 解码）
 ├─ testdata/             # 黄金语料
 └─ docs/adr/             # 架构决策记录
 ```
@@ -375,7 +375,15 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
    native 按调用频次降序；6.83d 基线（-ap + 首波，2026-11-03）：调用
    加权 52.6%，260 名中桩 142；第二十一刀后（同日）52.8% / 桩 139 / 真名 122；
    第二十二刀（multiboard 记账域）后 **93.5%** / 桩名 126 / 真名 133。
-6. **Fuzz**：全部解析器 + **w3proto 解码器**（网络输入同样不可信）。
+6. **Fuzz**：全部解析器 + **w3proto 解码器**（网络输入同样不可信）——✅
+   已落地（2026-11-03，第三十二刀 `crates/w3fuzz` + 补面刀）：库内确定性
+   变异手柄（splitmix64 固定种子、变异位点半偏向前 1KiB 结构头、增长硬
+   上限），`cargo test -p w3fuzz` 即一轮、失败带 seed/iter 逐位复现、
+   `W3FUZZ_MULT` 放大深跑；面 = mpq 表行走 / **w3map 整图装载全管线** /
+   proto 三解码器（Client/Server/Order）**+ ClientView 状态机** / 
+   **w3jass parse+check（真图 war3map.j 种子）** / w3formats 全部 chunk
+   （含 blp/slk/w3o 三补口）；基线与深跑（MULT=20）零 panic——解析器
+   no-panic 契约先验成立。
 7. **命令校验模糊测试**：恶意命令流打服务器，断言拒绝且不崩。
 8. **性能预算**：服务器 tick（12 玩家数百单位 + 全玩家迷雾更新 + 快照编码）< 25ms 单核；下行带宽目标 < ~64kbps/玩家（按可见单位数实测校准）。
 

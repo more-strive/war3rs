@@ -203,6 +203,25 @@ crates/w3fuzz（新工作区成员，⑥ 基建线首刀）：
 - **基线一轮 ~2900 变异输入零 panic**（mpq 300 + formats 200×10 +
   proto 550，语料缺失环境自动跳过）；引擎单测 4 件随行
 
+**扩面刀（第三十四刀，2026-11-03）**：契约对象扩为五 crate
+（+w3jass/w3map/w3replay），四路补面——
+
+- **jass**（`tests/jass.rs`）：parse 成功再喂 check；双层种子 = 合成
+  小函数（150×4 形状）+ 真图 war3map.j 整本（12 基线；scripts\ 前缀
+  兼容同 w3cli），lossy UTF-8 解码后进解析器
+- **map**（`tests/map.rs`）：变异归档 → `from_bytes` → `Map::load`
+  全管线——块表指向被篡改时格式解析器吃到的是解压后的坏字节，单文件
+  抽取面拼不出这条组合链；装配层（LoadReport/wts 套用/坐标换算）在链上
+- **proto→视图**：ServerMsg 解码成功再喂 `ClientView` 状态机
+  （快照/增量/终局三分支 apply）
+- **formats 补口 + w3g**：blp（war3mapMap.blp）/slk（UnitData +
+  UnitAbilities——objdata 源格式）/w3o×3（w3a/w3b/w3d，第二十一刀实证
+  DotA 在档）；w3replay `parse_seed`（c3f6635 面）——真 .w3g 语料未入库
+  （4.3 刀已寻获本地语料，真文件锁归其刀），先以合成 v1 录像种子
+  （构造器自 w3g/tests.rs 复制精简）**自证可解析**后再变异
+- **深跑零 panic**：全套 MULT=20（formats 53s / mpq 148s），jass/map
+  再加压 ×50（55s/83s）——五 crate no-panic 契约先验成立
+
 ## 第三批：M5 ★DotA 可玩（最重的主体工程）
 
 **关键路径：对象数据接线是地基**——基础接线 v1 已落地：`GameData::unit_catalog`

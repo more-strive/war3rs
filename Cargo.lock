@@ -4219,9 +4219,13 @@ dependencies = [
 name = "w3fuzz"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "w3formats",
+ "w3jass",
+ "w3map",
  "w3mpq",
  "w3proto",
+ "w3replay",
 ]
 
 [[package]]

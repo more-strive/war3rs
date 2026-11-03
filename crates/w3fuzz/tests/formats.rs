@@ -5,7 +5,7 @@
 mod common;
 
 use common::{assert_no_panic, iters, map_path};
-use w3formats::{doo, imp, mmp, shd, w3e, w3i, wpm, w3r, wts};
+use w3formats::{blp, doo, imp, mmp, shd, slk, w3e, w3i, w3o, w3r, wpm, wts};
 use w3fuzz::mutate::Mutator;
 use w3mpq::Archive;
 
@@ -78,6 +78,35 @@ fn format_chunks_never_panic() {
             let (w, h) = (info.width as usize, info.height as usize);
             fuzz_chunk("shd", &b, 0xE_000A, |d| {
                 let _ = shd::ShadowMap::parse(d, w, h);
+            });
+        }
+    }
+    // 小地图贴图（BLP 头 + 调色板/米ipmap 偏移表）
+    if let Some(b) = get("war3mapMap.blp") {
+        fuzz_chunk("blp", &b, 0xE_000B, |d| {
+            let _ = blp::Blp::parse(d);
+        });
+    }
+    // SLK 表：平衡数据真身（objdata 线的源格式）
+    for (n, label, seed) in [
+        (r"Units\UnitData.slk", "slk", 0xE_000Cu64),
+        (r"Units\UnitAbilities.slk", "slk2", 0xE_000D),
+    ] {
+        if let Some(b) = get(n) {
+            fuzz_chunk(label, &b, seed, |d| {
+                let _ = slk::Slk::parse(d);
+            });
+        }
+    }
+    // 对象改表三件（DotA 在档 w3a/w3b/w3d——第二十一刀实证 w3u/w3t 缺席）
+    for (n, label, seed, kind) in [
+        ("war3map.w3a", "w3a", 0xE_000Eu64, w3o::ObjKind::Abilities),
+        ("war3map.w3b", "w3b", 0xE_000F, w3o::ObjKind::Buffs),
+        ("war3map.w3d", "w3d", 0xE_0010, w3o::ObjKind::Doodads),
+    ] {
+        if let Some(b) = get(n) {
+            fuzz_chunk(label, &b, seed, |d| {
+                let _ = w3o::ObjectTable::parse(d, kind);
             });
         }
     }
