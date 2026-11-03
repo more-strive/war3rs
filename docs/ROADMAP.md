@@ -1,6 +1,6 @@
 # war3rs 分批开发路线
 
-日期：2026-11-03 ｜ 基线：第十九刀 + RNG 域（第二十刀，2.2 前移）均已提交（2026-11-03）
+日期：2026-11-03 ｜ 基线：第十九刀 + RNG 域（第二十刀）+ 分类域（第二十一刀，2.7）均已提交（2026-11-03）
 
 本文是 ARCHITECTURE.md §7 里程碑表的**近期展开**——回答"接下来按什么批次开发"。
 架构规范与验收标准以 ARCHITECTURE.md 为准，决策记录在 docs/adr/。
@@ -46,6 +46,24 @@
   技能面）、`InitGameCache/StoreInteger`（gamecache 域候选）、quest/
   leaderboard/sound UI 族（桩无害）。
 
+### 第二十一刀（已提交）：过滤上下文 + 单位分类域
+
+覆盖率基线里语义权重最高的桩面（GetFilterUnit×8902，语义 > 数字，先于
+multiboard 记账刀），三件：
+
+| 件 | 位置 | 说明 |
+|---|---|---|
+| 枚举过滤上下文 | `interp/sched.rs`（EnumCtx 栈）+ `interp/groups.rs`/`forces.rs` | GroupEnumUnits* 过滤回调里 GetFilterUnit 拿真候选；GetEnumUnit 同槽、GetEnumPlayer/GetFilterPlayer 同构。假设档：引擎过滤/枚举两槽是否分立待探针地图定案 |
+| UNIT_TYPE 常量族 + IsUnitType | `interp/classify.rs` | ConvertUnitType 落地 → common.j 27 个 UNIT_TYPE_* 常量零值桩变真柄；谓词按 IsHero/Dead/Structure/Flying/Ground/分类位判定（分类位 = 1<<码，w3objdata/w3jassvm 双侧同值，桥原样拷贝——构建图隔离不许依赖） |
+| 分类数据源 | `w3objdata/units.rs` | 生效层 SLK 实证（2026-11-03）：isbldg=建筑、type 逗号表=分类位（Ward/standon 等无 UNIT_TYPE 常量的 token 忽略）、movetp=地面/飞行（hover/float 计飞行，假设档）、**sort2∈{uher,vher}=英雄**（88 个全中；defType=="hero" 漏 3 战役位故弃用） |
+
+验证（2026-11-03）：全仓 fmt/clippy/test 绿；覆盖率 6.83d `-ap` 首波 165s
+**52.6%→52.8%**（桩 142→139、真名 119→122）；e2e 单位数 391→389——引擎侧
+建筑被真过滤器正确排除，波次断言不等式护栏仍绿。
+**副产物**：DotA 图无 w3u（1298 有效块 vs 14 具名；w3a/w3b/w3d 在），自定义
+rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤惯用法
+「非英雄且非建筑」；**1284 个隐藏块** = 未来资产刀候选（自定义英雄分类位等它）。
+
 ---
 
 ## 第一批：M4 收官（小刀，随提交带走）
@@ -68,6 +86,7 @@
 | 2.4 英雄属性族 | Str/Agi/Int/经验/等级 | M5 前置 | 未始 |
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |
 | 2.6 玩家槽位真值 | GetPlayerSlotState 等 | 需 w3server 会话协同；消除 WO 兜底 Player(1) 绕行 | 未始 |
+| 2.7 分类域（过滤上下文） | GetFilterUnit×8902 + IsUnitType×497 | ✅ **已落地**（2026-11-03，第二十一刀）：EnumCtx 过滤上下文 + ConvertUnitType 常量族 + IsUnitType 谓词；分类位三源见现状快照。覆盖率 52.6%→52.8% | ✅ 完成 |
 
 **覆盖率基线副产物**（`w3cli coverage` 6.83d 首报，2026-11-03，改第二批排刀序的实证）：
 - **Multiboard 族 ~17.5 万次**（占桩调用 82%）：记分板每帧刷新——语义上
@@ -78,6 +97,11 @@
 - **GetPlayerId ×4246 桩**（恒 0）：脚本眼里所有玩家都是 0 号——2.6 的又一实证
 - 其余在册桩与既知一致：GetHeroLevel×1832（2.4）、IssuePointOrderLoc×48
   （2.3）、Leaderboard/sound UI 族（无害）
+
+**第二十一刀后复报**（2026-11-03）：GetFilterUnit/GetEnumUnit/IsUnitType 出桩册，
+加权 **52.8%**（桩 142→139、真名 119→122）。当前最大桩面：
+**Multiboard 族 ~23.1 万次**（记账刀候选——纯 UI 记账，拉数字不拉语义）、
+**GetLocalPlayer ×19653**（本地路由灰区：本地/同步语义分界须先 ADR 定界再动刀）。
 
 ## 第三批：M5 ★DotA 可玩（最重的主体工程）
 
