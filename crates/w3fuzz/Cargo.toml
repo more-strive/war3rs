@@ -1,0 +1,15 @@
+[package]
+name = "w3fuzz"
+version.workspace = true
+edition.workspace = true
+description = "解析器 no-panic 契约的库内确定性 fuzz 手柄（无 cargo-fuzz 依赖）"
+
+[lints]
+workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+w3mpq = { path = "../w3mpq" }
+w3formats = { path = "../w3formats" }
+w3proto = { path = "../w3proto" }

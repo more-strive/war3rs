@@ -4216,6 +4216,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "w3fuzz"
+version = "0.1.0"
+dependencies = [
+ "w3formats",
+ "w3mpq",
+ "w3proto",
+]
+
+[[package]]
 name = "w3game"
 version = "0.1.0"
 dependencies = [

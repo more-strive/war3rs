@@ -16,6 +16,7 @@ members = [
     "crates/w3jassvm",
     "crates/w3bridge",
     "crates/w3cli",
+    "crates/w3fuzz",
 ]
 
 [workspace.package]

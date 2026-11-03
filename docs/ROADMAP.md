@@ -161,6 +161,30 @@ GetPlayerId ×4641（2.6）、GetHeroLevel ×1990（2.4）、LeaderboardDisplay
 三刀增量合报。剩余桩面头名易主：UnitInventorySize ×4840（3.4）、
 GetPlayerId ×4641（2.6）、Issue* 族（2.3 在途）。
 
+### 第三十二刀（已提交）：fuzz 线 v1——解析器 no-panic 契约的库内确定性手柄
+
+crates/w3fuzz（新工作区成员，⑥ 基建线首刀）：
+
+- **契约**：w3mpq/w3formats/w3proto 对**任意字节**要么 `Err` 要么成功，
+  panic 即 bug——它们的输入全是不可信数据（用户地图文件、TCP 帧、
+  录像指令流），一次 panic 就是服务端/CLI 的一次崩溃
+- **库内手柄而非 cargo-fuzz**：无 CI 仓库的门禁纪律是本地跑全量；
+  固定种子 + 真图语料种子，`cargo test -p w3fuzz` 即完整一轮，失败
+  消息带 seed/iter **逐位可复现**；`W3FUZZ_MULT=<k>` 放大本地深跑
+- **引擎**（`mutate.rs`，splitmix64 零依赖，与 2.2b port 前身同规格）：
+  七种操作——位翻转/字节覆写/u32 长度字段覆写/短段清零/段内拼接/
+  截断/受控生长；位点 50% 均匀全长 + 50% 偏向前 1 KiB 结构头部
+  （magic/长度字段攻击面）；增长硬上限做分配守卫。引擎自测先行，
+  首跑即抓到自身两处同型切片越界（`1 + min` 应为 `min(1 + …)`）——
+  契约测试先吃自己的狗粮
+- **覆盖面**：mpq 整图变异 → `from_bytes` + 真文件名抽取（扇区解压/
+  解密深路径）；formats 十 chunk 真图种子（w3e/w3i/wpm/doo/units.doo/
+  imp/w3r/wts/mmp/shd——shd 尺寸取自 w3i）；proto 三解码器
+  （ClientMsg/ServerMsg/Order 录像流）双向打（合法帧编码变异 +
+  纯随机小缓冲）
+- **基线一轮 ~2900 变异输入零 panic**（mpq 300 + formats 200×10 +
+  proto 550，语料缺失环境自动跳过）；引擎单测 4 件随行
+
 ## 第三批：M5 ★DotA 可玩（最重的主体工程）
 
 **关键路径：对象数据接线是地基**——基础接线 v1 已落地：`GameData::unit_catalog`
@@ -216,4 +240,4 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
 - 横切关注（每批顺手盯）：性能预算（tick < 25ms 单核——真图 e2e 的 wall 时间
   即第一手信号）、泄漏测试保持绿、§4.1 体量门禁、fuzz（解析器 + w3proto；
   **v1 已落地**：`w3fuzz` crate——库内确定性变异手柄，无 cargo-fuzz 依赖，
-  见第三十刀）。
+  见第三十二刀）。
