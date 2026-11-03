@@ -20,6 +20,7 @@
 //! （触发器计时器事件子集）、[`events`]（单位事件族 + 死亡同步触发）、
 //! [`chat`]（玩家聊天注册 + 模式选择指令管道——DotA -ap/-load 面）、
 //! [`groups`]（组容器 + 单位枚举）、[`forces`]（力容器 + GetPlayerId）、
+//! [`players`]（玩家 16 槽身位/结盟矩阵/经济状态——DotA 出兵经济面）、
 //! [`hashtable`]（两级键值容器——1.24+ 补丁版 API）、
 //! [`units`]（单位身份表）、[`geometry`]（location/rect 坐标表 + 空间枚举
 //! 判据）、[`regions`]（rect/cell 聚合容器 + enter/leave 穿越）、
@@ -37,6 +38,7 @@ mod forces;
 mod geometry;
 mod groups;
 mod hashtable;
+mod players;
 mod regions;
 mod sched;
 pub(crate) mod sim; // 桥接域：SimBackend 契约经 crate 根 re-export，分派对内
@@ -138,6 +140,8 @@ pub struct Interp<'a> {
     pub(crate) hashtables: hashtable::HashTables,
     /// 聊天注册表（见 chat 模块——模式选择指令管道）
     pub(crate) chat: chat::ChatTable,
+    /// 玩家 16 槽身位/结盟矩阵/Convert memo（见 players 模块）
+    pub(crate) players: players::PlayerTable,
     /// 状态码记账 + 阈值注册表（见 states 模块）
     pub(crate) states: states::StateTable,
     /// 模拟后端桥（见 sim 模块——backend 在场时 CreateUnit 同步落世界）
@@ -172,6 +176,7 @@ impl<'a> Interp<'a> {
             regions: regions::RegionTable::new(),
             hashtables: hashtable::HashTables::new(),
             chat: chat::ChatTable::new(),
+            players: players::PlayerTable::new(),
             states: states::StateTable::new(),
             sim: sim::SimBridge::new(),
         }
@@ -442,9 +447,9 @@ impl<'a> Interp<'a> {
     }
 
     /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → chat 域 →
-    /// 状态域 → 组域 → 力域 → hashtable 域 → 模拟桥域（backend 在场时）→
-    /// 伤害域 → ability 记账域 → 单位域 → 几何域 → region 域 →
-    /// 签名注册表（纯/桩）
+    /// 状态域 → 组域 → 力域 → 玩家域 → hashtable 域 → 模拟桥域
+    /// （backend 在场时）→ 伤害域 → ability 记账域 → 单位域 → 几何域 →
+    /// region 域 → 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
         &mut self,
         name: &str,
@@ -481,6 +486,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = forces::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = players::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

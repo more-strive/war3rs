@@ -1,0 +1,224 @@
+//! 玩家域测试：经济状态槽 / 有向结盟与关系判据 / 队伍颜色名字 /
+//! Convert memo 同柄性 / 防御面
+
+use crate::{Interp, Value};
+
+const NATIVES: &str = "
+constant native ConvertPlayerState takes integer i returns playerstate
+constant native ConvertAllianceType takes integer i returns alliancetype
+constant native ConvertPlayerColor takes integer i returns playercolor
+constant native ConvertPlayerSlotState takes integer i returns playerslotstate
+constant native GetPlayerState takes player whichPlayer, playerstate whichPlayerState returns integer
+native SetPlayerState takes player whichPlayer, playerstate whichPlayerState, integer value returns nothing
+native GetPlayerAlliance takes player sourcePlayer, player otherPlayer, alliancetype whichAllianceSetting returns boolean
+native SetPlayerAlliance takes player sourcePlayer, player otherPlayer, alliancetype whichAllianceSetting, boolean value returns nothing
+constant native IsPlayerAlly takes player whichPlayer, player otherPlayer returns boolean
+constant native IsPlayerEnemy takes player whichPlayer, player otherPlayer returns boolean
+constant native IsUnitAlly takes unit whichUnit, player whichPlayer returns boolean
+constant native IsUnitEnemy takes unit whichUnit, player whichPlayer returns boolean
+native GetPlayerTeam takes player whichPlayer returns integer
+native SetPlayerTeam takes player whichPlayer, integer whichTeam returns nothing
+native GetPlayerColor takes player whichPlayer returns playercolor
+native SetPlayerColor takes player whichPlayer, playercolor color returns nothing
+native GetPlayerSlotState takes player whichPlayer returns playerslotstate
+native GetPlayerName takes player whichPlayer returns string
+native SetPlayerName takes player whichPlayer, string name returns nothing
+native SetPlayerAbilityAvailable takes player whichPlayer, integer abilid, boolean avail returns nothing
+constant native GetOwningPlayer takes unit whichUnit returns player
+native Player takes integer number returns player
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+";
+
+fn load(src: &str) -> Interp<'static> {
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.call("main").expect("main");
+    it
+}
+
+fn int(it: &Interp<'_>, n: &str) -> i32 {
+    match it.global(n) {
+        Some(Value::Int(i)) => *i,
+        o => panic!("{n} 应为整数，实际 {o:?}"),
+    }
+}
+
+fn flag(it: &Interp<'_>, n: &str) -> bool {
+    matches!(it.global(n), Some(Value::Bool(true)))
+}
+
+fn str_of(it: &Interp<'_>, n: &str) -> String {
+    match it.global(n) {
+        Some(Value::Str(s)) => s.to_string(),
+        o => panic!("{n} 应为字符串，实际 {o:?}"),
+    }
+}
+
+/// 经济状态槽：DotA 开局惯用法（SetPlayerState(GOLD, 4375/人数)）+
+/// OBSERVER 默认 0（非观察者分支恰合 12 人局）
+#[test]
+fn gold_economy_roundtrip() {
+    let it = load(
+        "
+globals
+playerstate PS_GOLD = null
+playerstate PS_OBS = null
+integer gold = -1
+integer obs = -1
+endglobals
+function main takes nothing returns nothing
+    set PS_GOLD = ConvertPlayerState(1)
+    set PS_OBS = ConvertPlayerState(11)
+    call SetPlayerState(Player(3), PS_GOLD, 875)
+    set gold = GetPlayerState(Player(3), PS_GOLD)
+    set obs = GetPlayerState(Player(3), PS_OBS)
+endfunction",
+    );
+    assert_eq!(int(&it, "gold"), 875, "经济槽写读回路（开局金币）");
+    assert_eq!(int(&it, "obs"), 0, "OBSERVER 默认 0（非观察者）");
+}
+
+/// 有向结盟：source→target 的 PASSIVE 位；自身恒 ally；方向不对称
+#[test]
+fn directed_alliance_and_relation_queries() {
+    let it = load(
+        "
+globals
+alliancetype AL_PASSIVE = null
+alliancetype AL_VISION = null
+boolean a_to_b = false
+boolean b_to_a = true
+boolean self_ally = false
+boolean a_enemy_b = true
+boolean b_enemy_a = false
+boolean vision_set = false
+endglobals
+function main takes nothing returns nothing
+    set AL_PASSIVE = ConvertAllianceType(0)
+    set AL_VISION = ConvertAllianceType(5)
+    call SetPlayerAlliance(Player(0), Player(6), AL_PASSIVE, true)
+    call SetPlayerAlliance(Player(0), Player(6), AL_VISION, true)
+    set a_to_b = IsPlayerAlly(Player(0), Player(6))
+    set b_to_a = IsPlayerAlly(Player(6), Player(0))
+    set self_ally = IsPlayerAlly(Player(4), Player(4))
+    set a_enemy_b = IsPlayerEnemy(Player(0), Player(6))
+    set b_enemy_a = IsPlayerEnemy(Player(6), Player(0))
+    set vision_set = GetPlayerAlliance(Player(0), Player(6), AL_VISION)
+endfunction",
+    );
+    assert!(flag(&it, "a_to_b"), "单向铺设后 a 视角 b 是盟友");
+    assert!(!flag(&it, "b_to_a"), "反方向未铺 = 不是（有向性）");
+    assert!(flag(&it, "self_ally"), "自身恒 ally");
+    assert!(!flag(&it, "a_enemy_b"), "enemy = !ally");
+    assert!(flag(&it, "b_enemy_a"), "反方向是敌");
+    assert!(flag(&it, "vision_set"), "非 PASSIVE 位按码独立存取");
+}
+
+/// 单位关系判据走归属：IsUnitAlly/IsUnitEnemy = owner 视角
+#[test]
+fn unit_relation_via_owner() {
+    let it = load(
+        "
+globals
+alliancetype AL_PASSIVE = null
+boolean sent_creep_ally_sent = false
+boolean sent_creep_enemy_scourge = false
+boolean scourge_creep_ally_scourge = false
+boolean scourge_creep_enemy_sent = true
+endglobals
+function main takes nothing returns nothing
+    local unit su = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    local unit cu = CreateUnit(Player(6), 'hfoo', 0.0, 0.0, 0.0)
+    set AL_PASSIVE = ConvertAllianceType(0)
+    call SetPlayerAlliance(Player(0), Player(0), AL_PASSIVE, true)
+    call SetPlayerAlliance(Player(6), Player(6), AL_PASSIVE, true)
+    set sent_creep_ally_sent = IsUnitAlly(su, Player(0))
+    set sent_creep_enemy_scourge = IsUnitEnemy(su, Player(6))
+    set scourge_creep_ally_scourge = IsUnitAlly(cu, Player(6))
+    set scourge_creep_enemy_sent = IsUnitEnemy(cu, Player(0))
+endfunction",
+    );
+    assert!(flag(&it, "sent_creep_ally_sent"), "己方兵对己方 = 盟");
+    assert!(flag(&it, "sent_creep_enemy_scourge"), "己方兵对敌方 = 敌");
+    assert!(flag(&it, "scourge_creep_ally_scourge"), "敌方兵对己 = 盟");
+    assert!(flag(&it, "scourge_creep_enemy_sent"), "敌方兵对对方 = 敌");
+}
+
+/// 队伍/颜色/名字/槽位：Set/Get 回路 + **memo 同柄**
+/// （GetPlayerColor==PLAYER_COLOR_BLUE 惯用法的成立条件）
+#[test]
+fn team_color_name_and_memo_identity() {
+    let it = load(
+        "
+globals
+playercolor PC_BLUE = null
+playercolor PC_RED = null
+integer team = -1
+boolean color_ok = false
+boolean color_default_ok = false
+boolean slot_ok = false
+string name = \"\"
+endglobals
+function main takes nothing returns nothing
+    set PC_BLUE = ConvertPlayerColor(1)
+    set PC_RED = ConvertPlayerColor(0)
+    call SetPlayerTeam(Player(5), 1)
+    set team = GetPlayerTeam(Player(5))
+    call SetPlayerColor(Player(5), PC_BLUE)
+    set color_ok = GetPlayerColor(Player(5)) == PC_BLUE
+    set color_default_ok = GetPlayerColor(Player(0)) == PC_RED
+    set slot_ok = GetPlayerSlotState(Player(2)) == ConvertPlayerSlotState(1)
+    call SetPlayerName(Player(5), \"Scourge\")
+    set name = GetPlayerName(Player(5))
+endfunction",
+    );
+    assert_eq!(int(&it, "team"), 1, "队伍写读回路");
+    assert!(
+        flag(&it, "color_ok"),
+        "SetPlayerColor 后回常量本体（memo 同柄）"
+    );
+    assert!(
+        flag(&it, "color_default_ok"),
+        "默认颜色 = 槽号（p0 默认 RED 同柄）"
+    );
+    assert!(flag(&it, "slot_ok"), "槽位默认 PLAYING 且 memo 同柄");
+    assert_eq!(str_of(&it, "name"), "Scourge", "名字写读回路");
+}
+
+/// Convert memo 同码同柄 + 防御面：越界状态码读 0 写弃、
+/// null 玩家零值、技能可用性记账不炸
+#[test]
+fn memo_same_handle_and_defensive_edges() {
+    let it = load(
+        "
+globals
+playerstate PS_GOLD = null
+playerstate PS_GOLD2 = null
+playerstate PS_WEIRD = null
+boolean same_handle = false
+integer weird_read = 7
+integer null_read = 7
+boolean null_ally = true
+endglobals
+function main takes nothing returns nothing
+    set PS_GOLD = ConvertPlayerState(1)
+    set PS_GOLD2 = ConvertPlayerState(1)
+    set PS_WEIRD = ConvertPlayerState(99)
+    set same_handle = PS_GOLD == PS_GOLD2
+    call SetPlayerState(Player(0), PS_WEIRD, 500)
+    set weird_read = GetPlayerState(Player(0), PS_WEIRD)
+    set null_read = GetPlayerState(null, PS_GOLD)
+    set null_ally = IsPlayerAlly(null, Player(0))
+    call SetPlayerAbilityAvailable(Player(0), 'A000', false)
+    call SetPlayerAbilityAvailable(Player(0), 'A000', true)
+    call SetPlayerAbilityAvailable(Player(9), 'A001', false)
+endfunction",
+    );
+    assert!(flag(&it, "same_handle"), "同码同柄（== 惯用法根基）");
+    assert_eq!(int(&it, "weird_read"), 0, "越界码读 0");
+    assert_eq!(int(&it, "null_read"), 0, "null 玩家读 0");
+    assert!(!flag(&it, "null_ally"), "null 玩家关系判据 false");
+}

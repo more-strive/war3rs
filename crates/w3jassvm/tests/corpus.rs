@@ -844,3 +844,82 @@ endfunction
         "Matched = 注册串（官方注释语义）"
     );
 }
+
+/// 第十八刀·玩家域：真常量（PLAYER_STATE_RESOURCE_GOLD/ALLIANCE_PASSIVE/
+/// PLAYER_COLOR_BLUE/SLOT_STATE_PLAYING）走 DotA 开局惯用法——
+/// 队伍分组 + 结盟矩阵 + 开局金币 + 敌我判据 + 颜色 memo 同柄
+#[test]
+fn common_player_domain_dota_setup_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+integer gold = -1
+boolean same_side_ally = false
+boolean cross_side_enemy = false
+boolean color_ok = false
+boolean slot_ok = false
+boolean unit_enemy = false
+endglobals
+function ProbePlayers takes nothing returns nothing
+    local integer x = 0
+    local unit su = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    // DotA 开局（war3map.j:8412/8374/8438 同构）：双队分组 + 同队互盟 + 开局金
+    call SetPlayerTeam(Player(0), 0)
+    call SetPlayerTeam(Player(6), 1)
+    loop
+        exitwhen x > 0
+        call SetPlayerAlliance(Player(0), Player(0), ALLIANCE_PASSIVE, true)
+        call SetPlayerAlliance(Player(0), Player(6), ALLIANCE_PASSIVE, false)
+        set x = x + 1
+    endloop
+    call SetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD, 875)
+    set gold = GetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD)
+    set same_side_ally = IsPlayerAlly(Player(0), Player(0))
+    set cross_side_enemy = IsPlayerEnemy(Player(0), Player(6))
+    set unit_enemy = IsUnitEnemy(su, Player(6))
+    call SetPlayerColor(Player(6), PLAYER_COLOR_BLUE)
+    set color_ok = GetPlayerColor(Player(6)) == PLAYER_COLOR_BLUE
+    set slot_ok = GetPlayerSlotState(Player(0)) == PLAYER_SLOT_STATE_PLAYING
+    call SetPlayerAbilityAvailable(Player(0), 'A000', false)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbePlayers").expect("ProbePlayers");
+    assert_eq!(
+        it.global("gold"),
+        Some(&Value::Int(875)),
+        "开局金币写读回路（真常量 GOLD）"
+    );
+    assert_eq!(
+        it.global("same_side_ally"),
+        Some(&Value::Bool(true)),
+        "同队互盟（PASSIVE 位）"
+    );
+    assert_eq!(
+        it.global("cross_side_enemy"),
+        Some(&Value::Bool(true)),
+        "跨队判敌"
+    );
+    assert_eq!(
+        it.global("unit_enemy"),
+        Some(&Value::Bool(true)),
+        "IsUnitEnemy 走归属（真常量链）"
+    );
+    assert_eq!(
+        it.global("color_ok"),
+        Some(&Value::Bool(true)),
+        "GetPlayerColor 回真常量本体（memo 同柄）"
+    );
+    assert_eq!(
+        it.global("slot_ok"),
+        Some(&Value::Bool(true)),
+        "槽位默认 PLAYING（真常量同柄）"
+    );
+}

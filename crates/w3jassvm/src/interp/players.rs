@@ -1,0 +1,352 @@
+//! 玩家域（身份/经济/结盟/槽位——玩家 16 槽的数据面）。
+//!
+//! 第十八刀。选型是全量普查驱动的：真图剩余桩面按密度排，
+//! 玩家域合计 ~1100 调用（SetPlayerAbilityAvailable×468 / SetPlayerState×178 /
+//! IsUnitEnemy×166 / IsUnitAlly×143 / GetPlayerState×122 / SetPlayerAlliance×91 /
+//! ConvertPlayerColor×74 / IsPlayerAlly×63 / SetPlayerTeam×58 …）且**全 VM 侧零
+//! sim 依赖**——出兵验收（"模式选择/出兵"）的最后一环：DotA 开局即
+//! `SetPlayerState(GOLD, 4375/人数)`（war3map.j:8438），对局判据半数是
+//! IsUnitEnemy/Ally。
+//!
+//! 语义锁（语料实证，patch_common.j）：
+//! - 四个 Convert 族签名：ConvertPlayerState(:104)/ConvertAllianceType(:100)/
+//!   ConvertPlayerColor(:127)/ConvertPlayerSlotState(:128)——玩家域常量
+//!   （PLAYER_STATE_* 18 个 :381-404、ALLIANCE_* 10 个 :195-204、
+//!   PLAYER_COLOR_* 12 个 :170-181、SLOT_STATE 3 个 :353-355）零特判全真；
+//! - SetPlayerState/GetPlayerState 整数状态槽；SetPlayerAlliance/
+//!   GetPlayerAlliance 有向旗标（source→other×码）。
+//!
+//! **假设而非实证**（记此处待定案，待探针地图定案）：
+//! - **Convert 族 memo（同码同柄）**：与 events 域 fresh+记账不同——本域
+//!   getter（GetPlayerColor/GetPlayerSlotState）要回**常量句柄本体**，
+//!   `GetPlayerColor(p) == PLAYER_COLOR_BLUE` 惯用法才成立；
+//! - ally 判据 = `自身 || source 对 target 的 ALLIANCE_PASSIVE(0) 位`
+//!   （方向：视角玩家→对方，社区共识；真图主矩阵 war3map.j:8374-8405 对
+//!   全 12 玩家铺满 PASSIVE 位，纯旗标模型对 DotA 成立）；IsPlayerEnemy/
+//!   IsUnitEnemy 为其否定；
+//! - 默认值：team 0、color=槽号、name="Player N"、slot_state=PLAYING(1)、
+//!   states 全 0（DotA 读 `GetPlayerState(OBSERVER)!=0` 走非观察者分支，
+//!   war3map.j:8323——零值恰合 12 人局）；
+//! - SetPlayerAbilityAvailable 写侧记账（1.26 无 getter，M5 技能门接线时
+//!   消费）；状态码表 0..=16 与 25（:381-404），越界读 0 写弃；
+//! - slot_state 无 native 写入面（引擎内部态）——宿主注入面待后续刀。
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use crate::value::{Handle, Value, PLAYER_BASE};
+use crate::ExecError;
+
+/// 玩家槽数（句柄 PLAYER_BASE..=PLAYER_BASE+15）
+const PLAYERS: usize = 16;
+/// PLAYER_STATE 码表上界（码 0..=16 与 25，:381-404）
+const STATE_CODES: usize = 26;
+/// ALLIANCE 码数（ALLIANCE_PASSIVE..SHARED_VISION_FORCED = 0..=9，:195-204）
+const ALLIANCE_CODES: usize = 10;
+/// PASSIVE 位 = IsPlayerAlly 判据位
+const ALLIANCE_PASSIVE: usize = 0;
+/// 槽位状态默认 PLAYING（:354）
+const SLOT_PLAYING: i32 = 1;
+
+pub(crate) struct PlayerSlot {
+    team: i32,
+    color: i32,
+    name: Rc<str>,
+    slot_state: i32,
+    /// 整数状态槽（GOLD=1/LUMBER=2/OBSERVER=11/…）
+    states: [i32; STATE_CODES],
+    /// 技能可用性写侧记账（abilid, avail）——无 getter，M5 消费
+    abilities: Vec<(i32, bool)>,
+}
+
+/// 玩家表：16 槽身位 + 有向结盟矩阵 + Convert 族 memo。
+/// 全 HashMap 只做单键读写，永不迭代（确定性纪律）
+pub(crate) struct PlayerTable {
+    slots: Vec<PlayerSlot>,
+    /// [source][target][alliance 码] 有向旗标，默认全 false
+    alliances: Vec<[[bool; ALLIANCE_CODES]; PLAYERS]>,
+    /// Convert 族 memo：码→柄（同码同柄，== 惯用法）与反查柄→码
+    state_h: HashMap<i32, u32>,
+    state_c: HashMap<u32, i32>,
+    alliance_h: HashMap<i32, u32>,
+    alliance_c: HashMap<u32, i32>,
+    color_h: HashMap<i32, u32>,
+    color_c: HashMap<u32, i32>,
+    slot_h: HashMap<i32, u32>,
+}
+
+impl PlayerTable {
+    pub(crate) fn new() -> Self {
+        let slots = (0..PLAYERS as i32)
+            .map(|i| PlayerSlot {
+                team: 0,
+                color: i,
+                name: Rc::from(format!("Player {i}").as_str()),
+                slot_state: SLOT_PLAYING,
+                states: [0; STATE_CODES],
+                abilities: Vec::new(),
+            })
+            .collect();
+        Self {
+            slots,
+            alliances: vec![[[false; ALLIANCE_CODES]; PLAYERS]; PLAYERS],
+            state_h: HashMap::new(),
+            state_c: HashMap::new(),
+            alliance_h: HashMap::new(),
+            alliance_c: HashMap::new(),
+            color_h: HashMap::new(),
+            color_c: HashMap::new(),
+            slot_h: HashMap::new(),
+        }
+    }
+
+    /// 槽号（越界/非玩家柄 → None）
+    fn slot_of(&self, p: Handle) -> Option<usize> {
+        (p.0 >= PLAYER_BASE)
+            .then(|| (p.0 - PLAYER_BASE) as usize)
+            .filter(|&i| i < PLAYERS)
+    }
+
+    /// Convert memo 查询
+    pub(crate) fn memo_of(&self, fam: &str, code: i32) -> Option<Handle> {
+        let m = match fam {
+            "PlayerState" => &self.state_h,
+            "AllianceType" => &self.alliance_h,
+            "PlayerColor" => &self.color_h,
+            _ => &self.slot_h,
+        };
+        m.get(&code).map(|&h| Handle(h))
+    }
+
+    /// Convert memo 写入（新柄双向记账）
+    pub(crate) fn memo_put(&mut self, fam: &str, code: i32, h: Handle) {
+        match fam {
+            "PlayerState" => {
+                self.state_h.insert(code, h.0);
+                self.state_c.insert(h.0, code);
+            }
+            "AllianceType" => {
+                self.alliance_h.insert(code, h.0);
+                self.alliance_c.insert(h.0, code);
+            }
+            "PlayerColor" => {
+                self.color_h.insert(code, h.0);
+                self.color_c.insert(h.0, code);
+            }
+            _ => {
+                self.slot_h.insert(code, h.0);
+            }
+        }
+    }
+
+    /// Convert 反查：柄→码（参数解码）
+    fn code_of(&self, fam: &str, h: Handle) -> Option<i32> {
+        let m = match fam {
+            "PlayerState" => &self.state_c,
+            "AllianceType" => &self.alliance_c,
+            _ => &self.color_c,
+        };
+        m.get(&h.0).copied()
+    }
+
+    /// ally 判据：自身 || source→target 的 PASSIVE 位
+    fn is_ally(&self, source: Handle, target: Handle) -> bool {
+        match (self.slot_of(source), self.slot_of(target)) {
+            (Some(s), Some(t)) => s == t || self.alliances[s][t][ALLIANCE_PASSIVE],
+            _ => false,
+        }
+    }
+}
+
+impl Default for PlayerTable {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 命中玩家域 native → Some；None = 不是本域的，交给下一层分发
+pub(crate) fn native(
+    it: &mut super::Interp<'_>,
+    name: &str,
+    args: &[Value],
+    _line: u32,
+) -> Option<Result<Value, ExecError>> {
+    let handle = |i: usize| args.get(i).and_then(Value::as_handle);
+    let int = |i: usize| args.get(i).map_or(0, |v| v.as_num() as i32);
+    let r = |v: Value| Some(Ok(v));
+    match name {
+        // —— Convert 族（memo：同码同柄，getter 回常量本体）——
+        "ConvertPlayerState"
+        | "ConvertAllianceType"
+        | "ConvertPlayerColor"
+        | "ConvertPlayerSlotState" => {
+            let code = int(0);
+            let fam = &name["Convert".len()..];
+            let h = match it.players.memo_of(fam, code) {
+                Some(h) => h,
+                None => {
+                    let h = it.alloc_handle();
+                    it.players.memo_put(fam, code, h);
+                    h
+                }
+            };
+            r(Value::Handle(h))
+        }
+        // —— 状态槽（整数值；越界码读 0 写弃）——
+        "GetPlayerState" => {
+            let code = handle(1).and_then(|h| it.players.code_of("PlayerState", h));
+            let v = match (handle(0), code) {
+                (Some(p), Some(c)) if c >= 0 && (c as usize) < STATE_CODES => it
+                    .players
+                    .slot_of(p)
+                    .map_or(0, |s| it.players.slots[s].states[c as usize]),
+                _ => 0,
+            };
+            r(Value::Int(v))
+        }
+        "SetPlayerState" => {
+            if let (Some(p), Some(c)) = (
+                handle(0),
+                handle(1).and_then(|h| it.players.code_of("PlayerState", h)),
+            ) {
+                if c >= 0 && (c as usize) < STATE_CODES {
+                    if let Some(s) = it.players.slot_of(p) {
+                        it.players.slots[s].states[c as usize] = int(2);
+                    }
+                }
+            }
+            r(Value::Null)
+        }
+        // —— 结盟（有向旗标 source→target×码）——
+        "GetPlayerAlliance" => {
+            let code = handle(2).and_then(|h| it.players.code_of("AllianceType", h));
+            let v = match (handle(0), handle(1), code) {
+                (Some(s), Some(o), Some(c)) if c >= 0 && (c as usize) < ALLIANCE_CODES => it
+                    .players
+                    .slot_of(s)
+                    .zip(it.players.slot_of(o))
+                    .is_some_and(|(a, b)| it.players.alliances[a][b][c as usize]),
+                _ => false,
+            };
+            r(Value::Bool(v))
+        }
+        "SetPlayerAlliance" => {
+            if let (Some(s), Some(o), Some(c)) = (
+                handle(0),
+                handle(1),
+                handle(2).and_then(|h| it.players.code_of("AllianceType", h)),
+            ) {
+                if c >= 0 && (c as usize) < ALLIANCE_CODES {
+                    if let Some((a, b)) = it.players.slot_of(s).zip(it.players.slot_of(o)) {
+                        it.players.alliances[a][b][c as usize] =
+                            args.get(3).is_some_and(Value::as_bool);
+                    }
+                }
+            }
+            r(Value::Null)
+        }
+        // —— 关系判据（ally = 自身 || PASSIVE 位；enemy 为否定）——
+        "IsPlayerAlly" => r(Value::Bool(match (handle(0), handle(1)) {
+            (Some(a), Some(b)) => it.players.is_ally(a, b),
+            _ => false,
+        })),
+        "IsPlayerEnemy" => r(Value::Bool(match (handle(0), handle(1)) {
+            (Some(a), Some(b)) => !it.players.is_ally(a, b),
+            _ => true,
+        })),
+        "IsUnitAlly" => r(Value::Bool(match (handle(0), handle(1)) {
+            (Some(u), Some(p)) => it
+                .units
+                .get(u)
+                .is_some_and(|un| it.players.is_ally(un.owner, p)),
+            _ => false,
+        })),
+        "IsUnitEnemy" => r(Value::Bool(match (handle(0), handle(1)) {
+            (Some(u), Some(p)) => it
+                .units
+                .get(u)
+                .is_none_or(|un| !it.players.is_ally(un.owner, p)),
+            _ => true,
+        })),
+        // —— 队伍 / 颜色 / 名字 / 槽位 ——
+        "GetPlayerTeam" => r(Value::Int(
+            handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .map_or(0, |s| it.players.slots[s].team),
+        )),
+        "SetPlayerTeam" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                it.players.slots[s].team = int(1);
+            }
+            r(Value::Null)
+        }
+        "GetPlayerColor" => {
+            let code = handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .map_or(0, |s| it.players.slots[s].color);
+            let h = match it.players.memo_of("PlayerColor", code) {
+                Some(h) => h,
+                None => {
+                    let h = it.alloc_handle();
+                    it.players.memo_put("PlayerColor", code, h);
+                    h
+                }
+            };
+            r(Value::Handle(h))
+        }
+        "SetPlayerColor" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                let code = handle(1).and_then(|h| it.players.code_of("PlayerColor", h));
+                if let Some(c) = code {
+                    it.players.slots[s].color = c;
+                }
+            }
+            r(Value::Null)
+        }
+        "GetPlayerSlotState" => {
+            let code = handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .map_or(SLOT_PLAYING, |s| it.players.slots[s].slot_state);
+            let h = match it.players.memo_of("PlayerSlotState", code) {
+                Some(h) => h,
+                None => {
+                    let h = it.alloc_handle();
+                    it.players.memo_put("PlayerSlotState", code, h);
+                    h
+                }
+            };
+            r(Value::Handle(h))
+        }
+        "GetPlayerName" => {
+            let n = handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .map_or_else(|| Rc::from(""), |s| it.players.slots[s].name.clone());
+            r(Value::Str(n))
+        }
+        "SetPlayerName" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                if let Some(Value::Str(n)) = args.get(1) {
+                    it.players.slots[s].name = n.clone();
+                }
+            }
+            r(Value::Null)
+        }
+        // —— 技能可用性（写侧记账，无 getter，M5 消费）——
+        "SetPlayerAbilityAvailable" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                let abil = int(1);
+                let avail = args.get(2).is_some_and(Value::as_bool);
+                let slot = &mut it.players.slots[s];
+                match slot.abilities.iter_mut().find(|(a, _)| *a == abil) {
+                    Some(e) => e.1 = avail,
+                    None => slot.abilities.push((abil, avail)),
+                }
+            }
+            r(Value::Null)
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests;
