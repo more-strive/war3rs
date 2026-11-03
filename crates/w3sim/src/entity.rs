@@ -34,7 +34,7 @@ pub struct Def {
     /// 每 tick 位移（世界单位）
     pub speed: f32,
     pub damage: u32,
-    /// 攻击距离（中心到中心，v0 不算碰撞半径）
+    /// 攻击距离（中心到中心——攻击判定不算碰撞半径，原版攻击碰撞另有圆形）
     pub range: f32,
     /// 攻击间隔（tick）
     pub cooldown: u32,
@@ -44,6 +44,10 @@ pub struct Def {
     pub vision: f32,
     /// 真视半径：照出**隐身**敌方单位的圈（0 = 无真视；普通视野照不出隐身）
     pub true_sight: f32,
+    /// 碰撞尺寸原值（UnitUI.slk collisionSize / ucol 口径）。运行时按
+    /// [`crate::world::collision::tiered`] 量化成档位半径参与分离/避让；
+    /// 0 = 无碰撞（可自由重叠）。内建默认为假设档——真图经 ucol 链替换
+    pub collision: f32,
 }
 
 /// 攻击类型（减免表行键；值域 = atkType1 SLK token，桥接层映射——
@@ -150,6 +154,7 @@ impl UnitDefinition {
             self.base.aggro.to_bits(),
             self.base.vision.to_bits(),
             self.base.true_sight.to_bits(),
+            self.base.collision.to_bits(),
             self.armor.to_bits(),
             self.max_mana.to_bits(),
             self.initial_mana.to_bits(),
@@ -252,6 +257,8 @@ pub fn def(kind: Kind) -> Def {
             vision: 1400.0,
             // 基地自带真视（对应原版塔防真视）：隐身刺客贴到基地才现形
             true_sight: 700.0,
+            // 建筑无寻路碰撞（社区实证：建筑靠路径纹理阻挡，不占单位碰撞）
+            collision: 0.0,
         },
         Kind::Hero => Def {
             max_hp: 1500,
@@ -262,16 +269,22 @@ pub fn def(kind: Kind) -> Def {
             aggro: 900.0,
             vision: 1200.0,
             true_sight: 0.0,
+            // 大多数英雄在 32 档（社区数据库口径；假设档，真图 ucol 替换）
+            collision: 32.0,
         },
         Kind::Melee => Def {
             max_hp: 550,
             speed: 11.0, // 220 u/s
             damage: 45,
-            range: 40.0,
+            // 近战射程取 hfoo 实证口径（原版近战射程 > 碰撞半径和：
+            // 单位贴身（64）即在射程内——碰撞层引入后 40 会让兵永远够不着）
+            range: 100.0,
             cooldown: 30,
             aggro: 500.0,
             vision: 800.0,
             true_sight: 0.0,
+            // 步兵 31（三库一致的社区实证；假设档，真图 ucol 替换）
+            collision: 31.0,
         },
         Kind::Script => Def {
             max_hp: 500,
@@ -282,6 +295,8 @@ pub fn def(kind: Kind) -> Def {
             aggro: 0.0,
             vision: 0.0,
             true_sight: 0.0,
+            // 摆件/守卫类多为 0 碰撞（社区印象，未实证——保守取 0 不挡路）
+            collision: 0.0,
         },
     }
 }

@@ -10,6 +10,7 @@ use crate::{
 };
 
 mod ai;
+mod collision;
 mod combat;
 mod hash;
 
@@ -405,17 +406,31 @@ impl World {
                 continue;
             }
             let (nx, ny) = (ex + dx / d * step_len, ey + dy / d * step_len);
-            if self.arena.walkable_at(nx, ny) {
+            // 落点三态：直步可行 → 走；被挡（地形或单位占用）→ 滑移探针绕行；
+            // 全失败 → 地形挡死保持 v0 语义（停/重算），单位堵死则原地等待
+            let terrain_ok = self.arena.walkable_at(nx, ny);
+            if terrain_ok && !collision::blocked(self, i, nx, ny) {
                 self.entities[i].x = nx;
                 self.entities[i].y = ny;
-            } else if self.entities[i].path.is_empty() {
-                // 直线路线被挡且无路：停（v0 语义；NoStart 回退也落在这）
-                self.entities[i].goal = None;
-            } else {
-                // 路径段被挡（理论上拉直后不应发生——保险丝）：弃缓存下一 tick 重算
-                self.entities[i].path.clear();
+            } else if let Some((sx, sy)) = collision::slide_step(self, i, dx, dy, d, step_len) {
+                self.entities[i].x = sx;
+                self.entities[i].y = sy;
+            } else if !terrain_ok {
+                if self.entities[i].path.is_empty() {
+                    // 直线路线被挡且无路：停（v0 语义；NoStart 回退也落在这）
+                    self.entities[i].goal = None;
+                } else {
+                    // 路径段被挡（理论上拉直后不应发生——保险丝）：弃缓存下一 tick 重算
+                    self.entities[i].path.clear();
+                }
             }
+            // terrain_ok 但被单位堵死且滑移全失败：本 tick 原地（goal/path
+            // 保留——分离相位可能清出空间，下一 tick 重试；反复堵 = 卡兵）
         }
+
+        // —— 碰撞分离（world::collision）：解叠推挤。必须在战斗拍之前——
+        // 出手判定的中心距要消费分离后的位置；推挤只动 x/y，自动进哈希 ——
+        collision::resolve(self);
 
         // —— 弹道 + 战斗（world::combat）：推进在飞弹道、推进/起手 windup、
         // 近战出手与弹道到达合并成一份 pending 统一结算（同 tick 伤害同时生效）——

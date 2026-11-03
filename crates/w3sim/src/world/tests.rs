@@ -121,10 +121,13 @@ fn apply_validates() {
 
 #[test]
 fn movement_stops_at_wall_and_reaches_goal() {
-    let mut w = World::new_single_lane_3v3();
-    // 英雄（speed 15/t）沿兵线走 1024 单位
+    // 真兵线几何但不出兵（empty 关闭波次）——3.7 碰撞层让「英雄站兵线 +
+    // 周期出兵」的旧写法卷入交战死亡（兵线行为漂移属预期；本测试只测移动）
+    let mut w = World::empty(single_lane_3v3());
+    let hero = w.spawn(Kind::Hero, 0, None, (256.0, 1024.0));
+    // 英雄（speed 15/t）沿兵线走 1088 单位
     w.apply(Order::Move {
-        unit: 3,
+        unit: hero,
         x: 1344.0,
         y: 1024.0,
     })
@@ -132,13 +135,13 @@ fn movement_stops_at_wall_and_reaches_goal() {
     for _ in 0..200 {
         w.step();
     }
-    let e = w.entity(3).unwrap();
+    let e = w.entity(hero).unwrap();
     assert_eq!((e.x, e.y), (1344.0, 1024.0), "应精确到点");
     // 朝墙（森林）走：目标格不可走 → v1 寻路给"最近可达格"的部分路径，
     // 停在该格中心（兵线南缘行 28 = y 896..928，中心 912）且 goal 清空。
     // v0 是直线撞墙停在半格——语义升级为走到最近可达点，断言同步收紧
     w.apply(Order::Move {
-        unit: 3,
+        unit: hero,
         x: 1344.0,
         y: 100.0,
     })
@@ -146,7 +149,7 @@ fn movement_stops_at_wall_and_reaches_goal() {
     for _ in 0..300 {
         w.step();
     }
-    let e = w.entity(3).unwrap();
+    let e = w.entity(hero).unwrap();
     assert!(
         (896.0..=928.0).contains(&e.y),
         "应停在兵线南缘行内（y 896..928），实际 y={}",

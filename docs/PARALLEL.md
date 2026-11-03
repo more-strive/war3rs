@@ -47,9 +47,17 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 三号窗口 | ② 3.7 寻路挤压/让位 parity（单位碰撞分离 + 局部避让——卡兵/拉野的碰撞怪癖；整数 A* v1 已落，本刀补碰撞层） | 🔨 在途 | `crates/w3sim/`（pathing/移动/碰撞新段 + tests）、`docs/ROADMAP.md`（3.7 行，提交回写）。不碰 jassvm/bridge/objdata/w3cli | 2026-11-03 |
 | 对面窗口 | ⑦→4.3 本体 v1：w3g 命令流解析（全块解压 + ReplayData：TimeSlot/ActionBlock/Chat/Leave → 命令时间线；动作表按需解码 + 长度跳过未知，假设档纪律）。**本机真图语料已寻获**（D:\Game\...\Logs\*.w3g）。驱动器/回归跑留给后续刀（需 bridge 面） | 🔨 在途 | `crates/w3replay/src/w3g.rs`+`w3g/`（timeline 段 + tests）、`docs/ROADMAP.md`（4.3 行）。与五号的 w3g **fuzz 靶**互补不撞（他们只碰 `w3fuzz/**`） | 2026-11-03 |
-| 四号窗口 | ① as_num 批量修（第三十二刀记档的潜伏面：hero/leaderboard/multiboard/players 四处 `as_num() as i32` 吞大整数低位；players 的能力码是 fourcc 实害点） | 🔨 在途 | `w3jassvm/src/interp/{hero,leaderboard,multiboard,players}.rs` + 各自 tests（回归锁）、`docs/ROADMAP.md`（注记）。leaderboard.rs 树上格式化小改随刀披露带走 | 2026-11-03 |
+
+3.7 寻路挤压 v1 已提交（第三十五刀，三号窗口，2026-11-03）——碰撞层三件套
+（档位量化 16≡31 锁 / 分离相位 / 占用检查+滑移避让）；Def.collision 入哈希
+（旧检查点三连失效）；内建近战射程 40→100（碰撞和 64 下 v0 值被证伪）。
+桥侧 definition() 的 collision: 0.0 为声明过的编译缝（ucol 真值链待后续）。
+v2 余量：方形档位+(16,16) 偏移、盟友让位、转身速率。
+第三十四刀 as_num 批量修已提交（四号窗口，61109e8，2026-11-03）——
+hero/leaderboard/multiboard/players 四处整参提取改 Value::Int 直取 +
+四条大整数回归锁（第三十二刀 item 域抓到的 bug 类清零；players 的
+fourcc 能力码为实害点）。123 lib + 24 corpus 全绿。四文件面释放。
 
 第三十四刀 w3fuzz 扩面已提交（五号窗口，d84409f，2026-11-03）——接
 b4a5bd9 留言缝：契约对象扩为五 crate（+w3jass/w3map/w3replay）；jass
