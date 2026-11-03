@@ -1,0 +1,246 @@
+//! hero 域测试：属性读写 / XP-等级双向重算 / Suspend 门 / 剥级 / 技能点
+
+use crate::{Interp, Value};
+
+const NATIVES: &str = "
+native Player takes integer number returns player
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native GetHeroStr takes unit whichHero, boolean includeBonuses returns integer
+native SetHeroStr takes unit whichHero, integer newStr, boolean permanent returns nothing
+native GetHeroAgi takes unit whichHero, boolean includeBonuses returns integer
+native SetHeroAgi takes unit whichHero, integer newAgi, boolean permanent returns nothing
+native GetHeroInt takes unit whichHero, boolean includeBonuses returns integer
+native SetHeroInt takes unit whichHero, integer newInt, boolean permanent returns nothing
+native GetHeroXP takes unit whichHero returns integer
+native SetHeroXP takes unit whichHero, integer newXpVal, boolean showEyeCandy returns nothing
+native AddHeroXP takes unit whichHero, integer xpToAdd, boolean showEyeCandy returns nothing
+native SuspendHeroXP takes unit whichHero, boolean flag returns nothing
+native IsSuspendedXP takes unit whichHero returns boolean
+native SetHeroLevel takes unit whichHero, integer level, boolean showEyeCandy returns nothing
+native GetHeroLevel takes unit whichHero returns integer
+native UnitStripHeroLevel takes unit whichHero, integer howManyLevels returns boolean
+native GetHeroSkillPoints takes unit whichHero returns integer
+native UnitModifySkillPoints takes unit whichHero, integer skillPointDelta returns boolean
+native GetHeroProperName takes unit whichHero returns string
+";
+
+fn load(src: &str) -> Interp<'static> {
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.call("main").expect("main");
+    it
+}
+
+fn int(it: &Interp<'_>, n: &str) -> i32 {
+    match it.global(n) {
+        Some(Value::Int(i)) => *i,
+        o => panic!("{n} 应为整数，实际 {o:?}"),
+    }
+}
+
+fn bool(it: &Interp<'_>, n: &str) -> bool {
+    match it.global(n) {
+        Some(Value::Bool(b)) => *b,
+        o => panic!("{n} 应为布尔，实际 {o:?}"),
+    }
+}
+
+fn string(it: &Interp<'_>, n: &str) -> String {
+    match it.global(n) {
+        Some(Value::Str(s)) => s.to_string(),
+        o => panic!("{n} 应为字符串，实际 {o:?}"),
+    }
+}
+
+/// 出生默认 + 属性读写：纯读也建档（level 1），属性默认 0，
+/// includeBonuses/permanent 两臂同效（无 buff 层，假设档）
+#[test]
+fn birth_defaults_and_stats() {
+    let it = load(
+        "
+globals
+unit h = null
+integer lvl0 = -1
+integer xp0 = -1
+integer str0 = -1
+integer str_set = -1
+integer str_nobonus = -1
+integer agi = -1
+integer int_ = -1
+string name = \"?\"
+integer null_lvl = -1
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set lvl0 = GetHeroLevel(h)
+    set xp0 = GetHeroXP(h)
+    set str0 = GetHeroStr(h, true)
+    call SetHeroStr(h, 15, true)
+    set str_set = GetHeroStr(h, true)
+    set str_nobonus = GetHeroStr(h, false)
+    call SetHeroAgi(h, 14, false)
+    call SetHeroInt(h, 13, true)
+    set agi = GetHeroAgi(h, true)
+    set int_ = GetHeroInt(h, true)
+    set name = GetHeroProperName(h)
+    set null_lvl = GetHeroLevel(null)
+endfunction",
+    );
+    assert_eq!(int(&it, "lvl0"), 1, "出生等级 1（纯读也建档）");
+    assert_eq!(int(&it, "xp0"), 0);
+    assert_eq!(int(&it, "str0"), 0, "属性默认 0（基值喂数待 objdata）");
+    assert_eq!(int(&it, "str_set"), 15);
+    assert_eq!(int(&it, "str_nobonus"), 15, "includeBonuses 直通");
+    assert_eq!(int(&it, "agi"), 14);
+    assert_eq!(int(&it, "int_"), 13);
+    assert_eq!(string(&it, "name"), "", "无名册数据暂空串");
+    assert_eq!(int(&it, "null_lvl"), 0, "null 句柄答 0 不建档");
+}
+
+/// XP-等级双向重算：标准门槛表（100/300/…/4500@10/5500@11/30000@25），
+/// 升降都生效，封顶 25，负值钳 0
+#[test]
+fn xp_level_curve_both_ways() {
+    let it = load(
+        "
+globals
+unit h = null
+integer l2 = -1
+integer l3 = -1
+integer l1_back = -1
+integer l25 = -1
+integer l25_cap = -1
+integer xp_kept = -1
+integer xp_floor = -1
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call AddHeroXP(h, 100, false)
+    set l2 = GetHeroLevel(h)
+    call AddHeroXP(h, 200, false)
+    set l3 = GetHeroLevel(h)
+    call SetHeroXP(h, 50, false)
+    set l1_back = GetHeroLevel(h)
+    call SetHeroXP(h, 30000, false)
+    set l25 = GetHeroLevel(h)
+    call AddHeroXP(h, 5000, false)
+    set l25_cap = GetHeroLevel(h)
+    call SetHeroLevel(h, 7, false)
+    set xp_kept = GetHeroXP(h)
+    call AddHeroXP(h, -99999, false)
+    set xp_floor = GetHeroXP(h)
+endfunction",
+    );
+    assert_eq!(int(&it, "l2"), 2, "100 XP → 级 2（门槛 100）");
+    assert_eq!(int(&it, "l3"), 3, "300 XP → 级 3");
+    assert_eq!(int(&it, "l1_back"), 1, "SetHeroXP 降级生效（双向重算）");
+    assert_eq!(int(&it, "l25"), 25, "30000 XP → 级 25");
+    assert_eq!(int(&it, "l25_cap"), 25, "封顶 25");
+    assert_eq!(int(&it, "xp_kept"), 35000, "SetHeroLevel 不动 XP");
+    assert_eq!(int(&it, "xp_floor"), 0, "负值钳 0 且降回级 1");
+}
+
+/// Suspend 门：只门 AddHeroXP，SetHeroXP 旁路（假设档）
+#[test]
+fn suspend_gates_add_only() {
+    let it = load(
+        "
+globals
+unit h = null
+integer xp_after_add = -1
+boolean sus = false
+integer xp_after_set = -1
+integer xp_after_resume = -1
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call SuspendHeroXP(h, true)
+    set sus = IsSuspendedXP(h)
+    call AddHeroXP(h, 400, false)
+    set xp_after_add = GetHeroXP(h)
+    call SetHeroXP(h, 600, false)
+    set xp_after_set = GetHeroXP(h)
+    call SuspendHeroXP(h, false)
+    call AddHeroXP(h, 100, false)
+    set xp_after_resume = GetHeroXP(h)
+endfunction",
+    );
+    assert!(bool(&it, "sus"));
+    assert_eq!(int(&it, "xp_after_add"), 0, "Suspend 门 Add");
+    assert_eq!(int(&it, "xp_after_set"), 600, "Set 旁路 Suspend（假设档）");
+    assert_eq!(int(&it, "xp_after_resume"), 700);
+}
+
+/// 剥级：目标 max(1, L-n)，XP 归到新级门槛；剥 ≥1 级答 true，否则 false
+#[test]
+fn strip_levels() {
+    let it = load(
+        "
+globals
+unit h = null
+boolean s2 = false
+integer lvl3 = -1
+integer xp3 = -1
+boolean s_floor = false
+integer lvl1 = -1
+integer xp1 = -1
+boolean s0 = false
+boolean s_at1 = false
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call SetHeroXP(h, 1000, false)
+    set s2 = UnitStripHeroLevel(h, 2)
+    set lvl3 = GetHeroLevel(h)
+    set xp3 = GetHeroXP(h)
+    set s_floor = UnitStripHeroLevel(h, 99)
+    set lvl1 = GetHeroLevel(h)
+    set xp1 = GetHeroXP(h)
+    set s0 = UnitStripHeroLevel(h, 0)
+    set s_at1 = UnitStripHeroLevel(h, 3)
+endfunction",
+    );
+    assert!(bool(&it, "s2"));
+    assert_eq!(int(&it, "lvl3"), 3, "级 5 剥 2 → 3");
+    assert_eq!(int(&it, "xp3"), 300, "XP 归到级 3 门槛");
+    assert!(bool(&it, "s_floor"));
+    assert_eq!(int(&it, "lvl1"), 1);
+    assert_eq!(int(&it, "xp1"), 0);
+    assert!(!bool(&it, "s0"), "剥 0 级答 false");
+    assert!(!bool(&it, "s_at1"), "级 1 无可剥答 false");
+}
+
+/// 技能点：增减与拒绝（结果 <0 拒改答 false）
+#[test]
+fn skill_points_modify() {
+    let it = load(
+        "
+globals
+unit h = null
+boolean up = false
+integer sp3 = -1
+boolean down_reject = false
+integer sp_kept = -1
+boolean down_ok = false
+integer sp0 = -1
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set up = UnitModifySkillPoints(h, 3)
+    set sp3 = GetHeroSkillPoints(h)
+    set down_reject = UnitModifySkillPoints(h, -5)
+    set sp_kept = GetHeroSkillPoints(h)
+    set down_ok = UnitModifySkillPoints(h, -3)
+    set sp0 = GetHeroSkillPoints(h)
+endfunction",
+    );
+    assert!(bool(&it, "up"));
+    assert_eq!(int(&it, "sp3"), 3);
+    assert!(!bool(&it, "down_reject"), "-5 越底拒改");
+    assert_eq!(int(&it, "sp_kept"), 3);
+    assert!(bool(&it, "down_ok"));
+    assert_eq!(int(&it, "sp0"), 0);
+}

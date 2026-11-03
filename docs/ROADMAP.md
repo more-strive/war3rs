@@ -1,6 +1,6 @@
 # war3rs 分批开发路线
 
-日期：2026-11-03 ｜ 基线：第十九刀～第二十五刀均已提交（RNG/分类/multiboard/客户端壳/PRNG port/leaderboard，2026-11-03）
+日期：2026-11-03 ｜ 基线：第十九刀～第二十六刀均已提交（RNG/分类/multiboard/客户端壳/PRNG port/leaderboard/hero 属性，2026-11-03）
 
 本文是 ARCHITECTURE.md §7 里程碑表的**近期展开**——回答"接下来按什么批次开发"。
 架构规范与验收标准以 ARCHITECTURE.md 为准，决策记录在 docs/adr/。
@@ -120,7 +120,7 @@ GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
 | 2.2 确定性 RNG 族 | RandomInt×108 + RandomReal×68 | ✅ **已落地**（2026-11-03，作为 1.0 修复前移实现）：`interp/rng.rs` splitmix64（纯 u64 位运算，§5.5 合规；换算法只动 `next_u64`）。GetRandomInt 闭区间/GetRandomReal/SetRandomSeed 三 native + R1O 惯用法回归锁 + corpus 真签名探针（79 lib + 16 corpus 全绿）。原版算法已逆向定案：**ADR-0007**（2026-11-03：game.dll v1.26 逐位规格 + 常数表 + 真机金标准；MT19937 传闻证伪；独立复现对拍通过） | ✅ 完成（ADR-0007 已定案） |
 | 2.2b 原版 PRNG parity port | ADR-0007 附录 A/B 即实现规格（256B 常数表 + 四字节计数器 + 乘法移位取高字） | ✅ **已落地**（2026-11-03）：`interp/rng.rs` splitmix64 → 原版逐位复刻（lo>hi 不交换语义修正；real 侧原版形状 IEEE 近似档——早退阈值/尾数位 [0,1)/恒加原 lo）；**真机金标准回归锁**（seed 12345→189832/638801/925099）+ 既有性质断言全绿（98 lib + 18 corpus）+ clippy 净；ARCHITECTURE §4/§5.4/§5.5/§9 四处顺带回写。real soft-float bit-exact 4.3 前按需 | ✅ 完成 |
 | 2.3 命令上下文族 | Issue*×286 + IssuedOrderId×62 | 需 sim 命令管线协同（跨 VM/桥/sim 三层）；「脚本驱动」→「可玩」的桥 | 未始 |
-| 2.4 英雄属性族 | Str/Agi/Int/经验/等级 | M5 前置 | 未始 |
+| 2.4 英雄属性族 | GetHeroLevel×1832 + Str/Agi/Int/XP/技能点 | ✅ **2.4a 记账面已落地**（2026-11-03，第二十六刀）：`interp/hero.rs` 13 native（patch_common.j:1484-1506）——三属性读写（permanent/includeBonuses 无 buff 层直通）、XP 门槛双向重算（标准对战表 100/…/4500@10/30000@25，封顶 25）、SuspendHeroXP 只门 Add（Set 旁路）、UnitStripHeroLevel 归门槛剥级、技能点增减拒负、GetHeroProperName 暂空串；**不做英雄性门控**（2.7 实证 DotA 自定义 rawcode 分类位全 false）、纯读也建档（出生 level 1）。测试 5 lib + corpus 探针全绿。**后续半边**：成长喂数（objdata 英雄基值）、击杀 XP 管线（sim，3.5）、ReviveHero（3.5）、门槛表换地图 gameplay constants（objdata Misc 接线，换表只动 XP_THRESHOLD） | ✅ 2.4a 完成（3.5 依赖面就绪） |
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |
 | 2.6 玩家槽位真值 | GetPlayerSlotState 等 | 需 w3server 会话协同；消除 WO 兜底 Player(1) 绕行 | 未始 |
 | 2.7 分类域（过滤上下文） | GetFilterUnit×8902 + IsUnitType×497 | ✅ **已落地**（2026-11-03，第二十一刀）：EnumCtx 过滤上下文 + ConvertUnitType 常量族 + IsUnitType 谓词；分类位三源见现状快照。覆盖率 52.6%→52.8% | ✅ 完成 |

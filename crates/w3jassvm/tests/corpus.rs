@@ -1266,3 +1266,88 @@ endfunction
         "销毁后读回空转"
     );
 }
+
+/// 第 2.4a 刀探针：真 common.j hero 属性族——出生 level 1（纯读建档）、
+/// 属性读写、XP 门槛曲线双向重算、Suspend 门、剥级 XP 归门槛。不做英雄性
+/// 门控（DotA 自定义 rawcode 分类位全 false，门控即全清零——见 hero 模块）
+#[test]
+fn common_hero_attribute_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit h = null
+integer lvl_birth = -1
+integer str_set = -1
+integer lvl5 = -1
+integer xp5 = -1
+boolean sus = false
+integer xp_gated = -1
+integer xp_set_bypass = -1
+boolean stripped = false
+integer lvl4 = -1
+integer xp4 = -1
+integer sp = -1
+endglobals
+function ProbeHero takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set lvl_birth = GetHeroLevel(h)
+    call SetHeroStr(h, 20, true)
+    set str_set = GetHeroStr(h, true)
+    call AddHeroXP(h, 1300, false)
+    set lvl5 = GetHeroLevel(h)
+    set xp5 = GetHeroXP(h)
+    call SuspendHeroXP(h, true)
+    set sus = IsSuspendedXP(h)
+    call AddHeroXP(h, 5000, false)
+    set xp_gated = GetHeroXP(h)
+    call SetHeroXP(h, 2000, false)
+    set xp_set_bypass = GetHeroXP(h)
+    call SuspendHeroXP(h, false)
+    set stripped = UnitStripHeroLevel(h, 2)
+    set lvl4 = GetHeroLevel(h)
+    set xp4 = GetHeroXP(h)
+    call UnitModifySkillPoints(h, 2)
+    set sp = GetHeroSkillPoints(h)
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeHero").expect("ProbeHero");
+    assert_eq!(it.global("lvl_birth"), Some(&Value::Int(1)), "出生等级 1");
+    assert_eq!(it.global("str_set"), Some(&Value::Int(20)));
+    assert_eq!(
+        it.global("lvl5"),
+        Some(&Value::Int(5)),
+        "1300 XP → 级 5（门槛 1000，L6 需 1500）"
+    );
+    assert_eq!(it.global("xp5"), Some(&Value::Int(1300)));
+    assert_eq!(it.global("sus"), Some(&Value::Bool(true)));
+    assert_eq!(
+        it.global("xp_gated"),
+        Some(&Value::Int(1300)),
+        "Suspend 门 Add"
+    );
+    assert_eq!(
+        it.global("xp_set_bypass"),
+        Some(&Value::Int(2000)),
+        "SetHeroXP 旁路 Suspend（假设档）"
+    );
+    assert_eq!(it.global("stripped"), Some(&Value::Bool(true)));
+    assert_eq!(
+        it.global("lvl4"),
+        Some(&Value::Int(4)),
+        "级 6 剥 2 → 4"
+    );
+    assert_eq!(
+        it.global("xp4"),
+        Some(&Value::Int(600)),
+        "XP 归到级 4 门槛"
+    );
+    assert_eq!(it.global("sp"), Some(&Value::Int(2)));
+}
