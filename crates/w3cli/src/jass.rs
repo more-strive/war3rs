@@ -8,8 +8,9 @@ use w3mpq::Archive;
 /// 只读 war3.mpq 会拿基础包旧 API 面
 const MPQ_CHAIN: &[&str] = &["War3Patch.mpq", "war3xlocal.mpq", "war3x.mpq", "war3.mpq"];
 
-/// 按链序读生效版本的游戏脚本（基础包句柄兜底：链上包缺失/无此名时）
-fn read_effective(game: &Path, name: &str, war3: &Archive) -> Result<Vec<u8>, String> {
+/// 按链序读生效版本的游戏脚本（基础包句柄兜底：链上包缺失/无此名时）。
+/// coverage 子命令共用同一条链——两处各自维护装载序必然漂移
+pub(crate) fn read_effective(game: &Path, name: &str, war3: &Archive) -> Result<Vec<u8>, String> {
     for m in MPQ_CHAIN {
         let p = game.join(m);
         if !p.is_file() {

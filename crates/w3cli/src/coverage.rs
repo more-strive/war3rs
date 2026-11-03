@@ -1,0 +1,134 @@
+//! `w3cli coverage` —— 真图 native 覆盖率剖面（M4 验收项：覆盖率报告
+//! 以 6.83d 为基准）。
+//!
+//! 与 `w3cli jass --run` 的分工：jass 面向单脚本检查/单入口，本命令面向
+//! **整图行为面**——按 e2e 同构链路（前奏 + war3map.j → 空世界 + 地形桥
+//! → config+main → 可选逐槽 chat 注入与逐 tick 泵）跑真实地图，然后报告
+//! 哪些 native 调用落了桩（分配桩/零值桩）、按调用次数降序——即数据驱动
+//! 选刀的下一刀依据。
+//!
+//! 注意这是**运行时剖面**：只有跑到的行为面才计入；未触达的调用点不在册
+//! （探针地图/更长泵程补深度）。类型检查走 `w3cli jass --game`，此处不重复。
+
+use std::path::Path;
+use w3mpq::Archive;
+
+/// 归档内定位地图主脚本：根名缺席时试 scripts\ 前缀（与 jass.rs 同一
+/// 兼容逻辑——DotA 6.83d 条目挂 scripts\war3map.j，密钥用裸名）
+fn map_script(arc: &Archive) -> Result<(String, Vec<u8>), String> {
+    let mut name = "war3map.j";
+    if arc.find(name).is_none() {
+        let alt = "scripts\\war3map.j";
+        if arc.find(alt).is_some() {
+            name = alt;
+        }
+    }
+    arc.read(name)
+        .map(|d| (name.to_string(), d))
+        .map_err(|e| format!("读 {name}: {e}"))
+}
+
+/// 跑图并出覆盖率剖面。chat 逐槽 0..=11 注入（对 GetPlayerSlotState 桩
+/// 免疫，与 e2e 同理——宿主无须预判注册者）。
+pub(crate) fn run(
+    archive: &Path,
+    game: &Path,
+    chat: &[String],
+    ticks: u32,
+    top: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let started = std::time::Instant::now();
+    let arc = Archive::open(archive)?;
+    let (script_name, d) = map_script(&arc)?;
+    let src = String::from_utf8(d).map_err(|_| format!("{script_name} 非 UTF-8"))?;
+
+    // 前奏装载序与 jass.rs 共用一条链
+    let war3 = Archive::open(game.join("war3.mpq"))?;
+    let mut unit = Vec::new();
+    for pn in ["Scripts\\common.j", "Scripts\\Blizzard.j"] {
+        let d = crate::jass::read_effective(game, pn, &war3)?;
+        let s = String::from_utf8(d).map_err(|_| format!("{pn} 非 UTF-8"))?;
+        unit.push(w3jass::parse(&s).map_err(|ds| format!("前奏 {pn} 语法诊断 {ds:?}"))?);
+    }
+    match w3jass::parse(&src) {
+        Ok(p) => unit.push(p),
+        Err(ds) => {
+            for x in &ds {
+                eprintln!("{script_name}:{x}");
+            }
+            return Err(format!("{} 条语法诊断", ds.len()).into());
+        }
+    }
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(unit));
+
+    // e2e 同构：空世界（脚本驱动内容）+ 真图地形桥 + 整图燃料预算
+    let (map, _report) = w3map::Map::load(&arc).map_err(|e| format!("整图装载失败：{e:?}"))?;
+    let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
+    vm.load(units);
+    vm.init_globals()
+        .map_err(|e| format!("全局初始化失败：{e}"))?;
+    let mut g = w3bridge::ScriptedGame::with_terrain(vm, world, map.terrain);
+    g.call("config")
+        .map_err(|e| format!("执行 config 失败：{e}"))?;
+    g.call("main").map_err(|e| format!("执行 main 失败：{e}"))?;
+    for msg in chat {
+        for slot in 0..=11u8 {
+            g.chat(slot, msg)
+                .map_err(|e| format!("chat 槽 {slot} 注入 {msg} 失败：{e}"))?;
+        }
+    }
+    for i in 0..ticks {
+        g.step().map_err(|e| format!("泵第 {i} tick 失败：{e}"))?;
+    }
+
+    // 报告（墙钟只进报告——本命令就是报告，§5.5 合规）
+    let it = g.vm();
+    let total = it.native_call_total();
+    let stubs = it.stub_natives();
+    let stub_calls: u64 = stubs.iter().map(|(_, c)| c).sum();
+    let real_calls = total - stub_calls;
+    let distinct = it.top_natives(usize::MAX).len();
+    let distinct_real = distinct.saturating_sub(stubs.len());
+    let pct = |part: u64, whole: u64| {
+        if whole == 0 {
+            0.0
+        } else {
+            part as f64 * 100.0 / whole as f64
+        }
+    };
+    println!("覆盖率剖面：{}", archive.display());
+    let chat_label = if chat.is_empty() {
+        "无".to_string()
+    } else {
+        chat.join("、")
+    };
+    println!(
+        "泵 {ticks} tick ｜chat 注入：{chat_label} ｜wall {:.2}s ｜燃料余 {}",
+        started.elapsed().as_secs_f64(),
+        it.fuel_remaining()
+    );
+    println!(
+        "native 调用 {total}（真实现 {real_calls} + 桩 {stub_calls}）｜\
+         不同名 {distinct}（真 {distinct_real} + 桩 {}）",
+        stubs.len()
+    );
+    println!(
+        "调用加权覆盖率 {:.1}% ｜名覆盖率 {:.1}%",
+        pct(real_calls, total),
+        pct(distinct_real as u64, distinct as u64)
+    );
+    if stubs.is_empty() {
+        println!("桩化清单：空——跑到的调用面已全真实现");
+    } else {
+        println!("桩化清单（按调用次数降序，top {top}）：");
+        for (n, c) in stubs.iter().take(top) {
+            println!("  {n} ×{c}");
+        }
+        let more = stubs.len().saturating_sub(top);
+        if more > 0 {
+            println!("  …另有 {more} 个桩化名未列（--top 调整）");
+        }
+    }
+    Ok(())
+}

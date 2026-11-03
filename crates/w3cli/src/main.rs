@@ -2,7 +2,8 @@
 //!
 //! 模块划分（一个命令域一个文件，main 只做分发）：
 //! [`mpq`]（归档读取）｜[`map`]（地图段结构化 dump）｜[`map_render`]（俯视图）｜
-//! [`objdata`]（对象合并）｜[`jass`]（脚本检查/执行）｜[`sim`]（无头对局/录像）｜
+//! [`objdata`]（对象合并）｜[`jass`]（脚本检查/执行）｜[`coverage`]（真图
+//! native 覆盖率剖面）｜[`sim`]（无头对局/录像）｜
 //! [`client`]（真客户端）｜[`bake`]（地形底图）｜[`render`]（无头出帧/实时观战）｜
 //! [`art`]（游戏资产抽取）｜[`png`]（PNG 写盘小工具）。
 
@@ -10,6 +11,7 @@ mod art;
 mod bake;
 mod cli;
 mod client;
+mod coverage;
 mod jass;
 mod map;
 mod map_render;
@@ -124,5 +126,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             game,
             run,
         } => jass::run(&path, &name, game.as_deref(), run.as_deref()),
+        Command::Coverage {
+            archive,
+            game,
+            chat,
+            ticks,
+            top,
+        } => coverage::run(&archive, &game, &chat, ticks, top),
     }
 }

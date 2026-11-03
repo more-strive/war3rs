@@ -386,6 +386,24 @@ impl<'a> Interp<'a> {
         v
     }
 
+    /// 桩化 native 剖面（`w3cli coverage` 报告的"桩"侧）：落入分配桩/零值桩
+    /// 的调用按次数降序。与 `top_natives`（全量）的差集即真实现集
+    pub fn stub_natives(&self) -> Vec<(String, u64)> {
+        let mut v: Vec<_> = self
+            .natives
+            .stubs
+            .iter()
+            .map(|(k, c)| (k.clone(), *c))
+            .collect();
+        v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        v
+    }
+
+    /// native 调用总量（真实现 + 桩合计；coverage 报告的分母）
+    pub fn native_call_total(&self) -> u64 {
+        self.natives.counts.values().sum()
+    }
+
     pub(crate) fn burn(&mut self, line: u32) -> Result<(), ExecError> {
         if self.fuel == 0 {
             return Err(ExecError {

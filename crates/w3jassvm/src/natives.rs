@@ -42,6 +42,9 @@ pub struct NativeTable {
     rets: HashMap<String, Kind>,
     /// 调用计数（观测：脚本到底用了哪些 native、用了多少）
     pub counts: HashMap<String, u64>,
+    /// 桩化调用计数（`w3cli coverage` 报告的"桩"侧）：落入分配桩/零值桩
+    /// 的次数。counts 与 stubs 的差集 = 域实现 + 本表真实现
+    pub stubs: HashMap<String, u64>,
 }
 
 impl NativeTable {
@@ -49,6 +52,7 @@ impl NativeTable {
         Self {
             rets: HashMap::new(),
             counts: HashMap::new(),
+            stubs: HashMap::new(),
         }
     }
 
@@ -128,11 +132,16 @@ impl NativeTable {
                 ))
             }
             _ if CREATORS.contains(&name) => {
+                // 分配桩：句柄唯一但无对象语义——桩册在计（coverage 依据）
+                *self.stubs.entry(name.to_string()).or_insert(0) += 1;
                 *alloc += 1;
                 Some(Value::Handle(Handle(*alloc)))
             }
-            // —— 其余：签名驱动零值桩 ——
-            _ => Some(ret.default()),
+            // —— 其余：签名驱动零值桩（桩册在计） ——
+            _ => {
+                *self.stubs.entry(name.to_string()).or_insert(0) += 1;
+                Some(ret.default())
+            }
         }
     }
 }
@@ -210,4 +219,59 @@ fn prefix_real(s: &str) -> f32 {
         return 0.0;
     }
     t[..i].parse().unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    //! 桩记账三分类（真实现/分配桩/零值桩）——coverage 报告的地基：
+    //! 分类错一档，报告的"下一刀选刀依据"就指错一个方向
+
+    use crate::Interp;
+
+    const NATIVES: &str = "
+native I2S takes integer i returns string
+native QuestSetTitle takes quest q, string t returns nothing
+native CreateQuest takes nothing returns quest
+";
+
+    fn interp() -> Interp<'static> {
+        let prog = w3jass::parse(&format!(
+            "{NATIVES}\n
+globals
+string s = \"\"
+endglobals
+function main takes nothing returns nothing
+    set s = I2S(7)
+    call QuestSetTitle(CreateQuest(), \"t\")
+    call QuestSetTitle(CreateQuest(), \"u\")
+endfunction"
+        ))
+        .expect("语法");
+        let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+        let mut it = Interp::new();
+        it.load(units);
+        it.init_globals().expect("全局初始化");
+        it.call("main").expect("main");
+        it
+    }
+
+    /// I2S（本表真实现）不进桩册；CreateQuest（分配桩）与 QuestSetTitle
+    /// （零值桩）进桩册且计数正确；总量 = 全部调用（不分真桩）
+    #[test]
+    fn stub_accounting_separates_real_and_stubbed() {
+        let it = interp();
+        assert_eq!(
+            it.stub_natives(),
+            vec![
+                ("CreateQuest".to_string(), 2), // 同为 ×2，名升序在后
+                ("QuestSetTitle".to_string(), 2),
+            ],
+            "桩册应恰含分配桩与零值桩（按次数降序、同次数名升序）"
+        );
+        assert_eq!(it.native_call_total(), 5, "总量含真实现（I2S×1）");
+        match it.global("s") {
+            Some(crate::Value::Str(s)) => assert_eq!(s.as_ref(), "7"),
+            o => panic!("s 应为 \"7\"，实际 {o:?}"),
+        }
+    }
 }

@@ -54,20 +54,30 @@
 |---|---|---|
 | 1.0 | **修复真图 e2e 第二波挂起**——✅ 已修复（2026-11-03）：RNG 域落地（2.2 前移）后 e2e 2.26s 通过（原无限挂死）。根因与诊断过程见上「第十九刀·验证状态」 | ✅ 完成 |
 | 1.1 | 提交第十九刀 + RNG 域 + ARCHITECTURE.md 同步（M4 段落 + 候选清单 + §5.5 随机行更新为「splitmix64 已落地，原版算法 parity 待 ADR」）  | ✅ 完成（2026-11-03：RNG 域先行单提、第十九刀随后） |
-| 1.2 | **native 覆盖率报告**：`w3cli coverage <map>` 子命令——列出缺失/桩化 native 按频次排序（`top_natives` 机制已在，缺工具化）。M4 验收原文点名 | 未始 |
-| 1.3 | sched.rs 瘦身（615 行软超 500）：EnumCtx/Firing 拆子模块，纯重构零语义 | 未始 |
+| 1.2 | **native 覆盖率报告**：`w3cli coverage <map>` 子命令——✅ 已落地（2026-11-03）：NativeTable 增桩册（分配桩/零值桩两臂记账，域实现走 touch 不入册）+ `Interp::stub_natives()/native_call_total()`；CLI 按 e2e 同构链跑 config+main（`--chat`/`--ticks`/`--top`）。**6.83d 基线**（-ap+首波 165s）：调用加权 **52.6%**、260 名中桩 142。测试：桩分类 lib 锁 + 真图剖面集成锁（全仓绿） | ✅ 完成 |
+| 1.3 | sched.rs 瘦身（615 行软超 500）：EnumCtx/Firing 拆至 `sched/firing.rs`，纯重构零语义；`sched.rs` 降至 485 行 | ✅ 完成（2026-11-03） |
 | 1.4 | f32 时钟累加漂移（第十刀遗留）：0.05×40 ≈ 1 泵级、波次 20/41/61/81——改整数 tick 记账；威胁录像逐 tick 哈希纪律 | 未始 |
 
 ## 第二批：jassvm 剩余高密度域（数据驱动，M4→M5 过渡）
 
 | 刀 | 真图调用密度 | 备注 | 状态 |
 |---|---|---|---|
-| 2.1 触发器计数对 | EvalCount×288 + ExecCount | 出兵逻辑 SPO 直用，小刀 | 未始 |
+| 2.1 触发器计数对 | EvalCount×288 + ExecCount | ✅ **核实已落地**（2026-11-03）：随第四刀实现——`bump_eval/bump_exec` 先加再跑、ResetTrigger 清零、禁用不计数，lib 测试在册；真图 e2e 第二波实证调用且拿到真值。无需新代码 | ✅ 完成（随第四刀） |
 | 2.2 确定性 RNG 族 | RandomInt×108 + RandomReal×68 | ✅ **已落地**（2026-11-03，作为 1.0 修复前移实现）：`interp/rng.rs` splitmix64（纯 u64 位运算，§5.5 合规；原版 PRNG 精确算法 parity 留 ADR，换算法只动 `next_u64`）。GetRandomInt 闭区间/GetRandomReal/SetRandomSeed 三 native + R1O 惯用法回归锁 + corpus 真签名探针（79 lib + 16 corpus 全绿）。**残余待办：原版算法逆向 ADR** | ✅ 完成（ADR 待写） |
 | 2.3 命令上下文族 | Issue*×286 + IssuedOrderId×62 | 需 sim 命令管线协同（跨 VM/桥/sim 三层）；「脚本驱动」→「可玩」的桥 | 未始 |
 | 2.4 英雄属性族 | Str/Agi/Int/经验/等级 | M5 前置 | 未始 |
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |
 | 2.6 玩家槽位真值 | GetPlayerSlotState 等 | 需 w3server 会话协同；消除 WO 兜底 Player(1) 绕行 | 未始 |
+
+**覆盖率基线副产物**（`w3cli coverage` 6.83d 首报，2026-11-03，改第二批排刀序的实证）：
+- **Multiboard 族 ~17.5 万次**（占桩调用 82%）：记分板每帧刷新——语义上
+  记账桩（UI 无害），按调用权重是最大墙面；值得一把记账刀拉高覆盖率数字
+- **GetFilterUnit ×8902 桩**：单位组枚举过滤器拿到空柄——出兵过滤实际在
+  null 单位上跑 IsUnitType，**有真实戏语义**，units 域刀候选（优先级高于
+  multiboard：语义 > 数字）
+- **GetPlayerId ×4246 桩**（恒 0）：脚本眼里所有玩家都是 0 号——2.6 的又一实证
+- 其余在册桩与既知一致：GetHeroLevel×1832（2.4）、IssuePointOrderLoc×48
+  （2.3）、Leaderboard/sound UI 族（无害）
 
 ## 第三批：M5 ★DotA 可玩（最重的主体工程）
 

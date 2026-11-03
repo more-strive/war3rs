@@ -169,6 +169,24 @@ pub enum Command {
         #[arg(long, requires = "game")]
         run: Option<String>,
     },
+    /// 真图 native 覆盖率剖面：e2e 同构链路跑 config+main（可注入 chat/泵），
+    /// 桩化 native 按调用频次降序——数据驱动选刀的依据（M4 验收项）
+    Coverage {
+        /// 地图归档（.w3x/.w3m）
+        archive: PathBuf,
+        /// 游戏安装目录（前奏 common.j/Blizzard.j、war3.mpq 来源）
+        #[arg(long)]
+        game: PathBuf,
+        /// 逐槽注入的聊天指令（如 -ap；可多次，缺省不注入）
+        #[arg(long = "chat", allow_hyphen_values = true)]
+        chat: Vec<String>,
+        /// 泵的 tick 数（20Hz；0 = 只跑 config+main 的初始化剖面）
+        #[arg(long, default_value_t = 0)]
+        ticks: u32,
+        /// 桩化清单列出条数
+        #[arg(long, default_value_t = 20)]
+        top: usize,
+    },
 }
 
 #[derive(Subcommand)]
