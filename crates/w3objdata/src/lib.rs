@@ -12,9 +12,9 @@
 //! 归档级联按游戏加载序，**后开者覆盖**：war3 → war3x → War3Patch → War3xLocal
 //! （1.26 补丁把 AbilityData 从 537KB 换成 828KB，必须取补丁版）。
 //!
-//! v0 范围：SLK 可解析的字段全部合并；元数据指向 Profile/Misc 等 TXT 的字段
-//! 记账不合并（多为名称/提示文本，待后续）。物品复用单位元数据（游戏里没有
-//! ItemMetaData，社区常识）。
+//! v0 范围：SLK 可解析的字段全部合并；Profile 类字段经 `*UnitFunc.txt` 段
+//! 解析（见 [`profile`]）；元数据指向 Misc 等 TXT 的字段记账不合并（待后续）。
+//! 物品复用单位元数据（游戏里没有 ItemMetaData，社区常识）。
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -22,6 +22,7 @@ use w3formats::slk::{Cell, Slk};
 use w3formats::w3o::{FieldValue, ObjKind, ObjectTable};
 use w3mpq::Archive;
 
+mod profile;
 mod units;
 pub use units::{
     ArmorKind, AttackKind, UnitCatalog, UnitData, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL,
@@ -100,6 +101,8 @@ pub struct GameData {
     /// 「行键 → 列名 → 格」视图缓存（by_key 全表重建，绝不能放进逐字段路径）
     keyed_cache: BTreeMap<&'static str, BTreeMap<String, BTreeMap<String, Cell>>>,
     meta_cache: BTreeMap<ObjKind, MetaData>,
+    /// `Units\*UnitFunc.txt` 段合并表（懒加载一次）
+    funcs_cache: Option<profile::FuncTables>,
 }
 
 impl GameData {
@@ -128,6 +131,7 @@ impl GameData {
             slk_cache: BTreeMap::new(),
             keyed_cache: BTreeMap::new(),
             meta_cache: BTreeMap::new(),
+            funcs_cache: None,
         })
     }
 
@@ -189,6 +193,14 @@ impl GameData {
         }
         Ok(self.meta_cache.get(&kind).expect("刚插入"))
     }
+
+    /// Profile 段合并表（`slk="Profile"` 字段的底表；懒加载一次）
+    fn unit_funcs(&mut self) -> Result<&profile::FuncTables> {
+        if self.funcs_cache.is_none() {
+            self.funcs_cache = Some(profile::load(|p| self.read(p)));
+        }
+        Ok(self.funcs_cache.as_ref().expect("刚插入"))
+    }
 }
 
 /// 一条字段元数据（元数据 SLK 一行的投影）。
@@ -247,7 +259,9 @@ impl MetaData {
 pub enum BaseSource {
     /// SLK 底表（base = 解析到的值；None = 行/列缺失）
     Slk,
-    /// 元数据指向 Profile/Misc 等 TXT（v0 不合并，只记账）
+    /// Profile 段（`*UnitFunc.txt`；base = 解析到的值，None = 段/键缺失）
+    Profile,
+    /// 元数据指向未接线的 TXT（Misc 等，只记账不合并）
     NonSlk,
     /// 元数据里找不到该字段 4CC
     UnknownField,
@@ -287,13 +301,15 @@ pub struct MergeReport {
     pub unknown_fields: Vec<([u8; 4], [u8; 4])>,
     /// 基值解析到 SLK 的字段数（base 是否有值不计，以来源计）
     pub slk_fields: usize,
-    /// Profile/Misc 等 TXT 字段数（v0 不合并）
+    /// Profile 段（*UnitFunc.txt）字段数
+    pub profile_fields: usize,
+    /// 未接线 TXT（Misc 等）字段数（只记账不合并）
     pub non_slk_fields: usize,
 }
 
 impl MergeReport {
     pub fn total_fields(&self) -> usize {
-        self.slk_fields + self.non_slk_fields + self.unknown_fields.len()
+        self.slk_fields + self.profile_fields + self.non_slk_fields + self.unknown_fields.len()
     }
 
     pub fn find(&self, id: [u8; 4]) -> Option<&MergedObject> {
@@ -335,6 +351,7 @@ pub fn merge_table(game: &mut GameData, table: &ObjectTable) -> Result<MergeRepo
                 let (source, base) = resolve_base(game, &m, parent, f.level)?;
                 match source {
                     BaseSource::Slk => report.slk_fields += 1,
+                    BaseSource::Profile => report.profile_fields += 1,
                     BaseSource::NonSlk => report.non_slk_fields += 1,
                     BaseSource::UnknownField => unreachable!("resolve_base 不产此项"),
                 }
@@ -358,7 +375,9 @@ pub fn merge_table(game: &mut GameData, table: &ObjectTable) -> Result<MergeRepo
     Ok(report)
 }
 
-/// 底表基值：元数据行 → 底表行（parent 键）→ 列（index[+等级]）→ 按 type 转值
+/// 底表基值：元数据行 → 底表行（parent 键）→ 列（index[+等级]）→ 按 type 转值。
+/// `slk="Profile"` 的字段走 [`profile`] 段表：段名 = 对象 id、键 = 元数据
+/// `field` 列原文（实证无 1/2 后缀，index 列不参与拼键）
 fn resolve_base(
     game: &mut GameData,
     m: &MetaRow,
@@ -366,7 +385,20 @@ fn resolve_base(
     level: i32,
 ) -> Result<(BaseSource, Option<FieldValue>)> {
     if slk_path(&m.slk).is_none() {
-        return Ok((BaseSource::NonSlk, None)); // Profile/Misc 等 TXT
+        if m.slk == "Profile" {
+            let section = String::from_utf8_lossy(&parent).to_ascii_lowercase();
+            let raw = game
+                .unit_funcs()?
+                .get(&section, &m.field)
+                .map(str::to_string);
+            let value = raw.and_then(|s| match m.ty.as_str() {
+                "int" => s.trim().parse::<i32>().ok().map(FieldValue::Int),
+                "real" | "unreal" => s.trim().parse::<f32>().ok().map(FieldValue::Unreal),
+                _ => Some(FieldValue::Str(s)),
+            });
+            return Ok((BaseSource::Profile, value));
+        }
+        return Ok((BaseSource::NonSlk, None)); // Misc 等未接线 TXT
     }
     let column = if m.repeat >= 1 {
         format!("{}{}", m.field, level.max(1))

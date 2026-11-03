@@ -34,6 +34,7 @@ fn fixture() -> GameData {
         slk_cache: BTreeMap::<&'static str, Slk>::new(),
         keyed_cache: BTreeMap::from([("UnitData", BTreeMap::from([("hfoo".into(), row)]))]),
         meta_cache: BTreeMap::from([(ObjKind::Units, meta)]),
+        funcs_cache: None,
     }
 }
 

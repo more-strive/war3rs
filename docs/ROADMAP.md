@@ -100,6 +100,24 @@ GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
 落库后顺带跑（本刀在途时 w3server 编译被其在途改动阻断，w3cli coverage
 暂不可跑——多窗口在途常态，非本刀缺陷）。
 
+**复报（2026-11-03，随 ④ Profile 刀顺带）**：调用加权覆盖率 **97.2%**
+（桩调用 1.66 万、真名 148、桩名 114，4000 tick 同口径）——超出估算，
+multiboard+leaderboard 双刀叠加效果。桩榜首换血：**UnitItemInSlot ×6000 /
+UnitInventorySize ×5852**（3.4 物品/背包线的实证信号）、GetPlayerId ×2818
+（2.6）、SetWaterBaseColor ×201（2.5 写侧地形）、SetStartLocPrio ×90（2.6）。
+
+**④ Profile 段接线（2026-11-03，第三十三刀）**：元数据 `slk="Profile"` 的
+字段真身在 **`Units\*UnitFunc.txt`**（按种族六文件，INI 段）——非社区讹传
+的 Profile.txt（归档内不存在，实证）；段内键 = 元数据 `field` 列原文（无
+1/2 后缀，index 列不参与拼键）。ua1z → `Missilespeed` 已流到
+`UnitData.projectile_speed: Option<f32>`（None=段内无键=真近战；近战模板值
+由 is_ranged 门控）；**桥侧 1000 u/s 常量换真值留给 ② 2.3**（bridge 在其
+占用面）。地图侧无 Func.txt（6.83d 实测零命中），覆盖全走 w3u 改表（目录
+环已通用处理）。语料锁：hrif 1900 / Hamg 900 / hfoo 无键。余量 top 3：
+**Misc.txt XP 门槛表**（2.4a 的 XP_THRESHOLD 已为换表设计；地图级
+war3mapMisc.txt 覆盖层待认）、**attack-2 档**（ua2z/udp2 同链）、**Misc
+护甲公式参数**（校准 3.6a 源码常量）。
+
 ---
 
 ## 第一批：M4 收官（小刀，随提交带走）

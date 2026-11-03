@@ -47,11 +47,22 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 三号窗口 | ④ Profile TXT 段接线（ua1z 弹道速度真值出 1000u/s 假设档 + Misc/Profile 余量盘点；sim 侧消费面待 ② 2.3 后续，本刀只出数） | 🔨 在途 | `w3objdata/src/`（新文件为主，lib.rs/tests 缝——改前 git diff 错峰）、`docs/ROADMAP.md`（④ 行；顺带 leaderboard 覆盖率复报注记）。不碰 bridge/sim/jassvm | 2026-11-03 |
 | 对面窗口 | ⑥ fuzz 线 v1（w3mpq/w3formats 解析器 no-panic 契约：确定性变异引擎 + 真图语料种子 + 发现即修；w3proto 帧解码视 API 顺带） | 🔨 在途 | `crates/w3fuzz/`（新 crate：变异引擎 + 测试）、根 `Cargo.toml`（members +1 行，缝已核干净）、`w3mpq/src/`、`w3formats/src/`（**仅 panic 修复**，发现即修 + 回归测试）、`docs/ROADMAP.md`（⑥ 行）。不碰 jassvm/sim/bridge/objdata | 2026-11-03 |
 | 五号窗口 | ⑥ 基建·fuzz 刀（`fuzz/` 从零起：解析器 + w3proto 解码目标 + 真图语料种子；本机仅 stable MSVC 无 nightly，落稳定工具链可跑的等价 harness，留 cargo-fuzz 升级位） | 🔨 规划中 | `fuzz/**`（新目录，全仓无人占用）；解析器 crate 仅在 fuzz 暴露 bug 时小修：`w3formats/w3mpq/w3proto` 为主，`w3map/w3jass` 视接线；`docs/ROADMAP.md`（横切关注行，回写错峰）；`docs/PARALLEL.md`（本行）。**不碰** w3replay（四号 w3g 在途）、interp 壳/corpus（⑦ 2.3 排队中）、w3sim/w3bridge（在途）、w3objdata（三号）、leaderboard/rng（树上有未归属在途小改） | 2026-11-03 |
-| 四号窗口 | ① GetRandomReal soft-float bit-exact（ADR-0007 决策 3 收尾：PyJASSPrng 软浮点三件套 Rust 移植 + 独立参考位对拍） | 🔨 在途 | `w3jassvm/src/interp/rng.rs`（real 侧换软浮点位运算 + 私有助手）、`w3jassvm/src/interp/rng/tests.rs`（位级金标准）、`docs/ROADMAP.md`（2.2b 行注记）。树上有未归属 rng.rs 格式化小改——随本刀提交并披露 | 2026-11-03 |
+| 四号窗口 | ① 3.4a 物品记账域（核心 ~28 native：item 实体/读回 + 背包槽操作；UnitInventorySize×4840 假设档全 6） | 🔨 在途 | `w3jassvm/src/interp/item.rs`（新）+ tests、`interp.rs`（壳）、`w3jassvm/tests/corpus.rs`（探针）、`docs/ROADMAP.md`（3.4 行 3.4a 注记） | 2026-11-03 |
 
+第四轨道 Profile 段接线已提交（三号窗口，2026-11-03）——元数据
+`slk="Profile"` 真身 = `Units\*UnitFunc.txt`（六文件 INI 段，**非** 社区
+讹传的 Profile.txt——归档内不存在，探针实证）；键 = field 列原文。ua1z →
+`UnitData.projectile_speed: Option<f32>`（hrif 1900/Hamg 900/hfoo 无键语料
+锁）；**桥侧 1000 u/s 常量换真值留给 ② 2.3**。顺带覆盖率复报：**97.2%**
+（93.5% → 桩榜首换 UnitItemInSlot/InventorySize = 3.4 物品线信号）。
+第三十一刀 GetRandomReal 软浮点 bit-exact 已提交（四号窗口，f7c6b9b，
+2026-11-03）——软浮点三件套 Rust 移植（截断/次正规清零/纯整数位运算），
+六抽位型金标准 = 独立参考逐位对拍；ADR-0007 决策 3 提前闭（真机 ±1ulp
+显示残差记录在案，终审挂 4.3）。**ADR-0007 三决策（算法定案/AST 转正/
+port 含 real 侧）至此全闭**。rng.rs 文件面释放（带走未归属格式化小改）。
+| 本窗口 | ⑦ 2.3b 真图 arena 接线（wpm → sim Arena：兵线指令落在真实边界/可走性内——2.3 的最后一公里）+ 桥观测计数（位移/交战，coverage 可验证） | 🔨 在途 | `w3cli/src/coverage.rs`、`w3cli/tests/dota_map.rs`、`w3bridge/src/{lib.rs,tests.rs}`、`w3jassvm/src/interp/sim.rs`（SimBackend 观测方法）、`docs/ROADMAP.md`（2.3 残余行注记） | 2026-11-03 |
 2.3 命令族 v1 已落库（本窗口，2026-11-03）——Issue* 四字符串变体收进
 sim 域既有分发器（**interp.rs 壳零改动**，ADR-0004「接触面不增」兑现；
 实际文件面比认领行小：无 orders.rs/interp.rs）；attack-move = apply(Move)

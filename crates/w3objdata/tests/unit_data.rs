@@ -78,6 +78,41 @@ fn attack_and_armor_types_load_from_effective_slk() {
     assert_eq!(farm.armor_type, ArmorKind::Fortified);
 }
 
+/// 弹道速度（2026-11-03 生效层 Profile 段实证）：ua1z → `*UnitFunc.txt`
+/// `Missilespeed` 键（无 1/2 后缀）。远程样本钉死真值；真近战段内无键 = None
+#[test]
+fn projectile_speed_loads_from_unit_funcs() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+
+    let rifleman = catalog.units.get(b"hrif").expect("步枪兵");
+    assert_eq!(
+        rifleman.projectile_speed,
+        Some(1900.0),
+        "ua1z → HumanUnitFunc [hrif] Missilespeed=1900"
+    );
+    assert!(rifleman.is_ranged, "远程样本自证");
+
+    let archmage = catalog.units.get(b"Hamg").expect("大法师");
+    assert_eq!(
+        archmage.projectile_speed,
+        Some(900.0),
+        "ua1z → HumanUnitFunc [Hamg] Missilespeed=900"
+    );
+
+    let footman = catalog.units.get(b"hfoo").expect("步兵");
+    assert_eq!(
+        footman.projectile_speed,
+        None,
+        "真近战段内无 Missilespeed 键（HumanUnitFunc 实证）"
+    );
+}
+
 /// 分类位三源（2026-11-03 生效层 SLK 实证）：isbldg/type 逗号表/movetp/
 /// sort2 英雄桶——引擎英雄、建筑、飞行、亡灵机械各取代表样本钉死
 #[test]

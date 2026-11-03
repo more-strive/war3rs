@@ -1,5 +1,6 @@
-//! 数值消费面：SLK 元数据解析基值，再叠加 w3u；不加载模型和 Profile 文本。
-//! 自定义对象继承父本的原始 SLK 行（同 merge_table），不继承父本的地图修改。
+//! 数值消费面：SLK 元数据解析基值，再叠加 w3u；Profile 段（*UnitFunc.txt）
+//! 经 `crate::profile` 解析。不加载模型。自定义对象继承父本的原始 SLK 行
+//! （同 merge_table），不继承父本的地图修改。
 
 use std::collections::BTreeMap;
 
@@ -10,7 +11,7 @@ use crate::{resolve_base, GameData, ObjDataError, Result};
 const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
-    *b"ua1w", *b"ua1t", *b"udty",
+    *b"ua1w", *b"ua1t", *b"udty", *b"ua1z",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -61,14 +62,16 @@ pub struct UnitData {
     /// 攻击收回（UnitWeapons.backSw1，秒）——v1 折叠进 BAT 不消费，读出备用
     /// （取消后摇提前下一击是后续刀）
     pub backswing: f32,
-    /// 远程攻击（UnitWeapons.weapTp1 ≠ normal）。弹道**速度**真值在 Profile
-    /// TXT 段（元数据键 ua1z，本 crate 未接——见路线图余量），桥接层以常量
-    /// 供给（假设档记桥侧）
+    /// 远程攻击（UnitWeapons.weapTp1 ≠ normal）
     pub is_ranged: bool,
     /// 攻击类型（UnitWeapons.atkType1，减免表行键）
     pub attack_type: AttackKind,
     /// 护甲类型（UnitBalance.defType，减免表列键）
     pub armor_type: ArmorKind,
+    /// 弹道速度（Profile 段 `Missilespeed`，元数据键 ua1z；单位/秒，SLK 口径）。
+    /// `None` = 段内无键（真近战，如 hfoo）；近战单位也可能带模板值——
+    /// 是否消费由 `is_ranged` 门控，桥接层据此前设 AttackProfile.projectile
+    pub projectile_speed: Option<f32>,
 }
 
 /// 攻击类型（atkType1 的 SLK 值域；w3sim 侧各有同值枚举，桥映射——classify 模式）
@@ -172,6 +175,20 @@ impl UnitData {
                 if let FieldValue::Str(s) = value {
                     self.armor_type = ArmorKind::from_slk(s);
                 }
+                return;
+            }
+            b"ua1z" => {
+                // 弹道速度：数值路径 + 字符串容错（地图修改表可能存成 unreal/str）
+                let v = match value {
+                    FieldValue::Int(v) => *v as f32,
+                    FieldValue::Real(v) | FieldValue::Unreal(v) if v.is_finite() => *v,
+                    FieldValue::Str(s) => match s.trim().parse::<f32>() {
+                        Ok(v) if v.is_finite() => v,
+                        _ => return,
+                    },
+                    _ => return,
+                };
+                self.projectile_speed = Some(v.max(0.0));
                 return;
             }
             _ => {}
