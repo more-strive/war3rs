@@ -7,6 +7,7 @@ use crate::bots;
 use w3sim::Order as SO;
 
 mod fog;
+mod observer;
 mod replay;
 
 /// 某玩家的英雄 id（英雄 id 是东西交替分配的，不能靠 slot + 3 推算）

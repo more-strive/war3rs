@@ -6,25 +6,44 @@
 
 use w3proto::{ClientView, EntityKind, Order, ServerMsg};
 
+/// 无头客户端的运行模式
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClientMode {
+    /// 真打：只读视图驱动机器人发命令
+    Play,
+    /// 沉默玩家：占玩家槽、吃单侧迷雾流，但不发命令
+    Watch,
+    /// 观察位：不占玩家槽、全量无迷雾流，命令一律被拒
+    Spectate,
+}
+
 /// 连上服务器打一局（或跑到时限）。
 ///
-/// `watch = true` 时只观战不发命令。收到 `GameOver` 打印本方视角终局后退回。
+/// 收到 `GameOver` 打印本方视角终局后退回；三种模式共用同一条收帧/视图管线，
+/// 区别只在加入方式与是否发命令。
 pub fn run_headless(
     addr: &str,
     name: &str,
-    watch: bool,
+    mode: ClientMode,
     seconds: u64,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
     rt.block_on(async move {
-        let mut c = w3net::Client::connect(addr, name).await?;
-        println!(
-            "已加入   : 玩家 {} / 英雄 {} / {}Hz（服务器 {addr}）",
-            c.player, c.hero, c.tick_rate
-        );
-        let team = c.player / 3;
+        let mut c = match mode {
+            ClientMode::Spectate => w3net::Client::connect_spectate(addr, name).await?,
+            _ => w3net::Client::connect(addr, name).await?,
+        };
+        if c.spectator {
+            println!("已加入   : 观察位 {}（{}Hz，服务器 {addr}）", c.player, c.tick_rate);
+        } else {
+            println!(
+                "已加入   : 玩家 {} / 英雄 {} / {}Hz（服务器 {addr}）",
+                c.player, c.hero, c.tick_rate
+            );
+        }
+        let team = c.player / 3; // 观察位 ≥6 时无意义，但 Play 模式以外不会用到
         let mut view = ClientView::new();
         let mut last_send = u32::MAX;
         let mut commands = 0u32;
@@ -50,7 +69,10 @@ pub fn run_headless(
             }
 
             // 决策：每 20 tick 一次（与服务器机器人同节奏），只用自己的视图
-            if !watch && view.tick != last_send && view.tick.is_multiple_of(20) {
+            if mode == ClientMode::Play
+                && view.tick != last_send
+                && view.tick.is_multiple_of(20)
+            {
                 if let Some(o) = bot_order(&view, c.hero, team) {
                     last_send = view.tick;
                     if c.send_orders(view.tick, &[o]).await.is_ok() {

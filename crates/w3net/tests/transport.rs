@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
-use w3net::{wait_snapshot, Client, Server, Stats, SLOT_COUNT};
+use w3net::{wait_snapshot, Client, Server, Stats, SPECTATOR_COUNT, SLOT_COUNT};
 use w3proto::{ClientView, EntityKind, Order, PlayerId, ServerMsg, TICK_RATE_HZ};
 
 async fn start(tick_ms: u64) -> (SocketAddr, Arc<Stats>, tokio::task::JoinHandle<()>) {
@@ -70,6 +70,86 @@ async fn seventh_client_is_refused() {
     let extra = Client::connect(&addr.to_string(), "多余").await;
     assert!(extra.is_err(), "第 7 个客户端应被拒");
     assert_eq!(stats.get(&stats.refused), 1);
+    h.abort();
+}
+
+// ---------------------------------------------------------------- 观察位
+
+/// 观察位收全量无迷雾视图；对照同 tick 的西队玩家仍有迷雾——
+/// 证明"看见双方古树"真的是观察位口径，不是服务端忘了过滤
+#[tokio::test]
+async fn spectator_sees_both_teams_while_players_have_fog() {
+    let (addr, _stats, h) = start(5).await;
+    let mut player = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let mut spec = Client::connect_spectate(&addr.to_string(), "看戏").await.unwrap();
+    assert!(spec.spectator, "握手应带回观察位标记");
+    assert_eq!(spec.hero, 0, "观察位 hero = 0 哨兵");
+    assert!(spec.player >= SLOT_COUNT as u8, "观察位 id 在玩家槽之外");
+
+    let p_snap = wait_snapshot(&mut player).await.unwrap();
+    let s_snap = wait_snapshot(&mut spec).await.unwrap();
+    let ancient = |s: &w3proto::Snapshot, team: u8| {
+        s.entities
+            .iter()
+            .any(|e| e.kind == EntityKind::Ancient && e.team == team)
+    };
+    assert!(ancient(&s_snap, 0) && ancient(&s_snap, 1), "观察位应见双方古树");
+    assert!(!ancient(&p_snap, 1), "西队玩家开局不该见东古树（迷雾对照）");
+    assert!(ancient(&p_snap, 0));
+    assert!(s_snap.entities.iter().all(|e| !e.ghost), "观察位视图无残影");
+    h.abort();
+}
+
+/// 观察位命令：走与玩家同一通道，由 Match 的槽位闸整批拒（NotInMatch 回执）
+#[tokio::test]
+async fn spectator_commands_are_rejected() {
+    let (addr, stats, h) = start(5).await;
+    let mut spec = Client::connect_spectate(&addr.to_string(), "看戏").await.unwrap();
+    let snap = wait_snapshot(&mut spec).await.unwrap();
+    spec.send_orders(snap.tick, &[Order::Stop { unit: 3 }])
+        .await
+        .unwrap();
+
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut got = false;
+    while tokio::time::Instant::now() < deadline {
+        while let Some(msg) = spec.try_recv() {
+            if let ServerMsg::Rejected { code } = msg {
+                assert_eq!(code, w3proto::RejectCode::NotInMatch);
+                got = true;
+            }
+        }
+        if got {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert!(got, "观察位命令应收到 NotInMatch 拒因");
+    assert!(stats.get(&stats.rejected_cmds) >= 1);
+    h.abort();
+}
+
+/// 观察位容量独立于玩家槽：满了拒绝，且不挤占玩家位
+#[tokio::test]
+async fn spectator_slots_are_limited() {
+    let (addr, stats, h) = start(5).await;
+    // 保活：连接在循环内 drop 会让槽位归还池子，测不出满员
+    let mut held = Vec::new();
+    for i in 0..SPECTATOR_COUNT {
+        let mut c = Client::connect_spectate(&addr.to_string(), &format!("看{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("观察位 {i} 应成功：{e}"));
+        assert!(wait_snapshot(&mut c).await.is_some());
+        held.push(c);
+    }
+    let extra = Client::connect_spectate(&addr.to_string(), "多余").await;
+    assert!(extra.is_err(), "第 5 个观察位应被拒");
+    assert_eq!(stats.get(&stats.refused), 1);
+    // 玩家槽不受观察位占用影响
+    let mut p = Client::connect(&addr.to_string(), "玩家").await.unwrap();
+    assert!(p.player < SLOT_COUNT as u8);
+    assert!(wait_snapshot(&mut p).await.is_some());
+    drop(held);
     h.abort();
 }
 

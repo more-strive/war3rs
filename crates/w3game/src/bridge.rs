@@ -10,11 +10,12 @@ use std::time::Duration;
 
 use w3proto::{EntityId, Order, ServerMsg};
 
-/// 握手拿到的会话参数（服务器分配，客户端只读）
+/// 握手拿到的会话参数（服务器分配，客户端只读）。
+/// `hero = None` ⟺ 观察位（不指挥任何实体，命令一律被拒）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SessionMeta {
     pub player: u8,
-    pub hero: EntityId,
+    pub hero: Option<EntityId>,
     pub tick_rate: u32,
 }
 
@@ -30,8 +31,17 @@ pub struct NetBridge {
 }
 
 impl NetBridge {
-    /// 连接并握手（阻塞至 Welcome 或失败）。
+    /// 连接并握手（阻塞至 Welcome 或失败），占玩家槽
     pub fn connect(addr: &str, name: &str) -> io::Result<Self> {
+        Self::spawn(addr, name, false)
+    }
+
+    /// 以观察位连接：全量无迷雾视图、不占玩家槽、命令一律 NotInMatch
+    pub fn connect_spectate(addr: &str, name: &str) -> io::Result<Self> {
+        Self::spawn(addr, name, true)
+    }
+
+    fn spawn(addr: &str, name: &str, spectator: bool) -> io::Result<Self> {
         let (frame_tx, frame_rx) = std::sync::mpsc::channel::<ServerMsg>();
         let (order_tx, order_rx) = std::sync::mpsc::channel::<Vec<Order>>();
         // meta 通道三态：Ok(meta)＝握手成功 / Err(原因)＝失败 / 断开＝线程未起来
@@ -39,7 +49,7 @@ impl NetBridge {
         let (addr, name) = (addr.to_string(), name.to_string());
         std::thread::Builder::new()
             .name("w3game-net".into())
-            .spawn(move || net_thread(addr, name, meta_tx, frame_tx, order_rx))?;
+            .spawn(move || net_thread(addr, name, spectator, meta_tx, frame_tx, order_rx))?;
         let meta = meta_rx
             .recv()
             .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "网络线程未启动"))??;
@@ -54,6 +64,7 @@ impl NetBridge {
 fn net_thread(
     addr: String,
     name: String,
+    spectator: bool,
     meta_tx: Sender<io::Result<SessionMeta>>,
     frame_tx: Sender<ServerMsg>,
     order_rx: Receiver<Vec<Order>>,
@@ -71,7 +82,12 @@ fn net_thread(
         }
     };
     rt.block_on(async move {
-        let mut c = match w3net::Client::connect(&addr, &name).await {
+        let joined = if spectator {
+            w3net::Client::connect_spectate(&addr, &name).await
+        } else {
+            w3net::Client::connect(&addr, &name).await
+        };
+        let mut c = match joined {
             Ok(c) => c,
             Err(e) => {
                 let _ = meta_tx.send(Err(io::Error::new(
@@ -83,7 +99,7 @@ fn net_thread(
         };
         let _ = meta_tx.send(Ok(SessionMeta {
             player: c.player,
-            hero: c.hero,
+            hero: if c.spectator { None } else { Some(c.hero) },
             tick_rate: c.tick_rate,
         }));
         // Welcome 既是给渲染层的会话参数，也是 ClientView 的初始化
@@ -91,7 +107,8 @@ fn net_thread(
             .send(ServerMsg::Welcome {
                 player: c.player,
                 tick_rate: c.tick_rate,
-                hero: c.hero,
+                hero: c.hero, // 观察位恒 0 哨兵
+                spectator: c.spectator,
             })
             .is_err()
         {

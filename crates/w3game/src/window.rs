@@ -17,6 +17,8 @@ pub struct WatchArgs {
     pub shot: Option<ShotPlan>,
     /// 无人值守演示：自动选中英雄并发一条命令，验证输入→命令→服务器→画面
     pub demo: bool,
+    /// 以观察位加入：全量无迷雾、不可发命令（HUD 显示 spectator，无开局选中）
+    pub spectate: bool,
 }
 
 /// 连服务器并开窗口，阻塞至窗口关闭。
@@ -27,12 +29,27 @@ pub fn run_watch(
     args: WatchArgs,
     art: Vec<(EntityKind, u8, Texture)>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let bridge = crate::bridge::NetBridge::connect(&args.addr, &args.name)?;
+    let bridge = if args.spectate {
+        crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
+    } else {
+        crate::bridge::NetBridge::connect(&args.addr, &args.name)?
+    };
     let meta = bridge.meta;
-    println!(
-        "已加入   : 玩家 {} / 英雄 {} / {}Hz（服务器 {}）",
-        meta.player, meta.hero, meta.tick_rate, args.addr
-    );
+    let spect = meta.hero.is_none();
+    if spect {
+        println!(
+            "已加入   : 观察位 {}（{}Hz，服务器 {}）",
+            meta.player, meta.tick_rate, args.addr
+        );
+    } else {
+        println!(
+            "已加入   : 玩家 {} / 英雄 {} / {}Hz（服务器 {}）",
+            meta.player,
+            meta.hero.unwrap(),
+            meta.tick_rate,
+            args.addr
+        );
+    }
 
     // 服务器跑的是自制单路 3v3，客户端内置同一份几何——两边坐标系必须同源，
     // 否则单位会画到地图外的黑边里（这条比"用真地图好看"重要）
@@ -58,9 +75,14 @@ pub fn run_watch(
     app::run(
         WatchConfig {
             viewport: args.viewport,
-            title: format!("war3rs — 玩家 {}（英雄 {}）", meta.player, meta.hero),
+            title: if spect {
+                format!("war3rs — 观察位 {}", meta.player)
+            } else {
+                format!("war3rs — 玩家 {}（英雄 {}）", meta.player, meta.hero.unwrap())
+            },
             scale: args.scale,
-            player: meta.player,
+            // 观察位无我方身份：HUD 落到 spectator 分支，无金描边/开局选中
+            player: if spect { None } else { Some(meta.player) },
             hero: meta.hero,
             tick_rate: meta.tick_rate,
             shot: args.shot,

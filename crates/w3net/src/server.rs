@@ -25,6 +25,8 @@ use crate::OUTBOX_DEPTH;
 const CTRL_DEPTH: usize = 256;
 /// 对局槽位数（自制单路 3v3）
 pub const SLOT_COUNT: usize = 6;
+/// 观察位容量：id 从 SLOT_COUNT 起连续分配（6..=9），与玩家槽不重叠
+pub const SPECTATOR_COUNT: usize = 4;
 
 /// 正常运行的模拟步长（毫秒）：20Hz
 fn default_tick_ms() -> u64 {
@@ -63,6 +65,8 @@ impl Stats {
 enum Ctrl {
     Join {
         name: String,
+        /// 观察位加入（观察槽池 + 全量视图；false = 玩家槽）
+        spectator: bool,
         sink: mpsc::Sender<Vec<u8>>,
         reply: oneshot::Sender<Option<PlayerId>>,
     },
@@ -182,10 +186,11 @@ pub fn run_blocking(addr: &str, replay_dir: Option<PathBuf>) -> IoResult<()> {
             srv = srv.with_replay_dir(dir);
         }
         println!(
-            "监听     : {}（{}Hz，{} 槽位）",
+            "监听     : {}（{}Hz，{} 槽位 + {} 观察位）",
             srv.local_addr()?,
             TICK_RATE_HZ,
-            SLOT_COUNT
+            SLOT_COUNT,
+            SPECTATOR_COUNT
         );
         println!(
             "录像     : {}",
@@ -213,6 +218,10 @@ async fn sim_loop(
     }
     let mut replay_written = false;
     let mut free: BTreeSet<PlayerId> = (0..SLOT_COUNT as PlayerId).collect();
+    // 观察槽池：id 6..=9。观察位不进 Match::slots（无所有权/录像/bots），
+    // 视图在 Match 内部走全量无迷雾分支，命令照常 submit → NotInMatch
+    let mut free_spec: BTreeSet<PlayerId> =
+        (SLOT_COUNT as PlayerId..(SLOT_COUNT + SPECTATOR_COUNT) as PlayerId).collect();
     let mut sinks: BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>> = BTreeMap::new();
     // 送不出去的终局消息（客户端队列满），逐 tick 重试直到送达
     let mut pending_over: BTreeMap<PlayerId, u8> = BTreeMap::new();
@@ -227,26 +236,48 @@ async fn sim_loop(
         let mut cmds: Vec<(PlayerId, u64, Vec<Order>)> = Vec::new();
         loop {
             match ctrl.try_recv() {
-                Ok(Ctrl::Join { name, sink, reply }) => {
+                Ok(Ctrl::Join {
+                    name,
+                    spectator,
+                    sink,
+                    reply,
+                }) => {
                     // 槽位按 id 升序分配（确定性），发完 Welcome 才进 sinks
-                    let Some(p) = free.iter().next().copied() else {
+                    let pool = if spectator {
+                        &mut free_spec
+                    } else {
+                        &mut free
+                    };
+                    let Some(p) = pool.iter().next().copied() else {
                         stats.refused.fetch_add(1, Ordering::Relaxed);
-                        println!("拒绝加入：{name}（满员）");
+                        println!("拒绝加入：{name}（{}满员）", if spectator { "观察位" } else { "" });
                         let _ = reply.send(None);
                         continue;
                     };
-                    free.remove(&p);
-                    m.reset_outbox(p);
+                    pool.remove(&p);
+                    if spectator {
+                        m.join_observer(p);
+                    } else {
+                        m.reset_outbox(p);
+                    }
                     sinks.insert(p, sink);
                     stats.joins.fetch_add(1, Ordering::Relaxed);
-                    println!("加入：{name} → 槽位 {p}");
+                    println!(
+                        "加入：{name} → {}{p}",
+                        if spectator { "观察位 " } else { "槽位 " }
+                    );
                     let _ = reply.send(Some(p));
                 }
                 Ok(Ctrl::Leave(p)) => {
                     sinks.remove(&p);
                     pending_over.remove(&p);
                     m.drain(p); // 丢弃该玩家积压，避免重连者继承旧包
-                    free.insert(p);
+                    // 槽位归还各自池（观察位 id ≥ SLOT_COUNT，玩家槽 <）
+                    if p as usize >= SLOT_COUNT {
+                        free_spec.insert(p);
+                    } else {
+                        free.insert(p);
+                    }
                     stats.leaves.fetch_add(1, Ordering::Relaxed);
                 }
                 Ok(Ctrl::Cmds {
@@ -388,7 +419,7 @@ async fn handle_conn(
     let (mut rd, wr) = stream.into_split();
     let mut buf = Vec::new();
 
-    // 首帧：Join（其余一律视为协议违规）
+    // 首帧：Join 或 JoinSpectate（其余一律视为协议违规）
     let n = match read_frame(&mut rd, &mut buf).await {
         Ok(n) => n,
         Err(e) => {
@@ -396,11 +427,15 @@ async fn handle_conn(
             return Err(e);
         }
     };
-    let name = match ClientMsg::decode(&buf[..n]) {
-        Ok(ClientMsg::Join { name }) => name,
+    let (name, spectator) = match ClientMsg::decode(&buf[..n]) {
+        Ok(ClientMsg::Join { name }) => (name, false),
+        Ok(ClientMsg::JoinSpectate { name }) => (name, true),
         Ok(_) => {
             stats.bad_frames.fetch_add(1, Ordering::Relaxed);
-            return Err(IoError::new(ErrorKind::InvalidData, "首帧必须是 Join"));
+            return Err(IoError::new(
+                ErrorKind::InvalidData,
+                "首帧必须是 Join/JoinSpectate",
+            ));
         }
         Err(e) => {
             stats.bad_frames.fetch_add(1, Ordering::Relaxed);
@@ -413,6 +448,7 @@ async fn handle_conn(
     if ctrl
         .send(Ctrl::Join {
             name,
+            spectator,
             sink: sink_tx,
             reply: reply_tx,
         })
@@ -462,7 +498,7 @@ async fn handle_conn(
                     break;
                 }
             }
-            Ok(ClientMsg::Join { .. }) => {
+            Ok(ClientMsg::Join { .. }) | Ok(ClientMsg::JoinSpectate { .. }) => {
                 stats.bad_frames.fetch_add(1, Ordering::Relaxed); // 重复 Join：忽略
             }
             Err(_) => {

@@ -47,8 +47,14 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 三号窗口 | ③-续 观战槽（M5 DoD「观察位」：协议加观察位 + 全量视图 + 客户端接入；3.9 后续） | 🔨 在途 | `w3proto/src/lib.rs`、`w3net/src/{client,server}.rs`、`w3net/tests/transport.rs`、`w3server/src/{session.rs,view.rs,session/tests*}`、`w3game/`、`w3render/src/app.rs`（Option 化 5 行）、`w3cli/src/{cli,main,render}.rs`（--spectate 旗标）、`docs/ROADMAP.md`（新行 3.10，提交回写）。不碰 w3sim/objdata/bridge/interp | 2026-11-03 |
+| 对面窗口 | ① GetLocalPlayer native 实现刀（ADR-0009 落地：players.rs 小臂 + `Interp::set_local_player` 宿主 API；×16224 头号桩出册。桥侧 with_local_player 透传与 DotA 泵槽 1 待 ②③ 释放后补） | 🔨 在途 | `w3jassvm/src/interp/players.rs`+tests、`w3jassvm/src/interp.rs`（+1 方法）、`w3jassvm/tests/corpus.rs`（探针）、`docs/ROADMAP.md`（复报/新刀节）、`ARCHITECTURE.md`（M4 候选行） | 2026-11-03 |
+| 本窗口 | ⑦ 2.3 命令上下文族（Issue* 四 native + sim 攻击移动 AI + 桥路由；「脚本驱动→可玩」的桥） | 🔨 规划中（**interp.rs 壳与①错峰**——等 GetLocalPlayer 落库后再动壳） | `w3jassvm/src/interp/sim.rs`、`w3jassvm/src/interp/orders.rs`（新）+ tests、`w3jassvm/src/interp.rs`（壳两行，错峰）、`w3jassvm/tests/corpus.rs`、`crates/w3sim/`（attack-move AI）、`w3bridge/src/{lib.rs,tests.rs}`、`docs/ROADMAP.md`（2.3 行） | 2026-11-03 |
 
+3.10 观战槽已提交（第二十七刀，三号窗口，2026-11-03）——M5 DoD「观察位」
+落地：`JoinSpectate`/`Welcome.spectator` 协议、观察位不进 slots（命令自动
+NotInMatch）、`all_ids` 全量无迷雾、`SPECTATOR_COUNT=4` 槽池、客户端
+`--spectate`。顺手修了 3.6a 在途期打穿的 `w3server/view.rs` 测试夹具
+（UnitDefinition 新战斗字段补中性值——随 3943374 的字段一起自洽）。
 3.6a 掷骰 + 减免表已落库（本窗口，2026-11-03）——w3sim 转录 ADR-0007
 原版 PRNG（`rng.rs` 双副本同规格，金标准双侧同锁）逐骰真分布 + 攻甲乘数
 表 + 护甲值公式（负甲迭代乘法）impact 结算；探针定案 **ua1t（atkType1）/

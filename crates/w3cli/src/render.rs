@@ -62,6 +62,7 @@ pub(crate) fn run(
         player,
         tick_rate: w3proto::TICK_RATE_HZ,
         hero,
+        spectator: false,
     });
 
     std::fs::create_dir_all(out)?;
@@ -129,6 +130,7 @@ pub(crate) fn watch_run(
     scale: Option<f32>,
     shot: Option<w3render::app::ShotPlan>,
     demo: bool,
+    spectate: bool,
     art_dir: Option<&Path>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let art = match art_dir {
@@ -143,6 +145,7 @@ pub(crate) fn watch_run(
             scale,
             shot,
             demo,
+            spectate,
         },
         art,
     )

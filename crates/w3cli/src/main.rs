@@ -91,6 +91,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             shot,
             shot_after,
             demo,
+            spectate,
             art,
         } => render::watch_run(
             &addr,
@@ -102,6 +103,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 path: p,
             }),
             demo,
+            spectate,
             art.as_deref(),
         ),
         Command::Serve { addr, replay_dir } => {
@@ -111,8 +113,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             addr,
             name,
             watch,
+            spectate,
             seconds,
-        } => w3game::run_headless(&addr, &name, watch, seconds),
+        } => {
+            let mode = if spectate {
+                w3game::ClientMode::Spectate
+            } else if watch {
+                w3game::ClientMode::Watch
+            } else {
+                w3game::ClientMode::Play
+            };
+            w3game::run_headless(&addr, &name, mode, seconds)
+        }
         Command::Objdata {
             game,
             map,

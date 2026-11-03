@@ -30,7 +30,7 @@ pub mod bot;
 pub mod bridge;
 pub mod terrain;
 
-pub use bot::{bot_order, run_headless};
+pub use bot::{bot_order, run_headless, ClientMode};
 pub use bridge::{NetBridge, SessionMeta};
 pub use terrain::single_lane_3v3;
 

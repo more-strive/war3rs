@@ -59,9 +59,12 @@ pub enum Command {
         /// 昵称
         #[arg(long, default_value = "w3cli")]
         name: String,
-        /// 只观战不发命令
+        /// 沉默玩家：占玩家槽但不发命令（单侧迷雾流）
         #[arg(long)]
         watch: bool,
+        /// 观察位：不占玩家槽、全量无迷雾流（与 --watch 互斥，同时给出以本旗为准）
+        #[arg(long)]
+        spectate: bool,
         /// 最长运行秒数
         #[arg(long, default_value_t = 120)]
         seconds: u64,
@@ -131,6 +134,9 @@ pub enum Command {
         /// 没有人在键盘前时用它验证"点击 → 命令 → 服务器 → 画面"整条链路
         #[arg(long)]
         demo: bool,
+        /// 以观察位加入：全量无迷雾视图、不可发命令
+        #[arg(long)]
+        spectate: bool,
         /// 游戏安装目录：从 war3.mpq 等抽单位图标做美术（缺省色块）
         #[arg(long)]
         art: Option<PathBuf>,

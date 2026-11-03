@@ -226,6 +226,10 @@ pub enum ClientMsg {
     Join { name: String },
     /// 命令批（ack_tick = 客户端已收到并据此发出本批命令的 tick）
     Commands { ack_tick: Tick, orders: Vec<Order> },
+    /// 以观察位加入：不占玩家槽、收全量无迷雾视图、不能发命令。
+    /// 独立变体而非给 Join 加旗标——老 Join 的字节布局一字不动，
+    /// 老服务端对新变体自然走 BadTag 拒绝（协议无版本协商，这是兜底）
+    JoinSpectate { name: String },
 }
 
 /// 命令被拒的**原因码**（服务器 → 客户端）。
@@ -306,8 +310,11 @@ pub enum ServerMsg {
         player: PlayerId,
         tick_rate: u32,
         /// 该玩家开局掌控的英雄（**客户端唯一能指挥的实体标识**）：
-        /// 没有它，客户端看到同一队伍的三个英雄却不知道自己是谁
+        /// 没有它，客户端看到同一队伍的三个英雄却不知道自己是谁。
+        /// 观察位恒 0（`UNKNOWN_ENTITY`）＝不指挥任何实体
         hero: EntityId,
+        /// 观察位标记：视图为全量无迷雾、命令一律被拒（NotInMatch）
+        spectator: bool,
     },
     /// 全量关键帧（开局、重连、周期重同步）
     Snapshot(Snapshot),
@@ -425,6 +432,11 @@ impl ClientMsg {
                     put_order(&mut out, o);
                 }
             }
+            ClientMsg::JoinSpectate { name } => {
+                out.put(3);
+                out.put(name.len().min(255) as u8);
+                out.extend_from_slice(name.as_bytes());
+            }
         }
         out
     }
@@ -433,12 +445,7 @@ impl ClientMsg {
         let mut c = Cur::new(data);
         match c.u8()? {
             1 => {
-                let n = c.u8()? as usize;
-                if n > 32 {
-                    return Err(ProtoError::NameTooLong(n));
-                }
-                let b = c.take(n)?;
-                let name = String::from_utf8_lossy(b).into_owned();
+                let name = read_name(&mut c)?;
                 Ok(ClientMsg::Join { name })
             }
             2 => {
@@ -457,9 +464,23 @@ impl ClientMsg {
                 }
                 Ok(ClientMsg::Commands { ack_tick, orders })
             }
+            3 => {
+                let name = read_name(&mut c)?;
+                Ok(ClientMsg::JoinSpectate { name })
+            }
             t => Err(ProtoError::BadTag(t)),
         }
     }
+}
+
+/// Join/JoinSpectate 共用的名字负载：长度 ≤32（超限报错），UTF-8 宽松解码
+fn read_name(c: &mut Cur) -> Result<String, ProtoError> {
+    let n = c.u8()? as usize;
+    if n > 32 {
+        return Err(ProtoError::NameTooLong(n));
+    }
+    let b = c.take(n)?;
+    Ok(String::from_utf8_lossy(b).into_owned())
 }
 
 fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
@@ -504,11 +525,15 @@ impl ServerMsg {
                 player,
                 tick_rate,
                 hero,
+                spectator,
             } => {
                 out.put(1);
                 out.put(*player);
                 out.put_u32(*tick_rate);
                 out.put_u32(*hero);
+                // 尾追字段：新客户端多读一字节，老客户端不认识新 Welcome 会
+                // 因长度不匹配报 Truncated——仓库内两端同版本发布，可接受
+                out.put(u8::from(*spectator));
             }
             ServerMsg::Snapshot(s) => {
                 out.put(2);
@@ -553,11 +578,23 @@ impl ServerMsg {
     pub fn decode(data: &[u8]) -> Result<Self, ProtoError> {
         let mut c = Cur::new(data);
         match c.u8()? {
-            1 => Ok(ServerMsg::Welcome {
-                player: c.u8()?,
-                tick_rate: c.u32()?,
-                hero: c.u32()?,
-            }),
+            1 => {
+                let player = c.u8()?;
+                let tick_rate = c.u32()?;
+                let hero = c.u32()?;
+                // 照 ghost 位的纪律：bool 只认 0/1，非法值拒收而不是"猜一个"
+                let spectator = match c.u8()? {
+                    0 => false,
+                    1 => true,
+                    t => return Err(ProtoError::BadTag(t)),
+                };
+                Ok(ServerMsg::Welcome {
+                    player,
+                    tick_rate,
+                    hero,
+                    spectator,
+                })
+            }
             2 => {
                 let tick = c.u32()?;
                 let entities = read_entities(&mut c)?;
@@ -904,6 +941,51 @@ mod tests {
             panic!("合法负载必须可解");
         };
         assert!(s.entities[0].ghost);
+    }
+
+    #[test]
+    fn spectator_welcome_and_join_spectate_roundtrip() {
+        // 上行：JoinSpectate 与 Join 同款名字负载，只差 tag=3
+        let m = ClientMsg::JoinSpectate {
+            name: "看戏".into(),
+        };
+        assert_eq!(ClientMsg::decode(&m.encode()).unwrap(), m);
+
+        // 下行：Welcome 尾追 spectator 一字节（tag+player+tick_rate+hero+bool = 11B）
+        let w = ServerMsg::Welcome {
+            player: 6,
+            tick_rate: 20,
+            hero: 0, // 观察位哨兵：不指挥任何实体
+            spectator: true,
+        };
+        assert_eq!(w.encode().len(), 11);
+        assert_eq!(ServerMsg::decode(&w.encode()).unwrap(), w);
+        let w = ServerMsg::Welcome {
+            player: 0,
+            tick_rate: 20,
+            hero: 3,
+            spectator: false,
+        };
+        assert_eq!(ServerMsg::decode(&w.encode()).unwrap(), w);
+
+        // 手工拼 Welcome：spectator = 2（照 ghost 位纪律，非法取值拒收）
+        let mut buf = vec![1u8]; // tag = Welcome
+        buf.push(6); // player
+        buf.extend_from_slice(&20u32.to_le_bytes()); // tick_rate
+        buf.extend_from_slice(&0u32.to_le_bytes()); // hero
+        buf.push(2); // spectator = 2：非法取值
+        assert!(matches!(
+            ServerMsg::decode(&buf),
+            Err(ProtoError::BadTag(2))
+        ));
+        buf[10] = 1;
+        let ServerMsg::Welcome {
+            hero, spectator, ..
+        } = ServerMsg::decode(&buf).unwrap() else {
+            panic!("合法负载必须可解");
+        };
+        assert!(spectator);
+        assert_eq!(hero, 0);
     }
 
     #[test]

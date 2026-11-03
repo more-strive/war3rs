@@ -19,8 +19,11 @@ use crate::OUTBOX_DEPTH;
 pub struct Client {
     pub player: PlayerId,
     pub tick_rate: u32,
-    /// 自己开局掌控的英雄（服务器在 Welcome 里告知，客户端据此发命令）
+    /// 自己开局掌控的英雄（服务器在 Welcome 里告知，客户端据此发命令）。
+    /// 观察位恒 0（不指挥任何实体）——配 [`Client::spectator`] 判定
     pub hero: EntityId,
+    /// 观察位：收全量无迷雾视图、命令一律被拒（NotInMatch）
+    pub spectator: bool,
     rx: mpsc::Receiver<ServerMsg>,
     tx: mpsc::Sender<Vec<u8>>,
 }
@@ -28,23 +31,43 @@ pub struct Client {
 impl Client {
     /// 连接并完成 Join 握手（首帧必须是 Welcome）
     pub async fn connect(addr: &str, name: &str) -> IoResult<Self> {
+        Self::connect_with(
+            addr,
+            ClientMsg::Join {
+                name: name.to_string(),
+            },
+        )
+        .await
+    }
+
+    /// 以观察位连接：不占玩家槽、收全量无迷雾视图、不能发命令
+    pub async fn connect_spectate(addr: &str, name: &str) -> IoResult<Self> {
+        Self::connect_with(
+            addr,
+            ClientMsg::JoinSpectate {
+                name: name.to_string(),
+            },
+        )
+        .await
+    }
+
+    /// 连接并完成握手（首帧必须是 Welcome）；玩家与观察位共用
+    async fn connect_with(addr: &str, join: ClientMsg) -> IoResult<Self> {
         let stream = TcpStream::connect(addr).await?;
         stream.set_nodelay(true)?;
         let (mut rd, mut wr) = stream.into_split();
 
-        let join = ClientMsg::Join {
-            name: name.to_string(),
-        };
         write_frame(&mut wr, &join.encode()).await?;
 
         let mut buf = Vec::new();
         let n = read_frame(&mut rd, &mut buf).await?;
-        let (player, tick_rate, hero) = match ServerMsg::decode(&buf[..n]) {
+        let (player, tick_rate, hero, spectator) = match ServerMsg::decode(&buf[..n]) {
             Ok(ServerMsg::Welcome {
                 player,
                 tick_rate,
                 hero,
-            }) => (player, tick_rate, hero),
+                spectator,
+            }) => (player, tick_rate, hero, spectator),
             other => {
                 return Err(IoError::new(
                     ErrorKind::InvalidData,
@@ -86,6 +109,7 @@ impl Client {
             player,
             tick_rate,
             hero,
+            spectator,
             rx: msg_rx,
             tx: out_tx,
         })

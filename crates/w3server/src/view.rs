@@ -95,6 +95,17 @@ pub(crate) fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
     vis
 }
 
+/// 观察位口径：全部存活实体（无视阵营、视野与隐身——观察无对抗性，
+/// 服务器直接发全量）。存活过滤与 [`visible_ids`] 同口径
+pub(crate) fn all_ids(world: &World) -> BTreeSet<EntityId> {
+    world
+        .entities
+        .iter()
+        .filter(|e| e.is_alive())
+        .map(|e| e.id)
+        .collect()
+}
+
 /// 下发口径：实见实体（`ghost=false`）∪ 隐藏建筑的冻结残影（`ghost=true`）。
 ///
 /// 台账里"当前不可见"的条目就是残影；同 id 永远以实见优先（实见先入表，
@@ -230,6 +241,12 @@ mod tests {
             initial_mana: 0.0,
             damage_max: 0,
             night_vision: 50.0,
+            // 3.6a（在途）新增的战斗字段：本夹具只测视野/血量投影，取中性值
+            // ——无骰 = 平伤；普通攻击/无甲 = 该字段落地前的旧行为
+            damage_dice: 0,
+            damage_sides: 0,
+            attack_type: w3sim::AttackType::Normal,
+            armor_type: w3sim::ArmorType::Unarmored,
         };
         let mut world = World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
         let own = world.spawn_defined_script(0, 100.0, 100.0, definition);

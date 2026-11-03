@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use w3game::NetBridge;
 use w3net::{Server, Stats};
-use w3proto::{ClientView, Order, ServerMsg};
+use w3proto::{ClientView, EntityKind, Order, ServerMsg};
 
 async fn start(tick_ms: u64) -> (String, Arc<Stats>, tokio::task::JoinHandle<()>) {
     let srv = Server::bind_tuned("127.0.0.1:0", tick_ms, 1).await.unwrap();
@@ -37,6 +37,7 @@ async fn bridge_handshake_relays_welcome_and_snapshot() {
     let bridge = NetBridge::connect(&addr, "壳").expect("握手应成功");
     assert!(bridge.meta.player < 6, "槽位由服务器分配（0..=5）");
     assert_eq!(bridge.meta.tick_rate, w3proto::TICK_RATE_HZ);
+    let hero = bridge.meta.hero.expect("玩家桥应有英雄");
 
     let mut view = ClientView::new();
     let mut got_snapshot = false;
@@ -47,7 +48,7 @@ async fn bridge_handshake_relays_welcome_and_snapshot() {
             }
             ServerMsg::Snapshot(s) => {
                 assert!(
-                    s.entities.iter().any(|e| e.id == bridge.meta.hero),
+                    s.entities.iter().any(|e| e.id == hero),
                     "自己的英雄必须在自己视野里"
                 );
                 view.apply(&ServerMsg::Snapshot(s));
@@ -70,6 +71,7 @@ async fn bridge_handshake_relays_welcome_and_snapshot() {
 async fn bridge_orders_reach_server_and_move_the_hero() {
     let (addr, stats, h) = start(5).await;
     let bridge = NetBridge::connect(&addr, "壳").expect("握手应成功");
+    let hero = bridge.meta.hero.expect("玩家桥应有英雄");
 
     // 等关键帧：拿到英雄当前位置，也让桥线程记录到 ack
     let mut view = ClientView::new();
@@ -79,7 +81,7 @@ async fn bridge_orders_reach_server_and_move_the_hero() {
             hero_x = Some(
                 s.entities
                     .iter()
-                    .find(|e| e.id == bridge.meta.hero)
+                    .find(|e| e.id == hero)
                     .expect("关键帧里应有自己的英雄")
                     .x,
             );
@@ -92,7 +94,7 @@ async fn bridge_orders_reach_server_and_move_the_hero() {
     bridge
         .orders
         .send(vec![Order::Move {
-            unit: bridge.meta.hero,
+            unit: hero,
             x: 300,
             y: 1024,
         }])
@@ -104,7 +106,7 @@ async fn bridge_orders_reach_server_and_move_the_hero() {
         match bridge.frames.try_recv() {
             Ok(msg) => {
                 view.apply(&msg);
-                if let Some(e) = view.entities.get(&bridge.meta.hero) {
+                if let Some(e) = view.entities.get(&hero) {
                     if e.x != x0 {
                         moved = true;
                         break;
@@ -135,4 +137,33 @@ async fn connect_failure_is_reported() {
         err.to_string().contains("先起服务器"),
         "错误应指路（先起服务器），实际：{err}"
     );
+}
+
+/// 观察位桥：握手 meta 无英雄、id 在玩家槽之外；快照是全量口径（双方古树都在）
+#[tokio::test(flavor = "multi_thread")]
+async fn spectator_bridge_sees_both_sides() {
+    let (addr, _stats, h) = start(5).await;
+    let bridge = NetBridge::connect_spectate(&addr, "看戏").expect("观察位握手应成功");
+    assert_eq!(bridge.meta.hero, None, "观察位没有英雄");
+    assert!(bridge.meta.player >= 6, "观察位 id 在玩家槽之外");
+
+    let mut view = ClientView::new();
+    let mut got_both = false;
+    for _ in 0..32 {
+        if let ServerMsg::Snapshot(s) = frame(&bridge) {
+            let ancient = |team: u8| {
+                s.entities
+                    .iter()
+                    .any(|e| e.kind == EntityKind::Ancient && e.team == team)
+            };
+            if ancient(0) && ancient(1) {
+                view.apply(&ServerMsg::Snapshot(s));
+                got_both = true;
+                break;
+            }
+        }
+    }
+    assert!(got_both, "观察位应同时看见双方古树");
+    drop(bridge);
+    h.abort();
 }

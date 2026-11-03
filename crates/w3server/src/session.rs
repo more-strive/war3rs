@@ -13,11 +13,11 @@ use w3proto::{
 };
 use w3sim::{ApplyError, Kind, Order as SimOrder, World};
 
-use crate::view::{compose_view, filter_events, update_last_seen, visible_ids};
+use crate::view::{all_ids, compose_view, filter_events, update_last_seen, visible_ids};
 use crate::wire::{order_to_wire, Reject};
 use crate::{
     APPLY_ERROR_KEEP, HASH_CHECKPOINT_EVERY, KEYFRAME_INTERVAL, MAX_ORDERS_PER_TICK,
-    MAX_QUEUED_FRAMES, MAX_RECORDED_ORDERS,
+    MAX_QUEUED_FRAMES, MAX_RECORDED_ORDERS, UNKNOWN_ENTITY,
 };
 
 /// 一条已生效的命令（录像单元：`seq` 保留下来，便于对照原对局的定序）
@@ -41,6 +41,9 @@ pub struct Slot {
 pub struct Match {
     world: World,
     pub slots: Vec<Slot>,
+    /// 观察位连接（**不进 `slots`**：无所有权、不进录像、bots 不代打；
+    /// 视图走全量无迷雾口径，命令一律 `NotInMatch`）。id 由传输层从观察槽池分配
+    observers: BTreeSet<PlayerId>,
     outbox: BTreeMap<PlayerId, Vec<ServerMsg>>,
     /// 自有录像：命令流（生效序）。`replay()` 可读，[`Match::replay_doc`] 导出成文件格式
     replay: Vec<RecordedOrder>,
@@ -102,12 +105,14 @@ impl Match {
                     player: s.player,
                     tick_rate: TICK_RATE_HZ,
                     hero: s.hero,
+                    spectator: false,
                 }],
             );
         }
         let mut m = Self {
             world,
             slots,
+            observers: BTreeSet::new(),
             outbox,
             replay: Vec::new(),
             replay_truncated: false,
@@ -343,17 +348,35 @@ impl Match {
         self.needs_keyframe.insert(player, true);
     }
 
+    /// 该连接身份对应的 Welcome：玩家槽 → 指挥英雄；观察位 → hero 0 哨兵；
+    /// 两者都不是（传输层分配的 id 不该出现这种）→ None
+    fn welcome_for(&self, player: PlayerId) -> Option<ServerMsg> {
+        if let Some(hero) = self.slot_of(player).map(|s| s.hero) {
+            return Some(ServerMsg::Welcome {
+                player,
+                tick_rate: TICK_RATE_HZ,
+                hero,
+                spectator: false,
+            });
+        }
+        if self.observers.contains(&player) {
+            return Some(ServerMsg::Welcome {
+                player,
+                tick_rate: TICK_RATE_HZ,
+                hero: UNKNOWN_ENTITY, // 观察位不指挥任何实体
+                spectator: true,
+            });
+        }
+        None
+    }
+
     /// 清空该玩家待发积压并重新下发 Welcome。
     /// 新连接（或未来重连）时用：占位期间攒下的旧快照对新人毫无意义。
     pub fn reset_outbox(&mut self, player: PlayerId) {
-        if let Some(hero) = self.slot_of(player).map(|s| s.hero) {
+        if let Some(w) = self.welcome_for(player) {
             if let Some(q) = self.outbox.get_mut(&player) {
                 q.clear();
-                q.push(ServerMsg::Welcome {
-                    player,
-                    tick_rate: TICK_RATE_HZ,
-                    hero,
-                });
+                q.push(w);
             }
         }
         self.dropped.remove(&player);
@@ -363,6 +386,19 @@ impl Match {
         // 新连接的命令流从 seq 1 重新开始：不清零会把重连者的首批命令全判为过期
         self.last_seq.remove(&player);
         self.pending.retain(|(p, _), _| *p != player);
+    }
+
+    /// 观察位入局（新连接或重连）：建 outbox 条目（`drain`/`deliver` 都按它寻址）、
+    /// 发观察位 Welcome、强制下一帧关键帧。id 必须避开玩家槽——传输层从观察槽池
+    /// （SLOT_COUNT 之外）分配，这里只做 debug 防呆
+    pub fn join_observer(&mut self, player: PlayerId) {
+        debug_assert!(
+            self.slot_of(player).is_none(),
+            "观察位 id 不得与玩家槽重叠：{player}"
+        );
+        self.observers.insert(player);
+        self.outbox.entry(player).or_default();
+        self.reset_outbox(player);
     }
 
     /// 推进一个 tick：**命令生效 → 模拟 → 按玩家 diff → 入队**（终局补发 GameOver）
@@ -439,84 +475,98 @@ impl Match {
             .collect();
         let tick = self.world.tick;
         for (player, t) in roster {
-            let cur = &entities_of[t];
-            let evs = &events_of[t];
-            let keyframe = self
-                .needs_keyframe
-                .get(&player)
-                .copied()
-                .unwrap_or(true)
-                // 错峰：按玩家 id 偏移关键帧相位，避免 6 个玩家每 5 s 同时收全量
-                // 形成周期性突发（总量不变，峰值带宽降到 1/6）
-                || (tick + player as Tick).is_multiple_of(KEYFRAME_INTERVAL);
-
-            if keyframe {
-                self.needs_keyframe.insert(player, false);
-                self.sent.insert(player, cur.clone());
-                self.push_bounded(
-                    player,
-                    ServerMsg::Snapshot(Snapshot {
-                        tick,
-                        entities: cur.values().copied().collect(),
-                        events: evs.clone(),
-                    }),
-                );
-                continue;
-            }
-
-            let Some(prev) = self.sent.get(&player) else {
-                // 无基线（不该发生：reset/首帧都强制关键帧）——保守起见当关键帧处理
-                self.needs_keyframe.insert(player, false);
-                self.sent.insert(player, cur.clone());
-                self.push_bounded(
-                    player,
-                    ServerMsg::Snapshot(Snapshot {
-                        tick,
-                        entities: cur.values().copied().collect(),
-                        events: evs.clone(),
-                    }),
-                );
-                continue;
-            };
-
-            let removed: Vec<EntityId> = prev
-                .keys()
-                .filter(|id| !cur.contains_key(id))
-                .copied()
-                .collect();
-            let upsert: Vec<EntityState> = cur
-                .values()
-                .filter(|st| prev.get(&st.id) != Some(st))
-                .copied()
-                .collect();
-
-            if removed.is_empty() && upsert.is_empty() && evs.is_empty() {
-                continue; // 静止 tick：不发包（带宽治理的主要来源）
-            }
-            self.sent.insert(player, cur.clone());
-            self.push_bounded(
-                player,
-                ServerMsg::Delta(Delta {
-                    tick,
-                    removed,
-                    upsert,
-                    events: evs.clone(),
-                }),
-            );
+            self.send_view(player, &entities_of[t], &events_of[t], tick);
         }
+
+        // —— 观察位：全量无迷雾口径（实况全集；不维护残影台账——
+        //    全量视图下"最后所见"无从谈起，隐身单位也直接可见）——
+        if !self.observers.is_empty() {
+            let all = all_ids(&self.world);
+            let obs_entities = compose_view(&self.world, &all, &BTreeMap::new());
+            let obs_events = filter_events(&events, &all);
+            for player in self.observers.clone() {
+                self.send_view(player, &obs_entities, &obs_events, tick);
+            }
+        }
+
         if let Some(winner) = self.world.winner {
             // 终局快照：录像的收尾（胜者 + 终局哈希，二者都用于回放的最终断言）
             if self.recorded_end.is_none() {
                 self.recorded_end = Some((self.world.tick, Some(winner), self.world.hash()));
             }
-            for s in &self.slots {
+            for p in self
+                .slots
+                .iter()
+                .map(|s| &s.player)
+                .chain(self.observers.iter())
+            {
                 self.outbox
-                    .get_mut(&s.player)
-                    .expect("槽位建表时已插入")
+                    .get_mut(p)
+                    .expect("槽位/观察位建表时已插入")
                     .push(ServerMsg::GameOver { winner });
             }
             self.game_over_sent = true;
         }
+    }
+
+    /// 单连接下发（玩家与观察位共用，口径由调用方给定）：
+    /// 错峰关键帧或增量 diff；完全没变化且无事件时一个字节都不发
+    fn send_view(
+        &mut self,
+        player: PlayerId,
+        cur: &BTreeMap<EntityId, EntityState>,
+        evs: &[GameEvent],
+        tick: Tick,
+    ) {
+        let keyframe = self
+            .needs_keyframe
+            .get(&player)
+            .copied()
+            .unwrap_or(true)
+            // 错峰：按连接 id 偏移关键帧相位，避免所有连接每 5 s 同时收全量
+            // 形成周期性突发（总量不变，峰值带宽摊薄）
+            || (tick + player as Tick).is_multiple_of(KEYFRAME_INTERVAL);
+
+        if keyframe || !self.sent.contains_key(&player) {
+            // 无基线（不该发生：reset/首帧都强制关键帧）——保守起见当关键帧处理
+            self.needs_keyframe.insert(player, false);
+            self.sent.insert(player, cur.clone());
+            self.push_bounded(
+                player,
+                ServerMsg::Snapshot(Snapshot {
+                    tick,
+                    entities: cur.values().copied().collect(),
+                    events: evs.to_vec(),
+                }),
+            );
+            return;
+        }
+
+        let prev = self.sent.get(&player).expect("上面已确认有基线");
+        let removed: Vec<EntityId> = prev
+            .keys()
+            .filter(|id| !cur.contains_key(id))
+            .copied()
+            .collect();
+        let upsert: Vec<EntityState> = cur
+            .values()
+            .filter(|st| prev.get(&st.id) != Some(st))
+            .copied()
+            .collect();
+
+        if removed.is_empty() && upsert.is_empty() && evs.is_empty() {
+            return; // 静止 tick：不发包（带宽治理的主要来源）
+        }
+        self.sent.insert(player, cur.clone());
+        self.push_bounded(
+            player,
+            ServerMsg::Delta(Delta {
+                tick,
+                removed,
+                upsert,
+                events: evs.to_vec(),
+            }),
+        );
     }
 
     /// 入队，并把该玩家的帧数压回上限（丢最旧；Welcome/GameOver 永不丢）。

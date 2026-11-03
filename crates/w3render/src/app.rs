@@ -34,9 +34,11 @@ pub struct WatchConfig {
     pub title: String,
     /// 初始缩放（缺省用 [`Camera::DEFAULT_SCALE`]）
     pub scale: Option<f32>,
-    /// 自己是谁（HUD 显示用；也让相机知道该跟谁）
-    pub player: PlayerId,
-    pub hero: EntityId,
+    /// 自己是谁（HUD 显示用）。观察位传 None——HUD 落到现成的 "spectator" 分支
+    pub player: Option<PlayerId>,
+    /// 自己的英雄（相机跟随/开局选中/输入拦截的锚点）。观察位传 None：
+    /// 下游全部已是 Option 路径（无金描边、无开局选中、不发命令）
+    pub hero: Option<EntityId>,
     pub tick_rate: u32,
     /// 无人值守验收：开窗 `at` 秒后截图到 `path`，随即退出。
     ///
@@ -208,10 +210,11 @@ pub fn run(
     for (kind, team, tex) in art {
         renderer.set_art(kind, team, tex);
     }
-    renderer.hero = Some(cfg.hero);
-    renderer.me = Some(cfg.player);
+    renderer.hero = cfg.hero;
+    renderer.me = cfg.player;
     // 一进游戏就选中自己的英雄：这是 RTS 惯例，也让 HUD 第二行一开就有内容
-    renderer.selection = Some(cfg.hero);
+    // （观察位没有英雄，开局无选中——HUD 相应段留空，不炸）
+    renderer.selection = cfg.hero;
     if let Some(s) = cfg.scale {
         renderer.camera.scale = s.clamp(Camera::MIN_SCALE, Camera::MAX_SCALE);
     }
