@@ -244,3 +244,26 @@ endfunction",
     assert!(bool(&it, "down_ok"));
     assert_eq!(int(&it, "sp0"), 0);
 }
+
+/// 大整数参数往返（第三十二刀批量修回归锁）：as_num() 经 f32 在 2^24
+/// 之上吞低位——SetHeroXP(16777217) 必须原样读回（坏写法会得 16777216）
+#[test]
+fn large_int_params_survive() {
+    let it = load(
+        "
+globals
+unit h = null
+integer xp_big = -1
+integer str_big = -1
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call SetHeroXP(h, 16777217, false)
+    set xp_big = GetHeroXP(h)
+    call SetHeroStr(h, 16777216, true)
+    set str_big = GetHeroStr(h, true)
+endfunction",
+    );
+    assert_eq!(int(&it, "xp_big"), 16777217, "XP 大值不经 f32");
+    assert_eq!(int(&it, "str_big"), 16777216, "属性大值原样");
+}

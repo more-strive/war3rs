@@ -93,7 +93,10 @@ function main takes nothing returns nothing
 endfunction",
     );
     assert_eq!(int(&it, "count0"), 0, "裸建零条目");
-    assert!(!bool(&it, "shown0"), "裸建不显示（CreateLeaderboardBJ 显式 Display 实证）");
+    assert!(
+        !bool(&it, "shown0"),
+        "裸建不显示（CreateLeaderboardBJ 显式 Display 实证）"
+    );
     assert!(bool(&it, "shown1"));
     assert_eq!(string(&it, "label"), "Kills", "Clear 只清条目，标题保留");
     assert_eq!(int(&it, "count3"), 3);
@@ -221,4 +224,26 @@ endfunction",
     assert!(bool(&it, "bound"));
     assert!(bool(&it, "unbound"), "绑 null = 解绑（假设档）");
     assert!(bool(&it, "freed_on_destroy"), "销毁连坐解绑（假设档）");
+}
+
+/// 大整数条目值可分辨（第三十二刀批量修回归锁）：相邻大值 16777216 与
+/// 16777217 降序后必须 p1 居首——坏写法把 16777217 吞成 16777216 → 并列
+/// → 稳定序保 p0 在前 → 此锁即红
+#[test]
+fn large_value_sort_discriminates() {
+    let it = load(
+        "
+globals
+leaderboard lb = null
+integer idx_p1 = -99
+endglobals
+function main takes nothing returns nothing
+    set lb = CreateLeaderboard()
+    call LeaderboardAddItem(lb, \"a\", 16777216, Player(0))
+    call LeaderboardAddItem(lb, \"b\", 16777217, Player(1))
+    call LeaderboardSortItemsByValue(lb, false)
+    set idx_p1 = LeaderboardGetPlayerIndex(lb, Player(1))
+endfunction",
+    );
+    assert_eq!(int(&it, "idx_p1"), 0, "16777217 > 16777216：p1 居首");
 }

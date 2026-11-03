@@ -188,7 +188,12 @@ pub(crate) fn native(
     _line: u32,
 ) -> Option<Result<Value, ExecError>> {
     let handle = |i: usize| args.get(i).and_then(Value::as_handle);
-    let int = |i: usize| args.get(i).map_or(0, |v| v.as_num() as i32);
+    // 整参直取 Value::Int——as_num() 经 f32 会吞大整数低位（SetPlayer-
+    // AbilityAvailable 的 fourcc 能力码是实害点；第三十二刀批量修正）
+    let int = |i: usize| match args.get(i) {
+        Some(Value::Int(v)) => *v,
+        _ => 0,
+    };
     let r = |v: Value| Some(Ok(v));
     match name {
         // —— Convert 族（memo：同码同柄，getter 回常量本体）——

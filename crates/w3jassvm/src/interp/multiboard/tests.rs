@@ -382,3 +382,22 @@ endfunction",
     let i2 = handle_global(&it, "i2");
     assert!(it.multiboard.item_cells.contains_key(&i2.0));
 }
+
+/// 大整数行列计数往返（第三十二刀批量修回归锁）：as_num() 经 f32 在
+/// 2^24 之上吞低位——SetRowCount(16777217) 必须原样读回
+#[test]
+fn large_row_count_survives() {
+    let it = load(
+        "
+globals
+multiboard mb = null
+integer rows = -1
+endglobals
+function main takes nothing returns nothing
+    set mb = CreateMultiboard()
+    call MultiboardSetRowCount(mb, 16777217)
+    set rows = MultiboardGetRowCount(mb)
+endfunction",
+    );
+    assert_eq!(it.global("rows"), Some(&Value::Int(16777217)), "大计数不经 f32");
+}

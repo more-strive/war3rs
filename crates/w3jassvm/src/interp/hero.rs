@@ -114,7 +114,12 @@ pub(crate) fn native(
     _line: u32,
 ) -> Option<Result<Value, ExecError>> {
     let handle = |i: usize| args.get(i).and_then(Value::as_handle);
-    let int = |i: usize| args.get(i).map_or(0.0, Value::as_num) as i32;
+    // 整参直取 Value::Int——as_num() 经 f32 会吞大整数低位（第三十二刀
+    // 在 item 域抓到同款，全域批量修正）
+    let int = |i: usize| match args.get(i) {
+        Some(Value::Int(v)) => *v,
+        _ => 0,
+    };
     let flag = |i: usize| args.get(i).is_some_and(Value::as_bool);
     let r = |v: Value| Some(Ok(v));
     match name {

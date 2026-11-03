@@ -323,3 +323,20 @@ endfunction";
         "同视点同种子 → 逐值相同"
     );
 }
+
+/// 大整数状态值往返（第三十二刀批量修回归锁）：as_num() 经 f32 在 2^24
+/// 之上吞低位——SetPlayerState 金币大值必须原样读回（能力码 fourcc 同害）
+#[test]
+fn large_state_value_survives() {
+    let it = load(
+        "
+globals
+integer gold = -1
+endglobals
+function main takes nothing returns nothing
+    call SetPlayerState(Player(0), ConvertPlayerState(1), 16777217)
+    set gold = GetPlayerState(Player(0), ConvertPlayerState(1))
+endfunction",
+    );
+    assert_eq!(int(&it, "gold"), 16777217, "状态大值不经 f32");
+}
