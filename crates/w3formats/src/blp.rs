@@ -191,7 +191,7 @@ impl<'a> Blp<'a> {
     }
 
     /// 按段走完整 JPEG 找第一个 SOF，返回分量数；走不通（熵流/截断）返回 None。
-    /// 4 分量 = CMYK/YCCK，解码前需要显式请求 RGB 输出（见 [`Self::decode_jpeg`]）
+    /// 4 分量 = B/G/R/A 原始平面（见 [`Self::decode_jpeg`]）
     fn jpeg_sof_components(jpeg: &[u8]) -> Option<u8> {
         let mut p = 2; // 跳过 SOI
         while p + 4 <= jpeg.len() {
@@ -231,36 +231,24 @@ impl<'a> Blp<'a> {
             .windows(2)
             .rposition(|w| w == [0xff, 0xd9])
             .ok_or_else(|| FormatError::Invalid("JPEG 变体内找不到 EOI".into()))?;
-        let mut jpeg_len = eoi + 2;
+        let jpeg_len = eoi + 2;
         let (w, h) = self.mip_dim(mip);
         let alpha_src = raw
             .get(jpeg_len - shared.len()..)
             .filter(|rest| rest.len() >= (w * h) as usize)
             .map(|rest| &rest[..(w * h) as usize]);
 
-        // 4 分量 JPEG（TFT 地形贴图全是）：暴雪用 Photoshop 编码 YCCK 后
-        // 打进 BLP，APP14 标记被剥掉——zune 对无标记 4 分量默认猜 CMYK，
-        // 整盘错解（暗部压成死黑、部分通道归零；GDI+/libjpeg 默认猜 YCCK
-        // 则解码正确）。补一个 transform=2 的 APP14 让 zune 走对路径
+        // 4 分量 JPEG（TFT 地形贴图全是）：四个平面就是贴图的 B/G/R/A 原始
+        // 通道，**不做任何色彩变换**。证据链：实测 SOF 分量 ID 1..4、全部
+        // 1x1 采样、共享表区无 APP14 Adobe 标记（任何标准解码器都无从判断
+        // 色彩空间，只能瞎猜——猜 CMYK 走油墨模型 = 暗部死黑，猜 YCCK 做
+        // 反变换 = 品红错色，即此前两次失败的来源）；社区参考实现
+        // BLPConverter 用 libjpeg 的 JPEG_CMYK 原样吐平面并按存储序
+        // [0]→B [1]→G [2]→R [3]→A 重排。zune 的等价物 = 请求 CMYK 输出。
         let four_comp = Self::jpeg_sof_components(&jpeg[..jpeg_len]) == Some(4);
-        if four_comp
-            && !jpeg[..jpeg_len]
-                .windows(4)
-                .any(|w| w == [0xff, 0xee, 0, 14])
-        {
-            let mut with_marker = Vec::with_capacity(jpeg_len + 16);
-            with_marker.extend_from_slice(&jpeg[..2]); // SOI
-                                                       // FF EE | len=14 | "Adobe" | ver | flags×2 | transform=2(YCCK)
-            with_marker.extend_from_slice(&[
-                0xff, 0xee, 0, 14, b'A', b'd', b'o', b'b', b'e', 0, 1, 0, 0, 0, 0, 2,
-            ]);
-            with_marker.extend_from_slice(&jpeg[2..jpeg_len]);
-            jpeg = with_marker;
-            jpeg_len += 16;
-        }
         let mut dec = if four_comp {
             use zune_jpeg::zune_core::{colorspace::ColorSpace, options::DecoderOptions};
-            let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGB);
+            let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::CMYK);
             zune_jpeg::JpegDecoder::new_with_options(&jpeg[..jpeg_len], opts)
         } else {
             zune_jpeg::JpegDecoder::new(&jpeg[..jpeg_len])
@@ -269,14 +257,23 @@ impl<'a> Blp<'a> {
             .decode()
             .map_err(|e| FormatError::Invalid(format!("JPEG 解码失败：{e:?}")))?;
         let bpp = match pixels.len() / (w * h) as usize {
-            3 => 3, // RGB（按钮图标、皮肤贴图的常态；CMYK/YCCK 转 RGB 后同为 3）
-            1 => 1, // 灰度
+            3 => 3,              // RGB（按钮图标、皮肤贴图的常态）
+            1 => 1,              // 灰度
+            4 if four_comp => 4, // B/G/R/A 原始平面
             other => {
                 return Err(FormatError::Invalid(format!(
-                    "JPEG 输出每像素 {other} 字节，无法解释（4 分量应已转 RGB）"
+                    "JPEG 输出每像素 {other} 字节，无法解释"
                 )))
             }
         };
+        // 第四平面恒定（制作工具常把它整面填 0x00 或 0xFF，两者都表示
+        // "从没写过 alpha"）→ 视为不透明；真正有变化的才当 alpha 用
+        let alpha_flat = bpp == 4
+            && pixels
+                .as_chunks::<4>()
+                .0
+                .first()
+                .is_some_and(|p| pixels.as_chunks::<4>().0.iter().all(|q| q[3] == p[3]));
         let mut tex = Texture::new(w, h);
         for (px, (src, out)) in pixels
             .chunks_exact(bpp)
@@ -284,10 +281,24 @@ impl<'a> Blp<'a> {
             .enumerate()
         {
             match bpp {
-                1 => out[..3].copy_from_slice(&[src[0]; 3]), // 灰度复制三通道
-                _ => out[..3].copy_from_slice(&src[..3]),
+                1 => {
+                    out[..3].copy_from_slice(&[src[0]; 3]); // 灰度复制三通道
+                    out[3] = 255;
+                }
+                3 => {
+                    out[..3].copy_from_slice(&src[..3]);
+                    out[3] = 255;
+                }
+                _ => {
+                    out[0] = src[2]; // R ← 第 3 平面
+                    out[1] = src[1]; // G ← 第 2 平面
+                    out[2] = src[0]; // B ← 第 1 平面
+                    out[3] = if alpha_flat { 255 } else { src[3] };
+                }
             }
-            out[3] = alpha_src.map_or(255, |a| a[px]);
+            if let Some(a) = alpha_src {
+                out[3] = a[px]; // mip 尾部逐像素 alpha 优先于平面
+            }
         }
         Ok(tex)
     }

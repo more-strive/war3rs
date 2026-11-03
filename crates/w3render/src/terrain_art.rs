@@ -4,9 +4,22 @@
 //!
 //! 地形贴图不是"一张图 = 一种地表"：每个 BLP 是**变体库**——
 //! 256×256 的页由 4×4 个 64×64 变体块拼成（砖块贴图上砖缝就是尺子），
-//! 512×256 是两页横拼，共 8×4=32 块，恰好对上 tilepoint 的
-//! `ground_variation` 0..=31。每个地图地块（128 世界单位）整块显示
-//! 其中一个 64×64 变体，变体号取自地块西南角 tilepoint。
+//! 512×256 是两页横拼，共 8×4=32 块。每个地图地块（128 世界单位）
+//! 整块显示其中一个 64×64 变体，变体号取自地块西南角 tilepoint 的
+//! 5 位 `ground_variation` 字段。
+//!
+//! # 变体号 → 块：引擎真实映射（非取模！）
+//!
+//! 5 位变体号**不是**块的下标。引擎行为逆自 HiveWE（`terrain.ixx`
+//! `get_tile_variation` + `ground_texture.ixx` 切层，见 [`TexPage::block_origin`]）：
+//!
+//! | 页型 | 变体 v | 显示的块 |
+//! |------|--------|----------|
+//! | 扩展页 512×256 | 0..=15 | 右半页第 v 块（层 16+v） |
+//! | 扩展页 512×256 | 16 | 左半页第 15 块（右下角） |
+//! | 扩展页 512×256 | 17..=31 | 左半页第 0 块 |
+//! | 普通页 256² | 0 | 第 0 块 |
+//! | 普通页 256² | 1..=31 | 第 15 块（右下角） |
 //!
 //! # 缺图回退
 //!
@@ -36,17 +49,42 @@ struct TexPage {
 }
 
 impl TexPage {
+    /// 变体号 → 引擎层号。逆自 HiveWE `terrain.ixx` `get_tile_variation`
+    /// （从游戏引擎逆向得到的编辑器，且其着色器直接拿该值当采样层数组下标）：
+    ///
+    /// - 扩展页（宽 == 高×2，即 512×256）：v≤15 → 层 16+v（右半页）；
+    ///   v=16 → 层 15；v≥17 → 层 0
+    /// - 普通页：v=0 → 层 0，v≠0 → 层 15（右下角块）
+    fn engine_layer(variation: u8, extended: bool) -> u8 {
+        if extended {
+            match variation {
+                0..=15 => 16 + variation,
+                16 => 15,
+                _ => 0,
+            }
+        } else if variation == 0 {
+            0
+        } else {
+            15
+        }
+    }
+
     /// 变体块在页内的左上角像素坐标。
     ///
-    /// 变体按"从左到右、从上到下"线性排列（256² 页 = 16 个，512×256 = 32 个）；
-    /// 超出库容的变体号取模回绕。**这是假设不是实证**：引擎对 5 位变体号
-    /// 引用 16 块页时的行为没有查到规范，也可能是钳制——即便猜错，
-    /// 后果只是选错变体块（同类型换块材质），类型与布局仍然正确
+    /// 层号 → 块坐标按引擎切层（HiveWE `ground_texture.ixx`）：**左右两半
+    /// 各自是 4 块宽的行主序**，层 16..31 落在右半页——不是全页 8 列的
+    /// 行主序线性号，两者只在右半页首行重合，混用会选错块。
+    /// 块坐标对页尺寸做钳制，畸形页最多选错块，不会越界
     fn block_origin(&self, variation: u8) -> (u32, u32) {
         let cols = (self.w / BLOCK_PX).max(1);
         let rows = (self.h / BLOCK_PX).max(1);
-        let v = (variation as u32) % (cols * rows);
-        (v % cols * BLOCK_PX, v / cols * BLOCK_PX)
+        let extended = cols == rows * 2; // HiveWE：extended ⇔ 宽 == 高×2
+        let layer = Self::engine_layer(variation, extended) as u32;
+        let half = if extended { 4 } else { cols };
+        let l = layer % 16;
+        let col = l % half + (layer / 16) * half;
+        let row = l / half;
+        (col.min(cols - 1) * BLOCK_PX, row.min(rows - 1) * BLOCK_PX)
     }
 
     /// 预缩放：把 `variation` 指向的 64×64 块箱式滤波成 `out`（ppt×ppt）。
@@ -253,17 +291,35 @@ mod tests {
         TexPage { w, h, rgba }
     }
 
+    /// 引擎映射（HiveWE get_tile_variation）逐分支断言
     #[test]
-    fn block_origin_linear_layout() {
-        let p = page_with_blocks(4, 4); // 256²，16 变体
+    fn block_origin_engine_mapping() {
+        // 普通页（4×4）：v=0 → 块 0；其余一律块 15（右下角）
+        let p = page_with_blocks(4, 4);
         assert_eq!(p.block_origin(0), (0, 0));
-        assert_eq!(p.block_origin(5), (64, 64)); // col 1, row 1
-        assert_eq!(p.block_origin(15), (192, 192));
-        // 32 变体页（512×256 = 8×4）：v=16 落到第二列排头
+        assert_eq!(p.block_origin(1), (192, 192));
+        assert_eq!(p.block_origin(7), (192, 192));
+        assert_eq!(p.block_origin(31), (192, 192));
+
+        // 扩展页（8×4）：v≤15 → 右半页第 v 块；v=16 → 左半页块 15；v≥17 → 块 0
         let wide = page_with_blocks(8, 4);
-        assert_eq!(wide.block_origin(16), (0, 128));
-        // 超范围变体回绕
-        assert_eq!(wide.block_origin(32), wide.block_origin(0));
+        assert_eq!(wide.block_origin(0), (256, 0)); // 层 16：右半页 (0,0)
+        assert_eq!(wide.block_origin(5), (320, 64)); // 层 21：右半页 (1,1)
+        assert_eq!(wide.block_origin(15), (448, 192)); // 层 31：右半页 (3,3)
+        assert_eq!(wide.block_origin(16), (192, 192)); // 层 15：左半页右下角
+        assert_eq!(wide.block_origin(17), (0, 0)); // 层 0
+    }
+
+    /// 与旧实现（v%32 再全页 8 列行主序）对比：v=1 旧取左半页 (64,0)，
+    /// 引擎却取右半页 (320,0)——半页切层与全页线性化不能混用
+    #[test]
+    fn block_origin_halfpage_not_fullpage_rowmajor() {
+        let wide = page_with_blocks(8, 4);
+        // 旧映射 v=1 → (col 1, row 0) = (64, 0)；同号 21 当全页线性号
+        // 算是 (col 5, row 2) = (320, 128)。引擎：v=1 → 层 17 →
+        // 右半页 (col 5, row 0)；v=5 → 层 21 → 右半页 (5,1)
+        assert_eq!(wide.block_origin(1), (320, 0));
+        assert_eq!(wide.block_origin(5), (320, 64));
     }
 
     #[test]
@@ -271,9 +327,17 @@ mod tests {
         let p = page_with_blocks(4, 4);
         let mut buf = vec![0u8; 8 * 8 * 4]; // ppt=8：64px 压 8px
         p.prescale(5, 8, &mut buf);
-        // 变体 5 = 块(1,1) → (16, 8, 0)，箱式滤波后仍应是纯色
+        // 普通页 v=5 → 引擎取块 15 = (col 3,row 3) → (48,24,0)，箱式滤波后仍纯色
         for px in buf.as_chunks::<4>().0 {
-            assert_eq!((px[0], px[1], px[2], px[3]), (16, 8, 0, 255));
+            assert_eq!((px[0], px[1], px[2], px[3]), (48, 24, 0, 255));
+        }
+
+        // 扩展页 v=5 → 右半页 (1,1) → 块色 (4*16+16, 8) = (80, 8, 0)
+        let wide = page_with_blocks(8, 4);
+        let mut buf = vec![0u8; 8 * 8 * 4];
+        wide.prescale(5, 8, &mut buf);
+        for px in buf.as_chunks::<4>().0 {
+            assert_eq!((px[0], px[1], px[2], px[3]), (80, 8, 0, 255));
         }
     }
 

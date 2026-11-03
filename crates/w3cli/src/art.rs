@@ -217,11 +217,15 @@ mod tests {
         assert_eq!(east, plain.pixel(12, 8), "缺图槽位应与程序配色完全一致");
     }
 
-    /// 4 分量（CMYK/YCCK）JPEG 贴图曾整图解成"纯绿单色"（C/M/Y 直拷进
-    /// RGB）。回归：Ruins_GrassDark（Zvin 槽位用的正是它）必须解出真彩色
-    /// —— R/B 通道有实质能量，而不是只有 G
+    /// 4 分量 JPEG 地形贴图 = 原始 B/G/R/A 平面（无任何色彩变换，
+    /// 证据链见 `w3formats::blp` 的 `decode_jpeg` 注释）。三种历史错译的
+    /// 回归锚点，用 Felwood_Grass（本图 Cgrs 槽位的真文件，当初 31% 黑
+    /// 像素的主角）：墨量模型 → 近黑；YCCK 逆变换 → 品红；分量直拷 →
+    /// 伪单色。恒等语义下草地应绿色主导且三通道都有能量。
+    /// 注意别换成 Ruins_GrassDark 当锚——那个文件 R=B=0 是美术原始内容
+    /// （纯绿藤蔓 + 双峰 alpha 掩码），不是解码 bug
     #[test]
-    fn cmyk_terrain_blp_decodes_color_not_green_monochrome() {
+    fn four_component_terrain_blp_decodes_identity_bgra_planes() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../testdata/WarcraftIIIFrozenThrone");
         if !dir.is_dir() {
@@ -232,24 +236,32 @@ mod tests {
         let bytes = arcs
             .iter()
             .rev()
-            .find_map(|a| a.read_file(r"TerrainArt\Ruins\Ruins_GrassDark.blp").ok())
-            .expect("完整安装应含 Ruins_GrassDark.blp");
+            .find_map(|a| a.read_file(r"TerrainArt\Felwood\Felwood_Grass.blp").ok())
+            .expect("完整安装应含 Felwood_Grass.blp");
         let tex = w3formats::blp::Blp::parse(&bytes)
             .unwrap()
             .decode(0)
             .unwrap();
-        let (mut r, mut b) = (0u64, 0u64);
+        let (mut r, mut g, mut b) = (0u64, 0u64, 0u64);
         for px in tex.rgba.as_chunks::<4>().0 {
             r += px[0] as u64;
+            g += px[1] as u64;
             b += px[2] as u64;
         }
         let n = (tex.width * tex.height) as u64;
+        let (r, g, b) = (r / n, g / n, b / n);
         assert!(
-            r / n > 5,
-            "R 均值 {} 应显著非零（CMYK 未转 RGB 的伪单色图）",
-            r / n
+            g > r && g > b,
+            "草地应绿色主导，实测 R{r} G{g} B{b}（品红 = 旧 YCCK 错译）"
         );
-        assert!(b / n > 5, "B 均值 {} 应显著非零", b / n);
+        assert!(
+            r > 5 && b > 5,
+            "R/B 应有实质能量（伪单色 = 旧直拷错译），实测 R{r} B{b}"
+        );
+        assert!(
+            g >= 25,
+            "G 应为正常亮度（近黑 = 旧墨量模型错译），实测 G{g}"
+        );
     }
 
     /// DotA 6.83d 的 w3e 地块表（w3cli map terrain 实测）；与真图相关的测试共用
