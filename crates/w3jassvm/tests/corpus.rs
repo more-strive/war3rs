@@ -1177,3 +1177,92 @@ endfunction
         "行 3 越界（0 基，rows=3 时行 0..2）"
     );
 }
+
+/// 第 2.x 刀探针：真 common.j leaderboard 族——条目 (label,value,player)
+/// 列表 + 下标/玩家双键 + 真读回（GetItemCount/GetPlayerIndex/HasPlayerItem/
+/// GetLabelText/PlayerGetLeaderboard）。与 multiboard（无读回）的差异面全锁
+#[test]
+fn common_leaderboard_ranking_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+leaderboard lb = null
+integer count0 = -1
+integer count3 = -1
+boolean shown0 = true
+string label = \"\"
+boolean has1 = false
+integer idx1 = -99
+integer idx_missing = -99
+integer desc_p2 = -99
+boolean bound = false
+integer count_dead = -1
+endglobals
+function ProbeLeaderboard takes nothing returns nothing
+    set lb = CreateLeaderboard()
+    set count0 = LeaderboardGetItemCount(lb)
+    set shown0 = IsLeaderboardDisplayed(lb)
+    call LeaderboardSetLabel(lb, \"DotA Ranking\")
+    set label = LeaderboardGetLabelText(lb)
+    call LeaderboardAddItem(lb, \"sentinel\", 10, Player(0))
+    call LeaderboardAddItem(lb, \"scourge\", 30, Player(1))
+    call LeaderboardAddItem(lb, \"neutral\", 20, Player(2))
+    set count3 = LeaderboardGetItemCount(lb)
+    set has1 = LeaderboardHasPlayerItem(lb, Player(1))
+    set idx1 = LeaderboardGetPlayerIndex(lb, Player(1))
+    set idx_missing = LeaderboardGetPlayerIndex(lb, Player(9))
+    call LeaderboardSortItemsByValue(lb, false)
+    set desc_p2 = LeaderboardGetPlayerIndex(lb, Player(2))
+    call PlayerSetLeaderboard(Player(5), lb)
+    set bound = PlayerGetLeaderboard(Player(5)) == lb
+    call DestroyLeaderboard(lb)
+    set count_dead = LeaderboardGetItemCount(lb)
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeLeaderboard").expect("ProbeLeaderboard");
+    assert_eq!(it.global("count0"), Some(&Value::Int(0)), "裸建零条目");
+    assert_eq!(
+        it.global("shown0"),
+        Some(&Value::Bool(false)),
+        "裸建不显示（CreateLeaderboardBJ 显式 Display 实证）"
+    );
+    assert_eq!(
+        it.global("label"),
+        Some(&Value::Str("DotA Ranking".into()))
+    );
+    assert_eq!(it.global("count3"), Some(&Value::Int(3)));
+    assert_eq!(it.global("has1"), Some(&Value::Bool(true)));
+    assert_eq!(
+        it.global("idx1"),
+        Some(&Value::Int(1)),
+        "0 基：scourge 入榜第二"
+    );
+    assert_eq!(
+        it.global("idx_missing"),
+        Some(&Value::Int(-1)),
+        "无条目 -1（假设档）"
+    );
+    assert_eq!(
+        it.global("desc_p2"),
+        Some(&Value::Int(1)),
+        "值降序 30>20>10：neutral(20) 居次"
+    );
+    assert_eq!(
+        it.global("bound"),
+        Some(&Value::Bool(true)),
+        "PlayerSet/GetLeaderboard 绑定读回"
+    );
+    assert_eq!(
+        it.global("count_dead"),
+        Some(&Value::Int(0)),
+        "销毁后读回空转"
+    );
+}

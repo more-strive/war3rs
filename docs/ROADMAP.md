@@ -1,6 +1,6 @@
 # war3rs 分批开发路线
 
-日期：2026-11-03 ｜ 基线：第十九刀～第二十三刀均已提交（RNG/分类/multiboard/客户端壳/PRNG port，2026-11-03）
+日期：2026-11-03 ｜ 基线：第十九刀～第二十五刀均已提交（RNG/分类/multiboard/客户端壳/PRNG port/leaderboard，2026-11-03）
 
 本文是 ARCHITECTURE.md §7 里程碑表的**近期展开**——回答"接下来按什么批次开发"。
 架构规范与验收标准以 ARCHITECTURE.md 为准，决策记录在 docs/adr/。
@@ -81,6 +81,24 @@ rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤�
 12/12 绿。新桩首：**GetLocalPlayer ×16224**（灰区待 ADR 定界）、
 **UnitInventorySize ×4840**（3.4 物品域实证）、GetPlayerId ×4641（2.6）、
 LeaderboardDisplay ×1670（姊妹记账刀候选）。
+
+### 第二十五刀（已提交）：leaderboard 记账域——UI 记账族收尾
+
+multiboard 姊妹刀：27 native 按 1.26 生效版（patch_common.j:2075-2112）
+逐字实现。与 multiboard 的关键差异——**真读回族**（GetItemCount/
+GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
+语义须真实记账。
+
+| 件 | 位置 | 说明 |
+|---|---|---|
+| 域文件 | `interp/leaderboard.rs` + tests | 条目 (label,value,player) 列表模型：下标删后移位、玩家键取首条（裸 AddItem 允许同玩家多条，去重是 BJ 包装层职责——LeaderboardAddItemBJ player 在前、先删旧再入榜）；排序三键稳定（值/玩家句柄=槽位序/标签字典序）；PlayerSet/GetLeaderboard 绑定读回，Destroy 连坐解绑 |
+| 语料锚点 | corpus 探针 | 裸 CreateLeaderboard **不显示**（CreateLeaderboardBJ 显式 Display(true) 实证，与 multiboard 同规）；GetPlayerIndex 0 基、无条目 **-1**（假设档）；hashtable 域 Save/LoadLeaderboardHandle 已泛型覆盖无需动 |
+| 测试 | 4 lib + 1 corpus | 生命周期/玩家键/排序与下标/绑定四路 + 真 common.j 签名探针；102 lib + 19 corpus 全绿、clippy 净 |
+
+验证（2026-11-03）：桩册静态面 Leaderboard 族 ×1670 整面出册——按
+93.5% 基线（桩调用 3.1 万）估算 **≈+0.6pp → ~94%**；复报数字待 ③ 观战槽
+落库后顺带跑（本刀在途时 w3server 编译被其在途改动阻断，w3cli coverage
+暂不可跑——多窗口在途常态，非本刀缺陷）。
 
 ---
 

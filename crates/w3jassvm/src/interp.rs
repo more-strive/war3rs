@@ -40,6 +40,7 @@ mod forces;
 mod geometry;
 mod groups;
 mod hashtable;
+mod leaderboard;
 mod multiboard;
 mod players;
 mod regions;
@@ -149,6 +150,8 @@ pub struct Interp<'a> {
     pub(crate) hashtables: hashtable::HashTables,
     /// multiboard/multiboarditem 记账表（见 multiboard 模块——UI 记分板）
     pub(crate) multiboard: multiboard::Multiboards,
+    /// leaderboard 记账表（见 leaderboard 模块——UI 排行榜，真读回族）
+    pub(crate) leaderboard: leaderboard::Leaderboards,
     /// 聊天注册表（见 chat 模块——模式选择指令管道）
     pub(crate) chat: chat::ChatTable,
     /// 玩家 16 槽身位/结盟矩阵/Convert memo（见 players 模块）
@@ -190,6 +193,7 @@ impl<'a> Interp<'a> {
             rng: rng::Rng::new(),
             hashtables: hashtable::HashTables::new(),
             multiboard: multiboard::Multiboards::new(),
+            leaderboard: leaderboard::Leaderboards::new(),
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
             states: states::StateTable::new(),
@@ -489,8 +493,9 @@ impl<'a> Interp<'a> {
 
     /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → chat 域 →
     /// 状态域 → 分类域 → 组域 → 力域 → 玩家域 → hashtable 域 → multiboard
-    /// 域 → 模拟桥域（backend 在场时）→ 伤害域 → ability 记账域 → 单位域
-    /// → 几何域 → region 域 → RNG 域 → 签名注册表（纯/桩）
+    /// 域 → leaderboard 域 → 模拟桥域（backend 在场时）→ 伤害域 →
+    /// ability 记账域 → 单位域 → 几何域 → region 域 → RNG 域 →
+    /// 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
         &mut self,
         name: &str,
@@ -543,6 +548,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = multiboard::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = leaderboard::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }
