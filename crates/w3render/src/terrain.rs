@@ -140,6 +140,11 @@ fn stretched_range(t: &Terrain) -> (f32, f32) {
 ///
 /// 众数滤波只吃孤立点、保留成片区域：一条 1 格宽的小径会被抹掉，
 /// 这是已知取舍——宁可少一条小径，也不要整张图看着像电视雪花。
+///
+/// **只为程序配色路径服务**：真贴图路径（`ArtSampler`）不做这个滤波，
+/// 用原始 tilepoint 类型——平色+硬切的图上孤立类型点是雪花，必须滤；
+/// 而类型噪声经四角混合自然糊成软斑，变体噪声本来就是材质多样性
+/// （真客户端也这样），滤了反而假。
 fn smooth_tiles(t: &Terrain) -> Vec<u8> {
     let (w, h) = (t.width, t.height);
     let mut out = vec![0u8; w * h];
@@ -349,7 +354,9 @@ impl<'a> ArtSampler<'a> {
             .is_some_and(|(lo, hi)| hi > lo);
         let blendable = !layered || any_ramp;
 
-        // 按类型聚合角权重；代表角取该类型权重最大的第一个（确定性）
+        // 按类型聚合角权重；代表角 = 该类型在扫描序（SW→SE→NW→NE）中的
+        // 第一个角。SW 先扫，故西南角自己的类型总由西南角代表——与
+        // "地块整块显示西南角的变体"这条实测约定对齐（确定性）
         let mut types: [(usize, &w3formats::w3e::TilePoint, f32); 4] = [
             (0, cs[0], 0.0),
             (0, cs[1], 0.0),
@@ -835,5 +842,33 @@ mod tests {
         );
         let mid = img.pixel(12, 16);
         assert!(mid.r > 0x10 && mid.b > 0x10, "坡道上应是红蓝混合 {mid:?}");
+    }
+
+    /// 混合路径缺图分两档：单类型硬取缺图 → 整像素回退程序配色
+    /// （与 `bake` 逐字节一致）；多类型混合缺图角 → `tile_color` 色相顶上，
+    /// 过渡保持连续（缺口不成硬缝）。此前只有硬取档被测过
+    #[test]
+    fn blend_with_missing_art_fills_hue_not_hard_seam() {
+        let t = boundary_terrain(0, false); // 同层，边界混开
+        let art = TileArt::from_raw_pages(vec![
+            Some(solid_page(0xD0, 0, 0)), // 类型 0 = 红（有图）
+            None,                         // 类型 1 缺图
+        ]);
+        let opts = BakeOptions {
+            px_per_tile: 8,
+            shading: false,
+        };
+        let img = bake_with_art(&t, &art, opts);
+        let plain = bake(&t, opts);
+
+        // 东侧深处单类型 → 硬取缺图 → 整像素回退，与程序配色逐字节一致
+        assert_eq!(img.pixel(28, 16), plain.pixel(28, 16));
+
+        // 边界中点：红贴图 × tile_color(1)（深土，红分量 0x5A）按角权重混——
+        // 红被稀释（不再是纯红）但贡献仍在（明显高于程序配色的绿系），
+        // 缺图角平滑参与而非把过渡撕成两半
+        let mid = img.pixel(12, 16);
+        assert!(mid.r > 0x80 && mid.r < 0xD0, "红应被稀释但仍有贡献 {mid:?}");
+        assert_ne!(mid, plain.pixel(12, 16));
     }
 }

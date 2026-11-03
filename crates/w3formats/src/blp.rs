@@ -190,6 +190,27 @@ impl<'a> Blp<'a> {
         &self.data[JPEG_HEADER_OFF..off0]
     }
 
+    /// 按段走完整 JPEG 找第一个 SOF，返回分量数；走不通（熵流/截断）返回 None。
+    /// 4 分量 = CMYK/YCCK，解码前需要显式请求 RGB 输出（见 [`Self::decode_jpeg`]）
+    fn jpeg_sof_components(jpeg: &[u8]) -> Option<u8> {
+        let mut p = 2; // 跳过 SOI
+        while p + 4 <= jpeg.len() {
+            if jpeg[p] != 0xff {
+                return None; // 段序列走不下去了：非标准排布
+            }
+            let m = jpeg[p + 1];
+            if m == 0xd8 || m == 0x01 || (0xd0..=0xd7).contains(&m) {
+                p += 2; // 无长度段（SOI/RSTn）
+            } else if matches!(m, 0xc0..=0xcf) && !matches!(m, 0xc4 | 0xc8 | 0xcc) {
+                return jpeg.get(p + 9).copied(); // SOF 载荷：长度2+精度1+高2+宽2 → 分量
+            } else {
+                let len = u16::from_be_bytes([jpeg[p + 2], jpeg[p + 3]]) as usize;
+                p += 2 + len; // APPn/COM/DQT/DHT/SOS：按长度跳过
+            }
+        }
+        None
+    }
+
     /// JPEG 变体：共享表区 ++ mip 数据拼成完整 JPEG 再解。
     /// mip 尾部若跟 `w*h` 字节（EOI 之后），作逐像素 alpha
     fn decode_jpeg(&self, mip: usize) -> Result<Texture> {
@@ -210,24 +231,49 @@ impl<'a> Blp<'a> {
             .windows(2)
             .rposition(|w| w == [0xff, 0xd9])
             .ok_or_else(|| FormatError::Invalid("JPEG 变体内找不到 EOI".into()))?;
-        let jpeg_len = eoi + 2;
+        let mut jpeg_len = eoi + 2;
         let (w, h) = self.mip_dim(mip);
         let alpha_src = raw
             .get(jpeg_len - shared.len()..)
             .filter(|rest| rest.len() >= (w * h) as usize)
             .map(|rest| &rest[..(w * h) as usize]);
 
-        let mut dec = zune_jpeg::JpegDecoder::new(&jpeg[..jpeg_len]);
+        // 4 分量 JPEG（TFT 地形贴图全是）：暴雪用 Photoshop 编码 YCCK 后
+        // 打进 BLP，APP14 标记被剥掉——zune 对无标记 4 分量默认猜 CMYK，
+        // 整盘错解（暗部压成死黑、部分通道归零；GDI+/libjpeg 默认猜 YCCK
+        // 则解码正确）。补一个 transform=2 的 APP14 让 zune 走对路径
+        let four_comp = Self::jpeg_sof_components(&jpeg[..jpeg_len]) == Some(4);
+        if four_comp
+            && !jpeg[..jpeg_len]
+                .windows(4)
+                .any(|w| w == [0xff, 0xee, 0, 14])
+        {
+            let mut with_marker = Vec::with_capacity(jpeg_len + 16);
+            with_marker.extend_from_slice(&jpeg[..2]); // SOI
+                                                       // FF EE | len=14 | "Adobe" | ver | flags×2 | transform=2(YCCK)
+            with_marker.extend_from_slice(&[
+                0xff, 0xee, 0, 14, b'A', b'd', b'o', b'b', b'e', 0, 1, 0, 0, 0, 0, 2,
+            ]);
+            with_marker.extend_from_slice(&jpeg[2..jpeg_len]);
+            jpeg = with_marker;
+            jpeg_len += 16;
+        }
+        let mut dec = if four_comp {
+            use zune_jpeg::zune_core::{colorspace::ColorSpace, options::DecoderOptions};
+            let opts = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGB);
+            zune_jpeg::JpegDecoder::new_with_options(&jpeg[..jpeg_len], opts)
+        } else {
+            zune_jpeg::JpegDecoder::new(&jpeg[..jpeg_len])
+        };
         let pixels = dec
             .decode()
             .map_err(|e| FormatError::Invalid(format!("JPEG 解码失败：{e:?}")))?;
         let bpp = match pixels.len() / (w * h) as usize {
-            3 => 3, // RGB（按钮图标、皮肤贴图的常态）
+            3 => 3, // RGB（按钮图标、皮肤贴图的常态；CMYK/YCCK 转 RGB 后同为 3）
             1 => 1, // 灰度
-            4 => 4, // 带 alpha 的 JPEG（CMYK 上采样）
             other => {
                 return Err(FormatError::Invalid(format!(
-                    "JPEG 输出每像素 {other} 字节，无法解释"
+                    "JPEG 输出每像素 {other} 字节，无法解释（4 分量应已转 RGB）"
                 )))
             }
         };

@@ -41,4 +41,4 @@ pub use color::Rgba;
 pub use raster::Raster;
 pub use scene::{FloatText, Marker, MarkerKind, Renderer, Scene, Sprite};
 pub use terrain::{bake, bake_with_art, BakeOptions, TerrainImage};
-pub use terrain_art::TileArt;
+pub use terrain_art::{MissReason, TileArt};

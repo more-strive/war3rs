@@ -152,8 +152,9 @@ mod tests {
     }
 
     /// 真档端到端：级联 → Terrain.slk → 地形 BLP → bake_with_art。
-    /// testdata 只有 War3x/Patch 两个 MPQ：Ruins 系有图、Felwood 系缺图，
-    /// 正好验证"有图铺图、缺图回退程序配色"的混合路径
+    /// testdata 是完整安装（13 个 MPQ）：九地块全有图；
+    /// "有图铺图、缺图回退"的混合路径靠下面拒掉部分路径人工构造残缺来验证，
+    /// 不依赖 testdata 的胖瘦
     #[test]
     fn bake_terrain_art_from_real_install() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -214,6 +215,41 @@ mod tests {
         let east = with_art.pixel(12, 8);
         assert_ne!(west, plain.pixel(3, 8), "有图槽位应与程序配色不同 {west:?}");
         assert_eq!(east, plain.pixel(12, 8), "缺图槽位应与程序配色完全一致");
+    }
+
+    /// 4 分量（CMYK/YCCK）JPEG 贴图曾整图解成"纯绿单色"（C/M/Y 直拷进
+    /// RGB）。回归：Ruins_GrassDark（Zvin 槽位用的正是它）必须解出真彩色
+    /// —— R/B 通道有实质能量，而不是只有 G
+    #[test]
+    fn cmyk_terrain_blp_decodes_color_not_green_monochrome() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone");
+        if !dir.is_dir() {
+            eprintln!("跳过：缺少 {}", dir.display());
+            return;
+        }
+        let arcs = open_cascade(&dir).unwrap();
+        let bytes = arcs
+            .iter()
+            .rev()
+            .find_map(|a| a.read_file(r"TerrainArt\Ruins\Ruins_GrassDark.blp").ok())
+            .expect("完整安装应含 Ruins_GrassDark.blp");
+        let tex = w3formats::blp::Blp::parse(&bytes)
+            .unwrap()
+            .decode(0)
+            .unwrap();
+        let (mut r, mut b) = (0u64, 0u64);
+        for px in tex.rgba.as_chunks::<4>().0 {
+            r += px[0] as u64;
+            b += px[2] as u64;
+        }
+        let n = (tex.width * tex.height) as u64;
+        assert!(
+            r / n > 5,
+            "R 均值 {} 应显著非零（CMYK 未转 RGB 的伪单色图）",
+            r / n
+        );
+        assert!(b / n > 5, "B 均值 {} 应显著非零", b / n);
     }
 
     /// DotA 6.83d 的 w3e 地块表（w3cli map terrain 实测）；与真图相关的测试共用

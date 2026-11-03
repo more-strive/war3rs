@@ -13,9 +13,14 @@
 //! `TileArt` 与 w3e 的 `ground_tilesets` 同序，逐槽可缺（`None`）——
 //! 缺图的地表在烘焙时自动回退程序配色。这样 headless 测试与残缺安装
 //! 都不会被美术卡住，美术是增益不是门槛（与单位图标的纪律一致）。
+//!
+//! 降级不降可观测性：缺图原因逐槽留档（[`MissReason`]）——
+//! "级联里没有"、"slk 没这行"、"文件坏了"各是各的，排障不必猜。
+
+use std::collections::BTreeMap;
 
 use w3formats::blp::Blp;
-use w3formats::slk::Slk;
+use w3formats::slk::{Cell, Slk};
 
 /// 单个变体块边长（像素）。所有地形贴图页都是它的整数倍拼格
 pub const BLOCK_PX: u32 = 64;
@@ -33,8 +38,10 @@ struct TexPage {
 impl TexPage {
     /// 变体块在页内的左上角像素坐标。
     ///
-    /// 变体按"从左到右、从上到下"线性排列（256² 页 = 16 个，512²×256 = 32 个）；
-    /// 超出库容的变体号回绕——引擎对超范围变体也是取模语义
+    /// 变体按"从左到右、从上到下"线性排列（256² 页 = 16 个，512×256 = 32 个）；
+    /// 超出库容的变体号取模回绕。**这是假设不是实证**：引擎对 5 位变体号
+    /// 引用 16 块页时的行为没有查到规范，也可能是钳制——即便猜错，
+    /// 后果只是选错变体块（同类型换块材质），类型与布局仍然正确
     fn block_origin(&self, variation: u8) -> (u32, u32) {
         let cols = (self.w / BLOCK_PX).max(1);
         let rows = (self.h / BLOCK_PX).max(1);
@@ -78,43 +85,72 @@ impl TexPage {
     }
 }
 
+/// 槽位缺图的原因。装载失败一律静默降级，但**病历要留**：
+/// 事后能区分"没装游戏"和"装坏了"，排障才不用瞎猜
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MissReason {
+    /// `TerrainArt\Terrain.slk` 缺失或不可解析（所有槽位同因）
+    NoTable,
+    /// slk 里没有该 tileID 的行，或行内缺 dir/file 列
+    NoRow,
+    /// 级联中找不到该 BLP
+    FileMissing,
+    /// BLP 解析失败（文件在，头不对）
+    BlpParse,
+    /// BLP 解码失败（头在，像素出不来）
+    BlpDecode,
+}
+
+impl std::fmt::Display for MissReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::NoTable => "Terrain.slk 缺失或不可解析",
+            Self::NoRow => "Terrain.slk 无该地块行或缺 dir/file 列",
+            Self::FileMissing => "级联中无该 BLP",
+            Self::BlpParse => "BLP 解析失败（文件在，头不对）",
+            Self::BlpDecode => "BLP 解码失败（头在，像素出不来）",
+        })
+    }
+}
+
 /// 一张地图的地表贴图集：与 `Terrain::ground_tilesets` 同序
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TileArt {
     pages: Vec<Option<TexPage>>,
+    /// 与 `pages` 同形的缺图病历：`Some(reason)` = 该槽装载失败的原因。
+    /// 非 `load` 构造（测试直塞）时为全 None——没有病历，不猜
+    misses: Vec<Option<MissReason>>,
 }
 
 impl TileArt {
     /// 空集：全部回退程序配色（`bake` 不带美术时的等价物）
     pub fn empty() -> Self {
-        Self { pages: Vec::new() }
+        Self {
+            pages: Vec::new(),
+            misses: Vec::new(),
+        }
     }
 
     /// 从级联读图：`fetch` 给出"后开优先"的路径查找（缺什么返回 None 即可）。
     ///
     /// 依赖 `TerrainArt\Terrain.slk`（tileID → dir/file 列）；slk 或任一
-    /// 贴图缺席只影响对应槽位，不报错——调用方拿 `has`/`len` 决定怎么汇报
+    /// 贴图缺席只影响对应槽位，不报错——失败原因记进 `misses`，
+    /// 调用方拿 `has`/`miss_reason` 决定怎么汇报
     pub fn load(tilesets: &[[u8; 4]], fetch: impl Fn(&str) -> Option<Vec<u8>>) -> Self {
         let table = fetch(r"TerrainArt\Terrain.slk")
             .and_then(|b| Slk::parse(&b).ok())
             .map(|s| s.by_key());
-        let pages = tilesets
-            .iter()
-            .map(|code| {
-                let code = String::from_utf8_lossy(code).into_owned();
-                let row = table.as_ref()?.get(&code)?;
-                let dir = row.get("dir")?.as_str();
-                let file = row.get("file")?.as_str();
-                let path = format!(r"{dir}\{file}.blp");
-                let tex = Blp::parse(&fetch(&path)?).ok()?.decode(0).ok()?;
-                Some(TexPage {
-                    w: tex.width,
-                    h: tex.height,
-                    rgba: tex.rgba,
-                })
-            })
-            .collect();
-        Self { pages }
+        let mut pages = Vec::with_capacity(tilesets.len());
+        let mut misses = Vec::with_capacity(tilesets.len());
+        for code in tilesets {
+            let (page, reason) = match load_slot(code, table.as_ref(), &fetch) {
+                Ok(p) => (Some(p), None),
+                Err(r) => (None, Some(r)),
+            };
+            pages.push(page);
+            misses.push(reason);
+        }
+        Self { pages, misses }
     }
 
     /// 槽位是否有图
@@ -124,19 +160,27 @@ impl TileArt {
             .is_some_and(|p| p.is_some())
     }
 
+    /// 槽位的缺图原因；有图、索引越界、或非 `load` 构造（无病历）时为 None
+    pub fn miss_reason(&self, tile_index: u8) -> Option<MissReason> {
+        self.misses.get(tile_index as usize).copied().flatten()
+    }
+
     /// 有图的槽位数
     pub fn art_count(&self) -> usize {
         self.pages.iter().filter(|p| p.is_some()).count()
     }
 
-    /// 测试构造：直接塞整页（省去手搓 BLP 字节），槽位与 tilesets 同序
+    /// 测试构造：直接塞整页（省去手搓 BLP 字节），槽位与 tilesets 同序。
+    /// 没走装载链，无缺图病历
     #[cfg(test)]
     pub(crate) fn from_raw_pages(pages: Vec<Option<(u32, u32, Vec<u8>)>>) -> Self {
+        let misses = std::iter::repeat_n(None, pages.len()).collect();
         Self {
             pages: pages
                 .into_iter()
                 .map(|p| p.map(|(w, h, rgba)| TexPage { w, h, rgba }))
                 .collect(),
+            misses,
         }
     }
 
@@ -158,6 +202,31 @@ impl TileArt {
         }
         out
     }
+}
+
+/// 单槽装载：`Err` 记下缺图原因——降级照旧，但病历要留。
+/// 装载链的每一步失败各归各的原因，见 [`MissReason`]
+fn load_slot(
+    code: &[u8; 4],
+    table: Option<&BTreeMap<String, BTreeMap<String, Cell>>>,
+    fetch: &impl Fn(&str) -> Option<Vec<u8>>,
+) -> Result<TexPage, MissReason> {
+    let code = String::from_utf8_lossy(code).into_owned();
+    let row = table
+        .ok_or(MissReason::NoTable)?
+        .get(&code)
+        .ok_or(MissReason::NoRow)?;
+    let dir = row.get("dir").ok_or(MissReason::NoRow)?.as_str();
+    let file = row.get("file").ok_or(MissReason::NoRow)?.as_str();
+    let path = format!(r"{dir}\{file}.blp");
+    let bytes = fetch(&path).ok_or(MissReason::FileMissing)?;
+    let blp = Blp::parse(&bytes).map_err(|_| MissReason::BlpParse)?;
+    let tex = blp.decode(0).map_err(|_| MissReason::BlpDecode)?;
+    Ok(TexPage {
+        w: tex.width,
+        h: tex.height,
+        rgba: tex.rgba,
+    })
 }
 
 #[cfg(test)]
@@ -212,6 +281,7 @@ mod tests {
     fn mini_atlas_keeps_gaps_for_missing_pages() {
         let art = TileArt {
             pages: vec![Some(page_with_blocks(4, 4)), None],
+            misses: vec![None, None],
         };
         let atlas = art.mini_atlas(4);
         assert_eq!(atlas.len(), 2 * VARIATIONS as usize);
@@ -224,5 +294,78 @@ mod tests {
         let art = TileArt::load(&[*b"Cdrt", *b"Arck"], |_| None);
         assert_eq!(art.art_count(), 0);
         assert!(!art.has(0));
+    }
+
+    /// 最小可用 slk：表头三列 + 调用方给的行。by_key 以首列值为行键
+    fn mini_slk(rows: &str) -> Vec<u8> {
+        format!(
+            "ID;PWXL 1.0;CODE;E\nC;X1;Y1;K\"tileID\"\nC;X2;Y1;K\"dir\"\nC;X3;Y1;K\"file\"\n{rows}E\n"
+        )
+        .into_bytes()
+    }
+
+    /// 手搓"能过 parse、解不出像素"的调色板 BLP：头与 mip 越界校验全过，
+    /// 但文件在调色板区（0x9C 起 1024 字节）半路截断 → decode 失败。
+    /// 补齐病历五档的最后一档
+    fn truncated_palette_blp() -> Vec<u8> {
+        let mut b = Vec::new();
+        b.extend_from_slice(b"BLP1");
+        b.extend_from_slice(&1u32.to_le_bytes()); // 存储 = 调色板
+        b.extend_from_slice(&0u32.to_le_bytes()); // alpha flag
+        b.extend_from_slice(&64u32.to_le_bytes()); // 宽
+        b.extend_from_slice(&64u32.to_le_bytes()); // 高
+        b.extend_from_slice(&0u32.to_le_bytes()); // unknown
+        b.extend_from_slice(&1u32.to_le_bytes()); // has_mips
+        let mut offs = [0u32; 16];
+        let mut sizes = [0u32; 16];
+        offs[0] = 156; // 0x9C：头刚结束、调色板刚开头——正好截在半路
+        sizes[0] = 44; // 156+44=200 = 文件长，越界校验过
+        for v in offs.iter().chain(&sizes) {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        b.extend(std::iter::repeat_n(0u8, sizes[0] as usize)); // mip 数据占位
+        b
+    }
+
+    /// 缺图要留病历：每一步失败各归各的原因，排障不用猜
+    #[test]
+    fn load_records_miss_reasons() {
+        let slk = mini_slk("C;X1;Y2;K\"Cdrt\"\nC;X2;Y2;K\"Terrain\"\nC;X3;Y2;K\"Dirt\"\n");
+
+        // 连 slk 都没有：所有槽位同因 NoTable
+        let art = TileArt::load(&[*b"Cdrt", *b"Zbks"], |_| None);
+        assert_eq!(art.miss_reason(0), Some(MissReason::NoTable));
+        assert_eq!(art.miss_reason(1), Some(MissReason::NoTable));
+
+        // slk 在：Cdrt 行在但 BLP 缺 → FileMissing；Zbks 没这行 → NoRow
+        let art = TileArt::load(&[*b"Cdrt", *b"Zbks"], |p| {
+            (p == r"TerrainArt\Terrain.slk").then(|| slk.clone())
+        });
+        assert_eq!(art.miss_reason(0), Some(MissReason::FileMissing));
+        assert_eq!(art.miss_reason(1), Some(MissReason::NoRow));
+
+        // BLP 在但不是 BLP → BlpParse
+        let art = TileArt::load(&[*b"Cdrt"], |p| {
+            if p == r"TerrainArt\Terrain.slk" {
+                Some(slk.clone())
+            } else {
+                Some(b"not a blp".to_vec())
+            }
+        });
+        assert_eq!(art.miss_reason(0), Some(MissReason::BlpParse));
+
+        // 头完整、调色板截断 → 过 parse 卡 decode → BlpDecode
+        let blp = truncated_palette_blp();
+        let art = TileArt::load(&[*b"Cdrt"], |p| {
+            if p == r"TerrainArt\Terrain.slk" {
+                Some(slk.clone())
+            } else {
+                Some(blp.clone())
+            }
+        });
+        assert_eq!(art.miss_reason(0), Some(MissReason::BlpDecode));
+
+        // 越界索引无病历
+        assert_eq!(art.miss_reason(9), None);
     }
 }

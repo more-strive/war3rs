@@ -33,7 +33,12 @@ pub(crate) fn run(
             if a.has(i as u8) {
                 println!("地块 {i} {tag} : 真贴图");
             } else {
-                println!("地块 {i} {tag} : 缺图，回退程序配色");
+                // 病历随行：区分"没装游戏"和"装坏了"，排障不用瞎猜
+                let why = a
+                    .miss_reason(i as u8)
+                    .map(|r| r.to_string())
+                    .unwrap_or_else(|| "原因未记录".to_owned());
+                println!("地块 {i} {tag} : 缺图（{why}），回退程序配色");
             }
         }
         Some(a)
