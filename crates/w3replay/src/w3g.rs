@@ -1,6 +1,7 @@
-//! w3g（原版 Warcraft III 录像）最小读取器——4.3 原版录像库回归的前置
-//! （ADR-0007 决策 4 挂账）。本刀只出**游戏初始化种子**：宿主把它喂进
-//! `SetRandomSeed`，配合 2.2b 的原版 PRNG parity 即可复现原版随机流。
+//! w3g（原版 Warcraft III 录像）读取器——4.3 原版录像库回归的前置
+//! （ADR-0007 决策 4 挂账）。种子面（`parse_seed`）出**游戏初始化种子**：
+//! 宿主把它喂进 `SetRandomSeed`，配合 2.2b 的原版 PRNG parity 即可复现
+//! 原版随机流；时间线面（[`parse_timeline`]，4.3 本体）出命令流包络。
 //!
 //! **勘误**（随本刀更正 ADR-0007 / rng.rs 措辞）：种子不在「0x1E 块」——
 //! 0x1E 是 ≤1.02 的旧 TimeSlot id；种子在 **GameStartRecord（0x19）** 内的
@@ -21,16 +22,23 @@
 //!   SlotRecord, u32 种子, u8 选择模式, u8 出生点数}，n = 9s + 7
 //!   （官方录像 s=0 也满足）。
 //!
-//! 边界（假设档，真图语料到位后定案）：
+//! 边界（假设档，真语料已入 testdata/replays 与本机 Logs，逐项定案中）：
 //! - 只支持 v1 头（v0 = patch ≤1.06 语料，报错不猜）；
-//! - 只走读首块（§4.0 启动段总在块 0；跨块玩家表的极端形态未见于真图）；
+//! - 全块解压（`decompress_all`）：启动段总在块 0，ReplayData 跨块拼接
+//!   （跨块玩家表的极端形态未见于真图）；
 //! - PlayerRecord 附加数据按 size 字节 1（custom）/ 8（ladder）跳过，
 //!   其他值报错；
-//! - 0x19 之后的 ReplayData（命令流/TimeSlot/chat）不解析——属 4.3 本体。
+//! - 0x19 之后的 ReplayData（TimeSlot/命令块/聊天/离场/校验）走读在
+//!   [`timeline`]——命令块出**包络**（玩家/时刻/动作长），动作负载逐
+//!   id 变长不硬拆（长度推断表 + 喂模拟器的驱动刀属后续）。
+
+mod timeline;
 
 use std::io::Read;
 
 use thiserror::Error;
+
+pub use timeline::{parse_timeline, ChatEntry, CommandBlock, W3gTimeline};
 
 /// w3g 文件字节上限（与 W3RP 同档：一小时 DotA 级录像远低于此）
 pub const MAX_W3G_BYTES: usize = 64 << 20;
@@ -72,6 +80,8 @@ pub enum W3gError {
     Malformed(&'static str),
     #[error("首块内无 GameStartRecord（0x19）——取不到种子")]
     NoGameStart,
+    #[error("ReplayData 未知记录 id 0x{0:02X}")]
+    UnknownRecord(u8),
     #[error("超过字节上限 {MAX_W3G_BYTES}")]
     TooLarge,
 }
@@ -109,6 +119,15 @@ impl Cursor<'_> {
         while self.u8()? != 0 {}
         Ok(())
     }
+
+    /// 跳过 n 字节（越出流尾即截断；n 来自记录自述长，作数不作数由调用方定）
+    fn skip(&mut self, n: usize) -> Result<(), W3gError> {
+        if self.pos + n > self.data.len() {
+            return Err(W3gError::Truncated("记录声明越出流尾"));
+        }
+        self.pos += n;
+        Ok(())
+    }
 }
 
 /// PlayerRecord（§4.1）：id + player id + 名字 cstr + 附加数据（1=custom /
@@ -133,6 +152,14 @@ fn skip_player_record(c: &mut Cursor<'_>) -> Result<(), W3gError> {
 
 /// 从完整文件字节解析游戏初始化种子（走读路径见模块注释）
 pub fn parse_seed(data: &[u8]) -> Result<W3gSeed, W3gError> {
+    let (header_size, blocks, game_version, build) = header(data)?;
+    let stream = decompress_all(data, header_size, blocks)?;
+    let (seed, _) = walk_startup(&stream, game_version, build)?;
+    Ok(seed)
+}
+
+/// v1 头解析：`(首块偏移, 压缩块数, 游戏版本, build)`（字段偏移见 §2.0/2.2）
+fn header(data: &[u8]) -> Result<(usize, usize, u32, u16), W3gError> {
     if data.len() > MAX_W3G_BYTES {
         return Err(W3gError::TooLarge);
     }
@@ -151,24 +178,38 @@ pub fn parse_seed(data: &[u8]) -> Result<W3gSeed, W3gError> {
     // 子头（§2.2）：'WAR3'/'W3XP' + 版本 dword + build word
     let game_version = u32::from_le_bytes(data[0x34..0x38].try_into().unwrap());
     let build = u16::from_le_bytes(data[0x38..0x3A].try_into().unwrap());
+    Ok((header_size, blocks, game_version, build))
+}
 
-    // 首块（§4.0 启动段总在块 0）
-    if pos_bad(header_size, data.len()) {
-        return Err(W3gError::Truncated("压缩块头越界"));
+/// 全量解压：走完 blocks 个压缩块，拼接为连续流（ReplayData 与块边界无关）
+pub(super) fn decompress_all(
+    data: &[u8],
+    header_size: usize,
+    blocks: usize,
+) -> Result<Vec<u8>, W3gError> {
+    let mut out = Vec::new();
+    let mut pos = header_size;
+    for _ in 0..blocks {
+        if pos_bad(pos, data.len()) {
+            return Err(W3gError::Truncated("压缩块头越界"));
+        }
+        let csize = u16::from_le_bytes(data[pos..pos + 2].try_into().unwrap()) as usize;
+        let dsize = u16::from_le_bytes(data[pos + 2..pos + 4].try_into().unwrap()) as usize;
+        if dsize > MAX_BLOCK_OUT || pos + 8 + csize > data.len() {
+            return Err(W3gError::Truncated("压缩块声明越界"));
+        }
+        if out.len() + dsize > MAX_W3G_BYTES {
+            return Err(W3gError::TooLarge);
+        }
+        // 读满 dsize 即止：逐块独立 zlib 流，Z_SYNC_FLUSH 可无终止块（§3.0）
+        let mut buf = vec![0u8; dsize];
+        flate2::read::ZlibDecoder::new(&data[pos + 8..pos + 8 + csize])
+            .read_exact(&mut buf)
+            .map_err(|_| W3gError::BlockDecompress)?;
+        out.extend_from_slice(&buf);
+        pos += 8 + csize;
     }
-    let csize = u16::from_le_bytes(data[header_size..header_size + 2].try_into().unwrap()) as usize;
-    let dsize =
-        u16::from_le_bytes(data[header_size + 2..header_size + 4].try_into().unwrap()) as usize;
-    if dsize > MAX_BLOCK_OUT || header_size + 8 + csize > data.len() {
-        return Err(W3gError::Truncated("压缩块声明越界"));
-    }
-    let comp = &data[header_size + 8..header_size + 8 + csize];
-    // 逐块独立 zlib 流（Z_SYNC_FLUSH——无终止块时读到冲刷点即止）
-    let mut stream = Vec::with_capacity(dsize);
-    flate2::read::ZlibDecoder::new(comp)
-        .read_to_end(&mut stream)
-        .map_err(|_| W3gError::BlockDecompress)?;
-    walk_startup(&stream, game_version, build)
+    Ok(out)
 }
 
 /// 块头 8 字节是否完整落在文件内
@@ -176,9 +217,17 @@ fn pos_bad(pos: usize, len: usize) -> bool {
     pos + 8 > len
 }
 
-/// 走读启动记录流（§4.0 顺序）至 GameStartRecord，取种子与开局三件
-fn walk_startup(stream: &[u8], game_version: u32, build: u16) -> Result<W3gSeed, W3gError> {
-    let mut c = Cursor { data: stream, pos: 0 };
+/// 走读启动记录流（§4.0 顺序）至 GameStartRecord，取种子与开局三件；
+/// 返回 `(种子, ReplayData 起点偏移)`
+pub(super) fn walk_startup(
+    stream: &[u8],
+    game_version: u32,
+    build: u16,
+) -> Result<(W3gSeed, usize), W3gError> {
+    let mut c = Cursor {
+        data: stream,
+        pos: 0,
+    };
     c.u32()?; // 未知 0x00000110
     skip_player_record(&mut c)?; // 房主（id 0x00）
     c.cstr()?; // GameName
@@ -205,14 +254,17 @@ fn walk_startup(stream: &[u8], game_version: u32, build: u16) -> Result<W3gSeed,
     let seed = c.u32()?;
     let select_mode = c.u8()?;
     let start_spot_count = c.u8()?;
-    Ok(W3gSeed {
-        seed,
-        game_version,
-        build,
-        slot_count: slots as u8,
-        select_mode,
-        start_spot_count,
-    })
+    Ok((
+        W3gSeed {
+            seed,
+            game_version,
+            build,
+            slot_count: slots as u8,
+            select_mode,
+            start_spot_count,
+        },
+        c.pos,
+    ))
 }
 
 #[cfg(test)]

@@ -4,11 +4,12 @@
 use super::{parse_seed, W3gError, MAGIC};
 use std::io::Write;
 
-/// 按 §4.0 构造启动记录流（1.07+ 槽记录 9 字节）
-fn startup_stream(players: &[&str], slots: u8, seed: u32) -> Vec<u8> {
+/// 按 §4.0 构造启动记录流（1.07+ 槽记录 9 字节）。
+/// `pub(crate)`：timeline::tests 复用同一启动段构造器
+pub(crate) fn startup_stream(players: &[&str], slots: u8, seed: u32) -> Vec<u8> {
     let mut s = Vec::new();
     s.extend_from_slice(&0x110u32.to_le_bytes()); // 首个未知 dword
-    // 房主 PlayerRecord（id 0x00，custom 附加 1 字节）
+                                                  // 房主 PlayerRecord（id 0x00，custom 附加 1 字节）
     s.push(0x00);
     s.push(0x01);
     s.extend_from_slice(b"Host\0");
@@ -58,7 +59,7 @@ fn synth_w3g(players: &[&str], slots: u8, seed: u32) -> Vec<u8> {
     f.extend_from_slice(&1u32.to_le_bytes()); // 头版本 1
     f.extend_from_slice(&(stream.len() as u32).to_le_bytes()); // 解压总长
     f.extend_from_slice(&1u32.to_le_bytes()); // 压缩块数
-    // 子头（§2.2）：W3XP + 版本 26 + build 6052 + 旗标 + 时长 + CRC
+                                              // 子头（§2.2）：W3XP + 版本 26 + build 6052 + 旗标 + 时长 + CRC
     f.extend_from_slice(b"W3XP");
     f.extend_from_slice(&26u32.to_le_bytes());
     f.extend_from_slice(&6052u16.to_le_bytes());
