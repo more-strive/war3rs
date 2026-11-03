@@ -1527,3 +1527,70 @@ endfunction
         .iter()
         .any(|(n, _)| n == "IssuePointOrder"));
 }
+
+/// 第 3.4a 刀探针：真 common.j item 族——实体读回（**4CC 原样**，曾抓到
+/// as_num() 经 f32 吞大整数低位的提取 bug）+ 背包首空槽/卸下/指定槽 +
+/// 点掉落。Use*/EnumItemsInRect 留桩（施法管线/EnumCtx，3.3/3.4 本体）
+#[test]
+fn common_item_inventory_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit u = null
+item tango = null
+item slot0 = null
+item slot1 = null
+integer tid = -1
+boolean in_pack = false
+integer size = -1
+item dropped = null
+real px = -1.0
+endglobals
+function ProbeItem takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 700.0, 800.0, 0.0)
+    set size = UnitInventorySize(u)
+    set tango = CreateItem('tglt', 0.0, 0.0)
+    set tid = GetItemTypeId(tango)
+    call UnitAddItem(u, tango)
+    set in_pack = IsItemOwned(tango)
+    set slot0 = UnitItemInSlot(u, 0)
+    call UnitAddItemToSlotById(u, 'ckng', 1)
+    set slot1 = UnitItemInSlot(u, 1)
+    set dropped = UnitRemoveItemFromSlot(u, 0)
+    set px = GetItemX(tango)
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeItem").expect("ProbeItem");
+    assert_eq!(it.global("size"), Some(&Value::Int(6)), "InventorySize 恒 6（假设档）");
+    assert_eq!(
+        it.global("tid"),
+        Some(&Value::Int(i32::from_be_bytes(*b"tglt"))),
+        "4CC 原样存取（大整数不经 f32）"
+    );
+    assert_eq!(it.global("in_pack"), Some(&Value::Bool(true)));
+    assert!(
+        matches!((it.global("slot0"), it.global("tango")), (Some(Value::Handle(x)), Some(Value::Handle(y))) if x == y),
+        "首空槽 0"
+    );
+    assert!(
+        matches!(it.global("slot1"), Some(Value::Handle(_))),
+        "指定槽 1 有物"
+    );
+    assert!(
+        matches!((it.global("dropped"), it.global("tango")), (Some(Value::Handle(x)), Some(Value::Handle(y))) if x == y),
+        "槽 0 卸下返回该物"
+    );
+    assert_eq!(
+        it.global("px"),
+        Some(&Value::Real(700.0)),
+        "卸下落单位 x 位（假设档）"
+    );
+}

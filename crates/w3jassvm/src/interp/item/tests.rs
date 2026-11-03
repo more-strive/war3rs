@@ -1,0 +1,259 @@
+//! item 域测试：实体读回 / 背包进出与槽序 / 掉落三态 / 旗标对
+
+use crate::{Interp, Value};
+
+const NATIVES: &str = "
+native Player takes integer number returns player
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native CreateItem takes integer itemid, real x, real y returns item
+native RemoveItem takes item whichItem returns nothing
+native SetItemPosition takes item i, real x, real y returns nothing
+native GetItemTypeId takes item i returns integer
+native GetItemX takes item i returns real
+native GetItemY takes item i returns real
+native GetItemPlayer takes item whichItem returns player
+native SetItemPlayer takes item whichItem, player whichPlayer, boolean changeColor returns nothing
+native GetItemCharges takes item whichItem returns integer
+native SetItemCharges takes item whichItem, integer charges returns nothing
+native GetItemUserData takes item whichItem returns integer
+native SetItemUserData takes item whichItem, integer data returns nothing
+native SetItemInvulnerable takes item whichItem, boolean flag returns nothing
+native IsItemInvulnerable takes item whichItem returns boolean
+native SetItemVisible takes item whichItem, boolean show returns nothing
+native IsItemVisible takes item whichItem returns boolean
+native IsItemOwned takes item whichItem returns boolean
+native UnitInventorySize takes unit whichUnit returns integer
+native UnitAddItem takes unit whichUnit, item whichItem returns boolean
+native UnitAddItemById takes unit whichUnit, integer itemId returns item
+native UnitAddItemToSlotById takes unit whichUnit, integer itemId, integer itemSlot returns boolean
+native UnitRemoveItem takes unit whichUnit, item whichItem returns nothing
+native UnitRemoveItemFromSlot takes unit whichUnit, integer itemSlot returns item
+native UnitHasItem takes unit whichUnit, item whichItem returns boolean
+native UnitItemInSlot takes unit whichUnit, integer itemSlot returns item
+native UnitDropItemPoint takes unit whichUnit, item whichItem, real x, real y returns boolean
+native UnitDropItemSlot takes unit whichUnit, item whichItem, integer slot returns boolean
+native UnitDropItemTarget takes unit whichUnit, item whichItem, widget target returns boolean
+";
+
+fn load(src: &str) -> Interp<'static> {
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.call("main").expect("main");
+    it
+}
+
+fn int(it: &Interp<'_>, n: &str) -> i32 {
+    match it.global(n) {
+        Some(Value::Int(i)) => *i,
+        o => panic!("{n} 应为整数，实际 {o:?}"),
+    }
+}
+
+fn real(it: &Interp<'_>, n: &str) -> f32 {
+    match it.global(n) {
+        Some(Value::Real(v)) => *v,
+        o => panic!("{n} 应为实数，实际 {o:?}"),
+    }
+}
+
+fn bool(it: &Interp<'_>, n: &str) -> bool {
+    match it.global(n) {
+        Some(Value::Bool(b)) => *b,
+        o => panic!("{n} 应为布尔，实际 {o:?}"),
+    }
+}
+
+/// 实体读回 + 位置 + 归属 + 移除后空转
+#[test]
+fn entity_readback_and_removal() {
+    let it = load(
+        "
+globals
+item it0 = null
+item it1 = null
+integer tid = -1
+real x0 = -1.0
+real y0 = -1.0
+real x1 = -1.0
+boolean owned0 = true
+boolean visible0 = false
+boolean invul = false
+integer charges = -1
+integer udata = -1
+integer tid_dead = -1
+endglobals
+function main takes nothing returns nothing
+    set it0 = CreateItem('gold', 100.0, 200.0)
+    set tid = GetItemTypeId(it0)
+    set x0 = GetItemX(it0)
+    set y0 = GetItemY(it0)
+    call SetItemPosition(it0, 300.0, 400.0)
+    set x1 = GetItemX(it0)
+    set owned0 = IsItemOwned(it0)
+    set visible0 = IsItemVisible(it0)
+    call SetItemInvulnerable(it0, true)
+    set invul = IsItemInvulnerable(it0)
+    call SetItemCharges(it0, 3)
+    set charges = GetItemCharges(it0)
+    call SetItemUserData(it0, 77)
+    set udata = GetItemUserData(it0)
+    call RemoveItem(it0)
+    set tid_dead = GetItemTypeId(it0)
+    set it1 = CreateItem('ratf', 0.0, 0.0)
+endfunction",
+    );
+    assert_eq!(int(&it, "tid"), i32::from_be_bytes(*b"gold"), "4CC 原样存取");
+    assert_eq!(real(&it, "x0"), 100.0);
+    assert_eq!(real(&it, "y0"), 200.0);
+    assert_eq!(real(&it, "x1"), 300.0);
+    assert!(!bool(&it, "owned0"), "地面物品未持有");
+    assert!(bool(&it, "visible0"), "默认可见");
+    assert!(bool(&it, "invul"));
+    assert_eq!(int(&it, "charges"), 3);
+    assert_eq!(int(&it, "udata"), 77);
+    assert_eq!(int(&it, "tid_dead"), 0, "移除后读回空转");
+}
+
+/// 背包：首空槽进包 / 槽读回 / 卸下落单位位 / 满包 / 指定槽
+#[test]
+fn inventory_slot_flow() {
+    let it = load(
+        "
+globals
+unit u = null
+item a = null
+item b = null
+item c = null
+boolean add1 = false
+boolean add2 = false
+boolean add3 = false
+item slot0 = null
+item slot1 = null
+item slot2 = null
+item removed1 = null
+item after_remove1 = null
+real dropx = -1.0
+boolean has_b = false
+item overflow = null
+boolean to_slot3 = false
+item slot3 = null
+boolean to_occupied = false
+integer size = -1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 500.0, 600.0, 0.0)
+    set size = UnitInventorySize(u)
+    set a = CreateItem('gold', 0.0, 0.0)
+    set b = CreateItem('wood', 0.0, 0.0)
+    set c = CreateItem('ratf', 0.0, 0.0)
+    set add1 = UnitAddItem(u, a)
+    set add2 = UnitAddItem(u, b)
+    set add3 = UnitAddItem(u, c)
+    set slot0 = UnitItemInSlot(u, 0)
+    set slot1 = UnitItemInSlot(u, 1)
+    set slot2 = UnitItemInSlot(u, 2)
+    set removed1 = UnitRemoveItemFromSlot(u, 1)
+    set after_remove1 = UnitItemInSlot(u, 1)
+    set dropx = GetItemX(b)
+    set has_b = UnitHasItem(u, b)
+    call UnitRemoveItem(u, b)
+    set to_slot3 = UnitAddItemToSlotById(u, 'clar', 3)
+    set slot3 = UnitItemInSlot(u, 3)
+    set to_occupied = UnitAddItemToSlotById(u, 'ankh', 0)
+    set overflow = UnitAddItemById(u, 'gemt')
+endfunction",
+    );
+    assert_eq!(int(&it, "size"), 6, "InventorySize 恒 6（假设档）");
+    assert!(bool(&it, "add1") && bool(&it, "add2") && bool(&it, "add3"));
+    assert!(
+        matches!((it.global("slot0"), it.global("a")), (Some(Value::Handle(x)), Some(Value::Handle(y))) if x == y),
+        "首件进槽 0"
+    );
+    assert!(
+        matches!((it.global("slot2"), it.global("c")), (Some(Value::Handle(x)), Some(Value::Handle(y))) if x == y),
+        "第三件进槽 2"
+    );
+    assert!(
+        matches!((it.global("removed1"), it.global("b")), (Some(Value::Handle(x)), Some(Value::Handle(y))) if x == y),
+        "槽 1 卸下返回该物"
+    );
+    assert_eq!(it.global("after_remove1"), Some(&Value::Null), "槽 1 已空");
+    assert_eq!(real(&it, "dropx"), 500.0, "卸下落到单位 x 位（假设档）");
+    assert!(!bool(&it, "has_b"), "卸下后不再持有");
+    assert!(bool(&it, "to_slot3"), "指定空槽进包");
+    assert!(
+        matches!(it.global("slot3"), Some(Value::Handle(_))),
+        "槽 3 有物"
+    );
+    assert!(!bool(&it, "to_occupied"), "指定被占槽 false");
+    assert!(
+        it.global("overflow") != Some(&Value::Null),
+        "包未满 ById 建即入"
+    );
+}
+
+/// 掉落三态：点 / 槽内移动 / 目标单位位
+#[test]
+fn drop_semantics() {
+    let it = load(
+        "
+globals
+unit u = null
+unit v = null
+item a = null
+item b = null
+boolean dp = false
+real px = -1.0
+real py = -1.0
+boolean held_a = true
+item in1 = null
+boolean mv = false
+item in3 = null
+item in1_after = null
+boolean dt = false
+real tx = -1.0
+boolean mv_occupied = false
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set v = CreateUnit(Player(1), 'Ofar', 900.0, 800.0, 0.0)
+    set a = CreateItem('gold', 0.0, 0.0)
+    set b = CreateItem('wood', 0.0, 0.0)
+    call UnitAddItem(u, a)
+    call UnitAddItem(u, b)
+    set dp = UnitDropItemPoint(u, a, 111.0, 222.0)
+    set px = GetItemX(a)
+    set py = GetItemY(a)
+    set held_a = UnitHasItem(u, a)
+    set in1 = UnitItemInSlot(u, 1)
+    set mv = UnitDropItemSlot(u, b, 3)
+    set in3 = UnitItemInSlot(u, 3)
+    set in1_after = UnitItemInSlot(u, 1)
+    set dt = UnitDropItemTarget(u, b, v)
+    set tx = GetItemX(b)
+    call UnitAddItem(u, CreateItem('ratf', 0.0, 0.0))
+    call UnitAddItem(u, CreateItem('ankh', 0.0, 0.0))
+    set mv_occupied = UnitDropItemSlot(u, UnitItemInSlot(u, 0), 1)
+endfunction",
+    );
+    assert!(bool(&it, "dp"));
+    assert_eq!(real(&it, "px"), 111.0);
+    assert_eq!(real(&it, "py"), 222.0);
+    assert!(!bool(&it, "held_a"), "点掉后不再持有");
+    assert!(
+        matches!((it.global("in1"), it.global("b")), (Some(Value::Handle(x)), Some(Value::Handle(y))) if x == y),
+        "b 仍在槽 1"
+    );
+    assert!(bool(&it, "mv"), "槽内移动到空槽");
+    assert!(
+        matches!((it.global("in3"), it.global("b")), (Some(Value::Handle(x)), Some(Value::Handle(y))) if x == y),
+        "b 到槽 3"
+    );
+    assert_eq!(it.global("in1_after"), Some(&Value::Null), "槽 1 已空");
+    assert!(bool(&it, "dt"));
+    assert_eq!(real(&it, "tx"), 900.0, "目标掉落落目标单位 x 位");
+    assert!(!bool(&it, "mv_occupied"), "移到他人占用槽 false（无交换，假设档）");
+}

@@ -1,0 +1,481 @@
+//! item 记账域——物品实体 + 背包槽（3.4a，第三十二刀）。
+//!
+//! 选型（数据驱动）：UnitInventorySize ×4840 为剩余最大单点桩（真图物品/
+//! 背包逻辑查询面）；3.4 全域（拾取掉落特效/合成/信使）是 M5 主体工程，
+//! 本刀先落**记账面**——item 实体真读回 + 背包槽操作。
+//!
+//! 签名以 1.26 生效版为准（patch_common.j，40 native 本刀 + 4 留桩）。
+//! 留桩（记档，属 3.3/3.4 本体）：UnitUseItem/Point/Target（施法管线）、
+//! EnumItemsInRect（EnumCtx 过滤枚举，groups 同机制）。
+//!
+//! 模型：ItemTable 建 Vec 按创建序——背包槽查询线性扫（真图物品量级小、
+//! 建档序扫描确定性同 UnitTable）；**背包状态挂在 item 条目上**
+//! （holder+slot），无独立背包表。
+//!
+//! **假设而非实证**（记此处待定案，待探针地图定案）：
+//! - **UnitInventorySize 恒 6**（DotA 语境英雄/信使皆 6 格；标准单位的
+//!   真槽位数待 objdata ItemData/UnitFunc 接线——换答案只动 INVENTORY_SLOTS）；
+//! - 槽位 0 基（0..5），越界槽读 null/写 false；
+//! - UnitAddItem 找首个空槽，满则 false；UnitAddItemToSlotById 只进指定
+//!   空槽（被占 false）；UnitDropItemSlot 移到指定空槽（被占 false，
+//!   无交换——引擎交换语义未证）；
+//! - UnitRemoveItem/FromSlot 卸下即落地到单位当前位置（社区惯用法）；
+//!   UnitDropItemPoint 落指定点；UnitDropItemTarget 落目标单位位（目标
+//!   句柄不在单位表 → 原位不动仍答 true——widget 含 item/destructable，
+//!   本刀只解单位）；
+//! - 物品默认：可见 true/不可无敌/可典当 true/掉落 true/死亡掉 false/
+//!   充能 0/UserData 0；GetItemName 无名册数据暂空串、GetItemLevel 0、
+//!   GetItemType 0（UNKNOWN 档）、GetItemPlayer 未设 null；
+//! - IsItemOwned = 在某单位背包（holder 位，与 SetItemPlayer 的玩家
+//!   归属正交）；IsItemPowerup/Sellable 与 IsItemId 族：**ItemData 未
+//!   接线恒 false**（真值待 ④ 物品数据刀）；
+//! - RemoveItem 置 dead：读回空转（默认值），再 AddItem 拒绝；句柄
+//!   不复用（alloc 单调）。
+
+use crate::value::{Handle, Value};
+use crate::ExecError;
+
+/// 背包槽位数（假设档：恒 6——见模块注释）
+const INVENTORY_SLOTS: usize = 6;
+
+/// 一个物品的记账条目
+#[derive(Debug, Clone)]
+struct ItemEntry {
+    handle: Handle,
+    typeid: i32,
+    x: f32,
+    y: f32,
+    alive: bool,
+    /// SetItemPlayer 的玩家归属（GetItemPlayer 读回；None = null）
+    owner: Option<Handle>,
+    /// 在哪个单位背包（IsItemOwned/UnitHasItem 的真值源）
+    holder: Option<Handle>,
+    /// 背包槽位（0 基；holder 为 None 时无意义）
+    slot: usize,
+    invulnerable: bool,
+    visible: bool,
+    droppable: bool,
+    drop_on_death: bool,
+    pawnable: bool,
+    charges: i32,
+    userdata: i32,
+    drop_id: i32,
+}
+
+impl ItemEntry {
+    fn new(handle: Handle, typeid: i32, x: f32, y: f32) -> Self {
+        Self {
+            handle,
+            typeid,
+            x,
+            y,
+            alive: true,
+            owner: None,
+            holder: None,
+            slot: 0,
+            invulnerable: false,
+            visible: true,
+            droppable: true,
+            drop_on_death: false,
+            pawnable: true,
+            charges: 0,
+            userdata: 0,
+            drop_id: 0,
+        }
+    }
+}
+
+/// item 记账表：建档序 Vec（扫描序 = 创建序，确定性纪律同 UnitTable）
+pub(crate) struct ItemTable {
+    items: Vec<ItemEntry>,
+}
+
+impl ItemTable {
+    pub(crate) fn new() -> Self {
+        Self { items: Vec::new() }
+    }
+
+    fn get(&self, h: Handle) -> Option<&ItemEntry> {
+        self.items.iter().find(|e| e.handle == h && e.alive)
+    }
+
+    fn get_mut(&mut self, h: Handle) -> Option<&mut ItemEntry> {
+        self.items
+            .iter_mut()
+            .find(|e| e.handle == h && e.alive)
+    }
+
+    /// unit 的槽 s 是否空闲（只看活物品）
+    fn slot_free(&self, unit: Handle, s: usize) -> bool {
+        !self
+            .items
+            .iter()
+            .any(|e| e.alive && e.holder == Some(unit) && e.slot == s)
+    }
+
+    /// unit 首个空槽
+    fn first_free(&self, unit: Handle) -> Option<usize> {
+        (0..INVENTORY_SLOTS).find(|&s| self.slot_free(unit, s))
+    }
+}
+
+impl Default for ItemTable {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 卸下物品：脱离背包并落到单位当前位置（假设档见模块注释）
+fn detach_at_unit(it: &mut super::Interp<'_>, h: Handle) -> bool {
+    let Some(e) = it.item.get_mut(h) else {
+        return false;
+    };
+    let Some(unit) = e.holder.take() else {
+        return true; // 已是地面物品：视作成功
+    };
+    let (x, y) = it
+        .units
+        .get(unit)
+        .map_or((e.x, e.y), |u| (u.x, u.y));
+    let e = it.item.get_mut(h).unwrap();
+    e.slot = 0;
+    e.x = x;
+    e.y = y;
+    true
+}
+
+/// 命中 item 域 native → Some；None = 不是本域的，交给下一层分发
+#[allow(clippy::too_many_lines)]
+pub(crate) fn native(
+    it: &mut super::Interp<'_>,
+    name: &str,
+    args: &[Value],
+    _line: u32,
+) -> Option<Result<Value, ExecError>> {
+    let handle = |i: usize| args.get(i).and_then(Value::as_handle);
+    // 整参直取 Value::Int——**不可走 as_num() as i32**（f32 换算吞大整数
+    // 低位：'gold'=0x676F6C64 会变 0x676F6C00；4CC/大 XP 皆中招）
+    let int = |i: usize| match args.get(i) {
+        Some(Value::Int(v)) => *v,
+        _ => 0,
+    };
+    let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
+    let flag = |i: usize| args.get(i).is_some_and(Value::as_bool);
+    let r = |v: Value| Some(Ok(v));
+    match name {
+        // ———— 实体：建档 / 移除 / 位置 ————
+        "CreateItem" => {
+            let h = it.alloc_handle();
+            it.item.items.push(ItemEntry::new(h, int(0), num(1), num(2)));
+            r(Value::Handle(h))
+        }
+        "RemoveItem" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.alive = false;
+                e.holder = None;
+            }
+            r(Value::Null)
+        }
+        "SetItemPosition" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.x = num(1);
+                e.y = num(2);
+            }
+            r(Value::Null)
+        }
+        // ———— 类型/归属/名册读回（无 ItemData 档）————
+        "GetItemTypeId" => r(Value::Int(
+            handle(0).and_then(|h| it.item.get(h)).map_or(0, |e| e.typeid),
+        )),
+        "GetItemX" | "GetItemY" => r(Value::Real(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .map_or(0.0, |e| if name == "GetItemX" { e.x } else { e.y }),
+        )),
+        "GetItemPlayer" => r(handle(0)
+            .and_then(|h| it.item.get(h))
+            .and_then(|e| e.owner)
+            .map_or(Value::Null, Value::Handle)),
+        "SetItemPlayer" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.owner = handle(1); // changeColor 纯 UI，记账不消费
+            }
+            r(Value::Null)
+        }
+        "GetItemName" => r(Value::Str("".into())), // 名册数据待 ④ ItemData
+        "GetItemLevel" => r(Value::Int(0)),        // 同上
+        "GetItemType" => r(Value::Int(0)),         // UNKNOWN 档（同上）
+        "GetItemCharges" => r(Value::Int(
+            handle(0).and_then(|h| it.item.get(h)).map_or(0, |e| e.charges),
+        )),
+        "SetItemCharges" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.charges = int(1);
+            }
+            r(Value::Null)
+        }
+        "GetItemUserData" => r(Value::Int(
+            handle(0).and_then(|h| it.item.get(h)).map_or(0, |e| e.userdata),
+        )),
+        "SetItemUserData" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.userdata = int(1);
+            }
+            r(Value::Null)
+        }
+        // ———— 旗标对（写侧记账 + 读侧真读回）————
+        "SetItemInvulnerable" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.invulnerable = flag(1);
+            }
+            r(Value::Null)
+        }
+        "IsItemInvulnerable" => r(Value::Bool(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .is_some_and(|e| e.invulnerable),
+        )),
+        "SetItemVisible" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.visible = flag(1);
+            }
+            r(Value::Null)
+        }
+        "IsItemVisible" => r(Value::Bool(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .is_some_and(|e| e.visible),
+        )),
+        "SetItemDroppable" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.droppable = flag(1);
+            }
+            r(Value::Null)
+        }
+        "SetItemDropOnDeath" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.drop_on_death = flag(1);
+            }
+            r(Value::Null)
+        }
+        "SetItemPawnable" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.pawnable = flag(1);
+            }
+            r(Value::Null)
+        }
+        "IsItemPawnable" => r(Value::Bool(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .is_some_and(|e| e.pawnable),
+        )),
+        "SetItemDropID" => {
+            if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
+                e.drop_id = int(1);
+            }
+            r(Value::Null)
+        }
+        // ———— 归属/类型判定（ItemData 未接线恒 false，假设档）————
+        "IsItemOwned" => r(Value::Bool(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .is_some_and(|e| e.holder.is_some()),
+        )),
+        "IsItemPowerup" | "IsItemSellable" | "IsItemIdPowerup" | "IsItemIdSellable"
+        | "IsItemIdPawnable" => r(Value::Bool(false)),
+        // ———— 背包：进/出/查 ————
+        "UnitInventorySize" => r(Value::Int(INVENTORY_SLOTS as i32)),
+        "UnitHasItem" => {
+            let v = match (handle(0), handle(1)) {
+                (Some(u), Some(i)) => it
+                    .item
+                    .get(i)
+                    .is_some_and(|e| e.holder == Some(u)),
+                _ => false,
+            };
+            r(Value::Bool(v))
+        }
+        "UnitItemInSlot" => {
+            let v = match handle(0) {
+                Some(u) => {
+                    let s = int(1);
+                    if s < 0 || s as usize >= INVENTORY_SLOTS {
+                        Value::Null
+                    } else {
+                        it.item
+                            .items
+                            .iter()
+                            .find(|e| e.alive && e.holder == Some(u) && e.slot == s as usize)
+                            .map_or(Value::Null, |e| Value::Handle(e.handle))
+                    }
+                }
+                None => Value::Null,
+            };
+            r(v)
+        }
+        "UnitAddItem" => {
+            let v = match (handle(0), handle(1)) {
+                (Some(u), Some(i)) => {
+                    let free = it.item.first_free(u);
+                    match (free, it.item.get_mut(i)) {
+                        (Some(s), Some(e)) if e.holder.is_none() || e.holder != Some(u) => {
+                            e.holder = Some(u);
+                            e.slot = s;
+                            true
+                        }
+                        (Some(_), Some(_)) => true, // 已在该单位包内：幂等成功
+                        _ => false,
+                    }
+                }
+                _ => false,
+            };
+            r(Value::Bool(v))
+        }
+        "UnitAddItemById" => {
+            let v = match handle(0) {
+                Some(u) => {
+                    let h = it.alloc_handle();
+                    it.item.items.push(ItemEntry::new(h, int(1), 0.0, 0.0));
+                    let free = it.item.first_free(u);
+                    match free {
+                        Some(s) => {
+                            let e = it.item.get_mut(h).unwrap();
+                            e.holder = Some(u);
+                            e.slot = s;
+                            Value::Handle(h)
+                        }
+                        None => {
+                            // 满包：建即拆（原版答 null）
+                            if let Some(e) = it.item.get_mut(h) {
+                                e.alive = false;
+                            }
+                            Value::Null
+                        }
+                    }
+                }
+                None => Value::Null,
+            };
+            r(v)
+        }
+        "UnitAddItemToSlotById" => {
+            let v = match handle(0) {
+                Some(u) => {
+                    let s = int(2);
+                    if s < 0 || s as usize >= INVENTORY_SLOTS {
+                        false
+                    } else {
+                        let h = it.alloc_handle();
+                        it.item.items.push(ItemEntry::new(h, int(1), 0.0, 0.0));
+                        if it.item.slot_free(u, s as usize) {
+                            let e = it.item.get_mut(h).unwrap();
+                            e.holder = Some(u);
+                            e.slot = s as usize;
+                            true
+                        } else {
+                            if let Some(e) = it.item.get_mut(h) {
+                                e.alive = false;
+                            }
+                            false
+                        }
+                    }
+                }
+                None => false,
+            };
+            r(Value::Bool(v))
+        }
+        "UnitRemoveItem" => {
+            if let (Some(_u), Some(i)) = (handle(0), handle(1)) {
+                detach_at_unit(it, i);
+            }
+            r(Value::Null)
+        }
+        "UnitRemoveItemFromSlot" => {
+            let v = match handle(0) {
+                Some(u) => {
+                    let s = int(1);
+                    if s < 0 || s as usize >= INVENTORY_SLOTS {
+                        Value::Null
+                    } else {
+                        match it
+                            .item
+                            .items
+                            .iter()
+                            .find(|e| e.alive && e.holder == Some(u) && e.slot == s as usize)
+                        {
+                            Some(found) => {
+                                let h = found.handle;
+                                detach_at_unit(it, h);
+                                Value::Handle(h)
+                            }
+                            None => Value::Null,
+                        }
+                    }
+                }
+                None => Value::Null,
+            };
+            r(v)
+        }
+        // ———— 掉落：点 / 槽 / 目标 ————
+        "UnitDropItemPoint" => {
+            let v = match (handle(0), handle(1)) {
+                (Some(u), Some(i)) => {
+                    let held = it.item.get(i).is_some_and(|e| e.holder == Some(u));
+                    if held && detach_at_unit(it, i) {
+                        let (x, y) = (num(2), num(3));
+                        if let Some(e) = it.item.get_mut(i) {
+                            e.x = x;
+                            e.y = y;
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                _ => false,
+            };
+            r(Value::Bool(v))
+        }
+        "UnitDropItemSlot" => {
+            let v = match (handle(0), handle(1)) {
+                (Some(u), Some(i)) => {
+                    let s = int(2);
+                    let held = it.item.get(i).is_some_and(|e| e.holder == Some(u));
+                    if held && s >= 0 && (s as usize) < INVENTORY_SLOTS && it.item.slot_free(u, s as usize)
+                    {
+                        if let Some(e) = it.item.get_mut(i) {
+                            e.slot = s as usize;
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                _ => false,
+            };
+            r(Value::Bool(v))
+        }
+        "UnitDropItemTarget" => {
+            let v = match (handle(0), handle(1)) {
+                (Some(u), Some(i)) => {
+                    let held = it.item.get(i).is_some_and(|e| e.holder == Some(u));
+                    let target_pos = handle(2).and_then(|t| it.units.get(t)).map(|w| (w.x, w.y));
+                    if held && detach_at_unit(it, i) {
+                        if let (Some(e), Some((x, y))) = (it.item.get_mut(i), target_pos) {
+                            e.x = x;
+                            e.y = y;
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                _ => false,
+            };
+            r(Value::Bool(v))
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests;

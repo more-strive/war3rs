@@ -37,9 +37,10 @@ mod damage;
 pub(crate) mod events; // 事件域：SpellCtx/SpellPhase 经 crate 根 re-export，分发对内
 mod exec;
 mod forces;
-mod geometry;
 mod gamecache;
+mod geometry;
 mod groups;
+mod item;
 mod hashtable;
 mod hero;
 mod leaderboard;
@@ -159,6 +160,8 @@ pub struct Interp<'a> {
     /// gamecache 记账表（见 gamecache 模块——任务级两级字符串 KV，
     /// DotA 宿主同步链下半边；SyncStored* 单执行退化 no-op，ADR-0009）
     pub(crate) gamecache: gamecache::GameCaches,
+    /// item 记账表（见 item 模块——物品实体 + 背包槽，3.4a）
+    pub(crate) item: item::ItemTable,
     /// 聊天注册表（见 chat 模块——模式选择指令管道）
     pub(crate) chat: chat::ChatTable,
     /// 玩家 16 槽身位/结盟矩阵/Convert memo（见 players 模块）
@@ -203,6 +206,7 @@ impl<'a> Interp<'a> {
             leaderboard: leaderboard::Leaderboards::new(),
             hero: hero::HeroTable::new(),
             gamecache: gamecache::GameCaches::new(),
+            item: item::ItemTable::new(),
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
             states: states::StateTable::new(),
@@ -577,6 +581,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = gamecache::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = item::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }
