@@ -259,7 +259,9 @@ fn hero_detours_around_wall() {
         tick: 0,
         arena,
         entities: Vec::new(),
+        projectiles: Vec::new(),
         next_id: 1,
+        next_projectile_seq: 1,
         next_wave: Tick::MAX, // 不出兵，聚焦单实体
         winner: None,
     };
@@ -303,7 +305,9 @@ fn detour_determinism_double_run() {
             tick: 0,
             arena: Arena::from_cells(w, h, cells),
             entities: Vec::new(),
+            projectiles: Vec::new(),
             next_id: 1,
+            next_projectile_seq: 1,
             next_wave: Tick::MAX,
             winner: None,
         };

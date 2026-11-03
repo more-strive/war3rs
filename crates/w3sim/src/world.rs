@@ -4,9 +4,12 @@
 
 use crate::arena::{anchors, single_lane_3v3, Arena};
 use crate::{
-    def, pathing, ApplyError, Entity, EntityId, Kind, Order, PlayerId, SimEvent, Tick,
-    UnitDefinition,
+    def, pathing, ApplyError, AttackProfile, Entity, EntityId, Kind, Order, PlayerId, Projectile,
+    SimEvent, Tick, UnitDefinition,
 };
+
+mod combat;
+mod hash;
 
 /// 出兵波间隔（15 s @ 20Hz）
 pub const WAVE_INTERVAL: Tick = 300;
@@ -23,7 +26,10 @@ pub struct World {
     pub arena: Arena,
     /// id 升序（分配单调 + 清理保序）——勿在外部改动顺序
     pub entities: Vec<Entity>,
+    /// 在飞弹道（Vec 序 = 发射序；行为见 world::combat）
+    pub projectiles: Vec<Projectile>,
     next_id: EntityId,
+    next_projectile_seq: u64,
     next_wave: Tick,
     /// 对局胜者（某队古树被摧毁后冻结）
     pub winner: Option<u8>,
@@ -38,7 +44,9 @@ impl World {
             tick: 0,
             arena,
             entities: Vec::new(),
+            projectiles: Vec::new(),
             next_id: 1,
+            next_projectile_seq: 1,
             next_wave: FIRST_WAVE,
             winner: None,
         };
@@ -88,6 +96,8 @@ impl World {
             path: Vec::new(),
             attack: None,
             cooldown: 0,
+            profile: AttackProfile::default(),
+            windup: None,
             invisible: false,
         });
         self.next_id += 1;
@@ -105,7 +115,9 @@ impl World {
             tick: 0,
             arena,
             entities: Vec::new(),
+            projectiles: Vec::new(),
             next_id: 1,
+            next_projectile_seq: 1,
             next_wave: Tick::MAX,
             winner: None,
         }
@@ -139,6 +151,19 @@ impl World {
 
     fn entity_mut(&mut self, id: EntityId) -> Option<&mut Entity> {
         self.entities.iter_mut().find(|e| e.id == id)
+    }
+
+    /// 桥接层注入口：对象数据的攻击时序（攻击点/弹道速度）落到实体。
+    /// 须在实体创建后、对局开跑前调用；对局中途改画像不影响在飞弹道
+    /// （速度/伤害发射时已快照——见 [`Projectile`]）。无此实体返回 false
+    pub fn set_attack_profile(&mut self, id: EntityId, profile: AttackProfile) -> bool {
+        match self.entity_mut(id) {
+            Some(e) => {
+                e.profile = profile;
+                true
+            }
+            None => false,
+        }
     }
 
     /// 应用一条玩家指令（存在性/存活/越界校验；**所有权校验在 w3server**）
@@ -202,13 +227,6 @@ impl World {
         // —— AI 指令：小兵索敌（英雄/古树只执行显式指令）——
         // 决策与执行分两拍：先按 id 序读全场算好每个实体的行动，再统一应用，
         // 避免同 tick 内先手实体改变后手实体的决策输入（顺序效应是确定性的，但要显式）。
-        #[derive(Clone, Copy)]
-        enum Act {
-            AttackAt(usize), // 目标下标
-            March,           // 朝敌方古树推进（无显式目标的小兵）
-            Follow(usize),   // 追击（攻击目标在射程外 → 朝它移动）
-            Stand,
-        }
         let n = self.entities.len();
         let mut acts: Vec<Act> = Vec::with_capacity(n);
         for (i, e) in self.entities.iter().enumerate() {
@@ -258,7 +276,9 @@ impl World {
         // 确定函数：指令只清缓存，重算集中在移动拍。
         for (i, act) in acts.iter().enumerate() {
             let e = &self.entities[i];
-            if !e.is_alive() {
+            if !e.is_alive() || e.windup.is_some() {
+                // 挥击中（windup）止步：出手前置期单位不移动（假设档——war3
+                // 攻击动画锁定，取消后摇是后续刀；取消本身在战斗拍处理）
                 continue;
             }
             let step_len = e.definition().speed;
@@ -346,49 +366,9 @@ impl World {
             }
         }
 
-        // —— 战斗：先收集全部攻击，再统一结算（同 tick 伤害同时生效）——
-        let mut pending: Vec<(
-            usize, /*攻击者*/
-            usize, /*目标*/
-            u32,   /*伤害*/
-        )> = Vec::new();
-        for (i, act) in acts.iter().enumerate() {
-            let Act::AttackAt(j) = *act else { continue };
-            let e = &self.entities[i];
-            let t = &self.entities[j];
-            if !e.is_alive() || !t.is_alive() || e.cooldown > 0 {
-                continue;
-            }
-            let d = e.definition();
-            if dist(e, t) > d.range {
-                continue;
-            }
-            pending.push((i, j, d.damage));
-        }
-        for (i, j, dmg) in pending {
-            let sid = self.entities[i].id;
-            self.entities[i].cooldown = self.entities[i].definition().cooldown;
-            let (tid, amount, was_alive) = {
-                let t = &mut self.entities[j];
-                let was_alive = t.is_alive();
-                let amount = dmg.min(t.hp); // 结算量按剩余血封顶（事件与血量一致）
-                t.hp = t.hp.saturating_sub(dmg);
-                (t.id, amount, was_alive)
-            };
-            if amount > 0 {
-                events.push(SimEvent::Damage {
-                    source: sid,
-                    target: tid,
-                    amount,
-                });
-            }
-            if was_alive && self.entities[j].hp == 0 {
-                events.push(SimEvent::Died {
-                    unit: tid,
-                    killer: Some(sid),
-                });
-            }
-        }
+        // —— 弹道 + 战斗（world::combat）：推进在飞弹道、推进/起手 windup、
+        // 近战出手与弹道到达合并成一份 pending 统一结算（同 tick 伤害同时生效）——
+        combat::resolve(self, &acts, &mut events);
 
         // —— 出兵 ——
         if self.tick >= self.next_wave {
@@ -457,83 +437,29 @@ impl World {
         Some((j, d2.sqrt() <= range))
     }
 
-    /// 逐 tick 确定性哈希（CI 回归/双实例互校/录像回放校验用）
-    ///
-    /// 覆盖面**包含待执行意图**（`goal` / `attack`）：只比位置与血量的话，
-    /// 一条打错目标的命令在下一次挥击前哈希完全相同，录像校验会放过它。
-    /// 新增实体字段时必须同步加进这里，否则"哈希一致"就不再等于"世界一致"。
+    /// 逐 tick 确定性哈希（CI 回归/双实例互校/录像回放校验用）。
+    /// 覆盖面与纪律见 [`hash::hash_of`]（战斗 v1 起新增 profile/windup/弹道）
     pub fn hash(&self) -> u64 {
-        let mut h: u64 = 0xcbf29ce484222325; // FNV-1a 64
-        let feed = |b: u8, h: &mut u64| {
-            *h ^= b as u64;
-            *h = h.wrapping_mul(0x100000001b3);
-        };
-        for b in self.tick.to_le_bytes() {
-            feed(b, &mut h);
-        }
-        for b in self.next_id.to_le_bytes() {
-            feed(b, &mut h);
-        }
-        feed(self.winner.unwrap_or(255), &mut h);
-        for e in &self.entities {
-            for b in e.id.to_le_bytes() {
-                feed(b, &mut h);
-            }
-            feed(e.kind.tag() as u8, &mut h);
-            if let Some(definition) = e.unit_definition {
-                for byte in definition.hash().to_le_bytes() {
-                    feed(byte, &mut h);
-                }
-            }
-            feed(e.team, &mut h);
-            // 隐身位也进哈希：它改变"谁能看见谁"，语义字段漏掉 = 哈希失真
-            feed(u8::from(e.invisible), &mut h);
-            for b in e.hp.to_le_bytes() {
-                feed(b, &mut h);
-            }
-            for b in e.x.to_bits().to_le_bytes() {
-                feed(b, &mut h);
-            }
-            for b in e.y.to_bits().to_le_bytes() {
-                feed(b, &mut h);
-            }
-            for b in e.cooldown.to_le_bytes() {
-                feed(b, &mut h);
-            }
-            // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
-            match e.goal {
-                None => feed(0, &mut h),
-                Some((gx, gy)) => {
-                    feed(1, &mut h);
-                    for b in gx.to_bits().to_le_bytes() {
-                        feed(b, &mut h);
-                    }
-                    for b in gy.to_bits().to_le_bytes() {
-                        feed(b, &mut h);
-                    }
-                }
-            }
-            // attack：同上，None 与 id 0 必须可区分
-            match e.attack {
-                None => feed(0, &mut h),
-                Some(t) => {
-                    feed(1, &mut h);
-                    for b in t.to_le_bytes() {
-                        feed(b, &mut h);
-                    }
-                }
-            }
-        }
-        h
+        hash::hash_of(self)
     }
 }
 
-fn dist2(a: &Entity, b: &Entity) -> f32 {
+/// 决策拍的行动意图（world 内部 + combat 消费）。先按 id 序读全场算好
+/// 每个实体的行动，再统一应用——见 [`World::step`] 决策拍注释
+#[derive(Clone, Copy)]
+pub(crate) enum Act {
+    AttackAt(usize), // 目标下标
+    March,           // 朝敌方古树推进（无显式目标的小兵）
+    Follow(usize),   // 追击（攻击目标在射程外 → 朝它移动）
+    Stand,
+}
+
+pub(crate) fn dist2(a: &Entity, b: &Entity) -> f32 {
     let (dx, dy) = (a.x - b.x, a.y - b.y);
     dx * dx + dy * dy
 }
 
-fn dist(a: &Entity, b: &Entity) -> f32 {
+pub(crate) fn dist(a: &Entity, b: &Entity) -> f32 {
     dist2(a, b).sqrt()
 }
 

@@ -1,0 +1,119 @@
+//! 确定性哈希 —— 从 [`super::World`] 拆出（§4.1 体量门禁）。
+//!
+//! 覆盖面**包含待执行意图**（`goal` / `attack` / `windup`）：只比位置与血量的
+//! 话，一条打错目标的命令在下一次挥击前哈希完全相同，录像校验会放过它。
+//! 战斗 v1 起还覆盖：每实体攻击时序画像（profile）与出手进行中（windup）、
+//! 全部在飞弹道（发射序逐条，位置/速度/伤害全进——弹道是可观测世界状态）。
+//!
+//! **新增实体/世界字段时必须同步加进这里**，否则"哈希一致"就不再等于
+//! "世界一致"（历史先例：隐身位、windup/弹道均在落地同刀入哈希）。
+
+use super::World;
+
+pub(crate) fn hash_of(world: &World) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325; // FNV-1a 64
+    let feed = |b: u8, h: &mut u64| {
+        *h ^= b as u64;
+        *h = h.wrapping_mul(0x100000001b3);
+    };
+    for b in world.tick.to_le_bytes() {
+        feed(b, &mut h);
+    }
+    for b in world.next_id.to_le_bytes() {
+        feed(b, &mut h);
+    }
+    for b in world.next_projectile_seq.to_le_bytes() {
+        feed(b, &mut h);
+    }
+    feed(world.winner.unwrap_or(255), &mut h);
+    for e in &world.entities {
+        for b in e.id.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        feed(e.kind.tag() as u8, &mut h);
+        if let Some(definition) = e.unit_definition {
+            for byte in definition.hash().to_le_bytes() {
+                feed(byte, &mut h);
+            }
+        }
+        feed(e.team, &mut h);
+        // 隐身位也进哈希：它改变"谁能看见谁"，语义字段漏掉 = 哈希失真
+        feed(u8::from(e.invisible), &mut h);
+        for b in e.hp.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.x.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.y.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.cooldown.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        // 攻击时序画像：时序不同的世界不得"哈希一致"（同 UnitDefinition 之理）
+        for byte in e.profile.hash().to_le_bytes() {
+            feed(byte, &mut h);
+        }
+        // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
+        match e.goal {
+            None => feed(0, &mut h),
+            Some((gx, gy)) => {
+                feed(1, &mut h);
+                for b in gx.to_bits().to_le_bytes() {
+                    feed(b, &mut h);
+                }
+                for b in gy.to_bits().to_le_bytes() {
+                    feed(b, &mut h);
+                }
+            }
+        }
+        // attack：同上，None 与 id 0 必须可区分
+        match e.attack {
+            None => feed(0, &mut h),
+            Some(t) => {
+                feed(1, &mut h);
+                for b in t.to_le_bytes() {
+                    feed(b, &mut h);
+                }
+            }
+        }
+        // windup：待执行意图（标签 + 目标 + 剩余；None 与 (id 0, 0) 必须可区分）
+        match e.windup {
+            None => feed(0, &mut h),
+            Some(w) => {
+                feed(1, &mut h);
+                for b in w.target.to_le_bytes() {
+                    feed(b, &mut h);
+                }
+                for b in w.remaining.to_le_bytes() {
+                    feed(b, &mut h);
+                }
+            }
+        }
+    }
+    for p in &world.projectiles {
+        for b in p.seq.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in p.source.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in p.target.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in p.x.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in p.y.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in p.speed.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in p.damage.to_le_bytes() {
+            feed(b, &mut h);
+        }
+    }
+    h
+}

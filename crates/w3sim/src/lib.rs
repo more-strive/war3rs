@@ -9,10 +9,11 @@
 //! - 时间 = tick 计数，不读墙钟。
 //!
 //! tick 流水（§5.4 的 v0 子集，顺序即规范）：
-//! `timers(冷却) → AI 指令(小兵索敌) → 移动 → 战斗(同 tick 伤害同时结算) → 出兵 → 清理 → 胜负`
+//! `timers(冷却) → AI 指令(小兵索敌) → 移动 → 弹道+战斗(同 tick 伤害同时结算) → 出兵 → 清理 → 胜负`
 //!
 //! v0 已知简化：~~无寻路~~（**v1 已上**：显式 goal 走"网格 A* + 视线拉直"，见 [`pathing`]；
-//! 追击/推进仍直线）、无弹道（近战即时命中）、无 buff/光环、伤害无掷骰。
+//! 追击/推进仍直线）、~~无弹道~~（**战斗 v1 已上**：攻击点 windup + homing 弹道，见
+//! [`world::combat`]；默认画像 = 即时近战，真实时序由桥接层注入）、无 buff/光环、伤害无掷骰。
 //! 这些按里程碑逐项替换，流水结构保持。
 //! 隐身（v0）：出生即永隐（每队 3 号英雄"影袭者"），攻击不破隐、无渐隐时间；
 //! 真视仅古树自带（Def.true_sight），塔/守卫/道具的真视等 M5 技能体系。
@@ -26,7 +27,10 @@ pub mod pathing;
 pub mod world;
 
 pub use arena::{anchors, single_lane_3v3, Arena};
-pub use entity::{def, ApplyError, Def, Entity, Kind, Order, SimEvent, UnitDefinition};
+pub use entity::{
+    def, ApplyError, AttackProfile, Def, Entity, Kind, Order, Projectile, SimEvent, UnitDefinition,
+    Windup,
+};
 pub use world::{World, FIRST_WAVE, MAX_ALIVE_MELEE, WAVE_INTERVAL, WAVE_SIZE};
 
 pub use w3proto::{EntityId, PlayerId, Tick};

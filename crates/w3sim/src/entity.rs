@@ -86,6 +86,76 @@ impl UnitDefinition {
     }
 }
 
+/// 攻击时序画像（战斗 v1）：出手前置 + 弹道。默认 = 即时近战——与引入本
+/// 类型前的战斗行为逐位一致（内置简化图与未接线脚本单位零变化），真实时序
+/// 由桥接层从对象数据注入（[`crate::World::set_attack_profile`]）。
+///
+/// **假设而非实证**（记此处待探针地图定案）：backswing 折叠进 cooldown
+/// （v1 无取消后摇语义）；挥击中单位止步；出手失败（目标出逃/死亡）不耗冷却。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttackProfile {
+    /// 出手前置（tick）：起手到伤害落地/弹道离手的延迟；0 = 即时
+    pub attack_point: u32,
+    /// 弹道速度（每 tick 位移）；None = 近战即时命中。
+    /// 非正速度按即时命中处理（防御面：坏数据不得令弹道永飞）
+    pub projectile: Option<f32>,
+}
+
+impl Default for AttackProfile {
+    /// 即时近战——v0 行为
+    fn default() -> Self {
+        Self {
+            attack_point: 0,
+            projectile: None,
+        }
+    }
+}
+
+impl AttackProfile {
+    /// 画像属于模拟输入：时序不同必须立即产生不同哈希（同
+    /// [`UnitDefinition::hash`] 之理——两个攻击点不同的世界不能"哈希一致"）
+    pub(crate) fn hash(&self) -> u64 {
+        let mut h = 0xcbf29ce484222325u64;
+        for byte in self.attack_point.to_le_bytes() {
+            h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+        }
+        match self.projectile {
+            None => h = (h ^ u64::from(0u8)).wrapping_mul(0x100000001b3),
+            Some(speed) => {
+                h = (h ^ u64::from(1u8)).wrapping_mul(0x100000001b3);
+                for byte in speed.to_bits().to_le_bytes() {
+                    h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+                }
+            }
+        }
+        h
+    }
+}
+
+/// 出手进行中（attack point 倒计时）。target 变更 = 重起（新指令打断旧挥击）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Windup {
+    pub target: EntityId,
+    pub remaining: u32,
+}
+
+/// 在飞的攻击弹道。速度与伤害在**发射时快照**——对局中改画像/定义不影响
+/// 已离手的弹道（确定性：弹道命运由发射瞬间的世界唯一决定）。
+/// 攻击者死亡不召回（war3 同构）；目标死亡/被清理则消散无伤害。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Projectile {
+    /// 全局发射序（单调递增；Vec 序 = 发射序 = 哈希序）
+    pub seq: u64,
+    pub source: EntityId,
+    pub target: EntityId,
+    pub x: f32,
+    pub y: f32,
+    /// 每 tick 位移（发射时从攻击者画像快照）
+    pub speed: f32,
+    /// 单发伤害（发射时从攻击者定义骰子下限快照）
+    pub damage: u32,
+}
+
 pub fn def(kind: Kind) -> Def {
     match kind {
         Kind::Ancient => Def {
@@ -181,8 +251,12 @@ pub struct Entity {
     pub path: Vec<(f32, f32)>,
     /// 当前攻击目标
     pub attack: Option<EntityId>,
-    /// 攻击冷却剩余 tick
+    /// 攻击冷却剩余 tick（自**出手**起算——BAT 语义，前置期不计时）
     pub cooldown: u32,
+    /// 攻击时序画像（默认即时近战；桥接层经 set_attack_profile 注入真实时序）
+    pub profile: AttackProfile,
+    /// 出手进行中（None = 未在挥击）——进哈希（见 world::hash）
+    pub windup: Option<Windup>,
     /// 永久隐身（影袭者）：无真视的单位/玩家看不见它；攻击不破隐（v0 简化）
     pub invisible: bool,
 }
