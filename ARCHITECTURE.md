@@ -150,9 +150,9 @@ war3rs/
 │  ├─ w3objdata/         # 对象数据系统：解析、合并
 │  ├─ w3jass/            # JASS 编译前端（已实现 ✅ 词法/语法/AST/类型检查，零依赖；
 │  │                     #   验收 = 官方 Scripts 语料零诊断 + 统计锁定，语义参考 pjass）
-│  ├─ w3jassvm/          # JASS 虚拟机（已实现 ✅ AST 解释器先行：确定性 + 燃料预算；
-│  │                     #   native 注册表从 common.j 签名生成，零值桩→真实现渐进；
-│  │                     #   字节码是后续优化，接口不变）
+│  ├─ w3jassvm/          # JASS 虚拟机（已实现 ✅ AST 解释器——ADR-0008 转正：确定性 +
+│  │                     #   燃料预算；native 注册表从 common.j 签名生成，零值桩→真实现渐进；
+│  │                     #   字节码是触发式重启项（ADR-0008），接口不变）
 │  ├─ w3bridge/          # VM↔模拟桥（✅ v0）：SimBackend 注入——CreateUnit[AtLoc]
 │  │                     #   落 w3sim 世界、ScriptedGame 时间泵 + chat 注入（模式
 │  │                     #   选择入口）+ 地形读三件套；VM 不依赖 w3sim
@@ -251,7 +251,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
   诊断；demo.ai 是另一年代的演示（调 1.26 prelude 没有的 native、SetProduce 少给
   参数），语法层照收、类型层如实报错——不进类型检查语料。`--game` 给出时 CLI
   自动拼前奏做整体检查。
-- **AST 解释器已落地**（w3jassvm crate，字节码是后续优化、接口不变）：装载 →
+- **AST 解释器已落地**（w3jassvm crate；AST 已按 ADR-0008 转正，字节码为触发式重启项、接口不变）：装载 →
   全局初始化 → 按名调入口。两条写进 crate 文档的纪律——**确定性**（handle
   顺序分配、无哈希迭代参与执行；同脚本同结果，锁步录像的前提）与**有界性**
   （燃料预算 5000 万，对抗脚本死循环只得 `OutOfFuel`，挂不死服务器——这是
@@ -293,7 +293,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
 |---|---|---|
 | 浮点 | f32/f64 `+ - * / sqrt neg abs`（IEEE 精确）允许 | 无（默认放行） |
 | 超越函数 | 禁 std sin/cos/pow/exp/log 等 | **已机器强制**：`clippy.toml` 的 `disallowed-methods` + workspace `[lints.clippy] disallowed_methods = "deny"`，CI 跑 `clippy -D warnings` |
-| 随机 | 唯一种子流**已落地**（`interp/rng.rs` splitmix64，纯整数位运算）；原版算法精确 parity 待逆向 ADR；禁 `rand` | 代码 + 测试（双实例逐位相同/种子复现，rng/tests.rs + corpus 探针） |
+| 随机 | 唯一种子流**原版 1.26 parity 已落地**（`interp/rng.rs`，ADR-0007 定案 + 2.2b port：四字节计数器 + 256B 常数表 + 乘法移位，纯整数位运算；周期 8,974,009 继承；real 侧 IEEE 近似档，soft-float bit-exact 4.3 前按需）；禁 `rand` | 代码 + 测试（**真机金标准回归锁** seed 12345→189832/638801/925099 + 双实例逐位相同/种子复现，rng/tests.rs + corpus 探针） |
 | 容器 | BTreeMap/IndexMap；禁遍历哈希表 | 约定（review 关注点） |
 | 时间 | 世界按整数 tick 推进；VM 时钟/到期时间/周期/暂停/延迟伤害统一整数微秒，real 秒只在接口边界转换（就近舍入）；禁墙钟 | `sched/time.rs` + 两小时 20Hz 周期回归、桥接出兵精确第 20/40 泵；决策见 ADR-0005（`w3cli` 的墙钟只进报告） |
 | 线程 | 模拟单线程；网络 I/O（tokio）与模拟线程分离，消息队列交接 | 代码结构（`w3net::sim_loop` 只收 channel） |
@@ -428,7 +428,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
 
 1. 地图与引擎版本（DotA 6.83d + 1.26/1.27 语料对齐；若偏好 6.88w 再评估）
 2. ~~MPQ：StormLib FFI vs 纯 Rust~~ —— **已决（ADR-0001）：纯 Rust**；实测 DotA 6.83d（MPQ v1、zlib、无 listfile 保护图）解析与提取全通过
-3. JASS 执行：AST 解释 vs 字节码 —— M4 按性能数据定
+3. ~~JASS 执行：AST 解释 vs 字节码 —— M4 按性能数据定~~ —— **已决（ADR-0008，2026-11-03）：AST 解释器转正**（真图 e2e 73× 实时余量、燃料非约束）；字节码降为触发式重启项（M5 剖析归因 VM 且廉价优化失效才重启）
 4. ~~传输：WebSocket(TCP) 起步 → QUIC vs renet2~~ —— **已决（M3）：TCP + 长度前缀帧**，
    `w3net` 与线格式解耦，QUIC 阶段只换传输 crate
 5. 部署形态：专用服务器 / 宿主模式优先级；多局托管与大厅 —— M6 前定

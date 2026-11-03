@@ -33,7 +33,7 @@ fn real(it: &Interp<'_>, n: &str) -> f32 {
 }
 
 /// 区间闭边界 + 全值覆盖：[-3,7] 十一档每档都该命中（2 万掷，确定性下
-/// splitmix64 全覆盖无悬念）
+/// 原版算法全覆盖无悬念——周期 8.97M 远大于样本量）
 const RANGE_SRC: &str = "
 globals
 integer vmin = 1000
@@ -104,7 +104,9 @@ fn determinism_and_seed_reset() {
     assert_eq!(int(&it1, "b2"), int(&it1, "c2"));
 }
 
-/// 退化边界：lo==hi 恒等；lo>hi 交换（假设档）；全 i32 跨度不惊慌
+/// 退化边界：lo==hi 恒等；lo>hi **不交换**（原版 1.26 语义，ADR-0007：
+/// 返回 lo + [0,|hi-lo|]，可越 hi——2.2b 修正旧「交换」假设档）；
+/// 全 i32 跨度不惊慌
 #[test]
 fn degenerate_and_swapped_bounds() {
     let it = load(
@@ -135,11 +137,35 @@ endfunction",
     );
     assert_eq!(int(&it, "k"), 5, "lo==hi 恒等");
     let s = int(&it, "s");
-    assert!((3..=7).contains(&s), "lo>hi 应交换后落在 [3,7]：{s}");
+    assert!((7..=11).contains(&s), "lo>hi 原版不交换：7+[0,4]∈[7,11]：{s}");
     assert!(
         int(&it, "wmin") <= 0 && int(&it, "wmax") >= 0,
         "全跨度千掷应跨零分布（min≤0≤max）"
     );
+}
+
+/// 原版 parity 金标准（ADR-0007 附录 B，真机 DisplayTimedTextToPlayer
+/// 输出）：seed 12345 首三掷必须逐位一致——算法/常数表/播种位域任何
+/// 一处转写走样，此锁即红
+#[test]
+fn original_parity_golden() {
+    let it = load(
+        "
+globals
+integer g1 = 0
+integer g2 = 0
+integer g3 = 0
+endglobals
+function main takes nothing returns nothing
+    call SetRandomSeed(12345)
+    set g1 = GetRandomInt(0, 1000000)
+    set g2 = GetRandomInt(0, 1000000)
+    set g3 = GetRandomInt(0, 1000000)
+endfunction",
+    );
+    assert_eq!(int(&it, "g1"), 189832, "金标准 #1（ADR-0007 附录 B）");
+    assert_eq!(int(&it, "g2"), 638801, "金标准 #2（ADR-0007 附录 B）");
+    assert_eq!(int(&it, "g3"), 925099, "金标准 #3（ADR-0007 附录 B）");
 }
 
 /// 实数区间：界内 + 非退化

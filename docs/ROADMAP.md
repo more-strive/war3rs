@@ -83,7 +83,7 @@ rawcode（e00E ×169 等）走默认对象全 false，恰好满足兵线过滤�
 |---|---|---|---|
 | 2.1 触发器计数对 | EvalCount×288 + ExecCount | ✅ **核实已落地**（2026-11-03）：随第四刀实现——`bump_eval/bump_exec` 先加再跑、ResetTrigger 清零、禁用不计数，lib 测试在册；真图 e2e 第二波实证调用且拿到真值。无需新代码 | ✅ 完成（随第四刀） |
 | 2.2 确定性 RNG 族 | RandomInt×108 + RandomReal×68 | ✅ **已落地**（2026-11-03，作为 1.0 修复前移实现）：`interp/rng.rs` splitmix64（纯 u64 位运算，§5.5 合规；换算法只动 `next_u64`）。GetRandomInt 闭区间/GetRandomReal/SetRandomSeed 三 native + R1O 惯用法回归锁 + corpus 真签名探针（79 lib + 16 corpus 全绿）。原版算法已逆向定案：**ADR-0007**（2026-11-03：game.dll v1.26 逐位规格 + 常数表 + 真机金标准；MT19937 传闻证伪；独立复现对拍通过） | ✅ 完成（ADR-0007 已定案） |
-| 2.2b 原版 PRNG parity port | ADR-0007 附录 A/B 即实现规格（256B 常数表 + 四字节计数器 + 乘法移位取高字） | 独立刀：文件面 `interp/rng.rs`(+tests)；现测试全为性质断言应保绿，e2e 观测值会漂移；lo>hi 语义修正（原版不交换）；real 侧 soft-float bit-exact 与 §5.5 行更新随本刀 | 未始 |
+| 2.2b 原版 PRNG parity port | ADR-0007 附录 A/B 即实现规格（256B 常数表 + 四字节计数器 + 乘法移位取高字） | ✅ **已落地**（2026-11-03）：`interp/rng.rs` splitmix64 → 原版逐位复刻（lo>hi 不交换语义修正；real 侧原版形状 IEEE 近似档——早退阈值/尾数位 [0,1)/恒加原 lo）；**真机金标准回归锁**（seed 12345→189832/638801/925099）+ 既有性质断言全绿（98 lib + 18 corpus）+ clippy 净；ARCHITECTURE §4/§5.4/§5.5/§9 四处顺带回写。real soft-float bit-exact 4.3 前按需 | ✅ 完成 |
 | 2.3 命令上下文族 | Issue*×286 + IssuedOrderId×62 | 需 sim 命令管线协同（跨 VM/桥/sim 三层）；「脚本驱动」→「可玩」的桥 | 未始 |
 | 2.4 英雄属性族 | Str/Agi/Int/经验/等级 | M5 前置 | 未始 |
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |

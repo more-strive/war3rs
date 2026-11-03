@@ -1,62 +1,147 @@
-//! 确定性 RNG 域——脚本随机数的唯一种子流。
+//! 确定性 RNG 域——脚本随机数的唯一种子流（原版 1.26 parity）。
 //!
-//! 第 2.2 刀（前移为 1.0 的修复）。真图 GetRandomInt×108 / GetRandomReal×68
-//! 调用点；零值桩下 GetRandomInt 恒返 0，DotA 的 R1O（war3map.j:23598，
-//! 「掷骰直到与上次不同」助手）在全局数组首值 0 上死循环——燃料探针实证
-//! 749 万次调用烧穿 30M 燃料（w3cli e2e 第二波挂起的根因），本刀即解。
+//! 第 2.2 刀以 splitmix64 占位修复 R1O 死循环（燃料探针实证 749 万次调用，
+//! w3cli e2e 第二波挂起根因）；第 2.2b 刀按 **ADR-0007** 换成原版算法
+//! 逐位复刻（逆向自 game.dll v1.26.0.6401，与语料同版；独立重实现对拍
+//! 真机金标准通过）。真图 GetRandomInt×108 / GetRandomReal×68 调用点。
 //!
-//! 语义（社区文档共识）：
-//! - `GetRandomInt(lo, hi)` = 闭区间 [lo, hi] 均匀整数；
-//! - `GetRandomReal(lo, hi)` = [lo, hi] 均匀实数（实现取 [lo, hi)，端点
-//!   hi 命中概率 2^-24 量级，实用无差——记假设档）；
-//! - `SetRandomSeed(seed)` 重置种子流（真图 0 调用点；测试/宿主用）。
+//! 算法（ADR-0007「定案的算法」节，规格以 ADR 为准）：
+//! - 状态 = `seed_bits`（四字节 b3..b0 打包）+ `current`（u32 加法累加器）；
+//! - 步进：四字节各减固定步长（4/12/24/28，负回卷 +184/+200/+212/+216，
+//!   字节周期 47/53/59/61 全素数，**原始流总周期 lcm = 8,974,009**——
+//!   parity 意味继承，不做「改良」）；各结果作字节偏移查 256B 常数表
+//!   （非对齐读），旋转异或混合后累加；
+//! - `SetRandomSeed(s)`：位域播种（s%{61,59,53} 与 (s/47)·17+s 各占 6bit
+//!   ×4 错位）后**立即步进一次**；
+//! - `GetRandomInt(lo,hi)`：lo==hi→lo；span=|hi−lo|；
+//!   lo + (u64(raw)·(span+1) >> 32)——乘法移位取高字，**lo>hi 不交换**
+//!   （返回可越 hi——原版语义，2.2b 修正旧「交换」假设档）；
+//! - `GetRandomReal(lo,hi)`：|lo−hi| < 1.09e-4 → lo；u ∈ [0,1) 取尾数位；
+//!   lo + |hi−lo|·u。当前为 IEEE f32 近似档（原版 soft-float 截断/次正规
+//!   清零的位差 ≤ ulp 级，bit-exact 三件套 4.3 前按需补——ADR-0007 决策 3）。
 //!
-//! **假设而非实证**（记此处待探针地图定案）：
-//! - 原版 War3 的 PRNG 精确算法未逆向——先用 splitmix64（纯 u64 位运算：
-//!   §5.5 禁超越函数天然合规、无 rand 依赖、统计性质优良）。parity 需要
-//!   时换算法只动 [`Rng::next_u64`]，本域语义面（区间/种子重置）不动。
-//! - lo > hi 交换后照常（引擎真值未证，对称处理最不意外）。
-//! - 默认种子固定：同脚本同结果（确定性纪律，与 handle 计数器同规）。
-//!   对局级种子同步走 SetRandomSeed（宿主将来把 w3replay 头部的种子喂
-//!   进来——录像/重连可复现的前提；RNG 状态属初始化参数，不进逐 tick
-//!   世界哈希，与 VM 其余容器状态同等待遇）。
+//! 常数表即 ADR-0007 附录 A（256 字节恰 64×u32；PyJASSPrng 仓库尾部的
+//! 13 字节 ASCII 署名不属于游戏数据，已剔除）。索引上界 248 → 读取至多
+//! 偏移 252，永不出界。
+//!
+//! 确定性纪律不变：同脚本同结果；对局级种子同步走 SetRandomSeed（宿主
+//! 将来把 w3replay 头 0x1E 块的种子喂进来——ADR-0007 决策 4；RNG 状态
+//! 属初始化参数，不进逐 tick 世界哈希，与 VM 其余容器状态同等待遇）。
 
 use crate::value::Value;
 use crate::ExecError;
 
-/// 默认种子（黄金分割常数，任意非零奇常数皆可；固定 = 确定性）
-const DEFAULT_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
+/// 默认种子（固定 = 确定性；取旧 splitmix64 占位常数低 32 位当血缘，
+/// 值本身无意义——任意固定 u32 皆可）
+const DEFAULT_SEED: u32 = 0x7F4A_7C15;
 
-/// 种子流状态（splitmix64：状态递增 + 三轮混合，短小且分布优良）
+/// game.dll v1.26.0.6401 常数表（ADR-0007 附录 A；按字节偏移非对齐读取）
+const TABLE: [u8; 256] = [
+    0x8e, 0x14, 0x27, 0x99, 0xfd, 0xaa, 0xc7, 0x08, 0xd5, 0xe6, 0x3e, 0x1f, 0xf6, 0xbb, 0x55, 0xda,
+    0x75, 0xa0, 0x4a, 0x6a, 0xe8, 0xbd, 0x97, 0xff, 0xde, 0x9b, 0xbc, 0x9f, 0x81, 0x8a, 0xa1, 0x46,
+    0x6e, 0x0b, 0xe3, 0x63, 0x76, 0x7a, 0x6c, 0x5d, 0x88, 0xd3, 0x69, 0xca, 0xc3, 0x47, 0xb9, 0x25,
+    0x83, 0xab, 0xa2, 0x3f, 0xa6, 0x41, 0x7c, 0xba, 0xe5, 0xac, 0x95, 0x01, 0x7e, 0xcf, 0x09, 0xc1,
+    0xd9, 0x62, 0x70, 0x71, 0x8d, 0xdb, 0x05, 0x02, 0x24, 0x87, 0xef, 0x54, 0xc6, 0xd4, 0x37, 0x30,
+    0xd0, 0x1b, 0xcb, 0x7b, 0xb8, 0xe4, 0xd8, 0xec, 0x49, 0xce, 0xad, 0xdc, 0x13, 0xa9, 0x94, 0xc4,
+    0x8f, 0x39, 0xae, 0x0d, 0x18, 0x52, 0xdd, 0x0e, 0x78, 0xfa, 0xf5, 0x85, 0x58, 0xd2, 0xaf, 0x6d,
+    0xa4, 0xb2, 0x53, 0x3b, 0x51, 0xa5, 0x50, 0xbe, 0xfc, 0x2d, 0xf4, 0x11, 0x48, 0x98, 0x16, 0xf1,
+    0x86, 0xdf, 0x3d, 0x66, 0x5e, 0x44, 0x2e, 0x2f, 0x36, 0x07, 0x6b, 0x17, 0x8b, 0x29, 0x4c, 0xb6,
+    0xe2, 0x89, 0x5f, 0xe7, 0xcd, 0xa7, 0x21, 0xe1, 0x4d, 0xc9, 0x65, 0xed, 0xfe, 0xee, 0x9c, 0x23,
+    0x33, 0x7d, 0xb7, 0x04, 0x9e, 0x9a, 0x2a, 0x40, 0xb3, 0x10, 0x5b, 0xf3, 0x82, 0x77, 0x1c, 0x92,
+    0x20, 0x4e, 0x1e, 0x57, 0x22, 0x72, 0x06, 0x8c, 0x67, 0x2c, 0x73, 0xfb, 0x59, 0xc2, 0x0a, 0xbf,
+    0x79, 0x5c, 0xf9, 0x0c, 0x28, 0x1a, 0x12, 0x68, 0x74, 0x34, 0x19, 0x42, 0xb1, 0xc0, 0x84, 0xf8,
+    0x38, 0xf0, 0x15, 0x9d, 0x60, 0xf2, 0x3a, 0x6f, 0xb4, 0x90, 0xeb, 0x91, 0x1d, 0x7f, 0x35, 0x61,
+    0x5a, 0x32, 0x03, 0x56, 0xa3, 0xc5, 0x2b, 0x93, 0x80, 0x0f, 0x4b, 0x43, 0xf7, 0xa8, 0xe0, 0x3c,
+    0x96, 0xd1, 0x64, 0x26, 0xd7, 0x45, 0xcc, 0x4f, 0xc8, 0xb0, 0xe9, 0xb5, 0x00, 0xd6, 0x31, 0xea,
+];
+
+/// 字节计数器递减：b < k 则回卷加 wrap（各字节周期 47/53/59/61，素数）
+#[inline]
+fn dec(b: u8, k: u8, wrap: u8) -> u8 {
+    if b < k {
+        b + wrap
+    } else {
+        b - k
+    }
+}
+
+/// 常数表非对齐小端读（索引 ≤ 248，读至偏移 252，不出界）
+#[inline]
+fn const_at(i: u8) -> u32 {
+    let i = i as usize;
+    u32::from_le_bytes([TABLE[i], TABLE[i + 1], TABLE[i + 2], TABLE[i + 3]])
+}
+
+/// 种子流状态（原版 1.26：四字节计数器 + 加法累加器，ADR-0007）
 pub(crate) struct Rng {
-    state: u64,
+    seed_bits: u32,
+    current: u32,
 }
 
 impl Rng {
     pub(crate) fn new() -> Self {
-        Self {
-            state: DEFAULT_SEED,
-        }
+        let mut r = Self {
+            seed_bits: 0,
+            current: 0,
+        };
+        r.set_seed(DEFAULT_SEED);
+        r
     }
 
-    fn next_u64(&mut self) -> u64 {
-        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
+    /// SetRandomSeed 语义：位域播种 + current = s + 立即步进一次（原版同）
+    fn set_seed(&mut self, seed: u32) {
+        self.seed_bits = (seed % 61) << 2
+            | (seed % 59) << 10
+            | (seed % 53) << 18
+            | (((seed / 47) * 17 + seed) & 0x3F) << 26;
+        self.current = seed;
+        self.step();
     }
 
-    /// [lo, hi] 闭区间整数（lo > hi 已由调用侧交换）
+    /// 步进：四字节递减 → 查表旋转异或 → 累加（返回新 current）
+    fn step(&mut self) -> u32 {
+        let (b3, b2, b1, b0) = (
+            (self.seed_bits >> 24) as u8,
+            (self.seed_bits >> 16) as u8,
+            (self.seed_bits >> 8) as u8,
+            self.seed_bits as u8,
+        );
+        let i0 = dec(b3, 4, 184);
+        let i1 = dec(b2, 12, 200);
+        let i2 = dec(b1, 24, 212);
+        let i3 = dec(b0, 28, 216);
+        let mix = const_at(i2).rotate_left(3)
+            ^ const_at(i1).rotate_left(2)
+            ^ const_at(i3)
+            ^ const_at(i0).rotate_left(1);
+        self.current = self.current.wrapping_add(mix);
+        self.seed_bits = (u32::from(i0) << 24)
+            | (u32::from(i1) << 16)
+            | (u32::from(i2) << 8)
+            | u32::from(i3);
+        self.current
+    }
+
+    /// [lo, hi] 闭区间整数（lo == hi 恒等；lo > hi 不交换——原版返回可越 hi）
     fn int_in(&mut self, lo: i32, hi: i32) -> i32 {
-        let span = (hi as i64 - lo as i64) as u64 + 1; // ≤ 2^32，u64 宽裕
-        (lo as i64 + (self.next_u64() % span) as i64) as i32 // 截断 = i32 回绕语义
+        if lo == hi {
+            return lo;
+        }
+        let span = (hi as i64 - lo as i64).unsigned_abs(); // |hi-lo|，≤ 2^32-1
+        let t = ((self.step() as u64) * (span + 1)) >> 32; // 乘法移位取高字（原版）
+        lo.wrapping_add(t as u32 as i32) // t ≤ span；JASS int 32 位回绕
     }
 
-    /// [lo, hi) 实数（高 24 位做 f32 均匀源，乘常数缩放免除法）
+    /// [lo, hi] 实数（原版形状的 IEEE 近似档，见模块注释）
     fn real_in(&mut self, lo: f32, hi: f32) -> f32 {
-        let u = (self.next_u64() >> 40) as f32 * (1.0 / 16777216.0);
-        lo + (hi - lo) * u
+        // 原版早退：|lo - hi| < ~1.09e-4（0x3456BF95）直接回 lo
+        if (lo - hi).abs() < f32::from_bits(0x3456_BF95) {
+            return lo;
+        }
+        let width = if lo <= hi { hi - lo } else { lo - hi };
+        // u ∈ [0,1)：尾数位拼 [1,2) 再减 1（此步 IEEE 精确，无位差）
+        let one_to_two = f32::from_bits((self.step() & 0x007F_FFFF) | 0x3F80_0000);
+        lo + width * (one_to_two - 1.0)
     }
 }
 
@@ -79,27 +164,10 @@ pub(crate) fn native(
     };
     let real = |i: usize| args.get(i).map_or(0.0, Value::as_num);
     match name {
-        "GetRandomInt" => {
-            let (lo, hi) = (int(0), int(1));
-            // lo > hi 交换（假设档，见模块注释）
-            let v = if lo <= hi {
-                it.rng.int_in(lo, hi)
-            } else {
-                it.rng.int_in(hi, lo)
-            };
-            Some(Ok(Value::Int(v)))
-        }
-        "GetRandomReal" => {
-            let (lo, hi) = (real(0), real(1));
-            let v = if lo <= hi {
-                it.rng.real_in(lo, hi)
-            } else {
-                it.rng.real_in(hi, lo)
-            };
-            Some(Ok(Value::Real(v)))
-        }
+        "GetRandomInt" => Some(Ok(Value::Int(it.rng.int_in(int(0), int(1))))),
+        "GetRandomReal" => Some(Ok(Value::Real(it.rng.real_in(real(0), real(1))))),
         "SetRandomSeed" => {
-            it.rng.state = int(0) as u32 as u64; // i32 位型保留（符号位入流）
+            it.rng.set_seed(int(0) as u32); // i32 位型保留（符号位入流）
             Some(Ok(Value::Null))
         }
         _ => None,
