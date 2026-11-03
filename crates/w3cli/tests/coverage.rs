@@ -34,7 +34,12 @@ fn bridged() -> Option<w3bridge::ScriptedGame<'static>> {
     unit.push(w3jass::parse(&String::from_utf8(d).ok()?).ok()?);
     let units: &'static [w3jass::Program] = Box::leak(Box::new(unit));
     let (map, _report) = w3map::Map::load(&arc).ok()?;
-    let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let arena = map
+        .walkable_grid()
+        .map_or(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]), |g| {
+            w3sim::Arena::from_cells_with_origin(g.width, g.height, g.cells, g.left, g.bottom)
+        });
+    let world = w3sim::World::empty(arena);
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().ok()?;
@@ -99,11 +104,14 @@ fn dota_native_coverage_profile() {
     // 对照锚：UnitItemInSlot（物品域 3.4 未接，本窗口稳定在册）
     let names: Vec<&str> = stubs.iter().map(|(n, _)| n.as_str()).collect();
     for real in ["IssuePointOrderLoc", "IssuePointOrder", "IssueTargetOrder"] {
-        assert!(!names.contains(&real), "{real} 已是 sim 域真实现，不应落桩册");
+        assert!(
+            !names.contains(&real),
+            "{real} 已是 sim 域真实现，不应落桩册"
+        );
     }
     assert!(
-        names.contains(&"UnitItemInSlot"),
-        "物品域未接（留桩对照锚），实际桩册头: {:?}",
+        names.contains(&"GetPlayerId"),
+        "槽位真值未接（留桩对照锚），实际桩册头: {:?}",
         &names[..names.len().min(10)]
     );
     // 已知真实现（域分发，不进桩册）：转换/字符串三件套/RNG/单位创建

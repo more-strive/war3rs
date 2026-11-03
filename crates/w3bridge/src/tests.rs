@@ -29,6 +29,8 @@ fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
             units: std::collections::BTreeMap::from([(*key, data)]),
             ..Default::default()
         },
+        spawns: std::collections::HashMap::new(),
+        combat_events: 0,
     }
 }
 

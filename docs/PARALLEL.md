@@ -47,10 +47,36 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 对面窗口 | ⑥ fuzz 线 v1（w3mpq/w3formats 解析器 no-panic 契约：确定性变异引擎 + 真图语料种子 + 发现即修；w3proto 帧解码视 API 顺带） | 🔨 在途 | `crates/w3fuzz/`（新 crate：变异引擎 + 测试）、根 `Cargo.toml`（members +1 行，缝已核干净）、`w3mpq/src/`、`w3formats/src/`（**仅 panic 修复**，发现即修 + 回归测试）、`docs/ROADMAP.md`（⑥ 行）。不碰 jassvm/sim/bridge/objdata | 2026-11-03 |
-| 五号窗口 | ⑥ 基建·fuzz 刀（`fuzz/` 从零起：解析器 + w3proto 解码目标 + 真图语料种子；本机仅 stable MSVC 无 nightly，落稳定工具链可跑的等价 harness，留 cargo-fuzz 升级位） | 🔨 规划中 | `fuzz/**`（新目录，全仓无人占用）；解析器 crate 仅在 fuzz 暴露 bug 时小修：`w3formats/w3mpq/w3proto` 为主，`w3map/w3jass` 视接线；`docs/ROADMAP.md`（横切关注行，回写错峰）；`docs/PARALLEL.md`（本行）。**不碰** w3replay（四号 w3g 在途）、interp 壳/corpus（⑦ 2.3 排队中）、w3sim/w3bridge（在途）、w3objdata（三号）、leaderboard/rng（树上有未归属在途小改） | 2026-11-03 |
-| 四号窗口 | ① 3.4a 物品记账域（核心 ~28 native：item 实体/读回 + 背包槽操作；UnitInventorySize×4840 假设档全 6） | 🔨 在途 | `w3jassvm/src/interp/item.rs`（新）+ tests、`interp.rs`（壳）、`w3jassvm/tests/corpus.rs`（探针）、`docs/ROADMAP.md`（3.4 行 3.4a 注记） | 2026-11-03 |
+| 三号窗口 | ② 3.7 寻路挤压/让位 parity（单位碰撞分离 + 局部避让——卡兵/拉野的碰撞怪癖；整数 A* v1 已落，本刀补碰撞层） | 🔨 在途 | `crates/w3sim/`（pathing/移动/碰撞新段 + tests）、`docs/ROADMAP.md`（3.7 行，提交回写）。不碰 jassvm/bridge/objdata/w3cli | 2026-11-03 |
+| 对面窗口 | ⑦→4.3 本体 v1：w3g 命令流解析（全块解压 + ReplayData：TimeSlot/ActionBlock/Chat/Leave → 命令时间线；动作表按需解码 + 长度跳过未知，假设档纪律）。**本机真图语料已寻获**（D:\Game\...\Logs\*.w3g）。驱动器/回归跑留给后续刀（需 bridge 面） | 🔨 在途 | `crates/w3replay/src/w3g.rs`+`w3g/`（timeline 段 + tests）、`docs/ROADMAP.md`（4.3 行）。与五号的 w3g **fuzz 靶**互补不撞（他们只碰 `w3fuzz/**`） | 2026-11-03 |
+| 四号窗口 | ① as_num 批量修（第三十二刀记档的潜伏面：hero/leaderboard/multiboard/players 四处 `as_num() as i32` 吞大整数低位；players 的能力码是 fourcc 实害点） | 🔨 在途 | `w3jassvm/src/interp/{hero,leaderboard,multiboard,players}.rs` + 各自 tests（回归锁）、`docs/ROADMAP.md`（注记）。leaderboard.rs 树上格式化小改随刀披露带走 | 2026-11-03 |
 
+第三十四刀 w3fuzz 扩面已提交（五号窗口，d84409f，2026-11-03）——接
+b4a5bd9 留言缝：契约对象扩为五 crate（+w3jass/w3map/w3replay）；jass
+parse+check 双层种子（真图 war3map.j 整本）、map 整图装载全管线（变异
+归档→解压→各格式 parse 的组合链）、proto→ClientView 视图、formats 补
+blp/slk×2/w3o×3、w3g parse_seed（合成种子自证可解析）。全套 MULT=20 +
+jass/map ×50 深跑零 panic。**本刀起手原认领 fuzz 独立骨架，因第三十二刀
+同轨落地而转向移植独有面**——骨架弃置零残留；crates/w3fuzz 文件面即刻
+释放（cargo-fuzz 升级位与真 w3g 语料锁分别留给后续刀与 4.3 刀）。
+第三十二刀 item 记账域已提交（四号窗口，02b90e5，2026-11-03）——40
+native（实体读回 + 背包槽 + 掉落三态），UnitInventorySize×4840 出桩
+（恒 6 假设档）；**测试抓到 as_num() 经 f32 吞大整数低位的提取 bug**
+（item 域已修，leaderboard/hero/multiboard 潜伏面记档待批量修——
+树上 gamecache/leaderboard 的未归属在途改动疑似已在做，认领前对齐）。
+留桩：Use×3/Enum/ItemData 名册。interp 壳与 corpus 缝释放。
+
+第三十二刀 fuzz 线 v1 已提交（对面窗口，b4a5bd9，2026-11-03）——
+**⑥ fuzz 线已被本刀占用并收官**，五号窗口认领的同名刀请转向：解析器 +
+w3proto 解码目标 + 真图语料种子 + stable 工具链等价 harness 已尽数落在
+`crates/w3fuzz/`（`cargo test -p w3fuzz` 即跑，`W3FUZZ_MULT` 深跑放大，
+失败带 seed/iter 逐位复现；×20 深跑 5.7 万变异零 panic）。**可接的缝**：
+① w3fuzz 扩面（w3map/w3jass/w3replay 解析目标 + 语料缺失环境的合成
+种子）；② cargo-fuzz/nightly 升级位（覆盖引导，基建成本另议）；
+③ ⑥ 其余项（§4.1 体量门禁豁免表只减不增审计 / 泄漏测试保绿巡检）。
+另：本刀期间并行提交卷走了我对 ROADMAP 横切行的先行编辑（已在
+b4a5bd9 修正编号引用）——**各窗提交 ROADMAP 前请 git diff 核 hunk 归属**
+（铁律 2 的 ROADMAP 特别版）。
 第四轨道 Profile 段接线已提交（三号窗口，2026-11-03）——元数据
 `slk="Profile"` 真身 = `Units\*UnitFunc.txt`（六文件 INI 段，**非** 社区
 讹传的 Profile.txt——归档内不存在，探针实证）；键 = field 列原文。ua1z →
@@ -62,7 +88,12 @@
 六抽位型金标准 = 独立参考逐位对拍；ADR-0007 决策 3 提前闭（真机 ±1ulp
 显示残差记录在案，终审挂 4.3）。**ADR-0007 三决策（算法定案/AST 转正/
 port 含 real 侧）至此全闭**。rng.rs 文件面释放（带走未归属格式化小改）。
-| 本窗口 | ⑦ 2.3b 真图 arena 接线（wpm → sim Arena：兵线指令落在真实边界/可走性内——2.3 的最后一公里）+ 桥观测计数（位移/交战，coverage 可验证） | 🔨 在途 | `w3cli/src/coverage.rs`、`w3cli/tests/dota_map.rs`、`w3bridge/src/{lib.rs,tests.rs}`、`w3jassvm/src/interp/sim.rs`（SimBackend 观测方法）、`docs/ROADMAP.md`（2.3 残余行注记） | 2026-11-03 |
+2.3b 真图 arena 已落库（本窗口，2026-11-03）——`Map::walkable_grid()`
+中性出口 + `Arena::from_cells_with_origin`（原点参数补齐——旧入口硬编码
+(0,0) 是真图兵线站桩的根因）+ 桥观测计数（位移>4格/交战事件，SimBackend
+默认 0 缺席兼容）。真图 `-ap` 230s：61 单位开拔、810 交战、覆盖率 98.8%；
+dota e2e 12/12 含兵线开拔+接触断言。`w3sim/arena.rs`、`w3map/`、
+`w3bridge/`、`w3jassvm/sim.rs`、`w3cli`（coverage/e2e）文件面释放。
 2.3 命令族 v1 已落库（本窗口，2026-11-03）——Issue* 四字符串变体收进
 sim 域既有分发器（**interp.rs 壳零改动**，ADR-0004「接触面不增」兑现；
 实际文件面比认领行小：无 orders.rs/interp.rs）；attack-move = apply(Move)

@@ -42,11 +42,15 @@ struct WorldBackend {
     /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
     terrain: Option<Terrain>,
     units: UnitCatalog,
+    /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
+    spawns: std::collections::HashMap<u32, (f32, f32)>,
+    /// 累计交战事件数（观测：Damage/Died 计数）
+    combat_events: u64,
 }
 
 impl SimBackend for WorldBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
-        match self.units.units.get(&typeid.to_be_bytes()) {
+        let id = match self.units.units.get(&typeid.to_be_bytes()) {
             Some(data) => {
                 let id = self
                     .world
@@ -64,7 +68,9 @@ impl SimBackend for WorldBackend {
                 id
             }
             None => self.world.spawn_script(owner, x, y),
-        }
+        };
+        self.spawns.insert(id, (x, y));
+        id
     }
 
     fn unit_initial_state(&mut self, typeid: i32) -> Option<UnitInitialState> {
@@ -85,7 +91,17 @@ impl SimBackend for WorldBackend {
     }
 
     fn advance(&mut self) {
-        self.world.step();
+        self.combat_events += self
+            .world
+            .step()
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    w3sim::SimEvent::Damage { .. } | w3sim::SimEvent::Died { .. }
+                )
+            })
+            .count() as u64;
     }
 
     fn terrain_type_at(&mut self, x: f32, y: f32) -> i32 {
@@ -122,6 +138,23 @@ impl SimBackend for WorldBackend {
         self.world.apply(Order::Move { unit, x, y }).is_ok()
             && self.world.set_auto_acquire(unit, true)
     }
+
+    // —— 观测计数（coverage/e2e 的兵线验证信号；只读不参与模拟语义）——
+    fn combat_events_total(&mut self) -> u64 {
+        self.combat_events
+    }
+
+    fn units_displaced_total(&mut self) -> u64 {
+        self.spawns
+            .iter()
+            .filter(|(id, (sx, sy))| {
+                self.world.entity(**id).is_some_and(|e| {
+                    let (dx, dy) = (e.x - sx, e.y - sy);
+                    (dx * dx + dy * dy).sqrt() > 128.0
+                })
+            })
+            .count() as u64
+    }
 }
 
 /// 脚本驱动的对局：VM 泵时钟、世界推 tick，CreateUnit 同步双向。
@@ -155,6 +188,8 @@ impl<'a> ScriptedGame<'a> {
             world,
             terrain,
             units,
+            spawns: std::collections::HashMap::new(),
+            combat_events: 0,
         }));
         Self { vm }
     }
@@ -165,6 +200,21 @@ impl<'a> ScriptedGame<'a> {
         self.vm.advance_clock(TICK_SECONDS)?;
         self.vm.with_sim_backend(|b| b.advance());
         Ok(())
+    }
+
+    /// 观测透传：世界累计交战事件数（Damage/Died）——coverage/e2e 的
+    /// 兵线接触信号
+    pub fn combat_events_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.combat_events_total())
+            .unwrap_or(0)
+    }
+
+    /// 观测透传：离出生点超 4 格（128 单位）的单位数——兵线开拔信号
+    pub fn units_displaced_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.units_displaced_total())
+            .unwrap_or(0)
     }
 
     /// 执行脚本入口（config/main）——backend 在位，期间的 CreateUnit

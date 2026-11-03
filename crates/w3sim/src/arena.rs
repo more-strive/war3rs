@@ -33,18 +33,31 @@ impl Arena {
         }
     }
 
-    /// 由现成格子表构建（行主序，非 0 = 可走）。
-    /// 测试造图与未来 w3map 的 wpm 接入共用此入口；格子数须等于 w×h
+    /// 由现成格子表构建（行主序，非 0 = 可走），原点 (0,0)。
+    /// 测试造图共用此入口；格子数须等于 w×h
     pub fn from_cells(width: usize, height: usize, cells: Vec<u8>) -> Self {
+        Self::from_cells_with_origin(width, height, cells, 0.0, 0.0)
+    }
+
+    /// [`from_cells`] + 西南原点偏移——真图 arena 接线入口（w3map 的 wpm
+    /// 网格与 w3e 地形共原点，DotA 实测 (-8192,-8192)；无原点的旧入口会让
+    /// 一切真图坐标落在包围盒外）。格子数须等于 w×h
+    pub fn from_cells_with_origin(
+        width: usize,
+        height: usize,
+        cells: Vec<u8>,
+        left: f32,
+        bottom: f32,
+    ) -> Self {
         assert_eq!(cells.len(), width * height, "格子数与维度不符");
         Self {
             width,
             height,
             cells,
-            left: 0.0,
-            bottom: 0.0,
-            right: width as f32 * CELL_SIZE,
-            top: height as f32 * CELL_SIZE,
+            left,
+            bottom,
+            right: left + width as f32 * CELL_SIZE,
+            top: bottom + height as f32 * CELL_SIZE,
         }
     }
 

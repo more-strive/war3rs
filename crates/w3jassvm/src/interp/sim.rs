@@ -74,6 +74,15 @@ pub trait SimBackend {
     fn order_attack_move(&mut self, _unit: u32, _x: f32, _y: f32) -> bool {
         false
     }
+    /// 观测：世界累计交战事件数（Damage/Died）。coverage/e2e 验证兵线
+    /// 真的接触的信号——默认 0（无世界概念的后端不破坏缺席链路）
+    fn combat_events_total(&mut self) -> u64 {
+        0
+    }
+    /// 观测：离出生点超过 4 寻路格（128 单位）的单位数——兵线开拔信号
+    fn units_displaced_total(&mut self) -> u64 {
+        0
+    }
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。

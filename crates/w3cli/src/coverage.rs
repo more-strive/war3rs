@@ -61,12 +61,19 @@ pub(crate) fn run(
     }
     let units: &'static [w3jass::Program] = Box::leak(Box::new(unit));
 
-    // e2e 同构：空世界（脚本驱动内容）+ 真图地形桥 + 整图燃料预算
+    // e2e 同构：空世界（脚本驱动内容）+ 真图地形桥 + 整图燃料预算。
+    // 真图 arena（2.3b）：wpm 可走性网格 → sim Arena（原点 = w3e 偏移）——
+    // 兵线指令自此落在真实边界内；无 wpm 的图退回合成开阔场（缺席段兜底）
     let (map, _report) = w3map::Map::load(&arc).map_err(|e| format!("整图装载失败：{e:?}"))?;
     let unit_data = w3objdata::GameData::open(game)?.unit_catalog(map.objects.units.as_ref())?;
     let unit_count = unit_data.units.len();
     let orphan_count = unit_data.orphans.len();
-    let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let arena = map
+        .walkable_grid()
+        .map_or(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]), |g| {
+            w3sim::Arena::from_cells_with_origin(g.width, g.height, g.cells, g.left, g.bottom)
+        });
+    let world = w3sim::World::empty(arena);
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals()
@@ -93,6 +100,11 @@ pub(crate) fn run(
         g.step().map_err(|e| format!("泵第 {i} tick 失败：{e}"))?;
     }
 
+    // 兵线验证信号（2.3b 真图 arena 的观测面）：开拔 = 位移超 4 格的单位数，
+    // 接触 = 世界累计交战事件数（&mut 透传，须在 vm() 只读借用前取好）
+    let displaced = g.units_displaced_total();
+    let combat_events = g.combat_events_total();
+
     // 报告（墙钟只进报告——本命令就是报告，§5.5 合规）
     let it = g.vm();
     let total = it.native_call_total();
@@ -114,6 +126,8 @@ pub(crate) fn run(
         "累计桥接单位（初始/聊天后/结束）：{initial_units}/{after_chat_units}/{}",
         it.sim_bridged_units()
     );
+    // 兵线观测（打印预先取好的计数）
+    println!("兵线观测：位移>4格单位 {displaced} ｜交战事件 {combat_events}");
     let chat_label = if chat.is_empty() {
         "无".to_string()
     } else {

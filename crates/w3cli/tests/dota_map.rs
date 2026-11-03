@@ -386,7 +386,12 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     );
 
     // 空世界（脚本驱动内容）+ backend + 地形在位
-    let world = w3sim::World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let arena = map
+        .walkable_grid()
+        .map_or(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]), |g| {
+            w3sim::Arena::from_cells_with_origin(g.width, g.height, g.cells, g.left, g.bottom)
+        });
+    let world = w3sim::World::empty(arena);
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().expect("全局初始化");
@@ -485,4 +490,16 @@ fn dota_mode_selection_creep_waves() {
     }
     let wave2 = g.vm().sim_bridged_units();
     assert!(wave2 > wave1, "第二波未出: {wave1} -> {wave2}");
+
+    // 再 30s（到 230s）：兵线验证（2.3b 真图 arena 的验收）——Issue* 指令
+    // 落在真实边界内，兵开拔（位移>4 格）并向中线推进接触（交战事件）
+    for i in 0..600 {
+        if let Err(e) = g.step() {
+            panic!("泵第 {i} tick 意外错误: {e:?}");
+        }
+    }
+    let displaced = g.units_displaced_total();
+    assert!(displaced > 0, "兵线未开拔：位移>4格单位 {displaced}");
+    let combat = g.combat_events_total();
+    assert!(combat > 0, "兵线未接触：交战事件 {combat}");
 }

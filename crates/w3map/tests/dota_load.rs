@@ -104,3 +104,47 @@ fn dota_walkability_has_both_states() {
     assert_eq!(total, 4096, "采样数（64×64 地块中心）");
     assert!(ratio > 0.30 && ratio < 0.95, "可走占比异常: {ratio:.3}");
 }
+
+/// walkable_grid（真图 arena 出口，2.3b）：维度/原点/边界环/逐点一致性——
+/// 消费方（sim Arena）直接铺格子，此锁保证铺出来就是 is_walkable 的语义
+#[test]
+fn dota_walkable_grid_matches_is_walkable() {
+    let Some(arc) = open_map() else {
+        eprintln!("跳过：缺少 {}", MAP);
+        return;
+    };
+    let (map, _) = Map::load(&arc).unwrap();
+    let g = map.walkable_grid().expect("真图必有 wpm");
+    assert_eq!((g.width, g.height), (512, 512), "128 地块 × 4");
+    assert_eq!((g.left, g.bottom), (-8192.0, -8192.0), "w3e 共原点");
+    // 边界环（行 0 / 末行 / 首末列）全不可走
+    for x in 0..g.width {
+        assert_eq!(g.cells[x], 0, "南边界环 ({x},0)");
+        assert_eq!(g.cells[(g.height - 1) * g.width + x], 0, "北边界环");
+    }
+    for y in 0..g.height {
+        assert_eq!(g.cells[y * g.width], 0, "西边界环");
+        assert_eq!(g.cells[y * g.width + g.width - 1], 0, "东边界环");
+    }
+    // 逐点对齐 is_walkable（全网格中心抽查对角线 + 中心）
+    for (cx, cy) in [
+        (0usize, 0usize),
+        (256, 256),
+        (100, 400),
+        (511, 511),
+        (60, 60),
+    ] {
+        let (wx, wy) = (
+            g.left + cx as f32 * 32.0 + 16.0,
+            g.bottom + cy as f32 * 32.0 + 16.0,
+        );
+        assert_eq!(
+            map.is_walkable(wx, wy),
+            Some(g.cells[cy * g.width + cx] != 0),
+            "格 ({cx},{cy}) 语义不一致"
+        );
+    }
+    let walk: usize = g.cells.iter().filter(|&&c| c != 0).count();
+    let ratio = walk as f64 / (g.width * g.height) as f64;
+    assert!(ratio > 0.30 && ratio < 0.95, "可走占比异常: {ratio:.3}");
+}

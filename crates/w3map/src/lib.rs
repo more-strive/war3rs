@@ -153,6 +153,19 @@ pub struct WorldBounds {
     pub top: f32,
 }
 
+/// 整图可走性网格（[`Map::walkable_grid`] 的返回；模拟 arena 的直接原料）
+#[derive(Debug, Clone)]
+pub struct WalkGrid {
+    /// 格宽/高（行主序，行 0 = 最南）
+    pub width: usize,
+    pub height: usize,
+    /// 1 = 可走（CANT_WALK/BORDER 均清位）
+    pub cells: Vec<u8>,
+    /// 西南原点（= w3e 偏移，DotA 实测 (-8192,-8192)）
+    pub left: f32,
+    pub bottom: f32,
+}
+
 impl Map {
     /// 从任意 VFS（通常是 `w3mpq::Archive`）一次装载全部地图段。
     ///
@@ -287,6 +300,23 @@ impl Map {
         let (cx, cy) = self.pathing_cell_of(wx, wy)?;
         let flags = self.pathing.as_ref()?.cell(cx, cy);
         Some(flags & (pf_flag::CANT_WALK | pf_flag::BORDER) == 0)
+    }
+
+    /// 整图可走性网格（模拟 arena 接线的中性出口——不引 w3sim，依赖图不动）。
+    /// 谓词与 [`Self::is_walkable`] 同规（CANT_WALK | BORDER 均不可走）；
+    /// 行主序、行 0 = 南、格 32 单位、原点 = w3e 偏移（与 wpm 共原点）——
+    /// 与 sim 侧网格规格 1:1，消费方直接铺格子即可。无 wpm → None
+    pub fn walkable_grid(&self) -> Option<WalkGrid> {
+        let p = self.pathing.as_ref()?;
+        use w3formats::wpm::pf_flag;
+        let blocked = pf_flag::CANT_WALK | pf_flag::BORDER;
+        Some(WalkGrid {
+            width: p.width,
+            height: p.height,
+            cells: p.cells.iter().map(|f| u8::from(f & blocked == 0)).collect(),
+            left: self.terrain.offset_left,
+            bottom: self.terrain.offset_bottom,
+        })
     }
 
     /// 世界坐标处地面高度（tilepoint 双线性插值；越界返回 None）。
