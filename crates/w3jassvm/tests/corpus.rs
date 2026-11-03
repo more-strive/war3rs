@@ -1432,3 +1432,58 @@ endfunction
         "音效门形状成立"
     );
 }
+
+/// 第 2.x 刀探针：真 common.j gamecache 族——宿主同步链下半边（上半边
+/// GetLocalPlayer 同日落地）：门内 Store 推值 + 全端 Sync（单执行退化
+/// no-op）+ GetStored 读回收敛。型抹除/三级冲洗由 lib 测试覆盖
+#[test]
+fn common_gamecache_sync_chain_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+gamecache OS = null
+integer synced_v = -1
+boolean have_after_store = false
+string synced_name = \"?\"
+boolean store_str_ok = false
+endglobals
+function ProbeGameCache takes nothing returns nothing
+    set OS = InitGameCache(\"dota\")
+    // war3map.j ×43 的同步门形状：WO=Player(1) 门内推值
+    if GetLocalPlayer() == Player(1) then
+        call StoreInteger(OS, \"creeps\", \"wave\", 6)
+        call StoreString(OS, \"meta\", \"host\", \"WO\")
+    endif
+    // 全端收敛原语：单规范执行里值已在唯一缓存——no-op 退化（ADR-0009）
+    call SyncStoredInteger(OS, \"creeps\", \"wave\")
+    call SyncStoredString(OS, \"meta\", \"host\")
+    set synced_v = GetStoredInteger(OS, \"creeps\", \"wave\")
+    set synced_name = GetStoredString(OS, \"meta\", \"host\")
+    set have_after_store = HaveStoredInteger(OS, \"creeps\", \"wave\")
+    set store_str_ok = StoreString(OS, \"meta\", \"echo\", \"x\")
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    // 视点槽 = Player(1)（同步门点火，同上 ProbeView 配置）
+    let mut it = Interp::new();
+    it.set_local_player(1);
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeGameCache").expect("ProbeGameCache");
+    assert_eq!(
+        it.global("synced_v"),
+        Some(&Value::Int(6)),
+        "门内 Store → Sync（no-op）→ GetStored 收敛读回"
+    );
+    assert_eq!(it.global("synced_name"), Some(&Value::Str("WO".into())));
+    assert_eq!(it.global("have_after_store"), Some(&Value::Bool(true)));
+    assert_eq!(
+        it.global("store_str_ok"),
+        Some(&Value::Bool(true)),
+        "StoreString 活缓存答 true（语料签名分层）"
+    );
+}

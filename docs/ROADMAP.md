@@ -124,6 +124,7 @@ GetPlayerIndex/HasPlayerItem/GetLabelText/IsDisplayed/PlayerGetLeaderboard），
 | 2.5 写侧地形 | SetTerrainType/SetBlight/SetTerrainPathable | `-terrain` 恢复链 VY2 消费 | 未始 |
 | 2.6 玩家槽位真值 | GetPlayerSlotState 等 | 需 w3server 会话协同；消除 WO 兜底 Player(1) 绕行。VM 侧视点槽已备（第二十八刀 `set_local_player`，ADR-0009）——2.6 落地时由会话槽推导其值 | 未始 |
 | 2.7 分类域（过滤上下文） | GetFilterUnit×8902 + IsUnitType×497 | ✅ **已落地**（2026-11-03，第二十一刀）：EnumCtx 过滤上下文 + ConvertUnitType 常量族 + IsUnitType 谓词；分类位三源见现状快照。覆盖率 52.6%→52.8% | ✅ 完成 |
+| 2.8 gamecache 域 | 宿主同步链下半边（ADR-0009 排队刀） | ✅ **已落地**（2026-11-03，第二十九刀）：`interp/gamecache.rs` 31 native（patch_common.j:1796-1832）——两级字符串 KV，语义与 hashtable 域同构（单槽型抹除/异型读默认/**GetStored 缺键答 0 有语料注释实证**）；**SyncStored×5 全 void 且单执行退化 no-op**（ADR-0009 决策 5）；Reload/Save 无磁盘持久化假设档（恒 true，宿主落盘属 4.x）。测试 4 lib + corpus 同步链探针（视点槽 1 门内 Store → Sync → GetStored 收敛读回，与第二十八刀咬合）。真图 Sync ×43 全挂 GetLocalPlayer 门——**泵配槽 1 前本域零真调用，覆盖率收益待配槽后复报** | ✅ 完成 |
 
 **覆盖率基线副产物**（`w3cli coverage` 6.83d 首报，2026-11-03，改第二批排刀序的实证）：
 - **Multiboard 族 ~17.5 万次**（占桩调用 82%）：记分板每帧刷新——语义上
