@@ -483,3 +483,153 @@ endfunction
         "90 − 100 打空 → 死亡迁移，玩家单位死亡通道触发一次"
     );
 }
+
+/// 第十三刀探针：UnitDamagePoint（真签名 + 真类型常量）——即时圈 + 延迟
+/// 落地作业；延迟伤害在落地时取圈快照（布防后双方对调进出圈）
+#[test]
+fn blizzard_point_damage_immediate_and_delayed() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+unit probe_a = null
+unit probe_b = null
+boolean probe_armed = false
+real probe_life_a = -1.0
+real probe_life_b = -1.0
+integer probe_hits = 0
+endglobals
+function ProbeDamaged takes nothing returns nothing
+    set probe_hits = probe_hits + 1
+endfunction
+function ProbeRead takes nothing returns nothing
+    set probe_life_a = GetUnitState(probe_a, UNIT_STATE_LIFE)
+    set probe_life_b = GetUnitState(probe_b, UNIT_STATE_LIFE)
+endfunction
+function ProbePoint takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set probe_a = CreateUnit(Player(0), 'hfoo', 5.0, 0.0, 0.0)
+    set probe_b = CreateUnit(Player(0), 'hfoo', 100.0, 0.0, 0.0)
+    call SetUnitState(probe_a, UNIT_STATE_LIFE, 100.0)
+    call SetUnitState(probe_b, UNIT_STATE_LIFE, 100.0)
+    call TriggerRegisterUnitEvent(t, probe_a, EVENT_UNIT_DAMAGED)
+    call TriggerRegisterUnitEvent(t, probe_b, EVENT_UNIT_DAMAGED)
+    call TriggerAddAction(t, function ProbeDamaged)
+    call UnitDamagePoint(probe_a, 0.0, 20.0, 0.0, 0.0, 30.0, false, false, ATTACK_TYPE_NORMAL, DAMAGE_TYPE_NORMAL, WEAPON_TYPE_WHOKNOWS)
+    set probe_armed = UnitDamagePoint(probe_b, 0.5, 20.0, 0.0, 0.0, 30.0, false, false, ATTACK_TYPE_NORMAL, DAMAGE_TYPE_NORMAL, WEAPON_TYPE_WHOKNOWS)
+    call SetUnitX(probe_a, 100.0)
+    call SetUnitX(probe_b, 10.0)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j", "Scripts\\Blizzard.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbePoint").expect("ProbePoint");
+    assert_eq!(
+        it.global("probe_armed"),
+        Some(&Value::Bool(true)),
+        "delay>0 布防即返 true（伤害未落地）"
+    );
+    it.advance_clock(0.5).expect("到点泵");
+    it.call("ProbeRead").expect("ProbeRead");
+    assert_eq!(
+        it.global("probe_hits"),
+        Some(&Value::Int(2)),
+        "即时一次 + 延迟落地一次"
+    );
+    assert_eq!(
+        it.global("probe_life_a"),
+        Some(&Value::Real(70.0)),
+        "即时圈命中（含源）；延迟落地时已出圈不再打"
+    );
+    assert_eq!(
+        it.global("probe_life_b"),
+        Some(&Value::Real(70.0)),
+        "延迟落地时入圈才打（快照在落地时取，非布防时）"
+    );
+}
+
+/// 第十四刀探针：hashtable 族——真 common.j（补丁版）97 个签名声明下的
+/// 全链：双返回层 Save（nothing/boolean）、异型槽、Flush 亲/表两档、
+/// GetHandleId 喂键惯用法。漏名掉进零值桩即断言失败（名字表审计）
+#[test]
+fn common_hashtable_full_family_on_effective_api() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+hashtable probe_ht = null
+hashtable probe_inner = null
+unit probe_u = null
+timer probe_t = null
+trigger probe_tr = null
+boolean probe_round = false
+boolean probe_have = false
+boolean probe_flush = false
+integer probe_i = 1
+integer probe_got = 0
+endglobals
+function ProbeHash takes nothing returns nothing
+    set probe_ht = InitHashtable()
+    set probe_inner = InitHashtable()
+    set probe_u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set probe_t = CreateTimer()
+    set probe_tr = CreateTrigger()
+    call SaveInteger(probe_ht, 1, 0, 77)
+    call SaveReal(probe_ht, 1, 1, 1.5)
+    call SaveBoolean(probe_ht, 1, 2, true)
+    call SaveStr(probe_ht, 1, 3, \"6.83d\")
+    call SaveUnitHandle(probe_ht, 2, 0, probe_u)
+    call SaveTimerHandle(probe_ht, 2, 1, probe_t)
+    call SaveTriggerHandle(probe_ht, 2, 2, probe_tr)
+    call SaveHashtableHandle(probe_ht, 2, 3, probe_inner)
+    call SaveFogModifierHandle(probe_ht, 2, 4, null)
+    set probe_round = LoadInteger(probe_ht, 1, 0) == 77 and LoadReal(probe_ht, 1, 1) == 1.5 and LoadBoolean(probe_ht, 1, 2) and LoadStr(probe_ht, 1, 3) == \"6.83d\" and LoadUnitHandle(probe_ht, 2, 0) == probe_u and LoadTimerHandle(probe_ht, 2, 1) == probe_t and LoadTriggerHandle(probe_ht, 2, 2) == probe_tr and LoadHashtableHandle(probe_ht, 2, 3) == probe_inner and LoadFogModifierHandle(probe_ht, 2, 4) == null
+    set probe_have = HaveSavedInteger(probe_ht, 1, 0) and HaveSavedString(probe_ht, 1, 3) and HaveSavedHandle(probe_ht, 2, 0)
+    call RemoveSavedInteger(probe_ht, 1, 0)
+    call FlushChildHashtable(probe_ht, 2)
+    set probe_flush = not HaveSavedInteger(probe_ht, 1, 0) and not HaveSavedHandle(probe_ht, 2, 0) and HaveSavedReal(probe_ht, 1, 1)
+    call FlushParentHashtable(probe_ht)
+    set probe_i = LoadInteger(probe_ht, 1, 1)
+    call SaveInteger(probe_ht, GetHandleId(probe_u), 0, 4242)
+    set probe_got = LoadInteger(probe_ht, GetHandleId(probe_u), 0)
+endfunction
+";
+    let mut units = parse_unit(&["Scripts\\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeHash").expect("ProbeHash");
+    assert_eq!(
+        it.global("probe_round"),
+        Some(&Value::Bool(true)),
+        "四标量 + 五柄型（含 null 值）全往返——名字表对真实声明零漏"
+    );
+    assert_eq!(
+        it.global("probe_have"),
+        Some(&Value::Bool(true)),
+        "HaveSaved 三形式（Integer/String/Handle）"
+    );
+    assert_eq!(
+        it.global("probe_flush"),
+        Some(&Value::Bool(true)),
+        "RemoveSaved 单槽删 + FlushChild 只清该亲（他亲存活）"
+    );
+    assert_eq!(
+        it.global("probe_i"),
+        Some(&Value::Int(0)),
+        "FlushParent（单参签名）清整表"
+    );
+    assert_eq!(
+        it.global("probe_got"),
+        Some(&Value::Int(4242)),
+        "GetHandleId 喂键惯用法（真常量 API 面）"
+    );
+}

@@ -30,6 +30,18 @@ pub(crate) struct FireJob {
     pub(crate) kind: FireKind,
 }
 
+/// 引擎侧延迟伤害作业（UnitDamagePoint delay>0）：与计时器同泵同键序
+pub(crate) struct DamageJob {
+    due: f32,
+    /// 布防序（与计时器共用计数器 → 同刻排序不冲突）
+    seq: u32,
+    pub(crate) source: Handle,
+    pub(crate) x: f32,
+    pub(crate) y: f32,
+    pub(crate) radius: f32,
+    pub(crate) amount: f32,
+}
+
 pub(crate) enum FireKind {
     /// TimerStart 的 handler（内部计时器无 handler）
     Handler {
@@ -41,6 +53,15 @@ pub(crate) enum FireKind {
     Trigger {
         trigger: Handle,
         timer: Option<Handle>,
+    },
+    /// 引擎侧延迟伤害（UnitDamagePoint 的 delay>0）：落地时才取圈快照
+    /// 逐单位走伤害链（damage 域执行；native 侧定时作业的首例）
+    Damage {
+        source: Handle,
+        x: f32,
+        y: f32,
+        radius: f32,
+        amount: f32,
     },
 }
 
@@ -183,6 +204,8 @@ pub(crate) struct Scheduler {
     pub(crate) groups: SetTable,
     /// 力容器表（Force API 域）
     pub(crate) forces: SetTable,
+    /// 引擎侧延迟伤害作业（到期序收集，与计时器同键统一排序）
+    damage_jobs: Vec<DamageJob>,
     firing: Vec<Firing>,
     enum_ctx: Vec<EnumCtx>,
 }
@@ -197,6 +220,7 @@ impl Scheduler {
             boolexprs: HashMap::new(),
             groups: SetTable::new(),
             forces: SetTable::new(),
+            damage_jobs: Vec::new(),
             firing: Vec::new(),
             enum_ctx: Vec::new(),
         }
@@ -397,6 +421,28 @@ impl Scheduler {
         self.firing.push(f);
     }
 
+    /// 布防引擎侧延迟伤害作业（与计时器共用 arm_seq → 同刻排序统一）
+    pub(crate) fn arm_damage(
+        &mut self,
+        delay: f32,
+        source: Handle,
+        x: f32,
+        y: f32,
+        radius: f32,
+        amount: f32,
+    ) {
+        self.arm_seq += 1;
+        self.damage_jobs.push(DamageJob {
+            due: self.clock + delay,
+            seq: self.arm_seq,
+            source,
+            x,
+            y,
+            radius,
+            amount,
+        });
+    }
+
     pub(crate) fn pop_firing(&mut self) {
         self.firing.pop();
     }
@@ -497,6 +543,23 @@ impl Scheduler {
                 t.armed = None;
             }
         }
+        // 引擎侧延迟伤害：到期者进同一作业流（retain 保序 = 确定性），
+        // 未到期者原样留下
+        let mut rest = std::mem::take(&mut self.damage_jobs);
+        for j in rest.iter().filter(|j| j.due <= now) {
+            jobs.push(FireJob {
+                key: (j.due, j.seq, 0),
+                kind: FireKind::Damage {
+                    source: j.source,
+                    x: j.x,
+                    y: j.y,
+                    radius: j.radius,
+                    amount: j.amount,
+                },
+            });
+        }
+        rest.retain(|j| j.due > now);
+        self.damage_jobs = rest;
         jobs.sort_by(|x, y| {
             x.key
                 .0

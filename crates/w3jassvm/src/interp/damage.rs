@@ -1,7 +1,9 @@
 //! 伤害域 native（UnitDamageTarget 单体伤害 + 受击事件分发 + 类型常量族）。
 //!
 //! 第十二刀：伤害是"扣血 → 受击事件 → 阈值 → 死亡"四连分发序的第一个
-//! 引擎内伤害源，战斗语义的地基。语义锁（语料实证）：
+//! 引擎内伤害源，战斗语义的地基。第十三刀：UnitDamagePoint 落点伤害——
+//! 圈内候选逐走单体链 + delay>0 的引擎侧延迟作业（native 侧定时作业
+//! 首例，与计时器统一 (due, 布防序) 泵序）。语义锁（语料实证）：
 //! - **受击只有单位级通道**：common.j 无 EVENT_PLAYER_UNIT_DAMAGED 常量
 //!   （常量表全查无）——受击注册只走 TriggerRegisterUnitEvent + 码 52
 //!   （patch_common.j:550），DotA 伤害检测系统逐单位注册之因；
@@ -20,7 +22,12 @@
 //! - amount<=0 / 死亡或不在表的目标 / null 单位 → false 空转（引擎对
 //!   无效伤害返回 false 的社区共识）；
 //! - attack/ranged 布尔参透传（无攻击管线，语义位不消费）；
-//! - UnitDamagePoint/Area（区域伤害，common.j:1618 族）未实现留桩。
+//! - UnitDamagePoint（common.j:1618；1.26 **无 UnitDamageArea**）：圈内
+//!   候选 = in_range 判据（闭边界/平方距离/创建序）逐个走单体链；
+//!   **delay>0 = 引擎侧延迟作业进时间泵**（与计时器同 (due, 布防序) 键
+//!   统一排序——native 侧定时作业首例）；**快照在落地时取**（打的是落地
+//!   瞬间在圈内的单位）；**圈内含来源单位**（引擎语义社区语焉不详，
+//!   含之）——快照与含源两条都是假设档。
 
 use crate::value::{Handle, Value};
 use crate::ExecError;
@@ -44,37 +51,73 @@ pub(crate) fn native(
             let (Some(src), Some(tgt)) = (handle(0), handle(1)) else {
                 return r(Value::Bool(false));
             };
-            let amount = num(2);
-            // 活着的单位目标才可伤（widget 其余基型无表 → false）
-            let Some(u) = it.units.get_mut(tgt) else {
+            Some(apply_damage(it, src, tgt, num(2)).map(Value::Bool))
+        }
+        "UnitDamagePoint" => {
+            // 实参序：unit, delay, radius, x, y, amount, attack, ranged, 三类型
+            let Some(src) = handle(0) else {
                 return r(Value::Bool(false));
             };
-            if !u.alive || amount <= 0.0 {
+            let (delay, radius, x, y, amount) = (num(1), num(2), num(3), num(4), num(5));
+            if it.units.get(src).is_none() || radius < 0.0 || amount <= 0.0 {
                 return r(Value::Bool(false));
             }
-            let old = u.life;
-            let new = (old - amount).max(0.0);
-            u.life = new;
-            // 受击事件先行（handler 读扣后 life，见模块注释的分发序假设）
-            if let Some(e) = fire_unit_damaged(it, src, tgt, amount).err() {
-                return Some(Err(e));
+            if delay > 0.0 {
+                // 延迟落点：引擎侧作业进时间泵（与计时器同键同序），
+                // 落地时才取圈快照（见模块注释的快照假设）
+                it.sched.arm_damage(delay, src, x, y, radius, amount);
+                return r(Value::Bool(true));
             }
-            // 阈值边沿（与 SetUnitState 写路径同判据同通道）
-            if let Some(e) =
-                super::states::on_state_changed(it, tgt, super::states::LIFE, old, new).err()
-            {
-                return Some(Err(e));
-            }
-            // 打空 = 死亡迁移（kill 归零 life，与 KillUnit 同规）
-            if new <= 0.0 && it.units.kill(tgt) {
-                if let Some(e) = super::events::fire_unit_death(it, tgt).err() {
-                    return Some(Err(e));
-                }
-            }
-            r(Value::Bool(true))
+            Some(apply_point(it, src, x, y, radius, amount).map(|_| Value::Bool(true)))
         }
         _ => None,
     }
+}
+
+/// 单体伤害全链（UnitDamageTarget 与区域伤害的落地作业共用）：
+/// 校验 → 扣血 → 受击 → 阈值 → 死亡。false = 无效或不可伤（空转零事件）
+fn apply_damage(
+    it: &mut super::Interp<'_>,
+    source: Handle,
+    target: Handle,
+    amount: f32,
+) -> Result<bool, ExecError> {
+    // 活着的单位目标才可伤（widget 其余基型无表 → false）
+    let Some(u) = it.units.get_mut(target) else {
+        return Ok(false);
+    };
+    if !u.alive || amount <= 0.0 {
+        return Ok(false);
+    }
+    let old = u.life;
+    let new = (old - amount).max(0.0);
+    u.life = new;
+    // 受击事件先行（handler 读扣后 life，见模块注释的分发序假设）
+    fire_unit_damaged(it, source, target, amount)?;
+    // 阈值边沿（与 SetUnitState 写路径同判据同通道）
+    super::states::on_state_changed(it, target, super::states::LIFE, old, new)?;
+    // 打空 = 死亡迁移（kill 归零 life，与 KillUnit 同规）
+    if new <= 0.0 && it.units.kill(target) {
+        super::events::fire_unit_death(it, target)?;
+    }
+    Ok(true)
+}
+
+/// 区域伤害：圈内候选（in_range 闭边界/平方距离/创建序）逐个走单体链。
+/// **快照在落地时取**（延迟作业打的是落地瞬间在圈内的单位）；**圈内含
+/// 来源单位**——两条都是假设档，见模块注释
+pub(crate) fn apply_point(
+    it: &mut super::Interp<'_>,
+    source: Handle,
+    x: f32,
+    y: f32,
+    radius: f32,
+    amount: f32,
+) -> Result<(), ExecError> {
+    for tgt in it.units.in_range(x, y, radius) {
+        apply_damage(it, source, tgt, amount)?;
+    }
+    Ok(())
 }
 
 /// 受击事件分发（单位级单通道，注册序）：Firing 带伤害量/来源/当事单位/
@@ -114,6 +157,8 @@ constant native ConvertAttackType takes integer i returns attacktype
 constant native ConvertDamageType takes integer i returns damagetype
 constant native ConvertWeaponType takes integer i returns weapontype
 native UnitDamageTarget takes unit whichUnit, widget target, real amount, boolean attack, boolean ranged, attacktype attackType, damagetype damageType, weapontype weaponType returns boolean
+native UnitDamagePoint takes unit whichUnit, real delay, real radius, real x, real y, real amount, boolean attack, boolean ranged, attacktype attackType, damagetype damageType, weapontype weaponType returns boolean
+native SetUnitX takes unit whichUnit, real newX returns nothing
 constant native ConvertUnitState takes integer i returns unitstate
 constant native ConvertLimitOp takes integer i returns limitop
 native TriggerRegisterUnitStateEvent takes trigger whichTrigger, unit whichUnit, unitstate whichState, limitop opcode, real limitval returns event
@@ -146,6 +191,13 @@ native I2S takes integer i returns string
         match it.global(n) {
             Some(Value::Int(i)) => *i,
             o => panic!("{n} 应为整数，实际 {o:?}"),
+        }
+    }
+
+    fn real(it: &Interp<'_>, n: &str) -> f32 {
+        match it.global(n) {
+            Some(Value::Real(v)) => *v,
+            o => panic!("{n} 应为实数，实际 {o:?}"),
         }
     }
 
@@ -299,5 +351,132 @@ endfunction",
                 "{k} 应为 false"
             );
         }
+    }
+
+    /// 即时落点伤害：圈内（闭边界）逐个走单体链，圈外单位不动——
+    /// 边界等号与 in_range/rect 枚举同规
+    #[test]
+    fn point_damage_immediate_closed_boundary() {
+        let it = load(
+            "
+globals
+unit s = null
+unit a = null
+unit b = null
+integer hits = 0
+real life_a = -1.0
+real life_b = -1.0
+real life_s = -1.0
+endglobals
+function OnDamaged takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set s = CreateUnit(Player(0), 'hfoo', 100.0, 0.0, 0.0)
+    set a = CreateUnit(Player(0), 'hfoo', 5.0, 0.0, 0.0)
+    set b = CreateUnit(Player(0), 'hfoo', 20.0, 0.0, 0.0)
+    call SetUnitState(s, ConvertUnitState(0), 100.0)
+    call SetUnitState(a, ConvertUnitState(0), 100.0)
+    call SetUnitState(b, ConvertUnitState(0), 100.0)
+    call TriggerRegisterUnitEvent(t, s, ConvertUnitEvent(52))
+    call TriggerRegisterUnitEvent(t, a, ConvertUnitEvent(52))
+    call TriggerRegisterUnitEvent(t, b, ConvertUnitEvent(52))
+    call TriggerAddAction(t, function OnDamaged)
+    call UnitDamagePoint(s, 0.0, 20.0, 0.0, 0.0, 30.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    set life_a = GetUnitState(a, ConvertUnitState(0))
+    set life_b = GetUnitState(b, ConvertUnitState(0))
+    set life_s = GetUnitState(s, ConvertUnitState(0))
+endfunction",
+        );
+        assert_eq!(int(&it, "hits"), 2, "圈内两个单位各受击一次");
+        assert_eq!(real(&it, "life_a"), 70.0, "圈内（距离 5）");
+        assert_eq!(
+            real(&it, "life_b"),
+            70.0,
+            "恰好落界（距离 20 = 半径，闭边界）"
+        );
+        assert_eq!(real(&it, "life_s"), 100.0, "圈外来源不动");
+    }
+
+    /// 延迟落点伤害：布防即返 true 不落伤；**快照在落地时取**——
+    /// 布防后在圈内/圈外对调的两个单位，打的是落地瞬间的圈内者
+    #[test]
+    fn point_damage_delayed_snapshot_at_impact() {
+        let mut it = load(
+            "
+globals
+unit s = null
+unit a = null
+unit b = null
+boolean armed_ok = false
+real life_a_pre = -1.0
+real life_a = -1.0
+real life_b = -1.0
+real life_s = -1.0
+endglobals
+function Walk takes nothing returns nothing
+    call SetUnitX(a, 100.0)
+    call SetUnitX(b, 10.0)
+endfunction
+function Read takes nothing returns nothing
+    set life_a = GetUnitState(a, ConvertUnitState(0))
+    set life_b = GetUnitState(b, ConvertUnitState(0))
+    set life_s = GetUnitState(s, ConvertUnitState(0))
+endfunction
+function main takes nothing returns nothing
+    set s = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set a = CreateUnit(Player(0), 'hfoo', 10.0, 0.0, 0.0)
+    set b = CreateUnit(Player(0), 'hfoo', 100.0, 0.0, 0.0)
+    call SetUnitState(s, ConvertUnitState(0), 100.0)
+    call SetUnitState(a, ConvertUnitState(0), 100.0)
+    call SetUnitState(b, ConvertUnitState(0), 100.0)
+    set armed_ok = UnitDamagePoint(s, 0.5, 20.0, 0.0, 0.0, 30.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    set life_a_pre = GetUnitState(a, ConvertUnitState(0))
+endfunction",
+        );
+        assert!(
+            matches!(it.global("armed_ok"), Some(Value::Bool(true))),
+            "布防即返 true"
+        );
+        assert_eq!(real(&it, "life_a_pre"), 100.0, "布防时伤害未落地");
+        it.advance_clock(0.25).expect("半程泵");
+        it.call("Walk").expect("Walk");
+        it.advance_clock(0.25).expect("到点泵");
+        it.call("Read").expect("Read");
+        assert_eq!(
+            real(&it, "life_a"),
+            100.0,
+            "布防时在圈内、落地时已出圈 → 不打"
+        );
+        assert_eq!(real(&it, "life_b"), 70.0, "布防时在圈外、落地时入圈 → 打");
+        assert_eq!(real(&it, "life_s"), 70.0, "圆心来源在圈内（含源假设）");
+    }
+
+    /// 含源假设独立锁：圈内只有来源自己，即时落点伤害照打自己
+    #[test]
+    fn point_damage_includes_source() {
+        let it = load(
+            "
+globals
+unit u = null
+integer hits = 0
+real life_u = -1.0
+endglobals
+function OnDamaged takes nothing returns nothing
+    set hits = hits + 1
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    call SetUnitState(u, ConvertUnitState(0), 100.0)
+    call TriggerRegisterUnitEvent(t, u, ConvertUnitEvent(52))
+    call TriggerAddAction(t, function OnDamaged)
+    call UnitDamagePoint(u, 0.0, 10.0, 0.0, 0.0, 25.0, false, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    set life_u = GetUnitState(u, ConvertUnitState(0))
+endfunction",
+        );
+        assert_eq!(int(&it, "hits"), 1, "含源：自己受击一次");
+        assert_eq!(real(&it, "life_u"), 75.0);
     }
 }
