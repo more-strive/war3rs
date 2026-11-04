@@ -47,10 +47,12 @@ pub(crate) mod item; // ItemInfo 经 crate 根 re-export，分派对内
 mod leaderboard;
 mod multiboard;
 pub(crate) mod players;
+mod quest;
 mod regions;
 mod rng;
 mod sched;
 pub(crate) mod sim; // 桥接域：SimBackend 契约经 crate 根 re-export，分派对内
+mod sound;
 mod startloc;
 mod states;
 mod timers;
@@ -157,6 +159,10 @@ pub struct Interp<'a> {
     pub(crate) multiboard: multiboard::Multiboards,
     /// leaderboard 记账表（见 leaderboard 模块——UI 排行榜，真读回族）
     pub(crate) leaderboard: leaderboard::Leaderboards,
+    /// quest 记账表（见 quest 模块——UI 任务日志，条目独立生命周期）
+    pub(crate) quest: quest::Quests,
+    /// sound 记账表 + music 全局态（见 sound 模块——UI 音效，零模拟耦合）
+    pub(crate) sound: sound::Sounds,
     /// hero 属性记账表（见 hero 模块——Str/Agi/Int/XP/等级/技能点）
     pub(crate) hero: hero::HeroTable,
     /// gamecache 记账表（见 gamecache 模块——任务级两级字符串 KV，
@@ -208,6 +214,8 @@ impl<'a> Interp<'a> {
             hashtables: hashtable::HashTables::new(),
             multiboard: multiboard::Multiboards::new(),
             leaderboard: leaderboard::Leaderboards::new(),
+            quest: quest::Quests::default(),
+            sound: sound::Sounds::default(),
             hero: hero::HeroTable::new(),
             gamecache: gamecache::GameCaches::new(),
             item: item::ItemTable::new(),
@@ -556,7 +564,7 @@ impl<'a> Interp<'a> {
 
     /// 调用分发：用户函数 → 计时器域 → 触发器域 → 事件域 → chat 域 →
     /// 状态域 → 分类域 → 组域 → 力域 → 玩家域 → hashtable 域 → multiboard
-    /// 域 → leaderboard 域 → hero 属性域 → 模拟桥域（backend 在场时）→
+    /// 域 → leaderboard 域 → quest 域 → sound 域 → hero 属性域 → 模拟桥域（backend 在场时）→
     /// 伤害域 → ability 记账域 → 单位域 → 几何域 → region 域 → RNG 域 →
     /// 签名注册表（纯/桩）
     pub(crate) fn dispatch_call(
@@ -619,6 +627,14 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = leaderboard::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = quest::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = sound::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

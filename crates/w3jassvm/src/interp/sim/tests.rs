@@ -215,10 +215,12 @@ fn unit_use_item_routes_catalog_ability_into_cast_gate() {
     use crate::ItemInfo;
     use std::collections::HashMap;
 
-    /// 施法记录后端：只记 cast_ability 调用面（unit, ability, level, target, point）
+    /// 施法记录后端：只记 cast_ability 调用面（unit, ability, level, target, point）。
+    /// 类型别名拆层 = clippy type_complexity（六十五刀顺带修——提交时漏跑门禁的潜伏 lint）
+    type CastLog = Vec<(u32, i32, u8, Option<u32>, Option<(f32, f32)>)>;
     struct CastRecorder {
         next_id: u32,
-        log: Rc<RefCell<Vec<(u32, i32, u8, Option<u32>, Option<(f32, f32)>)>>>,
+        log: Rc<RefCell<CastLog>>,
     }
     impl SimBackend for CastRecorder {
         fn advance(&mut self) {}

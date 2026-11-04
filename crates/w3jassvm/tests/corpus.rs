@@ -1652,3 +1652,92 @@ endfunction
         "卸下落单位 x 位（假设档）"
     );
 }
+
+/// quest/sound 记账域探针（UI 记账族收官刀）：真 patch common.j 声明面
+/// （quest 27 + sound 37 + music 12 + GetAbilitySound×2 全在生效版）走
+/// DotA 惯用法——任务板建置/条件项/旗标读回、声源 Create-Start-Stop、
+/// 音乐全局态；ItemValue 同款「社区资料常误」点：GetSoundDuration 读的
+/// 是 Set 覆盖值（真实文件时长数据面未接，假设档记域注释）
+#[test]
+fn common_quest_sound_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+quest q = null
+questitem it = null
+boolean req = false
+boolean en = true
+boolean item_done = false
+sound s = null
+boolean playing0 = true
+boolean playing1 = false
+integer dur = -1
+string ability_snd = \"?\"
+endglobals
+function ProbeQuestSound takes nothing returns nothing
+    set q = CreateQuest()
+    call QuestSetTitle(q, \"DotA Allstars\")
+    call QuestSetDescription(q, \"5v5\")
+    call QuestSetRequired(q, true)
+    call QuestSetCompleted(q, false)
+    set req = IsQuestRequired(q)
+    set en = IsQuestEnabled(q)
+    set it = QuestCreateItem(q)
+    call QuestItemSetCompleted(it, true)
+    set item_done = IsQuestItemCompleted(it)
+    call FlashQuestDialogButton()
+    call ForceQuestDialogUpdate()
+    set s = CreateSound(\"Sound\\Interface\\QuestSecret.wav\", false, false, false, 0, 0, \"\")
+    set playing0 = GetSoundIsPlaying(s)
+    call StartSound(s)
+    call SetSoundVolume(s, 127)
+    call SetSoundDuration(s, 3000)
+    set dur = GetSoundDuration(s)
+    call StopSound(s, false, false)
+    set playing1 = GetSoundIsPlaying(s)
+    call PlayMusic(\"war3mapMusic\\Main.mp3\")
+    call SetMusicVolume(90)
+    set ability_snd = GetAbilitySound(\"AHbz\", 0)
+    call DestroyQuest(q)
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeQuestSound").expect("ProbeQuestSound");
+    assert_eq!(
+        it.global("req"),
+        Some(&Value::Bool(true)),
+        "Required 写读回路"
+    );
+    assert_eq!(
+        it.global("en"),
+        Some(&Value::Bool(true)),
+        "默认 enabled（假设档）"
+    );
+    assert_eq!(
+        it.global("item_done"),
+        Some(&Value::Bool(true)),
+        "条目完成位读回"
+    );
+    assert_eq!(it.global("playing0"), Some(&Value::Bool(false)), "建即未播");
+    assert_eq!(
+        it.global("playing1"),
+        Some(&Value::Bool(false)),
+        "Stop 清位"
+    );
+    assert_eq!(
+        it.global("dur"),
+        Some(&Value::Int(3000)),
+        "Duration=Set 覆盖值（假设档）"
+    );
+    match it.global("ability_snd") {
+        Some(Value::Str(s)) => assert!(s.is_empty(), "数据面未接线答空串（假设档）"),
+        o => panic!("ability_snd 应为串，实际 {o:?}"),
+    }
+}

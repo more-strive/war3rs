@@ -230,8 +230,8 @@ mod tests {
 
     const NATIVES: &str = "
 native I2S takes integer i returns string
-native QuestSetTitle takes quest q, string t returns nothing
-native CreateQuest takes nothing returns quest
+native SetCameraPosition takes real x, real y returns nothing
+native CreateFogModifierRect takes player p, integer fogtype, real x, real y, real w, real h, boolean afterSunset returns fogmodifier
 ";
 
     fn interp() -> Interp<'static> {
@@ -242,8 +242,10 @@ string s = \"\"
 endglobals
 function main takes nothing returns nothing
     set s = I2S(7)
-    call QuestSetTitle(CreateQuest(), \"t\")
-    call QuestSetTitle(CreateQuest(), \"u\")
+    call SetCameraPosition(100.0, 200.0)
+    call SetCameraPosition(300.0, 400.0)
+    call CreateFogModifierRect(null, 0, 0.0, 0.0, 100.0, 100.0, false)
+    call CreateFogModifierRect(null, 1, 0.0, 0.0, 100.0, 100.0, true)
 endfunction"
         ))
         .expect("语法");
@@ -255,16 +257,18 @@ endfunction"
         it
     }
 
-    /// I2S（本表真实现）不进桩册；CreateQuest（分配桩）与 QuestSetTitle
-    /// （零值桩）进桩册且计数正确；总量 = 全部调用（不分真桩）
+    /// I2S（本表真实现）不进桩册；SetCameraPosition（零值桩）与
+    /// CreateFogModifierRect（分配桩）进桩册且计数正确；总量 = 全部调用
+    /// （不分真桩）。样例曾是 CreateQuest/QuestSetTitle——quest 域落地后
+    /// 变真，换仍为桩的相机/迷雾修改器族（quest/sound 刀顺带改）
     #[test]
     fn stub_accounting_separates_real_and_stubbed() {
         let it = interp();
         assert_eq!(
             it.stub_natives(),
             vec![
-                ("CreateQuest".to_string(), 2), // 同为 ×2，名升序在后
-                ("QuestSetTitle".to_string(), 2),
+                ("CreateFogModifierRect".to_string(), 2), // 同为 ×2，名升序在前
+                ("SetCameraPosition".to_string(), 2),
             ],
             "桩册应恰含分配桩与零值桩（按次数降序、同次数名升序）"
         );
