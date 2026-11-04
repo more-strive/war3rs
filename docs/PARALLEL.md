@@ -91,7 +91,6 @@ memo 回常量本体——`== MAP_CONTROL_USER` 惯用法成立；旧桩态是 I
 双表**（原四族逐表匹配的 `_ =>` 会把 MapControl 别名到 slot_h/color_c——
 撞表 bug 测试当场抓获）。纯脚本驱动零宿主 API；2.6 真值（会话槽推导）
 就位后只改默认值来源。文件面即刻释放。
-| 本窗口 | ① 3.4 ItemData 消费接线·VM 半边（刀号提交前核）：GetItemName/Level/Type 出桩 + IsItemPowerup/Sellable 真值——VM 侧 item 名册注入面（宿主 API，桥拷贝 4CC→{name,level,class 码,flags}——构建图隔离同 classify 先例）；51 刀 ItemCatalog 数据源、3.4a item 域消费。桥腿 with_item_catalog + w3cli GameData 喂数 | 🔨 在途 | `w3jassvm/src/interp/item.rs`+tests、`interp.rs` 一处宿主 API（错峰①在途刀——其面 events/firing/units/damage/sim 不含 item/壳）、`w3bridge/src/lib.rs`、`w3cli/src/sim.rs`、docs 双板 | 2026-11-04 |
 
 第五十八刀 ⑥ M5 DoD 命令延迟测量面已提交（七号窗口，63f70ba，2026-11-04）——
 `w3game::latency` 小件 + NetBridge `latency_report()` + run_headless 收尾
@@ -324,6 +323,14 @@ w3render 67/67 绿。`crates/w3render/src/raster*` 文件面释放。
 lib 135/135。桥腿/server 会话腿记 ROADMAP 留后续（with_local_player 已透传，
 下一个占桥者可 5 行接走）。players.rs/tests/interp.rs（一处宿主 API）文件面释放。
 ⚠ 本刀两次撞号被守卫拦下（55 被 4.4、56 被 3.3 秒级抢号）——原子核号序列再立功。
+第六十刀 3.4 ItemData 消费接线·VM 半边已提交（本窗口，f53d3dd，2026-11-04）——
+item 名册注入面 + 名册三件/旗标族六件出桩 + **ConvertItemType memo 族落地**
+（== 惯用法成立条件）；ITEM_TYPE 码序 1.27 Scripts/common.j 实证、未知档
+对齐 UNKNOWN(7)（旧 0 桩实为 PERMANENT）；桥 with_item_catalog + coverage
+真图喂数 1/1（10.58s）。item.rs/tests/interp.rs/lib.rs/bridge/coverage 文件面释放。
+⚠ 期间树上出现**未注册的 w3sim 在途半成品**（recloak，短暂破编译）——归属窗口
+请补登记占用行；本刀验收轮询其复原后补跑（SIM_OK 3 轮）。
+
 
 
 
