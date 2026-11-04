@@ -26,6 +26,28 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         feed(b, &mut h);
     }
     feed(world.winner.unwrap_or(255), &mut h);
+    // 施法画像表（3.3）：模拟输入——键排序后入列（HashMap 迭代序不是
+    // 确定性契约，排序后才是世界的确定函数）
+    let mut profiles: Vec<_> = world.spell_profiles.iter().collect();
+    profiles.sort_by_key(|(k, _)| **k);
+    for (&(ability, level), prof) in &profiles {
+        for b in ability.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        feed(level, &mut h);
+        for b in prof.cast_point.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in prof.mana_cost.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in prof.cooldown.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in prof.range.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+    }
     for e in &world.entities {
         for b in e.id.to_le_bytes() {
             feed(b, &mut h);
@@ -54,6 +76,47 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         // 攻击时序画像：时序不同的世界不得"哈希一致"（同 UnitDefinition 之理）
         for byte in e.profile.hash().to_le_bytes() {
             feed(byte, &mut h);
+        }
+        // 施法三态（3.3）：法力/进行中施法/技能冷却——模拟输入纪律，
+        // 历史先例（隐身位、windup）同款：落地同刀入哈希
+        for b in e.mana.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        match e.cast {
+            None => feed(0, &mut h),
+            Some(c) => {
+                feed(1, &mut h);
+                for b in c.ability.to_le_bytes() {
+                    feed(b, &mut h);
+                }
+                feed(c.level, &mut h);
+                match c.target {
+                    None => feed(0, &mut h),
+                    Some(t) => {
+                        feed(1, &mut h);
+                        for b in t.to_le_bytes() {
+                            feed(b, &mut h);
+                        }
+                    }
+                }
+                for b in c.x.to_bits().to_le_bytes() {
+                    feed(b, &mut h);
+                }
+                for b in c.y.to_bits().to_le_bytes() {
+                    feed(b, &mut h);
+                }
+                for b in c.remaining.to_le_bytes() {
+                    feed(b, &mut h);
+                }
+            }
+        }
+        for &(ability, remaining) in &e.ability_cds {
+            for b in ability.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in remaining.to_le_bytes() {
+                feed(b, &mut h);
+            }
         }
         // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
         match e.goal {

@@ -34,8 +34,8 @@ mod rng;
 pub use arena::{anchors, single_lane_3v3, Arena};
 pub(crate) use entity::TYPE_MULTIPLIER;
 pub use entity::{
-    def, ApplyError, ArmorType, AttackProfile, AttackType, Def, Entity, Kind, Order, Projectile,
-    SimEvent, UnitDefinition, Windup,
+    def, ApplyError, ArmorType, AttackProfile, AttackType, Cast, CastPhase, Def, Entity, Kind,
+    Order, Projectile, SimEvent, SpellEvent, SpellProfile, UnitDefinition, Windup,
 };
 pub use world::{World, FIRST_WAVE, MAX_ALIVE_MELEE, WAVE_INTERVAL, WAVE_SIZE};
 

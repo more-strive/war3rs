@@ -1,0 +1,234 @@
+//! 施法拍回归：五闸受令、相位序列、法力/冷却/打断、生根、哈希敏感。
+
+use crate::entity::{CastPhase, SpellProfile};
+use crate::{Arena, Order, World};
+
+/// 空竞技场 + 两个手工实体（世界直接编排——施法拍只关心实体/画像/事件）
+fn world_pair() -> (World, crate::EntityId, crate::EntityId) {
+    let mut w = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let a = w.spawn_script(0, 100.0, 100.0);
+    let b = w.spawn_script(5, 300.0, 100.0);
+    // 手工喂状态：施法者有蓝、双方可打（碰撞 0 互不阻挡）；挂最小定义
+    // （摆件速度 0——生根后的恢复行军要有移速才可断言）
+    let e = w.entity_mut(a).unwrap();
+    e.mana = 100.0;
+    e.unit_definition = Some(mobile_def());
+    (w, a, b)
+}
+
+/// 有移速的最小定义（速度 10/tick、近战数值无关本测）
+fn mobile_def() -> crate::UnitDefinition {
+    crate::UnitDefinition {
+        type_id: 0,
+        base: crate::Def {
+            max_hp: 500,
+            speed: 10.0,
+            damage: 0,
+            range: 0.0,
+            cooldown: 0,
+            aggro: 0.0,
+            vision: 0.0,
+            true_sight: 0.0,
+            collision: 0.0,
+        },
+        armor: 0.0,
+        max_mana: 100.0,
+        initial_mana: 100.0,
+        damage_max: 0,
+        night_vision: 0.0,
+        damage_dice: 0,
+        damage_sides: 0,
+        attack_type: crate::AttackType::Normal,
+        armor_type: crate::ArmorType::Medium,
+    }
+}
+
+fn profile(cast_point: u32, mana: f32, cd: u32, range: f32) -> SpellProfile {
+    SpellProfile {
+        cast_point,
+        mana_cost: mana,
+        cooldown: cd,
+        range,
+    }
+}
+
+fn phases(w: &mut World) -> Vec<CastPhase> {
+    w.drain_spell_events()
+        .into_iter()
+        .map(|e| e.phase)
+        .collect()
+}
+
+#[test]
+fn instant_cast_lifecycle_five_phases_in_order() {
+    let (mut w, a, b) = world_pair();
+    w.register_spell_profile(0x4142_4344, 1, profile(0, 30.0, 10, 500.0));
+    assert!(w.order_cast(a, 0x41424344, 1, Some(b), None));
+    // 受令即发 Channel
+    assert_eq!(phases(&mut w), vec![CastPhase::Channel]);
+    // 即时施法：下一 step 完成（Cast→Effect→Finish→Endcast 同拍依序）
+    w.step();
+    assert_eq!(
+        phases(&mut w),
+        vec![
+            CastPhase::Cast,
+            CastPhase::Effect,
+            CastPhase::Finish,
+            CastPhase::Endcast
+        ]
+    );
+    // 扣蓝落在 cast point
+    assert!((w.entity(a).unwrap().mana - 70.0).abs() < 1e-4);
+    assert!(w.entity(a).unwrap().cast.is_none());
+}
+
+#[test]
+fn cast_point_delays_completion_only() {
+    let (mut w, a, b) = world_pair();
+    w.register_spell_profile(0x4142_4344, 1, profile(3, 0.0, 0, 500.0));
+    assert!(w.order_cast(a, 0x41424344, 1, Some(b), None));
+    assert_eq!(phases(&mut w), vec![CastPhase::Channel]);
+    for k in 1..=2 {
+        w.step();
+        assert!(
+            phases(&mut w).is_empty(),
+            "cast point 3：第 {k} tick 不该完成"
+        );
+    }
+    w.step(); // 第 3 拍完成（对齐攻击 windup：point N → 第 N 拍出手）
+    assert_eq!(phases(&mut w).len(), 4, "cast point 3：第 3 拍四相位");
+}
+
+#[test]
+fn gates_reject_bad_orders() {
+    let (mut w, a, b) = world_pair();
+    let ab = 0x4142_4344;
+    w.register_spell_profile(ab, 1, profile(0, 30.0, 10, 500.0));
+    // 未注册等级 → 缺席画像：免费无冷却不限射程（无数据不限制）
+    assert!(w.order_cast(a, 0x4E4F_5051, 9, None, None));
+    w.step();
+    let _ = phases(&mut w);
+    // 法力不足
+    w.entity_mut(a).unwrap().mana = 10.0;
+    assert!(!w.order_cast(a, ab, 1, Some(b), None), "法力不足应拒");
+    w.entity_mut(a).unwrap().mana = 100.0;
+    // 施法中不受理新令（长施 5 拍探针，随后冲完再续后续闸）
+    w.register_spell_profile(ab, 2, profile(5, 0.0, 0, 500.0));
+    assert!(w.order_cast(a, ab, 2, Some(b), None));
+    assert!(!w.order_cast(a, ab, 1, Some(b), None), "施法中应拒");
+    for _ in 0..5 {
+        w.step();
+        let _ = phases(&mut w);
+    }
+    // 目标亡 → 拒
+    w.entity_mut(b).unwrap().hp = 0;
+    assert!(!w.order_cast(a, ab, 1, Some(b), None), "目标亡应拒");
+    // 射程外 → 拒（b 在 200 距离，画像射程 100）
+    w.entity_mut(b).unwrap().hp = 100;
+    w.register_spell_profile(ab, 3, profile(0, 0.0, 0, 100.0));
+    assert!(!w.order_cast(a, ab, 3, Some(b), None), "射程外应拒");
+    // 冷却中 → 拒；冷却过 → 收
+    assert!(w.order_cast(a, ab, 3, None, None));
+    w.step();
+    let _ = phases(&mut w); // ab@3 即时无冷却——换有冷却画像验证冷却闸
+    w.register_spell_profile(0x5152_5354, 1, profile(0, 0.0, 5, 9999.0));
+    assert!(w.order_cast(a, 0x51525354, 1, Some(b), None));
+    w.step();
+    let _ = phases(&mut w);
+    assert!(!w.order_cast(a, 0x51525354, 1, Some(b), None), "冷却中应拒");
+    for _ in 0..5 {
+        w.step();
+        let _ = phases(&mut w);
+    }
+    assert!(
+        w.order_cast(a, 0x51525354, 1, Some(b), None),
+        "冷却过后应收"
+    );
+}
+
+#[test]
+fn death_mid_cast_emits_endcast_only() {
+    let (mut w, a, b) = world_pair();
+    w.register_spell_profile(0x4142_4344, 1, profile(4, 30.0, 0, 500.0));
+    assert!(w.order_cast(a, 0x41424344, 1, Some(b), None));
+    assert_eq!(phases(&mut w), vec![CastPhase::Channel]);
+    w.entity_mut(a).unwrap().hp = 0; // cast point 中阵亡
+    w.step();
+    let ev = w.drain_spell_events();
+    assert_eq!(
+        ev.iter().map(|e| e.phase).collect::<Vec<_>>(),
+        vec![CastPhase::Endcast]
+    );
+    // 不扣蓝不起冷（未到 cast point）：事件携带的 mana_after 即世界侧快照
+    assert!((ev[0].mana_after - 100.0).abs() < 1e-4);
+}
+
+#[test]
+fn caster_rooted_during_cast_point() {
+    let (mut w, a, _b) = world_pair();
+    w.register_spell_profile(0x4142_4344, 1, profile(6, 0.0, 0, 500.0));
+    assert!(w.order_cast(a, 0x41424344, 1, None, None));
+    let _ = phases(&mut w);
+    // 给个显式移动目标：施法期间不得动（windup 同款生根闸）
+    assert!(w
+        .apply(Order::Move {
+            unit: a,
+            x: 500.0,
+            y: 500.0
+        })
+        .is_ok());
+    for _ in 0..3 {
+        w.step();
+        let _ = phases(&mut w);
+        assert_eq!(w.entity(a).unwrap().x, 100.0, "施法中应生根");
+    }
+    for _ in 0..5 {
+        w.step(); // 第 6 拍完成；完成拍内移动闸已过——自第 7 拍起恢复行军
+    }
+    let _ = phases(&mut w);
+    assert!(w.entity(a).unwrap().x > 100.0, "施法结束后应恢复行军");
+}
+
+#[test]
+fn mana_and_cast_state_enter_world_hash() {
+    let (w1, a, _b) = world_pair();
+    let mut w2 = {
+        let (w, a2, b2) = world_pair();
+        assert_eq!((a, _b), (a2, b2));
+        w
+    };
+    // 同初始世界：哈希一致
+    assert_eq!(w1.hash(), w2.hash());
+    // 只差法力 → 哈希不同（模拟输入纪律）
+    let base = w1.hash();
+    w2.entity_mut(a).unwrap().mana = 50.0;
+    assert_ne!(base, w2.hash());
+    // 施法态与技能冷却同理
+    w2.entity_mut(a).unwrap().mana = 100.0;
+    w2.entity_mut(a).unwrap().ability_cds.push((0x4142_4344, 7));
+    assert_ne!(base, w2.hash());
+    w2.entity_mut(a).unwrap().ability_cds.clear();
+    w2.entity_mut(a).unwrap().cast = Some(crate::Cast {
+        ability: 0x41424344,
+        level: 1,
+        target: None,
+        x: 0.0,
+        y: 0.0,
+        remaining: 2,
+    });
+    assert_ne!(base, w2.hash());
+}
+
+#[test]
+fn double_run_is_deterministic() {
+    let run = || {
+        let (mut w, a, b) = world_pair();
+        w.register_spell_profile(0x4142_4344, 1, profile(2, 25.0, 4, 500.0));
+        assert!(w.order_cast(a, 0x41424344, 1, Some(b), None));
+        for _ in 0..10 {
+            w.step();
+        }
+        (w.hash(), w.drain_spell_events())
+    };
+    assert_eq!(run(), run());
+}

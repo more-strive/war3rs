@@ -1,0 +1,116 @@
+//! 施法管线桥域（3.3）：世界施法状态机 ↔ VM 五相位触发器。
+//!
+//! 三件事：
+//! - **画像注入**（[`ScriptedGame::with_abilities`]）：AbilityCatalog 逐级
+//!   转成线上画像（秒 → tick 量化，ADR-0005 纪律；缺级字段按「无数据
+//!   不限制」语义取缺省），经 trait 喂世界；
+//! - **宿主驱动**（[`ScriptedGame::cast_ability`]）：VM 技能册等级闸 →
+//!   世界 id 映射 → `order_cast`。ById 命令族路由（真图脚本施法）是
+//!   余量——需 AbilityData 的 order 串映射；
+//! - **相位回灌**（[`dispatch`]）：世界事件 → VM 句柄/相位映射 → 法力
+//!   同步先行 + `fire_spell_event` 五相位分发。
+
+use w3jassvm::{AbilityProfileWire, Handle, Interp, SpellCtx, SpellPhase, WorldSpell};
+use w3objdata::AbilityCatalog;
+
+use crate::ScriptedGame;
+
+/// 一步的微秒数（ADR-0005：整微秒记账；画像量化 +0.5µs 舍入后 ceil 半步）
+const MICROS_PER_TICK: u64 = 50_000;
+
+fn ticks_of(seconds: f32) -> u32 {
+    let micros = (f64::from(seconds) * 1_000_000.0 + 0.5) as u64;
+    micros.div_ceil(MICROS_PER_TICK).min(u64::from(u32::MAX)) as u32
+}
+
+impl<'a> ScriptedGame<'a> {
+    /// 挂技能目录（3.3）：逐级转换成施法画像注入世界（cast point 字段
+    /// 未接线恒 0——即时施法，假设档见 w3sim::CastPhase 注）。应在
+    /// config/main 前、`with_unit_data` 后调用；链式：`with_unit_data(..)
+    /// .with_abilities(&catalog)`。VM 侧技能册（加减等级）不受影响——
+    /// 本目录只供世界侧闸值
+    pub fn with_abilities(mut self, catalog: &AbilityCatalog) -> Self {
+        let profiles: Vec<AbilityProfileWire> = catalog
+            .abilities
+            .iter()
+            .flat_map(|(code, a)| {
+                let ability = i32::from_be_bytes(*code);
+                (1..=u32::from(a.levels.max(1))).map(move |lv| AbilityProfileWire {
+                    ability,
+                    level: lv as u8,
+                    // 无数据不限制（w3sim::SpellProfile::default 同语义）
+                    cast_point: 0,
+                    mana_cost: a.mana_cost(lv).unwrap_or(0.0),
+                    cooldown: a.cooldown(lv).map(ticks_of).unwrap_or(0),
+                    range: a.cast_range(lv).unwrap_or(f32::MAX),
+                })
+            })
+            .collect();
+        self.vm
+            .with_sim_backend(|b| b.set_ability_profiles(profiles));
+        self
+    }
+
+    /// 宿主驱动施法：VM 技能册等级闸（未学/册上等级 0 = false）→ 世界
+    /// id 双向映射 → `order_cast` 五闸。返回 false = 拒绝（未学/未桥接/
+    /// 世界闸任一）。Channel 相位在受令时即入事件流，下一泵回灌
+    pub fn cast_ability(
+        &mut self,
+        unit: Handle,
+        ability: i32,
+        target: Option<Handle>,
+        point: Option<(f32, f32)>,
+    ) -> bool {
+        let level = self.vm.ability_level(unit, ability);
+        if level <= 0 {
+            return false; // 未学不施（DotA 语义；假设档：不查 targets 词表）
+        }
+        let Some(w) = self.vm.world_id_of(unit) else {
+            return false;
+        };
+        let t = target.and_then(|h| self.vm.world_id_of(h));
+        self.vm
+            .with_sim_backend(|b| {
+                b.cast_ability(w, ability, level.min(i32::from(u8::MAX)) as u8, t, point)
+            })
+            .unwrap_or(false)
+    }
+}
+
+/// 相位线上值 → VM 相位枚举（0..=4 之外防御性归 Endcast——世界契约
+/// 内不该出现，出现也不 panic：no-panic 契约对任意世界状态成立）
+fn to_phase(p: u8) -> SpellPhase {
+    match p {
+        0 => SpellPhase::Channel,
+        1 => SpellPhase::Cast,
+        2 => SpellPhase::Effect,
+        3 => SpellPhase::Finish,
+        _ => SpellPhase::Endcast,
+    }
+}
+
+/// 相位回灌（`ScriptedGame::step` 第四拍调用）：法力同步**先行**——
+/// handler 里 GetUnitState(MANA) 读到的是扣费后的世界真值；随后单位级
+/// 先、玩家单位级后（events 域分发序）逐相位点火。 caster 已出映射
+/// （被脚本移除）= 该事件空转跳过
+pub(super) fn dispatch(
+    vm: &mut Interp<'_>,
+    events: Vec<WorldSpell>,
+) -> Result<(), w3jassvm::ExecError> {
+    for ev in events {
+        vm.set_world_mana(ev.caster, ev.mana_after);
+        let Some(h) = vm.handle_of_world(ev.caster) else {
+            continue;
+        };
+        let ctx = SpellCtx {
+            ability: ev.ability,
+            target_unit: ev.target.and_then(|t| vm.handle_of_world(t)),
+            target_item: None,
+            target_destructable: None,
+            x: ev.x,
+            y: ev.y,
+        };
+        vm.fire_spell_event(h, to_phase(ev.phase), ctx)?;
+    }
+    Ok(())
+}

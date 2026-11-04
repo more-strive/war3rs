@@ -64,6 +64,34 @@ pub struct WorldDeath {
     pub grants: Vec<(u32, i32)>,
 }
 
+/// 世界侧一次施法相位的回报（3.3 施法管线）：世界施法状态机经
+/// [`SimBackend::spell_events`] 上报，宿主泵转交 [`crate::Interp::fire_spell_event`]
+/// 五相位分发。caster/target 都是**世界实体 id**；phase 序 0..=4 =
+/// Channel/Cast/Effect/Finish/Endcast（与 `w3sim::CastPhase::tag` 同值——
+/// 双 crate 同值集，classify 格局）；mana_after 供宿主同步 VM 法力记账。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WorldSpell {
+    pub caster: u32,
+    pub ability: i32,
+    pub phase: u8,
+    pub target: Option<u32>,
+    pub x: f32,
+    pub y: f32,
+    pub mana_after: f32,
+}
+
+/// 施法画像的线上形（3.3）：桥从对象数据逐级转换注入（秒 → tick 量化
+/// 在桥侧做完——ADR-0005 纪律）。缺省 `Default` 之外的字段全零 = 不限制
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AbilityProfileWire {
+    pub ability: i32,
+    pub level: u8,
+    pub cast_point: u32,
+    pub mana_cost: f32,
+    pub cooldown: u32,
+    pub range: f32,
+}
+
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
 pub trait SimBackend {
@@ -133,6 +161,27 @@ pub trait SimBackend {
     /// 默认 1200——warcraft3.info 实证 melee 默认。DotA=0.0 即引擎分摊
     /// 惰性，脚本自管 XP）。无 XP 概念的后端空转
     fn set_hero_xp_range(&mut self, _range: f32) {}
+    /// 宿主驱动的施法（3.3）：单位/目标用**世界实体 id**，level = 施放
+    /// 等级（桥从 VM 技能册取）。默认 false = 与零值桩行为一致——
+    /// 无施法概念的后端不破坏缺席链路
+    fn cast_ability(
+        &mut self,
+        _unit: u32,
+        _ability: i32,
+        _level: u8,
+        _target: Option<u32>,
+        _point: Option<(f32, f32)>,
+    ) -> bool {
+        false
+    }
+    /// 取走累积的施法相位事件（宿主泵每步后调；取走即清）。
+    /// 默认空 = 与零值桩行为一致
+    fn spell_events(&mut self) -> Vec<WorldSpell> {
+        Vec::new()
+    }
+    /// 注入施法画像（桥把对象数据的逐级画像量化后喂给世界）。
+    /// 默认空转
+    fn set_ability_profiles(&mut self, _profiles: Vec<AbilityProfileWire>) {}
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。
@@ -158,6 +207,46 @@ impl SimBridge {
 impl Default for SimBridge {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// 桥域公开 API（3.3 施法管线的宿主面）：id 映射 / 技能册等级 /
+/// 世界法力同步——全部经 [`SimBridge`] 只查表，不新增 VM 状态。
+impl<'a> crate::Interp<'a> {
+    /// VM 句柄 → 世界实体 id（未桥接单位/摆件 = None）
+    pub fn world_id_of(&self, unit: crate::value::Handle) -> Option<u32> {
+        self.sim.world_of.get(&unit.0).copied()
+    }
+
+    /// 世界实体 id → VM 句柄（回灌事件时反向映射）
+    pub fn handle_of_world(&self, world: u32) -> Option<crate::value::Handle> {
+        self.sim
+            .handle_of
+            .get(&world)
+            .map(|h| crate::value::Handle(*h))
+    }
+
+    /// 技能册等级查询（abilities 域记账面）：未学 = 0。宿主施法前的
+    /// 「已学」闸——DotA 语境不施放未学技能
+    pub fn ability_level(&self, unit: crate::value::Handle, ability: i32) -> i32 {
+        let Some(u) = self.units.get(unit) else {
+            return 0;
+        };
+        u.abilities
+            .iter()
+            .find(|a| a.code == ability)
+            .map(|a| a.level)
+            .unwrap_or(0)
+    }
+
+    /// 世界侧法力同步（持续状态同步首笔）：按世界 id 找句柄写 states
+    /// 记账面——GetUnitState(MANA) 自此与世界一致。无映射/无单位空转
+    pub fn set_world_mana(&mut self, world: u32, mana: f32) {
+        if let Some(h) = self.sim.handle_of.get(&world).copied() {
+            if let Some(u) = self.units.get_mut(crate::value::Handle(h)) {
+                u.set_state(super::states::MANA, mana);
+            }
+        }
     }
 }
 

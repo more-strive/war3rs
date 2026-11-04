@@ -628,3 +628,121 @@ fn xp_grants_inert_with_zero_range() {
     let deaths = found.expect("400 步内应完成一杀");
     assert!(deaths[0].grants.is_empty(), "圈 0 = 引擎不授予");
 }
+
+/// 3.3 施法管线 e2e：宿主驱动 → 世界五闸/施法拍 → 相位回灌 VM 触发器
+/// （玩家单位级 Effect 274 读全上下文 + 单位级 Channel 289/Endcast 293
+/// 计数）+ 法力世界侧同步（GetUnitState 在 handler 内读扣费后值）
+#[test]
+fn spell_pipeline_fires_phases_and_syncs_mana() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+native CreateTrigger takes nothing returns trigger
+native ConvertPlayerUnitEvent takes integer i returns playerevent
+native ConvertUnitEvent takes integer i returns unitevent
+native ConvertUnitState takes integer i returns unitstate
+native TriggerRegisterPlayerUnitEvent takes trigger t, player p, playerevent e, boolexpr f returns event
+native TriggerRegisterUnitEvent takes trigger t, unit u, unitevent e returns event
+native TriggerAddAction takes trigger t, code f returns triggeraction
+native GetSpellAbilityId takes nothing returns integer
+native GetSpellTargetUnit takes nothing returns unit
+native GetSpellTargetX takes nothing returns real
+native GetUnitState takes unit u, unitstate s returns real
+native GetHandleId takes handle h returns integer
+globals
+integer g_ability = 0
+integer g_target = 0
+real g_x = 0.0
+real g_mana = -1.0
+integer g_channel = 0
+integer g_effect = 0
+integer g_endcast = 0
+unit u
+unit v
+trigger t
+trigger tc
+trigger te
+endglobals
+function effect_action takes nothing returns nothing
+    set g_ability = GetSpellAbilityId()
+    set g_target = GetHandleId(GetSpellTargetUnit())
+    set g_x = GetSpellTargetX()
+    set g_mana = GetUnitState(GetTriggerUnit(), ConvertUnitState(2))
+    set g_effect = g_effect + 1
+endfunction
+function channel_action takes nothing returns nothing
+    set g_channel = g_channel + 1
+endfunction
+function endcast_action takes nothing returns nothing
+    set g_endcast = g_endcast + 1
+endfunction
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 180.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A000')
+    set t = CreateTrigger()
+    call TriggerRegisterPlayerUnitEvent(t, Player(0), ConvertPlayerUnitEvent(274), null)
+    call TriggerAddAction(t, function effect_action)
+    set tc = CreateTrigger()
+    call TriggerRegisterUnitEvent(tc, u, ConvertUnitEvent(289))
+    call TriggerAddAction(tc, function channel_action)
+    set te = CreateTrigger()
+    call TriggerRegisterUnitEvent(te, u, ConvertUnitEvent(293))
+    call TriggerAddAction(te, function endcast_action)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut backend = backend_with_unit(b"H000", data());
+    // 世界侧画像：即时/耗蓝 30/冷却 10 拍/射程 200（v 在 52 距离内）
+    backend.world.register_spell_profile(
+        i32::from_be_bytes(*b"A000"),
+        1,
+        w3sim::SpellProfile {
+            cast_point: 0,
+            mana_cost: 30.0,
+            cooldown: 10,
+            range: 200.0,
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    // 未学技能 → false
+    assert!(!game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(vh), None));
+    // 已学 + 过五闸 → true；一泵内五相位齐发（即时施法）
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A000"), Some(vh), None));
+    game.step().unwrap();
+    game.step().unwrap();
+    let int = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        g => panic!("{n} 应为整数：{g:?}"),
+    };
+    let real = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Real(v)) => *v,
+        g => panic!("{n} 应为实数：{g:?}"),
+    };
+    assert_eq!(
+        int("g_ability"),
+        i32::from_be_bytes(*b"A000"),
+        "GetSpellAbilityId"
+    );
+    assert_eq!(int("g_target"), vh.0 as i32, "GetSpellTargetUnit 句柄");
+    assert_eq!(real("g_x"), 180.0, "GetSpellTargetX = 目标位置");
+    // 夹具 initial_mana=80：扣 30 后 handler 读到 50（世界真值同步）
+    assert_eq!(real("g_mana"), 50.0, "handler 内法力 = 扣费后世界值");
+    assert_eq!(int("g_channel"), 1);
+    assert_eq!(int("g_effect"), 1);
+    assert_eq!(int("g_endcast"), 1);
+    // 冷却闸：同技能立即再施 → false
+    assert!(!game.cast_ability(uh, i32::from_be_bytes(*b"A000"), Some(vh), None));
+}

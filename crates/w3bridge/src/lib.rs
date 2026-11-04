@@ -26,7 +26,10 @@
 //! VM 的 chat 触发管线——真图"模式选择 → 周期出兵"链路的起点。
 
 use w3formats::w3e::Terrain;
-use w3jassvm::{HeroSeed, Interp, SimBackend, UnitClassification, UnitInitialState, WorldDeath};
+use w3jassvm::{
+    AbilityProfileWire, HeroSeed, Interp, SimBackend, UnitClassification, UnitInitialState,
+    WorldDeath, WorldSpell,
+};
 use w3objdata::{ArmorKind, AttackKind, UnitCatalog, UnitData};
 use w3sim::{ArmorType, AttackProfile, AttackType, Def, Order, UnitDefinition, World};
 
@@ -268,6 +271,49 @@ impl SimBackend for WorldBackend {
     fn set_hero_xp_range(&mut self, range: f32) {
         self.xp_range = range;
     }
+
+    // —— 施法面（3.3，世界闸在 w3sim::world::cast；本块只直通）——
+    fn cast_ability(
+        &mut self,
+        unit: u32,
+        ability: i32,
+        level: u8,
+        target: Option<u32>,
+        point: Option<(f32, f32)>,
+    ) -> bool {
+        self.world.order_cast(unit, ability, level, target, point)
+    }
+
+    fn spell_events(&mut self) -> Vec<WorldSpell> {
+        self.world
+            .drain_spell_events()
+            .into_iter()
+            .map(|e| WorldSpell {
+                caster: e.caster,
+                ability: e.ability,
+                phase: e.phase.tag() as u8,
+                target: e.target,
+                x: e.x,
+                y: e.y,
+                mana_after: e.mana_after,
+            })
+            .collect()
+    }
+
+    fn set_ability_profiles(&mut self, profiles: Vec<AbilityProfileWire>) {
+        for p in profiles {
+            self.world.register_spell_profile(
+                p.ability,
+                p.level,
+                w3sim::SpellProfile {
+                    cast_point: p.cast_point,
+                    mana_cost: p.mana_cost,
+                    cooldown: p.cooldown,
+                    range: p.range,
+                },
+            );
+        }
+    }
 }
 
 impl WorldBackend {
@@ -379,6 +425,16 @@ impl<'a> ScriptedGame<'a> {
         if !deaths.is_empty() {
             self.deaths_synced += deaths.len() as u64;
             self.vm.sync_world_deaths(deaths)?;
+        }
+        // 第四拍（3.3）：世界施法相位回灌——法力同步先行（handler 读到的
+        // GetUnitState(MANA) 已是扣费后值），再按序五相位点火。顺序与
+        // 死亡同步同理：世界先走完，脚本在同泵内看到结果
+        let spells = self
+            .vm
+            .with_sim_backend(|b| b.spell_events())
+            .unwrap_or_default();
+        if !spells.is_empty() {
+            spell::dispatch(&mut self.vm, spells)?;
         }
         Ok(())
     }
@@ -510,6 +566,8 @@ fn map_armor(k: ArmorKind) -> ArmorType {
         ArmorKind::Divine => ArmorType::Divine,
     }
 }
+
+mod spell;
 
 #[cfg(test)]
 mod tests;

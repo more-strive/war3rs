@@ -366,6 +366,92 @@ pub struct Entity {
     pub windup: Option<Windup>,
     /// 永久隐身（影袭者）：无真视的单位/玩家看不见它；攻击不破隐（v0 简化）
     pub invisible: bool,
+    /// 当前法力（3.3 施法管线）：定义缺席 = 0（内置简化图无魔法概念）；
+    /// 扣费在 cast point 到达时刻（引擎同构），回复未接（objdata regen 字段
+    /// 余量）——进哈希
+    pub mana: f32,
+    /// 进行中的施法（None = 未在施法）——进哈希；打断/死亡 → 只发 Endcast
+    pub cast: Option<Cast>,
+    /// 技能冷却（(4CC, 剩余 tick)，入列序 = 首施序；按序递减不遍历键）
+    pub ability_cds: Vec<(i32, u32)>,
+}
+
+/// 施法相位（3.3 施法管线）。世界侧自持值域，桥映射到
+/// `w3jassvm::SpellPhase`（双 crate 同值集，classify/AttackKind 格局）：
+/// 序 0..=4，与 patch_common.j 的 289-293（单位级）/272-276（玩家单位级）
+/// 一一对应。**假设而非实证**（记此处待真机探针）：Channel 在受令时发；
+/// Cast/Effect/Finish/Endcast 在 cast point 到达的同一 tick 依序发
+/// （v1 无 backswing——真实 cast point 字段未接线，画像缺省 0 即时）；
+/// 死亡/打断只发 Endcast。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastPhase {
+    Channel,
+    Cast,
+    Effect,
+    Finish,
+    Endcast,
+}
+
+impl CastPhase {
+    pub fn tag(self) -> u32 {
+        match self {
+            CastPhase::Channel => 0,
+            CastPhase::Cast => 1,
+            CastPhase::Effect => 2,
+            CastPhase::Finish => 3,
+            CastPhase::Endcast => 4,
+        }
+    }
+}
+
+/// 一次施法相位事件（桥回灌 VM 五相位触发器的数据源；不进 SimEvent——
+/// 那是与 w3proto 同形的对局事件面，浮点成员破坏 Eq 纪律）。
+/// mana_after = 事件时刻施法者当前法力（桥同步 VM 记账面——持续状态
+/// 同步的首笔，GetUnitState(MANA) 自此与世界一致）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpellEvent {
+    pub caster: EntityId,
+    /// 技能 4CC（原样 i32）
+    pub ability: i32,
+    pub phase: CastPhase,
+    pub target: Option<EntityId>,
+    pub x: f32,
+    pub y: f32,
+    pub mana_after: f32,
+}
+
+/// 施法画像（cast point 前置 tick / 耗蓝 / 冷却 tick / 施法射程闸）。
+/// 桥从 AbilityData 逐级转换注入（`register_spell_profile`）；
+/// 缺席 = 即时/免费/无冷却/不限射程——**无数据不限制**假设档记此处
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpellProfile {
+    pub cast_point: u32,
+    pub mana_cost: f32,
+    pub cooldown: u32,
+    pub range: f32,
+}
+
+impl Default for SpellProfile {
+    fn default() -> Self {
+        Self {
+            cast_point: 0,
+            mana_cost: 0.0,
+            cooldown: 0,
+            range: f32::MAX,
+        }
+    }
+}
+
+/// 进行中的施法（cast point 倒计时）。target/point 二选一口径由受令方
+/// 给全：target 存在时 x/y 快照为目标受令位置（GetSpellTargetX/Y 语义）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cast {
+    pub ability: i32,
+    pub level: u8,
+    pub target: Option<EntityId>,
+    pub x: f32,
+    pub y: f32,
+    pub remaining: u32,
 }
 
 impl Entity {

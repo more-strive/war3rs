@@ -269,6 +269,8 @@ fn hero_detours_around_wall() {
         next_wave: Tick::MAX, // 不出兵，聚焦单实体
         rng: Rng::new(),
         winner: None,
+        spell_profiles: std::collections::HashMap::new(),
+        spell_events: Vec::new(),
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
 
@@ -316,6 +318,8 @@ fn detour_determinism_double_run() {
             next_wave: Tick::MAX,
             rng: Rng::new(),
             winner: None,
+            spell_profiles: std::collections::HashMap::new(),
+            spell_events: Vec::new(),
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
         world

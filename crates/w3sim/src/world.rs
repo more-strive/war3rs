@@ -10,6 +10,7 @@ use crate::{
 };
 
 mod ai;
+mod cast;
 mod collision;
 mod combat;
 mod hash;
@@ -39,6 +40,11 @@ pub struct World {
     pub(crate) rng: Rng,
     /// 对局胜者（某队古树被摧毁后冻结）
     pub winner: Option<u8>,
+    /// 施法画像表（(4CC, 等级) → 前置/耗蓝/冷却/射程）。只查不遍历——
+    /// 哈希侧按键排序后入列（确定性）；桥逐级注入（cast.rs）
+    pub(crate) spell_profiles: std::collections::HashMap<(i32, u8), crate::SpellProfile>,
+    /// 施法相位事件累积（受令的 Channel + 施法拍产物）；桥每泵 drain 回灌
+    pub(crate) spell_events: Vec<crate::SpellEvent>,
 }
 
 impl World {
@@ -56,6 +62,8 @@ impl World {
             next_wave: FIRST_WAVE,
             rng: Rng::new(),
             winner: None,
+            spell_profiles: std::collections::HashMap::new(),
+            spell_events: Vec::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
@@ -107,6 +115,9 @@ impl World {
             profile: AttackProfile::default(),
             windup: None,
             invisible: false,
+            mana: 0.0,
+            cast: None,
+            ability_cds: Vec::new(),
         });
         self.next_id += 1;
         id
@@ -129,6 +140,8 @@ impl World {
             next_wave: Tick::MAX,
             rng: Rng::new(),
             winner: None,
+            spell_profiles: std::collections::HashMap::new(),
+            spell_events: Vec::new(),
         }
     }
 
@@ -154,6 +167,7 @@ impl World {
         let id = self.spawn_script(owner_slot, x, y);
         let entity = self.entity_mut(id).expect("刚创建");
         entity.hp = definition.base.max_hp;
+        entity.mana = definition.initial_mana.min(definition.max_mana);
         entity.unit_definition = Some(definition);
         id
     }
@@ -255,9 +269,13 @@ impl World {
         }
         self.tick += 1;
 
-        // —— timers：冷却 ——
+        // —— timers：冷却（攻击 + 技能；条目到零即出列，保持单技能单条目）——
         for e in &mut self.entities {
             e.cooldown = e.cooldown.saturating_sub(1);
+            for cd in &mut e.ability_cds {
+                cd.1 = cd.1.saturating_sub(1);
+            }
+            e.ability_cds.retain(|&(_, r)| r > 0);
         }
 
         // —— AI 指令：小兵索敌 / attack-move 姿态（古树只执行显式指令）——
@@ -268,6 +286,10 @@ impl World {
         for (i, e) in self.entities.iter().enumerate() {
             if !e.is_alive() {
                 acts.push(Act::Stand);
+                continue;
+            }
+            if e.cast.is_some() {
+                acts.push(Act::Stand); // 施法中不攻击（施法拍语义）；移动拍另生根
                 continue;
             }
             match e.kind {
@@ -325,7 +347,11 @@ impl World {
         // 确定函数：指令只清缓存，重算集中在移动拍。
         for (i, act) in acts.iter().enumerate() {
             let e = &self.entities[i];
-            if !e.is_alive() || e.windup.is_some() || matches!(act, Act::AttackAt(_)) {
+            if !e.is_alive()
+                || e.windup.is_some()
+                || e.cast.is_some()
+                || matches!(act, Act::AttackAt(_))
+            {
                 // 挥击中（windup）/ 射程内攻击中（AttackAt）止步：出手前置期与
                 // 交战中的单位不移动（attack-move 保留 goal 但交战时原地打——
                 // v0 显式攻击本就无 goal，此闸对既有路径零漂移；假设档同 windup）
@@ -446,6 +472,9 @@ impl World {
         // —— 弹道 + 战斗（world::combat）：推进在飞弹道、推进/起手 windup、
         // 近战出手与弹道到达合并成一份 pending 统一结算（同 tick 伤害同时生效）——
         combat::resolve(self, &acts, &mut events);
+
+        // —— 施法拍（world::cast）：倒计时/完成结算/死亡打断（3.3）——
+        cast::resolve(self);
 
         // —— 出兵 ——
         if self.tick >= self.next_wave {

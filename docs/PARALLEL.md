@@ -72,7 +72,7 @@ GetFilterItem/GetEnumItem 同栈共槽——与 GetEnumUnit|GetFilterUnit 同规
 假设档）+ IsUnitIllusion 记账出桩（桩首 ×3198，无幻象系统如实恒 false，
 真值挂幻象位落地——w3sim invisible 同族）。文件面即刻释放；w3jassvm
 interp 壳/sched 缝释放。
-| 分析窗（ZCode） | ⑦ 3.3 施法管线 v1（M5 关键路径，刀号提交前核）：w3sim 施法状态机（cast point/法力闸/技能冷却/五相位事件）+ 桥宿主驱动 + 事件回灌 VM + 法力世界侧记账同步；AbilityData（第四十五刀）消费侧 | 🔨 在途 | `crates/w3sim/src/`、`w3bridge/src/`、`w3jassvm/src/interp/sim.rs`（不动 interp.rs 壳）、docs 双板 | 11-04 |
+| 五十五刀（ZCode，①） | ① GetKillingUnit + killer 上下文：桩首之源实证——GetPlayerId 本体无恙（events 测试断言过），×2824 桩调用全是 `GetOwningPlayer(GetKillingUnit())` 的 null 链（GetKillingUnit 零值桩答 Null，真图 159 处、死亡事件自三十八刀起常开火）。Firing 加 killer 槽 + fire_unit_death 四路带 killer（世界击杀经 handle_of 映射/伤害链带 source/KillUnit 记 None） | 🔨 在途 | `w3jassvm/src/interp/`（events/firing/units/damage/sim/tests） | 11-04 |
 | 本窗口 | ① 2.6 玩家槽位真值·VM 半边（刀号提交前核）：GetPlayerId 真实现（桩册对照锚 ×2818 出桩）+ slot_state 宿主注入面（players.rs:39 记档缺口，set_player_slot_state 对齐 set_local_player 先例/ADR-0009 初始化参数纪律）；GetPlayerSlotState 已真实现直读。桥腿（ScriptedGame 泵喂）与 server 会话腿记档留给下一个占桥者（45/51 先例） | 🔨 在途 | `w3jassvm/src/interp/players.rs`+tests、`interp.rs` 仅一处宿主 API（⚠ 3.3 行声明不动壳——错峰，改前 diff 已核）、`w3cli/tests/coverage.rs` 断言翻转、docs 双板 | 2026-11-04 |
 
 第五十五刀 ⑥ 4.4 desync 工具 v1 已提交（七号窗口，ab008cd，2026-11-04）——
@@ -178,6 +178,18 @@ CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3prot
 -p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
 gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
 「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
+第五十六刀 3.3 施法管线 v1 已提交（分析窗，2026-11-04）——w3sim
+`world/cast.rs`（受令五闸/cast point 倒计时/完成 Cast→Effect→Finish→Endcast
+同拍依序/死亡只发 Endcast/生根不攻击/法力+施法态+冷却+画像入哈希——旧检查点
+再失效）；桥 `spell.rs`（AbilityCatalog 逐级画像量化注入 with_abilities、
+宿主 cast_ability[技能册等级闸]、**step 第四拍相位回灌：法力同步先行→
+五相位 fire_spell_event**）；jassvm sim.rs 桥域 API 四件（纯追加，
+interp.rs 壳零改动）。合成 e2e：真注册 274/289/293 触发器，handler 内
+GetSpellAbilityId/TargetUnit/X/扣费后法力全对。验证：w3sim 55 绿
+（cast 7 件新）、jassvm 133+24 绿（**players 域 2 失败属另一窗口在途
+中间态**——其 M 在 interp.rs/players*，非本刀面）、bridge 12+12 绿、
+clippy 三 crate 净、build w3cli 绿。假设档：cast point 恒 0（acat 未接）、
+Channel 受令时发、无 backswing。余量：ById 路由/PRD/buff 效果/词表/回蓝。
 第五十二刀 4.1 断线重连 v1 已提交（分析窗，2026-11-04）——w3net 槽位按名
 保留：Leave 不还池（座随对局烧死，DotA 同构——离线英雄留场、不容冒名顶替）；
 Join 认座优先（names 台账 × sinks 在线判重 × 侧别对号），同名重连原座重挂走
