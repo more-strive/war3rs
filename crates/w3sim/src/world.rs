@@ -140,6 +140,7 @@ impl World {
             auto_acquire: false,
             cooldown: 0,
             profile: AttackProfile::default(),
+            backswing: 0,
             windup: None,
             invisible: false,
             recloak: None,
@@ -285,6 +286,7 @@ impl World {
         match o {
             Order::Move { x, y, .. } => {
                 let e = self.entity_mut(id).unwrap();
+                e.backswing = 0; // 移动令取消后摇（war3 手感）
                 e.goal = Some((x, y));
                 e.path.clear(); // 缓存失效，移动拍按新 goal 重算
                 e.attack = None;
@@ -294,6 +296,7 @@ impl World {
             // order_attack_move 两步法语义等价，命令流形态自此对齐）
             Order::AttackMove { x, y, .. } => {
                 let e = self.entity_mut(id).unwrap();
+                e.backswing = 0; // 同上：新姿态令取消后摇
                 e.goal = Some((x, y));
                 e.path.clear();
                 e.attack = None;
@@ -312,6 +315,7 @@ impl World {
             }
             Order::Stop { .. } => {
                 let e = self.entity_mut(id).unwrap();
+                e.backswing = 0; // 停止同样打断后摇
                 e.goal = None;
                 e.path.clear();
                 e.attack = None;
@@ -361,7 +365,8 @@ impl World {
         let mut buff_expiries: Vec<(EntityId, i32)> = Vec::new();
         for e in &mut self.entities {
             e.cooldown = e.cooldown.saturating_sub(1);
-            // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
+            e.backswing = e.backswing.saturating_sub(1); // 后摇窗递减（移动指令在 apply 里清零取消）
+                                                         // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
             if let Some(r) = &mut e.recloak {
                 *r = r.saturating_sub(1);
                 if *r == 0 {
@@ -457,6 +462,7 @@ impl World {
             if !e.is_alive()
                 || e.windup.is_some()
                 || e.cast.is_some()
+                || e.backswing > 0 // 后摇站桩（v2）：新移动指令立即取消（apply 清零）
                 || buff::stunned(e)
                 || matches!(act, Act::AttackAt(_))
             {

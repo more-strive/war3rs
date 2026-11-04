@@ -88,6 +88,8 @@ impl SimBackend for WorldBackend {
                 // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
                 // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度
                 let ap_micros = (f64::from(data.attack_point) * 1_000_000.0 + 0.5) as u64;
+                // 后摇（ubs1 → 3.2 v2）：与攻击点同式量化（µs 半步 div_ceil）
+                let bs_micros = (f64::from(data.backswing) * 1_000_000.0 + 0.5) as u64;
                 // 弹道速度真值（Profile 段 Missilespeed，③ 刀已供数）：
                 // 远程且段内有键 → 每秒速度量化到每 tick（hrif 1900/Hamg 900
                 // 语料锁）；远程无键 → 引擎默认 1000 u/s 常量兜底（假设档）
@@ -104,6 +106,7 @@ impl SimBackend for WorldBackend {
                     AttackProfile {
                         attack_point: ap_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
                         projectile,
+                        backswing_ticks: bs_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
                     },
                 );
                 (

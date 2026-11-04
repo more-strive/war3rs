@@ -100,6 +100,10 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in e.cooldown.to_le_bytes() {
             feed(b, &mut h);
         }
+        // 后摇剩余（v2）：站桩窗属战斗态——历史先例（windup/弹道）同款
+        for b in e.backswing.to_le_bytes() {
+            feed(b, &mut h);
+        }
         // 攻击时序画像：时序不同的世界不得"哈希一致"（同 UnitDefinition 之理）
         for byte in e.profile.hash().to_le_bytes() {
             feed(byte, &mut h);

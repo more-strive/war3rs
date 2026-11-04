@@ -60,6 +60,7 @@ fn ranged() -> AttackProfile {
     AttackProfile {
         attack_point: 0,
         projectile: Some(25.0),
+        backswing_ticks: 0,
     }
 }
 
@@ -75,6 +76,7 @@ fn attack_point_delays_hit_and_cooldown_starts_at_release() {
         AttackProfile {
             attack_point: 4,
             projectile: None,
+            backswing_ticks: 0,
         },
     );
     let b = spawn_fighter(&mut w, 5, (200.0, 256.0), AttackProfile::default());
@@ -135,6 +137,7 @@ fn windup_cancels_when_target_dies_mid_swing() {
         AttackProfile {
             attack_point: 4,
             projectile: None,
+            backswing_ticks: 0,
         },
     );
     let b = spawn_fighter(&mut w, 5, (200.0, 256.0), AttackProfile::default());
@@ -313,6 +316,7 @@ fn hash_covers_windup_projectile_and_profile() {
         AttackProfile {
             attack_point: 4,
             projectile: None,
+            backswing_ticks: 0,
         },
     );
     let b = spawn_fighter(&mut w, 5, (200.0, 256.0), AttackProfile::default());
@@ -338,6 +342,7 @@ fn hash_covers_windup_projectile_and_profile() {
         AttackProfile {
             attack_point: 5,
             projectile: None,
+            backswing_ticks: 0,
         },
     );
     let mut w4 = combat_world();
@@ -348,6 +353,7 @@ fn hash_covers_windup_projectile_and_profile() {
         AttackProfile {
             attack_point: 6,
             projectile: None,
+            backswing_ticks: 0,
         },
     );
     assert_ne!(w3.hash(), w4.hash(), "攻击时序画像必须进哈希");
@@ -379,6 +385,7 @@ fn ranged_combat_double_run_deterministic() {
             AttackProfile {
                 attack_point: 2,
                 projectile: Some(30.0),
+                backswing_ticks: 0,
             },
         );
         let b = spawn_mover(&mut w, 5, (300.0, 256.0), 20.0);
@@ -529,4 +536,98 @@ fn dice_and_reduction_double_run_deterministic() {
         hashes
     };
     assert_eq!(run(), run());
+}
+
+/// 3.2 v2 后摇：出手后站桩 backswing_ticks；移动指令立即取消（war3 手感）；
+/// 后摇窗内自动追击被抑制、窗毕恢复
+#[test]
+fn backswing_stalls_then_cancel_by_move_order() {
+    let mut w = combat_world();
+    // 攻击者（速度 10 可移动）+ 目标（静立远端射程内）
+    let a = spawn_fighter(
+        &mut w,
+        0,
+        (100.0, 256.0),
+        AttackProfile {
+            attack_point: 0, // 即时出手
+            projectile: None,
+            backswing_ticks: 6,
+        },
+    );
+    // 让攻击者能移动：换 definition 速度（fighter_def 是 0 速）→ 重新建档
+    let id = w.spawn_defined_script(0, 100.0, 256.0, fighter_def(10.0));
+    assert!(w.set_attack_profile(
+        id,
+        AttackProfile {
+            attack_point: 0,
+            projectile: None,
+            backswing_ticks: 6,
+        },
+    ));
+    let _ = a;
+    let target = spawn_fighter(&mut w, 5, (300.0, 256.0), AttackProfile::default());
+    w.apply(Order::Attack { unit: id, target }).unwrap();
+    // 出手（攻击拍），进入后摇；同时给移动目标——但先不清后摇直接泵
+    w.step(); // 出手 + backswing=6→本 tick 递减后 5
+    assert!(w.entity(id).unwrap().backswing > 0, "出手后应在后摇窗");
+    let x0 = w.entity(id).unwrap().x;
+    // 后摇窗内泵 3 tick：站桩不动（即便有 goal）
+    w.apply(Order::Move {
+        unit: id,
+        x: 400.0,
+        y: 256.0,
+    })
+    .unwrap();
+    // ↑ 移动令本身取消后摇——验证「取消」：立即清 0
+    assert_eq!(w.entity(id).unwrap().backswing, 0, "移动令立即取消后摇");
+    w.step();
+    assert!(
+        w.entity(id).unwrap().x > x0,
+        "取消后摇后应立即恢复移动（{x0} -> {}）",
+        w.entity(id).unwrap().x
+    );
+}
+
+/// 后摇窗内**无指令**时自动追击/行军被抑制（站桩），窗毕恢复
+#[test]
+fn backswing_suppresses_auto_movement_until_expiry() {
+    let mut w = combat_world();
+    let id = w.spawn_defined_script(0, 100.0, 256.0, fighter_def(10.0));
+    assert!(w.set_attack_profile(
+        id,
+        AttackProfile {
+            attack_point: 0,
+            projectile: None,
+            backswing_ticks: 6,
+        },
+    ));
+    let target = spawn_fighter(&mut w, 5, (300.0, 256.0), AttackProfile::default());
+    w.apply(Order::Attack { unit: id, target }).unwrap();
+    // 出手后把攻击姿态换成 attack-move（同一 tick 内先攻击再给姿态会被
+    // apply 的 backswing=0 清掉——故意分成两 tick：先泵出手，再下姿态令）
+    w.step();
+    assert!(w.entity(id).unwrap().backswing > 0);
+    // 直接改 goal 不经 apply（模拟自动行军意图，不取消后摇）
+    w.entity_mut(id).unwrap().goal = Some((400.0, 256.0));
+    w.entity_mut(id).unwrap().attack = None;
+    let x0 = w.entity(id).unwrap().x;
+    for _ in 0..3 {
+        w.step();
+    }
+    assert_eq!(
+        w.entity(id).unwrap().x,
+        x0,
+        "后摇窗内自动行军应被抑制（站桩）"
+    );
+    // 后摇窗毕（6 tick 递减）恢复移动
+    for _ in 0..3 {
+        w.step();
+    }
+    assert!(w.entity(id).unwrap().backswing == 0);
+    w.step();
+    assert!(
+        w.entity(id).unwrap().x > x0,
+        "后摇窗毕应恢复行军（{x0} -> {}）",
+        w.entity(id).unwrap().x
+    );
 }

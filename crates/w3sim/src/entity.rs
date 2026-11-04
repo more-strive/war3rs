@@ -186,6 +186,9 @@ pub struct AttackProfile {
     /// 弹道速度（每 tick 位移）；None = 近战即时命中。
     /// 非正速度按即时命中处理（防御面：坏数据不得令弹道永飞）
     pub projectile: Option<f32>,
+    /// 出手后摇（tick，ubs1 量化）：出手后站桩窗——**新移动指令立即取消**
+    /// （war3 手感：移动令取消 backswing）；窗内自动追击被抑制。0 = 无后摇
+    pub backswing_ticks: u32,
 }
 
 impl Default for AttackProfile {
@@ -194,6 +197,7 @@ impl Default for AttackProfile {
         Self {
             attack_point: 0,
             projectile: None,
+            backswing_ticks: 0,
         }
     }
 }
@@ -214,6 +218,9 @@ impl AttackProfile {
                     h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
                 }
             }
+        }
+        for byte in self.backswing_ticks.to_le_bytes() {
+            h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
         }
         h
     }
@@ -415,6 +422,8 @@ pub struct Entity {
     pub profile: AttackProfile,
     /// 出手进行中（None = 未在挥击）——进哈希（见 world::hash）
     pub windup: Option<Windup>,
+    /// 后摇剩余 tick（出手时置，递减到 0；移动指令清零 = 取消）
+    pub backswing: u32,
     /// 隐身（影袭者等）的**效果态**：无真视的单位/玩家看不见它。
     /// 攻击出手/施法受令会破隐（3.8 v1），倒计时归零重隐——
     /// 自然隐身与临时隐身共用此位，破隐语义无差别

@@ -159,7 +159,8 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
     // 骰数下限（min = base+骰数），故加 Σ(骰值-1)；无定义/无骰 = 恒定下限
     let raw = def.damage + (0..dice).map(|_| world.rng.die(sides) - 1).sum::<u32>();
     world.entities[i].cooldown = def.cooldown; // BAT 自出手起算
-                                               // 非正弹道速度按即时命中处理（防御面：坏数据不得令弹道永飞）
+    world.entities[i].backswing = profile.backswing_ticks; // 后摇站桩窗（v2）
+                                                           // 非正弹道速度按即时命中处理（防御面：坏数据不得令弹道永飞）
     match profile.projectile.filter(|&s| s > 0.0) {
         None => melee.push((sid, tid, raw, atk)),
         Some(speed) => {
