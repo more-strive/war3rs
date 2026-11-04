@@ -4,7 +4,8 @@
 //! - 超限的修法是**按职责拆模块**（一个命令域/一个关注点一个文件），
 //!   不是按行数机械切割；测试随模块走（`foo.rs` + `foo/tests.rs`）。
 //! - 存量超标文件列在 [`GRANDFATHERED`] 豁免表里，**只减不增**：
-//!   新文件一律不许进表；表内文件被拆分或瘦身到 800 行以内后必须移除条目。
+//!   新文件一律不许进表（表长钉 [`GRANDFATHERED_CAP`] 机器锁死）；表内文件
+//!   被拆分或瘦身到 800 行以内后必须移除条目（失效条目同样测试报错）。
 //!
 //! CI 目前未启用，这条测试就是机器执法点：`cargo test --workspace` 会跑到它。
 
@@ -26,6 +27,11 @@ const GRANDFATHERED: &[&str] = &[
     "crates/w3render/src/terrain.rs",
     "crates/w3jass/src/parser.rs",
 ];
+
+/// 表长钉：「不增」方向的机器执法——豁免表只减不增，但塞进第 8 个条目
+/// 两个既有测试都会静默通过（文件存在且 >800），规范全靠自觉。
+/// 合法移除条目后随刀拧低这颗钉，永不拧高。
+const GRANDFATHERED_CAP: usize = 7;
 
 #[test]
 fn source_files_stay_under_hard_cap() {
@@ -52,6 +58,11 @@ fn source_files_stay_under_hard_cap() {
 
 #[test]
 fn grandfather_list_only_shrinks() {
+    assert!(
+        GRANDFATHERED.len() <= GRANDFATHERED_CAP,
+        "豁免表只减不增：{} 条 > 表长钉 {GRANDFATHERED_CAP}——新超标文件按职责拆模块，不进表",
+        GRANDFATHERED.len()
+    );
     let (_root, files) = all_sources();
     let by_rel: std::collections::BTreeMap<String, usize> = files.into_iter().collect();
     let mut stale = Vec::new();
