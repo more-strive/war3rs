@@ -42,6 +42,14 @@ pub enum Command {
         /// 录像文件（.w3r）
         file: PathBuf,
     },
+    /// desync 对拍：两份录像逐记录比对，把"何时开始不一样"钉到 tick 与命令
+    /// （逐条一致 = 零退出；不可比/分叉 = 非零退出，可当门禁用）
+    Desync {
+        /// 录像 A（.w3r）
+        a: PathBuf,
+        /// 录像 B（.w3r）
+        b: PathBuf,
+    },
     /// 起服务端：TCP 长度前缀传输，20Hz 推送按迷雾过滤的快照（Ctrl-C 退出）
     Serve {
         /// 监听地址

@@ -52,8 +52,10 @@ fn source_files_stay_under_hard_cap() {
 
 #[test]
 fn grandfather_list_only_shrinks() {
+    // CAP=0 终态（44 刀豁免表清零）下 `<=` 触发 absurd_extreme lint；
+    // 表已空且永不回填，== 即「只减不增」的完整语义
     assert!(
-        GRANDFATHERED.len() <= GRANDFATHERED_CAP,
+        GRANDFATHERED.len() == GRANDFATHERED_CAP,
         "豁免表只减不增：{} 条 > 表长钉 {GRANDFATHERED_CAP}——新超标文件按职责拆模块，不进表",
         GRANDFATHERED.len()
     );

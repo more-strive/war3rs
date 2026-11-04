@@ -12,6 +12,7 @@ mod art;
 mod bake;
 mod cli;
 mod coverage;
+mod desync;
 mod jass;
 mod map;
 mod map_render;
@@ -59,6 +60,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             checkpoint_every,
         } => sim::run(max_ticks, save_replay.as_deref(), checkpoint_every),
         Command::Replay { file } => sim::replay_run(&file),
+        Command::Desync { a, b } => desync::run(&a, &b),
         Command::Bake {
             archive,
             out,

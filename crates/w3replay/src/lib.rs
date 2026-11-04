@@ -41,6 +41,7 @@
 /// 目前只出游戏初始化种子（GameStartRecord 0x19 内 RandomSeed）
 pub mod w3g;
 
+mod desync;
 mod model;
 mod playback;
 mod reader;
@@ -49,6 +50,7 @@ mod writer;
 #[cfg(test)]
 mod testkit;
 
+pub use desync::{diff, DesyncReport, HashDivergence, OrderDiff};
 pub use model::{
     OrderRecord, Playback, Record, Replay, ReplayError, Setup, SlotInfo, MAGIC, MAX_RECORDS,
     MAX_REPLAY_BYTES, VERSION,
