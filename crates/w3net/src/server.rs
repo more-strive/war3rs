@@ -7,7 +7,7 @@ use std::io::{Error as IoError, ErrorKind, Result as IoResult};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tokio::io::AsyncWriteExt;
@@ -16,7 +16,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{mpsc, oneshot};
 
 use w3proto::{ClientMsg, Order, PlayerId, ServerMsg, Tick, TICK_RATE_HZ};
-use w3server::Match;
+use w3server::{Match, SessionSlots};
 
 use crate::frame::{read_frame, write_frame};
 use crate::OUTBOX_DEPTH;
@@ -60,6 +60,21 @@ impl Stats {
     }
 }
 
+// ---------------------------------------------------------------- 会话槽台账
+
+/// 会话槽台账的观测句柄（2.6）：读「会话槽→VM 16 槽布局」推导。
+/// 与 [`Stats`] 同款 Arc 共享——sim_loop 事件馈线写、句柄侧读快照；
+/// 生产消费（喂 VM 注入）归组局刀 glue，本面只出观测
+#[derive(Clone)]
+pub struct SlotLedger(Arc<Mutex<SessionSlots>>);
+
+impl SlotLedger {
+    /// 当前 16 槽布局快照（逐槽有真值；码 = common.j 常量，见 w3server）
+    pub fn layout(&self) -> [w3server::SlotInfo; w3server::VM_SLOTS] {
+        self.0.lock().expect("槽台账锁中毒").layout()
+    }
+}
+
 // ---------------------------------------------------------------- 会话控制
 
 enum Ctrl {
@@ -100,6 +115,10 @@ pub struct Server {
     checkpoint_every: Tick,
     /// 观战延迟窗（tick；0 = 直播）——传给 Match::with_spectator_delay（4.2）
     spectator_delay: Tick,
+    /// 会话槽台账（2.6）：座位事件 → VM 槽位真值推导。观测走
+    /// [`SlotLedger`] 句柄（`stats()` 同款共享）；容量 = 玩家槽数，
+    /// 观察位 id ≥ 容量天然不落台账
+    slots: Arc<Mutex<SessionSlots>>,
 }
 
 impl Server {
@@ -118,6 +137,7 @@ impl Server {
             replay_dir: None,
             checkpoint_every: w3server::HASH_CHECKPOINT_EVERY,
             spectator_delay: 0,
+            slots: Arc::new(Mutex::new(SessionSlots::new(SLOT_COUNT))),
         })
     }
 
@@ -149,10 +169,16 @@ impl Server {
         self.stats.clone()
     }
 
+    /// 会话槽台账观测句柄（2.6）：`run` 消费 Server 前先取（`stats()` 同款）
+    pub fn slot_ledger(&self) -> SlotLedger {
+        SlotLedger(Arc::clone(&self.slots))
+    }
+
     /// 接受连接直到出错（测试里 `spawn` + `abort` 收尾）
     pub async fn run(self) -> IoResult<()> {
         let (ctrl_tx, ctrl_rx) = mpsc::channel::<Ctrl>(CTRL_DEPTH);
         let stats = self.stats.clone();
+        let slots = Arc::clone(&self.slots);
         let tick_ms = self.tick_ms;
         let burst = self.burst;
         let replay_dir = self.replay_dir.clone();
@@ -162,11 +188,14 @@ impl Server {
             sim_loop(
                 ctrl_rx,
                 stats,
-                tick_ms,
-                burst,
-                replay_dir,
-                checkpoint_every,
-                spectator_delay,
+                slots,
+                SimOpts {
+                    tick_ms,
+                    burst,
+                    replay_dir,
+                    checkpoint_every,
+                    spectator_delay,
+                },
             )
             .await
         });
@@ -240,16 +269,30 @@ pub fn run_blocking(
     })
 }
 
-/// 模拟任务：固定步长推进 + 会话/命令交接 + 有界下发
-async fn sim_loop(
-    mut ctrl: mpsc::Receiver<Ctrl>,
-    stats: Arc<Stats>,
+/// 模拟任务的参数束（8 参压 4——clippy too_many_arguments，语义分组：
+/// 节奏/配额/录像/观战延迟）
+struct SimOpts {
     tick_ms: u64,
     burst: u32,
     replay_dir: Option<PathBuf>,
     checkpoint_every: Tick,
     spectator_delay: Tick,
+}
+
+/// 模拟任务：固定步长推进 + 会话/命令交接 + 有界下发
+async fn sim_loop(
+    mut ctrl: mpsc::Receiver<Ctrl>,
+    stats: Arc<Stats>,
+    slots: Arc<Mutex<SessionSlots>>,
+    opts: SimOpts,
 ) {
+    let SimOpts {
+        tick_ms,
+        burst,
+        replay_dir,
+        checkpoint_every,
+        spectator_delay,
+    } = opts;
     let mut m = Match::new_3v3().with_spectator_delay(spectator_delay);
     if replay_dir.is_some() {
         m.set_hash_checkpoints(checkpoint_every);
@@ -317,6 +360,11 @@ async fn sim_loop(
                     }
                     let rejoin = names.insert(p, name.clone()).is_some();
                     sinks.insert(p, sink);
+                    // 2.6 会话槽台账：玩家入座/认回 → PLAYING（观察位不在
+                    // 玩家槽空间，id ≥ 台账容量天然 no-op，不馈）
+                    if !spectator {
+                        slots.lock().expect("槽台账锁中毒").mark_online(p as usize);
+                    }
                     stats.joins.fetch_add(1, Ordering::Relaxed);
                     println!(
                         "{}：{name} → {}{p}",
@@ -326,6 +374,8 @@ async fn sim_loop(
                     let _ = reply.send(Some(p));
                 }
                 Ok(Ctrl::Leave(p)) => {
+                    // 2.6 台账：离座 → LEFT（座按名保留；观察位 id 超容量 no-op）
+                    slots.lock().expect("槽台账锁中毒").mark_left(p as usize);
                     sinks.remove(&p);
                     pending_over.remove(&p);
                     m.drain(p); // 丢弃该玩家积压，避免重连者继承旧包

@@ -390,8 +390,9 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     );
 
     // 空世界（脚本驱动内容）+ backend + 地形在位
-    let arena = map
-        .walkable_grid()
+    let walk = map.walkable_grid();
+    let arena = walk
+        .clone()
         .map_or(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]), |g| {
             w3sim::Arena::from_cells_with_origin(g.width, g.height, g.cells, g.left, g.bottom)
         });
@@ -399,11 +400,23 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().expect("全局初始化");
-    let data = w3objdata::GameData::open(&game)
-        .expect("打开对象数据")
+    let mut game_data = w3objdata::GameData::open(&game).expect("打开对象数据");
+    // SLK 优化保护图（DotA 6.83d）：图内 Units\*.slk 影子覆盖——自定义
+    // rawcode（e00E/兵线/野怪）的数值真值源；普通图无这些路径 = 零影响
+    game_data.overlay_map(arc.clone());
+    let data = game_data
         .unit_catalog(map.objects.units.as_ref())
         .expect("装载单位目录");
     let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), data);
+    if let Some(w) = walk {
+        g = g.with_pathing(w3bridge::PathGrid {
+            width: w.width,
+            height: w.height,
+            cells: w.cells,
+            left: w.left,
+            bottom: w.bottom,
+        });
+    }
     // gameplay constants（3.5）：DotA 的 NeedHeroXP 门槛表 + HeroExpRange=0.0
     // （引擎邻近分摊惰性——XP 分发归脚本系统，引擎如实不掺和）
     if let Ok(misc_bytes) = arc.read_file("war3mapMisc.txt") {

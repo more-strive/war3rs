@@ -27,6 +27,8 @@ fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
         terrain_edits_made: 0,
+        pathing: None,
+        pathable_edits: std::collections::HashMap::new(),
         terrain: None,
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*key, data)]),
@@ -447,6 +449,8 @@ fn two_unit_backend() -> WorldBackend {
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
         terrain_edits_made: 0,
+        pathing: None,
+        pathable_edits: std::collections::HashMap::new(),
         terrain: None,
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*b"hfoo", data()), (*b"hpea", weak_data())]),
@@ -540,6 +544,8 @@ fn hero_victim_backend() -> WorldBackend {
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
         terrain_edits_made: 0,
+        pathing: None,
+        pathable_edits: std::collections::HashMap::new(),
         terrain: None,
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*b"hfoo", hero_data()), (*b"hpea", victim)]),
@@ -789,6 +795,8 @@ fn terrain_writes_override_reads_via_ledger() {
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
         terrain_edits_made: 0,
+        pathing: None,
+        pathable_edits: std::collections::HashMap::new(),
         units: UnitCatalog::default(),
         spawns: std::collections::HashMap::new(),
         info: std::collections::HashMap::new(),
@@ -827,4 +835,47 @@ fn terrain_writes_override_reads_via_ledger() {
     b.set_blight_rect(600.0, 600.0, 900.0, 700.0, true);
     assert!(b.point_blighted(650.0, 650.0), "矩形内");
     assert!(!b.point_blighted(500.0, 500.0), "矩形外");
+}
+
+/// 2.5 收官件：IsTerrainPathable/SetTerrainPathable——WALKABILITY 走 wpm
+/// 口径（CANT_WALK 不可走）+ 覆盖层后写胜；非 WALKABILITY 码恒 true（v1 记档）
+#[test]
+fn pathable_grid_and_overlay() {
+    use w3jassvm::{PathGridWire, SimBackend};
+    let mut b = WorldBackend {
+        world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        terrain: None,
+        terrain_edits: std::collections::HashMap::new(),
+        blight_edits: std::collections::HashMap::new(),
+        terrain_edits_made: 0,
+        pathing: Some(PathGridWire {
+            width: 4,
+            height: 4,
+            cells: vec![1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // 格(2,0) 禁走
+            left: 0.0,
+            bottom: 0.0,
+        }),
+        pathable_edits: std::collections::HashMap::new(),
+        units: UnitCatalog::default(),
+        spawns: std::collections::HashMap::new(),
+        info: std::collections::HashMap::new(),
+        xp_range: DEFAULT_XP_RANGE,
+        spawned_total: 0,
+        combat_events: 0,
+    };
+    // wpm 口径：禁走格 false、可走格 true（格 32 单位：x=80 → col 2）
+    assert!(!b.terrain_pathable(80.0, 10.0, 1), "CANT_WALK 格不可走");
+    assert!(b.terrain_pathable(10.0, 10.0, 1));
+    // 覆盖层后写胜：禁走格被 SetTerrainPathable 打开
+    b.set_terrain_pathable(80.0, 10.0, 1, true);
+    assert!(b.terrain_pathable(80.0, 10.0, 1), "覆盖层打开禁走格");
+    // 反向：可走格关上
+    b.set_terrain_pathable(10.0, 10.0, 1, false);
+    assert!(!b.terrain_pathable(10.0, 10.0, 1));
+    // 非 WALKABILITY 码：恒 true 且写 no-op（v1 记档）
+    assert!(b.terrain_pathable(80.0, 10.0, 2), "FLYABILITY v1 恒 true");
+    b.set_terrain_pathable(10.0, 10.0, 2, false);
+    assert!(b.terrain_pathable(10.0, 10.0, 2), "非 WALK 写 no-op");
+    // 图外不设障
+    assert!(b.terrain_pathable(9999.0, 9999.0, 1));
 }

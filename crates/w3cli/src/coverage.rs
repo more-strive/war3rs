@@ -66,12 +66,16 @@ pub(crate) fn run(
     // 兵线指令自此落在真实边界内；无 wpm 的图退回合成开阔场（缺席段兜底）
     let (map, _report) = w3map::Map::load(&arc).map_err(|e| format!("整图装载失败：{e:?}"))?;
     let mut game_data = w3objdata::GameData::open(game)?;
+    // SLK 优化保护图（DotA 6.83d 类）：图内 Units\*.slk 影子覆盖——自定义
+    // rawcode 的数值真值源；普通图不含这些路径 = 纯透传零影响
+    game_data.overlay_map(arc);
     let unit_data = game_data.unit_catalog(map.objects.units.as_ref())?;
     let item_data = game_data.item_catalog(map.objects.items.as_ref())?;
     let unit_count = unit_data.units.len();
     let orphan_count = unit_data.orphans.len();
-    let arena = map
-        .walkable_grid()
+    let walk = map.walkable_grid();
+    let arena = walk
+        .clone()
         .map_or(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]), |g| {
             w3sim::Arena::from_cells_with_origin(g.width, g.height, g.cells, g.left, g.bottom)
         });
@@ -80,8 +84,19 @@ pub(crate) fn run(
     vm.load(units);
     vm.init_globals()
         .map_err(|e| format!("全局初始化失败：{e}"))?;
-    let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), unit_data)
+    let g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), unit_data)
         .with_item_catalog(&item_data);
+    let mut g = if let Some(w) = walk {
+        g.with_pathing(w3bridge::PathGrid {
+            width: w.width,
+            height: w.height,
+            cells: w.cells,
+            left: w.left,
+            bottom: w.bottom,
+        })
+    } else {
+        g
+    };
     // 槽位真值（2.6）：DotA 12 人局布局——0..=11 在局 USER、12..=15 空
     //（与 dota e2e 同构；未注入走独立 VM 默认）
     for slot in 0..16usize {

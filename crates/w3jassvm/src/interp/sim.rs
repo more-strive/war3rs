@@ -94,6 +94,16 @@ pub struct AbilityProfileWire {
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
+/// 寻格网格的中性跨界形态（桥 → SimBackend；w3map 不进 VM 依赖图）
+#[derive(Debug, Clone)]
+pub struct PathGridWire {
+    pub width: usize,
+    pub height: usize,
+    pub cells: Vec<u8>,
+    pub left: f32,
+    pub bottom: f32,
+}
+
 pub trait SimBackend {
     /// CreateUnit 的世界侧效应；返回世界实体 id（进双向映射表）
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, face: f32) -> u32;
@@ -145,6 +155,20 @@ pub trait SimBackend {
     fn set_blight(&mut self, _x: f32, _y: f32, _radius: f32, _on: bool) {}
     fn set_blight_cell(&mut self, _x: f32, _y: f32, _on: bool) {}
     fn set_blight_rect(&mut self, _x0: f32, _y0: f32, _x1: f32, _y1: f32, _on: bool) {}
+    /// 可走性查询（2.5 收官件——IsTerrainPathable 的世界侧真值）。
+    /// code 为 PATHING_TYPE_* 码（1.27 实证 0..=7）。默认 true =
+    /// 无寻格概念的后端不设障（与旧零值桩 false 的差是语义修正——
+    /// 桥挂网格前可走性恒假会令真图脚本全走不可走分支）
+    fn terrain_pathable(&mut self, _x: f32, _y: f32, _code: i32) -> bool {
+        true
+    }
+    /// SetTerrainPathable 写面（v1 仅 WALKABILITY 有网格语义，其余码 no-op 记档）
+    fn set_terrain_pathable(&mut self, _x: f32, _y: f32, _code: i32, _on: bool) {}
+    /// 注入寻格网格（2.5 收官件）：格 32 单位、1 = 可走——桥从
+    /// w3map::WalkGrid 转换（AbilityProfileWire 同款跨界先例）。
+    /// 默认空转 = 不设障
+    fn set_pathing_grid(&mut self, _grid: PathGridWire) {}
+
     /// 写侧地形态累计格数（观测：2.5 恢复链 e2e 断言用）。默认 0
     fn terrain_edits_total(&mut self) -> u64 {
         0
@@ -215,6 +239,10 @@ pub(crate) struct SimBridge {
     pub(crate) world_of: HashMap<u32, u32>,
     /// 世界实体 id → VM 句柄 id
     pub(crate) handle_of: HashMap<u32, u32>,
+    /// ConvertPathingType memo（码↔柄双向——IsTerrainPathable 的参数解码与
+    /// 常量 == 惯用法；players Convert 族同款，只查不迭代）
+    pub(crate) pathing_h: HashMap<i32, u32>,
+    pub(crate) pathing_c: HashMap<u32, i32>,
 }
 
 impl SimBridge {
@@ -223,6 +251,8 @@ impl SimBridge {
             backend: None,
             world_of: HashMap::new(),
             handle_of: HashMap::new(),
+            pathing_h: HashMap::new(),
+            pathing_c: HashMap::new(),
         }
     }
 }
@@ -280,6 +310,27 @@ pub(crate) fn native(
     args: &[Value],
     _line: u32,
 ) -> Option<Result<Value, ExecError>> {
+    // ConvertPathingType 是纯 VM memo（players/events Convert 族同款）——
+    // 必须在 backend 门**之前**：真图 PATHING_TYPE_* 全局常量在 init_globals
+    // 期初始化，彼时桥尚未挂（顺序：load → init_globals → set_sim_backend
+    // → config/main）；门后放会令常量全 null
+    if name == "ConvertPathingType" {
+        let code = match args.first() {
+            Some(Value::Int(v)) => *v,
+            _ => 0,
+        };
+        let h = match it.sim.pathing_h.get(&code) {
+            Some(&h) => Handle(h),
+            None => {
+                let h = it.alloc_handle();
+                it.sim.pathing_h.insert(code, h.0);
+                it.sim.pathing_c.insert(h.0, code);
+                h
+            }
+        };
+        return Some(Ok(Value::Handle(h)));
+    }
+
     it.sim.backend.as_ref()?; // backend 缺席 = 本域不受理（借用即弃，只做判空）
                               // 地形读三件套（写侧 SetTerrainType/SetBlight 是后续刀，仍是零值桩）：
                               // 真值在 backend（w3bridge 持 w3e 数据）；签名 x,y 两实参
@@ -299,6 +350,42 @@ pub(crate) fn native(
         };
         it.sim.backend = Some(backend);
         return Some(Ok(v));
+    }
+
+    // —— 寻格三件（2.5 收官件）：ConvertPathingType memo（同码同柄，==
+    // 常量本体惯用法）+ IsTerrainPathable 读 + SetTerrainPathable 写。
+    // 码经 memo 反查；坏柄/解码不出 → WALKABILITY(1) 假设档（零值桩时代
+    // pathingtype 恒 null，脚本传进来的只有真常量柄——解码不出属异常输入）
+    if matches!(
+        name,
+        "ConvertPathingType" | "IsTerrainPathable" | "SetTerrainPathable"
+    ) {
+        let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
+        let flag = |i: usize| args.get(i).is_some_and(Value::as_bool);
+        match name {
+            "IsTerrainPathable" => {
+                let code = args
+                    .get(2)
+                    .and_then(Value::as_handle)
+                    .and_then(|h| it.sim.pathing_c.get(&h.0).copied())
+                    .unwrap_or(1);
+                let mut backend = it.sim.backend.take().expect("checked above");
+                let v = backend.terrain_pathable(num(0), num(1), code);
+                it.sim.backend = Some(backend);
+                return Some(Ok(Value::Bool(v)));
+            }
+            _ => {
+                let code = args
+                    .get(2)
+                    .and_then(Value::as_handle)
+                    .and_then(|h| it.sim.pathing_c.get(&h.0).copied())
+                    .unwrap_or(1);
+                let mut backend = it.sim.backend.take().expect("checked above");
+                backend.set_terrain_pathable(num(0), num(1), code, flag(3));
+                it.sim.backend = Some(backend);
+                return Some(Ok(Value::Null));
+            }
+        }
     }
 
     // —— 物品主动使用（3.4 收尾）：UnitUseItem×3——物品 4CC 查名册**首技能**

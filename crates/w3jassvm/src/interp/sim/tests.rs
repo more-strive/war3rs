@@ -317,3 +317,72 @@ endfunction";
     );
     let _ = HashMap::<u8, u8>::new(); // 防 unused import 误加
 }
+
+/// 2.5 收官件：ConvertPathingType memo（同码同柄）+ IsTerrainPathable/
+/// SetTerrainPathable 分发（码经 memo 反查路由到后端；Recorder 语义：
+/// code==1 答 false、其余 true——锁 memo 反查不串码）
+#[test]
+fn pathing_dispatch_routes_via_memo() {
+    use std::cell::RefCell;
+    type PathReads = Rc<RefCell<Vec<(f32, f32, i32)>>>;
+    type PathWrites = Rc<RefCell<Vec<(f32, f32, i32, bool)>>>;
+    struct PathRecorder {
+        reads: PathReads,
+        writes: PathWrites,
+    }
+    impl SimBackend for PathRecorder {
+        fn advance(&mut self) {}
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            1
+        }
+        fn terrain_pathable(&mut self, x: f32, y: f32, code: i32) -> bool {
+            self.reads.borrow_mut().push((x, y, code));
+            code != 1
+        }
+        fn set_terrain_pathable(&mut self, x: f32, y: f32, code: i32, on: bool) {
+            self.writes.borrow_mut().push((x, y, code, on));
+        }
+    }
+    let script = "
+native ConvertPathingType takes integer i returns pathingtype
+native IsTerrainPathable takes real x, real y, pathingtype t returns boolean
+native SetTerrainPathable takes real x, real y, pathingtype t, boolean flag returns nothing
+globals
+    pathingtype WALK = ConvertPathingType(1)
+    pathingtype FLY = ConvertPathingType(2)
+    boolean fly_read
+    boolean walk_read
+endglobals
+function probe takes nothing returns nothing
+    set fly_read = IsTerrainPathable(10.0, 20.0, FLY)
+    set walk_read = IsTerrainPathable(10.0, 20.0, WALK)
+    call SetTerrainPathable(30.0, 40.0, WALK, false)
+endfunction
+function main takes nothing returns nothing
+endfunction";
+    let prog = w3jass::parse(script).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let reads = Rc::new(RefCell::new(Vec::new()));
+    let writes = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(PathRecorder {
+        reads: Rc::clone(&reads),
+        writes: Rc::clone(&writes),
+    }));
+    it.call("probe").expect("probe");
+    // memo 反查正确：FLY(2) 答 true、WALK(1) 答 false
+    let walk_read = matches!(it.global("walk_read"), Some(crate::Value::Bool(false)));
+    let fly_read = matches!(it.global("fly_read"), Some(crate::Value::Bool(true)));
+    assert!(
+        walk_read,
+        "WALKABILITY(1) 应路由为 code=1（Recorder 答 false）"
+    );
+    assert!(
+        fly_read,
+        "FLYABILITY(2) 应路由为 code=2（Recorder 答 true）"
+    );
+    assert_eq!(*reads.borrow(), vec![(10.0, 20.0, 2), (10.0, 20.0, 1)]);
+    assert_eq!(*writes.borrow(), vec![(30.0, 40.0, 1, false)]);
+}

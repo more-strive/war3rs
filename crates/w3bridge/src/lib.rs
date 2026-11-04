@@ -52,6 +52,17 @@ struct SpawnInfo {
 }
 
 /// w3sim::World 的 backend 适配器（注入 VM；World 由它持有）
+/// 寻格网格（2.5 收官件）：w3map::WalkGrid 的桥侧自持形态（构建图隔离
+/// ——桥不依赖 w3map，w3cli 装配时转换五字段）。格 32 单位、行 0 = 南、
+/// 1 = 可走（CANT_WALK/BORDER 均清位——谓词与 w3map 同规）
+pub struct PathGrid {
+    pub width: usize,
+    pub height: usize,
+    pub cells: Vec<u8>,
+    pub left: f32,
+    pub bottom: f32,
+}
+
 struct WorldBackend {
     world: World,
     /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
@@ -63,6 +74,10 @@ struct WorldBackend {
     blight_edits: std::collections::HashMap<(i32, i32), bool>,
     /// 写侧地形态累计格数（观测计数——combat_events 同款先例）
     terrain_edits_made: u64,
+    /// 寻格网格（None = 无 wpm 概念，WALKABILITY 恒 true——不设障）
+    pathing: Option<w3jassvm::PathGridWire>,
+    /// SetTerrainPathable 覆盖层：格 → 可走性覆盖（v1 仅 WALKABILITY）
+    pathable_edits: std::collections::HashMap<(i32, i32), bool>,
     units: UnitCatalog,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     spawns: std::collections::HashMap<u32, (f32, f32)>,
@@ -283,7 +298,7 @@ impl SimBackend for WorldBackend {
             }
         }
         let _ = shape; // 假设档记档：shape 未消费——6.83d 恢复链实证为死代码
-        // （Command_Terrain 零引用），其写调用用 area=1（方刷）而非单格
+                       // （Command_Terrain 零引用），其写调用用 area=1（方刷）而非单格
     }
 
     fn set_blight(&mut self, x: f32, y: f32, radius: f32, on: bool) {
@@ -342,6 +357,43 @@ impl SimBackend for WorldBackend {
     // —— 指令族（命令上下文 2.3）：直通 world.apply（存在性/存活/越界校验
     // 在 sim 侧；脚本侧无所有权概念——玩家校验属 w3server 层）。失败 =
     // war3 同构的 false
+    fn set_pathing_grid(&mut self, grid: w3jassvm::PathGridWire) {
+        self.pathing = Some(grid);
+    }
+
+    fn terrain_pathable(&mut self, x: f32, y: f32, code: i32) -> bool {
+        // v1 仅 WALKABILITY(1) 接网格；其余码恒 true（wpm 各层未接，记档）
+        if code != 1 {
+            return true;
+        }
+        let Some(g) = self.pathing.as_ref() else {
+            return true; // 无网格 = 不设障（语义修正记档，见 trait 注）
+        };
+        let col = ((x - g.left) / 32.0).floor() as i32;
+        let row = ((y - g.bottom) / 32.0).floor() as i32;
+        if !(col >= 0 && row >= 0 && (col as usize) < g.width && (row as usize) < g.height) {
+            return true; // 图外不设障（与读三件套 w3e 自钳语义分开记档）
+        }
+        if let Some(&p) = self.pathable_edits.get(&(col, row)) {
+            return p; // 覆盖层优先（SetTerrainPathable 后写胜）
+        }
+        g.cells[row as usize * g.width + col as usize] != 0
+    }
+
+    fn set_terrain_pathable(&mut self, x: f32, y: f32, code: i32, on: bool) {
+        if code != 1 {
+            return; // 非 WALKABILITY 码 no-op 记档
+        }
+        let Some(g) = self.pathing.as_ref() else {
+            return;
+        };
+        let col = ((x - g.left) / 32.0).floor() as i32;
+        let row = ((y - g.bottom) / 32.0).floor() as i32;
+        if col >= 0 && row >= 0 && (col as usize) < g.width && (row as usize) < g.height {
+            self.pathable_edits.insert((col, row), on);
+        }
+    }
+
     fn order_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
         self.world.apply(Order::Move { unit, x, y }).is_ok()
     }
@@ -513,6 +565,21 @@ impl<'a> ScriptedGame<'a> {
         Self::with_unit_data(vm, world, Some(terrain), UnitCatalog::default())
     }
 
+    /// 挂寻格网格（2.5 收官件）：IsTerrainPathable/SetTerrainPathable 的
+    /// WALKABILITY 真值自此走 wpm 口径（CANT_WALK/BORDER 均不可走）+
+    /// 写侧覆盖层。None 缺席 = 不设障（trait 默认语义）
+    pub fn with_pathing(mut self, grid: PathGrid) -> Self {
+        let wire = w3jassvm::PathGridWire {
+            width: grid.width,
+            height: grid.height,
+            cells: grid.cells,
+            left: grid.left,
+            bottom: grid.bottom,
+        };
+        self.vm.with_sim_backend(|b| b.set_pathing_grid(wire));
+        self
+    }
+
     /// 挂 item 名册（3.4 ItemData 消费面）：从 w3objdata ItemCatalog 拷贝成
     /// VM 侧名册（构建图隔离——桥做数值搬运，classify 分类位同款先例）。
     /// GetItemName/Level/Type 与 IsItem(Powerup|Sellable)/IsItemId 族自此
@@ -564,6 +631,8 @@ impl<'a> ScriptedGame<'a> {
             terrain_edits: std::collections::HashMap::new(),
             blight_edits: std::collections::HashMap::new(),
             terrain_edits_made: 0,
+            pathing: None,
+            pathable_edits: std::collections::HashMap::new(),
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),
