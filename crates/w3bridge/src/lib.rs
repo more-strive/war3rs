@@ -56,6 +56,11 @@ struct WorldBackend {
     world: World,
     /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
     terrain: Option<Terrain>,
+    /// 写侧地形态台账（2.5）：格(col,row) → (地面地块槽, 变体)；荒芜格 →
+    /// 覆盖。查询**先查台账再落 w3e 初值**——w3e.rs「接上后本查询改走动态
+    /// 台账」的兑现。单键读写永不迭代（确定性纪律）
+    terrain_edits: std::collections::HashMap<(i32, i32), (usize, u8)>,
+    blight_edits: std::collections::HashMap<(i32, i32), bool>,
     units: UnitCatalog,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     spawns: std::collections::HashMap<u32, (f32, f32)>,
@@ -213,17 +218,121 @@ impl SimBackend for WorldBackend {
     }
 
     fn terrain_type_at(&mut self, x: f32, y: f32) -> i32 {
-        self.terrain.as_ref().map_or(0, |t| t.terrain_type_at(x, y))
+        let Some(t) = self.terrain.as_ref() else {
+            return 0;
+        };
+        if let Some((slot, _)) = self.cell_of(x, y).and_then(|k| self.terrain_edits.get(&k)) {
+            return t
+                .ground_tilesets
+                .get(*slot)
+                .map_or(0, |c| i32::from_be_bytes(*c));
+        }
+        t.terrain_type_at(x, y)
     }
 
     fn terrain_variance_at(&mut self, x: f32, y: f32) -> i32 {
+        if let Some((_, v)) = self.cell_of(x, y).and_then(|k| self.terrain_edits.get(&k)) {
+            return i32::from(*v);
+        }
         self.terrain
             .as_ref()
             .map_or(0, |t| t.terrain_variance_at(x, y))
     }
 
     fn point_blighted(&mut self, x: f32, y: f32) -> bool {
+        if let Some(&b) = self.cell_of(x, y).and_then(|k| self.blight_edits.get(&k)) {
+            return b;
+        }
         self.terrain.as_ref().is_some_and(|t| t.blight_at(x, y))
+    }
+
+    fn set_terrain_type(
+        &mut self,
+        x: f32,
+        y: f32,
+        terrain: i32,
+        variation: i32,
+        area: i32,
+        shape: i32,
+    ) {
+        let Some(t) = self.terrain.as_ref() else {
+            return;
+        };
+        // 假设档：非本图地块表的 4CC 不伪造——ground_tilesets 是读回的
+        // 唯一槽位表，凭空扩槽会让 GetTerrainType 失锚
+        let Some(slot) = t
+            .ground_tilesets
+            .iter()
+            .position(|c| i32::from_be_bytes(*c) == terrain)
+        else {
+            return;
+        };
+        let var = variation.clamp(0, 31) as u8;
+        let Some((c0, r0)) = self.cell_of(x, y) else {
+            return;
+        };
+        let a = area.max(0);
+        for r in (r0 - a)..=(r0 + a) {
+            for c in (c0 - a)..=(c0 + a) {
+                if r >= 0 && c >= 0 && (r as usize) < t.height && (c as usize) < t.width {
+                    self.terrain_edits.insert((c, r), (slot, var));
+                }
+            }
+        }
+        let _ = shape; // 假设档记档：shape 未消费（DotA 恢复链单格刷）
+    }
+
+    fn set_blight(&mut self, x: f32, y: f32, radius: f32, on: bool) {
+        let Some(t) = self.terrain.as_ref() else {
+            return;
+        };
+        let Some((c0, r0)) = self.cell_of(x, y) else {
+            return;
+        };
+        let span = (radius.abs() / w3formats::w3e::TILE_SIZE).ceil() as i32 + 1;
+        let r2 = radius * radius;
+        for r in (r0 - span)..=(r0 + span) {
+            for c in (c0 - span)..=(c0 + span) {
+                if !(r >= 0 && c >= 0 && (r as usize) < t.height && (c as usize) < t.width) {
+                    continue;
+                }
+                // 假设档：格样本点取格中心（world_xy 格角 +TILE/2）——与查询的
+                // floor 映射对称（格角采样会让圆心所在格反而不入圆，写查失衡）
+                let (wx, wy) = t.world_xy(c as usize, r as usize);
+                let (wx, wy) = (
+                    wx + w3formats::w3e::TILE_SIZE * 0.5,
+                    wy + w3formats::w3e::TILE_SIZE * 0.5,
+                );
+                let (dx, dy) = (wx - x, wy - y);
+                if dx * dx + dy * dy <= r2 {
+                    self.blight_edits.insert((c, r), on);
+                }
+            }
+        }
+    }
+
+    fn set_blight_cell(&mut self, x: f32, y: f32, on: bool) {
+        if let Some(k) = self.cell_of(x, y) {
+            self.blight_edits.insert(k, on);
+        }
+    }
+
+    fn set_blight_rect(&mut self, x0: f32, y0: f32, x1: f32, y1: f32, on: bool) {
+        let Some(t) = self.terrain.as_ref() else {
+            return;
+        };
+        let (minx, maxx) = if x0 <= x1 { (x0, x1) } else { (x1, x0) };
+        let (miny, maxy) = if y0 <= y1 { (y0, y1) } else { (y1, y0) };
+        let tsize = w3formats::w3e::TILE_SIZE;
+        let cl = ((minx - t.offset_left) / tsize).floor() as i32;
+        let ch = ((maxx - t.offset_left) / tsize).floor() as i32;
+        let rl = ((miny - t.offset_bottom) / tsize).floor() as i32;
+        let rh = ((maxy - t.offset_bottom) / tsize).floor() as i32;
+        for r in rl.max(0)..=rh.min(t.height as i32 - 1) {
+            for c in cl.max(0)..=ch.min(t.width as i32 - 1) {
+                self.blight_edits.insert((c, r), on);
+            }
+        }
     }
 
     // —— 指令族（命令上下文 2.3）：直通 world.apply（存在性/存活/越界校验
@@ -317,6 +426,15 @@ impl SimBackend for WorldBackend {
 }
 
 impl WorldBackend {
+    /// 未钳位格坐标（越界 None——写侧不落边界；读侧 w3e 自钳语义不变）
+    fn cell_of(&self, x: f32, y: f32) -> Option<(i32, i32)> {
+        let t = self.terrain.as_ref()?;
+        let col = ((x - t.offset_left) / w3formats::w3e::TILE_SIZE).floor() as i32;
+        let row = ((y - t.offset_bottom) / w3formats::w3e::TILE_SIZE).floor() as i32;
+        (col >= 0 && row >= 0 && (col as usize) < t.width && (row as usize) < t.height)
+            .then_some((col, row))
+    }
+
     /// melee 分摊（3.5 击杀 XP）：被杀单位等级查授予表 → 击杀者玩家的
     /// 分摊圈内存活英雄均分（floor 均摊、余数逐个给世界 id 序最小者——
     /// 取整规则假设档）。圈半径 = xp_range（misc HeroExpRange 覆盖；
@@ -430,6 +548,8 @@ impl<'a> ScriptedGame<'a> {
         vm.set_sim_backend(Box::new(WorldBackend {
             world,
             terrain,
+            terrain_edits: std::collections::HashMap::new(),
+            blight_edits: std::collections::HashMap::new(),
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),

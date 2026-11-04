@@ -126,6 +126,25 @@ pub trait SimBackend {
     fn point_blighted(&mut self, _x: f32, _y: f32) -> bool {
         false
     }
+    /// 写侧地形态（2.5）——`SetTerrainType` 六参实证（common.j）：
+    /// area/shape 由后端解释（v1 假设档：area=0 单格、>0 方刷边长 2·area+1，
+    /// shape 未消费记档）。默认 no-op = 与零值桩行为一致
+    fn set_terrain_type(
+        &mut self,
+        _x: f32,
+        _y: f32,
+        _terrain: i32,
+        _variation: i32,
+        _area: i32,
+        _shape: i32,
+    ) {
+    }
+    /// SetBlight 族四变体归两面：圆域（SetBlight/Loc）与格域（Point/Rect）。
+    /// owner 形参不分层——单荒芜层（IsPointBlighted 无主问询，记档）。
+    /// 默认 no-op
+    fn set_blight(&mut self, _x: f32, _y: f32, _radius: f32, _on: bool) {}
+    fn set_blight_cell(&mut self, _x: f32, _y: f32, _on: bool) {}
+    fn set_blight_rect(&mut self, _x0: f32, _y0: f32, _x1: f32, _y1: f32, _on: bool) {}
     /// 指令族（命令上下文 2.3）：单位/目标用**世界实体 id**（VM 侧已由
     /// world_of 映射好）。默认 false = 与零值桩行为一致——无世界指令概念
     /// 的后端不破坏缺席链路
@@ -276,6 +295,46 @@ pub(crate) fn native(
         };
         it.sim.backend = Some(backend);
         return Some(Ok(v));
+    }
+
+    // —— 写侧地形（2.5）：SetTerrainType 六参（x,y,terrainType,variation,
+    // area,shape——common.j 实证）+ SetBlight 族四变体（owner 形参不分层：
+    // 单荒芜层，IsPointBlighted 无主问询记档；Loc/Rect 变体借几何域句柄
+    // 取位）。SetTerrainPathable（wpm 寻路面）与 SetWaterBaseColor（interp
+    // 壳面）仍留桩记档——v1 范围外
+    if matches!(
+        name,
+        "SetTerrainType" | "SetBlight" | "SetBlightPoint" | "SetBlightLoc" | "SetBlightRect"
+    ) {
+        let int = |i: usize| match args.get(i) {
+            Some(Value::Int(v)) => *v,
+            _ => 0,
+        };
+        let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
+        let flag = |i: usize| args.get(i).is_some_and(Value::as_bool);
+        let handle = |i: usize| args.get(i).and_then(Value::as_handle);
+        let mut backend = it.sim.backend.take().expect("checked above");
+        match name {
+            "SetTerrainType" => {
+                backend.set_terrain_type(num(0), num(1), int(2), int(3), int(4), int(5))
+            }
+            "SetBlight" => backend.set_blight(num(1), num(2), num(3), flag(4)),
+            "SetBlightPoint" => backend.set_blight_cell(num(1), num(2), flag(3)),
+            "SetBlightLoc" => {
+                // loc 句柄取位（2.5 首个 loc 消费面；null/坏柄落 (0,0) 假设档）
+                let (x, y) = handle(1)
+                    .and_then(|h| it.geom.loc_get(h))
+                    .unwrap_or((0.0, 0.0));
+                backend.set_blight(x, y, num(2), flag(3));
+            }
+            _ => {
+                if let Some(r) = handle(1).and_then(|h| it.geom.rect_get(h)) {
+                    backend.set_blight_rect(r.minx, r.miny, r.maxx, r.maxy, flag(2));
+                }
+            }
+        }
+        it.sim.backend = Some(backend);
+        return Some(Ok(Value::Null));
     }
 
     // —— 指令族（命令上下文 2.3，v1 = 四个字符串变体；ById/Instant/Build
