@@ -199,7 +199,7 @@ CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3prot
 -p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
 gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
 「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
-第五十七刀 玩家侧 attack-move 已提交（分析窗，2026-11-04，刀 50 让路
+第五十九刀 玩家侧 attack-move 已提交（分析窗，2026-11-04，刀 50 让路
 记档的本轮兑现）——`w3sim::Order::AttackMove`：Move 全效果 + 索敌姿态在
 apply 内**原子**落地（桥侧旧两步法保留；录像/命令流自此走单变体，回放与
 实况同径——姿态不丢的 desync 纪律）；proto tag 4 往返锁；server wire 双向
@@ -209,7 +209,8 @@ apply 内**原子**落地（桥侧旧两步法保留；录像/命令流自此走
 （面空闲，最小臂）。测试 +4：sim 原子姿态/越界、proto 往返 tag4、server
 异己拒+生效姿态、render 地面令/敌身上仍落点令/视口外 None。
 验证：56/10/30+8/39/68 全绿、clippy 五 crate 净、build w3cli 绿
-（w3net six_clients 仍为刀 52 记档的既有 flake，与本刀无关）。
+（w3net six_clients 仍为刀 52 记档的既有 flake，与本刀无关）。刀号预 57
+被 2.6 窗（e9c2fb8）落走、58 为 latency 面，顺延 59。
 第五十六刀 3.3 施法管线 v1 已提交（分析窗，2026-11-04）——w3sim
 `world/cast.rs`（受令五闸/cast point 倒计时/完成 Cast→Effect→Finish→Endcast
 同拍依序/死亡只发 Endcast/生根不攻击/法力+施法态+冷却+画像入哈希——旧检查点
