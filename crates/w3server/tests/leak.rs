@@ -425,9 +425,7 @@ fn ghost_carries_no_fresh_information() {
                 );
             }
             match msg {
-                ServerMsg::Snapshot(s) => {
-                    audit.apply_snapshot(&m.world(), &pre, &post, s).unwrap()
-                }
+                ServerMsg::Snapshot(s) => audit.apply_snapshot(&m.world(), &pre, &post, s).unwrap(),
                 ServerMsg::Delta(d) => audit.apply_delta(&m.world(), &pre, &post, d).unwrap(),
                 _ => {}
             }

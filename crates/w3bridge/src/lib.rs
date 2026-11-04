@@ -65,5 +65,5 @@ pub struct ScriptedGame<'a> {
     /// 世界共享句柄（ADR-0010 D）：与 [`crate::backend::WorldBackend`]
     /// 同一实例——投影读面经 [`ScriptedGame::world`] 给出；借用合同
     /// 「仅在两拍之间借用，泵内不重入」
-    pub(crate) world: std::rc::Rc<std::cell::RefCell<w3sim::World>>,
+    pub(crate) world: std::sync::Arc<std::sync::Mutex<w3sim::World>>,
 }

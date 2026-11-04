@@ -28,7 +28,7 @@ pub use interp::item::ItemInfo;
 pub use interp::players::{PlayerControl, SlotState};
 pub use interp::sim::{
     AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, HeroSeed, PathGridWire, SimBackend,
-    UnitInitialState, WorldBuffEvent, WorldDeath, WorldSpell,
+    StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldSpell,
 };
 pub use interp::{ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX, DEFAULT_FUEL};
 pub use natives::NativeTable;

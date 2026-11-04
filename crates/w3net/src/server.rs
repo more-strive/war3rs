@@ -188,8 +188,17 @@ impl Server {
         let replay_dir = self.replay_dir.clone();
         let checkpoint_every = self.checkpoint_every;
         let spectator_delay = self.spectator_delay;
-        let sim = tokio::spawn(async move {
-            sim_loop(
+        // 模拟线程（ADR-0010 A）：独立 OS 线程 + current_thread runtime——
+        // 脚本宿主的泵持有单线程 VM（ScriptedGame），不许跨 tokio 线程池
+        // 漂移（Pump 因此不要求 Send）。连接处理仍在 tokio 线程池。
+        // 线程生命周期：ctrl_tx 全部 drop（run 返回 / 调用方 abort）即
+        // 循环退出——不 join，避免在 async 上下文里阻塞
+        std::thread::spawn(move || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_time()
+                .build()
+                .expect("模拟线程 runtime");
+            rt.block_on(sim_loop(
                 ctrl_rx,
                 stats,
                 slots,
@@ -200,15 +209,14 @@ impl Server {
                     checkpoint_every,
                     spectator_delay,
                 },
-            )
-            .await
+            ));
         });
 
         loop {
             let (stream, _peer) = match self.listener.accept().await {
                 Ok(v) => v,
                 Err(e) => {
-                    sim.abort();
+                    drop(ctrl_tx);
                     return Err(e);
                 }
             };

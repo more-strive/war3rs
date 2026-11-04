@@ -37,10 +37,11 @@ pub use slots::{
 /// 可替换——合成宿主持 [`World`] 直通 `World::step`（零开销，行为与
 /// 哈希逐位不变）；脚本宿主（组装层，w3cli serve）实现为
 /// `ScriptedGame` 的脚本泵一拍（VM 时钟 + 世界 + 死亡/buff/相位回灌）。
-/// 世界经共享句柄 [`Match::world`] 读面给出（ADR-0010 D）。**Send 约束**：
-/// Match 在 tokio 任务里推进（w3net sim_loop），泵与世界句柄必须随 future 跨线程
-/// ——脚本泵（82 刀，ScriptedGame 单线程）届时走独立线程/本地运行时组装
-pub trait Pump: Send {
+/// 世界经共享句柄 [`Match::world`] 读面给出（ADR-0010 D）。泵不要求 Send：
+/// w3net 的 sim_loop 在**专用 OS 线程**（current_thread runtime）里跑
+/// （脚本泵持有的 ScriptedGame 是单线程 VM，跨线程推进不成立）——
+/// 连接处理仍在 tokio 线程池，仅模拟线程归属固定
+pub trait Pump {
     /// 推进一拍并返回本拍对局事件（Damage/Died；脚本泵顺带完成回灌）。
     /// `world` 为 Match 持有的共享句柄——合成泵即时借还，脚本泵可忽略
     /// （其自身与 backend 共享同一实例）
@@ -203,6 +204,67 @@ impl Match {
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
         m.checkpoints.push((0, m.start_hash)); // tick 0 的检查点：起点本身也要可校验
+        m
+    }
+
+    /// 脚本宿主对局（ADR-0010 A，serve --map 组装用）：世界由桥的
+    /// ScriptedGame 持有（同一 `Arc<Mutex<World>>` 实例经 [`Match::world`]
+    /// 投影），一拍由 `pump`（脚本泵）推进。**10 玩家槽预建**
+    /// （0..=9，team = p/5，5v5；hero 由脚本运行时创建——Welcome 用
+    /// UNKNOWN_ENTITY 哨兵，客户端以 owner 反查自己的单位，假设档）。
+    /// 观察位/连接由传输层按既有 Join 流程挂接
+    pub fn new_scripted(
+        world: std::sync::Arc<std::sync::Mutex<World>>,
+        pump: Box<dyn Pump>,
+    ) -> Self {
+        let per_team: u8 = 5;
+        let slots: Vec<Slot> = (0..per_team * 2)
+            .map(|p| Slot {
+                player: p,
+                team: p / per_team,
+                hero: crate::UNKNOWN_ENTITY,
+            })
+            .collect();
+        let mut outbox = BTreeMap::new();
+        for s in &slots {
+            outbox.insert(
+                s.player,
+                vec![ServerMsg::Welcome {
+                    player: s.player,
+                    tick_rate: TICK_RATE_HZ,
+                    hero: crate::UNKNOWN_ENTITY,
+                    spectator: false,
+                }],
+            );
+        }
+        let mut m = Self {
+            world,
+            pump,
+            per_team,
+            slots,
+            observers: BTreeSet::new(),
+            outbox,
+            replay: Vec::new(),
+            replay_truncated: false,
+            checkpoints: Vec::new(),
+            recorded_end: None,
+            start_hash: 0,
+            checkpoint_every: HASH_CHECKPOINT_EVERY,
+            dropped: BTreeMap::new(),
+            sent: BTreeMap::new(),
+            last_seen: vec![BTreeMap::new(), BTreeMap::new()],
+            needs_keyframe: BTreeMap::new(),
+            last_seq: BTreeMap::new(),
+            pending: BTreeMap::new(),
+            apply_errors: Vec::new(),
+            apply_error_total: 0,
+            game_over_sent: false,
+            spectator_delay: 0,
+            spectator_ring: VecDeque::new(),
+        };
+        let start_hash = m.world().hash();
+        m.start_hash = start_hash;
+        m.checkpoints.push((0, start_hash));
         m
     }
 
