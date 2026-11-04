@@ -1,0 +1,97 @@
+//! 测试脚手架（`#[cfg(test)]`）：造一段有真实命令流的对局、模拟↔线上指令
+//! 换算、用 `Vec<u8>` 当文件的编码器。reader/writer/playback 三域的 tests
+//! 共用，避免各复制一份后悄悄漂移。
+
+use crate::model::{OrderRecord, Record, Replay, Setup, SlotInfo};
+use crate::writer::{ReplayHeader, ReplayWriter};
+use w3proto::{quant, Tick};
+use w3sim::{Kind, Order as SimOrder};
+
+/// 造一段有真实命令流的对局：每 20 tick 让两个英雄前压，跑 `ticks` tick 后收尾
+pub(crate) fn scripted_match(ticks: Tick, hash_every: u32) -> Replay {
+    let mut w = Setup::SingleLane3v3.new_world();
+    let start_hash = w.hash();
+    let slots: Vec<SlotInfo> = w
+        .entities
+        .iter()
+        .filter(|e| e.kind == Kind::Hero)
+        .filter_map(|e| {
+            e.owner.map(|p| SlotInfo {
+                player: p,
+                team: e.team,
+                hero: e.id,
+            })
+        })
+        .collect();
+    let mut records = Vec::new();
+    for t in 1..=ticks {
+        if t % 20 == 1 {
+            for (p, hero, tx) in [(0u8, 3u32, 1500.0f32), (3, 6, 600.0)] {
+                let o = SimOrder::Move {
+                    unit: hero,
+                    x: tx,
+                    y: 1024.0,
+                };
+                w.apply(o).unwrap();
+                records.push(Record::Order(OrderRecord {
+                    tick: t,
+                    player: p,
+                    seq: (t as u64) / 20 + 1,
+                    order: order_to_wire(&o),
+                }));
+            }
+        }
+        w.step();
+        if hash_every > 0 && t.is_multiple_of(hash_every) {
+            records.push(Record::Checkpoint {
+                tick: t,
+                hash: w.hash(),
+            });
+        }
+    }
+    records.push(Record::End {
+        tick: w.tick,
+        winner: w.winner,
+        hash: w.hash(),
+    });
+    Replay {
+        tick_rate: 20,
+        hash_every,
+        setup: Setup::SingleLane3v3,
+        start_hash,
+        slots,
+        records,
+    }
+}
+
+pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
+    match *o {
+        SimOrder::Move { unit, x, y } => w3proto::Order::Move {
+            unit,
+            x: quant::encode_pos(x),
+            y: quant::encode_pos(y),
+        },
+        SimOrder::Attack { unit, target } => w3proto::Order::Attack { unit, target },
+        SimOrder::Stop { unit } => w3proto::Order::Stop { unit },
+    }
+}
+
+/// 用 Vec<u8> 当文件：不碰磁盘也能测全部编解码路径
+pub(crate) fn encode_to_vec(r: &Replay) -> Vec<u8> {
+    let header = ReplayHeader {
+        tick_rate: r.tick_rate,
+        hash_every: r.hash_every,
+        setup: r.setup,
+        start_hash: r.start_hash,
+        slots: r.slots.clone(),
+    };
+    let mut w = ReplayWriter::new(Vec::new(), &header).unwrap();
+    for rec in &r.records {
+        match rec {
+            Record::Checkpoint { tick, hash } => w.checkpoint(*tick, *hash).unwrap(),
+            Record::Order(o) => w.order(o).unwrap(),
+            Record::End { tick, winner, hash } => w.finish(*tick, *winner, *hash).unwrap(),
+        }
+    }
+    w.out
+}
