@@ -604,3 +604,157 @@ async fn session_slot_ledger_tracks_join_leave_and_reclaim() {
     );
     h.abort();
 }
+
+/// M5 DoD 观察位全形：**10 玩家 + 2 观察位同场打完整局**。
+///
+/// 既有 spectate 四件是短局快照式（首帧全量/命令拒/容量/重连认回）——
+/// 本件补「陪打整局」：观察位与玩家同场从开图到 GameOver，验收
+/// ①观察位全量无迷雾口径（首帧即见双方古树、全程无残影）；
+/// ②观察位与玩家同收 GameOver 且胜者一致（终局不旁落）；
+/// ③观察位命令整局被 NotInMatch 拒（不进玩家命令流）；
+/// ④玩家侧通道健康同 ten_clients（观察位在场零影响）。
+#[tokio::test]
+async fn ten_players_plus_two_spectators_full_match() {
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20).await.unwrap();
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+    let addr_s = addr.to_string();
+
+    let mut clients: Vec<Client> = Vec::new();
+    for i in 0..SLOT_COUNT {
+        clients.push(
+            Client::connect(&addr_s, &format!("bot{i}"))
+                .await
+                .unwrap_or_else(|e| panic!("第 {i} 个玩家应连上：{e}")),
+        );
+    }
+    let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
+    let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
+    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+
+    // 两个观察位（观察池 id 在玩家槽之外）
+    let mut specs: Vec<Client> = Vec::new();
+    for i in 0..2 {
+        let s = Client::connect_spectate(&addr_s, &format!("spec{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("观察位 {i} 应连上：{e}"));
+        assert!(s.player >= SLOT_COUNT as u8, "观察位 id 在玩家槽之外");
+        specs.push(s);
+    }
+    let mut spec_views: Vec<ClientView> = (0..2).map(|_| ClientView::new()).collect();
+    let mut spec_seen = 0usize;
+    let mut spec_ghost = false;
+    let mut first_spec_snapshot_checked = false;
+
+    // 观察位命令必须被整局拒（拼一条移动令，首个回执即 NotInMatch）
+    let mut spec_reject_seen = false;
+    let mut spec_reject_sent = false;
+
+    let deadline = Instant::now() + Duration::from_secs(45);
+    let mut winner_seen = 0usize;
+    let mut frames = 0u32;
+
+    while Instant::now() < deadline && (winner_seen < SLOT_COUNT || spec_seen < 2) {
+        for i in 0..SLOT_COUNT {
+            while let Some(msg) = clients[i].try_recv() {
+                views[i].apply(&msg);
+                frames += 1;
+                if matches!(msg, ServerMsg::GameOver { .. }) {
+                    winner_seen += 1;
+                }
+            }
+        }
+        for si in 0..2 {
+            while let Some(msg) = specs[si].try_recv() {
+                // 首帧关键帧即核全量口径：双方古树同现（迷雾下的玩家做不到）
+                if !first_spec_snapshot_checked {
+                    if let ServerMsg::Snapshot(s) = &msg {
+                        let ancients = s
+                            .entities
+                            .iter()
+                            .filter(|e| e.kind == w3proto::EntityKind::Ancient)
+                            .count();
+                        assert_eq!(ancients, 2, "观察位首帧应同见双方古树");
+                        first_spec_snapshot_checked = true;
+                    }
+                }
+                spec_views[si].apply(&msg);
+                if let ServerMsg::Rejected { .. } = msg {
+                    spec_reject_seen = true;
+                }
+                if matches!(msg, ServerMsg::GameOver { .. }) {
+                    spec_seen += 1;
+                }
+            }
+            if spec_views[si].entities.values().any(|e| e.ghost) {
+                spec_ghost = true;
+            }
+        }
+        // 观察位命令一条足够（NotInMatch 回执整局拒）
+        if !spec_reject_sent && spec_views[0].tick > 20 {
+            spec_reject_sent = true;
+            let _ = specs[0]
+                .send_orders(spec_views[0].tick, &[Order::Stop { unit: 1 }])
+                .await;
+        }
+        for i in 0..SLOT_COUNT {
+            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
+            if team != 0 {
+                continue;
+            }
+            let tick = views[i].tick;
+            if tick == sent_at[i] || !tick.is_multiple_of(20) {
+                continue;
+            }
+            if let Some(o) = push_orders(&views[i], heroes[i], team) {
+                sent_at[i] = tick;
+                let _ = clients[i].send_orders(tick, &[o]).await;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+
+    eprintln!(
+        "观察位全形：终局 tick={} 玩家帧={} 观察帧={} 观察位收到 GameOver={}",
+        views[0].tick,
+        frames,
+        spec_views
+            .iter()
+            .map(|v| v.keyframes + v.deltas)
+            .sum::<u32>(),
+        spec_seen
+    );
+    assert_eq!(
+        winner_seen, SLOT_COUNT,
+        "十个玩家都应收到 GameOver（实际 {winner_seen}）"
+    );
+    assert_eq!(
+        spec_seen, 2,
+        "两个观察位都应收到 GameOver（实际 {spec_seen}）"
+    );
+    let winner = views[0].winner.expect("应有胜者");
+    assert!(
+        views.iter().all(|v| v.winner == Some(winner)),
+        "玩家胜者必须一致"
+    );
+    assert!(
+        spec_views.iter().all(|v| v.winner == Some(winner)),
+        "观察位胜者必须与玩家一致"
+    );
+    assert!(!spec_ghost, "观察位全量口径全程不应出现残影");
+    assert!(first_spec_snapshot_checked, "观察位应收到首帧关键帧");
+    assert!(spec_reject_seen, "观察位命令应收到 NotInMatch 回执");
+    // 恰 1 条：观察位那条 Stop 的 NotInMatch 回执（玩家 bot 命令零硬拒）
+    assert_eq!(
+        stats.get(&stats.rejected_cmds),
+        1,
+        "玩家命令不该被硬拒（观察位零影响；唯一一条为观察位 NotInMatch）"
+    );
+    // joins 含观察位入局（10 玩家 + 2 观察位 = 12）
+    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64 + 2);
+    h.abort();
+}
