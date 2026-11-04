@@ -39,6 +39,7 @@
 | ⑤ 文档/决策线 | 2.2 残余：原版 PRNG 逆向 ADR（下一号 0007）、ARCHITECTURE §9 待决策 #3（AST vs 字节码，性能数据已可定）、ROADMAP 状态列 | `docs/adr/`、`docs/*.md` | 零代码冲突，随时可开工 |
 | ⑥ 基建线 | fuzz（w3formats/w3mpq/w3proto 解析器）、§4.1 体量门禁、clippy、泄漏测试保绿 | 解析器 crate、`fuzz/` | 与 VM/模拟主线不相交 |
 | ⑦ 跨层宽刀区 | 2.3 命令族（VM+桥+sim 三层）、3.3 技能管线、3.4 物品/背包、3.5 英雄循环（依赖 2.4）、2.6 若走 server 协同 | 跨 `w3jassvm`+`w3bridge`+`w3sim`（+`w3server`） | **独占多轨道文件面：认领时占用表须基本空旷，且与②错峰** |
+| ⑧ 美术/3D 渲染线 | MDX 解析 + 3D 地形/模型/骨骼动画（[ART3D.md](ART3D.md)）；R0–R2 零协议依赖，R3 起等 §5 三处契约 | 新 `crates/w3assets/`、`w3render/src/{model,scene/model}/`、`w3cli/src/{mdx,blp}.rs`、根 `Cargo.toml`(+1 行) | 与①④几乎无关；**R3 须与协议线（EntityState）和轨道④（umdl 字段）错峰** |
 
 选刀原则（延续 ROADMAP）：真图调用密度优先、语义 > 数字；跨层宽刀宁可串行
 也不与其他轨并行——历史上第十九刀这类五件套就是单人单线落的。
@@ -47,8 +48,217 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 隐藏块窗（本会话） | ⑥④ 隐藏块对象数据刀（刀号提交前核）：DotA 归档 1284 隐藏 MPQ 块探查（块表×哈希表差集 + 签名识别）→ 自定义 rawcode（e00E×169 等）的 w3u/w3t 等修改表真值接入装载链（`Map::load` 回退）——M5 整局单位数值前置（第二十一刀记档候选）。先探针后定案；加密无名块密钥不可推则如实记档不硬解 | 🔨 在途 | `w3mpq/src/`、`w3map/src/lib.rs`（装载缝）、`w3formats/src/`（预计零改）、`w3objdata/src/`（预计零改，仅探针验证）——不碰 interp/bridge/w3cli 面 | 2026-11-04 |
-| 本窗口 | ⑥ VY2 恢复链 e2e（2.5 DoD 级验收；刀号提交前核）：真图 chat "+terrain/-terrain" 注入 → 泵 → 断言写侧台账非空（bridge 观测计数 accessor，combat_events 同款先例）——SetTerrainType 写面在真图恢复链上的首证 | 🔨 在途 | `w3bridge/src/lib.rs`（观测计数一行）、`w3cli/tests/dota_map.rs`（e2e 一件） | 2026-11-04 |
+| 分析窗（本会话） | ⑦ ADR-0010 首批 A：Pump 宿主注入（第八十三刀，已落待提交）——`Match` 世界统一 `Rc<RefCell<World>>` + `Pump` trait 接管「一拍」（合成 = 裸 `World::step` 零开销、脚本 = ScriptedGame 泵）；`world()`/`world_mut()` 改 `Ref`/`RefMut`（字段访问自动 deref，传参点 `&*`）；`Match::new_3v3` 行为与哈希逐位不变（全测试 + 真图回归锁）。serve --map 组装归 82 | 🔨 在途 | `w3server/src/{lib.rs, session.rs, session/*, bots.rs, view.rs, audit.rs}`、`w3net/src/server.rs`、`w3cli/src/{cli.rs 外接点}`（他窗 MDX 在途——w3cli 面错峰，本刀不碰 w3cli） | 2026-11-04 |
+| 分析窗（本会话） | ⑦ ADR-0010 首批 D：ScriptedGame 世界读面（第八十刀，已落待提交）——`WorldBackend.world` 改 `Rc<RefCell<World>>`，ScriptedGame 持同句柄，`world()` 返回 `Ref<'_, World>`（组局 A 宿主注入的前置：投影读面在 trait object 之后）；读面合同「仅在两拍之间借用，泵内不重入」（ADR-0004 take/put 同族），回归锁 = 合成路径行为逐位不变（现有 17 lib + 12 集成 + 真图 e2e 全绿） | 🔨 在途 | `w3bridge/src/{backend.rs, game.rs, backend/tests.rs, backend/terrain_tests.rs, backend/xp.rs, game/tests.rs}` | 2026-11-04 |
+| 分析窗（本会话） | ⑦ 3.11b 字符串技能 order 施法路由（完成态落账，刀号提交前核，定 78）：真图 Issue*Order 的 order 串分布实证（thunderbolt×31/slow×26/chainlightning×10/coldarrows×10/bloodlust×9/ensnare×8…+attack×66 基础命令）→ **技能 order 串真值源 = aord=Profile 段 Order= 键**（`Units\*AbilityFunc.txt`，[AHtb] Order=thunderbolt 三包铁证）→ objdata AbilityData.order + profile 技能 Func 七文件；jassvm `set_ability_orders` + Issue 分发 `_` 臂技能匹配路由（等级=技能册、同串首技能假设档）；桥 with_abilities 注入。⚠ **纪律缺口诚实记档**：本刀开工未先加占用表行（计划模式直进探针→实现，铁律 1 违规）——面全程无冲突（组局窗在 w3sim/server/net、R0 在 w3assets），事后补记；后续恢复「先认领后开工」 | ✅ 已落 | `w3objdata/src/{abilities.rs, profile.rs, abilities/tests.rs}`、`w3objdata/tests/ability_data.rs`、`w3jassvm/src/interp/{sim.rs, sim/tests.rs}`、`w3bridge/src/{spell.rs}` | 2026-11-04 |
+第八十三刀 ⑥ w3g 动作语义层已提交（七号窗口，d53fd0c，2026-11-04）——
+`w3g::orders`（41 刀动作表上的语义半，4.3 驱动器/录像分析的公共消费面）：
+doc §4.2 **数值 ItemID→OrderKind 表**（通用指令族：rightclick/stop/cancel/
+集点/attack/攻地/move/patrol/hold/递物品/换用槽 {7,8,4,5,1,2}/回收/采矿；
+4CC 字符串技能透传 Ability——语义路由归 3.11b order 串；未知数值记 raw）
++ `order_of()` 五形解析（flags/ItemID/点位 IEEE f32 对/对象对/物品对）+
+doc §1.1 **标准化 APM 分类**（ApmCounter 逐玩家状态机：0x16 deselect→
+select 同块紧邻配对只计一、其他动作打断、作弊/UI/信号族不计、0x19 [APM?]
+TODO 同 doc 记档不计）。文档城镇大厅右键 Lordaeron 坐标例锚定；fuzz 靶
+扩 order_of/ApmCounter no-panic（MULT=10 深跑绿）。45 lib 全绿、clippy 净。
+w3replay 文件面即刻释放。
+
+第八十刀 ⑦ ADR-0010 首批 D：ScriptedGame 世界读面已提交（分析窗，2026-11-04）——
+组局线第一实现刀（architecture 定案见 docs/adr/0010-m5-assembly-scripted-world-in-serve.md，
+随本刀入库）：`WorldBackend.world` 改 `Rc<RefCell<World>>`，ScriptedGame 持
+同一句柄——`ScriptedGame::world() -> Ref<'_, World>` 读面落地（组局 A 宿主
+注入的前置：Match 投影读面此前被 `Box<dyn SimBackend>` 挡住）。借用合同
+「仅在两拍之间借用，泵内不重入」（ADR-0004 take/put 同族）——trait 方法内
+`world_mut()` 即时借还、读面单测锁交替借用无冲突。改造面：backend.rs 15+
+处读写分派（`world()`/`world_mut()` 访问器）+ 借用分离修 advance 计数
+（RefMut 临时不得与 self 字段同语句交错）+ 四测试文件构造点适配
+（Rc 字面量 + game/tests 改本地 world/catalog 不依赖 fixture 取世界）。
+验证：w3bridge 18 lib（+读面纪律测试）+ 12 集成 + **真图 dota 12/12**
+（合成路径行为逐位不变——宿主抽象的回归锁）+ clippy 净 + build w3cli 绿。
+**下一步（A 宿主注入）**：w3server 定义 `WorldHost`（tick + 投影读面），
+serve --map 组装 ScriptedGame 宿主 + 10 人整局——ADR 已定依赖方向
+（w3server 不依赖 w3bridge，组装层同时依赖两端）。文件面即刻释放。
+
+第八十三刀 ⑦ ADR-0010 首批 A：Pump 宿主注入已提交（分析窗，2026-11-04）——
+组局架构 A 落地（`Match` 的世界「一拍」语义可替换，serve 脚本宿主的前置）：
+- `Pump` trait（session.rs）：`pump(&mut self, &Arc<Mutex<World>>) -> Vec<SimEvent>`
+  + `world_hash` 默认；**Send 约束**（Match 在 tokio sim_loop 跨线程推进，
+  w3net 的 spawn 事实约束——脚本泵 82 刀的 ScriptedGame 单线程，届时走
+  独立线程/本地运行时组装，记档）
+- `SyntheticPump`：`World::step` 直通（3v3 行为与哈希逐位不变——全回归锁）
+- 世界存储 `World` → `Arc<Mutex<World>>`，`world()`/`world_mut()` 返回
+  `MutexGuard`（字段访问自动 deref；68 调用点适配：传参 `&m.world()`、
+  `let mut w` 绑定）
+- **死锁四型实证记档**（Mutex 不可重入在本改造中集中暴露，全部修 + 注释锁）：
+  ① 元组双守卫 `(self.world().tick, self.world().hash())`（checkpoints/
+  recorded_end——第 17 tick 古树死亡才走到，燃料探针式定位）② `&&` 双守卫
+  （测试 while 条件）③ **match scrutinee**：`match self.world().entity(..)`
+  的 guard 活到整个 match（含 arms）——ingest 的所有权臂内再 world()
+  即死锁（首次 submit 即挂）④ guard 与其它字段同语句（take/put 局部化）
+- 验证：w3server 37 lib + leak 8/8 + **w3net 16/16** + 真图 dota 13/13
+  + clippy 净 + build w3cli 绿。**下一步**：serve --map 组装
+  （ScriptedGame 宿主经 w3cli 注入 Match，w3server 不依赖 w3bridge）
+  + 10 人真图整局 e2e——ADR 批次收口。文件面即刻释放。
+
+第七十八刀 ⑦ 3.11b 字符串技能 order 施法路由已提交（分析窗，2026-11-04）——
+真图脚本施法入口解锁（3.3/2.3 双记档余量的字符串侧；数字 ById 侧
+诚实留桩，见下）：探针实证链——① 真图 war3map.j 的 `Issue*Order`
+order 串分布（**thunderbolt×31**/slow×26/chainlightning×10/coldarrows×10/
+bloodlust×9/ensnare×8/…共 150+ 技能串 + attack×66 基础命令）——这正是
+「真图 e2e 没有一次英雄施法」的根因（技能串全被「未识如实 false」挡了）；
+② 技能 order 串真值源定案：元数据 `aord` slk=**Profile**/field=Order →
+**`Units\*AbilityFunc.txt` 段内 `Order=` 键**（`[AHtb] Order=thunderbolt`
+War3Patch/war3x/war3 三包原文铁证）；③ AbilityData 底表 95 列无 Order
+列、ANcl 特例在 Data6（Channel 系留余量）、**数字 order id（852xxx）
+表在引擎二进制**——数字 ById 路由本机不可实证，真机探针记档。
+实现：objdata `AbilityData.order`（aord 标量级——放进分级区会被
+checked_sub(1) 挡掉，语义陷阱已注）+ profile.rs 技能 Func 七文件平铺
++ catalog 装配；jassvm `SimBridge.ability_orders` + `Interp::
+set_ability_orders`（初始化参数不进 tick 哈希）+ Issue 分发 `_` 臂
+技能匹配（基础命令四串优先；等级=技能册、同串多技能取添加序首个
+假设档）；桥 with_abilities 顺带注入。测试：objdata AHtb 语料锁
+（order=thunderbolt）+ aord 覆盖合成/清空 + jassvm 记录式后端路由
+四断言（命中 cast/未识 false/基础命令臂优先/Immediate 形态）+ 真图
+dota_map **12/12 绿**（施法路由解锁不破兵线断言）+ clippy 三 crate 净
++ build w3cli 绿。**余量**：数字 ById 路由（引擎 order id 表——真机
+探针/社区表假设档另刀）、Channel Data6 order 串、GetIssuedOrderId×62
+发令事件上下文。文件面即刻释放。
+| 本窗口·⑧ | R0：`w3assets` crate 骨架 + MDX chunk 目录走读 + SEQS/TEXS/GLBS/PIVT 定长记录；`w3cli mdx {info,scan}` | ✅ **已落（2026-11-04）**：真安装目录 743/743 模型零失败（全 v800，6 s）；fuzz 靶 2 件；语料推翻"头里带版本"假设（版本在 VERS 载荷）。文件面已释放 | `crates/w3assets/**`（新）、`w3cli/src/mdx.rs`（新）、`w3cli/src/{cli,main}.rs`、`w3cli/Cargo.toml`、根 `Cargo.toml`(+1 行) | 2026-11-04 |
+| 本窗口·⑧ | R1 前置：贴图体检 `w3cli blp {info,scan}` + `w3fuzz` BLP 靶（变异 80 轮 / 两归档等距抽样解码） | ✅ **已落（2026-11-04）**：6 394/6 394 张解码零失败（JPEG 5033 + 调色板 1361，带 alpha 46.5%，55 s）；ART3D §2.5 补"资产面清单 + 1:1 三档口径"。文件面已释放 | `crates/w3cli/src/blp.rs`（新）、`crates/w3cli/src/{cli,main}.rs`(+1 命令)、`crates/w3fuzz/tests/blp.rs`（新） | 2026-11-04 |
+| 本窗口·⑧ | R1：GEOS/MTLS 解析 + `w3render::model` 正交静帧光栅 + `w3cli mdx render` | ✅ **已落（2026-11-04）**：`mdx scan` 3 286/3 286 全解析（0 失败）；40 个真模型出图断言全绿；四处格式陷阱入 ART3D（size 含自身 / UVAS 无载荷 / PCNT 记索引 / TeamGlow 路径）。文件面已释放 | `w3assets/src/mdx/{geoset,material}.rs`（新）、`w3render/src/model{,/tri,/tests}.rs`（新）、`w3render/tests/model_corpus.rs`（新）、`w3cli/src/mdx.rs`、`w3formats/src/reader.rs`(+f32x3) | 2026-11-04 |
+
+第七十六刀 ⑦ 3.5 三围换算·消费半边已提交（分析窗，2026-11-04）——
+串行链最后一节落地（Cast ✅ → buff ✅ → **三围换算 ✅** → 组局）：
+`AttributeBonusesWire`（五键，默认 = 原版缺省假设档 25/15/0/0.3/0——
+引擎底表本机 MPQ 缺席记档）+ `SimBackend::set_attribute_bonuses` 默认
+空转（ADR-0004）；桥侧**同点换算** `definition::attribute_derived`
+（is_hero 门控：max_hp += round(str×19) / max_mana += round(int×13) /
+armor += AgiDefenseBase + agi×0.14 / speed += agi×AgiMove，
+world 的 definition 与 VM 的 unit_initial_state 共用防两侧漂移；
+出生法力随上限同步）；`apply_misc` 第三腿（五键 unwrap_or 缺省）。
+**w3sim 零改**（UnitDefinition 全字段自动入哈希）。测试：Hamg 口径
+单测（14×19=+266 / 19×13=+247 / -1.0+17×0.14=+1.38，非英雄零加成）
++ e2e（apply_misc → VM MAX_LIFE/MAX_MANA 读数链）+ w3bridge 17 lib
++ w3jassvm 全绿 + **真图 dota_map 12/12**（数值变化不破断言——兵线
+护栏不等式、长泵双跑自洽）+ clippy 净。**假设档**：原版缺省五键
+（待他机语料）、round 取整、AgiMoveBonus 单位=绝对值 u/s（原版/DotA
+均 0 无语料）。**余量**：升级成长跟随（世界/VM 派生重算的同步链另刀）、
+regen/攻速键消费挂管线（回蓝/攻速均未接）。文件面即刻释放
+（jassvm sim/lib、bridge definition/backend/game + 测试）。
+
+⚠ **75 双号补记（分析窗，2026-11-04）**：6426758（misc 八键，本窗）与
+ee5cb80（英雄位双档判据+真图技能画像接线）同号七十五——与 3d9509a
+记档的 74 双号（2b4b3c5/d7c6b5d）同型，历史不改、双号并存；账以此
+记为准（时间序 6426758 先落）。后续提交核号看 git log 实占，下一空号
+七十六。
+
+第七十五刀 ④ 3.5 三围换算·数据半边已提交（分析窗，6426758，2026-11-04）——
+MiscData 接三围加成八键，**探针定案 + 语料锁**（先探针后定案）：DotA
+6.83d war3mapMisc 覆盖层实测 StrHitPointBonus=19.0/StrRegenBonus=0.03/
+AgiDefenseBase=-1.0/AgiDefenseBonus=0.14/AgiAttackSpeedBonus=0.01/
+AgiMoveBonus=0.0/IntManaBonus=13.0/IntRegenBonus=0.04——**DotA 特调 ≠
+原版缺省**（19 vs 25、13 vs 15、负护甲底）覆盖层必要性实证；引擎底表
+Units\Misc.txt 本机 MPQ 缺席记档（原版缺省归消费侧假设档）。w3objdata
+24 lib 绿（新增合成 + 语料锁两件）、clippy/fmt 净。**消费半边**
+（bridge spawn 派生属性 + sim 应用，串行链三围换算的另一半）等
+bridge 线窗（行 51，长泵 e2e 在途）落库后接棒。另：3.13 six_clients
+本窗验收闭账（72 刀顺带根治 + 30 连跑零 flake，零提交不占号，见上
+记档）；w3objdata/misc 面即刻释放（units.rs 在途件非本刀，归属窗
+未登记——请补占用行）。
+
+3.13 six_clients 验收记档（分析窗，2026-11-04，零代码零提交不占号）——
+52/60 两刀记档的 ~20-30% 间歇挂**已被 72 刀顺带根治**：根因 =
+NoSuchUnit 迟到目标歧义（bot 按旧帧选目标、命令落地前目标已亡）曾被
+计入 rejected_cmds 硬拒桶 → `==0` 断言偶发红；72 刀分账（迟到族 →
+apply_late_cmds 桶 + 宽松上限）后自然闭。本刀 = 验收实证：six_clients
+连跑 **30 次零 flake**（10+20 两轮，单次 1.8-3.2s）；52 刀另一候选
+「来自未来的 ack」窗口未再现——无复现不修复，记档待再现时以分计数
+定位（若再现，先在 :398 拒绝点加分计数再定案）。ROADMAP 波次① 3.13
+行清账。零代码零提交：板面更新留工作树由下一窗顺带（惯例）；w3net
+面即刻空闲。
+
+第七十四刀 ⑦ 3.11c buff 效果全链已提交（分析窗，2026-11-04）——M5
+串行链头兑现（Order::Cast → **buff 效果** ✅ → 三围换算 → 组局）：
+w3sim `world/buff.rs` 域——cast 完成 Effect 相位按**目标**英雄性挑轨挂
+`entity.buffs`（AHtb 双轨：非英雄 100 tick/英雄 60 tick 单测锁）+
+BPSE=眩晕白名单硬编码表（按 buff 码分类——DotA 自定义技能继承父本、
+ability 码变 abuf 不变，天然免疫；真分类键挂 AbilityBuffData 底表接线
+原地换源）+ 过期 timers 拍（recloak 同款）+ `BuffEvent` 旁路 vec +
+眩晕门控三处（决策 Stand 清 windup/移动总闸/order_cast 拒令）+ 眩晕
+打断在飞 cast（Endcast 同形、不扣蓝）+ buffs/画像表入世界哈希。wire
+新 `BuffProfileWire`/`WorldBuffEvent` 默认空转（ADR-0004）；桥
+with_abilities 双轨 ticks_of 量化注入 + step 回灌拍（**先于 spell
+dispatch——Effect handler 内 STUNNED 同拍可读**，mana 先行同款）→
+`Interp::set_world_stunned` → `IsUnitType(STUNNED)` 谓词接真值
+（classify :102 留言兑现）。**STUNNED 码 11 实证过程记档**：内插推断
+首测即假（-1），四路定位发现 classify 族 Convert 是「每次新柄+码记账」
+非 memo（设计使然，== 比较恒 false），终以 **MPQ 原文三包铁证锚**
+（corpus `unit_type_stunned_code_anchor`：War3Patch/war3x/war3.mpq
+均 `ConvertUnitType(11)`——原文锚比行为等价硬）。测试：w3sim 68
+（buff 七件）+ jassvm 155+27 + w3bridge 15+12（e2e 同拍闭环 + 过期
+重挂双向）+ clippy 三 crate 净 + build w3cli 绿。假设档：同码刷新、
+无时长不挂、未识码挂而无门控；余量：减速/其余效果码、aeff 伤害、
+B 码技能册查询。w3sim/jassvm/bridge 文件面即刻释放——**行 51 的
+bridge 线窗可基于本刀落库版继续**（其 sim.rs trait 钩与本刀
+set_buff_profiles/buff_events 同文件不同面）。docs 双板未随刀
+（叠他窗 hunk），板面以工作树为准。
+
+第七十三刀 ⑥ w3bridge 体量拆分已提交（分析窗，2026-11-04）——
+**gate 红修复**（六十八刀落库树 w3bridge lib.rs 825/tests.rs 881 超
+800 硬限，`file_size_limit` 红污染全仓归因）。按职责四拆纯重构零语义
+（先例 39/42/44/46/48/49）：壳 66 行（常量/PathGrid/ScriptedGame 结构
+/mods）+ backend.rs 451（WorldBackend[pub(crate) 字段] + SimBackend
+impl 整块——trait 单块约束 + cell_of）+ backend/xp.rs 191（XP 授予域
++ 白盒测试随行）+ game.rs 223（ScriptedGame 宿主面：组装/step 泵/
+观测透传/注入面）+ definition.rs 63（objdata→UnitDefinition 换算）；
+tests 881 → 四落点（backend/tests 309 共享 fixtures + backend/
+terrain_tests 124 + backend/xp 内嵌 + game/tests 329），全部 ≤500 软目标
+——w3bridge 自此软带清零。公共 API 走 crate 根原路径零改动（下游
+build w3cli 过）；14 lib + 12 集成测试与拆前逐一对应全绿、clippy 净、
+**file_size_limit 转绿**（提交树 gate 恢复）。⚠ 3.7 窗的 lib.rs「一行缝」
+已随 71 刀落库、本刀基于其上拆分，无撞面。docs 双板未随刀（叠多窗
+hunk），板面以工作树为准。crates/w3bridge 文件面即刻释放
+（overlay.rs 死移交件仍在、无主不动）。
+
+第七十刀 ④ 图内 SLK 影子覆盖已提交（隐藏块窗，d2bf029，2026-11-04）——
+第二十一刀「1284 隐藏块候选」定案：实为无名加密块（孤儿块实测 0），
+引用驱动名录重建（war3map.j 字面量 + w3b/w3d 字段 + wts 反查）恢复
+9 块 → w3x2lni 类 SLK 优化实证：图不带 w3u/w3t，自定义 rawcode 真值
+以整表替换的 Units\*.slk 随图分发（1923 行 vs 游戏 836，裁 WE 专用列
+与战役行，缺列缺行如实取默认）。API：`GameData::overlay_map(Archive)`
+尾压级联（引擎 MPQ 搜索序同构）+ 缓存全清；接线 coverage/dota e2e/
+objdata 三点。诚实降级记档：图内表无 sort2 → is_hero 全 false（真判据
+待定）；damage_range 取 SOURCE 列掷骰（mindmg/maxdmg 为 WE 派生列可
+失同步）。测试：w3objdata 8（语料锁 3 新）、dota e2e 12/12 无断言
+漂移、clippy 双 crate 净、worktree 提交树验证。⚠ 事故记档：68 刀
+（deccb84）整文件捎带本刀 w3cli 两缝接线入库而 API 未随行——HEAD 红
+（调不存在的方法），本刀兼补齐复绿（序 68→70 不可倒）。文件面即刻
+释放；w3objdata lib.rs 525 入软带提示区（overlay_map 归属 GameData
+本体，下刀拆缓存族时随行带走）。docs 双板未随刀提交（叠他窗 hunk），
+板面以工作树为准。
+
+第六十九刀 2.6 收官·会话槽→VM 运行时推导已提交（分析窗，2026-11-04）——
+w3server `session/slots.rs` SessionSlots 台账域（四十六刀预铺域位兑现）：
+入座/离座/认回三事件 → 16 槽 layout **无洞**推导（在线 PLAYING/USER、
+离座保留 LEFT/USER、未入座/超容量 EMPTY/NONE；码=common.j 常量，
+w3server 不依赖 jassvm，换算落胶水点）+ w3net sim_loop 三馈点（Join
+新座/同名认回 → mark_online、Leave → mark_left；观察位 id ≥ 容量天然
+no-op）+ `SlotLedger` 观测句柄（stats Arc 先例，`Server::slot_ledger`）；
+VM 读回面：`Interp::player_slot_state/player_control`（初始化参数族只读
+不进 tick 哈希）+ `SlotState/PlayerControl::from_code`（未知码钳默认）
+——SetPlayerController 写侧回灌落观测面（vm 读回；server 所有权闸
+不消费记余量）。测试：w3server 37+8、jassvm 154 lib、w3net 15/15
+（含真 TCP 台账接线：入座/断线/认回三翻转）、w3cli 胶水 e2e 1（台账
+10 人形状→注入→逐 16 槽读回无洞 + 回灌断言）；clippy 四 crate 净。
+**假设档**：离座 controller 保持 USER、观察位 VM 槽空间恒 Empty、
+运行中翻转须入录像命令流才 replay 保真（0x17 先例归组局刀）。
+**归组局刀**：SLOT_COUNT/Match 容量 12 化与 10 人 TCP 全形、所有权闸
+消费 controller。⚠ 记档：`file_size_limit` 现红 = 六十八刀落库树的
+w3bridge lib.rs 825 / tests.rs 881 超硬限（非本刀面，铁律 6 不越界），
+归 ⑥ 体量线/桥刀主。本刀文件面即刻释放（players.rs 521 / server.rs
+624 入软带提示区，随各自下刀拆模块带走）。⚠ docs 双板未随刀提交
+（ROADMAP 叠 2.5/3.4 行他窗回写 hunk、PARALLEL 叠 VY2 占用行删除）——
+板面以工作树为准，下一窗顺带（三十七刀先例）。
 
 第六十六刀 ① quest + sound 记账域已提交（七号窗口，5a71c63，2026-11-04）——
 UI 记账族收官（multiboard 22 / leaderboard 25 / env 64 后最后两域）。探针
@@ -394,6 +604,102 @@ add+commit 并单调用后落定——与 3467d9f 入规记档同源互证。
 路由 3.3 施法闸（不经技能册闸）；ItemInfo 补 ability_ids（60 刀漏项）；圈定门禁
 23/23 绿。item/sim/bridge 文件面释放。⚠ crate 级 clippy 暂红在七号 quest/sound
 在途面（其落库自愈）。3.4 余量：信使/合成（脚本侧为主）、w3t unam 覆盖、商店库存。
+第六十七刀 2.5 e2e 实证勘误已提交（本窗口，394c0e2，2026-11-04）——**6.83d 的
+-terrain 换肤入口是死代码**（Command_Terrain 零引用→VR2 死→VY2 仅由其挂线；
+活者唯 VP2 扫描器）。e2e 伪前提撤回（实测 0 格的根因）；十六刀「聊天命令触发」
+档案修正；area=1 方刷证伪 63 刀单格假设档。**顺带修复六十五刀 bridge 编译漏网**
+（i32::from(u32)，圈定门禁盲区——-p w3bridge 当时未编）。terrain_edits_total
+观测计数保留。bridge 13/13 绿。
+第六十八刀 2.5 pathing 收官已提交（本窗口，deccb84，2026-11-04）——Convert memo
+（**init_globals 期门时序**由测试抓出：常量初始化早于桥挂）+ wpm 网格 + 覆盖层；
+154+14 绿、四 crate clippy 净、真图 coverage 1/1、dota e2e 12/12
+第七十一刀 3.7 v2 前半已提交（本窗口，3131e55）——方形 AABB（半边长同值/最小
+贯穿轴分离）+ 桥腿 ucol 真值闭缝；35 刀七件旧测全存活 + 方形差分锁；w3sim 61 绿。
+**71 刀 w3net 全绿声明不实**（管道退出码吞失败）——第七十二刀（91343cb）勘误
+根治：NoSuchUnit 迟到目标歧义分账（apply_late 独立计数/迟到族合并容忍/越权锚
+改同队他人英雄——敌方英雄迷雾内不可见，泄漏过滤在工作）+ leak 带宽预算重标定
+1/3→1/2（散开效应）。w3net 15/15 绿。碰撞面释放；v3 余量：盟友让位/转身/
+偏移对射程效应。
+**全仓总验（六十四刀以来首次，板空窗 2026-11-04 本窗口）**：cargo fmt --check 净 +
+cargo test --workspace **55 套件全绿零失败**（jassvm 154+corpus / sim / bridge / server+leak /
+net / fuzz 全家 / replay 真语料冒烟 / dota e2e 12 / coverage / render / gate 全含）+
+W3FUZZ_MULT=20 release 深跑全绿。⚠ 经历三次 LNK1104 瞬态（并发窗口同时跑全仓测试
+共享 target 的 exe 文件锁——Windows 特有，重试自愈）——**全仓测试总验也会互踩**，
+建议入规：全仓 --workspace 跑前广播（板面记一行）或失败先查进程再重试。
+M5 DoD 前置全绿，整局串联随时可开。
+第七十四刀（本窗 d7c6b5d + 勘误 3d9509a）M5 DoD bridge 线 v1 已落：30 分钟长泵 e2e
+（#[ignore] 显式跑，实测 27.3min/双程）——里程碑链全过（兵线每 5 分钟段严格增/交战/
+死亡/位移非零）+ **36 万 tick 双跑终位哈希逐位相同（长程确定性首证）**。观测缝
+world_hash 三层（被 2b4b3c5 卷走归属、内容正确在库，勘误记档）；**撞号七十四 ×2**
+（历史不改）。⚠ 管道 tail 吞退出码事故两次（71/74 刀）——clippy 验证一律显式
+EXIT=? 入规。**DoD 收口刀范围记档**：30 分钟无终局（英雄 AI/古树拆家链缺位）=
+组局 12 化（等 w3sim 面）+ 英雄脚本 AI 或引擎拆家。dota_map 面释放。
+第七十六刀 DoD 组局 12 化已落（本窗 c753b0f）——竞技场参数化（3v3 逐格不变
+零波及）+ Match::new_5v5 + **SLOT_COUNT=10**（12 槽的另两位=裁判观察位，独立池）+ 
+ten_clients 整局 e2e（GameOver 全达/同队视图一致/tick 3232）+ **Setup::SingleLane5v5
+录像精确重放**（recorder 按道宽选装）。w3sim 69 + server 3 套 + net 15 + replay 39 绿、
+clippy EXIT=0。⚠ 记录两事：①撞号七十六 ×2（77fadde 3.5 桥腿抢先，历史不改）；
+②本刀提交信息内反引号被 shell 命令替换吞（「server_writes_a_verifiable_replay」
+处变空）——**提交信息含反引号须单引号 heredoc** 入规。DoD 剩余：观察位入局版
+10+2 全形（观察位已备 3.10）、整局录像重放已由本刀 net 层覆盖。
+第七十七刀 DoD 观察位全形已落（本窗 7152509）——10 玩家 + 2 观察位陪打完整局：
+观察位首帧同见双方古树/全程无残影/GameOver 胜者一致/Stop 整句 NotInMatch 拒/
+玩家零硬拒（joins 12 含观察位）。w3net 16/16 绿。**M5 DoD 四件套于网络线全齐**：
+10+2 整局（76/77 刀）、延迟测量面、泄漏 8/8、录像精确回放（76 刀 5v5）。
+剩余：DoD 的 6.83d 侧终局（bridge 长泵已记档——英雄 AI/拆家链）。w3net/tests 面释放。
+第七十八刀 相机+雾记账域已落（本窗 fd130b9）——真图实调面 18 native 出桩（相机
+11：memo/Setup 记账/**target 真读回**/假设档三面；雾 7：memo/生命周期/播放位/
+SetTerrainFogEx 六参直断/IsUnitFogged 假设档）；其余留桩诚实。jassvm 160/160 +
+真图 coverage 1/1 绿。⚠ 撞号七十八 ×2（5854bc9 3.11b 抢先——**核号输出在顶上
+就直接改号**，勿写死消息；本会话第 4 次同型，入规）。camera/fog/natives 面释放。
+第七十九刀 DoD 终局链 v0 已落（本窗 89ec4c1）——**侦察定因**：30 分钟无终局
+的结构根因 = winner 判胜拍只认 Kind::Ancient，脚本古树落 Kind::Script（终局引擎侧
+永不可达，非仅英雄不动）。铺路件 spawn_defined_ancient（Script 语义超集：数值/
+归属同构 + 判胜拍复用）+ 测试锁「脚本古树死亡→winner」。**下一刀范围**：bridge
+rawcode 识别（is_building+hp 阈值/白名单——锚待探针）+ 英雄 AI（attack-move 敌方
+古树），两道同开才可达终局。w3sim 70/70 绿。w3sim 面释放。
+第八十刀 3.7 v3 盟友让位已落（本窗 0bfc712）——同队解叠**双遍**（初版 1.5×
+系数在窄走廊越墙永困，墙壁测试抓出后改双遍：单遍 ≤ SEP_TICK 不穿墙、速率翻倍）；
+敌方单遍旧行为逐位不变。w3sim 71/71 + server/net 绿。**3.7 全清**（v1/v2 前半/
+v3）；v4 余量：(16,16) 偏移对射程/世界物效应。世界哈希再变。w3sim 面释放。
+**DoD 终局链侦察定案（本窗，2026-11-04，工具探针已删）**：6.83d 古树是
+**地图预置单位**（w3i/w3d 编辑器放置：etol/unpl，hp=4250；全脚本 grep 零引用
+——不走 CreateUnit）→ 此前「桥 rawcode 白名单识别」方案作废，真正前置 = **预置
+单位装载**（w3i/w3d → 世界，含古树→Ancient kind 映射），其后再接英雄 AI。
+候选锚记录：is_building 全图 815 个（hp=150000 一批为装饰/边界），4250 档仅
+etol/unpl 两枚——装载刀可用（is_building && hp==4250）白名单起步。
+**勘误（同日二探针推翻上段）**：bridge 世界 dump 实证 `etol ×1 / unpl ×1`
+（max_hp=4250）**已在世界中**——古树确由脚本创建（rawcode 经变量传入，字面量
+grep 未中而已）；w3map「DotA 无 units.doo」与本发现不矛盾（它们走脚本不走预置）。
+→ **「桥 rawcode 白名单分流」方案复活**，预置单位装载非本线前置；终局链 v1 =
+spawn 分流（etol/unpl → spawn_defined_ancient）+ 英雄 AI（attack-move 敌方古树，
+SpawnInfo.is_hero 识别）。三路塔/兵营已在世界（×3 组实证）。
+第八十一刀 DoD 终局链 v1 已落（本窗 3970a8f）——**古树分流实证**（etol/unpl→
+Kind::Ancient，判胜拍自此可达）+ **英雄 AI 骨架三层**（trait 三钩/backend 每 20 tick
+attack-move 敌方古树/game 第五拍+winner() 读面）；e2e：分流锁 + AI 开 120s 泵零错误。
+⚠ **英雄进场链 = 下一刀**（实证记档）：-random 的门 G52（K1/D0/C3/E3 玩家选人态）
+泵内不可达、世界 heroes=0（探针已撤）；需选择事件或全解选人态后 AI 才有执行体。
+桥/jassvm 面释放。
+第八十二刀 3.2 后摇取消 v2 已落（本窗 404ef7e）——backswing_ticks（ubs1
+量化接线）+ 站桩窗/移动令取消/自动行军抑制/入哈希；默认 0 = 旧行为逐位不变
+（73+3 套件绿）。⚠ w3server 整片在途（分析窗 WorldHost）其 lib 挂 60s+ 归在途面
+——落库后需复跑 `cargo test -p w3server`（3v3 内置 profile default 无后摇，非本刀
+可致，但**合并态未验**记档）。w3sim/bridge 面释放。
+
+
+
+
+
+
+
+
+
+
+
+。**2.5 全清**。
+顺带 w3net sim_loop 8 参压束（4.2 遗留 lint 债）。文件面全释放。
+
+
 
 
 
