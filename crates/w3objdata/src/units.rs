@@ -423,17 +423,26 @@ impl GameData {
                     }
                 }
             }
-            // 英雄位不是元数据字段（不可被 w3u 修改），直读底表列：
-            // UnitBalance.sort2 ∈ {uher, vher}（melee/战役英雄两个编辑器桶）。
+            // 英雄位不是元数据字段（不可被 w3u 修改），直读底表列。双档判据：
+            // - 主档 `UnitBalance.sort2 ∈ {uher,vher}`（melee/战役两个编辑器桶；
+            //   1.26 上 42/42 全中）
+            // - 降档 `Primary ∈ {STR,AGI,INT}`（**仅当 sort2 列缺席**）——
+            //   SLK 优化保护图（DotA 6.83d）整表替换后没有 sort2 列，而有
+            //   Primary；图内 185 行，且全部落在护甲 defType=="hero" 的 356
+            //   行之内（严格子集）。**不用 defType=="hero" 当判据**：那是
+            //   护甲类型（small/medium/large/fort/hero/normal/divine），
+            //   356 行里混着非英雄，语义不同不可替代。
+            // 原版表口径对照：Primary 比 sort2 多 1 行（Nman，非英雄）——
+            // 故主档存在时绝不看 Primary，原版侧行为零变化。
             // 表缺席（合成夹具）容错——无数据即无英雄位
             let key = String::from_utf8_lossy(&id).to_string();
-            if let Some(cell) = self
-                .keyed("UnitBalance")
-                .ok()
-                .and_then(|t| t.get(&key))
-                .and_then(|row| row.get("sort2"))
-            {
-                data.is_hero = matches!(cell.as_str().trim(), "uher" | "vher");
+            if let Some(row) = self.keyed("UnitBalance").ok().and_then(|t| t.get(&key)) {
+                data.is_hero = match row.get("sort2") {
+                    Some(cell) => matches!(cell.as_str().trim(), "uher" | "vher"),
+                    None => row
+                        .get("Primary")
+                        .is_some_and(|c| matches!(c.as_str().trim(), "STR" | "AGI" | "INT")),
+                };
             }
             base.insert(id, data);
         }

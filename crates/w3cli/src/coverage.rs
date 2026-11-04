@@ -71,6 +71,18 @@ pub(crate) fn run(
     game_data.overlay_map(arc);
     let unit_data = game_data.unit_catalog(map.objects.units.as_ref())?;
     let item_data = game_data.item_catalog(map.objects.items.as_ref())?;
+    // 技能目录（3.3/3.11c）：施法闸与 buff 落地的画像来源。**必须在
+    // overlay_map 之后建**——DotA 的自定义技能与数值调整只在图内
+    // AbilityData.slk 里（w3a 是 1364 条 original、0 条 custom，且不含
+    // AHtb），吃安装包的表会得到原版数值（AHtb 5s 晕 / 75 蓝 / 9s CD）
+    let ability_data = game_data.ability_catalog(map.objects.abilities.as_ref())?;
+    let ability_count = ability_data.abilities.len();
+    // 画像条数 = Σ 等级（with_abilities 逐级展开；报告面用来确认真的注入了）
+    let spell_profiles: usize = ability_data
+        .abilities
+        .values()
+        .map(|a| a.levels.max(1) as usize)
+        .sum();
     let unit_count = unit_data.units.len();
     let orphan_count = unit_data.orphans.len();
     let walk = map.walkable_grid();
@@ -85,7 +97,8 @@ pub(crate) fn run(
     vm.init_globals()
         .map_err(|e| format!("全局初始化失败：{e}"))?;
     let g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), unit_data)
-        .with_item_catalog(&item_data);
+        .with_item_catalog(&item_data)
+        .with_abilities(&ability_data);
     let mut g = if let Some(w) = walk {
         g.with_pathing(w3bridge::PathGrid {
             width: w.width,
@@ -151,6 +164,7 @@ pub(crate) fn run(
     };
     println!("覆盖率剖面：{}", archive.display());
     println!("单位对象目录：{unit_count} 个定义，{orphan_count} 个缺父本对象");
+    println!("技能对象目录：{ability_count} 个定义，注入施法画像 {spell_profiles} 条（逐级展开）");
     println!(
         "累计桥接单位（初始/聊天后/结束）：{initial_units}/{after_chat_units}/{}",
         it.sim_bridged_units()

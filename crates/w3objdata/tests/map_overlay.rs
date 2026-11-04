@@ -99,16 +99,64 @@ fn dota_slk_overlay_feeds_custom_rawcode_truth() {
 }
 
 #[test]
-fn dota_slk_overlay_is_hero_degrades_honestly() {
-    // 图内 UnitBalance 无 sort2 列 → is_hero 全 false（含保留的 Hamg）。
-    // 如实降级记档（SLK 优化图的英雄位真判据待定）；回归锚：不 panic、
-    // 不误报，且三围等其余字段不受影响。
+fn dota_slk_overlay_hero_flag_uses_primary_fallback() {
+    // 图内 UnitBalance 无 sort2 列（优化器裁列）→ 英雄位降档到
+    // `Primary ∈ {STR,AGI,INT}`：图内 185 行，全部落在护甲
+    // `defType=="hero"` 的 356 行之内（严格子集）。
+    // 这条曾以「如实全 false」记档过——全 false 会让 HeroSeed 不落、
+    // 脚本 `IsUnitType(u, HERO)` 全假，属静默语义塌陷，故补降档判据。
     let Some((game_dir, map_path)) = fixtures() else {
         return;
     };
     let mut game = GameData::open(&game_dir).unwrap();
     game.overlay_map(Archive::open(&map_path).unwrap());
     let catalog = game.unit_catalog(None).unwrap();
+
     let heroes: usize = catalog.units.values().filter(|u| u.is_hero).count();
-    assert_eq!(heroes, 0, "sort2 列缺席 → 如实全 false（判据余量记档）");
+    assert_eq!(heroes, 185, "Primary 非空行（图内实证 185）");
+
+    // 保留英雄（Hamg 大法师）与自定义英雄（E002）都必须是英雄位
+    assert!(catalog.units[b"Hamg"].is_hero, "Hamg Primary=STR");
+    assert!(catalog.units[b"E002"].is_hero, "E002 Primary=AGI");
+    // 不误报：小兵无 Primary；dummy 无 Primary
+    assert!(!catalog.units[b"hfoo"].is_hero, "hfoo 非英雄");
+    assert!(!catalog.units[b"e00E"].is_hero, "dummy 非英雄");
+}
+
+#[test]
+fn dota_slk_overlay_feeds_map_ability_values() {
+    // 3.3 施法闸 / 3.11c buff 的数值真值来自**图内** AbilityData.slk：
+    // w3a 只有 1364 条 original、0 条 custom 且不含 AHtb——自定义技能与
+    // 数值调整全在这张整表替换的 slk 里。缺了它，引擎吃的是原版值
+    // （AHtb 原版 Cool9/Cost75/Dur5/HeroDur3/Rng600，DotA 实为 8/140/2/2/525）。
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+    assert_eq!(catalog.abilities.len(), 4373, "图内 AbilityData 行数");
+
+    // 图独有的自定义 rawcode（原版表里没有）
+    assert!(catalog.abilities.contains_key(b"A000"));
+
+    let ahtb = catalog.abilities.get(b"AHtb").expect("AHtb 风暴之锤");
+    assert_eq!(ahtb.cooldown(1), Some(8.0), "图内 Cool1=8（原版 9）");
+    assert_eq!(ahtb.mana_cost(1), Some(140.0), "图内 Cost1=140（原版 75）");
+    assert_eq!(
+        ahtb.buff_duration(1, false),
+        Some(2.0),
+        "图内 Dur1=2（原版 5 秒）"
+    );
+    assert_eq!(
+        ahtb.buff_duration(1, true),
+        Some(2.0),
+        "图内 HeroDur1=2（原版 3 秒）"
+    );
+    assert_eq!(ahtb.cast_range(1), Some(525.0), "图内 Rng1=525（原版 600）");
+    assert_eq!(
+        ahtb.buff_ids(1).first().copied(),
+        Some(*b"BPSE"),
+        "图内 BuffID1=BPSE（3.11c Stun 白名单键）"
+    );
 }

@@ -222,3 +222,40 @@ fn dice_range_degenerate_and_melee_tokens() {
     assert!(!super::is_melee_token("msplash"));
     assert!(!super::is_melee_token("missile"));
 }
+
+/// 英雄位双档判据：`sort2` 缺席时降级到 `Primary`（SLK 优化图）；
+/// 主档在场时**绝不被 Primary 干扰**（原版口径零变化，Nman 是反例）；
+/// 护甲 `defType=="hero"` 不是英雄位判据（语义是护甲类型）
+#[test]
+fn hero_flag_uses_primary_fallback_only_when_sort2_is_absent() {
+    fn with_balance(pairs: &[(&str, &str)]) -> GameData {
+        let mut g = fixture();
+        let row = pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), Cell::Str((*v).to_string())))
+            .collect();
+        g.keyed_cache
+            .insert("UnitBalance", BTreeMap::from([("hfoo".to_string(), row)]));
+        g
+    }
+
+    // 降级档：无 sort2、Primary 有值 → 英雄（DotA 6.83d 图内口径）
+    let mut g = with_balance(&[("Primary", "AGI"), ("defType", "hero")]);
+    assert!(g.unit_catalog(None).unwrap().units[b"hfoo"].is_hero);
+
+    // 降级档：无 sort2、Primary 空、护甲是 hero → **不是**英雄
+    // （护甲类型与单位类别是两回事：图内 356 行 hero 护甲里混着非英雄）
+    let mut g = with_balance(&[("Primary", ""), ("defType", "hero")]);
+    assert!(!g.unit_catalog(None).unwrap().units[b"hfoo"].is_hero);
+
+    // 主档：sort2=uher 命中，无需 Primary
+    let mut g = with_balance(&[("sort2", "uher")]);
+    assert!(g.unit_catalog(None).unwrap().units[b"hfoo"].is_hero);
+
+    // 主档在场时 Primary 不得翻盘（原版 Nman：Primary 有值、sort2 非 uher/vher）
+    let mut g = with_balance(&[("sort2", "u"), ("Primary", "STR")]);
+    assert!(!g.unit_catalog(None).unwrap().units[b"hfoo"].is_hero);
+
+    // 表缺席（合成夹具）容错：无数据即无英雄位
+    assert!(!fixture().unit_catalog(None).unwrap().units[b"hfoo"].is_hero);
+}
