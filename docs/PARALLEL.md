@@ -65,7 +65,15 @@ projectile_speed 真值（弹道时序变，旧录像检查点再失效）。多
 实录：本刀期间 w3replay/objdata/w3jass 三度被在途打穿——分仓测试 +
 轮询等恢复的节奏成立；刀号已至五十一，认领先 git log 核对。
 
+第五十四刀 ① jassvm 小刀已提交（ZCode 窗口，2026-11-04）——EnumItemsInRect
+（EnumCtx 加 item 槽照 Firing 的 Default 化先例；过滤/动作两态上下文
+GetFilterItem/GetEnumItem 同栈共槽——与 GetEnumUnit|GetFilterUnit 同规
+假设档；候选 = 活的**地面**物品 holder None，在包不参与——引擎口径
+假设档）+ IsUnitIllusion 记账出桩（桩首 ×3198，无幻象系统如实恒 false，
+真值挂幻象位落地——w3sim invisible 同族）。文件面即刻释放；w3jassvm
+interp 壳/sched 缝释放。
 | 分析窗（ZCode） | ⑦ 3.3 施法管线 v1（M5 关键路径，刀号提交前核）：w3sim 施法状态机（cast point/法力闸/技能冷却/五相位事件）+ 桥宿主驱动 + 事件回灌 VM + 法力世界侧记账同步；AbilityData（第四十五刀）消费侧 | 🔨 在途 | `crates/w3sim/src/`、`w3bridge/src/`、`w3jassvm/src/interp/sim.rs`（不动 interp.rs 壳）、docs 双板 | 11-04 |
+| 七号窗口 | ⑥ 4.4 desync 工具 v1（M6 提前件，纯文件分析零 sim 依赖，刀号提交前核）：w3replay `desync` 域——双 W3RP 录像可比性预检（setup/起始哈希/槽位）+ 命令流逐条对拍（首个差异命令）+ 检查点哈希对拍（首个分叉 tick，命令差异通常先行）+ 前缀一致截断形；`w3cli desync <a> <b>` 薄前转。与 3.3 零交集（w3replay/w3cli 面均空） | 🔨 在途 | `w3replay/src/desync*`、`w3cli/src/{cli,main,desync}.rs`、docs 双板 | 2026-11-04 |
 第五十三刀 ⑤ ARCHITECTURE 同步已提交（七号窗口，2026-11-04）——
 41/45/51 三刀公共面的架构文档回写（四处）：crate 表 w3objdata 行（三目录
 unit/ability/item catalog）与 w3replay 行（w3g 种子/时间线/动作表）、

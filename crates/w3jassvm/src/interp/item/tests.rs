@@ -264,3 +264,101 @@ endfunction",
         "移到他人占用槽 false（无交换，假设档）"
     );
 }
+
+// ---------------------------------------------------------------------------
+// 枚举面（五十四刀）：EnumItemsInRect + GetFilterItem/GetEnumItem 上下文
+// ---------------------------------------------------------------------------
+
+const ENUM_SCRIPT: &str = "
+native Rect takes real minx, real miny, real maxx, real maxy returns rect
+native Condition takes code func returns boolexpr
+native CreateItem takes integer itemid, real x, real y returns item
+native EnumItemsInRect takes rect r, boolexpr filter, code actionFunc returns nothing
+native GetFilterItem takes nothing returns item
+native GetEnumItem takes nothing returns item
+native GetItemX takes item i returns real
+native GetItemTypeId takes item i returns integer
+native UnitAddItem takes unit whichUnit, item whichItem returns boolean
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+globals
+integer visited = 0
+real last_x = -1.0
+integer last_type = 0
+integer filter_seen = 0
+endglobals
+function FilterX takes nothing returns boolean
+    set filter_seen = filter_seen + 1
+    return GetItemX(GetFilterItem()) > 200.0
+endfunction
+function OnItem takes nothing returns nothing
+    set visited = visited + 1
+    set last_x = GetItemX(GetEnumItem())
+    set last_type = GetItemTypeId(GetEnumItem())
+endfunction
+function main takes nothing returns nothing
+    call CreateItem('gold', 100.0, 100.0)
+    call CreateItem('rat9', 300.0, 150.0)
+    call CreateItem('klmm', 400.0, 50.0)
+    call EnumItemsInRect(Rect(0.0, 0.0, 1000.0, 1000.0), Condition(function FilterX), function OnItem)
+endfunction";
+
+/// 矩形内活物品逐个：filter 内 GetFilterItem 可见（x>200 门）、动作内
+/// GetEnumItem 可见；圈外物品不进候选
+#[test]
+fn enum_items_in_rect_filters_and_visits() {
+    let it = load(ENUM_SCRIPT);
+    assert_eq!(int(&it, "visited"), 2, "两个 x>200 的圈内地物品");
+    assert_eq!(real(&it, "last_x"), 400.0, "创建序遍历，最后一个是 klmm");
+    assert_eq!(
+        int(&it, "last_type"),
+        i32::from_be_bytes(*b"klmm"),
+        "GetEnumItem 拿到当前候选"
+    );
+    assert_eq!(
+        int(&it, "filter_seen"),
+        3,
+        "三个圈内候选都过过滤（含被拒的）"
+    );
+}
+
+const HELD_SCRIPT: &str = "
+native Rect takes real minx, real miny, real maxx, real maxy returns rect
+native Condition takes code func returns boolexpr
+native CreateItem takes integer itemid, real x, real y returns item
+native EnumItemsInRect takes rect r, boylexpr filter, code actionFunc returns nothing
+native GetEnumItem takes nothing returns item
+native GetItemTypeId takes item i returns integer
+native UnitAddItem takes unit whichUnit, item whichItem returns boolean
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+globals
+integer visited = 0
+integer last_type = 0
+endglobals
+function Always takes nothing returns boolean
+    return true
+endfunction
+function OnItem takes nothing returns nothing
+    set visited = visited + 1
+    set last_type = GetItemTypeId(GetEnumItem())
+endfunction
+function main takes nothing returns nothing
+    local unit u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    local item held = CreateItem('gold', 100.0, 100.0)
+    call CreateItem('rat9', 300.0, 150.0)
+    call UnitAddItem(u, held)
+    call EnumItemsInRect(Rect(0.0, 0.0, 1000.0, 1000.0), Condition(function Always), function OnItem)
+endfunction";
+
+/// 在包物品不参与枚举（引擎口径：Enum 只扫地面——假设档记 item.rs）
+#[test]
+fn held_items_do_not_enter_enum() {
+    let it = load(HELD_SCRIPT);
+    assert_eq!(int(&it, "visited"), 1, "只剩地面那件");
+    assert_eq!(
+        int(&it, "last_type"),
+        i32::from_be_bytes(*b"rat9"),
+        "被拾起的 gold 不在候选"
+    );
+}

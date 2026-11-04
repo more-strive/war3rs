@@ -142,6 +142,7 @@ fn enum_players(
             it.sched.push_enum(EnumCtx {
                 unit: None,
                 player: Some(p),
+                ..Default::default()
             });
             let r = it.call_code(code, 0);
             it.sched.pop_enum();
@@ -166,6 +167,7 @@ fn for_force(it: &mut super::Interp<'_>, f: Handle, code: &Rc<str>) -> Result<()
         it.sched.push_enum(EnumCtx {
             unit: None,
             player: Some(p),
+            ..Default::default()
         });
         let r = it.call_code(code, 0);
         it.sched.pop_enum();

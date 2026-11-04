@@ -125,6 +125,7 @@ fn for_group(it: &mut super::Interp<'_>, g: Handle, code: &Rc<str>) -> Result<()
         it.sched.push_enum(EnumCtx {
             unit: Some(u),
             player: None,
+            ..Default::default()
         });
         let r = it.call_code(code, 0);
         it.sched.pop_enum();
@@ -153,6 +154,7 @@ pub(crate) fn enum_units(
             it.sched.push_enum(EnumCtx {
                 unit: Some(u),
                 player: None,
+                ..Default::default()
             });
             let r = it.call_code(code, 0);
             it.sched.pop_enum();

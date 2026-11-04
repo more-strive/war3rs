@@ -158,6 +158,58 @@ pub(crate) fn native(
     let flag = |i: usize| args.get(i).is_some_and(Value::as_bool);
     let r = |v: Value| Some(Ok(v));
     match name {
+        // ———— 枚举（3.4 留桩·EnumCtx 面收口）：矩形内地面物品逐个过
+        // filter → 动作回调；上下文同栈共槽（GetFilterItem 过滤态 /
+        // GetEnumItem 动作态——与 GetEnumUnit|GetFilterUnit 同规假设档）
+        // ————
+        "EnumItemsInRect" => {
+            let Some(rect) = handle(0).and_then(|rh| it.geom.rect_get(rh)) else {
+                return r(Value::Null);
+            };
+            let filter = handle(1).and_then(|b| it.sched.boolexpr(b));
+            // null 回调：引擎语义只过滤不动作（与 ForGroup 空转不同——枚举
+            // 族惯例）；候选 = 活的**地面**物品（holder None——在包物品不
+            // 参与，引擎口径假设档）按创建序
+            let Some(code) = args.get(2).and_then(Value::as_code) else {
+                return r(Value::Null);
+            };
+            let cands: Vec<Handle> = it
+                .item
+                .items
+                .iter()
+                .filter(|e| e.alive && e.holder.is_none())
+                .filter(|e| {
+                    e.x >= rect.minx && e.x <= rect.maxx && e.y >= rect.miny && e.y <= rect.maxy
+                })
+                .map(|e| e.handle)
+                .collect();
+            for h in cands {
+                it.sched.push_enum(super::sched::EnumCtx {
+                    item: Some(h),
+                    ..Default::default()
+                });
+                let pass = match &filter {
+                    Some(f) => it.call_code(f, 0),
+                    None => Ok(Value::Bool(true)),
+                };
+                if matches!(pass, Ok(Value::Bool(true))) {
+                    let act = it.call_code(&code, 0);
+                    it.sched.pop_enum();
+                    if let Err(e) = act {
+                        return Some(Err(e));
+                    }
+                } else {
+                    it.sched.pop_enum();
+                    if let Err(e) = pass {
+                        return Some(Err(e));
+                    }
+                }
+            }
+            r(Value::Null)
+        }
+        "GetFilterItem" | "GetEnumItem" => {
+            r(it.sched.enum_item().map_or(Value::Null, Value::Handle))
+        }
         // ———— 实体：建档 / 移除 / 位置 ————
         "CreateItem" => {
             let h = it.alloc_handle();

@@ -63,10 +63,15 @@ pub(crate) struct Firing {
 }
 
 /// 正在枚举的上下文（ForGroup 的 GetEnumUnit / ForForce 与 ForceEnumPlayers
-/// 过滤器的 GetEnumPlayer 读栈顶）——与 Firing 同族的"当前回调看见谁"状态
+/// 过滤器的 GetEnumPlayer / EnumItemsInRect 的 GetFilterItem·GetEnumItem
+/// 读栈顶）——与 Firing 同族的"当前回调看见谁"状态。可整体 Default
+/// （Firing 同规）：字面量站点一律 `..Default::default()`，后续加上下文
+/// 槽不再逐站补字段
+#[derive(Default)]
 pub(crate) struct EnumCtx {
     pub(crate) unit: Option<Handle>,
     pub(crate) player: Option<Handle>,
+    pub(crate) item: Option<Handle>,
 }
 
 impl Scheduler {
@@ -131,6 +136,10 @@ impl Scheduler {
 
     pub(crate) fn pop_enum(&mut self) {
         self.enum_ctx.pop();
+    }
+
+    pub(crate) fn enum_item(&self) -> Option<Handle> {
+        self.enum_ctx.last().and_then(|e| e.item)
     }
 
     pub(crate) fn enum_unit(&self) -> Option<Handle> {

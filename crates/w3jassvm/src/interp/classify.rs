@@ -135,6 +135,10 @@ pub(crate) fn native(
             };
             r(Value::Bool(hit))
         }
+        // 幻象判定（桩首 ×3198，3.4/3.5 后复报）：无幻象系统（镜像/幻影
+        // 是技能效果，3.3 起的 buff 面）——如实恒 false 出桩册，真值挂
+        // 幻象位落地（w3sim Entity 的 invisible 同族先例）
+        "IsUnitIllusion" => r(Value::Bool(false)),
         _ => None,
     }
 }
@@ -153,6 +157,7 @@ native KillUnit takes unit whichUnit returns nothing
 native RemoveUnit takes unit whichUnit returns nothing
 native Player takes integer number returns player
 native CreateGroup takes nothing returns group
+native IsUnitIllusion takes unit whichUnit returns boolean
 ";
 
     /// 测试后端：按 rawcode 给分类位（模拟 w3bridge 的目录映射）
@@ -318,5 +323,19 @@ endfunction",
             !bool_global(&it, "unwired_code"),
             "无目录数据的码如实 false"
         );
+    }
+    /// 幻象判定（五十四刀）：无幻象系统，如实恒 false——真值挂幻象位落地
+    #[test]
+    fn is_unit_illusion_honest_false() {
+        let it = load(
+            "globals
+boolean ill = true
+endglobals
+function main takes nothing returns nothing
+local unit h = CreateUnit(Player(0), 'Hamg', 0.0, 0.0, 0.0)
+set ill = IsUnitIllusion(h)
+endfunction",
+        );
+        assert_eq!(it.global("ill"), Some(&Value::Bool(false)));
     }
 }
