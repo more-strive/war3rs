@@ -414,12 +414,12 @@
   <div class="orb o2"></div>
   <div class="wrap">
     <div>
-      <span class="tag reveal"><span class="pulse"></span>Rust · M4 JASS · DotA 真图已载入</span>
+      <span class="tag reveal"><span class="pulse"></span>Rust · 真图 10 人整局已通 · native 覆盖 99.95%</span>
       <h1 class="reveal" style="--d:.08s">开图挂读不到<br>它<em>没收到</em>的东西</h1>
       <p class="lead reveal" style="--d:.16s">
         war3rs 用 Rust 重写 Warcraft III 引擎，采用<strong>服务端权威</strong>架构：
         模拟只在服务器上跑，你视野外的单位从不进网络包。
-        北极星目标是完整可玩的 <strong>DotA 6.83d</strong>。
+        北极星目标是完整可玩的 <strong>DotA 6.83d</strong>——10+2 陪打整局已在真 TCP 上打到 GameOver。
       </p>
       <div class="btns reveal" style="--d:.24s">
         <a class="btn btn-primary" href="https://github.com/more-strive/war3rs">查看源码 →</a>
@@ -499,7 +499,7 @@
       <div class="feat reveal">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.2c0 4.6-3 7.7-7 8.8-4-1.1-7-4.2-7-8.8V6z"/><path d="M9 11.6l2.1 2.1 4.3-4.7"/></svg></div>
         <h3>泄漏测试三件套</h3>
-        <p>独立的几何 oracle 逐 tick 复核每份快照；隐藏实体的完整记录做<strong>字节级金丝雀</strong>扫描；录像逐 tick 重放，哈希必须和线上一致。三项全部进 CI，实测对局 <strong>4029 帧全过</strong>。</p>
+        <p>独立的几何 oracle 逐 tick 复核每份快照；隐藏实体的完整记录做<strong>字节级金丝雀</strong>扫描；录像逐 tick 重放，哈希必须和线上一致。三项全部挂进 <strong>cargo test</strong> 门禁；10+2 真图整局 TCP 对局全程零泄漏。</p>
       </div>
       <div class="feat reveal" style="--d:.07s">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M18 6l-1.8 1.8M7.8 16.2L6 18"/></svg></div>
@@ -514,7 +514,7 @@
       <div class="feat reveal">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M5 20L19 4.5" stroke-dasharray="2.5 2.5"/></svg></div>
         <h3>迷雾残影</h3>
-        <p>敌方建筑走出视野后<strong>冻结于最后所见</strong>：残影期间状态逐位冻结——雾中被拆掉半血，你看到的还是满血。残影必须"确在雾中"且逐位等于最后一次实见，由 ViewAudit 从下行流自建基准对账。</p>
+        <p>敌方建筑走出视野后<strong>冻结于最后所见</strong>：残影期间状态逐位冻结——雾中被拆掉半血，你看到的还是满血。残影必须"确在雾中"且逐位等于最后一次实见，由 ViewAudit 从下行流自建基准对账。隐身与真视也在同一层过滤：没有真视的玩家，连隐身敌人站在哪都收不到。</p>
       </div>
       <div class="feat reveal" style="--d:.07s">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8.5 4.5L12 12 3.5 7.5z"/><path d="M4.5 12.2L12 16.2l7.5-4"/><path d="M4.5 16.4L12 20.4l7.5-4"/></svg></div>
@@ -524,7 +524,7 @@
       <div class="feat reveal" style="--d:.14s">
         <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 9h17M8.5 5v0M8.5 14.5l2.5 2 3-4.5 2.5 3"/></svg></div>
         <h3>录像即命令流</h3>
-        <p>录像不是逐帧画面，是<strong>命令流 + 哈希检查点</strong>：55 秒对局只有 3954 字节（3.6 B/tick）。FNV-1a 覆盖全文件，改一字节即拒；重放分叉时精确报出 tick。</p>
+        <p>录像不是逐帧画面，是<strong>命令流 + 哈希检查点</strong>：55 秒对局只有 3954 字节（3.6 B/tick）。FNV-1a 覆盖全文件，改一字节即拒；双录像 desync 对拍把分叉钉到 tick；真图整局录像离线重放 <strong>519 个检查点全对拍一致</strong>。</p>
       </div>
     </div>
   </div>
@@ -545,12 +545,13 @@
   <div class="wrap">
     <div class="eyebrow reveal">03 · Architecture</div>
     <h2 class="reveal" style="--d:.05s">Crate 划分</h2>
-    <p class="sub reveal" style="--d:.1s">从读取资产到联网对局，按 crate 分层。模拟核心只依赖数据层，不碰渲染和网络；客户端 crate 在构建图上就不链接模拟核心——客户端进程里不存在权威世界，这是反开图的地基；渲染层无 GPU 依赖，CI 里就能断言画面。</p>
+    <p class="sub reveal" style="--d:.1s">从读取资产到联网对局，按 crate 分层。模拟核心只依赖数据层，不碰渲染和网络；客户端 crate 在构建图上就不链接模拟核心——客户端进程里不存在权威世界，这是反开图的地基；渲染层无 GPU 依赖，测试里就能断言画面。</p>
     <div class="pipeline">
       <div class="lane reveal"><div class="lane-label">资产与格式</div>
         <div class="chips">
           <span class="chip done"><i></i><span class="txt">w3mpq<small>MPQ 归档</small></span></span><span class="arrow">→</span>
           <span class="chip done"><i></i><span class="txt">w3formats<small>地图段 · SLK</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3assets<small>MDX 模型 · 特效</small></span></span><span class="arrow">→</span>
           <span class="chip done"><i></i><span class="txt">w3map<small>整图装载</small></span></span><span class="arrow">→</span>
           <span class="chip done"><i></i><span class="txt">w3objdata<small>对象数据合并</small></span></span>
         </div>
@@ -570,10 +571,10 @@
           <span class="chip done"><i></i><span class="txt">w3game<small>客户端组装</small></span></span>
         </div>
       </div>
-      <div class="lane reveal" style="--d:.15s"><div class="lane-label">脚本<small>M4 · 进行中</small></div>
+      <div class="lane reveal" style="--d:.15s"><div class="lane-label">脚本<small>M4 · 收官</small></div>
         <div class="chips">
           <span class="chip done"><i></i><span class="txt">w3jass<small>词法 · 语法 · 类型检查</small></span></span><span class="arrow">→</span>
-          <span class="chip wip"><i></i><span class="txt">w3jassvm<small>AST 解释器 · native</small></span></span><span class="arrow">→</span>
+          <span class="chip done"><i></i><span class="txt">w3jassvm<small>AST 解释器 · native 99.95%</small></span></span><span class="arrow">→</span>
           <span class="chip done"><i></i><span class="txt">w3bridge<small>脚本↔模拟桥</small></span></span>
         </div>
       </div>
@@ -591,17 +592,17 @@
   <div class="wrap">
     <div class="eyebrow reveal">04 · Roadmap</div>
     <h2 class="reveal" style="--d:.05s">路线图</h2>
-    <p class="sub reveal" style="--d:.1s">每个里程碑都有可以验收的完成标准。M5 是北极星：10 名玩家加观察位，在 war3rs 上打完一整局 DotA 6.83d。</p>
+    <p class="sub reveal" style="--d:.1s">每个里程碑都有可以验收的完成标准。M5 是北极星：10 名玩家加观察位，在 war3rs 上打完一整局 DotA 6.83d——机器人陪打形态已验收，正向真人可玩推进。</p>
     <div class="roadmap">
       <div class="ms done reveal">
         <div class="ms-top"><span class="ms-num">M0</span><span class="badge done">已完成</span></div>
         <h3>骨架</h3>
         <p>纯 Rust 实现的 MPQ 读取加命令行工具，从 DotA 6.83d 真图中提取出 13 个数据段。</p>
       </div>
-      <div class="ms reveal" style="--d:.06s">
-        <div class="ms-top"><span class="ms-num">M1</span><span class="badge todo">计划中</span></div>
+      <div class="ms done reveal" style="--d:.06s">
+        <div class="ms-top"><span class="ms-num">M1</span><span class="badge done">已完成</span></div>
         <h3>资产链</h3>
-        <p>BLP 贴图、MDX 模型与 3D 渲染。俯视图渲染（<code>map render</code>）与地形烘焙（<code>bake</code>）已提前可用，3D 部分按需补。</p>
+        <p>BLP 贴图、MDX 模型与 3D 渲染：3286 个官方模型解析零失败——骨骼动画、蒙皮、粒子特效全链打通，3D 地形带真贴图与装饰物（<code>map render3d</code>）；俯视烘焙（<code>bake</code>）与免服务器漫游窗（<code>view</code>）可用。</p>
       </div>
       <div class="ms done reveal" style="--d:.12s">
         <div class="ms-top"><span class="ms-num">M2</span><span class="badge done">已完成</span></div>
@@ -611,22 +612,22 @@
       <div class="ms done reveal" style="--d:.18s">
         <div class="ms-top"><span class="ms-num">M3</span><span class="badge done">收官</span></div>
         <h3>C/S 骨架</h3>
-        <p>线格式、确定性模拟、迷雾过滤与残影、增量快照、录像落盘、渲染与输入<strong>全部打通</strong>；6 个真客户端真 TCP 打完整局，同队视图逐帧一致。余下：隐身/真视、美术资源。</p>
+        <p>线格式、确定性模拟、迷雾过滤与残影、增量快照、录像落盘、渲染与输入<strong>全部打通</strong>；真客户端真 TCP 打完整局，同队视图逐帧一致。隐身/破隐与哨卫真视其后补齐。</p>
       </div>
-      <div class="ms wip reveal">
-        <div class="ms-top"><span class="ms-num">M4</span><span class="badge wip">进行中</span></div>
+      <div class="ms done reveal">
+        <div class="ms-top"><span class="ms-num">M4</span><span class="badge done">收官</span></div>
         <h3>JASS</h3>
-        <p>编译器与 AST 解释器已跑通（ADR-0008 转正）：DotA 6.83d 真图可载入并执行 config+main，native 调用加权覆盖率 <strong>93.5%</strong>，原版 PRNG 逐位复刻。向模式选择与出兵推进。</p>
+        <p>编译器与 AST 解释器已转正（ADR-0008）：真图完整执行 config+main，<code>-ap</code> 模式选择与周期出兵跑通，原版 1.26 PRNG 逐位复刻（含 real 软浮点）。native 调用加权覆盖率 <strong>99.95%</strong>，余桩只剩个位数调用的界面边角。</p>
       </div>
       <div class="ms star reveal" style="--d:.06s">
         <div class="ms-top"><span class="ms-num">M5</span><span class="badge star">★ 北极星</span></div>
         <h3>DotA 可玩</h3>
-        <p>技能、buff、物品、伤害类型的完整语义，真视迷雾与寻路挤位的精确复刻。标准：10 人加观察位打完一局，延迟 ≤ 150 ms。</p>
+        <p>DoD 四件套已收口：10+2 陪打真图整局在 TCP 上打到 GameOver（命令延迟 p50 6.2 ms、泄漏零违规），同局录像离线精确重放 519 个检查点哈希全对拍一致。余量：完整技能语义与真人可玩打磨。</p>
       </div>
-      <div class="ms reveal" style="--d:.12s">
-        <div class="ms-top"><span class="ms-num">M6</span><span class="badge todo">计划中</span></div>
+      <div class="ms wip reveal" style="--d:.12s">
+        <div class="ms-top"><span class="ms-num">M6</span><span class="badge wip">进行中</span></div>
         <h3>运营面</h3>
-        <p>断线重连、观战延迟流、录像库批量回归、desync 排查工具。</p>
+        <p>断线重连全线收官：座位按名保留 + 客户端自动重连 + 令牌鉴权；观战延迟流、双录像 desync 对拍、w3g 真语料驱动器 v1 已落。余量：录像库批量回归、多局托管。</p>
       </div>
       <div class="ms reveal" style="--d:.18s">
         <div class="ms-top"><span class="ms-num">M7</span><span class="badge todo">可选</span></div>
@@ -663,9 +664,12 @@
 
 <span class="c"># 联网对局：先起 20Hz 权威服务器（唯一持有世界），再连客户端</span>
 <span class="p">$ </span>cargo run -p w3cli -- serve <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span>
-<span class="p">$ </span>cargo run -p w3cli -- client <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span> <span class="f">--name</span> <span class="s">甲</span></pre>
+<span class="p">$ </span>cargo run -p w3cli -- client <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span> <span class="f">--name</span> <span class="s">甲</span>
+
+<span class="c"># 真图整局（需自备地图）：脚本世界开局，快进档数十倍速打到 GameOver</span>
+<span class="p">$ </span>cargo run -p w3cli -- serve <span class="f">--map</span> <span class="s">"testdata/DotA v6.83d.w3x"</span> <span class="f">--tick-ms</span> 5 <span class="f">--burst</span> 20</pre>
     </div>
-    <p class="note reveal" style="--d:.15s">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code>、<code>coverage</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rs#readme">README</a>。</p>
+    <p class="note reveal" style="--d:.15s">读取地图的命令（<code>map load</code>、<code>map render</code>、<code>objdata</code>、<code>coverage</code>、<code>serve --map</code> 等）需要你自己把地图文件放进 <code>testdata/</code>。仓库不包含任何游戏资产，详见 <a href="https://github.com/more-strive/war3rs#readme">README</a>。</p>
   </div>
 </section>
 
@@ -765,7 +769,8 @@
         'cargo run -p w3cli -- replay out.w3r\n\n' +
         'cargo run -p w3cli -- coverage "testdata/DotA v6.83d.w3x"\n\n' +
         'cargo run -p w3cli -- serve --addr 127.0.0.1:7777\n' +
-        'cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲\n';
+        'cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲\n\n' +
+        'cargo run -p w3cli -- serve --map "testdata/DotA v6.83d.w3x" --tick-ms 5 --burst 20\n';
       function done() {
         copyBtn.textContent = '已复制 ✓';
         copyBtn.classList.add('ok');
