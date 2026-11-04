@@ -332,3 +332,38 @@ fn real_corpus_actions() {
     }
     assert!(parsed >= 1, "至少一局真语料应参与动作定案，实际 {parsed}");
 }
+
+/// 0x6B gamecache 同步记录结构锁（真 1.26 语料定案的合成复刻）：
+/// **3×cstr + 4 字节值**（missionKey/key/存档键三元组 + u32/4CC 值），
+/// 一条动作一条记录、成串出现。样例字节逐位取自 NEVERMORE 局
+/// ms=765 块（31 字节 = 两记录恰好耗尽）与 ms=1344 块的 "dr.x" 形——
+/// 语料缺席环境也能锁住布局，语料在场则双局「恰好耗尽」另证
+#[test]
+fn sync_record_splits_key_and_value() {
+    // 形一：短串三元组 "U","A","__0x0244__" + u32 12（ms=765 块首记录）
+    let mut block = vec![0x6B];
+    block.extend_from_slice(b"\x55\x00\x41\x00__0x0244__\x00\x0c\x00\x00\x00");
+    // 形二："dr.x","Data","Modeimsp" + u32 1（ms=1344 块首记录）
+    block.push(0x6B);
+    block.extend_from_slice(b"dr.x\x00Data\x00Modeimsp\x00\x01\x00\x00\x00");
+    block.push(0x01); // 尾随暂停——切分点错即两败俱伤
+    let acts = parse_actions(&block).expect("同步记录应可切分");
+    assert_eq!(acts.len(), 3);
+    assert_eq!(acts[0].payload.len(), 19, "U(2)+A(2)+__0x0244__(11)+值(4)");
+    assert_eq!(
+        acts[1].payload.len(),
+        23,
+        "dr.x(5)+Data(5)+Modeimsp(9)+值(4)"
+    );
+    // 形一的三个串与值逐段可解（切分口径：串到终止符、值固定 4 字节）
+    let p = acts[0].payload;
+    let (s1, r1) = p.split_at(2);
+    let (s2, r2) = r1.split_at(2);
+    let (s3, r3) = r2.split_at(11);
+    assert_eq!(
+        (s1, s2, s3),
+        (&b"U\0"[..], &b"A\0"[..], &b"__0x0244__\0"[..])
+    );
+    assert_eq!(r3, &[0x0c, 0x00, 0x00, 0x00]);
+    assert_eq!(acts[2].id, 0x01);
+}

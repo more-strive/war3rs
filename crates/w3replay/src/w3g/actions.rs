@@ -15,10 +15,12 @@
 //! 互斥、字段清单自洽，取字段和。真语料整局逐块「恰好耗尽」验证测试
 //! 在场即验（语料缺席环境跳过），撞矛盾即数据说话。
 //!
-//! 变长三类：0x06 SaveGame = cstr；0x16/0x17 = `1 模式/组号 + 2 计数 n +
-//! n×8 对象对`；0x60 场景触发聊天 = `8 + cstr`。走读不变式：动作串必须
-//! **恰好耗尽**命令块自述长——余字节或越界即 [`W3gError::Malformed`]
-//! （布局漂移不硬解，与时间线同纪律）。
+//! 变长四类：0x06 SaveGame = cstr；0x16/0x17 = `1 模式/组号 + 2 计数 n +
+//! n×8 对象对`；0x60 场景触发聊天 = `8 + cstr`；**0x6B gamecache 同步记录
+//! = 3×cstr + 4 字节值**（真 1.26 语料实证定案——双局逐块恰好耗尽铁证；
+//! 社区文档缺席此条，「2 字节长度前缀」说被语料证伪）。走读不变式：
+//! 动作串必须**恰好耗尽**命令块自述长——余字节或越界即
+//! [`W3gError::Malformed`]（布局漂移不硬解，与时间线同纪律）。
 //!
 //! 字段语义（AbilityFlags/ItemID/坐标）解析属喂模拟器的驱动刀；本刀出
 //! 结构：`(id, 载荷切片)` + 整文件时间线 [`walk_actions`]。
@@ -95,6 +97,7 @@ pub fn action_name(id: u8) -> Option<&'static str> {
         0x68 => "小地图信号",
         0x69 => "继续游戏B",
         0x6A => "继续游戏A",
+        0x6B => "同步存储",
         0x75 => "场景未知75",
         _ => return None,
     })
@@ -110,6 +113,22 @@ fn payload_len(id: u8, rest: &[u8]) -> Result<usize, W3gError> {
                 return Err(W3gError::Malformed("动作载荷越出命令块"));
             };
             Ok(8 + cstr_len(tail, "触发聊天串无终止")?)
+        }
+        // gamecache 同步记录（真 1.26 语料实证定案）：3×cstr + 4 字节值——
+        // 语料样例 "U","A","__0x0244__"+u32 / "dr.x","Data","Modeimsp"+u32 /
+        // "dr.x","11","9"+4CC。三元组语义（missionKey/key/存档键）归驱动刀，
+        // 此处锁长度。与 ADR-0009 决策 5 的 SyncStored×5 宿主同步流量对上
+        // （DotA stats 存档同步落录像即此动作，一条动作一条记录、成串出现）。
+        // 假设档：值恒 4 字节、串恒 3 条（类型变体未见于语料）
+        0x6B => {
+            let a = cstr_len(rest, "同步记录串一无终止")?;
+            let b = cstr_len(rest.get(a..).unwrap_or(&[]), "同步记录串二无终止")?;
+            let c = cstr_len(rest.get(a + b..).unwrap_or(&[]), "同步记录串三无终止")?;
+            let n = a + b + c + 4;
+            if rest.len() < n {
+                return Err(W3gError::Malformed("动作载荷越出命令块"));
+            }
+            Ok(n)
         }
         // 改选/编组：1 模式或组号 + 2 计数 + n×8 对象对
         0x16 | 0x17 => {
