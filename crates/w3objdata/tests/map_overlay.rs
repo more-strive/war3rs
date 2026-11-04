@@ -160,3 +160,47 @@ fn dota_slk_overlay_feeds_map_ability_values() {
         "图内 BuffID1=BPSE（3.11c Stun 白名单键）"
     );
 }
+
+#[test]
+fn dota_true_sight_values_from_map_abilitydata() {
+    // 真视链真值锁（118 考古 + 119 接线的数值面）：哨卫 oeye 的
+    // abilList 直挂 Adt1（Detect 被动），Rng1 即真视圈半径——**图内 850**
+    // （基表 1100 = 近战宝石口径；图内表同族 Atru/Adtg/ANtr=900 是原版
+    // 其他 detect 变体）。119 e2e 的合成目录锁 1100 只验机制，真图数值
+    // 在此入锁（兼验图内 AbilityData 的 boustrophedon 行——偶数行
+    // X75→X1 倒序写格——的解析）。尘 AItb 同刀：图内把基表 Area 1000/
+    // Dur 20 调成 1050/12、buff Bdet。宝石不走数据面（图内 ItemData 无
+    // gemt、无物品挂 Adt1——纯脚本 dummy cast A2WJ），A2WJ 行存在性
+    // 锁住脚本链地基。
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+
+    let adt1 = catalog.abilities.get(b"Adt1").expect("Adt1 Detect 被动");
+    assert_eq!(
+        adt1.cast_range(1),
+        Some(850.0),
+        "图内 Rng1=850（哨卫真视圈；基表 1100）"
+    );
+
+    let aitb = catalog.abilities.get(b"AItb").expect("AItb 显影尘");
+    assert_eq!(aitb.area(1), Some(1050.0), "图内 Area1=1050（基表 1000）");
+    assert_eq!(
+        aitb.buff_duration(1, false),
+        Some(12.0),
+        "图内 Dur1=12（基表 20）"
+    );
+    assert_eq!(
+        aitb.buff_ids(1).first().copied(),
+        Some(*b"Bdet"),
+        "BuffID1=Bdet（引擎「已显形」标记，DotA 脚本层双向管理）"
+    );
+
+    assert!(
+        catalog.abilities.contains_key(b"A2WJ"),
+        "A2WJ（Aspb 壳）在图内表——宝石 dummy cast 载体"
+    );
+}
