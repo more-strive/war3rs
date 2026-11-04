@@ -70,6 +70,14 @@ impl<'a> ScriptedGame<'a> {
             )
         });
         self.vm.set_item_catalog(entries);
+        // 补货表（3.4 商店库存消费）：istr（stockRegen 秒）——95 刀数据
+        // 三件的首个消费闭环（AddItemToStock 条目 cur<max 时按此计时 +1）
+        let restock = catalog
+            .items
+            .iter()
+            .filter_map(|(id, d)| d.stock_regen.map(|s| (u32::from_be_bytes(*id) as i32, s)))
+            .collect::<Vec<_>>();
+        self.vm.set_stock_restock(restock);
         self
     }
 
@@ -154,6 +162,9 @@ impl<'a> ScriptedGame<'a> {
     /// 原样上抛（同 advance_clock 契约）
     pub fn step(&mut self) -> Result<(), w3jassvm::ExecError> {
         self.vm.advance_clock(TICK_SECONDS)?;
+        // 商店库存补货拍（3.4）：与触发器无交互的引擎内部态，紧跟时钟
+        // 推进（istr 秒 × 20 tick/件，见 cosmetic::tick_stock）
+        self.vm.tick_stock();
         let deaths = self
             .vm
             .with_sim_backend(|b| b.advance_with_deaths())

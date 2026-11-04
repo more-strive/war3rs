@@ -25,7 +25,7 @@
 //! DisplayTextToPlayer、AddItemToStock 族六变体、SetUnitScale/
 //! SetUnitTimeScale/SetUnitVertexColor/SetUnitLookAt 邻居表现族。
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use crate::value::{Handle, Value};
@@ -75,8 +75,17 @@ pub(crate) struct CosmeticTable {
     /// 单位 → playercolor 柄（同码同柄 memo 下等价比较成立）
     pub(crate) colors: HashMap<Handle, Handle>,
     pub(crate) invulnerable: HashMap<Handle, bool>,
-    /// 商店单位 → (unitId 4CC → (currentStock, stockMax))
-    pub(crate) stock: HashMap<Handle, HashMap<i32, (i32, i32)>>,
+    /// 商店库存·物品表（商店单位 → itemId 4CC → 条目）。BTreeMap：
+    /// 补货拍是 VM 内首个**时间推进型**记账态——条目级独立递增结果与
+    /// 遍历序无关，仍取确定序遍历（§5.5 纪律的记账域延伸）
+    pub(crate) stock_items: BTreeMap<Handle, BTreeMap<i32, StockEntry>>,
+    /// 商店库存·单位表（92 刀面原样迁入；**不补货**——UnitData 无库存
+    /// 字段[ustr 是力量基值 4CC 撞名]，DotA Remove→Add 惯用法 = 脚本
+    /// 自管刷新实证）
+    pub(crate) stock_units: BTreeMap<Handle, BTreeMap<i32, StockEntry>>,
+    /// 物品补货表（itemId → 补货秒；宿主 `set_stock_restock` 注入——
+    /// 桥从 ItemData.stock_regen[istr] 组装，初始化参数不进 tick 哈希）
+    pub(crate) stock_restock: BTreeMap<i32, u32>,
     pub(crate) timed_texts: Vec<TimedText>,
     /// fgamestate 码 → 值（Set 写 / Get 对偶读回，未设 0.0）
     pub(crate) float_states: HashMap<i32, f32>,
@@ -87,19 +96,65 @@ pub(crate) struct CosmeticTable {
     rarity: Memo,
 }
 
+/// 一条商店库存（3.4 商店库存消费）：cur/max 由 Add 调用实参直写
+/// （引擎语义：native 覆盖引擎配置）；restock = 剩余补货 tick
+/// （None = 计时未启动——补货拍查表启动，注入序无关）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct StockEntry {
+    pub cur: i32,
+    pub max: i32,
+    pub restock: Option<u32>,
+}
+
 impl CosmeticTable {
     pub(crate) fn new() -> Self {
         Self {
             animations: HashMap::new(),
             colors: HashMap::new(),
             invulnerable: HashMap::new(),
-            stock: HashMap::new(),
+            stock_items: BTreeMap::new(),
+            stock_units: BTreeMap::new(),
+            stock_restock: BTreeMap::new(),
             timed_texts: Vec::new(),
             float_states: HashMap::new(),
             int_states: HashMap::new(),
             fgstate: Memo::default(),
             igstate: Memo::default(),
             rarity: Memo::default(),
+        }
+    }
+
+    /// 补货拍（3.4 商店库存消费，宿主每泵一调）：物品表条目 cur < max
+    /// 时查补货表计时——None 则按表值启动（注入序无关）、Some 则递减，
+    /// 归零 cur+1（不超 max）并重置。条目级独立递增，BTreeMap 序遍历
+    /// 只是纪律性的（结果与序无关）。**单位表不走本拍**（脚本自管实证，
+    /// 见字段注释）；无补货表条目（istr 缺席）不涨——诚实语义
+    pub(crate) fn tick_stock(&mut self) {
+        let ticks_per_sec = 20u32;
+        for items in self.stock_items.values_mut() {
+            for (id, e) in items.iter_mut() {
+                if e.cur >= e.max {
+                    continue; // 满架不计时（isst 首发延迟语义归买路径，记档）
+                }
+                let Some(regen) = self.stock_restock.get(id).copied().filter(|s| *s > 0) else {
+                    continue; // 无补货数据（istr 缺席/0）不涨
+                };
+                let total = regen.saturating_mul(ticks_per_sec);
+                match e.restock {
+                    // 启动拍即按 total-1 起算：+1 恰落在第 total 拍
+                    //（启动拍本身不流逝时间——引擎「下一整周期到货」语义）
+                    None => e.restock = Some(total.saturating_sub(1)),
+                    Some(0) => e.restock = Some(total.saturating_sub(1)), // 防御归零态
+                    Some(rem) => {
+                        if rem <= 1 {
+                            e.cur += 1;
+                            e.restock = Some(total.saturating_sub(1));
+                        } else {
+                            e.restock = Some(rem - 1);
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -198,21 +253,37 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
-        // —— 商店库存（DotA 惯用法：全清循环 + Add 直写；无读回 native，
-        //    引擎 UI 侧消费——3.9 客户端壳接显示时的契约锁）
-        "AddUnitToStock" => {
+        // —— 商店库存（3.4 商店库存消费）：四变体双表直写（Add 实参
+        //    cur/max 覆盖——引擎语义 native 优先；restock 计时留给补货拍
+        //    查表启动，注入序无关）。无读回 native，宿主观测走
+        //    Interp::stock_level（slot_ledger 先例）；消费方 = 未来买路径
+        //    （BuyItem 归协议线）与 3.9 客户端壳显示
+        "AddItemToStock" | "AddUnitToStock" => {
             if let Some(u) = handle(0) {
-                it.cosmetic
-                    .stock
-                    .entry(u)
-                    .or_default()
-                    .insert(int(1), (int(2), int(3)));
+                let table = if name == "AddItemToStock" {
+                    &mut it.cosmetic.stock_items
+                } else {
+                    &mut it.cosmetic.stock_units
+                };
+                table.entry(u).or_default().insert(
+                    int(1),
+                    StockEntry {
+                        cur: int(2),
+                        max: int(3),
+                        restock: None,
+                    },
+                );
             }
             r(Value::Null)
         }
-        "RemoveUnitFromStock" => {
+        "RemoveItemFromStock" | "RemoveUnitFromStock" => {
             if let Some(u) = handle(0) {
-                it.cosmetic.stock.entry(u).or_default().remove(&int(1));
+                let table = if name == "RemoveItemFromStock" {
+                    &mut it.cosmetic.stock_items
+                } else {
+                    &mut it.cosmetic.stock_units
+                };
+                table.entry(u).or_default().remove(&int(1));
             }
             r(Value::Null)
         }

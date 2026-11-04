@@ -477,6 +477,36 @@ impl<'a> Interp<'a> {
         self.item.set_catalog(entries);
     }
 
+    /// 物品补货表注入（3.4 商店库存消费）：itemId → 补货秒（桥从
+    /// ItemData.stock_regen[istr] 组装）。初始化参数族——不进 tick 哈希
+    /// （ADR-0009）；应与 item_catalog 同期（config/main 前）调
+    pub fn set_stock_restock(&mut self, entries: impl IntoIterator<Item = (i32, u32)>) {
+        self.cosmetic.stock_restock = entries.into_iter().collect();
+    }
+
+    /// 库存补货拍（宿主每泵一调，桥 ScriptedGame::step 已挂）：物品表
+    /// cur<max 条目按补货表计时 +1；单位表不补（脚本自管实证）
+    pub fn tick_stock(&mut self) {
+        self.cosmetic.tick_stock();
+    }
+
+    /// 库存读回（宿主观测面，slot_ledger 先例）：物品/单位两张表按序查。
+    /// 无条目 = None（未上架）
+    pub fn stock_level(&self, unit: Handle, id: i32) -> Option<i32> {
+        let entry = self
+            .cosmetic
+            .stock_items
+            .get(&unit)
+            .and_then(|m| m.get(&id))
+            .or_else(|| {
+                self.cosmetic
+                    .stock_units
+                    .get(&unit)
+                    .and_then(|m| m.get(&id))
+            })?;
+        Some(entry.cur)
+    }
+
     pub fn global(&self, name: &str) -> Option<&Value> {
         self.globals.get(name)
     }

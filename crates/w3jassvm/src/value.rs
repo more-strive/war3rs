@@ -17,8 +17,9 @@ pub enum Value {
 }
 
 /// handle id。0 保留（引擎 null 句柄即 0）；玩家柄从 `PLAYER_BASE` 起。
-/// Hash 给 hashtable 域做表键（只按键读写，永不迭代）
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// Hash 给 hashtable 域做表键（只按键读写，永不迭代）；Ord 给商店库存
+/// 域的 BTreeMap（补货拍 = 时间推进型记账态，取确定序遍历）
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Handle(pub u32);
 
 impl Value {

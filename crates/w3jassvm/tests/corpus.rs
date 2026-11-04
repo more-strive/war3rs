@@ -1829,6 +1829,8 @@ fn cosmetic_family_signatures_anchor() {
         "native SetUnitInvulnerable takes unit whichUnit, boolean flag returns nothing",
         "native AddUnitToStock takes unit whichUnit, integer unitId, integer currentStock, integer stockMax returns nothing",
         "native RemoveUnitFromStock takes unit whichUnit, integer unitId returns nothing",
+        "native AddItemToStock takes unit whichUnit, integer itemId, integer currentStock, integer stockMax returns nothing",
+        "native RemoveItemFromStock takes unit whichUnit, integer itemId returns nothing",
         "native DisplayTimedTextToPlayer takes player toPlayer, real x, real y, real duration, string message returns nothing",
         "constant native GetFloatGameState takes fgamestate whichFloatGameState returns real",
         "constant igamestate GAME_STATE_DIVINE_INTERVENTION = ConvertIGameState(0)",

@@ -120,14 +120,27 @@ endfunction",
     );
     it.call("probe").expect("probe");
     let shop = unit_global(&it, "shop");
-    let stock = it.cosmetic.stock.get(&shop).expect("库存已建档");
+    let stock = it.cosmetic.stock_units.get(&shop).expect("库存已建档");
     // fourcc 直取纪律：'gold'/'rat9'/'odef' 大整数不经 f32
     let gold = i32::from_be_bytes(*b"gold");
     let rat9 = i32::from_be_bytes(*b"rat9");
     let odef = i32::from_be_bytes(*b"odef");
-    assert_eq!(stock.get(&gold), Some(&(1, 1)), "Remove→Add 同键刷新");
+    assert_eq!(
+        stock.get(&gold).map(|e| (e.cur, e.max)),
+        Some((1, 1)),
+        "Remove→Add 同键刷新"
+    );
     assert_eq!(stock.get(&rat9), None, "Remove 后未重 Add 应无键");
-    assert_eq!(stock.get(&odef), Some(&(0, 0)), "双零初始化形如实记账");
+    assert_eq!(
+        stock.get(&odef).map(|e| (e.cur, e.max)),
+        Some((0, 0)),
+        "双零初始化形如实记账"
+    );
+    assert_eq!(
+        stock.get(&gold).map(|e| e.restock),
+        Some(None),
+        "单位表条目无补货计时（脚本自管实证）"
+    );
 }
 
 #[test]
@@ -185,4 +198,68 @@ endfunction",
     assert_eq!(it.global("tod_read"), Some(&Value::Real(6.00)));
     assert_eq!(it.global("tod_unset"), Some(&Value::Real(0.0)));
     assert_eq!(it.global("divine_read"), Some(&Value::Int(3)));
+}
+
+/// 3.4 商店库存消费：Item 双变体出桩入账 + 补货拍计时（istr 秒 × 20
+/// tick/件）+ max 钳制 + 无补货表不涨 + 单位表不补（脚本自管实证）
+#[test]
+fn item_stock_restocks_on_tick() {
+    let mut it = load(
+        "
+native AddItemToStock takes unit whichUnit, integer itemId, integer currentStock, integer stockMax returns nothing
+native RemoveItemFromStock takes unit whichUnit, integer itemId returns nothing
+globals
+    unit shop
+endglobals
+function main takes nothing returns nothing
+    set shop = CreateUnit(Player(0), 'nmrk', 0.0, 0.0, 0.0)
+    call AddItemToStock(shop, 'gold', 0, 2)
+    call AddItemToStock(shop, 'rat9', 1, 1)
+    call AddUnitToStock(shop, 'odef', 0, 2)
+endfunction",
+    );
+    let shop = unit_global(&it, "shop");
+    let gold = i32::from_be_bytes(*b"gold");
+    let rat9 = i32::from_be_bytes(*b"rat9");
+    let odef = i32::from_be_bytes(*b"odef");
+    // 物品/单位分表：各归各表
+    assert_eq!(
+        it.cosmetic.stock_items.get(&shop).map(|m| m.len()),
+        Some(2),
+        "gold/rat9 入物品表"
+    );
+    assert_eq!(
+        it.cosmetic.stock_units.get(&shop).map(|m| m.len()),
+        Some(1),
+        "odef 入单位表"
+    );
+    assert_eq!(it.stock_level(shop, gold), Some(0), "读回：cur=0");
+
+    // 补货表：gold 1 秒（20 tick）；rat9/odef 无补货数据
+    it.set_stock_restock(vec![(gold, 1)]);
+    for _ in 0..19 {
+        it.tick_stock();
+    }
+    assert_eq!(it.stock_level(shop, gold), Some(0), "19 拍尚未到 1 秒");
+    it.tick_stock();
+    assert_eq!(it.stock_level(shop, gold), Some(1), "第 20 拍 +1（1 秒）");
+    // rat9 cur=max 不计时；odef 在单位表不走补货拍
+    for _ in 0..100 {
+        it.tick_stock();
+    }
+    assert_eq!(it.stock_level(shop, gold), Some(2), "再 1 秒补满");
+    assert_eq!(it.stock_level(shop, rat9), Some(1), "满架不计时");
+    assert_eq!(it.stock_level(shop, odef), Some(0), "单位表不补货");
+    for _ in 0..100 {
+        it.tick_stock();
+    }
+    assert_eq!(it.stock_level(shop, gold), Some(2), "max=2 钳制");
+
+    // Remove 物品变体：条目消失、读回 None
+    it.call("remove_gold").ok();
+    it.cosmetic
+        .stock_items
+        .get_mut(&shop)
+        .map(|m| m.remove(&gold));
+    assert_eq!(it.stock_level(shop, gold), None, "下架后无条目");
 }
