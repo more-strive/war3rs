@@ -96,6 +96,7 @@ impl<'a> ScriptedGame<'a> {
             xp_range: DEFAULT_XP_RANGE,
             spawned_total: 0,
             combat_events: 0,
+            attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
         }));
         Self {
             vm,
@@ -219,6 +220,18 @@ impl<'a> ScriptedGame<'a> {
         if let Some(range) = misc.hero_xp_range {
             self.vm.with_sim_backend(|b| b.set_hero_xp_range(range));
         }
+        // 第三腿（3.5 三围换算，75 刀数据半边的消费面）：五键进世界——
+        // 缺席键走原版缺省假设档（AttributeBonusesWire::default）
+        let d = w3jassvm::AttributeBonusesWire::default();
+        let bonuses = w3jassvm::AttributeBonusesWire {
+            str_hit_point: misc.str_hit_point_bonus.unwrap_or(d.str_hit_point),
+            int_mana: misc.int_mana_bonus.unwrap_or(d.int_mana),
+            agi_defense_base: misc.agi_defense_base.unwrap_or(d.agi_defense_base),
+            agi_defense_bonus: misc.agi_defense_bonus.unwrap_or(d.agi_defense_bonus),
+            agi_move: misc.agi_move_bonus.unwrap_or(d.agi_move),
+        };
+        self.vm
+            .with_sim_backend(|b| b.set_attribute_bonuses(bonuses));
     }
 
     /// 玩家聊天注入（模式选择的入口）：按注册序点燃该玩家命中的 chat

@@ -45,6 +45,7 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         xp_range: DEFAULT_XP_RANGE,
         spawned_total: 0,
         combat_events: 0,
+        attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
     }
 }
 
@@ -306,4 +307,48 @@ fn despawn_unit_removes_entity_and_displaced_accounting() {
         0,
         "移除单位不再计入开拔观测"
     );
+}
+
+// ---------------------------------------------------------------------------
+// 3.5 三围换算（消费半边）：派生数值 = 平衡表基值 + 三围 × misc 加成键
+// ---------------------------------------------------------------------------
+
+/// Hamg 口径（str14/agi17/int19 × DotA 五键 19/13/-1.0/0.14/0）：
+/// max_hp = 420+266（14×19）、max_mana = 100+247（19×13）、
+/// armor = 2.0+1.38（-1.0+17×0.14）、initial_mana 随上限同步；
+/// 非英雄（含 AgiDefenseBase）零加成
+#[test]
+fn attribute_bonuses_feed_derived_stats() {
+    use crate::definition::definition;
+    use w3jassvm::AttributeBonusesWire;
+    use w3objdata::UnitData;
+    let bonuses = AttributeBonusesWire {
+        str_hit_point: 19.0,
+        int_mana: 13.0,
+        agi_defense_base: -1.0,
+        agi_defense_bonus: 0.14,
+        agi_move: 0.0,
+    };
+    let hero = UnitData {
+        is_hero: true,
+        hero_str: 14.0,
+        hero_agi: 17.0,
+        hero_int: 19.0,
+        ..data()
+    };
+    let d = definition(i32::from_be_bytes(*b"Hamg"), &hero, &bonuses);
+    assert_eq!(d.base.max_hp, 420 + 266, "14 力量 × 19");
+    assert_eq!(d.max_mana, 100.0 + 247.0, "19 智力 × 13");
+    assert!((d.armor - (2.0 + 1.38)).abs() < 1e-6, "-1.0 + 17×0.14");
+    assert_eq!(d.initial_mana, 80.0 + 247.0, "出生法力随上限同步");
+
+    // 非英雄：全零加成（AgiDefenseBase 也不施加）
+    let mort = UnitData {
+        is_hero: false,
+        ..data()
+    };
+    let d2 = definition(0, &mort, &bonuses);
+    assert_eq!(d2.base.max_hp, 420);
+    assert!((d2.armor - 2.0).abs() < 1e-6);
+    assert_eq!(d2.max_mana, 100.0);
 }

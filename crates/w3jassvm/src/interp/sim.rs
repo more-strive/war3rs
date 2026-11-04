@@ -113,6 +113,36 @@ pub struct WorldBuffEvent {
     pub gained: bool,
 }
 
+/// 三围加成键的线上形（3.5 三围换算，75 刀数据半边的消费面）：桥从
+/// MiscData 五键组装注入；`Default` = 原版缺省**假设档**（引擎底表
+/// Units\Misc.txt 本机 MPQ 缺席，社区口径「每敏捷 0.3 护甲」）——
+/// DotA 覆盖层实测值优先（19/13/-1.0/0.14/0）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttributeBonusesWire {
+    /// StrHitPointBonus：每点力量加 HP
+    pub str_hit_point: f32,
+    /// IntManaBonus：每点智力加 MP
+    pub int_mana: f32,
+    /// AgiDefenseBase：敏捷护甲底（DotA=-1.0）
+    pub agi_defense_base: f32,
+    /// AgiDefenseBonus：每点敏捷加护甲（原版假设 0.3）
+    pub agi_defense_bonus: f32,
+    /// AgiMoveBonus：每点敏捷加移速（DotA=0.0 即关）
+    pub agi_move: f32,
+}
+
+impl Default for AttributeBonusesWire {
+    fn default() -> Self {
+        Self {
+            str_hit_point: 25.0,
+            int_mana: 15.0,
+            agi_defense_base: 0.0,
+            agi_defense_bonus: 0.3,
+            agi_move: 0.0,
+        }
+    }
+}
+
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
 /// 寻格网格的中性跨界形态（桥 → SimBackend；w3map 不进 VM 依赖图）
@@ -262,6 +292,9 @@ pub trait SimBackend {
     fn buff_events(&mut self) -> Vec<WorldBuffEvent> {
         Vec::new()
     }
+    /// 注入三围加成键（3.5 三围换算，75 刀数据半边的消费面）。
+    /// 默认空转 = 该后端无三围换算概念，缺席链路不破坏
+    fn set_attribute_bonuses(&mut self, _bonuses: AttributeBonusesWire) {}
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。

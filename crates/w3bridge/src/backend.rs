@@ -12,7 +12,7 @@ use w3jassvm::{
 use w3objdata::UnitCatalog;
 use w3sim::{AttackProfile, Order, World};
 
-use crate::definition::definition;
+use crate::definition::{attribute_derived, definition};
 use crate::{PROJECTILE_SPEED_PER_TICK, TICK_SECONDS};
 
 pub(crate) mod xp;
@@ -61,15 +61,21 @@ pub(crate) struct WorldBackend {
     pub(crate) spawned_total: u64,
     /// 累计交战事件数（观测：Damage/Died 计数）
     pub(crate) combat_events: u64,
+    /// 三围加成键（3.5 换算）：MiscData 五键经 apply_misc 注入；默认 =
+    /// 原版缺省假设档（见 [`w3jassvm::AttributeBonusesWire::default`]）
+    pub(crate) attr_bonuses: w3jassvm::AttributeBonusesWire,
 }
 
 impl SimBackend for WorldBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
         let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
             Some(data) => {
-                let id = self
-                    .world
-                    .spawn_defined_script(owner, x, y, definition(typeid, data));
+                let id = self.world.spawn_defined_script(
+                    owner,
+                    x,
+                    y,
+                    definition(typeid, data, &self.attr_bonuses),
+                );
                 // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
                 // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度
                 let ap_micros = (f64::from(data.attack_point) * 1_000_000.0 + 0.5) as u64;
@@ -117,10 +123,13 @@ impl SimBackend for WorldBackend {
 
     fn unit_initial_state(&mut self, typeid: i32) -> Option<UnitInitialState> {
         let data = self.units.units.get(&typeid.to_be_bytes())?;
+        // 三围换算同点（与世界侧 definition 同式，防两侧漂移）：
+        // MAX_LIFE/MAX_MANA 的 VM 读数包含加成
+        let (hp_bonus, mp_bonus, _, _) = attribute_derived(data, &self.attr_bonuses);
         Some(UnitInitialState {
-            max_life: data.max_life.round() as u32 as f32,
-            max_mana: data.max_mana,
-            initial_mana: data.initial_mana,
+            max_life: data.max_life.round() + hp_bonus as f32,
+            max_mana: data.max_mana + mp_bonus as f32,
+            initial_mana: data.initial_mana.min(data.max_mana) + mp_bonus as f32,
             class: UnitClassification {
                 is_hero: data.is_hero,
                 is_building: data.is_building,
@@ -471,6 +480,10 @@ impl SimBackend for WorldBackend {
                 gained: e.gained,
             })
             .collect()
+    }
+
+    fn set_attribute_bonuses(&mut self, bonuses: w3jassvm::AttributeBonusesWire) {
+        self.attr_bonuses = bonuses;
     }
 }
 

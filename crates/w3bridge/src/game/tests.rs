@@ -427,3 +427,68 @@ endfunction
         "过期后再命中重新翻真（重施加 + 回灌双向闭环）"
     );
 }
+
+/// 3.5 三围换算 e2e：apply_misc 五键注入 → 英雄出生后 VM 的
+/// MAX_LIFE/MAX_MANA 读数含加成（unit_initial_state 同点换算）；
+/// 世界侧 definition 换算由 backend 单测锁（attribute_bonuses_feed_derived_stats）
+#[test]
+fn attribute_bonuses_reach_vm_through_apply_misc() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertUnitState takes integer i returns unitstate
+native GetUnitState takes unit u, unitstate s returns real
+globals
+real maxhp = 0.0
+real maxmana = 0.0
+endglobals
+function main takes nothing returns nothing
+local unit u = CreateUnit(Player(0), 'Hamg', 128.0, 128.0, 0.0)
+set maxhp = GetUnitState(u, ConvertUnitState(1))
+set maxmana = GetUnitState(u, ConvertUnitState(3))
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"Hamg",
+        UnitData {
+            is_hero: true,
+            hero_str: 14.0,
+            hero_agi: 17.0,
+            hero_int: 19.0,
+            ..data()
+        },
+    );
+    let backend = backend_with_unit(b"hfoo", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    // DotA 6.83d 覆盖层五键（75 刀语料实测）
+    let misc = w3objdata::MiscData {
+        str_hit_point_bonus: Some(19.0),
+        int_mana_bonus: Some(13.0),
+        agi_defense_base: Some(-1.0),
+        agi_defense_bonus: Some(0.14),
+        agi_move_bonus: Some(0.0),
+        ..Default::default()
+    };
+    let _ = backend;
+    game.apply_misc(&misc);
+    game.call("main").unwrap();
+    let real = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Real(v)) => *v,
+        g => panic!("{n} 应为实数：{g:?}"),
+    };
+    assert_eq!(real("maxhp"), 420.0 + 266.0, "VM MAX_LIFE 含 14×19");
+    assert_eq!(real("maxmana"), 100.0 + 247.0, "VM MAX_MANA 含 19×13");
+}
