@@ -4236,6 +4236,7 @@ dependencies = [
  "w3mpq",
  "w3proto",
  "w3replay",
+ "w3server",
 ]
 
 [[package]]

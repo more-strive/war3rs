@@ -189,11 +189,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 // heroes 缺省 true（89 刀「--heroes 缺省化」收口）：进场链 +
                 // AI 开拔是整局的发动机——没有它没人拆古树、永不终局
                 // （观察式 serve 也应看到英雄推进，无需旗）
-                Box::new(move || match w3cli::serve::scripted_match_opts(&m, &game_dir, true) {
-                    Ok(Some((m, _info))) => m,
-                    Ok(None) => panic!("地图不存在：{}", m.display()),
-                    Err(e) => panic!("脚本对局组装失败：{e}"),
-                }) as Box<dyn FnOnce() -> w3server::Match + Send>
+                Box::new(
+                    move || match w3cli::serve::scripted_match_opts(&m, &game_dir, true) {
+                        Ok(Some((m, _info))) => m,
+                        Ok(None) => panic!("地图不存在：{}", m.display()),
+                        Err(e) => panic!("脚本对局组装失败：{e}"),
+                    },
+                ) as Box<dyn FnOnce() -> w3server::Match + Send>
             });
             w3net::run_blocking_with_sim(&addr, replay_dir, spectate_delay, tick_ms, burst, make)
                 .map_err(Into::into)

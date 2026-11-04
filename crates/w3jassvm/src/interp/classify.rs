@@ -207,6 +207,7 @@ native IsUnitIllusion takes unit whichUnit returns boolean
                 initial_mana: 0.0,
                 class: class_of(typeid),
                 hero: None,
+                native_abilities: Vec::new(),
             })
         }
     }
