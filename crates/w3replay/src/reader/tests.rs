@@ -56,3 +56,13 @@ fn oversized_file_is_refused_without_reading() {
     };
     assert!(err.to_string().contains("拒绝"));
 }
+
+/// 脚本局（serve --map 真图局）录像的往返：Setup 标记必须原样存活——
+/// 它决定重放走哪条驱动器（内置 new_world 还是宿主组装链）
+#[test]
+fn scripted_setup_survives_roundtrip() {
+    let mut r = scripted_match(40, 20);
+    r.setup = crate::model::Setup::ScriptedDota;
+    let back = Replay::decode(&encode_to_vec(&r)).unwrap();
+    assert_eq!(back.setup, crate::model::Setup::ScriptedDota);
+}

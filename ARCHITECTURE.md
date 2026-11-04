@@ -349,6 +349,12 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
   - **回放即断言**：在全新世界上按原 tick 重放命令，逐检查点比哈希，**第一个不符的 tick
     直接报出来**（`ReplayError::Diverged{tick, expected, actual}`）。这让任何 bug 都变成
     "一条可复现的录像 + 一个 tick 号"，也是后续平衡性调参与回归的唯一可信依据。
+  - **初始化方式两族**（Setup tag）：内置形态（3v3/5v5）由 w3replay 自足造世界；
+    **脚本局**（`ScriptedDota`，serve --map 真图局，九十九刀）的录像头如实标记，
+    世界由**宿主组装链**重建（w3cli `replay --map --game`：装载 + config/main +
+    英雄进场泵与实况同代码路径，命令经 `Match::submit_seq` 走同一道受理闸，
+    tick 基准 = 组装锚而非 0）——w3replay 对该形态直接拒收并给出指引，
+    不误造内置世界（真图局曾按 per_team 误标 5v5，起点哈希必炸）。
   - **半份录像不许落盘**：没有 `End` 记录（对局未结束）或记录被上限截断时拒绝导出——
     半份录像比没有录像更危险，它会被当成完整对局去复现。
   - **哈希覆盖面**：`World::hash` 必须包含**待执行意图**（`goal`/`attack`）。只比位置与

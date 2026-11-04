@@ -124,6 +124,10 @@ pub struct Match {
     game_over_sent: bool,
     /// 每队人数（3v3=3 / 5v5=5）——录像 Setup 选装的依据（组局刀）
     per_team: u8,
+    /// 脚本宿主局（`new_scripted`，serve --map）：世界由组装链重建而非
+    /// 内置 arena 造出——录像 Setup 据此导出 `ScriptedDota`（重放器需要
+    /// 宿主装载链才能重建世界，见 w3replay::Setup）
+    scripted: bool,
     /// 观战延迟窗（tick；0 = 直播——观察位与玩家同帧）。见 [`Match::with_spectator_delay`]
     spectator_delay: Tick,
     /// 观察位共享流的延迟缓冲：(tick, 全量视图, 事件)。窗口长度 = 延迟值；
@@ -198,6 +202,7 @@ impl Match {
             apply_error_total: 0,
             game_over_sent: false,
             per_team: per_team as u8,
+            scripted: false,
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
         };
@@ -241,6 +246,7 @@ impl Match {
             world,
             pump,
             per_team,
+            scripted: true,
             slots,
             observers: BTreeSet::new(),
             outbox,

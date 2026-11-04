@@ -9,7 +9,7 @@ impl Replay {
     ///
     /// 成功 = 终局哈希与录像一致；失败 = 精确指出第一个对不上的 tick。
     pub fn play(&self) -> Result<Playback, ReplayError> {
-        let mut world = self.setup.new_world();
+        let mut world = self.setup.new_world()?;
         if world.hash() != self.start_hash {
             return Err(ReplayError::StartHashMismatch {
                 expected: self.start_hash,

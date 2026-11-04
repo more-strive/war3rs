@@ -105,3 +105,26 @@ fn checkpoints_can_be_disabled() {
     }
     assert!(m.checkpoints.is_empty(), "关掉后不再累积检查点");
 }
+
+/// 脚本宿主局（serve --map）的录像必须如实导出 `ScriptedDota`——
+/// 此前按 per_team>=5 误标 SingleLane5v5，重放器会造内置 arena 世界、
+/// 在起点哈希上给出误导性报错（真图世界根本不是那个形状）
+#[test]
+fn scripted_match_exports_scripted_setup() {
+    let world = std::sync::Arc::new(std::sync::Mutex::new(w3sim::World::new_single_lane_5v5()));
+    let mut m = Match::new_scripted(world, Box::new(SyntheticPump));
+    let t = m.world().tick;
+    let h = m.world().hash();
+    m.recorded_end = Some((t, Some(0), h)); // 伪造终局让 replay_doc 肯导出
+    let doc = m.replay_doc().expect("脚本局也应能导出录像");
+    assert_eq!(doc.setup, w3replay::Setup::ScriptedDota);
+    // 内置形态不受影响：同 per_team 的 5v5 仍标 SingleLane5v5
+    let mut lane = Match::new_5v5();
+    let t = lane.world().tick;
+    let h = lane.world().hash();
+    lane.recorded_end = Some((t, Some(0), h));
+    assert_eq!(
+        lane.replay_doc().unwrap().setup,
+        w3replay::Setup::SingleLane5v5
+    );
+}

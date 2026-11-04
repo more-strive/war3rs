@@ -37,10 +37,17 @@ pub enum Command {
         #[arg(long, default_value_t = w3server::HASH_CHECKPOINT_EVERY)]
         checkpoint_every: u32,
     },
-    /// 校验录像：在全新世界上重放，逐检查点比对哈希（分叉即非零退出）
+    /// 校验录像：在全新世界上重放，逐检查点比对哈希（分叉即非零退出）。
+    /// 脚本局录像（serve --map 落盘）另需 --map/--game 重建世界
     Replay {
         /// 录像文件（.w3r）
         file: PathBuf,
+        /// 地图路径（脚本局重放：组装链重建世界）
+        #[arg(long)]
+        map: Option<PathBuf>,
+        /// 游戏安装目录（脚本局重放：引擎脚本/对象数据）
+        #[arg(long)]
+        game: Option<PathBuf>,
     },
     /// desync 对拍：两份录像逐记录比对，把"何时开始不一样"钉到 tick 与命令
     /// （逐条一致 = 零退出；不可比/分叉 = 非零退出，可当门禁用）
@@ -346,6 +353,9 @@ pub enum MdxCmd {
         /// 关掉 billboard（面片不再转向镜头，排查"朝向"用）
         #[arg(long)]
         no_billboard: bool,
+        /// 关掉特效（R5：粒子/飘带不画，对照用）
+        #[arg(long)]
+        no_fx: bool,
         /// 播放哪个动画序列（如 Stand / Walk / Attack；不给就是绑定姿势）
         #[arg(long)]
         sequence: Option<String>,

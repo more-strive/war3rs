@@ -36,7 +36,7 @@
 | ② w3sim 模拟线 | 3.2 战斗 v1、3.6 减免/PRD（排 3.2 后）、3.7 寻路挤压、3.8 迷雾 | `crates/w3sim/` | 与轨道①几乎零重叠；**与⑦共享命令/施法管线，互斥协调** |
 | ③ 客户端壳线 | 3.9 w3game 组装（render+input+net 客户端） | `w3render/`、`w3net/`、新 crate、根 `Cargo.toml`(+1 行)、`w3cli/` | 完全独立，随时可开工 |
 | ④ 对象数据线 | UnitWeapons 接线（classify 的 ATTACKS_*/MELEE/RANGED 定案等它）、AbilityData 消费面（喂 3.3/3.6）、Profile/Misc TXT 余量 | `w3objdata/`（新文件为主，lib.rs 缝） | 供数给②⑦；自身独立 |
-| ⑤ 文档/决策线 | 2.2 残余：原版 PRNG 逆向 ADR（下一号 0007）、ARCHITECTURE §9 待决策 #3（AST vs 字节码，性能数据已可定）、ROADMAP 状态列 | `docs/adr/`、`docs/*.md` | 零代码冲突，随时可开工 |
+| ⑤ 文档/决策线 | 文档同步杂务：ROADMAP 状态列回写、ARCHITECTURE 随刀同步（先例第五十三刀）、ADR 随实现刀立项（下一号 0011；0007 PRNG / 0008 AST 已闭，原 §9 #3 随 0008 落定） | `docs/adr/`、`docs/*.md` | 零代码冲突；⚠ ROADMAP 在铁律 4 缝清单、ARCHITECTURE/PARALLEL 实为共享板——动手前 `git diff` 错峰 |
 | ⑥ 基建线 | fuzz（w3formats/w3mpq/w3proto 解析器）、§4.1 体量门禁、clippy、泄漏测试保绿 | 解析器 crate、`fuzz/` | 与 VM/模拟主线不相交 |
 | ⑦ 跨层宽刀区 | 2.3 命令族（VM+桥+sim 三层）、3.3 技能管线、3.4 物品/背包、3.5 英雄循环（依赖 2.4）、2.6 若走 server 协同 | 跨 `w3jassvm`+`w3bridge`+`w3sim`（+`w3server`） | **独占多轨道文件面：认领时占用表须基本空旷，且与②错峰** |
 | ⑧ 美术/3D 渲染线 | MDX 解析 + 3D 地形/模型/骨骼动画（[ART3D.md](ART3D.md)）；R0–R2 零协议依赖，R3 起等 §5 三处契约 | 新 `crates/w3assets/`、`w3render/src/{model,scene/model}/`、`w3cli/src/{mdx,blp}.rs`、根 `Cargo.toml`(+1 行) | 与①④几乎无关；**R3 须与协议线（EntityState）和轨道④（umdl 字段）错峰** |
@@ -48,6 +48,30 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
+| ZCode 窗（本会话） | ⑦ **升级成长跟随 ✅ 已落（提交前核号）**——96 刀烘焙位活体化：jassvm `on_hero_stats` 钩（advance_levels 升级批一次/事件前、Set 三围直写、revive 覆回——三处点火）+ trait `hero_stats_changed` 默认空转 + `hero::stats` 非建档读面；桥按当前三围覆写目录基值走 `definition` 全链重算（profile 换装同刀重缩放，spawn/换装共用 `attack_profile_for` 助手去重）；w3sim `World::apply_hero_growth`（当前 HP/MP 随上限差量平移、缩值钳新上限、死亡不涨）。**顺带闭 revive 缝**：`seed` 改建档式——复活不再把三围抹回基值（96 刀前派生位无消费方的潜伏缝，jassvm revive 回归锁「升级→死→复活三围不回摆」）。验证：w3sim 78 / jassvm 170+30 / bridge 22+12（AddHeroXP 一级 e2e：世界+VM 双侧 724/360、冷却 24→23、回复速率重算、当前值 +38/+13 平移）/ 圈定 clippy+fmt 净。⚠ dota e2e 因 C 窗 R5 在途破编译未跑（w3render 中间态），C 窗落库后补跑（82 刀「合并态未验」先例）。窗 A 链后续：减速效果码 → 商店库存消费 | ✅ 已落 | `crates/w3jassvm/src/interp/{sim.rs,hero.rs,hero/tests.rs}`、`crates/w3sim/src/world.rs` + world/tests.rs、`crates/w3bridge/src/backend.rs`（+ backend/tests.rs 收于 game/tests e2e）；docs 双板 | 2026-11-04 |
+| C 窗（本会话） | ⑧ **R5 特效（刀号提交前核，预 97）**：PRE2 粒子 + RIBB 飘带 + EVNT 事件对象解析（`w3assets/mdx/{particle,ribbon}.rs` 新域）→ `w3render/model/fx.rs` 采样渲染（billboard 面进混合趟）→ `mdx render` 出图 + `--no-fx` 对照；全量 scan 零失败 + corpus 统计断言。与 ⑦ 96 面零相交 | 🔨 在途 | `crates/w3assets/src/mdx{.rs,/particle.rs,/ribbon.rs,/chunks.rs,/tests.rs}`、`crates/w3render/src/model{.rs,/fx.rs}`、`crates/w3render/tests/model_corpus.rs`、`crates/w3cli/src/mdx.rs`、`crates/w3cli/src/{cli,main}.rs`（如需挂旗） | 2026-11-04 |
+| D 窗（本会话） | ⑦ **M5 DoD 余量·真图局 .w3r 精确重放对拍收口 ✅ 已落（99，提交前核号）**——93 刀「同局落盘 + 两跑同哈希」后的最后一条腿：**从录像重建**。三件：① w3replay `Setup::ScriptedDota`（tag 3；真图局录像此前按 per_team≥5 **误标 SingleLane5v5——93 刀落盘的 .w3r 实际不可重放**，`play()` 造内置 arena 起点必炸）+ `play()` 明确拒收指路宿主（`ScriptedNeedsHost`）+ `new_world()` Result 化；② w3server `Match` scripted 标记 → `replay_doc` 如实导出；③ w3cli `replay.rs` 域（replay_run 自 sim.rs 迁入 + 脚本驱动器 + CLI `replay --map --game`）：组装链重建世界（与实况同代码路径，起点哈希校验）→ 命令按录像 (player, seq) 经 `Match::submit_seq` 走同一道受理闸重注入（再被拒即分叉信号）→ 逐拍 `Match::tick` → 逐检查点对拍，**tick 基准 = 组装锚 3246 而非 0**。e2e `dod_replay_parity_full_game` #[ignore]（两跑 253s/260s）：TCP 整局落盘 → 无网络重放 **10 命令 + 519 检查点全过**、终局哈希 0xc362a5a6d308e920 / winner / tick 三对拍一致（终验 260s 局：终局 13622，重放侧 131s）——**M5 DoD「录像可回放」真图局收口**。验证：w3replay 45 lib（--skip real_corpus）+ w3server 38+8 + w3net 17 + w3cli lib 2 + serve_map 快 2 + ignored e2e 1 + clippy 三 crate 净 + fmt 净。顺带三处预存破窗（27 刀先例）：view.rs 夹具补 hp_regen/mana_regen（96 刀连带）、w3g/actions/tests `{id:#02x}` 与 blp.rs chunks_exact（stable 1.99 新 clippy 照亮落库树）。⚠ **语料情报**：testdata/replays 两局真 1.26 已到（下方 ⚠ 4.3 段已更新）——`real_corpus_actions` 现红 = NEVERMORE 局撞未知动作 id 0x6B（41 刀假设档首次被真局点名，归 4.3 动作表刀）。w3replay/w3server/w3cli(replay+serve_map) 面即刻释放 | ✅ 已落 | `crates/w3replay/src/{model.rs,playback.rs,testkit.rs,playback/tests.rs,reader/tests.rs,w3g/actions/tests.rs}`、`crates/w3server/src/{session.rs,session/recorder.rs,session/tests/replay.rs,view.rs}`、`crates/w3cli/src/{replay/(新),sim.rs,cli.rs,lib.rs,main.rs,blp.rs}`、`crates/w3cli/tests/serve_map.rs`；ARCHITECTURE §5.6 + docs 双板 | 2026-11-04 |
+| B 窗（本会话） | ③ **3.14 余量·小地图 v1（刀号提交前核，预 101）**：`app/minimap.rs` 新域——左下角面板（复用地形贴图句柄 + 实体点[ClientView 本就迷雾过滤，零泄漏] + 相机视野框）+ 纯函数换算（world↔panel/物理像素命中矩形，单测）+ 输入路由（`app/input.rs`：面板内左键=跳镜头、右键=对该点发移动令[同一 submit 路径]、双键吞掉不落世界）。与 C 窗 97+（model/fx）零相交——不动 `w3render/src/model*`。验收：`--shot` 冒烟截图 + 换算单测 | 🔨 在途 | `crates/w3render/src/app/{minimap.rs（新）,input.rs}`、`crates/w3render/src/app.rs`；docs 双板 | 2026-11-04 |
+第一百刀 ③ 3.14 客户端 HUD v1 已提交（B 窗，0693e0c，2026-11-04）——
+底部命令栏骨架 + 链路状态行（详见上行占用表 ✅ 记录）。要点记档：
+① Bevy 0.19 三处 API 事实——`BorderColor` 四字段具名结构（`::all`
+构造）、`border_radius` 是 `Node` 字段非组件、嵌套 `with_children`
+闭包参数是 `ChildSpawnerCommands`（与 EntityCommands 层的 ChildSpawner
+不同型）；② w3cli 面零触碰（render.rs 只转发 run_watch，探针在
+w3game::window 内构造）；③ MDX 余量归 ⑧ 线未动。w3render/app 面
+即刻释放。
+第九十八刀 ③ 4.1 余量·客户端自动重连已提交（B 窗，23b62fd，2026-11-04）——
+服务端半边 52 刀已备，本刀补客户端半边：`w3net Client::is_open` 读死探针
+（假服务器握手即消失测对端断开可观测）+ NetBridge 会话/重连双循环（掉线
+三路发现：kill_link 测试缝 / is_open 读死 / send Err 写死 → 同名认座退避
+重试，`ReconnectPolicy` 250ms×2 顶 4s 默认无限——座位保留到终局回来就是
+原座；断线期命令 stash 补发不丢、ack 归零防「来自未来」；重连 Welcome
+重发 + 强制关键帧，ClientView 零改动自愈）+ `LinkStatus` 会话观测面
+（Abandoned = 桥线程退出、frames 通道关闭）。验证：w3net 17 / w3game
+12+3+5 / 重连三件 5 连跑零 flake / clippy 圈定净（-A chunks_exact_to_
+as_chunks：stable 1.99.1 新 lint 红在 ⑧ 已提交面 model.rs/geom.rs，与
+96 刀记档同源，⑥ 候选债）/ check -p w3cli 与 --features window 过。
+w3game/w3net 文件面即刻释放；B 窗转 3.14 HUD（上行占用行）。
 第九十三刀 ⑦ 归属链贯通 + M5 DoD 四件套同局已提交（ZCode 窗，10b0546，2026-11-04）——
 M5 DoD 收口（串行链末站）。探针三定案：脚本世界所有权闸全关根因 =
 spawn_script 恒丢 owner + ZO1 选人归属链 SetUnitOwner（真图 ×40）零值桩、
@@ -515,6 +539,14 @@ Misc 38 刀已接、提示文本余量收敛）。零代码；ARCHITECTURE 文�
 随 git 抵达本机（非「消失」，是跨机从未同步）。本机 war3 =
 `testdata/WarcraftIIIFrozenThrone`（1.27.0.52240；w3cli art/coverage
 的 MPQ 链已接的同一目录），**内无任何 .w3g/Logs/replay**。
+**✅ 已解锁（2026-11-04，99 刀窗发现）**：`testdata/replays/` 已有两局
+真 1.26 语料（`NEVERMORE_031223_105352_replay.w3g` 495KB +
+`愤怒小仙儿_ID1784103301_202607261116.w3g` 3.6MB，11-03 22:55 落盘
+——上方解锁路径 (a) 已走）。**首个实证收获**：`real_corpus_actions`
+现红 = NEVERMORE 局撞「命令块内未知动作 id 0x6B」——41 刀社区表
+v1.01 §2.0 的**假设档首次被真局点名漂移**（41 刀预言「撞
+UnknownAction 即按局定案」命中）。归 4.3 动作表刀（0x6B 载荷长度按
+局实证）；此前 w3replay 圈定门禁用 `--skip real_corpus` 规避。
 **4.3 上半「动作长度推断表」与「w3g fuzz 真语料种子」两刀仍被语料
 缺席卡死**（无真局即无「推断」，凭社区表抄录违背实证纪律——刀 36 刚
 实证文档三处错）。解锁二选一：(a) 他机回迁 `Logs/`+`replay/09Game/`

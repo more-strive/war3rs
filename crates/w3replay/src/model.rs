@@ -61,6 +61,8 @@ pub enum ReplayError {
     StartHashMismatch { expected: u64, actual: u64 },
     #[error("★ 回放到 tick {tick} 时命令被模拟层拒绝：{reason}")]
     OrderRejected { tick: Tick, reason: String },
+    #[error("脚本局录像：世界由宿主组装链（serve --map 的装载+进场泵）重建，本回放器不持有该链——用 `w3cli replay <file> --map <地图> --game <安装目录>`")]
+    ScriptedNeedsHost,
 }
 
 /// FNV-1a 64（与模拟层同款：同一族校验，便于人工对读）
@@ -86,6 +88,10 @@ pub enum Setup {
     SingleLane3v3,
     /// 自制单路 5v5（DoD 10 人局；组局刀起）
     SingleLane5v5,
+    /// 真图脚本局（serve --map：装载链 + config/main + 英雄进场泵组装的
+    /// 世界，如 6.83d）。世界无法由本 crate 重建（组装链在 w3cli 侧），
+    /// 重放走 `w3cli replay --map --game` 的脚本驱动器
+    ScriptedDota,
 }
 
 impl Setup {
@@ -93,6 +99,7 @@ impl Setup {
         match self {
             Setup::SingleLane3v3 => 1,
             Setup::SingleLane5v5 => 2,
+            Setup::ScriptedDota => 3,
         }
     }
 
@@ -100,15 +107,18 @@ impl Setup {
         match t {
             1 => Ok(Setup::SingleLane3v3),
             2 => Ok(Setup::SingleLane5v5),
+            3 => Ok(Setup::ScriptedDota),
             other => Err(ReplayError::UnknownSetup(other)),
         }
     }
 
-    /// 按此设置造一个全新的世界（初始哈希必须与录像头一致）
-    pub fn new_world(self) -> World {
+    /// 按此设置造一个全新的世界（初始哈希必须与录像头一致）。
+    /// 脚本局造不出：世界由宿主组装链重建（见 [`ReplayError::ScriptedNeedsHost`]）
+    pub fn new_world(self) -> Result<World, ReplayError> {
         match self {
-            Setup::SingleLane3v3 => World::new_single_lane_3v3(),
-            Setup::SingleLane5v5 => World::new_single_lane_5v5(),
+            Setup::SingleLane3v3 => Ok(World::new_single_lane_3v3()),
+            Setup::SingleLane5v5 => Ok(World::new_single_lane_5v5()),
+            Setup::ScriptedDota => Err(ReplayError::ScriptedNeedsHost),
         }
     }
 }

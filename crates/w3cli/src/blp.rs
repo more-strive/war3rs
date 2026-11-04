@@ -172,7 +172,7 @@ fn storage_label(s: BlpStorage) -> &'static str {
 fn alpha_split(rgba: &[u8]) -> (usize, usize) {
     let mut opaque = 0;
     let mut transparent = 0;
-    for px in rgba.chunks_exact(4) {
+    for px in rgba.as_chunks::<4>().0 {
         if px[3] == 255 {
             opaque += 1;
         } else {

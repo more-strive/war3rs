@@ -63,3 +63,13 @@ fn start_hash_mismatch_is_caught() {
         Err(ReplayError::StartHashMismatch { .. })
     ));
 }
+
+/// 脚本局录像（serve --map 真图局）：本回放器不持有组装链，必须明确拒绝
+/// 而不是误造一个内置 arena 世界然后在起点哈希上给出误导性的报错——
+/// 那曾是真的：真图局录像被标成 SingleLane5v5，play() 起点必炸
+#[test]
+fn scripted_setup_is_rejected_with_host_hint() {
+    let mut r = scripted_match(40, 20);
+    r.setup = crate::model::Setup::ScriptedDota;
+    assert!(matches!(r.play(), Err(ReplayError::ScriptedNeedsHost)));
+}

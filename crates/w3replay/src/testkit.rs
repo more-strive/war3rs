@@ -9,7 +9,9 @@ use w3sim::{Kind, Order as SimOrder};
 
 /// 造一段有真实命令流的对局：每 20 tick 让两个英雄前压，跑 `ticks` tick 后收尾
 pub(crate) fn scripted_match(ticks: Tick, hash_every: u32) -> Replay {
-    let mut w = Setup::SingleLane3v3.new_world();
+    let mut w = Setup::SingleLane3v3
+        .new_world()
+        .expect("testkit 只造内置形态");
     let start_hash = w.hash();
     let slots: Vec<SlotInfo> = w
         .entities

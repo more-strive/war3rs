@@ -1,4 +1,4 @@
-//! `w3cli sim` / `w3cli replay` —— 无头对局与录像校验。
+//! `w3cli sim` —— 无头对局与录像落盘自校验（录像重放校验在 [`crate::replay`] 域）。
 //!
 //! sim 每 tick 用几何 oracle 复核全部玩家的下行快照——迷雾泄漏自检，发现即报错。
 //! 墙钟只进报告，不进模拟（ARCHITECTURE §5.5：模拟时间 = tick 数）。
@@ -194,57 +194,4 @@ pub(crate) fn run(
         elapsed_ms * 1000.0 / ticks.max(1) as f64
     );
     Ok(())
-}
-
-/// 校验一份录像：解码 → 在全新世界上重放 → 逐检查点比哈希。
-/// 失败时刻意打印分叉 tick —— 这正是录像存在的意义（把 bug 钉到一个可复现的 tick）
-pub(crate) fn replay_run(file: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let size = std::fs::metadata(file)?.len();
-    let r = w3replay::Replay::open(file)?;
-    let (orders, cps) = r.counts();
-    let span = r.last_tick().max(1);
-    println!("录像     : {} （{} 字节）", file.display(), size);
-    println!(
-        "格式     : W3RP v1，{}Hz，初始化 {:?}，槽位 {} 个",
-        r.tick_rate,
-        r.setup,
-        r.slots.len()
-    );
-    println!(
-        "内容     : 命令 {orders} 条 + 检查点 {cps} 个，跨度 {} tick（{:.1} s）",
-        r.last_tick(),
-        r.last_tick() as f64 / r.tick_rate.max(1) as f64
-    );
-    println!(
-        "密度     : {:.1} 字节/tick（{:.1} KiB/s），初始哈希 {:#018x}",
-        size as f64 / span as f64,
-        size as f64 / span as f64 * r.tick_rate.max(1) as f64 / 1024.0,
-        r.start_hash
-    );
-    for s in &r.slots {
-        println!(
-            "           玩家 {} → {}队，英雄 {}",
-            s.player,
-            if s.team == 0 { "西" } else { "东" },
-            s.hero
-        );
-    }
-    match r.play() {
-        Ok(pb) => {
-            println!(
-                "重放     : ✓ {} tick / {} 条命令 / {} 个检查点全部一致，终局哈希 {:#018x}，胜者 {}",
-                pb.tick,
-                pb.orders,
-                pb.checkpoints,
-                pb.final_hash,
-                pb.winner
-                    .map_or_else(|| "无（未分胜负）".to_string(), |w| format!("{}队", if w == 0 { "西" } else { "东" }))
-            );
-            Ok(())
-        }
-        Err(e) => Err(format!(
-            "{e}\n这条录像无法被本程序精确复现——先怀疑模拟逻辑改动，而不是录像损坏"
-        )
-        .into()),
-    }
 }

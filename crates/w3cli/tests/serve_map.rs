@@ -512,3 +512,191 @@ fn snapshot_heroes(info: &w3cli::serve::ScriptedServeInfo) -> Vec<(u8, u32, f32,
         })
         .collect()
 }
+
+/// M5 DoD 余量收口 e2e（第九十九刀）：真图整局落盘的 .w3r **精确重放对拍**。
+/// 93 刀四件套已证「同局 .w3r 落盘 + 两跑同终局哈希」；本测试补最后一条腿：
+/// 落盘录像在**无网络**侧由组装链重建世界、按录像命令流同径重放
+/// （`w3cli::replay::replay_scripted`：submit_seq 走与实况同一道受理闸、
+/// 逐拍 Match::tick、逐检查点比对世界哈希），终局哈希与胜者必须与录像一致
+/// ——「网络→模拟」链路无污染的最终自证。
+///
+/// 阶段一：TCP serve 整局（10 bot 陪打到 GameOver → .w3r 落盘，93 刀编排
+/// 的最小观测版）；阶段二：读回录像 → 断言 Setup::ScriptedDota（99 刀起
+/// 的如实标记）→ `replay_scripted`（重新组装 ~90s + 整局重放）→ 对拍。
+/// 墙钟 ≈ 6-10 分钟——#[ignore] 显式跑（74/93 刀先例）：
+/// `cargo test -p w3cli --test serve_map -- --ignored --nocapture`
+#[tokio::test]
+#[ignore = "DoD 重放对拍（TCP 整局 + 无网络重放两遍，墙钟可至 ~10min）——显式 --ignored 跑"]
+async fn dod_replay_parity_full_game() {
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    let replay_dir = std::env::temp_dir().join(format!("w3rs_dodrp_{}", std::process::id()));
+    std::fs::remove_dir_all(&replay_dir).ok();
+    std::fs::create_dir_all(&replay_dir).expect("建录像目录");
+
+    // —— 阶段一：TCP 整局落盘（93 刀四件套同款闭包形状，观测砍到最小）——
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_opts(&map, &game, true) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("脚本对局组装失败：{e}"),
+            },
+        )
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_sim(make)
+        .with_replay_dir(&replay_dir);
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+    let addr_s = addr.to_string();
+
+    let info = tokio::task::spawn_blocking(move || {
+        rx.recv_timeout(Duration::from_secs(300))
+            .expect("组装回执（英雄进场链完成）")
+    })
+    .await
+    .expect("回执任务");
+
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("player{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("玩家 {i} 应连上：{e:?}"));
+        clients.push(c);
+    }
+    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64, "10 客户端入座");
+
+    // 过进场锚 + 各发一 Move（录像里要有真命令：所有权闸放行 = 93 刀落位）
+    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let anchor = info.entry_tick + 40;
+    let deadline = Instant::now() + Duration::from_secs(120);
+    while Instant::now() < deadline {
+        for (i, c) in clients.iter_mut().enumerate() {
+            while let Some(msg) = c.try_recv() {
+                views[i].apply(&msg);
+            }
+        }
+        if views.iter().all(|v| v.tick > anchor) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    assert!(
+        views.iter().all(|v| v.tick > anchor),
+        "10 端应都过进场锚 {anchor}（实际 {}）",
+        views[0].tick
+    );
+    let mut sent = 0usize;
+    for (i, c) in clients.iter_mut().enumerate() {
+        let Some((_, id)) = info.heroes.iter().find(|(s, _)| *s as usize == i) else {
+            continue;
+        };
+        let pos = {
+            let w = info.world.lock().unwrap();
+            w.entity(*id).filter(|e| e.is_alive()).map(|e| (e.x, e.y))
+        };
+        let Some((x, y)) = pos else { continue };
+        let ack = views[i].tick;
+        c.send_orders(
+            ack,
+            &[w3proto::Order::Move {
+                unit: *id,
+                x: w3proto::quant::encode_pos(x + 64.0),
+                y: w3proto::quant::encode_pos(y),
+            }],
+        )
+        .await
+        .expect("发令");
+        sent += 1;
+    }
+    assert!(sent >= 2, "两队都应有 bot 发令（实际 {sent}）");
+
+    // 陪打到 GameOver（观察位不进录像，本测试不需要）
+    let deadline = Instant::now() + Duration::from_secs(8 * 60);
+    loop {
+        for (i, c) in clients.iter_mut().enumerate() {
+            while let Some(msg) = c.try_recv() {
+                views[i].apply(&msg);
+            }
+        }
+        if views.iter().all(|v: &ClientView| v.winner.is_some()) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "8 分钟墙钟内应到 GameOver（views tick {}）",
+            views[0].tick
+        );
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    let live_winner = views[0].winner;
+    assert_eq!(
+        stats.get(&stats.rejected_cmds),
+        0,
+        "10 bot 对己方英雄的 Move 不应被拒"
+    );
+    h.abort();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let replay_path = std::fs::read_dir(&replay_dir)
+        .expect("录像目录在册")
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|x| x == "w3r"))
+        .expect("GameOver 后应有 W3R 录像落盘");
+
+    // —— 阶段二：无网络重放对拍（组装链重建 + 命令流同径重放）——
+    // serve 已 abort、连接已断：同步长跑只是占住测试线程，无任务饿死面
+    let r = w3replay::Replay::open(&replay_path).expect("落盘录像应能解码");
+    assert_eq!(
+        r.setup,
+        w3replay::Setup::ScriptedDota,
+        "真图局录像应带脚本局标记（99 刀起如实导出）"
+    );
+    let (end_tick, end_winner, end_hash) = r.end().expect("录像应有终局记录");
+    assert_eq!(end_winner, live_winner, "录像终局与实况一致（前提校验）");
+    let started = Instant::now();
+    let pb = w3cli::replay::replay_scripted(&r, &map, &game)
+        .expect("真图局录像应从组装链精确重放（分叉/拒令即失败信息本身）");
+    assert_eq!(pb.final_hash, end_hash, "重放终局哈希必须与录像一致");
+    assert_eq!(pb.winner, end_winner, "重放胜者必须与录像一致");
+    assert_eq!(pb.tick, end_tick, "重放终局 tick 必须与录像一致");
+    assert!(
+        pb.orders >= sent as u64,
+        "录像命令都应被重放（{}）",
+        pb.orders
+    );
+    assert!(
+        pb.checkpoints > 10,
+        "检查点应逐个比对（实际 {}）",
+        pb.checkpoints
+    );
+    eprintln!(
+        "DoD 重放对拍：组装锚 {} → 终局 tick {}，命令 {} / 检查点 {} 全过，\
+         终局哈希 {:#018x}，胜者 {}（重放侧 {:.0}s，录像 {}）",
+        pb.start_tick,
+        pb.tick,
+        pb.orders,
+        pb.checkpoints,
+        pb.final_hash,
+        end_winner.unwrap_or(u8::MAX),
+        started.elapsed().as_secs_f64(),
+        replay_path.display()
+    );
+    std::fs::remove_dir_all(&replay_dir).ok();
+}

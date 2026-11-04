@@ -76,7 +76,12 @@ impl Match {
         Some(w3replay::Replay {
             tick_rate: TICK_RATE_HZ,
             hash_every: self.checkpoint_every,
-            setup: if self.per_team >= 5 {
+            setup: if self.scripted {
+                // 脚本局：世界无法由内置形态重建——如实标记，重放器转宿主
+                // 组装链（w3cli replay --map --game）。此前按 per_team 误标
+                // SingleLane5v5，重放会造内置 arena 世界在起点哈希上爆炸
+                w3replay::Setup::ScriptedDota
+            } else if self.per_team >= 5 {
                 w3replay::Setup::SingleLane5v5
             } else {
                 w3replay::Setup::SingleLane3v3

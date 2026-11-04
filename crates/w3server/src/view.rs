@@ -247,6 +247,10 @@ mod tests {
             damage_sides: 0,
             attack_type: w3sim::AttackType::Normal,
             armor_type: w3sim::ArmorType::Unarmored,
+            // 九十六刀新增的回复字段：本夹具不测回复，中性值 0 = 旧行为
+            // （随刀顺手补——二十七刀补 3.6a 字段的同型先例）
+            hp_regen: 0.0,
+            mana_regen: 0.0,
         };
         let mut world = World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
         let own = world.spawn_defined_script(0, 100.0, 100.0, definition);

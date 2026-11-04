@@ -45,12 +45,12 @@ fn doc_fixed_lengths_locked() {
         let mut block = vec![id];
         block.extend(std::iter::repeat_n(0xAA, n));
         block.push(0x01); // 尾随暂停——切分点错即两败俱伤
-        let acts = parse_actions(&block).unwrap_or_else(|e| panic!("id {id:#02x}：{e}"));
-        assert_eq!(acts.len(), 2, "id {id:#02x}：应切出两条");
+        let acts = parse_actions(&block).unwrap_or_else(|e| panic!("id {id:#x}：{e}"));
+        assert_eq!(acts.len(), 2, "id {id:#x}：应切出两条");
         assert_eq!(acts[0].id, id);
-        assert_eq!(acts[0].payload.len(), n, "id {id:#02x}：载荷长应 {n}");
+        assert_eq!(acts[0].payload.len(), n, "id {id:#x}：载荷长应 {n}");
         assert_eq!(acts[1].id, 0x01);
-        assert!(action_name(id).is_some(), "id {id:#02x}：名册缺项");
+        assert!(action_name(id).is_some(), "id {id:#x}：名册缺项");
     }
 }
 

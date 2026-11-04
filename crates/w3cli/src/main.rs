@@ -88,7 +88,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             save_replay,
             checkpoint_every,
         } => sim::run(max_ticks, save_replay.as_deref(), checkpoint_every),
-        Command::Replay { file } => sim::replay_run(&file),
+        Command::Replay { file, map, game } => {
+            w3cli::replay::replay_run(&file, map.as_deref(), game.as_deref())
+        }
         Command::Desync { a, b } => desync::run(&a, &b),
         Command::Bake {
             archive,
@@ -242,6 +244,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 double_sided,
                 only_geoset,
                 no_billboard,
+                no_fx,
                 sequence,
                 time,
             } => mdx::render(
@@ -257,6 +260,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 double_sided,
                 only_geoset,
                 !no_billboard,
+                !no_fx,
                 sequence.as_deref(),
                 time,
             ),
