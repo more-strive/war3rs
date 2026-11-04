@@ -47,8 +47,9 @@ fn map_script(arc: &Archive) -> Result<(String, Vec<u8>), String> {
 /// 选圈 = `-ap` 后 CreateUnitAtLoc×10 的英雄本体候补（世界读面识别）；
 /// 候补过滤（85 刀探针定案）：`speed>0`（排泉水/建筑——曾误选中
 /// hp=50000 的泉水守卫）且 `hp<=10000`（排雕像/超级单位）。分槽：
-/// 天辉 enumerate→0..=4、夜魇→5..=9（owner 多为 None 不可作槽——
-/// 全打给槽 0 令册只留最后一个）。
+/// 每队前 5 逐一枚举→天辉 0..=4、夜魇 5..=9（owner 多为 None 不可作
+/// 槽——全打给槽 0 令册只留最后一个；**每队前 5 = 英雄本体**是 88 刀
+/// 探针定案：id 序 = 创建序，GameStart 后兵线混入候选）。
 fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm::Handle)>, String> {
     // 模式段泵（-ap 落定）后进入选人段：-random 自动选（DotA 命令族），
     // 150s GameStart 前泵程让选择/建英雄完成
@@ -88,13 +89,17 @@ fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm:
                 }
             }
         }
+        // 每队取前 5（88 刀探针定案：id 序 = 创建序，GameStart 后兵线会
+        // 混入候选——多余候选曾把槽 4/9 的册位覆写成小兵）
         t0.into_iter()
+            .take(5)
             .enumerate()
-            .map(|(i, h)| (i.min(4) as u8, h))
+            .map(|(i, h)| (i as u8, h))
             .chain(
                 t1.into_iter()
+                    .take(5)
                     .enumerate()
-                    .map(|(i, h)| (5 + i.min(4) as u8, h)),
+                    .map(|(i, h)| (5 + i as u8, h)),
             )
             .collect()
     };
