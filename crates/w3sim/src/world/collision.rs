@@ -5,8 +5,9 @@
 //! 0-15.99/16-31.99/32-47.99/48+ → 边长 32/64/96/128，**16≡31 游戏内等价**
 //! 是最铁实证；移动单位软上限 48；建筑无寻路碰撞（靠路径纹理阻挡）。
 //! **分离/避让速度无任何公开数值**——[`SEP_TICK`] 为待校准假设档。
-//! v1 用圆形档位半径近似；方形形状与 (16,16) 左下偏移（十字围杀怪癖）、
-//! 盟友让位差异化、转身速率留后续刀。
+//! v2 起为**方形 AABB**（半边长 = 档位值，边长 32/64/96/128 对齐社区铁证）。
+//! (16,16) 左下偏移在单位↔单位判定中双方等量而抵消（记档：对世界物/
+//! 射程的偏移效应留 v3）；盟友让位差异化、转身速率留 v3。
 
 use crate::{Entity, World};
 
@@ -14,7 +15,7 @@ use crate::{Entity, World};
 /// 8/tick = 160 u/s，低于多数步行速度（220+），重度堆叠约 1s 清开
 pub(crate) const SEP_TICK: f32 = 8.0;
 
-/// 碰撞尺寸原值 → 档位半径（圆形近似）。档位界 = 社区实证方形边长之半：
+/// 碰撞尺寸原值 → 档位**半边长**（边长 = 值×2，社区方形四档铁证）。
 /// 0-15.99→16、16-31.99→32、32-47.99→48、≥48→48（移动单位软上限）
 pub(crate) fn tiered(collision: f32) -> f32 {
     if collision <= 0.0 {
@@ -28,8 +29,8 @@ pub(crate) fn tiered(collision: f32) -> f32 {
     }
 }
 
-/// 实体的有效碰撞半径（定义缺省走内建表）
-fn radius(e: &Entity) -> f32 {
+/// 实体的有效碰撞半边长（定义缺省走内建表）
+fn half_extent(e: &Entity) -> f32 {
     tiered(e.definition().collision)
 }
 
@@ -38,7 +39,7 @@ fn radius(e: &Entity) -> f32 {
 /// 零碰撞单位（radius 0）谁也不挡
 pub(crate) fn blocked(world: &World, mover: usize, nx: f32, ny: f32) -> bool {
     let m = &world.entities[mover];
-    let rm = radius(m);
+    let rm = half_extent(m);
     if rm <= 0.0 {
         return false;
     }
@@ -47,18 +48,17 @@ pub(crate) fn blocked(world: &World, mover: usize, nx: f32, ny: f32) -> bool {
         if i == mover || !o.is_alive() {
             continue;
         }
-        let ro = radius(o);
+        let ro = half_extent(o);
         if ro <= 0.0 {
             continue;
         }
         let sum = rm + ro;
         let (ox, oy) = (o.x, o.y);
-        let (dx0, dy0) = (ox - mx, oy - my);
-        if dx0 * dx0 + dy0 * dy0 < sum * sum {
+        // AABB（|dx|、|dy| 双轴判据——方形档位，v2）
+        if (o.x - mx).abs() < sum && (o.y - my).abs() < sum {
             continue; // 已重叠：豁免，允许脱身
         }
-        let (dx, dy) = (ox - nx, oy - ny);
-        if dx * dx + dy * dy < sum * sum {
+        if (ox - nx).abs() < sum && (oy - ny).abs() < sum {
             return true;
         }
     }
@@ -103,30 +103,33 @@ pub(crate) fn slide_step(
 pub(crate) fn resolve(world: &mut World) {
     let n = world.entities.len();
     for i in 0..n {
-        if !world.entities[i].is_alive() || radius(&world.entities[i]) <= 0.0 {
+        if !world.entities[i].is_alive() || half_extent(&world.entities[i]) <= 0.0 {
             continue;
         }
         for j in (i + 1)..n {
-            if !world.entities[j].is_alive() || radius(&world.entities[j]) <= 0.0 {
+            if !world.entities[j].is_alive() || half_extent(&world.entities[j]) <= 0.0 {
                 continue;
             }
-            let ri = radius(&world.entities[i]);
-            let rj = radius(&world.entities[j]);
+            let ri = half_extent(&world.entities[i]);
+            let rj = half_extent(&world.entities[j]);
             let sum = ri + rj;
             let (xi, yi) = (world.entities[i].x, world.entities[i].y);
             let (xj, yj) = (world.entities[j].x, world.entities[j].y);
             let (dx, dy) = (xj - xi, yj - yi);
-            let d2 = dx * dx + dy * dy;
-            if d2 >= sum * sum {
-                continue;
+            let (ax, ay) = (dx.abs(), dy.abs());
+            if ax >= sum || ay >= sum {
+                continue; // AABB 不重叠（双轴判据）
             }
-            let (ux, uy, d) = if d2 == 0.0 {
-                (-1.0, 0.0, 1.0) // 完全同点：id 序确定方向拆开
+            // 最小贯穿轴分离（AABB 经典解）：沿浅轴推、各半、上限 SEP_TICK。
+            // 完全同点（ax==ay==0）按 id 序的确定方向拆开
+            let (ux, uy, pen) = if ax == 0.0 && ay == 0.0 {
+                (-1.0, 0.0, sum)
+            } else if ax >= ay {
+                (dx.signum(), 0.0, sum - ax)
             } else {
-                let d = d2.sqrt();
-                (dx / d, dy / d, d)
+                (0.0, dy.signum(), sum - ay)
             };
-            let push = ((sum - d) / 2.0).min(SEP_TICK);
+            let push = (pen / 2.0).min(SEP_TICK);
             let (nx_i, ny_i) = (xi - ux * push, yi - uy * push);
             let (nx_j, ny_j) = (xj + ux * push, yj + uy * push);
             if world.arena.walkable_at(nx_i, ny_i) {

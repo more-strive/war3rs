@@ -142,11 +142,14 @@ fn delta_is_much_smaller_than_full_snapshots() {
         full_frames <= 6 * (600 / w3server::KEYFRAME_INTERVAL as u64 + 2),
         "全量帧应只出现在关键帧周期：{full_frames}"
     );
-    // 全量口径 = 每次可见实体数 × 19 B；实际下发字节应远低于它
+    // 全量口径 = 每次可见实体数 × 19 B；实际下发字节应显著低于它。
+    // 标定史：1/3 线系碰撞零值堆叠期（桥缝 collision:0.0）；ucol 真值 +
+    // 方形档位（六十八刀）与图内 SLK 影子（七十刀）令单位真实散开走位，
+    // 增量随之变大（实测 ~38% 全量）——带宽契约放宽到 <1/2 仍显著
     let full_equiv = 6 * 600 * 13 * 19;
     assert!(
-        frame_bytes * 3 < full_equiv,
-        "增量后下行应低于全量的 1/3：实际 {frame_bytes} vs 全量口径 {full_equiv}"
+        frame_bytes * 2 < full_equiv,
+        "增量后下行应显著低于全量（<1/2）：实际 {frame_bytes} vs 全量口径 {full_equiv}"
     );
     assert!(delta_bytes < full_equiv / 2, "增量实体字节应远低于全量");
 }

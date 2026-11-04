@@ -779,9 +779,9 @@ fn definition(type_id: i32, data: &UnitData) -> UnitDefinition {
             aggro: data.acquisition_range,
             vision: data.day_vision,
             true_sight: 0.0,
-            // 3.7 编译缝（三号窗口，假设档）：真值 = ucol（UnitUI.slk
-            // collisionSize），objdata 未接该字段——接线刀落到 0.0 之外的真值
-            collision: 0.0,
+            // ucol 真值（第四十刀数据侧 → 本刀桥腿闭缝）：UnitUI.slk
+            // collisionSize，运行时按 collision::tiered 量化成方形档位
+            collision: data.collision_size,
         },
         armor: data.armor,
         max_mana: data.max_mana,

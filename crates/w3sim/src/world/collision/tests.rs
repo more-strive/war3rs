@@ -211,3 +211,34 @@ fn collision_enters_definition_hash() {
     d1.base.collision = 32.0;
     assert_eq!(d1.hash(), d2.hash(), "同值必同哈希");
 }
+
+/// v2 方形差分锁：对角位（|dx|=|dy|=0.75·sum）圆判不叠（d=1.06·sum）而
+/// 方判相叠——分离相位必须发生（v1 圆近似在此不作为）；轴向恰好出界
+/// （|dx|=sum）双方都不叠
+#[test]
+fn square_geometry_bites_where_circle_did_not() {
+    // 31+31 → 半边长和 64；对角偏移 (48, 48)：0.75×64
+    let mut w = field();
+    let a = spawn(&mut w, 0, (200.0, 200.0), 31.0);
+    let b = spawn(&mut w, 1, (248.0, 248.0), 31.0);
+    for _ in 0..4 {
+        w.step();
+    }
+    let (ax, ay) = pos(&w, a);
+    let (bx, by) = pos(&w, b);
+    assert!(
+        (bx - ax).abs() >= 64.0 || (by - ay).abs() >= 64.0,
+        "方形档位应在对角向推开（|dx|={:.1} |dy|={:.1}）",
+        (bx - ax).abs(),
+        (by - ay).abs()
+    );
+    // 轴向恰好出界：一步都不该推
+    let mut w2 = field();
+    let c = spawn(&mut w2, 0, (200.0, 200.0), 31.0);
+    let d = spawn(&mut w2, 1, (264.0, 200.0), 31.0); // |dx| = 64 = sum
+    for _ in 0..4 {
+        w2.step();
+    }
+    assert_eq!(pos(&w2, c), (200.0, 200.0), "轴向恰好出界不动");
+    assert_eq!(pos(&w2, d), (264.0, 200.0));
+}
