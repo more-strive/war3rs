@@ -17,4 +17,5 @@ w3proto = { path = "../w3proto" }
 w3jass = { path = "../w3jass" }
 w3map = { path = "../w3map" }
 w3replay = { path = "../w3replay" }
+w3server = { path = "../w3server" }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
