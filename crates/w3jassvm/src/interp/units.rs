@@ -241,7 +241,8 @@ pub(crate) fn native(
                 if it.units.kill(h) {
                     // 世界侧同步移除 + 映射清理（3.5 双向死亡同步）
                     super::sim::on_unit_killed(it, h);
-                    return Some(super::events::fire_unit_death(it, h).map(|_| Value::Null));
+                    // 脚本自杀无击杀者（GetKillingUnit 答 null——五十五刀）
+                    return Some(super::events::fire_unit_death(it, h, None).map(|_| Value::Null));
                 }
             }
             r(Value::Null)
@@ -324,7 +325,8 @@ pub(crate) fn native(
             if code == super::states::LIFE && new <= 0.0 && it.units.kill(h) {
                 // 世界侧同步移除 + 映射清理（3.5 双向死亡同步，与 KillUnit 同径）
                 super::sim::on_unit_killed(it, h);
-                return Some(super::events::fire_unit_death(it, h).map(|_| Value::Null));
+                // 写状态自杀无击杀者
+                return Some(super::events::fire_unit_death(it, h, None).map(|_| Value::Null));
             }
             r(Value::Null)
         }

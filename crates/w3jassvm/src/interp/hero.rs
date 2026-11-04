@@ -359,6 +359,7 @@ pub(crate) fn revive(
         h,
         super::events::HERO_EVENT_REVIVE,
         super::events::PLAYER_HERO_EVENT_REVIVE,
+        None,
     )?;
     Ok(true)
 }
@@ -393,6 +394,7 @@ fn advance_levels(
             h,
             super::events::HERO_EVENT_LEVEL,
             super::events::PLAYER_HERO_EVENT_LEVEL,
+            None,
         )?;
     }
     Ok(())

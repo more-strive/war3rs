@@ -413,10 +413,17 @@ pub(crate) fn sync_world_deaths(
         };
         let h = Handle(h);
         if it.units.kill(h) {
+            // 世界击杀的击杀者：killer 世界 id 经反向映射取句柄（击杀者
+            // 已被同步清理/未桥接 → None，GetKillingUnit 答 null——如实）
+            let killer_handle = d
+                .killer
+                .and_then(|k| it.sim.handle_of.get(&k))
+                .copied()
+                .map(Handle);
             // 世界侧实体已在 step 清理拍移除——despawn 返 false 属预期，
             // 这里复用同一钩子做映射清理，与 KillUnit 路径同构
             on_unit_killed(it, h);
-            super::events::fire_unit_death(it, h)?;
+            super::events::fire_unit_death(it, h, killer_handle)?;
         }
         for (hero_id, xp) in d.grants {
             if let Some(&hh) = it.sim.handle_of.get(&hero_id) {

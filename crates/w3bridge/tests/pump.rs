@@ -281,13 +281,16 @@ native CreateUnit takes player id, integer unitid, real x, real y, real face ret
 native Player takes integer i returns player
 native IssueTargetOrder takes unit whichUnit, string order, unit target returns boolean
 native KillUnit takes unit whichUnit returns nothing
+native GetKillingUnit takes nothing returns unit
 globals
 integer deaths = 0
+boolean killer_is_attacker = false
 unit attacker = null
 unit victim = null
 endglobals
 function OnDeath takes nothing returns nothing
     set deaths = deaths + 1
+    set killer_is_attacker = GetKillingUnit() == attacker
 endfunction
 function DoKill takes nothing returns nothing
     call KillUnit(victim)
@@ -353,6 +356,10 @@ fn world_kill_syncs_vm_death_same_tick() {
     assert!(died, "400 泵内世界应完成一杀");
     assert_eq!(g.vm().sim_bridged_units(), 1, "victim 映射随死亡清理");
     assert_eq!(g.deaths_synced_total(), 1, "世界死亡同步计数");
+    assert!(
+        matches!(g.vm().global("killer_is_attacker"), Some(Value::Bool(true))),
+        "世界击杀回灌带 killer：GetKillingUnit == attacker"
+    );
     for _ in 0..5 {
         g.step().expect("pump");
     }

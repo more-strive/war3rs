@@ -418,3 +418,44 @@ endfunction",
     );
     assert!(flag(&it, "fresh"), "两次调用产两个 location");
 }
+
+// ---------------------------------------------------------------------------
+// 五十五刀：GetKillingUnit——伤害链击杀带 source，自杀路径 null
+// ---------------------------------------------------------------------------
+
+#[test]
+fn damage_kill_exposes_killing_unit() {
+    let it = load(
+        "
+native CreateTrigger takes nothing returns trigger
+native ConvertUnitEvent takes integer i returns eventid
+native TriggerRegisterUnitEvent takes trigger t, unit u, eventid e returns event
+native TriggerAddAction takes trigger t, code handlerFunc returns triggeraction
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer i returns player
+native UnitDamageTarget takes unit source, unit target, real amount, boolean attack, boolean ranged, attacktype at, damagetype dt, weapontype wt returns boolean
+native GetKillingUnit takes nothing returns unit
+globals
+integer deaths = 0
+boolean killer_ok = false
+boolean killer_null_by_default = true
+unit attacker = null
+endglobals
+function OnDeath takes nothing returns nothing
+    set deaths = deaths + 1
+    set killer_ok = GetKillingUnit() == attacker
+endfunction
+function main takes nothing returns nothing
+    local unit victim = CreateUnit(Player(1), 'hfoo', 32.0, 0.0, 0.0)
+    local trigger t = CreateTrigger()
+    set attacker = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call TriggerRegisterUnitEvent(t, victim, ConvertUnitEvent(53))
+    call TriggerAddAction(t, function OnDeath)
+    set killer_null_by_default = GetKillingUnit() == null
+    call UnitDamageTarget(attacker, victim, 999.0, true, false, null, null, null)
+endfunction",
+    );
+    assert_eq!(int(&it, "deaths"), 1);
+    assert!(flag(&it, "killer_ok"), "伤害链击杀：GetKillingUnit == 来源");
+    assert!(flag(&it, "killer_null_by_default"), "事件外读 null");
+}

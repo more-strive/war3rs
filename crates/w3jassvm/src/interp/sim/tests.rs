@@ -61,6 +61,7 @@ native CreateUnit takes player id, integer unitid, real x, real y, real face ret
 native Player takes integer i returns player
 native KillUnit takes unit whichUnit returns nothing
 native RemoveUnit takes unit whichUnit returns nothing
+native GetKillingUnit takes nothing returns unit
 native GetHeroStr takes unit whichHero, boolean includeBonuses returns integer
 native GetHeroInt takes unit whichHero, boolean includeBonuses returns integer
 native AddHeroXP takes unit whichHero, integer xpToAdd, boolean showEyeCandy returns nothing
@@ -70,11 +71,15 @@ integer hero_str_at_birth = -1
 integer hero_int_at_birth = -1
 integer hero_str_after_xp = -1
 integer hero_int_after_xp = -1
+boolean killer_null = false
+boolean killer_mapped = false
 unit victim = null
 unit bystander = null
 endglobals
 function OnDeath takes nothing returns nothing
     set deaths = deaths + 1
+    set killer_null = GetKillingUnit() == null
+    set killer_mapped = GetKillingUnit() == bystander
 endfunction
 function DoKill takes nothing returns nothing
     call KillUnit(victim)
@@ -110,6 +115,13 @@ fn bridged() -> (Interp<'static>, Rc<RefCell<Vec<u32>>>) {
     (it, log)
 }
 
+fn flag(it: &Interp<'_>, n: &str) -> bool {
+    match it.global(n) {
+        Some(Value::Bool(b)) => *b,
+        o => panic!("{n} 应为布尔，实际 {o:?}"),
+    }
+}
+
 fn int(it: &Interp<'_>, n: &str) -> i32 {
     match it.global(n) {
         Some(Value::Int(i)) => *i,
@@ -127,6 +139,7 @@ fn kill_unit_despawns_world_side_and_cleans_mapping() {
     assert_eq!(*log.borrow(), vec![1], "首个创建单位的世界 id 是 1");
     assert_eq!(it.sim_bridged_units(), 1, "victim 映射应清理");
     assert_eq!(int(&it, "deaths"), 1, "死亡事件照发一次");
+    assert!(flag(&it, "killer_null"), "KillUnit 自杀路径无击杀者");
     // 已死再 Kill：不重发事件、不重复 despawn
     it.call("DoKill").expect("DoKill again");
     assert_eq!(int(&it, "deaths"), 1);
@@ -155,6 +168,7 @@ fn world_death_sync_flips_unit_and_fires_trigger() {
     .expect("sync");
     assert_eq!(int(&it, "deaths"), 1, "世界击杀点火单位级死亡注册");
     assert_eq!(it.sim_bridged_units(), 1, "victim 映射应清理");
+    assert!(flag(&it, "killer_null"), "无 killer 的世界死亡答 null");
     // 未映射的世界 id（未桥接/已清理）如实空转
     it.sync_world_deaths(vec![WorldDeath {
         victim: 999,
@@ -176,4 +190,20 @@ fn hero_seed_grows_attributes_on_level_up() {
     it.call("GrowHero").expect("GrowHero");
     assert_eq!(int(&it, "hero_str_after_xp"), 15, "1.8 floor 累计 → +1");
     assert_eq!(int(&it, "hero_int_after_xp"), 22, "3.2 floor 累计 → +3");
+}
+
+/// 世界击杀带 killer（五十五刀）：killer 世界 id 经 handle_of 反查——
+/// 死亡 handler 里 GetKillingUnit == 击杀者句柄（DotA 击杀记账的读面）
+#[test]
+fn world_death_maps_killer_handle() {
+    let (mut it, _log) = bridged();
+    it.sync_world_deaths(vec![WorldDeath {
+        victim: 1,
+        killer: Some(2), // bystander 的世界 id（Recorder 顺序分配）
+        grants: Vec::new(),
+    }])
+    .expect("sync");
+    assert_eq!(int(&it, "deaths"), 1);
+    assert!(flag(&it, "killer_mapped"), "killer 反查到 bystander 句柄");
+    assert!(!flag(&it, "killer_null"));
 }

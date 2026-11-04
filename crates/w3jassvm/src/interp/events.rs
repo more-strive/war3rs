@@ -259,6 +259,9 @@ pub(crate) fn native(
         "GetTriggerUnit" => r(it.sched.trigger_unit().map_or(Value::Null, Value::Handle)),
         "GetTriggerPlayer" => r(it.sched.trigger_player().map_or(Value::Null, Value::Handle)),
         "GetTriggerEventId" => r(it.sched.trigger_event().map_or(Value::Null, Value::Handle)),
+        // 死亡事件的击杀者（五十五刀）：非死亡上下文/自杀路径答 null
+        //（constant native 语义——无事件时读 null，与 GetTriggerUnit 同规）
+        "GetKillingUnit" => r(it.sched.killing_unit().map_or(Value::Null, Value::Handle)),
         // 受击上下文（非受击事件读零值/null——constant native 语义）
         "GetEventDamage" => r(Value::Real(it.sched.event_damage())),
         "GetEventDamageSource" => r(it
@@ -302,18 +305,24 @@ pub(crate) fn native(
 
 /// 死亡事件分发（KillUnit 调用栈内同步再入）：单位级注册先、玩家单位级后，
 /// 各按注册序；每条注册 = filter 门（玩家单位级）→ enabled 门 → 条件 → 动作
-pub(crate) fn fire_unit_death(it: &mut super::Interp<'_>, unit: Handle) -> Result<(), ExecError> {
-    fire_unit_event_pair(it, unit, UNIT_EVENT_DEATH, PLAYER_UNIT_EVENT_DEATH)
+pub(crate) fn fire_unit_death(
+    it: &mut super::Interp<'_>,
+    unit: Handle,
+    killer: Option<Handle>,
+) -> Result<(), ExecError> {
+    fire_unit_event_pair(it, unit, UNIT_EVENT_DEATH, PLAYER_UNIT_EVENT_DEATH, killer)
 }
 
 /// 通用双通道单位事件分发（3.5 抽出：死亡/英雄升级/复活同构）。
 /// 单位级注册先、玩家单位级后各按注册序（序假设档见 fire_unit_death）；
-/// 玩家单位级带 filter 门与注册玩家上下文
+/// 玩家单位级带 filter 门与注册玩家上下文；killer 仅死亡事件带
+/// （GetKillingUnit 的应答，五十五刀——其余事件 None）
 pub(crate) fn fire_unit_event_pair(
     it: &mut super::Interp<'_>,
     unit: Handle,
     unit_code: u32,
     player_code: u32,
+    killer: Option<Handle>,
 ) -> Result<(), ExecError> {
     let Some(owner) = it.units.get(unit).map(|u| u.owner) else {
         return Ok(()); // 已移出表：无主可发（单位级也不发——与死亡同规）
@@ -325,6 +334,7 @@ pub(crate) fn fire_unit_event_pair(
             trigger: Some(t),
             unit: Some(unit),
             event: Some(ev),
+            killer,
             ..Default::default()
         });
         let res = super::triggers::fire(it, t);
@@ -337,6 +347,7 @@ pub(crate) fn fire_unit_event_pair(
                 unit: Some(unit), // filter 在触发器外：GetTriggeringTrigger 为 null
                 player: Some(owner),
                 event: Some(ev),
+                killer,
                 ..Default::default()
             });
             let pass = it.call_code(&f, 0);
@@ -350,6 +361,7 @@ pub(crate) fn fire_unit_event_pair(
             unit: Some(unit),
             player: Some(owner),
             event: Some(ev),
+            killer,
             ..Default::default()
         });
         let res = super::triggers::fire(it, t);

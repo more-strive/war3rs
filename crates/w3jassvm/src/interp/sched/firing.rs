@@ -60,6 +60,9 @@ pub(crate) struct Firing {
     pub(crate) spell: Option<SpellCtx>,
     /// 玩家聊天事件的上下文（GetEventPlayerChatString 的应答）
     pub(crate) chat: Option<ChatCtx>,
+    /// 死亡事件的击杀者（GetKillingUnit 的应答；五十五刀——世界击杀经
+    /// handle_of 映射、伤害链带 source、KillUnit/状态写入等自杀路径 None）
+    pub(crate) killer: Option<Handle>,
 }
 
 /// 正在枚举的上下文（ForGroup 的 GetEnumUnit / ForForce 与 ForceEnumPlayers
@@ -95,6 +98,10 @@ impl Scheduler {
 
     pub(crate) fn trigger_unit(&self) -> Option<Handle> {
         self.firing.last().and_then(|f| f.unit)
+    }
+
+    pub(crate) fn killing_unit(&self) -> Option<Handle> {
+        self.firing.last().and_then(|f| f.killer)
     }
 
     pub(crate) fn trigger_player(&self) -> Option<Handle> {

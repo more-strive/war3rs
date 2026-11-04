@@ -100,7 +100,8 @@ fn apply_damage(
     if new <= 0.0 && it.units.kill(target) {
         // 世界侧同步移除 + 映射清理（3.5 双向死亡同步，与 KillUnit 同径）
         super::sim::on_unit_killed(it, target);
-        super::events::fire_unit_death(it, target)?;
+        // 伤害链击杀的击杀者 = 伤害来源（GetKillingUnit 答它——五十五刀）
+        super::events::fire_unit_death(it, target, Some(source))?;
     }
     Ok(true)
 }

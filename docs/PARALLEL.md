@@ -72,8 +72,14 @@ GetFilterItem/GetEnumItem 同栈共槽——与 GetEnumUnit|GetFilterUnit 同规
 假设档）+ IsUnitIllusion 记账出桩（桩首 ×3198，无幻象系统如实恒 false，
 真值挂幻象位落地——w3sim invisible 同族）。文件面即刻释放；w3jassvm
 interp 壳/sched 缝释放。
-| 五十五刀（ZCode，①） | ① GetKillingUnit + killer 上下文：桩首之源实证——GetPlayerId 本体无恙（events 测试断言过），×2824 桩调用全是 `GetOwningPlayer(GetKillingUnit())` 的 null 链（GetKillingUnit 零值桩答 Null，真图 159 处、死亡事件自三十八刀起常开火）。Firing 加 killer 槽 + fire_unit_death 四路带 killer（世界击杀经 handle_of 映射/伤害链带 source/KillUnit 记 None） | 🔨 在途 | `w3jassvm/src/interp/`（events/firing/units/damage/sim/tests） | 11-04 |
-| 本窗口 | ① 2.6 玩家槽位真值·VM 半边（刀号提交前核）：GetPlayerId 真实现（桩册对照锚 ×2818 出桩）+ slot_state 宿主注入面（players.rs:39 记档缺口，set_player_slot_state 对齐 set_local_player 先例/ADR-0009 初始化参数纪律）；GetPlayerSlotState 已真实现直读。桥腿（ScriptedGame 泵喂）与 server 会话腿记档留给下一个占桥者（45/51 先例） | 🔨 在途 | `w3jassvm/src/interp/players.rs`+tests、`interp.rs` 仅一处宿主 API（⚠ 3.3 行声明不动壳——错峰，改前 diff 已核）、`w3cli/tests/coverage.rs` 断言翻转、docs 双板 | 2026-11-04 |
+第五十五刀 GetKillingUnit + killer 上下文已提交（ZCode 窗口，2026-11-04）
+——桩首之源实证：GetPlayerId 本体无恙，×2824 桩调用全是
+`GetOwningPlayer(GetKillingUnit())` 的 null 链（真图 159 处）。Firing 加
+killer 槽 + fire_unit_death/pair 四路带 killer（世界击杀经 handle_of 反查/
+伤害链带 source/KillUnit 与状态写入自杀路径 None）+ GetKillingUnit
+native（事件外 null）。文件面即刻释放。
+| 本窗口 | ① 3.4 ItemData 消费接线·VM 半边（刀号提交前核）：GetItemName/Level/Type 出桩 + IsItemPowerup/Sellable 真值——VM 侧 item 名册注入面（宿主 API，桥拷贝 4CC→{name,level,class 码,flags}——构建图隔离同 classify 先例）；51 刀 ItemCatalog 数据源、3.4a item 域消费。桥腿 with_item_catalog + w3cli GameData 喂数 | 🔨 在途 | `w3jassvm/src/interp/item.rs`+tests、`interp.rs` 一处宿主 API（错峰①在途刀——其面 events/firing/units/damage/sim 不含 item/壳）、`w3bridge/src/lib.rs`、`w3cli/src/sim.rs`、docs 双板 | 2026-11-04 |
+| 七号窗口 | ③⑥ M5 DoD「命令延迟 ≤150ms」测量面（刀号提交前核）：w3game `latency` 小件——LatencyLog（发包记 ack+时刻，收帧 tick>ack 即结算：点击→可能生效帧到达的真客户端口径）+ NetBridge 共享账本 `latency_report()` + run_headless 内联同款收尾打印 + TCP 集成测试（本机 localhost 计 sane 界不作 150ms 断言——数字归真机验收）。墙钟只进报告（§5.5）。与三把在途刀零交集 | 🔨 在途 | `w3game/src/{latency,bridge,bot}.rs`、`w3game/tests/shell.rs`、lib re-export、docs 双板 | 2026-11-04 |
 
 第五十五刀 ⑥ 4.4 desync 工具 v1 已提交（七号窗口，ab008cd，2026-11-04）——
 `w3replay::desync` 域 + `w3cli desync <a> <b>`。与单录像回放互补：录像 vs
@@ -270,6 +276,12 @@ w3render 67/67 绿。`crates/w3render/src/raster*` 文件面释放。
 **至此全仓软带梳理收官**：>800=0、自由面 500~800=0——剩余软带文件全在各在途刀面上
 （interp.rs/groups/w3net-server 等随域刀带走）。本窗今日六刀（37/42/44/46/48/49）
 全部落库释放；下一批好刀等三十八刀 3.5 落库解锁（3.3 数据已就绪、2.6 已铺位）。
+第五十七刀 2.6 VM 半边已提交（本窗口，e9c2fb8，2026-11-04）——GetPlayerId 出桩
+（真图 coverage 断言翻转绿）+ set_player_slot_state 注入面（ADR-0009 纪律）；
+lib 135/135。桥腿/server 会话腿记 ROADMAP 留后续（with_local_player 已透传，
+下一个占桥者可 5 行接走）。players.rs/tests/interp.rs（一处宿主 API）文件面释放。
+⚠ 本刀两次撞号被守卫拦下（55 被 4.4、56 被 3.3 秒级抢号）——原子核号序列再立功。
+
 
 
 ——硬上限无豁免死角，
@@ -416,6 +428,7 @@ world/{combat,hash}——默认画像 = 即时近战，内置局行为不变、�
 `w3objdata/`、`w3bridge/` 文件面已释放，④（UnitWeapons 余量：attack-2 档、
 ua1t 攻击类型喂 3.6）与 2.2b（RNG 算法 port）可认领。
 
+| 分析窗（ZCode） | ②/③ 玩家侧 attack-move（2.3 残余收口，刀 50 让路记档本轮领，刀号提交前核）：w3sim::Order::AttackMove 变体（apply 内 Move+开姿态——录像回放同径保对称）+ proto tag 4 + server 受理（所有权闸，无 UnseenTarget 面）+ render A 键布防/LMB 落点（input 纯函数新臂）| 🔨 在途 | `w3sim/src/{entity,world}.rs(+tests)`、`w3proto/src/order.rs`、`w3server/src/{wire.rs,session/ingest.rs}(+tests)`、`w3render/src/{input.rs,app/input.rs,app.rs}`、docs 双板 | 11-04 |
 状态记号：🔨 在途 ｜ ✅ 已提交（回写后删行）｜ ⏸ 挂起（注明进度与预计恢复）
 
 ## 四、当前占用下的安全起步清单
