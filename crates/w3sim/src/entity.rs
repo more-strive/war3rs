@@ -304,9 +304,26 @@ pub fn def(kind: Kind) -> Def {
 /// 玩家指令（模拟层用 f32；线上/录像走 w3proto::Order 的 i16 量化，由服务器换算）
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Order {
-    Move { unit: EntityId, x: f32, y: f32 },
-    Attack { unit: EntityId, target: EntityId },
-    Stop { unit: EntityId },
+    Move {
+        unit: EntityId,
+        x: f32,
+        y: f32,
+    },
+    Attack {
+        unit: EntityId,
+        target: EntityId,
+    },
+    Stop {
+        unit: EntityId,
+    },
+    /// 攻击移动（2.3 残余·玩家侧）：Move + 自动索敌姿态在 apply 内**原子**落地
+    /// ——桥侧旧两步法（apply 后单独开位）保留兼容，但录像/命令流走本变体，
+    /// 回放与实况同径（姿态不丢——desync 纪律）
+    AttackMove {
+        unit: EntityId,
+        x: f32,
+        y: f32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

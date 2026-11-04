@@ -84,7 +84,17 @@ SetWaterBaseColor ×201（2.5 写侧地形）/ SetStartLocPrio ×90（2.6）**�
 wall 8.4s→15.2s（DotA 击杀记账系统拿到真 killer 后真正开跑——燃料余量
 3.998B 不变，非约束）。
 | 本窗口 | ① 3.4 ItemData 消费接线·VM 半边（刀号提交前核）：GetItemName/Level/Type 出桩 + IsItemPowerup/Sellable 真值——VM 侧 item 名册注入面（宿主 API，桥拷贝 4CC→{name,level,class 码,flags}——构建图隔离同 classify 先例）；51 刀 ItemCatalog 数据源、3.4a item 域消费。桥腿 with_item_catalog + w3cli GameData 喂数 | 🔨 在途 | `w3jassvm/src/interp/item.rs`+tests、`interp.rs` 一处宿主 API（错峰①在途刀——其面 events/firing/units/damage/sim 不含 item/壳）、`w3bridge/src/lib.rs`、`w3cli/src/sim.rs`、docs 双板 | 2026-11-04 |
-| 七号窗口 | ③⑥ M5 DoD「命令延迟 ≤150ms」测量面（刀号提交前核）：w3game `latency` 小件——LatencyLog（发包记 ack+时刻，收帧 tick>ack 即结算：点击→可能生效帧到达的真客户端口径）+ NetBridge 共享账本 `latency_report()` + run_headless 内联同款收尾打印 + TCP 集成测试（本机 localhost 计 sane 界不作 150ms 断言——数字归真机验收）。墙钟只进报告（§5.5）。与三把在途刀零交集 | 🔨 在途 | `w3game/src/{latency,bridge,bot}.rs`、`w3game/tests/shell.rs`、lib re-export、docs 双板 | 2026-11-04 |
+
+第五十八刀 ⑥ M5 DoD 命令延迟测量面已提交（七号窗口，63f70ba，2026-11-04）——
+`w3game::latency` 小件 + NetBridge `latency_report()` + run_headless 收尾
+打印。口径 = **点击→首个可能生效帧到达**（发包记 ack+时刻，收帧
+tick>ack 即结算——同号帧不误结算、乱序安全、观察位零样本）；报告
+count/均值/p50/最大。localhost 只锁 sane 形状（<5s），≤150ms 绝对值归
+真机验收。4 单测（结算边界/序/统计形/空账本）+ 真 TCP 集成（样本≥1、
+p50≤max）。墙钟只进报告（§5.5）——不触碰任何模拟路径。DoD 四件套
+状态：延迟测量面 ✅（本刀）/ 泄漏绿 ✅（37 刀巡检）/ 录像可回放 ✅
+（55 刀 desync + replay）/ 10 人整局——等 3.3 落地后组局。
+w3game 文件面即刻释放。
 
 第五十五刀 ⑥ 4.4 desync 工具 v1 已提交（七号窗口，ab008cd，2026-11-04）——
 `w3replay::desync` 域 + `w3cli desync <a> <b>`。与单录像回放互补：录像 vs
@@ -189,6 +199,17 @@ CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3prot
 -p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
 gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
 「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
+第五十七刀 玩家侧 attack-move 已提交（分析窗，2026-11-04，刀 50 让路
+记档的本轮兑现）——`w3sim::Order::AttackMove`：Move 全效果 + 索敌姿态在
+apply 内**原子**落地（桥侧旧两步法保留；录像/命令流自此走单变体，回放与
+实况同径——姿态不丢的 desync 纪律）；proto tag 4 往返锁；server wire 双向
+转换 + ingest 所有权闸同形（无 UnseenTarget 面）；render `attack_move_command`
+纯函数（姿态令不挑目标）+ 窗口 A 键布防/LMB 落点/右键·Esc 解除（NonSendMut
+解构拆借同款手法）；w3replay playback/testkit 两处消费臂由编译强制齐补
+（面空闲，最小臂）。测试 +4：sim 原子姿态/越界、proto 往返 tag4、server
+异己拒+生效姿态、render 地面令/敌身上仍落点令/视口外 None。
+验证：56/10/30+8/39/68 全绿、clippy 五 crate 净、build w3cli 绿
+（w3net six_clients 仍为刀 52 记档的既有 flake，与本刀无关）。
 第五十六刀 3.3 施法管线 v1 已提交（分析窗，2026-11-04）——w3sim
 `world/cast.rs`（受令五闸/cast point 倒计时/完成 Cast→Effect→Finish→Endcast
 同拍依序/死亡只发 Endcast/生根不攻击/法力+施法态+冷却+画像入哈希——旧检查点
@@ -433,7 +454,6 @@ world/{combat,hash}——默认画像 = 即时近战，内置局行为不变、�
 `w3objdata/`、`w3bridge/` 文件面已释放，④（UnitWeapons 余量：attack-2 档、
 ua1t 攻击类型喂 3.6）与 2.2b（RNG 算法 port）可认领。
 
-| 分析窗（ZCode） | ②/③ 玩家侧 attack-move（2.3 残余收口，刀 50 让路记档本轮领，刀号提交前核）：w3sim::Order::AttackMove 变体（apply 内 Move+开姿态——录像回放同径保对称）+ proto tag 4 + server 受理（所有权闸，无 UnseenTarget 面）+ render A 键布防/LMB 落点（input 纯函数新臂）| 🔨 在途 | `w3sim/src/{entity,world}.rs(+tests)`、`w3proto/src/order.rs`、`w3server/src/{wire.rs,session/ingest.rs}(+tests)`、`w3render/src/{input.rs,app/input.rs,app.rs}`、docs 双板 | 11-04 |
 状态记号：🔨 在途 ｜ ✅ 已提交（回写后删行）｜ ⏸ 挂起（注明进度与预计恢复）
 
 ## 四、当前占用下的安全起步清单

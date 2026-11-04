@@ -111,6 +111,13 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
         },
         w3proto::Order::Attack { unit, target } => w3sim::Order::Attack { unit, target },
         w3proto::Order::Stop { unit } => w3sim::Order::Stop { unit },
+        // 攻击移动（姿态令）：与 w3server::wire 同一换算（quant 同格）——
+        // 回放侧依赖 apply 的原子语义，姿态随令落不丢
+        w3proto::Order::AttackMove { unit, x, y } => w3sim::Order::AttackMove {
+            unit,
+            x: w3proto::quant::decode_pos(x),
+            y: w3proto::quant::decode_pos(y),
+        },
     }
 }
 

@@ -354,3 +354,51 @@ fn despawn_removes_entity_and_world_keeps_stepping() {
     // 移除不产生 Died 事件（死亡归战斗结算，移除归脚本语义）
     // ——下一刀的世界→VM 同步链靠 Died 区分两者
 }
+
+/// 攻击移动（2.3 玩家侧）：姿态令在 apply 内原子落地——goal + 索敌位
+/// 同设；后续显式令（Move/Attack/Stop）照旧清位；越界与 Move 同拒
+#[test]
+fn attack_move_order_sets_goal_and_stance_atomically() {
+    let mut w = World::new_single_lane_3v3();
+    let hero = w.entities.iter().find(|e| e.kind == Kind::Hero).unwrap().id;
+    // 原子落地：goal + 姿态
+    assert!(w
+        .apply(Order::AttackMove {
+            unit: hero,
+            x: 600.0,
+            y: 600.0
+        })
+        .is_ok());
+    let e = w.entity(hero).unwrap();
+    assert_eq!(e.goal, Some((600.0, 600.0)));
+    assert!(e.auto_acquire, "姿态应随令开启（原子——录像回放同径）");
+    // 显式移动取消姿态（既有语义不漂移）
+    assert!(w
+        .apply(Order::Move {
+            unit: hero,
+            x: 700.0,
+            y: 700.0
+        })
+        .is_ok());
+    assert!(!w.entity(hero).unwrap().auto_acquire);
+    // 再次姿态令 → 停止令清位
+    assert!(w
+        .apply(Order::AttackMove {
+            unit: hero,
+            x: 800.0,
+            y: 800.0
+        })
+        .is_ok());
+    assert!(w.apply(Order::Stop { unit: hero }).is_ok());
+    let e = w.entity(hero).unwrap();
+    assert!(!e.auto_acquire && e.goal.is_none());
+    // 越界与 Move 同拒
+    assert_eq!(
+        w.apply(Order::AttackMove {
+            unit: hero,
+            x: 1e9,
+            y: 0.0
+        }),
+        Err(ApplyError::OutOfBounds)
+    );
+}

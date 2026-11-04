@@ -203,7 +203,7 @@ impl World {
     /// 应用一条玩家指令（存在性/存活/越界校验；**所有权校验在 w3server**）
     pub fn apply(&mut self, o: Order) -> Result<(), ApplyError> {
         let id = match o {
-            Order::Move { unit, x, y } => {
+            Order::Move { unit, x, y } | Order::AttackMove { unit, x, y } => {
                 if !self.arena.contains(x, y) {
                     return Err(ApplyError::OutOfBounds);
                 }
@@ -225,6 +225,15 @@ impl World {
                 e.path.clear(); // 缓存失效，移动拍按新 goal 重算
                 e.attack = None;
                 e.auto_acquire = false; // 新显式指令取消姿态（attack-move 由桥随后单独开启）
+            }
+            // 攻击移动 = Move 的全部效果 + 姿态开启（原子——录像回放与桥侧
+            // order_attack_move 两步法语义等价，命令流形态自此对齐）
+            Order::AttackMove { x, y, .. } => {
+                let e = self.entity_mut(id).unwrap();
+                e.goal = Some((x, y));
+                e.path.clear();
+                e.attack = None;
+                e.auto_acquire = true;
             }
             Order::Attack { target, .. } => {
                 // 目标须存在且存活；已死者视同无目标（对局中目标可能刚死）

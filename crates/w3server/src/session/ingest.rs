@@ -56,6 +56,7 @@ impl Match {
         for &o in orders {
             let actor = match o {
                 SimOrder::Move { unit, .. }
+                | SimOrder::AttackMove { unit, .. }
                 | SimOrder::Attack { unit, .. }
                 | SimOrder::Stop { unit } => unit,
             };

@@ -35,6 +35,7 @@ fn describe(o: &Order) -> String {
         Order::Move { x, y, .. } => format!("move ({x},{y})"),
         Order::Attack { target, .. } => format!("attack #{target}"),
         Order::Stop { .. } => "stop".to_string(),
+        Order::AttackMove { x, y, .. } => format!("attack-move ({x},{y})"),
     }
 }
 
@@ -134,8 +135,13 @@ pub(super) fn handle_input(
     mut exit: MessageWriter<AppExit>,
 ) {
     if keys.just_pressed(KeyCode::Escape) {
+        viewer.attack_move_armed = false; // 布防是可撤销的姿态，Esc 先撤再退场
         exit.write(AppExit::Success);
         return;
+    }
+    // A 布防攻击移动（与左移平移共存：点按布防、按住仍平移——RTS 手感惯例）
+    if keys.just_pressed(KeyCode::KeyA) {
+        viewer.attack_move_armed = !viewer.attack_move_armed;
     }
 
     // 窗口尺寸可能被拖动改变：先同步视口，后面的点击换算才与画面对得上
@@ -154,6 +160,7 @@ pub(super) fn handle_input(
         orders,
         note,
         orders_sent,
+        attack_move_armed,
         ..
     } = &mut *viewer;
     let vp = renderer.viewport;
@@ -192,16 +199,26 @@ pub(super) fn handle_input(
     let Some(sc) = scene.as_ref() else { return };
     let cursor = windows.single().ok().and_then(cursor_screen);
 
-    // 左键：选中/取消。选中不限于自己的单位（看敌情是基本操作）
+    // 左键：布防中 = 攻击移动落点令（不改选中——姿态令不挑目标）；
+    // 否则选中/取消。选中不限于自己的单位（看敌情是基本操作）
     if mouse.just_pressed(MouseButton::Left) {
         if let Some(p) = cursor {
-            renderer.select(input::select(sc, p));
+            if *attack_move_armed {
+                if let Some(order) = input::attack_move_command(sc, p, renderer.hero) {
+                    *attack_move_armed = false;
+                    submit(renderer, sc, orders, note, orders_sent, order);
+                }
+            } else {
+                renderer.select(input::select(sc, p));
+            }
         }
     }
 
-    // 右键：对敌攻击，对地移动。落点标记在本地立刻画出来——
-    // 命令要下一个 tick 才生效，这段时间没有任何反馈会让人以为没点上
+    // 右键：对敌攻击，对地移动；布防中则右键视为取消布防（发常规令）。
+    // 落点标记在本地立刻画出来——命令要下一个 tick 才生效，这段时间
+    // 没有任何反馈会让人以为没点上
     if mouse.just_pressed(MouseButton::Right) {
+        *attack_move_armed = false;
         if let Some(p) = cursor {
             if let Some(order) = input::command(sc, p, renderer.hero) {
                 submit(renderer, sc, orders, note, orders_sent, order);

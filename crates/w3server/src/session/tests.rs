@@ -341,3 +341,36 @@ fn delta_only_carries_changes() {
         d.upsert.len()
     );
 }
+
+/// 攻击移动（2.3 玩家侧）：所有权闸同形（异名拒），生效后姿态落地
+#[test]
+fn attack_move_order_ownership_and_stance() {
+    let mut m = Match::new_3v3();
+    let mine = hero_of(0);
+    let theirs = hero_of(3);
+    // 异己单位 → NotYourUnit（与 Move/Attack 同闸）
+    let r = m.submit(
+        0,
+        &[SO::AttackMove {
+            unit: theirs,
+            x: 100.0,
+            y: 100.0,
+        }],
+    );
+    assert!(matches!(r[0], crate::wire::Reject::NotYourUnit(_)));
+    // 己方 → 受理且生效即姿态
+    assert!(m
+        .submit(
+            0,
+            &[SO::AttackMove {
+                unit: mine,
+                x: 600.0,
+                y: 600.0
+            }]
+        )
+        .is_empty());
+    m.tick();
+    let e = m.world().entity(mine).unwrap();
+    assert!(e.auto_acquire, "姿态应随令生效");
+    assert_eq!(e.goal, Some((600.0, 600.0)));
+}

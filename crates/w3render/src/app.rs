@@ -99,6 +99,9 @@ struct Viewer {
     /// 截图后的计时（等文件真正落盘再退出）
     shot_done_at: Option<f32>,
     elapsed: f32,
+    /// A 键攻击移动布防（2.3 玩家侧）：布防后下一次左键 = 攻击移动落点令，
+    /// 右键/Esc/发令即解除。RTS 惯例的"A-点击"
+    attack_move_armed: bool,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -168,6 +171,7 @@ pub fn run(
         shot: cfg.shot,
         shot_done_at: None,
         elapsed: 0.0,
+        attack_move_armed: false,
     })
     .add_systems(Startup, setup)
     .add_systems(
@@ -260,7 +264,7 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     ));
     // 底部操作提示（一次性，不逐帧更新）
     commands.spawn((
-        Text::new("WASD/arrows pan   wheel zoom   LMB select   RMB move/attack   Space stop   F follow   Esc quit"),
+        Text::new("WASD/arrows pan   wheel zoom   LMB select   RMB move/attack   A attack-move   Space stop   F follow   Esc quit"),
         TextFont {
             font_size: FontSize::Px(13.0),
             ..default()

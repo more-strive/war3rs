@@ -73,6 +73,11 @@ pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
         },
         SimOrder::Attack { unit, target } => w3proto::Order::Attack { unit, target },
         SimOrder::Stop { unit } => w3proto::Order::Stop { unit },
+        SimOrder::AttackMove { unit, x, y } => w3proto::Order::AttackMove {
+            unit,
+            x: quant::encode_pos(x),
+            y: quant::encode_pos(y),
+        },
     }
 }
 
