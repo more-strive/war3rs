@@ -404,3 +404,46 @@ endfunction",
     assert_eq!(int(&it, "pid15"), 15);
     assert_eq!(int(&it, "pid_unit_handle"), 0, "非玩家柄 → 0");
 }
+
+// ---------------------------------------------------------------------------
+// 五十六刀：控制器三件套（ConvertMapControl/Get/SetPlayerController）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn controller_default_user_and_set_roundtrip() {
+    let it = load(
+        "
+native ConvertMapControl takes integer i returns mapcontrol
+native GetPlayerController takes player whichPlayer returns mapcontrol
+native SetPlayerController takes player whichPlayer, mapcontrol controlType returns nothing
+native Player takes integer i returns player
+globals
+boolean default_user = false
+boolean after_set = false
+boolean memo_same = false
+mapcontrol MC_USER = ConvertMapControl(0)
+mapcontrol MC_COMP = ConvertMapControl(1)
+endglobals
+function main takes nothing returns nothing
+    set default_user = GetPlayerController(Player(3)) == MC_USER
+    call SetPlayerController(Player(3), MC_COMP)
+    set after_set = GetPlayerController(Player(3)) == MC_COMP
+    set memo_same = ConvertMapControl(0) == MC_USER
+endfunction",
+    );
+    assert_eq!(
+        it.global("default_user"),
+        Some(&Value::Bool(true)),
+        "默认 USER"
+    );
+    assert_eq!(
+        it.global("after_set"),
+        Some(&Value::Bool(true)),
+        "SetPlayerController 写读回路（memo 回常量本体）"
+    );
+    assert_eq!(
+        it.global("memo_same"),
+        Some(&Value::Bool(true)),
+        "Convert 族 memo 同码同柄"
+    );
+}

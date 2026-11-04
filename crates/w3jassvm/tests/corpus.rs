@@ -862,6 +862,8 @@ boolean cross_side_enemy = false
 boolean color_ok = false
 boolean slot_ok = false
 boolean unit_enemy = false
+boolean control_ok = false
+boolean control_set_ok = false
 endglobals
 function ProbePlayers takes nothing returns nothing
     local integer x = 0
@@ -883,6 +885,9 @@ function ProbePlayers takes nothing returns nothing
     call SetPlayerColor(Player(6), PLAYER_COLOR_BLUE)
     set color_ok = GetPlayerColor(Player(6)) == PLAYER_COLOR_BLUE
     set slot_ok = GetPlayerSlotState(Player(0)) == PLAYER_SLOT_STATE_PLAYING
+    set control_ok = GetPlayerController(Player(0)) == MAP_CONTROL_USER
+    call SetPlayerController(Player(6), MAP_CONTROL_COMPUTER)
+    set control_set_ok = GetPlayerController(Player(6)) == MAP_CONTROL_COMPUTER
     call SetPlayerAbilityAvailable(Player(0), 'A000', false)
 endfunction
 ";
@@ -921,6 +926,16 @@ endfunction
         it.global("slot_ok"),
         Some(&Value::Bool(true)),
         "槽位默认 PLAYING（真常量同柄）"
+    );
+    assert_eq!(
+        it.global("control_ok"),
+        Some(&Value::Bool(true)),
+        "控制器默认 USER（五十六刀，真常量同柄）"
+    );
+    assert_eq!(
+        it.global("control_set_ok"),
+        Some(&Value::Bool(true)),
+        "SetPlayerController 写读回路（真常量 COMPUTER）"
     );
 }
 

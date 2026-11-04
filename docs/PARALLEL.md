@@ -83,6 +83,14 @@ native（事件外 null）。文件面即刻释放。复报（4000 tick 同口�
 SetWaterBaseColor ×201（2.5 写侧地形）/ SetStartLocPrio ×90（2.6）**；
 wall 8.4s→15.2s（DotA 击杀记账系统拿到真 killer 后真正开跑——燃料余量
 3.998B 不变，非约束）。
+第五十六刀 players 域 controller 三件套已提交（ZCode 窗口，2026-11-04）
+——桩首 GetPlayerController×481 出册：ConvertMapControl（memo 族六常量
+0=USER..5=NONE，common.j:126/286-291）+ GetPlayerController（默认 USER，
+memo 回常量本体——`== MAP_CONTROL_USER` 惯用法成立；旧桩态是 Int(0)==Null
+恒假）+ SetPlayerController（写侧 :894）。**memo 机械补第五族 control_h/c
+双表**（原四族逐表匹配的 `_ =>` 会把 MapControl 别名到 slot_h/color_c——
+撞表 bug 测试当场抓获）。纯脚本驱动零宿主 API；2.6 真值（会话槽推导）
+就位后只改默认值来源。文件面即刻释放。
 | 本窗口 | ① 3.4 ItemData 消费接线·VM 半边（刀号提交前核）：GetItemName/Level/Type 出桩 + IsItemPowerup/Sellable 真值——VM 侧 item 名册注入面（宿主 API，桥拷贝 4CC→{name,level,class 码,flags}——构建图隔离同 classify 先例）；51 刀 ItemCatalog 数据源、3.4a item 域消费。桥腿 with_item_catalog + w3cli GameData 喂数 | 🔨 在途 | `w3jassvm/src/interp/item.rs`+tests、`interp.rs` 一处宿主 API（错峰①在途刀——其面 events/firing/units/damage/sim 不含 item/壳）、`w3bridge/src/lib.rs`、`w3cli/src/sim.rs`、docs 双板 | 2026-11-04 |
 
 第五十八刀 ⑥ M5 DoD 命令延迟测量面已提交（七号窗口，63f70ba，2026-11-04）——
@@ -463,6 +471,7 @@ world/{combat,hash}——默认画像 = 即时近战，内置局行为不变、�
 `w3objdata/`、`w3bridge/` 文件面已释放，④（UnitWeapons 余量：attack-2 档、
 ua1t 攻击类型喂 3.6）与 2.2b（RNG 算法 port）可认领。
 
+| 分析窗（ZCode） | ② 3.8 迷雾 v1·破隐交互（刀号提交前核）：攻击出手/施法受令破隐（invisible=效果态，view 判定零改动）+ CLOAK_FADE 计时重隐（假设档 20 tick）；哈希覆盖两态；server fog 集成测（可见性随破隐/重隐翻转）| 🔨 在途 | `crates/w3sim/src/{entity,world,world/combat,world/cast,world/hash}.rs(+tests)`、`w3server fog 测试`、docs 双板 | 11-04 |
 状态记号：🔨 在途 ｜ ✅ 已提交（回写后删行）｜ ⏸ 挂起（注明进度与预计恢复）
 
 ## 四、当前占用下的安全起步清单

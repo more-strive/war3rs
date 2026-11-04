@@ -63,6 +63,9 @@ pub(crate) struct PlayerSlot {
     color: i32,
     name: Rc<str>,
     slot_state: i32,
+    /// 控制器码（MapControl：0=USER..5=NONE，common.j:286-291）——
+    /// 默认 USER；2.6 真值（会话槽推导）后续经宿主面接入
+    controller: i32,
     /// 整数状态槽（GOLD=1/LUMBER=2/OBSERVER=11/…）
     states: [i32; STATE_CODES],
     /// 技能可用性写侧记账（abilid, avail）——无 getter，M5 消费
@@ -86,6 +89,8 @@ pub(crate) struct PlayerTable {
     color_h: HashMap<i32, u32>,
     color_c: HashMap<u32, i32>,
     slot_h: HashMap<i32, u32>,
+    control_h: HashMap<i32, u32>,
+    control_c: HashMap<u32, i32>,
 }
 
 impl PlayerTable {
@@ -96,6 +101,7 @@ impl PlayerTable {
                 color: i,
                 name: Rc::from(format!("Player {i}").as_str()),
                 slot_state: SLOT_PLAYING,
+                controller: 0, // MAP_CONTROL_USER
                 states: [0; STATE_CODES],
                 abilities: Vec::new(),
             })
@@ -111,6 +117,8 @@ impl PlayerTable {
             color_h: HashMap::new(),
             color_c: HashMap::new(),
             slot_h: HashMap::new(),
+            control_h: HashMap::new(),
+            control_c: HashMap::new(),
         }
     }
 
@@ -141,6 +149,7 @@ impl PlayerTable {
             "PlayerState" => &self.state_h,
             "AllianceType" => &self.alliance_h,
             "PlayerColor" => &self.color_h,
+            "MapControl" => &self.control_h,
             _ => &self.slot_h,
         };
         m.get(&code).map(|&h| Handle(h))
@@ -161,6 +170,10 @@ impl PlayerTable {
                 self.color_h.insert(code, h.0);
                 self.color_c.insert(h.0, code);
             }
+            "MapControl" => {
+                self.control_h.insert(code, h.0);
+                self.control_c.insert(h.0, code);
+            }
             _ => {
                 self.slot_h.insert(code, h.0);
             }
@@ -172,6 +185,7 @@ impl PlayerTable {
         let m = match fam {
             "PlayerState" => &self.state_c,
             "AllianceType" => &self.alliance_c,
+            "MapControl" => &self.control_c,
             _ => &self.color_c,
         };
         m.get(&h.0).copied()
@@ -212,7 +226,8 @@ pub(crate) fn native(
         "ConvertPlayerState"
         | "ConvertAllianceType"
         | "ConvertPlayerColor"
-        | "ConvertPlayerSlotState" => {
+        | "ConvertPlayerSlotState"
+        | "ConvertMapControl" => {
             let code = int(0);
             let fam = &name["Convert".len()..];
             let h = match it.players.memo_of(fam, code) {
@@ -362,6 +377,31 @@ pub(crate) fn native(
                 .and_then(|p| it.players.slot_of(p))
                 .map_or_else(|| Rc::from(""), |s| it.players.slots[s].name.clone());
             r(Value::Str(n))
+        }
+        // —— 控制器（2.6 第一砖，五十六刀）：memo 回常量本体——
+        // `GetPlayerController(p) == MAP_CONTROL_USER` 惯用法由此成立
+        // （默认 USER；null/越界玩家答 USER 同防御值）
+        "GetPlayerController" => {
+            let code = handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .map_or(0, |s| it.players.slots[s].controller);
+            let h = match it.players.memo_of("MapControl", code) {
+                Some(h) => h,
+                None => {
+                    let h = it.alloc_handle();
+                    it.players.memo_put("MapControl", code, h);
+                    h
+                }
+            };
+            r(Value::Handle(h))
+        }
+        "SetPlayerController" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                if let Some(c) = handle(1).and_then(|h| it.players.code_of("MapControl", h)) {
+                    it.players.slots[s].controller = c;
+                }
+            }
+            r(Value::Null)
         }
         "SetPlayerName" => {
             if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
