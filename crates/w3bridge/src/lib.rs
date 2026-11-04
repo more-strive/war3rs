@@ -94,11 +94,22 @@ impl SimBackend for WorldBackend {
                 // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
                 // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度
                 let ap_micros = (f64::from(data.attack_point) * 1_000_000.0 + 0.5) as u64;
+                // 弹道速度真值（Profile 段 Missilespeed，③ 刀已供数）：
+                // 远程且段内有键 → 每秒速度量化到每 tick（hrif 1900/Hamg 900
+                // 语料锁）；远程无键 → 引擎默认 1000 u/s 常量兜底（假设档）
+                let projectile = if data.is_ranged {
+                    Some(
+                        data.projectile_speed
+                            .map_or(PROJECTILE_SPEED_PER_TICK, |v| v * TICK_SECONDS),
+                    )
+                } else {
+                    None
+                };
                 self.world.set_attack_profile(
                     id,
                     AttackProfile {
                         attack_point: ap_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
-                        projectile: data.is_ranged.then_some(PROJECTILE_SPEED_PER_TICK),
+                        projectile,
                     },
                 );
                 (
@@ -406,6 +417,13 @@ impl<'a> ScriptedGame<'a> {
     /// 同步落世界。main 应在 step 泵开始前调完
     pub fn call(&mut self, name: &str) -> Result<w3jassvm::Value, w3jassvm::ExecError> {
         self.vm.call(name)
+    }
+
+    /// 设置规范视点槽（ADR-0009 的桥侧透传，第二十八刀留言缝）：此后
+    /// GetLocalPlayer 答该槽玩家——真图宿主同步门（==WO）与 gamecache
+    /// Sync 链路自此点火。DotA 泵建议槽 1（WO）。应在 config/main 前调
+    pub fn set_local_player(&mut self, slot: usize) {
+        self.vm.set_local_player(slot);
     }
 
     /// 挂 gameplay constants（`war3mapMisc.txt` → [`w3objdata::MiscData`]，

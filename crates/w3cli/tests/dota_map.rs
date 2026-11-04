@@ -409,6 +409,9 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     if let Ok(misc_bytes) = arc.read_file("war3mapMisc.txt") {
         g.apply_misc(&w3objdata::MiscData::parse(&misc_bytes));
     }
+    // 规范视点槽（ADR-0009）：DotA 泵槽 1（WO）——GetLocalPlayer 真值令
+    // 宿主同步门与 gamecache Sync 链路点火
+    g.set_local_player(1);
     Some(g)
 }
 
