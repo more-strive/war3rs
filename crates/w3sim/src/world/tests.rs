@@ -491,3 +491,44 @@ fn casting_breaks_invisibility_at_order() {
     }
     assert!(w.entity(a).unwrap().invisible, "施法后同样重隐");
 }
+
+/// DoD 终局链 v0：脚本古树（Kind::Ancient + 定义）死亡 → winner 置位。
+/// 这是 6.83d 终局可达的结构前提——Script kind 的古树永远触发不了判胜拍
+#[test]
+fn scripted_ancient_death_sets_winner() {
+    let mk = |hp: u32| crate::UnitDefinition {
+        type_id: 0,
+        base: crate::entity::Def {
+            max_hp: hp,
+            speed: 0.0,
+            damage: 1,
+            range: 1.0,
+            cooldown: u32::MAX,
+            aggro: 0.0,
+            vision: 0.0,
+            true_sight: 0.0,
+            collision: 32.0,
+        },
+        armor: 0.0,
+        max_mana: 0.0,
+        initial_mana: 0.0,
+        damage_max: 1,
+        night_vision: 0.0,
+        damage_dice: 0,
+        damage_sides: 0,
+        attack_type: crate::AttackType::Normal,
+        armor_type: crate::ArmorType::Unarmored,
+    };
+    let mut w = World::empty(crate::arena::single_lane_3v3());
+    let d = mk(500);
+    let west = w.spawn_defined_ancient(0, 128.0, 1024.0, d);
+    let east = w.spawn_defined_ancient(1, 1920.0, 1024.0, mk(500));
+    assert!(w.winner.is_none());
+    // 直接打死东古树（绕战斗管线，只验判胜拍）
+    let e = w.entity_mut(east).unwrap();
+    e.hp = 0;
+    w.step();
+    assert_eq!(w.winner, Some(0), "东古树亡 → 西队胜");
+    assert!(w.entity(east).is_none(), "死者出表");
+    assert!(w.entity(west).is_some());
+}

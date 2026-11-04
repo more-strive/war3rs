@@ -203,6 +203,26 @@ impl World {
         id
     }
 
+    /// 带定义的古树类落世界（DoD 终局链 v0）：Kind 为 `Ancient`——step
+    /// 清理拍见到它死亡即置 winner（[`World::step`] 判胜唯一入口）。
+    /// 6.83d 的古树由脚本 CreateUnit 造，bridge 按 rawcode 识别后走本入口
+    /// （识别锚待探针刀：is_building+hp 阈值/白名单候选，板面记档）；
+    /// 其余数值/归属语义与 [`spawn_defined_script`] 完全同构。
+    pub fn spawn_defined_ancient(
+        &mut self,
+        team: u8,
+        x: f32,
+        y: f32,
+        definition: UnitDefinition,
+    ) -> EntityId {
+        let id = self.spawn(Kind::Ancient, team.min(1), None, (x, y));
+        let entity = self.entity_mut(id).expect("刚创建");
+        entity.hp = definition.base.max_hp;
+        entity.mana = definition.initial_mana.min(definition.max_mana);
+        entity.unit_definition = Some(definition);
+        id
+    }
+
     fn entity_mut(&mut self, id: EntityId) -> Option<&mut Entity> {
         self.entities.iter_mut().find(|e| e.id == id)
     }
