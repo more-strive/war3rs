@@ -381,9 +381,9 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 
 | 缝 | 位置 | 谁定 | 需要时点 | 预算 |
 |---|---|---|---|---|
-| **动作码 + 朝向** | `w3proto/src/entity.rs`（`EntityState` 19 B） | 协议/模拟线（M5 波次② 客户端刀） | R3 前 | +2~3 B/条，增量快照只编变化实体，对 ~8 kbps 基线影响约 10% |
+| **动作码 + 朝向** | `w3proto/src/entity.rs` | C 窗（第八十二…第一百二十刀） | ✅ **已落（40675d9）**：`EntityState` 19 B → **21 B**（`action u8` + `facing u8` 16 桶 + `FACING_KEEP` 哨兵）；w3server 投影推导（施法>攻击>移动>站立，攻击目标>施法点>移动目标出朝向桶），`facing_bucket` 纯比较算术（§5.5 零超越函数），客户端 KEEP 保持旧值（快照重建也参照清空前旧值） |
 | **事件族语义** | `w3proto::GameEvent` + `w3sim` 事件点 | 模拟线（3.11c 起已在扩） | R3 前 | 零新字节（复用现有事件） |
-| **模型路径字段** | `w3objdata/src/units.rs` `FIELDS`（`umdl` 等） | 轨道④ 对象数据线 | R3 前 | 一个 4CC + 一个 test 列 |
+| **模型路径字段** | `w3objdata/src/units.rs` | ⑧/④ 协作 | ✅ **已落（第一百一十五刀）**：`GameData::unit_model()`（umdl → UnitUI `file` 列；UnitData 保持 Copy 数值面不进 String）；顺带修 SLK_PATHS 的 unitUI/UnitUI 大小写缝（Doodads 双名先例）。w3u 覆盖层（换皮英雄）记余量 |
 
 **关于动作码的立场**：客户端**不能**自己推「这个单位现在该放哪个动作」——那是推演
 状态，会把反开图的地基挖开一角。所以动作码由服务器下发。表现层保留的自由度只有：
