@@ -260,8 +260,8 @@ fn dota_shadow_layer_covers_the_forest() {
     let mut rgba = Vec::with_capacity(64 * 64 * 4);
     for y in 0..64 {
         for x in 0..64 {
-            let d = (((x as f32 - 31.5).powi(2) + (y as f32 - 31.5).powi(2)).sqrt() / 44.0)
-                .clamp(0.0, 1.0);
+            let (dx, dy) = (x as f32 - 31.5, y as f32 - 31.5);
+            let d = ((dx * dx + dy * dy).sqrt() / 44.0).clamp(0.0, 1.0);
             rgba.extend_from_slice(&[0, 0, 0, ((1.0 - d) * 255.0) as u8]);
         }
     }

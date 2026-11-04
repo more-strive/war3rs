@@ -28,18 +28,17 @@ const PARTICLE_BASE_SIZE: f32 = 16.0;
 /// 飘带相机朝向的兜底轴长（方向向量退化时）
 const EPS: f32 = 1e-6;
 
-/// 采样出的一个粒子面片（模型空间；绘制时才投屏幕）
+/// 采样出的一个粒子面片（模型空间四角 + 逐角 UV；绘制时才投屏幕）。
+///
+/// R5.1 起头/尾共用这一形状：头粒子是 billboard 方块（right/up 轴），
+/// 尾粒子是沿速度方向拉伸的拖尾条（运动方向 × 视线的侧向量）。
+/// 角序 `[头端左, 头端右, 尾端左, 尾端右]`，三角形 (0,1,3)/(0,3,2)。
 #[derive(Debug, Clone, Copy)]
 struct ParticleQuad {
-    center: [f32; 3],
-    half: f32,
+    corners: [[f32; 3]; 4],
+    uvs: [[f32; 2]; 4],
     tint: [f32; 3],
     alpha: f32,
-    /// UV 集左上角（uv 右下角由集宽高推）
-    cell_u: f32,
-    cell_v: f32,
-    cell_w: f32,
-    cell_h: f32,
 }
 
 /// 采样出的一条飘带段（模型空间四角 + 着色参数）
@@ -187,11 +186,9 @@ fn sample_emitter(
         out.stats.skipped += 1;
         return;
     }
-    if e.head_or_tail == 1 {
-        // 纯尾粒子：v1 不画（headOrTail 1/2 时尾份也暂缺，记档）
-        out.stats.skipped += 1;
-        return;
-    }
+    // headOrTail：0 只头 1 只尾 2 都有（语料：纯尾 716 / 带尾 1037 / 3790）
+    let draw_head = e.head_or_tail != 1;
+    let draw_tail = e.head_or_tail != 0;
     let rate = e.emission_at(frame);
     let life = e.life_span;
     if rate <= 0.0 || life <= 0.0 {
@@ -208,8 +205,6 @@ fn sample_emitter(
     let gravity = e.gravity_at(frame);
     let width = e.width_at(frame);
     let length = e.length_at(frame);
-    // UV 集矩形（rows/columns 图集；cell 越界按全集兜底）
-    let (cell_u, cell_v, cell_w, cell_h) = uv_cell(e.head_intervals[0][0], e.rows, e.columns);
 
     for k in 0..n {
         let age = (t_sec + k as f32 * dt) % cycle;
@@ -252,25 +247,166 @@ fn sample_emitter(
         let dir = [sin_phi * theta.cos(), sin_phi * theta.sin(), phi.cos()];
         let origin = transform_point(&world, area);
         let rot_dir = super::pose::transform_dir(&world, dir);
-        let dist = speed * age;
-        let center = [
-            origin[0] + rot_dir[0] * dist,
-            origin[1] + rot_dir[1] * dist,
-            origin[2] + rot_dir[2] * dist - 0.5 * gravity * age * age,
-        ];
-        extend(&mut out.bounds, view, center);
-        out.particles.push(ParticleQuad {
-            center,
-            half: PARTICLE_BASE_SIZE * e.segment_scaling[seg].max(0.0) * 0.5,
-            tint: e.segment_colors[seg],
-            alpha,
-            cell_u,
-            cell_v,
-            cell_w,
-            cell_h,
-        });
-        out.particle_meta.push((blend_of(e.blend), e.texture_id));
+        // 弹道位置（秒）：origin + dir·speed·t − ½·g·t²（模型空间，g 沿 −Z）
+        let pos = |t: f32| {
+            let t = t.max(0.0);
+            [
+                origin[0] + rot_dir[0] * speed * t,
+                origin[1] + rot_dir[1] * speed * t,
+                origin[2] + rot_dir[2] * speed * t - 0.5 * gravity * t * t,
+            ]
+        };
+        let half = PARTICLE_BASE_SIZE * e.segment_scaling[seg].max(0.0) * 0.5;
+        let tint = e.segment_colors[seg];
+
+        if draw_head {
+            let c = pos(age);
+            let (cu, cv, cw, ch) = cell_span(e.head_intervals[0], age, t, e.rows, e.columns);
+            let (r, u) = (view.right, view.up);
+            let corners = [
+                [
+                    c[0] - r[0] * half - u[0] * half,
+                    c[1] - r[1] * half - u[1] * half,
+                    c[2] - r[2] * half - u[2] * half,
+                ],
+                [
+                    c[0] + r[0] * half - u[0] * half,
+                    c[1] + r[1] * half - u[1] * half,
+                    c[2] + r[2] * half - u[2] * half,
+                ],
+                [
+                    c[0] - r[0] * half + u[0] * half,
+                    c[1] - r[1] * half + u[1] * half,
+                    c[2] - r[2] * half + u[2] * half,
+                ],
+                [
+                    c[0] + r[0] * half + u[0] * half,
+                    c[1] + r[1] * half + u[1] * half,
+                    c[2] + r[2] * half + u[2] * half,
+                ],
+            ];
+            push_quad(
+                out,
+                view,
+                corners,
+                cu,
+                cv,
+                cw,
+                ch,
+                tint,
+                alpha,
+                blend_of(e.blend),
+                e.texture_id,
+            );
+        }
+        if draw_tail && e.tail_length > 0.0 {
+            // 尾粒子：头端在此刻位置，尾端在 tail_length 秒之前的位置——
+            // 沿运动方向拉伸的拖尾条，侧向量 = 运动 × 视线（面向相机）
+            let head = pos(age);
+            let tail = pos(age - e.tail_length);
+            let motion = [head[0] - tail[0], head[1] - tail[1], head[2] - tail[2]];
+            let mlen =
+                (motion[0] * motion[0] + motion[1] * motion[1] + motion[2] * motion[2]).sqrt();
+            if mlen > 1e-4 {
+                let side = normalize(cross(motion, view.fwd));
+                let (cu, cv, cw, ch) = cell_span(e.tail_intervals[0], age, t, e.rows, e.columns);
+                let corners = [
+                    [
+                        head[0] + side[0] * half,
+                        head[1] + side[1] * half,
+                        head[2] + side[2] * half,
+                    ],
+                    [
+                        head[0] - side[0] * half,
+                        head[1] - side[1] * half,
+                        head[2] - side[2] * half,
+                    ],
+                    [
+                        tail[0] + side[0] * half,
+                        tail[1] + side[1] * half,
+                        tail[2] + side[2] * half,
+                    ],
+                    [
+                        tail[0] - side[0] * half,
+                        tail[1] - side[1] * half,
+                        tail[2] - side[2] * half,
+                    ],
+                ];
+                // u 沿拖尾方向铺整个集格（头端 u0、尾端 u1），v 跨宽度
+                let uvs = [[cu, cv], [cu, cv + ch], [cu + cw, cv], [cu + cw, cv + ch]];
+                for c in corners {
+                    extend(&mut out.bounds, view, c);
+                }
+                out.particles.push(ParticleQuad {
+                    corners,
+                    uvs,
+                    tint,
+                    alpha,
+                });
+                out.particle_meta.push((blend_of(e.blend), e.texture_id));
+            }
+        }
     }
+}
+
+/// 头粒子的 billboard 方块入队（角 UV 按集格四角）
+#[allow(clippy::too_many_arguments)]
+fn push_quad(
+    out: &mut FxSample,
+    view: &View,
+    corners: [[f32; 3]; 4],
+    cu: f32,
+    cv: f32,
+    cw: f32,
+    ch: f32,
+    tint: [f32; 3],
+    alpha: f32,
+    blend: Blend,
+    tex: i32,
+) {
+    for c in corners {
+        extend(&mut out.bounds, view, c);
+    }
+    let uvs = [[cu, cv + ch], [cu + cw, cv + ch], [cu, cv], [cu + cw, cv]];
+    out.particles.push(ParticleQuad {
+        corners,
+        uvs,
+        tint,
+        alpha,
+    });
+    out.particle_meta.push((blend, tex));
+}
+
+fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+fn normalize(v: [f32; 3]) -> [f32; 3] {
+    let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-6);
+    [v[0] / len, v[1] / len, v[2] / len]
+}
+
+/// UV 集动画：`[start, end, repeat]`——集格从 start 走到 end；
+/// repeat > 0 按毫秒周期循环，否则随生命进度走一遍（start==end 恒定格）。
+/// 语料 1621/3790 发射器 start≠end，火焰的「卷动」就来自它
+fn cell_span(iv: [u32; 3], age_s: f32, t01: f32, rows: u32, columns: u32) -> (f32, f32, f32, f32) {
+    let (start, end, repeat) = (iv[0], iv[1], iv[2]);
+    let span = end.saturating_sub(start);
+    let cell = if span == 0 {
+        start
+    } else {
+        let p = if repeat > 0 {
+            ((age_s * 1000.0) % repeat as f32) / repeat as f32
+        } else {
+            t01
+        };
+        start + (p * span as f32).round().clamp(0.0, span as f32) as u32
+    };
+    uv_cell(cell, rows, columns)
 }
 
 fn sample_ribbon(
@@ -412,7 +548,7 @@ pub(super) fn draw(
             a: 1.0,
         }
     };
-    // 粒子：面向相机的 quad
+    // 粒子：头（billboard 方块）与尾（速度向拖尾条）共用四角绘制
     for (q, &(blend, tex_id)) in sample.particles.iter().zip(&sample.particle_meta) {
         let Some(tex) = (tex_id >= 0)
             .then(|| textures.get(tex_id as usize))
@@ -421,25 +557,16 @@ pub(super) fn draw(
         else {
             continue;
         };
-        let half = q.half;
-        let (r, u) = (view.right, view.up);
-        let corner = |a: f32, b: f32, uv: [f32; 2]| {
-            let mut v = to_screen([
-                q.center[0] + (r[0] * a + u[0] * b) * half,
-                q.center[1] + (r[1] * a + u[1] * b) * half,
-                q.center[2] + (r[2] * a + u[2] * b) * half,
-            ]);
-            v.u = uv[0];
-            v.v = uv[1];
-            v
-        };
-        let (cu, cv, cw, ch) = (q.cell_u, q.cell_v, q.cell_w, q.cell_h);
-        let v00 = corner(-1.0, 1.0, [cu, cv]);
-        let v10 = corner(1.0, 1.0, [cu + cw, cv]);
-        let v01 = corner(-1.0, -1.0, [cu, cv + ch]);
-        let v11 = corner(1.0, -1.0, [cu + cw, cv + ch]);
-        target.triangle([v00, v10, v11], tex, blend, q.alpha, q.tint, true);
-        target.triangle([v00, v11, v01], tex, blend, q.alpha, q.tint, true);
+        let mut v: [Vertex; 4] = std::array::from_fn(|i| {
+            let mut sv = to_screen(q.corners[i]);
+            sv.u = q.uvs[i][0];
+            sv.v = q.uvs[i][1];
+            sv
+        });
+        // 角序 [头端左, 头端右, 尾端左, 尾端右]：对角切分与网格同款
+        v.swap(1, 2); // → [左下, 左上, 右下, 右上] 的屏幕序
+        target.triangle([v[0], v[2], v[3]], tex, blend, q.alpha, q.tint, true);
+        target.triangle([v[0], v[3], v[1]], tex, blend, q.alpha, q.tint, true);
         stats.particles += 1;
     }
     // 飘带：走材质层（混合/贴图/层透明度与网格同一条路）
