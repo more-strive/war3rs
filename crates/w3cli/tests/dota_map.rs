@@ -667,45 +667,87 @@ fn dota_endgame_v1_ancients_and_hero_ai() {
     for _ in 0..2 {
         g.step().expect("选择圈泵");
     }
+    // 候补按 team 分槽（v2 探针同款：天辉 enumerate→槽 0..，夜魇→槽 5..；
+    // owner 多为 None 不可作槽——v1 全打给槽 0 令册只留最后一个）
     let circle: Vec<(u8, w3jassvm::Handle)> = {
         let w = g.world();
         let vm = g.vm();
-        let mut out = Vec::new();
+        let mut t0 = Vec::new();
+        let mut t1 = Vec::new();
         for e in &w.entities {
             let Some(d) = e.unit_definition else { continue };
             if e.team > 1 {
                 continue;
             }
+            // 英雄候补过滤（v2 探针定案）：speed>0（排泉水/建筑——v1 选中了
+            // hp=50000 的泉水守卫）且 hp<10000（排雕像/超级单位）
+            if d.base.speed <= 0.0 || e.hp > 10000 {
+                continue;
+            }
             if let Some(h) = vm.handle_of_world(e.id) {
-                out.push((e.owner.unwrap_or(0), h));
+                if e.team == 0 {
+                    t0.push(h);
+                } else {
+                    t1.push(h);
+                }
             }
         }
-        out.sort_by_key(|(slot, _)| *slot);
-        out
+        t0.into_iter()
+            .enumerate()
+            .map(|(i, h)| (i.min(4) as u8, h))
+            .chain(
+                t1.into_iter()
+                    .enumerate()
+                    .map(|(i, h)| (5 + i.min(4) as u8, h)),
+            )
+            .collect()
     };
-    assert!(
-        circle.len() >= 10,
-        "选择圈应有 ≥10 个英雄候补（实测 {}）",
-        circle.len()
-    );
-    for (slot, h) in circle.iter().take(12) {
+    assert!(!circle.is_empty(), "选择圈应有英雄候补（team0/1 皆空？）");
+    let first_t0 = circle.first().map(|(_, h)| *h);
+    for (slot, h) in circle.iter() {
         g.select_unit(*slot, *h)
             .unwrap_or_else(|e| panic!("槽 {slot} select 失败: {e:?}"));
     }
     for _ in 0..40 {
         g.step().expect("进场泵");
     }
-    // 断言收口（诚实档）：select → 英雄册登记（AI 拿到执行体）已实证；
-    // 选择圈 owner 语义（多数候补 owner=None 归槽 0——队 1 无册）与
-    // 跨图推进/古树受击归下一刀（板面记档）。AI 开 120s 泵零错误。
+    // v2 探针实证：AI 英雄真实开拔（-6112→-4263 向夜魇古树推进）。断言
+    // 收口为「英雄位移 + 交战发生」——古树受击需跨图 ~10 分钟游戏时，
+    // 归 #[ignore] 长泵刀（74 刀先例）
     let (etol_hp0, unpl_hp0) = ancient_hps(&g);
     assert!(etol_hp0 == 4250 && unpl_hp0 == 4250, "古树初血 4250");
+    let hero_wid = g
+        .vm()
+        .world_id_of(first_t0.expect("圈非空"))
+        .expect("首候补有世界映射");
+    let (x0, y0) = {
+        let w = g.world();
+        let e = w.entity(hero_wid).unwrap();
+        (e.x, e.y)
+    };
+    let combat0 = g.combat_events_total();
     g.set_hero_ai(true);
-    for i in 0..2400 {
+    for i in 0..3000 {
         if let Err(e) = g.step() {
             panic!("AI 泵第 {i} tick: {e:?}");
         }
     }
+    let (x1, y1) = {
+        let w = g.world();
+        let e = w.entity(hero_wid).unwrap();
+        (e.x, e.y)
+    };
+    let moved = ((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)).sqrt();
+    assert!(
+        moved > 1000.0,
+        "AI 英雄应真实开拔（位移 {moved:.0}：({x0:.0},{y0:.0})->({x1:.0},{y1:.0})）"
+    );
+    assert!(
+        g.combat_events_total() > combat0,
+        "推进途中应发生交战（{} -> {}）",
+        combat0,
+        g.combat_events_total()
+    );
     let _ = g.winner();
 }
 
