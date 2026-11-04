@@ -25,23 +25,25 @@ fn ability(id: u8, flags: u16, item_id: u32, tail: u8) -> Vec<u8> {
 #[test]
 fn numeric_order_table_matches_doc() {
     let cases = [
-        (0x0D00_0003u32, OrderKind::RightClick),
-        (0x0D00_0004, OrderKind::Stop),
-        (0x0D00_0008, OrderKind::Cancel),
-        (0x0D00_000C, OrderKind::SetRally),
-        (0x0D00_000F, OrderKind::Attack),
-        (0x0D00_0010, OrderKind::AttackGround),
-        (0x0D00_0012, OrderKind::Move),
-        (0x0D00_0016, OrderKind::Patrol),
-        (0x0D00_0019, OrderKind::Hold),
-        (0x0D00_0021, OrderKind::GiveItem),
-        (0x0D00_0022, OrderKind::SwapItemSlot(7)),
-        (0x0D00_0027, OrderKind::SwapItemSlot(2)),
-        (0x0D00_0028, OrderKind::UseItemSlot(7)),
-        (0x0D00_002D, OrderKind::UseItemSlot(2)),
-        (0x0D00_0031, OrderKind::ReturnResources),
-        (0x0D00_0032, OrderKind::Harvest),
-        (0x0D00_0099, OrderKind::NumericUnknown(0x0D00_0099)),
+        (0x000D_0003u32, OrderKind::RightClick),
+        (0x000D_0004, OrderKind::Stop),
+        (0x000D_0008, OrderKind::Cancel),
+        (0x000D_000C, OrderKind::SetRally),
+        (0x000D_000F, OrderKind::Attack),
+        (0x000D_0010, OrderKind::AttackGround),
+        (0x000D_0012, OrderKind::Move),
+        (0x000D_0016, OrderKind::Patrol),
+        (0x000D_0019, OrderKind::Hold),
+        (0x000D_0021, OrderKind::GiveItem),
+        (0x000D_0022, OrderKind::SwapItemSlot(7)),
+        (0x000D_0027, OrderKind::SwapItemSlot(2)),
+        (0x000D_0028, OrderKind::UseItemSlot(7)),
+        (0x000D_002D, OrderKind::UseItemSlot(2)),
+        (0x000D_0031, OrderKind::ReturnResources),
+        (0x000D_0032, OrderKind::Harvest),
+        (0x000D_0099, OrderKind::NumericUnknown(0x000D_0099)),
+        // 16 位码长尾（真语料形：0208/022E 在同族、原表 8 位装不下）
+        (0x000D_0208, OrderKind::NumericUnknown(0x000D_0208)),
     ];
     for (raw, want) in cases {
         assert_eq!(order_kind(raw), want, "{raw:#010x}");
@@ -53,11 +55,11 @@ fn numeric_order_table_matches_doc() {
     );
 }
 
-/// 文档 §4.2 城镇大厅右键树例（0x14 形、ItemID=03000D00、Lordaeron 坐标）
+/// 文档 §4.2 城镇大厅右键树例（0x14 形、ItemID 字节 03 00 0D 00 = 0x000D0003、Lordaeron 坐标）
 #[test]
 fn doc_townhall_rightclick_example_decodes() {
     // 14 00 03000D00 0000D8C4 00005044 ...（Lordaeron Summer 行）
-    let mut b = ability(0x14, 0x00, 0x0D00_0003, 0);
+    let mut b = ability(0x14, 0x00, 0x000D_0003, 0);
     // 覆写坐标段（payload 偏移 14/18 = 主目标点）
     let px = 0xC4D8_0000u32; // f32 bits ≈ -4276.0
     let py = 0x4450_0000u32; // f32 bits ≈ 848.0
@@ -76,25 +78,25 @@ fn doc_townhall_rightclick_example_decodes() {
 /// 形态梯度：0x10 无点位 → 0x11 点位 → 0x12 对象对 → 0x13 物品对
 #[test]
 fn form_gradient_fields() {
-    let plain_b = ability(0x10, 0x42, 0x0D00_0004, 0xFF);
+    let plain_b = ability(0x10, 0x42, 0x000D_0004, 0xFF);
     let plain = parse_actions(&plain_b).unwrap();
     let i0 = order_of(&plain[0]).unwrap();
     assert_eq!((i0.kind, i0.flags), (OrderKind::Stop, 0x42));
     assert!(i0.point.is_none() && i0.target.is_none() && i0.item.is_none());
 
-    let point_b = ability(0x11, 0, 0x0D00_000F, 0x11);
+    let point_b = ability(0x11, 0, 0x000D_000F, 0x11);
     let with_point = parse_actions(&point_b).unwrap();
     let i1 = order_of(&with_point[0]).unwrap();
     assert_eq!(i1.kind, OrderKind::Attack);
     assert!(i1.point.is_some() && i1.target.is_none());
 
-    let target_b = ability(0x12, 0, 0x0D00_0019, 0x22);
+    let target_b = ability(0x12, 0, 0x000D_0019, 0x22);
     let with_target = parse_actions(&target_b).unwrap();
     let i2 = order_of(&with_target[0]).unwrap();
     assert_eq!(i2.kind, OrderKind::Hold);
     assert!(i2.point.is_some() && i2.target.is_some() && i2.item.is_none());
 
-    let item_b = ability(0x13, 0, 0x0D00_0021, 0x33);
+    let item_b = ability(0x13, 0, 0x000D_0021, 0x33);
     let with_item = parse_actions(&item_b).unwrap();
     let i3 = order_of(&with_item[0]).unwrap();
     assert_eq!(i3.kind, OrderKind::GiveItem);
@@ -178,4 +180,93 @@ fn pairing_broken_by_other_actions() {
         vec![true, true, true],
         "ESC 打断配对——后续 select 独立计"
     );
+}
+
+// ————————————————————— 选区跟踪器（驱动器归因半） —————————————————————
+
+/// 0x16 改选字节串：`1 模式 + 2 计数 + n×8 对象对`
+fn select_block(mode: u8, pairs: &[(u32, u32)]) -> Vec<u8> {
+    let mut b = vec![mode];
+    b.extend((pairs.len() as u16).to_le_bytes());
+    for (a, id) in pairs {
+        b.extend(a.to_le_bytes());
+        b.extend(id.to_le_bytes());
+    }
+    b
+}
+
+fn act(id: u8, payload: &[u8]) -> W3gAction<'_> {
+    W3gAction { id, payload }
+}
+
+#[test]
+fn tracker_deselect_select_pair_replaces_selection() {
+    let mut t = SelectionTracker::default();
+    let a = (0x1000_0001u32, 0x2000_0001u32);
+    let b = (0x1000_0002u32, 0x2000_0002u32);
+    // 引擎换选惯用法：deselect 旧 → select 新（同一动作串内紧邻）
+    t.feed(&act(0x16, &select_block(0x02, &[a])));
+    assert!(t.current().is_empty(), "去选后空选区");
+    t.feed(&act(0x16, &select_block(0x01, &[b])));
+    assert_eq!(t.primary(), Some(b), "换选后归因新单位");
+}
+
+#[test]
+fn tracker_add_dedups_and_remove_only_listsed() {
+    let mut t = SelectionTracker::default();
+    let a = (1, 0x11);
+    let b = (2, 0x22);
+    t.feed(&act(0x16, &select_block(0x01, &[a, b])));
+    assert_eq!(t.current(), &[a, b]);
+    t.feed(&act(0x16, &select_block(0x01, &[a]))); // 重复增选不重复
+    assert_eq!(t.current().len(), 2);
+    t.feed(&act(0x16, &select_block(0x02, &[a]))); // 只去 a
+    assert_eq!(t.primary(), Some(b));
+}
+
+#[test]
+fn tracker_group_assign_then_select_group_roundtrip() {
+    let mut t = SelectionTracker::default();
+    let members = [(7u32, 0x77u32), (8, 0x88)];
+    // 0x17 编组：1 组号 + 2 计数 + 对象对
+    let mut grp = vec![3u8];
+    grp.extend((members.len() as u16).to_le_bytes());
+    for (a, id) in members {
+        grp.extend(a.to_le_bytes());
+        grp.extend(id.to_le_bytes());
+    }
+    t.feed(&act(0x17, &grp));
+    assert!(t.current().is_empty(), "编组不动选区");
+    // 0x18 选组：组号 + 恒 3
+    t.feed(&act(0x18, &[3, 0x03]));
+    assert_eq!(t.current(), members, "选组回放组内容");
+    // 未知组号：清空（保守归因）
+    t.feed(&act(0x18, &[9, 0x03]));
+    assert!(t.current().is_empty());
+}
+
+#[test]
+fn tracker_subgroup_focuses_single_unit() {
+    let mut t = SelectionTracker::default();
+    let a = (1, 0x11);
+    let b = (2, 0x22);
+    t.feed(&act(0x16, &select_block(0x01, &[a, b])));
+    // 0x19 选子组：ItemID(4) + 对象对(8)
+    let mut sub = vec![0u8; 4];
+    sub.extend(b.0.to_le_bytes());
+    sub.extend(b.1.to_le_bytes());
+    t.feed(&act(0x19, &sub));
+    assert_eq!(t.primary(), Some(b), "子组选择聚焦该单位");
+}
+
+#[test]
+fn tracker_ignores_non_selection_actions() {
+    let mut t = SelectionTracker::default();
+    let a = (1, 0x11);
+    t.feed(&act(0x16, &select_block(0x01, &[a])));
+    // 命令/界面/聊天族全部穿过
+    t.feed(&act(0x11, &[0u8; 22]));
+    t.feed(&act(0x61, &[]));
+    t.feed(&act(0x01, &[]));
+    assert_eq!(t.primary(), Some(a));
 }

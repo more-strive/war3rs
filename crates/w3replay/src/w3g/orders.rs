@@ -68,35 +68,40 @@ pub struct OrderInfo {
     pub item: Option<(u32, u32)>,
 }
 
-/// 数值 ItemID → 语义档（§4.2 表；文档实参为小端低字节序号）
+/// 数值 ItemID → 语义档（§4.2 表）。**族前缀真语料定案**（第一百零五刀）：
+/// 引擎内建指令的 ItemID = `0x000D_NNNN`（LE 字节 `[NN,NN,0D,00]`——
+/// 文档「？？ 0D 00」形）：高 u16 恒 0x000D、低 u16 是指令码。
+/// 四十一刀转录成 `0x0D00_NNNN` 是语料缺席期的字节序误读——真局
+/// 直方图一次照亮（右键 0x000D0003 ×3986 / 停止 0004 / 攻击 000F……），
+/// 16 位码口径同时容纳 0x0208/0x022E 长尾（原表 8 位低字节装不下）。
 fn order_kind(item_id: u32) -> OrderKind {
     // 字符串形：四字节全可打印 → 4CC 技能
     let b = item_id.to_le_bytes();
     if b.iter().all(|c| c.is_ascii_graphic()) {
         return OrderKind::Ability(b);
     }
-    let low = item_id & 0xFF;
-    match (item_id & 0xFFFFFF00, low) {
-        (0x0D00_0000, 0x03) => OrderKind::RightClick,
-        (0x0D00_0000, 0x04) => OrderKind::Stop,
-        (0x0D00_0000, 0x08) => OrderKind::Cancel,
-        (0x0D00_0000, 0x0C) => OrderKind::SetRally,
-        (0x0D00_0000, 0x0F) => OrderKind::Attack,
-        (0x0D00_0000, 0x10) => OrderKind::AttackGround,
-        (0x0D00_0000, 0x12) => OrderKind::Move,
-        (0x0D00_0000, 0x16) => OrderKind::Patrol,
-        (0x0D00_0000, 0x19) => OrderKind::Hold,
-        (0x0D00_0000, 0x21) => OrderKind::GiveItem,
+    let code = item_id & 0xFFFF;
+    match (item_id & 0xFFFF0000, code) {
+        (0x000D_0000, 0x03) => OrderKind::RightClick,
+        (0x000D_0000, 0x04) => OrderKind::Stop,
+        (0x000D_0000, 0x08) => OrderKind::Cancel,
+        (0x000D_0000, 0x0C) => OrderKind::SetRally,
+        (0x000D_0000, 0x0F) => OrderKind::Attack,
+        (0x000D_0000, 0x10) => OrderKind::AttackGround,
+        (0x000D_0000, 0x12) => OrderKind::Move,
+        (0x000D_0000, 0x16) => OrderKind::Patrol,
+        (0x000D_0000, 0x19) => OrderKind::Hold,
+        (0x000D_0000, 0x21) => OrderKind::GiveItem,
         // 换槽 22..=27 ↔ 槽 {7,8,4,5,1,2}（§4.2 原表顺序）
-        (0x0D00_0000, 0x22..=0x27) => {
-            OrderKind::SwapItemSlot([7, 8, 4, 5, 1, 2][(low - 0x22) as usize])
+        (0x000D_0000, 0x22..=0x27) => {
+            OrderKind::SwapItemSlot([7, 8, 4, 5, 1, 2][code as usize - 0x22])
         }
         // 用槽 28..=2D ↔ 同一槽表
-        (0x0D00_0000, 0x28..=0x2D) => {
-            OrderKind::UseItemSlot([7, 8, 4, 5, 1, 2][(low - 0x28) as usize])
+        (0x000D_0000, 0x28..=0x2D) => {
+            OrderKind::UseItemSlot([7, 8, 4, 5, 1, 2][code as usize - 0x28])
         }
-        (0x0D00_0000, 0x31) => OrderKind::ReturnResources,
-        (0x0D00_0000, 0x32) => OrderKind::Harvest,
+        (0x000D_0000, 0x31) => OrderKind::ReturnResources,
+        (0x000D_0000, 0x32) => OrderKind::Harvest,
         _ => OrderKind::NumericUnknown(item_id),
     }
 }

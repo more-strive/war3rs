@@ -43,7 +43,7 @@ use thiserror::Error;
 pub use actions::{
     action_name, parse_actions, walk_actions, TimedAction, W3gAction, W3gActionTimeline,
 };
-pub use orders::{order_of, ApmCounter, OrderInfo, OrderKind};
+pub use orders::{order_of, ApmCounter, OrderInfo, OrderKind, SelectionTracker};
 pub use timeline::{parse_timeline, ChatEntry, CommandBlock, W3gTimeline};
 
 /// w3g 文件字节上限（与 W3RP 同档：一小时 DotA 级录像远低于此）
