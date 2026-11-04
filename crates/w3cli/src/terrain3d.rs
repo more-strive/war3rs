@@ -23,6 +23,7 @@ pub(crate) fn run(
     game: Option<&Path>,
     doodads: bool,
     time_ms: f32,
+    blend: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -62,6 +63,7 @@ pub(crate) fn run(
     };
 
     let opts = w3render::terrain3d::Options {
+        overlays: blend,
         width: size,
         height: size,
         yaw_deg: yaw,
@@ -107,6 +109,12 @@ pub(crate) fn run(
         "三角面   : 地面 {} / 水面 {}（水格 {} 个）",
         stats.ground_triangles, stats.water_triangles, stats.water_tiles
     );
+    if stats.overlay_triangles > 0 {
+        println!(
+            "过渡层   : {} 地块 / {} 三角形（类型边界软混合）",
+            stats.overlay_tiles, stats.overlay_triangles
+        );
+    }
     if props.report.total > 0 {
         let r = &props.report;
         println!(

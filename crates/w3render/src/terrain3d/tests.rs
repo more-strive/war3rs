@@ -5,7 +5,7 @@
 
 use w3formats::w3e::TilePoint;
 
-use super::geom::{normal_at, tile_blight};
+use super::geom::{corner_overlays, normal_at, tile_blight};
 use super::*;
 use crate::terrain_art::BLOCK_PX;
 
@@ -40,7 +40,16 @@ fn flat(w: usize, h: usize) -> Terrain {
 #[test]
 fn ground_quad_maps_north_to_block_top() {
     let t = flat(2, 2);
-    let q = ground_quad(&t, 0, 0, ([0.1, 0.2], [0.9, 0.8]), 0.0, 1.0, false);
+    let q = ground_quad(
+        &t,
+        0,
+        0,
+        ([0.1, 0.2], [0.9, 0.8]),
+        [1.0; 4],
+        0.0,
+        1.0,
+        false,
+    );
 
     // 西南角：世界 (0, 0)，取块左下
     assert_eq!(q[0].p, [0.0, 0.0, 0.0]);
@@ -67,7 +76,16 @@ fn ground_quad_maps_north_to_block_top() {
 fn corner_height_uses_world_units() {
     let mut t = flat(2, 2);
     t.cells[0].ground_height = 0x2000 + 320; // +10 世界单位
-    let q = ground_quad(&t, 0, 0, ([0.0, 0.0], [1.0, 1.0]), 0.0, 1.0, false);
+    let q = ground_quad(
+        &t,
+        0,
+        0,
+        ([0.0, 0.0], [1.0, 1.0]),
+        [1.0; 4],
+        0.0,
+        1.0,
+        false,
+    );
     assert!((q[0].p[2] - 10.0).abs() < 1e-3, "{:?}", q[0].p);
     assert_eq!(q[3].p[2], 0.0);
 }
@@ -244,4 +262,92 @@ fn framing_fits_the_whole_map() {
             }
         }
     }
+}
+
+/// R4.3 过渡层权重：角上有别的类型 → 各自一层角指示权重；同类型角合并；
+/// 全同类型 → 空
+#[test]
+fn corner_overlays_weights() {
+    let mut t = flat(3, 3);
+    // (1,1) 东北角 (2,2) 换成类型 1：该地块 = [SW=0, SE=0, NW=0, NE=1]
+    t.cells[2 * 3 + 2].texture_flags = 1;
+    let ov = corner_overlays(&t, 1, 1);
+    assert_eq!(ov.len(), 1, "{ov:?}");
+    assert_eq!(ov[0].0, 1);
+    assert_eq!(ov[0].2, [0.0, 0.0, 0.0, 1.0]);
+
+    // 东南角同类型（两个角都是 1）→ 同一层，两个 1
+    t.cells[3 + 2].texture_flags = 1;
+    let ov = corner_overlays(&t, 1, 1);
+    assert_eq!(ov.len(), 1);
+    assert_eq!(ov[0].2, [0.0, 1.0, 0.0, 1.0]);
+
+    // 四角同类型 → 无层
+    for c in t.cells.iter_mut() {
+        c.texture_flags = 0;
+    }
+    assert!(corner_overlays(&t, 1, 1).is_empty());
+}
+
+/// 崖壁闸门：层高跳变且无坡道 → 硬边不叠层；有坡道 → 放开
+#[test]
+fn cliff_gate_blocks_overlays() {
+    let mut t = flat(3, 3);
+    t.cells[2 * 3 + 2].texture_flags = 1;
+    t.cells[2 * 3 + 2].layer_cliff = 2; // 层 2（低半字节）
+    assert!(corner_overlays(&t, 1, 1).is_empty(), "跨崖层不该叠过渡");
+    t.cells[2 * 3 + 2].texture_flags |= 0x10; // RAMP（高半字节的旗标位）
+    assert_eq!(corner_overlays(&t, 1, 1).len(), 1, "坡道要放开");
+}
+
+/// 渲染统计：带过渡的图有 overlay 三角形；关掉开关归零且两图不同；
+/// 同参数两次出图逐位相同
+#[test]
+fn overlay_layer_renders_and_toggles() {
+    let mut t = flat(4, 4);
+    // 中间一块换成类型 1：周边地块的角上都会出现它
+    for r in 1..3 {
+        for c in 1..3 {
+            t.cells[r * 4 + c].texture_flags = 1;
+        }
+    }
+    t.ground_tilesets = vec![*b"Cdrt", *b"Ydrt"];
+
+    // 两页纯色贴图（1×1 变体块）：类型 0 = 绿页、类型 1 = 蓝页，
+    // 过渡层画没画、画的是什么颜色，像素可断言
+    let page = |r: u8, g: u8, b: u8| {
+        let (w, h) = (BLOCK_PX, BLOCK_PX);
+        let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+        for _ in 0..w * h {
+            rgba.extend_from_slice(&[r, g, b, 255]);
+        }
+        (w, h, rgba)
+    };
+    let art = crate::terrain_art::TileArt::from_raw_pages(vec![
+        Some(page(0x20, 0x80, 0x20)),
+        Some(page(0x20, 0x20, 0x90)),
+    ]);
+
+    let mk = |overlays: bool| {
+        let opts = Options {
+            width: 64,
+            height: 64,
+            overlays,
+            ..Options::default()
+        };
+        render(&t, Some(&art), &opts)
+    };
+    let (a, sa) = mk(true);
+    let (b, sb) = mk(false);
+    assert!(sa.overlay_tiles > 0, "一处类型边界都没叠层：{sa:?}");
+    assert!(
+        sa.overlay_triangles >= sa.overlay_tiles * 2 && sa.overlay_triangles.is_multiple_of(2),
+        "{sa:?}"
+    );
+    assert_eq!(sb.overlay_tiles, 0);
+    assert_eq!(sb.overlay_triangles, 0);
+    assert_ne!(a.rgba, b.rgba, "开关过渡层图完全相同——层没画上");
+    let (c, sc) = mk(true);
+    assert_eq!(sc.overlay_triangles, sa.overlay_triangles);
+    assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
 }

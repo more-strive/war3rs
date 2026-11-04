@@ -409,6 +409,7 @@ pub(super) fn draw(
             u: 0.0,
             v: 0.0,
             shade: 1.0,
+            a: 1.0,
         }
     };
     // 粒子：面向相机的 quad

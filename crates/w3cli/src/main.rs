@@ -68,6 +68,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 center,
                 game,
                 time,
+                no_blend,
                 no_doodads,
             } => terrain3d::run(
                 &archive,
@@ -83,6 +84,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 game.as_deref(),
                 !no_doodads,
                 time,
+                !no_blend,
             ),
         },
         Command::Sim {

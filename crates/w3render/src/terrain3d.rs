@@ -60,8 +60,8 @@ mod tests;
 
 // 几何都在 `geom` 里；这里只留出图流程
 use geom::{
-    blight_mix, blight_texture, deepest_water, ground_quad, height_range, solid, tile_blight,
-    tile_key, variation, water_quad,
+    blight_mix, blight_texture, corner_overlays, deepest_water, ground_quad, height_range, solid,
+    tile_blight, tile_key, variation, water_quad,
 };
 
 /// 水面默认不透明度：能看穿到河床，又不至于让水在俯视角下消失
@@ -84,6 +84,8 @@ pub struct Options {
     /// 取景中心（世界坐标）。`None` = 整张地图居中；给点则把该点放到画布中心，
     /// 配合 `scale` 就是"放大看某一处"
     pub center: Option<[f32; 2]>,
+    /// 地表类型过渡层（R4.3）：关掉回到按地块硬切（对照/排查用）
+    pub overlays: bool,
 }
 
 impl Default for Options {
@@ -96,6 +98,7 @@ impl Default for Options {
             pitch_deg: 52.0,
             scale: 0.0,
             center: None,
+            overlays: true,
         }
     }
 }
@@ -107,6 +110,10 @@ pub struct Stats {
     pub water_triangles: usize,
     /// 铺上真地形贴图的地块数
     pub textured_tiles: usize,
+    /// 发出过渡层（R4.3）的地块数
+    pub overlay_tiles: usize,
+    /// 过渡层三角形数（每层每地块 2 个）
+    pub overlay_triangles: usize,
     /// 回退程序配色的地块数
     pub fallback_tiles: usize,
     pub water_tiles: usize,
@@ -166,6 +173,7 @@ pub fn render_scene(
     let deepest = deepest_water(terrain);
 
     let mut ground: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
+    let mut overlays: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
     let mut water: BTreeMap<u8, Batch> = BTreeMap::new();
 
     for row in 0..terrain.tile_height() {
@@ -199,11 +207,40 @@ pub fn render_scene(
                 col,
                 row,
                 uv,
+                [1.0; 4],
                 z_lo,
                 z_span,
                 page.is_none(),
             ));
             stats.ground_triangles += 2;
+
+            // R4.3 过渡层：角上有别的类型就再叠一层该类型的贴图，角 alpha
+            // 沿对角衰减。缺图类型不叠（基准透出来，只降级不阻断）
+            if opts.overlays && page.is_some() {
+                let mut layered = false;
+                for (key, o_var, w) in corner_overlays(terrain, col, row) {
+                    let Some((ow, oh, opx)) = art.and_then(|a| a.page_rgba(key)) else {
+                        continue;
+                    };
+                    let Some(o_uv) = art.and_then(|a| a.block_uv(key, o_var)) else {
+                        continue;
+                    };
+                    let o_batch = overlays.entry((key, blighted)).or_insert_with(|| {
+                        let tex = if blighted {
+                            blight_texture(opx, ow, oh)
+                        } else {
+                            ModelTexture::new(ow, oh, opx.to_vec())
+                        };
+                        Batch::new(tex)
+                    });
+                    o_batch.quad(ground_quad(terrain, col, row, o_uv, w, z_lo, z_span, false));
+                    stats.overlay_triangles += 2;
+                    layered = true;
+                }
+                if layered {
+                    stats.overlay_tiles += 1;
+                }
+            }
 
             if let Some(q) = water_quad(terrain, col, row, deepest) {
                 let band = q.band;
@@ -223,6 +260,11 @@ pub fn render_scene(
     let mut target = Target::new(opts.width, opts.height, opts.background);
     for batch in ground.values() {
         batch.draw(&mut target, &view, frame, Blend::Opaque, 1.0);
+    }
+    // 过渡层在基准之上、水面之下：读基准写好的深度，自己不写——
+    // 多层叠加互不遮挡，水面继续压在最上面
+    for batch in overlays.values() {
+        batch.draw(&mut target, &view, frame, Blend::Alpha, 1.0);
     }
     for batch in water.values() {
         batch.draw(&mut target, &view, frame, Blend::Alpha, WATER_ALPHA);
@@ -269,6 +311,8 @@ struct Gv {
     p: [f32; 3],
     uv: [f32; 2],
     shade: f32,
+    /// 角 alpha（R4.3 过渡层；基准层/水面恒 1.0）
+    a: f32,
 }
 
 impl Batch {
@@ -308,6 +352,7 @@ impl Batch {
                     u: v.uv[0],
                     v: v.uv[1],
                     shade: v.shade,
+                    a: v.a,
                 }
             })
             .collect();

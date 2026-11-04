@@ -22,6 +22,12 @@ pub struct Vertex {
     pub v: f32,
     /// 顶点光照系数（1.0 = 满亮）
     pub shade: f32,
+    /// 顶点 alpha 乘子（1.0 = 不衰减），三角形内线性插值。
+    ///
+    /// R4.3 为地形过渡加的：同一块几何叠画多层贴图时，每层的角权重就是
+    /// 它四个顶点的 `a`——三角形上双线性=线性，所以这恰好等价于 2D 烘焙
+    /// 的逐像素四角混合。模型路径恒传 1.0。
+    pub a: f32,
 }
 
 /// 混合模式（与 `w3assets::mdx::FilterMode` 一一对应，但这里是渲染语义）
@@ -134,6 +140,7 @@ impl Target {
                     u: 0.0,
                     v: 0.0,
                     shade: 1.0,
+                    a: 1.0,
                 };
                 // 重心坐标（未归一化）
                 let w0 = edge(&v[1], &v[2], &p) * inv_area;
@@ -152,13 +159,15 @@ impl Target {
                 let u = w0 * v[0].u + w1 * v[1].u + w2 * v[2].u;
                 let vv = w0 * v[0].v + w1 * v[1].v + w2 * v[2].v;
                 let shade = w0 * v[0].shade + w1 * v[1].shade + w2 * v[2].shade;
+                let v_alpha = w0 * v[0].a + w1 * v[1].a + w2 * v[2].a;
 
                 let mut src = tex.sample(u, vv);
                 src = src.shaded(shade);
                 if tint != [1.0, 1.0, 1.0] {
                     src = tinted(src, tint);
                 }
-                let src_a = (src.a as f32 / 255.0) * alpha.clamp(0.0, 1.0);
+                let src_a =
+                    (src.a as f32 / 255.0) * alpha.clamp(0.0, 1.0) * v_alpha.clamp(0.0, 1.0);
                 if src_a <= 0.002 {
                     continue;
                 }

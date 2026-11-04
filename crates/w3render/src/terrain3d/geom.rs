@@ -13,12 +13,16 @@ use crate::model::ModelTexture;
 
 use super::{Gv, WATER_BANDS};
 
-/// 地面地块的四个角
+/// 地面地块的四个角。`alpha` 是 R4.3 过渡层的角权重（基准层恒 `[1.0; 4]`，
+/// overlay 层是各类型自己的角指示值——三角形上双线性=线性，角上的 1 会
+/// 沿对角线性衰减成软过渡）
+#[allow(clippy::too_many_arguments)]
 pub(super) fn ground_quad(
     t: &Terrain,
     col: usize,
     row: usize,
     uv: ([f32; 2], [f32; 2]),
+    alpha: [f32; 4],
     z_lo: f32,
     z_span: f32,
     fallback: bool,
@@ -30,7 +34,7 @@ pub(super) fn ground_quad(
 
     // 坐标显式给，不从 uv 反推：右半页的块 u0 就大于 0.5，
     // 拿"u 是不是小"判断东西边会把整个右半页的地块铺反
-    let at = |c: usize, r: usize, x: f32, y: f32, u: f32, v: f32| -> Gv {
+    let at = |c: usize, r: usize, x: f32, y: f32, u: f32, v: f32, ai: usize| -> Gv {
         let z = t.cell(c, r).z_world();
         let mut shade = lambert(normal_at(t, c, r));
         // 回退配色没有贴图花纹，高度只能靠明暗表达；有贴图时不动，
@@ -42,13 +46,14 @@ pub(super) fn ground_quad(
             p: [x, y, z],
             uv: [u, v],
             shade,
+            a: alpha[ai],
         }
     };
     [
-        at(col, row, x0, y0, u0, v1),         // 西南 → 块左下
-        at(col + 1, row, x1, y0, u1, v1),     // 东南 → 块右下
-        at(col, row + 1, x0, y1, u0, v0),     // 西北 → 块左上
-        at(col + 1, row + 1, x1, y1, u1, v0), // 东北 → 块右上
+        at(col, row, x0, y0, u0, v1, 0),         // 西南 → 块左下
+        at(col + 1, row, x1, y0, u1, v1, 1),     // 东南 → 块右下
+        at(col, row + 1, x0, y1, u0, v0, 2),     // 西北 → 块左上
+        at(col + 1, row + 1, x1, y1, u1, v0, 3), // 东北 → 块右上
     ]
 }
 
@@ -89,6 +94,7 @@ pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> O
         p: [x, y, wz(c)],
         uv: [0.0, 0.0],
         shade: 1.0,
+        a: 1.0,
     };
     Some(WaterQuad {
         band,
@@ -104,6 +110,51 @@ pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> O
 pub(super) struct WaterQuad {
     pub(super) band: u8,
     pub(super) corners: [Gv; 4],
+}
+
+/// 一个地块的过渡层：角上出现了**与基准（西南角）不同**的地表类型时，
+/// 每个这样的类型一层，角权重 = 该类型在各角上的指示值（是它 = 1，不是 = 0）。
+///
+/// 与俯视采样器（`terrain::sampler`）同一套纪律：同类型不混（基准层已覆盖）、
+/// 跨悬崖层不混（崖壁立面不该被抹糊，坡道 RAMP 放开）、代表角取扫描序
+/// （SW→SE→NW→NE）第一个同类型角——三条都对着 2D 烘焙逐字复刻。
+pub(super) fn corner_overlays(t: &Terrain, col: usize, row: usize) -> Vec<(u8, u8, [f32; 4])> {
+    let cs = [
+        t.cell(col, row),
+        t.cell(col + 1, row),
+        t.cell(col, row + 1),
+        t.cell(col + 1, row + 1),
+    ];
+    // 崖壁闸门：层高有跳变且无坡道 → 硬边
+    let any_ramp = cs.iter().any(|c| c.is_ramp());
+    let mut lo = u8::MAX;
+    let mut hi = u8::MIN;
+    for c in &cs {
+        let l = c.layer_height();
+        lo = lo.min(l);
+        hi = hi.max(l);
+    }
+    if hi > lo && !any_ramp {
+        return Vec::new();
+    }
+
+    let base = cs[0].ground_texture() & 0x0F;
+    let mut out: Vec<(u8, u8, [f32; 4])> = Vec::new();
+    for (i, c) in cs.iter().enumerate() {
+        let key = c.ground_texture() & 0x0F;
+        if key == base {
+            continue;
+        }
+        match out.iter_mut().find(|(k, _, _)| *k == key) {
+            Some((_, _, w)) => w[i] = 1.0,
+            None => {
+                let mut w = [0.0f32; 4];
+                w[i] = 1.0;
+                out.push((key, c.ground_variation(), w));
+            }
+        }
+    }
+    out
 }
 
 /// 该地块用哪一类地表：取**西南角** tilepoint（与 `bake` 的代表角约定一致，

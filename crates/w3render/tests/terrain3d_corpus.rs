@@ -183,3 +183,48 @@ fn oblique_view_keeps_the_map_in_frame() {
     assert!(water > 0.01, "斜视里水面没了：{:.2}%", water * 100.0);
     assert!(stats.ground_triangles > 0);
 }
+
+/// R4.3 过渡层（真语料）：DotA 的类型边界要有成千的混合角地块（全量探针
+/// 6328），开关过渡层图必须不同、同参数两次出图逐位相同
+#[test]
+fn dota_overlay_layer_softens_type_boundaries() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let dir = Path::new(GAME);
+    if !dir.join("War3.mpq").exists() {
+        eprintln!("跳过：无安装目录");
+        return;
+    }
+    let mut arcs = Vec::new();
+    for f in ["War3.mpq", "War3x.mpq", "War3xLocal.mpq"] {
+        if let Ok(a) = Archive::open(dir.join(f)) {
+            arcs.push(a);
+        }
+    }
+    let t = &map.terrain;
+    let art = w3render::TileArt::load(&t.ground_tilesets, |path| {
+        arcs.iter().rev().find_map(|x| x.read_file(path).ok())
+    });
+
+    let mk = |overlays: bool| {
+        let opts = w3render::terrain3d::Options {
+            overlays,
+            ..top_down()
+        };
+        render(t, Some(&art), &opts)
+    };
+    let (a, sa) = mk(true);
+    assert!(
+        sa.overlay_tiles > 4000,
+        "DotA 只有 {} 个混合角地块出了过渡层（全量探针 6328）",
+        sa.overlay_tiles
+    );
+    let (b, sb) = mk(false);
+    assert_eq!(sb.overlay_tiles, 0);
+    assert_ne!(a.rgba, b.rgba, "开关过渡层图完全相同——层没画上");
+    let (c, sc) = mk(true);
+    assert_eq!(sc.overlay_tiles, sa.overlay_tiles);
+    assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
+}

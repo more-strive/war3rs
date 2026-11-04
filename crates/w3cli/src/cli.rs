@@ -417,6 +417,9 @@ pub enum MapCmd {
         /// 游戏安装目录：给出则铺真地形贴图（Terrain.slk + 地形 BLP）与装饰物
         #[arg(long)]
         game: Option<PathBuf>,
+        /// 关掉地表类型过渡层（回到按地块硬切，对照/排查用）
+        #[arg(long)]
+        no_blend: bool,
         /// 地图动画时钟（毫秒）：装饰物按各自的 stand 序列 + 相位采样这一刻；
         /// 0 也会因相位不同而不同于绑定姿势
         #[arg(long, default_value_t = 0.0)]

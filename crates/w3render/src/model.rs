@@ -410,6 +410,7 @@ fn screen_vertices(
             u: uv[0],
             v: uv[1],
             shade: k,
+            a: 1.0,
         });
     }
     out
