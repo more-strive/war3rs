@@ -19,35 +19,10 @@ w3jassvm `events.rs + events/tests.rs` 是现成先例——文件 + 同名目�
 方案照原样落地（app→组装+{sync,input,tex}、scene→模型+renderer、terrain→
 烘焙+sampler），实际行数与预算一致；本节原文随刀删除。
 
-## 二、w3jass 拆分刀（豁免表 -2：tycheck/parser）
+## 二、w3jass 拆分刀——✅ 已由第四十三刀消费（2026-11-04，分析窗）
 
-tycheck.rs 1061、parser.rs 837。w3jass 是稳定核心（词法/语法/检查三件套已收官，
-后续改动少），拆分纯为豁免表还债。多 `impl` 块跨文件合法（Checker/Parser 各自
-的主 impl 留壳，子模块补第二个 impl 块）。
-
-### tycheck.rs（1061）→ tycheck.rs + tycheck/{types.rs, expr.rs, tests.rs}
-
-| 文件 | 预算 | 内容 |
-|---|---|---|
-| tycheck.rs | ~360 | `check()` 入口；`Checker` 结构 + 声明/语句遍历层（decl/signature/ret_type/global_decl/local_decl/array_checks/block/stmt/cur_ret/err/name_taken） |
-| tycheck/types.rs | ~140 | `Ty` 表示 + 原始类型常量族 + `TypeTable`（declare/get/name/primitive/derived_from）+ `VarInfo`/`FuncSig` |
-| tycheck/expr.rs | ~260 | 表达式与调用推断：can_convert/resolve_type/lookup_var/check_call/expr/binop/check_comparison/check_eq |
-| tycheck/tests.rs | ~400 | 现 inline tests 迁出（pjass parity/recursion/missing-return/statement rules 等九件） |
-
-### parser.rs（837）→ parser.rs + parser/{decl.rs, expr.rs, tests.rs}
-
-| 文件 | 预算 | 内容 |
-|---|---|---|
-| parser.rs | ~230 | `parse()`、`Parser` 结构、词法消费助手（peek/at_end/line/bump/eat_kw/expect/expect_ident/describe/resync/starts_expr） |
-| parser/decl.rs | ~320 | 声明与语句：decl/function_body/signature/local_decl/global_decl/stmt/if_stmt/stmts_until/paren_args |
-| parser/expr.rs | ~220 | 优先级爬升链：expr→or→and→cmp→add→mul→unary→primary（含括号分组与 fourcc/hex 字面量） |
-| parser/tests.rs | ~170 | 现 inline tests 迁出（pjass 优先级对拍等六件） |
-
-验证口径：`cargo test -p w3jass` + 消费链 `cargo test -p w3jassvm`（语料测试吃
-parser/check 输出，回归敏感）；fuzz 的 jass 靶（`cargo test -p w3fuzz`）非必跑
-但建议（真图 war3map.j 整本种子在册）。
-
----
+方案照原样落地（tycheck→壳+{types,expr,tests}、parser→壳+{decl,expr,tests}）；
+本节原文随刀删除。
 
 ## 三、豁免表终态与顺序建议
 

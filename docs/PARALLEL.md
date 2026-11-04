@@ -48,7 +48,8 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 三十八刀（ZCode，3.5） | ⑦ 3.5 英雄循环 v1：双向死亡同步 + 击杀 XP 管线（melee 分摊）+ 三围成长喂数 + ReviveHero；顺带桥缝两小件（`with_local_player` 透传 + projectile_speed 真值）。**与六号错峰**：本刀 w3objdata 腿（misc.rs 新文件/ulev/三围 FIELDS）等其 attack-2 落地后再动，先落零 objdata 面的死亡同步提交 | 🔨 在途 | `w3jassvm/src/interp*`（sim/hero/units/events+壳）、`w3bridge/*`、`crates/w3sim/`、`w3cli/tests/*`；w3objdata 腿顺延 | 11-04 |
-| 本窗口 | ⑥ 基建：w3proto/lib.rs（1040 行，全仓第二）§4.1 按职责拆模块——豁免表 -1、CAP 随刀拧低。⚠ **缝排队**：file_size_limit.rs + ARCHITECTURE §4.1 在三十九刀面内，本刀两行缝改（删条目 + 拧钉）排其落库后执行，改前 git diff 核对 | 🔨 在途 | `crates/w3proto/src/`（纯结构拆分零语义，公共 API 走 crate 根 re-export 保路径稳定） | 2026-11-04 |
+| 本窗口 | ⑥ 基建：w3replay/lib.rs（929 行，豁免表第二）§4.1 按职责拆模块——豁免表 -1：先于 w3jass 拆分窗落库则 3→2，其后则 2→**0 清空**（CAP 归 0 = 硬上限从此无豁免死角）；CAP 随刀拧低。⚠ 缝（gate + ARCHITECTURE 计数）与 w3jass 拆分窗共用，铁律 4 错峰：改前 git diff 核对 | 🔨 在途 | `crates/w3replay/src/`（纯结构拆分零语义；w3g 域四十一刀已落库不再动） | 2026-11-04 |
+| 七号窗口 | ④ AbilityData 消费面（喂 3.3/3.6，M5 关键路径前置；刀号提交前核）：`abilities.rs` 新域——探针已定案字段映射（aran=Rng/atar=targs/aite=item/arlv=reqLevel + acdn/amcs/adur/ahdu/aare/abuf/aher/alev）+ 27 token 目标词表（全表实证）+ 逐级 4 槽结构 + w3a 覆盖层；语料锚 AHbz/AHtb（Dur5/HeroDur3 风暴之锤铁证）/ACca/ANca。数据侧 only，桥腿归下一个占桥者 | 🔨 在途 | `w3objdata/src/abilities*`、`w3objdata/tests/ability_data.rs`、`w3objdata/src/lib.rs` 缝（⚠ 与三十八刀 objdata 腿错峰：改前 git diff 核对） | 2026-11-04 |
 
 ⚠ **4.3 语料缺席（2026-11-04 六号发现；同日用户澄清定案）**：
 `D:/Game/Warcraft III-1.26` 是**另一台电脑**的安装目录——刀 36 在彼机
@@ -94,6 +95,16 @@ hgry/hpea 语料锚点）、`collision_size` 原始值（hfoo 31/hrif 32/hgry 8/
 （三十八刀已认领桥缝两小件，可顺带 ucol）。
 
 
+第四十三刀 w3jass 体量拆分已提交（分析窗，2026-11-04）——tycheck.rs(1061)→
+壳(325)+{types,expr,tests}、parser.rs(837)→壳(161)+{decl,expr,tests}：Checker/
+Parser 多 impl 块跨子模块，类型宇宙（types）与表达式推断（expr）、声明语句
+（decl）与词法助手（壳）各一个关注点；内嵌测试随模块迁出，纯重构零语义、
+lib.rs re-export（parse/check）路径零改动。豁免表 3→1（tycheck/parser 出表，
+CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3proto，48b93c4）
+撞车后顺延改 43**。验证：clippy -D warnings 净、test -p w3jass 21 绿、下游
+-p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
+gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
+「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
 第三十九刀 w3render 体量拆分已提交（分析窗，2026-11-04）——app/scene/terrain
 三超限文件按职责拆模块：app→组装+{sync,input,tex}、scene→数据模型+renderer、
 terrain→烘焙+sampler（PREP.md §一 方案），纯重构零语义、lib.rs re-export 零改动，
@@ -111,6 +122,13 @@ w3server/tests/leak **8/8 绿**（迷雾/隐身/残影字节金丝雀——PREP.
 可销账）。`w3cli/tests/file_size_limit.rs` + ARCHITECTURE 文件面释放；M1 viewer
 余量未动（留分析窗）。⚠ 本回写未随刀提交（PARALLEL 叠多窗在途 hunk，铁律 2
 不卷入），由下一窗提交顺带。
+
+第四十二刀 w3proto 按职责拆分已提交（本窗口，48b93c4，2026-11-04）——lib.rs 1040→根 108，
+七模块 wire/entity/frame/order/client/server/view 全 ≤331 行、测试随模块走；公共 API 走
+crate 根 re-export，下游五 crate check 全过（clippy 净、test 9/9）；豁免表 4→3、CAP 4→3
+（**表长钉「随刀拧低」流程首次完整走通：37 钉 7 → 39 拧 4 → 42 拧 3**）。缝改动按
+铁律 4 排队至三十九刀 f0b5b7d 落库后执行。`crates/w3proto/src/` + gate 两行缝文件面释放；
+剩余豁免面：tycheck 1061 / w3replay lib 929 / parser 837（PREP 已备 w3jass 方案，三十九刀窗可接）。
 
 4.3 本体 v1 已提交（第三十六刀，对面窗口，a7d5533，2026-11-03）——
 `w3replay::w3g::parse_timeline`：全块解压（Z_SYNC_FLUSH 逐块读满 dsize）+

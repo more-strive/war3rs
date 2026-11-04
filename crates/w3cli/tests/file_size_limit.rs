@@ -18,16 +18,12 @@ const SOFT: usize = 500;
 
 /// 存量超标豁免（工作区相对路径，正斜杠）。只减不增：
 /// 文件瘦身后从这里删掉条目；新文件永远不进这张表。
-const GRANDFATHERED: &[&str] = &[
-    "crates/w3jass/src/tycheck.rs",
-    "crates/w3replay/src/lib.rs",
-    "crates/w3jass/src/parser.rs",
-];
+const GRANDFATHERED: &[&str] = &["crates/w3replay/src/lib.rs"];
 
 /// 表长钉：「不增」方向的机器执法——豁免表只减不增，但塞进超出上限的
 /// 新条目两个既有测试都会静默通过（文件存在且 >800），规范全靠自觉。
 /// 合法移除条目后随刀拧低这颗钉，永不拧高。
-const GRANDFATHERED_CAP: usize = 3;
+const GRANDFATHERED_CAP: usize = 1;
 
 #[test]
 fn source_files_stay_under_hard_cap() {
