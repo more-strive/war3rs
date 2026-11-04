@@ -459,3 +459,45 @@ endfunction",
     assert!(flag(&it, "killer_ok"), "伤害链击杀：GetKillingUnit == 来源");
     assert!(flag(&it, "killer_null_by_default"), "事件外读 null");
 }
+
+// ---------------------------------------------------------------------------
+// GetDyingUnit——死亡通道带临终单位（= 当事单位），伤害链/状态写入同值，
+// 事件外与升级/复活通道 null（killer 五十五刀同构）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn death_event_exposes_dying_unit() {
+    let it = load(
+        "
+native CreateTrigger takes nothing returns trigger
+native ConvertUnitEvent takes integer i returns eventid
+native TriggerRegisterUnitEvent takes trigger t, unit u, eventid e returns event
+native TriggerAddAction takes trigger t, code handlerFunc returns triggeraction
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer i returns player
+native UnitDamageTarget takes unit source, unit target, real amount, boolean attack, boolean ranged, attacktype at, damagetype dt, weapontype wt returns boolean
+native KillUnit takes unit u returns nothing
+native GetDyingUnit takes nothing returns unit
+globals
+integer deaths = 0
+boolean dying_ok = false
+boolean dying_null_by_default = true
+unit victim = null
+endglobals
+function OnDeath takes nothing returns nothing
+    set deaths = deaths + 1
+    set dying_ok = GetDyingUnit() == victim
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set victim = CreateUnit(Player(1), 'hfoo', 32.0, 0.0, 0.0)
+    call TriggerRegisterUnitEvent(t, victim, ConvertUnitEvent(53))
+    call TriggerAddAction(t, function OnDeath)
+    set dying_null_by_default = GetDyingUnit() == null
+    call KillUnit(victim)
+endfunction",
+    );
+    assert_eq!(int(&it, "deaths"), 1);
+    assert!(flag(&it, "dying_ok"), "死亡通道：GetDyingUnit == 临终单位");
+    assert!(flag(&it, "dying_null_by_default"), "事件外读 null");
+}

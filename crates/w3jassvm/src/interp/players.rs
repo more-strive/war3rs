@@ -72,6 +72,11 @@ pub(crate) struct PlayerSlot {
     states: [i32; STATE_CODES],
     /// 技能可用性写侧记账（abilid, avail）——无 getter，M5 消费
     abilities: Vec<(i32, bool)>,
+    /// 科技上限（techid → max——SetPlayerTechMaxAllowed 写侧记账；
+    /// 未设 = 0 假设档，-1 无限哨兵原样记账不特判）
+    tech_max: Vec<(i32, i32)>,
+    /// 已研究等级（techid → level——Add 累加/Set 直写，Count 读回）
+    tech_researched: Vec<(i32, i32)>,
 }
 
 /// 玩家槽位状态（宿主注入面，2.6：会话开局布局 → GetPlayerSlotState
@@ -174,6 +179,8 @@ impl PlayerTable {
                 controller: CONTROL_USER,
                 states: [0; STATE_CODES],
                 abilities: Vec::new(),
+                tech_max: Vec::new(),
+                tech_researched: Vec::new(),
             })
             .collect();
         Self {
@@ -513,6 +520,73 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
+        // —— 科技族（constant native 六件，生效版探针实证；specificonly
+        // 假设档忽略——通族折算未接记源码；坏柄 setter 空转/答默认）——
+        "SetPlayerTechMaxAllowed" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                let (tech, max) = (int(1), int(2));
+                let slot = &mut it.players.slots[s];
+                match slot.tech_max.iter_mut().find(|(t, _)| *t == tech) {
+                    Some(e) => e.1 = max,
+                    None => slot.tech_max.push((tech, max)),
+                }
+            }
+            r(Value::Null)
+        }
+        "GetPlayerTechMaxAllowed" => r(Value::Int(
+            handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .and_then(|s| {
+                    it.players.slots[s]
+                        .tech_max
+                        .iter()
+                        .find(|(t, _)| *t == int(1))
+                })
+                .map_or(0, |(_, m)| *m), // 未设答 0（假设档记源码）
+        )),
+        "AddPlayerTechResearched" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                let (tech, add) = (int(1), int(2).max(0));
+                let slot = &mut it.players.slots[s];
+                match slot.tech_researched.iter_mut().find(|(t, _)| *t == tech) {
+                    Some(e) => e.1 += add,
+                    None => slot.tech_researched.push((tech, add)),
+                }
+            }
+            r(Value::Null)
+        }
+        "SetPlayerTechResearched" => {
+            if let Some(s) = handle(0).and_then(|p| it.players.slot_of(p)) {
+                let (tech, lvl) = (int(1), int(2).max(0));
+                let slot = &mut it.players.slots[s];
+                match slot.tech_researched.iter_mut().find(|(t, _)| *t == tech) {
+                    Some(e) => e.1 = lvl,
+                    None => slot.tech_researched.push((tech, lvl)),
+                }
+            }
+            r(Value::Null)
+        }
+        "GetPlayerTechResearched" => r(Value::Bool(
+            handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .is_some_and(|s| {
+                    it.players.slots[s]
+                        .tech_researched
+                        .iter()
+                        .any(|(t, l)| *t == int(1) && *l > 0)
+                }),
+        )),
+        "GetPlayerTechCount" => r(Value::Int(
+            handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .and_then(|s| {
+                    it.players.slots[s]
+                        .tech_researched
+                        .iter()
+                        .find(|(t, _)| *t == int(1))
+                })
+                .map_or(0, |(_, l)| *l),
+        )),
         _ => None,
     }
 }

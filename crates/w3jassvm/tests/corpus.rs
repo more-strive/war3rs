@@ -1775,3 +1775,37 @@ fn unit_type_stunned_code_anchor() {
         "生效版 common.j 应有 UNIT_TYPE_STUNNED = ConvertUnitType(11)"
     );
 }
+
+/// 科技族 + GetDyingUnit 探针（复报桩首双收刀）：constant native 七件
+/// 全在生效版（探针实证——Tech 族带 constant 前缀，与 Get 触发器族同档）
+#[test]
+fn common_tech_and_dying_unit_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+integer max = -1
+integer cnt = -1
+boolean res = true
+endglobals
+function ProbeTech takes nothing returns nothing
+    call SetPlayerTechMaxAllowed(Player(0), 'Rhme', 3)
+    set max = GetPlayerTechMaxAllowed(Player(0), 'Rhme')
+    call AddPlayerTechResearched(Player(0), 'Rhme', 1)
+    set cnt = GetPlayerTechCount(Player(0), 'Rhme', false)
+    set res = GetPlayerTechResearched(Player(0), 'Rhme', false)
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeTech").expect("ProbeTech");
+    assert_eq!(it.global("max"), Some(&Value::Int(3)), "上限写读回路");
+    assert_eq!(it.global("cnt"), Some(&Value::Int(1)), "研究等级累加");
+    assert_eq!(it.global("res"), Some(&Value::Bool(true)), "已研究 ↔ true");
+    // GetDyingUnit 走事件域测试（真 common.j 声明在 load 面即验）
+}

@@ -512,3 +512,61 @@ endfunction",
         crate::PlayerControl::None
     );
 }
+
+/// 科技族六件（constant native，生效版探针实证）：上限写读回路 /
+/// 研究等级 Add 累加 Set 直写 / 布尔与计数读回 / 坏柄防御
+#[test]
+fn tech_family_roundtrip() {
+    let src = "
+constant native Player takes integer number returns player
+constant native SetPlayerTechMaxAllowed takes player p, integer techid, integer max returns nothing
+constant native GetPlayerTechMaxAllowed takes player p, integer techid returns integer
+constant native AddPlayerTechResearched takes player p, integer techid, integer levels returns nothing
+constant native SetPlayerTechResearched takes player p, integer techid, integer level returns nothing
+constant native GetPlayerTechResearched takes player p, integer techid, boolean specificonly returns boolean
+constant native GetPlayerTechCount takes player p, integer techid, boolean specificonly returns integer
+globals
+integer unset = -1
+integer max1 = -1
+integer max_ovr = -1
+integer cnt0 = -1
+integer cnt_add = -1
+integer cnt_set = -1
+boolean res_before = true
+boolean res_after = false
+integer dead = -1
+endglobals
+function main takes nothing returns nothing
+    set unset = GetPlayerTechMaxAllowed(Player(0), 1701345233)
+    call SetPlayerTechMaxAllowed(Player(0), 1701345233, 3)
+    set max1 = GetPlayerTechMaxAllowed(Player(0), 1701345233)
+    call SetPlayerTechMaxAllowed(Player(0), 1701345233, 6)
+    set max_ovr = GetPlayerTechMaxAllowed(Player(0), 1701345233)
+    set cnt0 = GetPlayerTechCount(Player(0), 1701345233, false)
+    call AddPlayerTechResearched(Player(0), 1701345233, 2)
+    set cnt_add = GetPlayerTechCount(Player(0), 1701345233, false)
+    call SetPlayerTechResearched(Player(0), 1701345233, 5)
+    set cnt_set = GetPlayerTechCount(Player(0), 1701345233, true)
+    set res_before = GetPlayerTechResearched(Player(0), 1701345233, false)
+    call SetPlayerTechResearched(Player(0), 1701345233, 0)
+    set res_after = GetPlayerTechResearched(Player(0), 1701345233, false)
+    set dead = GetPlayerTechMaxAllowed(null, 1701345233)
+endfunction
+";
+    let prog = w3jass::parse(src).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = crate::Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.call("main").expect("main");
+    let int = |n: &str| match it.global(n) {
+        Some(crate::Value::Int(i)) => *i,
+        o => panic!("{n} 应为整数，实际 {o:?}"),
+    };
+    let bool = |n: &str| matches!(it.global(n), Some(crate::Value::Bool(true)));
+    assert_eq!(int("unset"), 0, "未设上限答 0（假设档）");
+    assert_eq!((int("max1"), int("max_ovr")), (3, 6), "写读回路 + 后写胜");
+    assert_eq!((int("cnt0"), int("cnt_add"), int("cnt_set")), (0, 2, 5));
+    assert!(bool("res_before") && !bool("res_after"), "等级>0 ↔ true");
+    assert_eq!(int("dead"), 0, "坏柄答默认");
+}

@@ -63,6 +63,9 @@ pub(crate) struct Firing {
     /// 死亡事件的击杀者（GetKillingUnit 的应答；五十五刀——世界击杀经
     /// handle_of 映射、伤害链带 source、KillUnit/状态写入等自杀路径 None）
     pub(crate) killer: Option<Handle>,
+    /// 死亡事件的临终单位（GetDyingUnit 的应答；= 死亡通道的当事单位——
+    /// 升级/复活等其余双通道事件 None）
+    pub(crate) dying: Option<Handle>,
 }
 
 /// 正在枚举的上下文（ForGroup 的 GetEnumUnit / ForForce 与 ForceEnumPlayers
@@ -102,6 +105,10 @@ impl Scheduler {
 
     pub(crate) fn killing_unit(&self) -> Option<Handle> {
         self.firing.last().and_then(|f| f.killer)
+    }
+
+    pub(crate) fn dying_unit(&self) -> Option<Handle> {
+        self.firing.last().and_then(|f| f.dying)
     }
 
     pub(crate) fn trigger_player(&self) -> Option<Handle> {
