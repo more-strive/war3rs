@@ -417,6 +417,10 @@ pub enum MapCmd {
         /// 游戏安装目录：给出则铺真地形贴图（Terrain.slk + 地形 BLP）与装饰物
         #[arg(long)]
         game: Option<PathBuf>,
+        /// 地图动画时钟（毫秒）：装饰物按各自的 stand 序列 + 相位采样这一刻；
+        /// 0 也会因相位不同而不同于绑定姿势
+        #[arg(long, default_value_t = 0.0)]
+        time: f32,
         /// 不画装饰物（只看地形，出图更快）
         #[arg(long)]
         no_doodads: bool,

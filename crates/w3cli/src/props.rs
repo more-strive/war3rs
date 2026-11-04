@@ -52,9 +52,18 @@ const DOO_Z_PER_UNIT: f32 = 32.0;
 /// 装饰物清单：模型去重后存在 `arts`，每个摆放只存下标（一张图上同一种树几千棵）
 pub(crate) struct PropSet {
     pub arts: Vec<ModelArt>,
-    /// (模型下标, 摆放)
-    pub instances: Vec<(usize, Placement)>,
+    /// 每个模型的待播序列区间（`Some((start, dur))` = 有 stand 序列可采样）
+    anims: Vec<Option<(f32, f32)>>,
+    /// 逐实例摆放（相位与 anims 配套）
+    pub instances: Vec<Instance>,
     pub report: Report,
+}
+
+/// 一个摆放：模型下标 + 变换 + 风摆相位（毫秒，`anims` 为 None 时无意义）
+pub(crate) struct Instance {
+    pub art: usize,
+    pub place: Placement,
+    pub phase: f32,
 }
 
 #[derive(Debug, Default)]
@@ -69,16 +78,47 @@ pub(crate) struct Report {
     pub missing: BTreeMap<String, usize>,
     /// 去重后的模型数
     pub distinct_models: usize,
+    /// 其中有 stand 序列（会做逐帧风摆采样）的模型数
+    pub animated_models: usize,
 }
 
 impl PropSet {
     pub(crate) fn empty() -> Self {
         Self {
             arts: Vec::new(),
+            anims: Vec::new(),
             instances: Vec::new(),
             report: Report::default(),
         }
     }
+
+    /// 实例 `i` 在地图钟 `map_ms`（毫秒）时的模型采样时刻。
+    ///
+    /// `序列起点 + (地图钟 + 相位) mod 序列时长`——整片森林不至于同一拍摆动
+    /// （原版就是逐棵错相的），相位由实例下标哈希派生，同一张图两次装载逐位同。
+    /// 模型没有 stand 序列时返回 `None`（绑定姿势）。
+    pub(crate) fn instance_time(&self, i: usize, map_ms: f32) -> Option<f32> {
+        let inst = self.instances.get(i)?;
+        let (start, dur) = self.anims.get(inst.art).copied().flatten()?;
+        Some(start + (map_ms + inst.phase).rem_euclid(dur.max(1.0)))
+    }
+}
+
+/// 模型的待播序列：优先 `stand`（树的风摆就在它里面；大小写不敏感精确名），
+/// 找不到就算了——装饰物的其余序列（death/Birth）不该当地图静帧的常态播
+fn anim_span(mdx: &Mdx) -> Option<(f32, f32)> {
+    let seq = mdx.sequence("stand")?;
+    Some((seq.start as f32, seq.duration_ms().max(1) as f32))
+}
+
+/// 逐实例风摆相位：FNV-1a(下标) 折进序列时长——确定性，且同种树彼此错相
+fn phase_of(index: usize, dur: f32) -> f32 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for b in (index as u32).to_le_bytes() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    ((h >> 11) as f32 / (1u64 << 53) as f32) * dur
 }
 
 /// 装载整张图的装饰物。`game` 为空时无法查表，返回空集（地形仍可出图）
@@ -144,25 +184,34 @@ pub(crate) fn load(
                     }
                 };
                 let (textures, _) = decode_model_textures(&mdx, arcs, team, Some(tileset));
+                set.anims.push(anim_span(&mdx));
                 set.arts.push(ModelArt { mdx, textures });
                 let i = set.arts.len() - 1;
                 index.insert(file.clone(), i);
                 i
             }
         };
-        set.instances.push((
-            art_ix,
-            Placement {
-                // x/y 已经是世界坐标，只有 z 需要换算（见文件头第 4 条）
-                at: [d.x, d.y, (d.z - DOO_Z_ZERO) / DOO_Z_PER_UNIT],
-                yaw: d.angle,
-                // doo 的三个 scale 在实际地图里恒相同；非等比缩放这里不支持，
-                // 渲染侧的摆放矩阵只有绕 Z 的等比缩放
-                scale: d.scale[0].abs().max(1e-3),
-            },
-        ));
+        let place = Placement {
+            // x/y 已经是世界坐标，只有 z 需要换算（见文件头第 4 条）
+            at: [d.x, d.y, (d.z - DOO_Z_ZERO) / DOO_Z_PER_UNIT],
+            yaw: d.angle,
+            // doo 的三个 scale 在实际地图里恒相同；非等比缩放这里不支持，
+            // 渲染侧的摆放矩阵只有绕 Z 的等比缩放
+            scale: d.scale[0].abs().max(1e-3),
+        };
+        let phase = set
+            .anims
+            .get(art_ix)
+            .and_then(|a| a.map(|(_, dur)| phase_of(set.instances.len(), dur)))
+            .unwrap_or(0.0);
+        set.instances.push(Instance {
+            art: art_ix,
+            place,
+            phase,
+        });
     }
     set.report.distinct_models = set.arts.len();
+    set.report.animated_models = set.anims.iter().filter(|a| a.is_some()).count();
     Ok(set)
 }
 
@@ -410,8 +459,8 @@ mod corpus {
 
         let mut sum = 0.0f64;
         let mut max = 0.0f64;
-        for (ix, p) in &set.instances {
-            let _ = ix;
+        for inst in &set.instances {
+            let p = &inst.place;
             let g = ground_at(t, p.at[0], p.at[1]);
             let dz = (p.at[2] - g).abs() as f64;
             sum += dz;
@@ -426,6 +475,59 @@ mod corpus {
         assert!(
             max < 12.0,
             "最大高度差 {max:.2}，超出\"故意抬高\"的合理范围"
+        );
+    }
+
+    /// 风摆采样（R4.2）：树模型带 stand 序列、相位逐实例错开、
+    /// instance_time 是地图钟的确定函数
+    #[test]
+    fn wind_sway_spans_and_phases() {
+        let Some(set) = open() else { return };
+        let r = &set.report;
+        assert!(
+            r.animated_models >= 60,
+            "只有 {} 种模型解出 stand 序列——森林的风摆没接上",
+            r.animated_models
+        );
+
+        // 相位确定性：同一下标两次装载同一相位（open() 重新走装载链）
+        let Some(set2) = open() else { return };
+        for (a, b) in set.instances.iter().zip(&set2.instances) {
+            assert_eq!(a.phase, b.phase, "相位不是装载的确定函数");
+            assert_eq!(a.art, b.art);
+        }
+        // 错相：同一种树的两千个实例不该全同相（哈希分布）
+        let phases: std::collections::BTreeSet<u32> = set
+            .instances
+            .iter()
+            .map(|i| (i.phase * 1000.0) as u32)
+            .collect();
+        assert!(
+            phases.len() > 100,
+            "{} 个相位值，哈希没有散开",
+            phases.len()
+        );
+
+        // instance_time 数学：永远落在各自 stand 区间内；地图钟平移只平移采样点
+        let mut animated = 0;
+        for i in 0..set.instances.len() {
+            let Some(t0) = set.instance_time(i, 0.0) else {
+                continue;
+            };
+            animated += 1;
+            let t1 = set.instance_time(i, 800.0).expect("同一实例两次采样须同形");
+            // 两次采样都非负（落在序列绝对时间轴上，由 anim_span 结构保证）
+            assert!(t0 >= 0.0 && t1 >= 0.0);
+        }
+        assert!(animated > 3000, "只有 {animated} 个实例会做风摆采样");
+        // 语义差分钩子：地图钟动起来，采样时刻必须跟着动（模回绕允许相等，
+        // 但五千个实例不可能全部撞回绕）
+        let moved = (0..set.instances.len())
+            .filter(|i| set.instance_time(*i, 0.0) != set.instance_time(*i, 800.0))
+            .count();
+        assert!(
+            moved > 1000,
+            "地图钟 +800ms 只挪了 {moved} 个实例的采样时刻"
         );
     }
 

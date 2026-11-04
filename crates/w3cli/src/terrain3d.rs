@@ -22,6 +22,7 @@ pub(crate) fn run(
     center: Option<[f32; 2]>,
     game: Option<&Path>,
     doodads: bool,
+    time_ms: f32,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -77,12 +78,14 @@ pub(crate) fn run(
     let list: Vec<w3render::terrain3d::Prop> = props
         .instances
         .iter()
-        .map(|(ix, place)| w3render::terrain3d::Prop {
-            mdx: &props.arts[*ix].mdx,
-            textures: &props.arts[*ix].textures,
-            place: *place,
-            // 装饰物在战3 里是静止的；给 0 只是让 billboard 面片有个时间点可采样
-            time: Some(0.0),
+        .enumerate()
+        .map(|(i, inst)| w3render::terrain3d::Prop {
+            mdx: &props.arts[inst.art].mdx,
+            textures: &props.arts[inst.art].textures,
+            place: inst.place,
+            // 逐实例风摆相位：地图钟 + FNV 相位折进各自的 stand 序列，
+            // 没有序列的模型维持绑定姿势（None）
+            time: props.instance_time(i, time_ms),
         })
         .collect();
 
@@ -116,6 +119,10 @@ pub(crate) fn run(
             r.invisible
         );
         println!("  三角形 : {}（装饰物）", stats.prop_triangles);
+        println!(
+            "  风摆   : {}/{} 种模型带 stand 序列，地图钟 {:.0} ms",
+            r.animated_models, r.distinct_models, time_ms
+        );
         if r.no_path > 0 {
             println!("  {} 条在两张表里都查不到模型路径", r.no_path);
         }

@@ -130,8 +130,9 @@ pub struct Prop<'a> {
     pub mdx: &'a w3assets::mdx::Mdx,
     pub textures: &'a [Option<ModelTexture>],
     pub place: Placement,
-    /// 采样时刻（模型时间，毫秒）。多数装饰物是静止的，给 `Some(0.0)` 只为
-    /// 让 billboard 面片和绑定姿势下的网格动画有个明确的时间点
+    /// 采样时刻（模型时间，毫秒）。R4.2 起由调用方按「stand 序列起点 +
+    /// (地图钟 + 逐实例相位) mod 时长」给出——树的风摆就来自它；模型没有
+    /// 序列时 `None`（绑定姿势）
     pub time: Option<f32>,
 }
 
