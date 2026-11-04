@@ -52,6 +52,9 @@
 | 分析窗（本会话） | ⑦ ADR-0010 首批 D：ScriptedGame 世界读面（第八十刀，已落待提交）——`WorldBackend.world` 改 `Rc<RefCell<World>>`，ScriptedGame 持同句柄，`world()` 返回 `Ref<'_, World>`（组局 A 宿主注入的前置：投影读面在 trait object 之后）；读面合同「仅在两拍之间借用，泵内不重入」（ADR-0004 take/put 同族），回归锁 = 合成路径行为逐位不变（现有 17 lib + 12 集成 + 真图 e2e 全绿） | 🔨 在途 | `w3bridge/src/{backend.rs, game.rs, backend/tests.rs, backend/terrain_tests.rs, backend/xp.rs, game/tests.rs}` | 2026-11-04 |
 | 分析窗（本会话） | ⑦ 3.11b 字符串技能 order 施法路由（完成态落账，刀号提交前核，定 78）：真图 Issue*Order 的 order 串分布实证（thunderbolt×31/slow×26/chainlightning×10/coldarrows×10/bloodlust×9/ensnare×8…+attack×66 基础命令）→ **技能 order 串真值源 = aord=Profile 段 Order= 键**（`Units\*AbilityFunc.txt`，[AHtb] Order=thunderbolt 三包铁证）→ objdata AbilityData.order + profile 技能 Func 七文件；jassvm `set_ability_orders` + Issue 分发 `_` 臂技能匹配路由（等级=技能册、同串首技能假设档）；桥 with_abilities 注入。⚠ **纪律缺口诚实记档**：本刀开工未先加占用表行（计划模式直进探针→实现，铁律 1 违规）——面全程无冲突（组局窗在 w3sim/server/net、R0 在 w3assets），事后补记；后续恢复「先认领后开工」 | ✅ 已落 | `w3objdata/src/{abilities.rs, profile.rs, abilities/tests.rs}`、`w3objdata/tests/ability_data.rs`、`w3jassvm/src/interp/{sim.rs, sim/tests.rs}`、`w3bridge/src/{spell.rs}` | 2026-11-04 |
 第八十三刀 ⑥ w3g 动作语义层已提交（七号窗口，d53fd0c，2026-11-04）——
+⚠ **撞号勘误（第六次，本窗责任）**：83 号与 21dd41e（ADR-0010 首批 A，
+组局窗）双占——本窗核对后 30 秒竞态窗内被先落。按「amend 入禁令」新规
+不动历史，双方提交均以本记为准；后续刀号从 84 起（核对时 git log -5）。
 `w3g::orders`（41 刀动作表上的语义半，4.3 驱动器/录像分析的公共消费面）：
 doc §4.2 **数值 ItemID→OrderKind 表**（通用指令族：rightclick/stop/cancel/
 集点/attack/攻地/move/patrol/hold/递物品/换用槽 {7,8,4,5,1,2}/回收/采矿；
@@ -685,6 +688,10 @@ attack-move 敌方古树/game 第五拍+winner() 读面）；e2e：分流锁 + A
 （73+3 套件绿）。⚠ w3server 整片在途（分析窗 WorldHost）其 lib 挂 60s+ 归在途面
 ——落库后需复跑 `cargo test -p w3server`（3v3 内置 profile default 无后摇，非本刀
 可致，但**合并态未验**记档）。w3sim/bridge 面释放。
+**合并态已验（2026-11-04 本窗复跑）**：21dd41e（WorldHost/Pump）落库后
+`cargo test -p w3server` **37/37 绿（1.11s）**——八十二刀后摇与其改动合并无恙，
+销账。
+
 
 
 
