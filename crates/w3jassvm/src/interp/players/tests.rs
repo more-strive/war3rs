@@ -17,6 +17,7 @@ constant native IsPlayerEnemy takes player whichPlayer, player otherPlayer retur
 constant native IsUnitAlly takes unit whichUnit, player whichPlayer returns boolean
 constant native IsUnitEnemy takes unit whichUnit, player whichPlayer returns boolean
 native GetPlayerTeam takes player whichPlayer returns integer
+native GetPlayerId takes player whichPlayer returns integer
 native SetPlayerTeam takes player whichPlayer, integer whichTeam returns nothing
 native GetPlayerColor takes player whichPlayer returns playercolor
 native SetPlayerColor takes player whichPlayer, playercolor color returns nothing
@@ -339,4 +340,67 @@ function main takes nothing returns nothing
 endfunction",
     );
     assert_eq!(int(&it, "gold"), 16777217, "状态大值不经 f32");
+}
+
+/// 槽位状态宿主注入（2.6）：注入 LEFT → GetPlayerSlotState 回常量本体
+/// （== PLAYER_SLOT_STATE_LEFT 惯用法成立）、memo 同码同柄稳定、
+/// 越界槽 no-op 不打穿 16 槽表、未注入槽保持默认 PLAYING
+#[test]
+fn slot_state_host_injection_feeds_getter() {
+    let mut it = load(
+        "
+globals
+    playerslotstate SS_LEFT = ConvertPlayerSlotState(2)
+    playerslotstate SS_PLAY = ConvertPlayerSlotState(1)
+    boolean p5_left
+    boolean p0_playing
+    boolean same_twice
+    boolean p9_still_playing
+endglobals
+function probe takes nothing returns nothing
+    set p5_left = (GetPlayerSlotState(Player(5)) == SS_LEFT)
+    set p0_playing = (GetPlayerSlotState(Player(0)) == SS_PLAY)
+    set same_twice = (GetPlayerSlotState(Player(5)) == SS_LEFT)
+    set p9_still_playing = (GetPlayerSlotState(Player(9)) == SS_PLAY)
+endfunction
+function main takes nothing returns nothing
+endfunction",
+    );
+    it.set_player_slot_state(5, 2); // 玩家 5 离局
+    it.set_player_slot_state(16, 2); // 越界槽：no-op
+    it.set_player_slot_state(0, 1); // 默认值再注入（幂等）
+    it.call("probe").expect("probe");
+    assert!(flag(&it, "p5_left"), "注入 LEFT 后应回 LEFT 常量本体");
+    assert!(flag(&it, "p0_playing"), "未离局玩家保持 PLAYING");
+    assert!(flag(&it, "same_twice"), "memo 同码同柄：两次取值应相等");
+    assert!(
+        flag(&it, "p9_still_playing"),
+        "越界注入不得打穿其他槽（9 仍 PLAYING）"
+    );
+}
+
+/// GetPlayerId 出桩（2.6）：回槽号；零值桩时代恒 0——全图玩家身份归一
+/// 的绕行（如 DotA 泵 WO 兜底 Player(1)）自此可按真值分流。
+/// 非玩家柄防御：unit 柄进不来玩家表 → 0（与零值桩行为一致）
+#[test]
+fn get_player_id_returns_slot_index() {
+    let mut it = load(
+        "
+globals
+    integer pid3
+    integer pid15
+    integer pid_unit_handle
+endglobals
+function probe takes nothing returns nothing
+    set pid3 = GetPlayerId(Player(3))
+    set pid15 = GetPlayerId(Player(15))
+    set pid_unit_handle = GetPlayerId(CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0))
+endfunction
+function main takes nothing returns nothing
+endfunction",
+    );
+    it.call("probe").expect("probe");
+    assert_eq!(int(&it, "pid3"), 3);
+    assert_eq!(int(&it, "pid15"), 15);
+    assert_eq!(int(&it, "pid_unit_handle"), 0, "非玩家柄 → 0");
 }

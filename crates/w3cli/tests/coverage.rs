@@ -110,8 +110,9 @@ fn dota_native_coverage_profile() {
         );
     }
     assert!(
-        names.contains(&"GetPlayerId"),
-        "槽位真值未接（留桩对照锚），实际桩册头: {:?}",
+        !names.contains(&"GetPlayerId"),
+        "2.6 已接（VM 半边）：GetPlayerId 是 players 域真实现，不应落桩册；\
+         实际桩册头: {:?}",
         &names[..names.len().min(10)]
     );
     // 已知真实现（域分发，不进桩册）：转换/字符串三件套/RNG/单位创建

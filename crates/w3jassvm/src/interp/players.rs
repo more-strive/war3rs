@@ -36,7 +36,10 @@
 //!   war3map.j:8323——零值恰合 12 人局）；
 //! - SetPlayerAbilityAvailable 写侧记账（1.26 无 getter，M5 技能门接线时
 //!   消费）；状态码表 0..=16 与 25（:381-404），越界读 0 写弃；
-//! - slot_state 无 native 写入面（引擎内部态）——宿主注入面待后续刀。
+//! - slot_state 无 native 写入面（引擎内部态）——宿主注入面已备（2.6）：
+//!   `Interp::set_player_slot_state`（PLAYER_SLOT_STATE 码 0..=2；初始化
+//!   参数/会话事件纪律，不进 tick 哈希，越界槽 no-op）；GetPlayerId 同批
+//!   出桩（回槽号，坏柄 → 0——零值桩时代恒 0，全图玩家身份归一）。
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -114,6 +117,15 @@ impl PlayerTable {
     /// 宿主注入规范视点槽（ADR-0009）：越界钳到末位有效槽
     pub(crate) fn set_local(&mut self, slot: usize) {
         self.local = slot.min(PLAYERS - 1);
+    }
+
+    /// 宿主注入槽位状态真值（2.6）：越界槽 no-op；码原样入表
+    /// （PLAYER_SLOT_STATE_* 0..=2，GetPlayerSlotState 的 memo 对任意码
+    /// 都产常量句柄——宿主喂怪码时会得到稳定可 == 的新柄，不特判）
+    pub(crate) fn set_slot_state(&mut self, slot: usize, state: i32) {
+        if slot < PLAYERS {
+            self.slots[slot].slot_state = state;
+        }
     }
 
     /// 槽号（越界/非玩家柄 → None）
@@ -292,6 +304,11 @@ pub(crate) fn native(
         // —— 视点（ADR-0009 规范视点槽：宿主注入、默认槽 0、稳定柄）——
         "GetLocalPlayer" => r(Value::Handle(Handle(PLAYER_BASE + it.players.local as u32))),
         // —— 队伍 / 颜色 / 名字 / 槽位 ——
+        "GetPlayerId" => r(Value::Int(
+            handle(0)
+                .and_then(|p| it.players.slot_of(p))
+                .map_or(0, |s| s as i32),
+        )),
         "GetPlayerTeam" => r(Value::Int(
             handle(0)
                 .and_then(|p| it.players.slot_of(p))

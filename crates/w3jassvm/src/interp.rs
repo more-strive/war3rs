@@ -408,6 +408,15 @@ impl<'a> Interp<'a> {
         self.players.set_local(slot);
     }
 
+    /// 注入槽位状态真值（2.6）：`state` 为 PLAYER_SLOT_STATE_* 码
+    /// （0=EMPTY/1=PLAYING/2=LEFT），此后 GetPlayerSlotState 按槽回真值。
+    /// 与视点槽同纪律——宿主注入的初始化参数/会话事件，不进逐 tick
+    /// 世界哈希；越界槽 no-op（宿主数据错不该把 16 槽表打穿）。
+    /// 引擎内它是会话态（玩家离开 → LEFT），无 native 写入面
+    pub fn set_player_slot_state(&mut self, slot: usize, state: i32) {
+        self.players.set_slot_state(slot, state);
+    }
+
     pub fn global(&self, name: &str) -> Option<&Value> {
         self.globals.get(name)
     }
