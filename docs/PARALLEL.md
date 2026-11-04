@@ -95,7 +95,10 @@ DotA 12 人局布局（0..=11 Playing/User、12..=15 Empty/None——RTI 槽检�
 ⚠ 提交 2 发生**共享 index 竞态**：多方在途已暂存的 13 文件被裸
 commit 卷入（a28db20^..HEAD amend 正名；sim/server/replay/proto
 测试全绿自洽）。**纪律修正入规**：共享树一律 pathspec 提交
-（git commit <files> -m），禁裸 commit 消费共享暂存区。
+（git commit <files> -m），禁裸 commit 消费共享暂存区。**且 amend 同禁**
+（后续实证）：04794a1 的 amend 实际改写了别窗刚落的 docs 提交（其 diff =
+PARALLEL+ROADMAP 回写，原消息被顶替）——amend 的是 HEAD，而共享树上
+HEAD 随时可能是别人的新提交。消息错了就追加勘误提交，不动历史。
 
 第五十六刀 players 域 controller 三件套已提交（ZCode 窗口，2026-11-04）
 ——桩首 GetPlayerController×481 出册：ConvertMapControl（memo 族六常量
