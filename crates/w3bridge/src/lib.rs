@@ -61,6 +61,8 @@ struct WorldBackend {
     /// 台账」的兑现。单键读写永不迭代（确定性纪律）
     terrain_edits: std::collections::HashMap<(i32, i32), (usize, u8)>,
     blight_edits: std::collections::HashMap<(i32, i32), bool>,
+    /// 写侧地形态累计格数（观测计数——combat_events 同款先例）
+    terrain_edits_made: u64,
     units: UnitCatalog,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     spawns: std::collections::HashMap<u32, (f32, f32)>,
@@ -276,10 +278,12 @@ impl SimBackend for WorldBackend {
             for c in (c0 - a)..=(c0 + a) {
                 if r >= 0 && c >= 0 && (r as usize) < t.height && (c as usize) < t.width {
                     self.terrain_edits.insert((c, r), (slot, var));
+                    self.terrain_edits_made += 1;
                 }
             }
         }
-        let _ = shape; // 假设档记档：shape 未消费（DotA 恢复链单格刷）
+        let _ = shape; // 假设档记档：shape 未消费——6.83d 恢复链实证为死代码
+        // （Command_Terrain 零引用），其写调用用 area=1（方刷）而非单格
     }
 
     fn set_blight(&mut self, x: f32, y: f32, radius: f32, on: bool) {
@@ -371,6 +375,10 @@ impl SimBackend for WorldBackend {
                 })
             })
             .count() as u64
+    }
+
+    fn terrain_edits_total(&mut self) -> u64 {
+        self.terrain_edits_made
     }
 
     fn units_spawned_total(&mut self) -> u64 {
@@ -532,7 +540,7 @@ impl<'a> ScriptedGame<'a> {
                     ability_ids: d
                         .ability_ids
                         .iter()
-                        .map(|a| i32::from(u32::from_be_bytes(*a)))
+                        .map(|a| u32::from_be_bytes(*a) as i32)
                         .collect(),
                 },
             )
@@ -555,6 +563,7 @@ impl<'a> ScriptedGame<'a> {
             terrain,
             terrain_edits: std::collections::HashMap::new(),
             blight_edits: std::collections::HashMap::new(),
+            terrain_edits_made: 0,
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),
@@ -619,6 +628,13 @@ impl<'a> ScriptedGame<'a> {
     /// 观测透传：累计单位出生数（不随移除清位）——「造了又移除」的
     /// dummy 周期（真图倒计时中期计时器）在 bridged 计数上不可见，
     /// 出生流量是唯一诚实信号
+    /// 写侧地形态累计格数（2.5 恢复链 e2e 观测面）
+    pub fn terrain_edits_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.terrain_edits_total())
+            .unwrap_or(0)
+    }
+
     pub fn units_spawned_total(&mut self) -> u64 {
         self.vm
             .with_sim_backend(|b| b.units_spawned_total())

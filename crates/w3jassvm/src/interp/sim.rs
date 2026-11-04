@@ -145,6 +145,10 @@ pub trait SimBackend {
     fn set_blight(&mut self, _x: f32, _y: f32, _radius: f32, _on: bool) {}
     fn set_blight_cell(&mut self, _x: f32, _y: f32, _on: bool) {}
     fn set_blight_rect(&mut self, _x0: f32, _y0: f32, _x1: f32, _y1: f32, _on: bool) {}
+    /// 写侧地形态累计格数（观测：2.5 恢复链 e2e 断言用）。默认 0
+    fn terrain_edits_total(&mut self) -> u64 {
+        0
+    }
     /// 指令族（命令上下文 2.3）：单位/目标用**世界实体 id**（VM 侧已由
     /// world_of 映射好）。默认 false = 与零值桩行为一致——无世界指令概念
     /// 的后端不破坏缺席链路

@@ -26,6 +26,7 @@ fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
+        terrain_edits_made: 0,
         terrain: None,
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*key, data)]),
@@ -445,6 +446,7 @@ fn two_unit_backend() -> WorldBackend {
         world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
+        terrain_edits_made: 0,
         terrain: None,
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*b"hfoo", data()), (*b"hpea", weak_data())]),
@@ -537,6 +539,7 @@ fn hero_victim_backend() -> WorldBackend {
         world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
+        terrain_edits_made: 0,
         terrain: None,
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*b"hfoo", hero_data()), (*b"hpea", victim)]),
@@ -785,6 +788,7 @@ fn terrain_writes_override_reads_via_ledger() {
         terrain: Some(terrain),
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
+        terrain_edits_made: 0,
         units: UnitCatalog::default(),
         spawns: std::collections::HashMap::new(),
         info: std::collections::HashMap::new(),
