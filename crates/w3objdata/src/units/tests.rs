@@ -8,13 +8,22 @@ use w3formats::{
 fn fixture() -> GameData {
     let mut meta = MetaData::default();
     let mut row = BTreeMap::new();
-    for (field, value) in [
-        (*b"uhpm", 420.0),
-        (*b"umvs", 270.0),
-        (*b"udef", 2.0),
-        (*b"ua1b", 12.0),
-        (*b"ua1d", 1.0),
-        (*b"ua1s", 2.0),
+    // 数值字段：4CC 即列名（自证回路），ty 按真实元数据口径
+    for (field, value, ty) in [
+        (*b"uhpm", 420.0, "real"),
+        (*b"umvs", 270.0, "real"),
+        (*b"udef", 2.0, "real"),
+        (*b"ua1b", 12.0, "int"),
+        (*b"ua1d", 1.0, "int"),
+        (*b"ua1s", 2.0, "int"),
+        (*b"ua2b", 66.0, "int"),
+        (*b"ua2d", 1.0, "int"),
+        (*b"ua2s", 17.0, "int"),
+        (*b"ua2r", 450.0, "int"),
+        (*b"ua2c", 2.5, "unreal"),
+        (*b"udp2", 0.5, "unreal"),
+        (*b"ubs2", 0.5, "unreal"),
+        (*b"ucol", 31.0, "unreal"),
     ] {
         let name = String::from_utf8(field.to_vec()).unwrap();
         row.insert(name.clone(), Cell::Num(value.to_string()));
@@ -24,7 +33,25 @@ fn fixture() -> GameData {
                 slk: "UnitData".into(),
                 field: name,
                 repeat: 0,
-                ty: "real".into(),
+                ty: ty.into(),
+            },
+        );
+    }
+    // 字符串/位字段：元数据 type 非数值 → resolve_base 走 Str 路径
+    for (field, value, ty) in [
+        (*b"uaen", Cell::Num("2".to_string()), "attackBits"),
+        (*b"ua2w", Cell::Str("msplash".into()), "weaponType"),
+        (*b"ua2t", Cell::Str("magic".into()), "attackType"),
+    ] {
+        let name = String::from_utf8(field.to_vec()).unwrap();
+        row.insert(name.clone(), value);
+        meta.rows.insert(
+            field,
+            crate::MetaRow {
+                slk: "UnitData".into(),
+                field: name,
+                repeat: 0,
+                ty: ty.into(),
             },
         );
     }
@@ -123,4 +150,75 @@ fn invalid_numeric_values_do_not_poison_runtime_definitions() {
     assert_eq!(catalog.units[b"hfoo"].max_life, 420.0);
     assert_eq!(catalog.units[b"xxxx"].move_speed, 0.0);
     assert_eq!(catalog.units[b"yyyy"].armor, -5.0, "负护甲是合法数值");
+}
+
+/// attack-2 档 + 启用位 + 碰撞尺寸：SLK 基值回路、ua2z 弹道速度同键别名、
+/// w3u 对攻击二字段的覆盖
+#[test]
+fn attack2_profile_collision_and_projectile_alias() {
+    let mut game = fixture();
+    let catalog = game.unit_catalog(None).unwrap();
+    let hfoo = catalog.units[b"hfoo"];
+    assert_eq!(hfoo.attacks_enabled, 2, "uaen（attackBits→Str 路径）");
+    assert_eq!(hfoo.collision_size, 31.0);
+    let a2 = hfoo.attack2;
+    assert_eq!(a2.damage_range(), (67.0, 83.0));
+    assert_eq!(
+        (a2.damage_base, a2.damage_dice, a2.damage_sides),
+        (66.0, 1.0, 17.0)
+    );
+    assert_eq!(
+        (a2.range, a2.interval, a2.attack_point, a2.backswing),
+        (450.0, 2.5, 0.5, 0.5)
+    );
+    assert!(a2.is_ranged, "weapTp2=msplash → 远程");
+    assert_eq!(a2.attack_type, AttackKind::Magic);
+    assert_eq!(hfoo.projectile_speed, None, "段表缺席 → 未设");
+
+    // ua2z 与 ua1z 同键别名：两 4CC 写的都是单位级单值。
+    // 同一对象的多字段在同一条修改里（w3o 真实形态——两条同 id 修改会
+    // 因 apply 从 base 重取而后插覆盖前插，本测试不构造该非法形态）
+    let alias = ObjectTable {
+        format_version: 2,
+        kind: ObjKind::Units,
+        original: vec![ObjectModification {
+            original: *b"hfoo",
+            new: [0; 4],
+            fields: vec![
+                ChangedField {
+                    field: *b"ua2z",
+                    value: FieldValue::Int(1100),
+                    level: 0,
+                    which: 0,
+                    trailing: [0; 4],
+                },
+                ChangedField {
+                    field: *b"udp2",
+                    value: FieldValue::Unreal(0.4),
+                    level: 0,
+                    which: 0,
+                    trailing: [0; 4],
+                },
+            ],
+        }],
+        custom: vec![],
+    };
+    let catalog = game.unit_catalog(Some(&alias)).unwrap();
+    let hfoo = catalog.units[b"hfoo"];
+    assert_eq!(hfoo.projectile_speed, Some(1100.0), "ua2z → 单位级弹道速度");
+    assert_eq!(hfoo.attack2.attack_point, 0.4, "w3u 覆盖攻击二出手前置");
+    assert_eq!(hfoo.attack2.interval, 2.5, "未覆盖字段保基值");
+}
+
+/// 骰子退化（sides<1 → 定点）与近战 token 判定
+#[test]
+fn dice_range_degenerate_and_melee_tokens() {
+    assert_eq!(super::dice_range(5.0, 0.0, 0.0), (5.0, 5.0));
+    assert_eq!(super::dice_range(5.0, 2.0, 0.5), (5.0, 5.0));
+    assert_eq!(super::dice_range(5.0, 2.0, 4.0), (7.0, 13.0));
+    for melee in ["normal", "_", "-", ""] {
+        assert!(super::is_melee_token(melee));
+    }
+    assert!(!super::is_melee_token("msplash"));
+    assert!(!super::is_melee_token("missile"));
 }

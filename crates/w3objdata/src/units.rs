@@ -11,7 +11,8 @@ use crate::{resolve_base, GameData, ObjDataError, Result};
 const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
-    *b"ua1w", *b"ua1t", *b"udty", *b"ua1z",
+    *b"ua1w", *b"ua1t", *b"udty", *b"ua1z", *b"uaen", *b"ucol", *b"ua2b", *b"ua2d", *b"ua2s",
+    *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -68,10 +69,49 @@ pub struct UnitData {
     pub attack_type: AttackKind,
     /// 护甲类型（UnitBalance.defType，减免表列键）
     pub armor_type: ArmorKind,
-    /// 弹道速度（Profile 段 `Missilespeed`，元数据键 ua1z；单位/秒，SLK 口径）。
+    /// 弹道速度（Profile 段 `Missilespeed`，元数据键 ua1z/ua2z 同键别名——
+    /// 引擎弹道速度是单位级单值；单位/秒，SLK 口径）。
     /// `None` = 段内无键（真近战，如 hfoo）；近战单位也可能带模板值——
     /// 是否消费由 `is_ranged` 门控，桥接层据此前设 AttackProfile.projectile
     pub projectile_speed: Option<f32>,
+    /// 启用的攻击位（UnitWeapons.weapsOn，元数据键 uaen，ty=attackBits）：
+    /// bit0=攻击一、bit1=攻击二。生效层全量分布（836 单位实测）{0:249 无攻击,
+    /// 1:530 仅攻击一, 2:1 仅攻击二(echm 奇美拉), 3:56 双攻击(ugar 石像鬼等)}
+    /// ——攻击档是否生效以本位为准，数值字段只是惰性数据
+    pub attacks_enabled: u8,
+    /// 第二攻击档数值（UnitWeapons.\*2 列；见 [`Attack2Profile`]）。
+    /// 攻击一字段因桥/sim 消费面已平铺在本结构，攻击二收拢成组——
+    /// 未来攻击一归组时以本结构为落点
+    pub attack2: Attack2Profile,
+    /// 碰撞尺寸（UnitBalance.collision，元数据键 ucol；SLK 原始值）。
+    /// 生效层值域 8~196 且非 16/32/48 整齐（31 有 86 个）——
+    /// 引擎档位量化（16≡31 同档）归 w3sim 3.7，数据侧存真值
+    pub collision_size: f32,
+}
+
+/// 第二攻击档（UnitWeapons 的 `*2` 列族，元数据 4CC 见各字段注释）。
+/// 生效与否由 [`UnitData::attacks_enabled`] bit1 门控——echm（仅攻击二）
+/// 与 ugar（双攻击）为 1.26 语料锚点
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Attack2Profile {
+    /// 基础伤害（ua2b → dmgplus2）
+    pub damage_base: f32,
+    /// 骰子数（ua2d → dice2）
+    pub damage_dice: f32,
+    /// 骰面（ua2s → sides2）
+    pub damage_sides: f32,
+    /// 射程（ua2r → rangeN2）
+    pub range: f32,
+    /// 攻击间隔（ua2c → cool2）
+    pub interval: f32,
+    /// 出手前置（udp2 → dmgpt2）
+    pub attack_point: f32,
+    /// 攻击收回（ubs2 → backSw2）
+    pub backswing: f32,
+    /// 远程（ua2w → weapTp2 ≠ normal；echm 为 msplash）
+    pub is_ranged: bool,
+    /// 攻击类型（ua2t → atkType2；echm 为 magic）
+    pub attack_type: AttackKind,
 }
 
 /// 攻击类型（atkType1 的 SLK 值域；w3sim 侧各有同值枚举，桥映射——classify 模式）
@@ -161,7 +201,7 @@ impl UnitData {
             b"ua1w" => {
                 // weaponType：normal = 近战即时；missile/artillery 等均为远程
                 if let FieldValue::Str(s) = value {
-                    self.is_ranged = !matches!(s.trim(), "normal" | "_" | "");
+                    self.is_ranged = !is_melee_token(s);
                 }
                 return;
             }
@@ -177,18 +217,35 @@ impl UnitData {
                 }
                 return;
             }
-            b"ua1z" => {
-                // 弹道速度：数值路径 + 字符串容错（地图修改表可能存成 unreal/str）
-                let v = match value {
-                    FieldValue::Int(v) => *v as f32,
-                    FieldValue::Real(v) | FieldValue::Unreal(v) if v.is_finite() => *v,
-                    FieldValue::Str(s) => match s.trim().parse::<f32>() {
-                        Ok(v) if v.is_finite() => v,
+            // ua1z/ua2z 同键别名：引擎弹道速度是单位级单值（Profile
+            // Missilespeed 无 1/2 后缀，元数据两行同指一键——生效层实证）
+            b"ua1z" | b"ua2z" => {
+                self.set_projectile(value);
+                return;
+            }
+            b"uaen" => {
+                // 攻击启用位（attackBits）：元数据 type 非数值 → Str 路径为主
+                let bits = match value {
+                    FieldValue::Int(v) => *v,
+                    FieldValue::Str(s) => match s.trim().parse::<i32>() {
+                        Ok(v) => v,
                         _ => return,
                     },
                     _ => return,
                 };
-                self.projectile_speed = Some(v.max(0.0));
+                self.attacks_enabled = bits.clamp(0, 3) as u8;
+                return;
+            }
+            b"ua2w" => {
+                if let FieldValue::Str(s) = value {
+                    self.attack2.is_ranged = !is_melee_token(s);
+                }
+                return;
+            }
+            b"ua2t" => {
+                if let FieldValue::Str(s) = value {
+                    self.attack2.attack_type = AttackKind::from_slk(s);
+                }
                 return;
             }
             _ => {}
@@ -214,22 +271,59 @@ impl UnitData {
             b"usin" => self.night_vision = v.max(0.0),
             b"udp1" => self.attack_point = v.max(0.0),
             b"ubs1" => self.backswing = v.max(0.0),
+            b"ucol" => self.collision_size = v.max(0.0),
+            b"ua2b" => self.attack2.damage_base = v,
+            b"ua2d" => self.attack2.damage_dice = v.max(0.0),
+            b"ua2s" => self.attack2.damage_sides = v.max(0.0),
+            b"ua2r" => self.attack2.range = v.max(0.0),
+            b"ua2c" => self.attack2.interval = v.max(0.0),
+            b"udp2" => self.attack2.attack_point = v.max(0.0),
+            b"ubs2" => self.attack2.backswing = v.max(0.0),
             _ => {}
         }
     }
 
+    /// 弹道速度写入：数值路径 + 字符串容错（地图修改表可能存成 unreal/str）
+    fn set_projectile(&mut self, value: &FieldValue) {
+        let v = match value {
+            FieldValue::Int(v) => *v as f32,
+            FieldValue::Real(v) | FieldValue::Unreal(v) if v.is_finite() => *v,
+            FieldValue::Str(s) => match s.trim().parse::<f32>() {
+                Ok(v) if v.is_finite() => v,
+                _ => return,
+            },
+            _ => return,
+        };
+        self.projectile_speed = Some(v.max(0.0));
+    }
+
     /// 骰子尚未接 RNG，消费方可明确选择范围端点；不把范围伪装为实际掷骰。
     pub fn damage_range(&self) -> (f32, f32) {
-        let dice = self.damage_dice.floor();
-        let sides = self.damage_sides.floor();
-        if sides < 1.0 {
-            let base = self.damage_base.max(0.0);
-            return (base, base);
-        }
-        (
-            (self.damage_base + dice).max(0.0),
-            (self.damage_base + dice * sides).max(0.0),
-        )
+        dice_range(self.damage_base, self.damage_dice, self.damage_sides)
+    }
+}
+
+/// 骰子范围（base+dice … base+dice×sides；sides<1 退化为定点）
+fn dice_range(base: f32, dice: f32, sides: f32) -> (f32, f32) {
+    let dice = dice.floor();
+    let sides = sides.floor();
+    if sides < 1.0 {
+        let base = base.max(0.0);
+        return (base, base);
+    }
+    ((base + dice).max(0.0), (base + dice * sides).max(0.0))
+}
+
+/// weaponType 列的近战 token（normal=即时近战；"-" 列缺席形态也算——
+/// 生效层无 bit 开而 token 非法的单位，双保险）
+fn is_melee_token(s: &str) -> bool {
+    matches!(s.trim(), "normal" | "_" | "-" | "")
+}
+
+impl Attack2Profile {
+    /// 攻击二骰子范围（同 [`UnitData::damage_range`] 口径）
+    pub fn damage_range(&self) -> (f32, f32) {
+        dice_range(self.damage_base, self.damage_dice, self.damage_sides)
     }
 }
 

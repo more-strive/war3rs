@@ -25,8 +25,9 @@ use w3mpq::Archive;
 mod profile;
 mod units;
 pub use units::{
-    ArmorKind, AttackKind, UnitCatalog, UnitData, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL,
-    CLASS_PEON, CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL, CLASS_UNDEAD,
+    ArmorKind, Attack2Profile, AttackKind, UnitCatalog, UnitData, CLASS_ANCIENT, CLASS_GIANT,
+    CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL,
+    CLASS_UNDEAD,
 };
 
 /// 游戏数据装载错误

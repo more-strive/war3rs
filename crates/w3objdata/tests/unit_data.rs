@@ -154,3 +154,112 @@ fn classification_bits_load_from_effective_slk() {
     let footman = catalog.units.get(b"hfoo").expect("步兵");
     assert_eq!(footman.classes, 0, "type=_ 无分类位");
 }
+
+/// 攻击启用位 + 第二攻击档 + 碰撞尺寸（2026-11-04 生效层 SLK 实证）：
+/// uaen → weapsOn（attackBits：bit0 攻击一/bit1 攻击二）、ua2\* →
+/// UnitWeapons.\*2 列、ucol → UnitBalance.collision。锚点：echm 仅攻击二、
+/// ugar/hpea/hgry 双攻击、hwtw 无攻击；ugar 攻击一近战仍带单位级弹道速度
+/// （ua1z/ua2z 同键 Missilespeed 的单值语义实证）
+#[test]
+fn attack2_profile_and_collision_load_from_effective_slk() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+
+    // 位分布全量锁（836 单位；SLK 侧 837 行多出一行非单位行）
+    let mut dist = std::collections::BTreeMap::new();
+    let mut only2 = Vec::new();
+    for (id, u) in &catalog.units {
+        *dist.entry(u.attacks_enabled).or_insert(0usize) += 1;
+        if u.attacks_enabled == 2 {
+            only2.push(String::from_utf8_lossy(id).into_owned());
+        }
+    }
+    assert_eq!(
+        dist,
+        std::collections::BTreeMap::from([(0, 249), (1, 530), (2, 1), (3, 56)])
+    );
+    assert_eq!(only2, ["echm"], "仅攻击二独此一家（奇美拉）");
+
+    let chimaera = catalog.units.get(b"echm").expect("奇美拉");
+    assert_eq!(chimaera.attacks_enabled, 2);
+    assert_eq!(
+        chimaera.attack2.damage_range(),
+        (67.0, 83.0),
+        "dmgplus2=66 + 1d17"
+    );
+    assert_eq!(chimaera.attack2.interval, 2.5, "cool2");
+    assert_eq!(
+        (chimaera.attack2.attack_point, chimaera.attack2.backswing),
+        (0.5, 0.5)
+    );
+    assert_eq!(chimaera.attack2.range, 450.0, "rangeN2");
+    assert!(chimaera.attack2.is_ranged, "weapTp2=msplash");
+    assert_eq!(
+        chimaera.attack2.attack_type,
+        AttackKind::Magic,
+        "atkType2=magic"
+    );
+    assert_eq!(
+        chimaera.projectile_speed, None,
+        "Profile 段无 Missilespeed 键——远程但段缺键，引擎默认速度（假设档记桥侧）"
+    );
+
+    let gargoyle = catalog.units.get(b"ugar").expect("石像鬼");
+    assert_eq!(gargoyle.attacks_enabled, 3, "空地双攻击");
+    assert_eq!(
+        gargoyle.attack2.damage_range(),
+        (18.0, 21.0),
+        "dmgplus2=17 + 1d4"
+    );
+    assert_eq!(gargoyle.attack2.attack_type, AttackKind::Piercing);
+    assert_eq!(
+        gargoyle.projectile_speed,
+        Some(900.0),
+        "单位级单值：攻击一近战也带 Missilespeed（ua2z 同键别名实证）"
+    );
+
+    let gryphon = catalog.units.get(b"hgry").expect("狮鹫骑士");
+    assert_eq!(gryphon.attacks_enabled, 3);
+    assert_eq!(
+        gryphon.attack2.damage_range(),
+        (45.0, 55.0),
+        "dmgplus2=44 + 1d11"
+    );
+    assert_eq!(gryphon.attack2.attack_type, AttackKind::Magic);
+
+    let peasant = catalog.units.get(b"hpea").expect("农民");
+    assert_eq!(peasant.attacks_enabled, 3, "农民双攻击（采集/战斗）");
+    assert_eq!(peasant.attack2.damage_range(), (1.0, 1.0));
+
+    let footman = catalog.units.get(b"hfoo").expect("步兵");
+    assert_eq!(footman.attacks_enabled, 1);
+    assert_eq!(footman.attack2, Default::default(), "无攻击二 → 全默认值");
+
+    let scout_tower = catalog.units.get(b"hwtw").expect("侦察塔");
+    assert_eq!(scout_tower.attacks_enabled, 0, "升级前无攻击");
+}
+
+/// 碰撞尺寸真值（2026-11-04 生效层 SLK 实证）：ucol → UnitBalance.collision。
+/// SLK 原始值并非 16/32/48 整齐（31 有 86 个、值域 8~196）——档位量化
+/// （16≡31 同档）归 w3sim 3.7，数据侧存原值
+#[test]
+fn collision_sizes_load_raw_from_effective_slk() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+    let get = |id: &[u8; 4]| catalog.units.get(id).expect("在册").collision_size;
+    assert_eq!(get(b"hfoo"), 31.0, "31 不是笔误——量化后同 32 档");
+    assert_eq!(get(b"hrif"), 32.0);
+    assert_eq!(get(b"hpea"), 16.0);
+    assert_eq!(get(b"hgry"), 8.0, "飞行单位小碰撞");
+    assert_eq!(get(b"hwtw"), 72.0, "建筑大碰撞");
+}
