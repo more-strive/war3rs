@@ -1,0 +1,370 @@
+//! 技能数据消费面：AbilityData.slk 基值 × w3a 覆盖（3.3 施法管线 / 3.6
+//! 的数据前置）。字段 4CC → 底表列映射（生效层 AbilityMetaData 探针定案，
+//! 2026-11-04，748 元数据行 / 799 底表行）：
+//!
+//! | 4CC | 列（repeat=4 为 1..4 级） | type | 消费方 |
+//! |---|---|---|---|
+//! | alev | levels | int | 等级数（DotA 哑技能等级查询的边界） |
+//! | aher | hero | bool | 英雄技能（技能点习得） |
+//! | aite | item | bool | 物品技能 |
+//! | arlv | reqLevel | int | 习得等级门槛 |
+//! | acdn | Cool1..4 | unreal | 冷却（秒） |
+//! | amcs | Cost1..4 | int | 耗魔 |
+//! | adur | Dur1..4 | unreal | buff 非英雄时长（AHtb 风暴之锤 5s） |
+//! | ahdu | HeroDur1..4 | unreal | buff 英雄时长（同技能 3s——语料铁证） |
+//! | aare | Area1..4 | unreal | 作用范围 |
+//! | aran | Rng1..4 | unreal | 施法距离（ANca 被动全线缺列 = None） |
+//! | atar | targs1..4 | targetList | 目标词表（27 token，见 [`Targets`]） |
+//! | abuf | BuffID1..4 | buffList | 施加的 buff（逗号 4CC 表，DotA buff 系统地基） |
+//!
+//! "-" = 空格标记（底表行级缺席，如 levels=1 技能的 Cool2..4）——数值侧
+//! 记 [`None`]，不伪装成 0。EfctID（aeff，order-N 效果链）v1 不接——
+//! 3.3 消费 BuffID 为主，余量记档。桥/sim 消费腿归下一个占桥者。
+
+use std::collections::BTreeMap;
+
+use w3formats::w3o::{FieldValue, ObjKind, ObjectModification, ObjectTable};
+
+use crate::{resolve_base, GameData, ObjDataError, Result};
+
+/// SLK 分级列上限（Cool1..4/Cost1..4…）；levels 越界钳到本值
+pub const MAX_ABILITY_LEVELS: usize = 4;
+
+/// 无级字段（repeat=0，底表列名即 4CC 映射目标）
+const SCALAR_FIELDS: &[[u8; 4]] = &[*b"alev", *b"aher", *b"aite", *b"arlv"];
+/// 分级字段（repeat=4，逐级 1..=4 解析/覆盖）
+const LEVEL_FIELDS: &[[u8; 4]] = &[
+    *b"acdn", *b"amcs", *b"adur", *b"ahdu", *b"aare", *b"aran", *b"atar", *b"abuf",
+];
+
+// —— 目标词表（targs 逗号 token；全表值域 27 个，2026-11-04 生效层实证）——
+// bit = 1 << 词表序（字母序定死，双侧同值）；未知 token 忽略（假设档记此）
+pub const TARGET_AIR: u32 = 1 << 0;
+pub const TARGET_ALIVE: u32 = 1 << 1;
+pub const TARGET_ALLY: u32 = 1 << 2;
+pub const TARGET_ANCIENT: u32 = 1 << 3;
+pub const TARGET_BRIDGE: u32 = 1 << 4;
+pub const TARGET_DEAD: u32 = 1 << 5;
+pub const TARGET_DEBRIS: u32 = 1 << 6;
+pub const TARGET_ENEMY: u32 = 1 << 7;
+pub const TARGET_FRIEND: u32 = 1 << 8;
+pub const TARGET_GROUND: u32 = 1 << 9;
+pub const TARGET_HERO: u32 = 1 << 10;
+pub const TARGET_INVU: u32 = 1 << 11;
+pub const TARGET_ITEM: u32 = 1 << 12;
+pub const TARGET_MECHANICAL: u32 = 1 << 13;
+pub const TARGET_NEUTRAL: u32 = 1 << 14;
+pub const TARGET_NONANCIENT: u32 = 1 << 15;
+pub const TARGET_NONHERO: u32 = 1 << 16;
+pub const TARGET_NONSAPPER: u32 = 1 << 17;
+pub const TARGET_NOTSELF: u32 = 1 << 18;
+pub const TARGET_ORGANIC: u32 = 1 << 19;
+pub const TARGET_PLAYER: u32 = 1 << 20;
+pub const TARGET_SELF: u32 = 1 << 21;
+pub const TARGET_STRUCTURE: u32 = 1 << 22;
+pub const TARGET_TREE: u32 = 1 << 23;
+pub const TARGET_VULN: u32 = 1 << 24;
+pub const TARGET_WALL: u32 = 1 << 25;
+pub const TARGET_WARD: u32 = 1 << 26;
+
+/// targs 逗号词表位集（token → bit 见 TARGET_* 常量；未知 token 忽略）。
+/// 语义判定（敌方/友方/空中…与单位属性的 AND）归 3.3 施法管线，数据侧只记账
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Targets(pub u32);
+
+impl Targets {
+    /// SLK 逗号表（大小写不敏感；"-"/"_" 记空）
+    pub fn from_slk(s: &str) -> Self {
+        let mut bits = 0u32;
+        for t in s.split(',') {
+            bits |= match t.trim().to_ascii_lowercase().as_str() {
+                "air" => TARGET_AIR,
+                "alive" => TARGET_ALIVE,
+                "ally" => TARGET_ALLY,
+                "ancient" => TARGET_ANCIENT,
+                "bridge" => TARGET_BRIDGE,
+                "dead" => TARGET_DEAD,
+                "debris" => TARGET_DEBRIS,
+                "enemy" => TARGET_ENEMY,
+                "friend" => TARGET_FRIEND,
+                "ground" => TARGET_GROUND,
+                "hero" => TARGET_HERO,
+                "invu" => TARGET_INVU,
+                "item" => TARGET_ITEM,
+                "mechanical" => TARGET_MECHANICAL,
+                "neutral" => TARGET_NEUTRAL,
+                "nonancient" => TARGET_NONANCIENT,
+                "nonhero" => TARGET_NONHERO,
+                "nonsapper" => TARGET_NONSAPPER,
+                "notself" => TARGET_NOTSELF,
+                "organic" => TARGET_ORGANIC,
+                "player" => TARGET_PLAYER,
+                "self" => TARGET_SELF,
+                "structure" => TARGET_STRUCTURE,
+                "tree" => TARGET_TREE,
+                "vuln" => TARGET_VULN,
+                "wall" => TARGET_WALL,
+                "ward" => TARGET_WARD,
+                _ => 0,
+            };
+        }
+        Self(bits)
+    }
+
+    /// 词表是否含该 token 位
+    pub fn has(&self, token: u32) -> bool {
+        self.0 & token != 0
+    }
+
+    /// 空（无任何目标位）
+    pub fn is_empty(&self) -> bool {
+        self.0 == 0
+    }
+}
+
+/// 一个技能的施法面数值；数槽下标 0 = 等级 1（1 基概念、0 基存储）。
+/// 数值 None = 底表该级列缺席（"-"，如 levels=1 技能的 2..4 级）或
+/// 地图修改未动——以 [`Self::levels`] 为有效性边界
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AbilityData {
+    /// 等级数（alev → levels；钳 0..=4）
+    pub levels: u8,
+    /// 英雄技能（aher → hero）
+    pub is_hero: bool,
+    /// 物品技能（aite → item）
+    pub is_item: bool,
+    /// 习得等级门槛（arlv → reqLevel）
+    pub req_level: i32,
+    /// 冷却（acdn → Cool1..4，秒）
+    pub cooldowns: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// 耗魔（amcs → Cost1..4）
+    pub mana_costs: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// buff 非英雄时长（adur → Dur1..4，秒）
+    pub durations: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// buff 英雄时长（ahdu → HeroDur1..4，秒；AHtb 5/3 双轨语料铁证）
+    pub hero_durations: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// 作用范围（aare → Area1..4）
+    pub areas: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// 施法距离（aran → Rng1..4；None = 全线缺列（被动，ANca）或该级缺席）
+    pub cast_ranges: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// 目标语表（atar → targs1..4）
+    pub targets: [Targets; MAX_ABILITY_LEVELS],
+    /// 施加的 buff（abuf → BuffID1..4，逗号 4CC 表；DotA buff 系统地基）
+    pub buff_ids: [Vec<[u8; 4]>; MAX_ABILITY_LEVELS],
+}
+
+impl AbilityData {
+    /// 有效等级边界内的槽索引（等级 1 基；越界/级数外答 None）
+    fn slot_idx(&self, level: u32) -> Option<usize> {
+        (1..=self.levels as u32)
+            .contains(&level)
+            .then(|| (level as usize - 1).min(MAX_ABILITY_LEVELS - 1))
+    }
+
+    /// 冷却（等级 1 基；越界答 None——消费方免自查 levels）
+    pub fn cooldown(&self, level: u32) -> Option<f32> {
+        self.slot_idx(level).and_then(|i| self.cooldowns[i])
+    }
+
+    pub fn mana_cost(&self, level: u32) -> Option<f32> {
+        self.slot_idx(level).and_then(|i| self.mana_costs[i])
+    }
+
+    /// buff 时长：目标是否英雄选 Dur/HeroDur 轨（两轨皆缺席答 None）
+    pub fn buff_duration(&self, level: u32, target_is_hero: bool) -> Option<f32> {
+        let track = if target_is_hero {
+            &self.hero_durations
+        } else {
+            &self.durations
+        };
+        self.slot_idx(level).and_then(|i| track[i])
+    }
+
+    pub fn area(&self, level: u32) -> Option<f32> {
+        self.slot_idx(level).and_then(|i| self.areas[i])
+    }
+
+    pub fn cast_range(&self, level: u32) -> Option<f32> {
+        self.slot_idx(level).and_then(|i| self.cast_ranges[i])
+    }
+
+    pub fn targets(&self, level: u32) -> Targets {
+        self.slot_idx(level)
+            .map(|i| self.targets[i])
+            .unwrap_or_default()
+    }
+
+    pub fn buff_ids(&self, level: u32) -> &[[u8; 4]] {
+        match self.slot_idx(level) {
+            Some(i) => &self.buff_ids[i],
+            None => &[],
+        }
+    }
+
+    /// w3a 覆盖写入（分级字段 level 1..=4；0 = 整字段缺省，忽略）
+    fn set(&mut self, field: [u8; 4], level: i32, value: &FieldValue) {
+        // 无级三件 + reqLevel 先行
+        match &field {
+            b"alev" => {
+                let v = match value {
+                    FieldValue::Int(v) => *v,
+                    FieldValue::Str(s) => match s.trim().parse::<i32>() {
+                        Ok(v) => v,
+                        Err(_) => return,
+                    },
+                    _ => return,
+                };
+                self.levels = v.clamp(0, MAX_ABILITY_LEVELS as i32) as u8;
+                return;
+            }
+            b"aher" | b"aite" => {
+                let flag = match value {
+                    FieldValue::Int(v) => *v != 0,
+                    FieldValue::Str(s) => s.trim().parse::<i32>().is_ok_and(|v| v != 0),
+                    _ => false,
+                };
+                if &field == b"aher" {
+                    self.is_hero = flag;
+                } else {
+                    self.is_item = flag;
+                }
+                return;
+            }
+            b"arlv" => {
+                if let FieldValue::Int(v) = value {
+                    self.req_level = *v;
+                }
+                return;
+            }
+            _ => {}
+        }
+        let Some(idx) = level
+            .checked_sub(1)
+            .filter(|&i| i < MAX_ABILITY_LEVELS as i32)
+        else {
+            return;
+        };
+        let idx = idx as usize;
+        match &field {
+            b"atar" => {
+                if let FieldValue::Str(s) = value {
+                    self.targets[idx] = Targets::from_slk(s);
+                }
+                return;
+            }
+            b"abuf" => {
+                if let FieldValue::Str(s) = value {
+                    self.buff_ids[idx] = parse_buff_list(s);
+                }
+                return;
+            }
+            _ => {}
+        }
+        let v = match value {
+            FieldValue::Int(v) => *v as f32,
+            FieldValue::Real(v) | FieldValue::Unreal(v) if v.is_finite() => *v,
+            FieldValue::Str(s) => match s.trim().parse::<f32>() {
+                Ok(v) if v.is_finite() => v,
+                _ => return,
+            },
+            _ => return,
+        };
+        let slot = match &field {
+            b"acdn" => &mut self.cooldowns,
+            b"amcs" => &mut self.mana_costs,
+            b"adur" => &mut self.durations,
+            b"ahdu" => &mut self.hero_durations,
+            b"aare" => &mut self.areas,
+            b"aran" => &mut self.cast_ranges,
+            _ => return,
+        };
+        slot[idx] = Some(v.max(0.0));
+    }
+}
+
+/// buffList 逗号表 → 4CC 列表（"-"/"_" 记空；非 4 字节 token 忽略）
+fn parse_buff_list(s: &str) -> Vec<[u8; 4]> {
+    s.split(',')
+        .map(str::trim)
+        .filter(|t| !t.is_empty() && *t != "_" && *t != "-")
+        .filter_map(|t| t.as_bytes().try_into().ok())
+        .collect()
+}
+
+/// 确定顺序的技能目录；孤儿保留记录（同 [`crate::UnitCatalog`]）
+#[derive(Debug, Clone, Default)]
+pub struct AbilityCatalog {
+    pub abilities: BTreeMap<[u8; 4], AbilityData>,
+    pub orphans: Vec<[u8; 4]>,
+}
+
+impl GameData {
+    /// 读取全部标准技能基值，并覆盖 w3a 标准段与自定义段；无 w3a 的图照用基值
+    pub fn ability_catalog(&mut self, changes: Option<&ObjectTable>) -> Result<AbilityCatalog> {
+        if let Some(table) = changes {
+            if table.kind != ObjKind::Abilities {
+                return Err(ObjDataError::NotAbilities(table.kind));
+            }
+        }
+        let meta = self.meta(ObjKind::Abilities)?.clone();
+        let ids: Vec<[u8; 4]> = self
+            .keyed("AbilityData")?
+            .keys()
+            .filter_map(|key| key.as_bytes().try_into().ok())
+            .collect();
+        let mut base = BTreeMap::new();
+        for id in ids {
+            let mut data = AbilityData::default();
+            for field in SCALAR_FIELDS {
+                if let Some(row) = meta.rows.get(field) {
+                    if let (_, Some(value)) = resolve_base(self, row, id, 0)? {
+                        data.set(*field, 0, &value);
+                    }
+                }
+            }
+            for field in LEVEL_FIELDS {
+                let Some(row) = meta.rows.get(field) else {
+                    continue;
+                };
+                for level in 1..=MAX_ABILITY_LEVELS as i32 {
+                    if let (_, Some(value)) = resolve_base(self, row, id, level)? {
+                        data.set(*field, level, &value);
+                    }
+                }
+            }
+            base.insert(id, data);
+        }
+        let mut catalog = AbilityCatalog {
+            abilities: base.clone(),
+            orphans: Vec::new(),
+        };
+        if let Some(table) = changes {
+            for obj in &table.original {
+                apply(&base, &mut catalog, obj.original, obj);
+            }
+            for obj in &table.custom {
+                apply(&base, &mut catalog, obj.new, obj);
+            }
+        }
+        Ok(catalog)
+    }
+}
+
+fn apply(
+    base: &BTreeMap<[u8; 4], AbilityData>,
+    catalog: &mut AbilityCatalog,
+    id: [u8; 4],
+    obj: &ObjectModification,
+) {
+    let mut data = base.get(&obj.original).cloned().unwrap_or_default();
+    if !base.contains_key(&obj.original) {
+        catalog.orphans.push(id);
+    }
+    for field in &obj.fields {
+        data.set(field.field, field.level, &field.value);
+    }
+    catalog.abilities.insert(id, data);
+}
+
+#[cfg(test)]
+mod tests;

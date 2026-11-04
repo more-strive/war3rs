@@ -1,0 +1,322 @@
+//! 技能消费面合成锁：基值装配 + w3a 标准段覆盖/自定义继承 + 等级门控 +
+//! 词表/buffList 解析 + 拒收路径。真语料锚在 tests/ability_data.rs。
+
+use super::*;
+use crate::MetaData;
+use w3formats::{
+    slk::{Cell, Slk},
+    w3o::ChangedField,
+};
+
+type Row = BTreeMap<String, Cell>;
+
+fn add_scalar(meta: &mut MetaData, row: &mut Row, fcc: &[u8; 4], col: &str, ty: &str, cell: Cell) {
+    row.insert(col.into(), cell);
+    meta.rows.insert(
+        *fcc,
+        crate::MetaRow {
+            slk: "AbilityData".into(),
+            field: col.into(),
+            repeat: 0,
+            ty: ty.into(),
+        },
+    );
+}
+
+fn add_level(
+    meta: &mut MetaData,
+    row: &mut Row,
+    fcc: &[u8; 4],
+    field: &str,
+    ty: &str,
+    vals: [&str; 4],
+) {
+    for (i, v) in vals.iter().enumerate() {
+        let cell = if ty == "targetList" || ty == "buffList" {
+            Cell::Str((*v).into())
+        } else {
+            Cell::Num((*v).into())
+        };
+        row.insert(format!("{field}{}", i + 1), cell);
+    }
+    meta.rows.insert(
+        *fcc,
+        crate::MetaRow {
+            slk: "AbilityData".into(),
+            field: field.into(),
+            repeat: 4,
+            ty: ty.into(),
+        },
+    );
+}
+
+/// 合成底表：一个三级英雄技能（AHtb 风暴之锤的形状——Dur5/HeroDur3 双轨）
+fn fixture() -> GameData {
+    let mut meta = MetaData::default();
+    let mut row = Row::new();
+    add_scalar(
+        &mut meta,
+        &mut row,
+        b"alev",
+        "levels",
+        "int",
+        Cell::Num("3".into()),
+    );
+    add_scalar(
+        &mut meta,
+        &mut row,
+        b"aher",
+        "hero",
+        "bool",
+        Cell::Num("1".into()),
+    );
+    add_scalar(
+        &mut meta,
+        &mut row,
+        b"aite",
+        "item",
+        "bool",
+        Cell::Num("0".into()),
+    );
+    add_scalar(
+        &mut meta,
+        &mut row,
+        b"arlv",
+        "reqLevel",
+        "int",
+        Cell::Num("1".into()),
+    );
+    add_level(
+        &mut meta,
+        &mut row,
+        b"acdn",
+        "Cool",
+        "unreal",
+        ["9", "9", "9", "9"],
+    );
+    add_level(
+        &mut meta,
+        &mut row,
+        b"amcs",
+        "Cost",
+        "int",
+        ["75", "75", "75", "75"],
+    );
+    add_level(
+        &mut meta,
+        &mut row,
+        b"adur",
+        "Dur",
+        "unreal",
+        ["5", "5", "5", "5"],
+    );
+    add_level(
+        &mut meta,
+        &mut row,
+        b"ahdu",
+        "HeroDur",
+        "unreal",
+        ["3", "3", "3", "3"],
+    );
+    add_level(
+        &mut meta,
+        &mut row,
+        b"aare",
+        "Area",
+        "unreal",
+        ["-", "-", "-", "-"],
+    );
+    add_level(
+        &mut meta,
+        &mut row,
+        b"aran",
+        "Rng",
+        "unreal",
+        ["600", "600", "600", "600"],
+    );
+    let targs = ["air,ground,enemy,organic"; 4];
+    add_level(&mut meta, &mut row, b"atar", "targs", "targetList", targs);
+    add_level(
+        &mut meta,
+        &mut row,
+        b"abuf",
+        "BuffID",
+        "buffList",
+        ["BPSE"; 4],
+    );
+    GameData {
+        archives: vec![],
+        names: vec![],
+        slk_cache: BTreeMap::<&'static str, Slk>::new(),
+        keyed_cache: BTreeMap::from([("AbilityData", BTreeMap::from([("AH00".into(), row)]))]),
+        meta_cache: BTreeMap::from([(ObjKind::Abilities, meta)]),
+        funcs_cache: None,
+    }
+}
+
+fn change(
+    parent: [u8; 4],
+    id: [u8; 4],
+    field: [u8; 4],
+    level: i32,
+    value: FieldValue,
+) -> ObjectModification {
+    ObjectModification {
+        original: parent,
+        new: id,
+        fields: vec![ChangedField {
+            field,
+            value,
+            level,
+            which: 0,
+            trailing: id,
+        }],
+    }
+}
+
+#[test]
+fn base_values_and_level_gating() {
+    let mut game = fixture();
+    let catalog = game.ability_catalog(None).unwrap();
+    let a = &catalog.abilities[b"AH00"];
+    assert_eq!(
+        (a.levels, a.is_hero, a.is_item, a.req_level),
+        (3, true, false, 1)
+    );
+    assert_eq!(a.cooldown(1), Some(9.0));
+    assert_eq!(a.cooldown(3), Some(9.0));
+    assert_eq!(
+        a.cooldown(4),
+        None,
+        "levels=3 外的门控——即使 SLK 模板带 Cool4"
+    );
+    assert_eq!(a.mana_cost(2), Some(75.0));
+    // Dur/HeroDur 双轨（风暴之锤 5s/3s 形状）
+    assert_eq!(a.buff_duration(1, false), Some(5.0));
+    assert_eq!(a.buff_duration(1, true), Some(3.0));
+    // Area 全线 "-" → None（非 0 伪装）
+    assert_eq!(a.area(1), None);
+    assert_eq!(a.cast_range(1), Some(600.0));
+    // 目标语表与 buff 表
+    let t = a.targets(2);
+    assert!(
+        t.has(TARGET_AIR) && t.has(TARGET_GROUND) && t.has(TARGET_ENEMY) && t.has(TARGET_ORGANIC)
+    );
+    assert!(!t.has(TARGET_HERO) && !t.has(TARGET_STRUCTURE));
+    assert_eq!(a.buff_ids(1).len(), 1);
+    assert_eq!(a.buff_ids(1)[0], *b"BPSE");
+    assert!(a.buff_ids(4).is_empty(), "levels 外 buff 表空");
+}
+
+#[test]
+fn override_custom_inheritance_and_orphan() {
+    let mut game = fixture();
+    let table = ObjectTable {
+        format_version: 2,
+        kind: ObjKind::Abilities,
+        // 标准段：2 级冷却改 12（分级覆盖走 w3a level 字段）
+        original: vec![change(
+            *b"AH00",
+            [0; 4],
+            *b"acdn",
+            2,
+            FieldValue::Unreal(12.0),
+        )],
+        // 自定义段：新技能继承父本全部 + 降为 1 级（单对象多字段——
+        // 真实 w3a 形状；两个同 id 修改表项会整体互覆）
+        custom: vec![ObjectModification {
+            original: *b"AH00",
+            new: *b"A001",
+            fields: vec![
+                ChangedField {
+                    field: *b"alev",
+                    value: FieldValue::Int(1),
+                    level: 0,
+                    which: 0,
+                    trailing: *b"A001",
+                },
+                ChangedField {
+                    field: *b"amcs",
+                    value: FieldValue::Int(90),
+                    level: 1,
+                    which: 0,
+                    trailing: *b"A001",
+                },
+            ],
+        }],
+    };
+    let catalog = game.ability_catalog(Some(&table)).unwrap();
+    let base = &catalog.abilities[b"AH00"];
+    assert_eq!(base.cooldown(2), Some(12.0));
+    assert_eq!(base.cooldown(1), Some(9.0), "未覆盖级不动");
+    let custom = &catalog.abilities[b"A001"];
+    assert_eq!(custom.levels, 1);
+    assert_eq!(custom.cooldown(1), Some(9.0), "继承父本基值");
+    assert_eq!(custom.mana_cost(1), Some(90.0));
+    assert_eq!(custom.cooldown(2), None, "levels=1 门控立即生效");
+    assert_eq!(
+        game.ability_catalog(None).unwrap().abilities[b"AH00"].cooldown(2),
+        Some(9.0),
+        "缓存基值不得被地图修改污染"
+    );
+    // 孤儿：底表无行 → 记录且字段照写（保护图自定义技能）
+    let orphan_table = ObjectTable {
+        format_version: 2,
+        kind: ObjKind::Abilities,
+        original: vec![change(
+            *b"zzzz",
+            [0; 4],
+            *b"acdn",
+            1,
+            FieldValue::Unreal(1.0),
+        )],
+        custom: vec![],
+    };
+    let cat = game.ability_catalog(Some(&orphan_table)).unwrap();
+    assert_eq!(cat.orphans, [*b"zzzz"]);
+    assert_eq!(cat.abilities[b"zzzz"].cooldowns[0], Some(1.0));
+}
+
+#[test]
+fn wrong_table_kind_rejected() {
+    let mut game = fixture();
+    let mut table = ObjectTable {
+        format_version: 2,
+        kind: ObjKind::Units,
+        original: vec![],
+        custom: vec![],
+    };
+    assert!(matches!(
+        game.ability_catalog(Some(&table)),
+        Err(crate::ObjDataError::NotAbilities(ObjKind::Units))
+    ));
+    table.kind = ObjKind::Abilities;
+    assert!(game.ability_catalog(Some(&table)).is_ok());
+}
+
+#[test]
+fn targets_and_buff_list_parsing() {
+    let t = Targets::from_slk("Air, ground ,enemy,organic");
+    assert!(t.has(TARGET_AIR) && t.has(TARGET_GROUND));
+    assert!(Targets::from_slk("-").is_empty());
+    assert!(
+        Targets::from_slk("unknowntoken").is_empty(),
+        "未知 token 忽略"
+    );
+    // buffList：逗号表/空标记/非 4 字节 token
+    assert_eq!(parse_buff_list("BHbd,BHbz"), [*b"BHbd", *b"BHbz"]);
+    assert!(parse_buff_list("-").is_empty());
+    assert!(parse_buff_list("_, ").is_empty());
+    assert!(parse_buff_list("ABCDE").is_empty(), "非 4CC 忽略");
+    // set 路径的字符串容错（地图修改表可能存成 unreal/str）
+    let mut a = AbilityData {
+        levels: 4,
+        ..Default::default()
+    };
+    a.set(*b"acdn", 3, &FieldValue::Str("7.5".into()));
+    assert_eq!(a.cooldown(3), Some(7.5));
+    a.set(*b"alev", 0, &FieldValue::Int(9));
+    assert_eq!(a.levels, MAX_ABILITY_LEVELS as u8, "levels 越界钳 4");
+    a.set(*b"acdn", 9, &FieldValue::Unreal(1.0));
+    assert_eq!(a.cooldown(4), None, "级 9 越界忽略");
+}

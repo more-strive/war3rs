@@ -22,8 +22,17 @@ use w3formats::slk::{Cell, Slk};
 use w3formats::w3o::{FieldValue, ObjKind, ObjectTable};
 use w3mpq::Archive;
 
+mod abilities;
 mod profile;
 mod units;
+pub use abilities::{
+    AbilityCatalog, AbilityData, Targets, MAX_ABILITY_LEVELS, TARGET_AIR, TARGET_ALIVE,
+    TARGET_ALLY, TARGET_ANCIENT, TARGET_BRIDGE, TARGET_DEAD, TARGET_DEBRIS, TARGET_ENEMY,
+    TARGET_FRIEND, TARGET_GROUND, TARGET_HERO, TARGET_INVU, TARGET_ITEM, TARGET_MECHANICAL,
+    TARGET_NEUTRAL, TARGET_NONANCIENT, TARGET_NONHERO, TARGET_NONSAPPER, TARGET_NOTSELF,
+    TARGET_ORGANIC, TARGET_PLAYER, TARGET_SELF, TARGET_STRUCTURE, TARGET_TREE, TARGET_VULN,
+    TARGET_WALL, TARGET_WARD,
+};
 pub use units::{
     ArmorKind, Attack2Profile, AttackKind, UnitCatalog, UnitData, CLASS_ANCIENT, CLASS_GIANT,
     CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL,
@@ -49,6 +58,8 @@ pub enum ObjDataError {
     MissingMeta(String),
     #[error("单位数值需要 Units 修改表，实际为 {0:?}")]
     NotUnits(ObjKind),
+    #[error("技能数据需要 Abilities 修改表，实际为 {0:?}")]
+    NotAbilities(ObjKind),
 }
 
 pub type Result<T> = std::result::Result<T, ObjDataError>;

@@ -1,0 +1,108 @@
+//! 真实语料锁：1.26/1.27 安装（testdata/WarcraftIIIFrozenThrone）的
+//! AbilityData.slk 数值锚点——探针定案记录（2026-11-04，799 底表行 /
+//! 748 元数据行）。无游戏资产时跳过（仓内惯例）。
+
+use std::path::Path;
+
+use w3objdata::{
+    AbilityData, GameData, TARGET_AIR, TARGET_DEBRIS, TARGET_ENEMY, TARGET_GROUND, TARGET_INVU,
+    TARGET_NEUTRAL, TARGET_ORGANIC, TARGET_STRUCTURE, TARGET_VULN,
+};
+
+fn open() -> Option<GameData> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return None;
+    }
+    Some(GameData::open(&path).unwrap())
+}
+
+/// AHbz 大法师暴风雪：三级英雄技能全档（Cool/Cost/Area/Rng 全平）
+#[test]
+fn archmage_blizzard_anchor() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.ability_catalog(None).unwrap();
+    assert!(catalog.abilities.len() > 700, "底表 799 行（1.27 实测）");
+    assert!(catalog.orphans.is_empty());
+    let a = catalog.abilities.get(b"AHbz").expect("AHbz 在底表");
+    assert_eq!(
+        (a.levels, a.is_hero, a.is_item, a.req_level),
+        (3, true, false, 1)
+    );
+    for lvl in 1..=3 {
+        assert_eq!(a.cooldown(lvl), Some(6.0), "Cool{lvl}=6");
+        assert_eq!(a.mana_cost(lvl), Some(75.0), "Cost{lvl}=75");
+        assert_eq!(a.area(lvl), Some(200.0), "Area{lvl}=200");
+        assert_eq!(a.cast_range(lvl), Some(800.0), "Rng{lvl}=800");
+    }
+    assert_eq!(a.cooldown(4), None, "levels=3 门控");
+    // SLK 常带 levels 外模板值（Cool4=6 实测）——门控挡在取值器
+    assert_eq!(a.cooldowns[3], Some(6.0), "模板值如实入槽，门控消费");
+    // BuffID = BHbd,BHbz（减速+伤害双 buff，逐级同表）
+    assert_eq!(a.buff_ids(1).len(), 2);
+    assert_eq!(a.buff_ids(1)[0], *b"BHbd");
+    assert_eq!(a.buff_ids(1)[1], *b"BHbz");
+}
+
+/// AHtb 山丘风暴之锤：Dur/HeroDur 双轨铁证（非英雄 5s/英雄 3s）+ 目标语表
+#[test]
+fn mountain_king_storm_bolt_anchor() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.ability_catalog(None).unwrap();
+    let a: &AbilityData = catalog.abilities.get(b"AHtb").expect("AHtb 在底表");
+    assert_eq!((a.levels, a.is_hero), (3, true));
+    for lvl in 1..=3 {
+        assert_eq!(a.cooldown(lvl), Some(9.0));
+        assert_eq!(a.mana_cost(lvl), Some(75.0));
+        assert_eq!(a.cast_range(lvl), Some(600.0));
+        assert_eq!(
+            a.buff_duration(lvl, false),
+            Some(5.0),
+            "Dur=5（非英雄眩晕）"
+        );
+        assert_eq!(
+            a.buff_duration(lvl, true),
+            Some(3.0),
+            "HeroDur=3（英雄眩晕）"
+        );
+    }
+    assert_eq!(a.area(1), None, "Area 全线 '-'——缺席非零");
+    let t = a.targets(1);
+    for flag in [
+        TARGET_AIR,
+        TARGET_GROUND,
+        TARGET_DEBRIS,
+        TARGET_ENEMY,
+        TARGET_NEUTRAL,
+        TARGET_ORGANIC,
+    ] {
+        assert!(t.has(flag), "targs 含 {flag:#x}");
+    }
+    assert!(!t.has(w3objdata::TARGET_HERO));
+    assert_eq!(a.buff_ids(1).len(), 1);
+    assert_eq!(a.buff_ids(1)[0], *b"BPSE", "BPSE = 眩晕 buff");
+}
+
+/// 分级缺席与无射程形状：ACca（creep 腐尸虫群，levels=1）Cool2..4 = "-"；
+/// ANca（劈裂攻击被动）Rng 全线缺列；Aclf（乌云）targs=vuln,invu,structure
+#[test]
+fn absent_levels_and_passive_shapes() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.ability_catalog(None).unwrap();
+    let swarm = catalog.abilities.get(b"ACca").expect("ACca 在底表");
+    assert_eq!((swarm.levels, swarm.is_hero), (1, false));
+    assert_eq!(swarm.cooldown(1), Some(8.0));
+    assert_eq!(swarm.mana_cost(1), Some(100.0));
+    assert_eq!(swarm.cooldowns[1], None, "Cool2='-' 缺席记 None");
+
+    let cleave = catalog.abilities.get(b"ANca").expect("ANca 在底表");
+    assert_eq!(cleave.levels, 3);
+    assert_eq!(cleave.cast_range(1), None, "被动无 Rng 列");
+    assert_eq!(cleave.cooldown(1), Some(0.0), "被动零冷却");
+
+    let cloud = catalog.abilities.get(b"Aclf").expect("Aclf 在底表");
+    assert_eq!(cloud.levels, 1);
+    let t = cloud.targets(1);
+    assert!(t.has(TARGET_VULN) && t.has(TARGET_INVU) && t.has(TARGET_STRUCTURE));
+}
