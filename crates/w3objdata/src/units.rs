@@ -12,7 +12,7 @@ const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
     *b"ua1w", *b"ua1t", *b"udty", *b"ua1z", *b"uaen", *b"ucol", *b"ua2b", *b"ua2d", *b"ua2s",
-    *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2",
+    *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2", *b"ulev",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -87,6 +87,10 @@ pub struct UnitData {
     /// 生效层值域 8~196 且非 16/32/48 整齐（31 有 86 个）——
     /// 引擎档位量化（16≡31 同档）归 w3sim 3.7，数据侧存真值
     pub collision_size: f32,
+    /// 单位等级（ulev → UnitBalance.level；3.5 击杀 XP 授予表行键）。
+    /// 注意口径：这是**对象数据等级**（被杀时按此查授予表），英雄的
+    /// 当前等级是运行态（VM hero 域），出生恒 1——两者不同物
+    pub level: f32,
 }
 
 /// 第二攻击档（UnitWeapons 的 `*2` 列族，元数据 4CC 见各字段注释）。
@@ -279,6 +283,7 @@ impl UnitData {
             b"ua2c" => self.attack2.interval = v.max(0.0),
             b"udp2" => self.attack2.attack_point = v.max(0.0),
             b"ubs2" => self.attack2.backswing = v.max(0.0),
+            b"ulev" => self.level = v.max(0.0),
             _ => {}
         }
     }

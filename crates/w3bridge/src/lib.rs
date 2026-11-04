@@ -38,6 +38,16 @@ pub const TICK_SECONDS: f32 = 0.05;
 /// 统一常量，**假设档记此处**；Profile 接线后改为逐单位真值
 pub const PROJECTILE_SPEED_PER_TICK: f32 = 1000.0 * TICK_SECONDS;
 
+/// 出生信息（XP 分摊要的归属/英雄性/等级）。世界 Entity 的 owner 是
+/// None（脚本单位只落 team）、kind 一律 Script——归属与英雄性只有桥
+/// 在 spawn 时按目录记下。键 = 世界 id，despawn 时清位
+struct SpawnInfo {
+    owner_slot: u8,
+    is_hero: bool,
+    /// ulev（UnitBalance.level）——被杀单位等级，授予表行键
+    level: u32,
+}
+
 /// w3sim::World 的 backend 适配器（注入 VM；World 由它持有）
 struct WorldBackend {
     world: World,
@@ -46,6 +56,10 @@ struct WorldBackend {
     units: UnitCatalog,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     spawns: std::collections::HashMap<u32, (f32, f32)>,
+    info: std::collections::HashMap<u32, SpawnInfo>,
+    /// 引擎 XP 分摊圈半径（misc HeroExpRange 覆盖；默认 melee 1200——
+    /// warcraft3.info 实证。DotA=0.0：引擎分摊惰性，脚本自管 XP）
+    xp_range: f32,
     /// 累计出生数（观测：与 spawns 图不同**不随 despawn 清位**——真图
     /// 「造了又移除」的 dummy 周期在 bridged 计数上不可见，出生流量是
     /// 唯一诚实信号，3.5 死亡同步起用于 e2e 的倒计时活跃断言）
@@ -54,9 +68,25 @@ struct WorldBackend {
     combat_events: u64,
 }
 
+/// melee 默认授予表（按被杀单位等级 1..=10，下标 0 基）。社区资料两说
+/// （warcraft3.info 全表在图片里），25/40/65… 为主流记忆——**假设档**，
+/// 终审挂 4.3 真机录像回归；>10 级用末值，0 级（无目录/占位）不授予
+const XP_AWARD: [i32; 10] = [25, 40, 65, 105, 165, 260, 410, 640, 950, 1250];
+
+/// 引擎分摊圈默认（warcraft3.info 文本实证：melee 默认 1200）
+const DEFAULT_XP_RANGE: f32 = 1200.0;
+
+fn xp_award(level: u32) -> i32 {
+    if level == 0 {
+        0
+    } else {
+        XP_AWARD[(level.min(10) - 1) as usize]
+    }
+}
+
 impl SimBackend for WorldBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
-        let id = match self.units.units.get(&typeid.to_be_bytes()) {
+        let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
             Some(data) => {
                 let id = self
                     .world
@@ -71,11 +101,26 @@ impl SimBackend for WorldBackend {
                         projectile: data.is_ranged.then_some(PROJECTILE_SPEED_PER_TICK),
                     },
                 );
-                id
+                (
+                    id,
+                    SpawnInfo {
+                        owner_slot: owner,
+                        is_hero: data.is_hero,
+                        level: data.level.max(0.0) as u32,
+                    },
+                )
             }
-            None => self.world.spawn_script(owner, x, y),
+            None => (
+                self.world.spawn_script(owner, x, y),
+                SpawnInfo {
+                    owner_slot: owner,
+                    is_hero: false,
+                    level: 0,
+                },
+            ),
         };
         self.spawns.insert(id, (x, y));
+        self.info.insert(id, info);
         self.spawned_total += 1;
         id
     }
@@ -112,7 +157,8 @@ impl SimBackend for WorldBackend {
     }
 
     /// 世界推进一步并回报死亡（3.5 死亡同步链供给面）：计数口径与
-    /// advance 相同（Damage/Died 都进 combat_events），Died 另带上报。
+    /// advance 相同（Damage/Died 都进 combat_events），Died 另带上报
+    /// （含 melee 分摊 XP 授予名单——xp_grants）。
     /// 顺序 = 世界事件序（combat 逐结算序，确定）
     fn advance_with_deaths(&mut self) -> Vec<WorldDeath> {
         let events = self.world.step();
@@ -120,11 +166,13 @@ impl SimBackend for WorldBackend {
         for e in &events {
             match e {
                 w3sim::SimEvent::Damage { .. } => self.combat_events += 1,
-                w3sim::SimEvent::Died { unit, killer } => {
+                w3sim::SimEvent::Died { unit, killer, x, y } => {
                     self.combat_events += 1;
+                    let grants = self.xp_grants(*unit, *killer, *x, *y);
                     deaths.push(WorldDeath {
                         victim: *unit,
                         killer: *killer,
+                        grants,
                     });
                 }
             }
@@ -132,10 +180,11 @@ impl SimBackend for WorldBackend {
         deaths
     }
 
-    /// 脚本 KillUnit/RemoveUnit 的世界侧：移除实体 + 出生点记账清位
+    /// 脚本 KillUnit/RemoveUnit 的世界侧：移除实体 + 出生点/信息记账清位
     /// （已移除单位不再计入 units_displaced_total 观测）
     fn despawn_unit(&mut self, unit: u32) -> bool {
         self.spawns.remove(&unit);
+        self.info.remove(&unit);
         self.world.despawn(unit)
     }
 
@@ -194,6 +243,61 @@ impl SimBackend for WorldBackend {
     fn units_spawned_total(&mut self) -> u64 {
         self.spawned_total
     }
+
+    fn set_hero_xp_range(&mut self, range: f32) {
+        self.xp_range = range;
+    }
+}
+
+impl WorldBackend {
+    /// melee 分摊（3.5 击杀 XP）：被杀单位等级查授予表 → 击杀者玩家的
+    /// 分摊圈内存活英雄均分（floor 均摊、余数逐个给世界 id 序最小者——
+    /// 取整规则假设档）。圈半径 = xp_range（misc HeroExpRange 覆盖；
+    /// DotA=0.0 即引擎分摊惰性——XP 分发是脚本系统的职责，引擎如实不掺和）
+    fn xp_grants(&self, victim: u32, killer: Option<u32>, x: f32, y: f32) -> Vec<(u32, i32)> {
+        let Some(killer) = killer else {
+            return Vec::new();
+        };
+        let Some(ki) = self.info.get(&killer) else {
+            return Vec::new();
+        };
+        let award = xp_award(self.info.get(&victim).map_or(0, |i| i.level));
+        if award <= 0 {
+            return Vec::new();
+        }
+        let r2 = self.xp_range * self.xp_range;
+        let mut heroes: Vec<u32> = self
+            .world
+            .entities
+            .iter()
+            .filter(|e| e.is_alive())
+            .filter(|e| {
+                self.info
+                    .get(&e.id)
+                    .is_some_and(|i| i.is_hero && i.owner_slot == ki.owner_slot)
+            })
+            .filter(|e| {
+                let (dx, dy) = (e.x - x, e.y - y);
+                dx * dx + dy * dy <= r2
+            })
+            .map(|e| e.id)
+            .collect();
+        if heroes.is_empty() {
+            return Vec::new();
+        }
+        // entities Vec 序 = id 升序（next_id 单调递增）——余数归序最小者确定
+        let n = heroes.len() as i32;
+        let per = award / n;
+        let mut rem = award % n;
+        heroes
+            .into_iter()
+            .map(|id| {
+                let grant = per + i32::from(rem > 0);
+                rem -= i32::from(rem > 0);
+                (id, grant)
+            })
+            .collect()
+    }
 }
 
 /// 脚本驱动的对局：VM 泵时钟、世界推 tick，CreateUnit 同步双向。
@@ -230,6 +334,8 @@ impl<'a> ScriptedGame<'a> {
             terrain,
             units,
             spawns: std::collections::HashMap::new(),
+            info: std::collections::HashMap::new(),
+            xp_range: DEFAULT_XP_RANGE,
             spawned_total: 0,
             combat_events: 0,
         }));
@@ -290,6 +396,19 @@ impl<'a> ScriptedGame<'a> {
     /// 同步落世界。main 应在 step 泵开始前调完
     pub fn call(&mut self, name: &str) -> Result<w3jassvm::Value, w3jassvm::ExecError> {
         self.vm.call(name)
+    }
+
+    /// 挂 gameplay constants（`war3mapMisc.txt` → [`w3objdata::MiscData`]，
+    /// 3.5）：NeedHeroXP 换 VM 英雄门槛表、HeroExpRange 覆盖引擎分摊圈。
+    /// 应在 config/main 前调；缺席键不动默认（门槛 = 标准对战表、
+    /// 圈 = melee 1200）
+    pub fn apply_misc(&mut self, misc: &w3objdata::MiscData) {
+        if let Some(need) = &misc.hero_xp_needed {
+            self.vm.set_hero_xp_thresholds(need);
+        }
+        if let Some(range) = misc.hero_xp_range {
+            self.vm.with_sim_backend(|b| b.set_hero_xp_range(range));
+        }
     }
 
     /// 玩家聊天注入（模式选择的入口）：按注册序点燃该玩家命中的 chat

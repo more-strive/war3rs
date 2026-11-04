@@ -116,6 +116,7 @@ fn world_death_sync_flips_unit_and_fires_trigger() {
     it.sync_world_deaths(vec![WorldDeath {
         victim: 1,
         killer: None,
+        grants: Vec::new(),
     }])
     .expect("sync");
     assert_eq!(int(&it, "deaths"), 1, "世界击杀点火单位级死亡注册");
@@ -124,6 +125,7 @@ fn world_death_sync_flips_unit_and_fires_trigger() {
     it.sync_world_deaths(vec![WorldDeath {
         victim: 999,
         killer: Some(1),
+        grants: Vec::new(),
     }])
     .expect("sync 未映射");
     assert_eq!(int(&it, "deaths"), 1);

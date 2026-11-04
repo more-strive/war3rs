@@ -375,3 +375,105 @@ fn script_kill_clears_world_bridging() {
     }
     assert_eq!(g_int(&g, "deaths"), 1);
 }
+
+// ---------------------------------------------------------------------------
+// 3.5 提交 2：击杀 XP 管线 e2e——英雄杀小兵得经验（引擎授予 →
+// grant_xp → VM hero 表），misc 覆盖圈半径生效
+// ---------------------------------------------------------------------------
+
+const HERO_XP_SCRIPT: &str = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer i returns player
+native IssueTargetOrder takes unit whichUnit, string order, unit target returns boolean
+native GetHeroXP takes unit whichHero returns integer
+native GetHeroLevel takes unit whichHero returns integer
+globals
+integer hero_xp = -1
+integer hero_level = -1
+unit hero = null
+endglobals
+function ProbeXP takes nothing returns nothing
+    set hero_xp = GetHeroXP(hero)
+    set hero_level = GetHeroLevel(hero)
+endfunction
+function main takes nothing returns nothing
+    set hero = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+    call IssueTargetOrder(hero, \"attack\", CreateUnit(Player(5), 'hpea', 160.0, 128.0, 0.0))
+endfunction";
+
+/// 英雄目录条目（is_hero + level 1）× 弱受者（10 hp 首击必杀）
+fn hero_catalog() -> w3objdata::UnitCatalog {
+    let hero = w3objdata::UnitData {
+        max_life: 420.0,
+        armor: 2.0,
+        damage_base: 12.0,
+        damage_dice: 1.0,
+        damage_sides: 2.0,
+        attack_range: 90.0,
+        attack_interval: 1.35,
+        attack_point: 0.5,
+        armor_type: w3objdata::ArmorKind::Light,
+        attack_type: w3objdata::AttackKind::Normal,
+        is_hero: true,
+        level: 1.0,
+        ..w3objdata::UnitData::default()
+    };
+    let victim = w3objdata::UnitData {
+        max_life: 10.0,
+        level: 1.0,
+        ..hero
+    };
+    w3objdata::UnitCatalog {
+        units: std::collections::BTreeMap::from([(*b"hfoo", hero), (*b"hpea", victim)]),
+        ..Default::default()
+    }
+}
+
+fn hero_xp_game() -> ScriptedGame<'static> {
+    let prog = w3jass::parse(HERO_XP_SCRIPT).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().expect("全局初始化");
+    ScriptedGame::with_unit_data(vm, empty_world(), None, hero_catalog())
+}
+
+#[test]
+fn hero_kills_creep_gains_engine_xp() {
+    let mut g = hero_xp_game();
+    g.call("main").expect("main");
+    let mut killed = false;
+    for _ in 0..400 {
+        g.step().expect("pump");
+        if g.deaths_synced_total() == 1 {
+            killed = true;
+            break;
+        }
+    }
+    assert!(killed, "400 泵内应完成一杀");
+    g.call("ProbeXP").expect("ProbeXP");
+    assert_eq!(g_int(&g, "hero_xp"), 25, "1 级受害者独杀全额");
+    assert_eq!(g_int(&g, "hero_level"), 1, "25 < 门槛 100 不升级");
+}
+
+/// misc 覆盖圈半径（DotA 口径 HeroExpRange=0.0）：引擎授予惰性
+#[test]
+fn hero_xp_inert_with_misc_zero_range() {
+    let mut g = hero_xp_game();
+    g.apply_misc(&w3objdata::MiscData {
+        hero_xp_range: Some(0.0),
+        ..Default::default()
+    });
+    g.call("main").expect("main");
+    let mut killed = false;
+    for _ in 0..400 {
+        g.step().expect("pump");
+        if g.deaths_synced_total() == 1 {
+            killed = true;
+            break;
+        }
+    }
+    assert!(killed, "击杀照常回灌（死亡同步不受 misc 影响）");
+    g.call("ProbeXP").expect("ProbeXP");
+    assert_eq!(g_int(&g, "hero_xp"), 0, "圈 0 = 引擎不授予");
+}

@@ -39,12 +39,13 @@ pub struct UnitInitialState {
 /// 经 [`SimBackend::advance_with_deaths`] 上报，宿主泵转交
 /// [`crate::Interp::sync_world_deaths`] 翻死 VM 单位（kill + 死亡事件）。
 /// victim/killer 都是**世界实体 id**（killer 无主/自灭为 None）。
-/// 击杀 XP 的授予名单（melee 分摊）由桥算好后经 killer 归属派发——
-/// 本结构保持纯世界事实，XP 管线是它的消费方（提交 2 接线）
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// grants = 击杀 XP 授予名单（melee 分摊由桥算好：(英雄世界 id, XP)，
+/// 提交 2 起 sync 逐条走 hero 域 grant_xp——与 AddHeroXP 同径含升级点火）
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorldDeath {
     pub victim: u32,
     pub killer: Option<u32>,
+    pub grants: Vec<(u32, i32)>,
 }
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
@@ -112,6 +113,10 @@ pub trait SimBackend {
     fn units_spawned_total(&mut self) -> u64 {
         0
     }
+    /// 引擎 XP 分摊圈半径（gameplay constants 的 HeroExpRange 覆盖；
+    /// 默认 1200——warcraft3.info 实证 melee 默认。DotA=0.0 即引擎分摊
+    /// 惰性，脚本自管 XP）。无 XP 概念的后端空转
+    fn set_hero_xp_range(&mut self, _range: f32) {}
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。
@@ -287,8 +292,9 @@ pub(crate) fn on_unit_killed(it: &mut super::Interp<'_>, handle: Handle) {
 /// 世界死亡同步（世界→VM 腿，宿主泵在 advance_with_deaths 后经
 /// [`crate::Interp::sync_world_deaths`] 调）：victim 经反向映射翻死 VM
 /// 单位——走 units::kill + fire_unit_death 既有链（DotA 死亡系统的
-/// 点火面自此看到世界击杀）。未映射（未桥接/已移除）或已死 = 空转；
-/// 按回报序应用（世界事件序确定——combat 逐结算序）
+/// 点火面自此看到世界击杀）；随后逐条应用 grants（击杀 XP：hero 域
+/// grant_xp——Suspend 门/重算/升级点火与 AddHeroXP 同径）。未映射
+/// （未桥接/已移除）或已死 = 空转；按回报序应用（世界事件序确定）
 pub(crate) fn sync_world_deaths(
     it: &mut super::Interp<'_>,
     deaths: Vec<WorldDeath>,
@@ -303,6 +309,11 @@ pub(crate) fn sync_world_deaths(
             // 这里复用同一钩子做映射清理，与 KillUnit 路径同构
             on_unit_killed(it, h);
             super::events::fire_unit_death(it, h)?;
+        }
+        for (hero_id, xp) in d.grants {
+            if let Some(&hh) = it.sim.handle_of.get(&hero_id) {
+                super::hero::grant_xp(it, Handle(hh), xp)?;
+            }
         }
     }
     Ok(())

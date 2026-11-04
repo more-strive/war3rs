@@ -403,12 +403,13 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
         .expect("打开对象数据")
         .unit_catalog(map.objects.units.as_ref())
         .expect("装载单位目录");
-    Some(w3bridge::ScriptedGame::with_unit_data(
-        vm,
-        world,
-        Some(map.terrain),
-        data,
-    ))
+    let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), data);
+    // gameplay constants（3.5）：DotA 的 NeedHeroXP 门槛表 + HeroExpRange=0.0
+    // （引擎邻近分摊惰性——XP 分发归脚本系统，引擎如实不掺和）
+    if let Ok(misc_bytes) = arc.read_file("war3mapMisc.txt") {
+        g.apply_misc(&w3objdata::MiscData::parse(&misc_bytes));
+    }
+    Some(g)
 }
 
 /// 模式选择 → 周期出兵 e2e（M4 验收"出兵"半边的闭环）。

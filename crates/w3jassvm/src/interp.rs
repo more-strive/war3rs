@@ -319,6 +319,14 @@ impl<'a> Interp<'a> {
         sim::sync_world_deaths(self, deaths)
     }
 
+    /// 覆盖英雄 XP 门槛表（3.5 换表接缝，兑现 2.4a 的单点设计）：
+    /// need = 升到 2..=25 级所需累计 XP（war3mapMisc.txt 的 NeedHeroXP
+    /// 口径，24 值）——写入 thresholds[2..=25]；不足 24 值余位保留默认，
+    /// 超出忽略。DotA 6.83d 实证值 200,500,…,32400（misc 语料锁）
+    pub fn set_hero_xp_thresholds(&mut self, need: &[i32]) {
+        self.hero.set_thresholds(need);
+    }
+
     /// 推进游戏时钟并执行到期回调（宿主每 tick 调一次；dt 就近量化到整数
     /// 微秒，建议固定步长）。非有限/负 dt 报错且不改状态；零 dt 仍泵已到期作业。
     /// 回调内错误原样上抛——比如 handler 里

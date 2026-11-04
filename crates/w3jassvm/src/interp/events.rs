@@ -65,6 +65,11 @@ const SPELL_PHASE_CODES: [(u32, u32); 5] = [
     (292, 275), // Finish
     (293, 276), // Endcast
 ];
+/// 英雄升级（patch_common.j:589/531：`EVENT_UNIT_HERO_LEVEL =
+/// ConvertUnitEvent(78)` / `EVENT_PLAYER_HERO_LEVEL =
+/// ConvertPlayerUnitEvent(41)`——3.5 XP 管线点火，hero 域 settle 调）
+pub(crate) const HERO_EVENT_LEVEL: u32 = 78;
+pub(crate) const PLAYER_HERO_EVENT_LEVEL: u32 = 41;
 
 /// 施法相位（桥/宿主施法管线点火用；码表见 SPELL_PHASE_CODES）
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -293,13 +298,23 @@ pub(crate) fn native(
 /// 死亡事件分发（KillUnit 调用栈内同步再入）：单位级注册先、玩家单位级后，
 /// 各按注册序；每条注册 = filter 门（玩家单位级）→ enabled 门 → 条件 → 动作
 pub(crate) fn fire_unit_death(it: &mut super::Interp<'_>, unit: Handle) -> Result<(), ExecError> {
+    fire_unit_event_pair(it, unit, UNIT_EVENT_DEATH, PLAYER_UNIT_EVENT_DEATH)
+}
+
+/// 通用双通道单位事件分发（3.5 抽出：死亡/英雄升级/复活同构）。
+/// 单位级注册先、玩家单位级后各按注册序（序假设档见 fire_unit_death）；
+/// 玩家单位级带 filter 门与注册玩家上下文
+pub(crate) fn fire_unit_event_pair(
+    it: &mut super::Interp<'_>,
+    unit: Handle,
+    unit_code: u32,
+    player_code: u32,
+) -> Result<(), ExecError> {
     let Some(owner) = it.units.get(unit).map(|u| u.owner) else {
-        return Ok(()); // 已移出表：无主可发
+        return Ok(()); // 已移出表：无主可发（单位级也不发——与死亡同规）
     };
-    let unit_regs = it.events.unit_event_regs(unit, UNIT_EVENT_DEATH);
-    let player_regs = it
-        .events
-        .player_unit_event_regs(owner, PLAYER_UNIT_EVENT_DEATH);
+    let unit_regs = it.events.unit_event_regs(unit, unit_code);
+    let player_regs = it.events.player_unit_event_regs(owner, player_code);
     for (t, ev) in unit_regs {
         it.sched.push_firing(super::Firing {
             trigger: Some(t),

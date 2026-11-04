@@ -23,6 +23,7 @@ use w3formats::w3o::{FieldValue, ObjKind, ObjectTable};
 use w3mpq::Archive;
 
 mod abilities;
+mod misc;
 mod profile;
 mod units;
 pub use abilities::{
@@ -33,6 +34,7 @@ pub use abilities::{
     TARGET_ORGANIC, TARGET_PLAYER, TARGET_SELF, TARGET_STRUCTURE, TARGET_TREE, TARGET_VULN,
     TARGET_WALL, TARGET_WARD,
 };
+pub use misc::MiscData;
 pub use units::{
     ArmorKind, Attack2Profile, AttackKind, UnitCatalog, UnitData, CLASS_ANCIENT, CLASS_GIANT,
     CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL,

@@ -317,7 +317,7 @@ pub enum ApplyError {
 }
 
 /// 对局事件（与 w3proto::GameEvent 同形；模拟层不量化）
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SimEvent {
     Damage {
         source: EntityId,
@@ -327,6 +327,10 @@ pub enum SimEvent {
     Died {
         unit: EntityId,
         killer: Option<EntityId>,
+        /// 死亡位置（3.5：击杀 XP 分摊圈以死者为心——事件在 step 清理拍
+        /// 移除实体前捕获，消费方无须回查实体表）
+        x: f32,
+        y: f32,
     },
 }
 

@@ -195,7 +195,7 @@ pub(crate) fn filter_events(events: &[SimEvent], pre: &BTreeSet<EntityId>) -> Ve
                     amount,
                 });
             }
-            SimEvent::Died { unit, killer } => {
+            SimEvent::Died { unit, killer, .. } => {
                 if !pre.contains(&unit) {
                     continue; // 没见过它生，就不告诉它死
                 }
@@ -294,6 +294,8 @@ mod tests {
             SimEvent::Died {
                 unit: 3,
                 killer: Some(99),
+                x: 0.0,
+                y: 0.0,
             },
         ];
         let out = filter_events(&evs, &pre);

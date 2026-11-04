@@ -267,3 +267,105 @@ endfunction",
     assert_eq!(int(&it, "xp_big"), 16777217, "XP 大值不经 f32");
     assert_eq!(int(&it, "str_big"), 16777216, "属性大值原样");
 }
+
+// ---------------------------------------------------------------------------
+// 3.5 提交 2：门槛表换装 + 升级点火（78/41 双通道）
+// ---------------------------------------------------------------------------
+
+const OVERRIDE_SCRIPT: &str = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer i returns player
+native AddHeroXP takes unit whichHero, integer xpToAdd, boolean showEyeCandy returns nothing
+native GetHeroLevel takes unit whichHero returns integer
+globals
+unit h = null
+integer lv = 1
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call AddHeroXP(h, 49, false)
+    set lv = GetHeroLevel(h)
+endfunction";
+
+/// 门槛表换装（set_hero_xp_thresholds）：NeedHeroXP 口径 24 值覆盖
+/// [2]..=[25] 位，双向重算按新表走
+#[test]
+fn threshold_override_relevels() {
+    let prog = w3jass::parse(OVERRIDE_SCRIPT).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.set_hero_xp_thresholds(&[50, 150]);
+    it.call("main").expect("main");
+    assert_eq!(int(&it, "lv"), 1, "49 < 50 不升级");
+    // 经宿主授予端同径再 +1（grant_xp 与 AddHeroXP 共路径）
+    let h = match it.global("h") {
+        Some(Value::Handle(h)) => *h,
+        o => panic!("h 应为单位句柄，实际 {o:?}"),
+    };
+    use crate::Value as V;
+    super::native(
+        &mut it,
+        "AddHeroXP",
+        &[V::Handle(h), V::Int(1), V::Bool(false)],
+        0,
+    )
+    .expect("native 分发")
+    .expect("AddHeroXP");
+    match super::native(&mut it, "GetHeroLevel", &[V::Handle(h)], 0)
+        .expect("native 分发")
+        .expect("GetHeroLevel")
+    {
+        V::Int(v) => assert_eq!(v, 2, "50 ≥ 新门槛 50 → 升 2 级"),
+        o => panic!("GetHeroLevel 应为整数，实际 {o:?}"),
+    }
+}
+
+const LEVEL_EVENT_SCRIPT: &str = "
+native CreateTrigger takes nothing returns trigger
+native ConvertUnitEvent takes integer i returns eventid
+native ConvertPlayerUnitEvent takes integer i returns playerunitevent
+native TriggerRegisterUnitEvent takes trigger t, unit u, eventid e returns event
+native TriggerRegisterPlayerUnitEvent takes trigger t, player p, playerunitevent e returns event
+native TriggerAddAction takes trigger t, code handlerFunc returns triggeraction
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer i returns player
+native AddHeroXP takes unit whichHero, integer xpToAdd, boolean showEyeCandy returns nothing
+native GetHeroLevel takes unit whichHero returns integer
+globals
+integer unit_level_events = 0
+integer player_level_events = 0
+integer main_done = 0
+endglobals
+function OnUnitLevel takes nothing returns nothing
+    set unit_level_events = unit_level_events + 1
+endfunction
+function OnPlayerLevel takes nothing returns nothing
+    set player_level_events = player_level_events + 1
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    local trigger u = CreateTrigger()
+    local unit h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call TriggerRegisterUnitEvent(t, h, ConvertUnitEvent(78))
+    call TriggerAddAction(t, function OnUnitLevel)
+    call TriggerRegisterPlayerUnitEvent(u, Player(0), ConvertPlayerUnitEvent(41), null)
+    call TriggerAddAction(u, function OnPlayerLevel)
+    call AddHeroXP(h, 250, false)
+    set main_done = 1
+endfunction";
+
+/// AddHeroXP 跨门槛 → 英雄升级事件双通道点火（78 单位级 / 41 玩家
+/// 单位级，注册序）；未跨门槛不点火
+#[test]
+fn add_xp_fires_hero_level_events() {
+    let it = load(LEVEL_EVENT_SCRIPT);
+    assert_eq!(int(&it, "unit_level_events"), 1, "100 跨 L2 门槛一发");
+    assert_eq!(int(&it, "player_level_events"), 1, "玩家单位级同步一发");
+    assert_eq!(
+        int(&it, "main_done"),
+        1,
+        "点火同步在 AddHeroXP 调用栈内，main 收尾照跑"
+    );
+}

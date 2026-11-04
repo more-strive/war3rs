@@ -196,6 +196,8 @@ fn apply(world: &mut World, pending: &[Hit], events: &mut Vec<SimEvent>) {
             events.push(SimEvent::Died {
                 unit: tid,
                 killer: Some(sid),
+                x: t.x,
+                y: t.y,
             });
         }
     }

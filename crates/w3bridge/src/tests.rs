@@ -30,6 +30,8 @@ fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
             ..Default::default()
         },
         spawns: std::collections::HashMap::new(),
+        info: std::collections::HashMap::new(),
+        xp_range: DEFAULT_XP_RANGE,
         spawned_total: 0,
         combat_events: 0,
     }
@@ -445,6 +447,8 @@ fn two_unit_backend() -> WorldBackend {
             ..Default::default()
         },
         spawns: std::collections::HashMap::new(),
+        info: std::collections::HashMap::new(),
+        xp_range: DEFAULT_XP_RANGE,
         spawned_total: 0,
         combat_events: 0,
     }
@@ -476,7 +480,8 @@ fn advance_with_deaths_reports_world_kill_with_killer() {
         found.expect("400 步内应完成一杀"),
         vec![WorldDeath {
             victim,
-            killer: Some(attacker)
+            killer: Some(attacker),
+            grants: Vec::new()
         }]
     );
     assert!(backend.combat_events_total() >= 2, "Damage + Died 都进计数");
@@ -508,4 +513,118 @@ fn despawn_unit_removes_entity_and_displaced_accounting() {
         0,
         "移除单位不再计入开拔观测"
     );
+}
+
+// ---------------------------------------------------------------------------
+// 3.5 提交 2：击杀 XP 分摊（melee 口径）——白盒
+// ---------------------------------------------------------------------------
+
+fn hero_data() -> UnitData {
+    let mut d = data();
+    d.is_hero = true;
+    d.level = 1.0;
+    d
+}
+
+fn hero_victim_backend() -> WorldBackend {
+    let mut victim = weak_data();
+    victim.level = 1.0; // 授予表行键：1 级 → 25 XP
+    WorldBackend {
+        world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        terrain: None,
+        units: UnitCatalog {
+            units: std::collections::BTreeMap::from([(*b"hfoo", hero_data()), (*b"hpea", victim)]),
+            ..Default::default()
+        },
+        spawns: std::collections::HashMap::new(),
+        info: std::collections::HashMap::new(),
+        xp_range: DEFAULT_XP_RANGE,
+        spawned_total: 0,
+        combat_events: 0,
+    }
+}
+
+/// 独杀：击杀者英雄全额（1 级受害者 25 XP）；英雄性/等级经出生信息表
+#[test]
+fn xp_grants_full_award_to_solo_hero_killer() {
+    let mut backend = hero_victim_backend();
+    let hero = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
+    let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
+    backend
+        .world
+        .apply(Order::Attack {
+            unit: hero,
+            target: victim,
+        })
+        .unwrap();
+    let mut found = None;
+    for _ in 0..400 {
+        let deaths = backend.advance_with_deaths();
+        if !deaths.is_empty() {
+            found = Some(deaths);
+            break;
+        }
+    }
+    let deaths = found.expect("400 步内应完成一杀");
+    assert_eq!(deaths.len(), 1);
+    assert_eq!(deaths[0].grants, vec![(hero, 25)], "独杀全额 25");
+}
+
+/// 双英雄同圈：floor 均摊 + 余数给世界 id 序最小者（25 → 13/12）；
+/// 第三家玩家英雄不沾（melee 只分给击杀者玩家）
+#[test]
+fn xp_grants_split_between_same_player_heroes() {
+    let mut backend = hero_victim_backend();
+    let killer = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
+    let bystander = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 144.0, 128.0, 0.0);
+    let outsider = backend.spawn_unit(2, i32::from_be_bytes(*b"hfoo"), 136.0, 128.0, 0.0);
+    let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
+    backend
+        .world
+        .apply(Order::Attack {
+            unit: killer,
+            target: victim,
+        })
+        .unwrap();
+    let mut found = None;
+    for _ in 0..400 {
+        let deaths = backend.advance_with_deaths();
+        if !deaths.is_empty() {
+            found = Some(deaths);
+            break;
+        }
+    }
+    let deaths = found.expect("400 步内应完成一杀");
+    // 出局者（玩家 2）不在名单；圈内 25 → killer 13（id 序最小吃余数）+ bystander 12
+    assert_eq!(deaths[0].grants, vec![(killer, 13), (bystander, 12)]);
+    assert!(
+        !deaths[0].grants.iter().any(|(id, _)| *id == outsider),
+        "他人玩家英雄不分摊"
+    );
+}
+
+/// DotA 口径：HeroExpRange=0.0 → 引擎分摊惰性（XP 归脚本系统，引擎不掺和）
+#[test]
+fn xp_grants_inert_with_zero_range() {
+    let mut backend = hero_victim_backend();
+    SimBackend::set_hero_xp_range(&mut backend, 0.0);
+    let hero = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
+    let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
+    backend
+        .world
+        .apply(Order::Attack {
+            unit: hero,
+            target: victim,
+        })
+        .unwrap();
+    let mut found = None;
+    for _ in 0..400 {
+        let deaths = backend.advance_with_deaths();
+        if !deaths.is_empty() {
+            found = Some(deaths);
+            break;
+        }
+    }
+    let deaths = found.expect("400 步内应完成一杀");
+    assert!(deaths[0].grants.is_empty(), "圈 0 = 引擎不授予");
 }
