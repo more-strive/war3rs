@@ -434,6 +434,20 @@ impl<'a> Interp<'a> {
         self.players.set_controller(slot, control.code());
     }
 
+    /// 槽位状态读回（2.6 宿主观测面）：胶水/会话层核对注入效果。
+    /// 初始化参数族的只读面——不进 tick 哈希（ADR-0009 决策 2 同族）；
+    /// 越界槽答默认 Playing（与未注入一致）
+    pub fn player_slot_state(&self, slot: usize) -> players::SlotState {
+        players::SlotState::from_code(self.players.slot_state_code(slot))
+    }
+
+    /// 控制器读回（2.6 宿主观测面）：SetPlayerController 写侧回灌的
+    /// 观测点（server 所有权闸消费归后续刀，无消费方不预铺）；
+    /// 越界槽答默认 User
+    pub fn player_control(&self, slot: usize) -> players::PlayerControl {
+        players::PlayerControl::from_code(self.players.controller_code(slot))
+    }
+
     /// 注入 item 名册（3.4 ItemData 消费面）：4CC → 名字/等级/ITEM_TYPE
     /// 码/旗标，整批替换。与视点槽同纪律——初始化参数，不进逐 tick
     /// 世界哈希。未知 4CC 不入册：GetItemName/Level 按档回空/0，

@@ -24,7 +24,10 @@ pub mod view;
 mod wire;
 
 pub use audit::{verify_snapshot_visibility, Leak, LeakKind, ViewAudit};
-pub use session::{Match, RecordedOrder, Slot};
+pub use session::{
+    Match, RecordedOrder, SessionSlots, Slot, SlotInfo, CONTROL_NONE, CONTROL_USER,
+    SLOT_STATE_EMPTY, SLOT_STATE_LEFT, SLOT_STATE_PLAYING, VM_SLOTS,
+};
 pub use view::event_ids;
 pub use wire::{apply_error_code, order_from_wire, order_to_wire, Reject};
 

@@ -514,3 +514,67 @@ async fn spectator_reconnect_reclaims_same_observer_seat() {
     assert_eq!(again.player, seat, "观察位同名重连同座");
     h.abort();
 }
+
+// —— 2.6 会话槽台账：座位事件 → VM 16 槽布局（入座 PLAYING / 断线 LEFT /
+//    同名认回 PLAYING；观察位不产生玩家槽，16 槽逐槽有真值） ——
+
+#[tokio::test]
+async fn session_slot_ledger_tracks_join_leave_and_reclaim() {
+    let srv = Server::bind_tuned("127.0.0.1:0", 50, 1).await.unwrap();
+    let addr = srv.local_addr().unwrap();
+    let ledger = srv.slot_ledger();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let a = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let b = Client::connect(&addr.to_string(), "乙").await.unwrap();
+    let c = Client::connect(&addr.to_string(), "丙").await.unwrap();
+    let obs = Client::connect_spectate(&addr.to_string(), "观")
+        .await
+        .unwrap();
+    assert!((obs.player as usize) >= SLOT_COUNT, "观察位在玩家槽池外");
+    let seat_b = b.player as usize;
+
+    // connect 返回 = Join 已被 sim_loop 处理完（reply 在馈线之后发），
+    // 台账即时可读：入座三槽 PLAYING/USER，其余 EMPTY/NONE（含观察位 id 槽）
+    let seated = [a.player as usize, seat_b, c.player as usize];
+    for (slot, info) in ledger.layout().iter().enumerate() {
+        let is_seated = seated.contains(&slot);
+        assert_eq!(
+            info.state,
+            if is_seated {
+                w3server::SLOT_STATE_PLAYING
+            } else {
+                w3server::SLOT_STATE_EMPTY
+            },
+            "槽 {slot} 状态"
+        );
+        assert_eq!(
+            info.control,
+            if is_seated {
+                w3server::CONTROL_USER
+            } else {
+                w3server::CONTROL_NONE
+            },
+            "槽 {slot} 控制器"
+        );
+    }
+
+    // 断线（TCP EOF → Leave）：翻 LEFT，controller 不随离座翻转（假设档）
+    drop(b);
+    settle().await;
+    let after_leave = ledger.layout()[seat_b];
+    assert_eq!(after_leave.state, w3server::SLOT_STATE_LEFT, "断线翻 LEFT");
+    assert_eq!(after_leave.control, w3server::CONTROL_USER);
+
+    // 同名认回原座（4.1）：LEFT → PLAYING
+    let again = Client::connect(&addr.to_string(), "乙").await.unwrap();
+    assert_eq!(again.player as usize, seat_b, "同名认回原座");
+    assert_eq!(
+        ledger.layout()[seat_b].state,
+        w3server::SLOT_STATE_PLAYING,
+        "认回翻回 PLAYING"
+    );
+    h.abort();
+}

@@ -447,3 +447,68 @@ endfunction",
         "Convert 族 memo 同码同柄"
     );
 }
+
+// ---------------------------------------------------------------------------
+// 2.6 收官：宿主读回面（注入核对 + SetPlayerController 写侧回灌观测）
+// ---------------------------------------------------------------------------
+
+/// 读回 getter（player_slot_state/player_control）：未注入默认、注入核对、
+/// 越界槽答默认、SetPlayerController 写侧回灌（脚本写 → 宿主可见）、
+/// from_code 未知码钳默认
+#[test]
+fn host_readback_getters_and_controller_backfeed() {
+    let mut it = load(
+        "
+native ConvertMapControl takes integer i returns mapcontrol
+native SetPlayerController takes player whichPlayer, mapcontrol controlType returns nothing
+native Player takes integer i returns player
+globals
+boolean dummy = false
+endglobals
+function markctrl takes nothing returns nothing
+    call SetPlayerController(Player(3), ConvertMapControl(1))
+endfunction
+function main takes nothing returns nothing
+endfunction",
+    );
+    // 未注入默认：Playing/User；越界槽同默认
+    assert_eq!(it.player_slot_state(0), crate::SlotState::Playing);
+    assert_eq!(it.player_control(0), crate::PlayerControl::User);
+    assert_eq!(
+        it.player_slot_state(16),
+        crate::SlotState::Playing,
+        "越界槽答默认"
+    );
+    assert_eq!(
+        it.player_control(999),
+        crate::PlayerControl::User,
+        "越界槽答默认"
+    );
+    // 注入 → 读回
+    it.set_player_slot_state(5, crate::SlotState::Left);
+    it.set_player_control(5, crate::PlayerControl::None);
+    assert_eq!(it.player_slot_state(5), crate::SlotState::Left);
+    assert_eq!(it.player_control(5), crate::PlayerControl::None);
+    // 脚本写 controller → 宿主观测（回灌观测面）
+    it.call("markctrl").expect("markctrl");
+    assert_eq!(
+        it.player_control(3),
+        crate::PlayerControl::Computer,
+        "写侧回灌可见"
+    );
+    assert_eq!(
+        it.player_slot_state(3),
+        crate::SlotState::Playing,
+        "写 controller 不动 state"
+    );
+    // from_code：未知码钳默认（与未注入默认同答）
+    assert_eq!(crate::SlotState::from_code(77), crate::SlotState::Playing);
+    assert_eq!(
+        crate::PlayerControl::from_code(77),
+        crate::PlayerControl::User
+    );
+    assert_eq!(
+        crate::PlayerControl::from_code(5),
+        crate::PlayerControl::None
+    );
+}

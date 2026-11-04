@@ -57,6 +57,8 @@ const ALLIANCE_CODES: usize = 10;
 const ALLIANCE_PASSIVE: usize = 0;
 /// 槽位状态默认 PLAYING（:354）
 const SLOT_PLAYING: i32 = 1;
+/// 控制器默认 USER（common.j:286-291 的 0 值）
+const CONTROL_USER: i32 = 0;
 
 pub(crate) struct PlayerSlot {
     team: i32,
@@ -89,6 +91,17 @@ impl SlotState {
             SlotState::Left => 2,
         }
     }
+
+    /// 码→枚举（宿主读回面，2.6 收官）：会话台账（w3server SessionSlots）
+    /// 的 i32 码换算进本枚举再经 `set_player_slot_state` 注入。未知码钳
+    /// 默认 Playing——与未注入默认同答（宿主喂怪码得到可预期值，不特判）
+    pub fn from_code(code: i32) -> Self {
+        match code {
+            0 => SlotState::Empty,
+            2 => SlotState::Left,
+            _ => SlotState::Playing,
+        }
+    }
 }
 
 /// 玩家控制器（宿主注入面，2.6；码 = ConvertMapControl 实参，
@@ -112,6 +125,19 @@ impl PlayerControl {
             PlayerControl::Neutral => 3,
             PlayerControl::Creep => 4,
             PlayerControl::None => 5,
+        }
+    }
+
+    /// 码→枚举（宿主读回面，2.6 收官）：同 [`SlotState::from_code`]——
+    /// 未知码钳默认 User（与未注入默认同答）
+    pub fn from_code(code: i32) -> Self {
+        match code {
+            1 => PlayerControl::Computer,
+            2 => PlayerControl::Rescuable,
+            3 => PlayerControl::Neutral,
+            4 => PlayerControl::Creep,
+            5 => PlayerControl::None,
+            _ => PlayerControl::User,
         }
     }
 }
@@ -145,7 +171,7 @@ impl PlayerTable {
                 color: i,
                 name: Rc::from(format!("Player {i}").as_str()),
                 slot_state: SLOT_PLAYING,
-                controller: 0, // MAP_CONTROL_USER
+                controller: CONTROL_USER,
                 states: [0; STATE_CODES],
                 abilities: Vec::new(),
             })
@@ -186,6 +212,17 @@ impl PlayerTable {
         if slot < PLAYERS {
             self.slots[slot].controller = code;
         }
+    }
+
+    /// 槽位状态码读回（宿主观测面，2.6 收官；越界槽答默认 PLAYING）
+    pub(crate) fn slot_state_code(&self, slot: usize) -> i32 {
+        self.slots.get(slot).map_or(SLOT_PLAYING, |s| s.slot_state)
+    }
+
+    /// 控制器码读回（宿主观测面，2.6 收官——SetPlayerController 写侧
+    /// 回灌的观测点；越界槽答默认 USER）
+    pub(crate) fn controller_code(&self, slot: usize) -> i32 {
+        self.slots.get(slot).map_or(CONTROL_USER, |s| s.controller)
     }
 
     /// 槽号（越界/非玩家柄 → None）

@@ -6,6 +6,7 @@
 //! - [`ingest`]：命令受理与 (player, seq) 定序（本层强制，不交给传输层）
 //! - [`outfeed`]：连接/下发——Welcome、关键帧与增量 diff、背压丢帧、drain
 //! - [`recorder`]：自有录像记账与 W3RP 文档导出
+//! - [`slots`]：会话槽台账（座位事件 → VM 16 槽布局，2.6 推导面）
 //!
 //! 快照队列有上限（[`crate::MAX_QUEUED_FRAMES`]）：客户端不取数据时丢弃最旧的快照而不是
 //! 无限堆内存——全量快照自包含，丢旧包不破坏可恢复性。
@@ -21,9 +22,15 @@ use crate::{APPLY_ERROR_KEEP, HASH_CHECKPOINT_EVERY, MAX_RECORDED_ORDERS};
 mod ingest;
 mod outfeed;
 mod recorder;
+mod slots;
 
 #[cfg(test)]
 mod tests;
+
+pub use slots::{
+    SessionSlots, SlotInfo, CONTROL_NONE, CONTROL_USER, SLOT_STATE_EMPTY, SLOT_STATE_LEFT,
+    SLOT_STATE_PLAYING, VM_SLOTS,
+};
 
 /// 一条已生效的命令（录像单元：`seq` 保留下来，便于对照原对局的定序）
 #[derive(Debug, Clone, Copy, PartialEq)]
