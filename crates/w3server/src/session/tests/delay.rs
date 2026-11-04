@@ -149,3 +149,69 @@ fn game_over_arrives_after_tail_frames() {
         "尾帧 {last_frame} 应已冲到终局（实况 {final_tick}，D={D}）"
     );
 }
+
+/// 4.1×4.2 交互核验（重连带补偿余量的探针）：延迟窗下的**重连**观察位
+/// 不得看到未来。拔线（离线期停止 drain——传输层 Leave 也会 drain 一次，
+/// 如实模拟）走过 > D tick 后重连（`join_observer` 再入，w3net 认座同款）：
+/// ① 重连后首帧必须是关键帧（Snapshot——增量基线已随 reset 清空）；
+/// ② 首帧 tick ≤ 当拍 live−D（延迟前沿不变式对重连者同样成立——
+/// 离线期 `observers` 集仍含该位，延迟环持续维护，重连即从环前沿续看）。
+#[test]
+fn reconnecting_observer_never_sees_future() {
+    const D: Tick = 40;
+    let mut m = Match::new_3v3().with_spectator_delay(D);
+    m.join_observer(OBS);
+    m.drain(OBS);
+    // 在线期：走 120 tick 并持续收流
+    for _ in 0..120 {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            assert!(m.submit(p, &[o]).is_empty());
+        }
+        m.tick();
+        let _ = m.drain(OBS);
+    }
+    // 拔线：Leave 的 drain 一次 + 离线 80 tick（> D）不收流
+    let _ = m.drain(OBS);
+    for _ in 0..80 {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            assert!(m.submit(p, &[o]).is_empty());
+        }
+        m.tick();
+    }
+    let live_at_rejoin = m.world().tick;
+    // 重连：认座同款入口
+    m.join_observer(OBS);
+    let hand = m.drain(OBS);
+    assert!(
+        matches!(
+            hand.first(),
+            Some(ServerMsg::Welcome {
+                spectator: true,
+                ..
+            })
+        ),
+        "重连首条应是观察位 Welcome"
+    );
+    // 再走几拍收重连后的帧
+    let mut frames: Vec<ServerMsg> = Vec::new();
+    for _ in 0..5 {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            assert!(m.submit(p, &[o]).is_empty());
+        }
+        m.tick();
+        frames.extend(m.drain(OBS));
+    }
+    let frontier = live_at_rejoin + 5 - D;
+    let first = frames
+        .iter()
+        .find_map(frame_tick)
+        .expect("重连后应有帧（环前沿已满，下一拍即投递）");
+    assert!(
+        first <= frontier,
+        "重连首帧 {first} 不得越过延迟前沿 {frontier}（未来泄漏）"
+    );
+    assert!(
+        frames.iter().any(|f| matches!(f, ServerMsg::Snapshot(_))),
+        "重连后的首帧必须是关键帧（增量基线已清）"
+    );
+}
