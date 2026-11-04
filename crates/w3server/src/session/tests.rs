@@ -4,6 +4,9 @@
 
 use super::*;
 use crate::bots;
+use crate::wire::Reject;
+use crate::{MAX_ORDERS_PER_TICK, UNKNOWN_ENTITY};
+use w3proto::Snapshot;
 use w3sim::Order as SO;
 
 mod fog;

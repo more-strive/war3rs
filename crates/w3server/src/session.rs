@@ -2,23 +2,28 @@
 //!
 //! 编排顺序（[`Match::tick`]）是本 crate 的主干；可见性/投影在 [`crate::view`]，
 //! 拒绝码与量化换算在 [`crate::wire`]，泄漏校验在 [`crate::audit`]。
+//! Match 的域方法分文件落位（字段同表、impl 分域，interp 域文件同款）：
+//! - [`ingest`]：命令受理与 (player, seq) 定序（本层强制，不交给传输层）
+//! - [`outfeed`]：连接/下发——Welcome、关键帧与增量 diff、背压丢帧、drain
+//! - [`recorder`]：自有录像记账与 W3RP 文档导出
 //!
 //! 快照队列有上限（[`crate::MAX_QUEUED_FRAMES`]）：客户端不取数据时丢弃最旧的快照而不是
 //! 无限堆内存——全量快照自包含，丢旧包不破坏可恢复性。
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use w3proto::{
-    Delta, EntityId, EntityState, GameEvent, PlayerId, ServerMsg, Snapshot, Tick, TICK_RATE_HZ,
-};
+use w3proto::{EntityId, EntityState, GameEvent, PlayerId, ServerMsg, Tick, TICK_RATE_HZ};
 use w3sim::{ApplyError, Kind, Order as SimOrder, World};
 
 use crate::view::{all_ids, compose_view, filter_events, update_last_seen, visible_ids};
-use crate::wire::{order_to_wire, Reject};
-use crate::{
-    APPLY_ERROR_KEEP, HASH_CHECKPOINT_EVERY, KEYFRAME_INTERVAL, MAX_ORDERS_PER_TICK,
-    MAX_QUEUED_FRAMES, MAX_RECORDED_ORDERS, UNKNOWN_ENTITY,
-};
+use crate::{APPLY_ERROR_KEEP, HASH_CHECKPOINT_EVERY, MAX_RECORDED_ORDERS};
+
+mod ingest;
+mod outfeed;
+mod recorder;
+
+#[cfg(test)]
+mod tests;
 
 /// 一条已生效的命令（录像单元：`seq` 保留下来，便于对照原对局的定序）
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -144,157 +149,8 @@ impl Match {
         &mut self.world
     }
 
-    /// 至今已生效的命令流（录像的本体）
-    pub fn replay(&self) -> &[RecordedOrder] {
-        &self.replay
-    }
-
-    /// 设置哈希检查点间隔（tick）；`0` = 关闭（省 CPU）。
-    ///
-    /// 定位疑难 bug 时把它设成 1（逐 tick 记账），录像就能精确到"哪一 tick 开始不一样"。
-    /// 关闭后导出的录像仍能重放，但只能比对终局，无法判定中途是否跑偏
-    pub fn set_hash_checkpoints(&mut self, every: Tick) {
-        self.checkpoint_every = every;
-        self.checkpoints.clear();
-        if every > 0 {
-            self.checkpoints.push((0, self.start_hash));
-        }
-    }
-
-    /// 导出录像文档；对局未结束或记录被截断时返回 None。
-    ///
-    /// 之所以在这里做「要么完整、要么不给」的判断，是因为半份录像比没有录像更危险：
-    /// 它会被当成完整对局去复现，然后得出错误结论
-    pub fn replay_doc(&self) -> Option<w3replay::Replay> {
-        let (end_tick, winner, end_hash) = self.recorded_end?;
-        if self.replay_truncated {
-            return None;
-        }
-        let slots = self
-            .slots
-            .iter()
-            .map(|s| w3replay::SlotInfo {
-                player: s.player,
-                team: s.team,
-                hero: s.hero,
-            })
-            .collect();
-        let mut records = Vec::with_capacity(self.replay.len() + self.checkpoints.len() + 1);
-        // 记录按 tick 单调输出。同一 tick 内**命令必须排在检查点之前**：
-        // 检查点记的是"这一步算完之后"的哈希，先比哈希再应用命令必然对不上。
-        let (mut ci, mut pi) = (0usize, 0usize);
-        while ci < self.checkpoints.len() || pi < self.replay.len() {
-            let take_cp = match (self.checkpoints.get(ci), self.replay.get(pi)) {
-                (Some((ct, _)), Some(o)) => *ct < o.tick,
-                (Some(_), None) => true,
-                _ => false,
-            };
-            if take_cp {
-                let (tick, hash) = self.checkpoints[ci];
-                records.push(w3replay::Record::Checkpoint { tick, hash });
-                ci += 1;
-            } else {
-                let o = self.replay[pi];
-                records.push(w3replay::Record::Order(w3replay::OrderRecord {
-                    tick: o.tick,
-                    player: o.player,
-                    seq: o.seq,
-                    order: order_to_wire(&o.order),
-                }));
-                pi += 1;
-            }
-        }
-        records.push(w3replay::Record::End {
-            tick: end_tick,
-            winner,
-            hash: end_hash,
-        });
-        Some(w3replay::Replay {
-            tick_rate: TICK_RATE_HZ,
-            hash_every: self.checkpoint_every,
-            setup: w3replay::Setup::SingleLane3v3,
-            start_hash: self.start_hash,
-            slots,
-            records,
-        })
-    }
-
     pub fn slot_of(&self, player: PlayerId) -> Option<&Slot> {
         self.slots.iter().find(|s| s.player == player)
-    }
-
-    /// 提交命令批（seq 由服务器按该玩家自增），等价于
-    /// `submit_seq(player, 上一条 + 1, orders)`。工具与测试用这个入口即可
-    pub fn submit(&mut self, player: PlayerId, orders: &[SimOrder]) -> Vec<Reject> {
-        let seq = self.last_seq.get(&player).copied().unwrap_or(0) + 1;
-        self.submit_seq(player, seq, orders)
-    }
-
-    /// 提交命令批并指定序号：**校验所有权、按 seq 入队，等到 tick 边界才生效**。
-    /// 返回被当场拒的命令（顺序对应）；生效期的拒绝见 [`Match::take_apply_errors`]。
-    ///
-    /// 定序契约在本层强制，而不是交给传输层：
-    /// - 同玩家的 `seq` 必须严格递增，重复/倒退一律 [`Reject::StaleSeq`]——
-    ///   迟到包不可能覆盖新命令，重放的命令流也不会被二次注入；
-    /// - 应用顺序只由 `(player, seq)` 决定，与调用/到达顺序无关，
-    ///   所以两个实例收到同一批命令的任何排列都会收敛到同一世界（可测：见
-    ///   `submit_order_across_players_does_not_change_outcome`）。
-    pub fn submit_seq(&mut self, player: PlayerId, seq: u64, orders: &[SimOrder]) -> Vec<Reject> {
-        if self.slot_of(player).is_none() {
-            return vec![Reject::NoSuchPlayer(player)];
-        }
-        let last = self.last_seq.get(&player).copied().unwrap_or(0);
-        if seq <= last {
-            return vec![Reject::StaleSeq { got: seq, last }];
-        }
-        // 刷包防护：单 tick 配额（含已排队未生效的）
-        let queued = self.queued_orders(player);
-        if queued + orders.len() > MAX_ORDERS_PER_TICK {
-            return vec![Reject::OrderBudget {
-                cap: MAX_ORDERS_PER_TICK,
-            }];
-        }
-        let mut rejects = Vec::new();
-        let mut accepted = Vec::new();
-        // 攻击目标校验用：该玩家所属队伍的可见集合（受理时口径，纯函数于当前世界）。
-        // 玩家在局已在前面上方校验过，这里直接取
-        let team = self
-            .slot_of(player)
-            .unwrap_or_else(|| panic!("submit_seq 前置校验已保证玩家 {player} 在局"))
-            .team;
-        let vis = visible_ids(&self.world, team);
-        for &o in orders {
-            let actor = match o {
-                SimOrder::Move { unit, .. }
-                | SimOrder::Attack { unit, .. }
-                | SimOrder::Stop { unit } => unit,
-            };
-            // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
-            // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，
-            // 而这两件事对玩家是完全不同的问题。
-            match self.world.entity(actor).and_then(|e| e.owner) {
-                None => rejects.push(Reject::NoSuchUnit(actor)),
-                Some(owner) if owner == player => {
-                    // 敌方攻击目标必须此刻可见（隐身/雾外/残影/不存在一律同码）。
-                    // 这道闸不做的话，改包客户端拿一串 id 挨个攻击试探，
-                    // 单位的移动行为就是免费的隐身探测器。己方目标恒可见，不拦
-                    if let SimOrder::Attack { target, .. } = o {
-                        let enemy = self.world.entity(target).is_none_or(|t| t.team != team);
-                        if enemy && !vis.contains(&target) {
-                            rejects.push(Reject::UnseenTarget(target));
-                            continue;
-                        }
-                    }
-                    accepted.push(o);
-                }
-                Some(_) => rejects.push(Reject::NotYourUnit(actor)),
-            }
-        }
-        self.last_seq.insert(player, seq);
-        if !accepted.is_empty() {
-            self.pending.insert((player, seq), accepted);
-        }
-        rejects
     }
 
     /// 该队伍此刻的可见实体 id 集合（几何判定；台账口径的唯一来源）
@@ -307,11 +163,6 @@ impl Match {
     pub fn visible_state(&self, team: u8) -> BTreeMap<EntityId, EntityState> {
         let vis = visible_ids(&self.world, team);
         compose_view(&self.world, &vis, &self.last_seen[team as usize])
-    }
-
-    /// 该玩家因队列上限被丢弃的帧数（0 = 从未落后）
-    pub fn dropped_snapshots(&self, player: PlayerId) -> u64 {
-        self.dropped.get(&player).copied().unwrap_or(0)
     }
 
     /// 生效期被模拟层拒绝的命令（最近 [`APPLY_ERROR_KEEP`] 条）——
@@ -333,72 +184,6 @@ impl Match {
     /// 尚未生效的待处理命令批数（测试断言"命令确实排在 tick 边界"）
     pub fn pending_batches(&self) -> usize {
         self.pending.len()
-    }
-
-    /// 该玩家本 tick 已排队、尚未生效的命令条数
-    fn queued_orders(&self, player: PlayerId) -> usize {
-        self.pending
-            .range((player, 0)..=(player, u64::MAX))
-            .map(|(_, v)| v.len())
-            .sum()
-    }
-
-    /// 标记该玩家下一帧必须全量重发（传输层丢帧、重连、观战加入时调用）
-    pub fn mark_needs_keyframe(&mut self, player: PlayerId) {
-        self.needs_keyframe.insert(player, true);
-    }
-
-    /// 该连接身份对应的 Welcome：玩家槽 → 指挥英雄；观察位 → hero 0 哨兵；
-    /// 两者都不是（传输层分配的 id 不该出现这种）→ None
-    fn welcome_for(&self, player: PlayerId) -> Option<ServerMsg> {
-        if let Some(hero) = self.slot_of(player).map(|s| s.hero) {
-            return Some(ServerMsg::Welcome {
-                player,
-                tick_rate: TICK_RATE_HZ,
-                hero,
-                spectator: false,
-            });
-        }
-        if self.observers.contains(&player) {
-            return Some(ServerMsg::Welcome {
-                player,
-                tick_rate: TICK_RATE_HZ,
-                hero: UNKNOWN_ENTITY, // 观察位不指挥任何实体
-                spectator: true,
-            });
-        }
-        None
-    }
-
-    /// 清空该玩家待发积压并重新下发 Welcome。
-    /// 新连接（或未来重连）时用：占位期间攒下的旧快照对新人毫无意义。
-    pub fn reset_outbox(&mut self, player: PlayerId) {
-        if let Some(w) = self.welcome_for(player) {
-            if let Some(q) = self.outbox.get_mut(&player) {
-                q.clear();
-                q.push(w);
-            }
-        }
-        self.dropped.remove(&player);
-        // 基线作废：新连接的第一帧必须是关键帧
-        self.sent.remove(&player);
-        self.needs_keyframe.insert(player, true);
-        // 新连接的命令流从 seq 1 重新开始：不清零会把重连者的首批命令全判为过期
-        self.last_seq.remove(&player);
-        self.pending.retain(|(p, _), _| *p != player);
-    }
-
-    /// 观察位入局（新连接或重连）：建 outbox 条目（`drain`/`deliver` 都按它寻址）、
-    /// 发观察位 Welcome、强制下一帧关键帧。id 必须避开玩家槽——传输层从观察槽池
-    /// （SLOT_COUNT 之外）分配，这里只做 debug 防呆
-    pub fn join_observer(&mut self, player: PlayerId) {
-        debug_assert!(
-            self.slot_of(player).is_none(),
-            "观察位 id 不得与玩家槽重叠：{player}"
-        );
-        self.observers.insert(player);
-        self.outbox.entry(player).or_default();
-        self.reset_outbox(player);
     }
 
     /// 推进一个 tick：**命令生效 → 模拟 → 按玩家 diff → 入队**（终局补发 GameOver）
@@ -508,105 +293,4 @@ impl Match {
             self.game_over_sent = true;
         }
     }
-
-    /// 单连接下发（玩家与观察位共用，口径由调用方给定）：
-    /// 错峰关键帧或增量 diff；完全没变化且无事件时一个字节都不发
-    fn send_view(
-        &mut self,
-        player: PlayerId,
-        cur: &BTreeMap<EntityId, EntityState>,
-        evs: &[GameEvent],
-        tick: Tick,
-    ) {
-        let keyframe = self
-            .needs_keyframe
-            .get(&player)
-            .copied()
-            .unwrap_or(true)
-            // 错峰：按连接 id 偏移关键帧相位，避免所有连接每 5 s 同时收全量
-            // 形成周期性突发（总量不变，峰值带宽摊薄）
-            || (tick + player as Tick).is_multiple_of(KEYFRAME_INTERVAL);
-
-        if keyframe || !self.sent.contains_key(&player) {
-            // 无基线（不该发生：reset/首帧都强制关键帧）——保守起见当关键帧处理
-            self.needs_keyframe.insert(player, false);
-            self.sent.insert(player, cur.clone());
-            self.push_bounded(
-                player,
-                ServerMsg::Snapshot(Snapshot {
-                    tick,
-                    entities: cur.values().copied().collect(),
-                    events: evs.to_vec(),
-                }),
-            );
-            return;
-        }
-
-        let prev = self.sent.get(&player).expect("上面已确认有基线");
-        let removed: Vec<EntityId> = prev
-            .keys()
-            .filter(|id| !cur.contains_key(id))
-            .copied()
-            .collect();
-        let upsert: Vec<EntityState> = cur
-            .values()
-            .filter(|st| prev.get(&st.id) != Some(st))
-            .copied()
-            .collect();
-
-        if removed.is_empty() && upsert.is_empty() && evs.is_empty() {
-            return; // 静止 tick：不发包（带宽治理的主要来源）
-        }
-        self.sent.insert(player, cur.clone());
-        self.push_bounded(
-            player,
-            ServerMsg::Delta(Delta {
-                tick,
-                removed,
-                upsert,
-                events: evs.to_vec(),
-            }),
-        );
-    }
-
-    /// 入队，并把该玩家的帧数压回上限（丢最旧；Welcome/GameOver 永不丢）。
-    /// 一旦发生丢弃，该玩家的增量基线就断了 —— 标记下一帧必须全量重发
-    fn push_bounded(&mut self, player: PlayerId, msg: ServerMsg) {
-        fn is_frame(m: &ServerMsg) -> bool {
-            matches!(m, ServerMsg::Snapshot(_) | ServerMsg::Delta(_))
-        }
-        let q = self.outbox.get_mut(&player).expect("槽位建表时已插入");
-        q.push(msg);
-        let mut over = q
-            .iter()
-            .filter(|m| is_frame(m))
-            .count()
-            .saturating_sub(MAX_QUEUED_FRAMES);
-        if over == 0 {
-            return;
-        }
-        let dropped = over;
-        q.retain(|m| {
-            if over > 0 && is_frame(m) {
-                over -= 1;
-                false
-            } else {
-                true
-            }
-        });
-        *self.dropped.entry(player).or_insert(0) += dropped as u64;
-        self.needs_keyframe.insert(player, true);
-    }
-
-    /// 取走该玩家待发的全部下行消息（传输层只需搬运这个）。
-    /// 未知玩家返回空表而不 panic——玩家 id 来自会话，传输层不该能把进程搞崩
-    pub fn drain(&mut self, player: PlayerId) -> Vec<ServerMsg> {
-        match self.outbox.get_mut(&player) {
-            Some(q) => std::mem::take(q),
-            None => Vec::new(),
-        }
-    }
 }
-
-#[cfg(test)]
-mod tests;

@@ -1,0 +1,97 @@
+//! 命令受理与定序域：所有权校验、(player, seq) 定序契约、单 tick 配额、
+//! 待生效队列（`pending`）。生效（`world.apply`）在 [`super::Match::tick`]。
+
+use std::collections::BTreeSet;
+
+use w3proto::{EntityId, PlayerId};
+use w3sim::Order as SimOrder;
+
+use crate::view::visible_ids;
+use crate::wire::Reject;
+use crate::MAX_ORDERS_PER_TICK;
+
+use super::Match;
+
+impl Match {
+    /// 提交命令批（seq 由服务器按该玩家自增），等价于
+    /// `submit_seq(player, 上一条 + 1, orders)`。工具与测试用这个入口即可
+    pub fn submit(&mut self, player: PlayerId, orders: &[SimOrder]) -> Vec<Reject> {
+        let seq = self.last_seq.get(&player).copied().unwrap_or(0) + 1;
+        self.submit_seq(player, seq, orders)
+    }
+
+    /// 提交命令批并指定序号：**校验所有权、按 seq 入队，等到 tick 边界才生效**。
+    /// 返回被当场拒的命令（顺序对应）；生效期的拒绝见 [`Match::take_apply_errors`]。
+    ///
+    /// 定序契约在本层强制，而不是交给传输层：
+    /// - 同玩家的 `seq` 必须严格递增，重复/倒退一律 [`Reject::StaleSeq`]——
+    ///   迟到包不可能覆盖新命令，重放的命令流也不会被二次注入；
+    /// - 应用顺序只由 `(player, seq)` 决定，与调用/到达顺序无关，
+    ///   所以两个实例收到同一批命令的任何排列都会收敛到同一世界（可测：见
+    ///   `submit_order_across_players_does_not_change_outcome`）。
+    pub fn submit_seq(&mut self, player: PlayerId, seq: u64, orders: &[SimOrder]) -> Vec<Reject> {
+        if self.slot_of(player).is_none() {
+            return vec![Reject::NoSuchPlayer(player)];
+        }
+        let last = self.last_seq.get(&player).copied().unwrap_or(0);
+        if seq <= last {
+            return vec![Reject::StaleSeq { got: seq, last }];
+        }
+        // 刷包防护：单 tick 配额（含已排队未生效的）
+        let queued = self.queued_orders(player);
+        if queued + orders.len() > MAX_ORDERS_PER_TICK {
+            return vec![Reject::OrderBudget {
+                cap: MAX_ORDERS_PER_TICK,
+            }];
+        }
+        let mut rejects = Vec::new();
+        let mut accepted = Vec::new();
+        // 攻击目标校验用：该玩家所属队伍的可见集合（受理时口径，纯函数于当前世界）。
+        // 玩家在局已在前面上方校验过，这里直接取
+        let team = self
+            .slot_of(player)
+            .unwrap_or_else(|| panic!("submit_seq 前置校验已保证玩家 {player} 在局"))
+            .team;
+        let vis: BTreeSet<EntityId> = visible_ids(&self.world, team);
+        for &o in orders {
+            let actor = match o {
+                SimOrder::Move { unit, .. }
+                | SimOrder::Attack { unit, .. }
+                | SimOrder::Stop { unit } => unit,
+            };
+            // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
+            // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，
+            // 而这两件事对玩家是完全不同的问题。
+            match self.world.entity(actor).and_then(|e| e.owner) {
+                None => rejects.push(Reject::NoSuchUnit(actor)),
+                Some(owner) if owner == player => {
+                    // 敌方攻击目标必须此刻可见（隐身/雾外/残影/不存在一律同码）。
+                    // 这道闸不做的话，改包客户端拿一串 id 挨个攻击试探，
+                    // 单位的移动行为就是免费的隐身探测器。己方目标恒可见，不拦
+                    if let SimOrder::Attack { target, .. } = o {
+                        let enemy = self.world.entity(target).is_none_or(|t| t.team != team);
+                        if enemy && !vis.contains(&target) {
+                            rejects.push(Reject::UnseenTarget(target));
+                            continue;
+                        }
+                    }
+                    accepted.push(o);
+                }
+                Some(_) => rejects.push(Reject::NotYourUnit(actor)),
+            }
+        }
+        self.last_seq.insert(player, seq);
+        if !accepted.is_empty() {
+            self.pending.insert((player, seq), accepted);
+        }
+        rejects
+    }
+
+    /// 该玩家本 tick 已排队、尚未生效的命令条数
+    pub(super) fn queued_orders(&self, player: PlayerId) -> usize {
+        self.pending
+            .range((player, 0)..=(player, u64::MAX))
+            .map(|(_, v)| v.len())
+            .sum()
+    }
+}
