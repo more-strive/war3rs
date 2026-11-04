@@ -24,6 +24,7 @@ pub mod value;
 
 pub use interp::classify::UnitClassification;
 pub use interp::events::{SpellCtx, SpellPhase};
+pub use interp::item::ItemInfo;
 pub use interp::sim::{
     AbilityProfileWire, HeroSeed, SimBackend, UnitInitialState, WorldDeath, WorldSpell,
 };

@@ -42,7 +42,7 @@ mod geometry;
 mod groups;
 mod hashtable;
 mod hero;
-mod item;
+pub(crate) mod item; // ItemInfo 经 crate 根 re-export，分派对内
 mod leaderboard;
 mod multiboard;
 mod players;
@@ -406,6 +406,14 @@ impl<'a> Interp<'a> {
     /// 越界钳到末位有效槽（15）。DotA 泵建议槽 1（WO，令宿主同步门点火）
     pub fn set_local_player(&mut self, slot: usize) {
         self.players.set_local(slot);
+    }
+
+    /// 注入 item 名册（3.4 ItemData 消费面）：4CC → 名字/等级/ITEM_TYPE
+    /// 码/旗标，整批替换。与视点槽同纪律——初始化参数，不进逐 tick
+    /// 世界哈希。未知 4CC 不入册：GetItemName/Level 按档回空/0，
+    /// GetItemType 回 ITEM_TYPE_UNKNOWN(7)
+    pub fn set_item_catalog(&mut self, entries: impl IntoIterator<Item = (i32, item::ItemInfo)>) {
+        self.item.set_catalog(entries);
     }
 
     /// 注入槽位状态真值（2.6）：`state` 为 PLAYER_SLOT_STATE_* 码

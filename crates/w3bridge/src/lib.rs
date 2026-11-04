@@ -387,6 +387,37 @@ impl<'a> ScriptedGame<'a> {
         Self::with_unit_data(vm, world, Some(terrain), UnitCatalog::default())
     }
 
+    /// 挂 item 名册（3.4 ItemData 消费面）：从 w3objdata ItemCatalog 拷贝成
+    /// VM 侧名册（构建图隔离——桥做数值搬运，classify 分类位同款先例）。
+    /// GetItemName/Level/Type 与 IsItem(Powerup|Sellable)/IsItemId 族自此
+    /// 答真值；ItemClass → ITEM_TYPE_* 码按 1.27 生效版 common.j 实证序映射
+    pub fn with_item_catalog(mut self, catalog: &w3objdata::ItemCatalog) -> Self {
+        let entries = catalog.items.iter().map(|(id, d)| {
+            let item_type = match d.class {
+                w3objdata::ItemClass::Permanent => 0,
+                w3objdata::ItemClass::Charged => 1,
+                w3objdata::ItemClass::PowerUp => 2,
+                w3objdata::ItemClass::Artifact => 3,
+                w3objdata::ItemClass::Purchasable => 4,
+                w3objdata::ItemClass::Campaign => 5,
+                w3objdata::ItemClass::Miscellaneous => 6,
+            };
+            (
+                u32::from_be_bytes(*id) as i32,
+                w3jassvm::ItemInfo {
+                    name: d.name.clone(),
+                    level: d.level,
+                    item_type,
+                    powerup: d.powerup,
+                    sellable: d.sellable,
+                    pawnable: d.pawnable,
+                },
+            )
+        });
+        self.vm.set_item_catalog(entries);
+        self
+    }
+
     /// 同时挂载已合并单位数值与可选地形；应在执行 config/main 前调用。
     /// 未在目录内的 rawcode 继续按无数值的 Script 占位，不伪造父本。
     pub fn with_unit_data(

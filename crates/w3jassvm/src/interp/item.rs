@@ -24,19 +24,44 @@
 //!   句柄不在单位表 → 原位不动仍答 true——widget 含 item/destructable，
 //!   本刀只解单位）；
 //! - 物品默认：可见 true/不可无敌/可典当 true/掉落 true/死亡掉 false/
-//!   充能 0/UserData 0；GetItemName 无名册数据暂空串、GetItemLevel 0、
-//!   GetItemType 0（UNKNOWN 档）、GetItemPlayer 未设 null；
+//!   充能 0/UserData 0；GetItemPlayer 未设 null；
+//! - 名册三件（GetItemName/Level/Type）与 IsItemPowerup/Sellable 及
+//!   IsItemId 族真值走宿主注入的 item 名册（`Interp::set_item_catalog`，
+//!   ItemData 消费面）：未知 4CC → 空名/0/**ITEM_TYPE_UNKNOWN(7)**
+//!   （1.27 生效版 common.j 实证码序——旧 0 值桩在真码表里其实是
+//!   PERMANENT，已对齐）；
 //! - IsItemOwned = 在某单位背包（holder 位，与 SetItemPlayer 的玩家
-//!   归属正交）；IsItemPowerup/Sellable 与 IsItemId 族：**ItemData 未
-//!   接线恒 false**（真值待 ④ 物品数据刀）；
+//!   归属正交）；
 //! - RemoveItem 置 dead：读回空转（默认值），再 AddItem 拒绝；句柄
 //!   不复用（alloc 单调）。
+
+use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::value::{Handle, Value};
 use crate::ExecError;
 
 /// 背包槽位数（假设档：恒 6——见模块注释）
 const INVENTORY_SLOTS: usize = 6;
+
+/// ITEM_TYPE_UNKNOWN 码（1.27 生效版 common.j 实证：PERMANENT=0/CHARGED=1/
+/// POWERUP=2/ARTIFACT=3/PURCHASABLE=4/CAMPAIGN=5/MISCELLANEOUS=6/UNKNOWN=7/ANY=8）
+const ITEM_TYPE_UNKNOWN: i32 = 7;
+
+/// item 名册条目（宿主拷贝注入——构建图隔离不许依赖 w3objdata，桥从
+/// ItemCatalog 拷贝，classify 分类位同款先例）。未知 4CC 不入册，
+/// natives 按档回默认（空名/0/UNKNOWN 码/false）
+#[derive(Debug, Clone, Default)]
+pub struct ItemInfo {
+    pub name: Option<String>,
+    /// ilev → Level（DropTable 档位，rat9 爪 +9 = 3）
+    pub level: i32,
+    /// ITEM_TYPE_* 码（码序见 [`ITEM_TYPE_UNKNOWN`] 注释）
+    pub item_type: i32,
+    pub powerup: bool,
+    pub sellable: bool,
+    pub pawnable: bool,
+}
 
 /// 一个物品的记账条目
 #[derive(Debug, Clone)]
@@ -88,11 +113,37 @@ impl ItemEntry {
 /// item 记账表：建档序 Vec（扫描序 = 创建序，确定性纪律同 UnitTable）
 pub(crate) struct ItemTable {
     items: Vec<ItemEntry>,
+    /// 4CC → 名册（宿主注入；单键读写永不迭代——确定性纪律）
+    catalog: HashMap<i32, ItemInfo>,
+    /// ITEM_TYPE 码 → 句柄 memo（同码同柄——`GetItemType(i) ==
+    /// ITEM_TYPE_PERMANENT` 惯用法的成立条件，players Convert 族同款）
+    type_h: HashMap<i32, u32>,
 }
 
 impl ItemTable {
     pub(crate) fn new() -> Self {
-        Self { items: Vec::new() }
+        Self {
+            items: Vec::new(),
+            catalog: HashMap::new(),
+            type_h: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn type_of_code(&self, code: i32) -> Option<Handle> {
+        self.type_h.get(&code).map(|&h| Handle(h))
+    }
+
+    pub(crate) fn type_put(&mut self, code: i32, h: Handle) {
+        self.type_h.insert(code, h.0);
+    }
+
+    /// 宿主注入名册（整批替换——初始化参数，同 RNG 种子/视点槽纪律）
+    pub(crate) fn set_catalog(&mut self, entries: impl IntoIterator<Item = (i32, ItemInfo)>) {
+        self.catalog = entries.into_iter().collect();
+    }
+
+    fn info_of(&self, typeid: i32) -> Option<&ItemInfo> {
+        self.catalog.get(&typeid)
     }
 
     fn get(&self, h: Handle) -> Option<&ItemEntry> {
@@ -254,9 +305,50 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
-        "GetItemName" => r(Value::Str("".into())), // 名册数据待 ④ ItemData
-        "GetItemLevel" => r(Value::Int(0)),        // 同上
-        "GetItemType" => r(Value::Int(0)),         // UNKNOWN 档（同上）
+        "GetItemName" => {
+            let n = handle(0)
+                .and_then(|h| it.item.get(h))
+                .and_then(|e| it.item.info_of(e.typeid))
+                .and_then(|i| i.name.clone());
+            let s: Rc<str> = match n {
+                Some(n) => Rc::from(n.as_str()),
+                None => Rc::from(""),
+            };
+            r(Value::Str(s))
+        }
+        "GetItemLevel" => r(Value::Int(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .and_then(|e| it.item.info_of(e.typeid))
+                .map_or(0, |i| i.level),
+        )),
+        "ConvertItemType" => {
+            let code = int(0);
+            let h = match it.item.type_of_code(code) {
+                Some(h) => h,
+                None => {
+                    let h = it.alloc_handle();
+                    it.item.type_put(code, h);
+                    h
+                }
+            };
+            r(Value::Handle(h))
+        }
+        "GetItemType" => {
+            let code = handle(0)
+                .and_then(|h| it.item.get(h))
+                .and_then(|e| it.item.info_of(e.typeid))
+                .map_or(ITEM_TYPE_UNKNOWN, |i| i.item_type);
+            let h = match it.item.type_of_code(code) {
+                Some(h) => h,
+                None => {
+                    let h = it.alloc_handle();
+                    it.item.type_put(code, h);
+                    h
+                }
+            };
+            r(Value::Handle(h))
+        }
         "GetItemCharges" => r(Value::Int(
             handle(0)
                 .and_then(|h| it.item.get(h))
@@ -331,14 +423,34 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
-        // ———— 归属/类型判定（ItemData 未接线恒 false，假设档）————
+        // ———— 归属/类型判定 ————
         "IsItemOwned" => r(Value::Bool(
             handle(0)
                 .and_then(|h| it.item.get(h))
                 .is_some_and(|e| e.holder.is_some()),
         )),
-        "IsItemPowerup" | "IsItemSellable" | "IsItemIdPowerup" | "IsItemIdSellable"
-        | "IsItemIdPawnable" => r(Value::Bool(false)),
+        // 名册旗标：IsItem* 走实体 4CC，IsItemId* 直接收 4CC（未入册如实 false）
+        "IsItemPowerup" => r(Value::Bool(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .and_then(|e| it.item.info_of(e.typeid))
+                .is_some_and(|i| i.powerup),
+        )),
+        "IsItemSellable" => r(Value::Bool(
+            handle(0)
+                .and_then(|h| it.item.get(h))
+                .and_then(|e| it.item.info_of(e.typeid))
+                .is_some_and(|i| i.sellable),
+        )),
+        "IsItemIdPowerup" => r(Value::Bool(
+            it.item.info_of(int(0)).is_some_and(|i| i.powerup),
+        )),
+        "IsItemIdSellable" => r(Value::Bool(
+            it.item.info_of(int(0)).is_some_and(|i| i.sellable),
+        )),
+        "IsItemIdPawnable" => r(Value::Bool(
+            it.item.info_of(int(0)).is_some_and(|i| i.pawnable),
+        )),
         // ———— 背包：进/出/查 ————
         "UnitInventorySize" => r(Value::Int(INVENTORY_SLOTS as i32)),
         "UnitHasItem" => {

@@ -65,7 +65,9 @@ pub(crate) fn run(
     // 真图 arena（2.3b）：wpm 可走性网格 → sim Arena（原点 = w3e 偏移）——
     // 兵线指令自此落在真实边界内；无 wpm 的图退回合成开阔场（缺席段兜底）
     let (map, _report) = w3map::Map::load(&arc).map_err(|e| format!("整图装载失败：{e:?}"))?;
-    let unit_data = w3objdata::GameData::open(game)?.unit_catalog(map.objects.units.as_ref())?;
+    let mut game_data = w3objdata::GameData::open(game)?;
+    let unit_data = game_data.unit_catalog(map.objects.units.as_ref())?;
+    let item_data = game_data.item_catalog(map.objects.items.as_ref())?;
     let unit_count = unit_data.units.len();
     let orphan_count = unit_data.orphans.len();
     let arena = map
@@ -78,7 +80,8 @@ pub(crate) fn run(
     vm.load(units);
     vm.init_globals()
         .map_err(|e| format!("全局初始化失败：{e}"))?;
-    let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), unit_data);
+    let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), unit_data)
+        .with_item_catalog(&item_data);
     g.call("config")
         .map_err(|e| format!("执行 config 失败：{e}"))?;
     g.call("main").map_err(|e| format!("执行 main 失败：{e}"))?;

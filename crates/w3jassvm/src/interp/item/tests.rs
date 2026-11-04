@@ -1,6 +1,6 @@
 //! item 域测试：实体读回 / 背包进出与槽序 / 掉落三态 / 旗标对
 
-use crate::{Interp, Value};
+use crate::{Interp, ItemInfo, Value};
 
 const NATIVES: &str = "
 native Player takes integer number returns player
@@ -33,6 +33,15 @@ native UnitItemInSlot takes unit whichUnit, integer itemSlot returns item
 native UnitDropItemPoint takes unit whichUnit, item whichItem, real x, real y returns boolean
 native UnitDropItemSlot takes unit whichUnit, item whichItem, integer slot returns boolean
 native UnitDropItemTarget takes unit whichUnit, item whichItem, widget target returns boolean
+native GetItemName takes item i returns string
+native GetItemLevel takes item i returns integer
+native GetItemType takes item i returns itemtype
+constant native ConvertItemType takes integer i returns itemtype
+native IsItemPowerup takes item i returns boolean
+native IsItemSellable takes item i returns boolean
+native IsItemIdPowerup takes integer itemId returns boolean
+native IsItemIdSellable takes integer itemId returns boolean
+native IsItemIdPawnable takes integer itemId returns boolean
 ";
 
 fn load(src: &str) -> Interp<'static> {
@@ -63,6 +72,13 @@ fn bool(it: &Interp<'_>, n: &str) -> bool {
     match it.global(n) {
         Some(Value::Bool(b)) => *b,
         o => panic!("{n} 应为布尔，实际 {o:?}"),
+    }
+}
+
+fn str_of(it: &Interp<'_>, n: &str) -> String {
+    match it.global(n) {
+        Some(Value::Str(s)) => s.to_string(),
+        o => panic!("{n} 应为字符串，实际 {o:?}"),
     }
 }
 
@@ -361,4 +377,83 @@ fn held_items_do_not_enter_enum() {
         i32::from_be_bytes(*b"rat9"),
         "被拾起的 gold 不在候选"
     );
+}
+
+/// item 名册消费（3.4 ItemData 接线）：GetItemName/Level/Type 走注入名册，
+/// IsItem(Powerup|Sellable) 按实体 4CC、IsItemId 族直接按 4CC；
+/// 未知 4CC → 空名/0/**ITEM_TYPE_UNKNOWN(7)**（1.27 实证码序——
+/// 旧 0 值桩在真码表里其实是 PERMANENT）
+#[test]
+fn catalog_feeds_name_level_type_and_flags() {
+    let mut it = load(
+        "
+globals
+    string claw_name
+    string unknown_name
+    integer claw_level
+    boolean claw_is_misc
+    boolean unknown_is_unknown
+    boolean gold_is_powerup
+    boolean rat9_sellable
+    boolean rat9_id_pawnable
+    boolean unknown_id_sellable
+endglobals
+function probe takes nothing returns nothing
+    local item claw = CreateItem('rat9', 0.0, 0.0)
+    local item bag = CreateItem('xxxx', 1.0, 1.0)
+    set claw_name = GetItemName(claw)
+    set claw_level = GetItemLevel(claw)
+    set unknown_name = GetItemName(bag)
+    set claw_is_misc = (GetItemType(claw) == ConvertItemType(6))
+    set unknown_is_unknown = (GetItemType(bag) == ConvertItemType(7))
+    set gold_is_powerup = IsItemPowerup(CreateItem('gold', 0.0, 0.0))
+    set rat9_sellable = IsItemSellable(claw)
+    set rat9_id_pawnable = IsItemIdPawnable('rat9')
+    set unknown_id_sellable = IsItemIdSellable('xxxx')
+endfunction
+function main takes nothing returns nothing
+endfunction",
+    );
+    let cc = |t: &str| u32::from_be_bytes(t.as_bytes().try_into().unwrap()) as i32;
+    it.set_item_catalog(vec![
+        (
+            cc("rat9"),
+            ItemInfo {
+                name: Some("Claws of Attack +9".into()),
+                level: 3,
+                item_type: 6, // MISCELLANEOUS
+                sellable: false,
+                pawnable: true,
+                ..Default::default()
+            },
+        ),
+        (
+            cc("gold"),
+            ItemInfo {
+                name: Some("Gold Coins".into()),
+                item_type: 2, // POWERUP
+                powerup: true,
+                ..Default::default()
+            },
+        ),
+    ]);
+    it.call("probe").expect("probe");
+    assert_eq!(str_of(&it, "claw_name"), "Claws of Attack +9");
+    assert_eq!(int(&it, "claw_level"), 3);
+    assert!(
+        bool(&it, "claw_is_misc"),
+        "== ConvertItemType(6) 惯用法成立"
+    );
+    assert!(
+        bool(&it, "unknown_is_unknown"),
+        "未知 4CC → ITEM_TYPE_UNKNOWN(7)"
+    );
+    assert_eq!(str_of(&it, "unknown_name"), "", "未知 4CC → 空名");
+    assert!(bool(&it, "gold_is_powerup"));
+    assert!(
+        !bool(&it, "rat9_sellable"),
+        "名册旗标如实（sellable=false）"
+    );
+    assert!(bool(&it, "rat9_id_pawnable"));
+    assert!(!bool(&it, "unknown_id_sellable"));
 }
