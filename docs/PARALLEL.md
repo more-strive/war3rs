@@ -547,3 +547,20 @@ SetWaterBaseColor 四名）与 ConvertPathingType 常量族臂是本窗让路前
 1. 删自己在占用表里的行（或改 ✅ 后连行删）。
 2. ROADMAP.md 对应条目状态列更新（路线图自己的规矩）。
 3. 若动了缝文件或新增 crate：检查本文档轨道表是否需要同步。
+
+---
+
+## 六、事故与勘误
+
+**第六十二刀（3.11a `Order::Cast` 施法指令全链）归属勘误（2026-11-04）**——
+本刀代码（`w3sim` Cast 变体 + `ApplyError::CastRejected`、`w3proto` tag 5 /
+tag 9、`w3server` 双向换算与 ingest 目标闸、`w3replay` 两处换算臂、`w3render`
+两臂、ROADMAP 快照与波次表）**被 a28db20（六十一刀提交 2/2）连索引一并卷走**：
+两窗同刻操作，本窗 `git add` 之后、`git commit` 之前对方落刀，其提交吃掉了
+暂存区。内容在库、验证在案，**只丢档不丢码**；按「历史不改」纪律不 rewrite，
+特征记于此。
+
+**教训（与 d700b5c 同型，第二次）**：`git add` 与 `git commit` 必须是一个
+原子序列——中间不要跑 `cargo fmt`/`clippy`/`test`（本窗正是被 fmt 后的重跑
+拖出了窗口）。要么先跑完门禁再 add，要么 add 后立刻 commit；两窗同刻时
+`git status` 的 `M ` 列（已暂存）随时可能被别人提交吃掉。

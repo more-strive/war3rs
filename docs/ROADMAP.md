@@ -267,7 +267,7 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
 
 | 波 | 任务 | 文件面 | 与谁冲突 | 验收 |
 |---|---|---|---|---|
-| ① | **3.11a `Order::Cast` 全链**（sim→proto→server→replay→客户端输入） | `w3sim/{entity,world,world/cast}`、`w3proto/order`、`w3server/{wire,session/ingest}`、`w3replay/{playback,testkit}`、`w3render/{input,app/input}` | **独占**（⑦） | ✅ **v1 已落**（第六十二刀）：tag 5 + 五闸同码 `CastRejected`（tag 9）+ ingest 目标闸（雾外/隐身/不存在与攻击同码）+ 两处换算归一；**余**：真图英雄施法 e2e（等 AbilityCatalog 画像注入）与客户端技能按钮 |
+| ① | **3.11a `Order::Cast` 全链**（sim→proto→server→replay→客户端输入） | `w3sim/{entity,world,world/cast}`、`w3proto/order`、`w3server/{wire,session/ingest}`、`w3replay/{playback,testkit}`、`w3render/{input,app/input}` | **独占**（⑦） | ✅ **v1 已落**（第六十二刀；**归属勘误**：代码随 a28db20 误卷，信息缺档见 PARALLEL §六）：tag 5 + 五闸同码 `CastRejected`（tag 9）+ ingest 目标闸（雾外/隐身/不存在与攻击同码）+ 两处换算归一；**余**：真图英雄施法 e2e（等 AbilityCatalog 画像注入）与客户端技能按钮 |
 | ① | 3.12 objdata 余量（三围加成键、护甲参数、商店库存 isst/isto/istr、w3t unam） | `w3objdata/src/*` + tests（只碰 lib.rs 缝） | 无 | 语料锁 + 目录读回 |
 | ① | 3.13 `six_clients` 竞态修复（刀 52 记档 flake） | `w3net/src/server.rs`、`w3net/tests/transport.rs` | 无 | 连跑 N 次零 flake |
 | ① | 4.3 驱动/回归（解析侧先行） | `w3replay/src/w3g/*`、`w3cli/src/cli.rs` | 轻微（cli 测试面） | 真语料逐局「恰好耗尽」（**卡语料**） |
