@@ -5,11 +5,13 @@
 //! [`objdata`]（对象合并）｜[`jass`]（脚本检查/执行）｜[`coverage`]（真图
 //! native 覆盖率剖面）｜[`sim`]（无头对局/录像）｜
 //! [`bake`]（地形底图）｜[`render`]（无头出帧/实时观战）｜
-//! [`art`]（游戏资产抽取）｜[`mdx`]（MDX 模型结构走读）｜[`png`]（PNG 写盘小工具）。
+//! [`art`]（游戏资产抽取）｜[`mdx`]（MDX 模型结构走读）｜[`blp`]（BLP 贴图体检）｜
+//! [`png`]（PNG 写盘小工具）。
 //! `client`/`watch` 的客户端组装层在 `w3game`（本 crate 只留胶水）。
 
 mod art;
 mod bake;
+mod blp;
 mod cli;
 mod coverage;
 mod desync;
@@ -26,7 +28,7 @@ mod sim;
 mod view;
 
 use clap::Parser;
-use cli::{Cli, Command, MapCmd, MdxCmd, MpqCmd};
+use cli::{BlpCmd, Cli, Command, MapCmd, MdxCmd, MpqCmd};
 
 fn main() {
     if let Err(e) = run() {
@@ -183,6 +185,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 filter,
                 limit,
             } => mdx::scan(&game, &filter, limit),
+        },
+        Command::Blp { cmd } => match cmd {
+            BlpCmd::Info {
+                file,
+                game,
+                name,
+                out,
+            } => blp::info(
+                file.as_deref(),
+                game.as_deref(),
+                name.as_deref(),
+                out.as_deref(),
+            ),
+            BlpCmd::Scan {
+                game,
+                filter,
+                limit,
+                no_decode,
+            } => blp::scan(&game, &filter, limit, !no_decode),
         },
     }
 }

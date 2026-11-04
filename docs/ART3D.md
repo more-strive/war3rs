@@ -54,6 +54,53 @@
 | 协议 | `w3proto::EntityState` 19 B，无动作/朝向 | 需加 2–3 B |
 | Bevy 特性 | 只开 sprite 管线，无 `bevy_pbr` | 需加（藏 `window` 后） |
 
+## 2.5 资产面清单与「1:1」口径
+
+**不做任何替代美术。** 画面里每一个模型、每一张贴图都来自用户安装目录的 MPQ。
+这不只是版权边界（资产不入库、不分发、运行时按 `--game` 读），更是**目标本身**的
+要求：2002 年暴雪那套手绘资产是"像 War3"的信息源，程序化重绘任何一处，
+等于主动放弃 1:1 而去追求一个"风格相近的另一款游戏"。
+
+实测本机 1.27 经典版安装目录（4 个 MPQ，合计 9 726 个美术文件）：
+
+| 类别 | 数量 | 主要分布 |
+|---|---|---|
+| `.mdx` 模型 | 3 332 | Doodads 1 799 ／ Units 1 130 ／ Abilities 546 ／ Buildings 329 ／ SharedModels 33 |
+| `.blp` 贴图 | 6 394 | ReplaceableTextures 3 254 ／ UI 1 745 ／ Textures 754 ／ TerrainArt 161 ／ Environment 51 |
+| `.fdf` 界面 | 168 | 与 M7 合流（R6） |
+| `.ttf` 字体 | 2 | UI 字体，R6 |
+
+**覆盖率体检**（两把尺子同一口径：全量跑、失败点名，可当门禁）：
+
+- `w3cli mdx scan`：`units\` 下 **743/743 解析成功**，0 失败、全 v800、6 s
+- `w3cli blp scan`：**6 394/6 394 解码成功**，0 失败；JPEG 变体 5 033 + 调色板 1 361；
+  带透明像素 2 975 张（46.5%）；mip 1–10 级；55 s
+
+这条实测顺手钉死两个判断：
+
+1. **经典版 1:1 不需要 DXT**——1.27 的贴图全是 BLP1（JPEG / 调色板两种存储），
+   当前 `w3formats::blp` 已全覆盖；DXT 只出现在重制版资产里（非本期目标）
+2. **贴图不是瓶颈**——解码层已全绿，剩下的工作量全在"模型 + 管线"上
+
+**「1:1」的可验收口径**（写清楚，才不会被这句话拖着走）：
+
+| 档 | 内容 | 是否做 |
+|---|---|---|
+| **A 资产级一致** | 模型/贴图/UI 全是原文件；几何、UV、骨骼层级、材质层参数一一对应 | ✅ 本线目标 |
+| **B 管线级近似** | 混合精度、gamma、采样滤波、光照公式的实现细节与原版有微差：观感一致，像素不逐位相同 | ✅ 接受 |
+| **C 像素级一致** | 逐像素比对原版截图 | ❌ 不做（ARCHITECTURE §2：渲染不承担位级义务） |
+
+**资产解决"是什么"，管线解决"看起来像不像"**——以下七项没有一项能靠资产白送，
+正是本文档的主体工程量：
+
+1. 材质两层语义：filter mode（None/Transparent/Blend/Additive/Modulate/AddAlpha）+ 双面 + alpha test 阈值
+2. 顶点光照与 per-material ambient/diffuse
+3. 队伍色：`ReplaceableTextures\TeamColor` 乘算（模型里只存 ID，颜色是运行时注入的）
+4. 地形：四角混合 + 悬崖立面模型（`TerrainArt\Cliff*`）+ 水面
+5. 相机：原版俯角/视距/无滚转（自由轨道相机第一眼就不像 War3）
+6. 战争迷雾两次着色：未探索全黑、已探索变暗——"像不像 War3"有一半在这一层
+7. 序列时间轴与过渡：动画插值在客户端，但**切换时机来自服务器**（§5）
+
 ## 3. 架构落位
 
 ```
@@ -82,7 +129,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | 编号 | 内容 | 文件面 | 验收 |
 |---|---|---|---|
 | **R0** | `w3assets` crate 骨架：版本识别 + chunk 目录走读 + 统计 | `crates/w3assets/**`、根 `Cargo.toml`(+1)、`w3cli/src/{cli,mdx}.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx scan` 对 testdata 安装目录 **743/743 个模型零失败**（全 v800，6 s）；fuzz 靶两件（变异 150 轮 + 截断 24 段）进 `w3fuzz`。**语料推翻一处假设**：版本号在 `VERS` chunk 载荷里、头只有 4 字节 magic——按"头里带版本"实现时 200 个真模型 198 个失败，正好被这道闸抓住 |
-| **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**` | 单模型固定正交相机出图；断言「非全黑 + 包围盒在框内 + 队伍色像素占比 > 0」；与 mdx-m3-viewer 参考图人工对齐 |
+| **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**` | 单模型固定正交相机出图；断言「非全黑 + 包围盒在框内 + 队伍色像素占比 > 0」；与 mdx-m3-viewer 参考图人工对齐。**前置已备**：`w3cli blp scan` 6 394 张全绿，贴图采样不会成为变量 |
 | **R2** | 骨骼与序列：节点层级 + `KGTR/KGRT/KGSC` 关键帧 + 序列时间轴（Stand 循环） | `w3assets/mdx/{nodes,keyframes,sequence}.rs` | 三个时刻（t=0/半程/循环点）的骨骼矩阵快照金标准；动画帧 PNG 序列可复现 |
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
 | **R4** | 地形 3D + 悬崖 + 装饰物 | `w3render/src/terrain/mesh.rs`、`w3assets` 无改动 | DotA 真图 3D 地形出图、相机可俯仰；悬崖立面不穿插 |
@@ -116,7 +163,8 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 
 - **无头优先**：R1/R2 的验收全部在 `cargo test -p w3assets`（零 GPU、零窗口）里跑；
   像素断言用现有软件光栅（`w3render::raster`）
-- **真语料**：`w3cli` e2e 走 `--game <安装目录>`，与 `art.rs` 共用 `open_cascade`
+- **真语料**：`w3cli` e2e 走 `--game <安装目录>`，与 `art.rs` 共用 `open_cascade`；
+  新增资产必修必跑 `mdx scan` / `blp scan`（零失败是硬门槛，不许用 `--limit` 敷衍最终验收）
 - **体量门禁**：`w3assets` 按 chunk 域拆文件（chunk / nodes / keyframes / geoset /
   material / sequence / particle / ribbon），**不进** `file_size_limit.rs` 豁免表
 - **CI 时间**：3D 特性继续藏在 `w3render` 的 `window` feature 后，headless 默认构建

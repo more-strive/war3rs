@@ -234,6 +234,44 @@ pub enum Command {
         #[command(subcommand)]
         cmd: MdxCmd,
     },
+    /// 贴图资产：BLP 结构走读与全量体检（轨道⑧——1:1 复刻的前置覆盖率检查）
+    Blp {
+        #[command(subcommand)]
+        cmd: BlpCmd,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum BlpCmd {
+    /// 单张贴图清单：存储变体 / 尺寸 / mip / alpha（可顺带解成 PNG）
+    Info {
+        /// 磁盘上的 .blp 文件；与 --game/--name 二选一
+        file: Option<PathBuf>,
+        /// 游戏安装目录（从 MPQ 级联里取贴图）
+        #[arg(long, requires = "name")]
+        game: Option<PathBuf>,
+        /// 归档内条目名（如 replaceabletextures\teamcolor\teamcolor00.blp）
+        #[arg(long, requires = "game")]
+        name: Option<String>,
+        /// 把 mip0 解成 PNG 写到这里
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+    },
+    /// 全量扫描：安装目录里所有 .blp 走一遍，报覆盖率与失败点
+    Scan {
+        /// 游戏安装目录（含 war3.mpq 等）
+        #[arg(long)]
+        game: PathBuf,
+        /// 条目名前缀（大小写不敏感；空串 = 全部）
+        #[arg(long, default_value = "")]
+        filter: String,
+        /// 最多处理多少张（0 = 不限）
+        #[arg(long, default_value_t = 0)]
+        limit: usize,
+        /// 只解结构不解像素（快，但查不出 JPEG 熵流问题）
+        #[arg(long)]
+        no_decode: bool,
+    },
 }
 
 #[derive(Subcommand)]
