@@ -57,6 +57,44 @@ pub(super) fn ground_quad(
     ]
 }
 
+/// 阴影贴花相对落点的抬升（世界单位）：与地面同高会 z-fight
+pub(super) const SHADOW_EPS: f32 = 0.6;
+
+/// 阴影贴花的四个角：贴着落点平铺一块全幅 UV 的 quad。
+///
+/// z 取落点 + [`SHADOW_EPS`]：影与地面同高会 z-fight，抬高一点让深度测试
+/// 稳定放行；坡上的树影会被上坡地形正确遮住远端（这正是想要的）
+pub(super) fn shadow_quad(center: [f32; 3], radius: f32) -> [Gv; 4] {
+    let (x, y, z) = (center[0], center[1], center[2] + SHADOW_EPS);
+    let r = radius.max(1.0);
+    [
+        Gv {
+            p: [x - r, y - r, z],
+            uv: [0.0, 1.0],
+            shade: 1.0,
+            a: 1.0,
+        },
+        Gv {
+            p: [x + r, y - r, z],
+            uv: [1.0, 1.0],
+            shade: 1.0,
+            a: 1.0,
+        },
+        Gv {
+            p: [x - r, y + r, z],
+            uv: [0.0, 0.0],
+            shade: 1.0,
+            a: 1.0,
+        },
+        Gv {
+            p: [x + r, y + r, z],
+            uv: [1.0, 0.0],
+            shade: 1.0,
+            a: 1.0,
+        },
+    ]
+}
+
 /// 一个地块的水面（无水返回 None）
 pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> Option<WaterQuad> {
     let cs = [

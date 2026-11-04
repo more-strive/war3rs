@@ -228,3 +228,77 @@ fn dota_overlay_layer_softens_type_boundaries() {
     assert_eq!(sc.overlay_tiles, sa.overlay_tiles);
     assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
 }
+
+/// R4.4 阴影贴花（真语料）：全图装饰物都要有影、开关差分、同参数逐位同。
+/// 这里用「空模型 + 显式半径」驱动影层——装载链的半径策略在 w3cli 侧
+/// （模型 XY 包围盒），本测试只锁渲染层的契约
+#[test]
+fn dota_shadow_layer_covers_the_forest() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let t = &map.terrain;
+    // 沿地图网格放 32×32 = 1024 个假树影，半径半格
+    let empty = w3assets::mdx::Mdx {
+        version: 800,
+        header_offset: 0,
+        chunks: Vec::new(),
+        sequences: Vec::new(),
+        textures: Vec::new(),
+        global_sequences: Vec::new(),
+        pivots: Vec::new(),
+        nodes: Vec::new(),
+        geosets: Vec::new(),
+        geoset_anims: Vec::new(),
+        materials: Vec::new(),
+        particles: Vec::new(),
+        ribbons: Vec::new(),
+        events: Vec::new(),
+        trailing: 0,
+    };
+    let mut rgba = Vec::with_capacity(64 * 64 * 4);
+    for y in 0..64 {
+        for x in 0..64 {
+            let d = (((x as f32 - 31.5).powi(2) + (y as f32 - 31.5).powi(2)).sqrt() / 44.0)
+                .clamp(0.0, 1.0);
+            rgba.extend_from_slice(&[0, 0, 0, ((1.0 - d) * 255.0) as u8]);
+        }
+    }
+    let blob = w3render::model::ModelTexture::new(64, 64, rgba);
+    let mut props = Vec::with_capacity(32 * 32);
+    for r in 0..32 {
+        for c in 0..32 {
+            props.push(w3render::terrain3d::Prop {
+                mdx: &empty,
+                textures: &[],
+                place: w3render::model::Placement {
+                    at: [
+                        t.offset_left + (c as f32 + 0.5) * 128.0 * 4.0,
+                        t.offset_bottom + (r as f32 + 0.5) * 128.0 * 4.0,
+                        0.0,
+                    ],
+                    ..Default::default()
+                },
+                time: None,
+                shadow: Some(50.0),
+            });
+        }
+    }
+
+    let mk = |shadow: Option<&w3render::model::ModelTexture>| {
+        let opts = w3render::terrain3d::Options {
+            width: 256,
+            height: 256,
+            ..w3render::terrain3d::Options::default()
+        };
+        w3render::terrain3d::render_scene(t, None, &props, shadow, &opts)
+    };
+    let (a, sa) = mk(Some(&blob));
+    assert_eq!(sa.shadow_quads, 1024, "{sa:?}");
+    let (b, sb) = mk(None);
+    assert_eq!(sb.shadow_quads, 0);
+    assert_ne!(a.rgba, b.rgba, "影层开关图完全相同");
+    let (c, _) = mk(Some(&blob));
+    assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
+}

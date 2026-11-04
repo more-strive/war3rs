@@ -24,6 +24,7 @@ pub(crate) fn run(
     doodads: bool,
     time_ms: f32,
     blend: bool,
+    shadows: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -77,6 +78,44 @@ pub(crate) fn run(
         (Some(arcs), Some(game), true) => props::load(&map, arcs, Some(game), 0)?,
         _ => props::PropSet::empty(),
     };
+    // 圆影贴图（R4.4）：war3 的 64×64「纯黑 + 径向 alpha」渐变斑。
+    // 装不上（残缺安装/关掉开关）= 不画影层，只降级不阻断
+    let shadow_tex = if shadows {
+        arcs.as_ref()
+            .and_then(|arcs| {
+                arcs.iter()
+                    .rev()
+                    .find_map(|a| a.read(r"Textures\Shadow.blp").ok())
+            })
+            .and_then(|raw| {
+                w3formats::blp::Blp::parse(&raw)
+                    .ok()
+                    .and_then(|b| b.decode(0).ok())
+            })
+            .map(|t| w3render::model::ModelTexture::new(t.width, t.height, t.rgba))
+    } else {
+        None
+    };
+    // 影半径：模型绑定姿势的 XY 包围盒半边长（同一模型只算一次；≈落地圆影）
+    let mut radii: Vec<Option<f32>> = Vec::with_capacity(props.arts.len());
+    for art in &props.arts {
+        let mut lo = [f32::INFINITY; 2];
+        let mut hi = [f32::NEG_INFINITY; 2];
+        for g in &art.mdx.geosets {
+            for v in &g.vertices {
+                lo[0] = lo[0].min(v[0]);
+                lo[1] = lo[1].min(v[1]);
+                hi[0] = hi[0].max(v[0]);
+                hi[1] = hi[1].max(v[1]);
+            }
+        }
+        let r = if lo[0] <= hi[0] {
+            Some(((hi[0] - lo[0]).max(hi[1] - lo[1]) * 0.5).max(4.0))
+        } else {
+            None
+        };
+        radii.push(r);
+    }
     let list: Vec<w3render::terrain3d::Prop> = props
         .instances
         .iter()
@@ -88,10 +127,12 @@ pub(crate) fn run(
             // 逐实例风摆相位：地图钟 + FNV 相位折进各自的 stand 序列，
             // 没有序列的模型维持绑定姿势（None）
             time: props.instance_time(i, time_ms),
+            shadow: radii.get(inst.art).copied().flatten(),
         })
         .collect();
 
-    let (img, stats) = w3render::terrain3d::render_scene(t, art.as_ref(), &list, &opts);
+    let (img, stats) =
+        w3render::terrain3d::render_scene(t, art.as_ref(), &list, shadow_tex.as_ref(), &opts);
 
     let out = out.unwrap_or_else(|| PathBuf::from(".w3cli-out/terrain3d.png"));
     write_png(&out, img.width, img.height, &img.rgba)?;
@@ -109,6 +150,9 @@ pub(crate) fn run(
         "三角面   : 地面 {} / 水面 {}（水格 {} 个）",
         stats.ground_triangles, stats.water_triangles, stats.water_tiles
     );
+    if stats.shadow_quads > 0 {
+        println!("阴影     : {} 块贴花", stats.shadow_quads);
+    }
     if stats.overlay_triangles > 0 {
         println!(
             "过渡层   : {} 地块 / {} 三角形（类型边界软混合）",

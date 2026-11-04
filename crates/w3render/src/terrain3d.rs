@@ -60,8 +60,8 @@ mod tests;
 
 // 几何都在 `geom` 里；这里只留出图流程
 use geom::{
-    blight_mix, blight_texture, corner_overlays, deepest_water, ground_quad, height_range, solid,
-    tile_blight, tile_key, variation, water_quad,
+    blight_mix, blight_texture, corner_overlays, deepest_water, ground_quad, height_range,
+    shadow_quad, solid, tile_blight, tile_key, variation, water_quad,
 };
 
 /// 水面默认不透明度：能看穿到河床，又不至于让水在俯视角下消失
@@ -110,6 +110,8 @@ pub struct Stats {
     pub water_triangles: usize,
     /// 铺上真地形贴图的地块数
     pub textured_tiles: usize,
+    /// 画上去的阴影贴花数（R4.4）
+    pub shadow_quads: usize,
     /// 发出过渡层（R4.3）的地块数
     pub overlay_tiles: usize,
     /// 过渡层三角形数（每层每地块 2 个）
@@ -141,6 +143,9 @@ pub struct Prop<'a> {
     /// (地图钟 + 逐实例相位) mod 时长」给出——树的风摆就来自它；模型没有
     /// 序列时 `None`（绑定姿势）
     pub time: Option<f32>,
+    /// 阴影贴花半径（世界单位，落地圆影的半边长）。`None` = 这个摆放不投影。
+    /// 半径策略（模型 XY 包围盒）在调用方——渲染层只管画
+    pub shadow: Option<f32>,
 }
 
 impl Stats {
@@ -152,14 +157,17 @@ impl Stats {
 
 /// 只画地形（没有装饰物）
 pub fn render(terrain: &Terrain, art: Option<&TileArt>, opts: &Options) -> (Raster, Stats) {
-    render_scene(terrain, art, &[], opts)
+    render_scene(terrain, art, &[], None, opts)
 }
 
-/// 画地形 + 装饰物。装饰物按给定的摆放矩阵逐个画进同一块画布
+/// 画地形 + 装饰物 + 阴影贴花。`shadow` 是圆影贴图（`Textures\Shadow.blp`
+/// 那种「纯黑 + 径向 alpha」的 64×64 渐变斑），`None` = 不画影层。
+/// 装饰物按给定的摆放矩阵逐个画进同一块画布
 pub fn render_scene(
     terrain: &Terrain,
     art: Option<&TileArt>,
     props: &[Prop<'_>],
+    shadow: Option<&ModelTexture>,
     opts: &Options,
 ) -> (Raster, Stats) {
     let mut stats = Stats::default();
@@ -268,6 +276,18 @@ pub fn render_scene(
     }
     for batch in water.values() {
         batch.draw(&mut target, &view, frame, Blend::Alpha, WATER_ALPHA);
+    }
+
+    // R4.4 阴影贴花：水面之后、模型之前——影贴地/贴水，树干把它盖住。
+    // 所有影共用一张贴图一批画完（alpha 混合不写深度，彼此无需排序）
+    if let Some(tex) = shadow {
+        let mut batch = Batch::new(ModelTexture::new(tex.width, tex.height, tex.rgba.clone()));
+        for prop in props {
+            let Some(r) = prop.shadow else { continue };
+            batch.quad(shadow_quad(prop.place.at, r * prop.place.scale));
+            stats.shadow_quads += 1;
+        }
+        batch.draw(&mut target, &view, frame, Blend::Alpha, 1.0);
     }
 
     // 装饰物最后画：z-buffer 会把它们和地形、水面对上，不需要额外的分层

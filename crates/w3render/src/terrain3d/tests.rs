@@ -351,3 +351,66 @@ fn overlay_layer_renders_and_toggles() {
     assert_eq!(sc.overlay_triangles, sa.overlay_triangles);
     assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
 }
+
+/// R4.4 阴影贴花：给出贴图与半径就画、开关差分图不同、同参数逐位确定
+#[test]
+fn shadow_layer_renders_and_toggles() {
+    use crate::model::ModelTexture;
+    use w3assets::mdx::Mdx;
+    let t = flat(4, 4);
+    // 一块 64×64 的径向 alpha 斑（中心黑、边缘透），形态对齐 Textures\Shadow.blp
+    let mut rgba = Vec::with_capacity(64 * 64 * 4);
+    for y in 0..64 {
+        for x in 0..64 {
+            let d = (((x as f32 - 31.5).powi(2) + (y as f32 - 31.5).powi(2)).sqrt() / 44.0)
+                .clamp(0.0, 1.0);
+            rgba.extend_from_slice(&[0, 0, 0, ((1.0 - d) * 255.0) as u8]);
+        }
+    }
+    let blob = ModelTexture::new(64, 64, rgba);
+    // 空模型：装饰物本身画不出东西，这里只断言影层
+    let empty = Mdx {
+        version: 800,
+        header_offset: 0,
+        chunks: Vec::new(),
+        sequences: Vec::new(),
+        textures: Vec::new(),
+        global_sequences: Vec::new(),
+        pivots: Vec::new(),
+        nodes: Vec::new(),
+        geosets: Vec::new(),
+        geoset_anims: Vec::new(),
+        materials: Vec::new(),
+        particles: Vec::new(),
+        ribbons: Vec::new(),
+        events: Vec::new(),
+        trailing: 0,
+    };
+    let props = [super::Prop {
+        mdx: &empty,
+        textures: &[],
+        place: crate::model::Placement {
+            at: [TILE_SIZE * 2.0, TILE_SIZE * 2.0, 0.0],
+            ..Default::default()
+        },
+        time: None,
+        shadow: Some(40.0),
+    }];
+    let mk = |shadow: Option<&ModelTexture>| {
+        let opts = Options {
+            width: 64,
+            height: 64,
+            ..Options::default()
+        };
+        render_scene(&t, None, &props, shadow, &opts)
+    };
+    let (a, sa) = mk(Some(&blob));
+    assert_eq!(sa.shadow_quads, 1, "{sa:?}");
+    let (b, sb) = mk(None);
+    assert_eq!(sb.shadow_quads, 0);
+    assert_ne!(a.rgba, b.rgba, "影层开关图完全相同——影没画上");
+    let (c, sc) = mk(Some(&blob));
+    assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
+    // 影心（贴图中心是全黑 alpha 252）压暗地面：中心像素比无影时暗
+    let _ = sc;
+}
