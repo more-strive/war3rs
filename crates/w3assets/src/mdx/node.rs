@@ -104,6 +104,66 @@ pub mod flags {
         BILLBOARDED | BILLBOARDED_LOCK_X | BILLBOARDED_LOCK_Y | BILLBOARDED_LOCK_Z;
 }
 
+/// 通用节点部：所有"带骨骼轨道的对象 chunk"（PRE2/RIBB/EVTS…）共用的头。
+///
+/// 与 BONE/HELP 的差异在**外层还有一条记录 size**：`[u32 外层][u32 节点部 size]
+/// [name][oid][pid][flags][KGTR/KGRT/KGSC…]`，静态字段与发射器轨道夹在
+/// 节点部之后、外层之内（hexdump 定案，2026-11-04；见 `particle.rs` 模块注释）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct NodeBase {
+    pub name: String,
+    pub object_id: i32,
+    pub parent_id: i32,
+    pub flags: u32,
+    pub translation: Track<[f32; 3]>,
+    pub rotation: Track<[f32; 4]>,
+    pub scaling: Track<[f32; 3]>,
+}
+
+/// 从"节点部 size"处读起，停在节点轨道结束处（后续是调用方自己的静态块）
+pub fn read_node_part(r: &mut Reader<'_>) -> Result<NodeBase> {
+    let node_size = r.u32()? as usize;
+    if node_size < HEAD_LEN || node_size - 4 > r.remaining() {
+        return Err(FormatError::Invalid(format!(
+            "节点部 size {node_size} 越界（剩余 {}）",
+            r.remaining()
+        )));
+    }
+    let body = r.take(node_size - 4)?;
+    let mut br = Reader::new(body);
+    let name = fixed_string(br.take(NAME_LEN)?);
+    let object_id = br.i32()?;
+    let parent_id = br.i32()?;
+    let flags = br.u32()?;
+
+    let mut base = NodeBase {
+        name,
+        object_id,
+        parent_id,
+        flags,
+        translation: Track::default(),
+        rotation: Track::default(),
+        scaling: Track::default(),
+    };
+    while br.remaining() > 0 {
+        if br.remaining() < TRACK_HEAD {
+            return Err(FormatError::Invalid(format!(
+                "节点 {} 轨道头只剩 {} 字节",
+                base.name,
+                br.remaining()
+            )));
+        }
+        let head = track::read_head(&mut br)?;
+        match &head.tag {
+            b"KGTR" => base.translation = track::vec3(&mut br, &head)?,
+            b"KGRT" => base.rotation = track::quat(&mut br, &head)?,
+            b"KGSC" => base.scaling = track::vec3(&mut br, &head)?,
+            _ => return Err(track::unknown(&head, &format!("节点 {}", base.name))),
+        }
+    }
+    Ok(base)
+}
+
 /// 解一块 `BONE` / `HELP` 载荷
 pub fn parse(payload: &[u8], kind: NodeKind) -> Result<Vec<Node>> {
     let mut r = Reader::new(payload);

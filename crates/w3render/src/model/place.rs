@@ -223,7 +223,7 @@ pub fn draw(
                 let two_sided = layer.shading_flags & layer_flags::TWO_SIDED != 0
                     || mat.flags & mat_flags::TWO_SIDED != 0;
                 let screen_v = screen_vertices(g, vp, vn, screen, shade);
-                for tri_idx in g.faces.chunks_exact(3) {
+                for tri_idx in g.faces.as_chunks::<3>().0 {
                     let (a, b, c) = (
                         tri_idx[0] as usize,
                         tri_idx[1] as usize,

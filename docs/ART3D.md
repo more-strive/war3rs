@@ -136,7 +136,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
 | **R4** | 地形 3D：w3e 高度场 → 三角面 + 真地表贴图（变体块 UV）+ 独立水面层 | `w3render/src/terrain3d.rs`、`w3render/src/terrain_art.rs`(+2)、`w3cli/src/terrain3d.rs`、`w3render/src/model.rs`(`View` 提 crate 内可见) | ✅ **已落（2026-11-04）**：`w3cli map render3d` 出斜视 PNG；DotA 128×128 全部 **16 384** 地块铺上真贴图、**32 768** 个地面三角形；水系占比与俯视烘焙差 **1.8 个百分点**（正俯视逐格同框对比）；端到端四象限断言锁死 UV 方向。**悬崖不做**：DotA 实测全图高差 17.4、相邻 tilepoint 最大落差 9，一处陡壁都没有——见下方 R4 实测 |
 | **R4.1** | 装饰物进场：`war3map.doo` → rawcode → SLK `file` 列 → 变体 `.mdx` → 世界摆放（位置/朝向/缩放）+ 与地形共用 z-buffer | `w3render/src/model/place.rs`、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/props.rs`、`w3cli/src/art.rs`(`decode_model_textures`) | ✅ **已落（2026-11-04）**：DotA **5198** 条装饰物画上 **5192** 个、模型 **111** 种、缺模型 **0** 种、装饰物三角形 **275 555**；文件名两档候选 **4932/4932** 全中。真语料断言：5198 条全解 + 落地平均偏差 **<2.0** 世界单位。`--no-doodads` 可对照，R4 的 3 条断言零改动全绿 |
-| **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon}.rs`、`w3render/src/model/fx.rs` | 攻击命中特效由服务器事件触发（不是客户端自播） |
+| **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon,event}.rs`、`w3render/src/model/fx.rs` | ✅ **已落（2026-11-04）**：全量 **3286/3286** 解析零失败（PRE2 1145 模型/3790 发射器、RIBB 153/381、EVTS 973/4183）；`mdx render` 粒子/飘带上画（`--no-fx` 对照）；「何时播」由帧时刻/事件表外给——fx 只答「时刻 t 长什么样」，服务器事件链归 R3 的 §5 契约 |
 | **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
 
 **R0–R2 完全不依赖主线**，今天就能开工；R3 起需要 §5 的契约落定。
@@ -288,6 +288,30 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    装饰物整批画在两者之后，靠深度测试与地形对齐。省掉 5 千个模型的两两排序；
    代价是**树与树之间的半透明叶子不排序**（谁先谁后看 `doo` 里的顺序），在叶子
    这种碎块上肉眼看不出来，等做阴影/雾时再一起处理。
+
+**R5 实测结论（2026-11-04）**——特效三件的字节布局把「自描述」玩出了三种花样：
+
+1. **PRE2/RIBB 是双层 size**：`[外层 size（整条记录）][节点部 size][name 80][oid][pid]
+   [flags][KGTR/KGRT/KGSC…][静态块][KP2*/KR* 轨道]`。按 BONE/HELP 的「单层 size」
+   实现会把节点部 size 的字节当 name 读，得到满屏乱码——首版探针 3286 个模型
+   PRE2 全数校验失败就是它。EVTS 则**没有外层 size**，记录边界由 `[KEVT][count]`
+   自己推。同一份格式里三种走读形态并存（BONE 尾 8 B / PRE2 双层 / EVTS 内容），
+   「惯例」每次都不成立于外推。
+2. **RIBB 静态块 52 B，不是 mdx-m3-viewer `getByteLength` 写的 56**：按 56 实现会把
+   首条 KR 轨道 tag 淹进静态块（153 个飘带模型全数校验失败）；viewer 自己的
+   `writeMdx` 字段清单求和也是 52——它的长度函数是笔误，语料 + 字段清单双向钉死。
+3. **发射器位置基准是 pivot，不是原点**：节点局部式 `T(pivot)·T(trans)·R·S·T(-pivot)`
+   只在 pivot 点抵消；发射点 = 世界矩阵 × pivot。乘原点的话 KGRT 会把 `-pivot`
+   （可达千单位）甩出模型宇宙——RainOfFire 坠星拖尾首版飞到 (310,885) 就是它。
+4. **PRE2 没有粒子尺寸字段**（171 B 被字段清单填满）：quad 尺寸 = 基准常量 ×
+   `segment_scaling`（语料值可达 ~19，坠星火花确实巨大）。基准值 16 是假设档，
+   真机截图对照后校准。
+5. **EVTS 名字是事件类型标记**：`SND` 前缀 = 声音（语料主流），`FPT` = 脚印。
+   「特效何时播」由 KP2V 可见窗（Dont 阶跃，出窗即隐）或事件表决定——fx 模块
+   的 API 形状就按「时刻外给」设计，客户端不自播（§5 纪律的落点）。
+6. 父归普查：发射器的 parent 只指向 BONE|HELP、同类或根（8354 个对象零例外），
+   未解析对象（LITE/ATCH/PREM）不需要世界矩阵——按 object_id 反查即可，不用
+   推 id 空间理论。
 
 **剩下的缺口（如实记，别当已完成）**：地形贴图的**过渡**仍是硬切（引擎用
 12/3/6 点钟旋转的预烘混合贴图，我们按地块硬拼，接缝比原版明显）；没有雾、没有

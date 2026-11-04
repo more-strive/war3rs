@@ -87,6 +87,8 @@ pub(crate) fn scan(
     let (mut ok, mut with_seqs, mut with_texs, mut with_trailing) =
         (0usize, 0usize, 0usize, 0usize);
     let (mut with_geoa, mut with_layer_tracks) = (0usize, 0usize);
+    let (mut with_pre2, mut with_ribb, mut with_evts) = (0usize, 0usize, 0usize);
+    let (mut pre2_count, mut ribb_count, mut evts_count) = (0usize, 0usize, 0usize);
 
     for name in names.iter().take(total) {
         let Some(data) = read_from_cascade(&arcs, name) else {
@@ -109,6 +111,18 @@ pub(crate) fn scan(
                 if !mdx.geoset_anims.is_empty() {
                     with_geoa += 1;
                 }
+                if !mdx.particles.is_empty() {
+                    with_pre2 += 1;
+                    pre2_count += mdx.particles.len();
+                }
+                if !mdx.ribbons.is_empty() {
+                    with_ribb += 1;
+                    ribb_count += mdx.ribbons.len();
+                }
+                if !mdx.events.is_empty() {
+                    with_evts += 1;
+                    evts_count += mdx.events.len();
+                }
                 if mdx.materials.iter().any(|m| {
                     m.layers
                         .iter()
@@ -129,6 +143,9 @@ pub(crate) fn scan(
         failures.len()
     );
     println!("  带 GEOA {with_geoa}，带材质层动画 {with_layer_tracks}");
+    println!(
+        "  带 PRE2 {with_pre2}（发射器 {pre2_count}），带 RIBB {with_ribb}（飘带 {ribb_count}），带 EVTS {with_evts}（事件 {evts_count}）"
+    );
     let version_line: Vec<String> = versions.iter().map(|(v, n)| format!("{v}×{n}")).collect();
     println!(
         "  版本分布：{}",
@@ -318,6 +335,52 @@ fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {
         }
     }
 
+    if !mdx.particles.is_empty() || !mdx.ribbons.is_empty() || !mdx.events.is_empty() {
+        println!(
+            "  特效：粒子 {}，飘带 {}，事件对象 {}",
+            mdx.particles.len(),
+            mdx.ribbons.len(),
+            mdx.events.len()
+        );
+        for e in mdx.particles.iter().take(6) {
+            let span = |t: &w3assets::mdx::Track<f32>, unit: &str| {
+                t.keys
+                    .first()
+                    .map(|k| format!("{}{unit}", k.value))
+                    .unwrap_or_default()
+            };
+            println!(
+                "    粒子 {:<22} 父 {:<4} {} 贴图 #{} 速度{} 发射{}/s 寿命{:.2}s",
+                e.base.name,
+                e.base.parent_id,
+                e.blend.label(),
+                e.texture_id,
+                span(&e.speed_track, ""),
+                e.emission_rate,
+                e.life_span
+            );
+        }
+        for r in mdx.ribbons.iter().take(4) {
+            println!(
+                "    飘带 {:<22} 父 {:<4} 材质 #{} 发射{}/s 寿命{:.2}s",
+                r.base.name, r.base.parent_id, r.material_id, r.emission_rate, r.life_span
+            );
+        }
+        for e in mdx.events.iter().take(4) {
+            let frames: Vec<String> = e.frames.iter().map(|f| format!("{f}ms")).collect();
+            println!(
+                "    事件 {:<22} 父 {:<4} 触发 {}",
+                e.base.name,
+                e.base.parent_id,
+                if frames.is_empty() {
+                    "—".to_string()
+                } else {
+                    frames.join(",")
+                }
+            );
+        }
+    }
+
     if !mdx.nodes.is_empty() {
         let bones = mdx
             .nodes
@@ -408,6 +471,7 @@ pub(crate) fn render(
     double_sided: bool,
     only_geoset: Option<usize>,
     billboard: bool,
+    fx: bool,
     sequence: Option<&str>,
     time: f32,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -502,6 +566,7 @@ pub(crate) fn render(
         only_geoset,
         frame,
         billboard,
+        fx,
         ..Default::default()
     };
     let (img, stats) = w3render::model::render_static(&mdx, &textures, &opts);
@@ -527,6 +592,12 @@ pub(crate) fn render(
         println!(
             "  billboard 节点 {} 个（面片已转向镜头）",
             stats.billboarded_nodes
+        );
+    }
+    if stats.fx_particles > 0 || stats.fx_ribbons > 0 {
+        println!(
+            "  特效：粒子 {} 面，飘带 {} 段（跳过发射器 {} 个）",
+            stats.fx_particles, stats.fx_ribbons, stats.fx_emitters_skipped
         );
     }
     if stats.layers_without_texture > 0 {

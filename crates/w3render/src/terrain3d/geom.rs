@@ -171,7 +171,7 @@ pub(super) fn blight_mix(c: Rgba) -> Rgba {
 /// 整页贴图逐像素荒芜调色（只在真有一块荒芜地块时才复制一次页）
 pub(super) fn blight_texture(px: &[u8], w: u32, h: u32) -> ModelTexture {
     let mut out = px.to_vec();
-    for c in out.chunks_exact_mut(4) {
+    for c in out.as_chunks_mut::<4>().0 {
         let shaded = blight_mix(Rgba::rgba(c[0], c[1], c[2], c[3]));
         c[0] = shaded.r;
         c[1] = shaded.g;

@@ -161,7 +161,7 @@ pub(super) fn facing_of(mdx: &Mdx, node_ix: usize) -> [f32; 3] {
             if ixs.len() != 1 || ixs[0] != node_ix as u32 {
                 continue;
             }
-            for f in g.faces.chunks_exact(3) {
+            for f in g.faces.as_chunks::<3>().0 {
                 let (ia, ib, ic) = (f[0] as usize, f[1] as usize, f[2] as usize);
                 let (Some(a), Some(b), Some(c)) =
                     (g.vertices.get(ia), g.vertices.get(ib), g.vertices.get(ic))

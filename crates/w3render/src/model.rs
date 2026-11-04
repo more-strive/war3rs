@@ -17,6 +17,7 @@
 //! 整块的 alpha/染色是乘法调制，不透明层在被淡出时改走混合路径——否则 alpha
 //! 测试会把它当成"边缘"整块丢掉。
 
+mod fx;
 pub(crate) mod place;
 mod pose;
 mod tri;
@@ -113,6 +114,8 @@ pub struct Options {
     pub frame: Option<f32>,
     /// 让 billboard 面片转向镜头（关掉是排查/对照用）
     pub billboard: bool,
+    /// 画特效（R5：粒子/飘带；`--no-fx` 对照用）
+    pub fx: bool,
 }
 
 impl Default for Options {
@@ -128,6 +131,7 @@ impl Default for Options {
             only_geoset: None,
             frame: None,
             billboard: true,
+            fx: true,
         }
     }
 }
@@ -144,6 +148,12 @@ pub struct Stats {
     pub geosets_hidden: usize,
     /// 转向镜头的 billboard 节点数（0 = 这个模型没有面片，或没开）
     pub billboarded_nodes: usize,
+    /// 画上去的粒子面片数（R5）
+    pub fx_particles: usize,
+    /// 画上去的飘带段数（R5）
+    pub fx_ribbons: usize,
+    /// 采样期跳过的发射器数（不可见/零发射率/squirt/纯尾）
+    pub fx_emitters_skipped: usize,
     /// 包围盒投影到屏幕后的像素范围（左上右下）
     pub bounds: Option<(u32, u32, u32, u32)>,
 }
@@ -219,8 +229,22 @@ pub fn render_static(
         }
         vs.push(pts);
     }
+    // 1.5) R5 特效采样：纯函数先行——纯特效模型（无网格）的取景也要用粒子位置；
+    //       有网格的模型取景仍以网格为准（特效溢出画面与原版观感一致）
+    let fx_data = opts
+        .fx
+        .then(|| fx::sample(mdx, pose.as_ref(), opts.frame.unwrap_or(0.0), &view));
     if lo[0] > hi[0] {
-        return (Raster::new(opts.width, opts.height, opts.background), stats);
+        if let Some(f) = &fx_data {
+            let (flo, fhi) = f.bounds;
+            if flo[0] <= fhi[0] {
+                lo = flo;
+                hi = fhi;
+            }
+        }
+        if lo[0] > hi[0] {
+            return (Raster::new(opts.width, opts.height, opts.background), stats);
+        }
     }
 
     // 2) 取景：等比缩放 + 居中，留 8% 边距
@@ -281,7 +305,7 @@ pub fn render_static(
 
                 let normals = skinned[gi].as_ref().map_or(&g.normals, |s| &s.normals);
                 let screen = screen_vertices(g, vertices, normals, scale, ox, oy, opts.shade);
-                for tri_idx in g.faces.chunks_exact(3) {
+                for tri_idx in g.faces.as_chunks::<3>().0 {
                     let a = tri_idx[0] as usize;
                     let b = tri_idx[1] as usize;
                     let c = tri_idx[2] as usize;
@@ -303,6 +327,15 @@ pub fn render_static(
                 stats.geosets_drawn += 1;
             }
         }
+    }
+
+    // 3.5) R5 特效绘制：网格两趟之后，混合路径、不写深度（发光不挡几何）
+    if let Some(f) = &fx_data {
+        let mut fs = fx::FxStats::default();
+        fx::draw(f, mdx, textures, &view, scale, ox, oy, &mut target, &mut fs);
+        stats.fx_particles = fs.particles;
+        stats.fx_ribbons = fs.ribbons;
+        stats.fx_emitters_skipped = f.stats.skipped;
     }
 
     // 4) 统计模型在画面里的实际占位（验收断言"包围盒在框内"）

@@ -11,27 +11,33 @@
 //!
 //! 本模块在 R0 做**目录级走读**与定长记录：SEQS（动画序列）、TEXS（贴图表）、
 //! GLBS（全局序列时长）、PIVT（轴心点）；R1 接上 GEOS（网格）与 MTLS（材质层）；
-//! R2 接上 BONE/HELP（节点层级与关键帧轨道，见 [`node`]）。
-//! 粒子/飘带归 R5（见 `docs/ART3D.md` §4）。
+//! R2 接上 BONE/HELP（节点层级与关键帧轨道，见 [`node`]）；
+//! R5 接上 PRE2/RIBB/EVTS（粒子/飘带/事件对象，见 [`particle`]/[`ribbon`]/[`event`]）。
 //!
 //! 容错口径（实测自真语料）：个别导出器在 `MDLX` 前塞 4 字节垃圾，引擎自己也
 //! 容错，这里只容忍这一种前置偏移；chunk 目录走完后剩余的不足 8 字节尾巴
 //! **记档不判死**（`trailing`），因为它不影响任何已解出的结构。
 
 pub mod chunks;
+pub mod event;
 pub mod geoset;
 pub mod geoset_anim;
 pub mod material;
 pub mod node;
+pub mod particle;
+pub mod ribbon;
 pub mod sequences;
 pub mod textures;
 pub mod track;
 
 pub use chunks::{Chunk, Tag};
+pub use event::EventObject;
 pub use geoset::Geoset;
 pub use geoset_anim::GeosetAnim;
 pub use material::{FilterMode, Layer, Material};
-pub use node::{Node, NodeKind};
+pub use node::{Node, NodeBase, NodeKind};
+pub use particle::{ParticleBlend, ParticleEmitter};
+pub use ribbon::RibbonEmitter;
 pub use sequences::Sequence;
 pub use textures::Texture;
 pub use track::Track;
@@ -68,6 +74,12 @@ pub struct Mdx {
     pub geoset_anims: Vec<GeosetAnim>,
     /// MTLS：材质与材质层
     pub materials: Vec<Material>,
+    /// PRE2：粒子发射器（R5）
+    pub particles: Vec<ParticleEmitter>,
+    /// RIBB：飘带发射器（R5）
+    pub ribbons: Vec<RibbonEmitter>,
+    /// EVTS：事件对象（R5）——特效/音效的触发时刻表
+    pub events: Vec<EventObject>,
     /// chunk 目录走完后剩下的字节数（正常 0；非 0 只记档）
     pub trailing: usize,
 }
@@ -89,6 +101,9 @@ impl Mdx {
         let mut geos_payload = None;
         let mut mtls_payload = None;
         let mut geoset_anims = Vec::new();
+        let mut particles = Vec::new();
+        let mut ribbons = Vec::new();
+        let mut events = Vec::new();
 
         while r.remaining() >= CHUNK_HEAD_LEN {
             let tag = Tag(r.fourcc()?);
@@ -118,6 +133,10 @@ impl Mdx {
                 b"MTLS" => mtls_payload = Some(payload),
                 // GEOA 与版本无关（结构在 800/900/1000 里一致），直接解
                 b"GEOA" => geoset_anims = geoset_anim::parse(payload)?,
+                // R5：特效三件（走读形态各异，见各自模块注释）
+                b"PRE2" => particles = particle::parse(payload)?,
+                b"RIBB" => ribbons = ribbon::parse(payload)?,
+                b"EVTS" => events = event::parse(payload)?,
                 // 其余 chunk 只进目录：R1/R2 按需接管
                 _ => {}
             }
@@ -142,6 +161,9 @@ impl Mdx {
                 Some(p) => material::parse(p)?,
                 None => Vec::new(),
             },
+            particles,
+            ribbons,
+            events,
             trailing: r.remaining(),
         })
     }

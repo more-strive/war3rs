@@ -30,6 +30,9 @@ fn node(name: &str, parent: i32, tracks: bool) -> Node {
 
 fn model(nodes: Vec<Node>, pivots: Vec<[f32; 3]>) -> Mdx {
     Mdx {
+        particles: Vec::new(),
+        ribbons: Vec::new(),
+        events: Vec::new(),
         version: 800,
         header_offset: 0,
         chunks: Vec::new(),

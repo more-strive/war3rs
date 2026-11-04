@@ -71,7 +71,13 @@ fn models_render_from_real_install() {
         let (img, stats) = render_static(&mdx, &textures, &opts);
         assert!(stats.triangles_drawn > 0, "{name} 一个三角形都没画");
         let bg = opts.background.to_array();
-        let painted = img.rgba.chunks_exact(4).filter(|p| *p != bg).count();
+        let painted = img
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| **p != bg)
+            .count();
         // 阈值放得很低是刻意的：有些模型（如 SammyCube）自带一张巨大的天气/云面片，
         // 取景被它撑开，本体在 128 px 画布上只剩几十像素——那是模型自带的怪东西，
         // 不是渲染错。这里只守"不是全空"。

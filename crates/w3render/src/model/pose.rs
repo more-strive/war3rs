@@ -97,6 +97,20 @@ pub(super) fn transform_point(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
     ]
 }
 
+/// 组装一个对象（骨骼/发射器）的局部矩阵：`T(pivot)·T(trans)·R·S·T(-pivot)`。
+///
+/// R5 特效层复用同一条式子——发射器挂点与骨骼共用「绕轴心变换」的语义，
+/// 分开写两份迟早漂移。
+pub(super) fn node_local(pivot: [f32; 3], t: [f32; 3], r: [f32; 4], s: [f32; 3]) -> Mat4 {
+    mul(
+        &mul(
+            &mul(&translate(pivot), &translate(t)),
+            &mul(&rotate(r), &scale(s)),
+        ),
+        &translate([-pivot[0], -pivot[1], -pivot[2]]),
+    )
+}
+
 /// 只用旋转部分变换方向（法线不该被平移影响）
 pub(super) fn transform_dir(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
     [

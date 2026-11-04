@@ -37,6 +37,9 @@ fn quad() -> Geoset {
 
 fn mdx_with(g: Geoset, filter: FilterMode, two_sided: bool) -> Mdx {
     Mdx {
+        particles: Vec::new(),
+        ribbons: Vec::new(),
+        events: Vec::new(),
         version: 800,
         header_offset: 0,
         chunks: Vec::new(),
@@ -404,7 +407,12 @@ fn placement_off_screen_is_skipped() {
     assert_eq!(stats.triangles_drawn, 0);
     assert_eq!(stats.geosets_drawn, 0);
     // 画布一个像素都没动
-    assert!(target.rgba.chunks_exact(4).all(|p| p == [0, 0, 0, 255]));
+    assert!(target
+        .rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .all(|p| *p == [0, 0, 0, 255]));
 }
 
 /// 绕 Z 转 180° 的模型，正面朝向要翻过来——不平移、不缩放，只转
@@ -439,8 +447,10 @@ fn placement_yaw_flips_facing() {
         );
         target
             .rgba
-            .chunks_exact(4)
-            .filter(|p| *p != [0, 0, 0, 255])
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| **p != [0, 0, 0, 255])
             .count()
     };
     // 单面四边形：正面画得出，转 180° 后背面剔除，一个像素都不该落笔
