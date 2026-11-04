@@ -43,7 +43,8 @@ fn mdx_with(g: Geoset, filter: FilterMode, two_sided: bool) -> Mdx {
         sequences: Vec::new(),
         textures: Vec::new(),
         global_sequences: Vec::new(),
-        pivot_count: 0,
+        pivots: Vec::new(),
+        nodes: Vec::new(),
         geosets: vec![g],
         materials: vec![Material {
             priority_plane: 0,

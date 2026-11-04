@@ -87,7 +87,7 @@ fn parses_header_chunks_and_fixed_records() {
     assert_eq!(m.textures[1].replaceable_label(), Some("队伍颜色"));
 
     assert_eq!(m.global_sequences, vec![0, 0]);
-    assert_eq!(m.pivot_count, 3);
+    assert_eq!(m.pivots.len(), 3);
 }
 
 /// 版本号来自 VERS 载荷——头里没有版本字段（真语料实证）

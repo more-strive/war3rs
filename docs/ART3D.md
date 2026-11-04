@@ -130,7 +130,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 |---|---|---|---|
 | **R0** | `w3assets` crate 骨架：版本识别 + chunk 目录走读 + 统计 | `crates/w3assets/**`、根 `Cargo.toml`(+1)、`w3cli/src/{cli,mdx}.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx scan` 对 testdata 安装目录 **743/743 个模型零失败**（全 v800，6 s）；fuzz 靶两件（变异 150 轮 + 截断 24 段）进 `w3fuzz`。**语料推翻一处假设**：版本号在 `VERS` chunk 载荷里、头只有 4 字节 magic——按"头里带版本"实现时 200 个真模型 198 个失败，正好被这道闸抓住 |
 | **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx render` 出 PNG；全量 3 286 个模型解析零失败（GEOS+MTLS 全部吃下）；`w3render` 40 个真模型出图断言（三角形>0、画面非空、包围盒在框内）全绿。**语料又抓出四处格式陷阱**，见下方 R1 实测 |
-| **R2** | 骨骼与序列：节点层级 + `KGTR/KGRT/KGSC` 关键帧 + 序列时间轴（Stand 循环） | `w3assets/mdx/{nodes,keyframes,sequence}.rs` | 三个时刻（t=0/半程/循环点）的骨骼矩阵快照金标准；动画帧 PNG 序列可复现 |
+| **R2** | 骨骼与序列：节点层级 + `KGTR/KGRT/KGSC` 关键帧 + 序列时间轴（Stand 循环） | `w3assets/src/mdx/node.rs`、`w3render/src/model/pose.rs`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx render --sequence <名> --time <0..1>` 出动画帧；全量 **3 286/3 286** 模型含骨骼解析零失败（15 s）；`w3render` 真语料断言「骨骼位移在模型尺度内 + 同帧两次采样逐位相同」。**语料抓出两条致命口径**，见下方 R2 实测 |
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
 | **R4** | 地形 3D + 悬崖 + 装饰物 | `w3render/src/terrain/mesh.rs`、`w3assets` 无改动 | DotA 真图 3D 地形出图、相机可俯仰；悬崖立面不穿插 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon}.rs`、`w3render/src/model/fx.rs` | 攻击命中特效由服务器事件触发（不是客户端自播） |
@@ -160,6 +160,28 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 另外一条渲染侧的经验：**没有可解析贴图的材质层必须整层跳过**，不能画白。
 战3 里这类层通常是队伍辉光或运行时注入的可替换贴图，画白会把整个模型糊掉
 （大法师的 163×149 辉光面片就是活例）。
+
+**R2 实测结论（2026-11-04）**——两条都会让模型"炸成几根针"，且都不会报错：
+
+1. **节点是自描述的**：`[u32 size][name 80][objectId][parentId][flags][tracks…]`，
+   `size` 含自身、覆盖到轨道结束；`BONE` 在这之后**还有** `geosetId` /
+   `geosetAnimationId` 两个 `i32`（**不计入 size**），`HELP` 没有。按"不含尾 8 字节"
+   实现时第一个骨骼之后就错位。
+2. **轨道头固定 16 字节**：`tag` + `count` + `interpolationType` + `globalSeqId`。
+   `interpolationType` **v800 就有**，不是 v900 才加的——按"只有 v900 才有"实现会
+   每条轨道错开 4 字节。
+3. **Hermite 的 inTan/outTan 是归一化系数，不乘帧间隔**。按"每秒导数"实现再乘
+   毫秒 dt（≈200）会把位移放大两个数量级：大法师的骨骼飞到 `(432, 0, 1306)`，
+   出图只剩几根针。这条**只能靠"骨骼位移是否在模型尺度内"这种量纲断言抓住**，
+   肉眼看 PNG 很难立刻判断"多大算大"。
+4. **`matrix index` 是 `BONE` 数组下标**（不含 `HELP`）。Footman 的索引值域
+   0..24 正好等于它的 25 个骨骼，而节点表里 25..39 是 `HELP`（`Bone_Root` 等）。
+   按"全局节点下标"实现会把顶点绑到错误的骨骼上。
+
+另外两条观察，留给 R3：**骨骼的 `parent` 可以指向 `HELP`**（Footman 的装备挂点
+`Mesh09` 挂在腿骨下、pivot 却在胸高），所以挂点会随腿动——这是模型自带的数据，
+不是解析错；以及**序列区间内没有关键帧时夹到最近帧**（`Bone_Root` 的旋转从
+12500 ms 才开始，Stand 区间内只有这一帧，行为等于"保持"）。
 
 ## 5. 三处共享缝（改动必须两边一起提）
 

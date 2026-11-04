@@ -1,15 +1,16 @@
-//! 模型资产命令域（轨道⑧ R0）：MDX 结构走读与全量扫描。
+//! 模型资产命令域（轨道⑧）：MDX 结构走读、全量扫描与静帧渲染。
 //!
 //! 抽取留在这一层——渲染侧与 `w3assets` 都不碰 MPQ（ARCHITECTURE §5.1 既有约定）；
 //! 本模块负责从磁盘或 MPQ 级联取字节，再交给 [`w3assets::mdx`] 解析。
 //!
 //! `scan` 是 R0 的验收工具：把安装目录里每个 `.mdx` 都走一遍，
 //! 统计版本/结构覆盖率并如实列出失败点（"零 panic、失败可数"）。
+//! `render` 是 R1/R2 的验收工具：几何 + 材质 + 骨骼姿势 → 一张 PNG。
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use w3assets::mdx::Mdx;
+use w3assets::mdx::{Mdx, NodeKind};
 use w3mpq::Archive;
 
 use crate::art::open_cascade;
@@ -155,7 +156,16 @@ fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {
             b"SEQS" => format!("，{} 条", mdx.sequences.len()),
             b"TEXS" => format!("，{} 张", mdx.textures.len()),
             b"GLBS" => format!("，{} 条", mdx.global_sequences.len()),
-            b"PIVT" => format!("，{} 个", mdx.pivot_count),
+            b"PIVT" => format!("，{} 个", mdx.pivots.len()),
+            b"BONE" | b"HELP" => {
+                let kind = if c.tag.0 == *b"BONE" {
+                    NodeKind::Bone
+                } else {
+                    NodeKind::Helper
+                };
+                let n = mdx.nodes.iter().filter(|x| x.kind == kind).count();
+                format!("，{n} 个节点")
+            }
             _ => String::new(),
         };
         println!(
@@ -259,6 +269,53 @@ fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {
             );
         }
     }
+
+    if !mdx.nodes.is_empty() {
+        let bones = mdx
+            .nodes
+            .iter()
+            .filter(|n| n.kind == NodeKind::Bone)
+            .count();
+        let animated = mdx
+            .nodes
+            .iter()
+            .filter(|n| {
+                !n.translation.is_empty() || !n.rotation.is_empty() || !n.scaling.is_empty()
+            })
+            .count();
+        let keys: usize = mdx
+            .nodes
+            .iter()
+            .map(|n| n.translation.keys.len() + n.rotation.keys.len() + n.scaling.keys.len())
+            .sum();
+        println!(
+            "  节点：{} 个（骨骼 {bones}，带动画 {animated}），关键帧 {keys} 个，轴心 {} 个",
+            mdx.nodes.len(),
+            mdx.pivots.len()
+        );
+        for (i, n) in mdx.nodes.iter().take(6).enumerate() {
+            let mut parts = Vec::new();
+            if !n.translation.is_empty() {
+                parts.push(format!("T{}", n.translation.keys.len()));
+            }
+            if !n.rotation.is_empty() {
+                parts.push(format!("R{}", n.rotation.keys.len()));
+            }
+            if !n.scaling.is_empty() {
+                parts.push(format!("S{}", n.scaling.keys.len()));
+            }
+            println!(
+                "    [{i:>2}] {:<20} 父 {:<4} 轨道 {}",
+                n.name,
+                n.parent_id,
+                if parts.is_empty() {
+                    "—".to_string()
+                } else {
+                    parts.join(" ")
+                }
+            );
+        }
+    }
 }
 
 /// MPQ 条目名一律用反斜杠；容忍用户传正斜杠
@@ -284,7 +341,8 @@ fn top_names(counts: &BTreeMap<String, usize>, n: usize) -> String {
         .join("  ")
 }
 
-/// R1 静帧渲染：贴图从 MPQ 级联解出来，几何交给 [`w3render::model`] 画。
+/// R1/R2 静帧渲染：贴图从 MPQ 级联解出来，几何 + 骨骼姿势交给
+/// [`w3render::model`] 画。
 ///
 /// 可替换贴图（replaceable ID）在这里落成真文件——1 号是队伍色，
 /// 路径按 `ReplaceableTextures\TeamColor\TeamColorXX.blp` 约定拼。
@@ -301,6 +359,8 @@ pub(crate) fn render(
     shade: bool,
     double_sided: bool,
     only_geoset: Option<usize>,
+    sequence: Option<&str>,
+    time: f32,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let (label, bytes) = match (file, game, name) {
         (Some(f), _, _) => (f.display().to_string(), std::fs::read(f)?),
@@ -356,6 +416,56 @@ pub(crate) fn render(
         textures.push(img);
     }
 
+    // 骨骼：`--sequence` 给名字，`--time` 是序列内的归一化位置（0..1）。
+    // 不给序列就是绑定姿势——两种状态必须能明确区分，否则"动画对不对"
+    // 和"几何对不对"会混成一个问题（R1 就是这么分开验的）。
+    let frame = match sequence {
+        Some(want) => {
+            // 精确 → 前缀 → 报错。战3 的序列名常带后缀变体（`Stand - 1` /
+            // `Attack - 2`），要求用户敲全名太苛刻；但也不能随便猜，所以只
+            // 在前缀唯一时命中，多个候选就列出来让人挑。
+            let seq = match mdx.sequence(want) {
+                Some(s) => s,
+                None => {
+                    let lower = want.to_ascii_lowercase();
+                    let hits: Vec<&w3assets::mdx::Sequence> = mdx
+                        .sequences
+                        .iter()
+                        .filter(|s| s.name.to_ascii_lowercase().starts_with(&lower))
+                        .collect();
+                    match hits.len() {
+                        1 => hits[0],
+                        0 => {
+                            let names: Vec<&str> =
+                                mdx.sequences.iter().map(|s| s.name.as_str()).collect();
+                            return Err(format!(
+                                "模型没有名为 {want} 的序列；可用：{}",
+                                names.join(" / ")
+                            )
+                            .into());
+                        }
+                        _ => {
+                            let names: Vec<&str> = hits.iter().map(|s| s.name.as_str()).collect();
+                            return Err(format!(
+                                "{want} 有多个候选：{}（请写全名）",
+                                names.join(" / ")
+                            )
+                            .into());
+                        }
+                    }
+                }
+            };
+            let span = seq.duration_ms().max(1) as f32;
+            let f = seq.start as f32 + span * time.clamp(0.0, 1.0);
+            println!(
+                "  序列 {}  {}..{} ms × {:.2} → {f:.0} ms",
+                seq.name, seq.start, seq.end, time
+            );
+            Some(f)
+        }
+        None => None,
+    };
+
     let opts = w3render::model::Options {
         width: size,
         height: size,
@@ -364,6 +474,7 @@ pub(crate) fn render(
         shade,
         double_sided,
         only_geoset,
+        frame,
         ..Default::default()
     };
     let (img, stats) = w3render::model::render_static(&mdx, &textures, &opts);

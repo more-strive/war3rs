@@ -336,6 +336,12 @@ pub enum MdxCmd {
         /// 只画某个 geoset（排查用）
         #[arg(long)]
         only_geoset: Option<usize>,
+        /// 播放哪个动画序列（如 Stand / Walk / Attack；不给就是绑定姿势）
+        #[arg(long)]
+        sequence: Option<String>,
+        /// 序列内的归一化位置（0 = 起始帧，1 = 末帧）
+        #[arg(long, default_value_t = 0.0)]
+        time: f32,
     },
 }
 

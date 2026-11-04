@@ -10,8 +10,9 @@
 //! 解析失败（把 `VERS` 读成 1397900630），是语料把假设打掉的典型案例。
 //!
 //! 本模块在 R0 做**目录级走读**与定长记录：SEQS（动画序列）、TEXS（贴图表）、
-//! GLBS（全局序列时长）、PIVT（轴心点数）；R1 接上 GEOS（网格）与 MTLS（材质层）。
-//! 骨骼关键帧、粒子/飘带归 R2（见 `docs/ART3D.md` §4）。
+//! GLBS（全局序列时长）、PIVT（轴心点）；R1 接上 GEOS（网格）与 MTLS（材质层）；
+//! R2 接上 BONE/HELP（节点层级与关键帧轨道，见 [`node`]）。
+//! 粒子/飘带归 R5（见 `docs/ART3D.md` §4）。
 //!
 //! 容错口径（实测自真语料）：个别导出器在 `MDLX` 前塞 4 字节垃圾，引擎自己也
 //! 容错，这里只容忍这一种前置偏移；chunk 目录走完后剩余的不足 8 字节尾巴
@@ -20,12 +21,14 @@
 pub mod chunks;
 pub mod geoset;
 pub mod material;
+pub mod node;
 pub mod sequences;
 pub mod textures;
 
 pub use chunks::{Chunk, Tag};
 pub use geoset::Geoset;
 pub use material::{FilterMode, Layer, Material};
+pub use node::{Node, NodeKind, Track};
 pub use sequences::Sequence;
 pub use textures::Texture;
 
@@ -51,8 +54,10 @@ pub struct Mdx {
     pub textures: Vec<Texture>,
     /// GLBS：全局序列时长（毫秒）
     pub global_sequences: Vec<u32>,
-    /// PIVT：轴心点数（R1 求骨骼矩阵要用）
-    pub pivot_count: usize,
+    /// PIVT：轴心点坐标，下标与 [`Mdx::nodes`] 一一对应（同一个对象顺序）
+    pub pivots: Vec<[f32; 3]>,
+    /// BONE + HELP：节点层级与关键帧轨道（R2 蒙皮用）
+    pub nodes: Vec<Node>,
     /// GEOS：网格（R1：静态出图；矩阵组归 R2 蒙皮）
     pub geosets: Vec<Geoset>,
     /// MTLS：材质与材质层
@@ -73,7 +78,8 @@ impl Mdx {
         let mut sequences = Vec::new();
         let mut textures = Vec::new();
         let mut global_sequences = Vec::new();
-        let mut pivot_count = 0;
+        let mut pivots = Vec::new();
+        let mut nodes: Vec<Node> = Vec::new();
         let mut geos_payload = None;
         let mut mtls_payload = None;
 
@@ -95,7 +101,11 @@ impl Mdx {
                 b"SEQS" => sequences = sequences::parse(payload)?,
                 b"TEXS" => textures = textures::parse(payload)?,
                 b"GLBS" => global_sequences = globals(payload)?,
-                b"PIVT" => pivot_count = pivots(payload)?,
+                b"PIVT" => pivots = parse_pivots(payload)?,
+                // 节点按 chunk 出现顺序累积，下标即 PIVT 下标（蒙皮的矩阵索引
+                // 用的就是这个序）。BONE 必须排在 HELP 之前解析——文件里本来如此。
+                b"BONE" => nodes.extend(node::parse(payload, NodeKind::Bone)?),
+                b"HELP" => nodes.extend(node::parse(payload, NodeKind::Helper)?),
                 // 这两块的解要等 VERS 定稿（版本决定载荷细节），先留指针
                 b"GEOS" => geos_payload = Some(payload),
                 b"MTLS" => mtls_payload = Some(payload),
@@ -112,7 +122,8 @@ impl Mdx {
             sequences,
             textures,
             global_sequences,
-            pivot_count,
+            pivots,
+            nodes,
             geosets: match geos_payload {
                 Some(p) => geoset::parse(p)?,
                 None => Vec::new(),
@@ -181,15 +192,20 @@ fn globals(payload: &[u8]) -> Result<Vec<u32>> {
     Ok(out)
 }
 
-/// PIVT：每 12 字节一个轴心点（坐标本身在 R1 才用）
-fn pivots(payload: &[u8]) -> Result<usize> {
+/// PIVT：每 12 字节一个轴心点。节点绕自己的轴心旋转——没有它，手臂会绕身体中心甩
+fn parse_pivots(payload: &[u8]) -> Result<Vec<[f32; 3]>> {
     if !payload.len().is_multiple_of(PIVOT_RECORD) {
         return Err(FormatError::Invalid(format!(
             "PIVT 载荷 {} 字节不是 {PIVOT_RECORD} 的整数倍",
             payload.len()
         )));
     }
-    Ok(payload.len() / PIVOT_RECORD)
+    let mut r = Reader::new(payload);
+    let mut out = Vec::with_capacity(payload.len() / PIVOT_RECORD);
+    while r.remaining() > 0 {
+        out.push(r.f32x3()?);
+    }
+    Ok(out)
 }
 
 /// 定长字段里的空终止字符串（去尾 NUL 与尾随空白）

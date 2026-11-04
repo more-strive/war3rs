@@ -197,6 +197,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 no_shade,
                 double_sided,
                 only_geoset,
+                sequence,
+                time,
             } => mdx::render(
                 file.as_deref(),
                 game.as_deref(),
@@ -209,6 +211,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 !no_shade,
                 double_sided,
                 only_geoset,
+                sequence.as_deref(),
+                time,
             ),
         },
         Command::Blp { cmd } => match cmd {

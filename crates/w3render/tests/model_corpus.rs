@@ -97,3 +97,80 @@ fn read_any(arc: &Archive, extra: Option<&Archive>, name: &str) -> Option<Vec<u8
         .and_then(|a| a.read(&name).ok())
         .or_else(|| arc.read(&name).ok())
 }
+
+/// 骨骼姿势必须留在模型自身的尺度里，且在序列内可复现。
+///
+/// 这条守的是一个已经踩过的坑：Hermite 的切线若被误当成"每秒导数"再乘上
+/// 毫秒帧间隔，位移会放大两个数量级——大法师的骨骼会飞到 (432, 0, 1306)，
+/// 出图只剩几根针。单看 PNG 很难立刻判断"多大算大"，所以用包围盒缩放当尺子。
+#[test]
+fn poses_stay_within_model_scale() {
+    let Ok(arc) = Archive::open(Path::new(GAME).join("war3.mpq")) else {
+        eprintln!("跳过：无安装目录语料");
+        return;
+    };
+    let names: Vec<String> = arc
+        .file_names()
+        .into_iter()
+        .filter(|n| {
+            let l = n.to_ascii_lowercase();
+            l.starts_with("units\\") && l.ends_with(".mdx")
+        })
+        .collect();
+    let step = (names.len() / SAMPLE).max(1);
+
+    let mut checked = 0;
+    for name in names.iter().step_by(step) {
+        let Ok(bytes) = arc.read(name) else { continue };
+        let Ok(mdx) = Mdx::parse(&bytes) else {
+            continue;
+        };
+        if mdx.nodes.is_empty() {
+            continue;
+        }
+        // 模型自带的尺度：所有网格顶点包围盒的对角线
+        let mut lo = [f32::INFINITY; 3];
+        let mut hi = [f32::NEG_INFINITY; 3];
+        for g in &mdx.geosets {
+            for v in &g.vertices {
+                for k in 0..3 {
+                    lo[k] = lo[k].min(v[k]);
+                    hi[k] = hi[k].max(v[k]);
+                }
+            }
+        }
+        if lo[0] > hi[0] {
+            continue;
+        }
+        let diag = ((hi[0] - lo[0]).powi(2) + (hi[1] - lo[1]).powi(2) + (hi[2] - lo[2]).powi(2))
+            .sqrt()
+            .max(1.0);
+        let limit = diag * 4.0 + 200.0;
+
+        for seq in mdx.sequences.iter().take(2) {
+            let span = seq.duration_ms().max(1) as f32;
+            for t in [0.0, 0.5, 0.999] {
+                let frame = seq.start as f32 + span * t;
+                let pose = w3render::model::Pose::sample(&mdx, frame);
+                for (i, m) in pose.world.iter().enumerate() {
+                    let tr = [m[0][3], m[1][3], m[2][3]];
+                    assert!(
+                        tr.iter().all(|v| v.is_finite()),
+                        "{name} 序列 {} 的骨骼 [{i}] 出现非有限值 {tr:?}",
+                        seq.name
+                    );
+                    assert!(
+                        tr.iter().all(|v| v.abs() <= limit),
+                        "{name} 序列 {} 的骨骼 [{i}] 位移 {tr:?} 超出模型尺度（上限 {limit:.0}）",
+                        seq.name
+                    );
+                }
+                // 同一帧两次采样必须逐位相同（渲染不吃确定性义务，但不能抖）
+                let again = w3render::model::Pose::sample(&mdx, frame);
+                assert_eq!(pose, again, "{name} 同一帧两次采样不一致");
+            }
+        }
+        checked += 1;
+    }
+    assert!(checked >= SAMPLE / 3, "样本过少：{checked}");
+}

@@ -1,18 +1,20 @@
-//! 模型渲染（轨道⑧ R1）：MDX 网格 + 材质层 → RGBA 位图。
+//! 模型渲染（轨道⑧ R1/R2）：MDX 网格 + 材质层 + 骨骼姿势 → RGBA 位图。
 //!
 //! 与 `scene`/`raster` 的关系：那两条是**俯视 2D 表现**（底图 + 精灵块），
 //! 这里是**单个模型的正交静帧**（R1 的验收产物：一张 PNG 就能看出几何、UV、
-//! 材质层对不对）。R3 才把模型塞进 `Scene` 变成图元，两套路径并行存在，
-//! 谁也没动谁的像素断言。
+//! 材质层对不对；R2 起还能看出骨骼姿势对不对）。R3 才把模型塞进 `Scene`
+//! 变成图元，两套路径并行存在，谁也没动谁的像素断言。
 //!
 //! 边界（写清楚，免得后刀顺手越界）：
-//! - **不做骨骼动画**：顶点按存储坐标直接画（绑定姿势即原样），R2 才引入节点矩阵
+//! - **动画时间轴由调用方给**：`Options::frame` 是模型时间（毫秒），
+//!   序列的选择与推进在 CLI/表现层，渲染只负责「这个时刻长什么样」
 //! - **不做粒子和飘带**：R5
 //! - **不做投影阴影**：战3 的单位圆影是独立贴图，等有地面再说
 //!
 //! 光照是"能用就行"的 Lambert：战3 的真正观感来自每个材质的 ambient/diffuse
-//! 与两层混合，等 R2 拿到节点与材质动画再对齐（`docs/ART3D.md` §2.5 第 2 条）。
+//! 与两层混合，等 R3 拿到材质动画再对齐（`docs/ART3D.md` §2.5 第 2 条）。
 
+mod pose;
 mod tri;
 
 #[cfg(test)]
@@ -23,6 +25,7 @@ use w3assets::mdx::{FilterMode, Geoset, Mdx};
 
 use crate::{Raster, Rgba};
 
+pub use pose::{skin, Mat4, Pose, Skinned};
 pub use tri::{Blend, Target};
 
 /// 一张已解码的贴图（RGBA8，行主序）
@@ -92,6 +95,8 @@ pub struct Options {
     pub double_sided: bool,
     /// 只画指定下标的 geoset（排查用；None = 全画）
     pub only_geoset: Option<usize>,
+    /// 骨骼动画时刻（模型时间，毫秒）；None = 绑定姿势
+    pub frame: Option<f32>,
 }
 
 impl Default for Options {
@@ -105,6 +110,7 @@ impl Default for Options {
             shade: true,
             double_sided: false,
             only_geoset: None,
+            frame: None,
         }
     }
 }
@@ -121,7 +127,7 @@ pub struct Stats {
     pub bounds: Option<(u32, u32, u32, u32)>,
 }
 
-/// 静态渲染：把所有 geoset 按材质层画进一张位图
+/// 渲染：把所有 geoset 按材质层画进一张位图
 pub fn render_static(
     mdx: &Mdx,
     textures: &[Option<ModelTexture>],
@@ -130,13 +136,22 @@ pub fn render_static(
     let mut stats = Stats::default();
     let view = View::new(opts.yaw_deg, opts.pitch_deg);
 
+    // 0) 有帧号就先算姿势与蒙皮顶点；没有就是绑定姿势（R1 的路径原样保留）
+    let pose = opts.frame.map(|f| Pose::sample(mdx, f));
+    let skinned: Vec<Option<Skinned>> = mdx
+        .geosets
+        .iter()
+        .map(|g| pose.as_ref().map(|p| skin(g, p)))
+        .collect();
+
     // 1) 全部顶点投到视空间，同时求投影包围盒（取景用）
     let mut vs: Vec<Vec<[f32; 3]>> = Vec::with_capacity(mdx.geosets.len());
     let mut lo = [f32::INFINITY; 2];
     let mut hi = [f32::NEG_INFINITY; 2];
-    for g in &mdx.geosets {
+    for (gi, g) in mdx.geosets.iter().enumerate() {
+        let positions = skinned[gi].as_ref().map_or(&g.vertices, |s| &s.positions);
         let mut pts = Vec::with_capacity(g.vertices.len());
-        for v in &g.vertices {
+        for v in positions {
             let p = view.project(*v);
             lo[0] = lo[0].min(p[0]);
             lo[1] = lo[1].min(p[1]);
@@ -189,7 +204,8 @@ pub fn render_static(
                     || layer.shading_flags & layer_flags::TWO_SIDED != 0
                     || mat.flags & flags::TWO_SIDED != 0;
 
-                let screen = screen_vertices(g, vertices, scale, ox, oy, opts.shade);
+                let normals = skinned[gi].as_ref().map_or(&g.normals, |s| &s.normals);
+                let screen = screen_vertices(g, vertices, normals, scale, ox, oy, opts.shade);
                 for tri_idx in g.faces.chunks_exact(3) {
                     let a = tri_idx[0] as usize;
                     let b = tri_idx[1] as usize;
@@ -264,6 +280,7 @@ fn usize_of(i: i32) -> Option<usize> {
 fn screen_vertices(
     g: &Geoset,
     view_pts: &[[f32; 3]],
+    normals: &[[f32; 3]],
     scale: f32,
     ox: f32,
     oy: f32,
@@ -274,7 +291,7 @@ fn screen_vertices(
     for (i, p) in view_pts.iter().enumerate() {
         let uv = g.uvs.get(i).copied().unwrap_or([0.0, 0.0]);
         let k = if shade {
-            match g.normals.get(i) {
+            match normals.get(i) {
                 // 半兰伯特：背面不至于全黑（战3 的背光面也是能看清的）
                 Some(n) => {
                     let d = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
