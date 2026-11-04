@@ -150,7 +150,16 @@ fn run_targets(label: &str, seed_bytes: &[u8], seed: u64, iters: usize) {
             }
         });
         assert_no_panic(label, seed, i, || {
-            let _ = walk_actions(&data);
+            if let Ok(tl) = walk_actions(&data) {
+                // 语义层（orders）：解码/APM 状态机对任意解析成功动作不 panic
+                let mut apm = w3replay::w3g::ApmCounter::default();
+                for i in 0..tl.len() {
+                    if let Some(t) = tl.get(i) {
+                        let _ = w3replay::w3g::order_of(&t.action);
+                        let _ = apm.feed(&t.action);
+                    }
+                }
+            }
         });
     }
 }

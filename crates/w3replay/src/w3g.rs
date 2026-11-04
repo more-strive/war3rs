@@ -33,6 +33,7 @@
 //!   id 切分（长度推断表，4.3 驱动刀前置）在 [`actions`]。
 
 mod actions;
+mod orders;
 mod timeline;
 
 use std::io::Read;
@@ -42,6 +43,7 @@ use thiserror::Error;
 pub use actions::{
     action_name, parse_actions, walk_actions, TimedAction, W3gAction, W3gActionTimeline,
 };
+pub use orders::{order_of, ApmCounter, OrderInfo, OrderKind};
 pub use timeline::{parse_timeline, ChatEntry, CommandBlock, W3gTimeline};
 
 /// w3g 文件字节上限（与 W3RP 同档：一小时 DotA 级录像远低于此）
