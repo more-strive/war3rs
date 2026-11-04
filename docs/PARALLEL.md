@@ -77,7 +77,12 @@ interp 壳/sched 缝释放。
 `GetOwningPlayer(GetKillingUnit())` 的 null 链（真图 159 处）。Firing 加
 killer 槽 + fire_unit_death/pair 四路带 killer（世界击杀经 handle_of 反查/
 伤害链带 source/KillUnit 与状态写入自杀路径 None）+ GetKillingUnit
-native（事件外 null）。文件面即刻释放。
+native（事件外 null）。文件面即刻释放。复报（4000 tick 同口径）：
+调用加权 **98.7%→99.7%**（桩调用 8067→2013，GetPlayerId+IsUnitIllusion
+两刀合计 ×6022 出册）；桩首换血 = **GetPlayerController ×481（2.6 信号）/
+SetWaterBaseColor ×201（2.5 写侧地形）/ SetStartLocPrio ×90（2.6）**；
+wall 8.4s→15.2s（DotA 击杀记账系统拿到真 killer 后真正开跑——燃料余量
+3.998B 不变，非约束）。
 | 本窗口 | ① 3.4 ItemData 消费接线·VM 半边（刀号提交前核）：GetItemName/Level/Type 出桩 + IsItemPowerup/Sellable 真值——VM 侧 item 名册注入面（宿主 API，桥拷贝 4CC→{name,level,class 码,flags}——构建图隔离同 classify 先例）；51 刀 ItemCatalog 数据源、3.4a item 域消费。桥腿 with_item_catalog + w3cli GameData 喂数 | 🔨 在途 | `w3jassvm/src/interp/item.rs`+tests、`interp.rs` 一处宿主 API（错峰①在途刀——其面 events/firing/units/damage/sim 不含 item/壳）、`w3bridge/src/lib.rs`、`w3cli/src/sim.rs`、docs 双板 | 2026-11-04 |
 | 七号窗口 | ③⑥ M5 DoD「命令延迟 ≤150ms」测量面（刀号提交前核）：w3game `latency` 小件——LatencyLog（发包记 ack+时刻，收帧 tick>ack 即结算：点击→可能生效帧到达的真客户端口径）+ NetBridge 共享账本 `latency_report()` + run_headless 内联同款收尾打印 + TCP 集成测试（本机 localhost 计 sane 界不作 150ms 断言——数字归真机验收）。墙钟只进报告（§5.5）。与三把在途刀零交集 | 🔨 在途 | `w3game/src/{latency,bridge,bot}.rs`、`w3game/tests/shell.rs`、lib re-export、docs 双板 | 2026-11-04 |
 
