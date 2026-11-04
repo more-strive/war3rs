@@ -47,8 +47,25 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 三十八刀（ZCode，3.5） | ⑦ 3.5 英雄循环 v1：双向死亡同步 + 击杀 XP 管线（melee 分摊）+ 三围成长喂数 + ReviveHero；顺带桥缝两小件（`with_local_player` 透传 + projectile_speed 真值）。**与六号错峰**：本刀 w3objdata 腿（misc.rs 新文件/ulev/三围 FIELDS）等其 attack-2 落地后再动，先落零 objdata 面的死亡同步提交 | 🔨 在途 | `w3jassvm/src/interp*`（sim/hero/units/events+壳）、`w3bridge/*`、`crates/w3sim/`、`w3cli/tests/*`；w3objdata 腿顺延 | 11-04 |
+第三十八刀 3.5 英雄循环 v1 已提交（ZCode 窗口，2026-11-04，三提交
+5b83f20/0045cce/dd84e15 + 桥缝 9c64588）——双向死亡同步链（世界击杀
+带位置回灌 VM 点火死亡事件；脚本四路死亡迁移统一 despawn 世界）+
+击杀 XP melee 分摊（ulev 查表/出生信息表记归属与英雄性/圈半径 misc
+可覆盖）+ misc.rs（war3mapMisc.txt 最小面：**DotA 实证 NeedHeroXP
+200..32400 + HeroExpRange=0.0——DotA 关掉引擎邻近分摊，XP 分发归其
+脚本系统**）+ 门槛表换装（set_hero_xp_thresholds，e2e 装载链已挂）+
+等级/复活事件（78/41、83/46，events 通用 fire_unit_event_pair）+
+三围成长（ustr 族进 FIELDS、HeroSeed 急建档、小数累加器）+ ReviveHero
+（复用 on_unit_created 世界重生，零新 trait 面）。**3.3 自本刀起依赖
+全解锁**（AbilityData 四十五刀 + 死亡事件面 + local_player 泵）；3.4
+消费侧同。e2e 语义修正两处沿刀落账：预置 132（脚本清理 dummy 不再
+虚增）、倒计时活跃断言改 units_spawned_total 口径（新观测，不随移除
+清位）。⚠ 桥缝两件本刀带走：with_local_player 透传（e2e 已配槽 1）+
+projectile_speed 真值（弹道时序变，旧录像检查点再失效）。多窗竞态
+实录：本刀期间 w3replay/objdata/w3jass 三度被在途打穿——分仓测试 +
+轮询等恢复的节奏成立；刀号已至五十一，认领先 git log 核对。
 
+| 分析窗（ZCode） | ⑦ 3.3 施法管线 v1（M5 关键路径，刀号提交前核）：w3sim 施法状态机（cast point/法力闸/技能冷却/五相位事件）+ 桥宿主驱动 + 事件回灌 VM + 法力世界侧记账同步；AbilityData（第四十五刀）消费侧 | 🔨 在途 | `crates/w3sim/src/`、`w3bridge/src/`、`w3jassvm/src/interp/sim.rs`（不动 interp.rs 壳）、docs 双板 | 11-04 |
 ⚠ **4.3 语料缺席（2026-11-04 六号发现；同日用户澄清定案）**：
 `D:/Game/Warcraft III-1.26` 是**另一台电脑**的安装目录——刀 36 在彼机
 执行，而 `/testdata` 整目录 gitignore，50+ 局录像与两入库局/stub 从未
