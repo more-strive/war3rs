@@ -134,6 +134,16 @@ CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3prot
 -p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
 gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
 「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
+第五十二刀 4.1 断线重连 v1 已提交（分析窗，2026-11-04）——w3net 槽位按名
+保留：Leave 不还池（座随对局烧死，DotA 同构——离线英雄留场、不容冒名顶替）；
+Join 认座优先（names 台账 × sinks 在线判重 × 侧别对号），同名重连原座重挂走
+既有 reset_outbox 恢复钩子（Welcome+关键帧+seq 清零，离线积压不继承）。
+真 TCP 集成测试 3 件（同名认座+首帧关键帧 / 异名不顶替+原主可回 / 观察位
+同座）。w3server 零改动。LAN 无鉴权假设档记源码；w3game 自动重连为余量。
+⚠ 顺带 A/B 实证（stash 对照）：`six_clients_play_a_full_match_over_tcp` 存在
+**先于本刀**的间歇失败（~20-30%：rejected_cmds 偶发 +1，「来自未来的 ack」
+硬拒计数）——⑥ 候选缝，本刀未夹带修。三十八刀收官（dd84e15）致贺——
+sim/bridge/interp/objdata 面全释放，3.3 施法管线数据+面双就绪。
 第五十刀 4.2 观战延迟流 v1 已提交（分析窗，2026-11-04）——
 `Match::with_spectator_delay(D)`：观察位共享流环形窗，每 tick 投递 tick−D
 历史帧（延迟只移时间轴不改内容——双胞胎对拍逐字段实证）；中途加入从

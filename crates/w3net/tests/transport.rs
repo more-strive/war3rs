@@ -457,3 +457,60 @@ async fn server_writes_a_verifiable_replay() {
     assert!(pb.checkpoints > 5, "应有检查点，实际 {}", pb.checkpoints);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+// —— 4.1 断线重连：座位按名保留，同名认回原座（异名不可顶替） ——
+
+/// 等服务器把断线（TCP EOF → Leave）处理完：下一次 tick 轮的控制消息排空
+async fn settle() {
+    tokio::time::sleep(Duration::from_millis(160)).await;
+}
+
+#[tokio::test]
+async fn reconnect_same_name_reclaims_seat_and_gets_keyframe() {
+    let (addr, _stats, h) = start(50).await;
+    let first = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let (seat, hero) = (first.player, first.hero);
+    drop(first); // 断线：TCP 关闭 → 服务器 Leave（座按名保留）
+    settle().await;
+    let mut again = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    assert_eq!(again.player, seat, "同名重连应认回原座");
+    assert_eq!(again.hero, hero, "原座 = 原英雄");
+    // 重连恢复 = reset_outbox 钩子：强制关键帧（对局在离线期间继续推进）
+    let snap = wait_snapshot(&mut again).await.expect("重连首帧应是关键帧");
+    assert!(snap.tick > 0, "离线期间对局推进中，快照 tick 应 > 0");
+    h.abort();
+}
+
+#[tokio::test]
+async fn departed_seat_is_not_given_to_a_newcomer() {
+    let (addr, _stats, h) = start(50).await;
+    let gone = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let seat = gone.player;
+    drop(gone);
+    settle().await;
+    let mut other = Client::connect(&addr.to_string(), "乙").await.unwrap();
+    assert_ne!(other.player, seat, "异名新人不得顶替离线座");
+    // 原主随后仍可认回（保留不是留给先到的新人，是留给原主）
+    let mut back = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    assert_eq!(back.player, seat, "原主应认回原座");
+    assert!(wait_snapshot(&mut back).await.is_some());
+    assert!(wait_snapshot(&mut other).await.is_some());
+    h.abort();
+}
+
+#[tokio::test]
+async fn spectator_reconnect_reclaims_same_observer_seat() {
+    let (addr, _stats, h) = start(50).await;
+    let first = Client::connect_spectate(&addr.to_string(), "观察")
+        .await
+        .unwrap();
+    let seat = first.player;
+    assert!((seat as usize) >= SLOT_COUNT, "观察位 id 应在观察槽池");
+    drop(first);
+    settle().await;
+    let again = Client::connect_spectate(&addr.to_string(), "观察")
+        .await
+        .unwrap();
+    assert_eq!(again.player, seat, "观察位同名重连同座");
+    h.abort();
+}

@@ -261,6 +261,9 @@ async fn sim_loop(
     let mut free_spec: BTreeSet<PlayerId> =
         (SLOT_COUNT as PlayerId..(SLOT_COUNT + SPECTATOR_COUNT) as PlayerId).collect();
     let mut sinks: BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>> = BTreeMap::new();
+    // 座位名册（4.1 断线重连）：离线**不删**——同名重连按它认回原座。
+    // 与 sinks 的区别：sinks 只含在线连接，names 是"这个座曾经是谁"的记忆
+    let mut names: BTreeMap<PlayerId, String> = BTreeMap::new();
     // 送不出去的终局消息（客户端队列满），逐 tick 重试直到送达
     let mut pending_over: BTreeMap<PlayerId, u8> = BTreeMap::new();
     let tick_ms = tick_ms.max(1);
@@ -280,27 +283,44 @@ async fn sim_loop(
                     sink,
                     reply,
                 }) => {
-                    // 槽位按 id 升序分配（确定性），发完 Welcome 才进 sinks
-                    let pool = if spectator { &mut free_spec } else { &mut free };
-                    let Some(p) = pool.iter().next().copied() else {
-                        stats.refused.fetch_add(1, Ordering::Relaxed);
-                        println!(
-                            "拒绝加入：{name}（{}满员）",
-                            if spectator { "观察位" } else { "" }
-                        );
-                        let _ = reply.send(None);
-                        continue;
+                    // 4.1 断线重连·认座优先：同名离线座直接认回（原座重挂），
+                    // 否则才从空闲池按 id 升序分配（确定性）。
+                    // 座位口径：观察位 id ≥ SLOT_COUNT，玩家槽 <——按请求侧别对号
+                    let reclaim = names.iter().find(|(p, n)| {
+                        **n == name
+                            && !sinks.contains_key(p)
+                            && (**p as usize >= SLOT_COUNT) == spectator
+                    });
+                    let p = match reclaim.map(|(p, _)| *p) {
+                        Some(p) => p,
+                        None => {
+                            let pool = if spectator { &mut free_spec } else { &mut free };
+                            let Some(p) = pool.iter().next().copied() else {
+                                stats.refused.fetch_add(1, Ordering::Relaxed);
+                                println!(
+                                    "拒绝加入：{name}（{}满员）",
+                                    if spectator { "观察位" } else { "" }
+                                );
+                                let _ = reply.send(None);
+                                continue;
+                            };
+                            pool.remove(&p);
+                            p
+                        }
                     };
-                    pool.remove(&p);
+                    // reset_outbox / join_observer 就是"重连恢复"钩子：
+                    // Welcome 重发 + 强制关键帧 + seq 清零，离线期积压不继承
                     if spectator {
                         m.join_observer(p);
                     } else {
                         m.reset_outbox(p);
                     }
+                    let rejoin = names.insert(p, name.clone()).is_some();
                     sinks.insert(p, sink);
                     stats.joins.fetch_add(1, Ordering::Relaxed);
                     println!(
-                        "加入：{name} → {}{p}",
+                        "{}：{name} → {}{p}",
+                        if rejoin { "重连" } else { "加入" },
                         if spectator { "观察位 " } else { "槽位 " }
                     );
                     let _ = reply.send(Some(p));
@@ -309,12 +329,10 @@ async fn sim_loop(
                     sinks.remove(&p);
                     pending_over.remove(&p);
                     m.drain(p); // 丢弃该玩家积压，避免重连者继承旧包
-                                // 槽位归还各自池（观察位 id ≥ SLOT_COUNT，玩家槽 <）
-                    if p as usize >= SLOT_COUNT {
-                        free_spec.insert(p);
-                    } else {
-                        free.insert(p);
-                    }
+                                // 4.1：**不还池**——座位按名保留到对局结束（names 台账），
+                                // 同名可认回、异名不可顶替。代价：中途退出的座烧死
+                                // （新对局才回收）——与 DotA 语义同构（离线玩家的英雄
+                                // 留在场地上，座位不容冒名者）
                     stats.leaves.fetch_add(1, Ordering::Relaxed);
                 }
                 Ok(Ctrl::Cmds {
