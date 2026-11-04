@@ -366,9 +366,9 @@ endfunction
 function main takes nothing returns nothing
 endfunction",
     );
-    it.set_player_slot_state(5, 2); // 玩家 5 离局
-    it.set_player_slot_state(16, 2); // 越界槽：no-op
-    it.set_player_slot_state(0, 1); // 默认值再注入（幂等）
+    it.set_player_slot_state(5, crate::SlotState::Left); // 玩家 5 离局
+    it.set_player_slot_state(16, crate::SlotState::Left); // 越界槽：no-op
+    it.set_player_slot_state(0, crate::SlotState::Playing); // 默认值再注入（幂等）
     it.call("probe").expect("probe");
     assert!(flag(&it, "p5_left"), "注入 LEFT 后应回 LEFT 常量本体");
     assert!(flag(&it, "p0_playing"), "未离局玩家保持 PLAYING");

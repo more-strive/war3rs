@@ -82,6 +82,17 @@ pub(crate) fn run(
         .map_err(|e| format!("全局初始化失败：{e}"))?;
     let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), unit_data)
         .with_item_catalog(&item_data);
+    // 槽位真值（2.6）：DotA 12 人局布局——0..=11 在局 USER、12..=15 空
+    //（与 dota e2e 同构；未注入走独立 VM 默认）
+    for slot in 0..16usize {
+        let (state, control) = if slot < 12 {
+            (w3jassvm::SlotState::Playing, w3jassvm::PlayerControl::User)
+        } else {
+            (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None)
+        };
+        g.set_player_slot_state(slot, state);
+        g.set_player_control(slot, control);
+    }
     g.call("config")
         .map_err(|e| format!("执行 config 失败：{e}"))?;
     g.call("main").map_err(|e| format!("执行 main 失败：{e}"))?;

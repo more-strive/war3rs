@@ -412,6 +412,17 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     // 规范视点槽（ADR-0009）：DotA 泵槽 1（WO）——GetLocalPlayer 真值令
     // 宿主同步门与 gamecache Sync 链路点火
     g.set_local_player(1);
+    // 槽位真值（2.6）：DotA 12 人局布局——0..=11 在局 USER、12..=15 空
+    // （RTI 槽检查自此走真值，WO 不再依赖桩态兜底）
+    for slot in 0..16usize {
+        let (state, control) = if slot < 12 {
+            (w3jassvm::SlotState::Playing, w3jassvm::PlayerControl::User)
+        } else {
+            (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None)
+        };
+        g.set_player_slot_state(slot, state);
+        g.set_player_control(slot, control);
+    }
     Some(g)
 }
 

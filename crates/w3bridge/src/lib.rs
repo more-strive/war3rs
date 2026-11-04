@@ -513,6 +513,17 @@ impl<'a> ScriptedGame<'a> {
         self.vm.set_local_player(slot);
     }
 
+    /// 槽位/控制器真值注入（2.6）：会话开局布局——DotA 12 人局 =
+    /// 0..=11 Playing/User、12..=15 Empty/None。应与 misc/local_player
+    /// 同期（config 前）调；未注入走独立 VM 默认
+    pub fn set_player_slot_state(&mut self, slot: usize, state: w3jassvm::SlotState) {
+        self.vm.set_player_slot_state(slot, state);
+    }
+
+    pub fn set_player_control(&mut self, slot: usize, control: w3jassvm::PlayerControl) {
+        self.vm.set_player_control(slot, control);
+    }
+
     /// 挂 gameplay constants（`war3mapMisc.txt` → [`w3objdata::MiscData`]，
     /// 3.5）：NeedHeroXP 换 VM 英雄门槛表、HeroExpRange 覆盖引擎分摊圈。
     /// 应在 config/main 前调；缺席键不动默认（门槛 = 标准对战表、

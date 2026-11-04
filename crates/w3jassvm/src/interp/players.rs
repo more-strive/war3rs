@@ -72,6 +72,50 @@ pub(crate) struct PlayerSlot {
     abilities: Vec<(i32, bool)>,
 }
 
+/// 玩家槽位状态（宿主注入面，2.6：会话开局布局 → GetPlayerSlotState
+/// 真值；码 = ConvertPlayerSlotState 实参，common.j:353-355）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotState {
+    Empty,
+    Playing,
+    Left,
+}
+
+impl SlotState {
+    pub fn code(self) -> i32 {
+        match self {
+            SlotState::Empty => 0,
+            SlotState::Playing => 1,
+            SlotState::Left => 2,
+        }
+    }
+}
+
+/// 玩家控制器（宿主注入面，2.6；码 = ConvertMapControl 实参，
+/// common.j:286-291）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerControl {
+    User,
+    Computer,
+    Rescuable,
+    Neutral,
+    Creep,
+    None,
+}
+
+impl PlayerControl {
+    pub fn code(self) -> i32 {
+        match self {
+            PlayerControl::User => 0,
+            PlayerControl::Computer => 1,
+            PlayerControl::Rescuable => 2,
+            PlayerControl::Neutral => 3,
+            PlayerControl::Creep => 4,
+            PlayerControl::None => 5,
+        }
+    }
+}
+
 /// 玩家表：16 槽身位 + 有向结盟矩阵 + Convert 族 memo。
 /// 全 HashMap 只做单键读写，永不迭代（确定性纪律）
 pub(crate) struct PlayerTable {
@@ -133,6 +177,14 @@ impl PlayerTable {
     pub(crate) fn set_slot_state(&mut self, slot: usize, state: i32) {
         if slot < PLAYERS {
             self.slots[slot].slot_state = state;
+        }
+    }
+
+    /// 控制器真值注入（2.6 宿主面，五十六刀 controller 字段的写入口）：
+    /// 越界槽 no-op；码原样入表（ConvertMapControl memo 对任意码稳定）
+    pub(crate) fn set_controller(&mut self, slot: usize, code: i32) {
+        if slot < PLAYERS {
+            self.slots[slot].controller = code;
         }
     }
 

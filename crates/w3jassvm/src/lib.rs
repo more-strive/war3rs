@@ -23,6 +23,7 @@ pub mod natives;
 pub mod value;
 
 pub use interp::classify::UnitClassification;
+pub use interp::players::{PlayerControl, SlotState};
 pub use interp::events::{SpellCtx, SpellPhase};
 pub use interp::item::ItemInfo;
 pub use interp::sim::{
