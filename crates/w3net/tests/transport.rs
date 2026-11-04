@@ -209,8 +209,24 @@ async fn commands_flow_and_bad_ones_are_rejected() {
     )
     .await
     .unwrap();
-    // 越权命令（指挥别人的兵/古树）应被 Match 拒
-    c.send_orders(snap.tick, &[Order::Stop { unit: 9999 }])
+    // 越权命令（指挥别人的兵）应被 Match 拒——用**他人单位的真实 id**
+    // （→ NotYourUnit 硬拒；不存在 id 会撞 NoSuchUnit 的迟到目标歧义，
+    // 七十一刀起被归入容忍族——越权语义须用真实他人单位来锁）
+    let my_team = snap
+        .entities
+        .iter()
+        .find(|e| e.id == hero)
+        .map(|e| e.team)
+        .unwrap_or(0);
+    // 同队他人英雄：共享视野可见、owner 是别的玩家——迷雾内看不到敌方
+    // 英雄（泄漏过滤在工作），越权语义用队友兵锁
+    let foe = snap
+        .entities
+        .iter()
+        .find(|e| e.kind == w3proto::EntityKind::Hero && e.team == my_team && e.id != hero)
+        .map(|e| e.id)
+        .unwrap_or(hero.wrapping_add(1));
+    c.send_orders(snap.tick, &[Order::Stop { unit: foe }])
         .await
         .unwrap();
     // ack 来自未来 = 坏客户端，直接拒
@@ -365,6 +381,13 @@ async fn six_clients_play_a_full_match_over_tcp() {
     // "目标不可见"是合法偶发——机器人按最新帧选中的目标可能在命令落地前
     // 阵亡/出雾，服务器正确地拒了它。给它一个宽松上限只为防退化成无视野乱点
     assert_eq!(stats.get(&stats.rejected_cmds), 0, "机器人命令不该被硬拒");
+    // 生效期迟到（目标 mid-flight 死亡等）合法偶发——真实碰撞散开后常态，
+    // 只设防退化上限（与 unseen 同口径）
+    assert!(
+        stats.get(&stats.apply_late_cmds) < 100,
+        "生效期迟到拒绝异常地多：{}",
+        stats.get(&stats.apply_late_cmds)
+    );
     assert!(
         stats.get(&stats.unseen_target_rejects) < 100,
         "unseen 目标拒绝异常地多：{}",

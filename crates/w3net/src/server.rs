@@ -44,6 +44,9 @@ pub struct Stats {
     pub refused: AtomicU64,
     /// 被拒绝的命令（越权/不合法的 ack_tick/过期 seq/生效期失败）
     pub rejected_cmds: AtomicU64,
+    /// 生效期迟到拒绝（目标已死/越界——命令合法但落地时失效；七十一刀起
+    /// 与硬拒分账：真实碰撞散开后攻击有飞行时间，mid-flight 死亡是常态）
+    pub apply_late_cmds: AtomicU64,
     /// 其中"目标不可见"的拒绝（UnseenTarget）。lawful 客户端也会偶发：
     /// 依据最新帧选中的目标，在命令落地前阵亡/出雾——这是新迷雾语义下的
     /// 合法现象，与越权/配额等硬拒绝分开统计，测试各断言各的
@@ -409,9 +412,18 @@ async fn sim_loop(
                 orders.iter().map(w3server::order_from_wire).collect();
             let rejects = m.submit_seq(*p, *seq, &sim_orders);
             if !rejects.is_empty() {
+                // 迟到目标族（七十一刀起合并容忍计数）：目标在命令落地前
+                // 已亡且被清（NoSuchUnit）或存活但不可见（UnseenTarget）——
+                // bot 按旧帧选目标，真实碰撞散开 + 飞行时间下是常态事件，
+                // 与通道健康（配额/seq/越权）正交
                 let unseen = rejects
                     .iter()
-                    .filter(|r| matches!(r.code(), w3proto::RejectCode::UnseenTarget))
+                    .filter(|r| {
+                        matches!(
+                            r.code(),
+                            w3proto::RejectCode::UnseenTarget | w3proto::RejectCode::NoSuchUnit
+                        )
+                    })
                     .count() as u64;
                 if unseen > 0 {
                     stats
@@ -439,7 +451,7 @@ async fn sim_loop(
             let late = m.take_apply_errors();
             if !late.is_empty() {
                 stats
-                    .rejected_cmds
+                    .apply_late_cmds
                     .fetch_add(late.len() as u64, Ordering::Relaxed);
                 for (_, p, e) in &late {
                     if let Some(sink) = sinks.get(p) {
