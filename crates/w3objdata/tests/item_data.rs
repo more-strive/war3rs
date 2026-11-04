@@ -65,3 +65,18 @@ fn powerup_and_charged_shapes() {
     assert_eq!(amu.ability_ids, [*b"AIrt"]);
     assert_eq!(amu.level, 0, "Miscellaneous 零档位");
 }
+
+/// 商店库存三件语料锁（3.12）：`isst/isto/istr` → stockStart/stockMax/stockRegen。
+/// 4CC 与字段名反直觉（isto=max、istr=regen、isst=start）——元数据行与真值双锁；
+/// 1.27 级联实测：首发 0、补货 120s，上限随物品档位 1/2/3
+#[test]
+fn shop_stock_anchor() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.item_catalog(None).unwrap();
+    for (id, max) in [(*b"rat9", 1u32), (*b"pams", 2), (*b"gold", 3)] {
+        let d = &catalog.items[&id];
+        assert_eq!(d.stock_start, Some(0), "首发延迟");
+        assert_eq!(d.stock_max, Some(max), "库存上限");
+        assert_eq!(d.stock_regen, Some(120), "补货间隔秒");
+    }
+}

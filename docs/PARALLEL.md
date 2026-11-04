@@ -48,7 +48,102 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 分析窗（本会话） | ⑦ ADR-0010 最后一站：serve --map 组装（第八十六刀，刀号提交前核）——w3net `Server::with_sim(factory)`（Match 在 sim 线程内构造，w3net 不依赖 w3bridge）；w3cli 新 `serve.rs`（ScriptedPump + scripted_match 装载链：config/main + 逐槽 -ap + misc/名册/画像/槽位 + 视点槽 1）+ `serve --map/--game` 接线；**真图整局 e2e v1**（连接→视图→脚本世界推进；GameOver 待英雄进场链 v2 落地——84 刀实证 heroes=0 泵内不可达）。面与他窗零交集（v2 占 bridge/jassvm lib.rs，不碰） | 🔨 在途 | `w3net/src/server.rs`、`w3cli/src/{serve.rs(新), cli.rs(缝), main.rs(缝)}`、`w3cli/tests/serve_map.rs(新)` | 2026-11-04 |
+第九十三刀 ⑦ 归属链贯通 + M5 DoD 四件套同局已提交（ZCode 窗，10b0546，2026-11-04）——
+M5 DoD 收口（串行链末站）。探针三定案：脚本世界所有权闸全关根因 =
+spawn_script 恒丢 owner + ZO1 选人归属链 SetUnitOwner（真图 ×40）零值桩、
+真英雄创建被更深选人门挡（泵至 200s 归属仍全 0/6）。归属链三件：
+w3sim spawn_script 落 Some(owner) + World::set_owner（阵营随主，slot_team
+单一事实源；owner 不入哈希检查点零漂移）；jassvm SetUnitOwner native +
+on_unit_owner 钩 + trait 默认空转；bridge assign_hero（宿主演玩家认领，
+与 -ap/-random 同编排性质）+ serve/dota_map 双口径接线。
+**四件套同局 e2e（166s）：10+2 陪打 6.83d 整局 GameOver over TCP
+（12 端 winner=0 一致 + 败方古树归零）+ 10 bot 己方英雄 Move 零硬拒
+（所有权闸放行实证）+ 延迟 count=10/p50 6.2ms（shape）+ 同局 .w3r 落盘**。
+两跑同一终局哈希 de8085a5aa0dcfeb（replay 文件名）——serve 侧长程确定性
+自证。验证：w3sim 74 / jassvm 163+28（--skip cosmetic 时点他窗在途，
+92 落库后其自洽）/ bridge 18+12 / dota_map 13/13 / serve_map 2+1 ignored /
+clippy 净 / fmt 净。⚠ 号位：91 预占被 d1e7432（轨道⑧ 未读占用行）落走、
+92 cosmetic 窗预留——顺延 93 双占记档（历史不改）。文件面即刻释放
+（w3sim world / jassvm units+sim / bridge backend+game / w3cli serve+两测试）。
+**M5 DoD 四件套至此同局全过**；余量：.w3r 精确重放对拍（76 刀 5v5 已证
+机制，真图局重放归后续刀）、泄漏套件常绿巡检。
+| 分析窗（本会话） | ④ **3.12 objdata 余量**：ItemData 商店库存三件（元数据实证：`isst`=stockStart 首发延迟 / `isto`=stockMax 最大库存 / `istr`=stockRegen 补货秒）+ `w3t` 的 `unam` 名字覆盖 + `MiscData.DefenseArmor` 护甲公式参数（3.6a 硬编码常量的数据真值源） | ✅ 已落（第九十五刀，提交前核；fmt/clippy 净，workspace 全测异步核验中） | `crates/w3objdata/src/{items.rs,misc.rs,items/tests.rs,misc/tests.rs}`、`crates/w3objdata/tests/item_data.rs`；docs 双板 | 2026-11-04 |
+第九十二刀 ① jassvm 长尾记账收官已提交（分析窗·乙，59d65c8，2026-11-04）——
+桩首六件族（≈356 运行时调用）整面出桩，**jassvm 记账域收官**：新域
+`cosmetic.rs`（camera 标准件）——SetUnitAnimation ×84 三变体（string/index
+两态）/SetUnitColor ×63（playercolor 柄直存）/SetUnitInvulnerable ×77
+（**Set-only**：common.j 无 IsUnitInvulnerable——反向锚上锁；世界伤害门
+假设档归 sim 后续）/AddUnitToStock ×44 + Remove ×33（Remove→Add 同键
+= DotA 刷新惯用法；Item/AllStock 六变体零实调留桩）/
+DisplayTimedTextToPlayer ×46 文本账 + gamestate 双轨（Get = 最近 Set
+对偶，TIME_OF_DAY 静态假设档）+ Convert memo 三族（本地 Memo 封装借用
+分离——比计划更进一步：**未动 env.rs/players.rs**，实占面 =
+cosmetic.rs(新+tests) + interp.rs 三缝 + corpus）。corpus 签名锚
+**分词归一**（生效版 common.j 声明带对齐空格——裸 contains 会假阴）
++ 反向锚两条。验证：168 lib + 30 corpus、clippy 净、dota_map 13+2i
+（GetFloatGameState 翻真后 Blizzard 时间包装回归无恙）；**coverage
+复报（4000 tick 同口径）：调用加权 99.7%→99.95%（桩调用 1506→307），
+桩首换血 GetObjectName ×36/ConvertPlayerScore ×25/SetUnitVertexColor
+×20——均 ≤36 记账级，语义桩墙就此拆完**。w3jassvm 面即刻释放。
+与 ④ 窗 isst/isto/istr 数据侧互补成链（本刀零数据依赖，其刀可独立接）。
+第八十九刀 ⑦ serve --map 选人流程贯通已提交（分析窗，59ba39d，2026-11-04）——
+88 刀（e9ab6fe GameOver 首证）同窗期落库后的 serve 侧接入：`enter_heroes`
+进场序列（85 刀 e2e 移植：-ap 后 -random ×12 → 3200 泵选人段 → 选圈扫描
+speed>0/hp≤10000 + team 分槽 → 逐槽 select 英雄册登记 → 40 泵）+
+`ScriptedServeInfo` 组装回执（世界句柄/英雄世界 id/entry_tick——复活
+换 id 已注记）+ `scripted_match_opts(heroes)`（`scripted_match` 委托
+false——87 刀缺省行为逐位不变）。e2e 新件 serve_map_heroes_march：
+回执经 mpsc 回送（recv 走 spawn_blocking——current-thread runtime 上
+同步 recv 饿死连接任务）；t0 位移基准在回执后立即取（bind_tuned 快进
+~4000t/s，等入座再采样会错过进场段）。实测 entry_tick=3246 / views 5247
+（锚+2001）/ 19110 帧 / joins=10 / 零硬拒 / 天辉四英雄位移 2133~3813
+（#134 (-6112,1568)→(-2418,624) 与 85 刀直泵同源）。**89 刀补（eec9285，
+88 刀落库后对齐）**：选圈每队 take(5) 截断（88 刀定案：id 序 = 创建序、
+GameStart 后兵线混入候选——本刀原钳位 select 令槽 4/9 册位被小兵覆写）；
+复跑十英雄全真实：夜魇 6093~6166 / 天辉 2033~3903 / 槽 8+9 英雄阵亡
+（真实交战信号）。验证：clippy -p w3cli 净、serve_map 2/2（43s）、serve_scripted
+1/1。⚠ CLI `--heroes` 旗让路记档：时窗内 cli.rs/main.rs 有 art 窗在途
+hunk（后随 90 刀 5c4519f 落库）——归收口刀随「转缺省」一并议。⚠ 仓内
+现存唯一 fmt 差异在 90 刀已提交的 mdx.rs:547（非本刀面，归其主）。
+**DoD 剩余**：四件套同局收口刀（GameOver over TCP + 延迟/泄漏/录像
+同局 + --heroes 缺省化）。w3cli/src/serve + tests/serve_map 面即刻释放。
+第八十八刀 ⑦ DoD 整局 GameOver 首证已提交（ZCode 窗，e9ab6fe，2026-11-04）——
+M5 DoD 收口串行链末段第一半（**GameOver 可达性闭案**）：
+① `hero_ai_step` v2 **全册驱动**（v1 只驱每队首个活英雄 → 逐槽全部 +
+info.is_hero 兜底全量、同 id 去重、槽序→id 序固定遍历 §5.5；trait 面零改，
+死英雄跳过待脚本复活后同 id 重驱）；② `dota_map.rs` 抽进场链共用
+`enter_heroes`（85 刀 e2e 同款）+ **兵线混入截断修正**（探针实证选圈扫描
+命中 60 候补——GameStart 后兵线把槽 4/9 覆写成小兵；id 序 = 创建序、
+每队截前 5 即英雄本体，干净册 10 名全中槽 0..=9）+ 新
+`#[ignore] dota_full_game_pump_v2_game_over` 终局长泵（每段 2400 tick 打印
+古树血量/交战/死亡轨迹；防僵持护栏 = 破防后 10 分钟游戏时须刷新更低血量
+和——把「等不到终局」从超时变成有位置的失败；墙钟闸 45min）。
+**GameOver 首证：winner=0 @ 10 分钟游戏时 / 188s 墙钟 / 5 段 /
+spawned=821 / deaths=303**（第 5 段内古树 4250→0；探针跑污染册 177s
+同局形）。验证：w3bridge 18+12、dota_map 快套件 13/13（截断后 v1 回归）、
+长泵 --ignored 实跑、clippy -D warnings、rustfmt、file_size_limit 全绿
+（dota_map.rs 883 行——集成测试在 src/ 扫描面外，gate 合规）。
+⚠ 期间 89 刀窗在途 serve.rs 短暂破编译（轮询 ~4.5min 自愈后过门禁——
+管道吞退出码事故 71/74 刀同型重犯一次，已改无管道验证）。docs 双板
+叠 89 刀在途占用行未随刀提交（板面以工作树为准，下一窗顺带——
+74/76/77 刀先例）。w3bridge backend / w3cli dota_map 文件面即刻释放。
+**DoD 剩余**：serve 侧四件套同局（89 刀已认领选人贯通；GameOver over
+TCP + 延迟/泄漏/录像同局归其后的 DoD 收口刀）。
+
+第八十七刀 ⑦ serve --map 真图整局 e2e 已提交（分析窗，35d468f，2026-11-04）——
+**ADR-0010 最后一站**（组局结构面全通）：w3net `Server::with_sim(factory)`
+（对局在模拟线程内构造，非 Send 脚本泵不跨线程）+ `run_blocking_with_sim`；
+w3cli 加 lib target + `serve.rs`（ScriptedPump + scripted_match 装载链：
+前奏 → war3map.j → SLK 影子覆盖对象数据 → 真图 arena/wpm → 槽位 12 人
+布局/视点槽 1 → misc → config/main → 预热 + 逐槽 -ap）+ CLI
+`serve --map/--game`；**e2e：真图 10 客户端快进整局 serve——tick>4000
+（越过 GameStart）/ 20614 帧 / joins=10 / 零硬拒**。验证：w3net 16/16、
+serve_map 1（112s 真图）、clippy 三 crate 净。⚠ 期间 w3jassvm/w3render
+他窗在途两度破编译（轮询自愈）+ 与 5v5 重构落库版对齐。⚠ 号位：
+86 被 b8aa9d6（科技族）落，87 空号落定。**DoD 剩余**：完整整局
+（GameOver 可达）联调 + 四件套同局——英雄进场链 v2（af3fdc7 候补
+分槽 + AI 开拔）已落，选人流程贯通后接续。w3net/w3cli 面释放。
+
 第八十六刀 ① 复报桩首双收已提交（七号窗口，b8aa9d6，2026-11-04）——
 科技族六件（players 域：Set/GetPlayerTechMaxAllowed 写读回路、Add 累加/
 Set 直写、Researched 等级>0、Count 读回；specificonly 假设档忽略、未设
@@ -61,6 +156,9 @@ Set 直写、Researched 等级>0、Count 读回；specificonly 假设档忽略�
 文件面即刻释放。
 | 分析窗（本会话） | ⑦ 3.11b 字符串技能 order 施法路由（完成态落账，刀号提交前核，定 78）：真图 Issue*Order 的 order 串分布实证（thunderbolt×31/slow×26/chainlightning×10/coldarrows×10/bloodlust×9/ensnare×8…+attack×66 基础命令）→ **技能 order 串真值源 = aord=Profile 段 Order= 键**（`Units\*AbilityFunc.txt`，[AHtb] Order=thunderbolt 三包铁证）→ objdata AbilityData.order + profile 技能 Func 七文件；jassvm `set_ability_orders` + Issue 分发 `_` 臂技能匹配路由（等级=技能册、同串首技能假设档）；桥 with_abilities 注入。⚠ **纪律缺口诚实记档**：本刀开工未先加占用表行（计划模式直进探针→实现，铁律 1 违规）——面全程无冲突（组局窗在 w3sim/server/net、R0 在 w3assets），事后补记；后续恢复「先认领后开工」 | ✅ 已落 | `w3objdata/src/{abilities.rs, profile.rs, abilities/tests.rs}`、`w3objdata/tests/ability_data.rs`、`w3jassvm/src/interp/{sim.rs, sim/tests.rs}`、`w3bridge/src/{spell.rs}` | 2026-11-04 |
 | 美术窗（本会话） | ⑧ R2.5 模型内可见性动画：`GEOA`（整块透明度/染色 + `KGAO`/`KGAC` 轨）+ 材质层 `KMTF`/`KMTA` 轨 + 节点 `flags` 位序校对（0x2/0x4 纠正、0x8=Billboarded 取证、0x100 记档不解）；新增 `w3assets/mdx/{track,geoset_anim}.rs`，渲染侧支持"整块淡出改走混合路径 + 逐通道染色" | ✅ 已落 | `crates/w3assets/src/mdx/{track,geoset_anim,material,node}.rs`、`crates/w3render/src/model{,.rs}/**`、`crates/w3cli/src/mdx.rs` | 2026-11-04 |
+| 美术窗（本会话） | ⑧ R2.6 节点旗标生效：`DontInherit{Translation,Rotation,Scaling}` 分量裁剪 + `Billboarded`/`LockX/Y/Z` 面片转向相机（朝向轴由单骨组几何反推、billboard 剪掉祖先旋转）；新增 `Pose::sample_with` + `Camera`、`Stats::billboarded_nodes`、`mdx render --no-billboard` | ✅ 已落 | `crates/w3render/src/model/pose.rs`、`crates/w3render/src/model.rs`、`crates/w3render/tests/model_corpus.rs`、`crates/w3cli/src/{mdx,cli,main}.rs` | 2026-11-04 |
+| 美术窗（本会话） | ⑧ R4 地形 3D：w3e 高度场 → 三角面（每地块 2 个、对角交替）+ 真地表贴图（按类型分批、整页纹理、变体块 UV）+ 独立水面层（半透明压河床、岸边按水角收窄）+ 荒芜逐像素调色；`View`/`Vertex` 提 crate 内可见供地形复用；实测 DotA 全图无陡壁故不插崖面 | ✅ 已落 | `crates/w3render/src/terrain3d.rs`、`crates/w3render/src/terrain3d/**`、`crates/w3render/tests/terrain3d_corpus.rs`、`crates/w3render/src/{lib,model,terrain_art}.rs`、`crates/w3cli/src/{terrain3d,cli,main}.rs` | 2026-11-04 |
+| 美术窗（本会话） | ⑧ R4.1 装饰物进场：`war3map.doo` → rawcode → `Doodads.slk`/`DestructableData.slk` 的 `file` 列（`w3d dfil` 可覆盖）→ 变体 `.mdx` → 世界摆放（位置/朝向/缩放，法线随世界矩阵、billboard 逆 yaw）+ 与地形共用 z-buffer 最后画；新增 `model::place`（把模型画进已有 Target）、`props`（摆放链 + 语料断言）、`art::decode_model_textures`（贴图解码共用，补可替换 ID 32/34）。实测 DotA 5198 条画 5192 个、模型 111 种、缺 0 种、装饰物三角形 275 555 | ✅ 已落 | `crates/w3render/src/model/place.rs`（新）、`crates/w3render/src/{model.rs,model/pose.rs,terrain3d.rs,terrain3d/{geom.rs,tests.rs}}`、`crates/w3cli/src/{props.rs（新）,art.rs,mdx.rs,terrain3d.rs,cli.rs,main.rs}` | 2026-11-04 |
 第八十五刀 ⑦ ADR-0010 组局闭环——脚本泵注入 + sim_loop 独立线程已提交
 （分析窗，eaa491d，2026-11-04）——组装三件套齐（serve --map 的全部
 结构前置）：bridge 存储统一 `Rc<RefCell>` → `Arc<Mutex>`（与 83 刀 Match

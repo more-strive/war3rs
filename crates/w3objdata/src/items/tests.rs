@@ -29,6 +29,9 @@ fn fixture() -> GameData {
         (*b"igol", "goldcost", "int"),
         (*b"ilum", "lumbercost", "int"),
         (*b"iuse", "uses", "int"),
+        (*b"isst", "stockStart", "int"),
+        (*b"isto", "stockMax", "int"),
+        (*b"istr", "stockRegen", "int"),
     ] {
         add(&mut meta, fcc, col, ty);
     }
@@ -54,6 +57,9 @@ fn fixture() -> GameData {
         ("lumbercost", Cell::Num("0".into())),
         ("uses", Cell::Str("-".into())),
         ("abilList", Cell::Str("AIat".into())),
+        ("stockStart", Cell::Num("0".into())),
+        ("stockMax", Cell::Num("1".into())),
+        ("stockRegen", Cell::Num("120".into())),
         ("usable", Cell::Num("0".into())),
         ("perishable", Cell::Num("0".into())),
         ("droppable", Cell::Num("1".into())),
@@ -72,6 +78,9 @@ fn fixture() -> GameData {
         ("lumbercost", Cell::Num("0".into())),
         ("uses", Cell::Num("1".into())),
         ("abilList", Cell::Str("AIm2,AIrn".into())),
+        ("stockStart", Cell::Num("440".into())),
+        ("stockMax", Cell::Num("1".into())),
+        ("stockRegen", Cell::Num("120".into())),
         ("perishable", Cell::Num("1".into())),
         ("usable", Cell::Num("1".into())),
     ] {
@@ -114,6 +123,11 @@ fn base_values_charged_vs_permanent() {
     assert_eq!(claw.class, ItemClass::Permanent);
     assert_eq!(claw.uses, None, "uses='-' 记 None");
     assert_eq!(claw.ability_ids, [*b"AIat"]);
+    assert_eq!(
+        (claw.stock_start, claw.stock_max, claw.stock_regen),
+        (Some(0), Some(1), Some(120)),
+        "isst/isto/istr 三件"
+    );
     assert!(!claw.usable && !claw.perishable && claw.droppable && claw.sellable);
     assert!(claw.pick_random && !claw.powerup);
     assert_eq!(claw.name, None, "合成夹具无 ItemStrings——名字层缺席如实记");
@@ -122,7 +136,83 @@ fn base_values_charged_vs_permanent() {
     assert_eq!((stone.level, stone.class), (4, ItemClass::Charged));
     assert_eq!(stone.uses, Some(1));
     assert_eq!(stone.ability_ids, [*b"AIm2", *b"AIrn"], "逗号技能表");
+    assert_eq!(
+        (stone.stock_start, stone.stock_max, stone.stock_regen),
+        (Some(440), Some(1), Some(120))
+    );
     assert!(stone.perishable);
+}
+
+/// 库存三件的覆盖/继承 + w3t `unam` 名字覆盖（ItemStrings 只做底）
+#[test]
+fn stock_and_unam_override() {
+    let mut game = fixture();
+    let table = ObjectTable {
+        format_version: 2,
+        kind: ObjKind::Items,
+        original: vec![modify(
+            *b"ratT",
+            [0; 4],
+            *b"unam",
+            FieldValue::Str("Custom Claw".into()),
+        )],
+        custom: vec![ObjectModification {
+            original: *b"ratT",
+            new: *b"I001",
+            fields: vec![
+                ChangedField {
+                    field: *b"isto",
+                    value: FieldValue::Int(5),
+                    level: 0,
+                    which: 0,
+                    trailing: *b"I001",
+                },
+                ChangedField {
+                    field: *b"isst",
+                    value: FieldValue::Str("10".into()),
+                    level: 0,
+                    which: 0,
+                    trailing: *b"I001",
+                },
+                ChangedField {
+                    field: *b"unam",
+                    value: FieldValue::Str("Even Better Claw".into()),
+                    level: 0,
+                    which: 0,
+                    trailing: *b"I001",
+                },
+            ],
+        }],
+    };
+    let catalog = game.item_catalog(Some(&table)).unwrap();
+    assert_eq!(
+        catalog.items[b"ratT"].name.as_deref(),
+        Some("Custom Claw"),
+        "标准段 unam 覆盖名字"
+    );
+    let custom = &catalog.items[b"I001"];
+    assert_eq!(custom.stock_max, Some(5), "自定义段覆盖库存上限");
+    assert_eq!(custom.stock_start, Some(10), "字符串数值同径");
+    assert_eq!(custom.stock_regen, Some(120), "未覆盖字段继承父本");
+    assert_eq!(custom.name.as_deref(), Some("Even Better Claw"));
+}
+
+/// 库存字段容错：'-' / 非数值 → None，负值钳 0
+#[test]
+fn stock_field_tolerance() {
+    let mut d = ItemData::default();
+    assert_eq!(
+        (d.stock_start, d.stock_max, d.stock_regen),
+        (None, None, None)
+    );
+    d.set(*b"isto", &FieldValue::Str("-".into()));
+    assert_eq!(d.stock_max, None);
+    d.set(*b"istr", &FieldValue::Str("60".into()));
+    assert_eq!(d.stock_regen, Some(60));
+    d.set(*b"isst", &FieldValue::Int(-3));
+    assert_eq!(d.stock_start, Some(0), "负值钳 0");
+    d.set(*b"isto", &FieldValue::Str("x".into()));
+    assert_eq!(d.stock_max, None, "非数值归 None");
 }
 
 #[test]

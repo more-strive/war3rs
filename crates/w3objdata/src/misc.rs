@@ -7,16 +7,26 @@
 //! - `HeroExpRange=0.0`（**DotA 把引擎邻近分摊关了**——XP 分发是它的脚本
 //!   系统的职责；引擎侧如实惰性，不与脚本双发）
 //!
+//! **底表加载语义（2026-11-04 实测勘误）**：`Units\MiscData.txt` 在
+//! War3Patch.mpq 里是 **44 键稀疏覆盖**（war3.mpq 底表 92 键）——按
+//! 「后开归档整文件命中」读会丢掉 53 个键（含 `DefenseArmor`）。底表探针
+//! 按加载序**合并键**（引擎内部是键合并还是缺键走内置默认，本机不可区分，
+//! 记假设档）；见 `misc/tests.rs::game_misc_defense_armor_corpus`。
+//!
+//! 已解析键：
+//! - `DefenseArmor=0.06`（正甲减伤系数 A·x/(1+A·x)；负甲公式的 0.94 =
+//!   1−x 同源）——3.6a 硬编码常量的数据真值源；换表消费归 3.6 后续
+//!
 //! 其余键记档不解析（消费刀标注）：
 //! - `DamageBonus{Magic,Normal,Pierce,Siege,Chaos}` 攻甲乘数表——与 3.6a
 //!   硬编码表**逐列吻合**（Normal 克 Medium 1.5 / Pierce 克 Light 2.0 /
 //!   Siege 克 Fortified 1.5 / Magic 克 Heavy 2.0），3.6a 社区表就此获得
 //!   真图实证；换表消费归 3.6 后续
 //! - 三围加成键族**已接**（八键，3.5 三围换算数据半边；DotA 覆盖层
-//!   实测 ≠ 原版缺省——StrHitPointBonus 19（原版 25）、IntManaBonus 13
-//!   （原版 15）、AgiDefenseBase -1.0（DotA 特有负底）——走覆盖层的
-//!   必要性实证）。regen/攻速键数据先接、消费挂对应管线（回蓝/攻速
-//!   均未接，余量）
+//!   实测 ≠ 原版缺省——StrHitPointBonus 19（1.27 底表 25）、IntManaBonus 13
+//!   （底表 15）、AgiDefenseBase -1.0（底表 -2.0，负底是原版机制）——走
+//!   覆盖层的必要性实证）。regen/攻速键数据先接、消费挂对应管线（回蓝/
+//!   攻速均未接，余量）
 //! - `Revive*Factor/HeroAwaken*` 复活时长/资源键——喂 3.5 复活管线
 //! - `MaxHeroLevel/MaxUnitLevel`（DotA 均 25——≠25 的表当前不支持）
 
@@ -28,12 +38,16 @@ pub struct MiscData {
     pub hero_xp_needed: Option<Vec<i32>>,
     /// HeroExpRange：引擎邻近分摊圈半径（DotA=0.0 → 引擎分摊惰性）
     pub hero_xp_range: Option<f32>,
-    /// StrHitPointBonus：每点力量加 HP（DotA=19.0；引擎缺省 25 归消费侧
-    /// 假设档——底表 Units\Misc.txt 本机 MPQ 缺席，记档）
+    /// DefenseArmor：护甲减伤系数（正甲 `A·x/(1+A·x)`；负甲 `2-(1-x)^(-A)`；
+    /// 1.27 底表 0.06、DotA 未覆盖时沿用）。3.6a 公式常量的数据真值源
+    pub defense_armor: Option<f32>,
+    /// StrHitPointBonus：每点力量加 HP（DotA=19.0；1.27 底表=25.0，
+    /// `game_misc_defense_armor_corpus` 锁）。消费侧默认值换表归 3.5 后续
     pub str_hit_point_bonus: Option<f32>,
     /// StrRegenBonus：每点力量加 HP 回复（DotA=0.03；回复管线未接）
     pub str_regen_bonus: Option<f32>,
-    /// AgiDefenseBase：敏捷护甲底（DotA=-1.0 特有负底）
+    /// AgiDefenseBase：敏捷护甲底（DotA=-1.0；1.27 底表=-2.0——负底是
+    /// 原版就有的，DotA 只是调浅，非"特有"）
     pub agi_defense_base: Option<f32>,
     /// AgiDefenseBonus：每点敏捷加护甲（DotA=0.14）
     pub agi_defense_bonus: Option<f32>,
@@ -41,7 +55,7 @@ pub struct MiscData {
     pub agi_attack_speed_bonus: Option<f32>,
     /// AgiMoveBonus：每点敏捷加移速（DotA=0.0 即关）
     pub agi_move_bonus: Option<f32>,
-    /// IntManaBonus：每点智力加 MP（DotA=13.0；引擎缺省 15 假设档）
+    /// IntManaBonus：每点智力加 MP（DotA=13.0；1.27 底表=15.0）
     pub int_mana_bonus: Option<f32>,
     /// IntRegenBonus：每点智力加 MP 回复（DotA=0.04；回复管线未接）
     pub int_regen_bonus: Option<f32>,
@@ -68,6 +82,7 @@ impl MiscData {
                     );
                 }
                 "HeroExpRange" => data.hero_xp_range = f32_of(v),
+                "DefenseArmor" => data.defense_armor = f32_of(v),
                 "StrHitPointBonus" => data.str_hit_point_bonus = f32_of(v),
                 "StrRegenBonus" => data.str_regen_bonus = f32_of(v),
                 "AgiDefenseBase" => data.agi_defense_base = f32_of(v),

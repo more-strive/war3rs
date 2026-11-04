@@ -6,10 +6,12 @@ use super::MiscData;
 #[test]
 fn parse_synthetic() {
     let m = MiscData::parse(
-        b"[Misc]\nNeedHeroXP=100,300,600\nHeroExpRange=1200.0\nUnknownKey=1\nBad=x,y\n",
+        b"[Misc]\nNeedHeroXP=100,300,600\nHeroExpRange=1200.0\nDefenseArmor=0.06\n\
+          UnknownKey=1\nBad=x,y\n",
     );
     assert_eq!(m.hero_xp_needed.as_deref(), Some(&[100, 300, 600][..]));
     assert_eq!(m.hero_xp_range, Some(1200.0));
+    assert_eq!(m.defense_armor, Some(0.06));
     // 坏值（非数值）整值丢弃，但键存在与否按行计——Bad 不产生任何槽
     let m2 = MiscData::parse(b"HeroExpRange=abc\n");
     assert_eq!(m2.hero_xp_range, None);
@@ -34,8 +36,49 @@ fn parse_attribute_bonus_synthetic() {
     assert_eq!(m.int_mana_bonus, Some(15.0));
     assert_eq!(m.int_regen_bonus, Some(0.05));
     // 坏值 = 键缺席
-    let bad = MiscData::parse(b"StrHitPointBonus=zzz\n");
+    let bad = MiscData::parse(b"StrHitPointBonus=zzz\nDefenseArmor=zzz\n");
     assert_eq!(bad.str_hit_point_bonus, None);
+    assert_eq!(bad.defense_armor, None, "坏值 = 键缺席");
+}
+
+/// 1.27 安装底表锁：`Units\MiscData.txt` 的 DefenseArmor=0.06。
+/// **语料陷阱（2026-11-04 实测）**：War3Patch.mpq 里这份文件是**稀疏覆盖**
+/// （44 键 vs war3.mpq 92 键）——按「后开归档整文件命中」取首个会丢掉
+/// 53 个键（含 DefenseArmor）。本测试按加载序合并键（引擎内部是键合并
+/// 还是缺键走内置默认，本机不可区分，假设档）；资产缺席跳过
+#[test]
+fn game_misc_defense_armor_corpus() {
+    use w3mpq::VirtualFileSystem as _;
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let mut kv = std::collections::BTreeMap::new();
+    for name in ["war3.mpq", "War3x.mpq", "War3Patch.mpq", "War3xLocal.mpq"] {
+        let path = dir.join(name);
+        if !path.is_file() {
+            continue;
+        }
+        let arc = w3mpq::Archive::open(&path).unwrap();
+        if let Ok(bytes) = arc.read_file(r"Units\MiscData.txt") {
+            for line in String::from_utf8_lossy(&bytes).lines() {
+                let line = line.trim();
+                if line.starts_with("//") {
+                    continue;
+                }
+                if let Some((k, v)) = line.split_once('=') {
+                    kv.insert(k.trim().to_string(), v.trim().to_string());
+                }
+            }
+        }
+    }
+    if kv.is_empty() {
+        eprintln!("跳过：缺少游戏资产 {}", dir.display());
+        return;
+    }
+    let text: String = kv.iter().map(|(k, v)| format!("{k}={v}\n")).collect();
+    let m = MiscData::parse(text.as_bytes());
+    assert_eq!(m.defense_armor, Some(0.06), "1.27 底表护甲系数");
+    assert_eq!(m.str_hit_point_bonus, Some(25.0), "1.27 原版每力量 25 HP");
+    assert_eq!(m.int_mana_bonus, Some(15.0), "1.27 原版每智力 15 MP");
 }
 
 /// DotA 6.83d 真语料锁：24 值门槛曲线首尾 + HeroExpRange=0.0

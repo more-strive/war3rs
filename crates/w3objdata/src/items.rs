@@ -11,13 +11,20 @@
 //! | ilum | lumbercost | int | 同上 |
 //! | iuse | uses | int | 充能数（Charged 初始充能；"-" 记 None） |
 //! | iabi | abilList | abilityList | 物品携带技能（衔接 [`crate::AbilityData`]——mnst=Mana Stone 带 AIm2,AIrn） |
+//! | isst | stockStart | int | 商店首发延迟秒（"-" 记 None） |
+//! | isto | stockMax | int | 商店最大库存（"-" 记 None） |
+//! | istr | stockRegen | int | 补货间隔秒（"-" 记 None） |
 //! | iusa/iper/idro/isel/ipaw/ipow/iprn | usable/perishable/droppable/sellable/pawnable/powerup/pickRandom | bool | 行为旗标 |
+//!
+//! **库存三件的 4CC 反直觉**：`isst` 是 stock**Start**（首发延迟）、`isto` 是
+//! stock**Max**、`istr` 是 stock**Regen**（补货秒）——按字面猜 max/start 会
+//! 全错；元数据行 Y97/Y98/Y109 与 ItemData.slk 真值（afac=1/120/0）双锁。
 //!
 //! **名字源**：`Units\ItemStrings.txt` 段内 `Name=`（本地化字符串表——
 //! 语言随安装，本机 1.27 中文版给中文；英文 1.26 基准同键英文，数据侧
 //! 只透传不翻译）。ItemFunc.txt 只有 Art 图标键，非名字源（探针实证）。
-//! w3t 的 unam（Profile 层名字覆盖）属 3.4 消费刀，本刀不接。
-//! 商店库存三件（isst/isto/istr）记余量（M5 商店线）。
+//! w3t 的 unam（Profile 层名字覆盖）在覆盖段写入 [`ItemData::name`]——
+//! 自定义物品的显示名以地图修改表为准，ItemStrings 只做底。
 
 use std::collections::BTreeMap;
 
@@ -27,8 +34,8 @@ use crate::profile;
 use crate::{resolve_base, GameData, ObjDataError, Result};
 
 const FIELDS: &[[u8; 4]] = &[
-    *b"ilev", *b"icla", *b"igol", *b"ilum", *b"iuse", *b"iabi", *b"iusa", *b"iper", *b"idro",
-    *b"isel", *b"ipaw", *b"ipow", *b"iprn",
+    *b"ilev", *b"icla", *b"igol", *b"ilum", *b"iuse", *b"iabi", *b"isst", *b"isto", *b"istr",
+    *b"iusa", *b"iper", *b"idro", *b"isel", *b"ipaw", *b"ipow", *b"iprn",
 ];
 
 /// 物品分类（class 列值域——全表实证 7 值：Permanent/Charged/PowerUp/
@@ -75,6 +82,12 @@ pub struct ItemData {
     pub uses: Option<u32>,
     /// 携带技能（iabi → abilList 逗号 4CC 表；喂 3.3 时与 ability_catalog 联查）
     pub ability_ids: Vec<[u8; 4]>,
+    /// 商店首发延迟秒（isst → stockStart；"-" 记 None = 无延迟/不售）
+    pub stock_start: Option<u32>,
+    /// 商店最大库存（isto → stockMax；"-" 记 None = 不补货）
+    pub stock_max: Option<u32>,
+    /// 补货间隔秒（istr → stockRegen；"-" 记 None）
+    pub stock_regen: Option<u32>,
     pub usable: bool,
     pub perishable: bool,
     pub droppable: bool,
@@ -84,8 +97,8 @@ pub struct ItemData {
     pub powerup: bool,
     /// 随机掉落池候选（iprn → pickRandom）
     pub pick_random: bool,
-    /// 显示名（ItemStrings.txt 段内 Name=；本地化层语言随安装，
-    /// 段缺/键缺记 None——w3t unam 覆盖属 3.4 消费刀）
+    /// 显示名（ItemStrings.txt 段内 Name= 为底；w3t `unam` 在覆盖段改写。
+    /// 本地化层语言随安装，段缺/键缺记 None）
     pub name: Option<String>,
 }
 
@@ -103,12 +116,21 @@ impl ItemData {
                     self.ability_ids = parse_ability_list(s);
                 }
             }
-            b"iuse" => {
-                self.uses = match value {
-                    FieldValue::Int(v) => Some((*v).max(0) as u32),
-                    FieldValue::Str(s) => s.trim().parse::<i32>().ok().map(|v| v.max(0) as u32),
-                    _ => None,
-                };
+            b"iuse" => self.uses = count_of(value),
+            b"isst" | b"isto" | b"istr" => {
+                let n = count_of(value);
+                match &field {
+                    b"isst" => self.stock_start = n,
+                    b"isto" => self.stock_max = n,
+                    _ => self.stock_regen = n,
+                }
+            }
+            // w3t 自定义名字（元数据 unam → Profile/Name；ItemStrings 只做底）。
+            // 只在覆盖段出现——底表字段链不含 unam，故不会覆盖 ItemStrings
+            b"unam" => {
+                if let FieldValue::Str(s) = value {
+                    self.name = Some(s.clone());
+                }
             }
             b"ilev" | b"igol" | b"ilum" => {
                 if let FieldValue::Int(v) = value {
@@ -137,6 +159,15 @@ impl ItemData {
             }
             _ => {}
         }
+    }
+}
+
+/// 计数字段（w3o 可能存 Int 或 Str；非数值 → None，`"-"` 同径，负值钳 0）
+fn count_of(value: &FieldValue) -> Option<u32> {
+    match value {
+        FieldValue::Int(v) => Some((*v).max(0) as u32),
+        FieldValue::Str(s) => s.trim().parse::<i32>().ok().map(|v| v.max(0) as u32),
+        _ => None,
     }
 }
 
