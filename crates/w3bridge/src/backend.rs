@@ -357,9 +357,10 @@ impl SimBackend for WorldBackend {
         if !self.hero_ai {
             return;
         }
-        // v1 假设档（记源码）：每队取**最早建（id 序）**的活英雄，20 tick
-        // 决策一次，attack-move 至敌方古树坐标（59 刀原子令全链；途中自动
-        // 索敌——兵线/英雄同场即真推进）。多英雄/技能/回城归后续
+        // v2 假设档（记源码）：**全册驱动**——逐槽登记的英雄全部开拔（v1 只驱
+        // 每队最早一个），20 tick 决策一次，attack-move 至敌方古树坐标（59 刀
+        // 原子令全链；途中自动索敌——兵线/英雄同场即真推进）。死英雄跳过
+        //（脚本复活后同 id 重驱）；技能/回城/撤退归后续
         let w = self.world();
         if !w.tick.is_multiple_of(20) {
             return;
@@ -370,28 +371,26 @@ impl SimBackend for WorldBackend {
             .filter(|e| e.is_alive() && e.kind == w3sim::Kind::Ancient)
             .map(|e| (e.team, e.x, e.y))
             .collect();
-        // 英雄册优先（进场链）：select 登记的英雄；无册时回退 info.is_hero
-        // （3.5 XP 分摊线的前置——合成局/无 select 泵仍可跑 AI）
-        let mut pick: [Option<u32>; 2] = [None, None];
+        // 英雄册优先（进场链）：select 登记的英雄；册外的 info.is_hero 兜底
+        // 全量（3.5 XP 分摊线的前置——合成局/无 select 泵仍可跑 AI）。
+        // 槽序 → id 序固定遍历，同 id 双册去重（§5.5）
+        let mut pick: Vec<(u8, u32)> = Vec::new();
         for slot in 0..=11u8 {
             if let Some(&id) = self.hero_of.get(&slot) {
                 if let Some(e) = w.entity(id).filter(|e| e.is_alive()) {
-                    if (e.team as usize) < 2 && pick[e.team as usize].is_none() {
-                        pick[e.team as usize] = Some(id);
+                    if (e.team as usize) < 2 && !pick.iter().any(|&(_, i)| i == id) {
+                        pick.push((e.team, id));
                     }
                 }
             }
         }
         for e in &w.entities {
-            if pick[0].is_some() && pick[1].is_some() {
-                break;
-            }
-            if !e.is_alive() {
+            if !e.is_alive() || (e.team as usize) >= 2 {
                 continue;
             }
             if let Some(info) = self.info.get(&e.id) {
-                if info.is_hero && (e.team as usize) < 2 && pick[e.team as usize].is_none() {
-                    pick[e.team as usize] = Some(e.id);
+                if info.is_hero && !pick.iter().any(|&(_, i)| i == e.id) {
+                    pick.push((e.team, e.id));
                 }
             }
         }
@@ -399,9 +398,11 @@ impl SimBackend for WorldBackend {
         if ancients.is_empty() {
             return;
         }
-        for (team, unit) in pick.iter().enumerate() {
-            let Some(unit) = *unit else { continue };
-            if let Some((_, gx, gy)) = ancients.iter().find(|(t, _, _)| *t as usize != team) {
+        for (team, unit) in pick {
+            if let Some((_, gx, gy)) = ancients
+                .iter()
+                .find(|(t, _, _)| *t as usize != team as usize)
+            {
                 let _ = self.world_mut().apply(w3sim::Order::AttackMove {
                     unit,
                     x: *gx,

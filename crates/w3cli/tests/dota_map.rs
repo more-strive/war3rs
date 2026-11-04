@@ -613,6 +613,86 @@ fn dota_full_game_pump_v1() {
     assert!(a.4 > 0, "应有位移观测");
 }
 
+/// 英雄进场链（85 刀定案，终局链 v1/长泵 v2 共用）：-ap 模式 → 选人段
+/// （"-random" 自动选——真英雄需玩家选人输入，150s GameStart 前泵程让
+/// 选择/建英雄完成）→ 逐玩家 select 选择圈单位（EVENT_PLAYER_UNIT_SELECTED
+/// ——DotA 选英雄入口，英雄册登记）。
+///
+/// 选择圈 = -ap 后 CreateUnitAtLoc×10 的英雄本体候补；按 team 分槽
+/// （天辉 enumerate→槽 0..，夜魇→槽 5..；owner 多为 None 不可作槽——
+/// 84 刀 v1 全打给槽 0 令册只留最后一个）。候补过滤（85 刀探针定案）：
+/// speed>0（排泉水/建筑——v1 选中了 hp=50000 的泉水守卫）且 hp<10000
+/// （排雕像/超级单位）。返回逐槽选择句柄。
+fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Vec<(u8, w3jassvm::Handle)> {
+    // 模式选择 → 选择阶段（-random 的门 G52：O3/B0 等标志需模式先选）
+    for slot in 0..=11u8 {
+        g.chat(slot, "-ap")
+            .unwrap_or_else(|e| panic!("槽 {slot} -ap 注入失败: {e:?}"));
+    }
+    for _ in 0..2 {
+        g.step().expect("模式段泵");
+    }
+    for slot in 0..=11u8 {
+        g.chat(slot, "-random")
+            .unwrap_or_else(|e| panic!("槽 {slot} -random 注入失败: {e:?}"));
+    }
+    for i in 0..3200 {
+        if let Err(e) = g.step() {
+            panic!("选英雄段泵第 {i} tick: {e:?}");
+        }
+    }
+    for _ in 0..2 {
+        g.step().expect("选择圈泵");
+    }
+    let circle: Vec<(u8, w3jassvm::Handle)> = {
+        let w = g.world();
+        let vm = g.vm();
+        let mut t0 = Vec::new();
+        let mut t1 = Vec::new();
+        for e in &w.entities {
+            let Some(d) = e.unit_definition else { continue };
+            if e.team > 1 {
+                continue;
+            }
+            if d.base.speed <= 0.0 || e.hp > 10000 {
+                continue;
+            }
+            if let Some(h) = vm.handle_of_world(e.id) {
+                if e.team == 0 {
+                    t0.push(h);
+                } else {
+                    t1.push(h);
+                }
+            }
+        }
+        // 每队截前 5（88 刀长泵实测）：id 序 = 创建序——选择圈英雄本体在
+        // -ap 时创建（id 最小），GameStart 兵线在后；不截断则兵线混入把
+        // 槽 4/9 覆写成小兵（60 名候补实证），册里两队的第五名全变兵
+        assert!(
+            t0.len() >= 5 && t1.len() >= 5,
+            "每队应有 ≥5 候补（{}+{}）",
+            t0.len(),
+            t1.len()
+        );
+        t0.truncate(5);
+        t1.truncate(5);
+        t0.into_iter()
+            .enumerate()
+            .map(|(i, h)| (i as u8, h))
+            .chain(t1.into_iter().enumerate().map(|(i, h)| (5 + i as u8, h)))
+            .collect()
+    };
+    assert!(!circle.is_empty(), "选择圈应有英雄候补（team0/1 皆空？）");
+    for (slot, h) in circle.iter() {
+        g.select_unit(*slot, *h)
+            .unwrap_or_else(|e| panic!("槽 {slot} select 失败: {e:?}"));
+    }
+    for _ in 0..40 {
+        g.step().expect("进场泵");
+    }
+    circle
+}
+
 /// DoD 终局链 v1 e2e：古树分流 + 英雄 AI——真图世界里 etol/unpl 以 Ancient
 /// kind 在册；开 AI 泵 120 秒后古树应已受击（hp < max，兵线/英雄同场推进的
 /// 诚实信号；整局终局归 #[ignore] 长泵刀）
@@ -642,75 +722,8 @@ fn dota_endgame_v1_ancients_and_hero_ai() {
             .collect();
         assert!(ccs.contains(&"etol".to_string()) && ccs.contains(&"unpl".to_string()));
     }
-    // 模式选择 → 选择阶段（-random 的门 G52：O3/B0 等标志需模式先选）
-    for slot in 0..=11u8 {
-        g.chat(slot, "-ap")
-            .unwrap_or_else(|e| panic!("槽 {slot} -ap 注入失败: {e:?}"));
-    }
-    for _ in 0..2 {
-        g.step().expect("模式段泵");
-    }
-    // 真英雄需玩家选英雄输入——"-random" 自动选（DotA 命令族），逐槽注入；
-    // 150s GameStart 前泵程让选择/建英雄完成
-    for slot in 0..=11u8 {
-        g.chat(slot, "-random")
-            .unwrap_or_else(|e| panic!("槽 {slot} -random 注入失败: {e:?}"));
-    }
-    for i in 0..3200 {
-        if let Err(e) = g.step() {
-            panic!("选英雄段泵第 {i} tick: {e:?}");
-        }
-    }
-    // 英雄进场链（本刀）：逐玩家 select 选择圈单位（EVENT_PLAYER_UNIT_SELECTED
-    // ——DotA 选英雄入口）+ 英雄册登记。选择圈 = -ap 后 CreateUnitAtLoc×10 的
-    // 英雄本体候补（世界读面按「有定义且非建筑」在泉水区识别）
-    for _ in 0..2 {
-        g.step().expect("选择圈泵");
-    }
-    // 候补按 team 分槽（v2 探针同款：天辉 enumerate→槽 0..，夜魇→槽 5..；
-    // owner 多为 None 不可作槽——v1 全打给槽 0 令册只留最后一个）
-    let circle: Vec<(u8, w3jassvm::Handle)> = {
-        let w = g.world();
-        let vm = g.vm();
-        let mut t0 = Vec::new();
-        let mut t1 = Vec::new();
-        for e in &w.entities {
-            let Some(d) = e.unit_definition else { continue };
-            if e.team > 1 {
-                continue;
-            }
-            // 英雄候补过滤（v2 探针定案）：speed>0（排泉水/建筑——v1 选中了
-            // hp=50000 的泉水守卫）且 hp<10000（排雕像/超级单位）
-            if d.base.speed <= 0.0 || e.hp > 10000 {
-                continue;
-            }
-            if let Some(h) = vm.handle_of_world(e.id) {
-                if e.team == 0 {
-                    t0.push(h);
-                } else {
-                    t1.push(h);
-                }
-            }
-        }
-        t0.into_iter()
-            .enumerate()
-            .map(|(i, h)| (i.min(4) as u8, h))
-            .chain(
-                t1.into_iter()
-                    .enumerate()
-                    .map(|(i, h)| (5 + i.min(4) as u8, h)),
-            )
-            .collect()
-    };
-    assert!(!circle.is_empty(), "选择圈应有英雄候补（team0/1 皆空？）");
+    let circle = enter_heroes(&mut g);
     let first_t0 = circle.first().map(|(_, h)| *h);
-    for (slot, h) in circle.iter() {
-        g.select_unit(*slot, *h)
-            .unwrap_or_else(|e| panic!("槽 {slot} select 失败: {e:?}"));
-    }
-    for _ in 0..40 {
-        g.step().expect("进场泵");
-    }
     // v2 探针实证：AI 英雄真实开拔（-6112→-4263 向夜魇古树推进）。断言
     // 收口为「英雄位移 + 交战发生」——古树受击需跨图 ~10 分钟游戏时，
     // 归 #[ignore] 长泵刀（74 刀先例）
@@ -749,6 +762,103 @@ fn dota_endgame_v1_ancients_and_hero_ai() {
         g.combat_events_total()
     );
     let _ = g.winner();
+}
+
+/// DoD 终局长泵 v2（第八十八刀）：**整局 GameOver 可达**实证——
+/// 进场链全册英雄 → AI 全册开拔（backend v2：逐槽全部驱动，非每队首个）
+/// → 分段泵至世界 winner 置位。
+///
+/// 节奏：每段 2400 tick（2 分钟游戏时），段间打印两古树血量/交战/死亡
+/// 轨迹（终局归因的第一手信号）。**防僵持护栏**：首次破防（血量和 <
+/// 8500）后，每 10 分钟游戏时（5 段）必须刷新更低血量和——镜像对峙若
+/// 僵持会在此红，把「等不到终局」从超时变成有位置的失败。
+/// 墙钟闸 45 分钟（74 刀实测晚期泵速 ~44ms/tick，30 分钟游戏时单程
+/// ~14 分钟墙钟；留余量给英雄阵亡→复活循环）。双跑确定性不在此刀
+/// （74 刀 36 万 tick 双跑已锁同段语义，本刀单跑记档）。
+/// 显式跑：`cargo test -p w3cli --test dota_map -- --ignored`。
+#[test]
+#[ignore = "DoD 终局长泵（墙钟可至 ~25min）——显式 --ignored 跑"]
+fn dota_full_game_pump_v2_game_over() {
+    let Some(mut g) = load_bridged_game() else {
+        panic!("长泵须在场语料（{MAP}）");
+    };
+    g.call("config").expect("config");
+    g.call("main").expect("main");
+    let circle = enter_heroes(&mut g);
+    eprintln!(
+        "终局长泵：进场英雄 {} 名（槽 {:?}）",
+        circle.len(),
+        {
+            let mut s: Vec<u8> = circle.iter().map(|(slot, _)| *slot).collect();
+            s.sort_unstable();
+            s
+        }
+    );
+    assert!(
+        circle.iter().any(|(s, _)| *s < 5) && circle.iter().any(|(s, _)| *s >= 5),
+        "两队皆应有英雄进场（{:?}）",
+        circle.iter().map(|(s, _)| *s).collect::<Vec<_>>()
+    );
+
+    g.set_hero_ai(true);
+    let wall = std::time::Instant::now();
+    const START_SUM: u32 = 4250 * 2;
+    let mut min_sum = START_SUM;
+    let mut min_phase = 0usize;
+    let mut phase = 0usize;
+    let winner = loop {
+        for i in 0..2400 {
+            if let Err(e) = g.step() {
+                panic!("终局长泵第 {phase} 段第 {i} tick: {e:?}");
+            }
+        }
+        phase += 1;
+        if let Some(w) = g.winner() {
+            break w;
+        }
+        let (etol, unpl) = ancient_hps(&g);
+        let sum = etol.saturating_add(unpl);
+        eprintln!(
+            "终局长泵 [{phase:2}] {}s：etol={etol} unpl={unpl} min={min_sum} combat={} deaths={}",
+            phase * 120,
+            g.combat_events_total(),
+            g.deaths_synced_total(),
+        );
+        if sum < min_sum {
+            min_sum = sum;
+            min_phase = phase;
+        } else if min_sum < START_SUM && phase - min_phase >= 5 {
+            panic!(
+                "防僵持护栏：破防后 10 分钟游戏时未刷新更低古树血量\
+                 （min={min_sum} @段{min_phase}，现段 {phase}）"
+            );
+        }
+        assert!(
+            wall.elapsed() < std::time::Duration::from_secs(45 * 60),
+            "墙钟闸 45min（第 {phase} 段）"
+        );
+        assert!(
+            phase < 25,
+            "50 分钟游戏时内应达终局（现 {} 分钟）",
+            phase * 2
+        );
+    };
+    eprintln!(
+        "终局：winner={winner} @ {} 分钟游戏时 / {}s 墙钟 / {} 段 / spawned={} deaths={}",
+        phase * 2,
+        wall.elapsed().as_secs(),
+        phase,
+        g.units_spawned_total(),
+        g.deaths_synced_total(),
+    );
+    // 终局一致性：败方古树已拆（血量归零——despawn 后读面同报 0）
+    let (etol, unpl) = ancient_hps(&g);
+    assert!(
+        etol == 0 || unpl == 0,
+        "终局应有一方古树归零（winner={winner}：etol={etol} unpl={unpl}）"
+    );
+    assert!(g.combat_events_total() > 0, "整局应有交战");
+    assert!(g.deaths_synced_total() > 0, "整局应有死亡同步");
 }
 
 /// 读两古树当前 hp（世界读面）
