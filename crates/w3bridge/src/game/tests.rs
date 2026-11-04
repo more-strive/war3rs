@@ -1,7 +1,7 @@
 //! 宿主域测试：出生状态先于 region 回调 / 分类位经目录进 VM /
 //! Issue* 经 sim 域分派 / 施法管线 e2e（法力同步 + 五相位）。
 
-use crate::backend::tests::{backend_fixture, backend_with_unit, data};
+use crate::backend::tests::data;
 use crate::ScriptedGame;
 use w3jassvm::Interp;
 use w3objdata::{UnitCatalog, UnitData};
@@ -57,8 +57,14 @@ endfunction
     let mut vm = Interp::new();
     vm.load(&units);
     vm.init_globals().unwrap();
-    let backend = backend_fixture();
-    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"hfoo", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
     game.call("main").unwrap();
     for (name, expected) in [
         ("on_enter", 420.0),
@@ -188,8 +194,14 @@ endfunction
     let mut vm = Interp::new();
     vm.load(&units);
     vm.init_globals().unwrap();
-    let backend = backend_fixture();
-    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"hfoo", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
     game.call("main").unwrap();
     for (name, expected) in [
         ("r_attack", true),
@@ -280,9 +292,9 @@ endfunction
     let mut vm = Interp::new();
     vm.load(&units);
     vm.init_globals().unwrap();
-    let mut backend = backend_with_unit(b"H000", data());
+    let mut world = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
     // 世界侧画像：即时/耗蓝 30/冷却 10 拍/射程 200（v 在 52 距离内）
-    backend.world.register_spell_profile(
+    world.register_spell_profile(
         i32::from_be_bytes(*b"A000"),
         1,
         w3sim::SpellProfile {
@@ -292,7 +304,9 @@ endfunction
             range: 200.0,
         },
     );
-    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut game = ScriptedGame::with_unit_data(vm, world, None, catalog);
     game.call("main").unwrap();
     let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
         (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
@@ -372,9 +386,9 @@ endfunction
     let mut vm = Interp::new();
     vm.load(&units);
     vm.init_globals().unwrap();
-    let mut backend = backend_with_unit(b"H000", data());
+    let mut world = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
     // 即时施法 + BPSE 眩晕 3 tick（H000 是 Script 摆件 → 非英雄轨）
-    backend.world.register_spell_profile(
+    world.register_spell_profile(
         i32::from_be_bytes(*b"A000"),
         1,
         w3sim::SpellProfile {
@@ -384,7 +398,7 @@ endfunction
             range: f32::MAX,
         },
     );
-    backend.world.register_buff_profile(
+    world.register_buff_profile(
         i32::from_be_bytes(*b"A000"),
         1,
         vec![w3sim::BuffEffect {
@@ -393,7 +407,9 @@ endfunction
             hero_ticks: 3,
         }],
     );
-    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut game = ScriptedGame::with_unit_data(vm, world, None, catalog);
     game.call("main").unwrap();
     let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
         (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
@@ -466,7 +482,6 @@ endfunction
             ..data()
         },
     );
-    let backend = backend_with_unit(b"hfoo", data());
     let mut game = ScriptedGame::with_unit_data(
         vm,
         World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
@@ -482,7 +497,6 @@ endfunction
         agi_move_bonus: Some(0.0),
         ..Default::default()
     };
-    let _ = backend;
     game.apply_misc(&misc);
     game.call("main").unwrap();
     let real = |n: &str| match game.vm().global(n) {
@@ -491,4 +505,49 @@ endfunction
     };
     assert_eq!(real("maxhp"), 420.0 + 266.0, "VM MAX_LIFE 含 14×19");
     assert_eq!(real("maxmana"), 100.0 + 247.0, "VM MAX_MANA 含 19×13");
+}
+
+/// ADR-0010 D 世界读面：两拍之间 `world()` 读到泵后最新状态（实体全集），
+/// 且 `step` 与读面交替无借用冲突（借用即时释放的纪律锁）
+#[test]
+fn scripted_world_read_face_sees_post_pump_state() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+globals
+unit u
+unit v
+endglobals
+function main takes nothing returns nothing
+set u = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+set v = CreateUnit(Player(5), 'hfoo', 200.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"hfoo", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    {
+        let w = game.world();
+        assert_eq!(w.entities.len(), 2, "读面见泵后实体全集");
+        assert!(w.entities.iter().all(|e| e.x >= 128.0), "读面见实体位置");
+    } // 借用释放
+    game.step().unwrap();
+    {
+        let w = game.world();
+        assert_eq!(w.entities.len(), 2, "step 后读面仍可借用（纪律锁）");
+        assert!(w.tick > 0, "读面见泵推进的 tick");
+    }
 }

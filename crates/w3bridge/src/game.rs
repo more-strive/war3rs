@@ -82,8 +82,11 @@ impl<'a> ScriptedGame<'a> {
         units: UnitCatalog,
     ) -> Self {
         let mut vm = vm;
+        // 世界共享句柄（ADR-0010 D）：backend 与 ScriptedGame 同一实例——
+        // 投影读面（world()）与泵（trait 方法内的 borrow_mut）分时段借用
+        let world = std::rc::Rc::new(std::cell::RefCell::new(world));
         vm.set_sim_backend(Box::new(WorldBackend {
-            world,
+            world: std::rc::Rc::clone(&world),
             terrain,
             terrain_edits: std::collections::HashMap::new(),
             blight_edits: std::collections::HashMap::new(),
@@ -101,7 +104,15 @@ impl<'a> ScriptedGame<'a> {
         Self {
             vm,
             deaths_synced: 0,
+            world,
         }
+    }
+
+    /// 世界只读借用（投影读面，ADR-0010 D）：组局组装层（w3cli serve）
+    /// 的 Match 投影源。借用合同：**仅在两拍之间借用，泵内不重入**
+    /// （`step` 内部不借用此句柄——借用冲突即 panic，回归测试锁纪律）
+    pub fn world(&self) -> std::cell::Ref<'_, World> {
+        self.world.borrow()
     }
 
     /// 推一个引擎 tick：脚本时钟先行、世界随后、**世界死亡回灌第三拍**

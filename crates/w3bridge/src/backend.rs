@@ -32,9 +32,11 @@ pub(crate) struct SpawnInfo {
     level: u32,
 }
 
-/// w3sim::World 的 backend 适配器（注入 VM；World 由它持有）
+/// w3sim::World 的 backend 适配器（注入 VM）。World 经共享句柄持有
+/// （ADR-0010 D：ScriptedGame 持同一 `Rc<RefCell<World>>` 以供投影读面）——
+/// 借用合同：**仅在两拍之间借用，泵内不重入**（ADR-0004 take/put 同族）
 pub(crate) struct WorldBackend {
-    pub(crate) world: World,
+    pub(crate) world: std::rc::Rc<std::cell::RefCell<World>>,
     /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
     pub(crate) terrain: Option<Terrain>,
     /// 写侧地形态台账（2.5）：格(col,row) → (地面地块槽, 变体)；荒芜格 →
@@ -70,7 +72,7 @@ impl SimBackend for WorldBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
         let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
             Some(data) => {
-                let id = self.world.spawn_defined_script(
+                let id = self.world_mut().spawn_defined_script(
                     owner,
                     x,
                     y,
@@ -90,7 +92,7 @@ impl SimBackend for WorldBackend {
                 } else {
                     None
                 };
-                self.world.set_attack_profile(
+                self.world_mut().set_attack_profile(
                     id,
                     AttackProfile {
                         attack_point: ap_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
@@ -107,7 +109,7 @@ impl SimBackend for WorldBackend {
                 )
             }
             None => (
-                self.world.spawn_script(owner, x, y),
+                self.world_mut().spawn_script(owner, x, y),
                 SpawnInfo {
                     owner_slot: owner,
                     is_hero: false,
@@ -152,9 +154,9 @@ impl SimBackend for WorldBackend {
     }
 
     fn advance(&mut self) {
-        self.combat_events += self
-            .world
-            .step()
+        // 借用分离：先取事件再计数（RefMut 临时不得与 self.combat_events 同语句交错）
+        let events = self.world_mut().step();
+        self.combat_events += events
             .iter()
             .filter(|e| {
                 matches!(
@@ -170,7 +172,7 @@ impl SimBackend for WorldBackend {
     /// （含 melee 分摊 XP 授予名单——xp_grants）。
     /// 顺序 = 世界事件序（combat 逐结算序，确定）
     fn advance_with_deaths(&mut self) -> Vec<WorldDeath> {
-        let events = self.world.step();
+        let events = self.world_mut().step();
         let mut deaths = Vec::new();
         for e in &events {
             match e {
@@ -194,7 +196,7 @@ impl SimBackend for WorldBackend {
     fn despawn_unit(&mut self, unit: u32) -> bool {
         self.spawns.remove(&unit);
         self.info.remove(&unit);
-        self.world.despawn(unit)
+        self.world_mut().despawn(unit)
     }
 
     fn terrain_type_at(&mut self, x: f32, y: f32) -> i32 {
@@ -325,7 +327,7 @@ impl SimBackend for WorldBackend {
     }
 
     fn world_hash(&mut self) -> u64 {
-        self.world.hash()
+        self.world().hash()
     }
 
     fn terrain_pathable(&mut self, x: f32, y: f32, code: i32) -> bool {
@@ -362,21 +364,23 @@ impl SimBackend for WorldBackend {
     }
 
     fn order_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
-        self.world.apply(Order::Move { unit, x, y }).is_ok()
+        self.world_mut().apply(Order::Move { unit, x, y }).is_ok()
     }
 
     fn order_attack(&mut self, unit: u32, target: u32) -> bool {
-        self.world.apply(Order::Attack { unit, target }).is_ok()
+        self.world_mut()
+            .apply(Order::Attack { unit, target })
+            .is_ok()
     }
 
     fn order_stop(&mut self, unit: u32) -> bool {
-        self.world.apply(Order::Stop { unit }).is_ok()
+        self.world_mut().apply(Order::Stop { unit }).is_ok()
     }
 
     /// 攻击移动 = apply(Move)（清姿态）成功后再开姿态——顺序保证标志存活
     fn order_attack_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
-        self.world.apply(Order::Move { unit, x, y }).is_ok()
-            && self.world.set_auto_acquire(unit, true)
+        self.world_mut().apply(Order::Move { unit, x, y }).is_ok()
+            && self.world_mut().set_auto_acquire(unit, true)
     }
 
     // —— 观测计数（coverage/e2e 的兵线验证信号；只读不参与模拟语义）——
@@ -388,7 +392,7 @@ impl SimBackend for WorldBackend {
         self.spawns
             .iter()
             .filter(|(id, (sx, sy))| {
-                self.world.entity(**id).is_some_and(|e| {
+                self.world().entity(**id).is_some_and(|e| {
                     let (dx, dy) = (e.x - sx, e.y - sy);
                     (dx * dx + dy * dy).sqrt() > 128.0
                 })
@@ -417,11 +421,12 @@ impl SimBackend for WorldBackend {
         target: Option<u32>,
         point: Option<(f32, f32)>,
     ) -> bool {
-        self.world.order_cast(unit, ability, level, target, point)
+        self.world_mut()
+            .order_cast(unit, ability, level, target, point)
     }
 
     fn spell_events(&mut self) -> Vec<WorldSpell> {
-        self.world
+        self.world_mut()
             .drain_spell_events()
             .into_iter()
             .map(|e| WorldSpell {
@@ -438,7 +443,7 @@ impl SimBackend for WorldBackend {
 
     fn set_ability_profiles(&mut self, profiles: Vec<AbilityProfileWire>) {
         for p in profiles {
-            self.world.register_spell_profile(
+            self.world_mut().register_spell_profile(
                 p.ability,
                 p.level,
                 w3sim::SpellProfile {
@@ -455,7 +460,7 @@ impl SimBackend for WorldBackend {
 
     fn set_buff_profiles(&mut self, profiles: Vec<w3jassvm::BuffProfileWire>) {
         for p in profiles {
-            self.world.register_buff_profile(
+            self.world_mut().register_buff_profile(
                 p.ability,
                 p.level,
                 p.effects
@@ -471,7 +476,7 @@ impl SimBackend for WorldBackend {
     }
 
     fn buff_events(&mut self) -> Vec<w3jassvm::WorldBuffEvent> {
-        self.world
+        self.world_mut()
             .drain_buff_events()
             .into_iter()
             .map(|e| w3jassvm::WorldBuffEvent {
@@ -488,6 +493,17 @@ impl SimBackend for WorldBackend {
 }
 
 impl WorldBackend {
+    /// 世界只读借用（读面合同：仅在两拍之间借用，泵内不重入——
+    /// ADR-0010 D；借用冲突即 panic，测试锁纪律）
+    pub(crate) fn world(&self) -> std::cell::Ref<'_, World> {
+        self.world.borrow()
+    }
+
+    /// 世界可变借用（trait 方法内部用，借用即时释放）
+    fn world_mut(&self) -> std::cell::RefMut<'_, World> {
+        self.world.borrow_mut()
+    }
+
     /// 未钳位格坐标（越界 None——写侧不落边界；读侧 w3e 自钳语义不变）
     fn cell_of(&self, x: f32, y: f32) -> Option<(i32, i32)> {
         let t = self.terrain.as_ref()?;

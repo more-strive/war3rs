@@ -44,7 +44,7 @@ impl WorldBackend {
         }
         let r2 = self.xp_range * self.xp_range;
         let heroes: Vec<u32> = self
-            .world
+            .world()
             .entities
             .iter()
             .filter(|e| e.is_alive())
@@ -111,7 +111,7 @@ mod tests {
         let hero = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
         let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
         backend
-            .world
+            .world_mut()
             .apply(Order::Attack {
                 unit: hero,
                 target: victim,
@@ -140,7 +140,7 @@ mod tests {
         let outsider = backend.spawn_unit(2, i32::from_be_bytes(*b"hfoo"), 136.0, 128.0, 0.0);
         let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
         backend
-            .world
+            .world_mut()
             .apply(Order::Attack {
                 unit: killer,
                 target: victim,
@@ -171,7 +171,7 @@ mod tests {
         let hero = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
         let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
         backend
-            .world
+            .world_mut()
             .apply(Order::Attack {
                 unit: hero,
                 target: victim,

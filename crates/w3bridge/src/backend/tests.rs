@@ -29,7 +29,11 @@ pub(crate) fn data() -> UnitData {
 
 pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
     WorldBackend {
-        world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        world: std::rc::Rc::new(std::cell::RefCell::new(World::empty(Arena::from_cells(
+            64,
+            64,
+            vec![1; 64 * 64],
+        )))),
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
         terrain_edits_made: 0,
@@ -71,7 +75,7 @@ fn object_values_drive_world_movement_attacks_and_initial_state() {
     let rawcode = i32::from_be_bytes(*b"hfoo");
     let unit = backend.spawn_unit(0, rawcode, 128.0, 128.0, 0.0);
     let target = backend.spawn_unit(5, rawcode, 160.0, 128.0, 0.0);
-    let e = backend.world.entity(unit).unwrap();
+    let e = backend.world().entity(unit).unwrap().clone();
     assert_eq!(e.hp, 420);
     assert_eq!(e.definition().speed, 13.5, "270 u/s → 13.5 u/tick");
     assert_eq!(e.definition().cooldown, 27, "1.35s → 27 tick");
@@ -86,7 +90,7 @@ fn object_values_drive_world_movement_attacks_and_initial_state() {
     );
 
     backend
-        .world
+        .world_mut()
         .apply(Order::Move {
             unit,
             x: 512.0,
@@ -94,38 +98,41 @@ fn object_values_drive_world_movement_attacks_and_initial_state() {
         })
         .unwrap();
     backend.advance();
-    assert_eq!(backend.world.entity(unit).unwrap().x, 141.5);
-    backend.world.apply(Order::Attack { unit, target }).unwrap();
+    assert_eq!(backend.world().entity(unit).unwrap().x, 141.5);
+    backend
+        .world_mut()
+        .apply(Order::Attack { unit, target })
+        .unwrap();
     // 掷骰 + 减免的确定性落点：默认种子首掷 die(2)=2 → raw=14；
     // 14 × 1.0(Normal×Light) × (1-0.12/1.12) 在 f32 位级恰为 12.5 → half-up 13
     assert_eq!(
-        backend.world.step(),
+        backend.world_mut().step(),
         vec![SimEvent::Damage {
             source: unit,
             target,
             amount: 13
         }]
     );
-    assert_eq!(backend.world.entity(target).unwrap().hp, 407);
+    assert_eq!(backend.world().entity(target).unwrap().hp, 407);
     for _ in 0..26 {
-        assert!(backend.world.step().is_empty());
+        assert!(backend.world_mut().step().is_empty());
     }
-    assert_eq!(backend.world.step().len(), 1, "第 27 tick 再攻击");
+    assert_eq!(backend.world_mut().step().len(), 1, "第 27 tick 再攻击");
 
     let mut changed = backend_fixture();
     let other = changed.spawn_unit(0, rawcode, 128.0, 128.0, 0.0);
     let mut same = backend_fixture();
     same.spawn_unit(0, rawcode, 128.0, 128.0, 0.0);
-    assert_eq!(changed.world.hash(), same.world.hash());
-    changed.world.entities[0]
+    assert_eq!(changed.world().hash(), same.world().hash());
+    changed.world_mut().entities[0]
         .unit_definition
         .as_mut()
         .unwrap()
         .armor = 3.0;
-    assert_eq!(changed.world.entity(other).unwrap().hp, 420);
+    assert_eq!(changed.world().entity(other).unwrap().hp, 420);
     assert_ne!(
-        changed.world.hash(),
-        same.world.hash(),
+        changed.world().hash(),
+        same.world().hash(),
         "未掉血前定义变化即进哈希"
     );
 }
@@ -145,19 +152,22 @@ fn attack_timing_drives_windup_and_projectile() {
     let rawcode = i32::from_be_bytes(*b"hfoo");
     let unit = backend.spawn_unit(0, rawcode, 128.0, 128.0, 0.0);
     let target = backend.spawn_unit(5, rawcode, 168.0, 128.0, 0.0);
-    let p = backend.world.entity(unit).unwrap().profile;
+    let p = backend.world().entity(unit).unwrap().profile;
     assert_eq!(p.attack_point, 10, "0.5s → 10 tick");
     assert!(p.projectile.is_none(), "weapTp1=normal 近战即时");
 
-    backend.world.apply(Order::Attack { unit, target }).unwrap();
+    backend
+        .world_mut()
+        .apply(Order::Attack { unit, target })
+        .unwrap();
     for i in 1..=10 {
         assert!(
-            backend.world.step().is_empty(),
+            backend.world_mut().step().is_empty(),
             "前置期第 {i} tick 不得有事件"
         );
     }
     assert_eq!(
-        backend.world.step(),
+        backend.world_mut().step(),
         vec![SimEvent::Damage {
             source: unit,
             target,
@@ -177,7 +187,7 @@ fn attack_timing_drives_windup_and_projectile() {
     );
     let rifle = backend.spawn_unit(0, i32::from_be_bytes(*b"hrif"), 128.0, 128.0, 0.0);
     let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hrif"), 168.0, 128.0, 0.0);
-    let p = backend.world.entity(rifle).unwrap().profile;
+    let p = backend.world().entity(rifle).unwrap().profile;
     assert_eq!(p.attack_point, 4, "0.17s → ceil(3.4) = 4 tick");
     assert_eq!(
         p.projectile,
@@ -185,7 +195,7 @@ fn attack_timing_drives_windup_and_projectile() {
         "远程常量弹道"
     );
     backend
-        .world
+        .world_mut()
         .apply(Order::Attack {
             unit: rifle,
             target: victim,
@@ -193,12 +203,12 @@ fn attack_timing_drives_windup_and_projectile() {
         .unwrap();
     for i in 1..=5 {
         assert!(
-            backend.world.step().is_empty(),
+            backend.world_mut().step().is_empty(),
             "前置+飞行第 {i} tick 不得有事件"
         );
     }
     assert_eq!(
-        backend.world.step(),
+        backend.world_mut().step(),
         vec![SimEvent::Damage {
             source: rifle,
             target: victim,
@@ -206,7 +216,7 @@ fn attack_timing_drives_windup_and_projectile() {
         }],
         "第 6 tick：windup 4（tick5 发射）+ 飞行 1（tick6 到达）"
     );
-    assert!(backend.world.projectiles.is_empty(), "弹道已结算");
+    assert!(backend.world().projectiles.is_empty(), "弹道已结算");
 }
 
 /// 命令族 2.3（方法 → 世界）：四 order 方法的世界侧落点——显式攻击落
@@ -219,25 +229,25 @@ fn order_methods_drive_world_state() {
     let b = backend.spawn_unit(5, rawcode, 160.0, 128.0, 0.0);
 
     assert!(backend.order_attack(a, b));
-    let e = backend.world.entity(a).unwrap();
+    let e = backend.world().entity(a).unwrap().clone();
     assert_eq!(e.attack, Some(b), "显式攻击落 e.attack");
     assert!(!e.auto_acquire && e.goal.is_none());
 
     assert!(backend.order_attack_move(a, 400.0, 128.0));
-    let e = backend.world.entity(a).unwrap();
+    let e = backend.world().entity(a).unwrap().clone();
     assert_eq!(e.goal, Some((400.0, 128.0)), "attack-move 保留行军目标");
     assert!(e.auto_acquire, "attack-move 开姿态");
     assert_eq!(e.attack, None, "新指令清旧攻击目标");
 
     assert!(backend.order_move(a, 300.0, 128.0));
     assert!(
-        !backend.world.entity(a).unwrap().auto_acquire,
+        !backend.world().entity(a).unwrap().auto_acquire,
         "显式 move 清姿态"
     );
 
     assert!(backend.order_attack_move(a, 400.0, 128.0));
     assert!(backend.order_stop(a));
-    let e = backend.world.entity(a).unwrap();
+    let e = backend.world().entity(a).unwrap().clone();
     assert!(
         e.goal.is_none() && e.attack.is_none() && !e.auto_acquire,
         "stop 全清"
@@ -256,7 +266,7 @@ fn advance_with_deaths_reports_world_kill_with_killer() {
     let attacker = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
     let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
     backend
-        .world
+        .world_mut()
         .apply(Order::Attack {
             unit: attacker,
             target: victim,
@@ -288,7 +298,7 @@ fn despawn_unit_removes_entity_and_displaced_accounting() {
     let mut backend = backend_fixture();
     let id = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
     backend
-        .world
+        .world_mut()
         .apply(Order::Move {
             unit: id,
             x: 512.0,
@@ -300,7 +310,7 @@ fn despawn_unit_removes_entity_and_displaced_accounting() {
     }
     assert_eq!(backend.units_displaced_total(), 1, "12 泵 13.5/tick 已开拔");
     assert!(backend.despawn_unit(id));
-    assert!(backend.world.entity(id).is_none(), "世界实体应移除");
+    assert!(backend.world().entity(id).is_none(), "世界实体应移除");
     assert!(!backend.despawn_unit(id), "重复移除如实 false");
     assert_eq!(
         backend.units_displaced_total(),

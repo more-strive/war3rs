@@ -33,7 +33,11 @@ fn terrain_writes_override_reads_via_ledger() {
         ],
     };
     let mut b = WorldBackend {
-        world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        world: std::rc::Rc::new(std::cell::RefCell::new(World::empty(Arena::from_cells(
+            64,
+            64,
+            vec![1; 64 * 64],
+        )))),
         terrain: Some(terrain),
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),
@@ -87,7 +91,11 @@ fn terrain_writes_override_reads_via_ledger() {
 fn pathable_grid_and_overlay() {
     use w3jassvm::{PathGridWire, SimBackend};
     let mut b = WorldBackend {
-        world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        world: std::rc::Rc::new(std::cell::RefCell::new(World::empty(Arena::from_cells(
+            64,
+            64,
+            vec![1; 64 * 64],
+        )))),
         terrain: None,
         terrain_edits: std::collections::HashMap::new(),
         blight_edits: std::collections::HashMap::new(),

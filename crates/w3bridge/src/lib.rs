@@ -62,4 +62,8 @@ pub struct ScriptedGame<'a> {
     pub(crate) vm: Interp<'a>,
     /// 累计世界死亡同步数（观测：deaths_synced_total——兵线真实阵亡信号）
     pub(crate) deaths_synced: u64,
+    /// 世界共享句柄（ADR-0010 D）：与 [`crate::backend::WorldBackend`]
+    /// 同一实例——投影读面经 [`ScriptedGame::world`] 给出；借用合同
+    /// 「仅在两拍之间借用，泵内不重入」
+    pub(crate) world: std::rc::Rc<std::cell::RefCell<w3sim::World>>,
 }
