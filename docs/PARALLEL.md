@@ -48,7 +48,6 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 三十八刀（ZCode，3.5） | ⑦ 3.5 英雄循环 v1：双向死亡同步 + 击杀 XP 管线（melee 分摊）+ 三围成长喂数 + ReviveHero；顺带桥缝两小件（`with_local_player` 透传 + projectile_speed 真值）。**与六号错峰**：本刀 w3objdata 腿（misc.rs 新文件/ulev/三围 FIELDS）等其 attack-2 落地后再动，先落零 objdata 面的死亡同步提交 | 🔨 在途 | `w3jassvm/src/interp*`（sim/hero/units/events+壳）、`w3bridge/*`、`crates/w3sim/`、`w3cli/tests/*`；w3objdata 腿顺延 | 11-04 |
-| 七号窗口 | ④ 3.4 ItemData 名册（刀号提交前核）：`items.rs` 新域——探针定案 29 个 i\*\*\* 4CC 全走元数据正规链（ilev=Level/icla=class 7 值域全表实证/igol/ilum/iuse"-"→None/iabi=abilList 衔接四十五刀/旗标族）+ 名字源 ItemStrings.txt 段内 Name=（本地化层，语言随安装记档）+ item_catalog（w3t 覆盖/继承）。⚠ **lib.rs 缝排队**：mod items 三行排三十八刀 objdata 腿落库后提交（其 misc 缝在树未提交），items.rs/tests 先行备妥 | 🔨 在途 | `w3objdata/src/items*`、`w3objdata/tests/item_data.rs`；lib.rs 缝排队 | 2026-11-04 |
 
 ⚠ **4.3 语料缺席（2026-11-04 六号发现；同日用户澄清定案）**：
 `D:/Game/Warcraft III-1.26` 是**另一台电脑**的安装目录——刀 36 在彼机
@@ -65,6 +64,21 @@ replay/`，1.26/1.27 命令流同族，1.27 局入库时按局点名核对；
 `real_corpus_smoke` 现不探此路径，4.3 刀主顺带加探针）。刀 36 的
 `real_corpus_smoke` 现走「缺席即跳过」分支，入库局保护已失——语料回归
 后需重下两局入 testdata/replays。六号因此改认 ④。
+
+第五十一刀 ④ ItemData 名册已提交（七号窗口，c6c2a69，2026-11-04）——
+`items.rs` 域 + `item_catalog`（w3t 覆盖/自定义继承/孤儿记账，与单位目录
+同款）。**29 个 i\*\*\* 4CC 全走 Items 元数据正规链**（物品复用单位元数据，
+反查定案）：ilev=Level/icla=class（**7 值域全表实证**：Permanent/Charged/
+PowerUp/Artifact/Purchasable/Campaign/Miscellaneous）/igol/ilum/iuse
+（"-" 记 None）/iabi=abilList（逗号 4CC 表，衔接四十五刀 AbilityData——
+mnst 法力石带 AIm2,AIrn 实证）/旗标族 iusa..iprn。**名字源定案**：
+ItemStrings.txt 段内 Name=（本地化字符串表，语言随安装如实透传——本机
+1.27 中文给中文；ItemFunc.txt 实证只有 Art 图标键，非名字源）。语料锚：
+rat9 爪+9（Permanent/无充能/掉落池）/gold（PowerUp/卖禁）/odef（档 6/
+600 金）/amrc（Miscellaneous/AIrt 链）。余量记档：w3t unam 名字覆盖、
+商店库存三件（isst/isto/istr）归 3.4 消费刀。⚠ 刀号与 4.2 窗（c8cfb6c）
+秒级竞态，本提交即时改号 51（自 amend，无下游引用）。lib.rs 缝排队即插
+即用（三十八刀 2/3 落库后空出）。w3objdata/items 文件面即刻释放。
 
 第四十五刀 ④ AbilityData 消费面已提交（七号窗口，53b5e57，2026-11-04）——
 `abilities.rs` 域 + `ability_catalog`（w3a 标准段/自定义继承，单位目录同款装配）。
