@@ -39,7 +39,7 @@ pub struct HeroSeed {
 }
 
 /// 对象定义给出的出生状态；在 region enter 回调前写入，避免脚本读到零值初态。
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct UnitInitialState {
     pub max_life: f32,
     pub max_mana: f32,
@@ -49,6 +49,10 @@ pub struct UnitInitialState {
     /// 英雄种子（3.5）：is_hero 且目录有三围时 Some——on_unit_created 急
     /// 建档（基值+成长）；None = 非英雄/无目录（惰性建档全 0 不变）
     pub hero: Option<HeroSeed>,
+    /// 出生自带技能（115 刀，uabi→abilList）：on_unit_created 逐个入册
+    /// level=1（GetUnitAbilityLevel 出生即真——15 刀册系统的补全；
+    /// 被动/暴击管线的地基）。空 = 无自带（引擎无技能单位）
+    pub native_abilities: Vec<i32>,
 }
 
 /// 世界侧一次死亡的回报（3.5 死亡同步链）：世界战斗打死单位时由 backend
@@ -772,6 +776,17 @@ pub(crate) fn on_unit_created(it: &mut super::Interp<'_>, handle: Handle) {
         unit.max_mana = initial.max_mana;
         unit.mana = initial.initial_mana.min(initial.max_mana);
         unit.class = initial.class;
+        // 出生自带技能入册（115 別）：level=1、同 UnitAddAbility 形
+        //（permanent 假设档 false——引擎变身保留语义未证）
+        for code in initial.native_abilities {
+            if !unit.abilities.iter().any(|a| a.code == code) {
+                unit.abilities.push(super::units::AbilityEntry {
+                    code,
+                    level: 1,
+                    permanent: false,
+                });
+            }
+        }
     }
 }
 

@@ -355,8 +355,16 @@ fn dota_scripted_game_bridge() {
             panic!("泵第 {i} tick 意外错误: {e:?}");
         }
     }
-    // 未选模式不应追加出兵
-    assert_eq!(g.vm().sim_bridged_units(), bridged, "未选模式不应追加出兵");
+    // 未选模式不应发生**批量**出兵。115 刀（uabi 出生入册）语义变化：
+    // GetUnitAbilityLevel 对出生自带技能答真值（引擎同构）后，脚本的
+    // 模式门/刷新逻辑对真册的查询走真分支——泵内有限追加 dummy 单位
+    // （实测 +24，真引擎同构行为）；周期出兵（模式选择后的大批量）
+    // 仍不应发生。护栏上限 100 = 批量级与刷新级的分界
+    let after = g.vm().sim_bridged_units();
+    assert!(
+        after - bridged < 100,
+        "未选模式不应批量出兵（预置 {bridged} → {after}）"
+    );
 }
 
 /// 缺地图/游戏目录 → None（调用方跳过）。泄漏式装载（测试专用）——

@@ -87,7 +87,7 @@ impl<'a> ScriptedGame<'a> {
         vm: Interp<'a>,
         world: World,
         terrain: Option<Terrain>,
-        units: UnitCatalog,
+        mut units: UnitCatalog,
     ) -> Self {
         let mut vm = vm;
         // 世界共享句柄（ADR-0010 D）：backend 与 ScriptedGame 同一实例——
@@ -103,6 +103,7 @@ impl<'a> ScriptedGame<'a> {
             pathable_edits: std::collections::HashMap::new(),
             hero_ai: false,
             hero_of: std::collections::HashMap::new(),
+            unit_abilities: std::mem::take(&mut units.abilities),
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),

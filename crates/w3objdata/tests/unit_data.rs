@@ -304,7 +304,6 @@ fn hero_attributes_corpus() {
     assert_eq!(footman.primary_attr, None);
 }
 
-
 /// R3 前半（umdl）：模型路径经元数据行落到 UnitData 底表的 file 列。
 /// 语料锁：步兵与大法师的路径都是社区公知的引擎原路径
 #[test]
@@ -327,4 +326,45 @@ fn unit_model_paths_resolve_via_umdl() {
     );
     // 空路径/缺席档：未知 rawcode 返回 None 而不是报错（调用方走降级）
     assert!(game.unit_model(b"zzzz").unwrap().is_none());
+}
+
+/// uabi 单位自带技能表（115 刀）：底表 567/812 行带 abilList；
+/// hfoo=Adef,Aihn / hrif=Aihn / Hamg=AInv（语料锚）
+#[test]
+fn unit_native_abilities_from_abillist() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+    assert!(
+        catalog.abilities.len() > 500,
+        "底表带技能单位存量（实测 567/812）"
+    );
+    let hfoo = catalog.abilities.get(b"hfoo").expect("hfoo 在表");
+    assert_eq!(
+        hfoo.iter()
+            .map(|a| std::str::from_utf8(a).unwrap())
+            .collect::<Vec<_>>(),
+        vec!["Adef", "Aihn"],
+        "步兵：防御 + 投掷武器"
+    );
+    let hrif = catalog.abilities.get(b"hrif").expect("hrif");
+    assert_eq!(
+        hrif.iter()
+            .map(|a| std::str::from_utf8(a).unwrap())
+            .collect::<Vec<_>>(),
+        vec!["Aihn"]
+    );
+    let hamg = catalog.abilities.get(b"Hamg").expect("Hamg");
+    assert_eq!(
+        hamg.iter()
+            .map(|a| std::str::from_utf8(a).unwrap())
+            .collect::<Vec<_>>(),
+        vec!["AInv"],
+        "大法师出生自带物品栏"
+    );
 }

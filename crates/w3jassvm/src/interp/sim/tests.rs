@@ -48,6 +48,7 @@ impl SimBackend for Recorder {
                 agi_growth: 1.0,
                 int_growth: 3.2,
             }),
+            native_abilities: Vec::new(),
         })
     }
 }

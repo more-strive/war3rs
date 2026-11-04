@@ -1076,3 +1076,50 @@ endfunction
     game.step().unwrap();
     assert_eq!(int(&game, "effect_count"), 1, "第 10 拍（0.5s）Effect 到");
 }
+
+/// 115 列 uabi 出生入册 e2e：catalog.abilities 带 hfoo 的 [Adef,Aihn] →
+/// CreateUnit 后 GetUnitAbilityLevel 即答 1（15 刀册系统的出生补全）
+#[test]
+fn native_abilities_reach_unit_registry_at_birth() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native GetUnitAbilityLevel takes unit u, integer a returns integer
+globals
+integer def_lvl = -1
+integer ihn_lvl = -1
+integer none_lvl = -1
+unit u
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+    set def_lvl = GetUnitAbilityLevel(u, 'Adef')
+    set ihn_lvl = GetUnitAbilityLevel(u, 'Aihn')
+    set none_lvl = GetUnitAbilityLevel(u, 'Aatk')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"hfoo", data());
+    catalog.abilities.insert(*b"hfoo", vec![*b"Adef", *b"Aihn"]);
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    let int = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        g => panic!("{n} 应为整数：{g:?}"),
+    };
+    assert_eq!(int("def_lvl"), 1, "出生自带 Adef 即在册");
+    assert_eq!(int("ihn_lvl"), 1, "出生自带 Aihn 即在册");
+    assert_eq!(int("none_lvl"), 0, "未带技能如实 0");
+}

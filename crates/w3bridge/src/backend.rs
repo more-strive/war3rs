@@ -56,6 +56,9 @@ pub(crate) struct WorldBackend {
     /// 选择圈单位可能因隐藏块 is_hero=false，册是唯一可靠源）
     pub(crate) hero_of: std::collections::HashMap<u8, u32>,
     pub(crate) units: UnitCatalog,
+    /// 单位自带技能表副本（115 刀）：spawn 时经 UnitInitialState.
+    /// native_abilities 入 VM 册（GetUnitAbilityLevel 出生即真）
+    pub(crate) unit_abilities: std::collections::BTreeMap<[u8; 4], Vec<[u8; 4]>>,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     pub(crate) spawns: std::collections::HashMap<u32, (f32, f32)>,
     pub(crate) info: std::collections::HashMap<u32, SpawnInfo>,
@@ -147,6 +150,11 @@ impl SimBackend for WorldBackend {
         // MAX_LIFE/MAX_MANA 的 VM 读数包含加成
         let (hp_bonus, mp_bonus, _, _) = attribute_derived(data, &self.attr_bonuses);
         Some(UnitInitialState {
+            native_abilities: self
+                .unit_abilities
+                .get(&typeid.to_be_bytes())
+                .map(|v| v.iter().map(|a| u32::from_be_bytes(*a) as i32).collect())
+                .unwrap_or_default(),
             max_life: data.max_life.round() + hp_bonus as f32,
             max_mana: data.max_mana + mp_bonus as f32,
             initial_mana: data.initial_mana.min(data.max_mana) + mp_bonus as f32,

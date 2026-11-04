@@ -491,6 +491,7 @@ fn growth_follows_backend_and_vm_state() {
                     agi_growth: 1.0,
                     int_growth: 3.2,
                 }),
+                native_abilities: Vec::new(),
             })
         }
         fn hero_stats_changed(
@@ -609,6 +610,7 @@ fn revive_preserves_grown_stats() {
                     agi_growth: 1.0,
                     int_growth: 3.2,
                 }),
+                native_abilities: Vec::new(),
             })
         }
     }

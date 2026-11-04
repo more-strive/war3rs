@@ -376,6 +376,12 @@ impl Attack2Profile {
 pub struct UnitCatalog {
     pub units: BTreeMap<[u8; 4], UnitData>,
     pub orphans: Vec<[u8; 4]>,
+    /// 单位自带技能表（uabi → UnitAbilities.slk 的 abilList，115 刀）：
+    /// 底表 567/812 行带值（hfoo=Adef,Aihn / hrif=Aihn / Hamg=AInv 语料
+    /// 锚）。独立于 UnitData（保其 Copy——Vec 不入体）；桥 spawn 时经
+    /// UnitInitialState.native_abilities 入 VM 册 level=1——15 刀
+    /// GetUnitAbilityLevel 册系统的出生补全 + 被动/暴击管线地基
+    pub abilities: BTreeMap<[u8; 4], Vec<[u8; 4]>>,
 }
 
 /// type 逗号表 → 分类位或（大小写不敏感；Ward/standon/neutral 等无
@@ -477,9 +483,31 @@ impl GameData {
             }
             base.insert(id, data);
         }
+        // 自带技能表（115 刀）：UnitAbilities.slk 的 abilList 列直读
+        //（uabi 元数据正规链；表/列缺席容错——合成夹具无此概念）
+        let abilities = self
+            .keyed("UnitAbilities")
+            .ok()
+            .map(|t| {
+                t.iter()
+                    .filter_map(|(key, row)| {
+                        let id: [u8; 4] = key.as_bytes().try_into().ok()?;
+                        let list = row.get("abilList")?.as_str();
+                        let v: Vec<[u8; 4]> = list
+                            .split(',')
+                            .map(str::trim)
+                            .filter(|t| !t.is_empty() && *t != "-" && *t != "_")
+                            .filter_map(|t| t.as_bytes().try_into().ok())
+                            .collect();
+                        (!v.is_empty()).then_some((id, v))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut catalog = UnitCatalog {
             units: base.clone(),
             orphans: Vec::new(),
+            abilities,
         };
         if let Some(table) = changes {
             for obj in &table.original {
