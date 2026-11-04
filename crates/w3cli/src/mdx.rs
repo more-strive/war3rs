@@ -476,38 +476,37 @@ pub(crate) fn render(
     sequence: Option<&str>,
     time: f32,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let (label, bytes) = match (file, game, name, unit) {
-        (Some(f), _, _, _) => (f.display().to_string(), std::fs::read(f)?),
-        (None, Some(g), Some(n), _) => {
-            let arcs = open_cascade(g)?;
-            let entry = normalize(n);
-            let data = read_from_cascade(&arcs, &entry)
-                .ok_or_else(|| format!("{} 里找不到条目 {entry}", g.display()))?;
-            (format!("{}::{entry}", g.display()), data)
-        }
-        // --unit <rawcode>：对象数据的 umdl 路径 → 归档条目（R3 数据半边）
-        (None, Some(g), None, Some(code)) => {
-            let mut gd = w3objdata::GameData::open(g)?;
-            let raw: [u8; 4] = code
-                .as_bytes()
-                .try_into()
-                .map_err(|_| format!("rawcode 须为 4 字符：{code}"))?;
-            let model = gd
-                .unit_model(&raw)?
-                .ok_or_else(|| format!("对象数据里查不到 {code} 的模型路径"))?;
-            let arcs = open_cascade(g)?;
-            let entry = normalize(&model);
-            let data = read_from_cascade(&arcs, &entry)
-                .ok_or_else(|| format!("{} 里找不到条目 {entry}", g.display()))?;
-            (format!("{code} → {entry}"), data)
-        }
-        _ => {
-            return Err(
+    let (label, bytes) =
+        match (file, game, name, unit) {
+            (Some(f), _, _, _) => (f.display().to_string(), std::fs::read(f)?),
+            (None, Some(g), Some(n), _) => {
+                let arcs = open_cascade(g)?;
+                let entry = normalize(n);
+                let data = read_from_cascade(&arcs, &entry)
+                    .ok_or_else(|| format!("{} 里找不到条目 {entry}", g.display()))?;
+                (format!("{}::{entry}", g.display()), data)
+            }
+            // --unit <rawcode>：对象数据的 umdl 路径 → 归档条目（R3 数据半边）
+            (None, Some(g), None, Some(code)) => {
+                let mut gd = w3objdata::GameData::open(g)?;
+                let raw: [u8; 4] = code
+                    .as_bytes()
+                    .try_into()
+                    .map_err(|_| format!("rawcode 须为 4 字符：{code}"))?;
+                let model = gd
+                    .unit_model(&raw)?
+                    .ok_or_else(|| format!("对象数据里查不到 {code} 的模型路径"))?;
+                let arcs = open_cascade(g)?;
+                let entry = normalize(&model);
+                let data = read_from_cascade(&arcs, &entry)
+                    .ok_or_else(|| format!("{} 里找不到条目 {entry}", g.display()))?;
+                (format!("{code} → {entry}"), data)
+            }
+            _ => return Err(
                 "用法：mdx render <file.mdx>，或 --game <目录> --name <条目> / --unit <rawcode>"
                     .into(),
-            )
-        }
-    };
+            ),
+        };
 
     let mdx = Mdx::parse(&bytes).map_err(|e| format!("{label}: {e}"))?;
     let arcs = match game {
