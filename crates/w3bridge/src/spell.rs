@@ -51,6 +51,9 @@ impl<'a> ScriptedGame<'a> {
                     mana_cost: a.mana_cost(lv).unwrap_or(0.0),
                     cooldown: a.cooldown(lv).map(ticks_of).unwrap_or(0),
                     range: a.cast_range(lv).unwrap_or(f32::MAX),
+                    // 目标语表位集（112 刀 v1：世界侧只消费队伍面三族位；
+                    // 缺席词表 = 空位集 = 不限制）
+                    targets: a.targets(lv).0,
                 });
                 let effects: Vec<BuffEffectWire> = a
                     .buff_ids(lv)

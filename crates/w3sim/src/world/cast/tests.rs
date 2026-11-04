@@ -51,6 +51,7 @@ fn profile(cast_point: u32, mana: f32, cd: u32, range: f32) -> SpellProfile {
         mana_cost: mana,
         cooldown: cd,
         range,
+        targets: 0,
     }
 }
 
@@ -304,4 +305,69 @@ fn cast_order_reaches_state_machine_and_rejects_uniformly() {
     })
     .expect("场内点施法应受理");
     assert!(w2.entity(a2).unwrap().cast.is_some());
+}
+
+/// 目标语表闸·队伍面（112 刀 v1）：enemy 位拒友、ally 位拒敌、
+/// 双位放行、0 不限制、自身目标恒过（假设档）
+#[test]
+fn targets_gate_team_plane() {
+    const ENEMY: u32 = 1 << 7;
+    const ALLY: u32 = 1 << 2;
+    let mut prof = profile(0, 0.0, 0, f32::MAX);
+    let a000 = i32::from_be_bytes(*b"A000");
+
+    // 敌技（enemy）打友拒 / 打敌过
+    let (mut w, a, b) = world_pair();
+    prof.targets = ENEMY;
+    w.register_spell_profile(a000, 1, prof);
+    // b 是友方（同队 5 → 东队）？world_pair: a=team0(spawn 0)、b=team via
+    // spawn(5) → 东队 1。a 施 b = 异队 ✓；同队对照用第二个东队单位
+    assert!(
+        w.order_cast(b, a000, 1, Some(a), None),
+        "东队 b 施西队 a（敌）过"
+    );
+    w.drain_spell_events();
+    for _ in 0..5 {
+        w.step();
+    } // 等 cast 结束（即时也走一拍）
+    let d = w.spawn_script(0, 500.0, 100.0);
+    assert!(
+        !w.order_cast(a, a000, 1, Some(d), None),
+        "enemy 位：同队目标拒"
+    );
+
+    // 友技（ally）打敌拒 / 打友过 / 自身过
+    let (mut w, a, b) = world_pair();
+    prof.targets = ALLY;
+    w.register_spell_profile(a000, 1, prof);
+    assert!(!w.order_cast(a, a000, 1, Some(b), None), "ally 位：异队拒");
+    let d = w.spawn_script(0, 500.0, 100.0);
+    assert!(w.order_cast(a, a000, 1, Some(d), None), "ally 位：同队过");
+    w.drain_spell_events();
+    for _ in 0..5 {
+        w.step();
+    }
+    assert!(
+        w.order_cast(a, a000, 1, Some(a), None),
+        "自身恒过（假设档）"
+    );
+
+    // 双位 + 0 不限制
+    let (mut w, a, b) = world_pair();
+    prof.targets = ENEMY | ALLY;
+    w.register_spell_profile(a000, 1, prof);
+    assert!(w.order_cast(a, a000, 1, Some(b), None), "enemy|ally：敌过");
+    w.drain_spell_events();
+    for _ in 0..5 {
+        w.step();
+    }
+    let d = w.spawn_script(0, 500.0, 100.0);
+    assert!(w.order_cast(a, a000, 1, Some(d), None), "enemy|ally：友过");
+    w.drain_spell_events();
+    for _ in 0..5 {
+        w.step();
+    }
+    prof.targets = 0;
+    w.register_spell_profile(a000, 1, prof);
+    assert!(w.order_cast(a, a000, 1, Some(b), None), "0 = 不限制");
 }

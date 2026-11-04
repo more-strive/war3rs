@@ -90,6 +90,9 @@ pub struct AbilityProfileWire {
     pub mana_cost: f32,
     pub cooldown: u32,
     pub range: f32,
+    /// 目标语表位集（112 刀 v1：只消费队伍面三族位，与 w3objdata
+    /// TARGET_* 同值——双 crate 同值集先例；0 = 不限制）
+    pub targets: u32,
 }
 
 /// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur

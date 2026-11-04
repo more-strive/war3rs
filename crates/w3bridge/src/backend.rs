@@ -548,6 +548,7 @@ impl SimBackend for WorldBackend {
                     mana_cost: p.mana_cost,
                     cooldown: p.cooldown,
                     range: p.range,
+                    targets: p.targets,
                 },
             );
         }

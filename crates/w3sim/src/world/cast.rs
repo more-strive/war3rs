@@ -82,6 +82,22 @@ impl World {
                 else {
                     return false;
                 };
+                // 目标语表闸·队伍面（112 刀 v1）：同队目标须有 ally/friend
+                // 位、异队目标须有 enemy 位；自身目标恒过（假设档：enemy
+                // 词表的自身施法引擎语义未证，脚本实际不这么调）。
+                // 0 = 不限制；点施法/无目标（None）不经此闸
+                if profile.targets != 0 && self.entities[tid].id != e.id {
+                    const ENEMY: u32 = 1 << 7;
+                    const ALLY_OR_FRIEND: u32 = (1 << 2) | (1 << 8);
+                    let ok = if self.entities[tid].team == e.team {
+                        profile.targets & ALLY_OR_FRIEND != 0
+                    } else {
+                        profile.targets & ENEMY != 0
+                    };
+                    if !ok {
+                        return false;
+                    }
+                }
                 let (tx, ty) = (self.entities[tid].x, self.entities[tid].y);
                 let dx = tx - e.x;
                 let dy = ty - e.y;

@@ -525,6 +525,11 @@ pub struct SpellProfile {
     pub mana_cost: f32,
     pub cooldown: u32,
     pub range: f32,
+    /// 目标语表位集（112 刀 v1：仅队伍面——enemy=1<<7 / ally=1<<2 /
+    /// friend=1<<8 / self=1<<21，与 w3objdata TARGET_* 同值双侧同值集）。
+    /// 0 = 不限制（「无数据不限制」语义延续）；分类位（air/ground/hero/
+    /// organic/…）入世界是另刀地基，v1 记余量
+    pub targets: u32,
 }
 
 impl Default for SpellProfile {
@@ -533,6 +538,7 @@ impl Default for SpellProfile {
             cast_point: 0,
             mana_cost: 0.0,
             cooldown: 0,
+            targets: 0,
             range: f32::MAX,
         }
     }

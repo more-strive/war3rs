@@ -19,6 +19,7 @@ fn stun_setup(w: &mut World, normal: u32, hero: u32) {
             cast_point: 0,
             mana_cost: 0.0,
             cooldown: 0,
+            targets: 0,
             range: f32::MAX,
         },
     );
@@ -150,6 +151,7 @@ fn stun_interrupts_inflight_cast_with_endcast_only() {
             cast_point: 5,
             mana_cost: 30.0,
             cooldown: 0,
+            targets: 0,
             range: f32::MAX,
         },
     );
@@ -327,6 +329,7 @@ fn slow_setup(w: &mut World, normal: u32, hero: u32, mf: Option<f32>, af: Option
             cast_point: 0,
             mana_cost: 0.0,
             cooldown: 0,
+            targets: 0,
             range: f32::MAX,
         },
     );
@@ -468,6 +471,7 @@ fn invis_setup(w: &mut World, normal: u32, hero: u32, codes: &[i32]) {
             cast_point: 0,
             mana_cost: 0.0,
             cooldown: 0,
+            targets: 0,
             range: f32::MAX,
         },
     );

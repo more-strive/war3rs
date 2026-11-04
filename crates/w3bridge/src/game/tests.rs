@@ -302,6 +302,7 @@ endfunction
             mana_cost: 30.0,
             cooldown: 10,
             range: 200.0,
+            targets: 0,
         },
     );
     let mut catalog = UnitCatalog::default();
@@ -396,6 +397,7 @@ endfunction
             mana_cost: 0.0,
             cooldown: 0,
             range: f32::MAX,
+            targets: 0,
         },
     );
     world.register_buff_profile(
@@ -742,10 +744,12 @@ native UnitAddAbility takes unit u, integer a returns boolean
 globals
 unit u
 unit v
+unit ally
 endglobals
 function main takes nothing returns nothing
     set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
     set v = CreateUnit(Player(5), 'H000', 256.0, 128.0, 0.0)
+    set ally = CreateUnit(Player(1), 'H000', 384.0, 128.0, 0.0)
     call UnitAddAbility(u, 'A001')
     call UnitAddAbility(u, 'A002')
 endfunction
@@ -771,6 +775,14 @@ endfunction
             buff_ids: [vec![*b"BZZZ"], vec![], vec![], vec![]],
             move_factors: [Some(0.5), None, None, None],
             attack_factors: [Some(0.25), None, None, None],
+            // 112 刀：targs=enemy（真图 slow 族典型词表）——同队目标应被
+            // order_cast 新闸拒绝
+            targets: [
+                w3objdata::Targets::from_slk("enemy"),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+            ],
             ..Default::default()
         },
     );
@@ -822,6 +834,16 @@ endfunction
         "BYYY 挂上但减速系数不被覆盖（首段 0.5 仍在，仅时长递减）"
     );
     assert_eq!(e.buffs.len(), 2, "双 buff 在身");
+    // targets=enemy（112 刀）：施同队友方应被 order_cast 闸拒（自身目标
+    // 恒过是假设档——见 cast.rs 闸注释）
+    let ally = match game.vm().global("ally") {
+        Some(w3jassvm::Value::Handle(h)) => *h,
+        g => panic!("ally 应为单位句柄：{g:?}"),
+    };
+    assert!(
+        !game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(ally), None),
+        "enemy 词表：同队目标拒"
+    );
 }
 
 /// 110 刀 buff 临时隐身 e2e：with_abilities 组装（order=windwalk → invis
