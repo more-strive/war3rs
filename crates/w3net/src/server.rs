@@ -1,24 +1,28 @@
 //! 服务端侧：连接接受 + 20Hz 模拟任务 + 有界下发（`server` 特性，默认开启）
 //!
 //! 只有这里链接 `w3server`/`w3sim`。客户端（`client` 特性路径）不链接模拟核心。
+//! 职责分域（第一百零八刀按职责四拆，纯重构）：[`stats`]（观测面：计数器 +
+//! 槽台账句柄）/ [`sim`]（模拟任务：固定步长推进 + 会话交接 + 下发 + 录像落盘）/
+//! [`conn`]（连接会话：首帧 Join → 读循环 + 写任务）。本文件是壳：公共 API
+//! 与会话控制协议（[`Ctrl`]）。
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::io::{Error as IoError, ErrorKind, Result as IoResult};
+mod conn;
+mod sim;
+mod stats;
+
+pub use stats::{SlotLedger, Stats};
+
+use std::io::Result as IoResult;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
-use tokio::io::AsyncWriteExt;
-use tokio::net::tcp::OwnedWriteHalf;
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 
-use w3proto::{ClientMsg, Order, PlayerId, ServerMsg, Tick, TICK_RATE_HZ};
+use w3proto::{Order, PlayerId, Tick, TICK_RATE_HZ};
 use w3server::{Match, SessionSlots};
 
-use crate::frame::{read_frame, write_frame};
 use crate::OUTBOX_DEPTH;
 
 /// 控制通道深度（会话事件 + 命令批）
@@ -34,53 +38,9 @@ fn default_tick_ms() -> u64 {
     (1000 / TICK_RATE_HZ.max(1)).max(1) as u64
 }
 
-// ---------------------------------------------------------------- 统计
-
-/// 服务端计数器（运维/测试用；全部原子，无锁读）
-#[derive(Debug, Default)]
-pub struct Stats {
-    pub joins: AtomicU64,
-    pub leaves: AtomicU64,
-    /// 被拒绝的槽位申请（满员）
-    pub refused: AtomicU64,
-    /// 被拒绝的命令（越权/不合法的 ack_tick/过期 seq/生效期失败）
-    pub rejected_cmds: AtomicU64,
-    /// 生效期迟到拒绝（目标已死/越界——命令合法但落地时失效；七十一刀起
-    /// 与硬拒分账：真实碰撞散开后攻击有飞行时间，mid-flight 死亡是常态）
-    pub apply_late_cmds: AtomicU64,
-    /// 其中"目标不可见"的拒绝（UnseenTarget）。lawful 客户端也会偶发：
-    /// 依据最新帧选中的目标，在命令落地前阵亡/出雾——这是新迷雾语义下的
-    /// 合法现象，与越权/配额等硬拒绝分开统计，测试各断言各的
-    pub unseen_target_rejects: AtomicU64,
-    /// 因下行队列满被丢弃的帧（背压信号）
-    pub lagged_frames: AtomicU64,
-    /// 坏帧/坏负载（超长、垃圾、非 Join 首帧）
-    pub bad_frames: AtomicU64,
-}
-
-impl Stats {
-    pub fn get(&self, v: &AtomicU64) -> u64 {
-        v.load(Ordering::Relaxed)
-    }
-}
-
-// ---------------------------------------------------------------- 会话槽台账
-
-/// 会话槽台账的观测句柄（2.6）：读「会话槽→VM 16 槽布局」推导。
-/// 与 [`Stats`] 同款 Arc 共享——sim_loop 事件馈线写、句柄侧读快照；
-/// 生产消费（喂 VM 注入）归组局刀 glue，本面只出观测
-#[derive(Clone)]
-pub struct SlotLedger(Arc<Mutex<SessionSlots>>);
-
-impl SlotLedger {
-    /// 当前 16 槽布局快照（逐槽有真值；码 = common.j 常量，见 w3server）
-    pub fn layout(&self) -> [w3server::SlotInfo; w3server::VM_SLOTS] {
-        self.0.lock().expect("槽台账锁中毒").layout()
-    }
-}
-
 // ---------------------------------------------------------------- 会话控制
 
+/// 连接任务与模拟任务之间的控制协议（[`conn`] 产、[`sim`] 消费）
 enum Ctrl {
     Join {
         name: String,
@@ -213,12 +173,12 @@ impl Server {
                 .enable_time()
                 .build()
                 .expect("模拟线程 runtime");
-            rt.block_on(sim_loop(
+            rt.block_on(sim::sim_loop(
                 m,
                 ctrl_rx,
                 stats,
                 slots,
-                SimOpts {
+                sim::SimOpts {
                     tick_ms,
                     burst,
                     replay_dir,
@@ -242,7 +202,7 @@ impl Server {
             // 否则每轮都在丢帧——那是快进造成的失真，不是背压该证明的东西
             let depth = (self.burst as usize).max(OUTBOX_DEPTH);
             tokio::spawn(async move {
-                if let Err(e) = handle_conn(stream, tx, st, depth).await {
+                if let Err(e) = conn::handle_conn(stream, tx, st, depth).await {
                     // 连接级错误不是服务级错误：坏客户端只死自己
                     let _ = e;
                 }
@@ -309,368 +269,4 @@ pub fn run_blocking_with_sim(
         );
         srv.run().await
     })
-}
-
-/// 模拟任务的参数束（8 参压 4——clippy too_many_arguments，语义分组：
-/// 节奏/配额/录像/观战延迟）
-struct SimOpts {
-    tick_ms: u64,
-    burst: u32,
-    replay_dir: Option<PathBuf>,
-    checkpoint_every: Tick,
-    spectator_delay: Tick,
-}
-
-/// 模拟任务：固定步长推进 + 会话/命令交接 + 有界下发
-async fn sim_loop(
-    m: Match,
-    mut ctrl: mpsc::Receiver<Ctrl>,
-    stats: Arc<Stats>,
-    slots: Arc<Mutex<SessionSlots>>,
-    opts: SimOpts,
-) {
-    let SimOpts {
-        tick_ms,
-        burst,
-        replay_dir,
-        checkpoint_every,
-        spectator_delay,
-    } = opts;
-    let mut m = m.with_spectator_delay(spectator_delay);
-    if replay_dir.is_some() {
-        m.set_hash_checkpoints(checkpoint_every);
-    }
-    let mut replay_written = false;
-    let mut free: BTreeSet<PlayerId> = (0..SLOT_COUNT as PlayerId).collect();
-    // 观察槽池：id 6..=9。观察位不进 Match::slots（无所有权/录像/bots），
-    // 视图在 Match 内部走全量无迷雾分支，命令照常 submit → NotInMatch
-    let mut free_spec: BTreeSet<PlayerId> =
-        (SLOT_COUNT as PlayerId..(SLOT_COUNT + SPECTATOR_COUNT) as PlayerId).collect();
-    let mut sinks: BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>> = BTreeMap::new();
-    // 座位名册（4.1 断线重连）：离线**不删**——同名重连按它认回原座。
-    // 与 sinks 的区别：sinks 只含在线连接，names 是"这个座曾经是谁"的记忆
-    let mut names: BTreeMap<PlayerId, String> = BTreeMap::new();
-    // 送不出去的终局消息（客户端队列满），逐 tick 重试直到送达
-    let mut pending_over: BTreeMap<PlayerId, u8> = BTreeMap::new();
-    let tick_ms = tick_ms.max(1);
-    let mut interval = tokio::time::interval(Duration::from_millis(tick_ms));
-    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-
-    loop {
-        interval.tick().await;
-
-        // —— 收集本 tick 窗口内的全部控制消息（非阻塞；到点即封口）——
-        let mut cmds: Vec<(PlayerId, u64, Vec<Order>)> = Vec::new();
-        loop {
-            match ctrl.try_recv() {
-                Ok(Ctrl::Join {
-                    name,
-                    spectator,
-                    sink,
-                    reply,
-                }) => {
-                    // 4.1 断线重连·认座优先：同名离线座直接认回（原座重挂），
-                    // 否则才从空闲池按 id 升序分配（确定性）。
-                    // 座位口径：观察位 id ≥ SLOT_COUNT，玩家槽 <——按请求侧别对号
-                    let reclaim = names.iter().find(|(p, n)| {
-                        **n == name
-                            && !sinks.contains_key(p)
-                            && (**p as usize >= SLOT_COUNT) == spectator
-                    });
-                    let p = match reclaim.map(|(p, _)| *p) {
-                        Some(p) => p,
-                        None => {
-                            let pool = if spectator { &mut free_spec } else { &mut free };
-                            let Some(p) = pool.iter().next().copied() else {
-                                stats.refused.fetch_add(1, Ordering::Relaxed);
-                                println!(
-                                    "拒绝加入：{name}（{}满员）",
-                                    if spectator { "观察位" } else { "" }
-                                );
-                                let _ = reply.send(None);
-                                continue;
-                            };
-                            pool.remove(&p);
-                            p
-                        }
-                    };
-                    // reset_outbox / join_observer 就是"重连恢复"钩子：
-                    // Welcome 重发 + 强制关键帧 + seq 清零，离线期积压不继承
-                    if spectator {
-                        m.join_observer(p);
-                    } else {
-                        m.reset_outbox(p);
-                    }
-                    let rejoin = names.insert(p, name.clone()).is_some();
-                    sinks.insert(p, sink);
-                    // 2.6 会话槽台账：玩家入座/认回 → PLAYING（观察位不在
-                    // 玩家槽空间，id ≥ 台账容量天然 no-op，不馈）
-                    if !spectator {
-                        slots.lock().expect("槽台账锁中毒").mark_online(p as usize);
-                    }
-                    stats.joins.fetch_add(1, Ordering::Relaxed);
-                    println!(
-                        "{}：{name} → {}{p}",
-                        if rejoin { "重连" } else { "加入" },
-                        if spectator { "观察位 " } else { "槽位 " }
-                    );
-                    let _ = reply.send(Some(p));
-                }
-                Ok(Ctrl::Leave(p)) => {
-                    // 2.6 台账：离座 → LEFT（座按名保留；观察位 id 超容量 no-op）
-                    slots.lock().expect("槽台账锁中毒").mark_left(p as usize);
-                    sinks.remove(&p);
-                    pending_over.remove(&p);
-                    m.drain(p); // 丢弃该玩家积压，避免重连者继承旧包
-                                // 4.1：**不还池**——座位按名保留到对局结束（names 台账），
-                                // 同名可认回、异名不可顶替。代价：中途退出的座烧死
-                                // （新对局才回收）——与 DotA 语义同构（离线玩家的英雄
-                                // 留在场地上，座位不容冒名者）
-                    stats.leaves.fetch_add(1, Ordering::Relaxed);
-                }
-                Ok(Ctrl::Cmds {
-                    player,
-                    seq,
-                    ack,
-                    orders,
-                }) => {
-                    // ack 来自"未来"= 坏客户端；越权/过期 seq 由 Match 拒
-                    if ack > m.world().tick {
-                        stats.rejected_cmds.fetch_add(1, Ordering::Relaxed);
-                        continue;
-                    }
-                    cmds.push((player, seq, orders));
-                }
-                Err(mpsc::error::TryRecvError::Empty) => break,
-                Err(mpsc::error::TryRecvError::Disconnected) => return,
-            }
-        }
-
-        // —— 定序应用：seq 由本层按连接自增，排序与"到达顺序"的脱钩在 Match 内部生效 ——
-        for (p, seq, orders) in &cmds {
-            let sim_orders: Vec<w3server::SimOrder> =
-                orders.iter().map(w3server::order_from_wire).collect();
-            let rejects = m.submit_seq(*p, *seq, &sim_orders);
-            if !rejects.is_empty() {
-                // 迟到目标族（七十一刀起合并容忍计数）：目标在命令落地前
-                // 已亡且被清（NoSuchUnit）或存活但不可见（UnseenTarget）——
-                // bot 按旧帧选目标，真实碰撞散开 + 飞行时间下是常态事件，
-                // 与通道健康（配额/seq/越权）正交
-                let unseen = rejects
-                    .iter()
-                    .filter(|r| {
-                        matches!(
-                            r.code(),
-                            w3proto::RejectCode::UnseenTarget | w3proto::RejectCode::NoSuchUnit
-                        )
-                    })
-                    .count() as u64;
-                if unseen > 0 {
-                    stats
-                        .unseen_target_rejects
-                        .fetch_add(unseen, Ordering::Relaxed);
-                }
-                stats
-                    .rejected_cmds
-                    .fetch_add(rejects.len() as u64 - unseen, Ordering::Relaxed);
-                // 拒因回执。**可丢**：它只影响客户端的一行提示，不影响状态机，
-                // 所以走 try_send 而不是 await——不能为了报错把 tick 卡住
-                if let Some(sink) = sinks.get(p) {
-                    for r in &rejects {
-                        let _ = sink.try_send(ServerMsg::Rejected { code: r.code() }.encode());
-                    }
-                }
-            }
-        }
-
-        // 一次唤醒推进 burst 个 tick（正常 = 1）。下发仍逐 tick 做：
-        // 背压、丢帧、关键帧自愈的路径与实时完全一致，只是时钟被快进了
-        for _ in 0..burst {
-            m.tick();
-            // 生效期拒绝（目标已死/越界）也计入拒绝数：命令合法不等于能执行
-            let late = m.take_apply_errors();
-            if !late.is_empty() {
-                stats
-                    .apply_late_cmds
-                    .fetch_add(late.len() as u64, Ordering::Relaxed);
-                for (_, p, e) in &late {
-                    if let Some(sink) = sinks.get(p) {
-                        let code = w3server::apply_error_code(*e);
-                        let _ = sink.try_send(ServerMsg::Rejected { code }.encode());
-                    }
-                }
-            }
-            deliver(&mut m, &sinks, &mut pending_over, &stats);
-        }
-
-        // 对局结束就落一份录像（只写一次）。写盘失败不影响对局，只打日志
-        if !replay_written {
-            if let Some(dir) = &replay_dir {
-                if m.world().winner.is_some() {
-                    replay_written = true;
-                    match write_replay(&m, dir) {
-                        Ok(path) => println!("录像：{}", path.display()),
-                        Err(e) => eprintln!("录像写入失败：{e}"),
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// 把当前对局的录像写进 `dir`，文件名带终局 tick 与哈希（同一局重复跑会得到同名文件）
-fn write_replay(m: &Match, dir: &std::path::Path) -> IoResult<PathBuf> {
-    let doc = m
-        .replay_doc()
-        .ok_or_else(|| IoError::other("对局未结束或录像被截断，拒绝写出半份录像"))?;
-    std::fs::create_dir_all(dir)?;
-    let tick = m.world().tick;
-    let name = format!("replay-{tick:06}-{:016x}.w3r", m.world().hash());
-    let path = dir.join(name);
-    doc.save(&path).map_err(|e| IoError::other(e.to_string()))?;
-    Ok(path)
-}
-
-/// 把一个 tick 的下行消息推给各连接：`try_send`，满了丢帧，绝不 await
-fn deliver(
-    m: &mut Match,
-    sinks: &BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>>,
-    pending_over: &mut BTreeMap<PlayerId, u8>,
-    stats: &Stats,
-) {
-    for (player, sink) in sinks {
-        // GameOver 丢不得：上一轮没送出去的，先补
-        if let Some(winner) = pending_over.get(player).copied() {
-            if sink
-                .try_send(ServerMsg::GameOver { winner }.encode())
-                .is_ok()
-            {
-                pending_over.remove(player);
-            }
-        }
-        for msg in m.drain(*player) {
-            let over = match msg {
-                ServerMsg::GameOver { winner } => Some(winner),
-                _ => None,
-            };
-            if sink.try_send(msg.encode()).is_err() {
-                stats.lagged_frames.fetch_add(1, Ordering::Relaxed);
-                // 丢帧即失同步：让模拟端下一帧改发全量关键帧自愈
-                m.mark_needs_keyframe(*player);
-                if let Some(w) = over {
-                    pending_over.insert(*player, w);
-                }
-            }
-        }
-    }
-}
-
-/// 单连接：首帧必须 Join → 申请槽位 → 读循环 + 写任务
-async fn handle_conn(
-    stream: TcpStream,
-    ctrl: mpsc::Sender<Ctrl>,
-    stats: Arc<Stats>,
-    sink_depth: usize,
-) -> IoResult<()> {
-    stream.set_nodelay(true)?;
-    let (mut rd, wr) = stream.into_split();
-    let mut buf = Vec::new();
-
-    // 首帧：Join 或 JoinSpectate（其余一律视为协议违规）
-    let n = match read_frame(&mut rd, &mut buf).await {
-        Ok(n) => n,
-        Err(e) => {
-            stats.bad_frames.fetch_add(1, Ordering::Relaxed);
-            return Err(e);
-        }
-    };
-    let (name, spectator) = match ClientMsg::decode(&buf[..n]) {
-        Ok(ClientMsg::Join { name }) => (name, false),
-        Ok(ClientMsg::JoinSpectate { name }) => (name, true),
-        Ok(_) => {
-            stats.bad_frames.fetch_add(1, Ordering::Relaxed);
-            return Err(IoError::new(
-                ErrorKind::InvalidData,
-                "首帧必须是 Join/JoinSpectate",
-            ));
-        }
-        Err(e) => {
-            stats.bad_frames.fetch_add(1, Ordering::Relaxed);
-            return Err(IoError::new(ErrorKind::InvalidData, e.to_string()));
-        }
-    };
-
-    let (sink_tx, mut sink_rx) = mpsc::channel::<Vec<u8>>(sink_depth.max(1));
-    let (reply_tx, reply_rx) = oneshot::channel();
-    if ctrl
-        .send(Ctrl::Join {
-            name,
-            spectator,
-            sink: sink_tx,
-            reply: reply_tx,
-        })
-        .await
-        .is_err()
-    {
-        return Ok(());
-    }
-    let Some(player) = reply_rx.await.unwrap_or(None) else {
-        // 满员：直接关连接（不占槽位、不占队列）
-        return Ok(());
-    };
-
-    let writer: tokio::task::JoinHandle<()> = tokio::spawn(async move {
-        let mut wr: OwnedWriteHalf = wr;
-        while let Some(frame) = sink_rx.recv().await {
-            if write_frame(&mut wr, &frame).await.is_err() {
-                break;
-            }
-        }
-        let _ = wr.shutdown().await;
-    });
-
-    // 读循环：命令批转交模拟任务；坏负载只影响本连接
-    let mut seq = 0u64;
-    let mut close_reason: Option<IoError> = None;
-    loop {
-        let n = match read_frame(&mut rd, &mut buf).await {
-            Ok(n) => n,
-            Err(e) => {
-                close_reason = Some(e);
-                break;
-            }
-        };
-        match ClientMsg::decode(&buf[..n]) {
-            Ok(ClientMsg::Commands { ack_tick, orders }) => {
-                seq += 1;
-                let sent = ctrl
-                    .send(Ctrl::Cmds {
-                        player,
-                        seq,
-                        ack: ack_tick,
-                        orders,
-                    })
-                    .await;
-                if sent.is_err() {
-                    break;
-                }
-            }
-            Ok(ClientMsg::Join { .. }) | Ok(ClientMsg::JoinSpectate { .. }) => {
-                stats.bad_frames.fetch_add(1, Ordering::Relaxed); // 重复 Join：忽略
-            }
-            Err(_) => {
-                stats.bad_frames.fetch_add(1, Ordering::Relaxed);
-            }
-        }
-    }
-
-    let _ = ctrl.send(Ctrl::Leave(player)).await;
-    writer.abort();
-    match close_reason {
-        // 正常断开（对端关闭/坏帧）不算服务错误
-        None => Ok(()),
-        Some(e) if e.kind() == ErrorKind::UnexpectedEof => Ok(()),
-        Some(e) if e.kind() == ErrorKind::InvalidData => Ok(()),
-        Some(e) => Err(e),
-    }
 }
