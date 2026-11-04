@@ -34,6 +34,7 @@ mod abilities;
 mod chat;
 pub(crate) mod classify; // 分类位经 UnitInitialState 出生入表，分发对内
 mod damage;
+mod env;
 pub(crate) mod events; // 事件域：SpellCtx/SpellPhase 经 crate 根 re-export，分发对内
 mod exec;
 mod forces;
@@ -163,6 +164,7 @@ pub struct Interp<'a> {
     pub(crate) gamecache: gamecache::GameCaches,
     /// item 记账表（见 item 模块——物品实体 + 背包槽，3.4a）
     pub(crate) item: item::ItemTable,
+    pub(crate) env: env::EnvState,
     /// 聊天注册表（见 chat 模块——模式选择指令管道）
     pub(crate) chat: chat::ChatTable,
     /// 玩家 16 槽身位/结盟矩阵/Convert memo（见 players 模块）
@@ -209,6 +211,7 @@ impl<'a> Interp<'a> {
             hero: hero::HeroTable::new(),
             gamecache: gamecache::GameCaches::new(),
             item: item::ItemTable::new(),
+            env: env::EnvState::new(),
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
             startloc: startloc::StartLocTable::new(),
@@ -632,6 +635,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = sim::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = env::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }
