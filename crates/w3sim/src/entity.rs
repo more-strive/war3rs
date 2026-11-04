@@ -458,6 +458,10 @@ pub struct Entity {
     /// timers 拍（recloak 同款）。进哈希（buff 在身改变单位可行动性——
     /// 语义字段漏掉 = 哈希失真，隐身位先例）
     pub buffs: Vec<(i32, u32)>,
+    /// 施加隐身的 buff 码侧面表（110 刀 buff 临时隐身）：入列序 = 首挂序
+    /// （与 buffs 同拍过期——tick_down 出列时同步移除；空 = 无隐身源，
+    /// invisible 随之翻假且 recloak 收口）。进哈希（决定未来隐身态演化）
+    pub invis_buffs: Vec<i32>,
     /// 减速态（3.11c 余量·减速效果码 + 107 刀攻速侧）：(移速保留系数,
     /// 攻速保留系数, 剩余 tick)——cast Effect 相位随减速族 buff 施加
     /// （系数挂 ability 侧，探针定案）；攻速面 None = 该施加无 DataB

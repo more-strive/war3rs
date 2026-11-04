@@ -151,6 +151,7 @@ impl World {
             slow: None,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
+            invis_buffs: Vec::new(),
         });
         self.next_id += 1;
         id
@@ -437,6 +438,17 @@ impl World {
             buff::tick_down(e, &mut buff_expiries);
         }
         for (id, code) in buff_expiries {
+            // buff 临时隐身收口（110 刀）：过期码出侧面表；空 = 无源不复隐
+            //（invisible 翻假 + 破隐窗口一并收口——无源不复活）
+            if let Some(e) = self.entities.iter_mut().find(|e| e.id == id) {
+                if e.invis_buffs.contains(&code) {
+                    e.invis_buffs.retain(|&c| c != code);
+                    if e.invis_buffs.is_empty() {
+                        e.invisible = false;
+                        e.recloak = None;
+                    }
+                }
+            }
             self.buff_events.push(crate::BuffEvent {
                 unit: id,
                 buff: code,

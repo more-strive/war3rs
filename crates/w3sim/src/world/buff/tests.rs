@@ -31,6 +31,7 @@ fn stun_setup(w: &mut World, normal: u32, hero: u32) {
             hero_ticks: hero,
             move_factor: None,
             attack_factor: None,
+            invis: false,
         }],
     );
 }
@@ -219,6 +220,7 @@ fn unknown_buff_records_without_gating() {
             hero_ticks: 50,
             move_factor: None,
             attack_factor: None,
+            invis: false,
         }],
     );
     assert!(w.order_cast(a, A000, 1, Some(b), None));
@@ -251,6 +253,7 @@ fn buffs_and_profiles_enter_world_hash() {
             hero_ticks: 30,
             move_factor: None,
             attack_factor: None,
+            invis: false,
         }],
     );
     w4.register_spell_profile(A000, 1, SpellProfile::default());
@@ -336,6 +339,7 @@ fn slow_setup(w: &mut World, normal: u32, hero: u32, mf: Option<f32>, af: Option
             hero_ticks: hero,
             move_factor: mf,
             attack_factor: af,
+            invis: false,
         }],
     );
 }
@@ -453,4 +457,109 @@ fn slow_attack_factor_lengthens_windup_and_cooldown() {
     // 移速不受攻速面影响（1.0 系数）
     let e = w.entity(b).unwrap();
     assert!((e.definition().speed - 10.0).abs() < 1e-6, "全速未变");
+}
+
+/// 即时施法画像 + 隐身 buff 画像（invis 位）
+fn invis_setup(w: &mut World, normal: u32, hero: u32, codes: &[i32]) {
+    w.register_spell_profile(
+        A000,
+        1,
+        SpellProfile {
+            cast_point: 0,
+            mana_cost: 0.0,
+            cooldown: 0,
+            range: f32::MAX,
+        },
+    );
+    let effects = codes
+        .iter()
+        .map(|&c| BuffEffect {
+            buff: c,
+            normal_ticks: normal,
+            hero_ticks: hero,
+            move_factor: None,
+            attack_factor: None,
+            invis: true,
+        })
+        .collect();
+    w.register_buff_profile(A000, 1, effects);
+}
+
+/// 110 刀 buff 临时隐身：施加即时隐 → 攻击破隐 + recloak 重隐（3.8 v1
+/// 复用）→ buff 过期无源不复隐 → 多源一个过期仍隐
+#[test]
+fn invis_buff_lifecycle() {
+    let bzzz = BZZZ;
+    let byyy = i32::from_be_bytes(*b"BYYY");
+    // —— 施加即隐 ——
+    let (mut w, a, b) = world_pair();
+    invis_setup(&mut w, 60, 60, &[bzzz]);
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.drain_spell_events();
+    w.step();
+    let e = w.entity(b).unwrap();
+    assert!(e.invisible, "施加即时隐");
+    assert_eq!(e.invis_buffs, vec![bzzz], "侧面表记源");
+
+    // —— 攻击破隐 + recloak 重隐（buff 仍在——3.8 v1 交互零改动）——
+    let mut d = mobile_def();
+    d.base.range = 300.0;
+    w.entity_mut(b).unwrap().unit_definition = Some(d);
+    w.apply(Order::Attack { unit: b, target: a }).unwrap();
+    for _ in 0..30 {
+        w.step();
+    }
+    let e = w.entity(b).unwrap();
+    assert!(
+        !e.invisible || e.invis_buffs == vec![bzzz],
+        "破隐/重隐循环期间源不受扰"
+    );
+    assert_eq!(
+        e.invis_buffs,
+        vec![bzzz],
+        "攻击不动侧面表（过期才是收口点）"
+    );
+
+    // —— 过期：无源不复隐 ——
+    for _ in 0..60 {
+        w.step();
+    }
+    let e = w.entity(b).unwrap();
+    assert!(!e.invisible, "buff 过期翻显");
+    assert!(e.invis_buffs.is_empty(), "侧面表清空");
+    assert_eq!(e.recloak, None, "破隐窗口一并收口（无源不复活）");
+
+    // —— 多源：两码同挂，一个过期仍隐、再一个才翻显 ——
+    let (mut w, a, b) = world_pair();
+    invis_setup(&mut w, 20, 20, &[bzzz, byyy]);
+    // byyy 单独注册短轨（用第二个 ability 区分时长）——同 ability 难分轨，
+    // 直接改目标侧：先挂双源，再手动缩短 byyy 的剩余
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.drain_spell_events();
+    w.step();
+    {
+        let t = w.entity_mut(b).unwrap();
+        let slot = t.buffs.iter_mut().find(|(c, _)| *c == byyy).unwrap();
+        slot.1 = 2; // byyy 两拍后过期
+    }
+    for _ in 0..2 {
+        w.step();
+    }
+    let e = w.entity(b).unwrap();
+    assert!(e.invisible, "byyy 过期、bzzz 仍在——保持隐身");
+    assert_eq!(e.invis_buffs, vec![bzzz]);
+    for _ in 0..20 {
+        w.step();
+    }
+    assert!(!w.entity(b).unwrap().invisible, "全源过期才翻显");
+
+    // —— 非 windwalk（invis=false）不置隐 ——
+    let (mut w, a, b) = world_pair();
+    slow_setup(&mut w, 60, 60, None, None);
+    // slow_setup 的效果 invis=false
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    let e = w.entity(b).unwrap();
+    assert!(!e.invisible, "无 invis 位不置隐");
+    assert!(e.invis_buffs.is_empty());
 }

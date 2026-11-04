@@ -55,6 +55,9 @@ pub struct BuffEffect {
     pub move_factor: Option<f32>,
     /// 攻速保留系数（0.25 = 攻击冷却/前摇 ×4；None = 无攻速减速）
     pub attack_factor: Option<f32>,
+    /// 施加隐身（110 刀）：order==windwalk 族条目——施加即时隐、
+    /// 与该条 buff 同拍过期（无源不复隐）
+    pub invis: bool,
 }
 
 impl World {
@@ -116,6 +119,16 @@ pub(super) fn apply(world: &mut World, target: EntityId, ability: i32, level: u8
                 // + 刷新时长（假设档：引擎多减速叠加规则复杂，v1 单态取
                 // 最强）。时长与该条 buff 同轨同拍过期；攻速面 None 保持
                 // （该施加无 DataB 不清已有的更深攻速减速）
+                // buff 临时隐身（110 刀）：即时隐（无 fade 记假设档——
+                // 渐隐真值挂真机探针）；code 入侧面表供过期收口。
+                // 破隐窗口中施加 = 直接翻隐收口 recloak（新源即隐）
+                if eff.invis {
+                    t.invisible = true;
+                    t.recloak = None;
+                    if !t.invis_buffs.contains(&eff.buff) {
+                        t.invis_buffs.push(eff.buff);
+                    }
+                }
                 if eff.move_factor.is_some() || eff.attack_factor.is_some() {
                     t.slow = Some(match t.slow {
                         Some((f, a, _)) => (

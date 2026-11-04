@@ -63,12 +63,16 @@ impl<'a> ScriptedGame<'a> {
                         // buff 码，码白名单不适用）；系数随 buff 条目携带，
                         // 施加时刻进世界减速态
                         let is_slow = a.order.as_deref() == Some("slow");
+                        // buff 临时隐身（110 刀）：判据 = ability 侧
+                        // order==windwalk（探针：22 技码 14 自定义，白名单
+                        // 不适用——slow 同款教训）
                         Some(BuffEffectWire {
                             buff: i32::from_be_bytes(*b),
                             normal_ticks: normal,
                             hero_ticks: hero,
                             move_factor: is_slow.then(|| a.move_factor(lv)).flatten(),
                             attack_factor: is_slow.then(|| a.attack_factor(lv)).flatten(),
+                            invis: a.order.as_deref() == Some("windwalk"),
                         })
                     })
                     .collect();

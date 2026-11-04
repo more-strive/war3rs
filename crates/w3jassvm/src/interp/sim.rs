@@ -120,6 +120,10 @@ pub struct BuffEffectWire {
     pub move_factor: Option<f32>,
     /// 攻速保留系数（None = 无攻速面，107 刀）
     pub attack_factor: Option<f32>,
+    /// 施加隐身（110 刀 buff 临时隐身）：order==windwalk 族条目置位
+    /// ——施加即时隐、buff 过期无源不复隐（探针：22 技码 14 自定义，
+    /// 码白名单不适用，与 slow 同判据挂 ability 侧）
+    pub invis: bool,
 }
 
 /// buff 生命周期事件（3.11c，世界→VM 回灌）：gained = true 获得（施法

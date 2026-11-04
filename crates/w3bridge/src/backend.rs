@@ -568,6 +568,7 @@ impl SimBackend for WorldBackend {
                         hero_ticks: e.hero_ticks,
                         move_factor: e.move_factor,
                         attack_factor: e.attack_factor,
+                        invis: e.invis,
                     })
                     .collect(),
             );

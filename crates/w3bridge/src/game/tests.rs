@@ -406,6 +406,7 @@ endfunction
             normal_ticks: 3,
             hero_ticks: 3,
             move_factor: None,
+            invis: false,
             attack_factor: None,
         }],
     );
@@ -821,6 +822,85 @@ endfunction
         "BYYY 挂上但减速系数不被覆盖（首段 0.5 仍在，仅时长递减）"
     );
     assert_eq!(e.buffs.len(), 2, "双 buff 在身");
+}
+
+/// 110 刀 buff 临时隐身 e2e：with_abilities 组装（order=windwalk → invis
+/// 位）→ cast_ability → 目标即时隐身；非 windwalk 族不置隐
+#[test]
+fn windwalk_invis_rides_ability_catalog() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+globals
+unit u
+unit v
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 300.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A003')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut abils = w3objdata::AbilityCatalog::default();
+    // A003 = windwalk 族（探针形：DotA 自定义码 + B0XX buff）
+    abils.abilities.insert(
+        *b"A003",
+        w3objdata::AbilityData {
+            levels: 1,
+            order: Some("windwalk".to_string()),
+            durations: [Some(4.0), None, None, None],
+            hero_durations: [Some(4.0), None, None, None],
+            buff_ids: [vec![*b"B0WK"], vec![], vec![], vec![]],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    fn hero_at(game: &ScriptedGame<'_>, x: f32) -> w3sim::Entity {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .cloned()
+            .expect("按出生 x 定位")
+    }
+    assert!(!hero_at(&game, 300.0).invisible, "施放前可见");
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A003"), Some(vh), None));
+    game.step().unwrap();
+    let e = hero_at(&game, 300.0);
+    assert!(e.invisible, "windwalk 命中即时隐");
+    assert_eq!(
+        e.invis_buffs,
+        vec![i32::from_be_bytes(*b"B0WK")],
+        "自定义 buff 码入侧面表（码白名单不适用判据的实证）"
+    );
+    // 4 秒（80 tick）后无源不复隐
+    for _ in 0..81 {
+        game.step().unwrap();
+    }
+    let e = hero_at(&game, 300.0);
+    assert!(!e.invisible, "过期翻显");
+    assert!(e.invis_buffs.is_empty());
 }
 
 /// 3.4 商店库存消费 e2e：with_item_catalog 带 istr（2 秒）→ 脚本

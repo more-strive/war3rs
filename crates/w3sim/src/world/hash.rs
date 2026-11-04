@@ -164,6 +164,13 @@ pub(crate) fn hash_of(world: &World) -> u64 {
                 feed(b, &mut h);
             }
         }
+        // 隐身源侧面表（110 刀）：决定未来隐身态演化（invisible 本身已
+        // 在哈希——此表区分"为何隐"，过期收口的输入）
+        for &code in &e.invis_buffs {
+            for b in code.to_le_bytes() {
+                feed(b, &mut h);
+            }
+        }
         // 减速态（减速效果码刀 + 107 攻速侧）：改变移动/攻击能力的
         // 可观测状态——两个"此刻同位"的世界一个将先到终点一个不回，
         // 不能哈希一致（攻速面 None 与 Some 靠标签区分）
