@@ -253,6 +253,20 @@ pub trait SimBackend {
     /// 单位改主落世界（SetUnitOwner，91 刀 DotA 选人归属链）：世界实体
     /// owner 落位 + 阵营随主。默认空转
     fn set_unit_owner(&mut self, _unit: u32, _owner: u8) {}
+    /// 英雄三围变化落世界（升级成长跟随，97 刀）：桥按**当前**三围重算
+    /// 世界定义（派生位/回复/攻速全链）并换装（含时序画像重缩放）。
+    /// 返回派生读数 `(max_life, max_mana)` 供 VM 侧同步读数；默认 None =
+    /// 无目录概念的后端空转（VM 记账面仍已更新）
+    fn hero_stats_changed(
+        &mut self,
+        _world_id: u32,
+        _typeid: i32,
+        _str: f32,
+        _agi: f32,
+        _int: f32,
+    ) -> Option<(f32, f32)> {
+        None
+    }
     /// AI 决策拍（ScriptedGame::step 世界拍后调）。默认空转
     fn hero_ai_step(&mut self) {}
     /// 世界判胜读面（kind=Ancient 死亡后置位）。默认 None
@@ -761,6 +775,58 @@ pub(crate) fn on_unit_owner(it: &mut super::Interp<'_>, handle: Handle, owner_sl
         backend.set_unit_owner(world_id, owner_slot);
     }
     it.sim.backend = Some(backend);
+}
+
+/// 英雄三围变化落两侧（升级成长跟随，97 刀）：世界定义换装（桥按当前
+/// 三围重算派生位/回复/攻速全链）+ VM 读数同步（max 随差量平移当前值）。
+/// 点火面：advance_levels（升级成长后、英雄升级事件前——handler 读到的
+/// MAX_LIFE 已含本级成长）/ Set 三围写侧 / revive（世界重生按基值重套后
+/// 以成长值覆回）。建档缺席（非英雄/未播种）或未桥接 = 空转
+pub(crate) fn on_hero_stats(it: &mut super::Interp<'_>, handle: Handle) {
+    let Some((str, agi, int)) = super::hero::stats(it, handle) else {
+        return;
+    };
+    let Some(unit) = it.units.get(handle) else {
+        return;
+    };
+    let typeid = unit.typeid;
+    let Some(mut backend) = it.sim.backend.take() else {
+        return;
+    };
+    let derived = it.sim.world_of.get(&handle.0).and_then(|&world_id| {
+        backend.hero_stats_changed(world_id, typeid, str as f32, agi as f32, int as f32)
+    });
+    it.sim.backend = Some(backend);
+    let Some((max_life, max_mana)) = derived else {
+        return;
+    };
+    let Some(u) = it.units.get_mut(handle) else {
+        return;
+    };
+    // VM 读数同步：与世界侧 apply_hero_growth 同语义——上限涨则当前随涨
+    // （war3 升级手感）、缩则钳；死亡只换上限不涨当前（复活全额重套）
+    let d_hp = max_life - u.max_life;
+    u.max_life = max_life;
+    if u.alive {
+        u.life = if d_hp >= 0.0 {
+            (u.life + d_hp).min(max_life)
+        } else {
+            u.life.min(max_life)
+        };
+    } else {
+        u.life = u.life.min(max_life);
+    }
+    let d_mp = max_mana - u.max_mana;
+    u.max_mana = max_mana;
+    if u.alive {
+        u.mana = if d_mp >= 0.0 {
+            (u.mana + d_mp).min(max_mana).max(0.0)
+        } else {
+            u.mana.min(max_mana)
+        };
+    } else {
+        u.mana = u.mana.min(max_mana);
+    }
 }
 
 /// 世界死亡同步（世界→VM 腿，宿主泵在 advance_with_deaths 后经

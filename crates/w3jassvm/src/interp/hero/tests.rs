@@ -456,3 +456,194 @@ fn real(it: &Interp<'_>, n: &str) -> f32 {
         o => panic!("{n} 应为实数，实际 {o:?}"),
     }
 }
+
+/// 成长跟随（97 刀）：AddHeroXP 升级 → on_hero_stats 点火（成长后三围）
+/// + VM max/当前随差量平移；SetHeroStr 直写同样点火；非英雄（未建档）不点
+#[test]
+fn growth_follows_backend_and_vm_state() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    // 假后端：hero_stats_changed 调用进共享日志；派生读数按
+    // (max_life, max_mana) = (str×10, int×5) 映射——VM 侧同步算术可断言
+    type StatsCall = (i32, f32, f32, f32); // (typeid, str, agi, int)
+    struct StatsRecorder {
+        log: Rc<RefCell<Vec<StatsCall>>>,
+    }
+    impl crate::SimBackend for StatsRecorder {
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            1
+        }
+        fn advance(&mut self) {}
+        fn unit_initial_state(&mut self, typeid: i32) -> Option<crate::UnitInitialState> {
+            (typeid == i32::from_be_bytes(*b"Hamg")).then_some(crate::UnitInitialState {
+                max_life: 100.0,
+                max_mana: 0.0,
+                initial_mana: 0.0,
+                class: crate::UnitClassification {
+                    is_hero: true,
+                    ..Default::default()
+                },
+                hero: Some(crate::HeroSeed {
+                    str: 14,
+                    agi: 17,
+                    int: 19,
+                    str_growth: 1.8,
+                    agi_growth: 1.0,
+                    int_growth: 3.2,
+                }),
+            })
+        }
+        fn hero_stats_changed(
+            &mut self,
+            _w: u32,
+            typeid: i32,
+            s: f32,
+            a: f32,
+            i: f32,
+        ) -> Option<(f32, f32)> {
+            self.log.borrow_mut().push((typeid, s, a, i));
+            Some((s * 10.0, i * 5.0))
+        }
+    }
+    let src = "
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native AddHeroXP takes unit h, integer xp, boolean c returns nothing
+native SetHeroStr takes unit h, integer s, boolean p returns nothing
+native GetHeroStr takes unit h, boolean b returns integer
+native GetHeroAgi takes unit h, boolean b returns integer
+native GetHeroInt takes unit h, boolean b returns integer
+native GetUnitState takes unit u, unitstate s returns real
+native ConvertUnitState takes integer i returns unitstate
+globals
+unit h
+unit plain
+integer s0 = 0
+integer s1 = 0
+integer a1 = 0
+integer i1 = 0
+real life0 = 0.0
+real life1 = 0.0
+real max0 = 0.0
+real max1 = 0.0
+endglobals
+function main takes nothing returns nothing
+set h = CreateUnit(Player(0), 'Hamg', 0.0, 0.0, 0.0)
+set plain = CreateUnit(Player(0), 'hfoo', 64.0, 64.0, 0.0)
+set s0 = GetHeroStr(h, true)
+set life0 = GetUnitState(h, ConvertUnitState(0))
+set max0 = GetUnitState(h, ConvertUnitState(1))
+call AddHeroXP(h, 1000, false)
+set s1 = GetHeroStr(h, true)
+set a1 = GetHeroAgi(h, true)
+set i1 = GetHeroInt(h, true)
+set life1 = GetUnitState(h, ConvertUnitState(0))
+set max1 = GetUnitState(h, ConvertUnitState(1))
+endfunction
+function bump takes nothing returns nothing
+call SetHeroStr(h, 30, true)
+endfunction
+";
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(StatsRecorder { log: log.clone() }));
+    it.call("main").expect("main");
+
+    // 升级批 = 单次点火（三围为成长后终值）；非英雄 plain 无档案不点火
+    assert_eq!(log.borrow().len(), 1, "AddHeroXP 一批一次（hfoo 不点）");
+    let (tid, s, a, i) = log.borrow()[0];
+    assert_eq!(tid, i32::from_be_bytes(*b"Hamg"));
+    assert_eq!(
+        (s as i32, a as i32, i as i32),
+        (int(&it, "s1"), int(&it, "a1"), int(&it, "i1"))
+    );
+    assert!(
+        int(&it, "s1") > int(&it, "s0"),
+        "成长入账（14 → 14+⌊n×1.8⌋）"
+    );
+
+    // VM 读数同步：max = str×10（后端映射），当前随差量平移（出生满血 → 仍满血）
+    assert_eq!(
+        real(&it, "max1"),
+        int(&it, "s1") as f32 * 10.0,
+        "MAX_LIFE 换新"
+    );
+    assert_eq!(real(&it, "life1"), real(&it, "max1"), "满血单位升级仍满血");
+    assert!(real(&it, "max1") > real(&it, "max0"));
+    assert_eq!(real(&it, "life0"), 100.0, "出生 = 后端出生态 max");
+
+    // SetHeroStr 直写 → 第二次点火（直写侧的世界同步由此闭环）
+    it.call("bump").expect("bump");
+    assert_eq!(log.borrow().len(), 2, "直写同样点火");
+    assert_eq!(log.borrow()[1].1 as i32, 30, "直写值进钩");
+}
+
+/// revive 保成长（97 刀 seed 建档式）：升级 → 死 → 复活，三围/派生读数
+/// 不回摆基值（此前 seed 覆写 = 抹回 14/17/19 的缝）
+#[test]
+fn revive_preserves_grown_stats() {
+    struct Blank;
+    impl crate::SimBackend for Blank {
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            1
+        }
+        fn advance(&mut self) {}
+        fn unit_initial_state(&mut self, typeid: i32) -> Option<crate::UnitInitialState> {
+            (typeid == i32::from_be_bytes(*b"Hamg")).then_some(crate::UnitInitialState {
+                max_life: 100.0,
+                max_mana: 0.0,
+                initial_mana: 0.0,
+                class: crate::UnitClassification {
+                    is_hero: true,
+                    ..Default::default()
+                },
+                hero: Some(crate::HeroSeed {
+                    str: 14,
+                    agi: 17,
+                    int: 19,
+                    str_growth: 1.8,
+                    agi_growth: 1.0,
+                    int_growth: 3.2,
+                }),
+            })
+        }
+    }
+    let src = "
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native AddHeroXP takes unit h, integer xp, boolean c returns nothing
+native GetHeroStr takes unit h, boolean b returns integer
+native KillUnit takes unit u returns nothing
+native ReviveHero takes unit h, real x, real y, boolean c returns boolean
+globals
+integer grown = 0
+integer revived = 0
+endglobals
+function main takes nothing returns nothing
+local unit h = CreateUnit(Player(0), 'Hamg', 0.0, 0.0, 0.0)
+call AddHeroXP(h, 1000, false)
+set grown = GetHeroStr(h, true)
+call KillUnit(h)
+if ReviveHero(h, 0.0, 0.0, true) then
+set revived = GetHeroStr(h, true)
+endif
+endfunction
+";
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.set_sim_backend(Box::new(Blank));
+    it.call("main").expect("main");
+    assert!(int(&it, "grown") > 14, "升级成长入账");
+    assert_eq!(
+        int(&it, "revived"),
+        int(&it, "grown"),
+        "复活不回摆（seed 建档式 + on_hero_stats 覆回）"
+    );
+}

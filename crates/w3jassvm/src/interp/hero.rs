@@ -157,6 +157,12 @@ fn entry_mut<'i>(it: &'i mut super::Interp<'_>, h: Handle) -> &'i mut HeroEntry 
     it.hero.entries.entry(h.0).or_insert_with(HeroEntry::new)
 }
 
+/// 当前三围只读面（升级成长跟随，97 刀）：**不建档**——未播种/非英雄
+/// 答 None（on_hero_stats 据此空转，不误触首触即建把非英雄卷进英雄册）
+pub(crate) fn stats(it: &super::Interp<'_>, h: Handle) -> Option<(i32, i32, i32)> {
+    it.hero.entries.get(&h.0).map(|e| (e.str, e.agi, e.int))
+}
+
 /// 命中 hero 属性域 native → Some；None = 不是本域的，交给下一层分发
 pub(crate) fn native(
     it: &mut super::Interp<'_>,
@@ -201,6 +207,9 @@ pub(crate) fn native(
                     "SetHeroAgi" => e.agi = v,
                     _ => e.int = v,
                 }
+                // 成长跟随（97 刀）：直写三围同样重算派生位（DotA 属性书
+                // 走物品面暂无消费方，脚本直写即时的世界同步由此闭环）
+                super::sim::on_hero_stats(it, h);
             }
             r(Value::Null)
         }
@@ -317,8 +326,15 @@ pub(crate) fn native(
 }
 
 /// 出生态种子（3.5 成长喂数）：桥对 is_hero 单位在 on_unit_created 时急
-/// 建档——基值+成长来自 objdata。无目录/非英雄不调（惰性建档全 0 不变）
+/// 建档——基值+成长来自 objdata。无目录/非英雄不调（惰性建档全 0 不变）。
+/// **建档式**（97 刀）：条目已在册（ReviveHero 走 on_unit_created 同径
+/// 重入）不覆写——升级成长自此在复活后存活（此前覆写 = 三围抹回基值，
+/// 96 刀派生位无消费方故无害，成长跟随后必须闭缝）。新建单位句柄全新、
+/// 条目必缺席，建档语义对创建路径逐位不变
 pub(crate) fn seed(it: &mut super::Interp<'_>, h: Handle, s: &super::sim::HeroSeed) {
+    if it.hero.entries.contains_key(&h.0) {
+        return; // 建档式：条目在册（revive 重入）不覆写
+    }
     let e = entry_mut(it, h);
     e.str = s.str;
     e.agi = s.agi;
@@ -352,7 +368,10 @@ pub(crate) fn revive(
     u.mana = u.max_mana;
     u.x = x;
     u.y = y;
-    super::sim::on_unit_created(it, h); // 世界重生 + 数值重套（目录在位时）
+    super::sim::on_unit_created(it, h); // 世界重生 + 数值重套（目录在位时——按基值）
+                                        // 成长跟随（97 刀）：重生/重套按**基值**落位，此处按当前三围覆回——
+                                        // 升级成果自此在死亡-复活循环中存活（seed 建档式 + 本钩 = 完整闭环）
+    super::sim::on_hero_stats(it, h);
     super::regions::on_unit_moved(it, h, old, (x, y))?;
     super::events::fire_unit_event_pair(
         it,
@@ -379,6 +398,8 @@ fn settle(it: &mut super::Interp<'_>, h: Handle) -> Result<(), ExecError> {
 
 /// 升级增量应用（3.5 提交 3）：每级先成长入账再点火英雄升级事件
 /// （78/41 双通道每级一发——handler 读到的是成长后的三围）。
+/// 成长跟随（97 刀）：入账后、事件前经 on_hero_stats 把派生位同步到
+/// 两侧——handler 读 MAX_LIFE/MAX_MANA 已含本级成长。
 /// 降级不缩（假设档见模块注释）。SetHeroLevel 直设也走这里
 fn advance_levels(
     it: &mut super::Interp<'_>,
@@ -388,6 +409,9 @@ fn advance_levels(
 ) -> Result<(), ExecError> {
     for _ in old..new {
         entry_mut(it, h).grow_one_level();
+    }
+    if new > old {
+        super::sim::on_hero_stats(it, h);
     }
     for _ in old..new {
         super::events::fire_unit_event_pair(

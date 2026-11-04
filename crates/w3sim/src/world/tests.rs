@@ -548,3 +548,91 @@ fn set_owner_remaps_team() {
     assert_eq!(e.team, 1, "阵营随主（5..=9 天灾）");
     assert!(!w.set_owner(9999, 0), "不在册 id 如实 false");
 }
+
+/// 成长换装（97 刀升级成长跟随）：上限涨 = 当前随差量平移（war3 升级
+/// 手感）；上限缩 = 钳新上限；死亡不涨（复活全额重套）；无定义实体只装新
+#[test]
+fn apply_hero_growth_shifts_current_with_max() {
+    fn grown(max_hp: u32, max_mana: f32) -> crate::UnitDefinition {
+        crate::UnitDefinition {
+            base: crate::entity::Def {
+                max_hp,
+                speed: 0.0,
+                damage: 0,
+                range: 0.0,
+                cooldown: u32::MAX,
+                aggro: 0.0,
+                vision: 0.0,
+                true_sight: 0.0,
+                collision: 0.0,
+            },
+            max_mana,
+            initial_mana: 0.0,
+            ..zero_def()
+        }
+    }
+    fn zero_def() -> crate::UnitDefinition {
+        crate::UnitDefinition {
+            type_id: 0,
+            base: crate::entity::Def {
+                max_hp: 1,
+                speed: 0.0,
+                damage: 0,
+                range: 0.0,
+                cooldown: u32::MAX,
+                aggro: 0.0,
+                vision: 0.0,
+                true_sight: 0.0,
+                collision: 0.0,
+            },
+            armor: 0.0,
+            max_mana: 0.0,
+            initial_mana: 0.0,
+            damage_max: 0,
+            night_vision: 0.0,
+            damage_dice: 0,
+            damage_sides: 0,
+            attack_type: crate::AttackType::Normal,
+            armor_type: crate::ArmorType::Unarmored,
+            hp_regen: 0.0,
+            mana_regen: 0.0,
+        }
+    }
+    let mut w = World::empty(single_lane_3v3());
+    let mut base = grown(100, 100.0);
+    base.initial_mana = 10.0;
+    let id = w.spawn_defined_script(0, 10.0, 10.0, base);
+    let e = w.entity_mut(id).unwrap();
+    e.hp = 50; // 半血
+    e.mana = 10.0;
+
+    // 升级：上限 100→200（HP）/100→200（MP）——当前随差量 +50/+100
+    assert!(w.apply_hero_growth(id, grown(200, 200.0)));
+    let e = w.entity(id).unwrap();
+    assert_eq!(e.hp, 150, "半血 50 + 上限差量 100");
+    assert!((e.mana - 110.0).abs() < 1e-4, "10 + (200-100)");
+    assert_eq!(e.unit_definition.unwrap().base.max_hp, 200, "定义换装");
+
+    // 缩水（Set 三围减值）：当前钳新上限
+    assert!(w.apply_hero_growth(id, grown(80, 90.0)));
+    let e = w.entity(id).unwrap();
+    assert_eq!(e.hp, 80, "钳 80");
+    assert!((e.mana - 90.0).abs() < 1e-4, "钳 90");
+
+    // 死亡：当前不涨（复活走 on_unit_created 全额重套），定义如实换装
+    let e = w.entity_mut(id).unwrap();
+    e.hp = 0;
+    assert!(w.apply_hero_growth(id, grown(400, 400.0)));
+    let e = w.entity(id).unwrap();
+    assert_eq!(e.hp, 0, "尸体不涨");
+    assert_eq!(e.unit_definition.unwrap().base.max_hp, 400);
+
+    // 无定义实体（内置摆件）：只装新、当前值不动；不在册 id 幂等 false
+    let plain = w.spawn_script(0, 30.0, 30.0);
+    let e = w.entity_mut(plain).unwrap();
+    e.hp = 7;
+    assert!(w.apply_hero_growth(plain, grown(300, 0.0)));
+    let e = w.entity(plain).unwrap();
+    assert_eq!((e.hp, e.mana), (7, 0.0), "无定义只装新");
+    assert!(!w.apply_hero_growth(9999, grown(1, 0.0)), "不在册 false");
+}

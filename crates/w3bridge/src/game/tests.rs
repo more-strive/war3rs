@@ -624,3 +624,104 @@ endfunction
     }
     assert_eq!(hero(&game).mana, 100.0 + 247.0, "max_mana 钳制");
 }
+
+/// 97 刀升级成长跟随 e2e：AddHeroXP 过一级门槛 → 两侧同步长——
+/// 世界定义换装（max_hp/冷却缩放/回复重算）+ 当前值随差量平移 +
+/// VM GetUnitState 读数含本级成长（升级事件 handler 前完成）
+#[test]
+fn hero_growth_follows_into_world_and_vm() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native AddHeroXP takes unit h, integer xp, boolean c returns nothing
+native GetUnitState takes unit u, unitstate s returns real
+native ConvertUnitState takes integer i returns unitstate
+globals
+real vm_maxhp0 = 0.0
+real vm_maxhp1 = 0.0
+real vm_life1 = 0.0
+real vm_maxmana1 = 0.0
+endglobals
+function main takes nothing returns nothing
+local unit h = CreateUnit(Player(0), 'Hamg', 128.0, 128.0, 0.0)
+set vm_maxhp0 = GetUnitState(h, ConvertUnitState(1))
+call AddHeroXP(h, 100, false)
+set vm_maxhp1 = GetUnitState(h, ConvertUnitState(1))
+set vm_life1 = GetUnitState(h, ConvertUnitState(0))
+set vm_maxmana1 = GetUnitState(h, ConvertUnitState(3))
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    // Hamg 基值 14/17/19，成长 2/1/1（门槛[2]=100 → 100 XP 恰一级 → 16/18/20）
+    catalog.units.insert(
+        *b"Hamg",
+        UnitData {
+            is_hero: true,
+            hero_str: 14.0,
+            hero_agi: 17.0,
+            hero_int: 19.0,
+            hero_str_growth: 2.0,
+            hero_agi_growth: 1.0,
+            hero_int_growth: 1.0,
+            ..data()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    let misc = w3objdata::MiscData {
+        str_hit_point_bonus: Some(19.0),
+        int_mana_bonus: Some(13.0),
+        agi_defense_base: Some(-1.0),
+        agi_defense_bonus: Some(0.14),
+        agi_move_bonus: Some(0.0),
+        str_regen_bonus: Some(0.03),
+        agi_attack_speed_bonus: Some(0.01),
+        int_regen_bonus: Some(0.04),
+        ..Default::default()
+    };
+    game.apply_misc(&misc);
+    game.call("main").unwrap();
+
+    let real = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Real(v)) => *v,
+        g => panic!("{n} 应为实数：{g:?}"),
+    };
+    // 出生：420 + 14×19 = 686
+    assert_eq!(real("vm_maxhp0"), 686.0, "出生 MAX_LIFE");
+    // 一级成长后：420 + 16×19 = 724；当前随差量 +38（出生满血 → 仍满血）
+    assert_eq!(real("vm_maxhp1"), 724.0, "16 力 × 19 + 420");
+    assert_eq!(real("vm_life1"), 724.0, "满血升级仍满血");
+    assert_eq!(real("vm_maxmana1"), 100.0 + 20.0 * 13.0, "20 智 × 13 + 100");
+
+    // 世界侧：定义换装 + 当前值平移 + 冷却/回复重算（16/18/20 口径）
+    fn hero(game: &ScriptedGame) -> w3sim::Entity {
+        game.world().entities.first().expect("英雄在世").clone()
+    }
+    let e = hero(&game);
+    assert_eq!(e.hp, 724, "世界当前 HP 随差量平移");
+    assert_eq!(e.unit_definition.unwrap().base.max_hp, 724);
+    // 1.35s ÷ (1+18×0.01) = 1.1441s → 23 tick（出生 24：攻速随成长提升）
+    assert_eq!(
+        e.unit_definition.unwrap().base.cooldown,
+        23,
+        "冷却随新敏缩放"
+    );
+    assert!((e.unit_definition.unwrap().hp_regen - 16.0 * 0.03 * 0.05).abs() < 1e-7);
+    assert!((e.unit_definition.unwrap().mana_regen - 20.0 * 0.04 * 0.05).abs() < 1e-7);
+    let mana = e.mana;
+    assert!(
+        (mana - (80.0 + 247.0 + 13.0)).abs() < 1e-3,
+        "当前 MP +13 差量"
+    );
+}

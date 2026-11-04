@@ -9,7 +9,7 @@ use w3jassvm::{
     AbilityProfileWire, HeroSeed, SimBackend, UnitClassification, UnitInitialState, WorldDeath,
     WorldSpell,
 };
-use w3objdata::UnitCatalog;
+use w3objdata::{UnitCatalog, UnitData};
 use w3sim::{AttackProfile, Order, World};
 
 use crate::definition::{attack_speed_factor, attribute_derived, definition};
@@ -76,6 +76,30 @@ pub(crate) struct WorldBackend {
     pub(crate) step_events: Vec<w3sim::SimEvent>,
 }
 
+/// 攻击时序画像组装（spawn 与成长换装共用）：攻击点/后摇 µs ÷ 攻速
+/// 系数 → tick 量化（ADR-0005 同纪律：+0.5 舍入到 µs 再 div_ceil 半步）；
+/// 远程挂弹道速度（Profile 段 Missilespeed 真值，hrif 1900/Hamg 900 语料
+/// 锁；远程无键 → 引擎默认 1000 u/s 常量兜底假设档）。攻速系数（96 刀）
+/// 同系数作用在攻击点/后摇——原版「动画加速」口径
+fn attack_profile_for(data: &UnitData, bonuses: &w3jassvm::AttributeBonusesWire) -> AttackProfile {
+    let factor = attack_speed_factor(data, bonuses);
+    let ap_micros = ((f64::from(data.attack_point) * 1_000_000.0) / factor + 0.5) as u64;
+    let bs_micros = ((f64::from(data.backswing) * 1_000_000.0) / factor + 0.5) as u64;
+    let projectile = if data.is_ranged {
+        Some(
+            data.projectile_speed
+                .map_or(PROJECTILE_SPEED_PER_TICK, |v| v * TICK_SECONDS),
+        )
+    } else {
+        None
+    };
+    AttackProfile {
+        attack_point: ap_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
+        projectile,
+        backswing_ticks: bs_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
+    }
+}
+
 impl SimBackend for WorldBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
         let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
@@ -91,34 +115,8 @@ impl SimBackend for WorldBackend {
                 } else {
                     self.world_mut().spawn_defined_script(owner, x, y, def)
                 };
-                // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
-                // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度。
-                // 攻速系数（96 刀）同刀作用在攻击点/后摇——原版「动画加速」
-                // 口径（与 cooldown 同系数，见 definition::attack_speed_factor）
-                let factor = attack_speed_factor(data, &self.attr_bonuses);
-                let ap_micros =
-                    ((f64::from(data.attack_point) * 1_000_000.0) / factor + 0.5) as u64;
-                // 后摇（ubs1 → 3.2 v2）：与攻击点同式量化（µs 半步 div_ceil）
-                let bs_micros = ((f64::from(data.backswing) * 1_000_000.0) / factor + 0.5) as u64;
-                // 弹道速度真值（Profile 段 Missilespeed，③ 刀已供数）：
-                // 远程且段内有键 → 每秒速度量化到每 tick（hrif 1900/Hamg 900
-                // 语料锁）；远程无键 → 引擎默认 1000 u/s 常量兜底（假设档）
-                let projectile = if data.is_ranged {
-                    Some(
-                        data.projectile_speed
-                            .map_or(PROJECTILE_SPEED_PER_TICK, |v| v * TICK_SECONDS),
-                    )
-                } else {
-                    None
-                };
-                self.world_mut().set_attack_profile(
-                    id,
-                    AttackProfile {
-                        attack_point: ap_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
-                        projectile,
-                        backswing_ticks: bs_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
-                    },
-                );
+                let profile = attack_profile_for(data, &self.attr_bonuses);
+                self.world_mut().set_attack_profile(id, profile);
                 (
                     id,
                     SpawnInfo {
@@ -588,6 +586,31 @@ impl SimBackend for WorldBackend {
 
     fn set_attribute_bonuses(&mut self, bonuses: w3jassvm::AttributeBonusesWire) {
         self.attr_bonuses = bonuses;
+    }
+
+    /// 英雄三围变化（升级成长跟随，97 刀）：目录基值覆写为**当前**三围后
+    /// 走 `definition` 全链重算（派生位/回复/攻速单点事实源），定义换装
+    /// （当前值随差量平移见 `World::apply_hero_growth`）+ 时序画像同系数
+    /// 重缩放。返回派生读数供 VM 侧同步；目录缺席（非桥接目录单位）= None
+    fn hero_stats_changed(
+        &mut self,
+        world_id: u32,
+        typeid: i32,
+        str_v: f32,
+        agi_v: f32,
+        int_v: f32,
+    ) -> Option<(f32, f32)> {
+        let mut data: UnitData = *self.units.units.get(&typeid.to_be_bytes())?;
+        data.hero_str = str_v;
+        data.hero_agi = agi_v;
+        data.hero_int = int_v;
+        let def = definition(typeid, &data, &self.attr_bonuses);
+        let profile = attack_profile_for(&data, &self.attr_bonuses);
+        let out = (def.base.max_hp as f32, def.max_mana);
+        let mut world = self.world_mut();
+        world.apply_hero_growth(world_id, def);
+        world.set_attack_profile(world_id, profile);
+        Some(out)
     }
 
     fn take_step_events(&mut self) -> Vec<w3jassvm::StepEventWire> {

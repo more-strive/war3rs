@@ -202,6 +202,40 @@ impl World {
         }
     }
 
+    /// 英雄成长后的定义换装（升级成长跟随，97 刀）：96 刀起派生位出生烘焙，
+    /// 本方法令其活体化——升级/Set 三围后由桥按当前三围重算整份定义换入。
+    /// **当前值随上限差量平移**（war3 语义：升级加力 = 当前 HP 同涨）；
+    /// 上限缩水（Set 三围减值）则钳新上限。死亡单位不涨（复活走
+    /// on_unit_created 全额重套的既有径）。实体不在册 = false（幂等——
+    /// 世界击杀清理拍先行移除时静默跳过）
+    pub fn apply_hero_growth(&mut self, id: EntityId, definition: UnitDefinition) -> bool {
+        let Some(e) = self.entities.iter_mut().find(|e| e.id == id) else {
+            return false;
+        };
+        let old = e.unit_definition.replace(definition);
+        let Some(old) = old else {
+            return true; // 原本无定义（内置摆件）：只装新，无差量可言
+        };
+        let new_def = e.unit_definition.expect("刚换入");
+        if e.is_alive() {
+            if new_def.base.max_hp > old.base.max_hp {
+                e.hp = e.hp.saturating_add(new_def.base.max_hp - old.base.max_hp);
+            } else {
+                e.hp = e.hp.min(new_def.base.max_hp);
+            }
+            if new_def.max_mana > old.max_mana {
+                e.mana = (e.mana + (new_def.max_mana - old.max_mana)).min(new_def.max_mana);
+            } else {
+                e.mana = e.mana.min(new_def.max_mana);
+            }
+        } else {
+            // 死亡：上限如实换装（复活全额重套会覆盖），当前值不涨
+            e.hp = 0;
+            e.mana = e.mana.min(new_def.max_mana);
+        }
+        true
+    }
+
     /// 对象目录已就绪时的脚本创建入口：位置/类别沿用桥接路径，数值由定义决定。
     pub fn spawn_defined_script(
         &mut self,
