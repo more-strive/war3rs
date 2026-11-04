@@ -34,6 +34,7 @@ mod abilities;
 mod camera;
 mod chat;
 pub(crate) mod classify; // 分类位经 UnitInitialState 出生入表，分发对内
+mod cosmetic;
 mod damage;
 mod env;
 pub(crate) mod events; // 事件域：SpellCtx/SpellPhase 经 crate 根 re-export，分发对内
@@ -174,6 +175,8 @@ pub struct Interp<'a> {
     pub(crate) item: item::ItemTable,
     pub(crate) env: env::EnvState,
     pub(crate) camera: camera::CameraTable,
+    /// 单位表现/商店库存/gamestate 记账（见 cosmetic 模块——长尾桩收官）
+    pub(crate) cosmetic: cosmetic::CosmeticTable,
     pub(crate) fog: fog::FogTable,
     /// 聊天注册表（见 chat 模块——模式选择指令管道）
     pub(crate) chat: chat::ChatTable,
@@ -225,6 +228,7 @@ impl<'a> Interp<'a> {
             item: item::ItemTable::new(),
             env: env::EnvState::new(),
             camera: camera::CameraTable::new(),
+            cosmetic: cosmetic::CosmeticTable::new(),
             fog: fog::FogTable::new(),
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
@@ -690,6 +694,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = camera::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = cosmetic::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

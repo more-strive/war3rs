@@ -1809,3 +1809,119 @@ endfunction
     assert_eq!(it.global("res"), Some(&Value::Bool(true)), "已研究 ↔ true");
     // GetDyingUnit 走事件域测试（真 common.j 声明在 load 面即验）
 }
+
+/// 六件族签名锚（长尾桩收官刀）：生效版 common.j 逐行锚死签名原文 +
+/// GAME_STATE 三常量值，并**反向锚**两个设计前提——
+/// ① `IsUnitInvulnerable` 不存在（Set-only：纯记账无读回消费者的依据）；
+/// ② 裸 `ConvertGameState` 不存在（拆分的 ConvertF/IGameState 双 Convert）
+#[test]
+fn cosmetic_family_signatures_anchor() {
+    let Some(root) = MPQ_ROOT.as_ref() else {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    };
+    // 生效版声明带对齐空格（native          SetUnit…），分词归一后精确锚
+    let expect = [
+        "native SetUnitAnimation takes unit whichUnit, string whichAnimation returns nothing",
+        "native SetUnitAnimationByIndex takes unit whichUnit, integer whichAnimation returns nothing",
+        "native SetUnitAnimationWithRarity takes unit whichUnit, string whichAnimation, raritycontrol rarity returns nothing",
+        "native SetUnitColor takes unit whichUnit, playercolor whichColor returns nothing",
+        "native SetUnitInvulnerable takes unit whichUnit, boolean flag returns nothing",
+        "native AddUnitToStock takes unit whichUnit, integer unitId, integer currentStock, integer stockMax returns nothing",
+        "native RemoveUnitFromStock takes unit whichUnit, integer unitId returns nothing",
+        "native DisplayTimedTextToPlayer takes player toPlayer, real x, real y, real duration, string message returns nothing",
+        "constant native GetFloatGameState takes fgamestate whichFloatGameState returns real",
+        "constant igamestate GAME_STATE_DIVINE_INTERVENTION = ConvertIGameState(0)",
+        "constant igamestate GAME_STATE_DISCONNECTED = ConvertIGameState(1)",
+        "constant fgamestate GAME_STATE_TIME_OF_DAY = ConvertFGameState(2)",
+        "constant raritycontrol RARITY_FREQUENT = ConvertRarityControl(0)",
+    ];
+    let mut text = String::new();
+    for m in MPQ_CHAIN {
+        if let Ok(a) = w3mpq::Archive::open(root.join(m)) {
+            if let Ok(d) = a.read(r"Scripts\common.j") {
+                text.push_str(&String::from_utf8_lossy(&d));
+            }
+        }
+    }
+    assert!(!text.is_empty(), "生效版 common.j 应至少一包可读");
+    let norm = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for e in expect {
+        assert!(norm.contains(e), "生效版 common.j 应含签名/常量原文：{e}");
+    }
+    // 反向锚：unit 族只有 Set 无 Is；ConvertGameState 拆分为 F/I 双 Convert
+    assert!(
+        !norm.contains("IsUnitInvulnerable"),
+        "unit 族应无 IsUnitInvulnerable（Set-only 记账依据）"
+    );
+    assert!(
+        !norm.contains("ConvertGameState takes"),
+        "应无裸 ConvertGameState（拆分 ConvertF/IGameState 依据）"
+    );
+}
+
+/// 六件族行为探针：真 common.j 声明面上跑 DotA 惯用法——GAME_STATE_
+/// TIME_OF_DAY 常量柄等价（memo 同码同柄）、Set→Get 对偶读回 6.00、
+/// 未设码答 0；表现/库存/文本族无读回（记账直断在 lib 测试），此处锁
+/// 真声明面可调不炸 + 常量初始化期 Convert 命中（init_globals 前置）
+#[test]
+fn cosmetic_stock_and_gamestate_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+fgamestate tod
+real tod_read
+real tod_unset
+boolean memo_same
+boolean rare_same
+playercolor blue
+unit shop
+endglobals
+function ProbeCosmetic takes nothing returns nothing
+    set tod = GAME_STATE_TIME_OF_DAY
+    set memo_same = (ConvertFGameState(2) == GAME_STATE_TIME_OF_DAY)
+    set rare_same = (ConvertRarityControl(0) == RARITY_FREQUENT)
+    call SetFloatGameState(tod, 6.00)
+    set tod_read = GetFloatGameState(tod)
+    set tod_unset = GetFloatGameState(ConvertFGameState(9))
+    set shop = CreateUnit(Player(0), 'nmrk', 0.0, 0.0, 0.0)
+    set blue = PLAYER_COLOR_BLUE
+    call SetUnitColor(shop, blue)
+    call SetUnitInvulnerable(shop, true)
+    call SetUnitAnimation(shop, \"stand work\")
+    call SetUnitAnimationByIndex(shop, 6)
+    call AddUnitToStock(shop, 'gold', 1, 1)
+    call RemoveUnitFromStock(shop, 'gold')
+    call DisplayTimedTextToPlayer(Player(2), 0.0, 0.0, 120.0, \"hi\")
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeCosmetic").expect("ProbeCosmetic");
+    assert_eq!(
+        it.global("memo_same"),
+        Some(&Value::Bool(true)),
+        "F 族 memo 同码同柄"
+    );
+    assert_eq!(
+        it.global("rare_same"),
+        Some(&Value::Bool(true)),
+        "rarity 族 memo"
+    );
+    assert_eq!(
+        it.global("tod_read"),
+        Some(&Value::Real(6.00)),
+        "Set→Get 对偶"
+    );
+    assert_eq!(
+        it.global("tod_unset"),
+        Some(&Value::Real(0.0)),
+        "未设码答 0"
+    );
+}

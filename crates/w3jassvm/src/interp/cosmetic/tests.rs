@@ -1,0 +1,188 @@
+//! 表现/库存/gamestate 域测试：动画两态 / 颜色柄 / 无敌旗 / 库存循环 /
+//! 文本账 / gamestate 对偶读回 / Convert memo 同柄
+
+use crate::value::Value;
+use crate::Interp;
+
+const NATIVES: &str = "
+constant native ConvertFGameState takes integer i returns fgamestate
+constant native ConvertIGameState takes integer i returns igamestate
+constant native ConvertRarityControl takes integer i returns raritycontrol
+constant native ConvertPlayerColor takes integer i returns playercolor
+native SetUnitAnimation takes unit whichUnit, string whichAnimation returns nothing
+native SetUnitAnimationByIndex takes unit whichUnit, integer whichAnimation returns nothing
+native SetUnitAnimationWithRarity takes unit whichUnit, string whichAnimation, raritycontrol rarity returns nothing
+native SetUnitColor takes unit whichUnit, playercolor whichColor returns nothing
+native SetUnitInvulnerable takes unit whichUnit, boolean flag returns nothing
+native AddUnitToStock takes unit whichUnit, integer unitId, integer currentStock, integer stockMax returns nothing
+native RemoveUnitFromStock takes unit whichUnit, integer unitId returns nothing
+native DisplayTimedTextToPlayer takes player toPlayer, real x, real y, real duration, string message returns nothing
+native SetFloatGameState takes fgamestate whichFloatGameState, real value returns nothing
+constant native GetFloatGameState takes fgamestate whichFloatGameState returns real
+native SetIntegerGameState takes igamestate whichIntegerGameState, integer value returns nothing
+constant native GetIntegerGameState takes igamestate whichIntegerGameState returns integer
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native GetLocalPlayer takes nothing returns player
+";
+
+fn load(src: &str) -> Interp<'static> {
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.call("main").expect("main");
+    it
+}
+
+/// 一个真单位柄（CreateUnit 无后端 → 纯 VM 记账路径）
+fn unit_global(it: &Interp<'static>, name: &str) -> crate::value::Handle {
+    let v = it.global(name).unwrap_or_else(|| panic!("{name} 已设"));
+    v.as_handle().expect("unit 柄")
+}
+
+#[test]
+fn animation_two_states_and_color() {
+    let mut it = load(
+        "
+globals
+    unit u
+    playercolor BLUE = ConvertPlayerColor(2)
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+endfunction
+function probe takes nothing returns nothing
+    call SetUnitAnimation(u, \"stand ready\")
+    call SetUnitAnimationByIndex(u, 6)
+    call SetUnitColor(u, BLUE)
+endfunction",
+    );
+    it.call("probe").expect("probe");
+    let u = unit_global(&it, "u");
+    // 两态后写胜：ByIndex 覆盖 string 态
+    assert_eq!(
+        it.cosmetic.animations.get(&u),
+        Some(&super::Animation::Index(6)),
+        "动画两态后写胜"
+    );
+    // 颜色存柄：与 ConvertPlayerColor 同码同柄，等价比较成立
+    let blue = it.global("BLUE").and_then(Value::as_handle).expect("BLUE");
+    assert_eq!(it.cosmetic.colors.get(&u), Some(&blue));
+}
+
+#[test]
+fn invulnerable_set_only_bookkeeping() {
+    let mut it = load(
+        "
+globals
+    unit u
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+endfunction
+function probe takes nothing returns nothing
+    call SetUnitInvulnerable(u, true)
+    call SetUnitInvulnerable(u, false)
+endfunction",
+    );
+    it.call("probe").expect("probe");
+    let u = unit_global(&it, "u");
+    // Set-only：末次写胜（无 Is 读回——common.j 实证，域头注释）
+    assert_eq!(it.cosmetic.invulnerable.get(&u), Some(&false));
+}
+
+#[test]
+fn stock_add_remove_loop() {
+    let mut it = load(
+        "
+globals
+    unit shop
+    integer array ZS
+endglobals
+function main takes nothing returns nothing
+    set shop = CreateUnit(Player(0), 'nmrk', 0.0, 0.0, 0.0)
+    set ZS[0] = 'gold'
+    set ZS[1] = 'rat9'
+endfunction
+function probe takes nothing returns nothing
+    local integer i = 0
+    // DotA 刷货惯用法：全清循环后重 Add（Remove→Add 同键 = 刷新）
+    loop
+        exitwhen i > 1
+        call RemoveUnitFromStock(shop, ZS[i])
+        set i = i + 1
+    endloop
+    call AddUnitToStock(shop, ZS[0], 1, 1)
+    call AddUnitToStock(shop, 'odef', 0, 0)
+endfunction",
+    );
+    it.call("probe").expect("probe");
+    let shop = unit_global(&it, "shop");
+    let stock = it.cosmetic.stock.get(&shop).expect("库存已建档");
+    // fourcc 直取纪律：'gold'/'rat9'/'odef' 大整数不经 f32
+    let gold = i32::from_be_bytes(*b"gold");
+    let rat9 = i32::from_be_bytes(*b"rat9");
+    let odef = i32::from_be_bytes(*b"odef");
+    assert_eq!(stock.get(&gold), Some(&(1, 1)), "Remove→Add 同键刷新");
+    assert_eq!(stock.get(&rat9), None, "Remove 后未重 Add 应无键");
+    assert_eq!(stock.get(&odef), Some(&(0, 0)), "双零初始化形如实记账");
+}
+
+#[test]
+fn timed_text_ledger() {
+    let mut it = load(
+        "
+function main takes nothing returns nothing
+endfunction
+function probe takes nothing returns nothing
+    call DisplayTimedTextToPlayer(Player(1), 0.0, 0.0, 120.0, \"hello\")
+    call DisplayTimedTextToPlayer(GetLocalPlayer(), 0.50, -1.00, 2.00, \"x\")
+endfunction",
+    );
+    it.call("probe").expect("probe");
+    let texts = &it.cosmetic.timed_texts;
+    assert_eq!(texts.len(), 2, "全量入账");
+    assert_eq!(&*texts[0].message, "hello");
+    assert_eq!(texts[0].duration, 120.0);
+    assert_eq!(texts[1].x, 0.50, "DotA 实参形（对齐偏移）如实记账");
+    assert_eq!(texts[1].duration, 2.00);
+}
+
+#[test]
+fn gamestate_dual_and_memo() {
+    let mut it = load(
+        "
+globals
+    fgamestate TOD = ConvertFGameState(2)
+    igamestate DIVINE = ConvertIGameState(0)
+    fgamestate memo_same
+    real tod_read
+    real tod_unset
+    integer divine_read
+endglobals
+function main takes nothing returns nothing
+endfunction
+function probe takes nothing returns nothing
+    set memo_same = ConvertFGameState(2)
+    call SetFloatGameState(TOD, 6.00)
+    set tod_read = GetFloatGameState(TOD)
+    set tod_unset = GetFloatGameState(ConvertFGameState(9))
+    call SetIntegerGameState(DIVINE, 3)
+    set divine_read = GetIntegerGameState(DIVINE)
+endfunction",
+    );
+    it.call("probe").expect("probe");
+    // memo 同码同柄
+    let tod = it.global("TOD").and_then(Value::as_handle).expect("TOD");
+    let again = it
+        .global("memo_same")
+        .and_then(Value::as_handle)
+        .expect("again");
+    assert_eq!(tod, again, "Convert memo 同码同柄");
+    // Get = 最近 Set 对偶；未设码答 0
+    assert_eq!(it.global("tod_read"), Some(&Value::Real(6.00)));
+    assert_eq!(it.global("tod_unset"), Some(&Value::Real(0.0)));
+    assert_eq!(it.global("divine_read"), Some(&Value::Int(3)));
+}
