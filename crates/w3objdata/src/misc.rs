@@ -25,8 +25,8 @@
 //! - 三围加成键族**已接**（八键，3.5 三围换算数据半边；DotA 覆盖层
 //!   实测 ≠ 原版缺省——StrHitPointBonus 19（1.27 底表 25）、IntManaBonus 13
 //!   （底表 15）、AgiDefenseBase -1.0（底表 -2.0，负底是原版机制）——走
-//!   覆盖层的必要性实证）。regen/攻速键数据先接、消费挂对应管线（回蓝/
-//!   攻速均未接，余量）
+//!   覆盖层的必要性实证）。regen/攻速三键消费已挂管线（96 刀：世界回复拍
+//!   + 攻速缩放，见 w3bridge/definition.rs）
 //! - `Revive*Factor/HeroAwaken*` 复活时长/资源键——喂 3.5 复活管线
 //! - `MaxHeroLevel/MaxUnitLevel`（DotA 均 25——≠25 的表当前不支持）
 

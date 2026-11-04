@@ -1,0 +1,126 @@
+//! 回复拍单测：HP 累加器保真 / MP 直累加上限 / 死亡与零速率零漂移。
+//! 实体直接构造（resolve 只吃实体向量，无世界耦合）
+
+use super::*;
+
+fn entity(def: Option<crate::UnitDefinition>) -> Entity {
+    Entity {
+        id: 1,
+        kind: crate::Kind::Script,
+        unit_definition: def,
+        team: 0,
+        owner: None,
+        x: 0.0,
+        y: 0.0,
+        hp: 10,
+        goal: None,
+        path: Vec::new(),
+        attack: None,
+        auto_acquire: false,
+        cooldown: 0,
+        profile: crate::AttackProfile::default(),
+        backswing: 0,
+        windup: None,
+        invisible: false,
+        recloak: None,
+        mana: 0.0,
+        regen_acc: 0.0,
+        cast: None,
+        ability_cds: Vec::new(),
+        buffs: Vec::new(),
+    }
+}
+
+fn definition(hp_regen: f32, mana_regen: f32, max_hp: u32, max_mana: f32) -> crate::UnitDefinition {
+    crate::UnitDefinition {
+        hp_regen,
+        mana_regen,
+        ..definition_zero(max_hp, max_mana)
+    }
+}
+
+/// 数值面取零基线（血量/法力上限可调）——回复两速率由调用处覆写
+fn definition_zero(max_hp: u32, max_mana: f32) -> crate::UnitDefinition {
+    crate::UnitDefinition {
+        type_id: 0,
+        base: crate::Def {
+            max_hp,
+            speed: 0.0,
+            damage: 0,
+            range: 0.0,
+            cooldown: 0,
+            aggro: 0.0,
+            vision: 0.0,
+            true_sight: 0.0,
+            collision: 0.0,
+        },
+        armor: 0.0,
+        max_mana,
+        initial_mana: 0.0,
+        damage_max: 0,
+        night_vision: 0.0,
+        damage_dice: 0,
+        damage_sides: 0,
+        attack_type: crate::AttackType::Normal,
+        armor_type: crate::ArmorType::Medium,
+        hp_regen: 0.0,
+        mana_regen: 0.0,
+    }
+}
+
+#[test]
+fn mana_regen_accumulates_and_caps_at_max() {
+    // Hamg×DotA misc 口径：19 智 × 0.04/s = 0.76/s → 每 tick 0.038
+    let mut es = [entity(Some(definition(0.0, 0.038, 100, 100.0)))];
+    es[0].mana = 0.0;
+    for _ in 0..20 {
+        resolve(&mut es);
+    }
+    assert!((es[0].mana - 0.76).abs() < 1e-4, "20 tick = 1 秒 × 0.76");
+    for _ in 0..20_000 {
+        resolve(&mut es);
+    }
+    assert_eq!(es[0].mana, 100.0, "上限钳制（不回卷）");
+}
+
+#[test]
+fn hp_regen_fractional_accumulator_carries_remainder() {
+    // 速率 0.021/tick（14 力 × 0.03/s 量化）：逐拍 floor 会永久丢回复
+    let mut es = [entity(Some(definition(0.021, 0.0, 13, 0.0)))];
+    es[0].hp = 10;
+    for _ in 0..47 {
+        resolve(&mut es);
+    }
+    assert_eq!(es[0].hp, 10, "47×0.021 = 0.987 < 1：尚无整滴");
+    assert!((es[0].regen_acc - 0.987).abs() < 1e-4, "余数保真在累加器");
+    resolve(&mut es);
+    assert_eq!(es[0].hp, 11, "第 48 拍攒整落 1");
+    assert!(es[0].regen_acc < 0.021, "落整后继扣（1.008-1）");
+    // 上限钳制：满血后累加器冻结
+    for _ in 0..10_000 {
+        resolve(&mut es);
+    }
+    assert_eq!(es[0].hp, 13, "max_hp 钳制");
+}
+
+#[test]
+fn dead_units_and_zero_rates_do_not_regen() {
+    // 死亡（hp=0）不自愈——尸体在清理拍移除前保持死态
+    let mut dead = entity(Some(definition(10.0, 10.0, 100, 100.0)));
+    dead.hp = 0;
+    let mut alive_zero = entity(Some(definition_zero(100, 100.0)));
+    alive_zero.hp = 10;
+    alive_zero.mana = 10.0;
+    let builtin = entity(None); // 内置简化图：无定义
+    let mut es = [dead, alive_zero, builtin];
+    for _ in 0..100 {
+        resolve(&mut es);
+    }
+    assert_eq!(es[0].hp, 0, "尸体不回复");
+    assert_eq!(
+        (es[1].hp, es[1].mana, es[1].regen_acc),
+        (10, 10.0, 0.0),
+        "零速率零漂移"
+    );
+    assert_eq!((es[2].hp, es[2].mana), (10, 0.0), "无定义单位零漂移");
+}

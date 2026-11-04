@@ -15,6 +15,7 @@ mod cast;
 mod collision;
 mod combat;
 mod hash;
+mod regen;
 
 /// 出兵波间隔（15 s @ 20Hz）
 pub const WAVE_INTERVAL: Tick = 300;
@@ -145,6 +146,7 @@ impl World {
             invisible: false,
             recloak: None,
             mana: 0.0,
+            regen_acc: 0.0,
             cast: None,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
@@ -399,6 +401,10 @@ impl World {
                 gained: false,
             });
         }
+
+        // —— 回复拍（3.5 regen 管线，96 刀）：HP/MP 逐 tick 结算（timers 后、
+        // 决策前——纯数值演化不读决策输入，见 regen 模块注释）——
+        regen::resolve(&mut self.entities);
 
         // —— AI 指令：小兵索敌 / attack-move 姿态（古树只执行显式指令）——
         // 决策与执行分两拍：先按 id 序读全场算好每个实体的行动，再统一应用，

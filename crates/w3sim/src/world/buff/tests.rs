@@ -300,6 +300,8 @@ fn mobile_def() -> crate::UnitDefinition {
         damage_sides: 0,
         attack_type: crate::AttackType::Normal,
         armor_type: crate::ArmorType::Medium,
+        hp_regen: 0.0,
+        mana_regen: 0.0,
     }
 }
 

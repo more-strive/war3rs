@@ -518,6 +518,8 @@ fn scripted_ancient_death_sets_winner() {
         damage_sides: 0,
         attack_type: crate::AttackType::Normal,
         armor_type: crate::ArmorType::Unarmored,
+        hp_regen: 0.0,
+        mana_regen: 0.0,
     };
     let mut w = World::empty(crate::arena::single_lane_3v3());
     let d = mk(500);

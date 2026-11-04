@@ -341,6 +341,9 @@ fn attribute_bonuses_feed_derived_stats() {
         agi_defense_base: -1.0,
         agi_defense_bonus: 0.14,
         agi_move: 0.0,
+        str_regen: 0.03,
+        agi_attack_speed: 0.01,
+        int_regen: 0.04,
     };
     let hero = UnitData {
         is_hero: true,
@@ -364,4 +367,96 @@ fn attribute_bonuses_feed_derived_stats() {
     assert_eq!(d2.base.max_hp, 420);
     assert!((d2.armor - 2.0).abs() < 1e-6);
     assert_eq!(d2.max_mana, 100.0);
+}
+
+/// 96 刀 regen/攻速三键（Hamg × DotA 八键 0.03/0.01/0.04）：
+/// - 回复速率：14×0.03、19×0.04 每秒 → ×TICK 量化为每 tick；
+/// - 冷却：1.35s ÷ (1+17×0.01) = 1.1538s → 24 tick（div_ceil 半步）；
+/// - 非英雄：三键全部不施加（速率 0、系数 1）
+#[test]
+fn regen_and_attack_speed_reach_world_definition() {
+    use crate::definition::definition;
+    use w3jassvm::AttributeBonusesWire;
+    use w3objdata::UnitData;
+    let bonuses = AttributeBonusesWire {
+        str_hit_point: 19.0,
+        int_mana: 13.0,
+        agi_defense_base: -1.0,
+        agi_defense_bonus: 0.14,
+        agi_move: 0.0,
+        str_regen: 0.03,
+        agi_attack_speed: 0.01,
+        int_regen: 0.04,
+    };
+    let hero = UnitData {
+        is_hero: true,
+        hero_str: 14.0,
+        hero_agi: 17.0,
+        hero_int: 19.0,
+        ..data()
+    };
+    let d = definition(i32::from_be_bytes(*b"Hamg"), &hero, &bonuses);
+    assert!(
+        (d.hp_regen - 14.0 * 0.03 * 0.05).abs() < 1e-7,
+        "14 力 × 0.03/s"
+    );
+    assert!(
+        (d.mana_regen - 19.0 * 0.04 * 0.05).abs() < 1e-7,
+        "19 智 × 0.04/s"
+    );
+    assert_eq!(
+        d.base.cooldown, 24,
+        "1.35s ÷ 1.17 → 23.08 tick → div_ceil 24"
+    );
+
+    // 非英雄：零回复、系数 1（1.35s → 27 tick 旧口径不变）
+    let mort = UnitData {
+        is_hero: false,
+        ..data()
+    };
+    let d2 = definition(0, &mort, &bonuses);
+    assert_eq!((d2.hp_regen, d2.mana_regen), (0.0, 0.0), "非英雄零回复");
+    assert_eq!(d2.base.cooldown, 27, "非英雄不受攻速键");
+}
+
+/// 96 刀攻速系数也作用于攻击时序画像（原版「动画加速」口径）：
+/// 攻击点 0.51s / 后摇 0.30s ÷ 1.17 → 9 / 6 tick；非英雄原值
+#[test]
+fn attack_speed_scales_attack_point_and_backswing() {
+    let mut backend = backend_with_unit(
+        b"Hamg",
+        UnitData {
+            is_hero: true,
+            hero_agi: 17.0,
+            attack_point: 0.51,
+            backswing: 0.30,
+            ..data()
+        },
+    );
+    backend.attr_bonuses = w3jassvm::AttributeBonusesWire {
+        agi_attack_speed: 0.01,
+        ..Default::default()
+    };
+    let hero = backend.spawn_unit(0, i32::from_be_bytes(*b"Hamg"), 128.0, 128.0, 0.0);
+    let e = backend.world().entity(hero).unwrap().clone();
+    // 0.51e6/1.17 = 435897µs → div_ceil(50k) = 9；0.30e6/1.17 = 256410 → 6
+    assert_eq!(e.profile.attack_point, 9, "攻击点随攻速缩放");
+    assert_eq!(e.profile.backswing_ticks, 6, "后摇随攻速缩放");
+
+    let mut plain = backend_with_unit(
+        b"hfoo",
+        UnitData {
+            attack_point: 0.51,
+            backswing: 0.30,
+            ..data()
+        },
+    );
+    plain.attr_bonuses = backend.attr_bonuses;
+    let mort = plain.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
+    let e2 = plain.world().entity(mort).unwrap().clone();
+    assert_eq!(e2.profile.attack_point, 11, "非英雄原值（0.51s → 11 tick）");
+    assert_eq!(
+        e2.profile.backswing_ticks, 6,
+        "非英雄原值（0.30s → 6 tick）"
+    );
 }

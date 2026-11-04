@@ -38,6 +38,8 @@ fn fighter_def(speed: f32) -> UnitDefinition {
         damage_sides: 0,
         attack_type: AttackType::Normal,
         armor_type: ArmorType::Unarmored,
+        hp_regen: 0.0,
+        mana_regen: 0.0,
     }
 }
 

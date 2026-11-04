@@ -12,7 +12,7 @@ use w3jassvm::{
 use w3objdata::UnitCatalog;
 use w3sim::{AttackProfile, Order, World};
 
-use crate::definition::{attribute_derived, definition};
+use crate::definition::{attack_speed_factor, attribute_derived, definition};
 use crate::{PROJECTILE_SPEED_PER_TICK, TICK_SECONDS};
 
 pub(crate) mod xp;
@@ -92,10 +92,14 @@ impl SimBackend for WorldBackend {
                     self.world_mut().spawn_defined_script(owner, x, y, def)
                 };
                 // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
-                // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度
-                let ap_micros = (f64::from(data.attack_point) * 1_000_000.0 + 0.5) as u64;
+                // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度。
+                // 攻速系数（96 刀）同刀作用在攻击点/后摇——原版「动画加速」
+                // 口径（与 cooldown 同系数，见 definition::attack_speed_factor）
+                let factor = attack_speed_factor(data, &self.attr_bonuses);
+                let ap_micros =
+                    ((f64::from(data.attack_point) * 1_000_000.0) / factor + 0.5) as u64;
                 // 后摇（ubs1 → 3.2 v2）：与攻击点同式量化（µs 半步 div_ceil）
-                let bs_micros = (f64::from(data.backswing) * 1_000_000.0 + 0.5) as u64;
+                let bs_micros = ((f64::from(data.backswing) * 1_000_000.0) / factor + 0.5) as u64;
                 // 弹道速度真值（Profile 段 Missilespeed，③ 刀已供数）：
                 // 远程且段内有键 → 每秒速度量化到每 tick（hrif 1900/Hamg 900
                 // 语料锁）；远程无键 → 引擎默认 1000 u/s 常量兜底（假设档）

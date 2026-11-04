@@ -304,8 +304,9 @@ impl<'a> ScriptedGame<'a> {
         if let Some(range) = misc.hero_xp_range {
             self.vm.with_sim_backend(|b| b.set_hero_xp_range(range));
         }
-        // 第三腿（3.5 三围换算，75 刀数据半边的消费面）：五键进世界——
-        // 缺席键走原版缺省假设档（AttributeBonusesWire::default）
+        // 第三腿（3.5 三围换算，75 刀数据半边的消费面；96 刀起八键）：
+        // 缺席键走原版缺省假设档（AttributeBonusesWire::default）——
+        // regen 三键喂世界回复拍/攻速缩放（definition 同点换算）
         let d = w3jassvm::AttributeBonusesWire::default();
         let bonuses = w3jassvm::AttributeBonusesWire {
             str_hit_point: misc.str_hit_point_bonus.unwrap_or(d.str_hit_point),
@@ -313,6 +314,9 @@ impl<'a> ScriptedGame<'a> {
             agi_defense_base: misc.agi_defense_base.unwrap_or(d.agi_defense_base),
             agi_defense_bonus: misc.agi_defense_bonus.unwrap_or(d.agi_defense_bonus),
             agi_move: misc.agi_move_bonus.unwrap_or(d.agi_move),
+            str_regen: misc.str_regen_bonus.unwrap_or(d.str_regen),
+            agi_attack_speed: misc.agi_attack_speed_bonus.unwrap_or(d.agi_attack_speed),
+            int_regen: misc.int_regen_bonus.unwrap_or(d.int_regen),
         };
         self.vm
             .with_sim_backend(|b| b.set_attribute_bonuses(bonuses));

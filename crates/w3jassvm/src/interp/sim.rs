@@ -128,9 +128,10 @@ pub struct StepEventWire {
 }
 
 /// 三围加成键的线上形（3.5 三围换算，75 刀数据半边的消费面）：桥从
-/// MiscData 五键组装注入；`Default` = 原版缺省**假设档**（引擎底表
-/// Units\Misc.txt 本机 MPQ 缺席，社区口径「每敏捷 0.3 护甲」）——
-/// DotA 覆盖层实测值优先（19/13/-1.0/0.14/0）
+/// MiscData 八键组装注入（96 刀起含 regen/攻速三键）；`Default` = 原版
+/// 缺省**假设档**（引擎底表 Units\Misc.txt 本机 MPQ 缺席，社区口径
+/// 「每敏捷 0.3 护甲」）——DotA 覆盖层实测值优先
+/// （19/13/-1.0/0.14/0/0.03/0.01/0.04）
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AttributeBonusesWire {
     /// StrHitPointBonus：每点力量加 HP
@@ -143,6 +144,15 @@ pub struct AttributeBonusesWire {
     pub agi_defense_bonus: f32,
     /// AgiMoveBonus：每点敏捷加移速（DotA=0.0 即关）
     pub agi_move: f32,
+    /// StrRegenBonus：每点力量加 HP 回复/秒（原版社区口径 0.05；DotA=0.03）
+    /// ——世界侧回复拍消费（96 刀）
+    pub str_regen: f32,
+    /// AgiAttackSpeedBonus：每点敏捷加攻速系数（原版社区口径 0.02 =
+    /// 每点 +2%；DotA=0.01）——冷却/攻击点/后摇同系数缩放（96 刀）
+    pub agi_attack_speed: f32,
+    /// IntRegenBonus：每点智力加 MP 回复/秒（原版社区口径 0.05；DotA=0.04）
+    /// ——世界侧回复拍消费（96 刀）
+    pub int_regen: f32,
 }
 
 impl Default for AttributeBonusesWire {
@@ -153,6 +163,9 @@ impl Default for AttributeBonusesWire {
             agi_defense_base: 0.0,
             agi_defense_bonus: 0.3,
             agi_move: 0.0,
+            str_regen: 0.05,
+            agi_attack_speed: 0.02,
+            int_regen: 0.05,
         }
     }
 }

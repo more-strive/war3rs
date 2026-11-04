@@ -551,3 +551,76 @@ endfunction
         assert!(w.tick > 0, "读面见泵推进的 tick");
     }
 }
+
+/// 96 刀回蓝 e2e：apply_misc 八键（DotA 语料）→ 英雄出生 → 世界回复拍
+/// 逐泵累积法力（19 智 × 0.04/s = 0.038/tick），上限 max_mana 钳制；
+/// 满血英雄 HP 累加器不动（回复拍跳过满值单位）
+#[test]
+fn mana_regen_accrues_in_world_pump() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+function main takes nothing returns nothing
+call CreateUnit(Player(0), 'Hamg', 128.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"Hamg",
+        UnitData {
+            is_hero: true,
+            hero_str: 14.0,
+            hero_agi: 17.0,
+            hero_int: 19.0,
+            ..data()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    // DotA 6.83d 覆盖层八键（75 刀语料实测；96 刀消费 int_regen）
+    let misc = w3objdata::MiscData {
+        str_hit_point_bonus: Some(19.0),
+        int_mana_bonus: Some(13.0),
+        agi_defense_base: Some(-1.0),
+        agi_defense_bonus: Some(0.14),
+        agi_move_bonus: Some(0.0),
+        str_regen_bonus: Some(0.03),
+        agi_attack_speed_bonus: Some(0.01),
+        int_regen_bonus: Some(0.04),
+        ..Default::default()
+    };
+    game.apply_misc(&misc);
+    game.call("main").unwrap();
+
+    // 出生法力 = min(80,100) + 19×13 = 327；满血（686）不动 HP 累加器
+    fn hero(game: &ScriptedGame) -> w3sim::Entity {
+        game.world().entities.first().expect("英雄在世").clone()
+    }
+    assert!((hero(&game).mana - 327.0).abs() < 1e-4, "出生法力 80+247");
+    assert_eq!(hero(&game).regen_acc, 0.0, "满血单位累加器不动");
+
+    for _ in 0..20 {
+        game.step().unwrap();
+    }
+    // 20 tick（=1s）× 0.038 = 0.76 —— 法力同拍可见
+    assert!(
+        (hero(&game).mana - (327.0 + 20.0 * 19.0 * 0.04 * 0.05)).abs() < 1e-3,
+        "1 秒回蓝 0.76"
+    );
+
+    for _ in 0..10_000 {
+        game.step().unwrap();
+    }
+    assert_eq!(hero(&game).mana, 100.0 + 247.0, "max_mana 钳制");
+}

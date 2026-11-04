@@ -8,6 +8,12 @@
 //! `unit_initial_state` 同点共用，防世界/VM 两侧漂移）。**假设档**：
 //! 取整 round；AgiMoveBonus 单位 = 绝对值 u/s（原版/DotA 均为 0，无语料）；
 //! 原版缺省五键（引擎底表本机 MPQ 缺席）
+//!
+//! **regen/攻速三键**（96 刀）：StrRegenBonus/IntRegenBonus → 每秒回复率
+//! × TICK 量化进 `hp_regen`/`mana_regen`（世界回复拍消费，HP 小数余数
+//! 由 sim 侧累加器保真）；AgiAttackSpeedBonus → [`attack_speed_factor`]
+//! 同系数缩放冷却/攻击点/后摇。出生时三围烘焙——升级成长跟随（派生
+//! 同步链）是后续刀，此前攻速/回复不随等级变
 
 use w3jassvm::AttributeBonusesWire;
 use w3objdata::{ArmorKind, AttackKind, UnitData};
@@ -32,6 +38,21 @@ pub(crate) fn attribute_derived(
     )
 }
 
+/// 攻速系数（96 刀，AgiAttackSpeedBonus 消费）：1 + 敏捷×加成键
+/// （英雄门控，非英雄恒 1.0）。冷却/攻击点/后摇**同系数**缩放——原版
+/// 「攻速加成 = 动画加速」口径（**假设档**记此，待真机探针）；下限 0.2 =
+/// 原版攻速加成 −80% 地板（防御坏数据的非语料护栏）
+pub(crate) fn attack_speed_factor(data: &UnitData, bonuses: &AttributeBonusesWire) -> f64 {
+    if data.is_hero {
+        f64::max(
+            1.0 + f64::from(data.hero_agi * bonuses.agi_attack_speed),
+            0.2,
+        )
+    } else {
+        1.0
+    }
+}
+
 pub(crate) fn definition(
     type_id: i32,
     data: &UnitData,
@@ -39,7 +60,9 @@ pub(crate) fn definition(
 ) -> UnitDefinition {
     let (hp_bonus, mp_bonus, armor_bonus, speed_bonus) = attribute_derived(data, bonuses);
     let (min, max) = data.damage_range();
-    let attack_micros = (f64::from(data.attack_interval) * 1_000_000.0 + 0.5) as u64;
+    // BAT 随攻速系数缩短（µs 域先除后量化，div_ceil 半步纪律不变）
+    let factor = attack_speed_factor(data, bonuses);
+    let attack_micros = (f64::from(data.attack_interval) * 1_000_000.0 / factor + 0.5) as u64;
     UnitDefinition {
         type_id,
         base: Def {
@@ -65,6 +88,19 @@ pub(crate) fn definition(
         damage_sides: data.damage_sides.floor().max(0.0) as u32,
         attack_type: map_attack(data.attack_type),
         armor_type: map_armor(data.armor_type),
+        // 回复速率（96 刀，regen 拍消费）：每秒三围率 × TICK 量化为每 tick
+        // （ADR-0005 纪律——模拟层 tick 原生）；非英雄零回复（基础 ureg/umpr
+        // 族字段未解析，记假设档）
+        hp_regen: if data.is_hero {
+            data.hero_str * bonuses.str_regen * TICK_SECONDS
+        } else {
+            0.0
+        },
+        mana_regen: if data.is_hero {
+            data.hero_int * bonuses.int_regen * TICK_SECONDS
+        } else {
+            0.0
+        },
     }
 }
 

@@ -139,6 +139,13 @@ pub struct UnitDefinition {
     pub attack_type: AttackType,
     /// 护甲类型（减免表列键）
     pub armor_type: ArmorType,
+    /// HP 回复（每 tick；3.5 regen 管线，96 刀）：桥从「StrRegenBonus×
+    /// 力量」每秒率 × TICK 量化注入；0 = 不回复（内置图/未接线单位零
+    /// 变化）。hp 是 u32——小数部分由 [`Entity::regen_acc`] 累加器保真
+    pub hp_regen: f32,
+    /// MP 回复（每 tick）：桥从「IntRegenBonus×智力」量化注入；mana 为
+    /// f32 直累加，上限 max_mana 钳制
+    pub mana_regen: f32,
 }
 
 impl UnitDefinition {
@@ -164,6 +171,8 @@ impl UnitDefinition {
             self.damage_sides,
             self.attack_type.tag(),
             self.armor_type.tag(),
+            self.hp_regen.to_bits(),
+            self.mana_regen.to_bits(),
         ];
         let mut h = 0xcbf29ce484222325u64;
         for byte in words.into_iter().flat_map(u32::to_le_bytes) {
@@ -433,9 +442,13 @@ pub struct Entity {
     /// 进哈希（隐身效果的翻转是世界可观测状态）
     pub recloak: Option<u32>,
     /// 当前法力（3.3 施法管线）：定义缺席 = 0（内置简化图无魔法概念）；
-    /// 扣费在 cast point 到达时刻（引擎同构），回复未接（objdata regen 字段
-    /// 余量）——进哈希
+    /// 扣费在 cast point 到达时刻（引擎同构），回复自 96 刀走 regen 拍
+    /// （`UnitDefinition::mana_regen`）——进哈希
     pub mana: f32,
+    /// HP 回复小数累加器（3.5 regen 管线，96 刀）：hp 是 u32，速率
+    /// <1/tick 时逐拍 floor 会永久丢回复——攒到 ≥1 才 +1（剩余继扣）。
+    /// 进哈希（决定未来血量的演化状态，recloak 同理）
+    pub regen_acc: f32,
     /// 进行中的施法（None = 未在施法）——进哈希；打断/死亡 → 只发 Endcast
     pub cast: Option<Cast>,
     /// 技能冷却（(4CC, 剩余 tick)，入列序 = 首施序；按序递减不遍历键）
