@@ -257,12 +257,16 @@ fn dota_war3map_j_full_pipeline() {
     };
     let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
     // 黄金锚点：体量与结构（变化 = 脚本版本或抽取路径回归）。
-    // 2026-11-04 回摆：testdata 本地图副本又换回 89459b1 之前那副
-    // （块 #808 实体 3169637 B = ARCHITECTURE M4 记档的原始体量；
-    // 89459b1 期间那副 3026043 B 副本已不在盘上）。testdata 整目录
-    // gitignore，副本属本机磁盘事实——锚跟当前盘上文件走，下游结构
-    // 断言全部沿用有效
-    assert_eq!(d.len(), 3169637, "脚本体量变化");
+    // 2026-11-04 双副本回摆史：本机 testdata 的地图副本在两副之间反复
+    // 换（3169637 B = ARCHITECTURE M4 记档原始体量 ↔ 3026043 B =
+    // 89459b1 期间副本），96 刀起至少各回摆一次。testdata 整目录
+    // gitignore、副本属磁盘事实——**锚改双值集合**：两副皆实证可跑通
+    // 全套（下游结构/函数配平断言两副都过），第三种体量 = 真回归照红
+    assert!(
+        matches!(d.len(), 3026043 | 3169637),
+        "脚本体量 {:?} 不在两副已知副本之列",
+        d.len()
+    );
     let s = std::str::from_utf8(&d).expect("脚本非 UTF-8");
     assert!(s.contains("function main takes nothing returns nothing"));
     assert!(s.contains("function config takes nothing returns nothing"));

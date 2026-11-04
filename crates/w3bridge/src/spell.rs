@@ -43,8 +43,10 @@ impl<'a> ScriptedGame<'a> {
                 profiles.push(AbilityProfileWire {
                     ability,
                     level: lv as u8,
-                    // 无数据不限制（w3sim::SpellProfile::default 同语义）
-                    cast_point: 0,
+                    // 施法前摇真值（acas → Cast1..4，106 刀）：无列 = 即时
+                    //（56 刀「恒 0」假设档的数据兑现；倒计时/扣费在到达
+                    // 时刻的机制自 56 刀已在，纯喂数值）
+                    cast_point: a.cast_point(lv).map(ticks_of).unwrap_or(0),
                     mana_cost: a.mana_cost(lv).unwrap_or(0.0),
                     cooldown: a.cooldown(lv).map(ticks_of).unwrap_or(0),
                     range: a.cast_range(lv).unwrap_or(f32::MAX),

@@ -9,6 +9,7 @@
 //! | aite | item | bool | 物品技能 |
 //! | arlv | reqLevel | int | 习得等级门槛 |
 //! | acdn | Cool1..4 | unreal | 冷却（秒） |
+//! | acas | Cast1..4 | unreal | 施法前摇（秒；无列 = 即时） |
 //! | amcs | Cost1..4 | int | 耗魔 |
 //! | adur | Dur1..4 | unreal | buff 非英雄时长（AHtb 风暴之锤 5s） |
 //! | ahdu | HeroDur1..4 | unreal | buff 英雄时长（同技能 3s——语料铁证） |
@@ -34,7 +35,7 @@ pub const MAX_ABILITY_LEVELS: usize = 4;
 const SCALAR_FIELDS: &[[u8; 4]] = &[*b"alev", *b"aher", *b"aite", *b"arlv"];
 /// 分级字段（repeat=4，逐级 1..=4 解析/覆盖）
 const LEVEL_FIELDS: &[[u8; 4]] = &[
-    *b"acdn", *b"amcs", *b"adur", *b"ahdu", *b"aare", *b"aran", *b"atar", *b"abuf",
+    *b"acdn", *b"amcs", *b"adur", *b"ahdu", *b"aare", *b"aran", *b"atar", *b"abuf", *b"acas",
 ];
 
 // —— 目标词表（targs 逗号 token；全表值域 27 个，2026-11-04 生效层实证）——
@@ -137,6 +138,10 @@ pub struct AbilityData {
     pub req_level: i32,
     /// 冷却（acdn → Cool1..4，秒）
     pub cooldowns: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// 施法前摇（acas → Cast1..4，秒）：起手到 Cast/Effect/Finish 的延迟。
+    /// 图内 83 技带值（AHbz 暴风雪 0.5s 四级全同；A0XX 自定义 0.15-60s）；
+    /// 无列（AHtb/Aslo）= None = 即时施法（56 刀假设档「恒 0」的数据兑现）
+    pub cast_points: [Option<f32>; MAX_ABILITY_LEVELS],
     /// 耗魔（amcs → Cost1..4）
     pub mana_costs: [Option<f32>; MAX_ABILITY_LEVELS],
     /// buff 非英雄时长（adur → Dur1..4，秒）
@@ -175,6 +180,11 @@ impl AbilityData {
     /// 冷却（等级 1 基；越界答 None——消费方免自查 levels）
     pub fn cooldown(&self, level: u32) -> Option<f32> {
         self.slot_idx(level).and_then(|i| self.cooldowns[i])
+    }
+
+    /// 施法前摇（等级 1 基；缺席 = 即时施法）
+    pub fn cast_point(&self, level: u32) -> Option<f32> {
+        self.slot_idx(level).and_then(|i| self.cast_points[i])
     }
 
     pub fn mana_cost(&self, level: u32) -> Option<f32> {
@@ -297,6 +307,7 @@ impl AbilityData {
         };
         let slot = match &field {
             b"acdn" => &mut self.cooldowns,
+            b"acas" => &mut self.cast_points,
             b"amcs" => &mut self.mana_costs,
             b"adur" => &mut self.durations,
             b"ahdu" => &mut self.hero_durations,

@@ -139,3 +139,22 @@ fn slow_move_factors_from_dataa_columns() {
         "DataA 列全技能可读（AHbz=伤害值，桥侧门控不消费）"
     );
 }
+
+/// 施法前摇（acas → Cast1..4，106 刀）：底表 AHbz 暴风雪 1.0s（图内
+/// DotA overlay 覆盖为 0.5s——探针定案，行为面由桥 e2e 锁）；
+/// AHtb 风暴之锤无 Cast 列 = None = 即时（假设档「恒 0」的数据定案）
+#[test]
+fn cast_points_from_cast_columns() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.ability_catalog(None).unwrap();
+    let ahbz = catalog.abilities.get(b"AHbz").expect("AHbz 在底表");
+    for lvl in 1..=3 {
+        assert_eq!(ahbz.cast_point(lvl), Some(1.0), "底表暴风雪前摇 1.0s");
+    }
+    assert_eq!(ahbz.cast_point(4), None, "levels=3 门控");
+    let ahtb = catalog.abilities.get(b"AHtb").expect("AHtb 在底表");
+    assert!(
+        ahtb.cast_point(1).is_none_or(|v| v == 0.0),
+        "风暴之锤即时（无列或显式 0——底表实测 Cast1=0.0）"
+    );
+}

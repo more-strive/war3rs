@@ -888,3 +888,87 @@ endfunction
     assert_eq!(game.vm().stock_level(shop, gold), Some(2), "max=2 钳制");
     assert_eq!(game.vm().stock_level(shop, odef), Some(0), "单位表不补货");
 }
+
+/// 106 刀施法前摇 e2e：with_abilities 组装 Cast=0.5s（图内 AHbz 覆盖值）
+/// → cast_ability 受令后 **10 拍前摇期内无 Effect**、第 10 拍四相位依序
+/// 到（56 刀「恒 0 即时」假设档的数据兑现面）
+#[test]
+fn cast_point_delays_effect_phase() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+native CreateTrigger takes nothing returns trigger
+native ConvertPlayerUnitEvent takes integer i returns playerevent
+native TriggerRegisterPlayerUnitEvent takes trigger t, player p, playerevent e, boolexpr f returns event
+native TriggerAddAction takes trigger t, code f returns triggeraction
+globals
+integer effect_count = 0
+integer channel_count = 0
+unit u
+unit v
+trigger t
+endglobals
+function on_effect takes nothing returns nothing
+    set effect_count = effect_count + 1
+endfunction
+function on_channel takes nothing returns nothing
+    set channel_count = channel_count + 1
+endfunction
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 300.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A001')
+    set t = CreateTrigger()
+    call TriggerRegisterPlayerUnitEvent(t, Player(0), ConvertPlayerUnitEvent(274), null)
+    call TriggerAddAction(t, function on_effect)
+    set t = CreateTrigger()
+    call TriggerRegisterPlayerUnitEvent(t, Player(0), ConvertPlayerUnitEvent(272), null)
+    call TriggerAddAction(t, function on_channel)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"A001",
+        w3objdata::AbilityData {
+            levels: 1,
+            cast_points: [Some(0.5), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    let int = |g: &ScriptedGame<'_>, n: &str| match g.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        g2 => panic!("{n} 应为整数：{g2:?}"),
+    };
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(vh), None));
+    game.step().unwrap();
+    assert_eq!(int(&game, "channel_count"), 1, "Channel 受令时即发");
+    assert_eq!(int(&game, "effect_count"), 0, "前摇第 1 拍：Effect 未到");
+    for _ in 0..8 {
+        game.step().unwrap();
+    }
+    assert_eq!(int(&game, "effect_count"), 0, "前摇第 9 拍仍未到");
+    game.step().unwrap();
+    assert_eq!(int(&game, "effect_count"), 1, "第 10 拍（0.5s）Effect 到");
+}
