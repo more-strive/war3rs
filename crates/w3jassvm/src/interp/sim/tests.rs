@@ -207,3 +207,111 @@ fn world_death_maps_killer_handle() {
     assert!(flag(&it, "killer_mapped"), "killer 反查到 bystander 句柄");
     assert!(!flag(&it, "killer_null"));
 }
+
+/// 3.4 UnitUseItem×3：物品 4CC 查名册首技能 → 世界施法闸（level=1、
+/// 不经技能册闸）；Point 带点位、Target 带目标世界 id；无技能物品如实不施
+#[test]
+fn unit_use_item_routes_catalog_ability_into_cast_gate() {
+    use crate::ItemInfo;
+    use std::collections::HashMap;
+
+    /// 施法记录后端：只记 cast_ability 调用面（unit, ability, level, target, point）
+    struct CastRecorder {
+        next_id: u32,
+        log: Rc<RefCell<Vec<(u32, i32, u8, Option<u32>, Option<(f32, f32)>)>>>,
+    }
+    impl SimBackend for CastRecorder {
+        fn advance(&mut self) {}
+        fn spawn_unit(&mut self, _owner: u8, _typeid: i32, _x: f32, _y: f32, _face: f32) -> u32 {
+            self.next_id += 1;
+            self.next_id // 世界 id 顺序分配（对齐 Recorder 先例）
+        }
+        fn cast_ability(
+            &mut self,
+            unit: u32,
+            ability: i32,
+            level: u8,
+            target: Option<u32>,
+            point: Option<(f32, f32)>,
+        ) -> bool {
+            self.log
+                .borrow_mut()
+                .push((unit, ability, level, target, point));
+            true
+        }
+    }
+
+    let script = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native CreateItem takes integer itemid, real x, real y returns item
+native UnitUseItem takes unit whichUnit, item itemToUse returns nothing
+native UnitUseItemPoint takes unit whichUnit, item itemToUse, real x, real y returns nothing
+native UnitUseItemTarget takes unit whichUnit, item itemToUse, widget target returns nothing
+globals
+    unit u1
+    unit u2
+    item wand
+    item plain
+endglobals
+function main takes nothing returns nothing
+    set u1 = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set u2 = CreateUnit(Player(1), 'hfoo', 100.0, 0.0, 0.0)
+    set wand = CreateItem('dust', 0.0, 0.0)
+    set plain = CreateItem('rat9', 0.0, 0.0)
+endfunction
+function use_plain takes nothing returns nothing
+    call UnitUseItem(u1, plain)
+endfunction
+function use_no_target takes nothing returns nothing
+    call UnitUseItem(u1, wand)
+endfunction
+function use_point takes nothing returns nothing
+    call UnitUseItemPoint(u1, wand, 256.0, 512.0)
+endfunction
+function use_target takes nothing returns nothing
+    call UnitUseItemTarget(u1, wand, u2)
+endfunction";
+    let prog = w3jass::parse(script).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(CastRecorder {
+        next_id: 0,
+        log: Rc::clone(&log),
+    }));
+    it.call("main").expect("main");
+    let cc = |t: &str| u32::from_be_bytes(t.as_bytes().try_into().unwrap()) as i32;
+    it.set_item_catalog(vec![
+        (
+            cc("dust"),
+            ItemInfo {
+                ability_ids: vec![cc("AIcd")],
+                ..Default::default()
+            },
+        ),
+        (cc("rat9"), ItemInfo::default()),
+    ]);
+
+    it.call("use_plain").expect("plain");
+    assert!(log.borrow().is_empty(), "无技能物品如实不施");
+    it.call("use_no_target").expect("no_target");
+    it.call("use_point").expect("point");
+    it.call("use_target").expect("target");
+    let l = log.borrow();
+    assert_eq!(l.len(), 3);
+    assert_eq!(l[0], (1, cc("AIcd"), 1, None, None), "无目标形");
+    assert_eq!(
+        l[1],
+        (1, cc("AIcd"), 1, None, Some((256.0, 512.0))),
+        "点目标形"
+    );
+    assert_eq!(
+        l[2],
+        (1, cc("AIcd"), 1, Some(2), None),
+        "单位目标形（世界 id 2）"
+    );
+    let _ = HashMap::<u8, u8>::new(); // 防 unused import 误加
+}

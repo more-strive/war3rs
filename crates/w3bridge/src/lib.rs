@@ -529,6 +529,11 @@ impl<'a> ScriptedGame<'a> {
                     powerup: d.powerup,
                     sellable: d.sellable,
                     pawnable: d.pawnable,
+                    ability_ids: d
+                        .ability_ids
+                        .iter()
+                        .map(|a| i32::from(u32::from_be_bytes(*a)))
+                        .collect(),
                 },
             )
         });

@@ -297,6 +297,38 @@ pub(crate) fn native(
         return Some(Ok(v));
     }
 
+    // —— 物品主动使用（3.4 收尾）：UnitUseItem×3——物品 4CC 查名册**首技能**
+    // （v1 假设档：多技能取首个、等级恒 1——DotA 物品主动皆 1 级；充能不
+    // 消费、在包性不查，记档）→ 直入 3.3 世界施法闸 cast_ability（不经
+    // 技能册等级闸——物品授予不走 UnitAddAbility，技能册查不到是常态而非
+    // 未学）。目标为 widget 基型：非单位句柄无世界映射 → None（如实不施）
+    if matches!(
+        name,
+        "UnitUseItem" | "UnitUseItemPoint" | "UnitUseItemTarget"
+    ) {
+        let handle = |i: usize| args.get(i).and_then(Value::as_handle);
+        let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
+        let ability = handle(1)
+            .and_then(|h| it.item.type_id_of(h))
+            .and_then(|t| it.item.info_of(t))
+            .and_then(|i| i.ability_ids.first().copied());
+        let unit = handle(0).and_then(|u| it.sim.world_of.get(&u.0).copied());
+        if let (Some(unit), Some(ability)) = (unit, ability) {
+            let (target, point) = match name {
+                "UnitUseItem" => (None, None),
+                "UnitUseItemPoint" => (None, Some((num(2), num(3)))),
+                _ => (
+                    handle(2).and_then(|t| it.sim.world_of.get(&t.0).copied()),
+                    None,
+                ),
+            };
+            let mut backend = it.sim.backend.take().expect("checked above");
+            backend.cast_ability(unit, ability, 1, target, point);
+            it.sim.backend = Some(backend);
+        }
+        return Some(Ok(Value::Null));
+    }
+
     // —— 写侧地形（2.5）：SetTerrainType 六参（x,y,terrainType,variation,
     // area,shape——common.j 实证）+ SetBlight 族四变体（owner 形参不分层：
     // 单荒芜层，IsPointBlighted 无主问询记档；Loc/Rect 变体借几何域句柄

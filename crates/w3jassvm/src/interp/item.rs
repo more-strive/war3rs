@@ -61,6 +61,9 @@ pub struct ItemInfo {
     pub powerup: bool,
     pub sellable: bool,
     pub pawnable: bool,
+    /// 携带技能（iabi → abilList 逗号 4CC 表——3.4 UnitUseItem 的施法路由源；
+    /// 物品授予不走 UnitAddAbility，技能册里查不到）
+    pub ability_ids: Vec<i32>,
 }
 
 /// 一个物品的记账条目
@@ -142,7 +145,12 @@ impl ItemTable {
         self.catalog = entries.into_iter().collect();
     }
 
-    fn info_of(&self, typeid: i32) -> Option<&ItemInfo> {
+    /// 物品句柄 → 4CC（sim 域 UnitUseItem 路由用；坏柄 None）
+    pub(crate) fn type_id_of(&self, h: Handle) -> Option<i32> {
+        self.get(h).map(|e| e.typeid)
+    }
+
+    pub(crate) fn info_of(&self, typeid: i32) -> Option<&ItemInfo> {
         self.catalog.get(&typeid)
     }
 
