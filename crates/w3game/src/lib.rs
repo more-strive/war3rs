@@ -32,7 +32,7 @@ pub mod latency;
 pub mod terrain;
 
 pub use bot::{bot_order, run_headless, ClientMode};
-pub use bridge::{NetBridge, SessionMeta};
+pub use bridge::{LinkStatus, NetBridge, ReconnectPolicy, SessionMeta};
 pub use latency::{LatencyLog, LatencyReport};
 pub use terrain::single_lane_3v3;
 

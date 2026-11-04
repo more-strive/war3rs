@@ -125,6 +125,16 @@ impl Client {
         self.rx.try_recv().ok()
     }
 
+    /// 连接是否还活着：读任务退出（对端断开/坏帧/写侧关停）后翻 false。
+    ///
+    /// 掉线检测的最小信号面（4.1 客户端自动重连）：写侧失败由
+    /// [`Client::send_orders`] 的 `Err` 表达，读侧断开由本方法表达。
+    /// 观察的是读任务存活性——TCP 半关后还能"活"一小会儿，彻底死亡
+    /// 的判定以本方法翻 false 为准（秒级内，操作系统报错即退）。
+    pub fn is_open(&self) -> bool {
+        !self.rx.is_closed()
+    }
+
     /// 发一批命令（ack_tick = 已收到的最后 tick）
     pub async fn send_orders(&self, ack_tick: Tick, orders: &[Order]) -> IoResult<()> {
         let msg = ClientMsg::Commands {

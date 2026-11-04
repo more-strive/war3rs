@@ -541,6 +541,45 @@ async fn spectator_reconnect_reclaims_same_observer_seat() {
     h.abort();
 }
 
+/// 掉线可观测（4.1 客户端重连的检测原语）：对端消失后 `Client::is_open`
+/// 必须翻 false——这是客户端发现"不是我主动断，是连接没了"的唯一信号。
+/// 用假服务器（只做握手就整个消失）而不是真服务器：真服务器侧没有
+/// "踢单个连接"的入口，能稳定复现的服务端断开只有进程消失这一种。
+#[tokio::test]
+async fn client_detects_server_side_close() {
+    use w3net::{read_frame, write_frame};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let fake = tokio::spawn(async move {
+        let (mut sock, _) = listener.accept().await.unwrap();
+        // 只做握手：读 Join、回 Welcome，然后连接整个 drop（服务器"死了"）
+        let mut buf = Vec::new();
+        let n = read_frame(&mut sock, &mut buf).await.unwrap();
+        assert!(matches!(
+            w3proto::ClientMsg::decode(&buf[..n]),
+            Ok(w3proto::ClientMsg::Join { .. })
+        ));
+        let welcome = ServerMsg::Welcome {
+            player: 0,
+            tick_rate: TICK_RATE_HZ,
+            hero: 7,
+            spectator: false,
+        }
+        .encode();
+        write_frame(&mut sock, &welcome).await.unwrap();
+        drop(sock);
+    });
+    let c = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    assert!(c.is_open(), "刚握手完连接应当活着");
+    fake.await.unwrap();
+    // 读任务退出需要一点时间（TCP 关闭传播）；轮询至翻 false
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while c.is_open() && Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(!c.is_open(), "对端消失后 is_open 应翻 false");
+}
+
 // —— 2.6 会话槽台账：座位事件 → VM 16 槽布局（入座 PLAYING / 断线 LEFT /
 //    同名认回 PLAYING；观察位不产生玩家槽，16 槽逐槽有真值） ——
 
