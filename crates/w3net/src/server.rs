@@ -98,6 +98,8 @@ pub struct Server {
     replay_dir: Option<PathBuf>,
     /// 录像哈希检查点间隔（tick）
     checkpoint_every: Tick,
+    /// 观战延迟窗（tick；0 = 直播）——传给 Match::with_spectator_delay（4.2）
+    spectator_delay: Tick,
 }
 
 impl Server {
@@ -115,6 +117,7 @@ impl Server {
             burst: burst.max(1),
             replay_dir: None,
             checkpoint_every: w3server::HASH_CHECKPOINT_EVERY,
+            spectator_delay: 0,
         })
     }
 
@@ -129,6 +132,12 @@ impl Server {
     /// 调整录像的哈希检查点间隔（0 = 不记；定位疑难 bug 时设 1）
     pub fn with_checkpoint_every(mut self, every: Tick) -> Self {
         self.checkpoint_every = every;
+        self
+    }
+
+    /// 观战延迟窗（4.2）：观察位看到的帧恒滞后实况 N tick。0 = 直播（默认）
+    pub fn with_spectator_delay(mut self, ticks: Tick) -> Self {
+        self.spectator_delay = ticks;
         self
     }
 
@@ -148,8 +157,18 @@ impl Server {
         let burst = self.burst;
         let replay_dir = self.replay_dir.clone();
         let checkpoint_every = self.checkpoint_every;
+        let spectator_delay = self.spectator_delay;
         let sim = tokio::spawn(async move {
-            sim_loop(ctrl_rx, stats, tick_ms, burst, replay_dir, checkpoint_every).await
+            sim_loop(
+                ctrl_rx,
+                stats,
+                tick_ms,
+                burst,
+                replay_dir,
+                checkpoint_every,
+                spectator_delay,
+            )
+            .await
         });
 
         loop {
@@ -176,7 +195,11 @@ impl Server {
 }
 
 /// 阻塞式入口（CLI 用）：内部建 runtime。`replay_dir` 为 `None` 则不落盘
-pub fn run_blocking(addr: &str, replay_dir: Option<PathBuf>) -> IoResult<()> {
+pub fn run_blocking(
+    addr: &str,
+    replay_dir: Option<PathBuf>,
+    spectator_delay: Tick,
+) -> IoResult<()> {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
@@ -184,6 +207,9 @@ pub fn run_blocking(addr: &str, replay_dir: Option<PathBuf>) -> IoResult<()> {
         let mut srv = Server::bind(addr).await?;
         if let Some(dir) = &replay_dir {
             srv = srv.with_replay_dir(dir);
+        }
+        if spectator_delay > 0 {
+            srv = srv.with_spectator_delay(spectator_delay);
         }
         println!(
             "监听     : {}（{}Hz，{} 槽位 + {} 观察位）",
@@ -199,6 +225,17 @@ pub fn run_blocking(addr: &str, replay_dir: Option<PathBuf>) -> IoResult<()> {
                 .map(|d| format!("对局结束后写入 {}", d.display()))
                 .unwrap_or_else(|| "不落盘（--replay-dir 可开启）".to_string())
         );
+        println!(
+            "观战延迟 : {}",
+            if spectator_delay > 0 {
+                format!(
+                    "{spectator_delay} tick（{:.1} s）",
+                    spectator_delay as f32 / w3proto::TICK_RATE_HZ as f32
+                )
+            } else {
+                "直播（--spectate-delay 可开启）".to_string()
+            }
+        );
         srv.run().await
     })
 }
@@ -211,8 +248,9 @@ async fn sim_loop(
     burst: u32,
     replay_dir: Option<PathBuf>,
     checkpoint_every: Tick,
+    spectator_delay: Tick,
 ) {
-    let mut m = Match::new_3v3();
+    let mut m = Match::new_3v3().with_spectator_delay(spectator_delay);
     if replay_dir.is_some() {
         m.set_hash_checkpoints(checkpoint_every);
     }

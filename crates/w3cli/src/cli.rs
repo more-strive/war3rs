@@ -50,6 +50,9 @@ pub enum Command {
         /// 录像输出目录（对局结束时写 .w3r；不填则不落盘）
         #[arg(long)]
         replay_dir: Option<PathBuf>,
+        /// 观战延迟窗（tick，20Hz）：观察位看到的帧恒滞后实况 N tick（4.2；0 = 直播）
+        #[arg(long, default_value_t = 0)]
+        spectate_delay: u32,
     },
     /// 真客户端：连上服务器，用只读视图驱动机器人打一局（组装层 w3game；Bevy 客户端的无头前身）
     Client {

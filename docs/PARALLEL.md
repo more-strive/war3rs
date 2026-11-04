@@ -48,6 +48,7 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 三十八刀（ZCode，3.5） | ⑦ 3.5 英雄循环 v1：双向死亡同步 + 击杀 XP 管线（melee 分摊）+ 三围成长喂数 + ReviveHero；顺带桥缝两小件（`with_local_player` 透传 + projectile_speed 真值）。**与六号错峰**：本刀 w3objdata 腿（misc.rs 新文件/ulev/三围 FIELDS）等其 attack-2 落地后再动，先落零 objdata 面的死亡同步提交 | 🔨 在途 | `w3jassvm/src/interp*`（sim/hero/units/events+壳）、`w3bridge/*`、`crates/w3sim/`、`w3cli/tests/*`；w3objdata 腿顺延 | 11-04 |
+| 七号窗口 | ④ 3.4 ItemData 名册（刀号提交前核）：`items.rs` 新域——探针定案 29 个 i\*\*\* 4CC 全走元数据正规链（ilev=Level/icla=class 7 值域全表实证/igol/ilum/iuse"-"→None/iabi=abilList 衔接四十五刀/旗标族）+ 名字源 ItemStrings.txt 段内 Name=（本地化层，语言随安装记档）+ item_catalog（w3t 覆盖/继承）。⚠ **lib.rs 缝排队**：mod items 三行排三十八刀 objdata 腿落库后提交（其 misc 缝在树未提交），items.rs/tests 先行备妥 | 🔨 在途 | `w3objdata/src/items*`、`w3objdata/tests/item_data.rs`；lib.rs 缝排队 | 2026-11-04 |
 
 ⚠ **4.3 语料缺席（2026-11-04 六号发现；同日用户澄清定案）**：
 `D:/Game/Warcraft III-1.26` 是**另一台电脑**的安装目录——刀 36 在彼机
@@ -119,6 +120,17 @@ CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3prot
 -p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
 gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
 「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
+第五十刀 4.2 观战延迟流 v1 已提交（分析窗，2026-11-04）——
+`Match::with_spectator_delay(D)`：观察位共享流环形窗，每 tick 投递 tick−D
+历史帧（延迟只移时间轴不改内容——双胞胎对拍逐字段实证）；中途加入从
+加入点+D 起看（防信息倒灌）；终局先冲尾窗再发 GameOver（尾部一次性
+补发 = v1 假设档）；玩家流/proto 零改动。w3net `with_spectator_delay` +
+`w3cli serve --spectate-delay`。测试 4 件：滞后窗+首关键帧 / 内容与直播
+一致 / 玩家实况 vs 观察位滞后 / 终局顺序。验证：clippy -p w3server
+-p w3net 净、test 29+8 lib / 11 net 绿；w3cli 两文件因三十八刀 objdata 腿
+在途中间态（items.rs 类型错）暂不可整链编译——本轮询其稳定后提交。
+刀号 49 被 raster 拆分窗（696dd39）落走，顺延 50。attack-move（2.3 残余）
+让路记档在案：正确落点 w3sim::Order（录像对称性），三十八刀落完可认领。
 第四十七刀 M1 地图漫游窗口已提交（分析窗，2026-11-04）——`w3cli view`
 （cfg window）：w3render 新 `viewer` 模块（免服务器漫游窗：WASD/滚轮/Esc +
 auto_shot，与观战窗共用 Camera 夹取缩放与 RGBA→Bevy 贴图桥——tex 升 pub(crate)）
@@ -164,6 +176,22 @@ tick 主干留根；tests 子模块改自持导入；零语义、leak 8/8 绿。
 `crates/w3server/src/session*` 文件面释放。⚠ 刀号第 5 次险撞：与七号 53b5e57 同号四十五，
 本窗提交后 30 秒内守卫式 amend 改四十六（HEAD 未被顶、未被引用）——**git log 核号必须
 与 commit 同一原子序列**（先查后提的间隙就是撞点），后续窗口引以为戒。
+
+第四十八刀 w3mpq/archive.rs 拆三域已提交（本窗口，cbccd0a，2026-11-04）——548→229，
+locate（头定位/表装载）/ lookup（哈希查找/locale 语义）/ reader（密钥与扇区读取管线）；
+FLAG_* 公共路径原样（w3cli 直用不动）；fuzz mpq 变异契约绿。`crates/w3mpq/` 文件面释放。
+**本窗软带梳理线收官**（37 表长钉→42 w3proto→44 w3replay→46 w3session→48 w3mpq）：
+全仓 >800 已清零、500~800 软带仅余 w3render/raster 627（③ 面，M1 刀主顺带）、
+w3net/server 518、interp.rs/groups 等（三十八刀/后续域刀随行）。提交核号已改原子序列。
+
+第四十九刀 raster.rs 拆三件已提交（本窗口，696dd39，2026-11-04）——627→83，
+shapes（几何原语+字模）/ compose（场景合成序）+ 测试随域走；Raster::render 路径不动。
+w3render 67/67 绿。`crates/w3render/src/raster*` 文件面释放。
+**至此全仓软带梳理收官**：>800=0、自由面 500~800=0——剩余软带文件全在各在途刀面上
+（interp.rs/groups/w3net-server 等随域刀带走）。本窗今日六刀（37/42/44/46/48/49）
+全部落库释放；下一批好刀等三十八刀 3.5 落库解锁（3.3 数据已就绪、2.6 已铺位）。
+
+
 ——硬上限无豁免死角，
 新文件 >800 直接红。`crates/w3replay/src/` + gate 缝文件面释放。
 ⚠ 体量线收官提示：§4.1 全仓已无 >800 文件，⑥ 体量刀群（w3render/w3jass/w3proto/

@@ -127,9 +127,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             spectate,
             art.as_deref(),
         ),
-        Command::Serve { addr, replay_dir } => {
-            w3net::run_blocking(&addr, replay_dir).map_err(Into::into)
-        }
+        Command::Serve {
+            addr,
+            replay_dir,
+            spectate_delay,
+        } => w3net::run_blocking(&addr, replay_dir, spectate_delay).map_err(Into::into),
         Command::Client {
             addr,
             name,

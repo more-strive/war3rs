@@ -10,7 +10,7 @@
 //! 快照队列有上限（[`crate::MAX_QUEUED_FRAMES`]）：客户端不取数据时丢弃最旧的快照而不是
 //! 无限堆内存——全量快照自包含，丢旧包不破坏可恢复性。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use w3proto::{EntityId, EntityState, GameEvent, PlayerId, ServerMsg, Tick, TICK_RATE_HZ};
 use w3sim::{ApplyError, Kind, Order as SimOrder, World};
@@ -81,6 +81,11 @@ pub struct Match {
     apply_errors: Vec<(Tick, PlayerId, ApplyError)>,
     apply_error_total: u64,
     game_over_sent: bool,
+    /// 观战延迟窗（tick；0 = 直播——观察位与玩家同帧）。见 [`Match::with_spectator_delay`]
+    spectator_delay: Tick,
+    /// 观察位共享流的延迟缓冲：(tick, 全量视图, 事件)。窗口长度 = 延迟值；
+    /// 只在有观察位时维护（中途加入者从加入点 + 延迟起看，不能观察加入前的过去）
+    spectator_ring: VecDeque<(Tick, BTreeMap<EntityId, EntityState>, Vec<GameEvent>)>,
 }
 
 impl Match {
@@ -134,10 +139,22 @@ impl Match {
             apply_errors: Vec::new(),
             apply_error_total: 0,
             game_over_sent: false,
+            spectator_delay: 0,
+            spectator_ring: VecDeque::new(),
         };
         m.start_hash = m.world.hash();
         m.checkpoints.push((0, m.start_hash)); // tick 0 的检查点：起点本身也要可校验
         m
+    }
+
+    /// 观战延迟窗（4.2）：观察位看到的帧恒滞后实况 `ticks` 个 tick——
+    /// 比赛信息不因观战提前泄出（DotA 时代的"观战开图报点"由此绝迹）。
+    /// 玩家流零影响；0 = 直播（默认，行为与本刀之前逐位一致）。
+    /// **假设而非实证**（记此处待真机观战校准）：终局触发时尾窗一次性
+    /// 补发（帧序保持、尾部节奏不为观战维持）。
+    pub fn with_spectator_delay(mut self, ticks: Tick) -> Self {
+        self.spectator_delay = ticks;
+        self
     }
 
     pub fn world(&self) -> &World {
@@ -264,13 +281,29 @@ impl Match {
         }
 
         // —— 观察位：全量无迷雾口径（实况全集；不维护残影台账——
-        //    全量视图下"最后所见"无从谈起，隐身单位也直接可见）——
+        //    全量视图下"最后所见"无从谈起，隐身单位也直接可见）。
+        //    延迟窗（4.2）> 0 时：共享流先进环形缓冲，每 tick 投递
+        //    tick−D 的历史帧——观察位恒滞后 D tick，且每个观察位的增量
+        //    链照常由 send_view 对自己的基线维护。窗口只在有观察位时
+        //    维护：中途加入者的首帧是加入点 + D 的关键帧（不能观察
+        //    加入前的过去——防"先进游戏看直播再下场"的信息倒灌）——
         if !self.observers.is_empty() {
             let all = all_ids(&self.world);
             let obs_entities = compose_view(&self.world, &all, &BTreeMap::new());
             let obs_events = filter_events(&events, &all);
-            for player in self.observers.clone() {
-                self.send_view(player, &obs_entities, &obs_events, tick);
+            if self.spectator_delay == 0 {
+                for player in self.observers.clone() {
+                    self.send_view(player, &obs_entities, &obs_events, tick);
+                }
+            } else {
+                self.spectator_ring
+                    .push_back((tick, obs_entities, obs_events));
+                while self.spectator_ring.len() as Tick > self.spectator_delay {
+                    let (t, ents, evs) = self.spectator_ring.pop_front().expect("上方已保证非空");
+                    for player in self.observers.clone() {
+                        self.send_view(player, &ents, &evs, t);
+                    }
+                }
             }
         }
 
@@ -278,6 +311,13 @@ impl Match {
             // 终局快照：录像的收尾（胜者 + 终局哈希，二者都用于回放的最终断言）
             if self.recorded_end.is_none() {
                 self.recorded_end = Some((self.world.tick, Some(winner), self.world.hash()));
+            }
+            // 观察位先冲尾窗：终局消息不得早于延迟流的最后一帧到达
+            // （v1 假设档：尾部一次性补发，节奏不为观战维持——见 with_spectator_delay）
+            while let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
+                for player in self.observers.clone() {
+                    self.send_view(player, &ents, &evs, t);
+                }
             }
             for p in self
                 .slots
