@@ -83,7 +83,10 @@ fn observer_receives_game_over() {
         m.drain(p);
     }
     m.drain(6); // 丢弃 Welcome
-    while m.world().winner.is_none() && m.world().tick < 100_000 {
+    while {
+        let w = m.world();
+        w.winner.is_none() && w.tick < 100_000
+    } {
         for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
             m.submit(p, &[o]);
         }

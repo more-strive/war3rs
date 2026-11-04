@@ -74,7 +74,9 @@ fn tampering_world_breaks_the_replay() {
         }
     }
     // 强行伪造一个终局，好让 replay_doc 肯导出
-    m.recorded_end = Some((m.world().tick, Some(0), m.world().hash()));
+    let t = m.world().tick;
+    let h = m.world().hash();
+    m.recorded_end = Some((t, Some(0), h));
     let doc = m.replay_doc().expect("伪造终局后可以导出");
     match doc.play() {
         Err(w3replay::ReplayError::Diverged { tick, .. }) => {

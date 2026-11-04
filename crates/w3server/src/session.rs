@@ -12,9 +12,10 @@
 //! 无限堆内存——全量快照自包含，丢旧包不破坏可恢复性。
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use w3proto::{EntityId, EntityState, GameEvent, PlayerId, ServerMsg, Tick, TICK_RATE_HZ};
-use w3sim::{ApplyError, Kind, Order as SimOrder, World};
+use w3sim::{ApplyError, Kind, Order as SimOrder, SimEvent, World};
 
 use crate::view::{all_ids, compose_view, filter_events, update_last_seen, visible_ids};
 use crate::{APPLY_ERROR_KEEP, HASH_CHECKPOINT_EVERY, MAX_RECORDED_ORDERS};
@@ -31,6 +32,33 @@ pub use slots::{
     SessionSlots, SlotInfo, CONTROL_NONE, CONTROL_USER, SLOT_STATE_EMPTY, SLOT_STATE_LEFT,
     SLOT_STATE_PLAYING, VM_SLOTS,
 };
+
+/// 世界「一拍」推进器（ADR-0010 A）：`Match::tick` 的世界推进语义
+/// 可替换——合成宿主持 [`World`] 直通 `World::step`（零开销，行为与
+/// 哈希逐位不变）；脚本宿主（组装层，w3cli serve）实现为
+/// `ScriptedGame` 的脚本泵一拍（VM 时钟 + 世界 + 死亡/buff/相位回灌）。
+/// 世界经共享句柄 [`Match::world`] 读面给出（ADR-0010 D）。**Send 约束**：
+/// Match 在 tokio 任务里推进（w3net sim_loop），泵与世界句柄必须随 future 跨线程
+/// ——脚本泵（82 刀，ScriptedGame 单线程）届时走独立线程/本地运行时组装
+pub trait Pump: Send {
+    /// 推进一拍并返回本拍对局事件（Damage/Died；脚本泵顺带完成回灌）。
+    /// `world` 为 Match 持有的共享句柄——合成泵即时借还，脚本泵可忽略
+    /// （其自身与 backend 共享同一实例）
+    fn pump(&mut self, world: &Arc<Mutex<World>>) -> Vec<SimEvent>;
+    /// 观测透传：当前世界哈希（长泵/DoD 观测；默认 = 世界自身哈希）
+    fn world_hash(&mut self, world: &Arc<Mutex<World>>) -> u64 {
+        world.lock().expect("世界锁中毒").hash()
+    }
+}
+
+/// 合成宿主泵：单路 3v3 等内置世界的 `World::step` 直通
+pub struct SyntheticPump;
+
+impl Pump for SyntheticPump {
+    fn pump(&mut self, world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+        world.lock().expect("世界锁中毒").step()
+    }
+}
 
 /// 一条已生效的命令（录像单元：`seq` 保留下来，便于对照原对局的定序）
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -51,7 +79,12 @@ pub struct Slot {
 
 /// 一局对局（6 槽位单路 3v3）
 pub struct Match {
-    world: World,
+    /// 世界共享句柄（ADR-0010 D）：合成与脚本宿主统一经 Rc 共享——
+    /// 读面借用合同「仅在两拍之间借用，泵内不重入」
+    world: Arc<Mutex<World>>,
+    /// 一拍推进器（ADR-0010 A）：合成 = step 直通；脚本 = 脚本泵
+    /// （serve 组装层注入；w3server 不依赖 w3bridge）
+    pump: Box<dyn Pump>,
     pub slots: Vec<Slot>,
     /// 观察位连接（**不进 `slots`**：无所有权、不进录像、bots 不代打；
     /// 视图走全量无迷雾口径，命令一律 `NotInMatch`）。id 由传输层从观察槽池分配
@@ -143,7 +176,8 @@ impl Match {
             );
         }
         let mut m = Self {
-            world,
+            world: Arc::new(Mutex::new(world)),
+            pump: Box::new(SyntheticPump),
             slots,
             observers: BTreeSet::new(),
             outbox,
@@ -166,7 +200,8 @@ impl Match {
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
         };
-        m.start_hash = m.world.hash();
+        let start_hash = m.world().hash();
+        m.start_hash = start_hash;
         m.checkpoints.push((0, m.start_hash)); // tick 0 的检查点：起点本身也要可校验
         m
     }
@@ -181,13 +216,14 @@ impl Match {
         self
     }
 
-    pub fn world(&self) -> &World {
-        &self.world
+    /// 世界只读借用（ADR-0010 D；借用合同：仅在两拍之间借用）
+    pub fn world(&self) -> MutexGuard<'_, World> {
+        self.world.lock().expect("世界锁中毒")
     }
 
     /// 直接改写世界（仅测试/无头工具编排用；正常流程只经 submit/tick）
-    pub fn world_mut(&mut self) -> &mut World {
-        &mut self.world
+    pub fn world_mut(&mut self) -> MutexGuard<'_, World> {
+        self.world.lock().expect("世界锁中毒")
     }
 
     pub fn slot_of(&self, player: PlayerId) -> Option<&Slot> {
@@ -196,14 +232,14 @@ impl Match {
 
     /// 该队伍此刻的可见实体 id 集合（几何判定；台账口径的唯一来源）
     pub fn visible_ids(&self, team: u8) -> BTreeSet<EntityId> {
-        visible_ids(&self.world, team)
+        visible_ids(&self.world(), team)
     }
 
     /// 该队伍此刻的完整可见状态（与下发口径同源：实见 ∪ 冻结残影）。
     /// 台账在 [`Match::tick`] 里刷新，两次 tick 之间查询时残影口径与上一帧一致
     pub fn visible_state(&self, team: u8) -> BTreeMap<EntityId, EntityState> {
-        let vis = visible_ids(&self.world, team);
-        compose_view(&self.world, &vis, &self.last_seen[team as usize])
+        let vis = visible_ids(&self.world(), team);
+        compose_view(&self.world(), &vis, &self.last_seen[team as usize])
     }
 
     /// 生效期被模拟层拒绝的命令（最近 [`APPLY_ERROR_KEEP`] 条）——
@@ -233,14 +269,15 @@ impl Match {
     /// [`Snapshot`] 关键帧；其余 tick 发 [`Delta`]（只带 removed + 变化的实体 + 事件），
     /// 完全没有变化且无事件时**一个字节都不发**。
     pub fn tick(&mut self) {
-        if self.world.winner.is_some() && self.game_over_sent {
+        if self.world().winner.is_some() && self.game_over_sent {
             return;
         }
         // —— 命令生效：迭代序 = (player, seq) 升序，与提交顺序无关 ——
-        let eff_tick = self.world.tick + 1;
+        let eff_tick = self.world().tick + 1;
         for ((player, seq), orders) in std::mem::take(&mut self.pending) {
             for o in orders {
-                match self.world.apply(o) {
+                let applied = self.world_mut().apply(o);
+                match applied {
                     Ok(()) => {
                         if self.replay.len() >= MAX_RECORDED_ORDERS {
                             // 刷包把录像撑爆：停记并标记，导出的录像会因此被拒
@@ -267,29 +304,35 @@ impl Match {
 
         // ★ tick 开始时的可见集合（按 id）：事件的唯一判定基准。
         // 不能等到 step 之后再用下标对齐——死者已被 step 内部清理，下标会整体前移。
-        let pre: Vec<BTreeSet<EntityId>> =
-            (0..2).map(|team| visible_ids(&self.world, team)).collect();
+        let pre: Vec<BTreeSet<EntityId>> = (0..2)
+            .map(|team| visible_ids(&self.world(), team))
+            .collect();
 
-        let events = self.world.step();
+        let events = self.pump.pump(&self.world);
 
         // 录像检查点：这一步之后的世界哈希（错峰不需要——它不是下发，只是本地记账）
-        if self.checkpoint_every > 0 && self.world.tick.is_multiple_of(self.checkpoint_every) {
-            self.checkpoints.push((self.world.tick, self.world.hash()));
+        if self.checkpoint_every > 0 && self.world().tick.is_multiple_of(self.checkpoint_every) {
+            let t = self.world().tick;
+            let h = self.world().hash();
+            self.checkpoints.push((t, h));
         }
 
         // tick 结束时的可见集合：下发口径（客户端看到的当下战场）
-        let post: Vec<BTreeSet<EntityId>> =
-            (0..2).map(|team| visible_ids(&self.world, team)).collect();
+        let post: Vec<BTreeSet<EntityId>> = (0..2)
+            .map(|team| visible_ids(&self.world(), team))
+            .collect();
 
         // 每队只算一次实体表与事件流，玩家之间共享（同队视野相同）。
         // 先刷新"最后所见"台账，再按 实见 ∪ 冻结残影 组出下发口径
         for (team, vis) in post.iter().enumerate() {
-            update_last_seen(&self.world, team as u8, vis, &mut self.last_seen[team]);
+            let mut seen = std::mem::take(&mut self.last_seen[team]);
+            update_last_seen(&self.world(), team as u8, vis, &mut seen);
+            self.last_seen[team] = seen;
         }
         let entities_of: Vec<BTreeMap<EntityId, EntityState>> = post
             .iter()
             .enumerate()
-            .map(|(team, vis)| compose_view(&self.world, vis, &self.last_seen[team]))
+            .map(|(team, vis)| compose_view(&self.world(), vis, &self.last_seen[team]))
             .collect();
         let events_of: Vec<Vec<GameEvent>> =
             pre.iter().map(|vis| filter_events(&events, vis)).collect();
@@ -299,7 +342,7 @@ impl Match {
             .iter()
             .map(|s| (s.player, s.team as usize))
             .collect();
-        let tick = self.world.tick;
+        let tick = self.world().tick;
         for (player, t) in roster {
             self.send_view(player, &entities_of[t], &events_of[t], tick);
         }
@@ -312,8 +355,8 @@ impl Match {
         //    维护：中途加入者的首帧是加入点 + D 的关键帧（不能观察
         //    加入前的过去——防"先进游戏看直播再下场"的信息倒灌）——
         if !self.observers.is_empty() {
-            let all = all_ids(&self.world);
-            let obs_entities = compose_view(&self.world, &all, &BTreeMap::new());
+            let all = all_ids(&self.world());
+            let obs_entities = compose_view(&self.world(), &all, &BTreeMap::new());
             let obs_events = filter_events(&events, &all);
             if self.spectator_delay == 0 {
                 for player in self.observers.clone() {
@@ -331,10 +374,13 @@ impl Match {
             }
         }
 
-        if let Some(winner) = self.world.winner {
+        let winner = self.world().winner;
+        if let Some(winner) = winner {
             // 终局快照：录像的收尾（胜者 + 终局哈希，二者都用于回放的最终断言）
             if self.recorded_end.is_none() {
-                self.recorded_end = Some((self.world.tick, Some(winner), self.world.hash()));
+                let t = self.world().tick;
+                let h = self.world().hash();
+                self.recorded_end = Some((t, Some(winner), h));
             }
             // 观察位先冲尾窗：终局消息不得早于延迟流的最后一帧到达
             // （v1 假设档：尾部一次性补发，节奏不为观战维持——见 with_spectator_delay）

@@ -115,7 +115,10 @@ fn game_over_arrives_after_tail_frames() {
     m.drain(OBS);
     let mut msgs = Vec::new();
     let max_ticks = 60_000u32;
-    while m.world().winner.is_none() && m.world().tick < max_ticks {
+    while {
+        let w = m.world();
+        w.winner.is_none() && w.tick < max_ticks
+    } {
         for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
             assert!(m.submit(p, &[o]).is_empty());
         }

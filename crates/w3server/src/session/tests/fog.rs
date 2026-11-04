@@ -23,7 +23,8 @@ fn visibility_filter_hides_far_enemies() {
     assert!(!ids.contains(&2), "东古树开局不可见（距离 > 视野）");
     assert!(!ids.contains(&6), "东英雄开局不可见");
     assert!(ids.contains(&1) && ids.contains(&3), "己方恒可见");
-    verify_snapshot_visibility(m.world(), 0, &pre0, &m.visible_ids(0), s).unwrap();
+    let vis0 = m.visible_ids(0); // 先算（Mutex 不可重入：实参里不得再调 m）
+    verify_snapshot_visibility(&m.world(), 0, &pre0, &vis0, s).unwrap();
 
     // 东队玩家 3 对称：看不到西古树（id 1）
     let msgs = m.drain(3);
@@ -33,7 +34,8 @@ fn visibility_filter_hides_far_enemies() {
     let ids: Vec<EntityId> = s.entities.iter().map(|e| e.id).collect();
     assert!(!ids.contains(&1));
     assert!(ids.contains(&2));
-    verify_snapshot_visibility(m.world(), 1, &pre1, &m.visible_ids(1), s).unwrap();
+    let vis1 = m.visible_ids(1);
+    verify_snapshot_visibility(&m.world(), 1, &pre1, &vis1, s).unwrap();
 }
 
 #[test]
@@ -56,7 +58,8 @@ fn enemy_becomes_visible_when_in_range() {
         panic!("应下发快照")
     };
     assert!(s.entities.iter().any(|e| e.id == 6), "进入视野的敌人应可见");
-    verify_snapshot_visibility(m.world(), 0, &pre0, &m.visible_ids(0), s).unwrap();
+    let vis0 = m.visible_ids(0); // 先算（Mutex 不可重入：实参里不得再调 m）
+    verify_snapshot_visibility(&m.world(), 0, &pre0, &vis0, s).unwrap();
 }
 
 /// 残影生命周期：实见 → 走出视野成影（冻结、不 removed）→ 再照亮（实况覆盖）
@@ -69,7 +72,7 @@ fn ghost_freezes_while_hidden_and_revives_on_re_vision() {
     // 西英雄 3 空降到东古树旁（顺带照亮东英雄 4/6；影袭者 8 是隐身单位，
     // 普通视野照不见——它从一开始就不在画面里，也永远不会出现在 removed）
     {
-        let w = m.world_mut();
+        let mut w = m.world_mut();
         let h = w.entities.iter_mut().find(|e| e.id == 3).unwrap();
         h.x = 1920.0 - 200.0;
         h.y = 1024.0;
@@ -155,7 +158,7 @@ fn ghost_of_dead_building_lingers_until_spot_relit() {
         m.drain(p);
     }
     {
-        let w = m.world_mut();
+        let mut w = m.world_mut();
         let h = w.entities.iter_mut().find(|e| e.id == 3).unwrap();
         h.x = 1920.0 - 200.0;
         h.y = 1024.0;
@@ -209,7 +212,7 @@ fn died_event_reaches_client() {
     }
     // 把西英雄 3 挪到东英雄 4 身边，并把 4 的血压到一刀可杀
     {
-        let w = m.world_mut();
+        let mut w = m.world_mut();
         let (x, y) = w.entity(4).map(|e| (e.x, e.y)).unwrap();
         let h = w.entities.iter_mut().find(|e| e.id == 3).unwrap();
         h.x = x - 100.0;

@@ -62,7 +62,7 @@ fn full_match_no_leak_and_ends() {
                             }
                         }
                         view.apply_snapshot(
-                            m.world(),
+                            &m.world(),
                             &pre[*team as usize],
                             &post[*team as usize],
                             s,
@@ -77,8 +77,13 @@ fn full_match_no_leak_and_ends() {
                                 died_events += 1;
                             }
                         }
-                        view.apply_delta(m.world(), &pre[*team as usize], &post[*team as usize], d)
-                            .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
+                        view.apply_delta(
+                            &m.world(),
+                            &pre[*team as usize],
+                            &post[*team as usize],
+                            d,
+                        )
+                        .unwrap_or_else(|leak| panic!("{leak}（玩家 {p} 下行）"));
                     }
                     ServerMsg::GameOver { winner: 0 } => got_game_over.push(*p),
                     ServerMsg::GameOver { .. } => panic!("胜者应为西队"),
@@ -356,7 +361,7 @@ fn ghost_carries_no_fresh_information() {
     let post = m.visible_ids(0);
     for msg in &m.drain(0) {
         match msg {
-            ServerMsg::Snapshot(s) => audit.apply_snapshot(m.world(), &pre, &post, s).unwrap(),
+            ServerMsg::Snapshot(s) => audit.apply_snapshot(&m.world(), &pre, &post, s).unwrap(),
             other => panic!("开局首帧应为关键帧：{other:?}"),
         }
     }
@@ -374,7 +379,7 @@ fn ghost_carries_no_fresh_information() {
     let post = m.visible_ids(0);
     for msg in &m.drain(0) {
         match msg {
-            ServerMsg::Delta(d) => audit.apply_delta(m.world(), &pre, &post, d).unwrap(),
+            ServerMsg::Delta(d) => audit.apply_delta(&m.world(), &pre, &post, d).unwrap(),
             other => panic!("应有增量帧：{other:?}"),
         }
     }
@@ -420,8 +425,10 @@ fn ghost_carries_no_fresh_information() {
                 );
             }
             match msg {
-                ServerMsg::Snapshot(s) => audit.apply_snapshot(m.world(), &pre, &post, s).unwrap(),
-                ServerMsg::Delta(d) => audit.apply_delta(m.world(), &pre, &post, d).unwrap(),
+                ServerMsg::Snapshot(s) => {
+                    audit.apply_snapshot(&m.world(), &pre, &post, s).unwrap()
+                }
+                ServerMsg::Delta(d) => audit.apply_delta(&m.world(), &pre, &post, d).unwrap(),
                 _ => {}
             }
         }

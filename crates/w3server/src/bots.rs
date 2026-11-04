@@ -33,14 +33,14 @@ pub fn orders(m: &Match, team0: Policy, team1: Policy) -> Vec<(PlayerId, SimOrde
 }
 
 fn push_order(m: &Match, s: &Slot) -> Option<SimOrder> {
+    // 可见集合先算（visible_ids 内部再借世界锁——Mutex 不可重入，
+    // 必须在持 w 守卫之前求值）
+    let vis = m.visible_ids(s.team);
     let w = m.world();
     let hero = w.entity(s.hero)?;
     if !hero.is_alive() {
         return None;
     }
-    // 只打**本队看得见**的目标：服务器会拒掉对隐身/雾外单位的攻击指令
-    // （UnseenTarget），机器人无视野硬点只会白吃拒绝
-    let vis = m.visible_ids(s.team);
     // 600 内最近可见敌方（id 序破平局；隐身敌人天然不在集合里）
     let mut best: Option<(f32, EntityId)> = None;
     for e in &w.entities {

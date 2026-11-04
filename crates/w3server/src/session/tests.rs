@@ -24,8 +24,8 @@ fn hero_of(player: PlayerId) -> EntityId {
 
 /// 测试辅助：直接空降实体（改世界会断录像对应关系——replay::tampering 测试钉的就是它）
 fn tp(m: &mut Match, id: EntityId, x: f32, y: f32) {
-    let e = m
-        .world_mut()
+    let mut world = m.world_mut();
+    let e = world
         .entities
         .iter_mut()
         .find(|e| e.id == id)
@@ -40,7 +40,10 @@ fn play_to_end(max_ticks: u32) -> Match {
     for p in 0..6u8 {
         m.drain(p);
     }
-    while m.world().winner.is_none() && m.world().tick < max_ticks {
+    while {
+        let w = m.world();
+        w.winner.is_none() && w.tick < max_ticks
+    } {
         for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
             assert!(m.submit(p, &[o]).is_empty(), "机器人指令不该被拒");
         }
@@ -370,7 +373,7 @@ fn attack_move_order_ownership_and_stance() {
         )
         .is_empty());
     m.tick();
-    let e = m.world().entity(mine).unwrap();
+    let e = m.world().entity(mine).unwrap().clone();
     assert!(e.auto_acquire, "姿态应随令生效");
     assert_eq!(e.goal, Some((600.0, 600.0)));
 }

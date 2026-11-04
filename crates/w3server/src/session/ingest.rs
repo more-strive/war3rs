@@ -52,7 +52,7 @@ impl Match {
             .slot_of(player)
             .unwrap_or_else(|| panic!("submit_seq 前置校验已保证玩家 {player} 在局"))
             .team;
-        let vis: BTreeSet<EntityId> = visible_ids(&self.world, team);
+        let vis: BTreeSet<EntityId> = visible_ids(&self.world(), team);
         for &o in orders {
             let actor = match o {
                 SimOrder::Move { unit, .. }
@@ -64,7 +64,10 @@ impl Match {
             // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
             // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，
             // 而这两件事对玩家是完全不同的问题。
-            match self.world.entity(actor).and_then(|e| e.owner) {
+            // 先取值再 match：guard 若作为 scrutinee 会在整个 match（含 arms）
+            // 存活，arms 内的 world() 重入即死锁（Mutex 不可重入）
+            let owner = self.world().entity(actor).and_then(|e| e.owner);
+            match owner {
                 None => rejects.push(Reject::NoSuchUnit(actor)),
                 Some(owner) if owner == player => {
                     // 敌方攻击目标必须此刻可见（隐身/雾外/残影/不存在一律同码）。
@@ -79,7 +82,7 @@ impl Match {
                         _ => None,
                     };
                     if let Some(target) = aimed {
-                        let enemy = self.world.entity(target).is_none_or(|t| t.team != team);
+                        let enemy = self.world().entity(target).is_none_or(|t| t.team != team);
                         if enemy && !vis.contains(&target) {
                             rejects.push(Reject::UnseenTarget(target));
                             continue;

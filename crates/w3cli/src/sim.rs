@@ -74,7 +74,7 @@ pub(crate) fn run(
                             .filter(|e| matches!(e, GameEvent::Died { .. }))
                             .count() as u64;
                         view.apply_snapshot(
-                            m.world(),
+                            &m.world(),
                             &pre[*team as usize],
                             &post[*team as usize],
                             s,
@@ -91,8 +91,13 @@ pub(crate) fn run(
                             .iter()
                             .filter(|e| matches!(e, GameEvent::Died { .. }))
                             .count() as u64;
-                        view.apply_delta(m.world(), &pre[*team as usize], &post[*team as usize], d)
-                            .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
+                        view.apply_delta(
+                            &m.world(),
+                            &pre[*team as usize],
+                            &post[*team as usize],
+                            d,
+                        )
+                        .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
                         let visible = m.visible_state(*team).len() as u64;
                         bytes_full_equiv += 6 + 19 * visible;
                     }
