@@ -90,7 +90,10 @@ memo 回常量本体——`== MAP_CONTROL_USER` 惯用法成立；旧桩态是 I
 恒假）+ SetPlayerController（写侧 :894）。**memo 机械补第五族 control_h/c
 双表**（原四族逐表匹配的 `_ =>` 会把 MapControl 别名到 slot_h/color_c——
 撞表 bug 测试当场抓获）。纯脚本驱动零宿主 API；2.6 真值（会话槽推导）
-就位后只改默认值来源。文件面即刻释放。
+就位后只改默认值来源。文件面即刻释放。复报：调用加权 **99.7%→99.8%**
+（桩 2013→1506）；桩首换血 = SetWaterBaseColor ×201（2.5 写侧地形）/
+SetStartLocPrio ×90（2.6）/ DisplayTimedTextToPlayer ×81 + CreateSound
+×79（UI/sound 记账族）。
 
 第五十八刀 ⑥ M5 DoD 命令延迟测量面已提交（七号窗口，63f70ba，2026-11-04）——
 `w3game::latency` 小件 + NetBridge `latency_report()` + run_headless 收尾
