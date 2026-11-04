@@ -115,8 +115,12 @@ UnitInventorySize ×5852**（3.4 物品/背包线的实证信号）、GetPlayerI
 占用面）。地图侧无 Func.txt（6.83d 实测零命中），覆盖全走 w3u 改表（目录
 环已通用处理）。语料锁：hrif 1900 / Hamg 900 / hfoo 无键。余量 top 3：
 **Misc.txt XP 门槛表**（2.4a 的 XP_THRESHOLD 已为换表设计；地图级
-war3mapMisc.txt 覆盖层待认）、**attack-2 档**（ua2z/udp2 同链）、**Misc
-护甲公式参数**（校准 3.6a 源码常量）。
+war3mapMisc.txt 覆盖层待认）、**attack-2 档**（✅ 已落 2026-11-04 第四十刀：
+`attack2: Attack2Profile` + `attacks_enabled` 位掩码（uaen→weapsOn，
+836 单位分布锁 {0:249/1:530/2:1 echm/3:56}）——ua2z 与 ua1z 同键别名实证，
+弹道速度是单位级单值；桥腿归下一个占桥者）、**Misc
+护甲公式参数**（校准 3.6a 源码常量）。**ucol 碰撞尺寸同刀落地**
+（`collision_size` 原始值，hfoo 31/hwtw 72——量化归 sim 3.7）。
 
 ---
 
@@ -238,7 +242,7 @@ crates/w3fuzz（新工作区成员，⑥ 基建线首刀）：
 | 3.4 | 物品/背包/信使/合成 | 3.1 | 未始——**3.4a 记账面已落地**（2026-11-03，第三十二刀）：`interp/item.rs` 40 native（patch_common.j）——item 实体真读回（4CC/位置/归属/充能/UserData/旗标对）+ 背包槽操作（首空槽进包/指定槽/卸下落单位位/点·槽·目标三态掉落）；**UnitInventorySize×4840 出桩**（假设档恒 6——DotA 语境英雄/信使皆 6 格，换真值只动 INVENTORY_SLOTS）。**测试抓到一类提取 bug**：`as_num() as i32` 经 f32 吞大整数低位（'gold'→0x676F6C00），item 域已改模式匹配——**四域批量修已毕**（第三十四刀：leaderboard/hero/multiboard/players 全改 `Value::Int` 直取 + 四条大整数回归锁；players 的 SetPlayerAbilityAvailable fourcc 能力码为实害点）。留桩：UnitUseItem×3（3.3 施法管线）、EnumItemsInRect（EnumCtx）、ItemData 名册（GetItemName/Level/Type/IsItemId 族，④ 数据刀） |
 | 3.5 | 英雄循环：经验/升级/属性成长/复活 | 3.1、2.4 | 未始 |
 | 3.6 | PRD 伪随机 + 伤害类型/护甲减免表（社区公式完备） | 3.1、2.2 | ✅ 3.6a 完成（2026-11-03，**掷骰 + 减免表**；PRD 留 3.3 技能刀——消费方是暴击/闪避类技能）：w3sim 转录 ADR-0007 原版 PRNG（`rng.rs`，与 jassvm 同规格双副本、金标准 seed 12345→189832/638801/925099 双侧同锁）逐骰真分布掷骰（出手/发射时刻，消费序 = 攻击者 id 序；RNG 不进世界哈希——历史确定派生）；减免 = round(raw × 攻甲乘数表 × 护甲值公式) impact 时刻结算，公式 = 正甲 1-0.06A/(1+0.06A)、负甲 2-0.94^(-A)（迭代乘法，powf 在 §5.5 禁单）；**乘数表社区定案**（普通克中甲 150%/穿刺克轻甲 200%/攻城克城甲 150%/魔法克重甲 200%/混沌全通）；数据面探针定案 **ua1t（atkType1）/udty（UnitBalance.defType）**，语料锁 hfoo Normal·Heavy、hrif Piercing·Medium、Hamg Hero·Hero；**假设档**：取整方向 round-half-up、下限 1 钳制、内置类别缺省（英雄英雄攻/古树城甲）——待真机探针。哈希入 dice/sides/双类型（旧录像检查点连续第二刀失效） |
-| 3.7 | 寻路挤压/让位 parity（整数 A* v1 已落；卡兵/拉野依赖碰撞怪癖） | — | ✅ v1 完成（2026-11-03，第三十五刀）：碰撞层三件套——**档位量化**（社区最铁实证 16≡31 同档：0-15.99→16/16-31.99→32/32+→48 软上限，圆近似）、**重叠分离相位**（world/collision.rs，移动拍后战斗拍前，SEP_TICK=8 假设档待校准——社区无公开数值）、**移动占用检查 + 代数滑移避让**（45°/90° 探针全代数无三角函数；被堵原地等待 goal 保留 = 卡兵手感）。Def.collision 入哈希（旧检查点三连失效）；内建近战射程 40→100（hfoo 实证口径——碰撞和 64 下 40 永够不着，v0 简化值被碰撞层证伪）。**v2 余量**：方形形状+(16,16) 左下偏移（十字围杀）、盟友让位差异、转身速率；ucol 真值链（objdata→桥，桥侧现 0.0 编译缝）。测试 +7：档位锁/分离/绕行非死锁/卡兵量化/零碰撞/墙界/哈希覆盖 + 双跑确定；47 w3sim + 下游 w3server/w3net/w3game 全绿（整局 e2e 不卡死） |
+| 3.7 | 寻路挤压/让位 parity（整数 A* v1 已落；卡兵/拉野依赖碰撞怪癖） | — | ✅ v1 完成（2026-11-03，第三十五刀）：碰撞层三件套——**档位量化**（社区最铁实证 16≡31 同档：0-15.99→16/16-31.99→32/32+→48 软上限，圆近似）、**重叠分离相位**（world/collision.rs，移动拍后战斗拍前，SEP_TICK=8 假设档待校准——社区无公开数值）、**移动占用检查 + 代数滑移避让**（45°/90° 探针全代数无三角函数；被堵原地等待 goal 保留 = 卡兵手感）。Def.collision 入哈希（旧检查点三连失效）；内建近战射程 40→100（hfoo 实证口径——碰撞和 64 下 40 永够不着，v0 简化值被碰撞层证伪）。**v2 余量**：方形形状+(16,16) 左下偏移（十字围杀）、盟友让位差异、转身速率；ucol 真值链（✅ objdata 侧已落 2026-11-04 第四十刀——`collision_size` 原始值 8~196 非整齐；桥腿归下一个占桥者，桥侧现 0.0 编译缝）。测试 +7：档位锁/分离/绕行非死锁/卡兵量化/零碰撞/墙界/哈希覆盖 + 双跑确定；47 w3sim + 下游 w3server/w3net/w3game 全绿（整局 e2e 不卡死） |
 | 3.8 | DotA 迷雾语义（真视 v1.3 已有基础：哨岗/显影尘/宝石） | — | 未始 |
 | 3.9 | w3game 客户端壳（crate 未建：w3render + input + w3net 客户端组装；M3 无头真客户端已验证，缺组装层） | — | ✅ v1 完成（2026-11-03，第二十三刀）：新 crate `w3game`——`NetBridge` 网络桥（tokio 后台线程 + 双 mpsc + ack 记账）、`run_headless` 无头 bot（自 w3cli 升格）、`window::run_watch` 组装入口（feature `window`）；**客户端解 w3sim 依赖**（竞技场几何改内置副本，锚点采样测试锁两份几何同步，`cargo tree -e normal` 零模拟核心）；w3cli 退薄转发。测试：5 lib + 3 真 TCP 桥集成；窗口 `--demo --shot` 冒烟实证「输入→命令→服务器→画面」全链 |
 | 3.10 | 观战槽（M5 DoD「观察位」分解项） | 3.9 | ✅ v1 完成（2026-11-03，第二十七刀）：协议 `JoinSpectate`（上行 tag 3）+ `Welcome.spectator`（下行尾字节，ghost 位纪律）；观察位**不进 `Match::slots`**（`observers` 集 + `join_observer`，零新 RejectCode——命令自动 NotInMatch），视图 `all_ids` 全量无迷雾复用 `compose_view/filter_events` 零分支；传输 `SPECTATOR_COUNT=4`（id 6..=9）独立槽池；客户端 `connect_spectate`/桥/`--spectate`（WatchConfig Option 化）。测试：proto 9 + server 25+8 + net 11（迷雾差分/拒因/容量）+ game 4；真 TCP 冒烟：玩家 10 实体（雾）vs 观察位 16 实体（全量） |
@@ -251,7 +255,7 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
 |---|---|---|
 | 4.1 | 断线重连（快照恢复——DotA 时代最大痛点） | 未始 |
 | 4.2 | 观战延迟流 | 未始 |
-| 4.3 | 6.83d 录像库批量回归（防行为漂移） | **本体 v1 已落**（2026-11-03，第三十六刀）：`w3replay::w3g::parse_timeline`——全块解压 + ReplayData 走读（TimeSlot/命令块包络/聊天/离场/校验/零垫尾），**真语料已寻获并入库**（本机 Logs + 09Game + LastReplay 共 50+ 局 1.26 录像，`testdata/replays` 两局入库、全量冒烟走通、块节拍 100ms 自洽）。**格式文档三处野外坑实证修正**：0x22 Checksum 长度字段是 u8 恒 4（非 u16）、0x20 Chat 是 {u8 玩家, u16 长}（文档顺序相反）、0x17 LeaveGame 定长 14B + 0x1A..=0x1C 尾记录定长 5B + 末尾零垫尾。剩余：动作负载逐 id 长度推断表（喂模拟器的驱动刀前置）+ 驱动器/回归跑（需 bridge/w3cli 面） |
+| 4.3 | 6.83d 录像库批量回归（防行为漂移） | **本体 v1 已落**（2026-11-03，第三十六刀）：`w3replay::w3g::parse_timeline`——全块解压 + ReplayData 走读（TimeSlot/命令块包络/聊天/离场/校验/零垫尾），**真语料已寻获并入库**（彼机 Logs + 09Game + LastReplay 共 50+ 局 1.26 录像，`testdata/replays` 两局入库、全量冒烟走通、块节拍 100ms 自洽；**2026-11-04 用户澄清**：`D:/Game/Warcraft III-1.26` 属另一台电脑、刀 36 在彼机执行，`/testdata` 整目录 gitignore——两局语料从未抵达本机，`real_corpus_smoke` 现走缺席跳过分支；本机 war3 为 `testdata/WarcraftIIIFrozenThrone`（1.27.0.52240，无录像），解锁路径见 PARALLEL ⚠ 2026-11-04）。**格式文档三处野外坑实证修正**：0x22 Checksum 长度字段是 u8 恒 4（非 u16）、0x20 Chat 是 {u8 玩家, u16 长}（文档顺序相反）、0x17 LeaveGame 定长 14B + 0x1A..=0x1C 尾记录定长 5B + 末尾零垫尾。剩余：动作负载逐 id 长度推断表（喂模拟器的驱动刀前置）+ 驱动器/回归跑（需 bridge/w3cli 面）——**两件卡语料缺席**（解锁路径见 PARALLEL ⚠ 2026-11-04） |
 | 4.4 | desync 工具 | 未始 |
 | 4.5 | 一台多局/大厅（远期） | 未始 |
 
@@ -277,4 +281,5 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
 - 横切关注（每批顺手盯）：性能预算（tick < 25ms 单核——真图 e2e 的 wall 时间
   即第一手信号）、泄漏测试保持绿、§4.1 体量门禁、fuzz（解析器 + w3proto；
   **v1 已落地**：`w3fuzz` crate——库内确定性变异手柄，无 cargo-fuzz 依赖，
-  见第三十二刀；w3g 靶可扩真语料种子——`testdata/replays` 已有两局入库）。
+  见第三十二刀；w3g 靶可扩真语料种子——`testdata/replays` 曾两局入库，
+  **2026-11-04 起本机缺席**（语料在他机、/testdata gitignore 未同步，见 PARALLEL ⚠）。
