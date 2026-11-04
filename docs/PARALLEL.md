@@ -48,8 +48,19 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 本窗口 | ⑭ DoD 英雄进场链 v2（刀号提交前核；bridge/jassvm 的 lib.rs 在途不碰）：选择圈按 team 分槽（天辉 0-4/夜魇 5-9——v1 实证候补多 owner=None 归槽 0 令队 1 无册）+ 诊断英雄不动/古树不受击因并修 + e2e 断言古树受击（终局链闭合到 AI 拆家） | 🔨 在途 | `w3bridge/src/{backend,game}.rs`、`w3cli/tests/dota_map.rs`（探针先行） | 2026-11-04 |
+| 分析窗（本会话） | ⑦ ADR-0010 最后一站：serve --map 组装（第八十六刀，刀号提交前核）——w3net `Server::with_sim(factory)`（Match 在 sim 线程内构造，w3net 不依赖 w3bridge）；w3cli 新 `serve.rs`（ScriptedPump + scripted_match 装载链：config/main + 逐槽 -ap + misc/名册/画像/槽位 + 视点槽 1）+ `serve --map/--game` 接线；**真图整局 e2e v1**（连接→视图→脚本世界推进；GameOver 待英雄进场链 v2 落地——84 刀实证 heroes=0 泵内不可达）。面与他窗零交集（v2 占 bridge/jassvm lib.rs，不碰） | 🔨 在途 | `w3net/src/server.rs`、`w3cli/src/{serve.rs(新), cli.rs(缝), main.rs(缝)}`、`w3cli/tests/serve_map.rs(新)` | 2026-11-04 |
+第八十六刀 ① 复报桩首双收已提交（七号窗口，b8aa9d6，2026-11-04）——
+科技族六件（players 域：Set/GetPlayerTechMaxAllowed 写读回路、Add 累加/
+Set 直写、Researched 等级>0、Count 读回；specificonly 假设档忽略、未设
+上限答 0）+ GetDyingUnit（events 域 dying 槽，Firing Default 化零站点
+补写、pair 加参死亡 Some/升级复活 None——killer 同构；死亡通道答当事
+单位、事件外 null）。**探针坑记档**：Tech 族是 `constant native` 声明
+（与 Get 触发器族同档），`starts_with("native ")` 过滤漏检——后续探针
+用 contains。'Rhme 真科技码 corpus 锚。162 lib + 28 corpus 全绿。
+桩首双收后估算：Tech ×596 + Dying ×351 ≈ +0.16pp → ~99.85%。
+文件面即刻释放。
 | 分析窗（本会话） | ⑦ 3.11b 字符串技能 order 施法路由（完成态落账，刀号提交前核，定 78）：真图 Issue*Order 的 order 串分布实证（thunderbolt×31/slow×26/chainlightning×10/coldarrows×10/bloodlust×9/ensnare×8…+attack×66 基础命令）→ **技能 order 串真值源 = aord=Profile 段 Order= 键**（`Units\*AbilityFunc.txt`，[AHtb] Order=thunderbolt 三包铁证）→ objdata AbilityData.order + profile 技能 Func 七文件；jassvm `set_ability_orders` + Issue 分发 `_` 臂技能匹配路由（等级=技能册、同串首技能假设档）；桥 with_abilities 注入。⚠ **纪律缺口诚实记档**：本刀开工未先加占用表行（计划模式直进探针→实现，铁律 1 违规）——面全程无冲突（组局窗在 w3sim/server/net、R0 在 w3assets），事后补记；后续恢复「先认领后开工」 | ✅ 已落 | `w3objdata/src/{abilities.rs, profile.rs, abilities/tests.rs}`、`w3objdata/tests/ability_data.rs`、`w3jassvm/src/interp/{sim.rs, sim/tests.rs}`、`w3bridge/src/{spell.rs}` | 2026-11-04 |
+| 美术窗（本会话） | ⑧ R2.5 模型内可见性动画：`GEOA`（整块透明度/染色 + `KGAO`/`KGAC` 轨）+ 材质层 `KMTF`/`KMTA` 轨 + 节点 `flags` 位序校对（0x2/0x4 纠正、0x8=Billboarded 取证、0x100 记档不解）；新增 `w3assets/mdx/{track,geoset_anim}.rs`，渲染侧支持"整块淡出改走混合路径 + 逐通道染色" | ✅ 已落 | `crates/w3assets/src/mdx/{track,geoset_anim,material,node}.rs`、`crates/w3render/src/model{,.rs}/**`、`crates/w3cli/src/mdx.rs` | 2026-11-04 |
 第八十五刀 ⑦ ADR-0010 组局闭环——脚本泵注入 + sim_loop 独立线程已提交
 （分析窗，eaa491d，2026-11-04）——组装三件套齐（serve --map 的全部
 结构前置）：bridge 存储统一 `Rc<RefCell>` → `Arc<Mutex>`（与 83 刀 Match
@@ -728,6 +739,12 @@ attack-move 敌方古树/game 第五拍+winner() 读面）；e2e：分流锁 + A
 AI 册优先。e2e 实证：select → hero_of 登记 → AI pick 成军（古树坐标锁定）。
 **下一刀**：选择圈 owner 语义（候补多 owner=None 归槽 0——队 1 无册）+
 跨图推进/古树受击。jassvm/bridge 面释放。
+第八十五刀 英雄进场链 v2 已落（本窗 af3fdc7）——两探针定案（v1 圈识别选中
+泉水守卫；owner=None 全归槽 0 册只剩一个）→ 修（speed>0/hp<10000 过滤 +
+team 分槽）；e2e：**AI 英雄真实开拔**（位移>1000 断言，向夜魇古树推进）+
+**交战发生**——进场链全通。古树受击归长泵 #[ignore] 刀（跨图 ~10 分钟
+游戏时）。w3cli/tests 面释放。
+
 
 
 
