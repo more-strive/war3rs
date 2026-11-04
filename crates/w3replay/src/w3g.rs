@@ -29,15 +29,19 @@
 //! - PlayerRecord 附加数据按 size 字节 1（custom）/ 8（ladder）跳过，
 //!   其他值报错；
 //! - 0x19 之后的 ReplayData（TimeSlot/命令块/聊天/离场/校验）走读在
-//!   [`timeline`]——命令块出**包络**（玩家/时刻/动作长），动作负载逐
-//!   id 变长不硬拆（长度推断表 + 喂模拟器的驱动刀属后续）。
+//!   [`timeline`]——命令块出**包络**（玩家/时刻/动作长）；动作负载逐
+//!   id 切分（长度推断表，4.3 驱动刀前置）在 [`actions`]。
 
+mod actions;
 mod timeline;
 
 use std::io::Read;
 
 use thiserror::Error;
 
+pub use actions::{
+    action_name, parse_actions, walk_actions, TimedAction, W3gAction, W3gActionTimeline,
+};
 pub use timeline::{parse_timeline, ChatEntry, CommandBlock, W3gTimeline};
 
 /// w3g 文件字节上限（与 W3RP 同档：一小时 DotA 级录像远低于此）
@@ -82,6 +86,8 @@ pub enum W3gError {
     NoGameStart,
     #[error("ReplayData 未知记录 id 0x{0:02X}")]
     UnknownRecord(u8),
+    #[error("命令块内未知动作 id 0x{0:02X}")]
+    UnknownAction(u8),
     #[error("超过字节上限 {MAX_W3G_BYTES}")]
     TooLarge,
 }

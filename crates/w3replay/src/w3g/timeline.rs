@@ -20,8 +20,8 @@
 //! - 未知 id → [`W3gError::UnknownRecord`]。1.26 真语料（testdata/replays
 //!   + 本机 Logs/09Game/LastReplay 共 40+ 局）定案上述七类；撞新 id 即数据说话。
 //!
-//! 命令块只出**包络**（玩家/时刻/动作长）：动作负载逐 id 变长，无长度
-//! 表不硬拆——真语料长度推断（喂模拟器的驱动刀前置）属后续刀。
+//! 命令块只出**包络**（玩家/时刻/动作长）：动作负载的逐 id 切分在
+//! [`actions`](super::actions)（长度表 + 整文件 [`walk_actions`]）。
 
 use super::{Cursor, W3gError, W3gSeed};
 
@@ -61,14 +61,22 @@ pub struct W3gTimeline {
     pub tail_count: usize,
 }
 
-/// 从完整文件字节解析命令流时间线（头 + 全块解压 + 启动段 + ReplayData 走读）
-pub fn parse_timeline(data: &[u8]) -> Result<W3gTimeline, W3gError> {
-    let (header_size, blocks, game_version, build) = super::header(data)?;
-    let stream = super::decompress_all(data, header_size, blocks)?;
-    let (seed, replay_pos) = super::walk_startup(&stream, game_version, build)?;
+/// 记录走读产物（[`parse_timeline`] 与 [`walk_actions`](super::actions::walk_actions)
+/// 共用同一次走读：包络给时间线，字节区间给动作解码）
+pub(super) struct StreamWalk {
+    pub end_ms: u32,
+    pub chat: Vec<ChatEntry>,
+    pub leave_count: usize,
+    pub checksum_count: usize,
+    pub tail_count: usize,
+    /// (时刻, 玩家, 动作字节在流内的区间)
+    pub commands: Vec<(u32, u8, std::ops::Range<usize>)>,
+}
 
+/// ReplayData 走读：0x19 之后按自述长度逐记录推进（记录面见模块注释）
+pub(super) fn walk_stream(stream: &[u8], replay_pos: usize) -> Result<StreamWalk, W3gError> {
     let mut c = Cursor {
-        data: &stream,
+        data: stream,
         pos: replay_pos,
     };
     let mut ms = 0u32;
@@ -109,11 +117,7 @@ pub fn parse_timeline(data: &[u8]) -> Result<W3gTimeline, W3gError> {
                         if c.pos + len > end {
                             return Err(W3gError::Malformed("命令块长越出 TimeSlot"));
                         }
-                        commands.push(CommandBlock {
-                            ms,
-                            player,
-                            action_len: len as u16,
-                        });
+                        commands.push((ms, player, c.pos..c.pos + len));
                         c.pos += len;
                     }
                 }
@@ -161,14 +165,38 @@ pub fn parse_timeline(data: &[u8]) -> Result<W3gTimeline, W3gError> {
             },
         }
     }
-    Ok(W3gTimeline {
-        seed,
+    Ok(StreamWalk {
         end_ms: ms,
-        commands,
         chat,
         leave_count,
         checksum_count,
         tail_count,
+        commands,
+    })
+}
+
+/// 从完整文件字节解析命令流时间线（头 + 全块解压 + 启动段 + ReplayData 走读）
+pub fn parse_timeline(data: &[u8]) -> Result<W3gTimeline, W3gError> {
+    let (header_size, blocks, game_version, build) = super::header(data)?;
+    let stream = super::decompress_all(data, header_size, blocks)?;
+    let (seed, replay_pos) = super::walk_startup(&stream, game_version, build)?;
+    let walk = walk_stream(&stream, replay_pos)?;
+    Ok(W3gTimeline {
+        seed,
+        end_ms: walk.end_ms,
+        commands: walk
+            .commands
+            .iter()
+            .map(|&(ms, player, ref span)| CommandBlock {
+                ms,
+                player,
+                action_len: (span.end - span.start) as u16,
+            })
+            .collect(),
+        chat: walk.chat,
+        leave_count: walk.leave_count,
+        checksum_count: walk.checksum_count,
+        tail_count: walk.tail_count,
     })
 }
 
