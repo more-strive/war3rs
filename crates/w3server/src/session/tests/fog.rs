@@ -312,3 +312,45 @@ fn attack_orders_require_visible_target() {
         "真视现形后应放行"
     );
 }
+
+/// 破隐交互（3.8 v1）：隐身单位出手攻击 → 破隐窗口内对敌可见
+/// （UnseenTarget 闸随之放行）；重隐计时归零 → 重新不可见且同码拒
+#[test]
+fn attacking_reveals_invisible_unit_until_recloak() {
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    // 西英雄 3 与东影袭者 8 贴身互殴位（双方射程内）
+    super::tp(&mut m, 3, 900.0, 1024.0);
+    super::tp(&mut m, 8, 950.0, 1024.0);
+    assert!(!m.visible_ids(0).contains(&8), "前提：隐身不可见");
+    // 东影袭者攻击西英雄 3：即时近战画像 → 出手破隐
+    let r = m.submit(5, &[SO::Attack { unit: 8, target: 3 }]);
+    assert!(
+        r.is_empty(),
+        "己方目标（对东队而言 8 自己出手）不应被拒：{r:?}"
+    );
+    let mut revealed = false;
+    for _ in 0..6 {
+        m.tick();
+        if m.visible_ids(0).contains(&8) {
+            revealed = true;
+            break;
+        }
+    }
+    assert!(revealed, "出手后破隐窗口内应可见");
+    // 可见窗口内：西队的攻击指令对 8 放行（不再是 UnseenTarget）
+    let r = m.submit(0, &[SO::Attack { unit: 3, target: 8 }]);
+    assert!(r.is_empty(), "破隐窗口内目标应放行：{r:?}");
+    // 等重隐计时归零（20 tick + 余量；期间 8 不再出手——BAT 35 > 窗口）
+    for _ in 0..w3sim::CLOAK_FADE_TICKS + 6 {
+        m.tick();
+    }
+    assert!(!m.visible_ids(0).contains(&8), "重隐后应回到不可见");
+    let r = m.submit(0, &[SO::Attack { unit: 3, target: 8 }]);
+    assert!(
+        matches!(r.as_slice(), [Reject::UnseenTarget(8)]),
+        "重隐后应同码拒：{r:?}"
+    );
+}

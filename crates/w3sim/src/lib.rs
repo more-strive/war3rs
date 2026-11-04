@@ -36,6 +36,7 @@ pub(crate) use entity::TYPE_MULTIPLIER;
 pub use entity::{
     def, ApplyError, ArmorType, AttackProfile, AttackType, Cast, CastPhase, Def, Entity, Kind,
     Order, Projectile, SimEvent, SpellEvent, SpellProfile, UnitDefinition, Windup,
+    CLOAK_FADE_TICKS,
 };
 pub use world::{World, FIRST_WAVE, MAX_ALIVE_MELEE, WAVE_INTERVAL, WAVE_SIZE};
 

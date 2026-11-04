@@ -209,6 +209,16 @@ CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3prot
 -p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
 gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
 「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
+第六十刀 3.8 迷雾 v1·破隐交互 已提交（分析窗，2026-11-04）——
+攻击出手/施法受令破隐（invisible 保持**效果态**，view.rs 判定零改动）、
+CLOAK_FADE_TICKS=20 计时归零重隐（假设档 1s）、挥击中止不破隐（取消不
+暴露——DotA 同构）；隐身位 + 重隐倒计时入世界哈希（旧检查点再失效）。
+测试 +4：出手破隐+重隐 / 挥击中止不破 / 施法受令即破 / server fog 集成
+（破隐窗口内 UnseenTarget 放行 → 重隐后同码拒——交互翻转的泄漏语义闭环）。
+验证：w3sim 59、w3server 31+8 全绿、clippy 净、build w3cli 绿。
+six_clients flake 复验（stash A/B）：无本刀改动 4 跑 2 挂——刀 52 记档的
+既有竞态，与本刀无关。**余量**：哨岗/显影尘/宝石（3.4 道具面）、buff
+临时隐身、fade 真值（随技能数据接线）。
 第五十九刀 玩家侧 attack-move 已提交（分析窗，2026-11-04，刀 50 让路
 记档的本轮兑现）——`w3sim::Order::AttackMove`：Move 全效果 + 索敌姿态在
 apply 内**原子**落地（桥侧旧两步法保留；录像/命令流自此走单变体，回放与
@@ -481,7 +491,6 @@ world/{combat,hash}——默认画像 = 即时近战，内置局行为不变、�
 `w3objdata/`、`w3bridge/` 文件面已释放，④（UnitWeapons 余量：attack-2 档、
 ua1t 攻击类型喂 3.6）与 2.2b（RNG 算法 port）可认领。
 
-| 分析窗（ZCode） | ② 3.8 迷雾 v1·破隐交互（刀号提交前核）：攻击出手/施法受令破隐（invisible=效果态，view 判定零改动）+ CLOAK_FADE 计时重隐（假设档 20 tick）；哈希覆盖两态；server fog 集成测（可见性随破隐/重隐翻转）| 🔨 在途 | `crates/w3sim/src/{entity,world,world/combat,world/cast,world/hash}.rs(+tests)`、`w3server fog 测试`、docs 双板 | 11-04 |
 状态记号：🔨 在途 ｜ ✅ 已提交（回写后删行）｜ ⏸ 挂起（注明进度与预计恢复）
 
 ## 四、当前占用下的安全起步清单

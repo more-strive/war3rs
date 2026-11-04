@@ -115,6 +115,7 @@ impl World {
             profile: AttackProfile::default(),
             windup: None,
             invisible: false,
+            recloak: None,
             mana: 0.0,
             cast: None,
             ability_cds: Vec::new(),
@@ -278,9 +279,17 @@ impl World {
         }
         self.tick += 1;
 
-        // —— timers：冷却（攻击 + 技能；条目到零即出列，保持单技能单条目）——
+        // —— timers：冷却 + 重隐（条目到零即出列，保持单技能单条目）——
         for e in &mut self.entities {
             e.cooldown = e.cooldown.saturating_sub(1);
+            // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
+            if let Some(r) = &mut e.recloak {
+                *r = r.saturating_sub(1);
+                if *r == 0 {
+                    e.recloak = None;
+                    e.invisible = true;
+                }
+            }
             for cd in &mut e.ability_cds {
                 cd.1 = cd.1.saturating_sub(1);
             }

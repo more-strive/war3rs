@@ -4,7 +4,7 @@ use crate::entity::{CastPhase, SpellProfile};
 use crate::{Arena, Order, World};
 
 /// 空竞技场 + 两个手工实体（世界直接编排——施法拍只关心实体/画像/事件）
-fn world_pair() -> (World, crate::EntityId, crate::EntityId) {
+pub(crate) fn world_pair() -> (World, crate::EntityId, crate::EntityId) {
     let mut w = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
     let a = w.spawn_script(0, 100.0, 100.0);
     let b = w.spawn_script(5, 300.0, 100.0);

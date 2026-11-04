@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::rng::Rng;
-use crate::{Kind, Order};
+use crate::{Kind, Order, CLOAK_FADE_TICKS};
 
 fn run(w: &mut World, ticks: Tick) -> Vec<SimEvent> {
     let mut ev = Vec::new();
@@ -401,4 +401,89 @@ fn attack_move_order_sets_goal_and_stance_atomically() {
         }),
         Err(ApplyError::OutOfBounds)
     );
+}
+
+/// 破隐交互（3.8 v1）：出手/施法破隐，重隐计时归零回隐；挥击中止不破隐
+#[test]
+fn attacking_breaks_invisibility_then_recloaks() {
+    let mut w = World::new_single_lane_3v3();
+    let striker = w.entities.iter().find(|e| e.invisible).unwrap().id; // 西 7
+    let foe = w
+        .entities
+        .iter()
+        .find(|e| e.team == 1 && e.kind == Kind::Hero)
+        .unwrap()
+        .id;
+    // 贴身 + 攻击令：即时近战画像 → 下一拍出手破隐
+    let (sx, sy) = (w.entity(striker).unwrap().x, w.entity(striker).unwrap().y);
+    let f = w.entity_mut(foe).unwrap();
+    f.x = sx + 60.0;
+    f.y = sy;
+    assert!(w
+        .apply(Order::Attack {
+            unit: striker,
+            target: foe
+        })
+        .is_ok());
+    for _ in 0..3 {
+        run(&mut w, 1);
+        if !w.entity(striker).unwrap().invisible {
+            break;
+        }
+    }
+    let e = w.entity(striker).unwrap();
+    assert!(!e.invisible, "出手应破隐");
+    assert_eq!(e.recloak, Some(CLOAK_FADE_TICKS));
+    // 窗口内可见性由 server 侧 fog 测试对拍；这里验计时归零重隐
+    for _ in 0..CLOAK_FADE_TICKS {
+        run(&mut w, 1);
+    }
+    assert!(w.entity(striker).unwrap().invisible, "倒计时归零应重隐");
+    assert_eq!(w.entity(striker).unwrap().recloak, None);
+}
+
+#[test]
+fn cancelled_windup_does_not_break_invisibility() {
+    let mut w = World::new_single_lane_3v3();
+    let striker = w.entities.iter().find(|e| e.invisible).unwrap().id;
+    let foe = w
+        .entities
+        .iter()
+        .find(|e| e.team == 1 && e.kind == Kind::Hero)
+        .unwrap()
+        .id;
+    // 目标 windup 中途死亡（出手判定失败 → 取消，不破隐）
+    let (sx, sy) = (w.entity(striker).unwrap().x, w.entity(striker).unwrap().y);
+    let f = w.entity_mut(foe).unwrap();
+    f.x = sx + 60.0;
+    f.y = sy;
+    f.hp = 1;
+    assert!(w
+        .apply(Order::Attack {
+            unit: striker,
+            target: foe
+        })
+        .is_ok());
+    w.entity_mut(foe).unwrap().hp = 0; // windup 前已死 → 判定失败取消
+    run(&mut w, 3);
+    assert!(
+        w.entity(striker).unwrap().invisible,
+        "挥击中止不破隐（DotA 同构）"
+    );
+}
+
+#[test]
+fn casting_breaks_invisibility_at_order() {
+    let (mut w, a, b) = crate::world::cast::tests::world_pair();
+    let _ = (a, b);
+    w.entity_mut(a).unwrap().invisible = true; // 手工造隐身施法者
+    w.register_spell_profile(0x4142_4344, 1, crate::SpellProfile::default());
+    assert!(w.order_cast(a, 0x41424344, 1, None, None));
+    let e = w.entity(a).unwrap();
+    assert!(!e.invisible, "施法受令即破隐（起手就是交互）");
+    assert_eq!(e.recloak, Some(CLOAK_FADE_TICKS));
+    for _ in 0..CLOAK_FADE_TICKS + 2 {
+        run(&mut w, 1);
+    }
+    assert!(w.entity(a).unwrap().invisible, "施法后同样重隐");
 }

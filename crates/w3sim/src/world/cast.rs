@@ -89,6 +89,12 @@ impl World {
             None => point.unwrap_or((e.x, e.y)),
         };
         let mana_after = e.mana;
+        // 施法破隐（3.8 v1）：受令即暴露（DotA 施法在起手破 invis），
+        // 不等 cast point——起手就是交互
+        if e.invisible || e.recloak.is_some() {
+            self.entities[i].invisible = false;
+            self.entities[i].recloak = Some(crate::entity::CLOAK_FADE_TICKS);
+        }
         self.entities[i].cast = Some(Cast {
             ability,
             level,
@@ -194,4 +200,4 @@ pub(super) fn resolve(world: &mut World) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

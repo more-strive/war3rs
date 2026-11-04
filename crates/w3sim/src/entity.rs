@@ -351,6 +351,10 @@ pub enum SimEvent {
     },
 }
 
+/// 破隐后的重隐等待（3.8 v1 假设档）：DotA 永隐 fade 各技能 0.25~1.5s
+/// 不一，引擎侧先取 1s（20Hz × 20 tick）；真值随探针/技能数据接线再校
+pub const CLOAK_FADE_TICKS: u32 = 20;
+
 #[derive(Debug, Clone)]
 pub struct Entity {
     pub id: EntityId,
@@ -381,8 +385,14 @@ pub struct Entity {
     pub profile: AttackProfile,
     /// 出手进行中（None = 未在挥击）——进哈希（见 world::hash）
     pub windup: Option<Windup>,
-    /// 永久隐身（影袭者）：无真视的单位/玩家看不见它；攻击不破隐（v0 简化）
+    /// 隐身（影袭者等）的**效果态**：无真视的单位/玩家看不见它。
+    /// 攻击出手/施法受令会破隐（3.8 v1），倒计时归零重隐——
+    /// 自然隐身与临时隐身共用此位，破隐语义无差别
     pub invisible: bool,
+    /// 重隐倒计时（tick；None = 不在破隐窗口）。攻击/施法破隐时置
+    /// [`CLOAK_FADE_TICKS`]，归零且无新交互 → invisible 回 true。
+    /// 进哈希（隐身效果的翻转是世界可观测状态）
+    pub recloak: Option<u32>,
     /// 当前法力（3.3 施法管线）：定义缺席 = 0（内置简化图无魔法概念）；
     /// 扣费在 cast point 到达时刻（引擎同构），回复未接（objdata regen 字段
     /// 余量）——进哈希
