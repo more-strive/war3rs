@@ -34,10 +34,11 @@ mod rng;
 pub use arena::{anchors, single_lane_3v3, Arena};
 pub(crate) use entity::TYPE_MULTIPLIER;
 pub use entity::{
-    def, ApplyError, ArmorType, AttackProfile, AttackType, Cast, CastPhase, Def, Entity, Kind,
-    Order, Projectile, SimEvent, SpellEvent, SpellProfile, UnitDefinition, Windup,
+    def, ApplyError, ArmorType, AttackProfile, AttackType, BuffEvent, Cast, CastPhase, Def, Entity,
+    Kind, Order, Projectile, SimEvent, SpellEvent, SpellProfile, UnitDefinition, Windup,
     CLOAK_FADE_TICKS,
 };
+pub use world::buff::{BuffEffect, BuffKind};
 pub use world::{World, FIRST_WAVE, MAX_ALIVE_MELEE, WAVE_INTERVAL, WAVE_SIZE};
 
 pub use w3proto::{EntityId, PlayerId, Tick};

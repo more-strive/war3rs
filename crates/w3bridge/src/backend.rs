@@ -315,6 +315,10 @@ impl SimBackend for WorldBackend {
         self.pathing = Some(grid);
     }
 
+    fn world_hash(&mut self) -> u64 {
+        self.world.hash()
+    }
+
     fn terrain_pathable(&mut self, x: f32, y: f32, code: i32) -> bool {
         // v1 仅 WALKABILITY(1) 接网格；其余码恒 true（wpm 各层未接，记档）
         if code != 1 {
@@ -436,6 +440,37 @@ impl SimBackend for WorldBackend {
                 },
             );
         }
+    }
+
+    // —— buff 面（3.11c）：画像注入与生命周期事件取走，均直通世界 ——
+
+    fn set_buff_profiles(&mut self, profiles: Vec<w3jassvm::BuffProfileWire>) {
+        for p in profiles {
+            self.world.register_buff_profile(
+                p.ability,
+                p.level,
+                p.effects
+                    .into_iter()
+                    .map(|(buff, normal_ticks, hero_ticks)| w3sim::BuffEffect {
+                        buff,
+                        normal_ticks,
+                        hero_ticks,
+                    })
+                    .collect(),
+            );
+        }
+    }
+
+    fn buff_events(&mut self) -> Vec<w3jassvm::WorldBuffEvent> {
+        self.world
+            .drain_buff_events()
+            .into_iter()
+            .map(|e| w3jassvm::WorldBuffEvent {
+                unit: e.unit,
+                buff: e.buff,
+                gained: e.gained,
+            })
+            .collect()
     }
 }
 

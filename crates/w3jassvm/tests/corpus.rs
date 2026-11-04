@@ -1741,3 +1741,37 @@ endfunction
         o => panic!("ability_snd 应为串，实际 {o:?}"),
     }
 }
+
+/// UNIT_TYPE_STUNNED 码锚（3.11c）：classify 域 `T_STUNNED` 的语料实证。
+/// **原文锚**（比行为等价硬）：生效版 common.j 的初始化式原文
+/// `constant unittype UNIT_TYPE_STUNNED = ConvertUnitType(11)`——
+/// MPQ 链任一包命中即锚死；语料版本变化（码漂移）即刻红。
+/// 附记：classify 族 Convert 是「每次新柄 + 码记账」（memo 是 players/
+/// events 某些族的机制），故 `UNIT_TYPE_STUNNED == ConvertUnitType(11)`
+/// 恒 false 属**设计**——常量消费走 `IsUnitType(u, UNIT_TYPE_STUNNED)`
+/// 行为路径（e2e buff_stun_backfeed 锁）
+#[test]
+fn unit_type_stunned_code_anchor() {
+    let Some(root) = MPQ_ROOT.as_ref() else {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    };
+    let mut anchored = false;
+    for m in MPQ_CHAIN {
+        let Ok(a) = w3mpq::Archive::open(root.join(m)) else {
+            continue;
+        };
+        let Ok(d) = a.read("Scripts\\common.j") else {
+            continue;
+        };
+        for line in String::from_utf8_lossy(&d).lines() {
+            if line.contains("UNIT_TYPE_STUNNED") && line.contains("ConvertUnitType(11)") {
+                anchored = true;
+            }
+        }
+    }
+    assert!(
+        anchored,
+        "生效版 common.j 应有 UNIT_TYPE_STUNNED = ConvertUnitType(11)"
+    );
+}

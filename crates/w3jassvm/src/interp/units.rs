@@ -57,6 +57,9 @@ pub(crate) struct Unit {
     pub(crate) abilities: Vec<AbilityEntry>,
     /// 分类位（IsUnitType 谓词面，分发在 classify 域；真值随出生状态写入）
     pub(crate) class: super::classify::UnitClassification,
+    /// 眩晕运行态（3.11c buff 回灌面）：世界 BuffEvent 经桥 set_world_stunned
+    /// 写入——IsUnitType(STUNNED) 的真值源。VM 内生默认 false
+    pub(crate) stunned: bool,
 }
 
 /// 技能记账条目：4CC 技能码 + 等级 + 永久标记
@@ -126,6 +129,7 @@ impl UnitTable {
             max_mana: 0.0,
             abilities: Vec::new(),
             class: super::classify::UnitClassification::default(),
+            stunned: false,
         });
     }
 

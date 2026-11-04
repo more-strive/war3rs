@@ -1,0 +1,307 @@
+//! buff 域回归（3.11c）：AHtb 双轨时长、眩晕门控三处、在飞 cast 打断、
+//! 同码刷新、哈希敏感、双跑确定。
+
+use super::super::cast::tests::world_pair;
+use super::{BuffEffect, BuffKind};
+use crate::entity::SpellProfile;
+use crate::{BuffEvent, Kind, Order, World};
+
+const BPSE: i32 = i32::from_be_bytes(*b"BPSE");
+const BZZZ: i32 = i32::from_be_bytes(*b"BZZZ");
+const A000: i32 = i32::from_be_bytes(*b"A000");
+
+/// 即时施法画像 + 单效果 buff 画像（AHtb 形状：BPSE + 双轨时长）
+fn stun_setup(w: &mut World, normal: u32, hero: u32) {
+    w.register_spell_profile(
+        A000,
+        1,
+        SpellProfile {
+            cast_point: 0,
+            mana_cost: 0.0,
+            cooldown: 0,
+            range: f32::MAX,
+        },
+    );
+    w.register_buff_profile(
+        A000,
+        1,
+        vec![BuffEffect {
+            buff: BPSE,
+            normal_ticks: normal,
+            hero_ticks: hero,
+        }],
+    );
+}
+
+/// AHtb 双轨（验收锚：非英雄 5s=100 tick / 英雄 3s=60 tick）：
+/// 轨按**目标**英雄性挑（caster 无关）；过期恰好再 N 步（施加在完成拍，
+/// timers 从下一拍起递减）
+#[test]
+fn ahtb_dual_track_by_target_heroism() {
+    // 非英雄目标（Script 摆件）：100 tick
+    let (mut w, a, b) = world_pair();
+    stun_setup(&mut w, 100, 60);
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.drain_spell_events();
+    w.step();
+    assert_eq!(
+        &w.entity(b).unwrap().buffs,
+        &vec![(BPSE, 100)],
+        "非英雄轨（AHtb 5s）"
+    );
+    assert_eq!(
+        w.drain_buff_events(),
+        vec![BuffEvent {
+            unit: b,
+            buff: BPSE,
+            gained: true
+        }]
+    );
+    // 过期：施加后第 100 步出列 + 到期事件
+    for _ in 0..100 {
+        w.step();
+    }
+    assert!(w.entity(b).unwrap().buffs.is_empty(), "100 tick 后过期");
+    assert_eq!(
+        w.drain_buff_events(),
+        vec![BuffEvent {
+            unit: b,
+            buff: BPSE,
+            gained: false
+        }]
+    );
+
+    // 英雄目标：60 tick
+    let (mut w, a, b) = world_pair();
+    stun_setup(&mut w, 100, 60);
+    w.entity_mut(b).unwrap().kind = Kind::Hero;
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert_eq!(
+        &w.entity(b).unwrap().buffs,
+        &vec![(BPSE, 60)],
+        "英雄轨（AHtb 3s）"
+    );
+}
+
+/// 眩晕门控三处：移动止步、攻击不挥击（windup 清）、施法拒令；
+/// 过期后全部恢复
+#[test]
+fn stun_gates_movement_attack_and_orders_until_expiry() {
+    let (mut w, a, b) = world_pair();
+    stun_setup(&mut w, 20, 20);
+    // b 挂最小移速定义（移动断言要非零速度）
+    w.entity_mut(b).unwrap().unit_definition = Some(mobile_def());
+    let bx = w.entity(b).unwrap().x;
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert!(super::stunned(w.entity(b).unwrap()));
+
+    // 移动止步
+    w.apply(Order::Move {
+        unit: b,
+        x: bx + 200.0,
+        y: 100.0,
+    })
+    .unwrap();
+    // 攻击不挥击
+    w.apply(Order::Attack { unit: b, target: a }).unwrap();
+    for _ in 0..5 {
+        w.step();
+        assert_eq!(w.entity(b).unwrap().x, bx, "眩晕单位寸步难行");
+        assert!(
+            w.entity(b).unwrap().windup.is_none(),
+            "眩晕不挥击（Stand 决策清 windup）"
+        );
+    }
+    // 施法拒令
+    w.register_spell_profile(i32::from_be_bytes(*b"A001"), 1, SpellProfile::default());
+    assert!(!w.order_cast(b, i32::from_be_bytes(*b"A001"), 1, Some(a), None));
+
+    // 过期后恢复行动（此前 apply 的 Attack 意图在追击 a——方向不定，
+    // 断言「动起来」即证明眩晕闸已撤）
+    for _ in 0..20 {
+        w.step();
+    }
+    assert!(!super::stunned(w.entity(b).unwrap()));
+    for _ in 0..5 {
+        w.step();
+    }
+    assert_ne!(
+        w.entity(b).unwrap().x,
+        bx,
+        "眩晕过期后恢复行动（追击意图驱动）"
+    );
+}
+
+/// 眩晕打断在飞 cast：只发 Endcast（死亡打断同形），法力未扣
+#[test]
+fn stun_interrupts_inflight_cast_with_endcast_only() {
+    let (mut w, a, b) = world_pair();
+    w.entity_mut(b).unwrap().mana = 100.0; // b 也要蓝（A001 耗 30）
+                                           // b 先起手长施法（目标 a）
+    w.register_spell_profile(
+        i32::from_be_bytes(*b"A001"),
+        1,
+        SpellProfile {
+            cast_point: 5,
+            mana_cost: 30.0,
+            cooldown: 0,
+            range: f32::MAX,
+        },
+    );
+    assert!(w.order_cast(b, i32::from_be_bytes(*b"A001"), 1, Some(a), None));
+    // a 即时眩晕弹命中 b
+    stun_setup(&mut w, 10, 10);
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    // b 被打断：cast 清、只发 Endcast（b 的相位里没有 Cast/Effect/Finish）
+    let events = w.drain_spell_events();
+    let b_phases: Vec<u32> = events
+        .iter()
+        .filter(|e| e.caster == b)
+        .map(|e| e.phase.tag())
+        .collect();
+    assert!(
+        b_phases.contains(&4),
+        "打断发 Endcast（tag 4）：{b_phases:?}"
+    );
+    assert!(
+        !b_phases.contains(&CAST_TAG),
+        "打断后不得有 Cast/Effect/Finish"
+    );
+    assert!(w.entity(b).unwrap().cast.is_none());
+    assert_eq!(
+        w.entity(b).unwrap().mana,
+        100.0,
+        "打断不扣蓝（cast point 未到）"
+    );
+}
+
+/// 同码重施加 = 刷新时长（假设档：war3 同构）。
+/// 步序：step1 施加(5)；step2 递减(4)；step3 = timers 递减(3) 后完成拍
+/// 刷新为新时长(5)——刷新值即新画像时长，与旧剩余无关
+#[test]
+fn reapply_refreshes_duration() {
+    let (mut w, a, b) = world_pair();
+    stun_setup(&mut w, 5, 5);
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert_eq!(&w.entity(b).unwrap().buffs, &vec![(BPSE, 5)]);
+    w.step();
+    assert_eq!(&w.entity(b).unwrap().buffs, &vec![(BPSE, 4)]);
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    w.drain_buff_events();
+    assert_eq!(
+        &w.entity(b).unwrap().buffs,
+        &vec![(BPSE, 5)],
+        "刷新为新时长"
+    );
+}
+
+/// 未识效果码：挂记账（入哈希）但无门控
+#[test]
+fn unknown_buff_records_without_gating() {
+    assert_eq!(BuffKind::of(BPSE), BuffKind::Stun);
+    assert_eq!(BuffKind::of(BZZZ), BuffKind::None);
+
+    let (mut w, a, b) = world_pair();
+    w.register_spell_profile(A000, 1, SpellProfile::default());
+    w.register_buff_profile(
+        A000,
+        1,
+        vec![BuffEffect {
+            buff: BZZZ,
+            normal_ticks: 50,
+            hero_ticks: 50,
+        }],
+    );
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert_eq!(&w.entity(b).unwrap().buffs, &vec![(BZZZ, 50)], "记账在身");
+    assert!(!super::stunned(w.entity(b).unwrap()), "无门控");
+}
+
+/// 哈希敏感：在身 buff 与 buff 画像表各自入哈希（漏一侧即失真）
+#[test]
+fn buffs_and_profiles_enter_world_hash() {
+    let (mut w1, a, b) = world_pair();
+    let (mut w2, _, _) = world_pair();
+    stun_setup(&mut w1, 30, 30);
+    stun_setup(&mut w2, 30, 30);
+    assert_eq!(w1.hash(), w2.hash(), "同画像同基线");
+    assert!(w1.order_cast(a, A000, 1, Some(b), None));
+    w1.step();
+    assert_ne!(w1.hash(), w2.hash(), "在身 buff 入哈希");
+
+    let (mut w3, _, _) = world_pair();
+    let (mut w4, _, _) = world_pair();
+    w3.register_spell_profile(A000, 1, SpellProfile::default());
+    w3.register_buff_profile(
+        A000,
+        1,
+        vec![BuffEffect {
+            buff: BPSE,
+            normal_ticks: 30,
+            hero_ticks: 30,
+        }],
+    );
+    w4.register_spell_profile(A000, 1, SpellProfile::default());
+    assert_ne!(w3.hash(), w4.hash(), "buff 画像表入哈希");
+}
+
+/// 双跑确定：同操作序两世界，哈希与事件流逐位一致
+#[test]
+fn double_run_is_deterministic() {
+    let run = || {
+        let (mut w, a, b) = world_pair();
+        stun_setup(&mut w, 8, 8);
+        w.order_cast(a, A000, 1, Some(b), None);
+        w.step();
+        let mut spells = Vec::new();
+        let mut buffs = Vec::new();
+        for _ in 0..12 {
+            spells.extend(w.drain_spell_events());
+            buffs.extend(w.drain_buff_events());
+            w.step();
+        }
+        (
+            w.hash(),
+            spells.len(),
+            buffs.len(),
+            w.entity(b).unwrap().buffs.clone(),
+        )
+    };
+    assert_eq!(run(), run());
+}
+
+/// 有移速的最小定义（cast::tests 同款——眩晕止步/恢复断言要非零速度）
+fn mobile_def() -> crate::UnitDefinition {
+    crate::UnitDefinition {
+        type_id: 0,
+        base: crate::Def {
+            max_hp: 500,
+            speed: 10.0,
+            damage: 0,
+            range: 0.0,
+            cooldown: 0,
+            aggro: 0.0,
+            vision: 0.0,
+            true_sight: 0.0,
+            collision: 0.0,
+        },
+        armor: 0.0,
+        max_mana: 100.0,
+        initial_mana: 100.0,
+        damage_max: 0,
+        night_vision: 0.0,
+        damage_dice: 0,
+        damage_sides: 0,
+        attack_type: crate::AttackType::Normal,
+        armor_type: crate::ArmorType::Medium,
+    }
+}
+
+/// Cast 相位 tag 字面（1）——interrupt 测试的锚（`CastPhase::Cast.tag()` 非 const）
+const CAST_TAG: u32 = 1;

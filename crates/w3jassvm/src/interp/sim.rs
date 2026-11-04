@@ -92,6 +92,27 @@ pub struct AbilityProfileWire {
     pub range: f32,
 }
 
+/// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur
+/// 双轨时长，桥逐级量化注入。`effects` 每条 = (buff 4CC, 非英雄 tick,
+/// 英雄 tick)——轨的选择在世界施加时刻按目标英雄性挑（AHtb 非英雄
+/// 5s/英雄 3s 语料锚）
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BuffProfileWire {
+    pub ability: i32,
+    pub level: u8,
+    pub effects: Vec<(i32, u32, u32)>,
+}
+
+/// buff 生命周期事件（3.11c，世界→VM 回灌）：gained = true 获得（施法
+/// Effect 相位施加）/ false 过期。桥按 buff 码分类消费（眩晕 →
+/// `set_world_stunned`，`IsUnitType(STUNNED)` 真值源）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorldBuffEvent {
+    pub unit: u32,
+    pub buff: i32,
+    pub gained: bool,
+}
+
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
 /// 寻格网格的中性跨界形态（桥 → SimBackend；w3map 不进 VM 依赖图）
@@ -164,6 +185,11 @@ pub trait SimBackend {
     }
     /// SetTerrainPathable 写面（v1 仅 WALKABILITY 有网格语义，其余码 no-op 记档）
     fn set_terrain_pathable(&mut self, _x: f32, _y: f32, _code: i32, _on: bool) {}
+    /// 世界终位哈希（长程确定性观测——DoD 长泵双跑断言用）。默认 0 =
+    /// 无世界概念的后端（合成测试桩不参与确定性验收）
+    fn world_hash(&mut self) -> u64 {
+        0
+    }
     /// 注入寻格网格（2.5 收官件）：格 32 单位、1 = 可走——桥从
     /// w3map::WalkGrid 转换（AbilityProfileWire 同款跨界先例）。
     /// 默认空转 = 不设障
@@ -229,6 +255,13 @@ pub trait SimBackend {
     /// 注入施法画像（桥把对象数据的逐级画像量化后喂给世界）。
     /// 默认空转
     fn set_ability_profiles(&mut self, _profiles: Vec<AbilityProfileWire>) {}
+    /// 注入 buff 画像（3.11c，abuf/ahdu → 世界）。默认空转 = 该后端
+    /// 无 buff 概念，缺席链路不破坏
+    fn set_buff_profiles(&mut self, _profiles: Vec<BuffProfileWire>) {}
+    /// 取走累积的 buff 生命周期事件（3.11c；取走即清）。默认空
+    fn buff_events(&mut self) -> Vec<WorldBuffEvent> {
+        Vec::new()
+    }
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。
@@ -298,6 +331,17 @@ impl<'a> crate::Interp<'a> {
         if let Some(h) = self.sim.handle_of.get(&world).copied() {
             if let Some(u) = self.units.get_mut(crate::value::Handle(h)) {
                 u.set_state(super::states::MANA, mana);
+            }
+        }
+    }
+
+    /// 世界侧眩晕同步（3.11c）：buff 生命周期事件回灌——`IsUnitType(
+    /// STUNNED)` 的真值源（classify 谓词读单位记录此位）。无映射/无
+    /// 单位空转。世界侧门控在 w3sim（buff 域），本面只管脚本可见性
+    pub fn set_world_stunned(&mut self, world: u32, stunned: bool) {
+        if let Some(h) = self.sim.handle_of.get(&world).copied() {
+            if let Some(u) = self.units.get_mut(crate::value::Handle(h)) {
+                u.stunned = stunned;
             }
         }
     }

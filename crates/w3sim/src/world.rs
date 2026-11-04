@@ -10,6 +10,7 @@ use crate::{
 };
 
 mod ai;
+pub(crate) mod buff;
 mod cast;
 mod collision;
 mod combat;
@@ -45,6 +46,11 @@ pub struct World {
     pub(crate) spell_profiles: std::collections::HashMap<(i32, u8), crate::SpellProfile>,
     /// 施法相位事件累积（受令的 Channel + 施法拍产物）；桥每泵 drain 回灌
     pub(crate) spell_events: Vec<crate::SpellEvent>,
+    /// buff 画像表（(4CC, 等级) → 效果表，3.11c）。只查不遍历（哈希侧
+    /// 排序入列）；桥逐级注入（buff.rs）
+    pub(crate) buff_profiles: std::collections::HashMap<(i32, u8), Vec<crate::BuffEffect>>,
+    /// buff 生命周期事件累积（施加/过期）；桥每泵 drain 回灌
+    pub(crate) buff_events: Vec<crate::BuffEvent>,
 }
 
 impl World {
@@ -64,6 +70,8 @@ impl World {
             winner: None,
             spell_profiles: std::collections::HashMap::new(),
             spell_events: Vec::new(),
+            buff_profiles: std::collections::HashMap::new(),
+            buff_events: Vec::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
@@ -119,6 +127,7 @@ impl World {
             mana: 0.0,
             cast: None,
             ability_cds: Vec::new(),
+            buffs: Vec::new(),
         });
         self.next_id += 1;
         id
@@ -143,6 +152,8 @@ impl World {
             winner: None,
             spell_profiles: std::collections::HashMap::new(),
             spell_events: Vec::new(),
+            buff_profiles: std::collections::HashMap::new(),
+            buff_events: Vec::new(),
         }
     }
 
@@ -307,7 +318,8 @@ impl World {
         }
         self.tick += 1;
 
-        // —— timers：冷却 + 重隐（条目到零即出列，保持单技能单条目）——
+        // —— timers：冷却 + 重隐 + buff 过期（条目到零即出列，保持单条目）——
+        let mut buff_expiries: Vec<(EntityId, i32)> = Vec::new();
         for e in &mut self.entities {
             e.cooldown = e.cooldown.saturating_sub(1);
             // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
@@ -322,6 +334,14 @@ impl World {
                 cd.1 = cd.1.saturating_sub(1);
             }
             e.ability_cds.retain(|&(_, r)| r > 0);
+            buff::tick_down(e, &mut buff_expiries);
+        }
+        for (id, code) in buff_expiries {
+            self.buff_events.push(crate::BuffEvent {
+                unit: id,
+                buff: code,
+                gained: false,
+            });
         }
 
         // —— AI 指令：小兵索敌 / attack-move 姿态（古树只执行显式指令）——
@@ -334,8 +354,10 @@ impl World {
                 acts.push(Act::Stand);
                 continue;
             }
-            if e.cast.is_some() {
-                acts.push(Act::Stand); // 施法中不攻击（施法拍语义）；移动拍另生根
+            if e.cast.is_some() || buff::stunned(e) {
+                // 施法中/眩晕不攻击（施法拍语义；眩晕 → Stand 令 combat 拍
+                // 清 windup——3.11c 门控之一）；移动拍另生根/止步
+                acts.push(Act::Stand);
                 continue;
             }
             match e.kind {
@@ -396,11 +418,13 @@ impl World {
             if !e.is_alive()
                 || e.windup.is_some()
                 || e.cast.is_some()
+                || buff::stunned(e)
                 || matches!(act, Act::AttackAt(_))
             {
-                // 挥击中（windup）/ 射程内攻击中（AttackAt）止步：出手前置期与
-                // 交战中的单位不移动（attack-move 保留 goal 但交战时原地打——
-                // v0 显式攻击本就无 goal，此闸对既有路径零漂移；假设档同 windup）
+                // 挥击中（windup）/ 射程内攻击中（AttackAt）/ 眩晕（3.11c：
+                // buff 在身寸步难行）止步：出手前置期与交战中的单位不移动
+                //（attack-move 保留 goal 但交战时原地打——v0 显式攻击本就无
+                // goal，此闸对既有路径零漂移；假设档同 windup）
                 continue;
             }
             let step_len = e.definition().speed;

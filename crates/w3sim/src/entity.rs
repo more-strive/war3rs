@@ -374,6 +374,17 @@ pub enum SimEvent {
 /// 不一，引擎侧先取 1s（20Hz × 20 tick）；真值随探针/技能数据接线再校
 pub const CLOAK_FADE_TICKS: u32 = 20;
 
+/// buff 生命周期事件（3.11c，旁路 vec——spell_events 同款先例：桥取走
+/// 回灌 VM `IsUnitType(STUNNED)`；不进 SimEvent）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BuffEvent {
+    pub unit: EntityId,
+    /// buff 4CC（原样 i32）
+    pub buff: i32,
+    /// true = 获得（Effect 相位施加）、false = 过期（timers 拍）
+    pub gained: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct Entity {
     pub id: EntityId,
@@ -420,6 +431,11 @@ pub struct Entity {
     pub cast: Option<Cast>,
     /// 技能冷却（(4CC, 剩余 tick)，入列序 = 首施序；按序递减不遍历键）
     pub ability_cds: Vec<(i32, u32)>,
+    /// 在身 buff（(4CC, 剩余 tick)，入列序 = 首挂序；同码重施加刷新时长）。
+    /// 效果分类查 [`crate::BuffKind::of`]（白名单：BPSE=眩晕）；过期在
+    /// timers 拍（recloak 同款）。进哈希（buff 在身改变单位可行动性——
+    /// 语义字段漏掉 = 哈希失真，隐身位先例）
+    pub buffs: Vec<(i32, u32)>,
 }
 
 /// 施法相位（3.3 施法管线）。世界侧自持值域，桥映射到

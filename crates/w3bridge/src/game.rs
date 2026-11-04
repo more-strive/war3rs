@@ -117,6 +117,18 @@ impl<'a> ScriptedGame<'a> {
             self.deaths_synced += deaths.len() as u64;
             self.vm.sync_world_deaths(deaths)?;
         }
+        // buff 回灌拍（3.11c）：先于 spell dispatch——Effect handler 里
+        // IsUnitType(STUNNED) 读到的已是本拍施加结果（法力先行同款纪律）。
+        // 只消费眩晕类（BuffKind::of 白名单）；未识码的效果回灌归后续刀
+        let buffs = self
+            .vm
+            .with_sim_backend(|b| b.buff_events())
+            .unwrap_or_default();
+        for ev in buffs {
+            if w3sim::BuffKind::of(ev.buff) == w3sim::BuffKind::Stun {
+                self.vm.set_world_stunned(ev.unit, ev.gained);
+            }
+        }
         // 第四拍（3.3）：世界施法相位回灌——法力同步先行（handler 读到的
         // GetUnitState(MANA) 已是扣费后值），再按序五相位点火。顺序与
         // 死亡同步同理：世界先走完，脚本在同泵内看到结果
@@ -138,6 +150,11 @@ impl<'a> ScriptedGame<'a> {
 
     /// 观测透传：世界累计交战事件数（Damage/Died）——coverage/e2e 的
     /// 兵线接触信号
+    /// 世界终位哈希（DoD 长泵双跑的确定性断言面）
+    pub fn world_hash(&mut self) -> u64 {
+        self.vm.with_sim_backend(|b| b.world_hash()).unwrap_or(0)
+    }
+
     pub fn combat_events_total(&mut self) -> u64 {
         self.vm
             .with_sim_backend(|b| b.combat_events_total())

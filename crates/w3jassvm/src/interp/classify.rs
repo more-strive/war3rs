@@ -39,6 +39,11 @@ const T_STRUCTURE: u32 = 2;
 const T_FLYING: u32 = 3;
 const T_GROUND: u32 = 4;
 const T_GIANT: u32 = 9;
+/// STUNNED 码：由已锚序列依 patch_common.j 常量序内插（GIANT=9 →
+/// SUMMONED=10 → STUNNED=11 → PLAGUED=12 → SNARED=13 → UNDEAD=14 已锚证）；
+/// corpus 探针随刀实证锁（真 common.j 的 UNIT_TYPE_STUNNED 与
+/// ConvertUnitType(11) 同码同柄）
+const T_STUNNED: u32 = 11;
 const T_UNDEAD: u32 = 14;
 const T_MECHANICAL: u32 = 15;
 const T_PEON: u32 = 16;
@@ -98,8 +103,10 @@ pub(crate) fn is_unit_type(u: &super::units::Unit, code: u32) -> bool {
         // 逗号分类表位（bit = 1 << 码，见 UnitClassification 注释）
         T_GIANT | T_UNDEAD | T_MECHANICAL | T_PEON | T_SAPPER | T_TOWNHALL | T_ANCIENT
         | T_TAUREN => u.class.classes & (1 << code) != 0,
+        // 眩晕运行态（3.11c buff 回灌面）：世界 BuffEvent → set_world_stunned
+        T_STUNNED => u.stunned,
         // SUMMONED 是召唤运行态（引擎在召唤时置位）、ATTACKS_*/MELEE|RANGED
-        // 要武器表、STUNNED/… 是 buff 态——均未接线，如实 false（见模块注释）
+        // 要武器表、SNARED/… 其余 buff 态——均未接线，如实 false（见模块注释）
         _ => false,
     }
 }
@@ -337,5 +344,35 @@ set ill = IsUnitIllusion(h)
 endfunction",
         );
         assert_eq!(it.global("ill"), Some(&Value::Bool(false)));
+    }
+
+    /// 眩晕谓词（3.11c buff 回灌面）：未回灌默认 false；码 11 与其余
+    /// 未接线 buff 态（SNARED=13）互不串台。真值翻转（set_world_stunned
+    /// 写入后翻真/清位回假）经 bridge e2e 锁（game/tests.rs）
+    #[test]
+    fn stunned_defaults_false_and_codes_dont_bleed() {
+        let it = load(
+            "native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native Player takes integer i returns player
+globals
+boolean stunned = true
+boolean snared = true
+endglobals
+function main takes nothing returns nothing
+local unit h = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+set stunned = IsUnitType(h, ConvertUnitType(11))
+set snared = IsUnitType(h, ConvertUnitType(13))
+endfunction",
+        );
+        assert_eq!(
+            it.global("stunned"),
+            Some(&Value::Bool(false)),
+            "未回灌默认 false"
+        );
+        assert_eq!(
+            it.global("snared"),
+            Some(&Value::Bool(false)),
+            "SNARED 未接线"
+        );
     }
 }

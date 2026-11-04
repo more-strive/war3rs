@@ -10,7 +10,9 @@
 //! - **相位回灌**（[`dispatch`]）：世界事件 → VM 句柄/相位映射 → 法力
 //!   同步先行 + `fire_spell_event` 五相位分发。
 
-use w3jassvm::{AbilityProfileWire, Handle, Interp, SpellCtx, SpellPhase, WorldSpell};
+use w3jassvm::{
+    AbilityProfileWire, BuffProfileWire, Handle, Interp, SpellCtx, SpellPhase, WorldSpell,
+};
 use w3objdata::AbilityCatalog;
 
 use crate::ScriptedGame;
@@ -30,12 +32,15 @@ impl<'a> ScriptedGame<'a> {
     /// .with_abilities(&catalog)`。VM 侧技能册（加减等级）不受影响——
     /// 本目录只供世界侧闸值
     pub fn with_abilities(mut self, catalog: &AbilityCatalog) -> Self {
-        let profiles: Vec<AbilityProfileWire> = catalog
-            .abilities
-            .iter()
-            .flat_map(|(code, a)| {
-                let ability = i32::from_be_bytes(*code);
-                (1..=u32::from(a.levels.max(1))).map(move |lv| AbilityProfileWire {
+        let mut profiles: Vec<AbilityProfileWire> = Vec::new();
+        // buff 画像（3.11c）：abuf × ahdu/adur 双轨——双轨时长都在桥侧
+        // 量化（ticks_of 同链），轨的选择推迟到世界施加时刻按目标英雄性
+        // 挑。任一轨缺席跳过该码（无时长数据不挂——假设档记档）
+        let mut buff_profiles: Vec<BuffProfileWire> = Vec::new();
+        for (code, a) in &catalog.abilities {
+            let ability = i32::from_be_bytes(*code);
+            for lv in 1..=u32::from(a.levels.max(1)) {
+                profiles.push(AbilityProfileWire {
                     ability,
                     level: lv as u8,
                     // 无数据不限制（w3sim::SpellProfile::default 同语义）
@@ -43,11 +48,29 @@ impl<'a> ScriptedGame<'a> {
                     mana_cost: a.mana_cost(lv).unwrap_or(0.0),
                     cooldown: a.cooldown(lv).map(ticks_of).unwrap_or(0),
                     range: a.cast_range(lv).unwrap_or(f32::MAX),
-                })
-            })
-            .collect();
+                });
+                let effects: Vec<(i32, u32, u32)> = a
+                    .buff_ids(lv)
+                    .iter()
+                    .filter_map(|b| {
+                        let normal = a.buff_duration(lv, false).map(ticks_of)?;
+                        let hero = a.buff_duration(lv, true).map(ticks_of)?;
+                        Some((i32::from_be_bytes(*b), normal, hero))
+                    })
+                    .collect();
+                if !effects.is_empty() {
+                    buff_profiles.push(BuffProfileWire {
+                        ability,
+                        level: lv as u8,
+                        effects,
+                    });
+                }
+            }
+        }
         self.vm
             .with_sim_backend(|b| b.set_ability_profiles(profiles));
+        self.vm
+            .with_sim_backend(|b| b.set_buff_profiles(buff_profiles));
         self
     }
 

@@ -1,0 +1,146 @@
+//! buff 域（3.11c）：施法命中效果的画像、施加与效果分类。
+//!
+//! 数据流：AbilityData 的 abuf（buff 表）+ ahdu/adur（英雄/非英雄双轨
+//! 时长）由桥逐级量化成 [`BuffEffect`] 注入（`register_buff_profile`，
+//! spell_profile 同款）；施法完成拍（cast.rs Effect 相位处）按**目标**
+//! 英雄性挑轨挂 `entity.buffs`。**效果分类走 buff 4CC 白名单**（
+//! [`BuffKind::of`]）而非 ability 4CC：DotA 自定义技能继承父本基值
+//! （ability 码变、abuf 不变），按 buff 码分类对自定义技能天然免疫；
+//! 真分类键挂 buff 底表（AbilityBuffData keyed 表已通、无消费面）接线
+//! 时原地换数据源，消费面不动——假设档记档。
+//!
+//! 生命周期事件走旁路 vec（[`World::buff_events`]，spell_events 同款
+//! 先例——不进 SimEvent：桥取走回灌 VM `IsUnitType(STUNNED)`）。
+//! v1 假设档：同码重施加 = 刷新时长（war3 同构，未语料实证）；眩晕
+//! 打断在飞 cast（Endcast 同形，死亡打断先例）；无时长数据不挂
+//! （桥侧已滤，世界侧防御同款）；未识效果码挂记账（入哈希）无门控。
+
+use crate::entity::{BuffEvent, Entity, Kind};
+use crate::EntityId;
+
+use super::World;
+
+/// buff 效果分类（白名单硬编码表——数据源见模块注释的假设档）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuffKind {
+    /// 眩晕：不能移动/攻击/施法（门控三处见 world.rs / cast.rs）
+    Stun,
+    /// 未识码：挂记账（入哈希）但无行为门控
+    None,
+}
+
+impl BuffKind {
+    pub fn of(buff: i32) -> Self {
+        if buff.to_be_bytes() == *b"BPSE" {
+            BuffKind::Stun // 风暴之锤眩晕（AHtb 语料锚）
+        } else {
+            BuffKind::None
+        }
+    }
+}
+
+/// buff 画像单条：码 + 双轨时长（tick）。施加时按目标 `Kind::Hero`
+/// 挑轨（AHtb：非英雄 5s/英雄 3s——语料锚 w3objdata/tests/ability_data.rs）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuffEffect {
+    /// buff 4CC（原样 i32）
+    pub buff: i32,
+    pub normal_ticks: u32,
+    pub hero_ticks: u32,
+}
+
+impl World {
+    /// 注册 buff 画像（(4CC, 等级) → 效果表）。桥从 AbilityData 逐级
+    /// 转换注入；缺席组合 = 该技能不落 buff（spell_profile 的
+    /// 「无数据不限制」对 buff 不适用——无数据即无效果）。中途注册
+    /// 即时生效
+    pub fn register_buff_profile(&mut self, ability: i32, level: u8, effects: Vec<BuffEffect>) {
+        self.buff_profiles.insert((ability, level), effects);
+    }
+
+    /// 取走累积的 buff 生命周期事件（桥每泵回灌后调；取走即清）
+    pub fn drain_buff_events(&mut self) -> Vec<BuffEvent> {
+        std::mem::take(&mut self.buff_events)
+    }
+}
+
+/// 眩晕判定（Entity 上三处门控共用）：任一在身 buff 分类为 Stun
+pub(crate) fn stunned(e: &Entity) -> bool {
+    e.buffs
+        .iter()
+        .any(|&(code, _)| BuffKind::of(code) == BuffKind::Stun)
+}
+
+/// 施加（cast.rs 完成段调用，Effect 相位时刻）：按目标英雄性挑轨、
+/// 同码刷新、发获得事件；Stun 效果打断目标在飞 cast（清 + 只发
+/// Endcast——死亡打断同形，war3 眩晕断引导假设档）
+pub(super) fn apply(world: &mut World, target: EntityId, ability: i32, level: u8) {
+    // 画像先拷出（BuffEffect: Copy——条目数个位数）：循环内要可变借实体
+    let effects: Vec<BuffEffect> = world
+        .buff_profiles
+        .get(&(ability, level))
+        .cloned()
+        .unwrap_or_default();
+    let is_hero = world
+        .entity(target)
+        .is_some_and(|t| t.kind == Kind::Hero && t.is_alive());
+    for eff in effects {
+        let ticks = if is_hero {
+            eff.hero_ticks
+        } else {
+            eff.normal_ticks
+        };
+        if ticks == 0 {
+            continue; // 无时长数据不挂（桥侧已滤，防御同款）
+        }
+        let mut interrupt = None;
+        if let Some(t) = world.entity_mut(target) {
+            if t.is_alive() {
+                if let Some(slot) = t.buffs.iter_mut().find(|(c, _)| *c == eff.buff) {
+                    slot.1 = ticks; // 同码刷新（假设档：war3 同构）
+                } else {
+                    t.buffs.push((eff.buff, ticks));
+                }
+                if BuffKind::of(eff.buff) == BuffKind::Stun {
+                    interrupt = t.cast.take();
+                }
+            }
+        }
+        world.buff_events.push(BuffEvent {
+            unit: target,
+            buff: eff.buff,
+            gained: true,
+        });
+        if let Some(tc) = interrupt {
+            // 眩晕打断：只发 Endcast（法力未扣——扣费在 cast point 时刻，
+            // 死亡打断同形）
+            let mana_after = world.entity(target).map_or(0.0, |t| t.mana);
+            world.spell_events.push(crate::SpellEvent {
+                caster: target,
+                ability: tc.ability,
+                phase: crate::CastPhase::Endcast,
+                target: tc.target,
+                x: tc.x,
+                y: tc.y,
+                mana_after,
+            });
+        }
+    }
+}
+
+/// 过期拍（world.rs timers 块调用）：逐条递减，归零即出列并发到期
+/// 事件。返回值经世界级局部收集后并入 `buff_events`（借用分离）
+pub(super) fn tick_down(e: &mut Entity, expired: &mut Vec<(EntityId, i32)>) {
+    let mut kept = Vec::with_capacity(e.buffs.len());
+    for (code, remaining) in std::mem::take(&mut e.buffs) {
+        if remaining > 1 {
+            kept.push((code, remaining - 1));
+        } else {
+            expired.push((e.id, code));
+        }
+    }
+    e.buffs = kept;
+}
+
+#[cfg(test)]
+pub(crate) mod tests;

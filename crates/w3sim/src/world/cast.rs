@@ -56,6 +56,10 @@ impl World {
         if e.cast.is_some() {
             return false; // v1 不排队不打断（假设档：新令不让路）
         }
+        if super::buff::stunned(e) {
+            return false; // 眩晕拒令（3.11c 五闸之外的第六态——在飞 cast
+                          // 由眩晕施加时打断，见 buff::apply）
+        }
         if e.ability_cds.iter().any(|&(a, r)| a == ability && r > 0) {
             return false;
         }
@@ -194,6 +198,13 @@ pub(super) fn resolve(world: &mut World) {
                 y: cast.y,
                 mana_after,
             });
+        }
+        // Effect 相位落地（3.11c）：buff 画像按目标英雄性挑轨施加（眩晕
+        // 白名单打断目标在飞 cast）。施加在四相位事件之后——桥回灌顺序
+        // buff 先于 spell dispatch（game.rs step），Effect handler 内
+        // IsUnitType(STUNNED) 即可读（mana 先行同款纪律）
+        if let Some(t) = cast.target {
+            super::buff::apply(world, t, cast.ability, cast.level);
         }
         i += 1;
     }

@@ -48,6 +48,27 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             feed(b, &mut h);
         }
     }
+    // buff 画像表（3.11c）：同上排序入列；效果表逐条（码 + 双轨时长）。
+    // 入列序 = 注入序——桥逐级注入的顺序确定，无须再排
+    let mut buff_profiles: Vec<_> = world.buff_profiles.iter().collect();
+    buff_profiles.sort_by_key(|(k, _)| **k);
+    for (&(ability, level), effects) in &buff_profiles {
+        for b in ability.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        feed(level, &mut h);
+        for eff in effects.iter() {
+            for b in eff.buff.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in eff.normal_ticks.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in eff.hero_ticks.to_le_bytes() {
+                feed(b, &mut h);
+            }
+        }
+    }
     for e in &world.entities {
         for b in e.id.to_le_bytes() {
             feed(b, &mut h);
@@ -118,6 +139,16 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         }
         for &(ability, remaining) in &e.ability_cds {
             for b in ability.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in remaining.to_le_bytes() {
+                feed(b, &mut h);
+            }
+        }
+        // 在身 buff（3.11c）：入列序 = 首挂序（施加序确定）。buff 在身
+        // 改变可行动性（眩晕门控），语义字段漏掉 = 哈希失真
+        for &(code, remaining) in &e.buffs {
+            for b in code.to_le_bytes() {
                 feed(b, &mut h);
             }
             for b in remaining.to_le_bytes() {
