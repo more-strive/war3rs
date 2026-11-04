@@ -229,6 +229,41 @@ pub enum Command {
         #[arg(long, default_value_t = 20)]
         top: usize,
     },
+    /// 模型资产：MDX 结构走读（轨道⑧ R0——chunk 目录 + 动画序列 + 贴图表）
+    Mdx {
+        #[command(subcommand)]
+        cmd: MdxCmd,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum MdxCmd {
+    /// 单模型结构清单：chunk 目录 + 动画序列 + 贴图表
+    Info {
+        /// 磁盘上的 .mdx 文件；与 --game/--name 二选一
+        file: Option<PathBuf>,
+        /// 游戏安装目录（从 MPQ 级联里抽模型）
+        #[arg(long, requires = "name")]
+        game: Option<PathBuf>,
+        /// 归档内条目名（如 units\human\footman\footman.mdx）
+        #[arg(long, requires = "game")]
+        name: Option<String>,
+        /// 逐条列出动画序列（缺省只列前 12 个名字）
+        #[arg(long)]
+        sequences: bool,
+    },
+    /// 全量扫描：安装目录里所有 .mdx 走一遍，报结构统计与失败点（R0 验收工具）
+    Scan {
+        /// 游戏安装目录（含 war3.mpq 等）
+        #[arg(long)]
+        game: PathBuf,
+        /// 条目名前缀（大小写不敏感；默认 units\）
+        #[arg(long, default_value = "units\\")]
+        filter: String,
+        /// 最多解析多少个（0 = 不限）
+        #[arg(long, default_value_t = 0)]
+        limit: usize,
+    },
 }
 
 #[derive(Subcommand)]

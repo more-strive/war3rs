@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/w3mpq",
     "crates/w3formats",
+    "crates/w3assets",
     "crates/w3map",
     "crates/w3objdata",
     "crates/w3proto",

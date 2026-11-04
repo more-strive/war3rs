@@ -1,0 +1,234 @@
+//! 模型资产命令域（轨道⑧ R0）：MDX 结构走读与全量扫描。
+//!
+//! 抽取留在这一层——渲染侧与 `w3assets` 都不碰 MPQ（ARCHITECTURE §5.1 既有约定）；
+//! 本模块负责从磁盘或 MPQ 级联取字节，再交给 [`w3assets::mdx`] 解析。
+//!
+//! `scan` 是 R0 的验收工具：把安装目录里每个 `.mdx` 都走一遍，
+//! 统计版本/结构覆盖率并如实列出失败点（"零 panic、失败可数"）。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use w3assets::mdx::Mdx;
+use w3mpq::Archive;
+
+use crate::art::open_cascade;
+
+pub(crate) fn info(
+    file: Option<&Path>,
+    game: Option<&Path>,
+    name: Option<&str>,
+    show_sequences: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (label, bytes) = match (file, game, name) {
+        (Some(f), _, _) => (f.display().to_string(), std::fs::read(f)?),
+        (None, Some(g), Some(n)) => {
+            let arcs = open_cascade(g)?;
+            let entry = normalize(n);
+            let data = read_from_cascade(&arcs, &entry)
+                .ok_or_else(|| format!("{} 里找不到条目 {entry}", g.display()))?;
+            (format!("{}::{entry}", g.display()), data)
+        }
+        _ => {
+            return Err(
+                "用法：mdx info <file.mdx>，或 mdx info --game <安装目录> --name <归档内条目>"
+                    .into(),
+            )
+        }
+    };
+
+    let mdx = Mdx::parse(&bytes).map_err(|e| format!("{label}: {e}"))?;
+    print_info(&label, bytes.len(), &mdx, show_sequences);
+    Ok(())
+}
+
+pub(crate) fn scan(
+    game: &Path,
+    filter: &str,
+    limit: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let arcs = open_cascade(game)?;
+    let needle = normalize(filter).to_ascii_lowercase();
+
+    let mut names: BTreeSet<String> = BTreeSet::new();
+    for arc in &arcs {
+        for name in arc.file_names() {
+            let lower = name.to_ascii_lowercase();
+            if lower.ends_with(".mdx") && lower.starts_with(&needle) {
+                names.insert(name);
+            }
+        }
+    }
+    let names: Vec<String> = names.into_iter().collect();
+    let total = if limit == 0 {
+        names.len()
+    } else {
+        names.len().min(limit)
+    };
+
+    println!(
+        "扫描 {}（归档 {} 个，前缀 \"{}\"，上限 {}）",
+        game.display(),
+        arcs.len(),
+        filter,
+        if limit == 0 {
+            "不限".to_string()
+        } else {
+            limit.to_string()
+        }
+    );
+    println!("  命中 {} 个 .mdx，解析 {} 个", names.len(), total);
+
+    let mut versions: BTreeMap<u32, usize> = BTreeMap::new();
+    let mut seq_names: BTreeMap<String, usize> = BTreeMap::new();
+    let mut failures: Vec<String> = Vec::new();
+    let (mut ok, mut with_seqs, mut with_texs, mut with_trailing) =
+        (0usize, 0usize, 0usize, 0usize);
+
+    for name in names.iter().take(total) {
+        let Some(data) = read_from_cascade(&arcs, name) else {
+            failures.push(format!("{name}: 级联读取失败"));
+            continue;
+        };
+        match Mdx::parse(&data) {
+            Ok(mdx) => {
+                ok += 1;
+                *versions.entry(mdx.version).or_default() += 1;
+                if !mdx.sequences.is_empty() {
+                    with_seqs += 1;
+                }
+                if !mdx.textures.is_empty() {
+                    with_texs += 1;
+                }
+                if mdx.trailing > 0 {
+                    with_trailing += 1;
+                }
+                for s in &mdx.sequences {
+                    *seq_names.entry(s.name.clone()).or_default() += 1;
+                }
+            }
+            Err(e) => failures.push(format!("{name}: {e}")),
+        }
+    }
+
+    println!(
+        "  成功 {ok} / 失败 {}；带 SEQS {with_seqs}，带 TEXS {with_texs}，尾部残余非 0 {with_trailing}",
+        failures.len()
+    );
+    let version_line: Vec<String> = versions.iter().map(|(v, n)| format!("{v}×{n}")).collect();
+    println!(
+        "  版本分布：{}",
+        if version_line.is_empty() {
+            "—".to_string()
+        } else {
+            version_line.join("  ")
+        }
+    );
+    println!("  序列名 top：{}", top_names(&seq_names, 10));
+
+    if !failures.is_empty() {
+        println!("  失败明细（前 10 条）：");
+        for f in failures.iter().take(10) {
+            println!("    {f}");
+        }
+        return Err(format!("{} 个模型解析失败", failures.len()).into());
+    }
+    Ok(())
+}
+
+fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {
+    println!("{label}");
+    println!(
+        "  MDLX v{}（{}），{len} B，头偏移 {}，chunk {} 段，尾部残余 {} B",
+        mdx.version,
+        mdx.version_label(),
+        mdx.header_offset,
+        mdx.chunks.len(),
+        mdx.trailing
+    );
+
+    println!("  chunk 目录：");
+    for c in &mdx.chunks {
+        let desc = c.tag.describe().unwrap_or("未知 chunk");
+        let extra = match &c.tag.0 {
+            b"SEQS" => format!("，{} 条", mdx.sequences.len()),
+            b"TEXS" => format!("，{} 张", mdx.textures.len()),
+            b"GLBS" => format!("，{} 条", mdx.global_sequences.len()),
+            b"PIVT" => format!("，{} 个", mdx.pivot_count),
+            _ => String::new(),
+        };
+        println!(
+            "    {:<5} {:>8} B  @{:#08x}  {desc}{extra}",
+            c.tag.name(),
+            c.size,
+            c.offset
+        );
+    }
+
+    if !mdx.sequences.is_empty() {
+        println!("  动画序列：{} 条", mdx.sequences.len());
+        if show_sequences {
+            for (i, s) in mdx.sequences.iter().enumerate() {
+                println!(
+                    "    [{i:>2}] {:<16} {:>6}..{:<6} ms（{} ms） flags 0x{:08x}",
+                    s.name,
+                    s.start,
+                    s.end,
+                    s.duration_ms(),
+                    s.flags
+                );
+            }
+        } else {
+            let names: Vec<&str> = mdx
+                .sequences
+                .iter()
+                .take(12)
+                .map(|s| s.name.as_str())
+                .collect();
+            println!(
+                "    {}{}",
+                names.join(" / "),
+                if mdx.sequences.len() > 12 { " …" } else { "" }
+            );
+        }
+    }
+
+    if !mdx.textures.is_empty() {
+        println!("  贴图：{} 张", mdx.textures.len());
+        for t in mdx.textures.iter().take(8) {
+            let tag = match t.replaceable_label() {
+                Some(l) => format!("#{} {l}", t.replaceable_id),
+                None => format!("#{}（未收录）", t.replaceable_id),
+            };
+            let path = if t.path.is_empty() {
+                "（运行时填充）"
+            } else {
+                t.path.as_str()
+            };
+            println!("    {tag:<18} {path}");
+        }
+    }
+}
+
+/// MPQ 条目名一律用反斜杠；容忍用户传正斜杠
+fn normalize(name: &str) -> String {
+    name.replace('/', "\\")
+}
+
+/// 按级联优先级取字节（后开的 MPQ 覆盖先开的）
+fn read_from_cascade(arcs: &[Archive], name: &str) -> Option<Vec<u8>> {
+    arcs.iter().rev().find_map(|a| a.read(name).ok())
+}
+
+fn top_names(counts: &BTreeMap<String, usize>, n: usize) -> String {
+    let mut v: Vec<(&String, &usize)> = counts.iter().collect();
+    v.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+    if v.is_empty() {
+        return "—".to_string();
+    }
+    v.iter()
+        .take(n)
+        .map(|(k, c)| format!("{k}×{c}"))
+        .collect::<Vec<_>>()
+        .join("  ")
+}

@@ -1,0 +1,11 @@
+[package]
+name = "w3assets"
+version.workspace = true
+edition.workspace = true
+description = "War3 客户端资产解析：MDX 模型结构（纯字节，不碰 MPQ）"
+
+[lints]
+workspace = true
+
+[dependencies]
+w3formats = { path = "../w3formats" }

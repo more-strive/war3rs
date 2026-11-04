@@ -5,7 +5,7 @@
 //! [`objdata`]（对象合并）｜[`jass`]（脚本检查/执行）｜[`coverage`]（真图
 //! native 覆盖率剖面）｜[`sim`]（无头对局/录像）｜
 //! [`bake`]（地形底图）｜[`render`]（无头出帧/实时观战）｜
-//! [`art`]（游戏资产抽取）｜[`png`]（PNG 写盘小工具）。
+//! [`art`]（游戏资产抽取）｜[`mdx`]（MDX 模型结构走读）｜[`png`]（PNG 写盘小工具）。
 //! `client`/`watch` 的客户端组装层在 `w3game`（本 crate 只留胶水）。
 
 mod art;
@@ -16,6 +16,7 @@ mod desync;
 mod jass;
 mod map;
 mod map_render;
+mod mdx;
 mod mpq;
 mod objdata;
 mod png;
@@ -25,7 +26,7 @@ mod sim;
 mod view;
 
 use clap::Parser;
-use cli::{Cli, Command, MapCmd, MpqCmd};
+use cli::{Cli, Command, MapCmd, MdxCmd, MpqCmd};
 
 fn main() {
     if let Err(e) = run() {
@@ -170,5 +171,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             ticks,
             top,
         } => coverage::run(&archive, &game, &chat, ticks, top),
+        Command::Mdx { cmd } => match cmd {
+            MdxCmd::Info {
+                file,
+                game,
+                name,
+                sequences,
+            } => mdx::info(file.as_deref(), game.as_deref(), name.as_deref(), sequences),
+            MdxCmd::Scan {
+                game,
+                filter,
+                limit,
+            } => mdx::scan(&game, &filter, limit),
+        },
     }
 }

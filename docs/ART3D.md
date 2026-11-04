@@ -1,0 +1,151 @@
+# 美术 / 3D 渲染线（轨道⑧）开发计划
+
+日期：2026-11-04 ｜ 配套：[ROADMAP.md](ROADMAP.md)（主线 M5/M6）、
+[PARALLEL.md](PARALLEL.md)（占用登记）、ARCHITECTURE.md §5.1（资产层）、
+[ADR-0002](adr/0002-terrain-bake-procedural-first.md)（地形美术双层纪律）
+
+**一句话**：把客户端从「图标精灵 + 烘焙地形」升级为「MDX 模型 + 骨骼动画 +
+3D 地形」，全部美术取自用户安装的 War3，且**不改动 M5 的任何在途代码路径**。
+
+**前提判断（已定，不再讨论）**：渲染不需要位级一致（ARCHITECTURE §2 关键洞察），
+所以本线是纯增量工程，不承担确定性义务；信息分发必须位级受控，所以**动画/序列的
+触发时机必须来自服务器**（见 §5）。
+
+---
+
+## 0. 为什么这条线能独立跑
+
+依赖图事实（2026-11-04 实测）：
+
+- `w3render` 正常依赖只有 `w3proto` + `w3formats`（dev 侧才拉 `w3mpq`/`w3map`），
+  `cargo tree -p w3render` 里没有 `w3sim`/`w3server`
+- `w3game` 走 `w3net { default-features = false }` 取客户端网络，同样不链接模拟核心
+- M5 在途文件面是 `w3sim` / `w3server` / `w3jassvm` / `w3bridge` / `w3objdata`
+  —— 与本线新增文件面**不相交**
+
+本线与主线只有三处物理相连，全部列在 §5（EntityState、GameEvent、objdata 美术字段），
+其余是自己的新 crate + 新文件。
+
+## 1. 目标与非目标
+
+**目标**
+- 观感接近原版：单位/建筑/装饰物是真 MDX 模型，有骨骼动画、队伍色、粒子
+- 资产 100% 来自用户安装目录（不分发、不入库，沿用现有 `--game` 约定）
+- 缺资产降级：缺模型/保护图/残缺安装时回退到当前图标精灵，
+  **美术是增益不是门槛**（ADR-0002 纪律原样延续）
+
+**非目标**
+- 位级像素一致（不需要，也不划算）
+- 现代 PBR 重制（原版是 2002 年固定管线，不做材质升级）
+- 自带美术资源（版权红线）
+- 首期不做 `.fdf` UI（与 M7 合流，见 R6）
+
+## 2. 现状盘点（2026-11-04）
+
+| 层 | 现状 | 结论 |
+|---|---|---|
+| 地表贴图 | `w3formats::blp`（JPEG / 调色板变体）+ `terrain_art` 变体库 + 四角混合 | 可复用 |
+| 悬崖 / 坡道 | 只有高度光影与坡度明暗，无立面网格 | 需 3D 网格 |
+| 装饰物 | `w3formats::doo` 已解析摆放数据，无模型可画 | 等 MDX |
+| 单位 | `Camera2d` + `Sprite`；图标来自 `art.rs` 的 (类别 × 阵营) 表 | 需换 3D |
+| 骨骼动画 | 无（MDX 完全未解析） | 从零 |
+| 粒子 / 飘带 | `PRE2` / `RIBB` 未解析 | 从零 |
+| 对象数据 | `w3objdata::units` 明确「不加载模型」，FIELDS 无美术字段 | 需加 `umdl` |
+| 协议 | `w3proto::EntityState` 19 B，无动作/朝向 | 需加 2–3 B |
+| Bevy 特性 | 只开 sprite 管线，无 `bevy_pbr` | 需加（藏 `window` 后） |
+
+## 3. 架构落位
+
+```
+w3assets（新，纯字节解析，仅客户端）
+  ├─ mdx/  chunk 树 · 节点与关键帧 · geoset · 材质 · 序列 · 发射器
+  └─ (依赖 w3formats::blp，不搬、不重复实现)
+        ▲
+        │ 解好的 Model/Texture
+w3render/model（新，w3render 内平行模块）
+  └─ mesh 构建 · 材质语义 · 骨骼求值 · 相机（3D 正交/透视）· 图元
+        ▲
+w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
+```
+
+**三条硬纪律**
+
+1. **`w3assets` 不依赖 `w3mpq`**：只吃 `&[u8]`，保持「渲染侧不碰 MPQ，抽取在
+   w3cli」的既有约定（ARCHITECTURE §5.1）。好处是合成语料即可单测，真语料走
+   `w3cli` e2e。
+2. **不搬 `w3formats::blp`**：它是 M5 也会碰的公共文件，搬 crate = 无谓的跨轨冲突。
+3. **`Scene` 只加不删**：3D 图元走平行的 `scene::model`，现有 sprite 路径与
+   像素断言原样保留，直到 3D 路径能完整替代（M5 DoD 不能被本线拖住）。
+
+## 4. 里程碑（一刀一提交，验收可自动化）
+
+| 编号 | 内容 | 文件面 | 验收 |
+|---|---|---|---|
+| **R0** | `w3assets` crate 骨架：版本识别 + chunk 目录走读 + 统计 | `crates/w3assets/**`、根 `Cargo.toml`(+1)、`w3cli/src/{cli,mdx}.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx scan` 对 testdata 安装目录 **743/743 个模型零失败**（全 v800，6 s）；fuzz 靶两件（变异 150 轮 + 截断 24 段）进 `w3fuzz`。**语料推翻一处假设**：版本号在 `VERS` chunk 载荷里、头只有 4 字节 magic——按"头里带版本"实现时 200 个真模型 198 个失败，正好被这道闸抓住 |
+| **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**` | 单模型固定正交相机出图；断言「非全黑 + 包围盒在框内 + 队伍色像素占比 > 0」；与 mdx-m3-viewer 参考图人工对齐 |
+| **R2** | 骨骼与序列：节点层级 + `KGTR/KGRT/KGSC` 关键帧 + 序列时间轴（Stand 循环） | `w3assets/mdx/{nodes,keyframes,sequence}.rs` | 三个时刻（t=0/半程/循环点）的骨骼矩阵快照金标准；动画帧 PNG 序列可复现 |
+| **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
+| **R4** | 地形 3D + 悬崖 + 装饰物 | `w3render/src/terrain/mesh.rs`、`w3assets` 无改动 | DotA 真图 3D 地形出图、相机可俯仰；悬崖立面不穿插 |
+| **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon}.rs`、`w3render/src/model/fx.rs` | 攻击命中特效由服务器事件触发（不是客户端自播） |
+| **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
+
+**R0–R2 完全不依赖主线**，今天就能开工；R3 起需要 §5 的契约落定。
+
+**R0 实测结论（2026-11-04）**——把"解析器能不能吃真资产"这件事钉死了：
+安装目录 `units\` 下 **743 个 `.mdx` 全部解析成功**（0 失败、0 尾部残余，全部 v800，
+6 s 内跑完），每份都有 SEQS 与 TEXS；序列名分布（Death 390 / Walk 346 / Stand 280…）
+说明 SEQS 记录长 132 B 的口径正确。**唯一被推翻的假设是头部布局**：War3 模型是
+`MDLX`(4 B) + chunk 流，版本号在 `VERS` 载荷里，头里没有 version 字段——这条
+如果只靠合成语料，会一路错到 R2 才发现。
+
+## 5. 三处共享缝（改动必须两边一起提）
+
+| 缝 | 位置 | 谁定 | 需要时点 | 预算 |
+|---|---|---|---|---|
+| **动作码 + 朝向** | `w3proto/src/entity.rs`（`EntityState` 19 B） | 协议/模拟线（M5 波次② 客户端刀） | R3 前 | +2~3 B/条，增量快照只编变化实体，对 ~8 kbps 基线影响约 10% |
+| **事件族语义** | `w3proto::GameEvent` + `w3sim` 事件点 | 模拟线（3.11c 起已在扩） | R3 前 | 零新字节（复用现有事件） |
+| **模型路径字段** | `w3objdata/src/units.rs` `FIELDS`（`umdl` 等） | 轨道④ 对象数据线 | R3 前 | 一个 4CC + 一个 test 列 |
+
+**关于动作码的立场**：客户端**不能**自己推「这个单位现在该放哪个动作」——那是推演
+状态，会把反开图的地基挖开一角。所以动作码由服务器下发。表现层保留的自由度只有：
+走路动画按速度自驱、攻击动画由事件触发、插值随便做（§5.6 表观预测的精神）。
+
+**不要**让渲染线自己造影子协议：字段进 `EntityState` 而不是旁路。
+
+## 6. 验收与门禁
+
+- **无头优先**：R1/R2 的验收全部在 `cargo test -p w3assets`（零 GPU、零窗口）里跑；
+  像素断言用现有软件光栅（`w3render::raster`）
+- **真语料**：`w3cli` e2e 走 `--game <安装目录>`，与 `art.rs` 共用 `open_cascade`
+- **体量门禁**：`w3assets` 按 chunk 域拆文件（chunk / nodes / keyframes / geoset /
+  material / sequence / particle / ribbon），**不进** `file_size_limit.rs` 豁免表
+- **CI 时间**：3D 特性继续藏在 `w3render` 的 `window` feature 后，headless 默认构建
+  不拉 `bevy_pbr`；`cargo test --workspace` 的耗时不因本线上升
+- **测试圈定**：占用表有他人活刀时只跑 `-p w3assets` / `-p w3render`
+
+## 7. 风险
+
+| 风险 | 影响 | 缓解 |
+|---|---|---|
+| MDX 脏细节（版本差异、未知 chunk、材质组合） | 工期不可预测 | 先锁「能出可辨认画面」，再逐模型精修；真语料清单驱动，用统计看覆盖率而非单模型完美 |
+| 材质语义对不齐（队伍色、additive、alpha test） | 观感差一截 | 以 mdx-m3-viewer 为事实标准对照实现，不靠猜 |
+| DXT / BLP2 变体（Reforged 类资产） | 贴图解不出 | 按 §5.1：直接上传 BC 压缩纹理不解 CPU；经典 1.26 资产以 BLP1 JPEG/调色板为主，非阻塞 |
+| draw call（数百单位） | 帧率 | 按材质 + 贴图分组合批；2002 年的三角形量级不是 GPU 压力，是提交开销 |
+| 与 M5 验收撞车 | 客户端 DoD 被拖 | `Scene` 只加不删 + 运行时开关，sprite 路径保底 |
+| 版权 | 无法分发 | 资产不入库、只读用户目录（现有约定） |
+
+## 8. 认领检查清单
+
+1. 读本文 §5，确认本次改动是否动到三处共享缝——动则先与对应轨道对齐时点
+2. 在 PARALLEL.md 占用表登记（轨道⑧），写清文件面
+3. `git diff` 确认要碰的共享文件（根 `Cargo.toml`、`w3cli/src/cli.rs`、
+   `w3objdata/src/units.rs`）无他人未提交改动
+4. 只 `git add` 明确文件；R 系列每刀单独提交，提交信息注明「轨道⑧ R<n>」
+5. 刀落即回写本文状态列与 ROADMAP 对应行
+
+## 9. 参考资料
+
+- `mdx-m3-viewer`（TS）—— MDX 全量渲染的事实标准实现，材质/动画对照首选
+- `WarsmashModdingCore`（Java）—— 同类复刻，验证「自研渲染 + 原版资产」路线
+- `HiveWE` —— 地形/悬崖与变体映射的逆向来源（ADR-0002 补记二已引用）
+- Hive Workshop 模型/材质规范 —— chunk 语义与 filter mode 取值

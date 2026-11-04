@@ -12,6 +12,7 @@ workspace = true
 [dev-dependencies]
 w3mpq = { path = "../w3mpq" }
 w3formats = { path = "../w3formats" }
+w3assets = { path = "../w3assets" }
 w3proto = { path = "../w3proto" }
 w3jass = { path = "../w3jass" }
 w3map = { path = "../w3map" }

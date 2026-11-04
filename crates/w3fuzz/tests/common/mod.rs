@@ -10,6 +10,12 @@ pub fn map_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x")
 }
 
+/// 游戏安装目录（MDX 等客户端资产的语料来源；同样可缺席）
+#[allow(dead_code)]
+pub fn game_path() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone")
+}
+
 /// 迭代预算：默认基线，`W3FUZZ_MULT=<k>` 放大本地深跑（k 钳 1..=1000）
 pub fn iters(base: usize) -> usize {
     base.saturating_mul(
