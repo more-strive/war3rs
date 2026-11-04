@@ -556,6 +556,7 @@ fn dota_mode_selection_creep_waves() {
 ///    （`world_hash` 观测缝，本刀落）；
 /// 3. **终局可达性实测记档**——泵满 30 分钟读脚本终局态（世界 winner/
 ///    终局事件），为 DoD 收口刀定范围（英雄 AI 买装/推家不在此线）。
+///
 /// 墙钟实测（2026-11-04 首跑）：**27.3 min / 双程**（单程 13.6 min，
 /// 后期泵速 ~44ms/tick——单位量增长所致）——超出默认套件预算（真语料
 /// 3 min 先例），故 #[ignore]：显式跑 `cargo test -p w3cli --test dota_map
