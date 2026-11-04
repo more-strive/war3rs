@@ -30,6 +30,7 @@ fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
             ..Default::default()
         },
         spawns: std::collections::HashMap::new(),
+        spawned_total: 0,
         combat_events: 0,
     }
 }
@@ -422,4 +423,89 @@ endfunction
     }
     // 末指令为 stop → 世界侧全清（r_null 在 stop 后且失败，不改状态）
     assert_eq!(game.vm().sim_bridged_units(), 2);
+}
+
+// ---------------------------------------------------------------------------
+// 3.5 死亡同步链：advance_with_deaths 回报（victim+killer）/ despawn_unit
+// 世界侧移除与观测口径
+// ---------------------------------------------------------------------------
+
+fn weak_data() -> UnitData {
+    let mut d = data();
+    d.max_life = 10.0; // 首击必杀（fixture 伤害 ~13）
+    d
+}
+
+fn two_unit_backend() -> WorldBackend {
+    WorldBackend {
+        world: World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        terrain: None,
+        units: UnitCatalog {
+            units: std::collections::BTreeMap::from([(*b"hfoo", data()), (*b"hpea", weak_data())]),
+            ..Default::default()
+        },
+        spawns: std::collections::HashMap::new(),
+        spawned_total: 0,
+        combat_events: 0,
+    }
+}
+
+/// 世界击杀经 advance_with_deaths 回报（victim/killer 世界 id 正确），
+/// Damage/Died 计数口径与 advance 相同
+#[test]
+fn advance_with_deaths_reports_world_kill_with_killer() {
+    let mut backend = two_unit_backend();
+    let attacker = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
+    let victim = backend.spawn_unit(5, i32::from_be_bytes(*b"hpea"), 160.0, 128.0, 0.0);
+    backend
+        .world
+        .apply(Order::Attack {
+            unit: attacker,
+            target: victim,
+        })
+        .unwrap();
+    let mut found = None;
+    for _ in 0..400 {
+        let deaths = backend.advance_with_deaths();
+        if !deaths.is_empty() {
+            found = Some(deaths);
+            break;
+        }
+    }
+    assert_eq!(
+        found.expect("400 步内应完成一杀"),
+        vec![WorldDeath {
+            victim,
+            killer: Some(attacker)
+        }]
+    );
+    assert!(backend.combat_events_total() >= 2, "Damage + Died 都进计数");
+}
+
+/// despawn_unit：世界实体移除、幂等如实 false、开拔观测不再计入
+/// （spawns 出生点记账随移除清位）
+#[test]
+fn despawn_unit_removes_entity_and_displaced_accounting() {
+    let mut backend = backend_fixture();
+    let id = backend.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 128.0, 128.0, 0.0);
+    backend
+        .world
+        .apply(Order::Move {
+            unit: id,
+            x: 512.0,
+            y: 128.0,
+        })
+        .unwrap();
+    for _ in 0..12 {
+        backend.advance();
+    }
+    assert_eq!(backend.units_displaced_total(), 1, "12 泵 13.5/tick 已开拔");
+    assert!(backend.despawn_unit(id));
+    assert!(backend.world.entity(id).is_none(), "世界实体应移除");
+    assert!(!backend.despawn_unit(id), "重复移除如实 false");
+    assert_eq!(
+        backend.units_displaced_total(),
+        0,
+        "移除单位不再计入开拔观测"
+    );
 }

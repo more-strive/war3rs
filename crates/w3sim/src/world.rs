@@ -162,6 +162,17 @@ impl World {
         self.entities.iter_mut().find(|e| e.id == id)
     }
 
+    /// 按世界 id 移除实体（脚本 KillUnit/RemoveUnit 的世界侧同步，桥经
+    /// despawn_unit 调）。调用时机在步与步之间：在飞弹道对失踪目标下一拍
+    /// 自动消散、决策拍重采集意图，与 step 清理拍移除死者的下游行为同构
+    /// （区别仅在于不产生 Died 事件——死亡归战斗结算，移除归脚本语义）。
+    /// 返回是否确有此实体（幂等：重复移除如实 false）
+    pub fn despawn(&mut self, id: EntityId) -> bool {
+        let before = self.entities.len();
+        self.entities.retain(|e| e.id != id);
+        before != self.entities.len()
+    }
+
     /// 桥接层注入口：对象数据的攻击时序（攻击点/弹道速度）落到实体。
     /// 须在实体创建后、对局开跑前调用；对局中途改画像不影响在飞弹道
     /// （速度/伤害发射时已快照——见 [`Projectile`]）。无此实体返回 false

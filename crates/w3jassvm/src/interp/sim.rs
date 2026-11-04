@@ -35,6 +35,18 @@ pub struct UnitInitialState {
     pub class: super::classify::UnitClassification,
 }
 
+/// 世界侧一次死亡的回报（3.5 死亡同步链）：世界战斗打死单位时由 backend
+/// 经 [`SimBackend::advance_with_deaths`] 上报，宿主泵转交
+/// [`crate::Interp::sync_world_deaths`] 翻死 VM 单位（kill + 死亡事件）。
+/// victim/killer 都是**世界实体 id**（killer 无主/自灭为 None）。
+/// 击杀 XP 的授予名单（melee 分摊）由桥算好后经 killer 归属派发——
+/// 本结构保持纯世界事实，XP 管线是它的消费方（提交 2 接线）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorldDeath {
+    pub victim: u32,
+    pub killer: Option<u32>,
+}
+
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
 pub trait SimBackend {
@@ -42,6 +54,18 @@ pub trait SimBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, face: f32) -> u32;
     /// 世界推进一步（宿主每泵时钟前后调用；无世界时间概念的后端空转）
     fn advance(&mut self);
+    /// 世界推进一步并回报本步死亡（世界→VM 死亡同步链的供给面，3.5）。
+    /// 默认实现 = advance 且不回报——无死亡同步概念的后端保持旧语义
+    fn advance_with_deaths(&mut self) -> Vec<WorldDeath> {
+        self.advance();
+        Vec::new()
+    }
+    /// 脚本侧 KillUnit/RemoveUnit 的世界侧效应：按世界 id 移除实体
+    /// （见 `on_unit_killed`——双向映射在 VM 侧清）。默认 false =
+    /// 与零值桩行为一致——无世界概念的后端不破坏缺席链路
+    fn despawn_unit(&mut self, _unit: u32) -> bool {
+        false
+    }
     /// 未接对象目录/未知 rawcode 返回 None，沿用独立 VM 的零值状态。
     fn unit_initial_state(&mut self, _typeid: i32) -> Option<UnitInitialState> {
         None
@@ -81,6 +105,11 @@ pub trait SimBackend {
     }
     /// 观测：离出生点超过 4 寻路格（128 单位）的单位数——兵线开拔信号
     fn units_displaced_total(&mut self) -> u64 {
+        0
+    }
+    /// 观测：累计单位出生数（**不随移除清位**——「造了又移除」的 dummy
+    /// 周期在 bridged 计数上不可见，出生流量是唯一诚实信号）
+    fn units_spawned_total(&mut self) -> u64 {
         0
     }
 }
@@ -239,3 +268,45 @@ pub(crate) fn on_unit_created(it: &mut super::Interp<'_>, handle: Handle) {
         unit.class = initial.class;
     }
 }
+
+/// 单位表 kill/remove 之后调用（3.5 双向死亡同步的 VM→世界腿）：
+/// 世界实体移除 + 双向映射清理。世界侧可能已自行移除（世界击杀后
+/// sync_world_deaths 先清过映射）——despawn 返 false 不视为错误。
+/// backend 缺席 = 空转（独立 VM 行为不变）
+pub(crate) fn on_unit_killed(it: &mut super::Interp<'_>, handle: Handle) {
+    let Some(mut backend) = it.sim.backend.take() else {
+        return;
+    };
+    if let Some(world_id) = it.sim.world_of.remove(&handle.0) {
+        it.sim.handle_of.remove(&world_id);
+        backend.despawn_unit(world_id);
+    }
+    it.sim.backend = Some(backend);
+}
+
+/// 世界死亡同步（世界→VM 腿，宿主泵在 advance_with_deaths 后经
+/// [`crate::Interp::sync_world_deaths`] 调）：victim 经反向映射翻死 VM
+/// 单位——走 units::kill + fire_unit_death 既有链（DotA 死亡系统的
+/// 点火面自此看到世界击杀）。未映射（未桥接/已移除）或已死 = 空转；
+/// 按回报序应用（世界事件序确定——combat 逐结算序）
+pub(crate) fn sync_world_deaths(
+    it: &mut super::Interp<'_>,
+    deaths: Vec<WorldDeath>,
+) -> Result<(), ExecError> {
+    for d in deaths {
+        let Some(&h) = it.sim.handle_of.get(&d.victim) else {
+            continue;
+        };
+        let h = Handle(h);
+        if it.units.kill(h) {
+            // 世界侧实体已在 step 清理拍移除——despawn 返 false 属预期，
+            // 这里复用同一钩子做映射清理，与 KillUnit 路径同构
+            on_unit_killed(it, h);
+            super::events::fire_unit_death(it, h)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

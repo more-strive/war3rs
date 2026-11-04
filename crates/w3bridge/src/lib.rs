@@ -6,13 +6,15 @@
 //!
 //! 泵序（每 tick，顺序即规范）：
 //! `advance_clock(0.05)` 先行——脚本计时器/触发器到期，CreateUnit 在
-//! backend 在位时同步落世界；随后 `backend.advance()` ——世界推进一步。
+//! backend 在位时同步落世界；随后 `backend.advance_with_deaths()` ——
+//! 世界推进一步；第三拍**死亡回灌**（3.5）：世界击杀的 victim 经
+//! `sync_world_deaths` 翻死 VM 单位并点火死亡触发器（同 tick 闭环）。
 //! 顺序保证：脚本本 tick 生成的单位下一 tick 起进世界流水。
 //!
 //! 创建桥支持 CreateUnit/AtLoc 与可选对象目录（with_unit_data）；
 //! 句柄↔世界 id 双向映射在 w3jassvm::interp::sim。
 //! 观测走 VM 侧（[`ScriptedGame::vm`] 的 `sim_bridged_units`）。世界的直接
-//! 只读访问、死亡/移动同步、指令族（IssueOrder）、真图 arena 是后续刀——
+//! 只读访问、移动同步、指令族（IssueOrder）余量、真图 arena 是后续刀——
 //! 世界在 backend 内，外部访问面等 w3server 快照需求落地时一并设计。
 //!
 //! 地形读三件套（GetTerrainType/Variance、IsPointBlighted）真值 = w3e 数据：
@@ -24,7 +26,7 @@
 //! VM 的 chat 触发管线——真图"模式选择 → 周期出兵"链路的起点。
 
 use w3formats::w3e::Terrain;
-use w3jassvm::{Interp, SimBackend, UnitClassification, UnitInitialState};
+use w3jassvm::{Interp, SimBackend, UnitClassification, UnitInitialState, WorldDeath};
 use w3objdata::{ArmorKind, AttackKind, UnitCatalog, UnitData};
 use w3sim::{ArmorType, AttackProfile, AttackType, Def, Order, UnitDefinition, World};
 
@@ -44,6 +46,10 @@ struct WorldBackend {
     units: UnitCatalog,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     spawns: std::collections::HashMap<u32, (f32, f32)>,
+    /// 累计出生数（观测：与 spawns 图不同**不随 despawn 清位**——真图
+    /// 「造了又移除」的 dummy 周期在 bridged 计数上不可见，出生流量是
+    /// 唯一诚实信号，3.5 死亡同步起用于 e2e 的倒计时活跃断言）
+    spawned_total: u64,
     /// 累计交战事件数（观测：Damage/Died 计数）
     combat_events: u64,
 }
@@ -70,6 +76,7 @@ impl SimBackend for WorldBackend {
             None => self.world.spawn_script(owner, x, y),
         };
         self.spawns.insert(id, (x, y));
+        self.spawned_total += 1;
         id
     }
 
@@ -102,6 +109,34 @@ impl SimBackend for WorldBackend {
                 )
             })
             .count() as u64;
+    }
+
+    /// 世界推进一步并回报死亡（3.5 死亡同步链供给面）：计数口径与
+    /// advance 相同（Damage/Died 都进 combat_events），Died 另带上报。
+    /// 顺序 = 世界事件序（combat 逐结算序，确定）
+    fn advance_with_deaths(&mut self) -> Vec<WorldDeath> {
+        let events = self.world.step();
+        let mut deaths = Vec::new();
+        for e in &events {
+            match e {
+                w3sim::SimEvent::Damage { .. } => self.combat_events += 1,
+                w3sim::SimEvent::Died { unit, killer } => {
+                    self.combat_events += 1;
+                    deaths.push(WorldDeath {
+                        victim: *unit,
+                        killer: *killer,
+                    });
+                }
+            }
+        }
+        deaths
+    }
+
+    /// 脚本 KillUnit/RemoveUnit 的世界侧：移除实体 + 出生点记账清位
+    /// （已移除单位不再计入 units_displaced_total 观测）
+    fn despawn_unit(&mut self, unit: u32) -> bool {
+        self.spawns.remove(&unit);
+        self.world.despawn(unit)
     }
 
     fn terrain_type_at(&mut self, x: f32, y: f32) -> i32 {
@@ -155,11 +190,17 @@ impl SimBackend for WorldBackend {
             })
             .count() as u64
     }
+
+    fn units_spawned_total(&mut self) -> u64 {
+        self.spawned_total
+    }
 }
 
 /// 脚本驱动的对局：VM 泵时钟、世界推 tick，CreateUnit 同步双向。
 pub struct ScriptedGame<'a> {
     vm: Interp<'a>,
+    /// 累计世界死亡同步数（观测：deaths_synced_total——兵线真实阵亡信号）
+    deaths_synced: u64,
 }
 
 impl<'a> ScriptedGame<'a> {
@@ -189,17 +230,36 @@ impl<'a> ScriptedGame<'a> {
             terrain,
             units,
             spawns: std::collections::HashMap::new(),
+            spawned_total: 0,
             combat_events: 0,
         }));
-        Self { vm }
+        Self {
+            vm,
+            deaths_synced: 0,
+        }
     }
 
-    /// 推一个引擎 tick：脚本时钟先行、世界随后（顺序见模块注释）。
-    /// 脚本回调内的执行错误原样上抛（同 advance_clock 契约）
+    /// 推一个引擎 tick：脚本时钟先行、世界随后、**世界死亡回灌第三拍**
+    /// （顺序见模块注释——3.5 起死亡同步进规范泵序：世界击杀的 victim
+    /// 在同 tick 内翻死 VM 单位并点火死亡触发器）。脚本回调内的执行错误
+    /// 原样上抛（同 advance_clock 契约）
     pub fn step(&mut self) -> Result<(), w3jassvm::ExecError> {
         self.vm.advance_clock(TICK_SECONDS)?;
-        self.vm.with_sim_backend(|b| b.advance());
+        let deaths = self
+            .vm
+            .with_sim_backend(|b| b.advance_with_deaths())
+            .unwrap_or_default();
+        if !deaths.is_empty() {
+            self.deaths_synced += deaths.len() as u64;
+            self.vm.sync_world_deaths(deaths)?;
+        }
         Ok(())
+    }
+
+    /// 观测：累计世界死亡同步数（世界击杀 → VM 翻死的次数）——
+    /// 兵线真实阵亡/死亡事件点火的 e2e 信号
+    pub fn deaths_synced_total(&self) -> u64 {
+        self.deaths_synced
     }
 
     /// 观测透传：世界累计交战事件数（Damage/Died）——coverage/e2e 的
@@ -214,6 +274,15 @@ impl<'a> ScriptedGame<'a> {
     pub fn units_displaced_total(&mut self) -> u64 {
         self.vm
             .with_sim_backend(|b| b.units_displaced_total())
+            .unwrap_or(0)
+    }
+
+    /// 观测透传：累计单位出生数（不随移除清位）——「造了又移除」的
+    /// dummy 周期（真图倒计时中期计时器）在 bridged 计数上不可见，
+    /// 出生流量是唯一诚实信号
+    pub fn units_spawned_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.units_spawned_total())
             .unwrap_or(0)
     }
 

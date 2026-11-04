@@ -239,6 +239,8 @@ pub(crate) fn native(
             if let Some(h) = handle(0) {
                 // 存活→死亡迁移才同步分发死亡事件（回调错误原样上抛，同时间泵）
                 if it.units.kill(h) {
+                    // 世界侧同步移除 + 映射清理（3.5 双向死亡同步）
+                    super::sim::on_unit_killed(it, h);
                     return Some(super::events::fire_unit_death(it, h).map(|_| Value::Null));
                 }
             }
@@ -249,6 +251,8 @@ pub(crate) fn native(
                 // 出表前取位置：界内 → leave（假设档见 regions 模块）
                 let pos = it.units.get(h).map(|u| (u.x, u.y));
                 it.units.remove(h);
+                // 世界侧同步移除 + 映射清理（3.5 双向死亡同步）
+                super::sim::on_unit_killed(it, h);
                 if let Some((x, y)) = pos {
                     return Some(super::regions::on_unit_removed(it, h, x, y).map(|_| Value::Null));
                 }
@@ -318,6 +322,8 @@ pub(crate) fn native(
             }
             // 写非正生命给活单位 = 死亡迁移（真引擎语义；迁移才发死亡）
             if code == super::states::LIFE && new <= 0.0 && it.units.kill(h) {
+                // 世界侧同步移除 + 映射清理（3.5 双向死亡同步，与 KillUnit 同径）
+                super::sim::on_unit_killed(it, h);
                 return Some(super::events::fire_unit_death(it, h).map(|_| Value::Null));
             }
             r(Value::Null)

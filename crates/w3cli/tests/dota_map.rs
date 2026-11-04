@@ -338,10 +338,11 @@ fn dota_scripted_game_bridge() {
     g.call("config").expect("执行 config");
     g.call("main").expect("执行 main");
 
-    // main 的 240 CreateUnit 全部落世界（v0 摆件；数量与装载序确定）
+    // main 的 240 CreateUnit 全部曾落世界；脚本 RemoveUnit/KillUnit 的
+    // 清理单位（~108，3.5 起真实出桥）后余预置量级（数量与装载序确定）
     let bridged = g.vm().sim_bridged_units();
-    assert!(bridged >= 200, "预置单位量级异常: {bridged}");
-    assert!(bridged <= 300, "预置单位量级异常: {bridged}");
+    assert!(bridged >= 100, "预置单位量级异常: {bridged}");
+    assert!(bridged <= 200, "预置单位量级异常: {bridged}");
 
     // 时间泵 60 游戏秒（1200 tick）全程无错（地形真数据下 `-terrain`
     // 扫描不溢出；真·周期出兵需模式选择指令族，后续刀）
@@ -435,8 +436,10 @@ fn dota_mode_selection_creep_waves() {
     g.call("config").expect("执行 config");
     g.call("main").expect("执行 main");
     let baseline = g.vm().sim_bridged_units();
+    // 3.5 死亡同步起：main 期间脚本 RemoveUnit/KillUnit 的清理单位
+    // （~108 个摆件/临时位）真实出桥——预置量级 = 240 创建 - 脚本清理
     assert!(
-        (200..=300).contains(&baseline),
+        (100..=200).contains(&baseline),
         "预置单位量级异常: {baseline}"
     );
     // 1 泵即过 0.01s（XY2 → PF0 注册）；2 泵保险。此间无兵
@@ -455,21 +458,27 @@ fn dota_mode_selection_creep_waves() {
     // 模式解析同步起 WS2：10 个英雄选择圈即刻 CreateUnitAtLoc 落世界
     // （实证 263→273）——AtLoc 桥的真图实证
     let after_mode = g.vm().sim_bridged_units();
+    let spawned_at_mode = g.units_spawned_total();
     assert!(
         after_mode > baseline,
         "模式入口应即刻落兵（选择圈）: {baseline} -> {after_mode}"
     );
 
     // 到 150 游戏秒：151.1s 倒计时未尽（OL 到期边界前 1s）。此间倒计时
-    // 并非死寂——65/90/120s 单发计时器家族（RO2/R32/R52）照常造兵
-    // （实证 273→307），与真实游戏一致；记录此刻为 GameStart 前基线
+    // 并非死寂——65/90/120s 单发计时器家族（RO2/R32/R52）照常造兵，与
+    // 真实游戏一致。历史「bridged 273→307」增量实为「造后即删」dummy 的
+    // 记账残留（3.5 死亡同步起清理如实清位），出生流量才是活跃的诚实信号；
+    // 兵线相关的持久单位以 bridged 计入 GameStart 前基线
     for i in 0..3000 {
         if let Err(e) = g.step() {
             panic!("泵第 {i} tick 意外错误: {e:?}");
         }
     }
     let pre_gamestart = g.vm().sim_bridged_units();
-    assert!(pre_gamestart > after_mode, "倒计时期间应有中期计时器单位");
+    assert!(
+        g.units_spawned_total() > spawned_at_mode,
+        "倒计时期间应有中期计时器单位（出生流量不动）"
+    );
 
     // 到 165 游戏秒：倒计时尽 → IU2 r==0 → GameStart → ZG 即时首波
     // （SPO 三路两营出兵，≥12 为一波的保守下限——边界两侧的增量
@@ -505,4 +514,8 @@ fn dota_mode_selection_creep_waves() {
     assert!(displaced > 0, "兵线未开拔：位移>4格单位 {displaced}");
     let combat = g.combat_events_total();
     assert!(combat > 0, "兵线未接触：交战事件 {combat}");
+    // 3.5 死亡同步的验收信号：兵线互殴的阵亡真实回灌 VM（victim 翻死 +
+    // 死亡触发器点火——DotA 死亡系统自此看得见世界击杀）
+    let deaths = g.deaths_synced_total();
+    assert!(deaths > 0, "兵线阵亡未同步回 VM: {deaths}");
 }

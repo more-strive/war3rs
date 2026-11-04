@@ -334,3 +334,19 @@ fn detour_determinism_double_run() {
     };
     assert_eq!(run_once(), run_once(), "双跑哈希序列分叉");
 }
+
+/// despawn（脚本移除的世界侧同步）：实体消失、幂等如实 false、
+/// 移除后世界照常运转（弹道/决策对失踪实体的处理与死亡同构）
+#[test]
+fn despawn_removes_entity_and_world_keeps_stepping() {
+    let mut w = World::new_single_lane_3v3();
+    let id = w.entities[0].id;
+    assert!(w.despawn(id));
+    assert!(w.entity(id).is_none());
+    assert!(!w.despawn(id), "重复 despawn 如实 false");
+    for _ in 0..10 {
+        w.step();
+    }
+    // 移除不产生 Died 事件（死亡归战斗结算，移除归脚本语义）
+    // ——下一刀的世界→VM 同步链靠 Died 区分两者
+}

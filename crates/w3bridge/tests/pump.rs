@@ -265,3 +265,113 @@ fn chat_injection_spawns_at_loc_into_world() {
     assert_eq!(g_int(&g, "chat_spawned"), 1);
     assert_eq!(g.vm().sim_bridged_units(), 1, "AtLoc 创建应落世界");
 }
+
+// ---------------------------------------------------------------------------
+// 3.5 死亡同步链 e2e（合成目录打真战斗，全公开 API）：
+// 世界击杀同 tick 回灌 VM（victim 翻死 + 死亡触发器点火）；
+// 脚本 KillUnit 反向清世界桥接
+// ---------------------------------------------------------------------------
+
+const DEATH_SYNC_SCRIPT: &str = "
+native CreateTrigger takes nothing returns trigger
+native ConvertUnitEvent takes integer i returns eventid
+native TriggerRegisterUnitEvent takes trigger t, unit u, eventid e returns event
+native TriggerAddAction takes trigger t, code handlerFunc returns triggeraction
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer i returns player
+native IssueTargetOrder takes unit whichUnit, string order, unit target returns boolean
+native KillUnit takes unit whichUnit returns nothing
+globals
+integer deaths = 0
+unit attacker = null
+unit victim = null
+endglobals
+function OnDeath takes nothing returns nothing
+    set deaths = deaths + 1
+endfunction
+function DoKill takes nothing returns nothing
+    call KillUnit(victim)
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set attacker = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+    set victim = CreateUnit(Player(5), 'hpea', 160.0, 128.0, 0.0)
+    call TriggerRegisterUnitEvent(t, victim, ConvertUnitEvent(53))
+    call TriggerAddAction(t, function OnDeath)
+    call IssueTargetOrder(attacker, \"attack\", victim)
+endfunction";
+
+/// hfoo 伤者 / hpea 弱受者（10 hp 首击必杀）——数值沿 src/tests.rs 夹具口径
+fn combat_catalog() -> w3objdata::UnitCatalog {
+    let strong = w3objdata::UnitData {
+        max_life: 420.0,
+        armor: 2.0,
+        damage_base: 12.0,
+        damage_dice: 1.0,
+        damage_sides: 2.0,
+        attack_range: 90.0,
+        attack_interval: 1.35,
+        attack_point: 0.5,
+        armor_type: w3objdata::ArmorKind::Light,
+        attack_type: w3objdata::AttackKind::Normal,
+        ..w3objdata::UnitData::default()
+    };
+    let weak = w3objdata::UnitData {
+        max_life: 10.0,
+        ..strong
+    };
+    w3objdata::UnitCatalog {
+        units: std::collections::BTreeMap::from([(*b"hfoo", strong), (*b"hpea", weak)]),
+        ..Default::default()
+    }
+}
+
+fn death_sync_game() -> ScriptedGame<'static> {
+    let prog = w3jass::parse(DEATH_SYNC_SCRIPT).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().expect("全局初始化");
+    ScriptedGame::with_unit_data(vm, empty_world(), None, combat_catalog())
+}
+
+/// 世界击杀 → 同泵回灌：victim 翻死（死亡触发器点火一次）、映射清理、
+/// 观测计数落账；后续泵不重发
+#[test]
+fn world_kill_syncs_vm_death_same_tick() {
+    let mut g = death_sync_game();
+    g.call("main").expect("main");
+    assert_eq!(g.vm().sim_bridged_units(), 2);
+    let mut died = false;
+    for _ in 0..400 {
+        g.step().expect("pump");
+        if g_int(&g, "deaths") == 1 {
+            died = true;
+            break;
+        }
+    }
+    assert!(died, "400 泵内世界应完成一杀");
+    assert_eq!(g.vm().sim_bridged_units(), 1, "victim 映射随死亡清理");
+    assert_eq!(g.deaths_synced_total(), 1, "世界死亡同步计数");
+    for _ in 0..5 {
+        g.step().expect("pump");
+    }
+    assert_eq!(g_int(&g, "deaths"), 1, "死亡迁移只发一次");
+}
+
+/// 脚本 KillUnit（VM→世界腿）：死亡事件照发、桥接清位、且**不**计入
+/// 世界死亡同步观测（世界没杀——是脚本杀的）
+#[test]
+fn script_kill_clears_world_bridging() {
+    let mut g = death_sync_game();
+    g.call("main").expect("main");
+    g.call("DoKill").expect("DoKill");
+    assert_eq!(g_int(&g, "deaths"), 1, "脚本击杀走既有死亡事件链");
+    assert_eq!(g.vm().sim_bridged_units(), 1, "世界桥接应清理");
+    assert_eq!(g.deaths_synced_total(), 0, "脚本杀不计世界同步");
+    // 攻击目标已从世界移除：后续泵照常（不 panic、不重发）
+    for _ in 0..10 {
+        g.step().expect("pump");
+    }
+    assert_eq!(g_int(&g, "deaths"), 1);
+}

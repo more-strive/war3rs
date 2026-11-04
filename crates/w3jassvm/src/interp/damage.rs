@@ -98,6 +98,8 @@ fn apply_damage(
     super::states::on_state_changed(it, target, super::states::LIFE, old, new)?;
     // 打空 = 死亡迁移（kill 归零 life，与 KillUnit 同规）
     if new <= 0.0 && it.units.kill(target) {
+        // 世界侧同步移除 + 映射清理（3.5 双向死亡同步，与 KillUnit 同径）
+        super::sim::on_unit_killed(it, target);
         super::events::fire_unit_death(it, target)?;
     }
     Ok(true)

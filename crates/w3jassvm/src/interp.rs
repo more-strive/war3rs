@@ -311,6 +311,14 @@ impl<'a> Interp<'a> {
         self.sim.world_of.len()
     }
 
+    /// 世界死亡同步（3.5 死亡同步链的世界→VM 腿，宿主泵入口）：把
+    /// backend 经 advance_with_deaths 回报的死亡逐条翻到 VM——victim
+    /// 翻死 + 死亡事件分发（世界击杀自此与脚本 KillUnit 走同一链，
+    /// DotA 死亡系统看得见兵线阵亡）。回调错误原样上抛（同时间泵）
+    pub fn sync_world_deaths(&mut self, deaths: Vec<sim::WorldDeath>) -> Result<(), ExecError> {
+        sim::sync_world_deaths(self, deaths)
+    }
+
     /// 推进游戏时钟并执行到期回调（宿主每 tick 调一次；dt 就近量化到整数
     /// 微秒，建议固定步长）。非有限/负 dt 报错且不改状态；零 dt 仍泵已到期作业。
     /// 回调内错误原样上抛——比如 handler 里
