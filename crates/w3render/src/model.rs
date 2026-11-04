@@ -32,7 +32,7 @@ use crate::{Raster, Rgba};
 
 pub use place::{Placement, Screen};
 pub use pose::{skin, Camera, Mat4, Pose, Skinned};
-pub use tri::{Blend, Target, Vertex};
+pub use tri::{Blend, Fog, FogStyle, Target, Vertex};
 
 /// 全局光方向（从左上前方打下来，与地形 3D 同一朝向）
 const LIGHT: [f32; 3] = [-0.42, -0.55, 0.72];

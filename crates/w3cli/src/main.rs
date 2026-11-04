@@ -70,6 +70,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 time,
                 no_blend,
                 no_shadows,
+                fog,
+                no_fog,
                 no_doodads,
             } => terrain3d::run(
                 &archive,
@@ -87,6 +89,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 time,
                 !no_blend,
                 !no_shadows,
+                fog,
+                !no_fog,
             ),
         },
         Command::Sim {

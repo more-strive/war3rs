@@ -423,6 +423,12 @@ pub enum MapCmd {
         /// 关掉装饰物阴影贴花（对照用）
         #[arg(long)]
         no_shadows: bool,
+        /// 强制开距离雾（用图的 w3i 参数——DotA 自身 fog_type=0，默认不雾）
+        #[arg(long)]
+        fog: bool,
+        /// 强制关距离雾（图的 fog_type 非 0 时默认会开）
+        #[arg(long)]
+        no_fog: bool,
         /// 地图动画时钟（毫秒）：装饰物按各自的 stand 序列 + 相位采样这一刻；
         /// 0 也会因相位不同而不同于绑定姿势
         #[arg(long, default_value_t = 0.0)]

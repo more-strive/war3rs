@@ -25,6 +25,8 @@ pub(crate) fn run(
     time_ms: f32,
     blend: bool,
     shadows: bool,
+    fog_force: bool,
+    fog_allow: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -63,15 +65,41 @@ pub(crate) fn run(
         _ => None,
     };
 
+    // 距离雾（R4.5）：图说开就开（fog_type != 0），--fog 强制开、--no-fog 强制关。
+    // 开了雾把背景也换成雾色——远景与空画布连成一片
+    let i = &map.info;
+    let fog = if fog_force || (fog_allow && i.fog_type != 0) {
+        Some(w3render::model::Fog {
+            color: w3render::Rgba::rgba(i.fog_rgba[0], i.fog_rgba[1], i.fog_rgba[2], i.fog_rgba[3]),
+            style: if i.fog_type == 2 {
+                w3render::model::FogStyle::Exponential
+            } else {
+                w3render::model::FogStyle::Linear
+            },
+            start: i.fog_start_z,
+            end: i.fog_end_z,
+            density: i.fog_density,
+        })
+    } else {
+        None
+    };
+    let fog_color =
+        w3render::Rgba::rgba(i.fog_rgba[0], i.fog_rgba[1], i.fog_rgba[2], i.fog_rgba[3]);
     let opts = w3render::terrain3d::Options {
         overlays: blend,
+        // 开雾时背景也取雾色：远景与空画布连成一片
+        background: if fog.is_some() {
+            fog_color
+        } else {
+            w3render::Rgba::rgb(0x0b, 0x0d, 0x10)
+        },
+        fog,
         width: size,
         height: size,
         yaw_deg: yaw,
         pitch_deg: pitch,
         scale,
         center,
-        ..Default::default()
     };
     // 装饰物：`war3map.doo` 的摆放 + 模型/贴图解码都在 `props` 里，渲染只收成品
     let props = match (&arcs, game, doodads) {
@@ -152,6 +180,12 @@ pub(crate) fn run(
     );
     if stats.shadow_quads > 0 {
         println!("阴影     : {} 块贴花", stats.shadow_quads);
+    }
+    if let Some(f) = &opts.fog {
+        println!(
+            "距离雾   : {:?} {:?} start {} end {} density {}",
+            f.style, f.color, f.start, f.end, f.density
+        );
     }
     if stats.overlay_triangles > 0 {
         println!(

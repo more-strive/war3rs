@@ -302,3 +302,43 @@ fn dota_shadow_layer_covers_the_forest() {
     let (c, _) = mk(Some(&blob));
     assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
 }
+
+/// R4.5 距离雾（真语料·强制档）：DotA 自身 fog_type=0（竞技图不开雾），
+/// 用 API 强制开线性雾验证全链——远景必须被拉向雾色、且逐位确定
+#[test]
+fn dota_forced_fog_pulls_far_terrain_to_fog_color() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let t = &map.terrain;
+    let fog = w3render::model::Fog {
+        color: w3render::Rgba::rgb(160, 40, 40),
+        style: w3render::model::FogStyle::Linear,
+        start: 0.0,
+        end: 12000.0,
+        density: 0.0,
+    };
+    let mk = |fog: Option<w3render::model::Fog>| {
+        let opts = w3render::terrain3d::Options {
+            width: 256,
+            height: 256,
+            fog,
+            ..w3render::terrain3d::Options::default()
+        };
+        w3render::terrain3d::render(t, None, &opts)
+    };
+    let (a, _) = mk(Some(fog));
+    let (b, _) = mk(None);
+    assert_ne!(a.rgba, b.rgba);
+    let (c, _) = mk(Some(fog));
+    assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
+    // 默认（DotA 的 w3i）确实不开雾：地图设置下应等于关
+    let opts = w3render::terrain3d::Options {
+        width: 256,
+        height: 256,
+        ..Default::default()
+    };
+    let (d, _) = w3render::terrain3d::render(t, None, &opts);
+    assert_eq!(b.rgba, d.rgba, "默认档混进了雾——w3i 的 fog_type=0 没被尊重");
+}

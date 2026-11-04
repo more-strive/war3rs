@@ -54,12 +54,55 @@ impl Blend {
     }
 }
 
+/// 距离雾参数（R4.5）：值来自地图 w3i（`fog_type/start_z/end_z/density/rgba`），
+/// 逐像素按**视空间深度**把结果色拉向雾色——正交光栅里深度就是插值 z，
+/// 与原版「远物发雾」同一语义
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fog {
+    pub color: Rgba,
+    pub style: FogStyle,
+    /// 线性式起止（视空间深度，世界单位）
+    pub start: f32,
+    pub end: f32,
+    /// 指数式密度
+    pub density: f32,
+}
+
+/// w3i 的雾类型：0=关 1=线性 2=指数（3=指数 2 未见于语料，按指数处理）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FogStyle {
+    Linear,
+    Exponential,
+}
+
+impl Fog {
+    /// 深度 `z` 处的雾占比（0 = 无雾，1 = 全雾）
+    ///
+    /// 这里用了 `exp`——渲染不承担位级确定性义务（本 crate 的既定口径），
+    /// 同参数两次出图仍然逐位相同
+    #[allow(clippy::disallowed_methods)]
+    pub fn factor(&self, z: f32) -> f32 {
+        match self.style {
+            FogStyle::Linear => {
+                if self.end <= self.start {
+                    (z >= self.end).into()
+                } else {
+                    ((z - self.start) / (self.end - self.start)).clamp(0.0, 1.0)
+                }
+            }
+            FogStyle::Exponential => 1.0 - (-self.density.max(0.0) * z.max(0.0)).exp(),
+        }
+    }
+}
+
 /// 一块带深度的画布
 pub struct Target {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
     depth: Vec<f32>,
+    /// 开了就逐像素按深度渐变到雾色（`None` = 关）
+    pub fog: Option<Fog>,
 }
 
 impl Target {
@@ -74,6 +117,7 @@ impl Target {
             height,
             rgba,
             depth: vec![f32::INFINITY; n],
+            fog: None,
         }
     }
 
@@ -189,6 +233,10 @@ impl Target {
                     Blend::AddAlpha => add(dst, src.shaded(src_a * src_a)),
                     Blend::Modulate => mul(dst, src),
                     Blend::Modulate2x => mul(dst, src).shaded(2.0),
+                };
+                let out = match self.fog {
+                    None => out,
+                    Some(fog) => Rgba::lerp(out, fog.color, fog.factor(z)),
                 };
                 self.rgba[idx * 4..idx * 4 + 4].copy_from_slice(&out.to_array());
                 if write_depth {

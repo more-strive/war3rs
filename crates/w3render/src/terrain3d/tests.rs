@@ -414,3 +414,54 @@ fn shadow_layer_renders_and_toggles() {
     // 影心（贴图中心是全黑 alpha 252）压暗地面：中心像素比无影时暗
     let _ = sc;
 }
+
+/// R4.5 距离雾：同色地块在近/远深度的雾化程度单调、开关差分、同参数逐位同
+#[test]
+fn fog_fades_with_depth() {
+    use crate::model::Fog;
+    let t = flat(4, 4);
+    let fog = Fog {
+        color: crate::Rgba::rgb(200, 30, 30),
+        style: crate::model::FogStyle::Linear,
+        start: 0.0,
+        end: 2000.0,
+        density: 0.0,
+    };
+    // 俯视：整图同深度——雾量一致；斜视：远端比近端更红。
+    // 这里用斜视直接比较画面近端/远端像素的红色占比
+    let mk = |fog: Option<Fog>| {
+        let opts = Options {
+            width: 96,
+            height: 96,
+            yaw_deg: 35.0,
+            pitch_deg: 40.0,
+            fog,
+            ..Options::default()
+        };
+        render(&t, None, &opts)
+    };
+    let (a, _) = mk(Some(fog));
+    let (b, _) = mk(None);
+    assert_ne!(a.rgba, b.rgba, "雾开关图完全相同——雾没画上");
+    let (c, _) = mk(Some(fog));
+    assert_eq!(a.rgba, c.rgba, "同参数两次出图不同——非确定");
+
+    // 红通道统计：近端（画面下方）应比远端（上方）更接近无雾版本
+    let red = |img: &crate::Raster, y0: u32, y1: u32| {
+        let mut acc = 0u64;
+        for y in y0..y1 {
+            for x in 0..96 {
+                let i = ((y * 96 + x) * 4) as usize;
+                acc += img.rgba[i] as u64;
+            }
+        }
+        acc
+    };
+    let near = red(&a, 70, 90);
+    let far = red(&a, 6, 26);
+    // 雾色红 200：远端被拉向红得更多
+    assert!(
+        far > near,
+        "远端红通道 {far} 未多于近端 {near}——深度雾方向反了"
+    );
+}

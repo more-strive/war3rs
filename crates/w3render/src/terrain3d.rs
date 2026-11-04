@@ -86,6 +86,9 @@ pub struct Options {
     pub center: Option<[f32; 2]>,
     /// 地表类型过渡层（R4.3）：关掉回到按地块硬切（对照/排查用）
     pub overlays: bool,
+    /// 距离雾（R4.5）：值来自地图 w3i；`None` = 不雾。开了的话建议把
+    /// 背景也设成雾色（远景与空画布连成一片）
+    pub fog: Option<model::Fog>,
 }
 
 impl Default for Options {
@@ -99,6 +102,7 @@ impl Default for Options {
             scale: 0.0,
             center: None,
             overlays: true,
+            fog: None,
         }
     }
 }
@@ -266,6 +270,7 @@ pub fn render_scene(
     // 两趟：地面不透明（写深度）→ 水面混合（不写深度，靠地面写好的深度遮挡）。
     // 顺序不能反：水面读的是地面写下的深度，先画水就没有遮挡依据了
     let mut target = Target::new(opts.width, opts.height, opts.background);
+    target.fog = opts.fog;
     for batch in ground.values() {
         batch.draw(&mut target, &view, frame, Blend::Opaque, 1.0);
     }
