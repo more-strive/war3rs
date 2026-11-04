@@ -303,3 +303,28 @@ fn hero_attributes_corpus() {
     );
     assert_eq!(footman.primary_attr, None);
 }
+
+
+/// R3 前半（umdl）：模型路径经元数据行落到 UnitData 底表的 file 列。
+/// 语料锁：步兵与大法师的路径都是社区公知的引擎原路径
+#[test]
+fn unit_model_paths_resolve_via_umdl() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let footman = game.unit_model(b"hfoo").unwrap().expect("步兵有模型路径");
+    assert!(
+        footman.eq_ignore_ascii_case(r"units\human\footman\footman.mdx"),
+        "步兵模型路径不合预期：{footman}"
+    );
+    let archmage = game.unit_model(b"Hamg").unwrap().expect("大法师有模型路径");
+    assert!(
+        archmage.to_ascii_lowercase().contains("heroarchmage"),
+        "大法师模型路径不合预期：{archmage}"
+    );
+    // 空路径/缺席档：未知 rawcode 返回 None 而不是报错（调用方走降级）
+    assert!(game.unit_model(b"zzzz").unwrap().is_none());
+}

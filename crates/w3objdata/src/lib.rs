@@ -80,7 +80,10 @@ const SLK_PATHS: &[(&str, &str)] = &[
     ("AbilityBuffData", r"Units\AbilityBuffData.slk"),
     ("UnitData", r"Units\UnitData.slk"),
     ("UnitBalance", r"Units\UnitBalance.slk"),
+    // 文件名是小写 unit；元数据的 slk 列写 "UnitUI"——两个名都登记
+    // （Doodads/DoodadData 同款先例；umdl 首个消费方撞上的）
     ("unitUI", r"Units\unitUI.slk"),
+    ("UnitUI", r"Units\unitUI.slk"),
     ("UnitWeapons", r"Units\UnitWeapons.slk"),
     ("UnitAbilities", r"Units\UnitAbilities.slk"),
     ("ItemData", r"Units\ItemData.slk"),

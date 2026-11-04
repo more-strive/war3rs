@@ -400,6 +400,37 @@ fn parse_classes(s: &str) -> u32 {
 }
 
 impl GameData {
+    /// 模型路径（`umdl` 元数据行 → UnitData 底表 `file` 列）——R3 三缝之一
+    /// 在 objdata 侧的落点（ART3D §5）。
+    ///
+    /// 独立访问器而不进 [`UnitData`]：那是 `Copy` 的数值面（桥/sim 逐字段
+    /// 消费），加 String 字段会把 Copy 拆掉并波及全部下游；路径只有渲染与
+    /// 工具消费，不进战斗数值管线。返回归档相对路径（反斜杠）；空串/缺席
+    /// = `None`（调用方走图标精灵降级）。
+    ///
+    /// 余量记档：w3u 的模型覆盖（改 `umdl` 的自定义单位，DotA 换皮英雄）
+    /// 走 base 值，覆盖层待 R3 消费时接 `merge_table` 同款管线。
+    pub fn unit_model(&mut self, id: &[u8; 4]) -> Result<Option<String>> {
+        let Some(row) = self.meta(ObjKind::Units)?.rows.get(b"umdl").cloned() else {
+            return Ok(None);
+        };
+        let (_, value) = resolve_base(self, &row, *id, 0)?;
+        // UnitUI 的 file 列不带扩展名（`units\\human\\Footman\\Footman`）——
+        // 归档里是编译后的 .mdx；装饰物表同款口径（props.rs 的 resolve 先例）。
+        // 大小写保持数据原样：MPQ 查找大小写不敏感。
+        match value {
+            Some(FieldValue::Str(s)) if !s.trim().is_empty() => {
+                let mut p = s.trim().replace('/', "\\");
+                let lower = p.to_ascii_lowercase();
+                if !(lower.ends_with(".mdx") || lower.ends_with(".mdl")) {
+                    p.push_str(".mdx");
+                }
+                Ok(Some(p))
+            }
+            _ => Ok(None),
+        }
+    }
+
     /// 读取全部标准单位基值，并覆盖标准段与自定义段；无 w3u 的图照用基值。
     pub fn unit_catalog(&mut self, changes: Option<&ObjectTable>) -> Result<UnitCatalog> {
         if let Some(table) = changes {

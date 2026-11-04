@@ -326,6 +326,10 @@ pub enum MdxCmd {
         /// 归档内条目名（如 units\human\footman\footman.mdx）
         #[arg(long, requires = "game")]
         name: Option<String>,
+        /// 按单位 rawcode 渲染（如 hfoo/Hamg）——走对象数据的 umdl 模型路径，
+        /// R3 的数据半边
+        #[arg(long, requires = "game")]
+        unit: Option<String>,
         /// 输出 PNG 路径
         #[arg(short, long, default_value = "model.png")]
         out: PathBuf,
