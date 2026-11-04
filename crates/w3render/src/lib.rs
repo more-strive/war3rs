@@ -28,6 +28,7 @@
 pub mod camera;
 pub mod color;
 pub mod input;
+pub mod model;
 pub mod raster;
 pub mod scene;
 pub mod terrain;

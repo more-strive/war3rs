@@ -62,6 +62,11 @@ impl<'a> Reader<'a> {
         Ok(f32::from_bits(self.u32()?))
     }
 
+    /// 三个连续 f32（坐标/法线/包围盒的通用步长）
+    pub fn f32x3(&mut self) -> Result<[f32; 3]> {
+        Ok([self.f32()?, self.f32()?, self.f32()?])
+    }
+
     /// 四字符码（rawcode，如单位/物品 ID 'AHtc'）
     pub fn fourcc(&mut self) -> Result<[u8; 4]> {
         let b = self.take(4)?;

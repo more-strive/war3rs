@@ -1,0 +1,349 @@
+//! 模型渲染（轨道⑧ R1）：MDX 网格 + 材质层 → RGBA 位图。
+//!
+//! 与 `scene`/`raster` 的关系：那两条是**俯视 2D 表现**（底图 + 精灵块），
+//! 这里是**单个模型的正交静帧**（R1 的验收产物：一张 PNG 就能看出几何、UV、
+//! 材质层对不对）。R3 才把模型塞进 `Scene` 变成图元，两套路径并行存在，
+//! 谁也没动谁的像素断言。
+//!
+//! 边界（写清楚，免得后刀顺手越界）：
+//! - **不做骨骼动画**：顶点按存储坐标直接画（绑定姿势即原样），R2 才引入节点矩阵
+//! - **不做粒子和飘带**：R5
+//! - **不做投影阴影**：战3 的单位圆影是独立贴图，等有地面再说
+//!
+//! 光照是"能用就行"的 Lambert：战3 的真正观感来自每个材质的 ambient/diffuse
+//! 与两层混合，等 R2 拿到节点与材质动画再对齐（`docs/ART3D.md` §2.5 第 2 条）。
+
+mod tri;
+
+#[cfg(test)]
+mod tests;
+
+use w3assets::mdx::material::{flags, layer_flags};
+use w3assets::mdx::{FilterMode, Geoset, Mdx};
+
+use crate::{Raster, Rgba};
+
+pub use tri::{Blend, Target};
+
+/// 一张已解码的贴图（RGBA8，行主序）
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelTexture {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+impl ModelTexture {
+    pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Self {
+        Self {
+            width,
+            height,
+            rgba,
+        }
+    }
+
+    /// 双线性采样（uv 按 repeat 环绕：战3 的贴图就是平铺设计的）
+    pub fn sample(&self, u: f32, v: f32) -> Rgba {
+        if self.width == 0 || self.height == 0 {
+            return Rgba::rgb(255, 0, 255);
+        }
+        let w = self.width as f32;
+        let h = self.height as f32;
+        // 去整数部分再采样，避免大 uv 造成精度抖动
+        let fx = (u * w - 0.5).rem_euclid(w);
+        let fy = (v * h - 0.5).rem_euclid(h);
+        let x0 = fx.floor();
+        let y0 = fy.floor();
+        let tx = fx - x0;
+        let ty = fy - y0;
+        let x1 = (x0 as u32 + 1) % self.width;
+        let y1 = (y0 as u32 + 1) % self.height;
+        let x0 = x0 as u32 % self.width;
+        let y0 = y0 as u32 % self.height;
+
+        let at = |x: u32, y: u32| {
+            let i = ((y as usize * self.width as usize) + x as usize) * 4;
+            Rgba::rgba(
+                self.rgba[i],
+                self.rgba[i + 1],
+                self.rgba[i + 2],
+                self.rgba[i + 3],
+            )
+        };
+        let top = Rgba::lerp(at(x0, y0), at(x1, y0), tx);
+        let bottom = Rgba::lerp(at(x0, y1), at(x1, y1), tx);
+        Rgba::lerp(top, bottom, ty)
+    }
+}
+
+/// 出图参数
+#[derive(Debug, Clone)]
+pub struct Options {
+    pub width: u32,
+    pub height: u32,
+    pub background: Rgba,
+    /// 绕 Z 轴的观察方位角（0 = 从 +X 看向原点，即模型正面）
+    pub yaw_deg: f32,
+    /// 俯视角
+    pub pitch_deg: f32,
+    /// 是否按法线打光（关掉就是纯贴图原色，排查 UV 用）
+    pub shade: bool,
+    /// 全部双面（排查"面朝向反了"用）
+    pub double_sided: bool,
+    /// 只画指定下标的 geoset（排查用；None = 全画）
+    pub only_geoset: Option<usize>,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            width: 512,
+            height: 512,
+            background: Rgba::rgb(0x1a, 0x1d, 0x22),
+            yaw_deg: 35.0,
+            pitch_deg: 30.0,
+            shade: true,
+            double_sided: false,
+            only_geoset: None,
+        }
+    }
+}
+
+/// 渲染统计：给验收断言用（比"看着像"可测）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Stats {
+    pub geosets_drawn: usize,
+    pub triangles_drawn: usize,
+    pub layers_drawn: usize,
+    /// 完全没有贴图的层数（战斗中不该出现，除纯色特效）
+    pub layers_without_texture: usize,
+    /// 包围盒投影到屏幕后的像素范围（左上右下）
+    pub bounds: Option<(u32, u32, u32, u32)>,
+}
+
+/// 静态渲染：把所有 geoset 按材质层画进一张位图
+pub fn render_static(
+    mdx: &Mdx,
+    textures: &[Option<ModelTexture>],
+    opts: &Options,
+) -> (Raster, Stats) {
+    let mut stats = Stats::default();
+    let view = View::new(opts.yaw_deg, opts.pitch_deg);
+
+    // 1) 全部顶点投到视空间，同时求投影包围盒（取景用）
+    let mut vs: Vec<Vec<[f32; 3]>> = Vec::with_capacity(mdx.geosets.len());
+    let mut lo = [f32::INFINITY; 2];
+    let mut hi = [f32::NEG_INFINITY; 2];
+    for g in &mdx.geosets {
+        let mut pts = Vec::with_capacity(g.vertices.len());
+        for v in &g.vertices {
+            let p = view.project(*v);
+            lo[0] = lo[0].min(p[0]);
+            lo[1] = lo[1].min(p[1]);
+            hi[0] = hi[0].max(p[0]);
+            hi[1] = hi[1].max(p[1]);
+            pts.push(p);
+        }
+        vs.push(pts);
+    }
+    if lo[0] > hi[0] {
+        return (Raster::new(opts.width, opts.height, opts.background), stats);
+    }
+
+    // 2) 取景：等比缩放 + 居中，留 8% 边距
+    let span_x = (hi[0] - lo[0]).max(1e-3);
+    let span_y = (hi[1] - lo[1]).max(1e-3);
+    let scale = 0.92 * (opts.width as f32 / span_x).min(opts.height as f32 / span_y);
+    let cx = (lo[0] + hi[0]) * 0.5;
+    let cy = (lo[1] + hi[1]) * 0.5;
+    let ox = opts.width as f32 * 0.5 - cx * scale;
+    let oy = opts.height as f32 * 0.5 + cy * scale;
+
+    // 3) 两趟：先不透明（写深度），再混合（不写深度，靠已写入的深度遮挡）
+    let mut target = Target::new(opts.width, opts.height, opts.background);
+    for pass in [Pass::Opaque, Pass::Blended] {
+        for (gi, g) in mdx.geosets.iter().enumerate() {
+            if opts.only_geoset.is_some_and(|only| only != gi) {
+                continue;
+            }
+            let Some(mat) = mdx.materials.get(g.material_id as usize) else {
+                continue;
+            };
+            let vertices = &vs[gi];
+            for layer in &mat.layers {
+                let blend = blend_of(layer.filter_mode);
+                if !pass.matches(blend) {
+                    continue;
+                }
+                // 没有可解析贴图的层直接跳过。战3 里这类层通常是"队伍辉光"或
+                // 运行时注入的可替换贴图；画成白色会把整个模型糊掉（实测大法师）。
+                let Some(tex) = usize_of(layer.texture_id)
+                    .and_then(|i| textures.get(i))
+                    .and_then(|t| t.as_ref())
+                else {
+                    stats.layers_without_texture += 1;
+                    continue;
+                };
+                stats.layers_drawn += 1;
+                let two_sided = opts.double_sided
+                    || layer.shading_flags & layer_flags::TWO_SIDED != 0
+                    || mat.flags & flags::TWO_SIDED != 0;
+
+                let screen = screen_vertices(g, vertices, scale, ox, oy, opts.shade);
+                for tri_idx in g.faces.chunks_exact(3) {
+                    let a = tri_idx[0] as usize;
+                    let b = tri_idx[1] as usize;
+                    let c = tri_idx[2] as usize;
+                    if a >= screen.len() || b >= screen.len() || c >= screen.len() {
+                        continue;
+                    }
+                    target.triangle(
+                        [screen[a], screen[b], screen[c]],
+                        tex,
+                        blend,
+                        layer.alpha,
+                        two_sided,
+                    );
+                    stats.triangles_drawn += 1;
+                }
+            }
+            if pass == Pass::Opaque && !g.faces.is_empty() {
+                stats.geosets_drawn += 1;
+            }
+        }
+    }
+
+    // 4) 统计模型在画面里的实际占位（验收断言"包围盒在框内"）
+    stats.bounds = Some((
+        (lo[0] * scale + ox).max(0.0) as u32,
+        (oy - hi[1] * scale).max(0.0) as u32,
+        (hi[0] * scale + ox).min(opts.width as f32) as u32,
+        (oy - lo[1] * scale).min(opts.height as f32) as u32,
+    ));
+
+    let raster = Raster {
+        width: target.width,
+        height: target.height,
+        rgba: target.rgba,
+    };
+    (raster, stats)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pass {
+    Opaque,
+    Blended,
+}
+
+impl Pass {
+    fn matches(self, blend: Blend) -> bool {
+        match self {
+            Self::Opaque => matches!(blend, Blend::Opaque | Blend::Modulate | Blend::Modulate2x),
+            Self::Blended => matches!(blend, Blend::Alpha | Blend::Add | Blend::AddAlpha),
+        }
+    }
+}
+
+fn blend_of(mode: FilterMode) -> Blend {
+    match mode {
+        FilterMode::None | FilterMode::Transparent => Blend::Opaque,
+        FilterMode::Blend => Blend::Alpha,
+        FilterMode::Additive => Blend::Add,
+        FilterMode::AddAlpha => Blend::AddAlpha,
+        FilterMode::Modulate => Blend::Modulate,
+        FilterMode::Modulate2x => Blend::Modulate2x,
+        FilterMode::Other(_) => Blend::Opaque,
+    }
+}
+
+fn usize_of(i: i32) -> Option<usize> {
+    (i >= 0).then_some(i as usize)
+}
+
+/// 一个顶点在屏幕上的落点 + 采样坐标 + 光照
+fn screen_vertices(
+    g: &Geoset,
+    view_pts: &[[f32; 3]],
+    scale: f32,
+    ox: f32,
+    oy: f32,
+    shade: bool,
+) -> Vec<tri::Vertex> {
+    const LIGHT: [f32; 3] = [-0.42, -0.55, 0.72];
+    let mut out = Vec::with_capacity(view_pts.len());
+    for (i, p) in view_pts.iter().enumerate() {
+        let uv = g.uvs.get(i).copied().unwrap_or([0.0, 0.0]);
+        let k = if shade {
+            match g.normals.get(i) {
+                // 半兰伯特：背面不至于全黑（战3 的背光面也是能看清的）
+                Some(n) => {
+                    let d = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
+                    0.55 + 0.45 * ((d + 1.0) * 0.5).clamp(0.0, 1.0)
+                }
+                None => 1.0,
+            }
+        } else {
+            1.0
+        };
+        out.push(tri::Vertex {
+            x: p[0] * scale + ox,
+            y: oy - p[1] * scale,
+            z: p[2],
+            u: uv[0],
+            v: uv[1],
+            shade: k,
+        });
+    }
+    out
+}
+
+/// 观察矩阵：绕 Z 转方位角、向上抬起俯视角
+struct View {
+    right: [f32; 3],
+    up: [f32; 3],
+    fwd: [f32; 3],
+}
+
+impl View {
+    /// 这里用了 `cos/sin`，是本 crate 唯一被 clippy 点名的地方，**故意放行**：
+    /// 确定性纪律（ARCHITECTURE §5.5 / clippy.toml）管的是**模拟**——同输入必须
+    /// 逐位同输出。渲染不承担这个义务（ARCHITECTURE §2：渲染允许"更好看"，
+    /// 只要信息分发受控），相机方向差一个 ulp 只会让 PNG 差一个像素，
+    /// 不会让录像分叉。真正需要确定性的是 `w3sim`，那边的禁令一条没动。
+    #[allow(clippy::disallowed_methods)]
+    fn new(yaw_deg: f32, pitch_deg: f32) -> Self {
+        let yaw = yaw_deg.to_radians();
+        let pitch = pitch_deg.to_radians();
+        // fwd: 从眼睛指向模型
+        let fwd = normalize([
+            -yaw.cos() * pitch.cos(),
+            yaw.sin() * pitch.cos(),
+            -pitch.sin(),
+        ]);
+        let right = normalize(cross(fwd, [0.0, 0.0, 1.0]));
+        let up = cross(right, fwd);
+        Self { right, up, fwd }
+    }
+
+    /// 返回 (sx, sy, depth)：sx/sy 是未缩放的视空间坐标
+    fn project(&self, p: [f32; 3]) -> [f32; 3] {
+        [dot(p, self.right), dot(p, self.up), dot(p, self.fwd)]
+    }
+}
+
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+
+fn normalize(v: [f32; 3]) -> [f32; 3] {
+    let len = dot(v, v).sqrt().max(1e-6);
+    [v[0] / len, v[1] / len, v[2] / len]
+}

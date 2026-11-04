@@ -13,6 +13,7 @@ use w3assets::mdx::Mdx;
 use w3mpq::Archive;
 
 use crate::art::open_cascade;
+use crate::png::write_png;
 
 pub(crate) fn info(
     file: Option<&Path>,
@@ -208,6 +209,56 @@ fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {
             println!("    {tag:<18} {path}");
         }
     }
+
+    if !mdx.materials.is_empty() {
+        println!("  材质：{} 个", mdx.materials.len());
+        for (i, m) in mdx.materials.iter().enumerate().take(8) {
+            let layers: Vec<String> = m
+                .layers
+                .iter()
+                .map(|l| {
+                    let tex = if l.texture_id < 0 {
+                        "无贴图".to_string()
+                    } else {
+                        format!("#{}", l.texture_id)
+                    };
+                    let alpha = if (l.alpha - 1.0).abs() < f32::EPSILON {
+                        String::new()
+                    } else {
+                        format!(" α{:.2}", l.alpha)
+                    };
+                    format!("{tex} {}{alpha}", l.filter_mode.label())
+                })
+                .collect();
+            println!("    [{i}] 层 {}  {}", m.layers.len(), layers.join(" + "));
+        }
+    }
+
+    if !mdx.geosets.is_empty() {
+        let verts: usize = mdx.geosets.iter().map(|g| g.vertices.len()).sum();
+        let tris: usize = mdx.geosets.iter().map(|g| g.triangle_count()).sum();
+        println!(
+            "  网格：{} 个，共 {verts} 顶点 / {tris} 三角形",
+            mdx.geosets.len()
+        );
+        for (i, g) in mdx.geosets.iter().enumerate() {
+            let (lo, hi) = g.bounds().unwrap_or(([0.0; 3], [0.0; 3]));
+            println!(
+                "    [{i}] 材质 #{}  {} 顶点 / {} 面 / uv {} / 矩阵组 {}  包围盒 ({:.0},{:.0},{:.0})..({:.0},{:.0},{:.0})",
+                g.material_id,
+                g.vertices.len(),
+                g.triangle_count(),
+                g.uvs.len(),
+                g.matrix_groups.len(),
+                lo[0],
+                lo[1],
+                lo[2],
+                hi[0],
+                hi[1],
+                hi[2]
+            );
+        }
+    }
 }
 
 /// MPQ 条目名一律用反斜杠；容忍用户传正斜杠
@@ -231,4 +282,117 @@ fn top_names(counts: &BTreeMap<String, usize>, n: usize) -> String {
         .map(|(k, c)| format!("{k}×{c}"))
         .collect::<Vec<_>>()
         .join("  ")
+}
+
+/// R1 静帧渲染：贴图从 MPQ 级联解出来，几何交给 [`w3render::model`] 画。
+///
+/// 可替换贴图（replaceable ID）在这里落成真文件——1 号是队伍色，
+/// 路径按 `ReplaceableTextures\TeamColor\TeamColorXX.blp` 约定拼。
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn render(
+    file: Option<&Path>,
+    game: Option<&Path>,
+    name: Option<&str>,
+    out: &Path,
+    size: u32,
+    yaw: f32,
+    pitch: f32,
+    team: u8,
+    shade: bool,
+    double_sided: bool,
+    only_geoset: Option<usize>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let (label, bytes) = match (file, game, name) {
+        (Some(f), _, _) => (f.display().to_string(), std::fs::read(f)?),
+        (None, Some(g), Some(n)) => {
+            let arcs = open_cascade(g)?;
+            let entry = normalize(n);
+            let data = read_from_cascade(&arcs, &entry)
+                .ok_or_else(|| format!("{} 里找不到条目 {entry}", g.display()))?;
+            (format!("{}::{entry}", g.display()), data)
+        }
+        _ => {
+            return Err("用法：mdx render <file.mdx>，或 --game <目录> --name <归档内条目>".into())
+        }
+    };
+
+    let mdx = Mdx::parse(&bytes).map_err(|e| format!("{label}: {e}"))?;
+    let arcs = match game {
+        Some(g) => Some(open_cascade(g)?),
+        None => None,
+    };
+
+    let mut textures = Vec::with_capacity(mdx.textures.len());
+    let mut missing: Vec<String> = Vec::new();
+    for t in &mdx.textures {
+        // 可替换贴图：1 = 队伍色，2 = 队伍辉光（辉光在 Textures\\ 而不是
+        // ReplaceableTextures\\，实测 1.27 的归档布局如此）
+        let path = match t.replaceable_id {
+            1 => Some(format!(
+                "ReplaceableTextures\\TeamColor\\TeamColor{team:02}.blp"
+            )),
+            2 => Some(format!("Textures\\TeamGlow{team:02}.blp")),
+            _ if t.path.is_empty() => None,
+            _ => Some(t.path.clone()),
+        };
+        let img = match (&arcs, path) {
+            (Some(arcs), Some(p)) => match read_from_cascade(arcs, &normalize(&p)) {
+                Some(raw) => match w3formats::blp::Blp::parse(&raw).and_then(|b| b.decode(0)) {
+                    Ok(tex) => Some(w3render::model::ModelTexture::new(
+                        tex.width, tex.height, tex.rgba,
+                    )),
+                    Err(e) => {
+                        missing.push(format!("{p}: 解码失败 {e}"));
+                        None
+                    }
+                },
+                None => {
+                    missing.push(format!("{p}: 归档里没有"));
+                    None
+                }
+            },
+            _ => None,
+        };
+        textures.push(img);
+    }
+
+    let opts = w3render::model::Options {
+        width: size,
+        height: size,
+        yaw_deg: yaw,
+        pitch_deg: pitch,
+        shade,
+        double_sided,
+        only_geoset,
+        ..Default::default()
+    };
+    let (img, stats) = w3render::model::render_static(&mdx, &textures, &opts);
+    write_png(out, img.width, img.height, &img.rgba)?;
+
+    println!("{label}");
+    println!(
+        "  {}×{}  →  {}（网格 {}，三角形 {}，层 {}）",
+        img.width,
+        img.height,
+        out.display(),
+        stats.geosets_drawn,
+        stats.triangles_drawn,
+        stats.layers_drawn
+    );
+    if let Some((x0, y0, x1, y1)) = stats.bounds {
+        println!("  屏幕包围盒 ({x0},{y0})..({x1},{y1})");
+    }
+    if stats.layers_without_texture > 0 {
+        println!(
+            "  ⚠ {} 层没有贴图（按白色画）",
+            stats.layers_without_texture
+        );
+    }
+    if !missing.is_empty() {
+        println!("  ⚠ 贴图缺失 {} 张：", missing.len());
+        for m in missing.iter().take(5) {
+            println!("    {m}");
+        }
+    }
+    Ok(())
 }

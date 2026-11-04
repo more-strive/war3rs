@@ -9,19 +9,23 @@
 //! 才是 800/900/1000/1100。此前按"头里带版本"实现时，200 个真模型里 198 个
 //! 解析失败（把 `VERS` 读成 1397900630），是语料把假设打掉的典型案例。
 //!
-//! 本模块在 R0 只做**目录级走读**与定长记录：SEQS（动画序列）、TEXS（贴图表）、
-//! GLBS（全局序列时长）、PIVT（轴心点数）。geoset、材质层、骨骼关键帧、
-//! 粒子/飘带归 R1/R2（见 `docs/ART3D.md` §4）。
+//! 本模块在 R0 做**目录级走读**与定长记录：SEQS（动画序列）、TEXS（贴图表）、
+//! GLBS（全局序列时长）、PIVT（轴心点数）；R1 接上 GEOS（网格）与 MTLS（材质层）。
+//! 骨骼关键帧、粒子/飘带归 R2（见 `docs/ART3D.md` §4）。
 //!
 //! 容错口径（实测自真语料）：个别导出器在 `MDLX` 前塞 4 字节垃圾，引擎自己也
 //! 容错，这里只容忍这一种前置偏移；chunk 目录走完后剩余的不足 8 字节尾巴
 //! **记档不判死**（`trailing`），因为它不影响任何已解出的结构。
 
 pub mod chunks;
+pub mod geoset;
+pub mod material;
 pub mod sequences;
 pub mod textures;
 
 pub use chunks::{Chunk, Tag};
+pub use geoset::Geoset;
+pub use material::{FilterMode, Layer, Material};
 pub use sequences::Sequence;
 pub use textures::Texture;
 
@@ -49,6 +53,10 @@ pub struct Mdx {
     pub global_sequences: Vec<u32>,
     /// PIVT：轴心点数（R1 求骨骼矩阵要用）
     pub pivot_count: usize,
+    /// GEOS：网格（R1：静态出图；矩阵组归 R2 蒙皮）
+    pub geosets: Vec<Geoset>,
+    /// MTLS：材质与材质层
+    pub materials: Vec<Material>,
     /// chunk 目录走完后剩下的字节数（正常 0；非 0 只记档）
     pub trailing: usize,
 }
@@ -66,6 +74,8 @@ impl Mdx {
         let mut textures = Vec::new();
         let mut global_sequences = Vec::new();
         let mut pivot_count = 0;
+        let mut geos_payload = None;
+        let mut mtls_payload = None;
 
         while r.remaining() >= CHUNK_HEAD_LEN {
             let tag = Tag(r.fourcc()?);
@@ -86,6 +96,9 @@ impl Mdx {
                 b"TEXS" => textures = textures::parse(payload)?,
                 b"GLBS" => global_sequences = globals(payload)?,
                 b"PIVT" => pivot_count = pivots(payload)?,
+                // 这两块的解要等 VERS 定稿（版本决定载荷细节），先留指针
+                b"GEOS" => geos_payload = Some(payload),
+                b"MTLS" => mtls_payload = Some(payload),
                 // 其余 chunk 只进目录：R1/R2 按需接管
                 _ => {}
             }
@@ -100,6 +113,14 @@ impl Mdx {
             textures,
             global_sequences,
             pivot_count,
+            geosets: match geos_payload {
+                Some(p) => geoset::parse(p)?,
+                None => Vec::new(),
+            },
+            materials: match mtls_payload {
+                Some(p) => material::parse(p)?,
+                None => Vec::new(),
+            },
             trailing: r.remaining(),
         })
     }

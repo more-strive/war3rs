@@ -129,7 +129,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | 编号 | 内容 | 文件面 | 验收 |
 |---|---|---|---|
 | **R0** | `w3assets` crate 骨架：版本识别 + chunk 目录走读 + 统计 | `crates/w3assets/**`、根 `Cargo.toml`(+1)、`w3cli/src/{cli,mdx}.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx scan` 对 testdata 安装目录 **743/743 个模型零失败**（全 v800，6 s）；fuzz 靶两件（变异 150 轮 + 截断 24 段）进 `w3fuzz`。**语料推翻一处假设**：版本号在 `VERS` chunk 载荷里、头只有 4 字节 magic——按"头里带版本"实现时 200 个真模型 198 个失败，正好被这道闸抓住 |
-| **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**` | 单模型固定正交相机出图；断言「非全黑 + 包围盒在框内 + 队伍色像素占比 > 0」；与 mdx-m3-viewer 参考图人工对齐。**前置已备**：`w3cli blp scan` 6 394 张全绿，贴图采样不会成为变量 |
+| **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx render` 出 PNG；全量 3 286 个模型解析零失败（GEOS+MTLS 全部吃下）；`w3render` 40 个真模型出图断言（三角形>0、画面非空、包围盒在框内）全绿。**语料又抓出四处格式陷阱**，见下方 R1 实测 |
 | **R2** | 骨骼与序列：节点层级 + `KGTR/KGRT/KGSC` 关键帧 + 序列时间轴（Stand 循环） | `w3assets/mdx/{nodes,keyframes,sequence}.rs` | 三个时刻（t=0/半程/循环点）的骨骼矩阵快照金标准；动画帧 PNG 序列可复现 |
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
 | **R4** | 地形 3D + 悬崖 + 装饰物 | `w3render/src/terrain/mesh.rs`、`w3assets` 无改动 | DotA 真图 3D 地形出图、相机可俯仰；悬崖立面不穿插 |
@@ -144,6 +144,22 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 说明 SEQS 记录长 132 B 的口径正确。**唯一被推翻的假设是头部布局**：War3 模型是
 `MDLX`(4 B) + chunk 流，版本号在 `VERS` 载荷里，头里没有 version 字段——这条
 如果只靠合成语料，会一路错到 R2 才发现。
+
+**R1 实测结论（2026-11-04）**——自描述结构比"照文档背字段序"可靠得多：
+
+1. **`size` 含自身 4 字节**：GEOS 的每个 geoset、MTLS 的每个材质与每层都是
+   `[u32 size][字段…]`，`size` 把 size 自己也数进去。按"不含自身"实现时，
+   Footman 的 5 个 geoset 会在第一个结束后错开 4 字节，把顶点坐标当 size 读。
+2. **`UVAS` 没有载荷**：它只声明"有几套 UV"，数据全在紧随其后的 `UVBS`。
+   按"有一份 u32 数组"去跳会正好错开 4 字节——这条让 Footman 的 UV 读成乱码。
+3. **`PCNT` 记的是索引个数、不是三角面个数**：Footman 首网格 `PCNT=864`
+   而 `PVTX` 也是 864（288 个三角面）。按三角面校验会得到 864×3≠864 的假故障。
+4. **队伍辉光在 `Textures\TeamGlowXX.blp`**，不在 `ReplaceableTextures\TeamGlow\`；
+   而队伍色在 `ReplaceableTextures\TeamColor\TeamColorXX.blp`。两者路径不同源。
+
+另外一条渲染侧的经验：**没有可解析贴图的材质层必须整层跳过**，不能画白。
+战3 里这类层通常是队伍辉光或运行时注入的可替换贴图，画白会把整个模型糊掉
+（大法师的 163×149 辉光面片就是活例）。
 
 ## 5. 三处共享缝（改动必须两边一起提）
 

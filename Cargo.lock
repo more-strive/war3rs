@@ -4311,6 +4311,7 @@ name = "w3render"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "w3assets",
  "w3formats",
  "w3map",
  "w3mpq",

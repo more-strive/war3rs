@@ -302,6 +302,41 @@ pub enum MdxCmd {
         #[arg(long, default_value_t = 0)]
         limit: usize,
     },
+    /// 静帧渲染：按绑定姿势把模型画成一张 PNG（R1 验收工具，无需 GPU）
+    Render {
+        /// 磁盘上的 .mdx 文件；与 --game/--name 二选一
+        file: Option<PathBuf>,
+        /// 游戏安装目录（贴图从 MPQ 级联里取；给 --file 时也要它才带贴图）
+        #[arg(long)]
+        game: Option<PathBuf>,
+        /// 归档内条目名（如 units\human\footman\footman.mdx）
+        #[arg(long, requires = "game")]
+        name: Option<String>,
+        /// 输出 PNG 路径
+        #[arg(short, long, default_value = "model.png")]
+        out: PathBuf,
+        /// 画布边长（像素）
+        #[arg(long, default_value_t = 512)]
+        size: u32,
+        /// 观察方位角，单位度（0 = 从模型正面看）
+        #[arg(long, default_value_t = 35.0)]
+        yaw: f32,
+        /// 俯视角，单位度
+        #[arg(long, default_value_t = 30.0)]
+        pitch: f32,
+        /// 队伍色序号（0..=23），用于 ReplaceableTextures\TeamColor
+        #[arg(long, default_value_t = 0)]
+        team: u8,
+        /// 关闭光照（只出贴图原色，排查 UV）
+        #[arg(long)]
+        no_shade: bool,
+        /// 全部双面（排查面朝向反了）
+        #[arg(long)]
+        double_sided: bool,
+        /// 只画某个 geoset（排查用）
+        #[arg(long)]
+        only_geoset: Option<usize>,
+    },
 }
 
 #[derive(Subcommand)]

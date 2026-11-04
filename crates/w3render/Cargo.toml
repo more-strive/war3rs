@@ -18,6 +18,9 @@ window = ["dep:bevy"]
 [dependencies]
 w3proto = { path = "../w3proto" }
 w3formats = { path = "../w3formats" }
+# 模型几何/材质的结构体定义在 w3assets（纯字节解析）；渲染层只消费它的结果。
+# 这个方向不能反过来：w3assets 不许知道"渲染"这件事，否则解析层就被绑死了。
+w3assets = { path = "../w3assets" }
 
 # 只开真正用到的特性：2D sprite 管线 + 窗口。
 # 不拉 3D/PBR/音频/动画/gltf —— 那些每个都要编译几分钟，且与玩法无关。
