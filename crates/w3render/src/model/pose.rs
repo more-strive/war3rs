@@ -1,4 +1,4 @@
-//! 骨骼姿势与蒙皮（R2）：节点层级 → 世界矩阵 → 顶点变形。
+//! 骨骼姿势与蒙皮（R2/R2.6）：节点层级 → 世界矩阵 → 顶点变形。
 //!
 //! 三步，每一步都有个容易踩的点：
 //!
@@ -10,10 +10,23 @@
 //!    顶点被**每根骨骼都变换一次再取平均**。没有权重、没有 4 骨上限，
 //!    这也是为什么它不需要 skin 索引缓冲。
 //!
-//! 确定性：这里只用 `sqrt`（四元数归一化），不碰 sin/cos，也不做任何顺序
+//! R2.6 补上节点 `flags` 的两类语义，实现都搬到了 [`flags`] 子模块：
+//! **不继承**（`0x1` 平移 / `0x2` 旋转 / `0x4` 缩放）决定父矩阵的哪几部分传下来，
+//! **billboard**（`0x8` + 三个 `lock` 位）把面片的朝向换成相机朝向。
+//! 后者是整个姿势层唯一"依赖视图"的地方——所以相机是 `Option`，不传就是绑定姿势。
+//!
+//! 确定性：这里只用 `sqrt`（归一化），不碰 sin/cos，也不做任何顺序
 //! 不确定的求和——同一份模型 + 同一个帧号，逐位同输出。
 
+use w3assets::mdx::node::flags as node_flags;
 use w3assets::mdx::{Geoset, Mdx};
+
+mod flags;
+
+// 旗标语义全在 `flags` 子模块；这里只管"父矩阵 × 本节点局部矩阵"的拼装
+use flags::{
+    facing_of, lock_axis, locked, mul3, spherical, strip_inherited, strip_rotation, FALLBACK_FACING,
+};
 
 /// 4×4 行主序矩阵
 pub type Mat4 = [[f32; 4]; 4];
@@ -25,6 +38,15 @@ pub const IDENTITY: Mat4 = [
     [0.0, 0.0, 1.0, 0.0],
     [0.0, 0.0, 0.0, 1.0],
 ];
+
+/// 相机在**模型空间**的三根轴（billboard 用：面片要转向镜头）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Camera {
+    pub right: [f32; 3],
+    pub up: [f32; 3],
+    /// 从眼睛指向模型
+    pub fwd: [f32; 3],
+}
 
 /// `a · b`（先应用 b 再应用 a）
 pub fn mul(a: &Mat4, b: &Mat4) -> Mat4 {
@@ -88,18 +110,46 @@ fn transform_dir(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pose {
     pub world: Vec<Mat4>,
+    /// 这一帧真正被转向镜头的 billboard 节点数
+    pub billboarded: usize,
 }
 
 impl Pose {
-    /// 采样 `frame`（毫秒，模型全局时间轴）处的姿势
+    /// 采样 `frame`（毫秒，模型全局时间轴）处的姿势，**不含** billboard
     pub fn sample(mdx: &Mdx, frame: f32) -> Self {
+        Self::sample_with(mdx, frame, None)
+    }
+
+    /// 同上，但把相机喂进来——`Some` 时 billboard 面片会转向镜头
+    pub fn sample_with(mdx: &Mdx, frame: f32, camera: Option<Camera>) -> Self {
         let n = mdx.nodes.len();
         let mut world = vec![IDENTITY; n];
         let mut done = vec![false; n];
+        // 朝向只在真要用的时候算（要扫几何，别让不用 billboard 的路径白付钱）
+        let facing: Option<Vec<Option<[f32; 3]>>> = camera.map(|_| {
+            mdx.nodes
+                .iter()
+                .enumerate()
+                .map(|(i, node)| {
+                    (node.flags & node_flags::BILLBOARD_MASK != 0).then(|| facing_of(mdx, i))
+                })
+                .collect()
+        });
+        let mut billboarded = 0usize;
         for i in 0..n {
-            resolve(mdx, i, frame, &mut world, &mut done, 0);
+            resolve(
+                mdx,
+                i,
+                frame,
+                camera.as_ref(),
+                facing.as_deref(),
+                &mut world,
+                &mut done,
+                0,
+                &mut billboarded,
+            );
         }
-        Self { world }
+        Self { world, billboarded }
     }
 
     pub fn matrix(&self, i: usize) -> Option<&Mat4> {
@@ -111,36 +161,82 @@ impl Pose {
 ///
 /// `depth` 是防环护栏：损坏文件里父子互相指（或自指）不该把栈打穿，
 /// 超过 64 层就当根节点处理——比 abort 好，也比静默 NaN 好。
-fn resolve(mdx: &Mdx, i: usize, frame: f32, world: &mut [Mat4], done: &mut [bool], depth: usize) {
+#[allow(clippy::too_many_arguments)]
+fn resolve(
+    mdx: &Mdx,
+    i: usize,
+    frame: f32,
+    camera: Option<&Camera>,
+    facing: Option<&[Option<[f32; 3]>]>,
+    world: &mut [Mat4],
+    done: &mut [bool],
+    depth: usize,
+    billboarded: &mut usize,
+) {
     if done[i] {
         return;
     }
     let node = &mdx.nodes[i];
+    let mut base = IDENTITY;
     if depth < 64 {
         if let Some(p) = node.parent(mdx.nodes.len()) {
             if p != i && !done[p] {
-                resolve(mdx, p, frame, world, done, depth + 1);
+                resolve(
+                    mdx,
+                    p,
+                    frame,
+                    camera,
+                    facing,
+                    world,
+                    done,
+                    depth + 1,
+                    billboarded,
+                );
             }
             if p != i && done[p] {
-                world[i] = world[p];
+                base = world[p];
             }
         }
     }
+
+    // billboard 的朝向由相机决定，祖先的旋转因此必须整个剪掉——不然挂点一转头，
+    // 面片就跟着甩，转了个寂寞。
+    let billboard = camera.filter(|_| node.flags & node_flags::BILLBOARD_MASK != 0);
+    if billboard.is_some() {
+        base = strip_rotation(&base);
+    }
+    base = strip_inherited(&base, node.flags);
 
     let trans = node.translation.eval(frame).unwrap_or([0.0, 0.0, 0.0]);
     let rot = node.rotation.eval(frame).unwrap_or([0.0, 0.0, 0.0, 1.0]);
     let scl = node.scaling.eval(frame).unwrap_or([1.0, 1.0, 1.0]);
     let pivot = mdx.pivots.get(i).copied().unwrap_or([0.0, 0.0, 0.0]);
 
+    let rot_mat = match billboard {
+        Some(cam) => {
+            let f = facing
+                .and_then(|t| t.get(i).copied().flatten())
+                .unwrap_or(FALLBACK_FACING);
+            // 相机在模型空间里"朝我"的方向
+            let target = mul3(cam.fwd, -1.0);
+            *billboarded += 1;
+            match lock_axis(node.flags).and_then(|a| locked(f, target, a)) {
+                Some(m) => m,
+                None => spherical(f, target, cam.up),
+            }
+        }
+        None => rotate(rot),
+    };
+
     // T(pivot) · T(trans) · R · S · T(-pivot)
     let local = mul(
         &mul(
             &mul(&translate(pivot), &translate(trans)),
-            &mul(&rotate(rot), &scale(scl)),
+            &mul(&rot_mat, &scale(scl)),
         ),
         &translate([-pivot[0], -pivot[1], -pivot[2]]),
     );
-    world[i] = mul(&world[i], &local);
+    world[i] = mul(&base, &local);
     done[i] = true;
 }
 
@@ -217,90 +313,4 @@ pub fn skin(g: &Geoset, pose: &Pose) -> Skinned {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use w3assets::mdx::{Mdx, Node, NodeKind};
-
-    fn node(name: &str, parent: i32, tracks: bool) -> Node {
-        let mut n = Node {
-            kind: NodeKind::Bone,
-            name: name.into(),
-            object_id: 0,
-            parent_id: parent,
-            flags: 0,
-            translation: Default::default(),
-            rotation: Default::default(),
-            scaling: Default::default(),
-            geoset_id: -1,
-            geoset_animation_id: -1,
-        };
-        if tracks {
-            n.translation.keys.push(w3assets::mdx::node::Key {
-                frame: 0,
-                value: [0.0, 0.0, 28.0],
-                in_tan: [0.0; 3],
-                out_tan: [0.0; 3],
-            });
-        }
-        n
-    }
-
-    fn model(nodes: Vec<Node>, pivots: Vec<[f32; 3]>) -> Mdx {
-        Mdx {
-            version: 800,
-            header_offset: 0,
-            chunks: Vec::new(),
-            sequences: Vec::new(),
-            textures: Vec::new(),
-            global_sequences: Vec::new(),
-            pivots,
-            nodes,
-            geosets: Vec::new(),
-            geoset_anims: Vec::new(),
-            materials: Vec::new(),
-            trailing: 0,
-        }
-    }
-
-    #[test]
-    fn child_inherits_parent_translation() {
-        let m = model(
-            vec![node("root", -1, true), node("child", 0, false)],
-            vec![[0.0; 3], [0.0; 3]],
-        );
-        let pose = Pose::sample(&m, 0.0);
-        // 根平移 28 → 子节点的世界原点应落在这里
-        let p = transform_point(&pose.world[1], [0.0, 0.0, 0.0]);
-        assert!((p[2] - 28.0).abs() < 1e-4, "子节点未继承父平移: {p:?}");
-    }
-
-    #[test]
-    fn pivot_offsets_rotation() {
-        // 只有一根骨骼，绕 pivot (0,0,10) 转 180°，顶点 (1,0,10) 应到 (-1,0,10)
-        let mut n = node("bone", -1, false);
-        n.rotation.keys.push(w3assets::mdx::node::Key {
-            frame: 0,
-            // 绕 Z 轴 180°：(0,0,sin90,cos90)
-            value: [0.0, 0.0, 1.0, 0.0],
-            in_tan: [0.0; 4],
-            out_tan: [0.0; 4],
-        });
-        let m = model(vec![n], vec![[0.0, 0.0, 10.0]]);
-        let pose = Pose::sample(&m, 0.0);
-        let p = transform_point(&pose.world[0], [1.0, 0.0, 10.0]);
-        assert!((p[0] + 1.0).abs() < 1e-4, "绕轴心旋转错: {p:?}");
-        assert!((p[2] - 10.0).abs() < 1e-4, "轴心高度被改了: {p:?}");
-    }
-
-    #[test]
-    fn parent_index_may_follow_child() {
-        // 父下标比子大：文件里的顺序不保证拓扑序，递归必须能兜住
-        let m = model(
-            vec![node("child", 1, false), node("root", -1, true)],
-            vec![[0.0; 3], [0.0; 3]],
-        );
-        let pose = Pose::sample(&m, 0.0);
-        let p = transform_point(&pose.world[0], [0.0, 0.0, 0.0]);
-        assert!((p[2] - 28.0).abs() < 1e-4, "逆序父子未生效: {p:?}");
-    }
-}
+mod tests;

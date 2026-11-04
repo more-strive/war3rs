@@ -215,6 +215,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 no_shade,
                 double_sided,
                 only_geoset,
+                no_billboard,
                 sequence,
                 time,
             } => mdx::render(
@@ -229,6 +230,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 !no_shade,
                 double_sided,
                 only_geoset,
+                !no_billboard,
                 sequence.as_deref(),
                 time,
             ),

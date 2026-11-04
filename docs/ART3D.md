@@ -132,6 +132,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx render` 出 PNG；全量 3 286 个模型解析零失败（GEOS+MTLS 全部吃下）；`w3render` 40 个真模型出图断言（三角形>0、画面非空、包围盒在框内）全绿。**语料又抓出四处格式陷阱**，见下方 R1 实测 |
 | **R2** | 骨骼与序列：节点层级 + `KGTR/KGRT/KGSC` 关键帧 + 序列时间轴（Stand 循环） | `w3assets/src/mdx/node.rs`、`w3render/src/model/pose.rs`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx render --sequence <名> --time <0..1>` 出动画帧；全量 **3 286/3 286** 模型含骨骼解析零失败（15 s）；`w3render` 真语料断言「骨骼位移在模型尺度内 + 同帧两次采样逐位相同」。**语料抓出两条致命口径**，见下方 R2 实测 |
 | **R2.5** | 模型内可见性动画：`GEOA`（整块透明度/染色）+ 材质层 `KMTF`/`KMTA` + 节点旗标位序校对 | `w3assets/mdx/{geoset_anim,track}.rs`、`w3assets/mdx/material.rs`、`w3render/src/model/**`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：血渍贴花/死亡换装只在对应序列出现；全量 **3 286/3 286** 仍零失败（带 GEOA 1 425 个、带层动画 643 个）；真语料断言「沿序列扫一遍，可见块数出现过两种取值」 |
+| **R2.6** | 节点 `flags` 生效：`DontInherit{Translation,Rotation,Scaling}`（父矩阵按分量裁剪）+ `Billboarded` / `LockX/Y/Z`（面片转向相机，朝向轴由"只属于这根骨骼"的几何反推） | `w3render/src/model/pose.rs`、`w3render/src/model.rs`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：真语料 196 个 billboard 卡片在 8 个方位角下的投影面积稳定度 **0.000 → 1.000**（关掉/打开），194 个变好、0 个变差；`mdx render --no-billboard` 可对照 |
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
 | **R4** | 地形 3D + 悬崖 + 装饰物 | `w3render/src/terrain/mesh.rs`、`w3assets` 无改动 | DotA 真图 3D 地形出图、相机可俯仰；悬崖立面不穿插 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon}.rs`、`w3render/src/model/fx.rs` | 攻击命中特效由服务器事件触发（不是客户端自播） |
@@ -206,6 +207,28 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    （不继承缩放）只有个位数——之前写反了。`0x8 = Billboarded` 的铁证是名字：
    带这一位的节点在特效模型里清一色 `Plane04` / `Box02`。`0x100` 在 77% 的节点上
    置位、名字上分辨不出共性，语义未知，**原样保留且不参与任何逻辑**。
+
+**R2.6 实测结论（2026-11-04）**——旗标是"语义"而非"结构"，只能靠行为验：
+
+1. **billboard 的朝向轴不能猜，要从几何反推**。2 349 个带 `0x8` 的骨骼里，2 315 个
+   能抓到"只属于它自己"的几何（`matrix_groups` 里只有它一个的下标组）；这些几何的
+   面积加权法线是 `+X` 的占 2 142 个（模型正面），但仍有 `-X` 84 / 斜向 51 / `+Z` 16 /
+   `+Y` 12 的尾巴——写死一个轴会让这批面片转到"另一个方向朝镜头"，照样看不见。
+   证据是投影面积稳定度（八个方位角里最小/最大）：真实测 196 个四顶点面片
+   **0.000 → 1.000**，说明面片真的每一帧都正对镜头。
+2. **不能拿整块网格的平均法线当朝向**：一根 billboard 骨骼常常也出现在全身网格的
+   矩阵组里（Shandris 的 `Box02` 就在 444 顶点的身体网格里），按整块平均会把身体
+   转去朝镜头。只认单骨组是这条的护栏。
+3. **billboard 必须剪掉祖先的旋转**：面片常挂在会转的骨（头、手）下面，不剪的话
+   "挂点一转、面片跟着甩"，等于没做。做法与 `DontInheritRotation` 共用同一个
+   "只留缩放的父矩阵"函数。
+4. **`DontInherit` 是分量裁剪，不是"父矩阵换成单位阵"**：父节点放大 3 倍时子节点
+   还得跟着变大，只有旋转该被丢掉。`strip_rotation` / `strip_scaling` 分别取三列
+   模长、三列归一化。
+5. **不做 `CameraAnchored`（`0x80`）**：语料里只有 19 个（含 `0x88`），语义是"跟随
+   相机平移"，正交静帧里没有对应概念，记档不做。`0x100` 仍未知且不参与逻辑。
+6. **绑定姿势（无 `--sequence`）不转向**：那条路径原本就不跑骨骼（直接用 `VRTX`），
+   保住 R1 的像素断言比"预览好看"重要。要对照就加 `--sequence`。
 
 ## 5. 三处共享缝（改动必须两边一起提）
 

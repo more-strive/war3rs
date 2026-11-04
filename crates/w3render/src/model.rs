@@ -28,7 +28,7 @@ use w3assets::mdx::{FilterMode, Geoset, Mdx};
 
 use crate::{Raster, Rgba};
 
-pub use pose::{skin, Mat4, Pose, Skinned};
+pub use pose::{skin, Camera, Mat4, Pose, Skinned};
 pub use tri::{Blend, Target};
 
 /// 一张已解码的贴图（RGBA8，行主序）
@@ -100,6 +100,8 @@ pub struct Options {
     pub only_geoset: Option<usize>,
     /// 骨骼动画时刻（模型时间，毫秒）；None = 绑定姿势
     pub frame: Option<f32>,
+    /// 让 billboard 面片转向镜头（关掉是排查/对照用）
+    pub billboard: bool,
 }
 
 impl Default for Options {
@@ -114,6 +116,7 @@ impl Default for Options {
             double_sided: false,
             only_geoset: None,
             frame: None,
+            billboard: true,
         }
     }
 }
@@ -128,6 +131,8 @@ pub struct Stats {
     pub layers_without_texture: usize,
     /// 被网格动画（GEOA）整块隐掉的 geoset 数
     pub geosets_hidden: usize,
+    /// 转向镜头的 billboard 节点数（0 = 这个模型没有面片，或没开）
+    pub billboarded_nodes: usize,
     /// 包围盒投影到屏幕后的像素范围（左上右下）
     pub bounds: Option<(u32, u32, u32, u32)>,
 }
@@ -143,7 +148,16 @@ pub fn render_static(
     let frame = opts.frame;
 
     // 0) 有帧号就先算姿势与蒙皮顶点；没有就是绑定姿势（R1 的路径原样保留）
-    let pose = frame.map(|f| Pose::sample(mdx, f));
+    //    billboard 要相机朝向，所以把视图的三根轴喂进姿势层
+    let camera = opts.billboard.then_some(Camera {
+        right: view.right,
+        up: view.up,
+        fwd: view.fwd,
+    });
+    let pose = frame.map(|f| Pose::sample_with(mdx, f, camera));
+    if let Some(p) = &pose {
+        stats.billboarded_nodes = p.billboarded;
+    }
     let skinned: Vec<Option<Skinned>> = mdx
         .geosets
         .iter()

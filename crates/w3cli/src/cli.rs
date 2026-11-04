@@ -343,6 +343,9 @@ pub enum MdxCmd {
         /// 只画某个 geoset（排查用）
         #[arg(long)]
         only_geoset: Option<usize>,
+        /// 关掉 billboard（面片不再转向镜头，排查"朝向"用）
+        #[arg(long)]
+        no_billboard: bool,
         /// 播放哪个动画序列（如 Stand / Walk / Attack；不给就是绑定姿势）
         #[arg(long)]
         sequence: Option<String>,

@@ -241,3 +241,141 @@ fn poses_stay_within_model_scale() {
     }
     assert!(checked >= SAMPLE / 3, "样本过少：{checked}");
 }
+
+/// `Billboard`（`0x8`）必须在真模型上让面片转向镜头。
+///
+/// 战3 的特效面片（火焰、烟、法术光）都是**一块四边形**：不转向的话，相机
+/// 转到侧面就只剩一条线——画面上"东西没了"，但不是丢几何，是朝向错了。
+/// 判据用**投影面积随方位角的稳定度**（八个方位角里最小面积 / 最大面积）：
+/// 正对镜头时是 1，侧看趋近 0；乘不乘取景缩放都不影响这个比值。
+///
+/// 只统计"4 顶点单四边形 + 只绑这一根骨骼"的样本：环、墙、交叉面片这类
+/// 几何即使转了，包围盒面积也不该稳定，作为判据会误报。
+#[test]
+fn billboard_cards_face_the_camera() {
+    let Ok(arc) = Archive::open(Path::new(GAME).join("war3.mpq")) else {
+        eprintln!("跳过：无安装目录语料");
+        return;
+    };
+    let mut names: Vec<String> = arc
+        .file_names()
+        .into_iter()
+        .filter(|n| n.to_ascii_lowercase().ends_with(".mdx"))
+        .collect();
+    names.sort();
+
+    // 80 个样本足够看出"整类行为"；按步长跨过整份文件表，避免样本全落在
+    // 排在最前的 `Abilities\`（导弹/法术）而漏掉单位与装饰物
+    const MAX_SAMPLES: usize = 80;
+    let step = (names.len() / 1200).max(1);
+    let mut rows: Vec<(String, f32, f32)> = Vec::new();
+    for name in names.iter().step_by(step) {
+        let Ok(bytes) = arc.read(name) else { continue };
+        let Ok(mdx) = Mdx::parse(&bytes) else {
+            continue;
+        };
+        for (ni, node) in mdx.nodes.iter().enumerate() {
+            if node.flags & w3assets::mdx::node::flags::BILLBOARDED == 0 {
+                continue;
+            }
+            for (gi, g) in mdx.geosets.iter().enumerate() {
+                if g.vertices.len() != 4 || g.faces.len() != 6 || !bound_to_one_bone(g, ni) {
+                    continue;
+                }
+                let off = card_stability(&mdx, g, false);
+                let on = card_stability(&mdx, g, true);
+                rows.push((format!("{name} g{gi} n{ni}"), off, on));
+            }
+        }
+    }
+    // 命中多于配额时等距抽稀，而不是"取前 80 个"——文件表是按名字排的，
+    // 取前面会清一色是 `Abilities\` 里的导弹
+    let stride = rows.len().div_ceil(MAX_SAMPLES).max(1);
+    let rows: Vec<(String, f32, f32)> = rows.into_iter().step_by(stride).collect();
+
+    assert!(rows.len() >= 40, "样本过少：{}", rows.len());
+    let median = |ix: usize| {
+        let mut v: Vec<f32> = rows
+            .iter()
+            .map(|r| if ix == 1 { r.1 } else { r.2 })
+            .collect();
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        v[v.len() / 2]
+    };
+    let (off, on) = (median(1), median(2));
+    let worse = rows.iter().filter(|r| r.2 + 0.05 < r.1).count();
+
+    assert!(
+        off < 0.3,
+        "关掉 billboard 时面片的中位稳定度是 {off:.2}（应接近 0，说明样本确实是平躺的面片）"
+    );
+    assert!(
+        on > 0.9,
+        "打开 billboard 后中位稳定度只有 {on:.2}——面片没真正转向镜头"
+    );
+    assert!(
+        worse == 0,
+        "{worse} 个面片开了 billboard 反而更不稳定：{:?}",
+        rows.iter()
+            .filter(|r| r.2 + 0.05 < r.1)
+            .take(3)
+            .collect::<Vec<_>>()
+    );
+}
+
+/// 网格里有没有"只绑这一根骨骼"的矩阵组
+fn bound_to_one_bone(g: &w3assets::mdx::Geoset, node_ix: usize) -> bool {
+    let mut at = 0usize;
+    for &cnt in &g.matrix_groups {
+        if let Some(ixs) = g.matrix_indices.get(at..at + cnt as usize) {
+            if ixs.len() == 1 && ixs[0] as usize == node_ix {
+                return true;
+            }
+        }
+        at += cnt as usize;
+    }
+    false
+}
+
+/// 与 `w3render::model` 的视图同一套约定（yaw 绕 Z，pitch 抬起）
+// 测试脚手架用 cos/sin 造方位角；确定性禁令管的是模拟（ARCHITECTURE §5.5），不管这里
+#[allow(clippy::disallowed_methods)]
+fn view_camera(yaw_deg: f32) -> w3render::model::Camera {
+    let yaw = yaw_deg.to_radians();
+    let fwd = [-yaw.cos(), yaw.sin(), 0.0];
+    let right = [yaw.sin(), yaw.cos(), 0.0];
+    w3render::model::Camera {
+        right,
+        up: [0.0, 0.0, 1.0],
+        fwd,
+    }
+}
+
+/// 一块面片在八个方位角下的投影面积稳定度（最小 / 最大）
+fn card_stability(mdx: &Mdx, g: &w3assets::mdx::Geoset, billboard: bool) -> f32 {
+    let mut lo = f32::INFINITY;
+    let mut hi: f32 = 0.0;
+    for yaw in [0.0f32, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0] {
+        let cam = view_camera(yaw);
+        let pose = w3render::model::Pose::sample_with(mdx, 0.0, billboard.then_some(cam));
+        let sk = w3render::model::skin(g, &pose);
+        let mut a = [f32::INFINITY; 2];
+        let mut b = [f32::NEG_INFINITY; 2];
+        for p in &sk.positions {
+            let sx = p[0] * cam.right[0] + p[1] * cam.right[1] + p[2] * cam.right[2];
+            let sy = p[0] * cam.up[0] + p[1] * cam.up[1] + p[2] * cam.up[2];
+            a[0] = a[0].min(sx);
+            a[1] = a[1].min(sy);
+            b[0] = b[0].max(sx);
+            b[1] = b[1].max(sy);
+        }
+        let area = (b[0] - a[0]).max(0.0) * (b[1] - a[1]).max(0.0);
+        lo = lo.min(area);
+        hi = hi.max(area);
+    }
+    if hi <= 1e-9 {
+        1.0
+    } else {
+        lo / hi
+    }
+}

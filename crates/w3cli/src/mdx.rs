@@ -407,6 +407,7 @@ pub(crate) fn render(
     shade: bool,
     double_sided: bool,
     only_geoset: Option<usize>,
+    billboard: bool,
     sequence: Option<&str>,
     time: f32,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -523,6 +524,7 @@ pub(crate) fn render(
         double_sided,
         only_geoset,
         frame,
+        billboard,
         ..Default::default()
     };
     let (img, stats) = w3render::model::render_static(&mdx, &textures, &opts);
@@ -543,6 +545,9 @@ pub(crate) fn render(
     }
     if stats.geosets_hidden > 0 {
         println!("  网格动画隐去 {} 块", stats.geosets_hidden);
+    }
+    if stats.billboarded_nodes > 0 {
+        println!("  billboard 节点 {} 个（面片已转向镜头）", stats.billboarded_nodes);
     }
     if stats.layers_without_texture > 0 {
         println!(
