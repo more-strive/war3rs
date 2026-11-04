@@ -1,0 +1,329 @@
+//! 宿主域测试：出生状态先于 region 回调 / 分类位经目录进 VM /
+//! Issue* 经 sim 域分派 / 施法管线 e2e（法力同步 + 五相位）。
+
+use crate::backend::tests::{backend_fixture, backend_with_unit, data};
+use crate::ScriptedGame;
+use w3jassvm::Interp;
+use w3objdata::{UnitCatalog, UnitData};
+use w3sim::{Arena, World};
+
+#[test]
+fn vm_birth_states_are_initialized_before_region_enter_callbacks() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native CreateUnitAtLoc takes player p, integer t, location l, real f returns unit
+native Location takes real x, real y returns location
+native ConvertUnitState takes integer i returns unitstate
+native GetUnitState takes unit u, unitstate s returns real
+native CreateRegion takes nothing returns region
+native Rect takes real a, real b, real c, real d returns rect
+native RegionAddRect takes region r, rect q returns nothing
+native CreateTrigger takes nothing returns trigger
+native TriggerRegisterEnterRegion takes trigger t, region r, boolexpr f returns event
+native TriggerAddAction takes trigger t, code f returns triggeraction
+native GetTriggerUnit takes nothing returns unit
+globals
+unitstate life = ConvertUnitState(0)
+unitstate maxlife = ConvertUnitState(1)
+unitstate mana = ConvertUnitState(2)
+unitstate maxmana = ConvertUnitState(3)
+real on_enter = 0.0
+real hp = 0.0
+real mp = 0.0
+real maxmp = 0.0
+unit u = null
+endglobals
+function enter takes nothing returns nothing
+    set on_enter = GetUnitState(GetTriggerUnit(), life)
+endfunction
+function main takes nothing returns nothing
+    local region r = CreateRegion()
+    local trigger t = CreateTrigger()
+    call RegionAddRect(r, Rect(0.0, 0.0, 500.0, 500.0))
+    call TriggerRegisterEnterRegion(t, r, null)
+    call TriggerAddAction(t, function enter)
+    set u = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+    set hp = GetUnitState(u, maxlife)
+    set u = CreateUnitAtLoc(Player(5), 'hfoo', Location(160.0, 128.0), 0.0)
+    set mp = GetUnitState(u, mana)
+    set maxmp = GetUnitState(u, maxmana)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let backend = backend_fixture();
+    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    game.call("main").unwrap();
+    for (name, expected) in [
+        ("on_enter", 420.0),
+        ("hp", 420.0),
+        ("mp", 80.0),
+        ("maxmp", 100.0),
+    ] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Real(expected)),
+            "{name}"
+        );
+    }
+    assert_eq!(game.vm().sim_bridged_units(), 2);
+}
+
+/// 分类位经真目录管线进 VM：UnitData 分类字段 → UnitInitialState →
+/// IsUnitType 谓词（自造 rawcode 无目录走默认对象语义 = 全 false）
+#[test]
+fn catalog_classification_reaches_is_unit_type_predicates() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertUnitType takes integer i returns unittype
+native IsUnitType takes unit u, unittype t returns boolean
+globals
+unittype hero = ConvertUnitType(0)
+unittype structure = ConvertUnitType(2)
+unittype mechanical = ConvertUnitType(15)
+boolean mage_is_hero = false
+boolean tower_is_structure = false
+boolean tower_is_mech = false
+boolean custom_is_hero = true
+endglobals
+function main takes nothing returns nothing
+    set mage_is_hero = IsUnitType(CreateUnit(Player(0), 'Hamg', 0.0, 0.0, 0.0), hero)
+    set tower_is_structure = IsUnitType(CreateUnit(Player(1), 'hhou', 1.0, 0.0, 0.0), structure)
+    set tower_is_mech = IsUnitType(CreateUnit(Player(1), 'hhou', 1.0, 1.0, 0.0), mechanical)
+    set custom_is_hero = IsUnitType(CreateUnit(Player(0), 'e00E', 2.0, 0.0, 0.0), hero)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"Hamg",
+        UnitData {
+            is_hero: true,
+            moves_ground: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(
+        *b"hhou",
+        UnitData {
+            is_building: true,
+            classes: w3objdata::CLASS_MECHANICAL,
+            ..data()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    for (name, expected) in [
+        ("mage_is_hero", true),
+        ("tower_is_structure", true),
+        ("tower_is_mech", true),
+        ("custom_is_hero", false),
+    ] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Bool(expected)),
+            "{name}"
+        );
+    }
+}
+
+/// 命令族 2.3（脚本 → native）：Issue* 四变体经 sim 域分派的布尔语义——
+/// 句柄映射、指令串路由（attack/smart/move/stop）、未识指令与 null 目标
+/// 如实 false
+#[test]
+fn issue_natives_dispatch_through_sim_domain() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native IssueTargetOrder takes unit u, string order, widget target returns boolean
+native IssuePointOrder takes unit u, string order, real x, real y returns boolean
+native IssuePointOrderLoc takes unit u, string order, location l returns boolean
+native IssueImmediateOrder takes unit u, string order returns boolean
+native Location takes real x, real y returns location
+globals
+    unit a = null
+    unit b = null
+    boolean r_attack = true
+    boolean r_point = true
+    boolean r_loc = true
+    boolean r_stop = true
+    boolean r_patrol = true
+    boolean r_null = true
+    boolean r_smart = true
+endglobals
+function main takes nothing returns nothing
+    set a = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+    set b = CreateUnit(Player(5), 'hfoo', 160.0, 128.0, 0.0)
+    set r_attack = IssueTargetOrder(a, "attack", b)
+    set r_smart = IssueTargetOrder(a, "smart", b)
+    set r_point = IssuePointOrder(a, "attack", 400.0, 128.0)
+    set r_loc = IssuePointOrderLoc(a, "move", Location(300.0, 128.0))
+    set r_stop = IssueImmediateOrder(a, "stop")
+    set r_patrol = IssuePointOrder(a, "patrol", 400.0, 128.0)
+    set r_null = IssueTargetOrder(a, "attack", null)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let backend = backend_fixture();
+    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    game.call("main").unwrap();
+    for (name, expected) in [
+        ("r_attack", true),
+        ("r_smart", true),
+        ("r_point", true),
+        ("r_loc", true),
+        ("r_stop", true),
+        ("r_patrol", false),
+        ("r_null", false),
+    ] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Bool(expected)),
+            "{name}"
+        );
+    }
+    // 末指令为 stop → 世界侧全清（r_null 在 stop 后且失败，不改状态）
+    assert_eq!(game.vm().sim_bridged_units(), 2);
+}
+
+/// 3.3 施法管线 e2e：宿主驱动 → 世界五闸/施法拍 → 相位回灌 VM 触发器
+/// （玩家单位级 Effect 274 读全上下文 + 单位级 Channel 289/Endcast 293
+/// 计数）+ 法力世界侧同步（GetUnitState 在 handler 内读扣费后值）
+#[test]
+fn spell_pipeline_fires_phases_and_syncs_mana() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+native CreateTrigger takes nothing returns trigger
+native ConvertPlayerUnitEvent takes integer i returns playerevent
+native ConvertUnitEvent takes integer i returns unitevent
+native ConvertUnitState takes integer i returns unitstate
+native TriggerRegisterPlayerUnitEvent takes trigger t, player p, playerevent e, boolexpr f returns event
+native TriggerRegisterUnitEvent takes trigger t, unit u, unitevent e returns event
+native TriggerAddAction takes trigger t, code f returns triggeraction
+native GetSpellAbilityId takes nothing returns integer
+native GetSpellTargetUnit takes nothing returns unit
+native GetSpellTargetX takes nothing returns real
+native GetUnitState takes unit u, unitstate s returns real
+native GetHandleId takes handle h returns integer
+globals
+integer g_ability = 0
+integer g_target = 0
+real g_x = 0.0
+real g_mana = -1.0
+integer g_channel = 0
+integer g_effect = 0
+integer g_endcast = 0
+unit u
+unit v
+trigger t
+trigger tc
+trigger te
+endglobals
+function effect_action takes nothing returns nothing
+    set g_ability = GetSpellAbilityId()
+    set g_target = GetHandleId(GetSpellTargetUnit())
+    set g_x = GetSpellTargetX()
+    set g_mana = GetUnitState(GetTriggerUnit(), ConvertUnitState(2))
+    set g_effect = g_effect + 1
+endfunction
+function channel_action takes nothing returns nothing
+    set g_channel = g_channel + 1
+endfunction
+function endcast_action takes nothing returns nothing
+    set g_endcast = g_endcast + 1
+endfunction
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 180.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A000')
+    set t = CreateTrigger()
+    call TriggerRegisterPlayerUnitEvent(t, Player(0), ConvertPlayerUnitEvent(274), null)
+    call TriggerAddAction(t, function effect_action)
+    set tc = CreateTrigger()
+    call TriggerRegisterUnitEvent(tc, u, ConvertUnitEvent(289))
+    call TriggerAddAction(tc, function channel_action)
+    set te = CreateTrigger()
+    call TriggerRegisterUnitEvent(te, u, ConvertUnitEvent(293))
+    call TriggerAddAction(te, function endcast_action)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut backend = backend_with_unit(b"H000", data());
+    // 世界侧画像：即时/耗蓝 30/冷却 10 拍/射程 200（v 在 52 距离内）
+    backend.world.register_spell_profile(
+        i32::from_be_bytes(*b"A000"),
+        1,
+        w3sim::SpellProfile {
+            cast_point: 0,
+            mana_cost: 30.0,
+            cooldown: 10,
+            range: 200.0,
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(vm, backend.world, None, backend.units);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    // 未学技能 → false
+    assert!(!game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(vh), None));
+    // 已学 + 过五闸 → true；一泵内五相位齐发（即时施法）
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A000"), Some(vh), None));
+    game.step().unwrap();
+    game.step().unwrap();
+    let int = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        g => panic!("{n} 应为整数：{g:?}"),
+    };
+    let real = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Real(v)) => *v,
+        g => panic!("{n} 应为实数：{g:?}"),
+    };
+    assert_eq!(
+        int("g_ability"),
+        i32::from_be_bytes(*b"A000"),
+        "GetSpellAbilityId"
+    );
+    assert_eq!(int("g_target"), vh.0 as i32, "GetSpellTargetUnit 句柄");
+    assert_eq!(real("g_x"), 180.0, "GetSpellTargetX = 目标位置");
+    // 夹具 initial_mana=80：扣 30 后 handler 读到 50（世界真值同步）
+    assert_eq!(real("g_mana"), 50.0, "handler 内法力 = 扣费后世界值");
+    assert_eq!(int("g_channel"), 1);
+    assert_eq!(int("g_effect"), 1);
+    assert_eq!(int("g_endcast"), 1);
+    // 冷却闸：同技能立即再施 → false
+    assert!(!game.cast_ability(uh, i32::from_be_bytes(*b"A000"), Some(vh), None));
+}

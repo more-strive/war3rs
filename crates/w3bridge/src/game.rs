@@ -1,0 +1,223 @@
+//! 宿主域：[`ScriptedGame`] 的组装面与泵（impl 分域文件——施法面在
+//! [`crate::spell`]，本文件是其余全部）。
+
+use w3formats::w3e::Terrain;
+use w3jassvm::Interp;
+use w3objdata::UnitCatalog;
+use w3sim::World;
+
+use crate::backend::{xp::DEFAULT_XP_RANGE, WorldBackend};
+use crate::{ScriptedGame, TICK_SECONDS};
+
+impl<'a> ScriptedGame<'a> {
+    /// 组装：VM（已 load/init_globals，config/main 由调用方决定）+ 世界。
+    /// 世界内容全部由脚本驱动——用 [`World::empty`] 造空场
+    pub fn new(vm: Interp<'a>, world: World) -> Self {
+        Self::with_unit_data(vm, world, None, UnitCatalog::default())
+    }
+
+    /// [`new`] + 挂真图地形：GetTerrainType/GetTerrainVariance/IsPointBlighted
+    /// 自此答 w3e 真值（世界仍由脚本驱动；arena 与 w3e 各管各的坐标面）
+    pub fn with_terrain(vm: Interp<'a>, world: World, terrain: Terrain) -> Self {
+        Self::with_unit_data(vm, world, Some(terrain), UnitCatalog::default())
+    }
+
+    /// 挂寻格网格（2.5 收官件）：IsTerrainPathable/SetTerrainPathable 的
+    /// WALKABILITY 真值自此走 wpm 口径（CANT_WALK/BORDER 均不可走）+
+    /// 写侧覆盖层。None 缺席 = 不设障（trait 默认语义）
+    pub fn with_pathing(mut self, grid: crate::PathGrid) -> Self {
+        let wire = w3jassvm::PathGridWire {
+            width: grid.width,
+            height: grid.height,
+            cells: grid.cells,
+            left: grid.left,
+            bottom: grid.bottom,
+        };
+        self.vm.with_sim_backend(|b| b.set_pathing_grid(wire));
+        self
+    }
+
+    /// 挂 item 名册（3.4 ItemData 消费面）：从 w3objdata ItemCatalog 拷贝成
+    /// VM 侧名册（构建图隔离——桥做数值搬运，classify 分类位同款先例）。
+    /// GetItemName/Level/Type 与 IsItem(Powerup|Sellable)/IsItemId 族自此
+    /// 答真值；ItemClass → ITEM_TYPE_* 码按 1.27 生效版 common.j 实证序映射
+    pub fn with_item_catalog(mut self, catalog: &w3objdata::ItemCatalog) -> Self {
+        let entries = catalog.items.iter().map(|(id, d)| {
+            let item_type = match d.class {
+                w3objdata::ItemClass::Permanent => 0,
+                w3objdata::ItemClass::Charged => 1,
+                w3objdata::ItemClass::PowerUp => 2,
+                w3objdata::ItemClass::Artifact => 3,
+                w3objdata::ItemClass::Purchasable => 4,
+                w3objdata::ItemClass::Campaign => 5,
+                w3objdata::ItemClass::Miscellaneous => 6,
+            };
+            (
+                u32::from_be_bytes(*id) as i32,
+                w3jassvm::ItemInfo {
+                    name: d.name.clone(),
+                    level: d.level,
+                    item_type,
+                    powerup: d.powerup,
+                    sellable: d.sellable,
+                    pawnable: d.pawnable,
+                    ability_ids: d
+                        .ability_ids
+                        .iter()
+                        .map(|a| u32::from_be_bytes(*a) as i32)
+                        .collect(),
+                },
+            )
+        });
+        self.vm.set_item_catalog(entries);
+        self
+    }
+
+    /// 同时挂载已合并单位数值与可选地形；应在执行 config/main 前调用。
+    /// 未在目录内的 rawcode 继续按无数值的 Script 占位，不伪造父本。
+    pub fn with_unit_data(
+        vm: Interp<'a>,
+        world: World,
+        terrain: Option<Terrain>,
+        units: UnitCatalog,
+    ) -> Self {
+        let mut vm = vm;
+        vm.set_sim_backend(Box::new(WorldBackend {
+            world,
+            terrain,
+            terrain_edits: std::collections::HashMap::new(),
+            blight_edits: std::collections::HashMap::new(),
+            terrain_edits_made: 0,
+            pathing: None,
+            pathable_edits: std::collections::HashMap::new(),
+            units,
+            spawns: std::collections::HashMap::new(),
+            info: std::collections::HashMap::new(),
+            xp_range: DEFAULT_XP_RANGE,
+            spawned_total: 0,
+            combat_events: 0,
+        }));
+        Self {
+            vm,
+            deaths_synced: 0,
+        }
+    }
+
+    /// 推一个引擎 tick：脚本时钟先行、世界随后、**世界死亡回灌第三拍**
+    /// （顺序见 crate 文档——3.5 起死亡同步进规范泵序：世界击杀的 victim
+    /// 在同 tick 内翻死 VM 单位并点火死亡触发器）。脚本回调内的执行错误
+    /// 原样上抛（同 advance_clock 契约）
+    pub fn step(&mut self) -> Result<(), w3jassvm::ExecError> {
+        self.vm.advance_clock(TICK_SECONDS)?;
+        let deaths = self
+            .vm
+            .with_sim_backend(|b| b.advance_with_deaths())
+            .unwrap_or_default();
+        if !deaths.is_empty() {
+            self.deaths_synced += deaths.len() as u64;
+            self.vm.sync_world_deaths(deaths)?;
+        }
+        // 第四拍（3.3）：世界施法相位回灌——法力同步先行（handler 读到的
+        // GetUnitState(MANA) 已是扣费后值），再按序五相位点火。顺序与
+        // 死亡同步同理：世界先走完，脚本在同泵内看到结果
+        let spells = self
+            .vm
+            .with_sim_backend(|b| b.spell_events())
+            .unwrap_or_default();
+        if !spells.is_empty() {
+            crate::spell::dispatch(&mut self.vm, spells)?;
+        }
+        Ok(())
+    }
+
+    /// 观测：累计世界死亡同步数（世界击杀 → VM 翻死的次数）——
+    /// 兵线真实阵亡/死亡事件点火的 e2e 信号
+    pub fn deaths_synced_total(&self) -> u64 {
+        self.deaths_synced
+    }
+
+    /// 观测透传：世界累计交战事件数（Damage/Died）——coverage/e2e 的
+    /// 兵线接触信号
+    pub fn combat_events_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.combat_events_total())
+            .unwrap_or(0)
+    }
+
+    /// 观测透传：离出生点超 4 格（128 单位）的单位数——兵线开拔信号
+    pub fn units_displaced_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.units_displaced_total())
+            .unwrap_or(0)
+    }
+
+    /// 观测透传：累计单位出生数（不随移除清位）——「造了又移除」的
+    /// dummy 周期（真图倒计时中期计时器）在 bridged 计数上不可见，
+    /// 出生流量是唯一诚实信号
+    /// 写侧地形态累计格数（2.5 恢复链 e2e 观测面）
+    pub fn terrain_edits_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.terrain_edits_total())
+            .unwrap_or(0)
+    }
+
+    pub fn units_spawned_total(&mut self) -> u64 {
+        self.vm
+            .with_sim_backend(|b| b.units_spawned_total())
+            .unwrap_or(0)
+    }
+
+    /// 执行脚本入口（config/main）——backend 在位，期间的 CreateUnit
+    /// 同步落世界。main 应在 step 泵开始前调完
+    pub fn call(&mut self, name: &str) -> Result<w3jassvm::Value, w3jassvm::ExecError> {
+        self.vm.call(name)
+    }
+
+    /// 设置规范视点槽（ADR-0009 的桥侧透传，第二十八刀留言缝）：此后
+    /// GetLocalPlayer 答该槽玩家——真图宿主同步门（==WO）与 gamecache
+    /// Sync 链路自此点火。DotA 泵建议槽 1（WO）。应在 config/main 前调
+    pub fn set_local_player(&mut self, slot: usize) {
+        self.vm.set_local_player(slot);
+    }
+
+    /// 槽位/控制器真值注入（2.6）：会话开局布局——DotA 12 人局 =
+    /// 0..=11 Playing/User、12..=15 Empty/None。应与 misc/local_player
+    /// 同期（config 前）调；未注入走独立 VM 默认
+    pub fn set_player_slot_state(&mut self, slot: usize, state: w3jassvm::SlotState) {
+        self.vm.set_player_slot_state(slot, state);
+    }
+
+    pub fn set_player_control(&mut self, slot: usize, control: w3jassvm::PlayerControl) {
+        self.vm.set_player_control(slot, control);
+    }
+
+    /// 挂 gameplay constants（`war3mapMisc.txt` → [`w3objdata::MiscData`]，
+    /// 3.5）：NeedHeroXP 换 VM 英雄门槛表、HeroExpRange 覆盖引擎分摊圈。
+    /// 应在 config/main 前调；缺席键不动默认（门槛 = 标准对战表、
+    /// 圈 = melee 1200）
+    pub fn apply_misc(&mut self, misc: &w3objdata::MiscData) {
+        if let Some(need) = &misc.hero_xp_needed {
+            self.vm.set_hero_xp_thresholds(need);
+        }
+        if let Some(range) = misc.hero_xp_range {
+            self.vm.with_sim_backend(|b| b.set_hero_xp_range(range));
+        }
+    }
+
+    /// 玩家聊天注入（模式选择的入口）：按注册序点燃该玩家命中的 chat
+    /// 触发器（chat 域第十七刀的点火面）。slot = 玩家槽位 0..=15。
+    /// 真图 WO（聊天注册者）实证解析为 Player(1)，但宿主不必预判——
+    /// 对全部槽位逐一点火即桩免疫（只有注册者的触发器命中）
+    pub fn chat(&mut self, slot: u8, msg: &str) -> Result<(), w3jassvm::ExecError> {
+        self.vm
+            .fire_player_chat(w3jassvm::Handle(w3jassvm::PLAYER_BASE + slot as u32), msg)
+    }
+
+    /// VM 只读访问（统计/桥接观测：`sim_bridged_units`、`global` 等）
+    pub fn vm(&self) -> &Interp<'a> {
+        &self.vm
+    }
+}
+
+#[cfg(test)]
+mod tests;

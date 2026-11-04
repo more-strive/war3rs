@@ -1,0 +1,451 @@
+//! 世界后端域：[`WorldBackend`]——[`SimBackend`] 的 w3sim 适配器
+//! （World 由它持有；VM 经 trait 回调落世界）。
+//!
+//! trait impl 整块在此（单块约束：一 type 一 trait 一 impl 块）；
+//! XP 授予域在 [`xp`]，出生信息/观测记账是本域字段、随方法走。
+
+use w3formats::w3e::Terrain;
+use w3jassvm::{
+    AbilityProfileWire, HeroSeed, SimBackend, UnitClassification, UnitInitialState, WorldDeath,
+    WorldSpell,
+};
+use w3objdata::UnitCatalog;
+use w3sim::{AttackProfile, Order, World};
+
+use crate::definition::definition;
+use crate::{PROJECTILE_SPEED_PER_TICK, TICK_SECONDS};
+
+pub(crate) mod xp;
+
+#[cfg(test)]
+mod terrain_tests;
+#[cfg(test)]
+pub(crate) mod tests;
+
+/// 出生信息（XP 分摊要的归属/英雄性/等级）。世界 Entity 的 owner 是
+/// None（脚本单位只落 team）、kind 一律 Script——归属与英雄性只有桥
+/// 在 spawn 时按目录记下。键 = 世界 id，despawn 时清位
+pub(crate) struct SpawnInfo {
+    owner_slot: u8,
+    is_hero: bool,
+    /// ulev（UnitBalance.level）——被杀单位等级，授予表行键
+    level: u32,
+}
+
+/// w3sim::World 的 backend 适配器（注入 VM；World 由它持有）
+pub(crate) struct WorldBackend {
+    pub(crate) world: World,
+    /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
+    pub(crate) terrain: Option<Terrain>,
+    /// 写侧地形态台账（2.5）：格(col,row) → (地面地块槽, 变体)；荒芜格 →
+    /// 覆盖。查询**先查台账再落 w3e 初值**——w3e.rs「接上后本查询改走动态
+    /// 台账」的兑现。单键读写永不迭代（确定性纪律）
+    pub(crate) terrain_edits: std::collections::HashMap<(i32, i32), (usize, u8)>,
+    pub(crate) blight_edits: std::collections::HashMap<(i32, i32), bool>,
+    /// 写侧地形态累计格数（观测计数——combat_events 同款先例）
+    pub(crate) terrain_edits_made: u64,
+    /// 寻格网格（None = 无 wpm 概念，WALKABILITY 恒 true——不设障）
+    pub(crate) pathing: Option<w3jassvm::PathGridWire>,
+    /// SetTerrainPathable 覆盖层：格 → 可走性覆盖（v1 仅 WALKABILITY）
+    pub(crate) pathable_edits: std::collections::HashMap<(i32, i32), bool>,
+    pub(crate) units: UnitCatalog,
+    /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
+    pub(crate) spawns: std::collections::HashMap<u32, (f32, f32)>,
+    pub(crate) info: std::collections::HashMap<u32, SpawnInfo>,
+    /// 引擎 XP 分摊圈半径（misc HeroExpRange 覆盖；默认 melee 1200——
+    /// warcraft3.info 实证。DotA=0.0：引擎分摊惰性，脚本自管 XP）
+    pub(crate) xp_range: f32,
+    /// 累计出生数（观测：与 spawns 图不同**不随 despawn 清位**——真图
+    /// 「造了又移除」的 dummy 周期在 bridged 计数上不可见，出生流量是
+    /// 唯一诚实信号，3.5 死亡同步起用于 e2e 的倒计时活跃断言）
+    pub(crate) spawned_total: u64,
+    /// 累计交战事件数（观测：Damage/Died 计数）
+    pub(crate) combat_events: u64,
+}
+
+impl SimBackend for WorldBackend {
+    fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
+        let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
+            Some(data) => {
+                let id = self
+                    .world
+                    .spawn_defined_script(owner, x, y, definition(typeid, data));
+                // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
+                // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度
+                let ap_micros = (f64::from(data.attack_point) * 1_000_000.0 + 0.5) as u64;
+                // 弹道速度真值（Profile 段 Missilespeed，③ 刀已供数）：
+                // 远程且段内有键 → 每秒速度量化到每 tick（hrif 1900/Hamg 900
+                // 语料锁）；远程无键 → 引擎默认 1000 u/s 常量兜底（假设档）
+                let projectile = if data.is_ranged {
+                    Some(
+                        data.projectile_speed
+                            .map_or(PROJECTILE_SPEED_PER_TICK, |v| v * TICK_SECONDS),
+                    )
+                } else {
+                    None
+                };
+                self.world.set_attack_profile(
+                    id,
+                    AttackProfile {
+                        attack_point: ap_micros.div_ceil(50_000).min(u64::from(u32::MAX)) as u32,
+                        projectile,
+                    },
+                );
+                (
+                    id,
+                    SpawnInfo {
+                        owner_slot: owner,
+                        is_hero: data.is_hero,
+                        level: data.level.max(0.0) as u32,
+                    },
+                )
+            }
+            None => (
+                self.world.spawn_script(owner, x, y),
+                SpawnInfo {
+                    owner_slot: owner,
+                    is_hero: false,
+                    level: 0,
+                },
+            ),
+        };
+        self.spawns.insert(id, (x, y));
+        self.info.insert(id, info);
+        self.spawned_total += 1;
+        id
+    }
+
+    fn unit_initial_state(&mut self, typeid: i32) -> Option<UnitInitialState> {
+        let data = self.units.units.get(&typeid.to_be_bytes())?;
+        Some(UnitInitialState {
+            max_life: data.max_life.round() as u32 as f32,
+            max_mana: data.max_mana,
+            initial_mana: data.initial_mana,
+            class: UnitClassification {
+                is_hero: data.is_hero,
+                is_building: data.is_building,
+                moves_ground: data.moves_ground,
+                moves_flying: data.moves_flying,
+                // bit 布局与 objdata::units::CLASS_* 同值对应（1<<UNIT_TYPE 码）
+                classes: data.classes,
+            },
+            // 三围种子（3.5 提交 3）：基值四舍五入整型（GetHeroStr 读数）、
+            // 成长 unreal 原值（VM 侧小数累加器保精）
+            hero: data.is_hero.then_some(HeroSeed {
+                str: data.hero_str.round() as i32,
+                agi: data.hero_agi.round() as i32,
+                int: data.hero_int.round() as i32,
+                str_growth: data.hero_str_growth,
+                agi_growth: data.hero_agi_growth,
+                int_growth: data.hero_int_growth,
+            }),
+        })
+    }
+
+    fn advance(&mut self) {
+        self.combat_events += self
+            .world
+            .step()
+            .iter()
+            .filter(|e| {
+                matches!(
+                    e,
+                    w3sim::SimEvent::Damage { .. } | w3sim::SimEvent::Died { .. }
+                )
+            })
+            .count() as u64;
+    }
+
+    /// 世界推进一步并回报死亡（3.5 死亡同步链供给面）：计数口径与
+    /// advance 相同（Damage/Died 都进 combat_events），Died 另带上报
+    /// （含 melee 分摊 XP 授予名单——xp_grants）。
+    /// 顺序 = 世界事件序（combat 逐结算序，确定）
+    fn advance_with_deaths(&mut self) -> Vec<WorldDeath> {
+        let events = self.world.step();
+        let mut deaths = Vec::new();
+        for e in &events {
+            match e {
+                w3sim::SimEvent::Damage { .. } => self.combat_events += 1,
+                w3sim::SimEvent::Died { unit, killer, x, y } => {
+                    self.combat_events += 1;
+                    let grants = self.xp_grants(*unit, *killer, *x, *y);
+                    deaths.push(WorldDeath {
+                        victim: *unit,
+                        killer: *killer,
+                        grants,
+                    });
+                }
+            }
+        }
+        deaths
+    }
+
+    /// 脚本 KillUnit/RemoveUnit 的世界侧：移除实体 + 出生点/信息记账清位
+    /// （已移除单位不再计入 units_displaced_total 观测）
+    fn despawn_unit(&mut self, unit: u32) -> bool {
+        self.spawns.remove(&unit);
+        self.info.remove(&unit);
+        self.world.despawn(unit)
+    }
+
+    fn terrain_type_at(&mut self, x: f32, y: f32) -> i32 {
+        let Some(t) = self.terrain.as_ref() else {
+            return 0;
+        };
+        if let Some((slot, _)) = self.cell_of(x, y).and_then(|k| self.terrain_edits.get(&k)) {
+            return t
+                .ground_tilesets
+                .get(*slot)
+                .map_or(0, |c| i32::from_be_bytes(*c));
+        }
+        t.terrain_type_at(x, y)
+    }
+
+    fn terrain_variance_at(&mut self, x: f32, y: f32) -> i32 {
+        if let Some((_, v)) = self.cell_of(x, y).and_then(|k| self.terrain_edits.get(&k)) {
+            return i32::from(*v);
+        }
+        self.terrain
+            .as_ref()
+            .map_or(0, |t| t.terrain_variance_at(x, y))
+    }
+
+    fn point_blighted(&mut self, x: f32, y: f32) -> bool {
+        if let Some(&b) = self.cell_of(x, y).and_then(|k| self.blight_edits.get(&k)) {
+            return b;
+        }
+        self.terrain.as_ref().is_some_and(|t| t.blight_at(x, y))
+    }
+
+    fn set_terrain_type(
+        &mut self,
+        x: f32,
+        y: f32,
+        terrain: i32,
+        variation: i32,
+        area: i32,
+        shape: i32,
+    ) {
+        let Some(t) = self.terrain.as_ref() else {
+            return;
+        };
+        // 假设档：非本图地块表的 4CC 不伪造——ground_tilesets 是读回的
+        // 唯一槽位表，凭空扩槽会让 GetTerrainType 失锚
+        let Some(slot) = t
+            .ground_tilesets
+            .iter()
+            .position(|c| i32::from_be_bytes(*c) == terrain)
+        else {
+            return;
+        };
+        let var = variation.clamp(0, 31) as u8;
+        let Some((c0, r0)) = self.cell_of(x, y) else {
+            return;
+        };
+        let a = area.max(0);
+        for r in (r0 - a)..=(r0 + a) {
+            for c in (c0 - a)..=(c0 + a) {
+                if r >= 0 && c >= 0 && (r as usize) < t.height && (c as usize) < t.width {
+                    self.terrain_edits.insert((c, r), (slot, var));
+                    self.terrain_edits_made += 1;
+                }
+            }
+        }
+        let _ = shape; // 假设档记档：shape 未消费——6.83d 恢复链实证为死代码
+                       // （Command_Terrain 零引用），其写调用用 area=1（方刷）而非单格
+    }
+
+    fn set_blight(&mut self, x: f32, y: f32, radius: f32, on: bool) {
+        let Some(t) = self.terrain.as_ref() else {
+            return;
+        };
+        let Some((c0, r0)) = self.cell_of(x, y) else {
+            return;
+        };
+        let span = (radius.abs() / w3formats::w3e::TILE_SIZE).ceil() as i32 + 1;
+        let r2 = radius * radius;
+        for r in (r0 - span)..=(r0 + span) {
+            for c in (c0 - span)..=(c0 + span) {
+                if !(r >= 0 && c >= 0 && (r as usize) < t.height && (c as usize) < t.width) {
+                    continue;
+                }
+                // 假设档：格样本点取格中心（world_xy 格角 +TILE/2）——与查询的
+                // floor 映射对称（格角采样会让圆心所在格反而不入圆，写查失衡）
+                let (wx, wy) = t.world_xy(c as usize, r as usize);
+                let (wx, wy) = (
+                    wx + w3formats::w3e::TILE_SIZE * 0.5,
+                    wy + w3formats::w3e::TILE_SIZE * 0.5,
+                );
+                let (dx, dy) = (wx - x, wy - y);
+                if dx * dx + dy * dy <= r2 {
+                    self.blight_edits.insert((c, r), on);
+                }
+            }
+        }
+    }
+
+    fn set_blight_cell(&mut self, x: f32, y: f32, on: bool) {
+        if let Some(k) = self.cell_of(x, y) {
+            self.blight_edits.insert(k, on);
+        }
+    }
+
+    fn set_blight_rect(&mut self, x0: f32, y0: f32, x1: f32, y1: f32, on: bool) {
+        let Some(t) = self.terrain.as_ref() else {
+            return;
+        };
+        let (minx, maxx) = if x0 <= x1 { (x0, x1) } else { (x1, x0) };
+        let (miny, maxy) = if y0 <= y1 { (y0, y1) } else { (y1, y0) };
+        let tsize = w3formats::w3e::TILE_SIZE;
+        let cl = ((minx - t.offset_left) / tsize).floor() as i32;
+        let ch = ((maxx - t.offset_left) / tsize).floor() as i32;
+        let rl = ((miny - t.offset_bottom) / tsize).floor() as i32;
+        let rh = ((maxy - t.offset_bottom) / tsize).floor() as i32;
+        for r in rl.max(0)..=rh.min(t.height as i32 - 1) {
+            for c in cl.max(0)..=ch.min(t.width as i32 - 1) {
+                self.blight_edits.insert((c, r), on);
+            }
+        }
+    }
+
+    // —— 指令族（命令上下文 2.3）：直通 world.apply（存在性/存活/越界校验
+    // 在 sim 侧；脚本侧无所有权概念——玩家校验属 w3server 层）。失败 =
+    // war3 同构的 false
+    fn set_pathing_grid(&mut self, grid: w3jassvm::PathGridWire) {
+        self.pathing = Some(grid);
+    }
+
+    fn terrain_pathable(&mut self, x: f32, y: f32, code: i32) -> bool {
+        // v1 仅 WALKABILITY(1) 接网格；其余码恒 true（wpm 各层未接，记档）
+        if code != 1 {
+            return true;
+        }
+        let Some(g) = self.pathing.as_ref() else {
+            return true; // 无网格 = 不设障（语义修正记档，见 trait 注）
+        };
+        let col = ((x - g.left) / 32.0).floor() as i32;
+        let row = ((y - g.bottom) / 32.0).floor() as i32;
+        if !(col >= 0 && row >= 0 && (col as usize) < g.width && (row as usize) < g.height) {
+            return true; // 图外不设障（与读三件套 w3e 自钳语义分开记档）
+        }
+        if let Some(&p) = self.pathable_edits.get(&(col, row)) {
+            return p; // 覆盖层优先（SetTerrainPathable 后写胜）
+        }
+        g.cells[row as usize * g.width + col as usize] != 0
+    }
+
+    fn set_terrain_pathable(&mut self, x: f32, y: f32, code: i32, on: bool) {
+        if code != 1 {
+            return; // 非 WALKABILITY 码 no-op 记档
+        }
+        let Some(g) = self.pathing.as_ref() else {
+            return;
+        };
+        let col = ((x - g.left) / 32.0).floor() as i32;
+        let row = ((y - g.bottom) / 32.0).floor() as i32;
+        if col >= 0 && row >= 0 && (col as usize) < g.width && (row as usize) < g.height {
+            self.pathable_edits.insert((col, row), on);
+        }
+    }
+
+    fn order_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.world.apply(Order::Move { unit, x, y }).is_ok()
+    }
+
+    fn order_attack(&mut self, unit: u32, target: u32) -> bool {
+        self.world.apply(Order::Attack { unit, target }).is_ok()
+    }
+
+    fn order_stop(&mut self, unit: u32) -> bool {
+        self.world.apply(Order::Stop { unit }).is_ok()
+    }
+
+    /// 攻击移动 = apply(Move)（清姿态）成功后再开姿态——顺序保证标志存活
+    fn order_attack_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.world.apply(Order::Move { unit, x, y }).is_ok()
+            && self.world.set_auto_acquire(unit, true)
+    }
+
+    // —— 观测计数（coverage/e2e 的兵线验证信号；只读不参与模拟语义）——
+    fn combat_events_total(&mut self) -> u64 {
+        self.combat_events
+    }
+
+    fn units_displaced_total(&mut self) -> u64 {
+        self.spawns
+            .iter()
+            .filter(|(id, (sx, sy))| {
+                self.world.entity(**id).is_some_and(|e| {
+                    let (dx, dy) = (e.x - sx, e.y - sy);
+                    (dx * dx + dy * dy).sqrt() > 128.0
+                })
+            })
+            .count() as u64
+    }
+
+    fn terrain_edits_total(&mut self) -> u64 {
+        self.terrain_edits_made
+    }
+
+    fn units_spawned_total(&mut self) -> u64 {
+        self.spawned_total
+    }
+
+    fn set_hero_xp_range(&mut self, range: f32) {
+        self.xp_range = range;
+    }
+
+    // —— 施法面（3.3，世界闸在 w3sim::world::cast；本块只直通）——
+    fn cast_ability(
+        &mut self,
+        unit: u32,
+        ability: i32,
+        level: u8,
+        target: Option<u32>,
+        point: Option<(f32, f32)>,
+    ) -> bool {
+        self.world.order_cast(unit, ability, level, target, point)
+    }
+
+    fn spell_events(&mut self) -> Vec<WorldSpell> {
+        self.world
+            .drain_spell_events()
+            .into_iter()
+            .map(|e| WorldSpell {
+                caster: e.caster,
+                ability: e.ability,
+                phase: e.phase.tag() as u8,
+                target: e.target,
+                x: e.x,
+                y: e.y,
+                mana_after: e.mana_after,
+            })
+            .collect()
+    }
+
+    fn set_ability_profiles(&mut self, profiles: Vec<AbilityProfileWire>) {
+        for p in profiles {
+            self.world.register_spell_profile(
+                p.ability,
+                p.level,
+                w3sim::SpellProfile {
+                    cast_point: p.cast_point,
+                    mana_cost: p.mana_cost,
+                    cooldown: p.cooldown,
+                    range: p.range,
+                },
+            );
+        }
+    }
+}
+
+impl WorldBackend {
+    /// 未钳位格坐标（越界 None——写侧不落边界；读侧 w3e 自钳语义不变）
+    fn cell_of(&self, x: f32, y: f32) -> Option<(i32, i32)> {
+        let t = self.terrain.as_ref()?;
+        let col = ((x - t.offset_left) / w3formats::w3e::TILE_SIZE).floor() as i32;
+        let row = ((y - t.offset_bottom) / w3formats::w3e::TILE_SIZE).floor() as i32;
+        (col >= 0 && row >= 0 && (col as usize) < t.width && (row as usize) < t.height)
+            .then_some((col, row))
+    }
+}
