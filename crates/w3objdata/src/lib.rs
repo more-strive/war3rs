@@ -23,6 +23,7 @@ use w3formats::w3o::{FieldValue, ObjKind, ObjectTable};
 use w3mpq::Archive;
 
 mod abilities;
+mod items;
 mod misc;
 mod profile;
 mod units;
@@ -34,11 +35,12 @@ pub use abilities::{
     TARGET_ORGANIC, TARGET_PLAYER, TARGET_SELF, TARGET_STRUCTURE, TARGET_TREE, TARGET_VULN,
     TARGET_WALL, TARGET_WARD,
 };
+pub use items::{ItemCatalog, ItemClass, ItemData};
 pub use misc::MiscData;
 pub use units::{
-    ArmorKind, Attack2Profile, AttackKind, UnitCatalog, UnitData, CLASS_ANCIENT, CLASS_GIANT,
-    CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL,
-    CLASS_UNDEAD,
+    ArmorKind, Attack2Profile, AttackKind, PrimaryAttr, UnitCatalog, UnitData, CLASS_ANCIENT,
+    CLASS_GIANT, CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN,
+    CLASS_TOWNHALL, CLASS_UNDEAD,
 };
 
 /// 游戏数据装载错误
@@ -62,6 +64,8 @@ pub enum ObjDataError {
     NotUnits(ObjKind),
     #[error("技能数据需要 Abilities 修改表，实际为 {0:?}")]
     NotAbilities(ObjKind),
+    #[error("物品名册需要 Items 修改表，实际为 {0:?}")]
+    NotItems(ObjKind),
 }
 
 pub type Result<T> = std::result::Result<T, ObjDataError>;

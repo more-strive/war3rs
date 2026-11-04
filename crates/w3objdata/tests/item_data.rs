@@ -1,0 +1,67 @@
+//! 真实语料锁：ItemData.slk 数值锚（探针定案 2026-11-04，273 行 /
+//! Items 元数据 29 字段全走正规链）。名字层随安装语言（本机 1.27 中文），
+//! 断言只锁「在/不在」不锁具体文字。无游戏资产时跳过。
+
+use std::path::Path;
+
+use w3objdata::{GameData, ItemClass};
+
+fn open() -> Option<GameData> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return None;
+    }
+    Some(GameData::open(&path).unwrap())
+}
+
+/// rat9 攻击之爪 +9：Permanent 档位形状（uses='-'、usable=0、pickRandom=1）
+#[test]
+fn claws_of_attack_anchor() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.item_catalog(None).unwrap();
+    assert!(catalog.items.len() > 250, "底表 273 行（1.27 实测）");
+    assert!(catalog.orphans.is_empty());
+    let claw = catalog.items.get(b"rat9").expect("rat9 在底表");
+    assert_eq!((claw.level, claw.gold_cost, claw.lumber_cost), (3, 300, 0));
+    assert_eq!(claw.class, ItemClass::Permanent);
+    assert_eq!(claw.uses, None, "Permanent 无充能");
+    assert!(!claw.usable, "爪类被动不可主动使用");
+    assert!(claw.droppable && claw.sellable && claw.pawnable);
+    assert!(claw.pick_random, "随机掉落池候选");
+    assert!(!claw.powerup);
+    assert!(claw.name.is_some(), "名字层在（语言随安装，不锁文字）");
+}
+
+/// gold 金币箱 / mnst 法力石：PowerUp 与 Charged 两形的充能/旗标差异
+#[test]
+fn powerup_and_charged_shapes() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.item_catalog(None).unwrap();
+    let gold = catalog.items.get(b"gold").expect("gold 在底表");
+    assert_eq!(gold.class, ItemClass::PowerUp);
+    assert_eq!(gold.gold_cost, 150);
+    assert_eq!(gold.uses, Some(1));
+    assert!(gold.usable && gold.perishable && gold.powerup);
+    assert!(!gold.sellable, "PowerUp 不可贩卖");
+
+    let stone = catalog.items.get(b"mnst").expect("mnst 在底表");
+    assert_eq!((stone.level, stone.class), (4, ItemClass::Charged));
+    assert_eq!(stone.uses, Some(1), "Charged 初始充能");
+    assert_eq!(stone.ability_ids.len(), 2, "AIm2,AIrn 逗号技能表");
+    assert_eq!(stone.ability_ids[0], *b"AIm2");
+    assert_eq!(stone.ability_ids[1], *b"AIrn");
+
+    // odef 黑暗之珠：高级 Permanent（等级 6 / 600 金）
+    let orb = catalog.items.get(b"odef").expect("odef 在底表");
+    assert_eq!((orb.level, orb.gold_cost), (6, 600));
+    assert_eq!(orb.class, ItemClass::Permanent);
+    assert_eq!(orb.uses, None);
+
+    // amrc 召唤护身符：Miscellaneous 可用即耗（名册里唯一带 AIrt 技能链）
+    let amu = catalog.items.get(b"amrc").expect("amrc 在底表");
+    assert_eq!(amu.class, ItemClass::Miscellaneous);
+    assert!(amu.usable && amu.perishable);
+    assert_eq!(amu.ability_ids, [*b"AIrt"]);
+    assert_eq!(amu.level, 0, "Miscellaneous 零档位");
+}
