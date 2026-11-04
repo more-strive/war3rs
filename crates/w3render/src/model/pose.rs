@@ -89,7 +89,7 @@ fn rotate(q: [f32; 4]) -> Mat4 {
     ]
 }
 
-fn transform_point(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
+pub(super) fn transform_point(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
     [
         m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] * p[2] + m[0][3],
         m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] * p[2] + m[1][3],
@@ -98,7 +98,7 @@ fn transform_point(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
 }
 
 /// 只用旋转部分变换方向（法线不该被平移影响）
-fn transform_dir(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
+pub(super) fn transform_dir(m: &Mat4, p: [f32; 3]) -> [f32; 3] {
     [
         m[0][0] * p[0] + m[0][1] * p[1] + m[0][2] * p[2],
         m[1][0] * p[0] + m[1][1] * p[1] + m[1][2] * p[2],

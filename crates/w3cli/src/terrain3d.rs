@@ -9,7 +9,9 @@ use w3mpq::{Archive, VirtualFileSystem as _};
 
 use crate::art::open_cascade;
 use crate::png::write_png;
+use crate::props;
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     archive: &Path,
     out: Option<PathBuf>,
@@ -17,17 +19,24 @@ pub(crate) fn run(
     yaw: f32,
     pitch: f32,
     scale: f32,
+    center: Option<[f32; 2]>,
     game: Option<&Path>,
+    doodads: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
     let (map, report) = w3map::Map::load(&arc)?;
     let t = &map.terrain;
 
+    // 级联只开一次：地形贴图与装饰物模型都从它读
+    let arcs = match game {
+        Some(g) => Some(open_cascade(g)?),
+        None => None,
+    };
+
     // 真贴图：--game 给安装目录时铺暴雪地表贴图，否则程序配色
-    let art = match game {
-        Some(game) => {
-            let arcs = open_cascade(game)?;
+    let art = match (&arcs, game) {
+        (Some(arcs), Some(_)) => {
             let a = w3render::TileArt::load(&t.ground_tilesets, |path| {
                 arcs.iter().rev().find_map(|x| x.read_file(path).ok())
             });
@@ -48,7 +57,7 @@ pub(crate) fn run(
             println!("地表贴图 : {ok} 类有图 / {miss} 类缺图");
             Some(a)
         }
-        None => None,
+        _ => None,
     };
 
     let opts = w3render::terrain3d::Options {
@@ -57,9 +66,27 @@ pub(crate) fn run(
         yaw_deg: yaw,
         pitch_deg: pitch,
         scale,
+        center,
         ..Default::default()
     };
-    let (img, stats) = w3render::terrain3d::render(t, art.as_ref(), &opts);
+    // 装饰物：`war3map.doo` 的摆放 + 模型/贴图解码都在 `props` 里，渲染只收成品
+    let props = match (&arcs, game, doodads) {
+        (Some(arcs), Some(game), true) => props::load(&map, arcs, Some(game), 0)?,
+        _ => props::PropSet::empty(),
+    };
+    let list: Vec<w3render::terrain3d::Prop> = props
+        .instances
+        .iter()
+        .map(|(ix, place)| w3render::terrain3d::Prop {
+            mdx: &props.arts[*ix].mdx,
+            textures: &props.arts[*ix].textures,
+            place: *place,
+            // 装饰物在战3 里是静止的；给 0 只是让 billboard 面片有个时间点可采样
+            time: Some(0.0),
+        })
+        .collect();
+
+    let (img, stats) = w3render::terrain3d::render_scene(t, art.as_ref(), &list, &opts);
 
     let out = out.unwrap_or_else(|| PathBuf::from(".w3cli-out/terrain3d.png"));
     write_png(&out, img.width, img.height, &img.rgba)?;
@@ -77,6 +104,39 @@ pub(crate) fn run(
         "三角面   : 地面 {} / 水面 {}（水格 {} 个）",
         stats.ground_triangles, stats.water_triangles, stats.water_tiles
     );
+    if props.report.total > 0 {
+        let r = &props.report;
+        println!(
+            "装饰物   : {} 条 → 画 {} 个 / 跳过 {}；模型 {} 种，缺模型 {} 种，隐形 {} 条",
+            r.total,
+            stats.props_drawn,
+            stats.props_skipped,
+            r.distinct_models,
+            r.missing.len(),
+            r.invisible
+        );
+        println!("  三角形 : {}（装饰物）", stats.prop_triangles);
+        if r.no_path > 0 {
+            println!("  {} 条在两张表里都查不到模型路径", r.no_path);
+        }
+        let mut miss: Vec<(&String, &usize)> = r.missing.iter().collect();
+        miss.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
+        if !miss.is_empty() {
+            let top: Vec<String> = miss
+                .iter()
+                .take(6)
+                .map(|(k, n)| format!("{k}×{n}"))
+                .collect();
+            println!(
+                "  缺模型 : {}{}",
+                top.join(" "),
+                if miss.len() > 6 { " …" } else { "" }
+            );
+        }
+    } else if doodads && game.is_none() {
+        println!("装饰物   : 需要 --game（模型与装饰物表都在游戏安装里）");
+    }
+
     println!(
         "高度范围 : {:.2} ~ {:.2} 世界单位（高差 {:.2}）",
         stats.z_min,

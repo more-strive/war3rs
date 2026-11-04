@@ -22,6 +22,7 @@ mod mdx;
 mod mpq;
 mod objdata;
 mod png;
+mod props;
 mod render;
 mod sim;
 mod terrain3d;
@@ -64,8 +65,23 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 yaw,
                 pitch,
                 scale,
+                center,
                 game,
-            } => terrain3d::run(&archive, out, size, yaw, pitch, scale, game.as_deref()),
+                no_doodads,
+            } => terrain3d::run(
+                &archive,
+                out,
+                size,
+                yaw,
+                pitch,
+                scale,
+                center.and_then(|v| match v[..] {
+                    [x, y] => Some([x, y]),
+                    _ => None,
+                }),
+                game.as_deref(),
+                !no_doodads,
+            ),
         },
         Command::Sim {
             max_ticks,

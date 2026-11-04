@@ -431,39 +431,16 @@ pub(crate) fn render(
         None => None,
     };
 
-    let mut textures = Vec::with_capacity(mdx.textures.len());
-    let mut missing: Vec<String> = Vec::new();
-    for t in &mdx.textures {
-        // 可替换贴图：1 = 队伍色，2 = 队伍辉光（辉光在 Textures\\ 而不是
-        // ReplaceableTextures\\，实测 1.27 的归档布局如此）
-        let path = match t.replaceable_id {
-            1 => Some(format!(
-                "ReplaceableTextures\\TeamColor\\TeamColor{team:02}.blp"
-            )),
-            2 => Some(format!("Textures\\TeamGlow{team:02}.blp")),
-            _ if t.path.is_empty() => None,
-            _ => Some(t.path.clone()),
-        };
-        let img = match (&arcs, path) {
-            (Some(arcs), Some(p)) => match read_from_cascade(arcs, &normalize(&p)) {
-                Some(raw) => match w3formats::blp::Blp::parse(&raw).and_then(|b| b.decode(0)) {
-                    Ok(tex) => Some(w3render::model::ModelTexture::new(
-                        tex.width, tex.height, tex.rgba,
-                    )),
-                    Err(e) => {
-                        missing.push(format!("{p}: 解码失败 {e}"));
-                        None
-                    }
-                },
-                None => {
-                    missing.push(format!("{p}: 归档里没有"));
-                    None
-                }
-            },
-            _ => None,
-        };
-        textures.push(img);
+    // 贴图表交给共用解码器（`art::decode_model_textures`）：装饰物那条路也用它，
+    // 队伍色/辉光的路径约定只在一处
+    let (textures, missing) = match &arcs {
+        Some(arcs) => crate::art::decode_model_textures(&mdx, arcs, team, None),
+        None => (vec![None; mdx.textures.len()], Vec::new()),
+    };
+    for m in &missing {
+        eprintln!("  ⚠ 贴图缺 {m}");
     }
+    let _ = team;
 
     // 骨骼：`--sequence` 给名字，`--time` 是序列内的归一化位置（0..1）。
     // 不给序列就是绑定姿势——两种状态必须能明确区分，否则"动画对不对"

@@ -1,0 +1,462 @@
+//! `war3map.doo` → 可渲染的装饰物（轨道⑧ R4.1）。
+//!
+//! 这条链是「编辑器里的树」变成「画布上的树」的全部工作：
+//!
+//! ```text
+//! war3map.doo  ──rawcode──▶ Doodads.slk / DestructableData.slk 的 file 列
+//!                                 │（war3map.w3d 的 dfil 可覆盖）
+//!                                 ▼
+//!                          {file}{变体}.mdx  ──▶ MDX + BLP ──▶ Prop
+//! ```
+//!
+//! # 三条实测出来的规矩
+//!
+//! 1. **树不在 `Doodads.slk` 里，在 `DestructableData.slk` 里**。可破坏物和装饰物
+//!    共用 `war3map.doo` 这个摆放文件，引擎靠「先查装饰物表、查不到再查可破坏物表」
+//!    分流。DotA 6.83d 的 5198 条里 3612 条是树（`ATtr`/`NTtw`），只查一张表会
+//!    丢掉大半张图。
+//! 2. **`file` 列没有扩展名，变体号是文件名后缀**。`Doodads\Terrain\AshenTree\AshenTree`
+//!    拼上变体 3 就是 `AshenTree3.mdx`。少数（401 条）对象没有变体后缀，回退到
+//!    `{file}.mdx` 才命中；两档候选合起来在本图 **4932/4932** 全中。
+//! 3. **`w3d` 的 `dfil` 常写成 `.mdl`**（编辑器里的源码模型名），归档里实际是
+//!    `.mdx`。所以带扩展名的路径要先剥掉扩展名再拼变体/`.mdx`。
+//!
+//! 4. **`doo` 的 z 不是世界单位**：它是「差值 / 32 + 1024」这套标度里的绝对值。
+//!    直接当世界坐标用，整张图的树会浮在离地 1000 单位的高空。5198 条实测：
+//!    `(z - 1024) / 32` 与地形插值高度的平均偏差 **1.12** 世界单位，其余换算
+//!    方式偏 9~36（见 [`props`] 文件头常量与 `tests::doodad_z_matches_terrain`）。
+//!
+//! 缺模型只记档不报错：保护图里自定义装饰物指向被删掉的导入文件是常态，
+//! 少几棵树不该让整张图出不来。
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use w3assets::mdx::Mdx;
+use w3formats::w3o::FieldValue;
+use w3map::Map;
+use w3mpq::Archive;
+use w3objdata::GameData;
+use w3render::model::Placement;
+
+use crate::art::{decode_model_textures, ModelArt};
+
+/// doo 的 z 零点：与 w3e 同源标度（世界单位 = 差值 / 32），但零点在 1024
+/// 而不是 0。实测 5198 条：按这个换算后与地形插值高度的平均偏差 **1.12**
+/// 世界单位（那是"故意抬高/下沉"的装饰物），换 `(z-1024)/4` 或直接取差值
+/// 都会偏到 9~36——见 `tests::doodad_z_matches_terrain`。
+const DOO_Z_ZERO: f32 = 1024.0;
+/// 每世界单位的 z 计数（与 `w3e::TilePoint::z_world` 的 `/32` 同一标度）
+const DOO_Z_PER_UNIT: f32 = 32.0;
+
+/// 装饰物清单：模型去重后存在 `arts`，每个摆放只存下标（一张图上同一种树几千棵）
+pub(crate) struct PropSet {
+    pub arts: Vec<ModelArt>,
+    /// (模型下标, 摆放)
+    pub instances: Vec<(usize, Placement)>,
+    pub report: Report,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct Report {
+    /// doo 里的条目总数
+    pub total: usize,
+    /// 隐形装饰物（`flags == 0`，编辑器里是"放置但不显示"）
+    pub invisible: usize,
+    /// 两张表里都查不到模型路径的条目数
+    pub no_path: usize,
+    /// 有路径但归档里没有对应文件的条目数（按 rawcode 去重记账）
+    pub missing: BTreeMap<String, usize>,
+    /// 去重后的模型数
+    pub distinct_models: usize,
+}
+
+impl PropSet {
+    pub(crate) fn empty() -> Self {
+        Self {
+            arts: Vec::new(),
+            instances: Vec::new(),
+            report: Report::default(),
+        }
+    }
+}
+
+/// 装载整张图的装饰物。`game` 为空时无法查表，返回空集（地形仍可出图）
+pub(crate) fn load(
+    map: &Map,
+    arcs: &[Archive],
+    game: Option<&Path>,
+    team: u8,
+) -> Result<PropSet, Box<dyn std::error::Error>> {
+    let Some(doo) = map.doodads.as_ref() else {
+        return Ok(PropSet::empty());
+    };
+    let Some(game) = game else {
+        let mut set = PropSet::empty();
+        set.report.total = doo.doodads.len();
+        return Ok(set);
+    };
+
+    // 树贴图按地图 tileset 变（费伍德是 `FelwoodTree.blp`，灰谷是 `AshenTree.blp`）
+    let tileset = map.terrain.base_tileset;
+    let mut gd = GameData::open(game)?;
+    let paths = Paths::new(&mut gd, map.objects.doodads.as_ref())?;
+
+    let mut set = PropSet::empty();
+    set.report.total = doo.doodads.len();
+    let mut index: BTreeMap<String, usize> = BTreeMap::new();
+
+    for d in &doo.doodads {
+        // flags 0 = 隐形（编辑器里"放进去但不显示"），不画。
+        // **不是位测试**：实测值只有 2（4463 条，普通）、3（734 条）、6（1 条），
+        // 把"最低位"当可见开关会把整张图的树全判成隐形
+        if d.flags == 0 {
+            set.report.invisible += 1;
+            continue;
+        }
+        let code = String::from_utf8_lossy(&d.id).to_string();
+        let Some(base) = paths.base_of(&code) else {
+            set.report.no_path += 1;
+            continue;
+        };
+        let exists = |p: &str| arcs.iter().rev().any(|a| a.read(p).is_ok());
+        let Some(file) = resolve(&base, d.variation, exists) else {
+            *set.report.missing.entry(code).or_default() += 1;
+            continue;
+        };
+
+        let art_ix = match index.get(&file) {
+            Some(i) => *i,
+            None => {
+                let bytes = match arcs.iter().rev().find_map(|a| a.read(&file).ok()) {
+                    Some(b) => b,
+                    None => {
+                        *set.report.missing.entry(code).or_default() += 1;
+                        continue;
+                    }
+                };
+                let mdx = match Mdx::parse(&bytes) {
+                    Ok(m) => m,
+                    Err(e) => {
+                        eprintln!("  ⚠ {file}: 解析失败 {e}");
+                        *set.report.missing.entry(code).or_default() += 1;
+                        continue;
+                    }
+                };
+                let (textures, _) = decode_model_textures(&mdx, arcs, team, Some(tileset));
+                set.arts.push(ModelArt { mdx, textures });
+                let i = set.arts.len() - 1;
+                index.insert(file.clone(), i);
+                i
+            }
+        };
+        set.instances.push((
+            art_ix,
+            Placement {
+                // x/y 已经是世界坐标，只有 z 需要换算（见文件头第 4 条）
+                at: [d.x, d.y, (d.z - DOO_Z_ZERO) / DOO_Z_PER_UNIT],
+                yaw: d.angle,
+                // doo 的三个 scale 在实际地图里恒相同；非等比缩放这里不支持，
+                // 渲染侧的摆放矩阵只有绕 Z 的等比缩放
+                scale: d.scale[0].abs().max(1e-3),
+            },
+        ));
+    }
+    set.report.distinct_models = set.arts.len();
+    Ok(set)
+}
+
+/// 「rawcode → 模型路径前缀」的查表器
+struct Paths {
+    doodads: BTreeMap<String, BTreeMap<String, w3formats::slk::Cell>>,
+    destructables: BTreeMap<String, BTreeMap<String, w3formats::slk::Cell>>,
+    /// `war3map.w3d` 的 `dfil` 覆盖（rawcode → 显式模型路径）
+    overrides: BTreeMap<String, String>,
+    /// 自定义对象的父本（新 ID → original）。自定义装饰物常常只改了颜色/路径贴图，
+    /// `file` 还得沿父本查——DotA 的 `D00B`（227 棵灌木）就是这样
+    parents: BTreeMap<String, String>,
+}
+
+impl Paths {
+    fn new(
+        gd: &mut GameData,
+        w3d: Option<&w3formats::w3o::ObjectTable>,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
+        let doodads = gd.slk("DoodadData")?.by_key();
+        let destructables = gd.slk("DestructableData")?.by_key();
+        let mut overrides = BTreeMap::new();
+        let mut parents = BTreeMap::new();
+        if let Some(t) = w3d {
+            for m in &t.custom {
+                parents.insert(
+                    String::from_utf8_lossy(&m.new).to_string(),
+                    String::from_utf8_lossy(&m.original).to_string(),
+                );
+            }
+            // 自定义对象段：新 ID 直接覆盖；标准对象段：改的就是原 ID。
+            // 两段都读，后者优先会被前者覆盖——同一个作者不会同时写两处
+            for m in t.original.iter().chain(t.custom.iter()) {
+                for f in &m.fields {
+                    if &f.field == b"dfil" {
+                        if let FieldValue::Str(s) = &f.value {
+                            if !s.is_empty() {
+                                overrides.insert(
+                                    String::from_utf8_lossy(&m.new).to_string(),
+                                    s.replace('/', "\\"),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Ok(Self {
+            doodads,
+            destructables,
+            overrides,
+            parents,
+        })
+    }
+
+    /// 查模型路径前缀：`w3d` 覆盖 > 底表 > 父本（自定义对象沿一层）
+    fn base_of(&self, code: &str) -> Option<String> {
+        if let Some(p) = self.overrides.get(code) {
+            return Some(p.clone());
+        }
+        if let Some(b) = self.table_base(code) {
+            return Some(b);
+        }
+        // 自定义对象只改了别的字段：沿父本查一层（够用——实测最深的链就一层）
+        self.parents
+            .get(code)
+            .and_then(|orig| self.table_base(orig))
+    }
+
+    fn table_base(&self, code: &str) -> Option<String> {
+        self.doodads
+            .get(code)
+            .and_then(|r| r.get("file"))
+            .or_else(|| self.destructables.get(code).and_then(|r| r.get("file")))
+            .map(|c| c.as_str().replace('/', "\\"))
+            .filter(|s| !s.is_empty())
+    }
+}
+
+/// 把「路径前缀 + 变体号」拼成归档里的实际文件名。
+///
+/// 两档候选：`{前缀}{变体}.mdx`（有变体的对象）→ `{前缀}.mdx`（无变体的对象）。
+/// 前缀自带扩展名时（`w3d` 的 `dfil`，常见是 `.mdl`）先剥掉再拼——归档里存的
+/// 永远是编译后的 `.mdx`。
+fn resolve(base: &str, variation: i32, exists: impl Fn(&str) -> bool) -> Option<String> {
+    let (stem, has_ext) = match base.rsplit_once('.') {
+        // 点只在最后一段才算扩展名（`Doodads\A.B\C` 里的点不是扩展名）
+        Some((s, ext)) if !ext.contains('\\') && ext.len() <= 4 => (s, true),
+        _ => (base, false),
+    };
+    let v = variation.max(0);
+    let mut cands = Vec::with_capacity(3);
+    if !has_ext {
+        // 变体后缀优先：绝大多数装饰物的文件名带变体号
+        cands.push(format!("{stem}{v}.mdx"));
+    }
+    cands.push(format!("{stem}.mdx"));
+    if !has_ext && v != 0 {
+        cands.push(format!("{stem}0.mdx"));
+    }
+    cands.into_iter().find(|c| exists(c))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn only(names: &'static [&'static str]) -> impl Fn(&str) -> bool {
+        move |p: &str| names.contains(&p)
+    }
+
+    #[test]
+    fn variation_is_a_filename_suffix() {
+        // 实测：`file` 列不带扩展名，变体号直接拼在文件名后面
+        assert_eq!(
+            resolve(
+                r"Doodads\Terrain\AshenTree\AshenTree",
+                3,
+                only(&[r"Doodads\Terrain\AshenTree\AshenTree3.mdx"])
+            ),
+            Some(r"Doodads\Terrain\AshenTree\AshenTree3.mdx".to_owned())
+        );
+    }
+
+    #[test]
+    fn falls_back_to_plain_name() {
+        // 401 条对象没有变体后缀（如 `Fish`），两种拼法都要能落
+        assert_eq!(
+            resolve(
+                r"Doodads\Ashenvale\Water\Fish\Fish",
+                0,
+                only(&[r"Doodads\Ashenvale\Water\Fish\Fish.mdx"])
+            ),
+            Some(r"Doodads\Ashenvale\Water\Fish\Fish.mdx".to_owned())
+        );
+    }
+
+    #[test]
+    fn mdl_extension_is_stripped() {
+        // w3d 的 dfil 写 `.mdl`，归档里只有 `.mdx`
+        assert_eq!(
+            resolve(
+                r"Buildings\Other\BookOfSummoning\BookOfSummoning.mdl",
+                0,
+                only(&[r"Buildings\Other\BookOfSummoning\BookOfSummoning.mdx"])
+            ),
+            Some(r"Buildings\Other\BookOfSummoning\BookOfSummoning.mdx".to_owned())
+        );
+    }
+
+    #[test]
+    fn dotted_directory_is_not_an_extension() {
+        // 目录名里有大于 4 字符的"点后段"，不该被当扩展名剥掉
+        assert_eq!(
+            resolve(r"Doodads\A.B\Tree", 1, only(&[r"Doodads\A.B\Tree1.mdx"])),
+            Some(r"Doodads\A.B\Tree1.mdx".to_owned())
+        );
+    }
+
+    #[test]
+    fn missing_returns_none() {
+        assert_eq!(resolve(r"Doodads\X\Y", 0, only(&[])), None);
+    }
+}
+
+#[cfg(test)]
+mod corpus {
+    use super::*;
+    use w3formats::w3e::{Terrain, TILE_SIZE};
+
+    fn install() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone")
+    }
+
+    fn dota() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x")
+    }
+
+    fn open() -> Option<PropSet> {
+        let (game, map_path) = (install(), dota());
+        if !game.is_dir() || !map_path.is_file() {
+            eprintln!("跳过：缺少语料");
+            return None;
+        }
+        let arc = Archive::open(&map_path).unwrap();
+        let (map, _) = Map::load(&arc).unwrap();
+        let mut arcs = Vec::new();
+        for n in ["war3.mpq", "war3x.mpq", "War3Patch.mpq", "War3xLocal.mpq"] {
+            if let Ok(a) = Archive::open(game.join(n)) {
+                arcs.push(a);
+            }
+        }
+        Some(load(&map, &arcs, Some(&game), 0).unwrap())
+    }
+
+    /// 地形高度（世界单位）的双线性插值——测试自己算一遍，不复用被测代码
+    fn ground_at(t: &Terrain, x: f32, y: f32) -> f32 {
+        let fx = (x - t.offset_left) / TILE_SIZE;
+        let fy = (y - t.offset_bottom) / TILE_SIZE;
+        let col = (fx.floor().max(0.0) as usize).min(t.width - 2);
+        let row = (fy.floor().max(0.0) as usize).min(t.height - 2);
+        let (u, v) = (
+            (fx - col as f32).clamp(0.0, 1.0),
+            (fy - row as f32).clamp(0.0, 1.0),
+        );
+        let z = |c: usize, r: usize| t.cell(c, r).z_world();
+        let a = z(col, row) * (1.0 - u) + z(col + 1, row) * u;
+        let b = z(col, row + 1) * (1.0 - u) + z(col + 1, row + 1) * u;
+        a * (1.0 - v) + b * v
+    }
+
+    /// 整张图的装饰物必须全部可解、可画，且 z 换算与地形对得上。
+    ///
+    /// 这条断言锁的是三件用真语料才发现的事：树在可破坏物表里（不是装饰物表）、
+    /// 文件名要拼变体号、`doo` 的 z 零点在 1024。
+    #[test]
+    fn dota_doodads_resolve_and_sit_on_the_ground() {
+        let Some(set) = open() else { return };
+        let r = &set.report;
+        assert_eq!(r.total, 5198, "DotA 6.83d 的 doo 条目数变了");
+        assert_eq!(r.no_path, 0, "有 {} 条查不到模型路径", r.no_path);
+        assert!(
+            r.missing.is_empty(),
+            "有模型解析不出来：{:?}",
+            r.missing.iter().take(5).collect::<Vec<_>>()
+        );
+        assert_eq!(r.invisible, 0, "DotA 没有隐形装饰物");
+        assert!(
+            set.instances.len() >= 5100,
+            "只落了 {} 个摆放",
+            set.instances.len()
+        );
+        assert!(
+            (80..=150).contains(&r.distinct_models),
+            "去重模型 {} 种，超出预期区间",
+            r.distinct_models
+        );
+
+        // 自定义对象（D00B 灌木、D000/D009/D001）必须沿父本查到模型路径——
+        // 它们是 4 个自定义 rawcode、245 条摆放，靠 w3d 的 original 字段
+        let arc = Archive::open(dota()).unwrap();
+        let (map, _) = Map::load(&arc).unwrap();
+        let t = &map.terrain;
+
+        let mut sum = 0.0f64;
+        let mut max = 0.0f64;
+        for (ix, p) in &set.instances {
+            let _ = ix;
+            let g = ground_at(t, p.at[0], p.at[1]);
+            let dz = (p.at[2] - g).abs() as f64;
+            sum += dz;
+            max = max.max(dz);
+        }
+        let n = set.instances.len() as f64;
+        let mean = sum / n;
+        assert!(
+            mean < 2.0,
+            "装饰物与地面的平均高度差 {mean:.2} 世界单位——doo 的 z 换算不对"
+        );
+        assert!(
+            max < 12.0,
+            "最大高度差 {max:.2}，超出\"故意抬高\"的合理范围"
+        );
+    }
+
+    /// 树贴图是可替换 ID（32），必须按地图 tileset 落成真文件；
+    /// 落不上整片森林就一个三角形都画不出来（R4.1 第一版的实测）
+    #[test]
+    fn tree_textures_resolve_by_tileset() {
+        let Some(set) = open() else { return };
+        let arc = Archive::open(dota()).unwrap();
+        let (map, _) = Map::load(&arc).unwrap();
+        assert_eq!(
+            map.terrain.base_tileset as char, 'C',
+            "DotA 是费伍德（C），树贴图应为 FelwoodTree.blp"
+        );
+
+        let mut trees = 0;
+        let mut resolved = 0;
+        for art in &set.arts {
+            for (t, tex) in art.mdx.textures.iter().zip(&art.textures) {
+                if t.replaceable_id == 32 || t.replaceable_id == 34 {
+                    trees += 1;
+                    if tex.is_some() {
+                        resolved += 1;
+                    }
+                }
+            }
+        }
+        assert!(trees > 0, "一个可替换树贴图都没有，判据失效");
+        assert_eq!(
+            resolved, trees,
+            "{trees} 张树贴图里只有 {resolved} 张解出来了"
+        );
+    }
+}

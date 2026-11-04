@@ -92,6 +92,88 @@ pub(crate) fn load_unit_art(game: &Path) -> Result<Vec<UnitArt>, Box<dyn std::er
     Ok(out)
 }
 
+/// 一份模型 + 它的贴图表（[`crate::mdx`] 与 [`crate::props`] 共用）
+pub(crate) struct ModelArt {
+    pub mdx: w3assets::mdx::Mdx,
+    pub textures: Vec<Option<w3render::model::ModelTexture>>,
+}
+
+/// 可替换贴图里「按地图 tileset 变」的树贴图（ID 32）。
+///
+/// 战3 的树模型共用一套网格，叶子贴图由**地图的 tileset** 决定——所以同一个
+/// `AshenTree3.mdx` 放在灰谷地图上是深绿、放在诺森德地图上是白色。路径按
+/// `ReplaceableTextures\{族}Tree\{名}.blp` 归档，族的划分与 tileset 字母
+/// 不完全同名（费伍德用 `AshenvaleTree\FelwoodTree.blp`），只能查表。
+///
+/// 表里 A/B/C/D/F/G/I/L/N/O/R/V/W/X 都有归档文件实证；`Q`/`Y` 两个字母
+/// （VillageFall / Cityscape）在 TFT 里不出现，沿用洛丹伦夏树的贴图，
+/// 属**未经实测的推断**。
+fn tileset_tree(tileset: u8) -> Option<&'static str> {
+    Some(match tileset.to_ascii_uppercase() {
+        b'A' => r"ReplaceableTextures\AshenvaleTree\AshenTree.blp",
+        b'B' => r"ReplaceableTextures\BarrensTree\BarrensTree.blp",
+        b'C' => r"ReplaceableTextures\AshenvaleTree\FelwoodTree.blp",
+        b'D' | b'X' => r"ReplaceableTextures\DalaranRuinsTree\DalaranRuinsTree.blp",
+        b'F' => r"ReplaceableTextures\LordaeronTree\LordaeronFallTree.blp",
+        b'G' => r"ReplaceableTextures\UndergroundTree\UnderMushroomTree.blp",
+        b'I' | b'N' => r"ReplaceableTextures\NorthrendTree\NorthTree.blp",
+        b'L' | b'Q' | b'V' | b'Y' => r"ReplaceableTextures\LordaeronTree\LordaeronSummerTree.blp",
+        b'O' => r"ReplaceableTextures\OutlandMushroomTree\MushroomTree.blp",
+        b'R' | b'Z' => r"ReplaceableTextures\RuinsTree\RuinsTree.blp",
+        b'W' => r"ReplaceableTextures\LordaeronTree\LordaeronWinterTree.blp",
+        _ => return None,
+    })
+}
+
+/// 解一个 MDX 的贴图表：可替换贴图（ID 1/2）按队伍色落成真文件，缺图留 `None`。
+///
+/// 返回 `(贴图表, 缺失说明)`。缺失不阻断——`w3render` 那边遇到 `None` 会跳过
+/// 该层（画成白色会把整块模型糊掉，这是 R1 用大法师实测过的）。
+pub(crate) fn decode_model_textures(
+    mdx: &w3assets::mdx::Mdx,
+    arcs: &[Archive],
+    team: u8,
+    tileset: Option<u8>,
+) -> (Vec<Option<w3render::model::ModelTexture>>, Vec<String>) {
+    let mut textures = Vec::with_capacity(mdx.textures.len());
+    let mut missing: Vec<String> = Vec::new();
+    for t in &mdx.textures {
+        // 可替换贴图：1 = 队伍色，2 = 队伍辉光（辉光在 Textures\\ 而不是
+        // ReplaceableTextures\\，实测 1.27 的归档布局如此）
+        let path = match t.replaceable_id {
+            1 => Some(format!(
+                "ReplaceableTextures\\TeamColor\\TeamColor{team:02}.blp"
+            )),
+            2 => Some(format!("Textures\\TeamGlow{team:02}.blp")),
+            // 32 = 按 tileset 变的树贴图；34 = 诺森德树（固定那一种，不随地图变）
+            32 => tileset.and_then(tileset_tree).map(str::to_owned),
+            34 => Some(r"ReplaceableTextures\NorthrendTree\NorthTree.blp".to_owned()),
+            _ if t.path.is_empty() => None,
+            _ => Some(t.path.replace('/', "\\")),
+        };
+        let img = match path {
+            Some(p) => match arcs.iter().rev().find_map(|a| a.read(&p).ok()) {
+                Some(raw) => match w3formats::blp::Blp::parse(&raw).and_then(|b| b.decode(0)) {
+                    Ok(tex) => Some(w3render::model::ModelTexture::new(
+                        tex.width, tex.height, tex.rgba,
+                    )),
+                    Err(e) => {
+                        missing.push(format!("{p}: 解码失败 {e}"));
+                        None
+                    }
+                },
+                None => {
+                    missing.push(format!("{p}: 归档里没有"));
+                    None
+                }
+            },
+            None => None,
+        };
+        textures.push(img);
+    }
+    (textures, missing)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

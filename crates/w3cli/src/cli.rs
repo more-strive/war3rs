@@ -401,9 +401,15 @@ pub enum MapCmd {
         /// 每世界单位像素数；不给则按整图自动取景
         #[arg(long, default_value_t = 0.0)]
         scale: f32,
-        /// 游戏安装目录：给出则铺真地形贴图（Terrain.slk + 地形 BLP）
+        /// 取景中心（世界坐标 x,y）；配合 --scale 就是放大看某一处
+        #[arg(long, num_args = 2, value_names = ["X", "Y"], allow_hyphen_values = true)]
+        center: Option<Vec<f32>>,
+        /// 游戏安装目录：给出则铺真地形贴图（Terrain.slk + 地形 BLP）与装饰物
         #[arg(long)]
         game: Option<PathBuf>,
+        /// 不画装饰物（只看地形，出图更快）
+        #[arg(long)]
+        no_doodads: bool,
     },
     /// 对象修改表（w3a/w3b/w3d/w3u/w3t…）：自定义对象/字段统计
     ObjData {

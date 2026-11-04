@@ -242,3 +242,208 @@ fn layer_alpha_fades_instead_of_vanishing() {
     assert_ne!(mid, opts.background, "半透明的层不该被 alpha 测试丢掉");
     assert!(mid.r < 200, "半透明层不该画出满亮红，实际 {mid:?}");
 }
+
+// ---------------- 世界摆放（R4.1） ----------------
+
+/// 两条路径必须给出同一张图。
+///
+/// `place::draw` 的自适应取景是照着 `render_static` 写的——这份重复**故意留着**
+/// （那边还要管 `only_geoset`/包围盒统计，合成一个函数会把两边都搅浑），
+/// 用这条断言把它们钉死：任何一边偷偷改了光照起点、混合趟序或 alpha 测试，
+/// 这里立刻红。
+#[test]
+fn placement_matches_render_static() {
+    let mdx = mdx_with(quad(), FilterMode::Blend, false);
+    let texs = vec![Some(red_texture())];
+    let opts = Options {
+        width: 48,
+        height: 48,
+        ..Default::default()
+    };
+    let (want, want_stats) = render_static(&mdx, &texs, &opts);
+
+    let view = View::new(opts.yaw_deg, opts.pitch_deg);
+    let mut target = Target::new(opts.width, opts.height, opts.background);
+    let (got_stats, _) = place::draw(
+        &mut target,
+        &view,
+        None,
+        &mdx,
+        &texs,
+        Placement::default(),
+        None,
+        opts.shade,
+    );
+
+    assert_eq!(want_stats.triangles_drawn, got_stats.triangles_drawn);
+    assert_eq!(want_stats.layers_drawn, got_stats.layers_drawn);
+    let mut worst = 0i32;
+    for (a, b) in want.rgba.iter().zip(target.rgba.iter()) {
+        worst = worst.max((*a as i32 - *b as i32).abs());
+    }
+    // 允许 1 的量化差：法线过一遍归一化会动最后的 ulp
+    assert!(worst <= 1, "两条渲染路径不一致，最大通道差 {worst}");
+}
+
+/// 摆放的偏移必须真的把模型挪到屏幕上别处（而不是"算了一遍没用上"）
+#[test]
+fn placement_offset_moves_the_model_on_screen() {
+    let mdx = mdx_with(quad(), FilterMode::None, true);
+    let texs = vec![Some(red_texture())];
+    // 相机在 +X 正对原点：right = +Y，于是 at 的 y 分量直接就是屏幕 x
+    let view = View::new(0.0, 0.0);
+    let screen = Screen {
+        scale: 2.0,
+        ox: 60.0,
+        oy: 60.0,
+    };
+    let ink_x = |at: [f32; 3]| -> f32 {
+        let mut target = Target::new(120, 120, Rgba::rgb(0, 0, 0));
+        let place = Placement {
+            at,
+            yaw: 0.0,
+            scale: 1.0,
+        };
+        place::draw(
+            &mut target,
+            &view,
+            Some(screen),
+            &mdx,
+            &texs,
+            place,
+            None,
+            true,
+        );
+        let mut sum = 0.0;
+        let mut n = 0.0;
+        for y in 0..target.height {
+            for x in 0..target.width {
+                if target.pixel(x, y) != Rgba::rgb(0, 0, 0) {
+                    sum += x as f32;
+                    n += 1.0;
+                }
+            }
+        }
+        assert!(n > 0.0, "模型没画出来（at = {at:?}）");
+        sum / n
+    };
+    let (a, b) = (ink_x([0.0, 0.0, 0.0]), ink_x([0.0, 6.0, 0.0]));
+    assert!(
+        (b - a - 12.0).abs() < 1.5,
+        "移动 6 世界单位 × 2 px/单位应右移 12 px，实际 {:.2}",
+        b - a
+    );
+}
+
+/// 缩放要作用在**世界**尺寸上：0.5 倍的模型投到同一取景只占 1/4 面积
+#[test]
+fn placement_scale_shrinks_the_footprint() {
+    let mdx = mdx_with(quad(), FilterMode::None, true);
+    let texs = vec![Some(red_texture())];
+    let view = View::new(0.0, 0.0);
+    let screen = Screen {
+        scale: 20.0,
+        ox: 128.0,
+        oy: 128.0,
+    };
+    let area = |scale: f32| -> u32 {
+        let mut target = Target::new(256, 256, Rgba::rgb(0, 0, 0));
+        place::draw(
+            &mut target,
+            &view,
+            Some(screen),
+            &mdx,
+            &texs,
+            Placement {
+                at: [0.0, 0.0, 0.0],
+                yaw: 0.0,
+                scale,
+            },
+            None,
+            false,
+        );
+        (0..target.height)
+            .flat_map(|y| (0..target.width).map(move |x| (x, y)))
+            .filter(|(x, y)| target.pixel(*x, *y) != Rgba::rgb(0, 0, 0))
+            .count() as u32
+    };
+    let (big, small) = (area(1.0), area(0.5));
+    let ratio = small as f32 / big as f32;
+    assert!(
+        (0.20..=0.30).contains(&ratio),
+        "0.5 倍缩放的覆盖面积应约为 1/4，实际 {ratio:.3}（{small}/{big}）"
+    );
+}
+
+/// 整块出画就整块跳过——一张图上千个装饰物，这个短路决定了出图时间
+#[test]
+fn placement_off_screen_is_skipped() {
+    let mdx = mdx_with(quad(), FilterMode::None, true);
+    let texs = vec![Some(red_texture())];
+    let view = View::new(0.0, 0.0);
+    let mut target = Target::new(64, 64, Rgba::rgb(0, 0, 0));
+    let (stats, _) = place::draw(
+        &mut target,
+        &view,
+        Some(Screen {
+            scale: 1.0,
+            ox: 32.0,
+            oy: 32.0,
+        }),
+        &mdx,
+        &texs,
+        Placement {
+            // 相机在 +X 看向原点，往 +Y 推 500 世界单位就整块出画了
+            at: [0.0, 500.0, 0.0],
+            yaw: 0.0,
+            scale: 1.0,
+        },
+        None,
+        true,
+    );
+    assert_eq!(stats.triangles_drawn, 0);
+    assert_eq!(stats.geosets_drawn, 0);
+    // 画布一个像素都没动
+    assert!(target.rgba.chunks_exact(4).all(|p| p == [0, 0, 0, 255]));
+}
+
+/// 绕 Z 转 180° 的模型，正面朝向要翻过来——不平移、不缩放，只转
+#[test]
+fn placement_yaw_flips_facing() {
+    let mdx = mdx_with(quad(), FilterMode::None, false);
+    let texs = vec![Some(red_texture())];
+    // 相机在 +X 正对原点：不转时正面（法线 +X）可见
+    let view = View::new(0.0, 0.0);
+    let screen = Screen {
+        scale: 20.0,
+        ox: 64.0,
+        oy: 64.0,
+    };
+    // 判据数**落笔的像素**而不是 `triangles_drawn`：后者统计的是"提交了多少面"，
+    // 被背面剔除的面也算进去（`Target::triangle` 提前返回，计数已经加了）
+    let ink = |yaw: f32| -> usize {
+        let mut target = Target::new(128, 128, Rgba::rgb(0, 0, 0));
+        place::draw(
+            &mut target,
+            &view,
+            Some(screen),
+            &mdx,
+            &texs,
+            Placement {
+                at: [0.0, 0.0, 0.0],
+                yaw,
+                scale: 1.0,
+            },
+            None,
+            true,
+        );
+        target
+            .rgba
+            .chunks_exact(4)
+            .filter(|p| *p != [0, 0, 0, 255])
+            .count()
+    };
+    // 单面四边形：正面画得出，转 180° 后背面剔除，一个像素都不该落笔
+    assert!(ink(0.0) > 0, "正面没画出来");
+    assert_eq!(ink(std::f32::consts::PI), 0, "转 180° 后背面不该被画");
+}

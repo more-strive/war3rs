@@ -17,6 +17,7 @@
 //! 整块的 alpha/染色是乘法调制，不透明层在被淡出时改走混合路径——否则 alpha
 //! 测试会把它当成"边缘"整块丢掉。
 
+pub(crate) mod place;
 mod pose;
 mod tri;
 
@@ -28,8 +29,18 @@ use w3assets::mdx::{FilterMode, Geoset, Mdx};
 
 use crate::{Raster, Rgba};
 
+pub use place::{Placement, Screen};
 pub use pose::{skin, Camera, Mat4, Pose, Skinned};
 pub use tri::{Blend, Target, Vertex};
+
+/// 全局光方向（从左上前方打下来，与地形 3D 同一朝向）
+const LIGHT: [f32; 3] = [-0.42, -0.55, 0.72];
+
+/// 半兰伯特：背光面不至于全黑（战3 的背面也是能看清的）
+fn lambert(n: [f32; 3]) -> f32 {
+    let d = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
+    0.55 + 0.45 * ((d + 1.0) * 0.5).clamp(0.0, 1.0)
+}
 
 /// 一张已解码的贴图（RGBA8，行主序）
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -351,19 +362,11 @@ fn screen_vertices(
     oy: f32,
     shade: bool,
 ) -> Vec<tri::Vertex> {
-    const LIGHT: [f32; 3] = [-0.42, -0.55, 0.72];
     let mut out = Vec::with_capacity(view_pts.len());
     for (i, p) in view_pts.iter().enumerate() {
         let uv = g.uvs.get(i).copied().unwrap_or([0.0, 0.0]);
         let k = if shade {
-            match normals.get(i) {
-                // 半兰伯特：背面不至于全黑（战3 的背光面也是能看清的）
-                Some(n) => {
-                    let d = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
-                    0.55 + 0.45 * ((d + 1.0) * 0.5).clamp(0.0, 1.0)
-                }
-                None => 1.0,
-            }
+            normals.get(i).map_or(1.0, |n| lambert(*n))
         } else {
             1.0
         };

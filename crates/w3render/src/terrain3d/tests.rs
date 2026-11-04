@@ -5,6 +5,7 @@
 
 use w3formats::w3e::TilePoint;
 
+use super::geom::{normal_at, tile_blight};
 use super::*;
 use crate::terrain_art::BLOCK_PX;
 
