@@ -428,7 +428,7 @@ impl World {
             }
             e.ability_cds.retain(|&(_, r)| r > 0);
             // 减速态递减（recloak 同款）：归零清除，移动拍自此恢复全速
-            if let Some((_, r)) = &mut e.slow {
+            if let Some((_, _, r)) = &mut e.slow {
                 *r = r.saturating_sub(1);
                 if *r == 0 {
                     e.slow = None;
@@ -534,7 +534,7 @@ impl World {
             }
             // 减速态折算步长（保留系数 × 全速；负系数防御性钳 0——
             // 桥侧已滤非正值，此处第二道闸）
-            let step_len = e.definition().speed * e.slow.map_or(1.0, |(f, _)| f.max(0.0));
+            let step_len = e.definition().speed * e.slow.map_or(1.0, |(f, _, _)| f.max(0.0));
             if step_len == 0.0 {
                 continue;
             }

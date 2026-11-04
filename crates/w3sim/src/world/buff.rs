@@ -39,11 +39,12 @@ impl BuffKind {
     }
 }
 
-/// buff 画像单条：码 + 双轨时长（tick）+ 可选移速保留系数。施加时按目标
-/// `Kind::Hero` 挑轨（AHtb：非英雄 5s/英雄 3s——语料锚
+/// buff 画像单条：码 + 双轨时长（tick）+ 可选移速/攻速保留系数。施加时按
+/// 目标 `Kind::Hero` 挑轨（AHtb：非英雄 5s/英雄 3s——语料锚
 /// w3objdata/tests/ability_data.rs）；`move_factor` 有值 = 该条同时施加
 /// 减速态（系数挂 ability 侧 order=slow 族——DotA 自定义 buff 码全变，
-/// 码白名单不适用，探针定案见 PARALLEL 板记档）
+/// 码白名单不适用，探针定案见 PARALLEL 板记档）；`attack_factor` =
+/// DataB 攻速保留系数（107 刀攻速侧；None = 该施加无攻速面）
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BuffEffect {
     /// buff 4CC（原样 i32）
@@ -52,6 +53,8 @@ pub struct BuffEffect {
     pub hero_ticks: u32,
     /// 移速保留系数（0.6 = 保留 60% 原速；None = 无减速）
     pub move_factor: Option<f32>,
+    /// 攻速保留系数（0.25 = 攻击冷却/前摇 ×4；None = 无攻速减速）
+    pub attack_factor: Option<f32>,
 }
 
 impl World {
@@ -109,13 +112,21 @@ pub(super) fn apply(world: &mut World, target: EntityId, ability: i32, level: u8
                 if BuffKind::of(eff.buff) == BuffKind::Stun {
                     interrupt = t.cast.take();
                 }
-                // 减速态（减速效果码刀）：多施加取更深系数 + 刷新时长
-                // （假设档：引擎多减速叠加规则复杂，v1 取最强一档+刷新——
-                // 与同码刷新时长语义同构）。时长与该条 buff 同轨同拍过期
-                if let Some(mf) = eff.move_factor {
+                // 减速态（减速效果码刀 + 107 攻速侧）：两系数独立取更深
+                // + 刷新时长（假设档：引擎多减速叠加规则复杂，v1 单态取
+                // 最强）。时长与该条 buff 同轨同拍过期；攻速面 None 保持
+                // （该施加无 DataB 不清已有的更深攻速减速）
+                if eff.move_factor.is_some() || eff.attack_factor.is_some() {
                     t.slow = Some(match t.slow {
-                        Some((f, _)) if f < mf => (f, ticks),
-                        _ => (mf, ticks),
+                        Some((f, a, _)) => (
+                            eff.move_factor.map_or(f, |mf| f.min(mf)),
+                            match (a, eff.attack_factor) {
+                                (Some(x), Some(y)) => Some(x.min(y)),
+                                (x, y) => x.or(y),
+                            },
+                            ticks,
+                        ),
+                        None => (eff.move_factor.unwrap_or(1.0), eff.attack_factor, ticks),
                     });
                 }
             }

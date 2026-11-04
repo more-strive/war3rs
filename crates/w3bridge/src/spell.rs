@@ -11,7 +11,8 @@
 //!   同步先行 + `fire_spell_event` 五相位分发。
 
 use w3jassvm::{
-    AbilityProfileWire, BuffProfileWire, Handle, Interp, SpellCtx, SpellPhase, WorldSpell,
+    AbilityProfileWire, BuffEffectWire, BuffProfileWire, Handle, Interp, SpellCtx, SpellPhase,
+    WorldSpell,
 };
 use w3objdata::AbilityCatalog;
 
@@ -51,20 +52,24 @@ impl<'a> ScriptedGame<'a> {
                     cooldown: a.cooldown(lv).map(ticks_of).unwrap_or(0),
                     range: a.cast_range(lv).unwrap_or(f32::MAX),
                 });
-                let effects: Vec<(i32, u32, u32, Option<f32>)> = a
+                let effects: Vec<BuffEffectWire> = a
                     .buff_ids(lv)
                     .iter()
                     .filter_map(|b| {
                         let normal = a.buff_duration(lv, false).map(ticks_of)?;
                         let hero = a.buff_duration(lv, true).map(ticks_of)?;
-                        // 减速系数（减速效果码刀）：分类判据 = ability 侧
-                        // order==slow（探针定案：DotA 自定义减速 33/36 改了
+                        // 减速系数（减速刀 + 107 攻速侧）：分类判据 = ability
+                        // 侧 order==slow（探针定案：DotA 自定义减速 33/36 改了
                         // buff 码，码白名单不适用）；系数随 buff 条目携带，
                         // 施加时刻进世界减速态
-                        let mf = (a.order.as_deref() == Some("slow"))
-                            .then(|| a.move_factor(lv))
-                            .flatten();
-                        Some((i32::from_be_bytes(*b), normal, hero, mf))
+                        let is_slow = a.order.as_deref() == Some("slow");
+                        Some(BuffEffectWire {
+                            buff: i32::from_be_bytes(*b),
+                            normal_ticks: normal,
+                            hero_ticks: hero,
+                            move_factor: is_slow.then(|| a.move_factor(lv)).flatten(),
+                            attack_factor: is_slow.then(|| a.attack_factor(lv)).flatten(),
+                        })
                     })
                     .collect();
                 if !effects.is_empty() {

@@ -30,6 +30,7 @@ fn stun_setup(w: &mut World, normal: u32, hero: u32) {
             normal_ticks: normal,
             hero_ticks: hero,
             move_factor: None,
+            attack_factor: None,
         }],
     );
 }
@@ -217,6 +218,7 @@ fn unknown_buff_records_without_gating() {
             normal_ticks: 50,
             hero_ticks: 50,
             move_factor: None,
+            attack_factor: None,
         }],
     );
     assert!(w.order_cast(a, A000, 1, Some(b), None));
@@ -248,6 +250,7 @@ fn buffs_and_profiles_enter_world_hash() {
             normal_ticks: 30,
             hero_ticks: 30,
             move_factor: None,
+            attack_factor: None,
         }],
     );
     w4.register_spell_profile(A000, 1, SpellProfile::default());
@@ -313,7 +316,7 @@ const CAST_TAG: u32 = 1;
 
 /// 即时施法画像 + 单效果减速画像（BZZZ 未识码——减速效果不依赖
 /// BuffKind 码分类，系数挂 ability 侧画像携带）
-fn slow_setup(w: &mut World, normal: u32, hero: u32, mf: Option<f32>) {
+fn slow_setup(w: &mut World, normal: u32, hero: u32, mf: Option<f32>, af: Option<f32>) {
     w.register_spell_profile(
         A000,
         1,
@@ -332,6 +335,7 @@ fn slow_setup(w: &mut World, normal: u32, hero: u32, mf: Option<f32>) {
             normal_ticks: normal,
             hero_ticks: hero,
             move_factor: mf,
+            attack_factor: af,
         }],
     );
 }
@@ -342,25 +346,25 @@ fn slow_setup(w: &mut World, normal: u32, hero: u32, mf: Option<f32>) {
 fn slow_effect_applies_decays_and_slows_movement() {
     // —— 施加：非英雄目标走 normal 轨（20 tick × 0.6）——
     let (mut w, a, b) = world_pair();
-    slow_setup(&mut w, 20, 10, Some(0.6));
+    slow_setup(&mut w, 20, 10, Some(0.6), None);
     assert!(w.order_cast(a, A000, 1, Some(b), None));
     w.drain_spell_events();
     w.step(); // 完成拍施加
     assert_eq!(
         w.entity(b).unwrap().slow,
-        Some((0.6, 20)),
-        "施加即置位（非英雄轨 20 tick）"
+        Some((0.6, None, 20)),
+        "施加即置位（非英雄轨 20 tick，无攻速面）"
     );
 
     // —— 更深系数再施加：取 0.3 + 刷新时长（英雄轨 10）——
     w.entity_mut(b).unwrap().kind = Kind::Hero;
-    slow_setup(&mut w, 20, 10, Some(0.3));
+    slow_setup(&mut w, 20, 10, Some(0.3), Some(0.4));
     assert!(w.order_cast(a, A000, 1, Some(b), None));
     w.step();
     assert_eq!(
         w.entity(b).unwrap().slow,
-        Some((0.3, 10)),
-        "多施加取更深系数 + 新时长（假设档）"
+        Some((0.3, Some(0.4), 10)),
+        "多施加两系数独立取更深 + 新时长（假设档）"
     );
 
     // —— 过期：施加后第 10 步出清（timers 拍递减）——
@@ -372,7 +376,7 @@ fn slow_effect_applies_decays_and_slows_movement() {
     // —— 移动折算：两单位同速 10/tick 直线行军，慢者保留 0.4 ——
     let (mut w, a, b) = world_pair();
     w.entity_mut(b).unwrap().unit_definition = Some(mobile_def());
-    slow_setup(&mut w, 100, 100, Some(0.4));
+    slow_setup(&mut w, 100, 100, Some(0.4), None);
     assert!(w.order_cast(a, A000, 1, Some(b), None));
     w.step();
     w.apply(Order::Move {
@@ -402,4 +406,51 @@ fn slow_effect_applies_decays_and_slows_movement() {
         "0.4 保留 → 4/tick × 10 步 = 40（{:?}）",
         eb.x
     );
+}
+
+/// 107 刀攻速侧：slow.attack_factor 有值时——起手 windup ÷ 系数、
+/// 出手冷却 ÷ 系数（动画缩放口径；与出生 agi 缩放同向复合）
+#[test]
+fn slow_attack_factor_lengthens_windup_and_cooldown() {
+    let (mut w, a, b) = world_pair();
+    // b 挂攻速减速 0.5 + 可攻定义（range 够到 a、cooldown 20、前摇 10）
+    let mut d = mobile_def();
+    d.base.range = 300.0;
+    d.base.cooldown = 20;
+    let e = w.entity_mut(b).unwrap();
+    e.unit_definition = Some(d);
+    w.set_attack_profile(
+        b,
+        crate::AttackProfile {
+            attack_point: 10,
+            ..Default::default()
+        },
+    );
+    slow_setup(&mut w, 100, 100, None, Some(0.5));
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.drain_spell_events();
+    w.step();
+    assert_eq!(
+        w.entity(b).unwrap().slow,
+        Some((1.0, Some(0.5), 100)),
+        "仅攻速面施加（移速 1.0 不变）"
+    );
+    w.apply(Order::Attack { unit: b, target: a }).unwrap();
+    w.step(); // 起手拍
+    assert_eq!(
+        w.entity(b).unwrap().windup.map(|x| x.remaining),
+        Some(20),
+        "前摇 10 ÷ 0.5 = 20 tick"
+    );
+    for _ in 0..20 {
+        w.step();
+    }
+    assert_eq!(
+        w.entity(b).unwrap().cooldown,
+        40,
+        "BAT 20 ÷ 0.5 = 40（出手后置位）"
+    );
+    // 移速不受攻速面影响（1.0 系数）
+    let e = w.entity(b).unwrap();
+    assert!((e.definition().speed - 10.0).abs() < 1e-6, "全速未变");
 }

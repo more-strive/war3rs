@@ -562,14 +562,13 @@ impl SimBackend for WorldBackend {
                 p.level,
                 p.effects
                     .into_iter()
-                    .map(
-                        |(buff, normal_ticks, hero_ticks, move_factor)| w3sim::BuffEffect {
-                            buff,
-                            normal_ticks,
-                            hero_ticks,
-                            move_factor,
-                        },
-                    )
+                    .map(|e| w3sim::BuffEffect {
+                        buff: e.buff,
+                        normal_ticks: e.normal_ticks,
+                        hero_ticks: e.hero_ticks,
+                        move_factor: e.move_factor,
+                        attack_factor: e.attack_factor,
+                    })
                     .collect(),
             );
         }

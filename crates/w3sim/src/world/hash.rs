@@ -164,14 +164,24 @@ pub(crate) fn hash_of(world: &World) -> u64 {
                 feed(b, &mut h);
             }
         }
-        // 减速态（减速效果码刀）：改变移动能力的可观测状态——两个
-        // "此刻同位"的世界一个将先到终点一个不回，不能哈希一致
+        // 减速态（减速效果码刀 + 107 攻速侧）：改变移动/攻击能力的
+        // 可观测状态——两个"此刻同位"的世界一个将先到终点一个不回，
+        // 不能哈希一致（攻速面 None 与 Some 靠标签区分）
         match e.slow {
             None => feed(0, &mut h),
-            Some((factor, remaining)) => {
+            Some((factor, attack, remaining)) => {
                 feed(1, &mut h);
                 for b in factor.to_bits().to_le_bytes() {
                     feed(b, &mut h);
+                }
+                match attack {
+                    None => feed(0, &mut h),
+                    Some(a) => {
+                        feed(1, &mut h);
+                        for b in a.to_bits().to_le_bytes() {
+                            feed(b, &mut h);
+                        }
+                    }
                 }
                 for b in remaining.to_le_bytes() {
                     feed(b, &mut h);

@@ -167,6 +167,10 @@ pub struct AbilityData {
     /// 像减速量表）语义歧义记假设档挂真机终审。w3a Data 短码覆盖不接
     /// （元数据把 Data 系压平为 field=Data，无法定位槽位列——记档）
     pub move_factors: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// 攻速保留系数（DataB1..4 字面列直读——107 刀攻速侧）：0.25 = 攻击
+    /// 冷却/前摇 ×4。底表 Aslo=0.25（女妖 Slow 攻速面）；图内 A2ZE/A2BF
+    /// 0.28-0.5。同 move_factors 的假设档（引擎 Slow 族「保留系数」口径）
+    pub attack_factors: [Option<f32>; MAX_ABILITY_LEVELS],
 }
 
 impl AbilityData {
@@ -225,6 +229,11 @@ impl AbilityData {
     /// 移速保留系数（等级 1 基；越界/缺席答 None——消费方按不减速处理）
     pub fn move_factor(&self, level: u32) -> Option<f32> {
         self.slot_idx(level).and_then(|i| self.move_factors[i])
+    }
+
+    /// 攻速保留系数（等级 1 基；缺席 = 无攻速面）
+    pub fn attack_factor(&self, level: u32) -> Option<f32> {
+        self.slot_idx(level).and_then(|i| self.attack_factors[i])
     }
 
     /// w3a 覆盖写入（分级字段 level 1..=4；0 = 整字段缺省，忽略）
@@ -386,18 +395,31 @@ impl GameData {
                     }
                 }
             }
-            // DataA1..4 移速保留系数（减速效果码刀）：**字面列名直读**——
-            // 元数据把 Data 系压平为 field=Data 的短码族（sla1/spb1…），
-            // 无法从元数据定位槽位列，只能按 TFT 表列名（DataA1..DataA4）
+            // DataA/DataB1..4 移速/攻速保留系数（减速刀 + 107 攻速侧）：
+            // **字面列名直读**——元数据把 Data 系压平为 field=Data 的短码
+            // 族（sla1/spb1…），无法从元数据定位槽位列，只能按 TFT 表列名
             // 直取；ROC 表 Data11 形不接（级联后 TFT 表覆盖，记档）。
             // 防御：非正/非有限值不收（保留系数域 (0,1]，坏数据不减速）
             {
                 let key_s = String::from_utf8_lossy(&id).to_string();
                 if let Some(row) = self.keyed("AbilityData")?.get(&key_s) {
-                    for (i, col) in ["DataA1", "DataA2", "DataA3", "DataA4"].iter().enumerate() {
-                        if let Some(v) = row.get(*col).and_then(w3formats::slk::Cell::as_f64) {
+                    for (i, (col_a, col_b)) in [
+                        ("DataA1", "DataB1"),
+                        ("DataA2", "DataB2"),
+                        ("DataA3", "DataB3"),
+                        ("DataA4", "DataB4"),
+                    ]
+                    .iter()
+                    .enumerate()
+                    {
+                        if let Some(v) = row.get(*col_a).and_then(w3formats::slk::Cell::as_f64) {
                             if v.is_finite() && v > 0.0 {
                                 data.move_factors[i] = Some(v as f32);
+                            }
+                        }
+                        if let Some(v) = row.get(*col_b).and_then(w3formats::slk::Cell::as_f64) {
+                            if v.is_finite() && v > 0.0 {
+                                data.attack_factors[i] = Some(v as f32);
                             }
                         }
                     }

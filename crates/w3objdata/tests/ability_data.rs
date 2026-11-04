@@ -125,6 +125,11 @@ fn slow_move_factors_from_dataa_columns() {
     let aslo = catalog.abilities.get(b"Aslo").expect("Aslo 在底表");
     assert_eq!(aslo.move_factor(1), Some(0.6), "TFT 女妖 Slow 保留 60%");
     assert_eq!(
+        aslo.attack_factor(1),
+        Some(0.25),
+        "107 刀攻速侧：DataB=0.25（攻击冷却 ×4）"
+    );
+    assert_eq!(
         aslo.move_factor(2),
         None,
         "levels=1 门控（DataA2 模板值不取）"

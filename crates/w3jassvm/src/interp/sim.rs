@@ -94,16 +94,32 @@ pub struct AbilityProfileWire {
 
 /// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur
 /// 双轨时长，桥逐级量化注入。`effects` 每条 = (buff 4CC, 非英雄 tick,
-/// 英雄 tick, 移速保留系数)——轨的选择在世界施加时刻按目标英雄性挑
-/// （AHtb 非英雄 5s/英雄 3s 语料锚）。第 4 位 = 减速效果码刀：该条
-/// 施加时携带的移速保留系数（0.6 = 保留 60% 原速；None = 无减速——
-/// 系数与分类都挂 ability 侧[order=slow 族]，DotA 自定义 buff 码全变
-/// 令码白名单不适用，探针定案记档）
+/// 英雄 tick, 移速保留系数, 攻速保留系数)——轨的选择在世界施加时刻按
+/// 目标英雄性挑（AHtb 非英雄 5s/英雄 3s 语料锚）。第 4/5 位 = 减速
+/// 效果码刀（+107 攻速侧）：该条施加时携带的移速/攻速保留系数
+/// （0.6 = 保留 60% 原速；None = 无该面减速——系数与分类都挂 ability
+/// 侧[order=slow 族]，DotA 自定义 buff 码全变令码白名单不适用，探针
+/// 定案记档）
 #[derive(Debug, Clone, PartialEq)]
 pub struct BuffProfileWire {
     pub ability: i32,
     pub level: u8,
-    pub effects: Vec<(i32, u32, u32, Option<f32>)>,
+    pub effects: Vec<BuffEffectWire>,
+}
+
+/// buff 效果条目的线上形（BuffProfileWire.effects 元素）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BuffEffectWire {
+    /// buff 4CC（原样 i32）
+    pub buff: i32,
+    /// 非英雄轨时长（tick）
+    pub normal_ticks: u32,
+    /// 英雄轨时长（tick）
+    pub hero_ticks: u32,
+    /// 移速保留系数（None = 无减速面）
+    pub move_factor: Option<f32>,
+    /// 攻速保留系数（None = 无攻速面，107 刀）
+    pub attack_factor: Option<f32>,
 }
 
 /// buff 生命周期事件（3.11c，世界→VM 回灌）：gained = true 获得（施法

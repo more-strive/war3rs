@@ -82,17 +82,27 @@ fn advance_windups(world: &mut World, acts: &[Act]) -> Vec<Hit> {
             world.entities[i].windup = None;
             continue;
         };
-        let (both_alive, ready, tid, cur, attack_point) = {
-            let e = &world.entities[i];
-            let t = &world.entities[j];
-            (
-                e.is_alive() && t.is_alive(),
-                e.cooldown == 0,
-                t.id,
-                e.windup,
-                e.profile.attack_point,
-            )
-        };
+        let (both_alive, ready, tid, cur, attack_point) =
+            {
+                let e = &world.entities[i];
+                let t = &world.entities[j];
+                // 攻速减速（107 刀 DataB）：起手 windup ÷ 保留系数（动画缩放
+                // 口径——与 agi 攻速的出生缩放同向复合；系数防御钳 (0,1]）
+                let slow_atk = e.slow.and_then(|(_, a, _)| a).map_or(1.0, |f| {
+                    if f > 0.0 {
+                        f.min(1.0)
+                    } else {
+                        1.0
+                    }
+                });
+                (
+                    e.is_alive() && t.is_alive(),
+                    e.cooldown == 0,
+                    t.id,
+                    e.windup,
+                    ((f64::from(e.profile.attack_point) / f64::from(slow_atk)) + 0.5) as u32,
+                )
+            };
         if !both_alive || !ready {
             continue; // 冷却中不挥击（windup 与冷却互斥：出手即清 windup 设冷却）
         }
@@ -158,9 +168,16 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
     // 掷骰（原版 GetRandomInt(1,sides) 同映射逐骰真分布）：base.damage 已含
     // 骰数下限（min = base+骰数），故加 Σ(骰值-1)；无定义/无骰 = 恒定下限
     let raw = def.damage + (0..dice).map(|_| world.rng.die(sides) - 1).sum::<u32>();
-    world.entities[i].cooldown = def.cooldown; // BAT 自出手起算
-    world.entities[i].backswing = profile.backswing_ticks; // 后摇站桩窗（v2）
-                                                           // 非正弹道速度按即时命中处理（防御面：坏数据不得令弹道永飞）
+    // BAT 自出手起算（攻速减速 107 刀：÷ 保留系数——出手间隔随减速拉长，
+    // 与出生 agi 缩放同向复合；后摇同系数——动画整体缩放口径）
+    let slow_atk = world.entities[i]
+        .slow
+        .and_then(|(_, a, _)| a)
+        .map_or(1.0, |f| if f > 0.0 { f.min(1.0) } else { 1.0 });
+    world.entities[i].cooldown = ((f64::from(def.cooldown) / f64::from(slow_atk)) + 0.5) as u32;
+    world.entities[i].backswing =
+        ((f64::from(profile.backswing_ticks) / f64::from(slow_atk)) + 0.5) as u32;
+    // 非正弹道速度按即时命中处理（防御面：坏数据不得令弹道永飞）
     match profile.projectile.filter(|&s| s > 0.0) {
         None => melee.push((sid, tid, raw, atk)),
         Some(speed) => {

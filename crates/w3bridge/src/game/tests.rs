@@ -406,6 +406,7 @@ endfunction
             normal_ticks: 3,
             hero_ticks: 3,
             move_factor: None,
+            attack_factor: None,
         }],
     );
     let mut catalog = UnitCatalog::default();
@@ -768,6 +769,7 @@ endfunction
             hero_durations: [Some(2.0), None, None, None],
             buff_ids: [vec![*b"BZZZ"], vec![], vec![], vec![]],
             move_factors: [Some(0.5), None, None, None],
+            attack_factors: [Some(0.25), None, None, None],
             ..Default::default()
         },
     );
@@ -807,15 +809,15 @@ endfunction
     }
     assert_eq!(
         hero_at(&game, 256.0).slow,
-        Some((0.5, 40)),
-        "order=slow 族系数随画像入世界（2s=40 tick）"
+        Some((0.5, Some(0.25), 40)),
+        "order=slow 族双系数随画像入世界（2s=40 tick；DataB 攻速面同载）"
     );
     // 非 slow 族：DataA 有值也不携带（桥侧门控）
     assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A002"), Some(vh), None));
     game.step().unwrap();
     let e = hero_at(&game, 256.0);
     assert!(
-        matches!(e.slow, Some((0.5, _))),
+        matches!(e.slow, Some((0.5, _, _))),
         "BYYY 挂上但减速系数不被覆盖（首段 0.5 仍在，仅时长递减）"
     );
     assert_eq!(e.buffs.len(), 2, "双 buff 在身");
