@@ -119,19 +119,43 @@ impl Arena {
 ///
 /// 世界坐标锚点：
 /// - 西古树 (128, 1024)，东古树 (1920, 1024)
-/// - 西英雄出生 x=192，东 x=1856，y ∈ {896, 1024, 1152}
+/// - 西英雄出生 x=192，东 x=1856，y 见 [`anchors::HERO_Y`] / [`anchors::HERO_Y5`]
 /// - 出兵口 西 (256,1024) / 东 (1792,1024)
 pub fn single_lane_3v3() -> Arena {
+    single_lane(3)
+}
+
+/// 自制"单路 5v5"简化图（DoD 10 人局）：同 64×64 骨架，兵线与基地带
+/// 加宽到 rows 24..41（世界 y 768..1312）以容纳五列英雄出生位。
+pub fn single_lane_5v5() -> Arena {
+    single_lane(5)
+}
+
+/// 参数化单路图：`per_team` 列英雄出生位；3 列 = M3 骨架原图（逐格相同，
+/// 既有测试与哈希不受扰），5 列 = DoD 10 人局。
+fn single_lane(per_team: usize) -> Arena {
+    // 出生列 y 间距 128：3 列居中 {896,1024,1152}（原图），5 列外扩
+    // {768,896,1024,1152,1280}；兵线/基地行带按列数放宽
+    let (row_lo, row_hi) = if per_team <= 3 {
+        (28usize, 37usize)
+    } else {
+        (24usize, 41usize)
+    };
+    let (base_lo, base_hi) = if per_team <= 3 {
+        (26usize, 38usize)
+    } else {
+        (24usize, 42usize)
+    };
     let (w, h) = (64usize, 64usize);
     let mut a = Arena::new(w, h);
-    // 兵线：rows 28..37（世界 y 896..1184），全宽
-    for cy in 28..37 {
+    // 兵线：rows row_lo..row_hi，全宽
+    for cy in row_lo..row_hi {
         for cx in 0..w {
             a.set_walkable(cx, cy);
         }
     }
-    // 基地：西 cols 0..8、东 cols 56..64，rows 26..38（世界 832..1216）
-    for cy in 26..38 {
+    // 基地：西 cols 0..8、东 cols 56..64，rows base_lo..base_hi
+    for cy in base_lo..base_hi {
         for cx in 0..8 {
             a.set_walkable(cx, cy);
         }
@@ -151,10 +175,12 @@ pub mod anchors {
     /// 西 / 东出兵口
     pub const WEST_SPAWN: (f32, f32) = (256.0, 1024.0);
     pub const EAST_SPAWN: (f32, f32) = (1792.0, 1024.0);
-    /// 英雄出生列（y 为 896/1024/1152）
+    /// 英雄出生列（3v3：y 为 896/1024/1152）
     pub const WEST_HERO_X: f32 = 192.0;
     pub const EAST_HERO_X: f32 = 1856.0;
     pub const HERO_Y: [f32; 3] = [896.0, 1024.0, 1152.0];
+    /// 英雄出生列（5v5：五列外扩，间距 128；前 3 列与 [`HERO_Y`] 同）
+    pub const HERO_Y5: [f32; 5] = [768.0, 896.0, 1024.0, 1152.0, 1280.0];
 }
 
 #[cfg(test)]
@@ -182,5 +208,39 @@ mod tests {
         // 越界
         assert!(!a.walkable_at(-1.0, 0.0));
         assert!(!a.walkable_at(2048.0, 0.0));
+    }
+}
+
+#[cfg(test)]
+mod tests_5v5 {
+    use super::*;
+
+    /// 组局刀：5v5 图——64×64 同骨架、带更宽（rows 24..41）、五列出生位
+    /// 全在可走带内；3v3 原图逐格不变（零波及断言）
+    #[test]
+    fn single_lane_5v5_geometry() {
+        let a = single_lane_5v5();
+        assert_eq!((a.width, a.height), (64, 64));
+        // 五列出生位（世界 y=768..1280）都必须可走
+        for y in anchors::HERO_Y5 {
+            assert!(
+                a.walkable_at(anchors::WEST_HERO_X, y),
+                "西出生列 y={y} 应可走"
+            );
+            assert!(
+                a.walkable_at(anchors::EAST_HERO_X, y),
+                "东出生列 y={y} 应可走"
+            );
+        }
+        // 3v3 原图逐格不变
+        let b = single_lane_3v3();
+        assert_eq!(a.cells.len(), b.cells.len());
+        let same_prefix_rows = (28..37).all(|cy| {
+            (0..64).all(|cx| {
+                a.walkable_at(cx as f32 * 32.0 + 1.0, cy as f32 * 32.0 + 1.0)
+                    == b.walkable_at(cx as f32 * 32.0 + 1.0, cy as f32 * 32.0 + 1.0)
+            })
+        });
+        assert!(same_prefix_rows, "3v3 兵线带在 5v5 图中应保持可走");
     }
 }

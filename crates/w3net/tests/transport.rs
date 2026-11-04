@@ -274,12 +274,13 @@ fn push_orders(view: &ClientView, hero: u32, team: u8) -> Option<Order> {
     }
 }
 
-/// 六个真客户端（真 TCP、真服务器、真增量）打完一局：
+/// 十个真客户端（真 TCP、真服务器、真增量）打完一局（DoD 10 人局，
+/// 组局 12 化刀起 6→10）：
 /// - 同队客户端的视图必须**逐帧一致**（增量合并与关键帧重建的正确性）
 /// - 必须收到 GameOver，且胜者只有一个
 /// - 机器人命令不该被拒（配额、seq、越权任一环节出问题都会在这里暴露）
 #[tokio::test]
-async fn six_clients_play_a_full_match_over_tcp() {
+async fn ten_clients_play_a_full_match_over_tcp() {
     // 快进：每次唤醒推进 20 个 tick（模拟语义不变，下发仍逐 tick）。
     // Windows 的定时器粒度约 15.6 ms，老老实实 1 tick/唤醒跑一局要 17 s。
     let srv = Server::bind_tuned("127.0.0.1:0", 5, 20).await.unwrap();
@@ -321,7 +322,7 @@ async fn six_clients_play_a_full_match_over_tcp() {
         }
         // 决策：按自己视图，每 20 tick 一次（与服务器机器人同节奏）
         for i in 0..SLOT_COUNT {
-            let team = players[i] / 3;
+            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
             if team != 0 {
                 continue; // 东队挂机，对局才有明确走向
             }
@@ -349,7 +350,7 @@ async fn six_clients_play_a_full_match_over_tcp() {
     );
     assert_eq!(
         winner_seen, SLOT_COUNT,
-        "六个客户端都应收到 GameOver（实际 {winner_seen}；{} tick 后超时）",
+        "十个客户端都应收到 GameOver（实际 {winner_seen}；{} tick 后超时）",
         views[0].tick
     );
     let winner = views[0].winner.expect("应有胜者");
@@ -361,7 +362,7 @@ async fn six_clients_play_a_full_match_over_tcp() {
     // 同队视图逐字段一致：增量的 removed/upsert 只要错一次就会在这里炸
     for team in 0..2u8 {
         let idx: Vec<usize> = (0..SLOT_COUNT)
-            .filter(|i| players[*i] / 3 == team)
+            .filter(|i| players[*i] / (SLOT_COUNT as PlayerId / 2) == team)
             .collect();
         let a = &views[idx[0]];
         for &j in &idx[1..] {
@@ -388,8 +389,10 @@ async fn six_clients_play_a_full_match_over_tcp() {
         "生效期迟到拒绝异常地多：{}",
         stats.get(&stats.apply_late_cmds)
     );
+    // 迟到目标族上限随组局人数缩放（20/人——10 人局 = 200；72 刀分账口径）
+    let late_bound = 20 * SLOT_COUNT as u64;
     assert!(
-        stats.get(&stats.unseen_target_rejects) < 100,
+        stats.get(&stats.unseen_target_rejects) < late_bound,
         "unseen 目标拒绝异常地多：{}",
         stats.get(&stats.unseen_target_rejects)
     );
@@ -435,7 +438,7 @@ async fn server_writes_a_verifiable_replay() {
             }
         }
         for i in 0..SLOT_COUNT {
-            let team = players[i] / 3;
+            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
             if team != 0 {
                 continue; // 东队挂机，对局才有明确走向
             }

@@ -23,9 +23,10 @@ use crate::OUTBOX_DEPTH;
 
 /// 控制通道深度（会话事件 + 命令批）
 const CTRL_DEPTH: usize = 256;
-/// 对局槽位数（自制单路 3v3）
-pub const SLOT_COUNT: usize = 6;
-/// 观察位容量：id 从 SLOT_COUNT 起连续分配（6..=9），与玩家槽不重叠
+/// 对局玩家槽位数（DotA 10 人局 = 5v5；DoD「12 槽」的另两位是
+/// 裁判观察位——观察位走下方独立池）。2.6 组局刀：6→10
+pub const SLOT_COUNT: usize = 10;
+/// 观察位容量：id 从 SLOT_COUNT 起连续分配（10..=13），与玩家槽不重叠
 pub const SPECTATOR_COUNT: usize = 4;
 
 /// 正常运行的模拟步长（毫秒）：20Hz
@@ -296,7 +297,7 @@ async fn sim_loop(
         checkpoint_every,
         spectator_delay,
     } = opts;
-    let mut m = Match::new_3v3().with_spectator_delay(spectator_delay);
+    let mut m = Match::new_5v5().with_spectator_delay(spectator_delay);
     if replay_dir.is_some() {
         m.set_hash_checkpoints(checkpoint_every);
     }

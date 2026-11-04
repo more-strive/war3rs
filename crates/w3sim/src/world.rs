@@ -2,7 +2,7 @@
 //!
 //! 类型与数值表见 [`crate::entity`]，竞技场几何见 [`crate::arena`]。
 
-use crate::arena::{anchors, single_lane_3v3, Arena};
+use crate::arena::{anchors, single_lane_3v3, single_lane_5v5, Arena};
 use crate::rng::Rng;
 use crate::{
     def, pathing, ApplyError, AttackProfile, Entity, EntityId, Kind, Order, PlayerId, Projectile,
@@ -57,7 +57,21 @@ impl World {
     /// 自制单路 3v3：两古树 + 每队 3 英雄（英雄 id 3..=8，槽位 0..=5）。
     /// 每队 3 号英雄是**影袭者**（永久隐身）——隐身/真视语义的确定性载体
     pub fn new_single_lane_3v3() -> Self {
-        let arena = single_lane_3v3();
+        Self::new_single_lane(3)
+    }
+
+    /// 自制单路 5v5（DoD 10 人局）：两古树 + 每队 5 英雄（槽位 0..=9）。
+    /// 每队三号位（i==2）仍是影袭者——与 3v3 同一定义位，镜像对称
+    pub fn new_single_lane_5v5() -> Self {
+        Self::new_single_lane(5)
+    }
+
+    fn new_single_lane(per_team: usize) -> Self {
+        let arena = if per_team <= 3 {
+            single_lane_3v3()
+        } else {
+            single_lane_5v5()
+        };
         let mut w = Self {
             tick: 0,
             arena,
@@ -75,18 +89,23 @@ impl World {
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
-        for i in 0..3 {
+        let ys: &[f32] = if per_team <= 3 {
+            &anchors::HERO_Y
+        } else {
+            &anchors::HERO_Y5
+        };
+        for (i, &y) in ys.iter().enumerate().take(per_team) {
             let west = w.spawn(
                 Kind::Hero,
                 0,
                 Some(i as PlayerId),
-                (anchors::WEST_HERO_X, anchors::HERO_Y[i]),
+                (anchors::WEST_HERO_X, y),
             );
             let east = w.spawn(
                 Kind::Hero,
                 1,
-                Some(3 + i as PlayerId),
-                (anchors::EAST_HERO_X, anchors::HERO_Y[i]),
+                Some((per_team + i) as PlayerId),
+                (anchors::EAST_HERO_X, y),
             );
             if i == 2 {
                 // 影袭者：双方镜像对称，公平性不破

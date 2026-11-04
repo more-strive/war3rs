@@ -76,7 +76,11 @@ impl Match {
         Some(w3replay::Replay {
             tick_rate: TICK_RATE_HZ,
             hash_every: self.checkpoint_every,
-            setup: w3replay::Setup::SingleLane3v3,
+            setup: if self.per_team >= 5 {
+                w3replay::Setup::SingleLane5v5
+            } else {
+                w3replay::Setup::SingleLane3v3
+            },
             start_hash: self.start_hash,
             slots,
             records,

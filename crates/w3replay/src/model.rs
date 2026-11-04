@@ -84,18 +84,22 @@ impl Fnv {
 pub enum Setup {
     /// 自制单路 3v3（M3 验收图）
     SingleLane3v3,
+    /// 自制单路 5v5（DoD 10 人局；组局刀起）
+    SingleLane5v5,
 }
 
 impl Setup {
     pub(crate) fn tag(self) -> u8 {
         match self {
             Setup::SingleLane3v3 => 1,
+            Setup::SingleLane5v5 => 2,
         }
     }
 
     pub(crate) fn from_tag(t: u8) -> Result<Self, ReplayError> {
         match t {
             1 => Ok(Setup::SingleLane3v3),
+            2 => Ok(Setup::SingleLane5v5),
             other => Err(ReplayError::UnknownSetup(other)),
         }
     }
@@ -104,6 +108,7 @@ impl Setup {
     pub fn new_world(self) -> World {
         match self {
             Setup::SingleLane3v3 => World::new_single_lane_3v3(),
+            Setup::SingleLane5v5 => World::new_single_lane_5v5(),
         }
     }
 }

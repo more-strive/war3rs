@@ -88,6 +88,8 @@ pub struct Match {
     apply_errors: Vec<(Tick, PlayerId, ApplyError)>,
     apply_error_total: u64,
     game_over_sent: bool,
+    /// 每队人数（3v3=3 / 5v5=5）——录像 Setup 选装的依据（组局刀）
+    per_team: u8,
     /// 观战延迟窗（tick；0 = 直播——观察位与玩家同帧）。见 [`Match::with_spectator_delay`]
     spectator_delay: Tick,
     /// 观察位共享流的延迟缓冲：(tick, 全量视图, 事件)。窗口长度 = 延迟值；
@@ -97,9 +99,23 @@ pub struct Match {
 
 impl Match {
     pub fn new_3v3() -> Self {
-        let world = World::new_single_lane_3v3();
+        Self::new_lane(3)
+    }
+
+    /// 自制单路 5v5（DoD 10 人局）：槽位 0..=9，英雄 id 按 owner 反查。
+    /// 与 new_3v3 同一装配路径，仅每队人数不同
+    pub fn new_5v5() -> Self {
+        Self::new_lane(5)
+    }
+
+    fn new_lane(per_team: usize) -> Self {
+        let world = if per_team <= 3 {
+            World::new_single_lane_3v3()
+        } else {
+            World::new_single_lane_5v5()
+        };
         // 槽位 → 英雄：按 owner 反查（英雄 id 的分配序是实现细节，不该在这里复刻）
-        let slots: Vec<Slot> = (0..6u8)
+        let slots: Vec<Slot> = (0..(per_team as u8 * 2))
             .map(|p| {
                 let hero = world
                     .entities
@@ -109,7 +125,7 @@ impl Match {
                     .id;
                 Slot {
                     player: p,
-                    team: p / 3,
+                    team: p / per_team as u8,
                     hero,
                 }
             })
@@ -146,6 +162,7 @@ impl Match {
             apply_errors: Vec::new(),
             apply_error_total: 0,
             game_over_sent: false,
+            per_team: per_team as u8,
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
         };
