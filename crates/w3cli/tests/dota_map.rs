@@ -687,6 +687,14 @@ fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Vec<(u8, w3jassvm::Handle
         g.select_unit(*slot, *h)
             .unwrap_or_else(|e| panic!("槽 {slot} select 失败: {e:?}"));
     }
+    // 玩家认领（91 刀）：select 只落事件与英雄册——归属从未到玩家手上
+    // （脚本 ZO1 的 SetUnitOwner 链被更深选人门挡住），宿主演玩家角色
+    // 把归属补上（与 -ap/-random 注入同性质），与 serve 侧同一口径
+    for (slot, h) in circle.iter() {
+        if let Some(id) = g.vm().world_id_of(*h) {
+            g.assign_hero(*slot, id);
+        }
+    }
     for _ in 0..40 {
         g.step().expect("进场泵");
     }

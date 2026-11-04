@@ -532,3 +532,17 @@ fn scripted_ancient_death_sets_winner() {
     assert!(w.entity(east).is_none(), "死者出表");
     assert!(w.entity(west).is_some());
 }
+
+/// 归属迁移（91 刀 SetUnitOwner 世界腿）：owner 落位 + 阵营随主
+/// （spawn_script 同约定——单一事实源）；不在册 id 如实 false
+#[test]
+fn set_owner_remaps_team() {
+    let mut w = World::empty(single_lane_3v3());
+    let id = w.spawn_script(0, 10.0, 10.0);
+    assert_eq!(w.entity(id).unwrap().owner, Some(0), "spawn 如实落主");
+    assert!(w.set_owner(id, 7));
+    let e = w.entity(id).unwrap();
+    assert_eq!(e.owner, Some(7));
+    assert_eq!(e.team, 1, "阵营随主（5..=9 天灾）");
+    assert!(!w.set_owner(9999, 0), "不在册 id 如实 false");
+}

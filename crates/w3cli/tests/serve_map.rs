@@ -255,6 +255,251 @@ async fn serve_map_heroes_march_over_tcp() {
     h.abort();
 }
 
+/// M5 DoD 收口 e2e（第九十一刀，**四件套同局**）：10 玩家 + 2 观察位在
+/// 6.83d 脚本世界的 serve 上陪打**完整一局到 GameOver over TCP**。
+///
+/// 四件在同一会话内同时过：
+/// 1. **10 人 + 观察位整局**——12 端 GameOver 一致 + 败方古树归零
+///    （88 刀桥线 GameOver @10 分钟游戏时的 serve 形态）；
+/// 2. **命令延迟**——玩家 bot 对己方英雄发 Move 令（91 刀 owner 落位后
+///    所有权闸放行），`w3game::LatencyLog` 口径 = 点击→首个可能生效帧；
+///    localhost 只锁 sane 形状（count ≥ 1、max < 5s），≤150ms 绝对值归
+///    真机验收（58 刀口径）；
+/// 3. **同局录像**——`with_replay_dir` 落 W3RP，GameOver 后文件在册；
+/// 4. **泄漏**——w3server leak 8/8 独立套件为前提门禁（本 e2e 的零硬拒
+///    断言附带覆盖命令通道），不在线断言。
+///
+/// 墙钟预算：组装（装载 + 3240 tick 进场泵）~90s + 整局 ~12000 tick 快进
+/// + 模拟步长（88 刀实测 ~15ms/tick 晚期）≈ 4-7 分钟——#[ignore] 显式跑
+/// （74 刀长泵先例）：
+/// `cargo test -p w3cli --test serve_map -- --ignored --nocapture`
+#[tokio::test]
+#[ignore = "DoD 四件套同局（墙钟可至 ~7min）——显式 --ignored 跑"]
+async fn serve_map_dod_four_piece_full_game() {
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    // 四件套之三：同局录像目录（tmp——留档供人工核查，测试打印路径）
+    let replay_dir = std::env::temp_dir().join(format!("w3rs_dod4_{}", std::process::id()));
+    std::fs::create_dir_all(&replay_dir).expect("建录像目录");
+
+    // 组装回执经 mpsc 回送（89 刀同款闭包形状：工厂在模拟线程内执行）
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_opts(&map, &game, true) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("脚本对局组装失败：{e}"),
+            },
+        )
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_sim(make)
+        .with_replay_dir(&replay_dir);
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+    let addr_s = addr.to_string();
+
+    let info = tokio::task::spawn_blocking(move || {
+        rx.recv_timeout(Duration::from_secs(300))
+            .expect("组装回执（英雄进场链完成）")
+    })
+    .await
+    .expect("回执任务");
+
+    // 所有权链实证（91 刀修复：spawn_script 此前恒丢 owner，脚本世界
+    // 所有权闸全关）——逐进场英雄世界 owner == Some(槽)。DotA 选择圈
+    // CreateUnitAtLoc(BO[x]) 带真玩家主，槽序与创建序一致（85 刀分槽）
+    {
+        let w = info.world.lock().unwrap();
+        for (slot, id) in &info.heroes {
+            if let Some(e) = w.entity(*id) {
+                assert_eq!(
+                    e.owner,
+                    Some(*slot),
+                    "英雄 #{id} 世界 owner 应为槽 {slot}（spawn_script 落位）"
+                );
+            }
+        }
+    }
+
+    // 四件套之一：10 玩家 + 2 观察位（3.10 观察位池 10..=13）
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("player{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("玩家 {i} 应连上：{e:?}"));
+        clients.push(c);
+    }
+    for i in 0..2u8 {
+        let c = Client::connect_spectate(&addr_s, &format!("spec{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("观察位 {i} 应连上：{e:?}"));
+        clients.push(c);
+    }
+    assert_eq!(stats.get(&stats.joins), 12, "10 玩家 + 2 观察位入局");
+
+    let mut views: Vec<ClientView> = (0..12).map(|_| ClientView::new()).collect();
+    let mut frames = 0u64;
+    // 四件套之二：命令延迟账本（58 刀口径）
+    let mut latency = w3game::LatencyLog::default();
+
+    // 阶段一：12 端都过进场锚（观察位同享帧流——无雾全量）
+    let anchor = info.entry_tick + 40;
+    let deadline = Instant::now() + Duration::from_secs(120);
+    while Instant::now() < deadline {
+        for (i, c) in clients.iter_mut().enumerate() {
+            while let Some(msg) = c.try_recv() {
+                views[i].apply(&msg);
+                frames += 1;
+            }
+        }
+        if views.iter().all(|v| v.tick > anchor) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    assert!(
+        views.iter().all(|v| v.tick > anchor),
+        "12 端应都过进场锚 {anchor}（实际首端 {} 尾端 {}）",
+        views[0].tick,
+        views[11].tick
+    );
+
+    // 阶段二：命令与延迟——玩家 i 对己方英雄发 Move（近旁点；AI 20 tick
+    // 内重摆姿态，对整局走向零干预）。进场即发：英雄在场且尚未首死，
+    // 所有权闸按 91 刀落位放行（拒令会计入 rejected——断言零硬拒兜底）
+    let mut sent = 0usize;
+    for (i, c) in clients[..SLOT_COUNT].iter().enumerate() {
+        let Some((_, id)) = info.heroes.iter().find(|(s, _)| *s as usize == i) else {
+            continue;
+        };
+        let pos = {
+            let w = info.world.lock().unwrap();
+            w.entity(*id).filter(|e| e.is_alive()).map(|e| (e.x, e.y))
+        };
+        let Some((x, y)) = pos else { continue };
+        let ack = views[i].tick;
+        c.send_orders(
+            ack,
+            &[w3proto::Order::Move {
+                unit: *id,
+                x: w3proto::quant::encode_pos(x + 64.0),
+                y: w3proto::quant::encode_pos(y),
+            }],
+        )
+        .await
+        .expect("发令");
+        latency.note_send(ack);
+        sent += 1;
+    }
+    assert!(sent >= 2, "两队都应有 bot 发令（实际 {sent}）");
+
+    // 阶段三：陪打到 GameOver——12 端全部收到终局
+    let deadline = Instant::now() + Duration::from_secs(8 * 60);
+    loop {
+        for (i, c) in clients.iter_mut().enumerate() {
+            while let Some(msg) = c.try_recv() {
+                views[i].apply(&msg);
+                frames += 1;
+            }
+            // 发令者的视图过 ack 即结算（58 刀：帧号 > ack 严格大于）
+            if i < SLOT_COUNT {
+                latency.note_frame(views[i].tick);
+            }
+        }
+        if views.iter().all(|v| v.winner.is_some()) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "8 分钟墙钟内应到 GameOver（views tick {}）",
+            views[0].tick
+        );
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+
+    // —— 四件套之一断言：整局终局 12 端一致 ——
+    let winners: Vec<Option<u8>> = views.iter().map(|v| v.winner).collect();
+    let first = winners[0];
+    assert!(first.is_some(), "应有胜者");
+    assert!(
+        winners.iter().all(|w| *w == first),
+        "12 端 GameOver 应一致：{winners:?}"
+    );
+    let winner = first.unwrap();
+    // 世界读面：在册古树全在胜者方（败方古树已拆——死亡即 despawn）
+    {
+        let w = info.world.lock().unwrap();
+        let alive: Vec<(u8, u32)> = w
+            .entities
+            .iter()
+            .filter(|e| e.is_alive() && e.kind == w3sim::Kind::Ancient)
+            .map(|e| (e.team, e.hp))
+            .collect();
+        assert!(
+            alive.iter().all(|(t, _)| *t == winner),
+            "存活古树应全在胜者 {winner} 方：{alive:?}"
+        );
+    }
+    // —— 四件套之二断言：延迟 sane 形状 ——
+    let report = latency.report();
+    assert!(report.count >= 1, "应有已结算延迟样本（发令 {sent} 批）");
+    assert!(
+        report.max < Duration::from_secs(5),
+        "localhost 延迟 sane 界（58 刀口径）：max {:?}",
+        report.max
+    );
+    // —— 命令通道干净：零硬拒 ——
+    assert_eq!(
+        stats.get(&stats.rejected_cmds),
+        0,
+        "10 bot 对己方英雄的 Move 不应被拒"
+    );
+    // —— 四件套之三断言：同局录像落盘 ——
+    h.abort();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let replays: Vec<_> = std::fs::read_dir(&replay_dir)
+        .expect("录像目录在册")
+        .filter_map(|e| e.ok())
+        .filter(|e| e.path().extension().is_some_and(|x| x == "w3r"))
+        .map(|e| e.path())
+        .collect();
+    assert!(
+        replays
+            .iter()
+            .any(|p| p.metadata().is_ok_and(|m| m.len() > 0)),
+        "GameOver 后应有非空 W3R 录像落盘：{}",
+        replay_dir.display()
+    );
+
+    eprintln!(
+        "DoD 四件套同局：winner={winner} 帧={frames} joins={} rejected={} \
+         延迟 count={} mean={:?} p50={:?} max={:?} 录像={}",
+        stats.get(&stats.joins),
+        stats.get(&stats.rejected_cmds),
+        report.count,
+        report.mean,
+        report.p50,
+        report.max,
+        replay_dir.display()
+    );
+}
+
 /// 世界读面快照：逐进场英雄 (槽, 世界 id, x, y)；死亡/已移除以 id=u32::MAX
 /// 占位（复活换 id，占位仅作轨迹报告——存活计数只认真 id）
 fn snapshot_heroes(info: &w3cli::serve::ScriptedServeInfo) -> Vec<(u8, u32, f32, f32)> {

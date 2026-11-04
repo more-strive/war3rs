@@ -353,6 +353,11 @@ impl SimBackend for WorldBackend {
         self.hero_of.insert(player, unit);
     }
 
+    fn set_unit_owner(&mut self, unit: u32, owner: u8) {
+        // 归属迁移 + 阵营随主（world::set_owner 单一事实源——DotA 槽位约定）
+        self.world_mut().set_owner(unit, owner);
+    }
+
     fn hero_ai_step(&mut self) {
         if !self.hero_ai {
             return;

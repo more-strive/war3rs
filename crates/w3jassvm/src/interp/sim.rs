@@ -237,6 +237,9 @@ pub trait SimBackend {
     /// （hero_of[player] = world_id——选择圈单位可能因隐藏块缺 is_hero，
     /// AI 以册为准）。默认空转
     fn player_selected(&mut self, _player: u8, _unit: u32) {}
+    /// 单位改主落世界（SetUnitOwner，91 刀 DotA 选人归属链）：世界实体
+    /// owner 落位 + 阵营随主。默认空转
+    fn set_unit_owner(&mut self, _unit: u32, _owner: u8) {}
     /// AI 决策拍（ScriptedGame::step 世界拍后调）。默认空转
     fn hero_ai_step(&mut self) {}
     /// 世界判胜读面（kind=Ancient 死亡后置位）。默认 None
@@ -730,6 +733,19 @@ pub(crate) fn on_unit_killed(it: &mut super::Interp<'_>, handle: Handle) {
     if let Some(world_id) = it.sim.world_of.remove(&handle.0) {
         it.sim.handle_of.remove(&world_id);
         backend.despawn_unit(world_id);
+    }
+    it.sim.backend = Some(backend);
+}
+
+/// VM 侧 SetUnitOwner 落世界（91 刀：DotA 选人归属链——ZO1 把十英雄
+/// 逐个改主到玩家，此前零值桩吞掉令脚本世界所有权闸全关）。
+/// backend 缺席/无世界映射 = 空转（VM 记账面仍已更新）
+pub(crate) fn on_unit_owner(it: &mut super::Interp<'_>, handle: Handle, owner_slot: u8) {
+    let Some(mut backend) = it.sim.backend.take() else {
+        return;
+    };
+    if let Some(&world_id) = it.sim.world_of.get(&handle.0) {
+        backend.set_unit_owner(world_id, owner_slot);
     }
     it.sim.backend = Some(backend);
 }

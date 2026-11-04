@@ -220,6 +220,16 @@ impl<'a> ScriptedGame<'a> {
         self.vm.with_sim_backend(|b| b.set_hero_ai(on));
     }
 
+    /// 玩家认领英雄（91 刀 DoD 编排面）：世界归属迁移到该槽——「选人」
+    /// 在引擎语境 = 玩家获得英雄所有权（与 DotA 脚本 ZO1 的 SetUnitOwner
+    /// 同构；脚本侧选人门未贯通前由宿主演玩家角色，与 -ap/-random 注入
+    /// 同一编排性质）。册登记已由 select_unit 落位，本面只补归属腿。
+    /// 所有权闸自此对该英雄放行（serve 侧 bot 命令的先决）
+    pub fn assign_hero(&mut self, slot: u8, world_id: u32) {
+        self.vm
+            .with_sim_backend(|b| b.set_unit_owner(world_id, slot));
+    }
+
     /// 世界判胜读面（古树（Ancient kind）死亡后置位——终局链 v1）
     pub fn winner(&mut self) -> Option<u8> {
         self.vm.with_sim_backend(|b| b.world_winner()).flatten()

@@ -178,14 +178,26 @@ impl World {
     }
 
     /// 桥接入口：JASS CreateUnit 落世界（v0 一律 [`Kind::Script`] 摆件）。
-    /// 阵营按 DotA 槽位约定：0..=4 近卫 / 5..=9 天灾 / 其余（含中立 15）→ 中立 2
+    /// 阵营按 DotA 槽位约定：0..=4 近卫 / 5..=9 天灾 / 其余（含中立 15）→ 中立 2。
+    /// owner 如实落位（CreateUnit 的 player 实参——91 刀前恒 None，脚本世界
+    /// 所有权闸全关的根因；中立 15/电脑 10..=11 亦如实，无玩家可命即拒令）
     pub fn spawn_script(&mut self, owner_slot: u8, x: f32, y: f32) -> EntityId {
-        let team = match owner_slot {
-            0..=4 => 0,
-            5..=9 => 1,
-            _ => 2,
-        };
-        self.spawn(Kind::Script, team, None, (x, y))
+        let team = slot_team(owner_slot);
+        self.spawn(Kind::Script, team, Some(owner_slot), (x, y))
+    }
+
+    /// 归属迁移（SetUnitOwner 世界腿，91 刀）：owner 落位 + 阵营随主
+    /// （与 [`World::spawn_script`] 同约定——单一事实源；DotA ZO1 选人链
+    /// 只在本方内转移，跨方转移同映射生效）。实体不在册 = false
+    pub fn set_owner(&mut self, id: EntityId, owner_slot: u8) -> bool {
+        match self.entity_mut(id) {
+            Some(e) => {
+                e.owner = Some(owner_slot);
+                e.team = slot_team(owner_slot);
+                true
+            }
+            None => false,
+        }
     }
 
     /// 对象目录已就绪时的脚本创建入口：位置/类别沿用桥接路径，数值由定义决定。
@@ -649,6 +661,16 @@ pub(crate) fn dist2(a: &Entity, b: &Entity) -> f32 {
 
 pub(crate) fn dist(a: &Entity, b: &Entity) -> f32 {
     dist2(a, b).sqrt()
+}
+
+/// 槽位 → 阵营（DotA 约定）：0..=4 近卫 / 5..=9 天灾 / 其余（含中立 15）→ 中立 2。
+/// spawn_script 与 set_owner 共用——归属与阵营映射的单一事实源
+fn slot_team(owner_slot: u8) -> u8 {
+    match owner_slot {
+        0..=4 => 0,
+        5..=9 => 1,
+        _ => 2,
+    }
 }
 
 #[cfg(test)]

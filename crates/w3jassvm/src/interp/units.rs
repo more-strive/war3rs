@@ -239,6 +239,23 @@ pub(crate) fn native(
             super::sim::on_unit_created(it, h);
             Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
+        // 归属迁移（91 刀）：VM 记账改主 + 世界实体归属/阵营随主（桥经
+        // sim::on_unit_owner）。DotA 选人链的定案实证——ZO1（war3map.j:8165）
+        // 把十英雄逐个 SetUnitOwner 到 BO/CO 玩家，零值桩时代该链全断、
+        // 脚本世界所有权闸全关。colorChange 暂不消费（3.9 渲染面）
+        "SetUnitOwner" => {
+            if let (Some(h), Some(p)) = (handle(0), handle(1)) {
+                if let Some(u) = it.units.get_mut(h) {
+                    u.owner = p;
+                }
+                let slot = match p.0.checked_sub(PLAYER_BASE) {
+                    Some(s) => s.min(15) as u8,
+                    _ => 15, // 中立被动（与 sim::NEUTRAL_SLOT 同值）
+                };
+                super::sim::on_unit_owner(it, h, slot);
+            }
+            r(Value::Null)
+        }
         "KillUnit" => {
             if let Some(h) = handle(0) {
                 // 存活→死亡迁移才同步分发死亡事件（回调错误原样上抛，同时间泵）
@@ -402,6 +419,36 @@ native GetHandleId takes handle h returns integer
         it.init_globals().expect("全局初始化");
         it.call("main").expect("main");
         it
+    }
+
+    /// SetUnitOwner 记账面（91 刀）：GetOwningPlayer 读回新主；
+    /// 世界归属迁移腿由 w3bridge e2e/serve DoD 锁（宿主 assign_hero 同构）
+    #[test]
+    fn set_unit_owner_roundtrip() {
+        let it = load(
+            "
+globals
+unit u = null
+integer o1 = -1
+integer o2 = -1
+integer o3 = -1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(2), 'hfoo', 0.0, 0.0, 0.0)
+    set o1 = GetPlayerId(GetOwningPlayer(u))
+    call SetUnitOwner(u, Player(7), false)
+    set o2 = GetPlayerId(GetOwningPlayer(u))
+    call SetUnitOwner(u, Player(0), true)
+    set o3 = GetPlayerId(GetOwningPlayer(u))
+endfunction",
+        );
+        let int = |n: &str| match it.global(n) {
+            Some(Value::Int(v)) => *v,
+            o => panic!("{n} 应为整数，实际 {o:?}"),
+        };
+        assert_eq!(int("o1"), 2, "创建主");
+        assert_eq!(int("o2"), 7, "SetUnitOwner 后读回新主");
+        assert_eq!(int("o3"), 0, "再次改主（colorChange=true 同记账）");
     }
 
     /// CreateUnit 全参落表；查询面 roundtrip；Set* 就地改后读到新值；
