@@ -104,6 +104,7 @@ impl<'a> ScriptedGame<'a> {
             hero_ai: false,
             hero_of: std::collections::HashMap::new(),
             unit_abilities: std::mem::take(&mut units.abilities),
+            true_sight_radius: 0.0,
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),

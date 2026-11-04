@@ -384,6 +384,10 @@ pub trait SimBackend {
     /// 注入三围加成键（3.5 三围换算，75 刀数据半边的消费面）。
     /// 默认空转 = 该后端无三围换算概念，缺席链路不破坏
     fn set_attribute_bonuses(&mut self, _bonuses: AttributeBonusesWire) {}
+    /// 真视半径注入（119 刀，118 考古兑现）：Adt1（Detect 被动）的施法
+    /// 距离——桥 with_abilities 提取，spawn 装配时进 Def.true_sight。
+    /// 默认空转 = 无目录概念的后端
+    fn set_true_sight_radius(&mut self, _radius: f32) {}
     /// 取走上一拍的世界事件镜像（ADR-0010 A：脚本泵 → Match 投影；
     /// 取走即清）。默认空 = 无世界事件概念的后端不破坏缺席链路
     fn take_step_events(&mut self) -> Vec<StepEventWire> {

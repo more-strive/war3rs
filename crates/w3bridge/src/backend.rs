@@ -59,6 +59,10 @@ pub(crate) struct WorldBackend {
     /// 单位自带技能表副本（115 刀）：spawn 时经 UnitInitialState.
     /// native_abilities 入 VM 册（GetUnitAbilityLevel 出生即真）
     pub(crate) unit_abilities: std::collections::BTreeMap<[u8; 4], Vec<[u8; 4]>>,
+    /// 真视半径（119 刀，118 考古兑现）：单位 abilList 含 Adt1（Detect
+    /// 被动）时的施法距离（Rng1，哨卫 oeye=1100）。0 = 无真视——
+    /// with_abilities 从 ability catalog 提取（装载序在 config/main 前）
+    pub(crate) true_sight_radius: f32,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     pub(crate) spawns: std::collections::HashMap<u32, (f32, f32)>,
     pub(crate) info: std::collections::HashMap<u32, SpawnInfo>,
@@ -110,7 +114,9 @@ impl SimBackend for WorldBackend {
                 // DoD 终局链 v1：古树白名单分流——etol/unpl 以 Kind::Ancient
                 // 落世界（step 清理拍见其死亡即置 winner；世界实证 6.83d
                 // 两古树 max_hp=4250，由脚本创建、rawcode 经变量传入）
-                let def = definition(typeid, data, &self.attr_bonuses);
+                let mut def = definition(typeid, data, &self.attr_bonuses);
+                // 真视圈（119 刀）：abilList 含 Adt1（哨卫 oeye——118 考古）
+                def.base.true_sight = self.true_sight_of(typeid);
                 let is_ancient = matches!(&typeid.to_be_bytes(), b"etol" | b"unpl");
                 let id = if is_ancient {
                     let team = if owner <= 4 { 0 } else { 1 };
@@ -600,6 +606,10 @@ impl SimBackend for WorldBackend {
         self.attr_bonuses = bonuses;
     }
 
+    fn set_true_sight_radius(&mut self, radius: f32) {
+        self.true_sight_radius = radius;
+    }
+
     /// 英雄三围变化（升级成长跟随，97 刀）：目录基值覆写为**当前**三围后
     /// 走 `definition` 全链重算（派生位/回复/攻速单点事实源），定义换装
     /// （当前值随差量平移见 `World::apply_hero_growth`）+ 时序画像同系数
@@ -616,7 +626,8 @@ impl SimBackend for WorldBackend {
         data.hero_str = str_v;
         data.hero_agi = agi_v;
         data.hero_int = int_v;
-        let def = definition(typeid, &data, &self.attr_bonuses);
+        let mut def = definition(typeid, &data, &self.attr_bonuses);
+        def.base.true_sight = self.true_sight_of(typeid);
         let profile = attack_profile_for(&data, &self.attr_bonuses);
         let out = (def.base.max_hp as f32, def.max_mana);
         let mut world = self.world_mut();
@@ -664,6 +675,19 @@ impl WorldBackend {
     /// 世界可变借用（trait 方法内部用，借用即时释放）
     fn world_mut(&self) -> std::sync::MutexGuard<'_, World> {
         self.world.lock().expect("世界锁中毒")
+    }
+
+    /// 真视半径（119 刀）：单位 abilList 含 Adt1（Detect 被动——118 考古
+    /// 定案的哨卫链）时取注入半径（Adt1 的 Rng1），否则 0（无真视）
+    fn true_sight_of(&self, typeid: i32) -> f32 {
+        let has_adt1 = self
+            .unit_abilities
+            .get(&typeid.to_be_bytes())
+            .is_some_and(|list| list.iter().any(|a| *a == *b"Adt1"));
+        has_adt1
+            .then_some(self.true_sight_radius)
+            .filter(|r| *r > 0.0)
+            .unwrap_or(0.0)
     }
 
     /// 未钳位格坐标（越界 None——写侧不落边界；读侧 w3e 自钳语义不变）

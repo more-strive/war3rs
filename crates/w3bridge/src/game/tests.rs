@@ -1123,3 +1123,64 @@ endfunction
     assert_eq!(int("ihn_lvl"), 1, "出生自带 Aihn 即在册");
     assert_eq!(int("none_lvl"), 0, "未带技能如实 0");
 }
+
+/// 119 列哨卫真视圈 e2e（118 考古兑现）：with_abilities 的 Adt1（Rng=1100）
+/// → backend 半径；catalog.abilities 的 oeye 挂 Adt1 → spawn 后
+/// Def.true_sight == 1100（view.rs 真视圈消费面现成）；无 Adt1 单位 = 0
+#[test]
+fn sentry_ward_true_sight_from_adt1() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+globals
+unit ward
+unit plain
+endglobals
+function main takes nothing returns nothing
+    set ward = CreateUnit(Player(0), 'oeye', 128.0, 128.0, 0.0)
+    set plain = CreateUnit(Player(0), 'hfoo', 256.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"oeye", data());
+    catalog.units.insert(*b"hfoo", data());
+    catalog.abilities.insert(*b"oeye", vec![*b"Adt1"]);
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"Adt1",
+        w3objdata::AbilityData {
+            levels: 1,
+            cast_ranges: [Some(1100.0), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    fn at(game: &ScriptedGame<'_>, x: f32) -> f32 {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .map(|e| e.definition().true_sight)
+            .expect("按出生 x 定位")
+    }
+    assert_eq!(
+        at(&game, 128.0),
+        1100.0,
+        "哨卫（abilList 含 Adt1）真视圈 = Rng1"
+    );
+    assert_eq!(at(&game, 256.0), 0.0, "无 Adt1 单位零真视");
+}

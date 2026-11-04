@@ -90,6 +90,16 @@ impl<'a> ScriptedGame<'a> {
         }
         self.vm
             .with_sim_backend(|b| b.set_ability_profiles(profiles));
+        // 真视半径（119 刀）：Adt1（Detect 被动）的 Rng1（aran 列——118
+        // 考古：哨卫 oeye 图内 1100）。spawn 装配按单位 abilList 含 Adt1
+        // 取用；缺 Adt1 行 = 0（无真视）
+        let true_sight = catalog
+            .abilities
+            .get(b"Adt1")
+            .and_then(|a| a.cast_range(1))
+            .unwrap_or(0.0);
+        self.vm
+            .with_sim_backend(|b| b.set_true_sight_radius(true_sight));
         self.vm
             .with_sim_backend(|b| b.set_buff_profiles(buff_profiles));
         // 技能 order 串表（3.11b）：Issue*Order 字符串路由的技能匹配源
