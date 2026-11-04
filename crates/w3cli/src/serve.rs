@@ -1,10 +1,10 @@
 //! `serve --map` 组装（ADR-0010 A）：真图脚本世界 → [`ScriptedPump`] →
 //! `Match`（10 玩家槽 5v5）。装载链与 `w3cli coverage` / dota e2e 同构
 //! （前奏 common.j+Blizzard.j → war3map.j → 空世界 + 真图地形/寻格 →
-//! config+main → 逐槽 `-ap`）。**GameOver 可达性**：真图对局由脚本胜负
-//! 判定与古树拆除驱动——英雄进场（选人事件）落地前 AI 无英雄可推，
-//! 整局终局归英雄进场链 v2 之后（84 刀实证记档）；本组装的验收面 =
-//! 连接 → 视图 → 命令 → 脚本世界推进全链。
+//! config+main → 逐槽 `-ap`）。`heroes = true` 追加**英雄进场链**（85 刀
+//! e2e 同款：`-random` → 选圈 team 分槽 select → AI 开拔——「选人流程
+//! 贯通」，DoD 完整整局的前置）。**GameOver 可达性**：真图对局由脚本
+//! 胜负判定与古树拆除驱动——终局链（古树受击 → winner）归长泵刀定案。
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -40,9 +40,103 @@ fn map_script(arc: &Archive) -> Result<(String, Vec<u8>), String> {
         .map_err(|e| format!("读 {name}: {e}"))
 }
 
-/// 装载真图并组装脚本对局。`Ok(None)` = 地图文件缺席（调用方跳过/报错）；
-/// `Err` = 装载或脚本执行失败
+/// 英雄进场链（85 刀 e2e 移植，`-ap` 注入后调用）：`-random` 自动选 →
+/// 选择圈泵程 → 选圈扫描 → 逐槽 select（EVENT_PLAYER_UNIT_SELECTED +
+/// 英雄册登记）→ 进场泵。返回逐槽 (槽, VM 句柄)。
+///
+/// 选圈 = `-ap` 后 CreateUnitAtLoc×10 的英雄本体候补（世界读面识别）；
+/// 候补过滤（85 刀探针定案）：`speed>0`（排泉水/建筑——曾误选中
+/// hp=50000 的泉水守卫）且 `hp<=10000`（排雕像/超级单位）。分槽：
+/// 天辉 enumerate→0..=4、夜魇→5..=9（owner 多为 None 不可作槽——
+/// 全打给槽 0 令册只留最后一个）。
+fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm::Handle)>, String> {
+    // 模式段泵（-ap 落定）后进入选人段：-random 自动选（DotA 命令族），
+    // 150s GameStart 前泵程让选择/建英雄完成
+    for _ in 0..2 {
+        g.step().map_err(|e| format!("模式段泵：{e}"))?;
+    }
+    for slot in 0..=11u8 {
+        g.chat(slot, "-random")
+            .map_err(|e| format!("-random 注入槽 {slot}：{e:?}"))?;
+    }
+    for i in 0..3200 {
+        g.step()
+            .map_err(|e| format!("选英雄段泵第 {i} tick：{e}"))?;
+    }
+    // 选择圈泵：候选落世界
+    for _ in 0..2 {
+        g.step().map_err(|e| format!("选择圈泵：{e}"))?;
+    }
+    let circle: Vec<(u8, w3jassvm::Handle)> = {
+        let w = g.world();
+        let vm = g.vm();
+        let mut t0 = Vec::new();
+        let mut t1 = Vec::new();
+        for e in &w.entities {
+            let Some(d) = e.unit_definition else { continue };
+            if e.team > 1 {
+                continue;
+            }
+            if d.base.speed <= 0.0 || e.hp > 10000 {
+                continue;
+            }
+            if let Some(h) = vm.handle_of_world(e.id) {
+                if e.team == 0 {
+                    t0.push(h);
+                } else {
+                    t1.push(h);
+                }
+            }
+        }
+        t0.into_iter()
+            .enumerate()
+            .map(|(i, h)| (i.min(4) as u8, h))
+            .chain(
+                t1.into_iter()
+                    .enumerate()
+                    .map(|(i, h)| (5 + i.min(4) as u8, h)),
+            )
+            .collect()
+    };
+    if circle.is_empty() {
+        return Err("选人圈为空：无英雄候补（team0/1 皆空？）".to_string());
+    }
+    for (slot, h) in circle.iter() {
+        g.select_unit(*slot, *h)
+            .map_err(|e| format!("槽 {slot} select 失败：{e:?}"))?;
+    }
+    for _ in 0..40 {
+        g.step().map_err(|e| format!("进场泵：{e}"))?;
+    }
+    Ok(circle)
+}
+
+/// `scripted_match_opts(heroes = true)` 的组装回执：测试/观测面用
+/// （世界句柄与 ADR-0010 D 同款借用纪律——仅在两拍之间短暂加锁）。
+pub struct ScriptedServeInfo {
+    /// 与 Match 共享的世界句柄（投影读面同源）
+    pub world: Arc<Mutex<World>>,
+    /// 进场英雄（槽, 世界 id）——复活会换 id（38 刀 spawn 语义），消费方
+    /// 以 is_alive 过滤、勿缓存跨复活
+    pub heroes: Vec<(u8, u32)>,
+    /// 进场链完成时的世界 tick（serve 侧时序锚）
+    pub entry_tick: u32,
+}
+
+/// 装载真图并组装脚本对局（无英雄进场——87 刀行为逐位不变）。
+/// 要选人流程贯通（进场链 + AI）用 [`scripted_match_opts`]。
 pub fn scripted_match(map: &Path, game_dir: &Path) -> Result<Option<Match>, String> {
+    Ok(scripted_match_opts(map, game_dir, false)?.map(|(m, _)| m))
+}
+
+/// [`scripted_match`] 的带旗版：`heroes = true` 在 `-ap` 后追加分场泵程——
+/// 英雄进场链（选圈 select + 册登记 + AI 开拔），返回组装回执供观测
+/// （进场英雄世界 id 与时序锚）。`Ok(None)` = 地图文件缺席
+pub fn scripted_match_opts(
+    map: &Path,
+    game_dir: &Path,
+    heroes: bool,
+) -> Result<Option<(Match, ScriptedServeInfo)>, String> {
     if !map.is_file() {
         return Ok(None);
     }
@@ -142,10 +236,28 @@ pub fn scripted_match(map: &Path, game_dir: &Path) -> Result<Option<Match>, Stri
         g.chat(slot, "-ap")
             .map_err(|e| format!("-ap 注入槽 {slot}：{e}"))?;
     }
+    // 英雄进场链（heroes 旗）：选人流程贯通——进场 select + AI 开拔。
+    // 世界 id 在复活后会换（38 刀 spawn 语义），消费方按 is_alive 过滤
+    let (hero_ids, entry_tick) = if heroes {
+        let circle = enter_heroes(&mut g)?;
+        let ids: Vec<(u8, u32)> = circle
+            .iter()
+            .filter_map(|(slot, h)| g.vm().world_id_of(*h).map(|id| (*slot, id)))
+            .collect();
+        g.set_hero_ai(true);
+        (ids, g.world().tick)
+    } else {
+        (Vec::new(), 0)
+    };
     // 组装：同一世界实例 + 脚本泵
     let handle = g.world_handle();
-    Ok(Some(Match::new_scripted(
-        handle,
-        Box::new(ScriptedPump { game: g }),
+    let info = ScriptedServeInfo {
+        world: handle.clone(),
+        heroes: hero_ids,
+        entry_tick,
+    };
+    Ok(Some((
+        Match::new_scripted(handle, Box::new(ScriptedPump { game: g })),
+        info,
     )))
 }
