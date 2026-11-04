@@ -75,6 +75,13 @@ pub enum Command {
         /// 游戏安装目录（--map 时装载对象数据/前奏用；缺省探测 testdata）
         #[arg(long)]
         game: Option<PathBuf>,
+        /// 模拟步长（毫秒）：默认 50 = 实时 20Hz；快进档调小（e2e 形 5）
+        #[arg(long, default_value_t = 50)]
+        tick_ms: u64,
+        /// 每次唤醒推进的 tick 数：默认 1 = 实时；快进档 >1（e2e 形 20）。
+        /// 模拟语义不变——下发/背压/关键帧逐 tick 照旧，只是时钟被快进
+        #[arg(long, default_value_t = 1)]
+        burst: u32,
     },
     /// 真客户端：连上服务器，用只读视图驱动机器人打一局（组装层 w3game；Bevy 客户端的无头前身）
     Client {
