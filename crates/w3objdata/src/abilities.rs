@@ -151,6 +151,11 @@ pub struct AbilityData {
     pub targets: [Targets; MAX_ABILITY_LEVELS],
     /// 施加的 buff（abuf → BuffID1..4，逗号 4CC 表；DotA buff 系统地基）
     pub buff_ids: [Vec<[u8; 4]>; MAX_ABILITY_LEVELS],
+    /// 施法命令串（aord → Profile 段 Order 键，如 AHtb="thunderbolt"——
+    /// 3.11b 字符串 order 施法路由的真值源；None = 段内无键/底表无此技能）。
+    /// 数据流：元数据 slk=Profile/field=Order → `Units\*AbilityFunc.txt`
+    /// 段内 `Order=` 键（与弹道速度 Missilespeed 同机制）
+    pub order: Option<String>,
 }
 
 impl AbilityData {
@@ -236,6 +241,16 @@ impl AbilityData {
                 }
                 return;
             }
+            // 施法命令串（aord → Profile 段 Order 键，3.11b）：标量级字段
+            // （元数据 repeat=0），必须走 level==0 分支——放进下面的分级区
+            // 会被 checked_sub(1) 提前 return 挡掉
+            b"aord" => {
+                if let FieldValue::Str(s) = value {
+                    let t = s.trim();
+                    self.order = (!t.is_empty() && t != "-" && t != "_").then(|| t.to_string());
+                }
+                return;
+            }
             _ => {}
         }
         let Some(idx) = level
@@ -312,9 +327,26 @@ impl GameData {
             .keys()
             .filter_map(|key| key.as_bytes().try_into().ok())
             .collect();
+        // 施法命令串（aord → Profile 段 Order=，3.11b）：与弹道速度
+        // Missilespeed 同机制（元数据 slk=Profile / field=Order）。
+        // 先按 id 批量取好再进装配循环（借用分离；只查不遍历）
+        let order_of: BTreeMap<[u8; 4], String> = {
+            let funcs = self.unit_funcs()?;
+            ids.iter()
+                .filter_map(|id| {
+                    let section = std::str::from_utf8(id).ok()?;
+                    funcs
+                        .get(section, "Order")
+                        .map(|s| (*id, s.trim().to_string()))
+                })
+                .collect()
+        };
         let mut base = BTreeMap::new();
         for id in ids {
-            let mut data = AbilityData::default();
+            let mut data = AbilityData {
+                order: order_of.get(&id).filter(|s| !s.is_empty()).cloned(),
+                ..Default::default()
+            };
             for field in SCALAR_FIELDS {
                 if let Some(row) = meta.rows.get(field) {
                     if let (_, Some(value)) = resolve_base(self, row, id, 0)? {

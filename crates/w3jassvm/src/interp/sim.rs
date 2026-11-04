@@ -309,6 +309,10 @@ pub(crate) struct SimBridge {
     /// 常量 == 惯用法；players Convert 族同款，只查不迭代）
     pub(crate) pathing_h: HashMap<i32, u32>,
     pub(crate) pathing_c: HashMap<u32, i32>,
+    /// 技能 order 串表（3.11b）：技能 4CC → 施法命令串（aord=Order 真值，
+    /// 如 AHtb="thunderbolt"）。Issue*Order 字符串路由的技能匹配源——
+    /// 只查不遍历（确定性纪律）；桥 with_abilities 注入
+    pub(crate) ability_orders: HashMap<i32, String>,
 }
 
 impl SimBridge {
@@ -319,6 +323,7 @@ impl SimBridge {
             handle_of: HashMap::new(),
             pathing_h: HashMap::new(),
             pathing_c: HashMap::new(),
+            ability_orders: HashMap::new(),
         }
     }
 }
@@ -375,6 +380,18 @@ impl<'a> crate::Interp<'a> {
         if let Some(h) = self.sim.handle_of.get(&world).copied() {
             if let Some(u) = self.units.get_mut(crate::value::Handle(h)) {
                 u.stunned = stunned;
+            }
+        }
+    }
+
+    /// 注入技能 order 串表（3.11b）：技能 4CC → 施法命令串（aord=Order，
+    /// 桥从 AbilityCatalog 拷贝）。Issue*Order 字符串路由的技能匹配源——
+    /// 与视点槽同纪律：初始化参数，不进逐 tick 世界哈希。空串/空表不注入
+    pub fn set_ability_orders(&mut self, orders: impl IntoIterator<Item = (i32, String)>) {
+        self.sim.ability_orders.clear();
+        for (ability, order) in orders {
+            if !order.is_empty() {
+                self.sim.ability_orders.insert(ability, order);
             }
         }
     }
@@ -549,10 +566,8 @@ pub(crate) fn native(
             _ => None,
         }
     }) {
-        let unit = args
-            .first()
-            .and_then(Value::as_handle)
-            .and_then(|h| it.sim.world_of.get(&h.0).copied());
+        let handle = args.first().and_then(Value::as_handle);
+        let unit = handle.and_then(|h| it.sim.world_of.get(&h.0).copied());
         let order_str = match args.get(1) {
             Some(Value::Str(s)) => s.as_ref(),
             _ => "",
@@ -605,7 +620,36 @@ pub(crate) fn native(
                     None => false,
                 }
             }
-            _ => false, // 未识指令串 / 形参不匹配的组合
+            // 技能 order 串路由（3.11b）：基础命令四串之外，查单位技能册的
+            // 已学技能 × 注入的 order 串表（aord=Order 真值，如 "thunderbolt"），
+            // 命中即施法——真图脚本施法惯用入口（字符串形态；数字 ById 的
+            // order id 表在引擎二进制，留桩诚实记档）。等级 = 技能册等级；
+            // 同一串多技能取「技能添加序首个」（假设档）
+            _ => {
+                let skill = handle.and_then(|h| {
+                    it.units.get(h).and_then(|u| {
+                        u.abilities
+                            .iter()
+                            .find(|entry| {
+                                it.sim
+                                    .ability_orders
+                                    .get(&entry.code)
+                                    .is_some_and(|s| s == order_str)
+                            })
+                            .map(|entry| (entry.code, entry.level))
+                    })
+                });
+                match skill {
+                    Some((ability, level)) if level > 0 => backend.cast_ability(
+                        unit,
+                        ability,
+                        level.clamp(0, i32::from(u8::MAX)) as u8,
+                        target,
+                        point,
+                    ),
+                    _ => false,
+                }
+            }
         };
         it.sim.backend = Some(backend);
         return Some(Ok(Value::Bool(ok)));

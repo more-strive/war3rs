@@ -82,6 +82,14 @@ fn mountain_king_storm_bolt_anchor() {
     assert!(!t.has(w3objdata::TARGET_HERO));
     assert_eq!(a.buff_ids(1).len(), 1);
     assert_eq!(a.buff_ids(1)[0], *b"BPSE", "BPSE = 眩晕 buff");
+    // 施法命令串（3.11b）：aord=Profile 段 Order 键，三包原文铁证
+    // [AHtb] Order=thunderbolt——与真图脚本 IssueTargetOrder("thunderbolt")
+    // ×31 调用对上
+    assert_eq!(
+        a.order.as_deref(),
+        Some("thunderbolt"),
+        "AHtb 施法命令串（Profile 段 Order=）"
+    );
 }
 
 /// 分级缺席与无射程形状：ACca（creep 腐尸虫群，levels=1）Cool2..4 = "-"；

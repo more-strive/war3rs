@@ -386,3 +386,101 @@ endfunction";
     assert_eq!(*reads.borrow(), vec![(10.0, 20.0, 2), (10.0, 20.0, 1)]);
     assert_eq!(*writes.borrow(), vec![(30.0, 40.0, 1, false)]);
 }
+
+/// 技能 order 串路由（3.11b）：已学技能 × 注入的 order 串表命中 → cast
+/// （等级 = 技能册等级、目标/点按 Issue 变体）；未识串/空表 → false；
+/// 基础命令四串（attack/move）仍优先——不落技能路由
+#[test]
+fn skill_order_strings_route_to_cast() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    type CastLog = Vec<(u32, i32, u8, Option<u32>, Option<(f32, f32)>)>;
+    struct CastRecorder {
+        next_id: u32,
+        log: Rc<RefCell<CastLog>>,
+    }
+    impl SimBackend for CastRecorder {
+        fn advance(&mut self) {}
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            self.next_id += 1;
+            self.next_id
+        }
+        fn cast_ability(
+            &mut self,
+            unit: u32,
+            ability: i32,
+            level: u8,
+            target: Option<u32>,
+            point: Option<(f32, f32)>,
+        ) -> bool {
+            self.log
+                .borrow_mut()
+                .push((unit, ability, level, target, point));
+            true
+        }
+        // 基础命令默认 false：若攻击串误落技能路由，r_move 会变 true
+        fn order_attack(&mut self, _u: u32, _t: u32) -> bool {
+            false
+        }
+    }
+
+    let script = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native UnitAddAbility takes unit u, integer a returns boolean
+native IssueTargetOrder takes unit u, string o, widget t returns boolean
+native IssueImmediateOrder takes unit u, string o returns boolean
+globals
+    unit u1
+    unit u2
+    boolean r_hit = false
+    boolean r_miss = false
+    boolean r_attack = true
+    boolean r_imm = false
+endglobals
+function main takes nothing returns nothing
+    set u1 = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set u2 = CreateUnit(Player(1), 'hfoo', 100.0, 0.0, 0.0)
+    call UnitAddAbility(u1, 'AHtb')
+endfunction
+function probe takes nothing returns nothing
+    set r_hit = IssueTargetOrder(u1, \"thunderbolt\", u2)
+    set r_miss = IssueTargetOrder(u1, \"frostnova\", u2)
+    set r_attack = IssueTargetOrder(u1, \"attack\", u2)
+    set r_imm = IssueImmediateOrder(u1, \"thunderbolt\")
+endfunction";
+    let prog = w3jass::parse(script).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(CastRecorder {
+        next_id: 0,
+        log: Rc::clone(&log),
+    }));
+    it.call("main").expect("main");
+    let ahtb = i32::from_be_bytes(*b"AHtb");
+    it.set_ability_orders(vec![(ahtb, "thunderbolt".to_string())]);
+    it.call("probe").expect("probe");
+
+    let boolg = |n: &str| matches!(it.global(n), Some(crate::Value::Bool(true)));
+    assert!(boolg("r_hit"), "order 串命中已学技能 → cast 成功");
+    assert!(!boolg("r_miss"), "未识串（无对应技能）→ false");
+    assert!(
+        !boolg("r_attack"),
+        "attack 走基础命令臂（Recorder 答 false）"
+    );
+    assert!(
+        boolg("r_imm"),
+        "ImmediateOrder 同串同样路由（target/point 皆 None）"
+    );
+    let calls = log.borrow();
+    assert_eq!(calls.len(), 2, "两次命中各一次 cast");
+    assert_eq!(calls[0].1, ahtb, "命中技能 = AHtb");
+    assert_eq!(calls[0].2, 1, "等级 = 技能册等级");
+    assert!(calls[0].3.is_some(), "TargetOrder 带目标世界 id");
+    assert!(calls[0].4.is_none(), "TargetOrder 无点");
+    assert_eq!(calls[1].3, None, "Immediate 无目标");
+}

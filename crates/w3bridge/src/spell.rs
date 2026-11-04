@@ -71,6 +71,18 @@ impl<'a> ScriptedGame<'a> {
             .with_sim_backend(|b| b.set_ability_profiles(profiles));
         self.vm
             .with_sim_backend(|b| b.set_buff_profiles(buff_profiles));
+        // 技能 order 串表（3.11b）：Issue*Order 字符串路由的技能匹配源
+        // （aord=Order 真值，如 thunderbolt→AHtb）。VM 侧初始化参数
+        let orders: Vec<(i32, String)> = catalog
+            .abilities
+            .iter()
+            .filter_map(|(code, a)| {
+                a.order
+                    .as_ref()
+                    .map(|o| (i32::from_be_bytes(*code), o.clone()))
+            })
+            .collect();
+        self.vm.set_ability_orders(orders);
         self
     }
 

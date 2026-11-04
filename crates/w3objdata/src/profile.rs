@@ -10,7 +10,9 @@
 use std::collections::BTreeMap;
 
 /// 参与合并的 Func.txt（按种族 + 战役）。级联由调用方的 read 决定——
-/// 每个路径取**最新归档**版本；六个文件之间段名不冲突，平铺合并。
+/// 每个路径取**最新归档**版本；文件之间段名不冲突，平铺合并。
+/// 单位 Func（*UnitFunc）与技能 Func（*AbilityFunc，3.11b：技能的
+/// aord=Order 施法命令串在此，如 [AHtb] Order=thunderbolt）共用一张表
 const FUNC_FILES: &[&str] = &[
     r"Units\HumanUnitFunc.txt",
     r"Units\OrcUnitFunc.txt",
@@ -18,6 +20,14 @@ const FUNC_FILES: &[&str] = &[
     r"Units\NightElfUnitFunc.txt",
     r"Units\NeutralUnitFunc.txt",
     r"Units\CampaignUnitFunc.txt",
+    // 技能 Profile 段（aord=Order 等；段名 = 技能 4CC，与单位段不冲突）
+    r"Units\HumanAbilityFunc.txt",
+    r"Units\OrcAbilityFunc.txt",
+    r"Units\UndeadAbilityFunc.txt",
+    r"Units\NightElfAbilityFunc.txt",
+    r"Units\NeutralAbilityFunc.txt",
+    r"Units\CommonAbilityFunc.txt",
+    r"Units\CampaignAbilityFunc.txt",
 ];
 
 /// 段名（小写对象 id）→ 键 → 原始值（已去引号/去首尾空白）

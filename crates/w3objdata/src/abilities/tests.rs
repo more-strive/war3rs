@@ -319,4 +319,9 @@ fn targets_and_buff_list_parsing() {
     assert_eq!(a.levels, MAX_ABILITY_LEVELS as u8, "levels 越界钳 4");
     a.set(*b"acdn", 9, &FieldValue::Unreal(1.0));
     assert_eq!(a.cooldown(4), None, "级 9 越界忽略");
+    // aord（施法命令串，3.11b）：字符串覆盖入 order；空标记清空
+    a.set(*b"aord", 0, &FieldValue::Str("thunderbolt".into()));
+    assert_eq!(a.order.as_deref(), Some("thunderbolt"));
+    a.set(*b"aord", 0, &FieldValue::Str("-".into()));
+    assert_eq!(a.order, None, "空标记清空（None 非空串）");
 }
