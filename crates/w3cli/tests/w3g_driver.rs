@@ -29,10 +29,22 @@ const MAP: &str = "../../testdata/DotA v6.83d.w3x";
 const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
 const REPLAYS: &str = "../../testdata/replays";
 /// 驱动窗口（真局分钟）：整局 30-60 分钟双跑不划算，窗口内已足够
-/// 锚定「翻译-注入-消化-确定」全链
-const DRIVE_MINUTES: u32 = 5;
+/// 锚定「翻译-注入-消化-确定」全链。批量回归 v1 取 10min——覆盖对线
+/// 早期（补刀/消耗/换血）而非纯走路期
+const DRIVE_MINUTES: u32 = 10;
 /// 模拟步长（20Hz）
 const TICK_HZ: u32 = 20;
+
+/// 解析侧计数锁表（文件名首段 → (translated, unmapped_actor,
+/// unmapped_target, unsupported)）：纯 w3g 解析面的回归锚，sim 无关。
+/// 新语料首跑打印计数后入表
+/// 解析侧四计数（翻译/执行者未映射/目标未映射/不支持族）
+type ParseCounts = (usize, usize, usize, usize);
+const PARSE_LOCKS: &[(&str, ParseCounts)] = &[
+    // NEVERMORE：5min 闪电局——命令在窗内全部耗尽（10min 窗锁值与 5min 同）
+    ("NEVERMORE", (4169, 110, 83, 140)),
+    ("愤怒小仙儿", (11793, 249, 431, 876)),
+];
 
 /// 一次驱动的产出（双跑对拍的比较面）
 #[derive(Debug, Default, PartialEq)]
@@ -58,7 +70,7 @@ struct Planned {
 }
 
 #[test]
-#[ignore = "w3g 驱动（真语料+组装泵双跑，墙钟 ~4-6min）——显式 --ignored 跑"]
+#[ignore = "w3g 批量回归（双局×双跑 10min 窗，墙钟 ~15-20min）——显式 --ignored 跑"]
 fn w3g_orders_drive_assembled_world_deterministically() {
     let base = Path::new(env!("CARGO_MANIFEST_DIR"));
     let map = base.join(MAP);
@@ -67,66 +79,97 @@ fn w3g_orders_drive_assembled_world_deterministically() {
         eprintln!("跳过：缺 {} 或 {}", map.display(), game.display());
         return;
     }
-    // 语料取最小的一局（墙钟最可控；驱动面单局即可锚定）
-    let Some(replay) = smallest_w3g(&base.join(REPLAYS)) else {
+    // 批量回归 v1：语料全部局驱动（体积升序、上限 2 局控墙钟——
+    // 语料库扩容后按需上调或分文件）。单局形状：双跑一致 + 解析侧
+    // 计数锁；接受率/哈希打印不锁（sim 演进有意漂移，人工跨刀比对）
+    let games = corpus_w3g(&base.join(REPLAYS), 2);
+    if games.is_empty() {
         eprintln!("跳过：{} 无真局语料", REPLAYS);
         return;
-    };
-    let name = replay.file_name().unwrap().to_string_lossy().to_string();
-    let bytes = std::fs::read(&replay).unwrap_or_else(|e| panic!("读 {name} 失败：{e}"));
-    let tl = walk_actions(&bytes).unwrap_or_else(|e| panic!("{name} 走读失败：{e}"));
-    eprintln!("语料     ：{name}（{} 动作）", tl.len());
+    }
+    for (gi, replay) in games.iter().enumerate() {
+        let name = replay.file_name().unwrap().to_string_lossy().to_string();
+        let bytes = std::fs::read(replay).unwrap_or_else(|e| panic!("读 {name} 失败：{e}"));
+        let tl = walk_actions(&bytes).unwrap_or_else(|e| panic!("{name} 走读失败：{e}"));
+        eprintln!("== 语料 {gi}：{name}（{} 动作）", tl.len());
 
-    // —— 预扫：选区跟踪 + 命令归因 → 每玩家主单位（众数）——
-    let dominant = dominant_units(&tl);
-    assert!(
-        dominant.len() >= 8,
-        "10 人局应有至少 8 名玩家归因到主单位（实际 {}）",
-        dominant.len()
-    );
+        // —— 预扫：选区跟踪 + 命令归因 → 每玩家主单位（众数）——
+        let dominant = dominant_units(&tl);
+        assert!(
+            dominant.len() >= 8,
+            "{name}：10 人局应有至少 8 名玩家归因到主单位（实际 {}）",
+            dominant.len()
+        );
 
-    // —— 双跑：组装 → 重映射 → 翻译 → 注入 → 逐拍推进 ——
-    let started = std::time::Instant::now();
-    let first = drive_once(&map, &game, &tl, &dominant);
-    eprintln!("首跑     ：{first:?}");
-    let second = drive_once(&map, &game, &tl, &dominant);
-    eprintln!("复跑     ：{second:?}");
-    assert_eq!(
-        first, second,
-        "同一命令流两次驱动必须逐位一致（自回归基线）"
-    );
-    assert!(
-        first.translated >= 50,
-        "窗口内翻译令应有实质量：{}",
-        first.translated
-    );
-    assert!(
-        first.accepted >= 1,
-        "至少有令被世界接受（否则重映射/受理闸有断点）"
-    );
-    eprintln!(
-        "w3g 驱动 ：窗口 {}min，翻译 {} / 提交 {} / 接受 {} / 拒 {:?}，终局 tick {} 哈希 {:#018x}（双跑一致，{:.0}s）",
-        DRIVE_MINUTES,
-        first.translated,
-        first.submitted,
-        first.accepted,
-        first.rejects,
-        first.end_tick,
-        first.final_hash,
-        started.elapsed().as_secs_f64()
-    );
+        // —— 双跑：组装 → 重映射 → 翻译 → 注入 → 逐拍推进 ——
+        let started = std::time::Instant::now();
+        let first = drive_once(&map, &game, &tl, &dominant);
+        let second = drive_once(&map, &game, &tl, &dominant);
+        assert_eq!(
+            first, second,
+            "{name}：同一命令流两次驱动必须逐位一致（自回归基线）"
+        );
+        assert!(
+            first.accepted >= 1,
+            "{name}：至少有令被世界接受（否则重映射/受理闸有断点）"
+        );
+        // 解析侧计数锁：translated/unmapped/unsupported 是纯 w3g 解析面
+        // （选区跟踪 + 翻译表），不随 sim 演进漂移——精确锁值即管线
+        // 回归锚（语料缺席环境本测试整体跳过，锁只在本机生效——
+        // real_corpus_actions 同款口径）
+        let key = replay
+            .file_stem()
+            .unwrap()
+            .to_string_lossy()
+            .split('_')
+            .next()
+            .unwrap_or("?")
+            .to_string();
+        let locked: Option<&(&str, ParseCounts)> = PARSE_LOCKS.iter().find(|(k, _)| *k == key);
+        if let Some((_, want)) = locked {
+            assert_eq!(
+                (
+                    first.translated,
+                    first.unmapped_actor,
+                    first.unmapped_target,
+                    first.unsupported
+                ),
+                *want,
+                "{name}：解析侧计数漂移——w3g 解析/选区/翻译表行为变化（sim 无关）"
+            );
+        } else {
+            eprintln!(
+                "（新语料未入锁表：translated={} actor={} target={} unsupported={} ——跑绿后入 PARSE_LOCKS）",
+                first.translated, first.unmapped_actor, first.unmapped_target, first.unsupported
+            );
+        }
+        eprintln!(
+            "w3g 驱动 ：{name} 窗口 {}min，翻译 {} / 提交 {} / 接受 {} / 拒 {:?}，终局 tick {} 哈希 {:#018x}（双跑一致，{:.0}s）",
+            DRIVE_MINUTES,
+            first.translated,
+            first.submitted,
+            first.accepted,
+            first.rejects,
+            first.end_tick,
+            first.final_hash,
+            started.elapsed().as_secs_f64()
+        );
+    }
 }
 
-/// 目录里最小的一局 w3g（缺席返 None）
-fn smallest_w3g(dir: &Path) -> Option<PathBuf> {
+/// 语料 w3g 清单（体积升序，前 n 局；缺席返空）
+fn corpus_w3g(dir: &Path, n: usize) -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = std::fs::read_dir(dir)
-        .ok()?
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("w3g")))
-        .collect();
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("w3g")))
+                .collect()
+        })
+        .unwrap_or_default();
     v.sort_by_key(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(u64::MAX));
-    v.into_iter().next()
+    v.truncate(n);
+    v
 }
 
 /// 预扫：逐玩家选区状态机推进，命令动作归因到选区首个单位，
