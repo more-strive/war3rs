@@ -22,6 +22,12 @@ fn proto_decode_never_panic() {
             name: "spec".into(),
         }
         .encode(),
+        // 4.1 鉴权形（tag 4：名字 + 16B 令牌）
+        ClientMsg::JoinTok {
+            name: "tok".into(),
+            token: [0x5A; 16],
+        }
+        .encode(),
         ClientMsg::Commands {
             ack_tick: 7,
             orders: vec![Order::Stop { unit: 3 }],

@@ -797,3 +797,83 @@ async fn ten_players_plus_two_spectators_full_match() {
     assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64 + 2);
     h.abort();
 }
+
+// —— 4.1 鉴权令牌：同名认座必须令牌相符（闭「同名即本人」冒名洞）——
+
+/// 令牌相符：同名重连同令牌认回原座
+#[tokio::test]
+async fn token_reclaim_accepts_matching_token() {
+    let (addr, _stats, h) = start(50).await;
+    let tok = [0xABu8; 16];
+    let first = Client::connect_with_token(&addr.to_string(), "甲", tok)
+        .await
+        .unwrap();
+    let seat = first.player;
+    drop(first);
+    settle().await;
+    let again = Client::connect_with_token(&addr.to_string(), "甲", tok)
+        .await
+        .expect("同令牌应认回原座");
+    assert_eq!(again.player, seat);
+    h.abort();
+}
+
+/// 令牌不符：拒绝入座且座位完好——原主带原令牌仍可认回
+#[tokio::test]
+async fn token_mismatch_is_refused_and_owner_keeps_seat() {
+    let (addr, stats, h) = start(50).await;
+    let tok = [0x01u8; 16];
+    let first = Client::connect_with_token(&addr.to_string(), "甲", tok)
+        .await
+        .unwrap();
+    let seat = first.player;
+    drop(first);
+    settle().await;
+    // 冒名者：同名异令牌——服务器关连接，握手失败
+    let imposter = Client::connect_with_token(&addr.to_string(), "甲", [0x02u8; 16]).await;
+    assert!(imposter.is_err(), "异令牌不得认座");
+    assert!(stats.get(&stats.refused) >= 1, "拒因应计入 refused");
+    // 原主带原令牌仍可回
+    let back = Client::connect_with_token(&addr.to_string(), "甲", tok)
+        .await
+        .expect("原主令牌未受冒名尝试影响");
+    assert_eq!(back.player, seat);
+    h.abort();
+}
+
+/// 带令牌抢无令牌座：拒（防令牌注入劫持无鉴权座位）
+#[tokio::test]
+async fn no_token_seat_rejects_token_claim() {
+    let (addr, _stats, h) = start(50).await;
+    let first = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    let seat = first.player;
+    drop(first);
+    settle().await;
+    let hijack = Client::connect_with_token(&addr.to_string(), "甲", [0x03u8; 16]).await;
+    assert!(hijack.is_err(), "带令牌不得认无令牌座");
+    // 老无令牌路径不受影响（LAN 无鉴权档兼容）
+    let back = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    assert_eq!(back.player, seat);
+    h.abort();
+}
+
+/// 命令批上限对称缝（第一百一十三刀记档缺口闭环）：发送前拦 >64 批
+#[tokio::test]
+async fn send_orders_rejects_oversized_batch() {
+    let (addr, _stats, h) = start(50).await;
+    let mut c = Client::connect(&addr.to_string(), "甲").await.unwrap();
+    assert!(wait_snapshot(&mut c).await.is_some());
+    let batch: Vec<Order> = (0..65).map(|i| Order::Stop { unit: i }).collect();
+    let err = c
+        .send_orders(0, &batch)
+        .await
+        .expect_err("超批应在发送前被拦");
+    assert!(
+        err.to_string().contains("64"),
+        "错误应点名上限，实际：{err}"
+    );
+    // 恰 64 条仍可发（边界不含 65）
+    let edge: Vec<Order> = (0..64).map(|i| Order::Stop { unit: i }).collect();
+    assert!(c.send_orders(0, &edge).await.is_ok());
+    h.abort();
+}

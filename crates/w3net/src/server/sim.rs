@@ -51,9 +51,11 @@ pub(super) async fn sim_loop(
     let mut free_spec: BTreeSet<PlayerId> =
         (SLOT_COUNT as PlayerId..(SLOT_COUNT + SPECTATOR_COUNT) as PlayerId).collect();
     let mut sinks: BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>> = BTreeMap::new();
-    // 座位名册（4.1 断线重连）：离线**不删**——同名重连按它认回原座。
-    // 与 sinks 的区别：sinks 只含在线连接，names 是"这个座曾经是谁"的记忆
-    let mut names: BTreeMap<PlayerId, String> = BTreeMap::new();
+    // 座位名册（4.1 断线重连 + 鉴权）：离线**不删**——同名重连按它认回
+    // 原座，且**令牌必须相符**（None==None 兼容无鉴权；带令牌占的座，
+    // 无令牌/异令牌一律拒——闭「同名即本人」冒名洞）。与 sinks 的区别：
+    // sinks 只含在线连接，names 是"这个座曾经是谁"的记忆（含其令牌）
+    let mut names: BTreeMap<PlayerId, (String, Option<[u8; 16]>)> = BTreeMap::new();
     // 送不出去的终局消息（客户端队列满），逐 tick 重试直到送达
     let mut pending_over: BTreeMap<PlayerId, u8> = BTreeMap::new();
     let tick_ms = tick_ms.max(1);
@@ -70,17 +72,36 @@ pub(super) async fn sim_loop(
                 Ok(Ctrl::Join {
                     name,
                     spectator,
+                    token,
                     sink,
                     reply,
                 }) => {
                     // 4.1 断线重连·认座优先：同名离线座直接认回（原座重挂），
                     // 否则才从空闲池按 id 升序分配（确定性）。
                     // 座位口径：观察位 id ≥ SLOT_COUNT，玩家槽 <——按请求侧别对号
-                    let reclaim = names.iter().find(|(p, n)| {
+                    let reclaim = names.iter().find(|(p, (n, seat_tok))| {
                         **n == name
                             && !sinks.contains_key(p)
                             && (**p as usize >= SLOT_COUNT) == spectator
+                            // 鉴权：占座令牌与来件令牌相符（None==None 兼容
+                            // 无鉴权档；Some≠None / Some≠Some 一律不认）
+                            && *seat_tok == token
                     });
+                    // 令牌不符的同名座存在但不可认——区分「满员」与「鉴权拒」
+                    // 的拒绝原因（日志面），对连接的结果同为关连接
+                    if reclaim.is_none()
+                        && names.iter().any(|(p, (n, seat_tok))| {
+                            *n == name
+                                && !sinks.contains_key(p)
+                                && (*p as usize >= SLOT_COUNT) == spectator
+                                && *seat_tok != token
+                        })
+                    {
+                        stats.refused.fetch_add(1, Ordering::Relaxed);
+                        println!("拒绝加入：{name}（同名座令牌不符）");
+                        let _ = reply.send(None);
+                        continue;
+                    }
                     let p = match reclaim.map(|(p, _)| *p) {
                         Some(p) => p,
                         None => {
@@ -105,7 +126,7 @@ pub(super) async fn sim_loop(
                     } else {
                         m.reset_outbox(p);
                     }
-                    let rejoin = names.insert(p, name.clone()).is_some();
+                    let rejoin = names.insert(p, (name.clone(), token)).is_some();
                     sinks.insert(p, sink);
                     // 2.6 会话槽台账：玩家入座/认回 → PLAYING（观察位不在
                     // 玩家槽空间，id ≥ 台账容量天然 no-op，不馈）

@@ -36,9 +36,11 @@ pub(super) async fn handle_conn(
             return Err(e);
         }
     };
-    let (name, spectator) = match ClientMsg::decode(&buf[..n]) {
-        Ok(ClientMsg::Join { name }) => (name, false),
-        Ok(ClientMsg::JoinSpectate { name }) => (name, true),
+    let (name, spectator, token) = match ClientMsg::decode(&buf[..n]) {
+        Ok(ClientMsg::Join { name }) => (name, false, None),
+        Ok(ClientMsg::JoinSpectate { name }) => (name, true, None),
+        // 4.1 鉴权：带令牌加入（观察位无对抗性不设令牌——tag 4 只走玩家槽）
+        Ok(ClientMsg::JoinTok { name, token }) => (name, false, Some(token)),
         Ok(_) => {
             stats
                 .bad_frames
@@ -62,6 +64,7 @@ pub(super) async fn handle_conn(
         .send(Ctrl::Join {
             name,
             spectator,
+            token,
             sink: sink_tx,
             reply: reply_tx,
         })
@@ -111,7 +114,9 @@ pub(super) async fn handle_conn(
                     break;
                 }
             }
-            Ok(ClientMsg::Join { .. }) | Ok(ClientMsg::JoinSpectate { .. }) => {
+            Ok(ClientMsg::Join { .. })
+            | Ok(ClientMsg::JoinSpectate { .. })
+            | Ok(ClientMsg::JoinTok { .. }) => {
                 stats
                     .bad_frames
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed); // 重复 Join：忽略

@@ -40,6 +40,20 @@ impl Client {
         .await
     }
 
+    /// 带令牌连接（4.1 鉴权）：服务器按名+令牌认座——重连必须带同一
+    /// 令牌才能拿回原座（闭「同名即本人」冒名洞）。令牌不符时服务器
+    /// 关连接，本握手以 Err 收场
+    pub async fn connect_with_token(addr: &str, name: &str, token: [u8; 16]) -> IoResult<Self> {
+        Self::connect_with(
+            addr,
+            ClientMsg::JoinTok {
+                name: name.to_string(),
+                token,
+            },
+        )
+        .await
+    }
+
     /// 以观察位连接：不占玩家槽、收全量无迷雾视图、不能发命令
     pub async fn connect_spectate(addr: &str, name: &str) -> IoResult<Self> {
         Self::connect_with(
@@ -135,8 +149,20 @@ impl Client {
         !self.rx.is_closed()
     }
 
-    /// 发一批命令（ack_tick = 已收到的最后 tick）
+    /// 发一批命令（ack_tick = 已收到的最后 tick）。
+    /// 批上限 64——对端 decode 拒收超批（ProtoError::TooMany），这里
+    /// **发送前拦下**：静默编出对端必拒的帧只会让调用方以为发出去了
+    /// （第一百一十三刀 fuzz 种子自证撞出的 encode/decode 对称缺口）
     pub async fn send_orders(&self, ack_tick: Tick, orders: &[Order]) -> IoResult<()> {
+        if orders.len() > 64 {
+            return Err(IoError::new(
+                ErrorKind::InvalidData,
+                format!(
+                    "命令批 {} 条超上限 64（对端必拒——发送前拦下）",
+                    orders.len()
+                ),
+            ));
+        }
         let msg = ClientMsg::Commands {
             ack_tick,
             orders: orders.to_vec(),

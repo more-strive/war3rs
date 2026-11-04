@@ -214,13 +214,38 @@ fn set_status(link: &Mutex<LinkStatus>, s: LinkStatus) {
     }
 }
 
-/// 连接 + 握手（首条 Welcome 由调用侧转发），玩家与观察位共用
-async fn join(addr: &str, name: &str, spectator: bool) -> io::Result<w3net::Client> {
+/// 连接 + 握手（首条 Welcome 由调用侧转发），玩家与观察位共用。
+/// 玩家位带一次性令牌（4.1 鉴权）：桥实例生成、重连同令牌——掉线
+/// 期间同名冒名者拿不到原座；观察位无对抗性不设令牌
+async fn join(
+    addr: &str,
+    name: &str,
+    spectator: bool,
+    token: [u8; 16],
+) -> io::Result<w3net::Client> {
     if spectator {
         w3net::Client::connect_spectate(addr, name).await
     } else {
-        w3net::Client::connect(addr, name).await
+        w3net::Client::connect_with_token(addr, name, token).await
     }
+}
+
+/// 客户端侧一次性令牌（4.1）：墙钟 + 进程号熵喂 splitmix64 风格字节流。
+/// 客户端 UX 代码非模拟路径——墙钟在此合法（§5.5 约束的是模拟）
+fn fresh_token() -> [u8; 16] {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    let mut s = nanos ^ (std::process::id() as u64).rotate_left(32) ^ 0x9E37_79B9_7F4A_7C15;
+    let mut out = [0u8; 16];
+    for b in out.iter_mut() {
+        s = s
+            .wrapping_mul(0x2545_F491_4F6C_DD1D)
+            .wrapping_add(0x9E37_79B9_7F4A_7C15);
+        *b = (s >> 33) as u8;
+    }
+    out
 }
 
 /// Client 字段 → 线格式 Welcome。初连与每次重连都给消费侧发一份：
@@ -249,7 +274,9 @@ fn net_thread(addr: String, name: String, spectator: bool, policy: ReconnectPoli
     };
     rt.block_on(async move {
         // —— 首连：失败即整体失败（"先起服务器"是调用侧的事，不重试）——
-        let mut c = match join(&addr, &name, spectator).await {
+        // 桥实例一次性令牌：初连与每次重连同令牌（4.1 鉴权的客户端半边）
+        let token = fresh_token();
+        let mut c = match join(&addr, &name, spectator, token).await {
             Ok(c) => c,
             Err(e) => {
                 let _ = p.meta_tx.send(Err(io::Error::new(
@@ -367,7 +394,7 @@ fn net_thread(addr: String, name: String, spectator: bool, policy: ReconnectPoli
                     delay.as_millis()
                 );
                 tokio::time::sleep(delay).await;
-                match join(&addr, &name, spectator).await {
+                match join(&addr, &name, spectator, token).await {
                     Ok(back) => {
                         c = back;
                         // ack 归零：对端可能已重启（世界 tick 从头走），旧 ack 会

@@ -46,6 +46,9 @@ enum Ctrl {
         name: String,
         /// 观察位加入（观察槽池 + 全量视图；false = 玩家槽）
         spectator: bool,
+        /// 4.1 鉴权令牌：`None` = 老无令牌 Join；`Some` = JoinTok。
+        /// 认座时与名册逐位比对（None==None 兼容；不符一律拒）
+        token: Option<[u8; 16]>,
         sink: mpsc::Sender<Vec<u8>>,
         reply: oneshot::Sender<Option<PlayerId>>,
     },
@@ -211,13 +214,16 @@ impl Server {
     }
 }
 
-/// 阻塞式入口（CLI 用）：内部建 runtime。`replay_dir` 为 `None` 则不落盘
+/// 阻塞式入口（CLI 用）：内部建 runtime。`replay_dir` 为 `None` 则不落盘；
+/// `tick_ms`/`burst` = 节奏（50/1 = 实时 20Hz，e2e 快进形 bind_tuned(5, 20)）
 pub fn run_blocking(
     addr: &str,
     replay_dir: Option<PathBuf>,
     spectator_delay: Tick,
+    tick_ms: u64,
+    burst: u32,
 ) -> IoResult<()> {
-    run_blocking_with_sim(addr, replay_dir, spectator_delay, None)
+    run_blocking_with_sim(addr, replay_dir, spectator_delay, tick_ms, burst, None)
 }
 
 /// 同 [`run_blocking`] + 对局构造器注入（ADR-0010，serve --map：组装层
@@ -226,13 +232,15 @@ pub fn run_blocking_with_sim(
     addr: &str,
     replay_dir: Option<PathBuf>,
     spectator_delay: Tick,
+    tick_ms: u64,
+    burst: u32,
     make: Option<Box<dyn FnOnce() -> Match + Send>>,
 ) -> IoResult<()> {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
     rt.block_on(async {
-        let mut srv = Server::bind(addr).await?;
+        let mut srv = Server::bind_tuned(addr, tick_ms, burst).await?;
         if let Some(dir) = &replay_dir {
             srv = srv.with_replay_dir(dir);
         }
@@ -249,6 +257,11 @@ pub fn run_blocking_with_sim(
             SLOT_COUNT,
             SPECTATOR_COUNT
         );
+        if tick_ms != default_tick_ms() || burst != 1 {
+            println!(
+                "节奏     : 每 {tick_ms}ms 推 {burst} tick（快进档，模拟语义不变——回放/对拍与实时同径）"
+            );
+        }
         println!(
             "录像     : {}",
             replay_dir

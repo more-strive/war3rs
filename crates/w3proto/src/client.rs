@@ -18,6 +18,11 @@ pub enum ClientMsg {
     /// 独立变体而非给 Join 加旗标——老 Join 的字节布局一字不动，
     /// 老服务端对新变体自然走 BadTag 拒绝（协议无版本协商，这是兜底）
     JoinSpectate { name: String },
+    /// 带令牌加入（4.1 鉴权）：服务器把首占座的令牌记进名册，同名认座
+    /// 必须令牌相符——闭「同名即本人」冒名洞。不带令牌的老 Join 语义
+    /// 不变（LAN 无鉴权档：None==None 相符）；观察位无对抗性不设令牌。
+    /// 同 JoinSpectate 的变体纪律：老字节布局一字不动
+    JoinTok { name: String, token: [u8; 16] },
 }
 
 impl ClientMsg {
@@ -41,6 +46,12 @@ impl ClientMsg {
                 out.put(3);
                 out.put(name.len().min(255) as u8);
                 out.extend_from_slice(name.as_bytes());
+            }
+            ClientMsg::JoinTok { name, token } => {
+                out.put(4);
+                out.put(name.len().min(255) as u8);
+                out.extend_from_slice(name.as_bytes());
+                out.extend_from_slice(token);
             }
         }
         out
@@ -72,6 +83,14 @@ impl ClientMsg {
             3 => {
                 let name = read_name(&mut c)?;
                 Ok(ClientMsg::JoinSpectate { name })
+            }
+            4 => {
+                let name = read_name(&mut c)?;
+                let token: [u8; 16] = c
+                    .take(16)?
+                    .try_into()
+                    .expect("take(16) 的长度恰为 16——try_into 不会失败");
+                Ok(ClientMsg::JoinTok { name, token })
             }
             t => Err(ProtoError::BadTag(t)),
         }
