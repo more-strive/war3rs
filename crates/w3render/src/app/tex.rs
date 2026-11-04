@@ -72,7 +72,7 @@ pub(super) fn to_color_a(c: Rgba, alpha: f32) -> Color {
     Color::srgba_u8(c.r, c.g, c.b, a)
 }
 
-pub(super) fn image_from_rgba(t: &TerrainImage) -> Image {
+pub(crate) fn image_from_rgba(t: &TerrainImage) -> Image {
     Image::new(
         Extent3d {
             width: t.width,

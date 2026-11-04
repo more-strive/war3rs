@@ -141,6 +141,31 @@ pub enum Command {
         #[arg(long)]
         art: Option<PathBuf>,
     },
+    /// 地图漫游窗口（M1）：烘焙底图 + WASD/滚轮漫游，免服务器（需 --features window）
+    #[cfg(feature = "window")]
+    View {
+        /// 地图归档（.w3x/.w3m；只需 w3i+w3e，保护图也能看）
+        archive: PathBuf,
+        /// 游戏安装目录：给出则铺真地形贴图（缺图地块回退程序配色）
+        #[arg(long)]
+        game: Option<PathBuf>,
+        /// 每地块像素数（烘焙分辨率）
+        #[arg(long, default_value_t = 8)]
+        px_per_tile: u32,
+        #[arg(long, default_value_t = 1280)]
+        width: u32,
+        #[arg(long, default_value_t = 720)]
+        height: u32,
+        /// 初始缩放（像素/世界单位；缺省整图入画与游戏视角取大者）
+        #[arg(long)]
+        scale: Option<f32>,
+        /// 无人值守：开窗 N 秒后截图到该路径并退出
+        #[arg(long)]
+        shot: Option<PathBuf>,
+        /// 截图前等待的秒数
+        #[arg(long, default_value_t = 3.0)]
+        shot_after: f32,
+    },
     /// 对象数据合并：游戏 SLK 底表 × 地图修改表（需游戏安装目录）
     Objdata {
         /// 游戏安装目录（含 war3.mpq 等）

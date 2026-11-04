@@ -20,6 +20,8 @@ mod objdata;
 mod png;
 mod render;
 mod sim;
+#[cfg(feature = "window")]
+mod view;
 
 use clap::Parser;
 use cli::{Cli, Command, MapCmd, MpqCmd};
@@ -80,6 +82,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             [width, height],
             scale,
             art.as_deref(),
+        ),
+        #[cfg(feature = "window")]
+        Command::View {
+            archive,
+            game,
+            px_per_tile,
+            width,
+            height,
+            scale,
+            shot,
+            shot_after,
+        } => view::run(
+            &archive,
+            game.as_deref(),
+            px_per_tile,
+            [width as f32, height as f32],
+            scale,
+            shot,
+            shot_after,
         ),
         #[cfg(feature = "window")]
         Command::Watch {

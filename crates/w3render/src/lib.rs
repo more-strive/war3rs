@@ -35,6 +35,8 @@ pub mod terrain_art;
 
 #[cfg(feature = "window")]
 pub mod app;
+#[cfg(feature = "window")]
+pub mod viewer;
 
 pub use camera::{Bounds, Camera};
 pub use color::Rgba;

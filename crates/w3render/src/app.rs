@@ -33,7 +33,7 @@ use crate::terrain::TerrainImage;
 
 mod input;
 mod sync;
-mod tex;
+pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
 use input::{demo_driver, handle_input};
 use sync::{pump_frames, sync_camera, sync_units, trace, update_hud};
