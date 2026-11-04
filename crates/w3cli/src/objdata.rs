@@ -30,9 +30,12 @@ pub(crate) fn run(
     };
 
     let mut g = GameData::open(game)?;
-    print!("级联     : {}", g.archive_names().join(" → "));
     let arc = Archive::open(map)?;
     let table = w3formats::w3o::ObjectTable::parse(&arc.read_file(file)?, kind)?;
+    // SLK 优化保护图：图内 Units\*.slk 影子覆盖（DotA 类图无 w3u 时，
+    // 底表即图内表）；普通图不含这些路径 = 纯透传零影响
+    g.overlay_map(arc);
+    print!("级联     : {}", g.archive_names().join(" → "));
 
     let report = merge_table(&mut g, &table)?;
     let n_std = report.objects.iter().filter(|o| !o.is_custom).count();

@@ -1,0 +1,114 @@
+//! 真图语料锁：SLK 优化保护图（DotA 6.83d）的图内 SLK 影子覆盖。
+//!
+//! 覆盖语义 = **整表替换**（引擎 MPQ 搜索序同构，非逐行合并）：图内
+//! UnitData 1923 行 × 16 列（砍 12 个 WE 专用列）、UnitBalance 无 sort2
+//! 列、缺 607 行战役单位——均 w3x2lni 类优化器行为，缺列缺行如实取默认。
+//! 锚点值全部来自图内表直读实证（2026-11-04 探针）。
+
+use std::path::Path;
+
+use w3mpq::Archive;
+use w3objdata::{AttackKind, GameData};
+
+const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
+const MAP: &str = "../../testdata/DotA v6.83d.w3x";
+
+fn fixtures() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join(GAME);
+    let map = Path::new(env!("CARGO_MANIFEST_DIR")).join(MAP);
+    if game.join("war3.mpq").is_file() && map.is_file() {
+        Some((game, map))
+    } else {
+        eprintln!("跳过：游戏资产或地图缺席");
+        None
+    }
+}
+
+#[test]
+fn dota_slk_overlay_replaces_base_tables() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+
+    // 覆盖前：游戏侧基线（836 单位——既有 corpus 锁的同口径）
+    assert_eq!(game.slk_row_count("UnitData").unwrap(), 836);
+    assert_eq!(game.slk_row_count("ItemData").unwrap(), 273);
+
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    assert_eq!(game.archive_names().last(), Some(&"(map)"));
+
+    // 整表替换：图内表行数（直读实证）
+    assert_eq!(game.slk_row_count("UnitData").unwrap(), 1923);
+    assert_eq!(game.slk_row_count("ItemData").unwrap(), 1020);
+    assert_eq!(game.slk_row_count("AbilityData").unwrap(), 4373);
+
+    // 元数据不覆盖：仍走游戏侧
+    assert!(game.meta(w3formats::w3o::ObjKind::Units).is_ok());
+}
+
+#[test]
+fn dota_slk_overlay_feeds_custom_rawcode_truth() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.unit_catalog(None).unwrap();
+    assert_eq!(
+        catalog.units.len(),
+        1923,
+        "无 w3u 修改表，目录 = 图内表全集"
+    );
+    assert!(catalog.orphans.is_empty());
+
+    // 保留行不漂移：hfoo 在图内表逐值同游戏版（替换不合并的回归锚）
+    let hfoo = catalog.units.get(b"hfoo").expect("hfoo 保留行");
+    assert_eq!(hfoo.max_life, 420.0);
+    assert_eq!(hfoo.move_speed, 270.0);
+    assert_eq!(hfoo.armor, 2.0);
+    assert_eq!(hfoo.attack_interval, 1.35);
+    assert_eq!(hfoo.attack_point, 0.5);
+    assert!(!hfoo.is_ranged);
+
+    // 自定义 rawcode 真值（此前走默认对象全零）：
+    // e00E = DotA 飞行 dummy（UnitData movetp=fly｜abilList=A04R,Aloc——Aloc 蝗虫）
+    let e00e = catalog.units.get(b"e00E").expect("e00E 在图内表");
+    assert_eq!(e00e.max_life, 100.0, "UnitBalance.HP");
+    assert_eq!(e00e.collision_size, 16.0, "UnitBalance.collision");
+    assert_eq!(e00e.level, 1.0, "UnitBalance.level");
+    assert!(e00e.moves_flying, "movetp=fly");
+    assert!(!e00e.moves_ground);
+    assert_eq!(e00e.move_speed, 0.0, "无 spd 列 = 不移动的 dummy，如实缺省");
+    assert_eq!(e00e.day_vision, 0.0, "无 sight 列 = 无视野 dummy");
+    assert!(!e00e.is_hero);
+
+    // n000 = 自定义中立野怪（level 8）：战斗五件套真值
+    let n000 = catalog.units.get(b"n000").expect("n000 在图内表");
+    assert_eq!(n000.max_life, 2250.0);
+    assert_eq!(n000.armor, 6.0);
+    assert_eq!(n000.level, 8.0);
+    assert_eq!(n000.attack_interval, 1.25, "cool1");
+    assert_eq!(n000.attack_point, 0.26, "dmgpt1");
+    assert_eq!(n000.backswing, 0.74, "backSw1");
+    assert_eq!(n000.attack_type, AttackKind::Chaos, "atkType1=chaos");
+    assert!(!n000.is_ranged, "weapTp1=normal");
+    // 源列掷骰口径（dmgplus1=90/dice1=1/sides1=12；mindmg/maxdmg 是 WE
+    // 派生列，优化器改写源列后可失同步——不作为取数口径）
+    assert_eq!(n000.damage_range(), (91.0, 102.0));
+}
+
+#[test]
+fn dota_slk_overlay_is_hero_degrades_honestly() {
+    // 图内 UnitBalance 无 sort2 列 → is_hero 全 false（含保留的 Hamg）。
+    // 如实降级记档（SLK 优化图的英雄位真判据待定）；回归锚：不 panic、
+    // 不误报，且三围等其余字段不受影响。
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.unit_catalog(None).unwrap();
+    let heroes: usize = catalog.units.values().filter(|u| u.is_hero).count();
+    assert_eq!(heroes, 0, "sort2 列缺席 → 如实全 false（判据余量记档）");
+}

@@ -158,6 +158,30 @@ impl GameData {
         &self.names
     }
 
+    /// 把地图归档作为**最高优先级**数据源压入级联（引擎同构的影子覆盖：
+    /// 地图 MPQ 先于游戏 MPQ 命中同名路径）。
+    ///
+    /// SLK 优化保护图（w3x2lni 类工具产物，DotA 6.83d 实证）不携带
+    /// w3u/w3t 修改表，自定义 rawcode 的数值真值以**整表替换**的
+    /// `Units\*.slk` 随图分发（图内 UnitData 1923 行 vs 游戏 836——
+    /// e00E 等 1694 个自定义行全在其中；替换语义非逐行合并：WE 专用列
+    /// 与 607 行战役单位被裁，属优化器行为，缺列缺行如实取默认）。
+    /// 元数据 SLK（`*MetaData.slk`）与 Profile（`*UnitFunc.txt`）图内不
+    /// 覆盖——合并链不受影响。已知余量：图内 UnitBalance 无 sort2 列，
+    /// `unit_catalog` 的 is_hero（sort2∈{uher,vher} 判据）在覆盖后全
+    /// false——SLK 优化图的英雄位真判据待定（候选 defType=="hero"/图侧
+    /// 清单），记档不伪装。
+    ///
+    /// 会使全部已建缓存失效；应在首次 `slk()`/`meta()` 之前调用。
+    pub fn overlay_map(&mut self, map: Archive) {
+        self.archives.push(map); // read() 自尾向头找首个命中 → 尾部最高优先
+        self.names.push("(map)");
+        self.slk_cache.clear();
+        self.keyed_cache.clear();
+        self.meta_cache.clear();
+        self.funcs_cache = None;
+    }
+
     /// 级联读取（后开归档优先）
     fn read(&self, path: &str) -> Option<Vec<u8>> {
         self.archives.iter().rev().find_map(|a| a.read(path).ok())
