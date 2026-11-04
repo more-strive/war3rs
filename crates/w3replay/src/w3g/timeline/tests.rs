@@ -7,6 +7,7 @@ use std::{fs, io::Write as _, path::PathBuf};
 
 use super::super::tests::startup_stream;
 use super::{parse_timeline, CommandBlock};
+use crate::w3g::walk_actions;
 use crate::w3g::{W3gError, MAGIC};
 
 /// v1 头 + n 个独立 zlib 压缩块（解压后按序拼接为连续流）
@@ -299,4 +300,30 @@ fn platform_stub_rejected() {
     if seen == 0 {
         eprintln!("存根语料缺席（testdata/replays-stub）——跳过");
     }
+}
+
+/// TimeSlot 自述段长越出解压流（第一百零五刀，fuzz 真语料深跑实抓：
+/// seed=0x5733475e5a148908 iter=1066）：末块动作长恰好排满越界段时，
+/// 循环在流外正常退出、`walk_stream` 曾 Ok 带回越界 span——`walk_actions`
+/// 切片即 panic。修复 = 段端钳在流内（与 Chat 分支同款校验），双入口皆 Err
+#[test]
+fn timeslot_span_beyond_stream_rejected() {
+    let mut stream = startup_stream(&["Blue"], 1, 7);
+    // 0x1F + n=48（段载荷 = inc 2B + 命令块区 46B，端点在流外 43B）；
+    // 末块 (玩家 1, 动作长 43) 恰好排满段——流在动作长字段后截断、零动作字节
+    stream.push(0x1F);
+    stream.extend(48u16.to_le_bytes()); // n
+    stream.extend(0u16.to_le_bytes()); // 时间增量
+    stream.push(1); // 玩家
+    stream.extend(43u16.to_le_bytes()); // 动作长 = n-5，排满越界段
+    let f = wrap_w3g(&[&stream]);
+    assert_eq!(
+        parse_timeline(&f),
+        Err(W3gError::Malformed("TimeSlot 段越出解压流"))
+    );
+    // 动作面同锁：修复前这里 panic（span 越出解压流切片）
+    assert!(matches!(
+        walk_actions(&f),
+        Err(W3gError::Malformed("TimeSlot 段越出解压流"))
+    ));
 }

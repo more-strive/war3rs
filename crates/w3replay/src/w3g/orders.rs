@@ -141,6 +141,105 @@ pub fn order_of(action: &W3gAction<'_>) -> Option<OrderInfo> {
     Some(info)
 }
 
+/// 逐玩家**选区跟踪器**（4.3 驱动器的归因半）：RTS 录像的命令动作
+/// （0x10..0x14）本身不带执行单位——单位在选择族动作里，命令作用于
+/// **当前选区**。状态机按动作序维护选区，[`SelectionTracker::primary`]
+/// 即命令的归因单位（英雄局选区几乎恒单元素；多选时引擎对全选区下发，
+/// 取首个记假设档）。
+///
+/// 语义（社区口径 + 驱动 v1 假设档，见各分支注释）：
+/// - 0x16 mode1 = 增选、mode2 = 去选（引擎 deselect→select 紧邻对的
+///   净效果 = 换选，增/减语义对单元素选区等价于替换）；
+/// - 0x17 编组：记组表（不清选区）；0x18 选组：选区换为该组内容；
+/// - 0x19 选子组：聚焦到载荷里的那个对象对。
+#[derive(Debug, Default)]
+pub struct SelectionTracker {
+    selection: Vec<(u32, u32)>,
+    groups: std::collections::BTreeMap<u8, Vec<(u32, u32)>>,
+}
+
+/// 0x16/0x17 载荷共用形：`1 模式/组号 + 2 计数 n + n×8 对象对`。
+/// 返回 (模式/组号, 计数, 对象对表)
+fn pairs_payload(payload: &[u8]) -> Option<(u8, u16, ObjectPairs)> {
+    if payload.len() < 3 {
+        return None;
+    }
+    let tag = payload[0];
+    let n = u16::from_le_bytes([payload[1], payload[2]]) as usize;
+    let body = payload.get(3..3 + n * 8)?;
+    let mut pairs = ObjectPairs::with_capacity(n);
+    for c in body.as_chunks::<8>().0 {
+        let a = u32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+        let b = u32::from_le_bytes([c[4], c[5], c[6], c[7]]);
+        pairs.push((a, b));
+    }
+    Some((tag, n as u16, pairs))
+}
+
+/// 对象对表（war3 录像里的 (对象类型, 对象实例) 双 u32——选择/编组族载荷
+/// 的基本单位）。别名只为签名可读（type_complexity）
+type ObjectPairs = Vec<(u32, u32)>;
+
+impl SelectionTracker {
+    /// 喂一条动作（只消费选择族；其余动作原样穿过不动状态）
+    pub fn feed(&mut self, action: &W3gAction<'_>) {
+        match action.id {
+            0x16 => {
+                let Some((mode, _, pairs)) = pairs_payload(action.payload) else {
+                    return;
+                };
+                match mode {
+                    0x01 => {
+                        // 增选：去重追加
+                        for p in pairs {
+                            if !self.selection.contains(&p) {
+                                self.selection.push(p);
+                            }
+                        }
+                    }
+                    0x02 => {
+                        // 去选
+                        self.selection.retain(|s| !pairs.contains(s));
+                    }
+                    _ => self.selection = pairs, // 未知模式：按整替处理
+                }
+            }
+            0x17 => {
+                let Some((group, _, pairs)) = pairs_payload(action.payload) else {
+                    return;
+                };
+                self.groups.insert(group, pairs);
+            }
+            0x18 => {
+                let Some(group) = action.payload.first() else {
+                    return;
+                };
+                // 未知组号：清空选区（无法归因，宁可保守）
+                self.selection = self.groups.get(group).cloned().unwrap_or_default();
+            }
+            0x19 => {
+                // 选子组：ItemID(4) + 对象对(8)——聚焦该单位
+                if let Some(p) = action.payload.get(4..12) {
+                    let a = u32::from_le_bytes([p[0], p[1], p[2], p[3]]);
+                    let b = u32::from_le_bytes([p[4], p[5], p[6], p[7]]);
+                    self.selection = vec![(a, b)];
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// 当前选区（对象对原序）
+    pub fn current(&self) -> &[(u32, u32)] {
+        &self.selection
+    }
+
+    /// 归因单位：选区首个（空选区 = 无从归因）
+    pub fn primary(&self) -> Option<(u32, u32)> {
+        self.selection.first().copied()
+    }
+}
+
 /// 逐玩家 APM 计数器（文档 §1.1 标准化口径的状态机——deselect/select
 /// 配对是玩家内序列性质，跨玩家不可混）
 #[derive(Debug, Default)]

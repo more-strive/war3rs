@@ -111,6 +111,13 @@ pub(super) fn walk_stream(stream: &[u8], replay_pos: usize) -> Result<StreamWalk
                     }
                     ms = ms.saturating_add(c.u16()? as u32);
                     let end = c.pos + (n - 2);
+                    // 段端钳在流内（与 Chat 分支同款）：自述 n 越出解压流时，
+                    // 末块若恰好排满越界段，循环会在流外正常退出、Ok 带回
+                    // 越界 span——walk_actions 切片即 panic（fuzz 真语料
+                    // 深跑实抓的区间守卫缺口，第一百零五刀）
+                    if end > stream.len() {
+                        return Err(W3gError::Malformed("TimeSlot 段越出解压流"));
+                    }
                     while c.pos < end {
                         let player = c.u8()?;
                         let len = c.u16()? as usize;

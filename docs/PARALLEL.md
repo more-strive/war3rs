@@ -48,10 +48,27 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| ZCode 窗（本会话） | ⑦ **升级成长跟随 ✅ 已落（提交前核号）**——96 刀烘焙位活体化：jassvm `on_hero_stats` 钩（advance_levels 升级批一次/事件前、Set 三围直写、revive 覆回——三处点火）+ trait `hero_stats_changed` 默认空转 + `hero::stats` 非建档读面；桥按当前三围覆写目录基值走 `definition` 全链重算（profile 换装同刀重缩放，spawn/换装共用 `attack_profile_for` 助手去重）；w3sim `World::apply_hero_growth`（当前 HP/MP 随上限差量平移、缩值钳新上限、死亡不涨）。**顺带闭 revive 缝**：`seed` 改建档式——复活不再把三围抹回基值（96 刀前派生位无消费方的潜伏缝，jassvm revive 回归锁「升级→死→复活三围不回摆」）。验证：w3sim 78 / jassvm 170+30 / bridge 22+12（AddHeroXP 一级 e2e：世界+VM 双侧 724/360、冷却 24→23、回复速率重算、当前值 +38/+13 平移）/ 圈定 clippy+fmt 净。⚠ dota e2e 因 C 窗 R5 在途破编译未跑（w3render 中间态），C 窗落库后补跑（82 刀「合并态未验」先例）。窗 A 链后续：减速效果码 → 商店库存消费 | ✅ 已落 | `crates/w3jassvm/src/interp/{sim.rs,hero.rs,hero/tests.rs}`、`crates/w3sim/src/world.rs` + world/tests.rs、`crates/w3bridge/src/backend.rs`（+ backend/tests.rs 收于 game/tests e2e）；docs 双板 | 2026-11-04 |
-| C 窗（本会话） | ⑧ **R5 特效（刀号提交前核，预 97）**：PRE2 粒子 + RIBB 飘带 + EVNT 事件对象解析（`w3assets/mdx/{particle,ribbon}.rs` 新域）→ `w3render/model/fx.rs` 采样渲染（billboard 面进混合趟）→ `mdx render` 出图 + `--no-fx` 对照；全量 scan 零失败 + corpus 统计断言。与 ⑦ 96 面零相交 | 🔨 在途 | `crates/w3assets/src/mdx{.rs,/particle.rs,/ribbon.rs,/chunks.rs,/tests.rs}`、`crates/w3render/src/model{.rs,/fx.rs}`、`crates/w3render/tests/model_corpus.rs`、`crates/w3cli/src/mdx.rs`、`crates/w3cli/src/{cli,main}.rs`（如需挂旗） | 2026-11-04 |
+| ZCode 窗（本会话） | ⑦ **减速攻速侧（DataB，102 刀补完；刀号提交前核，预 107/顺延）**——引擎减速对称语义（移速+攻速同降）；数据在手（减速刀探针已录：底表 Aslo DataB=0.25、图内 A2ZE/A2BF DataB=0.28-0.5，order=slow 族）。实现：objdata `attack_factors`（DataB1..4 字面列，DataA 同款旁路）；wire 效果元组 5 维（+attack）；sim `Entity.slow` 扩形 (move, attack: Option, remaining)——attack 独立取更深、与 move 同拍过期；**combat 消费**：出手冷却 ÷attack 保留系数 + 起手 windup ÷系数（动画缩放口径，与 agi 攻速叠加=除法复合）；哈希同刀补 bits。⚠ 106 欠的 dota 回归已补：**13/13 恢复**（双值锚生效）。与 render 窗（model/terrain3d 面）零相交 | 🔨 在途 | `crates/w3objdata/src/{abilities.rs}` + tests、`crates/w3jassvm/src/interp/sim.rs`、`crates/w3sim/src/{entity.rs,world/hash.rs,world/buff.rs,world/combat.rs}` + buff/combat tests、`crates/w3bridge/src/spell.rs` + game/tests；docs 双板 | 2026-11-04 |
+| C 窗（本会话） | ⑧ **R5 特效 ✅ 已落（第一百零三刀 5c2ab42）**——PRE2/RIBB/EVTS 三域解析 + fx 采样渲染 + `--no-fx` 对照 + scan/info 统计；全量 3286/3286 零失败（PRE2 1145 模型/3790 发射器、RIBB 153/381、EVTS 973/4183）。布局三定案：双层 size / RIBB 静态 52B（viewer 56 是笔误）/ 发射点基准 pivot。⚠ 归属勘误：cli.rs/main.rs 的 --no-fx 接线被 99 刀（88db5c6）整文件卷走入库（62 刀同型反向），内容在库。**⑦ 窗欠的 dota e2e 补跑自此解锁** | ✅ 已落 | `crates/w3assets/src/mdx{.rs,/particle.rs,/ribbon.rs,/chunks.rs,/tests.rs}`、`crates/w3render/src/model{.rs,/fx.rs}`、`crates/w3render/tests/model_corpus.rs`、`crates/w3cli/src/mdx.rs`、`crates/w3cli/src/{cli,main}.rs`（如需挂旗） | 2026-11-04 |
+| C 窗（本会话） | ⑧ **R4.2 装饰物风摆 ✅ 已落（eaefae1，实为第一百零六刀——与 ca3ee82 商店库存秒级双占 105，历史不改账以此记为准）**：`props` 装载链解析每个模型的 stand 序列（无则首个）+ 逐实例 FNV 相位（风摆去同步，确定性哈希）→ `terrain3d::Prop.time` 从死值 Some(0.0) 换成 序列起点 + (地图钟 + 相位) mod 时长；CLI `map render3d --time <ms>`。渲染侧 place::draw 的姿势/蒙皮/GEOA 链 R4.1 已备，本刀纯 CLI 面为主。验收全过：107/111 种模型带 stand、相位装载确定、t=0 vs t=800 整图逐字节不同、release 出图 1.5s；**顺带修 R4.1 存量误显**（伐倒树冠块 86k 三角形贴了一版，绑定姿势≠stand 起始帧） | ✅ 已落 |
+| C 窗（本会话） | ⑧ **R4.3 地形过渡混合（刀号提交前核）**：3D 路径按地块硬切 → 逐顶点 alpha 分层合成（2D 烘焙四角混合语义移植到三角形网格：每 tile 对 4 角的各类型画一层 alpha=角权重的整块 overlay；三角形上双线性=线性，与 2D 逐像素混合数学等价）。改面：tri.rs Vertex 加逐顶点 alpha、terrain3d 发射 overlay 层（崖壁闸门/荒芜批键随行）。验收：overlay 三角形统计 + 开关差分 + 同帧确定 + 目检软过渡 | 🔨 在途 | `crates/w3render/src/model/tri.rs`、`crates/w3render/src/{terrain3d.rs,terrain3d/{geom,tests}.rs}`、`crates/w3render/src/model{.rs,/place.rs,/fx.rs}`（Vertex 字面量机械补 a）、`crates/w3render/tests/terrain3d_corpus.rs` | 2026-11-04 | `crates/w3cli/src/{props.rs,terrain3d.rs,cli.rs,main.rs}`；`crates/w3render/src/terrain3d.rs`（Prop.time 注释）；`crates/w3render/tests/terrain3d_corpus.rs`（差分断言） | 2026-11-04 |
 | D 窗（本会话） | ⑦ **M5 DoD 余量·真图局 .w3r 精确重放对拍收口 ✅ 已落（99，提交前核号）**——93 刀「同局落盘 + 两跑同哈希」后的最后一条腿：**从录像重建**。三件：① w3replay `Setup::ScriptedDota`（tag 3；真图局录像此前按 per_team≥5 **误标 SingleLane5v5——93 刀落盘的 .w3r 实际不可重放**，`play()` 造内置 arena 起点必炸）+ `play()` 明确拒收指路宿主（`ScriptedNeedsHost`）+ `new_world()` Result 化；② w3server `Match` scripted 标记 → `replay_doc` 如实导出；③ w3cli `replay.rs` 域（replay_run 自 sim.rs 迁入 + 脚本驱动器 + CLI `replay --map --game`）：组装链重建世界（与实况同代码路径，起点哈希校验）→ 命令按录像 (player, seq) 经 `Match::submit_seq` 走同一道受理闸重注入（再被拒即分叉信号）→ 逐拍 `Match::tick` → 逐检查点对拍，**tick 基准 = 组装锚 3246 而非 0**。e2e `dod_replay_parity_full_game` #[ignore]（两跑 253s/260s）：TCP 整局落盘 → 无网络重放 **10 命令 + 519 检查点全过**、终局哈希 0xc362a5a6d308e920 / winner / tick 三对拍一致（终验 260s 局：终局 13622，重放侧 131s）——**M5 DoD「录像可回放」真图局收口**。验证：w3replay 45 lib（--skip real_corpus）+ w3server 38+8 + w3net 17 + w3cli lib 2 + serve_map 快 2 + ignored e2e 1 + clippy 三 crate 净 + fmt 净。顺带三处预存破窗（27 刀先例）：view.rs 夹具补 hp_regen/mana_regen（96 刀连带）、w3g/actions/tests `{id:#02x}` 与 blp.rs chunks_exact（stable 1.99 新 clippy 照亮落库树）。⚠ **语料情报**：testdata/replays 两局真 1.26 已到（下方 ⚠ 4.3 段已更新）——`real_corpus_actions` 现红 = NEVERMORE 局撞未知动作 id 0x6B（41 刀假设档首次被真局点名，归 4.3 动作表刀）。w3replay/w3server/w3cli(replay+serve_map) 面即刻释放 | ✅ 已落 | `crates/w3replay/src/{model.rs,playback.rs,testkit.rs,playback/tests.rs,reader/tests.rs,w3g/actions/tests.rs}`、`crates/w3server/src/{session.rs,session/recorder.rs,session/tests/replay.rs,view.rs}`、`crates/w3cli/src/{replay/(新),sim.rs,cli.rs,lib.rs,main.rs,blp.rs}`、`crates/w3cli/tests/serve_map.rs`；ARCHITECTURE §5.6 + docs 双板 | 2026-11-04 |
-| B 窗（本会话） | ③ **3.14 余量·小地图 v1（刀号提交前核，预 101）**：`app/minimap.rs` 新域——左下角面板（复用地形贴图句柄 + 实体点[ClientView 本就迷雾过滤，零泄漏] + 相机视野框）+ 纯函数换算（world↔panel/物理像素命中矩形，单测）+ 输入路由（`app/input.rs`：面板内左键=跳镜头、右键=对该点发移动令[同一 submit 路径]、双键吞掉不落世界）。与 C 窗 97+（model/fx）零相交——不动 `w3render/src/model*`。验收：`--shot` 冒烟截图 + 换算单测 | 🔨 在途 | `crates/w3render/src/app/{minimap.rs（新）,input.rs}`、`crates/w3render/src/app.rs`；docs 双板 | 2026-11-04 |
+| D 窗（本会话） | ⑥ **4.3 守门深跑实抓 no-panic 破口 + 修复：TimeSlot 段端钳流内（第一百零七刀）✅ 已落**——守门时序：B 窗 104 落库后 real_corpus_actions 转绿（48 lib 复核）+ w3fuzz 基线绿，**MULT=20 深跑实抓 panic**：`walk_actions` 切片越界（seed=0x5733475e5a148908/iter=1066，真局变异体）。根因 = 36 刀 timeline 的 TimeSlot 分支 `end = c.pos + (n-2)` 用 u16 自述、**漏了段端 ≤ 流长校验**（Chat 分支有同款）——末块动作长恰排满越界段时循环在流外正常退出、Ok 带回越界 span、`walk_actions` 切 `&stream[span]` 即 panic（`parse_timeline` 不切该区间故幸免）。修复 = 段端钳 `stream.len()`（一处）+ 合成流回归锁（末块排满越界段 → parse_timeline/walk_actions 双 Err）。**为什么现在才炸**：0x6B 表修好前真局走不到深路径（种子自证先红），合成种子太小够不着——104 刀解锁后深跑首夜即抓（fuzz 机制的价值实证）。顺带 orders.rs 两处 stable 1.99 新 clippy 预存红（type_complexity/chunks_exact → ObjectPairs 别名 + as_chunks）。验证：w3replay **54 lib 全绿**（含 real_corpus 143s 真语料）+ **W3FUZZ_MULT=20 深跑 143s 绿**（实抓点复现路径）+ clippy --all-targets 净 + fmt 净。w3replay 面即刻释放 | ✅ 已落 | `crates/w3replay/src/w3g/{timeline.rs,timeline/tests.rs,orders.rs}`；docs 双板 | 2026-11-04 |
+| B 窗（本会话） | ⑥ **4.3 上半·动作长度表真语料定案 ✅ 已落（第一百零四刀，1e15e28；预 102 被 ZCode 减速刀落走、103 C 窗，顺延 104）**——真语料首跑点名 0x6B → 探针三轮定案 **3×cstr + 4 字节值**（gamecache 同步记录，ADR-0009 决策 5 SyncStored 流量对上；社区「2 字节前缀」说证伪、"U"/"A" 短串长度巧合假阳性记档）→ `real_corpus_actions` **真语料首次全绿**（双局 11967/103706 动作恰好耗尽，0x6B×276/×2747）+ 结构锁合成复刻。验证：w3replay 48 lib（149s 含真语料冒烟）/ clippy --all-targets 净 / fmt 净。**长度表自假设档升真值档**。w3replay 面即刻释放；4.3 下一刀 = 驱动器/回归跑（w3g 命令流喂模拟器） | ✅ 已落 | `crates/w3replay/src/w3g/{actions.rs,actions/tests.rs}`；docs 双板 | 2026-11-04 |
+| B 窗（本会话） | ⑥ **4.3 下半·w3g 驱动器 v1（刀号提交前核，预 105）**：w3replay `w3g::orders` 加**选区跟踪器**（0x16 改选/0x17 编组/0x18 选组/0x19 选子组 状态机——RTS 录像命令作用于当前选区，纯函数单测）+ w3cli/tests/w3g_driver.rs 新 e2e（#[ignore]）：真语料命令流 → 选区归因 → 主单位重映射（replay 世界 id → 我方槽位英雄 id）→ `submit_seq`/`tick` 喂 `scripted_match_opts` 世界 → 统计接受/拒绝/未映射 + 双跑同哈希（自回归基线）。**纯测试件不动 cli.rs/main.rs**（C 窗 R4.2 在途面）；w3replay orders 面空闲 | 🔨 在途 | `crates/w3replay/src/w3g/{orders.rs,orders/tests.rs}`、`crates/w3cli/tests/w3g_driver.rs`（新）；docs 双板 | 2026-11-04 |
+第一百零四刀 ⑥ 4.3 上半·0x6B 动作真语料定案已提交（B 窗，1e15e28，2026-11-04）——
+详见上行 ✅ 记录。方法论记档：社区资料（WebSearch 摘要：0x6B = 2 字节
+长度前缀 + N 载荷）**被语料证伪**——探针首轮「恰好耗尽」的 `55 00 41 00`
+头实为 "U"/"A" 两短串（4+11+4 与 2+2+11+4 长度巧合）；全块 hex dump
+才是终局证据（31/146 字节块逐记录人工核算精确耗尽）。**教训：变长
+结构的假设验证必须跨多个变体样本，长度巧合会伪装成恰好耗尽**。
+第一百零一刀 ③ 3.14 余量·小地图 v1 已提交（B 窗，d1b581f，2026-11-04）——
+左下角面板 + 点击路由（详见上行占用表 ✅ 记录）。要点记档：① Bevy UI
+绝对定位子节点相对**父级**（点/视野框挂面板根——面板内坐标 ≠ 窗口
+坐标）；② 截图物理尺寸 = 逻辑 × DPI（本机 1.25：1280×720 窗出
+1600×900 图），像素验证/裁剪必须换算，否则采样全落世界区；③ 实体
+点/视野框逐帧 with_child 重建（sync_units 同节奏，几十个 UI 节点无压力）。
+w3render/src/app 面即刻释放。
 第一百刀 ③ 3.14 客户端 HUD v1 已提交（B 窗，0693e0c，2026-11-04）——
 底部命令栏骨架 + 链路状态行（详见上行占用表 ✅ 记录）。要点记档：
 ① Bevy 0.19 三处 API 事实——`BorderColor` 四字段具名结构（`::all`
@@ -1084,6 +1101,15 @@ SetWaterBaseColor 四名）与 ConvertPathingType 常量族臂是本窗让路前
 3. 若动了缝文件或新增 crate：检查本文档轨道表是否需要同步。
 
 ---
+
+⚠ **file_size_limit 现红归因（99 刀窗验gate时发现，2026-11-04）**：
+`w3jassvm/src/interp/sim.rs` 870 行 > 800 硬上限——**第九十七刀（c791566
+升级成长跟随）落库树推破**（其圈定门禁 `cargo test -p w3jassvm` 不含
+w3cli 侧的 gate 测试，漏防；96 刀后已 822 行贴线）。工作树 == HEAD
+（非在途）。**修复归 jassvm 面下一刀**（sim.rs 按职责拆模块——SimBackend
+trait 面，语义风险不低不可顺手拆）；期间全仓 `--workspace` 测试被此红
+污染，各窗圈定跑法不受影响。本记档留工作树由其主随刀顺带提交
+（3.13 记档先例）。
 
 ## 六、事故与勘误
 
