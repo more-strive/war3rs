@@ -49,13 +49,20 @@ impl<'a> ScriptedGame<'a> {
                     cooldown: a.cooldown(lv).map(ticks_of).unwrap_or(0),
                     range: a.cast_range(lv).unwrap_or(f32::MAX),
                 });
-                let effects: Vec<(i32, u32, u32)> = a
+                let effects: Vec<(i32, u32, u32, Option<f32>)> = a
                     .buff_ids(lv)
                     .iter()
                     .filter_map(|b| {
                         let normal = a.buff_duration(lv, false).map(ticks_of)?;
                         let hero = a.buff_duration(lv, true).map(ticks_of)?;
-                        Some((i32::from_be_bytes(*b), normal, hero))
+                        // 减速系数（减速效果码刀）：分类判据 = ability 侧
+                        // order==slow（探针定案：DotA 自定义减速 33/36 改了
+                        // buff 码，码白名单不适用）；系数随 buff 条目携带，
+                        // 施加时刻进世界减速态
+                        let mf = (a.order.as_deref() == Some("slow"))
+                            .then(|| a.move_factor(lv))
+                            .flatten();
+                        Some((i32::from_be_bytes(*b), normal, hero, mf))
                     })
                     .collect();
                 if !effects.is_empty() {

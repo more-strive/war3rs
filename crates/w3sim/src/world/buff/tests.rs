@@ -29,6 +29,7 @@ fn stun_setup(w: &mut World, normal: u32, hero: u32) {
             buff: BPSE,
             normal_ticks: normal,
             hero_ticks: hero,
+            move_factor: None,
         }],
     );
 }
@@ -215,6 +216,7 @@ fn unknown_buff_records_without_gating() {
             buff: BZZZ,
             normal_ticks: 50,
             hero_ticks: 50,
+            move_factor: None,
         }],
     );
     assert!(w.order_cast(a, A000, 1, Some(b), None));
@@ -245,6 +247,7 @@ fn buffs_and_profiles_enter_world_hash() {
             buff: BPSE,
             normal_ticks: 30,
             hero_ticks: 30,
+            move_factor: None,
         }],
     );
     w4.register_spell_profile(A000, 1, SpellProfile::default());
@@ -307,3 +310,96 @@ fn mobile_def() -> crate::UnitDefinition {
 
 /// Cast 相位 tag 字面（1）——interrupt 测试的锚（`CastPhase::Cast.tag()` 非 const）
 const CAST_TAG: u32 = 1;
+
+/// 即时施法画像 + 单效果减速画像（BZZZ 未识码——减速效果不依赖
+/// BuffKind 码分类，系数挂 ability 侧画像携带）
+fn slow_setup(w: &mut World, normal: u32, hero: u32, mf: Option<f32>) {
+    w.register_spell_profile(
+        A000,
+        1,
+        SpellProfile {
+            cast_point: 0,
+            mana_cost: 0.0,
+            cooldown: 0,
+            range: f32::MAX,
+        },
+    );
+    w.register_buff_profile(
+        A000,
+        1,
+        vec![BuffEffect {
+            buff: BZZZ,
+            normal_ticks: normal,
+            hero_ticks: hero,
+            move_factor: mf,
+        }],
+    );
+}
+
+/// 减速效果码刀：施加置位（按目标英雄性挑轨）→ 更深系数刷新 →
+/// timers 过期清除 → 移动拍按保留系数折算步长
+#[test]
+fn slow_effect_applies_decays_and_slows_movement() {
+    // —— 施加：非英雄目标走 normal 轨（20 tick × 0.6）——
+    let (mut w, a, b) = world_pair();
+    slow_setup(&mut w, 20, 10, Some(0.6));
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.drain_spell_events();
+    w.step(); // 完成拍施加
+    assert_eq!(
+        w.entity(b).unwrap().slow,
+        Some((0.6, 20)),
+        "施加即置位（非英雄轨 20 tick）"
+    );
+
+    // —— 更深系数再施加：取 0.3 + 刷新时长（英雄轨 10）——
+    w.entity_mut(b).unwrap().kind = Kind::Hero;
+    slow_setup(&mut w, 20, 10, Some(0.3));
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert_eq!(
+        w.entity(b).unwrap().slow,
+        Some((0.3, 10)),
+        "多施加取更深系数 + 新时长（假设档）"
+    );
+
+    // —— 过期：施加后第 10 步出清（timers 拍递减）——
+    for _ in 0..10 {
+        w.step();
+    }
+    assert_eq!(w.entity(b).unwrap().slow, None, "归零清除");
+
+    // —— 移动折算：两单位同速 10/tick 直线行军，慢者保留 0.4 ——
+    let (mut w, a, b) = world_pair();
+    w.entity_mut(b).unwrap().unit_definition = Some(mobile_def());
+    slow_setup(&mut w, 100, 100, Some(0.4));
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    w.apply(Order::Move {
+        unit: a,
+        x: 500.0,
+        y: 100.0,
+    })
+    .unwrap();
+    w.apply(Order::Move {
+        unit: b,
+        x: 500.0,
+        y: 100.0,
+    })
+    .unwrap();
+    for _ in 0..10 {
+        w.step();
+    }
+    let ea = w.entity(a).unwrap();
+    let eb = w.entity(b).unwrap();
+    assert!(
+        ((ea.x - 100.0) - 100.0).abs() < 1e-3,
+        "全速 10/tick × 10 步 = 100（{:?}）",
+        ea.x
+    );
+    assert!(
+        ((eb.x - 300.0) - 40.0).abs() < 1e-3,
+        "0.4 保留 → 4/tick × 10 步 = 40（{:?}）",
+        eb.x
+    );
+}

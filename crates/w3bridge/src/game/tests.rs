@@ -405,6 +405,7 @@ endfunction
             buff: i32::from_be_bytes(*b"BPSE"),
             normal_ticks: 3,
             hero_ticks: 3,
+            move_factor: None,
         }],
     );
     let mut catalog = UnitCatalog::default();
@@ -724,4 +725,98 @@ endfunction
         (mana - (80.0 + 247.0 + 13.0)).abs() < 1e-3,
         "当前 MP +13 差量"
     );
+}
+
+/// 减速效果码刀 e2e：with_abilities 组装（order=slow 门控系数随 buff 画像
+/// 入世界）→ cast_ability 施加 → 世界减速态置位 + 移动折算；非 slow 族
+/// 技能即便 DataA 有值也不携带系数（桥侧门控）
+#[test]
+fn slow_factor_rides_ability_catalog_into_world() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+globals
+unit u
+unit v
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 256.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A001')
+    call UnitAddAbility(u, 'A002')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    // A001 = slow 族（order=slow，DataA 0.5，2s 双轨）；A002 = 非 slow 族
+    // （DataA 照有值——桥侧 order 门控不携带）
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"A001",
+        w3objdata::AbilityData {
+            levels: 1,
+            order: Some("slow".to_string()),
+            durations: [Some(2.0), None, None, None],
+            hero_durations: [Some(2.0), None, None, None],
+            buff_ids: [vec![*b"BZZZ"], vec![], vec![], vec![]],
+            move_factors: [Some(0.5), None, None, None],
+            ..Default::default()
+        },
+    );
+    abils.abilities.insert(
+        *b"A002",
+        w3objdata::AbilityData {
+            levels: 1,
+            durations: [Some(2.0), None, None, None],
+            hero_durations: [Some(2.0), None, None, None],
+            buff_ids: [vec![*b"BYYY"], vec![], vec![], vec![]],
+            move_factors: [Some(0.9), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    // slow 族命中：2s = 40 tick × 0.5 保留
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(vh), None));
+    game.step().unwrap();
+    fn hero_at(game: &ScriptedGame<'_>, x: f32) -> w3sim::Entity {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .cloned()
+            .expect("按出生 x 定位")
+    }
+    assert_eq!(
+        hero_at(&game, 256.0).slow,
+        Some((0.5, 40)),
+        "order=slow 族系数随画像入世界（2s=40 tick）"
+    );
+    // 非 slow 族：DataA 有值也不携带（桥侧门控）
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A002"), Some(vh), None));
+    game.step().unwrap();
+    let e = hero_at(&game, 256.0);
+    assert!(
+        matches!(e.slow, Some((0.5, _))),
+        "BYYY 挂上但减速系数不被覆盖（首段 0.5 仍在，仅时长递减）"
+    );
+    assert_eq!(e.buffs.len(), 2, "双 buff 在身");
 }

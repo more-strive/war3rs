@@ -114,3 +114,28 @@ fn absent_levels_and_passive_shapes() {
     let t = cloud.targets(1);
     assert!(t.has(TARGET_VULN) && t.has(TARGET_INVU) && t.has(TARGET_STRUCTURE));
 }
+
+/// 减速系数（DataA1..4 字面列直读——减速效果码刀）：Aslo/ACsw 基表
+/// 0.6 = 移速保留系数（TFT 女妖 Slow -40% 移速铁证）；等级门控；
+/// DataA 全技能读列（消费门控在桥侧 order==slow）
+#[test]
+fn slow_move_factors_from_dataa_columns() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.ability_catalog(None).unwrap();
+    let aslo = catalog.abilities.get(b"Aslo").expect("Aslo 在底表");
+    assert_eq!(aslo.move_factor(1), Some(0.6), "TFT 女妖 Slow 保留 60%");
+    assert_eq!(
+        aslo.move_factor(2),
+        None,
+        "levels=1 门控（DataA2 模板值不取）"
+    );
+    let acsw = catalog.abilities.get(b"ACsw").expect("ACsw（Slow Creep）");
+    assert_eq!(acsw.move_factor(1), Some(0.6), "同族同值");
+    // DataA 是全技能共享列（AHbz 的 DataA = 冰雹伤害）——解析面如实读，
+    // 消费面由桥侧 order==slow 门控（探针定案：语义按族不同）
+    let ahbz = catalog.abilities.get(b"AHbz").expect("AHbz");
+    assert!(
+        ahbz.move_factor(1).is_some(),
+        "DataA 列全技能可读（AHbz=伤害值，桥侧门控不消费）"
+    );
+}

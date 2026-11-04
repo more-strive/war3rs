@@ -94,13 +94,16 @@ pub struct AbilityProfileWire {
 
 /// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur
 /// 双轨时长，桥逐级量化注入。`effects` 每条 = (buff 4CC, 非英雄 tick,
-/// 英雄 tick)——轨的选择在世界施加时刻按目标英雄性挑（AHtb 非英雄
-/// 5s/英雄 3s 语料锚）
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// 英雄 tick, 移速保留系数)——轨的选择在世界施加时刻按目标英雄性挑
+/// （AHtb 非英雄 5s/英雄 3s 语料锚）。第 4 位 = 减速效果码刀：该条
+/// 施加时携带的移速保留系数（0.6 = 保留 60% 原速；None = 无减速——
+/// 系数与分类都挂 ability 侧[order=slow 族]，DotA 自定义 buff 码全变
+/// 令码白名单不适用，探针定案记档）
+#[derive(Debug, Clone, PartialEq)]
 pub struct BuffProfileWire {
     pub ability: i32,
     pub level: u8,
-    pub effects: Vec<(i32, u32, u32)>,
+    pub effects: Vec<(i32, u32, u32, Option<f32>)>,
 }
 
 /// buff 生命周期事件（3.11c，世界→VM 回灌）：gained = true 获得（施法

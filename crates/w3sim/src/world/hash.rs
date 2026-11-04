@@ -155,13 +155,27 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             }
         }
         // 在身 buff（3.11c）：入列序 = 首挂序（施加序确定）。buff 在身
-        // 改变可行动性（眩晕门控），语义字段漏掉 = 哈希失真
+        // 改变单位可行动性（眩晕门控），语义字段漏掉 = 哈希失真
         for &(code, remaining) in &e.buffs {
             for b in code.to_le_bytes() {
                 feed(b, &mut h);
             }
             for b in remaining.to_le_bytes() {
                 feed(b, &mut h);
+            }
+        }
+        // 减速态（减速效果码刀）：改变移动能力的可观测状态——两个
+        // "此刻同位"的世界一个将先到终点一个不回，不能哈希一致
+        match e.slow {
+            None => feed(0, &mut h),
+            Some((factor, remaining)) => {
+                feed(1, &mut h);
+                for b in factor.to_bits().to_le_bytes() {
+                    feed(b, &mut h);
+                }
+                for b in remaining.to_le_bytes() {
+                    feed(b, &mut h);
+                }
             }
         }
         // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）

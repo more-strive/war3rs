@@ -28,6 +28,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         cast: None,
         ability_cds: Vec::new(),
         buffs: Vec::new(),
+        slow: None,
     }
 }
 
