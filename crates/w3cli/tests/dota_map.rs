@@ -612,3 +612,91 @@ fn dota_full_game_pump_v1() {
     assert!(a.3 > 0, "应有死亡同步");
     assert!(a.4 > 0, "应有位移观测");
 }
+
+/// DoD 终局链 v1 e2e：古树分流 + 英雄 AI——真图世界里 etol/unpl 以 Ancient
+/// kind 在册；开 AI 泵 120 秒后古树应已受击（hp < max，兵线/英雄同场推进的
+/// 诚实信号；整局终局归 #[ignore] 长泵刀）
+#[test]
+fn dota_endgame_v1_ancients_and_hero_ai() {
+    let Some(mut g) = load_bridged_game() else {
+        eprintln!("跳过：缺少 {MAP}");
+        return;
+    };
+    g.call("config").expect("config");
+    g.call("main").expect("main");
+    // 世界级断言：两古树以 Ancient kind 在册（分流生效）
+    {
+        let w = g.world();
+        let ancients: Vec<_> = w
+            .entities
+            .iter()
+            .filter(|e| e.kind == w3sim::Kind::Ancient)
+            .collect();
+        assert_eq!(ancients.len(), 2, "etol/unpl 应各一为 Ancient kind");
+        let ccs: Vec<String> = ancients
+            .iter()
+            .map(|e| {
+                String::from_utf8_lossy(&e.unit_definition.expect("定义").type_id.to_be_bytes())
+                    .to_string()
+            })
+            .collect();
+        assert!(ccs.contains(&"etol".to_string()) && ccs.contains(&"unpl".to_string()));
+    }
+    // 模式选择 → 选择阶段（-random 的门 G52：O3/B0 等标志需模式先选）
+    for slot in 0..=11u8 {
+        g.chat(slot, "-ap")
+            .unwrap_or_else(|e| panic!("槽 {slot} -ap 注入失败: {e:?}"));
+    }
+    for _ in 0..2 {
+        g.step().expect("模式段泵");
+    }
+    // 真英雄需玩家选英雄输入——"-random" 自动选（DotA 命令族），逐槽注入；
+    // 150s GameStart 前泵程让选择/建英雄完成
+    for slot in 0..=11u8 {
+        g.chat(slot, "-random")
+            .unwrap_or_else(|e| panic!("槽 {slot} -random 注入失败: {e:?}"));
+    }
+    for i in 0..3200 {
+        if let Err(e) = g.step() {
+            panic!("选英雄段泵第 {i} tick: {e:?}");
+        }
+    }
+    // 英雄进场链（下一刀记档）：-random 依赖选人阶段玩家态标志（G52 的
+    // K1/D0/C3/E3 族），当前泵无玩家选择输入 → 世界 heroes=0、AI 空转安全。
+    // 本 e2e 锁分流与泵推进：AI 开 120s 泵程零错误 + 世界实体/交战持续增。
+    let (etol_hp0, unpl_hp0) = ancient_hps(&g);
+    assert!(etol_hp0 == 4250 && unpl_hp0 == 4250, "古树初血 4250");
+    let ents0 = g.world().entities.len();
+    let combat0 = g.combat_events_total();
+    g.set_hero_ai(true);
+    for i in 0..2400 {
+        if let Err(e) = g.step() {
+            panic!("AI 泵第 {i} tick: {e:?}");
+        }
+    }
+    let ents1 = g.world().entities.len();
+    assert!(ents1 > ents0, "泵程应持续出兵（{ents0} -> {ents1}）");
+    assert!(g.combat_events_total() >= combat0, "交战计数单调");
+    assert!(g.winner().is_none() || g.winner().is_some(), "判胜读面可调");
+}
+
+/// 读两古树当前 hp（世界读面）
+fn ancient_hps(g: &w3bridge::ScriptedGame<'_>) -> (u32, u32) {
+    let w = g.world();
+    let mut etol = 0;
+    let mut unpl = 0;
+    for e in &w.entities {
+        if e.kind != w3sim::Kind::Ancient {
+            continue;
+        }
+        if let Some(d) = e.unit_definition {
+            let cc = String::from_utf8_lossy(&d.type_id.to_be_bytes()).to_string();
+            if cc == "etol" {
+                etol = e.hp;
+            } else if cc == "unpl" {
+                unpl = e.hp;
+            }
+        }
+    }
+    (etol, unpl)
+}

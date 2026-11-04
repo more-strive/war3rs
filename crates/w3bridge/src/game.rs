@@ -93,6 +93,7 @@ impl<'a> ScriptedGame<'a> {
             terrain_edits_made: 0,
             pathing: None,
             pathable_edits: std::collections::HashMap::new(),
+            hero_ai: false,
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),
@@ -151,6 +152,8 @@ impl<'a> ScriptedGame<'a> {
         if !spells.is_empty() {
             crate::spell::dispatch(&mut self.vm, spells)?;
         }
+        // 第五拍（终局链 v1）：英雄 AI 决策（每 20 tick 内建；关闭空转）
+        self.vm.with_sim_backend(|b| b.hero_ai_step());
         Ok(())
     }
 
@@ -162,6 +165,17 @@ impl<'a> ScriptedGame<'a> {
 
     /// 观测透传：世界累计交战事件数（Damage/Died）——coverage/e2e 的
     /// 兵线接触信号
+    /// 英雄 AI 开关（DoD 终局链 v1）：开 = 每 20 tick 对每队最早活英雄
+    /// 下发 attack-move 至敌方古树（桥 pump 内建；宿主零编排）
+    pub fn set_hero_ai(&mut self, on: bool) {
+        self.vm.with_sim_backend(|b| b.set_hero_ai(on));
+    }
+
+    /// 世界判胜读面（古树（Ancient kind）死亡后置位——终局链 v1）
+    pub fn winner(&mut self) -> Option<u8> {
+        self.vm.with_sim_backend(|b| b.world_winner()).flatten()
+    }
+
     /// 世界终位哈希（DoD 长泵双跑的确定性断言面）
     pub fn world_hash(&mut self) -> u64 {
         self.vm.with_sim_backend(|b| b.world_hash()).unwrap_or(0)

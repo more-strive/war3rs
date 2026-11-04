@@ -215,6 +215,17 @@ pub trait SimBackend {
     }
     /// SetTerrainPathable 写面（v1 仅 WALKABILITY 有网格语义，其余码 no-op 记档）
     fn set_terrain_pathable(&mut self, _x: f32, _y: f32, _code: i32, _on: bool) {}
+    /// 英雄 AI 开关（DoD 终局链 v1，宿主编排能力）：开 = 每个决策拍
+    /// （20 tick）对每队最早建活英雄下发 attack-move 至敌方古树。
+    /// 默认空转 = 无 AI 概念的后端不破坏缺席链路
+    fn set_hero_ai(&mut self, _on: bool) {}
+    /// AI 决策拍（ScriptedGame::step 世界拍后调）。默认空转
+    fn hero_ai_step(&mut self) {}
+    /// 世界判胜读面（kind=Ancient 死亡后置位）。默认 None
+    fn world_winner(&mut self) -> Option<u8> {
+        None
+    }
+
     /// 世界终位哈希（长程确定性观测——DoD 长泵双跑断言用）。默认 0 =
     /// 无世界概念的后端（合成测试桩不参与确定性验收）
     fn world_hash(&mut self) -> u64 {

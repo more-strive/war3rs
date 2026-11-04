@@ -50,6 +50,8 @@ pub(crate) struct WorldBackend {
     pub(crate) pathing: Option<w3jassvm::PathGridWire>,
     /// SetTerrainPathable 覆盖层：格 → 可走性覆盖（v1 仅 WALKABILITY）
     pub(crate) pathable_edits: std::collections::HashMap<(i32, i32), bool>,
+    /// 英雄 AI 开关（DoD 终局链 v1）
+    pub(crate) hero_ai: bool,
     pub(crate) units: UnitCatalog,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     pub(crate) spawns: std::collections::HashMap<u32, (f32, f32)>,
@@ -72,12 +74,17 @@ impl SimBackend for WorldBackend {
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
         let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
             Some(data) => {
-                let id = self.world_mut().spawn_defined_script(
-                    owner,
-                    x,
-                    y,
-                    definition(typeid, data, &self.attr_bonuses),
-                );
+                // DoD 终局链 v1：古树白名单分流——etol/unpl 以 Kind::Ancient
+                // 落世界（step 清理拍见其死亡即置 winner；世界实证 6.83d
+                // 两古树 max_hp=4250，由脚本创建、rawcode 经变量传入）
+                let def = definition(typeid, data, &self.attr_bonuses);
+                let is_ancient = matches!(&typeid.to_be_bytes(), b"etol" | b"unpl");
+                let id = if is_ancient {
+                    let team = if owner <= 4 { 0 } else { 1 };
+                    self.world_mut().spawn_defined_ancient(team, x, y, def)
+                } else {
+                    self.world_mut().spawn_defined_script(owner, x, y, def)
+                };
                 // 攻击时序画像（战斗 v1）：攻击点 µs → tick 量化（ADR-0005 同
                 // 纪律：+0.5 舍入到 µs 再 div_ceil 半步）；远程挂弹道速度
                 let ap_micros = (f64::from(data.attack_point) * 1_000_000.0 + 0.5) as u64;
@@ -324,6 +331,58 @@ impl SimBackend for WorldBackend {
     // war3 同构的 false
     fn set_pathing_grid(&mut self, grid: w3jassvm::PathGridWire) {
         self.pathing = Some(grid);
+    }
+
+    fn set_hero_ai(&mut self, on: bool) {
+        self.hero_ai = on;
+    }
+
+    fn hero_ai_step(&mut self) {
+        if !self.hero_ai {
+            return;
+        }
+        // v1 假设档（记源码）：每队取**最早建（id 序）**的活英雄，20 tick
+        // 决策一次，attack-move 至敌方古树坐标（59 刀原子令全链；途中自动
+        // 索敌——兵线/英雄同场即真推进）。多英雄/技能/回城归后续
+        let w = self.world();
+        if !w.tick.is_multiple_of(20) {
+            return;
+        }
+        let ancients: Vec<(u8, f32, f32)> = w
+            .entities
+            .iter()
+            .filter(|e| e.is_alive() && e.kind == w3sim::Kind::Ancient)
+            .map(|e| (e.team, e.x, e.y))
+            .collect();
+        let mut pick: [Option<u32>; 2] = [None, None];
+        for e in &w.entities {
+            if !e.is_alive() {
+                continue;
+            }
+            if let Some(info) = self.info.get(&e.id) {
+                if info.is_hero && (e.team as usize) < 2 && pick[e.team as usize].is_none() {
+                    pick[e.team as usize] = Some(e.id);
+                }
+            }
+        }
+        drop(w);
+        if ancients.is_empty() {
+            return;
+        }
+        for (team, unit) in pick.iter().enumerate() {
+            let Some(unit) = *unit else { continue };
+            if let Some((_, gx, gy)) = ancients.iter().find(|(t, _, _)| *t as usize != team) {
+                let _ = self.world_mut().apply(w3sim::Order::AttackMove {
+                    unit,
+                    x: *gx,
+                    y: *gy,
+                });
+            }
+        }
+    }
+
+    fn world_winner(&mut self) -> Option<u8> {
+        self.world().winner
     }
 
     fn world_hash(&mut self) -> u64 {
