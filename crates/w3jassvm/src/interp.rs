@@ -31,12 +31,14 @@
 //! [`Interp::advance_clock`]，到期回调按 (到期时刻, 布防序) 触发。
 
 mod abilities;
+mod camera;
 mod chat;
 pub(crate) mod classify; // 分类位经 UnitInitialState 出生入表，分发对内
 mod damage;
 mod env;
 pub(crate) mod events; // 事件域：SpellCtx/SpellPhase 经 crate 根 re-export，分发对内
 mod exec;
+mod fog;
 mod forces;
 mod gamecache;
 mod geometry;
@@ -171,6 +173,8 @@ pub struct Interp<'a> {
     /// item 记账表（见 item 模块——物品实体 + 背包槽，3.4a）
     pub(crate) item: item::ItemTable,
     pub(crate) env: env::EnvState,
+    pub(crate) camera: camera::CameraTable,
+    pub(crate) fog: fog::FogTable,
     /// 聊天注册表（见 chat 模块——模式选择指令管道）
     pub(crate) chat: chat::ChatTable,
     /// 玩家 16 槽身位/结盟矩阵/Convert memo（见 players 模块）
@@ -220,6 +224,8 @@ impl<'a> Interp<'a> {
             gamecache: gamecache::GameCaches::new(),
             item: item::ItemTable::new(),
             env: env::EnvState::new(),
+            camera: camera::CameraTable::new(),
+            fog: fog::FogTable::new(),
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
             startloc: startloc::StartLocTable::new(),
@@ -669,6 +675,14 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = env::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = camera::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = fog::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }
