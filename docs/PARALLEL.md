@@ -48,8 +48,6 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 三十八刀（ZCode，3.5） | ⑦ 3.5 英雄循环 v1：双向死亡同步 + 击杀 XP 管线（melee 分摊）+ 三围成长喂数 + ReviveHero；顺带桥缝两小件（`with_local_player` 透传 + projectile_speed 真值）。**与六号错峰**：本刀 w3objdata 腿（misc.rs 新文件/ulev/三围 FIELDS）等其 attack-2 落地后再动，先落零 objdata 面的死亡同步提交 | 🔨 在途 | `w3jassvm/src/interp*`（sim/hero/units/events+壳）、`w3bridge/*`、`crates/w3sim/`、`w3cli/tests/*`；w3objdata 腿顺延 | 11-04 |
-| 本窗口 | ⑥ 基建：w3replay/lib.rs（929 行，豁免表第二）§4.1 按职责拆模块——豁免表 -1：先于 w3jass 拆分窗落库则 3→2，其后则 2→**0 清空**（CAP 归 0 = 硬上限从此无豁免死角）；CAP 随刀拧低。⚠ 缝（gate + ARCHITECTURE 计数）与 w3jass 拆分窗共用，铁律 4 错峰：改前 git diff 核对 | 🔨 在途 | `crates/w3replay/src/`（纯结构拆分零语义；w3g 域四十一刀已落库不再动） | 2026-11-04 |
-| 七号窗口 | ④ AbilityData 消费面（喂 3.3/3.6，M5 关键路径前置；刀号提交前核）：`abilities.rs` 新域——探针已定案字段映射（aran=Rng/atar=targs/aite=item/arlv=reqLevel + acdn/amcs/adur/ahdu/aare/abuf/aher/alev）+ 27 token 目标词表（全表实证）+ 逐级 4 槽结构 + w3a 覆盖层；语料锚 AHbz/AHtb（Dur5/HeroDur3 风暴之锤铁证）/ACca/ANca。数据侧 only，桥腿归下一个占桥者 | 🔨 在途 | `w3objdata/src/abilities*`、`w3objdata/tests/ability_data.rs`、`w3objdata/src/lib.rs` 缝（⚠ 与三十八刀 objdata 腿错峰：改前 git diff 核对） | 2026-11-04 |
 
 ⚠ **4.3 语料缺席（2026-11-04 六号发现；同日用户澄清定案）**：
 `D:/Game/Warcraft III-1.26` 是**另一台电脑**的安装目录——刀 36 在彼机
@@ -66,6 +64,22 @@ replay/`，1.26/1.27 命令流同族，1.27 局入库时按局点名核对；
 `real_corpus_smoke` 现不探此路径，4.3 刀主顺带加探针）。刀 36 的
 `real_corpus_smoke` 现走「缺席即跳过」分支，入库局保护已失——语料回归
 后需重下两局入 testdata/replays。六号因此改认 ④。
+
+第四十五刀 ④ AbilityData 消费面已提交（七号窗口，53b5e57，2026-11-04）——
+`abilities.rs` 域 + `ability_catalog`（w3a 标准段/自定义继承，单位目录同款装配）。
+**字段映射生效层探针定案**（748 元数据行/799 底表行）：aran=Rng 施法距离、
+atar=targs 目标语表（**27 token 全表值域**：air/ground/enemy/ally/self/hero/
+organic/structure/ward/vuln/invu/…，TARGET_* 位集——语义判定归 3.3）、
+aite=item、arlv=reqLevel，加 acdn/amcs/adur/ahdu/aare/abuf/aher/alev。
+逐级 4 槽 `[Option<f32>;4]`（"-" 缺席记 None 不伪装 0；ANca 被动无 Rng 全线
+None）+ levels 门控取值器（SLK 常带 levels 外模板值——AHbz Cool4=6 实测
+入槽、门控挡在取值器）。**Dur/HeroDur 双轨语料铁证**：AHtb 风暴之锤非英雄
+眩晕 5s/英雄 3s——`buff_duration(lvl, is_hero)` 消费面。语料锚：AHbz 暴风雪
+全档（Cool6/Cost75/Area200/Rng800/BuffID=BHbd,BHbz）/ACca levels=1 分级
+缺席/Aclf 乌云词表。EfctID（aeff 效果链）v1 不接记档。**3.3 技能管线的
+数据前置就此齐备**（ability 记账域 15 刀 + 施法五相位管道 16 刀 + 本刀），
+桥/sim 消费腿归下一个占桥者；w3objdata/abilities 文件面即刻释放
+（lib.rs 缝已提交，三十八刀 objdata 腿可进）。
 
 第四十一刀 w3g 动作长度表已提交（七号窗口，d3d5b42，2026-11-04）——
 `w3g::actions`：社区 action 文档 v1.01 §2.0 全表（≥1.14b 编号），**头标
@@ -105,6 +119,16 @@ CAP 3→1）+ ARCHITECTURE 计数同步——**刀号与第四十二刀（w3prot
 -p w3jassvm 126 lib + 24 corpus 绿（语料回归零漂移）、fuzz jass 靶绿。
 gate 在本刀提交树绿（工作树 w3replay 失效条目 = 其在途拆分刀，按其认领行
 「先于本刀落库」由其删末条 + CAP→0）。PREP.md §二 随刀消费。
+第四十七刀 M1 地图漫游窗口已提交（分析窗，2026-11-04）——`w3cli view`
+（cfg window）：w3render 新 `viewer` 模块（免服务器漫游窗：WASD/滚轮/Esc +
+auto_shot，与观战窗共用 Camera 夹取缩放与 RGBA→Bevy 贴图桥——tex 升 pub(crate)）
++ cli View 命令（bake_with_art 管线复用，--game 真贴图/缺图回退程序配色）。
+**验收实跑**：DotA 6.83d 保护图（1024² 烘焙/世界 16384²）Vulkan 窗口 + --shot
+无人值守截图落盘，目检河道/高地/过渡正常——M1 DoD「地图可漫游查看」以保护图
+实证；官方对战图 + 真贴图随语料机（D:/Game 在彼机）终验，MDX 模型为余量。
+⚠ 顺手记档（非本刀面）：`cargo clippy -p w3cli --features window` 首次照亮
+render.rs::watch_run 8 参 too_many_arguments（标准门禁无 feature 不会跑到，
+⑥ 候选缝——本刀 view::run 7 参未触线）。刀号 45/46 被占（预 45 → 顺延 47）。
 第三十九刀 w3render 体量拆分已提交（分析窗，2026-11-04）——app/scene/terrain
 三超限文件按职责拆模块：app→组装+{sync,input,tex}、scene→数据模型+renderer、
 terrain→烘焙+sampler（PREP.md §一 方案），纯重构零语义、lib.rs re-export 零改动，
@@ -129,6 +153,22 @@ crate 根 re-export，下游五 crate check 全过（clippy 净、test 9/9）；
 （**表长钉「随刀拧低」流程首次完整走通：37 钉 7 → 39 拧 4 → 42 拧 3**）。缝改动按
 铁律 4 排队至三十九刀 f0b5b7d 落库后执行。`crates/w3proto/src/` + gate 两行缝文件面释放；
 剩余豁免面：tycheck 1061 / w3replay lib 929 / parser 837（PREP 已备 w3jass 方案，三十九刀窗可接）。
+第四十四刀 w3replay 按职责拆分已提交（本窗口，8a36d89，2026-11-04）——lib.rs 929→56，
+四域 model/writer/reader/playback + cfg(test) testkit 脚手架单一来源（补 finish 幂等锁）；
+w3g 域零触碰；下游 w3server/w3fuzz/w3cli check 过、clippy 净、lib 测试 34/34。
+**豁免表就此清零、CAP=0**（39 拧 4 → 42 拧 3 → 43 拧 1 → 44 归 0）
+
+第四十六刀 session.rs 按职责拆三域已提交（本窗口，c337c74，2026-11-04）——612→296，
+ingest（受理定序）/ outfeed（连接下发 diff）/ recorder（录像记账导出）三域文件，
+tick 主干留根；tests 子模块改自持导入；零语义、leak 8/8 绿。为 2.6/4.1/4.2 预铺域位。
+`crates/w3server/src/session*` 文件面释放。⚠ 刀号第 5 次险撞：与七号 53b5e57 同号四十五，
+本窗提交后 30 秒内守卫式 amend 改四十六（HEAD 未被顶、未被引用）——**git log 核号必须
+与 commit 同一原子序列**（先查后提的间隙就是撞点），后续窗口引以为戒。
+——硬上限无豁免死角，
+新文件 >800 直接红。`crates/w3replay/src/` + gate 缝文件面释放。
+⚠ 体量线收官提示：§4.1 全仓已无 >800 文件，⑥ 体量刀群（w3render/w3jass/w3proto/
+w3replay 四连拆）今日全部落库；后续软带（500~800）按「拆模块时优先处理」随域刀带走。
+
 
 4.3 本体 v1 已提交（第三十六刀，对面窗口，a7d5533，2026-11-03）——
 `w3replay::w3g::parse_timeline`：全块解压（Z_SYNC_FLUSH 逐块读满 dsize）+
