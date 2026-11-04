@@ -66,6 +66,13 @@ projectile_speed 真值（弹道时序变，旧录像检查点再失效）。多
 轮询等恢复的节奏成立；刀号已至五十一，认领先 git log 核对。
 
 | 分析窗（ZCode） | ⑦ 3.3 施法管线 v1（M5 关键路径，刀号提交前核）：w3sim 施法状态机（cast point/法力闸/技能冷却/五相位事件）+ 桥宿主驱动 + 事件回灌 VM + 法力世界侧记账同步；AbilityData（第四十五刀）消费侧 | 🔨 在途 | `crates/w3sim/src/`、`w3bridge/src/`、`w3jassvm/src/interp/sim.rs`（不动 interp.rs 壳）、docs 双板 | 11-04 |
+第五十三刀 ⑤ ARCHITECTURE 同步已提交（七号窗口，2026-11-04）——
+41/45/51 三刀公共面的架构文档回写（四处）：crate 表 w3objdata 行（三目录
+unit/ability/item catalog）与 w3replay 行（w3g 种子/时间线/动作表）、
+§5.2 对象数据合并段（三目录消费面 + Dur/HeroDur 双轨 + targs 27 token +
+ItemStrings 名字层 + 探针定案注记）、M2 行余量口径更新（Profile 33 刀/
+Misc 38 刀已接、提示文本余量收敛）。零代码；ARCHITECTURE 文件面即刻释放。
+
 ⚠ **4.3 语料缺席（2026-11-04 六号发现；同日用户澄清定案）**：
 `D:/Game/Warcraft III-1.26` 是**另一台电脑**的安装目录——刀 36 在彼机
 执行，而 `/testdata` 整目录 gitignore，50+ 局录像与两入库局/stub 从未
