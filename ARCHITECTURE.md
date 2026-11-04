@@ -201,7 +201,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
 "故意篡改状态"类测试因此不用降级成全公开）。crate 根 `lib.rs`/`main.rs` 只做模块声明、
 门面 re-export 与分发，不装实现。
 
-存量超标文件有豁免表（见 `w3cli/tests/file_size_limit.rs` 的 `GRANDFATHERED`，4 个），
+存量超标文件有豁免表（见 `w3cli/tests/file_size_limit.rs` 的 `GRANDFATHERED`，3 个），
 **只减不增**：新文件一律不进表；表内文件拆分或瘦身后条目即删，留着失效条目测试同样报错。
 机器执法点就是这条测试——「不增」靠表长钉（`GRANDFATHERED_CAP`，塞新条目即失败；
 移除条目后随刀拧低，永不拧高），「只减」靠失效条目检查；CI 未启用期间它就是守门员。

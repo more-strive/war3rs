@@ -1,0 +1,196 @@
+//! 下行线格式往返与坏负载拒收：关键帧/增量/终局/Welcome 尾追位/
+//! 残影位 0/1 纪律/计数上限，及增量合并语义（先删后插、关键帧覆盖）。
+
+use std::collections::BTreeMap;
+
+use crate::apply_snapshot;
+use crate::{
+    ClientMsg, Delta, EntityKind, EntityState, GameEvent, ProtoError, ServerMsg, Snapshot,
+};
+
+#[test]
+fn server_msg_roundtrip() {
+    let m = ServerMsg::Snapshot(Snapshot {
+        tick: 42,
+        entities: vec![
+            EntityState {
+                id: 1,
+                kind: EntityKind::Hero,
+                team: 1,
+                x: -100,
+                y: 200,
+                hp: 500,
+                max_hp: 600,
+                ghost: false,
+            },
+            // 残影：冻结的最后所见（建筑走出视野后仍留在客户端画面上）
+            EntityState {
+                id: 2,
+                kind: EntityKind::Ancient,
+                team: 1,
+                x: 500,
+                y: -200,
+                hp: 1200,
+                max_hp: 2000,
+                ghost: true,
+            },
+        ],
+        events: vec![
+            GameEvent::Damage {
+                source: 1,
+                target: 2,
+                amount: 33,
+            },
+            GameEvent::Died {
+                unit: 2,
+                killer: None,
+            },
+        ],
+    });
+    assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+    let m = ServerMsg::GameOver { winner: 0 };
+    assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+}
+
+#[test]
+fn delta_roundtrip_and_apply() {
+    let d = Delta {
+        tick: 77,
+        removed: vec![5, 6],
+        upsert: vec![EntityState {
+            id: 7,
+            kind: EntityKind::Melee,
+            team: 0,
+            x: 10,
+            y: -20,
+            hp: 300,
+            max_hp: 550,
+            ghost: false,
+        }],
+        events: vec![GameEvent::Damage {
+            source: 7,
+            target: 0,
+            amount: 45,
+        }],
+    };
+    let msg = ServerMsg::Delta(d.clone());
+    assert_eq!(ServerMsg::decode(&msg.encode()).unwrap(), msg);
+
+    // 合并语义：先删后插；关键帧重建覆盖全部
+    let mut state = BTreeMap::new();
+    apply_snapshot(
+        &mut state,
+        &Snapshot {
+            tick: 1,
+            entities: vec![
+                EntityState {
+                    id: 5,
+                    kind: EntityKind::Melee,
+                    team: 0,
+                    x: 0,
+                    y: 0,
+                    hp: 1,
+                    max_hp: 1,
+                    ghost: false,
+                },
+                EntityState {
+                    id: 7,
+                    kind: EntityKind::Melee,
+                    team: 0,
+                    x: 0,
+                    y: 0,
+                    hp: 1,
+                    max_hp: 1,
+                    ghost: false,
+                },
+            ],
+            events: vec![],
+        },
+    );
+    d.apply_to(&mut state);
+    assert!(!state.contains_key(&5), "removed 应被删除");
+    assert_eq!(state[&7].hp, 300, "upsert 应覆盖");
+    assert_eq!(state.len(), 1);
+}
+
+#[test]
+fn delta_decoder_rejects_oversized_counts() {
+    // tag=4, tick, removed 计数 65535（> 4096）
+    let bad = vec![4u8, 0, 0, 0, 0, 0xFF, 0xFF];
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::TooMany { cap: 4096, .. })
+    ));
+}
+
+#[test]
+fn ghost_flag_must_be_zero_or_one() {
+    // 手工拼一条 Snapshot：单个实体记录，末位残影标志 = 2（只允许 0/1）
+    let mut buf = vec![2u8]; // tag = Snapshot
+    buf.extend_from_slice(&0u32.to_le_bytes()); // tick
+    buf.extend_from_slice(&1u16.to_le_bytes()); // 实体数
+    buf.extend_from_slice(&7u32.to_le_bytes()); // id
+    buf.push(1); // kind = Ancient
+    buf.push(0); // team
+    buf.extend_from_slice(&0i16.to_le_bytes()); // x
+    buf.extend_from_slice(&0i16.to_le_bytes()); // y
+    buf.extend_from_slice(&0u32.to_le_bytes()); // hp
+    buf.extend_from_slice(&0u32.to_le_bytes()); // max_hp
+    buf.push(2); // ghost = 2：非法取值
+    buf.extend_from_slice(&0u16.to_le_bytes()); // 事件数 = 0
+    assert!(matches!(
+        ServerMsg::decode(&buf),
+        Err(ProtoError::BadTag(2))
+    ));
+    buf[7 + 18] = 1; // 记录内第 19 字节 = 残影位：合法取值必须能解回 ghost=true
+    let ServerMsg::Snapshot(s) = ServerMsg::decode(&buf).unwrap() else {
+        panic!("合法负载必须可解");
+    };
+    assert!(s.entities[0].ghost);
+}
+
+#[test]
+fn spectator_welcome_and_join_spectate_roundtrip() {
+    // 上行：JoinSpectate 与 Join 同款名字负载，只差 tag=3
+    let m = ClientMsg::JoinSpectate {
+        name: "看戏".into(),
+    };
+    assert_eq!(ClientMsg::decode(&m.encode()).unwrap(), m);
+
+    // 下行：Welcome 尾追 spectator 一字节（tag+player+tick_rate+hero+bool = 11B）
+    let w = ServerMsg::Welcome {
+        player: 6,
+        tick_rate: 20,
+        hero: 0, // 观察位哨兵：不指挥任何实体
+        spectator: true,
+    };
+    assert_eq!(w.encode().len(), 11);
+    assert_eq!(ServerMsg::decode(&w.encode()).unwrap(), w);
+    let w = ServerMsg::Welcome {
+        player: 0,
+        tick_rate: 20,
+        hero: 3,
+        spectator: false,
+    };
+    assert_eq!(ServerMsg::decode(&w.encode()).unwrap(), w);
+
+    // 手工拼 Welcome：spectator = 2（照 ghost 位纪律，非法取值拒收）
+    let mut buf = vec![1u8]; // tag = Welcome
+    buf.push(6); // player
+    buf.extend_from_slice(&20u32.to_le_bytes()); // tick_rate
+    buf.extend_from_slice(&0u32.to_le_bytes()); // hero
+    buf.push(2); // spectator = 2：非法取值
+    assert!(matches!(
+        ServerMsg::decode(&buf),
+        Err(ProtoError::BadTag(2))
+    ));
+    buf[10] = 1;
+    let ServerMsg::Welcome {
+        hero, spectator, ..
+    } = ServerMsg::decode(&buf).unwrap()
+    else {
+        panic!("合法负载必须可解");
+    };
+    assert!(spectator);
+    assert_eq!(hero, 0);
+}

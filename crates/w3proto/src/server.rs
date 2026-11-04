@@ -1,0 +1,331 @@
+//! 下行（服务器 → 客户端）：`Welcome`/关键帧/增量/终局/拒绝原因码的编解码。
+//!
+//! 解码纪律与上行同源：计数上限（实体 4096/事件 8192/移除 4096）、
+//! bool 只认 0/1（残影位与 spectator 位同纪律——非法值拒收而不是"猜一个"）。
+
+use crate::entity::{EntityKind, EntityState, GameEvent};
+use crate::frame::{Delta, Snapshot};
+use crate::wire::{Cur, ProtoError, Put};
+use crate::{EntityId, PlayerId};
+
+/// 命令被拒的**原因码**（服务器 → 客户端）。
+///
+/// 为什么需要这条消息：上行命令是"发出去没回音"的单向流，客户端**无法**从快照
+/// 推断"这条命令是被拒了、还是还没生效"。缺了它，所有输入侧的失败在玩家眼里
+/// 都长成同一个样子——点了没反应。它只带原因码、不回显单位 id：
+/// 客户端自己知道刚点了谁，回显只是白占带宽。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RejectCode {
+    /// 不是你的单位（所有权红线）
+    NotYourUnit,
+    /// 命令序号不递增（重复投递/乱序/重放）
+    StaleSeq,
+    /// 本 tick 命令配额已满
+    Budget,
+    /// 目标点在地图之外
+    OutOfBounds,
+    /// 单位已阵亡
+    UnitDead,
+    /// 单位不存在（可能已被清理）
+    NoSuchUnit,
+    /// 该玩家不在本对局
+    NotInMatch,
+    /// 目标不可见（隐身/雾外/残影/不存在——**刻意同码不区分**：
+    /// 客户端能靠"哪种拒绝"探测出"这个 id 存在但隐身"，本身就是情报）
+    UnseenTarget,
+}
+
+impl RejectCode {
+    fn tag(self) -> u8 {
+        match self {
+            RejectCode::NotYourUnit => 1,
+            RejectCode::StaleSeq => 2,
+            RejectCode::Budget => 3,
+            RejectCode::OutOfBounds => 4,
+            RejectCode::UnitDead => 5,
+            RejectCode::NoSuchUnit => 6,
+            RejectCode::NotInMatch => 7,
+            RejectCode::UnseenTarget => 8,
+        }
+    }
+
+    fn from_tag(t: u8) -> Option<Self> {
+        Some(match t {
+            1 => RejectCode::NotYourUnit,
+            2 => RejectCode::StaleSeq,
+            3 => RejectCode::Budget,
+            4 => RejectCode::OutOfBounds,
+            5 => RejectCode::UnitDead,
+            6 => RejectCode::NoSuchUnit,
+            7 => RejectCode::NotInMatch,
+            8 => RejectCode::UnseenTarget,
+            _ => return None,
+        })
+    }
+
+    /// 给玩家看的一行说明。**刻意用 ASCII**：窗口侧用的是 Bevy 自带字体，
+    /// 没有 CJK 字形，中文会渲染成一排方框（HUD 因此全 ASCII）。
+    pub fn text(self) -> &'static str {
+        match self {
+            RejectCode::NotYourUnit => "not your unit",
+            RejectCode::StaleSeq => "stale order seq",
+            RejectCode::Budget => "order budget for this tick",
+            RejectCode::OutOfBounds => "target out of map",
+            RejectCode::UnitDead => "unit is dead",
+            RejectCode::NoSuchUnit => "no such unit",
+            RejectCode::NotInMatch => "not in this match",
+            RejectCode::UnseenTarget => "target not visible",
+        }
+    }
+}
+
+/// 服务器 → 客户端
+#[derive(Debug, Clone, PartialEq)]
+pub enum ServerMsg {
+    Welcome {
+        player: PlayerId,
+        tick_rate: u32,
+        /// 该玩家开局掌控的英雄（**客户端唯一能指挥的实体标识**）：
+        /// 没有它，客户端看到同一队伍的三个英雄却不知道自己是谁。
+        /// 观察位恒 0（`UNKNOWN_ENTITY`）＝不指挥任何实体
+        hero: EntityId,
+        /// 观察位标记：视图为全量无迷雾、命令一律被拒（NotInMatch）
+        spectator: bool,
+    },
+    /// 全量关键帧（开局、重连、周期重同步）
+    Snapshot(Snapshot),
+    /// 对局结束（winner = 队伍号）
+    GameOver { winner: u8 },
+    /// 实体级增量（相对上一帧）
+    Delta(Delta),
+    /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
+    Rejected { code: RejectCode },
+}
+
+impl ServerMsg {
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        match self {
+            ServerMsg::Welcome {
+                player,
+                tick_rate,
+                hero,
+                spectator,
+            } => {
+                out.put(1);
+                out.put(*player);
+                out.put_u32(*tick_rate);
+                out.put_u32(*hero);
+                // 尾追字段：新客户端多读一字节，老客户端不认识新 Welcome 会
+                // 因长度不匹配报 Truncated——仓库内两端同版本发布，可接受
+                out.put(u8::from(*spectator));
+            }
+            ServerMsg::Snapshot(s) => {
+                out.put(2);
+                out.put_u32(s.tick);
+                out.put_u16(s.entities.len().min(u16::MAX as usize) as u16);
+                for e in &s.entities {
+                    put_entity(&mut out, e);
+                }
+                out.put_u16(s.events.len().min(u16::MAX as usize) as u16);
+                for e in &s.events {
+                    put_event(&mut out, e);
+                }
+            }
+            ServerMsg::GameOver { winner } => {
+                out.put(3);
+                out.put(*winner);
+            }
+            ServerMsg::Delta(d) => {
+                out.put(4);
+                out.put_u32(d.tick);
+                out.put_u16(d.removed.len().min(u16::MAX as usize) as u16);
+                for id in &d.removed {
+                    out.put_u32(*id);
+                }
+                out.put_u16(d.upsert.len().min(u16::MAX as usize) as u16);
+                for e in &d.upsert {
+                    put_entity(&mut out, e);
+                }
+                out.put_u16(d.events.len().min(u16::MAX as usize) as u16);
+                for e in &d.events {
+                    put_event(&mut out, e);
+                }
+            }
+            ServerMsg::Rejected { code } => {
+                out.put(5);
+                out.put(code.tag());
+            }
+        }
+        out
+    }
+
+    pub fn decode(data: &[u8]) -> Result<Self, ProtoError> {
+        let mut c = Cur::new(data);
+        match c.u8()? {
+            1 => {
+                let player = c.u8()?;
+                let tick_rate = c.u32()?;
+                let hero = c.u32()?;
+                // 照 ghost 位的纪律：bool 只认 0/1，非法值拒收而不是"猜一个"
+                let spectator = match c.u8()? {
+                    0 => false,
+                    1 => true,
+                    t => return Err(ProtoError::BadTag(t)),
+                };
+                Ok(ServerMsg::Welcome {
+                    player,
+                    tick_rate,
+                    hero,
+                    spectator,
+                })
+            }
+            2 => {
+                let tick = c.u32()?;
+                let entities = read_entities(&mut c)?;
+                let events = read_events(&mut c)?;
+                Ok(ServerMsg::Snapshot(Snapshot {
+                    tick,
+                    entities,
+                    events,
+                }))
+            }
+            3 => Ok(ServerMsg::GameOver { winner: c.u8()? }),
+            5 => Ok(ServerMsg::Rejected {
+                code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,
+            }),
+            4 => {
+                let tick = c.u32()?;
+                let n = c.u16()? as usize;
+                if n > 4096 {
+                    return Err(ProtoError::TooMany {
+                        what: "移除",
+                        n,
+                        cap: 4096,
+                    });
+                }
+                let mut removed = Vec::with_capacity(n);
+                for _ in 0..n {
+                    removed.push(c.u32()?);
+                }
+                let upsert = read_entities(&mut c)?;
+                let events = read_events(&mut c)?;
+                Ok(ServerMsg::Delta(Delta {
+                    tick,
+                    removed,
+                    upsert,
+                    events,
+                }))
+            }
+            t => Err(ProtoError::BadTag(t)),
+        }
+    }
+}
+
+fn put_event(out: &mut Vec<u8>, e: &GameEvent) {
+    match *e {
+        GameEvent::Damage {
+            source,
+            target,
+            amount,
+        } => {
+            out.put(1);
+            out.put_u32(source);
+            out.put_u32(target);
+            out.put_u32(amount);
+        }
+        GameEvent::Died { unit, killer } => {
+            out.put(2);
+            out.put_u32(unit);
+            out.put_u32(killer.unwrap_or(u32::MAX));
+        }
+    }
+}
+
+fn put_entity(out: &mut Vec<u8>, e: &EntityState) {
+    out.put_u32(e.id);
+    out.put(e.kind.tag());
+    out.put(e.team);
+    out.put_i16(e.x);
+    out.put_i16(e.y);
+    out.put_u32(e.hp);
+    out.put_u32(e.max_hp);
+    out.put(u8::from(e.ghost));
+}
+
+/// 读实体数组（计数上限 4096：单帧实体数不可能过千，超了就是坏负载）
+fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
+    let n = c.u16()? as usize;
+    if n > 4096 {
+        return Err(ProtoError::TooMany {
+            what: "实体",
+            n,
+            cap: 4096,
+        });
+    }
+    let mut entities = Vec::with_capacity(n);
+    for _ in 0..n {
+        let id = c.u32()?;
+        let kind = EntityKind::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?;
+        let team = c.u8()?;
+        let x = c.i16()?;
+        let y = c.i16()?;
+        let hp = c.u32()?;
+        let max_hp = c.u32()?;
+        let ghost = c.u8()?;
+        if ghost > 1 {
+            // 残影标志只有 0/1 两个合法值，其余按坏负载拒收而不是"猜一个"
+            return Err(ProtoError::BadTag(ghost));
+        }
+        entities.push(EntityState {
+            id,
+            kind,
+            team,
+            x,
+            y,
+            hp,
+            max_hp,
+            ghost: ghost != 0,
+        });
+    }
+    Ok(entities)
+}
+
+/// 读事件数组（计数上限 8192）
+fn read_events(c: &mut Cur) -> Result<Vec<GameEvent>, ProtoError> {
+    let m = c.u16()? as usize;
+    if m > 8192 {
+        return Err(ProtoError::TooMany {
+            what: "事件",
+            n: m,
+            cap: 8192,
+        });
+    }
+    let mut events = Vec::with_capacity(m);
+    for _ in 0..m {
+        events.push(read_event(c)?);
+    }
+    Ok(events)
+}
+
+fn read_event(c: &mut Cur) -> Result<GameEvent, ProtoError> {
+    match c.u8()? {
+        1 => Ok(GameEvent::Damage {
+            source: c.u32()?,
+            target: c.u32()?,
+            amount: c.u32()?,
+        }),
+        2 => {
+            let unit = c.u32()?;
+            let killer = c.u32()?;
+            Ok(GameEvent::Died {
+                unit,
+                killer: (killer != u32::MAX).then_some(killer),
+            })
+        }
+        t => Err(ProtoError::BadTag(t)),
+    }
+}
+
+#[cfg(test)]
+mod tests;
