@@ -255,7 +255,7 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
 |---|---|---|
 | 4.1 | 断线重连（快照恢复——DotA 时代最大痛点） | 未始 |
 | 4.2 | 观战延迟流 | 未始 |
-| 4.3 | 6.83d 录像库批量回归（防行为漂移） | **本体 v1 已落**（2026-11-03，第三十六刀）：`w3replay::w3g::parse_timeline`——全块解压 + ReplayData 走读（TimeSlot/命令块包络/聊天/离场/校验/零垫尾），**真语料已寻获并入库**（彼机 Logs + 09Game + LastReplay 共 50+ 局 1.26 录像，`testdata/replays` 两局入库、全量冒烟走通、块节拍 100ms 自洽；**2026-11-04 用户澄清**：`D:/Game/Warcraft III-1.26` 属另一台电脑、刀 36 在彼机执行，`/testdata` 整目录 gitignore——两局语料从未抵达本机，`real_corpus_smoke` 现走缺席跳过分支；本机 war3 为 `testdata/WarcraftIIIFrozenThrone`（1.27.0.52240，无录像），解锁路径见 PARALLEL ⚠ 2026-11-04）。**格式文档三处野外坑实证修正**：0x22 Checksum 长度字段是 u8 恒 4（非 u16）、0x20 Chat 是 {u8 玩家, u16 长}（文档顺序相反）、0x17 LeaveGame 定长 14B + 0x1A..=0x1C 尾记录定长 5B + 末尾零垫尾。剩余：动作负载逐 id 长度推断表（喂模拟器的驱动刀前置）+ 驱动器/回归跑（需 bridge/w3cli 面）——**两件卡语料缺席**（解锁路径见 PARALLEL ⚠ 2026-11-04） |
+| 4.3 | 6.83d 录像库批量回归（防行为漂移） | **本体 v1 已落**（2026-11-03，第三十六刀）：`w3replay::w3g::parse_timeline`——全块解压 + ReplayData 走读（TimeSlot/命令块包络/聊天/离场/校验/零垫尾），**真语料已寻获并入库**（彼机 Logs + 09Game + LastReplay 共 50+ 局 1.26 录像，`testdata/replays` 两局入库、全量冒烟走通、块节拍 100ms 自洽；**2026-11-04 用户澄清**：`D:/Game/Warcraft III-1.26` 属另一台电脑、刀 36 在彼机执行，`/testdata` 整目录 gitignore——两局语料从未抵达本机，`real_corpus_smoke` 现走缺席跳过分支；本机 war3 为 `testdata/WarcraftIIIFrozenThrone`（1.27.0.52240，无录像），解锁路径见 PARALLEL ⚠ 2026-11-04）。**格式文档三处野外坑实证修正**：0x22 Checksum 长度字段是 u8 恒 4（非 u16）、0x20 Chat 是 {u8 玩家, u16 长}（文档顺序相反）、0x17 LeaveGame 定长 14B + 0x1A..=0x1C 尾记录定长 5B + 末尾零垫尾。**动作长度表已落**（2026-11-04，第四十一刀）：`w3g::actions`——社区 action 文档 v1.01 §2.0 字段清单求和口径（文档头标 0x11..0x14 自相矛盾处按字段和定案，技能五形载荷 14/22/30/38/43）+ `parse_actions`/`walk_actions` 零拷贝走读 + 整局「恰好耗尽」语料锁（**在场即验** + 1.27 replay 目录探针）；**表为假设档**——本机语料缺席，逐项验证随语料解锁（应用户指示先落结构）+ fuzz 靶扩全链（种子补真形命令流、真局在场即换靶）。剩余：驱动器/回归跑（需 bridge/w3cli 面，卡语料缺席——解锁路径见 PARALLEL ⚠ 2026-11-04） |
 | 4.4 | desync 工具 | 未始 |
 | 4.5 | 一台多局/大厅（远期） | 未始 |
 
@@ -279,7 +279,8 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
 - 第一、二批各条**相互独立**，可按调用密度/手感自由排序，延续一刀一提交。
 - 第三批必须先做 3.1；其余可并行排期。
 - 横切关注（每批顺手盯）：性能预算（tick < 25ms 单核——真图 e2e 的 wall 时间
-  即第一手信号）、泄漏测试保持绿、§4.1 体量门禁、fuzz（解析器 + w3proto；
+  即第一手信号）、泄漏测试保持绿、§4.1 体量门禁（**豁免表 7→4**：w3render app/scene/terrain
+  三超限文件已按职责拆分——第三十九刀，纯重构零语义；余 tycheck/parser/w3proto）、fuzz（解析器 + w3proto；
   **v1 已落地**：`w3fuzz` crate——库内确定性变异手柄，无 cargo-fuzz 依赖，
   见第三十二刀；w3g 靶可扩真语料种子——`testdata/replays` 曾两局入库，
   **2026-11-04 起本机缺席**（语料在他机、/testdata gitignore 未同步，见 PARALLEL ⚠）。

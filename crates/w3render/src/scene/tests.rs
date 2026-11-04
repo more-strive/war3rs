@@ -1,0 +1,335 @@
+//! 场景推导回归（原 scene.rs 内嵌测试随 §4.1 拆分迁出，行为零变化）。
+
+use super::renderer::FLOAT_LIFE;
+use super::*;
+use crate::color::{SELF_OUTLINE, TEAM_COLORS};
+use crate::terrain::BakeOptions;
+use w3formats::w3e::Terrain;
+use w3proto::{ClientView, EntityState, GameEvent, Snapshot};
+
+fn terrain() -> Terrain {
+    use w3formats::w3e::TilePoint;
+    let n = 33usize; // 32 地块
+    let cells = vec![
+        TilePoint {
+            ground_height: 0x2000,
+            water_raw: 0,
+            texture_flags: 0,
+            variations: 0,
+            layer_cliff: 0,
+        };
+        n * n
+    ];
+    Terrain {
+        format_version: 11,
+        base_tileset: b'A',
+        custom_tileset: false,
+        ground_tilesets: vec![*b"Adrt"],
+        cliff_tilesets: vec![],
+        width: n,
+        height: n,
+        offset_left: 0.0,
+        offset_bottom: 0.0,
+        cells,
+    }
+}
+
+fn opts() -> BakeOptions {
+    BakeOptions {
+        px_per_tile: 2,
+        shading: false,
+    }
+}
+
+fn ent(id: u32, kind: EntityKind, team: u8, x: i16, y: i16, hp: u32) -> EntityState {
+    EntityState {
+        id,
+        kind,
+        team,
+        x,
+        y,
+        hp,
+        max_hp: 100,
+        ghost: false,
+    }
+}
+
+fn view_with(tick: u32, ents: Vec<EntityState>, events: Vec<GameEvent>) -> ClientView {
+    let mut v = ClientView::new();
+    v.apply(&w3proto::ServerMsg::Snapshot(Snapshot {
+        tick,
+        entities: ents,
+        events,
+    }));
+    v
+}
+
+fn renderer() -> Renderer {
+    let t = terrain();
+    let mut r = Renderer::new(&t, [1280.0, 720.0], opts());
+    // 视野缩到 2048 世界单位宽，便于测剔除
+    r.camera = Camera::new([2048.0, 2048.0], 0.625);
+    r
+}
+
+#[test]
+fn scene_contains_visible_entities_sorted_by_id() {
+    let mut r = renderer();
+    let v = view_with(
+        10,
+        vec![
+            ent(7, EntityKind::Melee, 1, 2048, 2048, 100),
+            ent(3, EntityKind::Hero, 0, 2100, 2000, 50),
+            ent(5, EntityKind::Ancient, 0, 2000, 2100, 100),
+        ],
+        vec![],
+    );
+    let s = r.update(&v, 0.0);
+    let ids: Vec<_> = s.entities.iter().map(|e| e.id).collect();
+    assert_eq!(ids, vec![3, 5, 7], "按 id 升序，出图才可复现");
+}
+
+#[test]
+fn offscreen_entities_are_culled_but_counted() {
+    let mut r = renderer();
+    let v = view_with(
+        10,
+        vec![
+            ent(1, EntityKind::Hero, 0, 2048, 2048, 100),
+            ent(2, EntityKind::Hero, 1, 4000, 4000, 100), // 视野外
+        ],
+        vec![],
+    );
+    let s = r.update(&v, 0.0);
+    assert_eq!(s.entities.len(), 1);
+    assert_eq!(s.culled, 1);
+    assert!(s.entity(2).is_none());
+}
+
+#[test]
+fn self_hero_gets_gold_outline() {
+    let mut r = renderer();
+    r.hero = Some(3);
+    r.follow_hero = false;
+    let v = view_with(
+        10,
+        vec![
+            ent(3, EntityKind::Hero, 0, 2048, 2048, 100),
+            ent(4, EntityKind::Hero, 0, 2100, 2050, 100),
+        ],
+        vec![],
+    );
+    let s = r.update(&v, 0.0);
+    assert_eq!(s.entity(3).unwrap().outline, Some(SELF_OUTLINE));
+    assert!(s.entity(4).unwrap().outline.is_none());
+    assert!(s.entity(3).unwrap().is_self);
+}
+
+#[test]
+fn hp_fraction_is_clamped() {
+    let mut r = renderer();
+    let mut over = ent(1, EntityKind::Melee, 0, 2048, 2048, 500);
+    over.max_hp = 100;
+    let mut zero = ent(2, EntityKind::Melee, 0, 2050, 2048, 0);
+    zero.max_hp = 0; // 除零保护
+    let s = r.update(&view_with(10, vec![over, zero], vec![]), 0.0);
+    assert_eq!(s.entity(1).unwrap().hp_frac, 1.0);
+    assert_eq!(s.entity(2).unwrap().hp_frac, 0.0);
+}
+
+#[test]
+fn damage_event_spawns_float_and_flash() {
+    let mut r = renderer();
+    let v = view_with(
+        10,
+        vec![ent(1, EntityKind::Hero, 0, 2048, 2048, 100)],
+        vec![GameEvent::Damage {
+            source: 0,
+            target: 1,
+            amount: 37,
+        }],
+    );
+    let s = r.update(&v, 0.0);
+    assert_eq!(s.floats.len(), 1);
+    assert_eq!(s.floats[0].text, "-37");
+    assert!(s.entity(1).unwrap().flash > 0.9);
+}
+
+#[test]
+fn repeated_frames_of_same_tick_do_not_duplicate_floats() {
+    // 关键帧重发时事件会被再送一遍，飘字不能叠两遍
+    let mut r = renderer();
+    let v = view_with(
+        10,
+        vec![ent(1, EntityKind::Hero, 0, 2048, 2048, 100)],
+        vec![GameEvent::Damage {
+            source: 0,
+            target: 1,
+            amount: 10,
+        }],
+    );
+    r.update(&v, 0.0);
+    r.update(&v, 0.0);
+    r.update(&v, 0.0);
+    let s = r.update(&v, 0.0);
+    assert_eq!(s.floats.len(), 1, "同一 tick 只该有一条飘字");
+}
+
+#[test]
+fn floats_rise_and_expire() {
+    let mut r = renderer();
+    let v = view_with(
+        10,
+        vec![ent(1, EntityKind::Hero, 0, 2048, 2048, 100)],
+        vec![GameEvent::Damage {
+            source: 0,
+            target: 1,
+            amount: 5,
+        }],
+    );
+    let first = r.update(&v, 0.0);
+    let y0 = first.floats[0].screen[1];
+    let mid = r.tick_effects(&v, FLOAT_LIFE * 0.5);
+    assert_eq!(mid.floats.len(), 1);
+    assert!(mid.floats[0].screen[1] < y0, "飘字应向上（屏幕 y 减小）");
+    let gone = r.tick_effects(&v, FLOAT_LIFE);
+    assert!(gone.floats.is_empty(), "超时应消散");
+}
+
+#[test]
+fn camera_follows_hero_over_frames() {
+    let mut r = renderer();
+    r.hero = Some(1);
+    let start = r.camera.center;
+    let v = view_with(
+        10,
+        vec![ent(1, EntityKind::Hero, 0, 3000, 3000, 100)],
+        vec![],
+    );
+    for _ in 0..120 {
+        r.update(&v, 1.0 / 60.0);
+    }
+    assert!((r.camera.center[0] - start[0]).abs() > 10.0, "相机应当移动");
+    // 逐帧收敛到英雄附近（受视野夹取影响，允许半个视野的偏差）
+    assert!((r.camera.center[0] - 3000.0).abs() < 400.0);
+}
+
+#[test]
+fn dead_hero_does_not_teleport_camera_to_map_center() {
+    let mut r = renderer();
+    r.hero = Some(1);
+    r.snap_to([1000.0, 1000.0]);
+    let before = r.camera.center;
+    // 英雄不在快照里（阵亡被清理）：镜头应原地不动
+    let v = view_with(11, vec![], vec![]);
+    for _ in 0..30 {
+        r.update(&v, 1.0 / 60.0);
+    }
+    assert_eq!(r.camera.center, before);
+}
+
+#[test]
+fn game_over_flag_reaches_scene() {
+    let mut r = renderer();
+    let mut v = view_with(10, vec![], vec![]);
+    v.apply(&w3proto::ServerMsg::GameOver { winner: 1 });
+    let s = r.update(&v, 0.0);
+    assert_eq!(s.game_over, Some(1));
+}
+
+#[test]
+fn sprite_size_scales_with_zoom() {
+    let mut r = renderer();
+    r.follow_hero = false;
+    let v = view_with(
+        10,
+        vec![ent(1, EntityKind::Hero, 0, 2048, 2048, 100)],
+        vec![],
+    );
+    let a = r.update(&v, 0.0).entity(1).unwrap().size_px;
+    r.camera.scale *= 2.0;
+    let b = r.update(&v, 0.0).entity(1).unwrap().size_px;
+    assert!((b - a * 2.0).abs() < 1e-3, "{a} → {b}");
+}
+
+#[test]
+fn ghosts_are_dimmed_unflashing_and_unpickable() {
+    let mut r = renderer();
+    let mut foe = ent(5, EntityKind::Ancient, 1, 2400, 2048, 100);
+    foe.ghost = true;
+    let v = view_with(
+        10,
+        vec![ent(3, EntityKind::Hero, 0, 2048, 2048, 100), foe],
+        vec![],
+    );
+    let s = r.update(&v, 0.0);
+    let ghost = s.entity(5).unwrap();
+    assert!(ghost.ghost);
+    // 压向石灰色：残影的填充色必须与实况阵营色不同
+    assert_ne!(ghost.fill, TEAM_COLORS[1]);
+    // 闪烁表里就算有它也显示不出：残影不参与"此刻"的任何动画
+    r.flash.insert(5, 1.0);
+    let s = r.update(&v, 0.0);
+    assert_eq!(s.entity(5).unwrap().flash, 0.0);
+    assert_eq!(s.entity(3).unwrap().flash, 0.0);
+    // 点在残影正中也选不中
+    assert_eq!(s.pick(ghost.screen), None);
+}
+
+#[test]
+fn art_table_maps_kinds_to_stable_indices() {
+    let mut r = renderer();
+    // 乱序塞入，BTreeMap 落位后下标仍按 (kind, team) 有序
+    r.set_art(EntityKind::Melee, 1, art_tex(1));
+    r.set_art(EntityKind::Ancient, 1, art_tex(2));
+    r.set_art(EntityKind::Hero, 0, art_tex(3));
+    let v = view_with(
+        10,
+        vec![
+            ent(3, EntityKind::Hero, 0, 2048, 2048, 100),
+            ent(5, EntityKind::Melee, 1, 2100, 2100, 100),
+            ent(7, EntityKind::Melee, 0, 2000, 2000, 100), // 无美术：英雄方小兵没配图
+        ],
+        vec![],
+    );
+    let s = r.update(&v, 0.0);
+    // (Ancient,1)=0, (Hero,0)=1, (Melee,1)=2 —— 与塞入顺序无关
+    assert_eq!(s.arts.len(), 3);
+    assert_eq!(s.entity(3).unwrap().art, Some(1));
+    assert_eq!(s.entity(5).unwrap().art, Some(2));
+    assert_eq!(s.entity(7).unwrap().art, None, "没配图的单位回退色块");
+    // 索引能取回对应贴图（值 = 贴图灰度标号）
+    let hero_tex = s.entity(3).unwrap().art.unwrap() as usize;
+    assert_eq!(s.arts[hero_tex].rgba[1], 3);
+}
+
+/// 2×2 单色贴图，G 通道带标号便于断言
+fn art_tex(tag: u8) -> w3formats::blp::Texture {
+    w3formats::blp::Texture {
+        width: 2,
+        height: 2,
+        rgba: [255u8, tag, 255, 255].repeat(4),
+    }
+}
+
+#[test]
+fn scene_is_deterministic_for_same_input() {
+    let mk = || {
+        let mut r = renderer();
+        r.hero = Some(1);
+        let v = view_with(
+            10,
+            vec![
+                ent(1, EntityKind::Hero, 0, 2048, 2048, 80),
+                ent(2, EntityKind::Melee, 1, 2100, 2100, 30),
+            ],
+            vec![GameEvent::Damage {
+                source: 1,
+                target: 2,
+                amount: 12,
+            }],
+        );
+        r.update(&v, 1.0 / 60.0)
+    };
+    assert_eq!(mk(), mk());
+}

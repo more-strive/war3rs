@@ -48,9 +48,7 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 三十八刀（ZCode，3.5） | ⑦ 3.5 英雄循环 v1：双向死亡同步 + 击杀 XP 管线（melee 分摊）+ 三围成长喂数 + ReviveHero；顺带桥缝两小件（`with_local_player` 透传 + projectile_speed 真值）。**与六号错峰**：本刀 w3objdata 腿（misc.rs 新文件/ulev/三围 FIELDS）等其 attack-2 落地后再动，先落零 objdata 面的死亡同步提交 | 🔨 在途 | `w3jassvm/src/interp*`（sim/hero/units/events+壳）、`w3bridge/*`、`crates/w3sim/`、`w3cli/tests/*`；w3objdata 腿顺延 | 11-04 |
-| 分析窗（ZCode） | ⑥ w3render 体量拆分（第三十九刀，PREP.md §一 方案）：app/scene/terrain 三超限文件按职责拆模块，纯重构零语义、lib.rs 零改动；豁免表 -3 + CAP 7→4。`file_size_limit.rs` 已由 304a8e1 释放，与三十八刀 `w3cli/tests/*` 面 disjoint（其 e2e 文件不涉 gate 测试） | 🔨 在途 | `crates/w3render/src/`、`w3cli/tests/file_size_limit.rs`、`ARCHITECTURE.md §4.1`、docs 双板 + PREP.md | 11-04 |
 | 本窗口 | ⑥ 基建：w3proto/lib.rs（1040 行，全仓第二）§4.1 按职责拆模块——豁免表 -1、CAP 随刀拧低。⚠ **缝排队**：file_size_limit.rs + ARCHITECTURE §4.1 在三十九刀面内，本刀两行缝改（删条目 + 拧钉）排其落库后执行，改前 git diff 核对 | 🔨 在途 | `crates/w3proto/src/`（纯结构拆分零语义，公共 API 走 crate 根 re-export 保路径稳定） | 2026-11-04 |
-| 七号窗口 | ⑥/4.3 前置（第四十刀）：w3g 动作负载逐 id 长度表——社区 action 文档 v1.01 §2.0 **字段清单求和口径**（文档头标 0x11..0x14 自相矛盾，按字段和定案、模块注释记档）+ `parse_actions`/`walk_actions` 零拷贝走读 + 整局「恰好耗尽」语料锁（**在场即验**，表为假设档——语料机验证前不判文档对错）+ fuzz 靶扩全链（合成种子补命令流、真局在场即换靶）+ 1.27 replay 目录探针（下方 ⚠ 解锁路径 b）。**应用户指示在语料缺席下推进**（六号 ⚠ 记「卡死」——本刀以假设档纪律先落结构，逐项验证随语料解锁） | 🔨 在途（待提交） | `w3replay/src/w3g*`、`w3fuzz/tests/replay.rs` | 2026-11-04 |
 
 ⚠ **4.3 语料缺席（2026-11-04 六号发现；同日用户澄清定案）**：
 `D:/Game/Warcraft III-1.26` 是**另一台电脑**的安装目录——刀 36 在彼机
@@ -68,6 +66,23 @@ replay/`，1.26/1.27 命令流同族，1.27 局入库时按局点名核对；
 `real_corpus_smoke` 现走「缺席即跳过」分支，入库局保护已失——语料回归
 后需重下两局入 testdata/replays。六号因此改认 ④。
 
+第四十一刀 w3g 动作长度表已提交（七号窗口，d3d5b42，2026-11-04）——
+`w3g::actions`：社区 action 文档 v1.01 §2.0 全表（≥1.14b 编号），**头标
+矛盾按字段清单求和定案**（0x10 标 15 含 id、0x11..0x14 标字段和——技能
+五形载荷 14/22/30/38/43，模块注释记档）；`parse_actions`（单块借视图）
++ `walk_actions`（`W3gActionTimeline` 自带解压流的区间索引、取用时现场
+借用——无自引用安全零拷贝）；变长三类（cstr 存档/选择计数/触发聊天）+
+未知 id `UnknownAction` 宁拒不硬解；整局「恰好耗尽」语料锁
+`real_corpus_actions` **在场即验**（testdata/replays + **1.27 replay
+目录探针**——上方 ⚠ 路径 b 的探针已埋，跑局即产即验）。**表为假设档**：
+本机语料缺席，文档对错待语料机上 `cargo test -p w3replay` 逐局定案
+（撞 UnknownAction/Malformed 即按局点名）。fuzz replay 靶扩
+parse_timeline/walk_actions 全链 no-panic，合成种子补真形命令流
+（定长 0x11/变长 0x16），真局在场即换靶（≤3 局）；MULT=20 深跑绿。
+timeline 抽 `walk_stream` 供包络/动作两侧共用（既有测试不动，33 lib +
+fuzz 7 靶全绿、clippy 净）。w3replay/w3fuzz 文件面即刻释放；驱动刀
+（喂模拟器）待语料解锁。
+
 第四十刀 ④ UnitData attack-2 + ucol 已提交（六号窗口，5bb2b9e，2026-11-04）
 ——`attacks_enabled` 位掩码（uaen→weapsOn，836 单位全量分布锁 {0:249/1:530/
 2:1(echm)/3:56}）、`attack2: Attack2Profile`（UnitWeapons.\*2 列族，echm/ugar/
@@ -78,11 +93,15 @@ hgry/hpea 语料锚点）、`collision_size` 原始值（hfoo 31/hrif 32/hgry 8/
 桥腿：attack2/ucol → `UnitDefinition`（同 projectile_speed 先例）归下一个占桥者
 （三十八刀已认领桥缝两小件，可顺带 ucol）。
 
-分析窗（ZCode）2026-11-04：转**只读预研待命**（用户指示）——w3render/w3jass
-拆分方案 + 泄漏测试巡检备档于 `docs/PREP.md`，不占任何代码面；拟在 ⑥审计或
-3.5 落地后认领拆分刀（或 3.3）。⚠ 顺带报一处重叠：六号新行占 `w3objdata/src/units.rs`，
-而上方记要 3.5 面含 `w3objdata`——请两窗对齐错峰。
 
+第三十九刀 w3render 体量拆分已提交（分析窗，2026-11-04）——app/scene/terrain
+三超限文件按职责拆模块：app→组装+{sync,input,tex}、scene→数据模型+renderer、
+terrain→烘焙+sampler（PREP.md §一 方案），纯重构零语义、lib.rs re-export 零改动，
+全部新文件 ≤364 行。豁免表 7→4（w3render 三条出表）+ CAP 拧低 4；ARCHITECTURE
+§4.1 同步。验证：fmt + clippy --all-features -D warnings + test 67/67 + 下游
+w3game build/test 9/9 绿；gate 在本刀提交树绿（工作树若红 = w3proto 在途拆分
+的失效条目，属其刀，其排队的缝改落库即闭）。顺带：本提交捎带三十七刀未随刀
+的 PARALLEL 回写。PREP.md §一 已消费删除；w3jass 拆分方案仍在册可认领。
 第三十七刀 ⑥ 横切巡检已提交（本窗口，304a8e1，2026-11-04）——审计：豁免表 7 条
 全仍 >800（837~1061）无失效可删、表外零 >800 违规、软带 500~800 共 9 文件
 （interp.rs / combat tests.rs 在 3.5 在途面不动）；执法缺口：「不增」方向原无

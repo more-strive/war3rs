@@ -1,0 +1,228 @@
+//! 窗口输入与命令上行：键鼠 → 选中/缩放/平移/命令。
+//!
+//! 真人键鼠与 `--demo` 无人值守演示共用同一条 [`submit`] 发送路径——
+//! 分成两条的话，"演示能跑、真点了没反应"这种问题会一直藏着。
+
+use std::sync::mpsc::Sender;
+
+use bevy::prelude::*;
+
+use w3proto::Order;
+
+use crate::input;
+use crate::scene::{MarkerKind, Renderer, Scene};
+
+use super::Viewer;
+
+/// 把物理像素尺寸换成渲染层视口（窗口缩放后必须同步，否则点击位置会偏移）
+fn window_viewport(w: &Window) -> [f32; 2] {
+    [w.physical_width() as f32, w.physical_height() as f32]
+}
+
+/// 鼠标位置 → 与渲染层一致的屏幕坐标（左上原点、**物理**像素）。
+///
+/// Bevy 的 `cursor_position` 给的是逻辑像素；高 DPI 下不乘 `scale_factor`
+/// 就会出现"点偏半个屏幕"的经典 bug，而且只在别人的机器上复现。
+fn cursor_screen(w: &Window) -> Option<[f32; 2]> {
+    let p = w.cursor_position()?;
+    let k = w.scale_factor();
+    Some([p.x * k, p.y * k])
+}
+
+/// 命令的可读描述（HUD 一行）
+fn describe(o: &Order) -> String {
+    match *o {
+        Order::Move { x, y, .. } => format!("move ({x},{y})"),
+        Order::Attack { target, .. } => format!("attack #{target}"),
+        Order::Stop { .. } => "stop".to_string(),
+    }
+}
+
+/// 上行一条命令：落点标记 + HUD 提示 + 计数 + 送进通道。
+///
+/// 鼠标右键、空格（停止）、`--demo` 都走这里。**只有一条发送路径**——
+/// 分成两条的话，"演示能跑、真点了没反应"这种问题会一直藏着。
+fn submit(
+    renderer: &mut Renderer,
+    scene: &Scene,
+    orders: &Sender<Vec<Order>>,
+    note: &mut Option<(String, f32)>,
+    sent: &mut u32,
+    order: Order,
+) {
+    if let Some(world) = input::marker_point(scene, &order) {
+        let kind = match order {
+            Order::Attack { .. } => MarkerKind::Attack,
+            _ => MarkerKind::Move,
+        };
+        renderer.mark(world, kind);
+    }
+    *note = Some((describe(&order), 0.0));
+    *sent += 1;
+    // 发送失败（网络线程已退出，比如服务器挂了）不是致命错误：
+    // 画面还在跑，继续尝试即可，没必要把窗口关掉
+    let _ = orders.send(vec![order]);
+}
+
+/// 无人值守演示（`--demo`）：0.8 s 选中英雄，之后每 0.5 s 在两个固定路点之间
+/// 交替发移动命令。
+///
+/// 用**固定路点**而不是"英雄东/西 N 单位"：后者会一路把英雄顶到地图边界，
+/// 之后每次落点都压在英雄自己脚下——截图里看不到标记，测试看起来像坏了。
+///
+/// 为什么是**持续**发而不是发一次：落点标记只活 0.55 s，而截图时刻受连接、
+/// 烘焙、开窗耗时影响，抓一次几乎必然错过。持续重发让"选中圆盘 + 落点标记 +
+/// 正在移动的英雄"在任意时刻都同时在场，截图才有验收价值。
+///
+/// 走的是 `input::command` + [`submit`]，与真人右键同一条判定与发送路径。
+pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
+    if !viewer.demo {
+        return;
+    }
+    viewer.demo_t += time.delta_secs();
+    let t = viewer.demo_t;
+
+    let Viewer {
+        renderer,
+        scene,
+        orders,
+        note,
+        orders_sent,
+        demo_stage,
+        demo_next,
+        demo_dir,
+        ..
+    } = &mut *viewer;
+    let Some(sc) = scene.as_ref() else { return };
+
+    match *demo_stage {
+        0 if t > 0.8 => {
+            renderer.select(renderer.hero);
+            *demo_stage = 1;
+            // 下一轮标记重发时刻
+            *demo_next = 1.4;
+        }
+        1 if t > *demo_next => {
+            *demo_next = t + 0.5;
+            *demo_dir = -*demo_dir;
+            let target = if *demo_dir > 0.0 {
+                [1700.0, 1100.0]
+            } else {
+                [400.0, 900.0]
+            };
+            // **不检查英雄是否可见**：阵亡时玩家照样会点地图，那时服务器会
+            // 回一条 "unit is dead" —— 这正是要验证的拒绝路径。
+            // 只有"英雄不存在"（观战）才什么都不发。
+            if let Some(h) = renderer.hero {
+                let screen = sc.camera.world_to_screen(target, sc.viewport);
+                if let Some(order) = input::command(sc, screen, Some(h)) {
+                    submit(renderer, sc, orders, note, orders_sent, order);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// 输入：WASD/方向键平移、滚轮缩放、左键选中、右键移动/攻击、空格停止、F 跟随
+pub(super) fn handle_input(
+    mut viewer: NonSendMut<Viewer>,
+    keys: Res<ButtonInput<KeyCode>>,
+    mouse: Res<ButtonInput<MouseButton>>,
+    mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
+    windows: Query<&Window>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    if keys.just_pressed(KeyCode::Escape) {
+        exit.write(AppExit::Success);
+        return;
+    }
+
+    // 窗口尺寸可能被拖动改变：先同步视口，后面的点击换算才与画面对得上
+    if let Ok(w) = windows.single() {
+        let vp = window_viewport(w);
+        if (vp[0] - viewer.renderer.viewport[0]).abs() > 0.5
+            || (vp[1] - viewer.renderer.viewport[1]).abs() > 0.5
+        {
+            viewer.renderer.resize(vp);
+        }
+    }
+
+    let Viewer {
+        renderer,
+        scene,
+        orders,
+        note,
+        orders_sent,
+        ..
+    } = &mut *viewer;
+    let vp = renderer.viewport;
+    let bounds = renderer.bounds;
+
+    let mut pan = Vec2::ZERO;
+    if keys.pressed(KeyCode::KeyW) || keys.pressed(KeyCode::ArrowUp) {
+        pan.y += 1.0;
+    }
+    if keys.pressed(KeyCode::KeyS) || keys.pressed(KeyCode::ArrowDown) {
+        pan.y -= 1.0;
+    }
+    if keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft) {
+        pan.x -= 1.0;
+    }
+    if keys.pressed(KeyCode::KeyD) || keys.pressed(KeyCode::ArrowRight) {
+        pan.x += 1.0;
+    }
+    if pan != Vec2::ZERO {
+        // 手动平移视为"我要自己看"，自动解除跟随，否则下一帧就被拉回去
+        renderer.follow_hero = false;
+        let step = 900.0 / renderer.camera.scale.max(0.01) * 0.02;
+        renderer.camera.center[0] += pan.x * step.max(8.0);
+        renderer.camera.center[1] += pan.y * step.max(8.0);
+        renderer.camera.clamp_to(vp, &bounds);
+    }
+    for ev in wheel.read() {
+        if ev.y.abs() < f32::EPSILON {
+            continue;
+        }
+        let factor = if ev.y > 0.0 { 1.15 } else { 1.0 / 1.15 };
+        let anchor = [vp[0] * 0.5, vp[1] * 0.5];
+        renderer.camera.zoom_at(factor, anchor, vp, &bounds);
+    }
+
+    let Some(sc) = scene.as_ref() else { return };
+    let cursor = windows.single().ok().and_then(cursor_screen);
+
+    // 左键：选中/取消。选中不限于自己的单位（看敌情是基本操作）
+    if mouse.just_pressed(MouseButton::Left) {
+        if let Some(p) = cursor {
+            renderer.select(input::select(sc, p));
+        }
+    }
+
+    // 右键：对敌攻击，对地移动。落点标记在本地立刻画出来——
+    // 命令要下一个 tick 才生效，这段时间没有任何反馈会让人以为没点上
+    if mouse.just_pressed(MouseButton::Right) {
+        if let Some(p) = cursor {
+            if let Some(order) = input::command(sc, p, renderer.hero) {
+                submit(renderer, sc, orders, note, orders_sent, order);
+            }
+        }
+    }
+
+    // 空格：停止。WASD 已经占用了 S，所以停止键让给空格
+    if keys.just_pressed(KeyCode::Space) {
+        if let Some(order) = input::stop(renderer.hero) {
+            submit(renderer, sc, orders, note, orders_sent, order);
+        }
+    }
+
+    // F：回到自己的英雄并把镜头跟随打开（打团时最容易迷路）
+    if keys.just_pressed(KeyCode::KeyF) {
+        renderer.follow_hero = true;
+        if let Some(h) = renderer.hero {
+            if let Some(sp) = sc.entity(h) {
+                renderer.snap_to(sp.world);
+            }
+        }
+    }
+}
