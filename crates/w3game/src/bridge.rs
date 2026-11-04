@@ -183,6 +183,13 @@ impl NetBridge {
             .unwrap_or(LinkStatus::Abandoned)
     }
 
+    /// 链路状态读取闭包（HUD 探针用）：拿走一份共享句柄，任意线程可轮询
+    /// ——窗口层（w3render）不认识 w3game 类型，宿主壳用它桥接两边
+    pub fn link_status_fn(&self) -> impl Fn() -> LinkStatus + Send + Sync + 'static {
+        let link = Arc::clone(&self.link);
+        move || link.lock().map(|s| *s).unwrap_or(LinkStatus::Abandoned)
+    }
+
     /// 模拟一次网络中断（测试/演示缝）：桥线程下一拍丢弃当前连接、
     /// 走与真实掉线完全相同的重连流程。真实断线不需要它——读侧死亡
     /// （`w3net::Client::is_open` 翻 false）与写侧失败自然触发同一条路。

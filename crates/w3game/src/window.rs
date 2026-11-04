@@ -5,7 +5,9 @@
 
 use w3formats::blp::Texture;
 use w3proto::EntityKind;
-use w3render::app::{self, ShotPlan, WatchConfig};
+use w3render::app::{self, LinkNote, ShotPlan, WatchConfig};
+
+use crate::bridge::LinkStatus;
 
 /// 窗口客户端参数。会话参数（player/hero/tick_rate）由握手填，不在此列。
 pub struct WatchArgs {
@@ -72,6 +74,17 @@ pub fn run_watch(
     );
     println!("操作     : WASD/方向键平移 · 滚轮缩放 · 左键选中 · 右键移动/攻击 · 空格停止 · F 跟随 · Esc 退出");
 
+    // 链路状态探针（4.1 会话 UX）：把桥的 LinkStatus 映射成 UI 语义——
+    // w3render 不依赖 w3game，两边在这一个闭包里握手。要在 bridge.frames
+    // 被 move 进 app::run 之前取走（探针只借共享状态句柄，不碰通道）
+    let status = bridge.link_status_fn();
+    let link: app::LinkProbe = std::sync::Arc::new(move || match status() {
+        LinkStatus::Online { .. } => LinkNote::Online,
+        LinkStatus::Connecting => LinkNote::Connecting,
+        LinkStatus::Reconnecting { attempt } => LinkNote::Reconnecting(attempt),
+        LinkStatus::Abandoned => LinkNote::Abandoned,
+    });
+
     app::run(
         WatchConfig {
             viewport: args.viewport,
@@ -91,6 +104,7 @@ pub fn run_watch(
             tick_rate: meta.tick_rate,
             shot: args.shot,
             demo: args.demo,
+            link: Some(link),
         },
         img,
         art,

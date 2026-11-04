@@ -11,6 +11,7 @@
 //!
 //! - 本文件：组装（`run`/`setup`/`auto_shot`）与共享状态（`Viewer`/标记组件）
 //! - [`sync`]：收帧推进 + 实体/HUD/相机逐帧同步 + 诊断
+//! - [`hud`]：底部命令栏（技能/物品占位格 + 自家英雄信息 + 链路状态行）
 //! - [`input`]：键鼠输入与命令上行（真人右键与 `--demo` 同一条发送路径）
 //! - [`tex`]：RGBA→Bevy 的贴图/颜色桥与共用资源
 //!
@@ -31,10 +32,13 @@ use crate::camera::Camera;
 use crate::scene::{Renderer, Scene};
 use crate::terrain::TerrainImage;
 
+mod hud;
 mod input;
 mod sync;
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
+use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
+pub use hud::{LinkNote, LinkProbe};
 use input::{demo_driver, handle_input};
 use sync::{pump_frames, sync_camera, sync_units, trace, update_hud};
 use tex::{circle_image, image_from_rgba, image_from_texture, ArtTex, CircleTex};
@@ -60,6 +64,10 @@ pub struct WatchConfig {
     /// 这条链路是通的（`--shot` 拍下来的画面里能同时看到选中圆盘、落点标记、
     /// 英雄真的动了）。走的是与真实鼠标**同一批函数**，不是专用捷径。
     pub demo: bool,
+    /// 链路状态探针（4.1 会话 UX）：命令栏右区显示 online / reconnecting /
+    /// LOST。宿主壳（w3game）把自家桥状态映射成 [`LinkNote`] 注入；
+    /// `None`（如无网络的地图漫游窗）= 不显示链路行。
+    pub link: Option<LinkProbe>,
 }
 
 /// 截图计划
@@ -181,14 +189,19 @@ pub fn run(
             pump_frames,
             sync_units,
             update_hud,
+            refresh_bar,
             sync_camera,
             trace,
             demo_driver,
             auto_shot,
         )
             .chain(),
-    )
-    .run();
+    );
+    // 链路探针资源：注入过才显示链路行（无网络的漫游窗没有）
+    if let Some(link) = cfg.link.clone() {
+        app.insert_resource(LinkProbeRes(link));
+    }
+    app.run();
 }
 
 /// 到点截图并退出。截图是异步落盘的，所以拍完再等半秒才 exit——
@@ -262,21 +275,9 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
             ..default()
         },
     ));
-    // 底部操作提示（一次性，不逐帧更新）
-    commands.spawn((
-        Text::new("WASD/arrows pan   wheel zoom   LMB select   RMB move/attack   A attack-move   Space stop   F follow   Esc quit"),
-        TextFont {
-            font_size: FontSize::Px(13.0),
-            ..default()
-        },
-        TextColor(Color::srgba(0.85, 0.85, 0.8, 0.55)),
-        Node {
-            position_type: PositionType::Absolute,
-            bottom: Val::Px(8.0),
-            left: Val::Px(10.0),
-            ..default()
-        },
-    ));
+    // 底部命令栏（3.14）：技能/物品占位格 + 自家英雄信息 + 链路状态行，
+    // 热键提示收进栏内右区（顶替原先单独的一行底部提示文本）
+    spawn_command_bar(&mut commands);
     let t = &viewer.renderer.terrain;
     let handle = images.add(image_from_rgba(t));
     let center = t.bounds.center();

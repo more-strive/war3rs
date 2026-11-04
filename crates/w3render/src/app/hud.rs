@@ -1,0 +1,318 @@
+//! 底部命令栏（3.14 客户端 HUD v1）+ 链路状态行。
+//!
+//! # v1 的诚实边界
+//!
+//! 技能 4 格 / 物品 6 格是**占位骨架**：协议（w3proto）尚无英雄技能册与
+//! 物品栏的下发面（3.3/3.4 的服务端余量），格子先把原版布局立起来，
+//! 协议扩展后逐格点亮。现在栏里活的只有真实数据：自家英雄身份/HP
+//! （来自 `ClientView`）、阵营色、链路状态（4.1 的 [`LinkNote`] 探针）。
+//!
+//! HUD 文本全 ASCII（app/sync.rs 同规：默认字体无 CJK 字形）。
+
+use bevy::prelude::*;
+use bevy::ui::BorderColor;
+
+use super::Viewer;
+
+/// 链路状态的 UI 语义（w3render 侧的呈现枚举）。网络语义的真身在各
+/// 宿主壳（w3game 的 `LinkStatus`），壳负责映射——w3render 不依赖
+/// w3net/w3game，依赖方向不可反。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkNote {
+    /// 首连握手进行中
+    Connecting,
+    /// 连接健康
+    Online,
+    /// 掉线重连中（第 n 次尝试，n 从 1 起）
+    Reconnecting(u32),
+    /// 重连放弃，连接已死
+    Abandoned,
+}
+
+impl LinkNote {
+    /// HUD 短文本（ASCII）。显示层数据，纯函数好测。
+    pub fn text(&self) -> String {
+        match self {
+            LinkNote::Connecting => "link: connecting...".to_string(),
+            LinkNote::Online => "link: online".to_string(),
+            LinkNote::Reconnecting(n) => format!("link: reconnecting (try {n})"),
+            LinkNote::Abandoned => "link: LOST".to_string(),
+        }
+    }
+
+    fn color(&self) -> Color {
+        match self {
+            LinkNote::Online => Color::srgb(0.62, 0.88, 0.62),
+            LinkNote::Connecting | LinkNote::Reconnecting(_) => Color::srgb(0.95, 0.80, 0.35),
+            LinkNote::Abandoned => Color::srgb(0.95, 0.40, 0.35),
+        }
+    }
+}
+
+/// 链路状态探针：宿主壳注入的"现在链路如何"读取器（轮询，任意线程安全）。
+/// 未注入（如无网络的地图漫游窗）时命令栏不显示链路行。
+pub type LinkProbe = std::sync::Arc<dyn Fn() -> LinkNote + Send + Sync>;
+
+/// 探针资源（`app::run` 在 `cfg.link` 存在时插入）
+#[derive(Resource)]
+pub(crate) struct LinkProbeRes(pub LinkProbe);
+
+// —— 命令栏组件标记 ——————————————————————————————
+
+/// 整条命令栏（一次性生成，不逐帧重建）
+#[derive(Component)]
+pub(crate) struct HudBar;
+
+/// 自家英雄身份行
+#[derive(Component)]
+pub(crate) struct HeroText;
+
+/// 自家英雄 HP 行
+#[derive(Component)]
+pub(crate) struct HpText;
+
+/// 链路状态行
+#[derive(Component)]
+pub(crate) struct LinkText;
+
+/// 头像框（背景色随阵营）
+#[derive(Component)]
+pub(crate) struct PortraitBox;
+
+/// 生成底部命令栏（setup 一次）。全宽贴底，内容居中；压掉旧的
+/// "底部操作提示"一行文本（热键提示移进栏内右区，信息不丢）。
+pub(crate) fn spawn_command_bar(commands: &mut Commands) {
+    commands
+        .spawn((
+            HudBar,
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: Val::Px(0.0),
+                left: Val::Px(0.0),
+                width: Val::Percent(100.0),
+                height: Val::Px(88.0),
+                flex_direction: FlexDirection::Row,
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                column_gap: Val::Px(20.0),
+                padding: UiRect::all(Val::Px(10.0)),
+                border: UiRect {
+                    top: Val::Px(2.0),
+                    ..default()
+                },
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.05, 0.06, 0.08, 0.86)),
+            BorderColor::all(Color::srgba(0.55, 0.50, 0.38, 0.85)),
+        ))
+        .with_children(|bar| {
+            // 左区：头像框 + 身份 + HP
+            bar.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: Val::Px(3.0),
+                width: Val::Px(150.0),
+                ..default()
+            })
+            .with_children(|zone| {
+                zone.spawn((
+                    PortraitBox,
+                    Node {
+                        width: Val::Px(44.0),
+                        height: Val::Px(44.0),
+                        border: UiRect::all(Val::Px(2.0)),
+                        border_radius: BorderRadius::all(Val::Px(4.0)),
+                        ..default()
+                    },
+                    BorderColor::all(Color::srgb(0.78, 0.68, 0.42)),
+                    BackgroundColor(Color::srgb(0.25, 0.25, 0.28)),
+                ));
+                zone.spawn((
+                    HeroText,
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(14.0),
+                        ..default()
+                    },
+                    TextColor(Color::srgb(0.95, 0.88, 0.65)),
+                ));
+                zone.spawn((
+                    HpText,
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(13.0),
+                        ..default()
+                    },
+                    TextColor(Color::srgb(0.85, 0.85, 0.80)),
+                ));
+            });
+
+            // 中区：技能 4 格（上行）+ 物品 6 格（下行）——占位骨架，
+            // 协议有技能册/物品栏下发后逐格点亮（见模块注释）
+            bar.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(6.0),
+                ..default()
+            })
+            .with_children(|slots| {
+                slots.spawn(Node::default()).with_children(|row| {
+                    for k in ["Q", "W", "E", "R"] {
+                        slot(row, 46.0, k);
+                    }
+                });
+                slots.spawn(Node::default()).with_children(|row| {
+                    for k in ["1", "2", "3", "4", "5", "6"] {
+                        slot(row, 30.0, k);
+                    }
+                });
+            });
+
+            // 右区：链路状态 + 热键提示（顶替原底部提示行）
+            bar.spawn(Node {
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::FlexEnd,
+                row_gap: Val::Px(4.0),
+                width: Val::Px(360.0),
+                ..default()
+            })
+            .with_children(|zone| {
+                zone.spawn((
+                    LinkText,
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(13.0),
+                        ..default()
+                    },
+                    TextColor(Color::srgb(0.62, 0.88, 0.62)),
+                ));
+                zone.spawn((
+                    Text::new("A attack-move   SPC stop   F follow   ESC quit"),
+                    TextFont {
+                        font_size: FontSize::Px(12.0),
+                        ..default()
+                    },
+                    TextColor(Color::srgba(0.82, 0.82, 0.76, 0.65)),
+                ));
+            });
+        });
+}
+
+/// 一个占位格：边框方块 + 右下角热键字
+fn slot(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str) {
+    parent
+        .spawn((
+            HudBar,
+            Node {
+                width: Val::Px(size),
+                height: Val::Px(size),
+                border: UiRect::all(Val::Px(1.5)),
+                border_radius: BorderRadius::all(Val::Px(3.0)),
+                margin: UiRect::horizontal(Val::Px(2.0)),
+                justify_content: JustifyContent::FlexEnd,
+                align_items: AlignItems::FlexEnd,
+                padding: UiRect::all(Val::Px(2.0)),
+                ..default()
+            },
+            BorderColor::all(Color::srgba(0.55, 0.50, 0.38, 0.7)),
+            BackgroundColor(Color::srgba(0.08, 0.09, 0.11, 0.9)),
+        ))
+        .with_child((
+            Text::new(hotkey),
+            TextFont {
+                font_size: FontSize::Px(11.0),
+                ..default()
+            },
+            TextColor(Color::srgba(0.85, 0.80, 0.60, 0.85)),
+        ));
+}
+
+/// 逐帧刷新命令栏的活数据：身份/HP/阵营色/链路状态。
+/// 读 `Viewer`（pump_frames 已在本帧推进 view）与链路探针资源。
+#[allow(clippy::type_complexity)]
+pub(super) fn refresh_bar(
+    viewer: NonSend<Viewer>,
+    probe: Option<Res<LinkProbeRes>>,
+    mut hero_q: Query<&mut Text, (With<HeroText>, Without<HpText>, Without<LinkText>)>,
+    mut hp_q: Query<&mut Text, (With<HpText>, Without<HeroText>, Without<LinkText>)>,
+    mut link_q: Query<
+        (&mut Text, &mut TextColor),
+        (With<LinkText>, Without<HeroText>, Without<HpText>),
+    >,
+    mut portrait_q: Query<&mut BackgroundColor, With<PortraitBox>>,
+) {
+    // 身份 + HP：自家英雄在 ClientView 里就有一手数据
+    let side = |t: u8| if t == 0 { "west" } else { "east" };
+    let (hero_line, hp_line, team_color) = match viewer.renderer.hero {
+        Some(h) => {
+            let ent = viewer.view.entities.get(&h);
+            let name = match ent {
+                Some(e) => format!("hero #{h} ({})", side(e.team)),
+                None => format!("hero #{h} (unseen)"),
+            };
+            let hp = match ent {
+                Some(e) => format!("HP {}/{}", e.hp, e.max_hp),
+                None => "HP ?".to_string(),
+            };
+            let team = ent.map(|e| e.team).unwrap_or(2);
+            (name, hp, team_color_of(team))
+        }
+        None => (
+            "spectator".to_string(),
+            String::new(),
+            Color::srgb(0.30, 0.30, 0.33),
+        ),
+    };
+    if let Ok(mut t) = hero_q.single_mut() {
+        t.0 = hero_line;
+    }
+    if let Ok(mut t) = hp_q.single_mut() {
+        t.0 = hp_line;
+    }
+    if let Ok(mut c) = portrait_q.single_mut() {
+        c.0 = team_color;
+    }
+
+    // 链路状态：探针未注入（漫游窗）时隐藏该行
+    if let Some(note) = probe.map(|p| (p.0)()) {
+        if let Ok((mut t, mut c)) = link_q.single_mut() {
+            t.0 = note.text();
+            c.0 = note.color();
+        }
+    } else if let Ok((mut t, _)) = link_q.single_mut() {
+        t.0 = String::new();
+    }
+}
+
+/// 阵营 → 头像底色（team 0 西 / 1 东 / 其他灰）
+fn team_color_of(team: u8) -> Color {
+    match team {
+        0 => Color::srgb(0.35, 0.55, 0.95),
+        1 => Color::srgb(0.95, 0.45, 0.35),
+        _ => Color::srgb(0.30, 0.30, 0.33),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn link_note_text_is_ascii_and_stable() {
+        assert_eq!(LinkNote::Connecting.text(), "link: connecting...");
+        assert_eq!(LinkNote::Online.text(), "link: online");
+        assert_eq!(
+            LinkNote::Reconnecting(3).text(),
+            "link: reconnecting (try 3)"
+        );
+        assert_eq!(LinkNote::Abandoned.text(), "link: LOST");
+        // 全 ASCII（默认字体无 CJK 字形，写中文会渲染成豆腐块）
+        for n in [
+            LinkNote::Connecting,
+            LinkNote::Online,
+            LinkNote::Reconnecting(12),
+            LinkNote::Abandoned,
+        ] {
+            assert!(n.text().is_ascii(), "{:?}", n.text());
+        }
+    }
+}
