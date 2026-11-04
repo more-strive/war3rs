@@ -242,3 +242,28 @@ fn square_geometry_bites_where_circle_did_not() {
     assert_eq!(pos(&w2, c), (200.0, 200.0), "轴向恰好出界不动");
     assert_eq!(pos(&w2, d), (264.0, 200.0));
 }
+
+/// 3.7 v3 盟友让位（假设档）：同队每 tick 双遍解叠——2 tick 窗口内
+/// （未饱和前）盟友间隙应严格大于敌方；双跑仍逐位确定
+#[test]
+fn ally_pairs_separate_faster_than_enemies() {
+    fn gap_after(ticks: usize, same_team: bool) -> f32 {
+        let mut w = field();
+        let a = spawn(&mut w, 0, (200.0, 200.0), 31.0);
+        // 队伍由槽位映射：slot 0..=4 → 队 0，5..=9 → 队 1（spawn_script）
+        let b = spawn(&mut w, if same_team { 1 } else { 5 }, (200.0, 205.0), 31.0);
+        for _ in 0..ticks {
+            w.step();
+        }
+        dist(&w, a, b)
+    }
+    let ally = gap_after(2, true);
+    let enemy = gap_after(2, false);
+    assert!(
+        ally > enemy,
+        "盟友解叠应快于敌方（2 tick 后盟友 {ally:.1} vs 敌方 {enemy:.1}）"
+    );
+    // 双跑确定：同流程两次逐位相同
+    assert_eq!(gap_after(2, true), ally);
+    assert_eq!(gap_after(2, false), enemy);
+}

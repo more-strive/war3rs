@@ -120,25 +120,41 @@ pub(crate) fn resolve(world: &mut World) {
             if ax >= sum || ay >= sum {
                 continue; // AABB 不重叠（双轴判据）
             }
-            // 最小贯穿轴分离（AABB 经典解）：沿浅轴推、各半、上限 SEP_TICK。
-            // 完全同点（ax==ay==0）按 id 序的确定方向拆开
-            let (ux, uy, pen) = if ax == 0.0 && ay == 0.0 {
-                (-1.0, 0.0, sum)
-            } else if ax >= ay {
-                (dx.signum(), 0.0, sum - ax)
+            // 盟友让位差异（v3，假设档记源码——社区无公开数值）：同队
+            // 对**每 tick 解叠两遍**（「友军更易让位」的确定性编码：并排
+            // 行走时友方重叠收敛快一倍）。单遍位移仍 ≤ SEP_TICK——若改用
+            // 位移放大系数，窄走廊里落点越墙会令双方永困（测试抓出）
+            let passes = if world.entities[i].team == world.entities[j].team {
+                2
             } else {
-                (0.0, dy.signum(), sum - ay)
+                1
             };
-            let push = (pen / 2.0).min(SEP_TICK);
-            let (nx_i, ny_i) = (xi - ux * push, yi - uy * push);
-            let (nx_j, ny_j) = (xj + ux * push, yj + uy * push);
-            if world.arena.walkable_at(nx_i, ny_i) {
-                world.entities[i].x = nx_i;
-                world.entities[i].y = ny_i;
-            }
-            if world.arena.walkable_at(nx_j, ny_j) {
-                world.entities[j].x = nx_j;
-                world.entities[j].y = ny_j;
+            for _ in 0..passes {
+                let (xi, yi) = (world.entities[i].x, world.entities[i].y);
+                let (xj, yj) = (world.entities[j].x, world.entities[j].y);
+                let (dx, dy) = (xj - xi, yj - yi);
+                let (ax, ay) = (dx.abs(), dy.abs());
+                if ax >= sum || ay >= sum {
+                    break; // 上一遍已清开
+                }
+                let (ux, uy, pen) = if ax == 0.0 && ay == 0.0 {
+                    (-1.0, 0.0, sum)
+                } else if ax >= ay {
+                    (dx.signum(), 0.0, sum - ax)
+                } else {
+                    (0.0, dy.signum(), sum - ay)
+                };
+                let push = (pen / 2.0).min(SEP_TICK);
+                let (nx_i, ny_i) = (xi - ux * push, yi - uy * push);
+                let (nx_j, ny_j) = (xj + ux * push, yj + uy * push);
+                if world.arena.walkable_at(nx_i, ny_i) {
+                    world.entities[i].x = nx_i;
+                    world.entities[i].y = ny_i;
+                }
+                if world.arena.walkable_at(nx_j, ny_j) {
+                    world.entities[j].x = nx_j;
+                    world.entities[j].y = ny_j;
+                }
             }
         }
     }
