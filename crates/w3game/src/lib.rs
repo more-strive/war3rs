@@ -28,10 +28,12 @@
 
 pub mod bot;
 pub mod bridge;
+pub mod latency;
 pub mod terrain;
 
 pub use bot::{bot_order, run_headless, ClientMode};
 pub use bridge::{NetBridge, SessionMeta};
+pub use latency::{LatencyLog, LatencyReport};
 pub use terrain::single_lane_3v3;
 
 #[cfg(feature = "window")]

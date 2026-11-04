@@ -6,9 +6,12 @@
 
 use std::io;
 use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use w3proto::{EntityId, Order, ServerMsg};
+
+use crate::latency::{LatencyLog, LatencyReport};
 
 /// 握手拿到的会话参数（服务器分配，客户端只读）。
 /// `hero = None` ⟺ 观察位（不指挥任何实体，命令一律被拒）
@@ -28,6 +31,8 @@ pub struct NetBridge {
     pub meta: SessionMeta,
     pub frames: Receiver<ServerMsg>,
     pub orders: Sender<Vec<Order>>,
+    /// 命令延迟账本（net_thread 写、消费侧读报告；观察位恒零样本）
+    latency: Arc<Mutex<LatencyLog>>,
 }
 
 impl NetBridge {
@@ -46,10 +51,22 @@ impl NetBridge {
         let (order_tx, order_rx) = std::sync::mpsc::channel::<Vec<Order>>();
         // meta 通道三态：Ok(meta)＝握手成功 / Err(原因)＝失败 / 断开＝线程未起来
         let (meta_tx, meta_rx) = std::sync::mpsc::channel::<io::Result<SessionMeta>>();
+        let latency = Arc::new(Mutex::new(LatencyLog::default()));
         let (addr, name) = (addr.to_string(), name.to_string());
+        let thread_latency = Arc::clone(&latency);
         std::thread::Builder::new()
             .name("w3game-net".into())
-            .spawn(move || net_thread(addr, name, spectator, meta_tx, frame_tx, order_rx))?;
+            .spawn(move || {
+                net_thread(
+                    addr,
+                    name,
+                    spectator,
+                    meta_tx,
+                    frame_tx,
+                    order_rx,
+                    thread_latency,
+                )
+            })?;
         let meta = meta_rx
             .recv()
             .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "网络线程未启动"))??;
@@ -57,7 +74,14 @@ impl NetBridge {
             meta,
             frames: frame_rx,
             orders: order_tx,
+            latency,
         })
+    }
+
+    /// 命令延迟汇总（点击→首个可能生效帧到达，M5 DoD「≤150ms」取值面；
+    /// 观察位/未发包 = count 0）
+    pub fn latency_report(&self) -> LatencyReport {
+        self.latency.lock().map(|l| l.report()).unwrap_or_default()
     }
 }
 
@@ -68,6 +92,7 @@ fn net_thread(
     meta_tx: Sender<io::Result<SessionMeta>>,
     frame_tx: Sender<ServerMsg>,
     order_rx: Receiver<Vec<Order>>,
+    latency: Arc<Mutex<LatencyLog>>,
 ) {
     let rt = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -117,21 +142,35 @@ fn net_thread(
         let mut ack = 0u32;
         loop {
             let mut idle = true;
-            // 收：把积压帧全吃掉（消费侧只关心最新状态）
+            // 收：把积压帧全吃掉（消费侧只关心最新状态）；帧号推进即结算
+            // 挂起的延迟样本（账本被消费侧短暂锁住时跳过本帧结算，下帧补）
             while let Some(msg) = c.try_recv() {
                 idle = false;
                 match &msg {
-                    ServerMsg::Snapshot(s) => ack = s.tick,
-                    ServerMsg::Delta(d) => ack = d.tick,
+                    ServerMsg::Snapshot(s) => {
+                        ack = s.tick;
+                        if let Ok(mut l) = latency.lock() {
+                            l.note_frame(s.tick);
+                        }
+                    }
+                    ServerMsg::Delta(d) => {
+                        ack = d.tick;
+                        if let Ok(mut l) = latency.lock() {
+                            l.note_frame(d.tick);
+                        }
+                    }
                     _ => {}
                 }
                 if frame_tx.send(msg).is_err() {
                     return; // 消费侧关了
                 }
             }
-            // 发：消费侧攒的命令，按最新 ack 打包
+            // 发：消费侧攒的命令，按最新 ack 打包（发包即记延迟账）
             while let Ok(orders) = order_rx.try_recv() {
                 idle = false;
+                if let Ok(mut l) = latency.lock() {
+                    l.note_send(ack);
+                }
                 if c.send_orders(ack, &orders).await.is_err() {
                     return;
                 }

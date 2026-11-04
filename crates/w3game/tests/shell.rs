@@ -167,3 +167,46 @@ async fn spectator_bridge_sees_both_sides() {
     drop(bridge);
     h.abort();
 }
+
+/// 命令延迟测量面（M5 DoD「≤150ms」取值器）：真 TCP 往返要有样本、
+/// 形状要 sane——本机 localhost 不锁 150ms 绝对值（数字归真机验收）
+#[tokio::test(flavor = "multi_thread")]
+async fn latency_report_collects_real_round_trips() {
+    let (addr, stats, h) = start(5).await;
+    let bridge = NetBridge::connect(&addr, "延迟").expect("握手应成功");
+    let hero = bridge.meta.hero.expect("玩家桥应有英雄");
+
+    // 等首个关键帧（桥线程记到 ack，命令才带得上帧号）
+    for _ in 0..32 {
+        if let ServerMsg::Snapshot(_) = frame(&bridge) {
+            break;
+        }
+    }
+    // 发几批命令，随后等帧推进把样本结算掉
+    for i in 0..4u16 {
+        bridge
+            .orders
+            .send(vec![Order::Move {
+                unit: hero,
+                x: 300 + i as i16 * 40,
+                y: 1024,
+            }])
+            .expect("命令通道应可用");
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    // 帧推进 ≥ 发包 ack + 1 即结算；等两拍关键帧/增量足够
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while Instant::now() < deadline && bridge.latency_report().count < 4 {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let r = bridge.latency_report();
+    assert!(r.count >= 1, "真 TCP 往返应有延迟样本，实际 {r:?}");
+    assert!(
+        r.max < Duration::from_secs(5),
+        "localhost 单跳不该离谱，实际 {r:?}"
+    );
+    assert!(r.p50 <= r.max);
+    assert_eq!(stats.get(&stats.rejected_cmds), 0, "合法命令不该被拒");
+    drop(bridge);
+    h.abort();
+}

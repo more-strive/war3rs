@@ -50,12 +50,19 @@ pub fn run_headless(
         let mut view = ClientView::new();
         let mut last_send = u32::MAX;
         let mut commands = 0u32;
+        // 命令延迟账本（与 NetBridge 同款；墙钟只进报告不进模拟 §5.5）
+        let mut latency = crate::latency::LatencyLog::default();
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(seconds);
 
         while tokio::time::Instant::now() < deadline {
             // 吃干净积压的帧（真实客户端在渲染循环里做同样的事）
             while let Some(msg) = c.try_recv() {
                 view.apply(&msg);
+                match &msg {
+                    ServerMsg::Snapshot(s) => latency.note_frame(s.tick),
+                    ServerMsg::Delta(d) => latency.note_frame(d.tick),
+                    _ => {}
+                }
                 if let ServerMsg::GameOver { winner } = msg {
                     println!(
                         "对局结束 : {}队胜（本地视图 tick {}，关键帧 {} / 增量 {} / 过期 {}）",
@@ -65,8 +72,9 @@ pub fn run_headless(
                         view.deltas,
                         view.stale_frames
                     );
-                    // 收尾：打印自己视角的最后一眼
+                    // 收尾：打印自己视角的最后一眼 + 命令延迟（DoD 取值面）
                     dump_view(&view);
+                    dump_latency(&latency);
                     return Ok(());
                 }
             }
@@ -76,6 +84,7 @@ pub fn run_headless(
                 if let Some(o) = bot_order(&view, c.hero, team) {
                     last_send = view.tick;
                     if c.send_orders(view.tick, &[o]).await.is_ok() {
+                        latency.note_send(view.tick);
                         commands += 1;
                     }
                 }
@@ -84,8 +93,25 @@ pub fn run_headless(
         }
         println!("超时退出 : tick {}，命令 {commands} 条", view.tick);
         dump_view(&view);
+        dump_latency(&latency);
         Ok::<(), Box<dyn std::error::Error>>(())
     })
+}
+
+/// 命令延迟收尾报告（点击→首个可能生效帧到达；DoD「≤150ms」看 p50/max）
+fn dump_latency(log: &crate::latency::LatencyLog) {
+    let r = log.report();
+    if r.count == 0 {
+        println!("命令延迟 : 无样本（观察位/未发命令）");
+        return;
+    }
+    println!(
+        "命令延迟 : {} 样本，均值 {:.0}ms / p50 {:.0}ms / 最大 {:.0}ms（M5 DoD 线 150ms）",
+        r.count,
+        r.mean.as_millis(),
+        r.p50.as_millis(),
+        r.max.as_millis()
+    );
 }
 
 /// 客户端 lawful 策略：视野内有敌人就打最近的，否则往敌方半场推进。
