@@ -324,6 +324,21 @@ pub enum Order {
         x: f32,
         y: f32,
     },
+    /// 施法（3.11a 玩家侧入口）：`target` 有值为目标施法（坐标随之由目标
+    /// 位置决定，`x`/`y` 不参与），无值为点/无目标施法。
+    ///
+    /// `level` 由下令方给出——**等级权威在 VM 技能册**，桥侧脚本路径从
+    /// `ability_level` 取；玩家路径 v1 信任客户端的自报等级（服务端只在
+    /// (ability, level) 有画像时施加限制，未注册组合按既有「缺数据不限制」
+    /// 语义），补权威面归 3.11b ById 刀。
+    Cast {
+        unit: EntityId,
+        ability: i32,
+        level: u8,
+        target: Option<EntityId>,
+        x: f32,
+        y: f32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -331,6 +346,10 @@ pub enum ApplyError {
     NoSuchUnit,
     UnitDead,
     OutOfBounds,
+    /// 施法五闸任一不过（已施法中/冷却/法力/目标不存活/超出射程）。
+    /// 刻意**不分类**：分类即泄漏（目标隐身与目标超距对客户端是同一种
+    /// 「放不出来」，与 `UnseenTarget` 的同码纪律一致）
+    CastRejected,
 }
 
 /// 对局事件（与 w3proto::GameEvent 同形；模拟层不量化）

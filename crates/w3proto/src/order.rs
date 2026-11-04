@@ -18,6 +18,20 @@ pub enum Order {
     Stop { unit: EntityId },
     /// 攻击移动（A 键姿态令）：走到目标点 + 途中自动索敌交战，敌灭恢复行军
     AttackMove { unit: EntityId, x: i16, y: i16 },
+    /// 施法（3.11a）：`target != 0` 为目标施法（`x`/`y` 写 0、解侧不读）；
+    /// `target == 0` 为点/无目标施法，落点取 `(x, y)`。
+    ///
+    /// `level` 随令上送：3.3 的画像表按 `(ability, level)` 索引，而等级
+    /// 权威在 VM 技能册——脚本路径由桥填真值，玩家路径 v1 自报（服务端
+    /// 仅在已注册组合上施加限制），权威面归 ById 刀。
+    Cast {
+        unit: EntityId,
+        ability: i32,
+        level: u8,
+        target: EntityId,
+        x: i16,
+        y: i16,
+    },
 }
 
 pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
@@ -43,6 +57,22 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_i16(x);
             out.put_i16(y);
         }
+        Order::Cast {
+            unit,
+            ability,
+            level,
+            target,
+            x,
+            y,
+        } => {
+            out.put(5);
+            out.put_u32(unit);
+            out.put_u32(ability as u32);
+            out.put(level);
+            out.put_u32(target);
+            out.put_i16(x);
+            out.put_i16(y);
+        }
     }
 }
 
@@ -60,6 +90,14 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
         3 => Ok(Order::Stop { unit: c.u32()? }),
         4 => Ok(Order::AttackMove {
             unit: c.u32()?,
+            x: c.i16()?,
+            y: c.i16()?,
+        }),
+        5 => Ok(Order::Cast {
+            unit: c.u32()?,
+            ability: c.u32()? as i32,
+            level: c.u8()?,
+            target: c.u32()?,
             x: c.i16()?,
             y: c.i16()?,
         }),
@@ -103,5 +141,36 @@ mod tests {
         assert_eq!(used, buf.len());
         // tag 4 定档（既有 1/2/3 不动）
         assert_eq!(buf[0], 4);
+    }
+
+    #[test]
+    fn cast_roundtrip_both_forms() {
+        for o in [
+            // 目标施法：x/y 写 0，解侧保留原样（消费方在 target != 0 时忽略）
+            Order::Cast {
+                unit: 3,
+                ability: i32::from_le_bytes(*b"AHtb"),
+                level: 2,
+                target: 9,
+                x: 0,
+                y: 0,
+            },
+            // 点施法：target 用哨兵 0
+            Order::Cast {
+                unit: 3,
+                ability: i32::from_le_bytes(*b"AHbz"),
+                level: 4,
+                target: 0,
+                x: -1234,
+                y: 5678,
+            },
+        ] {
+            let mut buf = Vec::new();
+            o.encode_into(&mut buf);
+            let (back, used) = Order::decode(&buf).unwrap();
+            assert_eq!(back, o);
+            assert_eq!(used, buf.len());
+            assert_eq!(buf[0], 5, "tag 5 定档");
+        }
     }
 }

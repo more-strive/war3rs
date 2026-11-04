@@ -58,6 +58,7 @@ impl Match {
                 SimOrder::Move { unit, .. }
                 | SimOrder::AttackMove { unit, .. }
                 | SimOrder::Attack { unit, .. }
+                | SimOrder::Cast { unit, .. }
                 | SimOrder::Stop { unit } => unit,
             };
             // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
@@ -69,7 +70,15 @@ impl Match {
                     // 敌方攻击目标必须此刻可见（隐身/雾外/残影/不存在一律同码）。
                     // 这道闸不做的话，改包客户端拿一串 id 挨个攻击试探，
                     // 单位的移动行为就是免费的隐身探测器。己方目标恒可见，不拦
-                    if let SimOrder::Attack { target, .. } = o {
+                    // 攻击与目标施法共用同一道闸：指向的敌方必须此刻可见。
+                    // 施法尤其不能漏——否则"能不能对雾里的 id 放出技能"就是
+                    // 一台免费的隐身探测器（与攻击同码同义）
+                    let aimed = match o {
+                        SimOrder::Attack { target, .. } => Some(target),
+                        SimOrder::Cast { target, .. } => target,
+                        _ => None,
+                    };
+                    if let Some(target) = aimed {
                         let enemy = self.world.entity(target).is_none_or(|t| t.team != team);
                         if enemy && !vis.contains(&target) {
                             rejects.push(Reject::UnseenTarget(target));

@@ -210,7 +210,20 @@ impl World {
                 }
                 unit
             }
-            Order::Attack { unit, .. } | Order::Stop { unit } => unit,
+            // 点施法同样不许把落点甩到界外（目标施法的坐标由目标位置定，不查）
+            Order::Cast {
+                unit,
+                x,
+                y,
+                target: None,
+                ..
+            } => {
+                if !self.arena.contains(x, y) {
+                    return Err(ApplyError::OutOfBounds);
+                }
+                unit
+            }
+            Order::Attack { unit, .. } | Order::Stop { unit } | Order::Cast { unit, .. } => unit,
         };
         // 先无借用校验，再改写（避免跨调用持有实体引用）
         if self.entity(id).is_none() {
@@ -253,6 +266,21 @@ impl World {
                 e.path.clear();
                 e.attack = None;
                 e.auto_acquire = false;
+            }
+            // 施法＝进入 3.3 状态机（五闸都在 order_cast 里）。被拒即执行期
+            // 拒绝：客户端拿**同一个原因码**（不分类，见 ApplyError 注）
+            Order::Cast {
+                ability,
+                level,
+                target,
+                x,
+                y,
+                ..
+            } => {
+                let point = target.is_none().then_some((x, y));
+                if !self.order_cast(id, ability, level, target, point) {
+                    return Err(ApplyError::CastRejected);
+                }
             }
         }
         Ok(())

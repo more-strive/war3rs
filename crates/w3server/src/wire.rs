@@ -76,6 +76,7 @@ pub fn apply_error_code(e: ApplyError) -> w3proto::RejectCode {
         ApplyError::NoSuchUnit => C::NoSuchUnit,
         ApplyError::UnitDead => C::UnitDead,
         ApplyError::OutOfBounds => C::OutOfBounds,
+        ApplyError::CastRejected => C::CastRejected,
     }
 }
 
@@ -92,6 +93,23 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
         w3proto::Order::Stop { unit } => SimOrder::Stop { unit },
         w3proto::Order::AttackMove { unit, x, y } => SimOrder::AttackMove {
             unit,
+            x: quant::decode_pos(x),
+            y: quant::decode_pos(y),
+        },
+        // 目标施法：坐标在线上是 0 填充，这里归一成 0.0（消费方忽略），
+        // 保证 wire→sim→wire 往返逐字节稳定（录像对拍靠这条）
+        w3proto::Order::Cast {
+            unit,
+            ability,
+            level,
+            target,
+            x,
+            y,
+        } => SimOrder::Cast {
+            unit,
+            ability,
+            level,
+            target: (target != 0).then_some(target),
             x: quant::decode_pos(x),
             y: quant::decode_pos(y),
         },
@@ -113,6 +131,32 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
             unit,
             x: quant::encode_pos(x),
             y: quant::encode_pos(y),
+        },
+        SimOrder::Cast {
+            unit,
+            ability,
+            level,
+            target,
+            x,
+            y,
+        } => match target {
+            // 目标施法不带坐标（哨兵 0 表示"不是点施法"）
+            Some(t) => w3proto::Order::Cast {
+                unit,
+                ability,
+                level,
+                target: t,
+                x: 0,
+                y: 0,
+            },
+            None => w3proto::Order::Cast {
+                unit,
+                ability,
+                level,
+                target: 0,
+                x: quant::encode_pos(x),
+                y: quant::encode_pos(y),
+            },
         },
     }
 }

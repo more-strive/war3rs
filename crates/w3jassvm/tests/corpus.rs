@@ -939,6 +939,45 @@ endfunction
     );
 }
 
+/// startloc 域探针（六十一刀）：真 common.j 常量 MAP_LOC_PRIO_* 走
+/// config 期惯用法（定义/绑定/prio 铺表/读回 == 真柄）
+#[test]
+fn common_startloc_config_idiom() {
+    if MPQ_ROOT.is_none() {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    }
+    const PROBE: &str = "
+globals
+real x2 = -1.0
+integer other0 = -1
+boolean high_ok = false
+boolean low_ok = false
+endglobals
+function ProbeStartLoc takes nothing returns nothing
+    call DefineStartLocation(2, -512.0, 1024.0)
+    call SetPlayerStartLocation(Player(0), 2)
+    call SetStartLocPrioCount(2, 2)
+    call SetStartLocPrio(2, 0, 3, MAP_LOC_PRIO_HIGH)
+    call SetStartLocPrio(2, 1, 5, MAP_LOC_PRIO_LOW)
+    set x2 = GetStartLocationX(2)
+    set other0 = GetStartLocPrioSlot(2, 0)
+    set high_ok = GetStartLocPrio(2, 0) == MAP_LOC_PRIO_HIGH
+    set low_ok = GetStartLocPrio(2, 1) == MAP_LOC_PRIO_LOW
+endfunction
+";
+    let mut units = parse_unit(&[r"Scripts\common.j"]);
+    units.push(w3jass::parse(PROBE).expect("探针语法"));
+    let mut it = Interp::new();
+    it.load(&units);
+    it.init_globals().expect("全局初始化");
+    it.call("ProbeStartLoc").expect("ProbeStartLoc");
+    assert_eq!(it.global("x2"), Some(&Value::Real(-512.0)), "位置读回");
+    assert_eq!(it.global("other0"), Some(&Value::Int(3)), "prio 槽指向");
+    assert_eq!(it.global("high_ok"), Some(&Value::Bool(true)), "HIGH 真柄");
+    assert_eq!(it.global("low_ok"), Some(&Value::Bool(true)), "LOW 真柄");
+}
+
 /// 第 2.2 刀探针（前移为 1.0 修复）：真 common.j 签名的 RNG 族——
 /// 区间/确定性/种子重置 + R1O 惯用法（「掷骰直到与上次不同」，零值桩
 /// 时代死循环的直击面，w3cli e2e 第二波挂起根因）

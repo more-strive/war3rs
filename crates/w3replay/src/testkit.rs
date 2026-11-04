@@ -78,6 +78,31 @@ pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
             x: quant::encode_pos(x),
             y: quant::encode_pos(y),
         },
+        SimOrder::Cast {
+            unit,
+            ability,
+            level,
+            target,
+            x,
+            y,
+        } => match target {
+            Some(t) => w3proto::Order::Cast {
+                unit,
+                ability,
+                level,
+                target: t,
+                x: 0,
+                y: 0,
+            },
+            None => w3proto::Order::Cast {
+                unit,
+                ability,
+                level,
+                target: 0,
+                x: quant::encode_pos(x),
+                y: quant::encode_pos(y),
+            },
+        },
     }
 }
 

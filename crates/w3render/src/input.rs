@@ -105,6 +105,9 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         }
         Order::Attack { target, .. } => scene.entity(target).map(|s| s.world),
         Order::Stop { unit } => scene.entity(unit).map(|s| s.world),
+        // 目标施法：标记落在目标身上；点施法：落在点击处（与攻击/移动同规）
+        Order::Cast { target, .. } if target != 0 => scene.entity(target).map(|s| s.world),
+        Order::Cast { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
     }
 }
 
@@ -326,26 +329,26 @@ mod tests {
         let _ = MarkerKind::Attack;
     }
 
-/// A 键攻击移动：地面点 → 姿态令（量化坐标）；不挑目标（点敌身上也给
-/// 落点令——姿态令不是目标令）；视口外 None（不发注定越界的令）
-#[test]
-fn attack_move_command_targets_ground_only() {
-    let foe = ent(5, EntityKind::Melee, 1, 2100, 2048);
-    let s = scene(vec![ent(1, EntityKind::Hero, 0, 2048, 2048), foe]);
-    // 空地：落点令（量化坐标与 Move 同格）
-    let ground = attack_move_command(&s, screen_center(), s.hero).expect("空地应有姿态令");
-    assert!(matches!(ground, Order::AttackMove { .. }));
-    // 点在敌人正中：仍是落点令（不转定点攻击）
-    let on_enemy = attack_move_command(&s, screen_of(&s, 5), s.hero).expect("敌身上也给令");
-    assert!(
-        matches!(on_enemy, Order::AttackMove { .. }),
-        "A-点击是姿态令，不挑目标"
-    );
-    // 视口外：None；观战（无英雄）：None
-    assert!(attack_move_command(&s, [VP[0] + 10.0, 10.0], s.hero).is_none());
-    assert!(attack_move_command(&s, screen_center(), None).is_none());
-    // 落点标记：姿态令画在目的地（Attack 色）
-    let world = marker_point(&s, &ground).expect("落点应可画");
-    let _ = world;
-}
+    /// A 键攻击移动：地面点 → 姿态令（量化坐标）；不挑目标（点敌身上也给
+    /// 落点令——姿态令不是目标令）；视口外 None（不发注定越界的令）
+    #[test]
+    fn attack_move_command_targets_ground_only() {
+        let foe = ent(5, EntityKind::Melee, 1, 2100, 2048);
+        let s = scene(vec![ent(1, EntityKind::Hero, 0, 2048, 2048), foe]);
+        // 空地：落点令（量化坐标与 Move 同格）
+        let ground = attack_move_command(&s, screen_center(), s.hero).expect("空地应有姿态令");
+        assert!(matches!(ground, Order::AttackMove { .. }));
+        // 点在敌人正中：仍是落点令（不转定点攻击）
+        let on_enemy = attack_move_command(&s, screen_of(&s, 5), s.hero).expect("敌身上也给令");
+        assert!(
+            matches!(on_enemy, Order::AttackMove { .. }),
+            "A-点击是姿态令，不挑目标"
+        );
+        // 视口外：None；观战（无英雄）：None
+        assert!(attack_move_command(&s, [VP[0] + 10.0, 10.0], s.hero).is_none());
+        assert!(attack_move_command(&s, screen_center(), None).is_none());
+        // 落点标记：姿态令画在目的地（Attack 色）
+        let world = marker_point(&s, &ground).expect("落点应可画");
+        let _ = world;
+    }
 }

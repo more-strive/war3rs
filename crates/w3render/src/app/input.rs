@@ -36,6 +36,15 @@ fn describe(o: &Order) -> String {
         Order::Attack { target, .. } => format!("attack #{target}"),
         Order::Stop { .. } => "stop".to_string(),
         Order::AttackMove { x, y, .. } => format!("attack-move ({x},{y})"),
+        Order::Cast {
+            ability, target, ..
+        } => {
+            if target != 0 {
+                format!("cast {:08x} -> #{target}", ability as u32)
+            } else {
+                format!("cast {:08x}", ability as u32)
+            }
+        }
     }
 }
 

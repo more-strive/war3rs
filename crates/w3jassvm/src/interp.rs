@@ -50,6 +50,7 @@ mod regions;
 mod rng;
 mod sched;
 pub(crate) mod sim; // 桥接域：SimBackend 契约经 crate 根 re-export，分派对内
+mod startloc;
 mod states;
 mod timers;
 mod triggers;
@@ -166,6 +167,7 @@ pub struct Interp<'a> {
     pub(crate) chat: chat::ChatTable,
     /// 玩家 16 槽身位/结盟矩阵/Convert memo（见 players 模块）
     pub(crate) players: players::PlayerTable,
+    startloc: startloc::StartLocTable,
     /// 状态码记账 + 阈值注册表（见 states 模块）
     pub(crate) states: states::StateTable,
     /// unittype 码记账（见 classify 模块——UNIT_TYPE 常量族 + IsUnitType）
@@ -209,6 +211,7 @@ impl<'a> Interp<'a> {
             item: item::ItemTable::new(),
             chat: chat::ChatTable::new(),
             players: players::PlayerTable::new(),
+            startloc: startloc::StartLocTable::new(),
             states: states::StateTable::new(),
             classify: classify::ClassifyTable::new(),
             sim: sim::SimBridge::new(),
@@ -428,7 +431,6 @@ impl<'a> Interp<'a> {
         self.item.set_catalog(entries);
     }
 
-
     pub fn global(&self, name: &str) -> Option<&Value> {
         self.globals.get(name)
     }
@@ -594,6 +596,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = forces::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = startloc::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

@@ -47,6 +47,7 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
+| 本窗口 | ⑦ 2.5 写侧地形 v1（**复认领**——原让刀对象已撤走其实现，面复空；刀号提交前核）：SetTerrainType（六参实证）/SetBlight 族四变体经 SimBackend 写面 + bridge 台账（edits 优先于 w3e 初值——w3e.rs「改走动态台账」档案兑现）；SetWaterBaseColor/SetTerrainPathable 留桩（前者需 interp 壳三处与 startloc 在途线冲突、后者 wpm 寻路面，均记档） | 🔨 在途 | `w3jassvm/src/interp/sim.rs`、`w3bridge/src/lib.rs`（⚠ 六十一刀行含此面但其桥腿已随 d8980e0 落库——改前 diff 核）、`w3formats/src/w3e.rs`（只读面零改） | 2026-11-04 |
 第三十八刀 3.5 英雄循环 v1 已提交（ZCode 窗口，2026-11-04，三提交
 5b83f20/0045cce/dd84e15 + 桥缝 9c64588）——双向死亡同步链（世界击杀
 带位置回灌 VM 点火死亡事件；脚本四路死亡迁移统一 despawn 世界）+
@@ -83,6 +84,15 @@ native（事件外 null）。文件面即刻释放。复报（4000 tick 同口�
 SetWaterBaseColor ×201（2.5 写侧地形）/ SetStartLocPrio ×90（2.6）**；
 wall 8.4s→15.2s（DotA 击杀记账系统拿到真 killer 后真正开跑——燃料余量
 3.998B 不变，非约束）。
+六十一刀 2.6 v1 + startloc 域已提交（ZCode 窗口，2026-11-04，两提交
+d8980e0 + 本提交）——① 槽位真值注入链：六十刀 i32 门面收敛为枚举宿主面
+（SlotState/PlayerControl crate 根 re-export）+ 桥透传 + e2e/coverage 注入
+DotA 12 人局布局（0..=11 Playing/User、12..=15 Empty/None——RTI 槽检查
+走真值，WO 不再桩态兜底）；② startloc 域（~110 调用出册）：Define/
+绑定/prio 表 + ConvertStartLocPrio memo（MAP_LOC_PRIO_LOW/HIGH/NOT）+
+读回族，corpus 探针真常量。**2.6 VM 半边至此全量**；剩余 = w3server
+会话推导（M5 组装期）。文件面即刻释放。
+
 第五十六刀 players 域 controller 三件套已提交（ZCode 窗口，2026-11-04）
 ——桩首 GetPlayerController×481 出册：ConvertMapControl（memo 族六常量
 0=USER..5=NONE，common.j:126/286-291）+ GetPlayerController（默认 USER，
@@ -343,6 +353,14 @@ item 名册注入面 + 名册三件/旗标族六件出桩 + **ConvertItemType me
 真图喂数 1/1（10.58s）。item.rs/tests/interp.rs/lib.rs/bridge/coverage 文件面释放。
 ⚠ 期间树上出现**未注册的 w3sim 在途半成品**（recloak，短暂破编译）——归属窗口
 请补登记占用行；本刀验收轮询其复原后补跑（SIM_OK 3 轮）。
+⚠ **2.5 写侧地形撞刀记（2026-11-04 本窗让刀）**：本窗认领 2.5 后，sim.rs 出现另一套
+同域在途实现（四参 set_terrain_type + SetTerrainPathable 走 events 码表，分发+桥推进更深）。
+按五号 fuzz 先例由落后方让刀：本窗 trait 块已零残留撤销、释放占用——**2.5 归该未注册
+窗口，请补占用行**（其实现差异点：variation 弃读、pathable 接 events 码——认领时记档）。
+⚠ 4.2 认领即时撤销（本窗）：v1 早已第五十刀 c8cfb6c 落库（spectator_ring + 测试 4 件），
+本窗引用了早盘旧 ROADMAP 读数——**认领前必须重读目标行**，教训记档。
+
+
 
 
 
@@ -490,6 +508,17 @@ world/{combat,hash}——默认画像 = 即时近战，内置局行为不变、�
 真值在 Profile TXT（ua1z，段未接）暂以 1000 u/s 常量**（假设档）。
 `w3objdata/`、`w3bridge/` 文件面已释放，④（UnitWeapons 余量：attack-2 档、
 ua1t 攻击类型喂 3.6）与 2.2b（RNG 算法 port）可认领。
+
+分析窗（ZCode）2.5 写侧地形**让路记**（2026-11-04）：与行 50 预占撞刀且
+已发生同文件物理冲突（SimBackend 同名方法双方并存）——判本窗让路：共享文件
+（sim.rs/events.rs/bridge lib+tests）我侧编辑已全部外科回退，行 50 窗的
+六参 set_terrain_type + set_blight_cell/rect 面保留。**移交件**：本窗已写好的
+`crates/w3bridge/src/overlay.rs`（未跟踪、含 3 件单测：tilepoint 覆盖+area 圆域/
+blight 后操作胜/读回 miss 落底值——桥侧覆盖层设计可直接取用或删）。
+另请行 50 窗留意：native 分发（SetTerrainType/SetBlight/SetTerrainPathable/
+SetWaterBaseColor 四名）与 ConvertPathingType 常量族臂是本窗让路前写的参考
+实现方向，随取随弃。⚠ 勘误随记：f53d3dd 先落「第六十刀」，本窗 a099641
+后到实为 61；d06daf4 与 c45308d 重「五十六」——历史不改，账以此记为准。
 
 状态记号：🔨 在途 ｜ ✅ 已提交（回写后删行）｜ ⏸ 挂起（注明进度与预计恢复）
 

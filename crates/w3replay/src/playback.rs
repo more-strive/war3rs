@@ -118,6 +118,22 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
             x: w3proto::quant::decode_pos(x),
             y: w3proto::quant::decode_pos(y),
         },
+        // 施法：与 w3server::wire 同一归一（目标施法的 x/y 在线上是 0 填充）
+        w3proto::Order::Cast {
+            unit,
+            ability,
+            level,
+            target,
+            x,
+            y,
+        } => w3sim::Order::Cast {
+            unit,
+            ability,
+            level,
+            target: (target != 0).then_some(target),
+            x: w3proto::quant::decode_pos(x),
+            y: w3proto::quant::decode_pos(y),
+        },
     }
 }
 

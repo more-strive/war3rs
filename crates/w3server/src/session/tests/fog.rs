@@ -354,3 +354,53 @@ fn attacking_reveals_invisible_unit_until_recloak() {
         "重隐后应同码拒：{r:?}"
     );
 }
+
+/// 施法共享攻击的目标闸：雾外 / 隐身 / 不存在的 id **同码**拒。
+/// 漏掉这道闸的后果与攻击完全相同——改包客户端拿一串 id 逐个试施法，
+/// "能不能对雾里的它放出技能"就成了一台免费隐身探测器
+#[test]
+fn cast_orders_share_the_attack_target_gate() {
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    let cast_at = |target| SO::Cast {
+        unit: 3,
+        ability: i32::from_le_bytes(*b"AHtb"),
+        level: 1,
+        target: Some(target),
+        x: 0.0,
+        y: 0.0,
+    };
+    // 雾外（东英雄 4 在地图对面）
+    let r = m.submit(0, &[cast_at(4)]);
+    assert!(
+        matches!(r.as_slice(), [Reject::UnseenTarget(4)]),
+        "雾外施法目标应拒，实际 {r:?}"
+    );
+    // 不存在：同一个码
+    let r = m.submit(0, &[cast_at(999)]);
+    assert!(
+        matches!(r.as_slice(), [Reject::UnseenTarget(999)]),
+        "不存在目标应与不可见同码，实际 {r:?}"
+    );
+    // 己方目标恒可见（受理层放行；执行层五闸另算）
+    assert!(
+        m.submit(0, &[cast_at(3)]).is_empty(),
+        "己方目标不该吃目标闸"
+    );
+    // 点施法无目标，不吃目标闸（坐标是公开信息）
+    assert!(m
+        .submit(
+            0,
+            &[SO::Cast {
+                unit: 3,
+                ability: i32::from_le_bytes(*b"AHbz"),
+                level: 1,
+                target: None,
+                x: 1200.0,
+                y: 1024.0,
+            }]
+        )
+        .is_empty());
+}

@@ -33,6 +33,9 @@ pub enum RejectCode {
     /// 目标不可见（隐身/雾外/残影/不存在——**刻意同码不区分**：
     /// 客户端能靠"哪种拒绝"探测出"这个 id 存在但隐身"，本身就是情报）
     UnseenTarget,
+    /// 施法五闸任一不过（施法中断/冷却/法力/目标已死/超距——**同码不分类**，
+    /// 理由同上：分类即让客户端拿到"你现在缺蓝还是目标太远"的免费探针）
+    CastRejected,
 }
 
 impl RejectCode {
@@ -46,6 +49,7 @@ impl RejectCode {
             RejectCode::NoSuchUnit => 6,
             RejectCode::NotInMatch => 7,
             RejectCode::UnseenTarget => 8,
+            RejectCode::CastRejected => 9,
         }
     }
 
@@ -59,6 +63,7 @@ impl RejectCode {
             6 => RejectCode::NoSuchUnit,
             7 => RejectCode::NotInMatch,
             8 => RejectCode::UnseenTarget,
+            9 => RejectCode::CastRejected,
             _ => return None,
         })
     }
@@ -75,6 +80,7 @@ impl RejectCode {
             RejectCode::NoSuchUnit => "no such unit",
             RejectCode::NotInMatch => "not in this match",
             RejectCode::UnseenTarget => "target not visible",
+            RejectCode::CastRejected => "cannot cast",
         }
     }
 }

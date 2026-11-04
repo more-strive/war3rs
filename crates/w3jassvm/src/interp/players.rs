@@ -189,7 +189,7 @@ impl PlayerTable {
     }
 
     /// 槽号（越界/非玩家柄 → None）
-    fn slot_of(&self, p: Handle) -> Option<usize> {
+    pub(crate) fn slot_of(&self, p: Handle) -> Option<usize> {
         (p.0 >= PLAYER_BASE)
             .then(|| (p.0 - PLAYER_BASE) as usize)
             .filter(|&i| i < PLAYERS)

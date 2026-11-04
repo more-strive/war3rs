@@ -232,3 +232,74 @@ fn double_run_is_deterministic() {
     };
     assert_eq!(run(), run());
 }
+
+/// 玩家路径（`Order::Cast` → `apply`）：进状态机、五闸拒绝同码、点施法越界
+/// 与 `order_cast` 直调同一语义——命令流/录像由此与桥路径等义
+#[test]
+fn cast_order_reaches_state_machine_and_rejects_uniformly() {
+    // 目标在射程内 → 受理并进入施法态
+    let (mut w, a, b) = world_pair();
+    w.register_spell_profile(42, 1, profile(0, 20.0, 30, 400.0));
+    w.apply(Order::Cast {
+        unit: a,
+        ability: 42,
+        level: 1,
+        target: Some(b),
+        x: 0.0,
+        y: 0.0,
+    })
+    .expect("射程内目标应受理");
+    assert!(w.entity(a).unwrap().cast.is_some(), "施法态应已建立");
+
+    // 施法中再下令 → 同一个执行期码（施法中/冷却/缺蓝/超距对客户端同形，
+    // 分类即免费侦察：见 ApplyError::CastRejected 注）
+    assert_eq!(
+        w.apply(Order::Cast {
+            unit: a,
+            ability: 42,
+            level: 1,
+            target: Some(b),
+            x: 0.0,
+            y: 0.0,
+        }),
+        Err(crate::ApplyError::CastRejected)
+    );
+
+    // 射程外（画像射程 10）→ 同码
+    let (mut w2, a2, b2) = world_pair();
+    w2.register_spell_profile(42, 1, profile(0, 0.0, 0, 10.0));
+    assert_eq!(
+        w2.apply(Order::Cast {
+            unit: a2,
+            ability: 42,
+            level: 1,
+            target: Some(b2),
+            x: 0.0,
+            y: 0.0,
+        }),
+        Err(crate::ApplyError::CastRejected)
+    );
+
+    // 点施法：界外 = OutOfBounds（与 Move 同规），场内受理
+    assert_eq!(
+        w2.apply(Order::Cast {
+            unit: a2,
+            ability: 42,
+            level: 1,
+            target: None,
+            x: 1.0e6,
+            y: 1.0e6,
+        }),
+        Err(crate::ApplyError::OutOfBounds)
+    );
+    w2.apply(Order::Cast {
+        unit: a2,
+        ability: 42,
+        level: 1,
+        target: None,
+        x: 120.0,
+        y: 120.0,
+    })
+    .expect("场内点施法应受理");
+    assert!(w2.entity(a2).unwrap().cast.is_some());
+}
