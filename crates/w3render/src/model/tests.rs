@@ -46,6 +46,7 @@ fn mdx_with(g: Geoset, filter: FilterMode, two_sided: bool) -> Mdx {
         pivots: Vec::new(),
         nodes: Vec::new(),
         geosets: vec![g],
+        geoset_anims: Vec::new(),
         materials: vec![Material {
             priority_plane: 0,
             flags: if two_sided {
@@ -60,6 +61,8 @@ fn mdx_with(g: Geoset, filter: FilterMode, two_sided: bool) -> Mdx {
                 texture_animation_id: -1,
                 coord_id: 0,
                 alpha: 1.0,
+                texture_track: Default::default(),
+                alpha_track: Default::default(),
             }],
         }],
         trailing: 0,
@@ -136,4 +139,106 @@ fn shading_never_pitches_black() {
     let (img, _) = render_static(&mdx, &[Some(red_texture())], &Options::default());
     let mid = img.pixel(img.width / 2, img.height / 2);
     assert!(mid.r > 100, "背光面也应有可读亮度，实际 {mid:?}");
+}
+
+// ---- R2.5：网格动画（GEOA）与层动画 ----
+
+use w3assets::mdx::track::{Interp, Key, Track};
+use w3assets::mdx::GeosetAnim;
+
+/// 一条线性 alpha 轨
+fn alpha_track(keys: &[(u32, f32)]) -> Track<f32> {
+    Track {
+        interp: Interp::Linear,
+        global_sequence: -1,
+        keys: keys
+            .iter()
+            .map(|&(frame, value)| Key {
+                frame,
+                value,
+                in_tan: 0.0,
+                out_tan: 0.0,
+            })
+            .collect(),
+    }
+}
+
+fn geoset_anim(alpha: f32, color: [f32; 3], track: Track<f32>) -> GeosetAnim {
+    GeosetAnim {
+        alpha,
+        flags: 0,
+        color,
+        geoset_id: 0,
+        alpha_track: track,
+        color_track: Track::default(),
+    }
+}
+
+/// 网格动画把整块隐掉时：不画、不进取景、统计里记为隐去；
+/// 而**轨道范围之外**必须回到静态值（这条守着"Stand 里血渍消失"的坑）
+#[test]
+fn geoset_anim_hides_block_only_inside_its_track_range() {
+    let mut mdx = mdx_with(quad(), FilterMode::None, false);
+    mdx.geoset_anims = vec![geoset_anim(
+        1.0,
+        [1.0, 1.0, 1.0],
+        alpha_track(&[(0, 1.0), (500, 0.0)]),
+    )];
+
+    let at = |f: f32| Options {
+        frame: Some(f),
+        ..Options::default()
+    };
+
+    // 轨内末帧：完全透明 → 整块不画
+    let (img, stats) = render_static(&mdx, &[Some(red_texture())], &at(500.0));
+    assert_eq!(stats.geosets_hidden, 1);
+    assert_eq!(stats.triangles_drawn, 0);
+    assert_eq!(
+        img.pixel(img.width / 2, img.height / 2),
+        at(500.0).background
+    );
+
+    // 轨外：回到静态 alpha=1.0，照常画
+    let (img, stats) = render_static(&mdx, &[Some(red_texture())], &at(5000.0));
+    assert_eq!(stats.geosets_hidden, 0);
+    assert_eq!(stats.triangles_drawn, 2);
+    assert!(img.pixel(img.width / 2, img.height / 2).r > 150);
+
+    // 绑定姿势（无帧号）用静态值
+    let (_, stats) = render_static(&mdx, &[Some(red_texture())], &Options::default());
+    assert_eq!(stats.triangles_drawn, 2);
+}
+
+/// GEOA 的染色是乘法调制：0.5 灰 → 红色分量减半
+#[test]
+fn geoset_anim_tints_color() {
+    let mut mdx = mdx_with(quad(), FilterMode::None, false);
+    mdx.geoset_anims = vec![geoset_anim(1.0, [0.5, 0.5, 0.5], Track::default())];
+    // 关光照，单独量染色系数（否则量到的是光照×染色）
+    let opts = Options {
+        shade: false,
+        ..Options::default()
+    };
+    let (img, _) = render_static(&mdx, &[Some(red_texture())], &opts);
+    let mid = img.pixel(img.width / 2, img.height / 2);
+    assert!(
+        (100..=160).contains(&mid.r),
+        "半灰染色应把红色压到一半，实际 {mid:?}"
+    );
+}
+
+/// 不透明层在层 alpha 变小时必须走混合路径，而不是被 alpha 测试整块丢掉
+#[test]
+fn layer_alpha_fades_instead_of_vanishing() {
+    let mut mdx = mdx_with(quad(), FilterMode::None, false);
+    mdx.materials[0].layers[0].alpha_track = alpha_track(&[(0, 1.0), (1000, 0.0)]);
+    let opts = Options {
+        frame: Some(500.0),
+        ..Options::default()
+    };
+    let (img, _) = render_static(&mdx, &[Some(red_texture())], &opts);
+    let mid = img.pixel(img.width / 2, img.height / 2);
+    assert_ne!(mid, opts.background, "半透明的层不该被 alpha 测试丢掉");
+    assert!(mid.r < 200, "半透明层不该画出满亮红，实际 {mid:?}");
 }

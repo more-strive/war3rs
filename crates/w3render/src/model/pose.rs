@@ -256,6 +256,7 @@ mod tests {
             pivots,
             nodes,
             geosets: Vec::new(),
+            geoset_anims: Vec::new(),
             materials: Vec::new(),
             trailing: 0,
         }

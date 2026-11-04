@@ -131,6 +131,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R0** | `w3assets` crate 骨架：版本识别 + chunk 目录走读 + 统计 | `crates/w3assets/**`、根 `Cargo.toml`(+1)、`w3cli/src/{cli,mdx}.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx scan` 对 testdata 安装目录 **743/743 个模型零失败**（全 v800，6 s）；fuzz 靶两件（变异 150 轮 + 截断 24 段）进 `w3fuzz`。**语料推翻一处假设**：版本号在 `VERS` chunk 载荷里、头只有 4 字节 magic——按"头里带版本"实现时 200 个真模型 198 个失败，正好被这道闸抓住 |
 | **R1** | 静帧几何：geoset（顶点/法线/UV/矩阵组）+ 材质层（贴图路径/blend/双面）+ BLP 采样 → 无头软件光栅出 PNG | `w3assets/mdx/{geoset,material}.rs`、`w3render/src/model/**`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx render` 出 PNG；全量 3 286 个模型解析零失败（GEOS+MTLS 全部吃下）；`w3render` 40 个真模型出图断言（三角形>0、画面非空、包围盒在框内）全绿。**语料又抓出四处格式陷阱**，见下方 R1 实测 |
 | **R2** | 骨骼与序列：节点层级 + `KGTR/KGRT/KGSC` 关键帧 + 序列时间轴（Stand 循环） | `w3assets/src/mdx/node.rs`、`w3render/src/model/pose.rs`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：`w3cli mdx render --sequence <名> --time <0..1>` 出动画帧；全量 **3 286/3 286** 模型含骨骼解析零失败（15 s）；`w3render` 真语料断言「骨骼位移在模型尺度内 + 同帧两次采样逐位相同」。**语料抓出两条致命口径**，见下方 R2 实测 |
+| **R2.5** | 模型内可见性动画：`GEOA`（整块透明度/染色）+ 材质层 `KMTF`/`KMTA` + 节点旗标位序校对 | `w3assets/mdx/{geoset_anim,track}.rs`、`w3assets/mdx/material.rs`、`w3render/src/model/**`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：血渍贴花/死亡换装只在对应序列出现；全量 **3 286/3 286** 仍零失败（带 GEOA 1 425 个、带层动画 643 个）；真语料断言「沿序列扫一遍，可见块数出现过两种取值」 |
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
 | **R4** | 地形 3D + 悬崖 + 装饰物 | `w3render/src/terrain/mesh.rs`、`w3assets` 无改动 | DotA 真图 3D 地形出图、相机可俯仰；悬崖立面不穿插 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon}.rs`、`w3render/src/model/fx.rs` | 攻击命中特效由服务器事件触发（不是客户端自播） |
@@ -182,6 +183,29 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 `Mesh09` 挂在腿骨下、pivot 却在胸高），所以挂点会随腿动——这是模型自带的数据，
 不是解析错；以及**序列区间内没有关键帧时夹到最近帧**（`Bone_Root` 的旋转从
 12500 ms 才开始，Stand 区间内只有这一帧，行为等于"保持"）。
+
+**R2.5 实测结论（2026-11-04）**——模型内的"时间"不止骨骼，还有三处，坑集中在语义：
+
+1. **`GEOA` 的 `size` 含自身、`geosetId` 在 `size` 内**（与 `BONE` 的尾部字段相反）：
+   `[u32 size][f32 alpha][u32 flags][r g b][i32 geosetId][KGAO/KGAC…]`，最短 28 字节。
+   3093 条实测里 `geosetId` 全部落在 `0..geosets.len()`——按"不含自身"解会整体错 4 字节。
+   反查要按 `geosetId`、不能按下标：条目顺序不保证与 GEOS 一致。
+2. **轨道的时间范围外必须回静态值，不能夹端点**。这条是本刀最贵的一课：Knight 的
+   alpha 轨覆盖 `29700..176667ms`（Death/Decay 段），若沿用骨骼的"越界夹端点"，
+   Stand 一帧就会把**整匹马判成不可见**（第一版出图：`网格 0 / 三角形 0`）。
+   两种语义因此并存：`Track::eval`（骨骼用，夹端点）与 `Track::eval_in_range`
+   （GEOA / 层动画用，范围外返回 `None` → 静态值）。
+3. **层轨道的位置不能按固定偏移读**：v800 的层头 28 字节后直接是 `KMTF`/`KMTA`，
+   而 v900+ 在头与轨道之间还夹 emissive/fresnel（实测层 size 从 28 到 140+）。
+   做法是找四字符 tag 再按轨道格式顺序解，找不到就当"这层没有动画"。
+   语料里带层轨道的是 **407 个模型，tag 偏移恒为 28**——但写死 28 会在 v900 上错。
+4. **`GEOA.flags` 不解**：只有 0/1/2/3 四个值，`0x2` 与"颜色字段非白"相关但不充要
+   （461 条非白 / 122 条白）。渲染侧根本不需要它——**白色就是恒等元**，颜色字段
+   恒当乘法调制用，语义自动成立。这是"不解不确定的旗标、找恒成立的等价式"的一例。
+5. **节点 `flags` 的位序被真语料纠正**：`0x2`（不继承旋转）出现 2349 次、`0x4`
+   （不继承缩放）只有个位数——之前写反了。`0x8 = Billboarded` 的铁证是名字：
+   带这一位的节点在特效模型里清一色 `Plane04` / `Box02`。`0x100` 在 77% 的节点上
+   置位、名字上分辨不出共性，语义未知，**原样保留且不参与任何逻辑**。
 
 ## 5. 三处共享缝（改动必须两边一起提）
 

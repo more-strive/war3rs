@@ -98,6 +98,74 @@ fn read_any(arc: &Archive, extra: Option<&Archive>, name: &str) -> Option<Vec<u8
         .or_else(|| arc.read(&name).ok())
 }
 
+/// 网格动画（GEOA）必须在真模型上真的改变"哪几块可见"。
+///
+/// 这条守的是 R2.5 的整个意义：战3 的血渍贴花、死亡换装、法阵淡入，全靠
+/// 一个 geoset 在序列的某一段才出现。若 GEOA 没生效，这些块会常亮——画面
+/// 看着"有东西"，但每一帧都一样，光靠肉眼看 PNG 很难发现。
+///
+/// 判据选"沿序列扫一遍，可见块数至少出现过两种取值"，与具体资产无关。
+#[test]
+fn geoset_animation_visibility_varies_over_time() {
+    let Ok(arc) = Archive::open(Path::new(GAME).join("war3.mpq")) else {
+        eprintln!("跳过：无安装目录语料");
+        return;
+    };
+    let names: Vec<String> = arc
+        .file_names()
+        .into_iter()
+        .filter(|n| {
+            let l = n.to_ascii_lowercase();
+            l.starts_with("units\\") && l.ends_with(".mdx")
+        })
+        .collect();
+    let step = (names.len() / SAMPLE).max(1);
+
+    let mut with_anim = 0usize;
+    let mut varying = 0usize;
+    let opts = Options {
+        width: 64,
+        height: 64,
+        ..Options::default()
+    };
+    for name in names.iter().step_by(step) {
+        let Ok(bytes) = arc.read(name) else { continue };
+        let Ok(mdx) = Mdx::parse(&bytes) else {
+            continue;
+        };
+        if mdx.geoset_anims.is_empty() || mdx.geosets.is_empty() {
+            continue;
+        }
+        with_anim += 1;
+        // 不带贴图渲染：这里只看"哪些块被算进画面"，与颜色无关
+        let textures: Vec<Option<ModelTexture>> = vec![None; mdx.textures.len()];
+        let mut seen = std::collections::BTreeSet::new();
+        for seq in mdx.sequences.iter().take(4) {
+            let span = seq.duration_ms().max(1) as f32;
+            for t in [0.0, 0.5, 0.999] {
+                let frame = seq.start as f32 + span * t;
+                let o = Options {
+                    frame: Some(frame),
+                    ..opts.clone()
+                };
+                let (_, stats) = render_static(&mdx, &textures, &o);
+                seen.insert(stats.geosets_hidden);
+            }
+        }
+        if seen.len() > 1 {
+            varying += 1;
+        }
+    }
+    assert!(with_anim > 0, "样本里一个带网格动画的模型都没有，判据失效");
+    // 阈值取 1/4 而不是全过：多数模型的 GEOA 只做"渐隐渐显"（alpha 0.3→1.0），
+    // 不跨过"整块不画"的门槛，可见**块数**自然不变；只有"死亡换装"那类
+    // 才会改变计数（实测 22 个里 7 个）。若 GEOA 完全没生效，这个数会是 0。
+    assert!(
+        varying * 4 >= with_anim,
+        "带网格动画的 {with_anim} 个模型里只有 {varying} 个的可见块数随时间变——GEOA 大概率没生效"
+    );
+}
+
 /// 骨骼姿势必须留在模型自身的尺度里，且在序列内可复现。
 ///
 /// 这条守的是一个已经踩过的坑：Hermite 的切线若被误当成"每秒导数"再乘上
@@ -142,9 +210,8 @@ fn poses_stay_within_model_scale() {
         if lo[0] > hi[0] {
             continue;
         }
-        let diag = ((hi[0] - lo[0]).powi(2) + (hi[1] - lo[1]).powi(2) + (hi[2] - lo[2]).powi(2))
-            .sqrt()
-            .max(1.0);
+        let (dx, dy, dz) = (hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+        let diag = (dx * dx + dy * dy + dz * dz).sqrt().max(1.0);
         let limit = diag * 4.0 + 200.0;
 
         for seq in mdx.sequences.iter().take(2) {

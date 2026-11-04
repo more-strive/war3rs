@@ -1,9 +1,10 @@
-//! 模型渲染（轨道⑧ R1/R2）：MDX 网格 + 材质层 + 骨骼姿势 → RGBA 位图。
+//! 模型渲染（轨道⑧ R1/R2/R2.5）：MDX 网格 + 材质层 + 骨骼姿势 + 可见性动画 → RGBA 位图。
 //!
 //! 与 `scene`/`raster` 的关系：那两条是**俯视 2D 表现**（底图 + 精灵块），
 //! 这里是**单个模型的正交静帧**（R1 的验收产物：一张 PNG 就能看出几何、UV、
-//! 材质层对不对；R2 起还能看出骨骼姿势对不对）。R3 才把模型塞进 `Scene`
-//! 变成图元，两套路径并行存在，谁也没动谁的像素断言。
+//! 材质层对不对；R2 起还能看出骨骼姿势对不对；R2.5 起还能看出"这一块此刻
+//! 该不该出现"）。R3 才把模型塞进 `Scene` 变成图元，两套路径并行存在，
+//! 谁也没动谁的像素断言。
 //!
 //! 边界（写清楚，免得后刀顺手越界）：
 //! - **动画时间轴由调用方给**：`Options::frame` 是模型时间（毫秒），
@@ -12,7 +13,9 @@
 //! - **不做投影阴影**：战3 的单位圆影是独立贴图，等有地面再说
 //!
 //! 光照是"能用就行"的 Lambert：战3 的真正观感来自每个材质的 ambient/diffuse
-//! 与两层混合，等 R3 拿到材质动画再对齐（`docs/ART3D.md` §2.5 第 2 条）。
+//! 与两层混合。材质动画（`KMTF`/`KMTA`）与网格动画（`GEOA`）已在 R2.5 接上：
+//! 整块的 alpha/染色是乘法调制，不透明层在被淡出时改走混合路径——否则 alpha
+//! 测试会把它当成"边缘"整块丢掉。
 
 mod pose;
 mod tri;
@@ -123,6 +126,8 @@ pub struct Stats {
     pub layers_drawn: usize,
     /// 完全没有贴图的层数（战斗中不该出现，除纯色特效）
     pub layers_without_texture: usize,
+    /// 被网格动画（GEOA）整块隐掉的 geoset 数
+    pub geosets_hidden: usize,
     /// 包围盒投影到屏幕后的像素范围（左上右下）
     pub bounds: Option<(u32, u32, u32, u32)>,
 }
@@ -135,20 +140,48 @@ pub fn render_static(
 ) -> (Raster, Stats) {
     let mut stats = Stats::default();
     let view = View::new(opts.yaw_deg, opts.pitch_deg);
+    let frame = opts.frame;
 
     // 0) 有帧号就先算姿势与蒙皮顶点；没有就是绑定姿势（R1 的路径原样保留）
-    let pose = opts.frame.map(|f| Pose::sample(mdx, f));
+    let pose = frame.map(|f| Pose::sample(mdx, f));
     let skinned: Vec<Option<Skinned>> = mdx
         .geosets
         .iter()
         .map(|g| pose.as_ref().map(|p| skin(g, p)))
         .collect();
 
+    // 0.5) 网格动画（GEOA）：整块的不透明度与染色。
+    //      `None` = 这一块在当前时刻根本不该出现（Knight 的血渍在 Stand 序列里
+    //      就是 alpha 0），既不该画，也不该撑大取景包围盒。
+    let geoset_state: Vec<Option<(f32, [f32; 3])>> = (0..mdx.geosets.len())
+        .map(|gi| {
+            let Some(ga) = mdx.geoset_anim(gi) else {
+                return Some((1.0, [1.0, 1.0, 1.0]));
+            };
+            // 绑定姿势（无帧号）用静态值；有帧号才采样轨道
+            let (alpha, color) = match frame {
+                Some(f) => (ga.alpha_at(f), ga.color_at(f)),
+                None => (ga.alpha, ga.color),
+            };
+            // 排查模式（指名看某块）时不隐藏，否则没法看清"它到底长什么样"
+            if alpha <= 0.002 && opts.only_geoset != Some(gi) {
+                None
+            } else {
+                Some((alpha, color))
+            }
+        })
+        .collect();
+    stats.geosets_hidden = geoset_state.iter().filter(|s| s.is_none()).count();
+
     // 1) 全部顶点投到视空间，同时求投影包围盒（取景用）
     let mut vs: Vec<Vec<[f32; 3]>> = Vec::with_capacity(mdx.geosets.len());
     let mut lo = [f32::INFINITY; 2];
     let mut hi = [f32::NEG_INFINITY; 2];
     for (gi, g) in mdx.geosets.iter().enumerate() {
+        if geoset_state[gi].is_none() {
+            vs.push(Vec::new());
+            continue;
+        }
         let positions = skinned[gi].as_ref().map_or(&g.vertices, |s| &s.positions);
         let mut pts = Vec::with_capacity(g.vertices.len());
         for v in positions {
@@ -181,18 +214,35 @@ pub fn render_static(
             if opts.only_geoset.is_some_and(|only| only != gi) {
                 continue;
             }
+            let Some((ga_alpha, ga_color)) = geoset_state[gi] else {
+                continue;
+            };
             let Some(mat) = mdx.materials.get(g.material_id as usize) else {
                 continue;
             };
             let vertices = &vs[gi];
             for layer in &mat.layers {
-                let blend = blend_of(layer.filter_mode);
+                let mut blend = blend_of(layer.filter_mode);
+                // 层透明度随时间变（KMTA）或整块在淡出（GEOA）时，不透明层
+                // 必须改走混合路径——否则 alpha 测试会把它当成"边缘"整块丢掉
+                let layer_alpha = match frame {
+                    Some(f) => layer.alpha_at(f),
+                    None => layer.alpha,
+                } * ga_alpha;
+                if blend == Blend::Opaque && layer_alpha < 0.999 {
+                    blend = Blend::Alpha;
+                }
                 if !pass.matches(blend) {
                     continue;
                 }
+                // 贴图也会换（KMTF：同一层在序列里换张图）
+                let tex_id = match frame {
+                    Some(f) => layer.texture_at(f),
+                    None => layer.texture_id,
+                };
                 // 没有可解析贴图的层直接跳过。战3 里这类层通常是"队伍辉光"或
                 // 运行时注入的可替换贴图；画成白色会把整个模型糊掉（实测大法师）。
-                let Some(tex) = usize_of(layer.texture_id)
+                let Some(tex) = usize_of(tex_id)
                     .and_then(|i| textures.get(i))
                     .and_then(|t| t.as_ref())
                 else {
@@ -217,7 +267,8 @@ pub fn render_static(
                         [screen[a], screen[b], screen[c]],
                         tex,
                         blend,
-                        layer.alpha,
+                        layer_alpha,
+                        ga_color,
                         two_sided,
                     );
                     stats.triangles_drawn += 1;

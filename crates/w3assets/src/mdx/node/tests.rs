@@ -2,8 +2,6 @@
 
 use super::*;
 
-use super::*;
-
 fn put_u32(v: &mut Vec<u8>, x: u32) {
     v.extend_from_slice(&x.to_le_bytes());
 }

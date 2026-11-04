@@ -9,16 +9,16 @@
 //! size=1516 里恰好是 1420 字节的 KGRT），并用整块「刚好走完」验证过：
 //! Footman 的 25 个骨骼节点逐个解完正好落在 chunk 末尾、差 0 字节。
 //!
-//! 轨道头**固定 16 字节**（`tag` + `count` + `interpolationType` + `globalSeqId`），
-//! 这一点与版本无关（v800 也有 interp 字段）。记录步长取决于 interp：
-//! `count × (4 + 值宽 × (interp > 1 ? 3 : 1))`——线性只有值，Hermite/Bezier
-//! 还带 inTan/outTan。**按 v900 才有 interp 实现会错位 8 字节/轨道**。
+//! 轨道记录格式见 [`super::track`]：头固定 16 字节、v800 就有 `interp`。
 //!
 //! PIVT 与节点数组按**同一顺序**对齐（chunk 出现顺序），蒙皮时的矩阵索引
 //! 就是这里的下标。
 
 use super::fixed_string;
+use super::track::{self, Track};
 use w3formats::{FormatError, Reader, Result};
+
+pub use super::track::{Interp, Key, Lerp};
 
 /// 名字字段宽度
 pub const NAME_LEN: usize = 80;
@@ -26,10 +26,8 @@ pub const NAME_LEN: usize = 80;
 pub const HEAD_LEN: usize = 4 + NAME_LEN + 12;
 /// BONE 尾部的 geosetId / geosetAnimationId
 pub const BONE_TAIL: usize = 8;
-/// 轨道头：tag(4) + count(4) + interp(4) + globalSeqId(4)
-pub const TRACK_HEAD: usize = 16;
-/// 单条轨道的关键帧上限（防损坏文件的天量分配）
-const MAX_KEYS: usize = 1_000_000;
+/// 轨道头长度（转发自 [`super::track`]，老引用点不用改）
+pub const TRACK_HEAD: usize = track::HEAD_LEN;
 
 /// 节点来源块（两者结构相同，只差尾部 8 字节）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,178 +41,6 @@ impl NodeKind {
         match self {
             Self::Bone => BONE_TAIL,
             Self::Helper => 0,
-        }
-    }
-}
-
-/// 关键帧插值方式
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Interp {
-    /// 不插值（阶跃）
-    Dont,
-    Linear,
-    Hermite,
-    Bezier,
-    /// 未知值：按线性处理（比报错更耐脏，且不会错位——步长已算对）
-    Unknown(u32),
-}
-
-impl Interp {
-    fn from_u32(v: u32) -> Self {
-        match v {
-            0 => Self::Dont,
-            1 => Self::Linear,
-            2 => Self::Hermite,
-            3 => Self::Bezier,
-            other => Self::Unknown(other),
-        }
-    }
-
-    /// 记录里是否带 inTan / outTan（Hermite 与 Bezier 都带，步长相同）
-    fn has_tangents(self) -> bool {
-        matches!(self, Self::Hermite | Self::Bezier)
-    }
-}
-
-/// 一个关键帧
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Key<V> {
-    /// 帧时间（毫秒，模型全局时间轴）
-    pub frame: u32,
-    pub value: V,
-    pub in_tan: V,
-    pub out_tan: V,
-}
-
-/// 一条轨道（空轨道表示"该节点没有这段动画"，用默认值）
-#[derive(Debug, Clone, PartialEq)]
-pub struct Track<V> {
-    pub interp: Interp,
-    /// 全局序列下标（-1 = 属于具体序列，由时间轴自然分段）
-    pub global_sequence: i32,
-    pub keys: Vec<Key<V>>,
-}
-
-impl<V> Default for Track<V> {
-    fn default() -> Self {
-        Self {
-            interp: Interp::Dont,
-            global_sequence: -1,
-            keys: Vec::new(),
-        }
-    }
-}
-
-impl<V> Track<V> {
-    pub fn is_empty(&self) -> bool {
-        self.keys.is_empty()
-    }
-}
-
-/// 可插值的值类型（三分量向量与四元数）
-pub trait Lerp: Copy {
-    /// 线性插值
-    fn lerp(a: Self, b: Self, t: f32) -> Self;
-    /// 三次 Hermite：`m0`/`m1` 是切线，`dt` 是相邻帧间隔（毫秒）
-    fn hermite(p0: Self, m0: Self, m1: Self, p1: Self, t: f32, dt: f32) -> Self;
-}
-
-impl Lerp for [f32; 3] {
-    fn lerp(a: Self, b: Self, t: f32) -> Self {
-        [
-            a[0] + (b[0] - a[0]) * t,
-            a[1] + (b[1] - a[1]) * t,
-            a[2] + (b[2] - a[2]) * t,
-        ]
-    }
-
-    fn hermite(p0: Self, m0: Self, m1: Self, p1: Self, t: f32, _dt: f32) -> Self {
-        let h = hermite_weights(t);
-        let mix = |i: usize| h[0] * p0[i] + h[1] * m0[i] + h[2] * p1[i] + h[3] * m1[i];
-        [mix(0), mix(1), mix(2)]
-    }
-}
-
-impl Lerp for [f32; 4] {
-    /// 四元数用归一化线性插值（nlerp）：关键帧间隔本来就小，观感与 slerp
-    /// 无差；而且不必调 `acos`，不碰确定性纪律的禁用函数清单。
-    fn lerp(a: Self, b: Self, t: f32) -> Self {
-        // 取最短弧：点积为负则翻转后半段，否则角色会"绕远路"转
-        let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-        let s = if d < 0.0 { -1.0 } else { 1.0 };
-        normalize4([
-            a[0] + (s * b[0] - a[0]) * t,
-            a[1] + (s * b[1] - a[1]) * t,
-            a[2] + (s * b[2] - a[2]) * t,
-            a[3] + (s * b[3] - a[3]) * t,
-        ])
-    }
-
-    fn hermite(p0: Self, m0: Self, m1: Self, p1: Self, t: f32, _dt: f32) -> Self {
-        let h = hermite_weights(t);
-        let mix = |i: usize| h[0] * p0[i] + h[1] * m0[i] + h[2] * p1[i] + h[3] * m1[i];
-        normalize4([mix(0), mix(1), mix(2), mix(3)])
-    }
-}
-
-/// Hermite 基函数系数：`h00 / h10 / h01 / h11`
-///
-/// **切线不再乘帧间隔**（真语料实证）：战3 的 inTan/outTan 本身就是归一化
-/// 系数，不是"每秒导数"。按后者实现时乘上毫秒间隔（dt≈200）会把位移放大
-/// 两个数量级——大法师的骨骼会飞到 (432, 0, 1306)，而模型应只有几十单位。
-fn hermite_weights(t: f32) -> [f32; 4] {
-    let t2 = t * t;
-    let t3 = t2 * t;
-    [
-        2.0 * t3 - 3.0 * t2 + 1.0,
-        t3 - 2.0 * t2 + t,
-        -2.0 * t3 + 3.0 * t2,
-        t3 - t2,
-    ]
-}
-
-fn normalize4(v: [f32; 4]) -> [f32; 4] {
-    let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]).sqrt();
-    if len <= 1e-8 {
-        return [0.0, 0.0, 0.0, 1.0];
-    }
-    [v[0] / len, v[1] / len, v[2] / len, v[3] / len]
-}
-
-impl<V: Lerp> Track<V> {
-    /// 求 `frame`（毫秒）处的值；空轨道返回 `None`（调用方用默认值）
-    pub fn eval(&self, frame: f32) -> Option<V> {
-        let keys = &self.keys;
-        match keys.len() {
-            0 => None,
-            1 => Some(keys[0].value),
-            n => {
-                // 越界一律夹到端点：序列区间外的采样不该外插
-                if frame <= keys[0].frame as f32 {
-                    return Some(keys[0].value);
-                }
-                if frame >= keys[n - 1].frame as f32 {
-                    return Some(keys[n - 1].value);
-                }
-                let i = keys
-                    .partition_point(|k| (k.frame as f32) <= frame)
-                    .saturating_sub(1);
-                let a = &keys[i];
-                let b = &keys[i + 1];
-                let dt = b.frame as f32 - a.frame as f32;
-                if dt <= 0.0 {
-                    return Some(b.value);
-                }
-                let t = (frame - a.frame as f32) / dt;
-                Some(match self.interp {
-                    // 阶跃：保持前一个关键帧
-                    Interp::Dont => a.value,
-                    Interp::Linear | Interp::Unknown(_) => V::lerp(a.value, b.value, t),
-                    Interp::Hermite | Interp::Bezier => {
-                        V::hermite(a.value, a.out_tan, b.in_tan, b.value, t, dt)
-                    }
-                })
-            }
         }
     }
 }
@@ -245,15 +71,37 @@ impl Node {
 }
 
 /// 节点 flags（只有渲染会用到的几个；其余位原样保留在 `flags` 里）
+///
+/// 位序经真语料校对（2026-11-04，2048 个模型 / 27641 个节点）：
+/// `0x2`（不继承旋转）出现 2349 次，`0x4`（不继承缩放）只有个位数——
+/// 这与"独立朝向的挂点常见、独立缩放的挂点罕见"一致；反过来标会把两者对调。
+///
+/// `0x8` 是 `Billboarded` 的铁证来自名字：带这一位的节点在特效模型里
+/// 清一色是 `Plane04` / `Box02` 这类**面向相机的特效平面**。
+///
+/// `0x100` 在 21426 个节点上置位（占 77%），名字上分辨不出共性，语义未知——
+/// **原样保留，不参与任何逻辑**，也不猜。
 pub mod flags {
     /// 不继承父节点的平移
     pub const DONT_INHERIT_TRANSLATION: u32 = 0x1;
-    /// 不继承父节点的缩放
-    pub const DONT_INHERIT_SCALING: u32 = 0x2;
     /// 不继承父节点的旋转
-    pub const DONT_INHERIT_ROTATION: u32 = 0x4;
-    /// 始终面向相机
+    pub const DONT_INHERIT_ROTATION: u32 = 0x2;
+    /// 不继承父节点的缩放
+    pub const DONT_INHERIT_SCALING: u32 = 0x4;
+    /// 始终面向相机（特效平面）
     pub const BILLBOARDED: u32 = 0x8;
+    /// 面向相机但锁定 X 轴
+    pub const BILLBOARDED_LOCK_X: u32 = 0x10;
+    /// 面向相机但锁定 Y 轴
+    pub const BILLBOARDED_LOCK_Y: u32 = 0x20;
+    /// 面向相机但锁定 Z 轴
+    pub const BILLBOARDED_LOCK_Z: u32 = 0x40;
+    /// 锚定相机（跟随相机移动，不随模型）
+    pub const CAMERA_ANCHORED: u32 = 0x80;
+
+    /// 任一 billboard 位
+    pub const BILLBOARD_MASK: u32 =
+        BILLBOARDED | BILLBOARDED_LOCK_X | BILLBOARDED_LOCK_Y | BILLBOARDED_LOCK_Z;
 }
 
 /// 解一块 `BONE` / `HELP` 载荷
@@ -313,21 +161,15 @@ fn one(body: &[u8], kind: NodeKind) -> Result<Node> {
                 r.remaining()
             )));
         }
-        let tag = r.fourcc()?;
-        let count = r.count("关键帧", MAX_KEYS)?;
-        let interp = Interp::from_u32(r.u32()?);
-        let global_sequence = r.i32()?;
-        match &tag {
-            b"KGTR" => translation = vec3_track(&mut r, count, interp, global_sequence)?,
-            b"KGRT" => rotation = quat_track(&mut r, count, interp, global_sequence)?,
-            b"KGSC" => scaling = vec3_track(&mut r, count, interp, global_sequence)?,
+        let head = track::read_head(&mut r)?;
+        match &head.tag {
+            b"KGTR" => translation = track::vec3(&mut r, &head)?,
+            b"KGRT" => rotation = track::quat(&mut r, &head)?,
+            b"KGSC" => scaling = track::vec3(&mut r, &head)?,
             _ => {
                 // 未知轨道无法算长度（值宽未知），只能报错——但点名是哪个 tag，
                 // 免得以后加块时又变成"静默画歪"
-                return Err(FormatError::Invalid(format!(
-                    "未知轨道 {}（节点 {name}）",
-                    String::from_utf8_lossy(&tag)
-                )));
+                return Err(track::unknown(&head, &format!("节点 {name}")));
             }
         }
     }
@@ -343,68 +185,6 @@ fn one(body: &[u8], kind: NodeKind) -> Result<Node> {
         scaling,
         geoset_id: -1,
         geoset_animation_id: -1,
-    })
-}
-
-fn vec3_track(
-    r: &mut Reader<'_>,
-    count: usize,
-    interp: Interp,
-    global_sequence: i32,
-) -> Result<Track<[f32; 3]>> {
-    let mut keys = Vec::with_capacity(count);
-    for _ in 0..count {
-        let frame = r.u32()?;
-        let value = r.f32x3()?;
-        let (in_tan, out_tan) = if interp.has_tangents() {
-            (r.f32x3()?, r.f32x3()?)
-        } else {
-            ([0.0; 3], [0.0; 3])
-        };
-        keys.push(Key {
-            frame,
-            value,
-            in_tan,
-            out_tan,
-        });
-    }
-    Ok(Track {
-        interp,
-        global_sequence,
-        keys,
-    })
-}
-
-fn quat_track(
-    r: &mut Reader<'_>,
-    count: usize,
-    interp: Interp,
-    global_sequence: i32,
-) -> Result<Track<[f32; 4]>> {
-    let mut keys = Vec::with_capacity(count);
-    for _ in 0..count {
-        let frame = r.u32()?;
-        // 顺序是 (x, y, z, w)：战3 的模型里恒等旋转写成 (0,0,0,1)
-        let value = [r.f32()?, r.f32()?, r.f32()?, r.f32()?];
-        let (in_tan, out_tan) = if interp.has_tangents() {
-            (
-                [r.f32()?, r.f32()?, r.f32()?, r.f32()?],
-                [r.f32()?, r.f32()?, r.f32()?, r.f32()?],
-            )
-        } else {
-            ([0.0; 4], [0.0; 4])
-        };
-        keys.push(Key {
-            frame,
-            value,
-            in_tan,
-            out_tan,
-        });
-    }
-    Ok(Track {
-        interp,
-        global_sequence,
-        keys,
     })
 }
 

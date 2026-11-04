@@ -86,6 +86,7 @@ pub(crate) fn scan(
     let mut failures: Vec<String> = Vec::new();
     let (mut ok, mut with_seqs, mut with_texs, mut with_trailing) =
         (0usize, 0usize, 0usize, 0usize);
+    let (mut with_geoa, mut with_layer_tracks) = (0usize, 0usize);
 
     for name in names.iter().take(total) {
         let Some(data) = read_from_cascade(&arcs, name) else {
@@ -105,6 +106,16 @@ pub(crate) fn scan(
                 if mdx.trailing > 0 {
                     with_trailing += 1;
                 }
+                if !mdx.geoset_anims.is_empty() {
+                    with_geoa += 1;
+                }
+                if mdx.materials.iter().any(|m| {
+                    m.layers
+                        .iter()
+                        .any(|l| !l.alpha_track.is_empty() || !l.texture_track.is_empty())
+                }) {
+                    with_layer_tracks += 1;
+                }
                 for s in &mdx.sequences {
                     *seq_names.entry(s.name.clone()).or_default() += 1;
                 }
@@ -117,6 +128,7 @@ pub(crate) fn scan(
         "  成功 {ok} / 失败 {}；带 SEQS {with_seqs}，带 TEXS {with_texs}，尾部残余非 0 {with_trailing}",
         failures.len()
     );
+    println!("  带 GEOA {with_geoa}，带材质层动画 {with_layer_tracks}");
     let version_line: Vec<String> = versions.iter().map(|(v, n)| format!("{v}×{n}")).collect();
     println!(
         "  版本分布：{}",
@@ -237,7 +249,13 @@ fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {
                     } else {
                         format!(" α{:.2}", l.alpha)
                     };
-                    format!("{tex} {}{alpha}", l.filter_mode.label())
+                    // UV 套号 0 是常态，非 0 时点名（多套 UV 的层要单独取 UV）
+                    let uv = if l.coord_id == 0 {
+                        String::new()
+                    } else {
+                        format!(" uv{}", l.coord_id)
+                    };
+                    format!("{tex} {}{alpha}{uv}", l.filter_mode.label())
                 })
                 .collect();
             println!("    [{i}] 层 {}  {}", m.layers.len(), layers.join(" + "));
@@ -266,6 +284,36 @@ fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {
                 hi[0],
                 hi[1],
                 hi[2]
+            );
+        }
+    }
+
+    if !mdx.geoset_anims.is_empty() {
+        println!("  网格动画：{} 条", mdx.geoset_anims.len());
+        for a in mdx.geoset_anims.iter().take(12) {
+            let span = |t: &w3assets::mdx::Track<f32>| match (t.keys.first(), t.keys.last()) {
+                (Some(f), Some(l)) => format!("{}→{}ms", f.frame, l.frame),
+                _ => "—".to_string(),
+            };
+            let color = if a.color == [1.0, 1.0, 1.0] {
+                String::new()
+            } else {
+                format!(
+                    "  色 ({:.2},{:.2},{:.2})",
+                    a.color[0], a.color[1], a.color[2]
+                )
+            };
+            println!(
+                "    geoset #{}  静态 alpha {:.2}  flags {:#x}  alpha 轨{}{}",
+                a.geoset_id,
+                a.alpha,
+                a.flags,
+                if a.alpha_track.is_empty() {
+                    "—".to_string()
+                } else {
+                    format!(" {} 帧 {}", a.alpha_track.keys.len(), span(&a.alpha_track))
+                },
+                color
             );
         }
     }
@@ -492,6 +540,9 @@ pub(crate) fn render(
     );
     if let Some((x0, y0, x1, y1)) = stats.bounds {
         println!("  屏幕包围盒 ({x0},{y0})..({x1},{y1})");
+    }
+    if stats.geosets_hidden > 0 {
+        println!("  网格动画隐去 {} 块", stats.geosets_hidden);
     }
     if stats.layers_without_texture > 0 {
         println!(

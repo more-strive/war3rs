@@ -9,6 +9,7 @@
 //! 「像不像 War3」有一半在这里：`filter_mode` 决定加色/调制/alpha 混合，
 //! `shading_flags` 里的双面与无深度写入决定盾牌和披风的正反面表现。
 
+use super::track::{self, Track};
 use w3formats::{FormatError, Reader, Result};
 
 /// 单个材质允许的最大层数（防损坏文件循环）
@@ -38,6 +39,25 @@ pub struct Layer {
     /// 使用的 UV 套号
     pub coord_id: u32,
     pub alpha: f32,
+    /// `KMTF`：换贴图轨（值是 TEXS 下标）；空 = 恒用 `texture_id`
+    pub texture_track: Track<u32>,
+    /// `KMTA`：层透明度轨；空 = 恒用 `alpha`
+    pub alpha_track: Track<f32>,
+}
+
+impl Layer {
+    /// `frame` 处生效的 TEXS 下标（轨道只在自身时间范围内生效）
+    pub fn texture_at(&self, frame: f32) -> i32 {
+        match self.texture_track.eval_in_range(frame) {
+            Some(v) => v as i32,
+            None => self.texture_id,
+        }
+    }
+
+    /// `frame` 处生效的层透明度（轨道只在自身时间范围内生效）
+    pub fn alpha_at(&self, frame: f32) -> f32 {
+        self.alpha_track.eval_in_range(frame).unwrap_or(self.alpha)
+    }
 }
 
 /// 混合模式（`filter_mode`）
@@ -168,6 +188,7 @@ fn one(body: &[u8]) -> Result<Material> {
         let texture_animation_id = lr.i32()?;
         let coord_id = lr.u32()?;
         let alpha = lr.f32()?;
+        let (texture_track, alpha_track) = layer_tracks(layer_body);
         layers.push(Layer {
             filter_mode,
             shading_flags,
@@ -175,6 +196,8 @@ fn one(body: &[u8]) -> Result<Material> {
             texture_animation_id,
             coord_id,
             alpha,
+            texture_track,
+            alpha_track,
         });
     }
 
@@ -183,4 +206,45 @@ fn one(body: &[u8]) -> Result<Material> {
         flags,
         layers,
     })
+}
+
+/// 层尾部的可选轨道（`KMTF` 换贴图 / `KMTA` 层透明度）。
+///
+/// **为什么用「找 tag」而不是「按固定偏移读」**：v800 的层头是 28 字节、
+/// 之后直接就是轨道；v900+ 在头与轨道之间还夹了 emissive/fresnel 等字段
+/// （语料里层 size 从 28 到 100+ 都有）。宽度不确定的部分不猜——先找到
+/// 四字符 tag，再从那里按轨道格式顺序解析。找不到就当"这层没有轨道"，
+/// 这在语义上是正确降级（没有轨道 = 用静态值）。
+fn layer_tracks(body: &[u8]) -> (Track<u32>, Track<f32>) {
+    let mut texture = Track::default();
+    let mut alpha = Track::default();
+    let mut at = 0usize;
+    while at + track::HEAD_LEN <= body.len() {
+        let Some(off) = find_track_tag(&body[at..]) else {
+            break;
+        };
+        let start = at + off;
+        let mut r = Reader::new(&body[start..]);
+        let Ok(head) = track::read_head(&mut r) else {
+            break;
+        };
+        match &head.tag {
+            b"KMTF" => match track::u32_track(&mut r, &head) {
+                Ok(t) => texture = t,
+                Err(_) => break,
+            },
+            b"KMTA" => match track::float(&mut r, &head) {
+                Ok(t) => alpha = t,
+                Err(_) => break,
+            },
+            _ => break,
+        }
+        at = start + r.pos();
+    }
+    (texture, alpha)
+}
+
+/// 在字节流里找下一个 `KMTF` / `KMTA`
+fn find_track_tag(h: &[u8]) -> Option<usize> {
+    h.windows(4).position(|w| w == b"KMTF" || w == b"KMTA")
 }

@@ -20,17 +20,21 @@
 
 pub mod chunks;
 pub mod geoset;
+pub mod geoset_anim;
 pub mod material;
 pub mod node;
 pub mod sequences;
 pub mod textures;
+pub mod track;
 
 pub use chunks::{Chunk, Tag};
 pub use geoset::Geoset;
+pub use geoset_anim::GeosetAnim;
 pub use material::{FilterMode, Layer, Material};
-pub use node::{Node, NodeKind, Track};
+pub use node::{Node, NodeKind};
 pub use sequences::Sequence;
 pub use textures::Texture;
+pub use track::Track;
 
 use w3formats::{FormatError, Reader, Result};
 
@@ -60,6 +64,8 @@ pub struct Mdx {
     pub nodes: Vec<Node>,
     /// GEOS：网格（R1：静态出图；矩阵组归 R2 蒙皮）
     pub geosets: Vec<Geoset>,
+    /// GEOA：网格动画（整体透明度 + 染色；R2.5 接上）
+    pub geoset_anims: Vec<GeosetAnim>,
     /// MTLS：材质与材质层
     pub materials: Vec<Material>,
     /// chunk 目录走完后剩下的字节数（正常 0；非 0 只记档）
@@ -82,6 +88,7 @@ impl Mdx {
         let mut nodes: Vec<Node> = Vec::new();
         let mut geos_payload = None;
         let mut mtls_payload = None;
+        let mut geoset_anims = Vec::new();
 
         while r.remaining() >= CHUNK_HEAD_LEN {
             let tag = Tag(r.fourcc()?);
@@ -109,6 +116,8 @@ impl Mdx {
                 // 这两块的解要等 VERS 定稿（版本决定载荷细节），先留指针
                 b"GEOS" => geos_payload = Some(payload),
                 b"MTLS" => mtls_payload = Some(payload),
+                // GEOA 与版本无关（结构在 800/900/1000 里一致），直接解
+                b"GEOA" => geoset_anims = geoset_anim::parse(payload)?,
                 // 其余 chunk 只进目录：R1/R2 按需接管
                 _ => {}
             }
@@ -128,6 +137,7 @@ impl Mdx {
                 Some(p) => geoset::parse(p)?,
                 None => Vec::new(),
             },
+            geoset_anims,
             materials: match mtls_payload {
                 Some(p) => material::parse(p)?,
                 None => Vec::new(),
@@ -139,6 +149,16 @@ impl Mdx {
     /// 按 tag 找第一个 chunk（测试与后续刀按需取载荷）
     pub fn chunk(&self, tag: &[u8; 4]) -> Option<&Chunk> {
         self.chunks.iter().find(|c| &c.tag.0 == tag)
+    }
+
+    /// 某个 geoset 的网格动画。
+    ///
+    /// 按 `geosetId` 反查而不是按下标对齐：GEOA 的条目顺序**不保证**与 GEOS 一致
+    /// （语料里既有对齐的也有乱序的），而 `geosetId` 是显式字段，没有歧义。
+    pub fn geoset_anim(&self, geoset: usize) -> Option<&GeosetAnim> {
+        self.geoset_anims
+            .iter()
+            .find(|a| a.geoset_id == geoset as i32)
     }
 
     /// 按名找动画序列（大小写不敏感，与引擎序列名口径一致）

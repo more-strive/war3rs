@@ -81,13 +81,15 @@ impl Target {
         )
     }
 
-    /// 画一个三角形。`alpha` 是材质层 alpha；`two_sided` 关掉背面剔除
+    /// 画一个三角形。`alpha` 是材质层 alpha；`tint` 是网格级染色（GEOA 颜色，
+    /// 白 = 不改动）；`two_sided` 关掉背面剔除
     pub fn triangle(
         &mut self,
         v: [Vertex; 3],
         tex: &ModelTexture,
         blend: Blend,
         alpha: f32,
+        tint: [f32; 3],
         two_sided: bool,
     ) {
         let area = edge(&v[0], &v[1], &v[2]);
@@ -153,6 +155,9 @@ impl Target {
 
                 let mut src = tex.sample(u, vv);
                 src = src.shaded(shade);
+                if tint != [1.0, 1.0, 1.0] {
+                    src = tinted(src, tint);
+                }
                 let src_a = (src.a as f32 / 255.0) * alpha.clamp(0.0, 1.0);
                 if src_a <= 0.002 {
                     continue;
@@ -198,4 +203,10 @@ fn add(dst: Rgba, src: Rgba) -> Rgba {
 fn mul(dst: Rgba, src: Rgba) -> Rgba {
     let f = |x: u8, y: u8| ((x as u16 * y as u16) / 255) as u8;
     Rgba::rgba(f(dst.r, src.r), f(dst.g, src.g), f(dst.b, src.b), 255)
+}
+
+/// 逐通道染色（GEOA 的颜色是乘法调制，白 = 恒等）
+fn tinted(c: Rgba, t: [f32; 3]) -> Rgba {
+    let ch = |x: u8, k: f32| (x as f32 * k).clamp(0.0, 255.0) as u8;
+    Rgba::rgba(ch(c.r, t[0]), ch(c.g, t[1]), ch(c.b, t[2]), c.a)
 }
