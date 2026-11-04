@@ -45,4 +45,6 @@ pub use client::{wait_snapshot, Client};
 mod server;
 
 #[cfg(feature = "server")]
-pub use server::{run_blocking, Server, SlotLedger, Stats, SLOT_COUNT, SPECTATOR_COUNT};
+pub use server::{
+    run_blocking, run_blocking_with_sim, Server, SlotLedger, Stats, SLOT_COUNT, SPECTATOR_COUNT,
+};

@@ -136,7 +136,25 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             addr,
             replay_dir,
             spectate_delay,
-        } => w3net::run_blocking(&addr, replay_dir, spectate_delay).map_err(Into::into),
+            map,
+            game,
+        } => {
+            // ADR-0010：--map 给出则组装真图脚本对局（构造器在模拟线程内
+            // 执行装载——w3net 不依赖 w3bridge，组装函数在 w3cli::serve）
+            let make: Option<Box<dyn FnOnce() -> w3server::Match + Send>> = map.map(|m| {
+                let game_dir = game.unwrap_or_else(|| {
+                    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("../../testdata/WarcraftIIIFrozenThrone")
+                });
+                Box::new(move || match w3cli::serve::scripted_match(&m, &game_dir) {
+                    Ok(Some(m)) => m,
+                    Ok(None) => panic!("地图不存在：{}", m.display()),
+                    Err(e) => panic!("脚本对局组装失败：{e}"),
+                }) as Box<dyn FnOnce() -> w3server::Match + Send>
+            });
+            w3net::run_blocking_with_sim(&addr, replay_dir, spectate_delay, make)
+                .map_err(Into::into)
+        }
         Command::Client {
             addr,
             name,

@@ -7,6 +7,11 @@ description = "war3rs 命令行工具集"
 [lints]
 workspace = true
 
+[lib]
+# 库面：serve --map 组装函数供 bin 与集成测试双消费（ADR-0010）
+name = "w3cli"
+path = "src/lib.rs"
+
 [features]
 # 默认不编译 bevy：CI 只需要 headless 路径，拉整套渲染器会让流水线多等十几分钟。
 # 看实时画面：cargo run -p w3cli --features window -- watch
@@ -34,3 +39,7 @@ w3jassvm = { path = "../w3jassvm" }
 w3bridge = { path = "../w3bridge" }
 clap = { version = "4", features = ["derive"] }
 png = "0.17"
+
+[dev-dependencies]
+# 集成测试（serve_map e2e）：真 TCP + tokio 测试宏，与 w3net 测试同口径
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros"] }

@@ -61,6 +61,13 @@ pub enum Command {
         /// 观战延迟窗（tick，20Hz）：观察位看到的帧恒滞后实况 N tick（4.2；0 = 直播）
         #[arg(long, default_value_t = 0)]
         spectate_delay: u32,
+        /// 地图路径（ADR-0010）：给出则跑真图脚本世界（serve --map），
+        /// 缺省为合成 3v3
+        #[arg(long)]
+        map: Option<PathBuf>,
+        /// 游戏安装目录（--map 时装载对象数据/前奏用；缺省探测 testdata）
+        #[arg(long)]
+        game: Option<PathBuf>,
     },
     /// 真客户端：连上服务器，用只读视图驱动机器人打一局（组装层 w3game；Bevy 客户端的无头前身）
     Client {

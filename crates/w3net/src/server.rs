@@ -123,6 +123,9 @@ pub struct Server {
     /// [`SlotLedger`] 句柄（`stats()` 同款共享）；容量 = 玩家槽数，
     /// 观察位 id ≥ 容量天然不落台账
     slots: Arc<Mutex<SessionSlots>>,
+    /// 对局构造器（ADR-0010）：在**模拟线程内**调用（返回的 Match 可含
+    /// 非 Send 的脚本泵——不跨线程）。None = 合成 3v3 默认
+    sim_factory: Option<Box<dyn FnOnce() -> Match + Send>>,
 }
 
 impl Server {
@@ -142,6 +145,7 @@ impl Server {
             checkpoint_every: w3server::HASH_CHECKPOINT_EVERY,
             spectator_delay: 0,
             slots: Arc::new(Mutex::new(SessionSlots::new(SLOT_COUNT))),
+            sim_factory: None,
         })
     }
 
@@ -162,6 +166,14 @@ impl Server {
     /// 观战延迟窗（4.2）：观察位看到的帧恒滞后实况 N tick。0 = 直播（默认）
     pub fn with_spectator_delay(mut self, ticks: Tick) -> Self {
         self.spectator_delay = ticks;
+        self
+    }
+
+    /// 注入对局构造器（ADR-0010 A，serve --map 组装用）：在模拟线程内
+    /// 调用——脚本泵（`ScriptedGame`，单线程 VM）可在其中构造，w3net
+    /// 不依赖 w3bridge（组装函数由 w3cli 提供）
+    pub fn with_sim(mut self, make: Box<dyn FnOnce() -> Match + Send>) -> Self {
+        self.sim_factory = Some(make);
         self
     }
 
@@ -193,12 +205,16 @@ impl Server {
         // 漂移（Pump 因此不要求 Send）。连接处理仍在 tokio 线程池。
         // 线程生命周期：ctrl_tx 全部 drop（run 返回 / 调用方 abort）即
         // 循环退出——不 join，避免在 async 上下文里阻塞
+        let mut factory = self.sim_factory;
         std::thread::spawn(move || {
+            // 对局在模拟线程内构造（脚本泵不可跨线程——见 with_sim 注）
+            let m = factory.take().map_or_else(Match::new_5v5, |f| f());
             let rt = tokio::runtime::Builder::new_current_thread()
                 .enable_time()
                 .build()
                 .expect("模拟线程 runtime");
             rt.block_on(sim_loop(
+                m,
                 ctrl_rx,
                 stats,
                 slots,
@@ -241,6 +257,17 @@ pub fn run_blocking(
     replay_dir: Option<PathBuf>,
     spectator_delay: Tick,
 ) -> IoResult<()> {
+    run_blocking_with_sim(addr, replay_dir, spectator_delay, None)
+}
+
+/// 同 [`run_blocking`] + 对局构造器注入（ADR-0010，serve --map：组装层
+/// 的脚本 Match 在模拟线程内构造——构造器闭包捕获装载参数，必须是 Send）
+pub fn run_blocking_with_sim(
+    addr: &str,
+    replay_dir: Option<PathBuf>,
+    spectator_delay: Tick,
+    make: Option<Box<dyn FnOnce() -> Match + Send>>,
+) -> IoResult<()> {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()?;
@@ -251,6 +278,9 @@ pub fn run_blocking(
         }
         if spectator_delay > 0 {
             srv = srv.with_spectator_delay(spectator_delay);
+        }
+        if let Some(make) = make {
+            srv = srv.with_sim(make);
         }
         println!(
             "监听     : {}（{}Hz，{} 槽位 + {} 观察位）",
@@ -293,6 +323,7 @@ struct SimOpts {
 
 /// 模拟任务：固定步长推进 + 会话/命令交接 + 有界下发
 async fn sim_loop(
+    m: Match,
     mut ctrl: mpsc::Receiver<Ctrl>,
     stats: Arc<Stats>,
     slots: Arc<Mutex<SessionSlots>>,
@@ -305,7 +336,7 @@ async fn sim_loop(
         checkpoint_every,
         spectator_delay,
     } = opts;
-    let mut m = Match::new_5v5().with_spectator_delay(spectator_delay);
+    let mut m = m.with_spectator_delay(spectator_delay);
     if replay_dir.is_some() {
         m.set_hash_checkpoints(checkpoint_every);
     }
