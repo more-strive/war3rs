@@ -398,7 +398,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
    **w3jass parse+check（真图 war3map.j 种子）** / w3formats 全部 chunk
    （含 blp/slk/w3o 三补口）；基线与深跑（MULT=20）零 panic——解析器
    no-panic 契约先验成立。
-7. **命令校验模糊测试**：恶意命令流打服务器，断言拒绝且不崩。
+7. **命令校验模糊测试**：恶意命令流打服务器，断言拒绝且不崩。**已落地**（2026-11-04，第一百一十三刀）：w3fuzz `tests/server.rs` 双路径——wire 链（变异 `ClientMsg::Commands` 编码 → decode → `order_from_wire` → `submit_seq` → `tick`，与实况同径）+ `SimOrder` 直构（NaN/Inf/极值坐标、u32::MAX id 等敌意批，打 wire 造不出的模拟 apply 面）；契约 = no-panic 逐迭代 + 活性（敌意批后 tick 仍推进）；MULT=10 深跑绿。顺带记档：`ClientMsg::Commands` encode 侧不设批上限而 decode 拒 >64 的对称缺口（⑥ 候选缝）。
 8. **性能预算**：服务器 tick（12 玩家数百单位 + 全玩家迷雾更新 + 快照编码）< 25ms 单核；下行带宽目标 < ~64kbps/玩家（按可见单位数实测校准）。
 
 ---
