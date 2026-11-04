@@ -92,6 +92,10 @@ DotA 12 人局布局（0..=11 Playing/User、12..=15 Empty/None——RTI 槽检�
 绑定/prio 表 + ConvertStartLocPrio memo（MAP_LOC_PRIO_LOW/HIGH/NOT）+
 读回族，corpus 探针真常量。**2.6 VM 半边至此全量**；剩余 = w3server
 会话推导（M5 组装期）。文件面即刻释放。
+⚠ 提交 2 发生**共享 index 竞态**：多方在途已暂存的 13 文件被裸
+commit 卷入（a28db20^..HEAD amend 正名；sim/server/replay/proto
+测试全绿自洽）。**纪律修正入规**：共享树一律 pathspec 提交
+（git commit <files> -m），禁裸 commit 消费共享暂存区。
 
 第五十六刀 players 域 controller 三件套已提交（ZCode 窗口，2026-11-04）
 ——桩首 GetPlayerController×481 出册：ConvertMapControl（memo 族六常量
