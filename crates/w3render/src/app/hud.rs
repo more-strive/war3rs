@@ -53,6 +53,9 @@ impl LinkNote {
 /// 未注入（如无网络的地图漫游窗）时命令栏不显示链路行。
 pub type LinkProbe = std::sync::Arc<dyn Fn() -> LinkNote + Send + Sync>;
 
+/// 命令栏高度（逻辑像素）——小地图锚在它上方，两处必须同源
+pub(crate) const BAR_HEIGHT: f32 = 88.0;
+
 /// 探针资源（`app::run` 在 `cfg.link` 存在时插入）
 #[derive(Resource)]
 pub(crate) struct LinkProbeRes(pub LinkProbe);
@@ -90,7 +93,7 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                 bottom: Val::Px(0.0),
                 left: Val::Px(0.0),
                 width: Val::Percent(100.0),
-                height: Val::Px(88.0),
+                height: Val::Px(BAR_HEIGHT),
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,

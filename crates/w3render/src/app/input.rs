@@ -7,11 +7,12 @@ use std::sync::mpsc::Sender;
 
 use bevy::prelude::*;
 
-use w3proto::Order;
+use w3proto::{quant, Order};
 
 use crate::input;
 use crate::scene::{MarkerKind, Renderer, Scene};
 
+use super::minimap;
 use super::Viewer;
 
 /// 把物理像素尺寸换成渲染层视口（窗口缩放后必须同步，否则点击位置会偏移）
@@ -208,9 +209,37 @@ pub(super) fn handle_input(
     let Some(sc) = scene.as_ref() else { return };
     let cursor = windows.single().ok().and_then(cursor_screen);
 
+    // —— 小地图点击路由（先于世界判定）：面板内左键 = 跳镜头、右键 =
+    // 对该点发移动令（RTS 惯例）；两键都吞——面板上的点绝不能经
+    // screen_to_world 落到世界去（那会点到地图角落）——
+    let mut on_minimap = false;
+    if let Some(p) = cursor {
+        let scale = windows.single().map(|w| w.scale_factor()).unwrap_or(1.0);
+        let rect = minimap::panel_rect_physical(vp, scale);
+        if minimap::hit(rect, p) {
+            on_minimap = true;
+            let world = minimap::panel_to_world(&bounds, minimap::panel_point(rect, p, scale));
+            if mouse.just_pressed(MouseButton::Left) {
+                // 手动跳镜头 = 解除跟随（与 WASD 平移同语义）
+                renderer.follow_hero = false;
+                renderer.camera.center = world;
+                renderer.camera.clamp_to(vp, &bounds);
+            } else if mouse.just_pressed(MouseButton::Right) {
+                if let Some(h) = renderer.hero {
+                    let order = Order::Move {
+                        unit: h,
+                        x: quant::encode_pos(world[0]),
+                        y: quant::encode_pos(world[1]),
+                    };
+                    submit(renderer, sc, orders, note, orders_sent, order);
+                }
+            }
+        }
+    }
+
     // 左键：布防中 = 攻击移动落点令（不改选中——姿态令不挑目标）；
     // 否则选中/取消。选中不限于自己的单位（看敌情是基本操作）
-    if mouse.just_pressed(MouseButton::Left) {
+    if !on_minimap && mouse.just_pressed(MouseButton::Left) {
         if let Some(p) = cursor {
             if *attack_move_armed {
                 if let Some(order) = input::attack_move_command(sc, p, renderer.hero) {
@@ -226,7 +255,7 @@ pub(super) fn handle_input(
     // 右键：对敌攻击，对地移动；布防中则右键视为取消布防（发常规令）。
     // 落点标记在本地立刻画出来——命令要下一个 tick 才生效，这段时间
     // 没有任何反馈会让人以为没点上
-    if mouse.just_pressed(MouseButton::Right) {
+    if !on_minimap && mouse.just_pressed(MouseButton::Right) {
         *attack_move_armed = false;
         if let Some(p) = cursor {
             if let Some(order) = input::command(sc, p, renderer.hero) {

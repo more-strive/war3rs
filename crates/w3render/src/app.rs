@@ -12,6 +12,7 @@
 //! - 本文件：组装（`run`/`setup`/`auto_shot`）与共享状态（`Viewer`/标记组件）
 //! - [`sync`]：收帧推进 + 实体/HUD/相机逐帧同步 + 诊断
 //! - [`hud`]：底部命令栏（技能/物品占位格 + 自家英雄信息 + 链路状态行）
+//! - [`minimap`]：左下角小地图（地形缩略 + 实体点 + 相机视野框 + 点击路由换算）
 //! - [`input`]：键鼠输入与命令上行（真人右键与 `--demo` 同一条发送路径）
 //! - [`tex`]：RGBA→Bevy 的贴图/颜色桥与共用资源
 //!
@@ -34,12 +35,14 @@ use crate::terrain::TerrainImage;
 
 mod hud;
 mod input;
+mod minimap;
 mod sync;
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
 use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 use input::{demo_driver, handle_input};
+use minimap::{refresh_minimap, spawn_minimap};
 use sync::{pump_frames, sync_camera, sync_units, trace, update_hud};
 use tex::{circle_image, image_from_rgba, image_from_texture, ArtTex, CircleTex};
 
@@ -190,6 +193,7 @@ pub fn run(
             sync_units,
             update_hud,
             refresh_bar,
+            refresh_minimap,
             sync_camera,
             trace,
             demo_driver,
@@ -280,6 +284,8 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     spawn_command_bar(&mut commands);
     let t = &viewer.renderer.terrain;
     let handle = images.add(image_from_rgba(t));
+    // 小地图（3.14 余量）：同一张烘焙图再挂一份小尺寸
+    spawn_minimap(&mut commands, handle.clone());
     let center = t.bounds.center();
     commands.spawn((
         TerrainSprite,
