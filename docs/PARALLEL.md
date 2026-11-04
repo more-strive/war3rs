@@ -73,7 +73,19 @@ GetFilterItem/GetEnumItem 同栈共槽——与 GetEnumUnit|GetFilterUnit 同规
 真值挂幻象位落地——w3sim invisible 同族）。文件面即刻释放；w3jassvm
 interp 壳/sched 缝释放。
 | 分析窗（ZCode） | ⑦ 3.3 施法管线 v1（M5 关键路径，刀号提交前核）：w3sim 施法状态机（cast point/法力闸/技能冷却/五相位事件）+ 桥宿主驱动 + 事件回灌 VM + 法力世界侧记账同步；AbilityData（第四十五刀）消费侧 | 🔨 在途 | `crates/w3sim/src/`、`w3bridge/src/`、`w3jassvm/src/interp/sim.rs`（不动 interp.rs 壳）、docs 双板 | 11-04 |
-| 七号窗口 | ⑥ 4.4 desync 工具 v1（M6 提前件，纯文件分析零 sim 依赖，刀号提交前核）：w3replay `desync` 域——双 W3RP 录像可比性预检（setup/起始哈希/槽位）+ 命令流逐条对拍（首个差异命令）+ 检查点哈希对拍（首个分叉 tick，命令差异通常先行）+ 前缀一致截断形；`w3cli desync <a> <b>` 薄前转。与 3.3 零交集（w3replay/w3cli 面均空） | 🔨 在途 | `w3replay/src/desync*`、`w3cli/src/{cli,main,desync}.rs`、docs 双板 | 2026-11-04 |
+| 本窗口 | ① 2.6 玩家槽位真值·VM 半边（刀号提交前核）：GetPlayerId 真实现（桩册对照锚 ×2818 出桩）+ slot_state 宿主注入面（players.rs:39 记档缺口，set_player_slot_state 对齐 set_local_player 先例/ADR-0009 初始化参数纪律）；GetPlayerSlotState 已真实现直读。桥腿（ScriptedGame 泵喂）与 server 会话腿记档留给下一个占桥者（45/51 先例） | 🔨 在途 | `w3jassvm/src/interp/players.rs`+tests、`interp.rs` 仅一处宿主 API（⚠ 3.3 行声明不动壳——错峰，改前 diff 已核）、`w3cli/tests/coverage.rs` 断言翻转、docs 双板 | 2026-11-04 |
+
+第五十五刀 ⑥ 4.4 desync 工具 v1 已提交（七号窗口，ab008cd，2026-11-04）——
+`w3replay::desync` 域 + `w3cli desync <a> <b>`。与单录像回放互补：录像 vs
+录像（两服/两版本/干预前后）。可比性预检（帧率/初始化/起始哈希/槽位）→
+命令流逐条对拍（首个差异命令，含一侧缺命令形）→ 检查点对拍（End 终局
+计入）→ 前缀一致截断形。**判读口径**：命令差异先行 = 查输入侧；命令一致
+而哈希分叉 = 模拟非确定性/版本漂移铁证（查 §5.5）。一致 = 零退出可当门禁。
+五路测试 + 真二进制烟测（sim 双跑 255 命令逐记录一致——确定性自证副产品）。
+顺带修 44 刀 CAP=0 后 gate 测试 absurd_extreme 潜伏 lint（<= → ==）。
+⚠ 期间两次被 3.3 在途 w3sim/w3bridge 半成品阻断编译——等其自洽后过门禁
+（铁律 6 停手不覆盖）。w3replay/desync + w3cli 文件面即刻释放。
+
 第五十三刀 ⑤ ARCHITECTURE 同步已提交（七号窗口，2026-11-04）——
 41/45/51 三刀公共面的架构文档回写（四处）：crate 表 w3objdata 行（三目录
 unit/ability/item catalog）与 w3replay 行（w3g 种子/时间线/动作表）、
