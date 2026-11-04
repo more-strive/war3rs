@@ -24,6 +24,7 @@ mod objdata;
 mod png;
 mod render;
 mod sim;
+mod terrain3d;
 #[cfg(feature = "window")]
 mod view;
 
@@ -56,6 +57,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             MapCmd::Minimap { archive } => map::minimap(&archive),
             MapCmd::Render { archive, out, size } => map_render::run(&archive, out, size),
             MapCmd::ObjData { archive, file, top } => map::objdata(&archive, &file, top),
+            MapCmd::Render3d {
+                archive,
+                out,
+                size,
+                yaw,
+                pitch,
+                scale,
+                game,
+            } => terrain3d::run(&archive, out, size, yaw, pitch, scale, game.as_deref()),
         },
         Command::Sim {
             max_ticks,

@@ -222,6 +222,34 @@ impl TileArt {
         }
     }
 
+    /// 3D 地面用：整页尺寸与像素（一页只上传一次纹理，UV 落在变体块内）。
+    ///
+    /// 与 [`Self::mini_atlas`] 的区别：那条把变体块预缩成地块尺寸给俯视烘焙查表；
+    /// 这条保留**原始 64×64 块**给三角形光栅器做双线性采样——3D 视角下地块
+    /// 会占几十到几千像素，预缩放会把纹理糊死。
+    pub(crate) fn page_rgba(&self, tile_index: u8) -> Option<(u32, u32, &[u8])> {
+        let p = self.pages.get(tile_index as usize)?.as_ref()?;
+        Some((p.w, p.h, &p.rgba))
+    }
+
+    /// 3D 地面用：变体块在本页内的 UV 范围 `(左上, 右下)`，**v=0 在页顶（北）**。
+    ///
+    /// 两条内缩半像素：双线性采样按 repeat 环绕整页，落在块边界上的像素会
+    /// 把邻块的像素混进来，接缝处出现一条错色线。收半个像素就够。
+    pub(crate) fn block_uv(&self, tile_index: u8, variation: u8) -> Option<([f32; 2], [f32; 2])> {
+        let p = self.pages.get(tile_index as usize)?.as_ref()?;
+        let (bx, by) = p.block_origin(variation);
+        let (w, h) = (p.w as f32, p.h as f32);
+        let (eu, ev) = (0.5 / w, 0.5 / h);
+        Some((
+            [bx as f32 / w + eu, by as f32 / h + ev],
+            [
+                (bx + BLOCK_PX) as f32 / w - eu,
+                (by + BLOCK_PX) as f32 / h - ev,
+            ],
+        ))
+    }
+
     /// 预缩放进烘焙查表：`(地表索引, 变体) → ppt×ppt RGBA`，无图槽位为 None。
     /// 与烘焙的 px_per_tile 绑定，所以作为 `bake_with_art` 的第一步而不是加载期做
     pub(crate) fn mini_atlas(&self, ppt: u32) -> Vec<Option<Vec<u8>>> {

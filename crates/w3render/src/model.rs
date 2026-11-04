@@ -29,7 +29,7 @@ use w3assets::mdx::{FilterMode, Geoset, Mdx};
 use crate::{Raster, Rgba};
 
 pub use pose::{skin, Camera, Mat4, Pose, Skinned};
-pub use tri::{Blend, Target};
+pub use tri::{Blend, Target, Vertex};
 
 /// 一张已解码的贴图（RGBA8，行主序）
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -379,11 +379,15 @@ fn screen_vertices(
     out
 }
 
-/// 观察矩阵：绕 Z 转方位角、向上抬起俯视角
-struct View {
-    right: [f32; 3],
-    up: [f32; 3],
-    fwd: [f32; 3],
+/// 观察矩阵：绕 Z 转方位角、向上抬起俯视角。
+///
+/// `pub(crate)` 是给 [`crate::terrain3d`] 用的：地形与模型必须**同一个视图**，
+/// 否则两套投影各转各的，把单位放进场景时会对不上。对外仍然不暴露——
+/// 渲染层的相机语义只有 [`crate::camera::Camera`]（2D 正交）这一套。
+pub(crate) struct View {
+    pub(crate) right: [f32; 3],
+    pub(crate) up: [f32; 3],
+    pub(crate) fwd: [f32; 3],
 }
 
 impl View {
@@ -393,7 +397,7 @@ impl View {
     /// 只要信息分发受控），相机方向差一个 ulp 只会让 PNG 差一个像素，
     /// 不会让录像分叉。真正需要确定性的是 `w3sim`，那边的禁令一条没动。
     #[allow(clippy::disallowed_methods)]
-    fn new(yaw_deg: f32, pitch_deg: f32) -> Self {
+    pub(crate) fn new(yaw_deg: f32, pitch_deg: f32) -> Self {
         let yaw = yaw_deg.to_radians();
         let pitch = pitch_deg.to_radians();
         // fwd: 从眼睛指向模型
@@ -408,7 +412,7 @@ impl View {
     }
 
     /// 返回 (sx, sy, depth)：sx/sy 是未缩放的视空间坐标
-    fn project(&self, p: [f32; 3]) -> [f32; 3] {
+    pub(crate) fn project(&self, p: [f32; 3]) -> [f32; 3] {
         [dot(p, self.right), dot(p, self.up), dot(p, self.fwd)]
     }
 }

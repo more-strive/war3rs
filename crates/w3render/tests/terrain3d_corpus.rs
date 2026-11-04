@@ -1,0 +1,185 @@
+//! 真语料：DotA 6.83d 的地形 3D 与俯视烘焙必须"是同一张地图"。
+//!
+//! 单测（`src/terrain3d/tests.rs`）钉住的是局部规则（UV 方向、水面高度、
+//! 荒芜判定）。这里钉的是**整图级别的一致性**：同一张 w3e，两条渲染路径
+//! 画出来的水系覆盖率必须对得上——对不上就说明地块分类、水面高度或取景
+//! 有一处跑偏了，而这三种错在小图上都"看着挺像"。
+
+use std::path::Path;
+
+use w3mpq::{Archive, VirtualFileSystem as _};
+use w3render::terrain3d::{render, Options};
+
+const MAP: &str = "../../testdata/DotA v6.83d.w3x";
+const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
+/// 出图边长（可被 128 整除，方便和俯视烘焙逐格对齐）
+const SIZE: u32 = 384;
+
+fn open_map() -> Option<(w3map::Map, Archive)> {
+    let arc = Archive::open(Path::new(MAP)).ok()?;
+    let (map, _) = w3map::Map::load(&arc).ok()?;
+    Some((map, arc))
+}
+
+fn top_down() -> Options {
+    Options {
+        width: SIZE,
+        height: SIZE,
+        // yaw 90 = 东朝右；pitch 89 ≈ 正俯视（90 会让方向轴的叉积退化）
+        yaw_deg: 90.0,
+        pitch_deg: 89.0,
+        ..Default::default()
+    }
+}
+
+/// (地形填充率, 水系占比)
+fn coverage(img: &w3render::Raster, bg: w3render::Rgba) -> (f32, f32) {
+    let (mut filled, mut water) = (0usize, 0usize);
+    for y in 0..img.height {
+        for x in 0..img.width {
+            let p = img.pixel(x, y);
+            if p != bg {
+                filled += 1;
+            }
+            // 水面压在深色河床上，绝对蓝量会掉，只比通道差
+            if p.b as i32 > p.r as i32 + 18 && p.b as i32 > p.g as i32 + 6 {
+                water += 1;
+            }
+        }
+    }
+    let n = (img.width * img.height) as f32;
+    (filled as f32 / n, water as f32 / n)
+}
+
+#[test]
+fn dota_geometry_and_water_line_up_with_the_topdown_bake() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let t = &map.terrain;
+    let (opts, tiles) = (top_down(), t.tile_width() * t.tile_height());
+
+    let (img, stats) = render(t, None, &opts);
+
+    // 1) 每个地块两个三角形，一个不多一个不少
+    assert_eq!(stats.ground_triangles, tiles * 2);
+    assert_eq!(stats.tiles(), tiles);
+    assert_eq!(stats.fallback_tiles, tiles);
+
+    // 2) 水面覆盖的地块数 = 至少一个角是水的地块数（内部一致性）
+    let mut wet_tiles = 0usize;
+    for r in 0..t.tile_height() {
+        for c in 0..t.tile_width() {
+            let wet = [
+                t.cell(c, r),
+                t.cell(c + 1, r),
+                t.cell(c, r + 1),
+                t.cell(c + 1, r + 1),
+            ]
+            .iter()
+            .any(|p| p.is_water());
+            wet_tiles += usize::from(wet);
+        }
+    }
+    assert_eq!(stats.water_tiles, wet_tiles);
+    assert_eq!(stats.water_triangles, wet_tiles * 2);
+    assert!(wet_tiles > 0, "DotA 有河，水格不该是 0");
+
+    // 3) 整图取景后画布被地形填满（正方形地图在正俯视下约 88%）
+    let (filled, water) = coverage(&img, opts.background);
+    assert!(filled > 0.80, "地形只填了 {:.0}% 的画布", filled * 100.0);
+
+    // 4) 与俯视烘焙比水系覆盖率：两条路径算的是同一张 w3e
+    let bake = w3render::bake(
+        t,
+        w3render::BakeOptions {
+            px_per_tile: SIZE / t.tile_width() as u32,
+            shading: true,
+        },
+    );
+    let baked = w3render::Raster {
+        width: bake.width,
+        height: bake.height,
+        rgba: bake.rgba,
+    };
+    let (_, baked_water) = coverage(&baked, w3render::Rgba::TRANSPARENT);
+    let diff = (water - baked_water).abs();
+    assert!(
+        baked_water > 0.02 && baked_water < 0.15,
+        "俯视烘焙的水系占比 {:.1}% 超出预期，判据失效",
+        baked_water * 100.0
+    );
+    assert!(
+        water > 0.02 && water < 0.15,
+        "3D 水系占比 {:.1}% 超出预期",
+        water * 100.0
+    );
+    assert!(
+        diff < 0.04,
+        "3D 与俯视的水系覆盖率差 {:.1} 个百分点（{:.1}% vs {:.1}%）：水面高度或地块分类跑偏",
+        diff * 100.0,
+        water * 100.0,
+        baked_water * 100.0
+    );
+}
+
+/// 有安装目录时：9 类地表全部铺上真贴图，一个回退都不该有
+#[test]
+fn dota_ground_uses_real_tileset_textures() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let dir = Path::new(GAME);
+    if !dir.join("War3.mpq").exists() {
+        eprintln!("跳过：无安装目录");
+        return;
+    }
+    let mut arcs = Vec::new();
+    for f in ["War3.mpq", "War3x.mpq", "War3xLocal.mpq"] {
+        if let Ok(a) = Archive::open(dir.join(f)) {
+            arcs.push(a);
+        }
+    }
+    let t = &map.terrain;
+    let art = w3render::TileArt::load(&t.ground_tilesets, |path| {
+        arcs.iter().rev().find_map(|x| x.read_file(path).ok())
+    });
+    let tiles = t.tile_width() * t.tile_height();
+
+    let opts = top_down();
+    let (img, stats) = render(t, Some(&art), &opts);
+    assert_eq!(stats.textured_tiles, tiles, "有安装目录时不该有回退地块");
+    assert_eq!(stats.fallback_tiles, 0);
+
+    let (filled, water) = coverage(&img, opts.background);
+    assert!(filled > 0.80);
+    assert!(water > 0.02, "水面消失了：{:.2}%", water * 100.0);
+}
+
+/// 斜视是另一条投影路径：地形仍在画面里，水仍在
+#[test]
+fn oblique_view_keeps_the_map_in_frame() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let opts = Options {
+        width: SIZE,
+        height: SIZE,
+        yaw_deg: 35.0,
+        pitch_deg: 52.0,
+        ..Default::default()
+    };
+    let (img, stats) = render(&map.terrain, None, &opts);
+    let (filled, water) = coverage(&img, opts.background);
+    // 斜投影下包围盒变成六边形/斜方形，填充率必然小于正俯视
+    assert!(
+        (0.20..0.70).contains(&filled),
+        "斜视填充率 {:.1}% 不像整图",
+        filled * 100.0
+    );
+    assert!(water > 0.01, "斜视里水面没了：{:.2}%", water * 100.0);
+    assert!(stats.ground_triangles > 0);
+}

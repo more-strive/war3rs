@@ -32,6 +32,7 @@ pub mod model;
 pub mod raster;
 pub mod scene;
 pub mod terrain;
+pub mod terrain3d;
 pub mod terrain_art;
 
 #[cfg(feature = "window")]
@@ -44,4 +45,5 @@ pub use color::Rgba;
 pub use raster::Raster;
 pub use scene::{FloatText, Marker, MarkerKind, Renderer, Scene, Sprite};
 pub use terrain::{bake, bake_with_art, BakeOptions, TerrainImage};
+pub use terrain3d::render as render_terrain3d;
 pub use terrain_art::{MissReason, TileArt};

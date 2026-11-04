@@ -547,7 +547,10 @@ pub(crate) fn render(
         println!("  网格动画隐去 {} 块", stats.geosets_hidden);
     }
     if stats.billboarded_nodes > 0 {
-        println!("  billboard 节点 {} 个（面片已转向镜头）", stats.billboarded_nodes);
+        println!(
+            "  billboard 节点 {} 个（面片已转向镜头）",
+            stats.billboarded_nodes
+        );
     }
     if stats.layers_without_texture > 0 {
         println!(

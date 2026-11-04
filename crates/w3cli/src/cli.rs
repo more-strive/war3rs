@@ -384,6 +384,27 @@ pub enum MapCmd {
         #[arg(short, long, default_value_t = 512)]
         size: u32,
     },
+    /// 地形 3D 斜视出图（w3e 高度场 + 真贴图 + 水面）
+    Render3d {
+        archive: PathBuf,
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// 输出边长（像素）
+        #[arg(short, long, default_value_t = 1024)]
+        size: u32,
+        /// 观察方位角（度）
+        #[arg(long, default_value_t = 35.0)]
+        yaw: f32,
+        /// 俯视角（度，90 = 正俯视，0 = 平视）
+        #[arg(long, default_value_t = 52.0)]
+        pitch: f32,
+        /// 每世界单位像素数；不给则按整图自动取景
+        #[arg(long, default_value_t = 0.0)]
+        scale: f32,
+        /// 游戏安装目录：给出则铺真地形贴图（Terrain.slk + 地形 BLP）
+        #[arg(long)]
+        game: Option<PathBuf>,
+    },
     /// 对象修改表（w3a/w3b/w3d/w3u/w3t…）：自定义对象/字段统计
     ObjData {
         archive: PathBuf,
