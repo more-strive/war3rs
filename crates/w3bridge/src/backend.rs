@@ -36,7 +36,7 @@ pub(crate) struct SpawnInfo {
 /// （ADR-0010 D：ScriptedGame 持同一 `Rc<RefCell<World>>` 以供投影读面）——
 /// 借用合同：**仅在两拍之间借用，泵内不重入**（ADR-0004 take/put 同族）
 pub(crate) struct WorldBackend {
-    pub(crate) world: std::rc::Rc<std::cell::RefCell<World>>,
+    pub(crate) world: std::sync::Arc<std::sync::Mutex<World>>,
     /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
     pub(crate) terrain: Option<Terrain>,
     /// 写侧地形态台账（2.5）：格(col,row) → (地面地块槽, 变体)；荒芜格 →
@@ -52,6 +52,9 @@ pub(crate) struct WorldBackend {
     pub(crate) pathable_edits: std::collections::HashMap<(i32, i32), bool>,
     /// 英雄 AI 开关（DoD 终局链 v1）
     pub(crate) hero_ai: bool,
+    /// 英雄册（进场链）：槽位 → 世界英雄 id（select 时登记；AI 消费——
+    /// 选择圈单位可能因隐藏块 is_hero=false，册是唯一可靠源）
+    pub(crate) hero_of: std::collections::HashMap<u8, u32>,
     pub(crate) units: UnitCatalog,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     pub(crate) spawns: std::collections::HashMap<u32, (f32, f32)>,
@@ -68,6 +71,9 @@ pub(crate) struct WorldBackend {
     /// 三围加成键（3.5 换算）：MiscData 五键经 apply_misc 注入；默认 =
     /// 原版缺省假设档（见 [`w3jassvm::AttributeBonusesWire::default`]）
     pub(crate) attr_bonuses: w3jassvm::AttributeBonusesWire,
+    /// 上一拍世界事件（ADR-0010 A）：脚本泵→Match 投影的供给面——
+    /// advance/advance_with_deaths 每拍覆盖，take_step_events 取走
+    pub(crate) step_events: Vec<w3sim::SimEvent>,
 }
 
 impl SimBackend for WorldBackend {
@@ -164,7 +170,7 @@ impl SimBackend for WorldBackend {
     }
 
     fn advance(&mut self) {
-        // 借用分离：先取事件再计数（RefMut 临时不得与 self.combat_events 同语句交错）
+        // 借用分离：先取事件再计数（守卫临时不得与 self.combat_events 同语句交错）
         let events = self.world_mut().step();
         self.combat_events += events
             .iter()
@@ -175,6 +181,7 @@ impl SimBackend for WorldBackend {
                 )
             })
             .count() as u64;
+        self.step_events = events;
     }
 
     /// 世界推进一步并回报死亡（3.5 死亡同步链供给面）：计数口径与
@@ -183,6 +190,7 @@ impl SimBackend for WorldBackend {
     /// 顺序 = 世界事件序（combat 逐结算序，确定）
     fn advance_with_deaths(&mut self) -> Vec<WorldDeath> {
         let events = self.world_mut().step();
+        self.step_events = events.clone();
         let mut deaths = Vec::new();
         for e in &events {
             match e {
@@ -340,6 +348,11 @@ impl SimBackend for WorldBackend {
         self.hero_ai = on;
     }
 
+    fn player_selected(&mut self, player: u8, unit: u32) {
+        // 英雄册登记：同槽重复 select 后写胜（repick 语义同样成立）
+        self.hero_of.insert(player, unit);
+    }
+
     fn hero_ai_step(&mut self) {
         if !self.hero_ai {
             return;
@@ -357,8 +370,22 @@ impl SimBackend for WorldBackend {
             .filter(|e| e.is_alive() && e.kind == w3sim::Kind::Ancient)
             .map(|e| (e.team, e.x, e.y))
             .collect();
+        // 英雄册优先（进场链）：select 登记的英雄；无册时回退 info.is_hero
+        // （3.5 XP 分摊线的前置——合成局/无 select 泵仍可跑 AI）
         let mut pick: [Option<u32>; 2] = [None, None];
+        for slot in 0..=11u8 {
+            if let Some(&id) = self.hero_of.get(&slot) {
+                if let Some(e) = w.entity(id).filter(|e| e.is_alive()) {
+                    if (e.team as usize) < 2 && pick[e.team as usize].is_none() {
+                        pick[e.team as usize] = Some(id);
+                    }
+                }
+            }
+        }
         for e in &w.entities {
+            if pick[0].is_some() && pick[1].is_some() {
+                break;
+            }
             if !e.is_alive() {
                 continue;
             }
@@ -552,18 +579,46 @@ impl SimBackend for WorldBackend {
     fn set_attribute_bonuses(&mut self, bonuses: w3jassvm::AttributeBonusesWire) {
         self.attr_bonuses = bonuses;
     }
+
+    fn take_step_events(&mut self) -> Vec<w3jassvm::StepEventWire> {
+        std::mem::take(&mut self.step_events)
+            .into_iter()
+            .map(|e| match e {
+                w3sim::SimEvent::Damage {
+                    source,
+                    target,
+                    amount,
+                } => w3jassvm::StepEventWire {
+                    kind: 0,
+                    source,
+                    target,
+                    amount,
+                    x: 0.0,
+                    y: 0.0,
+                },
+                w3sim::SimEvent::Died { unit, killer, x, y } => w3jassvm::StepEventWire {
+                    kind: 1,
+                    source: unit,
+                    target: killer.unwrap_or(0),
+                    amount: 0,
+                    x,
+                    y,
+                },
+            })
+            .collect()
+    }
 }
 
 impl WorldBackend {
     /// 世界只读借用（读面合同：仅在两拍之间借用，泵内不重入——
     /// ADR-0010 D；借用冲突即 panic，测试锁纪律）
-    pub(crate) fn world(&self) -> std::cell::Ref<'_, World> {
-        self.world.borrow()
+    pub(crate) fn world(&self) -> std::sync::MutexGuard<'_, World> {
+        self.world.lock().expect("世界锁中毒")
     }
 
     /// 世界可变借用（trait 方法内部用，借用即时释放）
-    fn world_mut(&self) -> std::cell::RefMut<'_, World> {
-        self.world.borrow_mut()
+    fn world_mut(&self) -> std::sync::MutexGuard<'_, World> {
+        self.world.lock().expect("世界锁中毒")
     }
 
     /// 未钳位格坐标（越界 None——写侧不落边界；读侧 w3e 自钳语义不变）

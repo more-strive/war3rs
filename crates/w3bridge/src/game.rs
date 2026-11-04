@@ -84,9 +84,9 @@ impl<'a> ScriptedGame<'a> {
         let mut vm = vm;
         // 世界共享句柄（ADR-0010 D）：backend 与 ScriptedGame 同一实例——
         // 投影读面（world()）与泵（trait 方法内的 borrow_mut）分时段借用
-        let world = std::rc::Rc::new(std::cell::RefCell::new(world));
+        let world = std::sync::Arc::new(std::sync::Mutex::new(world));
         vm.set_sim_backend(Box::new(WorldBackend {
-            world: std::rc::Rc::clone(&world),
+            world: std::sync::Arc::clone(&world),
             terrain,
             terrain_edits: std::collections::HashMap::new(),
             blight_edits: std::collections::HashMap::new(),
@@ -94,6 +94,7 @@ impl<'a> ScriptedGame<'a> {
             pathing: None,
             pathable_edits: std::collections::HashMap::new(),
             hero_ai: false,
+            hero_of: std::collections::HashMap::new(),
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),
@@ -101,6 +102,7 @@ impl<'a> ScriptedGame<'a> {
             spawned_total: 0,
             combat_events: 0,
             attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
+            step_events: Vec::new(),
         }));
         Self {
             vm,
@@ -112,8 +114,38 @@ impl<'a> ScriptedGame<'a> {
     /// 世界只读借用（投影读面，ADR-0010 D）：组局组装层（w3cli serve）
     /// 的 Match 投影源。借用合同：**仅在两拍之间借用，泵内不重入**
     /// （`step` 内部不借用此句柄——借用冲突即 panic，回归测试锁纪律）
-    pub fn world(&self) -> std::cell::Ref<'_, World> {
-        self.world.borrow()
+    pub fn world(&self) -> std::sync::MutexGuard<'_, World> {
+        self.world.lock().expect("世界锁中毒")
+    }
+
+    /// 世界共享句柄（ADR-0010：组局组装层把同一实例交给 `Match`——
+    /// 类型与 `w3server::Match` 的 `Arc<Mutex<World>>` 统一）
+    pub fn world_handle(&self) -> std::sync::Arc<std::sync::Mutex<World>> {
+        std::sync::Arc::clone(&self.world)
+    }
+
+    /// 取走上一拍世界事件（ADR-0010 A：脚本泵 → Match 投影的供给面）：
+    /// wire 在桥内转回 `w3sim::SimEvent`（bridge 依赖两端，类型不出界）。
+    /// 须在 [`ScriptedGame::step`] 之后调用（每拍覆盖）
+    pub fn take_step_events(&mut self) -> Vec<w3sim::SimEvent> {
+        self.vm
+            .with_sim_backend(|b| b.take_step_events())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|w| match w.kind {
+                0 => w3sim::SimEvent::Damage {
+                    source: w.source,
+                    target: w.target,
+                    amount: w.amount,
+                },
+                _ => w3sim::SimEvent::Died {
+                    unit: w.source,
+                    killer: (w.target != 0).then_some(w.target),
+                    x: w.x,
+                    y: w.y,
+                },
+            })
+            .collect()
     }
 
     /// 推一个引擎 tick：脚本时钟先行、世界随后、**世界死亡回灌第三拍**
@@ -167,6 +199,23 @@ impl<'a> ScriptedGame<'a> {
     /// 兵线接触信号
     /// 英雄 AI 开关（DoD 终局链 v1）：开 = 每 20 tick 对每队最早活英雄
     /// 下发 attack-move 至敌方古树（桥 pump 内建；宿主零编排）
+    /// 玩家选中单位（英雄进场链）：VM 侧点火 EVENT_PLAYER_UNIT_SELECTED
+    /// （DotA 选英雄入口）+ 世界侧英雄册登记（AI 消费）。
+    /// 坏柄如实 Err（与 chat 同防御面）
+    pub fn select_unit(
+        &mut self,
+        slot: u8,
+        unit: w3jassvm::Handle,
+    ) -> Result<(), w3jassvm::ExecError> {
+        let player = w3jassvm::Handle(w3jassvm::PLAYER_BASE + u32::from(slot));
+        self.vm.fire_player_unit_selected(player, unit)?;
+        if let Some(world_id) = self.vm.world_id_of(unit) {
+            self.vm
+                .with_sim_backend(|b| b.player_selected(slot, world_id));
+        }
+        Ok(())
+    }
+
     pub fn set_hero_ai(&mut self, on: bool) {
         self.vm.with_sim_backend(|b| b.set_hero_ai(on));
     }

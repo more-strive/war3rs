@@ -33,7 +33,7 @@ fn terrain_writes_override_reads_via_ledger() {
         ],
     };
     let mut b = WorldBackend {
-        world: std::rc::Rc::new(std::cell::RefCell::new(World::empty(Arena::from_cells(
+        world: std::sync::Arc::new(std::sync::Mutex::new(World::empty(Arena::from_cells(
             64,
             64,
             vec![1; 64 * 64],
@@ -45,6 +45,7 @@ fn terrain_writes_override_reads_via_ledger() {
         pathing: None,
         pathable_edits: std::collections::HashMap::new(),
         hero_ai: false,
+        hero_of: std::collections::HashMap::new(),
         units: UnitCatalog::default(),
         spawns: std::collections::HashMap::new(),
         info: std::collections::HashMap::new(),
@@ -52,6 +53,7 @@ fn terrain_writes_override_reads_via_ledger() {
         spawned_total: 0,
         combat_events: 0,
         attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
+        step_events: Vec::new(),
     };
     let adrt = i32::from_be_bytes(*b"Adrt");
     let adrd = i32::from_be_bytes(*b"Adrd");
@@ -92,7 +94,7 @@ fn terrain_writes_override_reads_via_ledger() {
 fn pathable_grid_and_overlay() {
     use w3jassvm::{PathGridWire, SimBackend};
     let mut b = WorldBackend {
-        world: std::rc::Rc::new(std::cell::RefCell::new(World::empty(Arena::from_cells(
+        world: std::sync::Arc::new(std::sync::Mutex::new(World::empty(Arena::from_cells(
             64,
             64,
             vec![1; 64 * 64],
@@ -110,6 +112,7 @@ fn pathable_grid_and_overlay() {
         }),
         pathable_edits: std::collections::HashMap::new(),
         hero_ai: false,
+        hero_of: std::collections::HashMap::new(),
         units: UnitCatalog::default(),
         spawns: std::collections::HashMap::new(),
         info: std::collections::HashMap::new(),
@@ -117,6 +120,7 @@ fn pathable_grid_and_overlay() {
         spawned_total: 0,
         combat_events: 0,
         attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
+        step_events: Vec::new(),
     };
     // wpm 口径：禁走格 false、可走格 true（格 32 单位：x=80 → col 2）
     assert!(!b.terrain_pathable(80.0, 10.0, 1), "CANT_WALK 格不可走");

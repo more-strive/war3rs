@@ -416,6 +416,17 @@ impl<'a> Interp<'a> {
     /// 按注册序触发该玩家命中的注册（exact 全等 / 非 exact 前缀）；
     /// 动作内 GetEventPlayerChatString（实敲全串）/ GetEventPlayerChatStringMatched
     /// （注册串，官方注释语义）/ GetTriggerPlayer 可见
+    /// 玩家单位选中事件（英雄进场链）：宿主模拟「玩家选中了单位」——
+    /// DotA 选英雄入口（EVENT_PLAYER_UNIT_SELECTED = ConvertPlayerUnitEvent(24)，
+    /// 6.83d 在选择圈单位上注册）。动作内 GetTriggerUnit/GetTriggerPlayer 可见
+    pub fn fire_player_unit_selected(
+        &mut self,
+        player: Handle,
+        unit: Handle,
+    ) -> Result<(), ExecError> {
+        events::fire_player_unit_selected(self, player, unit)
+    }
+
     pub fn fire_player_chat(&mut self, player: Handle, message: &str) -> Result<(), ExecError> {
         chat::fire_player_chat(self, player, message)
     }

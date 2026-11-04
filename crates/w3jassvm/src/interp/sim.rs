@@ -113,6 +113,20 @@ pub struct WorldBuffEvent {
     pub gained: bool,
 }
 
+/// 世界拍事件镜像（ADR-0010 A：脚本泵 → Match 投影）：`w3sim::SimEvent`
+/// 的无损跨界形——trait 边界不能引用 w3sim 类型。kind: 0=Damage、1=Died；
+/// Died 用 source=unit、target=killer（哨兵 0 = None）、带 x/y；
+/// Damage 用 source/target/amount
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StepEventWire {
+    pub kind: u8,
+    pub source: u32,
+    pub target: u32,
+    pub amount: u32,
+    pub x: f32,
+    pub y: f32,
+}
+
 /// 三围加成键的线上形（3.5 三围换算，75 刀数据半边的消费面）：桥从
 /// MiscData 五键组装注入；`Default` = 原版缺省**假设档**（引擎底表
 /// Units\Misc.txt 本机 MPQ 缺席，社区口径「每敏捷 0.3 护甲」）——
@@ -219,6 +233,10 @@ pub trait SimBackend {
     /// （20 tick）对每队最早建活英雄下发 attack-move 至敌方古树。
     /// 默认空转 = 无 AI 概念的后端不破坏缺席链路
     fn set_hero_ai(&mut self, _on: bool) {}
+    /// 玩家选中单位（英雄进场链）：VM 点火 + 世界侧英雄册登记
+    /// （hero_of[player] = world_id——选择圈单位可能因隐藏块缺 is_hero，
+    /// AI 以册为准）。默认空转
+    fn player_selected(&mut self, _player: u8, _unit: u32) {}
     /// AI 决策拍（ScriptedGame::step 世界拍后调）。默认空转
     fn hero_ai_step(&mut self) {}
     /// 世界判胜读面（kind=Ancient 死亡后置位）。默认 None
@@ -306,6 +324,11 @@ pub trait SimBackend {
     /// 注入三围加成键（3.5 三围换算，75 刀数据半边的消费面）。
     /// 默认空转 = 该后端无三围换算概念，缺席链路不破坏
     fn set_attribute_bonuses(&mut self, _bonuses: AttributeBonusesWire) {}
+    /// 取走上一拍的世界事件镜像（ADR-0010 A：脚本泵 → Match 投影；
+    /// 取走即清）。默认空 = 无世界事件概念的后端不破坏缺席链路
+    fn take_step_events(&mut self) -> Vec<StepEventWire> {
+        Vec::new()
+    }
 }
 
 /// 桥接状态（Interp 字段）。两张映射只查不遍历——确定性纪律同 sched/units。

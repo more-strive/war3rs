@@ -303,6 +303,48 @@ pub(crate) fn native(
     }
 }
 
+/// 玩家单位选中事件（英雄进场链）：EVENT_PLAYER_UNIT_SELECTED
+/// （ConvertPlayerUnitEvent(24)）——**玩家单位级单通道**（common.j 无
+/// 单位级 selected 事件族），注册按序、带 filter 门。
+/// 宿主（桥）模拟「玩家选中了单位」——DotA 选英雄的入口（6.83d 在
+/// 选择圈单位上注册，条件 N1I 直通）
+pub(crate) fn fire_player_unit_selected(
+    it: &mut super::Interp<'_>,
+    player: crate::value::Handle,
+    unit: crate::value::Handle,
+) -> Result<(), ExecError> {
+    const PLAYER_UNIT_EVENT_SELECTED: u32 = 24;
+    let player_regs = it
+        .events
+        .player_unit_event_regs(player, PLAYER_UNIT_EVENT_SELECTED);
+    for (t, ev, filter) in player_regs {
+        if let Some(f) = filter {
+            it.sched.push_firing(super::Firing {
+                unit: Some(unit),
+                player: Some(player),
+                event: Some(ev),
+                ..Default::default()
+            });
+            let pass = it.call_code(&f, 0);
+            it.sched.pop_firing();
+            if !matches!(pass?, Value::Bool(true)) {
+                continue;
+            }
+        }
+        it.sched.push_firing(super::Firing {
+            trigger: Some(t),
+            unit: Some(unit),
+            player: Some(player),
+            event: Some(ev),
+            ..Default::default()
+        });
+        let res = super::triggers::fire(it, t);
+        it.sched.pop_firing();
+        res?;
+    }
+    Ok(())
+}
+
 /// 死亡事件分发（KillUnit 调用栈内同步再入）：单位级注册先、玩家单位级后，
 /// 各按注册序；每条注册 = filter 门（玩家单位级）→ enabled 门 → 条件 → 动作
 pub(crate) fn fire_unit_death(

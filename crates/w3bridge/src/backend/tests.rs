@@ -29,7 +29,7 @@ pub(crate) fn data() -> UnitData {
 
 pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
     WorldBackend {
-        world: std::rc::Rc::new(std::cell::RefCell::new(World::empty(Arena::from_cells(
+        world: std::sync::Arc::new(std::sync::Mutex::new(World::empty(Arena::from_cells(
             64,
             64,
             vec![1; 64 * 64],
@@ -40,6 +40,7 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         pathing: None,
         pathable_edits: std::collections::HashMap::new(),
         hero_ai: false,
+        hero_of: std::collections::HashMap::new(),
         terrain: None,
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*key, data)]),
@@ -51,6 +52,7 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         spawned_total: 0,
         combat_events: 0,
         attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
+        step_events: Vec::new(),
     }
 }
 
