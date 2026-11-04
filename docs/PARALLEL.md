@@ -47,7 +47,22 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
-| 本窗口 | ⑦ 2.5 写侧地形 v1（**复认领**——原让刀对象已撤走其实现，面复空；刀号提交前核）：SetTerrainType（六参实证）/SetBlight 族四变体经 SimBackend 写面 + bridge 台账（edits 优先于 w3e 初值——w3e.rs「改走动态台账」档案兑现）；SetWaterBaseColor/SetTerrainPathable 留桩（前者需 interp 壳三处与 startloc 在途线冲突、后者 wpm 寻路面，均记档） | 🔨 在途 | `w3jassvm/src/interp/sim.rs`、`w3bridge/src/lib.rs`（⚠ 六十一刀行含此面但其桥腿已随 d8980e0 落库——改前 diff 核）、`w3formats/src/w3e.rs`（只读面零改） | 2026-11-04 |
+| 隐藏块窗（本会话） | ⑥④ 隐藏块对象数据刀（刀号提交前核）：DotA 归档 1284 隐藏 MPQ 块探查（块表×哈希表差集 + 签名识别）→ 自定义 rawcode（e00E×169 等）的 w3u/w3t 等修改表真值接入装载链（`Map::load` 回退）——M5 整局单位数值前置（第二十一刀记档候选）。先探针后定案；加密无名块密钥不可推则如实记档不硬解 | 🔨 在途 | `w3mpq/src/`、`w3map/src/lib.rs`（装载缝）、`w3formats/src/`（预计零改）、`w3objdata/src/`（预计零改，仅探针验证）——不碰 interp/bridge/w3cli 面 | 2026-11-04 |
+| 本窗口 | ⑥ VY2 恢复链 e2e（2.5 DoD 级验收；刀号提交前核）：真图 chat "+terrain/-terrain" 注入 → 泵 → 断言写侧台账非空（bridge 观测计数 accessor，combat_events 同款先例）——SetTerrainType 写面在真图恢复链上的首证 | 🔨 在途 | `w3bridge/src/lib.rs`（观测计数一行）、`w3cli/tests/dota_map.rs`（e2e 一件） | 2026-11-04 |
+
+第六十六刀 ① quest + sound 记账域已提交（七号窗口，5a71c63，2026-11-04）——
+UI 记账族收官（multiboard 22 / leaderboard 25 / env 64 后最后两域）。探针
+定案 78 native（1.26 生效版）：quest 27（双级句柄表、**板/条目独立生命
+周期假设档**、IsQuest×5 真读回、默认仅 enabled、Flash/ForceUpdate 空转）
++ sound 37（Create×4 全形参记账 + Setter 族 + Start/Stop 播放位 + 真读回
+IsPlaying/IsLoading 恒 false 假设档/**Duration=Set 覆盖值联动**）+ music
+全局态 12 + GetAbilitySound×2 假设档空串（45 刀目录无声音标签记档）。
+记账态直断锁契约（env 先例）+ Sound 读侧 allow(dead_code) 注明 3.9 客户端
+契约。桩册测试样例换相机/迷雾修改器族（原 CreateQuest 样例被本刀变真）
++ 顺带修六十五刀 sim/tests 潜伏 type_complexity。152 lib + 26 corpus 全绿、
+clippy 净；**提交按新规双核暂存区**（事故后首刀）。壳缝排队模式第二次
+完整走通（env 刀落库即插）。文件面即刻释放。
+
 第三十八刀 3.5 英雄循环 v1 已提交（ZCode 窗口，2026-11-04，三提交
 5b83f20/0045cce/dd84e15 + 桥缝 9c64588）——双向死亡同步链（世界击杀
 带位置回灌 VM 点火死亡事件；脚本四路死亡迁移统一 despawn 世界）+
@@ -366,6 +381,22 @@ item 名册注入面 + 名册三件/旗标族六件出桩 + **ConvertItemType me
 窗口，请补占用行**（其实现差异点：variation 弃读、pathable 接 events 码——认领时记档）。
 ⚠ 4.2 认领即时撤销（本窗）：v1 早已第五十刀 c8cfb6c 落库（spectator_ring + 测试 4 件），
 本窗引用了早盘旧 ROADMAP 读数——**认领前必须重读目标行**，教训记档。
+第六十三刀 2.5 写侧地形 v1 已提交（本窗口，d9f959b，2026-11-04）——SimBackend 写面
+四方法 + sim 分发五臂 + bridge 双台账（读先查台账再落 w3e 初值）；圆域格中心采样
+（格角写查失衡由测试抓出）；bridge 13/13 + jassvm 141/141 绿。文件面释放。
+余量：SetTerrainPathable（wpm）、SetWaterBaseColor ×201（interp 壳面 env 域）、
+VY2 恢复链 e2e（-terrain 聊天触发）。⚠ 本刀亲历共享 index 竞态两次（暂存被清），
+add+commit 并单调用后落定——与 3467d9f 入规记档同源互证。
+第六十四刀 env 记账域已提交（本窗口，289afde，2026-11-04）——SetWaterBaseColor
+×201 桩首出桩（int×4 记账直断契约）；lib 144/144。env.rs/tests/interp 壳面释放。
+2.5 余量仅剩 SetTerrainPathable（wpm）与 VY2 恢复链 e2e。
+第六十五刀 3.4 UnitUseItem×3 已提交（本窗口，6c4081b，2026-11-04）——名册首技能
+路由 3.3 施法闸（不经技能册闸）；ItemInfo 补 ability_ids（60 刀漏项）；圈定门禁
+23/23 绿。item/sim/bridge 文件面释放。⚠ crate 级 clippy 暂红在七号 quest/sound
+在途面（其落库自愈）。3.4 余量：信使/合成（脚本侧为主）、w3t unam 覆盖、商店库存。
+
+
+
 
 
 
