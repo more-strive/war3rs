@@ -257,9 +257,12 @@ fn dota_war3map_j_full_pipeline() {
     };
     let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
     // 黄金锚点：体量与结构（变化 = 脚本版本或抽取路径回归）。
-    // 2026-11-03 校正：testdata 本地图副本为另一保护批版（块 #808 实体
-    // 3026043 B，旧锚 3169637 属前一副本）；下游结构断言全部沿用有效
-    assert_eq!(d.len(), 3026043, "脚本体量变化");
+    // 2026-11-04 回摆：testdata 本地图副本又换回 89459b1 之前那副
+    // （块 #808 实体 3169637 B = ARCHITECTURE M4 记档的原始体量；
+    // 89459b1 期间那副 3026043 B 副本已不在盘上）。testdata 整目录
+    // gitignore，副本属本机磁盘事实——锚跟当前盘上文件走，下游结构
+    // 断言全部沿用有效
+    assert_eq!(d.len(), 3169637, "脚本体量变化");
     let s = std::str::from_utf8(&d).expect("脚本非 UTF-8");
     assert!(s.contains("function main takes nothing returns nothing"));
     assert!(s.contains("function config takes nothing returns nothing"));
