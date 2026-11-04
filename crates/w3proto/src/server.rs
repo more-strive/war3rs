@@ -257,6 +257,8 @@ fn put_entity(out: &mut Vec<u8>, e: &EntityState) {
     out.put_u32(e.hp);
     out.put_u32(e.max_hp);
     out.put(u8::from(e.ghost));
+    out.put(e.action as u8);
+    out.put(e.facing);
 }
 
 /// 读实体数组（计数上限 4096：单帧实体数不可能过千，超了就是坏负载）
@@ -283,6 +285,11 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
             // 残影标志只有 0/1 两个合法值，其余按坏负载拒收而不是"猜一个"
             return Err(ProtoError::BadTag(ghost));
         }
+        let action = crate::entity::ActionCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?;
+        let facing = c.u8()?;
+        if facing >= 16 && facing != crate::entity::FACING_KEEP {
+            return Err(ProtoError::BadTag(facing));
+        }
         entities.push(EntityState {
             id,
             kind,
@@ -292,6 +299,8 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
             hp,
             max_hp,
             ghost: ghost != 0,
+            action,
+            facing,
         });
     }
     Ok(entities)

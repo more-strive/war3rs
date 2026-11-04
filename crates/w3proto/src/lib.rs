@@ -29,7 +29,9 @@ mod view;
 mod wire;
 
 pub use client::ClientMsg;
-pub use entity::{EntityKind, EntityState, GameEvent};
+pub use entity::{
+    facing_bucket, ActionCode, EntityKind, EntityState, GameEvent, FACING_BUCKETS, FACING_KEEP,
+};
 pub use frame::{apply_snapshot, Delta, Snapshot};
 pub use order::Order;
 pub use server::{RejectCode, ServerMsg};

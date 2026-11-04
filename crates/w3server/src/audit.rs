@@ -315,6 +315,8 @@ mod tests {
             hp: 2000,
             max_hp: 2000,
             ghost: false,
+            action: Default::default(),
+            facing: 255,
         };
         let mut audit = ViewAudit::new(0);
         audit

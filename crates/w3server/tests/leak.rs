@@ -92,10 +92,18 @@ fn full_match_no_leak_and_ends() {
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
                 }
             }
-            // 增量正确性：客户端重建的状态 == 该队此刻的可见状态
+            // 增量正确性：客户端重建的状态 == 该队此刻的可见状态。
+            // 例外：facing 的 KEEP 哨兵（255）按设计由客户端解析为上次值——
+            // 服务端原始态与重建态在这一个字段上**应当**不同
+            let mut expected = m.visible_state(*team);
+            for (id, st) in expected.iter_mut() {
+                if st.facing == w3proto::FACING_KEEP {
+                    st.facing = view.known.get(id).map_or(0, |k| k.facing);
+                }
+            }
             assert_eq!(
                 view.known,
-                m.visible_state(*team),
+                expected,
                 "tick {} 玩家 {p} 的增量重建与实际可见状态不一致",
                 m.world().tick
             );
@@ -215,12 +223,14 @@ fn canary_hidden_entity_records_absent_from_downlink() {
                 hp,
                 max_hp: hp,
                 ghost: false,
+                action: Default::default(),
+                facing: 255,
             }],
             events: vec![],
         })
         .encode();
         // 头部 = tag(1) + tick(4) + count(2)；记录长 19
-        probe[7..7 + 19].to_vec()
+        probe[7..7 + 21].to_vec()
     };
     // 东古树 id 2 @ (1920,1024) hp 2000；东英雄 4/6/8 @ (1856, y) hp 1500
     let needles: Vec<(u32, Vec<u8>)> = vec![
@@ -247,7 +257,7 @@ fn canary_hidden_entity_records_absent_from_downlink() {
                 let bytes = msg.encode();
                 for (id, needle) in &needles {
                     assert!(
-                        !bytes.windows(19).any(|w| w == needle.as_slice()),
+                        !bytes.windows(21).any(|w| w == needle.as_slice()),
                         "隐藏实体 {id} 的完整记录出现在玩家 {p} 的下行中"
                     );
                 }
@@ -274,11 +284,13 @@ fn canary_invisible_hero_record_absent_even_in_plain_sight() {
                 hp: 1500,
                 max_hp: 1500,
                 ghost: false,
+                action: Default::default(),
+                facing: 255,
             }],
             events: vec![],
         })
         .encode();
-        probe[7..7 + 19].to_vec()
+        probe[7..7 + 21].to_vec()
     };
 
     let mut m = Match::new_3v3();
@@ -319,7 +331,7 @@ fn canary_invisible_hero_record_absent_even_in_plain_sight() {
             for msg in m.drain(*p) {
                 let bytes = msg.encode();
                 assert!(
-                    !bytes.windows(19).any(|w| w == needle.as_slice()),
+                    !bytes.windows(21).any(|w| w == needle.as_slice()),
                     "隐身单位（普通视野内）的记录出现在玩家 {p} 的下行中"
                 );
             }
@@ -404,11 +416,13 @@ fn ghost_carries_no_fresh_information() {
                 hp: 777,
                 max_hp: 2000,
                 ghost,
+                action: Default::default(),
+                facing: 255,
             }],
             events: vec![],
         })
         .encode();
-        probe[7..7 + 19].to_vec()
+        probe[7..7 + 21].to_vec()
     };
     let needles = [record_of(true), record_of(false)];
     // 40 tick：全场静止 + 残影冻结 → 理想情况一帧不发；发出来的帧逐条过审计
@@ -420,7 +434,7 @@ fn ghost_carries_no_fresh_information() {
             let bytes = msg.encode();
             for needle in &needles {
                 assert!(
-                    !bytes.windows(19).any(|w| w == needle.as_slice()),
+                    !bytes.windows(21).any(|w| w == needle.as_slice()),
                     "雾中实况（新血量记录）出现在下行里"
                 );
             }
@@ -481,6 +495,8 @@ fn delta_wire_roundtrip_matches_in_memory() {
             hp: 3,
             max_hp: 4,
             ghost: false,
+            action: Default::default(),
+            facing: 255,
         }],
         events: vec![],
     };

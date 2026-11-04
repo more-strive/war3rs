@@ -191,9 +191,9 @@ fn r5_ribbon_renders_on_attack_frame() {
     assert_eq!(sb.fx_ribbons, 0);
 }
 
-/// R5.1 尾粒子 + UV 集动画（真语料）：ArchnathidGreen 是双锚点（纯尾发射器
-/// + start≠end 的 UV 动画发射器都在）。可见窗不确定就确定性扫描几个帧位，
-/// 命中后锁「画得出、开关差分、逐位确定」三件
+// R5.1 尾粒子 + UV 集动画（真语料）：ArchnathidGreen 是双锚点（纯尾发射器
+// + start≠end 的 UV 动画发射器都在）。可见窗不确定就确定性扫描几个帧位，
+// 命中后锁「画得出、开关差分、逐位确定」三件
 #[test]
 fn r51_tail_and_uv_anim_emitters_draw() {
     let arcs: Vec<Archive> = ["war3.mpq", "War3x.mpq", "War3Patch.mpq"]

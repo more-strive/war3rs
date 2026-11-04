@@ -30,7 +30,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use w3proto::{quant, EntityId, EntityKind, EntityState, GameEvent};
+use w3proto::{
+    facing_bucket, quant, ActionCode, EntityId, EntityKind, EntityState, GameEvent, FACING_KEEP,
+};
 use w3sim::{Entity, Kind, SimEvent, World};
 
 use crate::UNKNOWN_ENTITY;
@@ -44,8 +46,41 @@ fn kind_of(k: Kind) -> EntityKind {
     }
 }
 
-/// 模拟实体 → 线上实体状态（下发口径的唯一投影点；残影由 [`compose_view`] 另行标旗）
-pub(crate) fn state_of(e: &Entity) -> EntityState {
+/// 模拟实体 → 线上实体状态（下发口径的唯一投影点；残影由 [`compose_view`] 另行标旗）。
+///
+/// R3 起推导**动作与朝向**（切换时机来自服务器，客户端不自推）：
+/// - 动作优先级：施法 > 起手/攻击 > 移动 > 站立
+/// - 朝向优先级：攻击目标 > 施法目标点 > 移动目标；静止无目标发
+///   [`FACING_KEEP`]（朝向连续性归客户端表现层）
+pub(crate) fn state_of(world: &World, e: &Entity) -> EntityState {
+    let (action, dx, dy) = if e.cast.is_some() {
+        let mut v = (0.0f32, 0.0f32);
+        if let Some(c) = &e.cast {
+            // 目标单位优先；无单位则用施法点
+            if let Some(t) = c.target.and_then(|id| world.entity(id)) {
+                v = (t.x - e.x, t.y - e.y);
+            } else {
+                v = (c.x - e.x, c.y - e.y);
+            }
+        }
+        (ActionCode::Cast, v.0, v.1)
+    } else if let Some(w) = &e.windup {
+        // 起手面向攻击目标（目标可能已亡——那时风也该停了，防御性回退 KEEP）
+        let v = world
+            .entity(w.target)
+            .map(|t| (t.x - e.x, t.y - e.y))
+            .unwrap_or((f32::NAN, f32::NAN));
+        (ActionCode::Attack, v.0, v.1)
+    } else if let Some((gx, gy)) = e.goal {
+        (ActionCode::Walk, gx - e.x, gy - e.y)
+    } else {
+        (ActionCode::Stand, f32::NAN, f32::NAN)
+    };
+    let facing = if dx.is_finite() && dy.is_finite() && (dx != 0.0 || dy != 0.0) {
+        facing_bucket(dx, dy)
+    } else {
+        FACING_KEEP
+    };
     EntityState {
         id: e.id,
         kind: kind_of(e.kind),
@@ -55,6 +90,8 @@ pub(crate) fn state_of(e: &Entity) -> EntityState {
         hp: e.hp,
         max_hp: e.definition().max_hp,
         ghost: false,
+        action,
+        facing,
     }
 }
 
@@ -119,7 +156,7 @@ pub(crate) fn compose_view(
         .entities
         .iter()
         .filter(|e| vis.contains(&e.id))
-        .map(|e| (e.id, state_of(e)))
+        .map(|e| (e.id, state_of(world, e)))
         .collect();
     for (id, seen) in ledger {
         if !cur.contains_key(id) {
@@ -149,7 +186,7 @@ pub(crate) fn update_last_seen(
             continue; // 己方恒可见，不需要残影记忆
         }
         if vis.contains(&e.id) {
-            ledger.insert(e.id, state_of(e));
+            ledger.insert(e.id, state_of(world, e));
         } else if e.kind != Kind::Ancient {
             ledger.remove(&e.id);
         }
@@ -227,6 +264,36 @@ pub fn event_ids(ev: &GameEvent) -> Vec<EntityId> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use w3proto::{ActionCode, FACING_KEEP};
+
+    /// R3.1：动作/朝向的投影推导（「切换时机来自服务器」——客户端不自推）。
+    /// 优先级：施法 > 攻击起手 > 移动 > 站立；静止无目标发 FACING_KEEP
+    #[test]
+    fn action_and_facing_priority() {
+        let mut world = World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+        let id = world.spawn_script(0, 100.0, 100.0);
+
+        // 移动 → Walk + 朝向桶（向 +Y 走 = 4 桶）
+        world
+            .apply(w3sim::Order::Move {
+                unit: id,
+                x: 100.0,
+                y: 300.0,
+            })
+            .unwrap();
+        let st = state_of(&world, world.entity(id).unwrap());
+        assert_eq!(st.action, ActionCode::Walk, "{:?}", st);
+        assert_eq!(st.facing, 4, "+Y 桶：{:?}", st);
+
+        // 到达后（无 goal 无目标）→ Stand + KEEP（朝向连续性归客户端）
+        world.apply(w3sim::Order::Stop { unit: id }).unwrap();
+        for _ in 0..64 {
+            world.step();
+        }
+        let st = state_of(&world, world.entity(id).unwrap());
+        assert_eq!(st.action, ActionCode::Stand, "{:?}", st);
+        assert_eq!(st.facing, FACING_KEEP, "{:?}", st);
+    }
 
     #[test]
     fn object_definitions_drive_snapshot_health_and_visibility_oracle() {
@@ -270,7 +337,7 @@ mod tests {
         crate::audit::verify_snapshot_visibility(&world, 0, &visible, &visible, &snapshot).unwrap();
         snapshot
             .entities
-            .push(state_of(world.entity(hidden).unwrap()));
+            .push(state_of(&world, world.entity(hidden).unwrap()));
         assert!(
             crate::audit::verify_snapshot_visibility(&world, 0, &visible, &visible, &snapshot)
                 .is_err()

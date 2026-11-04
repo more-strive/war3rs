@@ -22,6 +22,8 @@ fn server_msg_roundtrip() {
                 hp: 500,
                 max_hp: 600,
                 ghost: false,
+                action: Default::default(),
+                facing: 255,
             },
             // 残影：冻结的最后所见（建筑走出视野后仍留在客户端画面上）
             EntityState {
@@ -33,6 +35,8 @@ fn server_msg_roundtrip() {
                 hp: 1200,
                 max_hp: 2000,
                 ghost: true,
+                action: Default::default(),
+                facing: 255,
             },
         ],
         events: vec![
@@ -66,6 +70,8 @@ fn delta_roundtrip_and_apply() {
             hp: 300,
             max_hp: 550,
             ghost: false,
+            action: Default::default(),
+            facing: 255,
         }],
         events: vec![GameEvent::Damage {
             source: 7,
@@ -92,6 +98,8 @@ fn delta_roundtrip_and_apply() {
                     hp: 1,
                     max_hp: 1,
                     ghost: false,
+                    action: Default::default(),
+                    facing: 255,
                 },
                 EntityState {
                     id: 7,
@@ -102,6 +110,8 @@ fn delta_roundtrip_and_apply() {
                     hp: 1,
                     max_hp: 1,
                     ghost: false,
+                    action: Default::default(),
+                    facing: 255,
                 },
             ],
             events: vec![],
@@ -137,12 +147,15 @@ fn ghost_flag_must_be_zero_or_one() {
     buf.extend_from_slice(&0u32.to_le_bytes()); // hp
     buf.extend_from_slice(&0u32.to_le_bytes()); // max_hp
     buf.push(2); // ghost = 2：非法取值
+    buf.push(0); // action = Stand
+    buf.push(0); // facing = 0
     buf.extend_from_slice(&0u16.to_le_bytes()); // 事件数 = 0
     assert!(matches!(
         ServerMsg::decode(&buf),
         Err(ProtoError::BadTag(2))
     ));
     buf[7 + 18] = 1; // 记录内第 19 字节 = 残影位：合法取值必须能解回 ghost=true
+                     // （其后的 action/facing 两字节补 0/0，与合法记录形状一致）
     let ServerMsg::Snapshot(s) = ServerMsg::decode(&buf).unwrap() else {
         panic!("合法负载必须可解");
     };

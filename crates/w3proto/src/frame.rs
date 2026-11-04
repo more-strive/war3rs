@@ -39,15 +39,29 @@ impl Delta {
             state.remove(id);
         }
         for e in &self.upsert {
-            state.insert(e.id, *e);
+            upsert(state, *e);
         }
     }
 }
 
-/// 把全量快照装进客户端状态（关键帧重建）
+/// 单条入册：唯一带本地语义的字段是 `facing == FACING_KEEP`——保持上次
+/// 朝向（首次见到按 0）。这是表现层自由度（§5.6），不是客户端推演
+fn upsert(state: &mut BTreeMap<EntityId, EntityState>, mut e: EntityState) {
+    if e.facing == crate::entity::FACING_KEEP {
+        e.facing = state.get(&e.id).map_or(0, |old| old.facing);
+    }
+    state.insert(e.id, e);
+}
+
+/// 把全量快照装进客户端状态（关键帧重建）。KEEP 的解算参照**清空前**的
+/// 旧状态——重连/关键帧不该把所有静止单位的朝向硬扭回 0
 pub fn apply_snapshot(state: &mut BTreeMap<EntityId, EntityState>, s: &Snapshot) {
-    state.clear();
+    let old = std::mem::take(state);
     for e in &s.entities {
-        state.insert(e.id, *e);
+        let mut e = *e;
+        if e.facing == crate::entity::FACING_KEEP {
+            e.facing = old.get(&e.id).map_or(0, |o| o.facing);
+        }
+        state.insert(e.id, e);
     }
 }

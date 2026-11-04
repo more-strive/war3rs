@@ -83,7 +83,9 @@ fn textures_decode_from_real_install() {
             // 这类图必须按加色/alpha 混合读，当成不透明贴图会渲成一块黑方块。
             assert!(
                 tex.rgba
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .any(|p| p[0] | p[1] | p[2] | p[3] != 0),
                 "{name} 整张全 0，疑似解错平面"
             );
