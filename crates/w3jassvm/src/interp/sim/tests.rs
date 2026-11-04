@@ -30,6 +30,26 @@ impl SimBackend for Recorder {
         self.log.borrow_mut().push(unit);
         true
     }
+    fn unit_initial_state(&mut self, typeid: i32) -> Option<crate::UnitInitialState> {
+        // 'Hpal' 供英雄种子（大法师口径：14/17/19 + 1.8/1.0/3.2）
+        (typeid == i32::from_be_bytes(*b"Hamg")).then_some(crate::UnitInitialState {
+            max_life: 100.0,
+            max_mana: 0.0,
+            initial_mana: 0.0,
+            class: crate::UnitClassification {
+                is_hero: true,
+                ..Default::default()
+            },
+            hero: Some(crate::HeroSeed {
+                str: 14,
+                agi: 17,
+                int: 19,
+                str_growth: 1.8,
+                agi_growth: 1.0,
+                int_growth: 3.2,
+            }),
+        })
+    }
 }
 
 const SCRIPT: &str = "
@@ -41,8 +61,15 @@ native CreateUnit takes player id, integer unitid, real x, real y, real face ret
 native Player takes integer i returns player
 native KillUnit takes unit whichUnit returns nothing
 native RemoveUnit takes unit whichUnit returns nothing
+native GetHeroStr takes unit whichHero, boolean includeBonuses returns integer
+native GetHeroInt takes unit whichHero, boolean includeBonuses returns integer
+native AddHeroXP takes unit whichHero, integer xpToAdd, boolean showEyeCandy returns nothing
 globals
 integer deaths = 0
+integer hero_str_at_birth = -1
+integer hero_int_at_birth = -1
+integer hero_str_after_xp = -1
+integer hero_int_after_xp = -1
 unit victim = null
 unit bystander = null
 endglobals
@@ -57,10 +84,17 @@ function DoRemove takes nothing returns nothing
 endfunction
 function main takes nothing returns nothing
     local trigger t = CreateTrigger()
-    set victim = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set victim = CreateUnit(Player(0), 'Hamg', 0.0, 0.0, 0.0)
     set bystander = CreateUnit(Player(0), 'hfoo', 32.0, 0.0, 0.0)
     call TriggerRegisterUnitEvent(t, victim, ConvertUnitEvent(53))
     call TriggerAddAction(t, function OnDeath)
+    set hero_str_at_birth = GetHeroStr(victim, false)
+    set hero_int_at_birth = GetHeroInt(victim, false)
+endfunction
+function GrowHero takes nothing returns nothing
+    call AddHeroXP(victim, 100, false)
+    set hero_str_after_xp = GetHeroStr(victim, false)
+    set hero_int_after_xp = GetHeroInt(victim, false)
 endfunction";
 
 /// 装载 + 注入 backend 后执行 main（桥接后创建才落映射）
@@ -129,4 +163,17 @@ fn world_death_sync_flips_unit_and_fires_trigger() {
     }])
     .expect("sync 未映射");
     assert_eq!(int(&it, "deaths"), 1);
+}
+
+/// 三围急建档 + 小数成长累加器（3.5 提交 3）：出生即基值（目录经
+/// unit_initial_state.hero 种子）；跨门槛升 1 级 → 1.8/3.2 成长按
+/// floor 累计入账（+1/+3），未跨门槛的 agi(1.0) 也入（+1）
+#[test]
+fn hero_seed_grows_attributes_on_level_up() {
+    let (mut it, _log) = bridged();
+    assert_eq!(int(&it, "hero_str_at_birth"), 14, "急建档基值 STR");
+    assert_eq!(int(&it, "hero_int_at_birth"), 19, "急建档基值 INT");
+    it.call("GrowHero").expect("GrowHero");
+    assert_eq!(int(&it, "hero_str_after_xp"), 15, "1.8 floor 累计 → +1");
+    assert_eq!(int(&it, "hero_int_after_xp"), 22, "3.2 floor 累计 → +3");
 }

@@ -70,6 +70,11 @@ const SPELL_PHASE_CODES: [(u32, u32); 5] = [
 /// ConvertPlayerUnitEvent(41)`——3.5 XP 管线点火，hero 域 settle 调）
 pub(crate) const HERO_EVENT_LEVEL: u32 = 78;
 pub(crate) const PLAYER_HERO_EVENT_LEVEL: u32 = 41;
+/// 英雄复活完成（patch_common.j:595/538：ConvertUnitEvent(83) /
+/// ConvertPlayerUnitEvent(46)）。START(81/44)/CANCEL(82/45) 是祭坛进度
+/// 相位——ReviveHero 即时完成只点 FINISH（假设档：引擎真粒度未证）
+pub(crate) const HERO_EVENT_REVIVE: u32 = 83;
+pub(crate) const PLAYER_HERO_EVENT_REVIVE: u32 = 46;
 
 /// 施法相位（桥/宿主施法管线点火用；码表见 SPELL_PHASE_CODES）
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

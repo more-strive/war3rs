@@ -194,6 +194,7 @@ native CreateGroup takes nothing returns group
                 max_mana: 0.0,
                 initial_mana: 0.0,
                 class: class_of(typeid),
+                hero: None,
             })
         }
     }

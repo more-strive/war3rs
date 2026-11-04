@@ -49,12 +49,21 @@ pub(crate) const DEFAULT_XP_THRESHOLD: [i32; 26] = [
 /// 等级上限（假设档：DotA 语境 25；melee 默认 10 未消费）
 const MAX_LEVEL: i32 = 25;
 
-/// 一个英雄的记账条目（首触即建，见模块注释的默认值决策）
+/// 一个英雄的记账条目（首触即建，见模块注释的默认值决策）。成长走
+/// 小数累加器：SLK 成长是 unreal（1.8/3.2…），每级 acc += growth 后取整
+/// 入账、余数留 acc——1.8/级 → +1,+2,+2,+2,+2（floor 累计，假设档：
+/// 引擎内部小数累计口径未逆向）
 #[derive(Debug, Clone)]
 struct HeroEntry {
     str: i32,
     agi: i32,
     int: i32,
+    str_growth: f32,
+    agi_growth: f32,
+    int_growth: f32,
+    str_acc: f32,
+    agi_acc: f32,
+    int_acc: f32,
     xp: i32,
     level: i32,
     skill_points: i32,
@@ -67,11 +76,33 @@ impl HeroEntry {
             str: 0,
             agi: 0,
             int: 0,
+            str_growth: 0.0,
+            agi_growth: 0.0,
+            int_growth: 0.0,
+            str_acc: 0.0,
+            agi_acc: 0.0,
+            int_acc: 0.0,
             xp: 0,
             level: 1, // 英雄出生等级 1
             skill_points: 0,
             xp_suspended: false,
         }
+    }
+
+    /// 一级成长入账（三围各走各的累加器）
+    fn grow_one_level(&mut self) {
+        self.str_acc += self.str_growth;
+        let w = self.str_acc as i32;
+        self.str_acc -= w as f32;
+        self.str += w;
+        self.agi_acc += self.agi_growth;
+        let w = self.agi_acc as i32;
+        self.agi_acc -= w as f32;
+        self.agi += w;
+        self.int_acc += self.int_growth;
+        let w = self.int_acc as i32;
+        self.int_acc -= w as f32;
+        self.int += w;
     }
 
     /// 等级按门槛双向重算，夹 [1, MAX_LEVEL]
@@ -141,6 +172,7 @@ pub(crate) fn native(
         _ => 0,
     };
     let flag = |i: usize| args.get(i).is_some_and(Value::as_bool);
+    let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
     let r = |v: Value| Some(Ok(v));
     match name {
         // ———— 三属性：读（includeBonuses 无 buff 层直通）/ 写（permanent 两臂同效）————
@@ -201,10 +233,16 @@ pub(crate) fn native(
             let v = handle(0).is_some_and(|h| entry_mut(it, h).xp_suspended);
             r(Value::Bool(v))
         }
-        // ———— 等级：直设（不动 XP）/ 读 / 剥级 ————
+        // ———— 等级：直设（不动 XP；升档走成长+点火，与引擎授予同径）/
+        // 读 / 剥级 ————
         "SetHeroLevel" => {
             if let Some(h) = handle(0) {
-                entry_mut(it, h).level = int(1).clamp(1, MAX_LEVEL);
+                let target = int(1).clamp(1, MAX_LEVEL);
+                let old = entry_mut(it, h).level;
+                entry_mut(it, h).level = target;
+                if target > old {
+                    return Some(advance_levels(it, h, old, target).map(|_| Value::Null));
+                }
             }
             r(Value::Null)
         }
@@ -253,12 +291,79 @@ pub(crate) fn native(
         }
         // ———— 名字：无名册数据，暂答空串（假设档见模块注释）————
         "GetHeroProperName" => r(Value::Str("".into())),
+        // ———— 复活（3.5 提交 3）：x/y 或 loc 共径 ————
+        "ReviveHero" => {
+            let ok = match handle(0) {
+                Some(h) => match revive(it, h, num(1), num(2)) {
+                    Ok(ok) => ok,
+                    Err(e) => return Some(Err(e)),
+                },
+                None => false,
+            };
+            r(Value::Bool(ok))
+        }
+        "ReviveHeroLoc" => {
+            let ok = match (handle(0), handle(1).and_then(|l| it.geom.loc_get(l))) {
+                (Some(h), Some((x, y))) => match revive(it, h, x, y) {
+                    Ok(ok) => ok,
+                    Err(e) => return Some(Err(e)),
+                },
+                _ => false, // null/已移除 loc 如实 false（与几何域同规）
+            };
+            r(Value::Bool(ok))
+        }
         _ => None,
     }
 }
 
-/// XP 变更后的公共收尾：按门槛重算等级，升级逐级点火英雄升级事件
-/// （78/41 双通道，每升一级一发——粒度假设档见模块注释）
+/// 出生态种子（3.5 成长喂数）：桥对 is_hero 单位在 on_unit_created 时急
+/// 建档——基值+成长来自 objdata。无目录/非英雄不调（惰性建档全 0 不变）
+pub(crate) fn seed(it: &mut super::Interp<'_>, h: Handle, s: &super::sim::HeroSeed) {
+    let e = entry_mut(it, h);
+    e.str = s.str;
+    e.agi = s.agi;
+    e.int = s.int;
+    e.str_growth = s.str_growth;
+    e.agi_growth = s.agi_growth;
+    e.int_growth = s.int_growth;
+}
+
+/// 复活共径（ReviveHero/ReviveHeroLoc）：死者翻活 + 满血满蓝 + 落位
+/// （region 穿越与 SetUnitPosition 同径分发）+ 世界侧重生（on_unit_created
+/// 同径——新世界实体、双向映射重建、出生数值重套）+ 复活完成事件
+/// （83/46）。活单位/已移除/null → false（假设档：引擎对活单位的行为
+/// 未证，拒复活最保守）
+pub(crate) fn revive(
+    it: &mut super::Interp<'_>,
+    h: Handle,
+    x: f32,
+    y: f32,
+) -> Result<bool, ExecError> {
+    let Some(u) = it.units.get(h) else {
+        return Ok(false);
+    };
+    if u.alive {
+        return Ok(false);
+    }
+    let old = (u.x, u.y);
+    let u = it.units.get_mut(h).expect("刚查过");
+    u.alive = true;
+    u.life = u.max_life;
+    u.mana = u.max_mana;
+    u.x = x;
+    u.y = y;
+    super::sim::on_unit_created(it, h); // 世界重生 + 数值重套（目录在位时）
+    super::regions::on_unit_moved(it, h, old, (x, y))?;
+    super::events::fire_unit_event_pair(
+        it,
+        h,
+        super::events::HERO_EVENT_REVIVE,
+        super::events::PLAYER_HERO_EVENT_REVIVE,
+    )?;
+    Ok(true)
+}
+
+/// XP 变更后的公共收尾：按门槛重算等级，升级逐级走 advance_levels
 fn settle(it: &mut super::Interp<'_>, h: Handle) -> Result<(), ExecError> {
     let th = it.hero.thresholds;
     let (old, new) = {
@@ -267,6 +372,21 @@ fn settle(it: &mut super::Interp<'_>, h: Handle) -> Result<(), ExecError> {
         e.relevel(&th);
         (old, e.level)
     };
+    advance_levels(it, h, old, new)
+}
+
+/// 升级增量应用（3.5 提交 3）：每级先成长入账再点火英雄升级事件
+/// （78/41 双通道每级一发——handler 读到的是成长后的三围）。
+/// 降级不缩（假设档见模块注释）。SetHeroLevel 直设也走这里
+fn advance_levels(
+    it: &mut super::Interp<'_>,
+    h: Handle,
+    old: i32,
+    new: i32,
+) -> Result<(), ExecError> {
+    for _ in old..new {
+        entry_mut(it, h).grow_one_level();
+    }
     for _ in old..new {
         super::events::fire_unit_event_pair(
             it,

@@ -26,7 +26,7 @@
 //! VM 的 chat 触发管线——真图"模式选择 → 周期出兵"链路的起点。
 
 use w3formats::w3e::Terrain;
-use w3jassvm::{Interp, SimBackend, UnitClassification, UnitInitialState, WorldDeath};
+use w3jassvm::{HeroSeed, Interp, SimBackend, UnitClassification, UnitInitialState, WorldDeath};
 use w3objdata::{ArmorKind, AttackKind, UnitCatalog, UnitData};
 use w3sim::{ArmorType, AttackProfile, AttackType, Def, Order, UnitDefinition, World};
 
@@ -139,6 +139,16 @@ impl SimBackend for WorldBackend {
                 // bit 布局与 objdata::units::CLASS_* 同值对应（1<<UNIT_TYPE 码）
                 classes: data.classes,
             },
+            // 三围种子（3.5 提交 3）：基值四舍五入整型（GetHeroStr 读数）、
+            // 成长 unreal 原值（VM 侧小数累加器保精）
+            hero: data.is_hero.then_some(HeroSeed {
+                str: data.hero_str.round() as i32,
+                agi: data.hero_agi.round() as i32,
+                int: data.hero_int.round() as i32,
+                str_growth: data.hero_str_growth,
+                agi_growth: data.hero_agi_growth,
+                int_growth: data.hero_int_growth,
+            }),
         })
     }
 
@@ -266,7 +276,7 @@ impl WorldBackend {
             return Vec::new();
         }
         let r2 = self.xp_range * self.xp_range;
-        let mut heroes: Vec<u32> = self
+        let heroes: Vec<u32> = self
             .world
             .entities
             .iter()

@@ -1,7 +1,9 @@
 //! 真实 1.26 语料：单位数值来自有效 SLK 与元数据；没有资产时合成测试仍覆盖合并。
 use std::path::Path;
 
-use w3objdata::{ArmorKind, AttackKind, GameData, CLASS_MECHANICAL, CLASS_PEON, CLASS_UNDEAD};
+use w3objdata::{
+    ArmorKind, AttackKind, GameData, PrimaryAttr, CLASS_MECHANICAL, CLASS_PEON, CLASS_UNDEAD,
+};
 
 #[test]
 fn effective_footman_values_load_via_unit_metadata() {
@@ -262,4 +264,42 @@ fn collision_sizes_load_raw_from_effective_slk() {
     assert_eq!(get(b"hpea"), 16.0);
     assert_eq!(get(b"hgry"), 8.0, "飞行单位小碰撞");
     assert_eq!(get(b"hwtw"), 72.0, "建筑大碰撞");
+}
+
+/// 英雄三围基值+成长+主属性（3.5 成长喂数；UnitBalance 直读，2026-11-04
+/// 探针定案列位 X35-X40/X42）。锚点：大法师/山丘之王（社区已知数值吻合）
+#[test]
+fn hero_attributes_corpus() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+    let am = catalog.units.get(b"Hamg").expect("大法师在册");
+    assert_eq!((am.hero_str, am.hero_agi, am.hero_int), (14.0, 17.0, 19.0));
+    assert_eq!(
+        (am.hero_str_growth, am.hero_agi_growth, am.hero_int_growth),
+        (1.8, 1.0, 3.2)
+    );
+    assert_eq!(am.primary_attr, Some(PrimaryAttr::Int), "大法师主智力");
+    assert_eq!(am.level, 5.0, "对象数据等级（≠英雄出生等级 1）");
+
+    let mk = catalog.units.get(b"Hmkg").expect("山丘之王在册");
+    assert_eq!((mk.hero_str, mk.hero_agi, mk.hero_int), (24.0, 11.0, 15.0));
+    assert_eq!(
+        (mk.hero_str_growth, mk.hero_agi_growth, mk.hero_int_growth),
+        (3.0, 1.5, 1.5)
+    );
+    assert_eq!(mk.primary_attr, Some(PrimaryAttr::Str), "山丘主力量");
+
+    // 非英雄三围全零、无主属性
+    let footman = catalog.units.get(b"hfoo").expect("步兵在册");
+    assert_eq!(
+        (footman.hero_str, footman.hero_agi, footman.hero_int),
+        (0.0, 0.0, 0.0)
+    );
+    assert_eq!(footman.primary_attr, None);
 }

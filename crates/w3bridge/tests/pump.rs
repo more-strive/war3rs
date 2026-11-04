@@ -477,3 +477,75 @@ fn hero_xp_inert_with_misc_zero_range() {
     g.call("ProbeXP").expect("ProbeXP");
     assert_eq!(g_int(&g, "hero_xp"), 0, "圈 0 = 引擎不授予");
 }
+
+// ---------------------------------------------------------------------------
+// 3.5 提交 3：ReviveHero e2e——死者翻活 + 世界实体重生（on_unit_created
+// 同径：新世界 id、映射重建）+ 复活事件
+// ---------------------------------------------------------------------------
+
+const REVIVE_SCRIPT: &str = "
+native CreateTrigger takes nothing returns trigger
+native ConvertUnitEvent takes integer i returns eventid
+native TriggerRegisterUnitEvent takes trigger t, unit u, eventid e returns event
+native TriggerAddAction takes trigger t, code handlerFunc returns triggeraction
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer i returns player
+native KillUnit takes unit whichUnit returns nothing
+native ReviveHero takes unit whichHero, real x, real y, boolean doEyecandy returns boolean
+native ConvertUnitState takes integer i returns unitstate
+native GetUnitState takes unit whichUnit, unitstate whichUnitState returns real
+globals
+integer revive_events = 0
+boolean revived = false
+real life_after_revive = -1.0
+unit hero = null
+endglobals
+function OnRevive takes nothing returns nothing
+    set revive_events = revive_events + 1
+endfunction
+function DoKill takes nothing returns nothing
+    call KillUnit(hero)
+endfunction
+function DoRevive takes nothing returns nothing
+    set revived = ReviveHero(hero, 256.0, 256.0, false)
+    set life_after_revive = GetUnitState(hero, ConvertUnitState(0))
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    set hero = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+    call TriggerRegisterUnitEvent(t, hero, ConvertUnitEvent(83))
+    call TriggerAddAction(t, function OnRevive)
+endfunction";
+
+#[test]
+fn revive_respawns_world_entity_and_restores() {
+    let prog = w3jass::parse(REVIVE_SCRIPT).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().expect("全局初始化");
+    let mut g = ScriptedGame::with_unit_data(vm, empty_world(), None, hero_catalog());
+    g.call("main").expect("main");
+    assert_eq!(g.vm().sim_bridged_units(), 1);
+
+    // 脚本击杀 → 世界 despawn + 映射清理（VM→世界腿）
+    g.call("DoKill").expect("DoKill");
+    assert_eq!(g.vm().sim_bridged_units(), 0);
+
+    // 复活 → 世界重生（on_unit_created 同径）+ 满血 + 事件 83
+    g.call("DoRevive").expect("DoRevive");
+    assert!(matches!(g.vm().global("revived"), Some(Value::Bool(true))));
+    assert_eq!(g.vm().sim_bridged_units(), 1, "世界实体重生、映射重建");
+    match g.vm().global("life_after_revive") {
+        Some(Value::Real(v)) => assert_eq!(*v, 420.0, "目录 max_life 满血复活"),
+        o => panic!("life 应为实数，实际 {o:?}"),
+    }
+    assert_eq!(g_int(&g, "revive_events"), 1, "复活完成事件点火");
+
+    // 重生实体照常运转（泵无误；deaths_synced 不增——不是世界击杀）
+    for _ in 0..10 {
+        g.step().expect("pump");
+    }
+    assert_eq!(g.deaths_synced_total(), 0);
+    assert_eq!(g_int(&g, "revive_events"), 1);
+}

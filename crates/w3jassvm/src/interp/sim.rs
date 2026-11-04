@@ -25,6 +25,19 @@ use crate::ExecError;
 /// 无主单位的槽位兜底（与 units 域 NEUTRAL_PASSIVE 同值：bj_ 实证 15）
 const NEUTRAL_SLOT: u8 = 15;
 
+/// 英雄三围种子（3.5 提交 3 成长喂数）：基值整型（GetHeroStr 读数）、
+/// 成长 unreal 原值（VM 侧小数累加器保精）。基值 0/成长 0 是合法态
+/// （无目录的假设档），is_hero 与否由 class 位表达
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HeroSeed {
+    pub str: i32,
+    pub agi: i32,
+    pub int: i32,
+    pub str_growth: f32,
+    pub agi_growth: f32,
+    pub int_growth: f32,
+}
+
 /// 对象定义给出的出生状态；在 region enter 回调前写入，避免脚本读到零值初态。
 #[derive(Debug, Clone, Copy)]
 pub struct UnitInitialState {
@@ -33,6 +46,9 @@ pub struct UnitInitialState {
     pub initial_mana: f32,
     /// 分类位（IsUnitType 谓词面，分发在 classify 域）
     pub class: super::classify::UnitClassification,
+    /// 英雄种子（3.5）：is_hero 且目录有三围时 Some——on_unit_created 急
+    /// 建档（基值+成长）；None = 非英雄/无目录（惰性建档全 0 不变）
+    pub hero: Option<HeroSeed>,
 }
 
 /// 世界侧一次死亡的回报（3.5 死亡同步链）：世界战斗打死单位时由 backend
@@ -265,6 +281,9 @@ pub(crate) fn on_unit_created(it: &mut super::Interp<'_>, handle: Handle) {
     it.sim.world_of.insert(handle.0, world_id);
     it.sim.handle_of.insert(world_id, handle.0);
     if let Some(initial) = initial {
+        if let Some(hero_seed) = initial.hero {
+            super::hero::seed(it, handle, &hero_seed);
+        }
         let unit = it.units.get_mut(handle).expect("创建后调用");
         unit.life = initial.max_life;
         unit.max_life = initial.max_life;

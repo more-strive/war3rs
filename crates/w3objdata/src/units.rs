@@ -12,7 +12,8 @@ const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
     *b"ua1w", *b"ua1t", *b"udty", *b"ua1z", *b"uaen", *b"ucol", *b"ua2b", *b"ua2d", *b"ua2s",
-    *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2", *b"ulev",
+    *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2", *b"ulev", *b"ustr", *b"ustp",
+    *b"uagi", *b"uagp", *b"uint", *b"uinp", *b"upra",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -91,6 +92,27 @@ pub struct UnitData {
     /// 注意口径：这是**对象数据等级**（被杀时按此查授予表），英雄的
     /// 当前等级是运行态（VM hero 域），出生恒 1——两者不同物
     pub level: f32,
+    /// 英雄三围基值（UnitBalance.STR/AGI/INT，元数据键 ustr/uagi/uint；
+    /// 3.5 成长喂数——出生态经桥 HeroSeed 急建档）
+    pub hero_str: f32,
+    pub hero_agi: f32,
+    pub hero_int: f32,
+    /// 三围每级成长（STRplus/AGIplus/INTplus，unreal——1.8/3.2 等小数
+    /// 成长靠 VM 侧累加器保精，见 hero 域）
+    pub hero_str_growth: f32,
+    pub hero_agi_growth: f32,
+    pub hero_int_growth: f32,
+    /// 主属性（upra → Primary，token STR/AGI/INT；'_' 缺席 = None）。
+    /// v1 记账不消费（三围→伤害加成是 3.3/M5 面），桥可读
+    pub primary_attr: Option<PrimaryAttr>,
+}
+
+/// 主属性（UnitBalance.Primary 的 token 值域）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrimaryAttr {
+    Str,
+    Agi,
+    Int,
 }
 
 /// 第二攻击档（UnitWeapons 的 `*2` 列族，元数据 4CC 见各字段注释）。
@@ -246,6 +268,17 @@ impl UnitData {
                 }
                 return;
             }
+            b"upra" => {
+                if let FieldValue::Str(s) = value {
+                    self.primary_attr = match s.trim().to_ascii_uppercase().as_str() {
+                        "STR" => Some(PrimaryAttr::Str),
+                        "AGI" => Some(PrimaryAttr::Agi),
+                        "INT" => Some(PrimaryAttr::Int),
+                        _ => None,
+                    };
+                }
+                return;
+            }
             b"ua2t" => {
                 if let FieldValue::Str(s) = value {
                     self.attack2.attack_type = AttackKind::from_slk(s);
@@ -284,6 +317,12 @@ impl UnitData {
             b"udp2" => self.attack2.attack_point = v.max(0.0),
             b"ubs2" => self.attack2.backswing = v.max(0.0),
             b"ulev" => self.level = v.max(0.0),
+            b"ustr" => self.hero_str = v.max(0.0),
+            b"uagi" => self.hero_agi = v.max(0.0),
+            b"uint" => self.hero_int = v.max(0.0),
+            b"ustp" => self.hero_str_growth = v.max(0.0),
+            b"uagp" => self.hero_agi_growth = v.max(0.0),
+            b"uinp" => self.hero_int_growth = v.max(0.0),
             _ => {}
         }
     }
