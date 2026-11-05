@@ -1,0 +1,11 @@
+[package]
+name = "w3audio"
+version.workspace = true
+edition.workspace = true
+description = "War3 客户端声音资产解析：WAV/MP3 结构走读（纯字节，不碰 MPQ）"
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = "2"

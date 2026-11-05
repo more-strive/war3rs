@@ -6,10 +6,12 @@
 //! native 覆盖率剖面）｜[`sim`]（无头对局/录像）｜
 //! [`bake`]（地形底图）｜[`render`]（无头出帧/实时观战）｜
 //! [`art`]（游戏资产抽取）｜[`mdx`]（MDX 模型结构走读）｜[`blp`]（BLP 贴图体检）｜
+//! [`audio`]（WAV/MP3 声音体检）｜
 //! [`png`]（PNG 写盘小工具）。
 //! `client`/`watch` 的客户端组装层在 `w3game`（本 crate 只留胶水）。
 
 mod art;
+mod audio;
 mod bake;
 mod blp;
 mod cli;
@@ -30,7 +32,7 @@ mod terrain3d;
 mod view;
 
 use clap::Parser;
-use cli::{BlpCmd, Cli, Command, MapCmd, MdxCmd, MpqCmd};
+use cli::{AudioCmd, BlpCmd, Cli, Command, MapCmd, MdxCmd, MpqCmd};
 
 fn main() {
     if let Err(e) = run() {
@@ -401,6 +403,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 limit,
                 no_decode,
             } => blp::scan(&game, &filter, limit, !no_decode),
+        },
+        Command::Audio { cmd } => match cmd {
+            AudioCmd::Info { file, game, name } => {
+                audio::info(file.as_deref(), game.as_deref(), name.as_deref())
+            }
+            AudioCmd::Scan {
+                game,
+                filter,
+                limit,
+            } => audio::scan(&game, &filter, limit),
         },
     }
 }

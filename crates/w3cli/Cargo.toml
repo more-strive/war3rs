@@ -24,6 +24,7 @@ intapi = ["w3net/intapi"]
 w3mpq = { path = "../w3mpq" }
 w3formats = { path = "../w3formats" }
 w3assets = { path = "../w3assets" }
+w3audio = { path = "../w3audio" }
 w3map = { path = "../w3map" }
 w3objdata = { path = "../w3objdata" }
 w3proto = { path = "../w3proto" }

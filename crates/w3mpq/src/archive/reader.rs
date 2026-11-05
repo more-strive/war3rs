@@ -36,9 +36,11 @@ impl Archive {
                 let base = name.rsplit(['\\', '/']).next().unwrap_or(name);
                 if base != name {
                     let alt = self.file_key(block, base);
-                    if let Ok(d) = self.read_block_inner(idx, Some(alt)) {
-                        return Ok(d);
-                    }
+                    // 裸名路径失败时透出裸名的错误而非 primary：裸名密钥在
+                    // war3x 加密声音块上已实证正确（偏移表自校验），它的
+                    // Err 是解密之后的真墙（如未支持压缩），primary 只是
+                    // 「完整路径密钥解密失败」的表象
+                    return self.read_block_inner(idx, Some(alt));
                 }
                 Err(primary)
             }

@@ -346,6 +346,38 @@ pub enum Command {
         #[command(subcommand)]
         cmd: BlpCmd,
     },
+    /// 声音资产：WAV/MP3 结构走读与全量体检（轨道⑨ A0——格式实证清点）
+    Audio {
+        #[command(subcommand)]
+        cmd: AudioCmd,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum AudioCmd {
+    /// 单条声音明细：格式 tag / 声道 / 采样率 / chunk 目录（或 MP3 帧直方图）
+    Info {
+        /// 磁盘上的声音文件；与 --game/--name 二选一
+        file: Option<PathBuf>,
+        /// 游戏安装目录（从 MPQ 级联里取声音）
+        #[arg(long, requires = "name")]
+        game: Option<PathBuf>,
+        /// 归档内条目名（如 units\\human\\footman\\footmanyesattack1.wav）
+        #[arg(long, requires = "game")]
+        name: Option<String>,
+    },
+    /// 全量扫描：MPQ 级联里所有 .wav/.mp3 走一遍，报格式分布与失败点（A0 验收工具）
+    Scan {
+        /// 游戏安装目录（含 war3.mpq 等）
+        #[arg(long)]
+        game: PathBuf,
+        /// 条目名前缀（大小写不敏感；空串 = 全部）
+        #[arg(long, default_value = "")]
+        filter: String,
+        /// 最多解析多少条（0 = 不限）
+        #[arg(long, default_value_t = 0)]
+        limit: usize,
+    },
 }
 
 #[derive(Subcommand)]

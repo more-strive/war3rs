@@ -4761,6 +4761,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "w3audio"
+version = "0.1.0"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "w3bridge"
 version = "0.1.0"
 dependencies = [
@@ -4779,6 +4786,7 @@ dependencies = [
  "png 0.17.16",
  "tokio",
  "w3assets",
+ "w3audio",
  "w3bridge",
  "w3formats",
  "w3game",

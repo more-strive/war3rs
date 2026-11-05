@@ -1,0 +1,84 @@
+# 轨道⑨：声音（w3audio）
+
+日期：2026-11-05 立项。声音是「像原版 war3」的最后一块大空白：画面（轨道⑧
+R0–R5.6）、网络（M5/M6）、操作链（真人链 167–171）都已成形，但客户端**零音频**——
+`StartSound` 族 JASS native 只是记账桩，window 客户端静音跑了一百多刀。
+
+## 1. 边界与纪律（与轨道⑧同构）
+
+1. **`w3audio` 纯字节解析，不依赖 `w3mpq`**：只吃 `&[u8]`，抽取仍在 `w3cli`
+   （`art.rs` 的 MPQ 级联 `open_cascade` / `read_from_cascade` 复用）。
+2. **声音不进模拟核心**（§5.5）：解码、混音、播放全部住在客户端侧
+   （w3audio → w3render/w3game 消费）。「何时播」的判定可以读服务器下行，
+   但声音本身零回流——本地出声不影响任何 tick 哈希。
+3. **第三方解码器按需引入、先例是 `zune-jpeg`**（BLP JPEG 同款问题域）：
+   WAV/PCM 自解析；MP3 解码 A2 再定自写帧解码还是引库，A0 只做帧走读。
+4. **格式结论以真语料为准**（实证纪律）：MPQ 里 wav 是 PCM 还是 ADPCM、
+   mp3 的版本/层分布——一律以 `audio scan` 直方图定案，不照社区文档预设。
+
+## 2. 架构落位
+
+```
+w3audio（新，纯字节解析，仅客户端）
+  ├─ wav.rs   RIFF/WAVE 走读：fmt tag/声道/采样率/位深/chunk 目录
+  └─ mp3.rs   帧走读：ID3v2 跳过 + 帧头直方图（版本/层/比特率/声道式）
+        ▲
+        │ 解好的格式档案（A0）；解码样本（A1 WAV / A2 MP3）
+w3cli/src/audio.rs（新命令域）—— audio info / audio scan
+（MPQ 抽取沿用 art.rs 级联，与 blp/mdx 同一套）
+        ▲
+w3game window（A3 起）—— 事件差分推导「何时播」：
+  死亡（hp→0）/攻击（windup 位）/施法（cast 位）从 Delta 差分推，
+  零协议改动起步；ServerMsg 表现事件通道等差分不够用时再立项
+```
+
+## 3. 里程碑（一刀一提交，验收可自动化）
+
+| 编号 | 内容 | 文件面 | 状态 |
+|---|---|---|---|
+| **A0** | `w3audio` crate 骨架：WAV（RIFF/fmt/data/chunk 目录）+ MP3（ID3v2/帧头/逐帧恰好耗尽）解析 + `w3cli audio scan` 全量语料清点直方图 + 失败 100% 定因 | `crates/w3audio/**`、根 `Cargo.toml`(+1)、`w3cli/src/{audio.rs(新),cli.rs,main.rs}`、`w3mpq/src/archive/reader.rs`(错误透出一处)、本档 + PARALLEL 双板 | ✅ 已落（2026-11-05，第一百七十四刀——提交前核号，聊天刀候选 173 让号定序）：见 §4 实测 |
+| **A1** | **w3mpq 压缩缺口**：0x41/0x81 = Huffman + IMA ADPCM（mono/stereo，WAVE 专用）扇区解压——A0 实证 1 070 条声音被它挡在门外 | `w3mpq/src/decompress.rs`、`w3mpq/src/adpcm.rs`(新) | — |
+| **A2** | WAV/PCM 样本解码 + window 客户端出声冒烟（引输出库：rodio/cpal 二选一）；MP3 解码（自写帧解码或引库，按 A1 后剩余缺口定） | `w3audio/src/pcm.rs`、`w3game/src/window.rs` | — |
+| **A3** | 事件接线：引擎事件声（死亡/攻击/施法/选中）从 Delta 差分推导 + UnitSound.slk 声音表 | `w3render/src/app/`、`w3cli/src/art.rs` | — |
+| **A4** | JASS `PlaySound` 族 native 从记账桩接真（cosmetic 域已有 duration 查询账面） | `w3jassvm/src/interp/cosmetic.rs`、桥侧记账通道 | — |
+| **A5** | 混音 / 距离衰减 / 声道占比 | `w3game/src/`（音频子系统） | — |
+
+A0–A2 与主线（真人链/性能）零文件面冲突；A3 起与 w3render app 面协调。
+
+## 4. A0 实测结论（2026-11-05）
+
+`w3cli audio scan --game testdata/WarcraftIIIFrozenThrone`（四档 MPQ 级联）：
+
+- **命中 6 194 条**（.wav+.mp3），**解析成功 5 122**（WAV 2 698 / MP3 2 424），
+  **失败 1 072 条 100% 定因**（见下）。
+- **WAV 格式定案**：fmt tag 只有 **1（PCM）**——文件级 ADPCM（tag 2/0x11）
+  在安装语料中零出现；形分布：**22 050 Hz/单声道/16 bit ×2 646（单位语音
+  绝对主流）**、22 050/2ch ×35、44 100/1ch ×16、22 020 Hz ×1（孤例）。
+  成功样本 FootmanYesAttack1.wav = PCM 22050/1ch/16bit + LIST chunk。
+- **MP3 定案**：全部 **MPEG1 Layer III**（652 281 帧）；44 100 Hz 单声道
+  2 379 条（对话/语音）+ 联合立体声 45 条（音乐）；比特率 80 k 为主
+  （562 417 帧）+ 112 k/128 k 少量。逐帧「恰好耗尽」校验全过；58 条带
+  ID3v1 尾（trailing 128 B，记档不算失败）。
+- **失败 1 072 条定因**（验收口径：100% 归因、零未解释）：
+  - **1 070 条 = 0x41/0x81 未支持压缩**（Huffman+IMA ADPCM mono/stereo，
+    WAVE 专用扇区压缩；0x41 为主，0x81 立体声少量如 AllianceGlueScreen.wav）→ A1 刀；
+  - 2 条结构越界（Lever.wav / BattleShipDeath1.wav：RIFF 深处 chunk id
+    乱码 `EB 46 3C 53`，读出来了但非标布局——A1 后再看，可能是嵌套流）。
+- **顺带实证 w3mpq 两条**（对 A1 是地基）：
+  1. **war3x.mpq 加密声音块的密钥用「裸文件名」推导**——`(hash(去路径名)
+     + pos) ^ file_size`，扇区偏移表自校验（首项=表长、末项=csize）通过；
+     `read()` 既有的 DotA 裸名重试路径**恰好覆盖**此形，无需改 key 推导。
+     成功的 5 122 条中凡加密块全走这条重试存活。
+  2. `read()` 重试失败时改透出**裸名路径的错误**（原 primary 是错 key 的
+     「偏移越界」表象，alt 的 Err 才是解密之后的真墙）——本刀同落的
+     一处 w3mpq 改进，错误信息质量对全部消费者提升。
+- **加密面分布**：成功 5 122 条全为未加密块（flags=0x80000000）；
+  加密块（EXISTS|ENCRYPTED|FIX_KEY|COMPRESS = 0x80030200）全部撞 0x41/0x81。
+
+## 5. 已知边界（记档）
+
+- **A0 只走读不解码**：PCM 样本解码归 A2；Huffman/ADPCM 解压归 A1。
+- **mp3 in wav（fmt tag 0x55）**：安装语料未出现，解析器见过该 tag 只记
+  目录不展开——真遇到再补。
+- **fuzz 靶**：A0 未挂 w3fuzz（刀面控制），A1 随解压器一起挂。
+- **Lever/BattleShip 两条越界**：未定案（疑与压缩流布局有关），A1 刀复验。
