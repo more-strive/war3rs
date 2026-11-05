@@ -346,3 +346,61 @@ tower-stall）；② 兵线段二令饥饿（静态前线，endgame-analysis + �
 修复路径：`TriggerRegisterUnitInRange` 实现刀（另立，含 44604 处同名依
 赖与 spatial 挂钩面）；陪打 AI 不改。真人推进链不受影响（真人拆已解锁塔
 不依赖兵线过河）。
+
+## unit-in-range 实现规格考古（TriggerRegisterUnitInRange 刀前置）
+
+修复刀的只读前置（实现面被并发在途刀占用）：war3map.j 全量 call-site
+普查 + common.j 1.26 签名锚 + 社区语义交叉。结论供实现刀直接消费。
+
+**双 native 缺口（必须同刀出桩）**：两者均不在实现册——随 common.j 声明
+进签名表（interp.rs 声明注册臂），调用落签名驱动零值桩：
+① `TriggerRegisterUnitInRange(trigger, unit, range, filter)`（common.j:1339）
+——注册被静默吞掉（endgame-analysis 已定案）；
+② `GetUnitAcquireRange(unit) returns real`（common.j:1454）——零值恒 0，
+而 war3map.j:29734 的塔系统注册门是 `GetUnitAcquireRange(u)!=0`：
+**即使实现了 in-range，塔 CU2 系统仍整段被跳过**，读侧必须同刀出桩
+（真值源 = 世界 `definition().aggro`，objdata acquisition_range 自 3.1
+接线；写侧 `SetUnitAcquireRange` 台账直通——脚本对 N0 设 150 ×3 处，
+SetUnitInvulnerable 先例）。`EVENT_UNIT_TARGET_IN_RANGE`（ConvertUnitEvent
+61，unit 自身的 target 入圈事件）是**另一码**，不在本刀面，勿混。
+
+**语义定案（脚本实证 + 社区口径交叉，JASS Manual/TheHelper/Hive 一致）**：
+- 边沿触发：单位进入被监听单位 range 圈时点火**一次**，离开再进入才复点
+  （无离圈 native）。
+- `GetTriggerUnit()` = **进入单位**（NUO 按进入者 owner 分流重令实证——
+  会合标记属中立玩家，若指代被监听者则 NUO 全段死代码，脚本不会写死代码）。
+- filter boolexpr 在点火时对进入单位求值（GetFilterUnit=进入者；本图
+  6 注册点 filter 全恒真：ULI/N1I，无区分面）。
+- 注册不回溯：注册时已在圈内的单位不立即点火（假设档；各注册点均在圈空
+  时发生——标记注册在 init、DO2 在 init+2s 兵未生、法术哑兵创建即圈空）。
+- 原版按 ~0.1s 轮询求值（社区）；我们按移动拍 20Hz 求值——粒度更细，
+  假设档记档（差异仅在高速掠过窗口，兵线 300 码圈无影响）。
+
+**call-site 全景（war3map.j 六注册点/十二处）**：
+
+| 行 | 被监听者 | range | 动作 | 系统 |
+|---|---|---|---|---|
+| 96171–173 | 会合标记 DZ/ZZ/BZ | 300 | NUO | **兵线段二**：进入者按 owner（BO[0]/CO[0]）重令 attack U0/II（敌方纵深 OZ/CZ 位） |
+| 96585–587 | 同上 | 300 | CL2 | 分档调速（SetUnitAbilityLevel(I2,5/1)）+ 按 O2[档] 分档集结点 |
+| 29735/746 | BO[0]/CO[0] 在册单位（GetUnitAcquireRange 门） | 600 | CU2→C92/CP2 | 脚本侧塔索敌/优先级（init+2s DO2 定时器枚举注册） |
+| 44604 | 法术哑兵 DX3（12s 定时生命） | 235 | DV3 | 法术 AoE 落点生效（ManaFlare 族） |
+| 60837 | 环形哑兵（无路径） | 17 | ZV4/ZZ4 | 法术环形边界检测 |
+| 61417 | 施法者 P7I | 750 | VS4 | 光环类随动（30s 定时+DEATH 自清理） |
+
+**实现面设计（细化 endgame-analysis 草案）**：域文件（如 interp 触发域
+旁新 inrange 臂）——注册表 (trigger, 被监听 unit 句柄, range², filter)，
+每条附在圈单位集合做边沿判定；求值拍挂在桥 step 的世界移动拍之后
+（sync_world_positions 后），逐注册 × 逐单位，确定性序 = 注册序 × 单位
+id 序；入圈即以进入者为 GetTriggerUnit/EnumCtx 走既有触发条件点火；
+被监听者死亡/移除 → 注册失效（脚本对哑兵自配 DEATH 清理，引擎保守同判）。
+
+**验收设计**：① 合成 e2e——两单位走近→点火一次、原地→不点、远离再近→
+再点，GetTriggerUnit=进入者、filter 拒绝路径；② 真图 creep-chain 翻版
+探针——段二令出现（goal 出现 U0/II 坐标）+ T2 开始受击 + 塔链续通；
+③ 桩册断言：两 native 出桩；④ CU2 塔系统激活观测（GetUnitAcquireRange
+非零）。
+
+**余量（记档不阻塞）**：CL2 的 SetUnitAbilityLevel(I2) 正向调速经能力
+等级生效——正向移速能力效果引擎无消费面，段二令会生效而调速不生效
+（会师动力学差异，后续刀）；O2[1..5] 分档集结点的越界行为以实现后运行
+时探针定案。
