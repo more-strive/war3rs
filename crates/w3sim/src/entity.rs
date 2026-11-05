@@ -438,9 +438,11 @@ pub enum SimEvent {
     },
 }
 
-/// 破隐后的重隐等待（3.8 v1 假设档）：DotA 永隐 fade 各技能 0.25~1.5s
-/// 不一，引擎侧先取 1s（20Hz × 20 tick）；真值随探针/技能数据接线再校
-pub const CLOAK_FADE_TICKS: u32 = 20;
+/// 破隐后的重隐等待（3.8；fade 真值刀换装）：引擎全局过渡时长
+/// `InvisSpeed = 0.4s`（底表两档同值）→ 20Hz × **8 tick**。此前 1s/20tick
+/// 是无数据假设档；各技能自带 transition 字段的覆盖经 misc/画像接入
+/// （`World::recloak_ticks` 可配——apply_misc 量化注入）
+pub const CLOAK_FADE_TICKS: u32 = 8;
 
 /// buff 生命周期事件（3.11c，旁路 vec——spell_events 同款先例：桥取走
 /// 回灌 VM `IsUnitType(STUNNED)`；不进 SimEvent）

@@ -160,10 +160,11 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
     }
     // 出手破隐（3.8 v1）：判定通过真正出手才暴露——挥击中止不破隐
     // （DotA 同构：取消攻击不破 invis）。破隐窗口内再出手 = 重置计时
+    let recloak_ticks = world.recloak_ticks;
     let attacker = &mut world.entities[i];
     if attacker.invisible || attacker.recloak.is_some() {
         attacker.invisible = false;
-        attacker.recloak = Some(crate::entity::CLOAK_FADE_TICKS);
+        attacker.recloak = Some(recloak_ticks);
     }
     // 掷骰（原版 GetRandomInt(1,sides) 同映射逐骰真分布）：base.damage 已含
     // 骰数下限（min = base+骰数），故加 Σ(骰值-1)；无定义/无骰 = 恒定下限

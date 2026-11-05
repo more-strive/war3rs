@@ -124,3 +124,56 @@ endfunction
         assert!(w.tick > 0, "读面见泵推进的 tick");
     }
 }
+
+/// fade 真值刀：InvisSpeed 经 apply_misc 量化注入重隐等待——覆盖值换装、
+/// 缺席走世界内建默认（底表 0.4s = 8 tick）
+#[test]
+fn invis_speed_quantizes_into_recloak_ticks() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+globals
+unit u = null
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    {
+        let w = game.world();
+        assert_eq!(w.recloak_ticks(), 8, "默认 = 底表 InvisSpeed 0.4s = 8 tick");
+    }
+    // 覆盖值：1.0s → 20 tick（量化下限 1 防零值图）
+    let misc = w3objdata::MiscData {
+        invis_speed: Some(1.0),
+        ..Default::default()
+    };
+    game.apply_misc(&misc);
+    assert_eq!(
+        game.world().recloak_ticks(),
+        20,
+        "InvisSpeed 1.0s → 20 tick"
+    );
+    let misc = w3objdata::MiscData {
+        invis_speed: Some(0.0),
+        ..Default::default()
+    };
+    game.apply_misc(&misc);
+    assert_eq!(game.world().recloak_ticks(), 1, "零值钳 1 tick");
+}

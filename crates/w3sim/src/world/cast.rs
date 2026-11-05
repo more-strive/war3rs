@@ -121,7 +121,7 @@ impl World {
         // 不等 cast point——起手就是交互
         if e.invisible || e.recloak.is_some() {
             self.entities[i].invisible = false;
-            self.entities[i].recloak = Some(crate::entity::CLOAK_FADE_TICKS);
+            self.entities[i].recloak = Some(self.recloak_ticks);
         }
         self.entities[i].cast = Some(Cast {
             ability,

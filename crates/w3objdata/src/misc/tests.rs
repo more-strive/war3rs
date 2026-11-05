@@ -169,4 +169,9 @@ fn game_misc_day_cycle_corpus() {
     );
     assert_eq!(misc.dawn, Some(6.0), "Dawn=6");
     assert_eq!(misc.dusk, Some(18.0), "Dusk=18");
+    assert_eq!(
+        misc.invis_speed,
+        Some(0.4),
+        "InvisSpeed=0.4（重隐窗口真值源）"
+    );
 }

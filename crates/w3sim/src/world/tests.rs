@@ -273,8 +273,10 @@ fn hero_detours_around_wall() {
         spell_events: Vec::new(),
         buff_profiles: std::collections::HashMap::new(),
         buff_events: Vec::new(),
+        order_events: Vec::new(),
         time_of_day: 8.0,
         day: crate::DayCycle::default(),
+        recloak_ticks: crate::CLOAK_FADE_TICKS,
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
 
@@ -326,8 +328,10 @@ fn detour_determinism_double_run() {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            order_events: Vec::new(),
             time_of_day: 8.0,
             day: crate::DayCycle::default(),
+            recloak_ticks: crate::CLOAK_FADE_TICKS,
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
         world
@@ -442,6 +446,10 @@ fn attacking_breaks_invisibility_then_recloaks() {
     let e = w.entity(striker).unwrap();
     assert!(!e.invisible, "出手应破隐");
     assert_eq!(e.recloak, Some(CLOAK_FADE_TICKS));
+    assert_eq!(
+        CLOAK_FADE_TICKS, 8,
+        "数据锚：InvisSpeed=0.4s × 20Hz（底表两档）"
+    );
     // 窗口内可见性由 server 侧 fog 测试对拍；这里验计时归零重隐
     for _ in 0..CLOAK_FADE_TICKS {
         run(&mut w, 1);

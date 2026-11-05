@@ -106,6 +106,8 @@ impl<'a> ScriptedGame<'a> {
             unit_abilities: std::mem::take(&mut units.abilities),
             true_sight_radius: 0.0,
             crit_profiles: Default::default(),
+            born_crit: Default::default(),
+            learned_crit: Default::default(),
             units,
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),
@@ -348,6 +350,12 @@ impl<'a> ScriptedGame<'a> {
         let dusk = misc.dusk.unwrap_or(dc.dusk);
         self.vm
             .with_sim_backend(|b| b.set_day_cycle(day_secs, dawn, dusk));
+        // 第五腿（fade 真值刀）：InvisSpeed 秒 → tick 量化（ADR-0005 同款；
+        // 缺席走世界内建默认 = 底表 0.4s = 8 tick），下限 1 tick 防零值图
+        if let Some(secs) = misc.invis_speed {
+            let ticks = ((secs / TICK_SECONDS).round() as u32).max(1);
+            self.vm.with_sim_backend(|b| b.set_recloak_ticks(ticks));
+        }
     }
 
     /// 玩家聊天注入（模式选择的入口）：按注册序点燃该玩家命中的 chat

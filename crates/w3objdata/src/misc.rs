@@ -67,6 +67,12 @@ pub struct MiscData {
     pub dawn: Option<f32>,
     /// Dusk：黄昏小时（底表 = 18）。夜界上沿：`t >= dusk` 为夜
     pub dusk: Option<f32>,
+    /// InvisSpeed：隐身渐隐/重隐的过渡时长（秒；底表 = War3Patch =
+    /// **0.4**）。破隐重隐窗口（w3sim `CLOAK_FADE_TICKS`）的数据真值源
+    /// ——底表 8 tick。语义 = 引擎全局过渡时长（社区常量表交叉 + 官方
+    /// 补丁「修 Wind Walk 2/3 级渐隐时间」互证）；每技能的 transition
+    /// 字段覆盖归各自画像，假设档记档
+    pub invis_speed: Option<f32>,
 }
 
 /// f32 单值键的解析简写（坏值 = 键缺席路径）
@@ -102,6 +108,7 @@ impl MiscData {
                 "DayLength" => data.day_length = f32_of(v),
                 "Dawn" => data.dawn = f32_of(v),
                 "Dusk" => data.dusk = f32_of(v),
+                "InvisSpeed" => data.invis_speed = f32_of(v),
                 _ => {}
             }
         }
