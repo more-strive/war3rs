@@ -9,6 +9,8 @@ pub mod benchmark;
 /// 4.5 P1-d2b：平台内网面 CLI（feature `intapi`）
 #[cfg(feature = "intapi")]
 pub mod intapi_serve;
+/// 验收台账分析面（第一百六十九刀 `serve --ledger` 的消费端）
+pub mod ledger;
 mod png;
 pub mod render3d;
 pub mod replay;

@@ -713,3 +713,107 @@ async fn dod_replay_parity_full_game() {
     );
     std::fs::remove_dir_all(&replay_dir).ok();
 }
+
+/// 169 刀验收台账·真图冒烟：`serve --map`（脚本泵路径）+ `--ledger` 并跑，
+/// 台账在真图对局上的事件族核验——J×10 入座 / C 逐令（一令一行）/ K
+/// 未来 ack 门 / F 周期帧账（含 flush 落盘）。O 行属终局，本窗口不要求。
+/// 语料缺席跳过（同文件先例）。
+#[tokio::test]
+async fn serve_map_ledger_records_scripted_flow() {
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("w3cli-ledger-smoke-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(move || match w3cli::serve::scripted_match(&map, &game) {
+            Ok(Some(m)) => m,
+            Ok(None) => panic!("地图不存在：{}", map.display()),
+            Err(e) => panic!("脚本对局组装失败：{e}"),
+        })
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_sim(make)
+        .with_ledger_dir(&dir);
+    let addr = srv.local_addr().unwrap();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("led{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
+        clients.push(c);
+    }
+    // 两条令：正常令（C 行）与未来 ack（K 门行——门内即弃，不产生 C 行，
+    // K 行即其记录）；受理结果不做断言（选人期英雄未生，Stop 撞
+    // NoSuchUnit 属正常 R/A 族证据）
+    let hero = clients[0].hero;
+    clients[0]
+        .send_orders(0, &[w3proto::Order::Stop { unit: hero }])
+        .await
+        .unwrap();
+    clients[0]
+        .send_orders(999_999, &[w3proto::Order::Stop { unit: hero }])
+        .await
+        .unwrap();
+
+    // 收帧到 tick > 400：至少一个 F 周期（200 tick）已写出并冲刷
+    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while Instant::now() < deadline {
+        for (i, c) in clients.iter_mut().enumerate() {
+            while let Some(msg) = c.try_recv() {
+                views[i].apply(&msg);
+            }
+        }
+        if views.iter().all(|v| v.tick > 400) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
+    drop(clients);
+    h.abort();
+
+    // 台账随 F 行周期冲刷落盘；短暂重试覆盖冲刷时差
+    let path = dir.join("ledger.tsv");
+    let mut text = String::new();
+    for _ in 0..50 {
+        if let Ok(s) = std::fs::read_to_string(&path) {
+            if s.contains("\nF\t") {
+                text = s;
+                break;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(
+        !text.is_empty(),
+        "台账应写出并含 F 帧账行：{}",
+        path.display()
+    );
+    let sum = w3cli::ledger::summarize(&text);
+    assert_eq!(sum.joins.len(), SLOT_COUNT, "十客户端各一行 J：{text}");
+    let cmds: u64 = sum.cmds.values().sum();
+    assert!(cmds >= 1, "正常令应留 C 行（实际 {cmds}）：{text}");
+    assert!(
+        sum.rejects.get(&'K').is_some_and(|m| !m.is_empty()),
+        "未来 ack 应留 K 行：{text}"
+    );
+    assert_eq!(sum.unknown_lines, 0, "事件族应全部识别：{text}");
+    eprintln!(
+        "真图台账冒烟：{} 条令 / 拒绝 {:?} / 帧账 {:?}",
+        cmds, sum.rejects, sum.frames
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}

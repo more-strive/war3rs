@@ -228,8 +228,12 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
    **验收记录器已就位（169 刀）**：`serve --ledger <dir>` 全程写
    `ledger.tsv`（J/Jf/L 进出场与被拒、C 逐令提交、R 受理拒绝、A 生效期
    拒绝、K 未来 ack 门、F 周期帧账、O 终局 winner+hash——tick 主键、
-   墙钟辅列；IO 失败降级不影响对局）。真 TCP 整局测试
-   `ledger_records_full_game_flow` 锁事件族齐全。当前 latency 日志仍是
+   墙钟辅列；IO 失败降级不影响对局）。**分析面已就位（171 刀）**：
+   `w3cli ledger <file>` 汇总（进出场时间线含拒入四因、逐玩家操作计数
+   与命令形分布、R/A/K 拒因聚合、帧账与丢帧率、终局行——未识别事件族
+   如实计数不炸）；真图脚本泵路径经 `serve_map_ledger_records_scripted_
+   flow` 冒烟（J×10/C/K/F 四族核验）。真 TCP 整局测试
+   `ledger_records_full_game_flow` 锁合成局事件族。当前 latency 日志仍是
    “命令之后更大 tick 的快照”代理，尚无执行 ACK，不证明命令到生效
    ≤150ms。
 5. 先采原版机制轨迹和真人团战性能：再决定寻路、可见性或 VM 的优化位置。

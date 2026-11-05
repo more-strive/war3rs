@@ -38,6 +38,12 @@ pub enum Command {
         #[command(subcommand)]
         cmd: MapCmd,
     },
+    /// 验收台账分析：serve --ledger 落盘的 ledger.tsv 汇总
+    /// （进出场/逐玩家操作/拒绝分解/帧账/终局——真人链第 4 条的分析面）
+    Ledger {
+        /// 台账文件（serve --ledger <dir> 下的 ledger.tsv）
+        file: PathBuf,
+    },
     /// 无头对局：自制单路 3v3，机器人打完一局（含迷雾泄漏自检）
     Sim {
         /// 对局 tick 上限（20Hz，防挂死）

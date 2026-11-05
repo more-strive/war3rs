@@ -65,6 +65,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             MpqCmd::Unpack { archive, out } => mpq::unpack(&archive, out),
             MpqCmd::Blp { archive, name, out } => mpq::blp_to_png(&archive, &name, out),
         },
+        Command::Ledger { file } => {
+            let text = std::fs::read_to_string(&file)
+                .map_err(|e| format!("读台账 {}: {e}", file.display()))?;
+            print!(
+                "{}",
+                w3cli::ledger::render(&w3cli::ledger::summarize(&text))
+            );
+            Ok(())
+        }
         Command::Map { cmd } => match cmd {
             MapCmd::Load { archive } => map::load(&archive),
             MapCmd::Info { archive } => map::info(&archive),
