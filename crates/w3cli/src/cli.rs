@@ -154,6 +154,10 @@ pub enum Command {
         /// 不画单位（只看地形与镜头，排查用）
         #[arg(long, requires = "three_d")]
         no_units: bool,
+        /// 真图局（R3.3）：复用 serve 组装链跑真图脚本世界（选人/AI 全链），
+        /// 观察位视角看全图；单位模型按 rawcode 逐英雄取型（惰性装载）
+        #[arg(long, requires = "three_d")]
+        map: Option<PathBuf>,
     },
     /// 实时观战：连服务器开窗口看对局（需 --features window，组装层 w3game，先起 serve）
     #[cfg(feature = "window")]

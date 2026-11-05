@@ -307,3 +307,87 @@ fn bank_reports_which_kinds_have_no_model() {
     assert_eq!(b.missing(), &[(EntityKind::Hero, 1)], "同一档只记一次");
     assert!(b.get(EntityKind::Hero, 1).is_none());
 }
+
+/// R3.3 取型解析：rawcode 命中优先于 (kind,team) 档；缺席/0/未装载落兜底
+#[test]
+fn resolve_prefers_rawcode_layer_over_kind_fallback() {
+    let mut b = Bank::default();
+    b.insert(
+        EntityKind::Hero,
+        0,
+        mdx_of(vec![seq("Stand", 0, 800)]),
+        Vec::new(),
+    );
+    let mk_typed = |name: &str| mdx_of(vec![seq(name, 0, 800)]);
+    let hamg = u32::from_be_bytes(*b"Hamg");
+    b.insert_typed(hamg, 0, mk_typed("Stand - Hero"), Vec::new());
+
+    // 命中：rawcode 档胜出（序列名可区分——units 走的是同一条 resolve）
+    let m = b.resolve(Some(hamg), EntityKind::Hero, 0).unwrap();
+    assert_eq!(m.mdx.sequences[0].name, "Stand - Hero");
+    // 缺席/0：落 (kind,team) 兜底（131 前的行为逐位不变）
+    let m = b.resolve(None, EntityKind::Hero, 0).unwrap();
+    assert_eq!(m.mdx.sequences[0].name, "Stand");
+    let m = b.resolve(Some(0), EntityKind::Hero, 0).unwrap();
+    assert_eq!(m.mdx.sequences[0].name, "Stand");
+    // 未装载的 rawcode：也落兜底（惰性装载没跟上的帧不丢单位）
+    let m = b.resolve(Some(0xdead_beef), EntityKind::Hero, 0).unwrap();
+    assert_eq!(m.mdx.sequences[0].name, "Stand");
+    // 队伍维度：typed 只入了队 0，队 1 落兜底（队伍色按队解的语义）
+    assert!(b.resolve(Some(hamg), EntityKind::Hero, 1).is_none());
+
+    // has_typed 查重（惰性装载的"不再装"闸）：命中队 0/队 1/缺档三种
+    assert!(b.has_typed(hamg));
+    b.insert_typed(hamg, 1, mk_typed("Stand - Hero B"), Vec::new());
+    assert!(b.has_typed(hamg));
+    b.mark_missing_typed(0x1234_5678);
+    assert!(b.has_typed(0x1234_5678), "缺档也算已知——不再重试");
+    assert!(!b.has_typed(0x9999_9999));
+}
+
+/// Animator 端到端吃 rawcode：同一帧两个同 kind 英雄走两个模型
+#[test]
+fn animator_draws_per_entity_models_via_rawcode() {
+    let mut b = Bank::default();
+    b.insert(
+        EntityKind::Hero,
+        0,
+        mdx_of(vec![seq("Stand", 0, 800)]),
+        Vec::new(),
+    );
+    // ent() 夹具是 Melee kind——无 rawcode 的对照单位走 Melee 兜底档
+    b.insert(
+        EntityKind::Melee,
+        0,
+        mdx_of(vec![seq("Stand", 0, 800)]),
+        Vec::new(),
+    );
+    let mk = |name: &str| mdx_of(vec![seq(name, 0, 800)]);
+    let (hamg, hmkg) = (u32::from_be_bytes(*b"Hamg"), u32::from_be_bytes(*b"Hmkg"));
+    b.insert_typed(hamg, 0, mk("Stand - A"), Vec::new());
+    b.insert_typed(hmkg, 0, mk("Stand - B"), Vec::new());
+
+    let mut v = view_of(
+        1,
+        vec![ent(7, ActionCode::Stand, 0), ent(8, ActionCode::Stand, 0)],
+    );
+    v.rawcodes.insert(7, hamg);
+    v.rawcodes.insert(8, hmkg);
+
+    let mut an = Animator::new();
+    an.update(&v, &b);
+    let draws = an.units(&v, &b, &terrain());
+    let names: Vec<&str> = draws
+        .iter()
+        .map(|d| d.mdx.sequences[0].name.as_str())
+        .collect();
+    assert!(
+        names.contains(&"Stand - A") && names.contains(&"Stand - B"),
+        "两个英雄各用各的模型：{names:?}"
+    );
+    // 无 rawcode 的实体（合成局）不受影响，走兜底档
+    let v2 = view_of(1, vec![ent(9, ActionCode::Stand, 0)]);
+    an.update(&v2, &b);
+    let draws = an.units(&v2, &b, &terrain());
+    assert_eq!(draws[0].mdx.sequences[0].name, "Stand");
+}

@@ -378,7 +378,7 @@ impl Match {
         // 期间世界已冻结（World::step 终局即停），本拍不推进模拟/不收令
         if let Some(winner) = self.tail_winner {
             if let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
-                let mut entity_types = std::mem::take(&mut self.entity_types);
+                let entity_types = std::mem::take(&mut self.entity_types);
                 for player in self.observers.clone() {
                     self.send_view(player, &entity_types, &ents, &evs, t);
                 }

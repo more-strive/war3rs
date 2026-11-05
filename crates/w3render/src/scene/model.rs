@@ -161,16 +161,21 @@ pub struct UnitModel {
     pub textures: Vec<Option<ModelTexture>>,
 }
 
-/// 单位模型库：按 `(kind, team)` 挂。
+/// 单位模型库：**rawcode 优先、`(kind, team)` 兜底**两层。
 ///
-/// 为什么是这两把键——客户端**只知道**这两样（`EntityState` 里没有 rawcode）。
-/// 「同一个 kind 的十个小兵用同一个模型」正是原版的做法（同族单位本来就同模型）；
-/// 逐英雄差异化要等 rawcode 进协议（§5 待决项，见 docs/ART3D.md）。
+/// rawcode 键层（R3.3，第一百三十七刀）吃 131 刀的 `EntityTypes` 下行——
+/// 客户端自此知道「这个英雄是哪个单位类型」，逐英雄差异化选型；131 之前
+/// （或该实体无类型/类型未装载）落回 `(kind, team)` 档——「同一个 kind 的
+/// 十个小兵用同一个模型」正是原版的做法（同族单位本来就同模型）。
 #[derive(Default)]
 pub struct Bank {
     models: BTreeMap<(EntityKind, u8), UnitModel>,
+    /// rawcode 键层：`(rawcode, team)` → 模型（惰性装载，见 CLI 侧）
+    typed: BTreeMap<(u32, u8), UnitModel>,
     /// 解析不出模型路径的 kind（诊断用：出图时如实报"这几个档还是色块"）
     missing: Vec<(EntityKind, u8)>,
+    /// 装不出模型的 rawcode（诊断 + 惰性装载的"不再重试"标记）
+    missing_typed: Vec<u32>,
 }
 
 impl Bank {
@@ -185,8 +190,37 @@ impl Bank {
             .insert((kind, team), UnitModel { mdx, textures });
     }
 
+    /// rawcode 键层入册（同 rawcode 两队各一档——队伍色走可替换贴图 ID 1）
+    pub fn insert_typed(
+        &mut self,
+        rawcode: u32,
+        team: u8,
+        mdx: Mdx,
+        textures: Vec<Option<ModelTexture>>,
+    ) {
+        self.typed
+            .insert((rawcode, team), UnitModel { mdx, textures });
+    }
+
     pub fn get(&self, kind: EntityKind, team: u8) -> Option<&UnitModel> {
         self.models.get(&(kind, team))
+    }
+
+    /// 取型解析（本库唯一取用口）：rawcode 命中优先，缺席/未装载落
+    /// `(kind, team)` 档。`rawcode = None/0`（无类型实体或合成局）与
+    /// 兜底等价——131 前的调用方行为逐位不变
+    pub fn resolve(&self, rawcode: Option<u32>, kind: EntityKind, team: u8) -> Option<&UnitModel> {
+        rawcode
+            .filter(|&rc| rc != 0)
+            .and_then(|rc| self.typed.get(&(rc, team)))
+            .or_else(|| self.models.get(&(kind, team)))
+    }
+
+    /// 这个 rawcode 是否已有档（惰性装载方查重：有档或已记缺都不再装）
+    pub fn has_typed(&self, rawcode: u32) -> bool {
+        self.typed.contains_key(&(rawcode, 0))
+            || self.typed.contains_key(&(rawcode, 1))
+            || self.missing_typed.contains(&rawcode)
     }
 
     /// 登记一个"这个档没有模型"的观察（同档只记一次）
@@ -196,12 +230,28 @@ impl Bank {
         }
     }
 
+    /// 登记装不出模型的 rawcode（不分队——路径都解不出，两队一起缺）
+    pub fn mark_missing_typed(&mut self, rawcode: u32) {
+        if !self.missing_typed.contains(&rawcode) {
+            self.missing_typed.push(rawcode);
+        }
+    }
+
     pub fn missing(&self) -> &[(EntityKind, u8)] {
         &self.missing
     }
 
+    pub fn missing_typed(&self) -> &[u32] {
+        &self.missing_typed
+    }
+
     pub fn len(&self) -> usize {
         self.models.len()
+    }
+
+    /// rawcode 键层的档数（诊断输出用）
+    pub fn len_typed(&self) -> usize {
+        self.typed.len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -254,20 +304,21 @@ impl Animator {
         let tick = view.tick;
         for (id, e) in &view.entities {
             let act = Act::of(e.action);
+            // 取型走 resolve（R3.3）：rawcode 优先、(kind,team) 兜底
+            let pick = |act: Act| {
+                bank.resolve(view.rawcode(*id), e.kind, e.team)
+                    .and_then(|m| pick_in(&m.mdx.sequences, act))
+            };
             let track = self.tracks.entry(*id).or_insert_with(|| Track {
                 act,
                 since: tick,
-                seq: bank
-                    .get(e.kind, e.team)
-                    .and_then(|m| pick_in(&m.mdx.sequences, act)),
+                seq: pick(act),
                 yaw: 0.0,
             });
             if track.act != act {
                 track.act = act;
                 track.since = tick;
-                track.seq = bank
-                    .get(e.kind, e.team)
-                    .and_then(|m| pick_in(&m.mdx.sequences, act));
+                track.seq = pick(act);
             }
             if let Some(yaw) = yaw_of(e.facing) {
                 track.yaw = yaw;
@@ -287,7 +338,7 @@ impl Animator {
     ) -> Vec<UnitDraw<'a>> {
         let mut out = Vec::with_capacity(view.entities.len());
         for (id, e) in &view.entities {
-            let Some(model) = bank.get(e.kind, e.team) else {
+            let Some(model) = bank.resolve(view.rawcode(*id), e.kind, e.team) else {
                 continue;
             };
             let Some(track) = self.tracks.get(id) else {

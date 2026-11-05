@@ -45,10 +45,10 @@ fn run_w3g(a: &Path, b: &Path) -> Result<(), Box<dyn std::error::Error>> {
         for (side, r) in [('A', &d.a), ('B', &d.b)] {
             match r {
                 Some(x) => println!(
-                    "   {side}: {} ms 玩家 {} 动作 {}（{}，载荷 {} 字节）",
+                    "   {side}: {} ms 玩家 {} 动作 {:#04x}（{}，载荷 {} 字节）",
                     x.ms,
                     x.player,
-                    format!("{:#04x}", x.id),
+                    x.id,
                     w3replay::w3g::action_name(x.id).unwrap_or("未在册"),
                     x.payload.len()
                 ),

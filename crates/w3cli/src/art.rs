@@ -27,6 +27,9 @@ pub(crate) fn open_cascade(game: &Path) -> Result<Vec<Archive>, Box<dyn std::err
 }
 
 /// 一张单位美术：（类别, 阵营) → 解码好的贴图。渲染层只认这个成品
+/// 2D 单位图标旧路径遗物（仅本文件语料测试消费；137 刀 art 入 lib 后
+/// lib 拷贝无消费者——记档保留，归 2D 图标线处置）
+#[allow(dead_code)]
 pub(crate) type UnitArt = (w3proto::EntityKind, u8, w3formats::blp::Texture);
 
 /// 从游戏安装目录抽单位图标（`--art`）。
@@ -34,6 +37,7 @@ pub(crate) type UnitArt = (w3proto::EntityKind, u8, w3formats::blp::Texture);
 /// 归档按游戏加载序级联（后开者覆盖，与 w3objdata 同一套规则）。
 /// 单张缺图只降级不报错——美术是增益不是门槛，`Renderer` 没挂图的
 /// 类别自动回退色块。目录下一个 MPQ 都没有才算用法错误。
+#[allow(dead_code)] // 同上：旧 2D 图标路径，语料测试自用
 pub(crate) fn load_unit_art(game: &Path) -> Result<Vec<UnitArt>, Box<dyn std::error::Error>> {
     use w3formats::blp::Blp;
     use w3proto::EntityKind;
@@ -93,6 +97,7 @@ pub(crate) fn load_unit_art(game: &Path) -> Result<Vec<UnitArt>, Box<dyn std::er
 }
 
 /// 一份模型 + 它的贴图表（[`crate::mdx`] 与 [`crate::props`] 共用）
+#[allow(dead_code)] // 同上
 pub(crate) struct ModelArt {
     pub mdx: w3assets::mdx::Mdx,
     pub textures: Vec<Option<w3render::model::ModelTexture>>,

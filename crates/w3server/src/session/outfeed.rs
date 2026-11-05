@@ -79,7 +79,7 @@ impl Match {
             self.reset_outbox(player);
             let all = crate::view::all_ids(&self.world());
             let cur = crate::view::compose_view(&self.world(), &all, &BTreeMap::new());
-            let mut entity_types = std::mem::take(&mut self.entity_types);
+            let entity_types = std::mem::take(&mut self.entity_types);
             let t = self.world().tick;
             self.send_view(player, &entity_types, &cur, &[], t);
             self.entity_types = entity_types;

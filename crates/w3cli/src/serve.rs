@@ -135,6 +135,9 @@ pub struct ScriptedServeInfo {
     pub heroes: Vec<(u8, u32)>,
     /// 进场链完成时的世界 tick（serve 侧时序锚）
     pub entry_tick: u32,
+    /// 图内地形（R3.3：render3d --map 的 3D 战场网格——组装链已解析过一次，
+    /// 消费方不必重读整图；`heroes = false` 时同样有值）
+    pub terrain: Option<w3formats::w3e::Terrain>,
 }
 
 /// 装载真图并组装脚本对局（无英雄进场——87 刀行为逐位不变）。
@@ -208,6 +211,9 @@ pub fn scripted_match_opts(
             w3sim::Arena::from_cells_with_origin(g.width, g.height, g.cells, g.left, g.bottom)
         });
     let world = w3sim::World::empty(arena);
+    // R3.3：地形随回执交出（组装链解析过的同一份——with_unit_data 要
+    // move，先留克隆给回执）
+    let terrain_copy = map_data.terrain.clone();
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().map_err(|e| format!("全局初始化：{e}"))?;
@@ -269,6 +275,7 @@ pub fn scripted_match_opts(
         world: handle.clone(),
         heroes: hero_ids,
         entry_tick,
+        terrain: Some(terrain_copy),
     };
     Ok(Some((
         Match::new_scripted(handle, Box::new(ScriptedPump { game: g })),

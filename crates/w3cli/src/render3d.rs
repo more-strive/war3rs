@@ -5,11 +5,15 @@
 //! 这条验证「原版美术能不能撑起画面」。两条都吃同一个 `w3render::Renderer` 的视图
 //! 与同一个 `scene::model::Animator`——表现决策只有一份。
 //!
-//! 单位模型怎么来（R3 的核心约束）：`ClientView` 里**没有** rawcode，只有
-//! `kind`（英雄/小兵/基地）。所以模型库按 `(kind, team)` 挂，一个档一套模型，
-//! 队伍色由可替换贴图 ID 1 落成——这正是原版的做法（同族小兵本来就同模型）。
-//! 逐英雄差异化要等 rawcode 进协议，那是 §5 的待决项，不在这一刀擅自动。
+//! 两种对局源：
+//! - **合成竞技场**（默认）：`Match::new_3v3` + 机器人互打——R3.2 的原路径；
+//! - **真图局**（`--map <w3x>`，R3.3 第一百三十七刀）：复用 serve 的组装链
+//!   （`scripted_match_opts(heroes = true)`，config/main/选人/AI 全链），
+//!   以**观察位**视角看全图。单位模型两层取型：`rawcode`（131 刀 EntityTypes
+//!   下行，惰性装载：首见的类型当场 `umdl → MDX → 队伍色贴图` 入库，避免
+//!   预载全目录）优先，`(kind, team)` 档兜底——逐英雄差异化自此成立。
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use w3mpq::{Archive, VirtualFileSystem as _};
@@ -30,14 +34,32 @@ const KINDS: &[(EntityKind, &[&str])] = &[
     (EntityKind::Hero, &["Hmkg", "Hpal", "Hamg"]),
     (EntityKind::Melee, &["hfoo", "hrif"]),
     (EntityKind::Ancient, &["htow", "hwtw"]),
+    // Script（脚本局英雄/dummy 的 kind——93 刀起 CreateUnit 落世界走它）：
+    // rawcode 档装不上时也别让单位消失——人形兜底比隐形诚实
+    (EntityKind::Script, &["hfoo"]),
 ];
 
 /// 单位圆影半径（世界单位）。与装饰物不同，单位脚下那块影子是**固定小圆盘**：
 /// 步兵和英雄的投影在观感上一样大，按包围盒算反而会让英雄影子大得离谱
 const UNIT_SHADOW: f32 = 34.0;
 
+/// 出图统计（e2e 断言面：`distinct_rawcodes` 是「逐英雄差异化」的直接证据）
+#[derive(Debug, Default)]
+pub struct RenderStats {
+    pub frames: usize,
+    /// 画面上出现过的单位数峰值
+    pub units_max: usize,
+    /// 最后一帧的单位三角形数
+    pub triangles: usize,
+    /// 上过画面的互异 rawcode 数（rawcode 键层取型的直接观测）
+    pub distinct_rawcodes: usize,
+    /// 模型库档数（兜底层 + rawcode 层）
+    pub bank_kinds: usize,
+    pub bank_typed: usize,
+}
+
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn run(
+pub fn run(
     ticks_max: u32,
     every: u32,
     out: &Path,
@@ -48,19 +70,71 @@ pub(crate) fn run(
     yaw: f32,
     pitch: f32,
     units: bool,
-) -> Result<(), Box<dyn std::error::Error>> {
+    map: Option<&Path>,
+) -> Result<RenderStats, Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
-    let arcs = open_cascade(game)?;
-    // 竞技场是自制图：w3e 里的 `texture_flags` 用的是自造索引（7/2），
-    // 归档里没有对应地表贴图。3D 出图前把它落成两张真地表——草地给可行走区、
-    // 土路给墙与障碍。**只影响这一条出图链**，不碰 w3game 的权威几何
-    // （2D 烘焙与寻路仍用原值）。
-    let mut terrain = w3game::single_lane_3v3();
-    terrain.ground_tilesets = vec![*b"Lgrs", *b"Lrok"];
-    for c in &mut terrain.cells {
-        // 原值奇数 = 可行走（7），偶数 = 障碍（2）
-        c.texture_flags = u8::from(c.texture_flags % 2 == 0);
+    let mut arcs = open_cascade(game)?;
+    // 真图模型/贴图优先于游戏安装（引擎 MPQ 搜索序同构：图压基表）
+    if let Some(p) = map {
+        arcs.push(Archive::open(p).map_err(|e| format!("打开地图失败：{e}"))?);
     }
+
+    // —— 对局源分叉：真图局（组装链）或合成竞技场 ——
+    // terrain 在两径下都是 w3e::Terrain（合成竞技场自造、真图取整图装载的那份）
+    let (mut m, view_player, hero_candidates, terrain, mut lazy_data) = match map {
+        Some(p) => {
+            let Some((mut m, info)) = crate::serve::scripted_match_opts(p, game, true)? else {
+                return Err("地图文件缺席".into());
+            };
+            let terrain = info
+                .terrain
+                .expect("组装链必带地形（serve.rs 构造点恒 Some）");
+            // 观察位：全量无迷雾——演示/验收要看到全图十个英雄（id 避开 0..=9 槽）
+            const OBS: u8 = 12;
+            m.join_observer(OBS);
+            println!(
+                "对局     : 真图局（进场 tick {}，英雄 {} 名，观察位视角）",
+                info.entry_tick,
+                info.heroes.len()
+            );
+            (
+                m,
+                OBS,
+                info.heroes.iter().map(|(_, id)| *id).collect::<Vec<_>>(),
+                terrain,
+                // 惰性装载的数据源：目录要能查 umdl——**必须吃图内影子表**
+                // （自定义 rawcode 的模型路径只在地图的 UnitData.slk 里，
+                // 组装链内部那份 GameData 已随链析构，这里重开 + overlay）
+                Some({
+                    let mut d = GameData::open(game)?;
+                    d.overlay_map(Archive::open(p).map_err(|e| format!("重开地图：{e}"))?);
+                    d
+                }),
+            )
+        }
+        None => {
+            // 竞技场是自制图：w3e 里的 `texture_flags` 用的是自造索引（7/2），
+            // 归档里没有对应地表贴图。3D 出图前把它落成两张真地表——草地给
+            // 可行走区、土路给墙与障碍。**只影响这一条出图链**，不碰 w3game
+            // 的权威几何（2D 烘焙与寻路仍用原值）。
+            let mut terrain = w3game::single_lane_3v3();
+            terrain.ground_tilesets = vec![*b"Lgrs", *b"Lrok"];
+            for c in &mut terrain.cells {
+                // 原值奇数 = 可行走（7），偶数 = 障碍（2）
+                c.texture_flags = u8::from(c.texture_flags % 2 == 0);
+            }
+            let mut m = w3server::Match::new_3v3();
+            let hero = m
+                .slot_of(player)
+                .ok_or_else(|| format!("玩家 {player} 没有槽位（0..=5）"))?
+                .hero;
+            for p in 0..6u8 {
+                m.drain(p);
+            }
+            (m, player, vec![hero], terrain, None)
+        }
+    };
+
     let art = w3render::TileArt::load(&terrain.ground_tilesets, |path| {
         arcs.iter().rev().find_map(|a| a.read_file(path).ok())
     });
@@ -68,8 +142,13 @@ pub(crate) fn run(
         .filter(|i| art.has(*i as u8))
         .count();
     println!(
-        "地表贴图 : {loaded}/{} 类有图（草地给可行走、土路给障碍）",
-        terrain.ground_tilesets.len()
+        "地表贴图 : {loaded}/{} 类有图{}",
+        terrain.ground_tilesets.len(),
+        if map.is_some() {
+            "（真图地块）"
+        } else {
+            "（草地给可行走、土路给障碍）"
+        }
     );
     for i in 0..terrain.ground_tilesets.len() {
         if !art.has(i as u8) {
@@ -88,27 +167,18 @@ pub(crate) fn run(
         }
     );
 
-    let bank = if units {
+    let mut bank = if units {
         load_bank(game, &arcs, terrain.base_tileset)?
     } else {
         Bank::default()
     };
 
-    use w3server::{bots, Match};
-    let mut m = Match::new_3v3();
-    let hero = m
-        .slot_of(player)
-        .ok_or_else(|| format!("玩家 {player} 没有槽位（0..=5）"))?
-        .hero;
-    for p in 0..6u8 {
-        m.drain(p);
-    }
     let mut view = w3proto::ClientView::new();
     view.apply(&w3proto::ServerMsg::Welcome {
-        player,
+        player: view_player,
         tick_rate: w3proto::TICK_RATE_HZ,
-        hero,
-        spectator: false,
+        hero: 0,
+        spectator: map.is_some(),
     });
 
     let opts = Options {
@@ -128,26 +198,49 @@ pub(crate) fn run(
         [viewport[0] as f32, viewport[1] as f32],
         Default::default(),
     );
-    scene_state.hero = Some(hero);
     let mut frames = 0usize;
     let mut units_max = 0usize;
     let mut triangles = 0usize;
     let mut ticks = 0u32;
+    let mut distinct: HashSet<u32> = HashSet::new();
 
     while m.world().winner.is_none() && ticks < ticks_max {
-        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
-            m.submit(p, &[o]);
+        if map.is_none() {
+            // 合成局才有机器人；真图局的驱动在脚本泵里（hero_ai）
+            for (p, o) in w3server::bots::orders(
+                &m,
+                w3server::bots::Policy::Push,
+                w3server::bots::Policy::Passive,
+            ) {
+                m.submit(p, &[o]);
+            }
         }
         m.tick();
         ticks += 1;
-        for msg in m.drain(player) {
+        for msg in m.drain(view_player) {
             view.apply(&msg);
+        }
+        // 真图局：首见 rawcode 惰性入模型库（GameData + 图/安装两级归档）
+        if let Some(data) = &mut lazy_data {
+            load_typed(&mut bank, data, &arcs, &view, terrain.base_tileset);
+        }
+        // 相机跟随：真图局按存活英雄轮换（复活换 id——38 刀语义，候选过滤）
+        if map.is_some() {
+            scene_state.hero = hero_candidates
+                .iter()
+                .copied()
+                .find(|id| view.entities.contains_key(id));
         }
         // 相机/飘字这些跨帧状态走同一条 Renderer，保证 3D 与 2D 的镜头手感一致
         let scene = scene_state.update(&view, dt);
         animator.update(&view, &bank);
         let drawn = animator.units(&view, &bank, &terrain);
         units_max = units_max.max(drawn.len());
+        for d in &drawn {
+            if let Some(rc) = view.rawcode(d.id) {
+                distinct.insert(rc);
+            }
+        }
 
         if !m.world().tick.is_multiple_of(every) {
             continue;
@@ -180,11 +273,23 @@ pub(crate) fn run(
     }
 
     println!(
-        "单位     : 模型库 {} 档 / 画面上限 {units_max} 个 / 最后一个绘制帧的单位三角形 {triangles}",
-        bank.len()
+        "单位     : 模型库 {} 档（rawcode 层 {}）/ 画面上限 {units_max} 个 / 互异类型上画 {} / 最后一个绘制帧的单位三角形 {triangles}",
+        bank.len(),
+        bank.len_typed(),
+        distinct.len()
     );
     if !bank.missing().is_empty() {
         println!("缺模型   : {:?}（这些档退回色块）", bank.missing());
+    }
+    if !bank.missing_typed().is_empty() {
+        println!(
+            "缺类型档 : {} 个 rawcode（{} …）",
+            bank.missing_typed().len(),
+            bank.missing_typed()
+                .first()
+                .map(|rc| String::from_utf8_lossy(&rc.to_be_bytes()).to_string())
+                .unwrap_or_default()
+        );
     }
     println!(
         "输出     : {frames} 帧 → {}（{}×{}，yaw {yaw}° / pitch {pitch}°）",
@@ -193,7 +298,14 @@ pub(crate) fn run(
         viewport[1]
     );
     println!("耗时     : {:?}", started.elapsed());
-    Ok(())
+    Ok(RenderStats {
+        frames,
+        units_max,
+        triangles,
+        distinct_rawcodes: distinct.len(),
+        bank_kinds: bank.len(),
+        bank_typed: bank.len_typed(),
+    })
 }
 
 /// 圆影贴图（`Textures\Shadow.blp`）：纯黑 + 径向 alpha 的 64×64 渐变斑。
@@ -247,4 +359,39 @@ fn load_bank(
         }
     }
     Ok(bank)
+}
+
+/// 首见 rawcode 惰性入模型库（R3.3）：视图里出现而库里没有的 rawcode，
+/// 当场 `umdl → MDX → 两队贴图` 入库；路径/解析失败记缺不再重试。
+/// 全局只装一次的类型后续帧零开销（HashSet 查重）
+fn load_typed(
+    bank: &mut Bank,
+    data: &mut GameData,
+    arcs: &[Archive],
+    view: &w3proto::ClientView,
+    tileset: u8,
+) {
+    let fresh: Vec<u32> = {
+        let mut seen: HashSet<u32> = view.rawcodes.values().copied().collect();
+        seen.retain(|rc| *rc != 0 && !bank.has_typed(*rc));
+        seen.into_iter().collect()
+    };
+    for rc in fresh {
+        let bytes = rc.to_be_bytes();
+        let loaded = data
+            .unit_model(&bytes)
+            .ok()
+            .flatten()
+            .and_then(|path| arcs.iter().rev().find_map(|a| a.read(&path).ok()))
+            .and_then(|raw| w3assets::mdx::Mdx::parse(&raw).ok());
+        match loaded {
+            Some(mdx) => {
+                for team in 0..2u8 {
+                    let (textures, _) = decode_model_textures(&mdx, arcs, team, Some(tileset));
+                    bank.insert_typed(rc, team, mdx.clone(), textures);
+                }
+            }
+            None => bank.mark_missing_typed(rc),
+        }
+    }
 }
