@@ -203,6 +203,11 @@ pub trait SimBackend {
     /// 重隐等待注入（fade 真值刀）：misc InvisSpeed 秒 → tick 量化由桥做。
     /// 默认空转 = 世界走内建默认（CLOAK_FADE_TICKS = 0.4s = 8 tick）
     fn set_recloak_ticks(&mut self, _ticks: u32) {}
+    /// 取走累积的购买请求（3.4 购买链）：(买家世界 id, 商店世界 id, 物品
+    /// 4CC)。默认空 = 无旁路概念的后端
+    fn drain_buy_requests(&mut self) -> Vec<(u32, u32, i32)> {
+        Vec::new()
+    }
     /// 世界昼夜钟读回（桥泵每步回灌 VM gamestate 用）。默认 0.0 =
     /// 无时钟概念的后端（桥侧按缺席跳过回灌）
     fn world_time_of_day(&mut self) -> f32 {

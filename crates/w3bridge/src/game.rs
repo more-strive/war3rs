@@ -61,6 +61,7 @@ impl<'a> ScriptedGame<'a> {
                     powerup: d.powerup,
                     sellable: d.sellable,
                     pawnable: d.pawnable,
+                    gold_cost: d.gold_cost,
                     ability_ids: d
                         .ability_ids
                         .iter()
@@ -203,6 +204,21 @@ impl<'a> ScriptedGame<'a> {
         for ev in buffs {
             if w3sim::BuffKind::of(ev.buff) == w3sim::BuffKind::Stun {
                 self.vm.set_world_stunned(ev.unit, ev.gained);
+            }
+        }
+        // 购买拍（3.4 购买链）：世界旁路的购买请求走 VM 引擎面
+        // （金查扣/库存/入包/SELL_ITEM 事件）。买卖失败如实丢——拒因
+        // 回执（客户端 UX）记余量；本拍先通语义链
+        let buys = self
+            .vm
+            .with_sim_backend(|b| b.drain_buy_requests())
+            .unwrap_or_default();
+        for (buyer, shop, item) in buys {
+            if let (Some(b), Some(s)) = (
+                self.vm.handle_of_world(buyer),
+                self.vm.handle_of_world(shop),
+            ) {
+                self.vm.engine_buy_item(b, s, item)?;
             }
         }
         // 第四拍（3.3）：世界施法相位回灌——法力同步先行（handler 读到的

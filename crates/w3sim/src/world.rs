@@ -67,6 +67,9 @@ pub struct World {
     /// 破隐重隐等待（fade 真值刀）：默认 = CLOAK_FADE_TICKS（InvisSpeed
     /// 0.4s × 20Hz = 8 tick）；misc 覆盖经桥量化注入（apply_misc）
     pub(crate) recloak_ticks: u32,
+    /// 购买请求旁路（3.4 购买链）：apply 收令入队，桥泵每步 drain 走
+    /// VM engine_buy_item。不进哈希——同 tick 被桥消费，非持久世界态
+    pub(crate) buy_requests: Vec<(EntityId, EntityId, i32)>,
 }
 
 impl World {
@@ -106,6 +109,7 @@ impl World {
             time_of_day: day::START_HOUR,
             day: DayCycle::default(),
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
+            buy_requests: Vec::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
@@ -232,6 +236,7 @@ impl World {
             time_of_day: day::START_HOUR,
             day: DayCycle::default(),
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
+            buy_requests: Vec::new(),
         }
     }
 
@@ -309,6 +314,11 @@ impl World {
         before != self.entities.len()
     }
 
+    /// 取走累积的购买请求（桥泵每步后调；取走即清——3.4 购买链）
+    pub fn drain_buy_requests(&mut self) -> Vec<(EntityId, EntityId, i32)> {
+        std::mem::take(&mut self.buy_requests)
+    }
+
     /// 应用一条玩家指令（存在性/存活/越界校验；**所有权校验在 w3server**）
     pub fn apply(&mut self, o: Order) -> Result<(), ApplyError> {
         let id = match o {
@@ -331,7 +341,10 @@ impl World {
                 }
                 unit
             }
-            Order::Attack { unit, .. } | Order::Stop { unit } | Order::Cast { unit, .. } => unit,
+            Order::Attack { unit, .. }
+            | Order::Stop { unit }
+            | Order::Cast { unit, .. }
+            | Order::BuyItem { unit, .. } => unit,
         };
         // 先无借用校验，再改写（避免跨调用持有实体引用）
         if self.entity(id).is_none() {
@@ -377,6 +390,17 @@ impl World {
                 e.path.clear();
                 e.attack = None;
                 e.auto_acquire = false;
+            }
+            // 购物＝旁路入队（世界无物品/金币概念——语义闸在 VM；商店
+            // 须存在且存活，买家常规闸已在上方共用路径过）。不镜像发令
+            // 事件（141 的 order-id 面——购物的 order id 挂在物品上，
+            // v1 记余量）
+            Order::BuyItem { unit, shop, item } => {
+                let ok = self.entity(shop).is_some_and(|s| s.is_alive());
+                if !ok {
+                    return Err(ApplyError::NoSuchUnit);
+                }
+                self.buy_requests.push((unit, shop, item));
             }
             // 施法＝进入 3.3 状态机（五闸都在 order_cast 里）。被拒即执行期
             // 拒绝：客户端拿**同一个原因码**（不分类，见 ApplyError 注）

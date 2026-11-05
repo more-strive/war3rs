@@ -64,6 +64,9 @@ pub struct ItemInfo {
     /// 携带技能（iabi → abilList 逗号 4CC 表——3.4 UnitUseItem 的施法路由源；
     /// 物品授予不走 UnitAddAbility，技能册里查不到）
     pub ability_ids: Vec<i32>,
+    /// 金价（igol → goldcost——引擎购买[3.4 购买链]的扣费真值；0 = 免费/
+    /// 名册未带，与引擎「无数据不拦」同语义）
+    pub gold_cost: i32,
 }
 
 /// 一个物品的记账条目
@@ -171,7 +174,37 @@ impl ItemTable {
     }
 
     /// unit 首个空槽
-    fn first_free(&self, unit: Handle) -> Option<usize> {
+    /// 建档并尝试入包（UnitAddItemById 同径——引擎购买[3.4 购买链]复用）：
+    /// 句柄由调用方先分配；满包建即拆返 false（不留尸体）。成功 = 在包
+    pub(crate) fn create_in_inventory(&mut self, h: Handle, unit: Handle, typeid: i32) -> bool {
+        self.items.push(ItemEntry::new(h, typeid, 0.0, 0.0));
+        match self.first_free(unit) {
+            Some(s) => {
+                let e = self.get_mut(h).expect("刚入列");
+                e.holder = Some(unit);
+                e.slot = s;
+                true
+            }
+            None => {
+                if let Some(e) = self.get_mut(h) {
+                    e.alive = false;
+                }
+                false
+            }
+        }
+    }
+
+    /// 某单位背包的非空槽枚举（槽序；观测/面板读面，3.14 第二件）：
+    /// `(slot, 4CC, charges)`——与 UnitItemInSlot 同源（holder+slot 记账）
+    pub(crate) fn inventory_of(&self, unit: Handle) -> Vec<(u8, i32, u8)> {
+        self.items
+            .iter()
+            .filter(|e| e.alive && e.holder == Some(unit))
+            .map(|e| (e.slot as u8, e.typeid, e.charges.clamp(0, 255) as u8))
+            .collect()
+    }
+
+    pub(crate) fn first_free(&self, unit: Handle) -> Option<usize> {
         (0..INVENTORY_SLOTS).find(|&s| self.slot_free(unit, s))
     }
 }

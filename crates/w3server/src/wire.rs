@@ -113,6 +113,8 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
             x: quant::decode_pos(x),
             y: quant::decode_pos(y),
         },
+        // 购物（3.4 购买链）：纯 id 面，无量化
+        w3proto::Order::BuyItem { unit, shop, item } => SimOrder::BuyItem { unit, shop, item },
     }
 }
 
@@ -158,5 +160,6 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
                 y: quant::encode_pos(y),
             },
         },
+        SimOrder::BuyItem { unit, shop, item } => w3proto::Order::BuyItem { unit, shop, item },
     }
 }

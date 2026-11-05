@@ -105,6 +105,7 @@ pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
                 y: quant::encode_pos(y),
             },
         },
+        SimOrder::BuyItem { unit, shop, item } => w3proto::Order::BuyItem { unit, shop, item },
     }
 }
 

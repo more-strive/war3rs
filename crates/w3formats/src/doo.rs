@@ -138,6 +138,13 @@ impl DoodadFile {
 /// 随机类型段（sloc 之外的条目尾部）
 #[derive(Debug, Clone)]
 pub enum RandomData {
+    /// 无随机（文件里写作 -1）
+    ///
+    /// RoC 官方图实测：`war3.mpq` 的 88 张 v7 图里 52 张用 -1，且 -1 后面
+    /// 直接跟着 custom_color/portal/editor_id，**没有额外字节**——它是
+    /// 「未设随机」的合法标记，不是损坏。TFT（v8/sub11）样本里只出现 0/1/2，
+    /// 所以旧实现把它当非法值时从未被真语料打到。
+    None,
     /// 固定对象：24 位随机等级 + 物品类别
     Fixed { level: [u8; 3], item_class: u8 },
     /// 随机组（定义于 w3i 的 random_groups）
@@ -256,6 +263,7 @@ impl UnitFile {
                 random: {
                     let kind = r.i32()?;
                     match kind {
+                        -1 => RandomData::None,
                         0 => RandomData::Fixed {
                             level: [r.u8()?, r.u8()?, r.u8()?],
                             item_class: r.u8()?,
@@ -371,6 +379,47 @@ mod tests {
         assert_eq!(e.item_table, -1);
         assert_eq!(e.hero_stats, [0, 0, 0]);
         assert!(matches!(e.random, RandomData::Fixed { .. }));
+    }
+
+    /// RoC 官方图真值：随机类型 -1 = 「无随机」，后面**没有**等级/类别四字节
+    ///
+    /// 真语料：`war3.mpq` 88 张 v7 图里 52 张这么写；-1 之后直接是
+    /// custom_color/portal/editor_id，读多四个字节就会落到错位的 -1/0 上，
+    /// 于是整张图从这条记录起全线崩。旧实现把它当非法值抛错。
+    #[test]
+    fn unit_roc9_random_none() {
+        let mut b = Vec::new();
+        b.extend_from_slice(b"W3do");
+        b.extend_from_slice(&7u32.to_le_bytes());
+        b.extend_from_slice(&9u32.to_le_bytes());
+        b.extend_from_slice(&1u32.to_le_bytes());
+        b.extend_from_slice(b"sloc");
+        b.extend_from_slice(&0i32.to_le_bytes());
+        for _ in 0..7 {
+            b.extend_from_slice(&0.0f32.to_le_bytes());
+        }
+        b.push(2);
+        b.extend_from_slice(&0i32.to_le_bytes());
+        b.extend_from_slice(&[0, 0]);
+        b.extend_from_slice(&(-1i32).to_le_bytes());
+        b.extend_from_slice(&(-1i32).to_le_bytes());
+        b.extend_from_slice(&0u32.to_le_bytes()); // 掉落集 0
+        b.extend_from_slice(&0i32.to_le_bytes()); // gold
+        b.extend_from_slice(&(-1.0f32).to_le_bytes());
+        b.extend_from_slice(&1i32.to_le_bytes()); // hero_level
+        b.extend_from_slice(&0u32.to_le_bytes()); // 背包 0
+        b.extend_from_slice(&0u32.to_le_bytes()); // 技能 0
+        b.extend_from_slice(&(-1i32).to_le_bytes()); // 随机类型 = -1（无随机）
+        b.extend_from_slice(&(-1i32).to_le_bytes()); // 颜色
+        b.extend_from_slice(&(-1i32).to_le_bytes()); // 传送门
+        b.extend_from_slice(&7i32.to_le_bytes()); // 编号
+
+        let u = UnitFile::parse(&b).unwrap();
+        assert_eq!(u.units.len(), 1);
+        let e = &u.units[0];
+        assert!(matches!(e.random, RandomData::None));
+        // 关键：-1 之后没有随机载荷，三个尾字段必须原样读到（错位就会变形）
+        assert_eq!((e.custom_color, e.portal, e.editor_id), (-1, -1, 7));
     }
 
     #[test]

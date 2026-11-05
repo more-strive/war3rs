@@ -3,7 +3,8 @@
 //! 规格：wc3-file-formats「w3u_w3t_w3b_w3d_w3a_w3h_w3q」。
 //! 七种文件共用同一结构：版本 + 「标准对象修改段」+「自定义对象段」；
 //! 每对象 = 原始 ID + 新 ID + 修改字段列表。仅 w3a/w3q/w3d 的字段带
-//! 等级/变体号与 DataA/B/C 列号。这是 DotA 自定义技能的实体数据所在
+//! 等级/变体号与 DataA/B/C 列号（**w3d 是 v2 起才有**，见 `has_level_data`）。
+//! 这是 DotA 自定义技能的实体数据所在
 //! （6.83d 的 war3map.w3a 约 1 MB，真图验证）。
 //!
 //! SLK 基础数据（UnitData.slk 等）来自游戏安装 MPQ，与修改表的**合并**
@@ -31,12 +32,20 @@ pub enum ObjKind {
 }
 
 impl ObjKind {
-    /// w3a/w3q/w3d 的字段额外带 [level, which] 两个 int
-    fn has_level_data(self) -> bool {
-        matches!(
-            self,
-            ObjKind::Doodads | ObjKind::Abilities | ObjKind::Upgrades
-        )
+    /// w3a/w3q/w3d 的字段额外带 [level, which] 两个 int。
+    ///
+    /// **装饰物是版本相关的**：w3d 的等级数据从 v2（TFT）才引入，v1（RoC 起
+    /// 到 TFT 战役图）没有这两个 int。真语料实测：安装目录里 32 张带 w3d 的
+    /// 官方图**全部是 v1**，按「无条件带等级数据」解析 → 100% 失败（首个字
+    /// 段后即错位，读到的「修改字段数」是 `dmas` 的字节 0x73616D64）。
+    /// 对照：w3a(29)/w3q(13) 同样全是 v1 但**带**等级数据，解析正常——所以
+    /// 这条版本前提只对 Doodads 成立，不能扩大到整族。
+    fn has_level_data(self, format_version: u32) -> bool {
+        match self {
+            ObjKind::Doodads => format_version >= 2,
+            ObjKind::Abilities | ObjKind::Upgrades => true,
+            ObjKind::Units | ObjKind::Items | ObjKind::Destructables | ObjKind::Buffs => false,
+        }
     }
 
     /// 按归档内文件名推断类型（接受 war3map.w3x 或直接 w3x 形式）
@@ -134,7 +143,7 @@ impl ObjectTable {
                 for _ in 0..j {
                     let field = r.fourcc()?;
                     let ty = r.i32()?;
-                    let (level, which) = if kind.has_level_data() {
+                    let (level, which) = if kind.has_level_data(format_version) {
                         (r.i32()?, r.i32()?)
                     } else {
                         (0, 0)
@@ -216,6 +225,37 @@ mod tests {
         assert_eq!((c.original, c.new), (*b"hfoo", *b"h000"));
         assert_eq!(c.fields.len(), 2);
         assert!(matches!(c.fields[0].value, FieldValue::Int(600)));
+    }
+
+    #[test]
+    fn doodad_level_data_only_from_v2() {
+        // w3d v1 的真值字节形状（取自官方图 HumanX01）：字段 = id + type + 值 + 尾 4CC，
+        // **没有 level/which**。同样的字节当 v2 解就必须错位——下面两条互为反证。
+        let mut b = Vec::new();
+        b.extend_from_slice(&1u32.to_le_bytes()); // v1
+        b.extend_from_slice(&0u32.to_le_bytes()); // 标准段空
+        b.extend_from_slice(&1u32.to_le_bytes());
+        b.extend_from_slice(b"BOth");
+        b.extend_from_slice(&[0, 0, 0, 0]); // 新 ID
+        b.extend_from_slice(&1u32.to_le_bytes()); // 1 个字段
+        b.extend_from_slice(b"dmas");
+        b.extend_from_slice(&2i32.to_le_bytes()); // unreal
+        b.extend_from_slice(&1.3f32.to_le_bytes());
+        b.extend_from_slice(&[0, 0, 0, 0]); // 尾 4CC
+
+        let t = ObjectTable::parse(&b, ObjKind::Doodads).unwrap();
+        assert_eq!(t.format_version, 1);
+        let f = &t.custom[0].fields[0];
+        assert_eq!((f.level, f.which), (0, 0), "v1 的 w3d 不许读等级数据");
+        assert!(matches!(f.value, FieldValue::Unreal(v) if (v - 1.3).abs() < 1e-6));
+
+        // 反证：版本号改成 2，同样的字节就该被吃成 level/which 而读崩
+        let mut v2 = b.clone();
+        v2[0..4].copy_from_slice(&2u32.to_le_bytes());
+        assert!(
+            ObjectTable::parse(&v2, ObjKind::Doodads).is_err(),
+            "v2 带等级数据的形状与 v1 字节相同，必须读不出（否则这条判据无效）"
+        );
     }
 
     #[test]

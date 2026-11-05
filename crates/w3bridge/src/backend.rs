@@ -615,6 +615,11 @@ impl SimBackend for WorldBackend {
         self.world_mut().set_recloak_ticks(ticks);
     }
 
+    /// 购买请求旁路取走（3.4 购买链）：直通世界
+    fn drain_buy_requests(&mut self) -> Vec<(u32, u32, i32)> {
+        self.world_mut().drain_buy_requests()
+    }
+
     /// 世界钟读回（桥泵每步回灌 VM gamestate——GetTimeOfDay 真值源）
     fn world_time_of_day(&mut self) -> f32 {
         self.world().time_of_day

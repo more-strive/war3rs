@@ -59,7 +59,8 @@ impl Match {
                 | SimOrder::AttackMove { unit, .. }
                 | SimOrder::Attack { unit, .. }
                 | SimOrder::Cast { unit, .. }
-                | SimOrder::Stop { unit } => unit,
+                | SimOrder::Stop { unit }
+                | SimOrder::BuyItem { unit, .. } => unit,
             };
             // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
             // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，

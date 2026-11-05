@@ -4,6 +4,8 @@
 /// 桥域公开 API（3.3 施法管线的宿主面）：id 映射 / 技能册等级 /
 /// 世界法力同步——全部经 [`SimBridge`] 只查表，不新增 VM 状态。
 use super::WorldOrderEvent;
+use crate::value::Handle;
+use crate::ExecError;
 
 impl<'a> crate::Interp<'a> {
     /// VM 句柄 → 世界实体 id（未桥接单位/摆件 = None）
@@ -120,5 +122,69 @@ impl<'a> crate::Interp<'a> {
                 self.sim.ability_orders.insert(ability, order);
             }
         }
+    }
+    /// 引擎购买（3.4 购买链刀，桥泵入口——客户端 BuyItem 命令的 VM 落点）：
+    /// 金查扣（买家主的 GOLD 槽[码 1，common.j 实证]；价 = VM 名册 igol，
+    /// 名册缺席 = 免费——无数据不拦）→ 商店库存记账扣减（cosmetic
+    /// stock_items 有条目才管：cur ≤ 0 拒、否则 -1；**缺席 = 不限**——
+    /// DotA 零 AddItemToStock 实证，引擎内建库存走 ItemData 三键[记余量]）→
+    /// UnitAddItemById 同径入包（满包拒、建即拆不留尸）→ SELL_ITEM(271)
+    /// 事件点火（GetBuyingUnit/GetSellingUnit/GetSoldItem 三上下文）。
+    /// 返回 false = 拒（金不足/无库存/满包/单位不在表）
+    pub fn engine_buy_item(
+        &mut self,
+        buyer: Handle,
+        shop: Handle,
+        item_code: i32,
+    ) -> Result<bool, ExecError> {
+        let Some(owner) = self.units.get(buyer).map(|u| u.owner) else {
+            return Ok(false);
+        };
+        if self.players.slot_of(owner).is_none() {
+            return Ok(false);
+        }
+        let cost = self
+            .item
+            .info_of(item_code)
+            .map_or(0, |i| i.gold_cost)
+            .max(0);
+        if self.players.gold_of(owner) < Some(cost) {
+            return Ok(false);
+        }
+        if let Some(entry) = self
+            .cosmetic
+            .stock_items
+            .get(&shop)
+            .and_then(|m| m.get(&item_code))
+        {
+            if entry.cur <= 0 {
+                return Ok(false);
+            }
+        }
+        if self.item.first_free(buyer).is_none() {
+            return Ok(false); // 满包：预检拒（建即拆不留尸）
+        }
+        self.players.adjust_gold(owner, -cost);
+        if let Some(entry) = self
+            .cosmetic
+            .stock_items
+            .get_mut(&shop)
+            .and_then(|m| m.get_mut(&item_code))
+        {
+            entry.cur -= 1;
+        }
+        let h = self.alloc_handle();
+        let ok = self.item.create_in_inventory(h, buyer, item_code);
+        debug_assert!(ok, "满包已预检");
+        crate::interp::events::fire_unit_sell_item(
+            self,
+            shop,
+            crate::interp::sched::SellCtx {
+                buying: buyer,
+                selling: shop,
+                sold_item: h,
+            },
+        )?;
+        Ok(true)
     }
 }

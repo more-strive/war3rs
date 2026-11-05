@@ -233,6 +233,20 @@ impl PlayerTable {
     }
 
     /// 槽号（越界/非玩家柄 → None）
+    /// 玩家金币读（GOLD 槽[码 1]——引擎购买的查扣面；无此玩家 None）
+    pub(crate) fn gold_of(&self, p: Handle) -> Option<i32> {
+        const GOLD: usize = 1;
+        self.slot_of(p).map(|s| self.slots[s].states[GOLD])
+    }
+
+    /// 玩家金币增减（负数扣；引擎购买与脚本赏金共用）
+    pub(crate) fn adjust_gold(&mut self, p: Handle, delta: i32) {
+        const GOLD: usize = 1;
+        if let Some(s) = self.slot_of(p) {
+            self.slots[s].states[GOLD] += delta;
+        }
+    }
+
     pub(crate) fn slot_of(&self, p: Handle) -> Option<usize> {
         (p.0 >= PLAYER_BASE)
             .then(|| (p.0 - PLAYER_BASE) as usize)

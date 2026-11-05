@@ -30,7 +30,7 @@ mod time;
 
 use time::Time;
 
-pub use firing::{ChatCtx, OrderCtx, SpellCtx};
+pub use firing::{ChatCtx, OrderCtx, SellCtx, SpellCtx};
 pub(crate) use firing::{EnumCtx, Firing};
 
 /// 一次到期待执行的回调（泵的产物，由解释器执行）

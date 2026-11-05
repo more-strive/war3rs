@@ -108,6 +108,8 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 目标施法：标记落在目标身上；点施法：落在点击处（与攻击/移动同规）
         Order::Cast { target, .. } if target != 0 => scene.entity(target).map(|s| s.world),
         Order::Cast { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
+        // 购物（3.4 购买链）：反馈标记落在商店身上
+        Order::BuyItem { shop, .. } => scene.entity(shop).map(|s| s.world),
     }
 }
 

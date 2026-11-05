@@ -32,6 +32,14 @@ pub enum Order {
         x: i16,
         y: i16,
     },
+    /// 商店购物（3.4 购买链）：`unit` = 买家（己方英雄/单位），`shop` =
+    /// 售出商店实体，`item` = 物品 4CC。引擎侧落点：金查扣 + 库存 +
+    /// 物品入包 + SELL_ITEM(271) 事件——语义闸在 VM（本令只带意图）
+    BuyItem {
+        unit: EntityId,
+        shop: EntityId,
+        item: i32,
+    },
 }
 
 pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
@@ -73,6 +81,12 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_i16(x);
             out.put_i16(y);
         }
+        Order::BuyItem { unit, shop, item } => {
+            out.put(6);
+            out.put_u32(unit);
+            out.put_u32(shop);
+            out.put_u32(item as u32);
+        }
     }
 }
 
@@ -100,6 +114,11 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             target: c.u32()?,
             x: c.i16()?,
             y: c.i16()?,
+        }),
+        6 => Ok(Order::BuyItem {
+            unit: c.u32()?,
+            shop: c.u32()?,
+            item: c.u32()? as i32,
         }),
         t => Err(ProtoError::BadTag(t)),
     }
@@ -141,6 +160,21 @@ mod tests {
         assert_eq!(used, buf.len());
         // tag 4 定档（既有 1/2/3 不动）
         assert_eq!(buf[0], 4);
+    }
+
+    #[test]
+    fn buy_item_roundtrip() {
+        let o = Order::BuyItem {
+            unit: 12,
+            shop: 34,
+            item: i32::from_be_bytes(*b"rst1"),
+        };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 6, "tag 6 定档");
     }
 
     #[test]

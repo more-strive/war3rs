@@ -265,6 +265,20 @@ pub(crate) fn native(
         // 死亡事件临终单位（= 死亡通道当事单位；升级/复活/事件外读 null——
         // killer 五十五刀同构，生效版 constant native 实证）
         "GetDyingUnit" => r(it.sched.dying_unit().map_or(Value::Null, Value::Handle)),
+        // 商店购物上下文（购买链刀）：非 SELL_ITEM 事件读 null——
+        // GetBuyingUnit/GetSellingUnit/GetSoldItem 三件（271 事件应答）
+        "GetBuyingUnit" => r(it
+            .sched
+            .sell_ctx()
+            .map_or(Value::Null, |c| Value::Handle(c.buying))),
+        "GetSellingUnit" => r(it
+            .sched
+            .sell_ctx()
+            .map_or(Value::Null, |c| Value::Handle(c.selling))),
+        "GetSoldItem" => r(it
+            .sched
+            .sell_ctx()
+            .map_or(Value::Null, |c| Value::Handle(c.sold_item))),
         // 受击上下文（非受击事件读零值/null——constant native 语义）
         "GetEventDamage" => r(Value::Real(it.sched.event_damage())),
         "GetEventDamageSource" => r(it
@@ -430,6 +444,51 @@ pub(crate) fn fire_unit_event_pair(
 /// 施法五相位事件分发（宿主施法管线调 [`Interp::fire_spell_event`]）：
 /// 单位级先、玩家单位级后各按注册序（与死亡分发同序假设档）；
 /// 玩家单位级带 filter 门与注册玩家上下文；施法上下文全程可见
+/// 商店购物事件分发（购买链刀，宿主购买管线入口——`Interp::engine_buy_item`
+/// 在完成金/库存/入包后调）：EVENT_PLAYER_UNIT_SELL_ITEM = 271
+/// （War3Patch common.j 实证），**玩家单位级单通道**（单位级 SELL_ITEM
+/// 码未证——common.j 的 EVENT_UNIT_SELL_ITEM 存在但真图零注册，v1 不发
+/// 记假设档）。当事单位 = 售出商店（其主的触发器命中）；动作内
+/// GetBuyingUnit/GetSellingUnit/GetSoldItem/GetTriggerUnit 全可见
+pub(crate) fn fire_unit_sell_item(
+    it: &mut super::Interp<'_>,
+    shop: Handle,
+    ctx: super::sched::SellCtx,
+) -> Result<(), ExecError> {
+    let Some(owner) = it.units.get(shop).map(|u| u.owner) else {
+        return Ok(()); // 已移出表：无主可发（fire_unit_spell 同规）
+    };
+    let player_regs = it.events.player_unit_event_regs(owner, 271);
+    for (t, ev, filter) in player_regs {
+        if let Some(f) = filter {
+            it.sched.push_firing(super::Firing {
+                unit: Some(shop),
+                player: Some(owner),
+                event: Some(ev),
+                sell: Some(ctx),
+                ..Default::default()
+            });
+            let pass = it.call_code(&f, 0);
+            it.sched.pop_firing();
+            if !matches!(pass?, Value::Bool(true)) {
+                continue;
+            }
+        }
+        it.sched.push_firing(super::Firing {
+            trigger: Some(t),
+            unit: Some(shop),
+            player: Some(owner),
+            event: Some(ev),
+            sell: Some(ctx),
+            ..Default::default()
+        });
+        let res = super::triggers::fire(it, t);
+        it.sched.pop_firing();
+        res?;
+    }
+    Ok(())
+}
+
 pub(crate) fn fire_unit_spell(
     it: &mut super::Interp<'_>,
     unit: Handle,

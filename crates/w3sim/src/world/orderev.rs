@@ -78,6 +78,9 @@ pub(super) fn push(world: &mut World, o: &Order) {
         },
         // 技能令：五相位事件已覆盖（模块注释），不入队
         Order::Cast { .. } => return,
+        // 购物令（3.4 购买链）：order id 挂在物品上（ById 面），v1 不镜像
+        // ——SELL_ITEM(271) 事件已是购物的脚本可见面
+        Order::BuyItem { .. } => return,
     };
     world.order_events.push(ev);
 }
