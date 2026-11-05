@@ -49,3 +49,8 @@ pub use server::{
     run_blocking, run_blocking_with_sim, Control, Server, SlotLedger, Stats, SLOT_COUNT,
     SPECTATOR_COUNT,
 };
+
+/// 内网分配面（feature `intapi`，4.5 P1-a）：lobby → gs 的
+/// `/health` + `/sessions`——见 `intapi` 模块文档
+#[cfg(feature = "intapi")]
+pub mod intapi;

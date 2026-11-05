@@ -8,6 +8,9 @@ description = "传输层：长度前缀 TCP、会话槽位分配、20Hz 下发�
 # 默认含服务端；客户端一侧请用 default-features = false —— 那样不会链接 w3server/w3sim
 default = ["server"]
 server = ["dep:w3server"]
+# 内网分配面（4.5 P1-a，platform-architecture §5/§8）：lobby → gs 的
+# /health + /sessions——默认关（axum/serde 树只在平台部署形态拉入）
+intapi = ["dep:axum", "dep:serde", "dep:serde_json"]
 
 [lints]
 workspace = true
@@ -24,7 +27,21 @@ tokio = { version = "1", features = [
     "macros",
 ] }
 
+[dependencies.axum]
+version = "0.8"
+optional = true
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+optional = true
+
+[dependencies.serde_json]
+version = "1"
+optional = true
+
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros", "test-util"] }
+tower = { version = "0.5", features = ["util"] }
 w3server = { path = "../w3server" }
 w3replay = { path = "../w3replay" }
