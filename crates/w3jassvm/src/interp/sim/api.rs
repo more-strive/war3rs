@@ -1,0 +1,65 @@
+//! 宿主读面：VM 句柄 ↔ 世界 id / 技能册等级 / 世界法力与眩晕回灌——
+//! 全部只查 [`super::SimBridge`] 表，不新增 VM 状态。
+
+/// 桥域公开 API（3.3 施法管线的宿主面）：id 映射 / 技能册等级 /
+/// 世界法力同步——全部经 [`SimBridge`] 只查表，不新增 VM 状态。
+impl<'a> crate::Interp<'a> {
+    /// VM 句柄 → 世界实体 id（未桥接单位/摆件 = None）
+    pub fn world_id_of(&self, unit: crate::value::Handle) -> Option<u32> {
+        self.sim.world_of.get(&unit.0).copied()
+    }
+
+    /// 世界实体 id → VM 句柄（回灌事件时反向映射）
+    pub fn handle_of_world(&self, world: u32) -> Option<crate::value::Handle> {
+        self.sim
+            .handle_of
+            .get(&world)
+            .map(|h| crate::value::Handle(*h))
+    }
+
+    /// 技能册等级查询（abilities 域记账面）：未学 = 0。宿主施法前的
+    /// 「已学」闸——DotA 语境不施放未学技能
+    pub fn ability_level(&self, unit: crate::value::Handle, ability: i32) -> i32 {
+        let Some(u) = self.units.get(unit) else {
+            return 0;
+        };
+        u.abilities
+            .iter()
+            .find(|a| a.code == ability)
+            .map(|a| a.level)
+            .unwrap_or(0)
+    }
+
+    /// 世界侧法力同步（持续状态同步首笔）：按世界 id 找句柄写 states
+    /// 记账面——GetUnitState(MANA) 自此与世界一致。无映射/无单位空转
+    pub fn set_world_mana(&mut self, world: u32, mana: f32) {
+        if let Some(h) = self.sim.handle_of.get(&world).copied() {
+            if let Some(u) = self.units.get_mut(crate::value::Handle(h)) {
+                u.set_state(super::super::states::MANA, mana);
+            }
+        }
+    }
+
+    /// 世界侧眩晕同步（3.11c）：buff 生命周期事件回灌——`IsUnitType(
+    /// STUNNED)` 的真值源（classify 谓词读单位记录此位）。无映射/无
+    /// 单位空转。世界侧门控在 w3sim（buff 域），本面只管脚本可见性
+    pub fn set_world_stunned(&mut self, world: u32, stunned: bool) {
+        if let Some(h) = self.sim.handle_of.get(&world).copied() {
+            if let Some(u) = self.units.get_mut(crate::value::Handle(h)) {
+                u.stunned = stunned;
+            }
+        }
+    }
+
+    /// 注入技能 order 串表（3.11b）：技能 4CC → 施法命令串（aord=Order，
+    /// 桥从 AbilityCatalog 拷贝）。Issue*Order 字符串路由的技能匹配源——
+    /// 与视点槽同纪律：初始化参数，不进逐 tick 世界哈希。空串/空表不注入
+    pub fn set_ability_orders(&mut self, orders: impl IntoIterator<Item = (i32, String)>) {
+        self.sim.ability_orders.clear();
+        for (ability, order) in orders {
+            if !order.is_empty() {
+                self.sim.ability_orders.insert(ability, order);
+            }
+        }
+    }
+}

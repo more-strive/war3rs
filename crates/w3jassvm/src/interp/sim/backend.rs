@@ -1,0 +1,191 @@
+//! 后端契约：[`SimBackend`]——VM 侧世界效应的落点，由桥接 crate 实现。
+
+use super::wire::{
+    AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, PathGridWire, StepEventWire,
+    UnitInitialState, WorldBuffEvent, WorldDeath, WorldSpell,
+};
+
+/// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
+/// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
+pub trait SimBackend {
+    /// CreateUnit 的世界侧效应；返回世界实体 id（进双向映射表）
+    fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, face: f32) -> u32;
+    /// 世界推进一步（宿主每泵时钟前后调用；无世界时间概念的后端空转）
+    fn advance(&mut self);
+    /// 世界推进一步并回报本步死亡（世界→VM 死亡同步链的供给面，3.5）。
+    /// 默认实现 = advance 且不回报——无死亡同步概念的后端保持旧语义
+    fn advance_with_deaths(&mut self) -> Vec<WorldDeath> {
+        self.advance();
+        Vec::new()
+    }
+    /// 脚本侧 KillUnit/RemoveUnit 的世界侧效应：按世界 id 移除实体
+    /// （见 `on_unit_killed`——双向映射在 VM 侧清）。默认 false =
+    /// 与零值桩行为一致——无世界概念的后端不破坏缺席链路
+    fn despawn_unit(&mut self, _unit: u32) -> bool {
+        false
+    }
+    /// 未接对象目录/未知 rawcode 返回 None，沿用独立 VM 的零值状态。
+    fn unit_initial_state(&mut self, _typeid: i32) -> Option<UnitInitialState> {
+        None
+    }
+    /// 地形查询族（GetTerrainType/Variance、IsPointBlighted 的世界侧真值）。
+    /// 默认零值 = 与零值桩行为一致——无地形概念的后端不破坏缺席链路
+    fn terrain_type_at(&mut self, _x: f32, _y: f32) -> i32 {
+        0
+    }
+    fn terrain_variance_at(&mut self, _x: f32, _y: f32) -> i32 {
+        0
+    }
+    fn point_blighted(&mut self, _x: f32, _y: f32) -> bool {
+        false
+    }
+    /// 写侧地形态（2.5）——`SetTerrainType` 六参实证（common.j）：
+    /// area/shape 由后端解释（v1 假设档：area=0 单格、>0 方刷边长 2·area+1，
+    /// shape 未消费记档）。默认 no-op = 与零值桩行为一致
+    fn set_terrain_type(
+        &mut self,
+        _x: f32,
+        _y: f32,
+        _terrain: i32,
+        _variation: i32,
+        _area: i32,
+        _shape: i32,
+    ) {
+    }
+    /// SetBlight 族四变体归两面：圆域（SetBlight/Loc）与格域（Point/Rect）。
+    /// owner 形参不分层——单荒芜层（IsPointBlighted 无主问询，记档）。
+    /// 默认 no-op
+    fn set_blight(&mut self, _x: f32, _y: f32, _radius: f32, _on: bool) {}
+    fn set_blight_cell(&mut self, _x: f32, _y: f32, _on: bool) {}
+    fn set_blight_rect(&mut self, _x0: f32, _y0: f32, _x1: f32, _y1: f32, _on: bool) {}
+    /// 可走性查询（2.5 收官件——IsTerrainPathable 的世界侧真值）。
+    /// code 为 PATHING_TYPE_* 码（1.27 实证 0..=7）。默认 true =
+    /// 无寻格概念的后端不设障（与旧零值桩 false 的差是语义修正——
+    /// 桥挂网格前可走性恒假会令真图脚本全走不可走分支）
+    fn terrain_pathable(&mut self, _x: f32, _y: f32, _code: i32) -> bool {
+        true
+    }
+    /// SetTerrainPathable 写面（v1 仅 WALKABILITY 有网格语义，其余码 no-op 记档）
+    fn set_terrain_pathable(&mut self, _x: f32, _y: f32, _code: i32, _on: bool) {}
+    /// 英雄 AI 开关（DoD 终局链 v1，宿主编排能力）：开 = 每个决策拍
+    /// （20 tick）对每队最早建活英雄下发 attack-move 至敌方古树。
+    /// 默认空转 = 无 AI 概念的后端不破坏缺席链路
+    fn set_hero_ai(&mut self, _on: bool) {}
+    /// 玩家选中单位（英雄进场链）：VM 点火 + 世界侧英雄册登记
+    /// （hero_of[player] = world_id——选择圈单位可能因隐藏块缺 is_hero，
+    /// AI 以册为准）。默认空转
+    fn player_selected(&mut self, _player: u8, _unit: u32) {}
+    /// 单位改主落世界（SetUnitOwner，91 刀 DotA 选人归属链）：世界实体
+    /// owner 落位 + 阵营随主。默认空转
+    fn set_unit_owner(&mut self, _unit: u32, _owner: u8) {}
+    /// 英雄三围变化落世界（升级成长跟随，97 刀）：桥按**当前**三围重算
+    /// 世界定义（派生位/回复/攻速全链）并换装（含时序画像重缩放）。
+    /// 返回派生读数 `(max_life, max_mana)` 供 VM 侧同步读数；默认 None =
+    /// 无目录概念的后端空转（VM 记账面仍已更新）
+    fn hero_stats_changed(
+        &mut self,
+        _world_id: u32,
+        _typeid: i32,
+        _str: f32,
+        _agi: f32,
+        _int: f32,
+    ) -> Option<(f32, f32)> {
+        None
+    }
+    /// AI 决策拍（ScriptedGame::step 世界拍后调）。默认空转
+    fn hero_ai_step(&mut self) {}
+    /// 世界判胜读面（kind=Ancient 死亡后置位）。默认 None
+    fn world_winner(&mut self) -> Option<u8> {
+        None
+    }
+
+    /// 世界终位哈希（长程确定性观测——DoD 长泵双跑断言用）。默认 0 =
+    /// 无世界概念的后端（合成测试桩不参与确定性验收）
+    fn world_hash(&mut self) -> u64 {
+        0
+    }
+    /// 注入寻格网格（2.5 收官件）：格 32 单位、1 = 可走——桥从
+    /// w3map::WalkGrid 转换（AbilityProfileWire 同款跨界先例）。
+    /// 默认空转 = 不设障
+    fn set_pathing_grid(&mut self, _grid: PathGridWire) {}
+
+    /// 写侧地形态累计格数（观测：2.5 恢复链 e2e 断言用）。默认 0
+    fn terrain_edits_total(&mut self) -> u64 {
+        0
+    }
+    /// 指令族（命令上下文 2.3）：单位/目标用**世界实体 id**（VM 侧已由
+    /// world_of 映射好）。默认 false = 与零值桩行为一致——无世界指令概念
+    /// 的后端不破坏缺席链路
+    fn order_move(&mut self, _unit: u32, _x: f32, _y: f32) -> bool {
+        false
+    }
+    fn order_attack(&mut self, _unit: u32, _target: u32) -> bool {
+        false
+    }
+    fn order_stop(&mut self, _unit: u32) -> bool {
+        false
+    }
+    /// 攻击移动（"attack"/"smart" 指向地面）：goal + 逐 tick 自动索敌，
+    /// 目标死后恢复行军——DotA 兵线行为
+    fn order_attack_move(&mut self, _unit: u32, _x: f32, _y: f32) -> bool {
+        false
+    }
+    /// 观测：世界累计交战事件数（Damage/Died）。coverage/e2e 验证兵线
+    /// 真的接触的信号——默认 0（无世界概念的后端不破坏缺席链路）
+    fn combat_events_total(&mut self) -> u64 {
+        0
+    }
+    /// 观测：离出生点超过 4 寻路格（128 单位）的单位数——兵线开拔信号
+    fn units_displaced_total(&mut self) -> u64 {
+        0
+    }
+    /// 观测：累计单位出生数（**不随移除清位**——「造了又移除」的 dummy
+    /// 周期在 bridged 计数上不可见，出生流量是唯一诚实信号）
+    fn units_spawned_total(&mut self) -> u64 {
+        0
+    }
+    /// 引擎 XP 分摊圈半径（gameplay constants 的 HeroExpRange 覆盖；
+    /// 默认 1200——warcraft3.info 实证 melee 默认。DotA=0.0 即引擎分摊
+    /// 惰性，脚本自管 XP）。无 XP 概念的后端空转
+    fn set_hero_xp_range(&mut self, _range: f32) {}
+    /// 宿主驱动的施法（3.3）：单位/目标用**世界实体 id**，level = 施放
+    /// 等级（桥从 VM 技能册取）。默认 false = 与零值桩行为一致——
+    /// 无施法概念的后端不破坏缺席链路
+    fn cast_ability(
+        &mut self,
+        _unit: u32,
+        _ability: i32,
+        _level: u8,
+        _target: Option<u32>,
+        _point: Option<(f32, f32)>,
+    ) -> bool {
+        false
+    }
+    /// 取走累积的施法相位事件（宿主泵每步后调；取走即清）。
+    /// 默认空 = 与零值桩行为一致
+    fn spell_events(&mut self) -> Vec<WorldSpell> {
+        Vec::new()
+    }
+    /// 注入施法画像（桥把对象数据的逐级画像量化后喂给世界）。
+    /// 默认空转
+    fn set_ability_profiles(&mut self, _profiles: Vec<AbilityProfileWire>) {}
+    /// 注入 buff 画像（3.11c，abuf/ahdu → 世界）。默认空转 = 该后端
+    /// 无 buff 概念，缺席链路不破坏
+    fn set_buff_profiles(&mut self, _profiles: Vec<BuffProfileWire>) {}
+    /// 取走累积的 buff 生命周期事件（3.11c；取走即清）。默认空
+    fn buff_events(&mut self) -> Vec<WorldBuffEvent> {
+        Vec::new()
+    }
+    /// 注入三围加成键（3.5 三围换算，75 刀数据半边的消费面）。
+    /// 默认空转 = 该后端无三围换算概念，缺席链路不破坏
+    fn set_attribute_bonuses(&mut self, _bonuses: AttributeBonusesWire) {}
+    /// 真视半径注入（119 刀，118 考古兑现）：Adt1（Detect 被动）的施法
+    /// 距离——桥 with_abilities 提取，spawn 装配时进 Def.true_sight。
+    /// 默认空转 = 无目录概念的后端
+    fn set_true_sight_radius(&mut self, _radius: f32) {}
+    /// 取走上一拍的世界事件镜像（ADR-0010 A：脚本泵 → Match 投影；
+    /// 取走即清）。默认空 = 无世界事件概念的后端不破坏缺席链路
+    fn take_step_events(&mut self) -> Vec<StepEventWire> {
+        Vec::new()
+    }
+}

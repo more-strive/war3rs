@@ -48,6 +48,7 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
+| ZCode 窗（本会话） | ⑦ **file_size_limit 破窗修复·拆模块刀 ✅ 已落（第一百二十三刀，提交前核号）**（HEAD 红：`w3jassvm/interp/sim.rs` 915 / `w3bridge/game/tests.rs` 1186，119 刀 658d7e0 越界）——纯重构零语义：sim.rs → 门面 84 + `wire` 187（跨界数据形）/`backend` 191（trait）/`native` 265（分派）/`hooks` 164（生命周期）/`api` 66（宿主读面）；game/tests.rs → 14 行壳 + 7 测试域文件（assembly/catalog/orders/spell/hero/effects/items，全部 ≤285）。公共路径零改动（crate 根 re-export、`interp::sim::*`、测试名全保留）。验证：jassvm 171+30 / bridge 28+12 / **file_size_limit 2/2 转绿** / clippy 双 crate --all-targets 净 / fmt 净；全仓测试跑至 w3render 时受另一窗在途 scene/model 影响瞬态 1 红，圈定复跑 117 绿（非本刀面） | ✅ 已落 | `crates/w3jassvm/src/interp/sim{.rs,/wire.rs,/backend.rs,/native.rs,/hooks.rs,/api.rs}`、`crates/w3bridge/src/game/tests{.rs,/}`；docs 双板 | 2026-11-05 |
 | D 窗（本会话） | ⑥ **w3net server.rs 体量拆分 ✅ 已落（108，提交前核号）+ 99 刀 CLI 冒烟**——48 刀软带梳理线余项清偿（39/42/44/46/48/49 七连先例）：676 行按职责四拆纯重构零语义——壳 272（常量 + Ctrl 会话控制协议 + Server 公共 API + 阻塞入口）/`server/stats.rs` 48（Stats + SlotLedger 观测面）/`server/sim.rs` 270（SimOpts + sim_loop + deliver + write_replay 模拟任务域）/`server/conn.rs` 136（handle_conn 连接会话），全部 ≤500 软目标；lib.rs re-export 链零改动（pub use stats 维持原路径）。验证：w3net 17 件全绿 + clippy --all-targets 净 + rustfmt 净（全仓 cargo fmt 被 B 窗驱动器在途语法错挡——orders/tests.rs 双逗号，铁律 6 不越界，单文件 fmt 本刀面）。**CLI 冒烟（99 刀可达性收口）**：`w3cli sim --save-replay` → `w3cli replay`（内置形态）2732 tick / 137 检查点全过 ✓；`serve --map` 无客户端整局**发现**：CLI 走默认实时节奏（50ms/tick，无快进旗），纯 AI 内战终局远超 13k tick 预估、冒烟窗口内未落盘（进程健康推进 ~9% CPU）——**记余量：serve 加 --tick-ms/--burst 快进旗**（e2e 的 bind_tuned 形态暴露到 CLI）。w3net 面即刻释放 | ✅ 已落 | `crates/w3net/src/server.rs`、`crates/w3net/src/server/{stats,sim,conn}.rs`（新）；docs 双板 | 2026-11-04 |
 | D 窗（本会话） | ⑥ **serve 快进旗 + --heroes 缺省化 ✅ 已落（121，提交前核号）——99 刀完整用户故事 CLI 闭环**——① `--tick-ms`/`--burst` 两旗（默认 50/1 实时行为不变）→ `run_blocking` 家族签名 +节奏参（消费面仅 w3cli main 一处）→ `bind_tuned`，快进档打「节奏：…」行；② **CLI serve --map 的真缺口**：此前走 `scripted_match`（heroes=false）——无进场链无 AI → 没人拆古树**永不终局**（108 刀冒烟两小时跑不完的根因，非快进问题）——改 `scripted_match_opts(heroes=true)` 缺省化（89 刀记档余量勾销）。**验收（全 CLI 二进制零测试代码）**：`serve --map 6.83d --tick-ms 5 --burst 20 --replay-dir` → **156s 无头整局 GameOver** 落盘 .w3r → `replay --map --game` → **539 检查点全过、终局哈希 0x10c00d112b1e223c 对拍一致**（组装锚 3246→终局 14028，重放 178s；纯 AI 局 0 命令形态=组装+AI 双确定性证明）。验证：serve_map 快 2 + serve_scripted 1 绿（lib 路径无回归）+ clippy --bins/-p w3net 净（--all-targets 被 B 窗 w3g_driver 在途 type_complexity 挡，铁律 6 不越界）+ rustfmt 净。w3net 壳/w3cli cli+main 面即刻释放 | ✅ 已落 | `crates/w3net/src/server.rs`、`crates/w3cli/src/{cli.rs,main.rs}`；docs 双板 | 2026-11-04 |
 | ZCode 窗（本会话） | ⑦ **哨卫真视圈接线 ✅ 已落（119，提交前核号）**——118 考古的实现兑现：Adt1（Detect 被动）Rng1 经 with_abilities 提取（aran 列，哨卫 oeye 图内 1100）→ trait `set_true_sight_radius`（默认空转，ADR-0004 先例）→ backend spawn/成长换装两处 definition 装配 `Def.true_sight`（**abilList 含 Adt1 判定**——unit_abilities 查表）；Def 字段/哈希/view.rs 真视圈消费全现成零改动。验证：bridge 28+12（e2e：oeye→1100 / hfoo→0）/ jassvm 171+30 / 圈定 clippy+fmt 净 / dota 13/13（独立 target；真图 bot 不买眼故行为面无观测变化，装载链即真）。尘/宝石 Bdet 链（脚本层管理）记余量 | ✅ 已落 | `crates/w3bridge/src/{backend.rs,spell.rs}` + game/tests、`crates/w3jassvm/src/interp/sim.rs`（trait 一方法）；docs 双板 | 2026-11-04 |
@@ -1136,14 +1137,15 @@ SetWaterBaseColor 四名）与 ConvertPathingType 常量族臂是本窗让路前
 
 ---
 
-⚠ **file_size_limit 现红归因（99 刀窗验gate时发现，2026-11-04）**：
-`w3jassvm/src/interp/sim.rs` 870 行 > 800 硬上限——**第九十七刀（c791566
-升级成长跟随）落库树推破**（其圈定门禁 `cargo test -p w3jassvm` 不含
-w3cli 侧的 gate 测试，漏防；96 刀后已 822 行贴线）。工作树 == HEAD
-（非在途）。**修复归 jassvm 面下一刀**（sim.rs 按职责拆模块——SimBackend
-trait 面，语义风险不低不可顺手拆）；期间全仓 `--workspace` 测试被此红
-污染，各窗圈定跑法不受影响。本记档留工作树由其主随刀顺带提交
-（3.13 记档先例）。
+⚠ **file_size_limit 破窗归因与修复（99 刀窗发现 → 123 刀闭，2026-11-05）**：
+`w3jassvm/src/interp/sim.rs` 915 行、`w3bridge/src/game/tests.rs` 1186 行
+> 800 硬上限——**119 刀（658d7e0 哨卫真视圈接线）落库树推破**（其圈定门禁
+`cargo test -p w3jassvm`/`-p w3bridge` 不含 w3cli 侧的 gate 测试，漏防）。
+**第一百二十三刀已按职责拆模块**：sim.rs → 门面 + wire/backend/native/hooks/api
+（全部 ≤265）；game/tests.rs → 壳 + 7 测试域文件（全部 ≤285）。公共路径与
+测试名零改动，`file_size_limit` 2/2 转绿——全仓 `--workspace` 门禁自此无
+此红污染。教训：**拆分刀的认领行必须带 `w3cli/tests/file_size_limit.rs`
+验证**，否则圈定门禁仍可能漏防（本案同型第二次）。
 
 ## 六、事故与勘误
 

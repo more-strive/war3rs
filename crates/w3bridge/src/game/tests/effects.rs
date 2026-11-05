@@ -1,0 +1,285 @@
+//! 技能效果面：减速双系数 / buff 临时隐身 / 施法前摇。
+
+use crate::backend::tests::data;
+use crate::ScriptedGame;
+use w3jassvm::Interp;
+use w3objdata::UnitCatalog;
+use w3sim::{Arena, World};
+
+/// 减速效果码刀 e2e：with_abilities 组装（order=slow 门控系数随 buff 画像
+/// 入世界）→ cast_ability 施加 → 世界减速态置位 + 移动折算；非 slow 族
+/// 技能即便 DataA 有值也不携带系数（桥侧门控）
+#[test]
+fn slow_factor_rides_ability_catalog_into_world() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+globals
+unit u
+unit v
+unit ally
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 256.0, 128.0, 0.0)
+    set ally = CreateUnit(Player(1), 'H000', 384.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A001')
+    call UnitAddAbility(u, 'A002')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    // A001 = slow 族（order=slow，DataA 0.5，2s 双轨）；A002 = 非 slow 族
+    // （DataA 照有值——桥侧 order 门控不携带）
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"A001",
+        w3objdata::AbilityData {
+            levels: 1,
+            order: Some("slow".to_string()),
+            durations: [Some(2.0), None, None, None],
+            hero_durations: [Some(2.0), None, None, None],
+            buff_ids: [vec![*b"BZZZ"], vec![], vec![], vec![]],
+            move_factors: [Some(0.5), None, None, None],
+            attack_factors: [Some(0.25), None, None, None],
+            // 112 刀：targs=enemy（真图 slow 族典型词表）——同队目标应被
+            // order_cast 新闸拒绝
+            targets: [
+                w3objdata::Targets::from_slk("enemy"),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+            ],
+            ..Default::default()
+        },
+    );
+    abils.abilities.insert(
+        *b"A002",
+        w3objdata::AbilityData {
+            levels: 1,
+            durations: [Some(2.0), None, None, None],
+            hero_durations: [Some(2.0), None, None, None],
+            buff_ids: [vec![*b"BYYY"], vec![], vec![], vec![]],
+            move_factors: [Some(0.9), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    // slow 族命中：2s = 40 tick × 0.5 保留
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(vh), None));
+    game.step().unwrap();
+    fn hero_at(game: &ScriptedGame<'_>, x: f32) -> w3sim::Entity {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .cloned()
+            .expect("按出生 x 定位")
+    }
+    assert_eq!(
+        hero_at(&game, 256.0).slow,
+        Some((0.5, Some(0.25), 40)),
+        "order=slow 族双系数随画像入世界（2s=40 tick；DataB 攻速面同载）"
+    );
+    // 非 slow 族：DataA 有值也不携带（桥侧门控）
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A002"), Some(vh), None));
+    game.step().unwrap();
+    let e = hero_at(&game, 256.0);
+    assert!(
+        matches!(e.slow, Some((0.5, _, _))),
+        "BYYY 挂上但减速系数不被覆盖（首段 0.5 仍在，仅时长递减）"
+    );
+    assert_eq!(e.buffs.len(), 2, "双 buff 在身");
+    // targets=enemy（112 刀）：施同队友方应被 order_cast 闸拒（自身目标
+    // 恒过是假设档——见 cast.rs 闸注释）
+    let ally = match game.vm().global("ally") {
+        Some(w3jassvm::Value::Handle(h)) => *h,
+        g => panic!("ally 应为单位句柄：{g:?}"),
+    };
+    assert!(
+        !game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(ally), None),
+        "enemy 词表：同队目标拒"
+    );
+}
+
+/// 110 刀 buff 临时隐身 e2e：with_abilities 组装（order=windwalk → invis
+/// 位）→ cast_ability → 目标即时隐身；非 windwalk 族不置隐
+#[test]
+fn windwalk_invis_rides_ability_catalog() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+globals
+unit u
+unit v
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 300.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A003')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut abils = w3objdata::AbilityCatalog::default();
+    // A003 = windwalk 族（探针形：DotA 自定义码 + B0XX buff）
+    abils.abilities.insert(
+        *b"A003",
+        w3objdata::AbilityData {
+            levels: 1,
+            order: Some("windwalk".to_string()),
+            durations: [Some(4.0), None, None, None],
+            hero_durations: [Some(4.0), None, None, None],
+            buff_ids: [vec![*b"B0WK"], vec![], vec![], vec![]],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    fn hero_at(game: &ScriptedGame<'_>, x: f32) -> w3sim::Entity {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .cloned()
+            .expect("按出生 x 定位")
+    }
+    assert!(!hero_at(&game, 300.0).invisible, "施放前可见");
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A003"), Some(vh), None));
+    game.step().unwrap();
+    let e = hero_at(&game, 300.0);
+    assert!(e.invisible, "windwalk 命中即时隐");
+    assert_eq!(
+        e.invis_buffs,
+        vec![i32::from_be_bytes(*b"B0WK")],
+        "自定义 buff 码入侧面表（码白名单不适用判据的实证）"
+    );
+    // 4 秒（80 tick）后无源不复隐
+    for _ in 0..81 {
+        game.step().unwrap();
+    }
+    let e = hero_at(&game, 300.0);
+    assert!(!e.invisible, "过期翻显");
+    assert!(e.invis_buffs.is_empty());
+}
+
+/// 106 刀施法前摇 e2e：with_abilities 组装 Cast=0.5s（图内 AHbz 覆盖值）
+/// → cast_ability 受令后 **10 拍前摇期内无 Effect**、第 10 拍四相位依序
+/// 到（56 刀「恒 0 即时」假设档的数据兑现面）
+#[test]
+fn cast_point_delays_effect_phase() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+native CreateTrigger takes nothing returns trigger
+native ConvertPlayerUnitEvent takes integer i returns playerevent
+native TriggerRegisterPlayerUnitEvent takes trigger t, player p, playerevent e, boolexpr f returns event
+native TriggerAddAction takes trigger t, code f returns triggeraction
+globals
+integer effect_count = 0
+integer channel_count = 0
+unit u
+unit v
+trigger t
+endglobals
+function on_effect takes nothing returns nothing
+    set effect_count = effect_count + 1
+endfunction
+function on_channel takes nothing returns nothing
+    set channel_count = channel_count + 1
+endfunction
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 300.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A001')
+    set t = CreateTrigger()
+    call TriggerRegisterPlayerUnitEvent(t, Player(0), ConvertPlayerUnitEvent(274), null)
+    call TriggerAddAction(t, function on_effect)
+    set t = CreateTrigger()
+    call TriggerRegisterPlayerUnitEvent(t, Player(0), ConvertPlayerUnitEvent(272), null)
+    call TriggerAddAction(t, function on_channel)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"A001",
+        w3objdata::AbilityData {
+            levels: 1,
+            cast_points: [Some(0.5), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    let int = |g: &ScriptedGame<'_>, n: &str| match g.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        g2 => panic!("{n} 应为整数：{g2:?}"),
+    };
+    assert!(game.cast_ability(uh, i32::from_be_bytes(*b"A001"), Some(vh), None));
+    game.step().unwrap();
+    assert_eq!(int(&game, "channel_count"), 1, "Channel 受令时即发");
+    assert_eq!(int(&game, "effect_count"), 0, "前摇第 1 拍：Effect 未到");
+    for _ in 0..8 {
+        game.step().unwrap();
+    }
+    assert_eq!(int(&game, "effect_count"), 0, "前摇第 9 拍仍未到");
+    game.step().unwrap();
+    assert_eq!(int(&game, "effect_count"), 1, "第 10 拍（0.5s）Effect 到");
+}
