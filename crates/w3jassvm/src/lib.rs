@@ -27,9 +27,9 @@ pub use interp::events::{SpellCtx, SpellPhase};
 pub use interp::item::ItemInfo;
 pub use interp::players::{PlayerControl, SlotState};
 pub use interp::sim::{
-    AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, HeroSeed,
-    PathGridWire, SimBackend, StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath,
-    WorldSpell,
+    AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
+    HeroSeed, PathGridWire, SimBackend, StepEventWire, UnitInitialState, WorldBuffEvent,
+    WorldDeath, WorldSpell,
 };
 pub use interp::{ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX, DEFAULT_FUEL};
 pub use natives::NativeTable;

@@ -30,6 +30,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         buffs: Vec::new(),
         invis_buffs: Vec::new(),
         slow: None,
+        crit_streak: 0,
     }
 }
 
@@ -56,6 +57,7 @@ fn definition_zero(max_hp: u32, max_mana: f32) -> crate::UnitDefinition {
             true_sight: 0.0,
             collision: 0.0,
             class: None,
+            crit: None,
         },
         armor: 0.0,
         max_mana,

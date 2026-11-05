@@ -64,6 +64,20 @@ pub struct Def {
     pub collision: f32,
     /// 对象目录分类位（施法 targets 闸的分类面真值；`None` = 无数据不限制）
     pub class: Option<UnitClass>,
+    /// 暴击被动（PRD 管线消费半边）：出生 abilList × 暴击族指纹门
+    /// （`w3objdata::AbilityData::is_crit_family`，136 刀）由桥解析注入；
+    /// `None` = 无暴击（内建图/无目录单位）。掷骰在 combat 出手现场
+    /// （PRD——社区常数表，`Entity.crit_streak` 携带连败计数）
+    pub crit: Option<CritProfile>,
+}
+
+/// 暴击画像（数据半边 136 刀 × 消费半边本刀的交点）：
+/// chance = 名义概率（0..1，PRD 档位取最近 5%）、multiplier = 伤害
+/// 乘数（>1，掷中在减免前乘进 raw——引擎口径假设档）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CritProfile {
+    pub chance: f32,
+    pub multiplier: f32,
 }
 
 /// 攻击类型（减免表行键；值域 = atkType1 SLK token，桥接层映射——
@@ -198,6 +212,11 @@ impl UnitDefinition {
             self.armor_type.tag(),
             self.hp_regen.to_bits(),
             self.mana_regen.to_bits(),
+            // 暴击画像（本刀）：known 标记 0x1 + 概率/乘数混合词——静态
+            // 模拟输入，不同暴击必须立即产生不同哈希（分类位同款纪律）
+            self.base.crit.map_or(0, |c| {
+                0x1 ^ c.chance.to_bits() ^ c.multiplier.to_bits().rotate_left(1)
+            }),
         ];
         let mut h = 0xcbf29ce484222325u64;
         for byte in words.into_iter().flat_map(u32::to_le_bytes) {
@@ -301,6 +320,7 @@ pub fn def(kind: Kind) -> Def {
             // 建筑无寻路碰撞（社区实证：建筑靠路径纹理阻挡，不占单位碰撞）
             collision: 0.0,
             class: None,
+            crit: None,
         },
         Kind::Hero => Def {
             max_hp: 1500,
@@ -314,6 +334,7 @@ pub fn def(kind: Kind) -> Def {
             // 大多数英雄在 32 档（社区数据库口径；假设档，真图 ucol 替换）
             collision: 32.0,
             class: None,
+            crit: None,
         },
         Kind::Melee => Def {
             max_hp: 550,
@@ -329,6 +350,7 @@ pub fn def(kind: Kind) -> Def {
             // 步兵 31（三库一致的社区实证；假设档，真图 ucol 替换）
             collision: 31.0,
             class: None,
+            crit: None,
         },
         Kind::Script => Def {
             max_hp: 500,
@@ -342,6 +364,7 @@ pub fn def(kind: Kind) -> Def {
             // 摆件/守卫类多为 0 碰撞（社区印象，未实证——保守取 0 不挡路）
             collision: 0.0,
             class: None,
+            crit: None,
         },
     }
 }
@@ -499,6 +522,10 @@ pub struct Entity {
     /// 出手冷却与起手 windup ÷攻速（动画缩放口径，与 agi 攻速除法复合）。
     /// 进哈希（改变移动/攻击能力的可观测状态）
     pub slow: Option<(f32, Option<f32>, u32)>,
+    /// 暴击 PRD 连败计数（本刀）：出手未触发 +1、触发清零、上限 1000。
+    /// **不入哈希**——掷骰流的确定函数，与 RNG 流状态同纪律
+    /// （3.6a「RNG 不进世界哈希」先例；replay 同命令流必同序列）
+    pub crit_streak: u16,
 }
 
 /// 施法相位（3.3 施法管线）。世界侧自持值域，桥映射到

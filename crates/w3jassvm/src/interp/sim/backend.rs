@@ -1,8 +1,8 @@
 //! 后端契约：[`SimBackend`]——VM 侧世界效应的落点，由桥接 crate 实现。
 
 use super::wire::{
-    AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, PathGridWire, StepEventWire,
-    UnitInitialState, WorldBuffEvent, WorldDeath, WorldSpell,
+    AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, CritProfileWire, PathGridWire,
+    StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldSpell,
 };
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
@@ -212,4 +212,8 @@ pub trait SimBackend {
     fn take_step_events(&mut self) -> Vec<StepEventWire> {
         Vec::new()
     }
+    /// 注入暴击画像（本刀，136 刀数据面的消费面）：桥从 AbilityCatalog
+    /// 暴击族指纹门提取；后端按 abilList 查表装配进 `Def.crit`。
+    /// 默认空转 = 无暴击概念的后端（ADR-0004 缺席链路不破坏）
+    fn set_crit_profiles(&mut self, _profiles: Vec<CritProfileWire>) {}
 }

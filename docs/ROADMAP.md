@@ -81,7 +81,7 @@
   code、**boustrophedon 行**（部分行 X75→X1 倒序写格，Adt1 行即此——
   w3formats 解析本就兼容，120 刀 850 语料锁实证）；脚本 rawcode 全存
   十进制整数（如 oeye=1868921189）搜码先换算；
-  探针产物留存 `C:\Users\ADMINI~1\AppData\Local\Temp\w3probe\`）；PRD/暴击管线——**数据半边 ✅ 已落**（2026-11-05 第一百三十六刀：暴击族指纹门 is_crit_family + crit(lv) 访问器 + A0BF 语料锁[DataA 0.2..0.35 概率 × DataB 2..8 乘数，图内 SLK 影子行——w3a 仅标准段的探针定案；指纹全表唯一命中]；sim 掷骰/装配半边等昼夜窗让面后接力，需被动技能面入世界的地基仍在）；暴风雪族减速（槽位语义需社区源交叉）；
+  探针产物留存 `C:\Users\ADMINI~1\AppData\Local\Temp\w3probe\`）；PRD/暴击管线——**数据半边 ✅ 已落**（2026-11-05 第一百三十六刀：暴击族指纹门 is_crit_family + crit(lv) 访问器 + A0BF 语料锁[DataA 0.2..0.35 概率 × DataB 2..8 乘数，图内 SLK 影子行——w3a 仅标准段的探针定案；指纹全表唯一命中]；sim 掷骰/装配半边 ✅ **已落**（2026-11-05 第一百四十刀：Def.crit + Entity.crit_streak（不入哈希，RNG 流纪律）+ combat 出手现场 PRD 掷骰（社区 C 表，最近 5% 向上取档假设档）× 乘数在减免前 + 桥 abilList 查表装配（true_sight 同款）；w3sim 96/bridge 37+12 绿）；「被动技能面入世界」经由 Def.crit 首例落地——更多被动族（闪避/bash/重击）沿同构扩展）；暴风雪族减速（槽位语义需社区源交叉）；
   targets 分类位（air/ground/hero/organic…）——**✅ 地基已落**（2026-11-05，
   第一百二十四刀：`UnitClass` 进 `w3sim::Def` + 施法闸 OR 语义消费
   air/ground/hero/nonhero/structure/ancient/mechanical/ward；organic/词表

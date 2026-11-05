@@ -63,6 +63,9 @@ pub(crate) struct WorldBackend {
     /// 被动）时的施法距离（Rng1，哨卫 oeye=1100）。0 = 无真视——
     /// with_abilities 从 ability catalog 提取（装载序在 config/main 前）
     pub(crate) true_sight_radius: f32,
+    /// 暴击画像表（本刀）：技能 4CC → (概率, 乘数)，存 1 级值——
+    /// native 出生面恒 1 级（uabi 入册同款），学习型被动（>1 级）记余量
+    pub(crate) crit_profiles: std::collections::BTreeMap<i32, (f32, f32)>,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     pub(crate) spawns: std::collections::HashMap<u32, (f32, f32)>,
     pub(crate) info: std::collections::HashMap<u32, SpawnInfo>,
@@ -117,6 +120,8 @@ impl SimBackend for WorldBackend {
                 let mut def = definition(typeid, data, &self.attr_bonuses);
                 // 真视圈（119 刀）：abilList 含 Adt1（哨卫 oeye——118 考古）
                 def.base.true_sight = self.true_sight_of(typeid);
+                // 暴击（本刀）：abilList × 暴击族查表（多源取首中，假设档）
+                def.base.crit = self.crit_of(typeid);
                 let is_ancient = matches!(&typeid.to_be_bytes(), b"etol" | b"unpl");
                 let id = if is_ancient {
                     let team = if owner <= 4 { 0 } else { 1 };
@@ -647,6 +652,16 @@ impl SimBackend for WorldBackend {
         self.true_sight_radius = radius;
     }
 
+    fn set_crit_profiles(&mut self, profiles: Vec<w3jassvm::CritProfileWire>) {
+        self.crit_profiles.clear();
+        for p in profiles {
+            if p.level == 1 {
+                self.crit_profiles
+                    .insert(p.ability, (p.chance, p.multiplier));
+            }
+        }
+    }
+
     /// 英雄三围变化（升级成长跟随，97 刀）：目录基值覆写为**当前**三围后
     /// 走 `definition` 全链重算（派生位/回复/攻速单点事实源），定义换装
     /// （当前值随差量平移见 `World::apply_hero_growth`）+ 时序画像同系数
@@ -665,6 +680,8 @@ impl SimBackend for WorldBackend {
         data.hero_int = int_v;
         let mut def = definition(typeid, &data, &self.attr_bonuses);
         def.base.true_sight = self.true_sight_of(typeid);
+        // 暴击（本刀）：abilList × 暴击族查表（多源取首中，假设档）
+        def.base.crit = self.crit_of(typeid);
         let profile = attack_profile_for(&data, &self.attr_bonuses);
         let out = (def.base.max_hp as f32, def.max_mana);
         let mut world = self.world_mut();
@@ -725,6 +742,17 @@ impl WorldBackend {
             .then_some(self.true_sight_radius)
             .filter(|r| *r > 0.0)
             .unwrap_or(0.0)
+    }
+
+    /// abilList × 暴击表 → 画像（本刀）：首中即取（多暴击源叠加规则
+    /// 未实证，v1 单源假设档；native 出生面——脚本中途 UnitAddAbility
+    /// 的暴击不加，学习型被动记余量）
+    fn crit_of(&self, typeid: i32) -> Option<w3sim::CritProfile> {
+        let list = self.unit_abilities.get(&typeid.to_be_bytes())?;
+        let &(chance, multiplier) = list
+            .iter()
+            .find_map(|a| self.crit_profiles.get(&i32::from_be_bytes(*a)))?;
+        Some(w3sim::CritProfile { chance, multiplier })
     }
 
     /// 未钳位格坐标（越界 None——写侧不落边界；读侧 w3e 自钳语义不变）

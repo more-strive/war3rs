@@ -183,3 +183,81 @@ endfunction
     );
     assert_eq!(at(&game, 256.0), 0.0, "无 Adt1 单位零真视");
 }
+
+/// 暴击装配 e2e（本刀，136 刀数据面消费）：with_abilities 的暴击族指纹门
+/// 命中（A0BF 形：DataA 概率 × DataB 乘数纯被动面板）→ backend 查表；
+/// abilList 挂载的单位 `Def.crit` 即真，未挂单位 None。掷骰/乘伤行为面
+/// 由 w3sim combat 域三件锁（纯函数/100% 档/双跑）
+#[test]
+fn crit_profile_rides_abil_list_into_def() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+globals
+unit wolf
+unit plain
+endglobals
+function main takes nothing returns nothing
+    set wolf = CreateUnit(Player(0), 'owar', 128.0, 128.0, 0.0)
+    set plain = CreateUnit(Player(0), 'hfoo', 256.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"owar", data());
+    catalog.units.insert(*b"hfoo", data());
+    catalog.abilities.insert(*b"owar", vec![*b"A0BF"]);
+    let mut abils = w3objdata::AbilityCatalog::default();
+    // A0BF 形（图内影子行语料锚缩比）：指纹门四臂全过
+    abils.abilities.insert(
+        *b"A0BF",
+        w3objdata::AbilityData {
+            levels: 1,
+            move_factors: [Some(0.25), None, None, None],
+            attack_factors: [Some(2.0), None, None, None],
+            ..Default::default()
+        },
+    );
+    // 指纹门外（带耗魔）——同挂不装配（门的双保险）
+    abils.abilities.insert(
+        *b"A0BG",
+        w3objdata::AbilityData {
+            levels: 1,
+            mana_costs: [Some(5.0), None, None, None],
+            move_factors: [Some(0.25), None, None, None],
+            attack_factors: [Some(2.0), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let by_x = |game: &ScriptedGame<'_>, x: f32| {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .cloned()
+            .expect("按出生 x 定位")
+    };
+    assert_eq!(
+        by_x(&game, 128.0).definition().crit,
+        Some(w3sim::CritProfile {
+            chance: 0.25,
+            multiplier: 2.0
+        }),
+        "abilList 挂 A0BF（指纹门内）→ Def.crit"
+    );
+    assert_eq!(by_x(&game, 256.0).definition().crit, None, "未挂单位无暴击");
+}

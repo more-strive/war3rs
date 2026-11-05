@@ -25,6 +25,7 @@ fn unit_def(speed: f32, collision: f32) -> UnitDefinition {
             true_sight: 0.0,
             collision,
             class: None,
+            crit: None,
         },
         armor: 0.0,
         max_mana: 0.0,

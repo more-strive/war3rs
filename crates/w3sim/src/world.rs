@@ -159,6 +159,7 @@ impl World {
             regen_acc: 0.0,
             cast: None,
             slow: None,
+            crit_streak: 0,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
             invis_buffs: Vec::new(),

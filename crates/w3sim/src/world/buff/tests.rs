@@ -304,6 +304,7 @@ fn mobile_def() -> crate::UnitDefinition {
             true_sight: 0.0,
             collision: 0.0,
             class: None,
+            crit: None,
         },
         armor: 0.0,
         max_mana: 100.0,

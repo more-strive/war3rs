@@ -168,6 +168,23 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
     // 掷骰（原版 GetRandomInt(1,sides) 同映射逐骰真分布）：base.damage 已含
     // 骰数下限（min = base+骰数），故加 Σ(骰值-1)；无定义/无骰 = 恒定下限
     let raw = def.damage + (0..dice).map(|_| world.rng.die(sides) - 1).sum::<u32>();
+    // 暴击掷骰（本刀，136 刀数据面的消费）：与伤害骰同点同消费序（攻击者
+    // id 序——3.6a 纪律）。PRD 判定（连败计数加成），掷中 raw ×= multiplier
+    // **在减免前**（引擎口径假设档）；掷骰只消耗在有暴击画像的单位上
+    // （骰子同款——消费依赖世界态，同命令流必同序列）
+    let raw = match def.crit {
+        Some(c) => {
+            let die = world.rng.die(1_000_000);
+            let (proc, streak) = prd_roll(die, c.chance, world.entities[i].crit_streak);
+            world.entities[i].crit_streak = streak;
+            if proc {
+                ((raw as f32) * c.multiplier).round().min(u32::MAX as f32) as u32
+            } else {
+                raw
+            }
+        }
+        None => raw,
+    };
     // BAT 自出手起算（攻速减速 107 刀：÷ 保留系数——出手间隔随减速拉长，
     // 与出生 agi 缩放同向复合；后摇同系数——动画整体缩放口径）
     let slow_atk = world.entities[i]
@@ -260,3 +277,36 @@ fn armor_multiplier(armor: f32) -> f32 {
 
 #[cfg(test)]
 mod tests;
+
+// —— 暴击 PRD（本刀；数据半边 136 刀：w3objdata 暴击族指纹门 × crit(lv)）——
+
+/// PRD 常数表（社区广引值——war3 伪随机分布分析口径；**假设档**：表值
+/// 与「名义概率向上取最近 5% 档」的取档方式均未真机实证，挂真机终审）。
+/// 序 = 5%,10%,…,100% 共 20 档；第 k 次尝试（自上次触发起）的瞬时概率
+/// = min(1, C × k)——连败越久越容易触发，长程期望回到名义概率
+const PRD_C: [f32; 20] = [
+    0.00380, 0.01475, 0.03221, 0.05570, 0.08475, 0.11895, 0.15801, 0.20155, 0.24892, 0.30210,
+    0.36040, 0.42265, 0.48113, 0.57143, 0.66667, 0.75000, 0.87500, 0.90000, 0.95000, 1.0,
+];
+
+/// 名义概率 → 档位常数 C（0 以下 = 永不触发；>1 钳 100%）
+fn prd_c(chance: f32) -> f32 {
+    if chance <= 0.0 {
+        return 0.0;
+    }
+    let idx = (chance * 20.0).ceil().clamp(1.0, 20.0) as usize - 1;
+    PRD_C[idx]
+}
+
+/// 一次暴击判定（纯函数——确定性单测的靶面）：
+/// `die` = rng.die(1_000_000)（1..=1e6），`streak` = 连败计数。
+/// 触发 → (true, 0)；未触发 → (false, min(streak+1, 1000))
+pub(crate) fn prd_roll(die: u32, chance: f32, streak: u16) -> (bool, u16) {
+    let k = u32::from(streak) + 1;
+    let threshold = (prd_c(chance) * k as f32).min(1.0) * 1_000_000.0;
+    if die <= threshold as u32 {
+        (true, 0)
+    } else {
+        (false, (streak + 1).min(1000))
+    }
+}

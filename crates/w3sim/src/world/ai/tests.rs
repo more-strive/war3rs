@@ -24,6 +24,7 @@ fn marcher_def() -> UnitDefinition {
             true_sight: 0.0,
             collision: 0.0, // 零碰撞：与 3.7 前行为逐位一致
             class: None,
+            crit: None,
         },
         armor: 0.0,
         max_mana: 0.0,

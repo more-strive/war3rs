@@ -79,6 +79,8 @@ pub(crate) fn definition(
             collision: data.collision_size,
             // 分类位（targets 分类位地基刀）：与 unit_initial_state 的 VM
             // 分类同源（UnitData 单点事实源），世界侧施法闸消费
+            // 暴击（本刀）：装配归 backend（abilList 查表，true_sight 同款）
+            crit: None,
             class: Some(UnitClass {
                 is_hero: data.is_hero,
                 is_building: data.is_building,

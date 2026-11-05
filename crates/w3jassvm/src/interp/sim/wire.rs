@@ -189,3 +189,15 @@ pub struct PathGridWire {
     pub left: f32,
     pub bottom: f32,
 }
+
+/// 暴击画像的线上形（本刀，PRD 管线消费半边）：桥从 AbilityCatalog 的
+/// 暴击族指纹门（`is_crit_family`，136 刀）提取——chance = 名义概率
+/// （DataA），multiplier = 伤害乘数（DataB）。世界侧 `Def.crit` 装配在
+/// 桥 backend（abilList 查表，true_sight 同款）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CritProfileWire {
+    pub ability: i32,
+    pub level: u8,
+    pub chance: f32,
+    pub multiplier: f32,
+}
