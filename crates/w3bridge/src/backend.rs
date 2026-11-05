@@ -16,6 +16,7 @@ use crate::definition::{attack_speed_factor, attribute_derived, definition};
 use crate::{PROJECTILE_SPEED_PER_TICK, TICK_SECONDS};
 
 pub(crate) mod crit;
+pub(crate) mod feeds;
 pub(crate) mod xp;
 
 #[cfg(test)]
@@ -535,6 +536,30 @@ impl SimBackend for WorldBackend {
         self.spawned_total
     }
 
+    fn spell_events(&mut self) -> Vec<WorldSpell> {
+        self.drain_spell_events()
+    }
+
+    fn set_ability_profiles(&mut self, profiles: Vec<AbilityProfileWire>) {
+        self.install_ability_profiles(profiles)
+    }
+
+    fn set_buff_profiles(&mut self, profiles: Vec<w3jassvm::BuffProfileWire>) {
+        self.install_buff_profiles(profiles)
+    }
+
+    fn order_events(&mut self) -> Vec<w3jassvm::WorldOrderEvent> {
+        self.drain_order_events()
+    }
+
+    fn buff_events(&mut self) -> Vec<w3jassvm::WorldBuffEvent> {
+        self.drain_buff_events()
+    }
+
+    fn take_step_events(&mut self) -> Vec<w3jassvm::StepEventWire> {
+        self.drain_step_events()
+    }
+
     fn set_hero_xp_range(&mut self, range: f32) {
         self.xp_range = range;
     }
@@ -552,72 +577,7 @@ impl SimBackend for WorldBackend {
             .order_cast(unit, ability, level, target, point)
     }
 
-    fn spell_events(&mut self) -> Vec<WorldSpell> {
-        self.world_mut()
-            .drain_spell_events()
-            .into_iter()
-            .map(|e| WorldSpell {
-                caster: e.caster,
-                ability: e.ability,
-                phase: e.phase.tag() as u8,
-                target: e.target,
-                x: e.x,
-                y: e.y,
-                mana_after: e.mana_after,
-            })
-            .collect()
-    }
-
-    fn set_ability_profiles(&mut self, profiles: Vec<AbilityProfileWire>) {
-        for p in profiles {
-            self.world_mut().register_spell_profile(
-                p.ability,
-                p.level,
-                w3sim::SpellProfile {
-                    cast_point: p.cast_point,
-                    mana_cost: p.mana_cost,
-                    cooldown: p.cooldown,
-                    range: p.range,
-                    targets: p.targets,
-                    area: p.area,
-                },
-            );
-        }
-    }
-
     // —— buff 面（3.11c）：画像注入与生命周期事件取走，均直通世界 ——
-
-    fn set_buff_profiles(&mut self, profiles: Vec<w3jassvm::BuffProfileWire>) {
-        for p in profiles {
-            self.world_mut().register_buff_profile(
-                p.ability,
-                p.level,
-                p.effects
-                    .into_iter()
-                    .map(|e| w3sim::BuffEffect {
-                        buff: e.buff,
-                        normal_ticks: e.normal_ticks,
-                        hero_ticks: e.hero_ticks,
-                        move_factor: e.move_factor,
-                        attack_factor: e.attack_factor,
-                        invis: e.invis,
-                    })
-                    .collect(),
-            );
-        }
-    }
-
-    fn buff_events(&mut self) -> Vec<w3jassvm::WorldBuffEvent> {
-        self.world_mut()
-            .drain_buff_events()
-            .into_iter()
-            .map(|e| w3jassvm::WorldBuffEvent {
-                unit: e.unit,
-                buff: e.buff,
-                gained: e.gained,
-            })
-            .collect()
-    }
 
     /// B 码可见性（3.11c/3.8 余量）：脚本 `GetUnitAbilityLevel` 技能册
     /// miss 后的世界回退——在身 = 1（buff 等级恒 1，与施加面一致）
@@ -717,34 +677,6 @@ impl SimBackend for WorldBackend {
         world.apply_hero_growth(world_id, def);
         world.set_attack_profile(world_id, profile);
         Some(out)
-    }
-
-    fn take_step_events(&mut self) -> Vec<w3jassvm::StepEventWire> {
-        std::mem::take(&mut self.step_events)
-            .into_iter()
-            .map(|e| match e {
-                w3sim::SimEvent::Damage {
-                    source,
-                    target,
-                    amount,
-                } => w3jassvm::StepEventWire {
-                    kind: 0,
-                    source,
-                    target,
-                    amount,
-                    x: 0.0,
-                    y: 0.0,
-                },
-                w3sim::SimEvent::Died { unit, killer, x, y } => w3jassvm::StepEventWire {
-                    kind: 1,
-                    source: unit,
-                    target: killer.unwrap_or(0),
-                    amount: 0,
-                    x,
-                    y,
-                },
-            })
-            .collect()
     }
 }
 

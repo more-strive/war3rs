@@ -49,6 +49,8 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         unit_abilities: std::collections::BTreeMap::new(),
         true_sight_radius: 0.0,
         crit_profiles: Default::default(),
+        born_crit: Default::default(),
+        learned_crit: Default::default(),
         spawns: std::collections::HashMap::new(),
         info: std::collections::HashMap::new(),
         xp_range: DEFAULT_XP_RANGE,

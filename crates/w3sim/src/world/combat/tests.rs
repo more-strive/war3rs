@@ -741,10 +741,7 @@ fn probabilistic_crit_double_run_deterministic() {
         a1.iter().all(|&x| x == 100 || x == 300),
         "伤害集合只含非暴击 100 / 暴击 300"
     );
-    assert!(
-        a1.contains(&300),
-        "25% 档 600 tick 内必出暴击（固定种子）"
-    );
+    assert!(a1.contains(&300), "25% 档 600 tick 内必出暴击（固定种子）");
     assert_eq!(a1, a2, "两跑事件序列逐条同");
     assert_eq!(h1, h2, "两跑终局哈希同");
 }

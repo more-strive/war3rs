@@ -184,6 +184,15 @@ impl<'a> ScriptedGame<'a> {
         if let Some(t) = self.vm.with_sim_backend(|b| b.world_time_of_day()) {
             self.vm.set_world_time_of_day(t);
         }
+        // 发令事件回灌拍（141）：世界 apply 是唯一事件源——脚本 Issue 与
+        // 网络玩家令同径，本拍合流点火（脚本 Issue 当拍入队、本拍回灌）
+        let orders = self
+            .vm
+            .with_sim_backend(|b| b.order_events())
+            .unwrap_or_default();
+        for ev in orders {
+            self.vm.fire_world_order(ev)?;
+        }
         // buff 回灌拍（3.11c）：先于 spell dispatch——Effect handler 里
         // IsUnitType(STUNNED) 读到的已是本拍施加结果（法力先行同款纪律）。
         // 只消费眩晕类（BuffKind::of 白名单）；未识码的效果回灌归后续刀

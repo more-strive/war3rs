@@ -168,51 +168,100 @@ fn real(it: &Interp<'_>, n: &str) -> f32 {
     }
 }
 
-/// 点形：id=move(851986)、X/Y=受令点、目标 null、玩家级 filter 门同拍求值
+/// 单源语义：Issue 受理**不再直接点火**（141 删——世界 apply 是唯一
+/// 事件源，防脚本令双发）；记账立即生效
 #[test]
-fn point_order_fires_with_point_context() {
+fn issue_does_not_fire_directly_but_ledgers() {
     let mut it = setup();
+    let (before_id, before_hits) = (int(&it, "got_id"), int(&it, "player_hits"));
     it.call("issue_point").unwrap();
-    assert_eq!(int(&it, "got_id"), 851968 + 0x12, "move = 851986");
-    assert_eq!(real(&it, "got_x"), 256.0);
-    assert_eq!(real(&it, "got_y"), 512.0);
-    assert!(
-        matches!(it.global("got_target"), Some(crate::Value::Null)),
-        "点形无目标"
-    );
-    assert_eq!(int(&it, "player_hits"), 1, "玩家级 POINT(39) 同拍一发");
-    assert_eq!(int(&it, "filter_seen"), 1, "filter 门先于 handler 求值");
-    // 当事单位上下文：handler 里 GetTriggerUnit = 受令者 u
-    let (got, u) = match (it.global("got_trigger_unit"), it.global("u")) {
-        (Some(crate::Value::Handle(a)), Some(crate::Value::Handle(b))) => (a, b),
-        g => panic!("句柄读回应为 u：{g:?}"),
-    };
-    assert_eq!(got, u);
+    assert_eq!(int(&it, "got_id"), before_id, "native 不点火（单源）");
+    assert_eq!(int(&it, "player_hits"), before_hits, "玩家级同拍零命中");
+    it.call("probe_cur_order").unwrap();
+    assert_eq!(int(&it, "probe_oid"), 851986, "记账不受影响（受理即写）");
 }
 
-/// 目标形：id=attack(851983)、目标句柄回读、点 (0,0)（假设档）
+/// fire_world_order（桥泵回灌入口）：kind→三形码/id 映射 + 句柄回解 +
+/// 玩家级 filter 门同拍求值——世界路径（网络玩家令/AI 令）的事件面
 #[test]
-fn target_order_fires_with_target_context() {
+fn fire_world_order_maps_kinds_and_fires() {
     let mut it = setup();
-    it.call("issue_target_attack").unwrap();
+    let u_world = it.world_id_of(handle(&it, "u")).expect("u 已桥接");
+    let v_world = it.world_id_of(handle(&it, "v")).expect("v 已桥接");
+    // kind 0 = Move（POINT 851986，点上下文）
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 0,
+        x: 256.0,
+        y: 512.0,
+        target: None,
+    })
+    .unwrap();
+    assert_eq!(int(&it, "got_id"), 851986);
+    assert_eq!(real(&it, "got_x"), 256.0);
+    assert_eq!(real(&it, "got_y"), 512.0);
+    assert!(matches!(it.global("got_target"), Some(crate::Value::Null)));
+    assert_eq!(int(&it, "player_hits"), 1, "玩家级 POINT(39) 一发");
+    assert_eq!(int(&it, "filter_seen"), 1, "filter 门先于 handler");
+    // kind 2 = Attack（TARGET 851983，目标句柄回解）
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 2,
+        x: 0.0,
+        y: 0.0,
+        target: Some(v_world),
+    })
+    .unwrap();
     assert_eq!(int(&it, "got_id"), 851968 + 0x0F, "attack = 851983");
     let (t, v) = match (it.global("got_target"), it.global("v")) {
         (Some(crate::Value::Handle(a)), Some(crate::Value::Handle(b))) => (a, b),
         g => panic!("目标应为 v 句柄：{g:?}"),
     };
     assert_eq!(t, v);
-    assert_eq!(real(&it, "got_x"), 0.0, "目标形点坐标答 0（假设档）");
+    // kind 3 = Stop（无目标形 851972）；kind 1 = AttackMove（POINT 851983
+    // attack 姿态——假设档：引擎对 attack-move 发何 id 未证）
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 3,
+        x: 0.0,
+        y: 0.0,
+        target: None,
+    })
+    .unwrap();
+    assert_eq!(int(&it, "got_id"), 851972);
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 1,
+        x: 8.0,
+        y: 9.0,
+        target: None,
+    })
+    .unwrap();
+    assert_eq!(
+        int(&it, "got_id"),
+        851983,
+        "AttackMove 按 attack 姿态（假设档）"
+    );
+    assert_eq!(real(&it, "got_x"), 8.0);
+    // 未映射单位（dummy 世界 id）空转不报错
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: 9_999,
+        kind: 0,
+        x: 0.0,
+        y: 0.0,
+        target: None,
+    })
+    .unwrap();
+    // 记账随回灌更新
+    it.call("probe_cur_order").unwrap();
+    assert_eq!(int(&it, "probe_oid"), 851983);
 }
 
-/// 无目标形（stop=851972）与 smart 的右键口径（851971——真图
-/// war3map.j:19087 的比较值）
-#[test]
-fn immediate_and_smart_ids_match_corpus() {
-    let mut it = setup();
-    it.call("issue_stop").unwrap();
-    assert_eq!(int(&it, "got_id"), 851968 + 0x04, "stop = 851972");
-    it.call("issue_smart_on_self").unwrap();
-    assert_eq!(int(&it, "got_id"), 851968 + 0x03, "smart = 851971");
+fn handle(it: &Interp<'_>, n: &str) -> crate::value::Handle {
+    match it.global(n) {
+        Some(crate::Value::Handle(h)) => *h,
+        g => panic!("{n} 应为单位句柄：{g:?}"),
+    }
 }
 
 /// OrderId/OrderId2String：基础六串真值（851968+w3g 动作码，与

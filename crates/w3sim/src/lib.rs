@@ -39,6 +39,7 @@ pub use entity::{
     UnitDefinition, Windup, BUFF_DETECTED, CLOAK_FADE_TICKS,
 };
 pub use world::buff::{BuffEffect, BuffKind};
+pub use world::orderev::{OrderEvent, OrderEventKind};
 pub use world::{
     DayCycle, World, FIRST_WAVE, MAX_ALIVE_MELEE, TICK_SECONDS, WAVE_INTERVAL, WAVE_SIZE,
 };

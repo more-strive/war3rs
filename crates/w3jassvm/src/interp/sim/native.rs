@@ -259,37 +259,14 @@ pub(crate) fn native(
             }
         };
         it.sim.backend = Some(backend);
-        // 发令事件族（2.3 余量）：受理（true）即点火三形（假设档：拒令
-        // 是否发事件未证，v1 不发）；同拍记账 current_order（GetUnitCurrentOrder）
+        // 发令事件族（141 单源化）：受理只记账 current_order——事件由
+        // 世界 apply 入队、桥泵经 fire_world_order 回灌（脚本 Issue 与
+        // 网络玩家令同径；139 期的 native 直接点火已删，防双发）
         if ok {
             if let Some(h) = handle {
-                let (uc, pc) = match order {
-                    "ImmediateOrder" => (
-                        super::super::orderev::UNIT_ISSUED_ORDER,
-                        super::super::orderev::PLAYER_ISSUED_ORDER,
-                    ),
-                    "PointOrder" | "PointOrderLoc" => (
-                        super::super::orderev::UNIT_ISSUED_POINT_ORDER,
-                        super::super::orderev::PLAYER_ISSUED_POINT_ORDER,
-                    ),
-                    _ => (
-                        super::super::orderev::UNIT_ISSUED_TARGET_ORDER,
-                        super::super::orderev::PLAYER_ISSUED_TARGET_ORDER,
-                    ),
-                };
-                let ctx = super::super::sched::OrderCtx {
-                    id: super::super::orderev::order_id_of(order_str),
-                    x: point.map_or(0.0, |p| p.0),
-                    y: point.map_or(0.0, |p| p.1),
-                    target: (order == "TargetOrder")
-                        .then(|| args.get(2).and_then(Value::as_handle))
-                        .flatten(),
-                };
+                let id = super::super::orderev::order_id_of(order_str);
                 if let Some(u) = it.units.get_mut(h) {
-                    u.current_order = ctx.id;
-                }
-                if let Err(e) = super::super::orderev::fire(it, h, uc, pc, ctx) {
-                    return Some(Err(e));
+                    u.current_order = id;
                 }
             }
         }

@@ -31,7 +31,7 @@ pub use backend::SimBackend;
 pub use wire::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
     HeroSeed, PathGridWire, StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath,
-    WorldSpell,
+    WorldOrderEvent, WorldSpell,
 };
 
 pub(crate) use hooks::{

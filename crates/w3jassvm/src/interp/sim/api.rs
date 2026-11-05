@@ -3,6 +3,8 @@
 
 /// 桥域公开 API（3.3 施法管线的宿主面）：id 映射 / 技能册等级 /
 /// 世界法力同步——全部经 [`SimBridge`] 只查表，不新增 VM 状态。
+use super::WorldOrderEvent;
+
 impl<'a> crate::Interp<'a> {
     /// VM 句柄 → 世界实体 id（未桥接单位/摆件 = None）
     pub fn world_id_of(&self, unit: crate::value::Handle) -> Option<u32> {
@@ -56,6 +58,56 @@ impl<'a> crate::Interp<'a> {
     /// 的真值（92 刀「静止于最近 Set」假设档就此活体化）
     pub fn set_world_time_of_day(&mut self, hours: f32) {
         self.cosmetic.set_clock(hours);
+    }
+
+    /// 世界发令事件回灌（141，桥泵 step 调）：把 apply 受理的命令镜像
+    /// 点火成 VM 发令三形事件（脚本 Issue 与网络玩家令在此合流——单源），
+    /// 并同步受令者 `current_order` 记账。kind：0=Move/1=AttackMove/
+    /// 2=Attack/3=Stop；AttackMove 的 id 按 attack 姿态（假设档）。
+    /// 未映射/未知 kind 空转（事件丢弃不报错——世界侧 dummy 与 VM 未桥
+    /// 单位是常态流量）
+    pub fn fire_world_order(&mut self, ev: WorldOrderEvent) -> Result<(), crate::ExecError> {
+        use crate::interp::orderev as oe;
+        let Some(&h) = self.sim.handle_of.get(&ev.unit) else {
+            return Ok(());
+        };
+        let h = crate::value::Handle(h);
+        let (uc, pc, id) = match ev.kind {
+            0 => (
+                oe::UNIT_ISSUED_POINT_ORDER,
+                oe::PLAYER_ISSUED_POINT_ORDER,
+                851968 + 0x12,
+            ),
+            1 => (
+                oe::UNIT_ISSUED_POINT_ORDER,
+                oe::PLAYER_ISSUED_POINT_ORDER,
+                851968 + 0x0F,
+            ),
+            2 => (
+                oe::UNIT_ISSUED_TARGET_ORDER,
+                oe::PLAYER_ISSUED_TARGET_ORDER,
+                851968 + 0x0F,
+            ),
+            3 => (
+                oe::UNIT_ISSUED_ORDER,
+                oe::PLAYER_ISSUED_ORDER,
+                851968 + 0x04,
+            ),
+            _ => return Ok(()),
+        };
+        let ctx = crate::interp::sched::OrderCtx {
+            id,
+            x: ev.x,
+            y: ev.y,
+            target: ev
+                .target
+                .and_then(|t| self.sim.handle_of.get(&t).copied())
+                .map(crate::value::Handle),
+        };
+        if let Some(u) = self.units.get_mut(h) {
+            u.current_order = ctx.id;
+        }
+        oe::fire(self, h, uc, pc, ctx)
     }
 
     /// 注入技能 order 串表（3.11b）：技能 4CC → 施法命令串（aord=Order，

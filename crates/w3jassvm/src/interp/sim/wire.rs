@@ -124,6 +124,20 @@ pub struct WorldBuffEvent {
     pub gained: bool,
 }
 
+/// 世界发令事件（141，世界→VM 回灌）：apply 受理成功的命令镜像——
+/// 脚本 Issue 与网络玩家令同径的世界侧单源。kind 语义形（0=Move/
+/// 1=AttackMove/2=Attack/3=Stop），数字 order id 与三形事件码在
+/// `orderev` 域映射（id 表 851968+w3g 动作码归消费侧单点持有）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WorldOrderEvent {
+    pub unit: u32,
+    pub kind: u8,
+    pub x: f32,
+    pub y: f32,
+    /// 目标形（Attack）的世界实体 id
+    pub target: Option<u32>,
+}
+
 /// 世界拍事件镜像（ADR-0010 A：脚本泵 → Match 投影）：`w3sim::SimEvent`
 /// 的无损跨界形——trait 边界不能引用 w3sim 类型。kind: 0=Damage、1=Died；
 /// Died 用 source=unit、target=killer（哨兵 0 = None）、带 x/y；

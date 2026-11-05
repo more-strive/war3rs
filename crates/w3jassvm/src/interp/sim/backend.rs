@@ -2,7 +2,7 @@
 
 use super::wire::{
     AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, CritProfileWire, PathGridWire,
-    StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldSpell,
+    StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
@@ -174,6 +174,11 @@ pub trait SimBackend {
     fn set_buff_profiles(&mut self, _profiles: Vec<BuffProfileWire>) {}
     /// 取走累积的 buff 生命周期事件（3.11c；取走即清）。默认空
     fn buff_events(&mut self) -> Vec<WorldBuffEvent> {
+        Vec::new()
+    }
+    /// 取走累积的世界发令事件（141；取走即清）——apply 受理成功的命令
+    /// 镜像，脚本 Issue 与网络玩家令同径。默认空 = 无世界概念的后端
+    fn order_events(&mut self) -> Vec<WorldOrderEvent> {
         Vec::new()
     }
     /// 世界 buff 等级读面（3.11c/3.8 余量）：脚本 `GetUnitAbilityLevel`
