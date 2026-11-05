@@ -461,7 +461,10 @@ MPQ 自 1.27 全装拷贝（1.26 装 MPQ 系同字节平台存根不可用）+ �
 6.83d 自 epicwar 重下（8,218,959 B，头 `HM3WDotA v6.83d` 核对）。
 复验：corpus 32/32（897 全局锚保持——1.27 级联 common.j 链与原
 逐位同）、dota_map 14/14、objdata/map/jass 98 项；w3render 语料面
-因 170 窗在途 Order 枚举编译断暂不可跑，待全仓门禁统一复验。
+当时因 170 窗在途 Order 枚举编译断暂不可跑——170 落库（7dbe46b）
+后补验：159 单元 + fx 语料 4 + model 语料 5 + terrain3d 语料 10 +
+txan 语料 2 = **180 项全绿**（真图 bake/水面/雾/贴图全吃还原语料），
+事故复验闭环。
 **教训**：清理含 junction 的目录禁用 `rmdir /S /Q`（先删 junction
 再删目录，或用 `git worktree remove` 的两步式）。
 
