@@ -57,14 +57,20 @@ pub(crate) fn native(
             else {
                 return r(Value::Bool(false));
             };
-            let u = it.units.get_mut(u).expect("上面已校验在表");
-            if !u.abilities.iter().any(|a| a.code == code) {
-                // 入表即 1 级（假设档，见模块注释）
-                u.abilities.push(super::units::AbilityEntry {
-                    code,
-                    level: 1,
-                    permanent: false,
-                });
+            {
+                let unit = it.units.get_mut(u).expect("上面已校验在表");
+                if !unit.abilities.iter().any(|a| a.code == code) {
+                    // 入表即 1 级（假设档，见模块注释）
+                    unit.abilities.push(super::units::AbilityEntry {
+                        code,
+                        level: 1,
+                        permanent: false,
+                    });
+                }
+            }
+            // 学习型被动（本刀）：世界侧同步——桥查暴击表换装 Def.crit
+            if let Some(&world) = it.sim.world_of.get(&u.0) {
+                it.with_sim_backend(|b| b.ability_learned(world, code, 1));
             }
             r(Value::Bool(true))
         }
@@ -89,6 +95,12 @@ pub(crate) fn native(
                 .copied()
                 .and_then(|world| it.with_sim_backend(|b| b.world_remove_buff(world, code)))
                 .unwrap_or(false);
+            // 学习型被动（本刀）：遗忘同步——学习源摘除，桥重算（回出生源）
+            if register_removed {
+                if let Some(&world) = it.sim.world_of.get(&u.0) {
+                    it.with_sim_backend(|b| b.ability_forgotten(world, code));
+                }
+            }
             r(Value::Bool(register_removed || world_removed))
         }
         "UnitMakeAbilityPermanent" => {
@@ -141,13 +153,22 @@ pub(crate) fn native(
             let Some(unit) = it.units.get_mut(u) else {
                 return r(Value::Int(0));
             };
+            let mut applied = 0i32;
             match unit.abilities.iter_mut().find(|a| a.code == int(1)) {
                 Some(a) if level >= 1 => {
                     a.level = level;
-                    r(Value::Int(level))
+                    applied = level;
                 }
-                _ => r(Value::Int(0)),
+                _ => {}
             }
+            // 学习型被动（本刀）：逐级画像按新等级重取
+            if applied > 0 {
+                if let Some(&world) = it.sim.world_of.get(&u.0) {
+                    let code = int(1);
+                    it.with_sim_backend(|b| b.ability_learned(world, code, applied as u8));
+                }
+            }
+            r(Value::Int(applied))
         }
         "IncUnitAbilityLevel" | "DecUnitAbilityLevel" => {
             let Some(u) = handle(0) else {
@@ -157,13 +178,19 @@ pub(crate) fn native(
                 return r(Value::Int(0));
             };
             let delta = if name == "IncUnitAbilityLevel" { 1 } else { -1 };
-            match unit.abilities.iter_mut().find(|a| a.code == int(1)) {
-                Some(a) => {
-                    a.level = (a.level + delta).max(1); // Dec 下限 1（假设档）
-                    r(Value::Int(a.level))
-                }
-                None => r(Value::Int(0)),
+            let mut final_level = 0i32;
+            if let Some(a) = unit.abilities.iter_mut().find(|a| a.code == int(1)) {
+                a.level = (a.level + delta).max(1); // Dec 下限 1（假设档）
+                final_level = a.level;
             }
+            // 学习型被动（本刀）：等级变化重取逐级画像
+            if final_level > 0 {
+                if let Some(&world) = it.sim.world_of.get(&u.0) {
+                    let code = int(1);
+                    it.with_sim_backend(|b| b.ability_learned(world, code, final_level as u8));
+                }
+            }
+            r(Value::Int(final_level))
         }
         _ => None,
     }

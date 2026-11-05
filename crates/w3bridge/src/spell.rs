@@ -103,20 +103,21 @@ impl<'a> ScriptedGame<'a> {
             .unwrap_or(0.0);
         self.vm
             .with_sim_backend(|b| b.set_true_sight_radius(true_sight));
-        // 暴击画像（本刀，136 刀数据面的消费）：指纹门命中取 1 级值
-        // （native 出生面恒 1 级——uabi 入册同款；学习型被动记余量）
-        let crit_profiles: Vec<CritProfileWire> = catalog
-            .abilities
-            .iter()
-            .filter_map(|(code, a)| {
-                a.crit(1).map(|(chance, multiplier)| CritProfileWire {
-                    ability: i32::from_be_bytes(*code),
-                    level: 1,
-                    chance,
-                    multiplier,
-                })
-            })
-            .collect();
+        // 暴击画像（本刀→学习型刀，136 刀数据面的消费）：指纹门命中
+        // **逐级**喂表——出生面取 1 级槽，学习面按册上等级取槽
+        let mut crit_profiles: Vec<CritProfileWire> = Vec::new();
+        for (code, a) in &catalog.abilities {
+            for lv in 1..=u32::from(a.levels.max(1)) {
+                if let Some((chance, multiplier)) = a.crit(lv) {
+                    crit_profiles.push(CritProfileWire {
+                        ability: i32::from_be_bytes(*code),
+                        level: lv as u8,
+                        chance,
+                        multiplier,
+                    });
+                }
+            }
+        }
         self.vm
             .with_sim_backend(|b| b.set_crit_profiles(crit_profiles));
         self.vm

@@ -195,6 +195,9 @@ pub trait SimBackend {
     /// 昼夜周期注入（misc 三键真值：DayLength=480/Dawn=6/Dusk=18）。
     /// 默认空转 = 世界走内建默认
     fn set_day_cycle(&mut self, _day_secs: f32, _dawn: f32, _dusk: f32) {}
+    /// 重隐等待注入（fade 真值刀）：misc InvisSpeed 秒 → tick 量化由桥做。
+    /// 默认空转 = 世界走内建默认（CLOAK_FADE_TICKS = 0.4s = 8 tick）
+    fn set_recloak_ticks(&mut self, _ticks: u32) {}
     /// 世界昼夜钟读回（桥泵每步回灌 VM gamestate 用）。默认 0.0 =
     /// 无时钟概念的后端（桥侧按缺席跳过回灌）
     fn world_time_of_day(&mut self) -> f32 {
@@ -216,4 +219,11 @@ pub trait SimBackend {
     /// 暴击族指纹门提取；后端按 abilList 查表装配进 `Def.crit`。
     /// 默认空转 = 无暴击概念的后端（ADR-0004 缺席链路不破坏）
     fn set_crit_profiles(&mut self, _profiles: Vec<CritProfileWire>) {}
+    /// 学习型被动（本刀）：UnitAddAbility/SetUnitAbilityLevel/Inc/Dec
+    /// 受理后的世界侧同步——桥按 (ability, level) 查暴击表换装 `Def.crit`
+    /// （学习源覆盖出生源）。默认空转
+    fn ability_learned(&mut self, _world: u32, _ability: i32, _level: u8) {}
+    /// 学习型被动的遗忘（UnitRemoveAbility 受理后）：学习源摘除——
+    /// 桥重算（回出生源或 None）。默认空转
+    fn ability_forgotten(&mut self, _world: u32, _ability: i32) {}
 }

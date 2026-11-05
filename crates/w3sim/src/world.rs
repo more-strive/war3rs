@@ -15,7 +15,9 @@ mod cast;
 mod collision;
 mod combat;
 pub(crate) mod day;
+mod equip;
 mod hash;
+pub(crate) mod orderev;
 mod regen;
 
 pub use day::{DayCycle, TICK_SECONDS};
@@ -55,11 +57,16 @@ pub struct World {
     pub(crate) buff_profiles: std::collections::HashMap<(i32, u8), Vec<crate::BuffEffect>>,
     /// buff 生命周期事件累积（施加/过期）；桥每泵 drain 回灌
     pub(crate) buff_events: Vec<crate::BuffEvent>,
+    /// 发令事件队列（apply Ok 入队；drain_order_events 取走——139/141 单源）
+    pub(crate) order_events: Vec<orderev::OrderEvent>,
     /// 昼夜钟位（小时 0..24，昼夜时钟刀）：定率推进 + 脚本跳变（misc
     /// 三键真值 480s/6/18，见 day 模块）。入哈希——雾视野消费面
     pub time_of_day: f32,
     /// 昼夜周期参数（misc 覆盖；默认 = 底表真值）
     pub(crate) day: DayCycle,
+    /// 破隐重隐等待（fade 真值刀）：默认 = CLOAK_FADE_TICKS（InvisSpeed
+    /// 0.4s × 20Hz = 8 tick）；misc 覆盖经桥量化注入（apply_misc）
+    pub(crate) recloak_ticks: u32,
 }
 
 impl World {
@@ -95,8 +102,10 @@ impl World {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            order_events: Vec::new(),
             time_of_day: day::START_HOUR,
             day: DayCycle::default(),
+            recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
@@ -191,6 +200,17 @@ impl World {
         }
     }
 
+    /// 重隐等待换装（fade 真值刀）：misc InvisSpeed 覆盖经桥量化注入；
+    /// 不入哈希（初始化参数，day_cycle 同类）
+    pub fn set_recloak_ticks(&mut self, ticks: u32) {
+        self.recloak_ticks = ticks;
+    }
+
+    /// 重隐等待读回（观测/测试面）
+    pub fn recloak_ticks(&self) -> u32 {
+        self.recloak_ticks
+    }
+
     /// 空世界（桥接用）：给定竞技场、零实体、不出兵——世界内容全部由
     /// 脚本侧 CreateUnit 驱动
     pub fn empty(arena: Arena) -> Self {
@@ -208,8 +228,10 @@ impl World {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            order_events: Vec::new(),
             time_of_day: day::START_HOUR,
             day: DayCycle::default(),
+            recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
         }
     }
 
@@ -234,40 +256,6 @@ impl World {
             }
             None => false,
         }
-    }
-
-    /// 英雄成长后的定义换装（升级成长跟随，97 刀）：96 刀起派生位出生烘焙，
-    /// 本方法令其活体化——升级/Set 三围后由桥按当前三围重算整份定义换入。
-    /// **当前值随上限差量平移**（war3 语义：升级加力 = 当前 HP 同涨）；
-    /// 上限缩水（Set 三围减值）则钳新上限。死亡单位不涨（复活走
-    /// on_unit_created 全额重套的既有径）。实体不在册 = false（幂等——
-    /// 世界击杀清理拍先行移除时静默跳过）
-    pub fn apply_hero_growth(&mut self, id: EntityId, definition: UnitDefinition) -> bool {
-        let Some(e) = self.entities.iter_mut().find(|e| e.id == id) else {
-            return false;
-        };
-        let old = e.unit_definition.replace(definition);
-        let Some(old) = old else {
-            return true; // 原本无定义（内置摆件）：只装新，无差量可言
-        };
-        let new_def = e.unit_definition.expect("刚换入");
-        if e.is_alive() {
-            if new_def.base.max_hp > old.base.max_hp {
-                e.hp = e.hp.saturating_add(new_def.base.max_hp - old.base.max_hp);
-            } else {
-                e.hp = e.hp.min(new_def.base.max_hp);
-            }
-            if new_def.max_mana > old.max_mana {
-                e.mana = (e.mana + (new_def.max_mana - old.max_mana)).min(new_def.max_mana);
-            } else {
-                e.mana = e.mana.min(new_def.max_mana);
-            }
-        } else {
-            // 死亡：上限如实换装（复活全额重套会覆盖），当前值不涨
-            e.hp = 0;
-            e.mana = e.mana.min(new_def.max_mana);
-        }
-        true
     }
 
     /// 对象目录已就绪时的脚本创建入口：位置/类别沿用桥接路径，数值由定义决定。
@@ -319,19 +307,6 @@ impl World {
         let before = self.entities.len();
         self.entities.retain(|e| e.id != id);
         before != self.entities.len()
-    }
-
-    /// 桥接层注入口：对象数据的攻击时序（攻击点/弹道速度）落到实体。
-    /// 须在实体创建后、对局开跑前调用；对局中途改画像不影响在飞弹道
-    /// （速度/伤害发射时已快照——见 [`Projectile`]）。无此实体返回 false
-    pub fn set_attack_profile(&mut self, id: EntityId, profile: AttackProfile) -> bool {
-        match self.entity_mut(id) {
-            Some(e) => {
-                e.profile = profile;
-                true
-            }
-            None => false,
-        }
     }
 
     /// 应用一条玩家指令（存在性/存活/越界校验；**所有权校验在 w3server**）
@@ -419,6 +394,9 @@ impl World {
                 }
             }
         }
+        // 发令事件入队（141：受理成功的命令镜像——脚本/网络/回放同径；
+        // Cast 不入队见 orderev 模块注释）
+        orderev::push(self, &o);
         Ok(())
     }
 

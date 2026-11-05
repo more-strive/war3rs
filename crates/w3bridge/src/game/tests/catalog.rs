@@ -261,3 +261,107 @@ endfunction
     );
     assert_eq!(by_x(&game, 256.0).definition().crit, None, "未挂单位无暴击");
 }
+
+/// 学习型被动·暴击册同步（本刀）：`UnitAddAbility`/`SetUnitAbilityLevel`/
+/// `UnitRemoveAbility` 的世界侧换装——学习占槽（逐级取值）、升级取对应
+/// 级槽、遗忘回出生源（abilList 先天被动不随册移除消失——引擎口径）
+#[test]
+fn learned_crit_swaps_world_profile() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+native UnitRemoveAbility takes unit u, integer a returns boolean
+native SetUnitAbilityLevel takes unit u, integer a, integer l returns integer
+globals
+unit u
+unit w
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hfoo', 128.0, 128.0, 0.0)
+    set w = CreateUnit(Player(0), 'owar', 256.0, 128.0, 0.0)
+endfunction
+function learn takes nothing returns nothing
+    call UnitAddAbility(u, 'A0BF')
+endfunction
+function uplevel takes nothing returns nothing
+    call SetUnitAbilityLevel(u, 'A0BF', 3)
+endfunction
+function forget takes nothing returns nothing
+    call UnitRemoveAbility(u, 'A0BF')
+endfunction
+function forget_born takes nothing returns nothing
+    call UnitRemoveAbility(w, 'A0BF')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"hfoo", data());
+    catalog.units.insert(*b"owar", data());
+    catalog.abilities.insert(*b"owar", vec![*b"A0BF"]);
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"A0BF",
+        w3objdata::AbilityData {
+            levels: 3,
+            move_factors: [Some(0.25), Some(0.3), Some(0.35), None],
+            attack_factors: [Some(2.0), Some(4.0), Some(6.0), None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let crit_at = |game: &ScriptedGame<'_>, x: f32| {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .map(|e| e.definition().crit)
+            .expect("按出生 x 定位")
+    };
+    let cp = |c: f32, m: f32| {
+        Some(w3sim::CritProfile {
+            chance: c,
+            multiplier: m,
+        })
+    };
+    // 出生：u 无源、w 带 abilList 源（1 级槽）
+    assert_eq!(crit_at(&game, 128.0), None);
+    assert_eq!(crit_at(&game, 256.0), cp(0.25, 2.0), "出生 abilList 源");
+    // 学习：u 占槽取 1 级槽
+    game.call("learn").unwrap();
+    assert_eq!(
+        crit_at(&game, 128.0),
+        cp(0.25, 2.0),
+        "UnitAddAbility → 换装"
+    );
+    // 升级：取 3 级槽
+    game.call("uplevel").unwrap();
+    assert_eq!(
+        crit_at(&game, 128.0),
+        cp(0.35, 6.0),
+        "SetUnitAbilityLevel(3) → 逐级槽"
+    );
+    // 遗忘：学习源摘除回出生源（u 无出生 → None）
+    game.call("forget").unwrap();
+    assert_eq!(crit_at(&game, 128.0), None, "遗忘 → 回出生源（无 → None）");
+    // 先天被动：册移除不消失（abilList 是出生面，非学习面）
+    game.call("forget_born").unwrap();
+    assert_eq!(
+        crit_at(&game, 256.0),
+        cp(0.25, 2.0),
+        "先天被动不随册移除消失（出生源回退）"
+    );
+}

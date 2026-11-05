@@ -15,6 +15,7 @@ use w3sim::{AttackProfile, Order, World};
 use crate::definition::{attack_speed_factor, attribute_derived, definition};
 use crate::{PROJECTILE_SPEED_PER_TICK, TICK_SECONDS};
 
+pub(crate) mod crit;
 pub(crate) mod xp;
 
 #[cfg(test)]
@@ -63,9 +64,15 @@ pub(crate) struct WorldBackend {
     /// 被动）时的施法距离（Rng1，哨卫 oeye=1100）。0 = 无真视——
     /// with_abilities 从 ability catalog 提取（装载序在 config/main 前）
     pub(crate) true_sight_radius: f32,
-    /// 暴击画像表（本刀）：技能 4CC → (概率, 乘数)，存 1 级值——
-    /// native 出生面恒 1 级（uabi 入册同款），学习型被动（>1 级）记余量
-    pub(crate) crit_profiles: std::collections::BTreeMap<i32, (f32, f32)>,
+    /// 暴击画像表（本刀→学习型刀）：技能 4CC → 逐级 [(概率, 乘数);4]
+    /// （索引 = 级-1）——出生面取 1 级槽，学习面按册上等级取槽
+    pub(crate) crit_profiles: std::collections::BTreeMap<i32, [Option<(f32, f32)>; 4]>,
+    /// 出生暴击缓存（学习型刀）：世界 id → abilList 首中的出生源——
+    /// 遗忘学习源后的回退基线（免重查 typeid）
+    pub(crate) born_crit: std::collections::BTreeMap<u32, Option<w3sim::CritProfile>>,
+    /// 学习暴击槽（学习型刀）：世界 id → (技能, 等级)。后学覆盖先学
+    /// 与出生源（多暴击源叠加规则未证，假设档）；遗忘匹配槽才清
+    pub(crate) learned_crit: std::collections::BTreeMap<u32, (i32, u8)>,
     /// 出生点记忆（观测：units_displaced_total 用；只查+计数，不参与模拟）
     pub(crate) spawns: std::collections::HashMap<u32, (f32, f32)>,
     pub(crate) info: std::collections::HashMap<u32, SpawnInfo>,
@@ -121,7 +128,9 @@ impl SimBackend for WorldBackend {
                 // 真视圈（119 刀）：abilList 含 Adt1（哨卫 oeye——118 考古）
                 def.base.true_sight = self.true_sight_of(typeid);
                 // 暴击（本刀）：abilList × 暴击族查表（多源取首中，假设档）
-                def.base.crit = self.crit_of(typeid);
+                // 学习型刀：出生源先记变量，拿到世界 id 后写回退缓存
+                let born_crit = self.crit_of(typeid);
+                def.base.crit = born_crit;
                 let is_ancient = matches!(&typeid.to_be_bytes(), b"etol" | b"unpl");
                 let id = if is_ancient {
                     let team = if owner <= 4 { 0 } else { 1 };
@@ -131,6 +140,8 @@ impl SimBackend for WorldBackend {
                 };
                 let profile = attack_profile_for(data, &self.attr_bonuses);
                 self.world_mut().set_attack_profile(id, profile);
+                // 学习型刀：出生暴击源缓存（遗忘学习源的回退基线）
+                self.born_crit.insert(id, born_crit);
                 (
                     id,
                     SpawnInfo {
@@ -639,6 +650,11 @@ impl SimBackend for WorldBackend {
         });
     }
 
+    /// 重隐等待注入（fade 真值刀）：misc InvisSpeed 的 tick 量化值
+    fn set_recloak_ticks(&mut self, ticks: u32) {
+        self.world_mut().set_recloak_ticks(ticks);
+    }
+
     /// 世界钟读回（桥泵每步回灌 VM gamestate——GetTimeOfDay 真值源）
     fn world_time_of_day(&mut self) -> f32 {
         self.world().time_of_day
@@ -652,14 +668,17 @@ impl SimBackend for WorldBackend {
         self.true_sight_radius = radius;
     }
 
+    // 暴击三钩（学习型刀）：实现在 backend/crit.rs（装配域）
     fn set_crit_profiles(&mut self, profiles: Vec<w3jassvm::CritProfileWire>) {
-        self.crit_profiles.clear();
-        for p in profiles {
-            if p.level == 1 {
-                self.crit_profiles
-                    .insert(p.ability, (p.chance, p.multiplier));
-            }
-        }
+        self.install_crit_profiles(profiles);
+    }
+
+    fn ability_learned(&mut self, world: u32, ability: i32, level: u8) {
+        self.note_ability_learned(world, ability, level);
+    }
+
+    fn ability_forgotten(&mut self, world: u32, ability: i32) {
+        self.note_ability_forgotten(world, ability);
     }
 
     /// 英雄三围变化（升级成长跟随，97 刀）：目录基值覆写为**当前**三围后
@@ -680,8 +699,18 @@ impl SimBackend for WorldBackend {
         data.hero_int = int_v;
         let mut def = definition(typeid, &data, &self.attr_bonuses);
         def.base.true_sight = self.true_sight_of(typeid);
-        // 暴击（本刀）：abilList × 暴击族查表（多源取首中，假设档）
+        // 暴击：出生源装配后学习槽覆回（学习型刀——97 刀换装不得抹掉中途
+        // 学的暴击；与 refresh_crit 同优先级）
         def.base.crit = self.crit_of(typeid);
+        if let Some(&(ability, level)) = self.learned_crit.get(&world_id) {
+            let idx = (level as usize).saturating_sub(1).min(3);
+            def.base.crit = self
+                .crit_profiles
+                .get(&ability)
+                .and_then(|slots| slots[idx])
+                .map(|(chance, multiplier)| w3sim::CritProfile { chance, multiplier })
+                .or(def.base.crit);
+        }
         let profile = attack_profile_for(&data, &self.attr_bonuses);
         let out = (def.base.max_hp as f32, def.max_mana);
         let mut world = self.world_mut();
@@ -742,17 +771,6 @@ impl WorldBackend {
             .then_some(self.true_sight_radius)
             .filter(|r| *r > 0.0)
             .unwrap_or(0.0)
-    }
-
-    /// abilList × 暴击表 → 画像（本刀）：首中即取（多暴击源叠加规则
-    /// 未实证，v1 单源假设档；native 出生面——脚本中途 UnitAddAbility
-    /// 的暴击不加，学习型被动记余量）
-    fn crit_of(&self, typeid: i32) -> Option<w3sim::CritProfile> {
-        let list = self.unit_abilities.get(&typeid.to_be_bytes())?;
-        let &(chance, multiplier) = list
-            .iter()
-            .find_map(|a| self.crit_profiles.get(&i32::from_be_bytes(*a)))?;
-        Some(w3sim::CritProfile { chance, multiplier })
     }
 
     /// 未钳位格坐标（越界 None——写侧不落边界；读侧 w3e 自钳语义不变）
