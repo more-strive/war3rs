@@ -19,6 +19,8 @@
 
 > **tower-stall-probe 定性（2026-11-05，接 endgame-probe）**：未终局根因收口——**塔链/战斗机制无缺口**（塔链解锁=纯脚本 BK1/AS2 且世界 invul 位一致；塔零回血：'Abun' 底表定案是 Cargo Hold 标记位非回血能力、6.83d 无背门回血路径；兵会打塔、20 甲城甲吞后 3–7/击量级正确）；**根因 = 辅助 AI 对称僵持**（英雄全时段零拆塔：全塔敌英雄在场峰值 0、建筑受击 150/150 hero=false）**+ 兵线中道均衡**（mid/bot 敌兵从不抵塔；top 单向漂移、u00M/178 于 15000 tick 收口 580/1300 仍在活跃掉血无停滞）。终局路径=真人推进链（与 acceptance 既定顺序一致，不改陪打 AI 制造终局）。同批 HEAD 止血三件：166 刀 art.rs lib 破窗（IconProbe 门后类型引用）+ stable 1.99 新 lint 13 处。证据见 [分层验收](acceptance.md) tower-stall-probe 节。
 
+> **未终局双窗闭环（2026-11-05，endgame-analysis + creep-chain-probe）**：兵线「中道均衡」机理定案——6.83d 兵线两段式令，段二 `TriggerRegisterUnitInRange`（会合标记 300 码入圈 → 下令深入 U0/II）在引擎是**零值桩吞注册**，兵永不过会合点 → 三会合点定点堆积（静态前线，58 分钟长跑全图兵线 98% 满血零交战、活体线性 +0.85/s）→ T2+ 永不受击；**T1 死亡→AS2 解锁链已实弹验证**（u00M/178 亡于 27.4 分钟、20 tick 后 T2 解锁）。两项整局 FAIL 因果链闭环：陪打 AI 不拆塔 + 兵线段二令饥饿。修复另立刀：实现 TriggerRegisterUnitInRange（spatial 入圈边沿，另有 44604 处同名依赖）；CreepMeetAdjust 正向移速能力无消费面记其余量。真人推进链不受影响。证据见 [分层验收](acceptance.md) endgame-analysis / creep-chain-probe 两节。
+
 > **语料门·DCL explode 收口（2026-11-05，第一百六十五刀）**：84 张 RoC 图 wts 的 PKWARE DCL（mask 0x08）解压落地——`w3mpq/src/explode.rs` 按 StormLib `pklib/explode.c` 逐位等价移植，三条真语料格式定案（词典预填零 / EOF 与期望尺寸双出口 / 距离码长表 4×16 布局抄写陷阱），`map_load_corpus` 自此 **129/129 整图零失败、129 个显示名全部真解析**（原 45 零失败、84 地图名停 `TRIGSTR_xxx`）；ADR-0001 回滚条件解除，纯 Rust 决策维持。
 
 > **增量快照（2026-11-05 午，114–130 刀波次）**：本段以下仍为 11-04 晚
