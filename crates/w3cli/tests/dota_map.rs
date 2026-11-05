@@ -624,6 +624,6 @@ fn dota_full_game_pump_v1() {
 #[path = "dota_map/endgame.rs"]
 mod endgame;
 #[path = "dota_map/inrange.rs"]
+mod inrange;
 #[path = "dota_map/winner.rs"]
 mod winner;
-mod inrange;
