@@ -368,8 +368,11 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
   今日三窗已产生 5 次刀号撞车 + 1 次代码文件误卷（d700b5c 记档），
   第 5 窗起的边际收益被「等缝 + 核号 + flake 归因」吃掉。
 - 横切关注（每批顺手盯）：性能预算（tick < 25ms 单核——真图 e2e 的 wall 时间
-  即第一手信号）、泄漏测试保持绿、§4.1 体量门禁（**豁免表 7→1**：第三十九/四十二/四十三刀连拆
-  w3render/w3proto/w3jass 七个超限文件——纯重构零语义；末条 w3replay/lib.rs 拆分在途）、fuzz（解析器 + w3proto；
+  即第一手信号）、泄漏测试保持绿、§4.1 体量门禁（**豁免表已清零**：39/42/43/44 刀
+  连拆 w3render/w3proto/w3jass/w3replay 八个超限文件——纯重构零语义；2026-11-05
+  **第一百二十三刀**收口 119 刀推破的两处——`w3jassvm/interp/sim.rs` 按职责拆
+  wire/backend/native/hooks/api、`w3bridge/game/tests.rs` 按测试域拆七文件，
+  `file_size_limit` 转绿）、fuzz（解析器 + w3proto；
   **v1 已落地**：`w3fuzz` crate——库内确定性变异手柄，无 cargo-fuzz 依赖，
   见第三十二刀；w3g 靶可扩真语料种子——`testdata/replays` 曾两局入库，
   **2026-11-04 起本机缺席**（语料在他机、/testdata gitignore 未同步，见 PARALLEL ⚠）。
