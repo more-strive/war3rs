@@ -506,3 +506,34 @@ Died 事件未入 X 行（收口段 T/A 行补证古树死亡事实；非引擎�
 **余量移交**：CL2 分档集结点（O2[1..5]）活跃于「其他」goal 类——正向
 调速是否生效归 168 记档余量；兵线会师动力学与原版对照（无英雄局天灾
 14.7 分钟推平）作为后续保真观察，不单独立刀。
+
+## 全仓门禁复验·window 面半边（161–172 波次，与 6e25bd3 默认面巡检互补）
+
+上一节（板面清空窗）覆盖 fmt/clippy(默认)/test 的 168–172 五刀复验；本节补
+**window 特性面**——166/167 两代破窗的共同窝点（art.rs IconProbe、
+cast_arm 解构名都藏在 `--features window` 门后，默认面 check/clippy/test
+全照不到）。方法：隔离 worktree 钉 2d4b14c（主树当时有在途刀）+ testdata
+junction；首跑即抓到两层（163 先例的方法论复用）。
+
+- **发现一（HEAD 编译破窗，已被 heals）：w3bridge E0063**——172 刀给
+  UnitClassification 加 attacks_melee/ranged 时漏了 backend.rs:229 组装
+  字面量；其提交信息自记「归 170 窗落库后补刀」，修复行随 7dbe46b 落库
+  自愈。干净检出在 d5ac6b9..7dbe46b 区间必炸——本跑实证了该欠账的实际
+  影响面（clippy 默认/window/test 三相位全被它挡在 w3bridge）。
+- **发现二（已止血 b8ec07a）：window clippy E0026**——167 刀的施法布防
+  字段名 cast_armed 在 app/input.rs 解构简写写成 cast_arm（:262 + 三处
+  局部用名），**自 9b027e0 起 window 面持续破**，四相位中唯有 window
+  clippy 能看到。
+- **发现三（已止血 09d9ce8）：manual_map lint**——E0026 清掉后露出的
+  第二层；170 刀 7dbe46b 落库的 hud_key_of 重构带入（其刀未跑 window 面）。
+
+**修复后终态**：worktree（HEAD+欠账行+两止血）四相位全绿——fmt ✓ /
+clippy 默认 0 ✓ / **clippy window 三 crate 0** ✓ / test --workspace 全绿
+（含 dota e2e 14 过 2 ignore、file_size_limit 当时 2/2——entity.rs 808
+系 170 落库后越限，见上节移交 173）。两件止血均外科暂存（input.rs 当时
+有聊天链刀在途 4 行，零卷入）。
+
+**结论与建议**：166/167/170 三代破窗全在 window 面——**默认面门禁对
+`--features window` 代码是盲区**，建议把 `clippy -p w3render -p w3game
+-p w3cli --features window --all-targets -D warnings` 纳入门禁常驻四相位
+（166 刀后已有先例意识，本波实证三代连续漏检）。
