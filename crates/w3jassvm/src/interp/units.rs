@@ -64,6 +64,10 @@ pub(crate) struct Unit {
     /// 仅脚本 Issue* 路径记账（受理时写入）——世界侧玩家令不回写（余量，
     /// 记档）；0 = 无令（引擎同构：无令单位答 0）
     pub(crate) current_order: i32,
+    /// 索敌范围台账（Get/SetUnitAcquireRange；码借道 states::ACQUIRE_RANGE）。
+    /// 世界在场时权威值 = Def.aggro（经 unit_state 通道），本槽只作独立
+    /// VM 的本地值与 SetUnitAcquireRange 的直通写面（168 刀）
+    pub(crate) acquire_range: f32,
 }
 
 /// 技能记账条目：4CC 技能码 + 等级 + 永久标记
@@ -76,12 +80,14 @@ pub(crate) struct AbilityEntry {
 
 impl Unit {
     /// 状态槽读写。调用方已做码校验（states::state_code 只放行记账过的
-    /// 0..3），`_` 分支是不可达兜底（读 0 写空转）
+    /// 0..3；ACQUIRE_RANGE=4 不经 Convert 面、由 Get/SetUnitAcquireRange
+    /// 专用臂直达），`_` 分支是不可达兜底（读 0 写空转）
     pub(crate) fn state(&self, code: u32) -> f32 {
         match code {
             super::states::LIFE => self.life,
             super::states::MAX_LIFE => self.max_life,
             super::states::MANA => self.mana,
+            super::states::ACQUIRE_RANGE => self.acquire_range,
             _ => self.max_mana,
         }
     }
@@ -91,6 +97,7 @@ impl Unit {
             super::states::LIFE => self.life = v,
             super::states::MAX_LIFE => self.max_life = v,
             super::states::MANA => self.mana = v,
+            super::states::ACQUIRE_RANGE => self.acquire_range = v,
             _ => self.max_mana = v,
         }
     }
@@ -135,6 +142,7 @@ impl UnitTable {
             class: super::classify::UnitClassification::default(),
             stunned: false,
             current_order: 0,
+            acquire_range: 0.0,
         });
     }
 
@@ -210,6 +218,16 @@ impl UnitTable {
             .map(|u| u.handle)
             .collect()
     }
+
+    /// 活单位 (句柄, x, y) 全表快照（创建序）——入圈域同步尾拍的成对
+    /// 评估基线（before 快照与 now 现位都从这里取，同序可比）
+    pub(crate) fn alive_positions(&self) -> Vec<(Handle, f32, f32)> {
+        self.units
+            .iter()
+            .filter(|u| u.alive)
+            .map(|u| (u.handle, u.x, u.y))
+            .collect()
+    }
 }
 
 impl Default for UnitTable {
@@ -240,8 +258,12 @@ pub(crate) fn native(
             let h = it.alloc_handle();
             it.units.create(h, owner, int(1), x, y, num(4));
             super::sim::on_unit_created(it, h, true);
-            // 落点在 region 内 = enter（假设档见 regions 模块）
-            Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
+            // 落点在 region 内 = enter（假设档见 regions 模块）；
+            // 落点已入圈 = 入圈（假设档见 inrange 模块，同规）
+            if let Err(e) = super::regions::on_unit_created(it, h, x, y) {
+                return Some(Err(e));
+            }
+            Some(super::inrange::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
         // 位置取自 location（Blizzard.j 的 CreateNUnitsAtLoc 包装循环走这里；
         // null/坏柄 loc → (0,0) 创建，假设档——引擎真值未证，记此待探针）
@@ -253,7 +275,10 @@ pub(crate) fn native(
             let h = it.alloc_handle();
             it.units.create(h, owner, int(1), x, y, num(3));
             super::sim::on_unit_created(it, h, true);
-            Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
+            if let Err(e) = super::regions::on_unit_created(it, h, x, y) {
+                return Some(Err(e));
+            }
+            Some(super::inrange::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
         // 归属迁移（91 刀）：VM 记账改主 + 世界实体归属/阵营随主（桥经
         // sim::on_unit_owner）。DotA 选人链的定案实证——ZO1（war3map.j:8165）
@@ -319,7 +344,11 @@ pub(crate) fn native(
                 super::sim::spatial::write(it, h, new.0, new.1).map(|new| (old, new))
             });
             if let Some((old, new)) = crossed {
-                return Some(super::regions::on_unit_moved(it, h, old, new).map(|_| Value::Null));
+                if let Err(e) = super::regions::on_unit_moved(it, h, old, new) {
+                    return Some(Err(e));
+                }
+                // 入圈边沿分发（锚点/候选两方向，见 inrange 模块）
+                return Some(super::inrange::on_unit_moved(it, h, old, new).map(|_| Value::Null));
             }
             r(Value::Null)
         }
@@ -375,6 +404,28 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
+        // 索敌范围读写对（168 刀）：CU2 塔系统注册门 GetUnitAcquireRange!=0
+        // 的读面（war3map.j:29734，零值时代整段被跳过）。读真值源 = 世界
+        // Def.aggro（objdata acquisition_range 自 3.1 接线，经 unit_state
+        // 内部码 4 通道）；写侧台账直通（脚本对 N0 设 150 ×3 处，
+        // SetUnitInvulnerable 先例）。不走 Convert 码面/阈值分发
+        "GetUnitAcquireRange" => {
+            let v = match handle(0) {
+                Some(h) if it.units.get(h).is_some() => {
+                    super::sim::vitals::read(it, h, super::states::ACQUIRE_RANGE)
+                }
+                _ => 0.0,
+            };
+            r(Value::Real(v))
+        }
+        "SetUnitAcquireRange" => {
+            if let Some(h) = handle(0) {
+                if it.units.get(h).is_some() {
+                    super::sim::vitals::write(it, h, super::states::ACQUIRE_RANGE, num(1));
+                }
+            }
+            r(Value::Null)
+        }
         "SetUnitFacing" | "SetUnitUserData" => {
             let h = handle(0)?;
             if let Some(u) = it.units.get_mut(h) {
@@ -426,6 +477,8 @@ native SetUnitX takes unit whichUnit, real newX returns nothing
 native SetUnitY takes unit whichUnit, real newY returns nothing
 native SetUnitFacing takes unit whichUnit, real facingAngle returns nothing
 native SetUnitUserData takes unit whichUnit, integer data returns nothing
+native SetUnitAcquireRange takes unit whichUnit, real newAcquireRange returns nothing
+constant native GetUnitAcquireRange takes unit whichUnit returns real
 constant native GetUnitX takes unit whichUnit returns real
 constant native GetUnitY takes unit whichUnit returns real
 constant native GetUnitFacing takes unit whichUnit returns real
@@ -475,6 +528,35 @@ endfunction",
         assert_eq!(int("o1"), 2, "创建主");
         assert_eq!(int("o2"), 7, "SetUnitOwner 后读回新主");
         assert_eq!(int("o3"), 0, "再次改主（colorChange=true 同记账）");
+    }
+
+    /// 索敌范围台账对（168 刀）：独立 VM 默认 0 → Set 直通 → Get 读回；
+    /// 世界真值腿（Def.aggro）由真图 e2e 锁（CU2 注册门 !=0 激活观测）
+    #[test]
+    fn acquire_range_ledger_roundtrip() {
+        let it = load(
+            "
+globals
+unit u = null
+real ar0 = -1.0
+real ar1 = -1.0
+real ar2 = -1.0
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set ar0 = GetUnitAcquireRange(u)
+    call SetUnitAcquireRange(u, 150.0)
+    set ar1 = GetUnitAcquireRange(u)
+    set ar2 = GetUnitAcquireRange(null)
+endfunction",
+        );
+        let real = |n: &str| match it.global(n) {
+            Some(Value::Real(v)) => *v,
+            o => panic!("{n} 应为实数，实际 {o:?}"),
+        };
+        assert_eq!(real("ar0"), 0.0, "独立 VM 默认 0");
+        assert_eq!(real("ar1"), 150.0, "Set 后读回（台账直通）");
+        assert_eq!(real("ar2"), 0.0, "null 单位答零值");
     }
 
     /// CreateUnit 全参落表；查询面 roundtrip；Set* 就地改后读到新值；

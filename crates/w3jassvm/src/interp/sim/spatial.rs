@@ -30,7 +30,10 @@ pub(crate) fn write(it: &mut Interp<'_>, unit: Handle, x: f32, y: f32) -> Option
 }
 
 impl Interp<'_> {
-    /// 空间枚举仍消费 VM 单位表；在脚本泵前及世界移动后同步，并分发区域边沿。
+    /// 空间枚举仍消费 VM 单位表；在脚本泵前及世界移动后同步，并分发区域
+    /// 边沿与入圈边沿（后者为成对尾拍：同步循环内脚本迁移不分发——
+    /// `syncing` 门拦下 on_unit_moved 的脚本路径，同批位移由尾拍按
+    /// before/after 快照差统一评估，防双发；回调报错也保证门复位）。
     pub fn sync_world_positions(&mut self) -> Result<(), ExecError> {
         let positions = self
             .sim
@@ -38,6 +41,14 @@ impl Interp<'_> {
             .as_mut()
             .map(|b| b.unit_positions())
             .unwrap_or_default();
+        // 入圈注册非空才取全表快照（无注册 = 零成本直通）
+        let before = if self.inrange.is_empty() {
+            Vec::new()
+        } else {
+            self.units.alive_positions()
+        };
+        self.inrange.syncing = true;
+        let mut res = Ok(());
         for (id, x, y) in positions {
             let Some(h) = self.handle_of_world(id) else {
                 continue;
@@ -54,8 +65,13 @@ impl Interp<'_> {
             };
             let old = (u.x, u.y);
             (u.x, u.y) = (x, y);
-            super::super::regions::on_unit_moved(self, h, old, (x, y))?;
+            if let Err(e) = super::super::regions::on_unit_moved(self, h, old, (x, y)) {
+                res = Err(e);
+                break;
+            }
         }
-        Ok(())
+        self.inrange.syncing = false;
+        res?;
+        super::super::inrange::on_positions_synced(self, &before)
     }
 }

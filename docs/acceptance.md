@@ -413,3 +413,39 @@ id 序；入圈即以进入者为 GetTriggerUnit/EnumCtx 走既有触发条件�
 等级生效——正向移速能力效果引擎无消费面，段二令会生效而调速不生效
 （会师动力学差异，后续刀）；O2[1..5] 分档集结点的越界行为以实现后运行
 时探针定案。
+
+## unit-in-range 实现落地（第一百六十八刀，2026-11-05）
+
+上行规格考古的直接兑现。新域 `w3jassvm/src/interp/inrange.rs`
+（+`inrange/tests.rs` 12 测）：注册序注册表 + 三入口分发——脚本迁移
+`on_unit_moved`（双方向：候选入他圈 / 锚点迁移携他者入圈）、创建
+`on_unit_created`（落点已入圈 = 入圈）、同步尾拍 `on_positions_synced`
+（成对 before/after 快照统一覆盖世界移动/锚点动/同步内脚本传送，
+`syncing` 门拦脚本路径防同边沿双发，回调报错保证门复位）。边沿 =
+平方距离 `>r → <=r`（含等号）；死候选跳过、死锚点/已移除锚点注册
+失效（规格定案）；GetTriggerEventId 答 null。接线：units.rs
+CreateUnit×2 + SetUnit* 臂、hero.rs revive、sim/spatial.rs 尾拍。
+
+**双 native 缺口全出桩**（规格①③④三项验收）：① in-range 域臂 +
+corpus 签名锚；② Get/SetUnitAcquireRange（units.rs 台账 + states.rs
+内部码 4 借道 unit_state 通道 + 世界 vitals.rs `Def.aggro` 读写臂——
+CU2 塔系统注册门 `GetUnitAcquireRange!=0` 的读面就位，world Def 换装
+后自动索敌立即按新圈工作）。
+
+**验收结果**：① 合成 12 测全绿（roundtrip/闭边界/filter 门与上下文/
+锚点两方向/注册基线/创建入圈/死候选/死锚点/世界同步三件）；② 真图
+e2e 有界版 `dota_map/inrange.rs` **首跑即绿**：18 近战兵在场、段二
+深入令 goal=(-5468,-5891) 逃逸三会合点集（>800 码），冻结树双跑逐位
+复现（确定性）——静态前线根因拆除，兵过会合点首次发生；长程塔链/
+T2 受击/winner 归 inrange-longrun 探针（⏸ 行）。顺件：interp.rs
+803>800——观测/报告面按职责拆 `interp/report.rs`（根回 748 行）。
+
+**运营事故记档**：探针 worktree 清理时 `rmdir /S /Q` 穿过 testdata
+junction 误删语料（21:39）。已全量还原：WarcraftIIIFrozenThrone 四
+MPQ 自 1.27 全装拷贝（1.26 装 MPQ 系同字节平台存根不可用）+ 官方
+6.83d 自 epicwar 重下（8,218,959 B，头 `HM3WDotA v6.83d` 核对）。
+复验：corpus 32/32（897 全局锚保持——1.27 级联 common.j 链与原
+逐位同）、dota_map 14/14、objdata/map/jass 98 项；w3render 语料面
+因 170 窗在途 Order 枚举编译断暂不可跑，待全仓门禁统一复验。
+**教训**：清理含 junction 的目录禁用 `rmdir /S /Q`（先删 junction
+再删目录，或用 `git worktree remove` 的两步式）。

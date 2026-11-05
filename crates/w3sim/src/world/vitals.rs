@@ -23,7 +23,9 @@ impl World {
         self.despawn(id);
         Some(event)
     }
-    /// JASS unitstate 码：0 life / 1 max life / 2 mana / 3 max mana。
+    /// JASS unitstate 码：0 life / 1 max life / 2 mana / 3 max mana；
+    /// 4 索敌范围（**内部借道码**，非 common.j 公开面——Get/SetUnitAcquireRange
+    /// 的世界真值源 Def.aggro，objdata acquisition_range 自 3.1 接线；168 刀）
     pub fn unit_state(&self, id: EntityId, code: u32) -> Option<f32> {
         let e = self.entity(id)?;
         match code {
@@ -31,6 +33,7 @@ impl World {
             1 => Some(e.definition().max_hp as f32),
             2 => Some(e.mana),
             3 => Some(e.unit_definition.map_or(0.0, |d| d.max_mana)),
+            4 => Some(e.definition().aggro),
             _ => None,
         }
     }
@@ -68,6 +71,27 @@ impl World {
                     d.max_mana = value.max(0.0);
                     e.mana = e.mana.min(d.max_mana);
                 }
+            }
+            // 索敌范围写面（SetUnitAcquireRange 直通；负值夹 0）。换装
+            // active Def——自动索敌 AI 立即按新圈工作（168 刀）
+            4 => {
+                let base = e.definition();
+                let d = e.unit_definition.get_or_insert(UnitDefinition {
+                    type_id: 0,
+                    base,
+                    armor: 0.0,
+                    max_mana: 0.0,
+                    initial_mana: 0.0,
+                    damage_max: base.damage,
+                    night_vision: base.vision,
+                    damage_dice: 0,
+                    damage_sides: 0,
+                    attack_type: AttackType::Normal,
+                    armor_type: ArmorType::Medium,
+                    hp_regen: 0.0,
+                    mana_regen: 0.0,
+                });
+                d.base.aggro = value.max(0.0);
             }
             _ => return None,
         }

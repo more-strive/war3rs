@@ -373,6 +373,7 @@ pub(crate) fn revive(
     // 成长跟随：重生按基值落位，此处按当前三围覆回升级成果。
     super::sim::on_hero_stats(it, h);
     super::regions::on_unit_moved(it, h, old, (x, y))?;
+    super::inrange::on_unit_moved(it, h, old, (x, y))?;
     super::events::fire_unit_event_pair(
         it,
         h,

@@ -46,6 +46,7 @@ mod geometry;
 mod groups;
 mod hashtable;
 mod hero;
+pub(crate) mod inrange; // 入圈边沿域：注册/脚本迁移/创建/同步尾拍四入口，分发对内
 pub(crate) mod item; // ItemInfo 经 crate 根 re-export，分派对内
 mod leaderboard;
 pub(crate) mod multiboard;
@@ -53,6 +54,7 @@ pub(crate) mod orderev; // 发令事件域：Issue* 点火与 GetOrder* 上下�
 pub(crate) mod players;
 mod quest;
 mod regions;
+mod report; // 观测/报告面（global/快照/native 榜）——§4.1 从根拆出
 mod rng;
 mod sched;
 pub(crate) mod sim; // 桥接域：SimBackend 契约经 crate 根 re-export，分派对内
@@ -158,6 +160,8 @@ pub struct Interp<'a> {
     pub(crate) events: events::EventTable,
     /// region 容器与 enter/leave 注册表（见 regions 模块）
     pub(crate) regions: regions::RegionTable,
+    /// UnitInRange 注册表（见 inrange 模块——入圈边沿事件）
+    pub(crate) inrange: inrange::InRangeTable,
     /// 随机数种子流（见 rng 模块——脚本随机的唯一来源，确定性纪律）
     pub(crate) rng: rng::Rng,
     /// 两级键值容器（见 hashtable 模块——1.24+ API，补丁版语料）
@@ -221,6 +225,7 @@ impl<'a> Interp<'a> {
             geom: geometry::Geometry::new(),
             events: events::EventTable::new(),
             regions: regions::RegionTable::new(),
+            inrange: inrange::InRangeTable::new(),
             rng: rng::Rng::new(),
             hashtables: hashtable::HashTables::new(),
             multiboard: multiboard::Multiboards::new(),
@@ -528,62 +533,6 @@ impl<'a> Interp<'a> {
         Some(entry.cur)
     }
 
-    pub fn global(&self, name: &str) -> Option<&Value> {
-        self.globals.get(name)
-    }
-
-    pub fn stats(&self) -> &InterpStats {
-        &self.stats
-    }
-
-    pub fn fuel_remaining(&self) -> u64 {
-        self.fuel
-    }
-
-    // ———— 观测快照（CLI/测试） ————
-
-    /// 全局快照，按名排序（确定性测试：两次执行逐值比对）
-    pub fn global_snapshot(&self) -> Vec<(String, Value)> {
-        let mut v: Vec<_> = self
-            .globals
-            .iter()
-            .map(|(k, val)| (k.clone(), val.clone()))
-            .collect();
-        v.sort_by(|a, b| a.0.cmp(&b.0));
-        v
-    }
-
-    /// native 调用 top 榜（脚本行为面的观测）
-    pub fn top_natives(&self, n: usize) -> Vec<(String, u64)> {
-        let mut v: Vec<_> = self
-            .natives
-            .counts
-            .iter()
-            .map(|(k, c)| (k.clone(), *c))
-            .collect();
-        v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-        v.truncate(n);
-        v
-    }
-
-    /// 桩化 native 剖面（`w3cli coverage` 报告的"桩"侧）：落入分配桩/零值桩
-    /// 的调用按次数降序。与 `top_natives`（全量）的差集即真实现集
-    pub fn stub_natives(&self) -> Vec<(String, u64)> {
-        let mut v: Vec<_> = self
-            .natives
-            .stubs
-            .iter()
-            .map(|(k, c)| (k.clone(), *c))
-            .collect();
-        v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-        v
-    }
-
-    /// native 调用总量（真实现 + 桩合计；coverage 报告的分母）
-    pub fn native_call_total(&self) -> u64 {
-        self.natives.counts.values().sum()
-    }
-
     pub(crate) fn burn(&mut self, line: u32) -> Result<(), ExecError> {
         if self.fuel == 0 {
             return Err(ExecError {
@@ -777,6 +726,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = regions::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = inrange::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

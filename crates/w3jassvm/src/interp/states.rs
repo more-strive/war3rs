@@ -36,6 +36,12 @@ pub(crate) const LIFE: u32 = 0;
 pub(crate) const MAX_LIFE: u32 = 1;
 pub(crate) const MANA: u32 = 2;
 pub(crate) const MAX_MANA: u32 = 3;
+/// 索敌范围（**内部借道码**，非 common.j 公开 UNIT_STATE 面——Convert
+/// 实参只有 0..3）：Get/SetUnitAcquireRange 的世界通道，VM 台账在
+/// units::Unit.acquire_range、权威真值在世界 Def.aggro（objdata
+/// acquisition_range）。走 unit_state 通道是既有 scalar 读写的最短路径
+/// （168 刀；CU2 塔系统注册门 GetUnitAcquireRange!=0 的读面）
+pub(crate) const ACQUIRE_RANGE: u32 = 4;
 
 /// limitop 码锚点（common.j:670-675）
 const OP_LESS: u32 = 0;

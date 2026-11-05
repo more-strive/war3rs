@@ -23,6 +23,8 @@
 
 > **验收记录器 v1（2026-11-05，真人链第 4 条基建）**：`serve --ledger <dir>` 全程写 `ledger.tsv`——w3net 新域 `server/ledger.rs`，采点全在 sim_loop 既有汇流处旁听（J/Jf/L 进出场与被拒加入、C 逐令提交、R 受理拒绝、A 生效期拒绝、K 未来 ack 门、F 周期帧账 sent/lagged/keyframe、O 终局 winner+hash）；tick 主键 + 墙钟辅列（报告面不进模拟，§5.5）；IO 失败降级空台账不影响对局。`Server::with_ledger_dir`（replay_dir 同构）+ 真 TCP 整局测试锁事件族齐全。167 刀（HUD 发令链）已落，真人操作链首刀贯通；本刀把第 4 条「记录每项操作、拒绝和网络流」的取证件备好。
 
+> **UnitInRange 入圈边沿落地（2026-11-05，第一百六十八刀，双窗因果链修复刀）**：`TriggerRegisterUnitInRange` 从零值桩转真实现——新域 `interp/inrange.rs`（注册序注册表 + 三入口：脚本迁移双方向/创建落点/同步尾拍成对快照，`syncing` 门防同边沿双发；平方距离闭边界 >r→<=r；Firing{unit=入圈单位} 与 filter 门 EnumCtx+Firing 双栈——NUO/CL2/VS4 真图消费实证），接线 units.rs×4 臂/hero.rs revive/spatial.rs 尾拍。**双 native 缺口同刀出桩**：Get/SetUnitAcquireRange（states 内部码 4 借道 unit_state 通道 + 世界 `Def.aggro` 读写臂——CU2 塔系统注册门 `!=0` 的读面就位，规格考古全兑现）。真图 e2e 有界版（dota_map/inrange.rs）：18 近战兵在场、段二深入令 goal=(-5468,-5891) 逃逸三会合点集，双跑逐位复现——**兵线段二断点就此接通**（静态前线根因拆除）；长程塔链/winner 复验归 inrange-longrun ⏸ 探针。顺件：interp.rs 803>800——观测/报告面按职责拆 `interp/report.rs`（根回 748 行，豁免表保持清零）。**运营事故记档**：testdata 一度被探针 worktree 清理误删（rmdir 穿 junction），已全量还原（1.27 装 4 MPQ + epicwar 官方 6.83d 重下）并 144 项语料测试复验绿。证据见 [分层验收](acceptance.md) unit-in-range 节。**消费面（171 刀）**：`w3cli ledger <file>` 汇总分析（进出场时间线/逐玩家操作与命令形分布/拒因聚合/帧账丢帧率/终局行；未识别事件族计数不炸）+ 真图脚本泵路径冒烟（serve_map_ledger_records_scripted_flow）。
+
 > **语料门·DCL explode 收口（2026-11-05，第一百六十五刀）**：84 张 RoC 图 wts 的 PKWARE DCL（mask 0x08）解压落地——`w3mpq/src/explode.rs` 按 StormLib `pklib/explode.c` 逐位等价移植，三条真语料格式定案（词典预填零 / EOF 与期望尺寸双出口 / 距离码长表 4×16 布局抄写陷阱），`map_load_corpus` 自此 **129/129 整图零失败、129 个显示名全部真解析**（原 45 零失败、84 地图名停 `TRIGSTR_xxx`）；ADR-0001 回滚条件解除，纯 Rust 决策维持。
 
 > **增量快照（2026-11-05 午，114–130 刀波次）**：本段以下仍为 11-04 晚

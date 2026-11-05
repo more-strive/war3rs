@@ -1997,3 +1997,31 @@ fn issued_order_family_anchors() {
         );
     }
 }
+
+/// 入圈域签名锚（第一百六十八刀）：生效版 common.j 逐行锚死
+/// TriggerRegisterUnitInRange 签名原文——endgame-analysis 定案的整局
+/// 不终局根因即此 native 被签名零值桩吞掉；锚死签名防语料版本回退
+/// （四参含 boolexpr filter，兵线段二 NUO 的三会合点 300 圈注册面）
+#[test]
+fn inrange_signature_anchor() {
+    let Some(root) = MPQ_ROOT.as_ref() else {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    };
+    let mut text = String::new();
+    for m in MPQ_CHAIN {
+        if let Ok(a) = w3mpq::Archive::open(root.join(m)) {
+            if let Ok(d) = a.read(r"Scripts\common.j") {
+                text.push_str(&String::from_utf8_lossy(&d));
+            }
+        }
+    }
+    assert!(!text.is_empty(), "生效版 common.j 应至少一包可读");
+    let norm = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let expect =
+        "native TriggerRegisterUnitInRange takes trigger whichTrigger, unit whichUnit, real range, boolexpr filter returns event";
+    assert!(
+        norm.contains(expect),
+        "生效版 common.j 应含签名原文：{expect}"
+    );
+}
