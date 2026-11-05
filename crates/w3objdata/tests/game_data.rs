@@ -12,6 +12,15 @@ fn game_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone")
 }
 
+/// 语料缺席即跳过（32 刀契约：语料缺席环境自动跳过；worktree/CI 无
+/// testdata 时不应红——2026-11-05 巡检抓到的卫生缺口）
+fn fixtures_present() -> bool {
+    game_dir().join("war3.mpq").is_file()
+        && std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/DotA v6.83d.w3x")
+            .is_file()
+}
+
 fn dota() -> Archive {
     Archive::open(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x"),
@@ -22,6 +31,10 @@ fn dota() -> Archive {
 /// 级联取最新（补丁覆盖），且 DotA 的 1364 个技能修改全部能经元数据解析
 #[test]
 fn dota_abilities_merge_cleanly() {
+    if !fixtures_present() {
+        eprintln!("跳过：testdata 语料缺席（本机安装/DotA 图）");
+        return;
+    }
     let mut g = GameData::open(&game_dir()).unwrap();
     assert_eq!(
         g.archive_names(),
@@ -77,6 +90,10 @@ fn dota_abilities_merge_cleanly() {
 /// 级联有效性：补丁版 AbilityData 比基础版 war3.mpq 的行多（后开覆盖）
 #[test]
 fn cascade_patch_overrides_base_archive() {
+    if !fixtures_present() {
+        eprintln!("跳过：testdata 语料缺席（本机安装/DotA 图）");
+        return;
+    }
     let mut g = GameData::open(&game_dir()).unwrap();
     let cascade_rows = g.slk_row_count("AbilityData").unwrap();
 
@@ -93,6 +110,10 @@ fn cascade_patch_overrides_base_archive() {
 /// 可破坏物（w3b）与装饰物（w3d）：修改的父本全部在各自底表中
 #[test]
 fn dota_destructables_and_doodads_resolve() {
+    if !fixtures_present() {
+        eprintln!("跳过：testdata 语料缺席（本机安装/DotA 图）");
+        return;
+    }
     let mut g = GameData::open(&game_dir()).unwrap();
     let arc = dota();
 
@@ -138,6 +159,10 @@ fn dota_destructables_and_doodads_resolve() {
 /// buff 侧底表与元数据可装载（DotA 无 w3h，仅验证装载链路）
 #[test]
 fn buff_tables_load() {
+    if !fixtures_present() {
+        eprintln!("跳过：testdata 语料缺席（本机安装/DotA 图）");
+        return;
+    }
     let mut g = GameData::open(&game_dir()).unwrap();
     let rows = g.slk_row_count("AbilityBuffData").unwrap();
     assert!(rows > 100, "AbilityBuffData 应有百余行，实际 {rows}");

@@ -42,11 +42,13 @@ fn textures_decode_from_real_install() {
     // 界面/图标多为调色板），只抽一个归档会得到"只覆盖半条管线"的假绿。
     let mut sampled = 0;
     let (mut jpeg, mut palette) = (0, 0);
+    let mut corpus_seen = false;
 
     for archive in ["war3.mpq", "War3x.mpq"] {
         let Ok(arc) = Archive::open(game_path().join(archive)) else {
             continue;
         };
+        corpus_seen = true;
         let all: Vec<String> = arc
             .file_names()
             .into_iter()
@@ -96,6 +98,11 @@ fn textures_decode_from_real_install() {
         }
     }
 
+    if !corpus_seen {
+        // 32 刀契约：语料缺席环境自动跳过（worktree/CI 无 testdata）
+        eprintln!("跳过：无安装目录语料");
+        return;
+    }
     assert!(sampled > 0, "语料在，却一张贴图都没抽到");
     // 两种存储都要被抽到，否则这条测试只验了半条管线
     assert!(jpeg > 0 && palette > 0, "样本未覆盖两种存储变体");
