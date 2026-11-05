@@ -100,13 +100,29 @@ impl<'a> ScriptedGame<'a> {
         vm: Interp<'a>,
         world: World,
         terrain: Option<Terrain>,
-        mut units: UnitCatalog,
+        units: UnitCatalog,
     ) -> Self {
+        Self::with_unit_data_and_layout(vm, world, terrain, units, crate::PlayerLayout::default())
+    }
+
+    /// 布局在脚本运行前固定；VM 保留地图原生编号，世界归属使用网络座位。
+    pub fn with_unit_data_and_layout(
+        vm: Interp<'a>,
+        world: World,
+        terrain: Option<Terrain>,
+        mut units: UnitCatalog,
+        player_layout: crate::PlayerLayout,
+    ) -> Self {
+        assert!(
+            world.entities.is_empty() || player_layout == crate::PlayerLayout::default(),
+            "自定义玩家布局须在空世界初始化"
+        );
         let mut vm = vm;
         // 世界共享句柄（ADR-0010 D）：backend 与 ScriptedGame 同一实例——
         // 投影读面（world()）与泵（trait 方法内的 borrow_mut）分时段借用
         let world = std::sync::Arc::new(std::sync::Mutex::new(world));
         vm.set_sim_backend(Box::new(WorldBackend {
+            player_layout,
             world: std::sync::Arc::clone(&world),
             terrain,
             terrain_edits: std::collections::HashMap::new(),
@@ -132,11 +148,17 @@ impl<'a> ScriptedGame<'a> {
             script_events: Vec::new(),
         }));
         Self {
+            player_layout,
             vm,
             deaths_synced: 0,
             world,
             item_prices: std::collections::BTreeMap::new(),
         }
+    }
+
+    /// 供玩家输入及 UI 路由使用的同一布局（不更改 VM 的 Player 编号）。
+    pub fn player_layout(&self) -> crate::PlayerLayout {
+        self.player_layout
     }
 
     /// 世界只读借用（投影读面，ADR-0010 D）：组局组装层（w3cli serve）

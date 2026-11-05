@@ -67,6 +67,7 @@ def main():
             ("leak", ["cargo", "test", "-p", "w3server", "--test", "leak"]),
             ("map-handshake", ["cargo", "test", "-p", "w3net", "--test", "map_identity"]),
             ("map-reconnect", ["cargo", "test", "-p", "w3game", "--test", "map_identity"]),
+            ("slot-layout", ["cargo", "test", "-p", "w3cli", "--test", "player_layout"]),
             ("window", ["cargo", "check", "-p", "w3cli", "--features", "window"]),
         ]:
             if not run(name, command):

@@ -152,6 +152,19 @@ async fn serve_map_heroes_march_over_tcp() {
         "进场英雄应覆盖两队（slots {:?}）",
         info.heroes.iter().map(|(s, _)| *s).collect::<Vec<_>>()
     );
+    assert_eq!(info.heroes.len(), 10, "每个网络座位须有脚本创建的英雄");
+    {
+        let world = info.world.lock().unwrap();
+        for (player, id) in &info.heroes {
+            let e = world.entity(*id).expect("进场英雄仍在场");
+            assert_eq!((e.owner, e.team), (Some(*player), player / 5));
+            assert!(
+                e.unit_definition
+                    .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero)),
+                "#{id} 必须为目录英雄，禁止用普通单位替代"
+            );
+        }
+    }
     // t0 位移基准在回执后立刻取（组装刚完成、英雄刚进场）：serve 是快进
     // 节奏（bind_tuned 5ms×20 tick），等客户端入座再采样会错过进场段
     let t0 = snapshot_heroes(&info);

@@ -33,6 +33,7 @@ fn terrain_writes_override_reads_via_ledger() {
         ],
     };
     let mut b = WorldBackend {
+        player_layout: Default::default(),
         world: std::sync::Arc::new(std::sync::Mutex::new(World::empty(Arena::from_cells(
             64,
             64,
@@ -100,6 +101,7 @@ fn terrain_writes_override_reads_via_ledger() {
 fn pathable_grid_and_overlay() {
     use w3jassvm::{PathGridWire, SimBackend};
     let mut b = WorldBackend {
+        player_layout: Default::default(),
         world: std::sync::Arc::new(std::sync::Mutex::new(World::empty(Arena::from_cells(
             64,
             64,

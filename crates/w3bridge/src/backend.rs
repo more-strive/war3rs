@@ -25,9 +25,7 @@ mod terrain_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 
-/// 出生信息（XP 分摊要的归属/英雄性/等级）。世界 Entity 的 owner 是
-/// None（脚本单位只落 team）、kind 一律 Script——归属与英雄性只有桥
-/// 在 spawn 时按目录记下。键 = 世界 id，despawn 时清位
+/// 原生玩家归属（与世界网络座位不同）、英雄性与等级，供 XP/AI 消费。
 pub(crate) struct SpawnInfo {
     owner_slot: u8,
     is_hero: bool,
@@ -39,6 +37,7 @@ pub(crate) struct SpawnInfo {
 /// （ADR-0010 D：ScriptedGame 持同一 `Rc<RefCell<World>>` 以供投影读面）——
 /// 借用合同：**仅在两拍之间借用，泵内不重入**（ADR-0004 take/put 同族）
 pub(crate) struct WorldBackend {
+    pub(crate) player_layout: crate::PlayerLayout,
     pub(crate) world: std::sync::Arc<std::sync::Mutex<World>>,
     /// 真图地形（w3e 解析结果）；缺席 = 无地形概念，查询族答零值
     pub(crate) terrain: Option<Terrain>,
@@ -167,7 +166,7 @@ impl SimBackend for WorldBackend {
                 def.base.crit = born_crit;
                 let is_ancient = matches!(&typeid.to_be_bytes(), b"etol" | b"unpl");
                 let id = if is_ancient {
-                    let team = if owner <= 4 { 0 } else { 1 };
+                    let team = self.player_layout.team(owner);
                     self.world_mut().spawn_defined_ancient(team, x, y, def)
                 } else {
                     self.world_mut().spawn_defined_script(owner, x, y, def)
@@ -199,6 +198,7 @@ impl SimBackend for WorldBackend {
                 },
             ),
         };
+        self.apply_player_layout(id, owner);
         self.spawns.insert(id, (x, y));
         self.info.insert(id, info);
         self.spawned_total += 1;
@@ -429,8 +429,10 @@ impl SimBackend for WorldBackend {
     }
 
     fn set_unit_owner(&mut self, unit: u32, owner: u8) {
-        // 归属迁移 + 阵营随主（world::set_owner 单一事实源——DotA 槽位约定）
-        self.world_mut().set_owner(unit, owner);
+        self.apply_player_layout(unit, owner);
+        if let Some(info) = self.info.get_mut(&unit) {
+            info.owner_slot = owner;
+        }
     }
 
     fn hero_ai_step(&mut self) {

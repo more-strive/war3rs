@@ -14,6 +14,7 @@ mod hero;
 mod items;
 mod orderev;
 mod orders;
+mod player_layout;
 mod shop;
 mod spell;
 mod time;

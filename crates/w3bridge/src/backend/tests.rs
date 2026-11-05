@@ -29,6 +29,7 @@ pub(crate) fn data() -> UnitData {
 
 pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
     WorldBackend {
+        player_layout: Default::default(),
         world: std::sync::Arc::new(std::sync::Mutex::new(World::empty(Arena::from_cells(
             64,
             64,

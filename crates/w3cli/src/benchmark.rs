@@ -156,7 +156,7 @@ pub fn run(
     let json = format!(
         r#"{{
   "schema":1,"scenario":"{scenario}","profile":"{}",
-  "selection_assisted":{},"hero_ai":{},"human_match_verified":false,
+  "selection_assisted":{},"ownership_patch":false,"hero_ai":{},"human_match_verified":false,
   "requested_ticks":{ticks},"peak_entities":{peak_entities},"peak_projectiles":{peak_projectiles},
   "final_tick":{final_tick},"winner":{winner},"ancients":[{ancients}],
   "initial_heroes":[{heroes}],

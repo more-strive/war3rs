@@ -37,7 +37,10 @@ mod authority;
 mod backend;
 mod definition;
 mod game;
+mod player_layout;
 mod spell;
+
+pub use player_layout::PlayerLayout;
 
 /// 引擎逻辑步长（秒）：20Hz，与 w3sim 每 tick 一步一致
 pub const TICK_SECONDS: f32 = 0.05;
@@ -60,6 +63,7 @@ pub struct PathGrid {
 
 /// 脚本驱动的对局：VM 泵时钟、世界推 tick，CreateUnit 同步双向。
 pub struct ScriptedGame<'a> {
+    pub(crate) player_layout: PlayerLayout,
     pub(crate) vm: Interp<'a>,
     /// 累计世界死亡同步数（观测：deaths_synced_total——兵线真实阵亡信号）
     pub(crate) deaths_synced: u64,

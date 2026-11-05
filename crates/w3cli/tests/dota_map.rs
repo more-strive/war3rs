@@ -419,7 +419,13 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     let data = game_data
         .unit_catalog(map.objects.units.as_ref())
         .expect("装载单位目录");
-    let mut g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map.terrain), data);
+    let mut g = w3bridge::ScriptedGame::with_unit_data_and_layout(
+        vm,
+        world,
+        Some(map.terrain),
+        data,
+        w3cli::serve::dota_player_layout(),
+    );
     if let Some(w) = walk {
         g = g.with_pathing(w3bridge::PathGrid {
             width: w.width,
@@ -437,17 +443,7 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     // 规范视点槽（ADR-0009）：DotA 泵槽 1（WO）——GetLocalPlayer 真值令
     // 宿主同步门与 gamecache Sync 链路点火
     g.set_local_player(1);
-    // 槽位真值（2.6）：DotA 12 人局布局——0..=11 在局 USER、12..=15 空
-    // （RTI 槽检查自此走真值，WO 不再依赖桩态兜底）
-    for slot in 0..16usize {
-        let (state, control) = if slot < 12 {
-            (w3jassvm::SlotState::Playing, w3jassvm::PlayerControl::User)
-        } else {
-            (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None)
-        };
-        g.set_player_slot_state(slot, state);
-        g.set_player_control(slot, control);
-    }
+    w3cli::serve::configure_dota_slots(&mut g);
     Some(g)
 }
 
@@ -625,92 +621,16 @@ fn dota_full_game_pump_v1() {
     assert!(a.4 > 0, "应有位移观测");
 }
 
-/// 英雄进场链（85 刀定案，终局链 v1/长泵 v2 共用）：-ap 模式 → 选人段
-/// （"-random" 自动选——真英雄需玩家选人输入，150s GameStart 前泵程让
-/// 选择/建英雄完成）→ 逐玩家 select 选择圈单位（EVENT_PLAYER_UNIT_SELECTED
-/// ——DotA 选英雄入口，英雄册登记）。
-///
-/// 选择圈 = -ap 后 CreateUnitAtLoc×10 的英雄本体候补；按 team 分槽
-/// （天辉 enumerate→槽 0..，夜魇→槽 5..；owner 多为 None 不可作槽——
-/// 84 刀 v1 全打给槽 0 令册只留最后一个）。候补过滤（85 刀探针定案）：
-/// speed>0（排泉水/建筑——v1 选中了 hp=50000 的泉水守卫）且 hp<10000
-/// （排雕像/超级单位）。返回逐槽选择句柄。
+/// 与 serve 共用辅助选人：按脚本所有权查真英雄，不用普通单位与归属补丁。
 fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Vec<(u8, w3jassvm::Handle)> {
-    // 模式选择 → 选择阶段（-random 的门 G52：O3/B0 等标志需模式先选）
-    for slot in 0..=11u8 {
-        g.chat(slot, "-ap")
-            .unwrap_or_else(|e| panic!("槽 {slot} -ap 注入失败: {e:?}"));
+    // 与 serve 一致：先让 0.01s 初始化计时器注册聊天入口，再发送模式输入。
+    g.step().expect("聊天注册预热 1");
+    g.step().expect("聊天注册预热 2");
+    for player in 0..10u8 {
+        let native = g.player_layout().native(player).expect("原生玩家槽");
+        g.chat(native, "-ap").expect("模式输入");
     }
-    for _ in 0..2 {
-        g.step().expect("模式段泵");
-    }
-    for slot in 0..=11u8 {
-        g.chat(slot, "-random")
-            .unwrap_or_else(|e| panic!("槽 {slot} -random 注入失败: {e:?}"));
-    }
-    for i in 0..3200 {
-        if let Err(e) = g.step() {
-            panic!("选英雄段泵第 {i} tick: {e:?}");
-        }
-    }
-    for _ in 0..2 {
-        g.step().expect("选择圈泵");
-    }
-    let circle: Vec<(u8, w3jassvm::Handle)> = {
-        let w = g.world();
-        let vm = g.vm();
-        let mut t0 = Vec::new();
-        let mut t1 = Vec::new();
-        for e in &w.entities {
-            let Some(d) = e.unit_definition else { continue };
-            if e.team > 1 {
-                continue;
-            }
-            if d.base.speed <= 0.0 || e.hp > 10000 {
-                continue;
-            }
-            if let Some(h) = vm.handle_of_world(e.id) {
-                if e.team == 0 {
-                    t0.push(h);
-                } else {
-                    t1.push(h);
-                }
-            }
-        }
-        // 每队截前 5（88 刀长泵实测）：id 序 = 创建序——选择圈英雄本体在
-        // -ap 时创建（id 最小），GameStart 兵线在后；不截断则兵线混入把
-        // 槽 4/9 覆写成小兵（60 名候补实证），册里两队的第五名全变兵
-        assert!(
-            t0.len() >= 5 && t1.len() >= 5,
-            "每队应有 ≥5 候补（{}+{}）",
-            t0.len(),
-            t1.len()
-        );
-        t0.truncate(5);
-        t1.truncate(5);
-        t0.into_iter()
-            .enumerate()
-            .map(|(i, h)| (i as u8, h))
-            .chain(t1.into_iter().enumerate().map(|(i, h)| (5 + i as u8, h)))
-            .collect()
-    };
-    assert!(!circle.is_empty(), "选择圈应有英雄候补（team0/1 皆空？）");
-    for (slot, h) in circle.iter() {
-        g.select_unit(*slot, *h)
-            .unwrap_or_else(|e| panic!("槽 {slot} select 失败: {e:?}"));
-    }
-    // 玩家认领（91 刀）：select 只落事件与英雄册——归属从未到玩家手上
-    // （脚本 ZO1 的 SetUnitOwner 链被更深选人门挡住），宿主演玩家角色
-    // 把归属补上（与 -ap/-random 注入同性质），与 serve 侧同一口径
-    for (slot, h) in circle.iter() {
-        if let Some(id) = g.vm().world_id_of(*h) {
-            g.assign_hero(*slot, id);
-        }
-    }
-    for _ in 0..40 {
-        g.step().expect("进场泵");
-    }
-    circle
+    w3cli::serve::enter_assisted_heroes(g).expect("脚本选人及原生/网络槽位映射")
 }
 
 /// DoD 终局链 v1 e2e：古树分流 + 英雄 AI——真图世界里 etol/unpl 以 Ancient

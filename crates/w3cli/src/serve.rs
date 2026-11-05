@@ -2,7 +2,7 @@
 //! `Match`（10 玩家槽 5v5）。装载链与 `w3cli coverage` / dota e2e 同构
 //! （前奏 common.j+Blizzard.j → war3map.j → 空世界 + 真图地形/寻格 →
 //! config+main → 逐槽 `-ap`）。`heroes = true` 显式启用历史辅助链：
-//! `-random` → team 分槽 select/归属补丁 → AI。该链不能代表真人选人；
+//! `-random` → 按脚本所有者识别英雄 → select → AI。该链不能代表真人选人；
 //! 必须先验证对象目录的英雄身份，普通单位不得作为英雄候补。真图对局由脚本
 //! 胜负判定与古树拆除驱动——终局链（古树受击 → winner）归长泵刀定案。
 
@@ -12,6 +12,9 @@ use std::sync::{Arc, Mutex};
 use w3mpq::Archive;
 use w3server::{Match, Pump};
 use w3sim::{SimEvent, World};
+
+#[cfg(test)]
+mod tests;
 
 /// 组装层的脚本泵：一拍 = `ScriptedGame::step`（内部完成 VM 时钟/世界/
 /// 死亡-buff-相位回灌），世界事件经 `take_step_events` 交回 Match 投影
@@ -49,7 +52,13 @@ impl Pump for ScriptedPump {
 
     /// 单规范 VM 只能证明自己的本地板；其他玩家的 UI 路由尚未实现。
     fn scoreboards(&mut self) -> Vec<(w3proto::PlayerId, w3proto::Scoreboard)> {
-        let recipient = self.game.vm().local_player_slot();
+        let Some(recipient) = self
+            .game
+            .player_layout()
+            .player(self.game.vm().local_player_slot())
+        else {
+            return Vec::new();
+        };
         self.game
             .scoreboard()
             .map(|b| {
@@ -88,6 +97,50 @@ impl Pump for ScriptedPump {
     }
 }
 
+/// 6.83d 的原生人类槽为 1..5 / 7..11；0/6 以及图中 BO[0]/CO[0]
+/// 后续使用的 13/14 为两方电脑，12/15 为中立。网络座位始终为 0..9。
+pub fn dota_player_layout() -> w3bridge::PlayerLayout {
+    w3bridge::PlayerLayout::new(
+        [
+            None,
+            Some(0),
+            Some(1),
+            Some(2),
+            Some(3),
+            Some(4),
+            None,
+            Some(5),
+            Some(6),
+            Some(7),
+            Some(8),
+            Some(9),
+            None,
+            None,
+            None,
+            None,
+        ],
+        [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 0, 1, 2],
+    )
+    .expect("固定 DotA 槽位配置合法")
+}
+
+/// config/main 前注入玩家身份；不把两方电脑冒充为第十一/十二名真人。
+pub fn configure_dota_slots(g: &mut w3bridge::ScriptedGame<'_>) {
+    for slot in 0..16usize {
+        let (state, control) = match slot {
+            0 | 6 => (
+                w3jassvm::SlotState::Playing,
+                w3jassvm::PlayerControl::Computer,
+            ),
+            1..=5 | 7..=11 => (w3jassvm::SlotState::Playing, w3jassvm::PlayerControl::User),
+            _ => (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None),
+        };
+        g.set_player_slot_state(slot, state);
+        g.set_player_control(slot, control);
+    }
+    g.set_local_player(1);
+}
+
 /// 归档内定位地图主脚本（根名缺席时试 scripts\ 前缀，coverage 同款兼容）
 fn map_script(arc: &Archive) -> Result<(String, Vec<u8>), String> {
     let mut name = "war3map.j";
@@ -103,22 +156,28 @@ fn map_script(arc: &Archive) -> Result<(String, Vec<u8>), String> {
 }
 
 /// 英雄进场链（85 刀 e2e 移植，`-ap` 注入后调用）：`-random` 自动选 →
-/// 选择圈泵程 → 选圈扫描 → 逐槽 select（EVENT_PLAYER_UNIT_SELECTED +
-/// 英雄册登记）→ 进场泵。返回逐槽 (槽, VM 句柄)。
+/// 选择圈泵程 → 按脚本归属查英雄 → 逐槽 select（EVENT_PLAYER_UNIT_SELECTED +
+/// 英雄册登记）→ 进场泵。返回逐网络座位 (座位, VM 句柄)。
 ///
 /// 旧的 speed/HP/前五过滤会把 e00R/e011/ugho 当英雄，不能沿用。
-/// 辅助分槽仍非脚本选人：只接纳存活且有目录英雄标记的候补，缺员报错，
-/// 不以小兵补位。真人选人必须验证脚本自身归属迁移，不能依赖此编排。
-fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm::Handle)>, String> {
+/// 只接纳存活、有目录英雄标记且所有者已经对应该座位的单位，缺员报错，
+/// 不修改单位所有者。自动聊天和 AI 仍属于辅助编排，不能代表真人对局。
+pub fn enter_assisted_heroes(
+    g: &mut w3bridge::ScriptedGame<'_>,
+) -> Result<Vec<(u8, w3jassvm::Handle)>, String> {
     // 6.83d 的 RI2 在初始化后 14s 才打开 B0；G52 在此之前拒绝 -random。
     // 旧链在两拍后发命令，实际从未选出英雄。等待 15s 后再模拟玩家输入，
     // 不直接改脚本全局标志。
     for _ in 0..300 {
         g.step().map_err(|e| format!("模式段泵：{e}"))?;
     }
-    for slot in 0..=11u8 {
-        g.chat(slot, "-random")
-            .map_err(|e| format!("-random 注入槽 {slot}：{e:?}"))?;
+    for player in 0..10u8 {
+        let native = g
+            .player_layout()
+            .native(player)
+            .ok_or("缺少玩家的原生槽位")?;
+        g.chat(native, "-random")
+            .map_err(|e| format!("-random 注入槽 {native}：{e:?}"))?;
     }
     for i in 0..3200 {
         g.step()
@@ -131,56 +190,38 @@ fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm:
     let circle: Vec<(u8, w3jassvm::Handle)> = {
         let w = g.world();
         let vm = g.vm();
-        let mut t0 = Vec::new();
-        let mut t1 = Vec::new();
-        for e in &w.entities {
-            let Some(d) = e.unit_definition else { continue };
-            if e.team > 1 {
-                continue;
-            }
-            if !e.is_alive() || !d.base.class.is_some_and(|c| c.is_hero) {
-                continue;
-            }
-            if let Some(h) = vm.handle_of_world(e.id) {
-                if e.team == 0 {
-                    t0.push(h);
-                } else {
-                    t1.push(h);
-                }
-            }
-        }
-        if t0.len() < 5 || t1.len() < 5 {
-            return Err(format!(
-                "辅助选人失败：每队需要 5 个目录确认的存活英雄，实际 {}+{}；禁止将普通单位认领为英雄",
-                t0.len(), t1.len()
-            ));
-        }
-        // 仅用于显式辅助场景，固定创建序保持确定性。
-        t0.into_iter()
-            .take(5)
-            .enumerate()
-            .map(|(i, h)| (i as u8, h))
-            .chain(
-                t1.into_iter()
-                    .take(5)
-                    .enumerate()
-                    .map(|(i, h)| (5 + i as u8, h)),
-            )
-            .collect()
+        (0..10u8)
+            .map(|player| {
+                let e = w
+                    .entities
+                    .iter()
+                    .find(|e| {
+                        e.is_alive()
+                            && e.owner == Some(player)
+                            && e.team == player / 5
+                            && e.unit_definition
+                                .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero))
+                    })
+                    .ok_or_else(|| {
+                        format!(
+                            "辅助选人失败：座位 {player} 无脚本归属的存活英雄；禁止普通单位补位"
+                        )
+                    })?;
+                let handle = vm.handle_of_world(e.id).ok_or("英雄缺少 VM 句柄")?;
+                Ok((player, handle))
+            })
+            .collect::<Result<_, String>>()?
     };
     if circle.is_empty() {
         return Err("选人圈为空：无英雄候补（team0/1 皆空？）".to_string());
     }
     for (slot, h) in circle.iter() {
-        g.select_unit(*slot, *h)
+        let native = g
+            .player_layout()
+            .native(*slot)
+            .ok_or("缺少玩家的原生槽位")?;
+        g.select_unit(native, *h)
             .map_err(|e| format!("槽 {slot} select 失败：{e:?}"))?;
-    }
-    // 历史辅助分槽的归属覆盖，只在显式诊断模式内执行。
-    // 它不能证明脚本选人归属正确；真人链须以统一槽位映射替代该补丁。
-    for (slot, h) in circle.iter() {
-        if let Some(id) = g.vm().world_id_of(*h) {
-            g.assign_hero(*slot, id);
-        }
     }
     for _ in 0..40 {
         g.step().map_err(|e| format!("进场泵：{e}"))?;
@@ -280,9 +321,15 @@ pub fn scripted_match_opts(
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().map_err(|e| format!("全局初始化：{e}"))?;
-    let g = w3bridge::ScriptedGame::with_unit_data(vm, world, Some(map_data.terrain), unit_data)
-        .with_item_catalog(&item_data)
-        .with_abilities(&ability_data);
+    let g = w3bridge::ScriptedGame::with_unit_data_and_layout(
+        vm,
+        world,
+        Some(map_data.terrain),
+        unit_data,
+        dota_player_layout(),
+    )
+    .with_item_catalog(&item_data)
+    .with_abilities(&ability_data);
     let mut g = if let Some(w) = walk {
         g.with_pathing(w3bridge::PathGrid {
             width: w.width,
@@ -294,18 +341,7 @@ pub fn scripted_match_opts(
     } else {
         g
     };
-    // 槽位真值（2.6）：DotA 12 人布局（0..=11 在局 USER、12..=15 空）；
-    // 视点槽 1（WO，ADR-0009 泵建议，假设档）
-    for slot in 0..16usize {
-        let (state, control) = if slot < 12 {
-            (w3jassvm::SlotState::Playing, w3jassvm::PlayerControl::User)
-        } else {
-            (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None)
-        };
-        g.set_player_slot_state(slot, state);
-        g.set_player_control(slot, control);
-    }
-    g.set_local_player(1);
+    configure_dota_slots(&mut g);
     // gameplay constants（XP 门槛/分摊圈/三围加成键）
     if let Some(misc_bytes) = misc_bytes {
         g.apply_misc(&w3objdata::MiscData::parse(&misc_bytes));
@@ -322,7 +358,7 @@ pub fn scripted_match_opts(
     // 英雄进场链（heroes 旗）：选人流程贯通——进场 select + AI 开拔。
     // 世界 id 在复活后会换（38 刀 spawn 语义），消费方按 is_alive 过滤
     let (hero_ids, entry_tick) = if heroes {
-        let circle = enter_heroes(&mut g)?;
+        let circle = enter_assisted_heroes(&mut g)?;
         let ids: Vec<(u8, u32)> = circle
             .iter()
             .filter_map(|(slot, h)| g.vm().world_id_of(*h).map(|id| (*slot, id)))

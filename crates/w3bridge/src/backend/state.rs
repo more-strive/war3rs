@@ -3,6 +3,15 @@ use super::WorldBackend;
 use w3sim::SimEvent;
 
 impl WorldBackend {
+    /// 出生与 SetUnitOwner 必须使用同一映射；电脑保留阵营但不可被网络座位认领。
+    pub(super) fn apply_player_layout(&mut self, id: u32, native: u8) {
+        let owner = self.player_layout.player(native);
+        let team = self.player_layout.team(native);
+        if let Some(e) = self.world_mut().entities.iter_mut().find(|e| e.id == id) {
+            e.owner = owner;
+            e.team = team;
+        }
+    }
     pub(crate) fn authoritative_unit_position(&mut self, unit: u32) -> Option<(f32, f32)> {
         self.world().entity(unit).map(|e| (e.x, e.y))
     }
