@@ -5,6 +5,11 @@ use super::wire::{
     StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 
+/// 用物品旁路请求（真人操作链）：`(单位世界 id, 槽位 0..=5, 目标世界
+/// id, 落点)`。目标形式落点不参与（0 填充）；点形式目标 None。VM 不
+/// 依赖 w3sim——tuple 同构，桥两侧各自命名
+pub type UseItemRequestWire = (u32, u8, Option<u32>, (f32, f32));
+
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
 pub trait SimBackend {
@@ -244,6 +249,11 @@ pub trait SimBackend {
     /// 取走累积的购买请求（3.4 购买链）：(买家世界 id, 商店世界 id, 物品
     /// 4CC)。默认空 = 无旁路概念的后端
     fn drain_buy_requests(&mut self) -> Vec<(u32, u32, i32)> {
+        Vec::new()
+    }
+    /// 取走累积的用物品请求（真人操作链）：形态见 [`UseItemRequestWire`]。
+    /// 默认空 = 无旁路概念的后端
+    fn drain_use_item_requests(&mut self) -> Vec<UseItemRequestWire> {
         Vec::new()
     }
     /// 世界昼夜钟读回（桥泵每步回灌 VM gamestate 用）。默认 0.0 =

@@ -47,6 +47,20 @@ impl ScriptedGame<'_> {
                 }
                 Ok(order)
             }
+            // 用物品（真人操作链）：槽位解析权威在 VM 背包——空槽/越界/
+            // 被动物品同码拒；施法五闸（法力/冷却/射程/目标）在执行期
+            // cast_ability 裁决（与 Cast 的"authority 校验册、五闸在
+            // order_cast"同一分层）
+            Order::UseItem { unit, slot, .. } => {
+                let user = self
+                    .vm
+                    .handle_of_world(unit)
+                    .ok_or(ApplyError::UseItemRejected)?;
+                if !self.vm.can_use_item(user, slot) {
+                    return Err(ApplyError::UseItemRejected);
+                }
+                Ok(order)
+            }
             _ => Ok(order),
         }
     }

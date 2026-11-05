@@ -38,6 +38,9 @@ pub enum RejectCode {
     CastRejected,
     /// 购买规则不满足；不区分不存在、无权限、距离、库存等内部原因。
     BuyRejected,
+    /// 用物品规则不满足（空槽/物品无主动/目标不可用——类内不细分，
+    /// 理由同上）。与购买分码：类间分码防探测，类内同码不给探针
+    UseItemRejected,
 }
 
 impl RejectCode {
@@ -53,6 +56,7 @@ impl RejectCode {
             RejectCode::UnseenTarget => 8,
             RejectCode::CastRejected => 9,
             RejectCode::BuyRejected => 10,
+            RejectCode::UseItemRejected => 11,
         }
     }
 
@@ -68,6 +72,7 @@ impl RejectCode {
             8 => RejectCode::UnseenTarget,
             9 => RejectCode::CastRejected,
             10 => RejectCode::BuyRejected,
+            11 => RejectCode::UseItemRejected,
             _ => return None,
         })
     }
@@ -86,6 +91,7 @@ impl RejectCode {
             RejectCode::UnseenTarget => "target not visible",
             RejectCode::CastRejected => "cannot cast",
             RejectCode::BuyRejected => "cannot buy",
+            RejectCode::UseItemRejected => "cannot use item",
         }
     }
 }

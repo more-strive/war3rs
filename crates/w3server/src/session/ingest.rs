@@ -60,7 +60,8 @@ impl Match {
                 | SimOrder::Attack { unit, .. }
                 | SimOrder::Cast { unit, .. }
                 | SimOrder::Stop { unit }
-                | SimOrder::BuyItem { unit, .. } => unit,
+                | SimOrder::BuyItem { unit, .. }
+                | SimOrder::UseItem { unit, .. } => unit,
             };
             // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
             // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，
@@ -81,6 +82,9 @@ impl Match {
                         SimOrder::Attack { target, .. } => Some(target),
                         SimOrder::Cast { target, .. } => target,
                         SimOrder::BuyItem { shop, .. } => Some(shop),
+                        // 目标形式用物品（Dagon 类）：与攻击/施法同一道
+                        // 可见性闸——"能不能对雾里的 id 用物品"同样是探针
+                        SimOrder::UseItem { target, .. } => target,
                         _ => None,
                     };
                     if let Some(target) = aimed {
@@ -122,7 +126,8 @@ impl Match {
             | SimOrder::Attack { unit, .. }
             | SimOrder::Cast { unit, .. }
             | SimOrder::Stop { unit }
-            | SimOrder::BuyItem { unit, .. } => unit,
+            | SimOrder::BuyItem { unit, .. }
+            | SimOrder::UseItem { unit, .. } => unit,
         };
         let world = self.world();
         let actor = world
@@ -133,6 +138,7 @@ impl Match {
             SimOrder::Attack { target, .. } => Some(target),
             SimOrder::Cast { target, .. } => target,
             SimOrder::BuyItem { shop, .. } => Some(shop),
+            SimOrder::UseItem { target, .. } => target,
             _ => None,
         };
         if let Some(target) = target {
@@ -140,6 +146,7 @@ impl Match {
                 return Err(match order {
                     SimOrder::Cast { .. } => w3sim::ApplyError::CastRejected,
                     SimOrder::BuyItem { .. } => w3sim::ApplyError::BuyRejected,
+                    SimOrder::UseItem { .. } => w3sim::ApplyError::UseItemRejected,
                     _ => w3sim::ApplyError::NoSuchUnit,
                 });
             }

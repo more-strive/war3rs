@@ -33,6 +33,7 @@ pub fn run_watch(
     args: WatchArgs,
     art: Vec<(EntityKind, u8, Texture)>,
     icons: Option<w3render::app::IconProbe>,
+    cast_shapes: Option<w3render::app::CastShapeProbe>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -78,7 +79,7 @@ pub fn run_watch(
         img.bounds.width(),
         img.bounds.height()
     );
-    println!("操作     : WASD/方向键平移 · 滚轮缩放 · 左键选中 · 右键移动/攻击 · 空格停止 · F 跟随 · Esc 退出");
+    println!("操作     : WASD/方向键平移 · 滚轮缩放 · 左键选中 · 右键移动/攻击 · 空格停止 · F 跟随 · QWER 施法 / 1-6 用物品 · Esc 退出");
 
     // 链路状态探针（4.1 会话 UX）：把桥的 LinkStatus 映射成 UI 语义——
     // w3render 不依赖 w3game，两边在这一个闭包里握手。要在 bridge.frames
@@ -115,6 +116,8 @@ pub fn run_watch(
             // HUD 图标探针（美术链）：宿主（w3cli render 侧）装载，缺席 =
             // 技能/物品格回退 4CC 文本
             icons,
+            // 瞄准形态探针（真人操作链）：缺席 = 布防全按点目标降级
+            cast_shapes,
         },
         img,
         art,

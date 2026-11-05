@@ -415,6 +415,18 @@ pub enum Order {
         x: f32,
         y: f32,
     },
+    /// 用物品（真人操作链第一刀）：与 [`Order::BuyItem`] 同构的世界旁路——
+    /// **世界不拥有物品概念**，只做下令单位存在/存活与点形式界内常规闸，
+    /// 语义闸（槽位有物、物品首技能、施法五闸）在桥消费拍
+    /// `engine_use_item`。`slot` 是背包槽位 0..5；`target`/`(x, y)` 口径
+    /// 与 [`Order::Cast`] 相同
+    UseItem {
+        unit: EntityId,
+        slot: u8,
+        target: Option<EntityId>,
+        x: f32,
+        y: f32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -427,6 +439,10 @@ pub enum ApplyError {
     /// 「放不出来」，与 `UnseenTarget` 的同码纪律一致）
     CastRejected,
     BuyRejected,
+    /// 用物品规则不满足；与 BuyRejected 分码——空槽/物品无主动/目标
+    /// 不可用对客户端是可分辨的拒绝类，且不与购买语义混淆（同码纪律：
+    /// 类内不细分，类间分码防探测）
+    UseItemRejected,
 }
 
 /// 对局事件（与 w3proto::GameEvent 同形；模拟层不量化）

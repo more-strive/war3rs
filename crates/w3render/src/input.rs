@@ -75,6 +75,139 @@ pub fn attack_move_command(
     })
 }
 
+/// 瞄准形态的查询面（真人操作链）。放 crate 级（非 window 特性门后）：
+/// 宿主（w3cli）在无 window 的 lib 构建里也要拼探针类型——与 art.rs
+/// `HudIconProbe` 直拼底层类型同一纪律
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastQuery {
+    /// 技能 4CC 直查
+    Ability(i32),
+    /// 物品 4CC（宿主解析「物品首技能」再判——与引擎 UnitUseItem 同径）
+    Item(i32),
+}
+
+/// 施法/用物品的瞄准形态（真人操作链）。
+///
+/// 只分两形是**数据诚实**的选择：单位目标 = targets 有单位分类位（objdata
+/// 可判）；点/无目标在 SLK 里无区分列，v1 合并为 `Point`——无目标技点
+/// 自己脚下即自身施法（落点=施法者位置 → 射程恒过，与 war3 的无目标令
+/// 带自身坐标同构）。按 order id 分类点/无目标记余量
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastShape {
+    /// 单位目标（风暴之锤类）：下一次左键点中的单位才落令
+    Unit,
+    /// 点目标（暴风雪类；无目标技点自己）：下一次左键的夹边落点
+    Point,
+}
+
+/// 布防中的一次施法/用物品（QWER/1-6 热键产生，下一次左键落令）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastArm {
+    /// 技能令：`level` 取英雄面板下发值（服务端从技能册重算，字段不可信）
+    Ability {
+        code: i32,
+        level: u8,
+        shape: CastShape,
+    },
+    /// 物品令：只报槽位——服务器从权威背包解析物品 4CC（不可伪造）
+    Item { slot: u8, shape: CastShape },
+}
+
+/// 瞄准形态探针：宿主（w3cli 的 objdata 面）注入，w3render 保持无目录
+/// 依赖。返回 `None` = 无目录数据 → 调用方降级为点目标（服务端语义闸
+/// 兜底）。放 crate 级（非 window 特性门后）：宿主在无 window 的 lib
+/// 构建里也要拼探针类型（art.rs `HudIconProbe` 直拼同型别名同一纪律）
+pub type CastShapeProbe = std::sync::Arc<dyn Fn(CastQuery) -> Option<CastShape> + Send + Sync>;
+
+/// HUD 热键位（真人操作链）：Q/W/E/R = 技能位 0..=3、1-6 = 物品槽
+/// 0..=5。窗口层把 bevy `KeyCode` 映到这个枚举——位解析是纯逻辑，
+/// 无窗口（默认特性）也能测
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HudKey {
+    Ability(u8),
+    Item(u8),
+}
+
+/// HUD 热键位 → 布防。空技能位（未学/无技能）/空物品槽 = `None`
+/// （如实无动作）；形态经探针（缺数据降级点目标）。面板入参是
+/// `&HeroPanel`——观战位无面板的分支由调用方（窗口层）先行短路
+pub fn arm_hud_key(
+    panel: &w3proto::HeroPanel,
+    probe: Option<&CastShapeProbe>,
+    key: HudKey,
+) -> Option<CastArm> {
+    let shape =
+        |q: CastQuery| -> CastShape { probe.and_then(|p| p(q)).unwrap_or(CastShape::Point) };
+    match key {
+        // 格序 = abilities 顺序（服务端技能册添加序）；等级取面板下发值
+        HudKey::Ability(i) => {
+            let (code, level) = panel.abilities.get(usize::from(i)).copied()?;
+            if code == 0 {
+                return None; // 空格（未学/无技能）
+            }
+            Some(CastArm::Ability {
+                code,
+                level,
+                shape: shape(CastQuery::Ability(code)),
+            })
+        }
+        // 面板 items 稀疏（非空槽 (槽位, 4CC, 充能)），按槽位取
+        HudKey::Item(slot) => {
+            let (_, item, _) = panel.items.iter().copied().find(|(s, _, _)| *s == slot)?;
+            Some(CastArm::Item {
+                slot,
+                shape: shape(CastQuery::Item(item)),
+            })
+        }
+    }
+}
+
+/// 布防落令：布防后的左键 → 施法/用物品命令。
+///
+/// `Unit` 形点空地**不落令**（布防保持，玩家可重点——技能令给的是目标，
+/// 不是 A 键那种姿态）；点中的是自己也照发（自施法合法，服务端语义闸裁决）
+pub fn cast_command(
+    scene: &Scene,
+    screen: [f32; 2],
+    hero: Option<EntityId>,
+    arm: &CastArm,
+) -> Option<Order> {
+    let unit = hero?;
+    match arm {
+        CastArm::Ability { shape, .. } | CastArm::Item { shape, .. } => match shape {
+            CastShape::Point => {
+                let world = order_point(scene, screen)?;
+                let (x, y) = (quant::encode_pos(world[0]), quant::encode_pos(world[1]));
+                Some(order_of(arm, unit, 0, x, y))
+            }
+            CastShape::Unit => {
+                let target = scene.pick(screen)?;
+                Some(order_of(arm, unit, target, 0, 0))
+            }
+        },
+    }
+}
+
+fn order_of(arm: &CastArm, unit: EntityId, target: EntityId, x: i16, y: i16) -> Order {
+    match *arm {
+        CastArm::Ability { code, level, .. } => Order::Cast {
+            unit,
+            ability: code,
+            level,
+            target,
+            x,
+            y,
+        },
+        CastArm::Item { slot, .. } => Order::UseItem {
+            unit,
+            slot,
+            target,
+            x,
+            y,
+        },
+    }
+}
+
 /// 停止命令（热键）。位置类命令之外，唯一需要热键的操作。
 pub fn stop(hero: Option<EntityId>) -> Option<Order> {
     Some(Order::Stop { unit: hero? })
@@ -110,6 +243,10 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         Order::Cast { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
         // 购物（3.4 购买链）：反馈标记落在商店身上
         Order::BuyItem { shop, .. } => scene.entity(shop).map(|s| s.world),
+        // 用物品（真人操作链）：与 Cast 同规——目标形式落在目标身上，
+        // 点形式落在点击处
+        Order::UseItem { target, .. } if target != 0 => scene.entity(target).map(|s| s.world),
+        Order::UseItem { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
     }
 }
 
@@ -356,5 +493,134 @@ mod tests {
         // 落点标记：姿态令画在目的地（Attack 色）
         let world = marker_point(&s, &ground).expect("落点应可画");
         let _ = world;
+    }
+
+    /// 施法/用物品布防落令（真人操作链）：Point 形给量化落点、Unit 形
+    /// 只认点中的单位（点空地不落令）、无英雄（观战）不发
+    #[test]
+    fn cast_command_shapes_point_and_unit() {
+        let s = scene(vec![
+            ent(1, EntityKind::Hero, 0, 2048, 2048),
+            ent(5, EntityKind::Melee, 1, 2100, 2048),
+        ]);
+        // Point 形（技能）：落点令（target=0 + 量化点）
+        let arm = CastArm::Ability {
+            code: 0x4142_4344,
+            level: 2,
+            shape: CastShape::Point,
+        };
+        let o = cast_command(&s, screen_center(), s.hero, &arm).expect("点形应落令");
+        match o {
+            Order::Cast {
+                unit,
+                ability,
+                level,
+                target,
+                ..
+            } => {
+                assert_eq!(unit, 1);
+                assert_eq!(ability, 0x41424344);
+                assert_eq!(level, 2);
+                assert_eq!(target, 0, "点形式 target 哨兵 0");
+            }
+            other => panic!("点形应为 Cast：{other:?}"),
+        }
+        // Unit 形：点中敌单位 → 目标令（x/y 不参与）；点空地 → None（布防保持）
+        let arm_u = CastArm::Ability {
+            code: 0x4142_4344,
+            level: 1,
+            shape: CastShape::Unit,
+        };
+        match cast_command(&s, screen_of(&s, 5), s.hero, &arm_u).expect("点中单位应落令") {
+            Order::Cast { target, x, y, .. } => {
+                assert_eq!(target, 5);
+                assert_eq!((x, y), (0, 0), "目标形式坐标不参与");
+            }
+            other => panic!("应为 Cast：{other:?}"),
+        }
+        assert!(
+            cast_command(&s, [140.0, 360.0], s.hero, &arm_u).is_none(),
+            "Unit 形点空地不落令（布防保持）——屏幕中心是英雄自己（可自施法）"
+        );
+        // 物品令：同一布防机制只换 Order 形（槽位替代技能/等级）
+        let arm_i = CastArm::Item {
+            slot: 3,
+            shape: CastShape::Point,
+        };
+        match cast_command(&s, screen_center(), s.hero, &arm_i).expect("物品点形应落令") {
+            Order::UseItem {
+                unit, slot, target, ..
+            } => {
+                assert_eq!(unit, 1);
+                assert_eq!(slot, 3);
+                assert_eq!(target, 0);
+            }
+            other => panic!("应为 UseItem：{other:?}"),
+        }
+        // 观战无英雄：一律不发
+        assert!(cast_command(&s, screen_center(), None, &arm).is_none());
+        // 视口外点形：None（不把越界令发出去）
+        assert!(cast_command(&s, [VP[0] + 10.0, 10.0], s.hero, &arm).is_none());
+        // 落点标记：UseItem 目标形式落在目标身上（与 Cast 同规）
+        let m = marker_point(
+            &s,
+            &Order::UseItem {
+                unit: 1,
+                slot: 0,
+                target: 5,
+                x: 0,
+                y: 0,
+            },
+        )
+        .expect("目标形式标记可画");
+        assert_eq!(m, [2100.0, 2048.0]);
+    }
+
+    /// HUD 热键位 → 布防（真人操作链）：技能位取面板册序、空位不布防、
+    /// 物品按稀疏槽取、探针缺席降级点目标
+    #[test]
+    fn arm_hud_key_resolves_panel_slots() {
+        use w3proto::HeroPanel;
+        let panel = HeroPanel {
+            hero: 1,
+            // Q 位已学 2 级、W 位未学（0）、E 位无技能
+            abilities: vec![(0x4142_4344, 2), (0, 0)],
+            // 槽 1 有物（充能 2）、槽 0 空
+            items: vec![(1, 0x64757374, 2)],
+        };
+        // Q：带面板等级 + 探针形态
+        let probe_unit: CastShapeProbe = std::sync::Arc::new(|q| match q {
+            CastQuery::Ability(0x4142_4344) => Some(CastShape::Unit),
+            _ => None,
+        });
+        assert_eq!(
+            arm_hud_key(&panel, Some(&probe_unit), HudKey::Ability(0)),
+            Some(CastArm::Ability {
+                code: 0x41424344,
+                level: 2,
+                shape: CastShape::Unit,
+            })
+        );
+        // 探针缺席 → 点目标降级（服务端语义闸兜底）
+        assert_eq!(
+            arm_hud_key(&panel, None, HudKey::Ability(0)),
+            Some(CastArm::Ability {
+                code: 0x41424344,
+                level: 2,
+                shape: CastShape::Point,
+            })
+        );
+        // 未学（code 0）/ 无技能（册外位）：如实不布防
+        assert_eq!(arm_hud_key(&panel, None, HudKey::Ability(1)), None);
+        assert_eq!(arm_hud_key(&panel, None, HudKey::Ability(2)), None);
+        // 物品按稀疏槽取：槽 1 有物、槽 0 空
+        assert_eq!(
+            arm_hud_key(&panel, None, HudKey::Item(1)),
+            Some(CastArm::Item {
+                slot: 1,
+                shape: CastShape::Point,
+            })
+        );
+        assert_eq!(arm_hud_key(&panel, None, HudKey::Item(0)), None);
     }
 }

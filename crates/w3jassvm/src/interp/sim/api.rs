@@ -225,4 +225,53 @@ impl<'a> crate::Interp<'a> {
         )?;
         Ok(true)
     }
+
+    /// 用物品预检（真人操作链，桥 authority 消费）：槽位有物 ∧ 物品带
+    /// 主动技 ∧ 单位有世界映射。空槽/越界槽/被动物品/无映射同码 false
+    /// （类内不细分——分类即给改包客户端递探针）
+    pub fn can_use_item(&self, unit: Handle, slot: u8) -> bool {
+        self.item_slot_ability(unit, slot).is_some()
+    }
+
+    /// 引擎用物品（真人操作链第一刀，桥泵入口——客户端 UseItem 命令的
+    /// VM 落点）：槽位 → 物品 4CC → 首技能 → `cast_ability`。与
+    /// UnitUseItem native **同径**：多技能取首个、等级恒 1（DotA 物品
+    /// 主动皆 1 级）、充能不消费、不经技能册等级闸（物品授予不走
+    /// UnitAddAbility，技能册查不到是常态——v1 假设档与 native 同档）。
+    /// 目标/点双 None 的无目标形式由 order_cast 落到施法者位置。
+    /// 返回 false = 拒（can_use_item 不过）
+    pub fn engine_use_item(
+        &mut self,
+        unit: Handle,
+        slot: u8,
+        target: Option<Handle>,
+        point: Option<(f32, f32)>,
+    ) -> Result<bool, ExecError> {
+        let Some((world_unit, ability)) = self.item_slot_ability(unit, slot) else {
+            return Ok(false);
+        };
+        let target_world = target.and_then(|t| self.sim.world_of.get(&t.0).copied());
+        if let Some(mut backend) = self.sim.backend.take() {
+            backend.cast_ability(world_unit, ability, 1, target_world, point);
+            self.sim.backend = Some(backend);
+        }
+        Ok(true)
+    }
+
+    /// 槽位 → (单位世界 id, 物品首技能)：VM 背包（holder+slot 记账）是
+    /// 权威，客户端只报槽位——解析全在这。can_use_item/engine_use_item 共用
+    fn item_slot_ability(&self, unit: Handle, slot: u8) -> Option<(u32, i32)> {
+        let world_unit = self.sim.world_of.get(&unit.0).copied()?;
+        let item_code = self
+            .item
+            .inventory_of(unit)
+            .into_iter()
+            .find(|(s, _, _)| *s == slot)
+            .map(|(_, code, _)| code)?;
+        let ability = self
+            .item
+            .info_of(item_code)
+            .and_then(|i| i.ability_ids.first().copied())?;
+        Some((world_unit, ability))
+    }
 }

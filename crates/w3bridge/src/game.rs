@@ -264,6 +264,21 @@ impl<'a> ScriptedGame<'a> {
                 self.vm.engine_buy_item(b, s, item)?;
             }
         }
+        // 用物品拍（真人操作链第一刀）：世界旁路的用物品请求走 VM 引擎面
+        // （槽位 → 物品 → 首技能 → cast_ability，UnitUseItem native 同径）。
+        // 拒（空槽/无主动）如实丢——与购买同纪律，拒因回执记余量
+        let uses = self
+            .vm
+            .with_sim_backend(|b| b.drain_use_item_requests())
+            .unwrap_or_default();
+        for (unit, slot, target, point) in uses {
+            if let Some(u) = self.vm.handle_of_world(unit) {
+                let t = target.and_then(|t| self.vm.handle_of_world(t));
+                // 目标形式点不参与（线格式 0 填充）；点形式才作为落点
+                let point = target.is_none().then_some(point);
+                self.vm.engine_use_item(u, slot, t, point)?;
+            }
+        }
         // 第四拍（3.3）：世界施法相位回灌——法力同步先行（handler 读到的
         // GetUnitState(MANA) 已是扣费后值），再按序五相位点火。顺序与
         // 死亡同步同理：世界先走完，脚本在同泵内看到结果

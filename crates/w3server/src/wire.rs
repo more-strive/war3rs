@@ -79,6 +79,7 @@ pub fn apply_error_code(e: ApplyError) -> w3proto::RejectCode {
         ApplyError::OutOfBounds => C::OutOfBounds,
         ApplyError::CastRejected => C::CastRejected,
         ApplyError::BuyRejected => C::BuyRejected,
+        ApplyError::UseItemRejected => C::UseItemRejected,
     }
 }
 
@@ -117,6 +118,21 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
         },
         // 购物（3.4 购买链）：纯 id 面，无量化
         w3proto::Order::BuyItem { unit, shop, item } => SimOrder::BuyItem { unit, shop, item },
+        // 用物品（真人操作链）：target/点与 Cast 同一归一（目标形式线上
+        // x/y 是 0 填充，解侧不读）
+        w3proto::Order::UseItem {
+            unit,
+            slot,
+            target,
+            x,
+            y,
+        } => SimOrder::UseItem {
+            unit,
+            slot,
+            target: (target != 0).then_some(target),
+            x: quant::decode_pos(x),
+            y: quant::decode_pos(y),
+        },
     }
 }
 
@@ -163,5 +179,56 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
             },
         },
         SimOrder::BuyItem { unit, shop, item } => w3proto::Order::BuyItem { unit, shop, item },
+        // 用物品（真人操作链）：与 Cast 同一两形往返（目标形式哨兵 0 +
+        // 坐标 0 填充；点形式带量化坐标）
+        SimOrder::UseItem {
+            unit,
+            slot,
+            target,
+            x,
+            y,
+        } => match target {
+            Some(t) => w3proto::Order::UseItem {
+                unit,
+                slot,
+                target: t,
+                x: 0,
+                y: 0,
+            },
+            None => w3proto::Order::UseItem {
+                unit,
+                slot,
+                target: 0,
+                x: quant::encode_pos(x),
+                y: quant::encode_pos(y),
+            },
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 用物品两形 wire↔sim 往返逐字节稳定（真人操作链；Cast 同款纪律：
+    /// 目标形式 0 填充归一，录像对拍靠这条不变量）
+    #[test]
+    fn use_item_wire_roundtrip_both_forms() {
+        let target_form = w3proto::Order::UseItem {
+            unit: 3,
+            slot: 2,
+            target: 7,
+            x: 0,
+            y: 0,
+        };
+        assert_eq!(order_to_wire(&order_from_wire(&target_form)), target_form);
+        let point_form = w3proto::Order::UseItem {
+            unit: 3,
+            slot: 1,
+            target: 0,
+            x: 512,
+            y: -256,
+        };
+        assert_eq!(order_to_wire(&order_from_wire(&point_form)), point_form);
     }
 }

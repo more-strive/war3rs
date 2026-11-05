@@ -671,6 +671,11 @@ impl SimBackend for WorldBackend {
         self.world_mut().drain_buy_requests()
     }
 
+    /// 用物品请求旁路取走（真人操作链）：直通世界（tuple 同构直返）
+    fn drain_use_item_requests(&mut self) -> Vec<w3jassvm::UseItemRequestWire> {
+        self.world_mut().drain_use_item_requests()
+    }
+
     /// 世界钟读回（桥泵每步回灌 VM gamestate——GetTimeOfDay 真值源）
     fn world_time_of_day(&mut self) -> f32 {
         self.world().time_of_day

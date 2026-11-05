@@ -42,9 +42,11 @@ mod shop;
 mod sync;
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
+pub use crate::input::CastQuery;
 use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
+pub use input::CastShapeProbe;
 use input::{demo_driver, handle_input};
 use minimap::{refresh_minimap, spawn_minimap};
 use sync::{pump_frames, sync_camera, sync_units, trace, update_hud};
@@ -79,6 +81,10 @@ pub struct WatchConfig {
     /// 查表在宿主外（w3cli 的 art 层，本 crate 不碰 w3mpq/w3objdata）；
     /// `None`（未传 `--art`）= 技能/物品格回退 4CC 文本占位
     pub icons: Option<IconProbe>,
+    /// 瞄准形态探针（真人操作链）：技能/物品 4CC → 单位目标还是点目标。
+    /// 判定数据（objdata targets 位）在宿主侧读取——本 crate 无目录依赖；
+    /// `None` = 全部按点目标布防（缺数据降级，服务端语义闸兜底）
+    pub cast_shapes: Option<CastShapeProbe>,
 }
 
 /// 截图计划
@@ -125,6 +131,11 @@ struct Viewer {
     /// A 键攻击移动布防（2.3 玩家侧）：布防后下一次左键 = 攻击移动落点令，
     /// 右键/Esc/发令即解除。RTS 惯例的"A-点击"
     attack_move_armed: bool,
+    /// 施法/用物品布防（真人操作链）：QWER/1-6 布防，下一次左键落令
+    /// （Unit 形点空地不落、布防保持），右键/Esc 解除
+    cast_armed: Option<crate::input::CastArm>,
+    /// 瞄准形态探针（真人操作链）：`None` = 热键布防全按点目标降级
+    cast_shapes: Option<CastShapeProbe>,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -195,6 +206,8 @@ pub fn run(
         shot_done_at: None,
         elapsed: 0.0,
         attack_move_armed: false,
+        cast_armed: None,
+        cast_shapes: cfg.cast_shapes,
         shop_open: None,
         scoreboard_open: false,
     })

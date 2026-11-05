@@ -138,6 +138,12 @@ pub(crate) fn watch_run(
     let icons = art_dir
         .map(|dir| crate::art::hud_icon_probe(dir, map_path))
         .transpose()?;
+    // 瞄准形态探针（真人操作链）：同一级联判 targets 位；Item 查询经
+    // 「物品首技能」解析（引擎 UnitUseItem 同径）。未传 --art = None →
+    // QWER/1-6 布防全按点目标降级（服务端语义闸兜底）
+    let cast_shapes = art_dir
+        .map(|dir| cast_shape_probe(dir, map_path))
+        .transpose()?;
     args.map = map_path
         .map(|path| -> Result<_, Box<dyn std::error::Error>> {
             let archive = w3mpq::Archive::open(path)?;
@@ -145,5 +151,56 @@ pub(crate) fn watch_run(
             Ok((w3proto::map_fingerprint(&std::fs::read(path)?), map.terrain))
         })
         .transpose()?;
-    w3game::window::run_watch(args, art, icons)
+    w3game::window::run_watch(args, art, icons, cast_shapes)
+}
+
+/// 瞄准形态探针（真人操作链）：技能/物品 4CC → `CastShape`。判据 =
+/// objdata targets 位（空 = 点/无目标合并形、非空 = 单位目标）；级联与
+/// 图标探针同构（安装 + 图内改表覆盖）。放 render.rs 而非 art.rs——后者
+/// 是美术线在途文件面，不互踩
+#[allow(dead_code)] // window 特性门后的 watch_run 是唯一消费者（hud_icon_probe 同款记档）
+fn cast_shape_probe(
+    game_dir: &Path,
+    map_path: Option<&Path>,
+) -> Result<w3render::input::CastShapeProbe, Box<dyn std::error::Error>> {
+    use std::collections::BTreeMap;
+    use std::sync::Arc;
+    use w3render::input::{CastQuery, CastShape};
+
+    let mut game = w3objdata::GameData::open(game_dir)?;
+    let mut tables = w3map::ObjectTables::default();
+    if let Some(p) = map_path {
+        let arc = w3mpq::Archive::open(p)?;
+        let (map_data, _) = w3map::Map::load(&arc)?;
+        tables = map_data.objects;
+        game.overlay_map(arc);
+    }
+    let abilities = game.ability_catalog(tables.abilities.as_ref())?;
+    let items = game.item_catalog(tables.items.as_ref())?;
+    // targets 面的快照（判据只读 level 1——布防只分形不分级）
+    let mut ability_shape: BTreeMap<[u8; 4], CastShape> = BTreeMap::new();
+    for (k, a) in &abilities.abilities {
+        let shape = if a.targets(1).is_empty() {
+            CastShape::Point
+        } else {
+            CastShape::Unit
+        };
+        ability_shape.insert(*k, shape);
+    }
+    let mut item_shape: BTreeMap<[u8; 4], CastShape> = BTreeMap::new();
+    for (k, i) in &items.items {
+        // 物品首技能（与引擎 UnitUseItem 同径：多技能取首个）
+        let shape = i
+            .ability_ids
+            .first()
+            .and_then(|a| ability_shape.get(a))
+            .copied();
+        if let Some(shape) = shape {
+            item_shape.insert(*k, shape);
+        }
+    }
+    Ok(Arc::new(move |q| match q {
+        CastQuery::Ability(code) => ability_shape.get(&code.to_be_bytes()).copied(),
+        CastQuery::Item(code) => item_shape.get(&code.to_be_bytes()).copied(),
+    }))
 }

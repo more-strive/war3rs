@@ -9,12 +9,48 @@ use bevy::prelude::*;
 
 use w3proto::{quant, Order};
 
-use crate::input;
+use crate::input::{self, CastArm, HudKey};
 use crate::scene::{MarkerKind, Renderer, Scene};
 
 use super::minimap;
 use super::shop;
 use super::Viewer;
+
+// 瞄准形态探针类型住在 crate 级 `input`（宿主在无 window 的 lib 构建里
+// 直拼同型别名——art.rs `HudIconProbe` 同款纪律）；此处重导出保持
+// `w3render::app::CastShapeProbe` 路径稳定
+pub use crate::input::CastShapeProbe;
+
+/// 热键 → 布防（真人操作链）。技能 Q/W/E/R、物品 1-6，与 HUD 格标注一致。
+/// 位解析在 crate 级 [`input::arm_hud_key`]（无窗口可测）；这里只做
+/// bevy `KeyCode` → [`HudKey`] 的机械映射
+pub(super) fn arm_hotkey(
+    panel: Option<&w3proto::HeroPanel>,
+    probe: Option<&CastShapeProbe>,
+    key: KeyCode,
+) -> Option<CastArm> {
+    let hud_key = if let Some(i) = [KeyCode::KeyQ, KeyCode::KeyW, KeyCode::KeyE, KeyCode::KeyR]
+        .iter()
+        .position(|k| *k == key)
+    {
+        HudKey::Ability(i as u8)
+    } else if let Some(slot) = [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+    ]
+    .iter()
+    .position(|k| *k == key)
+    {
+        HudKey::Item(slot as u8)
+    } else {
+        return None;
+    };
+    panel.and_then(|p| input::arm_hud_key(p, probe, hud_key))
+}
 
 /// 把物理像素尺寸换成渲染层视口（窗口缩放后必须同步，否则点击位置会偏移）
 fn window_viewport(w: &Window) -> [f32; 2] {
@@ -48,6 +84,14 @@ fn describe(o: &Order) -> String {
                 format!("cast {:08x} -> #{target}", ability as u32)
             } else {
                 format!("cast {:08x}", ability as u32)
+            }
+        }
+        // 用物品（真人操作链）：槽位是玩家视角的主键（物品解析在服务器）
+        Order::UseItem { slot, target, .. } => {
+            if target != 0 {
+                format!("use slot {slot} -> #{target}")
+            } else {
+                format!("use slot {slot}")
             }
         }
     }
@@ -150,6 +194,7 @@ pub(super) fn handle_input(
 ) {
     if keys.just_pressed(KeyCode::Escape) {
         viewer.attack_move_armed = false; // 布防是可撤销的姿态，Esc 先撤再退场
+        viewer.cast_armed = None; // 施法布防同理
         if viewer.shop_open.take().is_some() {
             return; // 商店面板开着：Esc 先关面板（第二下才退场）
         }
@@ -159,6 +204,31 @@ pub(super) fn handle_input(
     // A 布防攻击移动（与左移平移共存：点按布防、按住仍平移——RTS 手感惯例）
     if keys.just_pressed(KeyCode::KeyA) {
         viewer.attack_move_armed = !viewer.attack_move_armed;
+    }
+
+    // QWER/1-6 布防施法/用物品（真人操作链）：与 A 布防互斥——新布防顶掉
+    // 旧姿态（RTS 惯例：切技能就是换意图）。W 与上移平移双职（A 键先例）
+    for key in [
+        KeyCode::KeyQ,
+        KeyCode::KeyW,
+        KeyCode::KeyE,
+        KeyCode::KeyR,
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+    ] {
+        if keys.just_pressed(key) {
+            if let Some(arm) =
+                arm_hotkey(viewer.view.panel.as_ref(), viewer.cast_shapes.as_ref(), key)
+            {
+                viewer.attack_move_armed = false;
+                viewer.cast_armed = Some(arm);
+            }
+            break; // 一帧只认一键（just_pressed 同帧多键罕见，取首个即可）
+        }
     }
 
     // 窗口尺寸可能被拖动改变：先同步视口，后面的点击换算才与画面对得上
@@ -178,6 +248,7 @@ pub(super) fn handle_input(
         note,
         orders_sent,
         attack_move_armed,
+        cast_arm,
         view,
         shop_open,
         scoreboard_open,
@@ -276,11 +347,17 @@ pub(super) fn handle_input(
         }
     }
 
-    // 左键：布防中 = 攻击移动落点令（不改选中——姿态令不挑目标）；
-    // 否则选中/取消。选中不限于自己的单位（看敌情是基本操作）
+    // 左键（布防路由优先级：施法 > 攻击移动 > 选中）：布防中的令不吃
+    // 选中语义（点空地选不中任何东西，反而会把面板/选中搞乱）
     if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Left) {
         if let Some(p) = cursor {
-            if *attack_move_armed {
+            if let Some(arm) = *cast_arm {
+                // Unit 形点空地返回 None → 布防保持（cast_command 内裁）
+                if let Some(order) = input::cast_command(sc, p, renderer.hero, &arm) {
+                    *cast_arm = None;
+                    submit(renderer, sc, orders, note, orders_sent, order);
+                }
+            } else if *attack_move_armed {
                 if let Some(order) = input::attack_move_command(sc, p, renderer.hero) {
                     *attack_move_armed = false;
                     submit(renderer, sc, orders, note, orders_sent, order);
@@ -294,11 +371,12 @@ pub(super) fn handle_input(
         }
     }
 
-    // 右键：对敌攻击，对地移动；布防中则右键视为取消布防（发常规令）。
+    // 右键：对敌攻击，对地移动；任何布防中则右键视为取消布防（发常规令）。
     // 落点标记在本地立刻画出来——命令要下一个 tick 才生效，这段时间
     // 没有任何反馈会让人以为没点上
     if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Right) {
         *attack_move_armed = false;
+        *cast_arm = None;
         if let Some(p) = cursor {
             if let Some(order) = input::command(sc, p, renderer.hero) {
                 submit(renderer, sc, orders, note, orders_sent, order);

@@ -136,6 +136,21 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
         },
         // 购物（3.4 购买链）：纯 id 面——与 w3server::wire 同形
         w3proto::Order::BuyItem { unit, shop, item } => w3sim::Order::BuyItem { unit, shop, item },
+        // 用物品（真人操作链）：target/点 与 Cast 同一归一（目标形式线上
+        // x/y 是 0 填充，解侧不读）
+        w3proto::Order::UseItem {
+            unit,
+            slot,
+            target,
+            x,
+            y,
+        } => w3sim::Order::UseItem {
+            unit,
+            slot,
+            target: (target != 0).then_some(target),
+            x: w3proto::quant::decode_pos(x),
+            y: w3proto::quant::decode_pos(y),
+        },
     }
 }
 

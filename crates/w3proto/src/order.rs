@@ -38,6 +38,18 @@ pub enum Order {
         shop: EntityId,
         item: i32,
     },
+    /// 用物品（真人操作链）：`slot` = 背包槽位 0..5，**只报槽位不报物品**——
+    /// 服务器从权威背包解析物品 4CC（客户端不可伪造），再走
+    /// 「物品首技能 → cast_ability」引擎路径（UnitUseItem native 同构）。
+    /// `target`/`(x, y)` 口径与 [`Order::Cast`] 相同：`target != 0` 为
+    /// 目标使用（点不读）；`target == 0` 为点/无目标，落点取 `(x, y)`。
+    UseItem {
+        unit: EntityId,
+        slot: u8,
+        target: EntityId,
+        x: i16,
+        y: i16,
+    },
 }
 
 pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
@@ -85,6 +97,20 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_u32(shop);
             out.put_u32(item as u32);
         }
+        Order::UseItem {
+            unit,
+            slot,
+            target,
+            x,
+            y,
+        } => {
+            out.put(7);
+            out.put_u32(unit);
+            out.put(slot);
+            out.put_u32(target);
+            out.put_i16(x);
+            out.put_i16(y);
+        }
     }
 }
 
@@ -117,6 +143,13 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             unit: c.u32()?,
             shop: c.u32()?,
             item: c.u32()? as i32,
+        }),
+        7 => Ok(Order::UseItem {
+            unit: c.u32()?,
+            slot: c.u8()?,
+            target: c.u32()?,
+            x: c.i16()?,
+            y: c.i16()?,
         }),
         t => Err(ProtoError::BadTag(t)),
     }
@@ -173,6 +206,35 @@ mod tests {
         assert_eq!(back, o);
         assert_eq!(used, buf.len());
         assert_eq!(buf[0], 6, "tag 6 定档");
+    }
+
+    #[test]
+    fn use_item_roundtrip_both_forms() {
+        for o in [
+            // 目标使用：x/y 写 0（与 Cast 同口径）
+            Order::UseItem {
+                unit: 5,
+                slot: 3,
+                target: 42,
+                x: 0,
+                y: 0,
+            },
+            // 点/无目标使用：target 哨兵 0
+            Order::UseItem {
+                unit: 5,
+                slot: 0,
+                target: 0,
+                x: -999,
+                y: 888,
+            },
+        ] {
+            let mut buf = Vec::new();
+            o.encode_into(&mut buf);
+            let (back, used) = Order::decode(&buf).unwrap();
+            assert_eq!(back, o);
+            assert_eq!(used, buf.len());
+            assert_eq!(buf[0], 7, "tag 7 定档");
+        }
     }
 
     #[test]

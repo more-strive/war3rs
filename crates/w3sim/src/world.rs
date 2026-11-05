@@ -5,8 +5,8 @@
 use crate::arena::{anchors, single_lane_3v3, single_lane_5v5, Arena};
 use crate::rng::Rng;
 use crate::{
-    def, pathing, ApplyError, AttackProfile, Entity, EntityId, Kind, Order, PlayerId, Projectile,
-    SimEvent, Tick, UnitDefinition,
+    def, pathing, AttackProfile, Entity, EntityId, Kind, PlayerId, Projectile, SimEvent, Tick,
+    UnitDefinition,
 };
 
 mod ai;
@@ -18,6 +18,7 @@ pub(crate) mod day;
 mod equip;
 mod hash;
 pub(crate) mod orderev;
+mod orders;
 mod regen;
 mod spatial;
 mod vitals;
@@ -32,6 +33,11 @@ pub const FIRST_WAVE: Tick = 50;
 pub const WAVE_SIZE: usize = 3;
 /// 场上近战上限（双队合计；无对局收束机制前的运行时守卫）
 pub const MAX_ALIVE_MELEE: usize = 120;
+
+/// 用物品旁路请求（真人操作链第一刀）：`(单位, 槽位 0..=5, 目标, 落点)`。
+/// 目标形式落点不参与（0 填充）；点形式目标为 None——两形与线格式约定
+/// 一致。世界侧只做常规闸，语义闸（槽位/物品/施法）在桥消费拍
+pub type UseItemRequest = (EntityId, u8, Option<EntityId>, (f32, f32));
 
 /// 模拟世界。所有遍历按 `entities` 的 Vec 顺序（= id 升序）进行
 pub struct World {
@@ -72,6 +78,11 @@ pub struct World {
     /// 购买请求旁路（3.4 购买链）：apply 收令入队，桥泵每步 drain 走
     /// VM engine_buy_item。不进哈希——同 tick 被桥消费，非持久世界态
     pub(crate) buy_requests: Vec<(EntityId, EntityId, i32)>,
+    /// 用物品请求旁路（真人操作链第一刀）：apply 收令入队，桥泵每步
+    /// drain 走 VM engine_use_item（槽位 → 物品 4CC → 首技能 →
+    /// cast_ability，UnitUseItem native 同构）。不进哈希——同
+    /// buy_requests 纪律
+    pub(crate) use_item_requests: Vec<UseItemRequest>,
     /// 夜型回复单位（RegenType=night，158 刀）：id 集，桥 spawn 时登记。
     /// HP 回复拍只在夜间生效（昼=0）；入哈希（BTreeSet 序 = id 序确定性）
     pub(crate) night_regen: std::collections::BTreeSet<EntityId>,
@@ -115,6 +126,7 @@ impl World {
             day: DayCycle::default(),
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
+            use_item_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
@@ -245,6 +257,7 @@ impl World {
             day: DayCycle::default(),
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
+            use_item_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
         }
     }
@@ -335,118 +348,8 @@ impl World {
         before != self.entities.len()
     }
 
-    /// 取走累积的购买请求（桥泵每步后调；取走即清——3.4 购买链）
-    pub fn drain_buy_requests(&mut self) -> Vec<(EntityId, EntityId, i32)> {
-        std::mem::take(&mut self.buy_requests)
-    }
-
-    /// 应用一条玩家指令（存在性/存活/越界校验；**所有权校验在 w3server**）
-    pub fn apply(&mut self, o: Order) -> Result<(), ApplyError> {
-        let id = match o {
-            Order::Move { unit, x, y } | Order::AttackMove { unit, x, y } => {
-                if !self.arena.contains(x, y) {
-                    return Err(ApplyError::OutOfBounds);
-                }
-                unit
-            }
-            // 点施法同样不许把落点甩到界外（目标施法的坐标由目标位置定，不查）
-            Order::Cast {
-                unit,
-                x,
-                y,
-                target: None,
-                ..
-            } => {
-                if !self.arena.contains(x, y) {
-                    return Err(ApplyError::OutOfBounds);
-                }
-                unit
-            }
-            Order::Attack { unit, .. }
-            | Order::Stop { unit }
-            | Order::Cast { unit, .. }
-            | Order::BuyItem { unit, .. } => unit,
-        };
-        // 先无借用校验，再改写（避免跨调用持有实体引用）
-        if self.entity(id).is_none() {
-            return Err(ApplyError::NoSuchUnit);
-        }
-        if !self.entity(id).unwrap().is_alive() {
-            return Err(ApplyError::UnitDead);
-        }
-        match o {
-            Order::Move { x, y, .. } => {
-                let e = self.entity_mut(id).unwrap();
-                e.backswing = 0; // 移动令取消后摇（war3 手感）
-                e.goal = Some((x, y));
-                e.path.clear(); // 缓存失效，移动拍按新 goal 重算
-                e.attack = None;
-                e.auto_acquire = false; // 新显式指令取消姿态（attack-move 由桥随后单独开启）
-            }
-            // 攻击移动 = Move 的全部效果 + 姿态开启（原子——录像回放与桥侧
-            // order_attack_move 两步法语义等价，命令流形态自此对齐）
-            Order::AttackMove { x, y, .. } => {
-                let e = self.entity_mut(id).unwrap();
-                e.backswing = 0; // 同上：新姿态令取消后摇
-                e.goal = Some((x, y));
-                e.path.clear();
-                e.attack = None;
-                e.auto_acquire = true;
-            }
-            Order::Attack { target, .. } => {
-                if self.entity(target).is_some_and(|t| t.invulnerable) {
-                    return Err(ApplyError::NoSuchUnit);
-                }
-                // 目标须存在且存活；已死者视同无目标（对局中目标可能刚死）
-                let ok = self.entity(target).map(|t| t.is_alive()).unwrap_or(false);
-                let e = self.entity_mut(id).unwrap();
-                e.attack = ok.then_some(target);
-                e.auto_acquire = false;
-                if ok {
-                    e.goal = None;
-                    e.path.clear();
-                }
-            }
-            Order::Stop { .. } => {
-                let e = self.entity_mut(id).unwrap();
-                e.backswing = 0; // 停止同样打断后摇
-                e.goal = None;
-                e.path.clear();
-                e.attack = None;
-                e.auto_acquire = false;
-            }
-            // 购物＝旁路入队（世界无物品/金币概念——语义闸在 VM；商店
-            // 须存在且存活，买家常规闸已在上方共用路径过）。不镜像发令
-            // 事件（141 的 order-id 面——购物的 order id 挂在物品上，
-            // v1 记余量）
-            Order::BuyItem { unit, shop, item } => {
-                let ok = self.entity(shop).is_some_and(|s| s.is_alive());
-                if !ok {
-                    return Err(ApplyError::NoSuchUnit);
-                }
-                self.buy_requests.push((unit, shop, item));
-            }
-            // 施法＝进入 3.3 状态机（五闸都在 order_cast 里）。被拒即执行期
-            // 拒绝：客户端拿**同一个原因码**（不分类，见 ApplyError 注）
-            Order::Cast {
-                ability,
-                level,
-                target,
-                x,
-                y,
-                ..
-            } => {
-                let point = target.is_none().then_some((x, y));
-                if !self.order_cast(id, ability, level, target, point) {
-                    return Err(ApplyError::CastRejected);
-                }
-            }
-        }
-        // 发令事件入队（141：受理成功的命令镜像——脚本/网络/回放同径；
-        // Cast 不入队见 orderev 模块注释）
-        orderev::push(self, &o);
-        Ok(())
-    }
+    // 指令应用域（apply + 旁路队列取走）在 orders.rs（§4.1 一个命令域
+    // 一个文件；购买/用物品旁路的语义闸在桥消费拍）
 
     /// attack-move 姿态开关（命令族 2.3 的桥接注入口）：on = goal 保留 +
     /// 逐 tick 自动索敌。apply 的显式指令一律先清此位——桥侧顺序 =

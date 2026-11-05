@@ -106,6 +106,29 @@ pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
             },
         },
         SimOrder::BuyItem { unit, shop, item } => w3proto::Order::BuyItem { unit, shop, item },
+        // 用物品（真人操作链）：与 Cast 同一两形往返
+        SimOrder::UseItem {
+            unit,
+            slot,
+            target,
+            x,
+            y,
+        } => match target {
+            Some(t) => w3proto::Order::UseItem {
+                unit,
+                slot,
+                target: t,
+                x: 0,
+                y: 0,
+            },
+            None => w3proto::Order::UseItem {
+                unit,
+                slot,
+                target: 0,
+                x: quant::encode_pos(x),
+                y: quant::encode_pos(y),
+            },
+        },
     }
 }
 
