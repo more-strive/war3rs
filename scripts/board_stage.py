@@ -43,7 +43,7 @@ def filter_patch(patch, keeps, drops):
     """按 --keep 保 hunk、按 --drop 剔表格行；返回 (新 patch, 保留行列表)。"""
     parts = re.split(r"(?m)^(?=@@ )", patch)
     header, hunks = parts[0], parts[1:]
-    kept_hunks, kept_rows = [], []
+    kept_hunks, kept_rows, matched = [], [], []
     for h in hunks:
         lines = h.splitlines(keepends=True)
         m = HUNK_RE.match(lines[0])
@@ -55,6 +55,8 @@ def filter_patch(patch, keeps, drops):
         if not any(any(k in a for k in keeps) for a in added):
             continue
         body, added_n, removed_n, ctx_n = [], 0, 0, 0
+        # 匹配行可为表格行或正文/列表行（记档段落也要能暂存）
+        matched_local = []
         for ln in lines[1:]:
             if ln.startswith("+"):
                 # drop 只作用于表格行（'| ...'）——正文段落不按他窗特征删；
@@ -70,6 +72,8 @@ def filter_patch(patch, keeps, drops):
                 added_n += 1
                 if ln.startswith("+|"):
                     kept_rows.append(ln)
+                if any(k in ln for k in keeps):
+                    matched_local.append(ln)
             elif ln.startswith("-"):
                 removed_n += 1
             else:
@@ -79,7 +83,8 @@ def filter_patch(patch, keeps, drops):
             f"@@ -{old_start},{ctx_n + removed_n} +{new_start},{ctx_n + added_n} @@{tail}\n"
             + "".join(body)
         )
-    return header + "".join(kept_hunks), kept_rows
+        matched.extend(matched_local)
+    return header + "".join(kept_hunks), kept_rows, matched
 
 
 def audit_staged(path, keeps):
@@ -116,19 +121,28 @@ def self_test():
         "@@ -1,1 +1,2 @@\n ctx\n"
         "+| mine 158 记注 136=暴击数据面\n"
     )
-    filtered, rows = filter_patch(patch, ["158 刀"], ["暴击"])
+    filtered, rows, matched = filter_patch(patch, ["158 刀"], ["暴击"])
     assert len(rows) == 2, rows
+    assert len(matched) == 2, matched
     assert all("other" not in r for r in rows), rows
     assert "其余" not in filtered or True
     # 非表格行不受 drop 影响
     assert "+ | 正文 drop 暴击 不删段落" in filtered
     # 自伤回归：我方行含 drop 词但 drop 只剔「另一个表格行」时我方行保留
-    filtered_b, rows_b = filter_patch(patch_b, ["158 记注"], ["暴击"])
+    filtered_b, rows_b, _ = filter_patch(patch_b, ["158 记注"], ["暴击"])
     assert len(rows_b) == 1 and "136=暴击" in rows_b[0], rows_b
     # 空 hunk：keep 不命中 → 无保留
-    _, rows_c = filter_patch(patch, ["不存在的标记"], [])
+    _, rows_c, matched_c = filter_patch(patch, ["不存在的标记"], [])
+    assert not matched_c
     assert not rows_c
-    print("SELF-TEST PASS（3 用例：keep/drop 表格行 / 正文不误删 / 自伤回归）")
+    patch_d = (
+        "diff --git a/f b/f\n--- a/f\n+++ b/f\n"
+        "@@ -1,1 +1,2 @@\n ctx\n"
+        "+- 总账补遗 163 行归属\n"
+    )
+    filtered_d, rows_d, matched_d = filter_patch(patch_d, ["总账补遗"], [])
+    assert not rows_d and len(matched_d) == 1 and "总账补遗" in filtered_d
+    print("SELF-TEST PASS（4 用例：keep/drop 表格行 / 正文不误删 / 自伤回归 / 非表格行可暂存）")
     return 0
 
 
@@ -157,21 +171,24 @@ def main():
         print(f"AUDIT PASS（{len(rows)} 行）")
         return 0
 
-    filtered, rows = filter_patch(read_diff(a.file), a.keep, a.drop)
-    if not rows:
-        print("无可保留的板行——检查 --keep 标记是否命中工作树 diff", file=sys.stderr)
+    filtered, rows, matched = filter_patch(read_diff(a.file), a.keep, a.drop)
+    if not matched:
+        print("无可保留的新增行——检查 --keep 标记是否命中工作树 diff", file=sys.stderr)
         return 1
-    for r in rows:
+    for r in matched:
         print("keep:", r[:100], file=sys.stderr)
+    for r in rows:
+        if r not in matched:
+            print("table-row:", r[:100], file=sys.stderr)
     if not a.apply:
         print(filtered)
         return 0
 
     # 板面被多窗持续追加：读→滤→apply 存在 TOCTOU 窗口，失败即重读重试
     for attempt in range(1, 4):
-        filtered, rows = filter_patch(read_diff(a.file), a.keep, a.drop)
-        if not rows:
-            print("无可保留的板行——检查 --keep 标记是否命中工作树 diff", file=sys.stderr)
+        filtered, rows, matched = filter_patch(read_diff(a.file), a.keep, a.drop)
+        if not matched:
+            print("无可保留的新增行——检查 --keep 标记是否命中工作树 diff", file=sys.stderr)
             return 1
         p = subprocess.run(
             ["git", "apply", "--cached", "-"],

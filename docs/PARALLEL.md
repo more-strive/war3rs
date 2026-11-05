@@ -125,6 +125,8 @@
 | B 窗（本会话） | ③ **4.1 收官·鉴权令牌 ✅ 已落（第一百一十六刀，7e56f3c；预 115 被 C 窗 umdl 落走，原子核号顺延 116）**——`JoinTok`（tag 4，独立变体老布局不动）+ names 台账 (名, Option<令牌>) 认座逐位比对（None==None 兼容；不符拒且分账 refused+日志）+ w3game 桥一次性令牌**重连同令牌**（98 刀重连的座位保护闭环）+ `send_orders` 发送前拦 >64（113 记档缺口闭环）。测试：transport 四件（同令牌认回/异令牌拒+原主无恙/带令牌抢无令牌座拒/65 拒 64 放）+ w3game 12+3+5 回归 + proto 往返截断 + fuzz 种子+1。验证：clippy proto/net/fuzz 净；w3game 测试全绿（clippy 被 C 窗 fx.rs 在途卡——圈定口径记档）。**4.1 全线收官（52+98+100+111₂+116），余量清零**。面即刻释放 | ✅ 已落 | `crates/w3proto/src/{client.rs,client/tests.rs}`、`crates/w3net/src/{client.rs,server.rs,server/conn.rs,server/sim.rs}`、`crates/w3net/tests/transport.rs`、`crates/w3game/src/bridge.rs`、`crates/w3fuzz/tests/proto.rs`；docs 双板 | 2026-11-04 |
 | B 窗（本会话） | ⑥ **4.3 批量回归 v1 ✅ 已落（第一百一十九刀，6e244f1；120 被 C 窗 R3.1 落走，预号成立）**——双局 10min 窗全驱动 + 解析侧计数锁（PARSE_LOCKS 四计数纯 w3g 面精确锁值）；接受率/哈希有意不锁（sim 演进即漂移）逐局打印供跨刀人工比对。**两轮 #[ignore] 实跑全绿**（各 ~11min）：NEVERMORE 闪电局（命令 5min 耗尽，翻译 4169/接受 2509）、愤怒小仙儿（11793/4887，NoSuchUnit 6892 主拒因）；双局双跑一致、两轮间哈希逐位同（0x66abe212f1c894af / 0x5c877b283ef4d7e7）；复跑专验锁表键匹配分支（首跑表空走 else 支）。clippy --tests 净 / fmt 净。期间 w3cli.exe 被他窗验证进程锁 8min 轮询自愈（非我进程不杀）。w3cli-tests 面即刻释放 | ✅ 已落 | `crates/w3cli/tests/w3g_driver.rs`；docs 双板 | 2026-11-04 |
 **号位勘误总账（2026-11-05 全窗停止后审计）**：
+- 傍晚补遗：161 双占 → **归 P1-d2b(a185fc6 提交在先)**，巡检刀守卫改
+  **163**；162=商店卖品源考古收档(38e3e71)。
 - 午后补遗：151 双占 → **归证伪闭账（244d73c 提交在先）**，P1-c(ab1cb79)
   按序顺延 152 → 与 R5.5(1f3f6c3) 双占 → P1-c 终号 **153**；152=R5.5。本日 33 笔提交、24 把刀，
 号位以**提交序**为权威（铁律 9），勘误不改历史提交信息：
