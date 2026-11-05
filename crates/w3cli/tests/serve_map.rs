@@ -903,3 +903,146 @@ async fn real_client_chat_triggers_mode_selection() {
         ents - ents0
     );
 }
+
+/// 真人进场链 e2e（第一百七十五刀）：acceptance 真人链第 4 条地基——
+/// **零宿主注入**的完整进场：裸组装（无 `-ap` 注入/无辅助/AI 关）+ 10 真
+/// 客户端自己打 `-ap`（模式）→ 门开后自己打 `-random`（选人）→ 脚本
+/// 出生英雄 owner 落到各网络座位 → 真人令（Move）过所有权闸且真实生效。
+/// 173 刀的聊天链 + b26dda5 的槽位映射在此合流验收。
+#[tokio::test]
+async fn real_clients_chat_entry_chain() {
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_raw(&map, &game) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("裸组装失败：{e}"),
+            },
+        )
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_sim(make);
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("real{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
+        clients.push(c);
+    }
+    let info = rx
+        .recv_timeout(Duration::from_secs(60))
+        .expect("组装回执应送达");
+
+    // ① 模式：全座位真人 -ap → 选择圈点亮
+    for c in &clients {
+        c.chat(0, "-ap").await.expect("-ap 应发出");
+    }
+    let ents0 = info.world.lock().unwrap().entities.len();
+    let deadline = Instant::now() + Duration::from_secs(60);
+    loop {
+        let n = info.world.lock().unwrap().entities.len();
+        if n >= ents0 + 10 || Instant::now() > deadline {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let ents_circle = info.world.lock().unwrap().entities.len();
+    assert!(
+        ents_circle >= ents0 + 10,
+        "真人 -ap 应点亮选择圈（{ents0} → {ents_circle}）"
+    );
+
+    // ② 选人：等 RI2 门开（初始化后 14s = 280 tick，留余量）再发 -random
+    loop {
+        if info.world.lock().unwrap().tick >= 350 || Instant::now() > deadline {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    for c in &clients {
+        c.chat(0, "-random").await.expect("-random 应发出");
+    }
+
+    // ③ 等脚本出生英雄：每网络座位一只有目录英雄标记的存活单位
+    let hero_of = |seat: u8| -> Option<(u32, f32, f32)> {
+        let w = info.world.lock().unwrap();
+        w.entities.iter().find_map(|e| {
+            (e.is_alive()
+                && e.owner == Some(seat)
+                && e.unit_definition
+                    .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero)))
+            .then_some((e.id, e.x, e.y))
+        })
+    };
+    loop {
+        let ready = (0..SLOT_COUNT as u8).all(|s| hero_of(s).is_some());
+        if ready || Instant::now() > deadline {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let mut heroes = Vec::new();
+    for seat in 0..SLOT_COUNT as u8 {
+        let Some(h) = hero_of(seat) else {
+            panic!("座位 {seat} 应有一只真人 -random 出的英雄");
+        };
+        heroes.push(h);
+    }
+
+    // ④ 真人令：各自 Move 自己的英雄（+64, +64——所有权闸 + 生效验证）
+    for (i, c) in clients.iter().enumerate() {
+        let (_, x, y) = heroes[i];
+        c.send_orders(
+            0,
+            &[w3proto::Order::Move {
+                unit: heroes[i].0,
+                x: (x + 64.0) as i16,
+                y: (y + 64.0) as i16,
+            }],
+        )
+        .await
+        .expect("真人令应发出");
+    }
+    // 等令生效（快进下几十 tick 即可；留余量到 1s 墙）
+    tokio::time::sleep(Duration::from_millis(1000)).await;
+    let moved = (0..SLOT_COUNT)
+        .filter(|&i| {
+            let (_, x0, y0) = heroes[i];
+            let w = info.world.lock().unwrap();
+            w.entity(heroes[i].0)
+                .is_some_and(|e| (e.x - x0).abs() > 8.0 || (e.y - y0).abs() > 8.0)
+        })
+        .count();
+    let rejects = stats.get(&stats.rejected_cmds);
+    drop(clients);
+    h.abort();
+    assert_eq!(rejects, 0, "真人令不应有硬拒（hero owner=座位）");
+    assert!(
+        moved >= SLOT_COUNT - 1,
+        "真人 Move 应真实生效（{moved}/{SLOT_COUNT} 英雄位移）"
+    );
+    eprintln!(
+        "真人进场链：-ap(真) → -random(真) → 十英雄落座 → 真人令生效 {moved}/{SLOT_COUNT}，硬拒 {rejects}"
+    );
+}
