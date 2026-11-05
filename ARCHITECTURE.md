@@ -359,7 +359,7 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
     半份录像比没有录像更危险，它会被当成完整对局去复现。
   - **哈希覆盖面**：`World::hash` 必须包含**待执行意图**（`goal`/`attack`）。只比位置与
     血量的话，一条打错目标的命令在下一次挥击前哈希完全相同，校验会放过它。
-- **部署形态**：`w3server` 单进程单局起手（自建/局域网一台机器）；一台多局 + 大厅匹配远期——**架构设计已定稿**：[docs/platform-architecture.md](docs/platform-architecture.md)（Python/FastAPI/MySQL/Redis 平台层 + Rust 对局层双系统拆分 v1.1，对标 09/11/浩方考据；数据面直连不穿网关、w3sim 零改动、P1–P5 分阶段）。宿主模式（某玩家兼宿主进程）仍优于 P2P：数据过滤在进程边界，其余玩家开图失效。
+- **部署形态**：`w3server` 单进程单局起手（自建/局域网一台机器）；一台多局 + 大厅匹配远期——**架构设计已定稿**：[docs/platform-architecture.md](docs/platform-architecture.md)（Python/FastAPI/MySQL/Redis 平台层 + Rust 对局层双系统拆分 v1.1，对标 09/11/浩方考据；数据面直连不穿网关、w3sim 零改动、P1–P5 分阶段）。容量数字（1000 CCU / 2C8G 单机）与模拟优化路线、执行引擎 AOT 出口见 [docs/capacity-and-performance.md](docs/capacity-and-performance.md)（估算基线，待浸泡实测钉死）。宿主模式（某玩家兼宿主进程）仍优于 P2P：数据过滤在进程边界，其余玩家开图失效。
 
 ### 5.7 表现层（w3game，Bevy）
 
