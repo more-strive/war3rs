@@ -48,7 +48,7 @@ fn run_w3g(a: &Path, b: &Path) -> Result<(), Box<dyn std::error::Error>> {
                     "   {side}: {} ms 玩家 {} 动作 {}（{}，载荷 {} 字节）",
                     x.ms,
                     x.player,
-                    {x.id:#04x},
+                    format!("{:#04x}", x.id),
                     w3replay::w3g::action_name(x.id).unwrap_or("未在册"),
                     x.payload.len()
                 ),
