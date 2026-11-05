@@ -76,6 +76,160 @@ endfunction
     }
 }
 
+/// 武器三态经真目录管线进 VM（172 刀桥侧收口——组装行随 170 编译强制
+/// 落库，本件补 e2e）：UnitData.attacks_melee/attacks_ranged →
+/// UnitClassification → IsUnitType 码 7/8 谓词；无武器（hwtw 形状）双 false
+#[test]
+fn weapon_tri_state_reaches_attacker_predicates() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertUnitType takes integer i returns unittype
+native IsUnitType takes unit u, unittype t returns boolean
+globals
+unittype melee = ConvertUnitType(7)
+unittype ranged = ConvertUnitType(8)
+boolean foo_melee = false
+boolean foo_ranged = true
+boolean rif_melee = true
+boolean rif_ranged = false
+boolean twr_melee = true
+boolean twr_ranged = true
+endglobals
+function main takes nothing returns nothing
+    set foo_melee = IsUnitType(CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0), melee)
+    set foo_ranged = IsUnitType(CreateUnit(Player(0), 'hfoo', 1.0, 0.0, 0.0), ranged)
+    set rif_melee = IsUnitType(CreateUnit(Player(0), 'hrif', 2.0, 0.0, 0.0), melee)
+    set rif_ranged = IsUnitType(CreateUnit(Player(0), 'hrif', 2.0, 1.0, 0.0), ranged)
+    set twr_melee = IsUnitType(CreateUnit(Player(1), 'hwtw', 3.0, 0.0, 0.0), melee)
+    set twr_ranged = IsUnitType(CreateUnit(Player(1), 'hwtw', 3.0, 1.0, 0.0), ranged)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"hfoo",
+        UnitData {
+            attacks_melee: true,
+            moves_ground: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(
+        *b"hrif",
+        UnitData {
+            attacks_ranged: true,
+            moves_ground: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(*b"hwtw", data()); // 无武器：双 false
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    for (name, expected) in [
+        ("foo_melee", true),
+        ("foo_ranged", false),
+        ("rif_melee", false),
+        ("rif_ranged", true),
+        ("twr_melee", false),
+        ("twr_ranged", false),
+    ] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Bool(expected)),
+            "{name}"
+        );
+    }
+}
+
+/// 武器三态 e2e（172 刀 catalog 半边收口——桥组装 2 行随 170 刀落库，
+/// 此为全链证）：ua1w → `attacks_melee/attacks_ranged` → UnitClassification
+/// → IsUnitType 码 7/8（MELEE/RANGED_ATTACKER）。无武器双 false
+/// （真图 e00E 哑兵同语义；语料分布 249/298/289 零双 true 由
+/// objdata unit_data 语料锁负责，此处只证链路）
+#[test]
+fn weapon_tristate_reaches_melee_ranged_predicates() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertUnitType takes integer i returns unittype
+native IsUnitType takes unit u, unittype t returns boolean
+globals
+unittype melee = ConvertUnitType(7)
+unittype ranged = ConvertUnitType(8)
+boolean footman_is_melee = false
+boolean footman_is_ranged = true
+boolean archer_is_melee = true
+boolean archer_is_ranged = false
+boolean dummy_is_melee = true
+boolean dummy_is_ranged = true
+endglobals
+function main takes nothing returns nothing
+    set footman_is_melee = IsUnitType(CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0), melee)
+    set footman_is_ranged = IsUnitType(CreateUnit(Player(0), 'hfoo', 1.0, 0.0, 0.0), ranged)
+    set archer_is_melee = IsUnitType(CreateUnit(Player(0), 'harc', 2.0, 0.0, 0.0), melee)
+    set archer_is_ranged = IsUnitType(CreateUnit(Player(0), 'harc', 3.0, 0.0, 0.0), ranged)
+    set dummy_is_melee = IsUnitType(CreateUnit(Player(0), 'e00E', 4.0, 0.0, 0.0), melee)
+    set dummy_is_ranged = IsUnitType(CreateUnit(Player(0), 'e00E', 5.0, 0.0, 0.0), ranged)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"hfoo",
+        UnitData {
+            attacks_melee: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(
+        *b"harc",
+        UnitData {
+            attacks_ranged: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(*b"e00E", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    for (name, expected) in [
+        ("footman_is_melee", true),
+        ("footman_is_ranged", false),
+        ("archer_is_melee", false),
+        ("archer_is_ranged", true),
+        ("dummy_is_melee", false),
+        ("dummy_is_ranged", false),
+    ] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Bool(expected)),
+            "{name}"
+        );
+    }
+}
+
 /// 115 列 uabi 出生入册 e2e：catalog.abilities 带 hfoo 的 [Adef,Aihn] →
 /// CreateUnit 后 GetUnitAbilityLevel 即答 1（15 刀册系统的出生补全）
 #[test]
