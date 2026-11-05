@@ -61,6 +61,11 @@ pub trait Pump {
     fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
         Vec::new()
     }
+    /// 计分板供给面（客户端壳，162 刀）：显示中的 multiboard 快照。
+    /// 合成泵默认 None（无脚本板即无榜）
+    fn scoreboard(&mut self) -> Option<w3proto::Scoreboard> {
+        None
+    }
 }
 
 /// 合成宿主泵：单路 3v3 等内置世界的 `World::step` 直通
@@ -158,6 +163,8 @@ pub struct Match {
     panel_sent: BTreeMap<PlayerId, w3proto::HeroPanel>,
     /// 已下发的商店目录（按店缓存对拍）：补货/售罄驱动变更才广播
     shop_sent: BTreeMap<EntityId, Vec<w3proto::ShopEntry>>,
+    /// 已下发的计分板（缓存对拍）：脚本改榜才广播
+    scoreboard_sent: Option<w3proto::Scoreboard>,
 }
 
 impl Match {
@@ -234,6 +241,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
+            scoreboard_sent: None,
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -300,6 +308,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
+            scoreboard_sent: None,
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -512,6 +521,17 @@ impl Match {
         }
         // 商店目录（客户端商店面 v1）：按店缓存对拍、变更才广播给全体玩家
         // （谁都能买；观察位不发——不参与经济）
+        // 计分板（客户端壳，162 刀）：缓存对拍、变更才全玩家广播
+        if let Some(board) = self.pump.scoreboard() {
+            if self.scoreboard_sent.as_ref() != Some(&board) {
+                self.scoreboard_sent = Some(board.clone());
+                for slot in &self.slots {
+                    if let Some(q) = self.outbox.get_mut(&slot.player) {
+                        q.push(w3proto::ServerMsg::Scoreboard(board.clone()));
+                    }
+                }
+            }
+        }
         let shop_msgs = self.pump.shops();
         for cat in shop_msgs {
             if self.shop_sent.get(&cat.shop) != Some(&cat.entries) {

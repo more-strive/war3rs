@@ -25,6 +25,7 @@ pub mod value;
 pub use interp::classify::UnitClassification;
 pub use interp::events::{SpellCtx, SpellPhase};
 pub use interp::item::ItemInfo;
+pub use interp::multiboard::BoardView;
 pub use interp::players::{PlayerControl, SlotState};
 pub use interp::sim::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,

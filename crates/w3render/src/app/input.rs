@@ -180,6 +180,7 @@ pub(super) fn handle_input(
         attack_move_armed,
         view,
         shop_open,
+        scoreboard_open,
         ..
     } = &mut *viewer;
     let vp = renderer.viewport;
@@ -213,6 +214,11 @@ pub(super) fn handle_input(
         let factor = if ev.y > 0.0 { 1.15 } else { 1.0 / 1.15 };
         let anchor = [vp[0] * 0.5, vp[1] * 0.5];
         renderer.camera.zoom_at(factor, anchor, vp, &bounds);
+    }
+
+    // Tab：计分板开关（原版惯例；无榜时开着也是空面板——由 refresh 隐藏）
+    if keys.just_pressed(KeyCode::Tab) {
+        *scoreboard_open = !*scoreboard_open;
     }
 
     let Some(sc) = scene.as_ref() else { return };

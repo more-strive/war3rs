@@ -117,6 +117,9 @@ pub enum ServerMsg {
     /// 商店目录（客户端商店面 v1）：某店的上架物 + 价 + 库存——
     /// **全玩家广播、按店缓存变更才发**（谁都能买；补货/售罄驱动变更）
     ShopCatalog(ShopCatalog),
+    /// 计分板（客户端壳，162 刀）：脚本 multiboard 的显示态快照——
+    /// **全玩家广播、变更才发**（DotA 的 Tab 榜；字符串首例：u8 长前缀）
+    Scoreboard(Scoreboard),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
@@ -158,6 +161,22 @@ pub struct ShopEntry {
 
 /// 目录条目上限（DotA 单店 ≤ 12 格；24 = 宽余量）
 pub const SHOP_ENTRY_CAP: usize = 24;
+
+/// 计分板快照（脚本 multiboard 的显示态；与 w3jassvm::BoardView 同构）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Scoreboard {
+    pub title: String,
+    /// 逻辑行/列（布局用；cells 只带非空格）
+    pub rows: u8,
+    pub cols: u8,
+    /// 非空格：`(row, col, text)`——行优先序
+    pub cells: Vec<(u8, u8, String)>,
+}
+
+/// 计分板非空格上限（12×16 表的宽余量）
+pub const SCOREBOARD_CELLS_CAP: usize = 256;
+/// 单格文本字节上限（UTF-8；与 jassvm CELL_TEXT_MAX=48 字符同量级）
+pub const SCOREBOARD_TEXT_CAP: usize = 120;
 /// 面板物品条目上限（背包六槽）
 pub const PANEL_ITEM_CAP: usize = 6;
 
@@ -243,6 +262,18 @@ impl ServerMsg {
                     out.put_u32(e.price);
                     out.put(e.stock);
                     out.put(e.max);
+                }
+            }
+            ServerMsg::Scoreboard(b) => {
+                out.put(9);
+                put_text(&mut out, &b.title);
+                out.put(b.rows);
+                out.put(b.cols);
+                out.put_u16(b.cells.len().min(u16::MAX as usize) as u16);
+                for (row, col, text) in &b.cells {
+                    out.put(*row);
+                    out.put(*col);
+                    put_text(&mut out, text);
                 }
             }
             ServerMsg::Rejected { code } => {
@@ -363,6 +394,32 @@ impl ServerMsg {
                 }
                 Ok(ServerMsg::ShopCatalog(ShopCatalog { shop, entries }))
             }
+            9 => {
+                let title = read_text(&mut c)?;
+                let rows = c.u8()?;
+                let cols = c.u8()?;
+                let n = c.u16()? as usize;
+                if n > SCOREBOARD_CELLS_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "计分板格",
+                        n,
+                        cap: SCOREBOARD_CELLS_CAP,
+                    });
+                }
+                let mut cells = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let row = c.u8()?;
+                    let col = c.u8()?;
+                    let text = read_text(&mut c)?;
+                    cells.push((row, col, text));
+                }
+                Ok(ServerMsg::Scoreboard(Scoreboard {
+                    title,
+                    rows,
+                    cols,
+                    cells,
+                }))
+            }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,
             }),
@@ -392,6 +449,24 @@ impl ServerMsg {
             t => Err(ProtoError::BadTag(t)),
         }
     }
+}
+
+/// 写文本：u8 长度前缀 + UTF-8 字节（与 ClientMsg Join 同款）。按**字节**
+/// 钳到 SCOREBOARD_TEXT_CAP 并在字符边界回退——半截 UTF-8 会让解码侧
+/// from_utf8_lossy 出替换符（可容忍但不诚实，发送侧就不该造）
+fn put_text(out: &mut Vec<u8>, s: &str) {
+    let mut cut = s.len().min(SCOREBOARD_TEXT_CAP).min(u8::MAX as usize);
+    while cut > 0 && !s.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    out.put(cut as u8);
+    out.extend_from_slice(&s.as_bytes()[..cut]);
+}
+
+fn read_text(c: &mut Cur) -> Result<String, ProtoError> {
+    let n = c.u8()? as usize;
+    let bytes = c.take(n)?;
+    Ok(String::from_utf8_lossy(bytes).into_owned())
 }
 
 fn put_event(out: &mut Vec<u8>, e: &GameEvent) {

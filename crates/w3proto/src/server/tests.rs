@@ -326,3 +326,52 @@ fn shop_catalog_roundtrip_and_cap() {
         Err(ProtoError::TooMany { cap: 24, .. })
     ));
 }
+
+#[test]
+fn scoreboard_roundtrip_strings_and_caps() {
+    use crate::Scoreboard;
+    let m = ServerMsg::Scoreboard(Scoreboard {
+        title: "DotA - 计分板".into(), // 混合宽度 UTF-8
+        rows: 12,
+        cols: 9,
+        cells: vec![
+            (0, 0, "玩家".into()),
+            (0, 1, "K".into()),
+            (1, 0, "NEVERMORE".into()),
+            (1, 1, "7".into()),
+        ],
+    });
+    let bytes = m.encode();
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    assert!(
+        ServerMsg::decode(&bytes[..bytes.len() - 2]).is_err(),
+        "截断拒收"
+    );
+    // 格计数超上限（>256）拒收
+    let bad = {
+        let mut b = vec![9u8];
+        b.push(0); // 空标题
+        b.push(12);
+        b.push(9);
+        b.extend_from_slice(&257u16.to_le_bytes());
+        b
+    };
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::TooMany { cap: 256, .. })
+    ));
+    // 超长文本发送侧按字符边界截断（不产生半截 UTF-8）
+    let long = "长".repeat(200); // 3B/字 → 600B，钳 120B = 40 字
+    let m = ServerMsg::Scoreboard(Scoreboard {
+        title: long,
+        ..Default::default()
+    });
+    let ServerMsg::Scoreboard(back) = ServerMsg::decode(&m.encode()).unwrap() else {
+        panic!()
+    };
+    assert_eq!(back.title.chars().count(), 40, "120 字节 = 40 个三字节汉字");
+    assert!(
+        back.title.chars().all(|c| c == '长'),
+        "无替换符（截断在字符边界）"
+    );
+}

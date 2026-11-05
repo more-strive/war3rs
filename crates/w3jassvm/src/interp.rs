@@ -48,7 +48,7 @@ mod hashtable;
 mod hero;
 pub(crate) mod item; // ItemInfo 经 crate 根 re-export，分派对内
 mod leaderboard;
-mod multiboard;
+pub(crate) mod multiboard;
 pub(crate) mod orderev; // 发令事件域：Issue* 点火与 GetOrder* 上下文（对内；码表供 sim 域）
 pub(crate) mod players;
 mod quest;
@@ -503,6 +503,12 @@ impl<'a> Interp<'a> {
             .iter()
             .map(|(shop, m)| (*shop, m.iter().map(|(id, e)| (*id, e.cur, e.max)).collect()))
             .collect()
+    }
+
+    /// 计分板读面（客户端壳，162 刀）：handle 序首个 display=true 板
+    /// （DotA Tab 榜）；无显示中的板 = None
+    pub fn multiboard_view(&self) -> Option<multiboard::BoardView> {
+        self.multiboard.displayed_view()
     }
 
     /// 库存读回（宿主观测面，slot_ledger 先例）：物品/单位两张表按序查。

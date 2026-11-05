@@ -107,3 +107,47 @@ endfunction
     game.call("main").unwrap();
     assert!(game.shop_catalogs().is_empty());
 }
+
+/// 计分板提取（162 刀）：脚本建板 → 桥直通（客户端壳的数据源）
+#[test]
+fn scoreboard_passes_script_board_through() {
+    let program = w3jass::parse(
+        r#"
+native CreateMultiboard takes nothing returns multiboard
+native MultiboardSetTitleText takes multiboard lb, string s returns nothing
+native MultiboardSetRowCount takes multiboard lb, integer rows returns nothing
+native MultiboardSetColumnCount takes multiboard lb, integer cols returns nothing
+native MultiboardSetItemValue takes multiboarditem mbi, string s returns nothing
+native MultiboardGetItem takes multiboard lb, integer row, integer col returns multiboarditem
+native MultiboardDisplay takes multiboard lb, boolean show returns nothing
+globals
+multiboard mb
+endglobals
+function main takes nothing returns nothing
+    set mb = CreateMultiboard()
+    call MultiboardSetTitleText(mb, "DotA")
+    call MultiboardSetRowCount(mb, 1)
+    call MultiboardSetColumnCount(mb, 2)
+    call MultiboardSetItemValue(MultiboardGetItem(mb, 0, 0), "10/0")
+    call MultiboardSetItemValue(MultiboardGetItem(mb, 0, 1), "GPM")
+    call MultiboardDisplay(mb, true)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        UnitCatalog::default(),
+    );
+    game.call("main").unwrap();
+    let b = game.scoreboard().expect("显示中的板");
+    assert_eq!(b.title, "DotA");
+    assert_eq!((b.rows, b.cols), (1, 2));
+    assert_eq!(b.cells.len(), 2);
+}

@@ -111,6 +111,8 @@ pub(crate) fn run(
                     ServerMsg::HeroPanel(_) => {}
                     // 商店目录（商店面 v1）：同上，全玩家广播的编成数据
                     ServerMsg::ShopCatalog(_) => {}
+                    // 计分板（162 刀）：同上
+                    ServerMsg::Scoreboard(_) => {}
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
                     ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

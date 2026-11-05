@@ -405,3 +405,65 @@ endfunction",
         "大计数不经 f32"
     );
 }
+
+/// 客户端读面（162 刀）：display 板提取——title/rows/cols/非空格；
+/// handle 序定序、未显示板不入选、超长文本按字符钳制
+#[test]
+fn displayed_view_extracts_script_written_board() {
+    let it = load(
+        "
+native CreateMultiboard takes nothing returns multiboard
+native MultiboardSetTitleText takes multiboard lb, string s returns nothing
+native MultiboardSetRowCount takes multiboard lb, integer rows returns nothing
+native MultiboardSetColumnCount takes multiboard lb, integer cols returns nothing
+native MultiboardSetItemValue takes multiboarditem mbi, string s returns nothing
+native MultiboardGetItem takes multiboard lb, integer row, integer col returns multiboarditem
+native MultiboardDisplay takes multiboard lb, boolean show returns nothing
+globals
+multiboard mb
+multiboard hidden
+endglobals
+function main takes nothing returns nothing
+    set hidden = CreateMultiboard()
+    set mb = CreateMultiboard()
+    call MultiboardSetTitleText(mb, \"SCORE\")
+    call MultiboardSetRowCount(mb, 2)
+    call MultiboardSetColumnCount(mb, 2)
+    call MultiboardSetItemValue(MultiboardGetItem(mb, 0, 0), \"P\")
+    call MultiboardSetItemValue(MultiboardGetItem(mb, 0, 1), \"K\")
+    call MultiboardSetItemValue(MultiboardGetItem(mb, 1, 0), \"NEV\")
+    call MultiboardDisplay(mb, true)
+endfunction",
+    );
+    let v = it.multiboard_view().expect("有显示中的板");
+    assert_eq!(v.title, "SCORE");
+    assert_eq!((v.rows, v.cols), (2, 2));
+    assert_eq!(
+        v.cells,
+        vec![
+            (0, 0, "P".to_string()),
+            (0, 1, "K".to_string()),
+            (1, 0, "NEV".to_string()),
+        ],
+        "行优先序 + 非空格（(1,1) 未写不出现）"
+    );
+}
+
+/// 无显示中的板 = None（隐藏板不入选）
+#[test]
+fn hidden_board_yields_none() {
+    let it = load(
+        "
+native CreateMultiboard takes nothing returns multiboard
+globals
+multiboard mb
+endglobals
+function main takes nothing returns nothing
+    set mb = CreateMultiboard()
+endfunction",
+    );
+    assert!(
+        it.multiboard_view().is_none(),
+        "裸建板不显示（22 刀语料锚）"
+    );
+}

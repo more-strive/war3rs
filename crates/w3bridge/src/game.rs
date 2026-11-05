@@ -344,6 +344,12 @@ impl<'a> ScriptedGame<'a> {
             .collect()
     }
 
+    /// 计分板提取（客户端壳，162 刀）：VM 显示中的板直通——脚本建板/
+    /// 填格/Dispay 之后，客户端拿到的就是脚本写进去的那张表
+    pub fn scoreboard(&self) -> Option<w3jassvm::BoardView> {
+        self.vm.multiboard_view()
+    }
+
     /// 世界判胜读面（古树（Ancient kind）死亡后置位——终局链 v1）
     pub fn winner(&mut self) -> Option<u8> {
         self.vm.with_sim_backend(|b| b.world_winner()).flatten()

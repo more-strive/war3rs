@@ -680,3 +680,58 @@ fn shop_catalog_broadcast_on_change() {
         1
     );
 }
+
+/// 计分板广播（162 刀）：变更才发、全玩家、观察位不发
+#[test]
+fn scoreboard_broadcast_on_change() {
+    use w3proto::Scoreboard;
+    struct BoardPump {
+        calls: usize,
+    }
+    impl super::super::Pump for BoardPump {
+        fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            Vec::new()
+        }
+        fn scoreboard(&mut self) -> Option<Scoreboard> {
+            self.calls += 1;
+            match self.calls {
+                1 | 2 => Some(Scoreboard {
+                    title: "SCORE".into(),
+                    rows: 1,
+                    cols: 1,
+                    cells: vec![(0, 0, "1".into())],
+                }),
+                3 => Some(Scoreboard {
+                    title: "SCORE".into(),
+                    rows: 1,
+                    cols: 1,
+                    cells: vec![(0, 0, "2".into())],
+                }),
+                _ => None,
+            }
+        }
+    }
+    let world = Arc::new(std::sync::Mutex::new(World::empty(
+        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
+    )));
+    let mut m = Match::new_scripted(world, Box::new(BoardPump { calls: 0 }));
+    m.join_observer(12);
+    for p in 0..10u8 {
+        m.drain(p);
+    }
+    m.drain(12);
+    let board = |msgs: &[ServerMsg]| {
+        msgs.iter().find_map(|x| match x {
+            ServerMsg::Scoreboard(b) => Some(b.clone()),
+            _ => None,
+        })
+    };
+    m.tick();
+    assert_eq!(board(&m.drain(0)).expect("首拍下榜").cells[0].2, "1");
+    assert!(board(&m.drain(7)).is_some(), "全玩家广播");
+    assert!(board(&m.drain(12)).is_none(), "观察位不发");
+    m.tick();
+    assert!(board(&m.drain(0)).is_none(), "同值抑制");
+    m.tick();
+    assert_eq!(board(&m.drain(0)).expect("变更应广播").cells[0].2, "2");
+}

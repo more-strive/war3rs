@@ -44,6 +44,16 @@ impl Pump for ScriptedPump {
             .collect()
     }
 
+    /// 计分板（客户端壳，162 刀）：桥的 multiboard 显示态直通
+    fn scoreboard(&mut self) -> Option<w3proto::Scoreboard> {
+        self.game.scoreboard().map(|b| w3proto::Scoreboard {
+            title: b.title,
+            rows: b.rows,
+            cols: b.cols,
+            cells: b.cells,
+        })
+    }
+
     /// 商店目录（客户端商店面 v1）：桥的 VM 库存 × 价目提取直通
     fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
         self.game

@@ -105,6 +105,54 @@ pub(crate) struct Multiboards {
 }
 
 impl Multiboards {
+    /// 计分板读面（客户端壳，162 刀）：handle 序首个 `display = true` 的板
+    /// → `(title, rows, cols, cells [(row, col, text)])`。DotA 的 Tab 榜就是
+    /// 这一块；尺寸与文本在此钳制（线格式上界与渲染方共用一套常数）
+    pub(crate) fn displayed_view(&self) -> Option<BoardView> {
+        let mut keys: Vec<&u32> = self.boards.keys().collect();
+        keys.sort_unstable();
+        let board = keys
+            .into_iter()
+            .filter_map(|k| self.boards.get(k))
+            .find(|b| b.display)?;
+        let cells: Vec<(u8, u8, String)> = board
+            .items
+            .iter()
+            .filter(|(_, it)| !it.value.is_empty())
+            .map(|((r, c), it)| {
+                (
+                    (*r).clamp(0, 255) as u8,
+                    (*c).clamp(0, 255) as u8,
+                    truncate_chars(&it.value, CELL_TEXT_MAX),
+                )
+            })
+            .collect();
+        Some(BoardView {
+            title: truncate_chars(&board.title, CELL_TEXT_MAX),
+            rows: board.rows.clamp(0, 255) as u8,
+            cols: board.cols.clamp(0, 255) as u8,
+            cells,
+        })
+    }
+}
+
+/// 单格/标题文本上限（字符数；线格式按 UTF-8 字节另钳）
+pub const CELL_TEXT_MAX: usize = 48;
+
+/// 计分板读面数据（客户端壳消费；与线格式同构）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BoardView {
+    pub title: String,
+    pub rows: u8,
+    pub cols: u8,
+    pub cells: Vec<(u8, u8, String)>,
+}
+
+fn truncate_chars(s: &str, max: usize) -> String {
+    s.chars().take(max).collect()
+}
+
+impl Multiboards {
     pub(crate) fn new() -> Self {
         Self {
             boards: HashMap::new(),
