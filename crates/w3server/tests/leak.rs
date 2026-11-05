@@ -95,6 +95,8 @@ fn full_match_no_leak_and_ends() {
                     ServerMsg::HeroPanel(_) => {}
                     // 商店目录（商店面 v1）：全玩家广播的编成数据——同上
                     ServerMsg::ShopCatalog(_) => {}
+                    // 计分板（162 刀）：同上（合成局不出现）
+                    ServerMsg::Scoreboard(_) => {}
                     // 这个测试只喂合法命令，不该出现拒绝；真出现了要当失败看
                     ServerMsg::Rejected { code } => panic!("合法命令被拒：{code:?}"),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
