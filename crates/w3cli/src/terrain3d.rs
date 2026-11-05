@@ -75,8 +75,48 @@ pub(crate) fn run(
                 arcs.iter().rev().find_map(|x| x.read_file(path).ok())
             }) {
                 Ok(w) => {
+                    // R5.4 水色：表里的四色（浅/深 × min/max，各 RGBA）；
+                    // 地图开了染色（w3i flags bit16）就把 waterRgba（BGRA）
+                    // 乘进去——与 HiveWE 的 `data.*_color *= water_tint` 同一条
+                    let tinted = map.info.water_tinting();
+                    let w = if tinted {
+                        w.with_tint(map.info.water_tint_rgba())
+                    } else {
+                        w
+                    };
+                    let c = w.colors();
+                    let hex = |v: [f32; 4]| {
+                        format!(
+                            "#{:02X}{:02X}{:02X}@{:03.0}",
+                            (v[0] * 255.0).round() as u8,
+                            (v[1] * 255.0).round() as u8,
+                            (v[2] * 255.0).round() as u8,
+                            v[3] * 255.0
+                        )
+                    };
+                    println!(
+                        "水面四色 : 浅 {} → {} / 深 {} → {}",
+                        hex(c[0]),
+                        hex(c[1]),
+                        hex(c[2]),
+                        hex(c[3])
+                    );
                     let wr = map.info.water_rgba;
-                    println!("  地图水色 : RGBA({},{},{},{})", wr[0], wr[1], wr[2], wr[3]);
+                    println!(
+                        "  水色染色 : {}（w3i waterRgba 字节 [{},{},{},{}]，BGRA = ({},{},{})）",
+                        if tinted {
+                            "开（已乘进四色）"
+                        } else {
+                            "关（图里没开 bit16，四色原样）"
+                        },
+                        wr[0],
+                        wr[1],
+                        wr[2],
+                        wr[3],
+                        wr[2],
+                        wr[1],
+                        wr[0]
+                    );
                     println!(
                         "水面贴图 : {} / {} 帧 / {:.0} ms 一循环（{}）",
                         w.id(),

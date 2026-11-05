@@ -128,12 +128,12 @@ pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> O
     let band = (depth01 * (WATER_BANDS - 1) as f32).round() as u8;
     let (x0, y0) = t.world_xy(col, row);
     let (x1, y1) = t.world_xy(col + 1, row + 1);
-    // 逐角深度：岸角是 0（水线正好落在岸上），水角按自己的水深。
-    // 有贴图时它是「水越深越不透明」的插值参数（R4.6），
-    // 没有贴图时整体退回按块分档的程序配色
+    // 逐角深度（**世界单位**）：岸角是 0（水线正好落在岸上），水角按自己的
+    // 水深。原版的水色/不透明度阈值是绝对量（10 / 64 / 72 世界单位），
+    // 所以这里**不**按全图最深归一化——同一片浅滩在哪张图上都一样浅
     let depth_at = |c: &w3formats::w3e::TilePoint| {
         if c.is_water() {
-            ((c.water_z_world() - c.z_world()) / deepest).clamp(0.0, 1.0)
+            (c.water_z_world() - c.z_world()).max(0.0)
         } else {
             0.0
         }
@@ -166,7 +166,8 @@ pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> O
 pub(super) struct WaterQuad {
     /// 回退配色用的深度档（有贴图时不看它）
     pub(super) band: u8,
-    /// 四个角的深度 0..1，供 [`crate::water_art::WaterArt::alpha_at`] 查不透明度
+    /// 四个角的深度（**世界单位**，岸角 = 0），供
+    /// [`crate::water_art::WaterArt::color_at`] 查水色与不透明度
     pub(super) depth: [f32; 4],
     pub(super) corners: [Gv; 4],
 }

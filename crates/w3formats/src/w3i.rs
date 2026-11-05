@@ -21,6 +21,10 @@ pub mod w3i_flag {
     pub const MAP_MENU_MARK: u32 = 1 << 10;
     pub const SHOW_WAVE_ON_CLIFF: u32 = 1 << 11;
     pub const SHOW_WAVE_ON_ROLLING: u32 = 1 << 12;
+    /// 启用水体染色：`water_rgba` 才被引擎用来乘到水色上（R5.4 实证自 HiveWE
+    /// `map_info.water_tinting = flags & 0x10000`）。置位才乘，不置位时那 4 个
+    /// 字节是编辑器留下的惰性值，不去动它
+    pub const WATER_TINTING: u32 = 1 << 16;
 }
 
 /// 玩家类型
@@ -148,6 +152,13 @@ pub struct MapInfo {
     pub weather_id: [u8; 4],
     pub sound_environment: String,
     pub light_environment: u8,
+    /// 水体染色色，**BGRA** 字节序（与 BLP 调色板同一习惯），仅在
+    /// [`w3i_flag::WATER_TINTING`] 置位时有意义。
+    ///
+    /// 字节序证据（R5.4）：DotA 的 `flags` bit16 置位（明确开了染色），
+    /// 这里读出 `[255, 0, 0, 255]`。按 RGBA 解是纯红，会把整片水染红；
+    /// 按 BGRA 解是纯蓝，与该图实际的水色、以及它自带小地图上"水面比陆地
+    /// 蓝一倍多、红几乎不变"的签名都对得上。见 [`Self::water_tint_rgba`]
     pub water_rgba: [u8; 4],
     /// 1.31+：0 = JASS，1 = Lua
     pub script_type: Option<i32>,
@@ -160,6 +171,24 @@ pub struct MapInfo {
 }
 
 impl MapInfo {
+    /// 这张图是否启用了水体染色（`flags` bit16）
+    pub fn water_tinting(&self) -> bool {
+        self.flags & w3i_flag::WATER_TINTING != 0
+    }
+
+    /// 水体染色色，已从 BGRA 换到 **RGBA** 并归一化到 0..=1。
+    ///
+    /// 只有 [`Self::water_tinting`] 为真时调用它才有意义——否则那是编辑器
+    /// 留下的惰性值（DotA 里是纯蓝的字节，但很多图的默认值并不代表作者意图）
+    pub fn water_tint_rgba(&self) -> [f32; 4] {
+        let [b, g, r, a] = self.water_rgba;
+        [
+            r as f32 / 255.0,
+            g as f32 / 255.0,
+            b as f32 / 255.0,
+            a as f32 / 255.0,
+        ]
+    }
     pub fn parse(data: &[u8]) -> Result<Self> {
         let mut r = Reader::new(data);
         let format_version = r.u32()?;

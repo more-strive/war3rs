@@ -521,3 +521,99 @@ fn dota_shoreline_waves_sit_on_the_water_edge() {
     let (again, _) = w3render::terrain3d::render(t, None, &base(Some(art)));
     assert_eq!(with.rgba, again.rgba, "同一时刻两次出图必须逐像素相同");
 }
+
+/// R5.4 水色（真语料）：`Water.slk` 的四色读全了，地图染色按 BGRA 乘进去
+///
+/// 钉四件事：① 四色确实来自表的十六列（浅水 alpha 10/255、深水 250/255，
+/// 中间 219 —— 若哪天退回"只读 `_A`"，前两条还会过、而第三条 RGB 断言会掉）；
+/// ② DotA 的 `flags` bit16 置位且染色是纯蓝（BGRA 读法）；③ 染色是**乘**，
+/// alpha 不动；④ 出图上染色版比不染色版更蓝（B−R 更大）。
+#[test]
+fn dota_water_color_comes_from_the_table_and_the_map_tint() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let game = Path::new(GAME);
+    let Ok(war3) = Archive::open(game.join("war3.mpq")) else {
+        eprintln!("跳过：无安装目录语料");
+        return;
+    };
+    let art = w3render::WaterArt::load(map.terrain.base_tileset, |p| war3.read_file(p).ok())
+        .expect("DotA 的 tileset 必须有水面行");
+
+    // ① 四色来自表的 Smin/Smax/Dmin/Dmax × RGBA 十六列
+    let c = art.colors();
+    let f = |v: f32| v * 255.0;
+    assert!(
+        (f(c[0][3]) - 10.0).abs() < 0.5,
+        "浅·近 alpha 应是 10，实际 {}",
+        f(c[0][3])
+    );
+    assert!(
+        (f(c[1][3]) - 219.0).abs() < 0.5,
+        "浅·远 alpha 应是 219，实际 {}",
+        f(c[1][3])
+    );
+    assert!(
+        (f(c[3][3]) - 250.0).abs() < 0.5,
+        "深·远 alpha 应是 250，实际 {}",
+        f(c[3][3])
+    );
+    // RGB 也得读出来——CSha 的四色 R=200/200/200/255、G=B=255
+    assert!((f(c[0][0]) - 200.0).abs() < 0.5, "Smin_R 应是 200");
+    assert!((f(c[3][0]) - 255.0).abs() < 0.5, "Dmax_R 应是 255");
+    assert!((f(c[0][1]) - 255.0).abs() < 0.5, "Smin_G 应是 255");
+    assert!((f(c[0][2]) - 255.0).abs() < 0.5, "Smin_B 应是 255");
+
+    // ② 染色开关与字节序
+    assert!(map.info.water_tinting(), "DotA 的 flags bit16 应为 1");
+    assert_eq!(
+        map.info.water_rgba,
+        [255, 0, 0, 255],
+        "w3i 里这 4 字节按 BGRA 存"
+    );
+    let tint = map.info.water_tint_rgba();
+    assert_eq!(tint, [0.0, 0.0, 1.0, 1.0], "BGRA [255,0,0] 是纯蓝");
+
+    // ③ 乘：RGB 变蓝，alpha 一动不动
+    let tinted = art.clone().with_tint(tint);
+    let tc = tinted.colors();
+    for i in 0..4 {
+        assert!(
+            tc[i][0].abs() < 1e-6 && tc[i][1].abs() < 1e-6,
+            "第 {i} 色 R/G 应被清零"
+        );
+        assert!((tc[i][2] - 1.0).abs() < 1e-6, "第 {i} 色 B 应保留");
+        assert!(
+            (tc[i][3] - c[i][3]).abs() < 1e-6,
+            "第 {i} 色的 alpha 不该被染色改动"
+        );
+    }
+
+    // ④ 出图：染色版更蓝
+    let opts = |water| w3render::terrain3d::Options {
+        width: 256,
+        height: 256,
+        time_ms: 1200.0,
+        water,
+        ..w3render::terrain3d::Options::default()
+    };
+    let t = &map.terrain;
+    let (plain, _) = w3render::terrain3d::render(t, None, &opts(Some(art.clone())));
+    let (blue, _) = w3render::terrain3d::render(t, None, &opts(Some(tinted.clone())));
+    assert_ne!(plain.rgba, blue.rgba, "染色没进画面");
+    let blueness = |img: &w3render::Raster| -> i64 {
+        img.rgba.chunks(4).map(|p| p[2] as i64 - p[0] as i64).sum()
+    };
+    assert!(
+        blueness(&blue) > blueness(&plain) + 100_000,
+        "染色后 B−R 只涨了 {}（{} → {}），不像纯蓝乘子",
+        blueness(&blue) - blueness(&plain),
+        blueness(&plain),
+        blueness(&blue)
+    );
+    // 同刻两次逐像素相同（水色不能引入非确定性）
+    let (again, _) = w3render::terrain3d::render(t, None, &opts(Some(tinted)));
+    assert_eq!(blue.rgba, again.rgba, "同一时刻两次出图必须逐像素相同");
+}

@@ -285,14 +285,17 @@ pub fn render_scene(
 
             if let Some(mut q) = water_quad(terrain, col, row, deepest) {
                 match (water_art, water_frame.as_ref()) {
-                    // 真贴图：深度折进角 alpha，整批一张贴图
+                    // 真贴图：深度 → 四色（RGB 乘贴图、A 给不透明度），整批一张贴图
                     (Some(a), Some(tex)) => {
+                        let mut cols = [[1.0f32; 3]; 4];
                         for (i, d) in q.depth.iter().enumerate() {
-                            q.corners[i].a = a.alpha_at(*d);
+                            let c = a.color_at(*d);
+                            q.corners[i].a = c[3];
+                            cols[i] = [c[0], c[1], c[2]];
                         }
                         water_tex
                             .get_or_insert_with(|| Batch::new(tex.clone()))
-                            .quad(q.corners);
+                            .quad_tinted(q.corners, cols);
                     }
                     // 回退：按深度分档的程序配色（R4 的老路）
                     _ => {
@@ -406,6 +409,8 @@ struct Batch {
     tex: ModelTexture,
     verts: Vec<Gv>,
     faces: Vec<[u32; 3]>,
+    /// 每个面的 RGB 乘子，与 `faces` 一一对应（`quad` 给白，水面给四色）
+    tints: Vec<[f32; 3]>,
 }
 
 /// 一个待投影的顶点
@@ -424,22 +429,46 @@ impl Batch {
             tex,
             verts: Vec::new(),
             faces: Vec::new(),
+            tints: Vec::new(),
         }
     }
 
     /// 四个角按 `[西南, 东南, 西北, 东北]` 入队；对角切分按批内序号交替，
-    /// 免得整张图铺满同向斜纹（引擎也是交错切的）
+    /// 免得整张图铺满同向斜纹（引擎也是交错切的）。
+    ///
+    /// 不带染色（地面/过渡层/程序配色水面）：每个面白光满乘。
     fn quad(&mut self, q: [Gv; 4]) {
+        self.quad_tinted(q, [[1.0; 3]; 4]);
+    }
+
+    /// 同上，但四个角各带一个 RGB 乘子（R5.4 水面四色）。
+    ///
+    /// 每个面取它**三个角**的均值——原版是逐角插值到像素，这里退化成分片常数。
+    /// 一格 128 世界单位、相邻角的水深差远小于 10/64/72 这几档阈值，
+    /// 面内变化本来就很小，所以省掉逐顶点色的代价换共享光栅器不动。
+    fn quad_tinted(&mut self, q: [Gv; 4], cols: [[f32; 3]; 4]) {
         let b = self.verts.len() as u32;
         self.verts.extend_from_slice(&q);
         let (sw, se, nw, ne) = (b, b + 1, b + 2, b + 3);
-        if (self.faces.len() / 2).is_multiple_of(2) {
-            self.faces.push([sw, se, nw]);
-            self.faces.push([nw, se, ne]);
+        let mean = |ids: [u32; 3]| {
+            let mut c = [0.0f32; 3];
+            for id in ids {
+                let v = cols[(id - b) as usize];
+                c[0] += v[0] / 3.0;
+                c[1] += v[1] / 3.0;
+                c[2] += v[2] / 3.0;
+            }
+            c
+        };
+        let (f1, f2) = if (self.faces.len() / 2).is_multiple_of(2) {
+            ([sw, se, nw], [nw, se, ne])
         } else {
-            self.faces.push([sw, se, ne]);
-            self.faces.push([sw, ne, nw]);
-        }
+            ([sw, se, ne], [sw, ne, nw])
+        };
+        self.tints.push(mean(f1));
+        self.tints.push(mean(f2));
+        self.faces.push(f1);
+        self.faces.push(f2);
     }
 
     fn draw(&self, target: &mut Target, view: &View, frame: Screen, blend: Blend, alpha: f32) {
@@ -459,11 +488,12 @@ impl Batch {
                 }
             })
             .collect();
-        for f in &self.faces {
+        for (i, f) in self.faces.iter().enumerate() {
             let (a, b, c) = (f[0] as usize, f[1] as usize, f[2] as usize);
             if a >= screen.len() || b >= screen.len() || c >= screen.len() {
                 continue;
             }
+            let tint = self.tints.get(i).copied().unwrap_or([1.0; 3]);
             // 地面/水面都双面画：正交斜视下背面剔除只会制造空洞，
             // 而地形本来就是"从上面看"的封闭面
             target.triangle(
@@ -471,7 +501,7 @@ impl Batch {
                 &self.tex,
                 blend,
                 alpha,
-                [1.0, 1.0, 1.0],
+                tint,
                 true,
             );
         }

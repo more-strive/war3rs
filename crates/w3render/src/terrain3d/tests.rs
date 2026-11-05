@@ -131,10 +131,11 @@ fn water_follows_the_shoreline() {
     assert_eq!(q.corners[3].p[2], 0.0, "东北角是陆地，该用水底高度");
 }
 
-/// 水面 UV 与逐角深度（R4.6）：一整块 uv 铺满，角上深度各管各的
+/// 水面 UV 与逐角深度（R5.4）：一整块 uv 铺满，角上深度各管各的
 ///
 /// 水贴图按地块整块重复（128 世界单位一次），v=0 在北——与地表贴图同一约定。
-/// 深度进角 alpha 之后，"哪一格更不透明"完全由这四个数决定，错了水面会平掉。
+/// 深度是**世界单位**（不是全图归一化）：原版的水色阈值 10/64/72 是绝对量，
+/// 归一化会让同一片浅滩在不同地图上深浅不一。
 #[test]
 fn water_quad_tiles_the_texture_and_carries_per_corner_depth() {
     let mut t = flat(2, 2);
@@ -151,9 +152,9 @@ fn water_quad_tiles_the_texture_and_carries_per_corner_depth() {
     assert_eq!(q.corners[1].uv, [1.0, 1.0]);
     assert_eq!(q.corners[2].uv, [0.0, 0.0]);
     assert_eq!(q.corners[3].uv, [1.0, 0.0]);
-    // 深度：三个满深 1.0，浅角 0.5
-    assert!((q.depth[0] - 1.0).abs() < 1e-5, "{:?}", q.depth);
-    assert!((q.depth[3] - 0.5).abs() < 1e-5, "{:?}", q.depth);
+    // 深度：三个满深 50 世界单位，浅角 25
+    assert!((q.depth[0] - 50.0).abs() < 1e-4, "{:?}", q.depth);
+    assert!((q.depth[3] - 25.0).abs() < 1e-4, "{:?}", q.depth);
 }
 
 /// 荒芜地块单独成批：四角多数决，3 个荒芜角才算

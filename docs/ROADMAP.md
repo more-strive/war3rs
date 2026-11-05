@@ -404,7 +404,9 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
   R5.3 起岸线有白浪（`Water.slk` 的 `shoreDir` 三模型按水陆边界自动摆开，
   DotA 747 段：直线 503 / 内角 130 / 外角 114；顺带把 `PARTICLE_BASE_SIZE`
   16→1——268 个模型的量纲检验，粒子原来大了 16 倍）。
-  **地图「水色」未接**，所以费伍德图的水显示为绿（原版靠水色压成深蓝，见 ART3D §R4.6）。
+  R5.4 起水色按 `Water.slk` 的**四色 × 贴图 × 地图染色**合成（RGB 是贴图乘子、
+  A 是不透明度，阈值 10/64/72 世界单位）；`.w3i` 的 `waterRgba` 是 **BGRA** 且受
+  `flags` bit16 开关控制（40 张官方战役图佐证，见 ART3D §R5.4）。
   §5 三处契约全落（`EntityState` 动作码/朝向 21 B、`w3objdata` 的 `umdl`、
   实体 rawcode——第一百三十一刀：`ServerMsg::EntityTypes` 首见/关键帧前
   下行一次、增量帧零字节，`ClientView.rawcode(id)` 即渲染端选型键）。

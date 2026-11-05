@@ -137,10 +137,11 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R3.2** | 单位进 3D 战场：动作码→序列回退链、朝向桶→yaw、tick→序列内时刻（纯函数，无 GPU）+ 单位模型库按 `(kind, team)` + `w3cli render --3d` 出真 3D 帧 | `w3render/src/scene/model.rs`(新)、`w3render/src/scene/model/tests.rs`(新)、`w3render/src/scene.rs`、`w3render/tests/model_corpus.rs`、`w3cli/src/render3d.rs`(新)、`w3cli/src/{cli,main,render}.rs` | ✅ **已落（2026-11-05）**：`w3cli render --3d` 出竞技场 3D 帧（草地/岩地真贴图 + 圆影 + 真模型单位）；真语料 **397** 个上战场模型：Stand **98.7%** / Walk **99.0%** / Attack **98.7%**、Cast 靠退到 Stand **98.7%**；解不出 Stand 的 5 个按白名单锁死（出生/爆炸特效、蝗虫群）。**逐英雄差异化仍缺 rawcode**——见下方 R3.2 实测与 §5 待决 |
 | **R4** | 地形 3D：w3e 高度场 → 三角面 + 真地表贴图（变体块 UV）+ 独立水面层 | `w3render/src/terrain3d.rs`、`w3render/src/terrain_art.rs`(+2)、`w3cli/src/terrain3d.rs`、`w3render/src/model.rs`(`View` 提 crate 内可见) | ✅ **已落（2026-11-04）**：`w3cli map render3d` 出斜视 PNG；DotA 128×128 全部 **16 384** 地块铺上真贴图、**32 768** 个地面三角形；水系占比与俯视烘焙差 **1.8 个百分点**（正俯视逐格同框对比）；端到端四象限断言锁死 UV 方向。**悬崖不做**：DotA 实测全图高差 17.4、相邻 tilepoint 最大落差 9，一处陡壁都没有——见下方 R4 实测 |
 | **R4.1** | 装饰物进场：`war3map.doo` → rawcode → SLK `file` 列 → 变体 `.mdx` → 世界摆放（位置/朝向/缩放）+ 与地形共用 z-buffer | `w3render/src/model/place.rs`、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/props.rs`、`w3cli/src/art.rs`(`decode_model_textures`) | ✅ **已落（2026-11-04）**：DotA **5198** 条装饰物画上 **5192** 个、模型 **111** 种、缺模型 **0** 种、装饰物三角形 **275 555**；文件名两档候选 **4932/4932** 全中。真语料断言：5198 条全解 + 落地平均偏差 **<2.0** 世界单位。`--no-doodads` 可对照，R4 的 3 条断言零改动全绿 |
-| **R4.6** | 水面真贴图：`Water.slk` 的序列帧（45 帧）+ 深度→透明度两段线性（**地图水色未接**，见实测第 5 条）。**帧源 R5.2 勘误**：改为读 `texFile` 列 | `w3render/src/water_art.rs`(新)、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/{terrain3d,cli,main}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 的 `C` → `CSha` 行、45 帧全解（`C_Water00..44.blp`，**3750 ms** 一循环）；水面从「按深度 8 档纯色」换成**真帧 + 逐角 alpha**；真语料 7 条断言（帧数/换帧/确定性/染色），`--no-water-tex` 可回到旧配色对照 |
+| **R4.6** | 水面真贴图：`Water.slk` 的序列帧（45 帧）+ 深度→透明度两段线性（~~**地图水色未接**~~ → **R5.4 已落**）。**帧源 R5.2 勘误**：改为读 `texFile` 列 | `w3render/src/water_art.rs`(新)、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/{terrain3d,cli,main}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 的 `C` → `CSha` 行、45 帧全解（`C_Water00..44.blp`，**3750 ms** 一循环）；水面从「按深度 8 档纯色」换成**真帧 + 逐角 alpha**；真语料 7 条断言（帧数/换帧/确定性/染色），`--no-water-tex` 可回到旧配色对照 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon,event}.rs`、`w3render/src/model/fx.rs` | ✅ **已落（2026-11-04）**：全量 **3286/3286** 解析零失败（PRE2 1145 模型/3790 发射器、RIBB 153/381、EVTS 973/4183）；`mdx render` 粒子/飘带上画（`--no-fx` 对照）；「何时播」由帧时刻/事件表外给——fx 只答「时刻 t 长什么样」，服务器事件链归 R3 的 §5 契约 |
 | **R5.2** | 特效接进 3D 摆放：`fx::sample` 吃摆放矩阵（头/尾/飘带三处入队点统一），`place::draw` 画粒子并对零网格模型用粒子包围盒取景 | `w3render/src/model/{fx.rs,place.rs}`、`w3render/src/model/place/tests.rs`(新)、`w3render/src/terrain3d.rs`、`w3render/src/water_art.rs`（顺带 R4.6 帧源勘误） | ✅ **已落（2026-11-05）**：岸浪 `Shoreline0.mdx`（**零 geoset / 零材质**，纯 PRE2）作为抓手——粒子画得出、跟着摆放挪（质心右移 ~160 px）、`time: None` 零粒子、同帧两次逐位相同、自适应取景不判空图（6 条单测）；真语料锁「DotA 第 0 帧 == 通用 `Water00.blp` 解码」。装饰物/单位无需新开关，逐帧 `time` 一到就自播 |
 | **R5.3** | 岸浪：`Water.slk` 的 `shoreDir` 三模型按水陆边界自动摆放（直线/内角/外角），序列折时，顺带校准 `PARTICLE_BASE_SIZE` 16→1 | `w3render/src/shore.rs`(新)、`w3render/src/shore/tests.rs`(新)、`w3render/src/{lib.rs,terrain3d.rs,model/fx.rs}`、`w3render/tests/terrain3d_corpus.rs`、`w3cli/src/terrain3d.rs` | ✅ **已落（2026-11-05）**：DotA **747 段**（直线 503 / 内角 130 / 外角 114），三模型全在、`uncovered == 0`、全部贴水；7 条合成地形单测 + 真语料锁（零网格、粒子画得出、开浪画面变、同刻逐像素相同、序列折时落在 3633..5933）。**顺带纠真错**：`PARTICLE_BASE_SIZE` 16 → 1（268 模型量纲检验，中位比 0.10） |
+| **R5.4** | 水色：`Water.slk` 的 `Smin/Smax/Dmin/Dmax` **四色 × RGBA**（此前只读 `_A`）+ 绝对水深阈值 10/64/72 + `.w3i` 水色染色（`flags` bit16，**BGRA**）| `w3render/src/water_art.rs`、`w3render/src/terrain3d.rs`、`w3render/src/terrain3d/geom.rs`、`w3formats/src/w3i.rs`、`w3cli/src/terrain3d.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：四色按绝对水深两段插值，RGB 作贴图乘子、A 作不透明度（与 HiveWE `water.vert/frag` 逐字对齐）；深度从"全图归一化"改成**世界单位**。染色判据 `flags & 0x10000`，字节序 **BGRA**——40 张官方战役图佐证（3 张开染色，RGBA 读法是橙/红、BGRA 是蓝）+ 该 tileset 的 `mmBlue=192` 小地图水色印证。`terrain3d_corpus` 新增真语料锁（四色十六列、开关、乘而非替换、染色后 B−R 上涨） |
 | **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
 
 **R0–R2 完全不依赖主线**，今天就能开工；R3 起需要 §5 的契约落定。
@@ -292,6 +293,49 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    装饰物整批画在两者之后，靠深度测试与地形对齐。省掉 5 千个模型的两两排序；
    代价是**树与树之间的半透明叶子不排序**（谁先谁后看 `doo` 里的顺序），在叶子
    这种碎块上肉眼看不出来，等做阴影/雾时再一起处理。
+
+**R5.4 实测结论（2026-11-05）**——水色是"表里的四色 × 贴图 × 地图染色"，三段都查到了出处：
+
+1. **`Water.slk` 的十六个颜色分量一直是水色，不是装饰**。R4.6 只敢取
+   `Smin_A/Smax_A/Dmin_A/Dmax_A` 四个 alpha，理由写的是"RGB 语义没实证"。
+   R5.4 拿到实证：HiveWE 的 `water.vert` 把 `Color` 按绝对水深两段插值
+   （浅水 `Smin→Smax`、深水 `Dmin→Dmax`），`water.frag` 再
+   `outColor = texture(...) * Color`。也就是说 **RGB 是贴图的乘子、A 是不透明度，
+   同一条插值管两件事**。R4.6 丢掉的正是乘子，所以水一直是"贴图原色"（淡紫蓝）。
+2. **阈值是绝对水深，不是全图归一化**。`min_depth = 10/128`、
+   `deeplevel = 64/128`、`maxdepth = 72/128`（HiveWE 常量，单位是悬崖层，
+   1 层 = 128 世界单位）→ 换成世界单位就是 **10 / 64 / 72**。
+   R4.6 把深度按 `deepest_water()` 归一化到 0..1 再切两段，等于"最深处才算深水"，
+   同一片浅滩在不同图上深浅不一。现在 `water_quad` 直接给世界单位的深度。
+3. **`.w3i` 的水色是乘子，且受 `flags` bit16 开关控制**。HiveWE：
+   `if (map_info.water_tinting) { shallow_color_min *= water_tint; … }`，
+   而 `water_tinting = flags & 0x10000`。R4.6 把 `water_rgba` 打成一行
+   "RGBA(255,0,0,255)" 就放过了，看不出该不该用。
+4. **那 4 个字节是 BGRA，不是 RGBA**。三条独立证据：
+   - 40 张官方战役图里 4 张开了染色，字节分别 `[255,128,0]`、`[255,75,50]`、
+     `[50,255,100]`、`[255,0,255]`。按 RGBA 读得到橙 / 红橙 / 绿 / 品红，
+     **没有任何一张是水的颜色**；按 BGRA 读，前两张是 `#0080FF` / `#324BFF`
+     ——深蓝，正是洛丹伦与灰谷的水。
+   - DotA 同样置了 bit16，字节 `[255,0,0,255]`：RGBA 是纯红，BGRA 是纯蓝，
+     而 DotA 的河是蓝的。
+   - 该 tileset（`CSha`）自己的小地图水色 `mmRed/mmGreen/mmBlue/mmAlpha` =
+     **(0, 0, 192, 64)**，即"纯蓝 25% 叠在陆地上"。用它反算 DotA 小地图的
+     水/陆签名（实测 23,41,58 对陆 20,47,26）：R 20×0.75≈15、G 47×0.75≈35、
+     B 26×0.75+192×0.25≈67 —— 量级对得上。**纯蓝被独立印证**。
+   - 另外 36 张没开染色的图，那 4 字节恒为 `[255,255,255,255]`（乘性恒等），
+     所以"置位才乘"不会误伤它们。
+5. **`lighting` 列决定水面吃不吃光**：`CSha=0`（不吃光，全亮）、`ASha=1`。
+   我们水面一直 `shade = 1.0`，对 DotA 恰好是对的；`ASha` 那类图需要接光照，
+   但本项目 `lambert` 对水平面的取值是 0.96（几乎不暗），**差值 <5%，
+   暂不消费，记余量**（要接就等光照模型整体重做那一刀）。
+6. **`height` 列（`-0.6`…`-0.75`）仍然不消费**：水面高度取 w3e 的
+   `water_z_world()`（真数据）。这一列是编辑器侧的相对高度，接进来会和已有
+   水位打架，仍等第二张有坡度的图对照。
+
+**顺带发现（不在本线，记档）**：安装目录自带 **88 张 RoC 格式（w3i v18）官方地图**
+（`war3.mpq`），我们的 `w3i` 解析器一张都读不了——尾部差 4 字节
+（`数据不足：还需要 4 字节（剩余 0）`）。TFT 的 40 张战役图全部正常。
+RoC 分支大概率漏了或多了 4 字节字段，值得单独一刀（`w3formats` 面，未认领）。
 
 **R5.3 实测结论（2026-11-05）**——岸浪落地，顺带纠正了粒子的**量纲**：
 
@@ -500,13 +544,21 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    怀疑"渲染错了"之前，先确认那层用的是不是可替换贴图 ID 1。
 
 **剩下的缺口（如实记，别当已完成）**：~~地形贴图的过渡仍是硬切~~（**R4.3
-已落**，见下）；没有~~雾~~（**R4.5 已落**，见下）、没有全局光、没有**方向投影阴影**
-（单位/装饰物圆影已由 R4.4 的贴花层覆盖——那是 war3 本来的做法，
-方向投影原版也不做）；装饰物不做**模型级**逐帧动画（`prop.time` 已接通，但整图
-5 千个模型算骨骼是下一刀的事，现在统一取绑定姿势）；**水面**没做岸浪（`Shoreline*`
-那批模型原版是地编自动放/手放的装饰物，`war3map.doo` 里有就跟着 R4.1 画，没有就
-没有）；单位**只能按 `(kind, team)`
-挂模型**——十个英雄会长得一样，逐英雄差异化要等实体 rawcode 进协议（§5 第 4 行）。
+已落**）；~~雾~~（**R4.5 已落**）；~~水面没做岸浪~~（**R5.3 已落**）；
+~~水色是"贴图原色"~~（**R5.4 已落**：四色 × 贴图 × 地图染色）。
+仍然缺的：
+
+- **没有全局光**（方向光只有 `lambert` 那一条自定的 0.55+0.45 曲线，不是
+  war3 的光照模型；`Water.slk` 的 `lighting` 列因此暂不消费）。
+- **没有方向投影阴影**——单位/装饰物的圆影已由 R4.4 的贴花层覆盖，那是
+  war3 本来的做法，方向投影原版也不做。
+- **装饰物不做骨骼蒙皮**：`prop.time` 已接通（R4.2 风摆逐帧采样），
+  但整图 5 千个模型只做节点变换，顶点不按骨骼权重混合——原版树木本来
+  也基本是刚体节点，真正的差距在会变形的装饰物（旗帜、锁链）。
+- 单位**只能按 `(kind, team)` 挂模型**——十个英雄会长得一样，逐英雄差异化
+  要等实体 rawcode 那刀落库（§5 第 4 行；协议侧已落，Bank 侧的消费在途）。
+- **水面 `lighting=1` 的 tileset 没接光照**（`CSha=0` 不吃光，DotA 不受影响）。
+- **`Water.slk` 的 `height` 列不消费**（水位取 w3e 真值）。
 
 ## 5. 四处共享缝（改动必须两边一起提）
 

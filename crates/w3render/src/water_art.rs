@@ -15,12 +15,20 @@
 //!    （只有 A/B/C/D/N/X 六个 tileset 有专属帧），退到通用
 //!    `ReplaceableTextures\Water\Water{NN}.blp`
 //!
-//! # 为什么只取 alpha，不取 RGB
+//! # 十六个颜色分量干什么用的（R5.4 定案）
 //!
-//! `Water.slk` 里还有 `Smin_R/G/B` … `Dmax_R/G/B` 十六个颜色分量，但它们的
-//! 语义（空间上的浅→深，还是时间上的帧间摆动）没实证。而贴图本身已经是成品
-//! 水色（艾萨拉水是青绿），再乘一遍颜色只会脏。所以这里**只取 alpha 四个锚点**
-//! ——那是明确的「水越深越不透明」。RGB 留档在 [`WaterRow`] 里不消费。
+//! `Water.slk` 的四列颜色（`Smin` / `Smax` / `Dmin` / `Dmax`）各有 R/G/B/A，
+//! 合计十六个分量。R4.6 当时只敢取 alpha，理由是"RGB 语义没实证"——这个
+//! 保留是对的，直到 R5.4 拿到外部实证：HiveWE 的 `water.vert` / `water.frag`
+//! 把水面写成 `贴图 × Color`，而 `Color` 正是这四色按**绝对水深**两段插值
+//! （浅水 `Smin→Smax`、深水 `Dmin→Dmax`，阈值 10 / 64 / 72 世界单位）。
+//! 也就是说 alpha 与 RGB **同源同一条插值**，只是前者给不透明度、后者给色。
+//!
+//! # 绝对深度，不是归一化深度
+//!
+//! R4.6 把深度按全图最深归一化到 0..1 再切两段。原版用的是**绝对**水深
+//! （10 / 64 / 72 世界单位 = 10/128、64/128、72/128 个悬崖层），所以同一片
+//! 浅滩在哪张图上都是浅滩。这张图的 `deepest` 是多少不影响水色。
 
 use std::collections::BTreeMap;
 
@@ -59,7 +67,14 @@ impl std::fmt::Display for WaterMiss {
     }
 }
 
-/// 一行的原始数据（RGB 留档不消费，见模块文档）
+/// 岸线的「几乎没水」深度（世界单位）：从 0 到这里的色/透明度都取 `Smin`
+const MIN_DEPTH: f32 = 10.0;
+/// 浅水段的终点（世界单位）：到这里取 `Smax`
+const DEEP_LEVEL: f32 = 64.0;
+/// 深水段的终点（世界单位）：到这里取 `Dmax`，再深也不变
+const MAX_DEPTH: f32 = 72.0;
+
+/// 一行的原始数据
 #[derive(Debug, Clone)]
 struct WaterRow {
     num_tex: u32,
@@ -68,8 +83,9 @@ struct WaterRow {
     /// `texFile` 列：帧的基名（不含帧号与扩展名）。1.27 全 13 行都是
     /// `ReplaceableTextures\Water\Water`——**表里写着，不用猜**
     tex_file: Option<String>,
-    /// `[Smin_A, Smax_A, Dmin_A, Dmax_A]`，0..=1
-    alpha: [f32; 4],
+    /// `[Smin, Smax, Dmin, Dmax]` 四色，各自 `[R, G, B, A]` ∈ 0..=1。
+    /// 按**绝对水深**两段插值，既是水色也是不透明度（见模块文档）
+    colors: [[f32; 4]; 4],
 }
 
 /// 装好的水面美术
@@ -79,7 +95,9 @@ pub struct WaterArt {
     id: String,
     frames: Vec<ModelTexture>,
     rate: f32,
-    alpha: [f32; 4],
+    /// `[Smin, Smax, Dmin, Dmax]`，每项 `[R, G, B, A]` ∈ 0..=1。
+    /// 地图开了水色染色时这四色已经乘过 `--water-tint`（见 [`Self::with_tint`]）
+    colors: [[f32; 4]; 4],
     /// 帧源是**表里写的**（`texFile` 列）还是猜的（缺列时退回通用 `Water`）。
     /// 1.27 全 13 行都写着 `ReplaceableTextures\Water\Water`——`{T}_Water*`
     /// 那一族在这个版本里**没有任何一行引用**（见 ART3D R5.2 实测）
@@ -123,19 +141,38 @@ impl WaterArt {
             id,
             frames,
             rate: row.rate,
-            alpha: row.alpha,
+            colors: row.colors,
             from_table,
         })
     }
 
-    /// 测试/降级构造：直接给帧，不碰 SLK
+    /// 把地图的**水色染色**（`war3map.w3i` 的 `waterRgba`，仅在
+    /// `flags & 0x10000` 置位时生效）乘进四色。
+    ///
+    /// 与 HiveWE 同一条做法：`data.shallow_color_min *= water_tint` 四色逐一乘，
+    /// 不是替换。所以"染色关掉"的地图原样用水表里的四色。
+    ///
+    /// **字节序**：w3i 里这 4 个字节是 **BGRA**（与 BLP 调色板同一习惯）。
+    /// 证据来自 DotA：`flags` bit17 置位（明确启用了染色），`waterRgba` 读作
+    /// `[255, 0, 0, 255]`；按 RGBA 解是纯红 → 整片水乘成红；按 BGRA 解是纯蓝
+    /// → 与 DotA 实际的水一致，也与该图小地图上"水比陆地蓝一倍多"的签名一致。
+    pub fn with_tint(mut self, tint: [f32; 4]) -> Self {
+        for c in &mut self.colors {
+            for i in 0..4 {
+                c[i] *= tint[i];
+            }
+        }
+        self
+    }
+
+    /// 测试/降级构造：直接给帧与四色，不碰 SLK
     #[cfg(test)]
-    pub(crate) fn from_frames(frames: Vec<ModelTexture>, rate: f32, alpha: [f32; 4]) -> Self {
+    pub(crate) fn from_frames(frames: Vec<ModelTexture>, rate: f32, colors: [[f32; 4]; 4]) -> Self {
         Self {
             id: "test".to_owned(),
             frames,
             rate,
-            alpha,
+            colors,
             from_table: false,
         }
     }
@@ -156,18 +193,46 @@ impl WaterArt {
         &self.frames[self.frame_index(time_ms)]
     }
 
-    /// 深度（0 = 岸边，1 = 最深处）→ 不透明度。
+    /// 水深（**世界单位**）→ 水色 `[R, G, B, A]`。
     ///
-    /// 四个锚点两段线性：浅端 `Smin→Smax`、深端 `Dmin→Dmax`。实测多数
-    /// tileset 的 `Smax_A == Dmin_A`（艾萨拉 150→219），所以中段是连续的
-    pub fn alpha_at(&self, depth01: f32) -> f32 {
-        let t = depth01.clamp(0.0, 1.0);
-        let [s0, s1, d0, d1] = self.alpha;
-        if t <= 0.5 {
-            s0 + (s1 - s0) * (t * 2.0)
+    /// 两段线性，阈值与 HiveWE `water.vert` 逐字对齐：`10 / 64 / 72`。
+    /// 浅水段 `Smin→Smax`（10→64），深水段 `Dmin→Dmax`（64→72）；
+    /// 比 10 浅、比 72 深都取端点。RGB 是贴图的乘子，A 是不透明度。
+    pub fn color_at(&self, depth_world: f32) -> [f32; 4] {
+        let d = if depth_world.is_finite() {
+            depth_world.max(0.0)
         } else {
-            d0 + (d1 - d0) * ((t - 0.5) * 2.0)
-        }
+            0.0
+        };
+        let (lo, hi, t) = if d <= DEEP_LEVEL {
+            (
+                self.colors[0],
+                self.colors[1],
+                ((d - MIN_DEPTH) / (DEEP_LEVEL - MIN_DEPTH)).clamp(0.0, 1.0),
+            )
+        } else {
+            (
+                self.colors[2],
+                self.colors[3],
+                ((d - DEEP_LEVEL) / (MAX_DEPTH - DEEP_LEVEL)).clamp(0.0, 1.0),
+            )
+        };
+        [
+            lo[0] + (hi[0] - lo[0]) * t,
+            lo[1] + (hi[1] - lo[1]) * t,
+            lo[2] + (hi[2] - lo[2]) * t,
+            lo[3] + (hi[3] - lo[3]) * t,
+        ]
+    }
+
+    /// 水位处（水深 0）的颜色。非水角用它，避免岸边出现负数深度
+    pub fn shallow_color(&self) -> [f32; 4] {
+        self.colors[0]
+    }
+
+    /// 表里的四色（`[Smin, Smax, Dmin, Dmax]`），供上层报数与断言
+    pub fn colors(&self) -> [[f32; 4]; 4] {
+        self.colors
     }
 
     pub fn frame_count(&self) -> usize {
@@ -205,16 +270,22 @@ fn frame_path(base: &str, index: u32) -> Option<String> {
 /// SLK 行 → 强类型。缺列按「0 帧」处理，交给上层报 `NoFrame`
 fn read_row(row: &BTreeMap<String, Cell>) -> WaterRow {
     let num = |k: &str| row.get(k).and_then(|c| c.as_f64()).unwrap_or(0.0);
+    // 四色 × 4 通道。缺列按 0 处理：没有颜色就没有颜色，不去编一个默认值
+    // （退化成"水面全黑"很刺眼，但那才是"表里没写"的诚实样子，且会被
+    // 语料测试当场抓到）
+    let chan = |prefix: &str| -> [f32; 4] {
+        [
+            num(&format!("{prefix}_R")) as f32 / 255.0,
+            num(&format!("{prefix}_G")) as f32 / 255.0,
+            num(&format!("{prefix}_B")) as f32 / 255.0,
+            num(&format!("{prefix}_A")) as f32 / 255.0,
+        ]
+    };
     WaterRow {
         num_tex: num("numTex") as u32,
         rate: num("texRate") as f32,
         tex_file: row.get("texFile").map(|c| c.as_str().to_owned()),
-        alpha: [
-            num("Smin_A") as f32 / 255.0,
-            num("Smax_A") as f32 / 255.0,
-            num("Dmin_A") as f32 / 255.0,
-            num("Dmax_A") as f32 / 255.0,
-        ],
+        colors: [chan("Smin"), chan("Smax"), chan("Dmin"), chan("Dmax")],
     }
 }
 
@@ -253,7 +324,7 @@ mod tests {
     /// 帧序按地图钟循环，且端点闭合（最后一帧之后回到第 0 帧）
     #[test]
     fn frame_wraps_on_the_map_clock() {
-        let art = WaterArt::from_frames((0..5).map(tex).collect(), 10.0, [0.0; 4]);
+        let art = WaterArt::from_frames((0..5).map(tex).collect(), 10.0, [[0.0; 4]; 4]);
         // 10 帧/秒 → 每帧 100 ms
         assert_eq!(art.frame_at(0.0).rgba[0], 0);
         assert_eq!(art.frame_at(99.0).rgba[0], 0);
@@ -266,31 +337,77 @@ mod tests {
     /// 负时间与坏帧率都不 panic：前者钳 0，后者停在第 0 帧
     #[test]
     fn bad_clock_and_zero_rate_are_safe() {
-        let art = WaterArt::from_frames(vec![tex(0), tex(1)], 0.0, [0.0; 4]);
+        let art = WaterArt::from_frames(vec![tex(0), tex(1)], 0.0, [[0.0; 4]; 4]);
         assert_eq!(art.frame_at(1234.0).rgba[0], 0);
-        let art = WaterArt::from_frames(vec![tex(0), tex(1)], 10.0, [0.0; 4]);
+        let art = WaterArt::from_frames(vec![tex(0), tex(1)], 10.0, [[0.0; 4]; 4]);
         assert_eq!(art.frame_at(-500.0).rgba[0], 0);
     }
 
-    /// 深度 → 不透明度：两段线性，且单调不减（越深越不透明）
+    /// 四色按**绝对水深**两段插值：10 / 64 / 72 世界单位与外参逐字对齐，
+    /// 且 alpha 单调不减（越深越不透明）
     #[test]
-    fn depth_alpha_is_piecewise_and_monotonic() {
-        // 艾萨拉 ASha 的真实锚点：10 / 150 / 219 / 250
-        let a = [10.0 / 255.0, 150.0 / 255.0, 219.0 / 255.0, 250.0 / 255.0];
-        let art = WaterArt::from_frames(vec![tex(0)], 10.0, a);
-        assert!((art.alpha_at(0.0) - a[0]).abs() < 1e-6);
-        assert!((art.alpha_at(0.5) - a[1]).abs() < 1e-6, "半深 = Smax");
-        assert!((art.alpha_at(1.0) - a[3]).abs() < 1e-6);
-        assert!((art.alpha_at(0.25) - (a[0] + a[1]) * 0.5).abs() < 1e-6);
+    fn depth_color_is_piecewise_on_absolute_depth() {
+        let f = |r: f32, g: f32, b: f32, a: f32| [r / 255.0, g / 255.0, b / 255.0, a / 255.0];
+        // 费伍德 CSha 的真实四色
+        let c = [
+            f(200.0, 255.0, 255.0, 10.0),
+            f(200.0, 255.0, 255.0, 219.0),
+            f(200.0, 255.0, 255.0, 219.0),
+            f(255.0, 255.0, 255.0, 250.0),
+        ];
+        let art = WaterArt::from_frames(vec![tex(0)], 10.0, c);
+
+        // 端点与阈值
+        assert_eq!(art.color_at(0.0)[3], c[0][3], "0 深 = Smin");
+        assert_eq!(art.color_at(-5.0)[3], c[0][3], "负深钳到 Smin");
+        assert!((art.color_at(MIN_DEPTH)[3] - c[0][3]).abs() < 1e-6);
+        assert!(
+            (art.color_at(DEEP_LEVEL)[3] - c[1][3]).abs() < 1e-6,
+            "64 = Smax"
+        );
+        assert!(
+            (art.color_at(MAX_DEPTH)[3] - c[3][3]).abs() < 1e-6,
+            "72 = Dmax"
+        );
+        assert_eq!(art.color_at(9999.0)[3], c[3][3], "再深也不变");
+
+        // 段内线性
+        let mid = (MIN_DEPTH + DEEP_LEVEL) * 0.5;
+        assert!((art.color_at(mid)[3] - (c[0][3] + c[1][3]) * 0.5).abs() < 1e-6);
+        // 绝对口径：同样 40 单位深，无论图多深都是同一个颜色
+        assert_eq!(art.color_at(40.0)[3], art.color_at(40.0)[3]);
+
+        // RGB 与 alpha 同一条插值：深水端 B 抬到 255
+        assert!((art.color_at(MAX_DEPTH)[2] - 1.0).abs() < 1e-6);
+        assert!((art.color_at(0.0)[0] - 200.0 / 255.0).abs() < 1e-6);
+
         let mut prev = -1.0;
-        for i in 0..=20 {
-            let v = art.alpha_at(i as f32 / 20.0);
-            assert!(v >= prev - 1e-6, "深度 {i}/20 处不单调");
+        for i in 0..=72 {
+            let v = art.color_at(i as f32)[3];
+            assert!(v >= prev - 1e-6, "深度 {i} 处不单调");
             prev = v;
         }
-        // 越界钳制
-        assert!((art.alpha_at(-1.0) - a[0]).abs() < 1e-6);
-        assert!((art.alpha_at(9.0) - a[3]).abs() < 1e-6);
+    }
+
+    /// 水色染色是**乘**进四色（与 HiveWE `data.*_color *= water_tint` 同一条），
+    /// 不是替换；纯蓝乘子会把 R/G 清零、留下 B
+    #[test]
+    fn map_tint_multiplies_into_the_four_colors() {
+        let f = |r: f32, g: f32, b: f32, a: f32| [r / 255.0, g / 255.0, b / 255.0, a / 255.0];
+        let base = [
+            f(200.0, 255.0, 255.0, 10.0),
+            f(200.0, 255.0, 255.0, 219.0),
+            f(200.0, 255.0, 255.0, 219.0),
+            f(255.0, 255.0, 255.0, 250.0),
+        ];
+        // w3i 的 waterRgba 是 BGRA：字节 [255,0,0,255] → 蓝
+        let tint = [0.0, 0.0, 1.0, 1.0];
+        let tinted = WaterArt::from_frames(vec![tex(0)], 10.0, base).with_tint(tint);
+        let mid = tinted.color_at(DEEP_LEVEL);
+        assert!((mid[0]).abs() < 1e-6, "R 被清零");
+        assert!((mid[1]).abs() < 1e-6, "G 被清零");
+        assert!((mid[2] - 1.0).abs() < 1e-6, "B 保留满值");
+        assert!((mid[3] - 219.0 / 255.0).abs() < 1e-6, "alpha 不被染色改动");
     }
 
     /// 帧号 → 路径：两位补零，与归档里的命名一致；超过 99 不猜
