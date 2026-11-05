@@ -537,3 +537,60 @@ clippy 默认 0 ✓ / **clippy window 三 crate 0** ✓ / test --workspace 全�
 `--features window` 代码是盲区**，建议把 `clippy -p w3render -p w3game
 -p w3cli --features window --all-targets -D warnings` 纳入门禁常驻四相位
 （166 刀后已有先例意识，本波实证三代连续漏检）。
+
+## 选人输入链规格考古——酒馆卖单位定案（真人链第 2 条剩余项前置，零运行时）
+
+接真人链第 2 条「聊天、选人、学技能输入」清单：学技能 170 已落、聊天 173
+在途——本节定案**选人**的真机制与引擎缺口。纯只读脚本考古（war3map_lf.j
+= tower-stall 探针留存反编译文本）；零运行时改动。
+
+**机制定案：DotA 6.83d 选人 = 酒馆卖单位（`EVENT_PLAYER_UNIT_SELL`=269
+族），不走选择事件**。`TriggerRegisterPlayerSelectionEvent` /
+`GetSelectedUnit` / `IsUnitSelected` 真图零调用；全图仅 3 处
+`EVENT_PLAYER_UNIT_SELECTED` 是施法期间强制重选 dummy 的 UI 技巧
+（67032 注册 / 66986 / 96334），非选人面。证据链：
+
+- **注册拓扑**：包装器 UMI（4327 行）把 playerunitevent 对
+  `Player(0..15)` 全量注册（filter ULI）；`UMI(t,EVENT_PLAYER_UNIT_SELL)`
+  ×23 = 23 个卖单位 handler（选人确认/repick/计时窗多路复用，handler 内
+  `GetTriggerEventId()==EVENT_PLAYER_UNIT_SELL` 分流 ×85 总出现）。
+- **脚本库存面（脚本自管货架）**：`AddUnitToStock` ×16 /
+  `RemoveUnitFromStock` ×7 / `AddItemToStock` ×0——酒馆单位按数组挂
+  （`set D30[..]` ×30，CT0/CR0/CP0 系，8026 起），英雄货架 `ZS[0..59]`
+  （60 个十进制 rawcode，91383 起）；repick 流（7150 段）先整架清空再按
+  当前英雄重上货。与 157/162 刀「物品店零 Sellitems、脚本自管库存」结论
+  同族——**单位酒馆同样是脚本 AddUnitToStock 动态货架，目录非静态**。
+- **确认 handler 形**（34052 YJ2 段）：`GetSoldUnit()` →
+  `IsUnitType(HERO)` 门 → `GetUnitPointValue(GetSoldUnit())`（记账值）→
+  `RemoveUnit(GetSoldUnit())`——**引擎造的售出单位即买即删，脚本自己再建
+  真英雄**（DotA 惯用法：拦截引擎创建、自管初始化/移位/上技能）。引擎侧
+  因此只需薄路径：购买 → `CreateUnit(买主, rawcode)` → 269 点火
+  （`GetSoldUnit`/`GetSellingUnit` 上下文）→ 脚本接管其余。
+- **上下文 native 密度**：`GetSoldUnit` **×147**（头号缺口信号，高于多数
+  已实现 native）/ `GetSellingUnit` ×28 / `GetBuyingUnit` ×0（271 物品
+  购买三件套的 Buying 在此族无消费）。
+
+**引擎缺口清单（分刀建议，选人刀=174 候选）**：
+
+1. jassvm 域刀：`AddUnitToStock`/`RemoveUnitFromStock`（105 刀 stock 双表
+   的 units 面已在，BTreeMap 就绪——native 臂补注册/扣减记账）+
+   `GetSoldUnit`（events.rs 271 三件套旁第四件）+ `GetUnitPointValue`
+   （×35；值源 UnitBalance 列待锚）+ `EVENT_PLAYER_UNIT_SELL` 码 269 的
+   ConvertPlayerUnitEvent 常量锚（patch_common.j 常量块）与
+   fire_player_unit_event 扩展。
+2. 购买路径（⑦ 跨层）：**复用 `Order::BuyItem{unit,shop,item}` 协议臂，
+   零协议改动**——item 4CC 命中 shop 的 units 库存表时走单位路径：金查扣
+   （**单位金价字段未解析**，见探针项）+ stock 扣减 + `CreateUnit(买主)`
+   + 269 点火；`engine_buy_item`（153 刀）的姊妹 `engine_buy_unit`。
+3. 客户端（③）：ShopCatalog 下行已广播 item 店（158 刀）——扩 units
+   条目 + 点酒馆开英雄列表 UI（167 遗产 CastShape/热键布防同款交互面）。
+
+**探针项（实现刀内定案）**：单位金价来源（ugol/uglm 未入 FIELDS；酒馆
+英雄售价与开局金经济对齐）；D30 酒馆单位 rawcode 与数量口径（×30 数组的
+索引语义：每槽/每队）；ZS 60 英雄与 6.83d 全 110+ 英雄的差集（repick 货架
+子集？）。
+
+**验收设计（174 刀）**：真图 e2e——玩家开局买酒馆英雄（脚本 AddUnitToStock
+上货后）→ 269 handler 收 `GetSoldUnit`/`GetSellingUnit` 上下文 → 引擎售出
+单位被脚本 `RemoveUnit`、脚本自建英雄归买主 → 选人门推进与 assisted 链
+（89 刀）对拍；repick 流（清架重上）二手核验。
