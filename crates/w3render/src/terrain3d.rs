@@ -91,6 +91,8 @@ pub struct Options {
     pub fog: Option<model::Fog>,
     /// 水面真贴图（R4.6）：`None` = 回退「按深度分 8 档」的程序配色
     pub water: Option<crate::water_art::WaterArt>,
+    /// 岸浪（R5.3）：`None` = 不画白浪。给了就按水陆边界自动摆
+    pub shore: Option<crate::shore::ShoreArt>,
     /// 地图动画时钟（毫秒）：水面据此选帧（装饰物另有逐实例相位，不经这里）
     pub time_ms: f32,
 }
@@ -108,6 +110,7 @@ impl Default for Options {
             overlays: true,
             fog: None,
             water: None,
+            shore: None,
             time_ms: 0.0,
         }
     }
@@ -132,6 +135,11 @@ pub struct Stats {
     /// 水面用了真贴图（R4.6）时的帧数与当前帧号；`0` = 走的回退配色
     pub water_frames: usize,
     pub water_frame: usize,
+    /// 岸浪（R5.3）：摆了几段、真正画出了多少粒子面片、多少段因为没有对应
+    /// 模型而缺席。`shore_segments == 0` 是「这张图没有水陆交界」而非「坏了」
+    pub shore_segments: usize,
+    pub shore_particles: usize,
+    pub shore_uncovered: usize,
     /// 地图高度范围（世界单位），给"地形是不是平的"这类判断留证据
     pub z_min: f32,
     pub z_max: f32,
@@ -319,6 +327,35 @@ pub fn render_scene(
     // 真贴图水面：不透明度由角 alpha 给，整体不再乘一个常数
     if let Some(batch) = &water_tex {
         batch.draw(&mut target, &view, frame, Blend::Alpha, 1.0);
+    }
+
+    // R5.3 岸浪：水面之后、阴影与装饰物之前——浪属于水面这一层，
+    // 树的影子和树干都该盖住它。三段都是零网格的纯粒子模型，走的就是
+    // 装饰物那条 `place::draw`，没有任何专用绘制路径
+    if let Some(art) = &opts.shore {
+        for seg in art.segments() {
+            stats.shore_segments += 1;
+            let Some(m) = art.model(seg.kind) else {
+                stats.shore_uncovered += 1;
+                continue;
+            };
+            let place = model::place::Placement {
+                at: seg.at,
+                yaw: seg.yaw,
+                scale: 1.0,
+            };
+            let (s, _) = model::place::draw(
+                &mut target,
+                &view,
+                Some(frame),
+                &m.mdx,
+                &m.textures,
+                place,
+                Some(art.time_at(seg.kind, opts.time_ms)),
+                false,
+            );
+            stats.shore_particles += s.fx_particles;
+        }
     }
 
     // R4.4 阴影贴花：水面之后、模型之前——影贴地/贴水，树干把它盖住。

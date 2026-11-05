@@ -99,6 +99,39 @@ pub(crate) fn run(
         _ => None,
     };
 
+    // 岸浪（R5.3）：Water.slk 的 shoreDir 指向三个**纯粒子**模型，按水陆边界
+    // 自动摆开。与水面贴图各自独立——关掉 --water-tex 照样有浪
+    let shore = match &arcs {
+        Some(arcs) => {
+            match w3render::shore::ShoreArt::load(t.base_tileset, t, |p| {
+                arcs.iter().rev().find_map(|x| x.read_file(p).ok())
+            }) {
+                Ok(s) => {
+                    let kinds = w3render::shore::ShoreKind::ALL
+                        .map(|k| (k, s.segments().iter().filter(|x| x.kind == k).count()));
+                    println!(
+                        "岸浪     : {} 段（{}），{} 种模型 / {} 段缺模型",
+                        s.segments().len(),
+                        kinds
+                            .iter()
+                            .map(|(k, n)| format!("{} {n}", k.label()))
+                            .collect::<Vec<_>>()
+                            .join(" / "),
+                        s.model_count(),
+                        s.uncovered()
+                    );
+                    println!("  目录   : {}", s.dir());
+                    Some(s)
+                }
+                Err(e) => {
+                    println!("岸浪     : 缺（{e}）");
+                    None
+                }
+            }
+        }
+        None => None,
+    };
+
     // 距离雾（R4.5）：图说开就开（fog_type != 0），--fog 强制开、--no-fog 强制关。
     // 开了雾把背景也换成雾色——远景与空画布连成一片
     let i = &map.info;
@@ -129,6 +162,7 @@ pub(crate) fn run(
         },
         fog,
         water,
+        shore,
         time_ms,
         width: size,
         height: size,
@@ -218,6 +252,12 @@ pub(crate) fn run(
         println!(
             "水面动画 : {} 帧中的第 {} 帧（地图钟 {:.0} ms）",
             stats.water_frames, stats.water_frame, time_ms
+        );
+    }
+    if stats.shore_segments > 0 {
+        println!(
+            "岸浪粒子 : {} 个面片（{} 段）",
+            stats.shore_particles, stats.shore_segments
         );
     }
     if stats.shadow_quads > 0 {

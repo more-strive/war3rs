@@ -417,3 +417,107 @@ fn dota_water_uses_the_real_frame_sequence() {
     let (again, _) = w3render::terrain3d::render(t, None, &opts_at(200.0));
     assert_eq!(f1.rgba, again.rgba, "同一时刻两次出图必须逐像素相同");
 }
+
+/// R5.3 岸浪（真语料）：三个模型装得上、浪只在水陆交界、画得出粒子
+///
+/// 钉四件事：① `Water.slk` 的 `shoreDir`/`shoreSFile` 三列能落到归档里真实的
+/// 三个 MDX（`{dir}\{name}\{name}{i}.mdx`，`Var=1` 只有 `…0.mdx`）；
+/// ② 它们**零网格**——这条是 R5.2 粒子链路的消费证据，如果哪天有人"修"回
+/// 只画网格，这里会立刻掉到 0 粒子；③ 每一段都贴着水（取该点周围 3×3
+/// 角点里至少一个是水）；④ 开浪与否画面不同、同刻两次逐像素相同。
+#[test]
+fn dota_shoreline_waves_sit_on_the_water_edge() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let game = Path::new(GAME);
+    let Ok(war3) = Archive::open(game.join("war3.mpq")) else {
+        eprintln!("跳过：无安装目录语料");
+        return;
+    };
+    let fetch = |p: &str| war3.read_file(p).ok();
+    let t = &map.terrain;
+    let art = w3render::shore::ShoreArt::load(t.base_tileset, t, fetch)
+        .expect("DotA 的 tileset 必须有岸浪行");
+
+    assert_eq!(art.id(), "CSha");
+    assert_eq!(art.model_count(), 3, "直线/内角/外角三种都该在归档里");
+    assert_eq!(art.uncovered(), 0, "有段没模型画");
+
+    // 序列折时：模型只有 `Stand 2`（3633..5933）/`Stand 3`，0 时刻没有帧。
+    // 地图钟必须被折进序列，否则可见性轨道被夹到 0、浪整段消失
+    let folded = art.time_at(w3render::shore::ShoreKind::Straight, 1200.0);
+    assert!(
+        (3600.0..6000.0).contains(&folded),
+        "地图钟 1200 ms 应折进 Stand 2 区间，实际 {folded}"
+    );
+    assert!((art.time_at(w3render::shore::ShoreKind::Straight, 1200.0) - folded).abs() < 1e-6);
+
+    // 三个模型确实零网格（纯粒子）——这是「浪不是贴图条带」的证据
+    for kind in w3render::shore::ShoreKind::ALL {
+        let m = art.model(kind).expect("三种浪型都装了");
+        assert_eq!(m.mdx.geosets.len(), 0, "{:?} 竟然有网格", kind);
+        assert!(!m.mdx.particles.is_empty(), "{:?} 连粒子都没有", kind);
+        assert!(
+            m.textures.iter().any(|x| x.is_some()),
+            "{:?} 一张贴图都没解出来",
+            kind
+        );
+    }
+
+    let segs = art.segments();
+    eprintln!("岸浪段数 = {}", segs.len());
+    let count = |k| segs.iter().filter(|s| s.kind == k).count();
+    eprintln!(
+        "  直线 {} / 内角 {} / 外角 {}",
+        count(w3render::shore::ShoreKind::Straight),
+        count(w3render::shore::ShoreKind::Inside),
+        count(w3render::shore::ShoreKind::Outside)
+    );
+    assert!(segs.len() > 200, "只有 {} 段，明显没摆满", segs.len());
+    assert!(count(w3render::shore::ShoreKind::Straight) > 100);
+    assert!(count(w3render::shore::ShoreKind::Inside) > 0);
+    assert!(count(w3render::shore::ShoreKind::Outside) > 0);
+
+    // 每段都贴着水：落点所在地块的 3×3 角点里至少有一个是水
+    let mut dry = 0usize;
+    for s in segs {
+        let (c, r) = t.grid_at(s.at[0], s.at[1]);
+        let mut wet = false;
+        for rr in r.saturating_sub(1)..=(r + 1).min(t.height - 1) {
+            for cc in c.saturating_sub(1)..=(c + 1).min(t.width - 1) {
+                if t.cell(cc, rr).is_water() {
+                    wet = true;
+                }
+            }
+        }
+        if !wet {
+            dry += 1;
+        }
+    }
+    assert_eq!(dry, 0, "{dry} 段落在陆地深处");
+
+    // 出图：粒子必须真的进了画面
+    let base = |shore| w3render::terrain3d::Options {
+        width: 384,
+        height: 384,
+        shore,
+        time_ms: 1200.0,
+        ..w3render::terrain3d::Options::default()
+    };
+    let (with, st) = w3render::terrain3d::render(t, None, &base(Some(art.clone())));
+    assert_eq!(st.shore_segments, segs.len(), "统计漏段");
+    assert_eq!(st.shore_uncovered, 0);
+    assert!(
+        st.shore_particles > 500,
+        "只画出 {} 个粒子面片",
+        st.shore_particles
+    );
+    let (without, st0) = w3render::terrain3d::render(t, None, &base(None));
+    assert_eq!(st0.shore_segments, 0);
+    assert_ne!(with.rgba, without.rgba, "开了浪画面没变");
+
+    let (again, _) = w3render::terrain3d::render(t, None, &base(Some(art)));
+    assert_eq!(with.rgba, again.rgba, "同一时刻两次出图必须逐像素相同");
+}

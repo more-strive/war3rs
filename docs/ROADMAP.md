@@ -401,6 +401,9 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
   （真图 `w3cli map render3d` 出带森林的斜视 PNG；`w3cli render --3d` 出真模型
   单位的 3D 战场帧：地形贴图 + 圆影 + Stand/Walk/Attack/Cast 按动作码切换）。
   R4.6 起水面也用真帧序列（`Water.slk` 45 帧、深度→透明度两段线性）；
+  R5.3 起岸线有白浪（`Water.slk` 的 `shoreDir` 三模型按水陆边界自动摆开，
+  DotA 747 段：直线 503 / 内角 130 / 外角 114；顺带把 `PARTICLE_BASE_SIZE`
+  16→1——268 个模型的量纲检验，粒子原来大了 16 倍）。
   **地图「水色」未接**，所以费伍德图的水显示为绿（原版靠水色压成深蓝，见 ART3D §R4.6）。
   §5 三处契约全落（`EntityState` 动作码/朝向 21 B、`w3objdata` 的 `umdl`、
   实体 rawcode——第一百三十一刀：`ServerMsg::EntityTypes` 首见/关键帧前
