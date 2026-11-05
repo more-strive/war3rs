@@ -141,6 +141,11 @@ impl SimBackend for WorldBackend {
                 };
                 let profile = attack_profile_for(data, &self.attr_bonuses);
                 self.world_mut().set_attack_profile(id, profile);
+                // 夜型回复（158 刀）：regenType=night 的目录单位登记世界侧表
+                // ——HP 回复拍只在夜间生效（定义换装/复活同 id 天然存活）
+                if data.regen_type == w3objdata::RegenType::Night {
+                    self.world_mut().set_night_regen(id);
+                }
                 // 学习型刀：出生暴击源缓存（遗忘学习源的回退基线）
                 self.born_crit.insert(id, born_crit);
                 (

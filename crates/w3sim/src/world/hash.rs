@@ -30,6 +30,13 @@ pub(crate) fn hash_of(world: &World) -> u64 {
     for b in world.time_of_day.to_bits().to_le_bytes() {
         feed(b, &mut h);
     }
+    // 夜型回复登记（158 刀）：BTreeSet 迭代序 = id 序（确定性）
+    feed(world.night_regen.len() as u8, &mut h);
+    for id in &world.night_regen {
+        for b in id.to_le_bytes() {
+            feed(b, &mut h);
+        }
+    }
     // 施法画像表（3.3）：模拟输入——键排序后入列（HashMap 迭代序不是
     // 确定性契约，排序后才是世界的确定函数）
     let mut profiles: Vec<_> = world.spell_profiles.iter().collect();

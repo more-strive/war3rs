@@ -278,6 +278,7 @@ fn hero_detours_around_wall() {
         day: crate::DayCycle::default(),
         recloak_ticks: crate::CLOAK_FADE_TICKS,
         buy_requests: Vec::new(),
+        night_regen: std::collections::BTreeSet::new(),
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
 
@@ -334,6 +335,7 @@ fn detour_determinism_double_run() {
             day: crate::DayCycle::default(),
             recloak_ticks: crate::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
+            night_regen: std::collections::BTreeSet::new(),
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
         world

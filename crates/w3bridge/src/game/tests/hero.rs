@@ -242,3 +242,72 @@ endfunction
         "当前 MP +13 差量"
     );
 }
+
+/// 夜门登记 e2e（158 刀）：目录 `RegenType=Night` 单位 spawn 时登记世界
+/// 侧表——昼不回复、夜回复（sim 侧判门单测另锁；此处验桥 spawn 接线）
+#[test]
+fn night_regen_units_register_at_spawn() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+globals
+unit u = null
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    let mut d = data();
+    d.hp_regen = 10.0; // 每秒率——桥量化后 0.5/tick（20 tick = +10 HP）
+    d.regen_type = w3objdata::RegenType::Night;
+    catalog.units.insert(*b"H000", d);
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    let uh = match game.vm().global("u") {
+        Some(w3jassvm::Value::Handle(h)) => *h,
+        g => panic!("u 应为单位句柄：{g:?}"),
+    };
+    let wid = game.vm().world_id_of(uh).expect("u 已桥接世界");
+    assert!(
+        game.world().is_night_regen(wid),
+        "RegenType=Night 单位 spawn 即登记夜门侧表"
+    );
+    // 昼：HP 不动；夜：HP 回复
+    {
+        let mut w = game.world();
+        w.set_time_of_day(8.0);
+        // World::entity_mut 是 crate 内面——这里直改实体表（测试手术刀）
+        if let Some(e) = w.entities.iter_mut().find(|e| e.id == wid) {
+            e.hp = 100;
+        }
+    }
+    for _ in 0..20 {
+        game.step().unwrap();
+    }
+    assert_eq!(game.world().entity(wid).unwrap().hp, 100, "昼：不回 HP");
+    {
+        let mut w = game.world();
+        w.set_time_of_day(19.0);
+    }
+    for _ in 0..20 {
+        game.step().unwrap();
+    }
+    assert!(
+        game.world().entity(wid).unwrap().hp > 100,
+        "夜：回复生效（{}）",
+        game.world().entity(wid).unwrap().hp
+    );
+}

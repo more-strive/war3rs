@@ -79,11 +79,11 @@ fn mana_regen_accumulates_and_caps_at_max() {
     let mut es = [entity(Some(definition(0.0, 0.038, 100, 100.0)))];
     es[0].mana = 0.0;
     for _ in 0..20 {
-        resolve(&mut es);
+        resolve(&mut es, &BTreeSet::new(), false);
     }
     assert!((es[0].mana - 0.76).abs() < 1e-4, "20 tick = 1 秒 × 0.76");
     for _ in 0..20_000 {
-        resolve(&mut es);
+        resolve(&mut es, &BTreeSet::new(), false);
     }
     assert_eq!(es[0].mana, 100.0, "上限钳制（不回卷）");
 }
@@ -94,16 +94,16 @@ fn hp_regen_fractional_accumulator_carries_remainder() {
     let mut es = [entity(Some(definition(0.021, 0.0, 13, 0.0)))];
     es[0].hp = 10;
     for _ in 0..47 {
-        resolve(&mut es);
+        resolve(&mut es, &BTreeSet::new(), false);
     }
     assert_eq!(es[0].hp, 10, "47×0.021 = 0.987 < 1：尚无整滴");
     assert!((es[0].regen_acc - 0.987).abs() < 1e-4, "余数保真在累加器");
-    resolve(&mut es);
+    resolve(&mut es, &BTreeSet::new(), false);
     assert_eq!(es[0].hp, 11, "第 48 拍攒整落 1");
     assert!(es[0].regen_acc < 0.021, "落整后继扣（1.008-1）");
     // 上限钳制：满血后累加器冻结
     for _ in 0..10_000 {
-        resolve(&mut es);
+        resolve(&mut es, &BTreeSet::new(), false);
     }
     assert_eq!(es[0].hp, 13, "max_hp 钳制");
 }
@@ -119,7 +119,7 @@ fn dead_units_and_zero_rates_do_not_regen() {
     let builtin = entity(None); // 内置简化图：无定义
     let mut es = [dead, alive_zero, builtin];
     for _ in 0..100 {
-        resolve(&mut es);
+        resolve(&mut es, &BTreeSet::new(), false);
     }
     assert_eq!(es[0].hp, 0, "尸体不回复");
     assert_eq!(
@@ -128,4 +128,45 @@ fn dead_units_and_zero_rates_do_not_regen() {
         "零速率零漂移"
     );
     assert_eq!((es[2].hp, es[2].mana), (10, 0.0), "无定义单位零漂移");
+}
+
+/// 夜门（158 刀）：RegenType=night 登记的实体昼不回复、夜回复——
+/// 侧表判门只作用于 HP（mana 无时段门）
+#[test]
+fn night_regen_units_heal_only_at_night() {
+    let mut w = crate::World::empty(crate::Arena::from_cells(8, 8, vec![1; 64]));
+    let id = w.spawn_script(0, 10.0, 10.0);
+    let mut def = definition_zero(100, 100.0);
+    def.hp_regen = 0.5; // 每 tick 0.5：两拍 1 点
+    def.mana_regen = 0.5;
+    w.entity_mut(id).unwrap().unit_definition = Some(def);
+    w.entity_mut(id).unwrap().hp = 10;
+    w.entity_mut(id).unwrap().mana = 0.0;
+    w.set_night_regen(id);
+    assert!(w.is_night_regen(id));
+
+    // 昼（8:00 起）：HP 不涨（门）；mana 照涨（无时段门）
+    w.set_time_of_day(8.0);
+    for _ in 0..10 {
+        w.step();
+    }
+    assert_eq!(w.entity(id).unwrap().hp, 10, "昼：夜型单位不回 HP");
+    assert!(w.entity(id).unwrap().mana > 0.0, "mana 无时段门");
+
+    // 夜：HP 回复恢复
+    w.set_time_of_day(19.0);
+    for _ in 0..10 {
+        w.step();
+    }
+    assert!(w.entity(id).unwrap().hp > 10, "夜：回复生效");
+
+    // 未登记同定义：昼也回（对照组）
+    let id2 = w.spawn_script(0, 20.0, 10.0);
+    w.entity_mut(id2).unwrap().unit_definition = Some(def);
+    w.entity_mut(id2).unwrap().hp = 10;
+    w.set_time_of_day(8.0);
+    for _ in 0..10 {
+        w.step();
+    }
+    assert!(w.entity(id2).unwrap().hp > 10, "未登记：昼恢复");
 }

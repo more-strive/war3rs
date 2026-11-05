@@ -70,6 +70,9 @@ pub struct World {
     /// 购买请求旁路（3.4 购买链）：apply 收令入队，桥泵每步 drain 走
     /// VM engine_buy_item。不进哈希——同 tick 被桥消费，非持久世界态
     pub(crate) buy_requests: Vec<(EntityId, EntityId, i32)>,
+    /// 夜型回复单位（RegenType=night，158 刀）：id 集，桥 spawn 时登记。
+    /// HP 回复拍只在夜间生效（昼=0）；入哈希（BTreeSet 序 = id 序确定性）
+    pub(crate) night_regen: std::collections::BTreeSet<EntityId>,
 }
 
 impl World {
@@ -110,6 +113,7 @@ impl World {
             day: DayCycle::default(),
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
+            night_regen: std::collections::BTreeSet::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
@@ -237,6 +241,7 @@ impl World {
             day: DayCycle::default(),
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
+            night_regen: std::collections::BTreeSet::new(),
         }
     }
 
@@ -303,6 +308,17 @@ impl World {
         self.entities.iter_mut().find(|e| e.id == id)
     }
 
+    /// 登记夜型回复单位（RegenType=night，桥 spawn 处调；幂等）。
+    /// 定义换装/复活 id 不变——登记天然存活；despawn 清位（防陈旧 id 入哈希）
+    pub fn set_night_regen(&mut self, id: EntityId) {
+        self.night_regen.insert(id);
+    }
+
+    /// 夜型回复读回（观测/测试面）
+    pub fn is_night_regen(&self, id: EntityId) -> bool {
+        self.night_regen.contains(&id)
+    }
+
     /// 按世界 id 移除实体（脚本 KillUnit/RemoveUnit 的世界侧同步，桥经
     /// despawn_unit 调）。调用时机在步与步之间：在飞弹道对失踪目标下一拍
     /// 自动消散、决策拍重采集意图，与 step 清理拍移除死者的下游行为同构
@@ -311,6 +327,7 @@ impl World {
     pub fn despawn(&mut self, id: EntityId) -> bool {
         let before = self.entities.len();
         self.entities.retain(|e| e.id != id);
+        self.night_regen.remove(&id); // 夜型登记随实体出表（防陈旧 id 入哈希）
         before != self.entities.len()
     }
 
@@ -494,7 +511,8 @@ impl World {
 
         // —— 回复拍（3.5 regen 管线，96 刀）：HP/MP 逐 tick 结算（timers 后、
         // 决策前——纯数值演化不读决策输入，见 regen 模块注释）——
-        regen::resolve(&mut self.entities);
+        let night = self.is_night();
+        regen::resolve(&mut self.entities, &self.night_regen, night);
 
         // —— AI 指令：小兵索敌 / attack-move 姿态（古树只执行显式指令）——
         // 决策与执行分两拍：先按 id 序读全场算好每个实体的行动，再统一应用，
