@@ -30,6 +30,9 @@ pub struct UnitInitialState {
     /// level=1（GetUnitAbilityLevel 出生即真——15 刀册系统的补全；
     /// 被动/暴击管线的地基）。空 = 无自带（引擎无技能单位）
     pub native_abilities: Vec<i32>,
+    /// 点值（175 刀卖单位链）：upoi → UnitData.points（注意表归属是
+    /// UnitData 不是 UnitBalance）。无目录 0
+    pub point_value: i32,
 }
 
 /// 世界侧一次死亡的回报（3.5 死亡同步链）：世界战斗打死单位时由 backend

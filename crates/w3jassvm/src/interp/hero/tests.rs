@@ -492,6 +492,7 @@ fn growth_follows_backend_and_vm_state() {
                     int_growth: 3.2,
                 }),
                 native_abilities: Vec::new(),
+                point_value: 0,
             })
         }
         fn hero_stats_changed(
@@ -611,6 +612,7 @@ fn revive_preserves_grown_stats() {
                     int_growth: 3.2,
                 }),
                 native_abilities: Vec::new(),
+                point_value: 0,
             })
         }
     }

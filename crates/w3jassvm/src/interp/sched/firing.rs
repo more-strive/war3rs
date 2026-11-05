@@ -58,6 +58,15 @@ pub struct SellCtx {
     pub sold_item: Handle,
 }
 
+/// 卖单位事件（SELL=269）的上下文（GetBuyingUnit/GetSellingUnit/
+/// GetSoldUnit 的应答；175 刀——DotA 选人 = 酒馆卖单位，考古定案）
+#[derive(Clone, Copy)]
+pub struct SoldUnitCtx {
+    pub buying: Handle,
+    pub selling: Handle,
+    pub sold_unit: Handle,
+}
+
 /// 正在触发的回调上下文（GetExpiredTimer / GetTriggeringTrigger /
 /// GetTriggerUnit / GetTriggerPlayer / GetTriggerEventId / GetTriggeringRegion /
 /// GetEventDamage / GetEventDamageSource 读栈顶）。
@@ -88,6 +97,9 @@ pub(crate) struct Firing {
     /// 商店购物事件的上下文（GetBuyingUnit/GetSellingUnit/GetSoldItem 的
     /// 应答；其余事件 None）
     pub(crate) sell: Option<SellCtx>,
+    /// 卖单位事件的上下文（GetBuyingUnit/GetSellingUnit/GetSoldUnit 的
+    /// 应答；其余事件 None）
+    pub(crate) sold_unit: Option<SoldUnitCtx>,
     /// 死亡事件的击杀者（GetKillingUnit 的应答；五十五刀——世界击杀经
     /// handle_of 映射、伤害链带 source、KillUnit/状态写入等自杀路径 None）
     pub(crate) killer: Option<Handle>,
@@ -137,6 +149,10 @@ impl Scheduler {
 
     pub(crate) fn dying_unit(&self) -> Option<Handle> {
         self.firing.last().and_then(|f| f.dying)
+    }
+
+    pub(crate) fn sold_unit_ctx(&self) -> Option<&SoldUnitCtx> {
+        self.firing.last().and_then(|f| f.sold_unit.as_ref())
     }
 
     pub(crate) fn sell_ctx(&self) -> Option<&SellCtx> {

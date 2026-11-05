@@ -17,6 +17,7 @@ mod learn;
 mod orderev;
 mod orders;
 mod player_layout;
+mod sellunit;
 mod shop;
 mod spell;
 mod time;

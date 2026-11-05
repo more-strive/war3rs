@@ -239,6 +239,7 @@ impl SimBackend for WorldBackend {
                 // bit 布局与 objdata::units::CLASS_* 同值对应（1<<UNIT_TYPE 码）
                 classes: data.classes,
             },
+            point_value: data.point_value,
             // 三围种子（3.5 提交 3）：基值四舍五入整型（GetHeroStr 读数）、
             // 成长 unreal 原值（VM 侧小数累加器保精）
             hero: data.is_hero.then_some(HeroSeed {

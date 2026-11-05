@@ -118,6 +118,14 @@ impl<'a> ScriptedGame<'a> {
             "自定义玩家布局须在空世界初始化"
         );
         let mut vm = vm;
+        // 单位金价侧表（175 刀卖单位链）：ugol 快照——engine_buy_unit
+        // 的 cost 参数（VM 无单位目录，桥经侧表喂价；learn_caps 同构）。
+        // 须在 units move 进 backend 前取
+        let unit_prices = units
+            .units
+            .iter()
+            .map(|(k, v)| (i32::from_be_bytes(*k), v.gold_cost))
+            .collect();
         // 世界共享句柄（ADR-0010 D）：backend 与 ScriptedGame 同一实例——
         // 投影读面（world()）与泵（trait 方法内的 borrow_mut）分时段借用
         let world = std::sync::Arc::new(std::sync::Mutex::new(world));
@@ -154,6 +162,7 @@ impl<'a> ScriptedGame<'a> {
             world,
             item_prices: std::collections::BTreeMap::new(),
             learn_caps: std::collections::BTreeMap::new(),
+            unit_prices,
         }
     }
 
@@ -262,7 +271,15 @@ impl<'a> ScriptedGame<'a> {
                 self.vm.handle_of_world(buyer),
                 self.vm.handle_of_world(shop),
             ) {
-                self.vm.engine_buy_item(b, s, item)?;
+                // 卖单位路径（175 刀选人链）：BuyItem 命中 units 库存表
+                // 走 engine_buy_unit（金按 ugol 侧表/269 事件/CreateUnit）；
+                // 缺价 = 缺数据不放开（i32::MAX 必拒，learn_caps 同纪律）
+                if self.vm.shop_sells_unit(s, item) {
+                    let cost = self.unit_prices.get(&item).copied().unwrap_or(i32::MAX);
+                    self.vm.engine_buy_unit(b, s, item, cost)?;
+                } else {
+                    self.vm.engine_buy_item(b, s, item)?;
+                }
             }
         }
         // 用物品拍（真人操作链第一刀）：世界旁路的用物品请求走 VM 引擎面

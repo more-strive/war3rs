@@ -32,6 +32,7 @@ pub(crate) fn on_unit_created(it: &mut Interp<'_>, handle: Handle, seed_abilitie
         unit.max_mana = initial.max_mana;
         unit.mana = initial.initial_mana.min(initial.max_mana);
         unit.class = initial.class;
+        unit.point_value = initial.point_value;
         // 出生自带技能入册（115 別）：level=1、同 UnitAddAbility 形
         //（permanent 假设档 false——引擎变身保留语义未证）
         for code in initial

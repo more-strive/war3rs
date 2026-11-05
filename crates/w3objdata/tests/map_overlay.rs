@@ -269,3 +269,25 @@ fn dota_asud_override_anchor() {
         "图内 Asud targs1=nonancient（覆写值）"
     );
 }
+
+/// 图内英雄金价锚（175 刀卖单位链）：DotA 酒馆售价各英雄异价——
+/// h09G=50 / h09F=150 / h09I=1050（探针实证，ZS 架 = h09x 系自定义英雄）；
+/// 保留行 Hamg 影子 250（≠底表 425——替换不合并的回归锚）
+#[test]
+fn dota_hero_gold_costs_anchored() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.unit_catalog(None).unwrap();
+    for (id, cost) in [(b"h09G", 50), (b"h09F", 150), (b"h09I", 1050)] {
+        let u = catalog
+            .units
+            .get(id)
+            .unwrap_or_else(|| panic!("{} 应在图内表", String::from_utf8_lossy(id)));
+        assert_eq!(u.gold_cost, cost, "{} 酒馆价", String::from_utf8_lossy(id));
+    }
+    let hamg = catalog.units.get(b"Hamg").expect("保留行");
+    assert_eq!(hamg.gold_cost, 250, "图内影子价替换底表 425");
+}

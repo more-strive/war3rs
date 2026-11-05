@@ -462,6 +462,35 @@ fn weapon_tri_state_for_attacker_classification() {
     );
 }
 
+/// 金价/点值双键（175 刀卖单位链，生效层实证）：ugol → UnitBalance.
+/// goldcost（列名全小写）、upoi → **UnitData**.points（表归属易混——
+/// 探针定案）。底表锚：hfoo 135/100、英雄 425/100（对战训练费口径）
+#[test]
+fn gold_cost_and_point_value_load_from_effective_slk() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+    let footman = catalog.units.get(b"hfoo").expect("步兵");
+    assert_eq!(footman.gold_cost, 135, "ugol → goldcost");
+    assert_eq!(footman.point_value, 100, "upoi → UnitData.points");
+    for id in [b"Hamg", b"Hmkg"] {
+        let u = catalog.units.get(id).expect("英雄在册");
+        assert_eq!(
+            u.gold_cost,
+            425,
+            "{} 英雄训练费",
+            String::from_utf8_lossy(id)
+        );
+        assert_eq!(u.point_value, 100);
+    }
+    // 无目录行（合成默认）：双 0 诚实降级
+    assert_eq!(catalog.units.get(b"zzzz"), None);
+}
+
 /// 卖品面语料锁（Profile 段 usei/useu，数据地基刀）：基表酒馆 ntav 卖
 /// 8 中立英雄（Nalc 首）、nshp 卖 nbot；基表无任何 Sellitems（DotA
 /// 物品店同——走自有库存面，记档）

@@ -226,6 +226,63 @@ impl<'a> crate::Interp<'a> {
         Ok(true)
     }
 
+    /// 引擎卖单位（175 刀选人链，桥 buy 泵入口——BuyItem 命令命中
+    /// units 库存表的 VM 落点）：金查扣（`cost` = ugol，桥经目录换算
+    /// 传入）→ stock_units 扣减 → **CreateUnit(买主@商店位)**（与脚本
+    /// CreateUnit 同径：on_unit_created/region enter/in-range 入圈全走）
+    /// → `EVENT_PLAYER_UNIT_SELL`=269 点火带 Buying/Selling/SoldUnit
+    /// 三上下文。DotA 选人 handler 即买即删引擎单位、自建真英雄——
+    /// 引擎路径到 269 为止（engine_buy_item 姊妹件）。
+    /// 返回 false = 拒（can_buy_unit 不过：存活/金/无货/距离）
+    pub fn engine_buy_unit(
+        &mut self,
+        buyer: Handle,
+        shop: Handle,
+        unit_code: i32,
+        cost: i32,
+    ) -> Result<bool, ExecError> {
+        let Some(owner) = self.units.get(buyer).map(|u| u.owner) else {
+            return Ok(false);
+        };
+        if self.players.slot_of(owner).is_none() {
+            return Ok(false);
+        }
+        if !self.can_buy_unit(buyer, shop, unit_code, cost) {
+            return Ok(false);
+        }
+        let (sx, sy) = self
+            .units
+            .get(shop)
+            .map(|s| (s.x, s.y))
+            .unwrap_or((0.0, 0.0));
+        self.players.adjust_gold(owner, -cost.max(0));
+        if let Some(entry) = self
+            .cosmetic
+            .stock_units
+            .get_mut(&shop)
+            .and_then(|m| m.get_mut(&unit_code))
+        {
+            entry.cur -= 1;
+        }
+        // 售出单位：买主玩家所有，落商店位（原生 CreateUnit 同径——
+        // 出生状态/region enter/入圈三钩全走，脚本侧 RemoveUnit 接力）
+        let h = self.alloc_handle();
+        self.units.create(h, owner, unit_code, sx, sy, 0.0);
+        super::super::sim::on_unit_created(self, h, true);
+        super::super::regions::on_unit_created(self, h, sx, sy)?;
+        super::super::inrange::on_unit_created(self, h, sx, sy)?;
+        crate::interp::events::fire_unit_sell(
+            self,
+            shop,
+            crate::interp::sched::SoldUnitCtx {
+                buying: buyer,
+                selling: shop,
+                sold_unit: h,
+            },
+        )?;
+        Ok(true)
+    }
+
     /// 用物品预检（真人操作链，桥 authority 消费）：槽位有物 ∧ 物品带
     /// 主动技 ∧ 单位有世界映射。空槽/越界槽/被动物品/无映射同码 false
     /// （类内不细分——分类即给改包客户端递探针）

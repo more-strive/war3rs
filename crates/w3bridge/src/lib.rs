@@ -74,6 +74,9 @@ pub struct ScriptedGame<'a> {
     /// 物品价目（客户端商店面 v1）：4CC → gold_cost——with_item_catalog
     /// 顺带拷贝（VM 名册只供脚本读回，桥侧留价目供目录提取）
     pub(crate) item_prices: std::collections::BTreeMap<i32, u32>,
+    /// 单位金价侧表（175 刀卖单位链）：4CC → ugol——engine_buy_unit
+    /// 的 cost 参数源（with_unit_data 时快照，item_prices 同构）
+    pub(crate) unit_prices: std::collections::BTreeMap<i32, i32>,
     /// 学技约束（学技能链）：4CC → (levels 上限, reqLevel 习得门槛)——
     /// `with_abilities` 顺带留档（VM 不持有 objdata，引擎闸参数由桥带入）
     pub(crate) learn_caps: std::collections::BTreeMap<i32, (u8, i32)>,

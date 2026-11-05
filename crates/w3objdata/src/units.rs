@@ -13,7 +13,8 @@ const FIELDS: &[[u8; 4]] = &[
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
     *b"ua1w", *b"ua1t", *b"udty", *b"ua1z", *b"uaen", *b"ucol", *b"ua2b", *b"ua2d", *b"ua2s",
     *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2", *b"ulev", *b"ustr", *b"ustp",
-    *b"uagi", *b"uagp", *b"uint", *b"uinp", *b"upra", *b"uhpr", *b"umpr", *b"uhrt",
+    *b"uagi", *b"uagp", *b"uint", *b"uinp", *b"upra", *b"uhpr", *b"umpr", *b"uhrt", *b"ugol",
+    *b"upoi",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -122,6 +123,13 @@ pub struct UnitData {
     pub mana_regen: f32,
     /// HP 回复时段门（uhrt → regenType；生效层值域四值实证）
     pub regen_type: RegenType,
+    /// 金价（ugol → UnitBalance.goldcost——列名全小写，175 探针定案）。
+    /// 酒馆卖单位的引擎查扣真值源：底表 hfoo 135 / 英雄 425；DotA 图内
+    /// 英雄异价（h09G=50 … h09I=1050）——引擎按 overlay 值收金
+    pub gold_cost: i32,
+    /// 点值（upoi → **UnitData 表** `points` 列——注意不是 UnitBalance，
+    /// 175 探针定案）。GetUnitPointValue 真值源；底表样本恒 100
+    pub point_value: i32,
 }
 
 /// 主属性（UnitBalance.Primary 的 token 值域）
@@ -390,6 +398,10 @@ impl UnitData {
             b"ustp" => self.hero_str_growth = v.max(0.0),
             b"uagp" => self.hero_agi_growth = v.max(0.0),
             b"uinp" => self.hero_int_growth = v.max(0.0),
+            // 金价/点值（ugol→UnitBalance.goldcost、upoi→UnitData.points，
+            // 175 探针定案列名与表归属）；负值/缺席保持 0
+            b"ugol" => self.gold_cost = (v.max(0.0)) as i32,
+            b"upoi" => self.point_value = (v.max(0.0)) as i32,
             _ => {}
         }
     }

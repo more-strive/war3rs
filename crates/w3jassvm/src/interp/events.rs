@@ -266,19 +266,34 @@ pub(crate) fn native(
         // killer 五十五刀同构，生效版 constant native 实证）
         "GetDyingUnit" => r(it.sched.dying_unit().map_or(Value::Null, Value::Handle)),
         // 商店购物上下文（购买链刀）：非 SELL_ITEM 事件读 null——
-        // GetBuyingUnit/GetSellingUnit/GetSoldItem 三件（271 事件应答）
-        "GetBuyingUnit" => r(it
-            .sched
-            .sell_ctx()
-            .map_or(Value::Null, |c| Value::Handle(c.buying))),
-        "GetSellingUnit" => r(it
-            .sched
-            .sell_ctx()
-            .map_or(Value::Null, |c| Value::Handle(c.selling))),
+        // GetBuyingUnit/GetSellingUnit/GetSoldItem 三件（271 事件应答）；
+        // 卖单位事件（269，175 刀）复用 Buying/Selling 两件——先查 271 槽
+        // 再落 269 槽（同一 handler 两事件混注时不串台：各事件的未用槽
+        // 答各自 ctx，GetSoldItem/GetSoldUnit 严格分槽）
+        "GetBuyingUnit" => r(if let Some(c) = it.sched.sell_ctx() {
+            Value::Handle(c.buying)
+        } else if let Some(c) = it.sched.sold_unit_ctx() {
+            Value::Handle(c.buying)
+        } else {
+            Value::Null
+        }),
+        "GetSellingUnit" => r(if let Some(c) = it.sched.sell_ctx() {
+            Value::Handle(c.selling)
+        } else if let Some(c) = it.sched.sold_unit_ctx() {
+            Value::Handle(c.selling)
+        } else {
+            Value::Null
+        }),
         "GetSoldItem" => r(it
             .sched
             .sell_ctx()
             .map_or(Value::Null, |c| Value::Handle(c.sold_item))),
+        // 卖单位上下文（175 刀）：GetSoldUnit（269 事件应答，DotA 选人链
+        // 的核心件——真图 ×147）；非 269 事件读 null
+        "GetSoldUnit" => r(it
+            .sched
+            .sold_unit_ctx()
+            .map_or(Value::Null, |c| Value::Handle(c.sold_unit))),
         // 受击上下文（非受击事件读零值/null——constant native 语义）
         "GetEventDamage" => r(Value::Real(it.sched.event_damage())),
         "GetEventDamageSource" => r(it
@@ -480,6 +495,51 @@ pub(crate) fn fire_unit_sell_item(
             player: Some(owner),
             event: Some(ev),
             sell: Some(ctx),
+            ..Default::default()
+        });
+        let res = super::triggers::fire(it, t);
+        it.sched.pop_firing();
+        res?;
+    }
+    Ok(())
+}
+
+/// 卖单位事件分发（175 刀卖单位链，`Interp::engine_buy_unit` 完成金/
+/// 库存/创建后调）：EVENT_PLAYER_UNIT_SELL = 269（patch_common.j 探针
+/// 实证；SELL_ITEM=271 的姊妹码）。与 271 同构：**玩家单位级单通道**
+/// （单位级码未证真图零注册不发，假设档同 271）；当事单位 = 售出商店
+/// （DotA 酒馆 = 中立主，UMI 全 16 槽注册由商店主槽命中）；动作内
+/// GetBuyingUnit/GetSellingUnit/GetSoldUnit/GetTriggerUnit 全可见
+pub(crate) fn fire_unit_sell(
+    it: &mut super::Interp<'_>,
+    shop: Handle,
+    ctx: super::sched::SoldUnitCtx,
+) -> Result<(), ExecError> {
+    let Some(owner) = it.units.get(shop).map(|u| u.owner) else {
+        return Ok(()); // 已移出表：无主可发（fire_unit_sell_item 同规）
+    };
+    let player_regs = it.events.player_unit_event_regs(owner, 269);
+    for (t, ev, filter) in player_regs {
+        if let Some(f) = filter {
+            it.sched.push_firing(super::Firing {
+                unit: Some(shop),
+                player: Some(owner),
+                event: Some(ev),
+                sold_unit: Some(ctx),
+                ..Default::default()
+            });
+            let pass = it.call_code(&f, 0);
+            it.sched.pop_firing();
+            if !matches!(pass?, Value::Bool(true)) {
+                continue;
+            }
+        }
+        it.sched.push_firing(super::Firing {
+            trigger: Some(t),
+            unit: Some(shop),
+            player: Some(owner),
+            event: Some(ev),
+            sold_unit: Some(ctx),
             ..Default::default()
         });
         let res = super::triggers::fire(it, t);

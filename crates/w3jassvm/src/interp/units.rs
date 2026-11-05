@@ -68,6 +68,9 @@ pub(crate) struct Unit {
     /// 世界在场时权威值 = Def.aggro（经 unit_state 通道），本槽只作独立
     /// VM 的本地值与 SetUnitAcquireRange 的直通写面（168 刀）
     pub(crate) acquire_range: f32,
+    /// 点值（GetUnitPointValue 的应答；upoi → UnitData.points 经
+    /// UnitInitialState 出生种子，175 刀）。无目录 0
+    pub(crate) point_value: i32,
 }
 
 /// 技能记账条目：4CC 技能码 + 等级 + 永久标记
@@ -143,6 +146,7 @@ impl UnitTable {
             stunned: false,
             current_order: 0,
             acquire_range: 0.0,
+            point_value: 0,
         });
     }
 
@@ -452,6 +456,13 @@ pub(crate) fn native(
             handle(0)
                 .and_then(|h| it.units.get(h))
                 .map_or(0, |u| u.typeid),
+        )),
+        // 点值（175 刀卖单位链）：upoi → UnitData.points 出生种子；
+        // null/未入表答 0（防御面同族）
+        "GetUnitPointValue" => r(Value::Int(
+            handle(0)
+                .and_then(|h| it.units.get(h))
+                .map_or(0, |u| u.point_value),
         )),
         "GetUnitUserData" => r(Value::Int(
             handle(0)

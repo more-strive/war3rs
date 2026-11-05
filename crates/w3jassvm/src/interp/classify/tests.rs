@@ -73,6 +73,7 @@ impl SimBackend for ClassBackend {
             class: class_of(typeid),
             hero: None,
             native_abilities: Vec::new(),
+            point_value: 0,
         })
     }
 }
