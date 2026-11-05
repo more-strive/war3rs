@@ -617,3 +617,105 @@ fn dota_water_color_comes_from_the_table_and_the_map_tint() {
     let (again, _) = w3render::terrain3d::render(t, None, &opts(Some(tinted)));
     assert_eq!(blue.rgba, again.rgba, "同一时刻两次出图必须逐像素相同");
 }
+
+/// R5.5：远景的贴图噪点由 mip 压下去，近景一字不改
+///
+/// 判据不看某几个像素，看**相邻像素差的均值**——这就是"满屏噪点"这个词的
+/// 量化形态。全图取景（1024² 铺 128×128 个地块）时一个地块只落 8 个像素，
+/// 而图集里每块地表贴图是 64×64，采样率只剩 1/8；mip 开起来应该明显变平。
+#[test]
+fn dota_mip_cuts_far_view_noise_and_spares_close_ups() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：缺 DotA 语料");
+        return;
+    };
+    let dir = Path::new(GAME);
+    if !dir.join("War3.mpq").exists() {
+        eprintln!("跳过：无安装目录");
+        return;
+    }
+    let mut arcs = Vec::new();
+    for f in ["War3.mpq", "War3x.mpq", "War3xLocal.mpq"] {
+        if let Ok(a) = Archive::open(dir.join(f)) {
+            arcs.push(a);
+        }
+    }
+    let t = &map.terrain;
+    let art = w3render::TileArt::load(&t.ground_tilesets, |path| {
+        arcs.iter().rev().find_map(|x| x.read_file(path).ok())
+    });
+
+    // 相邻像素差（只看两边都不是背景的像素对）
+    let noise = |img: &w3render::Raster, bg: w3render::Rgba| -> f64 {
+        let mut acc = 0u64;
+        let mut n = 0u64;
+        for y in 0..img.height {
+            for x in 0..img.width - 1 {
+                let a = img.pixel(x, y);
+                let b = img.pixel(x + 1, y);
+                if a == bg || b == bg {
+                    continue;
+                }
+                acc += (a.r as i32 - b.r as i32).unsigned_abs() as u64
+                    + (a.g as i32 - b.g as i32).unsigned_abs() as u64
+                    + (a.b as i32 - b.b as i32).unsigned_abs() as u64;
+                n += 1;
+            }
+        }
+        if n == 0 {
+            0.0
+        } else {
+            acc as f64 / n as f64
+        }
+    };
+
+    let far = |mip: bool| {
+        let opts = Options {
+            width: 1024,
+            height: 1024,
+            yaw_deg: 90.0,
+            pitch_deg: 89.0,
+            mip,
+            ..Default::default()
+        };
+        w3render::terrain3d::render(t, Some(&art), &opts)
+    };
+    let (on, _) = far(true);
+    let (off, _) = far(false);
+    assert_ne!(on.rgba, off.rgba, "开关 mip 出图完全一样——mip 没进光栅器");
+    let bg = w3render::terrain3d::Options::default().background;
+    let (n_on, n_off) = (noise(&on, bg), noise(&off, bg));
+    eprintln!(
+        "mip 噪点：开 {n_on:.3} / 关 {n_off:.3}（降 {:.0}%）",
+        (1.0 - n_on / n_off) * 100.0
+    );
+    assert!(
+        n_on * 1.3 < n_off,
+        "全图取景下 mip 没把噪点压下去：开 {n_on:.3} / 关 {n_off:.3}"
+    );
+
+    // 近景（16 px/世界单位，一地铺 2048 像素，贴图被放大）：两级必须逐像素相同
+    let close = |mip: bool| {
+        let opts = Options {
+            width: 512,
+            height: 512,
+            yaw_deg: 90.0,
+            pitch_deg: 89.0,
+            scale: 16.0,
+            center: Some([2048.0, 2048.0]),
+            mip,
+            ..Default::default()
+        };
+        w3render::terrain3d::render(t, Some(&art), &opts)
+    };
+    let (c_on, _) = close(true);
+    let (c_off, _) = close(false);
+    assert_eq!(
+        c_on.rgba, c_off.rgba,
+        "放大取景（贴图被放大）时 mip 不该改变画面"
+    );
+
+    // 同参数两次逐像素相同（mip 选择不许带非确定性）
+    let (again, _) = far(true);
+    assert_eq!(on.rgba, again.rgba, "同一参数两次出图必须逐像素相同");
+}

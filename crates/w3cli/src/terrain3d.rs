@@ -28,6 +28,7 @@ pub(crate) fn run(
     fog_force: bool,
     fog_allow: bool,
     water_tex: bool,
+    mip: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -210,6 +211,7 @@ pub(crate) fn run(
         pitch_deg: pitch,
         scale,
         center,
+        mip,
     };
     // 装饰物：`war3map.doo` 的摆放 + 模型/贴图解码都在 `props` 里，渲染只收成品
     let props = match (&arcs, game, doodads) {

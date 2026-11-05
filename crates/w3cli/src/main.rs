@@ -74,6 +74,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 no_fog,
                 no_doodads,
                 no_water_tex,
+                no_mip,
             } => terrain3d::run(
                 &archive,
                 out,
@@ -93,6 +94,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 fog,
                 !no_fog,
                 !no_water_tex,
+                !no_mip,
             ),
         },
         Command::Sim {

@@ -469,6 +469,9 @@ pub enum MapCmd {
         /// 关掉水面真贴图（回到按深度分档的程序配色，对照/排查用）
         #[arg(long)]
         no_water_tex: bool,
+        /// 关掉 mip（永远采第 0 级贴图）：对照远景噪点用
+        #[arg(long)]
+        no_mip: bool,
     },
     /// 对象修改表（w3a/w3b/w3d/w3u/w3t…）：自定义对象/字段统计
     ObjData {

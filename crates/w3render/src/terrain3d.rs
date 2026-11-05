@@ -95,6 +95,8 @@ pub struct Options {
     pub shore: Option<crate::shore::ShoreArt>,
     /// 地图动画时钟（毫秒）：水面据此选帧（装饰物另有逐实例相位，不经这里）
     pub time_ms: f32,
+    /// 按屏幕足迹选 mip 级（R5.5）：关掉是「永远第 0 级」的对照/排查档
+    pub mip: bool,
 }
 
 impl Default for Options {
@@ -112,6 +114,7 @@ impl Default for Options {
             water: None,
             shore: None,
             time_ms: 0.0,
+            mip: true,
         }
     }
 }
@@ -316,6 +319,7 @@ pub fn render_scene(
     // 顺序不能反：水面读的是地面写下的深度，先画水就没有遮挡依据了
     let mut target = Target::new(opts.width, opts.height, opts.background);
     target.fog = opts.fog;
+    target.mip = opts.mip;
     for batch in ground.values() {
         batch.draw(&mut target, &view, frame, Blend::Opaque, 1.0);
     }

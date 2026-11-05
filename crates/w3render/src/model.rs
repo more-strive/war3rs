@@ -23,6 +23,9 @@ mod pose;
 mod tri;
 
 #[cfg(test)]
+mod mip_tests;
+
+#[cfg(test)]
 mod tests;
 
 use w3assets::mdx::material::{flags, layer_flags};
@@ -43,20 +46,37 @@ fn lambert(n: [f32; 3]) -> f32 {
     0.55 + 0.45 * ((d + 1.0) * 0.5).clamp(0.0, 1.0)
 }
 
-/// 一张已解码的贴图（RGBA8，行主序）
+/// 一张贴图的一级 mip（2×2 盒式降采样）
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ModelTexture {
+pub struct MipLevel {
     pub width: u32,
     pub height: u32,
     pub rgba: Vec<u8>,
 }
 
+/// 一张已解码的贴图（RGBA8，行主序）+ mip 链
+///
+/// **mip 为什么不抄 BLP 自带的**：BLP1 的调色板变体确实带 1–10 级 mip
+/// （R0 `blp scan` 全量实测），但 JPEG 变体那 5 033 张一级都没有；两套链
+/// 混用会让「同一张贴图在不同图里锐度不同」。这里统一按 2×2 盒式自己降，
+/// 与原版 mip 的生成方式同一族，且逐位可复现。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelTexture {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+    /// mip 1 起（不含级别 0，级别 0 就是上面三个字段）
+    pub mips: Vec<MipLevel>,
+}
+
 impl ModelTexture {
     pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Self {
+        let mips = build_mips(width, height, &rgba);
         Self {
             width,
             height,
             rgba,
+            mips,
         }
     }
 
@@ -65,33 +85,115 @@ impl ModelTexture {
         if self.width == 0 || self.height == 0 {
             return Rgba::rgb(255, 0, 255);
         }
-        let w = self.width as f32;
-        let h = self.height as f32;
-        // 去整数部分再采样，避免大 uv 造成精度抖动
-        let fx = (u * w - 0.5).rem_euclid(w);
-        let fy = (v * h - 0.5).rem_euclid(h);
-        let x0 = fx.floor();
-        let y0 = fy.floor();
-        let tx = fx - x0;
-        let ty = fy - y0;
-        let x1 = (x0 as u32 + 1) % self.width;
-        let y1 = (y0 as u32 + 1) % self.height;
-        let x0 = x0 as u32 % self.width;
-        let y0 = y0 as u32 % self.height;
-
-        let at = |x: u32, y: u32| {
-            let i = ((y as usize * self.width as usize) + x as usize) * 4;
-            Rgba::rgba(
-                self.rgba[i],
-                self.rgba[i + 1],
-                self.rgba[i + 2],
-                self.rgba[i + 3],
-            )
-        };
-        let top = Rgba::lerp(at(x0, y0), at(x1, y0), tx);
-        let bottom = Rgba::lerp(at(x0, y1), at(x1, y1), tx);
-        Rgba::lerp(top, bottom, ty)
+        bilinear(self.width, self.height, &self.rgba, u, v)
     }
+
+    /// 带 mip 选择的采样：`lod` 是「每屏幕像素跨多少纹素」的以 2 为底的对数。
+    ///
+    /// 0 = 原图；1 = 半分辨率…相邻两级之间做线性过渡（三线性），避免整块
+    /// 三角形跨级时突然跳一下。`lod <= 0` 与 [`Self::sample`] 完全等价。
+    pub fn sample_lod(&self, u: f32, v: f32, lod: f32) -> Rgba {
+        if self.width == 0 || self.height == 0 {
+            return Rgba::rgb(255, 0, 255);
+        }
+        let lod = if lod.is_finite() { lod } else { 0.0 };
+        if lod <= 0.0 || self.mips.is_empty() {
+            return self.sample(u, v);
+        }
+        let last = self.mips.len();
+        let lo = (lod.floor() as usize).min(last);
+        let hi = (lo + 1).min(last);
+        let t = (lod - lod.floor()).clamp(0.0, 1.0);
+        // 级别 0 在结构体自己身上，1.. 在 mips 里
+        let at = |level: usize| -> (u32, u32, &[u8]) {
+            if level == 0 {
+                (self.width, self.height, &self.rgba)
+            } else {
+                let m = &self.mips[level - 1];
+                (m.width, m.height, &m.rgba)
+            }
+        };
+        let (w0, h0, d0) = at(lo);
+        let a = bilinear(w0, h0, d0, u, v);
+        if hi == lo || t <= 0.0 {
+            return a;
+        }
+        let (w1, h1, d1) = at(hi);
+        let b = bilinear(w1, h1, d1, u, v);
+        Rgba::lerp(a, b, t)
+    }
+
+    /// mip 链总层数（含级别 0）
+    pub fn level_count(&self) -> usize {
+        self.mips.len() + 1
+    }
+}
+
+/// 2×2 盒式降采样，一直降到 1×1（奇数边按边缘像素补齐）
+fn build_mips(width: u32, height: u32, rgba: &[u8]) -> Vec<MipLevel> {
+    let mut out = Vec::new();
+    let (mut w, mut h, mut src) = (width, height, rgba.to_vec());
+    if w == 0 || h == 0 || src.len() < (w as usize * h as usize) * 4 {
+        return out;
+    }
+    while (w > 1 || h > 1) && out.len() < 16 {
+        let nw = (w / 2).max(1);
+        let nh = (h / 2).max(1);
+        let mut dst = vec![0u8; (nw as usize * nh as usize) * 4];
+        for y in 0..nh {
+            for x in 0..nw {
+                let x0 = (x * 2) as usize;
+                let y0 = (y * 2) as usize;
+                let x1 = ((x * 2 + 1) as usize).min(w as usize - 1);
+                let y1 = ((y * 2 + 1) as usize).min(h as usize - 1);
+                let px = |cx: usize, cy: usize| -> [u8; 4] {
+                    let i = (cy * w as usize + cx) * 4;
+                    [src[i], src[i + 1], src[i + 2], src[i + 3]]
+                };
+                let q = [px(x0, y0), px(x1, y0), px(x0, y1), px(x1, y1)];
+                let o = (y as usize * nw as usize + x as usize) * 4;
+                for c in 0..4 {
+                    // 四个样本求和再除 4：整数运算是确定性的，不引浮点
+                    let sum: u32 = q.iter().map(|p| p[c] as u32).sum();
+                    dst[o + c] = ((sum + 2) / 4) as u8;
+                }
+            }
+        }
+        out.push(MipLevel {
+            width: nw,
+            height: nh,
+            rgba: dst.clone(),
+        });
+        w = nw;
+        h = nh;
+        src = dst;
+    }
+    out
+}
+
+/// 一级贴图上的双线性采样（repeat 环绕）
+fn bilinear(width: u32, height: u32, rgba: &[u8], u: f32, v: f32) -> Rgba {
+    let w = width as f32;
+    let h = height as f32;
+    // 去整数部分再采样，避免大 uv 造成精度抖动
+    let fx = (u * w - 0.5).rem_euclid(w);
+    let fy = (v * h - 0.5).rem_euclid(h);
+    let x0 = fx.floor();
+    let y0 = fy.floor();
+    let tx = fx - x0;
+    let ty = fy - y0;
+    let x1 = (x0 as u32 + 1) % width;
+    let y1 = (y0 as u32 + 1) % height;
+    let x0 = x0 as u32 % width;
+    let y0 = y0 as u32 % height;
+
+    let at = |x: u32, y: u32| {
+        let i = ((y as usize * width as usize) + x as usize) * 4;
+        Rgba::rgba(rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3])
+    };
+    let top = Rgba::lerp(at(x0, y0), at(x1, y0), tx);
+    let bottom = Rgba::lerp(at(x0, y1), at(x1, y1), tx);
+    Rgba::lerp(top, bottom, ty)
 }
 
 /// 出图参数

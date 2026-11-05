@@ -103,6 +103,8 @@ pub struct Target {
     depth: Vec<f32>,
     /// 开了就逐像素按深度渐变到雾色（`None` = 关）
     pub fog: Option<Fog>,
+    /// 是否按屏幕足迹选 mip 级（`false` = 永远第 0 级，对照/排查用）
+    pub mip: bool,
 }
 
 impl Target {
@@ -118,6 +120,7 @@ impl Target {
             rgba,
             depth: vec![f32::INFINITY; n],
             fog: None,
+            mip: true,
         }
     }
 
@@ -175,6 +178,8 @@ impl Target {
         let inv_area = 1.0 / area;
         let write_depth = blend.writes_depth();
 
+        let lod = if self.mip { triangle_lod(&v, tex) } else { 0.0 };
+
         for py in y0..=y1 {
             for px in x0..=x1 {
                 let p = Vertex {
@@ -205,7 +210,7 @@ impl Target {
                 let shade = w0 * v[0].shade + w1 * v[1].shade + w2 * v[2].shade;
                 let v_alpha = w0 * v[0].a + w1 * v[1].a + w2 * v[2].a;
 
-                let mut src = tex.sample(u, vv);
+                let mut src = tex.sample_lod(u, vv, lod);
                 src = src.shaded(shade);
                 if tint != [1.0, 1.0, 1.0] {
                     src = tinted(src, tint);
@@ -266,4 +271,37 @@ fn mul(dst: Rgba, src: Rgba) -> Rgba {
 fn tinted(c: Rgba, t: [f32; 3]) -> Rgba {
     let ch = |x: u8, k: f32| (x as f32 * k).clamp(0.0, 255.0) as u8;
     Rgba::rgba(ch(c.r, t[0]), ch(c.g, t[1]), ch(c.b, t[2]), c.a)
+}
+
+/// 一张三角形该采第几级 mip：`log2(屏幕每像素跨多少纹素)`
+///
+/// 三角形上的 uv 对屏幕是**仿射**的（正交投影 + 线性插值），所以导数在整块
+/// 三角形上是常数，一次求完不必逐像素。舍入到 `0..=最后一级`：`lod=0` 就是
+/// 原图，不会因为浮点误差把近景糊掉。
+pub(crate) fn triangle_lod(v: &[Vertex; 3], tex: &ModelTexture) -> f32 {
+    let det = (v[1].x - v[0].x) * (v[2].y - v[0].y) - (v[2].x - v[0].x) * (v[1].y - v[0].y);
+    if det == 0.0 || tex.width == 0 || tex.height == 0 {
+        return 0.0;
+    }
+    // 属性 a/b/c 落在三个顶点上 → 对屏幕 x（或 y）的偏导
+    let dx = |a: f32, b: f32, c: f32| -> f32 {
+        ((b - a) * (v[2].y - v[0].y) - (c - a) * (v[1].y - v[0].y)) / det
+    };
+    let dy = |a: f32, b: f32, c: f32| -> f32 {
+        ((c - a) * (v[1].x - v[0].x) - (b - a) * (v[2].x - v[0].x)) / det
+    };
+    let (u0, u1, u2) = (v[0].u, v[1].u, v[2].u);
+    let (t0, t1, t2) = (v[0].v, v[1].v, v[2].v);
+    let (du_dx, du_dy) = (dx(u0, u1, u2), dy(u0, u1, u2));
+    let (dv_dx, dv_dy) = (dx(t0, t1, t2), dy(t0, t1, t2));
+    // 平方用乘法写：clippy 的 disallowed_methods 挡浮点 powi/sqrt 那一族，
+    // 这里只需要「一个屏幕像素跨多少纹素」的量级，不涉及超越函数
+    let fu = (du_dx * du_dx + du_dy * du_dy).sqrt() * tex.width as f32;
+    let fv = (dv_dx * dv_dx + dv_dy * dv_dy).sqrt() * tex.height as f32;
+    // 渲染不承担位级确定性义务（本 crate 既定口径）；同输入同输出，两次出图仍逐位相同
+    #[allow(clippy::disallowed_methods)]
+    {
+        let l = fu.max(fv).max(1.0).log2();
+        l.clamp(0.0, tex.level_count() as f32 - 1.0)
+    }
 }
