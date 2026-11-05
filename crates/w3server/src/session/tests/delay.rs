@@ -127,6 +127,18 @@ fn game_over_arrives_after_tail_frames() {
     }
     assert!(m.world().winner.is_some(), "60k tick 内应打完（快进口径）");
     let final_tick = m.world().tick;
+    // 尾部节奏维持：终局后逐拍放空直到 GameOver 到达（世界已冻结、
+    // 无令可喂；放空拍数 = 环内积压 ≤ D，护栏取 D+8）
+    let mut guard = D + 8;
+    while !msgs
+        .iter()
+        .any(|m_| matches!(m_, ServerMsg::GameOver { .. }))
+    {
+        assert!(guard > 0, "尾窗应在 D 拍内放完");
+        guard -= 1;
+        m.tick();
+        msgs.extend(m.drain(OBS));
+    }
     let frames: Vec<Option<Tick>> = msgs.iter().map(frame_tick).collect();
     let over_pos = msgs
         .iter()
@@ -137,16 +149,16 @@ fn game_over_arrives_after_tail_frames() {
         frames[over_pos + 1..].iter().all(Option::is_none),
         "GameOver 应是观察位流的最后一条"
     );
-    // 尾窗确实冲刷了：GameOver 前最近的帧落在终局前的延迟窗内
+    // 尾窗确实放完了：GameOver 前最近的帧恰为终局帧（逐拍放空不丢帧）
     let last_frame = frames[..over_pos]
         .iter()
         .flatten()
         .copied()
         .max()
         .expect("应有尾帧");
-    assert!(
-        last_frame + D >= final_tick,
-        "尾帧 {last_frame} 应已冲到终局（实况 {final_tick}，D={D}）"
+    assert_eq!(
+        last_frame, final_tick,
+        "尾帧应恰为终局帧（实况 {final_tick}，D={D}）"
     );
 }
 
@@ -325,4 +337,102 @@ fn runtime_zero_delay_flushes_backlog_then_live() {
         ticks.windows(2).all(|w| w[1] == w[0] + 1),
         "冲刷必须逐帧连续：{ticks:?}"
     );
+}
+
+/// 尾部节奏维持（4.2 余量收口）：终局拍**玩家即时收 GameOver**（实况
+/// 流本拍已到终局帧）；观察位此后每拍至多一帧（原节拍放空），恰第 D 拍
+/// （环积压放完）收 GameOver——不跳切、不多帧、终局消息不早于延迟流
+/// 最后一帧（不变式与 v1 冲尾窗同）
+#[test]
+fn tail_frames_pace_one_per_tick_after_gameover() {
+    const D: Tick = 12;
+    let mut m = Match::new_3v3().with_spectator_delay(D);
+    m.join_observer(OBS);
+    m.drain(OBS);
+    while m.world().winner.is_none() {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            assert!(m.submit(p, &[o]).is_empty());
+        }
+        m.tick();
+        m.drain(OBS);
+    }
+    // 终局拍：玩家即时收 GameOver（取 0 号玩家的收件）
+    let player_msgs = m.drain(0);
+    assert!(
+        player_msgs
+            .iter()
+            .any(|m_| matches!(m_, ServerMsg::GameOver { .. })),
+        "玩家的 GameOver 在终局拍即达（不陪观察位等尾窗）"
+    );
+    // 观察位逐拍放空：每拍至多一帧，恰 D 拍收 GameOver
+    let mut ticks_after = 0u32;
+    loop {
+        m.tick();
+        ticks_after += 1;
+        let got = m.drain(OBS);
+        let frames = got.iter().filter(|m_| frame_tick(m_).is_some()).count();
+        assert!(frames <= 1, "放空期每拍至多一帧（实际 {frames}）");
+        if got
+            .iter()
+            .any(|m_| matches!(m_, ServerMsg::GameOver { .. }))
+        {
+            break;
+        }
+        assert!(
+            ticks_after <= D + 2,
+            "尾窗应在 D 拍内放完（已 {ticks_after}）"
+        );
+    }
+    assert_eq!(ticks_after, D + 1, "D 帧逐拍放空 + 环空的下一拍发 GameOver");
+    // 放空后再 tick：终局冻结，什么也不发
+    m.tick();
+    assert!(m.drain(OBS).is_empty(), "GameOver 后观察位流静默");
+}
+
+/// 尾部放空期迟到/重连观察位：**即时结局**——Welcome + 冻结世界全量
+/// 关键帧 + GameOver（不回放尾窗：首帧基线落在冻结世界、尾帧又是更早
+/// tick，回放即时间倒灌）；不入 observers 集，其余观察位放空不受扰
+#[test]
+fn late_joiner_during_tail_gets_instant_ending() {
+    const D: Tick = 12;
+    const LATE: PlayerId = 7; // 观察槽池第二个 id
+    let mut m = Match::new_3v3().with_spectator_delay(D);
+    m.join_observer(OBS);
+    m.drain(OBS);
+    while m.world().winner.is_none() {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            assert!(m.submit(p, &[o]).is_empty());
+        }
+        m.tick();
+        m.drain(OBS);
+    }
+    let final_tick = m.world().tick;
+    m.tick(); // 放空一拍后迟到者入局
+    m.join_observer(LATE);
+    let got = m.drain(LATE);
+    let frames: Vec<Option<Tick>> = got.iter().map(frame_tick).collect();
+    assert_eq!(
+        frames.iter().flatten().count(),
+        1,
+        "迟到者恰一帧（冻结世界关键帧）：{got:?}"
+    );
+    assert_eq!(frames[0], Some(final_tick), "关键帧 = 终局冻结拍");
+    assert!(
+        matches!(got.last(), Some(ServerMsg::GameOver { .. })),
+        "流尾即 GameOver（即时结局）"
+    );
+    // 原观察位不受扰：继续逐拍放空到自己的 GameOver
+    let mut guard = D + 2;
+    loop {
+        m.tick();
+        let got = m.drain(OBS);
+        if got
+            .iter()
+            .any(|m_| matches!(m_, ServerMsg::GameOver { .. }))
+        {
+            break;
+        }
+        assert!(guard > 0, "原观察位应照常放空");
+        guard -= 1;
+    }
 }

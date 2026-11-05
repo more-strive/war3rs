@@ -69,6 +69,27 @@ impl Match {
             self.slot_of(player).is_none(),
             "观察位 id 不得与玩家槽重叠：{player}"
         );
+        if self.tail_winner.is_some() {
+            // 尾部节奏维持期入局（迟到/重连观察位）：终局已定、尾窗按拍
+            // 放空中——回放尾窗对增量基线是时间倒灌（首帧关键帧落在冻结
+            // 世界上、后续帧又是更早 tick）。给迟到者**即时结局**：当前
+            // 冻结世界的全量关键帧 + GameOver；不入 observers 集（剩余
+            // 放空与终局消息都与他无关，他已经看完了）
+            self.outbox.entry(player).or_default();
+            self.reset_outbox(player);
+            let all = crate::view::all_ids(&self.world());
+            let cur = crate::view::compose_view(&self.world(), &all, &BTreeMap::new());
+            let mut entity_types = std::mem::take(&mut self.entity_types);
+            let t = self.world().tick;
+            self.send_view(player, &entity_types, &cur, &[], t);
+            self.entity_types = entity_types;
+            let winner = self.tail_winner.expect("上方已判 Some");
+            self.outbox
+                .get_mut(&player)
+                .expect("上方已建条目")
+                .push(ServerMsg::GameOver { winner });
+            return;
+        }
         self.observers.insert(player);
         self.outbox.entry(player).or_default();
         self.reset_outbox(player);

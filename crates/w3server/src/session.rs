@@ -122,6 +122,10 @@ pub struct Match {
     apply_errors: Vec<(Tick, PlayerId, ApplyError)>,
     apply_error_total: u64,
     game_over_sent: bool,
+    /// 尾部节奏维持（4.2 余量）：Some(winner) = 终局已定、观察位延迟窗
+    /// 按拍放空中——玩家已即时收 GameOver，观察位在环清空的那拍收
+    /// （`Match::tick` 头部逐拍放一帧；迟到者经 `join_observer` 即时结局）
+    tail_winner: Option<u8>,
     /// 每队人数（3v3=3 / 5v5=5）——录像 Setup 选装的依据（组局刀）
     per_team: u8,
     /// 脚本宿主局（`new_scripted`，serve --map）：世界由组装链重建而非
@@ -206,6 +210,7 @@ impl Match {
             apply_errors: Vec::new(),
             apply_error_total: 0,
             game_over_sent: false,
+            tail_winner: None,
             per_team: per_team as u8,
             scripted: false,
             spectator_delay: 0,
@@ -271,6 +276,7 @@ impl Match {
             apply_errors: Vec::new(),
             apply_error_total: 0,
             game_over_sent: false,
+            tail_winner: None,
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
             entity_types: BTreeMap::new(),
@@ -364,6 +370,29 @@ impl Match {
     /// 完全没有变化且无事件时**一个字节都不发**。
     pub fn tick(&mut self) {
         if self.world().winner.is_some() && self.game_over_sent {
+            return;
+        }
+        // 尾部节奏维持（4.2 余量收口）：终局后观察位延迟窗按原节拍逐拍
+        // 放空（一拍一帧），环清空的那拍发 GameOver——终局消息永不早于
+        // 延迟流最后一帧（不变式与 v1 冲尾窗同），观战不再跳切到结算屏。
+        // 期间世界已冻结（World::step 终局即停），本拍不推进模拟/不收令
+        if let Some(winner) = self.tail_winner {
+            if let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
+                let mut entity_types = std::mem::take(&mut self.entity_types);
+                for player in self.observers.clone() {
+                    self.send_view(player, &entity_types, &ents, &evs, t);
+                }
+                self.entity_types = entity_types;
+            } else {
+                for player in self.observers.clone() {
+                    self.outbox
+                        .get_mut(&player)
+                        .expect("观察位建表时已插入")
+                        .push(ServerMsg::GameOver { winner });
+                }
+                self.tail_winner = None;
+                self.game_over_sent = true;
+            }
             return;
         }
         // —— 命令生效：迭代序 = (player, seq) 升序，与提交顺序无关 ——
@@ -492,25 +521,41 @@ impl Match {
                 let h = self.world().hash();
                 self.recorded_end = Some((t, Some(winner), h));
             }
-            // 观察位先冲尾窗：终局消息不得早于延迟流的最后一帧到达
-            // （v1 假设档：尾部一次性补发，节奏不为观战维持——见 with_spectator_delay）
-            while let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
-                for player in self.observers.clone() {
-                    self.send_view(player, &entity_types, &ents, &evs, t);
-                }
-            }
-            for p in self
-                .slots
-                .iter()
-                .map(|s| &s.player)
-                .chain(self.observers.iter())
+            if self.spectator_delay > 0
+                && !self.observers.is_empty()
+                && !self.spectator_ring.is_empty()
             {
-                self.outbox
-                    .get_mut(p)
-                    .expect("槽位/观察位建表时已插入")
-                    .push(ServerMsg::GameOver { winner });
+                // 尾部节奏维持（4.2 余量收口）：延迟窗有积压不倾倒——
+                // **玩家即时收 GameOver**（实况流本拍已走到终局帧）；
+                // 观察位转入逐拍放空（tick 头部），环清空的那拍收
+                // GameOver——终局消息仍不早于延迟流最后一帧（不变式同 v1）
+                for p in self.slots.iter().map(|s| &s.player) {
+                    self.outbox
+                        .get_mut(p)
+                        .expect("槽位建表时已插入")
+                        .push(ServerMsg::GameOver { winner });
+                }
+                self.tail_winner = Some(winner);
+            } else {
+                // 无延迟窗/无观察位/环空：v1 行为——冲尾窗 + 全员 GameOver
+                while let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
+                    for player in self.observers.clone() {
+                        self.send_view(player, &entity_types, &ents, &evs, t);
+                    }
+                }
+                for p in self
+                    .slots
+                    .iter()
+                    .map(|s| &s.player)
+                    .chain(self.observers.iter())
+                {
+                    self.outbox
+                        .get_mut(p)
+                        .expect("槽位/观察位建表时已插入")
+                        .push(ServerMsg::GameOver { winner });
+                }
+                self.game_over_sent = true;
             }
-            self.game_over_sent = true;
         }
         self.entity_types = entity_types;
     }
