@@ -617,3 +617,28 @@ clippy 默认 0 ✓ / **clippy window 三 crate 0** ✓ / test --workspace 全�
 上货后）→ 269 handler 收 `GetSoldUnit`/`GetSellingUnit` 上下文 → 引擎售出
 单位被脚本 `RemoveUnit`、脚本自建英雄归买主 → 选人门推进与 assisted 链
 （89 刀）对拍；repick 流（清架重上）二手核验。
+
+## realpush：真人推进链整局 v1——胜负扭转实证（真人链第 4 条首切片）
+
+接 winner 锚（内核自足）。前链全部就位（167 UseItem / 170 LearnSkill /
+173 Chat / 176 进场链聊天化 e2e）后，本节证明**真人路径能打完一局并
+扭转胜负**：辅助进场链十英雄落世界，slot 0（近卫）英雄由「玩家」每
+40 tick 经 `World::apply(Order::AttackMove)`（w3server 校验后同一入口）
+推天灾古树；其余九人 AFK、无 AI。断言钉观测常数（双跑 + 跨树
+[主树/冻结 worktree] 四跑逐位一致）：**winner=Some(0) @tick 16989 +
+英雄实拆建筑 bld=591 / any=3244**——无英雄基线是天灾胜 @17588，真人
+参与扭转胜负且更快。测试常驻 `dota_map/realpush.rs`（#[ignore]，
+release ~12s）。
+
+**链级事实一：泉水堵死（模拟保真余量记档）**。首版探针英雄在复活后
+永久冻结于泉水角落——goal 已受理、移速 16、windup/cast/backswing/
+slow 全无，位置 14000 tick 零变化：复活点被 4 个 AFK 队友+泉体围死，
+世界「单位堵死原地等待」三态（endgame-analysis 兵线堆积同款机理）。
+真实对局队友会让开；探针加「队友挪窝」背景编排（4 队友每 1200 tick
+Move 向图心 600 码）后英雄正常推进。碰撞无推挤的等价场景归 3.7 寻路
+挤压刀余量，不阻塞本刀。
+
+**链级事实二：辅助随机英雄册仅含 innate**。面板观测 slot 0 英雄册 =
+[(AInv,1)]、技能点 0——脚本侧授技流程（Q/W/E/R 入册）不在此链跑，
+LearnSkill 真径在本链无从发起（其验证归 170 刀自带 e2e）。真人链若要
+技能参与，授技流程缺口是下一刀的候选面。
