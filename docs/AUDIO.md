@@ -37,7 +37,7 @@ w3game window（A3 起）—— 事件差分推导「何时播」：
 | 编号 | 内容 | 文件面 | 状态 |
 |---|---|---|---|
 | **A0** | `w3audio` crate 骨架：WAV（RIFF/fmt/data/chunk 目录）+ MP3（ID3v2/帧头/逐帧恰好耗尽）解析 + `w3cli audio scan` 全量语料清点直方图 + 失败 100% 定因 | `crates/w3audio/**`、根 `Cargo.toml`(+1)、`w3cli/src/{audio.rs(新),cli.rs,main.rs}`、`w3mpq/src/archive/reader.rs`(错误透出一处)、本档 + PARALLEL 双板 | ✅ 已落（2026-11-05，第一百七十四刀——提交前核号，聊天刀候选 173 让号定序）：见 §4 实测 |
-| **A1** | **w3mpq 压缩缺口**：0x41/0x81 = Huffman + IMA ADPCM（mono/stereo，WAVE 专用）扇区解压——A0 实证 1 070 条声音被它挡在门外 | `w3mpq/src/decompress.rs`、`w3mpq/src/adpcm.rs`(新) | — |
+| **A1** | **w3mpq 压缩缺口**：0x41/0x81 = Huffman + IMA ADPCM（mono/stereo，WAVE 专用）扇区解压——A0 实证 1 070 条声音被它挡在门外 | `w3mpq/src/{decompress.rs,huffman.rs(新),adpcm.rs(新),lib.rs}` | ✅ 已落（2026-11-05，第一百七十七刀——提交前核号）：**6 194/6 194 全量零失败**（A0 失败 1 072 → 0，WAV 2 698 → 3 770）；实现口径与踩坑见 §4.1 |
 | **A2** | WAV/PCM 样本解码 + window 客户端出声冒烟（引输出库：rodio/cpal 二选一）；MP3 解码（自写帧解码或引库，按 A1 后剩余缺口定） | `w3audio/src/pcm.rs`、`w3game/src/window.rs` | — |
 | **A3** | 事件接线：引擎事件声（死亡/攻击/施法/选中）从 Delta 差分推导 + UnitSound.slk 声音表 | `w3render/src/app/`、`w3cli/src/art.rs` | — |
 | **A4** | JASS `PlaySound` 族 native 从记账桩接真（cosmetic 域已有 duration 查询账面） | `w3jassvm/src/interp/cosmetic.rs`、桥侧记账通道 | — |
@@ -75,10 +75,38 @@ A0–A2 与主线（真人链/性能）零文件面冲突；A3 起与 w3render a
 - **加密面分布**：成功 5 122 条全为未加密块（flags=0x80000000）；
   加密块（EXISTS|ENCRYPTED|FIX_KEY|COMPRESS = 0x80030200）全部撞 0x41/0x81。
 
+## 4.1 A1 实测结论（2026-11-05）——两件解压器、四个非标口径
+
+- **0x41/0x81 = 先 Huffman（内层）后 ADPCM（外层）**（StormLib SCompDecompress2
+  同序）；huffman 层输出上界直接给 `expected`（ADPCM 流恒短于其 PCM 展开，
+  靠流终止符 0x100 停）。
+- **MPQ huffman 是自适应 FGK**（非固定表）：流首 8 位 DataType 选九类预置
+  权重表（war3 声音主要落 ADPCM_4/6 与 Stereo_3/4/5 五类）→ 建满二叉 →
+  每符号解码后权重 +1 并按兄弟性质重平衡；NYT（0x101）逃逸跟 8 位新字节
+  动态插叶。蓝本 StormLib `huff.cpp`（Zezula/ShadowFlare，MIT），索引化
+  移植（u16 项池 + 哨兵项 0），QuickLinks 加速器不移植（纯优化）。
+  **移植抓出一个真 bug**：链尾插入多追了一层 prev，权重序断言抓获
+  （`insert_before_last`，C 蓝本 `LinkTwoItems(LIST_HEAD->pPrev, item)`
+  是「接在链尾之后=成为新链尾」）。
+- **MPQ ADPCM 不是标准 IMA**：每编码样本占**一整字节**（6 位幅值 + 符号位
+  0x40）；标记字节 `0x80`（步进 −1 且重复上一预测样本）/`0x81`（步进 +8、
+  同声道续行——stereo 下「先翻后翻」净效果）；步进调整表 **32 项**（按
+  `样本 & 0x1F` 索引，标准 IMA 是 16 项）；初始步进索引 **0x2C**（非标）；
+  流头 `[0x00][BitShift]` + 每声道 i16 初始样本。
+- **验收**：`audio scan` 全量 **6 194/6 194 零失败**；Earthquake.wav 解出
+  完整 RIFF（data 264 600 与块尺寸自洽）；A0 存疑的 Lever/BattleShipDeath1
+  两条「RIFF 深处乱码」随 0x41 解通**一并消失**（A0 时读到的是首扇区 +
+  后续压缩扇区报错前的部分数据）——失败类目「结构越界」清零。
+  WAV 直方图更新：**22 050/1ch/16bit ×3 702**（+1 004）、22 050/2ch ×46、
+  44 100/1ch ×21、22 020 ×1；fmt tag 仍全 PCM。
+- w3mpq 单测 +5（huffman 建树拓扑/权重序锁 + adpcm 手算样本锁：
+  `STEP_SIZE[0x2C]=494`、0x80 重复、0x00 样本 `0x1234+61=4721`）；
+  no-panic 契约两域各一（任意字节流不 panic、输出有界）。
+
 ## 5. 已知边界（记档）
 
 - **A0 只走读不解码**：PCM 样本解码归 A2；Huffman/ADPCM 解压归 A1。
 - **mp3 in wav（fmt tag 0x55）**：安装语料未出现，解析器见过该 tag 只记
   目录不展开——真遇到再补。
 - **fuzz 靶**：A0 未挂 w3fuzz（刀面控制），A1 随解压器一起挂。
-- **Lever/BattleShip 两条越界**：未定案（疑与压缩流布局有关），A1 刀复验。
+- ~~**Lever/BattleShip 两条越界**~~：✅ A1 已解（同 0x41 压缩，见 §4.1）。

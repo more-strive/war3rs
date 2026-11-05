@@ -1,6 +1,8 @@
 //! MPQ 压缩数据解码（按首字节掩码分派）
 //!
 //! ADR-0001：zlib + PKWARE DCL（explode，84 张 RoC 图 wts 实测命中后补）；
+//! **0x41/0x81 Huffman+ADPCM**（WAVE 专用扇区压缩）随轨道⑨ A1 落地
+//! （war3x.mpq 加密声音块 1 070 条真语料验收，[AUDIO.md](../../docs/AUDIO.md)）；
 //! 其余算法明确报错。
 
 use crate::error::{MpqError, Result};
@@ -27,9 +29,14 @@ fn algo_name(mask: u8) -> &'static str {
         mask::LZMA => "LZMA",
         mask::SPARSE => "Sparse",
         mask::ADPCM_MONO | mask::ADPCM_STEREO => "ADPCM",
+        WAVE_MONO_HUFF | WAVE_STEREO_HUFF => "Huffman+ADPCM",
         _ => "未知",
     }
 }
+
+/// WAVE 专用组合掩码（war3x.mpx 声音扇区的实际形态，A0 语料定案）
+const WAVE_MONO_HUFF: u8 = mask::ADPCM_MONO | mask::HUFFMAN; // 0x41
+const WAVE_STEREO_HUFF: u8 = mask::ADPCM_STEREO | mask::HUFFMAN; // 0x81
 
 /// 解压一个压缩单元（含首字节掩码）。`expected` 是期望输出字节数——
 /// DCL 扇区流可能无显式 EOF 标记，靠尺寸封口（见 [`crate::explode`]）。
@@ -40,6 +47,20 @@ pub fn decompress_masked(payload: &[u8], expected: usize) -> Result<Vec<u8>> {
     match mask {
         mask::ZLIB => zlib(rest),
         mask::PKWARE_DCL => crate::explode::explode(rest, expected),
+        // WAVE 组合压缩：先 Huffman（内层）后 ADPCM（外层）——StormLib
+        // SCompDecompress2 同序；huffman 层上界给 expected（ADPCM 流恒短于
+        // 其 PCM 展开，靠流终止符停）
+        WAVE_MONO_HUFF => {
+            let mid = crate::huffman::decompress(rest, expected)?;
+            crate::adpcm::decompress(&mid, 1)
+        }
+        WAVE_STEREO_HUFF => {
+            let mid = crate::huffman::decompress(rest, expected)?;
+            crate::adpcm::decompress(&mid, 2)
+        }
+        mask::HUFFMAN => crate::huffman::decompress(rest, expected),
+        mask::ADPCM_MONO => crate::adpcm::decompress(rest, 1),
+        mask::ADPCM_STEREO => crate::adpcm::decompress(rest, 2),
         other => Err(MpqError::UnsupportedCompression(other, algo_name(other))),
     }
 }

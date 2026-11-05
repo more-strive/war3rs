@@ -10,11 +10,13 @@
 //! println!("{} 个文件", names.len());
 //! ```
 
+pub mod adpcm;
 pub mod archive;
 pub mod crypt;
 pub mod decompress;
 pub mod error;
 pub mod explode;
+pub mod huffman;
 
 pub use archive::{Archive, BlockEntry, HashEntryInfo};
 pub use error::{MpqError, Result};
