@@ -484,6 +484,118 @@ async fn server_writes_a_verifiable_replay() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// ★ 169 刀验收台账：真人链第 4 条「记录每项操作、拒绝和网络流」的
+/// 取证件。快进真 TCP 整局跑满终局后，`ledger.tsv` 必须能独立回放整局
+/// 的操作面（J 进场 / C 逐令 / R 受理拒绝 / K 未来 ack 门 / F 帧账 /
+/// O 终局 winner+hash）。注入两类确定性拒绝（越权令 + 未来 ack）锁住
+/// R/K 两族；C/J/F/O 由整局驱动自然产生。
+#[tokio::test]
+async fn ledger_records_full_game_flow() {
+    let dir = std::env::temp_dir().join(format!("w3net-ledger-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_ledger_dir(&dir);
+    let addr = srv.local_addr().unwrap();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let mut clients: Vec<Client> = Vec::new();
+    for i in 0..SLOT_COUNT {
+        clients.push(
+            Client::connect(&addr_s, &format!("led{i}"))
+                .await
+                .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e}")),
+        );
+    }
+    let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
+    let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
+    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+
+    // 注入两类确定性拒绝：越权令（NotYourUnit 硬拒——须用他人真实单位，
+    // 不存在 id 撞迟到目标歧义）与未来 ack（K 门）
+    {
+        let snap = wait_snapshot(&mut clients[0]).await.expect("首帧快照");
+        let foe = snap
+            .entities
+            .iter()
+            .find(|e| e.kind == EntityKind::Hero && e.team == 0 && e.id != heroes[0])
+            .map(|e| e.id)
+            .unwrap_or(heroes[0].wrapping_add(1));
+        clients[0]
+            .send_orders(snap.tick, &[Order::Stop { unit: foe }])
+            .await
+            .unwrap();
+        clients[0]
+            .send_orders(snap.tick + 10_000, &[Order::Stop { unit: heroes[0] }])
+            .await
+            .unwrap();
+    }
+
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline && views[0].winner.is_none() {
+        for i in 0..SLOT_COUNT {
+            while let Some(msg) = clients[i].try_recv() {
+                views[i].apply(&msg);
+            }
+        }
+        for i in 0..SLOT_COUNT {
+            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
+            if team != 0 {
+                continue; // 东队挂机，对局才有明确走向
+            }
+            let tick = views[i].tick;
+            if tick == sent_at[i] || !tick.is_multiple_of(20) {
+                continue;
+            }
+            if let Some(o) = push_orders(&views[i], heroes[i], team) {
+                sent_at[i] = tick;
+                let _ = clients[i].send_orders(tick, &[o]).await;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(1)).await;
+    }
+    let winner = views[0].winner.expect("一局应分出胜负");
+    drop(clients);
+
+    // O 行在 winner 首现的唤醒里写出并 flush——等它落地（最多 4s）
+    let path = dir.join("ledger.tsv");
+    let mut text = String::new();
+    for _ in 0..200 {
+        if let Ok(s) = std::fs::read_to_string(&path) {
+            if s.contains("\nO\t") {
+                text = s;
+                break;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    h.abort();
+    assert!(text.contains("\nO\t"), "台账应有终局行（O）");
+
+    let count = |k: &str| text.lines().filter(|l| l.starts_with(k)).count();
+    assert_eq!(count("J"), SLOT_COUNT, "每客户端一行进场");
+    assert!(count("C") > 0, "应有逐令提交行");
+    assert!(text.contains("NotYourUnit"), "R 行应含越权拒因：{text}");
+    assert!(count("R") >= 1, "应有受理拒绝行");
+    assert!(count("K") >= 1, "应有未来 ack 门行");
+    assert!(count("F") >= 1, "应有帧账行");
+    let o_line = text
+        .lines()
+        .find(|l| l.starts_with("O\t"))
+        .expect("已断言存在");
+    assert!(
+        o_line.contains(&format!("winner={winner}")),
+        "O 行胜者与客户端一致：{o_line}"
+    );
+    assert!(o_line.contains("hash="), "O 行应带终局哈希");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 // —— 4.1 断线重连：座位按名保留，同名认回原座（异名不可顶替） ——
 
 /// 等服务器把断线（TCP EOF → Leave）处理完：下一次 tick 轮的控制消息排空

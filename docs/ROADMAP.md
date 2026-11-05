@@ -21,6 +21,8 @@
 
 > **未终局双窗闭环（2026-11-05，endgame-analysis + creep-chain-probe）**：兵线「中道均衡」机理定案——6.83d 兵线两段式令，段二 `TriggerRegisterUnitInRange`（会合标记 300 码入圈 → 下令深入 U0/II）在引擎是**零值桩吞注册**，兵永不过会合点 → 三会合点定点堆积（静态前线，58 分钟长跑全图兵线 98% 满血零交战、活体线性 +0.85/s）→ T2+ 永不受击；**T1 死亡→AS2 解锁链已实弹验证**（u00M/178 亡于 27.4 分钟、20 tick 后 T2 解锁）。两项整局 FAIL 因果链闭环：陪打 AI 不拆塔 + 兵线段二令饥饿。修复另立刀：实现 TriggerRegisterUnitInRange（spatial 入圈边沿，另有 44604 处同名依赖）；**实现规格已考古定案（2026-11-05 晚）**——双 native 缺口（in-range + GetUnitAcquireRange 塔注册门恒假）、六注册点全景（兵线段二×2/塔 CU2/法术 AoE 哑兵×3）、边沿语义与验收设计，见 [分层验收](acceptance.md) unit-in-range 节；CreepMeetAdjust 正向移速能力无消费面记其余量。真人推进链不受影响。证据见 [分层验收](acceptance.md) endgame-analysis / creep-chain-probe 两节。
 
+> **验收记录器 v1（2026-11-05，真人链第 4 条基建）**：`serve --ledger <dir>` 全程写 `ledger.tsv`——w3net 新域 `server/ledger.rs`，采点全在 sim_loop 既有汇流处旁听（J/Jf/L 进出场与被拒加入、C 逐令提交、R 受理拒绝、A 生效期拒绝、K 未来 ack 门、F 周期帧账 sent/lagged/keyframe、O 终局 winner+hash）；tick 主键 + 墙钟辅列（报告面不进模拟，§5.5）；IO 失败降级空台账不影响对局。`Server::with_ledger_dir`（replay_dir 同构）+ 真 TCP 整局测试锁事件族齐全。167 刀（HUD 发令链）已落，真人操作链首刀贯通；本刀把第 4 条「记录每项操作、拒绝和网络流」的取证件备好。
+
 > **语料门·DCL explode 收口（2026-11-05，第一百六十五刀）**：84 张 RoC 图 wts 的 PKWARE DCL（mask 0x08）解压落地——`w3mpq/src/explode.rs` 按 StormLib `pklib/explode.c` 逐位等价移植，三条真语料格式定案（词典预填零 / EOF 与期望尺寸双出口 / 距离码长表 4×16 布局抄写陷阱），`map_load_corpus` 自此 **129/129 整图零失败、129 个显示名全部真解析**（原 45 零失败、84 地图名停 `TRIGSTR_xxx`）；ADR-0001 回滚条件解除，纯 Rust 决策维持。
 
 > **增量快照（2026-11-05 午，114–130 刀波次）**：本段以下仍为 11-04 晚

@@ -225,6 +225,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         Command::Serve {
             addr,
             replay_dir,
+            ledger,
             spectate_delay,
             map,
             game,
@@ -248,8 +249,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     },
                 ) as Box<dyn FnOnce() -> w3server::Match + Send>
             });
-            w3net::run_blocking_with_sim(&addr, replay_dir, spectate_delay, tick_ms, burst, make)
-                .map_err(Into::into)
+            w3net::run_blocking_with_sim(
+                &addr,
+                replay_dir,
+                ledger,
+                spectate_delay,
+                tick_ms,
+                burst,
+                make,
+            )
+            .map_err(Into::into)
         }
         #[cfg(feature = "intapi")]
         Command::Intapi {

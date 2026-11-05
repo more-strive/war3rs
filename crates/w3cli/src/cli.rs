@@ -78,6 +78,10 @@ pub enum Command {
         /// 录像输出目录（对局结束时写 .w3r；不填则不落盘）
         #[arg(long)]
         replay_dir: Option<PathBuf>,
+        /// 验收台账目录（全程写 ledger.tsv：进出场/逐令提交/受理与生效期
+        /// 拒绝/帧账/终局——真人链第 4 条「记录每项操作、拒绝和网络流」）
+        #[arg(long)]
+        ledger: Option<PathBuf>,
         /// 观战延迟窗（tick，20Hz）：观察位看到的帧恒滞后实况 N tick（4.2；0 = 直播）
         #[arg(long, default_value_t = 0)]
         spectate_delay: u32,

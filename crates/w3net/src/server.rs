@@ -7,6 +7,7 @@
 //! 与会话控制协议（[`Ctrl`]）。
 
 mod conn;
+mod ledger;
 mod sim;
 mod stats;
 
@@ -107,6 +108,9 @@ pub struct Server {
     burst: u32,
     /// 录像输出目录（`None` = 不落盘）。对局结束时写一份 `.w3r`
     replay_dir: Option<PathBuf>,
+    /// 验收台账目录（`None` = 不记录，默认）：`<dir>/ledger.tsv` 全量
+    /// 事件流（进出场/逐令/拒绝/帧账/终局——真人链第 4 条取证件）
+    ledger_dir: Option<PathBuf>,
     /// 录像哈希检查点间隔（tick）
     checkpoint_every: Tick,
     /// 观战延迟窗（tick；0 = 直播）——传给 Match::with_spectator_delay（4.2）
@@ -149,6 +153,7 @@ impl Server {
             tick_ms: tick_ms.max(1),
             burst: burst.max(1),
             replay_dir: None,
+            ledger_dir: None,
             checkpoint_every: w3server::HASH_CHECKPOINT_EVERY,
             spectator_delay: 0,
             slots: Arc::new(Mutex::new(SessionSlots::new(SLOT_COUNT))),
@@ -167,6 +172,14 @@ impl Server {
     /// 默认不落盘：无人值守的服务端不该悄悄往磁盘里写文件。
     pub fn with_replay_dir(mut self, dir: impl Into<PathBuf>) -> Self {
         self.replay_dir = Some(dir.into());
+        self
+    }
+
+    /// 验收台账（真人链第 4 条基建）：把全量事件流写进 `<dir>/ledger.tsv`
+    /// （进出场/逐令提交/受理与生效期拒绝/周期帧账/终局——报告面，IO
+    /// 失败降级空台账不影响对局）。默认不记录
+    pub fn with_ledger_dir(mut self, dir: impl Into<PathBuf>) -> Self {
+        self.ledger_dir = Some(dir.into());
         self
     }
 
@@ -249,6 +262,7 @@ impl Server {
             tick_ms,
             burst,
             replay_dir,
+            ledger_dir,
             checkpoint_every,
             spectator_delay,
             slots,
@@ -264,6 +278,7 @@ impl Server {
         let stats_sim = Arc::clone(&stats);
         let slots = Arc::clone(&slots);
         let replay_dir = replay_dir.clone();
+        let ledger_dir = ledger_dir.clone();
         // 模拟线程（ADR-0010 A）：独立 OS 线程 + current_thread runtime——
         // 脚本宿主的泵持有单线程 VM（ScriptedGame），不许跨 tokio 线程池
         // 漂移（Pump 因此不要求 Send）。连接处理仍在 tokio 线程池。
@@ -286,6 +301,7 @@ impl Server {
                     tick_ms,
                     burst,
                     replay_dir,
+                    ledger_dir,
                     checkpoint_every,
                     spectator_delay,
                     on_over,
@@ -328,14 +344,24 @@ pub fn run_blocking(
     tick_ms: u64,
     burst: u32,
 ) -> IoResult<()> {
-    run_blocking_with_sim(addr, replay_dir, spectator_delay, tick_ms, burst, None)
+    run_blocking_with_sim(
+        addr,
+        replay_dir,
+        None,
+        spectator_delay,
+        tick_ms,
+        burst,
+        None,
+    )
 }
 
 /// 同 [`run_blocking`] + 对局构造器注入（ADR-0010，serve --map：组装层
 /// 的脚本 Match 在模拟线程内构造——构造器闭包捕获装载参数，必须是 Send）
+/// `ledger_dir` = 验收台账目录（`None` 不记录——见 [`Server::with_ledger_dir`]）
 pub fn run_blocking_with_sim(
     addr: &str,
     replay_dir: Option<PathBuf>,
+    ledger_dir: Option<PathBuf>,
     spectator_delay: Tick,
     tick_ms: u64,
     burst: u32,
@@ -348,6 +374,9 @@ pub fn run_blocking_with_sim(
         let mut srv = Server::bind_tuned(addr, tick_ms, burst).await?;
         if let Some(dir) = &replay_dir {
             srv = srv.with_replay_dir(dir);
+        }
+        if let Some(dir) = &ledger_dir {
+            srv = srv.with_ledger_dir(dir);
         }
         if spectator_delay > 0 {
             srv = srv.with_spectator_delay(spectator_delay);
@@ -373,6 +402,13 @@ pub fn run_blocking_with_sim(
                 .as_ref()
                 .map(|d| format!("对局结束后写入 {}", d.display()))
                 .unwrap_or_else(|| "不落盘（--replay-dir 可开启）".to_string())
+        );
+        println!(
+            "验收台账 : {}",
+            ledger_dir
+                .as_ref()
+                .map(|d| format!("全程写入 {}", d.join("ledger.tsv").display()))
+                .unwrap_or_else(|| "不记录（--ledger 可开启）".to_string())
         );
         println!(
             "观战延迟 : {}",

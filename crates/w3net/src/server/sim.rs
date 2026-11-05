@@ -13,7 +13,7 @@ use tokio::sync::mpsc;
 use w3proto::{Order, PlayerId, ServerMsg, Tick};
 use w3server::{Match, SessionSlots};
 
-use super::{Ctrl, Stats, SLOT_COUNT, SPECTATOR_COUNT};
+use super::{ledger::Ledger, Ctrl, Stats, SLOT_COUNT, SPECTATOR_COUNT};
 
 /// 模拟任务的参数束（8 参压 4——clippy too_many_arguments，语义分组：
 /// 节奏/配额/录像/观战延迟）
@@ -21,6 +21,9 @@ pub(super) struct SimOpts {
     pub(super) tick_ms: u64,
     pub(super) burst: u32,
     pub(super) replay_dir: Option<PathBuf>,
+    /// 验收台账目录（None = 不记录）——真人链第 4 条「记录每项操作、
+    /// 拒绝和网络流」的取证件（事件族见 [`Ledger`] 文档）
+    pub(super) ledger_dir: Option<PathBuf>,
     /// 终局一次性回调（P1-d1）：winner 首现触发
     pub(super) on_over: Option<Box<dyn FnOnce(super::OverInfo) + Send>>,
     /// 分配名单（P1-d2）：非空 = 进房按名对槽
@@ -44,6 +47,7 @@ pub(super) async fn sim_loop(
         tick_ms,
         burst,
         replay_dir,
+        ledger_dir,
         checkpoint_every,
         spectator_delay,
         on_over,
@@ -80,6 +84,9 @@ pub(super) async fn sim_loop(
     let mut names: BTreeMap<PlayerId, (String, Option<[u8; 16]>)> = BTreeMap::new();
     // 送不出去的终局消息（客户端队列满），逐 tick 重试直到送达
     let mut pending_over: BTreeMap<PlayerId, u8> = BTreeMap::new();
+    // 验收台账（169 刀）：全部采点在本循环既有汇流处旁听，零判定逻辑
+    let mut ledger = Ledger::open(ledger_dir.as_deref());
+    let mut ledger_over_written = false;
     let tick_ms = tick_ms.max(1);
     let mut interval = tokio::time::interval(Duration::from_millis(tick_ms));
     interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -110,6 +117,7 @@ pub(super) async fn sim_loop(
                                 if sinks.contains_key(&p) {
                                     stats.refused.fetch_add(1, Ordering::Relaxed);
                                     println!("拒绝加入：{name}（名册槽 {p} 已被占用）");
+                                    ledger.join_refused(&name, "名册槽被占");
                                     let _ = reply.send(None);
                                     continue;
                                 }
@@ -118,6 +126,7 @@ pub(super) async fn sim_loop(
                             None => {
                                 stats.refused.fetch_add(1, Ordering::Relaxed);
                                 println!("拒绝加入：{name}（不在本局名册）");
+                                ledger.join_refused(&name, "不在名册");
                                 let _ = reply.send(None);
                                 continue;
                             }
@@ -146,6 +155,7 @@ pub(super) async fn sim_loop(
                     {
                         stats.refused.fetch_add(1, Ordering::Relaxed);
                         println!("拒绝加入：{name}（同名座令牌不符）");
+                        ledger.join_refused(&name, "令牌不符");
                         let _ = reply.send(None);
                         continue;
                     }
@@ -164,6 +174,7 @@ pub(super) async fn sim_loop(
                                     "拒绝加入：{name}（{}满员）",
                                     if spectator { "观察位" } else { "" }
                                 );
+                                ledger.join_refused(&name, "满员");
                                 let _ = reply.send(None);
                                 continue;
                             };
@@ -179,6 +190,7 @@ pub(super) async fn sim_loop(
                         m.reset_outbox(p);
                     }
                     let rejoin = names.insert(p, (name.clone(), token)).is_some();
+                    ledger.join(m.world().tick, p, &name, spectator, rejoin);
                     sinks.insert(p, sink);
                     // 2.6 会话槽台账：玩家入座/认回 → PLAYING（观察位不在
                     // 玩家槽空间，id ≥ 台账容量天然 no-op，不馈）
@@ -196,6 +208,9 @@ pub(super) async fn sim_loop(
                 Ok(Ctrl::Leave(p)) => {
                     // 2.6 台账：离座 → LEFT（座按名保留；观察位 id 超容量 no-op）
                     slots.lock().expect("槽台账锁中毒").mark_left(p as usize);
+                    if let Some((n, _)) = names.get(&p) {
+                        ledger.leave(m.world().tick, p, n);
+                    }
                     sinks.remove(&p);
                     pending_over.remove(&p);
                     m.drain(p); // 丢弃该玩家积压，避免重连者继承旧包
@@ -214,6 +229,7 @@ pub(super) async fn sim_loop(
                     // ack 来自"未来"= 坏客户端；越权/过期 seq 由 Match 拒
                     if ack > m.world().tick {
                         stats.rejected_cmds.fetch_add(1, Ordering::Relaxed);
+                        ledger.future_ack(m.world().tick, player, ack);
                         continue;
                     }
                     cmds.push((player, seq, orders));
@@ -230,9 +246,17 @@ pub(super) async fn sim_loop(
 
         // —— 定序应用：seq 由本层按连接自增，排序与"到达顺序"的脱钩在 Match 内部生效 ——
         for (p, seq, orders) in &cmds {
+            // 台账 C 行：逐令一行（「记录每项操作」的原子单位）
+            let tick_now = m.world().tick;
+            for o in orders.iter() {
+                ledger.cmd(tick_now, *p, *seq, o);
+            }
             let sim_orders: Vec<w3server::SimOrder> =
                 orders.iter().map(w3server::order_from_wire).collect();
             let rejects = m.submit_seq(*p, *seq, &sim_orders);
+            for r in &rejects {
+                ledger.reject(tick_now, *p, r);
+            }
             if !rejects.is_empty() {
                 // 迟到目标族（七十一刀起合并容忍计数）：目标在命令落地前
                 // 已亡且被清（NoSuchUnit）或存活但不可见（UnseenTarget）——
@@ -275,15 +299,20 @@ pub(super) async fn sim_loop(
                 stats
                     .apply_late_cmds
                     .fetch_add(late.len() as u64, Ordering::Relaxed);
+                let tick_now = m.world().tick;
                 for (_, p, e) in &late {
+                    ledger.apply_err(tick_now, *p, w3server::apply_error_code(*e));
                     if let Some(sink) = sinks.get(p) {
                         let code = w3server::apply_error_code(*e);
                         let _ = sink.try_send(ServerMsg::Rejected { code }.encode());
                     }
                 }
             }
-            deliver(&mut m, &sinks, &mut pending_over, &stats);
+            deliver(&mut m, &sinks, &mut pending_over, &stats, &mut ledger);
         }
+
+        // 周期帧账（F 行 = 常规 flush 点）
+        ledger.maybe_frames(m.world().tick);
 
         // 终局观察面（P1-d1）：winner 首现即触发一次性回调（战报管道的
         // 数据源）。回调自建小 runtime 上报——不阻塞对局收尾路径。
@@ -307,6 +336,17 @@ pub(super) async fn sim_loop(
             }
         }
         let over_winner = m.world().winner;
+        // 台账 O 行（终局收口证据）：winner 首现即写，与 on_over 回调独立
+        if let Some(winner) = over_winner {
+            if !ledger_over_written {
+                ledger_over_written = true;
+                let (tick, hash) = {
+                    let w = m.world();
+                    (w.tick, w.hash())
+                };
+                ledger.over(tick, winner, hash);
+            }
+        }
         if let (Some(f), Some(winner)) = (on_over.take(), over_winner) {
             let (tick, hash) = {
                 let w = m.world();
@@ -348,6 +388,7 @@ fn deliver(
     sinks: &BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>>,
     pending_over: &mut BTreeMap<PlayerId, u8>,
     stats: &Stats,
+    ledger: &mut Ledger,
 ) {
     for (player, sink) in sinks {
         // GameOver 丢不得：上一轮没送出去的，先补
@@ -364,10 +405,13 @@ fn deliver(
                 ServerMsg::GameOver { winner } => Some(winner),
                 _ => None,
             };
+            ledger.frame_sent();
             if sink.try_send(msg.encode()).is_err() {
                 stats.lagged_frames.fetch_add(1, Ordering::Relaxed);
+                ledger.frame_lagged();
                 // 丢帧即失同步：让模拟端下一帧改发全量关键帧自愈
                 m.mark_needs_keyframe(*player);
+                ledger.frame_keyframe();
                 if let Some(w) = over {
                     pending_over.insert(*player, w);
                 }
