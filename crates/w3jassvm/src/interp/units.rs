@@ -60,6 +60,10 @@ pub(crate) struct Unit {
     /// 眩晕运行态（3.11c buff 回灌面）：世界 BuffEvent 经桥 set_world_stunned
     /// 写入——IsUnitType(STUNNED) 的真值源。VM 内生默认 false
     pub(crate) stunned: bool,
+    /// 最近一次受令的 order id（GetUnitCurrentOrder 的应答，发令事件族）：
+    /// 仅脚本 Issue* 路径记账（受理时写入）——世界侧玩家令不回写（余量，
+    /// 记档）；0 = 无令（引擎同构：无令单位答 0）
+    pub(crate) current_order: i32,
 }
 
 /// 技能记账条目：4CC 技能码 + 等级 + 永久标记
@@ -130,6 +134,7 @@ impl UnitTable {
             abilities: Vec::new(),
             class: super::classify::UnitClassification::default(),
             stunned: false,
+            current_order: 0,
         });
     }
 

@@ -49,6 +49,7 @@ mod hero;
 pub(crate) mod item; // ItemInfo 经 crate 根 re-export，分派对内
 mod leaderboard;
 mod multiboard;
+pub(crate) mod orderev; // 发令事件域：Issue* 点火与 GetOrder* 上下文（对内；码表供 sim 域）
 pub(crate) mod players;
 mod quest;
 mod regions;
@@ -652,6 +653,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = events::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = orderev::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

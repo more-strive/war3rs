@@ -1927,3 +1927,73 @@ endfunction
         "未设码答 0"
     );
 }
+
+/// 发令事件族锚（第一百三十九刀）：事件常量码（38/39/40 玩家单位级、
+/// 75/76/77 单位级——生效版 common.j:526-528/585-587）+ 八 native 签名
+/// （声明带对齐空格——分词归一锚，92 刀教训）
+#[test]
+fn issued_order_family_anchors() {
+    let Some(root) = MPQ_ROOT.as_ref() else {
+        eprintln!("跳过：无 TFT 安装语料");
+        return;
+    };
+    let mut text = String::new();
+    for m in MPQ_CHAIN {
+        let Ok(a) = w3mpq::Archive::open(root.join(m)) else {
+            continue;
+        };
+        let Ok(d) = a.read(r"Scripts\common.j") else {
+            continue;
+        };
+        text.push_str(&String::from_utf8_lossy(&d));
+    }
+    if text.is_empty() {
+        eprintln!("跳过：common.j 未寻获");
+        return;
+    }
+    for (name, code) in [
+        (
+            "EVENT_PLAYER_UNIT_ISSUED_ORDER",
+            "ConvertPlayerUnitEvent(38)",
+        ),
+        (
+            "EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER",
+            "ConvertPlayerUnitEvent(39)",
+        ),
+        (
+            "EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER",
+            "ConvertPlayerUnitEvent(40)",
+        ),
+        ("EVENT_UNIT_ISSUED_ORDER", "ConvertUnitEvent(75)"),
+        ("EVENT_UNIT_ISSUED_POINT_ORDER", "ConvertUnitEvent(76)"),
+        ("EVENT_UNIT_ISSUED_TARGET_ORDER", "ConvertUnitEvent(77)"),
+    ] {
+        assert!(
+            text.lines().any(|l| l.contains(name) && l.contains(code)),
+            "{name} 应为 {code}"
+        );
+    }
+    // 签名锚（名字 + takes/returns 分词——声明列有对齐空格）
+    for (frag, takes, rets) in [
+        (
+            "native GetIssuedOrderId",
+            "takes nothing",
+            "returns integer",
+        ),
+        ("native GetOrderPointX", "takes nothing", "returns real"),
+        ("native GetOrderTargetUnit", "takes nothing", "returns unit"),
+        ("native OrderId", "takes string", "returns integer"),
+        ("native OrderId2String", "takes integer", "returns string"),
+        (
+            "native GetUnitCurrentOrder",
+            "takes unit",
+            "returns integer",
+        ),
+    ] {
+        assert!(
+            text.lines()
+                .any(|l| l.contains(frag) && l.contains(takes) && l.contains(rets)),
+            "{frag} 签名应含 {takes} … {rets}"
+        );
+    }
+}

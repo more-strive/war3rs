@@ -35,6 +35,20 @@ pub struct ChatCtx {
     pub matched: Rc<str>,
 }
 
+/// 发令上下文（GetIssuedOrderId/GetOrderPointX·Y/GetOrderTarget 族 的
+/// 读取面，发令事件 2.3 余量）：id 是引擎 order id 整数（基础命令 =
+/// 851968+w3g 动作码——真图比较值与 83/105 刀真语料表互证；技能串
+/// ≤4 可打印字符按 4CC，长串 v1 答 0 记假设档）；点形才有坐标
+/// （目标/无目标形 (0,0)——真图 POINT handler 读 X/Y、TARGET 读单位，
+/// 各取所需）；target 是受令目标单位句柄（widget 基型 v1 只解单位）
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct OrderCtx {
+    pub id: i32,
+    pub x: f32,
+    pub y: f32,
+    pub target: Option<Handle>,
+}
+
 /// 正在触发的回调上下文（GetExpiredTimer / GetTriggeringTrigger /
 /// GetTriggerUnit / GetTriggerPlayer / GetTriggerEventId / GetTriggeringRegion /
 /// GetEventDamage / GetEventDamageSource 读栈顶）。
@@ -60,6 +74,8 @@ pub(crate) struct Firing {
     pub(crate) spell: Option<SpellCtx>,
     /// 玩家聊天事件的上下文（GetEventPlayerChatString 的应答）
     pub(crate) chat: Option<ChatCtx>,
+    /// 发令事件的上下文（GetIssuedOrderId/GetOrder* 的应答；其余事件 None）
+    pub(crate) order: Option<OrderCtx>,
     /// 死亡事件的击杀者（GetKillingUnit 的应答；五十五刀——世界击杀经
     /// handle_of 映射、伤害链带 source、KillUnit/状态写入等自杀路径 None）
     pub(crate) killer: Option<Handle>,
@@ -140,6 +156,11 @@ impl Scheduler {
     /// 聊天上下文（玩家聊天事件内可见；其余事件/裸调用 None）
     pub(crate) fn chat_ctx(&self) -> Option<ChatCtx> {
         self.firing.last().and_then(|f| f.chat.clone())
+    }
+
+    /// 发令上下文（发令三形事件内可见；其余事件/裸调用 None）
+    pub(crate) fn order_ctx(&self) -> Option<OrderCtx> {
+        self.firing.last().and_then(|f| f.order)
     }
 
     // ———— 枚举上下文栈（组/力迭代与过滤器） ————
