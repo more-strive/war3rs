@@ -336,7 +336,8 @@ endfunction",
         assert_eq!(real(&it, "removed_x"), 0.0, "已移除 location 读零值");
     }
 
-    /// 矩形枚举：闭区间含四边、Counted 收满即停、null rect 空转不动组
+    /// 矩形枚举：闭区间含四边、Counted 收满即停、null rect 按无候选走
+    /// 重建语义（组被清空——与 r<0 / 空候选同规，非"保持不动"）
     #[test]
     fn enum_in_rect_bounds_inclusive() {
         let it = load(
@@ -381,13 +382,13 @@ endfunction",
         assert_eq!(int(&it, "visits2"), 2, "Counted 收满即停");
         assert_eq!(
             int(&it, "visits3"),
-            2,
-            "null rect 空转：组保持 Counted 后的 2 人"
+            0,
+            "null rect 无候选 → 重建语义清空（桩时代此处置为「保持不动」）"
         );
     }
 
     /// 圆心取自 location：与 GroupEnumUnitsInRange 同判据（平方距离 ≤ r²）；
-    /// null loc 空转
+    /// null loc 按无候选走重建语义（组被清空）
     #[test]
     fn enum_in_range_of_loc() {
         let it = load(
@@ -421,6 +422,10 @@ endfunction",
             2,
             "圆心 (10,10) r=5：含 3-4-5 边界点与圆心单位，不含 (16,10)"
         );
-        assert_eq!(int(&it, "visits2"), 2, "null loc 空转：组不变");
+        assert_eq!(
+            int(&it, "visits2"),
+            0,
+            "null loc 无候选 → 重建语义清空（桩时代此处置为「保持不动」）"
+        );
     }
 }

@@ -173,6 +173,17 @@ impl UnitTable {
             .collect()
     }
 
+    /// 指定单位类型（4CC 原样整数）的候选（创建序）。引擎的「同类型」=
+    /// 同一类型码——`GroupEnumUnitsOfType(g, "hfoo", …)` 的 unitname 字面量
+    /// 就是类型码的 4CC 文本，文本→码的解析在调用侧（groups 域 fourcc_of）。
+    pub(crate) fn of_type(&self, typeid: i32) -> Vec<Handle> {
+        self.units
+            .iter()
+            .filter(|u| u.typeid == typeid)
+            .map(|u| u.handle)
+            .collect()
+    }
+
     /// 圆内候选（创建序）。**平方距离比较，不开方**——开方是超越函数
     /// （确定性纪律禁用），平方比较同时更精确：dx²+dy² <= r² 逐位可推。
     /// r < 0 → 空；r = 0 → 恰在圆心的单位（边界含等号）
