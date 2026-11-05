@@ -35,8 +35,21 @@ fn req_of(id: &str) -> AllocRequest {
     }
 }
 
+/// 测试对称密钥（dev 签发/验签同钥——签发侧本来就在 lobby）
+const KEY: &[u8] = b"intapi-test-room-key";
+
 fn app(hook: AllocHook) -> Router {
-    super::router_for_tests(IntApi::new(hook))
+    super::router_for_tests(IntApi::new(hook, KEY.to_vec()))
+}
+
+/// dev 签发：claims → JWT（lobby 侧动作的在测试里的化身）
+fn room_token(claims: &super::RoomClaims, key: &[u8]) -> String {
+    jsonwebtoken::encode(
+        &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
+        claims,
+        &jsonwebtoken::EncodingKey::from_secret(key),
+    )
+    .unwrap()
 }
 
 async fn body_json(res: axum::response::Response) -> serde_json::Value {
@@ -176,4 +189,152 @@ async fn join_timeout_defaults_when_absent() {
         120,
         "缺省 = 架构 §5 ①的 120s"
     );
+}
+
+// —— /join（P1-b：房间令牌本地验签零回调）——
+
+#[tokio::test]
+async fn join_roundtrip_after_alloc() {
+    let app = app(Arc::new(|_r| Ok("10.0.0.7:9400".to_string())));
+    // 先分配（名单 42/0 + 87/1）
+    let res = app
+        .clone()
+        .oneshot(
+            Request::post("/sessions")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::to_string(&req_of("m_j")).unwrap()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    // 令牌（42, slot 0）→ 200 回直连地址与绑定槽
+    let token = room_token(
+        &super::RoomClaims {
+            match_id: "m_j".into(),
+            user_id: 42,
+            slot: 0,
+            exp: 4102444800, // 2100-01-01（测试恒未来）
+        },
+        KEY,
+    );
+    let res = app
+        .oneshot(
+            Request::post("/join")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(r#"{{"token":"{token}"}}"#)))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let v = body_json(res).await;
+    assert_eq!(v["session_id"], "m_j");
+    assert_eq!(v["user_id"], 42);
+    assert_eq!(v["slot"], 0);
+    assert_eq!(v["cmd_addr"], "10.0.0.7:9400");
+}
+
+#[tokio::test]
+async fn expired_or_wrong_key_token_is_unauthorized() {
+    let app = app(Arc::new(|_r| Ok("x:1".to_string())));
+    // 过期（exp 在过去）
+    for (token, tag) in [
+        (
+            room_token(
+                &super::RoomClaims {
+                    match_id: "m_j".into(),
+                    user_id: 42,
+                    slot: 0,
+                    exp: 1,
+                },
+                KEY,
+            ),
+            "过期",
+        ),
+        (
+            room_token(
+                &super::RoomClaims {
+                    match_id: "m_j".into(),
+                    user_id: 42,
+                    slot: 0,
+                    exp: 4102444800,
+                },
+                b"another-key",
+            ),
+            "错钥",
+        ),
+    ] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::post("/join")
+                    .header("content-type", "application/json")
+                    .body(Body::from(format!(r#"{{"token":"{token}"}}"#)))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::UNAUTHORIZED, "{tag} → 401");
+    }
+}
+
+#[tokio::test]
+async fn join_unknown_session_is_not_found() {
+    let app = app(Arc::new(|_r| Ok("x:1".to_string())));
+    let token = room_token(
+        &super::RoomClaims {
+            match_id: "m_none".into(),
+            user_id: 42,
+            slot: 0,
+            exp: 4102444800,
+        },
+        KEY,
+    );
+    let res = app
+        .oneshot(
+            Request::post("/join")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(r#"{{"token":"{token}"}}"#)))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn join_slot_user_mismatch_is_conflict() {
+    let app = app(Arc::new(|_r| Ok("10.0.0.7:9500".to_string())));
+    let res = app
+        .clone()
+        .oneshot(
+            Request::post("/sessions")
+                .header("content-type", "application/json")
+                .body(Body::from(serde_json::to_string(&req_of("m_c")).unwrap()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    // 名单是 (42,0)/(87,1)：令牌把 87 放 slot 0 —— 交叉不符
+    let token = room_token(
+        &super::RoomClaims {
+            match_id: "m_c".into(),
+            user_id: 87,
+            slot: 0,
+            exp: 4102444800,
+        },
+        KEY,
+    );
+    let res = app
+        .oneshot(
+            Request::post("/join")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(r#"{{"token":"{token}"}}"#)))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::CONFLICT, "槽位交叉不符 → 409");
 }

@@ -69,18 +69,39 @@ pub struct AllocError {
 /// 分配回调：返回命令端口地址即成功。实现方负责组装对局与端口生命周期
 pub type AllocHook = Arc<dyn Fn(AllocRequest) -> Result<String, AllocError> + Send + Sync>;
 
+/// 已分配会话台账行：直连地址 + 进房名单（/join 验签后的对槽依据）
+#[derive(Debug, Clone)]
+pub struct SessionRecord {
+    pub cmd_addr: String,
+    pub players: Vec<AllocPlayer>,
+}
+
+/// 房间令牌声明（架构 §5 ⑤）：lobby 签发，gs 本地验签零回调
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
+pub struct RoomClaims {
+    pub match_id: String,
+    pub user_id: u64,
+    pub slot: u8,
+    /// 过期时刻（Unix 秒）——签发侧 TTL 5min
+    pub exp: u64,
+}
+
 /// 内网面状态：分配回调 + 已分配台账（幂等重放直接回存档，不再回调——
 /// lobby 重试风暴下组装侧只见一次）
 #[derive(Clone)]
 pub struct IntApi {
     alloc: AllocHook,
-    sessions: Arc<Mutex<BTreeMap<String, String>>>,
+    /// 验签密钥（HS256 对称秘密——内部面 HMAC 同族口径；RS256 公钥的
+    /// 部署升档记架构余量，见模块注释）
+    room_key: Vec<u8>,
+    sessions: Arc<Mutex<BTreeMap<String, SessionRecord>>>,
 }
 
 impl IntApi {
-    pub fn new(alloc: AllocHook) -> Self {
+    pub fn new(alloc: AllocHook, room_key: Vec<u8>) -> Self {
         Self {
             alloc,
+            room_key,
             sessions: Arc::new(Mutex::new(BTreeMap::new())),
         }
     }
@@ -96,6 +117,7 @@ fn router(api: IntApi) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/sessions", post(allocate))
+        .route("/join", post(join))
         .with_state(api)
 }
 
@@ -118,23 +140,26 @@ async fn allocate(
 ) -> Result<(StatusCode, Json<AllocResponse>), (StatusCode, Json<Reject>)> {
     {
         let sessions = api.sessions.lock().expect("台账锁中毒");
-        if let Some(addr) = sessions.get(&req.session_id) {
+        if let Some(rec) = sessions.get(&req.session_id) {
             // 幂等重放：同 session_id 回存档地址（组装侧零重入）
             return Ok((
                 StatusCode::OK,
                 Json(AllocResponse {
                     session_id: req.session_id,
-                    cmd_addr: addr.clone(),
+                    cmd_addr: rec.cmd_addr.clone(),
                 }),
             ));
         }
     }
     match (api.alloc)(req.clone()) {
         Ok(cmd_addr) => {
-            api.sessions
-                .lock()
-                .expect("台账锁中毒")
-                .insert(req.session_id.clone(), cmd_addr.clone());
+            api.sessions.lock().expect("台账锁中毒").insert(
+                req.session_id.clone(),
+                SessionRecord {
+                    cmd_addr: cmd_addr.clone(),
+                    players: req.players.clone(),
+                },
+            );
             Ok((
                 StatusCode::OK,
                 Json(AllocResponse {
@@ -154,6 +179,82 @@ async fn allocate(
 #[derive(Serialize)]
 struct Reject {
     message: String,
+}
+
+/// 进房交换请求体（只带令牌——其余声明全在 JWT 里，客户端伪造不了）
+#[derive(Deserialize)]
+struct JoinRequest {
+    token: String,
+}
+
+/// 进房回执：绑定槽位 + 直连地址（客户端拿到后走 TCP 锁步流；TCP 侧
+/// 直接带 JWT 认座归 P1-d——JWT↔JoinTok 形态统一是架构已记余量）
+#[derive(Serialize)]
+struct JoinResponse {
+    session_id: String,
+    user_id: u64,
+    slot: u8,
+    cmd_addr: String,
+}
+
+/// `POST /join`（架构 §5 ⑤）：本地验签零回调——签名/过期 → 401；
+/// 局未分配 → 404；名单对不上（user_id × slot）→ 409
+async fn join(
+    State(api): State<IntApi>,
+    Json(req): Json<JoinRequest>,
+) -> Result<(StatusCode, Json<JoinResponse>), (StatusCode, Json<Reject>)> {
+    let claims: RoomClaims = jsonwebtoken::decode(
+        &req.token,
+        &jsonwebtoken::DecodingKey::from_secret(&api.room_key),
+        &jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::HS256),
+    )
+    .map(|data| data.claims)
+    .map_err(|e| {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(Reject {
+                message: format!("房间令牌无效：{e}"),
+            }),
+        )
+    })?;
+    let rec = api
+        .sessions
+        .lock()
+        .expect("台账锁中毒")
+        .get(&claims.match_id)
+        .cloned();
+    let Some(rec) = rec else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(Reject {
+                message: format!("局 {} 未分配", claims.match_id),
+            }),
+        ));
+    };
+    if !rec
+        .players
+        .iter()
+        .any(|p| p.slot == claims.slot && p.user_id == claims.user_id)
+    {
+        return Err((
+            StatusCode::CONFLICT,
+            Json(Reject {
+                message: format!(
+                    "槽位不符：令牌 (u{}, slot {}) 不在局 {} 名单",
+                    claims.user_id, claims.slot, claims.match_id
+                ),
+            }),
+        ));
+    }
+    Ok((
+        StatusCode::OK,
+        Json(JoinResponse {
+            session_id: claims.match_id,
+            user_id: claims.user_id,
+            slot: claims.slot,
+            cmd_addr: rec.cmd_addr,
+        }),
+    ))
 }
 
 /// 阻塞服务入口（宿主线程模型与 `run_blocking` 家族同款；axum 的

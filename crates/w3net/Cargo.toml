@@ -10,7 +10,7 @@ default = ["server"]
 server = ["dep:w3server"]
 # 内网分配面（4.5 P1-a，platform-architecture §5/§8）：lobby → gs 的
 # /health + /sessions——默认关（axum/serde 树只在平台部署形态拉入）
-intapi = ["dep:axum", "dep:serde", "dep:serde_json"]
+intapi = ["dep:axum", "dep:serde", "dep:serde_json", "dep:jsonwebtoken"]
 
 [lints]
 workspace = true
@@ -40,8 +40,13 @@ optional = true
 version = "1"
 optional = true
 
+[dependencies.jsonwebtoken]
+version = "9"
+optional = true
+
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros", "test-util"] }
 tower = { version = "0.5", features = ["util"] }
+jsonwebtoken = "9"
 w3server = { path = "../w3server" }
 w3replay = { path = "../w3replay" }
