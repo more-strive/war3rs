@@ -87,6 +87,8 @@ pub(super) fn push(world: &mut World, o: &Order) {
         // 学技能令（真人操作链第二刀）：学习令 id 未证（引擎内部 + 按钮
         // 不走 Issue*Order），v1 不镜像
         Order::LearnSkill { .. } => return,
+        // 聊天令（真人聊天链）：无单位面，无发令事件可镜像
+        Order::Chat { .. } => return,
     };
     world.order_events.push(ev);
 }

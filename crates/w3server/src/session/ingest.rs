@@ -54,6 +54,12 @@ impl Match {
             .team;
         let vis: BTreeSet<EntityId> = visible_ids(&self.world(), team);
         for &o in orders {
+            // 聊天令（真人聊天链）：无单位面——座位在局即受理（上方已校验），
+            // 不走所有权/可见性闸：聊天不指向实体，构不成探测面
+            if matches!(o, SimOrder::Chat { .. }) {
+                accepted.push(o);
+                continue;
+            }
             let actor = match o {
                 SimOrder::Move { unit, .. }
                 | SimOrder::AttackMove { unit, .. }
@@ -63,6 +69,8 @@ impl Match {
                 | SimOrder::BuyItem { unit, .. }
                 | SimOrder::UseItem { unit, .. }
                 | SimOrder::LearnSkill { unit, .. } => unit,
+                // 上面已提前 continue，这里到不了——穷举护栏
+                SimOrder::Chat { .. } => unreachable!("聊天令已在受理拍提前放行"),
             };
             // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
             // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，
@@ -130,6 +138,9 @@ impl Match {
             | SimOrder::BuyItem { unit, .. }
             | SimOrder::UseItem { unit, .. }
             | SimOrder::LearnSkill { unit, .. } => unit,
+            // 聊天在 tick 生效拍被提前拦截，不会走到这里——直连调用方的
+            // 穷举护栏（放行即由 Pump::chat 面处理）
+            SimOrder::Chat { .. } => return Ok(order),
         };
         let world = self.world();
         let actor = world

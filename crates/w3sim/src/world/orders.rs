@@ -64,6 +64,10 @@ impl World {
             | Order::BuyItem { unit, .. }
             | Order::UseItem { unit, .. }
             | Order::LearnSkill { unit, .. } => unit,
+            // 聊天＝宿主侧事件（真人聊天链）：世界零语义。正常路径下
+            // Match 在生效拍已拦截、不会 apply 到这里；臂的存在是穷举性
+            // 要求（重放驱动器等直连 apply 的调用方不炸）
+            Order::Chat { .. } => return Ok(()),
         };
         // 先无借用校验，再改写（避免跨调用持有实体引用）
         if self.entity(id).is_none() {
@@ -143,6 +147,9 @@ impl World {
             Order::LearnSkill { unit, ability } => {
                 self.learn_requests.push((unit, ability));
             }
+            // 聊天＝宿主侧事件：世界零语义（正常路径 Match 生效拍已拦截，
+            // 此臂为直连 apply 调用方的穷举护栏）
+            Order::Chat { .. } => {}
             // 施法＝进入 3.3 状态机（五闸都在 order_cast 里）。被拒即执行期
             // 拒绝：客户端拿**同一个原因码**（不分类，见 ApplyError 注）
             Order::Cast {

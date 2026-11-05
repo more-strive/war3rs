@@ -435,6 +435,27 @@ pub enum Order {
         unit: EntityId,
         ability: i32,
     },
+    /// 聊天上行（真人聊天链）：**宿主侧事件，世界零语义**——Match 在
+    /// 生效拍拦截（记入录像命令流 + 转发 Pump::chat），不进
+    /// `world.apply` 的实义路径；本变体存在于 sim 枚举只为
+    /// RecordedOrder/命令流的类型完整。定长缓冲（63 字节 v1 上限）
+    /// 保 Copy——与 w3proto::Order::Chat 同构
+    Chat {
+        len: u8,
+        buf: [u8; 63],
+    },
+}
+
+impl Order {
+    /// 聊天令便捷读回：按 len 截断的 UTF-8（非法序列以替代字符降级）
+    pub fn chat_text(&self) -> &str {
+        match self {
+            Order::Chat { len, buf } => {
+                std::str::from_utf8(&buf[..(*len as usize).min(63)]).unwrap_or("\u{FFFD}")
+            }
+            _ => "",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

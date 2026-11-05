@@ -268,6 +268,8 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         Order::UseItem { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
         // 学技能（真人操作链第二刀）：无落点——HUD 提示行即反馈
         Order::LearnSkill { .. } => None,
+        // 聊天（真人聊天链）：无世界落点
+        Order::Chat { .. } => None,
     }
 }
 

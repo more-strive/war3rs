@@ -817,3 +817,89 @@ async fn serve_map_ledger_records_scripted_flow() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// 真人聊天链 e2e（第一百七十三刀）：**裸组装**（`scripted_match_raw`——
+/// 无 `-ap` 注入、无辅助），模式选择完全交给真人聊天：10 真客户端各发
+/// 一条 `-ap`（网络座位 → 原生槽 → VM 聊天触发器），DotA 脚本应点亮
+/// 英雄选择圈（世界实体数跳升 ≥10）。这是「默认链仍注入 -ap，尚非
+/// 完整真人基线」收口刀的第一腿。语料缺席跳过（同文件先例）。
+#[tokio::test]
+async fn real_client_chat_triggers_mode_selection() {
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_raw(&map, &game) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("裸组装失败：{e}"),
+            },
+        )
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_sim(make);
+    let addr = srv.local_addr().unwrap();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("chatty{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
+        clients.push(c);
+    }
+    // 等组装回执（世界句柄）+ 聊天触发器注册（0.01s 计时器 ≈ 2 tick——
+    // 快进下瞬间），随后取基线实体数
+    let info = rx
+        .recv_timeout(Duration::from_secs(60))
+        .expect("组装回执应送达");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let ents0 = {
+        let w = info.world.lock().unwrap();
+        w.entities.len()
+    };
+
+    // 真人聊天：全座位各发一条 -ap（ack=0 与任意服务端 tick 相容）
+    for c in &clients {
+        c.chat(0, "-ap").await.expect("聊天应发出");
+    }
+
+    // 等选择圈出现：脚本收到 -ap → WS2 即刻 CreateUnitAtLoc×10 选圈单位
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let mut ents = ents0;
+    while Instant::now() < deadline {
+        ents = {
+            let w = info.world.lock().unwrap();
+            w.entities.len()
+        };
+        if ents >= ents0 + 10 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    drop(clients);
+    h.abort();
+    assert!(
+        ents >= ents0 + 10,
+        "真人 -ap 应点亮选择圈（实体 {ents0} → {ents}，期望 +10）"
+    );
+    eprintln!(
+        "真人聊天 e2e：-ap 经 Client::chat → Pump::chat → VM，选圈 +{} 实体（{ents0} → {ents}）",
+        ents - ents0
+    );
+}

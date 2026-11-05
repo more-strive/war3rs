@@ -128,3 +128,62 @@ fn scripted_match_exports_scripted_setup() {
         w3replay::Setup::SingleLane5v5
     );
 }
+
+/// 真人聊天链（第一百七十三刀）：聊天令经 Match 生效拍拦截——
+/// ① 无条件受理（无单位面，拒单为空）；② 泵推进**前**收到
+/// Pump::chat（提交序）；③ 记入录像命令流（重放保真——真人 `-ap`
+/// 是模拟输入）；④ 世界零语义（实体数不变）
+#[test]
+fn chat_order_reaches_pump_and_replay() {
+    use std::sync::{Arc, Mutex};
+    struct RecPump {
+        chats: Arc<Mutex<Vec<(u8, String)>>>,
+    }
+    impl crate::Pump for RecPump {
+        fn pump(&mut self, world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            world.lock().expect("世界锁中毒").step()
+        }
+        fn chat(&mut self, player: u8, text: &str) {
+            self.chats
+                .lock()
+                .expect("聊天账锁中毒")
+                .push((player, text.into()));
+        }
+    }
+    let world = Arc::new(Mutex::new(World::empty(w3sim::Arena::from_cells(
+        8,
+        8,
+        vec![1; 64],
+    ))));
+    let chats: Arc<Mutex<Vec<(u8, String)>>> = Arc::new(Mutex::new(Vec::new()));
+    let mut m = Match::new_scripted(
+        Arc::clone(&world),
+        Box::new(RecPump {
+            chats: Arc::clone(&chats),
+        }),
+    );
+    let ents0 = world.lock().expect("世界锁中毒").entities.len();
+    let mut buf = [0u8; 63];
+    buf[..3].copy_from_slice(b"-ap");
+    let rs = m.submit(0, &[w3sim::Order::Chat { len: 3, buf }]);
+    assert!(rs.is_empty(), "聊天令应无条件受理：{rs:?}");
+    m.tick();
+    assert_eq!(
+        *chats.lock().expect("聊天账锁中毒"),
+        vec![(0u8, "-ap".to_string())],
+        "泵应在推进前收到聊天"
+    );
+    assert_eq!(
+        world.lock().expect("世界锁中毒").entities.len(),
+        ents0,
+        "世界零语义"
+    );
+    assert!(
+        matches!(
+            m.replay().last().map(|r| &r.order),
+            Some(w3sim::Order::Chat { .. })
+        ),
+        "聊天应记入录像命令流：{:?}",
+        m.replay()
+    );
+}

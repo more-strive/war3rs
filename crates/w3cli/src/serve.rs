@@ -31,6 +31,17 @@ impl Pump for ScriptedPump {
         self.game.take_step_events()
     }
 
+    /// 真人聊天上行（真人聊天链）：网络座位 → 原生槽（PlayerLayout 逆
+    /// 映射）→ VM 聊天触发器点火（DotA `-ap` 等模式命令的真人入口）。
+    /// 无映射座位（布局外/观察位）如实丢弃；VM 执行错误打日志不炸对局
+    fn chat(&mut self, player: w3proto::PlayerId, text: &str) {
+        if let Some(native) = self.game.player_layout().native(player) {
+            if let Err(e) = self.game.chat(native, text) {
+                eprintln!("聊天注入失败（native 槽 {native}）：{e:?}");
+            }
+        }
+    }
+
     /// 自家英雄面板（3.14 第二件）：桥的活体英雄提取直通——服务器侧
     /// 缓存对拍、变更才下发
     fn panels(&mut self) -> Vec<(w3proto::PlayerId, w3proto::HeroPanel)> {
@@ -259,6 +270,25 @@ pub fn scripted_match_opts(
     game_dir: &Path,
     heroes: bool,
 ) -> Result<Option<(Match, ScriptedServeInfo)>, String> {
+    scripted_match_impl(map, game_dir, heroes, true)
+}
+
+/// **裸组装**（真人聊天链 e2e 用）：不注入 `-ap`、无英雄进场——模式
+/// 选择完全交给真人聊天（`Client::chat` → Pump::chat → VM 聊天触发器）。
+/// 生产 serve 不用本入口（默认链仍逐槽注入 `-ap`，翻转归聊天链验收后）
+pub fn scripted_match_raw(
+    map: &Path,
+    game_dir: &Path,
+) -> Result<Option<(Match, ScriptedServeInfo)>, String> {
+    scripted_match_impl(map, game_dir, false, false)
+}
+
+fn scripted_match_impl(
+    map: &Path,
+    game_dir: &Path,
+    heroes: bool,
+    inject_mode: bool,
+) -> Result<Option<(Match, ScriptedServeInfo)>, String> {
     if !map.is_file() {
         return Ok(None);
     }
@@ -352,9 +382,12 @@ pub fn scripted_match_opts(
     // 聊天触发器注册在 0.01s 初始化计时器上：先泵两拍再注入模式指令
     g.step().map_err(|e| format!("预热 1：{e}"))?;
     g.step().map_err(|e| format!("预热 2：{e}"))?;
-    for slot in 0..=11u8 {
-        g.chat(slot, "-ap")
-            .map_err(|e| format!("-ap 注入槽 {slot}：{e}"))?;
+    // 裸组装（真人聊天链）不注入：模式选择留给真人聊天（Pump::chat 路径）
+    if inject_mode {
+        for slot in 0..=11u8 {
+            g.chat(slot, "-ap")
+                .map_err(|e| format!("-ap 注入槽 {slot}：{e}"))?;
+        }
     }
     // 英雄进场链（heroes 旗）：选人流程贯通——进场 select + AI 开拔。
     // 世界 id 在复活后会换（38 刀 spawn 语义），消费方按 is_alive 过滤

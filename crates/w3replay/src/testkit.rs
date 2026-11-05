@@ -131,6 +131,7 @@ pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
         },
         // 学技能（真人操作链第二刀）：纯 id 面
         SimOrder::LearnSkill { unit, ability } => w3proto::Order::LearnSkill { unit, ability },
+        SimOrder::Chat { len, buf } => w3proto::Order::Chat { len, buf },
     }
 }
 

@@ -152,6 +152,13 @@ impl Client {
         !self.rx.is_closed()
     }
 
+    /// 发送聊天（真人聊天链）：作为一条命令搭 send_orders 便车——服务器
+    /// 在生效拍拦截转发泵并记入录像（重放保真）。`ack_tick` 与普通令同规
+    /// （不得来自未来）
+    pub async fn chat(&self, ack_tick: Tick, text: &str) -> IoResult<()> {
+        self.send_orders(ack_tick, &[Order::chat(text)]).await
+    }
+
     /// 发一批命令（ack_tick = 已收到的最后 tick）。
     /// 批上限 64——对端 decode 拒收超批（ProtoError::TooMany），这里
     /// **发送前拦下**：静默编出对端必拒的帧只会让调用方以为发出去了

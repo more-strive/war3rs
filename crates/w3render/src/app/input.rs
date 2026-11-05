@@ -99,6 +99,8 @@ fn describe(o: &Order) -> String {
         }
         // 学技能（真人操作链第二刀）：目标位是技能 4CC
         Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
+        // 聊天（真人聊天链）：无目标反馈——经服务器台账与脚本世界消化
+        Order::Chat { .. } => "chat".to_string(),
     }
 }
 

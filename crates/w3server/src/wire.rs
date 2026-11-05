@@ -135,6 +135,8 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
         },
         // 学技能（真人操作链第二刀）：纯 id 面，无量化（BuyItem 同形）
         w3proto::Order::LearnSkill { unit, ability } => SimOrder::LearnSkill { unit, ability },
+        // 聊天（真人聊天链）：字节面直通，无量化
+        w3proto::Order::Chat { len, buf } => SimOrder::Chat { len, buf },
     }
 }
 
@@ -207,6 +209,7 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
         },
         // 学技能（真人操作链第二刀）：纯 id 面（BuyItem 同形）
         SimOrder::LearnSkill { unit, ability } => w3proto::Order::LearnSkill { unit, ability },
+        SimOrder::Chat { len, buf } => w3proto::Order::Chat { len, buf },
     }
 }
 

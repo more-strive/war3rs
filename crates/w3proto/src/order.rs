@@ -56,6 +56,32 @@ pub enum Order {
     /// 意图；与 BuyItem/UseItem 同构走旁路队列（世界无技能概念）。
     /// 客户端只报本方英雄技能册里的 4CC，能否学由引擎判。
     LearnSkill { unit: EntityId, ability: i32 },
+    /// 聊天上行（真人聊天链）：定长缓冲承载任意字节（UTF-8 直通）。
+    /// **与命令流同编码进 .w3r**——真人打的 `-ap` 等模式命令是模拟输入，
+    /// 录像必须能重放（2.6 先例：不进命令流的输入破坏 replay 保真）。
+    /// 63 字节 v1 上限（DotA 命令足够；超长截断记假设档）——保住 Order
+    /// 的 Copy 派生（String 进不来，全仓六 crate 的按值传递面不动）。
+    Chat { len: u8, buf: [u8; 63] },
+}
+
+impl Order {
+    /// 便捷构造：聊天令（超长截断到 63 字节）
+    pub fn chat(text: &str) -> Order {
+        let bytes = text.as_bytes();
+        let len = bytes.len().min(63) as u8;
+        let mut buf = [0u8; 63];
+        buf[..len as usize].copy_from_slice(&bytes[..len as usize]);
+        Order::Chat { len, buf }
+    }
+    /// 聊天令的文本读回（按 len 截断；非 UTF-8 以替代字符如实降级）
+    pub fn chat_text(&self) -> &str {
+        match self {
+            Order::Chat { len, buf } => {
+                std::str::from_utf8(&buf[..(*len as usize).min(63)]).unwrap_or("\u{FFFD}")
+            }
+            _ => "",
+        }
+    }
 }
 
 pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
@@ -122,6 +148,11 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_u32(unit);
             out.put_u32(ability as u32);
         }
+        Order::Chat { len, ref buf } => {
+            out.put(9);
+            out.put(len);
+            out.extend_from_slice(&buf[..len as usize]);
+        }
     }
 }
 
@@ -166,6 +197,17 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             unit: c.u32()?,
             ability: c.u32()? as i32,
         }),
+        9 => {
+            let len = c.u8()?.min(63) as usize;
+            let mut buf = [0u8; 63];
+            for b in buf.iter_mut().take(len) {
+                *b = c.u8()?;
+            }
+            Ok(Order::Chat {
+                len: len as u8,
+                buf,
+            })
+        }
         t => Err(ProtoError::BadTag(t)),
     }
 }

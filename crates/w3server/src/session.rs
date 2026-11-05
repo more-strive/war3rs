@@ -74,6 +74,12 @@ pub trait Pump {
     fn scoreboards(&mut self) -> Vec<(PlayerId, w3proto::Scoreboard)> {
         Vec::new()
     }
+    /// 真人聊天上行（真人聊天链）：本拍生效的聊天在泵推进前按提交序送达
+    /// ——脚本宿主把它注入 VM 聊天触发器（DotA 的 `-ap` 等模式命令）。
+    /// 默认丢弃：合成泵无脚本世界可送
+    fn chat(&mut self, player: PlayerId, text: &str) {
+        let _ = (player, text);
+    }
 }
 
 /// 合成宿主泵：单路 3v3 等内置世界的 `World::step` 直通
@@ -118,6 +124,9 @@ pub struct Match {
     outbox: BTreeMap<PlayerId, Vec<ServerMsg>>,
     /// 自有录像：命令流（生效序）。`replay()` 可读，[`Match::replay_doc`] 导出成文件格式
     replay: Vec<RecordedOrder>,
+    /// 本拍待送泵的聊天（真人聊天链）：生效拍从命令流拦截入队、泵推进前
+    /// 冲刷——提交序即送达序（确定性）
+    chats: Vec<(PlayerId, String)>,
     /// 录像是否因超出 [`MAX_RECORDED_ORDERS`] 被截断（截断的录像不许冒充完整对局）
     replay_truncated: bool,
     /// 录像的哈希检查点：(tick, 该 tick 结束后的世界哈希)
@@ -230,6 +239,7 @@ impl Match {
             observers: BTreeSet::new(),
             outbox,
             replay: Vec::new(),
+            chats: Vec::new(),
             replay_truncated: false,
             checkpoints: Vec::new(),
             recorded_end: None,
@@ -301,6 +311,7 @@ impl Match {
             observers: BTreeSet::new(),
             outbox,
             replay: Vec::new(),
+            chats: Vec::new(),
             replay_truncated: false,
             checkpoints: Vec::new(),
             recorded_end: None,
@@ -441,6 +452,23 @@ impl Match {
         let eff_tick = self.world().tick + 1;
         for ((player, seq), orders) in std::mem::take(&mut self.pending) {
             for o in orders {
+                // 聊天令（真人聊天链）：先于一切闸拦截——记入录像命令流
+                // （重放保真：真人 `-ap` 是模拟输入），转待发队列送泵；
+                // 不进 world.apply（世界零语义）也不进授权闸（无单位面）
+                if let SimOrder::Chat { .. } = o {
+                    if self.replay.len() >= MAX_RECORDED_ORDERS {
+                        self.replay_truncated = true;
+                    } else {
+                        self.replay.push(RecordedOrder {
+                            tick: eff_tick,
+                            player,
+                            seq,
+                            order: o,
+                        });
+                    }
+                    self.chats.push((player, o.chat_text().to_string()));
+                    continue;
+                }
                 let authorized = self
                     .authorize_pending(player, o)
                     .and_then(|o| self.pump.authorize_order(o));
@@ -475,6 +503,12 @@ impl Match {
         let pre: Vec<BTreeSet<EntityId>> = (0..2)
             .map(|team| visible_ids(&self.world(), team))
             .collect();
+
+        // 聊天上行冲刷（真人聊天链）：本拍生效的聊天先于泵推进送达宿主
+        // （提交序 = 送达序，确定性；宿主在 VM 时钟推进前入队聊天事件）
+        for (player, text) in std::mem::take(&mut self.chats) {
+            self.pump.chat(player, &text);
+        }
 
         let events = self.pump.pump(&self.world);
 
