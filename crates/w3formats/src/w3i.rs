@@ -2,6 +2,9 @@
 //!
 //! 字段序与版本分支对齐 w3x2lni frontend_w3i.lua（事实标准实现）：
 //! 版本 18 = RoC，25+ = TFT，28+ = 1.31（脚本类型），31+ = 1.32（含 2 个未知字段）。
+//! **v18 的尾部只有三段表**（升级 / 科技 / 随机单位组）——随机**物品**组是 TFT
+//! 新增的第四段，RoC 文件到第三段就结束（`war3.mpq` 88 张官方 RoC 图逐张恰好
+//! 耗尽即证；无条件读第四段会让它们全部报「数据不足」）。
 //! 文本可能是 `TRIGSTR_xxx` 引用（war3map.wts），此处返回原始串，wts 解析在后续版本接入。
 
 use crate::{Reader, Result};
@@ -355,6 +358,12 @@ impl MapInfo {
             })
             .collect::<Result<_>>()?;
 
+        // v18（RoC）到随机单位组为止——随机**物品**组表是 TFT 才有的第四段，
+        // RoC 文件在前面已经耗尽（88 张官方 RoC 图逐张「恰好读完」即证）。
+        if !tft {
+            return Ok(m);
+        }
+
         if r.peek_u8() == Some(0xFF) {
             return Ok(m);
         }
@@ -472,6 +481,86 @@ mod tests {
         assert_eq!(m.forces[0].players_bitmask, 0b11);
         assert!(m.script_type.is_none());
         assert!(m.upgrades.is_empty());
+    }
+
+    /// 构造最小合法 RoC v18 w3i：**尾部只有三段表，没有随机物品组**
+    /// （TFT 才加第四段——v18 无条件读它就会撞 EOF，88 张官方 RoC 图即此症状）
+    fn build_v18() -> Vec<u8> {
+        let mut b = Vec::new();
+        b.extend_from_slice(&18u32.to_le_bytes());
+        b.extend_from_slice(&91i32.to_le_bytes()); // map_version
+        b.extend_from_slice(&4448i32.to_le_bytes()); // editor 版本（RoC 期）
+        b.extend(b"RoC Map\0");
+        b.extend(b"Author\0");
+        b.extend(b"Desc\0");
+        b.extend(b"Any\0");
+        for _ in 0..8 {
+            b.extend_from_slice(&0f32.to_le_bytes()); // camera bounds
+        }
+        for _ in 0..4 {
+            b.extend_from_slice(&0i32.to_le_bytes());
+        }
+        b.extend_from_slice(&52i32.to_le_bytes()); // width
+        b.extend_from_slice(&52i32.to_le_bytes()); // height
+        b.extend_from_slice(&0x63u32.to_le_bytes()); // flags（非 melee）
+        b.push(b'D'); // 洛丹伦夏
+                      // RoC 分支：装载屏 / 序章各为 id + 3 段文本（无路径、无 game data set 等）
+        b.extend_from_slice(&16i32.to_le_bytes());
+        b.extend(b"Load text\0Load title\0Load sub\0");
+        b.extend_from_slice(&0i32.to_le_bytes());
+        b.extend(b"\0\0\0");
+        // 玩家 ×1
+        b.extend_from_slice(&1u32.to_le_bytes());
+        b.extend_from_slice(&0i32.to_le_bytes()); // id
+        b.extend_from_slice(&2i32.to_le_bytes()); // 电脑
+        b.extend_from_slice(&1i32.to_le_bytes()); // human
+        b.extend_from_slice(&1i32.to_le_bytes()); // fixed start
+        b.extend(b"Player\0");
+        b.extend_from_slice(&1856f32.to_le_bytes());
+        b.extend_from_slice(&576f32.to_le_bytes());
+        b.extend_from_slice(&0u32.to_le_bytes()); // ally low
+        b.extend_from_slice(&2u32.to_le_bytes()); // ally high
+                                                  // 势力 ×1
+        b.extend_from_slice(&1u32.to_le_bytes());
+        b.extend_from_slice(&0x3bu32.to_le_bytes()); // flags
+        b.extend_from_slice(&0xffff_ffffu32.to_le_bytes()); // 玩家位掩码
+        b.extend(b"Force\0");
+        // 三段表：升级 1 / 科技 1 / 随机单位组 0 ← 到此结束（无随机物品组）
+        b.extend_from_slice(&1u32.to_le_bytes());
+        b.extend_from_slice(&0x3bu32.to_le_bytes()); // 玩家位掩码
+        b.extend(b"Rhss"); // 4CC
+        b.extend_from_slice(&1i32.to_le_bytes()); // level
+        b.extend_from_slice(&1i32.to_le_bytes()); // available
+        b.extend_from_slice(&1u32.to_le_bytes());
+        b.extend_from_slice(&0x3bu32.to_le_bytes());
+        b.extend(b"Rhme");
+        b.extend_from_slice(&0u32.to_le_bytes());
+        b
+    }
+
+    /// RoC v18：三段表读完即结束，**不读第四段**（随机物品组）——否则 88 张官方
+    /// RoC 图全部撞 EOF（`数据不足：还需要 4 字节（剩余 0）`）
+    #[test]
+    fn parse_v18_roc_has_no_random_item_section() {
+        let m = MapInfo::parse(&build_v18()).expect("RoC v18 应解析成功");
+        assert_eq!(m.format_version, 18);
+        assert_eq!(m.name, "RoC Map");
+        assert_eq!((m.width, m.height), (52, 52));
+        assert_eq!(m.main_ground, b'D');
+        // RoC 无装载屏路径/雾/水色——那些字段不该被读到（读到就是错位）
+        assert!(m.loading_screen_path.is_empty());
+        assert_eq!(m.fog_rgba, [0; 4]);
+        assert_eq!(m.water_rgba, [0; 4]);
+        assert_eq!(m.players.len(), 1);
+        assert_eq!(m.players[0].name, "Player");
+        assert_eq!(m.players[0].ally_high_flag, 2);
+        assert_eq!(m.forces.len(), 1);
+        assert_eq!(m.upgrades.len(), 1);
+        assert_eq!(&m.upgrades[0].id, b"Rhss");
+        assert_eq!(m.techs.len(), 1);
+        assert_eq!(&m.techs[0].id, b"Rhme");
+        assert!(m.random_groups.is_empty());
+        assert!(m.random_items.is_empty());
     }
 
     #[test]
