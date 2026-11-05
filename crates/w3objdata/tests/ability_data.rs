@@ -232,3 +232,32 @@ fn shop_ability_code_anchors() {
         "Apit = 购买物品（物品店标记）"
     );
 }
+
+/// HUD 真图标语料锁（aart → Art1..4）：主动技 BTN 前缀、被动技 PASBTN
+/// 前缀（2026-11-05 探针：底表 799 行中 484 行带图标）
+#[test]
+fn ability_art_paths_anchor() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.ability_catalog(None).unwrap();
+    // 主动技：暴风雪（AHbz 四级同图——等级间常同图的语料实证）
+    let hbz = catalog.abilities.get(b"AHbz").expect("AHbz");
+    for lv in 1..=4 {
+        assert_eq!(
+            catalog.abilities.get(b"AHbz").unwrap().art(lv),
+            Some(r"ReplaceableTextures\CommandButtons\BTNBlizzard.blp"),
+            "AHbz Art{lv}"
+        );
+    }
+    assert_eq!(hbz.arts.len(), 4, "四级槽如实入位");
+    // 被动技：分裂攻击（ANca）走 PassiveButtons\PASBTN——前缀族差异是
+    // 「图标抽取必须按路径原样、不能按 BTN* 猜目录」的语料锚
+    assert_eq!(
+        catalog.abilities.get(b"ANca").unwrap().art(1),
+        Some(r"ReplaceableTextures\PassiveButtons\PASBTNCleavingAttack.blp")
+    );
+    // 风暴之锤（AHtb）：另一个主动技锚
+    assert_eq!(
+        catalog.abilities.get(b"AHtb").unwrap().art(1),
+        Some(r"ReplaceableTextures\CommandButtons\BTNStormBolt.blp")
+    );
+}

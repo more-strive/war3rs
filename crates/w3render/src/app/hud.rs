@@ -13,6 +13,7 @@
 use bevy::prelude::*;
 use bevy::ui::BorderColor;
 
+use super::icons::{icon_bundle, refresh_slot_icons, AbilityIcon, IconCache, ItemIcon};
 use super::Viewer;
 
 /// 链路状态的 UI 语义（w3render 侧的呈现枚举）。网络语义的真身在各
@@ -249,6 +250,16 @@ fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, kind: 
             BackgroundColor(Color::srgba(0.08, 0.09, 0.11, 0.9)),
         ))
         .with_children(|slot| {
+            // 图标层（美术链）：默认隐藏、解出后铺满格子点亮；查无保持隐藏，
+            // 下面的值文本继续承担 4CC 占位
+            match kind {
+                SlotKind::Ability(i) => {
+                    slot.spawn((AbilityIcon(i), icon_bundle()));
+                }
+                SlotKind::Item(i) => {
+                    slot.spawn((ItemIcon(i), icon_bundle()));
+                }
+            }
             // 标记 + 初值（热键占位）一起入 bundle
             match kind {
                 SlotKind::Ability(i) => {
@@ -320,8 +331,32 @@ pub(super) fn refresh_bar(
         ),
     >,
     mut portrait_q: Query<&mut BackgroundColor, With<PortraitBox>>,
-    mut ability_q: Query<(&AbilityText, &mut Text)>,
-    mut item_q: Query<(&ItemText, &mut Text)>,
+    mut icons: ResMut<IconCache>,
+    mut images: ResMut<Assets<Image>>,
+    ability_icon_q: Query<(&AbilityIcon, &mut ImageNode, &mut Visibility), Without<ItemIcon>>,
+    item_icon_q: Query<(&ItemIcon, &mut ImageNode, &mut Visibility), Without<AbilityIcon>>,
+    // 格子文本四行与四个身份行必须两两 Without（154 刀加格子时漏了互斥，
+    // B0001 潜伏——彼时窗口特性是红的从未开窗，本刀冒烟首曝后修复）
+    mut ability_q: Query<
+        (&AbilityText, &mut Text),
+        (
+            Without<HeroText>,
+            Without<HpText>,
+            Without<MpText>,
+            Without<LinkText>,
+            Without<ItemText>,
+        ),
+    >,
+    mut item_q: Query<
+        (&ItemText, &mut Text),
+        (
+            Without<HeroText>,
+            Without<HpText>,
+            Without<MpText>,
+            Without<LinkText>,
+            Without<AbilityText>,
+        ),
+    >,
 ) {
     // 身份 + HP + MP：自家英雄在 ClientView 里就有一手数据
     let side = |t: u8| if t == 0 { "west" } else { "east" };
@@ -364,18 +399,26 @@ pub(super) fn refresh_bar(
         c.0 = team_color;
     }
 
-    // 英雄面板（3.14 第二件）：技能 4 格「4CC·lv」/ 物品 6 格「4CC」——
-    // 面板缺席（合成局/未到）保持热键占位。4CC 是原版语言里的「这是
-    // 什么」，真图标归美术链余量
+    // 英雄面板（3.14 第二件）+ HUD 真图标（美术链）：图标层先刷（缓存先
+    // 暖），解出图标的格子文本让位——技能只留等级数字（>1 才有信息量）、
+    // 物品只留充能数；查无图标（探针缺席/归档缺图）回退「4CC·lv」/「4CC」
+    // 文本占位。面板缺席（合成局/未到）整体保持热键占位
     let panel = viewer.view.panel.as_ref();
     let code4 = |c: i32| -> String {
         let b = c.to_be_bytes();
         String::from_utf8_lossy(&b).trim().to_string()
     };
     if let Some(p) = panel {
+        refresh_slot_icons(p, &mut icons, &mut images, ability_icon_q, item_icon_q);
         for (marker, mut t) in ability_q.iter_mut() {
             let v = p.abilities.get(marker.0).map(|(c, lv)| {
-                if *lv > 0 {
+                if icons.resolved(*c, (*lv).max(1)) {
+                    if *lv > 1 {
+                        lv.to_string()
+                    } else {
+                        String::new()
+                    }
+                } else if *lv > 0 {
                     format!("{}·{}", code4(*c), lv)
                 } else {
                     code4(*c)
@@ -386,10 +429,18 @@ pub(super) fn refresh_bar(
             }
         }
         for (marker, mut t) in item_q.iter_mut() {
-            let v = p.items.get(marker.0).map(|(slot, c, _)| {
+            let v = p.items.get(marker.0).map(|(slot, c, charges)| {
                 // items 按槽序非压缩序：格 n = 槽 n
                 let _ = slot;
-                code4(*c)
+                if icons.resolved(*c, 0) {
+                    if *charges > 0 {
+                        charges.to_string()
+                    } else {
+                        String::new()
+                    }
+                } else {
+                    code4(*c)
+                }
             });
             if let Some(v) = v {
                 t.0 = v;

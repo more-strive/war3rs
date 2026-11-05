@@ -80,3 +80,26 @@ fn shop_stock_anchor() {
         assert_eq!(d.stock_regen, Some(120), "补货间隔秒");
     }
 }
+
+/// HUD 真图标语料锁（iico → ItemFunc.txt 段内 Art=）：ItemData.slk 没有
+/// art 列，图标在 Profile 段表（与名字的 ItemStrings 同族，2026-11-05
+/// 探针定案：底表 273/273 全带图标；被动/主动前缀族见 ability_data.rs）
+#[test]
+fn item_art_paths_anchor() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.item_catalog(None).unwrap();
+    let art = |id: &[u8; 4]| catalog.items.get(id).and_then(|d| d.art.as_deref());
+    assert_eq!(
+        art(b"rat9"),
+        Some(r"ReplaceableTextures\CommandButtons\BTNClawsOfAttack.blp"),
+        "攻击之爪"
+    );
+    assert_eq!(
+        art(b"gold"),
+        Some(r"ReplaceableTextures\CommandButtons\BTNChestOfGold.blp"),
+        "金币箱"
+    );
+    // 全表覆盖率：ItemFunc 对底表逐行有 Art=（0 行例外）
+    let with = catalog.items.values().filter(|d| d.art.is_some()).count();
+    assert_eq!(with, catalog.items.len(), "273/273 全带图标（探针实证）");
+}

@@ -133,6 +133,11 @@ pub(crate) fn watch_run(
         Some(dir) => load_unit_art(dir)?,
         None => Vec::new(),
     };
+    // HUD 图标探针（美术链）：--art（游戏安装目录）+ 地图归档进同一级联；
+    // 未传 --art = None，HUD 技能/物品格回退 4CC 文本占位
+    let icons = art_dir
+        .map(|dir| crate::art::hud_icon_probe(dir, map_path))
+        .transpose()?;
     args.map = map_path
         .map(|path| -> Result<_, Box<dyn std::error::Error>> {
             let archive = w3mpq::Archive::open(path)?;
@@ -140,5 +145,5 @@ pub(crate) fn watch_run(
             Ok((w3proto::map_fingerprint(&std::fs::read(path)?), map.terrain))
         })
         .transpose()?;
-    w3game::window::run_watch(args, art)
+    w3game::window::run_watch(args, art, icons)
 }

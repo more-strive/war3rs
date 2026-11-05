@@ -97,6 +97,11 @@ pub struct ItemData {
     pub powerup: bool,
     /// 随机掉落池候选（iprn → pickRandom）
     pub pick_random: bool,
+    /// 按钮图标路径（`Units\ItemFunc.txt` 段内 `Art=` 打底——iico →
+    /// Profile/Art；w3t 覆盖段 `iico` 改写）。ItemData.slk **没有** art 列
+    /// （2026-11-05 探针：Items 元数据 iico 走 slk=Profile），与名字的
+    /// ItemStrings 同族。HUD 物品格真图标消费
+    pub art: Option<String>,
     /// 显示名（ItemStrings.txt 段内 Name= 为底；w3t `unam` 在覆盖段改写。
     /// 本地化层语言随安装，段缺/键缺记 None）
     pub name: Option<String>,
@@ -130,6 +135,14 @@ impl ItemData {
             b"unam" => {
                 if let FieldValue::Str(s) = value {
                     self.name = Some(s.clone());
+                }
+            }
+            // 按钮图标（iico → Profile 段 Art=）：w3t 覆盖段改写；
+            // `-`/空记 None（覆盖段写空 = 摘图标）
+            b"iico" => {
+                if let FieldValue::Str(s) = value {
+                    let t = s.trim();
+                    self.art = (!t.is_empty() && t != "-" && t != "_").then(|| t.to_string());
                 }
             }
             b"ilev" | b"igol" | b"ilum" => {
@@ -225,6 +238,20 @@ impl GameData {
                 data.name = names
                     .get(&String::from_utf8_lossy(id), "Name")
                     .map(str::to_string);
+            }
+        }
+        // 图标层：ItemFunc.txt 段内 Art=（iico → Profile/Art——ItemData.slk
+        // 没有 art 列，探针定案同名字层同族）。表缺席 → 图标全 None
+        let arts = self
+            .read(r"Units\ItemFunc.txt")
+            .and_then(|b| String::from_utf8(b).ok())
+            .map(|text| profile::parse(&text));
+        if let Some(arts) = &arts {
+            for (id, data) in base.iter_mut() {
+                if let Some(p) = arts.get(&String::from_utf8_lossy(id), "Art") {
+                    let t = p.trim();
+                    data.art = (!t.is_empty() && t != "-" && t != "_").then(|| t.to_string());
+                }
             }
         }
         let mut catalog = ItemCatalog {

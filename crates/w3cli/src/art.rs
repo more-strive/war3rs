@@ -179,6 +179,53 @@ pub(crate) fn decode_model_textures(
     (textures, missing)
 }
 
+/// HUD 图标探针（美术链客户端消费刀）：`(4CC, 等级)` → 解码好的 BLP 图标。
+///
+/// 查表链：技能 `aart`（AbilityData 的 Art1..4，级内缺席回退 1 级在
+/// [`w3objdata::AbilityData::art`]）→ 物品 `iico`（ItemFunc.txt 段内 Art=
+/// 打底、w3t 覆盖）——两本目录都出自 `w3objdata`（基表 × 图内 SLK 影子 /
+/// w3a/w3t 覆盖，与 serve 同一套装载）。抽取链：游戏 MPQ 级联 + 地图
+/// 归档（后开优先——DotA 的自定义图标走图内 Imports）。单 4CC 查无/
+/// 缺图/解码失败 → None，HUD 回退 4CC 文本（美术是增益不是门槛）。
+/// 记忆化在 w3render 侧的 IconCache，探针本身无缓存。
+#[allow(dead_code)] // bin 拷贝的 render.rs 消费；lib 拷贝无消费者（load_unit_art 同款，137 刀记档）
+pub(crate) fn hud_icon_probe(
+    game_dir: &Path,
+    map_path: Option<&Path>,
+) -> Result<w3render::app::IconProbe, Box<dyn std::error::Error>> {
+    let mut game = w3objdata::GameData::open(game_dir)?;
+    let mut arcs = open_cascade(game_dir)?;
+    let mut tables = w3map::ObjectTables::default();
+    if let Some(p) = map_path {
+        let arc = Archive::open(p)?;
+        game.overlay_map(arc.clone());
+        let (map_data, _) = w3map::Map::load(&arc)?;
+        tables = map_data.objects;
+        // 地图归档最后开 = 抽取级联里优先级最高（图内导入图标）
+        arcs.push(arc);
+    }
+    let abilities = game.ability_catalog(tables.abilities.as_ref())?;
+    let items = game.item_catalog(tables.items.as_ref())?;
+    println!(
+        "图标     : 技能 {} 条 / 物品 {} 条目录已装载（真图标按需抽取）",
+        abilities.abilities.len(),
+        items.items.len()
+    );
+    Ok(std::sync::Arc::new(move |code: i32, level: u8| {
+        let key: [u8; 4] = code.to_be_bytes();
+        let path = abilities
+            .abilities
+            .get(&key)
+            .and_then(|a| a.art(u32::from(level.max(1))))
+            .map(str::to_owned)
+            .or_else(|| items.items.get(&key).and_then(|i| i.art.clone()))?;
+        let p = path.replace('/', "\\");
+        let raw = arcs.iter().rev().find_map(|a| a.read_file(&p).ok())?;
+        let tex = w3formats::blp::Blp::parse(&raw).ok()?.decode(0).ok()?;
+        Some(tex)
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -348,6 +395,53 @@ mod tests {
         assert!(
             g >= 25,
             "G 应为正常亮度（近黑 = 旧墨量模型错译），实测 G{g}"
+        );
+    }
+
+    /// HUD 图标探针端到端（美术链）：查表（aart/iico）→ 级联抽取 → BLP
+    /// 解码全通。纯游戏侧锚 AHbz（BTNBlizzard）；真图侧锚 DotA 的 SLK
+    /// 影子行 A0BF（PASBTNUnholyAura）与自定义物品（图内 ItemFunc 段表
+    /// + Imports 抽取）。依赖 testdata 安装与地图，缺失时跳过。
+    #[test]
+    fn hud_icon_probe_from_real_install() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone");
+        if !dir.is_dir() {
+            eprintln!("跳过：缺少 {}", dir.display());
+            return;
+        }
+        // 纯游戏侧：标准英雄技能图标可解，查无 4CC 如实 None
+        let probe = hud_icon_probe(&dir, None).unwrap();
+        let ahbz = i32::from_be_bytes(*b"AHbz");
+        let tex = probe(ahbz, 1).expect("AHbz 应解出 BTNBlizzard");
+        assert_eq!((tex.width, tex.height), (64, 64), "命令按钮恒 64×64");
+        assert!(!tex.rgba.is_empty());
+        assert!(
+            probe(i32::from_be_bytes(*b"zzzz"), 1).is_none(),
+            "查无 4CC 应 None"
+        );
+
+        let map =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+        if !map.is_file() {
+            eprintln!("跳过：缺少 {}", map.display());
+            return;
+        }
+        // 真图侧：SLK 影子 + w3a + 图内归档全链
+        let probe = hud_icon_probe(&dir, Some(&map)).unwrap();
+        let a0bf = i32::from_be_bytes(*b"A0BF");
+        let tex = probe(a0bf, 3).expect("A0BF（DotA 暴击被动）应解出图标");
+        assert_eq!((tex.width, tex.height), (64, 64));
+        // 自定义物品走图内 ItemFunc 段表 → Imports/标准路径抽取
+        let i000 = i32::from_be_bytes(*b"I000");
+        assert!(
+            probe(i000, 0).is_some(),
+            "DotA 自定义物品图标应解出（1020/1020 带图标，探针实证）"
+        );
+        // 等级回退链：levels=1 的技能被问 4 级仍解出（回退 1 级）
+        assert!(
+            probe(a0bf, 4).is_some(),
+            "级内缺席应回退 1 级图（AbilityData::art 口径）"
         );
     }
 

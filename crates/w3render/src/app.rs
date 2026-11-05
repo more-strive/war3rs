@@ -34,6 +34,7 @@ use crate::scene::{Renderer, Scene};
 use crate::terrain::TerrainImage;
 
 mod hud;
+mod icons;
 mod input;
 mod minimap;
 mod scoreboard;
@@ -43,6 +44,7 @@ pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子�
 
 use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
+pub use icons::IconProbe;
 use input::{demo_driver, handle_input};
 use minimap::{refresh_minimap, spawn_minimap};
 use sync::{pump_frames, sync_camera, sync_units, trace, update_hud};
@@ -73,6 +75,10 @@ pub struct WatchConfig {
     /// LOST。宿主壳（w3game）把自家桥状态映射成 [`LinkNote`] 注入；
     /// `None`（如无网络的地图漫游窗）= 不显示链路行。
     pub link: Option<LinkProbe>,
+    /// HUD 图标探针（美术链）：`(4CC, 等级)` → 解码好的 BLP 贴图。抽取与
+    /// 查表在宿主外（w3cli 的 art 层，本 crate 不碰 w3mpq/w3objdata）；
+    /// `None`（未传 `--art`）= 技能/物品格回退 4CC 文本占位
+    pub icons: Option<IconProbe>,
 }
 
 /// 截图计划
@@ -215,6 +221,8 @@ pub fn run(
     if let Some(link) = cfg.link.clone() {
         app.insert_resource(LinkProbeRes(link));
     }
+    // HUD 图标缓存（美术链）：探针缺席 → 格子回退 4CC 文本
+    app.insert_resource(icons::IconCache::new(cfg.icons));
     app.run();
 }
 

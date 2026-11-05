@@ -1,0 +1,206 @@
+//! HUD 真图标：4CC → 贴图的宿主注入探针 + 句柄缓存。
+//!
+//! 与 [`super::LinkProbe`] 同一模式：MPQ 抽取/objdata 查表在宿主壳外
+//! （w3cli 的 art 层），w3render 只认「给我一个 4CC，我还你一张解码好的
+//! BLP 贴图」的闭包——依赖方向不可反（本 crate 不碰 w3mpq/w3objdata）。
+//!
+//! 懒解 + 记忆化：面板 4CC 首次出现才调探针（一次 MPQ 查找 + BLP 解码），
+//! 句柄进表后零再解；**查无也记账**（misses），避免永远解不出的 4CC
+//! 每帧重打一次归档。探针缺席（未传 `--art`）或查无 → HUD 回退 4CC
+//! 文本——美术是增益不是门槛（ADR-0002 纪律在 UI 面的同一条）。
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use bevy::prelude::*;
+
+use super::tex::image_from_texture;
+use w3proto::HeroPanel;
+
+/// 图标探针：`(4CC, 等级)` → 解码好的 BLP 贴图。等级对物品恒 0（探针
+/// 实现侧忽略）；技能按级取（级内缺席的回退链也在探针侧，见 w3cli art 层）。
+pub type IconProbe = Arc<dyn Fn(i32, u8) -> Option<w3formats::blp::Texture> + Send + Sync>;
+
+/// 图标句柄缓存（Resource；`WatchConfig.icons` 注入探针，缺席 = 全回退）
+#[derive(Resource, Default)]
+pub(crate) struct IconCache {
+    probe: Option<IconProbe>,
+    handles: HashMap<(i32, u8), Handle<Image>>,
+    misses: HashSet<(i32, u8)>,
+}
+
+impl IconCache {
+    pub(crate) fn new(probe: Option<IconProbe>) -> Self {
+        Self {
+            probe,
+            ..Default::default()
+        }
+    }
+
+    /// 取（或首次懒解）一个 4CC 的图标句柄。
+    /// 探针缺席/查无/miss 已记账 → None（调用方回退文本占位）
+    pub(crate) fn handle(
+        &mut self,
+        code: i32,
+        level: u8,
+        images: &mut Assets<Image>,
+    ) -> Option<Handle<Image>> {
+        let key = (code, level);
+        if let Some(h) = self.handles.get(&key) {
+            return Some(h.clone());
+        }
+        if self.misses.contains(&key) || self.probe.is_none() {
+            return None;
+        }
+        let Some(tex) = self.probe.as_ref().and_then(|p| p(code, level)) else {
+            // 查无记账：这个 4CC 不再重打探针（防每帧 MPQ 查找）
+            self.misses.insert(key);
+            return None;
+        };
+        let h = images.add(image_from_texture(&tex));
+        self.handles.insert(key, h.clone());
+        Some(h)
+    }
+
+    /// 该键是否已解出句柄（refresh 侧先用图标再用文本，两段判断同源）
+    pub(crate) fn resolved(&self, code: i32, level: u8) -> bool {
+        self.handles.contains_key(&(code, level))
+    }
+}
+
+// —— 刷新面：把面板 4CC 灌进格子的图标层 ——————————————————————
+
+/// 技能格图标层（第 n 格，0..=3 = QWER）
+#[derive(Component)]
+pub(crate) struct AbilityIcon(pub usize);
+
+/// 物品格图标层（第 n 格，0..=5 = 1-6）
+#[derive(Component)]
+pub(crate) struct ItemIcon(pub usize);
+
+/// 图标层的入格形态（[`super::hud::slot_value`] 生成时挂上）：
+/// 默认隐藏 + 铺满格子，探针解出后才点亮
+pub(crate) fn icon_bundle() -> impl Bundle {
+    (
+        Visibility::Hidden,
+        ImageNode::default(),
+        Node {
+            width: Val::Percent(100.0),
+            height: Val::Percent(100.0),
+            ..default()
+        },
+    )
+}
+
+/// 技能/物品格的图标层刷新（`refresh_bar` 面板段调用；缓存先暖再查文本）。
+/// 格子空（面板该槽缺席）→ 隐藏；查无图标 → 隐藏（文本占位接管）。
+#[allow(clippy::type_complexity)]
+pub(super) fn refresh_slot_icons(
+    panel: &HeroPanel,
+    icons: &mut IconCache,
+    images: &mut Assets<Image>,
+    mut ability_q: Query<(&AbilityIcon, &mut ImageNode, &mut Visibility), Without<ItemIcon>>,
+    mut item_q: Query<(&ItemIcon, &mut ImageNode, &mut Visibility), Without<AbilityIcon>>,
+) {
+    for (marker, mut img, mut vis) in ability_q.iter_mut() {
+        match panel
+            .abilities
+            .get(marker.0)
+            .copied()
+            .and_then(|(c, lv)| icons.handle(c, lv.max(1), images))
+        {
+            Some(h) => {
+                img.image = h;
+                *vis = Visibility::Visible;
+            }
+            None => *vis = Visibility::Hidden,
+        }
+    }
+    for (marker, mut img, mut vis) in item_q.iter_mut() {
+        // 物品无级：level 恒 0
+        match panel
+            .items
+            .get(marker.0)
+            .copied()
+            .and_then(|(_, c, _)| icons.handle(c, 0, images))
+        {
+            Some(h) => {
+                img.image = h;
+                *vis = Visibility::Visible;
+            }
+            None => *vis = Visibility::Hidden,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tex() -> w3formats::blp::Texture {
+        w3formats::blp::Texture {
+            width: 2,
+            height: 2,
+            rgba: vec![255; 2 * 2 * 4],
+        }
+    }
+
+    /// 懒解 + 记忆化：同键两次只打一次探针，句柄同源
+    #[test]
+    fn caches_handle_and_calls_probe_once() {
+        let mut images = Assets::<Image>::default();
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let probe: IconProbe = {
+            let calls = calls.clone();
+            Arc::new(move |code, lv| {
+                calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                (code == i32::from_be_bytes(*b"AHbz") && lv == 1).then(tex)
+            })
+        };
+        let mut cache = IconCache::new(Some(probe));
+        let code = i32::from_be_bytes(*b"AHbz");
+        let a = cache.handle(code, 1, &mut images).expect("首次应解出");
+        let b = cache.handle(code, 1, &mut images).expect("二次应命中缓存");
+        assert_eq!(a, b, "同键句柄同源");
+        assert_eq!(
+            calls.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "探针只调一次"
+        );
+        assert!(cache.resolved(code, 1));
+    }
+
+    /// 查无记账：miss 了的键不再重打探针（防每帧 MPQ 查找）
+    #[test]
+    fn remembers_misses() {
+        let mut images = Assets::<Image>::default();
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let probe: IconProbe = {
+            let calls = calls.clone();
+            Arc::new(move |_, _| {
+                calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                None
+            })
+        };
+        let mut cache = IconCache::new(Some(probe));
+        let code = i32::from_be_bytes(*b"zzzz");
+        assert!(cache.handle(code, 0, &mut images).is_none());
+        assert!(cache.handle(code, 0, &mut images).is_none());
+        assert_eq!(
+            calls.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "miss 后不再重试"
+        );
+        assert!(!cache.resolved(code, 0));
+    }
+
+    /// 探针缺席（未传 --art）＝恒 None，不炸不调
+    #[test]
+    fn no_probe_means_none() {
+        let mut images = Assets::<Image>::default();
+        let mut cache = IconCache::new(None);
+        assert!(cache
+            .handle(i32::from_be_bytes(*b"AHbz"), 1, &mut images)
+            .is_none());
+    }
+}

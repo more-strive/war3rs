@@ -17,6 +17,7 @@
 //! | aran | Rng1..4 | unreal | 施法距离（ANca 被动全线缺列 = None） |
 //! | atar | targs1..4 | targetList | 目标词表（27 token，见 [`Targets`]） |
 //! | abuf | BuffID1..4 | buffList | 施加的 buff（逗号 4CC 表，DotA buff 系统地基） |
+//! | aart | Art1..4 | string | 按钮图标路径（HUD 真图标；`-` 记 None） |
 //!
 //! "-" = 空格标记（底表行级缺席，如 levels=1 技能的 Cool2..4）——数值侧
 //! 记 [`None`]，不伪装成 0。EfctID（aeff，order-N 效果链）v1 不接——
@@ -36,6 +37,7 @@ const SCALAR_FIELDS: &[[u8; 4]] = &[*b"alev", *b"aher", *b"aite", *b"arlv"];
 /// 分级字段（repeat=4，逐级 1..=4 解析/覆盖）
 const LEVEL_FIELDS: &[[u8; 4]] = &[
     *b"acdn", *b"amcs", *b"adur", *b"ahdu", *b"aare", *b"aran", *b"atar", *b"abuf", *b"acas",
+    *b"aart",
 ];
 
 // —— 目标词表（targs 逗号 token；全表值域 27 个，2026-11-04 生效层实证）——
@@ -171,6 +173,9 @@ pub struct AbilityData {
     /// 冷却/前摇 ×4。底表 Aslo=0.25（女妖 Slow 攻速面）；图内 A2ZE/A2BF
     /// 0.28-0.5。同 move_factors 的假设档（引擎 Slow 族「保留系数」口径）
     pub attack_factors: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// 按钮图标路径（aart → Art1..4，HUD 真图标消费）：`CommandButtons\BTN*.blp`
+    /// 一类路径；`-`/空记 None（该级未设）。等级间常同图，逐级存真值不折
+    pub arts: [Option<String>; MAX_ABILITY_LEVELS],
 }
 
 impl AbilityData {
@@ -234,6 +239,20 @@ impl AbilityData {
     /// 攻速保留系数（等级 1 基；缺席 = 无攻速面）
     pub fn attack_factor(&self, level: u32) -> Option<f32> {
         self.slot_idx(level).and_then(|i| self.attack_factors[i])
+    }
+
+    /// 按钮图标路径（等级 1 基；该级缺席时**回退 1 级**——引擎「未设逐级
+    /// 图标沿用低级」的口径；连 1 级都没有 = 全线无图标答 None）。
+    /// 越界等级也走回退链（如 levels=1 的技能被问 2 级）
+    pub fn art(&self, level: u32) -> Option<&str> {
+        let i = self
+            .slot_idx(level)
+            .unwrap_or(0)
+            .min(MAX_ABILITY_LEVELS - 1);
+        self.arts[i]
+            .as_deref()
+            .or(self.arts[0].as_deref())
+            .filter(|s| !s.is_empty())
     }
 
     /// 暴击族指纹门（PRD 管线数据半边）：**非施放的被动攻击修正面板**——
@@ -330,6 +349,14 @@ impl AbilityData {
             b"abuf" => {
                 if let FieldValue::Str(s) = value {
                     self.buff_ids[idx] = parse_buff_list(s);
+                }
+                return;
+            }
+            // 按钮图标（aart → Art1..4）：字符串分级字段，别落进下面的数值槽
+            b"aart" => {
+                if let FieldValue::Str(s) = value {
+                    let t = s.trim();
+                    self.arts[idx] = (!t.is_empty() && t != "-" && t != "_").then(|| t.to_string());
                 }
                 return;
             }

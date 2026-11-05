@@ -32,6 +32,7 @@ pub struct WatchArgs {
 pub fn run_watch(
     args: WatchArgs,
     art: Vec<(EntityKind, u8, Texture)>,
+    icons: Option<w3render::app::IconProbe>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -111,6 +112,9 @@ pub fn run_watch(
             shot: args.shot,
             demo: args.demo,
             link: Some(link),
+            // HUD 图标探针（美术链）：宿主（w3cli render 侧）装载，缺席 =
+            // 技能/物品格回退 4CC 文本
+            icons,
         },
         img,
         art,
