@@ -283,3 +283,80 @@ endfunction
     game.step().unwrap();
     assert_eq!(int(&game, "effect_count"), 1, "第 10 拍（0.5s）Effect 到");
 }
+
+/// targets 分类位地基刀 e2e：AbilityData.targs 的 air 位经 with_abilities
+/// 注入世界 → 施法闸按目标 `Def.class` 拒地面单位；换成飞行分类后放行。
+/// （对象目录分类位与 VM 的 IsUnitType 同源，见 backend 单测）
+#[test]
+fn ability_target_class_bits_reach_world_gate() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+globals
+unit u
+unit v
+unit w
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 300.0, 128.0, 0.0)
+    set w = CreateUnit(Player(5), 'H001', 500.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A004')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    catalog.units.insert(
+        *b"H001",
+        w3objdata::UnitData {
+            moves_flying: true,
+            ..data()
+        },
+    );
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"A004",
+        w3objdata::AbilityData {
+            levels: 1,
+            // targs = enemy,air：异队 + 只许飞行（正位约束）
+            targets: [
+                w3objdata::Targets::from_slk("enemy,air"),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+            ],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let h = |g: &ScriptedGame<'_>, n: &str| match g.vm().global(n) {
+        Some(w3jassvm::Value::Handle(h)) => *h,
+        g => panic!("{n} 应为单位句柄：{g:?}"),
+    };
+    let ability = i32::from_be_bytes(*b"A004");
+    // H000 分类位全零（地面位亦未置）——air-only 应拒
+    assert!(
+        !game.cast_ability(h(&game, "u"), ability, Some(h(&game, "v")), None),
+        "air-only：地面目标拒"
+    );
+    // H001 = 飞行分类（同一 AbilityData 画像）→ 放行
+    assert!(
+        game.cast_ability(h(&game, "u"), ability, Some(h(&game, "w")), None),
+        "air-only：飞行目标放行"
+    );
+}

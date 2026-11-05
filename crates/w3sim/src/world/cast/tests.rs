@@ -30,6 +30,7 @@ fn mobile_def() -> crate::UnitDefinition {
             vision: 0.0,
             true_sight: 0.0,
             collision: 0.0,
+            class: None,
         },
         armor: 0.0,
         max_mana: 100.0,
@@ -370,4 +371,90 @@ fn targets_gate_team_plane() {
     prof.targets = 0;
     w.register_spell_profile(a000, 1, prof);
     assert!(w.order_cast(a, a000, 1, Some(b), None), "0 = 不限制");
+}
+
+/// targets 分类位地基刀：分类位闸只做正位约束（词表要求才检查），
+/// 无目录数据（class=None）不限制。队伍位与分类位叠加时先过队伍闸。
+#[test]
+fn class_bits_gate_targeted_casts() {
+    use crate::entity::{
+        TARGET_AIR, TARGET_ANCIENT, TARGET_GROUND, TARGET_HERO, TARGET_NONHERO, TARGET_STRUCTURE,
+    };
+    use crate::UnitClass;
+
+    const ENEMY: u32 = 1 << 7;
+
+    let (mut w, a, b) = world_pair();
+    let ground = Some(UnitClass {
+        moves_ground: true,
+        ..UnitClass::default()
+    });
+    let mut d = mobile_def();
+    d.base.class = ground;
+    w.entity_mut(b).unwrap().unit_definition = Some(d);
+
+    let mut p = profile(0, 0.0, 0, 500.0);
+    let ab = 0x4142_4344;
+    p.targets = ENEMY | TARGET_AIR;
+    w.register_spell_profile(ab, 2, p);
+    assert!(
+        !w.order_cast(a, ab, 2, Some(b), None),
+        "air-only 拒地面单位"
+    );
+
+    p.targets = ENEMY | TARGET_GROUND;
+    w.register_spell_profile(ab, 3, p);
+    assert!(w.order_cast(a, ab, 3, Some(b), None), "ground 收地面单位");
+    w.step();
+    let _ = w.drain_spell_events();
+
+    p.targets = ENEMY | TARGET_HERO;
+    w.register_spell_profile(ab, 4, p);
+    assert!(!w.order_cast(a, ab, 4, Some(b), None), "hero-only 拒非英雄");
+
+    p.targets = ENEMY | TARGET_NONHERO;
+    w.register_spell_profile(ab, 5, p);
+    assert!(w.order_cast(a, ab, 5, Some(b), None), "nonhero 收非英雄");
+    w.step();
+    let _ = w.drain_spell_events();
+
+    p.targets = ENEMY | TARGET_STRUCTURE;
+    w.register_spell_profile(ab, 6, p);
+    assert!(!w.order_cast(a, ab, 6, Some(b), None), "structure 拒非建筑");
+
+    // 建筑位：is_building 置位后过
+    let mut d = mobile_def();
+    d.base.class = Some(UnitClass {
+        is_building: true,
+        ..UnitClass::default()
+    });
+    w.entity_mut(b).unwrap().unit_definition = Some(d);
+    assert!(w.order_cast(a, ab, 6, Some(b), None), "structure 收建筑");
+    w.step();
+    let _ = w.drain_spell_events();
+
+    // ancient 位 = 逗号分类表 bit19
+    let mut d = mobile_def();
+    d.base.class = Some(UnitClass {
+        bits: 1 << 19,
+        ..UnitClass::default()
+    });
+    w.entity_mut(b).unwrap().unit_definition = Some(d);
+    p.targets = ENEMY | TARGET_ANCIENT;
+    w.register_spell_profile(ab, 7, p);
+    assert!(
+        w.order_cast(a, ab, 7, Some(b), None),
+        "ancient 收 ancient 位"
+    );
+    w.step();
+    let _ = w.drain_spell_events();
+
+    // 无目录数据：class=None → 分类闸不限制（诚实降级）
+    w.entity_mut(b).unwrap().unit_definition = Some(mobile_def());
+    p.targets = ENEMY | TARGET_AIR;
+    w.register_spell_profile(ab, 8, p);
+    assert!(
+        w.order_cast(a, ab, 8, Some(b), None),
+        "class=None：缺数据不限制"
+    );
 }

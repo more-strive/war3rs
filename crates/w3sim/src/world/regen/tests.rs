@@ -55,6 +55,7 @@ fn definition_zero(max_hp: u32, max_mana: f32) -> crate::UnitDefinition {
             vision: 0.0,
             true_sight: 0.0,
             collision: 0.0,
+            class: None,
         },
         armor: 0.0,
         max_mana,

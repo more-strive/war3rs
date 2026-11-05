@@ -98,6 +98,14 @@ impl World {
                         return false;
                     }
                 }
+                // 目标语表闸·分类面（targets 分类位地基刀）：air/ground/
+                // hero/nonhero/structure/ancient/mechanical/ward 正位约束；
+                // 无目录数据（class=None）= 不限制（诚实降级）
+                if let Some(class) = self.entities[tid].definition().class {
+                    if !crate::entity::class_allows(class, profile.targets) {
+                        return false;
+                    }
+                }
                 let (tx, ty) = (self.entities[tid].x, self.entities[tid].y);
                 let dx = tx - e.x;
                 let dy = ty - e.y;

@@ -28,6 +28,7 @@ fn fighter_def(speed: f32) -> UnitDefinition {
             vision: 0.0,
             true_sight: 0.0,
             collision: 0.0, // 战斗测试零碰撞：不参与分离/避让，行为与 3.7 前逐位一致
+            class: None,
         },
         armor: 0.0,
         max_mana: 0.0,

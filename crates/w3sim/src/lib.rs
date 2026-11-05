@@ -35,7 +35,7 @@ pub use arena::{anchors, single_lane_3v3, Arena};
 pub(crate) use entity::TYPE_MULTIPLIER;
 pub use entity::{
     def, ApplyError, ArmorType, AttackProfile, AttackType, BuffEvent, Cast, CastPhase, Def, Entity,
-    Kind, Order, Projectile, SimEvent, SpellEvent, SpellProfile, UnitDefinition, Windup,
+    Kind, Order, Projectile, SimEvent, SpellEvent, SpellProfile, UnitClass, UnitDefinition, Windup,
     CLOAK_FADE_TICKS,
 };
 pub use world::buff::{BuffEffect, BuffKind};

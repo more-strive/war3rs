@@ -27,6 +27,20 @@ impl Kind {
     }
 }
 
+/// 单位分类位（对象目录真值；与 `w3jassvm::UnitClassification` /
+/// `w3objdata::units::CLASS_*` 同值——双 crate 同值集先例）。
+/// [`Def::class`] 为 `None` = 无目录数据（内建简化图/未知 rawcode）——
+/// 分类闸诚实降级为不限制，不把「缺数据」误判成「全否」。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UnitClass {
+    pub is_hero: bool,
+    pub is_building: bool,
+    pub moves_ground: bool,
+    pub moves_flying: bool,
+    /// 逗号分类表位（bit = 1 << UNIT_TYPE 码；值域同 objdata `classes`）
+    pub bits: u32,
+}
+
 /// 类别数值表（v0 硬编码；objdata 合并后由运行时定义替换）
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Def {
@@ -48,6 +62,8 @@ pub struct Def {
     /// [`crate::world::collision::tiered`] 量化成档位半径参与分离/避让；
     /// 0 = 无碰撞（可自由重叠）。内建默认为假设档——真图经 ucol 链替换
     pub collision: f32,
+    /// 对象目录分类位（施法 targets 闸的分类面真值；`None` = 无数据不限制）
+    pub class: Option<UnitClass>,
 }
 
 /// 攻击类型（减免表行键；值域 = atkType1 SLK token，桥接层映射——
@@ -162,6 +178,15 @@ impl UnitDefinition {
             self.base.vision.to_bits(),
             self.base.true_sight.to_bits(),
             self.base.collision.to_bits(),
+            // 分类位属于模拟输入（施法 targets 闸的判定面）：known 标记 +
+            // 四布尔打包 + 逗号表位。
+            self.base.class.map_or(0, |c| {
+                0x10 | u32::from(c.is_hero)
+                    | (u32::from(c.is_building) << 1)
+                    | (u32::from(c.moves_ground) << 2)
+                    | (u32::from(c.moves_flying) << 3)
+            }),
+            self.base.class.map_or(0, |c| c.bits),
             self.armor.to_bits(),
             self.max_mana.to_bits(),
             self.initial_mana.to_bits(),
@@ -275,6 +300,7 @@ pub fn def(kind: Kind) -> Def {
             true_sight: 700.0,
             // 建筑无寻路碰撞（社区实证：建筑靠路径纹理阻挡，不占单位碰撞）
             collision: 0.0,
+            class: None,
         },
         Kind::Hero => Def {
             max_hp: 1500,
@@ -287,6 +313,7 @@ pub fn def(kind: Kind) -> Def {
             true_sight: 0.0,
             // 大多数英雄在 32 档（社区数据库口径；假设档，真图 ucol 替换）
             collision: 32.0,
+            class: None,
         },
         Kind::Melee => Def {
             max_hp: 550,
@@ -301,6 +328,7 @@ pub fn def(kind: Kind) -> Def {
             true_sight: 0.0,
             // 步兵 31（三库一致的社区实证；假设档，真图 ucol 替换）
             collision: 31.0,
+            class: None,
         },
         Kind::Script => Def {
             max_hp: 500,
@@ -313,6 +341,7 @@ pub fn def(kind: Kind) -> Def {
             true_sight: 0.0,
             // 摆件/守卫类多为 0 碰撞（社区印象，未实证——保守取 0 不挡路）
             collision: 0.0,
+            class: None,
         },
     }
 }
@@ -525,11 +554,56 @@ pub struct SpellProfile {
     pub mana_cost: f32,
     pub cooldown: u32,
     pub range: f32,
-    /// 目标语表位集（112 刀 v1：仅队伍面——enemy=1<<7 / ally=1<<2 /
-    /// friend=1<<8 / self=1<<21，与 w3objdata TARGET_* 同值双侧同值集）。
-    /// 0 = 不限制（「无数据不限制」语义延续）；分类位（air/ground/hero/
-    /// organic/…）入世界是另刀地基，v1 记余量
+    /// 目标语表位集（112 刀队伍面 + 分类位地基刀）：enemy=1<<7 / ally=1<<2 /
+    /// friend=1<<8 / self=1<<21，air=1<<0 / ground=1<<9 / hero=1<<10 /
+    /// nonhero=1<<16 / structure=1<<22 / ancient=1<<3 / mechanical=1<<13 /
+    /// ward=1<<26——与 w3objdata TARGET_* 同值双侧同值集。
+    /// 0 = 不限制（「无数据不限制」语义延续）
     pub targets: u32,
+}
+
+/// AbilityData targs 位（世界侧消费子集；与 w3objdata `TARGET_*` 同值）。
+/// 完整 27 token 表在 w3objdata/abilities.rs，未列出的位世界侧暂不消费
+pub const TARGET_AIR: u32 = 1 << 0;
+pub const TARGET_ANCIENT: u32 = 1 << 3;
+pub const TARGET_MECHANICAL: u32 = 1 << 13;
+pub const TARGET_NONANCIENT: u32 = 1 << 15;
+pub const TARGET_NONHERO: u32 = 1 << 16;
+pub const TARGET_STRUCTURE: u32 = 1 << 22;
+pub const TARGET_GROUND: u32 = 1 << 9;
+pub const TARGET_HERO: u32 = 1 << 10;
+pub const TARGET_WARD: u32 = 1 << 26;
+
+/// 分类位闸（施法 targets 的单目标面）：词表里的分类 token 是**允许集**
+/// （OR 语义）——目标命中任一已列分类即过；一个分类 token 都没有时该面
+/// 不限制。例：`air,ground` = 空中或地面皆可；`structure` = 只许建筑。
+///
+/// **假设档**：token 的 OR 语义是 v1 最小解释（「structure/ancient 等
+/// 缺席 = 不可选该类」的引擎负位语义未实证，留待真机探针）。
+pub fn class_allows(class: UnitClass, targets: u32) -> bool {
+    if targets == 0 {
+        return true;
+    }
+    // 逗号分类表位（UNIT_TYPE 码：ANCIENT=19 / MECHANICAL=15 / WARD=26）
+    let has = |code: u32| class.bits & (1 << code) != 0;
+    let mut constrained = false;
+    let mut allowed = false;
+    let mut check = |present: bool, matches: bool| {
+        if present {
+            constrained = true;
+            allowed |= matches;
+        }
+    };
+    check(targets & TARGET_AIR != 0, class.moves_flying);
+    check(targets & TARGET_GROUND != 0, class.moves_ground);
+    check(targets & TARGET_HERO != 0, class.is_hero);
+    check(targets & TARGET_NONHERO != 0, !class.is_hero);
+    check(targets & TARGET_STRUCTURE != 0, class.is_building);
+    check(targets & TARGET_ANCIENT != 0, has(19));
+    check(targets & TARGET_NONANCIENT != 0, !has(19));
+    check(targets & TARGET_MECHANICAL != 0, has(15));
+    check(targets & TARGET_WARD != 0, has(26));
+    !constrained || allowed
 }
 
 impl Default for SpellProfile {

@@ -17,7 +17,7 @@
 
 use w3jassvm::AttributeBonusesWire;
 use w3objdata::{ArmorKind, AttackKind, UnitData};
-use w3sim::{ArmorType, AttackType, Def, UnitDefinition};
+use w3sim::{ArmorType, AttackType, Def, UnitClass, UnitDefinition};
 
 use crate::TICK_SECONDS;
 
@@ -77,6 +77,15 @@ pub(crate) fn definition(
             // ucol 真值（第四十刀数据侧 → 七十一刀桥腿闭缝）：UnitUI.slk
             // collisionSize，运行时按 collision::tiered 量化成方形档位
             collision: data.collision_size,
+            // 分类位（targets 分类位地基刀）：与 unit_initial_state 的 VM
+            // 分类同源（UnitData 单点事实源），世界侧施法闸消费
+            class: Some(UnitClass {
+                is_hero: data.is_hero,
+                is_building: data.is_building,
+                moves_ground: data.moves_ground,
+                moves_flying: data.moves_flying,
+                bits: data.classes,
+            }),
         },
         armor: data.armor + armor_bonus,
         max_mana: data.max_mana + mp_bonus as f32,

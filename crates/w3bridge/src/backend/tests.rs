@@ -462,3 +462,34 @@ fn attack_speed_scales_attack_point_and_backswing() {
         "非英雄原值（0.30s → 6 tick）"
     );
 }
+
+/// targets 分类位地基刀：对象目录分类位随 definition 进世界（与 VM 的
+/// unit_initial_state 同源），世界侧施法闸消费；无目录单位 class=None。
+#[test]
+fn definition_carries_unit_classification() {
+    let mut d = data();
+    d.is_hero = true;
+    d.moves_flying = true;
+    d.classes = w3objdata::CLASS_UNDEAD | w3objdata::CLASS_MECHANICAL;
+    let def = crate::definition::definition(
+        i32::from_be_bytes(*b"Hamg"),
+        &d,
+        &w3jassvm::AttributeBonusesWire::default(),
+    );
+    let class = def.base.class.expect("目录单位带分类位");
+    assert!(class.is_hero, "sort2 英雄位");
+    assert!(class.moves_flying, "movetp 飞行位");
+    assert!(!class.moves_ground, "飞行不叠地面位");
+    assert!(!class.is_building);
+    assert_eq!(
+        class.bits,
+        w3objdata::CLASS_UNDEAD | w3objdata::CLASS_MECHANICAL,
+        "逗号分类表位原样拷贝"
+    );
+
+    // 无目录数据：world 内建 def 的 class=None（不限制语义）
+    assert!(
+        w3sim::def(w3sim::Kind::Hero).class.is_none(),
+        "内建定义无对象目录数据"
+    );
+}
