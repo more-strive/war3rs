@@ -75,10 +75,16 @@ impl Match {
     }
 
     /// 单连接下发（玩家与观察位共用，口径由调用方给定）：
-    /// 错峰关键帧或增量 diff；完全没变化且无事件时一个字节都不发
+    /// 错峰关键帧或增量 diff；完全没变化且无事件时一个字节都不发。
+    ///
+    /// 类型册（R3 收口）：`types` 是 Match 的全量 id→rawcode 留存台账，
+    /// 客户端**首见**某实体（该连接基线里没有的 id，含离场后重见）或关键帧
+    /// 重建时，先于引入帧发一条 `EntityTypes`——静态属性只此一次，增量帧
+    /// 零字节（ART3D §5 第 4 缝）
     pub(super) fn send_view(
         &mut self,
         player: PlayerId,
+        types: &BTreeMap<EntityId, u32>,
         cur: &BTreeMap<EntityId, EntityState>,
         evs: &[GameEvent],
         tick: Tick,
@@ -96,6 +102,15 @@ impl Match {
             // 无基线（不该发生：reset/首帧都强制关键帧）——保守起见当关键帧处理
             self.needs_keyframe.insert(player, false);
             self.sent.insert(player, cur.clone());
+            // 关键帧全量类型：先类型后实体——客户端不存在「见过但不知道是什么」
+            // 的中间态。查不到（合成摆件无目录定义）如实缺席，客户端按缺省模型
+            let pairs: Vec<(EntityId, u32)> = cur
+                .keys()
+                .filter_map(|id| types.get(id).map(|rc| (*id, *rc)))
+                .collect();
+            if !pairs.is_empty() {
+                self.push_bounded(player, ServerMsg::EntityTypes(pairs));
+            }
             self.push_bounded(
                 player,
                 ServerMsg::Snapshot(Snapshot {
@@ -122,7 +137,17 @@ impl Match {
         if removed.is_empty() && upsert.is_empty() && evs.is_empty() {
             return; // 静止 tick：不发包（带宽治理的主要来源）
         }
+        // 首见附件：本帧新入镜（基线里没有）的实体先补类型再发增量——
+        // 客户端在 Delta 之前就拿到 rawcode，选型零等待
+        let introduced: Vec<(EntityId, u32)> = upsert
+            .iter()
+            .filter(|st| !prev.contains_key(&st.id))
+            .filter_map(|st| types.get(&st.id).map(|rc| (st.id, *rc)))
+            .collect();
         self.sent.insert(player, cur.clone());
+        if !introduced.is_empty() {
+            self.push_bounded(player, ServerMsg::EntityTypes(introduced));
+        }
         self.push_bounded(
             player,
             ServerMsg::Delta(Delta {

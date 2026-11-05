@@ -17,6 +17,11 @@ pub struct ClientView {
     pub tick: Tick,
     /// 当前可见实体（客户端认为的世界）
     pub entities: BTreeMap<EntityId, EntityState>,
+    /// id → 单位类型 rawcode（R3 收口）：服务器在实体首见/关键帧前经
+    /// [`ServerMsg::EntityTypes`] 下发的静态属性。只增不清，清理随
+    /// `Delta.removed` 同步——实体离场即忘类型，重见会重新下发
+    /// （id 不复用，合并语义不会串型）
+    pub rawcodes: BTreeMap<EntityId, u32>,
     /// 最近一帧的事件（每帧覆盖，不累积）
     pub events: Vec<GameEvent>,
     /// 计数：关键帧 / 增量 / 过期帧（乱序或重放）
@@ -54,9 +59,18 @@ impl ClientView {
                     return;
                 }
                 d.apply_to(&mut self.entities);
+                // 类型册随离场清理（见 [`Self::rawcodes`]：重见会重新下发）
+                for id in &d.removed {
+                    self.rawcodes.remove(id);
+                }
                 self.tick = d.tick;
                 self.events.clone_from(&d.events);
                 self.deltas += 1;
+            }
+            ServerMsg::EntityTypes(pairs) => {
+                for (id, rawcode) in pairs {
+                    self.rawcodes.insert(*id, *rawcode);
+                }
             }
             ServerMsg::GameOver { winner } => self.winner = Some(*winner),
             ServerMsg::Rejected { code } => {
@@ -69,6 +83,12 @@ impl ClientView {
     /// 自己是否还掌握着某个实体（输入层判权限用）
     pub fn has(&self, id: EntityId) -> bool {
         self.entities.contains_key(&id)
+    }
+
+    /// 某实体的单位类型 rawcode（渲染端选模型/头像的键）；None = 该实体
+    /// 无目录类型（合成摆件）或类型尚未下发（防御面——正常流里类型先于实体到达）
+    pub fn rawcode(&self, id: EntityId) -> Option<u32> {
+        self.rawcodes.get(&id).copied()
     }
 }
 

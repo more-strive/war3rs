@@ -1,6 +1,6 @@
 //! 下行（服务器 → 客户端）：`Welcome`/关键帧/增量/终局/拒绝原因码的编解码。
 //!
-//! 解码纪律与上行同源：计数上限（实体 4096/事件 8192/移除 4096）、
+//! 解码纪律与上行同源：计数上限（实体 4096/事件 8192/移除 4096/类型条目 4096）、
 //! bool 只认 0/1（残影位与 spectator 位同纪律——非法值拒收而不是"猜一个"）。
 
 use crate::entity::{EntityKind, EntityState, GameEvent};
@@ -104,6 +104,12 @@ pub enum ServerMsg {
     GameOver { winner: u8 },
     /// 实体级增量（相对上一帧）
     Delta(Delta),
+    /// 实体类型册（R3 收口）：`(id, rawcode)` 对——单位类型是**静态**属性，
+    /// 只在该实体首见（或关键帧重建）时随帧下行一次，增量帧零字节。
+    /// 恒在引入这些 id 的 `Snapshot`/`Delta` **之前**发送：客户端先拿到
+    /// 类型再见到实体，不存在「见过但不知道是什么」的中间态。
+    /// 消费方按 rawcode 选模型/头像/技能表（ART3D §5 第 4 缝）
+    EntityTypes(Vec<(EntityId, u32)>),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
@@ -158,6 +164,14 @@ impl ServerMsg {
                     put_event(&mut out, e);
                 }
             }
+            ServerMsg::EntityTypes(pairs) => {
+                out.put(6);
+                out.put_u16(pairs.len().min(u16::MAX as usize) as u16);
+                for (id, rawcode) in pairs {
+                    out.put_u32(*id);
+                    out.put_u32(*rawcode);
+                }
+            }
             ServerMsg::Rejected { code } => {
                 out.put(5);
                 out.put(code.tag());
@@ -197,6 +211,23 @@ impl ServerMsg {
                 }))
             }
             3 => Ok(ServerMsg::GameOver { winner: c.u8()? }),
+            6 => {
+                let n = c.u16()? as usize;
+                if n > 4096 {
+                    return Err(ProtoError::TooMany {
+                        what: "类型条目",
+                        n,
+                        cap: 4096,
+                    });
+                }
+                let mut pairs = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let id = c.u32()?;
+                    let rawcode = c.u32()?;
+                    pairs.push((id, rawcode));
+                }
+                Ok(ServerMsg::EntityTypes(pairs))
+            }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,
             }),

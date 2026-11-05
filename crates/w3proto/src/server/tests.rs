@@ -163,6 +163,33 @@ fn ghost_flag_must_be_zero_or_one() {
 }
 
 #[test]
+fn entity_types_roundtrip_and_oversized_rejected() {
+    // 类型册（R3 收口）：静态属性首见下行——rawcode 是 4CC 的 u32 直读
+    // （i32::from_be_bytes(*b"hfoo") 同口径）
+    let m = ServerMsg::EntityTypes(vec![
+        (1, u32::from_be_bytes(*b"Hamg")),
+        (7, u32::from_be_bytes(*b"hfoo")),
+    ]);
+    let bytes = m.encode();
+    // 形状锁：tag + u16 计数 + 每对 8 B（id + rawcode）
+    assert_eq!(bytes.len(), 1 + 2 + 8 * 2);
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    // 空表合法（服务器只在有首见实体时才发，但空帧不得炸）
+    let m = ServerMsg::EntityTypes(vec![]);
+    assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+
+    // 计数上限与实体/事件同纪律：超 4096 即坏负载
+    let bad = vec![6u8, 0xFF, 0xFF];
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::TooMany { cap: 4096, .. })
+    ));
+    // 截断（声明两条只给一对的载荷）：Truncated 而不是 panic
+    let cut = &bytes[..bytes.len() - 4];
+    assert!(ServerMsg::decode(cut).is_err());
+}
+
+#[test]
 fn spectator_welcome_and_join_spectate_roundtrip() {
     // 上行：JoinSpectate 与 Join 同款名字负载，只差 tag=3
     let m = ClientMsg::JoinSpectate {

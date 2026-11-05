@@ -102,6 +102,9 @@ pub(crate) fn run(
                         bytes_full_equiv += 6 + 19 * visible;
                     }
                     ServerMsg::GameOver { winner: _ } => game_over_to.push(*p),
+                    // 类型册（R3）：字节已在上面的总账计入；它只在首见/关键帧
+                    // 前随帧出现（8 B/实体、一次性），无逐帧记账面
+                    ServerMsg::EntityTypes(_) => {}
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
                     ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

@@ -133,6 +133,11 @@ pub struct Match {
     /// 观察位共享流的延迟缓冲：(tick, 全量视图, 事件)。窗口长度 = 延迟值；
     /// 只在有观察位时维护（中途加入者从加入点 + 延迟起看，不能观察加入前的过去）
     spectator_ring: VecDeque<(Tick, BTreeMap<EntityId, EntityState>, Vec<GameEvent>)>,
+    /// 实体类型册（R3 收口）：id → rawcode。**只增不清**——类型是静态属性
+    /// 且世界 id 不复用，留存让雾中残影（实体已不在世界）、观察位延迟环的
+    /// 历史帧回放都能查到类型。每拍由活体实体刷新后供 [`Match::send_view`]
+    /// 在首见/关键帧前下发（`ServerMsg::EntityTypes`）
+    entity_types: BTreeMap<EntityId, u32>,
 }
 
 impl Match {
@@ -205,6 +210,7 @@ impl Match {
             scripted: false,
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
+            entity_types: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -267,6 +273,7 @@ impl Match {
             game_over_sent: false,
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
+            entity_types: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -424,6 +431,16 @@ impl Match {
         let events_of: Vec<Vec<GameEvent>> =
             pre.iter().map(|vis| filter_events(&events, vis)).collect();
 
+        // 类型册刷新（R3 收口）：活体实体逐拍入册（id 序遍历，§5.5）；
+        // 旧条目保留——见字段注释（残影/延迟环回放依赖留存）。一拍内
+        // 三处 send_view 共用同一份快照：类型静态，环回放的历史帧查同值
+        let mut entity_types = std::mem::take(&mut self.entity_types);
+        for e in self.world().entities.iter() {
+            if let Some(rc) = e.unit_definition.map(|d| d.type_id).filter(|&t| t != 0) {
+                entity_types.insert(e.id, rc as u32);
+            }
+        }
+
         let roster: Vec<(PlayerId, usize)> = self
             .slots
             .iter()
@@ -431,7 +448,7 @@ impl Match {
             .collect();
         let tick = self.world().tick;
         for (player, t) in roster {
-            self.send_view(player, &entities_of[t], &events_of[t], tick);
+            self.send_view(player, &entity_types, &entities_of[t], &events_of[t], tick);
         }
 
         // —— 观察位：全量无迷雾口径（实况全集；不维护残影台账——
@@ -450,11 +467,11 @@ impl Match {
                 // 再发本拍实况——帧序不变，观察位不跳过任何已缓冲 tick
                 while let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
                     for player in self.observers.clone() {
-                        self.send_view(player, &ents, &evs, t);
+                        self.send_view(player, &entity_types, &ents, &evs, t);
                     }
                 }
                 for player in self.observers.clone() {
-                    self.send_view(player, &obs_entities, &obs_events, tick);
+                    self.send_view(player, &entity_types, &obs_entities, &obs_events, tick);
                 }
             } else {
                 self.spectator_ring
@@ -462,12 +479,11 @@ impl Match {
                 while self.spectator_ring.len() as Tick > self.spectator_delay {
                     let (t, ents, evs) = self.spectator_ring.pop_front().expect("上方已保证非空");
                     for player in self.observers.clone() {
-                        self.send_view(player, &ents, &evs, t);
+                        self.send_view(player, &entity_types, &ents, &evs, t);
                     }
                 }
             }
         }
-
         let winner = self.world().winner;
         if let Some(winner) = winner {
             // 终局快照：录像的收尾（胜者 + 终局哈希，二者都用于回放的最终断言）
@@ -480,7 +496,7 @@ impl Match {
             // （v1 假设档：尾部一次性补发，节奏不为观战维持——见 with_spectator_delay）
             while let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
                 for player in self.observers.clone() {
-                    self.send_view(player, &ents, &evs, t);
+                    self.send_view(player, &entity_types, &ents, &evs, t);
                 }
             }
             for p in self
@@ -496,5 +512,6 @@ impl Match {
             }
             self.game_over_sent = true;
         }
+        self.entity_types = entity_types;
     }
 }

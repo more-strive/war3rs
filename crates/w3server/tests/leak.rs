@@ -87,6 +87,9 @@ fn full_match_no_leak_and_ends() {
                     }
                     ServerMsg::GameOver { winner: 0 } => got_game_over.push(*p),
                     ServerMsg::GameOver { .. } => panic!("胜者应为西队"),
+                    // 类型册（R3 收口）：id 集来自与快照同一份 cur（可见集 ∪
+                    // 残影台账），泄漏面已被上面两臂审计；这里只记账不重建
+                    ServerMsg::EntityTypes(_) => {}
                     // 这个测试只喂合法命令，不该出现拒绝；真出现了要当失败看
                     ServerMsg::Rejected { code } => panic!("合法命令被拒：{code:?}"),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

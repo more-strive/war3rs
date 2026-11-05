@@ -345,6 +345,129 @@ fn delta_only_carries_changes() {
     );
 }
 
+/// 类型册首见/关键帧/离场三锚（R3 收口）：带目录定义的实体首见时
+/// **先于引入帧**收到 `EntityTypes`；关键帧重建带全量；离场随
+/// `Delta.removed` 由客户端清除——三态都在同一 ClientView 上闭环
+#[test]
+fn entity_types_first_sight_keyframe_and_purge() {
+    let mk_def = |code: &str| w3sim::UnitDefinition {
+        type_id: i32::from_be_bytes(code.as_bytes().try_into().unwrap()),
+        base: w3sim::def(w3sim::Kind::Script),
+        armor: 0.0,
+        max_mana: 0.0,
+        initial_mana: 0.0,
+        damage_max: 0,
+        night_vision: 50.0,
+        damage_dice: 0,
+        damage_sides: 0,
+        attack_type: w3sim::AttackType::Normal,
+        armor_type: w3sim::ArmorType::Unarmored,
+        hp_regen: 0.0,
+        mana_regen: 0.0,
+    };
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    // 首帧前在场：own 队（恒可见），类型 = hfoo
+    let first = m
+        .world_mut()
+        .spawn_defined_script(0, 1000.0, 700.0, mk_def("hfoo"));
+    // 客户端闭环从 Welcome 起全程单视图，逐拍按序应用
+    let mut view = w3proto::ClientView::new();
+    m.tick();
+    let msgs = m.drain(0);
+    for x in &msgs {
+        view.apply(x);
+    }
+    let et = msgs.iter().find_map(|x| match x {
+        ServerMsg::EntityTypes(pairs) => Some(pairs.clone()),
+        _ => None,
+    });
+    let pairs = et.expect("首帧关键帧前应带类型册");
+    assert_eq!(pairs, vec![(first, u32::from_be_bytes(*b"hfoo"))]);
+    let kf_pos = msgs
+        .iter()
+        .position(|x| matches!(x, ServerMsg::Snapshot(_)))
+        .expect("首帧是关键帧");
+    let et_pos = msgs
+        .iter()
+        .position(|x| matches!(x, ServerMsg::EntityTypes(_)))
+        .expect("类型册在场");
+    assert!(et_pos < kf_pos, "类型册必须先于它引入的帧：{msgs:?}");
+    assert_eq!(view.rawcode(first), Some(u32::from_be_bytes(*b"hfoo")));
+
+    // 静止若干拍：非关键帧的批次不该出现类型册（关键帧重建合法重发全量；
+    // 本窗口 KEYFRAME_INTERVAL=100，8 拍内实际不会撞上错峰相位）
+    let mut quiet_et = 0;
+    for _ in 0..8 {
+        m.tick();
+        let msgs = m.drain(0);
+        if !msgs.iter().any(|x| matches!(x, ServerMsg::Snapshot(_))) {
+            quiet_et += msgs
+                .iter()
+                .filter(|x| matches!(x, ServerMsg::EntityTypes(_)))
+                .count();
+        }
+        for x in &msgs {
+            view.apply(x);
+        }
+    }
+    assert_eq!(quiet_et, 0, "静止期不该重复下发类型");
+    assert_eq!(view.rawcode(first), Some(u32::from_be_bytes(*b"hfoo")));
+
+    // 首见：新 own 队实体入场（恒可见——绕开迷雾布局依赖）→ ET 先于 Delta
+    let second = m
+        .world_mut()
+        .spawn_defined_script(0, 1040.0, 700.0, mk_def("orai"));
+    m.tick();
+    let msgs = m.drain(0);
+    for x in &msgs {
+        view.apply(x);
+    }
+    let et_pos = msgs
+        .iter()
+        .position(|x| matches!(x, ServerMsg::EntityTypes(_)))
+        .expect("首见实体应带类型册：{msgs:?}");
+    let d_pos = msgs
+        .iter()
+        .position(|x| matches!(x, ServerMsg::Delta(_)))
+        .expect("非关键帧应为增量");
+    assert!(et_pos < d_pos);
+    match &msgs[et_pos] {
+        ServerMsg::EntityTypes(pairs) => {
+            assert_eq!(pairs, &vec![(second, u32::from_be_bytes(*b"orai"))])
+        }
+        _ => unreachable!(),
+    }
+    assert_eq!(view.rawcode(first), Some(u32::from_be_bytes(*b"hfoo")));
+    assert_eq!(view.rawcode(second), Some(u32::from_be_bytes(*b"orai")));
+
+    // 离场：打空血 → step 清理 → Delta.removed → 客户端类型册同步清除
+    {
+        let mut world = m.world_mut();
+        let e = world
+            .entities
+            .iter_mut()
+            .find(|e| e.id == second)
+            .expect("实体在场");
+        e.hp = 0;
+    }
+    m.tick();
+    let msgs = m.drain(0);
+    let removed_delta = msgs.iter().find_map(|x| match x {
+        ServerMsg::Delta(d) if d.removed.contains(&second) => Some(d.clone()),
+        _ => None,
+    });
+    let d = removed_delta.expect("离场应发 removed：{msgs:?}");
+    for x in &msgs {
+        view.apply(x);
+    }
+    let _ = d;
+    assert_eq!(view.rawcode(second), None, "removed 后类型册应清除");
+    assert_eq!(view.rawcode(first), Some(u32::from_be_bytes(*b"hfoo")));
+}
+
 /// 攻击移动（2.3 玩家侧）：所有权闸同形（异名拒），生效后姿态落地
 #[test]
 fn attack_move_order_ownership_and_stance() {
