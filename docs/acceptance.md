@@ -253,3 +253,52 @@ dummy/眼位类单位，未逐一验明身份）；近卫 T1（e00R）speed=2 �
 （HUD 真图标）把 `w3render::app::IconProbe` 写进无 window 特性的 lib
 拷贝 `art.rs` 返回型，全仓 lib 编译破窗；本批以直拼底层类型止血
 （`HudIconProbe` 别名，window/intapi 双特性编译复验绿）。
+
+## endgame-analysis：兵线停滞机理定位——`TriggerRegisterUnitInRange` 桩（接 tower-stall-probe）
+
+接上节悬案：**「兵线中道均衡」的机理是什么**。tower-stall-probe 已排除塔链
+缺口；本节把「mid/bot 敌兵从不抵塔、波次中道相互抵消」拆到指令层。同一辅助链
+（`-ap` 十槽 + `enter_assisted_heroes` + `set_hero_ai(true)`）release 19000
+tick 只读探针，新增三面证据：① 逐兵**驱动状态**采样（`goal/auto_acquire/
+attack/path` 每 300 tick 全量 + 每兵种前 6 个样本全生命周期）；② wpm 可走图
+体检（512×512 格、可走 77.1%，河道非直线死点、无 NoStart 大面积塌陷）；
+③ 同波出生序台账（击杀偏斜归因）。产物
+`.w3cli-out/acceptance/endgame-analysis/{trace.log,summary.json}`（不入库，
+含旧版数据；本版为驱动状态扩展版）。运行时零改动；因并发窗口在途刀
+（UseItem，w3server 暂编不过）本跑在 HEAD ad733a4 冻结 worktree 上执行
+（在途刀为纯增量，不碰移动语义，证据等效）。
+
+**脚本侧（war3map.j 反查）：兵线推进是两段式令**。段一 S3O/S6O/S8O/SAO/
+SCO/SEO——每队每线 3 个路点 rect（EnterRegion，滤波 ULI=恒真）把本队兵
+`IssuePointOrderLoc("attack")` 到**本线会合点**：BI=top、CI=mid、DI=bot，
+两队同点。会合点即三个 marker 单位位：BZ=(-6005,5459) 左上、ZZ=(-562,-652)
+图心、DZ=(5902,-6199) 右下（`set BZ/ZZ/DZ=CreateUnit(...)` 90855–90857）。
+段二 NUO——`TriggerRegisterUnitInRange(t, DZ/ZZ/BZ, 300)`（96171–96173）：
+到会合点 300 码内 → 近卫令 `attack U0`、天灾令 `attack II`（`GetUnitLoc(OZ)/
+GetUnitLoc(CZ)` 敌方纵深目标）——**过会合点后续推全靠这一段**。
+
+**引擎侧缺口：`TriggerRegisterUnitInRange` 全仓零实现**（crates 全域 grep
+无命中）。它随 common.j 声明进签名表（interp.rs:258），调用落到 natives.rs
+签名驱动零值桩（:159 兜底）——**注册被静默吞掉**，`main` 无错跑完（桩册
+在计，`stub_natives()` 可查），NUO 因此永不触发。
+
+**运行时实证**：全程 620 个 goal 样本**只有三个值**——(5902,-6199)×235、
+(-562,-652)×202、(-6005,5459)×183，恰为三会合点坐标；**U0/II 深入令零出现**
+。两队兵令目标相同（会合点），在三处堆成武装营地：goal/path 全员非空但被
+碰撞阻挡在 300 码圈内（world.rs 落点三态的"单位堵死原地等待"），战斗照常
+（combat 31→1.4 万）——胜方营地雪球式熔毁新到波次（edry→ugho 202:36；
+同波出生序天灾 id 更低，先手偏差反方向，偏斜系堆积雪球非引擎确定性偏差，
+降为次要观察）。终态近卫活兵积压 esen 149 + edry 63 + ebal 11（天灾 ugho 14
+/unec 7），胜者中线清场后游进邻线 rect 场改令邻会合点继续堆（edry 质心
+(-562,-652)→(5902,-6199) 漂移实录）。兵永不过会合点 → 塔只被会合点邻侧
+游兵蚕食（top u00M 独例，即 tower-stall-probe 的"top 单向漂移"）→ 塔链
+不通 → 双古树永无敌翻转 → winner=None。上节「波次在中道相互抵消」非均衡，
+是**段二令饥饿造成的定点堆积**；「塔链/战斗机制无缺口」结论不受影响。
+
+**推论与去向**：① creep-chain-probe（ZCode 窗在途）可预期**同样不终局**——
+纯兵线也过不了会合点，且无英雄拆塔，塔链更不通；其长跑价值转为实证此结论。
+② 真人推进链终局仍可行（已解锁塔可直接拆，英雄伤害路径无缺口），但兵线
+护送/兵线压力保真缺口在——修复方向：实现 `TriggerRegisterUnitInRange`
+（事件域：目标单位 300 码阈值入圈边沿，挂 spatial sync 的 on_unit_moved
+边沿检测，注册序触发；另有 44604 处 DX3/235 同名依赖）。另记：失驱计数
+恒 85 系 n00C/u00B/e00x 等静态摆件（泉/边界块/标记），非兵。
