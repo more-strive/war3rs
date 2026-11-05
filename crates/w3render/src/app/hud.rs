@@ -4,8 +4,9 @@
 //!
 //! 技能 4 格 / 物品 6 格是**占位骨架**：协议（w3proto）尚无英雄技能册与
 //! 物品栏的下发面（3.3/3.4 的服务端余量），格子先把原版布局立起来，
-//! 协议扩展后逐格点亮。现在栏里活的只有真实数据：自家英雄身份/HP
-//! （来自 `ClientView`）、阵营色、链路状态（4.1 的 [`LinkNote`] 探针）。
+//! 协议扩展后逐格点亮。现在栏里活的只有真实数据：自家英雄身份/HP/MP
+//! （HP 自 v1；MP 自 3.14 协议扩展——`EntityState.mana/max_mana` 下行，
+//! 第一百三十四刀）、阵营色、链路状态（4.1 的 [`LinkNote`] 探针）。
 //!
 //! HUD 文本全 ASCII（app/sync.rs 同规：默认字体无 CJK 字形）。
 
@@ -73,6 +74,10 @@ pub(crate) struct HeroText;
 /// 自家英雄 HP 行
 #[derive(Component)]
 pub(crate) struct HpText;
+
+/// 自家英雄 MP 行（3.14 协议扩展：EntityState.mana/max_mana 下行后点亮）
+#[derive(Component)]
+pub(crate) struct MpText;
 
 /// 链路状态行
 #[derive(Component)]
@@ -147,6 +152,16 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                         ..default()
                     },
                     TextColor(Color::srgb(0.85, 0.85, 0.80)),
+                ));
+                zone.spawn((
+                    MpText,
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(13.0),
+                        ..default()
+                    },
+                    // 法力蓝（与 HP 行同形异色——原版命令栏的口径）
+                    TextColor(Color::srgb(0.60, 0.72, 0.95)),
                 ));
             });
 
@@ -235,17 +250,47 @@ fn slot(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str) {
 pub(super) fn refresh_bar(
     viewer: NonSend<Viewer>,
     probe: Option<Res<LinkProbeRes>>,
-    mut hero_q: Query<&mut Text, (With<HeroText>, Without<HpText>, Without<LinkText>)>,
-    mut hp_q: Query<&mut Text, (With<HpText>, Without<HeroText>, Without<LinkText>)>,
+    mut hero_q: Query<
+        &mut Text,
+        (
+            With<HeroText>,
+            Without<HpText>,
+            Without<MpText>,
+            Without<LinkText>,
+        ),
+    >,
+    mut hp_q: Query<
+        &mut Text,
+        (
+            With<HpText>,
+            Without<HeroText>,
+            Without<MpText>,
+            Without<LinkText>,
+        ),
+    >,
+    mut mp_q: Query<
+        &mut Text,
+        (
+            With<MpText>,
+            Without<HeroText>,
+            Without<HpText>,
+            Without<LinkText>,
+        ),
+    >,
     mut link_q: Query<
         (&mut Text, &mut TextColor),
-        (With<LinkText>, Without<HeroText>, Without<HpText>),
+        (
+            With<LinkText>,
+            Without<HeroText>,
+            Without<HpText>,
+            Without<MpText>,
+        ),
     >,
     mut portrait_q: Query<&mut BackgroundColor, With<PortraitBox>>,
 ) {
-    // 身份 + HP：自家英雄在 ClientView 里就有一手数据
+    // 身份 + HP + MP：自家英雄在 ClientView 里就有一手数据
     let side = |t: u8| if t == 0 { "west" } else { "east" };
-    let (hero_line, hp_line, team_color) = match viewer.renderer.hero {
+    let (hero_line, hp_line, mp_line, team_color) = match viewer.renderer.hero {
         Some(h) => {
             let ent = viewer.view.entities.get(&h);
             let name = match ent {
@@ -256,11 +301,17 @@ pub(super) fn refresh_bar(
                 Some(e) => format!("HP {}/{}", e.hp, e.max_hp),
                 None => "HP ?".to_string(),
             };
+            // 法力（3.14）：无蓝单位 0/0 也如实显示——数值面协议已通
+            let mp = match ent {
+                Some(e) => format!("MP {}/{}", e.mana, e.max_mana),
+                None => "MP ?".to_string(),
+            };
             let team = ent.map(|e| e.team).unwrap_or(2);
-            (name, hp, team_color_of(team))
+            (name, hp, mp, team_color_of(team))
         }
         None => (
             "spectator".to_string(),
+            String::new(),
             String::new(),
             Color::srgb(0.30, 0.30, 0.33),
         ),
@@ -270,6 +321,9 @@ pub(super) fn refresh_bar(
     }
     if let Ok(mut t) = hp_q.single_mut() {
         t.0 = hp_line;
+    }
+    if let Ok(mut t) = mp_q.single_mut() {
+        t.0 = mp_line;
     }
     if let Ok(mut c) = portrait_q.single_mut() {
         c.0 = team_color;

@@ -158,6 +158,8 @@ mod tests {
             y,
             hp: 100,
             max_hp: 100,
+            mana: 0,
+            max_mana: 0,
             ghost: false,
             action: Default::default(),
             facing: 255,

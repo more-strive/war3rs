@@ -21,6 +21,8 @@ fn server_msg_roundtrip() {
                 y: 200,
                 hp: 500,
                 max_hp: 600,
+                mana: 284,
+                max_mana: 400,
                 ghost: false,
                 action: Default::default(),
                 facing: 255,
@@ -34,6 +36,8 @@ fn server_msg_roundtrip() {
                 y: -200,
                 hp: 1200,
                 max_hp: 2000,
+                mana: 0,
+                max_mana: 0,
                 ghost: true,
                 action: Default::default(),
                 facing: 255,
@@ -69,6 +73,8 @@ fn delta_roundtrip_and_apply() {
             y: -20,
             hp: 300,
             max_hp: 550,
+            mana: 10,
+            max_mana: 60,
             ghost: false,
             action: Default::default(),
             facing: 255,
@@ -97,6 +103,8 @@ fn delta_roundtrip_and_apply() {
                     y: 0,
                     hp: 1,
                     max_hp: 1,
+                    mana: 0,
+                    max_mana: 0,
                     ghost: false,
                     action: Default::default(),
                     facing: 255,
@@ -109,6 +117,8 @@ fn delta_roundtrip_and_apply() {
                     y: 0,
                     hp: 1,
                     max_hp: 1,
+                    mana: 0,
+                    max_mana: 0,
                     ghost: false,
                     action: Default::default(),
                     facing: 255,
@@ -146,6 +156,8 @@ fn ghost_flag_must_be_zero_or_one() {
     buf.extend_from_slice(&0i16.to_le_bytes()); // y
     buf.extend_from_slice(&0u32.to_le_bytes()); // hp
     buf.extend_from_slice(&0u32.to_le_bytes()); // max_hp
+    buf.extend_from_slice(&0u32.to_le_bytes()); // mana
+    buf.extend_from_slice(&0u32.to_le_bytes()); // max_mana
     buf.push(2); // ghost = 2：非法取值
     buf.push(0); // action = Stand
     buf.push(0); // facing = 0
@@ -154,8 +166,9 @@ fn ghost_flag_must_be_zero_or_one() {
         ServerMsg::decode(&buf),
         Err(ProtoError::BadTag(2))
     ));
-    buf[7 + 18] = 1; // 记录内第 19 字节 = 残影位：合法取值必须能解回 ghost=true
-                     // （其后的 action/facing 两字节补 0/0，与合法记录形状一致）
+    // 记录内第 27 字节 = 残影位（mana/max_mana 自 3.14 起在 max_hp 之后）：
+    // 合法取值必须能解回 ghost=true（其后 action/facing 两字节补 0/0）
+    buf[7 + 26] = 1;
     let ServerMsg::Snapshot(s) = ServerMsg::decode(&buf).unwrap() else {
         panic!("合法负载必须可解");
     };

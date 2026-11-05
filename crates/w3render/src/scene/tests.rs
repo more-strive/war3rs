@@ -50,6 +50,8 @@ fn ent(id: u32, kind: EntityKind, team: u8, x: i16, y: i16, hp: u32) -> EntitySt
         y,
         hp,
         max_hp: 100,
+        mana: 0,
+        max_mana: 0,
         ghost: false,
         action: Default::default(),
         facing: 255,

@@ -146,7 +146,7 @@ fn delta_is_much_smaller_than_full_snapshots() {
                 match msg {
                     ServerMsg::Snapshot(_) => full_frames += 1,
                     ServerMsg::Delta(d) => {
-                        delta_bytes += d.upsert.len() as u64 * 19;
+                        delta_bytes += d.upsert.len() as u64 * 29;
                     }
                     _ => {}
                 }
@@ -158,11 +158,12 @@ fn delta_is_much_smaller_than_full_snapshots() {
         full_frames <= 6 * (600 / w3server::KEYFRAME_INTERVAL as u64 + 2),
         "全量帧应只出现在关键帧周期：{full_frames}"
     );
-    // 全量口径 = 每次可见实体数 × 19 B；实际下发字节应显著低于它。
+    // 全量口径 = 每次可见实体数 × 29 B（21 B 基线 + 3.14 起 mana/max_mana 8 B）；
+    // 实际下发字节应显著低于它。
     // 标定史：1/3 线系碰撞零值堆叠期（桥缝 collision:0.0）；ucol 真值 +
     // 方形档位（六十八刀）与图内 SLK 影子（七十刀）令单位真实散开走位，
     // 增量随之变大（实测 ~38% 全量）——带宽契约放宽到 <1/2 仍显著
-    let full_equiv = 6 * 600 * 13 * 19;
+    let full_equiv = 6 * 600 * 13 * 29;
     assert!(
         frame_bytes * 2 < full_equiv,
         "增量后下行应显著低于全量（<1/2）：实际 {frame_bytes} vs 全量口径 {full_equiv}"
@@ -203,12 +204,12 @@ fn keyframe_recovers_after_dropped_frames() {
 
 /// 字节级金丝雀（§6.1"不含任何字节"的字面检查）：
 /// 开局雾窗内（前 60 tick，无任何接触），东队古树与三英雄距西队 > 视野，
-/// 其**完整实体记录字节**（19 B：id/kind/team/量化坐标/hp/max_hp/残影位）不得
+/// 其**完整实体记录字节**（29 B：id/kind/team/量化坐标/hp/max_hp/mana/max_mana/残影位）不得
 /// 出现在西队任何玩家的下行里。
 ///
 /// 用完整记录而非裸 id 扫描：4 字节 id 模式会与数值字段撞车
 /// （如 hp=550 编码 26 02 00 00 内含 02 00 00 00），那是误报不是泄漏；
-/// 19 字节记录含 kind/team/坐标组合，结构上不可能自然产生。
+/// 29 字节记录含 kind/team/坐标组合，结构上不可能自然产生。
 #[test]
 fn canary_hidden_entity_records_absent_from_downlink() {
     use w3proto::EntityKind;
@@ -225,6 +226,8 @@ fn canary_hidden_entity_records_absent_from_downlink() {
                 y,
                 hp,
                 max_hp: hp,
+                mana: 0,
+                max_mana: 0,
                 ghost: false,
                 action: Default::default(),
                 facing: 255,
@@ -232,8 +235,8 @@ fn canary_hidden_entity_records_absent_from_downlink() {
             events: vec![],
         })
         .encode();
-        // 头部 = tag(1) + tick(4) + count(2)；记录长 19
-        probe[7..7 + 21].to_vec()
+        // 头部 = tag(1) + tick(4) + count(2)；记录长 29（3.14 起 +mana 8 B）
+        probe[7..7 + 29].to_vec()
     };
     // 东古树 id 2 @ (1920,1024) hp 2000；东英雄 4/6/8 @ (1856, y) hp 1500
     let needles: Vec<(u32, Vec<u8>)> = vec![
@@ -260,7 +263,7 @@ fn canary_hidden_entity_records_absent_from_downlink() {
                 let bytes = msg.encode();
                 for (id, needle) in &needles {
                     assert!(
-                        !bytes.windows(21).any(|w| w == needle.as_slice()),
+                        !bytes.windows(29).any(|w| w == needle.as_slice()),
                         "隐藏实体 {id} 的完整记录出现在玩家 {p} 的下行中"
                     );
                 }
@@ -274,7 +277,7 @@ fn canary_hidden_entity_records_absent_from_downlink() {
 /// 真视圈（西古树 700）内的现形是正向验收，由 lib 内单测覆盖
 #[test]
 fn canary_invisible_hero_record_absent_even_in_plain_sight() {
-    // 与上面的金丝雀同款 needle 构造：完整 19 B 记录，含 kind/team/坐标组合
+    // 与上面的金丝雀同款 needle 构造：完整 29 B 记录，含 kind/team/坐标组合
     let record_of = |x: i16, y: i16| -> Vec<u8> {
         let probe = ServerMsg::Snapshot(Snapshot {
             tick: 0,
@@ -286,6 +289,8 @@ fn canary_invisible_hero_record_absent_even_in_plain_sight() {
                 y,
                 hp: 1500,
                 max_hp: 1500,
+                mana: 0,
+                max_mana: 0,
                 ghost: false,
                 action: Default::default(),
                 facing: 255,
@@ -293,7 +298,7 @@ fn canary_invisible_hero_record_absent_even_in_plain_sight() {
             events: vec![],
         })
         .encode();
-        probe[7..7 + 21].to_vec()
+        probe[7..7 + 29].to_vec()
     };
 
     let mut m = Match::new_3v3();
@@ -334,7 +339,7 @@ fn canary_invisible_hero_record_absent_even_in_plain_sight() {
             for msg in m.drain(*p) {
                 let bytes = msg.encode();
                 assert!(
-                    !bytes.windows(21).any(|w| w == needle.as_slice()),
+                    !bytes.windows(29).any(|w| w == needle.as_slice()),
                     "隐身单位（普通视野内）的记录出现在玩家 {p} 的下行中"
                 );
             }
@@ -418,6 +423,8 @@ fn ghost_carries_no_fresh_information() {
                 y: 1024,
                 hp: 777,
                 max_hp: 2000,
+                mana: 0,
+                max_mana: 0,
                 ghost,
                 action: Default::default(),
                 facing: 255,
@@ -425,7 +432,7 @@ fn ghost_carries_no_fresh_information() {
             events: vec![],
         })
         .encode();
-        probe[7..7 + 21].to_vec()
+        probe[7..7 + 29].to_vec()
     };
     let needles = [record_of(true), record_of(false)];
     // 40 tick：全场静止 + 残影冻结 → 理想情况一帧不发；发出来的帧逐条过审计
@@ -437,7 +444,7 @@ fn ghost_carries_no_fresh_information() {
             let bytes = msg.encode();
             for needle in &needles {
                 assert!(
-                    !bytes.windows(21).any(|w| w == needle.as_slice()),
+                    !bytes.windows(29).any(|w| w == needle.as_slice()),
                     "雾中实况（新血量记录）出现在下行里"
                 );
             }
@@ -497,6 +504,8 @@ fn delta_wire_roundtrip_matches_in_memory() {
             y: 2,
             hp: 3,
             max_hp: 4,
+            mana: 0,
+            max_mana: 0,
             ghost: false,
             action: Default::default(),
             facing: 255,

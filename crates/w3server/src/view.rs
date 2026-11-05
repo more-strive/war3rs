@@ -93,6 +93,11 @@ pub(crate) fn state_of(world: &World, e: &Entity) -> EntityState {
         y: quant::encode_pos(e.y),
         hp: e.hp,
         max_hp: e.definition().max_hp,
+        // 法力（3.14）：世界 f32（回复累加器）→ u32 floor（游戏显示口径）；
+        // NaN/负经 max(0) 归零，`as` 饱和转换防坏值越界。max_mana 在
+        // UnitDefinition（Def 无此字段）——无定义单位 0/0（合成局如实无蓝）
+        mana: e.mana.max(0.0) as u32,
+        max_mana: e.unit_definition.map_or(0.0, |d| d.max_mana).max(0.0) as u32,
         ghost: false,
         action,
         facing,

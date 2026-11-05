@@ -1,6 +1,6 @@
 //! 实体词表：下行负载里实体与事件的公共词汇。
 //!
-//! [`EntityState`] 是快照/增量的记录单元（19 B），[`GameEvent`] 是随帧下发的
+//! [`EntityState`] 是快照/增量的记录单元（29 B），[`GameEvent`] 是随帧下发的
 //! 对局事件——两者都由 w3server 按可见性过滤后编码，本 crate 只定义形状。
 
 use crate::EntityId;
@@ -121,6 +121,12 @@ pub struct EntityState {
     pub y: i16,
     pub hp: u32,
     pub max_hp: u32,
+    /// 法力（3.14 协议扩展）：**动态逐帧状态**——与静态的 rawcode（131 刀
+    /// 旁路 `EntityTypes` 一次下发）正相反，按 §5 纪律进本记录随帧走。
+    /// 世界侧 f32（回复累加器）→ u32 量化取 floor（游戏显示口径）
+    pub mana: u32,
+    /// 法力上限（definition.max_mana 同口径量化；无蓝单位 0/0）
+    pub max_mana: u32,
     /// 迷雾残影：true = 这不是实况，而是**最后一次实见时的冻结状态**。
     ///
     /// 原版语义里建筑走出视野后客户端保留"最后所见"的残影——在服务端权威架构下，
@@ -187,6 +193,8 @@ mod tests {
             y: 0,
             hp: 1,
             max_hp: 1,
+            mana: 0,
+            max_mana: 0,
             ghost: false,
             action: ActionCode::Walk,
             facing,

@@ -56,6 +56,8 @@ fn ent(id: EntityId, action: ActionCode, facing: u8) -> EntityState {
         y: 0,
         hp: 100,
         max_hp: 100,
+        mana: 0,
+        max_mana: 0,
         ghost: false,
         action,
         facing,

@@ -287,6 +287,8 @@ fn put_entity(out: &mut Vec<u8>, e: &EntityState) {
     out.put_i16(e.y);
     out.put_u32(e.hp);
     out.put_u32(e.max_hp);
+    out.put_u32(e.mana);
+    out.put_u32(e.max_mana);
     out.put(u8::from(e.ghost));
     out.put(e.action as u8);
     out.put(e.facing);
@@ -311,6 +313,8 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
         let y = c.i16()?;
         let hp = c.u32()?;
         let max_hp = c.u32()?;
+        let mana = c.u32()?;
+        let max_mana = c.u32()?;
         let ghost = c.u8()?;
         if ghost > 1 {
             // 残影标志只有 0/1 两个合法值，其余按坏负载拒收而不是"猜一个"
@@ -329,6 +333,8 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
             y,
             hp,
             max_hp,
+            mana,
+            max_mana,
             ghost: ghost != 0,
             action,
             facing,

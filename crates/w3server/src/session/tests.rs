@@ -500,3 +500,65 @@ fn attack_move_order_ownership_and_stance() {
     assert!(e.auto_acquire, "姿态应随令生效");
     assert_eq!(e.goal, Some((600.0, 600.0)));
 }
+
+/// 法力下行（3.14 协议扩展）：世界 f32 → u32 floor（游戏显示口径）；
+/// 无定义单位（合成局的原生单位）如实 0/0——不臆造蓝条
+#[test]
+fn mana_flows_and_floors_to_client() {
+    let def = w3sim::UnitDefinition {
+        type_id: i32::from_be_bytes(*b"Hamg"),
+        base: w3sim::def(w3sim::Kind::Script),
+        max_mana: 400.0,
+        initial_mana: 284.7,
+        ..make_definition()
+    };
+    let mut m = Match::new_3v3();
+    for p in 0..6u8 {
+        m.drain(p);
+    }
+    let caster = m.world_mut().spawn_defined_script(0, 1000.0, 700.0, def);
+    m.tick();
+    let mut view = w3proto::ClientView::new();
+    for x in &m.drain(0) {
+        view.apply(x);
+    }
+    let st = view.entities.get(&caster).expect("own 队恒可见");
+    assert_eq!(st.mana, 284, "284.7 floor 到 284（游戏显示口径）");
+    assert_eq!(st.max_mana, 400);
+    // 无定义的合成英雄：0/0 如实下行（协议通了，数值面诚实）
+    let hero = m.slot_of(0).unwrap().hero;
+    let hero_st = view.entities.get(&hero).expect("自家英雄可见");
+    assert_eq!((hero_st.mana, hero_st.max_mana), (0, 0));
+
+    // 扣蓝/回蓝走同一条投影：直写世界法力（f32 小数）→ 下一拍下行量化值
+    m.world_mut()
+        .entities
+        .iter_mut()
+        .find(|e| e.id == caster)
+        .unwrap()
+        .mana = 100.4;
+    m.tick();
+    for x in &m.drain(0) {
+        view.apply(x);
+    }
+    assert_eq!(view.entities[&caster].mana, 100, "100.4 floor 到 100");
+}
+
+/// 131 测试用的最小定义夹具（mana 测试经 `..make_definition()` 复用）
+fn make_definition() -> w3sim::UnitDefinition {
+    w3sim::UnitDefinition {
+        type_id: 0,
+        base: w3sim::def(w3sim::Kind::Script),
+        armor: 0.0,
+        max_mana: 0.0,
+        initial_mana: 0.0,
+        damage_max: 0,
+        night_vision: 50.0,
+        damage_dice: 0,
+        damage_sides: 0,
+        attack_type: w3sim::AttackType::Normal,
+        armor_type: w3sim::ArmorType::Unarmored,
+        hp_regen: 0.0,
+        mana_regen: 0.0,
+    }
+}

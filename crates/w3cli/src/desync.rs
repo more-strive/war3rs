@@ -9,8 +9,7 @@ use w3replay::{diff, diff_w3g, Replay};
 
 /// 退出语义：逐记录一致 → Ok；不可比或任何分叉 → Err（门禁可拦）
 pub(crate) fn run(a: &Path, b: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    let is_w3g =
-        |p: &Path| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("w3g"));
+    let is_w3g = |p: &Path| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("w3g"));
     match (is_w3g(a), is_w3g(b)) {
         (false, false) => run_w3r(a, b),
         (true, true) => run_w3g(a, b),
@@ -39,14 +38,17 @@ fn run_w3g(a: &Path, b: &Path) -> Result<(), Box<dyn std::error::Error>> {
         println!("判读    : ⚠ 不可比——{why}");
     }
     if let Some(d) = &report.first_action_diff {
-        println!("★ 动作差异 @ 流序 {}（录制侧：客户端版本/写盘中断；解析侧漂移亦现形于此）", d.index);
+        println!(
+            "★ 动作差异 @ 流序 {}（录制侧：客户端版本/写盘中断；解析侧漂移亦现形于此）",
+            d.index
+        );
         for (side, r) in [('A', &d.a), ('B', &d.b)] {
             match r {
                 Some(x) => println!(
                     "   {side}: {} ms 玩家 {} 动作 {}（{}，载荷 {} 字节）",
                     x.ms,
                     x.player,
-                    format!("{:#04x}", x.id),
+                    {x.id:#04x},
                     w3replay::w3g::action_name(x.id).unwrap_or("未在册"),
                     x.payload.len()
                 ),

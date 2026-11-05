@@ -61,7 +61,7 @@ pub(crate) fn run(
                     kf_tick_unstaggered += n;
                 } else if tick_now.is_multiple_of(KEYFRAME_INTERVAL) {
                     // 未错峰相位：这个 tick 六人本该同时收全量
-                    kf_tick_unstaggered += 6 + 19 * m.visible_state(*team).len() as u64;
+                    kf_tick_unstaggered += 6 + 29 * m.visible_state(*team).len() as u64;
                 }
                 match &msg {
                     ServerMsg::Snapshot(s) => {
@@ -80,8 +80,9 @@ pub(crate) fn run(
                             s,
                         )
                         .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
-                        // 全量口径：假如同 tick 发全量快照要多少字节（19 B/实体 + 6 B 头）
-                        bytes_full_equiv += 6 + 19 * s.entities.len() as u64;
+                        // 全量口径：假如同 tick 发全量快照要多少字节（29 B/实体 + 6 B 头——
+                        // 3.14 起 +mana/max_mana 8 B）
+                        bytes_full_equiv += 6 + 29 * s.entities.len() as u64;
                     }
                     ServerMsg::Delta(d) => {
                         deltas += 1;
@@ -99,7 +100,7 @@ pub(crate) fn run(
                         )
                         .map_err(|leak| format!("{leak}（玩家 {p} 下行）"))?;
                         let visible = m.visible_state(*team).len() as u64;
-                        bytes_full_equiv += 6 + 19 * visible;
+                        bytes_full_equiv += 6 + 29 * visible;
                     }
                     ServerMsg::GameOver { winner: _ } => game_over_to.push(*p),
                     // 类型册（R3）：字节已在上面的总账计入；它只在首见/关键帧

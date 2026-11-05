@@ -314,6 +314,8 @@ mod tests {
             y: 1024,
             hp: 2000,
             max_hp: 2000,
+            mana: 0,
+            max_mana: 0,
             ghost: false,
             action: Default::default(),
             facing: 255,
