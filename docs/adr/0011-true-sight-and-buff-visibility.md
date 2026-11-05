@@ -82,5 +82,10 @@ DotA stats 同步即走 gamecache）。数字 order id **852625** 在引擎二�
   buff 单一事实源；Atrv 臆传在 ADR 层面终案，后续窗口不再重考。
 - 负/余量：宝石数字 order id（852625）挂真机；揭示的团队面近似与
   「无队伍位 → 敌方」假设档；同码多施法者减速的最深重算近似
-  （127 假设档）；`BuffKind`/`BUFF_DETECTED` 白名单为硬编码表，真分类
-  键挂 AbilityBuffData 底表接线时原地换数据源（74 刀记档不变）。
+  （127 假设档）；~~`BuffKind`/`BUFF_DETECTED` 白名单为硬编码表，真分类
+  键挂 AbilityBuffData 底表接线时原地换数据源（74 刀记档）~~——**换源
+  路线已证伪关闭**（2026-11-05 探针：AbilityBuffData.slk 三层[War3Patch
+  237 行/图内 840 行]列仅 alias/code/comments/isEffect/version/
+  useInEditor/sort/race——名册元数据表，**无任何效果分类列**，isEffect
+  是「特效 vs buff」布尔、sort 是 item/unit 编辑器归类；引擎的效果分类
+  不在本地数据面。白名单硬编码即终案形态，新效果族按码锚逐个入册）。

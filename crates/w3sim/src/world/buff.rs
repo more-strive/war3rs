@@ -6,8 +6,9 @@
 //! 英雄性挑轨挂 `entity.buffs`。**效果分类走 buff 4CC 白名单**（
 //! [`BuffKind::of`]）而非 ability 4CC：DotA 自定义技能继承父本基值
 //! （ability 码变、abuf 不变），按 buff 码分类对自定义技能天然免疫；
-//! 真分类键挂 buff 底表（AbilityBuffData keyed 表已通、无消费面）接线
-//! 时原地换数据源，消费面不动——假设档记档。
+//! 真分类键挂 buff 底表的换源路线**已证伪**（2026-11-05 探针：
+//! AbilityBuffData 仅名册元数据列、无效果分类列——分类在引擎二进制），
+//! 白名单按码锚逐个入册即终案形态。
 //!
 //! 生命周期事件走旁路 vec（[`World::buff_events`]，spell_events 同款
 //! 先例——不进 SimEvent：桥取走回灌 VM `IsUnitType(STUNNED)`）。
