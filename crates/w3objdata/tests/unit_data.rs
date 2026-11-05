@@ -396,6 +396,72 @@ fn regen_trio_effective_values() {
     assert_eq!(archmage.mana_regen, 0.01, "umpr → regenMana 英雄基线");
 }
 
+/// 武器三态（classify MELEE/RANGED_ATTACKER 真值源，生效层全量实证）：
+/// ua1w 真 token 双向分流（normal=近战 / missile 等真 token=远程），
+/// '-'/'_'/空与列缺席 = 无武器双 false。全量分布 {双 false:249,
+/// 近战:298, 远程:289}——零「双 true」形状；echm 仅攻击二（bit0=0）但
+/// ua1w 是真 token，按武器表归远程（奇美拉远程攻击者，与原版一致）。
+/// 假设档：ugar 等双武器单位（56 个）按武器一归类——武器二远程不改判，
+/// 引擎真判据未逆向，换判据只动 ua1w handler
+#[test]
+fn weapon_tri_state_for_attacker_classification() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+
+    let mut neither = 0;
+    let mut melee = 0;
+    let mut ranged = 0;
+    for u in catalog.units.values() {
+        match (u.attacks_melee, u.attacks_ranged) {
+            (false, false) => neither += 1,
+            (true, false) => melee += 1,
+            (false, true) => ranged += 1,
+            (true, true) => panic!("武器三态不允许双 true"),
+        }
+    }
+    assert_eq!((neither, melee, ranged), (249, 298, 289));
+
+    let get = |id: &[u8; 4]| catalog.units.get(id).expect("在册");
+    let (hfoo_m, hfoo_r) = (get(b"hfoo").attacks_melee, get(b"hfoo").attacks_ranged);
+    assert_eq!((hfoo_m, hfoo_r), (true, false), "步兵 weapTp1=normal");
+    assert_eq!(
+        (get(b"hrif").attacks_melee, get(b"hrif").attacks_ranged),
+        (false, true),
+        "步枪兵 missile"
+    );
+    assert_eq!(
+        (get(b"Hamg").attacks_melee, get(b"Hamg").attacks_ranged),
+        (false, true),
+        "大法师 missile"
+    );
+    // 无攻击三态（'-'/缺席 = 双 false；is_ranged 旧口径仍 false，零漂移）
+    for id in [b"hwtw", b"hhou", b"nshe"] {
+        let u = get(id);
+        assert_eq!(
+            (u.attacks_melee, u.attacks_ranged),
+            (false, false),
+            "{} 无武器",
+            String::from_utf8_lossy(id)
+        );
+        assert!(!u.is_ranged);
+    }
+    assert_eq!(
+        (get(b"echm").attacks_melee, get(b"echm").attacks_ranged),
+        (false, true),
+        "奇美拉仅攻击二仍远程（ua1w 真 token）"
+    );
+    assert_eq!(
+        (get(b"ugar").attacks_melee, get(b"ugar").attacks_ranged),
+        (true, false),
+        "石像鬼按武器一归类（假设档：武器二远程不改判）"
+    );
+}
+
 /// 卖品面语料锁（Profile 段 usei/useu，数据地基刀）：基表酒馆 ntav 卖
 /// 8 中立英雄（Nalc 首）、nshp 卖 nbot；基表无任何 Sellitems（DotA
 /// 物品店同——走自有库存面，记档）

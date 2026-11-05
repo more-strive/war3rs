@@ -66,6 +66,14 @@ pub struct UnitData {
     pub backswing: f32,
     /// 远程攻击（UnitWeapons.weapTp1 ≠ normal）
     pub is_ranged: bool,
+    /// 近战攻击者（UnitWeapons.weapTp1 = normal 且真有武器——'-'/'_'/空
+    /// 或列缺席 = 无武器，与本字段互斥的 [`UnitData::attacks_ranged`] 同为
+    /// false；`IsUnitType(MELEE_ATTACKER)` 真值源，classify 刀）
+    pub attacks_melee: bool,
+    /// 远程攻击者（weapTp1 = missile/artillery 等真 token）。与既有的
+    /// [`UnitData::is_ranged`] 差别：is_ranged 把列缺席/'-' 也判近战
+    /// （模板值门控口径，行为保持零漂移）；本对以「真有武器」为前提
+    pub attacks_ranged: bool,
     /// 攻击类型（UnitWeapons.atkType1，减免表行键）
     pub attack_type: AttackKind,
     /// 护甲类型（UnitBalance.defType，减免表列键）
@@ -269,8 +277,15 @@ impl UnitData {
                 return;
             }
             b"ua1w" => {
-                // weaponType：normal = 近战即时；missile/artillery 等均为远程
+                // weaponType 三态：normal = 近战即时；missile/artillery 等
+                // 真 token = 远程；'-'/'_'/空 = 无武器（近战/远程攻击者
+                // 双 false——原版语义：无攻击单位两谓词皆否）。is_ranged
+                // 保持既有口径（缺席/'-' 判近战）零漂移
                 if let FieldValue::Str(s) = value {
+                    let t = s.trim();
+                    let armed = !matches!(t, "_" | "-" | "");
+                    self.attacks_melee = armed && t == "normal";
+                    self.attacks_ranged = armed && t != "normal";
                     self.is_ranged = !is_melee_token(s);
                 }
                 return;
