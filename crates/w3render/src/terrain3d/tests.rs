@@ -131,6 +131,31 @@ fn water_follows_the_shoreline() {
     assert_eq!(q.corners[3].p[2], 0.0, "东北角是陆地，该用水底高度");
 }
 
+/// 水面 UV 与逐角深度（R4.6）：一整块 uv 铺满，角上深度各管各的
+///
+/// 水贴图按地块整块重复（128 世界单位一次），v=0 在北——与地表贴图同一约定。
+/// 深度进角 alpha 之后，"哪一格更不透明"完全由这四个数决定，错了水面会平掉。
+#[test]
+fn water_quad_tiles_the_texture_and_carries_per_corner_depth() {
+    let mut t = flat(2, 2);
+    for c in &mut t.cells {
+        c.texture_flags = 0x40; // 水
+        c.ground_height = 0x2000; // 水底 0
+        c.water_raw = 0x2000 + 1600; // 水面 +50
+    }
+    // 东北角浅一半：只改一个角的深度，其余仍是满深
+    t.cells[3].water_raw = 0x2000 + 800;
+    let q = water_quad(&t, 0, 0, 50.0).expect("全水地块该有水面");
+    // UV：西南(0,1) 东南(1,1) 西北(0,0) 东北(1,0)
+    assert_eq!(q.corners[0].uv, [0.0, 1.0]);
+    assert_eq!(q.corners[1].uv, [1.0, 1.0]);
+    assert_eq!(q.corners[2].uv, [0.0, 0.0]);
+    assert_eq!(q.corners[3].uv, [1.0, 0.0]);
+    // 深度：三个满深 1.0，浅角 0.5
+    assert!((q.depth[0] - 1.0).abs() < 1e-5, "{:?}", q.depth);
+    assert!((q.depth[3] - 0.5).abs() < 1e-5, "{:?}", q.depth);
+}
+
 /// 荒芜地块单独成批：四角多数决，3 个荒芜角才算
 #[test]
 fn blight_uses_majority_of_corners() {

@@ -34,6 +34,7 @@ pub mod scene;
 pub mod terrain;
 pub mod terrain3d;
 pub mod terrain_art;
+pub mod water_art;
 
 #[cfg(feature = "window")]
 pub mod app;
@@ -47,3 +48,4 @@ pub use scene::{FloatText, Marker, MarkerKind, Renderer, Scene, Sprite};
 pub use terrain::{bake, bake_with_art, BakeOptions, TerrainImage};
 pub use terrain3d::render as render_terrain3d;
 pub use terrain_art::{MissReason, TileArt};
+pub use water_art::{WaterArt, WaterMiss};

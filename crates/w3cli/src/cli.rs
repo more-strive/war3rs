@@ -462,6 +462,9 @@ pub enum MapCmd {
         /// 不画装饰物（只看地形，出图更快）
         #[arg(long)]
         no_doodads: bool,
+        /// 关掉水面真贴图（回到按深度分档的程序配色，对照/排查用）
+        #[arg(long)]
+        no_water_tex: bool,
     },
     /// 对象修改表（w3a/w3b/w3d/w3u/w3t…）：自定义对象/字段统计
     ObjData {

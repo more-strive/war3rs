@@ -342,3 +342,60 @@ fn dota_forced_fog_pulls_far_terrain_to_fog_color() {
     let (d, _) = w3render::terrain3d::render(t, None, &opts);
     assert_eq!(b.rgba, d.rgba, "默认档混进了雾——w3i 的 fog_type=0 没被尊重");
 }
+
+/// R4.6 水面真贴图（真语料）：帧数、染色与"确实铺上了"
+///
+/// 这条钉三件事：① `Water.slk` 的行能被 tileset 找到（`C` → `CSha`）；
+/// ② 45 帧全在归档里、能解码；③ 铺图之后水面**不再是纯色**——程序配色是
+/// 每档一个常数，一旦哪层 UV 或批次接错，水面会退回纯色而"看着也像水"。
+#[test]
+fn dota_water_uses_the_real_frame_sequence() {
+    let Some((map, _arc)) = open_map() else {
+        eprintln!("跳过：无 DotA 语料");
+        return;
+    };
+    let game = Path::new(GAME);
+    let Ok(war3) = Archive::open(game.join("war3.mpq")) else {
+        eprintln!("跳过：无安装目录语料");
+        return;
+    };
+    let fetch = |p: &str| war3.read_file(p).ok();
+    let art = w3render::WaterArt::load(map.terrain.base_tileset, fetch)
+        .expect("DotA 的 tileset 必须有水面行");
+    assert_eq!(art.id(), "CSha", "DotA 的 base_tileset 是 C（费伍德）");
+    assert_eq!(art.frame_count(), 45, "Water.slk 的 numTex");
+    assert!(
+        (art.loop_ms() - 3750.0).abs() < 1.0,
+        "45 帧 / 15 fps = 3.75 s"
+    );
+    assert!(art.layered(), "费伍德有专属帧（C_Water00.blp）");
+
+    let t = &map.terrain;
+    let opts = |water: Option<w3render::WaterArt>| w3render::terrain3d::Options {
+        width: 256,
+        height: 256,
+        water,
+        ..w3render::terrain3d::Options::default()
+    };
+    let (with, st) = w3render::terrain3d::render(t, None, &opts(Some(art.clone())));
+    assert!(st.water_tiles > 800, "水格只有 {}", st.water_tiles);
+    assert_eq!(st.water_frames, 45);
+    let (without, st2) = w3render::terrain3d::render(t, None, &opts(None));
+    assert_eq!(st2.water_frames, 0, "没给美术就不该声称有帧");
+    assert_ne!(with.rgba, without.rgba, "水面贴图没生效");
+
+    // 同一帧换个时刻必须换帧（帧号走地图钟，不走墙钟）
+    let opts_at = |ms: f32| w3render::terrain3d::Options {
+        width: 256,
+        height: 256,
+        water: Some(art.clone()),
+        time_ms: ms,
+        ..w3render::terrain3d::Options::default()
+    };
+    let (f0, s0) = w3render::terrain3d::render(t, None, &opts_at(0.0));
+    let (f1, s1) = w3render::terrain3d::render(t, None, &opts_at(200.0));
+    assert_ne!(s0.water_frame, s1.water_frame, "200 ms 后应当换帧");
+    assert_ne!(f0.rgba, f1.rgba, "换了帧号但画面没变");
+    let (again, _) = w3render::terrain3d::render(t, None, &opts_at(200.0));
+    assert_eq!(f1.rgba, again.rgba, "同一时刻两次出图必须逐像素相同");
+}

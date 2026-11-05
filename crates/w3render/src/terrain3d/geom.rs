@@ -128,25 +128,46 @@ pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> O
     let band = (depth01 * (WATER_BANDS - 1) as f32).round() as u8;
     let (x0, y0) = t.world_xy(col, row);
     let (x1, y1) = t.world_xy(col + 1, row + 1);
-    let v = |x: f32, y: f32, c: &w3formats::w3e::TilePoint| Gv {
+    // 逐角深度：岸角是 0（水线正好落在岸上），水角按自己的水深。
+    // 有贴图时它是「水越深越不透明」的插值参数（R4.6），
+    // 没有贴图时整体退回按块分档的程序配色
+    let depth_at = |c: &w3formats::w3e::TilePoint| {
+        if c.is_water() {
+            ((c.water_z_world() - c.z_world()) / deepest).clamp(0.0, 1.0)
+        } else {
+            0.0
+        }
+    };
+    // 水面贴图按地块整块铺一次（128 世界单位一个重复），
+    // 与地表贴图同一套 uv 约定：v=0 在北
+    let v = |x: f32, y: f32, c: &w3formats::w3e::TilePoint, u: f32, vv: f32| Gv {
         p: [x, y, wz(c)],
-        uv: [0.0, 0.0],
+        uv: [u, vv],
         shade: 1.0,
         a: 1.0,
     };
     Some(WaterQuad {
         band,
+        depth: [
+            depth_at(cs[0]),
+            depth_at(cs[1]),
+            depth_at(cs[2]),
+            depth_at(cs[3]),
+        ],
         corners: [
-            v(x0, y0, cs[0]),
-            v(x1, y0, cs[1]),
-            v(x0, y1, cs[2]),
-            v(x1, y1, cs[3]),
+            v(x0, y0, cs[0], 0.0, 1.0), // 西南 → 左下
+            v(x1, y0, cs[1], 1.0, 1.0), // 东南 → 右下
+            v(x0, y1, cs[2], 0.0, 0.0), // 西北 → 左上
+            v(x1, y1, cs[3], 1.0, 0.0), // 东北 → 右上
         ],
     })
 }
 
 pub(super) struct WaterQuad {
+    /// 回退配色用的深度档（有贴图时不看它）
     pub(super) band: u8,
+    /// 四个角的深度 0..1，供 [`crate::water_art::WaterArt::alpha_at`] 查不透明度
+    pub(super) depth: [f32; 4],
     pub(super) corners: [Gv; 4],
 }
 

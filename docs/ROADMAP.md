@@ -398,8 +398,11 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
   `w3render` 只依赖 proto+formats，与 M5 文件面不相交——R0–R5 **已落**
   （真图 `w3cli map render3d` 出带森林的斜视 PNG；`w3cli render --3d` 出真模型
   单位的 3D 战场帧：地形贴图 + 圆影 + Stand/Walk/Attack/Cast 按动作码切换）。
-  §5 两处契约已落（`EntityState` 动作码/朝向 21 B、`w3objdata` 的 `umdl`）；
-  **R3 收口的最后一处**是实体 rawcode（单位类型）：随关键帧下行一次、增量帧
-  零字节（方案见 ART3D §5 第 4 行）——协议线已在途，落地后客户端才能逐英雄
-  选模型（现在只能按 `(kind, team)` 挂，十个英雄长得一样）。
+  R4.6 起水面也用真帧序列（`Water.slk` 45 帧、深度→透明度两段线性）；
+  **地图「水色」未接**，所以费伍德图的水显示为绿（原版靠水色压成深蓝，见 ART3D §R4.6）。
+  §5 三处契约全落（`EntityState` 动作码/朝向 21 B、`w3objdata` 的 `umdl`、
+  实体 rawcode——第一百三十一刀：`ServerMsg::EntityTypes` 首见/关键帧前
+  下行一次、增量帧零字节，`ClientView.rawcode(id)` 即渲染端选型键）。
+  **R3 收口**；scene 逐英雄差异化消费（`rawcode → umdl → 模型`）归 ⑧ 下一刀
+  （现在仍按 `(kind, team)` 挂，十个英雄长得一样）。
   验收走无头出图（`cargo test -p w3assets`），不占 M5 的客户端 DoD 路径。

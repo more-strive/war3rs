@@ -27,6 +27,7 @@ pub(crate) fn run(
     shadows: bool,
     fog_force: bool,
     fog_allow: bool,
+    water_tex: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -65,6 +66,39 @@ pub(crate) fn run(
         _ => None,
     };
 
+    // 水面真贴图（R4.6）：Water.slk 的序列帧按地图 tileset 选目录，
+    // 装不上就回退 R4 的「按深度分档」程序配色
+    let water = match (&arcs, game) {
+        (_, _) if !water_tex => None,
+        (Some(arcs), Some(_)) => {
+            match w3render::WaterArt::load(t.base_tileset, |path| {
+                arcs.iter().rev().find_map(|x| x.read_file(path).ok())
+            }) {
+                Ok(w) => {
+                    let wr = map.info.water_rgba;
+                    println!("  地图水色 : RGBA({},{},{},{})", wr[0], wr[1], wr[2], wr[3]);
+                    println!(
+                        "水面贴图 : {} / {} 帧 / {:.0} ms 一循环（{}）",
+                        w.id(),
+                        w.frame_count(),
+                        w.loop_ms(),
+                        if w.layered() {
+                            "tileset 专属帧"
+                        } else {
+                            "通用帧"
+                        }
+                    );
+                    Some(w)
+                }
+                Err(e) => {
+                    println!("水面贴图 : 缺（{e}），回退按深度分档的程序配色");
+                    None
+                }
+            }
+        }
+        _ => None,
+    };
+
     // 距离雾（R4.5）：图说开就开（fog_type != 0），--fog 强制开、--no-fog 强制关。
     // 开了雾把背景也换成雾色——远景与空画布连成一片
     let i = &map.info;
@@ -94,6 +128,8 @@ pub(crate) fn run(
             w3render::Rgba::rgb(0x0b, 0x0d, 0x10)
         },
         fog,
+        water,
+        time_ms,
         width: size,
         height: size,
         yaw_deg: yaw,
@@ -178,6 +214,12 @@ pub(crate) fn run(
         "三角面   : 地面 {} / 水面 {}（水格 {} 个）",
         stats.ground_triangles, stats.water_triangles, stats.water_tiles
     );
+    if stats.water_frames > 0 {
+        println!(
+            "水面动画 : {} 帧中的第 {} 帧（地图钟 {:.0} ms）",
+            stats.water_frames, stats.water_frame, time_ms
+        );
+    }
     if stats.shadow_quads > 0 {
         println!("阴影     : {} 块贴花", stats.shadow_quads);
     }

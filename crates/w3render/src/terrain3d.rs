@@ -89,6 +89,10 @@ pub struct Options {
     /// 距离雾（R4.5）：值来自地图 w3i；`None` = 不雾。开了的话建议把
     /// 背景也设成雾色（远景与空画布连成一片）
     pub fog: Option<model::Fog>,
+    /// 水面真贴图（R4.6）：`None` = 回退「按深度分 8 档」的程序配色
+    pub water: Option<crate::water_art::WaterArt>,
+    /// 地图动画时钟（毫秒）：水面据此选帧（装饰物另有逐实例相位，不经这里）
+    pub time_ms: f32,
 }
 
 impl Default for Options {
@@ -103,6 +107,8 @@ impl Default for Options {
             center: None,
             overlays: true,
             fog: None,
+            water: None,
+            time_ms: 0.0,
         }
     }
 }
@@ -123,6 +129,9 @@ pub struct Stats {
     /// 回退程序配色的地块数
     pub fallback_tiles: usize,
     pub water_tiles: usize,
+    /// 水面用了真贴图（R4.6）时的帧数与当前帧号；`0` = 走的回退配色
+    pub water_frames: usize,
+    pub water_frame: usize,
     /// 地图高度范围（世界单位），给"地形是不是平的"这类判断留证据
     pub z_min: f32,
     pub z_max: f32,
@@ -187,6 +196,16 @@ pub fn render_scene(
     let mut ground: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
     let mut overlays: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
     let mut water: BTreeMap<u8, Batch> = BTreeMap::new();
+    // R4.6：有真贴图时整张图的水面共用一批（同一帧、同一张贴图），
+    // 深度差异全走顶点 alpha（光栅器按三角形线性插值，等价于逐像素）
+    let water_art = opts.water.as_ref();
+    let water_frame = water_art.map(|a| {
+        stats.water_frames = a.frame_count();
+        stats.water_frame = a.frame_index(opts.time_ms);
+        a.frame_at(opts.time_ms)
+    });
+    let water_frame = water_frame.cloned();
+    let mut water_tex: Option<Batch> = None;
 
     for row in 0..terrain.tile_height() {
         for col in 0..terrain.tile_width() {
@@ -254,13 +273,26 @@ pub fn render_scene(
                 }
             }
 
-            if let Some(q) = water_quad(terrain, col, row, deepest) {
-                let band = q.band;
-                let batch = water.entry(band).or_insert_with(|| {
-                    let k = band as f32 / (WATER_BANDS - 1) as f32;
-                    Batch::new(solid(water_color(k)))
-                });
-                batch.quad(q.corners);
+            if let Some(mut q) = water_quad(terrain, col, row, deepest) {
+                match (water_art, water_frame.as_ref()) {
+                    // 真贴图：深度折进角 alpha，整批一张贴图
+                    (Some(a), Some(tex)) => {
+                        for (i, d) in q.depth.iter().enumerate() {
+                            q.corners[i].a = a.alpha_at(*d);
+                        }
+                        water_tex
+                            .get_or_insert_with(|| Batch::new(tex.clone()))
+                            .quad(q.corners);
+                    }
+                    // 回退：按深度分档的程序配色（R4 的老路）
+                    _ => {
+                        let batch = water.entry(q.band).or_insert_with(|| {
+                            let k = q.band as f32 / (WATER_BANDS - 1) as f32;
+                            Batch::new(solid(water_color(k)))
+                        });
+                        batch.quad(q.corners);
+                    }
+                }
                 stats.water_triangles += 2;
                 stats.water_tiles += 1;
             }
@@ -281,6 +313,10 @@ pub fn render_scene(
     }
     for batch in water.values() {
         batch.draw(&mut target, &view, frame, Blend::Alpha, WATER_ALPHA);
+    }
+    // 真贴图水面：不透明度由角 alpha 给，整体不再乘一个常数
+    if let Some(batch) = &water_tex {
+        batch.draw(&mut target, &view, frame, Blend::Alpha, 1.0);
     }
 
     // R4.4 阴影贴花：水面之后、模型之前——影贴地/贴水，树干把它盖住。

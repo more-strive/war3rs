@@ -137,6 +137,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R3.2** | 单位进 3D 战场：动作码→序列回退链、朝向桶→yaw、tick→序列内时刻（纯函数，无 GPU）+ 单位模型库按 `(kind, team)` + `w3cli render --3d` 出真 3D 帧 | `w3render/src/scene/model.rs`(新)、`w3render/src/scene/model/tests.rs`(新)、`w3render/src/scene.rs`、`w3render/tests/model_corpus.rs`、`w3cli/src/render3d.rs`(新)、`w3cli/src/{cli,main,render}.rs` | ✅ **已落（2026-11-05）**：`w3cli render --3d` 出竞技场 3D 帧（草地/岩地真贴图 + 圆影 + 真模型单位）；真语料 **397** 个上战场模型：Stand **98.7%** / Walk **99.0%** / Attack **98.7%**、Cast 靠退到 Stand **98.7%**；解不出 Stand 的 5 个按白名单锁死（出生/爆炸特效、蝗虫群）。**逐英雄差异化仍缺 rawcode**——见下方 R3.2 实测与 §5 待决 |
 | **R4** | 地形 3D：w3e 高度场 → 三角面 + 真地表贴图（变体块 UV）+ 独立水面层 | `w3render/src/terrain3d.rs`、`w3render/src/terrain_art.rs`(+2)、`w3cli/src/terrain3d.rs`、`w3render/src/model.rs`(`View` 提 crate 内可见) | ✅ **已落（2026-11-04）**：`w3cli map render3d` 出斜视 PNG；DotA 128×128 全部 **16 384** 地块铺上真贴图、**32 768** 个地面三角形；水系占比与俯视烘焙差 **1.8 个百分点**（正俯视逐格同框对比）；端到端四象限断言锁死 UV 方向。**悬崖不做**：DotA 实测全图高差 17.4、相邻 tilepoint 最大落差 9，一处陡壁都没有——见下方 R4 实测 |
 | **R4.1** | 装饰物进场：`war3map.doo` → rawcode → SLK `file` 列 → 变体 `.mdx` → 世界摆放（位置/朝向/缩放）+ 与地形共用 z-buffer | `w3render/src/model/place.rs`、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/props.rs`、`w3cli/src/art.rs`(`decode_model_textures`) | ✅ **已落（2026-11-04）**：DotA **5198** 条装饰物画上 **5192** 个、模型 **111** 种、缺模型 **0** 种、装饰物三角形 **275 555**；文件名两档候选 **4932/4932** 全中。真语料断言：5198 条全解 + 落地平均偏差 **<2.0** 世界单位。`--no-doodads` 可对照，R4 的 3 条断言零改动全绿 |
+| **R4.6** | 水面真贴图：`Water.slk` 的序列帧（45 帧）+ 深度→透明度两段线性（**地图水色未接**，见实测第 5 条） | `w3render/src/water_art.rs`(新)、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/{terrain3d,cli,main}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 的 `C` → `CSha` 行、45 帧全解（`C_Water00..44.blp`，**3750 ms** 一循环）；水面从「按深度 8 档纯色」换成**真帧 + 逐角 alpha**；真语料 7 条断言（帧数/换帧/确定性/染色），`--no-water-tex` 可回到旧配色对照 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon,event}.rs`、`w3render/src/model/fx.rs` | ✅ **已落（2026-11-04）**：全量 **3286/3286** 解析零失败（PRE2 1145 模型/3790 发射器、RIBB 153/381、EVTS 973/4183）；`mdx render` 粒子/飘带上画（`--no-fx` 对照）；「何时播」由帧时刻/事件表外给——fx 只答「时刻 t 长什么样」，服务器事件链归 R3 的 §5 契约 |
 | **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
 
@@ -290,6 +291,34 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    代价是**树与树之间的半透明叶子不排序**（谁先谁后看 `doo` 里的顺序），在叶子
    这种碎块上肉眼看不出来，等做阴影/雾时再一起处理。
 
+**R4.6 实测结论（2026-11-05）**——水面是「贴图 + 一层贴图没有的颜色」：
+
+1. **水的名字不是 tileset 名，是 `{tileset}Sha`**。`Water.slk` 只有 13 行
+   （`LSha`/`FSha`/`WSha`/`NSha`/`ASha`/`DSha`/`CSha`/`BSha`/`YSha`/`XSha`/
+   `VSha`/`QSha`/`GSha`），**冰冠（I）/ 外域（O）/ 废墟（R）根本没有行**——
+   我们按"没行就回退程序配色"处理，比替它们猜一行诚实。
+2. **只有 6 个 tileset 有专属帧**（A/B/C/D/N/X 各 45 张），其余走通用
+   `Water00..44.blp`。挑档必须**整组**挑：先探第 0 帧决定用哪一档，混着用
+   会在动画里跳画风。
+3. **`texRate` 是帧率不是毫秒**。45 帧 × 15 fps = **3750 ms** 一循环；当毫秒
+   算就成 0.675 s，水会抽成噪点。
+4. **费伍德（`C`）的水本来就是绿的**。`C_Water00.blp` 是草绿——地图主色是
+   Felwood 的图，河就该是绿的。DotA 里看到的深蓝不是贴图给的，是**地图选项
+   的「水色」**压上去的（Hive 上有实证：Felwood 自带绿水与绿岸浪，DotA 另设
+   tint，白浪是手放的模型）。
+5. **地图的「水色」（w3i 里那 4 个字节）这一刀没接**。DotA 读出来是
+   `(255,0,0,255)`：当成 RGBA 是红，**当成 ARGB 就是纯蓝**——而 DotA 图里的水
+   正好是深蓝。这几乎可以确定是「读错了一位」。但**怎么合成还没定**：乘法只能
+   减通道，绿贴图乘蓝会变黑，实测确实出不来蓝（试过，退回了）。所以这只是
+   下一刀的入口，不是结论。于是如实留白：**水面颜色 = 贴图原色**，
+   费伍德的河就是绿的（Hive 上有人抱怨的正是这个）；DotA 的深蓝留给下一刀。
+6. **`Smin/Smax/Dmin/Dmax` 的十六个 RGB 分量没消费**。语义（空间上的浅→深，
+   还是时间上的帧间摆动）没实证；贴图本身已是成品水色，再乘一遍只会脏。
+   只取四个 **alpha** 锚点——"水越深越不透明"是明确的。
+7. **深度差走顶点 alpha，不走分档**。R4 是每格算一个深度档、每档一个常数色；
+   现在四个角各带自己的深度，光栅器按三角形线性插值——三角面上线性插值等于
+   双线性，和 R4.3 过渡层同一条原理，浮点没有任何额外开销。
+
 **R4.5 实测结论（2026-11-04）**——雾是「地图说了算」的一层：
 
 1. **DotA 自己不开雾**：w3i `fog_type=0`（start 3000/end 5000/density 0.5/
@@ -404,7 +433,9 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 已落**，见下）；没有~~雾~~（**R4.5 已落**，见下）、没有全局光、没有**方向投影阴影**
 （单位/装饰物圆影已由 R4.4 的贴花层覆盖——那是 war3 本来的做法，
 方向投影原版也不做）；装饰物不做**模型级**逐帧动画（`prop.time` 已接通，但整图
-5 千个模型算骨骼是下一刀的事，现在统一取绑定姿势）；单位**只能按 `(kind, team)`
+5 千个模型算骨骼是下一刀的事，现在统一取绑定姿势）；**水面**没做岸浪（`Shoreline*`
+那批模型原版是地编自动放/手放的装饰物，`war3map.doo` 里有就跟着 R4.1 画，没有就
+没有）；单位**只能按 `(kind, team)`
 挂模型**——十个英雄会长得一样，逐英雄差异化要等实体 rawcode 进协议（§5 第 4 行）。
 
 ## 5. 四处共享缝（改动必须两边一起提）
@@ -414,7 +445,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **动作码 + 朝向** | `w3proto/src/entity.rs` | C 窗（第八十二…第一百二十刀） | ✅ **已落（40675d9）**：`EntityState` 19 B → **21 B**（`action u8` + `facing u8` 16 桶 + `FACING_KEEP` 哨兵）；w3server 投影推导（施法>攻击>移动>站立，攻击目标>施法点>移动目标出朝向桶），`facing_bucket` 纯比较算术（§5.5 零超越函数），客户端 KEEP 保持旧值（快照重建也参照清空前旧值） |
 | **事件族语义** | `w3proto::GameEvent` + `w3sim` 事件点 | 模拟线（3.11c 起已在扩） | R3 前 | 零新字节（复用现有事件） |
 | **模型路径字段** | `w3objdata/src/units.rs` | ⑧/④ 协作 | ✅ **已落（第一百一十五刀）**：`GameData::unit_model()`（umdl → UnitUI `file` 列；UnitData 保持 Copy 数值面不进 String）；顺带修 SLK_PATHS 的 unitUI/UnitUI 大小写缝（Doodads 双名先例）。w3u 覆盖层（换皮英雄）记余量 |
-| **实体 rawcode**（单位类型） | `w3proto/src/entity.rs`（`EntityState`） | 协议线 | R3 收口前（**已认领、在途**） | **零每 tick 字节**：rawcode 是静态属性，只随关键帧下行一次，增量帧不重复。客户端拿到它才能选「这个英雄是哪个模型/哪个头像」，也是商店、技能表、buff 图标共用的同一把键 |
+| **实体 rawcode**（单位类型） | `w3proto/src/server.rs`（`ServerMsg::EntityTypes`） | 协议线 | ✅ **已落（第一百三十一刀）** | **零每 tick 字节**：rawcode 是静态属性，只随关键帧（或该连接**首见**某实体，含离场重见）时以独立 `EntityTypes` 消息（tag 6，先于引入帧）下行一次，增量帧零字节。**落位与登记偏差记档**：原登记位是 `EntityState` 字段，落地改独立消息——EntityState 保持 Copy 纯逐帧记录，且免去 ~10 处字面量扩散（当时 129 刀在途占 `w3server/view.rs`）；服务端 `Match.entity_types` 留存台账（类型静态 + id 不复用 → 只增不清，雾中残影/延迟环回放可查），`ClientView.rawcodes` 侧图随 `Delta.removed` 清除。客户端拿到它才能选「这个英雄是哪个模型/哪个头像」，也是商店、技能表、buff 图标共用的同一把键 |
 
 **关于动作码的立场**：客户端**不能**自己推「这个单位现在该放哪个动作」——那是推演
 状态，会把反开图的地基挖开一角。所以动作码由服务器下发。表现层保留的自由度只有：
