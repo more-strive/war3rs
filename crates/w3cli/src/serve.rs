@@ -24,6 +24,25 @@ impl Pump for ScriptedPump {
         self.game.step().expect("脚本泵执行");
         self.game.take_step_events()
     }
+
+    /// 自家英雄面板（3.14 第二件）：桥的活体英雄提取直通——服务器侧
+    /// 缓存对拍、变更才下发
+    fn panels(&mut self) -> Vec<(w3proto::PlayerId, w3proto::HeroPanel)> {
+        self.game
+            .hero_panels()
+            .into_iter()
+            .map(|(slot, id, abilities, items)| {
+                (
+                    slot,
+                    w3proto::HeroPanel {
+                        hero: id,
+                        abilities,
+                        items,
+                    },
+                )
+            })
+            .collect()
+    }
 }
 
 /// 归档内定位地图主脚本（根名缺席时试 scripts\ 前缀，coverage 同款兼容）

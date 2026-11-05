@@ -21,6 +21,28 @@ impl<'a> crate::Interp<'a> {
             .map(|h| crate::value::Handle(*h))
     }
 
+    /// 技能册整册枚举（添加序 = 遍历序，确定性）：`(4CC, level)`。
+    /// 面板/观测面消费（3.14 第二件）——与 [`Self::ability_level`] 同源
+    /// （units 记账面），无新状态
+    pub fn ability_book(&self, unit: crate::value::Handle) -> Vec<(i32, u8)> {
+        self.units
+            .get(unit)
+            .map(|u| {
+                u.abilities
+                    .iter()
+                    .map(|a| (a.code, a.level.clamp(0, 255) as u8))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// 背包非空槽枚举（槽序）：`(slot 0..=5, 4CC, charges)`——item 域
+    /// holder+slot 记账面的读回（面板/观测面消费）。充能钳 u8
+    /// （充能概念上不会超；坏值不炸线）
+    pub fn inventory_of(&self, unit: crate::value::Handle) -> Vec<(u8, i32, u8)> {
+        self.item.inventory_of(unit)
+    }
+
     /// 技能册等级查询（abilities 域记账面）：未学 = 0。宿主施法前的
     /// 「已学」闸——DotA 语境不施放未学技能
     pub fn ability_level(&self, unit: crate::value::Handle, ability: i32) -> i32 {

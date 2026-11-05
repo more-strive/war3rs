@@ -83,6 +83,14 @@ pub(crate) struct MpText;
 #[derive(Component)]
 pub(crate) struct LinkText;
 
+/// 技能格值文本（第 n 格，0..=3 = QWER）——面板下发后点亮（3.14 第二件）
+#[derive(Component)]
+pub(crate) struct AbilityText(pub usize);
+
+/// 物品格值文本（第 n 格，0..=5 = 1-6）
+#[derive(Component)]
+pub(crate) struct ItemText(pub usize);
+
 /// 头像框（背景色随阵营）
 #[derive(Component)]
 pub(crate) struct PortraitBox;
@@ -174,13 +182,13 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
             })
             .with_children(|slots| {
                 slots.spawn(Node::default()).with_children(|row| {
-                    for k in ["Q", "W", "E", "R"] {
-                        slot(row, 46.0, k);
+                    for (i, k) in ["Q", "W", "E", "R"].iter().enumerate() {
+                        slot_value(row, 46.0, k, SlotKind::Ability(i));
                     }
                 });
                 slots.spawn(Node::default()).with_children(|row| {
-                    for k in ["1", "2", "3", "4", "5", "6"] {
-                        slot(row, 30.0, k);
+                    for (i, k) in ["1", "2", "3", "4", "5", "6"].iter().enumerate() {
+                        slot_value(row, 30.0, k, SlotKind::Item(i));
                     }
                 });
             });
@@ -215,33 +223,58 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
         });
 }
 
-/// 一个占位格：边框方块 + 右下角热键字
-fn slot(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str) {
+/// 值格的种类：标记组件的选型（refresh_bar 按标记定位写入）
+enum SlotKind {
+    Ability(usize),
+    Item(usize),
+}
+
+/// 一个带值文本的格：边框方块 + 值文本（初值 = 热键占位，面板到达后由
+/// refresh_bar 覆写成 `4CC·lv` / `4CC`——3.14 第二件的点亮口径）
+fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, kind: SlotKind) {
     parent
         .spawn((
-            HudBar,
             Node {
                 width: Val::Px(size),
                 height: Val::Px(size),
                 border: UiRect::all(Val::Px(1.5)),
                 border_radius: BorderRadius::all(Val::Px(3.0)),
                 margin: UiRect::horizontal(Val::Px(2.0)),
-                justify_content: JustifyContent::FlexEnd,
-                align_items: AlignItems::FlexEnd,
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
                 padding: UiRect::all(Val::Px(2.0)),
                 ..default()
             },
             BorderColor::all(Color::srgba(0.55, 0.50, 0.38, 0.7)),
             BackgroundColor(Color::srgba(0.08, 0.09, 0.11, 0.9)),
         ))
-        .with_child((
-            Text::new(hotkey),
-            TextFont {
-                font_size: FontSize::Px(11.0),
-                ..default()
-            },
-            TextColor(Color::srgba(0.85, 0.80, 0.60, 0.85)),
-        ));
+        .with_children(|slot| {
+            // 标记 + 初值（热键占位）一起入 bundle
+            match kind {
+                SlotKind::Ability(i) => {
+                    slot.spawn((
+                        AbilityText(i),
+                        Text::new(hotkey),
+                        TextFont {
+                            font_size: FontSize::Px(10.0),
+                            ..default()
+                        },
+                        TextColor(Color::srgb(0.92, 0.88, 0.70)),
+                    ));
+                }
+                SlotKind::Item(i) => {
+                    slot.spawn((
+                        ItemText(i),
+                        Text::new(hotkey),
+                        TextFont {
+                            font_size: FontSize::Px(8.0),
+                            ..default()
+                        },
+                        TextColor(Color::srgb(0.92, 0.88, 0.70)),
+                    ));
+                }
+            }
+        });
 }
 
 /// 逐帧刷新命令栏的活数据：身份/HP/阵营色/链路状态。
@@ -287,6 +320,8 @@ pub(super) fn refresh_bar(
         ),
     >,
     mut portrait_q: Query<&mut BackgroundColor, With<PortraitBox>>,
+    mut ability_q: Query<(&AbilityText, &mut Text)>,
+    mut item_q: Query<(&ItemText, &mut Text)>,
 ) {
     // 身份 + HP + MP：自家英雄在 ClientView 里就有一手数据
     let side = |t: u8| if t == 0 { "west" } else { "east" };
@@ -327,6 +362,39 @@ pub(super) fn refresh_bar(
     }
     if let Ok(mut c) = portrait_q.single_mut() {
         c.0 = team_color;
+    }
+
+    // 英雄面板（3.14 第二件）：技能 4 格「4CC·lv」/ 物品 6 格「4CC」——
+    // 面板缺席（合成局/未到）保持热键占位。4CC 是原版语言里的「这是
+    // 什么」，真图标归美术链余量
+    let panel = viewer.view.panel.as_ref();
+    let code4 = |c: i32| -> String {
+        let b = c.to_be_bytes();
+        String::from_utf8_lossy(&b).trim().to_string()
+    };
+    if let Some(p) = panel {
+        for (marker, mut t) in ability_q.iter_mut() {
+            let v = p.abilities.get(marker.0).map(|(c, lv)| {
+                if *lv > 0 {
+                    format!("{}·{}", code4(*c), lv)
+                } else {
+                    code4(*c)
+                }
+            });
+            if let Some(v) = v {
+                t.0 = v;
+            }
+        }
+        for (marker, mut t) in item_q.iter_mut() {
+            let v = p.items.get(marker.0).map(|(slot, c, _)| {
+                // items 按槽序非压缩序：格 n = 槽 n
+                let _ = slot;
+                code4(*c)
+            });
+            if let Some(v) = v {
+                t.0 = v;
+            }
+        }
     }
 
     // 链路状态：探针未注入（漫游窗）时隐藏该行

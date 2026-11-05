@@ -562,3 +562,60 @@ fn make_definition() -> w3sim::UnitDefinition {
         mana_regen: 0.0,
     }
 }
+
+/// 英雄面板下发（3.14 第二件）：变更才发、缓存抑制重复
+#[test]
+fn hero_panel_sends_on_change_only() {
+    use w3proto::HeroPanel;
+    /// 带拍次的 stub 泵：第 1 拍给 v1、第 2 拍重复 v1、第 3 拍升级 v2
+    struct PanelPump {
+        calls: usize,
+    }
+    impl super::super::Pump for PanelPump {
+        fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            Vec::new()
+        }
+        fn panels(&mut self) -> Vec<(PlayerId, HeroPanel)> {
+            self.calls += 1;
+            let ab = |lvl: u8| HeroPanel {
+                hero: 7,
+                abilities: vec![(i32::from_be_bytes(*b"A000"), lvl)],
+                items: vec![],
+            };
+            match self.calls {
+                1 | 2 => vec![(0, ab(1))],
+                3 => vec![(0, ab(2))],
+                _ => vec![],
+            }
+        }
+    }
+    let world = Arc::new(std::sync::Mutex::new(World::empty(
+        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
+    )));
+    let mut m = Match::new_scripted(world, Box::new(PanelPump { calls: 0 }));
+    for p in 0..10u8 {
+        m.drain(p);
+    }
+    let has_panel = |msgs: &[ServerMsg]| {
+        msgs.iter().find_map(|x| match x {
+            ServerMsg::HeroPanel(p) => Some(p.clone()),
+            _ => None,
+        })
+    };
+    // 第一拍：v1 到达玩家 0（且只有玩家 0——定向）
+    m.tick();
+    assert_eq!(
+        has_panel(&m.drain(0)).expect("首拍应下面板").abilities[0].1,
+        1
+    );
+    assert!(has_panel(&m.drain(1)).is_none(), "面板按玩家定向");
+    // 第二拍：同值重复 → 抑制
+    m.tick();
+    assert!(has_panel(&m.drain(0)).is_none(), "同值面板不该重发");
+    // 第三拍：升级 v2 → 下发
+    m.tick();
+    assert_eq!(
+        has_panel(&m.drain(0)).expect("变更应下发").abilities[0].1,
+        2
+    );
+}

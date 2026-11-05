@@ -50,6 +50,12 @@ pub trait Pump {
     fn world_hash(&mut self, world: &Arc<Mutex<World>>) -> u64 {
         world.lock().expect("世界锁中毒").hash()
     }
+    /// 自家英雄面板供给面（3.14 第二件）：`(玩家槽, 面板)`。脚本泵
+    /// 经桥做活体英雄提取；合成泵默认空——无脚本世界即无面板（HUD
+    /// 格子保持占位，行为兼容）。ADR-0004 默认空转先例
+    fn panels(&mut self) -> Vec<(PlayerId, w3proto::HeroPanel)> {
+        Vec::new()
+    }
 }
 
 /// 合成宿主泵：单路 3v3 等内置世界的 `World::step` 直通
@@ -142,6 +148,9 @@ pub struct Match {
     /// 历史帧回放都能查到类型。每拍由活体实体刷新后供 [`Match::send_view`]
     /// 在首见/关键帧前下发（`ServerMsg::EntityTypes`）
     entity_types: BTreeMap<EntityId, u32>,
+    /// 已下发的英雄面板（按玩家缓存对拍）：变更才入队——慢变编成数据
+    /// 不占关键帧/增量流（3.14 第二件）
+    panel_sent: BTreeMap<PlayerId, w3proto::HeroPanel>,
 }
 
 impl Match {
@@ -216,6 +225,7 @@ impl Match {
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
             entity_types: BTreeMap::new(),
+            panel_sent: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -280,6 +290,7 @@ impl Match {
             spectator_delay: 0,
             spectator_ring: VecDeque::new(),
             entity_types: BTreeMap::new(),
+            panel_sent: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -478,6 +489,17 @@ impl Match {
         let tick = self.world().tick;
         for (player, t) in roster {
             self.send_view(player, &entity_types, &entities_of[t], &events_of[t], tick);
+        }
+
+        // 自家英雄面板（3.14 第二件）：逐玩家缓存对拍、变更才入队——
+        // 按玩家定向（观察位不在此列：不指挥英雄，无面板语义）
+        for (player, panel) in self.pump.panels() {
+            if self.panel_sent.get(&player) != Some(&panel) {
+                self.panel_sent.insert(player, panel.clone());
+                if let Some(q) = self.outbox.get_mut(&player) {
+                    q.push(w3proto::ServerMsg::HeroPanel(panel));
+                }
+            }
         }
 
         // —— 观察位：全量无迷雾口径（实况全集；不维护残影台账——

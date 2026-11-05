@@ -174,3 +174,50 @@ endfunction",
     assert!(!boolean(&it, "add_null"), "null 单位加答 false");
     assert_eq!(int(&it, "lv_null"), 0, "null 单位查询答 0");
 }
+
+/// 观测读面（3.14 第二件）：ability_book / inventory_of——技能册添加序 +
+/// 等级、背包槽序 + 4CC + 充能，脚本写进什么读回什么
+#[test]
+fn book_and_inventory_readback() {
+    let it = load(
+        "
+globals
+unit u = null
+item a = null
+item b = null
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call UnitAddAbility(u, 'A000')
+    call UnitAddAbility(u, 'A001')
+    call SetUnitAbilityLevel(u, 'A001', 3)
+    set a = CreateItem('cklg', 0.0, 0.0)
+    set b = CreateItem('gold', 0.0, 0.0)
+    call SetItemCharges(a, 3)
+    call UnitAddItem(u, a)
+    call UnitAddItem(u, b)
+endfunction",
+    );
+    // 单位句柄：全局 u 直读（纯 VM 测试无世界桥——handle 是账面值即可）
+    let h = match it.global("u") {
+        Some(Value::Handle(h)) => *h,
+        o => panic!("u 应为单位句柄，实际 {o:?}"),
+    };
+    let book = it.ability_book(h);
+    assert_eq!(
+        book,
+        vec![
+            (i32::from_be_bytes(*b"A000"), 1),
+            (i32::from_be_bytes(*b"A001"), 3),
+        ],
+        "添加序 + 等级直读"
+    );
+    let inv = it.inventory_of(h);
+    assert_eq!(inv.len(), 2, "两件入包");
+    assert_eq!(
+        inv[0],
+        (0, i32::from_be_bytes(*b"cklg"), 3),
+        "槽 0 首空槽进包 + 充能"
+    );
+    assert_eq!(inv[1], (1, i32::from_be_bytes(*b"gold"), 0), "槽 1");
+}

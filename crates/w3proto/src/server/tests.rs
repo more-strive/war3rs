@@ -247,3 +247,43 @@ fn spectator_welcome_and_join_spectate_roundtrip() {
     assert!(spectator);
     assert_eq!(hero, 0);
 }
+
+#[test]
+fn hero_panel_roundtrip_and_caps() {
+    use crate::HeroPanel;
+    let m = ServerMsg::HeroPanel(HeroPanel {
+        hero: 134,
+        abilities: vec![
+            (i32::from_be_bytes(*b"A0LK"), 3),
+            (i32::from_be_bytes(*b"Aamk"), 0),
+        ],
+        items: vec![(1, i32::from_be_bytes(*b"ckg "), 3)],
+    });
+    let bytes = m.encode();
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    // 截断拒收（声明两条技能只给一条的载荷）
+    assert!(ServerMsg::decode(&bytes[..bytes.len() - 5]).is_err());
+    // 技能计数超上限（>16）拒收
+    let bad = {
+        let mut b = vec![7u8];
+        b.extend_from_slice(&134u32.to_le_bytes());
+        b.push(17);
+        b
+    };
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::TooMany { cap: 16, .. })
+    ));
+    // 物品计数超上限（>6）拒收：合法技能 0 条 + 物品 7 条
+    let bad = {
+        let mut b = vec![7u8];
+        b.extend_from_slice(&134u32.to_le_bytes());
+        b.push(0);
+        b.push(7);
+        b
+    };
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::TooMany { cap: 6, .. })
+    ));
+}

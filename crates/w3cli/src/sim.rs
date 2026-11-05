@@ -106,6 +106,9 @@ pub(crate) fn run(
                     // 类型册（R3）：字节已在上面的总账计入；它只在首见/关键帧
                     // 前随帧出现（8 B/实体、一次性），无逐帧记账面
                     ServerMsg::EntityTypes(_) => {}
+                    // 英雄面板（3.14 第二件）：慢变编成数据、按玩家定向，
+                    // 变更才发——合成局（本命令的口径）不出现
+                    ServerMsg::HeroPanel(_) => {}
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
                     ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

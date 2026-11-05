@@ -35,6 +35,9 @@ pub struct ClientView {
     /// 最近一次被拒的原因（照实显示给玩家：点了没反应最伤，
     /// 而"没反应"和"服务器拒了"从画面上看是一样的）
     pub last_reject: Option<RejectCode>,
+    /// 自家英雄面板（3.14 第二件）：技能册 + 背包。定向慢变数据——
+    /// 每条覆盖前值（无条目 = 未收到/无英雄，HUD 格子保持占位）
+    pub panel: Option<crate::server::HeroPanel>,
 }
 
 impl ClientView {
@@ -72,6 +75,7 @@ impl ClientView {
                     self.rawcodes.insert(*id, *rawcode);
                 }
             }
+            ServerMsg::HeroPanel(p) => self.panel = Some(p.clone()),
             ServerMsg::GameOver { winner } => self.winner = Some(*winner),
             ServerMsg::Rejected { code } => {
                 self.rejected += 1;

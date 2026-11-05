@@ -110,9 +110,32 @@ pub enum ServerMsg {
     /// 类型再见到实体，不存在「见过但不知道是什么」的中间态。
     /// 消费方按 rawcode 选模型/头像/技能表（ART3D §5 第 4 缝）
     EntityTypes(Vec<(EntityId, u32)>),
+    /// 自家英雄面板（3.14 第二件）：技能册 + 背包——**按玩家定向、变更才发**
+    /// （不进关键帧/增量流：这是慢变的编成数据，不是战场状态）。观察位不发。
+    /// 合成局无脚本泵 = 无本消息（HUD 格子保持占位，行为兼容）
+    HeroPanel(HeroPanel),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
+
+/// 自家英雄的编成面板（HUD 技能 4 格 / 物品 6 格的数据源）。
+///
+/// 数值全部来自 VM 记账面（技能册 = 添加序；背包 = 槽序）——脚本世界的
+/// 真值，服务器只做搬运与变更检测，不自行推导
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HeroPanel {
+    /// 面板所属英雄（世界 id；复活换 id 时随换——活体扫描的天然结果）
+    pub hero: EntityId,
+    /// 技能册整册（添加序）：`(4CC, level 0..=255)`；未学 = 0
+    pub abilities: Vec<(i32, u8)>,
+    /// 背包非空槽（槽序）：`(slot 0..=5, 4CC, charges)`；charges 0 = 无充能概念
+    pub items: Vec<(u8, i32, u8)>,
+}
+
+/// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）
+pub const PANEL_ABILITY_CAP: usize = 16;
+/// 面板物品条目上限（背包六槽）
+pub const PANEL_ITEM_CAP: usize = 6;
 
 impl ServerMsg {
     pub fn encode(&self) -> Vec<u8> {
@@ -172,6 +195,21 @@ impl ServerMsg {
                     out.put_u32(*rawcode);
                 }
             }
+            ServerMsg::HeroPanel(p) => {
+                out.put(7);
+                out.put_u32(p.hero);
+                out.put(p.abilities.len().min(u8::MAX as usize) as u8);
+                for (code, level) in &p.abilities {
+                    out.put_u32(*code as u32);
+                    out.put(*level);
+                }
+                out.put(p.items.len().min(u8::MAX as usize) as u8);
+                for (slot, code, charges) in &p.items {
+                    out.put(*slot);
+                    out.put_u32(*code as u32);
+                    out.put(*charges);
+                }
+            }
             ServerMsg::Rejected { code } => {
                 out.put(5);
                 out.put(code.tag());
@@ -227,6 +265,43 @@ impl ServerMsg {
                     pairs.push((id, rawcode));
                 }
                 Ok(ServerMsg::EntityTypes(pairs))
+            }
+            7 => {
+                let hero = c.u32()?;
+                let n = c.u8()? as usize;
+                if n > PANEL_ABILITY_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "面板技能",
+                        n,
+                        cap: PANEL_ABILITY_CAP,
+                    });
+                }
+                let mut abilities = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let code = c.u32()? as i32;
+                    let level = c.u8()?;
+                    abilities.push((code, level));
+                }
+                let m = c.u8()? as usize;
+                if m > PANEL_ITEM_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "面板物品",
+                        n: m,
+                        cap: PANEL_ITEM_CAP,
+                    });
+                }
+                let mut items = Vec::with_capacity(m);
+                for _ in 0..m {
+                    let slot = c.u8()?;
+                    let code = c.u32()? as i32;
+                    let charges = c.u8()?;
+                    items.push((slot, code, charges));
+                }
+                Ok(ServerMsg::HeroPanel(HeroPanel {
+                    hero,
+                    abilities,
+                    items,
+                }))
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

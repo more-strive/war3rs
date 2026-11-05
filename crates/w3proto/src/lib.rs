@@ -34,7 +34,7 @@ pub use entity::{
 };
 pub use frame::{apply_snapshot, Delta, Snapshot};
 pub use order::Order;
-pub use server::{RejectCode, ServerMsg};
+pub use server::{HeroPanel, RejectCode, ServerMsg};
 pub use view::ClientView;
 pub use wire::ProtoError;
 

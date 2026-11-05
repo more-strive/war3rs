@@ -90,6 +90,9 @@ fn full_match_no_leak_and_ends() {
                     // 类型册（R3 收口）：id 集来自与快照同一份 cur（可见集 ∪
                     // 残影台账），泄漏面已被上面两臂审计；这里只记账不重建
                     ServerMsg::EntityTypes(_) => {}
+                    // 英雄面板（3.14 第二件）：自家编成数据按玩家定向——
+                    // 合成局（本测试）不出现；出现也不重建世界
+                    ServerMsg::HeroPanel(_) => {}
                     // 这个测试只喂合法命令，不该出现拒绝；真出现了要当失败看
                     ServerMsg::Rejected { code } => panic!("合法命令被拒：{code:?}"),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

@@ -277,6 +277,35 @@ impl<'a> ScriptedGame<'a> {
             .with_sim_backend(|b| b.set_unit_owner(world_id, slot));
     }
 
+    /// 活体英雄面板提取（3.14 第二件）：世界扫描 `owner == slot ∧
+    /// UnitClass.is_hero`（**复活换 id 免疫**——38 刀语义下 hero_of 类
+    /// 台账会失效，owner 是迁移到新体的）→ VM 技能册/背包读回。
+    /// 每槽至多一英雄（id 序首个）；无英雄的槽不出条目
+    pub fn hero_panels(&self) -> Vec<(u8, u32, Vec<(i32, u8)>, Vec<(u8, i32, u8)>)> {
+        let world = self.world();
+        // (slot, world_id)：id 序扫描定序（§5.5），同槽多英雄取首个
+        let mut owned: Vec<(u8, u32)> = world
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_alive()
+                    && e.unit_definition
+                        .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero))
+            })
+            .filter_map(|e| e.owner.map(|slot| (slot, e.id)))
+            .collect();
+        drop(world);
+        owned.sort_unstable();
+        owned.dedup_by_key(|(slot, _)| *slot);
+        owned
+            .into_iter()
+            .filter_map(|(slot, id)| {
+                let h = self.vm.handle_of_world(id)?;
+                Some((slot, id, self.vm.ability_book(h), self.vm.inventory_of(h)))
+            })
+            .collect()
+    }
+
     /// 世界判胜读面（古树（Ancient kind）死亡后置位——终局链 v1）
     pub fn winner(&mut self) -> Option<u8> {
         self.vm.with_sim_backend(|b| b.world_winner()).flatten()
