@@ -23,6 +23,11 @@ pub(super) struct SimOpts {
     pub(super) replay_dir: Option<PathBuf>,
     /// 终局一次性回调（P1-d1）：winner 首现触发
     pub(super) on_over: Option<Box<dyn FnOnce(super::OverInfo) + Send>>,
+    /// 分配名单（P1-d2）：非空 = 进房按名对槽
+    pub(super) roster: Vec<(PlayerId, String)>,
+    /// 进房窗秒数（None = 不判）
+    pub(super) join_timeout: Option<u32>,
+    pub(super) on_absent: Option<Box<dyn FnOnce(Vec<PlayerId>) + Send>>,
     pub(super) checkpoint_every: Tick,
     pub(super) spectator_delay: Tick,
 }
@@ -42,14 +47,27 @@ pub(super) async fn sim_loop(
         checkpoint_every,
         spectator_delay,
         on_over,
+        roster,
+        join_timeout,
+        on_absent,
     } = opts;
     let mut on_over = on_over;
+    let mut on_absent = on_absent;
+    // 名册：槽位来自平台名单（空表 = 旧先到先得行为）
+    let roster_of: BTreeMap<String, PlayerId> =
+        roster.iter().map(|(p, n)| (n.clone(), *p)).collect();
+    let deadline =
+        join_timeout.map(|s| std::time::Instant::now() + Duration::from_secs(u64::from(s)));
     let mut m = m.with_spectator_delay(spectator_delay);
     if replay_dir.is_some() {
         m.set_hash_checkpoints(checkpoint_every);
     }
     let mut replay_written = false;
-    let mut free: BTreeSet<PlayerId> = (0..SLOT_COUNT as PlayerId).collect();
+    let mut free: BTreeSet<PlayerId> = if roster.is_empty() {
+        (0..SLOT_COUNT as PlayerId).collect()
+    } else {
+        roster.iter().map(|(p, _)| *p).collect()
+    };
     // 观察槽池：id 6..=9。观察位不进 Match::slots（无所有权/录像/bots），
     // 视图在 Match 内部走全量无迷雾分支，命令照常 submit → NotInMatch
     let mut free_spec: BTreeSet<PlayerId> =
@@ -80,6 +98,31 @@ pub(super) async fn sim_loop(
                     sink,
                     reply,
                 }) => {
+                    // P1-d2 名册闸：非观察位须在分配名单里，槽位由名册定
+                    // （不在册 → 拒；槽已被他人占 → 拒）——先于认座判断：
+                    // 名册里的名字才可能认回
+                    let roster_slot: Option<PlayerId> = if spectator || roster_of.is_empty() {
+                        // 观察位不受名册限；空名册 = 旧行为（自由分配）
+                        None
+                    } else {
+                        match roster_of.get(&name) {
+                            Some(&p) => {
+                                if sinks.contains_key(&p) {
+                                    stats.refused.fetch_add(1, Ordering::Relaxed);
+                                    println!("拒绝加入：{name}（名册槽 {p} 已被占用）");
+                                    let _ = reply.send(None);
+                                    continue;
+                                }
+                                Some(p)
+                            }
+                            None => {
+                                stats.refused.fetch_add(1, Ordering::Relaxed);
+                                println!("拒绝加入：{name}（不在本局名册）");
+                                let _ = reply.send(None);
+                                continue;
+                            }
+                        }
+                    };
                     // 4.1 断线重连·认座优先：同名离线座直接认回（原座重挂），
                     // 否则才从空闲池按 id 升序分配（确定性）。
                     // 座位口径：观察位 id ≥ SLOT_COUNT，玩家槽 <——按请求侧别对号
@@ -108,6 +151,11 @@ pub(super) async fn sim_loop(
                     }
                     let p = match reclaim.map(|(p, _)| *p) {
                         Some(p) => p,
+                        None if roster_slot.is_some() => {
+                            let p = roster_slot.expect("分支已判 Some");
+                            free.remove(&p);
+                            p
+                        }
                         None => {
                             let pool = if spectator { &mut free_spec } else { &mut free };
                             let Some(p) = pool.iter().next().copied() else {
@@ -241,6 +289,23 @@ pub(super) async fn sim_loop(
         // 数据源）。回调自建小 runtime 上报——不阻塞对局收尾路径。
         // **锁纪律**：scruitinee 里的 world() 守卫活到整个 if 体（83 刀
         // 死锁四型①）——先在独立语句取值再判
+        // 进房窗到期（P1-d2）：名册槽仍未入册 → 一次性报缺席（架构 §5 ⑤
+        // 「join_timeout 未到齐 → gs 报缺席 → lobby 判负/回队列」）
+        if let Some(dl) = deadline {
+            if std::time::Instant::now() >= dl {
+                // 到期即封口：全齐 = 静默收枪（不空报缺席）
+                if let Some(f) = on_absent.take() {
+                    let missing: Vec<PlayerId> = roster
+                        .iter()
+                        .map(|(p, _)| *p)
+                        .filter(|p| !names.contains_key(p))
+                        .collect();
+                    if !missing.is_empty() {
+                        f(missing);
+                    }
+                }
+            }
+        }
         let over_winner = m.world().winner;
         if let (Some(f), Some(winner)) = (on_over.take(), over_winner) {
             let (tick, hash) = {

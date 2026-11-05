@@ -121,6 +121,12 @@ pub struct Server {
     /// 终局一次性回调（P1-d1）：winner 首现时在模拟线程触发——宿主
     /// 接战报上报（回调内自建小 runtime，别阻塞对局收尾）
     on_over: Option<Box<dyn FnOnce(OverInfo) + Send>>,
+    /// 分配名单（P1-d2：lobby 定槽）——非空 = 进房须按名对槽，匿名者拒；
+    /// 空 = 旧行为（先到先得，transport 测试口径）
+    roster: Vec<(PlayerId, String)>,
+    /// 进房窗（秒；到期未齐 → on_absent 报缺席）。None = 不判
+    join_timeout: Option<u32>,
+    on_absent: Option<Box<dyn FnOnce(Vec<PlayerId>) + Send>>,
     /// 控制通道两端（4.2 运行时调节）：`run` 把 rx 交给模拟线程、tx 留在
     /// 连接循环里保活；[`Server::control`] 克隆 tx 给外部运维面
     ctrl_tx: mpsc::Sender<Ctrl>,
@@ -148,6 +154,9 @@ impl Server {
             slots: Arc::new(Mutex::new(SessionSlots::new(SLOT_COUNT))),
             sim_factory: None,
             on_over: None,
+            roster: Vec::new(),
+            join_timeout: None,
+            on_absent: None,
             ctrl_tx,
             ctrl_rx,
         })
@@ -189,6 +198,27 @@ impl Server {
         self
     }
 
+    /// 分配名单（P1-d2）：lobby 建局时把「槽位 → 玩家名」一次定死——
+    /// 进房按名对槽（不在名册拒、槽被占拒），槽位布局 = 平台名单，
+    /// 不再是先到先得。观察位不受限
+    pub fn with_roster(mut self, roster: Vec<(PlayerId, String)>) -> Self {
+        self.roster = roster;
+        self
+    }
+
+    /// 进房窗（P1-d2，架构 §5 ⑤「join_timeout 未到齐 → 报缺席」）：
+    /// `secs` 后仍未入册的槽位经回调一次上报（墙钟只在控制面——模拟
+    /// 路径零接触）
+    pub fn with_join_timeout(
+        mut self,
+        secs: u32,
+        on_absent: Box<dyn FnOnce(Vec<PlayerId>) + Send>,
+    ) -> Self {
+        self.join_timeout = Some(secs);
+        self.on_absent = Some(on_absent);
+        self
+    }
+
     pub fn local_addr(&self) -> IoResult<SocketAddr> {
         self.listener.local_addr()
     }
@@ -224,6 +254,9 @@ impl Server {
             slots,
             sim_factory,
             on_over,
+            roster,
+            join_timeout,
+            on_absent,
             ctrl_tx,
             ctrl_rx,
         } = self;
@@ -256,6 +289,9 @@ impl Server {
                     checkpoint_every,
                     spectator_delay,
                     on_over,
+                    roster,
+                    join_timeout,
+                    on_absent,
                 },
             ));
         });

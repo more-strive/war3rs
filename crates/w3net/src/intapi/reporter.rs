@@ -109,6 +109,22 @@ impl Reporter {
         .await
     }
 
+    /// 缺席上报（P1-d2，架构 §5 ⑤「join_timeout 未到齐 → gs 报缺席 →
+    /// lobby 判负/回队列」）：名单槽到期未入册一次上报
+    pub async fn absent(&self, session_id: &str, slots: &[u8]) -> Result<(), ReportError> {
+        #[derive(Serialize)]
+        struct Absent<'a> {
+            slots: &'a [u8],
+        }
+        let body = serde_json::to_vec(&Absent { slots }).expect("serde 不失败");
+        self.post_with_retry(
+            format!("/internal/matches/{session_id}/absent"),
+            body,
+            false,
+        )
+        .await
+    }
+
     /// 心跳单发（周期循环归宿主任务）
     pub async fn heartbeat(&self, hb: &Heartbeat) -> Result<(), ReportError> {
         let body = serde_json::to_vec(hb).expect("serde 不失败（无 map 键）");

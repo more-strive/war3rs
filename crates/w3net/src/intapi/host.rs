@@ -84,6 +84,36 @@ pub fn spawn_session(
                 status: 500,
                 message: format!("local_addr：{e}"),
             })?;
+            // 名册（P1-d2）：分配请求的 (slot,name) 一次定死进房布局
+            let roster: Vec<(w3proto::PlayerId, String)> = req
+                .players
+                .iter()
+                .map(|p| (w3proto::PlayerId::from(p.slot), p.name.clone()))
+                .collect();
+            // 缺席上报（join_timeout 到期未入册）——与战报同款独立线程
+            let srv = srv
+                .with_roster(roster)
+                .with_join_timeout(req.join_timeout_sec, {
+                    let session_id = req.session_id.clone();
+                    let lobby_base = cfg.lobby_base.clone();
+                    let key = cfg.internal_key.clone();
+                    Box::new(move |missing: Vec<w3proto::PlayerId>| {
+                        let Some(base) = lobby_base else {
+                            return;
+                        };
+                        let slots: Vec<u8> = missing.iter().copied().collect();
+                        std::thread::spawn(move || {
+                            let rt = tokio::runtime::Builder::new_current_thread()
+                                .enable_all()
+                                .build()
+                                .expect("缺席上报 runtime");
+                            let reporter = Reporter::new(base, key);
+                            if let Err(e) = rt.block_on(reporter.absent(&session_id, &slots)) {
+                                eprintln!("缺席上报失败：{e:?}");
+                            }
+                        });
+                    })
+                });
             let mut srv = srv.with_sim(make_match).with_on_over(Box::new(move |over| {
                 // 战报：终局三件 + 名单 outcome 映射（slot<5 = 西队 / >=5 = 东队，
                 // 与内置槽位布局同构——d2 换真图 10 人局时按 match 名册映射）
