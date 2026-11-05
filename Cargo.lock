@@ -4877,6 +4877,7 @@ dependencies = [
  "w3proto",
  "w3replay",
  "w3server",
+ "w3sim",
 ]
 
 [[package]]

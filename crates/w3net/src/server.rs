@@ -40,6 +40,16 @@ fn default_tick_ms() -> u64 {
 
 // ---------------------------------------------------------------- 会话控制
 
+/// 对局终局三件（P1-d1 终局观察面）：战报上报的数据源——
+/// winner = 队号、tick = 终局 tick、hash = 终局世界哈希（确定性信任根，
+/// §7「这局没被篡改是确定性函数」）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverInfo {
+    pub winner: u8,
+    pub tick: Tick,
+    pub hash: u64,
+}
+
 /// 连接任务与模拟任务之间的控制协议（[`conn`] 产、[`sim`] 消费）
 enum Ctrl {
     Join {
@@ -108,6 +118,9 @@ pub struct Server {
     /// 对局构造器（ADR-0010）：在**模拟线程内**调用（返回的 Match 可含
     /// 非 Send 的脚本泵——不跨线程）。None = 合成 3v3 默认
     sim_factory: Option<Box<dyn FnOnce() -> Match + Send>>,
+    /// 终局一次性回调（P1-d1）：winner 首现时在模拟线程触发——宿主
+    /// 接战报上报（回调内自建小 runtime，别阻塞对局收尾）
+    on_over: Option<Box<dyn FnOnce(OverInfo) + Send>>,
     /// 控制通道两端（4.2 运行时调节）：`run` 把 rx 交给模拟线程、tx 留在
     /// 连接循环里保活；[`Server::control`] 克隆 tx 给外部运维面
     ctrl_tx: mpsc::Sender<Ctrl>,
@@ -134,6 +147,7 @@ impl Server {
             spectator_delay: 0,
             slots: Arc::new(Mutex::new(SessionSlots::new(SLOT_COUNT))),
             sim_factory: None,
+            on_over: None,
             ctrl_tx,
             ctrl_rx,
         })
@@ -164,6 +178,14 @@ impl Server {
     /// 不依赖 w3bridge（组装函数由 w3cli 提供）
     pub fn with_sim(mut self, make: Box<dyn FnOnce() -> Match + Send>) -> Self {
         self.sim_factory = Some(make);
+        self
+    }
+
+    /// 终局回调（P1-d1）：对局 winner 首现时带 [`OverInfo`]（终局 tick/
+    /// 哈希/胜者）触发一次——宿主在这里接战报上报（4.5 战报管道）。
+    /// best-effort：回调 panic 不影响对局（模拟线程收尾前 take 出调）
+    pub fn with_on_over(mut self, f: Box<dyn FnOnce(OverInfo) + Send>) -> Self {
+        self.on_over = Some(f);
         self
     }
 
@@ -201,6 +223,7 @@ impl Server {
             spectator_delay,
             slots,
             sim_factory,
+            on_over,
             ctrl_tx,
             ctrl_rx,
         } = self;
@@ -218,7 +241,7 @@ impl Server {
             // 对局在模拟线程内构造（脚本泵不可跨线程——见 with_sim 注）
             let m = factory.take().map_or_else(Match::new_5v5, |f| f());
             let rt = tokio::runtime::Builder::new_current_thread()
-                .enable_time()
+                .enable_all()
                 .build()
                 .expect("模拟线程 runtime");
             rt.block_on(sim::sim_loop(
@@ -232,6 +255,7 @@ impl Server {
                     replay_dir,
                     checkpoint_every,
                     spectator_delay,
+                    on_over,
                 },
             ));
         });

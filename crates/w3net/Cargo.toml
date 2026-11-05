@@ -68,6 +68,7 @@ optional = true
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros", "test-util"] }
+w3sim = { path = "../w3sim" }
 tower = { version = "0.5", features = ["util"] }
 jsonwebtoken = "9"
 w3server = { path = "../w3server" }

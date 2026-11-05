@@ -272,6 +272,9 @@ pub fn serve_blocking(bind: SocketAddr, api: IntApi) -> std::io::Result<()> {
 /// gs → lobby 方向（战报上报/心跳，HMAC 签名 + 指数退避）
 pub mod reporter;
 
+/// 宿主编排（P1-d1）：分配请求 → 真实对局 → 终局战报的接线缝
+pub mod host;
+
 /// 测试用路由出口（oneshot 直打，不开真端口）
 #[cfg(test)]
 pub(crate) fn router_for_tests(api: IntApi) -> Router {

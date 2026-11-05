@@ -21,6 +21,8 @@ pub(super) struct SimOpts {
     pub(super) tick_ms: u64,
     pub(super) burst: u32,
     pub(super) replay_dir: Option<PathBuf>,
+    /// 终局一次性回调（P1-d1）：winner 首现触发
+    pub(super) on_over: Option<Box<dyn FnOnce(super::OverInfo) + Send>>,
     pub(super) checkpoint_every: Tick,
     pub(super) spectator_delay: Tick,
 }
@@ -39,7 +41,9 @@ pub(super) async fn sim_loop(
         replay_dir,
         checkpoint_every,
         spectator_delay,
+        on_over,
     } = opts;
+    let mut on_over = on_over;
     let mut m = m.with_spectator_delay(spectator_delay);
     if replay_dir.is_some() {
         m.set_hash_checkpoints(checkpoint_every);
@@ -233,6 +237,18 @@ pub(super) async fn sim_loop(
             deliver(&mut m, &sinks, &mut pending_over, &stats);
         }
 
+        // 终局观察面（P1-d1）：winner 首现即触发一次性回调（战报管道的
+        // 数据源）。回调自建小 runtime 上报——不阻塞对局收尾路径。
+        // **锁纪律**：scruitinee 里的 world() 守卫活到整个 if 体（83 刀
+        // 死锁四型①）——先在独立语句取值再判
+        let over_winner = m.world().winner;
+        if let (Some(f), Some(winner)) = (on_over.take(), over_winner) {
+            let (tick, hash) = {
+                let w = m.world();
+                (w.tick, w.hash())
+            };
+            f(super::OverInfo { winner, tick, hash });
+        }
         // 对局结束就落一份录像（只写一次）。写盘失败不影响对局，只打日志
         if !replay_written {
             if let Some(dir) = &replay_dir {
