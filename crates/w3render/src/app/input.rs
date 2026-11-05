@@ -40,20 +40,18 @@ fn hud_key_of(key: KeyCode) -> Option<HudKey> {
         .position(|k| *k == key)
     {
         Some(HudKey::Ability(i as u8))
-    } else if let Some(slot) = [
-        KeyCode::Digit1,
-        KeyCode::Digit2,
-        KeyCode::Digit3,
-        KeyCode::Digit4,
-        KeyCode::Digit5,
-        KeyCode::Digit6,
-    ]
-    .iter()
-    .position(|k| *k == key)
-    {
-        Some(HudKey::Item(slot as u8))
     } else {
-        None
+        [
+            KeyCode::Digit1,
+            KeyCode::Digit2,
+            KeyCode::Digit3,
+            KeyCode::Digit4,
+            KeyCode::Digit5,
+            KeyCode::Digit6,
+        ]
+        .iter()
+        .position(|k| *k == key)
+        .map(|slot| HudKey::Item(slot as u8))
     }
 }
 
