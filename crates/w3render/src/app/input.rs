@@ -259,7 +259,7 @@ pub(super) fn handle_input(
         note,
         orders_sent,
         attack_move_armed,
-        cast_arm,
+        cast_armed,
         view,
         shop_open,
         scoreboard_open,
@@ -379,10 +379,10 @@ pub(super) fn handle_input(
     // 选中语义（点空地选不中任何东西，反而会把面板/选中搞乱）
     if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Left) {
         if let Some(p) = cursor {
-            if let Some(arm) = *cast_arm {
+            if let Some(arm) = *cast_armed {
                 // Unit 形点空地返回 None → 布防保持（cast_command 内裁）
                 if let Some(order) = input::cast_command(sc, p, renderer.hero, &arm) {
-                    *cast_arm = None;
+                    *cast_armed = None;
                     submit(renderer, sc, orders, note, orders_sent, order);
                 }
             } else if *attack_move_armed {
@@ -404,7 +404,7 @@ pub(super) fn handle_input(
     // 没有任何反馈会让人以为没点上
     if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Right) {
         *attack_move_armed = false;
-        *cast_arm = None;
+        *cast_armed = None;
         if let Some(p) = cursor {
             if let Some(order) = input::command(sc, p, renderer.hero) {
                 submit(renderer, sc, orders, note, orders_sent, order);
