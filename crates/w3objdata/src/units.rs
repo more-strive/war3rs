@@ -434,6 +434,31 @@ pub struct UnitCatalog {
     /// UnitInitialState.native_abilities 入 VM 册 level=1——15 刀
     /// GetUnitAbilityLevel 册系统的出生补全 + 被动/暴击管线地基
     pub abilities: BTreeMap<[u8; 4], Vec<[u8; 4]>>,
+    /// 商店/酒馆卖品面（usei=Sellitems / useu=Sellunits，Profile 段）：
+    /// 底表 `*UnitFunc.txt` 的逗号对象码表（非 SLK 字段）。独立侧表
+    /// （同 abilities 先例——保 UnitData: Copy，Vec 不入体）。**真图实证**：
+    /// DotA 酒馆 37 段全 Sellunits（n005=12 英雄）、**物品店零 Sellitems**
+    /// ——物品店走商店自有库存面（记档，购买链消费归后续）
+    pub sales: BTreeMap<[u8; 4], SellLists>,
+}
+
+/// 一个单位的卖品表（Profile 段逗号对象码；空表不入侧表）
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SellLists {
+    /// Sellitems（物品 4CC 表）
+    pub items: Vec<[u8; 4]>,
+    /// Sellunits（单位 4CC 表——酒馆卖英雄）
+    pub units: Vec<[u8; 4]>,
+}
+
+/// Profile 段逗号对象码表（Sellitems/Sellunits）：trim、跳过 `-`/`_`/空，
+/// 非 4 字节 token 忽略（与 abilList 清单同规）
+fn parse_comma_list(s: &str) -> Vec<[u8; 4]> {
+    s.split(',')
+        .map(str::trim)
+        .filter(|t| !t.is_empty() && *t != "_" && *t != "-")
+        .filter_map(|t| t.as_bytes().try_into().ok())
+        .collect()
 }
 
 /// type 逗号表 → 分类位或（大小写不敏感；Ward/standon/neutral 等无
@@ -503,6 +528,7 @@ impl GameData {
             .filter_map(|key| key.as_bytes().try_into().ok())
             .collect();
         let mut base = BTreeMap::new();
+        let sale_ids = ids.clone();
         for id in ids {
             let mut data = UnitData::default();
             for field in FIELDS {
@@ -556,10 +582,32 @@ impl GameData {
                     .collect()
             })
             .unwrap_or_default();
+        // 卖品面（Profile 段 usei=Sellitems / useu=Sellunits）：元数据正规链
+        // 的 non-SLK 路径（同 ua1z 弹道速度先例），逐 id 解析逗号对象码表。
+        // 空表不入侧表；表/键缺席容错（合成夹具零成本）
+        let mut sales = BTreeMap::new();
+        if let (Some(item_row), Some(unit_row)) = (
+            meta.rows.get(b"usei").cloned(),
+            meta.rows.get(b"useu").cloned(),
+        ) {
+            for id in sale_ids {
+                let mut lists = SellLists::default();
+                if let (_, Some(FieldValue::Str(s))) = resolve_base(self, &item_row, id, 0)? {
+                    lists.items = parse_comma_list(&s);
+                }
+                if let (_, Some(FieldValue::Str(s))) = resolve_base(self, &unit_row, id, 0)? {
+                    lists.units = parse_comma_list(&s);
+                }
+                if !lists.items.is_empty() || !lists.units.is_empty() {
+                    sales.insert(id, lists);
+                }
+            }
+        }
         let mut catalog = UnitCatalog {
             units: base.clone(),
             orphans: Vec::new(),
             abilities,
+            sales,
         };
         if let Some(table) = changes {
             for obj in &table.original {

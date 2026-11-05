@@ -221,3 +221,38 @@ fn dota_ancients_regen_three_per_second() {
         assert_eq!(u.regen_type, RegenType::Always);
     }
 }
+
+/// DotA 图内卖品面语料锁（数据地基刀）：37 段全 Sellunits（酒馆卖英雄）、
+/// **物品店零 Sellitems**——物品店走商店自有库存面（脚本 PAWN 处理 +
+/// 库存数组记账），与 33 刀「地图不携带 Func.txt」误记的修正同刀
+#[test]
+fn dota_taverns_sell_units_not_items() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.unit_catalog(None).unwrap();
+    let n005 = catalog.sales.get(b"n005").expect("图内酒馆卖品表");
+    assert_eq!(n005.units.len(), 12, "n005 卖 12 英雄");
+    assert_eq!(
+        &n005.units[..3],
+        &[
+            [b'U', b'0', b'0', b'6'],
+            [b'H', b'v', b's', b'h'],
+            [b'E', b'0', b'1', b'B']
+        ],
+        "Sellunits 首三：U006/Hvsh/E01B"
+    );
+    assert!(n005.items.is_empty(), "酒馆不卖物品");
+    let ntav = catalog.sales.get(b"ntav").expect("图内 ntav 覆盖");
+    assert_eq!(
+        ntav.units.len(),
+        12,
+        "图内 ntav 12 英雄（基表 8 被影子覆盖）"
+    );
+    assert!(
+        catalog.sales.values().all(|s| s.items.is_empty()),
+        "图内物品店零 Sellitems（走自有库存面——记档）"
+    );
+}

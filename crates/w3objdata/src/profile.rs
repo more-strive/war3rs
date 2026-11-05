@@ -4,8 +4,13 @@
 //! SLK 底表，值散在按种族拆分的 Func.txt 段里（生效层实证 2026-11-03：
 //! War3Patch `Units\HumanUnitFunc.txt` `[hrif] Missilespeed=1900`、`[Hamg]
 //! Missilespeed=900`、`[hfoo]` 段内无键；键名无 1/2 后缀——元数据 field
-//! 列即段内键原文，index 列不参与拼键）。地图不携带 Func.txt（6.83d 实测
-//! 归档内零命中），地图侧覆盖全部走 w3u 修改表。
+//! 列即段内键原文，index 列不参与拼键）。
+//!
+//! **地图 Func 覆盖（2026-11-05 数据地基刀勘误）**：33 刀「地图不携带
+//! Func.txt（6.83d 零命中）」误记——DotA 图内**有** `Units\NeutralUnitFunc.txt`
+//! （40KB，37 个 Sellunits 段：酒馆卖英雄）。级联语义照旧「取最新归档」：
+//! 图内整文件替换基表 Neutral，故基表 [ntav] 8 英雄在图内变 12。物品店
+//! **零 Sellitems**（走商店自有库存面，购买链消费归后续）。
 
 use std::collections::BTreeMap;
 

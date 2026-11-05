@@ -395,3 +395,43 @@ fn regen_trio_effective_values() {
     assert_eq!(archmage.hp_regen, 0.25);
     assert_eq!(archmage.mana_regen, 0.01, "umpr → regenMana 英雄基线");
 }
+
+/// 卖品面语料锁（Profile 段 usei/useu，数据地基刀）：基表酒馆 ntav 卖
+/// 8 中立英雄（Nalc 首）、nshp 卖 nbot；基表无任何 Sellitems（DotA
+/// 物品店同——走自有库存面，记档）
+#[test]
+fn sell_lists_from_profile_segments() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+    let ntav = catalog.sales.get(b"ntav").expect("酒馆卖品表");
+    assert_eq!(
+        ntav.units,
+        vec![
+            [b'N', b'a', b'l', b'c'],
+            [b'N', b't', b'i', b'n'],
+            [b'N', b'f', b'i', b'r'],
+            [b'N', b'n', b'g', b's'],
+            [b'N', b'b', b'r', b'n'],
+            [b'N', b'p', b'b', b'm'],
+            [b'N', b'p', b'l', b'h'],
+            [b'N', b'b', b's', b't']
+        ],
+        "基表 ntav Sellunits 8 英雄（Nalc..Nbst）"
+    );
+    assert!(ntav.items.is_empty(), "酒馆不卖物品");
+    let nshp = catalog.sales.get(b"nshp").expect("nshp 卖品表");
+    assert_eq!(nshp.units, vec![[b'n', b'b', b'o', b't']], "nshp 卖 nbot");
+    assert!(
+        catalog.sales.values().any(|s| !s.items.is_empty()),
+        "基表原版商店有 Sellitems（普通物品店）"
+    );
+    assert!(
+        catalog.sales.len() >= 10,
+        "卖品段覆盖面（基表全种族商店族）"
+    );
+}
