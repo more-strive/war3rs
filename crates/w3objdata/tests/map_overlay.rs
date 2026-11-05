@@ -256,3 +256,20 @@ fn dota_taverns_sell_units_not_items() {
         "图内物品店零 Sellitems（走自有库存面——记档）"
     );
 }
+
+/// 图内 Asud 覆写锚（162 刀）：targs=nonancient（商店单位保持中立可点）
+#[test]
+fn dota_asud_override_anchor() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+    let sud = catalog.abilities.get(b"Asud").expect("图内 Asud");
+    assert_eq!(
+        sud.targets[0].0,
+        w3objdata::TARGET_NONANCIENT,
+        "图内 Asud targs1=nonancient（覆写值）"
+    );
+}

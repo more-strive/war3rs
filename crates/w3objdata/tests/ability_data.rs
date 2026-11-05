@@ -206,3 +206,29 @@ fn dota_crit_row_a0bf_and_fingerprint_uniqueness() {
         "ACbf=breathoffire（DataA=伤害 50），主动面在场即否"
     );
 }
+
+/// 商店能力锚（162 刀考古）：Asud=「Sell Unit」（酒馆卖单位标记）/
+/// Apit=「Purchase Item」（物品店标记）——1.27 War3Patch 原文实证。
+/// 未来商店链（引擎卖单位 269 / 购买 UI）以这两码为挂载点
+#[test]
+fn shop_ability_code_anchors() {
+    let Some(_game) = open() else { return };
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let arc = w3mpq::Archive::open(dir.join("War3Patch.mpq")).unwrap();
+    use w3mpq::VirtualFileSystem as _;
+    let bytes = arc.read_file(r"Units\AbilityData.slk").unwrap();
+    let slk = w3formats::slk::Slk::parse(&bytes).unwrap();
+    let t = slk.by_key();
+    let sud = t.get("Asud").expect("Asud 在 TFT 底表");
+    assert_eq!(
+        sud.get("comments").map(|c| c.as_str()),
+        Some("Sell Unit"),
+        "Asud = 卖单位（酒馆标记）"
+    );
+    let pit = t.get("Apit").expect("Apit 在 TFT 底表");
+    assert_eq!(
+        pit.get("comments").map(|c| c.as_str()),
+        Some("Purchase Item"),
+        "Apit = 购买物品（物品店标记）"
+    );
+}
