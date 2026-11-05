@@ -209,7 +209,18 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
    **167 刀进展**：技能格施法 + 物品格使用已贯通（`Order::UseItem` 协议臂
    → w3server 闸 → w3sim 旁路队列 → 桥泵 → `engine_use_item`，与
    `UnitUseItem` native 同径；客户端 QWER/1-6 热键布防 + 左键落令，
-   CastShape 两形瞄准）。聊天、选人、学技能输入与槽位点击命中仍余。
+   CastShape 两形瞄准）。聊天、选人、学技能输入与槽位点击命中仍余
+   （截至 167 刀）。
+   **170 刀进展**：学技能输入已贯通（`Order::LearnSkill` 协议臂 tag 8 →
+   w3server 归属闸 → w3sim `learn_requests` 旁路队列 → 桥泵 →
+   `engine_learn_skill` 四闸：册内/等级上限/技能点/习得门槛，消点 +
+   `UnitModifySkillPoints`/`IncUnitAbilityLevel` 与 native 同径；客户端
+   Ctrl+Q/W/E/R 直落令（学习无目标不布防），`HeroPanel.skill_points`
+   同帧下发学技余量）。聊天、选人与槽位点击命中仍余。**余量记档**：
+   升级不赠技能点（`advance_levels` 只涨三维与事件、不发点——原版由
+   引擎在升级时赠点，DotA 脚本不自发，生产图英雄升级后无点可花，需
+   后续刀补英雄升级链）；learn 令事件镜像未做（令 id 未考古）；拒因
+   回执归 169 台账消费面（171 在途）。
 3. 查明 DotA 卖单位型商店到购买/物品生成的真实映射与库存来源，接入目录
    后再开放该购买路径。目前未知/未列售物品一律拒绝，不补造无限库存。
 4. 十名玩家和观察位在无 AI 覆写命令下走完选人、对线、补刀/反补、学习/

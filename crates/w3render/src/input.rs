@@ -162,6 +162,25 @@ pub fn arm_hud_key(
     }
 }
 
+/// HUD 热键位 → 学技能命令（真人操作链第二刀）。与 [`arm_hud_key`] 的
+/// 分工：布防是「要目标/落点」的姿态，学习**无目标**——不布防直接成令。
+/// 面板侧两闸：技能位非空（code≠0）、学技余量 > 0；物品格没有「学」。
+/// 语义闸（册内/上限/习得门槛/消点）在引擎侧——面板数据只做可用性
+/// 提示级过滤，被引擎拒的令静默落空（与购买同纪律）
+pub fn learn_hud_key(panel: &w3proto::HeroPanel, key: HudKey) -> Option<Order> {
+    let HudKey::Ability(i) = key else {
+        return None; // 物品格：无学习语义
+    };
+    let (code, _) = panel.abilities.get(usize::from(i)).copied()?;
+    if code == 0 || panel.skill_points <= 0 {
+        return None; // 空格（未学/无技能）/ 无学技余量
+    }
+    Some(Order::LearnSkill {
+        unit: panel.hero,
+        ability: code,
+    })
+}
+
 /// 布防落令：布防后的左键 → 施法/用物品命令。
 ///
 /// `Unit` 形点空地**不落令**（布防保持，玩家可重点——技能令给的是目标，
@@ -247,6 +266,8 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 点形式落在点击处
         Order::UseItem { target, .. } if target != 0 => scene.entity(target).map(|s| s.world),
         Order::UseItem { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
+        // 学技能（真人操作链第二刀）：无落点——HUD 提示行即反馈
+        Order::LearnSkill { .. } => None,
     }
 }
 
@@ -583,6 +604,7 @@ mod tests {
         use w3proto::HeroPanel;
         let panel = HeroPanel {
             hero: 1,
+            skill_points: 1,
             // Q 位已学 2 级、W 位未学（0）、E 位无技能
             abilities: vec![(0x4142_4344, 2), (0, 0)],
             // 槽 1 有物（充能 2）、槽 0 空
@@ -622,5 +644,34 @@ mod tests {
             })
         );
         assert_eq!(arm_hud_key(&panel, None, HudKey::Item(0)), None);
+    }
+
+    /// HUD 热键位 → 学技能令（真人操作链第二刀）：册序位、空位/无余量
+    /// 不发、物品格无学习语义
+    #[test]
+    fn learn_hud_key_gates_on_points_and_slot() {
+        use w3proto::HeroPanel;
+        let mut panel = HeroPanel {
+            hero: 1,
+            skill_points: 2,
+            abilities: vec![(0x4142_4344, 2), (0, 0)],
+            items: vec![(1, 0x64757374, 2)],
+        };
+        // Q 位有技 + 有余量：成令（面板英雄为主令单位）
+        assert_eq!(
+            learn_hud_key(&panel, HudKey::Ability(0)),
+            Some(Order::LearnSkill {
+                unit: 1,
+                ability: 0x41424344,
+            })
+        );
+        // 未学位（code 0）/ 册外位：None
+        assert_eq!(learn_hud_key(&panel, HudKey::Ability(1)), None);
+        assert_eq!(learn_hud_key(&panel, HudKey::Ability(2)), None);
+        // 物品格：无学习语义
+        assert_eq!(learn_hud_key(&panel, HudKey::Item(1)), None);
+        // 余量耗尽：技能位再按也不发（引擎侧最终闸的提示级前置）
+        panel.skill_points = 0;
+        assert_eq!(learn_hud_key(&panel, HudKey::Ability(0)), None);
     }
 }

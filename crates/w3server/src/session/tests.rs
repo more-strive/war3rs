@@ -580,6 +580,7 @@ fn hero_panel_sends_on_change_only() {
             self.calls += 1;
             let ab = |lvl: u8| HeroPanel {
                 hero: 7,
+                skill_points: 0,
                 abilities: vec![(i32::from_be_bytes(*b"A000"), lvl)],
                 items: vec![],
             };

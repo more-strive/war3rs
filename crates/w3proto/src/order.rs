@@ -50,6 +50,12 @@ pub enum Order {
         x: i16,
         y: i16,
     },
+    /// 学技能（真人操作链第二刀）：`ability` = 技能 4CC。无坐标/目标形式
+    /// ——学习不落点。语义闸在 VM 引擎面（技能点/技能册/上限/习得等级
+    /// 门槛，数据来自 AbilityCatalog 的 levels/reqLevel 列），本令只带
+    /// 意图；与 BuyItem/UseItem 同构走旁路队列（世界无技能概念）。
+    /// 客户端只报本方英雄技能册里的 4CC，能否学由引擎判。
+    LearnSkill { unit: EntityId, ability: i32 },
 }
 
 pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
@@ -111,6 +117,11 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_i16(x);
             out.put_i16(y);
         }
+        Order::LearnSkill { unit, ability } => {
+            out.put(8);
+            out.put_u32(unit);
+            out.put_u32(ability as u32);
+        }
     }
 }
 
@@ -150,6 +161,10 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             target: c.u32()?,
             x: c.i16()?,
             y: c.i16()?,
+        }),
+        8 => Ok(Order::LearnSkill {
+            unit: c.u32()?,
+            ability: c.u32()? as i32,
         }),
         t => Err(ProtoError::BadTag(t)),
     }
@@ -235,6 +250,20 @@ mod tests {
             assert_eq!(used, buf.len());
             assert_eq!(buf[0], 7, "tag 7 定档");
         }
+    }
+
+    #[test]
+    fn learn_skill_roundtrip() {
+        let o = Order::LearnSkill {
+            unit: 9,
+            ability: i32::from_be_bytes(*b"AHbz"),
+        };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 8, "tag 8 定档");
     }
 
     #[test]

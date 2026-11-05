@@ -427,6 +427,14 @@ pub enum Order {
         x: f32,
         y: f32,
     },
+    /// 学技能（真人操作链第二刀）：与 [`Order::BuyItem`] 同构的世界旁路——
+    /// **世界不拥有技能概念**，只做下令单位存在/存活常规闸（无坐标——
+    /// 界内闸不适用），语义闸（技能点>0、册内有此技、级<上限、英雄级
+    /// ≥习得门槛）在桥消费拍 `engine_learn_skill`
+    LearnSkill {
+        unit: EntityId,
+        ability: i32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

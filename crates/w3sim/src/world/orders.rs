@@ -18,6 +18,11 @@ impl World {
         std::mem::take(&mut self.use_item_requests)
     }
 
+    /// 取走累积的学技能请求（真人操作链第二刀；取走即清，桥泵每步后调）
+    pub fn drain_learn_requests(&mut self) -> Vec<(EntityId, i32)> {
+        std::mem::take(&mut self.learn_requests)
+    }
+
     /// 应用一条玩家指令（存在性/存活/越界校验；**所有权校验在 w3server**）
     pub fn apply(&mut self, o: Order) -> Result<(), ApplyError> {
         let id = match o {
@@ -57,7 +62,8 @@ impl World {
             | Order::Stop { unit }
             | Order::Cast { unit, .. }
             | Order::BuyItem { unit, .. }
-            | Order::UseItem { unit, .. } => unit,
+            | Order::UseItem { unit, .. }
+            | Order::LearnSkill { unit, .. } => unit,
         };
         // 先无借用校验，再改写（避免跨调用持有实体引用）
         if self.entity(id).is_none() {
@@ -129,6 +135,13 @@ impl World {
                 y,
             } => {
                 self.use_item_requests.push((unit, slot, target, (x, y)));
+            }
+            // 学技能＝旁路入队（UseItem 同构：世界无技能概念，语义闸在桥
+            // 消费拍 engine_learn_skill——技能点/技能册/上限/习得等级四闸
+            // 都在那。无坐标形式——越界闸不适用）。不镜像发令事件（学习
+            // 令 id 未证，v1 记余量——同 BuyItem/UseItem）
+            Order::LearnSkill { unit, ability } => {
+                self.learn_requests.push((unit, ability));
             }
             // 施法＝进入 3.3 状态机（五闸都在 order_cast 里）。被拒即执行期
             // 拒绝：客户端拿**同一个原因码**（不分类，见 ApplyError 注）

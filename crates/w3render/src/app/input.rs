@@ -29,11 +29,17 @@ pub(super) fn arm_hotkey(
     probe: Option<&CastShapeProbe>,
     key: KeyCode,
 ) -> Option<CastArm> {
-    let hud_key = if let Some(i) = [KeyCode::KeyQ, KeyCode::KeyW, KeyCode::KeyE, KeyCode::KeyR]
+    let hud_key = hud_key_of(key)?;
+    panel.and_then(|p| input::arm_hud_key(p, probe, hud_key))
+}
+
+/// bevy `KeyCode` → [`HudKey`] 的机械映射（布防与学技能共用）
+fn hud_key_of(key: KeyCode) -> Option<HudKey> {
+    if let Some(i) = [KeyCode::KeyQ, KeyCode::KeyW, KeyCode::KeyE, KeyCode::KeyR]
         .iter()
         .position(|k| *k == key)
     {
-        HudKey::Ability(i as u8)
+        Some(HudKey::Ability(i as u8))
     } else if let Some(slot) = [
         KeyCode::Digit1,
         KeyCode::Digit2,
@@ -45,11 +51,10 @@ pub(super) fn arm_hotkey(
     .iter()
     .position(|k| *k == key)
     {
-        HudKey::Item(slot as u8)
+        Some(HudKey::Item(slot as u8))
     } else {
-        return None;
-    };
-    panel.and_then(|p| input::arm_hud_key(p, probe, hud_key))
+        None
+    }
 }
 
 /// 把物理像素尺寸换成渲染层视口（窗口缩放后必须同步，否则点击位置会偏移）
@@ -94,6 +99,8 @@ fn describe(o: &Order) -> String {
                 format!("use slot {slot}")
             }
         }
+        // 学技能（真人操作链第二刀）：目标位是技能 4CC
+        Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
     }
 }
 
@@ -207,7 +214,9 @@ pub(super) fn handle_input(
     }
 
     // QWER/1-6 布防施法/用物品（真人操作链）：与 A 布防互斥——新布防顶掉
-    // 旧姿态（RTS 惯例：切技能就是换意图）。W 与上移平移双职（A 键先例）
+    // 旧姿态（RTS 惯例：切技能就是换意图）。W 与上移平移双职（A 键先例）。
+    // Ctrl 按下时 QWER 不进布防——那是学技能修饰键（下方学习拍处理）
+    let ctrl_held = keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
     for key in [
         KeyCode::KeyQ,
         KeyCode::KeyW,
@@ -221,11 +230,13 @@ pub(super) fn handle_input(
         KeyCode::Digit6,
     ] {
         if keys.just_pressed(key) {
-            if let Some(arm) =
-                arm_hotkey(viewer.view.panel.as_ref(), viewer.cast_shapes.as_ref(), key)
-            {
-                viewer.attack_move_armed = false;
-                viewer.cast_armed = Some(arm);
+            if !ctrl_held {
+                if let Some(arm) =
+                    arm_hotkey(viewer.view.panel.as_ref(), viewer.cast_shapes.as_ref(), key)
+                {
+                    viewer.attack_move_armed = false;
+                    viewer.cast_armed = Some(arm);
+                }
             }
             break; // 一帧只认一键（just_pressed 同帧多键罕见，取首个即可）
         }
@@ -294,6 +305,23 @@ pub(super) fn handle_input(
 
     let Some(sc) = scene.as_ref() else { return };
     let cursor = windows.single().ok().and_then(cursor_screen);
+
+    // —— Ctrl+Q/W/E/R 学技能（真人操作链第二刀）：学习无目标形态，修饰键
+    // 直接落令、不进布防姿态（上方布防循环已排除 Ctrl）。面板档是提示级
+    // 门（槽位有技能码且点数>0），最终裁决在引擎——点数/等级上限/要求
+    // 等级不满足即静默丢（拒因回执是 169 台账的余量）——
+    if ctrl_held {
+        for key in [KeyCode::KeyQ, KeyCode::KeyW, KeyCode::KeyE, KeyCode::KeyR] {
+            if keys.just_pressed(key) {
+                if let Some(order) = hud_key_of(key)
+                    .and_then(|k| view.panel.as_ref().and_then(|p| input::learn_hud_key(p, k)))
+                {
+                    submit(renderer, sc, orders, note, orders_sent, order);
+                }
+                break; // 一帧只认一键（与布防循环同律）
+            }
+        }
+    }
 
     // —— 小地图点击路由（先于世界判定）：面板内左键 = 跳镜头、右键 =
     // 对该点发移动令（RTS 惯例）；两键都吞——面板上的点绝不能经

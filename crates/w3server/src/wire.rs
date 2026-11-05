@@ -133,6 +133,8 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
             x: quant::decode_pos(x),
             y: quant::decode_pos(y),
         },
+        // 学技能（真人操作链第二刀）：纯 id 面，无量化（BuyItem 同形）
+        w3proto::Order::LearnSkill { unit, ability } => SimOrder::LearnSkill { unit, ability },
     }
 }
 
@@ -203,6 +205,8 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
                 y: quant::encode_pos(y),
             },
         },
+        // 学技能（真人操作链第二刀）：纯 id 面（BuyItem 同形）
+        SimOrder::LearnSkill { unit, ability } => w3proto::Order::LearnSkill { unit, ability },
     }
 }
 
@@ -230,5 +234,15 @@ mod tests {
             y: -256,
         };
         assert_eq!(order_to_wire(&order_from_wire(&point_form)), point_form);
+    }
+
+    /// 学技能 wire↔sim 往返稳定（真人操作链第二刀；纯 id 面，无两形）
+    #[test]
+    fn learn_skill_wire_roundtrip() {
+        let o = w3proto::Order::LearnSkill {
+            unit: 3,
+            ability: i32::from_be_bytes(*b"AHbz"),
+        };
+        assert_eq!(order_to_wire(&order_from_wire(&o)), o);
     }
 }

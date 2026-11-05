@@ -256,6 +256,7 @@ fn hero_panel_roundtrip_and_caps() {
     use crate::HeroPanel;
     let m = ServerMsg::HeroPanel(HeroPanel {
         hero: 134,
+        skill_points: 2,
         abilities: vec![
             (i32::from_be_bytes(*b"A0LK"), 3),
             (i32::from_be_bytes(*b"Aamk"), 0),
@@ -266,10 +267,11 @@ fn hero_panel_roundtrip_and_caps() {
     assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
     // 截断拒收（声明两条技能只给一条的载荷）
     assert!(ServerMsg::decode(&bytes[..bytes.len() - 5]).is_err());
-    // 技能计数超上限（>16）拒收
+    // 技能计数超上限（>16）拒收（学技余量 4 字节在技能计数前）
     let bad = {
         let mut b = vec![7u8];
         b.extend_from_slice(&134u32.to_le_bytes());
+        b.extend_from_slice(&2u32.to_le_bytes());
         b.push(17);
         b
     };
@@ -281,6 +283,7 @@ fn hero_panel_roundtrip_and_caps() {
     let bad = {
         let mut b = vec![7u8];
         b.extend_from_slice(&134u32.to_le_bytes());
+        b.extend_from_slice(&2u32.to_le_bytes());
         b.push(0);
         b.push(7);
         b

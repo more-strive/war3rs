@@ -145,6 +145,9 @@ pub enum ServerMsg {
 pub struct HeroPanel {
     /// 面板所属英雄（世界 id；复活换 id 时随换——活体扫描的天然结果）
     pub hero: EntityId,
+    /// 学技余量（学技能链）：引擎已授未花的技能点——HUD 学技可用性
+    /// 与 Ctrl+QWER 发令闸的真值源（hero 域 skill_points 读回）
+    pub skill_points: i32,
     /// 技能册整册（添加序）：`(4CC, level 0..=255)`；未学 = 0
     pub abilities: Vec<(i32, u8)>,
     /// 背包非空槽（槽序）：`(slot 0..=5, 4CC, charges)`；charges 0 = 无充能概念
@@ -256,6 +259,9 @@ impl ServerMsg {
             ServerMsg::HeroPanel(p) => {
                 out.put(7);
                 out.put_u32(p.hero);
+                // 学技余量（学技能链）：i32 以 u32 位型上线（order.rs 4CC 同款
+                // 位转换；值域 0..=等级差，非负小值）
+                out.put_u32(p.skill_points as u32);
                 out.put(p.abilities.len().min(u8::MAX as usize) as u8);
                 for (code, level) in &p.abilities {
                     out.put_u32(*code as u32);
@@ -351,6 +357,7 @@ impl ServerMsg {
             }
             7 => {
                 let hero = c.u32()?;
+                let skill_points = c.u32()? as i32;
                 let n = c.u8()? as usize;
                 if n > PANEL_ABILITY_CAP {
                     return Err(ProtoError::TooMany {
@@ -382,6 +389,7 @@ impl ServerMsg {
                 }
                 Ok(ServerMsg::HeroPanel(HeroPanel {
                     hero,
+                    skill_points,
                     abilities,
                     items,
                 }))

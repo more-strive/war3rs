@@ -279,6 +279,7 @@ fn hero_detours_around_wall() {
         recloak_ticks: crate::CLOAK_FADE_TICKS,
         buy_requests: Vec::new(),
         use_item_requests: Vec::new(),
+        learn_requests: Vec::new(),
         night_regen: std::collections::BTreeSet::new(),
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
@@ -337,6 +338,7 @@ fn detour_determinism_double_run() {
             recloak_ticks: crate::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
             use_item_requests: Vec::new(),
+            learn_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
@@ -719,4 +721,42 @@ fn use_item_bypass_queues_both_forms_and_drains_clear() {
         Err(ApplyError::NoSuchUnit)
     );
     assert!(w.drain_use_item_requests().is_empty(), "被拒的令不入队");
+}
+
+/// 学技能旁路入队（真人操作链第二刀）：无坐标形式——常规闸（存在/存活）
+/// 过了就入队，语义闸（技能点/技能册/上限/习得等级）在桥消费拍
+#[test]
+fn learn_skill_bypass_queues_and_drains_clear() {
+    let mut w = World::empty(single_lane_3v3());
+    let hero = w.spawn(Kind::Hero, 0, None, (256.0, 1024.0));
+
+    w.apply(Order::LearnSkill {
+        unit: hero,
+        ability: i32::from_be_bytes(*b"AHbz"),
+    })
+    .unwrap();
+    w.apply(Order::LearnSkill {
+        unit: hero,
+        ability: i32::from_be_bytes(*b"Aamk"),
+    })
+    .unwrap();
+    assert_eq!(
+        w.drain_learn_requests(),
+        vec![
+            (hero, i32::from_be_bytes(*b"AHbz")),
+            (hero, i32::from_be_bytes(*b"Aamk")),
+        ],
+        "按 apply 序入队"
+    );
+    assert!(w.drain_learn_requests().is_empty(), "取走即清");
+
+    // 单位不存在同常规闸；被拒的令不入队
+    assert_eq!(
+        w.apply(Order::LearnSkill {
+            unit: 9999,
+            ability: i32::from_be_bytes(*b"AHbz"),
+        }),
+        Err(ApplyError::NoSuchUnit)
+    );
+    assert!(w.drain_learn_requests().is_empty(), "被拒的令不入队");
 }

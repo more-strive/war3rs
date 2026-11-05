@@ -13,6 +13,7 @@ mod effects;
 mod hero;
 mod invulnerability;
 mod items;
+mod learn;
 mod orderev;
 mod orders;
 mod player_layout;

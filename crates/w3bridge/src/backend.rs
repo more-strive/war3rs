@@ -231,6 +231,11 @@ impl SimBackend for WorldBackend {
                 is_building: data.is_building,
                 moves_ground: data.moves_ground,
                 moves_flying: data.moves_flying,
+                // 武器三态组装（172 刀半边的桥侧收口——d5ac6b9 落了结构与
+                // objdata 列，组装面在本文件随本刀落库；此前字面量缺字段
+                // 编不过，非可选拆分）
+                attacks_melee: data.attacks_melee,
+                attacks_ranged: data.attacks_ranged,
                 // bit 布局与 objdata::units::CLASS_* 同值对应（1<<UNIT_TYPE 码）
                 classes: data.classes,
             },
@@ -674,6 +679,11 @@ impl SimBackend for WorldBackend {
     /// 用物品请求旁路取走（真人操作链）：直通世界（tuple 同构直返）
     fn drain_use_item_requests(&mut self) -> Vec<w3jassvm::UseItemRequestWire> {
         self.world_mut().drain_use_item_requests()
+    }
+
+    /// 学技能请求旁路取走（真人操作链第二刀）：直通世界
+    fn drain_learn_requests(&mut self) -> Vec<(u32, i32)> {
+        self.world_mut().drain_learn_requests()
     }
 
     /// 世界钟读回（桥泵每步回灌 VM gamestate——GetTimeOfDay 真值源）

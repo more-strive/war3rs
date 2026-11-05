@@ -9,8 +9,8 @@ use w3sim::World;
 use crate::backend::{xp::DEFAULT_XP_RANGE, WorldBackend};
 use crate::{ScriptedGame, TICK_SECONDS};
 
-/// 英雄面板提取行：`(玩家槽, 世界 id, 技能册 [(4CC, lv)], 背包 [(槽, 4CC, 充能)])`
-pub type HeroPanelRow = (u8, u32, Vec<(i32, u8)>, Vec<(u8, i32, u8)>);
+/// 英雄面板提取行：`(玩家槽, 世界 id, 学技余量, 技能册 [(4CC, lv)], 背包 [(槽, 4CC, 充能)])`
+pub type HeroPanelRow = (u8, u32, i32, Vec<(i32, u8)>, Vec<(u8, i32, u8)>);
 
 /// 商店目录提取行：`(店铺世界 id, [(4CC, 价, cur, max)])`
 pub type ShopCatalogRow = (u32, Vec<(i32, u32, u8, u8)>);
@@ -153,6 +153,7 @@ impl<'a> ScriptedGame<'a> {
             deaths_synced: 0,
             world,
             item_prices: std::collections::BTreeMap::new(),
+            learn_caps: std::collections::BTreeMap::new(),
         }
     }
 
@@ -279,6 +280,24 @@ impl<'a> ScriptedGame<'a> {
                 self.vm.engine_use_item(u, slot, t, point)?;
             }
         }
+        // 学技能拍（真人操作链第二刀）：世界旁路的学技请求走 VM 引擎面
+        // （四闸 + 消点 + IncUnitAbilityLevel，native 同径；闸参数 levels/
+        // reqLevel 由本侧目录留档带入——VM 不持有 objdata）。拒（无点/
+        // 册外/满级/门槛未到/目录缺行）如实丢——与购买同纪律，拒因回执
+        // 记余量
+        let learns = self
+            .vm
+            .with_sim_backend(|b| b.drain_learn_requests())
+            .unwrap_or_default();
+        for (unit, ability) in learns {
+            let Some(&(max_level, req_level)) = self.learn_caps.get(&ability) else {
+                continue; // 目录缺行：缺数据不放开（engine_buy_item 同纪律）
+            };
+            if let Some(h) = self.vm.handle_of_world(unit) {
+                self.vm
+                    .engine_learn_skill(h, ability, max_level, req_level)?;
+            }
+        }
         // 第四拍（3.3）：世界施法相位回灌——法力同步先行（handler 读到的
         // GetUnitState(MANA) 已是扣费后值），再按序五相位点火。顺序与
         // 死亡同步同理：世界先走完，脚本在同泵内看到结果
@@ -338,9 +357,10 @@ impl<'a> ScriptedGame<'a> {
 
     /// 活体英雄面板提取（3.14 第二件）：世界扫描 `owner == slot ∧
     /// UnitClass.is_hero`（**复活换 id 免疫**——38 刀语义下 hero_of 类
-    /// 台账会失效，owner 是迁移到新体的）→ VM 技能册/背包读回。
+    /// 台账会失效，owner 是迁移到新体的）→ VM 技能册/背包/学技余量读回
+    /// （学技余量经 hero 域 native 臂单源读——`&mut` 由此而来）。
     /// 每槽至多一英雄（id 序首个）；无英雄的槽不出条目
-    pub fn hero_panels(&self) -> Vec<HeroPanelRow> {
+    pub fn hero_panels(&mut self) -> Vec<HeroPanelRow> {
         let world = self.world();
         // (slot, world_id)：id 序扫描定序（§5.5），同槽多英雄取首个
         let mut owned: Vec<(u8, u32)> = world
@@ -360,7 +380,13 @@ impl<'a> ScriptedGame<'a> {
             .into_iter()
             .filter_map(|(slot, id)| {
                 let h = self.vm.handle_of_world(id)?;
-                Some((slot, id, self.vm.ability_book(h), self.vm.inventory_of(h)))
+                Some((
+                    slot,
+                    id,
+                    self.vm.hero_skill_points(h),
+                    self.vm.ability_book(h),
+                    self.vm.inventory_of(h),
+                ))
             })
             .collect()
     }

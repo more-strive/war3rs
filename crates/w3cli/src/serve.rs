@@ -37,11 +37,12 @@ impl Pump for ScriptedPump {
         self.game
             .hero_panels()
             .into_iter()
-            .map(|(slot, id, abilities, items)| {
+            .map(|(slot, id, skill_points, abilities, items)| {
                 (
                     slot,
                     w3proto::HeroPanel {
                         hero: id,
+                        skill_points,
                         abilities,
                         items,
                     },

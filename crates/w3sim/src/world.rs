@@ -83,6 +83,11 @@ pub struct World {
     /// cast_ability，UnitUseItem native 同构）。不进哈希——同
     /// buy_requests 纪律
     pub(crate) use_item_requests: Vec<UseItemRequest>,
+    /// 学技能请求旁路（真人操作链第二刀）：`(单位, 技能 4CC)`，apply
+    /// 收令入队，桥泵每步 drain 走 VM engine_learn_skill（技能点/技能册
+    /// /上限/习得等级四闸 + 消点 + IncUnitAbilityLevel native 同构）。
+    /// 不进哈希——同 buy_requests 纪律
+    pub(crate) learn_requests: Vec<(EntityId, i32)>,
     /// 夜型回复单位（RegenType=night，158 刀）：id 集，桥 spawn 时登记。
     /// HP 回复拍只在夜间生效（昼=0）；入哈希（BTreeSet 序 = id 序确定性）
     pub(crate) night_regen: std::collections::BTreeSet<EntityId>,
@@ -127,6 +132,7 @@ impl World {
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
             use_item_requests: Vec::new(),
+            learn_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
@@ -258,6 +264,7 @@ impl World {
             recloak_ticks: crate::entity::CLOAK_FADE_TICKS,
             buy_requests: Vec::new(),
             use_item_requests: Vec::new(),
+            learn_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
         }
     }

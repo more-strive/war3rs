@@ -151,6 +151,8 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
             x: w3proto::quant::decode_pos(x),
             y: w3proto::quant::decode_pos(y),
         },
+        // 学技能（真人操作链第二刀）：纯 id 面——与 w3server::wire 同形
+        w3proto::Order::LearnSkill { unit, ability } => w3sim::Order::LearnSkill { unit, ability },
     }
 }
 

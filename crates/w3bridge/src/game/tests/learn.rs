@@ -1,0 +1,137 @@
+//! 学技能全链（真人操作链第二刀验收件）：玩家 `LearnSkill` 令 → 世界
+//! 旁路入队 → 桥泵消费 → `engine_learn_skill`（四闸：册内/上限/点数/
+//! 习得门槛；`UnitModifySkillPoints(-1)` + `IncUnitAbilityLevel` 与脚本
+//! 侧 native 同径）。观测面走 `hero_panels`（skill_points + 技能册——
+//! 本刀同链下发面，面板读回即引擎记账真值）。能力效果语义不在本链
+//! 验证范围；夹具与 useitem.rs 同款纪律（合成 4CC + 极简目录）。
+
+use crate::backend::tests::data;
+use crate::ScriptedGame;
+use w3jassvm::Interp;
+use w3objdata::UnitCatalog;
+use w3sim::{Arena, Order, World};
+
+const ALRN: i32 = i32::from_be_bytes(*b"ALrn");
+/// 目录缺行探针：进技能册（UnitAddAbility）但**不**入 AbilityCatalog——
+/// 泵的 learn_caps miss 路径（缺数据不放开）
+const AMSX: i32 = i32::from_be_bytes(*b"Amsx");
+
+/// 组装学技局：u（玩家 0，目录英雄——面板提取要过 is_hero 分类）册内
+/// 预置 ALrn/Amsx 各 1 级；目录 levels=2 / reqLevel=1（首触建档即 1 级，
+/// 门槛恒过——专测上限/点数/缺行三闸）。泄漏持有与 useitem.rs 同款
+fn learn_game() -> &'static mut ScriptedGame<'static> {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit whichUnit, integer abilityId returns boolean
+native UnitModifySkillPoints takes unit whichHero, integer skillPointDelta returns boolean
+globals
+unit u
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'ALrn')
+    call UnitAddAbility(u, 'Amsx')
+endfunction
+function give2 takes nothing returns nothing
+    call UnitModifySkillPoints(u, 2)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![program]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    // is_hero：世界分类 + hero 表播种（面板提取与 GetHeroSkillPoints 记账
+    // 都以此为准）——合成目录里的最小英雄标记
+    catalog.units.insert(
+        *b"H000",
+        w3objdata::UnitData {
+            is_hero: true,
+            ..data()
+        },
+    );
+    let mut abils = w3objdata::AbilityCatalog::default();
+    abils.abilities.insert(
+        *b"ALrn",
+        w3objdata::AbilityData {
+            levels: 2,
+            req_level: 1,
+            ..Default::default()
+        },
+    );
+    let game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    Box::leak(Box::new(game))
+}
+
+fn world_id(g: &ScriptedGame<'_>, name: &str) -> u32 {
+    match g.vm().global(name).unwrap() {
+        w3jassvm::Value::Handle(h) => g.vm().world_id_of(*h).unwrap(),
+        _ => panic!("{name} 应为单位句柄"),
+    }
+}
+
+/// 面板观测（本刀下发面）：`(技能点, [(4CC, 级)])`
+fn panel(g: &mut ScriptedGame<'_>) -> (i32, Vec<(i32, u8)>) {
+    let mut rows = g.hero_panels();
+    assert_eq!(rows.len(), 1, "一英雄一面板");
+    let (_, _, sp, abilities, _) = rows.remove(0);
+    (sp, abilities)
+}
+
+fn lvl(abilities: &[(i32, u8)], code: i32) -> i32 {
+    abilities
+        .iter()
+        .find(|(c, _)| *c == code)
+        .map(|(_, l)| i32::from(*l))
+        .unwrap_or(0)
+}
+
+/// 全链四闸：无点拒 → 消点升级 → 满级拒 → 目录缺行跳过；末尾验旁路
+/// 队列已清。拒均静默（无副作用、无 Err——拒因回执是 169 台账余量）
+#[test]
+fn learn_skill_order_pumps_into_engine_learn() {
+    let game = learn_game();
+    game.call("main").unwrap();
+    let u = world_id(game, "u");
+    let order = |ability: i32| Order::LearnSkill { unit: u, ability };
+
+    // 无点：泵消费了令，引擎点数闸拒——级/点都不动
+    game.world().apply(order(ALRN)).unwrap();
+    game.step().unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, ALRN)), (0, 1), "无点静默拒");
+
+    // 授点 2 → 学 ALrn：1→2 级、点 2→1（IncUnitAbilityLevel native 同径）
+    game.call("give2").unwrap();
+    game.world().apply(order(ALRN)).unwrap();
+    game.step().unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, ALRN)), (1, 2), "消点 + 升级");
+
+    // 满级：levels=2 已到顶，有点也不再升
+    game.world().apply(order(ALRN)).unwrap();
+    game.step().unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, ALRN)), (1, 2), "满级静默拒");
+
+    // 目录缺行：Amsx 在册但 learn_caps 无此行——泵跳过（缺数据不放开）
+    game.world().apply(order(AMSX)).unwrap();
+    game.step().unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, AMSX)), (1, 1), "缺行跳过");
+
+    assert!(
+        game.world().drain_learn_requests().is_empty(),
+        "泵已消费旁路队列"
+    );
+}

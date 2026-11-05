@@ -129,6 +129,8 @@ pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
                 y: quant::encode_pos(y),
             },
         },
+        // 学技能（真人操作链第二刀）：纯 id 面
+        SimOrder::LearnSkill { unit, ability } => w3proto::Order::LearnSkill { unit, ability },
     }
 }
 

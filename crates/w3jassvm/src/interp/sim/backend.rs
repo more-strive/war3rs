@@ -256,6 +256,11 @@ pub trait SimBackend {
     fn drain_use_item_requests(&mut self) -> Vec<UseItemRequestWire> {
         Vec::new()
     }
+    /// 取走累积的学技能请求（真人操作链第二刀）：`(单位世界 id, 技能
+    /// 4CC)`。默认空 = 无旁路概念的后端
+    fn drain_learn_requests(&mut self) -> Vec<(u32, i32)> {
+        Vec::new()
+    }
     /// 世界昼夜钟读回（桥泵每步回灌 VM gamestate 用）。默认 0.0 =
     /// 无时钟概念的后端（桥侧按缺席跳过回灌）
     fn world_time_of_day(&mut self) -> f32 {

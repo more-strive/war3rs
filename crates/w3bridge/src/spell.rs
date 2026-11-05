@@ -134,6 +134,14 @@ impl<'a> ScriptedGame<'a> {
             })
             .collect();
         self.vm.set_ability_orders(orders);
+        // 学技约束留档（学技能链）：levels/reqLevel 两列随目录留在桥侧——
+        // VM 不持有 objdata，泵消费 learn 请求时把闸参数带入
+        // `engine_learn_skill`。缺行 = 引擎侧答 false（缺数据不放开）
+        self.learn_caps = catalog
+            .abilities
+            .iter()
+            .map(|(code, a)| (i32::from_be_bytes(*code), (a.levels, a.req_level)))
+            .collect();
         self
     }
 

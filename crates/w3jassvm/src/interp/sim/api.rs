@@ -4,7 +4,7 @@
 /// 桥域公开 API（3.3 施法管线的宿主面）：id 映射 / 技能册等级 /
 /// 世界法力同步——全部经 [`SimBridge`] 只查表，不新增 VM 状态。
 use super::WorldOrderEvent;
-use crate::value::Handle;
+use crate::value::{Handle, Value};
 use crate::ExecError;
 
 impl<'a> crate::Interp<'a> {
@@ -273,5 +273,75 @@ impl<'a> crate::Interp<'a> {
             .info_of(item_code)
             .and_then(|i| i.ability_ids.first().copied())?;
         Some((world_unit, ability))
+    }
+
+    /// 英雄技能点读回（学技能链，面板/观测面消费）：经 `GetHeroSkillPoints`
+    /// native 臂**单源分发**——语义与脚本侧逐字相同（hero 域记账面，含
+    /// native 首触建档语义；真英雄出生即播种建档，实况不新建）。未在表/
+    /// null 答 0
+    pub fn hero_skill_points(&mut self, unit: Handle) -> i32 {
+        match crate::interp::hero::native(self, "GetHeroSkillPoints", &[Value::Handle(unit)], 0) {
+            Some(Ok(Value::Int(v))) => v,
+            _ => 0,
+        }
+    }
+
+    /// 英雄等级读回（学技能链习得门槛闸）：`GetHeroLevel` native 臂单源
+    /// 分发（同 [`Self::hero_skill_points`] 纪律）
+    fn hero_level(&mut self, unit: Handle) -> i32 {
+        match crate::interp::hero::native(self, "GetHeroLevel", &[Value::Handle(unit)], 0) {
+            Some(Ok(Value::Int(v))) => v,
+            _ => 0,
+        }
+    }
+
+    /// 引擎学技能（真人操作链第二刀，桥泵入口——客户端 LearnSkill 命令的
+    /// VM 落点）。与脚本侧 native **同径**：`UnitModifySkillPoints(-1)` +
+    /// `IncUnitAbilityLevel`（含 ability_learned 世界同步——学习型被动
+    /// 逐级画像按新级重取）。数据参数由桥从 AbilityCatalog 带入
+    /// （`max_level`=levels 列、`req_level`=reqLevel 列——VM 不持有
+    /// objdata）。四闸任一不过答 false（类内不细分——与 can_use_item
+    /// 同纪律，分类即给改包客户端递探针）：
+    /// 单位不在表 / 册内无此技（cur=0）/ 已到上限 / 技能点≤0 /
+    /// 英雄级 < 习得门槛
+    pub fn engine_learn_skill(
+        &mut self,
+        unit: Handle,
+        ability: i32,
+        max_level: u8,
+        req_level: i32,
+    ) -> Result<bool, ExecError> {
+        if self.units.get(unit).is_none() {
+            return Ok(false);
+        }
+        let cur = self.ability_level(unit, ability);
+        if cur < 1 || cur >= i32::from(max_level) {
+            return Ok(false); // 册内无此技（0）/ 已满级
+        }
+        if self.hero_skill_points(unit) <= 0 {
+            return Ok(false);
+        }
+        if self.hero_level(unit) < req_level {
+            return Ok(false);
+        }
+        // 消点 + 升级，两条 native 臂原样分发（同源语义；两臂纯记账无
+        // 触发点火，不产 Err——防御性传播）
+        if let Some(Err(e)) = crate::interp::hero::native(
+            self,
+            "UnitModifySkillPoints",
+            &[Value::Handle(unit), Value::Int(-1)],
+            0,
+        ) {
+            return Err(e);
+        }
+        if let Some(Err(e)) = crate::interp::abilities::native(
+            self,
+            "IncUnitAbilityLevel",
+            &[Value::Handle(unit), Value::Int(ability)],
+            0,
+        ) {
+            return Err(e);
+        }
+        Ok(true)
     }
 }
