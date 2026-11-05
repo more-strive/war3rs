@@ -10,7 +10,15 @@ default = ["server"]
 server = ["dep:w3server"]
 # 内网分配面（4.5 P1-a，platform-architecture §5/§8）：lobby → gs 的
 # /health + /sessions——默认关（axum/serde 树只在平台部署形态拉入）
-intapi = ["dep:axum", "dep:serde", "dep:serde_json", "dep:jsonwebtoken"]
+intapi = [
+    "dep:axum",
+    "dep:serde",
+    "dep:serde_json",
+    "dep:jsonwebtoken",
+    "dep:reqwest",
+    "dep:hmac",
+    "dep:sha2",
+]
 
 [lints]
 workspace = true
@@ -42,6 +50,20 @@ optional = true
 
 [dependencies.jsonwebtoken]
 version = "9"
+optional = true
+
+[dependencies.reqwest]
+version = "0.12"
+default-features = false
+features = ["json"]
+optional = true
+
+[dependencies.hmac]
+version = "0.12"
+optional = true
+
+[dependencies.sha2]
+version = "0.10"
 optional = true
 
 [dev-dependencies]
