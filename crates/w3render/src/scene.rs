@@ -23,10 +23,12 @@ use crate::terrain::TerrainImage;
 use std::sync::Arc;
 use w3formats::blp::Texture;
 
+pub mod model;
 mod renderer;
 #[cfg(test)]
 mod tests;
 
+pub use model::{Act, Animator, Bank, SeqPick, UnitDraw, UnitModel};
 pub use renderer::Renderer;
 
 /// 实体在世界里的直径（世界单位）。数值按原版观感估：

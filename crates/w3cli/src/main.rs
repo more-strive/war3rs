@@ -24,6 +24,7 @@ mod objdata;
 mod png;
 mod props;
 mod render;
+mod render3d;
 mod sim;
 mod terrain3d;
 #[cfg(feature = "window")]
@@ -117,15 +118,35 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             height,
             scale,
             art,
-        } => render::run(
-            ticks,
-            every,
-            &out,
-            player,
-            [width, height],
-            scale,
-            art.as_deref(),
-        ),
+            three_d,
+            game,
+            yaw,
+            pitch,
+            no_units,
+        } => match (three_d, game.as_deref()) {
+            (true, Some(game)) => render3d::run(
+                ticks,
+                every,
+                &out,
+                player,
+                [width, height],
+                scale.unwrap_or(0.0),
+                game,
+                yaw,
+                pitch,
+                !no_units,
+            ),
+            (true, None) => Err("render --3d 需要 --game <安装目录>".into()),
+            _ => render::run(
+                ticks,
+                every,
+                &out,
+                player,
+                [width, height],
+                scale,
+                art.as_deref(),
+            ),
+        },
         #[cfg(feature = "window")]
         Command::View {
             archive,

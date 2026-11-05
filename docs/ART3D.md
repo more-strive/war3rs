@@ -134,6 +134,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R2.5** | 模型内可见性动画：`GEOA`（整块透明度/染色）+ 材质层 `KMTF`/`KMTA` + 节点旗标位序校对 | `w3assets/mdx/{geoset_anim,track}.rs`、`w3assets/mdx/material.rs`、`w3render/src/model/**`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：血渍贴花/死亡换装只在对应序列出现；全量 **3 286/3 286** 仍零失败（带 GEOA 1 425 个、带层动画 643 个）；真语料断言「沿序列扫一遍，可见块数出现过两种取值」 |
 | **R2.6** | 节点 `flags` 生效：`DontInherit{Translation,Rotation,Scaling}`（父矩阵按分量裁剪）+ `Billboarded` / `LockX/Y/Z`（面片转向相机，朝向轴由"只属于这根骨骼"的几何反推） | `w3render/src/model/pose.rs`、`w3render/src/model.rs`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：真语料 196 个 billboard 卡片在 8 个方位角下的投影面积稳定度 **0.000 → 1.000**（关掉/打开），194 个变好、0 个变差；`mdx render --no-billboard` 可对照 |
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | 窗口内英雄用真模型 + Stand/Walk 切换；**现有 sprite 测试与像素断言全绿不变** |
+| **R3.2** | 单位进 3D 战场：动作码→序列回退链、朝向桶→yaw、tick→序列内时刻（纯函数，无 GPU）+ 单位模型库按 `(kind, team)` + `w3cli render --3d` 出真 3D 帧 | `w3render/src/scene/model.rs`(新)、`w3render/src/scene/model/tests.rs`(新)、`w3render/src/scene.rs`、`w3render/tests/model_corpus.rs`、`w3cli/src/render3d.rs`(新)、`w3cli/src/{cli,main,render}.rs` | ✅ **已落（2026-11-05）**：`w3cli render --3d` 出竞技场 3D 帧（草地/岩地真贴图 + 圆影 + 真模型单位）；真语料 **397** 个上战场模型：Stand **98.7%** / Walk **99.0%** / Attack **98.7%**、Cast 靠退到 Stand **98.7%**；解不出 Stand 的 5 个按白名单锁死（出生/爆炸特效、蝗虫群）。**逐英雄差异化仍缺 rawcode**——见下方 R3.2 实测与 §5 待决 |
 | **R4** | 地形 3D：w3e 高度场 → 三角面 + 真地表贴图（变体块 UV）+ 独立水面层 | `w3render/src/terrain3d.rs`、`w3render/src/terrain_art.rs`(+2)、`w3cli/src/terrain3d.rs`、`w3render/src/model.rs`(`View` 提 crate 内可见) | ✅ **已落（2026-11-04）**：`w3cli map render3d` 出斜视 PNG；DotA 128×128 全部 **16 384** 地块铺上真贴图、**32 768** 个地面三角形；水系占比与俯视烘焙差 **1.8 个百分点**（正俯视逐格同框对比）；端到端四象限断言锁死 UV 方向。**悬崖不做**：DotA 实测全图高差 17.4、相邻 tilepoint 最大落差 9，一处陡壁都没有——见下方 R4 实测 |
 | **R4.1** | 装饰物进场：`war3map.doo` → rawcode → SLK `file` 列 → 变体 `.mdx` → 世界摆放（位置/朝向/缩放）+ 与地形共用 z-buffer | `w3render/src/model/place.rs`、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/props.rs`、`w3cli/src/art.rs`(`decode_model_textures`) | ✅ **已落（2026-11-04）**：DotA **5198** 条装饰物画上 **5192** 个、模型 **111** 种、缺模型 **0** 种、装饰物三角形 **275 555**；文件名两档候选 **4932/4932** 全中。真语料断言：5198 条全解 + 落地平均偏差 **<2.0** 世界单位。`--no-doodads` 可对照，R4 的 3 条断言零改动全绿 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon,event}.rs`、`w3render/src/model/fx.rs` | ✅ **已落（2026-11-04）**：全量 **3286/3286** 解析零失败（PRE2 1145 模型/3790 发射器、RIBB 153/381、EVTS 973/4183）；`mdx render` 粒子/飘带上画（`--no-fx` 对照）；「何时播」由帧时刻/事件表外给——fx 只答「时刻 t 长什么样」，服务器事件链归 R3 的 §5 契约 |
@@ -371,19 +372,49 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    未解析对象（LITE/ATCH/PREM）不需要世界矩阵——按 object_id 反查即可，不用
    推 id 空间理论。
 
+**R3.2 实测结论（2026-11-05）**——动作码只有一个字节，难的是"它到底对应哪段动画"：
+
+1. **序列名是美术的方言**。战3 的施法动画叫 `Spell` / `Spell Throw` /
+   `Stand Channel`，走路有 `Walk Fast`，攻击有 `Attack - 1` /
+   `Attack Walk Stand Spin`。所以不能"动作码 ↔ 序列名"一对一，只能
+   **精确名 → 前缀名 → 退到站立** 的链。真语料 397 个上战场模型：
+   Stand **98.7%**、Walk **99.0%**、Attack **98.7%**、Cast **98.7%**（靠退到站立）。
+2. **解不出 Stand 的 5 个全是"永不上战场"的特型**：`InfernalBirth` /
+   `WispExplode` / `AbominationExplosion` / `T_AbominationExplosion`（只有 Birth）、
+   `locust`（只有 Walk/Death）。名单锁进断言——哪天有真正的战斗单位丢了 Stand，
+   这条测试会红。
+3. **语料口径要先排除头像模型**。`units\` 下 743 个模型里 **326 个是
+   `_Portrait.mdx`**（只有 Portrait 序列），不排除的话 Stand 覆盖率只有 58%，
+   会让人误判成"回退链不够长"。
+4. **`FACING_KEEP` 不是"朝东"**，是"这一帧没有新朝向"。把它当 0 桶会把所有
+   静止单位拧回正东——这是 `EntityState` 注释里写的语义，实现时最容易漏。
+5. **动作起点只能由客户端记**。服务器只发"当前是什么动作"，不发"什么时候开始的"。
+   所以 Animator 在动作码变化的那一拍重置起点，用 `(tick - 起点) × 50ms` 推时刻：
+   循环动作取模、一次性动作钳在末帧。时钟读 tick 不读墙钟——同一份录像重放
+   两次必须逐像素相同。
+6. **自制竞技场的 w3e 是自造索引**（`texture_flags` 7/2），归档里没有对应地表。
+   3D 出图前落成 `Lgrs`（可行走）/`Lrok`（障碍）两张真地表。顺带发现 `Ldgr`
+   在这个安装的 `Terrain.slk` 里**没有行**（`NoRow`）——tileset 代码只能查表，
+   不能按"洛丹伦草地应该叫 Ldgr"这种常识猜。
+7. **队伍色布片很容易被误判成渲染 bug**。步兵胸前那块大红是 `TeamColor00.blp`
+   铺在 geoset #1 上（材质层序：#1 不透明 + `Footman.blp` 混合），原版就是这个观感。
+   怀疑"渲染错了"之前，先确认那层用的是不是可替换贴图 ID 1。
+
 **剩下的缺口（如实记，别当已完成）**：~~地形贴图的过渡仍是硬切~~（**R4.3
 已落**，见下）；没有~~雾~~（**R4.5 已落**，见下）、没有全局光、没有**方向投影阴影**
 （单位/装饰物圆影已由 R4.4 的贴花层覆盖——那是 war3 本来的做法，
 方向投影原版也不做）；装饰物不做**模型级**逐帧动画（`prop.time` 已接通，但整图
-5 千个模型算骨骼是下一刀的事，现在统一取绑定姿势）。
+5 千个模型算骨骼是下一刀的事，现在统一取绑定姿势）；单位**只能按 `(kind, team)`
+挂模型**——十个英雄会长得一样，逐英雄差异化要等实体 rawcode 进协议（§5 第 4 行）。
 
-## 5. 三处共享缝（改动必须两边一起提）
+## 5. 四处共享缝（改动必须两边一起提）
 
 | 缝 | 位置 | 谁定 | 需要时点 | 预算 |
 |---|---|---|---|---|
 | **动作码 + 朝向** | `w3proto/src/entity.rs` | C 窗（第八十二…第一百二十刀） | ✅ **已落（40675d9）**：`EntityState` 19 B → **21 B**（`action u8` + `facing u8` 16 桶 + `FACING_KEEP` 哨兵）；w3server 投影推导（施法>攻击>移动>站立，攻击目标>施法点>移动目标出朝向桶），`facing_bucket` 纯比较算术（§5.5 零超越函数），客户端 KEEP 保持旧值（快照重建也参照清空前旧值） |
 | **事件族语义** | `w3proto::GameEvent` + `w3sim` 事件点 | 模拟线（3.11c 起已在扩） | R3 前 | 零新字节（复用现有事件） |
 | **模型路径字段** | `w3objdata/src/units.rs` | ⑧/④ 协作 | ✅ **已落（第一百一十五刀）**：`GameData::unit_model()`（umdl → UnitUI `file` 列；UnitData 保持 Copy 数值面不进 String）；顺带修 SLK_PATHS 的 unitUI/UnitUI 大小写缝（Doodads 双名先例）。w3u 覆盖层（换皮英雄）记余量 |
+| **实体 rawcode**（单位类型） | `w3proto/src/entity.rs`（`EntityState`） | 协议线 | R3 收口前（**已认领、在途**） | **零每 tick 字节**：rawcode 是静态属性，只随关键帧下行一次，增量帧不重复。客户端拿到它才能选「这个英雄是哪个模型/哪个头像」，也是商店、技能表、buff 图标共用的同一把键 |
 
 **关于动作码的立场**：客户端**不能**自己推「这个单位现在该放哪个动作」——那是推演
 状态，会把反开图的地基挖开一角。所以动作码由服务器下发。表现层保留的自由度只有：
@@ -419,7 +450,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 
 ## 8. 认领检查清单
 
-1. 读本文 §5，确认本次改动是否动到三处共享缝——动则先与对应轨道对齐时点
+1. 读本文 §5，确认本次改动是否动到四处共享缝——动则先与对应轨道对齐时点
 2. 在 PARALLEL.md 占用表登记（轨道⑧），写清文件面
 3. `git diff` 确认要碰的共享文件（根 `Cargo.toml`、`w3cli/src/cli.rs`、
    `w3objdata/src/units.rs`）无他人未提交改动

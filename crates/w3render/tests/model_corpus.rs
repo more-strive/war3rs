@@ -385,3 +385,96 @@ fn card_stability(mdx: &Mdx, g: &w3assets::mdx::Geoset, billboard: bool) -> f32 
         lo / hi
     }
 }
+
+/// 动作档 → 序列的解析率（R3.2）。
+///
+/// 这条断言要回答的是：「服务器只发四个动作码，真模型认不认账」。
+/// 战3 的序列名是美术随手起的（`Spell` / `Spell Throw` / `Attack - 1` /
+/// `Stand - 2`），回退链少一条就会有整族单位在某个动作上僵在原地。
+///
+/// 判据用**覆盖率**而不是逐模型清单：3 286 个模型里总有野怪少了某条序列，
+/// 但"站着不动"必须是全体可解的——那是所有单位任何时刻的兜底。
+#[test]
+fn action_sequences_resolve_across_the_whole_corpus() {
+    use w3render::scene::model::{pick_in, Act};
+
+    let Ok(arc) = Archive::open(Path::new(GAME).join("war3.mpq")) else {
+        eprintln!("跳过：无安装目录语料");
+        return;
+    };
+    let extra = Archive::open(Path::new(GAME).join("War3x.mpq")).ok();
+
+    // 单位模型散在两个归档里：RoC 的在 war3.mpq、TFT 的在 War3x.mpq
+    let mut names: Vec<String> = arc.file_names();
+    if let Some(x) = &extra {
+        names.extend(x.file_names());
+    }
+    names.sort();
+    names.dedup();
+
+    let mut total = 0usize;
+    let mut with_seqs = 0usize;
+    let mut hit = [0usize; 4];
+    // 解不出 Stand 的模型全名（下面按白名单锁死）
+    let mut no_stand: Vec<String> = Vec::new();
+    for name in &names {
+        let l = name.to_ascii_lowercase();
+        if !(l.starts_with("units\\") && l.ends_with(".mdx")) {
+            continue;
+        }
+        // 头像模型只有 Portrait 序列，永不上战场——它们不进这条口径
+        if l.contains("_portrait") {
+            continue;
+        }
+        let bytes =
+            read_any(&arc, extra.as_ref(), name).unwrap_or_else(|| panic!("读 {name} 失败"));
+        let mdx = Mdx::parse(&bytes).unwrap_or_else(|e| panic!("{name} 解析失败：{e}"));
+        total += 1;
+        if mdx.sequences.is_empty() {
+            continue;
+        }
+        with_seqs += 1;
+        if pick_in(&mdx.sequences, Act::Stand).is_none() {
+            no_stand.push(name.rsplit('\\').next().unwrap_or(name).to_string());
+        }
+        for (i, act) in [Act::Stand, Act::Walk, Act::Attack, Act::Cast]
+            .into_iter()
+            .enumerate()
+        {
+            if pick_in(&mdx.sequences, act).is_some() {
+                hit[i] += 1;
+            }
+        }
+    }
+    // units\ 下 743 个模型里，去掉 326 个头像模型还剩 397 个上战场的
+    assert!(
+        with_seqs > 380,
+        "语料只有 {with_seqs} 个带序列的模型，样本不足"
+    );
+    let pct = |n: usize| 100.0 * n as f64 / with_seqs as f64;
+    eprintln!(
+        "语料 {total} 个模型 / {with_seqs} 个带序列：Stand {:.1}% Walk {:.1}% Attack {:.1}% Cast {:.1}%",
+        pct(hit[0]),
+        pct(hit[1]),
+        pct(hit[2]),
+        pct(hit[3])
+    );
+    // 解不出 Stand 的只能是"永不站在战场上"的特型模型：召唤出生/爆炸特效、
+    // 蝗虫群（只有 Walk/Death）。名单锁死——真有战斗单位丢了 Stand，这里会红
+    no_stand.sort();
+    assert_eq!(
+        no_stand,
+        [
+            "AbominationExplosion.mdx",
+            "InfernalBirth.mdx",
+            "T_AbominationExplosion.mdx",
+            "WispExplode.mdx",
+            "locust.mdx",
+        ],
+        "站立的兜底能力变了：新增的这几个模型如果真是战斗单位，得补进回退链"
+    );
+    assert!(pct(hit[1]) > 98.0, "Walk 覆盖率只有 {:.1}%", pct(hit[1]));
+    assert!(pct(hit[2]) > 98.0, "Attack 覆盖率只有 {:.1}%", pct(hit[2]));
+    // Cast 靠"退到 Stand"兜底，所以它的覆盖率应当与 Stand 完全一致
+    assert_eq!(hit[3], hit[0], "施法兜底断链");
+}

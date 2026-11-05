@@ -139,6 +139,21 @@ pub enum Command {
         /// 游戏安装目录：从 war3.mpq 等抽单位图标做美术（缺省色块）
         #[arg(long)]
         art: Option<PathBuf>,
+        /// 3D 出帧：地形三角面 + 真地表贴图 + 圆影 + 真模型单位（要 --game）
+        #[arg(long = "3d", requires = "game")]
+        three_d: bool,
+        /// 3D 用的游戏安装目录（地形贴图与单位模型都从这里读）
+        #[arg(long)]
+        game: Option<PathBuf>,
+        /// 3D 视角方位角（度）
+        #[arg(long = "3d-yaw", default_value_t = 35.0, requires = "three_d")]
+        yaw: f32,
+        /// 3D 俯视角（度，90 = 正俯视）
+        #[arg(long = "3d-pitch", default_value_t = 52.0, requires = "three_d")]
+        pitch: f32,
+        /// 不画单位（只看地形与镜头，排查用）
+        #[arg(long, requires = "three_d")]
+        no_units: bool,
     },
     /// 实时观战：连服务器开窗口看对局（需 --features window，组装层 w3game，先起 serve）
     #[cfg(feature = "window")]

@@ -380,9 +380,11 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
   见第三十二刀；w3g 靶可扩真语料种子——`testdata/replays` 曾两局入库，
   **2026-11-04 起本机缺席**（语料在他机、/testdata gitignore 未同步，见 PARALLEL ⚠）。
 - **并行轨道⑧（美术 / 3D 渲染）**：计划见 [ART3D.md](ART3D.md)。
-  `w3render` 只依赖 proto+formats，与 M5 文件面不相交——R0–R4.1 + **R5 特效**
-  （PRE2 粒子/RIBB 飘带/EVTS 事件对象，3286/3286 零失败）**已落**（真图
-  `w3cli map render3d` 能出带森林的斜视 PNG；`mdx render --sequence` 能出粒子/
-  飘带帧）；R3 起等两处契约：
-  `EntityState` 动作码/朝向（+2~3 B）与 `w3objdata` 的 `umdl` 模型路径字段。
+  `w3render` 只依赖 proto+formats，与 M5 文件面不相交——R0–R5 **已落**
+  （真图 `w3cli map render3d` 出带森林的斜视 PNG；`w3cli render --3d` 出真模型
+  单位的 3D 战场帧：地形贴图 + 圆影 + Stand/Walk/Attack/Cast 按动作码切换）。
+  §5 两处契约已落（`EntityState` 动作码/朝向 21 B、`w3objdata` 的 `umdl`）；
+  **R3 收口的最后一处**是实体 rawcode（单位类型）：随关键帧下行一次、增量帧
+  零字节（方案见 ART3D §5 第 4 行）——协议线已在途，落地后客户端才能逐英雄
+  选模型（现在只能按 `(kind, team)` 挂，十个英雄长得一样）。
   验收走无头出图（`cargo test -p w3assets`），不占 M5 的客户端 DoD 路径。
