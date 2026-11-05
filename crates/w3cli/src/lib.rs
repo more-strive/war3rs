@@ -5,6 +5,9 @@
 //! （art/png 是它的叶子依赖，随行入册）。
 
 mod art;
+/// 4.5 P1-d2b：平台内网面 CLI（feature `intapi`）
+#[cfg(feature = "intapi")]
+pub mod intapi_serve;
 mod png;
 pub mod render3d;
 pub mod replay;

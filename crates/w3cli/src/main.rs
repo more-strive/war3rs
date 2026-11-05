@@ -230,6 +230,35 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             w3net::run_blocking_with_sim(&addr, replay_dir, spectate_delay, tick_ms, burst, make)
                 .map_err(Into::into)
         }
+        #[cfg(feature = "intapi")]
+        Command::Intapi {
+            addr,
+            map,
+            game,
+            heroes,
+            tick_ms,
+            burst,
+            lobby,
+            room_key,
+            internal_key,
+            replay_dir,
+        } => {
+            let addr: std::net::SocketAddr = addr.parse().map_err(|e| format!("addr 解析：{e}"))?;
+            w3cli::intapi_serve::run(w3cli::intapi_serve::IntapiCli {
+                addr,
+                game,
+                map,
+                heroes,
+                tick_ms,
+                burst,
+                lobby,
+                room_key: w3cli::intapi_serve::parse_hex_key(&room_key)?,
+                internal_key: w3cli::intapi_serve::parse_hex_key(&internal_key)?,
+                replay_dir,
+                on_bound: None,
+            })
+            .map_err(Into::into)
+        }
         Command::Client {
             addr,
             name,

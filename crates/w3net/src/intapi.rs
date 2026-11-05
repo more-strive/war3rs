@@ -269,6 +269,23 @@ pub fn serve_blocking(bind: SocketAddr, api: IntApi) -> std::io::Result<()> {
     })
 }
 
+/// 同 [`serve_blocking`]，绑定成功即回传**实际地址**（`127.0.0.1:0`
+/// 动态端口——CLI 打印/集成测试用）
+pub fn serve_blocking_notify(
+    bind: SocketAddr,
+    api: IntApi,
+    on_bound: impl FnOnce(SocketAddr) + Send + 'static,
+) -> std::io::Result<()> {
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    rt.block_on(async move {
+        let listener = tokio::net::TcpListener::bind(bind).await?;
+        on_bound(listener.local_addr()?);
+        axum::serve(listener, router(api)).await
+    })
+}
+
 /// gs → lobby 方向（战报上报/心跳，HMAC 签名 + 指数退避）
 pub mod reporter;
 

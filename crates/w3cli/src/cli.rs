@@ -83,6 +83,41 @@ pub enum Command {
         #[arg(long, default_value_t = 1)]
         burst: u32,
     },
+    /// 平台内网面（4.5 P1-d2b）：lobby 分配 → 起对局 → 名册定槽 → 终局
+    /// 战报/缺席上报（gs 进程形态；feature intapi）
+    #[cfg(feature = "intapi")]
+    Intapi {
+        /// 内网面监听地址
+        #[arg(long, default_value = "127.0.0.1:9100")]
+        addr: String,
+        /// 地图路径（给出则跑真图脚本世界；缺省 builtin 3v3）
+        #[arg(long)]
+        map: Option<PathBuf>,
+        /// 游戏安装目录（--map 时用；缺省探测 testdata）
+        #[arg(long)]
+        game: Option<PathBuf>,
+        /// 真图局英雄进场链 + AI（缺省 true，与 serve --map 同口径）
+        #[arg(long, default_value_t = true)]
+        heroes: bool,
+        /// 模拟步长（毫秒，默认 50 实时；快进档调小）
+        #[arg(long, default_value_t = 50)]
+        tick_ms: u64,
+        /// 每次唤醒推进 tick 数（默认 1；快进档 >1）
+        #[arg(long, default_value_t = 1)]
+        burst: u32,
+        /// lobby 内网面地址（战报/缺席上报目标；缺省不上报）
+        #[arg(long)]
+        lobby: Option<String>,
+        /// 房间令牌 HS256 密钥（hex；缺省空 = 本地演示）
+        #[arg(long, default_value = "")]
+        room_key: String,
+        /// 内网调用 HMAC 密钥（hex；缺省空 = 本地演示）
+        #[arg(long, default_value = "")]
+        internal_key: String,
+        /// 录像输出目录
+        #[arg(long)]
+        replay_dir: Option<PathBuf>,
+    },
     /// 真客户端：连上服务器，用只读视图驱动机器人打一局（组装层 w3game；Bevy 客户端的无头前身）
     Client {
         /// 服务器地址

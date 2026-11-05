@@ -101,7 +101,7 @@ pub fn spawn_session(
                         let Some(base) = lobby_base else {
                             return;
                         };
-                        let slots: Vec<u8> = missing.iter().copied().collect();
+                        let slots: Vec<u8> = missing.to_vec();
                         std::thread::spawn(move || {
                             let rt = tokio::runtime::Builder::new_current_thread()
                                 .enable_all()

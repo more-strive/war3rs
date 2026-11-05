@@ -17,6 +17,8 @@ path = "src/lib.rs"
 # 看实时画面：cargo run -p w3cli --features window -- watch
 default = []
 window = ["w3render/window", "w3game/window"]
+# 平台内网面（4.5 P1-d2b）：w3cli intapi 子命令 + w3net intapi 面
+intapi = ["w3net/intapi"]
 
 [dependencies]
 w3mpq = { path = "../w3mpq" }
