@@ -3,10 +3,11 @@
 //!
 //! 分文件按测试域（§4.1 体量）：assembly 组装与读面 / catalog 对象目录 /
 //! orders 命令 / spell 施法相位 / hero 英雄数值 / effects 技能效果 /
-//! items 物品库存。
+//! items 物品库存 / dust 尘链全链（ADR-0011 验收件）。
 
 mod assembly;
 mod catalog;
+mod dust;
 mod effects;
 mod hero;
 mod items;
