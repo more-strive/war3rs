@@ -50,7 +50,10 @@ mod writer;
 #[cfg(test)]
 mod testkit;
 
-pub use desync::{diff, DesyncReport, HashDivergence, OrderDiff};
+pub use desync::{
+    diff, diff_w3g, DesyncReport, HashDivergence, OrderDiff, W3gActionDiff, W3gActionRecord,
+    W3gDiffReport,
+};
 pub use model::{
     OrderRecord, Playback, Record, Replay, ReplayError, Setup, SlotInfo, MAGIC, MAX_RECORDS,
     MAX_REPLAY_BYTES, VERSION,

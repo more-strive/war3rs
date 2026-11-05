@@ -15,6 +15,10 @@
 use crate::model::{OrderRecord, Record, Replay};
 use w3proto::Tick;
 
+mod w3g;
+
+pub use w3g::{diff_w3g, W3gActionDiff, W3gActionRecord, W3gDiffReport};
+
 /// 一处命令差异：两侧各自的首个不同命令记录（一侧缺 = None——
 /// 典型形：一侧命令流提前结束，长侧多出的首条即差异点）
 #[derive(Debug, Clone, PartialEq)]

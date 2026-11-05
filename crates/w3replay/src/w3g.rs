@@ -49,8 +49,9 @@ pub use timeline::{parse_timeline, ChatEntry, CommandBlock, W3gTimeline};
 /// w3g 文件字节上限（与 W3RP 同档：一小时 DotA 级录像远低于此）
 pub const MAX_W3G_BYTES: usize = 64 << 20;
 
-/// 魔数："Warcraft III recorded game\x1a\0"（28 字节，§2.0）
-const MAGIC: &[u8; 28] = b"Warcraft III recorded game\x1a\0";
+/// 魔数："Warcraft III recorded game\x1a\0"（28 字节，§2.0）。
+/// pub(crate)：desync 域测试的合成录像复用（w3g::tests 同源）
+pub(crate) const MAGIC: &[u8; 28] = b"Warcraft III recorded game\x1a\0";
 /// 单压缩块解压上限（§3.0：解压后 8k；留余量防恶意头）
 const MAX_BLOCK_OUT: usize = 64 * 1024;
 
@@ -276,4 +277,5 @@ pub(super) fn walk_startup(
 }
 
 #[cfg(test)]
-mod tests;
+// pub(crate)：desync 域测试复用启动段构造器（timeline::tests 同款先例）
+pub(crate) mod tests;
