@@ -564,6 +564,7 @@ async fn client_detects_server_side_close() {
             tick_rate: TICK_RATE_HZ,
             hero: 7,
             spectator: false,
+            map_hash: 0,
         }
         .encode();
         write_frame(&mut sock, &welcome).await.unwrap();

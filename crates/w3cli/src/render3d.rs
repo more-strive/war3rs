@@ -179,6 +179,7 @@ pub fn run(
         tick_rate: w3proto::TICK_RATE_HZ,
         hero: 0,
         spectator: map.is_some(),
+        map_hash: 0,
     });
 
     let opts = Options {

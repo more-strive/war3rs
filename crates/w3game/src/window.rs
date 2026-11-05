@@ -11,6 +11,8 @@ use crate::bridge::LinkStatus;
 
 /// 窗口客户端参数。会话参数（player/hero/tick_rate）由握手填，不在此列。
 pub struct WatchArgs {
+    /// 客户端本地公开地图资源与归档指纹；不含服务端模拟状态。
+    pub map: Option<(u64, w3formats::w3e::Terrain)>,
     pub addr: String,
     pub name: String,
     pub viewport: [f32; 2],
@@ -37,7 +39,8 @@ pub fn run_watch(
         crate::bridge::NetBridge::connect(&args.addr, &args.name)?
     };
     let meta = bridge.meta;
-    let spect = meta.hero.is_none();
+    let spect = meta.spectator;
+    w3proto::validate_map(meta.map_hash, args.map.as_ref().map(|(hash, _)| *hash))?;
     if spect {
         println!(
             "已加入   : 观察位 {}（{}Hz，服务器 {}）",
@@ -47,15 +50,17 @@ pub fn run_watch(
         println!(
             "已加入   : 玩家 {} / 英雄 {} / {}Hz（服务器 {}）",
             meta.player,
-            meta.hero.unwrap(),
+            meta.hero
+                .map_or_else(|| "待选人".into(), |id| id.to_string()),
             meta.tick_rate,
             args.addr
         );
     }
 
-    // 服务器跑的是自制单路 3v3，客户端内置同一份几何——两边坐标系必须同源，
-    // 否则单位会画到地图外的黑边里（这条比"用真地图好看"重要）
-    let terrain = crate::terrain::single_lane_3v3();
+    let terrain = args
+        .map
+        .map(|(_, terrain)| terrain)
+        .unwrap_or_else(crate::terrain::single_lane_3v3);
     // 目标底图边长约 2048 px：再大是浪费显存，再小放大后糊成色块
     let px_per_tile = (2048 / terrain.tile_width().max(1)).clamp(1, 64) as u32;
     let img = w3render::bake(
@@ -94,7 +99,8 @@ pub fn run_watch(
                 format!(
                     "war3rs — 玩家 {}（英雄 {}）",
                     meta.player,
-                    meta.hero.unwrap()
+                    meta.hero
+                        .map_or_else(|| "待选人".into(), |id| id.to_string())
                 )
             },
             scale: args.scale,

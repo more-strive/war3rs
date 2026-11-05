@@ -25,6 +25,9 @@ mod api;
 mod backend;
 mod hooks;
 mod native;
+mod shop;
+pub(crate) mod spatial;
+pub(crate) mod vitals;
 mod wire;
 
 pub use backend::SimBackend;

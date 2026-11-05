@@ -24,6 +24,7 @@ pub struct Client {
     pub hero: EntityId,
     /// 观察位：收全量无迷雾视图、命令一律被拒（NotInMatch）
     pub spectator: bool,
+    pub map_hash: u64,
     rx: mpsc::Receiver<ServerMsg>,
     tx: mpsc::Sender<Vec<u8>>,
 }
@@ -75,13 +76,14 @@ impl Client {
 
         let mut buf = Vec::new();
         let n = read_frame(&mut rd, &mut buf).await?;
-        let (player, tick_rate, hero, spectator) = match ServerMsg::decode(&buf[..n]) {
+        let (player, tick_rate, hero, spectator, map_hash) = match ServerMsg::decode(&buf[..n]) {
             Ok(ServerMsg::Welcome {
                 player,
                 tick_rate,
                 hero,
                 spectator,
-            }) => (player, tick_rate, hero, spectator),
+                map_hash,
+            }) => (player, tick_rate, hero, spectator, map_hash),
             other => {
                 return Err(IoError::new(
                     ErrorKind::InvalidData,
@@ -124,6 +126,7 @@ impl Client {
             tick_rate,
             hero,
             spectator,
+            map_hash,
             rx: msg_rx,
             tx: out_tx,
         })

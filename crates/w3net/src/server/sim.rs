@@ -242,8 +242,8 @@ pub(super) async fn sim_loop(
                     .iter()
                     .filter(|r| {
                         matches!(
-                            r.code(),
-                            w3proto::RejectCode::UnseenTarget | w3proto::RejectCode::NoSuchUnit
+                            r,
+                            w3server::Reject::UnseenTarget(_) | w3server::Reject::NoSuchUnit(_)
                         )
                     })
                     .count() as u64;

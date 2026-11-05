@@ -1,0 +1,111 @@
+# 分层验收与当前缺口
+
+日期：2026-11-05。执行入口为 `python scripts/acceptance.py <layer>`，报告和
+命令日志落 `.w3cli-out/acceptance/`（不进 Git）。退出码：PASS=0、FAIL=1、
+BLOCKED=2。缺语料与缺原版参照必须 BLOCKED，不能把测试内部的跳过算通过。
+
+## 独立计量
+
+| 指标 | 证据 | 不得推导 |
+|---|---|---|
+| native 调用覆盖 | 实际触达调用数/名字，真实现与桩分别计数 | 未触达技能、真实现语义正确、真人可玩 |
+| 世界确定性 | 同输入自回放、逐检查点和终局哈希 | 原版机制一致、完整 VM 快照恢复 |
+| 原版机制对拍 | 同地图、兼容版本的原版/war3rs 轨迹 | 未覆盖机制的一致性 |
+| 真人可玩性 | 同图、无归属补丁/无陪打 AI 的十人完整操作记录 | AI 终局、只连入/只移动的测试 |
+
+## 执行层
+
+```powershell
+python scripts/acceptance.py quick
+python scripts/acceptance.py corpus --suite all
+python scripts/acceptance.py native --ticks 3300
+python scripts/acceptance.py parity --reference reference.json --actual actual.json
+python scripts/acceptance.py human
+python scripts/acceptance.py performance --ticks 3000
+```
+
+- **quick**：fmt、Clippy、workspace 库测试、文件体量、泄漏回归、地图握手和
+  window 编译。它是快速门禁；提交前仍按 ARCHITECTURE 跑完整 workspace
+  门禁。共享工作树还有其他窗口活刀时，遵循 PARALLEL 铁律，仅做 scoped
+  crate 检查，不执行该层的 workspace 项。
+  可用 `python scripts/acceptance.py quick --scoped` 保存局部检查日志；完整
+  提交门禁仍标 BLOCKED，报告名 `quick-scoped.json`，不覆盖完整 quick 报告。
+- **corpus**：预检默认地图/安装文件与至少两局 w3g。地图整局 TCP→落盘
+  →自回放、w3g 双跑分别记录；`--suite map/replay` 可分跑，长跑默认 release，
+  `--debug` 显式改为 debug。现有测试读取仓库固定位置，传其他路径会 BLOCKED。
+- **native**：真实地图 config/main、逐槽 `-ap`、指定 tick 泵程，输出独立
+  JSON（含桩名单）。报告的真实现只是分发已接线，语义完整性需另验。
+- **parity**：比较提供的轨迹，尚不自动采集原版。两份 JSON 须有
+  `engine`（分别 `war3`/`war3rs`）、`build`、相同 `map_sha256`、
+  `game_version` 和 `cases`；cases 的 `damage/spell/item/visibility`
+  四类均须非空，使用相同案例 ID、固定 tick/状态/事件序列结构，逐值比较。
+  只声明所提供案例通过，缺参照 BLOCKED；自回放不顶替原版参照。
+- **human**：当前明确 BLOCKED，防止已有辅助链被误计为十人真人验收。
+- **performance**：真实地图辅助选人/AI 场景，报告 tick、两队视图投影与独立
+  寻路查询的 p50/p95/p99/max。投影额外探针和独立寻路查询不是 tick 内部
+  分项；相加不能得到 tick 总耗时。此工具尚不提供真人团战样本证明。
+
+## 当前实测
+
+2026-11-05，位置同步修补后，3300 tick、`-ap` 初始化/模式/兵线场景：native 调用 539160，
+真实现 538815、桩 345；触达 269 名，真实现 215 名。调用加权 99.936%，
+名字覆盖 79.926%。这没有覆盖十名真人的所有技能/物品操作。
+
+早期 release 性能探测共 3000 tick，峰值 276 实体、8 弹道：tick p95
+3.4541ms/p99 7.7263ms/max 27.6295ms；两队投影 p95 0.0666ms/p99
+0.1493ms；独立寻路 150 次，p95 3.7439ms/p99 4.1092ms。该探测与 debug
+语料长跑并行，且不含后续 WidgetLife/计分板/点施法修补；仅保留为探索记录，
+不能用于容量承诺或据此宣布优化完成。应在当前实现上、无其他重负载时重测。
+
+debug 整局首次在 8 分钟墙钟限内未终局（tick 23872），记为失败；release
+重放链的实况阶段同样失败（tick 72621），不能仅归因于 debug 性能。额外
+无网络 release 诊断推进 30000 tick 至 tick 33246：两古树均为 4250 生命，
+无胜者。15000 tick 诊断中初始十英雄仅三名仍在原 id 上存活，尚不证明死者
+是否以新 id 复活。完整结果以 `corpus.json` 和原始日志为准，不能沿用历史绿灯。
+
+关闭普攻受伤回灌的隔离诊断也未恢复终局（实验修改已恢复）。后续修复了
+脚本/世界位置读写与空间枚举脱节；修补后 15000 tick 诊断仍无胜者，两古树
+仍满血。位置分裂是已确认的正确性缺陷，尚未证明它是整局失败的唯一原因。
+位置修补后、无其他重负载时重新采样 3000 tick：峰值 275 实体、7 弹道；
+tick p50 0.4078ms/p95 3.2639ms/p99 6.7929ms/max 25.1564ms；两队投影
+p95 0.0643ms/p99 0.1728ms；独立寻路 150 次，p95 3.4767ms/p99 7.2371ms。
+这是下述选人守门加入前的辅助场景，原始报告保存在
+`performance-before-selection-guard.json` / `tick-measurements-before-selection-guard.json`。
+它不是十英雄团战样本，不据此宣布性能达标。当前辅助链会因选人缺员报错，
+性能层重新执行也必须如实 FAIL，不能继续把这份历史采样当当前成功报告。
+
+进一步的 `selection-diagnostic.json` 证明旧辅助链认领的十个对象**全部无目录
+英雄标记**：134..136 为 `e00R`、137..138 为 `e011`、332..336 为 `ugho`。
+因此旧测试的「十英雄推进」前置并未成立，不能只把问题解释为“英雄 AI 不够强”。
+脚本的 RI2 在初始化后 14 秒开启 B0，G52 在此之前拒绝 `-random`；旧辅助链
+约 0.2 秒发送命令。等待 15 秒后实际创建了英雄，但世界按 `0..4 / 5..9`
+分队，地图实际玩家槽为 `1..5 / 7..11`，仅两队各 4 名落在有效队伍中。
+辅助入口现在要求每队五个存活的目录英雄，缺员直接报错，不再用普通单位补位。
+等待修补后 `serve_map` 常规项为 1 PASS/1 FAIL/2 ignored；两项显式整局测试
+均在组装时 FAIL（`current-map/corpus.json`），旧八分钟超时报告仍保留在
+`corpus.json`。未改验收断言、未把这些失败转换成跳过。
+
+局部门禁：8 个相关 crate 库测试、Clippy、体量、泄漏、地图握手/重连及窗口
+编译通过；最后新增的 CLI/选人守门另经 `window,intapi` 全目标 Clippy 验证。
+`quick-scoped.json` 总状态仍 BLOCKED：PARALLEL 还有其他窗口活刀，尚未运行
+完整 workspace 提交门禁。`testdata/replays` 缺至少两局 w3g，原版机制轨迹及
+真人整局记录亦缺席，对应 replay/parity/human 均 BLOCKED。
+
+## 真人链剩余工作及顺序
+
+1. 窗口已用 `watch --map` 载入服务端同一地图并检查指纹；地图不一致会拒绝。
+   `serve --map` 默认关闭选人认领/英雄 AI，诊断须显式 `--assisted`；平台
+   `intapi --heroes` 也改为显式开启。默认链仍注入 `-ap`，尚非完整真人基线。
+2. 从实际玩家输入贯通模式聊天、选择、技能学习和物品使用；移除按队前五
+   枚举英雄、`assign_hero` 的验收依赖，验证选人脚本自身的所有权迁移。
+   先建立地图槽 `1..5 / 7..11` 与网络十座位的一一映射；英雄、古树、兵线、
+   经济与 UI 收件人须使用同一配置，不能只给选人处再补一层槽位覆盖。
+   缺英雄的玩家身份与观察位现已分离，窗口不会因选人阶段无英雄而 panic。
+3. 查明 DotA 卖单位型商店到购买/物品生成的真实映射与库存来源，接入目录
+   后再开放该购买路径。目前未知/未列售物品一律拒绝，不补造无限库存。
+4. 十名玩家和观察位在无 AI 覆写命令下走完选人、对线、补刀/反补、学习/
+   施法、购买/合成/使用、死亡复活、团战与胜负；记录每项操作、拒绝和网络流。
+   当前 latency 日志仅是“命令之后更大 tick 的快照”代理，尚无执行 ACK，
+   不证明命令到生效 ≤150ms。
+5. 先采原版机制轨迹和真人团战性能：再决定寻路、可见性或 VM 的优化位置。
+   平台建房扩展随稳定内核推进，不以平台接口可用替代上述验收。

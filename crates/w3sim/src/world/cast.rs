@@ -23,6 +23,9 @@ use crate::EntityId;
 use super::World;
 
 impl World {
+    pub fn has_spell_profile(&self, ability: i32, level: u8) -> bool {
+        self.spell_profiles.contains_key(&(ability, level))
+    }
     /// 注册施法画像（(4CC, 等级) → 前置/耗蓝/冷却/射程）。桥从 AbilityData
     /// 逐级转换注入；缺席组合按 [`crate::SpellProfile::default`]（无数据
     /// 不限制——假设档）。对局中途注册即时生效（后续受令读取）
@@ -114,7 +117,14 @@ impl World {
                 }
                 (tx, ty)
             }
-            None => point.unwrap_or((e.x, e.y)),
+            None => {
+                let (x, y) = point.unwrap_or((e.x, e.y));
+                let (dx, dy) = (x - e.x, y - e.y);
+                if !x.is_finite() || !y.is_finite() || (dx * dx + dy * dy).sqrt() > profile.range {
+                    return false;
+                }
+                (x, y)
+            }
         };
         let mana_after = e.mana;
         // 施法破隐（3.8 v1）：受令即暴露（DotA 施法在起手破 invis），

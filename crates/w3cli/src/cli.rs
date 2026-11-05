@@ -15,6 +15,19 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// 测量对局 tick、视图投影与独立寻路的 p95/p99（墙钟仅用于报告）
+    TickBench {
+        #[arg(long)]
+        map: Option<PathBuf>,
+        #[arg(long)]
+        game: Option<PathBuf>,
+        #[arg(long, default_value_t = 200)]
+        warmup: u32,
+        #[arg(long,default_value_t=1000,value_parser=clap::value_parser!(u32).range(1..=1000000))]
+        ticks: u32,
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// MPQ 归档检查与读取
     Mpq {
         #[command(subcommand)]
@@ -75,6 +88,9 @@ pub enum Command {
         /// 游戏安装目录（--map 时装载对象数据/前奏用；缺省探测 testdata）
         #[arg(long)]
         game: Option<PathBuf>,
+        /// 启用辅助选人、归属补丁和 AI（诊断用途，不能作为真人验收）
+        #[arg(long, requires = "map")]
+        assisted: bool,
         /// 模拟步长（毫秒）：默认 50 = 实时 20Hz；快进档调小（e2e 形 5）
         #[arg(long, default_value_t = 50)]
         tick_ms: u64,
@@ -96,8 +112,8 @@ pub enum Command {
         /// 游戏安装目录（--map 时用；缺省探测 testdata）
         #[arg(long)]
         game: Option<PathBuf>,
-        /// 真图局英雄进场链 + AI（缺省 true，与 serve --map 同口径）
-        #[arg(long, default_value_t = true)]
+        /// 辅助选人、归属补丁和 AI（显式启用，仅诊断用途）
+        #[arg(long)]
         heroes: bool,
         /// 模拟步长（毫秒，默认 50 实时；快进档调小）
         #[arg(long, default_value_t = 50)]
@@ -197,6 +213,9 @@ pub enum Command {
     /// 实时观战：连服务器开窗口看对局（需 --features window，组装层 w3game，先起 serve）
     #[cfg(feature = "window")]
     Watch {
+        /// 服务器使用的同一地图归档；连接真实地图对局时必填，握手校验指纹。
+        #[arg(long)]
+        map: Option<PathBuf>,
         /// 服务器地址
         #[arg(long, default_value = "127.0.0.1:7777")]
         addr: String,
@@ -303,6 +322,9 @@ pub enum Command {
         /// 桩化清单列出条数
         #[arg(long, default_value_t = 20)]
         top: usize,
+        /// 独立 native 调用覆盖报告（JSON）；不代表机制对拍或真人可玩。
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
     /// 模型资产：MDX 结构走读（轨道⑧ R0——chunk 目录 + 动画序列 + 贴图表）
     Mdx {

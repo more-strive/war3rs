@@ -310,17 +310,13 @@ pub(crate) fn native(
                     None => return r(Value::Null),
                 },
             };
-            let crossed = it.units.get_mut(h).map(|u| {
-                let old = (u.x, u.y);
-                match name {
-                    "SetUnitX" => u.x = target.0,
-                    "SetUnitY" => u.y = target.1,
-                    _ => {
-                        u.x = target.0;
-                        u.y = target.1;
-                    }
-                }
-                (old, (u.x, u.y))
+            let crossed = super::sim::spatial::read(it, h).and_then(|old| {
+                let new = match name {
+                    "SetUnitX" => (target.0, old.1),
+                    "SetUnitY" => (old.0, target.1),
+                    _ => target,
+                };
+                super::sim::spatial::write(it, h, new.0, new.1).map(|new| (old, new))
             });
             if let Some((old, new)) = crossed {
                 return Some(super::regions::on_unit_moved(it, h, old, new).map(|_| Value::Null));
@@ -328,32 +324,44 @@ pub(crate) fn native(
             r(Value::Null)
         }
         // 状态面：四槽读写（码经 states 域记账校验；null/未知 = 零值/空转）
-        "GetUnitState" => {
-            let v = handle(0)
-                .and_then(|h| it.units.get(h))
-                .zip(handle(1).and_then(|s| it.states.state_code(s)))
-                .map_or(0.0, |(u, c)| u.state(c));
+        "GetUnitState" | "GetWidgetLife" => {
+            let code = if name == "GetWidgetLife" {
+                Some(super::states::LIFE)
+            } else {
+                handle(1).and_then(|s| it.states.state_code(s))
+            };
+            let v = match (handle(0), code) {
+                (Some(h), Some(c)) => super::sim::vitals::read(it, h, c),
+                _ => 0.0,
+            };
             r(Value::Real(v))
         }
-        "SetUnitState" => {
-            let (Some(h), Some(code)) =
-                (handle(0), handle(1).and_then(|s| it.states.state_code(s)))
-            else {
+        "SetUnitState" | "SetWidgetLife" => {
+            let code = if name == "SetWidgetLife" {
+                Some(super::states::LIFE)
+            } else {
+                handle(1).and_then(|s| it.states.state_code(s))
+            };
+            let (Some(h), Some(code)) = (handle(0), code) else {
                 return r(Value::Null);
             };
-            let (old, new) = match it.units.get_mut(h) {
+            let old = super::sim::vitals::read(it, h, code);
+            match it.units.get(h) {
                 Some(u) => {
                     // 死单位生命恒 0（kill 归零的不变式，官方判词 LIFE<=0
                     // 要求）——写生命空转，不触发阈值也不复活（假设档）
                     if code == super::states::LIFE && !u.alive {
                         return r(Value::Null);
                     }
-                    let old = u.state(code);
-                    u.set_state(code, num(2));
-                    (old, u.state(code))
                 }
                 None => return r(Value::Null),
-            };
+            }
+            let new = super::sim::vitals::write(
+                it,
+                h,
+                code,
+                num(if name == "SetWidgetLife" { 1 } else { 2 }),
+            );
             // 阈值先行：写入边沿分发（假设档见 states 模块）
             if let Some(e) = super::states::on_state_changed(it, h, code, old, new).err() {
                 return Some(Err(e));
@@ -377,14 +385,16 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
-        "GetUnitX" | "GetUnitY" | "GetUnitFacing" => {
+        "GetUnitX" | "GetUnitY" => {
+            let v = handle(0)
+                .and_then(|h| super::sim::spatial::read(it, h))
+                .map_or(0.0, |(x, y)| if name == "GetUnitX" { x } else { y });
+            r(Value::Real(v))
+        }
+        "GetUnitFacing" => {
             let v = handle(0)
                 .and_then(|h| it.units.get(h))
-                .map_or(0.0, |u| match name {
-                    "GetUnitX" => u.x,
-                    "GetUnitY" => u.y,
-                    _ => u.face,
-                });
+                .map_or(0.0, |u| u.face);
             r(Value::Real(v))
         }
         "GetUnitTypeId" => r(Value::Int(

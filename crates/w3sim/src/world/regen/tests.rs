@@ -13,6 +13,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         x: 0.0,
         y: 0.0,
         hp: 10,
+        life_offset: 0.0,
         goal: None,
         path: Vec::new(),
         attack: None,

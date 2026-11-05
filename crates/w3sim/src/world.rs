@@ -19,6 +19,8 @@ mod equip;
 mod hash;
 pub(crate) mod orderev;
 mod regen;
+mod spatial;
+mod vitals;
 
 pub use day::{DayCycle, TICK_SECONDS};
 
@@ -162,6 +164,7 @@ impl World {
             x,
             y,
             hp: d.max_hp,
+            life_offset: 0.0,
             goal: None,
             path: Vec::new(),
             attack: None,

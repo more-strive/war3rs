@@ -58,6 +58,7 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         combat_events: 0,
         attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
         step_events: Vec::new(),
+        script_events: Vec::new(),
     }
 }
 

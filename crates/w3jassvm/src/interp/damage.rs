@@ -83,15 +83,16 @@ fn apply_damage(
     amount: f32,
 ) -> Result<bool, ExecError> {
     // 活着的单位目标才可伤（widget 其余基型无表 → false）
-    let Some(u) = it.units.get_mut(target) else {
+    let Some(u) = it.units.get(target) else {
         return Ok(false);
     };
-    if !u.alive || amount <= 0.0 {
+    if !u.alive || !amount.is_finite() || amount <= 0.0 {
         return Ok(false);
     }
-    let old = u.life;
-    let new = (old - amount).max(0.0);
-    u.life = new;
+    let old = super::sim::vitals::read(it, target, super::states::LIFE);
+    let new = super::sim::vitals::damage(it, source, target, amount)
+        .unwrap_or_else(|| (old - amount).max(0.0));
+    it.units.get_mut(target).expect("已检查").life = new;
     // 受击事件先行（handler 读扣后 life，见模块注释的分发序假设）
     fire_unit_damaged(it, source, target, amount)?;
     // 阈值边沿（与 SetUnitState 写路径同判据同通道）

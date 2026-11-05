@@ -56,7 +56,11 @@ pub(crate) fn on_unit_killed(it: &mut Interp<'_>, handle: Handle) {
     };
     if let Some(world_id) = it.sim.world_of.remove(&handle.0) {
         it.sim.handle_of.remove(&world_id);
-        backend.despawn_unit(world_id);
+        if it.units.get(handle).is_some_and(|u| !u.alive) {
+            backend.kill_unit(world_id);
+        } else {
+            backend.despawn_unit(world_id);
+        }
     }
     it.sim.backend = Some(backend);
 }

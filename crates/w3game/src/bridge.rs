@@ -20,12 +20,14 @@ use w3proto::{EntityId, Order, PlayerId, ServerMsg};
 use crate::latency::{LatencyLog, LatencyReport};
 
 /// 握手拿到的会话参数（服务器分配，客户端只读）。
-/// `hero = None` ⟺ 观察位（不指挥任何实体，命令一律被拒）
+/// `spectator` 显式标记观察位；玩家在选人/阵亡阶段也可能 `hero = None`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SessionMeta {
     pub player: u8,
     pub hero: Option<EntityId>,
     pub tick_rate: u32,
+    pub map_hash: u64,
+    pub spectator: bool,
 }
 
 /// 链路状态（4.1 会话 UX 的观测面）：桥线程写，消费侧 [`NetBridge::link_status`] 读。
@@ -256,6 +258,7 @@ fn welcome_of(c: &w3net::Client) -> ServerMsg {
         tick_rate: c.tick_rate,
         hero: c.hero,
         spectator: c.spectator,
+        map_hash: c.map_hash,
     }
 }
 
@@ -288,11 +291,14 @@ fn net_thread(addr: String, name: String, spectator: bool, policy: ReconnectPoli
         };
         // 握手成功即 Online（不等进泵循环——connect 返回时消费侧就该
         // 能读到 Online，状态翻转与 meta 到达之间存在竞态窗口）
+        let expected_map = c.map_hash;
         set_status(&p.link, LinkStatus::Online { player: c.player });
         let _ = p.meta_tx.send(Ok(SessionMeta {
             player: c.player,
-            hero: if c.spectator { None } else { Some(c.hero) },
+            hero: (!c.spectator && c.hero != 0).then_some(c.hero),
             tick_rate: c.tick_rate,
+            map_hash: c.map_hash,
+            spectator: c.spectator,
         }));
         // Welcome 既是给渲染层的会话参数，也是 ClientView 的初始化
         if p.frame_tx.send(welcome_of(&c)).is_err() {
@@ -396,6 +402,11 @@ fn net_thread(addr: String, name: String, spectator: bool, policy: ReconnectPoli
                 tokio::time::sleep(delay).await;
                 match join(&addr, &name, spectator, token).await {
                     Ok(back) => {
+                        if back.map_hash != expected_map {
+                            set_status(&p.link, LinkStatus::Abandoned);
+                            println!("重连停止 : 服务器地图已变更，请使用对应地图重新连接");
+                            return;
+                        }
                         c = back;
                         // ack 归零：对端可能已重启（世界 tick 从头走），旧 ack 会
                         // 成"来自未来"被拒；重连首帧是关键帧，到达即重建

@@ -286,7 +286,7 @@ fn cast_order_reaches_state_machine_and_rejects_uniformly() {
         Err(crate::ApplyError::CastRejected)
     );
 
-    // 点施法：界外 = OutOfBounds（与 Move 同规），场内受理
+    // 点施法：界外 = OutOfBounds；场内仍须满足施法距离。
     assert_eq!(
         w2.apply(Order::Cast {
             unit: a2,
@@ -298,15 +298,27 @@ fn cast_order_reaches_state_machine_and_rejects_uniformly() {
         }),
         Err(crate::ApplyError::OutOfBounds)
     );
+    assert_eq!(
+        w2.apply(Order::Cast {
+            unit: a2,
+            ability: 42,
+            level: 1,
+            target: None,
+            x: 120.0,
+            y: 120.0,
+        }),
+        Err(crate::ApplyError::CastRejected)
+    );
+    assert!(w2.entity(a2).unwrap().cast.is_none());
     w2.apply(Order::Cast {
         unit: a2,
         ability: 42,
         level: 1,
         target: None,
-        x: 120.0,
-        y: 120.0,
+        x: 105.0,
+        y: 100.0,
     })
-    .expect("场内点施法应受理");
+    .expect("场内且射程内点施法应受理");
     assert!(w2.entity(a2).unwrap().cast.is_some());
 }
 

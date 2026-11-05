@@ -169,6 +169,15 @@ pub(crate) struct PlayerTable {
 }
 
 impl PlayerTable {
+    pub(crate) fn ability_available(&self, player: Handle, ability: i32) -> bool {
+        self.slot_of(player).is_some_and(|s| {
+            self.slots[s]
+                .abilities
+                .iter()
+                .find(|(a, _)| *a == ability)
+                .is_none_or(|(_, available)| *available)
+        })
+    }
     pub(crate) fn new() -> Self {
         let slots = (0..PLAYERS as i32)
             .map(|i| PlayerSlot {
@@ -302,11 +311,18 @@ impl PlayerTable {
     }
 
     /// ally 判据：自身 || source→target 的 PASSIVE 位
-    fn is_ally(&self, source: Handle, target: Handle) -> bool {
+    pub(crate) fn is_ally(&self, source: Handle, target: Handle) -> bool {
         match (self.slot_of(source), self.slot_of(target)) {
             (Some(s), Some(t)) => s == t || self.alliances[s][t][ALLIANCE_PASSIVE],
             _ => false,
         }
+    }
+}
+
+impl crate::Interp<'_> {
+    /// ADR-0009 规范 UI 的收件槽；不可据此推断其他玩家的本地 UI。
+    pub fn local_player_slot(&self) -> u8 {
+        self.players.local as u8
     }
 }
 

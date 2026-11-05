@@ -24,6 +24,7 @@ mod ingest;
 mod outfeed;
 mod recorder;
 mod slots;
+mod supplements;
 
 #[cfg(test)]
 mod tests;
@@ -42,6 +43,14 @@ pub use slots::{
 /// （脚本泵持有的 ScriptedGame 是单线程 VM，跨线程推进不成立）——
 /// 连接处理仍在 tokio 线程池，仅模拟线程归属固定
 pub trait Pump {
+    /// 玩家施法/购买须由持技能册/经济数据的宿主授权；缺席时拒绝。
+    fn authorize_order(&mut self, order: SimOrder) -> Result<SimOrder, ApplyError> {
+        match order {
+            SimOrder::Cast { .. } => Err(ApplyError::CastRejected),
+            SimOrder::BuyItem { .. } => Err(ApplyError::BuyRejected),
+            _ => Ok(order),
+        }
+    }
     /// 推进一拍并返回本拍对局事件（Damage/Died；脚本泵顺带完成回灌）。
     /// `world` 为 Match 持有的共享句柄——合成泵即时借还，脚本泵可忽略
     /// （其自身与 backend 共享同一实例）
@@ -56,15 +65,14 @@ pub trait Pump {
     fn panels(&mut self) -> Vec<(PlayerId, w3proto::HeroPanel)> {
         Vec::new()
     }
-    /// 商店目录供给面（客户端商店面 v1）：全玩家广播、按店缓存变更才发。
+    /// 商店目录供给面：只下发当前可见商店，按玩家/店缓存变更才发。
     /// 合成泵默认空（无脚本库存即无目录）
     fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
         Vec::new()
     }
-    /// 计分板供给面（客户端壳，162 刀）：显示中的 multiboard 快照。
-    /// 合成泵默认 None（无脚本板即无榜）
-    fn scoreboard(&mut self) -> Option<w3proto::Scoreboard> {
-        None
+    /// 计分板须显式给出收件玩家；规范视点的 UI 不得广播为全局信息。
+    fn scoreboards(&mut self) -> Vec<(PlayerId, w3proto::Scoreboard)> {
+        Vec::new()
     }
 }
 
@@ -96,6 +104,7 @@ pub struct Slot {
 
 /// 一局对局（6 槽位单路 3v3）
 pub struct Match {
+    map_hash: u64,
     /// 世界共享句柄（ADR-0010 D）：合成与脚本宿主统一经 Rc 共享——
     /// 读面借用合同「仅在两拍之间借用，泵内不重入」
     world: Arc<Mutex<World>>,
@@ -161,10 +170,10 @@ pub struct Match {
     /// 已下发的英雄面板（按玩家缓存对拍）：变更才入队——慢变编成数据
     /// 不占关键帧/增量流（3.14 第二件）
     panel_sent: BTreeMap<PlayerId, w3proto::HeroPanel>,
-    /// 已下发的商店目录（按店缓存对拍）：补货/售罄驱动变更才广播
-    shop_sent: BTreeMap<EntityId, Vec<w3proto::ShopEntry>>,
-    /// 已下发的计分板（缓存对拍）：脚本改榜才广播
-    scoreboard_sent: Option<w3proto::Scoreboard>,
+    /// 已下发的商店目录（按玩家/店缓存）：离开视野清目录，再入视野重发。
+    shop_sent: BTreeMap<(PlayerId, EntityId), Vec<w3proto::ShopEntry>>,
+    /// 已下发的计分板：按收件玩家缓存，重连清位。
+    scoreboard_sent: BTreeMap<PlayerId, w3proto::Scoreboard>,
 }
 
 impl Match {
@@ -209,10 +218,12 @@ impl Match {
                     tick_rate: TICK_RATE_HZ,
                     hero: s.hero,
                     spectator: false,
+                    map_hash: 0,
                 }],
             );
         }
         let mut m = Self {
+            map_hash: 0,
             world: Arc::new(Mutex::new(world)),
             pump: Box::new(SyntheticPump),
             slots,
@@ -241,7 +252,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
-            scoreboard_sent: None,
+            scoreboard_sent: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -276,10 +287,12 @@ impl Match {
                     tick_rate: TICK_RATE_HZ,
                     hero: crate::UNKNOWN_ENTITY,
                     spectator: false,
+                    map_hash: 0,
                 }],
             );
         }
         let mut m = Self {
+            map_hash: 0,
             world,
             pump,
             per_team,
@@ -308,7 +321,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
-            scoreboard_sent: None,
+            scoreboard_sent: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -428,9 +441,12 @@ impl Match {
         let eff_tick = self.world().tick + 1;
         for ((player, seq), orders) in std::mem::take(&mut self.pending) {
             for o in orders {
-                let applied = self.world_mut().apply(o);
+                let authorized = self
+                    .authorize_pending(player, o)
+                    .and_then(|o| self.pump.authorize_order(o));
+                let applied = authorized.and_then(|o| self.world_mut().apply(o).map(|()| o));
                 match applied {
-                    Ok(()) => {
+                    Ok(o) => {
                         if self.replay.len() >= MAX_RECORDED_ORDERS {
                             // 刷包把录像撑爆：停记并标记，导出的录像会因此被拒
                             self.replay_truncated = true;
@@ -519,30 +535,8 @@ impl Match {
                 }
             }
         }
-        // 商店目录（客户端商店面 v1）：按店缓存对拍、变更才广播给全体玩家
-        // （谁都能买；观察位不发——不参与经济）
-        // 计分板（客户端壳，162 刀）：缓存对拍、变更才全玩家广播
-        if let Some(board) = self.pump.scoreboard() {
-            if self.scoreboard_sent.as_ref() != Some(&board) {
-                self.scoreboard_sent = Some(board.clone());
-                for slot in &self.slots {
-                    if let Some(q) = self.outbox.get_mut(&slot.player) {
-                        q.push(w3proto::ServerMsg::Scoreboard(board.clone()));
-                    }
-                }
-            }
-        }
-        let shop_msgs = self.pump.shops();
-        for cat in shop_msgs {
-            if self.shop_sent.get(&cat.shop) != Some(&cat.entries) {
-                self.shop_sent.insert(cat.shop, cat.entries.clone());
-                for slot in &self.slots {
-                    if let Some(q) = self.outbox.get_mut(&slot.player) {
-                        q.push(w3proto::ServerMsg::ShopCatalog(cat.clone()));
-                    }
-                }
-            }
-        }
+        self.publish_scoreboards();
+        self.publish_shops(&post);
 
         // —— 观察位：全量无迷雾口径（实况全集；不维护残影台账——
         //    全量视图下"最后所见"无从谈起，隐身单位也直接可见）。

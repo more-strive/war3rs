@@ -36,6 +36,7 @@ pub(crate) fn run(
     chat: &[String],
     ticks: u32,
     top: usize,
+    out: Option<&Path>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -162,6 +163,23 @@ pub(crate) fn run(
             part as f64 * 100.0 / whole as f64
         }
     };
+    if let Some(out) = out {
+        let stub_rows = stubs
+            .iter()
+            .map(|(name, calls)| format!(r#"{{"name":"{name}","calls":{calls}}}"#))
+            .collect::<Vec<_>>()
+            .join(",");
+        let report = format!(
+            r#"{{"schema":1,"ticks":{ticks},"warmup_ticks":{warmup},"calls":{total},"implemented_calls":{real_calls},"stub_calls":{stub_calls},"distinct_names":{distinct},"implemented_names":{distinct_real},"weighted_percent":{},"name_percent":{},"semantic_parity_verified":false,"stubs":[{stub_rows}]}}
+"#,
+            pct(real_calls, total),
+            pct(distinct_real as u64, distinct as u64)
+        );
+        if let Some(parent) = out.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(out, report)?;
+    }
     println!("覆盖率剖面：{}", archive.display());
     println!("单位对象目录：{unit_count} 个定义，{orphan_count} 个缺父本对象");
     println!("技能对象目录：{ability_count} 个定义，注入施法画像 {spell_profiles} 条（逐级展开）");

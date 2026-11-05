@@ -59,6 +59,7 @@ fn terrain_writes_override_reads_via_ledger() {
         combat_events: 0,
         attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
         step_events: Vec::new(),
+        script_events: Vec::new(),
     };
     let adrt = i32::from_be_bytes(*b"Adrt");
     let adrd = i32::from_be_bytes(*b"Adrd");
@@ -131,6 +132,7 @@ fn pathable_grid_and_overlay() {
         combat_events: 0,
         attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
         step_events: Vec::new(),
+        script_events: Vec::new(),
     };
     // wpm 口径：禁走格 false、可走格 true（格 32 单位：x=80 → col 2）
     assert!(!b.terrain_pathable(80.0, 10.0, 1), "CANT_WALK 格不可走");

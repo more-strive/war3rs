@@ -33,6 +33,7 @@
 
 use w3jassvm::Interp;
 
+mod authority;
 mod backend;
 mod definition;
 mod game;

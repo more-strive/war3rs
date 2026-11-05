@@ -8,6 +8,36 @@ use super::wire::{
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
 pub trait SimBackend {
+    fn unit_position(&mut self, _unit: u32) -> Option<(f32, f32)> {
+        None
+    }
+    fn set_unit_position(&mut self, _unit: u32, _x: f32, _y: f32) -> Option<(f32, f32)> {
+        None
+    }
+    fn unit_positions(&mut self) -> Vec<(u32, f32, f32)> {
+        Vec::new()
+    }
+    /// 持续状态权威读写；None = 后端未实现（独立 VM 沿用本地表）。
+    fn unit_state(&mut self, _unit: u32, _code: u32) -> Option<f32> {
+        None
+    }
+    fn set_unit_state(&mut self, _unit: u32, _code: u32, _value: f32) -> Option<f32> {
+        None
+    }
+    /// 已结算脚本伤害，返回落地后生命。不得再次向 VM 回送同一受伤事件。
+    fn damage_unit(&mut self, _source: u32, _target: u32, _amount: f32) -> Option<f32> {
+        None
+    }
+    /// 本拍普通攻击伤害，按世界结算序供 VM 受伤触发器消费。
+    fn world_damage_events(&mut self) -> Vec<(u32, u32, u32)> {
+        Vec::new()
+    }
+    /// 本拍脚本事件并入下行；无人读取时下一拍覆盖，避免长期积压。
+    fn finish_step_events(&mut self) {}
+    /// 玩家商店交互：世界侧存活、距离与阵营访问闸。
+    fn can_interact_shop(&mut self, _buyer: u32, _shop: u32) -> bool {
+        false
+    }
     /// CreateUnit 的世界侧效应；返回世界实体 id（进双向映射表）
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, face: f32) -> u32;
     /// 世界推进一步（宿主每泵时钟前后调用；无世界时间概念的后端空转）
@@ -23,6 +53,10 @@ pub trait SimBackend {
     /// 与零值桩行为一致——无世界概念的后端不破坏缺席链路
     fn despawn_unit(&mut self, _unit: u32) -> bool {
         false
+    }
+    /// 死亡效应与纯移除分离（默认后端沿用旧移除行为）。
+    fn kill_unit(&mut self, unit: u32) {
+        self.despawn_unit(unit);
     }
     /// 未接对象目录/未知 rawcode 返回 None，沿用独立 VM 的零值状态。
     fn unit_initial_state(&mut self, _typeid: i32) -> Option<UnitInitialState> {

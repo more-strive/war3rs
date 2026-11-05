@@ -226,8 +226,8 @@ fn apply(world: &mut World, pending: &[Hit], events: &mut Vec<SimEvent>) {
         // impact 时刻取目标现甲（buff 改甲在飞行途中生效——war3 同构）
         let (armor, armor_type) = (t.armor_value(), t.armor_type());
         let dmg = reduce(raw, atk, armor, armor_type);
-        let amount = dmg.min(t.hp); // 结算量按剩余血封顶（事件与血量一致）
-        t.hp = t.hp.saturating_sub(dmg);
+        let amount = dmg.min(t.hp); // 线协议整数投影；内部保留亚整数生命
+        t.set_life((t.life() - dmg as f32).max(0.0));
         if amount > 0 {
             events.push(SimEvent::Damage {
                 source: sid,

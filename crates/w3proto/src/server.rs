@@ -36,6 +36,8 @@ pub enum RejectCode {
     /// 施法五闸任一不过（施法中断/冷却/法力/目标已死/超距——**同码不分类**，
     /// 理由同上：分类即让客户端拿到"你现在缺蓝还是目标太远"的免费探针）
     CastRejected,
+    /// 购买规则不满足；不区分不存在、无权限、距离、库存等内部原因。
+    BuyRejected,
 }
 
 impl RejectCode {
@@ -50,6 +52,7 @@ impl RejectCode {
             RejectCode::NotInMatch => 7,
             RejectCode::UnseenTarget => 8,
             RejectCode::CastRejected => 9,
+            RejectCode::BuyRejected => 10,
         }
     }
 
@@ -64,6 +67,7 @@ impl RejectCode {
             7 => RejectCode::NotInMatch,
             8 => RejectCode::UnseenTarget,
             9 => RejectCode::CastRejected,
+            10 => RejectCode::BuyRejected,
             _ => return None,
         })
     }
@@ -81,6 +85,7 @@ impl RejectCode {
             RejectCode::NotInMatch => "not in this match",
             RejectCode::UnseenTarget => "target not visible",
             RejectCode::CastRejected => "cannot cast",
+            RejectCode::BuyRejected => "cannot buy",
         }
     }
 }
@@ -97,6 +102,8 @@ pub enum ServerMsg {
         hero: EntityId,
         /// 观察位标记：视图为全量无迷雾、命令一律被拒（NotInMatch）
         spectator: bool,
+        /// 静态地图归档指纹；0 = 内置场景。公开资源，不携带战场状态。
+        map_hash: u64,
     },
     /// 全量关键帧（开局、重连、周期重同步）
     Snapshot(Snapshot),
@@ -115,10 +122,10 @@ pub enum ServerMsg {
     /// 合成局无脚本泵 = 无本消息（HUD 格子保持占位，行为兼容）
     HeroPanel(HeroPanel),
     /// 商店目录（客户端商店面 v1）：某店的上架物 + 价 + 库存——
-    /// **全玩家广播、按店缓存变更才发**（谁都能买；补货/售罄驱动变更）
+    /// **仅可见玩家接收、按玩家/店缓存**；离开视野发送空目录。
     ShopCatalog(ShopCatalog),
     /// 计分板（客户端壳，162 刀）：脚本 multiboard 的显示态快照——
-    /// **全玩家广播、变更才发**（DotA 的 Tab 榜；字符串首例：u8 长前缀）
+    /// **按宿主指定玩家定向、变更才发**；空板表示本地板已关闭。
     Scoreboard(Scoreboard),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
@@ -189,6 +196,7 @@ impl ServerMsg {
                 tick_rate,
                 hero,
                 spectator,
+                map_hash,
             } => {
                 out.put(1);
                 out.put(*player);
@@ -197,6 +205,7 @@ impl ServerMsg {
                 // 尾追字段：新客户端多读一字节，老客户端不认识新 Welcome 会
                 // 因长度不匹配报 Truncated——仓库内两端同版本发布，可接受
                 out.put(u8::from(*spectator));
+                out.extend_from_slice(&map_hash.to_le_bytes());
             }
             ServerMsg::Snapshot(s) => {
                 out.put(2);
@@ -297,11 +306,13 @@ impl ServerMsg {
                     1 => true,
                     t => return Err(ProtoError::BadTag(t)),
                 };
+                let map_hash = u64::from_le_bytes(c.take(8)?.try_into().expect("已校验长度"));
                 Ok(ServerMsg::Welcome {
                     player,
                     tick_rate,
                     hero,
                     spectator,
+                    map_hash,
                 })
             }
             2 => {

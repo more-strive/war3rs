@@ -1,9 +1,9 @@
 //! `serve --map` 组装（ADR-0010 A）：真图脚本世界 → [`ScriptedPump`] →
 //! `Match`（10 玩家槽 5v5）。装载链与 `w3cli coverage` / dota e2e 同构
 //! （前奏 common.j+Blizzard.j → war3map.j → 空世界 + 真图地形/寻格 →
-//! config+main → 逐槽 `-ap`）。`heroes = true` 追加**英雄进场链**（85 刀
-//! e2e 同款：`-random` → 选圈 team 分槽 select → AI 开拔——「选人流程
-//! 贯通」，DoD 完整整局的前置）。**GameOver 可达性**：真图对局由脚本
+//! config+main → 逐槽 `-ap`）。`heroes = true` 显式启用历史辅助链：
+//! `-random` → team 分槽 select/归属补丁 → AI。该链不能代表真人选人；
+//! 必须先验证对象目录的英雄身份，普通单位不得作为英雄候补。真图对局由脚本
 //! 胜负判定与古树拆除驱动——终局链（古树受击 → winner）归长泵刀定案。
 
 use std::path::Path;
@@ -20,6 +20,9 @@ pub struct ScriptedPump {
 }
 
 impl Pump for ScriptedPump {
+    fn authorize_order(&mut self, order: w3sim::Order) -> Result<w3sim::Order, w3sim::ApplyError> {
+        self.game.authorize_player_order(order)
+    }
     fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
         self.game.step().expect("脚本泵执行");
         self.game.take_step_events()
@@ -44,14 +47,24 @@ impl Pump for ScriptedPump {
             .collect()
     }
 
-    /// 计分板（客户端壳，162 刀）：桥的 multiboard 显示态直通
-    fn scoreboard(&mut self) -> Option<w3proto::Scoreboard> {
-        self.game.scoreboard().map(|b| w3proto::Scoreboard {
-            title: b.title,
-            rows: b.rows,
-            cols: b.cols,
-            cells: b.cells,
-        })
+    /// 单规范 VM 只能证明自己的本地板；其他玩家的 UI 路由尚未实现。
+    fn scoreboards(&mut self) -> Vec<(w3proto::PlayerId, w3proto::Scoreboard)> {
+        let recipient = self.game.vm().local_player_slot();
+        self.game
+            .scoreboard()
+            .map(|b| {
+                (
+                    recipient,
+                    w3proto::Scoreboard {
+                        title: b.title,
+                        rows: b.rows,
+                        cols: b.cols,
+                        cells: b.cells,
+                    },
+                )
+            })
+            .into_iter()
+            .collect()
     }
 
     /// 商店目录（客户端商店面 v1）：桥的 VM 库存 × 价目提取直通
@@ -93,16 +106,14 @@ fn map_script(arc: &Archive) -> Result<(String, Vec<u8>), String> {
 /// 选择圈泵程 → 选圈扫描 → 逐槽 select（EVENT_PLAYER_UNIT_SELECTED +
 /// 英雄册登记）→ 进场泵。返回逐槽 (槽, VM 句柄)。
 ///
-/// 选圈 = `-ap` 后 CreateUnitAtLoc×10 的英雄本体候补（世界读面识别）；
-/// 候补过滤（85 刀探针定案）：`speed>0`（排泉水/建筑——曾误选中
-/// hp=50000 的泉水守卫）且 `hp<=10000`（排雕像/超级单位）。分槽：
-/// 每队前 5 逐一枚举→天辉 0..=4、夜魇 5..=9（owner 多为 None 不可作
-/// 槽——全打给槽 0 令册只留最后一个；**每队前 5 = 英雄本体**是 88 刀
-/// 探针定案：id 序 = 创建序，GameStart 后兵线混入候选）。
+/// 旧的 speed/HP/前五过滤会把 e00R/e011/ugho 当英雄，不能沿用。
+/// 辅助分槽仍非脚本选人：只接纳存活且有目录英雄标记的候补，缺员报错，
+/// 不以小兵补位。真人选人必须验证脚本自身归属迁移，不能依赖此编排。
 fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm::Handle)>, String> {
-    // 模式段泵（-ap 落定）后进入选人段：-random 自动选（DotA 命令族），
-    // 150s GameStart 前泵程让选择/建英雄完成
-    for _ in 0..2 {
+    // 6.83d 的 RI2 在初始化后 14s 才打开 B0；G52 在此之前拒绝 -random。
+    // 旧链在两拍后发命令，实际从未选出英雄。等待 15s 后再模拟玩家输入，
+    // 不直接改脚本全局标志。
+    for _ in 0..300 {
         g.step().map_err(|e| format!("模式段泵：{e}"))?;
     }
     for slot in 0..=11u8 {
@@ -127,7 +138,7 @@ fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm:
             if e.team > 1 {
                 continue;
             }
-            if d.base.speed <= 0.0 || e.hp > 10000 {
+            if !e.is_alive() || !d.base.class.is_some_and(|c| c.is_hero) {
                 continue;
             }
             if let Some(h) = vm.handle_of_world(e.id) {
@@ -138,8 +149,13 @@ fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm:
                 }
             }
         }
-        // 每队取前 5（88 刀探针定案：id 序 = 创建序，GameStart 后兵线会
-        // 混入候选——多余候选曾把槽 4/9 的册位覆写成小兵）
+        if t0.len() < 5 || t1.len() < 5 {
+            return Err(format!(
+                "辅助选人失败：每队需要 5 个目录确认的存活英雄，实际 {}+{}；禁止将普通单位认领为英雄",
+                t0.len(), t1.len()
+            ));
+        }
+        // 仅用于显式辅助场景，固定创建序保持确定性。
         t0.into_iter()
             .take(5)
             .enumerate()
@@ -159,10 +175,8 @@ fn enter_heroes(g: &mut w3bridge::ScriptedGame<'_>) -> Result<Vec<(u8, w3jassvm:
         g.select_unit(*slot, *h)
             .map_err(|e| format!("槽 {slot} select 失败：{e:?}"))?;
     }
-    // 玩家认领（91 刀）：select 只落事件与英雄册——归属从未到玩家手上
-    // （脚本 ZO1 的 SetUnitOwner 链被更深选人门挡住），所有权闸对脚本
-    // 世界全关。宿主演玩家角色把归属补上（与 -ap/-random 注入同性质），
-    // serve 侧 bot 自此可命己方英雄
+    // 历史辅助分槽的归属覆盖，只在显式诊断模式内执行。
+    // 它不能证明脚本选人归属正确；真人链须以统一槽位映射替代该补丁。
     for (slot, h) in circle.iter() {
         if let Some(id) = g.vm().world_id_of(*h) {
             g.assign_hero(*slot, id);
@@ -327,7 +341,9 @@ pub fn scripted_match_opts(
         terrain: Some(terrain_copy),
     };
     Ok(Some((
-        Match::new_scripted(handle, Box::new(ScriptedPump { game: g })),
+        Match::new_scripted(handle, Box::new(ScriptedPump { game: g })).with_map_hash(
+            w3proto::map_fingerprint(&std::fs::read(map).map_err(|e| format!("地图指纹：{e}"))?),
+        ),
         info,
     )))
 }

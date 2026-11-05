@@ -41,6 +41,23 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     match Cli::parse().command {
+        Command::TickBench {
+            map,
+            game,
+            warmup,
+            ticks,
+            out,
+        } => {
+            let default_game = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../testdata/WarcraftIIIFrozenThrone");
+            w3cli::benchmark::run(
+                map.as_deref(),
+                game.as_deref().unwrap_or(&default_game),
+                warmup,
+                ticks,
+                &out,
+            )
+        }
         Command::Mpq { cmd } => match cmd {
             MpqCmd::Info { archive } => mpq::info(&archive),
             MpqCmd::List { archive, blocks } => mpq::list(&archive, blocks),
@@ -177,6 +194,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ),
         #[cfg(feature = "window")]
         Command::Watch {
+            map,
             addr,
             name,
             width,
@@ -188,16 +206,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             spectate,
             art,
         } => render::watch_run(
-            &addr,
-            &name,
-            [width as f32, height as f32],
-            scale,
-            shot.map(|p| w3render::app::ShotPlan {
-                at: shot_after,
-                path: p,
-            }),
-            demo,
-            spectate,
+            map.as_deref(),
+            w3game::window::WatchArgs {
+                map: None,
+                addr,
+                name,
+                viewport: [width as f32, height as f32],
+                scale,
+                shot: shot.map(|path| w3render::app::ShotPlan {
+                    at: shot_after,
+                    path,
+                }),
+                demo,
+                spectate,
+            },
             art.as_deref(),
         ),
         Command::Serve {
@@ -206,6 +228,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             spectate_delay,
             map,
             game,
+            assisted,
             tick_ms,
             burst,
         } => {
@@ -216,11 +239,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                         .join("../../testdata/WarcraftIIIFrozenThrone")
                 });
-                // heroes 缺省 true（89 刀「--heroes 缺省化」收口）：进场链 +
-                // AI 开拔是整局的发动机——没有它没人拆古树、永不终局
-                // （观察式 serve 也应看到英雄推进，无需旗）
+                // 辅助链只在诊断时显式启用，默认不迁移归属、不覆盖玩家命令。
                 Box::new(
-                    move || match w3cli::serve::scripted_match_opts(&m, &game_dir, true) {
+                    move || match w3cli::serve::scripted_match_opts(&m, &game_dir, assisted) {
                         Ok(Some((m, _info))) => m,
                         Ok(None) => panic!("地图不存在：{}", m.display()),
                         Err(e) => panic!("脚本对局组装失败：{e}"),
@@ -294,7 +315,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             chat,
             ticks,
             top,
-        } => coverage::run(&archive, &game, &chat, ticks, top),
+            out,
+        } => coverage::run(&archive, &game, &chat, ticks, top, out.as_deref()),
         Command::Mdx { cmd } => match cmd {
             MdxCmd::Info {
                 file,

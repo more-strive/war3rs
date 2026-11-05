@@ -426,6 +426,7 @@ pub enum ApplyError {
     /// 刻意**不分类**：分类即泄漏（目标隐身与目标超距对客户端是同一种
     /// 「放不出来」，与 `UnseenTarget` 的同码纪律一致）
     CastRejected,
+    BuyRejected,
 }
 
 /// 对局事件（与 w3proto::GameEvent 同形；模拟层不量化）
@@ -476,6 +477,8 @@ pub struct Entity {
     pub x: f32,
     pub y: f32,
     pub hp: u32,
+    /// 精确生命 = hp + life_offset；hp 为向上取整的网络投影，余量在 (-1, 0]。
+    pub life_offset: f32,
     /// 显式移动目标
     pub goal: Option<(f32, f32)>,
     /// 剩余路径拐点（世界坐标，首元素 = 下一拐点）。
@@ -680,6 +683,16 @@ pub struct Cast {
 }
 
 impl Entity {
+    pub fn life(&self) -> f32 {
+        (self.hp as f32 + self.life_offset).max(0.0)
+    }
+
+    pub(crate) fn set_life(&mut self, life: f32) {
+        let life = life.clamp(0.0, self.definition().max_hp as f32);
+        self.hp = life.ceil() as u32;
+        self.life_offset = life - self.hp as f32;
+    }
+
     pub fn definition(&self) -> Def {
         self.unit_definition
             .map_or_else(|| def(self.kind), |d| d.base)

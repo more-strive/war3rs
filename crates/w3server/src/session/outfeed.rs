@@ -11,6 +11,15 @@ use crate::{KEYFRAME_INTERVAL, MAX_QUEUED_FRAMES, UNKNOWN_ENTITY};
 use super::Match;
 
 impl Match {
+    /// 地图归档静态指纹，必须在对外服务前设置；初连和重连使用同一值。
+    pub fn with_map_hash(mut self, map_hash: u64) -> Self {
+        self.map_hash = map_hash;
+        let players: Vec<_> = self.slots.iter().map(|s| s.player).collect();
+        for player in players {
+            self.reset_outbox(player);
+        }
+        self
+    }
     /// 该玩家因队列上限被丢弃的帧数（0 = 从未落后）
     pub fn dropped_snapshots(&self, player: PlayerId) -> u64 {
         self.dropped.get(&player).copied().unwrap_or(0)
@@ -30,6 +39,7 @@ impl Match {
                 tick_rate: w3proto::TICK_RATE_HZ,
                 hero,
                 spectator: false,
+                map_hash: self.map_hash,
             });
         }
         if self.observers.contains(&player) {
@@ -38,6 +48,7 @@ impl Match {
                 tick_rate: w3proto::TICK_RATE_HZ,
                 hero: UNKNOWN_ENTITY, // 观察位不指挥任何实体
                 spectator: true,
+                map_hash: self.map_hash,
             });
         }
         None
@@ -55,6 +66,9 @@ impl Match {
         self.dropped.remove(&player);
         // 基线作废：新连接的第一帧必须是关键帧
         self.sent.remove(&player);
+        self.shop_sent.retain(|(p, _), _| *p != player);
+        self.panel_sent.remove(&player);
+        self.scoreboard_sent.remove(&player);
         self.needs_keyframe.insert(player, true);
         // 新连接的命令流从 seq 1 重新开始：不清零会把重连者的首批命令全判为过期
         self.last_seq.remove(&player);

@@ -199,6 +199,7 @@ fn reconnecting_observer_never_sees_future() {
             hand.first(),
             Some(ServerMsg::Welcome {
                 spectator: true,
+                map_hash: 0,
                 ..
             })
         ),

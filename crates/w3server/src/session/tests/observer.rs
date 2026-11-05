@@ -29,6 +29,7 @@ fn observer_welcome_and_full_no_fog_view() {
                 player: 6,
                 hero: UNKNOWN_ENTITY,
                 spectator: true,
+                map_hash: 0,
                 ..
             }
         )),

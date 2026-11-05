@@ -9,6 +9,7 @@ use crate::{MAX_ORDERS_PER_TICK, UNKNOWN_ENTITY};
 use w3proto::Snapshot;
 use w3sim::Order as SO;
 
+mod authority;
 mod delay;
 mod fog;
 mod observer;
@@ -641,20 +642,18 @@ fn shop_catalog_broadcast_on_change() {
             };
             match self.calls {
                 1 | 2 => vec![ShopCatalog {
-                    shop: 9,
+                    shop: 3,
                     entries: vec![entry(2)],
                 }],
                 3 => vec![ShopCatalog {
-                    shop: 9,
+                    shop: 3,
                     entries: vec![entry(1)],
                 }],
                 _ => vec![],
             }
         }
     }
-    let world = Arc::new(std::sync::Mutex::new(World::empty(
-        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
-    )));
+    let world = Arc::new(std::sync::Mutex::new(World::new_single_lane_3v3()));
     let mut m = Match::new_scripted(world, Box::new(ShopPump { calls: 0 }));
     m.join_observer(12);
     for p in 0..10u8 {
@@ -670,7 +669,7 @@ fn shop_catalog_broadcast_on_change() {
     m.tick();
     let got = catalog(&m.drain(0)).expect("首拍广播目录");
     assert_eq!(got.entries[0].stock, 2);
-    assert!(catalog(&m.drain(5)).is_some(), "全玩家广播（含东队）");
+    assert!(catalog(&m.drain(5)).is_none(), "雾外店铺不能收到库存");
     assert!(catalog(&m.drain(12)).is_none(), "观察位不发");
     m.tick();
     assert!(catalog(&m.drain(0)).is_none(), "同值抑制");
@@ -681,7 +680,7 @@ fn shop_catalog_broadcast_on_change() {
     );
 }
 
-/// 计分板广播（162 刀）：变更才发、全玩家、观察位不发
+/// 计分板：变更才发、显式收件玩家、观察位不发。
 #[test]
 fn scoreboard_broadcast_on_change() {
     use w3proto::Scoreboard;
@@ -692,9 +691,9 @@ fn scoreboard_broadcast_on_change() {
         fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
             Vec::new()
         }
-        fn scoreboard(&mut self) -> Option<Scoreboard> {
+        fn scoreboards(&mut self) -> Vec<(w3proto::PlayerId, Scoreboard)> {
             self.calls += 1;
-            match self.calls {
+            let board = match self.calls {
                 1 | 2 => Some(Scoreboard {
                     title: "SCORE".into(),
                     rows: 1,
@@ -708,7 +707,8 @@ fn scoreboard_broadcast_on_change() {
                     cells: vec![(0, 0, "2".into())],
                 }),
                 _ => None,
-            }
+            };
+            board.map(|b| (0, b)).into_iter().collect()
         }
     }
     let world = Arc::new(std::sync::Mutex::new(World::empty(
@@ -728,7 +728,7 @@ fn scoreboard_broadcast_on_change() {
     };
     m.tick();
     assert_eq!(board(&m.drain(0)).expect("首拍下榜").cells[0].2, "1");
-    assert!(board(&m.drain(7)).is_some(), "全玩家广播");
+    assert!(board(&m.drain(7)).is_none(), "他人本地板不得广播");
     assert!(board(&m.drain(12)).is_none(), "观察位不发");
     m.tick();
     assert!(board(&m.drain(0)).is_none(), "同值抑制");

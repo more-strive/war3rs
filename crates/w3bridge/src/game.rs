@@ -129,6 +129,7 @@ impl<'a> ScriptedGame<'a> {
             combat_events: 0,
             attr_bonuses: w3jassvm::AttributeBonusesWire::default(),
             step_events: Vec::new(),
+            script_events: Vec::new(),
         }));
         Self {
             vm,
@@ -180,6 +181,7 @@ impl<'a> ScriptedGame<'a> {
     /// 在同 tick 内翻死 VM 单位并点火死亡触发器）。脚本回调内的执行错误
     /// 原样上抛（同 advance_clock 契约）
     pub fn step(&mut self) -> Result<(), w3jassvm::ExecError> {
+        self.vm.sync_world_positions()?;
         self.vm.advance_clock(TICK_SECONDS)?;
         // 商店库存补货拍（3.4）：与触发器无交互的引擎内部态，紧跟时钟
         // 推进（istr 秒 × 20 tick/件，见 cosmetic::tick_stock）
@@ -188,6 +190,12 @@ impl<'a> ScriptedGame<'a> {
             .vm
             .with_sim_backend(|b| b.advance_with_deaths())
             .unwrap_or_default();
+        let hits = self
+            .vm
+            .with_sim_backend(|b| b.world_damage_events())
+            .unwrap_or_default();
+        self.vm.sync_world_positions()?;
+        self.vm.sync_world_damage(hits)?;
         if !deaths.is_empty() {
             self.deaths_synced += deaths.len() as u64;
             self.vm.sync_world_deaths(deaths)?;
@@ -246,6 +254,7 @@ impl<'a> ScriptedGame<'a> {
         }
         // 第五拍（终局链 v1）：英雄 AI 决策（每 20 tick 内建；关闭空转）
         self.vm.with_sim_backend(|b| b.hero_ai_step());
+        self.vm.with_sim_backend(|b| b.finish_step_events());
         Ok(())
     }
 

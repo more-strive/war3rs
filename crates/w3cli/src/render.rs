@@ -63,6 +63,7 @@ pub(crate) fn run(
         tick_rate: w3proto::TICK_RATE_HZ,
         hero,
         spectator: false,
+        map_hash: 0,
     });
 
     std::fs::create_dir_all(out)?;
@@ -124,29 +125,20 @@ pub(crate) fn run(
 /// w3render::app 里维护，这里不碰——CLI 只负责把 `--art` 目录变成贴图表。
 #[cfg(feature = "window")]
 pub(crate) fn watch_run(
-    addr: &str,
-    name: &str,
-    viewport: [f32; 2],
-    scale: Option<f32>,
-    shot: Option<w3render::app::ShotPlan>,
-    demo: bool,
-    spectate: bool,
+    map_path: Option<&Path>,
+    mut args: w3game::window::WatchArgs,
     art_dir: Option<&Path>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let art = match art_dir {
         Some(dir) => load_unit_art(dir)?,
         None => Vec::new(),
     };
-    w3game::window::run_watch(
-        w3game::window::WatchArgs {
-            addr: addr.to_string(),
-            name: name.to_string(),
-            viewport,
-            scale,
-            shot,
-            demo,
-            spectate,
-        },
-        art,
-    )
+    args.map = map_path
+        .map(|path| -> Result<_, Box<dyn std::error::Error>> {
+            let archive = w3mpq::Archive::open(path)?;
+            let (map, _) = w3map::Map::load(&archive)?;
+            Ok((w3proto::map_fingerprint(&std::fs::read(path)?), map.terrain))
+        })
+        .transpose()?;
+    w3game::window::run_watch(args, art)
 }

@@ -24,9 +24,9 @@ impl World {
         let new_def = e.unit_definition.expect("刚换入");
         if e.is_alive() {
             if new_def.base.max_hp > old.base.max_hp {
-                e.hp = e.hp.saturating_add(new_def.base.max_hp - old.base.max_hp);
+                e.set_life(e.life() + (new_def.base.max_hp - old.base.max_hp) as f32);
             } else {
-                e.hp = e.hp.min(new_def.base.max_hp);
+                e.set_life(e.life());
             }
             if new_def.max_mana > old.max_mana {
                 e.mana = (e.mana + (new_def.max_mana - old.max_mana)).min(new_def.max_mana);
@@ -36,6 +36,7 @@ impl World {
         } else {
             // 死亡：上限如实换装（复活全额重套会覆盖），当前值不涨
             e.hp = 0;
+            e.life_offset = 0.0;
             e.mana = e.mana.min(new_def.max_mana);
         }
         true

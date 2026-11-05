@@ -6,6 +6,7 @@
 //! items 物品库存 / dust 尘链全链（ADR-0011 验收件）/ time 昼夜时钟。
 
 mod assembly;
+mod authority;
 mod catalog;
 mod dust;
 mod effects;

@@ -37,11 +37,11 @@ pub(crate) fn resolve(entities: &mut [Entity], night_only: &BTreeSet<EntityId>, 
         if d.mana_regen > 0.0 && e.mana < d.max_mana {
             e.mana = (e.mana + d.mana_regen).min(d.max_mana);
         }
-        if d.hp_regen > 0.0 && e.hp < d.base.max_hp && !hp_gated {
+        if d.hp_regen > 0.0 && e.life() < d.base.max_hp as f32 && !hp_gated {
             e.regen_acc += d.hp_regen;
             let whole = e.regen_acc as u32; // 正数 floor：攒整才落 hp
             if whole > 0 {
-                e.hp = e.hp.saturating_add(whole).min(d.base.max_hp);
+                e.set_life(e.life() + whole as f32);
                 e.regen_acc -= whole as f32;
             }
         }

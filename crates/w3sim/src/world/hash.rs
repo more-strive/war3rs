@@ -108,6 +108,12 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in e.hp.to_le_bytes() {
             feed(b, &mut h);
         }
+        for b in e.life_offset.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.owner.unwrap_or(u8::MAX).to_le_bytes() {
+            feed(b, &mut h);
+        }
         // HP 回复小数累加器（96 刀 regen 拍）：决定未来血量的演化状态——
         // 两个"此刻同血"的世界一个将先回满一个不回，不能哈希一致
         for b in e.regen_acc.to_bits().to_le_bytes() {

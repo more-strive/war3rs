@@ -23,6 +23,7 @@
 mod client;
 mod entity;
 mod frame;
+mod map;
 mod order;
 mod server;
 mod view;
@@ -33,6 +34,7 @@ pub use entity::{
     facing_bucket, ActionCode, EntityKind, EntityState, GameEvent, FACING_BUCKETS, FACING_KEEP,
 };
 pub use frame::{apply_snapshot, Delta, Snapshot};
+pub use map::{map_fingerprint, validate_map};
 pub use order::Order;
 pub use server::{HeroPanel, RejectCode, Scoreboard, ServerMsg, ShopCatalog, ShopEntry};
 pub use view::ClientView;

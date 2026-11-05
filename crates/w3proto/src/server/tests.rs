@@ -216,14 +216,16 @@ fn spectator_welcome_and_join_spectate_roundtrip() {
         tick_rate: 20,
         hero: 0, // 观察位哨兵：不指挥任何实体
         spectator: true,
+        map_hash: 0,
     };
-    assert_eq!(w.encode().len(), 11);
+    assert_eq!(w.encode().len(), 19);
     assert_eq!(ServerMsg::decode(&w.encode()).unwrap(), w);
     let w = ServerMsg::Welcome {
         player: 0,
         tick_rate: 20,
         hero: 3,
         spectator: false,
+        map_hash: 0,
     };
     assert_eq!(ServerMsg::decode(&w.encode()).unwrap(), w);
 
@@ -238,6 +240,7 @@ fn spectator_welcome_and_join_spectate_roundtrip() {
         Err(ProtoError::BadTag(2))
     ));
     buf[10] = 1;
+    buf.extend_from_slice(&0u64.to_le_bytes());
     let ServerMsg::Welcome {
         hero, spectator, ..
     } = ServerMsg::decode(&buf).unwrap()

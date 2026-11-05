@@ -57,7 +57,8 @@ impl Reject {
     pub fn code(&self) -> w3proto::RejectCode {
         use w3proto::RejectCode as C;
         match self {
-            Reject::NotYourUnit(_) => C::NotYourUnit,
+            // 未授权主体与不存在主体必须同码，不能通过错误响应枚举隐藏 id。
+            Reject::NotYourUnit(_) => C::NoSuchUnit,
             Reject::NoSuchUnit(_) => C::NoSuchUnit,
             Reject::NoSuchPlayer(_) => C::NotInMatch,
             Reject::StaleSeq { .. } => C::StaleSeq,
@@ -77,6 +78,7 @@ pub fn apply_error_code(e: ApplyError) -> w3proto::RejectCode {
         ApplyError::UnitDead => C::UnitDead,
         ApplyError::OutOfBounds => C::OutOfBounds,
         ApplyError::CastRejected => C::CastRejected,
+        ApplyError::BuyRejected => C::BuyRejected,
     }
 }
 

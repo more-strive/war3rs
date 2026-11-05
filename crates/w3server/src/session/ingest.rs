@@ -80,6 +80,7 @@ impl Match {
                     let aimed = match o {
                         SimOrder::Attack { target, .. } => Some(target),
                         SimOrder::Cast { target, .. } => target,
+                        SimOrder::BuyItem { shop, .. } => Some(shop),
                         _ => None,
                     };
                     if let Some(target) = aimed {
@@ -107,5 +108,42 @@ impl Match {
             .range((player, 0)..=(player, u64::MAX))
             .map(|(_, v)| v.len())
             .sum()
+    }
+
+    /// 入队后单位可能改主、目标可能进入迷雾；执行边界再次校验。
+    pub(super) fn authorize_pending(
+        &self,
+        player: PlayerId,
+        order: SimOrder,
+    ) -> Result<SimOrder, w3sim::ApplyError> {
+        let unit = match order {
+            SimOrder::Move { unit, .. }
+            | SimOrder::AttackMove { unit, .. }
+            | SimOrder::Attack { unit, .. }
+            | SimOrder::Cast { unit, .. }
+            | SimOrder::Stop { unit }
+            | SimOrder::BuyItem { unit, .. } => unit,
+        };
+        let world = self.world();
+        let actor = world
+            .entity(unit)
+            .filter(|e| e.owner == Some(player))
+            .ok_or(w3sim::ApplyError::NoSuchUnit)?;
+        let target = match order {
+            SimOrder::Attack { target, .. } => Some(target),
+            SimOrder::Cast { target, .. } => target,
+            SimOrder::BuyItem { shop, .. } => Some(shop),
+            _ => None,
+        };
+        if let Some(target) = target {
+            if !visible_ids(&world, actor.team).contains(&target) {
+                return Err(match order {
+                    SimOrder::Cast { .. } => w3sim::ApplyError::CastRejected,
+                    SimOrder::BuyItem { .. } => w3sim::ApplyError::BuyRejected,
+                    _ => w3sim::ApplyError::NoSuchUnit,
+                });
+            }
+        }
+        Ok(order)
     }
 }

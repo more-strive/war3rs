@@ -56,6 +56,19 @@ impl<'a> crate::Interp<'a> {
             .unwrap_or(0)
     }
 
+    /// 玩家入口读取已学且未被 SetPlayerAbilityAvailable 禁用的真实等级。
+    pub fn player_ability_level(&self, unit: Handle, ability: i32) -> Option<u8> {
+        let u = self.units.get(unit).filter(|u| u.alive)?;
+        if !self.players.ability_available(u.owner, ability)
+            || !self.sim.ability_orders.contains_key(&ability)
+        {
+            return None;
+        }
+        u8::try_from(self.ability_level(unit, ability))
+            .ok()
+            .filter(|level| *level > 0)
+    }
+
     /// 世界侧法力同步（持续状态同步首笔）：按世界 id 找句柄写 states
     /// 记账面——GetUnitState(MANA) 自此与世界一致。无映射/无单位空转
     pub fn set_world_mana(&mut self, world: u32, mana: f32) {
@@ -147,9 +160,8 @@ impl<'a> crate::Interp<'a> {
     }
     /// 引擎购买（3.4 购买链刀，桥泵入口——客户端 BuyItem 命令的 VM 落点）：
     /// 金查扣（买家主的 GOLD 槽[码 1，common.j 实证]；价 = VM 名册 igol，
-    /// 名册缺席 = 免费——无数据不拦）→ 商店库存记账扣减（cosmetic
-    /// stock_items 有条目才管：cur ≤ 0 拒、否则 -1；**缺席 = 不限**——
-    /// DotA 零 AddItemToStock 实证，引擎内建库存走 ItemData 三键[记余量]）→
+    /// 名册缺席拒绝）→ 商店卖品条目校验（缺席或 cur ≤ 0 拒）→
+    /// 世界侧存活/距离/阵营访问校验 →
     /// UnitAddItemById 同径入包（满包拒、建即拆不留尸）→ SELL_ITEM(271)
     /// 事件点火（GetBuyingUnit/GetSellingUnit/GetSoldItem 三上下文）。
     /// 返回 false = 拒（金不足/无库存/满包/单位不在表）
@@ -165,10 +177,14 @@ impl<'a> crate::Interp<'a> {
         if self.players.slot_of(owner).is_none() {
             return Ok(false);
         }
+        if !self.can_buy_item(buyer, shop, item_code) {
+            return Ok(false);
+        }
         let cost = self
             .item
             .info_of(item_code)
-            .map_or(0, |i| i.gold_cost)
+            .expect("已验证物品")
+            .gold_cost
             .max(0);
         if self.players.gold_of(owner) < Some(cost) {
             return Ok(false);

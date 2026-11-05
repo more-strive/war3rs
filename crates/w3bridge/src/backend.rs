@@ -17,6 +17,7 @@ use crate::{PROJECTILE_SPEED_PER_TICK, TICK_SECONDS};
 
 pub(crate) mod crit;
 pub(crate) mod feeds;
+mod state;
 pub(crate) mod xp;
 
 #[cfg(test)]
@@ -92,6 +93,7 @@ pub(crate) struct WorldBackend {
     /// 上一拍世界事件（ADR-0010 A）：脚本泵→Match 投影的供给面——
     /// advance/advance_with_deaths 每拍覆盖，take_step_events 取走
     pub(crate) step_events: Vec<w3sim::SimEvent>,
+    pub(crate) script_events: Vec<w3sim::SimEvent>,
 }
 
 /// 攻击时序画像组装（spawn 与成长换装共用）：攻击点/后摇 µs ÷ 攻速
@@ -119,6 +121,37 @@ fn attack_profile_for(data: &UnitData, bonuses: &w3jassvm::AttributeBonusesWire)
 }
 
 impl SimBackend for WorldBackend {
+    fn unit_position(&mut self, unit: u32) -> Option<(f32, f32)> {
+        self.authoritative_unit_position(unit)
+    }
+    fn set_unit_position(&mut self, unit: u32, x: f32, y: f32) -> Option<(f32, f32)> {
+        self.authoritative_set_unit_position(unit, x, y)
+    }
+    fn unit_positions(&mut self) -> Vec<(u32, f32, f32)> {
+        self.authoritative_unit_positions()
+    }
+    fn can_interact_shop(&mut self, buyer: u32, shop: u32) -> bool {
+        self.authoritative_can_interact_shop(buyer, shop)
+    }
+    fn unit_state(&mut self, unit: u32, code: u32) -> Option<f32> {
+        self.authoritative_unit_state(unit, code)
+    }
+
+    fn set_unit_state(&mut self, unit: u32, code: u32, value: f32) -> Option<f32> {
+        self.authoritative_set_unit_state(unit, code, value)
+    }
+
+    fn damage_unit(&mut self, source: u32, target: u32, amount: f32) -> Option<f32> {
+        self.authoritative_damage_unit(source, target, amount)
+    }
+
+    fn world_damage_events(&mut self) -> Vec<(u32, u32, u32)> {
+        self.authoritative_world_damage_events()
+    }
+
+    fn finish_step_events(&mut self) {
+        self.authoritative_finish_step_events()
+    }
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
         let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
             Some(data) => {
@@ -253,6 +286,10 @@ impl SimBackend for WorldBackend {
         self.spawns.remove(&unit);
         self.info.remove(&unit);
         self.world_mut().despawn(unit)
+    }
+
+    fn kill_unit(&mut self, unit: u32) {
+        self.authoritative_kill_unit(unit)
     }
 
     fn terrain_type_at(&mut self, x: f32, y: f32) -> i32 {
