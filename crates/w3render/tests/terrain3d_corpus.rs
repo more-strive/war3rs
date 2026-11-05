@@ -255,6 +255,7 @@ fn dota_shadow_layer_covers_the_forest() {
         particles: Vec::new(),
         ribbons: Vec::new(),
         events: Vec::new(),
+        texture_anims: Vec::new(),
         trailing: 0,
     };
     let mut rgba = Vec::with_capacity(64 * 64 * 4);

@@ -21,9 +21,13 @@ mod fx;
 pub(crate) mod place;
 mod pose;
 mod tri;
+pub(crate) mod uv;
 
 #[cfg(test)]
 mod mip_tests;
+
+#[cfg(test)]
+mod uv_tests;
 
 #[cfg(test)]
 mod tests;
@@ -250,6 +254,8 @@ pub struct Stats {
     pub geosets_hidden: usize,
     /// 转向镜头的 billboard 节点数（0 = 这个模型没有面片，或没开）
     pub billboarded_nodes: usize,
+    /// 真正吃了贴图动画（TXAN）的层数（R5.6）
+    pub layers_uv_animated: usize,
     /// 画上去的粒子面片数（R5）
     pub fx_particles: usize,
     /// 画上去的飘带段数（R5）
@@ -412,7 +418,13 @@ pub fn render_static(
                     || mat.flags & flags::TWO_SIDED != 0;
 
                 let normals = skinned[gi].as_ref().map_or(&g.normals, |s| &s.normals);
-                let screen = screen_vertices(g, vertices, normals, scale, ox, oy, opts.shade);
+                let mut screen = screen_vertices(g, vertices, normals, scale, ox, oy, opts.shade);
+                // R5.6：贴图动画（TXAN）——只改 UV，几何与光照不动
+                let xform = uv::layer_uv(mdx, layer.texture_animation_id, frame);
+                if !xform.is_identity() {
+                    xform.apply_to(&mut screen);
+                    stats.layers_uv_animated += 1;
+                }
                 for tri_idx in g.faces.as_chunks::<3>().0 {
                     let a = tri_idx[0] as usize;
                     let b = tri_idx[1] as usize;

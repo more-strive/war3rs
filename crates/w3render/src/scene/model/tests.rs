@@ -42,6 +42,7 @@ fn mdx_of(sequences: Vec<Sequence>) -> Mdx {
         particles: Vec::new(),
         ribbons: Vec::new(),
         events: Vec::new(),
+        texture_anims: Vec::new(),
         trailing: 0,
     }
 }

@@ -152,6 +152,8 @@ pub struct Stats {
     pub prop_triangles: usize,
     /// 装饰物画出的粒子面片数（R5.2）。火盆、旗子、瀑布这类模型靠它才有"动"
     pub prop_particles: usize,
+    /// 吃了贴图动画（TXAN）的材质层数（R5.6）：水流/岩浆/法阵靠它动
+    pub prop_uv_layers: usize,
     /// 因为出画/整块透明/零网格零粒子被跳过的装饰物数
     pub props_skipped: usize,
 }
@@ -398,6 +400,7 @@ pub fn render_scene(
         }
         stats.prop_triangles += s.triangles_drawn;
         stats.prop_particles += s.fx_particles;
+        stats.prop_uv_layers += s.layers_uv_animated;
     }
 
     let raster = Raster {

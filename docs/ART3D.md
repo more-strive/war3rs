@@ -143,6 +143,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R5.3** | 岸浪：`Water.slk` 的 `shoreDir` 三模型按水陆边界自动摆放（直线/内角/外角），序列折时，顺带校准 `PARTICLE_BASE_SIZE` 16→1 | `w3render/src/shore.rs`(新)、`w3render/src/shore/tests.rs`(新)、`w3render/src/{lib.rs,terrain3d.rs,model/fx.rs}`、`w3render/tests/terrain3d_corpus.rs`、`w3cli/src/terrain3d.rs` | ✅ **已落（2026-11-05）**：DotA **747 段**（直线 503 / 内角 130 / 外角 114），三模型全在、`uncovered == 0`、全部贴水；7 条合成地形单测 + 真语料锁（零网格、粒子画得出、开浪画面变、同刻逐像素相同、序列折时落在 3633..5933）。**顺带纠真错**：`PARTICLE_BASE_SIZE` 16 → 1（268 模型量纲检验，中位比 0.10） |
 | **R5.4** | 水色：`Water.slk` 的 `Smin/Smax/Dmin/Dmax` **四色 × RGBA**（此前只读 `_A`）+ 绝对水深阈值 10/64/72 + `.w3i` 水色染色（`flags` bit16，**BGRA**）| `w3render/src/water_art.rs`、`w3render/src/terrain3d.rs`、`w3render/src/terrain3d/geom.rs`、`w3formats/src/w3i.rs`、`w3cli/src/terrain3d.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：四色按绝对水深两段插值，RGB 作贴图乘子、A 作不透明度（与 HiveWE `water.vert/frag` 逐字对齐）；深度从"全图归一化"改成**世界单位**。染色判据 `flags & 0x10000`，字节序 **BGRA**——40 张官方战役图佐证（3 张开染色，RGBA 读法是橙/红、BGRA 是蓝）+ 该 tileset 的 `mmBlue=192` 小地图水色印证。`terrain3d_corpus` 新增真语料锁（四色十六列、开关、乘而非替换、染色后 B−R 上涨） |
 | **R5.5** | 贴图 mip 链 + 按屏幕足迹选级（三线性）：`ModelTexture` 自建 2×2 盒式链，光栅器用 uv 对屏幕的导数取 `log2(纹素/像素)`。**顺带证伪悬崖刀**（见结论 5） | `w3render/src/model.rs`、`w3render/src/model/tri.rs`、`w3render/src/model/mip_tests.rs`(新)、`w3render/src/terrain3d.rs`、`w3cli/src/{cli,main,terrain3d}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 全图出图的相邻像素差 **40.83 → 11.13（降 73%）**；放大取景（贴图被放大）开/关**逐像素相同**；同参数两次出图逐像素相同；`--no-mip` 可对照。域内 167 条测试全绿（lib 148 / fx 4 / model 5 / terrain3d 10） |
+| **R5.6** | 贴图动画 TXAN（UV 平移/旋转/缩放）：w3assets 新 `texture_anim`（条目自描述、无总数；KTAR 是四元数），渲染侧在 `screen_vertices` 之后按层做 UV 仿射（枢轴=贴图中心），`triangle_lod` 自动吃到缩放 | `w3assets/src/mdx/{texture_anim.rs(新),.rs}`、`w3render/src/model/{uv.rs(新),uv_tests.rs(新),.rs,place.rs}`、`w3render/src/terrain3d.rs`、`w3cli/src/{props,terrain3d}.rs`、`w3render/tests/txan_corpus.rs`(新) | ✅ **已落（2026-11-05）**：全量 3 320 个模型里 **68 个带 TXAN / 144 条动画 / 155 次层引用**，逐条目恰好消费完；DotA 图内 **21 层**在动（唯一模型 `Waterfall.mdx`）；瀑布两个时刻逐像素不同、同帧两次逐位相同。域内 177 条测试全绿（w3assets 37 含新 5 / w3render 156 含新 8 / fx 4 / model 5 / terrain3d 10 / txan 2） |
 | **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
 
 **R0–R2 完全不依赖主线**，今天就能开工；R3 起需要 §5 的契约落定。
@@ -337,6 +338,31 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 （`war3.mpq`），我们的 `w3i` 解析器一张都读不了——尾部差 4 字节
 （`数据不足：还需要 4 字节（剩余 0）`）。TFT 的 40 张战役图全部正常。
 RoC 分支大概率漏了或多了 4 字节字段，值得单独一刀（`w3formats` 面，未认领）。
+
+**R5.6 实测结论（2026-11-05）**——`Layer.texture_animation_id` 此前是死字段（TXAN 只进了 chunk 目录）：
+
+1. **TXAN 没有总数**。wowdev wiki 写 `u32 numTexAnims` 打头，TFT 的 v800 真字节不是：
+   `DefendCaster.mdx` 第一个 u32 是 **84**（整块载荷长度）、紧接着就是 `KTAT`；
+   `MortarMissile.mdx` 是 **380**（第一条动画的长度，另有两条接在后面凑满 924）。
+   按"总数"读会把 84 当成 84 条动画。条目自带 `inclusiveSize`，边界本就不用总数。
+2. **`KTAR` 是四元数，不是文档里的单 float 角度**。`UI-Cooldown-Indicator.mdx` 第一帧
+   四字节 `0, 0, 0, 1.0` 是恒等旋转；`SpellShieldCaster.mdx` 的 Hermite 关键帧是
+   三组相同的 `(0.00436, 0, 0, -0.99999)`（值 + inTan + outTan，每帧 52 字节）。
+   反证：按单 float 实现时 3 320 个模型里 **恰好 12 个报"条目尾部差 N 字节"**，
+   而这 12 个正是全部带 `KTAR` 的模型——误差与假设一一对应。
+3. **枢轴只能取贴图中心 `(0.5, 0.5)`**：语料里 7 条缩放轨全是近 1 的脉动
+   （0.885..1.659），全挂在"贴在图元中央的光晕"层上；绕 `(0,0)` 缩放会把光晕压到
+   角落。平移是最后一步加法，不受枢轴影响，而 138 条轨道里 125 条**只有平移**——
+   枢轴的选择只影响那十几条旋转/缩放轨。
+4. **时间口径沿用 R4.2**：`Prop.time` 已经是"Stand 序列起点 + (地图钟+相位) mod 时长"，
+   TXAN 直接拿它采样，不另立时间轴。轨道越界按端点夹（同骨骼轨），不用
+   `eval_in_range`——贴图动画只写在 Stand 里，其余序列保持静止比"回到恒等"更接近原版。
+5. **落地验证**：DotA 5 198 个装饰物里 **21 层**真的在动，唯一来源是 `Waterfall.mdx`
+   （瀑布的水帘 UV 下滚）。`w3cli mdx render --name ...Waterfall.mdx --sequence Stand`
+   两个时刻出图的雾带位置明显不同（已目检），同帧两次逐位相同。
+6. **未证的一点（诚实记档）**：旋转方向取 `+θ`（标准数学习惯），语料里没有原版截图
+   可对照，法阵/卷轴的转向可能与原版镜像；若后续拿到对照图，只需改 `uv.rs` 里
+   `angle` 的符号。
 
 **R5.5 实测结论（2026-11-05）**——远景噪点是"贴图只有第 0 级"这一条造成的，顺带把悬崖那刀证伪了：
 
@@ -595,6 +621,9 @@ RoC 分支大概率漏了或多了 4 字节字段，值得单独一刀（`w3form
   `(rawcode, team)` 优先、`(kind, team)` 兜底，十个英雄各是各的模型）。
 - **水面 `lighting=1` 的 tileset 没接光照**（`CSha=0` 不吃光，DotA 不受影响）。
 - **`Water.slk` 的 `height` 列不消费**（水位取 w3e 真值）。
+- **贴图动画的旋转方向未与原版对照**（见 R5.6 结论 6）；`KTAR` 里绕 X/Y 的分量
+  一律忽略——语料中它们只出现在"整圈=恒等"的位置（11 帧，其中 10 帧是 2π 绕 X），
+  只有 `Merchant.mdx` 一帧带 9° 左右的离轴倾斜。
 
 ## 5. 四处共享缝（改动必须两边一起提）
 

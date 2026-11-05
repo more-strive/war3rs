@@ -40,6 +40,7 @@ fn mdx_with(g: Geoset, filter: FilterMode, two_sided: bool) -> Mdx {
         particles: Vec::new(),
         ribbons: Vec::new(),
         events: Vec::new(),
+        texture_anims: Vec::new(),
         version: 800,
         header_offset: 0,
         chunks: Vec::new(),
@@ -456,4 +457,95 @@ fn placement_yaw_flips_facing() {
     // 单面四边形：正面画得出，转 180° 后背面剔除，一个像素都不该落笔
     assert!(ink(0.0) > 0, "正面没画出来");
     assert_eq!(ink(std::f32::consts::PI), 0, "转 180° 后背面不该被画");
+}
+
+// ---- R5.6 贴图动画（TXAN）在渲染路径上的落地 ----------------------------
+
+/// 半红半蓝的贴图：UV 平移 0.25 就会让红蓝分界线挪位置
+fn stripe_texture() -> ModelTexture {
+    let mut px = Vec::new();
+    for _y in 0..8 {
+        for x in 0..8 {
+            if x < 4 {
+                px.extend_from_slice(&[255, 0, 0, 255]);
+            } else {
+                px.extend_from_slice(&[0, 0, 255, 255]);
+            }
+        }
+    }
+    ModelTexture::new(8, 8, px)
+}
+
+fn scroll_anim() -> w3assets::mdx::TextureAnim {
+    use w3assets::mdx::track::{Interp, Key};
+    use w3assets::mdx::{TextureAnim, Track};
+    let keys = [(0u32, [0.0, 0.0, 0.0]), (1000, [0.5, 0.0, 0.0])];
+    TextureAnim {
+        translation: Track {
+            interp: Interp::Linear,
+            global_sequence: -1,
+            keys: keys
+                .iter()
+                .map(|(f, v)| Key {
+                    frame: *f,
+                    value: *v,
+                    in_tan: *v,
+                    out_tan: *v,
+                })
+                .collect(),
+        },
+        rotation: Track::default(),
+        scaling: Track::default(),
+    }
+}
+
+/// 同一模型、同一相机，两个时刻的贴图必须不一样——这就是"水在流"的判据
+#[test]
+fn texture_animation_moves_the_uv() {
+    let mut mdx = mdx_with(quad(), FilterMode::None, false);
+    mdx.texture_anims.push(scroll_anim());
+    mdx.materials[0].layers[0].texture_animation_id = 0;
+    let texs = vec![Some(stripe_texture())];
+
+    let at = |frame: Option<f32>| {
+        let opts = Options {
+            frame,
+            ..Options::default()
+        };
+        render_static(&mdx, &texs, &opts)
+    };
+    let (a, sa) = at(Some(0.0));
+    let (b, sb) = at(Some(500.0));
+    assert_eq!(
+        sa.layers_uv_animated, 0,
+        "0 时刻平移为零，是恒等变换，不该计入"
+    );
+    assert_eq!(sb.layers_uv_animated, 1, "中段真的动了，必须计入统计");
+    assert_ne!(
+        a.rgba, b.rgba,
+        "两个时刻出图一模一样说明 UV 根本没动（TXAN 没接上）"
+    );
+
+    // 绑定姿势（无帧号）必须与"动了 0.5 个平铺"的那帧不同，但和有动画的第 0 帧相同
+    let (n, sn) = at(None);
+    assert_eq!(sn.layers_uv_animated, 0, "没有帧号就不该有动画层");
+    assert_eq!(n.rgba, a.rgba, "第 0 帧的平移是 0，应与绑定姿势逐像素相同");
+}
+
+/// 没有 TXAN 的模型：给不给帧号都长一样（这条守住"这一刀不许改别人的画面"）
+#[test]
+fn model_without_texture_animation_is_frame_invariant() {
+    let mdx = mdx_with(quad(), FilterMode::None, false);
+    let texs = vec![Some(stripe_texture())];
+    let render = |frame: Option<f32>| {
+        let opts = Options {
+            frame,
+            ..Options::default()
+        };
+        render_static(&mdx, &texs, &opts)
+    };
+    let (a, sa) = render(Some(0.0));
+    let (b, _) = render(Some(900.0));
+    assert_eq!(sa.layers_uv_animated, 0);
+    assert_eq!(a.rgba, b.rgba);
 }

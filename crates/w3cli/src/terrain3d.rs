@@ -330,9 +330,24 @@ pub(crate) fn run(
         );
         println!("  三角形 : {}（装饰物）", stats.prop_triangles);
         println!(
+            "  贴图动画 : {} 层吃 TXAN（UV 平移/旋转/缩放），地图钟 {:.0} ms",
+            stats.prop_uv_layers, time_ms
+        );
+        println!(
             "  风摆   : {}/{} 种模型带 stand 序列，地图钟 {:.0} ms",
             r.animated_models, r.distinct_models, time_ms
         );
+        if !r.uv_anim_models.is_empty() {
+            println!(
+                "  谁在动   : {} 种模型带 TXAN（{}）",
+                r.uv_anim_models.len(),
+                r.uv_anim_models
+                    .iter()
+                    .map(|p| p.rsplit('\\').next().unwrap_or(p))
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            );
+        }
         if r.no_path > 0 {
             println!("  {} 条在两张表里都查不到模型路径", r.no_path);
         }

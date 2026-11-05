@@ -410,6 +410,7 @@ fn shadow_layer_renders_and_toggles() {
         particles: Vec::new(),
         ribbons: Vec::new(),
         events: Vec::new(),
+        texture_anims: Vec::new(),
         trailing: 0,
     };
     let props = [super::Prop {

@@ -80,6 +80,8 @@ pub(crate) struct Report {
     pub distinct_models: usize,
     /// 其中有 stand 序列（会做逐帧风摆采样）的模型数
     pub animated_models: usize,
+    /// 带贴图动画（TXAN）的模型路径（R5.6）：水流/岩浆/法阵靠它动
+    pub uv_anim_models: Vec<String>,
 }
 
 impl PropSet {
@@ -185,6 +187,9 @@ pub(crate) fn load(
                 };
                 let (textures, _) = decode_model_textures(&mdx, arcs, team, Some(tileset));
                 set.anims.push(anim_span(&mdx));
+                if !mdx.texture_anims.is_empty() {
+                    set.report.uv_anim_models.push(file.clone());
+                }
                 set.arts.push(ModelArt { mdx, textures });
                 let i = set.arts.len() - 1;
                 index.insert(file.clone(), i);

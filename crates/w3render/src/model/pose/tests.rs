@@ -33,6 +33,7 @@ fn model(nodes: Vec<Node>, pivots: Vec<[f32; 3]>) -> Mdx {
         particles: Vec::new(),
         ribbons: Vec::new(),
         events: Vec::new(),
+        texture_anims: Vec::new(),
         version: 800,
         header_offset: 0,
         chunks: Vec::new(),

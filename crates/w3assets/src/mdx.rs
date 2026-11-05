@@ -27,6 +27,7 @@ pub mod node;
 pub mod particle;
 pub mod ribbon;
 pub mod sequences;
+pub mod texture_anim;
 pub mod textures;
 pub mod track;
 
@@ -39,6 +40,7 @@ pub use node::{Node, NodeBase, NodeKind};
 pub use particle::{ParticleBlend, ParticleEmitter};
 pub use ribbon::RibbonEmitter;
 pub use sequences::Sequence;
+pub use texture_anim::TextureAnim;
 pub use textures::Texture;
 pub use track::Track;
 
@@ -74,6 +76,8 @@ pub struct Mdx {
     pub geoset_anims: Vec<GeosetAnim>,
     /// MTLS：材质与材质层
     pub materials: Vec<Material>,
+    /// TXAN：贴图动画（UV 平移/旋转/缩放；材质层 `texture_animation_id` 指进来）
+    pub texture_anims: Vec<TextureAnim>,
     /// PRE2：粒子发射器（R5）
     pub particles: Vec<ParticleEmitter>,
     /// RIBB：飘带发射器（R5）
@@ -101,6 +105,7 @@ impl Mdx {
         let mut geos_payload = None;
         let mut mtls_payload = None;
         let mut geoset_anims = Vec::new();
+        let mut texture_anims = Vec::new();
         let mut particles = Vec::new();
         let mut ribbons = Vec::new();
         let mut events = Vec::new();
@@ -133,6 +138,8 @@ impl Mdx {
                 b"MTLS" => mtls_payload = Some(payload),
                 // GEOA 与版本无关（结构在 800/900/1000 里一致），直接解
                 b"GEOA" => geoset_anims = geoset_anim::parse(payload)?,
+                // R5.6：贴图动画（条目自描述，无总数）
+                b"TXAN" => texture_anims = texture_anim::parse(payload)?,
                 // R5：特效三件（走读形态各异，见各自模块注释）
                 b"PRE2" => particles = particle::parse(payload)?,
                 b"RIBB" => ribbons = ribbon::parse(payload)?,
@@ -164,6 +171,7 @@ impl Mdx {
             particles,
             ribbons,
             events,
+            texture_anims,
             trailing: r.remaining(),
         })
     }
@@ -181,6 +189,13 @@ impl Mdx {
         self.geoset_anims
             .iter()
             .find(|a| a.geoset_id == geoset as i32)
+    }
+
+    /// 某个材质层引用的贴图动画（`Layer::texture_animation_id` 为负时没有）
+    pub fn texture_anim(&self, id: i32) -> Option<&TextureAnim> {
+        usize::try_from(id)
+            .ok()
+            .and_then(|i| self.texture_anims.get(i))
     }
 
     /// 按名找动画序列（大小写不敏感，与引擎序列名口径一致）

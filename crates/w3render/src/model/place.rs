@@ -241,7 +241,14 @@ pub fn draw(
                 stats.layers_drawn += 1;
                 let two_sided = layer.shading_flags & layer_flags::TWO_SIDED != 0
                     || mat.flags & mat_flags::TWO_SIDED != 0;
-                let screen_v = screen_vertices(g, vp, vn, screen, shade);
+                let mut screen_v = screen_vertices(g, vp, vn, screen, shade);
+                // R5.6：贴图动画（TXAN）。`time` 已是"序列内"的模型时间
+                // （R4.2 的风摆就是这么喂的），所以直接拿来采样轨道
+                let xform = super::uv::layer_uv(mdx, layer.texture_animation_id, time);
+                if !xform.is_identity() {
+                    xform.apply_to(&mut screen_v);
+                    stats.layers_uv_animated += 1;
+                }
                 for tri_idx in g.faces.as_chunks::<3>().0 {
                     let (a, b, c) = (
                         tri_idx[0] as usize,
