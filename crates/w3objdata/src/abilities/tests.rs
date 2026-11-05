@@ -325,3 +325,57 @@ fn targets_and_buff_list_parsing() {
     a.set(*b"aord", 0, &FieldValue::Str("-".into()));
     assert_eq!(a.order, None, "空标记清空（None 非空串）");
 }
+
+/// 暴击族指纹门（数据半边）：纯被动面板 × DataA 概率域 × DataB 乘数域；
+/// 任一「主动面」字段在场即否（order/cast_point/mana/Dur/buff）
+#[test]
+fn crit_family_fingerprint_gate() {
+    let crit = AbilityData {
+        levels: 4,
+        move_factors: [Some(0.2), Some(0.25), Some(0.3), Some(0.35)],
+        attack_factors: [Some(2.0), Some(4.0), Some(6.0), Some(8.0)],
+        ..Default::default()
+    };
+    assert!(crit.is_crit_family());
+    assert_eq!(crit.crit(1), Some((0.2, 2.0)));
+    assert_eq!(crit.crit(4), Some((0.35, 8.0)));
+    assert_eq!(crit.crit(5), None, "级越界");
+    // 概率域外（DataA≥1 = 非概率语义，如 AHbz 冰雹伤害）
+    let not_prob = AbilityData {
+        levels: 1,
+        move_factors: [Some(50.0), None, None, None],
+        attack_factors: [Some(2.0), None, None, None],
+        ..Default::default()
+    };
+    assert!(!not_prob.is_crit_family());
+    // 乘数域外（DataB≤1 = 减速族保留系数语义）
+    let slow_like = AbilityData {
+        levels: 1,
+        move_factors: [Some(0.6), None, None, None],
+        attack_factors: [Some(0.25), None, None, None],
+        ..Default::default()
+    };
+    assert!(!slow_like.is_crit_family());
+    // 主动面任一在场即否：order（可施放）/ 耗魔 / 前摇 / buff / 时长
+    let castable = AbilityData {
+        order: Some("crit".into()),
+        ..crit.clone()
+    };
+    assert!(!castable.is_crit_family());
+    let costly = AbilityData {
+        mana_costs: [Some(5.0), None, None, None],
+        ..crit.clone()
+    };
+    assert!(!costly.is_crit_family());
+    // 带 buff 不否决（语料锚：A0BF 挂 B01C 标记 buff——飘字/脚本钩子）
+    let with_buff = AbilityData {
+        buff_ids: [vec![*b"B01C"], vec![], vec![], vec![]],
+        ..crit.clone()
+    };
+    assert!(with_buff.is_crit_family());
+    let with_dur = AbilityData {
+        durations: [Some(12.0), None, None, None],
+        ..crit.clone()
+    };
+    assert!(!with_dur.is_crit_family());
+}

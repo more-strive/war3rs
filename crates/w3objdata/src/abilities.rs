@@ -236,6 +236,36 @@ impl AbilityData {
         self.slot_idx(level).and_then(|i| self.attack_factors[i])
     }
 
+    /// 暴击族指纹门（PRD 管线数据半边）：**非施放的被动攻击修正面板**——
+    /// 无 order（无命令串）/无施法前摇/无耗魔/无 buff 时长，且
+    /// DataA∈(0,1)（概率域）× DataB∈(1,8]（乘数域）。带 buff 不否决
+    /// （语料锚：A0BF 挂 B01C 标记 buff——暴击飘字/脚本钩子用，非施加
+    /// 语义）。判据是数据指纹而非基座码（图内 SLK 影子行无 code 链接
+    /// ——探针定案：w3a 仅标准段、DotA 暴击真身 A0BF 是 SLK 直读行）；
+    /// **假设档**：指纹与 Critical Strike 族的对应未真机实证（bash 族
+    /// DataB 若为伤害加成可能落入同指纹——真图全表唯一命中 A0BF 是
+    /// 当前锚），真机终审挂档
+    pub fn is_crit_family(&self) -> bool {
+        self.order.is_none()
+            && self.cast_points.iter().all(Option::is_none)
+            && self.mana_costs.iter().all(Option::is_none)
+            && self.durations.iter().all(Option::is_none)
+            && self.move_factors[0].is_some_and(|x| x > 0.0 && x < 1.0)
+            && self.attack_factors[0].is_some_and(|x| x > 1.0 && x <= 8.0)
+    }
+
+    /// 暴击画像（等级取值；非暴击族/该级缺席答 None）：
+    /// `(概率 0..1, 伤害乘数 >1)`——概率乘数都读 DataA/B 字面列
+    /// （102/107 刀直读链的暴击语义消费）。sim 侧 PRD 掷骰 + impact
+    /// 乘伤害（乘数在减免前——引擎口径假设档）由后续刀接
+    pub fn crit(&self, level: u32) -> Option<(f32, f32)> {
+        if !self.is_crit_family() {
+            return None;
+        }
+        let i = self.slot_idx(level)?;
+        Some((self.move_factors[i]?, self.attack_factors[i]?))
+    }
+
     /// w3a 覆盖写入（分级字段 level 1..=4；0 = 整字段缺省，忽略）
     fn set(&mut self, field: [u8; 4], level: i32, value: &FieldValue) {
         // 无级三件 + reqLevel 先行

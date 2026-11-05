@@ -163,3 +163,46 @@ fn cast_points_from_cast_columns() {
         "风暴之锤即时（无列或显式 0——底表实测 Cast1=0.0）"
     );
 }
+
+/// 暴击族语料锁（PRD 管线数据半边）：DotA 图内 SLK 影子表 A0BF 直读行
+/// （探针定案：w3a 仅标准段 custom=0，A0BF 不在 w3a——真身是影子表行，
+/// DataA/B 字面列已流到目录）。四值全档 + **指纹全表唯一命中** +
+/// 基表负锚（ACbf=喷火 breathoffire，order 在场即否——本探针的证伪发现）
+#[test]
+fn dota_crit_row_a0bf_and_fingerprint_uniqueness() {
+    let Some(mut game) = open() else { return };
+    let map = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !map.is_file() {
+        eprintln!("跳过：缺地图语料");
+        return;
+    }
+    game.overlay_map(w3mpq::Archive::open(&map).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+
+    let a0bf = catalog.abilities.get(b"A0BF").expect("A0BF 图内影子行");
+    assert!(a0bf.is_crit_family(), "A0BF 过指纹门");
+    assert_eq!(a0bf.crit(1), Some((0.2, 2.0)), "20% ×2");
+    assert_eq!(a0bf.crit(2), Some((0.25, 4.0)), "25% ×4");
+    assert_eq!(a0bf.crit(3), Some((0.3, 6.0)), "30% ×6");
+    assert_eq!(a0bf.crit(4), Some((0.35, 8.0)), "35% ×8");
+
+    // 指纹唯一性：整表恰好命中 A0BF 一条（含标准段 w3a 覆盖后的 4373 行）
+    let hits: Vec<_> = catalog
+        .abilities
+        .iter()
+        .filter(|(_, a)| a.is_crit_family())
+        .map(|(c, _)| *c)
+        .collect();
+    assert_eq!(hits, [*b"A0BF"], "指纹全表唯一命中（探针同口径复验）");
+
+    // 基表负锚：ACbf 是喷火（order=breathoffire）非暴击——指纹门拒之
+    game = w3objdata::GameData::open(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone"),
+    )
+    .unwrap();
+    let base = game.ability_catalog(None).unwrap();
+    assert!(
+        !base.abilities.get(b"ACbf").unwrap().is_crit_family(),
+        "ACbf=breathoffire（DataA=伤害 50），主动面在场即否"
+    );
+}
