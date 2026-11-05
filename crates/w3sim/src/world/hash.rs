@@ -26,6 +26,10 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         feed(b, &mut h);
     }
     feed(world.winner.unwrap_or(255), &mut h);
+    // 昼夜钟位（昼夜时钟刀）：雾视野的消费输入、脚本跳变是模拟输入
+    for b in world.time_of_day.to_bits().to_le_bytes() {
+        feed(b, &mut h);
+    }
     // 施法画像表（3.3）：模拟输入——键排序后入列（HashMap 迭代序不是
     // 确定性契约，排序后才是世界的确定函数）
     let mut profiles: Vec<_> = world.spell_profiles.iter().collect();

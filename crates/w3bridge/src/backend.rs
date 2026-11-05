@@ -619,6 +619,26 @@ impl SimBackend for WorldBackend {
         self.world_mut().remove_buff(unit, buff)
     }
 
+    /// 昼夜钟跳变（昼夜时钟刀）：SetTimeOfDay / TIME_OF_DAY 槽写入共用
+    /// ——世界规范到 0..24 并入哈希（跳变 = 模拟输入，重放须同跳）
+    fn set_time_of_day(&mut self, hours: f32) {
+        self.world_mut().set_time_of_day(hours);
+    }
+
+    /// 昼夜周期注入（misc 三键真值 480/6/18；桥在 apply_misc 喂）
+    fn set_day_cycle(&mut self, day_secs: f32, dawn: f32, dusk: f32) {
+        self.world_mut().set_day_cycle(w3sim::DayCycle {
+            day_secs,
+            dawn,
+            dusk,
+        });
+    }
+
+    /// 世界钟读回（桥泵每步回灌 VM gamestate——GetTimeOfDay 真值源）
+    fn world_time_of_day(&mut self) -> f32 {
+        self.world().time_of_day
+    }
+
     fn set_attribute_bonuses(&mut self, bonuses: w3jassvm::AttributeBonusesWire) {
         self.attr_bonuses = bonuses;
     }

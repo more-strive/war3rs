@@ -648,6 +648,14 @@ impl Entity {
             .map_or_else(|| def(self.kind), |d| d.base)
     }
 
+    /// 当前视野半径（昼夜时钟刀，server 雾面消费）：夜用 night_vision
+    /// （仅目录单位有——内建单位夜视未建模，回落昼视记假设档），昼用
+    /// vision。委托 [`crate::UnitDefinition::sight`]
+    pub fn sight(&self, night: bool) -> f32 {
+        self.unit_definition
+            .map_or_else(|| self.definition().vision, |d| d.sight(night))
+    }
+
     /// 已显形（`Bdet` 在身——显影尘/真视族的揭示标记）：true = 隐身位
     /// 不再挡普通视野（w3server 迷雾过滤消费）。揭示与门控（眩晕/减速）
     /// 不同类：它改变的是**可见性**而非行动，故挂在实体读面

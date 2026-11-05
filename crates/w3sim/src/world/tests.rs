@@ -273,6 +273,8 @@ fn hero_detours_around_wall() {
         spell_events: Vec::new(),
         buff_profiles: std::collections::HashMap::new(),
         buff_events: Vec::new(),
+        time_of_day: 8.0,
+        day: crate::DayCycle::default(),
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
 
@@ -324,6 +326,8 @@ fn detour_determinism_double_run() {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            time_of_day: 8.0,
+            day: crate::DayCycle::default(),
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
         world

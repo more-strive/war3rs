@@ -188,6 +188,18 @@ pub trait SimBackend {
     fn world_remove_buff(&mut self, _unit: u32, _buff: i32) -> bool {
         false
     }
+    /// 昼夜钟跳变（昼夜时钟刀）：`SetTimeOfDay` 与
+    /// `SetFloatGameState(TIME_OF_DAY)` 共用（真图写法是后者——DotA init
+    /// 打 6.00）。默认空转 = 无时钟概念的后端
+    fn set_time_of_day(&mut self, _hours: f32) {}
+    /// 昼夜周期注入（misc 三键真值：DayLength=480/Dawn=6/Dusk=18）。
+    /// 默认空转 = 世界走内建默认
+    fn set_day_cycle(&mut self, _day_secs: f32, _dawn: f32, _dusk: f32) {}
+    /// 世界昼夜钟读回（桥泵每步回灌 VM gamestate 用）。默认 0.0 =
+    /// 无时钟概念的后端（桥侧按缺席跳过回灌）
+    fn world_time_of_day(&mut self) -> f32 {
+        0.0
+    }
     /// 注入三围加成键（3.5 三围换算，75 刀数据半边的消费面）。
     /// 默认空转 = 该后端无三围换算概念，缺席链路不破坏
     fn set_attribute_bonuses(&mut self, _bonuses: AttributeBonusesWire) {}

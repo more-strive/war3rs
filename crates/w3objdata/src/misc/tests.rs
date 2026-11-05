@@ -128,3 +128,45 @@ fn dota_attribute_bonus_corpus() {
     assert_eq!(m.int_mana_bonus, Some(13.0), "DotA 每智力 13 MP");
     assert_eq!(m.int_regen_bonus, Some(0.04));
 }
+
+/// 昼夜三键语料锁（昼夜时钟刀）：底表两档一致 480/6/18——War3Patch 的
+/// 44 键稀疏覆盖也带全三键（非 92→44 的丢失面），DotA 未覆盖走默认
+#[test]
+fn game_misc_day_cycle_corpus() {
+    use w3mpq::VirtualFileSystem as _;
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let mut kv = std::collections::BTreeMap::new();
+    for name in ["war3.mpq", "War3Patch.mpq"] {
+        let path = dir.join(name);
+        if !path.is_file() {
+            continue;
+        }
+        let arc = w3mpq::Archive::open(&path).unwrap();
+        if let Ok(bytes) = arc.read_file(r"Units\MiscData.txt") {
+            for line in String::from_utf8_lossy(&bytes).lines() {
+                if let Some((k, v)) = line.trim().split_once('=') {
+                    kv.insert(k.trim().to_string(), v.trim().to_string());
+                }
+            }
+        }
+    }
+    if kv.is_empty() {
+        eprintln!("跳过：缺少游戏资产 {}", dir.display());
+        return;
+    }
+    let misc = MiscData::parse(
+        kv.iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+            .as_bytes(),
+    );
+    assert_eq!(
+        misc.day_length,
+        Some(480.0),
+        "DayLength=480（底表两档一致）"
+    );
+    assert_eq!(misc.dawn, Some(6.0), "Dawn=6");
+    assert_eq!(misc.dusk, Some(18.0), "Dusk=18");
+}

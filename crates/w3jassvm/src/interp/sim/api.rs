@@ -51,6 +51,13 @@ impl<'a> crate::Interp<'a> {
         }
     }
 
+    /// 世界昼夜钟回灌（昼夜时钟刀）：桥每泵把世界钟位写进 TIME_OF_DAY
+    /// 槽——`GetFloatGameState(TIME_OF_DAY)`/`GetTimeOfDay` 读到推进中
+    /// 的真值（92 刀「静止于最近 Set」假设档就此活体化）
+    pub fn set_world_time_of_day(&mut self, hours: f32) {
+        self.cosmetic.set_clock(hours);
+    }
+
     /// 注入技能 order 串表（3.11b）：技能 4CC → 施法命令串（aord=Order，
     /// 桥从 AbilityCatalog 拷贝）。Issue*Order 字符串路由的技能匹配源——
     /// 与视点槽同纪律：初始化参数，不进逐 tick 世界哈希。空串/空表不注入

@@ -114,7 +114,14 @@ pub(crate) fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
         .entities
         .iter()
         .filter(|e| e.team == team && e.is_alive())
-        .map(|e| (e.x, e.y, e.definition().vision, e.definition().true_sight))
+        .map(|e| {
+            (
+                e.x,
+                e.y,
+                e.sight(world.is_night()),
+                e.definition().true_sight,
+            )
+        })
         .collect();
     let mut vis = BTreeSet::new();
     for e in &world.entities {
@@ -353,6 +360,47 @@ mod tests {
         assert!(
             crate::audit::verify_snapshot_visibility(&world, 0, &visible, &visible, &snapshot)
                 .is_err()
+        );
+    }
+
+    /// 昼夜时钟刀：夜战雾收窄——同一哨兵同一敌人，昼（vision 1000）
+    /// 可见、夜（night_vision 300）不可见、dawn 6:00 天亮复见
+    #[test]
+    fn night_swaps_vision_to_night_sight() {
+        let mut base = w3sim::def(Kind::Script);
+        base.vision = 1000.0;
+        let definition = w3sim::UnitDefinition {
+            type_id: i32::from_be_bytes(*b"hfoo"),
+            base,
+            armor: 0.0,
+            max_mana: 0.0,
+            initial_mana: 0.0,
+            damage_max: 0,
+            night_vision: 300.0,
+            damage_dice: 0,
+            damage_sides: 0,
+            attack_type: w3sim::AttackType::Normal,
+            armor_type: w3sim::ArmorType::Unarmored,
+            hp_regen: 0.0,
+            mana_regen: 0.0,
+        };
+        let mut world = World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+        let _own = world.spawn_defined_script(0, 100.0, 100.0, definition);
+        let enemy = world.spawn_script(5, 900.0, 100.0); // 距 800：昼罩夜不罩
+        world.set_time_of_day(12.0);
+        assert!(
+            visible_ids(&world, 0).contains(&enemy),
+            "昼：vision 1000 罩住 800"
+        );
+        world.set_time_of_day(18.5);
+        assert!(
+            !visible_ids(&world, 0).contains(&enemy),
+            "夜：night_vision 300 罩不住 800"
+        );
+        world.set_time_of_day(6.0);
+        assert!(
+            visible_ids(&world, 0).contains(&enemy),
+            "dawn 6:00 天亮（dawn 含头为昼）"
         );
     }
 

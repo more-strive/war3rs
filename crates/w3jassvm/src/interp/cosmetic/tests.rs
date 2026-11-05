@@ -263,3 +263,56 @@ endfunction",
         .map(|m| m.remove(&gold));
     assert_eq!(it.stock_level(shop, gold), None, "下架后无条目");
 }
+
+/// 昼夜时钟刀：TIME_OF_DAY 槽（码 2）写入即跳世界钟——真图写法
+/// （DotA init 打 6.00）；SetTimeOfDay native 同径；GetTimeOfDay 读槽
+#[test]
+fn time_of_day_natives_route_to_world_clock() {
+    use crate::SimBackend;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    struct ClockRecorder {
+        jumps: Rc<RefCell<Vec<f32>>>,
+    }
+    impl SimBackend for ClockRecorder {
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            1
+        }
+        fn advance(&mut self) {}
+        fn set_time_of_day(&mut self, hours: f32) {
+            self.jumps.borrow_mut().push(hours);
+        }
+    }
+    let src = "
+native ConvertFGameState takes integer i returns fgamestate
+native SetFloatGameState takes fgamestate s, real value returns nothing
+native SetTimeOfDay takes real t returns nothing
+native GetTimeOfDay takes nothing returns real
+globals
+real tod_after_jump = -1.0
+endglobals
+function main takes nothing returns nothing
+    call SetFloatGameState(ConvertFGameState(2), 6.00)
+    call SetTimeOfDay(12.0)
+    set tod_after_jump = GetTimeOfDay()
+endfunction";
+    let prog = w3jass::parse(src).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = crate::Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let jumps = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(ClockRecorder {
+        jumps: Rc::clone(&jumps),
+    }));
+    it.call("main").expect("main");
+    assert_eq!(
+        *jumps.borrow(),
+        vec![6.0, 12.0],
+        "槽写（真图写法）与 native 都落世界，非时钟槽不触发"
+    );
+    match it.global("tod_after_jump") {
+        Some(crate::Value::Real(v)) => assert_eq!(*v, 12.0, "GetTimeOfDay 读槽"),
+        o => panic!("tod_after_jump 应为实数：{o:?}"),
+    }
+}

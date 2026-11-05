@@ -70,6 +70,10 @@ impl Memo {
     }
 }
 
+/// GAME_STATE_TIME_OF_DAY 的 ConvertFGameState 码（common.j 实证 = 2）。
+/// 昼夜时钟刀：该槽写入即跳世界钟（真图写法——DotA init 打 6.00）
+pub(crate) const TIME_OF_DAY_CODE: i32 = 2;
+
 pub(crate) struct CosmeticTable {
     pub(crate) animations: HashMap<Handle, Animation>,
     /// 单位 → playercolor 柄（同码同柄 memo 下等价比较成立）
@@ -91,6 +95,9 @@ pub(crate) struct CosmeticTable {
     pub(crate) float_states: HashMap<i32, f32>,
     /// igamestate 码 → 值（DIVINE_INTERVENTION/DISCONNECTED，同款）
     pub(crate) int_states: HashMap<i32, i32>,
+    /// 昼夜推进缩放（SetTimeOfDayScale 记账；v1 不消费——引擎语义是缩放
+    /// 钟速，真图零实调，假设档记档）
+    pub(crate) time_scale: f32,
     fgstate: Memo,
     igstate: Memo,
     rarity: Memo,
@@ -107,6 +114,12 @@ pub(crate) struct StockEntry {
 }
 
 impl CosmeticTable {
+    /// 世界昼夜钟回灌（昼夜时钟刀）：桥每泵把世界钟位写进 TIME_OF_DAY
+    /// 槽——GetFloatGameState/GetTimeOfDay 读到推进中的真值
+    pub(crate) fn set_clock(&mut self, hours: f32) {
+        self.float_states.insert(TIME_OF_DAY_CODE, hours);
+    }
+
     pub(crate) fn new() -> Self {
         Self {
             animations: HashMap::new(),
@@ -118,6 +131,7 @@ impl CosmeticTable {
             timed_texts: Vec::new(),
             float_states: HashMap::new(),
             int_states: HashMap::new(),
+            time_scale: 1.0,
             fgstate: Memo::default(),
             igstate: Memo::default(),
             rarity: Memo::default(),
@@ -306,6 +320,12 @@ pub(crate) fn native(
         "SetFloatGameState" => {
             if let Some(code) = handle(0).and_then(|h| it.cosmetic.fgstate.code(h)) {
                 it.cosmetic.float_states.insert(code, num(1));
+                // 昼夜钟（昼夜时钟刀）：TIME_OF_DAY 槽的写入即引擎跳钟——
+                // 真图实证写法（DotA init 期打 6.00），落世界（雾视野翻转）
+                if code == TIME_OF_DAY_CODE {
+                    let v = num(1);
+                    it.with_sim_backend(|b| b.set_time_of_day(v));
+                }
             }
             r(Value::Null)
         }
@@ -315,6 +335,22 @@ pub(crate) fn native(
                 .and_then(|c| it.cosmetic.float_states.get(&c).copied())
                 .unwrap_or(0.0);
             r(Value::Real(v))
+        }
+        // —— 昼夜三 native（common.j）：TIME_OF_DAY 槽同径读写 + 跳钟落
+        // 世界；Scale 纯记账（v1 不消费——引擎缩放推进率，假设档记档）
+        "SetTimeOfDay" => {
+            let v = num(0);
+            it.cosmetic.float_states.insert(TIME_OF_DAY_CODE, v);
+            it.with_sim_backend(|b| b.set_time_of_day(v));
+            r(Value::Null)
+        }
+        "GetTimeOfDay" => {
+            let v = it.cosmetic.float_states.get(&TIME_OF_DAY_CODE).copied();
+            r(Value::Real(v.unwrap_or(0.0)))
+        }
+        "SetTimeOfDayScale" => {
+            it.cosmetic.time_scale = num(0).max(0.0);
+            r(Value::Null)
         }
         "SetIntegerGameState" => {
             if let Some(code) = handle(0).and_then(|h| it.cosmetic.igstate.code(h)) {

@@ -14,8 +14,11 @@ pub(crate) mod buff;
 mod cast;
 mod collision;
 mod combat;
+pub(crate) mod day;
 mod hash;
 mod regen;
+
+pub use day::{DayCycle, TICK_SECONDS};
 
 /// 出兵波间隔（15 s @ 20Hz）
 pub const WAVE_INTERVAL: Tick = 300;
@@ -52,6 +55,11 @@ pub struct World {
     pub(crate) buff_profiles: std::collections::HashMap<(i32, u8), Vec<crate::BuffEffect>>,
     /// buff 生命周期事件累积（施加/过期）；桥每泵 drain 回灌
     pub(crate) buff_events: Vec<crate::BuffEvent>,
+    /// 昼夜钟位（小时 0..24，昼夜时钟刀）：定率推进 + 脚本跳变（misc
+    /// 三键真值 480s/6/18，见 day 模块）。入哈希——雾视野消费面
+    pub time_of_day: f32,
+    /// 昼夜周期参数（misc 覆盖；默认 = 底表真值）
+    pub(crate) day: DayCycle,
 }
 
 impl World {
@@ -87,6 +95,8 @@ impl World {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            time_of_day: day::START_HOUR,
+            day: DayCycle::default(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
@@ -161,6 +171,25 @@ impl World {
         self.entities.iter().find(|e| e.id == id)
     }
 
+    /// 当前是否夜间（18:00–06:00，dusk/dawn 真值）——雾视野消费面
+    /// （`Def::sight`）
+    pub fn is_night(&self) -> bool {
+        self.day.is_night(self.time_of_day)
+    }
+
+    /// 昼夜周期换装（misc 三键经桥注入；默认 = 底表真值 480/6/18）
+    pub fn set_day_cycle(&mut self, cycle: DayCycle) {
+        self.day = cycle;
+    }
+
+    /// 脚本跳钟（SetTimeOfDay / SetFloatGameState(TIME_OF_DAY)）：规范到
+    /// 0..24。入哈希（跳变是模拟输入——重放须同跳）
+    pub fn set_time_of_day(&mut self, hours: f32) {
+        if hours.is_finite() {
+            self.time_of_day = ((hours % 24.0) + 24.0) % 24.0;
+        }
+    }
+
     /// 空世界（桥接用）：给定竞技场、零实体、不出兵——世界内容全部由
     /// 脚本侧 CreateUnit 驱动
     pub fn empty(arena: Arena) -> Self {
@@ -178,6 +207,8 @@ impl World {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            time_of_day: day::START_HOUR,
+            day: DayCycle::default(),
         }
     }
 
@@ -410,6 +441,8 @@ impl World {
             return events;
         }
         self.tick += 1;
+        // 昼夜钟（昼夜时钟刀）：定率推进（misc 三键），确定性 f32 累加
+        self.time_of_day = (self.time_of_day + self.day.per_tick()) % 24.0;
 
         // —— timers：冷却 + 重隐 + buff 过期（条目到零即出列，保持单条目）——
         let mut buff_expiries: Vec<(EntityId, i32)> = Vec::new();

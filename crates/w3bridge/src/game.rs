@@ -175,6 +175,12 @@ impl<'a> ScriptedGame<'a> {
             self.deaths_synced += deaths.len() as u64;
             self.vm.sync_world_deaths(deaths)?;
         }
+        // 昼夜钟回灌拍（昼夜时钟刀）：世界已推进——TIME_OF_DAY 槽写当前
+        // 钟位，GetFloatGameState/GetTimeOfDay 读到推进中的真值（脚本跳钟
+        // 在下一拍被世界值覆盖前已落世界——跳变即时、推进按拍）
+        if let Some(t) = self.vm.with_sim_backend(|b| b.world_time_of_day()) {
+            self.vm.set_world_time_of_day(t);
+        }
         // buff 回灌拍（3.11c）：先于 spell dispatch——Effect handler 里
         // IsUnitType(STUNNED) 读到的已是本拍施加结果（法力先行同款纪律）。
         // 只消费眩晕类（BuffKind::of 白名单）；未识码的效果回灌归后续刀
@@ -333,6 +339,14 @@ impl<'a> ScriptedGame<'a> {
         };
         self.vm
             .with_sim_backend(|b| b.set_attribute_bonuses(bonuses));
+        // 第四腿（昼夜时钟刀）：日长/夜界三键喂世界钟——缺席键走内建
+        // 默认（底表真值 480/6/18，w3sim::DayCycle::default 同源）
+        let dc = w3sim::DayCycle::default();
+        let day_secs = misc.day_length.unwrap_or(dc.day_secs);
+        let dawn = misc.dawn.unwrap_or(dc.dawn);
+        let dusk = misc.dusk.unwrap_or(dc.dusk);
+        self.vm
+            .with_sim_backend(|b| b.set_day_cycle(day_secs, dawn, dusk));
     }
 
     /// 玩家聊天注入（模式选择的入口）：按注册序点燃该玩家命中的 chat

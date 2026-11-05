@@ -38,7 +38,8 @@ fn entity_check(world: &World, team: u8, e: &EntityState, tick: Tick) -> Result<
         let r = if invisible {
             a.definition().true_sight
         } else {
-            a.definition().vision
+            // 昼夜时钟刀：夜用夜视（夜战雾收窄）
+            a.sight(world.is_night())
         };
         let vis = if r > 0.0 { r + 1.0 } else { 0.0 };
         if vis > 0.0 && dx * dx + dy * dy <= vis * vis {

@@ -59,6 +59,14 @@ pub struct MiscData {
     pub int_mana_bonus: Option<f32>,
     /// IntRegenBonus：每点智力加 MP 回复（DotA=0.04；回复管线未接）
     pub int_regen_bonus: Option<f32>,
+    /// DayLength：一整个昼夜的现实秒数（1.27 底表 = War3Patch = **480**；
+    /// DotA 未覆盖——图内 war3mapMisc 只有 HeroFactorXP）。世界钟推进率
+    /// 真值源（24 小时 / DayLength 秒）
+    pub day_length: Option<f32>,
+    /// Dawn：黎明小时（底表 = 6）。夜界下沿：`t < dawn` 为夜
+    pub dawn: Option<f32>,
+    /// Dusk：黄昏小时（底表 = 18）。夜界上沿：`t >= dusk` 为夜
+    pub dusk: Option<f32>,
 }
 
 /// f32 单值键的解析简写（坏值 = 键缺席路径）
@@ -91,6 +99,9 @@ impl MiscData {
                 "AgiMoveBonus" => data.agi_move_bonus = f32_of(v),
                 "IntManaBonus" => data.int_mana_bonus = f32_of(v),
                 "IntRegenBonus" => data.int_regen_bonus = f32_of(v),
+                "DayLength" => data.day_length = f32_of(v),
+                "Dawn" => data.dawn = f32_of(v),
+                "Dusk" => data.dusk = f32_of(v),
                 _ => {}
             }
         }
