@@ -65,6 +65,9 @@ struct WaterRow {
     num_tex: u32,
     /// 帧率（帧/秒）。实测值是 12 或 15，45 帧 → 3~3.75 s 一个循环
     rate: f32,
+    /// `texFile` 列：帧的基名（不含帧号与扩展名）。1.27 全 13 行都是
+    /// `ReplaceableTextures\Water\Water`——**表里写着，不用猜**
+    tex_file: Option<String>,
     /// `[Smin_A, Smax_A, Dmin_A, Dmax_A]`，0..=1
     alpha: [f32; 4],
 }
@@ -77,8 +80,10 @@ pub struct WaterArt {
     frames: Vec<ModelTexture>,
     rate: f32,
     alpha: [f32; 4],
-    /// 用了 tileset 专属帧（`A_Water00.blp`）还是通用帧（`Water00.blp`）
-    layered: bool,
+    /// 帧源是**表里写的**（`texFile` 列）还是猜的（缺列时退回通用 `Water`）。
+    /// 1.27 全 13 行都写着 `ReplaceableTextures\Water\Water`——`{T}_Water*`
+    /// 那一族在这个版本里**没有任何一行引用**（见 ART3D R5.2 实测）
+    from_table: bool,
 }
 
 impl WaterArt {
@@ -91,21 +96,19 @@ impl WaterArt {
         let id = format!("{}Sha", (tileset as char).to_ascii_uppercase());
         let row = read_row(table.get(&id).ok_or(WaterMiss::NoRow)?);
 
-        // 两档：tileset 专属帧优先，其次通用帧。整组要么专属要么通用——
-        // 混着用会在动画里跳画风，所以先探第 0 帧决定用哪一档
-        let prefix = (tileset as char).to_ascii_uppercase();
-        let layered = frame_path(&format!("{prefix}_Water"), 0)
-            .and_then(|p| fetch(&p))
-            .is_some();
-        let stem = if layered {
-            format!("{prefix}_Water")
-        } else {
-            "Water".to_owned()
+        // 帧源 = 行里的 `texFile`（基名，帧号两位补零后接 `.blp`）。
+        // 这一步以前是"猜"：先试 `{tileset}_Water{NN}`、没有再退通用 `Water{NN}`。
+        // 实测（1.27 / DotA）13 行**全部**写通用 `...\Water`，而 `C_Water*`
+        // 那族图虽然存在、字节却与通用帧不同——按猜的取就等于给费伍德换了
+        // 一套水。这里改成有列就读列，列缺才退回旧猜法（残缺安装仍能出水）
+        let (base, from_table) = match row.tex_file.as_deref() {
+            Some(f) if !f.is_empty() => (f.to_owned(), true),
+            _ => (format!(r"{DIR}\Water"), false),
         };
 
         let mut frames = Vec::new();
         for i in 0..row.num_tex {
-            let Some(path) = frame_path(&stem, i) else {
+            let Some(path) = frame_path(&base, i) else {
                 break;
             };
             let Some(bytes) = fetch(&path) else { break };
@@ -121,7 +124,7 @@ impl WaterArt {
             frames,
             rate: row.rate,
             alpha: row.alpha,
-            layered,
+            from_table,
         })
     }
 
@@ -133,7 +136,7 @@ impl WaterArt {
             frames,
             rate,
             alpha,
-            layered: false,
+            from_table: false,
         }
     }
 
@@ -175,8 +178,9 @@ impl WaterArt {
         &self.id
     }
 
-    pub fn layered(&self) -> bool {
-        self.layered
+    /// 帧源是否来自 SLK 的 `texFile` 列（false = 该行缺列，退回通用帧）
+    pub fn from_table(&self) -> bool {
+        self.from_table
     }
 
     /// 一个完整循环多少毫秒（帧数 / 帧率）
@@ -189,12 +193,13 @@ impl WaterArt {
     }
 }
 
-/// 帧号 → 路径。超过 99 帧就不是这套命名了，直接放弃（不去猜）
-fn frame_path(stem: &str, index: u32) -> Option<String> {
+/// 帧号 → 路径。`base` 是 SLK 的 `texFile`（不含扩展名与帧号）。
+/// 超过 99 帧就不是这套命名了，直接放弃（不去猜）
+fn frame_path(base: &str, index: u32) -> Option<String> {
     if index > 99 {
         return None;
     }
-    Some(format!(r"{DIR}\{stem}{index:02}.blp"))
+    Some(format!("{base}{index:02}.blp"))
 }
 
 /// SLK 行 → 强类型。缺列按「0 帧」处理，交给上层报 `NoFrame`
@@ -203,6 +208,7 @@ fn read_row(row: &BTreeMap<String, Cell>) -> WaterRow {
     WaterRow {
         num_tex: num("numTex") as u32,
         rate: num("texRate") as f32,
+        tex_file: row.get("texFile").map(|c| c.as_str().to_owned()),
         alpha: [
             num("Smin_A") as f32 / 255.0,
             num("Smax_A") as f32 / 255.0,
@@ -218,6 +224,30 @@ mod tests {
 
     fn tex(n: u8) -> ModelTexture {
         ModelTexture::new(1, 1, vec![n, 0, 0, 255])
+    }
+
+    /// 手搓一张 1×1 调色板 BLP（与 `w3formats::blp` 单测同款布局），
+    /// 红通道给 `r` —— 用来分辨"装到的是哪一张图"
+    fn tiny_blp(r: u8) -> Vec<u8> {
+        let mut b = Vec::new();
+        b.extend_from_slice(b"BLP1");
+        b.extend_from_slice(&1u32.to_le_bytes()); // 调色板
+        b.extend_from_slice(&8u32.to_le_bytes()); // 逐像素 alpha
+        b.extend_from_slice(&1u32.to_le_bytes()); // w
+        b.extend_from_slice(&1u32.to_le_bytes()); // h
+        b.extend_from_slice(&1u32.to_le_bytes()); // 未知
+        b.extend_from_slice(&1u32.to_le_bytes()); // has_mips
+        let body_off = 0x1C + 16 * 8;
+        b.extend_from_slice(&(body_off as u32 + 1024).to_le_bytes());
+        b.extend_from_slice(&[0; 15 * 4]);
+        b.extend_from_slice(&2u32.to_le_bytes()); // 1 索引 + 1 alpha
+        b.extend_from_slice(&[0; 15 * 4]);
+        assert_eq!(b.len(), 0x9C);
+        b.extend_from_slice(&[0, 0, r, 255]); // 调色板首项 BGRA（4 B）
+        b.extend_from_slice(&[0; 1020]); // 凑满 256 项 = 1024 B
+        b.extend_from_slice(&[0]); // 索引
+        b.extend_from_slice(&[255]); // alpha
+        b
     }
 
     /// 帧序按地图钟循环，且端点闭合（最后一帧之后回到第 0 帧）
@@ -266,14 +296,56 @@ mod tests {
     /// 帧号 → 路径：两位补零，与归档里的命名一致；超过 99 不猜
     #[test]
     fn frame_paths_match_the_archive_naming() {
+        // 基名整体来自 SLK 的 `texFile`，这里只负责补帧号与扩展名
         assert_eq!(
-            frame_path("A_Water", 0).unwrap(),
-            r"ReplaceableTextures\Water\A_Water00.blp"
+            frame_path(r"ReplaceableTextures\Water\Water", 0).unwrap(),
+            r"ReplaceableTextures\Water\Water00.blp"
         );
         assert_eq!(
-            frame_path("Water", 44).unwrap(),
-            r"ReplaceableTextures\Water\Water44.blp"
+            frame_path(r"ReplaceableTextures\Water\C_Water", 44).unwrap(),
+            r"ReplaceableTextures\Water\C_Water44.blp"
         );
-        assert!(frame_path("Water", 100).is_none());
+        assert!(frame_path(r"ReplaceableTextures\Water\Water", 100).is_none());
+    }
+
+    /// 帧源按 SLK 的 `texFile` 走，不再猜 `{tileset}_Water`。
+    ///
+    /// 假级联里专门放了一张**只属于猜法**的 `C_Water00.blp`：读表必须读不到它
+    /// ——这条断言就是"R4.6 猜错了档"的回归锁
+    #[test]
+    fn frames_come_from_the_table_not_from_a_guess() {
+        // 与 `w3formats::slk` 单测同款最小表：首列是行键（`CSha`）
+        let slk = concat!(
+            "ID;PWXL;N;E\r\n",
+            "B;X4;Y3;D0\r\n",
+            "C;X1;Y1;K\"waterID\"\r\n",
+            "C;X2;K\"texFile\"\r\n",
+            "C;X3;K\"numTex\"\r\n",
+            "C;X4;K\"texRate\"\r\n",
+            "C;X1;Y2;K\"CSha\"\r\n",
+            "C;X2;K\"ReplaceableTextures\\Water\\Water\"\r\n",
+            "C;X3;K2\r\n",
+            "C;X4;K10\r\n",
+            "E\r\n"
+        )
+        .as_bytes()
+        .to_vec();
+
+        let fetch = |p: &str| -> Option<Vec<u8>> {
+            if p == r"TerrainArt\Water.slk" {
+                return Some(slk.clone());
+            }
+            // 只有通用帧在架子上；猜法要的 C_Water00 故意也给上，
+            // 这样"取到哪一档"就完全由 texFile 决定
+            (p == r"ReplaceableTextures\Water\Water00.blp"
+                || p == r"ReplaceableTextures\Water\Water01.blp"
+                || p == r"ReplaceableTextures\Water\C_Water00.blp")
+                .then(|| tiny_blp(7))
+        };
+        let art = WaterArt::load(b'C', fetch).expect("表在、帧在，应该装得上");
+        assert!(art.from_table(), "有 texFile 列就必须按列走");
+        assert_eq!(art.frame_count(), 2, "表里说 2 帧");
+        assert_eq!(art.frame_at(0.0).rgba[0], 7);
+        assert_eq!(art.id(), "CSha");
     }
 }

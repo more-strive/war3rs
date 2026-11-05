@@ -368,7 +368,25 @@ fn dota_water_uses_the_real_frame_sequence() {
         (art.loop_ms() - 3750.0).abs() < 1.0,
         "45 帧 / 15 fps = 3.75 s"
     );
-    assert!(art.layered(), "费伍德有专属帧（C_Water00.blp）");
+    assert!(art.from_table(), "帧源应来自 Water.slk 的 texFile 列");
+
+    // 帧源必须是**表里写的那一族**：第 0 帧逐字节等于通用 `Water00.blp`。
+    // `C_Water00.blp` 也在归档里（同在 ReplaceableTextures\Water\），但 13 行
+    // 的 `texFile` 一行都没指向它——R4.6 曾按 tileset 名去猜，猜的正是它
+    let raw = war3
+        .read_file(r"ReplaceableTextures\Water\Water00.blp")
+        .expect("通用帧 0 应该在归档里")
+        .to_vec();
+    let want = w3formats::blp::Blp::parse(&raw)
+        .expect("BLP1")
+        .decode(0)
+        .expect("解码第 0 张");
+    assert_eq!(
+        art.frame_at(0.0).rgba,
+        want.rgba,
+        "用的是 {}/0 号帧，不是表里指的通用帧",
+        art.id()
+    );
 
     let t = &map.terrain;
     let opts = |water: Option<w3render::WaterArt>| w3render::terrain3d::Options {

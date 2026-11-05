@@ -139,7 +139,9 @@ pub struct Stats {
     pub props_drawn: usize,
     /// 装饰物的三角形总数
     pub prop_triangles: usize,
-    /// 因为出画/整块透明被跳过的装饰物数
+    /// 装饰物画出的粒子面片数（R5.2）。火盆、旗子、瀑布这类模型靠它才有"动"
+    pub prop_particles: usize,
+    /// 因为出画/整块透明/零网格零粒子被跳过的装饰物数
     pub props_skipped: usize,
 }
 
@@ -343,12 +345,15 @@ pub fn render_scene(
             prop.time,
             true,
         );
-        if s.geosets_drawn == 0 {
+        // 判"画没画上"要看网格 + 粒子两样：岸浪那种模型零网格、只有粒子，
+        // 按网格判会把它算成"跳过"，统计就和画面说的不是一回事
+        if s.geosets_drawn == 0 && s.fx_particles == 0 {
             stats.props_skipped += 1;
         } else {
             stats.props_drawn += 1;
         }
         stats.prop_triangles += s.triangles_drawn;
+        stats.prop_particles += s.fx_particles;
     }
 
     let raster = Raster {

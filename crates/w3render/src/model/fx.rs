@@ -142,7 +142,18 @@ fn local_matrix(mdx: &Mdx, base: &w3assets::mdx::NodeBase, object_id: i32, frame
 }
 
 /// 特效采样入口。`frame` 为模型毫秒时间；`pose` 为同帧姿势（飘带要用）。
-pub(super) fn sample(mdx: &Mdx, pose: Option<&Pose>, frame: f32, view: &View) -> FxSample {
+///
+/// `outer` 是**摆放矩阵**（世界摆放：平移 + 绕 Z 朝向 + 缩放），落在这里而不是
+/// 发射器节点链里：节点链算的是"粒子相对模型"的轨迹，摆放算的是"模型相对世界"
+/// 的位置，两者相乘才对得上网格那条路（R5.2 把特效接进 3D 场的支点）。
+/// 静态肖像路径传 [`IDENTITY`]，行为逐位不变。
+pub(super) fn sample(
+    mdx: &Mdx,
+    pose: Option<&Pose>,
+    frame: f32,
+    view: &View,
+    outer: &Mat4,
+) -> FxSample {
     let mut out = FxSample {
         particles: Vec::new(),
         particle_meta: Vec::new(),
@@ -152,15 +163,26 @@ pub(super) fn sample(mdx: &Mdx, pose: Option<&Pose>, frame: f32, view: &View) ->
         stats: FxStats::default(),
     };
     for e in &mdx.particles {
-        sample_emitter(mdx, pose, frame, e, view, &mut out);
+        sample_emitter(mdx, pose, frame, e, view, outer, &mut out);
     }
     for r in &mdx.ribbons {
-        sample_ribbon(mdx, pose, frame, r, view, &mut out);
+        sample_ribbon(mdx, pose, frame, r, view, outer, &mut out);
     }
     out
 }
 
-/// 把一个模型空间点扩进投影包围盒
+/// 四角过摆放矩阵（模型空间 → 世界空间）。逐点乘 4 次，比在发射器里做省事：
+/// 头/尾/飘带三处入队点共用同一个漏斗
+fn place_quad(outer: &Mat4, corners: [[f32; 3]; 4]) -> [[f32; 3]; 4] {
+    [
+        transform_point(outer, corners[0]),
+        transform_point(outer, corners[1]),
+        transform_point(outer, corners[2]),
+        transform_point(outer, corners[3]),
+    ]
+}
+
+/// 把一个**世界空间**点扩进投影包围盒（摆放变换在调用点做，见 [`place_quad`]）
 fn extend(bounds: &mut ([f32; 2], [f32; 2]), view: &View, p: [f32; 3]) {
     let q = view.project(p);
     bounds.0[0] = bounds.0[0].min(q[0]);
@@ -179,6 +201,7 @@ fn sample_emitter(
     frame: f32,
     e: &ParticleEmitter,
     view: &View,
+    outer: &Mat4,
     out: &mut FxSample,
 ) {
     if e.visible_at(frame) <= 0.002 || e.squirt != 0 {
@@ -288,6 +311,7 @@ fn sample_emitter(
             push_quad(
                 out,
                 view,
+                outer,
                 corners,
                 cu,
                 cv,
@@ -334,6 +358,7 @@ fn sample_emitter(
                 ];
                 // u 沿拖尾方向铺整个集格（头端 u0、尾端 u1），v 跨宽度
                 let uvs = [[cu, cv], [cu, cv + ch], [cu + cw, cv], [cu + cw, cv + ch]];
+                let corners = place_quad(outer, corners);
                 for c in corners {
                     extend(&mut out.bounds, view, c);
                 }
@@ -354,6 +379,7 @@ fn sample_emitter(
 fn push_quad(
     out: &mut FxSample,
     view: &View,
+    outer: &Mat4,
     corners: [[f32; 3]; 4],
     cu: f32,
     cv: f32,
@@ -364,6 +390,7 @@ fn push_quad(
     blend: Blend,
     tex: i32,
 ) {
+    let corners = place_quad(outer, corners);
     for c in corners {
         extend(&mut out.bounds, view, c);
     }
@@ -415,6 +442,7 @@ fn sample_ribbon(
     frame: f32,
     r: &RibbonEmitter,
     view: &View,
+    outer: &Mat4,
     out: &mut FxSample,
 ) {
     if r.visible_at(frame) <= 0.002 || r.emission_rate == 0 || r.life_span <= 0.0 {
@@ -460,21 +488,21 @@ fn sample_ribbon(
             continue;
         }
         let (side_a, side_b) = ribbon_sides(d, len, above, below);
-        for c in [
-            [a[0] + side_a[0], a[1] + side_a[1], a[2] + side_a[2]],
-            [b[0] + side_a[0], b[1] + side_a[1], b[2] + side_a[2]],
-            [a[0] - side_b[0], a[1] - side_b[1], a[2] - side_b[2]],
-            [b[0] - side_b[0], b[1] - side_b[1], b[2] - side_b[2]],
-        ] {
-            extend(&mut out.bounds, view, c);
-        }
-        out.ribbons.push(RibbonSeg {
-            corners: [
+        // 角序与 [`RibbonSeg::corners`] 一致：[a+侧, a−侧, b−侧, b+侧]
+        let corners = place_quad(
+            outer,
+            [
                 [a[0] + side_a[0], a[1] + side_a[1], a[2] + side_a[2]],
                 [a[0] - side_b[0], a[1] - side_b[1], a[2] - side_b[2]],
                 [b[0] - side_b[0], b[1] - side_b[1], b[2] - side_b[2]],
                 [b[0] + side_a[0], b[1] + side_a[1], b[2] + side_a[2]],
             ],
+        );
+        for c in corners {
+            extend(&mut out.bounds, view, c);
+        }
+        out.ribbons.push(RibbonSeg {
+            corners,
             tint,
             alpha: seg_alpha,
             u0: 1.0 - i as f32 / count as f32,

@@ -26,7 +26,7 @@ use w3assets::mdx::{Geoset, Mdx};
 
 use super::pose::{transform_dir, transform_point};
 use super::{
-    blend_of, lambert, skin, usize_of, Blend, Camera, Mat4, ModelTexture, Pass, Pose, Stats,
+    blend_of, fx, lambert, skin, usize_of, Blend, Camera, Mat4, ModelTexture, Pass, Pose, Stats,
     Target, Vertex, View,
 };
 
@@ -103,6 +103,8 @@ pub fn draw(
     if let Some(p) = &pose {
         stats.billboarded_nodes = p.billboarded;
     }
+    // 世界变换先算：特效采样要用它把粒子落到世界空间（R5.2）
+    let world = place.matrix();
     let skinned: Vec<Option<super::Skinned>> = mdx
         .geosets
         .iter()
@@ -125,7 +127,6 @@ pub fn draw(
     stats.geosets_hidden = geo_state.iter().filter(|s| s.is_none()).count();
 
     // 1) 世界变换 → 视空间，同时求投影包围盒
-    let world = place.matrix();
     let mut vs: Vec<Vec<[f32; 3]>> = Vec::with_capacity(mdx.geosets.len());
     let mut ns: Vec<Vec<[f32; 3]>> = Vec::with_capacity(mdx.geosets.len());
     let mut lo = [f32::INFINITY; 2];
@@ -155,7 +156,25 @@ pub fn draw(
         vs.push(vp);
         ns.push(vn);
     }
-    let empty = lo[0] > hi[0];
+    // 1.5) 特效（R5.2）：**有动画时钟才吐粒子**——`time: None` 是绑定姿势，
+    //      没有"正在播"这回事，也就不该自播（R5「不自播」纪律的延续）。
+    //      粒子的角点由 `fx::sample` 连世界矩阵一起落好，这里只管取景与绘制
+    let fx_data = time.map(|f| fx::sample(mdx, pose.as_ref(), f, view, &world));
+    let fx_bounds = fx_data
+        .as_ref()
+        .map(|f| f.bounds)
+        .filter(|b| b.0[0] <= b.1[0]);
+
+    let mut empty = lo[0] > hi[0];
+    // 纯粒子模型（岸浪 `Shoreline0.mdx` 就是：零 geoset、零材质）没有网格可算，
+    // 取景只能靠粒子包围盒——否则这类模型永远"什么都没有"直接返回
+    if empty {
+        if let Some(b) = fx_bounds {
+            lo = b.0;
+            hi = b.1;
+            empty = false;
+        }
+    }
     let screen = match screen {
         Some(s) => s,
         None if empty => Screen {
@@ -248,6 +267,26 @@ pub fn draw(
             }
         }
     }
+
+    // 4) 特效最后画：混合路径不写深度，与 `render_static` 同一次序
+    //   （火盆的光晕要盖在自己的铁架上，不能被 z-buffer 判"在后面"）
+    if let Some(f) = &fx_data {
+        let mut fs = fx::FxStats::default();
+        fx::draw(
+            f,
+            mdx,
+            textures,
+            view,
+            screen.scale,
+            screen.ox,
+            screen.oy,
+            target,
+            &mut fs,
+        );
+        stats.fx_particles = fs.particles;
+        stats.fx_ribbons = fs.ribbons;
+        stats.fx_emitters_skipped = fs.skipped;
+    }
     (stats, screen)
 }
 
@@ -306,3 +345,6 @@ fn normalize(v: [f32; 3]) -> [f32; 3] {
     let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-6);
     [v[0] / len, v[1] / len, v[2] / len]
 }
+
+#[cfg(test)]
+mod tests;

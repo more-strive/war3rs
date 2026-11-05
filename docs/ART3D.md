@@ -137,8 +137,9 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R3.2** | 单位进 3D 战场：动作码→序列回退链、朝向桶→yaw、tick→序列内时刻（纯函数，无 GPU）+ 单位模型库按 `(kind, team)` + `w3cli render --3d` 出真 3D 帧 | `w3render/src/scene/model.rs`(新)、`w3render/src/scene/model/tests.rs`(新)、`w3render/src/scene.rs`、`w3render/tests/model_corpus.rs`、`w3cli/src/render3d.rs`(新)、`w3cli/src/{cli,main,render}.rs` | ✅ **已落（2026-11-05）**：`w3cli render --3d` 出竞技场 3D 帧（草地/岩地真贴图 + 圆影 + 真模型单位）；真语料 **397** 个上战场模型：Stand **98.7%** / Walk **99.0%** / Attack **98.7%**、Cast 靠退到 Stand **98.7%**；解不出 Stand 的 5 个按白名单锁死（出生/爆炸特效、蝗虫群）。**逐英雄差异化仍缺 rawcode**——见下方 R3.2 实测与 §5 待决 |
 | **R4** | 地形 3D：w3e 高度场 → 三角面 + 真地表贴图（变体块 UV）+ 独立水面层 | `w3render/src/terrain3d.rs`、`w3render/src/terrain_art.rs`(+2)、`w3cli/src/terrain3d.rs`、`w3render/src/model.rs`(`View` 提 crate 内可见) | ✅ **已落（2026-11-04）**：`w3cli map render3d` 出斜视 PNG；DotA 128×128 全部 **16 384** 地块铺上真贴图、**32 768** 个地面三角形；水系占比与俯视烘焙差 **1.8 个百分点**（正俯视逐格同框对比）；端到端四象限断言锁死 UV 方向。**悬崖不做**：DotA 实测全图高差 17.4、相邻 tilepoint 最大落差 9，一处陡壁都没有——见下方 R4 实测 |
 | **R4.1** | 装饰物进场：`war3map.doo` → rawcode → SLK `file` 列 → 变体 `.mdx` → 世界摆放（位置/朝向/缩放）+ 与地形共用 z-buffer | `w3render/src/model/place.rs`、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/props.rs`、`w3cli/src/art.rs`(`decode_model_textures`) | ✅ **已落（2026-11-04）**：DotA **5198** 条装饰物画上 **5192** 个、模型 **111** 种、缺模型 **0** 种、装饰物三角形 **275 555**；文件名两档候选 **4932/4932** 全中。真语料断言：5198 条全解 + 落地平均偏差 **<2.0** 世界单位。`--no-doodads` 可对照，R4 的 3 条断言零改动全绿 |
-| **R4.6** | 水面真贴图：`Water.slk` 的序列帧（45 帧）+ 深度→透明度两段线性（**地图水色未接**，见实测第 5 条） | `w3render/src/water_art.rs`(新)、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/{terrain3d,cli,main}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 的 `C` → `CSha` 行、45 帧全解（`C_Water00..44.blp`，**3750 ms** 一循环）；水面从「按深度 8 档纯色」换成**真帧 + 逐角 alpha**；真语料 7 条断言（帧数/换帧/确定性/染色），`--no-water-tex` 可回到旧配色对照 |
+| **R4.6** | 水面真贴图：`Water.slk` 的序列帧（45 帧）+ 深度→透明度两段线性（**地图水色未接**，见实测第 5 条）。**帧源 R5.2 勘误**：改为读 `texFile` 列 | `w3render/src/water_art.rs`(新)、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/{terrain3d,cli,main}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 的 `C` → `CSha` 行、45 帧全解（`C_Water00..44.blp`，**3750 ms** 一循环）；水面从「按深度 8 档纯色」换成**真帧 + 逐角 alpha**；真语料 7 条断言（帧数/换帧/确定性/染色），`--no-water-tex` 可回到旧配色对照 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon,event}.rs`、`w3render/src/model/fx.rs` | ✅ **已落（2026-11-04）**：全量 **3286/3286** 解析零失败（PRE2 1145 模型/3790 发射器、RIBB 153/381、EVTS 973/4183）；`mdx render` 粒子/飘带上画（`--no-fx` 对照）；「何时播」由帧时刻/事件表外给——fx 只答「时刻 t 长什么样」，服务器事件链归 R3 的 §5 契约 |
+| **R5.2** | 特效接进 3D 摆放：`fx::sample` 吃摆放矩阵（头/尾/飘带三处入队点统一），`place::draw` 画粒子并对零网格模型用粒子包围盒取景 | `w3render/src/model/{fx.rs,place.rs}`、`w3render/src/model/place/tests.rs`(新)、`w3render/src/terrain3d.rs`、`w3render/src/water_art.rs`（顺带 R4.6 帧源勘误） | ✅ **已落（2026-11-05）**：岸浪 `Shoreline0.mdx`（**零 geoset / 零材质**，纯 PRE2）作为抓手——粒子画得出、跟着摆放挪（质心右移 ~160 px）、`time: None` 零粒子、同帧两次逐位相同、自适应取景不判空图（6 条单测）；真语料锁「DotA 第 0 帧 == 通用 `Water00.blp` 解码」。装饰物/单位无需新开关，逐帧 `time` 一到就自播 |
 | **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
 
 **R0–R2 完全不依赖主线**，今天就能开工；R3 起需要 §5 的契约落定。
@@ -291,15 +292,45 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    代价是**树与树之间的半透明叶子不排序**（谁先谁后看 `doo` 里的顺序），在叶子
    这种碎块上肉眼看不出来，等做阴影/雾时再一起处理。
 
+**R5.2 实测结论（2026-11-05）**——特效接进摆放，三处口径一次钉死：
+
+1. **粒子是"模型空间四角"，接摆放只差一个矩阵**。`fx::sample` 原来只乘
+   发射器的节点链（模型空间 → 模型空间），摆放（平移/绕 Z/缩放）在外面。
+   现在把摆放矩阵传进采样，四角逐点过一遍就落进世界空间——头粒子、尾粒子、
+   飘带三个入队点共用同一个漏斗，`draw` 一行没改。
+2. **纯粒子模型以前永远画不出来**。`place::draw` 在"没有几何"处直接返回，
+   而岸浪 `Shoreline0.mdx`（1890 B）**零 geoset、零材质**，全是 PRE2。
+   现在取景可以退回粒子包围盒——这类模型也能自适应出图。
+3. **`time: None` 不自播**。粒子跟着动画时钟走：调用方给时刻才有粒子，
+   绑定姿势没有"正在播"这回事（R5「不自播」纪律在 3D 场里的同一条）。
+   装饰物/单位本来就逐帧给 `time`（R4.2 风摆/R3.2 动作码），于是火盆、旗子、
+   武器辉光这类模型"自动"开始喷，不需要新开关。
+4. **岸浪的真身是三个纯粒子模型**。`Water.slk` 的 `shoreDir` +
+   `shoreSFile`/`shoreICFile`/`shoreOCFile` + 各自 `Var` 指向
+   `Doodads\LordaeronSummer\Water\Shoreline\Shoreline0.mdx` 三兄弟
+   （路径规约 `{dir}\{name}\{name}{i}.mdx`，`Var=1` → 只有 `…0.mdx`，
+   已用 MPQ `(listfile)` 实证）。它们没有一张面片：原版水边的白浪**是粒子**，
+   不是贴图条带。摆放规则（沿水陆边界每条边/每个内凹外凸角）仍是余量。
+5. **`Water.slk` 的 `texFile` 列一直在说真话，R4.6 没读它**。13 行
+   （`ASha`…`YSha`）**全部**写着 `ReplaceableTextures\Water\Water`；
+   `A_Water00..44`…`X_Water00..44` 那六族图确实在归档里，但**一行都没引用**
+   它们，而且解出来的像素与通用帧不同（字节数就差 100+）。R4.6 按
+   "tileset 名猜专属帧"正好猜中其中一族，于是 DotA 一直在用费伍德专用水。
+   现在有列读列、缺列才退回猜法（`from_table()` 如实暴露走了哪条）。
+6. **`height` 列（`-0.6`…`-0.75`）仍然不消费**：水面高度取 w3e 的
+   `water_z_world()`（真数据），这一列是编辑器侧的相对高度，接进来会和
+   已有水位打架，等有第二张图对照再定。
+
 **R4.6 实测结论（2026-11-05）**——水面是「贴图 + 一层贴图没有的颜色」：
 
 1. **水的名字不是 tileset 名，是 `{tileset}Sha`**。`Water.slk` 只有 13 行
    （`LSha`/`FSha`/`WSha`/`NSha`/`ASha`/`DSha`/`CSha`/`BSha`/`YSha`/`XSha`/
    `VSha`/`QSha`/`GSha`），**冰冠（I）/ 外域（O）/ 废墟（R）根本没有行**——
    我们按"没行就回退程序配色"处理，比替它们猜一行诚实。
-2. **只有 6 个 tileset 有专属帧**（A/B/C/D/N/X 各 45 张），其余走通用
-   `Water00..44.blp`。挑档必须**整组**挑：先探第 0 帧决定用哪一档，混着用
-   会在动画里跳画风。
+2. ~~**只有 6 个 tileset 有专属帧**（A/B/C/D/N/X 各 45 张），其余走通用
+   `Water00..44.blp`~~ → **R5.2 勘误**：专属帧那六族图存在但**没有一行引用**，
+   13 行的 `texFile` 全指向通用 `Water00..44.blp`。原实现按 tileset 名去猜，
+   猜中的是没人用的那一族（见 R5.2 结论第 5 条）。
 3. **`texRate` 是帧率不是毫秒**。45 帧 × 15 fps = **3750 ms** 一循环；当毫秒
    算就成 0.675 s，水会抽成噪点。
 4. **费伍德（`C`）的水本来就是绿的**。`C_Water00.blp` 是草绿——地图主色是

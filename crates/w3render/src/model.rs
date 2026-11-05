@@ -231,9 +231,15 @@ pub fn render_static(
     }
     // 1.5) R5 特效采样：纯函数先行——纯特效模型（无网格）的取景也要用粒子位置；
     //       有网格的模型取景仍以网格为准（特效溢出画面与原版观感一致）
-    let fx_data = opts
-        .fx
-        .then(|| fx::sample(mdx, pose.as_ref(), opts.frame.unwrap_or(0.0), &view));
+    let fx_data = opts.fx.then(|| {
+        fx::sample(
+            mdx,
+            pose.as_ref(),
+            opts.frame.unwrap_or(0.0),
+            &view,
+            &pose::IDENTITY,
+        )
+    });
     if lo[0] > hi[0] {
         if let Some(f) = &fx_data {
             let (flo, fhi) = f.bounds;

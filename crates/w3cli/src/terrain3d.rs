@@ -82,10 +82,10 @@ pub(crate) fn run(
                         w.id(),
                         w.frame_count(),
                         w.loop_ms(),
-                        if w.layered() {
-                            "tileset 专属帧"
+                        if w.from_table() {
+                            "帧源读自 Water.slk 的 texFile"
                         } else {
-                            "通用帧"
+                            "表里缺 texFile 列，退回通用帧"
                         }
                     );
                     Some(w)
