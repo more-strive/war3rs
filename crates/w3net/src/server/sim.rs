@@ -166,6 +166,11 @@ pub(super) async fn sim_loop(
                     }
                     cmds.push((player, seq, orders));
                 }
+                Ok(Ctrl::SetSpectateDelay(ticks)) => {
+                    // 4.2 余量：下一拍封口即生效（不重建 Match；帧账语义见
+                    // Match::set_spectator_delay）
+                    m.set_spectator_delay(ticks);
+                }
                 Err(mpsc::error::TryRecvError::Empty) => break,
                 Err(mpsc::error::TryRecvError::Disconnected) => return,
             }

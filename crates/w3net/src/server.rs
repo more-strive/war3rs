@@ -59,6 +59,25 @@ enum Ctrl {
         ack: Tick,
         orders: Vec<Order>,
     },
+    /// 运行时调节观战延迟窗（4.2 余量，M6 运营面）：模拟任务在下一拍
+    /// 封口时应用——不重建 Match，语义见 `Match::set_spectator_delay`
+    SetSpectateDelay(Tick),
+}
+
+/// 运行时控制句柄（[`Server::control`] 取）：可跨线程/在 `run` 之后存活。
+/// **best-effort**——控制通道满或服务已结束时静默丢弃（控制面不阻塞
+/// 对局，也不该把运维指令丢进命令/回执通道）
+#[derive(Clone)]
+pub struct Control {
+    tx: mpsc::Sender<Ctrl>,
+}
+
+impl Control {
+    /// 调节观战延迟窗（tick；0 = 直播）。语义：调小快进、调大冻结到新
+    /// 窗填满、调 0 冲完积压再直播（见 `w3server::Match::set_spectator_delay`）
+    pub fn set_spectator_delay(&self, ticks: Tick) {
+        let _ = self.tx.try_send(Ctrl::SetSpectateDelay(ticks));
+    }
 }
 
 // ---------------------------------------------------------------- 服务端
@@ -89,6 +108,10 @@ pub struct Server {
     /// 对局构造器（ADR-0010）：在**模拟线程内**调用（返回的 Match 可含
     /// 非 Send 的脚本泵——不跨线程）。None = 合成 3v3 默认
     sim_factory: Option<Box<dyn FnOnce() -> Match + Send>>,
+    /// 控制通道两端（4.2 运行时调节）：`run` 把 rx 交给模拟线程、tx 留在
+    /// 连接循环里保活；[`Server::control`] 克隆 tx 给外部运维面
+    ctrl_tx: mpsc::Sender<Ctrl>,
+    ctrl_rx: mpsc::Receiver<Ctrl>,
 }
 
 impl Server {
@@ -99,6 +122,8 @@ impl Server {
     /// 指定步长与每次唤醒推进的 tick 数（测试/压测用）
     pub async fn bind_tuned(addr: &str, tick_ms: u64, burst: u32) -> IoResult<Self> {
         let listener = TcpListener::bind(addr).await?;
+        // 控制通道在 bind 时建立：外部可在 run 之前/之后拿句柄调参
+        let (ctrl_tx, ctrl_rx) = mpsc::channel::<Ctrl>(CTRL_DEPTH);
         Ok(Self {
             listener,
             stats: Arc::new(Stats::default()),
@@ -109,6 +134,8 @@ impl Server {
             spectator_delay: 0,
             slots: Arc::new(Mutex::new(SessionSlots::new(SLOT_COUNT))),
             sim_factory: None,
+            ctrl_tx,
+            ctrl_rx,
         })
     }
 
@@ -153,22 +180,40 @@ impl Server {
         SlotLedger(Arc::clone(&self.slots))
     }
 
+    /// 运行时控制句柄（4.2 余量）：观战延迟等运营参数可在对局中途调节。
+    /// 句柄可与模拟线程并存——持有它不会阻止 `run` 返回；全部句柄与
+    /// Server 都 drop 后控制通道关闭，模拟线程随之退出
+    pub fn control(&self) -> Control {
+        Control {
+            tx: self.ctrl_tx.clone(),
+        }
+    }
+
     /// 接受连接直到出错（测试里 `spawn` + `abort` 收尾）
     pub async fn run(self) -> IoResult<()> {
-        let (ctrl_tx, ctrl_rx) = mpsc::channel::<Ctrl>(CTRL_DEPTH);
-        let stats = self.stats.clone();
-        let slots = Arc::clone(&self.slots);
-        let tick_ms = self.tick_ms;
-        let burst = self.burst;
-        let replay_dir = self.replay_dir.clone();
-        let checkpoint_every = self.checkpoint_every;
-        let spectator_delay = self.spectator_delay;
+        let Server {
+            listener,
+            stats,
+            tick_ms,
+            burst,
+            replay_dir,
+            checkpoint_every,
+            spectator_delay,
+            slots,
+            sim_factory,
+            ctrl_tx,
+            ctrl_rx,
+        } = self;
+        let stats = stats.clone();
+        let stats_sim = Arc::clone(&stats);
+        let slots = Arc::clone(&slots);
+        let replay_dir = replay_dir.clone();
         // 模拟线程（ADR-0010 A）：独立 OS 线程 + current_thread runtime——
         // 脚本宿主的泵持有单线程 VM（ScriptedGame），不许跨 tokio 线程池
         // 漂移（Pump 因此不要求 Send）。连接处理仍在 tokio 线程池。
         // 线程生命周期：ctrl_tx 全部 drop（run 返回 / 调用方 abort）即
         // 循环退出——不 join，避免在 async 上下文里阻塞
-        let mut factory = self.sim_factory;
+        let mut factory = sim_factory;
         std::thread::spawn(move || {
             // 对局在模拟线程内构造（脚本泵不可跨线程——见 with_sim 注）
             let m = factory.take().map_or_else(Match::new_5v5, |f| f());
@@ -179,7 +224,7 @@ impl Server {
             rt.block_on(sim::sim_loop(
                 m,
                 ctrl_rx,
-                stats,
+                stats_sim,
                 slots,
                 sim::SimOpts {
                     tick_ms,
@@ -192,7 +237,7 @@ impl Server {
         });
 
         loop {
-            let (stream, _peer) = match self.listener.accept().await {
+            let (stream, _peer) = match listener.accept().await {
                 Ok(v) => v,
                 Err(e) => {
                     drop(ctrl_tx);
@@ -200,10 +245,10 @@ impl Server {
                 }
             };
             let tx = ctrl_tx.clone();
-            let st = self.stats.clone();
+            let st = stats.clone();
             // 快进模式下（burst > 1）一次下发可能连出 burst 帧，队列深度要跟得上，
             // 否则每轮都在丢帧——那是快进造成的失真，不是背压该证明的东西
-            let depth = (self.burst as usize).max(OUTBOX_DEPTH);
+            let depth = (burst as usize).max(OUTBOX_DEPTH);
             tokio::spawn(async move {
                 if let Err(e) = conn::handle_conn(stream, tx, st, depth).await {
                     // 连接级错误不是服务级错误：坏客户端只死自己

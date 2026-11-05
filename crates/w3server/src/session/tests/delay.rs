@@ -215,3 +215,114 @@ fn reconnecting_observer_never_sees_future() {
         "重连后的首帧必须是关键帧（增量基线已清）"
     );
 }
+
+// ---------------------------------------------------------------- 运行时调节
+// （4.2 余量，M6 运营面）：不重建 Match 的延迟窗调整——三条语义锚。
+
+/// 单拍推进并驱动机器人（保持世界每拍都有位移/战斗，从而每拍都有帧可断言；
+/// 静态 tick 的增量抑制是带宽优化，会让「每帧一条」的计数口径失真）
+fn advance(m: &mut Match, n: u32) -> Vec<ServerMsg> {
+    let mut got = Vec::new();
+    for _ in 0..n {
+        for (p, o) in bots::orders(m, bots::Policy::Push, bots::Policy::Passive) {
+            assert!(m.submit(p, &[o]).is_empty(), "机器人指令不该被拒");
+        }
+        m.tick();
+        got.extend(m.drain(OBS));
+    }
+    got
+}
+
+/// 调小：下一拍一次性补发超额历史帧——观察位快进但**帧序不变**，
+/// 补发后恰好落在新延迟前沿（不越过实况、不跳帧）
+#[test]
+fn runtime_lower_delay_catches_up_in_one_tick() {
+    const D0: Tick = 20;
+    const D1: Tick = 5;
+    let mut m = Match::new_3v3().with_spectator_delay(D0);
+    m.join_observer(OBS);
+    let _ = m.drain(OBS);
+    let _ = advance(&mut m, 60);
+    assert_eq!(m.spectator_delay(), D0);
+
+    m.set_spectator_delay(D1);
+    assert_eq!(m.spectator_delay(), D1);
+    let burst = advance(&mut m, 1);
+    let ticks: Vec<Tick> = burst.iter().filter_map(frame_tick).collect();
+    assert_eq!(
+        ticks.len() as Tick,
+        D0 - D1 + 1,
+        "补发超额 {D0}−{D1} 帧 + 本拍 1 帧：{ticks:?}"
+    );
+    assert_eq!(ticks.first().copied(), Some(60 - D0 + 1), "首帧=窗口最老帧");
+    assert_eq!(
+        ticks.last().copied(),
+        Some(61 - D1),
+        "末帧恰在新延迟前沿（live−D1）"
+    );
+    assert!(
+        ticks.windows(2).all(|w| w[1] == w[0] + 1),
+        "补发必须逐帧连续、顺序不变：{ticks:?}"
+    );
+}
+
+/// 调大：窗未填满前**冻结**（绝不提前泄出 live−新延迟以内的画面），
+/// 恰好补齐 D1−D0 拍后从环最老帧续流
+#[test]
+fn runtime_raise_delay_freezes_then_resumes_at_new_frontier() {
+    const D0: Tick = 5;
+    const D1: Tick = 20;
+    let mut m = Match::new_3v3().with_spectator_delay(D0);
+    m.join_observer(OBS);
+    let _ = m.drain(OBS);
+    let _ = advance(&mut m, 30);
+
+    m.set_spectator_delay(D1);
+    let mut resumed: Option<(Tick, Vec<Tick>)> = None;
+    for t in 31..=60 {
+        for (p, o) in bots::orders(&m, bots::Policy::Push, bots::Policy::Passive) {
+            assert!(m.submit(p, &[o]).is_empty(), "机器人指令不该被拒");
+        }
+        m.tick();
+        let ticks: Vec<Tick> = m.drain(OBS).iter().filter_map(frame_tick).collect();
+        assert!(
+            ticks.iter().all(|&f| f + D1 <= t),
+            "调大后任何帧都不得越过新延迟前沿（t={t}，帧={ticks:?}）"
+        );
+        if !ticks.is_empty() {
+            resumed = Some((t, ticks));
+            break;
+        }
+    }
+    let (at, ticks) = resumed.expect("窗口补齐后应恢复投递");
+    assert_eq!(
+        at,
+        30 + (D1 - D0) + 1,
+        "冻结拍数应为 D1−D0（实况 tick {at}）"
+    );
+    assert_eq!(ticks, vec![at - D1], "续流首帧 = 新延迟前沿");
+}
+
+/// 调 0：先把环形窗积压按序冲完，再切本拍实况——帧序连续、无跳帧
+#[test]
+fn runtime_zero_delay_flushes_backlog_then_live() {
+    const D0: Tick = 20;
+    let mut m = Match::new_3v3().with_spectator_delay(D0);
+    m.join_observer(OBS);
+    let _ = m.drain(OBS);
+    let _ = advance(&mut m, 60);
+
+    m.set_spectator_delay(0);
+    let ticks: Vec<Tick> = advance(&mut m, 1).iter().filter_map(frame_tick).collect();
+    assert_eq!(
+        ticks.len() as Tick,
+        D0 + 1,
+        "积压 {D0} 帧 + 本拍实况 1 帧：{ticks:?}"
+    );
+    assert_eq!(ticks.first().copied(), Some(60 - D0 + 1), "积压最老帧先发");
+    assert_eq!(ticks.last().copied(), Some(61), "最后一帧是实况（live）");
+    assert!(
+        ticks.windows(2).all(|w| w[1] == w[0] + 1),
+        "冲刷必须逐帧连续：{ticks:?}"
+    );
+}

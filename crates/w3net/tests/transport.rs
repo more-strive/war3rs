@@ -877,3 +877,40 @@ async fn send_orders_rejects_oversized_batch() {
     assert!(c.send_orders(0, &edge).await.is_ok());
     h.abort();
 }
+
+/// 4.2 余量：观战延迟可在对局中经 [`Control`] 句柄调节。
+/// 语义细节由 w3server 三锚单测锁死；这里验真 TCP 接线——控制消息经
+/// 模拟线程消费后观察位流不断，切直播后仍有帧送达
+#[tokio::test]
+async fn runtime_spectator_delay_control_keeps_stream_alive() {
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 5)
+        .await
+        .unwrap()
+        .with_spectator_delay(50);
+    let addr = srv.local_addr().unwrap();
+    let ctl = srv.control();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+    let mut spec = Client::connect_spectate(&addr.to_string(), "看戏")
+        .await
+        .unwrap();
+    // 延迟窗内的首帧（加入点 + D 的关键帧）
+    let first = tokio::time::timeout(Duration::from_secs(5), wait_snapshot(&mut spec))
+        .await
+        .expect("延迟窗内的首帧应在 5s 内到达")
+        .expect("观察位首帧不应缺席");
+    // 运行中切直播：控制面不阻塞对局，流继续
+    ctl.set_spectator_delay(0);
+    let next = tokio::time::timeout(Duration::from_secs(5), wait_snapshot(&mut spec))
+        .await
+        .expect("切直播后应继续有帧")
+        .expect("观察位流不应因控制消息断开");
+    assert!(
+        next.tick >= first.tick,
+        "切直播后帧 tick 不应回退（{} vs {}）",
+        next.tick,
+        first.tick
+    );
+    h.abort();
+}

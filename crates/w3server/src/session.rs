@@ -284,6 +284,25 @@ impl Match {
         self
     }
 
+    /// 运行时调节观战延迟窗（4.2 余量，M6 运营面）：不重建 Match、不影响
+    /// 玩家流与世界确定性。环形窗沿用既有语义——
+    /// - **调小**：下一拍一次性补发超额历史帧（帧序不变，观察位快进）；
+    /// - **调大**：窗内已有帧保留，在窗口重新填满前观察位无新帧
+    ///   （冻结；绝不越过 live−新延迟的前沿），随后按新窗续流；
+    /// - **调 0**：下一拍先把积压按序冲完，再切实况直播。
+    ///
+    /// 调大时的冻结是**信息纪律**的选择：宁可停帧，也不把「比承诺延迟
+    /// 更新的画面」提前泄给观察位（与 111 刀「重连者不越过延迟前沿」
+    /// 同一不变量）。
+    pub fn set_spectator_delay(&mut self, ticks: Tick) {
+        self.spectator_delay = ticks;
+    }
+
+    /// 当前观战延迟窗（tick；0 = 直播）——运行时调节后的读回面
+    pub fn spectator_delay(&self) -> Tick {
+        self.spectator_delay
+    }
+
     /// 世界只读借用（ADR-0010 D；借用合同：仅在两拍之间借用）
     pub fn world(&self) -> MutexGuard<'_, World> {
         self.world.lock().expect("世界锁中毒")
@@ -427,6 +446,13 @@ impl Match {
             let obs_entities = compose_view(&self.world(), &all, &BTreeMap::new());
             let obs_events = filter_events(&events, &all);
             if self.spectator_delay == 0 {
+                // 运行时刚切回直播（4.2 余量）：先把环形窗积压按序冲完，
+                // 再发本拍实况——帧序不变，观察位不跳过任何已缓冲 tick
+                while let Some((t, ents, evs)) = self.spectator_ring.pop_front() {
+                    for player in self.observers.clone() {
+                        self.send_view(player, &ents, &evs, t);
+                    }
+                }
                 for player in self.observers.clone() {
                     self.send_view(player, &obs_entities, &obs_events, tick);
                 }

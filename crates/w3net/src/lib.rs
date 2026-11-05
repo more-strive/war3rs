@@ -46,5 +46,6 @@ mod server;
 
 #[cfg(feature = "server")]
 pub use server::{
-    run_blocking, run_blocking_with_sim, Server, SlotLedger, Stats, SLOT_COUNT, SPECTATOR_COUNT,
+    run_blocking, run_blocking_with_sim, Control, Server, SlotLedger, Stats, SLOT_COUNT,
+    SPECTATOR_COUNT,
 };
