@@ -360,3 +360,132 @@ endfunction
         "air-only：飞行目标放行"
     );
 }
+
+/// 3.11c/3.8 余量 e2e：施法挂的世界 buff（B 码）对脚本可见——
+/// `GetUnitAbilityLevel(BPSE)` 技能册 miss 后回退世界在身 buff；
+/// `UnitRemoveAbility(BPSE)` 驱散落世界（解控 + 到期回灌）。真图显影尘
+/// `GetUnitAbilityLevel(Bdet)` 轮询的同一语义面。
+#[test]
+fn world_buff_visible_to_script_and_dispellable() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+native UnitRemoveAbility takes unit u, integer a returns boolean
+native GetUnitAbilityLevel takes unit u, integer a returns integer
+native IsUnitType takes unit u, unittype t returns boolean
+native ConvertUnitType takes integer i returns unittype
+globals
+unit u
+unit v
+integer lv_before = -1
+integer lv_after = -1
+boolean dispel_ok = false
+boolean stunned_before = false
+boolean stunned_after = true
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 180.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A000')
+endfunction
+function probe_buff takes nothing returns nothing
+    set lv_before = GetUnitAbilityLevel(v, 'BPSE')
+    set stunned_before = IsUnitType(v, ConvertUnitType(11))
+endfunction
+function dispel takes nothing returns nothing
+    set dispel_ok = UnitRemoveAbility(v, 'BPSE')
+    set lv_after = GetUnitAbilityLevel(v, 'BPSE')
+endfunction
+function probe_stun takes nothing returns nothing
+    set stunned_after = IsUnitType(v, ConvertUnitType(11))
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut world = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let a000 = i32::from_be_bytes(*b"A000");
+    let bpse = i32::from_be_bytes(*b"BPSE");
+    world.register_spell_profile(
+        a000,
+        1,
+        w3sim::SpellProfile {
+            cast_point: 0,
+            mana_cost: 0.0,
+            cooldown: 0,
+            range: f32::MAX,
+            targets: 0,
+        },
+    );
+    world.register_buff_profile(
+        a000,
+        1,
+        vec![w3sim::BuffEffect {
+            buff: bpse,
+            normal_ticks: 100,
+            hero_ticks: 100,
+            move_factor: None,
+            attack_factor: None,
+            invis: false,
+        }],
+    );
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    let mut game = ScriptedGame::with_unit_data(vm, world, None, catalog);
+    game.call("main").unwrap();
+    let (uh, vh) = match (game.vm().global("u"), game.vm().global("v")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("u/v 应为单位句柄：{g:?}"),
+    };
+    let vw = game.vm().world_id_of(vh).expect("v 已桥接世界");
+    assert!(game.cast_ability(uh, a000, Some(vh), None));
+    game.step().unwrap();
+    {
+        let w = game.world();
+        let e = w.entity(vw).expect("世界实体在");
+        assert!(
+            e.buffs.iter().any(|&(c, _)| c == bpse),
+            "施法 Effect 相位已挂世界 buff"
+        );
+    }
+    game.call("probe_buff").unwrap();
+    let int = |g: &ScriptedGame<'_>, n: &str| match g.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        g2 => panic!("{n} 应为整数：{g2:?}"),
+    };
+    let boolg = |g: &ScriptedGame<'_>, n: &str| {
+        matches!(g.vm().global(n), Some(w3jassvm::Value::Bool(true)))
+    };
+    assert_eq!(
+        int(&game, "lv_before"),
+        1,
+        "B 码对脚本可见（技能册 miss 回退）"
+    );
+    assert!(
+        boolg(&game, "stunned_before"),
+        "同拍回灌：STUNNED 已真（既有 3.11c 链路）"
+    );
+
+    game.call("dispel").unwrap();
+    assert!(boolg(&game, "dispel_ok"), "UnitRemoveAbility 驱散命中");
+    assert_eq!(int(&game, "lv_after"), 0, "驱散后脚本查询答 0");
+    assert!(
+        game.world()
+            .entity(vw)
+            .is_none_or(|e| !e.buffs.iter().any(|&(c, _)| c == bpse)),
+        "世界侧 buff 已出列"
+    );
+
+    // 统一时钟步进一拍让到期事件回灌，再读 STUNNED
+    game.step().unwrap();
+    game.call("probe_stun").unwrap();
+    assert!(
+        !boolg(&game, "stunned_after"),
+        "驱散后 STUNNED 翻假（回灌与过期同径）"
+    );
+}

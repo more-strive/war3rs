@@ -12,6 +12,11 @@
 //! - **记账数据随单位走**（units::Unit.abilities）：死单位保留（引擎
 //!   同构——死亡不清技能），RemoveUnit 随单位出表自动清理；
 //! - 单位不在表 / null → 等级族答 0、布尔族答 false（与各域无效参同规）。
+//! - **世界 buff 回退**（3.11c/3.8 余量）：技能册 miss 时
+//!   `GetUnitAbilityLevel` 经 [`super::sim::SimBackend::world_buff_level`]
+//!   查世界在身 buff（施法管线挂的 B 码对脚本可见——真图显影尘的
+//!   `GetUnitAbilityLevel(Bdet)` 轮询）；`UnitRemoveAbility` 同步驱散
+//!   世界 buff（`world_remove_buff`）。技能册命中优先（学习技能等级）。
 //!
 //! **假设而非实证**（记此处待定案，待探针地图定案）：
 //! - **入表即 1 级**（对象数据未接线的如实桩——引擎按数据初值给级，
@@ -67,10 +72,24 @@ pub(crate) fn native(
             let Some(u) = handle(0).filter(|h| it.units.get(*h).is_some()) else {
                 return r(Value::Bool(false));
             };
-            let u = it.units.get_mut(u).expect("上面已校验在表");
-            let before = u.abilities.len();
-            u.abilities.retain(|a| a.code != int(1));
-            r(Value::Bool(u.abilities.len() != before))
+            let code = int(1);
+            let register_removed = {
+                let unit = it.units.get_mut(u).expect("上面已校验在表");
+                let before = unit.abilities.len();
+                unit.abilities.retain(|a| a.code != code);
+                unit.abilities.len() != before
+            };
+            // 世界 buff 驱散（3.11c/3.8 余量）：B 码不在技能册时也须落到
+            // 世界（显影尘脚本 UnitRemoveAbility(Bdet) 的语义面）；非 buff
+            // 码世界侧如实 miss。返回值 = 两侧命中取或（引擎返 boolean）
+            let world_removed = it
+                .sim
+                .world_of
+                .get(&u.0)
+                .copied()
+                .and_then(|world| it.with_sim_backend(|b| b.world_remove_buff(world, code)))
+                .unwrap_or(false);
+            r(Value::Bool(register_removed || world_removed))
         }
         "UnitMakeAbilityPermanent" => {
             let (Some(u), Some(flag)) = (handle(0), args.get(1).map(Value::as_bool)) else {
@@ -88,10 +107,31 @@ pub(crate) fn native(
             }
         }
         "GetUnitAbilityLevel" => {
-            let lvl = handle(0)
-                .and_then(|h| it.units.get(h))
-                .and_then(|u| u.abilities.iter().find(|a| a.code == int(1)))
-                .map_or(0, |a| a.level);
+            let code = int(1);
+            let lvl = match handle(0) {
+                Some(h) => {
+                    let registered = it
+                        .units
+                        .get(h)
+                        .and_then(|u| u.abilities.iter().find(|a| a.code == code))
+                        .map_or(0, |a| a.level);
+                    if registered > 0 {
+                        registered
+                    } else {
+                        // 技能册 miss → 世界 buff 回退（B 码可见性，3.11c/
+                        // 3.8 余量）；无桥接映射/无后端如实 0
+                        it.sim
+                            .world_of
+                            .get(&h.0)
+                            .copied()
+                            .and_then(|world| {
+                                it.with_sim_backend(|b| b.world_buff_level(world, code))
+                            })
+                            .unwrap_or(0)
+                    }
+                }
+                None => 0,
+            };
             r(Value::Int(lvl))
         }
         "SetUnitAbilityLevel" => {

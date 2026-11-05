@@ -176,6 +176,18 @@ pub trait SimBackend {
     fn buff_events(&mut self) -> Vec<WorldBuffEvent> {
         Vec::new()
     }
+    /// 世界 buff 等级读面（3.11c/3.8 余量）：脚本 `GetUnitAbilityLevel`
+    /// 在技能册 miss 后回退到这里——施法管线挂的 buff（B 码）对脚本可见
+    /// （真图显影尘 `GetUnitAbilityLevel(Bdet)` ×5 的语义面）。返回 0 =
+    /// 不在身 / 该后端无世界 buff 概念（默认，缺席链路不破坏）
+    fn world_buff_level(&mut self, _unit: u32, _buff: i32) -> i32 {
+        0
+    }
+    /// 世界 buff 驱散（`UnitRemoveAbility(B码)` 的世界侧落点）：返回是否
+    /// 命中。默认 false = 无世界 buff 概念的后端（VM 技能册记账面照旧）
+    fn world_remove_buff(&mut self, _unit: u32, _buff: i32) -> bool {
+        false
+    }
     /// 注入三围加成键（3.5 三围换算，75 刀数据半边的消费面）。
     /// 默认空转 = 该后端无三围换算概念，缺席链路不破坏
     fn set_attribute_bonuses(&mut self, _bonuses: AttributeBonusesWire) {}

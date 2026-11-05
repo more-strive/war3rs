@@ -73,6 +73,97 @@ impl World {
     pub fn drain_buff_events(&mut self) -> Vec<BuffEvent> {
         std::mem::take(&mut self.buff_events)
     }
+
+    /// 脚本侧驱散（`UnitRemoveAbility(B码)` 的世界侧落点，3.11c/3.8 余量）：
+    /// 移除在身 buff 并收口派生态——stun 由 [`stunned`] 逐次计算（出列即
+    /// 失效）；隐身源出侧面表，空则翻显（与过期拍同规，无源不复隐）；减速
+    /// 强度按剩余 buff 的画像重算（多源取最深系数 + 最长剩余——与施加拍
+    /// 「取更深」同口径的 v1 近似）。命中发 `gained=false` 生命周期事件
+    /// （`IsUnitType(STUNNED)` 回灌与过期同径）。返回是否命中（不在身 = false）
+    pub fn remove_buff(&mut self, unit: EntityId, buff: i32) -> bool {
+        {
+            let Some(e) = self.entities.iter_mut().find(|e| e.id == unit) else {
+                return false;
+            };
+            let Some(pos) = e.buffs.iter().position(|(c, _)| *c == buff) else {
+                return false;
+            };
+            e.buffs.remove(pos);
+            if e.invis_buffs.contains(&buff) {
+                e.invis_buffs.retain(|&c| c != buff);
+                if e.invis_buffs.is_empty() {
+                    e.invisible = false;
+                    e.recloak = None;
+                }
+            }
+        }
+        // 减速面重算只在被移除码属于任一减速画像时（画像静态注入；键排序
+        // 只为双跑确定性，系数 min/剩余 max 本身与扫描序无关）
+        let mut slow_source = false;
+        let mut keys: Vec<(i32, u8)> = self.buff_profiles.keys().copied().collect();
+        keys.sort_unstable();
+        for key in keys {
+            let Some(effects) = self.buff_profiles.get(&key) else {
+                continue;
+            };
+            if effects
+                .iter()
+                .any(|e| e.buff == buff && (e.move_factor.is_some() || e.attack_factor.is_some()))
+            {
+                slow_source = true;
+                break;
+            }
+        }
+        if slow_source {
+            self.recompute_slow(unit);
+        }
+        self.buff_events.push(BuffEvent {
+            unit,
+            buff,
+            gained: false,
+        });
+        true
+    }
+
+    /// 减速态按剩余 buff 重算（[`World::remove_buff`] 专用）：从全部画像中
+    /// 找仍在身的减速 buff，取最深系数（min）与最长剩余；无源即清态。
+    /// **v1 近似**：实体只存 buff 码不存施加者画像，同码不同技能按最深处理
+    fn recompute_slow(&mut self, unit: EntityId) {
+        let remaining: Vec<(i32, u32)> = match self.entities.iter().find(|e| e.id == unit) {
+            Some(e) => e.buffs.clone(),
+            None => return,
+        };
+        let mut keys: Vec<(i32, u8)> = self.buff_profiles.keys().copied().collect();
+        keys.sort_unstable();
+        let (mut move_f, mut attack_f, mut ticks) = (None::<f32>, None::<f32>, 0u32);
+        for key in keys {
+            let Some(effects) = self.buff_profiles.get(&key) else {
+                continue;
+            };
+            for eff in effects {
+                if eff.move_factor.is_none() && eff.attack_factor.is_none() {
+                    continue;
+                }
+                let Some(&(_, rem)) = remaining.iter().find(|(c, _)| *c == eff.buff) else {
+                    continue;
+                };
+                if let Some(f) = eff.move_factor {
+                    move_f = Some(move_f.map_or(f, |m: f32| m.min(f)));
+                }
+                if let Some(f) = eff.attack_factor {
+                    attack_f = Some(attack_f.map_or(f, |m: f32| m.min(f)));
+                }
+                ticks = ticks.max(rem);
+            }
+        }
+        if let Some(e) = self.entities.iter_mut().find(|e| e.id == unit) {
+            e.slow = if move_f.is_none() && attack_f.is_none() {
+                None
+            } else {
+                Some((move_f.unwrap_or(1.0), attack_f, ticks))
+            };
+        }
+    }
 }
 
 /// 眩晕判定（Entity 上三处门控共用）：任一在身 buff 分类为 Stun

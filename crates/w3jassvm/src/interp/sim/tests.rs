@@ -485,3 +485,72 @@ endfunction";
     assert!(calls[0].4.is_none(), "TargetOrder 无点");
     assert_eq!(calls[1].3, None, "Immediate 无目标");
 }
+
+/// 3.11c/3.8 余量：B 码世界 buff 对脚本可见 + `UnitRemoveAbility` 驱散。
+/// 技能册 miss → `world_buff_level` 回退；Remove 两侧命中取或（技能册与
+/// 世界 buff 各管各的）——真图显影尘 `GetUnitAbilityLevel(Bdet)` 轮询的语义面
+#[test]
+fn world_buff_level_fallback_and_dispel() {
+    const BDET: i32 = i32::from_be_bytes(*b"Bdet");
+
+    /// 世界 buff 假后端：预置 (unit 1, Bdet) 在身；驱散后查询归零
+    struct BuffBackend {
+        buffs: Vec<(u32, i32)>,
+    }
+    impl SimBackend for BuffBackend {
+        fn spawn_unit(&mut self, _owner: u8, _typeid: i32, _x: f32, _y: f32, _face: f32) -> u32 {
+            1
+        }
+        fn advance(&mut self) {}
+        fn world_buff_level(&mut self, unit: u32, buff: i32) -> i32 {
+            i32::from(self.buffs.contains(&(unit, buff)))
+        }
+        fn world_remove_buff(&mut self, unit: u32, buff: i32) -> bool {
+            let before = self.buffs.len();
+            self.buffs.retain(|&b| b != (unit, buff));
+            self.buffs.len() != before
+        }
+    }
+
+    let script = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native UnitAddAbility takes unit u, integer a returns boolean
+native UnitRemoveAbility takes unit u, integer a returns boolean
+native GetUnitAbilityLevel takes unit u, integer a returns integer
+globals
+    unit u
+    integer lv_world = -1
+    integer lv_after = -1
+    boolean dispel_ok = false
+    integer lv_register = 1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set lv_world = GetUnitAbilityLevel(u, 'Bdet')
+    set dispel_ok = UnitRemoveAbility(u, 'Bdet')
+    set lv_after = GetUnitAbilityLevel(u, 'Bdet')
+    call UnitAddAbility(u, 'A000')
+    set lv_register = GetUnitAbilityLevel(u, 'A000')
+endfunction";
+    let prog = w3jass::parse(script).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.set_sim_backend(Box::new(BuffBackend {
+        buffs: vec![(1, BDET)],
+    }));
+    it.call("main").expect("main");
+    let intg = |n: &str| match it.global(n) {
+        Some(crate::Value::Int(v)) => *v,
+        o => panic!("{n} 应为整数，实际 {o:?}"),
+    };
+    assert_eq!(intg("lv_world"), 1, "技能册 miss → 世界 buff 回退");
+    assert!(
+        matches!(it.global("dispel_ok"), Some(crate::Value::Bool(true))),
+        "世界 buff 驱散命中（技能册无此码也返 true）"
+    );
+    assert_eq!(intg("lv_after"), 0, "驱散后世界查询答 0");
+    assert_eq!(intg("lv_register"), 1, "技能册命中优先（学习技能等级）");
+}

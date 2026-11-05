@@ -568,3 +568,91 @@ fn invis_buff_lifecycle() {
     assert!(!e.invisible, "无 invis 位不置隐");
     assert!(e.invis_buffs.is_empty());
 }
+
+/// 脚本侧驱散（3.11c/3.8 余量）：`UnitRemoveAbility(B码)` 的世界侧落点——
+/// 在身 buff 出列、派生态（眩晕/隐身/减速）收口、发到期事件、入哈希。
+#[test]
+fn remove_buff_dispels_side_effects_and_emits_expiry() {
+    // —— 眩晕：驱散即解控 ——
+    let (mut w, a, b) = world_pair();
+    stun_setup(&mut w, 100, 100);
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert!(super::stunned(w.entity(b).unwrap()));
+    let _ = w.drain_buff_events(); // 获得事件（驱散事件单独断言）
+    let before = w.hash();
+    assert!(w.remove_buff(b, BPSE));
+    assert!(!super::stunned(w.entity(b).unwrap()), "驱散眩晕即解控");
+    assert!(w.entity(b).unwrap().buffs.is_empty());
+    assert_ne!(w.hash(), before, "buff 出列改变世界哈希");
+    assert_eq!(
+        w.drain_buff_events(),
+        vec![BuffEvent {
+            unit: b,
+            buff: BPSE,
+            gained: false
+        }],
+        "驱散发到期事件（IsUnitType(STUNNED) 回灌与过期同径）"
+    );
+    assert!(!w.remove_buff(b, BPSE), "不在身再驱散 = false");
+
+    // —— 隐身：最后一源移除即翻显（与过期同规，破隐窗口一并收口）——
+    let (mut w, a, b) = world_pair();
+    invis_setup(&mut w, 100, 100, &[BZZZ]);
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert!(w.entity(b).unwrap().invisible);
+    assert!(w.remove_buff(b, BZZZ));
+    let e = w.entity(b).unwrap();
+    assert!(!e.invisible, "无源不复隐");
+    assert!(e.invis_buffs.is_empty());
+    assert_eq!(e.recloak, None);
+
+    // —— 减速：唯一源移除即清态 ——
+    let (mut w, a, b) = world_pair();
+    slow_setup(&mut w, 100, 100, Some(0.5), Some(0.25));
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    assert_eq!(
+        w.entity(b).unwrap().slow,
+        Some((0.5, Some(0.25), 100)),
+        "施加拍基线"
+    );
+    assert!(w.remove_buff(b, BZZZ));
+    assert_eq!(w.entity(b).unwrap().slow, None, "唯一减速源移除即清态");
+}
+
+/// 驱散后的减速重算：剩余源取最深系数 + 最长剩余；无攻速面的剩余源
+/// 不保留被移除源的攻速系数（与施加拍「取更深/None 保持」不同——驱散
+/// 后不能凭空保留已不在身的来源）
+#[test]
+fn remove_buff_recomputes_slow_from_remaining_sources() {
+    const BYYY: i32 = i32::from_be_bytes(*b"BYYY");
+    const A001: i32 = i32::from_be_bytes(*b"A001");
+    let (mut w, a, b) = world_pair();
+    slow_setup(&mut w, 100, 100, Some(0.5), Some(0.25));
+    // 第二减速源：只剩移速面（0.7），手工挂 50 tick
+    w.register_buff_profile(
+        A001,
+        1,
+        vec![BuffEffect {
+            buff: BYYY,
+            normal_ticks: 50,
+            hero_ticks: 50,
+            move_factor: Some(0.7),
+            attack_factor: None,
+            invis: false,
+        }],
+    );
+    assert!(w.order_cast(a, A000, 1, Some(b), None));
+    w.step();
+    w.entity_mut(b).unwrap().buffs.push((BYYY, 50));
+    assert!(w.remove_buff(b, BZZZ));
+    assert_eq!(
+        w.entity(b).unwrap().slow,
+        Some((0.7, None, 50)),
+        "剩余源重算：0.7 移速、无攻速面、剩余 50"
+    );
+    assert!(w.remove_buff(b, BYYY));
+    assert_eq!(w.entity(b).unwrap().slow, None, "全源移除清态");
+}

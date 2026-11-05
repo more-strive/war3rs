@@ -602,6 +602,22 @@ impl SimBackend for WorldBackend {
             .collect()
     }
 
+    /// B 码可见性（3.11c/3.8 余量）：脚本 `GetUnitAbilityLevel` 技能册
+    /// miss 后的世界回退——在身 = 1（buff 等级恒 1，与施加面一致）
+    fn world_buff_level(&mut self, unit: u32, buff: i32) -> i32 {
+        i32::from(
+            self.world()
+                .entity(unit)
+                .is_some_and(|e| e.buffs.iter().any(|&(c, _)| c == buff)),
+        )
+    }
+
+    /// 脚本驱散落世界（`UnitRemoveAbility(B码)`）：world 侧移除 + 派生态
+    /// 收口 + 到期事件（stun 回灌面同径，见 `w3sim::World::remove_buff`）
+    fn world_remove_buff(&mut self, unit: u32, buff: i32) -> bool {
+        self.world_mut().remove_buff(unit, buff)
+    }
+
     fn set_attribute_bonuses(&mut self, bonuses: w3jassvm::AttributeBonusesWire) {
         self.attr_bonuses = bonuses;
     }
