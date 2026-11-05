@@ -97,19 +97,26 @@ pub(crate) fn definition(
         damage_sides: data.damage_sides.floor().max(0.0) as u32,
         attack_type: map_attack(data.attack_type),
         armor_type: map_armor(data.armor_type),
-        // 回复速率（96 刀，regen 拍消费）：每秒三围率 × TICK 量化为每 tick
-        // （ADR-0005 纪律——模拟层 tick 原生）；非英雄零回复（基础 ureg/umpr
-        // 族字段未解析，记假设档）
-        hp_regen: if data.is_hero {
-            data.hero_str * bonuses.str_regen * TICK_SECONDS
-        } else {
-            0.0
-        },
-        mana_regen: if data.is_hero {
-            data.hero_int * bonuses.int_regen * TICK_SECONDS
-        } else {
-            0.0
-        },
+        // 回复速率（96 刀三围率 + 本刀基值换真值；regen 拍消费）：
+        // 基值 = UnitBalance 的 uhpr/umpr（探针实证 hfoo 0.25/s、DotA 图内
+        // 古树 etol/unpl 3/s、英雄 mana 基线 0.01/s），regenType=none 清零
+        // （hhou 实证；night/blight 时段门未接线按恒开记假设档）；英雄另加
+        // 三围率（96 刀公式漏了基线——「基值 + str/int×加成」的修正）。
+        // 每秒率 × TICK 量化为每 tick（ADR-0005 纪律——模拟层 tick 原生）
+        hp_regen: (data.hp_regen * data.regen_type.hp_factor()
+            + if data.is_hero {
+                data.hero_str * bonuses.str_regen
+            } else {
+                0.0
+            })
+            * TICK_SECONDS,
+        mana_regen: (data.mana_regen
+            + if data.is_hero {
+                data.hero_int * bonuses.int_regen
+            } else {
+                0.0
+            })
+            * TICK_SECONDS,
     }
 }
 

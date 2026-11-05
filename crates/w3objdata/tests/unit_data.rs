@@ -2,7 +2,8 @@
 use std::path::Path;
 
 use w3objdata::{
-    ArmorKind, AttackKind, GameData, PrimaryAttr, CLASS_MECHANICAL, CLASS_PEON, CLASS_UNDEAD,
+    ArmorKind, AttackKind, GameData, PrimaryAttr, RegenType, CLASS_MECHANICAL, CLASS_PEON,
+    CLASS_UNDEAD,
 };
 
 #[test]
@@ -367,4 +368,30 @@ fn unit_native_abilities_from_abillist() {
         vec!["AInv"],
         "大法师出生自带物品栏"
     );
+}
+
+/// 回复三键（3.5 余量刀，生效层实证）：hfoo 0.25/s·always、hhou
+/// regenType=none、Hamg 英雄 mana 基线 0.01/s
+#[test]
+fn regen_trio_effective_values() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+
+    let footman = catalog.units.get(b"hfoo").expect("步兵");
+    assert_eq!(footman.hp_regen, 0.25, "uhpr → UnitBalance.regenHP");
+    assert_eq!(footman.regen_type, RegenType::Always, "uhrt=always");
+    assert_eq!(footman.mana_regen, 0.0, "umpr ' - ' 缺席 → 0");
+
+    let hall = catalog.units.get(b"hhou").expect("城镇大厅");
+    assert_eq!(hall.regen_type, RegenType::None, "hhou regenType=none");
+    assert_eq!(hall.hp_regen * hall.regen_type.hp_factor(), 0.0, "门后恒 0");
+
+    let archmage = catalog.units.get(b"Hamg").expect("大法师");
+    assert_eq!(archmage.hp_regen, 0.25);
+    assert_eq!(archmage.mana_regen, 0.01, "umpr → regenMana 英雄基线");
 }

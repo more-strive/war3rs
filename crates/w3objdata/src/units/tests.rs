@@ -259,3 +259,32 @@ fn hero_flag_uses_primary_fallback_only_when_sort2_is_absent() {
     // 表缺席（合成夹具）容错：无数据即无英雄位
     assert!(!fixture().unit_catalog(None).unwrap().units[b"hfoo"].is_hero);
 }
+
+/// 回复三键（uhpr/umpr/uhrt，3.5 余量刀）：数值钳非负、token 值域、
+/// 未知 token 归 Always（与缺列缺行同语义）；night/blight 门系数恒开
+#[test]
+fn regen_trio_parse() {
+    let mut d = UnitData::default();
+    d.set(*b"uhpr", &FieldValue::Real(0.25));
+    d.set(*b"umpr", &FieldValue::Unreal(0.01));
+    assert_eq!((d.hp_regen, d.mana_regen), (0.25, 0.01));
+    d.set(*b"uhpr", &FieldValue::Real(-1.0));
+    assert_eq!(d.hp_regen, 0.0, "负值钳 0");
+
+    for (token, want) in [
+        ("always", RegenType::Always),
+        ("none", RegenType::None),
+        ("night", RegenType::Night),
+        ("blight", RegenType::Blight),
+        ("unknown", RegenType::Always),
+    ] {
+        d.set(*b"uhrt", &FieldValue::Str(token.into()));
+        assert_eq!(d.regen_type, want, "token {token}");
+    }
+    assert_eq!(RegenType::None.hp_factor(), 0.0);
+    assert_eq!(
+        RegenType::Night.hp_factor(),
+        1.0,
+        "night/blight 时段门未接线——恒开（假设档）"
+    );
+}

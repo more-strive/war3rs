@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use w3mpq::Archive;
-use w3objdata::{AttackKind, GameData};
+use w3objdata::{AttackKind, GameData, RegenType};
 
 const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
 const MAP: &str = "../../testdata/DotA v6.83d.w3x";
@@ -203,4 +203,21 @@ fn dota_true_sight_values_from_map_abilitydata() {
         catalog.abilities.contains_key(b"A2WJ"),
         "A2WJ（Aspb 壳）在图内表——宝石 dummy cast 载体"
     );
+}
+
+/// DotA 图内古树回复（3.5 余量刀语料锁）：etol/unpl regenHP=3/s·always
+/// ——终局节奏真实语义（当前实现非英雄恒 0 回复的闭账锚）
+#[test]
+fn dota_ancients_regen_three_per_second() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.unit_catalog(None).unwrap();
+    for key in [&b"etol"[..], &b"unpl"[..]] {
+        let u = catalog.units.get(key).expect("古树在图内影子表");
+        assert_eq!(u.hp_regen, 3.0, "{key:?} regenHP=3（图内整表替换实证）");
+        assert_eq!(u.regen_type, RegenType::Always);
+    }
 }

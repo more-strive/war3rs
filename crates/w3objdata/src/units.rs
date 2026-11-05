@@ -13,7 +13,7 @@ const FIELDS: &[[u8; 4]] = &[
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
     *b"ua1w", *b"ua1t", *b"udty", *b"ua1z", *b"uaen", *b"ucol", *b"ua2b", *b"ua2d", *b"ua2s",
     *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2", *b"ulev", *b"ustr", *b"ustp",
-    *b"uagi", *b"uagp", *b"uint", *b"uinp", *b"upra",
+    *b"uagi", *b"uagp", *b"uint", *b"uinp", *b"upra", *b"uhpr", *b"umpr", *b"uhrt",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -105,6 +105,15 @@ pub struct UnitData {
     /// 主属性（upra → Primary，token STR/AGI/INT；'_' 缺席 = None）。
     /// v1 记账不消费（三围→伤害加成是 3.3/M5 面），桥可读
     pub primary_attr: Option<PrimaryAttr>,
+    /// 基础 HP 回复（uhpr → UnitBalance.regenHP，每秒；生效层实证
+    /// hfoo/hrif=0.25、**DotA 图内古树 etol/unpl=3**——3.5 余量刀：
+    /// 96 刀「非英雄零回复」假设档闭账的喂数据）。受 regen_type 门控
+    pub hp_regen: f32,
+    /// 基础法力回复（umpr → UnitBalance.regenMana，每秒；无时段门——
+    /// regenType 只管 HP。生效层英雄基线 0.01，图内 251 行非零）
+    pub mana_regen: f32,
+    /// HP 回复时段门（uhrt → regenType；生效层值域四值实证）
+    pub regen_type: RegenType,
 }
 
 /// 主属性（UnitBalance.Primary 的 token 值域）
@@ -113,6 +122,41 @@ pub enum PrimaryAttr {
     Str,
     Agi,
     Int,
+}
+
+/// HP 回复时段门（uhrt → UnitBalance.regenType）。生效层值域实证
+/// {always, none, night, blight}；night/blight 的时段/荒芜条件未接线——
+/// [`RegenType::hp_factor`] 按恒开处理（假设档，挂真机/时钟刀）
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RegenType {
+    #[default]
+    Always,
+    /// 不回复（hhou 城镇大厅实证）
+    None,
+    /// 仅夜间（时段门未接线——按恒开记假设档）
+    Night,
+    /// 仅荒芜地（同上）
+    Blight,
+}
+
+impl RegenType {
+    /// SLK token → 枚举（未知 token 归 Always——与缺列缺行同语义）
+    pub fn from_slk(s: &str) -> Self {
+        match s.trim() {
+            "none" => RegenType::None,
+            "night" => RegenType::Night,
+            "blight" => RegenType::Blight,
+            _ => RegenType::Always,
+        }
+    }
+
+    /// 门控后的 HP 基值系数（night/blight 按恒开记假设档）
+    pub fn hp_factor(self) -> f32 {
+        match self {
+            RegenType::None => 0.0,
+            _ => 1.0,
+        }
+    }
 }
 
 /// 第二攻击档（UnitWeapons 的 `*2` 列族，元数据 4CC 见各字段注释）。
@@ -243,6 +287,12 @@ impl UnitData {
                 }
                 return;
             }
+            b"uhrt" => {
+                if let FieldValue::Str(s) = value {
+                    self.regen_type = RegenType::from_slk(s);
+                }
+                return;
+            }
             // ua1z/ua2z 同键别名：引擎弹道速度是单位级单值（Profile
             // Missilespeed 无 1/2 后缀，元数据两行同指一键——生效层实证）
             b"ua1z" | b"ua2z" => {
@@ -296,6 +346,8 @@ impl UnitData {
             b"uhpm" => self.max_life = v.max(0.0),
             b"umpm" => self.max_mana = v.max(0.0),
             b"umpi" => self.initial_mana = v.max(0.0),
+            b"uhpr" => self.hp_regen = v.max(0.0),
+            b"umpr" => self.mana_regen = v.max(0.0),
             b"umvs" => self.move_speed = v.max(0.0),
             b"udef" => self.armor = v,
             b"ua1b" => self.damage_base = v,

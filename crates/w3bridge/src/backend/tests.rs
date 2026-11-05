@@ -493,3 +493,48 @@ fn definition_carries_unit_classification() {
         "内建定义无对象目录数据"
     );
 }
+
+/// 回复基值换真值（3.5 余量刀）：非英雄 = 基值×TICK（regenType=none
+/// 清零、mana 无时段门）；英雄 =（基值 + 三围率）×TICK——96 刀公式
+/// 漏了基线（0.25 + 16×0.03 的修正）。DotA 古树 3/s 的世界侧入口同式
+#[test]
+fn regen_base_values_flow_into_definition() {
+    use crate::definition::definition;
+    use w3jassvm::AttributeBonusesWire;
+    let wire = AttributeBonusesWire {
+        str_regen: 0.03,
+        int_regen: 0.04,
+        ..AttributeBonusesWire::default()
+    };
+    let mut d = data();
+    d.hp_regen = 0.25;
+    d.mana_regen = 0.01;
+    let def = definition(i32::from_be_bytes(*b"hfoo"), &d, &wire);
+    assert!(
+        (def.hp_regen - 0.25 * crate::TICK_SECONDS).abs() < 1e-9,
+        "非英雄纯基值"
+    );
+    assert!((def.mana_regen - 0.01 * crate::TICK_SECONDS).abs() < 1e-9);
+
+    d.regen_type = w3objdata::RegenType::None;
+    let def = definition(i32::from_be_bytes(*b"hfoo"), &d, &wire);
+    assert_eq!(def.hp_regen, 0.0, "regenType=none 清零（hhou 口径）");
+    assert!(
+        (def.mana_regen - 0.01 * crate::TICK_SECONDS).abs() < 1e-9,
+        "mana 无时段门"
+    );
+
+    d.regen_type = w3objdata::RegenType::Always;
+    d.is_hero = true;
+    d.hero_str = 16.0;
+    d.hero_int = 20.0;
+    let def = definition(i32::from_be_bytes(*b"H000"), &d, &wire);
+    assert!(
+        (def.hp_regen - (0.25 + 16.0 * 0.03) * crate::TICK_SECONDS).abs() < 1e-9,
+        "英雄 = 基值 + 力量率"
+    );
+    assert!(
+        (def.mana_regen - (0.01 + 20.0 * 0.04) * crate::TICK_SECONDS).abs() < 1e-9,
+        "英雄 = mana 基值 + 智力率"
+    );
+}
