@@ -43,6 +43,26 @@ impl Pump for ScriptedPump {
             })
             .collect()
     }
+
+    /// 商店目录（客户端商店面 v1）：桥的 VM 库存 × 价目提取直通
+    fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
+        self.game
+            .shop_catalogs()
+            .into_iter()
+            .map(|(shop, entries)| w3proto::ShopCatalog {
+                shop,
+                entries: entries
+                    .into_iter()
+                    .map(|(item, price, stock, max)| w3proto::ShopEntry {
+                        item,
+                        price,
+                        stock,
+                        max,
+                    })
+                    .collect(),
+            })
+            .collect()
+    }
 }
 
 /// 归档内定位地图主脚本（根名缺席时试 scripts\ 前缀，coverage 同款兼容）

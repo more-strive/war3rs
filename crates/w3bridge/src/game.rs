@@ -9,6 +9,12 @@ use w3sim::World;
 use crate::backend::{xp::DEFAULT_XP_RANGE, WorldBackend};
 use crate::{ScriptedGame, TICK_SECONDS};
 
+/// 英雄面板提取行：`(玩家槽, 世界 id, 技能册 [(4CC, lv)], 背包 [(槽, 4CC, 充能)])`
+pub type HeroPanelRow = (u8, u32, Vec<(i32, u8)>, Vec<(u8, i32, u8)>);
+
+/// 商店目录提取行：`(店铺世界 id, [(4CC, 价, cur, max)])`
+pub type ShopCatalogRow = (u32, Vec<(i32, u32, u8, u8)>);
+
 impl<'a> ScriptedGame<'a> {
     /// 组装：VM（已 load/init_globals，config/main 由调用方决定）+ 世界。
     /// 世界内容全部由脚本驱动——用 [`World::empty`] 造空场
@@ -70,6 +76,12 @@ impl<'a> ScriptedGame<'a> {
                 },
             )
         });
+        // 价目拷贝（商店面 v1）：目录提取用——VM 名册不回读价
+        self.item_prices = catalog
+            .items
+            .iter()
+            .map(|(id, d)| (u32::from_be_bytes(*id) as i32, d.gold_cost.max(0) as u32))
+            .collect();
         self.vm.set_item_catalog(entries);
         // 补货表（3.4 商店库存消费）：istr（stockRegen 秒）——95 刀数据
         // 三件的首个消费闭环（AddItemToStock 条目 cur<max 时按此计时 +1）
@@ -122,6 +134,7 @@ impl<'a> ScriptedGame<'a> {
             vm,
             deaths_synced: 0,
             world,
+            item_prices: std::collections::BTreeMap::new(),
         }
     }
 
@@ -281,7 +294,7 @@ impl<'a> ScriptedGame<'a> {
     /// UnitClass.is_hero`（**复活换 id 免疫**——38 刀语义下 hero_of 类
     /// 台账会失效，owner 是迁移到新体的）→ VM 技能册/背包读回。
     /// 每槽至多一英雄（id 序首个）；无英雄的槽不出条目
-    pub fn hero_panels(&self) -> Vec<(u8, u32, Vec<(i32, u8)>, Vec<(u8, i32, u8)>)> {
+    pub fn hero_panels(&self) -> Vec<HeroPanelRow> {
         let world = self.world();
         // (slot, world_id)：id 序扫描定序（§5.5），同槽多英雄取首个
         let mut owned: Vec<(u8, u32)> = world
@@ -302,6 +315,31 @@ impl<'a> ScriptedGame<'a> {
             .filter_map(|(slot, id)| {
                 let h = self.vm.handle_of_world(id)?;
                 Some((slot, id, self.vm.ability_book(h), self.vm.inventory_of(h)))
+            })
+            .collect()
+    }
+
+    /// 商店目录提取（客户端商店面 v1）：VM 物品库存表全量 →
+    /// `(店铺世界 id, [(4CC, 价, cur, max)])`。桥接外的店（纯 VM 记账）
+    /// 不出条目——客户端买不到未落世界的东西，如实缺席
+    pub fn shop_catalogs(&self) -> Vec<ShopCatalogRow> {
+        self.vm
+            .shops_stock()
+            .into_iter()
+            .filter_map(|(shop, entries)| {
+                let id = self.vm.world_id_of(shop)?;
+                let out = entries
+                    .into_iter()
+                    .map(|(item, cur, max)| {
+                        (
+                            item,
+                            self.item_prices.get(&item).copied().unwrap_or(0),
+                            cur.clamp(0, 255) as u8,
+                            max.clamp(0, 255) as u8,
+                        )
+                    })
+                    .collect();
+                Some((id, out))
             })
             .collect()
     }

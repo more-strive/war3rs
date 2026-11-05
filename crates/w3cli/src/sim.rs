@@ -109,6 +109,8 @@ pub(crate) fn run(
                     // 英雄面板（3.14 第二件）：慢变编成数据、按玩家定向，
                     // 变更才发——合成局（本命令的口径）不出现
                     ServerMsg::HeroPanel(_) => {}
+                    // 商店目录（商店面 v1）：同上，全玩家广播的编成数据
+                    ServerMsg::ShopCatalog(_) => {}
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
                     ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

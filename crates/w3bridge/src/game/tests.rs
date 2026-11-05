@@ -13,5 +13,6 @@ mod hero;
 mod items;
 mod orderev;
 mod orders;
+mod shop;
 mod spell;
 mod time;

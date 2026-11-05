@@ -56,6 +56,11 @@ pub trait Pump {
     fn panels(&mut self) -> Vec<(PlayerId, w3proto::HeroPanel)> {
         Vec::new()
     }
+    /// 商店目录供给面（客户端商店面 v1）：全玩家广播、按店缓存变更才发。
+    /// 合成泵默认空（无脚本库存即无目录）
+    fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
+        Vec::new()
+    }
 }
 
 /// 合成宿主泵：单路 3v3 等内置世界的 `World::step` 直通
@@ -151,6 +156,8 @@ pub struct Match {
     /// 已下发的英雄面板（按玩家缓存对拍）：变更才入队——慢变编成数据
     /// 不占关键帧/增量流（3.14 第二件）
     panel_sent: BTreeMap<PlayerId, w3proto::HeroPanel>,
+    /// 已下发的商店目录（按店缓存对拍）：补货/售罄驱动变更才广播
+    shop_sent: BTreeMap<EntityId, Vec<w3proto::ShopEntry>>,
 }
 
 impl Match {
@@ -226,6 +233,7 @@ impl Match {
             spectator_ring: VecDeque::new(),
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
+            shop_sent: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -291,6 +299,7 @@ impl Match {
             spectator_ring: VecDeque::new(),
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
+            shop_sent: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -498,6 +507,19 @@ impl Match {
                 self.panel_sent.insert(player, panel.clone());
                 if let Some(q) = self.outbox.get_mut(&player) {
                     q.push(w3proto::ServerMsg::HeroPanel(panel));
+                }
+            }
+        }
+        // 商店目录（客户端商店面 v1）：按店缓存对拍、变更才广播给全体玩家
+        // （谁都能买；观察位不发——不参与经济）
+        let shop_msgs = self.pump.shops();
+        for cat in shop_msgs {
+            if self.shop_sent.get(&cat.shop) != Some(&cat.entries) {
+                self.shop_sent.insert(cat.shop, cat.entries.clone());
+                for slot in &self.slots {
+                    if let Some(q) = self.outbox.get_mut(&slot.player) {
+                        q.push(w3proto::ServerMsg::ShopCatalog(cat.clone()));
+                    }
                 }
             }
         }

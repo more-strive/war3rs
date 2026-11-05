@@ -66,4 +66,7 @@ pub struct ScriptedGame<'a> {
     /// 同一实例——投影读面经 [`ScriptedGame::world`] 给出；借用合同
     /// 「仅在两拍之间借用，泵内不重入」
     pub(crate) world: std::sync::Arc<std::sync::Mutex<w3sim::World>>,
+    /// 物品价目（客户端商店面 v1）：4CC → gold_cost——with_item_catalog
+    /// 顺带拷贝（VM 名册只供脚本读回，桥侧留价目供目录提取）
+    pub(crate) item_prices: std::collections::BTreeMap<i32, u32>,
 }

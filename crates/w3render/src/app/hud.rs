@@ -279,7 +279,7 @@ fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, kind: 
 
 /// 逐帧刷新命令栏的活数据：身份/HP/阵营色/链路状态。
 /// 读 `Viewer`（pump_frames 已在本帧推进 view）与链路探针资源。
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(super) fn refresh_bar(
     viewer: NonSend<Viewer>,
     probe: Option<Res<LinkProbeRes>>,

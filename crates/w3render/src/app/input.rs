@@ -13,6 +13,7 @@ use crate::input;
 use crate::scene::{MarkerKind, Renderer, Scene};
 
 use super::minimap;
+use super::shop;
 use super::Viewer;
 
 /// 把物理像素尺寸换成渲染层视口（窗口缩放后必须同步，否则点击位置会偏移）
@@ -149,6 +150,9 @@ pub(super) fn handle_input(
 ) {
     if keys.just_pressed(KeyCode::Escape) {
         viewer.attack_move_armed = false; // 布防是可撤销的姿态，Esc 先撤再退场
+        if viewer.shop_open.take().is_some() {
+            return; // 商店面板开着：Esc 先关面板（第二下才退场）
+        }
         exit.write(AppExit::Success);
         return;
     }
@@ -174,6 +178,8 @@ pub(super) fn handle_input(
         note,
         orders_sent,
         attack_move_armed,
+        view,
+        shop_open,
         ..
     } = &mut *viewer;
     let vp = renderer.viewport;
@@ -240,9 +246,33 @@ pub(super) fn handle_input(
         }
     }
 
+    // —— 商店面板命中（先于世界判定，同小地图纪律）：面板开着且光标在
+    // 面板上 → 左键按行下单（BuyItem）、右键吞掉；都不落到世界 ——
+    let mut on_shop_panel = false;
+    if let Some(p) = cursor {
+        if let Some(shop) = *shop_open {
+            let scale = windows.single().map(|w| w.scale_factor()).unwrap_or(1.0);
+            let rect = shop::panel_rect_physical(vp, scale);
+            if shop::hit(rect, p) {
+                on_shop_panel = true;
+                if mouse.just_pressed(MouseButton::Left) {
+                    let row = shop::row_at(rect, p, scale);
+                    let order = row.and_then(|row| {
+                        view.shops
+                            .get(&shop)
+                            .and_then(|es| shop::buy_order(es, row, shop, renderer.hero))
+                    });
+                    if let Some(order) = order {
+                        submit(renderer, sc, orders, note, orders_sent, order);
+                    }
+                }
+            }
+        }
+    }
+
     // 左键：布防中 = 攻击移动落点令（不改选中——姿态令不挑目标）；
     // 否则选中/取消。选中不限于自己的单位（看敌情是基本操作）
-    if !on_minimap && mouse.just_pressed(MouseButton::Left) {
+    if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Left) {
         if let Some(p) = cursor {
             if *attack_move_armed {
                 if let Some(order) = input::attack_move_command(sc, p, renderer.hero) {
@@ -250,7 +280,10 @@ pub(super) fn handle_input(
                     submit(renderer, sc, orders, note, orders_sent, order);
                 }
             } else {
-                renderer.select(input::select(sc, p));
+                let sel = input::select(sc, p);
+                // 商店面 v1：选中商店实体 = 开目录；选别的/空地 = 关面板
+                *shop_open = sel.filter(|id| view.shops.contains_key(id));
+                renderer.select(sel);
             }
         }
     }
@@ -258,7 +291,7 @@ pub(super) fn handle_input(
     // 右键：对敌攻击，对地移动；布防中则右键视为取消布防（发常规令）。
     // 落点标记在本地立刻画出来——命令要下一个 tick 才生效，这段时间
     // 没有任何反馈会让人以为没点上
-    if !on_minimap && mouse.just_pressed(MouseButton::Right) {
+    if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Right) {
         *attack_move_armed = false;
         if let Some(p) = cursor {
             if let Some(order) = input::command(sc, p, renderer.hero) {

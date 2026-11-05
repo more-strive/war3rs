@@ -38,6 +38,9 @@ pub struct ClientView {
     /// 自家英雄面板（3.14 第二件）：技能册 + 背包。定向慢变数据——
     /// 每条覆盖前值（无条目 = 未收到/无英雄，HUD 格子保持占位）
     pub panel: Option<crate::server::HeroPanel>,
+    /// 商店目录（客户端商店面 v1）：shop id → 上架条目。按店覆盖——
+    /// 点商店实体开目录、点条目提交 `Order::BuyItem`
+    pub shops: BTreeMap<EntityId, Vec<crate::server::ShopEntry>>,
 }
 
 impl ClientView {
@@ -76,6 +79,9 @@ impl ClientView {
                 }
             }
             ServerMsg::HeroPanel(p) => self.panel = Some(p.clone()),
+            ServerMsg::ShopCatalog(c) => {
+                self.shops.insert(c.shop, c.entries.clone());
+            }
             ServerMsg::GameOver { winner } => self.winner = Some(*winner),
             ServerMsg::Rejected { code } => {
                 self.rejected += 1;

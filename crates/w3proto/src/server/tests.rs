@@ -287,3 +287,42 @@ fn hero_panel_roundtrip_and_caps() {
         Err(ProtoError::TooMany { cap: 6, .. })
     ));
 }
+
+#[test]
+fn shop_catalog_roundtrip_and_cap() {
+    use crate::{ShopCatalog, ShopEntry};
+    let m = ServerMsg::ShopCatalog(ShopCatalog {
+        shop: 77,
+        entries: vec![
+            ShopEntry {
+                item: i32::from_be_bytes(*b"cklg"),
+                price: 90,
+                stock: 2,
+                max: 4,
+            },
+            ShopEntry {
+                item: i32::from_be_bytes(*b"cket"),
+                price: 250,
+                stock: 0,
+                max: 1,
+            },
+        ],
+    });
+    let bytes = m.encode();
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    assert!(
+        ServerMsg::decode(&bytes[..bytes.len() - 4]).is_err(),
+        "截断拒收"
+    );
+    // 条目超上限（>24）拒收
+    let bad = {
+        let mut b = vec![8u8];
+        b.extend_from_slice(&77u32.to_le_bytes());
+        b.push(25);
+        b
+    };
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::TooMany { cap: 24, .. })
+    ));
+}

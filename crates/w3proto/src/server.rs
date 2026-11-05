@@ -114,6 +114,9 @@ pub enum ServerMsg {
     /// （不进关键帧/增量流：这是慢变的编成数据，不是战场状态）。观察位不发。
     /// 合成局无脚本泵 = 无本消息（HUD 格子保持占位，行为兼容）
     HeroPanel(HeroPanel),
+    /// 商店目录（客户端商店面 v1）：某店的上架物 + 价 + 库存——
+    /// **全玩家广播、按店缓存变更才发**（谁都能买；补货/售罄驱动变更）
+    ShopCatalog(ShopCatalog),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
@@ -134,6 +137,27 @@ pub struct HeroPanel {
 
 /// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）
 pub const PANEL_ABILITY_CAP: usize = 16;
+
+/// 一家商店的上架目录（客户端商店面 v1）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShopCatalog {
+    /// 店铺实体（世界 id）
+    pub shop: EntityId,
+    /// 上架条目（物品表序确定）：`(4CC, 价格金, cur, max)`
+    pub entries: Vec<ShopEntry>,
+}
+
+/// 一条上架：价格来自 ItemData.gold_cost（目录缺价记 0——客户端如实显示）
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ShopEntry {
+    pub item: i32,
+    pub price: u32,
+    pub stock: u8,
+    pub max: u8,
+}
+
+/// 目录条目上限（DotA 单店 ≤ 12 格；24 = 宽余量）
+pub const SHOP_ENTRY_CAP: usize = 24;
 /// 面板物品条目上限（背包六槽）
 pub const PANEL_ITEM_CAP: usize = 6;
 
@@ -208,6 +232,17 @@ impl ServerMsg {
                     out.put(*slot);
                     out.put_u32(*code as u32);
                     out.put(*charges);
+                }
+            }
+            ServerMsg::ShopCatalog(c) => {
+                out.put(8);
+                out.put_u32(c.shop);
+                out.put(c.entries.len().min(u8::MAX as usize) as u8);
+                for e in &c.entries {
+                    out.put_u32(e.item as u32);
+                    out.put_u32(e.price);
+                    out.put(e.stock);
+                    out.put(e.max);
                 }
             }
             ServerMsg::Rejected { code } => {
@@ -302,6 +337,31 @@ impl ServerMsg {
                     abilities,
                     items,
                 }))
+            }
+            8 => {
+                let shop = c.u32()?;
+                let n = c.u8()? as usize;
+                if n > SHOP_ENTRY_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "目录条目",
+                        n,
+                        cap: SHOP_ENTRY_CAP,
+                    });
+                }
+                let mut entries = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let item = c.u32()? as i32;
+                    let price = c.u32()?;
+                    let stock = c.u8()?;
+                    let max = c.u8()?;
+                    entries.push(ShopEntry {
+                        item,
+                        price,
+                        stock,
+                        max,
+                    });
+                }
+                Ok(ServerMsg::ShopCatalog(ShopCatalog { shop, entries }))
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

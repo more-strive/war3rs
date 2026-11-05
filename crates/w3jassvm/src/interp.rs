@@ -134,6 +134,9 @@ pub(crate) struct ArraySlot {
 }
 
 /// JASS 解释器。`'a` 借住编译单元（AST 不复制，执行只读遍历）
+/// 一家店的库存条目：`(shop 句柄, [(item 4CC, cur, max)])`——商店面读面
+pub type ShopStock = (Handle, Vec<(i32, i32, i32)>);
+
 pub struct Interp<'a> {
     funcs: HashMap<&'a str, &'a FuncDecl>,
     globals: HashMap<String, Value>,
@@ -489,6 +492,17 @@ impl<'a> Interp<'a> {
     /// cur<max 条目按补货表计时 +1；单位表不补（脚本自管实证）
     pub fn tick_stock(&mut self) {
         self.cosmetic.tick_stock();
+    }
+
+    /// 物品库存全量枚举（宿主观测面，3.14 商店面）：有上架的每个单位 →
+    /// `[(item 4CC, cur, max)]`（句柄序确定；单位表 v1 不入——客户端只
+    /// 购物品，与 AddItemToStock 的引擎内建口径一致）
+    pub fn shops_stock(&self) -> Vec<ShopStock> {
+        self.cosmetic
+            .stock_items
+            .iter()
+            .map(|(shop, m)| (*shop, m.iter().map(|(id, e)| (*id, e.cur, e.max)).collect()))
+            .collect()
     }
 
     /// 库存读回（宿主观测面，slot_ledger 先例）：物品/单位两张表按序查。

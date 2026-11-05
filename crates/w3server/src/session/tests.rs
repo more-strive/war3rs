@@ -619,3 +619,64 @@ fn hero_panel_sends_on_change_only() {
         2
     );
 }
+
+/// 商店目录广播（客户端商店面 v1）：变更才发、全玩家广播、观察位不发
+#[test]
+fn shop_catalog_broadcast_on_change() {
+    use w3proto::{ShopCatalog, ShopEntry};
+    struct ShopPump {
+        calls: usize,
+    }
+    impl super::super::Pump for ShopPump {
+        fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            Vec::new()
+        }
+        fn shops(&mut self) -> Vec<ShopCatalog> {
+            self.calls += 1;
+            let entry = |stock: u8| ShopEntry {
+                item: i32::from_be_bytes(*b"cklg"),
+                price: 90,
+                stock,
+                max: 4,
+            };
+            match self.calls {
+                1 | 2 => vec![ShopCatalog {
+                    shop: 9,
+                    entries: vec![entry(2)],
+                }],
+                3 => vec![ShopCatalog {
+                    shop: 9,
+                    entries: vec![entry(1)],
+                }],
+                _ => vec![],
+            }
+        }
+    }
+    let world = Arc::new(std::sync::Mutex::new(World::empty(
+        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
+    )));
+    let mut m = Match::new_scripted(world, Box::new(ShopPump { calls: 0 }));
+    m.join_observer(12);
+    for p in 0..10u8 {
+        m.drain(p);
+    }
+    m.drain(12);
+    let catalog = |msgs: &[ServerMsg]| {
+        msgs.iter().find_map(|x| match x {
+            ServerMsg::ShopCatalog(c) => Some(c.clone()),
+            _ => None,
+        })
+    };
+    m.tick();
+    let got = catalog(&m.drain(0)).expect("首拍广播目录");
+    assert_eq!(got.entries[0].stock, 2);
+    assert!(catalog(&m.drain(5)).is_some(), "全玩家广播（含东队）");
+    assert!(catalog(&m.drain(12)).is_none(), "观察位不发");
+    m.tick();
+    assert!(catalog(&m.drain(0)).is_none(), "同值抑制");
+    m.tick();
+    assert_eq!(
+        catalog(&m.drain(0)).expect("售出变更应广播").entries[0].stock,
+        1
+    );
+}

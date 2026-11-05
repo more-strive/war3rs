@@ -36,6 +36,7 @@ use crate::terrain::TerrainImage;
 mod hud;
 mod input;
 mod minimap;
+mod shop;
 mod sync;
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
@@ -97,6 +98,8 @@ struct Viewer {
     orders_sent: u32,
     /// 上一次看到的拒绝计数（用来判断"有没有新的拒绝"）
     seen_rejects: u32,
+    /// 商店面板打开的店（None = 关闭）——点击商店实体打开（商店面 v1）
+    shop_open: Option<w3proto::EntityId>,
     /// 是否在跑无人值守演示
     demo: bool,
     /// 演示已经跑了多久 / 进行到第几步
@@ -183,6 +186,7 @@ pub fn run(
         shot_done_at: None,
         elapsed: 0.0,
         attack_move_armed: false,
+        shop_open: None,
     })
     .add_systems(Startup, setup)
     .add_systems(
@@ -193,6 +197,7 @@ pub fn run(
             sync_units,
             update_hud,
             refresh_bar,
+            shop::refresh_shop,
             refresh_minimap,
             sync_camera,
             trace,
@@ -248,6 +253,8 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
             .map(|t| images.add(image_from_texture(t)))
             .collect(),
     ));
+    // 商店面板（商店面 v1）：贴右缘、初始隐藏，refresh_shop 驱动
+    shop::spawn_shop_panel(&mut commands);
     // HUD：一行等宽字。用绝对定位贴在左上角，不参与相机变换
     commands.spawn((
         HudLine,
