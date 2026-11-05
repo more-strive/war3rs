@@ -5,15 +5,15 @@
 
 架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
 
-最新开发增量（2026-11-03）：**真图 arena 接线（2.3b）**——wpm 可走性网格
-经 `Map::walkable_grid()` 铺进 sim Arena（原点 = w3e 偏移，DotA (-8192,-8192)），
-兵线指令自此落在真实边界内并沿真实地形寻路；桥观测计数（位移/交战）进
-coverage 报告：真图 `-ap` 230s 实测 **61 单位开拔、810 交战事件、调用加权
-覆盖率 98.8%**——DotA 兵线在模拟里真的走线开打了。此前同日：命令族 v1
-（2.3，Issue*+attack-move）、战斗数学（3.6a 掷骰+减免）、战斗 v1（3.2
-攻击点/弹道）。掷骰 PRD、英雄成长掷骰 PRD、英雄成长、命令与持续状态同步仍按 M5 推进。
+最新开发增量（2026-11-05）：**M4 收官 + M5 DoD 全过**——真图 `war3map.j` 全量装载执行
+（4742 函数 / 3397 全局初始化、native 覆盖率 **99.95%**）；`serve_map_dod_four_piece_full_game`
+（`#[ignore]` 长跑）跑出 **10+2 陪打 6.83d 整局 GameOver over TCP**（12 端 winner 一致、
+命令延迟 **p50 6.2ms**、同局 `.w3r` 落盘），`dod_replay_parity_full_game` 从录像重建整局，
+**519 检查点全过**、终局哈希/winner/tick 三对拍一致。同期 3D 渲染线 R0–R5（MDX 模型/
+骨骼动画/粒子/飘带/风摆/地形过渡混合/阴影贴花/距离雾）落地；`§4.1` 体量门禁**豁免表清零**
+（第一百二十三刀，`crates/*/src` 已无 >800 行文件）。
 
-## 当前状态：M0/M2 完成，**M3 收官**（真客户端可打完一局并**出画面**，迷雾/残影/隐身/真视语义齐备，录像可复现）
+## 当前状态：M0–M5 收官，**M6 各线 v1**（真客户端可打完一局并**出画面**，迷雾/残影/隐身/真视语义齐备，录像可逐检查点复现）
 
 - [x] **M0** 读取链路：纯 Rust MPQ v1（ADR-0001）+ w3cli，DotA 6.83d 真图验收通过
 - [x] **M2 地图段解析** w3formats 十个格式：`w3i` `w3e` `wpm` `wts` `doo` `shd` `w3o`
@@ -142,6 +142,17 @@ coverage 报告：真图 `-ap` 230s 实测 **61 单位开拔、810 交战事件�
       `InitBlizzard`（深水初始化链）零错误，双跑全局快照逐值相同；
       [common.j+common.ai] 636 全局零错误。`w3cli jass <file> --game <目录>
       --run InitBlizzardGlobals` 可复现（顺带打印原生调用 top 榜）
+- [x] **M4 收官**（w3jass + w3jassvm + w3bridge）：前端（词法/语法/类型检查）→ AST 解释器
+      （整数微秒时钟、燃料预算、错型返回零化）→ native 宿主（组/力/计时器/触发器/物品/英雄/
+      玩家/游戏缓存/排行榜），真图 native 覆盖率 **99.95%**；真图脚本全链路：解析 4742 函数
+      → 配前奏零语义诊断 → `init_globals` 3397 全局 → `config`/`main` 完整执行。
+      `w3cli jass <地图> --game <目录> [--run main]` 即时检查/执行
+- [x] **M5 DoD 全过**：`serve_map_dod_four_piece_full_game`（`#[ignore]`，~166s）——
+      **10+2 陪打 6.83d 整局 GameOver over TCP**、12 端 winner 一致、命令延迟 p50 6.2ms、
+      同局 `.w3r` 落盘；泄漏测试 8/8；`dod_replay_parity_full_game` 从录像重建整局，
+      **519 检查点全过**、终局哈希/winner/tick 三对拍一致
+- [ ] M6 余量：4.3 批量回归只到 v1（`不 desync` 未锁成断言）；两局真 1.26 语料在
+      `testdata/replays`（本机当前缺席，跑前需补齐）
 - [ ] M2 余量（按需）：Profile/Misc TXT 字段合并（名称/提示文本，等 M4/客户端要用时补）
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
