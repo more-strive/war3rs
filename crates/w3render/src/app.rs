@@ -12,6 +12,7 @@
 //! - 本文件：组装（`run`/`setup`/`auto_shot`）与共享状态（`Viewer`/标记组件）
 //! - [`sync`]：收帧推进 + 实体/HUD/相机逐帧同步 + 诊断
 //! - [`hud`]：底部命令栏（技能/物品占位格 + 自家英雄信息 + 链路状态行）
+//! - [`loading`]：装载屏覆盖层（w3i 五字段首渲染；首帧到达后淡出）
 //! - [`minimap`]：左下角小地图（地形缩略 + 实体点 + 相机视野框 + 点击路由换算）
 //! - [`input`]：键鼠输入与命令上行（真人右键与 `--demo` 同一条发送路径）
 //! - [`tex`]：RGBA→Bevy 的贴图/颜色桥与共用资源
@@ -36,6 +37,7 @@ use crate::terrain::TerrainImage;
 mod hud;
 mod icons;
 mod input;
+mod loading;
 mod minimap;
 mod scoreboard;
 mod shop;
@@ -85,6 +87,10 @@ pub struct WatchConfig {
     /// 判定数据（objdata targets 位）在宿主侧读取——本 crate 无目录依赖；
     /// `None` = 全部按点目标布防（缺数据降级，服务端语义闸兜底）
     pub cast_shapes: Option<CastShapeProbe>,
+    /// 装载屏（w3i 五字段的渲染成品）：开窗期全屏覆盖，首帧到达后淡出。
+    /// 贴图与 TRIGSTR 解析都在宿主完成（见 [`crate::loading`]）；
+    /// `None` = 无装载屏（老行为，直进对局）
+    pub loading: Option<crate::loading::LoadingScreen>,
 }
 
 /// 截图计划
@@ -136,6 +142,8 @@ struct Viewer {
     cast_armed: Option<crate::input::CastArm>,
     /// 瞄准形态探针（真人操作链）：`None` = 热键布防全按点目标降级
     cast_shapes: Option<CastShapeProbe>,
+    /// 装载屏运行时状态（spawn 数据 + 已显示秒数）；None = 无/已收场
+    loading: Option<loading::LoadingState>,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -210,6 +218,15 @@ pub fn run(
         cast_shapes: cfg.cast_shapes,
         shop_open: None,
         scoreboard_open: false,
+        loading: cfg
+            .loading
+            .filter(|s| {
+                !(s.images.is_empty()
+                    && s.title.is_empty()
+                    && s.subtitle.is_empty()
+                    && s.text.is_empty())
+            })
+            .map(|screen| loading::LoadingState { screen, held: 0.0 }),
     })
     .add_systems(Startup, setup)
     .add_systems(
@@ -226,6 +243,7 @@ pub fn run(
             sync_camera,
             trace,
             demo_driver,
+            loading::refresh_loading,
             auto_shot,
         )
             .chain(),
@@ -332,4 +350,9 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
         // 远在实体之后
         Transform::from_xyz(center[0], center[1], -100.0),
     ));
+    // 装载屏（w3i 五字段首渲染）：压轴 spawn，盖住 HUD 与一切
+    // （run 构造 Viewer 时已滤掉全空数据——这里 Some 即有内容）
+    if let Some(state) = &viewer.loading {
+        loading::spawn_loading_screen(&mut commands, &mut images, &state.screen);
+    }
 }

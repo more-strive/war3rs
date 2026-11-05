@@ -15,6 +15,7 @@ pub mod mmp;
 pub mod reader;
 pub mod shd;
 pub mod slk;
+pub mod tga;
 pub mod w3e;
 pub mod w3i;
 pub mod w3o;

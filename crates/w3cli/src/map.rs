@@ -129,6 +129,27 @@ pub(crate) fn info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         m.flags & w3formats::w3i::w3i_flag::CUSTOM_TECHTREE != 0,
         m.flags & w3formats::w3i::w3i_flag::CUSTOM_ABILITY != 0,
     );
+    println!(
+        "装载屏     : {}{}",
+        match m.loading_screen_id {
+            -1 => "自定义".to_string(),
+            n => format!("预置 #{n}"),
+        },
+        if m.loading_screen_id == -1 && m.loading_screen_path.is_empty() {
+            "（路径为空）"
+        } else {
+            ""
+        }
+    );
+    if m.loading_screen_id == -1 {
+        println!("  模型路径 : {}", m.loading_screen_path);
+    }
+    println!("  标题     : {}", wts.resolve(&m.loading_screen_title));
+    println!("  副标题   : {}", wts.resolve(&m.loading_screen_subtitle));
+    println!(
+        "  文本     : {}",
+        summarize(&wts.resolve(&m.loading_screen_text))
+    );
     println!("玩家 ({}):", m.players.len());
     for p in &m.players {
         println!(
@@ -169,6 +190,16 @@ pub(crate) fn info(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         m.random_items.len()
     );
     Ok(())
+}
+
+/// 装载屏文本常为整段 changelog，dump 面只展示首行截断。
+fn summarize(s: &str) -> String {
+    let first = s.lines().next().unwrap_or("");
+    let mut out: String = first.chars().take(60).collect();
+    if first.chars().count() > 60 || s.lines().count() > 1 {
+        out.push('…');
+    }
+    out
 }
 
 pub(crate) fn terrain(path: &Path) -> Result<(), Box<dyn std::error::Error>> {

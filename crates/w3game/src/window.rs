@@ -34,6 +34,10 @@ pub fn run_watch(
     art: Vec<(EntityKind, u8, Texture)>,
     icons: Option<w3render::app::IconProbe>,
     cast_shapes: Option<w3render::app::CastShapeProbe>,
+    // 装载屏（w3i 五字段的渲染成品）走参数而非 WatchArgs 字段：
+    // 宿主（w3cli render 侧）装载地图时顺手提取，构造 WatchArgs 的
+    // 调用方（main.rs）不必逐字段跟着长
+    loading: Option<w3render::LoadingScreen>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -118,6 +122,8 @@ pub fn run_watch(
             icons,
             // 瞄准形态探针（真人操作链）：缺席 = 布防全按点目标降级
             cast_shapes,
+            // 装载屏：w3i 五字段的渲染成品（贴图/文本全在 w3cli 解好）
+            loading,
         },
         img,
         art,

@@ -44,6 +44,105 @@ fn dota_w3i() {
     assert!(m.forces.len() >= 2, "势力数异常: {}", m.forces.len());
 }
 
+/// 装载屏（w3i 五字段首次消费，173 刀）：五字段实值 + 四象限装载屏模型
+/// 全链路（MDX → geoset 顶点矩形 → TGA 解码）。TRIGSTR/文本渲染语义见
+/// w3render::loading 与 w3cli::render::loading_screen。
+#[test]
+fn dota_loading_screen() {
+    let Some(arc) = open_map() else {
+        eprintln!("跳过：缺少 {}", MAP);
+        return;
+    };
+    let m = w3formats::w3i::MapInfo::parse(&arc.read_file("war3map.w3i").unwrap()).unwrap();
+    // 五字段实值锚（2026-11 实证；字段错位即红——v18 RoC 装载屏锚同款作用）
+    assert_eq!(m.loading_screen_id, -1, "应为自定义装载屏");
+    assert_eq!(m.loading_screen_path, "LoadingScreen.mdx");
+    assert!(m.loading_screen_title.is_empty(), "DotA 不用标题");
+    assert!(m.loading_screen_subtitle.is_empty(), "DotA 不用副标题");
+    assert!(m.loading_screen_text.is_empty(), "DotA 不用装载文本");
+
+    // 四象限模型：4 个 geoset 全屏 quad，各挂一张 TGA（type2 未压缩）
+    let mdx = w3assets::mdx::Mdx::parse(&arc.read_file("LoadingScreen.mdx").unwrap()).unwrap();
+    assert_eq!(mdx.geosets.len(), 4, "四象限 geoset 数");
+    // 画布域实值锚：装载屏顶点不在 [0,1]²——4:3 域 x[0,0.8]×y[0,0.6]
+    // （提取链按全局域归一到屏幕，见 w3cli::render::loading_images）
+    let (mut gx0, mut gy0, mut gx1, mut gy1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    for g in &mdx.geosets {
+        for v in &g.vertices {
+            gx0 = gx0.min(v[0]);
+            gy0 = gy0.min(v[1]);
+            gx1 = gx1.max(v[0]);
+            gy1 = gy1.max(v[1]);
+        }
+    }
+    assert!(
+        (gx0 - 0.0).abs() < 1e-3 && (gx1 - 0.8).abs() < 1e-2,
+        "x 域 [{gx0},{gx1}]"
+    );
+    assert!(
+        (gy0 - 0.0).abs() < 1e-3 && (gy1 - 0.6).abs() < 1e-2,
+        "y 域 [{gy0},{gy1}]"
+    );
+    let nx = |x: f32| (x - gx0) / (gx1 - gx0);
+    let ny = |y: f32| (y - gy0) / (gy1 - gy0);
+    let mut covered = 0.0f32;
+    for g in &mdx.geosets {
+        let mat = mdx
+            .materials
+            .get(g.material_id as usize)
+            .expect("材质在表内");
+        let layer = mat.layers.first().expect("装载屏单层材质");
+        let tex = mdx
+            .textures
+            .get(layer.texture_id as usize)
+            .expect("贴图在表内");
+        assert!(
+            !tex.is_replaceable() && !tex.path.is_empty(),
+            "装载屏贴图走路径"
+        );
+        let raw = arc.read_file(&tex.path.replace('/', "\\")).unwrap();
+        let img =
+            w3formats::tga::parse(&raw).unwrap_or_else(|e| panic!("{} 解码失败: {e}", tex.path));
+        assert_eq!(img.rgba.len(), img.width as usize * img.height as usize * 4);
+        // 上半象限 512×512、下半 512×256（装载屏构图上厚下薄）
+        assert_eq!(img.width, 512);
+        assert!(
+            img.height == 512 || img.height == 256,
+            "{} 高度异常",
+            tex.path
+        );
+        // 顶点范围 → 归一化屏幕矩形；贴图名与象限位置必须对应
+        // （贴错象限 = 画面拼图错位，比面积断言更强的语义锚）
+        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        for v in &g.vertices {
+            x0 = x0.min(v[0]);
+            y0 = y0.min(v[1]);
+            x1 = x1.max(v[0]);
+            y1 = y1.max(v[1]);
+        }
+        let (x0, y0, x1, y1) = (nx(x0), ny(y0), nx(x1), ny(y1));
+        let top = y1 > 0.5;
+        let left = x0 < 0.5;
+        let expect = match (top, left) {
+            (true, true) => "TL",
+            (true, false) => "TR",
+            (false, true) => "BL",
+            (false, false) => "BR",
+        };
+        assert!(
+            tex.path.contains(expect),
+            "{} 贴在 {} 象限（rect [{x0:.2},{y0:.2}..{x1:.2},{y1:.2}]）",
+            tex.path,
+            expect
+        );
+        covered += (x1 - x0) * (y1 - y0);
+    }
+    assert!(
+        (covered - 1.0).abs() < 0.05,
+        "四象限应无交叠铺满全屏，实测覆盖 {covered}"
+    );
+}
+
 #[test]
 fn dota_w3e() {
     let Some(arc) = open_map() else {
@@ -625,7 +724,7 @@ fn dota_full_game_pump_v1() {
 mod endgame;
 #[path = "dota_map/inrange.rs"]
 mod inrange;
-#[path = "dota_map/winner.rs"]
-mod winner;
 #[path = "dota_map/realpush.rs"]
 mod realpush;
+#[path = "dota_map/winner.rs"]
+mod winner;

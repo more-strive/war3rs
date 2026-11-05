@@ -6,6 +6,8 @@
 
 use std::path::Path;
 
+use w3mpq::VirtualFileSystem as _;
+
 use crate::art::load_unit_art;
 use crate::png::write_png;
 
@@ -144,14 +146,130 @@ pub(crate) fn watch_run(
     let cast_shapes = art_dir
         .map(|dir| cast_shape_probe(dir, map_path))
         .transpose()?;
+    let mut loading = None;
     args.map = map_path
         .map(|path| -> Result<_, Box<dyn std::error::Error>> {
             let archive = w3mpq::Archive::open(path)?;
             let (map, _) = w3map::Map::load(&archive)?;
+            // 装载屏（w3i 五字段首渲染）：TRIGSTR 解析与贴图解码都在宿主
+            // 完成——w3render 只收成品（不依赖 w3map/w3mpq 的分层约束）
+            loading = loading_screen(&archive, &map.info, &map.strings);
             Ok((w3proto::map_fingerprint(&std::fs::read(path)?), map.terrain))
         })
         .transpose()?;
-    w3game::window::run_watch(args, art, icons, cast_shapes)
+    w3game::window::run_watch(args, art, icons, cast_shapes, loading)
+}
+
+/// 装载屏（w3i 五字段首渲染）：三文本过 TRIGSTR 解析；`id == -1` 的自定义
+/// 装载屏从模型提取图块。预置 id（`>= 0`）本阶段无贴图映射表，落纯文本。
+/// 全空（无图且三文本空）返回 None——不起覆盖层，保持老行为。
+#[allow(dead_code)] // window 特性门后的 watch_run 是唯一消费者（cast_shape_probe 同款记档）
+fn loading_screen(
+    arc: &w3mpq::Archive,
+    info: &w3formats::w3i::MapInfo,
+    wts: &w3formats::wts::StringTable,
+) -> Option<w3render::LoadingScreen> {
+    let mut screen = w3render::LoadingScreen {
+        title: wts.resolve(&info.loading_screen_title),
+        subtitle: wts.resolve(&info.loading_screen_subtitle),
+        text: wts.resolve(&info.loading_screen_text),
+        images: Vec::new(),
+    };
+    if info.loading_screen_id == -1 && !info.loading_screen_path.is_empty() {
+        screen.images = loading_images(arc, &info.loading_screen_path);
+    }
+    if screen.images.is_empty()
+        && screen.title.is_empty()
+        && screen.subtitle.is_empty()
+        && screen.text.is_empty()
+    {
+        return None;
+    }
+    Some(screen)
+}
+
+/// 从装载屏 MDX 提取图块：装载屏模型是 1~4 个全屏 quad，顶点即屏幕坐标
+/// ——但**画布域不一定是 [0,1]²**（DotA v6.83d 实测 x[0,0.8]×y[0,0.6]，
+/// 4:3），先取全部顶点的全局域再线性归一到屏幕 [0,1]²。不走完整模型
+/// 管线。贴图按扩展名分发 BLP/TGA 解码；单块失败跳过，归档读不到模型
+/// 返回空（渲染侧落纯文本）。
+#[allow(dead_code)] // 同上
+fn loading_images(arc: &w3mpq::Archive, mdx_path: &str) -> Vec<w3render::LoadingImage> {
+    let Ok(bytes) = arc.read_file(mdx_path) else {
+        return Vec::new();
+    };
+    let Ok(mdx) = w3assets::mdx::Mdx::parse(&bytes) else {
+        return Vec::new();
+    };
+    // 第一遍：全局画布域（所有 geoset 顶点的 min/max）
+    let (mut gx0, mut gy0, mut gx1, mut gy1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    for g in &mdx.geosets {
+        for v in &g.vertices {
+            gx0 = gx0.min(v[0]);
+            gy0 = gy0.min(v[1]);
+            gx1 = gx1.max(v[0]);
+            gy1 = gy1.max(v[1]);
+        }
+    }
+    if gx1 <= gx0 || gy1 <= gy0 {
+        return Vec::new();
+    }
+    let nx = |x: f32| ((x - gx0) / (gx1 - gx0)).clamp(0.0, 1.0);
+    let ny = |y: f32| ((y - gy0) / (gy1 - gy0)).clamp(0.0, 1.0);
+    let mut out = Vec::new();
+    for g in &mdx.geosets {
+        let Some(mat) = mdx.materials.get(g.material_id as usize) else {
+            continue;
+        };
+        let Some(layer) = mat.layers.first() else {
+            continue;
+        };
+        if layer.texture_id < 0 {
+            continue;
+        }
+        let Some(tex) = mdx.textures.get(layer.texture_id as usize) else {
+            continue;
+        };
+        // 装载屏用不到队伍色/悬崖等替换贴图——那是单位模型的域
+        if tex.is_replaceable() || tex.path.is_empty() {
+            continue;
+        }
+        let path = tex.path.replace('/', "\\");
+        let Ok(raw) = arc.read_file(&path) else {
+            continue;
+        };
+        let Some(texture) = decode_texture(&path, &raw) else {
+            continue;
+        };
+        // 第二遍：本 quad 顶点范围 → 归一化屏幕矩形
+        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        for v in &g.vertices {
+            x0 = x0.min(v[0]);
+            y0 = y0.min(v[1]);
+            x1 = x1.max(v[0]);
+            y1 = y1.max(v[1]);
+        }
+        let rect = [nx(x0), ny(y0), nx(x1), ny(y1)];
+        if rect[2] <= rect[0] || rect[3] <= rect[1] {
+            continue;
+        }
+        out.push(w3render::LoadingImage { texture, rect });
+    }
+    out
+}
+
+/// BLP / TGA 按扩展名分发（装载屏两种都实测过：BLP 常见、DotA 用 TGA）。
+/// 其他格式返回 None（跳过该图块，不阻断）。
+#[allow(dead_code)] // 同上
+fn decode_texture(path: &str, raw: &[u8]) -> Option<w3formats::blp::Texture> {
+    let lower = path.to_ascii_lowercase();
+    if lower.ends_with(".blp") {
+        Some(w3formats::blp::Blp::parse(raw).ok()?.decode(0).ok()?)
+    } else if lower.ends_with(".tga") {
+        w3formats::tga::parse(raw).ok()
+    } else {
+        None
+    }
 }
 
 /// 瞄准形态探针（真人操作链）：技能/物品 4CC → `CastShape`。判据 =

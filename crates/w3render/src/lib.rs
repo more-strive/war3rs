@@ -28,6 +28,7 @@
 pub mod camera;
 pub mod color;
 pub mod input;
+pub mod loading;
 pub mod model;
 pub mod raster;
 pub mod scene;
@@ -44,6 +45,7 @@ pub mod viewer;
 
 pub use camera::{Bounds, Camera};
 pub use color::Rgba;
+pub use loading::{LoadingImage, LoadingScreen};
 pub use raster::Raster;
 pub use scene::{FloatText, Marker, MarkerKind, Renderer, Scene, Sprite};
 pub use terrain::{bake, bake_with_art, BakeOptions, TerrainImage};
