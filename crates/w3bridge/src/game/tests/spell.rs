@@ -87,6 +87,7 @@ endfunction
             cooldown: 10,
             range: 200.0,
             targets: 0,
+            area: 0.0,
         },
     );
     let mut catalog = UnitCatalog::default();
@@ -182,6 +183,7 @@ endfunction
             cooldown: 0,
             range: f32::MAX,
             targets: 0,
+            area: 0.0,
         },
     );
     world.register_buff_profile(
@@ -230,5 +232,108 @@ endfunction
     assert!(
         boolg(&game, "hit_stunned"),
         "过期后再命中重新翻真（重施加 + 回灌双向闭环）"
+    );
+}
+
+/// AoE buff 施加 e2e（126 刀，显影尘引擎侧）：with_abilities 组装
+/// AItb 形画像（area 300 / 12s 双轨 / buff Bdet / 无队伍位词表）→
+/// `cast_ability` 无目标施法（`UnitUseItem` 同径）→ 半径内**敌方**上
+/// Bdet 且 `is_revealed`，半径外敌与同队友不沾；单体路径（area 0）回归
+/// 由本文件既有两件锁定。
+#[test]
+fn aoe_dust_buff_reveals_enemies_through_catalog() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit u, integer a returns boolean
+globals
+unit u
+unit v
+unit far
+unit ally
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(5), 'H000', 300.0, 128.0, 0.0)
+    set far = CreateUnit(Player(6), 'H000', 1800.0, 128.0, 0.0)
+    set ally = CreateUnit(Player(1), 'H000', 200.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'A005')
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    // moves_ground：尘词表 air,ground 是 OR 允许集——夹具分类位全零会被
+    // 分类闸滤掉（真实单位 movetp 有值），给 H000 补地面位走正径
+    catalog.units.insert(
+        *b"H000",
+        w3objdata::UnitData {
+            moves_ground: true,
+            ..data()
+        },
+    );
+    let mut abils = w3objdata::AbilityCatalog::default();
+    // A005 = 尘形（AItb 语料锚缩比）：area 300、Dur 12 双轨、BuffID Bdet、
+    // 词表 air,ground（无队伍位 → 世界侧敌方过滤）
+    abils.abilities.insert(
+        *b"A005",
+        w3objdata::AbilityData {
+            levels: 1,
+            areas: [Some(300.0), None, None, None],
+            durations: [Some(12.0), None, None, None],
+            hero_durations: [Some(12.0), None, None, None],
+            buff_ids: [vec![*b"Bdet"], vec![], vec![], vec![]],
+            targets: [
+                w3objdata::Targets::from_slk("air,ground"),
+                Default::default(),
+                Default::default(),
+                Default::default(),
+            ],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_abilities(&abils);
+    game.call("main").unwrap();
+    let h = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Handle(h)) => *h,
+        g => panic!("{n} 应为单位句柄：{g:?}"),
+    };
+    // 无目标施法（UnitUseItem 同径：cast_ability(None, None)）
+    assert!(game.cast_ability(h("u"), i32::from_be_bytes(*b"A005"), None, None));
+    game.step().unwrap();
+    fn at(game: &ScriptedGame<'_>, x: f32) -> w3sim::Entity {
+        game.world()
+            .entities
+            .iter()
+            .find(|e| (e.x - x).abs() < 1.0)
+            .cloned()
+            .expect("按出生 x 定位")
+    }
+    let bdet = i32::from_be_bytes(*b"Bdet");
+    let near = at(&game, 300.0);
+    assert_eq!(
+        near.buffs,
+        vec![(bdet, 240)],
+        "半径内敌方上 Bdet（12s = 240 tick）"
+    );
+    assert!(near.is_revealed(), "Bdet → 已显形（揭示谓词）");
+    assert!(
+        at(&game, 1800.0).buffs.is_empty(),
+        "半径外敌方不沾（u 在 128，area 300 差 1472）"
+    );
+    assert!(
+        at(&game, 200.0).buffs.is_empty(),
+        "同队友军不沾（无队伍位 → 敌方）"
     );
 }

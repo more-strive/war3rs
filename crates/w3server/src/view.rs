@@ -27,6 +27,10 @@
 //! - 敌方**隐身**单位不吃普通视野圈，只吃己方单位的**真视圈**（`Def.true_sight`，
 //!   v0 只有古树自带 700）：隐身刺客贴脸也看不见，推到基地才被真视照出来；
 //! - 己方隐身单位恒可见（自己的影袭者自己总看得见，且照常给全队提供视野）。
+//!
+//! 可见性 v1.4（揭示，126 刀）：**已显形**（`Bdet` 在身——显影尘 AItb 的
+//! AoE 效果标记，`Entity::is_revealed`）的隐身单位回到普通视野口径——
+//! 尘粉落在身上的隐形英雄在视野内即现形（真视圈照旧并行生效）。
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -120,7 +124,10 @@ pub(crate) fn visible_ids(world: &World, team: u8) -> BTreeSet<EntityId> {
             let (dx, dy) = (e.x - sx, e.y - sy);
             let d2 = dx * dx + dy * dy;
             if e.invisible {
-                true_sight > 0.0 && d2 <= true_sight * true_sight // 隐身：只有真视圈照得出来
+                // 已显形（Bdet 在身，126 刀）：回到普通视野口径——尘粉
+                // 落在身上的隐形英雄视野内即现形；真视圈照旧并行生效
+                (e.is_revealed() && d2 <= vision * vision)
+                    || (true_sight > 0.0 && d2 <= true_sight * true_sight)
             } else {
                 d2 <= vision * vision
             }
@@ -386,5 +393,113 @@ mod tests {
                 killer: None
             }
         ));
+    }
+
+    /// 揭示语义（126 刀，可见性 v1.4）：windwalk 上隐的敌方单位在己方
+    /// 普通视野内不可见（真视圈照旧）→ 尘形 AoE 施上 `Bdet`（`is_revealed`）
+    /// → 同一视野圈内翻可见。全程 pub API（windwalk buff 的 invis 位与
+    /// AoE 施加都走世界施法管线——桥/宿主同径）
+    #[test]
+    fn revealed_invisible_unit_becomes_visible_in_plain_vision() {
+        let mut world = World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));
+        // 施法者（西队）：目录定义带 1000 视野（Script 摆件 vision 0 看不见）
+        let def = w3sim::UnitDefinition {
+            type_id: 0,
+            base: w3sim::Def {
+                max_hp: 500,
+                vision: 1000.0,
+                ..w3sim::def(Kind::Script)
+            },
+            ..zero_definition()
+        };
+        let caster = world.spawn_defined_script(0, 100.0, 100.0, def);
+        let victim = world.spawn_script(5, 200.0, 100.0); // 敌方，距 100
+
+        // ① windwalk（110 刀）自施上隐：BuffEffect.invis → Effect 相位隐身
+        let ww = i32::from_be_bytes(*b"A0WW");
+        world.register_spell_profile(
+            ww,
+            1,
+            w3sim::SpellProfile {
+                cast_point: 0,
+                mana_cost: 0.0,
+                cooldown: 0,
+                range: f32::MAX,
+                targets: 0,
+                area: 0.0,
+            },
+        );
+        world.register_buff_profile(
+            ww,
+            1,
+            vec![w3sim::BuffEffect {
+                buff: i32::from_be_bytes(*b"B0WK"),
+                normal_ticks: 600,
+                hero_ticks: 600,
+                move_factor: None,
+                attack_factor: None,
+                invis: true,
+            }],
+        );
+        assert!(world.order_cast(victim, ww, 1, Some(victim), None));
+        world.step();
+        assert!(world.entity(victim).unwrap().invisible, "windwalk 上隐");
+        assert!(
+            !visible_ids(&world, 0).contains(&victim),
+            "隐身敌单位在 1000 视野内不可见（无真视）"
+        );
+
+        // ② 尘形 AoE（无目标施法 → 施法者位为心）：敌方过滤 + Bdet 上身
+        let dust = i32::from_be_bytes(*b"AItb");
+        world.register_spell_profile(
+            dust,
+            1,
+            w3sim::SpellProfile {
+                cast_point: 0,
+                mana_cost: 0.0,
+                cooldown: 0,
+                range: f32::MAX,
+                targets: 0,
+                area: 300.0,
+            },
+        );
+        world.register_buff_profile(
+            dust,
+            1,
+            vec![w3sim::BuffEffect {
+                buff: w3sim::BUFF_DETECTED,
+                normal_ticks: 240,
+                hero_ticks: 240,
+                move_factor: None,
+                attack_factor: None,
+                invis: false,
+            }],
+        );
+        assert!(world.order_cast(caster, dust, 1, None, None));
+        world.step();
+        assert!(world.entity(victim).unwrap().is_revealed(), "Bdet 在身");
+        assert!(
+            visible_ids(&world, 0).contains(&victim),
+            "已显形：同一普通视野圈内翻可见"
+        );
+    }
+
+    /// 零值目录定义（上方测试的 SpellProfile/UnitDefinition 补全用）
+    fn zero_definition() -> w3sim::UnitDefinition {
+        w3sim::UnitDefinition {
+            type_id: 0,
+            base: w3sim::def(Kind::Script),
+            armor: 0.0,
+            max_mana: 0.0,
+            initial_mana: 0.0,
+            damage_max: 0,
+            night_vision: 0.0,
+            damage_dice: 0,
+            damage_sides: 0,
+            attack_type: w3sim::AttackType::Normal,
+            armor_type: w3sim::ArmorType::Unarmored,
+            hp_regen: 0.0,
+            mana_regen: 0.0,
+        }
     }
 }

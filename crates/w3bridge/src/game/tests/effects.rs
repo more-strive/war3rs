@@ -420,6 +420,7 @@ endfunction
             cooldown: 0,
             range: f32::MAX,
             targets: 0,
+            area: 0.0,
         },
     );
     world.register_buff_profile(

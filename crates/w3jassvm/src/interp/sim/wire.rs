@@ -74,6 +74,10 @@ pub struct AbilityProfileWire {
     /// 目标语表位集（112 刀 v1：只消费队伍面三族位，与 w3objdata
     /// TARGET_* 同值——双 crate 同值集先例；0 = 不限制）
     pub targets: u32,
+    /// 效果半径（126 刀 aare；0 = 单体/无范围——buff 只落显式目标）。
+    /// area > 0 时 Effect 相位以施法点为心对半径内符合 targets 过滤的单位
+    /// 逐个施加 buff（AoE——点施法/无目标施法自此不掉 buff）
+    pub area: f32,
 }
 
 /// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur

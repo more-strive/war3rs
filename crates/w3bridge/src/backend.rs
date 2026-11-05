@@ -563,6 +563,7 @@ impl SimBackend for WorldBackend {
                     cooldown: p.cooldown,
                     range: p.range,
                     targets: p.targets,
+                    area: p.area,
                 },
             );
         }

@@ -227,10 +227,83 @@ pub(super) fn resolve(world: &mut World) {
         // 白名单打断目标在飞 cast）。施加在四相位事件之后——桥回灌顺序
         // buff 先于 spell dispatch（game.rs step），Effect handler 内
         // IsUnitType(STUNNED) 即可读（mana 先行同款纪律）
-        if let Some(t) = cast.target {
+        //
+        // AoE 施加（area > 0，126 刀）：以施法点为心（目标施法 = 目标位、
+        // 点施法 = 点、无目标 = 施法者位）对半径内符合 targets 过滤的单位
+        // 逐个走同一 `buff::apply`——点施法/无目标施法（显影尘 AItb）自此
+        // 不掉 buff；单体路径（area == 0）行为逐位不变
+        if profile.area > 0.0 {
+            apply_area(
+                world,
+                id,
+                (cast.x, cast.y),
+                &profile,
+                cast.ability,
+                cast.level,
+            );
+        } else if let Some(t) = cast.target {
             super::buff::apply(world, t, cast.ability, cast.level);
         }
         i += 1;
+    }
+}
+
+/// AoE buff 施加（Effect 相位，`SpellProfile::area > 0`）：半径内候选按
+/// **id 序**（实体 Vec 本身 id 升序——遍历序即规范）收集后逐个走单体
+/// `buff::apply`（英雄性挑轨/同码刷新/打断/减速/隐身面全部复用）。
+/// 半径比较走平方（§5.5 无 sqrt）。过滤两面：
+/// - 队伍：targets 有 enemy 无 ally/friend → 仅敌方；反之仅己方；
+///   双位 = 全体；**无队伍位 → 敌方**（假设档：显影尘 AItb 词表
+///   air,ground,neutral 无队位而引擎只揭敌方——DotA 脚本 MOO/D01 的
+///   枚举过滤同口径互证；正向 ally AoE 画像都带 ally/friend 位）；
+/// - 分类（124 刀 `class_allows` 同款）：无目录数据不限制。
+fn apply_area(
+    world: &mut World,
+    caster: EntityId,
+    center: (f32, f32),
+    profile: &crate::SpellProfile,
+    ability: i32,
+    level: u8,
+) {
+    let caster_team = world.entity(caster).map(|e| e.team);
+    let (x, y) = center;
+    let r2 = profile.area * profile.area;
+    let targets = profile.targets;
+    let ids: Vec<EntityId> = world
+        .entities
+        .iter()
+        .filter(|e| e.is_alive())
+        .filter(|e| {
+            let (dx, dy) = (e.x - x, e.y - y);
+            dx * dx + dy * dy <= r2
+        })
+        .filter(|e| team_allows(targets, caster_team, e.team))
+        .filter(|e| {
+            e.definition()
+                .class
+                .is_none_or(|c| crate::entity::class_allows(c, targets))
+        })
+        .map(|e| e.id)
+        .collect();
+    for id in ids {
+        super::buff::apply(world, id, ability, level);
+    }
+}
+
+/// AoE 队伍过滤（`apply_area` 专用，见其注释的假设档）
+fn team_allows(targets: u32, caster_team: Option<u8>, target_team: u8) -> bool {
+    let Some(ct) = caster_team else {
+        return true; // 施法者已不在世界（清理拍边界）——不过滤，保守施加
+    };
+    const ENEMY: u32 = 1 << 7;
+    const ALLY_OR_FRIEND: u32 = (1 << 2) | (1 << 8);
+    let enemy = targets & ENEMY != 0;
+    let ally = targets & ALLY_OR_FRIEND != 0;
+    match (enemy, ally) {
+        (true, false) => target_team != ct,
+        (false, true) => target_team == ct,
+        (false, false) => target_team != ct, // 无队伍位 → 敌方（尘语料锚）
+        (true, true) => true,
     }
 }
 

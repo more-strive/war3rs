@@ -560,6 +560,11 @@ pub struct SpellProfile {
     /// ward=1<<26——与 w3objdata TARGET_* 同值双侧同值集。
     /// 0 = 不限制（「无数据不限制」语义延续）
     pub targets: u32,
+    /// 效果半径（aare；0 = 单体/无范围——buff 只落显式目标）。> 0 时
+    /// Effect 相位以施法点为心对半径内**符合 targets 过滤**的单位逐个
+    /// 施加 buff（AoE 施加，cast.rs `apply_area`）——点施法/无目标施法
+    /// （如显影尘 AItb）自此不掉 buff。半径比较走平方（无 sqrt）
+    pub area: f32,
 }
 
 /// AbilityData targs 位（世界侧消费子集；与 w3objdata `TARGET_*` 同值）。
@@ -614,9 +619,16 @@ impl Default for SpellProfile {
             cooldown: 0,
             targets: 0,
             range: f32::MAX,
+            area: 0.0,
         }
     }
 }
+
+/// 「已显形」buff 码（`Bdet`——118 考古定案：引擎的显影标记，显影尘
+/// AItb 的 BuffID；揭示语义属可见性而非行动门控，故走 [`Entity::
+/// is_revealed`] 白名单码锚而不入 [`crate::BuffKind`]（门控分类）——
+/// buff 域若收编效果分类，原地换源即可
+pub const BUFF_DETECTED: i32 = i32::from_be_bytes(*b"Bdet");
 
 /// 进行中的施法（cast point 倒计时）。target/point 二选一口径由受令方
 /// 给全：target 存在时 x/y 快照为目标受令位置（GetSpellTargetX/Y 语义）
@@ -634,6 +646,13 @@ impl Entity {
     pub fn definition(&self) -> Def {
         self.unit_definition
             .map_or_else(|| def(self.kind), |d| d.base)
+    }
+
+    /// 已显形（`Bdet` 在身——显影尘/真视族的揭示标记）：true = 隐身位
+    /// 不再挡普通视野（w3server 迷雾过滤消费）。揭示与门控（眩晕/减速）
+    /// 不同类：它改变的是**可见性**而非行动，故挂在实体读面
+    pub fn is_revealed(&self) -> bool {
+        self.buffs.iter().any(|&(c, _)| c == BUFF_DETECTED)
     }
 
     /// 攻击类型：无对象定义时按类别缺省（内置简化图的原型对位——英雄打

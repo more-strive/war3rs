@@ -54,6 +54,9 @@ impl<'a> ScriptedGame<'a> {
                     // 目标语表位集（112 刀 v1：世界侧只消费队伍面三族位；
                     // 缺席词表 = 空位集 = 不限制）
                     targets: a.targets(lv).0,
+                    // 效果半径（126 刀 aare）：无列 = 0 = 单体（buff 只落
+                    // 显式目标）；有值走世界 AoE 施加（尘 AItb=1050 语料锚）
+                    area: a.area(lv).unwrap_or(0.0),
                 });
                 let effects: Vec<BuffEffectWire> = a
                     .buff_ids(lv)

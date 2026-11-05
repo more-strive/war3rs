@@ -53,6 +53,7 @@ fn profile(cast_point: u32, mana: f32, cd: u32, range: f32) -> SpellProfile {
         cooldown: cd,
         range,
         targets: 0,
+        area: 0.0,
     }
 }
 
@@ -456,5 +457,126 @@ fn class_bits_gate_targeted_casts() {
     assert!(
         w.order_cast(a, ab, 8, Some(b), None),
         "class=None：缺数据不限制"
+    );
+}
+
+/// AoE buff 施加（126 刀）：area > 0 以施法点为心（无目标施法 = 施法者
+/// 位）、targets 队伍过滤（无队伍位 → 敌方，AItb 尘语料锚）、半径平方
+/// 比较；Bdet 落身即 `is_revealed`。
+#[test]
+fn aoe_buff_lands_on_enemies_in_radius_only() {
+    const ALLY: u32 = 1 << 2;
+    let mut w = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let caster = w.spawn_script(0, 100.0, 100.0);
+    let enemy_in = w.spawn_script(5, 200.0, 100.0); // 距施法者 100
+    let enemy_out = w.spawn_script(6, 800.0, 100.0); // 距 700
+    let ally_in = w.spawn_script(1, 150.0, 100.0); // 同队距 50
+
+    let ab = i32::from_be_bytes(*b"AItb");
+    let mut p = profile(0, 0.0, 0, f32::MAX);
+    p.area = 150.0;
+    w.register_spell_profile(ab, 1, p);
+    w.register_buff_profile(
+        ab,
+        1,
+        vec![crate::BuffEffect {
+            buff: crate::BUFF_DETECTED,
+            normal_ticks: 240,
+            hero_ticks: 240,
+            move_factor: None,
+            attack_factor: None,
+            invis: false,
+        }],
+    );
+    assert!(w.order_cast(caster, ab, 1, None, None), "无目标施法");
+    w.step();
+    let _ = w.drain_spell_events();
+    assert_eq!(
+        w.entity(enemy_in).unwrap().buffs,
+        vec![(crate::BUFF_DETECTED, 240)],
+        "半径内敌方中 Bdet（12s = 240 tick）"
+    );
+    assert!(w.entity(enemy_in).unwrap().is_revealed(), "Bdet → 已显形");
+    assert!(w.entity(enemy_out).unwrap().buffs.is_empty(), "半径外不中");
+    assert!(
+        w.entity(ally_in).unwrap().buffs.is_empty(),
+        "无队伍位 → 敌方：友军不中（尘语料锚）"
+    );
+
+    // ally 位 AoE：画像带 ally → 反向只中友军
+    let al = i32::from_be_bytes(*b"A0AL");
+    let bzzz = i32::from_be_bytes(*b"BZZZ");
+    let mut q = profile(0, 0.0, 0, f32::MAX);
+    q.area = 150.0;
+    q.targets = ALLY;
+    w.register_spell_profile(al, 1, q);
+    w.register_buff_profile(
+        al,
+        1,
+        vec![crate::BuffEffect {
+            buff: bzzz,
+            normal_ticks: 10,
+            hero_ticks: 10,
+            move_factor: None,
+            attack_factor: None,
+            invis: false,
+        }],
+    );
+    assert!(w.order_cast(caster, al, 1, None, None));
+    w.step();
+    let _ = w.drain_spell_events();
+    assert_eq!(
+        w.entity(ally_in).unwrap().buffs,
+        vec![(bzzz, 10)],
+        "ally 位：友军中"
+    );
+    assert!(
+        w.entity(enemy_in).unwrap().buffs.len() == 1,
+        "ally 位：敌方不追加（仅旧 Bdet）"
+    );
+}
+
+/// 目标施法 + area：AoE 以**目标位置**为心（不是施法者位）——目标与
+/// 目标身边单位都中、施法者身边不沾
+#[test]
+fn aoe_buff_centers_on_target_position() {
+    let mut w = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let caster = w.spawn_script(0, 100.0, 100.0);
+    let target = w.spawn_script(5, 500.0, 100.0); // 距施法者 400
+    let bystander = w.spawn_script(6, 600.0, 100.0); // 距目标 100
+    let near_caster = w.spawn_script(7, 200.0, 100.0); // 距目标 300
+
+    let ab = i32::from_be_bytes(*b"AItb");
+    let bdet = crate::BUFF_DETECTED;
+    let mut p = profile(0, 0.0, 0, f32::MAX);
+    p.area = 150.0;
+    w.register_spell_profile(ab, 1, p);
+    w.register_buff_profile(
+        ab,
+        1,
+        vec![crate::BuffEffect {
+            buff: bdet,
+            normal_ticks: 240,
+            hero_ticks: 240,
+            move_factor: None,
+            attack_factor: None,
+            invis: false,
+        }],
+    );
+    assert!(w.order_cast(caster, ab, 1, Some(target), None), "目标施法");
+    w.step();
+    let _ = w.drain_spell_events();
+    assert_eq!(
+        w.entity(target).unwrap().buffs,
+        vec![(bdet, 240)],
+        "显式目标中（半径含目标位）"
+    );
+    assert!(
+        w.entity(bystander).unwrap().buffs.contains(&(bdet, 240)),
+        "目标身边单位中（以目标为心）"
+    );
+    assert!(
+        w.entity(near_caster).unwrap().buffs.is_empty(),
+        "施法者身边不沾（非以施法者为心）"
     );
 }

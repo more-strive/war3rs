@@ -50,6 +50,9 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in prof.targets.to_le_bytes() {
             feed(b, &mut h);
         }
+        for b in prof.area.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
     }
     // buff 画像表（3.11c）：同上排序入列；效果表逐条（码 + 双轨时长）。
     // 入列序 = 注入序——桥逐级注入的顺序确定，无须再排
