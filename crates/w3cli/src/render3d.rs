@@ -353,7 +353,7 @@ fn load_bank(
                 println!(
                     "  队{team} 缺贴图 {} 张（{:?}…）",
                     missing.len(),
-                    &missing[0]
+                    missing[0]
                 );
             }
             bank.insert(*kind, team, mdx.clone(), textures);

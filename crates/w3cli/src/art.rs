@@ -188,11 +188,17 @@ pub(crate) fn decode_model_textures(
 /// 归档（后开优先——DotA 的自定义图标走图内 Imports）。单 4CC 查无/
 /// 缺图/解码失败 → None，HUD 回退 4CC 文本（美术是增益不是门槛）。
 /// 记忆化在 w3render 侧的 IconCache，探针本身无缓存。
+/// HUD 图标探针的返回类型。与 `w3render::app::IconProbe` 同型——该别名
+/// 住在 window 特性门后的 `app` 模块，而本文件被 lib/bin 两个 crate 根
+/// 各编译一次（lib 无 window），故此处直拼底层类型，别名展开后同一。
+pub(crate) type HudIconProbe =
+    std::sync::Arc<dyn Fn(i32, u8) -> Option<w3formats::blp::Texture> + Send + Sync>;
+
 #[allow(dead_code)] // bin 拷贝的 render.rs 消费；lib 拷贝无消费者（load_unit_art 同款，137 刀记档）
 pub(crate) fn hud_icon_probe(
     game_dir: &Path,
     map_path: Option<&Path>,
-) -> Result<w3render::app::IconProbe, Box<dyn std::error::Error>> {
+) -> Result<HudIconProbe, Box<dyn std::error::Error>> {
     let mut game = w3objdata::GameData::open(game_dir)?;
     let mut arcs = open_cascade(game_dir)?;
     let mut tables = w3map::ObjectTables::default();

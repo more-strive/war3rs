@@ -237,11 +237,7 @@ fn dota_taverns_sell_units_not_items() {
     assert_eq!(n005.units.len(), 12, "n005 卖 12 英雄");
     assert_eq!(
         &n005.units[..3],
-        &[
-            [b'U', b'0', b'0', b'6'],
-            [b'H', b'v', b's', b'h'],
-            [b'E', b'0', b'1', b'B']
-        ],
+        &[*b"U006", *b"Hvsh", *b"E01B"],
         "Sellunits 首三：U006/Hvsh/E01B"
     );
     assert!(n005.items.is_empty(), "酒馆不卖物品");

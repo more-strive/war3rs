@@ -411,21 +411,12 @@ fn sell_lists_from_profile_segments() {
     let ntav = catalog.sales.get(b"ntav").expect("酒馆卖品表");
     assert_eq!(
         ntav.units,
-        vec![
-            [b'N', b'a', b'l', b'c'],
-            [b'N', b't', b'i', b'n'],
-            [b'N', b'f', b'i', b'r'],
-            [b'N', b'n', b'g', b's'],
-            [b'N', b'b', b'r', b'n'],
-            [b'N', b'p', b'b', b'm'],
-            [b'N', b'p', b'l', b'h'],
-            [b'N', b'b', b's', b't']
-        ],
+        vec![*b"Nalc", *b"Ntin", *b"Nfir", *b"Nngs", *b"Nbrn", *b"Npbm", *b"Nplh", *b"Nbst",],
         "基表 ntav Sellunits 8 英雄（Nalc..Nbst）"
     );
     assert!(ntav.items.is_empty(), "酒馆不卖物品");
     let nshp = catalog.sales.get(b"nshp").expect("nshp 卖品表");
-    assert_eq!(nshp.units, vec![[b'n', b'b', b'o', b't']], "nshp 卖 nbot");
+    assert_eq!(nshp.units, vec![*b"nbot"], "nshp 卖 nbot");
     assert!(
         catalog.sales.values().any(|s| !s.items.is_empty()),
         "基表原版商店有 Sellitems（普通物品店）"
