@@ -96,10 +96,12 @@ impl Archive {
                 crypt::decrypt_block(&mut buf, k);
             }
             if block.flags & FLAG_COMPRESS != 0 {
-                return decompress::decompress_masked(&buf);
+                return decompress::decompress_masked(&buf, block.file_size as usize);
             }
             if block.flags & FLAG_IMPLODE != 0 {
-                return Err(MpqError::UnsupportedCompression(0x08, "PKWARE DCL"));
+                // 单单元 implode：整块直接是 DCL 流，无扇区 mask 前缀
+                // （StormLib SCompExplode 口径；真语料为扇区化 wts，此臂记假设档）
+                return crate::explode::explode(&buf, block.file_size as usize);
             }
             return Ok(buf);
         }
@@ -154,7 +156,7 @@ impl Archive {
             }
             let expected = ((block.file_size as usize) - i * sector).min(sector);
             if block.flags & FLAG_COMPRESS != 0 && buf.len() < expected {
-                out.extend(decompress::decompress_masked(&buf)?);
+                out.extend(decompress::decompress_masked(&buf, expected)?);
             } else if buf.len() == expected {
                 out.extend_from_slice(&buf);
             } else {

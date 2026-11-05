@@ -48,3 +48,28 @@ RoC 地图的 wts 段，几何/对象/脚本段仍是 zlib。
 
 在有 (a) 的可行路径前，先按 (b) 回滚的代价明显更高，故记档待办而非立即回滚。
 `map_load_corpus` 把 84 这个数字钉成「只许收敛不许增长」的欠账上限。
+
+## 决议落定（2026-11-05，第一百六十五刀）：路径 (a) 纯 Rust explode
+
+84 张欠账清零：`w3mpq/src/explode.rs` 按 StormLib `pklib/explode.c` 逐位等价移植
+（LSB-first 位流 + 长度/距离两张反射查表；BINARY 模式，ASCII 无真语料记余量），
+`decompress_masked` 接 mask=0x08 臂，单单元 FLAG_IMPLODE 臂同刀接通
+（无 mask 前缀，StormLib SCompExplode 口径记假设档）。三条格式定案全部由
+真语料逼出：
+
+1. **词典预填零**：压缩流允许在输出起点之前回引（至多词典 1024/2048/4096
+   字节），读到的是零——31 张图（TFT 战役系 + `(4)WarChasers`）开局即引用
+   种子区；StormLib `Decompress_PKLIB` 的 `memset(work_buf, 0)` 同语义互证。
+2. **双出口收尾**：显式 EOF 标记（长度槽 15 + 附加 0xFF）与「产出达到期望
+   尺寸即封口」并存——129 张里 3 张（`(1)TheDeathSheep`/`HumanX03Secret`/
+   `OrcX01_03`）无 EOF、靠扇区尺寸停机；`decompress_masked` 因此携带
+   `expected` 参数，顺带构成解压炸弹闸（>4 MiB 拒绝）。
+3. **表布局陷阱**：距离槽位码长表是 4×16 布局，按 15+15+15+15+4 行折抄会
+   静默错位三个槽位（槽 47 覆盖集 {0x08,0x88} 缩成 {0x08}，流在中段失步
+   成高位乱码）——与 Python 忠实转写做符号级差分对拍逮住；单测补「槽 47
+   双命中 + 64 槽全覆盖」锚防复发。
+
+验收：`map_load_corpus` **129/129 整图零失败、129 个显示名全部真解析**
+（原 45 零失败 / 84 停 `TRIGSTR_xxx`），欠账上限断言升格为「全图零失败」；
+fuzz mpq 靶变异体自此经 explode 路径零 panic。**回滚条件解除：本 ADR
+「纯 Rust」决策维持，不引入 StormLib。**

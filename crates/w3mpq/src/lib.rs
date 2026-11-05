@@ -1,8 +1,8 @@
 //! w3mpq —— 经典 MPQ v1 归档读取（WarCraft III）
 //!
-//! 纯 Rust 实现（ADR-0001）：哈希/块表解密、扇区读取、zlib 解压、`(listfile)` 解析。
-//! 用途：读取 `.w3x/.w3m` 地图与 1.x 客户端资源包，为 w3formats/w3assets 提供统一
-//! 的 [`VirtualFileSystem`] 抽象。
+//! 纯 Rust 实现（ADR-0001）：哈希/块表解密、扇区读取、zlib + PKWARE DCL 解压、
+//! `(listfile)` 解析。用途：读取 `.w3x/.w3m` 地图与 1.x 客户端资源包，为
+//! w3formats/w3assets 提供统一的 [`VirtualFileSystem`] 抽象。
 //!
 //! ```no_run
 //! let arc = w3mpq::Archive::open("testdata/DotA v6.83d.w3x").unwrap();
@@ -14,6 +14,7 @@ pub mod archive;
 pub mod crypt;
 pub mod decompress;
 pub mod error;
+pub mod explode;
 
 pub use archive::{Archive, BlockEntry, HashEntryInfo};
 pub use error::{MpqError, Result};

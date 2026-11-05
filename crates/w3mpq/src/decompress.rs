@@ -1,7 +1,7 @@
 //! MPQ 压缩数据解码（按首字节掩码分派）
 //!
-//! M0 范围（ADR-0001）：zlib；其余算法明确报错。
-//! war3 地图内容以 zlib 为主；PKWARE DCL 等实测命中后再补。
+//! ADR-0001：zlib + PKWARE DCL（explode，84 张 RoC 图 wts 实测命中后补）；
+//! 其余算法明确报错。
 
 use crate::error::{MpqError, Result};
 use flate2::read::{DeflateDecoder, ZlibDecoder};
@@ -31,13 +31,15 @@ fn algo_name(mask: u8) -> &'static str {
     }
 }
 
-/// 解压一个压缩单元（含首字节掩码）
-pub fn decompress_masked(payload: &[u8]) -> Result<Vec<u8>> {
+/// 解压一个压缩单元（含首字节掩码）。`expected` 是期望输出字节数——
+/// DCL 扇区流可能无显式 EOF 标记，靠尺寸封口（见 [`crate::explode`]）。
+pub fn decompress_masked(payload: &[u8], expected: usize) -> Result<Vec<u8>> {
     let Some((&mask, rest)) = payload.split_first() else {
         return Err(MpqError::Corrupt("压缩数据为空".into()));
     };
     match mask {
         mask::ZLIB => zlib(rest),
+        mask::PKWARE_DCL => crate::explode::explode(rest, expected),
         other => Err(MpqError::UnsupportedCompression(other, algo_name(other))),
     }
 }
@@ -70,15 +72,23 @@ mod tests {
         let z = enc.finish().unwrap();
         let mut payload = vec![mask::ZLIB];
         payload.extend_from_slice(&z);
-        assert_eq!(decompress_masked(&payload).unwrap(), data);
+        assert_eq!(decompress_masked(&payload, data.len()).unwrap(), data);
     }
 
     #[test]
     fn unsupported_mask_errors() {
-        let err = decompress_masked(&[mask::PKWARE_DCL, 0, 0]).unwrap_err();
+        let err = decompress_masked(&[mask::BZIP2, 0, 0], 16).unwrap_err();
         assert!(matches!(
             err,
-            MpqError::UnsupportedCompression(0x08, "PKWARE DCL")
+            MpqError::UnsupportedCompression(0x10, "BZip2")
         ));
+    }
+
+    #[test]
+    fn dcl_mask_routes_to_explode() {
+        // 过短的 DCL 流：走 explode 报「流过短」，证明 0x08 臂已接（旧口径是
+        // UnsupportedCompression——84 张 RoC 图 wts 曾在此止步）
+        let err = decompress_masked(&[mask::PKWARE_DCL, 0, 0, 0, 0], 16).unwrap_err();
+        assert!(err.to_string().contains("DCL 流过短"));
     }
 }
