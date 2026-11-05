@@ -97,6 +97,7 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             }
         }
         feed(e.team, &mut h);
+        feed(u8::from(e.invulnerable), &mut h);
         // 隐身位也进哈希：它改变"谁能看见谁"，语义字段漏掉 = 哈希失真。
         // 重隐倒计时同进（3.8）：破隐窗口是世界可观测状态——两个"此刻
         // 都可见"的世界一个将重隐一个不重隐，不能哈希一致

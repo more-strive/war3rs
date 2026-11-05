@@ -72,6 +72,9 @@ pub(crate) fn native(
             if let Some(&world) = it.sim.world_of.get(&u.0) {
                 it.with_sim_backend(|b| b.ability_learned(world, code, 1));
             }
+            if code == super::sim::invulnerability::AVUL {
+                super::sim::invulnerability::sync(it, u);
+            }
             r(Value::Bool(true))
         }
         "UnitRemoveAbility" => {
@@ -97,6 +100,9 @@ pub(crate) fn native(
                 .unwrap_or(false);
             // 学习型被动（本刀）：遗忘同步——学习源摘除，桥重算（回出生源）
             if register_removed {
+                if code == super::sim::invulnerability::AVUL {
+                    super::sim::invulnerability::sync(it, u);
+                }
                 if let Some(&world) = it.sim.world_of.get(&u.0) {
                     it.with_sim_backend(|b| b.ability_forgotten(world, code));
                 }

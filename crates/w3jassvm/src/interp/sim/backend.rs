@@ -8,6 +8,10 @@ use super::wire::{
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
 pub trait SimBackend {
+    fn unit_invulnerable(&mut self, _unit: u32) -> Option<bool> {
+        None
+    }
+    fn set_unit_invulnerable(&mut self, _unit: u32, _enabled: bool) {}
     fn unit_position(&mut self, _unit: u32) -> Option<(f32, f32)> {
         None
     }

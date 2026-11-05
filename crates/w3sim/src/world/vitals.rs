@@ -3,6 +3,11 @@
 use crate::{ArmorType, AttackType, EntityId, SimEvent, UnitDefinition, World};
 
 impl World {
+    pub fn set_invulnerable(&mut self, id: EntityId, enabled: bool) {
+        if let Some(e) = self.entity_mut(id) {
+            e.invulnerable = enabled;
+        }
+    }
     /// 脚本死亡与 RemoveUnit 区分：古树死亡必须进入相同胜负状态。
     pub fn kill_script_unit(&mut self, id: EntityId) -> Option<SimEvent> {
         let e = self.entity(id)?;
@@ -80,7 +85,7 @@ impl World {
         if !amount.is_finite() || amount <= 0.0 {
             return Vec::new();
         }
-        let Some(t) = self.entity_mut(target).filter(|t| t.is_alive()) else {
+        let Some(t) = self.entity_mut(target).filter(|t| t.is_attackable()) else {
             return Vec::new();
         };
         let actual = amount.min(t.life());
@@ -101,3 +106,6 @@ impl World {
         events
     }
 }
+
+#[cfg(test)]
+mod tests;

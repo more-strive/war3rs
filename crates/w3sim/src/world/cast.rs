@@ -78,11 +78,9 @@ impl World {
         // 玩家令下的走位施法等 ById 命令族接线）。点坐标取目标受令位置
         let (x, y) = match target {
             Some(t) => {
-                let Some(tid) = self
-                    .entities
-                    .iter()
-                    .position(|t2| t2.id == t && t2.is_alive())
-                else {
+                let Some(tid) = self.entities.iter().position(|t2| {
+                    t2.id == t && t2.is_alive() && t2.spell_target_allowed(profile.targets)
+                }) else {
                     return false;
                 };
                 // 目标语表闸·队伍面（112 刀 v1）：同队目标须有 ally/friend
@@ -170,7 +168,18 @@ pub(super) fn resolve(world: &mut World) {
         };
         let id = world.entities[i].id;
         let alive = world.entities[i].is_alive();
-        if !alive {
+        let valid_target = cast.target.is_none_or(|target| {
+            world.entity(target).is_some_and(|t| {
+                t.is_alive()
+                    && t.spell_target_allowed(
+                        world
+                            .spell_profiles
+                            .get(&(cast.ability, cast.level))
+                            .map_or(0, |p| p.targets),
+                    )
+            })
+        });
+        if !alive || !valid_target {
             world.entities[i].cast = None;
             world.spell_events.push(SpellEvent {
                 caster: id,
@@ -283,6 +292,7 @@ fn apply_area(
         .entities
         .iter()
         .filter(|e| e.is_alive())
+        .filter(|e| e.spell_target_allowed(targets))
         .filter(|e| {
             let (dx, dy) = (e.x - x, e.y - y);
             dx * dx + dy * dy <= r2

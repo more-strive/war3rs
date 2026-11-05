@@ -368,9 +368,9 @@ pub(crate) fn revive(
     u.mana = u.max_mana;
     u.x = x;
     u.y = y;
-    super::sim::on_unit_created(it, h); // 世界重生 + 数值重套（目录在位时——按基值）
-                                        // 成长跟随（97 刀）：重生/重套按**基值**落位，此处按当前三围覆回——
-                                        // 升级成果自此在死亡-复活循环中存活（seed 建档式 + 本钩 = 完整闭环）
+    // 重套数值；技能册保留死亡前状态，不重新添加已移除的出生技能。
+    super::sim::on_unit_created(it, h, false);
+    // 成长跟随：重生按基值落位，此处按当前三围覆回升级成果。
     super::sim::on_hero_stats(it, h);
     super::regions::on_unit_moved(it, h, old, (x, y))?;
     super::events::fire_unit_event_pair(

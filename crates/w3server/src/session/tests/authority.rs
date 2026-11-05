@@ -1,6 +1,36 @@
 use super::*;
 
 #[test]
+fn queued_attack_cannot_bypass_invulnerability_gained_before_execution() {
+    let mut m = Match::new_3v3();
+    let (hero, enemy) = (hero_of(0), hero_of(3));
+    tp(&mut m, hero, 500.0, 500.0);
+    tp(&mut m, enemy, 580.0, 500.0);
+    assert!(m
+        .submit(
+            0,
+            &[SO::Attack {
+                unit: hero,
+                target: enemy
+            }]
+        )
+        .is_empty());
+    let life = m.world().entity(enemy).unwrap().life();
+    m.world_mut().set_invulnerable(enemy, true);
+    m.tick();
+    assert!(m.replay().is_empty());
+    assert_eq!(m.world().entity(enemy).unwrap().life(), life);
+    assert!(m.world().entity(hero).unwrap().attack.is_none());
+    assert_eq!(
+        m.take_apply_errors()
+            .into_iter()
+            .map(|(_, player, error)| (player, error))
+            .collect::<Vec<_>>(),
+        vec![(0, w3sim::ApplyError::NoSuchUnit)]
+    );
+}
+
+#[test]
 fn actor_probe_has_identical_wire_rejection_for_hidden_and_missing_ids() {
     let mut m = Match::new_3v3();
     let hidden = hero_of(3);

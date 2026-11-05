@@ -164,6 +164,7 @@ impl World {
             x,
             y,
             hp: d.max_hp,
+            invulnerable: false,
             life_offset: 0.0,
             goal: None,
             path: Vec::new(),
@@ -393,6 +394,9 @@ impl World {
                 e.auto_acquire = true;
             }
             Order::Attack { target, .. } => {
+                if self.entity(target).is_some_and(|t| t.invulnerable) {
+                    return Err(ApplyError::NoSuchUnit);
+                }
                 // 目标须存在且存活；已死者视同无目标（对局中目标可能刚死）
                 let ok = self.entity(target).map(|t| t.is_alive()).unwrap_or(false);
                 let e = self.entity_mut(id).unwrap();
@@ -552,7 +556,7 @@ impl World {
                         Some(tid) => match self
                             .entities
                             .iter()
-                            .position(|t| t.id == tid && t.is_alive())
+                            .position(|t| t.id == tid && t.is_attackable())
                         {
                             Some(j) => {
                                 let dist = dist(e, &self.entities[j]);

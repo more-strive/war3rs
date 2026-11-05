@@ -25,7 +25,7 @@ pub(super) fn acquire(entities: &[Entity], i: usize) -> Option<(usize, bool)> {
     let mut best_unit: Option<(usize, f32)> = None;
     let mut best_ancient: Option<(usize, f32)> = None;
     for (j, t) in entities.iter().enumerate() {
-        if j == i || !t.is_alive() || t.team == me.team || t.invisible {
+        if j == i || !t.is_attackable() || t.team == me.team || t.invisible {
             continue;
         }
         let d2 = dist2(me, t);

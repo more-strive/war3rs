@@ -5,9 +5,9 @@
 //!   native；WithRarity ×0 同位记账（rarity 参数记档忽略——零实调）
 //! - SetUnitColor ×119——playercolor 柄直存（ConvertPlayerColor 同码同柄
 //!   memo 下等价比较成立，无需反查码）
-//! - SetUnitInvulnerable ×78——**Set-only**：common.j 无 IsUnitInvulnerable
+//! - SetUnitInvulnerable ×78——同步 Avul/世界战斗状态；common.j 无 IsUnitInvulnerable
 //!   （Destructable/Item 族才有 Is；DotA 自存 hashtable 镜像位即引擎缺 Is
-//!   的补证）——纯记账。世界侧伤害门不在本刀（假设档记源码，归 sim 后续）
+//!   的补证）。状态统一进技能册及权威世界，表现域只作 native 分派。
 //! - AddUnitToStock ×16 / RemoveUnitFromStock ×33——商店刷货惯用法
 //!   （DotA：先全清循环再 Add `(u, ZS[i], 1, 1)` / 双零初始化）；族内
 //!   Item/AllStock 六变体真图零实调留桩
@@ -78,7 +78,6 @@ pub(crate) struct CosmeticTable {
     pub(crate) animations: HashMap<Handle, Animation>,
     /// 单位 → playercolor 柄（同码同柄 memo 下等价比较成立）
     pub(crate) colors: HashMap<Handle, Handle>,
-    pub(crate) invulnerable: HashMap<Handle, bool>,
     /// 商店库存·物品表（商店单位 → itemId 4CC → 条目）。BTreeMap：
     /// 补货拍是 VM 内首个**时间推进型**记账态——条目级独立递增结果与
     /// 遍历序无关，仍取确定序遍历（§5.5 纪律的记账域延伸）
@@ -124,7 +123,6 @@ impl CosmeticTable {
         Self {
             animations: HashMap::new(),
             colors: HashMap::new(),
-            invulnerable: HashMap::new(),
             stock_items: BTreeMap::new(),
             stock_units: BTreeMap::new(),
             stock_restock: BTreeMap::new(),
@@ -254,7 +252,7 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
-        // —— 颜色/无敌（均 Set-only 无读回，柄/旗直存）——
+        // —— 颜色记账 / 无敌同步世界 ——
         "SetUnitColor" => {
             if let (Some(u), Some(c)) = (handle(0), handle(1)) {
                 it.cosmetic.colors.insert(u, c);
@@ -263,7 +261,7 @@ pub(crate) fn native(
         }
         "SetUnitInvulnerable" => {
             if let Some(u) = handle(0) {
-                it.cosmetic.invulnerable.insert(u, boolean(1));
+                super::sim::invulnerability::set(it, u, boolean(1));
             }
             r(Value::Null)
         }

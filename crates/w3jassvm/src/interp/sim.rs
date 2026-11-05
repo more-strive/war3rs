@@ -24,6 +24,7 @@
 mod api;
 mod backend;
 mod hooks;
+pub(crate) mod invulnerability;
 mod native;
 mod shop;
 pub(crate) mod spatial;

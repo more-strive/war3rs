@@ -11,6 +11,7 @@ mod catalog;
 mod dust;
 mod effects;
 mod hero;
+mod invulnerability;
 mod items;
 mod orderev;
 mod orders;

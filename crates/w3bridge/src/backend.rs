@@ -120,6 +120,13 @@ fn attack_profile_for(data: &UnitData, bonuses: &w3jassvm::AttributeBonusesWire)
 }
 
 impl SimBackend for WorldBackend {
+    fn unit_invulnerable(&mut self, unit: u32) -> Option<bool> {
+        self.world().entity(unit).map(|e| e.invulnerable)
+    }
+
+    fn set_unit_invulnerable(&mut self, unit: u32, enabled: bool) {
+        self.world_mut().set_invulnerable(unit, enabled);
+    }
     fn unit_position(&mut self, unit: u32) -> Option<(f32, f32)> {
         self.authoritative_unit_position(unit)
     }

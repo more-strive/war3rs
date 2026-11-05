@@ -89,9 +89,15 @@ fn apply_damage(
     if !u.alive || !amount.is_finite() || amount <= 0.0 {
         return Ok(false);
     }
+    if super::sim::invulnerability::read(it, target) {
+        return Ok(false);
+    }
     let old = super::sim::vitals::read(it, target, super::states::LIFE);
-    let new = super::sim::vitals::damage(it, source, target, amount)
-        .unwrap_or_else(|| (old - amount).max(0.0));
+    let applied = super::sim::vitals::damage(it, source, target, amount);
+    let new = applied.unwrap_or_else(|| (old - amount).max(0.0));
+    if applied.is_some() && new >= old {
+        return Ok(false); // 后端未落地伤害：不得伪造受伤/阈值事件
+    }
     it.units.get_mut(target).expect("已检查").life = new;
     // 受击事件先行（handler 读扣后 life，见模块注释的分发序假设）
     fire_unit_damaged(it, source, target, amount)?;

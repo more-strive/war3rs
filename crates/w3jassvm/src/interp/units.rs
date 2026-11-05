@@ -239,7 +239,7 @@ pub(crate) fn native(
             let (x, y) = (num(2), num(3));
             let h = it.alloc_handle();
             it.units.create(h, owner, int(1), x, y, num(4));
-            super::sim::on_unit_created(it, h);
+            super::sim::on_unit_created(it, h, true);
             // 落点在 region 内 = enter（假设档见 regions 模块）
             Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
@@ -252,7 +252,7 @@ pub(crate) fn native(
                 .unwrap_or((0.0, 0.0));
             let h = it.alloc_handle();
             it.units.create(h, owner, int(1), x, y, num(3));
-            super::sim::on_unit_created(it, h);
+            super::sim::on_unit_created(it, h, true);
             Some(super::regions::on_unit_created(it, h, x, y).map(|_| Value::Handle(h)))
         }
         // 归属迁移（91 刀）：VM 记账改主 + 世界实体归属/阵营随主（桥经

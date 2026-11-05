@@ -8,7 +8,7 @@ use super::wire::WorldDeath;
 use super::NEUTRAL_SLOT;
 
 /// 单位表落表后、region enter 前调用；创建、默认状态与双向映射在回调前就绪。
-pub(crate) fn on_unit_created(it: &mut Interp<'_>, handle: Handle) {
+pub(crate) fn on_unit_created(it: &mut Interp<'_>, handle: Handle, seed_abilities: bool) {
     let Some(mut backend) = it.sim.backend.take() else {
         return;
     };
@@ -34,7 +34,11 @@ pub(crate) fn on_unit_created(it: &mut Interp<'_>, handle: Handle) {
         unit.class = initial.class;
         // 出生自带技能入册（115 別）：level=1、同 UnitAddAbility 形
         //（permanent 假设档 false——引擎变身保留语义未证）
-        for code in initial.native_abilities {
+        for code in initial
+            .native_abilities
+            .into_iter()
+            .filter(|_| seed_abilities)
+        {
             if !unit.abilities.iter().any(|a| a.code == code) {
                 unit.abilities.push(super::super::units::AbilityEntry {
                     code,
@@ -44,6 +48,7 @@ pub(crate) fn on_unit_created(it: &mut Interp<'_>, handle: Handle) {
             }
         }
     }
+    super::invulnerability::sync(it, handle);
 }
 
 /// 单位表 kill/remove 之后调用（3.5 双向死亡同步的 VM→世界腿）：

@@ -137,7 +137,7 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
     let (sid, tid, def, profile, ex, ey, ok, dice, sides, atk) = {
         let e = &world.entities[i];
         let t = &world.entities[j];
-        let ok = t.is_alive() && dist(e, t) <= e.definition().range;
+        let ok = t.is_attackable() && dist(e, t) <= e.definition().range;
         let (dice, sides) = e
             .unit_definition
             .map_or((0, 0), |d| (d.damage_dice, d.damage_sides));
@@ -219,30 +219,13 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
 /// 封顶、过量伤害不再发 Damage/Died、互杀双方都落地）；结算前先过减免
 fn apply(world: &mut World, pending: &[Hit], events: &mut Vec<SimEvent>) {
     for &(sid, tid, raw, atk) in pending {
-        let Some(t) = world.entity_mut(tid) else {
+        let Some(t) = world.entity(tid) else {
             continue;
         };
-        let was_alive = t.is_alive();
         // impact 时刻取目标现甲（buff 改甲在飞行途中生效——war3 同构）
         let (armor, armor_type) = (t.armor_value(), t.armor_type());
         let dmg = reduce(raw, atk, armor, armor_type);
-        let amount = dmg.min(t.hp); // 线协议整数投影；内部保留亚整数生命
-        t.set_life((t.life() - dmg as f32).max(0.0));
-        if amount > 0 {
-            events.push(SimEvent::Damage {
-                source: sid,
-                target: tid,
-                amount,
-            });
-        }
-        if was_alive && t.hp == 0 {
-            events.push(SimEvent::Died {
-                unit: tid,
-                killer: Some(sid),
-                x: t.x,
-                y: t.y,
-            });
-        }
+        events.extend(world.damage_unit(sid, tid, dmg as f32));
     }
 }
 

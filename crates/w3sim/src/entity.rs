@@ -477,6 +477,8 @@ pub struct Entity {
     pub x: f32,
     pub y: f32,
     pub hp: u32,
+    /// 无敌只限制攻击/伤害与技能目标；脚本生命写入及 KillUnit 不经过此闸。
+    pub invulnerable: bool,
     /// 精确生命 = hp + life_offset；hp 为向上取整的网络投影，余量在 (-1, 0]。
     pub life_offset: f32,
     /// 显式移动目标
@@ -683,6 +685,20 @@ pub struct Cast {
 }
 
 impl Entity {
+    pub fn is_attackable(&self) -> bool {
+        self.is_alive() && !self.invulnerable
+    }
+
+    /// 无敌目标须显式声明 invulnerable；仅 invulnerable 不接收普通目标。
+    pub fn spell_target_allowed(&self, targets: u32) -> bool {
+        const INVULNERABLE: u32 = 1 << 11;
+        const VULNERABLE: u32 = 1 << 24;
+        if self.invulnerable {
+            targets & INVULNERABLE != 0
+        } else {
+            targets & INVULNERABLE == 0 || targets & VULNERABLE != 0
+        }
+    }
     pub fn life(&self) -> f32 {
         (self.hp as f32 + self.life_offset).max(0.0)
     }

@@ -73,7 +73,7 @@ endfunction",
 }
 
 #[test]
-fn invulnerable_set_only_bookkeeping() {
+fn invulnerable_switch_updates_ability_state_and_retains_last_native_write() {
     let mut it = load(
         "
 globals
@@ -89,8 +89,7 @@ endfunction",
     );
     it.call("probe").expect("probe");
     let u = unit_global(&it, "u");
-    // Set-only：末次写胜（无 Is 读回——common.j 实证，域头注释）
-    assert_eq!(it.cosmetic.invulnerable.get(&u), Some(&false));
+    assert!(!super::super::sim::invulnerability::read(&mut it, u));
 }
 
 #[test]
