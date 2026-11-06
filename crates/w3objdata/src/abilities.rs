@@ -322,6 +322,24 @@ impl AbilityData {
         Some(b)
     }
 
+    /// 装备攻速**加成百分比**（IAS，等级 1 基；第一百九十二刀）。
+    /// 族门 = 行为基座码 `AIas`（Item Attack Speed Bonus）。真值：DataA1
+    /// 是**小数百分比**（0.15 = +15%），与 [`Self::attack_factor`] 的保留
+    /// 系数（0.6 = 攻速降到 60%）、与 `Aslo` 的 DataA1 三域三义，不可跨读。
+    ///
+    /// 图内语料（`AbilityData.slk` × `ItemAbilityStrings.txt` 双锁）：76 行
+    /// AIas，物品引用 18 行，值域 0.1/0.15/0.25/0.3/0.5/0.55/0.8/1.2（全为
+    /// 正加成；底表的 −0.1..−1.4 负行**零物品引用** = 减速类，走另族）。
+    /// 非 AIas 族答 None；符号不滤（消费方按原版 −80%/+400% 地板天花板钳）
+    pub fn item_attack_speed(&self, level: u32) -> Option<f32> {
+        if self.code != Some(*b"AIas") {
+            return None;
+        }
+        self.slot_idx(level)
+            .and_then(|i| self.data_a[i])
+            .filter(|v| v.is_finite())
+    }
+
     /// 按钮图标路径（等级 1 基；该级缺席时**回退 1 级**——引擎「未设逐级
     /// 图标沿用低级」的口径；连 1 级都没有 = 全线无图标答 None）。
     /// 越界等级也走回退链（如 levels=1 的技能被问 2 级）

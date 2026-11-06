@@ -321,3 +321,44 @@ fn equip_applied_delta_enters_world_hash() {
 
     assert_ne!(from500.hash(), from600.hash(), "实际折入量必须可分");
 }
+
+/// 装备攻速（第一百九十二刀）：独立位、原版边界钳位、幂等、不在册 false。
+/// 与移速不同的是**负值是合法域**（−80% 地板＝攻速降到 20%，与出生 agi
+/// 缩放的 0.2 地板同源），故不能像 `set_speed_bonus` 那样钳 0
+#[test]
+fn attack_speed_bonus_clamps_to_original_bounds() {
+    let (mut w, a, _b) = world_pair();
+    w.entity_mut(a).unwrap().unit_definition = Some(mobile_def());
+    assert!(w.set_attack_speed_bonus(a, 0.15), "在册实体受理");
+    assert_eq!(w.entity(a).unwrap().attack_speed_bonus, 0.15);
+    // 幂等：同值重复设不产生状态变化
+    let before = w.hash();
+    assert!(w.set_attack_speed_bonus(a, 0.15));
+    assert_eq!(before, w.hash());
+    // 地板 −80%（IAS 负值合法：底表 −0.1..−1.4 是减速类）
+    assert!(w.set_attack_speed_bonus(a, -1.4));
+    assert_eq!(w.entity(a).unwrap().attack_speed_bonus, -0.8, "地板 −80%");
+    // 天花板 +400%（原版 IAS 上限）
+    assert!(w.set_attack_speed_bonus(a, 9.0));
+    assert_eq!(w.entity(a).unwrap().attack_speed_bonus, 4.0, "天花板 +400%");
+    // 非有限值归 0（非语料护栏，第二道闸）
+    assert!(w.set_attack_speed_bonus(a, f32::NAN));
+    assert_eq!(w.entity(a).unwrap().attack_speed_bonus, 0.0, "NaN 归 0");
+    assert!(w.set_attack_speed_bonus(a, f32::INFINITY));
+    assert_eq!(w.entity(a).unwrap().attack_speed_bonus, 0.0, "∞ 归 0");
+    assert!(!w.set_attack_speed_bonus(9999, 0.5), "不在册 = false");
+}
+
+/// 攻速加成进世界哈希：其余状态全同、只差副手套 → 哈希必须不同
+/// （同一份定义配不同 IAS 的世界出手节奏不同；移速/四族同先例）
+#[test]
+fn attack_speed_bonus_enters_world_hash() {
+    let mut plain = World::empty(Arena::from_cells(8, 8, vec![1; 64]));
+    let mut hasted = World::empty(Arena::from_cells(8, 8, vec![1; 64]));
+    let a = plain.spawn_script(0, 100.0, 100.0);
+    let b = hasted.spawn_script(0, 100.0, 100.0);
+    plain.entity_mut(a).unwrap().unit_definition = Some(mobile_def());
+    hasted.entity_mut(b).unwrap().unit_definition = Some(mobile_def());
+    hasted.set_attack_speed_bonus(b, 0.15);
+    assert_ne!(plain.hash(), hasted.hash(), "攻速加成必须可分");
+}

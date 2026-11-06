@@ -213,3 +213,62 @@ fn dota_items_reference_stat_bonus_abilities() {
     assert_eq!(count(b"AIml"), 9, "AIml 载体（图内实测）");
     assert_eq!(count(b"AImm"), 5, "AImm 载体（图内实测）");
 }
+
+/// 第一百九十二刀：`AIas` 攻速族的**物品引用面**锁。载体计数 = 图内
+/// `ItemData.slk` `abilList` 直读（挂载改动即红）；单件锚证明「物品 →
+/// 能力码 → 族 → 数值」四跳不失真（手套 +15% / 振奋 +55% / 月华 +120%）
+#[test]
+fn dota_items_reference_attack_speed_abilities() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let catalog = game.item_catalog(None).unwrap();
+    let abilities = game.ability_catalog(None).unwrap();
+    let item = |id: &[u8; 4]| {
+        catalog
+            .items
+            .get(id)
+            .unwrap_or_else(|| panic!("{:?} 在图内物品表", std::str::from_utf8(id)))
+    };
+
+    // 单件锚：物品 → 别名能力码 → 族 → DataA1（三件真物品三档不同值）
+    for (id, code, want) in [
+        (b"I02P", b"AIsx", 0.15),
+        (b"I04F", b"A09L", 0.55),
+        (b"I0OO", b"A2FJ", 1.20),
+    ] {
+        let it = item(id);
+        assert!(
+            it.ability_ids.iter().any(|a| a == code),
+            "{:?} 应挂 {:?}：{:?}",
+            std::str::from_utf8(id),
+            std::str::from_utf8(code),
+            it.ability_ids
+        );
+        let ab = abilities.abilities.get(code).expect("能力码在图内表");
+        assert_eq!(ab.code, Some(*b"AIas"), "族门");
+        assert_eq!(ab.item_attack_speed(1), Some(want), "DataA1");
+    }
+
+    // 载体计数（图内实测 18 件）：判据走**族**而非码字面——物品 abilList
+    // 挂的是别名（AIsx/A09L/A2FJ…），别名 → 基座码由 `code` 列给出
+    let carriers = catalog
+        .items
+        .values()
+        .filter(|i| {
+            i.ability_ids.iter().any(|a| {
+                abilities
+                    .abilities
+                    .get(a)
+                    .is_some_and(|ab| ab.code.as_ref() == Some(b"AIas"))
+            })
+        })
+        .count();
+    assert_eq!(carriers, 18, "带攻速能力的物品件数（图内实测）");
+}

@@ -102,6 +102,12 @@ pub struct AbilityProfileWire {
     pub item_armor_bonus: f32,
     pub item_max_hp_bonus: f32,
     pub item_max_mana_bonus: f32,
+    /// 装备攻速加成（IAS 小数百分比，第一百九十二刀）：`AIas` 族 DataA1
+    /// 原值（0.15 = +15%）。**与 `attack_factor`（保留系数）不同域**——
+    /// 这一位是「攻速加快多少」，出手时按 `÷(1+pct)` 缩放冷却/攻击点/
+    /// 后摇。同 `move_speed_bonus` 通道：只对装备授予生效，桥按随身物品
+    /// 技能码求和（多件线性叠加——原版 IAS 加法规），不经施法画像
+    pub item_attack_speed: f32,
 }
 
 /// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur

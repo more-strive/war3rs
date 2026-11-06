@@ -42,16 +42,19 @@ pub(crate) struct ItemAbilityBonus {
     pub(crate) armor: f32,
     pub(crate) max_hp: f32,
     pub(crate) max_mana: f32,
+    /// 攻速加成（IAS 小数百分比，第一百九十二刀）：`AIas` 族 DataA1
+    pub(crate) attack_speed: f32,
 }
 
 impl ItemAbilityBonus {
-    /// 全零（非上述五族）= 不入表
+    /// 全零（非上述六族）= 不入表
     pub(crate) fn is_zero(&self) -> bool {
         self.speed == 0.0
             && self.damage == 0.0
             && self.armor == 0.0
             && self.max_hp == 0.0
             && self.max_mana == 0.0
+            && self.attack_speed == 0.0
     }
 }
 
@@ -679,9 +682,10 @@ impl SimBackend for WorldBackend {
         self.note_ability_forgotten(world, ability);
     }
 
-    /// 随身物品授予的技能码表变化（第一百八十六/一百八十七刀）：按当前
-    /// 背包重算的**整表**求和——移速走独立位（u/s × TICK 量化，加法通道
-    /// 与减速保留系数相乘），四族属性走定义折入（[`w3sim::World::apply_equip_stat`]）。
+    /// 随身物品授予的技能码表变化（第一百八十六/一百八十七/一百八十九/
+    /// 一百九十二刀）：按当前背包重算的**整表**求和——移速走独立位（u/s ×
+    /// TICK 量化，加法通道与减速保留系数相乘），攻速走独立位（IAS 百分比，
+    /// 出手节奏除数），四族属性走定义折入（[`w3sim::World::apply_equip_stat`]）。
     /// 物品能力恒为 1 级（TFT：装备授予不升级），故只查 1 级槽。空表 =
     /// 归零（卸下即失效）；无目录命中的码不计（未知技能不凭空造加成）
     fn unit_item_abilities(&mut self, world: u32, abilities: &[i32]) {
@@ -693,6 +697,7 @@ impl SimBackend for WorldBackend {
                 total.armor += b.armor;
                 total.max_hp += b.max_hp;
                 total.max_mana += b.max_mana;
+                total.attack_speed += b.attack_speed;
             }
         }
         // 攻击力净额负值（减益族）在整数域无意义——下限钳 0（原版攻击力
@@ -705,6 +710,9 @@ impl SimBackend for WorldBackend {
         };
         let mut w = self.world_mut();
         w.set_speed_bonus(world, total.speed * crate::TICK_SECONDS);
+        // 攻速（第一百九十二刀）：多件**线性叠加**（原版 IAS 加法规），
+        // 钳位（−80%/+400%）与世界侧一道在 setter 里
+        w.set_attack_speed_bonus(world, total.attack_speed);
         w.apply_equip_stat(world, stat);
     }
 

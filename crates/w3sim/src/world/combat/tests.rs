@@ -7,6 +7,10 @@ use crate::{
     ArmorType, AttackProfile, AttackType, EntityId, Order, SimEvent, UnitDefinition, World,
 };
 
+/// 攻速加成域（第一百九十二刀）：§4.1 体量门禁拆分——出手节奏的
+/// 装备攻速侧单测（本文件已顶到 800 行上限附近）
+mod attack_speed;
+
 /// 16×16 全开阔地（512×512 世界单位），不出兵（empty 即 next_wave=MAX）
 fn combat_world() -> World {
     World::empty(Arena::from_cells(16, 16, vec![1u8; 16 * 16]))

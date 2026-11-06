@@ -570,6 +570,7 @@ fn item_speed_bonus_reaches_world() {
         item_armor_bonus: 0.0,
         item_max_hp_bonus: 0.0,
         item_max_mana_bonus: 0.0,
+        item_attack_speed: 0.0,
     };
     // 靴子（+50）与一个非移速能力（0）同批注入——只有正加成入表
     b.install_ability_profiles(vec![wire(cc(b"A05U"), 50.0), wire(cc(b"A1HE"), 0.0)]);
@@ -624,6 +625,7 @@ fn item_stat_bonuses_reach_world() {
         item_armor_bonus: armor,
         item_max_hp_bonus: hp,
         item_max_mana_bonus: mana,
+        item_attack_speed: 0.0,
     };
     b.install_ability_profiles(vec![
         wire(cc(b"AIt9"), 9.0, 0.0, 0.0, 0.0),
@@ -680,4 +682,92 @@ fn item_stat_bonuses_reach_world() {
         assert_eq!(e.hp, hp0, "当前生命缩回");
         assert_eq!(e.equip_stat, w3sim::EquipStatBonus::default(), "镜像归零");
     }
+}
+
+/// 第一百九十二刀：`AIas` 攻速族 → 世界独立位。链路：画像注入留表（只收
+/// 1 级）→ 拾取钩子求和 → `set_attack_speed_bonus`。**线性叠加**（原版
+/// IAS 加法规：0.15 + 0.55 = 0.70，不是取最大）；卸下归零；越界按原版
+/// 边界钳（−80%/+400%）
+#[test]
+fn item_attack_speed_reaches_world() {
+    use w3jassvm::{AbilityProfileWire, SimBackend};
+
+    let mut b = backend_fixture();
+    let id = b.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 100.0, 100.0, 0.0);
+    let cc = |t: &[u8; 4]| i32::from_be_bytes(*t);
+    // 真图载体（I02P 手套 +15% / I04F 振奋 +55% / I0OO 月华 +120%）
+    let wire = |ability: i32, ias: f32| AbilityProfileWire {
+        ability,
+        level: 1,
+        cast_point: 0,
+        mana_cost: 0.0,
+        cooldown: 0,
+        range: f32::MAX,
+        targets: 0,
+        area: 0.0,
+        move_speed_bonus: 0.0,
+        item_damage_bonus: 0.0,
+        item_armor_bonus: 0.0,
+        item_max_hp_bonus: 0.0,
+        item_max_mana_bonus: 0.0,
+        item_attack_speed: ias,
+    };
+    b.install_ability_profiles(vec![
+        wire(cc(b"AIsx"), 0.15),
+        wire(cc(b"A09L"), 0.55),
+        wire(cc(b"A2FJ"), 1.2),
+    ]);
+
+    // 单件：+15%
+    b.unit_item_abilities(id, &[cc(b"AIsx")]);
+    let v = b
+        .world
+        .lock()
+        .unwrap()
+        .entity(id)
+        .unwrap()
+        .attack_speed_bonus;
+    assert!((v - 0.15).abs() < 1e-6, "+15%（{v}）");
+
+    // 两件叠加：加法（0.15 + 0.55 = 0.70），不是乘法也不是取最大
+    b.unit_item_abilities(id, &[cc(b"AIsx"), cc(b"A09L")]);
+    let v = b
+        .world
+        .lock()
+        .unwrap()
+        .entity(id)
+        .unwrap()
+        .attack_speed_bonus;
+    assert!((v - 0.70).abs() < 1e-6, "0.15+0.55=0.70（{v}）");
+
+    // 天花板：0.15+0.55+1.2+1.2+1.2 = 4.3 → 钳到 +400%（原版 IAS 上限）
+    b.unit_item_abilities(
+        id,
+        &[
+            cc(b"AIsx"),
+            cc(b"A09L"),
+            cc(b"A2FJ"),
+            cc(b"A2FJ"),
+            cc(b"A2FJ"),
+        ],
+    );
+    let v = b
+        .world
+        .lock()
+        .unwrap()
+        .entity(id)
+        .unwrap()
+        .attack_speed_bonus;
+    assert!((v - 4.0).abs() < 1e-6, "叠加越界钳到 +400%（{v}）");
+
+    // 卸下：空表归零（卸下即失效）
+    b.unit_item_abilities(id, &[]);
+    let v = b
+        .world
+        .lock()
+        .unwrap()
+        .entity(id)
+        .unwrap()
+        .attack_speed_bonus;
+    assert_eq!(v, 0.0, "空表归零");
 }

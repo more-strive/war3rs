@@ -66,6 +66,10 @@ impl<'a> ScriptedGame<'a> {
                     item_armor_bonus: stat_bonus.map_or(0.0, |b| b.armor),
                     item_max_hp_bonus: stat_bonus.map_or(0.0, |b| b.max_hp),
                     item_max_mana_bonus: stat_bonus.map_or(0.0, |b| b.max_mana),
+                    // 装备攻速（第一百九十二刀）：AIas 族 DataA1（IAS 小数
+                    // 百分比），非该族恒 0——与 attack_factor 的保留系数
+                    // 不同域，故走独立列
+                    item_attack_speed: a.item_attack_speed(lv).unwrap_or(0.0),
                 });
                 let effects: Vec<BuffEffectWire> = a
                     .buff_ids(lv)

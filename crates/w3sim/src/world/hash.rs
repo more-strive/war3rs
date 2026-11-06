@@ -257,6 +257,11 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in e.equip_applied.max_mana.to_bits().to_le_bytes() {
             feed(b, &mut h);
         }
+        // 装备攻速加成（第一百九十二刀）：出手节奏的输入——同一份定义配
+        // 不同 IAS 的世界下一击间隔不同，不能哈希一致（移速加成同款）
+        for b in e.attack_speed_bonus.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
         // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
         match e.goal {
             None => feed(0, &mut h),

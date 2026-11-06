@@ -35,6 +35,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         speed_bonus: 0.0,
         equip_stat: crate::EquipStatBonus::default(),
         equip_applied: crate::EquipStatBonus::default(),
+        attack_speed_bonus: 0.0,
         crit_streak: 0,
     }
 }

@@ -27,6 +27,22 @@ use super::{dist, Act, World};
 /// 一笔待结算伤害（弹道到达或近战出手；raw = 掷骰后未减免值）
 type Hit = (EntityId, EntityId, u32, AttackType); // (攻击者, 目标, raw 伤害, 攻击类型)
 
+/// 出手节奏除数（第一百九十二刀）：装备攻速加成 × 减速保留系数。
+///
+/// 两因子都只决定「动画/间隔多快」，故与 107 刀既有口径一致按**乘法**
+/// 复合（`(1 + IAS) × 保留系数`）——原版引擎是 IAS 加法合成
+/// （`1 + ΣIAS − Σ减速`），乘法口径对「同时有攻速装备与减速光环」的单位
+/// 会略慢于原版，**假设档记于 acceptance 余量**（与 agi 攻速的出生缩放
+/// 早已同乘，先例一致）。除数恒 > 0：IAS 在
+/// [`crate::World::set_attack_speed_bonus`] 钳到 ≥ −0.8，保留系数取 (0,1]
+fn swing_divisor(e: &crate::Entity) -> f64 {
+    let slow = e
+        .slow
+        .and_then(|(_, a, _)| a)
+        .map_or(1.0, |f| if f > 0.0 { f.min(1.0) } else { 1.0 });
+    (1.0 + f64::from(e.attack_speed_bonus)) * f64::from(slow)
+}
+
 /// 战斗拍入口（[`World::step`] 移动拍之后调用）
 pub(crate) fn resolve(world: &mut World, acts: &[Act], events: &mut Vec<SimEvent>) {
     let mut pending = advance_projectiles(world);
@@ -82,27 +98,20 @@ fn advance_windups(world: &mut World, acts: &[Act]) -> Vec<Hit> {
             world.entities[i].windup = None;
             continue;
         };
-        let (both_alive, ready, tid, cur, attack_point) =
-            {
-                let e = &world.entities[i];
-                let t = &world.entities[j];
-                // 攻速减速（107 刀 DataB）：起手 windup ÷ 保留系数（动画缩放
-                // 口径——与 agi 攻速的出生缩放同向复合；系数防御钳 (0,1]）
-                let slow_atk = e.slow.and_then(|(_, a, _)| a).map_or(1.0, |f| {
-                    if f > 0.0 {
-                        f.min(1.0)
-                    } else {
-                        1.0
-                    }
-                });
-                (
-                    e.is_alive() && t.is_alive(),
-                    e.cooldown == 0,
-                    t.id,
-                    e.windup,
-                    ((f64::from(e.profile.attack_point) / f64::from(slow_atk)) + 0.5) as u32,
-                )
-            };
+        let (both_alive, ready, tid, cur, attack_point) = {
+            let e = &world.entities[i];
+            let t = &world.entities[j];
+            // 起手 windup ÷ 出手节奏除数（107 刀减速 + 192 刀装备攻速，
+            // 动画缩放口径——与 agi 攻速的出生缩放同向复合）
+            let divisor = swing_divisor(e);
+            (
+                e.is_alive() && t.is_alive(),
+                e.cooldown == 0,
+                t.id,
+                e.windup,
+                ((f64::from(e.profile.attack_point) / divisor) + 0.5) as u32,
+            )
+        };
         if !both_alive || !ready {
             continue; // 冷却中不挥击（windup 与冷却互斥：出手即清 windup 设冷却）
         }
@@ -186,15 +195,12 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
         }
         None => raw,
     };
-    // BAT 自出手起算（攻速减速 107 刀：÷ 保留系数——出手间隔随减速拉长，
-    // 与出生 agi 缩放同向复合；后摇同系数——动画整体缩放口径）
-    let slow_atk = world.entities[i]
-        .slow
-        .and_then(|(_, a, _)| a)
-        .map_or(1.0, |f| if f > 0.0 { f.min(1.0) } else { 1.0 });
-    world.entities[i].cooldown = ((f64::from(def.cooldown) / f64::from(slow_atk)) + 0.5) as u32;
-    world.entities[i].backswing =
-        ((f64::from(profile.backswing_ticks) / f64::from(slow_atk)) + 0.5) as u32;
+    // BAT 自出手起算（攻速减速 107 刀 + 装备攻速 192 刀：÷ 出手节奏除数
+    // ——出手间隔随减速拉长、随 IAS 缩短，与出生 agi 缩放同向复合；后摇
+    // 同系数——动画整体缩放口径）
+    let divisor = swing_divisor(&world.entities[i]);
+    world.entities[i].cooldown = ((f64::from(def.cooldown) / divisor) + 0.5) as u32;
+    world.entities[i].backswing = ((f64::from(profile.backswing_ticks) / divisor) + 0.5) as u32;
     // 非正弹道速度按即时命中处理（防御面：坏数据不得令弹道永飞）
     match profile.projectile.filter(|&s| s > 0.0) {
         None => melee.push((sid, tid, raw, atk)),

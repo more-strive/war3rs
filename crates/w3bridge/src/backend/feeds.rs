@@ -24,8 +24,8 @@ impl WorldBackend {
 
     pub(crate) fn install_ability_profiles(&mut self, profiles: Vec<AbilityProfileWire>) {
         for p in profiles {
-            // 装备能力表（第一百八十六/一百八十七刀）：只收 1 级槽——装备
-            // 授予恒 1 级；五族全零（普通技能）不入表
+            // 装备能力表（第一百八十六/一百八十七/一百八十九/一百九十二刀）：
+            // 只收 1 级槽——装备授予恒 1 级；六族全零（普通技能）不入表
             if p.level == 1 {
                 let bonus = super::ItemAbilityBonus {
                     speed: p.move_speed_bonus,
@@ -33,6 +33,7 @@ impl WorldBackend {
                     armor: p.item_armor_bonus,
                     max_hp: p.item_max_hp_bonus,
                     max_mana: p.item_max_mana_bonus,
+                    attack_speed: p.item_attack_speed,
                 };
                 if !bonus.is_zero() {
                     self.item_bonuses.insert(p.ability, bonus);

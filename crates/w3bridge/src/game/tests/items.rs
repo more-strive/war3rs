@@ -481,3 +481,124 @@ endfunction
     assert_eq!(damage(&game), (dmg0, max0), "卸下即还原");
     assert!(game.vm().inventory_of(hero).is_empty(), "背包已空");
 }
+
+/// 第一百九十二刀：买攻速装备真的打得更快——`AIas` 走完整购买链
+/// （`AddItemToStock` → `BuyItem` → 入包 → `sync_item_abilities` → 世界
+/// 攻速位 → 出手节奏）。断言两跳：世界位 0.15；真挥一击后冷却
+/// 27 tick ÷ 1.15 = 23（无装备时是 27）。卸下归零。
+#[test]
+fn bought_attack_speed_item_shortens_swing() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertPlayerState takes integer i returns playerstate
+native SetPlayerState takes player p, playerstate s, integer v returns nothing
+native AddItemToStock takes unit whichUnit, integer itemId, integer currentStock, integer stockMax returns nothing
+native UnitItemInSlot takes unit whichUnit, integer itemSlot returns item
+native RemoveItem takes item whichItem returns nothing
+globals
+unit hero = null
+unit shop = null
+endglobals
+function main takes nothing returns nothing
+    set hero = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set shop = CreateUnit(Player(1), 'H001', 160.0, 128.0, 0.0)
+    call SetPlayerState(Player(0), ConvertPlayerState(1), 600)
+    call AddItemToStock(shop, 'I046', 1, 1)
+endfunction
+function drop_gloves takes nothing returns nothing
+    call RemoveItem(UnitItemInSlot(hero, 0))
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    catalog.units.insert(*b"H001", data());
+    let mut items = w3objdata::ItemCatalog::default();
+    items.items.insert(
+        *b"I046",
+        w3objdata::ItemData {
+            gold_cost: 0, // 金查不是本测的断言面（147 已锁）
+            ability_ids: vec![*b"AIsx"],
+            ..Default::default()
+        },
+    );
+    let mut abilities = w3objdata::AbilityCatalog::default();
+    abilities.abilities.insert(
+        *b"AIsx",
+        w3objdata::AbilityData {
+            levels: 1,
+            code: Some(*b"AIas"),
+            data_a: [Some(0.15), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_item_catalog(&items)
+    .with_abilities(&abilities);
+    game.call("main").unwrap();
+    let (hero, shop) = match (game.vm().global("hero"), game.vm().global("shop")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("hero/shop 应为单位句柄：{g:?}"),
+    };
+    let hero_w = game.vm().world_id_of(hero).expect("hero 已桥接");
+    let shop_w = game.vm().world_id_of(shop).expect("shop 已桥接");
+    let base_cd = {
+        let w = game.world();
+        w.entity(hero_w)
+            .unwrap()
+            .unit_definition
+            .unwrap()
+            .base
+            .cooldown
+    };
+
+    {
+        let mut w = game.world();
+        w.apply(w3sim::Order::BuyItem {
+            unit: hero_w,
+            shop: shop_w,
+            item: i32::from_be_bytes(*b"I046"),
+        })
+        .unwrap();
+    }
+    game.step().unwrap();
+    let ias = game.world().entity(hero_w).unwrap().attack_speed_bonus;
+    assert!((ias - 0.15).abs() < 1e-6, "手套 +15%（{ias}）");
+
+    // 真挥一击：冷却按 ÷(1+0.15) 量化
+    {
+        let mut w = game.world();
+        w.apply(w3sim::Order::Attack {
+            unit: hero_w,
+            target: shop_w,
+        })
+        .unwrap();
+    }
+    game.step().unwrap();
+    let cd = game.world().entity(hero_w).unwrap().cooldown;
+    let want = ((f64::from(base_cd) / 1.15) + 0.5) as u32;
+    assert_eq!(
+        cd, want,
+        "冷却 {base_cd} ÷ 1.15 = {want}（无装备时 {base_cd}）"
+    );
+    assert!(cd < base_cd, "戴手套必须更快");
+
+    // 卸下：攻速位归零（下一击回到全长冷却）
+    game.call("drop_gloves").unwrap();
+    game.step().unwrap();
+    let ias = game.world().entity(hero_w).unwrap().attack_speed_bonus;
+    assert_eq!(ias, 0.0, "卸下归零");
+    assert!(game.vm().inventory_of(hero).is_empty(), "背包已空");
+}

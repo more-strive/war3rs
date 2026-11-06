@@ -391,3 +391,56 @@ fn dota_item_stat_bonus_anchor() {
     let armor = catalog.abilities.get(b"AId0").expect("AId0 在图内表");
     assert_eq!(armor.item_speed_bonus(1), None, "AIde 不是移速族");
 }
+
+/// 第一百九十二刀：`AIas` 攻速族锚——DataA1 = **IAS 小数百分比**
+/// （0.15 = +15%）。真图（DotA 6.83d `AbilityData.slk`）实测五档：
+/// 手套 AIsx 0.15 / 攻速 10% A09I 0.10 / 振奋 A09L 0.55 / 0.8 档 A1GX 0.80
+/// / 月华 A2FJ 1.20（物品引用面 18 行，全为正加成）。
+///
+/// **同列不同域**（与 186/189 同纪律）：`AIms` 的 DataA1 是绝对 u/s、
+/// `Aslo` 的是保留系数，都不是百分比——族门挡住跨读，本测三向反例
+#[test]
+fn dota_item_attack_speed_anchor() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+
+    let a = catalog.abilities.get(b"AIsx").expect("AIsx 在图内表");
+    assert_eq!(a.code, Some(*b"AIas"), "AIsx 基座码是 AIas");
+    assert_eq!(a.item_attack_speed(1), Some(0.15), "手套 +15%");
+    assert_eq!(a.item_attack_speed(2), None, "levels=1 门控");
+    for (id, want) in [
+        (b"A09I", 0.10),
+        (b"A09X", 0.25),
+        (b"A09L", 0.55),
+        (b"A1GX", 0.80),
+        (b"A2FJ", 1.20),
+    ] {
+        let a = catalog
+            .abilities
+            .get(id as &[u8; 4])
+            .unwrap_or_else(|| panic!("{:?} 在图内表", std::str::from_utf8(id)));
+        assert_eq!(a.code, Some(*b"AIas"), "{:?} 族", std::str::from_utf8(id));
+        assert_eq!(
+            a.item_attack_speed(1),
+            Some(want),
+            "{:?} DataA1",
+            std::str::from_utf8(id)
+        );
+    }
+
+    // 跨族反例：移速族/护甲族都不是攻速族，攻速族也不走移速面
+    let boots = catalog.abilities.get(b"A05U").expect("A05U 在图内表");
+    assert_eq!(boots.item_attack_speed(1), None, "AIms 不是攻速族");
+    assert_eq!(a.item_speed_bonus(1), None, "AIas 不是移速族");
+    // A06G（路点选择器，code=AIde）DataA 全缺——与 189 记档同一反例
+    let wp = catalog.abilities.get(b"A06G").expect("A06G 在图内表");
+    assert_eq!(wp.item_attack_speed(1), None, "A06G 不是攻速族");
+}

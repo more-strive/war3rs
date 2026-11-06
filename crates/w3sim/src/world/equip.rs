@@ -6,6 +6,13 @@ use crate::{AttackProfile, CritProfile, EntityId, EquipStatBonus, UnitDefinition
 
 use super::World;
 
+/// 装备攻速加成的两个原版边界（第一百九十二刀）：−80%（攻速降到 20%）
+/// 与 +400%（IAS 天花板）——前者与 `definition::attack_speed_factor` 的
+/// 0.2 地板同源，后者是原版 −80%..+400% 的公开口径（**假设档**：DotA 1
+/// 走 WC3 引擎，未在真机逐档实证）
+const MIN_ATTACK_SPEED_BONUS: f32 = -0.8;
+const MAX_ATTACK_SPEED_BONUS: f32 = 4.0;
+
 /// 装备属性折入定义（就地，第一百八十九刀）：攻击力同加下限与上限
 /// （原版「加攻击」对 min/max 同额），护甲/生命上限/魔法上限直加。
 /// **只折算数值**——当前 hp/mana 的平移由调用方按上限差量处理
@@ -138,6 +145,29 @@ impl World {
             Some(e) => {
                 e.speed_bonus = if bonus.is_finite() {
                     bonus.max(0.0)
+                } else {
+                    0.0
+                };
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// 装备攻速加成换装（第一百九十二刀）：桥按随身物品技能码求和后的
+    /// **IAS 小数百分比整份净值**（`AIas` 族 DataA1，多件线性叠加——原版
+    /// IAS 加法规）。**不折定义**——IAS 是出手时刻的缩放系数（与 `slow` 的
+    /// 保留系数同一除法通道），定义里已有敏捷攻速与属性成长，折进去会
+    /// 让每次换装都得重算整份定义。
+    ///
+    /// 钳位 = 原版地板/天花板：`[-0.8, 4.0]`（−80% 攻速与 +400% 上限——
+    /// 前者与 `attack_speed_factor` 的 0.2 地板同源）。NaN/∞ 归 0
+    /// （非语料护栏，同 `set_speed_bonus`）。幂等；不在册 = false
+    pub fn set_attack_speed_bonus(&mut self, id: EntityId, pct: f32) -> bool {
+        match self.entity_mut(id) {
+            Some(e) => {
+                e.attack_speed_bonus = if pct.is_finite() {
+                    pct.clamp(MIN_ATTACK_SPEED_BONUS, MAX_ATTACK_SPEED_BONUS)
                 } else {
                     0.0
                 };

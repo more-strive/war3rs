@@ -857,10 +857,55 @@ DataA1 恰为 522（冲刺类，原版面板上限同数）。
 槽位在别名行被逐行改写（如 I04A「Item Agility Bonus」只填 DataA1=25，
 I04C 只填 DataC1=3），语义需按别名逐条考古，且加成必须重跑
 「三围 → 生命/魔法/护甲/攻击」派生链（`w3bridge::definition::attribute_derived`）；
-② 攻速装备（`AIas` 18 件载体，DataA1=0.1..0.55）仍无消费面——需要同时
-缩放定义冷却与 `AttackProfile`（前摇/后摇），且与减速攻速面复合，独立刀；
+~~② 攻速装备（`AIas` 18 件载体，DataA1=0.1..0.55）仍无消费面——需要同时
+缩放定义冷却与 `AttackProfile`（前摇/后摇），且与减速攻速面复合，独立刀~~
+（**已闭**，第二百零一刀：独立位 `attack_speed_bonus` + 出手统一除数
+`swing_divisor`——攻击点/BAT/后摇同除数缩放，见「装备攻速加成」节）；
 ③ 脚本 `SetUnitState(UNIT_STATE_MAX_LIFE)` 写的是绝对值，会覆盖已折入的
 装备加成（镜像量仍在，下次换装按镜像回退会二次扣减——真机长跑若出现，
 按「脚本写值优先」口径改为重折镜像）；④ 名册外的装备码（图内 `AIat` 有
 139 行、其中仅 58 件被物品引用）不影响本刀——只有物品实际引用的码会进桥表。
+
+## 装备攻速加成（第二百零一刀，2026-11-06）
+
+**接 189 余量②**：攻速装备此前零消费——买手套不加快出手。`AIas`（Item
+Attack Speed Bonus）与 186 的移速、189 的四族都不同通道：它缩放的是
+**出手节奏**（攻击点/BAT/后摇），不是加法定值，故**独立成位、不折定义**。
+
+### 数据面（真图实证，`Units\AbilityData.slk` × `Units\ItemAbilityStrings.txt`）
+
+| 族码 | 族名 | DataA1 语义 | 图内真值档 | 载体 |
+|---|---|---|---|---|
+| `AIas` | Item Attack Speed Bonus | IAS 小数百分比（0.15 = +15%） | 0.1/0.15/0.25/0.3/0.5/0.55/0.8/1.2 | **18 件** |
+
+图内共 76 行 `AIas`；**物品引用面全为正加成**——底表 −0.1..−1.4 的负行
+零物品引用（减速类走 `Aslo` 另族），消费方按原版边界钳、符号不滤。
+单件锚：手套 `AIsx` 0.15 / 攻速 10% `A09I` 0.10 / 振奋 `A09L` 0.55 /
+0.8 档 `A1GX` 0.80 / 月华 `A2FJ` 1.20。**同一 DataA1 列三族三义**
+（`AIms` 绝对 u/s、`Aslo` 保留系数、`AIas` IAS 百分比），族门按 `code`
+分派，读错族即读错量纲（与 186/189 同纪律）。
+
+### 链路四段与验收
+
+| 段 | 位置 | 断言 |
+|---|---|---|
+| 数据 | `AbilityData::item_attack_speed(level)`（族门 `code==AIas`，非有限值滤） | `ability_data::dota_item_attack_speed_anchor`（五档真值 + AIms/Aslo 三向族门反例）+ `item_data::dota_items_reference_attack_speed_abilities`（18 件载体计数 + 手套/振奋/月华单件锚） |
+| 模拟 | `Entity.attack_speed_bonus` + `World::set_attack_speed_bonus`（钳 [−0.8, 4.0]、NaN/∞ 归 0、幂等、不在册 false）+ combat `swing_divisor()`：攻击点/BAT/后摇 ÷ `(1+IAS)×减速保留系数`（除数恒 >0：IAS 地板 −0.8、保留系数钳 (0,1]）；进世界哈希 | `world::equip::tests` 两测（边界钳/幂等/不在册/哈希可分——负值是合法域，与 `set_speed_bonus` 的钳 0 不同）+ `world::combat::tests::attack_speed`（+100%：前置 4→2、BAT 20→10；×0.6 减速复合除数 1.2：BAT→17；地板 −80%：BAT×5） |
+| 记账 | 复用 186 的 `sync_item_abilities` 整表链（拾取/丢弃/购买/销毁在身物品） | （186/189 已锁，本刀零改） |
+| 组装 | `AbilityProfileWire.item_attack_speed` → 桥 `ItemAbilityBonus` 六族留表（只收 1 级）→ `unit_item_abilities` **线性叠加**求和（原版 IAS 加法规：0.15+0.55=0.70 非取最大）→ 世界 | `backend::tests::item_attack_speed_reaches_world`（叠加/钳位/空表归零）+ `game::tests::items::bought_attack_speed_item_shortens_swing`（真购买链：手套 +15% → IAS 落世界 → 出手冷却缩短 → 卸下归零、背包空） |
+
+**语义选择：独立位而非折定义**。与 189 四族相反——IAS 有乘法通道
+（÷ 缩放出手节奏），折进定义会让每次换装重算整份定义（定义里已有敏捷
+攻速 `AgiAttackSpeedBonus` 与属性成长）；定义仍是单点事实源，
+`attack_speed_bonus` 是出手时刻的第二因子，换装只改一个 f32。
+
+**假设档（乘法复合）**：原版引擎是 IAS 加法合成（`1 + ΣIAS − Σ减速`），
+本刀按 `(1+IAS) × 保留系数` 乘法复合——107 刀减速口径的既有延伸（与
+agi 攻速的出生缩放早已同乘）。「同时有攻速装备与减速光环」的单位会略慢
+于原版，真机逐档实证前记余量。
+
+**代价与余量**：`attack_speed_bonus` 进世界哈希（+4 字节/实体）→ 旧录像
+检查点再次失效（186/189 同型）。余量：① 三围 `AIab` 无消费面（189 余量①
+同文）；② 乘法复合假设档（上行）；③ 施法冷却不消费 IAS——仅普攻出手
+节奏（与原版「IAS 不减技能 CD」口径一致，记档备查）。
 
