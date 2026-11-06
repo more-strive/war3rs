@@ -108,8 +108,13 @@ fn layer_flags_exist_and_change_real_models() {
         hits[3]
     );
     // 下限取本套语料（war3.mpq + War3x.mpq，两归档）的实测值，留约 2% 余量。
-    // 2026-11-06：7842 层，Unshaded 2799 / Unfogged 811 / NoDepthTest 76 / NoDepthWrite 74
-    assert!(layers >= 7800, "层数缩水：{layers}");
+    // 2026-11-06 重锚（第二百三十刀）：现语料实测 7747 层，Unshaded 2765 /
+    // Unfogged 810 / NoDepthTest 76 / NoDepthWrite 74。旧锚 7842/2799/811
+    // 记自换装前快照——testdata 游戏目录 2026-11-05 21:42 整体换装
+    // （WAR3.MPQ 全大写 633MB 档），182 刀门禁环境无 testdata（语料测
+    // 静默跳过）故带红落库一整天无人见。四旗标比例与旧档一致=语料微差
+    // 非解析回归（w3assets 自 182 零改动）
+    assert!(layers >= 7600, "层数缩水：{layers}");
     assert!(hits[0] >= 2750, "Unshaded 层数缩水：{}", hits[0]);
     assert!(hits[1] >= 790, "Unfogged 层数缩水：{}", hits[1]);
     assert!(hits[2] >= 70, "NoDepthTest 层数缩水：{}", hits[2]);
