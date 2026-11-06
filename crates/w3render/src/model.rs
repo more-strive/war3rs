@@ -27,6 +27,9 @@ pub(crate) mod uv;
 mod mip_tests;
 
 #[cfg(test)]
+mod layer_flags_tests;
+
+#[cfg(test)]
 mod uv_tests;
 
 #[cfg(test)]
@@ -39,7 +42,7 @@ use crate::{Raster, Rgba};
 
 pub use place::{Placement, Screen};
 pub use pose::{skin, Camera, Mat4, Pose, Skinned};
-pub use tri::{Blend, Fog, FogStyle, Target, Vertex};
+pub use tri::{Blend, Fog, FogStyle, LayerState, Target, Vertex};
 
 /// 全局光方向（从左上前方打下来，与地形 3D 同一朝向）
 const LIGHT: [f32; 3] = [-0.42, -0.55, 0.72];
@@ -416,6 +419,17 @@ pub fn render_static(
                 let two_sided = opts.double_sided
                     || layer.shading_flags & layer_flags::TWO_SIDED != 0
                     || mat.flags & flags::TWO_SIDED != 0;
+                // R5.7：层旗标并行生效——光照/雾/深度三处都按位开关
+                let st = LayerState {
+                    blend,
+                    alpha: layer_alpha,
+                    tint: ga_color,
+                    two_sided,
+                    unshaded: layer.shading_flags & layer_flags::UNSHADED != 0,
+                    unfogged: layer.shading_flags & layer_flags::UNFOGGED != 0,
+                    depth_test: layer.shading_flags & layer_flags::NO_DEPTH_TEST == 0,
+                    depth_write: layer.shading_flags & layer_flags::NO_DEPTH_WRITE == 0,
+                };
 
                 let normals = skinned[gi].as_ref().map_or(&g.normals, |s| &s.normals);
                 let mut screen = screen_vertices(g, vertices, normals, scale, ox, oy, opts.shade);
@@ -432,14 +446,7 @@ pub fn render_static(
                     if a >= screen.len() || b >= screen.len() || c >= screen.len() {
                         continue;
                     }
-                    target.triangle(
-                        [screen[a], screen[b], screen[c]],
-                        tex,
-                        blend,
-                        layer_alpha,
-                        ga_color,
-                        two_sided,
-                    );
+                    target.triangle([screen[a], screen[b], screen[c]], tex, st);
                     stats.triangles_drawn += 1;
                 }
             }

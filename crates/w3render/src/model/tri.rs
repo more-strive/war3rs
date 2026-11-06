@@ -95,6 +95,46 @@ impl Fog {
     }
 }
 
+/// 一层材质在绘制时的全部状态（R5.7）。
+///
+/// 原本 `triangle` 收六个散参，加层旗标后无处安放——`LayerState` 把
+/// 「怎么混、多不透明、染什么色、哪面剔除、吃不吃光照/雾、动不动深度」
+/// 收成一个入参。`Default` 就是旧调用的等价物（不透明 / 满 alpha / 不染色 /
+/// 单面 / 吃光照 / 吃雾 / 正常深度），所以未接旗标的路径行为逐位不变。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LayerState {
+    pub blend: Blend,
+    /// 材质层 alpha（`KMTA` × `GEOA`）
+    pub alpha: f32,
+    /// 网格级染色（`GEOA` 颜色，白 = 不改动）
+    pub tint: [f32; 3],
+    /// 关掉背面剔除
+    pub two_sided: bool,
+    /// `UNSHADED`：跳过顶点光照压暗（发光层、法术特效层）
+    pub unshaded: bool,
+    /// `UNFOGGED`：跳过雾混合（远处的辉光不被雾色吞掉）
+    pub unfogged: bool,
+    /// `false` = 不做深度测试（`NO_DEPTH_TEST`）
+    pub depth_test: bool,
+    /// `false` = 不写深度（`NO_DEPTH_WRITE`）；混合路径本来也不写
+    pub depth_write: bool,
+}
+
+impl Default for LayerState {
+    fn default() -> Self {
+        Self {
+            blend: Blend::Opaque,
+            alpha: 1.0,
+            tint: [1.0, 1.0, 1.0],
+            two_sided: false,
+            unshaded: false,
+            unfogged: false,
+            depth_test: true,
+            depth_write: true,
+        }
+    }
+}
+
 /// 一块带深度的画布
 pub struct Target {
     pub width: u32,
@@ -134,23 +174,14 @@ impl Target {
         )
     }
 
-    /// 画一个三角形。`alpha` 是材质层 alpha；`tint` 是网格级染色（GEOA 颜色，
-    /// 白 = 不改动）；`two_sided` 关掉背面剔除
-    pub fn triangle(
-        &mut self,
-        v: [Vertex; 3],
-        tex: &ModelTexture,
-        blend: Blend,
-        alpha: f32,
-        tint: [f32; 3],
-        two_sided: bool,
-    ) {
+    /// 画一个三角形。混合/alpha/染色/双面/层旗标全在 `LayerState` 里
+    pub fn triangle(&mut self, v: [Vertex; 3], tex: &ModelTexture, st: LayerState) {
         let area = edge(&v[0], &v[1], &v[2]);
         // 屏幕空间 y 向下，正面呈顺时针 → 面积取负；零面积直接跳
         if area.abs() < 1e-6 {
             return;
         }
-        if !two_sided && area >= 0.0 {
+        if !st.two_sided && area >= 0.0 {
             return;
         }
 
@@ -176,7 +207,7 @@ impl Target {
         }
 
         let inv_area = 1.0 / area;
-        let write_depth = blend.writes_depth();
+        let write_depth = st.blend.writes_depth() && st.depth_write;
 
         let lod = if self.mip { triangle_lod(&v, tex) } else { 0.0 };
 
@@ -201,7 +232,7 @@ impl Target {
 
                 let z = w0 * v[0].z + w1 * v[1].z + w2 * v[2].z;
                 let idx = (py as usize * self.width as usize) + px as usize;
-                if z >= self.depth[idx] {
+                if st.depth_test && z >= self.depth[idx] {
                     continue;
                 }
 
@@ -211,17 +242,20 @@ impl Target {
                 let v_alpha = w0 * v[0].a + w1 * v[1].a + w2 * v[2].a;
 
                 let mut src = tex.sample_lod(u, vv, lod);
-                src = src.shaded(shade);
-                if tint != [1.0, 1.0, 1.0] {
-                    src = tinted(src, tint);
+                // UNSHADED：发光层不吃方向光。压暗只发生在颜色上，alpha 不动
+                if !st.unshaded {
+                    src = src.shaded(shade);
+                }
+                if st.tint != [1.0, 1.0, 1.0] {
+                    src = tinted(src, st.tint);
                 }
                 let src_a =
-                    (src.a as f32 / 255.0) * alpha.clamp(0.0, 1.0) * v_alpha.clamp(0.0, 1.0);
+                    (src.a as f32 / 255.0) * st.alpha.clamp(0.0, 1.0) * v_alpha.clamp(0.0, 1.0);
                 if src_a <= 0.002 {
                     continue;
                 }
                 // alpha 测试：战3 的硬边（树叶、锁甲）靠这个出锯齿边，不能软化
-                if blend == Blend::Opaque && src_a < 0.75 {
+                if st.blend == Blend::Opaque && src_a < 0.75 {
                     continue;
                 }
 
@@ -231,7 +265,7 @@ impl Target {
                     self.rgba[idx * 4 + 2],
                     self.rgba[idx * 4 + 3],
                 );
-                let out = match blend {
+                let out = match st.blend {
                     Blend::Opaque => src,
                     Blend::Alpha => Rgba::lerp(dst, src, src_a),
                     Blend::Add => add(dst, src.shaded(src_a)),
@@ -239,9 +273,10 @@ impl Target {
                     Blend::Modulate => mul(dst, src),
                     Blend::Modulate2x => mul(dst, src).shaded(2.0),
                 };
+                // UNFOGGED：雾只影响颜色，不影响深度与混合次序
                 let out = match self.fog {
-                    None => out,
-                    Some(fog) => Rgba::lerp(out, fog.color, fog.factor(z)),
+                    Some(fog) if !st.unfogged => Rgba::lerp(out, fog.color, fog.factor(z)),
+                    _ => out,
                 };
                 self.rgba[idx * 4..idx * 4 + 4].copy_from_slice(&out.to_array());
                 if write_depth {

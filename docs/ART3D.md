@@ -144,6 +144,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R5.4** | 水色：`Water.slk` 的 `Smin/Smax/Dmin/Dmax` **四色 × RGBA**（此前只读 `_A`）+ 绝对水深阈值 10/64/72 + `.w3i` 水色染色（`flags` bit16，**BGRA**）| `w3render/src/water_art.rs`、`w3render/src/terrain3d.rs`、`w3render/src/terrain3d/geom.rs`、`w3formats/src/w3i.rs`、`w3cli/src/terrain3d.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：四色按绝对水深两段插值，RGB 作贴图乘子、A 作不透明度（与 HiveWE `water.vert/frag` 逐字对齐）；深度从"全图归一化"改成**世界单位**。染色判据 `flags & 0x10000`，字节序 **BGRA**——40 张官方战役图佐证（3 张开染色，RGBA 读法是橙/红、BGRA 是蓝）+ 该 tileset 的 `mmBlue=192` 小地图水色印证。`terrain3d_corpus` 新增真语料锁（四色十六列、开关、乘而非替换、染色后 B−R 上涨） |
 | **R5.5** | 贴图 mip 链 + 按屏幕足迹选级（三线性）：`ModelTexture` 自建 2×2 盒式链，光栅器用 uv 对屏幕的导数取 `log2(纹素/像素)`。**顺带证伪悬崖刀**（见结论 5） | `w3render/src/model.rs`、`w3render/src/model/tri.rs`、`w3render/src/model/mip_tests.rs`(新)、`w3render/src/terrain3d.rs`、`w3cli/src/{cli,main,terrain3d}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 全图出图的相邻像素差 **40.83 → 11.13（降 73%）**；放大取景（贴图被放大）开/关**逐像素相同**；同参数两次出图逐像素相同；`--no-mip` 可对照。域内 167 条测试全绿（lib 148 / fx 4 / model 5 / terrain3d 10） |
 | **R5.6** | 贴图动画 TXAN（UV 平移/旋转/缩放）：w3assets 新 `texture_anim`（条目自描述、无总数；KTAR 是四元数），渲染侧在 `screen_vertices` 之后按层做 UV 仿射（枢轴=贴图中心），`triangle_lod` 自动吃到缩放 | `w3assets/src/mdx/{texture_anim.rs(新),.rs}`、`w3render/src/model/{uv.rs(新),uv_tests.rs(新),.rs,place.rs}`、`w3render/src/terrain3d.rs`、`w3cli/src/{props,terrain3d}.rs`、`w3render/tests/txan_corpus.rs`(新) | ✅ **已落（2026-11-05）**：全量 3 320 个模型里 **68 个带 TXAN / 144 条动画 / 155 次层引用**，逐条目恰好消费完；DotA 图内 **21 层**在动（唯一模型 `Waterfall.mdx`）；瀑布两个时刻逐像素不同、同帧两次逐位相同。域内 177 条测试全绿（w3assets 37 含新 5 / w3render 156 含新 8 / fx 4 / model 5 / terrain3d 10 / txan 2） |
+| **R5.7** | 材质层旗标消费：`Unshaded`(0x1) / `Unfogged`(0x20) 补常量，`NO_DEPTH_TEST`(0x40) / `NO_DEPTH_WRITE`(0x80) 接上绘制路径；`Target::triangle` 六散参收成 `LayerState` | `w3assets/src/mdx/material.rs`、`w3render/src/model/{tri,model,place,fx,mip_tests,layer_flags_tests(新)}.rs`、`w3render/src/terrain3d.rs`、`w3render/tests/layer_flags_corpus.rs`(新)、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-06）**：四档级联 **3381 模型 / 8417 层**的旗标真分布（Unshaded 3130 层/1404 模型、TwoSided 2106/1322、Unfogged 926/470、NoDepthTest 92/51、NoDepthWrite 78/45）；比特 0x2/0x4/0x8 全语料零出现。像素实证：`DarkPortalTarget` 保留 Unshaded 平均亮度 **36.03 → 33.68**（清位后变暗）。见下方 R5.7 实测 |
 | **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
 
 **R0–R2 完全不依赖主线**，今天就能开工；R3 起需要 §5 的契约落定。
@@ -338,6 +339,30 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 （`war3.mpq`），我们的 `w3i` 解析器一张都读不了——尾部差 4 字节
 （`数据不足：还需要 4 字节（剩余 0）`）。TFT 的 40 张战役图全部正常。
 RoC 分支大概率漏了或多了 4 字节字段，值得单独一刀（`w3formats` 面，未认领）。
+
+**R5.7 实测结论（2026-11-06）**——四个位里两个「定义了没人用」、两个「连常量都没有」。
+语料给出的答案是：**三个位很常见、两个位罕见但真实存在、剩下五个位一次都没出现**。
+
+1. **Unshaded 是最大头：3130 层 / 8417 层（37%），1404 个模型**（四档级联口径；
+   两归档口径 2799/7842）。发光层、法术特效层、法阵全在这个位下。此前它们一律被
+   `lambert` 压暗——这是全语料最大的一处「整体偏暗」，只因为发光层本身亮、肉眼
+   难判定，才一直没人报。
+2. **Unfogged 926 层 / 470 模型**：远处的辉光被雾色吞掉。与 R5.5 的 mip 同理，
+   属于「没有它画面不至于错，有了才像原版」。
+3. **NoDepthTest 只有 92 层 / 51 模型，但都能点名**：`BlizzardSky` / `DalaranSky`
+   天空球、`Resurrectcaster` 复活法阵。天空层必须无视已有深度，否则永远被地形挡住；
+   法阵必须盖在单位上，否则会被「站在里面的人」切开。
+4. **NoDepthWrite 78 层 / 45 模型**：`Waterfall` 瀑布水帘、`CircleOfPower` 光环——
+   不写深度是为了让后面画的东西还能透过来。
+5. **0x2 = SphereEnvMap 全语料零出现**（0x4/0x8 同）。球面环境映射要环境立方体贴图，
+   现在连全局光照模型都没有，**记档不做**。这条同时说明「四位」这个假设是完整的：
+   出现过的位只有 `0x1 / 0x10 / 0x20 / 0x40 / 0x80`。
+6. **`LayerState::default()` 必须是旧调用的逐位等价物**。这不是洁癖：`place::draw`
+   与 `render_static` 之间有一条「同一份输入必须给出同一张图」的互锁断言
+   （`tests::matches_render_static`），`Default` 一旦漂移这条会先红。
+7. **两条网格路径必须同时接**。只接 `render_static` 会让同一个模型在「肖像图」与
+   「地形里的装饰物」两处亮度不同——DotA 的 5198 条装饰物里就有 111 种模型同时受
+   这几个位影响。特效飘带也吃同一份材质层记录，所以一并对齐（粒子无材质层，走 `Default`）。
 
 **R5.6 实测结论（2026-11-05）**——`Layer.texture_animation_id` 此前是死字段（TXAN 只进了 chunk 目录）：
 

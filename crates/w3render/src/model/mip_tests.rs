@@ -213,10 +213,10 @@ fn unit_footprint_is_bit_identical() {
             t.triangle(
                 [quad[tri[0]], quad[tri[1]], quad[tri[2]]],
                 &tex,
-                Blend::Opaque,
-                1.0,
-                [1.0, 1.0, 1.0],
-                true,
+                LayerState {
+                    two_sided: true,
+                    ..LayerState::default()
+                },
             );
         }
         t
@@ -246,10 +246,7 @@ fn mip_is_deterministic() {
                 v(48.0, 48.0, 1.0, 1.0),
             ],
             &tex,
-            Blend::Opaque,
-            1.0,
-            [1.0, 1.0, 1.0],
-            false,
+            LayerState::default(),
         );
         t.rgba
     };

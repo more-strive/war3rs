@@ -50,7 +50,9 @@ use std::collections::BTreeMap;
 use w3formats::w3e::{Terrain, TILE_SIZE};
 
 use crate::color::{tile_color, water_color, Rgba};
-use crate::model::{self, Blend, ModelTexture, Placement, Screen, Target, Vertex, View};
+use crate::model::{
+    self, Blend, LayerState, ModelTexture, Placement, Screen, Target, Vertex, View,
+};
 use crate::raster::Raster;
 use crate::terrain_art::TileArt;
 
@@ -502,15 +504,16 @@ impl Batch {
             }
             let tint = self.tints.get(i).copied().unwrap_or([1.0; 3]);
             // 地面/水面都双面画：正交斜视下背面剔除只会制造空洞，
-            // 而地形本来就是"从上面看"的封闭面
-            target.triangle(
-                [screen[a], screen[b], screen[c]],
-                &self.tex,
+            // 而地形本来就是"从上面看"的封闭面。
+            // 地形没有材质层记录 → 旗标走 `LayerState::default()`（吃光照/吃雾/正常深度）
+            let st = LayerState {
                 blend,
                 alpha,
                 tint,
-                true,
-            );
+                two_sided: true,
+                ..LayerState::default()
+            };
+            target.triangle([screen[a], screen[b], screen[c]], &self.tex, st);
         }
     }
 }

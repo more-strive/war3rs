@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use w3assets::mdx::{Mdx, NodeKind};
+use w3assets::mdx::{material::layer_flags, Mdx, NodeKind};
 use w3mpq::Archive;
 
 use crate::art::open_cascade;
@@ -89,6 +89,10 @@ pub(crate) fn scan(
     let (mut with_geoa, mut with_layer_tracks) = (0usize, 0usize);
     let (mut with_pre2, mut with_ribb, mut with_evts) = (0usize, 0usize, 0usize);
     let (mut pre2_count, mut ribb_count, mut evts_count) = (0usize, 0usize, 0usize);
+    // R5.7：材质层 shading_flags 的真分布——「哪些位真存在」必须靠语料回答
+    let mut layer_total = 0usize;
+    let mut bit_layers: BTreeMap<u32, usize> = BTreeMap::new();
+    let mut bit_models: BTreeMap<u32, usize> = BTreeMap::new();
 
     for name in names.iter().take(total) {
         let Some(data) = read_from_cascade(&arcs, name) else {
@@ -130,6 +134,38 @@ pub(crate) fn scan(
                 }) {
                     with_layer_tracks += 1;
                 }
+                let mut seen = BTreeSet::new();
+                for mat in &mdx.materials {
+                    for layer in &mat.layers {
+                        layer_total += 1;
+                        // 两位关注位 + 已实现的双面，再单列「其余未知位」
+                        for bit in [
+                            layer_flags::UNSHADED,
+                            layer_flags::UNFOGGED,
+                            layer_flags::NO_DEPTH_TEST,
+                            layer_flags::NO_DEPTH_WRITE,
+                            layer_flags::TWO_SIDED,
+                        ] {
+                            if layer.shading_flags & bit != 0 {
+                                *bit_layers.entry(bit).or_default() += 1;
+                                seen.insert(bit);
+                            }
+                        }
+                        let rest = layer.shading_flags
+                            & !(layer_flags::UNSHADED
+                                | layer_flags::UNFOGGED
+                                | layer_flags::NO_DEPTH_TEST
+                                | layer_flags::NO_DEPTH_WRITE
+                                | layer_flags::TWO_SIDED);
+                        if rest != 0 {
+                            *bit_layers.entry(rest).or_default() += 1;
+                            seen.insert(rest);
+                        }
+                    }
+                }
+                for bit in seen {
+                    *bit_models.entry(bit).or_default() += 1;
+                }
                 for s in &mdx.sequences {
                     *seq_names.entry(s.name.clone()).or_default() += 1;
                 }
@@ -143,6 +179,14 @@ pub(crate) fn scan(
         failures.len()
     );
     println!("  带 GEOA {with_geoa}，带材质层动画 {with_layer_tracks}");
+    println!("  材质层 {layer_total} 个；层旗标分布（层数/模型数）：");
+    for (bit, n) in &bit_layers {
+        println!(
+            "    0x{bit:02x} {:<14} {n:>6} 层 / {:>4} 模型",
+            layer_flag_label(*bit),
+            bit_models.get(bit).copied().unwrap_or(0)
+        );
+    }
     println!(
         "  带 PRE2 {with_pre2}（发射器 {pre2_count}），带 RIBB {with_ribb}（飘带 {ribb_count}），带 EVTS {with_evts}（事件 {evts_count}）"
     );
@@ -165,6 +209,18 @@ pub(crate) fn scan(
         return Err(format!("{} 个模型解析失败", failures.len()).into());
     }
     Ok(())
+}
+
+/// 层旗标位标签；`bit` 可能是多个未收录位的组合，原样打十六进制
+fn layer_flag_label(bit: u32) -> String {
+    match bit {
+        layer_flags::UNSHADED => "Unshaded".to_string(),
+        layer_flags::TWO_SIDED => "TwoSided".to_string(),
+        layer_flags::UNFOGGED => "Unfogged".to_string(),
+        layer_flags::NO_DEPTH_TEST => "NoDepthTest".to_string(),
+        layer_flags::NO_DEPTH_WRITE => "NoDepthWrite".to_string(),
+        other => format!("未收录 0x{other:02x}"),
+    }
 }
 
 fn print_info(label: &str, len: usize, mdx: &Mdx, show_sequences: bool) {

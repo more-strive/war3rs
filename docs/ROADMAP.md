@@ -440,3 +440,9 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
   （组装链 + 观察位 + 惰性装载）逐英雄选模型——e2e 互异 rawcode 上画 29 /
   typed 154 档，视觉复核帧中央英雄贴地。十个英雄自此不一样。
   验收走无头出图（`cargo test -p w3assets`），不占 M5 的客户端 DoD 路径。
+  **R5.7 起材质层旗标生效（第一百八十二刀）**：`Unshaded`(0x1)/`Unfogged`(0x20)
+  补常量、`NoDepthTest`(0x40)/`NoDepthWrite`(0x80) 接上绘制路径——四档语料
+  3381 模型 / 8417 层里 Unshaded **3130 层（37%）此前一律被光照压暗**、
+  Unfogged 926、NoDepthTest 92（天空球 `BlizzardSky`/复活法阵 `Resurrectcaster`）、
+  NoDepthWrite 78（`Waterfall`/`CircleOfPower`）；`Target::triangle` 六散参收成
+  `LayerState`，肖像图与地形摆放两条路径同口径，`Default` 保持旧行为逐位等价。

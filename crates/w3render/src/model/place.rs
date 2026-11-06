@@ -26,8 +26,8 @@ use w3assets::mdx::{Geoset, Mdx};
 
 use super::pose::{transform_dir, transform_point};
 use super::{
-    blend_of, fx, lambert, skin, usize_of, Blend, Camera, Mat4, ModelTexture, Pass, Pose, Stats,
-    Target, Vertex, View,
+    blend_of, fx, lambert, skin, usize_of, Blend, Camera, LayerState, Mat4, ModelTexture, Pass,
+    Pose, Stats, Target, Vertex, View,
 };
 
 /// 屏幕映射：视空间 → 像素。
@@ -241,6 +241,17 @@ pub fn draw(
                 stats.layers_drawn += 1;
                 let two_sided = layer.shading_flags & layer_flags::TWO_SIDED != 0
                     || mat.flags & mat_flags::TWO_SIDED != 0;
+                // R5.7：旗标与 `render_static` 同口径（两条路径像素语义必须一致）
+                let st = LayerState {
+                    blend,
+                    alpha: layer_alpha,
+                    tint: ga_color,
+                    two_sided,
+                    unshaded: layer.shading_flags & layer_flags::UNSHADED != 0,
+                    unfogged: layer.shading_flags & layer_flags::UNFOGGED != 0,
+                    depth_test: layer.shading_flags & layer_flags::NO_DEPTH_TEST == 0,
+                    depth_write: layer.shading_flags & layer_flags::NO_DEPTH_WRITE == 0,
+                };
                 let mut screen_v = screen_vertices(g, vp, vn, screen, shade);
                 // R5.6：贴图动画（TXAN）。`time` 已是"序列内"的模型时间
                 // （R4.2 的风摆就是这么喂的），所以直接拿来采样轨道
@@ -258,14 +269,7 @@ pub fn draw(
                     if a >= screen_v.len() || b >= screen_v.len() || c >= screen_v.len() {
                         continue;
                     }
-                    target.triangle(
-                        [screen_v[a], screen_v[b], screen_v[c]],
-                        tex,
-                        blend,
-                        layer_alpha,
-                        ga_color,
-                        two_sided,
-                    );
+                    target.triangle([screen_v[a], screen_v[b], screen_v[c]], tex, st);
                     stats.triangles_drawn += 1;
                 }
             }

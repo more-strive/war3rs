@@ -123,8 +123,12 @@ pub mod flags {
 
 /// 层旗标里的关注位
 pub mod layer_flags {
+    /// 不受光照影响（发光层、法术特效层）
+    pub const UNSHADED: u32 = 0x1;
     /// 双面
     pub const TWO_SIDED: u32 = 0x10;
+    /// 不吃雾（远处的辉光不被雾色吞掉）
+    pub const UNFOGGED: u32 = 0x20;
     /// 不做深度测试
     pub const NO_DEPTH_TEST: u32 = 0x40;
     /// 不写深度

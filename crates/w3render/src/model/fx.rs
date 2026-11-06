@@ -16,11 +16,12 @@
 //! - UV 集取 `head_intervals[0]` 的 start 槽（动画帧序 v1 未接）
 //! - 飘带按段龄线性淡出；贴图沿长度整铺（rows/columns 分格 v1 未接）
 
+use w3assets::mdx::material::layer_flags;
 use w3assets::mdx::particle::{ParticleBlend, ParticleEmitter};
 use w3assets::mdx::{Mdx, RibbonEmitter};
 
 use super::pose::{transform_point, Mat4, Pose, IDENTITY};
-use super::tri::{Blend, Target, Vertex};
+use super::tri::{Blend, LayerState, Target, Vertex};
 use super::{ModelTexture, View};
 
 /// 粒子 quad 基准边长（世界单位）——见模块注释的假设档。
@@ -602,8 +603,16 @@ pub(super) fn draw(
         });
         // 角序 [头端左, 头端右, 尾端左, 尾端右]：对角切分与网格同款
         v.swap(1, 2); // → [左下, 左上, 右下, 右上] 的屏幕序
-        target.triangle([v[0], v[2], v[3]], tex, blend, q.alpha, q.tint, true);
-        target.triangle([v[0], v[3], v[1]], tex, blend, q.alpha, q.tint, true);
+                      // 粒子自带 alpha/染色，材质层旗标不适用；顶点 shade 恒 1（不吃光照）
+        let st = LayerState {
+            blend,
+            alpha: q.alpha,
+            tint: q.tint,
+            two_sided: true,
+            ..LayerState::default()
+        };
+        target.triangle([v[0], v[2], v[3]], tex, st);
+        target.triangle([v[0], v[3], v[1]], tex, st);
         stats.particles += 1;
     }
     // 飘带：走材质层（混合/贴图/层透明度与网格同一条路）
@@ -624,6 +633,17 @@ pub(super) fn draw(
             };
             let blend = super::blend_of(layer.filter_mode);
             let a = seg.alpha * layer_alpha * layer.alpha;
+            // 飘带层与网格层是同一份材质层记录，旗标同口径
+            let st = LayerState {
+                blend,
+                alpha: a,
+                tint: seg.tint,
+                two_sided: true,
+                unshaded: layer.shading_flags & layer_flags::UNSHADED != 0,
+                unfogged: layer.shading_flags & layer_flags::UNFOGGED != 0,
+                depth_test: layer.shading_flags & layer_flags::NO_DEPTH_TEST == 0,
+                depth_write: layer.shading_flags & layer_flags::NO_DEPTH_WRITE == 0,
+            };
             let c = [to_screen(seg.corners[0]), to_screen(seg.corners[1])];
             let d = [to_screen(seg.corners[3]), to_screen(seg.corners[2])];
             let (u0, u1) = (seg.u0, seg.u1);
@@ -636,8 +656,8 @@ pub(super) fn draw(
             let v1 = with_uv(c[1], u0, 1.0);
             let v2 = with_uv(d[0], u1, 1.0);
             let v3 = with_uv(d[1], u1, 0.0);
-            target.triangle([v0, v1, v2], tex, blend, a, seg.tint, true);
-            target.triangle([v0, v2, v3], tex, blend, a, seg.tint, true);
+            target.triangle([v0, v1, v2], tex, st);
+            target.triangle([v0, v2, v3], tex, st);
         }
         stats.ribbons += 1;
     }
