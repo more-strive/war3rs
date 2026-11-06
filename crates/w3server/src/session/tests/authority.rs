@@ -231,3 +231,47 @@ fn local_scoreboard_is_addressed_reconnectable_and_cleared_when_hidden() {
     assert!(boards(m.drain(0))[0].cells.is_empty(), "关闭本地板后清空");
     assert!(boards(m.drain(1)).is_empty());
 }
+
+// ------------------------------------------------- 控制器闸（2.6 组局刀）
+
+/// 座位翻成 COMPUTER（AI 接管）后该玩家命令整批拒——新码
+/// `NotUserControlled`，与「不在对局」分码：玩家还在局里（观察/重连
+/// 合法），只是这个座位不再受真人指挥；交还 USER 即恢复受理
+#[test]
+fn computer_controlled_seat_rejects_whole_batch() {
+    let mut m = Match::new_3v3();
+    let hero = hero_of(0);
+    assert!(m.submit(0, &[SO::Stop { unit: hero }]).is_empty());
+    // AI 接管（MAP_CONTROL_COMPUTER = 1，common.j 码表）
+    m.set_player_control(0, 1);
+    assert_eq!(m.player_control(0), 1);
+    let rejects = m.submit(0, &[SO::Stop { unit: hero }, SO::Stop { unit: hero }]);
+    assert_eq!(rejects, vec![Reject::NotUserControlled(0)], "整批一条拒因");
+    assert_eq!(
+        rejects[0].code(),
+        w3proto::RejectCode::NotUserControlled,
+        "线上新码（tag 12）"
+    );
+    // 交还真人：恢复受理（接管是可逆的——player_control 回 USER）
+    m.set_player_control(0, 0);
+    assert_eq!(m.player_control(0), 0);
+    assert!(m.submit(0, &[SO::Stop { unit: hero }]).is_empty());
+}
+
+/// 控制器闸不推进 seq：被接管期间到达的包被拒后，交还真人的原号重发
+/// 即可受理——闸放在 `last_seq` 推进前，否则接管期流量会让交还后的
+/// 首令被误判 StaleSeq
+#[test]
+fn controller_gate_does_not_advance_seq() {
+    let mut m = Match::new_3v3();
+    let hero = hero_of(0);
+    assert!(m.submit_seq(0, 7, &[SO::Stop { unit: hero }]).is_empty());
+    m.set_player_control(0, 1);
+    assert_eq!(
+        m.submit_seq(0, 8, &[SO::Stop { unit: hero }]),
+        vec![Reject::NotUserControlled(0)]
+    );
+    m.set_player_control(0, 0);
+    // seq 8 没被吞——交还后不要求跳号
+    assert!(m.submit_seq(0, 8, &[SO::Stop { unit: hero }]).is_empty());
+}

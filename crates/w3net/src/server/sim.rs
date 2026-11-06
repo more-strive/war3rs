@@ -72,7 +72,8 @@ pub(super) async fn sim_loop(
     } else {
         roster.iter().map(|(p, _)| *p).collect()
     };
-    // 观察槽池：id 6..=9。观察位不进 Match::slots（无所有权/录像/bots），
+    // 观察槽池：id 从 SLOT_COUNT 起连续分配（2.6 组局刀 12 化后 = 12..=15，
+    // 与 VM 16 槽合满）。观察位不进 Match::slots（无所有权/录像/bots），
     // 视图在 Match 内部走全量无迷雾分支，命令照常 submit → NotInMatch
     let mut free_spec: BTreeSet<PlayerId> =
         (SLOT_COUNT as PlayerId..(SLOT_COUNT + SPECTATOR_COUNT) as PlayerId).collect();
@@ -182,6 +183,20 @@ pub(super) async fn sim_loop(
                             p
                         }
                     };
+                    // 2.6 组局刀·哑座收口：传输池容量（SLOT_COUNT=12）与对局
+                    // 槽数（Match::slots，由组装工厂决定——默认 5v5 = 10）解耦后，
+                    // 池里有座但局里无槽的座位此前会连上却永远收不到 Welcome
+                    // （reset_outbox 对无槽座不发）——哑座还池 + 如实拒，与满员
+                    // 同径。认回不受影响：曾入座的座位当时必已过此闸（对局槽
+                    // 只增不减）。观察位走独立池，不经此闸
+                    if !spectator && m.slot_of(p).is_none() {
+                        free.insert(p);
+                        stats.refused.fetch_add(1, Ordering::Relaxed);
+                        println!("拒绝加入：{name}（对局无槽位 {p}）");
+                        ledger.join_refused(&name, "对局无此槽位");
+                        let _ = reply.send(None);
+                        continue;
+                    }
                     // reset_outbox / join_observer 就是"重连恢复"钩子：
                     // Welcome 重发 + 强制关键帧 + seq 清零，离线期积压不继承
                     if spectator {

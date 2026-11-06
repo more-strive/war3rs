@@ -124,6 +124,11 @@ pub struct Match {
     /// （serve 组装层注入；w3server 不依赖 w3bridge）
     pump: Box<dyn Pump>,
     pub slots: Vec<Slot>,
+    /// 座位控制器（2.6 组局刀）：座位 → MAP_CONTROL 码，缺席 = USER。
+    /// 非 USER 期间该座位玩家命令整批拒（[`Match::submit_seq`] 闸——
+    /// AI 接管的首个消费面）；翻转源 = 宿主 [`Match::set_player_control`]
+    /// （脚本侧 SetPlayerController 的 VM→server 回灌归 AI 接管刀）
+    controls: BTreeMap<PlayerId, i32>,
     /// 观察位连接（**不进 `slots`**：无所有权、不进录像、bots 不代打；
     /// 视图走全量无迷雾口径，命令一律 `NotInMatch`）。id 由传输层从观察槽池分配
     observers: BTreeSet<PlayerId>,
@@ -271,6 +276,7 @@ impl Match {
             units_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
+            controls: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -283,16 +289,31 @@ impl Match {
     /// 投影），一拍由 `pump`（脚本泵）推进。**10 玩家槽预建**
     /// （0..=9，team = p/5，5v5；hero 由脚本运行时创建——Welcome 用
     /// UNKNOWN_ENTITY 哨兵，客户端以 owner 反查自己的单位，假设档）。
-    /// 观察位/连接由传输层按既有 Join 流程挂接
+    /// 观察位/连接由传输层按既有 Join 流程挂接。
+    /// 2.6 组局刀起这是 [`Match::new_scripted_with_slots`] 的 5v5 便捷形态
     pub fn new_scripted(
         world: std::sync::Arc<std::sync::Mutex<World>>,
         pump: Box<dyn Pump>,
     ) -> Self {
-        let per_team: u8 = 5;
-        let slots: Vec<Slot> = (0..per_team * 2)
-            .map(|p| Slot {
-                player: p,
-                team: p / per_team,
+        Self::new_scripted_with_slots(world, pump, (0..10).map(|p| (p, p / 5)).collect())
+    }
+
+    /// 任意槽布局的脚本宿主对局（2.6 组局刀·容量 12 化）：槽位由
+    /// `(座位, 阵营)` 对显式给出——12 人图/非对称布局不再被 5v5 硬编码
+    /// 挡住。座位号须互异（传输层按 id 认座）；hero 恒 UNKNOWN_ENTITY
+    /// （脚本局英雄运行时创建，同 `new_scripted` 假设档）。`per_team`
+    /// 字段对脚本局仅记档用（录像 setup 恒 `ScriptedDota`，见 recorder）
+    pub fn new_scripted_with_slots(
+        world: std::sync::Arc<std::sync::Mutex<World>>,
+        pump: Box<dyn Pump>,
+        layout: Vec<(PlayerId, u8)>,
+    ) -> Self {
+        let per_team: u8 = (layout.len() / 2).max(1) as u8;
+        let slots: Vec<Slot> = layout
+            .into_iter()
+            .map(|(player, team)| Slot {
+                player,
+                team,
                 hero: crate::UNKNOWN_ENTITY,
             })
             .collect();
@@ -342,6 +363,7 @@ impl Match {
             units_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
+            controls: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
         m.start_hash = start_hash;
@@ -390,6 +412,23 @@ impl Match {
 
     pub fn slot_of(&self, player: PlayerId) -> Option<&Slot> {
         self.slots.iter().find(|s| s.player == player)
+    }
+
+    /// 座位控制器写入面（2.6 组局刀）：AI 接管/交还时宿主调用。
+    /// 码 = common.j `MAP_CONTROL_*`（0=USER、1=COMPUTER…，与
+    /// [`crate::SessionSlots`] 的 CONTROL_* 同源）；非 USER 期间该座位
+    /// 玩家命令整批拒，回 USER 即恢复受理
+    pub fn set_player_control(&mut self, player: PlayerId, code: i32) {
+        if code == CONTROL_USER {
+            self.controls.remove(&player); // 回默认不养键：缺席即 USER
+        } else {
+            self.controls.insert(player, code);
+        }
+    }
+
+    /// 座位控制器读回（观测面，台账/测试用）：缺席 = USER
+    pub fn player_control(&self, player: PlayerId) -> i32 {
+        self.controls.get(&player).copied().unwrap_or(CONTROL_USER)
     }
 
     /// 该队伍此刻的可见实体 id 集合（几何判定；台账口径的唯一来源）

@@ -41,6 +41,9 @@ pub enum RejectCode {
     /// 用物品规则不满足（空槽/物品无主动/目标不可用——类内不细分，
     /// 理由同上）。与购买分码：类间分码防探测，类内同码不给探针
     UseItemRejected,
+    /// 座位非真人控制（AI 接管/脚本翻控）——该座不再受理玩家命令。
+    /// 不属探测面：座位控制权是公开信息（原版 UI 里看得见）
+    NotUserControlled,
 }
 
 impl RejectCode {
@@ -57,6 +60,7 @@ impl RejectCode {
             RejectCode::CastRejected => 9,
             RejectCode::BuyRejected => 10,
             RejectCode::UseItemRejected => 11,
+            RejectCode::NotUserControlled => 12,
         }
     }
 
@@ -73,6 +77,7 @@ impl RejectCode {
             9 => RejectCode::CastRejected,
             10 => RejectCode::BuyRejected,
             11 => RejectCode::UseItemRejected,
+            12 => RejectCode::NotUserControlled,
             _ => return None,
         })
     }
@@ -92,6 +97,7 @@ impl RejectCode {
             RejectCode::CastRejected => "cannot cast",
             RejectCode::BuyRejected => "cannot buy",
             RejectCode::UseItemRejected => "cannot use item",
+            RejectCode::NotUserControlled => "seat not player-controlled",
         }
     }
 }

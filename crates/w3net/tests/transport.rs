@@ -11,6 +11,11 @@ use tokio::net::TcpStream;
 use w3net::{wait_snapshot, Client, Server, Stats, SLOT_COUNT, SPECTATOR_COUNT};
 use w3proto::{ClientView, EntityKind, Order, PlayerId, ServerMsg, TICK_RATE_HZ};
 
+/// 默认工厂（`Match::new_5v5`）的对局槽数——2.6 组局刀 SLOT_COUNT 12 化后
+/// 与传输容量解耦：钉 5v5 整局形态的测试用本常数，满 16 槽形测试才用
+/// SLOT_COUNT（配 12 槽工厂）
+const FIVE_VS_FIVE: usize = 10;
+
 async fn start(tick_ms: u64) -> (SocketAddr, Arc<Stats>, tokio::task::JoinHandle<()>) {
     let srv = Server::bind_tuned("127.0.0.1:0", tick_ms, 1).await.unwrap();
     let addr = srv.local_addr().unwrap();
@@ -57,7 +62,26 @@ async fn welcome_carries_own_hero() {
 
 #[tokio::test]
 async fn seventh_client_is_refused() {
-    let (addr, stats, h) = start(50).await;
+    // 12 槽脚本工厂（2.6 组局刀·容量 12 化）：传输池 SLOT_COUNT 张座
+    // 全部可入，满员拒的是真正的第 13 人。默认 5v5 工厂只有 10 槽——
+    // 第 11/12 人会更早被「对局无此槽位」拒掉（专门的哑座测试）
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = Box::new(|| {
+        let world = std::sync::Arc::new(std::sync::Mutex::new(w3sim::World::new_single_lane_5v5()));
+        w3server::Match::new_scripted_with_slots(
+            world,
+            Box::new(w3server::SyntheticPump),
+            (0..12).map(|p| (p, if p < 6 { 0 } else { 1 })).collect(),
+        )
+    });
+    let srv = Server::bind_tuned("127.0.0.1:0", 50, 1)
+        .await
+        .unwrap()
+        .with_sim(make);
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
     let mut clients = Vec::new();
     for i in 0..SLOT_COUNT {
         clients.push(
@@ -66,10 +90,41 @@ async fn seventh_client_is_refused() {
                 .unwrap_or_else(|e| panic!("第 {i} 个客户端应成功：{e}")),
         );
     }
-    // 第 7 个：满员 → 握手失败（连接被关）
+    // 满员 → 握手失败（连接被关）
     let extra = Client::connect(&addr.to_string(), "多余").await;
-    assert!(extra.is_err(), "第 7 个客户端应被拒");
+    assert!(extra.is_err(), "池满后的下一个客户端应被拒");
     assert_eq!(stats.get(&stats.refused), 1);
+    h.abort();
+}
+
+/// 哑座收口（2.6 组局刀）：默认工厂 5v5（10 槽）+ 传输池 12 座——
+/// 第 11 人拿到传输座但对局无此槽：**还池 + 握手拒**，而不是连上后
+/// 永远收不到 Welcome 的哑座（reset_outbox 对无槽座不发）
+#[tokio::test]
+async fn seats_beyond_match_slots_are_refused_not_muted() {
+    let (addr, stats, h) = start(50).await;
+    let mut clients = Vec::new();
+    for i in 0..10 {
+        clients.push(
+            Client::connect(&addr.to_string(), &format!("p{i}"))
+                .await
+                .unwrap_or_else(|e| panic!("5v5 局第 {i} 人应成功：{e}")),
+        );
+    }
+    let extra = Client::connect(&addr.to_string(), "十一").await;
+    assert!(extra.is_err(), "对局无此槽位 → 握手失败（非哑座）");
+    assert_eq!(stats.get(&stats.refused), 1);
+    // 座位已还池但局里始终无槽——再来一个同样拒
+    let another = Client::connect(&addr.to_string(), "十二").await;
+    assert!(another.is_err());
+    assert_eq!(stats.get(&stats.refused), 2);
+    // 已入座的 10 人不受影响（首帧照常）
+    for (i, c) in clients.iter_mut().enumerate().take(2) {
+        assert!(
+            wait_snapshot(c).await.is_some(),
+            "第 {i} 名在座玩家的快照不应受哑座拒绝影响"
+        );
+    }
     h.abort();
 }
 
@@ -292,7 +347,7 @@ async fn ten_clients_play_a_full_match_over_tcp() {
     let addr_s = addr.to_string();
 
     let mut clients: Vec<Client> = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..FIVE_VS_FIVE {
         clients.push(
             Client::connect(&addr_s, &format!("bot{i}"))
                 .await
@@ -301,16 +356,16 @@ async fn ten_clients_play_a_full_match_over_tcp() {
     }
     let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
     let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
-    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+    let mut views: Vec<ClientView> = (0..FIVE_VS_FIVE).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; FIVE_VS_FIVE];
 
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut winner_seen = 0usize;
     let mut frames = 0u32;
 
-    while Instant::now() < deadline && winner_seen < SLOT_COUNT {
+    while Instant::now() < deadline && winner_seen < FIVE_VS_FIVE {
         let mut got = false;
-        for i in 0..SLOT_COUNT {
+        for i in 0..FIVE_VS_FIVE {
             while let Some(msg) = clients[i].try_recv() {
                 views[i].apply(&msg);
                 frames += 1;
@@ -321,8 +376,8 @@ async fn ten_clients_play_a_full_match_over_tcp() {
             }
         }
         // 决策：按自己视图，每 20 tick 一次（与服务器机器人同节奏）
-        for i in 0..SLOT_COUNT {
-            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
+        for i in 0..FIVE_VS_FIVE {
+            let team = players[i] / (FIVE_VS_FIVE as PlayerId / 2);
             if team != 0 {
                 continue; // 东队挂机，对局才有明确走向
             }
@@ -349,7 +404,7 @@ async fn ten_clients_play_a_full_match_over_tcp() {
         views[0].keyframes
     );
     assert_eq!(
-        winner_seen, SLOT_COUNT,
+        winner_seen, FIVE_VS_FIVE,
         "十个客户端都应收到 GameOver（实际 {winner_seen}；{} tick 后超时）",
         views[0].tick
     );
@@ -361,8 +416,8 @@ async fn ten_clients_play_a_full_match_over_tcp() {
 
     // 同队视图逐字段一致：增量的 removed/upsert 只要错一次就会在这里炸
     for team in 0..2u8 {
-        let idx: Vec<usize> = (0..SLOT_COUNT)
-            .filter(|i| players[*i] / (SLOT_COUNT as PlayerId / 2) == team)
+        let idx: Vec<usize> = (0..FIVE_VS_FIVE)
+            .filter(|i| players[*i] / (FIVE_VS_FIVE as PlayerId / 2) == team)
             .collect();
         let a = &views[idx[0]];
         for &j in &idx[1..] {
@@ -390,13 +445,13 @@ async fn ten_clients_play_a_full_match_over_tcp() {
         stats.get(&stats.apply_late_cmds)
     );
     // 迟到目标族上限随组局人数缩放（20/人——10 人局 = 200；72 刀分账口径）
-    let late_bound = 20 * SLOT_COUNT as u64;
+    let late_bound = 20 * FIVE_VS_FIVE as u64;
     assert!(
         stats.get(&stats.unseen_target_rejects) < late_bound,
         "unseen 目标拒绝异常地多：{}",
         stats.get(&stats.unseen_target_rejects)
     );
-    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64);
+    assert_eq!(stats.get(&stats.joins), FIVE_VS_FIVE as u64);
     h.abort();
 }
 
@@ -418,7 +473,7 @@ async fn server_writes_a_verifiable_replay() {
     });
 
     let mut clients: Vec<Client> = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..FIVE_VS_FIVE {
         clients.push(
             Client::connect(&addr_s, &format!("rec{i}"))
                 .await
@@ -427,18 +482,18 @@ async fn server_writes_a_verifiable_replay() {
     }
     let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
     let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
-    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+    let mut views: Vec<ClientView> = (0..FIVE_VS_FIVE).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; FIVE_VS_FIVE];
 
     let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline && views[0].winner.is_none() {
-        for i in 0..SLOT_COUNT {
+        for i in 0..FIVE_VS_FIVE {
             while let Some(msg) = clients[i].try_recv() {
                 views[i].apply(&msg);
             }
         }
-        for i in 0..SLOT_COUNT {
-            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
+        for i in 0..FIVE_VS_FIVE {
+            let team = players[i] / (FIVE_VS_FIVE as PlayerId / 2);
             if team != 0 {
                 continue; // 东队挂机，对局才有明确走向
             }
@@ -504,7 +559,7 @@ async fn ledger_records_full_game_flow() {
     });
 
     let mut clients: Vec<Client> = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..FIVE_VS_FIVE {
         clients.push(
             Client::connect(&addr_s, &format!("led{i}"))
                 .await
@@ -513,8 +568,8 @@ async fn ledger_records_full_game_flow() {
     }
     let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
     let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
-    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+    let mut views: Vec<ClientView> = (0..FIVE_VS_FIVE).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; FIVE_VS_FIVE];
 
     // 注入两类确定性拒绝：越权令（NotYourUnit 硬拒——须用他人真实单位，
     // 不存在 id 撞迟到目标歧义）与未来 ack（K 门）
@@ -538,13 +593,13 @@ async fn ledger_records_full_game_flow() {
 
     let deadline = Instant::now() + Duration::from_secs(30);
     while Instant::now() < deadline && views[0].winner.is_none() {
-        for i in 0..SLOT_COUNT {
+        for i in 0..FIVE_VS_FIVE {
             while let Some(msg) = clients[i].try_recv() {
                 views[i].apply(&msg);
             }
         }
-        for i in 0..SLOT_COUNT {
-            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
+        for i in 0..FIVE_VS_FIVE {
+            let team = players[i] / (FIVE_VS_FIVE as PlayerId / 2);
             if team != 0 {
                 continue; // 东队挂机，对局才有明确走向
             }
@@ -578,7 +633,7 @@ async fn ledger_records_full_game_flow() {
     assert!(text.contains("\nO\t"), "台账应有终局行（O）");
 
     let count = |k: &str| text.lines().filter(|l| l.starts_with(k)).count();
-    assert_eq!(count("J"), SLOT_COUNT, "每客户端一行进场");
+    assert_eq!(count("J"), FIVE_VS_FIVE, "每客户端一行进场");
     assert!(count("C") > 0, "应有逐令提交行");
     assert!(text.contains("NotYourUnit"), "R 行应含越权拒因：{text}");
     assert!(count("R") >= 1, "应有受理拒绝行");
@@ -774,9 +829,12 @@ async fn ten_players_plus_two_spectators_full_match() {
         let _ = srv.run().await;
     });
     let addr_s = addr.to_string();
+    // 2.6 组局刀：TEN 已 12 化（传输容量），本测试钉的是默认
+    // 5v5 工厂（10 槽）的整局形态——对局人数与传输容量解耦后各表各的
+    const TEN: usize = 10;
 
     let mut clients: Vec<Client> = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..TEN {
         clients.push(
             Client::connect(&addr_s, &format!("bot{i}"))
                 .await
@@ -785,8 +843,8 @@ async fn ten_players_plus_two_spectators_full_match() {
     }
     let players: Vec<PlayerId> = clients.iter().map(|c| c.player).collect();
     let heroes: Vec<u32> = clients.iter().map(|c| c.hero).collect();
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
-    let mut sent_at: Vec<u32> = vec![u32::MAX; SLOT_COUNT];
+    let mut views: Vec<ClientView> = (0..TEN).map(|_| ClientView::new()).collect();
+    let mut sent_at: Vec<u32> = vec![u32::MAX; TEN];
 
     // 两个观察位（观察池 id 在玩家槽之外）
     let mut specs: Vec<Client> = Vec::new();
@@ -794,7 +852,7 @@ async fn ten_players_plus_two_spectators_full_match() {
         let s = Client::connect_spectate(&addr_s, &format!("spec{i}"))
             .await
             .unwrap_or_else(|e| panic!("观察位 {i} 应连上：{e}"));
-        assert!(s.player >= SLOT_COUNT as u8, "观察位 id 在玩家槽之外");
+        assert!(s.player >= TEN as u8, "观察位 id 在玩家槽之外");
         specs.push(s);
     }
     let mut spec_views: Vec<ClientView> = (0..2).map(|_| ClientView::new()).collect();
@@ -810,8 +868,8 @@ async fn ten_players_plus_two_spectators_full_match() {
     let mut winner_seen = 0usize;
     let mut frames = 0u32;
 
-    while Instant::now() < deadline && (winner_seen < SLOT_COUNT || spec_seen < 2) {
-        for i in 0..SLOT_COUNT {
+    while Instant::now() < deadline && (winner_seen < TEN || spec_seen < 2) {
+        for i in 0..TEN {
             while let Some(msg) = clients[i].try_recv() {
                 views[i].apply(&msg);
                 frames += 1;
@@ -853,8 +911,8 @@ async fn ten_players_plus_two_spectators_full_match() {
                 .send_orders(spec_views[0].tick, &[Order::Stop { unit: 1 }])
                 .await;
         }
-        for i in 0..SLOT_COUNT {
-            let team = players[i] / (SLOT_COUNT as PlayerId / 2);
+        for i in 0..TEN {
+            let team = players[i] / (TEN as PlayerId / 2);
             if team != 0 {
                 continue;
             }
@@ -881,7 +939,7 @@ async fn ten_players_plus_two_spectators_full_match() {
         spec_seen
     );
     assert_eq!(
-        winner_seen, SLOT_COUNT,
+        winner_seen, TEN,
         "十个玩家都应收到 GameOver（实际 {winner_seen}）"
     );
     assert_eq!(
@@ -907,11 +965,91 @@ async fn ten_players_plus_two_spectators_full_match() {
         "玩家命令不该被硬拒（观察位零影响；唯一一条为观察位 NotInMatch）"
     );
     // joins 含观察位入局（10 玩家 + 2 观察位 = 12）
-    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64 + 2);
+    assert_eq!(stats.get(&stats.joins), TEN as u64 + 2);
     h.abort();
 }
 
-// —— 4.1 鉴权令牌：同名认座必须令牌相符（闭「同名即本人」冒名洞）——
+// —— 2.6 组局刀·容量 12 化：满 16 槽形 ——
+
+/// 12 玩家 + 4 观察位 = 16 槽合满（与 VM 的 16 槽空间同值）——war3
+/// 最大对局形的传输实证：12 张玩家座全可入、观察池恰好排在 12..=15、
+/// 第 17 人拒。对局槽数由工厂的 `new_scripted_with_slots` 给出（12 槽），
+/// 传输容量（TEN=12）与对局容量在此对齐
+#[tokio::test]
+async fn twelve_players_and_four_spectators_fill_the_16_slot_form() {
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = Box::new(|| {
+        let world = std::sync::Arc::new(std::sync::Mutex::new(w3sim::World::new_single_lane_5v5()));
+        w3server::Match::new_scripted_with_slots(
+            world,
+            Box::new(w3server::SyntheticPump),
+            (0..12).map(|p| (p, if p < 6 { 0 } else { 1 })).collect(),
+        )
+    });
+    let srv = Server::bind_tuned("127.0.0.1:0", 20, 5)
+        .await
+        .unwrap()
+        .with_sim(make);
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+    let addr_s = addr.to_string();
+
+    let mut players: Vec<Client> = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("p{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("12 槽局第 {i} 人应连上：{e}"));
+        assert!((c.player as usize) < SLOT_COUNT, "玩家座须在玩家池");
+        players.push(c);
+    }
+    let seats: Vec<PlayerId> = players.iter().map(|c| c.player).collect();
+    let mut uniq = seats.clone();
+    uniq.sort_unstable();
+    uniq.dedup();
+    assert_eq!(uniq.len(), SLOT_COUNT, "12 张玩家座互异");
+
+    let mut specs: Vec<Client> = Vec::new();
+    for i in 0..SPECTATOR_COUNT {
+        let s = Client::connect_spectate(&addr_s, &format!("spec{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("观察位 {i} 应连上：{e}"));
+        assert!((s.player as usize) >= SLOT_COUNT, "观察位 id 须在观察池");
+        specs.push(s);
+    }
+    let spec_seats: Vec<PlayerId> = specs.iter().map(|c| c.player).collect();
+    let mut spec_uniq = spec_seats.clone();
+    spec_uniq.sort_unstable();
+    spec_uniq.dedup();
+    assert_eq!(spec_uniq.len(), SPECTATOR_COUNT, "4 张观察座互异");
+    assert_eq!(
+        spec_uniq.first().copied(),
+        Some(SLOT_COUNT as PlayerId),
+        "观察池从 SLOT_COUNT 起连续分配（12..=15）"
+    );
+
+    // 满形后第 17 人拒
+    let extra = Client::connect(&addr_s, "十七").await;
+    assert!(extra.is_err(), "16 槽合满后应拒新人");
+    assert_eq!(stats.get(&stats.refused), 1);
+
+    // 玩家/观察位各自收流（12 玩家全有快照 = 没有哑座）
+    for (i, c) in players.iter_mut().enumerate() {
+        assert!(
+            wait_snapshot(c).await.is_some(),
+            "第 {i} 名玩家应有快照（12 槽全形无哑座）"
+        );
+    }
+    for (i, s) in specs.iter_mut().enumerate() {
+        assert!(wait_snapshot(s).await.is_some(), "观察位 {i} 应有快照");
+    }
+    assert_eq!(
+        stats.get(&stats.joins),
+        (SLOT_COUNT + SPECTATOR_COUNT) as u64
+    );
+    h.abort();
+}
 
 /// 令牌相符：同名重连同令牌认回原座
 #[tokio::test]

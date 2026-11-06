@@ -28,10 +28,13 @@ use crate::OUTBOX_DEPTH;
 
 /// 控制通道深度（会话事件 + 命令批）
 const CTRL_DEPTH: usize = 256;
-/// 对局玩家槽位数（DotA 10 人局 = 5v5；DoD「12 槽」的另两位是
-/// 裁判观察位——观察位走下方独立池）。2.6 组局刀：6→10
-pub const SLOT_COUNT: usize = 10;
-/// 观察位容量：id 从 SLOT_COUNT 起连续分配（10..=13），与玩家槽不重叠
+/// 对局玩家槽位数 = war3 最大 12 人形（2.6 组局刀：10→12——传输容量
+/// 与对局容量解耦：**对局槽数由组装工厂的 Match::slots 决定**，本常数
+/// 只是传输层愿意发多少张座。默认 5v5 工厂的局，第 11/12 张座会在
+/// Join 时被「对局无此槽位」如实拒掉（server/sim.rs 哑座收口））
+pub const SLOT_COUNT: usize = 12;
+/// 观察位容量：id 从 SLOT_COUNT 起连续分配（12..=15），与玩家槽不重叠
+/// ——12 玩家 + 4 观察位 = 16，与 VM 的 16 槽空间（VM_SLOTS）合满
 pub const SPECTATOR_COUNT: usize = 4;
 
 /// 正常运行的模拟步长（毫秒）：20Hz

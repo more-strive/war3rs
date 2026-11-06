@@ -30,6 +30,12 @@ pub enum Reject {
     /// 改包客户端扫一遍 id 空间就能绘出全图隐身单位的位置——
     /// 拒绝原因本身就是情报，这里是泄漏面而不只是 UX
     UnseenTarget(EntityId),
+    /// 座位控制器非真人（AI 接管 / 脚本翻控，2.6 组局刀）——整批拒。
+    ///
+    /// 与 [`Reject::NoSuchPlayer`] 分开：玩家还在对局里（重连/观战合法），
+    /// 只是这个座位不再受真人指挥；「我不在局里」与「我的座位被 AI 拿了」
+    /// 对客户端是完全不同的状态
+    NotUserControlled(PlayerId),
 }
 
 impl std::fmt::Display for Reject {
@@ -45,6 +51,7 @@ impl std::fmt::Display for Reject {
                 write!(f, "本 tick 命令配额已满（每 tick 上限 {cap} 条）")
             }
             Reject::UnseenTarget(id) => write!(f, "目标 {id} 不可见（隐身或雾外）"),
+            Reject::NotUserControlled(p) => write!(f, "玩家 {p} 的座位已非真人控制"),
         }
     }
 }
@@ -64,6 +71,7 @@ impl Reject {
             Reject::StaleSeq { .. } => C::StaleSeq,
             Reject::OrderBudget { .. } => C::Budget,
             Reject::UnseenTarget(_) => C::UnseenTarget,
+            Reject::NotUserControlled(_) => C::NotUserControlled,
         }
     }
 }

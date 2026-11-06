@@ -10,6 +10,7 @@ use crate::view::visible_ids;
 use crate::wire::Reject;
 use crate::MAX_ORDERS_PER_TICK;
 
+use super::slots::CONTROL_USER;
 use super::Match;
 
 impl Match {
@@ -32,6 +33,13 @@ impl Match {
     pub fn submit_seq(&mut self, player: PlayerId, seq: u64, orders: &[SimOrder]) -> Vec<Reject> {
         if self.slot_of(player).is_none() {
             return vec![Reject::NoSuchPlayer(player)];
+        }
+        // 2.6 组局刀·控制器闸：座位已非真人控制（AI 接管/脚本翻控）——
+        // 整批拒。放在 seq 推进前：被接管座位的迟到/重放包不该推进
+        // last_seq（否则交还真人后首令会被误判 StaleSeq）。聊天令不豁免：
+        // 非真人座位没有聊天输入源，与单位令同一道门更诚实
+        if self.player_control(player) != CONTROL_USER {
+            return vec![Reject::NotUserControlled(player)];
         }
         let last = self.last_seq.get(&player).copied().unwrap_or(0);
         if seq <= last {

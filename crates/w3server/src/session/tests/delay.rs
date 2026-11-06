@@ -6,7 +6,9 @@
 use super::*;
 use w3proto::ServerMsg;
 
-const OBS: PlayerId = 6; // 观察槽池首个 id（SPECTATOR_COUNT=4：6..=9）
+// 观察位 id 由传输层从观察槽池分配（≥ SLOT_COUNT，2.6 组局刀 12 化后
+// = 12..=15）；Match 层测试只须取玩家槽（3v3 = 0..=5）之外的任意 id
+const OBS: PlayerId = 6;
 
 /// 跑 N tick 并喂机器人指令；返回 (局, 观察位累计消息)
 fn run_with_delay(delay: Tick, ticks: u32) -> (Match, Vec<ServerMsg>) {
