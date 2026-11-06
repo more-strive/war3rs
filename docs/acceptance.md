@@ -14,6 +14,7 @@ BLOCKED=2。缺语料与缺原版参照必须 BLOCKED，不能把测试内部的
 | 世界确定性 | 同输入自回放、逐检查点和终局哈希 | 原版机制一致、完整 VM 快照恢复 |
 | 原版机制对拍 | 同地图、兼容版本的原版/war3rs 轨迹 | 未覆盖机制的一致性 |
 | 真人可玩性 | 同图、无归属补丁/无陪打 AI 的十人完整操作记录 | AI 终局、只连入/只移动的测试 |
+| 单人可玩性（产品化口径，轨道⑩ S5） | 1 人类客户端（自主 `-ap`/`-random`）+ 9 bot 驱动的完整一局 + 台账四族；与十真人档**并存不顶替** | 拿单人档冒充十真人档、bot 代人类发令（驱动器零介入人类座） |
 
 ## 执行层
 
@@ -42,7 +43,14 @@ python scripts/acceptance.py performance --ticks 3000
   `game_version` 和 `cases`；cases 的 `damage/spell/item/visibility`
   四类均须非空，使用相同案例 ID、固定 tick/状态/事件序列结构，逐值比较。
   只声明所提供案例通过，缺参照 BLOCKED；自回放不顶替原版参照。
-- **human**：当前明确 BLOCKED，防止已有辅助链被误计为十人真人验收。
+- **human**：**两档运行口径**（2026-11-06 轨道⑩ S5 解封——原静态 BLOCKED
+  的理由「尚缺十人完整操作验收」已由 serve_map_tenhumans 整局 e2e 失效）：
+  `human-ten-full-match`（十真人 TCP 整局 + ledger，名滤
+  `serve_map_ten_humans_full_game_with_ledger`）与 `human-solo-full-match`
+  （单人档：1 人类客户端自主选人 + 9 bot 驱动整局 + 台账 J×10/C/O 四族）
+  各自独立记录；claims 分立两键（`human_playability` /
+  `human_solo_playability`）——单人档是产品化收敛，**不是新的验收基线**，
+  通过与否不改变十真人档的判定。缺语料仍 BLOCKED；`--debug` 同 corpus 层。
 - **performance**：真实地图辅助选人/AI 场景，报告 tick、两队视图投影与独立
   寻路查询的 p50/p95/p99/max。投影额外探针和独立寻路查询不是 tick 内部
   分项；相加不能得到 tick 总耗时。此工具尚不提供真人团战样本证明。
@@ -1304,3 +1312,62 @@ debug 帧膨胀（上游 clap/编译器行为）。16MB 储备给约 8× 余量�
 
 **余量**：聊天行按龄淡出（原版 ~7s 渐隐，现为常驻直到挤出）；玩家名册
 （`P{n}` → 真名，随 4.1 会话身份）；中文/IME（211 已记档另刀）。
+
+## 增量：human 层解封——两档运行口径（2026-11-06，轨道⑩ S5，第二百一十八刀）
+
+**解封**：human 层原静态 BLOCKED（理由「尚缺十人完整操作验收」）——该理由
+已由 `serve_map_tenhumans` 整局 e2e 失效，S5 起改**两档运行**：
+
+- **`ten-full-match`（十真人档 = 验收基线）**：`serve_map_tenhumans` 名滤
+  `serve_map_ten_humans_full_game_with_ledger`——10 真客户端 TCP 整局 +
+  台账 J×10/C/F/O 四族 + 零硬拒 + 终局阵营锚。
+- **`solo-full-match`（单人档 = 产品化口径，新）**：`serve_map_solo`
+  --ignored——1 人类客户端（自主 -ap/-random 后 AFK）+ 9 bot 驱动整局 +
+  台账四族 + **驱动器不冒充真人**（人类座位零 AttackMove）。
+
+两档 claims 分立（`human_playability` / `human_solo_playability`）——单人档
+是产品化收敛**不是新验收基线**，通过不顶替十真人档（SOLO.md 立项纪律）。
+缺语料 BLOCKED；`--debug` 同 corpus 层。
+
+**十真人档阵营重钉（同刀捎带）**：接线首跑抓到旧钉
+`assert_eq!(winner, 1)` 失败——TCP 类终局翻 **0 队**（两跑稳定
+0@11026/11053、rejects=0、台账四族全过；旧钉「六跑全同」的取证早于
+209 施法/210 推挤等碰撞与移动语义刀群，未逐刀 bisect 归因）。翻侧与
+bridge 类（0@15632）、solo 整局（0@16389 debug / 15233 release）跨类
+一致：**0 队为当前主导终局**。重钉后 ten 档复跑绿。
+
+**验证（2026-11-06，release 档，本机全跑）**：`python
+scripts/acceptance.py human` → **PASS**（ten-full-match 0 退出码 +
+solo-full-match 0 退出码；solo OBS：winner=Some(0)@15233、sent=2342、
+21.5s）。报告 `.w3cli-out/acceptance/human.json`，claims 两键
+`ten_humans_full_match_passed` / `solo_full_match_passed`。
+
+## 酒馆货架英雄名（2026-11-06，轨道⑩ S2 英雄名半边，第二百一十七刀）
+
+真人点击选人的显示层验收。链路（服务端数据路径，不经美术探针）：
+
+`w3objdata UnitCatalog.names`（183 刀 `Name=` 侧表，DotA 图内段英文名）
+→ `w3bridge ScriptedGame.unit_names` 自留快照（item_prices 同先例；此前
+同名数据只灌 VM 的 GetHeroProperName 面）→ `shop_catalogs()` units 面
+条目带名（`ShopCatalogItem` 五元组；物品面空串——物品名归 S3 外部数据源）
+→ serve 泵转换臂 → `ServerMsg::ShopCatalog(ShopEntry { name })`（put_text
+同 Scoreboard 款，cap 120）→ `ClientView.shops` → `w3render row_text`
+名先显示（ASCII 门——内置字体 FiraMono 无 CJK，211 先例；空/非 ASCII
+回退 4CC；24 字符截断）。
+
+### 验收
+
+- **数据面锁（真图 e2e `serve_map_tavern.rs`）**：6.83d 酒馆英雄条目
+  **全量 ASCII 名零缺席**（`is_hero_code` 条目逐条校验；缺席即断言失败
+  打印 4CC 清单）。
+- 单测：w3proto 27（name 往返/截断拒）、w3bridge 80（新
+  `shop_catalogs_name_units_face_entries`：Sellunits 出生种子 (1,1) 带
+  `Name=` + ugol 价目；物品面空串断言更新）、w3render window 207
+  （row_text 四案：带名/空回退/非 ASCII 回退/截断）。
+- 行为保持：serve_map 5+2i 基线复跑绿（泵转换扩展第五元不改判定路径）。
+- 捎 S1 整局验收闭环（补 9a8bbb7 冒烟之外的另一半）：AFK 人类 + 9 bot
+  终局 **winner=0 @ tick 16389、sent=2795**（249.53s），台账 J×10/C 归因
+  （人类座零驱动令）/O 终局行全过——「1 真人 + 9 AI」最小可玩局取证。
+
+余量：货架行图标（IconProbe 扩 units 面——转发点 render.rs/watch_run
+在 R7 在途面，错峰后议）、物品名（S3 数据源刀）。

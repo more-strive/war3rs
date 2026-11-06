@@ -30,7 +30,7 @@
 | S2 | **酒馆点击选人 UI**：窗口货架（ShopCatalog units 面 + PlayerUnits buyer）→ BuyItem 落令 | `w3render/src/app/*`（新 shop 面）、`w3cli` 转发 | 与 ③ w3render app 面错峰（214 占 app/chat.rs）；S1 的 live 选人窗是其前提 | 🚧 **拆双刀并行**：UX 半边 ✅ 已落（选人期相机锚+购后英雄自推，w3render scene 面，见占用表 S2·UX 窗行）；英雄名半边在途（货架条目 4CC→英文名，他窗） |
 | S3 | **物品商店目录数据源**：162 定案的本地缺口——社群数据源（ItemData 全表）或真机探针 | `w3objdata`（新数据层）、`w3bridge` 货架接线 | **外部依赖**（数据不可本地推导）；购买链 153 已备 | 阻塞（外部） |
 | S4 | **单人 UX 打磨**：英雄面板数值面、物品栏点击使用反馈、小地图点选 | `w3render/src/app/*`、`w3proto` 下行 | 与 ③ 错峰 | 未始 |
-| S5 | **验收重定义**：acceptance `human` 层的单人档口径（1 真人 + 9 bot 完整一局 + ledger 采录），与十真人档并存 | `scripts/acceptance.py`、docs | S1 落地后 | 未始 |
+| S5 | **验收重定义**：acceptance `human` 层的单人档口径（1 真人 + 9 bot 完整一局 + ledger 采录），与十真人档并存 | `scripts/acceptance.py`、docs | S1 落地后 | ✅ 已落（human 层两档解封：ten-full-match + solo-full-match 双 PASS；捎 tenhumans 阵营重钉 0 队——跨类一致，详见 acceptance.md 增量节） |
 
 ## S1 设计（v1 范围，2026-11-06 定案）
 

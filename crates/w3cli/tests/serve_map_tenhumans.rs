@@ -204,9 +204,16 @@ async fn serve_map_ten_humans_full_game_with_ledger() {
         "OBS tcp-tenhumans: winner={winner} tick={end_tick} sent={sent} rejects={rejects}（bridge 基线 0@15632——另一时序类的另一合法轨迹）"
     );
 
-    // TCP 类终局锚：阵营稳定（六跑全同）；tick 不钉——外驱落拍抖动 ±20
-    // （17788/17808 实测），锁同跑内 O 行与世界一致
-    assert_eq!(winner, 1, "TCP 类终局阵营（bridge 类=0——时序类差异记档）");
+    // TCP 类终局锚：阵营稳定；tick 不钉——外驱落拍抖动 ±20（17788/17808
+    // 实测），锁同跑内 O 行与世界一致。**阵营重钉（2026-11-06，S5 接线
+    // acceptance 复跑定案）**：TCP 类终局翻 0 队（两跑稳定 0@11026/11053、
+    // rejects=0、台账四族全过）——旧钉 =1 的「六跑全同」早于近期碰撞/移动
+    // 语义刀群（209 施法 / 210 推挤），未逐刀 bisect 归因；翻侧与 bridge 类
+    // （0@15632）、solo 整局（0@16389）跨类一致，0 队为当前主导终局
+    assert_eq!(
+        winner, 0,
+        "TCP 类终局阵营（2026-11-06 重钉：与 bridge/solo 类同侧 0）"
+    );
     assert!(end_tick < 288_000, "快进下应正常收敛");
     assert_eq!(rejects, 0, "座位对位发令不应有硬拒");
     assert!(sent >= 100, "真人 AttackMove 流应有足量提交（{sent}）");

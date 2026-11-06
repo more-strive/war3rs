@@ -34,7 +34,8 @@ def main():
         "dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)),
         "checks": [],
         "claims": {"native_coverage": "not_measured", "world_determinism": "not_measured",
-                   "original_engine_parity": "not_measured", "human_playability": "not_verified"},
+                   "original_engine_parity": "not_measured", "human_playability": "not_verified",
+                   "human_solo_playability": "not_verified"},
     }
 
     def record(name, status, **details):
@@ -119,7 +120,20 @@ def main():
                 record("mechanism-traces", "FAIL" if differences else "PASS", differing_cases=differences)
                 report["claims"]["original_engine_parity"] = "provided_cases_passed" if not differences else "failed"
     elif args.layer == "human":
-        record("human-full-match", "BLOCKED", reason="尚缺无选人归属补丁、无陪打 AI 的十人完整操作验收；自动终局不得计入此项")
+        # 两档并存（轨道⑩ S5，docs/SOLO.md）：十真人档 = 验收基线；
+        # 单人档 = 1 人类客户端 + 9 bot 驱动的产品化口径——「不是新的验收
+        # 基线」，单人档通过不顶替十真人档（claims 两键分立）。
+        if require("human-inputs", [args.map, args.game / "war3.mpq", args.game / "War3Patch.mpq"]):
+            profile = [] if args.debug else ["--release"]
+            ten = run("ten-full-match", ["cargo", "test", *profile, "-p", "w3cli",
+                                        "--test", "serve_map_tenhumans", "--",
+                                        "serve_map_ten_humans_full_game_with_ledger",
+                                        "--ignored", "--nocapture"])
+            solo = run("solo-full-match", ["cargo", "test", *profile, "-p", "w3cli",
+                                          "--test", "serve_map_solo", "--",
+                                          "--ignored", "--nocapture"])
+            report["claims"]["human_playability"] = "ten_humans_full_match_passed" if ten else "failed"
+            report["claims"]["human_solo_playability"] = "solo_full_match_passed" if solo else "failed"
     else:
         if require("performance-inputs", [args.map, args.game / "war3.mpq", args.game / "War3Patch.mpq"]):
             measurements = args.out / "tick-measurements.json"
