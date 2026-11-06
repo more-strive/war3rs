@@ -1545,3 +1545,46 @@ zone 之下、父底色之上——凹槽板镂空与火光渐变处透底成光
   target 构建）：小地图右侧 4 行清晰可读（`P9: -ap` + `P9: -random`×3
   = 232 demo 重发轨道的自家回显，语义正确），新位像素 1.48% vs 旧位
   0.27%。与 229 装载屏、233 控制台背板零冲突。
+
+## 属性加点收官——Aamk 三围消费全链（2026-11-06，第二百三十六刀）
+
+原属性加点窗 ①（objdata 阶梯数据面，aa6c1cd/2ecddbe）的接力收官：
+②③④ VM/桥接/e2e 按其行内探针定案执行（Aamk 本码 / 真身 10 级 /
+SLK DataA-C + w3a 覆写阶梯 / 引擎数据驱动）。
+
+### 落地面
+
+- **VM**：`HeroEntry` 技能三围层（`str_s/agi_s/int_s`——装备层同构的
+  独立层，升级只写基值、卸装/学忘各整表重算自家层，三层互不污染）；
+  `sync_skill_stats`（扫在册 Aamk 族按级取阶梯累加，多码加法规）挂
+  **五突变出口**：`UnitAddAbility`/`UnitRemoveAbility`/
+  `SetUnitAbilityLevel`/`Inc|DecUnitAbilityLevel`（abilities.rs）+
+  `SelectHeroSkill` 首学（hero.rs）。**引擎径天然覆盖**：
+  `engine_learn_skill` 首学/升级内部复用 `UnitAddAbility`/
+  `IncUnitAbilityLevel` 两臂——`Order::LearnSkill`（「+」按钮的服务器
+  径）无需额外挂点。
+- **宿主面**：`Interp::set_ability_stats(Vec<AbilityLadderEntry>)`
+  （4CC → 逐级累计 `(agi,int,str)`，config 前注入）+ `hero_base_stats`
+  纯基值读回（e2e 分臂对照）。
+- **桥**：`with_abilities` 从 `hero_stats` 侧表**整级枚举搬运**
+  （1..=levels 全经 `hero_attribute_bonus`——空洞/尾缺在目录层内插）；
+  serve 零改动。
+- **读数**：`stats()` 三层合成（世界派生链 97 刀全出口口径）；
+  `GetHeroStr/Agi/Int` 分臂 true = 基值+装备+技能 / false = 纯基值
+  （原版 includeBonuses 语义三层兑现）。
+
+### 验收
+
+- w3jassvm 207（新五出口测：Add 1 级 +3 / SetLevel 3 级 +9 / Dec 回
+  2 级 +6 / Remove 回退 / SelectHeroSkill 首学；分臂全程纯基值；
+  stats 三层 == 纯基值对照）。
+- w3bridge 82（新转换测：合成 4 级阶梯 L2 挖洞经桥枚举进 VM 首学得
+  内插值；无 hero_stats 行对照组合成不动）。
+- **真图 e2e**（dota_map/learn.rs `dota_aamk_attribute_ladder_
+  accumulates`，44.5s）：`Order::LearnSkill` ×10 逐级——合成三围
+  逐级 == 同份目录阶梯（自洽断言，数据真值归 objdata 语料锁）、
+  纯基值分臂全程不动、满级后拒（册/三围/点三冻结）。
+- clippy 三 crate --all-targets -D 0；fmt 净；dota_map 全家 16+8i 绿。
+
+余量：buff 层三围（ModHeroAttr 类）仍无消费面（204 原余量②延续）；
+技能/光环系 Aamk 之外的族（物品侧 AIab 已由 204 落）。

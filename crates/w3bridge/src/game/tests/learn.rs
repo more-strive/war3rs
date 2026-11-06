@@ -175,3 +175,83 @@ fn levelup_grants_points_visible_on_panel() {
     let (sp, ab) = panel(game);
     assert_eq!((sp, lvl(&ab, ALRN)), (2, 3), "赠点消点升级");
 }
+
+/// 技能三围层桥转换（属性加点刀）：`with_abilities` 把目录 `hero_stats`
+/// 阶梯**整级枚举搬运**进 VM（空洞在目录层 hero_attribute_bonus 内插
+/// 抹平）。夹具：合成 4 级阶梯、L2 挖洞（L1=3 / L3=9 → 内插 L2=6），
+/// UnitAddAbility 首学即得内插后的 1 级值；无 hero_stats 的普通行
+/// 不产生条目（另一单位对照组合成不动）。
+#[test]
+fn ability_ladder_conversion_feeds_skill_stats_layer() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit whichUnit, integer abilityId returns boolean
+native SetHeroStr takes unit whichHero, integer newStr, boolean permanent returns nothing
+native GetHeroStr takes unit whichHero, boolean includeBonuses returns integer
+globals
+unit u
+unit v
+integer s0
+integer s1
+integer v0
+integer v1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set v = CreateUnit(Player(0), 'H001', 160.0, 128.0, 0.0)
+    call SetHeroStr(u, 7, true)
+    call SetHeroStr(v, 7, true)
+    set s0 = GetHeroStr(u, true)
+    set v0 = GetHeroStr(v, true)
+    call UnitAddAbility(u, 'Aamk')
+    call UnitAddAbility(v, 'ALrn')
+    set s1 = GetHeroStr(u, true)
+    set v1 = GetHeroStr(v, true)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![program]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().unwrap();
+
+    // 目录：Aamk 4 级阶梯 L2 挖洞（L1 str=3 / L3 str=9 → 桥整级枚举时
+    // 目录内插 L2=6）；ALrn 无 hero_stats（对照组）
+    let mut catalog = w3objdata::AbilityCatalog::default();
+    let aamk = catalog.abilities.entry(*b"Aamk").or_default();
+    aamk.levels = 4;
+    aamk.hero_stats = Some(Box::new(w3objdata::HeroStatLadder {
+        cumulative: vec![
+            (Some(0), Some(0), Some(3)),
+            (None, None, None),
+            (Some(0), Some(0), Some(9)),
+            (Some(0), Some(0), Some(12)),
+        ],
+    }));
+    catalog
+        .abilities
+        .insert(*b"ALrn", w3objdata::AbilityData::default());
+
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        UnitCatalog::default(),
+    )
+    .with_abilities(&catalog);
+    game.call("main").unwrap();
+
+    let g = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        o => panic!("{n} 应为整数，实际 {o:?}"),
+    };
+    assert_eq!(g("s0"), 7, "学前合成 = 基值");
+    assert_eq!(g("s1"), 10, "Aamk 首学 1 级：7 + 3（桥搬运的阶梯）");
+    assert_eq!(g("v0"), 7);
+    assert_eq!(g("v1"), 7, "无 hero_stats 行不产生条目（对照不动）");
+    // 内插面（L2 空洞）由目录层 hero_attribute_bonus 单测锁
+    // （lookup_interpolates_holes——桥整级枚举必经它）；本测锁搬运链。
+}

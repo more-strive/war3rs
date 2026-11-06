@@ -342,6 +342,13 @@ impl<'a> crate::Interp<'a> {
         crate::interp::hero::stats(self, unit)
     }
 
+    /// 英雄三围**纯基值**读回（属性加点刀 e2e 面）：`GetHeroStr(false)`
+    /// 臂同语义（升级/直写层，不含装备/技能层）——与 [`Self::hero_stats`]
+    /// （合成值）对拍即「分臂不动」断言。未播种/非英雄答 None
+    pub fn hero_base_stats(&self, unit: Handle) -> Option<(i32, i32, i32)> {
+        crate::interp::hero::base_stats(self, unit)
+    }
+
     /// 英雄技能点读回（学技能链，面板/观测面消费）：经 `GetHeroSkillPoints`
     /// native 臂**单源分发**——语义与脚本侧逐字相同（hero 域记账面，含
     /// native 首触建档语义；真英雄出生即播种建档，实况不新建）。未在表/

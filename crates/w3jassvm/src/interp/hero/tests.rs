@@ -22,6 +22,12 @@ native UnitStripHeroLevel takes unit whichHero, integer howManyLevels returns bo
 native GetHeroSkillPoints takes unit whichHero returns integer
 native UnitModifySkillPoints takes unit whichHero, integer skillPointDelta returns boolean
 native GetHeroProperName takes unit whichHero returns string
+native UnitAddAbility takes unit whichUnit, integer abilityId returns boolean
+native UnitRemoveAbility takes unit whichUnit, integer abilityId returns boolean
+native SetUnitAbilityLevel takes unit whichUnit, integer abilcode, integer level returns integer
+native IncUnitAbilityLevel takes unit whichUnit, integer abilcode returns integer
+native DecUnitAbilityLevel takes unit whichUnit, integer abilcode returns integer
+native SelectHeroSkill takes unit whichHero, integer abilcode returns nothing
 ";
 
 fn load(src: &str) -> Interp<'static> {
@@ -793,4 +799,83 @@ endfunction
         "无点拒（首学同样过点闸）"
     );
     assert_eq!(int(&it, "fired"), 2, "拒径不点火");
+}
+
+/// 技能三围层（属性加点刀）：Aamk 族阶梯随学/忘/升降级整表重算——
+/// 五突变出口（Add/Remove/SetLevel/Inc|Dec + SelectHeroSkill 首学）、
+/// 分臂不动（false 纯基值）、与装备层互不污染。
+/// 阶梯注入序 = 生产序（config/main 前 set_ability_stats）
+#[test]
+fn skill_stats_layer_tracks_ladder_across_mutations() {
+    let src = r#"
+globals
+unit h
+integer base_s
+integer after_add
+integer after_set
+integer after_dec
+integer after_rm
+integer after_sel
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'H000', 0.0, 0.0, 0.0)
+    call SetHeroStr(h, 10, true)
+    set base_s = GetHeroStr(h, false)
+    call UnitAddAbility(h, 'Aamk')
+    set after_add = GetHeroStr(h, true)
+    call SetUnitAbilityLevel(h, 'Aamk', 3)
+    set after_set = GetHeroStr(h, true)
+    call DecUnitAbilityLevel(h, 'Aamk')
+    set after_dec = GetHeroStr(h, true)
+    call UnitRemoveAbility(h, 'Aamk')
+    set after_rm = GetHeroStr(h, true)
+    // SelectHeroSkill 首学出口（独立单位）：1 级阶梯
+    set h = CreateUnit(Player(0), 'H001', 0.0, 0.0, 0.0)
+    call SetHeroStr(h, 5, true)
+    call SelectHeroSkill(h, 'Aamk')
+    set after_sel = GetHeroStr(h, true)
+endfunction
+"#;
+    let prog = w3jass::parse(&format!(
+        "{NATIVES}
+{src}"
+    ))
+    .expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    // Aamk 三级阶梯（agi,int,str——HeroAttributeBonus 字段序；本测只
+    // 写 str 列，agi/int 恒 0 证「非本列不串」）
+    it.set_ability_stats(vec![(
+        i32::from_be_bytes(*b"Aamk"),
+        vec![(0, 0, 3), (0, 0, 6), (0, 0, 9)],
+    )]);
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    it.call("main").expect("main");
+
+    let g = |n: &str| match it.global(n) {
+        Some(Value::Int(v)) => *v,
+        o => panic!("{n} 应为整数，实际 {o:?}"),
+    };
+    assert_eq!(g("base_s"), 10, "分臂 false = 纯基值");
+    assert_eq!(g("after_add"), 13, "Add 首学 1 级：基值+3");
+    assert_eq!(g("after_set"), 19, "SetLevel 3 级：基值+9");
+    assert_eq!(g("after_dec"), 16, "Dec 回 2 级：基值+6");
+    assert_eq!(g("after_rm"), 10, "Remove 整表重算回退");
+    assert_eq!(g("after_sel"), 8, "SelectHeroSkill 首学出口：5+3");
+    // 合成读数（stats——世界派生链口径）同步三层
+    let h2 = match it.global("h") {
+        Some(Value::Handle(h)) => *h,
+        _o => panic!("h 应为单位句柄"),
+    };
+    assert_eq!(
+        it.hero_stats(h2).map(|s| s.0),
+        Some(8),
+        "stats() 三层合成含技能层"
+    );
+    assert_eq!(
+        it.hero_base_stats(h2).map(|s| s.0),
+        Some(5),
+        "纯基值读回不含技能层"
+    );
 }

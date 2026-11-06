@@ -139,6 +139,11 @@ pub(crate) struct ArraySlot {
 /// 一家店的库存条目：`(shop 句柄, [(item 4CC, cur, max)])`——商店面读面
 pub type ShopStock = (Handle, Vec<(i32, i32, i32)>);
 
+/// Aamk 族技能阶梯注入条目（属性加点刀，宿主面线型）：
+/// `(4CC, 逐级累计三围)`——三围序 `(agi, int, str)`（`HeroAttributeBonus`
+/// 字段序），下标 = 级-1（空洞已在目录层内插抹平）
+pub type AbilityLadderEntry = (i32, Vec<(i32, i32, i32)>);
+
 pub struct Interp<'a> {
     funcs: HashMap<&'a str, &'a FuncDecl>,
     globals: HashMap<String, Value>,
@@ -499,6 +504,15 @@ impl<'a> Interp<'a> {
             names.into_iter().collect(),
             proper_names.into_iter().collect(),
         );
+    }
+
+    /// Aamk 族技能阶梯注入（属性加点刀）：4CC → 逐级累计三围
+    /// `(agi, int, str)`——桥从 `AbilityCatalog` 的 `hero_stats` 侧表
+    /// 搬运（空洞已在目录层内插抹平）。学/忘/升降级的技能三围层重算
+    /// 按此表；初始化参数族，不进 tick 哈希；应在 config/main 前调。
+    /// 空表 = 无 Aamk 消费面（技能层恒零，GetHeroStr 分臂退化为装备两层）
+    pub fn set_ability_stats(&mut self, entries: Vec<AbilityLadderEntry>) {
+        self.hero.set_ability_stats(entries);
     }
 
     /// 地图边界注入（192 刀 QP1 进场地基）：playable 取 w3i 相机边界、

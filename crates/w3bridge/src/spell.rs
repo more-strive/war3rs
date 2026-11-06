@@ -155,6 +155,24 @@ impl<'a> ScriptedGame<'a> {
             .iter()
             .map(|(code, a)| (i32::from_be_bytes(*code), (a.levels, a.req_level)))
             .collect();
+        // Aamk 族技能阶梯（属性加点刀）：`hero_stats` 侧表 → VM 逐级累计
+        // 三围（空洞在目录层 hero_attribute_bonus 内插抹平——这里只做
+        // 整级枚举搬运，1..=levels 全解）。`+` 按钮的学/忘/升降级三围
+        // 重算按此表（set_unit_names 同构：VM 不持有 objdata）
+        let ladders: Vec<w3jassvm::AbilityLadderEntry> = catalog
+            .abilities
+            .iter()
+            .filter_map(|(code, a)| {
+                let ladder: Vec<(i32, i32, i32)> = (1..=u32::from(a.levels.max(1)))
+                    .filter_map(|lv| {
+                        a.hero_attribute_bonus(lv)
+                            .map(|b| (b.agility, b.intelligence, b.strength))
+                    })
+                    .collect();
+                (!ladder.is_empty()).then(|| (i32::from_be_bytes(*code), ladder))
+            })
+            .collect();
+        self.vm.set_ability_stats(ladders);
         self
     }
 

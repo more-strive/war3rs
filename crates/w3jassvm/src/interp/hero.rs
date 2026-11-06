@@ -70,6 +70,12 @@ struct HeroEntry {
     str_b: i32,
     agi_b: i32,
     int_b: i32,
+    /// 技能三围层（属性加点刀）：在册 Aamk 族技能阶梯和（`+` 按钮消费
+    /// 面）——与装备层同构的独立层（学/忘/升降级整表重算本层，基值与
+    /// 装备层互不污染）。分臂并入 includeBonuses=true 臂
+    str_s: i32,
+    agi_s: i32,
+    int_s: i32,
     str_growth: f32,
     agi_growth: f32,
     int_growth: f32,
@@ -91,6 +97,9 @@ impl HeroEntry {
             str_b: 0,
             agi_b: 0,
             int_b: 0,
+            str_s: 0,
+            agi_s: 0,
+            int_s: 0,
             str_growth: 0.0,
             agi_growth: 0.0,
             int_growth: 0.0,
@@ -143,6 +152,11 @@ fn level_for_xp(th: &[i32; 26], xp: i32) -> i32 {
 pub(crate) struct HeroTable {
     entries: HashMap<u32, HeroEntry>,
     thresholds: [i32; 26],
+    /// Aamk 族技能阶梯（属性加点刀）：4CC → **逐级累计三围**
+    /// `(agi, int, str)`（`HeroAttributeBonus` 字段序；下标 = 级-1，
+    /// 空洞已在注入侧内插抹平）。VM 不持有 objdata——桥从 AbilityCatalog
+    /// 的 `hero_stats` 侧表搬运（item_prices 同构）；空表 = 无 Aamk 消费
+    ability_stats: HashMap<i32, Vec<(i32, i32, i32)>>,
 }
 
 impl HeroTable {
@@ -150,7 +164,14 @@ impl HeroTable {
         Self {
             entries: HashMap::new(),
             thresholds: DEFAULT_XP_THRESHOLD,
+            ability_stats: HashMap::new(),
         }
+    }
+
+    /// 阶梯表注入（宿主面，[`Interp::set_ability_stats`]）：应在 config/main
+    /// 前调——首学/升级的 sync 即查表。初始化参数族，不进 tick 哈希
+    pub(crate) fn set_ability_stats(&mut self, entries: Vec<super::AbilityLadderEntry>) {
+        self.ability_stats = entries.into_iter().collect();
     }
 
     /// 门槛表换装（宿主面，见 [`Interp::set_hero_xp_thresholds`]）：
@@ -177,13 +198,23 @@ fn entry_mut<'i>(it: &'i mut super::Interp<'_>, h: Handle) -> &'i mut HeroEntry 
 
 /// 当前三围只读面（升级成长跟随，97 刀）：**不建档**——未播种/非英雄
 /// 答 None（on_hero_stats 据此空转，不误触首触即建把非英雄卷进英雄册）。
-/// 返回**合成值**（基值 + 装备层，第二百零二刀）——世界派生链按合成
-/// 三围重算，与原版「装备三围参与全部派生」口径一致
+/// 返回**合成值**（基值 + 装备层〔二百零二刀〕+ 技能层〔属性加点刀〕）
+/// ——世界派生链按合成三围重算，与原版「装备/技能三围参与全部派生」
+/// 口径一致
 pub(crate) fn stats(it: &super::Interp<'_>, h: Handle) -> Option<(i32, i32, i32)> {
-    it.hero
-        .entries
-        .get(&h.0)
-        .map(|e| (e.str + e.str_b, e.agi + e.agi_b, e.int + e.int_b))
+    it.hero.entries.get(&h.0).map(|e| {
+        (
+            e.str + e.str_b + e.str_s,
+            e.agi + e.agi_b + e.agi_s,
+            e.int + e.int_b + e.int_s,
+        )
+    })
+}
+
+/// 纯基值读回（`GetHeroStr(false)` 臂同语义——api.rs 宿主面消费，
+/// e2e「分臂不动」断言的对照值）。不建档（同 [`stats`]）
+pub(crate) fn base_stats(it: &super::Interp<'_>, h: Handle) -> Option<(i32, i32, i32)> {
+    it.hero.entries.get(&h.0).map(|e| (e.str, e.agi, e.int))
 }
 
 /// 装备三围层整表重算（第二百零二刀，[`super::item::sync_item_abilities`]
@@ -200,6 +231,51 @@ pub(crate) fn set_equip_stats(it: &mut super::Interp<'_>, h: Handle, attr: (i32,
             false
         } else {
             (e.str_b, e.agi_b, e.int_b) = attr;
+            true
+        }
+    };
+    if changed {
+        super::sim::on_hero_stats(it, h);
+    }
+}
+
+/// 技能三围层整表重算的**驱动**（属性加点刀）：扫在册技能，Aamk 族按
+/// 当前等级取阶梯累加（多码求和——原版 Aamk 加法规），差量落
+/// [`set_skill_stats`]。挂五突变出口（UnitAddAbility / UnitRemoveAbility
+/// / SetUnitAbilityLevel / Inc|DecUnitAbilityLevel〔abilities.rs〕+
+/// SelectHeroSkill 首学〔本文件〕）。单位不在册/无阶梯表 = 如实零层
+pub(crate) fn sync_skill_stats(it: &mut super::Interp<'_>, h: Handle) {
+    let Some(unit) = it.units.get(h) else { return };
+    let mut str_sum = 0i32;
+    let mut agi_sum = 0i32;
+    let mut int_sum = 0i32;
+    for a in &unit.abilities {
+        let Some(ladder) = it.hero.ability_stats.get(&a.code) else {
+            continue;
+        };
+        // 索引 = 级-1；越界钳到末级（注入侧已按 levels 定长，钳位是
+        // 冗余防御——Dec 下限 1 / Set 门 ≥1 保证下界）
+        let idx = (a.level.max(1) as usize - 1).min(ladder.len().saturating_sub(1));
+        if let Some(&(agi, intel, strength)) = ladder.get(idx) {
+            agi_sum += agi;
+            int_sum += intel;
+            str_sum += strength;
+        }
+    }
+    set_skill_stats(it, h, (str_sum, agi_sum, int_sum));
+}
+
+/// 技能三围层写入（装备层同构，[`sync_skill_stats`] 独占调用）：
+/// **首触即建** + **差量变化才点火** on_hero_stats（97 刀派生链——
+/// 学/忘 Aamk 同样全出口重算）
+pub(crate) fn set_skill_stats(it: &mut super::Interp<'_>, h: Handle, attr: (i32, i32, i32)) {
+    let changed = {
+        let e = entry_mut(it, h);
+        let old = (e.str_s, e.agi_s, e.int_s);
+        if old == attr {
+            false
+        } else {
+            (e.str_s, e.agi_s, e.int_s) = attr;
             true
         }
     };
@@ -226,19 +302,19 @@ pub(crate) fn native(
     let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
     let r = |v: Value| Some(Ok(v));
     match name {
-        // ———— 三属性：读（includeBonuses 分臂——装备层入 true 臂、buff 层
-        // 仍无：第二百零二刀前两臂同值，本刀起装备三围分层兑现原版语义；
-        // 原版 includeBonuses=false 是「绿字面板值」纯基值）/ 写（permanent
-        // 两臂同效，写基值层——装备层独立不受脚本直写影响）————
+        // ———— 三属性：读（includeBonuses 分臂——装备层〔二百零二刀〕+
+        // 技能层〔属性加点刀〕入 true 臂、buff 层仍无；原版
+        // includeBonuses=false 是「绿字面板值」纯基值）/ 写（permanent
+        // 两臂同效，写基值层——装备/技能两层独立不受脚本直写影响）————
         "GetHeroStr" | "GetHeroAgi" | "GetHeroInt" => {
             let with_bonuses = flag(1);
             let v = match handle(0) {
                 Some(h) => {
                     let e = entry_mut(it, h);
                     match name {
-                        "GetHeroStr" => (e.str, e.str_b),
-                        "GetHeroAgi" => (e.agi, e.agi_b),
-                        _ => (e.int, e.int_b),
+                        "GetHeroStr" => (e.str, e.str_b + e.str_s),
+                        "GetHeroAgi" => (e.agi, e.agi_b + e.agi_s),
+                        _ => (e.int, e.int_b + e.int_s),
                     }
                 }
                 None => (0, 0),
@@ -287,6 +363,9 @@ pub(crate) fn native(
                     if let Some(&world) = it.sim.world_of.get(&h.0) {
                         it.with_sim_backend(|b| b.ability_learned(world, code, 1));
                     }
+                    // 技能三围层（属性加点刀）：首学即含 1 级阶梯——DotA X43
+                    // 类首学 handler 后紧读 GetHeroStr 的真值面
+                    sync_skill_stats(it, h);
                     return Some(
                         super::events::fire_unit_event_pair(
                             it,

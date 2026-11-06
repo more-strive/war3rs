@@ -144,3 +144,102 @@ fn dota_real_player_learns_skill_v1() {
     );
     assert_eq!(g.vm_mut().hero_skill_points(hero), pts_frozen, "拒径不消点");
 }
+
+/// 属性加点（Aamk「+」）真图链（属性加点刀 e2e）：`Order::LearnSkill`
+/// 引擎径逐级学 Aamk 到图内上限（levels 解钳后 =10），合成三围按目录
+/// 阶梯**逐级累计**、纯基值分臂不动、满级后拒且不消点。期望值不写死
+/// ——按同一份目录的 `hero_attribute_bonus` 自洽断言（数据面真值归
+/// objdata 语料锁；本测锁「引擎径 → 五出口挂点 → 三层合成」链本身）
+#[test]
+fn dota_aamk_attribute_ladder_accumulates() {
+    let Some(mut g) = load_bridged_game_with_abilities() else {
+        eprintln!("跳过：缺少 {MAP}");
+        return;
+    };
+    let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/WarcraftIIIFrozenThrone");
+    let mut game_data = w3objdata::GameData::open(&game).expect("打开对象数据");
+    let map = w3mpq::Archive::open(MAP).expect("打开 DotA 地图");
+    game_data.overlay_map(map);
+    let (map_objects, _) =
+        w3map::Map::load(&w3mpq::Archive::open(MAP).expect("整图装载")).expect("地图段");
+    let abilities = game_data
+        .ability_catalog(map_objects.objects.abilities.as_ref())
+        .expect("装载技能目录");
+    let aamk = abilities
+        .abilities
+        .get(b"Aamk")
+        .expect("Aamk 族行应在目录（图内 levels=10）");
+    let ladder: Vec<w3objdata::HeroAttributeBonus> = (1..=u32::from(aamk.levels))
+        .map(|lv| aamk.hero_attribute_bonus(lv).expect("Aamk 逐级阶梯应在"))
+        .collect();
+    assert!(ladder.len() >= 4, "真身 ≥4 级（解钳面，语料锁 10）");
+
+    g = g.with_abilities(&abilities);
+    g.call("config").expect("config");
+    g.call("main").expect("main");
+    g.step().expect("预热 1");
+    g.step().expect("预热 2");
+    for player in 0..10u8 {
+        let native = g.player_layout().native(player).expect("原生玩家槽");
+        g.chat(native, "-ap").expect("模式输入");
+    }
+    let heroes = w3cli::serve::enter_assisted_heroes(&mut g).expect("脚本选人");
+    let (_seat, hero) = heroes[0];
+    let hero_w = g.vm().world_id_of(hero).expect("英雄已桥接");
+    let aamk_code: i32 = i32::from_be_bytes(*b"Aamk");
+
+    let base = g.vm().hero_base_stats(hero).expect("英雄条目在册");
+    // 点补足（图内进场 0 点；+12 = 10 级 + 拒径余量）
+    let pts = g.vm_mut().grant_skill_points(hero, 12);
+    assert!(pts >= 12, "补点后余量（{pts}）");
+
+    // 逐级学：合成 - 基值 == 目录阶梯（str 列；agi/int 列同断——
+    // 三列同证「非本列不串」）
+    for (i, bonus) in ladder.iter().enumerate() {
+        let before = g.vm().ability_level(hero, aamk_code);
+        {
+            let mut w = g.world();
+            w.apply(Order::LearnSkill {
+                unit: hero_w,
+                ability: aamk_code,
+            })
+            .expect("LearnSkill 令受理");
+        }
+        g.step().expect("泵（学技请求 → engine → 五出口挂点）");
+        let lv = g.vm().ability_level(hero, aamk_code);
+        assert_eq!(lv, before + 1, "Aamk 第 {} 级入册", i + 1);
+        let comp = g.vm().hero_stats(hero).expect("合成读数");
+        assert_eq!(
+            (comp.0 - base.0, comp.1 - base.1, comp.2 - base.2),
+            (bonus.strength, bonus.agility, bonus.intelligence),
+            "第 {} 级合成三围 = 基值 + 阶梯（累计）",
+            i + 1
+        );
+        assert_eq!(
+            g.vm().hero_base_stats(hero),
+            Some(base),
+            "分臂不动：纯基值与技能层隔离"
+        );
+    }
+
+    // 满级拒：册/三围/点全冻结
+    let frozen = g.vm().hero_stats(hero).expect("冻结前读数");
+    let pts_frozen = g.vm_mut().hero_skill_points(hero);
+    {
+        let mut w = g.world();
+        w.apply(Order::LearnSkill {
+            unit: hero_w,
+            ability: aamk_code,
+        })
+        .expect("令受理（引擎侧拒）");
+    }
+    g.step().expect("泵（满级拒空转）");
+    assert_eq!(
+        g.vm().ability_level(hero, aamk_code),
+        ladder.len() as i32,
+        "满级拒"
+    );
+    assert_eq!(g.vm().hero_stats(hero), Some(frozen), "拒径三围不动");
+    assert_eq!(g.vm_mut().hero_skill_points(hero), pts_frozen, "拒径不消点");
+}

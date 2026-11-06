@@ -75,6 +75,8 @@ pub(crate) fn native(
             if code == super::sim::invulnerability::AVUL {
                 super::sim::invulnerability::sync(it, u);
             }
+            // 技能三围层（属性加点刀）：首学 1 级阶梯入账
+            super::hero::sync_skill_stats(it, u);
             r(Value::Bool(true))
         }
         "UnitRemoveAbility" => {
@@ -106,6 +108,9 @@ pub(crate) fn native(
                 if let Some(&world) = it.sim.world_of.get(&u.0) {
                     it.with_sim_backend(|b| b.ability_forgotten(world, code));
                 }
+                // 技能三围层（属性加点刀）：摘除后整表重算（Aamk 阶梯随
+                // 遗忘回退）
+                super::hero::sync_skill_stats(it, u);
             }
             r(Value::Bool(register_removed || world_removed))
         }
@@ -173,6 +178,8 @@ pub(crate) fn native(
                     let code = int(1);
                     it.with_sim_backend(|b| b.ability_learned(world, code, applied as u8));
                 }
+                // 技能三围层（属性加点刀）：阶梯按新等级重取
+                super::hero::sync_skill_stats(it, u);
             }
             r(Value::Int(applied))
         }
@@ -195,6 +202,8 @@ pub(crate) fn native(
                     let code = int(1);
                     it.with_sim_backend(|b| b.ability_learned(world, code, final_level as u8));
                 }
+                // 技能三围层（属性加点刀）：阶梯按新等级重取
+                super::hero::sync_skill_stats(it, u);
             }
             r(Value::Int(final_level))
         }
