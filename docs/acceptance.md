@@ -1588,3 +1588,39 @@ SLK DataA-C + w3a 覆写阶梯 / 引擎数据驱动）。
 
 余量：buff 层三围（ModHeroAttr 类）仍无消费面（204 原余量②延续）；
 技能/光环系 Aamk 之外的族（物品侧 AIab 已由 204 落）。
+
+## 技能字符串数据面（2026-11-07，轨道⑩ 长尾，第二百三十八刀）
+
+hover 技能格显示名称/说明的**数据半边**（UI/下行另刀）。
+
+### 探针定案（probe_tooltip.rs 定案即删）
+
+- meta `atp1→Profile/Tip` 只是半边——**真身 = `Units\*AbilityStrings.txt`
+  族**（war3.mpq Human/Neutral/Common/Item 系列 + War3Patch/War3xLocal
+  中文覆盖基表英文 + **图内隐藏段整表替换**）；
+- DotA 6.83d 图内：`[AHbz]` 被影子行复用（"Nether Blast"——166 刀 A0BF
+  同模式）、`[Aamk]` "Attribute Bonus" + 完整英文 Ubertip、`[A0BF]`
+  段在但 Tip/Ubertip 空占位；
+- 值形态：`Name=` 单值；`Tip=`/`Ubertip=` 逗号逐级（引号包裹、
+  `|cffffcc00` 色码、`<码,DataA1>` 占位符——引擎期替换语义，客户端
+  如实透传）。
+
+### 落地
+
+`w3objdata::AbilityStrings`（与 UnitStrings 同构侧表；8 文件清单级联）
++ 访问器 `name/tip/ubertip/hotkey`；切分 = **`","` 三字序列优先**
+（引号形条目内英文逗号安全——`Deals 100 damage to units, or 40…`
+实测）否则裸 `,`（中文形全角逗号非分隔符）+ 越界钳末条（L5+ 尾条
+假设档）+ 空条目归一 None。`GameData::ability_strings()` 公开访问器
+（read 级联 = 图内覆盖基表，names 层同语义）。
+
+### 验收
+
+- 单测 3（两形切分/越界/空归一/级联后读胜/空表零成本）；
+- 真档语料锁 2：基表 930 段 + AHbz 色码/热键 B（语言无关断言）；
+  **图内覆盖钉**：AHbz=="Nether Blast"、Aamk=="Attribute Bonus"、
+  Ubertip 2/6/20 points 逐级——**与 236 加点刀 Aamk 阶梯互证**、
+  A0BF 空 Tip 归一 None。
+- S3 续窗在途件（profile.rs ReadAll dead_code + shop_stock_corpus
+  挂）挡 crate 级门禁——本刀文件面单独核（rustfmt 单文件圈定），
+  归其面记档。

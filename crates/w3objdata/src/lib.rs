@@ -28,6 +28,9 @@ mod misc;
 mod profile;
 /// 物品商店 dummy↔物品映射（轨道⑩ S3：脚本字面量表解析）
 pub use shop_map::parse_shop_item_map;
+/// 技能文本字段（轨道⑩ 长尾：tooltip/名称/热键的字符串段侧表）
+pub use ability_strings::AbilityStrings;
+mod ability_strings;
 mod shop_map;
 mod strings;
 mod units;
@@ -219,6 +222,14 @@ impl GameData {
             self.keyed_cache.insert(key, table);
         }
         Ok(self.keyed_cache.get(key).expect("刚插入"))
+    }
+
+    /// 技能文本表（轨道⑩ 长尾）：`Units\*AbilityStrings.txt` 族级联装载
+    /// ——名称/工具提示/热键的字符串段侧表（ability_strings 模块注）。
+    /// 级联语义同 names 层（read = 取最新归档，图内覆盖基表）；缺席文件
+    /// 跳过（精简安装零成本），无错误面
+    pub fn ability_strings(&mut self) -> AbilityStrings {
+        ability_strings::load(|p| self.read(p))
     }
 
     /// 底表行数（诊断/CLI）

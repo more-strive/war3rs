@@ -11,6 +11,8 @@
 
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
+> **技能字符串数据面（2026-11-07，第二百三十八刀，轨道⑩ 长尾首项数据半边）**：hover 技能格的名称/说明文本源定案与落地。**探针定案**：真身 = `Units\*AbilityStrings.txt` 族（meta atp1→Profile/Tip 只是半边；war3.mpq 全族 + War3Patch 中文覆盖 + **图内隐藏段整表替换**——DotA [AHbz] 影子码位 "Nether Blast"/[Aamk] "Attribute Bonus" 英文全量）；值形态 `Tip=`/`Ubertip=` 逗号逐级 + `|cffffcc00` 色码 + `<码,DataA1>` 占位符。落地 `w3objdata::AbilityStrings`（strings.rs 同构侧表 + `","` 三字序列优先的两形切分——引号形条目内英文逗号安全 + 越界钳末条 + 空条目归一）+ `GameData::ability_strings()` 访问器；语料锁：图内覆盖稳定英文钉（Aamk Ubertip 2/6/20 points **与 236 加点刀阶梯互证**）。**UI hover/下行半边另刀**。证据见 [分层验收](acceptance.md) 技能字符串节。
+
 > **属性加点收官：Aamk「+」三围消费全链（2026-11-06，第二百三十六刀，204 余量①+学技链第三环——原窗 ① objdata 已落、本刀接力 ②③④）**：`HeroEntry` 技能三围层（str_s/agi_s/int_s，装备层同构独立层）+ `sync_skill_stats` 挂**五突变出口**（abilities.rs 四 native + SelectHeroSkill 首学；引擎径 Order::LearnSkill 内部复用 native 两臂天然覆盖）+ `set_ability_stats` 宿主面（`AbilityLadderEntry` 线型，桥 `with_abilities` 从 `hero_stats` 侧表整级枚举搬运——空洞在目录层内插抹平）；stats() 三层合成（基值+装备+技能，世界派生链口径）+ `GetHeroStr/Agi/Int` 分臂（true=全层/false=纯基值——原版绿字面板语义）。真图 e2e：Aamk×10 逐级累计==目录阶梯、分臂不动、满级拒三冻结。至此「+」按钮链全通：点 → LearnSkill → 五闸 → 入册/升级 → 阶梯重算 → 派生链全出口。证据见 [分层验收](acceptance.md) 属性加点节。
 
 > **-random 选人→面板→绑定链定位 + demo 幂等重发（2026-11-06，第二百三十二刀，轨道⑩——225 头像刀正向档开放项的闭环）**：三层诊断定案——单人局 e2e 面板 2.3s 到达（发射侧/脚本侧洗清）、bots 迟到变体仍生效（选人窗不吞）、进程内宿主+外部 watch 确定性复现并经宿主世界观测 `hero0=None` 锁根因＝**demo 固定 20s 单发的时序脆弱**（世界年龄未知，老局迟到被吞）。修复＝demo `-random` 幂等重发轨道（6..=15 每 2s、绑定即停、耗尽放弃）；终验＝宿主 hero0 落座 + 截图判读头像真图/hero 绑定/HP·MP 全亮——**225 头像正向路径自此实证**。沉淀 `window_smoke_host`（#[ignore] 进程内固定端口宿主，镜像名免疫多窗进程战——满载期窗口冒烟配方）。e2e 双锁常驻。证据见 [分层验收](acceptance.md) -random 选人链定位节。
