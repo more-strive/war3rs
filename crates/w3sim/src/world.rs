@@ -206,6 +206,7 @@ impl World {
             slow: None,
             speed_bonus: 0.0,
             equip_stat: EquipStatBonus::default(),
+            equip_applied: EquipStatBonus::default(),
             crit_streak: 0,
             ability_cds: Vec::new(),
             buffs: Vec::new(),

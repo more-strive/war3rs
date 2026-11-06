@@ -219,11 +219,12 @@ fn move_speed_capped_at_522_per_second() {
     assert!((dx - 150.0).abs() < 1e-3, "天花板内不钳（{dx}）");
 }
 
-/// 上限钳位后的**精确回退**（第一百八十九刀尾刀）：折入时被钳掉的量不能
-/// 在卸下时被反向放大。基础 500 生命 + 减益物品 −600 → 上限钳到 1，此时
-/// 若镜像量记「请求量 −600」，卸下按 `1 − (−600)` 算得 **601**（永久污染，
-/// 且 `equip_stat` 已归零、再无路径可修正）；记「实际折入量 −499」才回得到
-/// 500。魔法上限同理（100 + (−300) 钳到 0，不是 300）
+/// 上限钳位后的**精确回退**与**按请求量重折**（第一百八十九刀尾刀）：
+/// 折入时被钳掉的量不能在卸下时被反向放大。基础 500 生命 + 减益物品
+/// −600 → 上限钳到 1，此时若按「请求量 −600」减回，卸下算得
+/// `1 − (−600)` = **601**（永久污染，且镜像已归零、再无路径可修正）。
+/// 两份镜像分工：`equip_stat` = 请求量（重折按物品宣称值），
+/// `equip_applied` = 实际折入量 −499（减回按实际量）。魔法上限同理
 #[test]
 fn equip_stat_rollback_is_exact_after_cap_clamping() {
     use crate::EquipStatBonus;
@@ -238,26 +239,29 @@ fn equip_stat_rollback_is_exact_after_cap_clamping() {
     assert_eq!(d.base.max_hp, 1, "生命上限钳到下限 1");
     assert_eq!(d.max_mana, 0.0, "魔法上限钳到下限 0");
     let e = w.entity(a).unwrap();
-    assert_eq!(e.equip_stat.max_hp, -499, "镜像记实际折入量（1 − 500）");
-    assert_eq!(e.equip_stat.max_mana, -100.0, "镜像记实际折入量（0 − 100）");
+    assert_eq!(
+        e.equip_stat.max_hp, -600,
+        "请求量镜像原文记账（物品宣称 −600）"
+    );
+    assert_eq!(e.equip_stat.max_mana, -300.0, "请求量镜像原文记账");
+    assert_eq!(e.equip_applied.max_hp, -499, "实际折入量（1 − 500）");
+    assert_eq!(e.equip_applied.max_mana, -100.0, "实际折入量（0 − 100）");
     assert_eq!(e.hp, 1, "当前生命随上限缩到 1");
     assert_eq!(e.mana, 0.0, "当前魔法钳新上限 0");
 
-    // 卸下：回到原基值（污染版本这里是 601 / 300）
+    // 卸下：回到原基值（按请求量减回的版本这里是 601 / 300）
     assert!(w.apply_equip_stat(a, EquipStatBonus::default()));
     let d = w.entity(a).unwrap().unit_definition.unwrap();
     assert_eq!(d.base.max_hp, 500, "卸下精确回到 500");
     assert_eq!(d.max_mana, 100.0, "卸下精确回到 100");
     let e = w.entity(a).unwrap();
-    assert_eq!(e.equip_stat, EquipStatBonus::default(), "镜像归零");
+    assert_eq!(e.equip_stat, EquipStatBonus::default(), "请求量镜像归零");
+    assert_eq!(e.equip_applied, EquipStatBonus::default(), "实际量镜像归零");
     assert_eq!(e.hp, 500, "当前生命回到原上限");
 
-    // 带钳位装备在场时换装定义（英雄升级 97 刀路径）：镜像量按新基值
-    // 重记，卸载的**落点**仍精确（回新基值 600 而非旧基值 500）
-    //
-    // 已知限度：镜像只存「实际折入量」，升级重折只能用实际量
-    // （600 − 499 = 101），减益物品少减的那 101 差额找不回来——按请求量
-    // 重折需另存「装备前的基定义」（后续刀，本刀只保证卸载不产生永久污染）
+    // 带钳位装备在场时换装定义（英雄升级 97 刀路径）：外来定义是基值，
+    // 重折按**请求量**判钳位（600 + (−600) 仍钳到 1，不是 600 − 499 = 101），
+    // 实际量随之重记为 −599，卸下回新基值 600
     let (mut w, a) = stat_sandbox();
     assert!(w.apply_equip_stat(a, drain));
     let mut grown = mobile_def();
@@ -265,13 +269,18 @@ fn equip_stat_rollback_is_exact_after_cap_clamping() {
     assert!(w.apply_hero_growth(a, grown), "换入目录基值定义");
     assert_eq!(
         w.entity(a).unwrap().unit_definition.unwrap().base.max_hp,
-        101,
-        "重折用实际折入量：600 − 499（限度见上）"
+        1,
+        "重折按请求量：新基值 600 + (−600) 仍钳到 1"
+    );
+    assert_eq!(
+        w.entity(a).unwrap().equip_applied.max_hp,
+        -599,
+        "实际量随新基值重记（1 − 600）"
     );
     assert_eq!(
         w.entity(a).unwrap().equip_stat.max_hp,
-        -499,
-        "未触发钳位时实际量不变"
+        -600,
+        "请求量镜像不随基值变"
     );
     assert!(w.apply_equip_stat(a, EquipStatBonus::default()));
     assert_eq!(
@@ -279,4 +288,36 @@ fn equip_stat_rollback_is_exact_after_cap_clamping() {
         600,
         "卸下回新基值 600（落点精确）"
     );
+}
+
+/// 实际折入量必须进哈希（189 刀尾刀）：构造两个世界——此刻**定义数值
+/// 全同**（上限都被钳到 1）、**请求量镜像也全同**（−600），只有实际
+/// 折入量不同（−499 出自 500 基值 / −599 出自 600 基值）。它们卸下后
+/// 分别落到 500 / 600，若哈希同价，录像检查点就发现不了这类分叉
+#[test]
+fn equip_applied_delta_enters_world_hash() {
+    use crate::EquipStatBonus;
+    let drain = EquipStatBonus {
+        max_hp: -600,
+        ..Default::default()
+    };
+
+    let (mut from500, a) = stat_sandbox();
+    assert!(from500.apply_equip_stat(a, drain));
+
+    let (mut from600, b) = stat_sandbox();
+    assert!(from600.apply_equip_stat(b, drain));
+    let mut def600 = mobile_def();
+    def600.base.max_hp = 600;
+    assert!(from600.apply_hero_growth(b, def600), "换入 600 基值");
+
+    // 前置：可见数值与请求量镜像完全一致（差异只在实际折入量）
+    let e5 = from500.entity(a).unwrap();
+    let e6 = from600.entity(b).unwrap();
+    assert_eq!(e5.unit_definition.unwrap().base.max_hp, 1);
+    assert_eq!(e6.unit_definition.unwrap().base.max_hp, 1);
+    assert_eq!(e5.equip_stat, e6.equip_stat, "请求量镜像相同");
+    assert_ne!(e5.equip_applied, e6.equip_applied, "实际折入量不同");
+
+    assert_ne!(from500.hash(), from600.hash(), "实际折入量必须可分");
 }

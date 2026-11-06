@@ -13,10 +13,11 @@ use super::World;
 /// 上限钳到 1..=u32::MAX（护甲/魔法可负——减益族是合法净额）
 ///
 /// **返回实际折入量**（189 刀尾刀）：钳位在场时请求量 ≠ 实际折入量
-/// （基础 200 生命 + 物品 −300 被钳到 1，实际只折入 −199）。镜像量必须
-/// 存实际量，否则 [`unfold_equip_stat`] 按请求量反算会把被钳掉的量反向
-/// 放大成永久污染（卸下后 1 − (−300) = 301 ≠ 200）。未触发钳位时实际量
-/// 恒等于请求量（187 刀口径不变）
+/// （基础 200 生命 + 物品 −300 被钳到 1，实际只折入 −199）。调用方把
+/// 实际量记进 [`Entity::equip_applied`]，[`unfold_equip_stat`] 按它减回，
+/// 否则按请求量反算会把被钳掉的量反向放大（1 − (−300) = 301 ≠ 200）。
+/// 请求量另存 [`Entity::equip_stat`]，供属性成长换装按物品宣称值重折。
+/// 未触发钳位时两者相等（187 刀口径不变）
 fn fold_equip_stat(d: &mut UnitDefinition, bonus: EquipStatBonus) -> EquipStatBonus {
     if bonus.is_zero() {
         return EquipStatBonus::default();
@@ -41,8 +42,8 @@ fn fold_equip_stat(d: &mut UnitDefinition, bonus: EquipStatBonus) -> EquipStatBo
 
 /// 撤销装备属性（就地）：以**镜像量**为准逐项减回（不靠「新值取反」的
 /// 浮点往返）。上限先用整数域算，避免 f32 上大数丢精度。
-/// 镜像量存的是实际折入量（见 [`fold_equip_stat`]），故逐项减回恒为精确
-/// 逆运算——钳位造成的差额不会在卸载时被反向放大
+/// 减的是**实际折入量**（[`Entity::equip_applied`]，见 [`fold_equip_stat`]），
+/// 故逐项减回恒为精确逆运算——钳位造成的差额不会在卸载时被反向放大
 fn unfold_equip_stat(d: &mut UnitDefinition, old: EquipStatBonus) {
     if old.is_zero() {
         return;
@@ -73,10 +74,13 @@ impl World {
         // 装备属性是镜像量（第一百八十九刀）：外来定义按目录基值造，
         // **不含装备加成**——不重折一次，升级会把护甲/攻击/生命上限
         // 里的装备部分抹掉（一次差量平移算总账，镜像不变）
-        // 重折时按新基值重记实际折入量（钳位在场时实际量会随基值变，
-        // 存新实际量才能保证将来卸下仍是精确逆运算）
+        //
+        // 重折用**请求量**（189 刀尾刀）：外来定义就是基值，钳位要按
+        // 「物品宣称减多少」重新判断；同时重记实际折入量，将来卸下仍
+        // 是精确逆运算（实际量随基值变，不能沿用旧值）
         let equip = e.equip_stat;
-        e.equip_stat = fold_equip_stat(e.unit_definition.as_mut().expect("刚换入"), equip);
+        let applied = fold_equip_stat(e.unit_definition.as_mut().expect("刚换入"), equip);
+        e.equip_applied = applied;
         let new_def = e.unit_definition.expect("刚换入");
         if e.is_alive() {
             if new_def.base.max_hp > old.base.max_hp {
@@ -153,26 +157,29 @@ impl World {
     /// 幂等（同值不产生状态变化）；无目录定义的单位答 false（内置摆件
     /// 无装备概念）；死亡单位只换上限不动当前值（复活全额重套）
     ///
-    /// 镜像量记**实际折入量**而非请求量（189 刀尾刀）：上限带钳位时两者
-    /// 不等，只有记实际量，卸下才是精确逆运算（见 [`fold_equip_stat`]）
+    /// 镜像量存两份（189 刀尾刀）：[`Entity::equip_stat`] 记**请求量**
+    /// （属性成长换装按它重折，钳位要按物品宣称值重判），
+    /// [`Entity::equip_applied`] 记**实际折入量**（卸下按它逐项减回才是
+    /// 精确逆运算）。未触发钳位时两份相等（187/189 口径不变）
     pub fn apply_equip_stat(&mut self, id: EntityId, bonus: EquipStatBonus) -> bool {
         let Some(e) = self.entity_mut(id) else {
             return false;
         };
-        let old = e.equip_stat;
-        if old == bonus {
+        if e.equip_stat == bonus {
             return true;
         }
+        let applied_old = e.equip_applied;
         let Some(d) = e.unit_definition.as_mut() else {
             return false;
         };
         let old_max_hp = d.base.max_hp;
         let old_max_mana = d.max_mana;
-        unfold_equip_stat(d, old);
+        unfold_equip_stat(d, applied_old);
         let applied = fold_equip_stat(d, bonus);
         let new_max_hp = d.base.max_hp;
         let new_max_mana = d.max_mana;
-        e.equip_stat = applied;
+        e.equip_stat = bonus;
+        e.equip_applied = applied;
         if e.is_alive() {
             let dhp = i64::from(new_max_hp) - i64::from(old_max_hp);
             if dhp != 0 {

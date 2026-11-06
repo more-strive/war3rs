@@ -240,6 +240,23 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in e.equip_stat.max_mana.to_bits().to_le_bytes() {
             feed(b, &mut h);
         }
+        // 装备属性**实际折入量**（189 刀尾刀）：与请求量镜像配对存在——
+        // 上限钳位时两者不等（请求 −600 / 实际 −499），此时「此刻数值」
+        // 与「卸下后落到哪」由实际量决定，必须单独进哈希（否则两个
+        // 卸装后不同的世界会哈希同价）。四族整份喂入：饱和加法与浮点
+        // 往返都可能让某项与请求量差一个 ulp，不挑字段
+        for b in e.equip_applied.damage.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.equip_applied.armor.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.equip_applied.max_hp.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.equip_applied.max_mana.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
         // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
         match e.goal {
             None => feed(0, &mut h),
