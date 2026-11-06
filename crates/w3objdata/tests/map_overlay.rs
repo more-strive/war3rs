@@ -162,6 +162,42 @@ fn dota_slk_overlay_feeds_map_ability_values() {
 }
 
 #[test]
+fn dota_aamk_attribute_ladder_uses_w3a_overrides() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let map = Archive::open(&map_path).unwrap();
+    let w3a = w3formats::w3o::ObjectTable::parse(
+        &map.read("war3map.w3a").unwrap(),
+        w3formats::w3o::ObjKind::Abilities,
+    )
+    .unwrap();
+    let catalog = game.ability_catalog(Some(&w3a)).unwrap();
+    let aamk = catalog.abilities.get(b"Aamk").expect("Aamk 属性加点");
+    assert_eq!(aamk.levels, 10, "SLK levels 是引擎学习上限");
+    assert_eq!(aamk.hero_attribute_bonus(1).unwrap().agility, 2);
+    assert_eq!(
+        aamk.hero_attribute_bonus(4).unwrap().agility,
+        8,
+        "w3a 覆盖 SLK L4"
+    );
+    assert_eq!(
+        aamk.hero_attribute_bonus(5).unwrap().agility,
+        10,
+        "w3a 提供 SLK 之外的级别"
+    );
+    assert_eq!(
+        aamk.hero_attribute_bonus(6).unwrap().agility,
+        12,
+        "跳写等级按相邻阶梯内插"
+    );
+    assert_eq!(aamk.hero_attribute_bonus(10).unwrap().agility, 20);
+    assert_eq!(aamk.hero_attribute_bonus(11), None, "学习等级边界");
+}
+
+#[test]
 fn dota_true_sight_values_from_map_abilitydata() {
     // 真视链真值锁（118 考古 + 119 接线的数值面）：哨卫 oeye 的
     // abilList 直挂 Adt1（Detect 被动），Rng1 即真视圈半径——**图内 850**
