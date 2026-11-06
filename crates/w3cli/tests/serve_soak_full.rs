@@ -137,7 +137,9 @@ async fn wait_until<T>(started: Instant, mut pred: impl FnMut() -> Option<T>) ->
 /// 服务器 + 裸组装 + **探针挂载**（make 闭包内 attach——组装层零签名
 /// 改动）+ 组装回执（world 句柄经通道送出——serve_map_solo 同款让出式
 /// 轮询）+ Stats 句柄（带宽计费读面，capacity §7 批三）。
-async fn spawn_solo_server_probed() -> (
+async fn spawn_solo_server_probed(
+    spectator_cap: usize,
+) -> (
     String,
     Arc<Mutex<World>>,
     tokio::task::JoinHandle<()>,
@@ -171,7 +173,8 @@ async fn spawn_solo_server_probed() -> (
     let srv = Server::bind_tuned("127.0.0.1:0", TICK_MS, BURST)
         .await
         .unwrap()
-        .with_sim(make);
+        .with_sim(make)
+        .with_spectator_cap(spectator_cap);
     let stats = srv.stats();
     let addr = srv.local_addr().unwrap().to_string();
     let h = tokio::spawn(async move {
@@ -207,7 +210,7 @@ async fn solo_full_path_performance_soak() {
     }
     let rss = RssSampler::start();
     let total_start = Instant::now();
-    let (addr, world, srv, _stats, probe) = spawn_solo_server_probed().await;
+    let (addr, world, srv, _stats, probe) = spawn_solo_server_probed(4).await;
     // 装载态地板数：组装回执已到 = 图+SLK 全量装载完成、零客户端连接
     // ——进程内存此刻的即时点样 ≈ 静态装载足迹（含测试壳，口径同上）
     let rss_loaded_mib = sample_now_mib();
@@ -319,7 +322,7 @@ async fn solo_full_bandwidth_spectator_soak() {
         return;
     }
     let total_start = Instant::now();
-    let (addr, world, srv, stats_handle, probe) = spawn_solo_server_probed().await;
+    let (addr, world, srv, stats_handle, probe) = spawn_solo_server_probed(4).await;
 
     // bots 先连占 0..8，人类后连得第 9 座；2 观察位走独立池
     let mut bots = w3cli::solo::connect_bots(&addr, 9, Duration::from_secs(60))
@@ -487,7 +490,7 @@ async fn tenhumans_full_path_performance_soak() {
         return;
     }
     let total_start = Instant::now();
-    let (addr, world, srv, stats_handle, probe) = spawn_solo_server_probed().await;
+    let (addr, world, srv, stats_handle, probe) = spawn_solo_server_probed(4).await;
 
     // 十真人客户端连入（占满对局槽）
     let mut clients = Vec::new();
@@ -610,4 +613,132 @@ async fn tenhumans_full_path_performance_soak() {
     );
     assert_eq!(rejects, 0, "座位对位发令不应有硬拒");
     assert!(sent >= 100, "真人 AttackMove 流应有足量提交（{sent}）");
+}
+
+/// 观察位池上量缩放（capacity §7 批七）：solo 整局 + **10 观察位**
+/// （`with_spectator_cap(12)` 上量——v1 默认 4 座装不下）。三问：
+/// ① 每观察位带宽是否随池规模持平（线性外推的合法性）；
+/// ② 观察位/玩家分账比值在 10 座口径下是否仍 1.3× 附近（批六 2 座口径互证）；
+/// ③ 每观察位的编码 CPU 增量（TickProbe 均值 vs 批二 solo 无观察位基线
+///   0.84–0.98ms 的位移 ÷ 观察位数——观战计费的 CPU 侧）。
+#[tokio::test]
+#[ignore = "观察位缩放上探（release 快进 ~30s；20 连接排水 + 真图语料）"]
+async fn spectator_scaling_ten_observer_soak() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少真图语料（缩放上探需要 testdata）");
+        return;
+    }
+    let total_start = Instant::now();
+    let (addr, world, srv, stats_handle, probe) = spawn_solo_server_probed(12).await;
+
+    // bots + AFK 人类（带宽件同构）+ 10 观察位全排水
+    let mut bots = w3cli::solo::connect_bots(&addr, 9, Duration::from_secs(60))
+        .await
+        .expect("bot 军团应连上");
+    let mut human = Client::connect(&addr, "scale-human")
+        .await
+        .expect("人类客户端应连上");
+    assert_eq!(human.player, 9);
+    let mut obs_drains = Vec::new();
+    for i in 0..10u8 {
+        let mut o = Client::connect_spectate(&addr, &format!("scale-obs{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("观察位 {i} 应连上（cap 12）：{e:?}"));
+        assert!(o.spectator);
+        obs_drains.push(tokio::spawn(
+            async move { while o.recv().await.is_some() {} },
+        ));
+    }
+    let human_drain = tokio::spawn(async move { while human.recv().await.is_some() {} });
+
+    let world_drv = world.clone();
+    let drv = tokio::spawn(async move {
+        let opts = w3cli::solo::SoloOpts {
+            wall_cap: Some(WALL_CAP),
+            ..Default::default()
+        };
+        w3cli::solo::drive_with(&mut bots, &world_drv, &opts).await
+    });
+    let started = Instant::now();
+    wait_until(started, || {
+        (world.lock().unwrap().tick >= RANDOM_GATE_TICK).then_some(())
+    })
+    .await
+    .expect("RI2 门应打开");
+    wait_until(started, || {
+        let w = world.lock().unwrap();
+        (0..9u8)
+            .all(|s| hero_id_team_of(&w, s).is_some())
+            .then_some(())
+    })
+    .await
+    .expect("9 bot 英雄应落座（人类 AFK 零令）");
+
+    let outcome = tokio::time::timeout(WALL_CAP, drv)
+        .await
+        .expect("驱动器应在墙钟界内返回")
+        .expect("驱动任务不应 panic")
+        .expect("局应打到终局");
+    let end_tick = world.lock().unwrap().tick;
+    srv.abort();
+    for d in obs_drains {
+        d.abort();
+    }
+    human_drain.abort();
+    let total = total_start.elapsed();
+
+    // 分账与缩放读数
+    let by_conn = stats_handle.sent_bytes_by_conn();
+    let players_b: Vec<u64> = by_conn
+        .iter()
+        .filter(|(p, _)| **p < 10)
+        .map(|(_, b)| *b)
+        .collect();
+    let observers_b: Vec<u64> = by_conn
+        .iter()
+        .filter(|(p, _)| **p >= 12)
+        .map(|(_, b)| *b)
+        .collect();
+    let avg = |v: &[u64]| v.iter().sum::<u64>() as f64 / v.len().max(1) as f64;
+    let (plr_avg, obs_avg) = (avg(&players_b), avg(&observers_b));
+    let (obs_min, obs_max) = (
+        *observers_b.iter().min().unwrap_or(&0),
+        *observers_b.iter().max().unwrap_or(&0),
+    );
+    let realtime_secs = end_tick as f64 / 20.0;
+    let obs_kbps = obs_avg / 1024.0 / realtime_secs;
+    let tick_stats = probe.snapshot();
+    let joins = stats_handle.get(&stats_handle.joins);
+    eprintln!(
+        "OBS scale: winner={:?} tick={} joins={} 总墙钟={:.1}s | \
+         观察位 10 座：均值 {:.1} MiB（{:.1} KB/s 真时）min/max {:.2} | \
+         比值 {:.2}×玩家 | tick avg {:.0}µs p50={} p99={}（10 座 vs 批二无观察位 0.84–0.98ms 基线）",
+        outcome.winner,
+        end_tick,
+        joins,
+        total.as_secs_f64(),
+        obs_avg / (1024.0 * 1024.0),
+        obs_kbps,
+        obs_min as f64 / obs_max.max(1) as f64,
+        obs_avg / plr_avg.max(1.0),
+        tick_stats.avg_us,
+        tick_stats.p50_us,
+        tick_stats.p99_us,
+    );
+
+    assert_eq!(outcome.winner, Some(0), "solo 整局锚");
+    assert_eq!(joins, 20, "10 玩家 + 10 观察位应全部入局");
+    assert_eq!(observers_b.len(), 10, "10 观察位分账全在册");
+    assert!(
+        observers_b.iter().all(|&b| b > 0),
+        "观察位零缺席（每座都有全景流）"
+    );
+    // 线性外推的合法性：座间差异 <5%（同帧同视图下每座成本应一致）
+    assert!(
+        obs_min as f64 / obs_max.max(1) as f64 > 0.95,
+        "观察位座间带宽差应 <5%：min {obs_min} max {obs_max}"
+    );
 }

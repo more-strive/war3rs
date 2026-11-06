@@ -138,6 +138,10 @@ pub struct Server {
     /// 连接循环里保活；[`Server::control`] 克隆 tx 给外部运维面
     ctrl_tx: mpsc::Sender<Ctrl>,
     ctrl_rx: mpsc::Receiver<Ctrl>,
+    /// 观察位池容量（capacity §7 批七）：默认 [`SPECTATOR_COUNT`]，
+    /// [`Server::with_spectator_cap`] 上调——观察位不进 VM/台账/录像，
+    /// 仅影响池范围与下行编码成本（缩放实证见 capacity §2 批七条目）
+    spectator_cap: usize,
 }
 
 impl Server {
@@ -167,6 +171,7 @@ impl Server {
             on_absent: None,
             ctrl_tx,
             ctrl_rx,
+            spectator_cap: SPECTATOR_COUNT,
         })
     }
 
@@ -183,6 +188,14 @@ impl Server {
     /// 失败降级空台账不影响对局）。默认不记录
     pub fn with_ledger_dir(mut self, dir: impl Into<PathBuf>) -> Self {
         self.ledger_dir = Some(dir.into());
+        self
+    }
+
+    /// 观察位池容量（capacity §7 批七）：默认 [`SPECTATOR_COUNT`]（4）。
+    /// 观察位不进 VM 16 槽/台账/录像——扩容零耦合，代价只是每观察位
+    /// 一份全景帧的下行编码（缩放曲线见 capacity-and-performance.md）
+    pub fn with_spectator_cap(mut self, cap: usize) -> Self {
+        self.spectator_cap = cap;
         self
     }
 
@@ -268,6 +281,7 @@ impl Server {
             ledger_dir,
             checkpoint_every,
             spectator_delay,
+            spectator_cap,
             slots,
             sim_factory,
             on_over,
@@ -307,6 +321,7 @@ impl Server {
                     ledger_dir,
                     checkpoint_every,
                     spectator_delay,
+                    spectator_cap,
                     on_over,
                     roster,
                     join_timeout,

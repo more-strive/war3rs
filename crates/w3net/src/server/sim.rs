@@ -13,7 +13,7 @@ use tokio::sync::mpsc;
 use w3proto::{Order, PlayerId, ServerMsg, Tick};
 use w3server::{Match, SessionSlots};
 
-use super::{ledger::Ledger, Ctrl, Stats, SLOT_COUNT, SPECTATOR_COUNT};
+use super::{ledger::Ledger, Ctrl, Stats, SLOT_COUNT};
 
 /// 模拟任务的参数束（8 参压 4——clippy too_many_arguments，语义分组：
 /// 节奏/配额/录像/观战延迟）
@@ -33,6 +33,10 @@ pub(super) struct SimOpts {
     pub(super) on_absent: Option<Box<dyn FnOnce(Vec<PlayerId>) + Send>>,
     pub(super) checkpoint_every: Tick,
     pub(super) spectator_delay: Tick,
+    /// 观察位池容量（capacity §7 批七：默认 [`SPECTATOR_COUNT`]，运营
+    /// 可上调——观察位 id 不进 VM/台账/录像，扩容零耦合，仅影响
+    /// `free_spec` 池的分配范围与下行编码成本）
+    pub(super) spectator_cap: usize,
 }
 
 /// 模拟任务：固定步长推进 + 会话/命令交接 + 有界下发
@@ -50,6 +54,7 @@ pub(super) async fn sim_loop(
         ledger_dir,
         checkpoint_every,
         spectator_delay,
+        spectator_cap,
         on_over,
         roster,
         join_timeout,
@@ -72,11 +77,14 @@ pub(super) async fn sim_loop(
     } else {
         roster.iter().map(|(p, _)| *p).collect()
     };
-    // 观察槽池：id 从 SLOT_COUNT 起连续分配（2.6 组局刀 12 化后 = 12..=15，
-    // 与 VM 16 槽合满）。观察位不进 Match::slots（无所有权/录像/bots），
-    // 视图在 Match 内部走全量无迷雾分支，命令照常 submit → NotInMatch
+    // 观察槽池：id 从 SLOT_COUNT 起连续分配（默认 4 与 VM 16 槽合满；
+    // 批七起容量可配——观察位不进 Match::slots/VM/台账/录像，扩容仅
+    // 影响本池与下行编码成本）。观察位不进 Match::slots（无所有权/
+    // 录像/bots），视图在 Match 内部走全量无迷雾分支，命令照常
+    // submit → NotInMatch
+    let spec_cap = spectator_cap.max(1) as PlayerId;
     let mut free_spec: BTreeSet<PlayerId> =
-        (SLOT_COUNT as PlayerId..(SLOT_COUNT + SPECTATOR_COUNT) as PlayerId).collect();
+        (SLOT_COUNT as PlayerId..(SLOT_COUNT as PlayerId + spec_cap)).collect();
     let mut sinks: BTreeMap<PlayerId, mpsc::Sender<Vec<u8>>> = BTreeMap::new();
     // 座位名册（4.1 断线重连 + 鉴权）：离线**不删**——同名重连按它认回
     // 原座，且**令牌必须相符**（None==None 兼容无鉴权；带令牌占的座，
