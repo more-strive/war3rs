@@ -217,9 +217,16 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
    `UnitModifySkillPoints`/`IncUnitAbilityLevel` 与 native 同径；客户端
    Ctrl+Q/W/E/R 直落令（学习无目标不布防），`HeroPanel.skill_points`
    同帧下发学技余量）。聊天、选人与槽位点击命中仍余。**余量记档**：
-   升级不赠技能点（`advance_levels` 只涨三维与事件、不发点——原版由
-   引擎在升级时赠点，DotA 脚本不自发，生产图英雄升级后无点可花，需
-   后续刀补英雄升级链）；learn 令事件镜像未做（令 id 未考古）；拒因
+   升级不赠技能点（~~`advance_levels` 只涨三维与事件、不发点~~ **✅ 已落
+   （第一百七十九刀，2026-11-06）**：hero 域记账面补引擎内建赠点——出生
+   1 点 + 每升 1 级 +1（AddHeroXP/SetHeroLevel/grant_xp 同径，先于升级
+   事件；降级/剥级不回收，与三围「降级不缩」同假设档）。原版口径：英雄
+   落地即可学第一级技能；DotA 6.83d 全文零 `GetHeroSkillPoints` 读回
+   （仅两处 `UnitModifySkillPoints(-25)` 清点、返回值不接）——赠点纯
+   VM 记账零世界面，真图模拟常数不动（dota_map 15 过 4 忽略复验）。
+   bridge e2e 双件：出生点消点首学（学技链起点从「无点可花」翻为
+   「落地即学」）+ AddHeroXP 升级批赠点经 hero_panels 面板同帧可见）；
+   learn 令事件镜像未做（令 id 未考古）；拒因
    回执归 169 台账消费面（171 在途）。
    **173 刀进展**：真人聊天输入已贯通——`Order::Chat{len,buf[63]}`
    （tag 9，变长线格式）搭 send_orders 便车 → w3server ingest 无条件

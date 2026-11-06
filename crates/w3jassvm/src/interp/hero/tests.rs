@@ -213,13 +213,15 @@ endfunction",
     assert!(!bool(&it, "s_at1"), "级 1 无可剥答 false");
 }
 
-/// 技能点：增减与拒绝（结果 <0 拒改答 false）
+/// 技能点：增减与拒绝（结果 <0 拒改答 false）。出生 1 点（179 刀）——
+/// 底数随语义更新：出生 0 → +3 = 3 旧断言随之翻为 1 + 3 = 4
 #[test]
 fn skill_points_modify() {
     let it = load(
         "
 globals
 unit h = null
+integer sp_birth = -1
 boolean up = false
 integer sp3 = -1
 boolean down_reject = false
@@ -229,6 +231,7 @@ integer sp0 = -1
 endglobals
 function main takes nothing returns nothing
     set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set sp_birth = GetHeroSkillPoints(h)
     set up = UnitModifySkillPoints(h, 3)
     set sp3 = GetHeroSkillPoints(h)
     set down_reject = UnitModifySkillPoints(h, -5)
@@ -237,12 +240,55 @@ function main takes nothing returns nothing
     set sp0 = GetHeroSkillPoints(h)
 endfunction",
     );
+    assert_eq!(int(&it, "sp_birth"), 1, "出生即 1 点（179 刀）");
     assert!(bool(&it, "up"));
-    assert_eq!(int(&it, "sp3"), 3);
-    assert!(!bool(&it, "down_reject"), "-5 越底拒改");
-    assert_eq!(int(&it, "sp_kept"), 3);
+    assert_eq!(int(&it, "sp3"), 4, "出生 1 + 3");
+    assert!(!bool(&it, "down_reject"), "-5 越底拒改（1+3-5<0）");
+    assert_eq!(int(&it, "sp_kept"), 4);
     assert!(bool(&it, "down_ok"));
-    assert_eq!(int(&it, "sp0"), 0);
+    assert_eq!(int(&it, "sp0"), 1);
+}
+
+/// 升级赠点（179 刀）：每升 1 级 +1（AddHeroXP 与 SetHeroLevel 同径），
+/// 出生 1 点为底；XP 降级不回收（与三围「降级不缩」同假设档）
+#[test]
+fn skill_points_granted_on_levelup() {
+    let it = load(
+        "
+globals
+unit h = null
+integer sp_birth = -1
+integer lvl5 = -1
+integer sp5 = -1
+boolean spent = false
+integer sp4 = -1
+integer lvl_back = -1
+integer sp_kept = -1
+endglobals
+function main takes nothing returns nothing
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    set sp_birth = GetHeroSkillPoints(h)
+    call AddHeroXP(h, 1000, false)
+    set lvl5 = GetHeroLevel(h)
+    set sp5 = GetHeroSkillPoints(h)
+    set spent = UnitModifySkillPoints(h, -1)
+    set sp4 = GetHeroSkillPoints(h)
+    call SetHeroXP(h, 0, false)
+    set lvl_back = GetHeroLevel(h)
+    set sp_kept = GetHeroSkillPoints(h)
+endfunction",
+    );
+    assert_eq!(int(&it, "sp_birth"), 1, "出生 1 点");
+    assert_eq!(
+        int(&it, "lvl5"),
+        5,
+        "1000 XP → 级 5（门槛 1000，L6 需 1500）"
+    );
+    assert_eq!(int(&it, "sp5"), 5, "出生 1 + 升 4 级各 +1");
+    assert!(bool(&it, "spent"));
+    assert_eq!(int(&it, "sp4"), 4);
+    assert_eq!(int(&it, "lvl_back"), 1, "XP 归 0 降回级 1");
+    assert_eq!(int(&it, "sp_kept"), 4, "降级不回收（假设档）");
 }
 
 /// 大整数参数往返（第三十二刀批量修回归锁）：as_num() 经 f32 在 2^24

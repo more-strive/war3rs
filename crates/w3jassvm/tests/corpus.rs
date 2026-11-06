@@ -1392,7 +1392,12 @@ endfunction
     assert_eq!(it.global("stripped"), Some(&Value::Bool(true)));
     assert_eq!(it.global("lvl4"), Some(&Value::Int(4)), "级 6 剥 2 → 4");
     assert_eq!(it.global("xp4"), Some(&Value::Int(600)), "XP 归到级 4 门槛");
-    assert_eq!(it.global("sp"), Some(&Value::Int(2)));
+    assert_eq!(
+        it.global("sp"),
+        // 179 刀升级赠点后：出生 1 + AddHeroXP 1300 升到级 5（+4）+
+        // SetHeroXP 2000 重升到级 6（+1）+ 剥 2 级不回收 + Modify 2 = 8
+        Some(&Value::Int(8))
+    );
 }
 
 /// 第二十七刀探针（ADR-0009 落地）：真 common.j 签名的 GetLocalPlayer

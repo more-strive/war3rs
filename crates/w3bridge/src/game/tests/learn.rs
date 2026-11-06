@@ -17,8 +17,9 @@ const ALRN: i32 = i32::from_be_bytes(*b"ALrn");
 const AMSX: i32 = i32::from_be_bytes(*b"Amsx");
 
 /// 组装学技局：u（玩家 0，目录英雄——面板提取要过 is_hero 分类）册内
-/// 预置 ALrn/Amsx 各 1 级；目录 levels=2 / reqLevel=1（首触建档即 1 级，
-/// 门槛恒过——专测上限/点数/缺行三闸）。泄漏持有与 useitem.rs 同款
+/// 预置 ALrn/Amsx 各 1 级；目录 levels=3 / reqLevel=1（首触建档即 1 级，
+/// 门槛恒过——专测上限/点数/缺行三闸；levels=3 给出生点首学 1→2 后留
+/// 消点升级空间，179 刀）。泄漏持有与 useitem.rs 同款纪律
 fn learn_game() -> &'static mut ScriptedGame<'static> {
     let program = w3jass::parse(
         r#"
@@ -26,6 +27,7 @@ native Player takes integer i returns player
 native CreateUnit takes player p, integer t, real x, real y, real f returns unit
 native UnitAddAbility takes unit whichUnit, integer abilityId returns boolean
 native UnitModifySkillPoints takes unit whichHero, integer skillPointDelta returns boolean
+native AddHeroXP takes unit whichHero, integer xpToAdd, boolean showEyeCandy returns nothing
 globals
 unit u
 endglobals
@@ -36,6 +38,9 @@ function main takes nothing returns nothing
 endfunction
 function give2 takes nothing returns nothing
     call UnitModifySkillPoints(u, 2)
+endfunction
+function xp900 takes nothing returns nothing
+    call AddHeroXP(u, 900, false)
 endfunction
 "#,
     )
@@ -58,7 +63,7 @@ endfunction
     abils.abilities.insert(
         *b"ALrn",
         w3objdata::AbilityData {
-            levels: 2,
+            levels: 3,
             req_level: 1,
             ..Default::default()
         },
@@ -96,8 +101,9 @@ fn lvl(abilities: &[(i32, u8)], code: i32) -> i32 {
         .unwrap_or(0)
 }
 
-/// 全链四闸：无点拒 → 消点升级 → 满级拒 → 目录缺行跳过；末尾验旁路
-/// 队列已清。拒均静默（无副作用、无 Err——拒因回执是 169 台账余量）
+/// 全链五段：出生点首学（179 刀）→ 无点拒 → 消点升级 → 满级拒 →
+/// 目录缺行跳过；末尾验旁路队列已清。拒均静默（无副作用、无 Err——
+/// 拒因回执是 169 台账余量）
 #[test]
 fn learn_skill_order_pumps_into_engine_learn() {
     let game = learn_game();
@@ -105,24 +111,31 @@ fn learn_skill_order_pumps_into_engine_learn() {
     let u = world_id(game, "u");
     let order = |ability: i32| Order::LearnSkill { unit: u, ability };
 
+    // 出生点（179 刀）：册内 ALrn 1 级 + 出生 1 点 → 首学即成
+    //（sp 1→0、级 1→2）
+    game.world().apply(order(ALRN)).unwrap();
+    game.step().unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, ALRN)), (0, 2), "出生点消点首学");
+
     // 无点：泵消费了令，引擎点数闸拒——级/点都不动
     game.world().apply(order(ALRN)).unwrap();
     game.step().unwrap();
     let (sp, ab) = panel(game);
-    assert_eq!((sp, lvl(&ab, ALRN)), (0, 1), "无点静默拒");
+    assert_eq!((sp, lvl(&ab, ALRN)), (0, 2), "无点静默拒");
 
-    // 授点 2 → 学 ALrn：1→2 级、点 2→1（IncUnitAbilityLevel native 同径）
+    // 授点 2 → 学 ALrn：2→3 级、点 2→1（IncUnitAbilityLevel native 同径）
     game.call("give2").unwrap();
     game.world().apply(order(ALRN)).unwrap();
     game.step().unwrap();
     let (sp, ab) = panel(game);
-    assert_eq!((sp, lvl(&ab, ALRN)), (1, 2), "消点 + 升级");
+    assert_eq!((sp, lvl(&ab, ALRN)), (1, 3), "消点 + 升级");
 
-    // 满级：levels=2 已到顶，有点也不再升
+    // 满级：levels=3 已到顶，有点也不再升
     game.world().apply(order(ALRN)).unwrap();
     game.step().unwrap();
     let (sp, ab) = panel(game);
-    assert_eq!((sp, lvl(&ab, ALRN)), (1, 2), "满级静默拒");
+    assert_eq!((sp, lvl(&ab, ALRN)), (1, 3), "满级静默拒");
 
     // 目录缺行：Amsx 在册但 learn_caps 无此行——泵跳过（缺数据不放开）
     game.world().apply(order(AMSX)).unwrap();
@@ -134,4 +147,31 @@ fn learn_skill_order_pumps_into_engine_learn() {
         game.world().drain_learn_requests().is_empty(),
         "泵已消费旁路队列"
     );
+}
+
+/// 升级赠点（179 刀）：AddHeroXP 升级批每级 +1，经 hero_panels 观测面
+/// 下发（真人面板 = 引擎记账真值）；赠点花得出（消点升级同径）
+#[test]
+fn levelup_grants_points_visible_on_panel() {
+    let game = learn_game();
+    game.call("main").unwrap();
+    let u = world_id(game, "u");
+    let order = |ability: i32| Order::LearnSkill { unit: u, ability };
+
+    // 出生点先消（首学 1→2）→ 0 点、级 2
+    game.world().apply(order(ALRN)).unwrap();
+    game.step().unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, ALRN)), (0, 2), "出生点已消");
+
+    // +900 XP：级 1→4（默认门槛 100/300/600）→ 赠 3 点，面板同帧可见
+    game.call("xp900").unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, ALRN)), (3, 2), "升级批赠 3 点（面板即真值）");
+
+    // 赠点花得出：学 ALrn 2→3（消 1 点）
+    game.world().apply(order(ALRN)).unwrap();
+    game.step().unwrap();
+    let (sp, ab) = panel(game);
+    assert_eq!((sp, lvl(&ab, ALRN)), (2, 3), "赠点消点升级");
 }

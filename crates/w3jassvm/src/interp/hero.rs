@@ -28,6 +28,10 @@
 //! - AddHeroXP 负值允许，总 XP 钳 ≥0；SetHeroStr/Agi/Int 的 permanent
 //!   旗标无 buff 层，两臂同效；GetHeroStr 的 includeBonuses 同值直通；
 //! - UnitModifySkillPoints 结果 <0 拒改答 false，否则答 true；
+//! - 技能点引擎内建赠点：出生 1 点 + 每升 1 级 +1（原版同口径——DotA
+//!   脚本不自发，6.83d 全文零 `GetHeroSkillPoints` 读回，170 刀「生产图
+//!   英雄无点可花」余量的兑现）；降级/剥级不回收（与三围「降级不缩」
+//!   同假设档）；
 //! - GetHeroProperName 无名册数据，暂答空串（目录接名字后换）；
 //! - 升级（含引擎授予与脚本 AddHeroXP）逐级点火英雄升级事件
 //!   （EVENT_UNIT_HERO_LEVEL 78 / EVENT_PLAYER_HERO_LEVEL 41 双通道，
@@ -84,7 +88,10 @@ impl HeroEntry {
             int_acc: 0.0,
             xp: 0,
             level: 1, // 英雄出生等级 1
-            skill_points: 0,
+            // 出生即 1 点（原版：英雄落地即可学第一级技能）。惰性建档的
+            // 非英雄同得 1 点——与 2.4a「不做英雄性门控」同口径，册空
+            // 花不出、面板只读真英雄
+            skill_points: 1,
             xp_suspended: false,
         }
     }
@@ -401,6 +408,8 @@ fn settle(it: &mut super::Interp<'_>, h: Handle) -> Result<(), ExecError> {
 /// （78/41 双通道每级一发——handler 读到的是成长后的三围）。
 /// 成长跟随（97 刀）：入账后、事件前经 on_hero_stats 把派生位同步到
 /// 两侧——handler 读 MAX_LIFE/MAX_MANA 已含本级成长。
+/// 升级赠点（179 刀）：每级 +1，先于事件——handler 内
+/// GetHeroSkillPoints 已含本级赠点。
 /// 降级不缩（假设档见模块注释）。SetHeroLevel 直设也走这里
 fn advance_levels(
     it: &mut super::Interp<'_>,
@@ -412,6 +421,7 @@ fn advance_levels(
         entry_mut(it, h).grow_one_level();
     }
     if new > old {
+        entry_mut(it, h).skill_points += new - old;
         super::sim::on_hero_stats(it, h);
     }
     for _ in old..new {
