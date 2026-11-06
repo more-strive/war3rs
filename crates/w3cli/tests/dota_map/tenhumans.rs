@@ -17,16 +17,25 @@ use super::load_bridged_game;
 use super::MAP;
 use w3sim::Order;
 
-/// 双方古树 rawcode（近卫 etoe 世界树 / 天灾 unpl 冰封王座——普查实证）
-const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etoe"), i32::from_be_bytes(*b"unpl")];
+/// 双方古树 rawcode（近卫 etol 世界树 / 天灾 unpl 冰封王座）。
+/// **勘误（第二百二十一刀）**：原锚 `etoe` 系笔误——真图实存锚
+/// etol（215 刀 Solo S1 冒烟现场实抓 133=etol@team0，与 132 刀记档
+/// 互证）。笔误的实际效果 = 天灾侧 `ancient_pos` 恒 None → **天灾五英雄
+/// 从未推进**（旧观测常数 15632 即近卫单侧推进下的产物——「十人全操作」
+/// 名不副实）；勘误后双方对称推进，整局轨迹重锚（见 OBS_* 新值）。
+const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etol"), i32::from_be_bytes(*b"unpl")];
 const DRIVE_EVERY: u32 = 40;
 const LEARN_EVERY: u32 = 20;
 const TICK_CAP: u32 = 288_000;
 // —— 观测常数（双跑逐位一致；改动须在提交信息记档）——
+// 勘误重锚（第二百二十一刀）：etoe→etol 对称推进后整局轨迹重锚——
+// tick 15632→14903（天灾侧压力下近卫更早破塔）、final_sp 25→38、
+// learns 0→1（天灾英雄参战升级 → 真径学成 1 级——旧「AInv 满级闸
+// 恒拒」记档随刀翻新）
 const OBS_WINNER: u8 = 0;
-const OBS_WINNER_TICK: u32 = 15_632;
+const OBS_WINNER_TICK: u32 = 14_903;
 /// 终局面板技能点总和（出生 10 + 升级批赠点累积——179 的真图总量锚）
-const OBS_FINAL_SP: i32 = 25;
+const OBS_FINAL_SP: i32 = 38;
 const OBS_SPAWN_POINTS: i32 = 1;
 
 fn heroes_of(w: &w3sim::World) -> Vec<(u8, u32, u8, f32, f32)> {
@@ -182,9 +191,10 @@ fn dota_ten_humans_full_operation_v0() {
         "终局 tick 漂移——语义变化须连常数记档"
     );
     assert_eq!(final_sp, OBS_FINAL_SP, "技能点总量漂移（升级/赠点语义）");
-    // 真图 v0 局限记档：册仅 AInv（满级 1），引擎如实拒——学技真径的
-    // 消费验证在 bridge e2e（179 刀 learn.rs），此处锁「提交不炸不伪装」
-    assert_eq!(learns, 0, "AInv 满级闸下不得伪装习得");
+    // 册级增长记档（勘误重锚）：对称推进后天灾英雄参战升级，真径学成
+    // 1 级（面板 level_sum 0→11 里的一次 0→1 增量）——「提交不炸不
+    // 伪装」锁的语义不变：learns 只数引擎侧真实成功
+    assert_eq!(learns, 1, "册级增长数 = 引擎侧成功数（如实记）");
     assert!(learn_attempts > 0, "学技真径应有提交");
     assert!(drives > 0, "十人推进应有提交");
 }

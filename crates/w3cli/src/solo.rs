@@ -16,8 +16,8 @@ use w3sim::World;
 
 /// 双方古树 rawcode（**近卫 etol** / 天灾 unpl——真图实存锚：Solo S1 冒烟
 /// 现场实抓 133=etol@team0 / 177=unpl@team1，与 132 刀「DotA 古树 etol/unpl」
-/// 记档互证；tenhumans 测试锚的 etoe 系笔误、其勘误归后续刀——改动会翻
-/// 其整局断言，须整局重跑定锚）
+/// 记档互证；tenhumans 测试锚的 etoe 系笔误已勘误〔第二百二十一刀，
+/// etol 对称推进后其整局常数随刀重锚〕）
 const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etol"), i32::from_be_bytes(*b"unpl")];
 /// RI2 选人门（176/190 实证窗：初始化后 ~14s≈280 tick，350 起稳妥）
 const RANDOM_GATE_TICK: u32 = 350;

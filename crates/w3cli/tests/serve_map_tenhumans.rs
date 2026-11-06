@@ -9,7 +9,7 @@
 //!
 //! **断言口径**：TCP 径锁「winner + 终局 tick + 台账结构」——三跑实证
 //! 稳定（winner=1 @17788；仅 sent 随死英雄跳拍微差）。**阵营与 bridge
-//! 基线（0@15632）不同且都合法**：外驱命令到达落拍属另一时序类，同一
+//! 基线（0@14903，221 勘误重锚）不同且都合法**：外驱命令到达落拍属另一时序类，同一
 //! 策略在两个时序类下走出两条轨迹——bridge 的 bit 级确定性由 187 锚定，
 //! 本刀锚 TCP 类的稳定终局（首版教训：tick%40 整除判定丢拍会令量差 2
 //! 倍、终局真翻面——节拍必须按窗推进）。
@@ -29,8 +29,10 @@ const DRIVE_EVERY: u32 = 40;
 /// 快进档（176 链同族）：1ms/tick + burst 20——15.6k tick ≈ 半分钟墙
 const TICK_MS: u64 = 1;
 const WALL_CAP: Duration = Duration::from_secs(300);
-/// 双方古树 rawcode（近卫 etoe / 天灾 unpl）
-const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etoe"), i32::from_be_bytes(*b"unpl")];
+/// 双方古树 rawcode（近卫 etol / 天灾 unpl——勘误〔第二百二十一刀〕：
+/// 原 etoe 系笔误〔tenhumans 家族〕，修后天灾侧对称推进；TCP 类
+/// 不钉 tick（时序类观测），阵营钉 0 与 bridge/solo 跨类一致）
+const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etol"), i32::from_be_bytes(*b"unpl")];
 
 fn hero_of_seat(w: &World, seat: u8) -> Option<(u32, u8, f32, f32)> {
     w.entities.iter().find_map(|e| {
@@ -148,7 +150,7 @@ async fn serve_map_ten_humans_full_game_with_ledger() {
         }
         assert!(
             started.elapsed() < WALL_CAP,
-            "{WALL_CAP:?} 内无终局（bridge 基线 winner=0@15632）"
+            "{WALL_CAP:?} 内无终局（bridge 基线 winner=0@14903，221 勘误重锚）"
         );
         let tick = info.world.lock().unwrap().tick;
         if tick >= last_driven + DRIVE_EVERY {
@@ -201,7 +203,7 @@ async fn serve_map_ten_humans_full_game_with_ledger() {
     h.abort();
     let rejects = stats.get(&stats.rejected_cmds);
     eprintln!(
-        "OBS tcp-tenhumans: winner={winner} tick={end_tick} sent={sent} rejects={rejects}（bridge 基线 0@15632——另一时序类的另一合法轨迹）"
+        "OBS tcp-tenhumans: winner={winner} tick={end_tick} sent={sent} rejects={rejects}（bridge 基线 0@14903，221 勘误重锚——另一时序类的另一合法轨迹）"
     );
 
     // TCP 类终局锚：阵营稳定；tick 不钉——外驱落拍抖动 ±20（17788/17808
@@ -209,7 +211,7 @@ async fn serve_map_ten_humans_full_game_with_ledger() {
     // acceptance 复跑定案）**：TCP 类终局翻 0 队（两跑稳定 0@11026/11053、
     // rejects=0、台账四族全过）——旧钉 =1 的「六跑全同」早于近期碰撞/移动
     // 语义刀群（209 施法 / 210 推挤），未逐刀 bisect 归因；翻侧与 bridge 类
-    // （0@15632）、solo 整局（0@16389）跨类一致，0 队为当前主导终局
+    // （0@14903，221 勘误重锚）、solo 整局（0@16389）跨类一致，0 队为当前主导终局
     assert_eq!(
         winner, 0,
         "TCP 类终局阵营（2026-11-06 重钉：与 bridge/solo 类同侧 0）"
@@ -472,10 +474,16 @@ async fn serve_map_ten_humans_with_spectators() {
         player_ents.iter().min().unwrap_or(&0)
     );
 
-    assert_eq!(winner, 1, "TCP 类终局阵营（191 锚）");
+    // 阵营重钉（221 勘误重锚）：原 191 锚 =1 系 etoe 笔误单侧推进期的
+    // 轨迹；对称推进（etol）后观察位局与全类同侧翻 0（bridge/tcp/solo
+    // /spec-delay 均 0——「0 队主导终局」跨类更强）
+    assert_eq!(
+        winner, 0,
+        "TCP 类终局阵营（221 勘误重锚：观察位局与全类同侧 0）"
+    );
     assert!(
-        views.iter().all(|v| v.winner == Some(1)),
-        "12 视图应全收 GameOver(winner=1)"
+        views.iter().all(|v| v.winner == Some(0)),
+        "12 视图应全收 GameOver(winner=0)"
     );
     assert!(
         fog_strict_seen,

@@ -12,7 +12,7 @@
 //! C 归因、O 终局行（190 契约同款）。
 //!
 //! 锚定案：DotA 6.83d 近卫古树 = **etol**（冒烟现场实抓 id=133@team0，
-//! 与 132 刀记档互证）；tenhumans 锚的 etoe 系笔误、勘误归后续刀。
+//! 与 132 刀记档互证）；tenhumans 锚的 etoe 系笔误已勘误（第二百二十一刀）。
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -43,7 +43,7 @@ fn hero_of_seat(w: &World, seat: u8) -> Option<(u32, u8, f32, f32)> {
 }
 
 fn ancient_of(w: &World, team: u8) -> Option<(f32, f32)> {
-    // 近卫 etol / 天灾 unpl（solo.rs 同锚——etoe 系 tenhumans 笔误，见其注释）
+    // 近卫 etol / 天灾 unpl（solo.rs 同锚；tenhumans 的 etoe 笔误已勘误〔221 刀〕）
     const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etol"), i32::from_be_bytes(*b"unpl")];
     w.entities
         .iter()

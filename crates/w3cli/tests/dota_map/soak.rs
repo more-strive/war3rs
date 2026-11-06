@@ -19,7 +19,9 @@ const DRIVE_EVERY: u32 = 40;
 const TICK_CAP: u32 = 288_000;
 /// 20Hz 实时预算的每 tick 墙钟上限（对局线程单核口径）
 const TICK_BUDGET_MS: u128 = 50;
-const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etoe"), i32::from_be_bytes(*b"unpl")];
+/// 勘误（第二百二十一刀）：etoe→etol（tenhumans 笔误家族——真图实存
+/// 锚 etol）；修后天灾侧对称推进、轨迹与 dota_map/tenhumans 同源重锚
+const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etol"), i32::from_be_bytes(*b"unpl")];
 
 fn heroes_of(w: &w3sim::World) -> Vec<(u32, u8)> {
     let mut v: Vec<_> = w
@@ -145,8 +147,15 @@ fn dota_ten_humans_performance_soak() {
         entities_peak,
         book_kinds,
     );
-    assert_eq!(winner, Some(0), "同策略应复现 187 终局（0@15632）");
-    assert_eq!(tick, 15_632, "轨迹漂移——与 187 不同源即数字不可比");
+    assert_eq!(
+        winner,
+        Some(0),
+        "同策略应复现 bridge 类终局（0@14903，221 勘误重锚）"
+    );
+    assert_eq!(
+        tick, 14_903,
+        "轨迹漂移——与 dota_map/tenhumans 同源，数字逐位可比"
+    );
     assert!(
         entities_peak > 100,
         "中期负载应显著（实体峰值 {entities_peak}）"
