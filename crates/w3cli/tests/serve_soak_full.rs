@@ -406,3 +406,176 @@ async fn solo_full_bandwidth_spectator_soak() {
     assert_eq!(joins, 12, "10 玩家 + 2 观察位应全部入局");
     assert!(sent > 0, "字节计费面应工作");
 }
+
+/// 某座位的活体英雄（id, team）——满编驱动的发令对位面（死亡如实跳过）
+fn hero_id_team_of(w: &World, seat: u8) -> Option<(u32, u8)> {
+    w.entities.iter().find_map(|e| {
+        (e.is_alive()
+            && e.owner == Some(seat)
+            && e.unit_definition
+                .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero)))
+        .then_some((e.id, e.team))
+    })
+}
+
+/// 敌方古树位置（发令目标——187 模板同款）
+fn ancient_pos_of(w: &World, enemy_team: u8) -> Option<(f32, f32)> {
+    const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etol"), i32::from_be_bytes(*b"unpl")];
+    w.entities
+        .iter()
+        .find(|e| {
+            e.is_alive()
+                && e.team == enemy_team
+                && e.unit_definition
+                    .is_some_and(|d| d.type_id == ANCIENT[enemy_team as usize % 2])
+        })
+        .map(|e| (e.x, e.y))
+}
+
+/// 满编十真人全径浸泡（capacity §7 批五）：187 模板同构——裸组装 → 真 TCP
+/// 十客户端 → -ap/-random 选人 → 座位对位 AttackMove（每 DRIVE_EVERY tick
+/// 一窗）→ GameOver。与批二 solo（AFK 人类低战斗密度）对偶：本测的负载
+/// 画像 = 十 AI 英雄队战 + 全量兵线（192 进程内记档峰值 322 实体的全径
+/// 版）——**p99/max 满编尾部**与满编带宽是本刀主问题。
+///
+/// 锚纪律（serve_map_tenhumans 同款）：winner==0（TCP 类 2026-11-06 重钉，
+/// 与 bridge/solo 类同侧）；终局 tick 不钉（外驱落拍抖动 ±20）；50ms 预算
+/// 护栏照挂——满编 p99 若破线即容量红线发现，正是本刀要测的。
+const DRIVE_EVERY: u32 = 40;
+const SLOT_COUNT: usize = 10;
+
+#[tokio::test]
+#[ignore = "满编十真人全径浸泡（release 快进 ~40s；十客户端队战 + 真图语料）"]
+async fn tenhumans_full_path_performance_soak() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少真图语料（满编浸泡需要 testdata）");
+        return;
+    }
+    let total_start = Instant::now();
+    let (addr, world, srv, stats_handle, probe) = spawn_solo_server_probed().await;
+
+    // 十真人客户端连入（占满对局槽）
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr, &format!("soak{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 客户端应连上：{e:?}"));
+        clients.push(c);
+    }
+
+    // ① 模式 + ② 选人（176 链同序）
+    let started = Instant::now();
+    for c in &clients {
+        c.chat(0, "-ap").await.expect("-ap 应发出");
+    }
+    let ents0 = world.lock().unwrap().entities.len();
+    wait_until(started, || {
+        (world.lock().unwrap().entities.len() >= ents0 + 10).then_some(())
+    })
+    .await
+    .expect("-ap 应点亮选择圈");
+    wait_until(started, || {
+        (world.lock().unwrap().tick >= RANDOM_GATE_TICK).then_some(())
+    })
+    .await
+    .expect("RI2 门应打开");
+    for c in &clients {
+        c.chat(0, "-random").await.expect("-random 应发出");
+    }
+    wait_until(started, || {
+        let w = world.lock().unwrap();
+        (0..SLOT_COUNT as u8)
+            .all(|s| hero_id_team_of(&w, s).is_some())
+            .then_some(())
+    })
+    .await
+    .expect("十英雄应落座");
+
+    // ③ 驱动：窗推进判定（轮询步长会丢整除拍——tenhumans 首版教训）+
+    //    座位对位发令（英雄经自家客户端，死英雄如实跳过）
+    let mut sent = 0u64;
+    let mut last_driven = 0u32;
+    let outcome = loop {
+        for c in clients.iter_mut() {
+            while let Ok(Some(_)) = tokio::time::timeout(Duration::from_millis(0), c.recv()).await {
+            }
+        }
+        if let Some(w) = world.lock().unwrap().winner {
+            break w;
+        }
+        assert!(
+            started.elapsed() < WALL_CAP,
+            "{WALL_CAP:?} 内无终局（满编浸泡应正常收敛）"
+        );
+        let tick = world.lock().unwrap().tick;
+        if tick >= last_driven + DRIVE_EVERY {
+            last_driven = tick;
+            let orders: Vec<(usize, u32, f32, f32)> = {
+                let w = world.lock().unwrap();
+                (0..SLOT_COUNT as u8)
+                    .filter_map(|s| hero_id_team_of(&w, s).map(|h| (s, h)))
+                    .filter_map(|(seat, (id, team))| {
+                        ancient_pos_of(&w, 1 - team).map(|(ax, ay)| (seat as usize, id, ax, ay))
+                    })
+                    .collect()
+            };
+            for (seat, unit, ax, ay) in orders {
+                let ok = clients[seat]
+                    .send_orders(
+                        0,
+                        &[w3proto::Order::AttackMove {
+                            unit,
+                            x: ax as i16,
+                            y: ay as i16,
+                        }],
+                    )
+                    .await
+                    .is_ok();
+                sent += ok as u64;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    };
+    let end_tick = world.lock().unwrap().tick;
+    srv.abort();
+    drop(clients);
+    let total = total_start.elapsed();
+
+    // 两颗观测：满编分布 + 满编带宽（真时等效 = 字节 ÷ (ticks/20)，10 连接）
+    let stats = probe.snapshot();
+    let sent_bytes = stats_handle.get(&stats_handle.sent_bytes);
+    let lagged = stats_handle.get(&stats_handle.lagged_frames);
+    let rejects = stats_handle.get(&stats_handle.rejected_cmds);
+    let realtime_secs = end_tick as f64 / 20.0;
+    let per_conn_kbps_rt = sent_bytes as f64 / 1024.0 / realtime_secs / 10.0;
+    eprintln!(
+        "OBS soak-ten: winner={outcome:?} tick={end_tick} sent={sent} 实体≈{} 总墙钟={:.1}s | \
+         tick_us avg={:.0} p50={} p90={} p99={} max={} (n={}) | \
+         带宽 {:.1} KB/s/连接（真时 {:.0}s）下行 {:.1} MiB | lagged={lagged} rejects={rejects}",
+        world.lock().unwrap().entities.len(),
+        total.as_secs_f64(),
+        stats.avg_us,
+        stats.p50_us,
+        stats.p90_us,
+        stats.p99_us,
+        stats.max_us,
+        stats.ticks,
+        per_conn_kbps_rt,
+        realtime_secs,
+        sent_bytes as f64 / (1024.0 * 1024.0),
+    );
+
+    // 锚（TCP 类重钉同源）+ 预算护栏 + 命令面
+    assert_eq!(outcome, 0, "TCP 类终局阵营（与 bridge/solo 类同侧 0）");
+    assert!(end_tick < 288_000, "快进下应正常收敛");
+    assert!(
+        stats.max_us < 50_000,
+        "满编单拍 {}µs 超 20Hz 预算",
+        stats.max_us
+    );
+    assert_eq!(rejects, 0, "座位对位发令不应有硬拒");
+    assert!(sent >= 100, "真人 AttackMove 流应有足量提交（{sent}）");
+}
