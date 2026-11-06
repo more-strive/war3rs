@@ -157,6 +157,21 @@
 - 注：6.83d 归档内**没有 war3mapUnits.doo/w3u/w3t/w3r/imp**（保护图改名，单位/物品/区域
       全由 JASS 生成）——M4（攻 war3map.j）因此是 DotA 全部实体数据的唯一来源
 
+## 测试语料（testdata/）
+
+`testdata/` 不入 git（.gitignore 三重排除：`/testdata`、`*.mpq`、`*.w3x`），由私有仓库
+Release [`testdata-v1`](https://github.com/more-strive/war3rs/releases/tag/testdata-v1) 分发
+（DotA 6.83d 地图 + 官方四 MPQ，共 ~1GB；Blizzard 资产，仅限协作者本地开发使用）。
+新机器一条命令拉齐并校验：
+
+```bash
+brew install gh && gh auth login   # 一次性（Windows：winget install GitHub.cli）
+bash scripts/fetch-testdata.sh     # 幂等：已就绪文件跳过，可断点续拉
+```
+
+清单与哈希见 `scripts/testdata-manifest.sha256`；语料缺席时依赖它的测试自动跳过
+（所以裸仓库也能编译跑测试，只是 e2e corpus 部分为空转）。
+
 ## 常用命令
 
 ```powershell
