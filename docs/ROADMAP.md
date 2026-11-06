@@ -11,6 +11,8 @@
 
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
+> **物品 tooltip 数据面（2026-11-07，第二百六十四刀，轨道⑩ 长尾·242 余量「物品 tooltip」数据半边）**：`ItemStrings` 侧表（238 同构）——探针定案：基表 133 段五键面（中文补丁层 277 段胜级联）、图内 **1025 段整表替换**（997 I0XX 自定义物品）；**键迁移铁证**——DotA 优化图把悬停文本迁 `Description=`（Tip/Ubertip 置空，Manta I007 锚），消费面合流归显示层另刀。物品无逐级表（值内逗号是文案）。验证：objdata 45+13（新语料锁两件）+ clippy/fmt/体量全绿。UI 消费半边待 proto/render 面空闲另刀。
+
 > **幻象 fill alpha 收口（2026-11-07，账面第二百六十二刀·内容随 6f76fd8 入库，轨道⑦/⑧·253 外科滞留件 + 260 移交兑现）**：renderer.rs fill alpha ×0.55 块落库（ghost 压色/幻象压透明正交；headless 光栅与 Bevy 同吃 Rgba.a 单点缩放）+ 260 挂起测摘 #[ignore] 复跑转绿——幻象色块 0.55/贴图 0.60 双档并存即 DotA 观感定案，253→260→262 链闭。w3render --lib 198 绿。
 > **变身形态表（2026-11-07，第二百五十九刀，轨道⑩ 幻象/变身勘察切片③）**：引擎侧从零落 AEme 族换装语义——探针定案 `UnitID/DataA/HeroDur` 三列（12 技全真身；ANcl 402 复用行零 UnitID = 优化器噪音，族门只认 AEme）。四 crate 链：objdata MorphUnits 侧表 + morph() 访问器（HeroDur 复用既有列）→ jassvm MorphProfileWire → w3sim `world/morph.rs`（画像表 + Effect 相位换装 + 寿命拍回归快照 + 哈希寿命桶；血魔按新上限钳位假设档记档）→ 桥 install/构建注入。验证：sim 130（+3）+ objdata 语料锁 + bridge 84+12 + clippy/fmt/体量全绿。勘察四切片至此 ①②③ 全落（④ 视觉区分在途两窗）。
 

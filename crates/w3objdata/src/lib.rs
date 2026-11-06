@@ -29,6 +29,8 @@ mod profile;
 /// 技能文本字段（轨道⑩ 长尾：tooltip/名称/热键的字符串段侧表）
 pub use ability_strings::AbilityStrings;
 pub mod ability_strings;
+pub use item_strings::ItemStrings;
+mod item_strings;
 /// 物品商店 dummy↔物品映射（轨道⑩ S3：脚本字面量表解析）
 pub use shop_map::parse_shop_item_map;
 mod shop_map;
@@ -36,20 +38,19 @@ mod strings;
 mod units;
 pub use abilities::{
     AbilityCatalog, AbilityData, HeroAttributeBonus, HeroStatLadder, ItemAttributeBonus,
-    ItemStatBonus, MorphUnits, Targets, MAX_ABILITY_LEVELS, TARGET_AIR, TARGET_ALLY,
-    TARGET_ANCIENT, TARGET_BRIDGE, TARGET_DEAD, TARGET_DEBRIS, TARGET_ENEMY, TARGET_FRIEND,
-    TARGET_GROUND, TARGET_HERO, TARGET_INVU, TARGET_ITEM, TARGET_MECHANICAL, TARGET_NEUTRAL,
-    TARGET_NONANCIENT, TARGET_NONHERO, TARGET_NONSAPPER, TARGET_NOTSELF, TARGET_ORGANIC,
-    TARGET_PLAYER, TARGET_SELF, TARGET_STRUCTURE, TARGET_TREE, TARGET_VULN, TARGET_WALL,
-    TARGET_WARD,
+    ItemStatBonus, MAX_ABILITY_LEVELS, MorphUnits, TARGET_AIR, TARGET_ALLY, TARGET_ANCIENT,
+    TARGET_BRIDGE, TARGET_DEAD, TARGET_DEBRIS, TARGET_ENEMY, TARGET_FRIEND, TARGET_GROUND,
+    TARGET_HERO, TARGET_INVU, TARGET_ITEM, TARGET_MECHANICAL, TARGET_NEUTRAL, TARGET_NONANCIENT,
+    TARGET_NONHERO, TARGET_NONSAPPER, TARGET_NOTSELF, TARGET_ORGANIC, TARGET_PLAYER, TARGET_SELF,
+    TARGET_STRUCTURE, TARGET_TREE, TARGET_VULN, TARGET_WALL, TARGET_WARD, Targets,
 };
 pub use items::{ItemCatalog, ItemClass, ItemData};
 pub use misc::MiscData;
 pub use strings::UnitStrings;
 pub use units::{
-    ArmorKind, Attack2Profile, AttackKind, PrimaryAttr, RegenType, SellLists, UnitCatalog,
-    UnitData, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER,
-    CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL, CLASS_UNDEAD,
+    ArmorKind, Attack2Profile, AttackKind, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL,
+    CLASS_PEON, CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL, CLASS_UNDEAD,
+    PrimaryAttr, RegenType, SellLists, UnitCatalog, UnitData,
 };
 
 /// 游戏数据装载错误
@@ -274,6 +275,14 @@ impl GameData {
     /// 跳过（精简安装零成本），无错误面
     pub fn ability_strings(&mut self) -> AbilityStrings {
         ability_strings::load(|p| self.read(p))
+    }
+
+    /// 物品文本表（242 余量·物品 tooltip 数据半边）：`Units\ItemStrings.txt`
+    /// 级联装载——名称/购买提示/悬停说明/热键（item_strings 模块注；
+    /// 物品无逐级表，值内逗号是文案；级联整文件替换——图内 1025 段
+    /// 完全替换基表）。缺席文件跳过，无错误面
+    pub fn item_strings(&mut self) -> ItemStrings {
+        item_strings::load(|p| self.read(p))
     }
 
     /// 底表行数（诊断/CLI）
