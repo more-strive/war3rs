@@ -224,22 +224,29 @@ pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
             }
             *demo_stage = 6;
         }
-        // RI2 门后（20 s ≥ 350 tick@20Hz + 余量）直发 `-random` 选人——
-        // 打字剧场已由 -ap 段实证（无人值守面不重复）；此前英雄缺席，
-        // 移动令是服务器侧静默拒——自此头像/面板/移动令全链生效
-        6 if t > 20.0 => {
-            *demo_next = t + 0.5;
-            submit(
-                renderer,
-                Some(sc),
-                orders,
-                note,
-                orders_sent,
-                Order::chat("-random"),
-            );
-            *demo_stage = 7;
+        // `-random` 幂等重发轨道（stage 6..=15，20 s 起、每 2 s、10 次上限）：
+        // 世界年龄对客户端未知——门未开时被拒（G52）无副作用可重发，门开
+        // 后某次即生效；选人窗已关的老局（非常规用法）耗尽即放弃进移动
+        // 循环。打字剧场已由 -ap 段实证（无人值守面不重复）
+        s @ 6..=15 if t > 20.0 && t > *demo_next => {
+            if renderer.hero.is_some() || s == 15 {
+                *demo_next = t + 0.5;
+                *demo_stage = 16;
+            } else {
+                *demo_next = t + 2.0;
+                submit(
+                    renderer,
+                    Some(sc),
+                    orders,
+                    note,
+                    orders_sent,
+                    Order::chat("-random"),
+                );
+                *demo_stage = s + 1;
+            }
         }
-        7 if t > *demo_next => {
+        // 移动循环（原 stage 6 语义；0.5 s 双路点交替）
+        16 if t > *demo_next => {
             *demo_next = t + 0.5;
             *demo_dir = -*demo_dir;
             let target = if *demo_dir > 0.0 {
