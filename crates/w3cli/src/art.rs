@@ -243,7 +243,7 @@ pub(crate) fn hud_icon_probe(
             }
             let raw = arcs.iter().rev().find_map(|a| a.read_file(&p).ok())?;
             let mut tex = w3formats::blp::Blp::parse(&raw).ok()?.decode(0).ok()?;
-            for px in tex.rgba.chunks_exact_mut(4) {
+            for px in tex.rgba.as_chunks_mut::<4>().0 {
                 px[0] = (u16::from(px[0]) * 35 / 100) as u8;
                 px[1] = (u16::from(px[1]) * 35 / 100) as u8;
                 px[2] = (u16::from(px[2]) * 35 / 100) as u8;
@@ -518,7 +518,9 @@ mod tests {
         let probe = hud_icon_probe(&dir, Some(&map)).unwrap();
         let lum = |t: &w3formats::blp::Texture| {
             t.rgba
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|p| (u32::from(p[0]) + u32::from(p[1]) + u32::from(p[2])) as f64 / 3.0)
                 .sum::<f64>()
                 / t.rgba.len() as f64
