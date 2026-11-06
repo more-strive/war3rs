@@ -271,3 +271,143 @@ fn ally_pairs_separate_faster_than_enemies() {
     assert_eq!(gap_after(2, true), ally);
     assert_eq!(gap_after(2, false), enemy);
 }
+
+// --------------------------------------------- 3.7 v4 推挤让路（pushing）
+
+/// 东西向走廊（只有第 7、8 行可走，y ∈ [224,288)）：撞区半径和 80 >
+/// 走廊宽 64——垂直向出界不可能，滑移四探针终将全撞（卡兵挡路的
+/// 「围而不叠」死锁：初始距 90 > 80 不重叠，分离相位零触发——泉水
+/// 堵死 realpush 链级事实一的最小复刻）
+fn corridor() -> World {
+    let mut cells = vec![0u8; 16 * 16];
+    for col in 0..16 {
+        cells[7 * 16 + col] = 1;
+        cells[8 * 16 + col] = 1;
+    }
+    World::empty(Arena::from_cells(16, 16, cells))
+}
+
+/// 核心验收：走廊里静止盟友堵路 → 被推着让开（垂直侧移/前推），
+/// 移动者保持行进穿过——推挤前该场景永久原地（goal 保留、位置零变化）
+#[test]
+fn corridor_ally_blocker_is_pushed_through() {
+    let mut w = corridor();
+    let mover = spawn(&mut w, 0, (40.0, 256.0), 31.0);
+    let blocker = spawn(&mut w, 1, (130.0, 256.0), 48.0); // 同队（slot 1）静止堵路
+    w.apply(Order::Move {
+        unit: mover,
+        x: 450.0,
+        y: 256.0,
+    })
+    .unwrap();
+    for _ in 0..250 {
+        w.step();
+    }
+    let (mx, _) = pos(&w, mover);
+    assert!(mx >= 420.0, "应推挤穿过走廊到达（x = {mx}）");
+    let (bx, by) = pos(&w, blocker);
+    assert!(
+        bx > 130.0 || by != 256.0,
+        "堵路盟友应被推动让位（blocker = ({bx},{by})）"
+    );
+}
+
+/// 敌方照旧阻挡：推挤只对盟友让路——敌方堵路时移动者原地（阻挡
+/// 语义不变，绕行/推挤都不越过敌人体型）
+#[test]
+fn corridor_enemy_blocker_still_walls_off() {
+    let mut w = corridor();
+    let mover = spawn(&mut w, 0, (40.0, 256.0), 31.0);
+    let blocker = spawn(&mut w, 5, (130.0, 256.0), 48.0); // slot 5 → 敌队
+    w.apply(Order::Move {
+        unit: mover,
+        x: 450.0,
+        y: 256.0,
+    })
+    .unwrap();
+    for _ in 0..150 {
+        w.step();
+    }
+    let (mx, _) = pos(&w, mover);
+    assert!(mx < 90.0, "敌方堵路不得推挤穿越（x = {mx}）");
+    assert_eq!(pos(&w, blocker), (130.0, 256.0), "敌方不被推动");
+}
+
+/// 推挤不许把单位塞进墙：走廊右端封墙后，堵路盟友被前推至贴墙即停、
+/// 移动者不得穿过（真死锁如实保持——推不动的挡路者仍是挡路者）
+#[test]
+fn push_cannot_shove_blocker_into_wall() {
+    let mut cells = vec![0u8; 16 * 16];
+    for row in [7, 8] {
+        for col in 0..15 {
+            cells[row * 16 + col] = 1; // 走廊 x ∈ [0,480)，右端 col 15 封墙
+        }
+    }
+    let mut w = World::empty(Arena::from_cells(16, 16, cells));
+    let mover = spawn(&mut w, 0, (360.0, 256.0), 31.0);
+    let blocker = spawn(&mut w, 1, (460.0, 256.0), 48.0);
+    w.apply(Order::Move {
+        unit: mover,
+        x: 476.0,
+        y: 256.0,
+    })
+    .unwrap();
+    for _ in 0..120 {
+        w.step();
+        let (bx, _) = pos(&w, blocker);
+        assert!(bx < 480.0, "前推不得把盟友塞进墙（x = {bx}）");
+    }
+    let (mx, _) = pos(&w, mover);
+    let (bx, _) = pos(&w, blocker);
+    assert!(mx < bx, "贴墙对峙不得穿越（mover {mx} vs blocker {bx}）");
+}
+
+/// 链式堵路（开阔地）：两个静止盟友串联——前推第一环撞第二环时
+/// **链式传递**（shove 递归先把第二环推开，一列堵路单位被依次推着
+/// 走），限速多拍、最终到达。goal 收在 320：三单位（圈 80/96/96）
+/// 到位序列 mover≤320 + b1≥400 + b2≥496 恰可排开——goal 再远则
+/// 第二环被推顶到场界（512），贴墙对峙归墙界测试验收
+#[test]
+fn chained_blockers_clear_over_multiple_ticks() {
+    let mut w = field();
+    let mover = spawn(&mut w, 0, (40.0, 256.0), 31.0);
+    let b1 = spawn(&mut w, 1, (130.0, 256.0), 48.0);
+    let b2 = spawn(&mut w, 2, (210.0, 256.0), 48.0);
+    w.apply(Order::Move {
+        unit: mover,
+        x: 320.0,
+        y: 256.0,
+    })
+    .unwrap();
+    for _ in 0..400 {
+        w.step();
+    }
+    let (mx, _) = pos(&w, mover);
+    // 到位稳态 ~311（链挤到极限后 b1/b2 贴距保持，mover 距 goal 一臂）——
+    // 验收「明显挤过 b1 初始圈（210）」而非精确吸附
+    assert!(mx >= 300.0, "链式堵路应多拍清开穿过（x = {mx}）");
+    let (b2x, _) = pos(&w, b2);
+    assert!(b2x > 300.0, "第二环应被链式推移（x = {b2x}）");
+    let (b1x, _) = pos(&w, b1);
+    assert!(mx < b1x && b1x < b2x, "推进不穿越（{mx} < {b1x} < {b2x}）");
+}
+
+/// 推挤全链双跑确定：同输入两轮逐 tick 哈希对拍（含推移副作用与
+/// blocked 复验分支）
+#[test]
+fn pushing_is_deterministic_double_run() {
+    fn run() -> Vec<u64> {
+        let mut w = corridor();
+        let mover = spawn(&mut w, 0, (40.0, 256.0), 31.0);
+        spawn(&mut w, 1, (130.0, 256.0), 48.0);
+        spawn(&mut w, 1, (210.0, 244.0), 31.0);
+        w.apply(Order::Move {
+            unit: mover,
+            x: 450.0,
+            y: 256.0,
+        })
+        .unwrap();
+        (0..60).map(|_| w.step().len() as u64 ^ w.hash()).collect()
+    }
+    assert_eq!(run(), run(), "推挤路径必须逐位确定");
+}

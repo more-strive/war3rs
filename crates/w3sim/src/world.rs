@@ -625,6 +625,14 @@ impl World {
             if terrain_ok && !collision::blocked(self, i, nx, ny) {
                 self.entities[i].x = nx;
                 self.entities[i].y = ny;
+            } else if terrain_ok && collision::push_through(self, i, nx, ny, dx / d, dy / d) {
+                // 推挤让路（3.7 v4，原版 unit pushing 优先于绕行）：直步
+                // 被单位挡时先把挡路的**静止盟友**推开（垂直侧移/窄处
+                // 前推）——泉水堵死（realpush 链级事实一）的解方：围而
+                // 不叠对分离相位零触发，纯侧移滑移只会沿撞区边缘蹭、
+                // 永不前移。推不动（敌方/动作中/墙角）再走滑移绕行
+                self.entities[i].x = nx;
+                self.entities[i].y = ny;
             } else if let Some((sx, sy)) = collision::slide_step(self, i, dx, dy, d, step_len) {
                 self.entities[i].x = sx;
                 self.entities[i].y = sy;
