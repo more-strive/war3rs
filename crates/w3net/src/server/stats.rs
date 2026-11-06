@@ -26,6 +26,11 @@ pub struct Stats {
     pub lagged_frames: AtomicU64,
     /// 坏帧/坏负载（超长、垃圾、非 Join 首帧）
     pub bad_frames: AtomicU64,
+    /// 下行出网字节（capacity §7 批三带宽钉）：**计费口径** = 只在 sink
+    /// 接受成功时计 `encode()` 载荷长（丢帧不计、滞后补发照计；write_frame
+    /// 的长度前缀帧头 ~6B 不计入，占比可忽略）。含全部连接（玩家+观察位）
+    /// 与全部消息形（快照/增量/聊天/拒因/终局）
+    pub sent_bytes: AtomicU64,
 }
 
 impl Stats {

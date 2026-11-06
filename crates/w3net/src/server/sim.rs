@@ -298,7 +298,11 @@ pub(super) async fn sim_loop(
                 // 所以走 try_send 而不是 await——不能为了报错把 tick 卡住
                 if let Some(sink) = sinks.get(p) {
                     for r in &rejects {
-                        let _ = sink.try_send(ServerMsg::Rejected { code: r.code() }.encode());
+                        let enc = ServerMsg::Rejected { code: r.code() }.encode();
+                        let n = enc.len() as u64;
+                        if sink.try_send(enc).is_ok() {
+                            stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
+                        }
                     }
                 }
             }
@@ -319,7 +323,11 @@ pub(super) async fn sim_loop(
                     ledger.apply_err(tick_now, *p, w3server::apply_error_code(*e));
                     if let Some(sink) = sinks.get(p) {
                         let code = w3server::apply_error_code(*e);
-                        let _ = sink.try_send(ServerMsg::Rejected { code }.encode());
+                        let enc = ServerMsg::Rejected { code }.encode();
+                        let n = enc.len() as u64;
+                        if sink.try_send(enc).is_ok() {
+                            stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
+                        }
                     }
                 }
             }
@@ -408,10 +416,10 @@ fn deliver(
     for (player, sink) in sinks {
         // GameOver 丢不得：上一轮没送出去的，先补
         if let Some(winner) = pending_over.get(player).copied() {
-            if sink
-                .try_send(ServerMsg::GameOver { winner }.encode())
-                .is_ok()
-            {
+            let enc = ServerMsg::GameOver { winner }.encode();
+            let n = enc.len() as u64;
+            if sink.try_send(enc).is_ok() {
+                stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
                 pending_over.remove(player);
             }
         }
@@ -421,7 +429,12 @@ fn deliver(
                 _ => None,
             };
             ledger.frame_sent();
-            if sink.try_send(msg.encode()).is_err() {
+            let enc = msg.encode();
+            let n = enc.len() as u64;
+            if sink.try_send(enc).is_ok() {
+                // 字节计费（capacity §7 批三）：只在真入队时计
+                stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
+            } else {
                 stats.lagged_frames.fetch_add(1, Ordering::Relaxed);
                 ledger.frame_lagged();
                 // 丢帧即失同步：让模拟端下一帧改发全量关键帧自愈

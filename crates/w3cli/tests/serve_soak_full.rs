@@ -136,11 +136,12 @@ async fn wait_until<T>(started: Instant, mut pred: impl FnMut() -> Option<T>) ->
 
 /// 服务器 + 裸组装 + **探针挂载**（make 闭包内 attach——组装层零签名
 /// 改动）+ 组装回执（world 句柄经通道送出——serve_map_solo 同款让出式
-/// 轮询）。
+/// 轮询）+ Stats 句柄（带宽计费读面，capacity §7 批三）。
 async fn spawn_solo_server_probed() -> (
     String,
     Arc<Mutex<World>>,
     tokio::task::JoinHandle<()>,
+    Arc<w3net::Stats>,
     Arc<TickProbe>,
 ) {
     let base = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -171,6 +172,7 @@ async fn spawn_solo_server_probed() -> (
         .await
         .unwrap()
         .with_sim(make);
+    let stats = srv.stats();
     let addr = srv.local_addr().unwrap().to_string();
     let h = tokio::spawn(async move {
         let _ = srv.run().await;
@@ -190,7 +192,7 @@ async fn spawn_solo_server_probed() -> (
             }
         }
     };
-    (addr, info.world, h, probe)
+    (addr, info.world, h, stats, probe)
 }
 
 #[tokio::test]
@@ -205,7 +207,7 @@ async fn solo_full_path_performance_soak() {
     }
     let rss = RssSampler::start();
     let total_start = Instant::now();
-    let (addr, world, srv, probe) = spawn_solo_server_probed().await;
+    let (addr, world, srv, _stats, probe) = spawn_solo_server_probed().await;
     // 装载态地板数：组装回执已到 = 图+SLK 全量装载完成、零客户端连接
     // ——进程内存此刻的即时点样 ≈ 静态装载足迹（含测试壳，口径同上）
     let rss_loaded_mib = sample_now_mib();
@@ -289,4 +291,118 @@ async fn solo_full_path_performance_soak() {
         stats.max_us
     );
     assert!(stats.ticks > end_tick as u64 / 2, "探针应覆盖绝大多数拍");
+}
+
+/// 带宽钉 + 观战负载上探（capacity §7 批三）：solo 整局 + 2 观察位
+/// （全量无迷雾视图）= 12 连接同局。`Stats.sent_bytes`（真出网计费——
+/// 只在 sink 接受成功时计）÷ 时长 → 每连接 KB/s。
+///
+/// **两个口径**（快进档 1ms/tick 把 819s 的实时局压进 ~15s，墙钟速率
+/// 虚增 ~50 倍）：
+/// - **真时等效** = `sent_bytes ÷ (ticks/20)` —— 20Hz 实时局的部署带宽，
+///   capacity §2 公式的实数就是它；
+/// - 快进墙钟速率照实附记（压测管道容量口径）。
+///
+/// 排水：观察位/人类各起持续 recv 任务（bots 由 drive_with 自带的
+/// best-effort 冲刷排水）——`lagged_frames` 照实记档（快进下 8 深队列
+/// 的背压丢帧如实反映，丢帧不计字节）。观察位与玩家同帧 v1：观察位帧
+/// 是全量无迷雾视图，含 2 观察位的每连接均值口径如实标注（逐连接分账
+/// 记余量——需 per-player 字节计数器）。
+#[tokio::test]
+#[ignore = "带宽/观战上探（release 快进 ~30s；12 连接排水 + 真图语料）"]
+async fn solo_full_bandwidth_spectator_soak() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少真图语料（带宽浸泡需要 testdata）");
+        return;
+    }
+    let total_start = Instant::now();
+    let (addr, world, srv, stats_handle, probe) = spawn_solo_server_probed().await;
+
+    // bots 先连占 0..8，人类后连得第 9 座；2 观察位走独立池
+    let mut bots = w3cli::solo::connect_bots(&addr, 9, Duration::from_secs(60))
+        .await
+        .expect("bot 军团应连上");
+    let mut human = Client::connect(&addr, "bw-human")
+        .await
+        .expect("人类客户端应连上");
+    assert_eq!(human.player, 9, "先到先得：9 bot 后人类得第 10 座");
+    let mut observers = Vec::new();
+    for i in 0..2u8 {
+        let mut o = Client::connect_spectate(&addr, &format!("bw-obs{i}"))
+            .await
+            .expect("观察位应连上");
+        assert!(o.spectator, "观察位握手应带回 spectator 标记");
+        observers.push(tokio::spawn(async move {
+            while o.recv().await.is_some() {} // 持续排水到连接关闭
+        }));
+    }
+    // 人类持续排水（AFK 但队列满丢帧会污染计数字节——照常收）
+    let human_drain = tokio::spawn(async move { while human.recv().await.is_some() {} });
+
+    // 驱动器上线 + 人类自主选人（与 soak 主件同序）
+    let world_drv = world.clone();
+    let drv = tokio::spawn(async move {
+        let opts = w3cli::solo::SoloOpts {
+            wall_cap: Some(WALL_CAP),
+            ..Default::default()
+        };
+        w3cli::solo::drive_with(&mut bots, &world_drv, &opts).await
+    });
+    let started = Instant::now();
+    // 人类排水任务已持有 human，令经客户端发送面不再可用——选人令由
+    // bots 侧驱动器代发不冒充真人（本测的锚是带宽不是座位行为，AFK 人
+    // 类零令与 S1 冒烟锁不冲突：这里没有行为断言）
+    wait_until(started, || {
+        (world.lock().unwrap().tick >= RANDOM_GATE_TICK).then_some(())
+    })
+    .await
+    .expect("RI2 门应打开");
+    wait_until(started, || {
+        let w = world.lock().unwrap();
+        (0..9u8).all(|s| hero_of_seat(&w, s)).then_some(())
+    })
+    .await
+    .expect("9 bot 英雄应落座（人类 AFK 零令无英雄——S1 语义保持）");
+
+    let outcome = tokio::time::timeout(WALL_CAP, drv)
+        .await
+        .expect("驱动器应在墙钟界内返回")
+        .expect("驱动任务不应 panic")
+        .expect("单人局应打到终局");
+    let end_tick = world.lock().unwrap().tick;
+    srv.abort();
+    drop(observers);
+    human_drain.abort();
+    let total = total_start.elapsed();
+
+    let tick_stats = probe.snapshot();
+    let sent = stats_handle.get(&stats_handle.sent_bytes);
+    let lagged = stats_handle.get(&stats_handle.lagged_frames);
+    let joins = stats_handle.get(&stats_handle.joins);
+    // 真时等效：实时 20Hz 局的时长 = ticks/20 秒；12 连接（10 玩家 + 2 观察）
+    let realtime_secs = end_tick as f64 / 20.0;
+    let per_conn_kbps_rt = sent as f64 / 1024.0 / realtime_secs / 12.0;
+    let per_conn_kbps_wall = sent as f64 / 1024.0 / total.as_secs_f64() / 12.0;
+    eprintln!(
+        "OBS bw-full: winner={:?} tick={} joins={} 下行合计={:.1} MiB | \
+         真时等效 {:.1} KB/s/连接（实时 {:.0}s 口径）| 快进墙钟 {:.1} KB/s/连接 \
+        （{:.1}s）| lagged={} n={}",
+        outcome.winner,
+        end_tick,
+        joins,
+        sent as f64 / (1024.0 * 1024.0),
+        per_conn_kbps_rt,
+        realtime_secs,
+        per_conn_kbps_wall,
+        total.as_secs_f64(),
+        lagged,
+        tick_stats.ticks
+    );
+
+    assert_eq!(outcome.winner, Some(0), "solo 整局锚：近卫胜");
+    assert_eq!(joins, 12, "10 玩家 + 2 观察位应全部入局");
+    assert!(sent > 0, "字节计费面应工作");
 }
