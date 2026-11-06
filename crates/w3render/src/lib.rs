@@ -9,6 +9,7 @@
 //! | 底图美术 | [`terrain_art`] | w3formats | Terrain.slk + 地形 BLP → 变体库 |
 //! | 场景 | [`scene`] | w3proto | ClientView → 绘制清单 |
 //! | 输入 | [`input`] | 无 | 屏幕点击 → 选中 / 命令（纯几何，可单测） |
+//! | 聊天输入 | [`chat`] | 无 | 按键 → 缓冲 → `Order::Chat`（纯状态机，可单测） |
 //! | 软件光栅 | [`raster`] | 无 | 绘制清单 → RGBA（headless/CI 出图） |
 //! | 窗口 | `app` | bevy（特性 `window`） | 同一份绘制清单上屏 |
 //!
@@ -26,6 +27,7 @@
 #![deny(unsafe_code)]
 
 pub mod camera;
+pub mod chat;
 pub mod color;
 pub mod input;
 pub mod loading;

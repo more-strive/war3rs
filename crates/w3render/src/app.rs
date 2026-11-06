@@ -15,6 +15,7 @@
 //! - [`loading`]：装载屏覆盖层（w3i 五字段首渲染；首帧到达后淡出）
 //! - [`minimap`]：左下角小地图（地形缩略 + 实体点 + 相机视野框 + 点击路由换算）
 //! - [`input`]：键鼠输入与命令上行（真人右键与 `--demo` 同一条发送路径）
+//! - [`chat`]：聊天输入框（Enter 开 → 打字 → Enter 发 `Order::Chat`）
 //! - [`tex`]：RGBA→Bevy 的贴图/颜色桥与共用资源
 //!
 //! # 线程边界
@@ -35,6 +36,7 @@ use crate::scene::{Renderer, Scene};
 use crate::terrain::TerrainImage;
 
 mod audio;
+mod chat;
 mod hud;
 mod icons;
 mod input;
@@ -47,6 +49,7 @@ pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子�
 
 pub use crate::input::CastQuery;
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
+use chat::{chat_input, refresh_chat};
 use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
@@ -126,6 +129,9 @@ struct Viewer {
     shop_open: Option<w3proto::EntityId>,
     /// 计分板面板开关（Tab；162 刀）
     scoreboard_open: bool,
+    /// 聊天输入框状态（None = 关）。开时键盘归打字（`chat_input` 在
+    /// `handle_input` 之前吃事件 + typing 门跳过热键段），鼠标照旧
+    chat: Option<crate::chat::ChatBuf>,
     /// 是否在跑无人值守演示
     demo: bool,
     /// 演示已经跑了多久 / 进行到第几步
@@ -223,6 +229,7 @@ pub fn run(
         cast_shapes: cfg.cast_shapes,
         shop_open: None,
         scoreboard_open: false,
+        chat: None,
         loading: cfg
             .loading
             .filter(|s| {
@@ -238,6 +245,9 @@ pub fn run(
     .add_systems(
         Update,
         (
+            // chat_input 必须在 handle_input 之前：同帧先吃 Enter/Esc，
+            // typing 门才看得到最新开/关状态
+            chat_input,
             handle_input,
             pump_frames,
             sync_units,
@@ -245,6 +255,7 @@ pub fn run(
             refresh_bar,
             shop::refresh_shop,
             scoreboard::refresh_scoreboard,
+            refresh_chat,
             refresh_minimap,
             sync_camera,
             trace,
@@ -307,6 +318,8 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     shop::spawn_shop_panel(&mut commands);
     // 计分板面板（162 刀）：居中、Tab 开关
     scoreboard::spawn_scoreboard_panel(&mut commands);
+    // 聊天输入行（真人聊天链窗口面）：命令栏正上方，Enter 开关
+    chat::spawn_chat_line(&mut commands);
     // HUD：一行等宽字。用绝对定位贴在左上角，不参与相机变换
     commands.spawn((
         HudLine,

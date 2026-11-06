@@ -9,6 +9,7 @@ use bevy::prelude::*;
 
 use w3proto::{quant, Order};
 
+use crate::chat::{ChatAction, ChatBuf, ChatKey};
 use crate::input::{self, CastArm, HudKey};
 use crate::scene::{MarkerKind, Renderer, Scene};
 
@@ -121,17 +122,19 @@ fn ack_order(sound: &mut super::audio::SoundState, view: &w3proto::ClientView, o
 
 /// 上行一条命令：落点标记 + HUD 提示 + 计数 + 送进通道。
 ///
-/// 鼠标右键、空格（停止）、`--demo` 都走这里。**只有一条发送路径**——
-/// 分成两条的话，"演示能跑、真点了没反应"这种问题会一直藏着。
-fn submit(
+/// 鼠标右键、空格（停止）、`--demo`、聊天发送（`chat.rs`）都走这里。
+/// **只有一条发送路径**——分成两条的话，"演示能跑、真点了没反应"
+/// 这种问题会一直藏着。`scene` 允许缺席：聊天（`Order::Chat`）没有
+/// 世界落点，场景尚未建立（第一帧未到）时也要能发送
+pub(super) fn submit(
     renderer: &mut Renderer,
-    scene: &Scene,
+    scene: Option<&Scene>,
     orders: &Sender<Vec<Order>>,
     note: &mut Option<(String, f32)>,
     sent: &mut u32,
     order: Order,
 ) {
-    if let Some(world) = input::marker_point(scene, &order) {
+    if let Some(world) = scene.and_then(|sc| input::marker_point(sc, &order)) {
         let kind = match order {
             Order::Attack { .. } => MarkerKind::Attack,
             _ => MarkerKind::Move,
@@ -145,8 +148,11 @@ fn submit(
     let _ = orders.send(vec![order]);
 }
 
-/// 无人值守演示（`--demo`）：0.8 s 选中英雄，之后每 0.5 s 在两个固定路点之间
-/// 交替发移动命令。
+/// 无人值守演示（`--demo`）：0.8 s 选中英雄 → 1.5 s 起打开聊天行逐字符打
+/// `-ap`（停一拍给 `--shot` 截输入行）→ Enter 发送 → 之后每 0.5 s 在两个
+/// 固定路点之间交替发移动命令。聊天段走与真人 `chat_input` 同一条
+/// [`ChatBuf::feed`] + [`submit`]——无人值守实证「打字 → `Order::Chat`
+/// → 通道」全链（窗口面没有 Bevy app 测试，这是唯一自动实证）。
 ///
 /// 用**固定路点**而不是"英雄东/西 N 单位"：后者会一路把英雄顶到地图边界，
 /// 之后每次落点都压在英雄自己脚下——截图里看不到标记，测试看起来像坏了。
@@ -169,6 +175,7 @@ pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
         orders,
         note,
         orders_sent,
+        chat,
         demo_stage,
         demo_next,
         demo_dir,
@@ -180,10 +187,42 @@ pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
         0 if t > 0.8 => {
             renderer.select(renderer.hero);
             *demo_stage = 1;
-            // 下一轮标记重发时刻
-            *demo_next = 1.4;
+            // 下一轮标记重发时刻（聊天段 1.5 s 起）
+            *demo_next = 1.5;
         }
+        // 聊天段：开行 → 逐字符 "-ap"（0.3 s/键，肉眼可见）→ 停 0.9 s
+        // 供 --shot 拍输入行 → Enter 发送。约 1.5–3.6 s 输入行在场
         1 if t > *demo_next => {
+            *chat = Some(ChatBuf::new());
+            *demo_next = t + 0.3;
+            *demo_stage = 2;
+        }
+        s @ 2..=4 if t > *demo_next => {
+            *demo_next = t + 0.3;
+            if let Some(buf) = chat.as_mut() {
+                let _ = buf.feed(ChatKey::Char("-ap".chars().nth((s - 2) as usize).unwrap()));
+            }
+            *demo_stage = s + 1;
+        }
+        5 if t > *demo_next + 0.9 => {
+            *demo_next = t + 0.5;
+            if let ChatAction::Send(text) = chat
+                .take()
+                .map(|mut b| b.feed(ChatKey::Enter))
+                .unwrap_or(ChatAction::None)
+            {
+                submit(
+                    renderer,
+                    Some(sc),
+                    orders,
+                    note,
+                    orders_sent,
+                    Order::chat(&text),
+                );
+            }
+            *demo_stage = 6;
+        }
+        6 if t > *demo_next => {
             *demo_next = t + 0.5;
             *demo_dir = -*demo_dir;
             let target = if *demo_dir > 0.0 {
@@ -197,7 +236,7 @@ pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
             if let Some(h) = renderer.hero {
                 let screen = sc.camera.world_to_screen(target, sc.viewport);
                 if let Some(order) = input::command(sc, screen, Some(h)) {
-                    submit(renderer, sc, orders, note, orders_sent, order);
+                    submit(renderer, Some(sc), orders, note, orders_sent, order);
                 }
             }
         }
@@ -205,7 +244,9 @@ pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
     }
 }
 
-/// 输入：WASD/方向键平移、滚轮缩放、左键选中、右键移动/攻击、空格停止、F 跟随
+/// 输入：WASD/方向键平移、滚轮缩放、左键选中、右键移动/攻击、空格停止、F 跟随。
+/// 聊天输入开着时键盘段全跳过（`chat_input` 在链前已吃掉 Enter/Esc——
+/// 这里的门是同帧兜底），**鼠标段照旧**：原版语义就是打字时仍可点选/发令
 pub(super) fn handle_input(
     mut viewer: NonSendMut<Viewer>,
     mut sound: ResMut<super::audio::SoundState>,
@@ -215,7 +256,8 @@ pub(super) fn handle_input(
     windows: Query<&Window>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    if keys.just_pressed(KeyCode::Escape) {
+    let typing = viewer.chat.is_some();
+    if !typing && keys.just_pressed(KeyCode::Escape) {
         viewer.attack_move_armed = false; // 布防是可撤销的姿态，Esc 先撤再退场
         viewer.cast_armed = None; // 施法布防同理
         if viewer.shop_open.take().is_some() {
@@ -225,7 +267,7 @@ pub(super) fn handle_input(
         return;
     }
     // A 布防攻击移动（与左移平移共存：点按布防、按住仍平移——RTS 手感惯例）
-    if keys.just_pressed(KeyCode::KeyA) {
+    if !typing && keys.just_pressed(KeyCode::KeyA) {
         viewer.attack_move_armed = !viewer.attack_move_armed;
     }
 
@@ -245,7 +287,7 @@ pub(super) fn handle_input(
         KeyCode::Digit5,
         KeyCode::Digit6,
     ] {
-        if keys.just_pressed(key) {
+        if !typing && keys.just_pressed(key) {
             if !ctrl_held {
                 if let Some(arm) =
                     arm_hotkey(viewer.view.panel.as_ref(), viewer.cast_shapes.as_ref(), key)
@@ -285,17 +327,19 @@ pub(super) fn handle_input(
     let bounds = renderer.bounds;
 
     let mut pan = Vec2::ZERO;
-    if keys.pressed(KeyCode::KeyW) || keys.pressed(KeyCode::ArrowUp) {
-        pan.y += 1.0;
-    }
-    if keys.pressed(KeyCode::KeyS) || keys.pressed(KeyCode::ArrowDown) {
-        pan.y -= 1.0;
-    }
-    if keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft) {
-        pan.x -= 1.0;
-    }
-    if keys.pressed(KeyCode::KeyD) || keys.pressed(KeyCode::ArrowRight) {
-        pan.x += 1.0;
+    if !typing {
+        if keys.pressed(KeyCode::KeyW) || keys.pressed(KeyCode::ArrowUp) {
+            pan.y += 1.0;
+        }
+        if keys.pressed(KeyCode::KeyS) || keys.pressed(KeyCode::ArrowDown) {
+            pan.y -= 1.0;
+        }
+        if keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft) {
+            pan.x -= 1.0;
+        }
+        if keys.pressed(KeyCode::KeyD) || keys.pressed(KeyCode::ArrowRight) {
+            pan.x += 1.0;
+        }
     }
     if pan != Vec2::ZERO {
         // 手动平移视为"我要自己看"，自动解除跟随，否则下一帧就被拉回去
@@ -315,7 +359,7 @@ pub(super) fn handle_input(
     }
 
     // Tab：计分板开关（原版惯例；无榜时开着也是空面板——由 refresh 隐藏）
-    if keys.just_pressed(KeyCode::Tab) {
+    if !typing && keys.just_pressed(KeyCode::Tab) {
         *scoreboard_open = !*scoreboard_open;
     }
 
@@ -328,11 +372,11 @@ pub(super) fn handle_input(
     // 等级不满足即静默丢（拒因回执是 169 台账的余量）——
     if ctrl_held {
         for key in [KeyCode::KeyQ, KeyCode::KeyW, KeyCode::KeyE, KeyCode::KeyR] {
-            if keys.just_pressed(key) {
+            if !typing && keys.just_pressed(key) {
                 if let Some(order) = hud_key_of(key)
                     .and_then(|k| view.panel.as_ref().and_then(|p| input::learn_hud_key(p, k)))
                 {
-                    submit(renderer, sc, orders, note, orders_sent, order);
+                    submit(renderer, Some(sc), orders, note, orders_sent, order);
                 }
                 break; // 一帧只认一键（与布防循环同律）
             }
@@ -361,7 +405,7 @@ pub(super) fn handle_input(
                         x: quant::encode_pos(world[0]),
                         y: quant::encode_pos(world[1]),
                     };
-                    submit(renderer, sc, orders, note, orders_sent, order);
+                    submit(renderer, Some(sc), orders, note, orders_sent, order);
                 }
             }
         }
@@ -389,7 +433,7 @@ pub(super) fn handle_input(
                         })
                     });
                     if let Some(order) = order {
-                        submit(renderer, sc, orders, note, orders_sent, order);
+                        submit(renderer, Some(sc), orders, note, orders_sent, order);
                     }
                 }
             }
@@ -404,13 +448,13 @@ pub(super) fn handle_input(
                 // Unit 形点空地返回 None → 布防保持（cast_command 内裁）
                 if let Some(order) = input::cast_command(sc, p, renderer.hero, &arm) {
                     *cast_armed = None;
-                    submit(renderer, sc, orders, note, orders_sent, order);
+                    submit(renderer, Some(sc), orders, note, orders_sent, order);
                     // 施法令不播 Yes 系应答：技能声走 AnimSounds 线（AUDIO §4.6）
                 }
             } else if *attack_move_armed {
                 if let Some(order) = input::attack_move_command(sc, p, renderer.hero) {
                     *attack_move_armed = false;
-                    submit(renderer, sc, orders, note, orders_sent, order);
+                    submit(renderer, Some(sc), orders, note, orders_sent, order);
                     ack_order(&mut sound, view, &order);
                 }
             } else {
@@ -434,22 +478,22 @@ pub(super) fn handle_input(
         *cast_armed = None;
         if let Some(p) = cursor {
             if let Some(order) = input::command(sc, p, renderer.hero) {
-                submit(renderer, sc, orders, note, orders_sent, order);
+                submit(renderer, Some(sc), orders, note, orders_sent, order);
                 ack_order(&mut sound, view, &order);
             }
         }
     }
 
     // 空格：停止。WASD 已经占用了 S，所以停止键让给空格
-    if keys.just_pressed(KeyCode::Space) {
+    if !typing && keys.just_pressed(KeyCode::Space) {
         if let Some(order) = input::stop(renderer.hero) {
-            submit(renderer, sc, orders, note, orders_sent, order);
+            submit(renderer, Some(sc), orders, note, orders_sent, order);
             ack_order(&mut sound, view, &order);
         }
     }
 
     // F：回到自己的英雄并把镜头跟随打开（打团时最容易迷路）
-    if keys.just_pressed(KeyCode::KeyF) {
+    if !typing && keys.just_pressed(KeyCode::KeyF) {
         renderer.follow_hero = true;
         if let Some(h) = renderer.hero {
             if let Some(sp) = sc.entity(h) {

@@ -1166,3 +1166,39 @@ fmt 净（crate 限域——学技/挤压窗在途件不卷入）。
 
 **余量**：物品禁用态（冷却中的主动物品原版有 DISBTN 形态——当前物品
 恒正常形）；skill_points「+」亮起（166 余量不动）。
+
+## 聊天输入窗口面（真人链第 2 条 UI 余量·聊天半边，2026-11-06，第二百一十一刀）
+
+接 173 刀（`Order::Chat` 协议臂 + e2e `real_client_chat_triggers_mode_selection`
+早已贯通）：窗口打字面补齐——serve 185 转裸组装后 `-ap` 必须真人自敲，
+这是真人从窗口进场的最后一道门。**v1 范围（用户确认）**：只做输入+
+本地回显+发送（收到别人聊天的下行广播另刀——`ServerMsg` 无聊天变体）；
+只收 ASCII（内置字体 FiraMono 无 CJK，图命令全 ASCII；中文+IME 另刀）。
+
+| 件 | 内容 | 断言 |
+|---|---|---|
+| crate 级 `chat.rs` | 纯状态机：`ChatBuf` 不变式 = 仅 ASCII 可打印/空格、≤63 字节（对齐 `Order::Chat` `buf[63]`，打字侧拒收可见而非静默截断）；Enter 空则关不发、Esc 丢弃关、Backspace 弹尾；`line()` = `Say: {buf}_` | 默认面 9 测：发送取走缓冲/空 Enter 只关/Esc 丢弃/退格空转/非 ASCII 滤/控制符滤空格留/63 上限拒收-退格复收/line ASCII+光标 |
+| `app/chat.rs`（window 门后） | `chat_input` 以 `MessageReader<KeyboardInput>`（0.19 `text` 字段）驱动开/关/打字（Enter 长按重发不算二次）；发送走 `app/input.rs::submit` 唯一路径；输入行渲染（命令栏上方 `BAR_HEIGHT` 锚、scoreboard 显隐同款） | window 面 3 测：特殊键映射（Enter/NumpadEnter/Esc/退格/文本）/无文本功能键忽略/死键双字符取首 |
+| `handle_input` typing 门 | 聊天开 = 键盘段全吞（含 Esc 退场与全部热键布防）；**鼠标段照旧**（原版「打字时仍可点选/发令」语义）；`submit` 签名 `scene: Option<&Scene>`（聊天无世界落点、场景未建立也可发） | 全部既有热键行为不变（门只在 typing 时旁路） |
+| `demo_driver` 聊天 stage | 1.5 s 开行 → 逐字符 `-ap`（0.3 s/键）→ 停 0.9 s 供 `--shot` 拍输入行 → Enter 发送——与真人同一条 `ChatBuf::feed`+`submit`，无人值守实证打字→`Order::Chat`→通道 | 链路级（见下方 BLOCKED 记档） |
+
+**验证**：w3render 默认 186 / window 202 全绿（含 12 新测）；clippy
+`-p w3render --all-targets` 双档 `-D 0`；fmt 净；`cargo check -p w3cli
+--features window` 0；w3game 12 绿；file_size_limit 本刀新文件全在限内
+（chat.rs 190 / app/chat.rs 202 行）。另顺手零号小刀：208 退役 tint 后
+`ability_tint` 生产面零调用致 HEAD window clippy 红——按 208 记档「历史锚
+保留」意图 `#[allow(dead_code)]` 收口（79 行 art.rs 同款）。
+
+**窗口冒烟 BLOCKED（破窗非本刀）**：`watch --demo --shot` 两轮实拍
+（①打字中 `Say: -ap_` ②发送后 note "chat"）**未拍成**——主线程栈溢出
+破窗（详见 PARALLEL 警示行）：`serve` ✓ / `serve --map`、`bake`、`view`、
+`render`（纯 CPU 无 bevy）、`watch --demo` 全部秒炸零日志；HEAD 对照 exe
+（scoped stash 本刀后构建）同炸 = 与本刀无关；同链测试线程全绿 =「深而
+有限递归」型（主线程 1MB 栈）。聊天状态机与映射面已由 12 件单测全覆盖，
+视觉冒烟归破窗认领刀后补拍。全量 `cargo test --workspace` 亦被 art.rs
+856>800（2edd3ce 遗留）挡，非本刀面。
+
+**余量**：下行聊天广播（`ServerMsg` 新变体 + w3server 回发 + ClientView
+状态 + 消息列表 UI）；中文/IME（内嵌 CJK 字体 + ComposeIme）；打字时
+已布防施法姿态不主动撤（原版行为未考据）；客户端酒馆点击选人 UI
+（ShopCatalog 数据已就绪，真人链第 2 条在册余量不变）。
