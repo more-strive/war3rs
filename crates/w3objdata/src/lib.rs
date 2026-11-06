@@ -28,7 +28,7 @@ mod misc;
 mod profile;
 /// 技能文本字段（轨道⑩ 长尾：tooltip/名称/热键的字符串段侧表）
 pub use ability_strings::AbilityStrings;
-mod ability_strings;
+pub mod ability_strings;
 /// 物品商店 dummy↔物品映射（轨道⑩ S3：脚本字面量表解析）
 pub use shop_map::parse_shop_item_map;
 mod shop_map;
