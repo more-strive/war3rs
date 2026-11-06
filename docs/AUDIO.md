@@ -47,7 +47,7 @@ w3game window（A3 起）—— 事件差分推导「何时播」：
 | **A3c** | **事件接线消费面 v1**：客户端本地推导五应答（选中 What / 连点 Pissed / 发令 Yes·YesAttack / 新己方 Ready）→ `SoundProbe` 宿主解析（A3b 绑定 × A3a 表 × 级联 × PCM 解码 + 记忆化）→ `SoundSink` 专线程 Speaker。纯类型上提未门控根模块（CastShape 先例）；w3cli `audio` 特性转发 | `w3render/src/{sound.rs(新),app/audio.rs(新),app.rs,app/input.rs,app/sync.rs}`、`w3game/src/{audio.rs,window.rs}`、`w3cli/src/{art.rs,render.rs}`、`w3cli/Cargo.toml`(+audio 特性) | ✅ 已落（2026-11-06，第一百九十三刀）：hfoo 五事件真语料全链锁；死亡/施法/命中声归 `AnimSounds` 链（§4.6 考古已备）|
 | **A3d** | **战斗音效刀**：死亡声（`AnimSounds` `<声音集>Death`，GameEvent::Died）+ 命中声（攻方武器音 × 受方材质 → `UnitCombatSounds`，GameEvent::Damage）；`AnimLookups` 4CC 映射与 Launch/Impact 取件已备、施法声消费记余量（动作码不带技能 4CC） | `w3audio/src/anim_sound.rs(新)`、`w3render/src/{sound.rs,app/sync.rs,app/audio.rs}`、`w3cli/src/art.rs` | ✅ 已落（2026-11-06，第一百九十六刀）：真语料锚 FootmanDeath/StormBoltLaunch/两出手形 + hfoo 死亡/命中全链 |
 
-| **A5** | 混音 / 距离衰减 / 声道占比（**距离参数已在 A3a 的表里**：每行 Min/Max/DistanceCutoff，A5 直接消费，不必猜口径） | `w3game/src/`（音频子系统） | — |
+| **A5** | 混音 / 距离衰减 / 声道占比（**距离参数已在 A3a 的表里**：每行 Min/Max/DistanceCutoff，A5 直接消费，不必猜口径） | `w3game/src/`（音频子系统） | ✅ 已落（2026-11-07，第二百四十五刀候选，提交前核号）：衰减/pan 在 w3render `sound.rs` 纯函数层（分层与 IconProbe 同款）、出声在 w3game `Speaker::play_spatial`（mono 展开双声道）；**混音不新做机制**（rodio 系统混音器天然多声并行 + `gain` 闭包 clamp 防爆音，记档）；实测三列全表同值 Min=3000/Max=10000/Cutoff=100000（1155 行无一例外，语料锁钉死）。口径与边界见 §4.8 |
 
 A0–A3a 与主线（真人链/性能）零文件面冲突；A3 的**接线**部分起与 w3render app 面协调。
 
@@ -298,6 +298,44 @@ A2b/A3a/A3d 时代（§4.3–§4.6）对「纯净版」首换语料钉的四道�
 重锚至右列 + 叙事记档；`wav::parse` 尾巴容忍逻辑**保留**作稳健面（锁改钉
 0——语料再换回带尾形态时翻转报警）；白名单机制留空保留。语料若三换，
 按本节先例重锚——锁的价值就在抓住这件事。
+
+## 4.8 A5 空间音效实测（2026-11-07，第二百四十五刀候选）——三列同值与两个边界
+
+**空间参数真值（首跑实测）**：`UnitAckSounds.slk` 的 Min/Max/DistanceCutoff
+三列**全表同值**——Min=3000 / Max=10000 / Cutoff=100000（1155 行无一例外，
+分布锁钉死在 `sound_table_corpus.rs::spatial_columns_distribution_lock`）。
+语义解读：3000 世界单位内全音量（约一屏——DotA 跨度 16384）、3000..10000
+线性滚降、100000 截断形同虚设（地图永达不到）——原版事件声的模板值口径。
+
+**分层落位**（IconProbe 同款纪律，w3render 不依赖 w3audio）：
+
+- `w3render/src/sound.rs`：`attenuation()`（线性 rolloff 社区口径假设档——
+  min 内全量 / 线性到 max / cutoff>0 且 d>=cutoff 硬截断 / `max<=min` 表缺席
+  恒 1 不衰减）+ `pan_gains()`（线性 `(1∓pan)/2`，和恒一，无超越函数——
+  恒功率 pan 要 cos/sin，§5.5 禁单下取线性）+ `spatialize()` 纯函数
+  （volume×衰减、pan 写回）；`SoundGate` 增 `Listener`（每帧
+  `pump_frames` 用 `scene.camera.center` + 视口半宽世界单位刷新），
+  触发签名带源位置（`ClientView.entities` 直读 x/y）。
+- `w3game/src/audio.rs`：`PlayJob.pan` + `Speaker::play_spatial` →
+  `mix_samples`（mono 展开双声道各乘增益；**stereo/多声道只走音量不偏置**，
+  见下）；mono 展开在重采样之前（声道形一次定形）。
+- 宿主 `w3cli/src/art.rs`：`fetch` 把三列 f64→f32 直译进 `SoundData`
+  （距离语义在渲染侧按听者算——相机在客户端手里，宿主只带参数）。
+
+**两个边界（假设档记档）**：
+
+1. **stereo 素材不 pan**：mono 款恒和增益用在 stereo 上会把居中播放整体
+   减半（表观音量漂移），恒一增益又会在极侧放大 2 倍——无超越函数下没有
+   两全的恒功率插值，v1 宁可不做。事件声语料全 mono（单位语音/战斗音效），
+   立体声素材（音乐/环境）本就不做事件声。
+2. **声源查不到 = 不空间化**：死亡当帧实体可能已从 `ClientView` 删除、
+   残影单位位置陈旧——查不到位置就全量居中播（听不到位置就不假装知道
+   远近）。听者（场景）缺席同款处理。
+
+**混音记档**：多声并行由 rodio 系统混音器天然承担（`Sink::append` 排队
+并行混音），`mix_samples` 的 `gain` 闭包 round+clamp 防爆音——不新做
+pre-mix 机制。真机听感校验（衰减曲线斜率/pan 摆幅的主观口径）归真机
+探针，与 fade 真值（143 刀）同账。
 
 ## 5. 已知边界（记档）
 

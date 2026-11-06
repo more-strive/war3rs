@@ -41,14 +41,15 @@ impl Speaker {
     }
 
     /// 播放宿主解好的样本（w3render `SoundData` 的字段直传——类型不进门：
-    /// 本模块不依赖 w3render，分层与 IconProbe 同款）。音量先缩放再走
-    /// [`Speaker::play`] 的重采样管线。
-    pub fn play_scaled(&self, samples: &[i16], rate: u32, channels: u16, volume: f32) {
-        let scaled = scale_samples(samples, volume);
+    /// 本模块不依赖 w3render 的 `SoundData`，分层与 IconProbe 同款；pan
+    /// 增益公式复用 `w3render::sound::pan_gains` 保持单一事实源）。
+    /// 音量缩放与声道偏置一遍算完再走 [`Speaker::play`] 的重采样管线。
+    pub fn play_spatial(&self, samples: &[i16], rate: u32, channels: u16, volume: f32, pan: f32) {
+        let mixed = mix_samples(samples, channels, volume, pan);
         self.play(&Pcm {
             sample_rate: rate,
-            channels,
-            samples: scaled,
+            channels: if channels == 1 { 2 } else { channels },
+            samples: mixed,
         });
     }
 
@@ -84,19 +85,38 @@ impl Speaker {
     }
 }
 
-/// 按线性音量缩放样本（0..=1；原版表 Volume 列 0..=127 由宿主换算好）
-fn scale_samples(samples: &[i16], volume: f32) -> Vec<i16> {
-    if volume >= 1.0 {
-        return samples.to_vec();
+/// 音量 + 声道偏置一遍混合（A5 空间出声；音量缩放并入同遍——
+/// 原 scale_samples 的 round+clamp 口径进了 `gain` 闭包）：
+///
+/// - mono：展开成双声道（左右各自乘 `pan_gains` 增益，和恒一不减半）
+/// - stereo：**只走音量不偏置**（v1 记档余量）——事件声语料全 mono
+///   （单位语音/战斗音效），立体声素材（音乐/环境）不做事件声；且
+///   mono 款恒和增益用在 stereo 上会把居中播放整体减半（表观音量
+///   漂移），恒一增益又会在极侧放大 2 倍——无超越函数下没有两全的
+///   恒功率插值，宁可不做
+/// - 其余声道形（>2，语料未见过）：同 stereo 只走音量——诚实降级
+///
+/// mono 展开在重采样**之前**做（进 [`Speaker::play`] 前），让线性插值
+/// 在最终声道形上工作——展开后再重采样与重采样后再展开对线性插值
+/// 逐位等价，选前者只因声道形一次定形。
+fn mix_samples(samples: &[i16], channels: u16, volume: f32, pan: f32) -> Vec<i16> {
+    let gain = |s: i16, g: f32| -> i16 {
+        (s as f32 * volume * g)
+            .round()
+            .clamp(i16::MIN as f32, i16::MAX as f32) as i16
+    };
+    match channels {
+        1 => {
+            let (gl, gr) = w3render::sound::pan_gains(pan);
+            let mut out = Vec::with_capacity(samples.len() * 2);
+            for &s in samples {
+                out.push(gain(s, gl));
+                out.push(gain(s, gr));
+            }
+            out
+        }
+        _ => samples.iter().map(|&s| gain(s, 1.0)).collect(),
     }
-    samples
-        .iter()
-        .map(|&s| {
-            (s as f32 * volume)
-                .round()
-                .clamp(i16::MIN as f32, i16::MAX as f32) as i16
-        })
-        .collect()
 }
 
 /// 默认输出设备的目标采样率（与 rodio `try_default` 的选流逻辑同源：
@@ -176,14 +196,50 @@ mod tests {
         assert_eq!(up.sample_rate, 48_000);
         assert_eq!(up.samples.len(), 12);
     }
+
+    // ---- A5 空间出声 ----
+
+    #[test]
+    fn mono_expands_to_stereo_with_pan_gains() {
+        // mono [1000] 全左：左声道全量、右声道零
+        let l = mix_samples(&[1000], 1, 1.0, -1.0);
+        assert_eq!(l, vec![1000, 0], "全左");
+        // 居中：各半
+        let c = mix_samples(&[1000], 1, 1.0, 0.0);
+        assert_eq!(c, vec![500, 500], "居中各半");
+        // 右偏 +0.5：左 0.25、右 0.75
+        let r = mix_samples(&[1000], 1, 1.0, 0.5);
+        assert_eq!(r, vec![250, 750], "右偏");
+        // 音量与偏置一遍复合：0.5 音量居中
+        let q = mix_samples(&[1000], 1, 0.5, 0.0);
+        assert_eq!(q, vec![250, 250]);
+    }
+
+    #[test]
+    fn stereo_and_wider_skip_pan_volume_only() {
+        // stereo 居中：原样（音量 1 不减半——pan 偏置只对 mono 定义）
+        let mid = mix_samples(&[1200, 400, -800, 200], 2, 1.0, 0.0);
+        assert_eq!(mid, vec![1200, 400, -800, 200]);
+        // stereo 极左也不偏置（v1 记档余量——语料事件声全 mono）
+        let l = mix_samples(&[1200, 400], 2, 1.0, -1.0);
+        assert_eq!(l, vec![1200, 400]);
+        // 音量照缩放
+        let q = mix_samples(&[1200, 400], 2, 0.5, 0.0);
+        assert_eq!(q, vec![600, 200]);
+        // >2 声道同 stereo：只音量
+        let m = mix_samples(&[1000, 1000, 1000], 3, 1.0, 0.0);
+        assert_eq!(m, vec![1000, 1000, 1000]);
+    }
 }
 
-/// 一笔待播的活儿（宿主探针解好的成品样本）
+/// 一笔待播的活儿（宿主探针解好的成品样本 + 空间属性）。`pan` 是
+/// -1..=1 声道偏置（A5，w3render 侧算好带下来；0 = 居中）。
 pub struct PlayJob {
     pub samples: Vec<i16>,
     pub rate: u32,
     pub channels: u16,
     pub volume: f32,
+    pub pan: f32,
 }
 
 /// 声音工作线程：Speaker 住在专用线程（rodio 输出流 `!Send`，进不了
@@ -199,7 +255,7 @@ pub fn spawn_sound_worker() -> Option<std::sync::Mutex<std::sync::mpsc::Sender<P
             return; // 无设备：recv 循环都不进，发送端 send 即 Err（调用方忽略）
         };
         while let Ok(job) = rx.recv() {
-            speaker.play_scaled(&job.samples, job.rate, job.channels, job.volume);
+            speaker.play_spatial(&job.samples, job.rate, job.channels, job.volume, job.pan);
         }
     });
     Some(std::sync::Mutex::new(tx))

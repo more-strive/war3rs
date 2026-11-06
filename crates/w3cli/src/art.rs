@@ -703,6 +703,7 @@ pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
     let cache: SoundCache =
         std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeMap::new()));
     // 三形的公共取件：条目 → 首文件 → 级联抽取 → PCM 解码 → 音量换算
+    // + 空间三列直译（A5——距离语义在渲染侧按听者算，宿主只带参数）
     let fetch = |entry: &w3audio::sound_table::SoundEntry,
                  arcs: &[Archive]|
      -> Option<w3render::sound::SoundData> {
@@ -715,6 +716,10 @@ pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
             sample_rate: pcm.sample_rate,
             channels: pcm.channels,
             volume: entry.volume.clamp(0, 127) as f32 / 127.0,
+            min_distance: entry.min_distance as f32,
+            max_distance: entry.max_distance as f32,
+            distance_cutoff: entry.distance_cutoff as f32,
+            pan: 0.0,
         })
     };
     let code_of = |rc: u32| String::from_utf8_lossy(&rc.to_be_bytes()).to_string();

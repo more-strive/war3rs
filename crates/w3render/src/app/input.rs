@@ -107,7 +107,7 @@ fn describe(o: &Order) -> String {
     }
 }
 
-/// 发令应答声（A3c）：受令单位（Order 自带 `unit` 字段）回一句
+/// 发令应答声（A3c + A5 声源）：受令单位（Order 自带 `unit` 字段）回一句
 /// Yes/YesAttack——攻击族令是 YesAttack，其余常规令是 Yes。
 /// 仅己方单位应答（PlayerUnits 归属面）；无人值守 demo 不走此路径（静默）。
 fn ack_order(sound: &mut super::audio::SoundState, view: &w3proto::ClientView, order: &Order) {
@@ -119,7 +119,12 @@ fn ack_order(sound: &mut super::audio::SoundState, view: &w3proto::ClientView, o
     if !view.units.contains(&unit) {
         return;
     }
-    sound.gate.on_order(unit, |id| view.rawcode(id), attack);
+    sound.gate.on_order(
+        unit,
+        |id| view.rawcode(id),
+        |id| view.entities.get(&id).map(|e| [e.x as f32, e.y as f32]),
+        attack,
+    );
 }
 
 /// 上行一条命令：落点标记 + HUD 提示 + 计数 + 送进通道。
@@ -515,10 +520,16 @@ pub(super) fn handle_input(
                 // 商店面 v1：选中商店实体 = 开目录；选别的/空地 = 关面板
                 *shop_open = sel.filter(|id| view.shops.contains_key(id));
                 renderer.select(sel);
-                // 事件声（A3c）：点中新单位播 What、连点同单位转 Pissed——
-                // rawcode 由视图解析（宿主探针只认单位类型不认实例）
+                // 事件声（A3c + A5 声源）：点中新单位播 What、连点同单位转
+                // Pissed——rawcode/坐标由视图解析（宿主探针只认单位类型
+                // 不认实例；坐标喂空间衰减）
                 let super::audio::SoundState { gate, clicks, .. } = &mut *sound;
-                gate.on_selection(sel, |id| view.rawcode(id), clicks);
+                gate.on_selection(
+                    sel,
+                    |id| view.rawcode(id),
+                    |id| view.entities.get(&id).map(|e| [e.x as f32, e.y as f32]),
+                    clicks,
+                );
             }
         }
     }

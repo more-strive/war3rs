@@ -33,6 +33,12 @@ pub(super) fn pump_frames(
     } else {
         renderer.tick_effects(view, dt)
     };
+    // A5 听者刷新：相机中心 + 视口半宽（世界单位——scale = 每世界单位
+    // 像素数，像素半宽除它即世界半宽）。所有空间声共用这一份上下文
+    sound.gate.set_listener(Some(crate::sound::Listener {
+        center: scene.camera.center,
+        half_width: scene.viewport[0] * 0.5 / scene.camera.scale.max(1e-4),
+    }));
     viewer.scene = Some(scene);
     // 服务器 20Hz、渲染 60fps：空帧是常态，只有连续无帧才是断流
     if got {
@@ -57,14 +63,23 @@ pub(super) fn pump_frames(
         }
     }
 
-    // 事件声（A3c/A3d）：帧推进（冷却钟）+ 己方单位差分（新单位 Ready）
-    // + 战斗事件（死亡/命中）。PlayerUnits 缺席的局 units 恒空——首帧会把
+    // 事件声（A3c/A3d + A5 空间）：帧推进（冷却钟）+ 己方单位差分（新单位
+    // Ready）+ 战斗事件（死亡/命中）。声源 = 事件主体在 ClientView 的实况
+    // 坐标（命中声按受击点）——死亡当帧实体可能已删（查不到 = 不空间化，
+    // 全量居中，诚实降级）。PlayerUnits 缺席的局 units 恒空——首帧会把
     // 空对空差分成零事件，静默兼容；events 持续到下一 Delta 才被覆盖——
     // 用 deltas 计数只处理新到的事件，防陈旧重触发
     let units = viewer.view.units.clone();
     let deltas = viewer.view.deltas;
     let events = viewer.view.events.clone();
     let rawcode_of = |id: w3proto::EntityId| viewer.view.rawcode(id);
+    let pos_of = |id: w3proto::EntityId| {
+        viewer
+            .view
+            .entities
+            .get(&id)
+            .map(|e| [e.x as f32, e.y as f32])
+    };
     let super::audio::SoundState {
         gate,
         prev_own,
@@ -72,15 +87,20 @@ pub(super) fn pump_frames(
         ..
     } = &mut *sound;
     gate.tick();
-    gate.on_own_units(&units, rawcode_of, prev_own);
+    gate.on_own_units(&units, rawcode_of, pos_of, prev_own);
     if *last_deltas != deltas {
         *last_deltas = deltas;
         for ev in &events {
             match ev {
-                w3proto::GameEvent::Died { unit, .. } => gate.fire_died(*unit, rawcode_of(*unit)),
-                w3proto::GameEvent::Damage { source, target, .. } => {
-                    gate.fire_hit(*source, rawcode_of(*source), rawcode_of(*target))
+                w3proto::GameEvent::Died { unit, .. } => {
+                    gate.fire_died(*unit, rawcode_of(*unit), pos_of(*unit))
                 }
+                w3proto::GameEvent::Damage { source, target, .. } => gate.fire_hit(
+                    *source,
+                    rawcode_of(*source),
+                    rawcode_of(*target),
+                    pos_of(*target),
+                ),
             }
         }
     }

@@ -288,6 +288,47 @@ fn every_sound_file_is_readable_and_parsable() {
     assert_eq!(parsed, 3115, "可走读 wav 数漂移（应与可读数相同）");
 }
 
+/// A5 空间三列（MinDistance/MaxDistance/DistanceCutoff）的分布锁——
+/// 衰减曲线的参数面：语料被换/表被裁时分布漂移即知。
+#[test]
+fn spatial_columns_distribution_lock() {
+    if !Path::new(GAME).is_dir() {
+        eprintln!("跳过：语料目录 {GAME} 不在场");
+        return;
+    }
+    let arcs = open_cascade();
+    let (_, data) = load_effective_slk(&arcs).expect("四档里都读不到声音表");
+    let table = SoundTable::from_slk(&data).expect("声音表解析失败");
+
+    let histo = |get: &dyn Fn(&w3audio::sound_table::SoundEntry) -> f64| -> Vec<(i64, usize)> {
+        let mut m = BTreeMap::new();
+        for e in table.iter() {
+            *m.entry(get(e) as i64).or_insert(0usize) += 1;
+        }
+        m.into_iter().collect()
+    };
+    // 首跑实测（2026-11-07）：三列全表同值——Min=3000 / Max=10000 /
+    // Cutoff=100000（1155 行无一例外）。语义：3000 世界单位内全音量
+    // （约一屏）、3000..10000 线性滚降、100000 截断形同虚设（地图跨度
+    // 16384 永达不到）——原版事件声的模板值口径，A5 衰减曲线照此消费。
+    assert_eq!(
+        histo(&|e| e.min_distance),
+        vec![(3000, 1155)],
+        "MinDistance 分布漂移"
+    );
+    assert_eq!(
+        histo(&|e| e.max_distance),
+        vec![(10000, 1155)],
+        "MaxDistance 分布漂移"
+    );
+    assert_eq!(
+        histo(&|e| e.distance_cutoff),
+        vec![(100000, 1155)],
+        "DistanceCutoff 分布漂移"
+    );
+    assert_eq!(table.len(), 1155, "总行数漂移（A3a 锚）");
+}
+
 /// 事件接线的正门：举个真单位走一遍「事件 → 行名 → 文件」。
 ///
 /// 用 Footman（步兵）——最经典的人类单位，六个事件齐、文件全在包里。

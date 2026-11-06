@@ -123,6 +123,7 @@ pub fn run_watch(
                                 rate: d.sample_rate,
                                 channels: d.channels,
                                 volume: d.volume,
+                                pan: d.pan,
                             })
                         });
                     }),
