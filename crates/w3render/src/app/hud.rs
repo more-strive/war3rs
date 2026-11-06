@@ -13,6 +13,8 @@
 use bevy::prelude::*;
 use bevy::ui::BorderColor;
 
+use crate::input::HudKey;
+
 use super::icons::{icon_bundle, refresh_slot_icons, AbilityIcon, IconCache, ItemIcon};
 use super::Viewer;
 
@@ -91,6 +93,11 @@ pub(crate) struct AbilityText(pub usize);
 /// 物品格值文本（第 n 格，0..=5 = 1-6）
 #[derive(Component)]
 pub(crate) struct ItemText(pub usize);
+
+/// 技能/物品格本体（S4 点击面）：带热键位身份——点格 = 按其热键布防
+/// （QWER/1-6 键盘路径的鼠标等价物，原版「点格=用」语义）
+#[derive(Component)]
+pub(crate) struct HudSlot(pub HudKey);
 
 /// 头像框（背景色随阵营）
 #[derive(Component)]
@@ -184,12 +191,12 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
             .with_children(|slots| {
                 slots.spawn(Node::default()).with_children(|row| {
                     for (i, k) in ["Q", "W", "E", "R"].iter().enumerate() {
-                        slot_value(row, 46.0, k, SlotKind::Ability(i));
+                        slot_value(row, 46.0, k, HudKey::Ability(i as u8));
                     }
                 });
                 slots.spawn(Node::default()).with_children(|row| {
                     for (i, k) in ["1", "2", "3", "4", "5", "6"].iter().enumerate() {
-                        slot_value(row, 30.0, k, SlotKind::Item(i));
+                        slot_value(row, 30.0, k, HudKey::Item(i as u8));
                     }
                 });
             });
@@ -224,17 +231,13 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
         });
 }
 
-/// 值格的种类：标记组件的选型（refresh_bar 按标记定位写入）
-enum SlotKind {
-    Ability(usize),
-    Item(usize),
-}
-
 /// 一个带值文本的格：边框方块 + 值文本（初值 = 热键占位，面板到达后由
-/// refresh_bar 覆写成 `4CC·lv` / `4CC`——3.14 第二件的点亮口径）
-fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, kind: SlotKind) {
+/// refresh_bar 覆写成 `4CC·lv` / `4CC`——3.14 第二件的点亮口径）。
+/// `key` 同时是点击命中的身份（[`HudSlot`]）——点格 = 按其热键布防
+fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, key: HudKey) {
     parent
         .spawn((
+            HudSlot(key),
             Node {
                 width: Val::Px(size),
                 height: Val::Px(size),
@@ -252,19 +255,19 @@ fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, kind: 
         .with_children(|slot| {
             // 图标层（美术链）：默认隐藏、解出后铺满格子点亮；查无保持隐藏，
             // 下面的值文本继续承担 4CC 占位
-            match kind {
-                SlotKind::Ability(i) => {
-                    slot.spawn((AbilityIcon(i), icon_bundle()));
+            match key {
+                HudKey::Ability(i) => {
+                    slot.spawn((AbilityIcon(usize::from(i)), icon_bundle()));
                 }
-                SlotKind::Item(i) => {
-                    slot.spawn((ItemIcon(i), icon_bundle()));
+                HudKey::Item(i) => {
+                    slot.spawn((ItemIcon(usize::from(i)), icon_bundle()));
                 }
             }
             // 标记 + 初值（热键占位）一起入 bundle
-            match kind {
-                SlotKind::Ability(i) => {
+            match key {
+                HudKey::Ability(i) => {
                     slot.spawn((
-                        AbilityText(i),
+                        AbilityText(usize::from(i)),
                         Text::new(hotkey),
                         TextFont {
                             font_size: FontSize::Px(10.0),
@@ -273,9 +276,9 @@ fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, kind: 
                         TextColor(Color::srgb(0.92, 0.88, 0.70)),
                     ));
                 }
-                SlotKind::Item(i) => {
+                HudKey::Item(i) => {
                     slot.spawn((
-                        ItemText(i),
+                        ItemText(usize::from(i)),
                         Text::new(hotkey),
                         TextFont {
                             font_size: FontSize::Px(8.0),
@@ -471,6 +474,35 @@ fn team_color_of(team: u8) -> Color {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S4 点击面布线锁：命令栏一次生成后恰 10 个 HudSlot（4 技能 + 6 物品），
+    /// 十个热键位身份恰各出现一次（点击路由按它归位热键）。空 World +
+    /// `World::flush` 应用命令——headless 无布局系统参与。不锁实体序：
+    /// bevy 0.19 实体 bits 序与 spawn 序相反（实证），位序是内部实现细节
+    #[test]
+    fn hud_slots_cover_all_hotkey_positions() {
+        let mut world = bevy::ecs::world::World::new();
+        {
+            let mut commands = world.commands();
+            spawn_command_bar(&mut commands);
+        }
+        world.flush();
+        let mut keys: Vec<(u8, u8)> = world
+            .query::<&HudSlot>()
+            .iter(&world)
+            .map(|s| match s.0 {
+                HudKey::Ability(i) => (0, i),
+                HudKey::Item(i) => (1, i),
+            })
+            .collect();
+        assert_eq!(keys.len(), 10, "4 技能格 + 6 物品格");
+        keys.sort_unstable();
+        let want: Vec<(u8, u8)> = (0..4u8)
+            .map(|i| (0, i))
+            .chain((0..6u8).map(|i| (1, i)))
+            .collect();
+        assert_eq!(keys, want, "HudSlot 身份应恰为 QWER×4 + 1-6×6 各一次");
+    }
 
     #[test]
     fn link_note_text_is_ascii_and_stable() {

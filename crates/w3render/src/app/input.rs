@@ -6,6 +6,7 @@
 use std::sync::mpsc::Sender;
 
 use bevy::prelude::*;
+use bevy::ui::{ComputedNode, UiGlobalTransform};
 
 use w3proto::{quant, Order};
 
@@ -13,6 +14,7 @@ use crate::chat::{ChatAction, ChatBuf, ChatKey};
 use crate::input::{self, CastArm, HudKey};
 use crate::scene::{MarkerKind, Renderer, Scene};
 
+use super::hud::HudSlot;
 use super::minimap;
 use super::shop;
 use super::Viewer;
@@ -247,6 +249,8 @@ pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
 /// 输入：WASD/方向键平移、滚轮缩放、左键选中、右键移动/攻击、空格停止、F 跟随。
 /// 聊天输入开着时键盘段全跳过（`chat_input` 在链前已吃掉 Enter/Esc——
 /// 这里的门是同帧兜底），**鼠标段照旧**：原版语义就是打字时仍可点选/发令
+// 9 参 = Bevy 系统参数常态（refresh_bar 同款 allow 先例）
+#[allow(clippy::too_many_arguments)]
 pub(super) fn handle_input(
     mut viewer: NonSendMut<Viewer>,
     mut sound: ResMut<super::audio::SoundState>,
@@ -254,6 +258,7 @@ pub(super) fn handle_input(
     mouse: Res<ButtonInput<MouseButton>>,
     mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
     windows: Query<&Window>,
+    hud_slots: Query<(&HudSlot, &ComputedNode, &UiGlobalTransform)>,
     mut exit: MessageWriter<AppExit>,
 ) {
     let typing = viewer.chat.is_some();
@@ -318,6 +323,7 @@ pub(super) fn handle_input(
         orders_sent,
         attack_move_armed,
         cast_armed,
+        cast_shapes,
         view,
         shop_open,
         scoreboard_open,
@@ -440,9 +446,34 @@ pub(super) fn handle_input(
         }
     }
 
+    // —— HUD 格命中（先于世界判定，同小地图/商店纪律）：光标在技能/
+    // 物品格上 → 左键 = 按该格热键布防（与 QWER/1-6 键盘**同一解析路径**
+    // input::arm_hud_key——原版「点格=用」语义；空格/空面板 None 静默），
+    // 右键吞——格上的点绝不能穿透到世界（那会打到地图角落发令/误选）
+    let mut on_hud_slot = false;
+    if let Some(p) = cursor {
+        let hit_key = hud_slots
+            .iter()
+            .find(|(_, node, transform)| node.contains_point(**transform, Vec2::new(p[0], p[1])))
+            .map(|(s, _, _)| s.0);
+        if let Some(key) = hit_key {
+            on_hud_slot = true;
+            if mouse.just_pressed(MouseButton::Left) {
+                if let Some(arm) = view
+                    .panel
+                    .as_ref()
+                    .and_then(|p| input::arm_hud_key(p, cast_shapes.as_ref(), key))
+                {
+                    *attack_move_armed = false;
+                    *cast_armed = Some(arm);
+                }
+            }
+        }
+    }
+
     // 左键（布防路由优先级：施法 > 攻击移动 > 选中）：布防中的令不吃
     // 选中语义（点空地选不中任何东西，反而会把面板/选中搞乱）
-    if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Left) {
+    if !on_minimap && !on_shop_panel && !on_hud_slot && mouse.just_pressed(MouseButton::Left) {
         if let Some(p) = cursor {
             if let Some(arm) = *cast_armed {
                 // Unit 形点空地返回 None → 布防保持（cast_command 内裁）
@@ -473,7 +504,7 @@ pub(super) fn handle_input(
     // 右键：对敌攻击，对地移动；任何布防中则右键视为取消布防（发常规令）。
     // 落点标记在本地立刻画出来——命令要下一个 tick 才生效，这段时间
     // 没有任何反馈会让人以为没点上
-    if !on_minimap && !on_shop_panel && mouse.just_pressed(MouseButton::Right) {
+    if !on_minimap && !on_shop_panel && !on_hud_slot && mouse.just_pressed(MouseButton::Right) {
         *attack_move_armed = false;
         *cast_armed = None;
         if let Some(p) = cursor {
