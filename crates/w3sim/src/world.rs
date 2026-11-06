@@ -198,6 +198,7 @@ impl World {
             regen_acc: 0.0,
             cast: None,
             slow: None,
+            speed_bonus: 0.0,
             crit_streak: 0,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
@@ -516,8 +517,11 @@ impl World {
                 continue;
             }
             // 减速态折算步长（保留系数 × 全速；负系数防御性钳 0——
-            // 桥侧已滤非正值，此处第二道闸）
-            let step_len = e.definition().speed * e.slow.map_or(1.0, |(f, _, _)| f.max(0.0));
+            // 桥侧已滤非正值，此处第二道闸）。装备加成（第一百八十六刀）
+            // 是**加法通道**：原版语义 (基础 + 加成) × 保留系数——靴子
+            // 与减速同时在场时减速也作用在加成后的总速上
+            let base_len = e.definition().speed + e.speed_bonus;
+            let step_len = base_len * e.slow.map_or(1.0, |(f, _, _)| f.max(0.0));
             if step_len == 0.0 {
                 continue;
             }

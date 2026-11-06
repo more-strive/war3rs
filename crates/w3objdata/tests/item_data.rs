@@ -103,3 +103,50 @@ fn item_art_paths_anchor() {
     let with = catalog.items.values().filter(|d| d.art.is_some()).count();
     assert_eq!(with, catalog.items.len(), "273/273 全带图标（探针实证）");
 }
+
+/// 装备移速链的**物品半边**语料锁（第一百八十六刀）：真图 9 件物品
+/// 引用 `AIms` 族能力（速度之靴 3 件 I02T/I05Y/I05Z 共用 A05U+50）。
+/// 这条锁的是「物品 → 能力码」这一跳；能力码 → 数值由 ability_data
+/// 的 `dota_item_move_speed_bonus_anchor` 锁，桥的求和量化由
+/// `backend::tests::item_speed_bonus_reaches_world` 锁——三段合起来才
+/// 是完整链路（任一环断了端到端的鞋就不生效）。
+#[test]
+fn dota_items_reference_move_speed_abilities() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let catalog = game.item_catalog(None).unwrap();
+
+    // 速度之靴（+50）：三个皮肤/升级件共用 A05U
+    for id in [b"I02T", b"I05Y", b"I05Z"] {
+        let it = catalog
+            .items
+            .get(id as &[u8; 4])
+            .unwrap_or_else(|| panic!("{:?} 在图内物品表", std::str::from_utf8(id)));
+        assert!(
+            it.ability_ids.iter().any(|a| a == b"A05U"),
+            "{:?} 应挂 A05U：{:?}",
+            std::str::from_utf8(id),
+            it.ability_ids
+        );
+    }
+
+    // 引用 AIms 族的物品共 9 件（图内直读计数——挂载改动即红）；
+    // I02O 直接挂基座码 AIms，其余 8 件挂别名码
+    let speed_codes: [[u8; 4]; 11] = [
+        *b"AIms", *b"A00D", *b"A05U", *b"A0JO", *b"A0QI", *b"A0UW", *b"A0V0", *b"A12V", *b"A1VR",
+        *b"A2HR", *b"A2I9",
+    ];
+    let carriers = catalog
+        .items
+        .values()
+        .filter(|i| i.ability_ids.iter().any(|a| speed_codes.contains(a)))
+        .count();
+    assert_eq!(carriers, 9, "带移速能力的物品件数（图内实测）");
+}

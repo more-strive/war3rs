@@ -214,6 +214,9 @@ impl<'a> crate::Interp<'a> {
         let h = self.alloc_handle();
         let ok = self.item.create_in_inventory(h, buyer, item_code);
         debug_assert!(ok, "满包已预检");
+        // 装备授予的技能码入世界（第一百八十六刀）——购买与
+        // UnitAddItemById 同径，鞋子的移速加成必须在这里也过一次
+        crate::interp::item::sync_item_abilities(self, buyer);
         crate::interp::events::fire_unit_sell_item(
             self,
             shop,

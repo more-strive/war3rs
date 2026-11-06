@@ -275,3 +275,106 @@ endfunction
     // 同源）与 abilities 域测覆盖——本件钉「桥提取」：owner 槽、is_hero 门、
     // 技能册与背包的跨层搬运
 }
+
+/// 第一百八十六刀：**买鞋真的更快**——装备移速全链 e2e（能力目录 →
+/// 购买入包 → 随身技能码同步 → 世界正向移速位）。
+///
+/// 三个目录都是真形状：物品 `I05Z` 挂 `A05U`（图内速度之靴四项能力之一，
+/// 语料锁见 w3objdata `dota_items_reference_move_speed_abilities`），
+/// `A05U` 的基座码 `AIms`、DataA1=50（语料锁见
+/// `dota_item_move_speed_bonus_anchor`）。本测只替换成最小目录，
+/// 走的是与真图完全相同的代码路径。
+#[test]
+fn bought_boots_raise_world_move_speed() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertPlayerState takes integer i returns playerstate
+native SetPlayerState takes player p, playerstate s, integer v returns nothing
+native AddItemToStock takes unit whichUnit, integer itemId, integer currentStock, integer stockMax returns nothing
+native UnitItemInSlot takes unit whichUnit, integer itemSlot returns item
+native RemoveItem takes item whichItem returns nothing
+globals
+unit hero = null
+unit shop = null
+endglobals
+function main takes nothing returns nothing
+    set hero = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set shop = CreateUnit(Player(1), 'H001', 160.0, 128.0, 0.0)
+    call SetPlayerState(Player(0), ConvertPlayerState(1), 600)
+    call AddItemToStock(shop, 'I05Z', 1, 1)
+endfunction
+function drop_boots takes nothing returns nothing
+    call RemoveItem(UnitItemInSlot(hero, 0))
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    catalog.units.insert(*b"H001", data());
+    let mut items = w3objdata::ItemCatalog::default();
+    items.items.insert(
+        *b"I05Z",
+        w3objdata::ItemData {
+            gold_cost: 0, // 金查不是本测的断言面（147 已锁）
+            ability_ids: vec![*b"A05U", *b"A1HE"],
+            ..Default::default()
+        },
+    );
+    let mut abilities = w3objdata::AbilityCatalog::default();
+    abilities.abilities.insert(
+        *b"A05U",
+        w3objdata::AbilityData {
+            levels: 1,
+            code: Some(*b"AIms"),
+            data_a: [Some(50.0), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_item_catalog(&items)
+    .with_abilities(&abilities);
+    game.call("main").unwrap();
+    let (hero, shop) = match (game.vm().global("hero"), game.vm().global("shop")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("hero/shop 应为单位句柄：{g:?}"),
+    };
+    let hero_w = game.vm().world_id_of(hero).expect("hero 已桥接");
+    let shop_w = game.vm().world_id_of(shop).expect("shop 已桥接");
+    let bonus = |g: &ScriptedGame<'_>| g.world().entity(hero_w).unwrap().speed_bonus;
+    assert_eq!(bonus(&game), 0.0, "未买：无加成");
+
+    {
+        let mut w = game.world();
+        w.apply(w3sim::Order::BuyItem {
+            unit: hero_w,
+            shop: shop_w,
+            item: i32::from_be_bytes(*b"I05Z"),
+        })
+        .unwrap();
+    }
+    game.step().unwrap();
+    let b = bonus(&game);
+    assert!(
+        (b - 2.5).abs() < 1e-6,
+        "50 u/s × 0.05 = 2.5/tick（实得 {b}）——买鞋必须真的更快"
+    );
+
+    assert_eq!(game.vm().inventory_of(hero).len(), 1, "物品确已入包");
+
+    // 卸下（脚本 RemoveItem 销毁在身物品）→ 加成归零（卸下即失效）
+    game.call("drop_boots").unwrap();
+    assert_eq!(bonus(&game), 0.0, "卸下即失效");
+    assert!(game.vm().inventory_of(hero).is_empty(), "背包已空");
+}

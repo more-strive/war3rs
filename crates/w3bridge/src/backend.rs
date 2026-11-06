@@ -66,6 +66,10 @@ pub(crate) struct WorldBackend {
     /// 暴击画像表（本刀→学习型刀）：技能 4CC → 逐级 [(概率, 乘数);4]
     /// （索引 = 级-1）——出生面取 1 级槽，学习面按册上等级取槽
     pub(crate) crit_profiles: std::collections::BTreeMap<i32, [Option<(f32, f32)>; 4]>,
+    /// 装备移速加成表（第一百八十六刀）：技能 4CC → 1 级绝对加成 u/s
+    /// （`AIms` 族 DataA1；0/缺席 = 非移速族）。消费面 = 随身物品技能码
+    /// 求和（`unit_item_abilities`），不经出生画像/施法通道
+    pub(crate) item_speed_bonuses: std::collections::BTreeMap<i32, f32>,
     /// 出生暴击缓存（学习型刀）：世界 id → abilList 首中的出生源——
     /// 遗忘学习源后的回退基线（免重查 typeid）
     pub(crate) born_crit: std::collections::BTreeMap<u32, Option<w3sim::CritProfile>>,
@@ -648,6 +652,19 @@ impl SimBackend for WorldBackend {
 
     fn ability_forgotten(&mut self, world: u32, ability: i32) {
         self.note_ability_forgotten(world, ability);
+    }
+
+    /// 随身物品授予的技能码表变化（第一百八十六刀）：按当前背包重算的
+    /// **整表**求和（u/s）× TICK 量化后写世界正向移速位。物品能力恒为
+    /// 1 级（TFT：装备授予不升级），故只查 1 级槽。空表 = 归零（卸下
+    /// 即失效）；无目录命中的码不计（未知技能不凭空造加成）
+    fn unit_item_abilities(&mut self, world: u32, abilities: &[i32]) {
+        let u_per_s: f32 = abilities
+            .iter()
+            .filter_map(|code| self.item_speed_bonuses.get(code))
+            .sum();
+        self.world_mut()
+            .set_speed_bonus(world, u_per_s * crate::TICK_SECONDS);
     }
 
     /// 英雄三围变化（升级成长跟随，97 刀）：目录基值覆写为**当前**三围后

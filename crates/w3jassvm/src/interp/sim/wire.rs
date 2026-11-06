@@ -88,6 +88,11 @@ pub struct AbilityProfileWire {
     /// area > 0 时 Effect 相位以施法点为心对半径内符合 targets 过滤的单位
     /// 逐个施加 buff（AoE——点施法/无目标施法自此不掉 buff）
     pub area: f32,
+    /// 装备移速绝对加成（u/s，第一百八十六刀）：`AIms` 族 DataA1 原值
+    /// （+40/+50/+55/+60/+90/+91/+100/+522 语料档）。**只对装备授予生效**
+    /// ——桥在 `unit_item_abilities` 里按随身物品技能码求和，不经施法画像
+    /// 应用到单位（同一技能码既可能是单位自带也可能来自物品，通道分开）
+    pub move_speed_bonus: f32,
 }
 
 /// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur

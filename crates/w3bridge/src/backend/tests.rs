@@ -51,6 +51,7 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         unit_abilities: std::collections::BTreeMap::new(),
         true_sight_radius: 0.0,
         crit_profiles: Default::default(),
+        item_speed_bonuses: Default::default(),
         born_crit: Default::default(),
         learned_crit: Default::default(),
         spawns: std::collections::HashMap::new(),
@@ -543,4 +544,51 @@ fn regen_base_values_flow_into_definition() {
         (def.mana_regen - (0.01 + 20.0 * 0.04) * crate::TICK_SECONDS).abs() < 1e-9,
         "英雄 = mana 基值 + 智力率"
     );
+}
+
+/// 第一百八十六刀：`AIms` 装备加成 → 世界正向移速位。
+/// 链路三段全在测：画像注入留表（只收 1 级）→ 拾取钩子求和 →
+/// u/s × TICK 量化写世界；卸下整表为空即归零。
+#[test]
+fn item_speed_bonus_reaches_world() {
+    use w3jassvm::{AbilityProfileWire, SimBackend};
+
+    let mut b = backend_fixture();
+    let id = b.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 100.0, 100.0, 0.0);
+    let cc = |t: &[u8; 4]| i32::from_be_bytes(*t);
+    let wire = |ability: i32, bonus: f32| AbilityProfileWire {
+        ability,
+        level: 1,
+        cast_point: 0,
+        mana_cost: 0.0,
+        cooldown: 0,
+        range: f32::MAX,
+        targets: 0,
+        area: 0.0,
+        move_speed_bonus: bonus,
+    };
+    // 靴子（+50）与一个非移速能力（0）同批注入——只有正加成入表
+    b.install_ability_profiles(vec![wire(cc(b"A05U"), 50.0), wire(cc(b"A1HE"), 0.0)]);
+
+    // 拾取：整表 [A05U, A1HE] → 只 AIms 那件计 50 u/s → 2.5/tick
+    b.unit_item_abilities(id, &[cc(b"A05U"), cc(b"A1HE")]);
+    let bonus = b.world.lock().unwrap().entity(id).unwrap().speed_bonus;
+    assert!(
+        (bonus - 2.5).abs() < 1e-6,
+        "50 u/s × 0.05 s/tick = 2.5（{bonus}）"
+    );
+
+    // 两件叠加（+50 与 +55）：求和而非取最大（原版多来源加法）
+    b.install_ability_profiles(vec![wire(cc(b"A1VR"), 55.0)]);
+    b.unit_item_abilities(id, &[cc(b"A05U"), cc(b"A1VR")]);
+    let bonus = b.world.lock().unwrap().entity(id).unwrap().speed_bonus;
+    assert!(
+        (bonus - 5.25).abs() < 1e-6,
+        "(50+55) × 0.05 = 5.25（{bonus}）"
+    );
+
+    // 卸下：空表 = 归零（卸下即失效）
+    b.unit_item_abilities(id, &[]);
+    let bonus = b.world.lock().unwrap().entity(id).unwrap().speed_bonus;
+    assert_eq!(bonus, 0.0, "空表归零");
 }

@@ -219,6 +219,12 @@ pub(crate) fn hash_of(world: &World) -> u64 {
                 }
             }
         }
+        // 正向移速加成（第一百八十六刀）：与 slow 同为"移动能力"的
+        // 可观测状态——0 与正值必须哈希可分（未接线单位保持 0.0，
+        // 旧检查点语义不变）
+        for b in e.speed_bonus.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
         // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
         match e.goal {
             None => feed(0, &mut h),

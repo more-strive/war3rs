@@ -261,3 +261,70 @@ fn ability_art_paths_anchor() {
         Some(r"ReplaceableTextures\CommandButtons\BTNStormBolt.blp")
     );
 }
+
+/// 装备移速族语料锁（第一百八十六刀）：`AIms` 的 DataA1 是**绝对加成**
+/// （u/s），与减速族 `Aslo` 的保留系数 0.6 同列不同域——字段必须分开，
+/// 否则 +50 会被当成 5000% 加速或被 (0,1] 过滤丢掉。
+#[test]
+fn item_move_speed_bonus_family_anchor() {
+    let Some(mut game) = open() else { return };
+    let catalog = game.ability_catalog(None).unwrap();
+    // TFT 底表 Aslo（女妖减速）：DataA1 是保留系数，非 AIms 族 → 无加成
+    let aslo = catalog.abilities.get(b"Aslo").expect("Aslo 在底表");
+    assert_eq!(aslo.code, Some(*b"Aslo"), "底表 alias==code");
+    assert_eq!(aslo.item_speed_bonus(1), None, "减速族不得被读成移速");
+    assert_eq!(aslo.move_factor(1), Some(0.6), "保留系数面不变");
+    // AId5（护甲 +5）：DataA1=5，同样不属移速族
+    let aid5 = catalog.abilities.get(b"AId5").expect("AId5 在底表");
+    assert_eq!(aid5.code, Some(*b"AIde"));
+    assert_eq!(aid5.data_a[0], Some(5.0), "DataA 原值如实入位");
+    assert_eq!(aid5.item_speed_bonus(1), None, "护甲族 +5 不是移速加成");
+}
+
+/// 真图（DotA 6.83d）AIms 族真值 + `code` 与 alias 可不同（A06G）：
+/// 覆盖语义下能力表整表替换为图内 4373 行，语料锚 = 11 个 AIms 行
+/// DataA1 ∈ {40,50,55,60,90,91,100,522}，8 件物品引用（见 items 侧）。
+#[test]
+fn dota_item_move_speed_bonus_anchor() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+
+    // 速度之靴系（+50）：I05Y/I05Z 挂 A05U，I02T 亦挂 A05U
+    let boots = catalog.abilities.get(b"A05U").expect("A05U 在图内表");
+    assert_eq!(boots.code, Some(*b"AIms"), "行为基座码");
+    assert_eq!(boots.item_speed_bonus(1), Some(50.0), "DataA1=50");
+
+    // 档位跨度实证：40 / 60 / 100 / 522（522 = 原版移速上限，冲刺类）
+    for (id, want) in [
+        (b"A0V0", 40.0),
+        (b"A2I9", 60.0),
+        (b"A00D", 100.0),
+        (b"A0QI", 522.0),
+    ] {
+        let a = catalog
+            .abilities
+            .get(id as &[u8; 4])
+            .unwrap_or_else(|| panic!("{:?} 在图内表", std::str::from_utf8(id)));
+        assert_eq!(
+            a.item_speed_bonus(1),
+            Some(want),
+            "{:?}",
+            std::str::from_utf8(id)
+        );
+    }
+
+    // `code ≠ alias` 铁证：A06G 的基座是护甲加成族 AIde，
+    // 名字是「Creep next waypoint」——等级只当路点下标，不是调速
+    let wp = catalog.abilities.get(b"A06G").expect("A06G 在图内表");
+    assert_eq!(wp.code, Some(*b"AIde"), "alias ≠ code");
+    assert_eq!(wp.item_speed_bonus(1), None, "A06G 不是移速能力");
+    assert_eq!(wp.data_a[0], None, "图内 A06G 行无 Data 列");
+}

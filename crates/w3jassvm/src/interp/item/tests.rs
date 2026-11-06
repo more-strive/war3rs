@@ -457,3 +457,66 @@ endfunction",
     assert!(bool(&it, "rat9_id_pawnable"));
     assert!(!bool(&it, "unknown_id_sellable"));
 }
+
+/// 第一百八十六刀：物品授予的技能码在拾取/丢弃时**整表**同步给后端
+/// （装备加成消费面的输入）。原版语义：装备期间生效、卸下即失效——
+/// 故走独立钩子而非学/忘事件（同一码可能既在技能册又由物品授予）。
+#[test]
+fn item_abilities_sync_to_backend_on_pickup_and_drop() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    type Log = Rc<RefCell<Vec<(u32, Vec<i32>)>>>;
+
+    struct Rec {
+        log: Log,
+    }
+    impl crate::SimBackend for Rec {
+        fn spawn_unit(&mut self, _owner: u8, _typeid: i32, _x: f32, _y: f32, _face: f32) -> u32 {
+            42
+        }
+        fn advance(&mut self) {}
+        fn unit_item_abilities(&mut self, world: u32, abilities: &[i32]) {
+            self.log.borrow_mut().push((world, abilities.to_vec()));
+        }
+    }
+
+    let src = "
+native UnitAddItemById takes unit whichUnit, integer itemId returns item
+native UnitRemoveItem takes unit whichUnit, item whichItem returns nothing
+function main takes nothing returns nothing
+    local unit u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    local item i = UnitAddItemById(u, 'I05Z')
+    call UnitRemoveItem(u, i)
+endfunction";
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let cc = |t: &str| u32::from_be_bytes(t.as_bytes().try_into().unwrap()) as i32;
+    it.set_item_catalog(vec![(
+        cc("I05Z"),
+        ItemInfo {
+            // 图内速度之靴 A05U/A1HE 双能力（AIms + 护甲族）——只有 AIms
+            // 会被桥读成移速；这里断言的是「码表原样送达」，语义门在桥
+            ability_ids: vec![cc("A05U"), cc("A1HE")],
+            ..Default::default()
+        },
+    )]);
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(Rec {
+        log: Rc::clone(&log),
+    }));
+    it.call("main").expect("main");
+
+    let log = log.borrow();
+    assert_eq!(log.len(), 2, "拾取 + 丢弃各一次同步：{log:?}");
+    assert_eq!(log[0].0, 42, "世界 id 来自后端 spawn");
+    assert_eq!(
+        log[0].1,
+        vec![cc("A05U"), cc("A1HE")],
+        "拾取：整表（去重、首现序）"
+    );
+    assert!(log[1].1.is_empty(), "丢弃：空表 = 卸下即失效");
+}

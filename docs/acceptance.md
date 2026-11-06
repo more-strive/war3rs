@@ -409,9 +409,12 @@ pile 画像（tick 67000，1817 活单位：近卫 971 / 天灾 773 / 中立 73�
 英雄长跑是其「同样不终局」预告的兑现，并把观察窗从 16 分钟推到 58 分钟
 （含一次真实塔死）。tower-stall 的「古树旁神秘常驻单位」悬案收口：即
 基地内侧纵深标记 OZ/CZ（段二 U0/II 的目标源）。次级保真余量记档：
-CreepMeetAdjust 的正向移速能力（`AX1` 挂 buff 族）引擎无消费面，会师
-动力学可能与原版失真——归 `TriggerRegisterUnitInRange` 修复刀的验收
-余量，不单独立刀。
+~~CreepMeetAdjust 的正向移速能力（`AX1` 挂 buff 族）引擎无消费面，会师
+动力学可能与原版失真~~（**前提已证伪**，第一百八十六刀考古：CL2 的
+`I2` 解码 `'A06G'`，图内 `ItemAbilityStrings` 实证其名
+`Creep next waypoint`、基座码 `AIde`（护甲加成族）且图内 SLK 行
+**无任何 Data 列**——等级只作 `O2[1..5]` 路点数组下标，全链无移速语义。
+真缺口的「正向移速」是装备 `AIms` 族，见「装备移速加成」节）。
 
 **两项整局 FAIL 的因果链就此双窗闭环**：① 陪打 AI 对称僵持（英雄零拆塔，
 tower-stall）；② 兵线段二令饥饿（静态前线，endgame-analysis + 本探针）。
@@ -453,7 +456,7 @@ SetUnitInvulnerable 先例）。`EVENT_UNIT_TARGET_IN_RANGE`（ConvertUnitEvent
 | 行 | 被监听者 | range | 动作 | 系统 |
 |---|---|---|---|---|
 | 96171–173 | 会合标记 DZ/ZZ/BZ | 300 | NUO | **兵线段二**：进入者按 owner（BO[0]/CO[0]）重令 attack U0/II（敌方纵深 OZ/CZ 位） |
-| 96585–587 | 同上 | 300 | CL2 | 分档调速（SetUnitAbilityLevel(I2,5/1)）+ 按 O2[档] 分档集结点 |
+| 96585–587 | 同上 | 300 | CL2 | 分档**路点**（SetUnitAbilityLevel(I2='A06G',5/1) → `O2[GetUnitAbilityLevel]` 取本队纵深集结点；**非调速**，第一百八十六刀勘误）|
 | 29735/746 | BO[0]/CO[0] 在册单位（GetUnitAcquireRange 门） | 600 | CU2→C92/CP2 | 脚本侧塔索敌/优先级（init+2s DO2 定时器枚举注册） |
 | 44604 | 法术哑兵 DX3（12s 定时生命） | 235 | DV3 | 法术 AoE 落点生效（ManaFlare 族） |
 | 60837 | 环形哑兵（无路径） | 17 | ZV4/ZZ4 | 法术环形边界检测 |
@@ -472,9 +475,13 @@ id 序；入圈即以进入者为 GetTriggerUnit/EnumCtx 走既有触发条件�
 ③ 桩册断言：两 native 出桩；④ CU2 塔系统激活观测（GetUnitAcquireRange
 非零）。
 
-**余量（记档不阻塞）**：CL2 的 SetUnitAbilityLevel(I2) 正向调速经能力
+**余量（记档不阻塞）**：~~CL2 的 SetUnitAbilityLevel(I2) 正向调速经能力
 等级生效——正向移速能力效果引擎无消费面，段二令会生效而调速不生效
-（会师动力学差异，后续刀）；O2[1..5] 分档集结点的越界行为以实现后运行
+（会师动力学差异，后续刀）~~ **口径勘误（第一百八十六刀）**：
+`I2='A06G'` 是路点选择器（`Creep next waypoint`，基座 `AIde` 护甲加成码，
+无 Data 列），SetUnitAbilityLevel 5/1 只为让 `O2[GetUnitAbilityLevel]`
+取到各自的纵深路点——**没有调速语义，也没有需要补的消费面**。真实的
+正向移速缺口在装备（`AIms` 族 9 件物品），已由第一百八十六刀落地；O2[1..5] 分档集结点的越界行为以实现后运行
 时探针定案。
 
 ## unit-in-range 实现落地（第一百六十八刀，2026-11-05）
@@ -673,3 +680,45 @@ Move 向图心 600 码）后英雄正常推进。碰撞无推挤的等价场景�
 [(AInv,1)]、技能点 0——脚本侧授技流程（Q/W/E/R 入册）不在此链跑，
 LearnSkill 真径在本链无从发起（其验证归 170 刀自带 e2e）。真人链若要
 技能参与，授技流程缺口是下一刀的候选面。
+
+## 装备移速加成（第一百八十六刀，2026-11-06）
+
+**接 168 记档余量的口径纠错**（原文「CreepMeetAdjust 正向调速能力无消费
+面」前提不成立，见 creep-chain-probe 节勘误）：真实的正向移速缺口是
+**装备**——此前引擎对物品属性零消费，买鞋与不买鞋走一样快。
+
+### 数据面（真图实证）
+
+| 事实 | 值 | 证据 |
+|---|---|---|
+| CL2 的 `I2` | `'A06G'` | 脚本 7461 行 `set I2=1093678663` |
+| `A06G` 真名 | **Creep next waypoint** | 图内 `ItemAbilityStrings.txt` |
+| `A06G` 基座码 | `AIde`（护甲加成族） | 图内 `AbilityData.slk` `code` 列 |
+| `A06G` 的 Data 列 | **全空**（levels=5） | 图内 SLK 行直读 → 等级只作 `O2[]` 下标 |
+| `AIms` 族 | 11 行，DataA1 = 40/50/55/60/90/91/100/522 | 图内 SLK 直读 |
+| 引用 `AIms` 的物品 | **9 件**（I02O 直挂基座码，其余 8 件挂别名） | 图内 `ItemData.slk` abilList |
+| 速度之靴 | I02T/I05Y/I05Z 共用 `A05U`（+50） | 同上 |
+
+关键区分：`DataA1` 这一列**在减速族是保留系数**（`Aslo`=0.6）、**在
+`AIms` 族是绝对加成**（+50 u/s）——同列不同域，必须分字段存
+（`move_factors` vs `data_a`/`item_speed_bonus`），否则 +50 要么被
+`(0,1]` 过滤丢掉、要么被当成 5000% 加速。
+
+### 链路四段与验收
+
+| 段 | 位置 | 断言 |
+|---|---|---|
+| 数据 | `AbilityData.code` / `data_a` / `item_speed_bonus`（字面列直读） | `ability_data::dota_item_move_speed_bonus_anchor`（A05U=50、A0V0=40、A2I9=60、A00D=100、A0QI=522；A06G 的 `code≠alias`、`item_speed_bonus=None`）+ `item_data::dota_items_reference_move_speed_abilities`（9 件载体） |
+| 模拟 | `Entity.speed_bonus`（每 tick 长度）+ `World::set_speed_bonus`，移动拍 `(基础 + 加成) × 减速保留系数`，进世界哈希 | `world::equip::tests` 两测：加成为加法通道（10+5=15/tick）、与 0.4 减速复合为 6/tick、负/NaN 钳 0、哈希可分 |
+| 记账 | 拾取/丢弃/购买/销毁在身物品 → `sync_item_abilities` → `SimBackend::unit_item_abilities`（整表替换） | `item::tests::item_abilities_sync_to_backend_on_pickup_and_drop`（拾取送全表、丢弃送空表） |
+| 组装 | 桥按 `AIms` 表求和 × TICK → 世界 | `backend::tests::item_speed_bonus_reaches_world`（50→2.5/tick、50+55→5.25、空表归零）+ `game::tests::items::bought_boots_raise_world_move_speed`（真购买链：买 → 2.5/tick，脚本 `RemoveItem` → 0） |
+
+**语义选择**：物品授予用「整表替换」而非学/忘事件——同一技能码可能既在
+技能册（单位自带/学习）又由物品授予，两者生命周期独立；空表 = 卸下即
+失效（原版语义）。物品能力恒按 1 级取槽（TFT 装备授予不升级）。
+
+**代价与余量**：`speed_bonus` 进世界哈希 → 旧录像检查点再次失效（隐身位/
+攻速/暴击同先例）。余量记档：① 原版移速上限 522 u/s 未实现（`AIms` 中
+522 档是冲刺类，无上限时叠加会超过原版）；② 物品其它属性（伤害/护甲/
+三围/属性）仍无消费面；③ `A06G` 的 `levels=5` 被引擎钳到 4（无 Data 列
+故无影响，若将来接五级数据需先放开 `MAX_ABILITY_LEVELS`）。

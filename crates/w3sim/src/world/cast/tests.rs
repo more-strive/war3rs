@@ -17,7 +17,7 @@ pub(crate) fn world_pair() -> (World, crate::EntityId, crate::EntityId) {
 }
 
 /// 有移速的最小定义（速度 10/tick、近战数值无关本测）
-fn mobile_def() -> crate::UnitDefinition {
+pub(crate) fn mobile_def() -> crate::UnitDefinition {
     crate::UnitDefinition {
         type_id: 0,
         base: crate::Def {

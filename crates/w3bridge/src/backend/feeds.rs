@@ -24,6 +24,12 @@ impl WorldBackend {
 
     pub(crate) fn install_ability_profiles(&mut self, profiles: Vec<AbilityProfileWire>) {
         for p in profiles {
+            // 装备移速加成表（第一百八十六刀）：只收 1 级槽——装备授予
+            // 恒 1 级；非 AIms 族该值为 0，不入表
+            if p.level == 1 && p.move_speed_bonus > 0.0 {
+                self.item_speed_bonuses
+                    .insert(p.ability, p.move_speed_bonus);
+            }
             self.world_mut().register_spell_profile(
                 p.ability,
                 p.level,

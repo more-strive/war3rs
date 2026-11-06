@@ -176,6 +176,16 @@ pub struct AbilityData {
     /// 按钮图标路径（aart → Art1..4，HUD 真图标消费）：`CommandButtons\BTN*.blp`
     /// 一类路径；`-`/空记 None（该级未设）。等级间常同图，逐级存真值不折
     pub arts: [Option<String>; MAX_ABILITY_LEVELS],
+    /// 行为基座码（SLK 字面 `code` 列直读——第一百八十六刀）：技能的
+    /// **行为族**，与对象 id（alias）可不同。语料锚：DotA 图内 `A06G`
+    /// 的 code=`AIde`（护甲加成族）而 **name=`Creep next waypoint`**；
+    /// 11 个 `AIms` 行 code 同为 `AIms`。语义消费在桥侧（族判定——
+    /// `is_slow`/`is_crit_family` 同先例），本字段只保真值
+    pub code: Option<[u8; 4]>,
+    /// DataA1..4 **原值**（不经保留系数域过滤——第一百八十六刀）：
+    /// 同一列在减速族（order=slow）是保留系数 0.6，在 `AIms` 族是
+    /// 绝对加成 +50 u/s，域不同不可共用一个字段。`-`/非数值记 None
+    pub data_a: [Option<f32>; MAX_ABILITY_LEVELS],
 }
 
 impl AbilityData {
@@ -234,6 +244,21 @@ impl AbilityData {
     /// 移速保留系数（等级 1 基；越界/缺席答 None——消费方按不减速处理）
     pub fn move_factor(&self, level: u32) -> Option<f32> {
         self.slot_idx(level).and_then(|i| self.move_factors[i])
+    }
+
+    /// 装备移速**绝对加成**（u/s，等级 1 基；第一百八十六刀）。
+    /// 族门 = 行为基座码 `AIms`（Item Move Speed Bonus——TFT 真值表：
+    /// DataA1 为 +40/+50/+55/+60/+90/+91/+100/+522 绝对增量，**不是**
+    /// 保留系数，故与 [`Self::move_factor`] 分字段）。图内 11 行语料
+    /// 锚见 `tests/ability_speed_bonus.rs`；非 AIms 族答 None（护甲加成
+    /// `AIde` 的 DataA1=1..5 不得被误读成移速）
+    pub fn item_speed_bonus(&self, level: u32) -> Option<f32> {
+        if self.code != Some(*b"AIms") {
+            return None;
+        }
+        self.slot_idx(level)
+            .and_then(|i| self.data_a[i])
+            .filter(|v| v.is_finite() && *v > 0.0)
     }
 
     /// 攻速保留系数（等级 1 基；缺席 = 无攻速面）
@@ -460,6 +485,13 @@ impl GameData {
             {
                 let key_s = String::from_utf8_lossy(&id).to_string();
                 if let Some(row) = self.keyed("AbilityData")?.get(&key_s) {
+                    // 行为基座码（第一百八十六刀）：同为字面列直读——
+                    // 元数据不覆盖 code（它是 alias 之外的族标识）
+                    if let Some(c) = row.get("code").map(w3formats::slk::Cell::as_str) {
+                        if let Ok(b) = <[u8; 4]>::try_from(c.as_bytes()) {
+                            data.code = Some(b);
+                        }
+                    }
                     for (i, (col_a, col_b)) in [
                         ("DataA1", "DataB1"),
                         ("DataA2", "DataB2"),
@@ -470,6 +502,10 @@ impl GameData {
                     .enumerate()
                     {
                         if let Some(v) = row.get(*col_a).and_then(w3formats::slk::Cell::as_f64) {
+                            if v.is_finite() {
+                                // 原值（族语义留给消费方）+ 保留系数域过滤
+                                data.data_a[i] = Some(v as f32);
+                            }
                             if v.is_finite() && v > 0.0 {
                                 data.move_factors[i] = Some(v as f32);
                             }

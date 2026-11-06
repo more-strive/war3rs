@@ -67,4 +67,26 @@ impl World {
             None => false,
         }
     }
+
+    /// 装备移速加成换装（第一百八十六刀）：每 tick 长度增量（桥侧已把
+    /// `AIms` 的 u/s 加成 × TICK_SECONDS 量化）。**幂等**——同值重复设
+    /// 不产生状态变化；实体不在册 = false（世界清理拍先行时静默跳过）。
+    /// 与 `slow` 相互独立（加法通道 × 乘法通道），两者同时在场即原版
+    /// `(基础 + 加成) × 保留系数` 语义
+    pub fn set_speed_bonus(&mut self, id: EntityId, bonus: f32) -> bool {
+        match self.entity_mut(id) {
+            Some(e) => {
+                e.speed_bonus = if bonus.is_finite() {
+                    bonus.max(0.0)
+                } else {
+                    0.0
+                };
+                true
+            }
+            None => false,
+        }
+    }
 }
+
+#[cfg(test)]
+mod tests;

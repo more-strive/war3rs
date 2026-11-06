@@ -228,7 +228,37 @@ fn detach_at_unit(it: &mut super::Interp<'_>, h: Handle) -> bool {
     e.slot = 0;
     e.x = x;
     e.y = y;
+    // 卸下即失效：物品授予的技能码随背包重算（第一百八十六刀）
+    sync_item_abilities(it, unit);
     true
+}
+
+/// 物品授予技能码同步（第一百八十六刀）：背包归属变化后按**当前背包**
+/// 重算技能码表（去重、首次出现序）推给后端。
+///
+/// 原版语义：物品能力在装备期间对单位生效、卸下即失效——所以用
+/// 「整表替换」而不是学/忘事件表达（同一技能码可能既在技能册里又
+/// 由物品授予，两者生命周期不同）。单位不在世界映射（纯 VM 单测）
+/// 时静默跳过：无世界面的记账不产生消费。
+pub(crate) fn sync_item_abilities(it: &mut super::Interp<'_>, unit: Handle) {
+    let Some(&world) = it.sim.world_of.get(&unit.0) else {
+        return;
+    };
+    let mut codes: Vec<i32> = Vec::new();
+    for e in &it.item.items {
+        if !e.alive || e.holder != Some(unit) {
+            continue;
+        }
+        let Some(info) = it.item.info_of(e.typeid) else {
+            continue;
+        };
+        for c in &info.ability_ids {
+            if !codes.contains(c) {
+                codes.push(*c);
+            }
+        }
+    }
+    it.with_sim_backend(|b| b.unit_item_abilities(world, &codes));
 }
 
 /// 命中 item 域 native → Some；None = 不是本域的，交给下一层分发
@@ -311,9 +341,16 @@ pub(crate) fn native(
             r(Value::Handle(h))
         }
         "RemoveItem" => {
+            let was_held = handle(0)
+                .and_then(|h| it.item.get(h))
+                .and_then(|e| e.holder);
             if let Some(e) = handle(0).and_then(|h| it.item.get_mut(h)) {
                 e.alive = false;
                 e.holder = None;
+            }
+            // 销毁在身物品 = 卸下（第一百八十六刀）
+            if let Some(u) = was_held {
+                sync_item_abilities(it, u);
             }
             r(Value::Null)
         }
@@ -523,10 +560,16 @@ pub(crate) fn native(
             let v = match (handle(0), handle(1)) {
                 (Some(u), Some(i)) => {
                     let free = it.item.first_free(u);
+                    let prev = it.item.get(i).and_then(|e| e.holder);
                     match (free, it.item.get_mut(i)) {
                         (Some(s), Some(e)) if e.holder.is_none() || e.holder != Some(u) => {
                             e.holder = Some(u);
                             e.slot = s;
+                            // 换手：前主卸下 + 新主装备（第一百八十六刀）
+                            if let Some(p) = prev.filter(|p| *p != u) {
+                                sync_item_abilities(it, p);
+                            }
+                            sync_item_abilities(it, u);
                             true
                         }
                         (Some(_), Some(_)) => true, // 已在该单位包内：幂等成功
@@ -548,6 +591,8 @@ pub(crate) fn native(
                             let e = it.item.get_mut(h).unwrap();
                             e.holder = Some(u);
                             e.slot = s;
+                            // 新装备（第一百八十六刀）：技能码表重算
+                            sync_item_abilities(it, u);
                             Value::Handle(h)
                         }
                         None => {
@@ -576,6 +621,7 @@ pub(crate) fn native(
                             let e = it.item.get_mut(h).unwrap();
                             e.holder = Some(u);
                             e.slot = s as usize;
+                            sync_item_abilities(it, u); // 第一百八十六刀
                             true
                         } else {
                             if let Some(e) = it.item.get_mut(h) {
