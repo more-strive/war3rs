@@ -73,6 +73,14 @@ pub fn decompress(input: &[u8], channels: usize) -> Result<Vec<u8>> {
         return Err(MpqError::Corrupt("ADPCM 流过短（流头不完整）".into()));
     }
     let bit_shift = input[1] as u32;
+    // 移位宽度硬界（fuzz 抓获，2026-11-06）：BitShift 是裸字节（0..=255），
+    // ≥32 直接喂 `>>` 会 panic；C 蓝本在 x86 上被硬件掩成 5 位静默吞掉。
+    // 真语料恒小值（A1 语料档 =2），越界 = 坏流/错 key——显式报错。
+    if bit_shift > 31 {
+        return Err(MpqError::Corrupt(
+            "ADPCM BitShift 越界（坏流或错 key）".into(),
+        ));
+    }
 
     let mut pos = 2usize;
     let mut predicted = [0i32; 2];

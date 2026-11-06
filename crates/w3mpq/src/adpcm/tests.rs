@@ -77,6 +77,9 @@ fn rejects_broken_forms() {
     // 声道数非法
     assert!(decompress(&[0x00, 0x03, 0x34, 0x12], 0).is_err());
     assert!(decompress(&[0x00, 0x03, 0x34, 0x12], 3).is_err());
+    // BitShift 越界（fuzz 抓获的移位溢出 panic，回归锁——报错不炸）
+    assert!(decompress(&[0x00, 0x20, 0x34, 0x12, 0x40], 1).is_err());
+    assert!(decompress(&[0x00, 0xFF, 0x34, 0x12, 0x40], 2).is_err());
 }
 
 #[test]

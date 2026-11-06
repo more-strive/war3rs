@@ -421,7 +421,14 @@ M5 验收（DoD）：10 人 + 观察位打完一整局 6.83d；命令延迟 ≤1
   `file_size_limit` 转绿）、fuzz（解析器 + w3proto；
   **v1 已落地**：`w3fuzz` crate——库内确定性变异手柄，无 cargo-fuzz 依赖，
   见第三十二刀；w3g 靶可扩真语料种子——`testdata/replays` 曾两局入库，
-  **2026-11-04 起本机缺席**（语料在他机、/testdata gitignore 未同步，见 PARALLEL ⚠）。
+  **2026-11-04 起本机缺席**（语料在他机、/testdata gitignore 未同步，见 PARALLEL ⚠；
+  **2026-11-06 复核仍缺席**——w3g 长尾码表刀因此顺延）。
+  **A1 压缩面直靶已入册（第一百八十四刀，2026-11-06）**：huffman/adpcm/
+  masked 全路由合成结构种子变异（ DataType 九表×五本体/双声道流头/八掩码
+  含 0x41/0x81 组合；expected 有界 ≤4096 防巨额分配）——**入靶首跑即抓真
+  bug**：adpcm 流头 BitShift（裸字节 0..=255）直达 `>>` 移位量、≥32 debug
+  panic（107 刀先例复现），修为显式 Corrupt + 回归锁；MULT=20 深跑绿。
+  真压缩扇区种子待块表/扇区检索面公开后升级（记余量）。
 - **并行轨道⑧（美术 / 3D 渲染）**：计划见 [ART3D.md](ART3D.md)。
   `w3render` 只依赖 proto+formats，与 M5 文件面不相交——R0–R5 **已落**
   （真图 `w3cli map render3d` 出带森林的斜视 PNG；`w3cli render --3d` 出真模型
