@@ -348,10 +348,10 @@ impl<'a> crate::Interp<'a> {
         &mut self,
         source: u32,
         lifetime_ticks: u32,
-        damage_absorb: f32,
+        dmg_mult: f32,
     ) -> Option<u32> {
         let world = self.world_id_of(crate::value::Handle(source))?;
-        self.with_sim_backend(|b| b.world_create_illusion(world, lifetime_ticks, damage_absorb))?
+        self.with_sim_backend(|b| b.world_create_illusion(world, lifetime_ticks, dmg_mult))?
     }
 
     /// 英雄三围**纯基值**读回（属性加点刀 e2e 面）：`GetHeroStr(false)`

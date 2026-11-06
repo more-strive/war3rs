@@ -649,9 +649,14 @@ pub struct Entity {
     /// 幻象寿命（tick；None = 非幻象）。timers 拍递减归零消散（buff
     /// tick_down 同款出列语义）；进哈希（决定未来存在性）
     pub illus_life: Option<u32>,
-    /// 幻象伤害吸收率（原版 Data 列；0.0 = 未设/非幻象）。combat 消费
-    /// 归切片②（本刀存位 + 进哈希）
-    pub illus_absorb: f32,
+    /// 幻象伤害输出倍率（幻象切片②，probe_mirror_data 真值锚）：源为
+    /// 幻象时出手伤害 × 此值——DotA mirror 族（base code=AOmi）dataB
+    /// 列真值（A063 0.2/0.25/0.3/0.35 = Naga 镜像档、A1WE 0.28 = Manta、
+    /// A0B8 0.33；dataB=1.0/空 = 无缩放）。**语义勘误记档**：244 存位时
+    /// 按勘察行预判为「吸收率」（taken 侧）——真语料无 taken 锚（dataC
+    /// 整数族 = DotA 触发参数），dealt 侧定案随本刀。0.0 = 未设不缩放
+    /// （244 存位语义）。combat 消费在出手链尾（combat.rs）；进哈希
+    pub illus_dmg_mult: f32,
 }
 
 impl Entity {

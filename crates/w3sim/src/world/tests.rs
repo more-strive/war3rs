@@ -778,7 +778,7 @@ fn create_illusion_clones_source_fields() {
     let (e, s) = (w.entity(id).unwrap(), w.entity(src).unwrap());
     assert!(e.illusion && !s.illusion);
     assert_eq!(e.illus_life, Some(40));
-    assert!((e.illus_absorb - 0.5).abs() < f32::EPSILON);
+    assert!((e.illus_dmg_mult - 0.5).abs() < f32::EPSILON);
     assert_eq!((e.x, e.y), (s.x, s.y), "位置同源");
     assert_eq!(e.hp, 300, "继承源当前 HP（非满血）");
     assert_eq!(e.team, s.team);

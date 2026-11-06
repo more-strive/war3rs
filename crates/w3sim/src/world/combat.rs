@@ -195,6 +195,21 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
         }
         None => raw,
     };
+    // 幻象输出率（幻象切片②）：源为幻象且倍率已设（>0）时缩放最终出手
+    // 伤害——melee/弹道两路同源单点。倍率真值锚 = DotA mirror 族 DataB
+    // （probe_mirror_data 定案，真值记 entity.rs 字段 doc）；0.0 = 未设
+    // 不缩放。链位假设档：骰/暴击之后取链尾单乘（引擎幻象率与骰暴链序
+    // 无实证；乘法可交换只差取整边沿——与暴击链取整口径同风格）
+    let raw = {
+        let a = &world.entities[i];
+        if a.illusion && a.illus_dmg_mult > 0.0 {
+            ((raw as f32 * a.illus_dmg_mult) + 0.5)
+                .floor()
+                .min(u32::MAX as f32) as u32
+        } else {
+            raw
+        }
+    };
     // BAT 自出手起算（攻速减速 107 刀 + 装备攻速 192 刀：÷ 出手节奏除数
     // ——出手间隔随减速拉长、随 IAS 缩短，与出生 agi 缩放同向复合；后摇
     // 同系数——动画整体缩放口径）

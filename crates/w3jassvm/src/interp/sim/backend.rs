@@ -243,13 +243,13 @@ pub trait SimBackend {
         false
     }
     /// 幻象复制（幻象复制核刀）：镜像源的宿主触发面——`lifetime_ticks`
-    /// 由调用方按 mirror 族 hero_dur 换算、`damage_absorb` Data 列。
+    /// 由调用方按 mirror 族 hero_dur 换算、`dmg_mult` DataB 列（输出倍率）。
     /// 返回幻象世界 id；默认 None（无复制核的后端）
     fn world_create_illusion(
         &mut self,
         _source: u32,
         _lifetime_ticks: u32,
-        _damage_absorb: f32,
+        _dmg_mult: f32,
     ) -> Option<u32> {
         None
     }

@@ -211,7 +211,7 @@ impl World {
             crit_streak: 0,
             illusion: false,
             illus_life: None,
-            illus_absorb: 0.0,
+            illus_dmg_mult: 0.0,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
             invis_buffs: Vec::new(),
@@ -370,13 +370,13 @@ impl World {
         &mut self,
         source: EntityId,
         lifetime_ticks: u32,
-        damage_absorb: f32,
+        dmg_mult: f32,
     ) -> Option<EntityId> {
         let mut e = self.entities.iter().find(|e| e.id == source)?.clone();
         e.id = self.next_id;
         e.illusion = true;
         e.illus_life = Some(lifetime_ticks);
-        e.illus_absorb = damage_absorb;
+        e.illus_dmg_mult = dmg_mult;
         e.cast = None; // 施法态不复制（假设档：镜像瞬间的施法进度不继承）
         e.ability_cds.clear();
         // 指令态不复制（原版镜像站桩待命，勘察记档）：移动目标/寻路/

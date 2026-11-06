@@ -112,7 +112,7 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             Some(l) => ((l + 1).min(255)) as u8,
         };
         feed(illus_bucket, &mut h);
-        feed((e.illus_absorb.to_bits() & 0xFF) as u8, &mut h);
+        feed((e.illus_dmg_mult.to_bits() & 0xFF) as u8, &mut h);
         for b in e.recloak.unwrap_or(0).to_le_bytes() {
             feed(b, &mut h);
         }

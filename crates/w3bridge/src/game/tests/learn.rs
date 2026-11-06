@@ -403,7 +403,7 @@ endfunction
         assert!(!w.is_illusion(src_w));
         let e = w.entity(ill_w).unwrap();
         assert_eq!(e.illus_life, Some(3));
-        assert!((e.illus_absorb - 0.5).abs() < f32::EPSILON);
+        assert!((e.illus_dmg_mult - 0.5).abs() < f32::EPSILON);
         assert_eq!(e.hp, w.entity(src_w).unwrap().hp, "继承当前 HP");
     }
 

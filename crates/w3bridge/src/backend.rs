@@ -632,10 +632,10 @@ impl SimBackend for WorldBackend {
         &mut self,
         source: u32,
         lifetime_ticks: u32,
-        damage_absorb: f32,
+        dmg_mult: f32,
     ) -> Option<u32> {
         self.world_mut()
-            .create_illusion(source, lifetime_ticks, damage_absorb)
+            .create_illusion(source, lifetime_ticks, dmg_mult)
     }
 
     /// 昼夜钟跳变（昼夜时钟刀）：SetTimeOfDay / TIME_OF_DAY 槽写入共用

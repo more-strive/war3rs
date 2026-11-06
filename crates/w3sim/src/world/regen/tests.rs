@@ -7,7 +7,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
     Entity {
         illusion: false,
         illus_life: None,
-        illus_absorb: 0.0,
+        illus_dmg_mult: 0.0,
         id: 1,
         kind: crate::Kind::Script,
         unit_definition: def,
