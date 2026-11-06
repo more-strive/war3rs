@@ -15,11 +15,16 @@
 use std::time::{Duration, Instant};
 
 use w3net::Client;
-use w3net::{Server, SLOT_COUNT};
+use w3net::Server;
 use w3proto::ClientView;
 
 const MAP: &str = "../../testdata/DotA v6.83d.w3x";
 const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
+
+/// scripted 5v5 对局的 Match 槽位数（serve_map.rs 同款：199 组局刀后
+/// 传输 SLOT_COUNT=12 ≠ 对局容量 10，第 11/12 客户端撞哑座收口被拒；
+/// serve 换装 12 槽归组局后续刀）
+const MATCH_PLAYERS: usize = 10;
 
 /// 4CC 首字节是否大写 ASCII 字母（酒馆英雄族判定，见模块注释）
 fn is_hero_code(item: i32) -> bool {
@@ -62,7 +67,7 @@ async fn real_clients_tavern_hero_selection() {
     });
 
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         clients.push(
             Client::connect(&addr_s, &format!("tavern{i}"))
                 .await
@@ -70,7 +75,7 @@ async fn real_clients_tavern_hero_selection() {
         );
     }
     let info = rx.recv_timeout(Duration::from_secs(60)).expect("组装回执");
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut views: Vec<ClientView> = (0..MATCH_PLAYERS).map(|_| ClientView::new()).collect();
 
     // ① 模式：全座位真人 -ap（聊天链——与 176 进场链同径）
     for c in &clients {
@@ -151,7 +156,7 @@ async fn real_clients_tavern_hero_selection() {
             .map(|e| e.id)
     };
     // 每座位实际买到的 (酒馆, 英雄 4CC)——⑤ 复验用
-    let mut bought_from: Vec<Option<(u32, i32)>> = vec![None; SLOT_COUNT];
+    let mut bought_from: Vec<Option<(u32, i32)>> = vec![None; MATCH_PLAYERS];
     // 买前查视图库存（已售罄条目跳过——(1,1) 唯一，他人复选必拒）
     let view_stock = |view: &ClientView, shop: u32, item: i32| -> Option<u8> {
         view.shops
@@ -160,7 +165,7 @@ async fn real_clients_tavern_hero_selection() {
             .find(|e| e.item == item)
             .map(|e| e.stock)
     };
-    for seat in 0..SLOT_COUNT as u8 {
+    for seat in 0..MATCH_PLAYERS as u8 {
         'tavern: for (shop, items) in taverns.iter() {
             if hero_of(seat).is_some() {
                 break;
@@ -210,14 +215,14 @@ async fn real_clients_tavern_hero_selection() {
             }
         }
     }
-    let missing: Vec<u8> = (0..SLOT_COUNT as u8)
+    let missing: Vec<u8> = (0..MATCH_PLAYERS as u8)
         .filter(|&s| hero_of(s).is_none())
         .collect();
     let rejects = stats.get(&stats.rejected_cmds);
     assert!(
         missing.is_empty(),
-        "十座位应全部经酒馆买入英雄（未选上：{missing:?}；成功 {}/{SLOT_COUNT}，硬拒 {rejects}）",
-        SLOT_COUNT - missing.len()
+        "十座位应全部经酒馆买入英雄（未选上：{missing:?}；成功 {}/{MATCH_PLAYERS}，硬拒 {rejects}）",
+        MATCH_PLAYERS - missing.len()
     );
 
     // ⑤ 静态货架唯一性：座位 0 已买的英雄条目扣减到 0（视图 cur 锚），
@@ -319,7 +324,7 @@ async fn real_client_repick_then_buy_another_hero() {
     });
 
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         clients.push(
             Client::connect(&addr_s, &format!("rp{i}"))
                 .await
@@ -417,7 +422,7 @@ async fn real_client_repick_then_buy_another_hero() {
     //     轮询确认；只买一座位 A3 永不 true，repick 必拒）。串行快等：
     //     并发同条目会撞生效期库存竞争（A 桶静默），且快进 ~20x 下
     //     墙钟即游戏时——串行 9 座 ×300ms ≈ 3s 墙，窗口（tick<2400）内
-    for seat in 1..SLOT_COUNT as u8 {
+    for seat in 1..MATCH_PLAYERS as u8 {
         'seat: for attempt in 0..4u8 {
             if hero_of(seat).is_some() {
                 break 'seat;
@@ -466,7 +471,7 @@ async fn real_client_repick_then_buy_another_hero() {
             }
         }
     }
-    let missing: Vec<u8> = (1..SLOT_COUNT as u8)
+    let missing: Vec<u8> = (1..MATCH_PLAYERS as u8)
         .filter(|&s| hero_of(s).is_none())
         .collect();
     assert!(

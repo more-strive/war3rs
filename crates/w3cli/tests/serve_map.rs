@@ -10,11 +10,17 @@
 use std::time::{Duration, Instant};
 
 use w3net::Client;
-use w3net::{Server, SLOT_COUNT};
+use w3net::Server;
 use w3proto::ClientView;
 
 const MAP: &str = "../../testdata/DotA v6.83d.w3x";
 const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
+
+/// scripted 5v5 对局的 Match 槽位数。原写 `w3net::SLOT_COUNT`——199 组局
+/// 刀把传输容量 10→12 后 serve 侧 `scripted_match` 仍是 5v5 十槽，第
+/// 11/12 客户端撞「哑座收口」如实拒（连上即断）；serve 换装 12 槽归组局
+/// 后续刀，本测试面钉回「真图 5v5 十人」语义（tenhumans 同款本地常量）
+const MATCH_PLAYERS: usize = 10;
 
 #[tokio::test]
 async fn ten_clients_watch_scripted_serve_advance() {
@@ -48,16 +54,20 @@ async fn ten_clients_watch_scripted_serve_advance() {
 
     // 10 个玩家客户端连入（真图布局：0..=9 = 5v5）
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         let c = Client::connect(&addr_s, &format!("watcher{i}"))
             .await
             .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
         clients.push(c);
     }
-    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64, "10 客户端入座");
+    assert_eq!(
+        stats.get(&stats.joins),
+        MATCH_PLAYERS as u64,
+        "10 客户端入座"
+    );
 
     // 收帧 + 记录世界 tick 轨迹（脚本泵推进的证据在帧的 tick 字段上）
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut views: Vec<ClientView> = (0..MATCH_PLAYERS).map(|_| ClientView::new()).collect();
     let mut frames = 0u32;
     let deadline = Instant::now() + Duration::from_secs(90);
     while Instant::now() < deadline {
@@ -171,17 +181,21 @@ async fn serve_map_heroes_march_over_tcp() {
 
     // 10 客户端连入（组装已完，入座即计）
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         let c = Client::connect(&addr_s, &format!("player{i}"))
             .await
             .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
         clients.push(c);
     }
-    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64, "10 客户端入座");
+    assert_eq!(
+        stats.get(&stats.joins),
+        MATCH_PLAYERS as u64,
+        "10 客户端入座"
+    );
 
     // 快进收帧：等所有视图过进场锚 +2000（+80s 游戏时；85 刀直泵 3000
     // tick 位移 >1000——位移断言取保守档 >500）
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut views: Vec<ClientView> = (0..MATCH_PLAYERS).map(|_| ClientView::new()).collect();
     let mut frames = 0u32;
     let target = info.entry_tick + 2000;
     let deadline = Instant::now() + Duration::from_secs(180);
@@ -352,7 +366,7 @@ async fn serve_map_dod_four_piece_full_game() {
 
     // 四件套之一：10 玩家 + 2 观察位（3.10 观察位池 10..=13）
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         let c = Client::connect(&addr_s, &format!("player{i}"))
             .await
             .unwrap_or_else(|e| panic!("玩家 {i} 应连上：{e:?}"));
@@ -397,7 +411,7 @@ async fn serve_map_dod_four_piece_full_game() {
     // 内重摆姿态，对整局走向零干预）。进场即发：英雄在场且尚未首死，
     // 所有权闸按 91 刀落位放行（拒令会计入 rejected——断言零硬拒兜底）
     let mut sent = 0usize;
-    for (i, c) in clients[..SLOT_COUNT].iter().enumerate() {
+    for (i, c) in clients[..MATCH_PLAYERS].iter().enumerate() {
         let Some((_, id)) = info.heroes.iter().find(|(s, _)| *s as usize == i) else {
             continue;
         };
@@ -431,7 +445,7 @@ async fn serve_map_dod_four_piece_full_game() {
                 frames += 1;
             }
             // 发令者的视图过 ack 即结算（58 刀：帧号 > ack 严格大于）
-            if i < SLOT_COUNT {
+            if i < MATCH_PLAYERS {
                 latency.note_frame(views[i].tick);
             }
         }
@@ -587,16 +601,20 @@ async fn dod_replay_parity_full_game() {
     .expect("回执任务");
 
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         let c = Client::connect(&addr_s, &format!("player{i}"))
             .await
             .unwrap_or_else(|e| panic!("玩家 {i} 应连上：{e:?}"));
         clients.push(c);
     }
-    assert_eq!(stats.get(&stats.joins), SLOT_COUNT as u64, "10 客户端入座");
+    assert_eq!(
+        stats.get(&stats.joins),
+        MATCH_PLAYERS as u64,
+        "10 客户端入座"
+    );
 
     // 过进场锚 + 各发一 Move（录像里要有真命令：所有权闸放行 = 93 刀落位）
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut views: Vec<ClientView> = (0..MATCH_PLAYERS).map(|_| ClientView::new()).collect();
     let anchor = info.entry_tick + 40;
     let deadline = Instant::now() + Duration::from_secs(120);
     while Instant::now() < deadline {
@@ -749,7 +767,7 @@ async fn serve_map_ledger_records_scripted_flow() {
     });
 
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         let c = Client::connect(&addr_s, &format!("led{i}"))
             .await
             .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
@@ -769,7 +787,7 @@ async fn serve_map_ledger_records_scripted_flow() {
         .unwrap();
 
     // 收帧到 tick > 400：至少一个 F 周期（200 tick）已写出并冲刷
-    let mut views: Vec<ClientView> = (0..SLOT_COUNT).map(|_| ClientView::new()).collect();
+    let mut views: Vec<ClientView> = (0..MATCH_PLAYERS).map(|_| ClientView::new()).collect();
     let deadline = Instant::now() + Duration::from_secs(60);
     while Instant::now() < deadline {
         for (i, c) in clients.iter_mut().enumerate() {
@@ -803,7 +821,7 @@ async fn serve_map_ledger_records_scripted_flow() {
         path.display()
     );
     let sum = w3cli::ledger::summarize(&text);
-    assert_eq!(sum.joins.len(), SLOT_COUNT, "十客户端各一行 J：{text}");
+    assert_eq!(sum.joins.len(), MATCH_PLAYERS, "十客户端各一行 J：{text}");
     let cmds: u64 = sum.cmds.values().sum();
     assert!(cmds >= 1, "正常令应留 C 行（实际 {cmds}）：{text}");
     assert!(
@@ -857,7 +875,7 @@ async fn real_client_chat_triggers_mode_selection() {
     });
 
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         let c = Client::connect(&addr_s, &format!("chatty{i}"))
             .await
             .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
@@ -944,7 +962,7 @@ async fn real_clients_chat_entry_chain() {
     });
 
     let mut clients = Vec::new();
-    for i in 0..SLOT_COUNT {
+    for i in 0..MATCH_PLAYERS {
         let c = Client::connect(&addr_s, &format!("real{i}"))
             .await
             .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
@@ -996,14 +1014,14 @@ async fn real_clients_chat_entry_chain() {
         })
     };
     loop {
-        let ready = (0..SLOT_COUNT as u8).all(|s| hero_of(s).is_some());
+        let ready = (0..MATCH_PLAYERS as u8).all(|s| hero_of(s).is_some());
         if ready || Instant::now() > deadline {
             break;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     let mut heroes = Vec::new();
-    for seat in 0..SLOT_COUNT as u8 {
+    for seat in 0..MATCH_PLAYERS as u8 {
         let Some(h) = hero_of(seat) else {
             panic!("座位 {seat} 应有一只真人 -random 出的英雄");
         };
@@ -1026,7 +1044,7 @@ async fn real_clients_chat_entry_chain() {
     }
     // 等令生效（快进下几十 tick 即可；留余量到 1s 墙）
     tokio::time::sleep(Duration::from_millis(1000)).await;
-    let moved = (0..SLOT_COUNT)
+    let moved = (0..MATCH_PLAYERS)
         .filter(|&i| {
             let (_, x0, y0) = heroes[i];
             let w = info.world.lock().unwrap();
@@ -1039,10 +1057,10 @@ async fn real_clients_chat_entry_chain() {
     h.abort();
     assert_eq!(rejects, 0, "真人令不应有硬拒（hero owner=座位）");
     assert!(
-        moved >= SLOT_COUNT - 1,
-        "真人 Move 应真实生效（{moved}/{SLOT_COUNT} 英雄位移）"
+        moved >= MATCH_PLAYERS - 1,
+        "真人 Move 应真实生效（{moved}/{MATCH_PLAYERS} 英雄位移）"
     );
     eprintln!(
-        "真人进场链：-ap(真) → -random(真) → 十英雄落座 → 真人令生效 {moved}/{SLOT_COUNT}，硬拒 {rejects}"
+        "真人进场链：-ap(真) → -random(真) → 十英雄落座 → 真人令生效 {moved}/{MATCH_PLAYERS}，硬拒 {rejects}"
     );
 }
