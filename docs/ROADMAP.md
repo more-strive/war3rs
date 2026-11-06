@@ -11,6 +11,7 @@
 
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
+> **悬停光圈（2026-11-07，第二百五十五刀，轨道⑩ S4·227 记档余量③）**：cursor 下世界实体脚下一圈弱化圆盘——悬浮标签（254）答「叫什么」，光圈答「指的是谁」，点前即知命中目标。w3render `app/hover.rs`——`HoverRing` 全局单节点（NameTip 同构）：`input::cursor_screen`（本刀 pub(super) 公共化，hover 与点选同坐标空间；name_tip 删同式复制=254 记档欠账收口）→ `Scene::pick` 同遮挡序（残影不命中）→ 选中盘同族放大弱化档（1.45×半高、−0.30×偏移同式、SELECT_RING alpha 0.14、z 压选中盘下——同悬停+选中两圈同心、选中优先）。验证：w3render window 244 绿（+2 布线锁/几何锁）+ clippy window 档 -D 0 + fmt 净。
 > **单位名称悬浮（2026-11-07，第二百五十四刀，轨道⑩ S4·227 记档余量②）**：hover 世界实体 → 头顶显示单位名。**分层（IconProbe/CastShapeProbe 第三同构）**：w3render `app/name_tip.rs`——`NameProbe = Arc<dyn Fn(u32)->Option<String>>`（rawcode→名）+ `refresh_name_tip`（`Scene::pick` 同一套遮挡序命中 → `view.rawcode` → 探针 → 文本定位实体头顶 screen 坐标；残影不命中=pick 内建；rawcode 缺席=不显示）；ASCII 前缀过滤 + 回退 4CC + 24 截断（内置字体无 CJK，中文安装名回退码——211 先例）；宿主 w3cli `name_probe`（GameData open+overlay_map+unit_catalog 三行=serve 同款，names 侧表 183 刀直读）经 w3game 透传进 WatchConfig。缺席链全降级（无 --art / 装载失败 → 回退 4CC）。验证：w3render window 239 绿（+6：ASCII 透传/CJK 回退/24 截断/查无回退/无探针回退/布线锁恰一隐藏节点）+ w3cli bin 真档锁（hfoo→Footman、E002 图内覆盖有名、查无 None）+ clippy 三 crate window 档 -D 0 + fmt 净。证据见 [分层验收](acceptance.md) 名称悬浮节。
 
 

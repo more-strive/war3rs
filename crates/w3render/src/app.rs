@@ -39,6 +39,7 @@ use crate::terrain::TerrainImage;
 mod audio;
 mod chat;
 mod console;
+mod hover;
 mod hud;
 mod icons;
 mod input;
@@ -54,6 +55,7 @@ pub use crate::input::CastQuery;
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use chat::{chat_input, refresh_chat, refresh_chat_log};
 pub use console::ConsoleSkin;
+use hover::{refresh_hover_ring, spawn_hover_ring};
 use hud::{refresh_bar, refresh_tooltip, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
@@ -257,7 +259,13 @@ pub fn run(
     // attach 系统空转，命令栏保持色块现状
     .add_systems(
         Startup,
-        (setup, console::attach_console_skin, spawn_name_tip).chain(),
+        (
+            setup,
+            console::attach_console_skin,
+            spawn_name_tip,
+            spawn_hover_ring,
+        )
+            .chain(),
     )
     .add_systems(
         Update,
@@ -277,6 +285,7 @@ pub fn run(
             refresh_chat_log,
             refresh_minimap,
             refresh_name_tip,
+            refresh_hover_ring,
             sync_camera,
             trace,
             demo_driver,

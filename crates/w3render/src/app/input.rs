@@ -67,7 +67,10 @@ fn window_viewport(w: &Window) -> [f32; 2] {
 ///
 /// Bevy 的 `cursor_position` 给的是逻辑像素；高 DPI 下不乘 `scale_factor`
 /// 就会出现"点偏半个屏幕"的经典 bug，而且只在别人的机器上复现。
-fn cursor_screen(w: &Window) -> Option<[f32; 2]> {
+///
+/// hover 系（name_tip/hover）与点选共用此换算——「点到谁」与
+/// 「hover 显示谁」永远同一坐标空间。
+pub(super) fn cursor_screen(w: &Window) -> Option<[f32; 2]> {
     let p = w.cursor_position()?;
     let k = w.scale_factor();
     Some([p.x * k, p.y * k])

@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 use bevy::prelude::*;
 
+use super::input::cursor_screen;
 use super::Viewer;
 
 /// 名字探针：rawcode（4CC 大端 u32）→ 单位名。宿主注入（w3cli render
@@ -76,8 +77,7 @@ pub(super) fn spawn_name_tip(mut commands: Commands) {
 }
 
 /// 每帧刷新：cursor → scene.pick → rawcode → 探针 → 文本 + 定位。
-/// 光标换算与 `input.rs` 的 cursor_screen 同式（该函数在幻象视觉窗
-/// 在途面，暂不公共化——公共合并归下次碰 input.rs 的刀）。
+/// 光标换算公共化自 `input::cursor_screen`（255 刀收口 254 记档欠账）。
 pub(super) fn refresh_name_tip(
     viewer: NonSend<Viewer>,
     windows: Query<&Window>,
@@ -114,15 +114,6 @@ pub(super) fn refresh_name_tip(
     node.left = Val::Px(sprite.screen[0] - 60.0);
     node.top = Val::Px(sprite.screen[1] - sprite.size_px * 0.5 - 22.0);
     *vis = Visibility::Visible;
-}
-
-/// 鼠标位置 → 渲染层屏幕坐标（物理像素，与 pick 命中同一空间）。
-/// input::cursor_screen 同式（该函数在幻象视觉窗在途面，暂不公共化——
-/// 公共合并归下次碰 input.rs 的刀）：逻辑像素 × scale_factor。
-fn cursor_screen(w: &Window) -> Option<[f32; 2]> {
-    let p = w.cursor_position()?;
-    let s = w.scale_factor();
-    Some([p.x * s, p.y * s])
 }
 
 #[cfg(test)]
