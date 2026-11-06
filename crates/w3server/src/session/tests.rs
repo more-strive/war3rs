@@ -13,6 +13,7 @@ mod authority;
 mod chat;
 mod delay;
 mod fog;
+mod latejoin;
 mod observer;
 mod replay;
 

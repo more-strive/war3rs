@@ -233,32 +233,79 @@ fn dead_hero_does_not_teleport_camera_to_map_center() {
 }
 
 #[test]
-fn pick_window_camera_anchors_at_own_units_centroid() {
-    // S2 选人期锚：hero=None（脚本局英雄选人后才生）→ 镜头收敛到
-    // PlayerUnits 质心（酒馆区代理群）——真人开窗即见酒馆
+fn pick_window_camera_anchors_near_tavern_not_midpoint() {
+    // S2 选人期锚 v2（220 冒烟回归锁）：hero=None → 锚在距英雄店最近的
+    // 己单位。DotA 座位 9 实证形态：西北 2 酒馆代理 + 东侧信使横跨全图
+    // ——质心落两簇中点的无人区（旧版实病），v2 必须落到酒馆旁的代理
     let mut r = renderer();
     let mut v = view_with(
         10,
         vec![
-            ent(5, EntityKind::Script, 0, 1000, 1000, 100),
-            ent(6, EntityKind::Script, 0, 3000, 1000, 100),
+            ent(5, EntityKind::Script, 0, 300, 3000, 100), // 酒馆代理（近店）
+            ent(6, EntityKind::Script, 0, 400, 3100, 100), // 酒馆代理（近店）
+            ent(7, EntityKind::Script, 0, 3800, 500, 100), // 信使（远簇）
+            ent(30, EntityKind::Ancient, 2, 350, 3100, 100), // 酒馆
         ],
         vec![],
     );
-    v.units = vec![5, 6];
+    v.units = vec![5, 6, 7];
+    v.shops.insert(
+        30,
+        vec![w3proto::ShopEntry {
+            item: i32::from_be_bytes(*b"E00A"),
+            price: 250,
+            stock: 1,
+            max: 1,
+            name: "Anti-Mage".into(),
+        }],
+    );
     for _ in 0..120 {
         r.update(&v, 1.0 / 60.0);
     }
-    assert!(
-        (r.camera.center[0] - 2000.0).abs() < 400.0,
-        "镜头应收敛到质心 x（实到 {:?}）",
+    // 收敛到近店代理簇：x=350 低于视野钳制下限（1024 = 2048 视野宽的
+    // 半宽），镜头贴左缘（视窗仍覆盖代理簇）；y 直达代理带。质心
+    // (1500,2200) 与信使 (3800,500) 都不是目标
+    assert_eq!(
+        r.camera.center[0], 1024.0,
+        "镜头应贴左缘钳制（实到 {:?}）",
         r.camera.center
     );
     assert!(
-        (r.camera.center[1] - 1000.0).abs() < 400.0,
-        "镜头应收敛到质心 y（实到 {:?}）",
+        (r.camera.center[1] - 3050.0).abs() < 300.0,
+        "镜头应收敛到酒馆旁代理 y（实到 {:?}）",
         r.camera.center
     );
+}
+
+#[test]
+fn item_only_shops_do_not_anchor() {
+    // 物品店（条目无 name——218 起物品面空串）不构成选人锚：镜头原地。
+    // 锚语义 = 「去能选英雄的地方」，不是「去任意商店」
+    let mut r = renderer();
+    let before = r.camera.center;
+    let mut v = view_with(
+        10,
+        vec![
+            ent(5, EntityKind::Script, 0, 3000, 3000, 100),
+            ent(30, EntityKind::Ancient, 2, 3100, 3100, 100),
+        ],
+        vec![],
+    );
+    v.units = vec![5];
+    v.shops.insert(
+        30,
+        vec![w3proto::ShopEntry {
+            item: i32::from_be_bytes(*b"cklg"),
+            price: 90,
+            stock: 2,
+            max: 4,
+            name: String::new(),
+        }],
+    );
+    for _ in 0..60 {
+        r.update(&v, 1.0 / 60.0);
+    }
+    assert_eq!(r.camera.center, before, "无英雄店不该给锚");
 }
 
 #[test]
@@ -278,18 +325,31 @@ fn no_units_no_hero_camera_stays_put() {
 }
 
 #[test]
-fn absent_hero_camera_ignores_units_centroid() {
-    // 英雄已认领但离场（迷雾/阵亡）：不切锚到单位质心——离场纪律保持
+fn absent_hero_camera_ignores_units_anchor() {
+    // 英雄已认领但离场（迷雾/阵亡）：不切锚到选人代理——离场纪律保持
     let mut r = renderer();
     r.hero = Some(1);
     r.snap_to([1000.0, 1000.0]);
     let before = r.camera.center;
     let mut v = view_with(
         11,
-        vec![ent(5, EntityKind::Script, 0, 3000, 3000, 100)],
+        vec![
+            ent(5, EntityKind::Script, 0, 3000, 3000, 100),
+            ent(30, EntityKind::Ancient, 2, 3100, 3100, 100),
+        ],
         vec![],
     );
     v.units = vec![5];
+    v.shops.insert(
+        30,
+        vec![w3proto::ShopEntry {
+            item: i32::from_be_bytes(*b"E00A"),
+            price: 250,
+            stock: 1,
+            max: 1,
+            name: "Anti-Mage".into(),
+        }],
+    );
     for _ in 0..60 {
         r.update(&v, 1.0 / 60.0);
     }

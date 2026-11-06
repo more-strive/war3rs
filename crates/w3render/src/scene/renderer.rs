@@ -228,14 +228,15 @@ impl Renderer {
             return;
         }
         // 跟随目标：有英雄跟英雄；选人期（hero=None——脚本局英雄选人
-        // 成交后才生）跟己方单位群质心：PlayerUnits 是酒馆区交互代理
-        // （191），质心即玩家基地区，真人开窗即见酒馆、点击选人可达
-        // （S2 探针定案：选人期酒馆全可见，缺的只是镜头落点）。
-        // 英雄离场（迷雾/阵亡）不切锚、units 空（PlayerUnits 未到/
-        // 观察位）无锚——两种都不给目标，镜头留在原地
+        // 成交后才生）锚在「距卖英雄的店最近的己方单位」——酒馆交互
+        // 代理所在即真人开窗该去的地方（可见酒馆、点击选人可达）。
+        // 不用单位群质心：DotA 每玩家的代理+信使横跨全图两簇（220 冒烟
+        // 实证座位 9 = 西北 2 代理 + 东侧信使），质心落两簇中点的无人区。
+        // 英雄离场（迷雾/阵亡）不切锚、无英雄店/units 空（PlayerUnits
+        // 未到/观察位）无锚——都不给目标，镜头留在原地
         let target = match self.hero {
             Some(hero) => view.entities.get(&hero).map(|e| [e.x as f32, e.y as f32]),
-            None => units_centroid(view),
+            None => pick_anchor(view),
         };
         let Some(target) = target else {
             return; // 英雄不在视野/已阵亡：镜头留在原地，别乱飞到地图中心
@@ -384,16 +385,40 @@ impl Renderer {
     }
 }
 
-/// 选人期相机锚：己方单位群（PlayerUnits）质心。units 序即服务器下发
-/// 序，同一视图累加序稳定（确定性）；列表空或全不在实体表 = None
-fn units_centroid(view: &ClientView) -> Option<[f32; 2]> {
-    let mut own = view.units.iter().filter_map(|id| view.entities.get(id));
-    let first = own.next()?;
-    let (mut sx, mut sy, mut n) = (first.x as f32, first.y as f32, 1u32);
-    for e in own {
-        sx += e.x as f32;
-        sy += e.y as f32;
-        n += 1;
+/// 选人期相机锚：**距「卖英雄的店」最近的己方单位所关联的那座酒馆**
+/// （锚在酒馆本身——开窗即见可点建筑；己单位只用来挑哪座酒馆：最近
+/// 的己方交互代理标出本队的选人区，191 PlayerUnits 语义）。店判据 =
+/// 目录条目带非空 name（218 起单位面带名、物品面空串）；确定性：同
+/// 视图下 units/shops 序固定、距离平方比较不开方（§5.5）。无英雄店/
+/// 无己单位/店不在实体表（迷雾外）= None
+fn pick_anchor(view: &ClientView) -> Option<[f32; 2]> {
+    // 英雄店位置集（酒馆）
+    let taverns: Vec<(f32, f32)> = view
+        .shops
+        .iter()
+        .filter(|(_, es)| es.iter().any(|e| !e.name.is_empty()))
+        .filter_map(|(id, _)| {
+            view.entities
+                .get(id)
+                .map(|e| (f32::from(e.x), f32::from(e.y)))
+        })
+        .collect();
+    if taverns.is_empty() {
+        return None;
     }
-    Some([sx / n as f32, sy / n as f32])
+    // (己单位→最近酒馆) 距离平方最小对 → 锚在那座酒馆
+    view.units
+        .iter()
+        .filter_map(|id| {
+            view.entities
+                .get(id)
+                .map(|e| (f32::from(e.x), f32::from(e.y)))
+        })
+        .flat_map(|(ux, uy)| {
+            taverns
+                .iter()
+                .map(move |&(sx, sy)| ((ux - sx) * (ux - sx) + (uy - sy) * (uy - sy), sx, sy))
+        })
+        .min_by(|a, b| a.0.partial_cmp(&b.0).expect("距离可比"))
+        .map(|(_, sx, sy)| [sx, sy])
 }

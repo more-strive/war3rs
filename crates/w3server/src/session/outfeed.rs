@@ -68,6 +68,12 @@ impl Match {
         self.sent.remove(&player);
         self.shop_sent.retain(|(p, _), _| *p != player);
         self.panel_sent.remove(&player);
+        // 差分缓存一并清（第二百二十刀）：清了 shop/panel/scoreboard 漏了
+        // units（191 刀入册时未进本钩子）——槽未连期间 `units_sent.insert`
+        // 先于 outbox 路由已记「已发」，列表稳定（酒馆代理群不动）永不
+        // 重发 → 迟到玩家（serve --solo 真人晚开窗）收不到 PlayerUnits，
+        // 客户端选人锚/归属面全灭。清缓存让下一拍对新人整补重发
+        self.units_sent.remove(&player);
         self.scoreboard_sent.remove(&player);
         self.needs_keyframe.insert(player, true);
         // 新连接的命令流从 seq 1 重新开始：不清零会把重连者的首批命令全判为过期
