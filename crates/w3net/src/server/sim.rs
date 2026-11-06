@@ -302,6 +302,7 @@ pub(super) async fn sim_loop(
                         let n = enc.len() as u64;
                         if sink.try_send(enc).is_ok() {
                             stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
+                            stats.record_conn(*p, n);
                         }
                     }
                 }
@@ -327,6 +328,7 @@ pub(super) async fn sim_loop(
                         let n = enc.len() as u64;
                         if sink.try_send(enc).is_ok() {
                             stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
+                            stats.record_conn(*p, n);
                         }
                     }
                 }
@@ -420,6 +422,7 @@ fn deliver(
             let n = enc.len() as u64;
             if sink.try_send(enc).is_ok() {
                 stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
+                stats.record_conn(*player, n);
                 pending_over.remove(player);
             }
         }
@@ -432,8 +435,9 @@ fn deliver(
             let enc = msg.encode();
             let n = enc.len() as u64;
             if sink.try_send(enc).is_ok() {
-                // 字节计费（capacity §7 批三）：只在真入队时计
+                // 字节计费（capacity §7 批三全局 + 批六分账）：只在真入队时计
                 stats.sent_bytes.fetch_add(n, Ordering::Relaxed);
+                stats.record_conn(*player, n);
             } else {
                 stats.lagged_frames.fetch_add(1, Ordering::Relaxed);
                 ledger.frame_lagged();

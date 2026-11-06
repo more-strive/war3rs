@@ -382,6 +382,22 @@ async fn solo_full_bandwidth_spectator_soak() {
     let sent = stats_handle.get(&stats_handle.sent_bytes);
     let lagged = stats_handle.get(&stats_handle.lagged_frames);
     let joins = stats_handle.get(&stats_handle.joins);
+    // 逐连接分账（capacity §7 批六）：玩家座位 0..9（迷雾过滤帧），
+    // 观察位座位 ≥10（全景帧）——两族均值之差 = 迷雾过滤省下的带宽
+    let by_conn = stats_handle.sent_bytes_by_conn();
+    let players_b: Vec<u64> = by_conn
+        .iter()
+        .filter(|(p, _)| **p < 10)
+        .map(|(_, b)| *b)
+        .collect();
+    let observers_b: Vec<u64> = by_conn
+        .iter()
+        .filter(|(p, _)| **p >= 10)
+        .map(|(_, b)| *b)
+        .collect();
+    let avg = |v: &[u64]| v.iter().sum::<u64>() as f64 / v.len().max(1) as f64;
+    let obs_avg = avg(&observers_b);
+    let plr_avg = avg(&players_b);
     // 真时等效：实时 20Hz 局的时长 = ticks/20 秒；12 连接（10 玩家 + 2 观察）
     let realtime_secs = end_tick as f64 / 20.0;
     let per_conn_kbps_rt = sent as f64 / 1024.0 / realtime_secs / 12.0;
@@ -389,7 +405,8 @@ async fn solo_full_bandwidth_spectator_soak() {
     eprintln!(
         "OBS bw-full: winner={:?} tick={} joins={} 下行合计={:.1} MiB | \
          真时等效 {:.1} KB/s/连接（实时 {:.0}s 口径）| 快进墙钟 {:.1} KB/s/连接 \
-        （{:.1}s）| lagged={} n={}",
+        （{:.1}s）| 分账：玩家均值 {:.1} MiB vs 观察位均值 {:.1} MiB（{:.2}×）| \
+         lagged={} n={}",
         outcome.winner,
         end_tick,
         joins,
@@ -398,6 +415,9 @@ async fn solo_full_bandwidth_spectator_soak() {
         realtime_secs,
         per_conn_kbps_wall,
         total.as_secs_f64(),
+        plr_avg / (1024.0 * 1024.0),
+        obs_avg / (1024.0 * 1024.0),
+        obs_avg / plr_avg.max(1.0),
         lagged,
         tick_stats.ticks
     );
@@ -405,6 +425,18 @@ async fn solo_full_bandwidth_spectator_soak() {
     assert_eq!(outcome.winner, Some(0), "solo 整局锚：近卫胜");
     assert_eq!(joins, 12, "10 玩家 + 2 观察位应全部入局");
     assert!(sent > 0, "字节计费面应工作");
+    // 分账结构性断言（批六主命题）：12 连接全在册 + 全景观察位 ≥ 迷雾玩家
+    // ——迷雾过滤只会省带宽，观察位收到的是它的超集（同帧 v1 口径下两族
+    // 同节拍，差值即迷雾裁剪量）
+    assert_eq!(by_conn.len(), 12, "分账表应覆盖全部 12 连接");
+    assert!(
+        observers_b.iter().all(|&b| b > 0) && players_b.iter().all(|&b| b > 0),
+        "每连接都应有下行字节（分账零缺席）"
+    );
+    assert!(
+        obs_avg >= plr_avg,
+        "全景观察位均值（{obs_avg}B）应 ≥ 迷雾玩家均值（{plr_avg}B）"
+    );
 }
 
 /// 某座位的活体英雄（id, team）——满编驱动的发令对位面（死亡如实跳过）

@@ -31,11 +31,39 @@ pub struct Stats {
     /// 的长度前缀帧头 ~6B 不计入，占比可忽略）。含全部连接（玩家+观察位）
     /// 与全部消息形（快照/增量/聊天/拒因/终局）
     pub sent_bytes: AtomicU64,
+    /// **逐连接字节分账**（capacity §7 批六：全景观察帧 vs 迷雾玩家帧的
+    /// 带宽差实证——观战单独计费的容量档依据）。键 = 传输座位号（PlayerId；
+    /// 观察位与玩家同池编号）。写入与 `sent_bytes` 同点同拍（deliver/
+    /// 拒因/终局补发四处），读面 [`Stats::sent_bytes_by_conn`]——锁只在
+    /// 读快照时取，写路径用内部 Mutex 短临界区（20Hz × 12 连接的写入
+    /// 频率下无竞争压力）
+    conn_bytes: Mutex<std::collections::BTreeMap<u8, u64>>,
 }
 
 impl Stats {
     pub fn get(&self, v: &AtomicU64) -> u64 {
         v.load(Ordering::Relaxed)
+    }
+
+    /// 一笔连接级计费（capacity §7 批六）：与全局 [`Self::sent_bytes`]
+    /// 同点成对调用——`record_conn(player, n)` 之外仍需 `fetch_add` 全局。
+    /// 拆两调而非合一是为了让全局原子路径保持零锁（既有调用面不变）
+    pub(crate) fn record_conn(&self, player: u8, bytes: u64) {
+        if bytes == 0 {
+            return;
+        }
+        self.conn_bytes
+            .lock()
+            .expect("conn_bytes 锁中毒")
+            .entry(player)
+            .and_modify(|v| *v += bytes)
+            .or_insert(bytes);
+    }
+
+    /// 逐连接字节快照（座位 → 出网字节）：测试/运维读面——快照拷贝，
+    /// 之后各连接自行演进不影响已取值
+    pub fn sent_bytes_by_conn(&self) -> std::collections::BTreeMap<u8, u64> {
+        self.conn_bytes.lock().expect("conn_bytes 锁中毒").clone()
     }
 }
 
