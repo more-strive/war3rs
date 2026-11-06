@@ -11,6 +11,8 @@
 
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
+> **intapi 裸组装一致性（2026-11-06，第一百九十六刀）**：185 翻转 CLI serve 的尾巴——平台建房（`w3cli intapi`，heroes=false 缺省）仍注入 `-ap` 代打真人模式。本刀与 CLI serve 同构：`assemble` 助手分流（heroes=false → `scripted_match_raw` 裸组装 / true → 诊断链），预检与 AllocHook 两组装点共用。平台局自此与 CLI 同一真人基线（真人 `-ap` → 酒馆选人全链 173/176/185/191/195 均已备）。
+
 > **相机边界族出桩 + QP1 进场流复活 + repick 全链（2026-11-06，第一百九十五刀）**：repick e2e 考古揪出三连缺口——① `GetCameraBoundMinX/MinY/MaxX/MaxY` 零值桩（第七刀记档）而真 Blizzard.j 的 `InitMapRects` 用它们建 `bj_mapInitialPlayableArea` → 0×0 矩形；② 全图 enter（`TriggerRegisterEnterRectSimple`）注册其上永不触发 → **QP1 进场流全灭**（K1 英雄记录/进场移位/GK1 补货/脚本清场）；③ `GetPlayableMapRect/GetEntireMapRect/GetWorldBounds` 三 native 连桩都没有。修复：相机边界族 + `GetCameraMargin`(640 假设档) 出桩、geometry map-rects 槽、`Interp::set_camera_bounds/set_map_bounds` 注入面、serve 组装喂 w3i 相机边界。**成效**：英雄买后由脚本自动移位进场（-7400 选圈 → 基地）、K1 记录复活 → repick 闸全通。repick e2e：十座位买入（A3=全员选完闸）→ 窗口 [800,2400) tick（H3=main+120s 锁）内 `-repick` → 脚本删旧英雄 + 重造选圈 → 再买 B + A 条目不可复选。185 断言随新语义翻新（QP1 清场后条目消失）。顺带止血：185 误入库的 can_buy_unit probe 日志 3 处。
 
 > **酒馆选人客户端归属面（2026-11-06，第一百九十一刀）**：`EntityState` 只带 team 不带 owner——客户端无从判定「自己的单位」，选人期买酒馆英雄的 buyer 无从选起。新定向消息 `PlayerUnits`（本玩家活体己方单位，HeroPanel 同款变更才发管道：协议 tag 10 → ClientView.units → Pump 钩 → 桥活体扫描去 is_hero 门）。客户端 `shop_buyer`：英雄优先（对线期买装备），无英雄用距店最近的己方单位（185 e2e 同款——DotA 每玩家的酒馆区交互代理恒在 600 码圈）。serve_map_tavern e2e 扩断言：每座位 PlayerUnits ≥3 只 + 全链复绿。

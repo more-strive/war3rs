@@ -11,7 +11,7 @@
 //! 为本地演示，生产必须给值（打印警告）。
 
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use w3net::intapi::host::{spawn_session, HostConfig};
 use w3net::intapi::{AllocError, AllocRequest, IntApi};
@@ -52,6 +52,21 @@ pub fn parse_hex_key(s: &str) -> Result<Vec<u8>, String> {
 }
 
 /// 阻塞主循环：起内网面直到进程退出。每次 `/sessions` 分配 = 一场对局
+/// 平台局组装（196 刀与 CLI serve 同构）：heroes=false（缺省）走**裸组装**
+/// ——不注入 `-ap`，模式选择交给真人聊天（173/176/185 链闭环）；heroes=true
+/// 维持诊断链（注入 + 英雄进场 + AI）
+fn assemble(
+    map: &Path,
+    game: &Path,
+    heroes: bool,
+) -> Result<Option<(w3server::Match, crate::serve::ScriptedServeInfo)>, String> {
+    if heroes {
+        crate::serve::scripted_match_opts(map, game, true)
+    } else {
+        crate::serve::scripted_match_raw(map, game)
+    }
+}
+
 pub fn run(cfg: IntapiCli) -> Result<(), String> {
     let game_dir = cfg.game.clone().unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone")
@@ -59,7 +74,7 @@ pub fn run(cfg: IntapiCli) -> Result<(), String> {
 
     // 真图工厂预检（一次）：装载链错误在启动时暴露，而不是首局分配时 panic
     if let Some(map) = &cfg.map {
-        match crate::serve::scripted_match_opts(map, &game_dir, cfg.heroes) {
+        match assemble(map, &game_dir, cfg.heroes) {
             Ok(Some(_)) => {}
             Ok(None) => return Err(format!("地图不存在：{}", map.display())),
             Err(e) => return Err(format!("脚本对局预检失败：{e}")),
@@ -84,13 +99,11 @@ pub fn run(cfg: IntapiCli) -> Result<(), String> {
         let make: Box<dyn FnOnce() -> w3server::Match + Send> = match &map {
             Some(m) => {
                 let (m, g) = (m.clone(), game.clone());
-                Box::new(
-                    move || match crate::serve::scripted_match_opts(&m, &g, heroes) {
-                        Ok(Some((mm, _))) => mm,
-                        Ok(None) => panic!("地图不存在：{}", m.display()),
-                        Err(e) => panic!("脚本对局组装失败：{e}"),
-                    },
-                )
+                Box::new(move || match assemble(&m, &g, heroes) {
+                    Ok(Some((mm, _))) => mm,
+                    Ok(None) => panic!("地图不存在：{}", m.display()),
+                    Err(e) => panic!("脚本对局组装失败：{e}"),
+                })
             }
             None => Box::new(w3server::Match::new_3v3),
         };
