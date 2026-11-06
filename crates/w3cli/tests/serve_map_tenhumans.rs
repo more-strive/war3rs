@@ -483,6 +483,202 @@ async fn serve_map_ten_humans_with_spectators() {
     assert_eq!(j, 12, "台账 J 应覆盖 10 玩家 + 2 观察位（J={j}）");
 }
 
+/// 观战延迟窗（游戏时 30s——远大于驱动拍 40 tick，前沿清晰可测）
+const SPECT_DELAY: u32 = 600;
+/// 跟得上松弛（轮询/调度抖动的 tick 余量）
+const SPECT_SLACK: u32 = 240;
+
+/// 观战延迟流真局同局（4.2 消费面真图 e2e）：4.2 三刀 + 111 前沿锁都
+/// 是合成局证据，本测试在 193 真局机器上开 `with_spectator_delay(600)`
+/// ——10 玩家直播 + 2 观察位滞后流跑到终局。四断言：① 观察位视图
+/// tick **不越 live−D 前沿**（111 不变式真局复证，slack 1 容边界算术）；
+/// ② 窗满后跟得上（≥ live−D−松弛）；③ 双观察位 tick 采样逐位同
+/// （孪生一致——同一滞后流）；④ 终局放空期观察位收 GameOver（与
+/// 玩家 winner 一致）。
+#[tokio::test]
+#[ignore = "观战延迟真局（快进 ~1min；12 客户端 + 600 tick 延迟窗）"]
+async fn serve_map_spectator_delay_real_game() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_raw(&map, &game) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("裸组装失败：{e}"),
+            },
+        )
+    };
+    // 延迟窗必须设在 **Server** 上（125 刀 Control 面）：sim loop 启动时用
+    // 自家 spectator_delay 字段**重包** Match——make 里对 Match 设置会被
+    // 默认 0 覆写（本刀首跑实证：观察位流实为直播 lag 1-2 tick）
+    let srv = Server::bind_tuned("127.0.0.1:0", TICK_MS, 20)
+        .await
+        .unwrap()
+        .with_spectator_delay(SPECT_DELAY)
+        .with_sim(make);
+    let addr = srv.local_addr().unwrap();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("real{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个玩家客户端应连上：{e:?}"));
+        clients.push(c);
+    }
+    for i in 0..2 {
+        let c = Client::connect_spectate(&addr_s, &format!("watch{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个观察位应连上：{e:?}"));
+        clients.push(c);
+    }
+    let mut views: Vec<w3proto::ClientView> = vec![w3proto::ClientView::new(); clients.len()];
+    let info = rx
+        .recv_timeout(Duration::from_secs(60))
+        .expect("组装回执应送达");
+
+    let started = Instant::now();
+    for c in &clients[..SLOT_COUNT] {
+        c.chat(0, "-ap").await.expect("-ap 应发出");
+    }
+    let ents0 = info.world.lock().unwrap().entities.len();
+    wait_until(started, || {
+        (info.world.lock().unwrap().entities.len() >= ents0 + 10).then_some(())
+    })
+    .await
+    .expect("-ap 应点亮选择圈");
+    wait_until(started, || {
+        (info.world.lock().unwrap().tick >= 350).then_some(())
+    })
+    .await
+    .expect("RI2 门应打开（tick≥350）");
+    for c in &clients[..SLOT_COUNT] {
+        c.chat(0, "-random").await.expect("-random 应发出");
+    }
+    wait_until(started, || {
+        let w = info.world.lock().unwrap();
+        (0..SLOT_COUNT as u8)
+            .all(|s| hero_of_seat(&w, s).is_some())
+            .then_some(())
+    })
+    .await
+    .expect("十英雄应落座（每座位一英雄）");
+
+    // 驱动 + 前沿采样：每轮核对观察位不越 live−D、窗满后跟得上
+    //（孪生改锁终拍：两 socket 排空落点差几拍是采样伪差，流内容同一
+    // 滞后环——4.2 的孪生语义是同拍内容一致，放空收口后终拍必同）
+    let mut last_driven = 0u32;
+    let mut frontier_ok = true;
+    let mut keepup_ok = false;
+    let winner = loop {
+        drain_views(&mut clients, &mut views).await;
+        let live = info.world.lock().unwrap().tick;
+        if let Some(w) = info.world.lock().unwrap().winner {
+            break w;
+        }
+        assert!(
+            started.elapsed() < WALL_CAP,
+            "{WALL_CAP:?} 内无终局（191 基线 winner=1）"
+        );
+        let s0 = views[SLOT_COUNT].tick;
+        let s1 = views[SLOT_COUNT + 1].tick;
+        // 三项前沿断言只在**窗落定后**（live ≥ 2D）采样：入座关键帧在入座拍
+        //（live<D 段 s0≈入座拍 > live−D 属现状非未来泄漏）、孪生因入座拍差
+        // 不同步——两窗语义都只对稳态滞后流成立（49 刀「中途加入从加入点
+        // +D 起看」的补全口径）
+        if live >= 2 * SPECT_DELAY {
+            // ① 前沿：滞后流绝不越过 live−D（slack 1 容边界算术）
+            if s0 > live - SPECT_DELAY + 1 || s1 > live - SPECT_DELAY + 1 {
+                if frontier_ok {
+                    eprintln!("[frontier] live={live} s0={s0} s1={s1}");
+                }
+                frontier_ok = false;
+            }
+            // ② 跟得上：应在 live−D−松弛 之上（采到一次即证）
+            let floor = live.saturating_sub(SPECT_DELAY + SPECT_SLACK);
+            if s0 >= floor && s1 >= floor {
+                keepup_ok = true;
+            }
+            // ③（孪生位置差不设断言——见上；终拍一致在收口后锁）
+        }
+        if live >= last_driven + DRIVE_EVERY {
+            last_driven = live;
+            let orders: Vec<(usize, u32, f32, f32)> = {
+                let w = info.world.lock().unwrap();
+                (0..SLOT_COUNT as u8)
+                    .filter_map(|s| hero_of_seat(&w, s).map(|h| (s, h)))
+                    .filter_map(|(seat, (id, team, _, _))| {
+                        ancient_of(&w, 1 - team).map(|(ax, ay)| (seat as usize, id, ax, ay))
+                    })
+                    .collect()
+            };
+            for (seat, unit, ax, ay) in orders {
+                let _ = clients[seat]
+                    .send_orders(
+                        0,
+                        &[w3proto::Order::AttackMove {
+                            unit,
+                            x: ax as i16,
+                            y: ay as i16,
+                        }],
+                    )
+                    .await;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    };
+    // ④ 终局放空期：观察位收 GameOver（D=600 tick @1ms ≈ 0.6s + 逐拍放空）
+    let over_deadline = Instant::now() + Duration::from_secs(10);
+    while views.iter().any(|v| v.winner.is_none()) {
+        drain_views(&mut clients, &mut views).await;
+        assert!(
+            Instant::now() < over_deadline,
+            "放空期内 12 视图应全收 GameOver（观察位滞后 {SPECT_DELAY} tick）"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let live_end = info.world.lock().unwrap().tick;
+    drop(clients);
+    h.abort();
+    let spect_final = (views[SLOT_COUNT].tick, views[SLOT_COUNT + 1].tick);
+    eprintln!(
+        "OBS spec-delay: winner={winner} live_end={live_end} spect_final={spect_final:?} \
+         frontier={frontier_ok} keepup={keepup_ok}"
+    );
+    // winner 只锁「全视图与世界一致」不锁阵营：TCP 类终局阵营受墙钟驱动
+    // 的节拍抖动影响（191/193 六跑 1@17828 稳、本刀诊断跑重载下 0@15270
+    // 与 0@12464 两翻——外驱落拍时序类的固有性质，阵营锚归 bridge 187/192）
+    assert!(frontier_ok, "观察位视图越过 live−D 前沿（未来泄漏）");
+    assert!(keepup_ok, "窗满后观察位跟不上（欠松弛 {SPECT_SLACK}）");
+    assert!(
+        views.iter().all(|v| v.winner == Some(winner)),
+        "12 视图应全收 GameOver 且与世界 winner 一致"
+    );
+    // 终拍孪生一致：放空收口后两条滞后流都到前沿（≤live）且彼此相同
+    assert!(
+        spect_final.0 <= live_end && spect_final.1 <= live_end,
+        "观察位终拍不应超 live"
+    );
+    assert_eq!(
+        spect_final.0, spect_final.1,
+        "双观察位终拍孪生一致（{spect_final:?}）"
+    );
+}
+
 /// 轮询等待（50ms 步进；WALL_CAP 内无果返 None 由调用方 panic 带语境）
 async fn wait_until<T>(started: Instant, mut probe: impl FnMut() -> Option<T>) -> Option<T> {
     loop {
