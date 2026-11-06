@@ -17,8 +17,10 @@ use bevy::prelude::*;
 use super::tex::image_from_texture;
 use w3proto::HeroPanel;
 
-/// 图标探针：`(4CC, 等级)` → 解码好的 BLP 贴图。等级对物品恒 0（探针
-/// 实现侧忽略）；技能按级取（级内缺席的回退链也在探针侧，见 w3cli art 层）。
+/// 图标探针：`(4CC, 等级)` → 解码好的 BLP 贴图。等级约定（第二百零七刀
+/// 双层禁用接线后）：**0 = 禁用形**（技能未学格——探针侧 DISBTN 真图
+/// 优先、miss 正图像素烘灰，观感进贴图）；**≥1 = 正常形**（技能按级 /
+/// 物品恒 1——物品无禁用态）。级内缺席的回退链也在探针侧（w3cli art 层）
 pub type IconProbe = Arc<dyn Fn(i32, u8) -> Option<w3formats::blp::Texture> + Send + Sync>;
 
 /// 图标句柄缓存（Resource；`WatchConfig.icons` 注入探针，缺席 = 全回退）
@@ -92,11 +94,10 @@ pub(crate) fn icon_bundle() -> impl Bundle {
     )
 }
 
-/// 技能格禁用态 tint：**未学格恒灰暗**（原版语义——`level==0` 即禁用
-/// 显示；skill_points 只管「+」亮起，166 刀余量另列）。这是原版双层
-/// 禁用语义（DISBTN 真图 > 灰罩正图）的第二层近似——第一层 DISBTN
-/// 真图查找的探针接线归后续刀（等 window.rs 面空闲，见 PARALLEL 占用行）。
-/// 双向设置：已学格恢复全亮（格子 ImageNode 跨面板刷新复用，防残留）
+/// 技能格禁用态 tint（**已退役**，第二百零七刀）：未学格观感改由探针层
+/// 单点供给（DISBTN 真图 / miss 正图像素烘灰——观感进贴图），格子 tint
+/// 恒 WHITE。函数保留是历史锚（187 灰化 v1 的观感常量 0.35 仍是烘灰
+/// 的取值源），skill_points 管「+」亮起（166 刀余量）另列
 pub(crate) fn ability_tint(level: u8) -> Color {
     if level == 0 {
         Color::srgb(0.35, 0.35, 0.35)
@@ -107,7 +108,10 @@ pub(crate) fn ability_tint(level: u8) -> Color {
 
 /// 技能/物品格的图标层刷新（`refresh_bar` 面板段调用；缓存先暖再查文本）。
 /// 格子空（面板该槽缺席）→ 隐藏；查无图标 → 隐藏（文本占位接管）。
-/// 未学技能格（level 0）显示 1 级图 + 灰暗 tint（[`ability_tint`]）。
+/// 未学技能格（level 0）请求**禁用形键** `(c, 0)`（探针侧 DISBTN 真图
+/// 优先、miss 烘灰正图——第二百零七刀双层接线；tint 恒 WHITE：观感已
+/// 进贴图）；物品恒正常形（键 `(c, 1)`——物品无禁用态，4CC 与技能码
+/// 命名空间实践中不冲突）
 #[allow(clippy::type_complexity)]
 pub(super) fn refresh_slot_icons(
     panel: &HeroPanel,
@@ -118,10 +122,12 @@ pub(super) fn refresh_slot_icons(
 ) {
     for (marker, mut img, mut vis) in ability_q.iter_mut() {
         match panel.abilities.get(marker.0).copied() {
-            Some((c, lv)) => match icons.handle(c, lv.max(1), images) {
+            // 键 = 面板级原样：0 = 未学（禁用形），≥1 = 已学级（正常形）
+            Some((c, lv)) => match icons.handle(c, lv, images) {
                 Some(h) => {
                     img.image = h;
-                    img.color = ability_tint(lv);
+                    // tint 恒白：未学格的灰观感已由禁用形贴图自带
+                    img.color = Color::WHITE;
                     *vis = Visibility::Visible;
                 }
                 None => *vis = Visibility::Hidden,
@@ -130,12 +136,12 @@ pub(super) fn refresh_slot_icons(
         }
     }
     for (marker, mut img, mut vis) in item_q.iter_mut() {
-        // 物品无级：level 恒 0
+        // 物品无级：恒正常形（键 1）
         match panel
             .items
             .get(marker.0)
             .copied()
-            .and_then(|(_, c, _)| icons.handle(c, 0, images))
+            .and_then(|(_, c, _)| icons.handle(c, 1, images))
         {
             Some(h) => {
                 img.image = h;

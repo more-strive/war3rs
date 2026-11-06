@@ -226,6 +226,30 @@ pub(crate) fn hud_icon_probe(
             .map(str::to_owned)
             .or_else(|| items.items.get(&key).and_then(|i| i.art.clone()))?;
         let p = path.replace('/', "\\");
+        // 禁用形（第二百零七刀，187 余量③接线）：原版双层禁用语义在
+        // 探针层单点兑现——第一层 DISBTN 真图优先（美术自带禁用观感，
+        // 不再叠灰）；第二层 miss 时正图**像素烘灰**（×0.35——187 灰
+        // tint 同值，观感保持）。消费侧 tint 由此退役（观感进贴图）
+        if level == 0 {
+            if let Some(d) = disabled_icon_path(&p) {
+                if let Some(tex) = arcs
+                    .iter()
+                    .rev()
+                    .find_map(|a| a.read_file(&d).ok())
+                    .and_then(|raw| w3formats::blp::Blp::parse(&raw).ok()?.decode(0).ok())
+                {
+                    return Some(tex);
+                }
+            }
+            let raw = arcs.iter().rev().find_map(|a| a.read_file(&p).ok())?;
+            let mut tex = w3formats::blp::Blp::parse(&raw).ok()?.decode(0).ok()?;
+            for px in tex.rgba.chunks_exact_mut(4) {
+                px[0] = (u16::from(px[0]) * 35 / 100) as u8;
+                px[1] = (u16::from(px[1]) * 35 / 100) as u8;
+                px[2] = (u16::from(px[2]) * 35 / 100) as u8;
+            }
+            return Some(tex);
+        }
         let raw = arcs.iter().rev().find_map(|a| a.read_file(&p).ok())?;
         let tex = w3formats::blp::Blp::parse(&raw).ok()?.decode(0).ok()?;
         Some(tex)
@@ -460,15 +484,67 @@ mod tests {
         let tex = probe(a0bf, 3).expect("A0BF（DotA 暴击被动）应解出图标");
         assert_eq!((tex.width, tex.height), (64, 64));
         // 自定义物品走图内 ItemFunc 段表 → Imports/标准路径抽取
+        //（level 1 = 正常形——第二百零七刀约定后物品恒正常形，0 是禁用形）
         let i000 = i32::from_be_bytes(*b"I000");
         assert!(
-            probe(i000, 0).is_some(),
+            probe(i000, 1).is_some(),
             "DotA 自定义物品图标应解出（1020/1020 带图标，探针实证）"
         );
         // 等级回退链：levels=1 的技能被问 4 级仍解出（回退 1 级）
         assert!(
             probe(a0bf, 4).is_some(),
             "级内缺席应回退 1 级图（AbilityData::art 口径）"
+        );
+    }
+
+    /// 禁用形探针链（第二百零七刀双层接线）：① DISBTN 真图优先（AHbz
+    /// 的 art=BTNBlizzard——1.27 安装级联 DISBTNBlizzard 实证在档）；
+    /// ② DISBTN miss 时正图**像素烘灰**（平均亮度 ≈ 正常形 ×0.35——
+    /// A0BF 图内自定义 BTN，无 DISBTN）——观感进贴图，render 侧 tint 退役
+    #[test]
+    fn disabled_form_probe_cascade() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone");
+        if !dir.is_dir() {
+            eprintln!("跳过：缺少 {}", dir.display());
+            return;
+        }
+        let map =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+        if !map.is_file() {
+            eprintln!("跳过：缺少 {}", map.display());
+            return;
+        }
+        let probe = hud_icon_probe(&dir, Some(&map)).unwrap();
+        let lum = |t: &w3formats::blp::Texture| {
+            t.rgba
+                .chunks_exact(4)
+                .map(|p| (u32::from(p[0]) + u32::from(p[1]) + u32::from(p[2])) as f64 / 3.0)
+                .sum::<f64>()
+                / t.rgba.len() as f64
+                * 4.0
+        };
+        // ① DISBTN hit：AHbz 禁用形解出同规格（真图，非烘灰——亮度与
+        // 正常形不是 0.35 关系）
+        let ahbz = i32::from_be_bytes(*b"AHbz");
+        let dis = probe(ahbz, 0).expect("DISBTN 真图应解出（1.27 实证在档）");
+        assert_eq!((dis.width, dis.height), (64, 64));
+        let norm = probe(ahbz, 1).expect("正常形在");
+        let ratio_dis = lum(&dis) / lum(&norm);
+        // ② 烘灰：A0BF（图内自定义 BTN，无 DISBTN）禁用形 = 正常形 ×0.35
+        let a0bf = i32::from_be_bytes(*b"A0BF");
+        let grey = probe(a0bf, 0).expect("miss 时烘灰正图");
+        let norm2 = probe(a0bf, 1).expect("正常形在");
+        let ratio_grey = lum(&grey) / lum(&norm2);
+        assert!(
+            (ratio_grey - 0.35).abs() < 0.01,
+            "烘灰亮度比 ≈ 0.35（{ratio_grey:.4}）"
+        );
+        // DISBTN 是另一张图：亮度比显著偏离 0.35（语料锁——挂了即数据
+        // 变化即红；DISBTN 与 BTN 平均亮度比恰 0.35 的概率可忽略）
+        assert!(
+            (ratio_dis - 0.35).abs() > 0.02,
+            "DISBTN 非烘灰同图（比 {ratio_dis:.4}）"
         );
     }
 

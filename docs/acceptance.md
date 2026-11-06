@@ -1142,3 +1142,27 @@ fmt 净（crate 限域——学技/挤压窗在途件不卷入）。
 
 **余量**：多势力二队上限（203 余量②，`last_seen` 泛化后解禁——
 `PlayerLayout::new` 的队号 ≤2 校验同刀放开）。
+
+## DISBTN 禁用图接线（第二百零八刀，2026-11-06）
+
+**接 187 余量③**（双层禁用语义的第一层——当时 IconProbe 签名刻意不动，
+连锁 WatchConfig→window.rs 是 181 在途面，现已释放）。187 落了灰化 v1
+（`ability_tint` 0.35）+ DISBTN 路径数据面（`disabled_icon_path` 纯函数），
+本刀把两层在**探针层单点兑现**：
+
+| 层 | 行为 | 断言 |
+|---|---|---|
+| 探针（w3cli art） | `level==0` 禁用形：① DISBTN 真图优先（`disabled_icon_path` 双替换 → 级联读档 hit 即终观感，**不叠灰**）；② miss 时正图**像素烘灰**（rgba ×0.35——187 tint 同值，观感保持） | `art::disabled_form_probe_cascade`（真档：AHbz→DISBTNBlizzard 解出 64×64 且与正常形亮度比**偏离** 0.35=另一张图；A0BF 图内自定义无 DISBTN→亮度比 ≈0.35 烘灰链） |
+| 约定（w3render） | IconProbe 等级语义升级：**0=禁用形 / ≥1=正常形**（物品恒 1——无禁用态）；`refresh_slot_icons` 技能格键 = 面板级原样（未学格请求禁用形）、物品格 0→1；**tint 退役**（`img.color` 恒 WHITE——观感进贴图，单数据流） | w3render lib 178 全绿（`ability_tint` 函数保留为观感常量锚）；w3cli lib 全绿（`probe(I000, 1)` 物品恒正常形——旧调用 0 随约定翻新） |
+
+**验证环境记档**：主树 w3sim 被推挤窗在途半成品挡编译（公共依赖）——
+本刀全部门禁在**冻结 worktree**（钉 a2d3db9 + 本刀两文件）跑绿
+（168/198 先例口径）：w3render lib 178 / w3cli lib 全绿（含新
+`disabled_form_probe_cascade`）/ clippy 双 crate --lib -D 0 / fmt 净。
+
+**号位勘误**：207 候选被世界侧换装刀（a2d3db9）按提交序占走 → 实落
+**208**；施法 e2e 窗（收尾窗）在途件自称 208 候选（板面后补行）——
+按铁律 9 以提交序为准本刀先落取 208，其落库时顺延改号。
+
+**余量**：物品禁用态（冷却中的主动物品原版有 DISBTN 形态——当前物品
+恒正常形）；skill_points「+」亮起（166 余量不动）。
