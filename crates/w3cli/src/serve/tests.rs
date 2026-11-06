@@ -40,7 +40,10 @@ endfunction
         );
         game.set_local_player(native);
         game.call("main").unwrap();
-        let mut pump = ScriptedPump { game };
+        let mut pump = ScriptedPump {
+            game,
+            control_shadow: Default::default(),
+        };
         let boards = pump.scoreboards();
         assert_eq!(
             boards.iter().map(|(p, _)| *p).collect::<Vec<_>>(),
@@ -179,5 +182,66 @@ fn real_dota_w3i_derives_the_legacy_5v5_layout() {
         match_layout(&info).unwrap(),
         (0..10u8).map(|p| (p, p / 5)).collect::<Vec<_>>(),
         "真图推导必须与原 5v5 硬编码逐位同形"
+    );
+}
+
+// ==== AI 接管刀：SetPlayerController VM→server 回灌 ====
+
+/// 差分上报语义：DotA 布局 VM 槽 3 → 座位 2。首拍全 USER 零上报
+/// （首报即基准，与服务器默认同值不噪声）；翻 COMPUTER 报 (2,1)、
+/// 同值抑制、回 USER 报 (2,0)；布局外槽（DotA 电脑位 native 0）翻走
+/// 只记影子零上报
+#[test]
+fn scripted_controller_flips_report_seat_changes_only() {
+    let p = w3jass::parse(
+        r#"
+native ConvertMapControl takes integer i returns mapcontrol
+native SetPlayerController takes player whichPlayer, mapcontrol controlType returns nothing
+native Player takes integer i returns player
+function flip takes nothing returns nothing
+    call SetPlayerController(Player(3), ConvertMapControl(1))
+endfunction
+function flip_back takes nothing returns nothing
+    call SetPlayerController(Player(3), ConvertMapControl(0))
+endfunction
+function flip_offlayout takes nothing returns nothing
+    call SetPlayerController(Player(0), ConvertMapControl(1))
+endfunction
+"#,
+    )
+    .unwrap();
+    let programs = Box::leak(Box::new(vec![p]));
+    let mut vm = w3jassvm::Interp::new();
+    vm.load(programs);
+    vm.init_globals().unwrap();
+    let mut pump = ScriptedPump {
+        game: w3bridge::ScriptedGame::with_unit_data_and_layout(
+            vm,
+            World::empty(w3sim::Arena::from_cells(4, 4, vec![1; 16])),
+            None,
+            w3objdata::UnitCatalog::default(),
+            dota_player_layout(),
+        ),
+        control_shadow: Default::default(),
+    };
+    assert_eq!(
+        pump.controller_flips(),
+        Vec::new(),
+        "首拍全 USER：首报即基准，零噪声"
+    );
+    pump.game.call("flip").unwrap();
+    assert_eq!(
+        pump.controller_flips(),
+        vec![(2, 1)],
+        "VM 槽 3 → 座位 2，接管上报"
+    );
+    assert_eq!(pump.controller_flips(), Vec::new(), "同值抑制");
+    pump.game.call("flip_back").unwrap();
+    assert_eq!(pump.controller_flips(), vec![(2, 0)], "交还上报");
+    pump.game.call("flip_offlayout").unwrap();
+    assert_eq!(
+        pump.controller_flips(),
+        Vec::new(),
+        "布局外槽翻走只记影子，零上报"
     );
 }

@@ -1023,3 +1023,37 @@ player_layout、session_slots 各 1 过 / coverage、map_corpus、dota_map
 ② 多势力二队上限（`last_seen` 泛化后解禁）；③ `per_team` 对脚本局仅记档
 用（构造器口径不变，录像 setup 恒 `ScriptedDota`）。
 
+## AI 接管：SetPlayerController VM→server 回灌（第二百零五刀，2026-11-06）
+
+**接 199 组局刀「脚本侧 SetPlayerController 的 VM→server 回灌归 AI
+接管刀」**：闸（`NotUserControlled`，tag 12）、VM 读回面
+（`Interp::player_control`，六十九刀）、布局换算（`PlayerLayout::
+player(native)`，203 刀接线）三方早已就位——本刀只补缺的那根线：
+泵供给面 + tick 入账 + serve 差分实现。
+
+### 链路三段与验收
+
+| 段 | 实现 | 断言 |
+|---|---|---|
+| ① w3server 供给面 | `Pump::controller_flips() -> Vec<(座位, MAP_CONTROL 码)>`，合成泵默认空（无脚本世界即无翻转源，ADR-0004 泵模式） | `pump_controller_flips_take_effect_across_tick_boundary`（FakePump 队列 [(0,1)]/[(0,0)] → tick 入账 → 接管期整批拒 `NotUserControlled` → 交还复通——199 闸自此有了泵侧触发源，此前只有手工 `set_player_control`） |
+| ② Match::tick 入账 | player_units 块后同拍消费 `set_player_control`——本拍之后提交的命令按新控制器闸判 | 同上（拍边界语义：tick 前提交受理、tick 后拒、再交还复通） |
+| ③ serve 影子差分 | `ScriptedPump.control_shadow`（VM 槽→码 BTreeMap）逐 16 槽比对 `player_control`，变更经 `player_layout().player(native)` 换网络座位上报 | `scripted_controller_flips_report_seat_changes_only`（JASS `SetPlayerController(Player(3), ConvertMapControl(1))` → 座位 2 报 (2,1)；同值抑制；回 USER 报 (2,0)；布局外槽 `Player(0)` 翻走零上报） |
+
+### 差分语义（首报即基准）
+
+| 规则 | 动机 |
+|---|---|
+| 影子缺席按服务器默认 USER 起步——非 USER 首报即已落地的接管，USER 首报零上报 | config 期脚本先行翻座（AI 图开局即接管）接得住；全 USER 首拍不产生 10 条噪声 |
+| 布局外槽只记影子不上报 | DotA 电脑 0/6/13/14 脚本自建槽的翻座与网络座位无关 |
+| 回 USER 同样上报（差分对称，不只在翻走时） | 交还可逆——闸复通必须由回灌驱动，否则闸住后无自愈死角 |
+
+**e2e 基线复跑**（行为保持）：`-p w3server -p w3cli` 14 测试目标
+69 过 12 ignore 全绿——serve_map 5+2 ignore（~62s）/ serve_map_tavern
+2 过（~38s）与接管前同果：DotA 真图 config/main 全程零虚假翻转（首报
+即基准的行为实证——config 期若翻走任何在册人类座，酒馆选人的命令
+受理断言即挂）。
+
+**余量**：① 翻转不进录像命令流（六十九刀假设档：运行中翻转须入录像
+才 replay 保真，w3g 0x17 先例——归组局刀 recorder 后续）；② 玩家主动
+交还/接管（UI 面，非脚本侧）未触。
+

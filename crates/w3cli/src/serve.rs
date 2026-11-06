@@ -21,6 +21,9 @@ mod tests;
 /// 死亡-buff-相位回灌），世界事件经 `take_step_events` 交回 Match 投影
 pub struct ScriptedPump {
     game: w3bridge::ScriptedGame<'static>,
+    /// 控制器影子（VM 槽 → 上次上报码，AI 接管刀）：`controller_flips`
+    /// 的差分基准——缺席 = 未上报过（首报即基准，非 USER 视作已接管）
+    control_shadow: std::collections::BTreeMap<usize, i32>,
 }
 
 impl Pump for ScriptedPump {
@@ -41,6 +44,28 @@ impl Pump for ScriptedPump {
                 eprintln!("聊天注入失败（native 槽 {native}）：{e:?}");
             }
         }
+    }
+
+    /// 座位控制器翻转供给面（AI 接管刀）：逐 VM 槽读 `player_control`
+    /// 与影子差分，变更经 `player_layout().player(native)` 换网络座位
+    /// 上报。无座位的槽（DotA 电脑 0/6/13/14、布局外）只记影子零上报。
+    /// 首报即基准——缺席按服务器默认 USER 起步，只有非 USER 首报才算
+    /// 已落地的接管（config 期脚本先行翻座也接得住）
+    fn controller_flips(&mut self) -> Vec<(w3proto::PlayerId, i32)> {
+        let mut flips = Vec::new();
+        for slot in 0..w3server::VM_SLOTS {
+            let code = self.game.vm().player_control(slot).code();
+            let changed = match self.control_shadow.insert(slot, code) {
+                Some(prev) => prev != code,
+                None => code != w3server::CONTROL_USER,
+            };
+            if changed {
+                if let Some(seat) = self.game.player_layout().player(slot as u8) {
+                    flips.push((seat, code));
+                }
+            }
+        }
+        flips
     }
 
     /// 自家英雄面板（3.14 第二件）：桥的活体英雄提取直通——服务器侧
@@ -510,10 +535,17 @@ fn scripted_match_impl(
         terrain: Some(terrain_copy),
     };
     Ok(Some((
-        Match::new_scripted_with_slots(handle, Box::new(ScriptedPump { game: g }), layout)
-            .with_map_hash(w3proto::map_fingerprint(
-                &std::fs::read(map).map_err(|e| format!("地图指纹：{e}"))?,
-            )),
+        Match::new_scripted_with_slots(
+            handle,
+            Box::new(ScriptedPump {
+                game: g,
+                control_shadow: Default::default(),
+            }),
+            layout,
+        )
+        .with_map_hash(w3proto::map_fingerprint(
+            &std::fs::read(map).map_err(|e| format!("地图指纹：{e}"))?,
+        )),
         info,
     )))
 }

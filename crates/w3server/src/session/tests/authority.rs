@@ -275,3 +275,95 @@ fn controller_gate_does_not_advance_seq() {
     // seq 8 没被吞——交还后不要求跳号
     assert!(m.submit_seq(0, 8, &[SO::Stop { unit: hero }]).is_empty());
 }
+
+/// 泵翻转回灌（AI 接管刀）：`controller_flips` 在 tick 入账——本拍之后
+/// 的提交按新控制器闸判（COMPUTER 整批拒、回 USER 复通）；199 的
+/// `NotUserControlled` 闸自此有了泵侧触发源（此前只有手工 set）
+#[test]
+fn pump_controller_flips_take_effect_across_tick_boundary() {
+    struct Takeover {
+        rounds: Vec<Vec<(PlayerId, i32)>>,
+    }
+    impl Pump for Takeover {
+        fn pump(&mut self, _: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            Vec::new()
+        }
+        fn controller_flips(&mut self) -> Vec<(PlayerId, i32)> {
+            if self.rounds.is_empty() {
+                Vec::new()
+            } else {
+                self.rounds.remove(0)
+            }
+        }
+    }
+    let world = World::new_single_lane_3v3();
+    let hero = world
+        .entities
+        .iter()
+        .find(|e| e.owner == Some(0))
+        .unwrap()
+        .id;
+    let mut m = Match::new_scripted(
+        Arc::new(Mutex::new(world)),
+        Box::new(Takeover {
+            rounds: vec![vec![(0, 1)], vec![(0, 0)]],
+        }),
+    );
+    assert!(m.submit(0, &[SO::Stop { unit: hero }]).is_empty());
+    m.tick(); // 拍 1：泵报 (0, COMPUTER)——AI 接管入账
+    assert_eq!(m.player_control(0), 1);
+    assert_eq!(
+        m.submit(0, &[SO::Stop { unit: hero }]),
+        vec![Reject::NotUserControlled(0)],
+        "接管后整批拒"
+    );
+    m.tick(); // 拍 2：泵报 (0, USER)——交还
+    assert_eq!(m.player_control(0), 0);
+    assert!(
+        m.submit(0, &[SO::Stop { unit: hero }]).is_empty(),
+        "交还后复通"
+    );
+}
+
+/// 控制器翻转在泵阶段入账，因此本拍开始前已经受理的命令仍按旧控制器
+/// 生效；翻转只影响下一拍提交的命令。这样可以避免同一 tick 内“先入队的
+/// 真人命令”因脚本稍后接管而出现非确定性丢失。
+#[test]
+fn pending_order_finishes_before_same_tick_controller_flip() {
+    struct Takeover {
+        flipped: bool,
+    }
+    impl Pump for Takeover {
+        fn pump(&mut self, _: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            self.flipped = true;
+            Vec::new()
+        }
+        fn controller_flips(&mut self) -> Vec<(PlayerId, i32)> {
+            if self.flipped {
+                self.flipped = false;
+                vec![(0, 1)]
+            } else {
+                Vec::new()
+            }
+        }
+    }
+    let world = World::new_single_lane_3v3();
+    let hero = world
+        .entities
+        .iter()
+        .find(|e| e.owner == Some(0))
+        .unwrap()
+        .id;
+    let mut m = Match::new_scripted(
+        Arc::new(Mutex::new(world)),
+        Box::new(Takeover { flipped: false }),
+    );
+    assert!(m.submit_seq(0, 1, &[SO::Stop { unit: hero }]).is_empty());
+    m.tick();
+    assert_eq!(m.player_control(0), 1);
+    assert_eq!(m.replay().len(), 1, "翻转发生前已入队命令应完成");
+    assert_eq!(
+        m.submit_seq(0, 2, &[SO::Stop { unit: hero }]),
+        vec![Reject::NotUserControlled(0)]
+    );
+}

@@ -76,6 +76,14 @@ pub trait Pump {
     fn player_units(&mut self) -> Vec<(PlayerId, Vec<EntityId>)> {
         Vec::new()
     }
+    /// 座位控制器翻转供给面（AI 接管刀）：`(座位, MAP_CONTROL 码)`——
+    /// 脚本侧 `SetPlayerController` 的 VM→server 回灌，199 的
+    /// `NotUserControlled` 闸自此有了脚本局触发源。泵自带影子差分：
+    /// **只报变更、首报即基准**（在册座位非 USER 即视作已被接管）。
+    /// 合成泵默认空（无脚本世界即无翻转源）
+    fn controller_flips(&mut self) -> Vec<(PlayerId, i32)> {
+        Vec::new()
+    }
     /// 计分板须显式给出收件玩家；规范视点的 UI 不得广播为全局信息。
     fn scoreboards(&mut self) -> Vec<(PlayerId, w3proto::Scoreboard)> {
         Vec::new()
@@ -559,6 +567,11 @@ impl Match {
         }
 
         let events = self.pump.pump(&self.world);
+        // Controller changes produced by this VM step affect commands submitted
+        // after this tick; commands already drained above finish under old control.
+        for (player, code) in self.pump.controller_flips() {
+            self.set_player_control(player, code);
+        }
 
         // 录像检查点：这一步之后的世界哈希（错峰不需要——它不是下发，只是本地记账）
         if self.checkpoint_every > 0 && self.world().tick.is_multiple_of(self.checkpoint_every) {
