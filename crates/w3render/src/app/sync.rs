@@ -57,12 +57,33 @@ pub(super) fn pump_frames(
         }
     }
 
-    // 事件声（A3c）：帧推进（冷却钟）+ 己方单位差分（新单位 Ready）。
-    // PlayerUnits 缺席的局 units 恒空——首帧会把空对空差分成零事件，静默兼容
+    // 事件声（A3c/A3d）：帧推进（冷却钟）+ 己方单位差分（新单位 Ready）
+    // + 战斗事件（死亡/命中）。PlayerUnits 缺席的局 units 恒空——首帧会把
+    // 空对空差分成零事件，静默兼容；events 持续到下一 Delta 才被覆盖——
+    // 用 deltas 计数只处理新到的事件，防陈旧重触发
     let units = viewer.view.units.clone();
-    let super::audio::SoundState { gate, prev_own, .. } = &mut *sound;
+    let deltas = viewer.view.deltas;
+    let events = viewer.view.events.clone();
+    let rawcode_of = |id: w3proto::EntityId| viewer.view.rawcode(id);
+    let super::audio::SoundState {
+        gate,
+        prev_own,
+        last_deltas,
+        ..
+    } = &mut *sound;
     gate.tick();
-    gate.on_own_units(&units, |id| viewer.view.rawcode(id), prev_own);
+    gate.on_own_units(&units, rawcode_of, prev_own);
+    if *last_deltas != deltas {
+        *last_deltas = deltas;
+        for ev in &events {
+            match ev {
+                w3proto::GameEvent::Died { unit, .. } => gate.fire_died(*unit, rawcode_of(*unit)),
+                w3proto::GameEvent::Damage { source, target, .. } => {
+                    gate.fire_hit(*source, rawcode_of(*source), rawcode_of(*target))
+                }
+            }
+        }
+    }
 }
 
 /// 每帧整体重建实体。数量在几十的量级，重建比维护增量映射更不容易出错；

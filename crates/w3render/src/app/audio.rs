@@ -10,6 +10,8 @@ pub struct SoundState {
     pub(crate) gate: crate::sound::SoundGate,
     pub(crate) clicks: HashMap<w3proto::EntityId, u32>,
     pub(crate) prev_own: BTreeSet<w3proto::EntityId>,
+    /// 上一批战斗事件所属的 Delta 计数（防陈旧 events 重触发，A3d）
+    pub(crate) last_deltas: u32,
 }
 
 impl SoundState {
@@ -18,6 +20,7 @@ impl SoundState {
             gate: crate::sound::SoundGate::new(hooks),
             clicks: HashMap::new(),
             prev_own: BTreeSet::new(),
+            last_deltas: 0,
         }
     }
 

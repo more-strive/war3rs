@@ -12,6 +12,7 @@
 //! - [`unit_sound`]：`Units\unitUI.slk` 单位绑定（A3b）——单位 → 声音集 /
 //!   武器音 / 受击材质；命中音 = 攻击者武器音 + 目标材质，查 `UnitCombatSounds`。
 
+pub mod anim_sound;
 pub mod mp3;
 pub mod pcm;
 pub mod sound_table;

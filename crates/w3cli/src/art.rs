@@ -548,71 +548,138 @@ fn ack_event(e: w3render::sound::AckEvent) -> w3audio::sound_table::SoundEvent {
 /// `FileNames` 首条（v1 确定性口径，随机变体记余量）。表装载失败 = 恒
 /// `None` 探针（静默降级——声音是增益不是门槛）。
 pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
-    let load = || -> Option<(w3audio::unit_sound::UnitSoundTable, w3audio::sound_table::SoundTable, Vec<Archive>)> {
+    let load = || -> Option<SoundTables> {
         let arcs = open_cascade(game_dir).ok()?;
-        let read = |name: &str| {
-            arcs.iter()
-                .rev()
-                .find_map(|a| a.read_file(name).ok())
-        };
-        let ui = w3audio::unit_sound::UnitSoundTable::from_slk(&read(w3audio::unit_sound::SLK_PATH)?).ok()?;
+        let read = |name: &str| arcs.iter().rev().find_map(|a| a.read_file(name).ok());
+        let ui =
+            w3audio::unit_sound::UnitSoundTable::from_slk(&read(w3audio::unit_sound::SLK_PATH)?)
+                .ok()?;
         let ack =
-            w3audio::sound_table::SoundTable::from_slk(&read(w3audio::sound_table::SLK_PATH)?).ok()?;
-        Some((ui, ack, arcs))
+            w3audio::sound_table::SoundTable::from_slk(&read(w3audio::sound_table::SLK_PATH)?)
+                .ok()?;
+        let anim = w3audio::anim_sound::AnimSoundTable::from_slk(
+            &read(w3audio::anim_sound::SLK_PATH)?,
+            &read(w3audio::anim_sound::LOOKUPS_SLK_PATH)?,
+        )
+        .ok()?;
+        let combat = w3audio::sound_table::SoundTable::from_slk_at(
+            w3audio::unit_sound::COMBAT_SLK_PATH,
+            &read(w3audio::unit_sound::COMBAT_SLK_PATH)?,
+        )
+        .ok()?;
+        Some(SoundTables {
+            ui,
+            ack,
+            anim,
+            combat,
+            arcs,
+        })
     };
-    let Some((unit_sounds, acks, arcs)) = load() else {
+    let Some(t) = load() else {
         eprintln!("事件声   : 声音表装载失败，事件声静默（--art 目录缺表？）");
-        return std::sync::Arc::new(|_rawcode: u32, _e: w3render::sound::AckEvent| None);
+        return std::sync::Arc::new(|_req: &w3render::sound::SoundReq| None);
     };
     println!(
-        "事件声   : 单位绑定 {} 条 / 语音表 {} 条已装载",
-        unit_sounds.len(),
-        acks.len()
+        "事件声   : 单位绑定 {} / 语音 {} / 动画声 {} / 命中声 {} 条已装载",
+        t.ui.len(),
+        t.ack.len(),
+        t.anim.len(),
+        t.combat.len()
     );
     // 记忆化缓存（命中与 miss 都记——miss 防每帧翻表）
     let cache: std::sync::Arc<
-        std::sync::Mutex<std::collections::BTreeMap<(u32, u8), Option<w3render::sound::SoundData>>>,
+        std::sync::Mutex<
+            std::collections::BTreeMap<(u8, u32, u32), Option<w3render::sound::SoundData>>,
+        >,
     > = std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeMap::new()));
-    std::sync::Arc::new(move |rawcode: u32, event: w3render::sound::AckEvent| {
-        use w3render::sound::AckEvent;
-        let key = (
-            rawcode,
-            match event {
-                AckEvent::What => 0,
-                AckEvent::Pissed => 1,
-                AckEvent::Yes => 2,
-                AckEvent::YesAttack => 3,
-                AckEvent::Ready => 4,
-            },
-        );
+    // 三形的公共取件：条目 → 首文件 → 级联抽取 → PCM 解码 → 音量换算
+    let fetch = |entry: &w3audio::sound_table::SoundEntry,
+                 arcs: &[Archive]|
+     -> Option<w3render::sound::SoundData> {
+        let file = entry.files.first()?;
+        let path = format!("{}{}", entry.directory_base, file).replace('/', "\\");
+        let raw = arcs.iter().rev().find_map(|a| a.read_file(&path).ok())?;
+        let pcm = w3audio::pcm::decode(&raw).ok()?;
+        Some(w3render::sound::SoundData {
+            samples: pcm.samples,
+            sample_rate: pcm.sample_rate,
+            channels: pcm.channels,
+            volume: entry.volume.clamp(0, 127) as f32 / 127.0,
+        })
+    };
+    let code_of = |rc: u32| String::from_utf8_lossy(&rc.to_be_bytes()).to_string();
+    std::sync::Arc::new(move |req: &w3render::sound::SoundReq| {
+        use w3render::sound::{AckEvent, SoundReq};
+        let key = match *req {
+            SoundReq::Ack { rawcode, event } => (
+                0,
+                rawcode,
+                match event {
+                    AckEvent::What => 0,
+                    AckEvent::Pissed => 1,
+                    AckEvent::Yes => 2,
+                    AckEvent::YesAttack => 3,
+                    AckEvent::Ready => 4,
+                },
+            ),
+            SoundReq::Died { rawcode } => (1, rawcode, 0),
+            SoundReq::Hit { attacker, target } => (2, attacker, target),
+        };
         if let Some(hit) = cache.lock().unwrap().get(&key) {
             return hit.clone();
         }
-        // rawcode → 4 字符（大端字节序，render3d 选型同口径）
-        let code = String::from_utf8_lossy(&rawcode.to_be_bytes()).to_string();
         let resolved = (|| -> Option<w3render::sound::SoundData> {
-            let base = unit_sounds.get(&code)?.sound_set.clone()?;
-            let entry = acks.get_event_ci(&base, ack_event(event))?;
-            let file = entry.files.first()?;
-            let path = format!("{}{}", entry.directory_base, file).replace('/', "\\");
-            let raw = arcs.iter().rev().find_map(|a| a.read_file(&path).ok())?;
-            let pcm = w3audio::pcm::decode(&raw).ok()?;
-            Some(w3render::sound::SoundData {
-                samples: pcm.samples,
-                sample_rate: pcm.sample_rate,
-                channels: pcm.channels,
-                volume: entry.volume.clamp(0, 127) as f32 / 127.0,
-            })
+            match *req {
+                SoundReq::Ack { rawcode, event } => {
+                    let base = t.ui.get(&code_of(rawcode))?.sound_set.clone()?;
+                    let entry = t.ack.get_event_ci(&base, ack_event(event))?;
+                    fetch(entry, &t.arcs)
+                }
+                SoundReq::Died { rawcode } => {
+                    let base = t.ui.get(&code_of(rawcode))?.sound_set.clone()?;
+                    fetch(t.anim.death(&base)?, &t.arcs)
+                }
+                SoundReq::Hit { attacker, target } => {
+                    let (atk, tgt) = (code_of(attacker), code_of(target));
+                    let material = t.ui.get(&tgt)?.armor?;
+                    // 主槽无武器音（法师/工人族）试副槽；受方材质未知 = 无声
+                    t.ui.attack(
+                        &t.combat,
+                        &atk,
+                        w3audio::unit_sound::WeaponSlot::Primary,
+                        material,
+                    )
+                    .or_else(|| {
+                        t.ui.attack(
+                            &t.combat,
+                            &atk,
+                            w3audio::unit_sound::WeaponSlot::Secondary,
+                            material,
+                        )
+                    })
+                    .and_then(|e| fetch(e, &t.arcs))
+                }
+            }
         })();
         cache.lock().unwrap().insert(key, resolved.clone());
         resolved
     })
 }
 
+/// 声音面四表 + 级联的合体（探针闭包捕获用）
+struct SoundTables {
+    ui: w3audio::unit_sound::UnitSoundTable,
+    ack: w3audio::sound_table::SoundTable,
+    anim: w3audio::anim_sound::AnimSoundTable,
+    combat: w3audio::sound_table::SoundTable,
+    arcs: Vec<Archive>,
+}
+
 #[cfg(test)]
 mod sound_tests {
     use super::sound_probe;
-    use w3render::sound::AckEvent;
+    use w3render::sound::{AckEvent, SoundReq};
+    const HFOO: u32 = 0x6866_6F6F;
 
     fn game_dir() -> Option<std::path::PathBuf> {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -636,7 +703,11 @@ mod sound_tests {
             AckEvent::YesAttack,
             AckEvent::Ready,
         ] {
-            let d = probe(0x6866_6F6F, e).unwrap_or_else(|| panic!("hfoo {:?} 未解析出样本", e));
+            let d = probe(&SoundReq::Ack {
+                rawcode: HFOO,
+                event: e,
+            })
+            .unwrap_or_else(|| panic!("hfoo {:?} 未解析出样本", e));
             assert_eq!(d.sample_rate, 22_050);
             assert_eq!(d.channels, 1);
             assert!(!d.samples.is_empty());
@@ -654,10 +725,44 @@ mod sound_tests {
             return;
         };
         let probe = sound_probe(&dir);
-        assert!(probe(0x7A7A_7A7A, AckEvent::What).is_none());
-        let a = probe(0x6866_6F6F, AckEvent::What).unwrap();
-        let b = probe(0x6866_6F6F, AckEvent::What).unwrap();
+        assert!(probe(&SoundReq::Ack {
+            rawcode: 0x7A7A_7A7A,
+            event: AckEvent::What
+        })
+        .is_none());
+        let a = probe(&SoundReq::Ack {
+            rawcode: HFOO,
+            event: AckEvent::What,
+        })
+        .unwrap();
+        let b = probe(&SoundReq::Ack {
+            rawcode: HFOO,
+            event: AckEvent::What,
+        })
+        .unwrap();
         assert_eq!(a.samples, b.samples);
         assert_eq!(a.sample_rate, b.sample_rate);
+    }
+
+    /// 战斗形真语料锁（A3d）：步兵死亡声（AnimSounds 链）+ 步兵砍步兵
+    /// 命中声（武器音 × 受击材质 → UnitCombatSounds 链，A3b `attack()`）
+    #[test]
+    fn combat_sounds_resolve() {
+        let Some(dir) = game_dir() else {
+            eprintln!("跳过：缺游戏安装目录");
+            return;
+        };
+        let probe = sound_probe(&dir);
+        let died = probe(&SoundReq::Died { rawcode: HFOO })
+            .expect("hfoo 死亡声未解析（AnimSounds FootmanDeath 链）");
+        assert_eq!(died.sample_rate, 22_050);
+        let peak = died.samples.iter().map(|s| s.unsigned_abs()).max().unwrap();
+        assert!(peak > 500, "死亡声峰值 {peak}");
+        let hit = probe(&SoundReq::Hit {
+            attacker: HFOO,
+            target: HFOO,
+        })
+        .expect("hfoo×hfoo 命中声未解析（武器音×材质链）");
+        assert!(!hit.samples.is_empty());
     }
 }

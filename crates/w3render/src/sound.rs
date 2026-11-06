@@ -50,9 +50,19 @@ pub struct SoundData {
     pub volume: f32,
 }
 
-/// 宿主探针：rawcode + 事件 → 样本。`None` = 该单位/事件无声音（诚实降级，
-/// 「单位 → 语音」本就不是全覆盖映射——A3b 语料定案 52 个单位无声音集）。
-pub type SoundProbe = Arc<dyn Fn(u32, AckEvent) -> Option<SoundData> + Send + Sync>;
+/// 一次播放请求（A3d 扩为三形）：应答声按「单位类型 + 事件」；死亡声按
+/// 「单位类型」（AnimSounds `<声音集>Death`）；命中声按「攻方 × 受方」
+/// （武器音 × 受击材质 → UnitCombatSounds）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SoundReq {
+    Ack { rawcode: u32, event: AckEvent },
+    Died { rawcode: u32 },
+    Hit { attacker: u32, target: u32 },
+}
+
+/// 宿主探针：请求 → 样本。`None` = 无声音（诚实降级——「单位 → 语音」
+/// 本就不是全覆盖映射，A3b 语料定案 52 个单位无声音集）。
+pub type SoundProbe = Arc<dyn Fn(&SoundReq) -> Option<SoundData> + Send + Sync>;
 
 /// 宿主出声端：拿到样本就播（节流已在本层做完，宿主只管混音队列）。
 pub type SoundSink = Arc<dyn Fn(&SoundData) + Send + Sync>;
@@ -68,9 +78,17 @@ pub struct SoundHooks {
 ///
 /// 原版靠通道抢占（`Channel`/`CHANNELFULLPREEMPT`）防刷屏；v1 用两层闸
 /// 近似——同源冷却挡「连点/连令」，每帧上限挡「一团新单位同时 Ready」。
+/// 冷却槽键（事件族内细分——Hit 与 Ack 共用一个 id 空间但槽位独立）
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Slot {
+    Ack(AckEvent),
+    Died,
+    Hit,
+}
+
 pub struct SoundGate {
     hooks: Option<SoundHooks>,
-    last: HashMap<(EntityId, AckEvent), u64>,
+    last: HashMap<(EntityId, Slot), u64>,
     frame: u64,
     fired_this_frame: u32,
 }
@@ -82,6 +100,10 @@ pub struct SoundGate {
 const ACK_COOLDOWN_FRAMES: u64 = 6;
 const ORDER_COOLDOWN_FRAMES: u64 = 30;
 const READY_COOLDOWN_FRAMES: u64 = 120;
+/// 死亡声冷却（死亡事件只来一次，冷却防陈旧/重复事件的再触发）
+const DIED_COOLDOWN_FRAMES: u64 = 30;
+/// 命中声冷却（按攻方计——同一攻方的高频出手只出代表性的一声）
+const HIT_COOLDOWN_FRAMES: u64 = 20;
 /// 每帧最多出声数（新单位成群到达时只放头几个——原版通道抢占的粗近似）
 const PER_FRAME_CAP: u32 = 3;
 /// 连点判定：同一单位第几次点击起改播 Pissed
@@ -107,29 +129,64 @@ impl SoundGate {
         self.fired_this_frame = 0;
     }
 
-    /// 过闸即播：查表（rawcode 由调用方从视图解析）→ 冷却 → 探针 → 出声。
-    /// 探针回 `None`（无声音集）也**占用冷却位**——原版同款：连点无声单位
-    /// 不会每次都去翻表。
+    /// 过闸即播（应答声）：冷却 → 探针 → 出声。探针回 `None`（无声音集）
+    /// 也**占用冷却位**——原版同款：连点无声单位不会每次都去翻表。
     pub fn fire(&mut self, id: EntityId, rawcode: Option<u32>, event: AckEvent) {
-        let Some(hooks) = self.hooks.clone() else {
-            return;
-        };
-        let Some(rawcode) = rawcode else { return };
         let cd = match event {
             AckEvent::Ready => READY_COOLDOWN_FRAMES,
             AckEvent::Yes | AckEvent::YesAttack => ORDER_COOLDOWN_FRAMES,
             AckEvent::What | AckEvent::Pissed => ACK_COOLDOWN_FRAMES,
         };
-        if let Some(t) = self.last.get(&(id, event)) {
+        self.fire_req(
+            id,
+            Slot::Ack(event),
+            rawcode.map(|rc| SoundReq::Ack { rawcode: rc, event }),
+            cd,
+        );
+    }
+
+    /// 死亡声（A3d）：GameEvent::Died → AnimSounds `<声音集>Death`
+    pub fn fire_died(&mut self, unit: EntityId, rawcode: Option<u32>) {
+        self.fire_req(
+            unit,
+            Slot::Died,
+            rawcode.map(|rc| SoundReq::Died { rawcode: rc }),
+            DIED_COOLDOWN_FRAMES,
+        );
+    }
+
+    /// 命中声（A3d）：GameEvent::Damage → 攻方武器音 × 受方材质。
+    /// 冷却按攻方计（同攻方高频出手只出代表性声）；攻方无 rawcode 不播
+    /// （命中声的语义主体是攻方武器）。
+    pub fn fire_hit(
+        &mut self,
+        attacker: EntityId,
+        attacker_rc: Option<u32>,
+        target_rc: Option<u32>,
+    ) {
+        let Some(a) = attacker_rc else { return };
+        let req = SoundReq::Hit {
+            attacker: a,
+            target: target_rc.unwrap_or(0),
+        };
+        self.fire_req(attacker, Slot::Hit, Some(req), HIT_COOLDOWN_FRAMES);
+    }
+
+    fn fire_req(&mut self, id: EntityId, slot: Slot, req: Option<SoundReq>, cd: u64) {
+        let Some(hooks) = self.hooks.clone() else {
+            return;
+        };
+        let Some(req) = req else { return };
+        if let Some(t) = self.last.get(&(id, slot)) {
             if self.frame.saturating_sub(*t) < cd {
                 return;
             }
         }
-        self.last.insert((id, event), self.frame);
+        self.last.insert((id, slot), self.frame);
         if self.fired_this_frame >= PER_FRAME_CAP {
             return;
         }
-        if let Some(data) = (hooks.probe)(rawcode, event) {
+        if let Some(data) = (hooks.probe)(&req) {
             self.fired_this_frame += 1;
             (hooks.sink)(&data);
         }
@@ -197,6 +254,7 @@ impl SoundGate {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
 
     /// 假探针：全部命中，返回 1 样本；播放数计数
     struct Fake {
@@ -207,7 +265,7 @@ mod tests {
     fn hooks(fake: &Arc<Fake>) -> SoundHooks {
         let (f1, f2) = (fake.clone(), fake.clone());
         SoundHooks {
-            probe: Arc::new(move |_rc, _e| {
+            probe: Arc::new(move |_req| {
                 f1.probes.fetch_add(1, Ordering::SeqCst);
                 Some(SoundData {
                     samples: vec![100],
@@ -295,7 +353,9 @@ mod tests {
             gate.fire(i as EntityId, Some(0x1), AckEvent::Ready);
         }
         assert_eq!(fake.plays.load(Ordering::SeqCst), PER_FRAME_CAP as usize);
-        gate.fire(9, None, AckEvent::What); // 无 rawcode：零探针零播放
+        gate.fire(9, None, AckEvent::What);
+        gate.fire_died(9, None);
+        gate.fire_hit(9, None, Some(1)); // 战斗三口全静默不炸
         assert_eq!(fake.probes.load(Ordering::SeqCst), PER_FRAME_CAP as usize);
     }
 
@@ -313,6 +373,59 @@ mod tests {
         assert_eq!(fake.plays.load(Ordering::SeqCst), 3);
         gate.on_own_units(&[1, 2, 3], rc, &mut prev); // 无新
         assert_eq!(fake.plays.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn died_and_hit_fire_with_cooldowns() {
+        let fake = Arc::new(Fake {
+            plays: AtomicUsize::new(0),
+            probes: AtomicUsize::new(0),
+        });
+        let mut gate = SoundGate::new(Some(hooks(&fake)));
+        gate.fire_died(5, Some(0xA));
+        gate.fire_died(5, Some(0xA)); // 同单位死亡冷却内不重触发
+        assert_eq!(fake.plays.load(Ordering::SeqCst), 1);
+        // 命中按攻方冷却：同攻方换目标也闸，换攻方可播
+        gate.fire_hit(5, Some(0xA), Some(0xB));
+        gate.fire_hit(5, Some(0xA), Some(0xC));
+        assert_eq!(fake.plays.load(Ordering::SeqCst), 2);
+        gate.fire_hit(6, Some(0xD), Some(0xB));
+        assert_eq!(fake.plays.load(Ordering::SeqCst), 3);
+        // 攻方无 rawcode：零播放零探针（探针共 3 次——冷却命中先于探针返回）
+        gate.fire_hit(7, None, Some(0xB));
+        assert_eq!(fake.probes.load(Ordering::SeqCst), 3);
+    }
+
+    #[test]
+    fn probe_receives_request_forms() {
+        let seen: Arc<Mutex<Vec<SoundReq>>> = Arc::new(Mutex::new(Vec::new()));
+        let probe_seen = seen.clone();
+        let hooks = SoundHooks {
+            probe: Arc::new(move |req| {
+                probe_seen.lock().unwrap().push(*req);
+                Some(SoundData {
+                    samples: vec![1],
+                    sample_rate: 1,
+                    channels: 1,
+                    volume: 1.0,
+                })
+            }),
+            sink: Arc::new(|_| {}),
+        };
+        let mut gate = SoundGate::new(Some(hooks));
+        gate.fire(1, Some(7), AckEvent::What);
+        gate.fire_died(1, Some(7));
+        gate.fire_hit(1, Some(7), Some(9));
+        let got = seen.lock().unwrap().clone();
+        assert!(got.contains(&SoundReq::Ack {
+            rawcode: 7,
+            event: AckEvent::What
+        }));
+        assert!(got.contains(&SoundReq::Died { rawcode: 7 }));
+        assert!(got.contains(&SoundReq::Hit {
+            attacker: 7,
+            target: 9
+        }));
     }
 
     #[test]
