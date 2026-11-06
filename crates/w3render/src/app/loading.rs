@@ -41,6 +41,11 @@ pub(super) fn spawn_loading_screen(
     commands
         .spawn((
             LoadingRoot,
+            // 显式全局顶层：0.19 的 UI 根序按实体 id 走（实测与 spawn 序相反，
+            // 见 spawn 序记忆档），「压轴 spawn」不保证盖住 HUD——装载屏期
+            // HUD 调试行/小地图曾透出（229 刀修）。GlobalZIndex>0 恒在所有
+            // 无全局层的 UI 之上，与 spawn 序解耦
+            GlobalZIndex(1000),
             Node {
                 width: Val::Percent(100.0),
                 height: Val::Percent(100.0),
@@ -57,10 +62,14 @@ pub(super) fn spawn_loading_screen(
         ))
         .with_children(|root| {
             // 图块：脱离 flex 流，按 MDX 矩形摆放（y 向上 → UI y 向下翻转）。
-            // 注意 ImageNode 保持默认 Auto 模式：实测 0.19 的 Stretch 路径
-            // 与预缩放纹理都会整幅采样错乱（2026-11 验收记档，见提交信息）；
-            // Auto 下图块按源图纵横比 contain 在矩形内——构图正确，
-            // 象限框与源图比例不一致时（1:1 图进 4:3 框）边缘留底色
+            // fit 模式 = Stretch（贴图拉满矩形）：与原版一致——装载屏 MDX 的
+            // quad 顶点已烘焙正确纵横比（DotA：1024×768 整图切四块，上
+            // 512²×2 + 下 512×256×2，密度均匀 1/1280 px/unit），引擎把每张
+            // 贴图拉伸到自己的 quad、quad 拼满画布、画布铺满视口。Auto 的
+            // contain 会在每个矩形内保纵横比留边（1280×720 窗实测：全屏
+            // 200px 竖缝 + 两侧 100px 底色带，229 刀修）。178 刀记档的
+            // 「Stretch 满屏斑驳」按 0.19.1 源读不成立（无子矩形时 UV 恒
+            // [0,1]、quad=节点框，无越界采样），229 刀实测复核推翻
             for img in &screen.images {
                 let [x0, y0, x1, y1] = img.rect;
                 root.spawn((
@@ -68,6 +77,7 @@ pub(super) fn spawn_loading_screen(
                     ImageNode {
                         image: images.add(image_from_texture(&img.texture)),
                         color: Color::srgba(1.0, 1.0, 1.0, 1.0),
+                        image_mode: NodeImageMode::Stretch,
                         ..default()
                     },
                     Node {
