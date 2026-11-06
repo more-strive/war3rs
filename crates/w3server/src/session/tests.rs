@@ -10,6 +10,7 @@ use w3proto::Snapshot;
 use w3sim::Order as SO;
 
 mod authority;
+mod chat;
 mod delay;
 mod fog;
 mod observer;

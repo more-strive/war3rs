@@ -67,3 +67,24 @@ fn entity_types_merge_purge_and_reentry() {
     )]));
     assert_eq!(view.rawcode(3), Some(u32::from_be_bytes(*b"Hamg")));
 }
+
+#[test]
+fn chat_lines_append_and_evict_oldest() {
+    use crate::view::CHAT_LOG_CAP;
+    let mut view = ClientView::new();
+    assert!(view.chats.is_empty(), "开局无聊天");
+    for i in 0..CHAT_LOG_CAP + 3 {
+        view.apply(&ServerMsg::Chat {
+            player: (i % 16) as u8,
+            text: format!("line{i}"),
+        });
+    }
+    // 环形缓冲：只留最近 CHAT_LOG_CAP 条，最旧的被挤出
+    assert_eq!(view.chats.len(), CHAT_LOG_CAP);
+    assert_eq!(view.chats.front().unwrap().1, "line3");
+    assert_eq!(
+        view.chats.back().unwrap(),
+        &(10u8, "line10".to_string()),
+        "槽号照实保留（i=10 → 10%16 = 10）"
+    );
+}

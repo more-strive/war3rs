@@ -401,3 +401,21 @@ fn scoreboard_roundtrip_strings_and_caps() {
         "无替换符（截断在字符边界）"
     );
 }
+
+#[test]
+fn chat_roundtrip_and_truncated_rejected() {
+    let m = ServerMsg::Chat {
+        player: 7,
+        text: "-ap".to_string(),
+    };
+    let bytes = m.encode();
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    // 截断拒收（声明的文本长度长于实给载荷）
+    assert!(ServerMsg::decode(&bytes[..bytes.len() - 2]).is_err());
+    // 空文本合法（上行 Enter 空行不发，但协议面不该替业务层设限）
+    let m = ServerMsg::Chat {
+        player: 0,
+        text: String::new(),
+    };
+    assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
+}

@@ -98,6 +98,9 @@ fn full_match_no_leak_and_ends() {
                     // 计分板（162 刀）：同上（合成局不出现）
                     ServerMsg::Scoreboard(_) => {}
                     ServerMsg::PlayerUnits(_) => {}
+                    // 聊天广播（真人聊天链下行）：纯事件消息零实体负载——
+                    // 合成局机器人不发聊天，本测试不应出现
+                    ServerMsg::Chat { .. } => {}
                     // 这个测试只喂合法命令，不该出现拒绝；真出现了要当失败看
                     ServerMsg::Rejected { code } => panic!("合法命令被拒：{code:?}"),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

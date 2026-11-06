@@ -1261,3 +1261,46 @@ Windows PE 主线程默认 `SizeOfStackReserve=1MB`，恰好越界（`--help` �
 debug 帧膨胀（上游 clap/编译器行为）。16MB 储备给约 8× 余量（实测峰值
 <2MB）；若未来子命令规模再翻倍，先看本表方法复测再调储备，不靠调大
 `opt-level` 掩盖。
+
+## 聊天下行广播（2026-11-06，第二百一十四刀）
+
+接 211 聊天输入框 v1 记档的「下行广播另刀」：上行链（打字 → `Order::Chat`
+→ session 收集 → `pump.chat` 宿主注入）173/185/211 已全通，本刀补下行
+半边——服务器广播 + 客户端显示。真人链自此聊天双侧闭环。
+
+**协议**（`w3proto/src/server.rs`）：`ServerMsg::Chat { player, text }`
+（tag 11；u8 槽号 + `put_text` 与 Scoreboard 同款）。即发即弃的事件消息：
+不进关键帧/增量流、不参与重连恢复（与 `Rejected` 同口径——错过即错过）；
+全员同发含发送者回显（原版语义）与观察位。`ClientView.chats` 环形缓冲
+（`CHAT_LOG_CAP = 8`）收账，旧的从头上挤出。
+
+**广播**（`w3server/src/session.rs`）：聊天上行冲刷处（chats drain →
+`pump.chat` 后同拍）向 slots + observers 全员 outbox 推送。确定性：chats
+序 = 命令生效序 (player, seq) 升序，广播序照此；与泵送同 tick——客户端
+显示与 VM 聊天事件对齐。空拍零消息。
+
+**显示**（`w3render/src/app/chat.rs`）：`ClientView.chats` 最近 5 行常驻
+输入行上方（最新在最下、旧行上推），`P{n}: {text}` 槽号前缀（客户端无
+名册，原版「名字:」的半边先给位号）；`log_line` 纯函数默认特性可测。
+
+**验证**：
+- w3proto 27 绿：Chat 编解码往返 / 截断拒收 / 空文本合法 / 视图环形挤出
+  （恰留 8 条、front/back 对位）。
+- w3server 67+8 绿：session 级新测试（拆 `session/tests/chat.rs`——追加后
+  tests.rs 854 行超 800 硬上限，按职责拆模块收口）——双槽同拍两令 →
+  6 座位 + 观察位各按序收两条（含发送者回显）；空拍 outbox 零 Chat。
+  随枚举扩张补 `tests/leak.rs` 与 `w3cli/src/sim.rs` 两处穷尽 match
+  记账臂（合成局机器人不发聊天，不出现）。
+- w3render 默认 186 / window 204 绿（`log_line` 新测：最新在底、越界槽
+  隐藏、空日志全隐藏）。
+- w3net e2e（新 `tests/chat.rs`，真 TCP builtin 5v5）：双客户端 + 观察
+  位三视图，alice 发两条 → 三侧按生效序各收两条（回显/邻座/观察位）。
+- clippy w3proto/w3server/w3net/w3cli + w3render 双档 `--all-targets
+  -D warnings` 0；fmt 净；file_size_limit 绿。
+- **窗口冒烟**（Vulkan 实拍）：`serve --map "DotA v6.83d" + watch
+  --demo --shot-after 6`——聊天日志行 `P0: -ap` 渲染在命令栏上方左下
+  （视觉判读：无截断、无豆腐块、不压小地图），demo 打字 → 上行 → 广播
+  → 回显 → 显示全链实证。
+
+**余量**：聊天行按龄淡出（原版 ~7s 渐隐，现为常驻直到挤出）；玩家名册
+（`P{n}` → 真名，随 4.1 会话身份）；中文/IME（211 已记档另刀）。

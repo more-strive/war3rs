@@ -145,6 +145,12 @@ pub enum ServerMsg {
     /// 计分板（客户端壳，162 刀）：脚本 multiboard 的显示态快照——
     /// **按宿主指定玩家定向、变更才发**；空板表示本地板已关闭。
     Scoreboard(Scoreboard),
+    /// 聊天广播（真人聊天链下行）：某玩家发的聊天行——**全员同发**
+    /// （含发送者回显 = 原版语义；观察位同收——看直播也要看得到聊天）。
+    /// 即发即弃的事件消息（不占关键帧/增量流，也不参与重连恢复——错过
+    /// 就错过，与 [`ServerMsg::Rejected`] 同口径）。文本 = `Order::Chat`
+    /// 原文（ASCII ≤63B 的上行不变式顺带继承，`put_text` 只是搬运）
+    Chat { player: PlayerId, text: String },
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
@@ -327,6 +333,11 @@ impl ServerMsg {
                     out.put_u32(*id);
                 }
             }
+            ServerMsg::Chat { player, text } => {
+                out.put(11);
+                out.put(*player);
+                put_text(&mut out, text);
+            }
             ServerMsg::Rejected { code } => {
                 out.put(5);
                 out.put(code.tag());
@@ -489,6 +500,11 @@ impl ServerMsg {
                     units.push(c.u32()?);
                 }
                 Ok(ServerMsg::PlayerUnits(PlayerUnits { units }))
+            }
+            11 => {
+                let player = c.u8()?;
+                let text = read_text(&mut c)?;
+                Ok(ServerMsg::Chat { player, text })
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

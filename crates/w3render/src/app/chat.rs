@@ -1,4 +1,5 @@
-//! 聊天输入框（真人聊天链的窗口面）：事件驱动打字 + 输入行渲染。
+//! 聊天输入框（真人聊天链的窗口面）：事件驱动打字 + 输入行渲染，
+//! 以及下行广播的聊天日志显示（214 刀的下行半边）。
 //!
 //! 键盘事件（`KeyboardInput`，0.19 起自带 `text` 字段）归约成
 //! [`ChatKey`] 喂 crate 级 [`crate::chat::ChatBuf`]（纯状态机，默认特性
@@ -16,6 +17,8 @@
 use bevy::input::keyboard::KeyboardInput;
 use bevy::input::ButtonState;
 use bevy::prelude::*;
+
+use std::collections::VecDeque;
 
 use w3proto::Order;
 
@@ -132,6 +135,69 @@ pub(super) fn refresh_chat(
     }
 }
 
+// —— 聊天日志（下行广播的显示面）——
+//
+// `ClientView.chats` 的最近几行常驻显示在输入行上方：最新的在最下，
+// 旧行往上推（原版堆叠方向）。行数固定 spawn、无行可显的槽隐藏——
+// 与输入行/shop/scoreboard 同一套"spawn 一次 + 每帧 refresh"模式。
+
+/// 显示的日志行数（`ClientView` 侧的环形缓冲留了余量，显示截断归这里）
+pub(crate) const CHAT_LOG_LINES: usize = 5;
+
+/// 行距（像素）：15px 字号 + 上下呼吸
+const CHAT_LOG_STEP: f32 = 20.0;
+
+#[derive(Component)]
+pub(crate) struct ChatLogLine(pub usize);
+
+/// 纯函数（好测）：`from_bottom = 0` 是最新行。槽号照实前缀 `P{n}`——
+/// 客户端没有玩家名册，原版"名字: 文本"的半边先给位号
+fn log_line(chats: &VecDeque<(u8, String)>, from_bottom: usize) -> Option<String> {
+    chats
+        .len()
+        .checked_sub(from_bottom + 1)
+        .map(|i| format!("P{}: {}", chats[i].0, chats[i].1))
+}
+
+/// 生成日志行（setup 一次；初始全隐藏）。贴在输入行正上方往上叠——
+/// 与输入行共用 `BAR_HEIGHT` 锚
+pub(crate) fn spawn_chat_log(commands: &mut Commands) {
+    for i in 0..CHAT_LOG_LINES {
+        commands.spawn((
+            ChatLogLine(i),
+            Text::new(""),
+            TextFont {
+                font_size: FontSize::Px(15.0),
+                ..default()
+            },
+            TextColor(Color::srgb(0.85, 0.85, 0.85)),
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(10.0),
+                bottom: Val::Px(BAR_HEIGHT + 8.0 + CHAT_LOG_STEP * (i as f32 + 1.0)),
+                display: Display::None,
+                ..default()
+            },
+        ));
+    }
+}
+
+/// 每帧：按 [`Viewer`] 的聊天日志翻各行显隐与文本
+pub(super) fn refresh_chat_log(
+    viewer: NonSend<Viewer>,
+    mut q: Query<(&ChatLogLine, &mut Node, &mut Text)>,
+) {
+    for (slot, mut node, mut text) in &mut q {
+        match log_line(&viewer.view.chats, slot.0) {
+            Some(line) => {
+                node.display = Display::Flex;
+                text.0 = line;
+            }
+            None => node.display = Display::None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,5 +229,17 @@ mod tests {
             chat_key(KeyCode::KeyA, Some("a^")),
             Some(ChatKey::Char('a'))
         );
+    }
+
+    #[test]
+    fn log_line_newest_at_bottom() {
+        let chats: VecDeque<(u8, String)> = [(2u8, "-ap".into()), (4u8, "gl hf".into())].into();
+        // from_bottom = 0 是最新行；往上逐行变旧
+        assert_eq!(log_line(&chats, 0).as_deref(), Some("P4: gl hf"));
+        assert_eq!(log_line(&chats, 1).as_deref(), Some("P2: -ap"));
+        // 越过最旧行：该槽隐藏
+        assert_eq!(log_line(&chats, 2), None);
+        // 空日志：全隐藏
+        assert_eq!(log_line(&VecDeque::new(), 0), None);
     }
 }

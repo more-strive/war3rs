@@ -562,8 +562,31 @@ impl Match {
 
         // 聊天上行冲刷（真人聊天链）：本拍生效的聊天先于泵推进送达宿主
         // （提交序 = 送达序，确定性；宿主在 VM 时钟推进前入队聊天事件）
-        for (player, text) in std::mem::take(&mut self.chats) {
-            self.pump.chat(player, &text);
+        let chats = std::mem::take(&mut self.chats);
+        for (player, text) in &chats {
+            self.pump.chat(*player, text);
+        }
+        // 下行广播（真人聊天链的下行半边）：全员同发——含发送者回显
+        // （原版语义：自己也看得到自己发的行）与观察位（看直播也要看
+        // 得到聊天）。chats 序 = 命令生效序 (player, seq) 升序，广播序
+        // 照此，确定性；与 pump.chat 同拍，客户端显示与 VM 聊天事件
+        // 同 tick 对齐。纯事件消息：不进关键帧/增量流，重连不补发
+        if !chats.is_empty() {
+            for p in self
+                .slots
+                .iter()
+                .map(|s| &s.player)
+                .chain(self.observers.iter())
+            {
+                if let Some(q) = self.outbox.get_mut(p) {
+                    for (player, text) in &chats {
+                        q.push(ServerMsg::Chat {
+                            player: *player,
+                            text: text.clone(),
+                        });
+                    }
+                }
+            }
         }
 
         let events = self.pump.pump(&self.world);

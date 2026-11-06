@@ -4,12 +4,12 @@
 //! （两个同队客户端的视图必须逐 tick 一致）。
 //! 关键帧重建与增量合并互逆，逻辑极薄，所以直接放在无依赖的协议 crate 里。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use crate::entity::{EntityState, GameEvent};
 use crate::frame::apply_snapshot;
 use crate::server::{RejectCode, ServerMsg};
-use crate::{EntityId, Tick};
+use crate::{EntityId, PlayerId, Tick};
 
 #[derive(Debug, Clone, Default)]
 pub struct ClientView {
@@ -46,7 +46,15 @@ pub struct ClientView {
     /// 计分板（客户端壳，162 刀）：脚本 multiboard 的显示态快照
     /// （全玩家同一张；无显示中的板 = None，Tab 面板保持隐藏）
     pub scoreboard: Option<crate::server::Scoreboard>,
+    /// 聊天行（真人聊天链下行）：`(槽号, 文本)` 滚动日志，旧的从头上
+    /// 挤出（环形缓冲，容量 [`CHAT_LOG_CAP`]）。事件消息不进重连恢复
+    /// ——错过即错过；渲染侧只显示最近几行
+    pub chats: VecDeque<(PlayerId, String)>,
 }
+
+/// 客户端保留的聊天行数：比 HUD 显示区（5 行）多留余量——
+/// 测试断言与显示解耦，显示截断归渲染侧
+pub const CHAT_LOG_CAP: usize = 8;
 
 impl ClientView {
     pub fn new() -> Self {
@@ -91,6 +99,12 @@ impl ClientView {
                 self.units.clone_from(&p.units);
             }
             ServerMsg::Scoreboard(b) => self.scoreboard = Some(b.clone()),
+            ServerMsg::Chat { player, text } => {
+                self.chats.push_back((*player, text.clone()));
+                while self.chats.len() > CHAT_LOG_CAP {
+                    self.chats.pop_front();
+                }
+            }
             ServerMsg::GameOver { winner } => self.winner = Some(*winner),
             ServerMsg::Rejected { code } => {
                 self.rejected += 1;

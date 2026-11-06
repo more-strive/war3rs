@@ -49,7 +49,7 @@ pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子�
 
 pub use crate::input::CastQuery;
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
-use chat::{chat_input, refresh_chat};
+use chat::{chat_input, refresh_chat, refresh_chat_log};
 use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
@@ -256,6 +256,7 @@ pub fn run(
             shop::refresh_shop,
             scoreboard::refresh_scoreboard,
             refresh_chat,
+            refresh_chat_log,
             refresh_minimap,
             sync_camera,
             trace,
@@ -320,6 +321,7 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     scoreboard::spawn_scoreboard_panel(&mut commands);
     // 聊天输入行（真人聊天链窗口面）：命令栏正上方，Enter 开关
     chat::spawn_chat_line(&mut commands);
+    chat::spawn_chat_log(&mut commands);
     // HUD：一行等宽字。用绝对定位贴在左上角，不参与相机变换
     commands.spawn((
         HudLine,
