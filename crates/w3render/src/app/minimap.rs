@@ -31,8 +31,8 @@ use super::Viewer;
 
 /// 面板边长（逻辑像素）。地图是方的，面板也方
 pub(crate) const MM_SIZE: f32 = 176.0;
-/// 面板距窗口左缘/命令栏上缘的留白（逻辑像素）
-const MM_MARGIN: f32 = 10.0;
+/// 面板距窗口左缘/命令栏上缘的留白（逻辑像素）。pub(crate)：聊天日志行的避让几何用（233 刀起）
+pub(crate) const MM_MARGIN: f32 = 10.0;
 
 // —— 纯换算（无 Bevy 依赖，单测锁口径） ——————————————————
 

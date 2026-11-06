@@ -26,6 +26,7 @@ use crate::chat::{ChatAction, ChatBuf, ChatKey};
 
 use super::hud::BAR_HEIGHT;
 use super::input::submit;
+use super::minimap::{MM_MARGIN, MM_SIZE};
 use super::Viewer;
 
 /// 机械映射（纯函数，好测）：Enter/Esc/退格成键；带文本的键取首字符
@@ -147,6 +148,12 @@ pub(crate) const CHAT_LOG_LINES: usize = 5;
 /// 行距（像素）：15px 字号 + 上下呼吸
 const CHAT_LOG_STEP: f32 = 20.0;
 
+/// 日志行左缘：小地图右侧（233 刀修复）——旧定位 left=10 与小地图面板
+/// （left 10..186、不透明底、后生成=上层）完全重叠，五行日志自 214 起
+/// 就被整片盖住不可见（4308808 整装冒烟「聊天行未显」疑案的真相；
+/// 214 自家判读「不压小地图」失准）
+const CHAT_LOG_LEFT: f32 = MM_MARGIN + MM_SIZE + 12.0;
+
 #[derive(Component)]
 pub(crate) struct ChatLogLine(pub usize);
 
@@ -173,7 +180,7 @@ pub(crate) fn spawn_chat_log(commands: &mut Commands) {
             TextColor(Color::srgb(0.85, 0.85, 0.85)),
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::Px(10.0),
+                left: Val::Px(CHAT_LOG_LEFT),
                 bottom: Val::Px(BAR_HEIGHT + 8.0 + CHAT_LOG_STEP * (i as f32 + 1.0)),
                 display: Display::None,
                 ..default()
@@ -201,6 +208,24 @@ pub(super) fn refresh_chat_log(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chat_log_lines_never_overlap_minimap_panel() {
+        // 233 修复锁：日志行矩形与小地图面板矩形零相交——旧定位
+        // （left=10）五行全落小地图区内，被后生成的不透明底整片盖住
+        // （4308808「聊天行未显」疑案真因；214 判读「不压小地图」失准）
+        let (mm_x0, mm_x1) = (MM_MARGIN, MM_MARGIN + MM_SIZE);
+        let (mm_y0, mm_y1) = (BAR_HEIGHT + MM_MARGIN, BAR_HEIGHT + MM_MARGIN + MM_SIZE);
+        for i in 0..CHAT_LOG_LINES {
+            let x0 = CHAT_LOG_LEFT;
+            let y0 = BAR_HEIGHT + 8.0 + CHAT_LOG_STEP * (i as f32 + 1.0);
+            let y1 = y0 + CHAT_LOG_STEP;
+            assert!(
+                x0 >= mm_x1 || y1 <= mm_y0 || y0 >= mm_y1,
+                "日志行 {i} 与小地图重叠（行 x{x0} y{y0}..{y1} vs 图 x{mm_x0}..{mm_x1} y{mm_y0}..{mm_y1}）"
+            );
+        }
+    }
 
     #[test]
     fn chat_key_maps_specials_and_text() {
