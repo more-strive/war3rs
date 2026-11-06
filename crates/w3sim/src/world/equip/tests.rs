@@ -218,3 +218,65 @@ fn move_speed_capped_at_522_per_second() {
     let dx = w.entity(a).unwrap().x - 100.0;
     assert!((dx - 150.0).abs() < 1e-3, "天花板内不钳（{dx}）");
 }
+
+/// 上限钳位后的**精确回退**（第一百八十九刀尾刀）：折入时被钳掉的量不能
+/// 在卸下时被反向放大。基础 500 生命 + 减益物品 −600 → 上限钳到 1，此时
+/// 若镜像量记「请求量 −600」，卸下按 `1 − (−600)` 算得 **601**（永久污染，
+/// 且 `equip_stat` 已归零、再无路径可修正）；记「实际折入量 −499」才回得到
+/// 500。魔法上限同理（100 + (−300) 钳到 0，不是 300）
+#[test]
+fn equip_stat_rollback_is_exact_after_cap_clamping() {
+    use crate::EquipStatBonus;
+    let (mut w, a) = stat_sandbox(); // 基础 500 生命 / 100 魔法，当前 500 / 60
+    let drain = EquipStatBonus {
+        max_hp: -600,
+        max_mana: -300.0,
+        ..Default::default()
+    };
+    assert!(w.apply_equip_stat(a, drain));
+    let d = w.entity(a).unwrap().unit_definition.unwrap();
+    assert_eq!(d.base.max_hp, 1, "生命上限钳到下限 1");
+    assert_eq!(d.max_mana, 0.0, "魔法上限钳到下限 0");
+    let e = w.entity(a).unwrap();
+    assert_eq!(e.equip_stat.max_hp, -499, "镜像记实际折入量（1 − 500）");
+    assert_eq!(e.equip_stat.max_mana, -100.0, "镜像记实际折入量（0 − 100）");
+    assert_eq!(e.hp, 1, "当前生命随上限缩到 1");
+    assert_eq!(e.mana, 0.0, "当前魔法钳新上限 0");
+
+    // 卸下：回到原基值（污染版本这里是 601 / 300）
+    assert!(w.apply_equip_stat(a, EquipStatBonus::default()));
+    let d = w.entity(a).unwrap().unit_definition.unwrap();
+    assert_eq!(d.base.max_hp, 500, "卸下精确回到 500");
+    assert_eq!(d.max_mana, 100.0, "卸下精确回到 100");
+    let e = w.entity(a).unwrap();
+    assert_eq!(e.equip_stat, EquipStatBonus::default(), "镜像归零");
+    assert_eq!(e.hp, 500, "当前生命回到原上限");
+
+    // 带钳位装备在场时换装定义（英雄升级 97 刀路径）：镜像量按新基值
+    // 重记，卸载的**落点**仍精确（回新基值 600 而非旧基值 500）
+    //
+    // 已知限度：镜像只存「实际折入量」，升级重折只能用实际量
+    // （600 − 499 = 101），减益物品少减的那 101 差额找不回来——按请求量
+    // 重折需另存「装备前的基定义」（后续刀，本刀只保证卸载不产生永久污染）
+    let (mut w, a) = stat_sandbox();
+    assert!(w.apply_equip_stat(a, drain));
+    let mut grown = mobile_def();
+    grown.base.max_hp = 600;
+    assert!(w.apply_hero_growth(a, grown), "换入目录基值定义");
+    assert_eq!(
+        w.entity(a).unwrap().unit_definition.unwrap().base.max_hp,
+        101,
+        "重折用实际折入量：600 − 499（限度见上）"
+    );
+    assert_eq!(
+        w.entity(a).unwrap().equip_stat.max_hp,
+        -499,
+        "未触发钳位时实际量不变"
+    );
+    assert!(w.apply_equip_stat(a, EquipStatBonus::default()));
+    assert_eq!(
+        w.entity(a).unwrap().unit_definition.unwrap().base.max_hp,
+        600,
+        "卸下回新基值 600（落点精确）"
+    );
+}
