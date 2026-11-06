@@ -156,6 +156,19 @@ impl Renderer {
     /// `dt` 是秒。用传入值而非内部计时，是为了 headless 出图能用固定步长，
     /// 让同一份录像每次渲染出完全相同的帧。
     pub fn update(&mut self, view: &ClientView, dt: f32) -> Scene {
+        // 购后英雄自推（S2 酒馆选人链）：脚本局握手 hero=None（英雄要等
+        // 选人成交后才由脚本创建），HeroPanel 按玩家定向下发、面板主 id
+        // 即买成的英雄——hero 未知期以面板自认领，镜头跟随/右键/施法自此
+        // 解锁。观察位无面板（不定向下发）→ 永不认领，语义保持
+        if self.hero.is_none() {
+            if let Some(hero) = view.panel.as_ref().map(|p| p.hero).filter(|&h| h != 0) {
+                self.hero = Some(hero);
+                // 开局选中自己的英雄（与握手英雄路径同款开局体验）
+                if self.selection.is_none() {
+                    self.selection = Some(hero);
+                }
+            }
+        }
         self.handle_events(view);
         self.follow_camera(view, dt);
         self.age_effects(dt);
@@ -214,14 +227,22 @@ impl Renderer {
             self.camera.clamp_to(self.viewport, &self.bounds);
             return;
         }
-        let Some(hero) = self.hero else { return };
-        let Some(e) = view.entities.get(&hero) else {
+        // 跟随目标：有英雄跟英雄；选人期（hero=None——脚本局英雄选人
+        // 成交后才生）跟己方单位群质心：PlayerUnits 是酒馆区交互代理
+        // （191），质心即玩家基地区，真人开窗即见酒馆、点击选人可达
+        // （S2 探针定案：选人期酒馆全可见，缺的只是镜头落点）。
+        // 英雄离场（迷雾/阵亡）不切锚、units 空（PlayerUnits 未到/
+        // 观察位）无锚——两种都不给目标，镜头留在原地
+        let target = match self.hero {
+            Some(hero) => view.entities.get(&hero).map(|e| [e.x as f32, e.y as f32]),
+            None => units_centroid(view),
+        };
+        let Some(target) = target else {
             return; // 英雄不在视野/已阵亡：镜头留在原地，别乱飞到地图中心
         };
         // 指数收敛用 1-(1-k)^dt 的整数幂近似：dt≈1/60 时与 1-exp(-k·dt) 差异 <1%
         let t = 1.0 - (1.0 - (FOLLOW_RATE * dt).min(0.99)).max(0.0);
-        self.camera
-            .follow([e.x as f32, e.y as f32], t, self.viewport, &self.bounds);
+        self.camera.follow(target, t, self.viewport, &self.bounds);
     }
 
     fn age_effects(&mut self, dt: f32) {
@@ -361,4 +382,18 @@ impl Renderer {
     pub fn hp_colors() -> (Rgba, Rgba) {
         (HP_BACK, HP_FILL)
     }
+}
+
+/// 选人期相机锚：己方单位群（PlayerUnits）质心。units 序即服务器下发
+/// 序，同一视图累加序稳定（确定性）；列表空或全不在实体表 = None
+fn units_centroid(view: &ClientView) -> Option<[f32; 2]> {
+    let mut own = view.units.iter().filter_map(|id| view.entities.get(id));
+    let first = own.next()?;
+    let (mut sx, mut sy, mut n) = (first.x as f32, first.y as f32, 1u32);
+    for e in own {
+        sx += e.x as f32;
+        sy += e.y as f32;
+        n += 1;
+    }
+    Some([sx / n as f32, sy / n as f32])
 }

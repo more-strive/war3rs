@@ -233,6 +233,101 @@ fn dead_hero_does_not_teleport_camera_to_map_center() {
 }
 
 #[test]
+fn pick_window_camera_anchors_at_own_units_centroid() {
+    // S2 选人期锚：hero=None（脚本局英雄选人后才生）→ 镜头收敛到
+    // PlayerUnits 质心（酒馆区代理群）——真人开窗即见酒馆
+    let mut r = renderer();
+    let mut v = view_with(
+        10,
+        vec![
+            ent(5, EntityKind::Script, 0, 1000, 1000, 100),
+            ent(6, EntityKind::Script, 0, 3000, 1000, 100),
+        ],
+        vec![],
+    );
+    v.units = vec![5, 6];
+    for _ in 0..120 {
+        r.update(&v, 1.0 / 60.0);
+    }
+    assert!(
+        (r.camera.center[0] - 2000.0).abs() < 400.0,
+        "镜头应收敛到质心 x（实到 {:?}）",
+        r.camera.center
+    );
+    assert!(
+        (r.camera.center[1] - 1000.0).abs() < 400.0,
+        "镜头应收敛到质心 y（实到 {:?}）",
+        r.camera.center
+    );
+}
+
+#[test]
+fn no_units_no_hero_camera_stays_put() {
+    // 无英雄且 PlayerUnits 空（未到/观察位）：镜头原地——不飞地图中心
+    let mut r = renderer();
+    let before = r.camera.center;
+    let v = view_with(
+        10,
+        vec![ent(9, EntityKind::Script, 0, 3000, 3000, 100)],
+        vec![],
+    );
+    for _ in 0..60 {
+        r.update(&v, 1.0 / 60.0);
+    }
+    assert_eq!(r.camera.center, before);
+}
+
+#[test]
+fn absent_hero_camera_ignores_units_centroid() {
+    // 英雄已认领但离场（迷雾/阵亡）：不切锚到单位质心——离场纪律保持
+    let mut r = renderer();
+    r.hero = Some(1);
+    r.snap_to([1000.0, 1000.0]);
+    let before = r.camera.center;
+    let mut v = view_with(
+        11,
+        vec![ent(5, EntityKind::Script, 0, 3000, 3000, 100)],
+        vec![],
+    );
+    v.units = vec![5];
+    for _ in 0..60 {
+        r.update(&v, 1.0 / 60.0);
+    }
+    assert_eq!(r.camera.center, before, "英雄离场镜头应原地不动");
+}
+
+#[test]
+fn panel_claims_hero_when_handshake_had_none() {
+    // S2 购后英雄自推：握手 hero=None（酒馆选人链）→ 面板到即认领面板
+    // 主并开局选中（与握手英雄同款体验）
+    let mut r = renderer();
+    assert_eq!(r.hero, None);
+    let mut v = view_with(
+        10,
+        vec![ent(7, EntityKind::Hero, 0, 1000, 1000, 100)],
+        vec![],
+    );
+    v.apply(&w3proto::ServerMsg::HeroPanel(w3proto::HeroPanel {
+        hero: 7,
+        skill_points: 1,
+        abilities: vec![],
+        items: vec![],
+    }));
+    let s = r.update(&v, 0.0);
+    assert_eq!(r.hero, Some(7), "面板主即自推英雄");
+    assert_eq!(r.selection, Some(7), "认领即开局选中");
+    assert_eq!(s.hero, Some(7), "场景携带自推英雄");
+    // 认领不回退：面板消失（死亡期无下行）不清空 hero
+    let v2 = view_with(
+        11,
+        vec![ent(7, EntityKind::Hero, 0, 1200, 1200, 100)],
+        vec![],
+    );
+    r.update(&v2, 0.0);
+    assert_eq!(r.hero, Some(7));
+}
+
+#[test]
 fn game_over_flag_reaches_scene() {
     let mut r = renderer();
     let mut v = view_with(10, vec![], vec![]);
