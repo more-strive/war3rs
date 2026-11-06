@@ -11,6 +11,7 @@
 
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
+> **幻象 fill alpha 收口（2026-11-07，账面第二百六十二刀·内容随 6f76fd8 入库，轨道⑦/⑧·253 外科滞留件 + 260 移交兑现）**：renderer.rs fill alpha ×0.55 块落库（ghost 压色/幻象压透明正交；headless 光栅与 Bevy 同吃 Rgba.a 单点缩放）+ 260 挂起测摘 #[ignore] 复跑转绿——幻象色块 0.55/贴图 0.60 双档并存即 DotA 观感定案，253→260→262 链闭。w3render --lib 198 绿。
 > **变身形态表（2026-11-07，第二百五十九刀，轨道⑩ 幻象/变身勘察切片③）**：引擎侧从零落 AEme 族换装语义——探针定案 `UnitID/DataA/HeroDur` 三列（12 技全真身；ANcl 402 复用行零 UnitID = 优化器噪音，族门只认 AEme）。四 crate 链：objdata MorphUnits 侧表 + morph() 访问器（HeroDur 复用既有列）→ jassvm MorphProfileWire → w3sim `world/morph.rs`（画像表 + Effect 相位换装 + 寿命拍回归快照 + 哈希寿命桶；血魔按新上限钳位假设档记档）→ 桥 install/构建注入。验证：sim 130（+3）+ objdata 语料锁 + bridge 84+12 + clippy/fmt/体量全绿。勘察四切片至此 ①②③ 全落（④ 视觉区分在途两窗）。
 
 > **悬停光圈（2026-11-07，第二百五十五刀，轨道⑩ S4·227 记档余量③）**：cursor 下世界实体脚下一圈弱化圆盘——悬浮标签（254）答「叫什么」，光圈答「指的是谁」，点前即知命中目标。w3render `app/hover.rs`——`HoverRing` 全局单节点（NameTip 同构）：`input::cursor_screen`（本刀 pub(super) 公共化，hover 与点选同坐标空间；name_tip 删同式复制=254 记档欠账收口）→ `Scene::pick` 同遮挡序（残影不命中）→ 选中盘同族放大弱化档（1.45×半高、−0.30×偏移同式、SELECT_RING alpha 0.14、z 压选中盘下——同悬停+选中两圈同心、选中优先）。验证：w3render window 244 绿（+2 布线锁/几何锁）+ clippy window 档 -D 0 + fmt 净。
