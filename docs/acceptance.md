@@ -245,6 +245,17 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
    记录」的进场半边就位；酒馆点击式选人（卖单位 269 链）由 175 窗在
    途实现。顺带：entity.rs 超限拆分（spell 域段 → `entity/spell.rs`，
    Z3 勘图）收口，file_size_limit 复绿。
+   **185 刀进展（选人输入收官）**：`real_clients_tavern_hero_selection`
+   ——真客户端经 **BuyItem 酒馆购买**完成选人：10 客户端自打 `-ap` →
+   门开后从 ShopCatalog（units 面新下行）发现酒馆（条目 4CC 大写
+   首字节 = DotA 英雄族 E0xx/H0xx，语料锚）→ 就近己方单位 buyer 发
+   BuyItem → 金查扣（729→479）+ Sellunits 静态货架扣减 + 269 事件 →
+   脚本确认 handler 接管 → **十英雄归座、售罄复选拒、硬拒 0**。三件
+   引擎缺口同刀补齐（静态货架出生种子 / authorize 预检单位货架分流 /
+   ShopCatalog units 面——详见 ROADMAP 增量段）。**CLI serve 默认转
+   裸组装**：生产链自此 -ap/选人全为真人输入；`--assisted` 维持诊断
+   链。真人链第 2 条（聊天/选人/学技能/物品使用输入）全部落地，余量：
+   客户端酒馆点击 UI（ShopCatalog 数据已就绪）。
 3. 查明 DotA 卖单位型商店到购买/物品生成的真实映射与库存来源，接入目录
    后再开放该购买路径。目前未知/未列售物品一律拒绝，不补造无限库存。
 4. 十名玩家和观察位在无 AI 覆写命令下走完选人、对线、补刀/反补、学习/
