@@ -92,7 +92,7 @@ fn wall_key(yaw: u8) -> ImpostorKey {
 #[test]
 fn feet_anchor_puts_ground_row_at_feet_pixel() {
     let (mdx, texs) = wall_model();
-    let im = render(&wall_key(0), &mdx, &texs);
+    let im = render(&wall_key(0), &mdx, &texs, None);
 
     // 锚点正上方（墙身中部）应为墙身红（半兰伯特着色会压暗，只判主色与覆盖）
     let mid = pixel(&im, FEET[0] as u32, FEET[1] as u32 - 20);
@@ -115,8 +115,8 @@ fn feet_anchor_puts_ground_row_at_feet_pixel() {
 #[test]
 fn same_key_renders_identical_bytes() {
     let (mdx, texs) = wall_model();
-    let a = render(&wall_key(0), &mdx, &texs);
-    let b = render(&wall_key(0), &mdx, &texs);
+    let a = render(&wall_key(0), &mdx, &texs, None);
+    let b = render(&wall_key(0), &mdx, &texs, None);
     assert_eq!(a.rgba, b.rgba);
 }
 
@@ -125,8 +125,8 @@ fn same_key_renders_identical_bytes() {
 #[test]
 fn yaw_bucket_changes_the_raster() {
     let (mdx, texs) = wall_model();
-    let front = render(&wall_key(0), &mdx, &texs);
-    let side = render(&wall_key(4), &mdx, &texs);
+    let front = render(&wall_key(0), &mdx, &texs, None);
+    let side = render(&wall_key(4), &mdx, &texs, None);
     assert_ne!(front.rgba, side.rgba);
     // 侧对镜头：墙缩到锚点附近一小条，原墙身中部不再被红覆盖
     let mid = pixel(&side, FEET[0] as u32, FEET[1] as u32 - 20);
@@ -179,4 +179,40 @@ fn cache_evicts_least_recently_used() {
     // 同键重插不扩容
     cache.put(ka, Impostor { rgba: vec![9] });
     assert_eq!(cache.len(), 2);
+}
+
+/// 窄墙（±5 宽）：让 ±34 的圆影在墙脚两侧露出来
+fn narrow_wall() -> Mdx {
+    let mut m = wall();
+    let g = &mut m.geosets[0];
+    g.vertices = vec![
+        [-5.0, 0.0, 0.0],
+        [5.0, 0.0, 0.0],
+        [5.0, 0.0, 20.0],
+        [-5.0, 0.0, 20.0],
+    ];
+    g.min_extent = [-5.0, 0.0, 0.0];
+    g.max_extent = [5.0, 0.0, 20.0];
+    m
+}
+
+/// 地面圆影：画进画布、落在模型脚边（窄墙外仍有影），无影对照同位置透明
+#[test]
+fn ground_shadow_composes_into_canvas() {
+    let (_, texs) = wall_model();
+    let mdx = narrow_wall();
+    // 2×2 均匀半透明黑当影子贴图（真 Shadow.blp 是径向渐变，合成语义同）
+    let shadow = ModelTexture::new(2, 2, [0, 0, 0, 160].repeat(4));
+    let im = render(&wall_key(0), &mdx, &texs, Some(&shadow));
+    // 模型脚边 +25px：影子覆盖区（模型只有 ±5 宽）——偏黑、半透明在场
+    let p = pixel(&im, (FEET[0] + 25.0) as u32, FEET[1] as u32);
+    assert!(p[3] >= 80, "影子应半透明在场（lerp 后 ≈100），实际 {p:?}");
+    assert!(
+        p[0] < 50 && p[1] < 50 && p[2] < 50,
+        "影子应偏黑，实际 {p:?}"
+    );
+    // 无影对照：同位置透明
+    let plain = render(&wall_key(0), &mdx, &texs, None);
+    let q = pixel(&plain, (FEET[0] + 25.0) as u32, FEET[1] as u32);
+    assert_eq!(q[3], 0, "无影档同位置应透明");
 }

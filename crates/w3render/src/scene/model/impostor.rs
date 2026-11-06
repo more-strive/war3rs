@@ -30,7 +30,9 @@ use w3proto::EntityKind;
 
 use super::Act;
 use crate::color::Rgba;
-use crate::model::{place, ModelTexture, Placement, Screen, Target, View};
+use crate::model::{
+    place, Blend, LayerState, ModelTexture, Placement, Screen, Target, Vertex, View,
+};
 
 /// rawcode 惰性装载探针：`(rawcode, team)` → 模型 + 可替换贴图已解好的
 /// 纹理表。`None` = 装不出（窗口侧记缺不再重试）。装载在宿主外
@@ -39,13 +41,15 @@ use crate::model::{place, ModelTexture, Placement, Screen, Target, View};
 pub type ModelProbe =
     Arc<dyn Fn(u32, u8) -> Option<(Mdx, Vec<Option<ModelTexture>>)> + Send + Sync>;
 
-/// 单位 3D 模型供给（宿主 → 窗口）：kind 档种子 + rawcode 惰性探针
+/// 单位 3D 模型供给（宿主 → 窗口）：kind 档种子 + rawcode 惰性探针 + 圆影
 pub struct ModelSupply {
     /// `(kind, team)` 兜底档种子，开窗即入 Bank——与 2D 美术表同六档
     /// （Paladin/DemonHunter/Footman/TreeOfEternity × 两队）
     pub seeds: Vec<(EntityKind, u8, Mdx, Vec<Option<ModelTexture>>)>,
     /// 首见 rawcode 惰性装载（两队都装不出才记缺）
     pub probe: ModelProbe,
+    /// 单位圆影贴图（`Textures\Shadow.blp` 径向渐变）；`None` = 无影降级
+    pub shadow: Option<ModelTexture>,
 }
 
 /// 视图方位角：90° 时 `View::right` = 世界 +x（屏幕右）、`up` = 北+抬头，
@@ -133,9 +137,59 @@ pub struct Impostor {
     pub rgba: Vec<u8>,
 }
 
-/// 光栅一个键。时间由键的帧桶反推（桶起点），朝向由键的桶反推——
-/// **只吃键**是「同键必同图」的结构保证
-pub fn render(key: &ImpostorKey, mdx: &Mdx, textures: &[Option<ModelTexture>]) -> Impostor {
+/// 单位圆影半径（世界单位）。与 `render3d::UNIT_SHADOW` 同值双份
+/// （刻意不碰其占用面，改一处查另一处）——语料分布与「跟碰撞不跟包围盒」
+/// 的口径见 render3d.rs 注释与 shadow_radius_corpus
+pub const SHADOW_RADIUS: f32 = 34.0;
+
+/// 地面圆影：±[`SHADOW_RADIUS`] 的 XY 平面 quad 经同一 View/Screen 投影，
+/// 在模型之前画进画布（模型不透明趟随后覆盖重叠区）。离线整图路径同款
+/// 语义（terrain3d 的 shadow 批：径向渐变贴图 × Alpha 混合 × 满层 alpha）
+fn draw_shadow(target: &mut Target, view: &View, screen: Screen, tex: &ModelTexture) {
+    let r = SHADOW_RADIUS;
+    let corners = [[-r, -r], [r, -r], [r, r], [-r, r]];
+    let uvs = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
+    let pts: Vec<[f32; 2]> = corners
+        .iter()
+        .map(|&[x, y]| {
+            let v = view.project([x, y, 0.0]);
+            [
+                v[0] * screen.scale + screen.ox,
+                screen.oy - v[1] * screen.scale,
+            ]
+        })
+        .collect();
+    let st = LayerState {
+        blend: Blend::Alpha,
+        alpha: 1.0,
+        two_sided: true,
+        unshaded: true,
+        depth_test: false,
+        depth_write: false,
+        ..Default::default()
+    };
+    let v = |i: usize| Vertex {
+        x: pts[i][0],
+        y: pts[i][1],
+        z: 0.0,
+        u: uvs[i][0],
+        v: uvs[i][1],
+        shade: 1.0,
+        a: 1.0,
+    };
+    target.triangle([v(0), v(1), v(2)], tex, st);
+    target.triangle([v(0), v(2), v(3)], tex, st);
+}
+
+/// 光栅一个键（带地面圆影——`shadow` 为 `None` 时无影，供测试/降级）。
+/// 时间由键的帧桶反推（桶起点），朝向由键的桶反推——**只吃键**是
+/// 「同键必同图」的结构保证；影子有无是供给期定死的全局事实，不进键
+pub fn render(
+    key: &ImpostorKey,
+    mdx: &Mdx,
+    textures: &[Option<ModelTexture>],
+    shadow: Option<&ModelTexture>,
+) -> Impostor {
     let yaw = key.yaw_bucket as f32 * YAW_STEP;
     let time = key.frame.map(|f| f as f32 * FRAME_BUCKET_MS as f32);
     let mut target = Target::new(CANVAS_W, CANVAS_H, Rgba::rgba(0, 0, 0, 0));
@@ -145,6 +199,9 @@ pub fn render(key: &ImpostorKey, mdx: &Mdx, textures: &[Option<ModelTexture>]) -
         ox: FEET[0],
         oy: FEET[1],
     };
+    if let Some(tex) = shadow {
+        draw_shadow(&mut target, &view, screen, tex);
+    }
     place::draw(
         &mut target,
         &view,

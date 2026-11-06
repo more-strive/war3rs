@@ -158,6 +158,22 @@ pub(super) fn sync_units(
             super::models::impostor_for(rt, view, s.id, s.kind, s.team, &mut images)
         });
         if let Some(image) = modeled {
+            // 自英雄金盘（R3 观感补件）：2D 路径的自家描边在 modeled 分支被
+            // 顶替，这里以脚下半透明金盘补位——几何与选中盘同族（1.25×半高），
+            // 金色（SELF_OUTLINE）与选中盘（SELECT_RING）区分
+            if s.is_self {
+                let r = s.size_px * 0.5 * 1.25 * inv;
+                commands.spawn((
+                    UnitSprite,
+                    Sprite {
+                        image: circle_img.clone().unwrap_or_default(),
+                        color: to_color_a(color::SELF_OUTLINE, 0.35),
+                        custom_size: Some(Vec2::splat(r * 2.0)),
+                        ..default()
+                    },
+                    Transform::from_xyz(s.world[0], s.world[1], z - 0.00005),
+                ));
+            }
             // ghost/幻象 tint 与 2D 贴图档同款常量（0.55/0.60）——观感一致
             let color = if s.ghost {
                 to_color_a(Rgba::rgb(255, 255, 255), 0.55)

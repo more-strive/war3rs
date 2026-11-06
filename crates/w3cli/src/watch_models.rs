@@ -76,6 +76,12 @@ pub fn supply(
         seeds.len() / 2
     );
 
+    // 单位圆影（render3d::load_shadow 同款）：缺图降级为无影，不阻断。
+    // 必须在 arcs 被 move 进探针闭包之前装载
+    let shadow = load_shadow(&arcs);
+    if shadow.is_some() {
+        println!("单位圆影 : Textures\\Shadow.blp 已装载");
+    }
     // rawcode 惰性探针：闭包捕获数据源，窗口首见 rawcode 时逐个装载。
     // `GameData::unit_model` 要 `&mut`（目录缓存），套 Mutex 保持闭包是 Fn
     // （探针型是 `Arc<dyn Fn>`——与 IconProbe/NameProbe 同构）
@@ -88,5 +94,20 @@ pub fn supply(
             Some((mdx, textures))
         },
     );
-    Ok(ModelSupply { seeds, probe })
+    Ok(ModelSupply {
+        seeds,
+        probe,
+        shadow,
+    })
+}
+
+/// 圆影贴图（`Textures\Shadow.blp`：纯黑 + 径向 alpha 渐变斑）。
+/// 与 render3d.rs 的 load_shadow 同款双份（刻意不碰其占用面）
+fn load_shadow(arcs: &[Archive]) -> Option<ModelTexture> {
+    let raw = arcs
+        .iter()
+        .rev()
+        .find_map(|a| a.read(r"Textures\Shadow.blp").ok())?;
+    let tex = w3formats::blp::Blp::parse(&raw).ok()?.decode(0).ok()?;
+    Some(ModelTexture::new(tex.width, tex.height, tex.rgba))
 }

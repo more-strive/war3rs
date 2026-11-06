@@ -22,6 +22,7 @@ use bevy::prelude::Handle;
 use w3formats::w3e::Terrain;
 use w3proto::{ClientView, EntityId, EntityKind};
 
+use crate::model::ModelTexture;
 use crate::scene::model::impostor::{self, ImpostorCache, ImpostorKey, ModelProbe, ModelSupply};
 use crate::scene::model::{Act, Animator, Bank};
 
@@ -42,6 +43,8 @@ pub(crate) struct ModelRt {
     handles: HashMap<ImpostorKey, Handle<Image>>,
     /// ground_z（落地高度）需要 w3e；`None`（无图漫游窗）→ 不启用模型层
     terrain: Option<Arc<Terrain>>,
+    /// 单位圆影贴图（供给期定死，不进缓存键）
+    shadow: Option<ModelTexture>,
     probe: ModelProbe,
 }
 
@@ -58,6 +61,7 @@ pub(super) fn boot(supply: ModelSupply, terrain: Option<Arc<Terrain>>) -> ModelR
         cache: ImpostorCache::new(),
         handles: HashMap::new(),
         terrain,
+        shadow: supply.shadow,
         probe: supply.probe,
     }
 }
@@ -114,7 +118,7 @@ pub(super) fn impostor_for(
     };
     let key = impostor::key(mref, pose.act, pose.time, pose.yaw);
     if rt.cache.get(&key).is_none() {
-        let im = impostor::render(&key, &model.mdx, &model.textures);
+        let im = impostor::render(&key, &model.mdx, &model.textures, rt.shadow.as_ref());
         rt.cache.put(key, im);
     }
     // LRU 逐出的键同步摘句柄并释放 Assets 里的图

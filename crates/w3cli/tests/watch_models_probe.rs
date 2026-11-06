@@ -36,6 +36,8 @@ fn supply_seeds_and_probe_from_real_install() {
 
     // 查无 rawcode：如实 None
     assert!((s.probe)(u32::from_be_bytes(*b"ZZZZ"), 0).is_none());
+    // 单位圆影随供给装载（缺图降级为无影，真安装应恒在场）
+    assert!(s.shadow.is_some(), "Shadow.blp 应可解");
 }
 
 /// impostor 画布的透明背景账目：模型外的画布区必须 a=0（窗口精灵靠它
@@ -57,13 +59,13 @@ fn impostor_canvas_background_is_transparent() {
         frame: None,
         yaw_bucket: 0,
     };
-    let im = impostor::render(&key, &mdx, &textures);
+    let im = impostor::render(&key, &mdx, &textures, None);
     assert_eq!(
         im.rgba.len(),
         (impostor::CANVAS_W * impostor::CANVAS_H * 4) as usize
     );
     let (mut transparent, mut opaque) = (0usize, 0usize);
-    for px in im.rgba.chunks_exact(4) {
+    for px in im.rgba.as_chunks::<4>().0 {
         if px[3] == 0 {
             transparent += 1;
         } else if px[3] == 255 {
