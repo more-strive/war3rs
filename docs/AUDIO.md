@@ -250,6 +250,34 @@ A3a 只解决「声音名 → 文件」；「哪个单位用哪组声音」在 *
   （含狼骑选中音解析）/ 52 个无 ack 声音集与 9 个无引用基名双向对账 /
   命中音 60 行 + 5 缺口 + 60 行 wav 全可读 / 步兵 `hfoo` 端到端（六事件 + 命中音）。
 
+## 4.6 战斗音效数据面·前置考古（2026-11-06，只读探针；实现刀归属开放）
+
+接 §4.4 末尾「死亡声不在 UnitAckSounds」的悬线。**SoundInfo 目录全景**（四档
+级联，War3Patch 只带 7 张、war3/war3x 各带 11 张，War3xLocal 无）：除已落的
+`UnitAckSounds`/`UnitCombatSounds` 外，尚有 **AnimSounds / AnimLookups /
+AbilitySounds / UISounds / AmbienceSounds / DialogSounds / PortraitAnims /
+EAXDefs / EnvironmentSounds / MIDISounds** 十张——战斗音效的四张核心全查过：
+
+| 表 | 规模 | 语义与关键定案 |
+|---|---|---|
+| `AnimSounds.slk` | 594 行 × 15 列 | **战斗声主表**，schema 与 UnitAckSounds 同族（A3a 解析器可复用）。后缀分布：Death ×192 / Attack 系（`<基名>Attack1/2`、`MeleeAttack`、`MissileAttack`）≈300 / Launch ×52 / Hit ×41 / Impact ×6。**死亡声 = `<unitSound 基名>Death`**（FootmanDeath/KnightDeath/**HeroPaladinDeath** 全在——英雄形是 `Hero<名>Death`）；ack 类不在此表（FootmanYesAttack1 查无 ✓ 与 §4.4 互证） |
+| `AnimLookups.slk` | 614 行 × 3 列 | **映射层**：`AnimSoundEvent`（4CC 技能/事件码）→ `SoundLabel`（AnimSounds 行基名）。如 `ABLO`→`Bloodlust`、`AAST`→`AncestralSpirit`。施法弹道声链：技能 4CC → 此表 → AnimSounds `<Label>Launch/Impact` |
+| `AbilitySounds.slk` | 58 行 × 15 列 | 特例表：技能循环/施法者声（AcolyteMining、AerialShacklesLoop、BanishCaster…），直接按 SoundName 键 |
+| `UISounds.slk` | 135 行 × 16 列 | **界面/警报声**——`AllyHeroDies<种族>`、`AllyTownUnderAttack<种族>` 等（M6 警报 UX 的现成素材，记档备查） |
+
+**负发现（记档）**：UnitData.slk 与 unitUI.slk（51 列全景）均无「武器音效类」
+列（`weap1/weap2` 是武器**模型**列）——攻击命中材质键已由 A3b 的 `armor` 列 +
+`combat_sound_name(武器音, 材质)` 覆盖；**攻击出手声**（Attack1/2 系）的武器
+类归因（近战/弹道变体选择）实现刀以动作码 + weapTp 推导，记假设档。
+
+**客户端触发可见性**（w3proto 现状，2026-11-06）：`GameEvent` 仅
+`Damage{source,target,amount}` 与 `Died{unit,killer}` 两变体——死亡声、命中声
+协议可见；**攻击出手/施法声走 EntityState 动作码差分**（Delta upsert 的
+`action` 变迁，A3c 同源）；警报声（UISounds）待服务器侧「英雄阵亡/基地遇袭」
+事件或客户端差分推导，归后续刀。
+
+证据 dump `.w3cli-out/acceptance/a3d/`（不入库）；探针已删，零运行时改动。
+
 ## 5. 已知边界（记档）
 
 - **A0 只走读不解码**：PCM 样本解码归 A2；Huffman/ADPCM 解压归 A1。
