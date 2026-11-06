@@ -1,0 +1,4 @@
+# 跨平台行尾纪律：shell 脚本与哈希清单必须 LF
+# （Mac 端 shebang 对 CRLF 敏感；清单 read 行尾带 \r 会污染哈希比对）
+*.sh text eol=lf
+*.sha256 text eol=lf
