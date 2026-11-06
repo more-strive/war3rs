@@ -27,7 +27,8 @@ use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use super::hud::{HudBar, HudSlot, PortraitBox, BAR_HEIGHT};
+use super::hud::{BAR_HEIGHT, HudBar, HudSlot, PortraitBox};
+use super::minimap::{self, MinimapPanel};
 use super::tex::image_from_texture;
 
 /// Tile04 原生尺寸（[`ConsoleSkin::new`] 据此拦异形）
@@ -45,13 +46,17 @@ const REPS: u32 = 24;
 const FRAME_W: u32 = 64;
 const FRAME_H: u32 = 64;
 
-/// 控制台皮：宿主从游戏 MPQ 抽出的原生 Tile04（+ 可选格子框）。挂载时
-/// 在客户端 [`Self::strip`] 裁剪平铺成条带——抽取在宿主，像素加工在这层。
+/// 控制台皮：宿主从游戏 MPQ 抽出的原生 Tile04（+ 可选格子框/小地图框）。
+/// 挂载时在客户端 [`Self::strip`] 裁剪平铺成条带——抽取在宿主，像素
+/// 加工在这层。
 pub struct ConsoleSkin {
     tile: w3formats::blp::Texture,
     /// 技能/物品格与头像框的金边框（human-transport-slot）。可选增强件：
     /// 缺席时格子保持程序色块边框（与背板独立降级）
     slot_frame: Option<w3formats::blp::Texture>,
+    /// 小地图石垛框（HumanUITile01）。可选增强件：缺席时小地图保持
+    /// 程序色块边框（与背板/格子框独立降级）
+    minimap_frame: Option<w3formats::blp::Texture>,
 }
 
 impl ConsoleSkin {
@@ -60,6 +65,7 @@ impl ConsoleSkin {
         (tile.width == TILE_W && tile.height == TILE_H).then_some(Self {
             tile,
             slot_frame: None,
+            minimap_frame: None,
         })
     }
 
@@ -67,6 +73,15 @@ impl ConsoleSkin {
     pub fn with_slot_frame(mut self, frame: w3formats::blp::Texture) -> Self {
         if frame.width == FRAME_W && frame.height == FRAME_H {
             self.slot_frame = Some(frame);
+        }
+        self
+    }
+
+    /// 附加小地图框（尺寸闸：只收原生 512×512——环拼源几何按 512 坐标
+    /// 系锁定，异形忽略 = 保持程序边框降级，不连坐背板）
+    pub fn with_minimap_frame(mut self, frame: w3formats::blp::Texture) -> Self {
+        if frame.width == minimap::MM_TILE && frame.height == minimap::MM_TILE {
+            self.minimap_frame = Some(frame);
         }
         self
     }
@@ -129,11 +144,12 @@ pub(crate) struct ConsoleSkinRes(pub(crate) ConsoleSkin);
 #[derive(Component)]
 pub(crate) struct ConsoleBackdrop;
 
-/// Startup（链在 `setup` 后，auto sync 点保证 HudBar/格子已落世）：背板
-/// 条带作为 HudBar 末挂子节点垫底；格子框铺进每个 [`HudSlot`] 与
-/// [`PortraitBox`]。`ZIndex(-1)`（局部层）= 在 zone/图标兄弟（默认 0）
-/// 之下、父节点底色之上——石带实心段盖住旧底色，凹槽板镂空与火光渐变
-/// 处透出底色成光；框的黑垫盖住格子旧底色、图标叠黑垫上只露金边环。
+/// Startup（链在 `setup` 后，auto sync 点保证 HudBar/格子/小地图已落世）：
+/// 背板条带作为 HudBar 末挂子节点垫底；格子框铺进每个 [`HudSlot`] 与
+/// [`PortraitBox`]；小地图框环扣上 [`MinimapPanel`]。`ZIndex(-1)`（局部
+/// 层）= 在 zone/图标兄弟（默认 0）之下、父节点底色之上——石带实心段
+/// 盖住旧底色，凹槽板镂空与火光渐变处透出底色成光；框的黑垫盖住格子旧
+/// 底色、图标叠黑垫上只露金边环。
 pub(crate) fn attach_console_skin(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -141,22 +157,30 @@ pub(crate) fn attach_console_skin(
     bars: Query<Entity, With<HudBar>>,
     slots: Query<Entity, With<HudSlot>>,
     portraits: Query<Entity, With<PortraitBox>>,
+    mm_panels: Query<Entity, With<MinimapPanel>>,
 ) {
     let Some(skin) = skin else { return };
     let strip = images.add(skin.0.strip());
     for bar in &bars {
         spawn_backdrop(&mut commands, &strip, bar);
     }
-    let Some(frame) = &skin.0.slot_frame else {
+    if let Some(frame) = &skin.0.slot_frame {
+        let frame_img = images.add(image_from_texture(frame));
+        for slot in &slots {
+            spawn_slot_frame(&mut commands, &frame_img, slot);
+        }
+        for portrait in &portraits {
+            spawn_slot_frame(&mut commands, &frame_img, portrait);
+        }
+    }
+    let Some(frame) = &skin.0.minimap_frame else {
         return;
     };
-    let frame_img = images.add(image_from_texture(frame));
-    for slot in &slots {
-        spawn_slot_frame(&mut commands, &frame_img, slot);
-    }
-    for portrait in &portraits {
-        spawn_slot_frame(&mut commands, &frame_img, portrait);
-    }
+    // MinimapRoot 登记的就是面板实体（spawn_minimap）——面板即挂框父节点
+    let Ok(panel) = mm_panels.single() else {
+        return;
+    };
+    minimap::mount_frame(&mut commands, &mut images, frame, panel, panel);
 }
 
 /// 单条挂载（拆出来给 headless 测试直接调用——shop 布线测同款式）
@@ -351,6 +375,19 @@ mod tests {
     }
 
     #[test]
+    fn minimap_frame_gate_rejects_wrong_size() {
+        // 异形忽略 = 小地图保持程序边框（不连坐背板/格子框），512×512 收
+        let bad = ConsoleSkin::new(synthetic_tile())
+            .unwrap()
+            .with_minimap_frame(frame_texture(511, 512));
+        assert!(bad.minimap_frame.is_none(), "异形小地图块必须拒收");
+        let good = ConsoleSkin::new(synthetic_tile())
+            .unwrap()
+            .with_minimap_frame(frame_texture(512, 512));
+        assert!(good.minimap_frame.is_some());
+    }
+
+    #[test]
     fn slot_frame_binds_full_cell_under_children() {
         // 布线锁：框层铺满父格（100%×100%）且压图标/文本（ZIndex<0）
         let mut world = bevy::ecs::world::World::new();
@@ -402,5 +439,33 @@ mod tests {
         world2.run_system_once(attach_console_skin).unwrap();
         assert_eq!(world2.query::<&ConsoleBackdrop>().iter(&world2).count(), 1);
         assert_eq!(world2.query::<&SlotFrame>().iter(&world2).count(), 0);
+
+        // 小地图框在皮上 + 面板已落世：框环扣上、程序边框归零；
+        // 面板未落世时静默跳过不 panic（world2 已覆盖无面板路径）
+        let mut world3 = bevy::ecs::world::World::new();
+        world3.insert_resource(Assets::<Image>::default());
+        world3.spawn((HudBar, Node::default()));
+        world3
+            .spawn((MinimapPanel, Node::default()))
+            .with_children(|p| {
+                p.spawn(Node::default()); // 地形占位（默认 ZIndex）
+            });
+        world3.insert_resource(ConsoleSkinRes(
+            ConsoleSkin::new(synthetic_tile())
+                .unwrap()
+                .with_minimap_frame(frame_texture(512, 512)),
+        ));
+        world3.run_system_once(attach_console_skin).unwrap();
+        assert_eq!(
+            world3
+                .query::<&crate::app::minimap::MinimapFrame>()
+                .iter(&world3)
+                .count(),
+            1,
+            "小地图框应恰好挂一张"
+        );
+        let mut panels = world3.query_filtered::<&Node, With<MinimapPanel>>();
+        let node = panels.single(&world3).unwrap();
+        assert_eq!(node.border, UiRect::all(Val::Px(0.0)), "程序边框应归零");
     }
 }
