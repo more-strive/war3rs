@@ -23,6 +23,13 @@ pub struct WatchArgs {
     pub demo: bool,
     /// 以观察位加入：全量无迷雾、不可发命令（HUD 显示 spectator，无开局选中）
     pub spectate: bool,
+    /// CLI 预烘焙的成品底图（[ART3D R7]）：`--art`+`--map` 双全时由 w3cli
+    /// `bake_with_art` 产出直传——本 crate 不碰 MPQ 的分层约束保持。
+    /// 缺席回退内置烘焙（`terrain::resolve_watch_image` 三档），美术是增益
+    /// 不是门槛（ADR-0002）。
+    ///
+    /// [ART3D R7]: ../../docs/ART3D.md
+    pub terrain_image: Option<w3render::TerrainImage>,
 }
 
 /// 连服务器并开窗口，阻塞至窗口关闭。
@@ -64,21 +71,18 @@ pub fn run_watch(
         );
     }
 
-    let terrain = args
-        .map
-        .map(|(_, terrain)| terrain)
-        .unwrap_or_else(crate::terrain::single_lane_3v3);
-    // 目标底图边长约 2048 px：再大是浪费显存，再小放大后糊成色块
-    let px_per_tile = (2048 / terrain.tile_width().max(1)).clamp(1, 64) as u32;
-    let img = w3render::bake(
-        &terrain,
-        w3render::BakeOptions {
-            px_per_tile,
-            shading: true,
-        },
-    );
+    // 底图三档（R7）：CLI 预烘焙成品直传 > 图内 w3e 程序配色 > 内置合成
+    // 竞技场——回退与旧行为逐位一致（terrain.rs 单测锁）
+    let prebaked = args.terrain_image.is_some();
+    let img =
+        crate::terrain::resolve_watch_image(args.map.as_ref().map(|(_, t)| t), args.terrain_image);
+    let source = if prebaked {
+        "预烘焙真贴图"
+    } else {
+        "内置烘焙"
+    };
     println!(
-        "地形     : {}×{} 像素（{px_per_tile} px/地块），范围 {:.0}×{:.0} 世界单位",
+        "地形     : {}×{} 像素（{source}），范围 {:.0}×{:.0} 世界单位",
         img.width,
         img.height,
         img.bounds.width(),

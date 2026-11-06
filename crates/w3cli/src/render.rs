@@ -161,6 +161,25 @@ pub(crate) fn watch_run(
             Ok((w3proto::map_fingerprint(&std::fs::read(path)?), map.terrain))
         })
         .transpose()?;
+    // R7 真贴图预烘焙：--art+--map 双全时成品直传 w3game（缺席 None →
+    // 内置烘焙回退）。装载失败只降级不阻断（美术是增益不是门槛——
+    // open_cascade 无 MPQ / 图打不开属用法或环境问题，窗口照开）
+    args.terrain_image = match (map_path, art_dir) {
+        (Some(map), Some(dir)) => match w3cli::watch_terrain::bake_watch_terrain(map, dir) {
+            Ok(wt) => {
+                println!(
+                    "地形贴图 : {}/{} 地块有图（缺图槽回退程序配色）",
+                    wt.tile_hits, wt.tile_total
+                );
+                Some(wt.image)
+            }
+            Err(e) => {
+                eprintln!("地形贴图装载失败，回退程序配色：{e}");
+                None
+            }
+        },
+        _ => None,
+    };
     w3game::window::run_watch(args, art, icons, cast_shapes, loading, sound_probe)
 }
 

@@ -230,6 +230,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }),
                 demo,
                 spectate,
+                // R7 成品图由 watch_run 按 --art+--map 双全预烘焙回填
+                terrain_image: None,
             },
             art.as_deref(),
         ),

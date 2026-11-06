@@ -57,6 +57,46 @@ pub fn single_lane_3v3() -> Terrain {
     }
 }
 
+/// 实时窗口底图目标边长（px）：~2048——再大是浪费显存，再小放大后糊成色块
+pub const WATCH_TARGET_PX: usize = 2048;
+
+/// 窗口烘焙密度（目标边长 ÷ 地块宽，钳 1..=64，`bake` 内同钳）。
+/// CLI 预烘焙（R7 真贴图）与本回退两路**共用这一公式**——几何单一来源，
+/// 有无美术只差颜色不差尺寸
+pub fn watch_px_per_tile(t: &Terrain) -> u32 {
+    (WATCH_TARGET_PX / t.tile_width().max(1)).clamp(1, 64) as u32
+}
+
+/// 实时窗口底图三档（[ART3D R7](../../docs/ART3D.md)）：CLI 预烘焙成品
+/// **直传** > 图内 w3e 程序配色 > 内置合成竞技场。
+///
+/// 缺席回退与旧行为（window.rs 内联烘焙）逐位一致——ADR-0002 双层纪律：
+/// 美术是增益不是门槛。纯函数零 MPQ/网络依赖，直传/回退两分支的行为锁
+/// 在本模块单测；真贴图的 MPQ 级联装载在 w3cli（客户端壳不碰 MPQ）。
+pub fn resolve_watch_image(
+    map: Option<&Terrain>,
+    prebaked: Option<w3render::TerrainImage>,
+) -> w3render::TerrainImage {
+    if let Some(img) = prebaked {
+        return img;
+    }
+    let owned;
+    let t = match map {
+        Some(t) => t,
+        None => {
+            owned = single_lane_3v3();
+            &owned
+        }
+    };
+    w3render::bake(
+        t,
+        w3render::BakeOptions {
+            px_per_tile: watch_px_per_tile(t),
+            shading: true,
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,5 +147,71 @@ mod tests {
                 "地块 ({col},{row})"
             );
         }
+    }
+
+    /// R7 直传分支：预烘焙成品**原样透传**（逐字节）——w3game 不重烘、
+    /// 不改尺寸，CLI 烘出来的就是窗口里看到的
+    #[test]
+    fn resolve_watch_image_passes_prebaked_through() {
+        let small = single_lane_3v3();
+        let prebaked = w3render::bake(
+            &small,
+            w3render::BakeOptions {
+                px_per_tile: 3,
+                shading: false,
+            },
+        );
+        let out = resolve_watch_image(None, Some(prebaked.clone()));
+        assert_eq!(out, prebaked, "直传分支必须逐位透传（含几何与配色）");
+    }
+
+    /// R7 回退分支之一（有图无美术）：与旧行为（window.rs 内联程序配色
+    /// 烘焙）逐位一致——行为保持锁
+    #[test]
+    fn resolve_watch_image_fallback_map_bit_identical() {
+        let t = single_lane_3v3();
+        let expect = w3render::bake(
+            &t,
+            w3render::BakeOptions {
+                px_per_tile: watch_px_per_tile(&t),
+                shading: true,
+            },
+        );
+        assert_eq!(resolve_watch_image(Some(&t), None), expect);
+    }
+
+    /// R7 回退分支之二（无图无美术）：内置合成竞技场 + 同一 2048 目标
+    /// 密度——老窗口缺省形的行为保持锁
+    #[test]
+    fn resolve_watch_image_fallback_synthetic_bit_identical() {
+        let expect = w3render::bake(
+            &single_lane_3v3(),
+            w3render::BakeOptions {
+                px_per_tile: watch_px_per_tile(&single_lane_3v3()),
+                shading: true,
+            },
+        );
+        assert_eq!(resolve_watch_image(None, None), expect);
+    }
+
+    /// 2048 目标密度：合成竞技场 17 地块宽 → 钳 64（1088 px）；2×2 迷你
+    /// 图 → 64px/tile 顶格不越钳——公式两端的 sanity
+    #[test]
+    fn watch_px_per_tile_targets_2048() {
+        assert_eq!(watch_px_per_tile(&single_lane_3v3()), 64);
+        let cell0 = single_lane_3v3().cells[0];
+        let tiny = Terrain {
+            format_version: 11,
+            base_tileset: b'L',
+            custom_tileset: false,
+            ground_tilesets: vec![*b"Ldrt"],
+            cliff_tilesets: vec![],
+            width: 2,
+            height: 2,
+            offset_left: 0.0,
+            offset_bottom: 0.0,
+            cells: vec![cell0; 4],
+        };
+        assert_eq!(watch_px_per_tile(&tiny), 64);
     }
 }
