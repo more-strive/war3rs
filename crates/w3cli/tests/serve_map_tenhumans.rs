@@ -269,6 +269,220 @@ async fn drain(clients: &mut [Client]) {
     }
 }
 
+/// 排空并喂视图：同 [`drain`]，但每条下行同时推进对应 [`w3proto::ClientView`]
+/// （观察位测试的断言对象——视图只由下行驱动，§view.rs 纪律）
+async fn drain_views(clients: &mut [Client], views: &mut [w3proto::ClientView]) {
+    for (c, v) in clients.iter_mut().zip(views.iter_mut()) {
+        while let Ok(Some(msg)) = tokio::time::timeout(Duration::from_millis(0), c.recv()).await {
+            v.apply(&msg);
+        }
+    }
+}
+
+/// 十真人 + 观察位同局（acceptance 第 4 条「十名玩家和观察位」收官半边）：
+/// 191 证玩家面，本测试补观察位——12 客户端（10 玩家 + 2 观察位）同局
+/// 跑到终局。三断言：① 12 视图全收 GameOver 且 winner 一致；② 迷雾差
+/// 实证（观察位视图 ≥ 各玩家，运行中至少一次严格大于——3.10 观察位
+/// 全量无迷雾的真图 TCP 首证）；③ 台账 J 覆盖观察位进场。
+#[tokio::test]
+#[ignore = "十真人 + 观察位同局（快进 ~1min；12 客户端套接字）"]
+async fn serve_map_ten_humans_with_spectators() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    let ledger_dir = std::env::temp_dir().join(format!("w3-spec-ledger-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&ledger_dir);
+
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_raw(&map, &game) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("裸组装失败：{e}"),
+            },
+        )
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", TICK_MS, 20)
+        .await
+        .unwrap()
+        .with_sim(make)
+        .with_ledger_dir(&ledger_dir);
+    let addr = srv.local_addr().unwrap();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    // 10 玩家 + 2 观察位（观察位不占玩家槽、收全量无迷雾、不能发命令）
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("real{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个玩家客户端应连上：{e:?}"));
+        clients.push(c);
+    }
+    for i in 0..2 {
+        let c = Client::connect_spectate(&addr_s, &format!("watch{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个观察位应连上：{e:?}"));
+        clients.push(c);
+    }
+    let mut views: Vec<w3proto::ClientView> = vec![w3proto::ClientView::new(); clients.len()];
+    let info = rx
+        .recv_timeout(Duration::from_secs(60))
+        .expect("组装回执应送达");
+
+    let started = Instant::now();
+    for c in &clients[..SLOT_COUNT] {
+        c.chat(0, "-ap").await.expect("-ap 应发出");
+    }
+    let ents0 = info.world.lock().unwrap().entities.len();
+    wait_until(started, || {
+        (info.world.lock().unwrap().entities.len() >= ents0 + 10).then_some(())
+    })
+    .await
+    .expect("-ap 应点亮选择圈");
+    wait_until(started, || {
+        (info.world.lock().unwrap().tick >= 350).then_some(())
+    })
+    .await
+    .expect("RI2 门应打开（tick≥350）");
+    for c in &clients[..SLOT_COUNT] {
+        c.chat(0, "-random").await.expect("-random 应发出");
+    }
+    wait_until(started, || {
+        let w = info.world.lock().unwrap();
+        (0..SLOT_COUNT as u8)
+            .all(|s| hero_of_seat(&w, s).is_some())
+            .then_some(())
+    })
+    .await
+    .expect("十英雄应落座（每座位一英雄）");
+
+    // 驱动到终局（窗口节拍 + 座位对位——191 三教训内建）；逐轮喂视图
+    let mut fog_strict_seen = false;
+    let mut sent = 0u64;
+    let mut last_driven = 0u32;
+    let winner = loop {
+        drain_views(&mut clients, &mut views).await;
+        if let Some(w) = info.world.lock().unwrap().winner {
+            break w;
+        }
+        assert!(
+            started.elapsed() < WALL_CAP,
+            "{WALL_CAP:?} 内无终局（191 基线 winner=1）"
+        );
+        // 迷雾差采样：任一观察位视图严格大于任一玩家视图
+        let spect_max = views[SLOT_COUNT..].iter().map(|v| v.entities.len()).max();
+        let player_min = views[..SLOT_COUNT].iter().map(|v| v.entities.len()).min();
+        if let (Some(sm), Some(pm)) = (spect_max, player_min) {
+            if sm > pm {
+                fog_strict_seen = true;
+            }
+        }
+        let tick = info.world.lock().unwrap().tick;
+        if tick >= last_driven + DRIVE_EVERY {
+            last_driven = tick;
+            let orders: Vec<(usize, u32, f32, f32)> = {
+                let w = info.world.lock().unwrap();
+                (0..SLOT_COUNT as u8)
+                    .filter_map(|s| hero_of_seat(&w, s).map(|h| (s, h)))
+                    .filter_map(|(seat, (id, team, _, _))| {
+                        ancient_of(&w, 1 - team).map(|(ax, ay)| (seat as usize, id, ax, ay))
+                    })
+                    .collect()
+            };
+            for (seat, unit, ax, ay) in orders {
+                let ok = clients[seat]
+                    .send_orders(
+                        0,
+                        &[w3proto::Order::AttackMove {
+                            unit,
+                            x: ax as i16,
+                            y: ay as i16,
+                        }],
+                    )
+                    .await
+                    .is_ok();
+                sent += ok as u64;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    };
+    let end_tick = info.world.lock().unwrap().tick;
+    // 终局帧收尾：等全部视图收到 GameOver（O 行等待同款——防 abort 抢杀）
+    let over_deadline = Instant::now() + Duration::from_secs(5);
+    while views.iter().any(|v| v.winner.is_none()) {
+        drain_views(&mut clients, &mut views).await;
+        assert!(
+            Instant::now() < over_deadline,
+            "终局后 5s 内 12 视图应全收 GameOver"
+        );
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    // O 行落盘（191 教训③）
+    let tsv_path = ledger_dir.join("ledger.tsv");
+    let mut tsv = String::new();
+    let o_deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if let Ok(s) = std::fs::read_to_string(&tsv_path) {
+            if s.lines().any(|l| l.starts_with("O\t")) {
+                tsv = s;
+                break;
+            }
+        }
+        assert!(
+            Instant::now() < o_deadline,
+            "终局后 5s 内 O 行应落盘；台账尾：\n{}",
+            tail(&tsv)
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    drop(clients);
+    h.abort();
+
+    let spect_ents: Vec<usize> = views[SLOT_COUNT..]
+        .iter()
+        .map(|v| v.entities.len())
+        .collect();
+    let player_ents: Vec<usize> = views[..SLOT_COUNT]
+        .iter()
+        .map(|v| v.entities.len())
+        .collect();
+    let j = tsv.lines().filter(|l| l.starts_with("J\t")).count();
+    eprintln!(
+        "OBS spec-tenhumans: winner={winner} tick={end_tick} sent={sent} fog_strict={fog_strict_seen} \
+         spect_ents={spect_ents:?} player_ents(min)={} J={j}",
+        player_ents.iter().min().unwrap_or(&0)
+    );
+
+    assert_eq!(winner, 1, "TCP 类终局阵营（191 锚）");
+    assert!(
+        views.iter().all(|v| v.winner == Some(1)),
+        "12 视图应全收 GameOver(winner=1)"
+    );
+    assert!(
+        fog_strict_seen,
+        "迷雾差应至少一次严格大于（观察位全量 vs 玩家迷雾过滤）"
+    );
+    assert!(
+        spect_ents
+            .iter()
+            .all(|s| *s >= *player_ents.iter().min().unwrap_or(&0)),
+        "观察位视图不应少于最小玩家视图"
+    );
+    assert_eq!(j, 12, "台账 J 应覆盖 10 玩家 + 2 观察位（J={j}）");
+}
+
 /// 轮询等待（50ms 步进；WALL_CAP 内无果返 None 由调用方 panic 带语境）
 async fn wait_until<T>(started: Instant, mut probe: impl FnMut() -> Option<T>) -> Option<T> {
     loop {
