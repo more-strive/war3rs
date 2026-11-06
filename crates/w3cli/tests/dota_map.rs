@@ -738,6 +738,8 @@ fn dota_full_game_pump_v1() {
     assert!(a.4 > 0, "应有位移观测");
 }
 
+#[path = "dota_map/cast.rs"]
+mod cast;
 #[path = "dota_map/endgame.rs"]
 mod endgame;
 #[path = "dota_map/inrange.rs"]
