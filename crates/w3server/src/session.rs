@@ -25,6 +25,7 @@ mod outfeed;
 mod recorder;
 mod slots;
 mod supplements;
+mod tick_probe;
 
 #[cfg(test)]
 mod tests;
@@ -33,6 +34,7 @@ pub use slots::{
     SessionSlots, SlotInfo, CONTROL_NONE, CONTROL_USER, SLOT_STATE_EMPTY, SLOT_STATE_LEFT,
     SLOT_STATE_PLAYING, VM_SLOTS,
 };
+pub use tick_probe::{TickProbe, TickStats};
 
 /// 世界「一拍」推进器（ADR-0010 A）：`Match::tick` 的世界推进语义
 /// 可替换——合成宿主持 [`World`] 直通 `World::step`（零开销，行为与
@@ -212,6 +214,8 @@ pub struct Match {
     shop_sent: BTreeMap<(PlayerId, EntityId), Vec<w3proto::ShopEntry>>,
     /// 已下发的计分板：按收件玩家缓存，重连清位。
     scoreboard_sent: BTreeMap<PlayerId, w3proto::Scoreboard>,
+    /// 逐 tick 墙钟探针（capacity §7，[`TickProbe`]）：缺席 = 零开销
+    tick_probe: Option<Arc<TickProbe>>,
 }
 
 impl Match {
@@ -294,6 +298,7 @@ impl Match {
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
+            tick_probe: None,
             controls: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
@@ -382,6 +387,7 @@ impl Match {
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
+            tick_probe: None,
             controls: BTreeMap::new(),
         };
         let start_hash = m.world().hash();
@@ -483,12 +489,22 @@ impl Match {
         self.pending.len()
     }
 
+    /// 推进一个 tick 的外壳：探针挂载时首尾墙钟入册（[`TickProbe`]——
+    /// 只进报告不进模拟，早退拍同在册）；干活在 [`Self::tick_inner`]。
+    pub fn tick(&mut self) {
+        let probe_t0 = self.tick_probe.as_ref().map(|_| std::time::Instant::now());
+        self.tick_inner();
+        if let (Some(probe), Some(t0)) = (self.tick_probe.as_ref(), probe_t0) {
+            probe.record_us(t0.elapsed());
+        }
+    }
+
     /// 推进一个 tick：**命令生效 → 模拟 → 按玩家 diff → 入队**（终局补发 GameOver）
     ///
     /// 下发策略：该玩家的错峰关键帧 tick、或丢过帧/刚连上时发全量
     /// [`Snapshot`] 关键帧；其余 tick 发 [`Delta`]（只带 removed + 变化的实体 + 事件），
     /// 完全没有变化且无事件时**一个字节都不发**。
-    pub fn tick(&mut self) {
+    fn tick_inner(&mut self) {
         if self.world().winner.is_some() && self.game_over_sent {
             return;
         }

@@ -52,3 +52,7 @@ tokio = { version = "1", features = ["rt", "net", "time"] }
 [dev-dependencies]
 # 集成测试（serve_map e2e）：真 TCP + tokio 测试宏，与 w3net 测试同口径
 tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "macros"] }
+# 全径浸泡 RSS 采样（serve_soak_full）：GetProcessMemoryInfo 读进程内存；
+# 0.59 已在依赖树（bevy 链），此处只声明测试面所需 feature。版本号不锁
+# patch 位——与 workspace 解析结果自然对齐
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_Threading"] }

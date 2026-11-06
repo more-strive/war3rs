@@ -5134,6 +5134,7 @@ dependencies = [
  "w3replay",
  "w3server",
  "w3sim",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

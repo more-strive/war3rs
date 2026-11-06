@@ -25,8 +25,8 @@ mod wire;
 
 pub use audit::{verify_snapshot_visibility, Leak, LeakKind, ViewAudit};
 pub use session::{
-    Match, Pump, RecordedOrder, SessionSlots, Slot, SlotInfo, SyntheticPump, CONTROL_NONE,
-    CONTROL_USER, SLOT_STATE_EMPTY, SLOT_STATE_LEFT, SLOT_STATE_PLAYING, VM_SLOTS,
+    Match, Pump, RecordedOrder, SessionSlots, Slot, SlotInfo, SyntheticPump, TickProbe, TickStats,
+    CONTROL_NONE, CONTROL_USER, SLOT_STATE_EMPTY, SLOT_STATE_LEFT, SLOT_STATE_PLAYING, VM_SLOTS,
 };
 pub use view::event_ids;
 pub use wire::{apply_error_code, order_from_wire, order_to_wire, Reject};
