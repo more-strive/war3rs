@@ -1495,3 +1495,34 @@ render.rs 转发点零改动）→ 窗口 `IconCache` 懒解 → `shop.rs` 行�
 - e2e 两件常驻（单人局面板锁 + bots 迟到锁，33.58s）；
 - `window_smoke_host`（#[ignore]）：进程内固定端口宿主——多窗满载期
   窗口冒烟的免疫配方（不受 w3cli.exe 名清理/共享 exe 覆盖影响）。
+
+## HUD 控制台真图背板（2026-11-06，美术链，第二百三十三刀）
+
+底栏仍是半透明色块——「UI 一致是最终目标」的下一块拼图。选材不走
+目测走像素：war3.mpq `HumanUITile` 族 alpha 通道扫描发现 Tile01/02
+底带大面是**透明腔**（BLP 调色板 0 号 = alpha0，控制台本是带镂空的
+覆盖件，全宽干净墙皮不存在）；正解 Tile04（64×512 拉伸段，本职横向
+重复）——石檐带 y200-320 + 火光底缘 y424-512，客户端平铺 24 次成
+1536×120 条带。mock 两轮判 SHIP（石→火渐变软、平铺无缝）后落码。
+
+### 链路（照 LoadingScreen 先例分层）
+
+宿主（w3cli `art/console.rs` 新）级联倒序抽 `HumanUITile04` 解码
+（尺寸闸 64×512，异形 None）→ render.rs 接线 → w3game window.rs
+透传 → w3render `app/console.rs`（新）裁剪平铺成 Bevy Image +
+Startup 链于 setup 后 attach 到 HudBar 末挂子节点（`ZIndex(-1)`：
+zone 之下、父底色之上——凹槽板镂空与火光渐变处透底成光）。hud.rs
+零改动（BAR_HEIGHT pub(crate) 直用）；w3render 不碰 w3mpq。缺席
+（未传 `--art`/档缺失/异形）全链降级 = 现状色块（美术增益不是门槛）。
+
+### 验收
+
+- 单测：w3render 217 绿（新 4——尺寸闸拒异形、石带平铺/段边界回卷
+  公式锁、火光四通道线性带混合逐位锁、HudBar 布线锁 ZIndex<0 满宽
+  ×BAR_HEIGHT）；clippy window 档 -D 0；w3game 16 绿；w3cli
+  lib/corpus 绿；file_size 门 2/2（art.rs 790 < 800）。
+- **窗口冒烟（真图档 ✅）**：`serve --solo` + `watch --demo --shot`
+  1280×720，stdout「控制台: 真图背板已装载」；截图视觉判读 **PASS**
+  四项——① 石檐带/凹槽嵌板/火光底缘真纹理可见（非平面色块）
+  ② 头像框/QWER 技能格/1-6 物品格/热键提示分层于背板上、字与图标
+  可读 ③ 满宽无黑腔无缝 ④ 整体读作原版人族控制台。

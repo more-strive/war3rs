@@ -12,6 +12,7 @@
 //! - 本文件：组装（`run`/`setup`/`auto_shot`）与共享状态（`Viewer`/标记组件）
 //! - [`sync`]：收帧推进 + 实体/HUD/相机逐帧同步 + 诊断
 //! - [`hud`]：底部命令栏（技能/物品占位格 + 自家英雄信息 + 链路状态行）
+//! - [`console`]：HUD 控制台真图背板（HumanUITile04 拼条带垫在命令栏 zone 下）
 //! - [`loading`]：装载屏覆盖层（w3i 五字段首渲染；首帧到达后淡出）
 //! - [`minimap`]：左下角小地图（地形缩略 + 实体点 + 相机视野框 + 点击路由换算）
 //! - [`input`]：键鼠输入与命令上行（真人右键与 `--demo` 同一条发送路径）
@@ -37,6 +38,7 @@ use crate::terrain::TerrainImage;
 
 mod audio;
 mod chat;
+mod console;
 mod hud;
 mod icons;
 mod input;
@@ -50,6 +52,7 @@ pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子�
 pub use crate::input::CastQuery;
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use chat::{chat_input, refresh_chat, refresh_chat_log};
+pub use console::ConsoleSkin;
 use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
@@ -99,6 +102,9 @@ pub struct WatchConfig {
     /// 事件声钩子（轨道⑨ A3c）：选中/连点/发令/新单位 → 宿主探针解析样本
     /// → 宿主出声端。`None` = 静默窗口（未传 `--art` 或无音频设备时宿主自决）
     pub sounds: Option<SoundHooks>,
+    /// HUD 控制台背板（美术链）：宿主抽出的原生 HumanUITile04（64×512），
+    /// 裁剪平铺在 [`console`] 挂载侧。`None` = 命令栏保持半透明色块
+    pub console: Option<ConsoleSkin>,
 }
 
 /// 截图计划
@@ -241,7 +247,9 @@ pub fn run(
             .map(|screen| loading::LoadingState { screen, held: 0.0 }),
     })
     .insert_resource(audio::SoundState::new(cfg.sounds))
-    .add_systems(Startup, setup)
+    // 控制台背板链在 setup 后（auto sync 点先落 HudBar），资源缺席 =
+    // attach 系统空转，命令栏保持色块现状
+    .add_systems(Startup, (setup, console::attach_console_skin).chain())
     .add_systems(
         Update,
         (
@@ -272,6 +280,10 @@ pub fn run(
     }
     // HUD 图标缓存（美术链）：探针缺席 → 格子回退 4CC 文本
     app.insert_resource(icons::IconCache::new(cfg.icons));
+    // HUD 控制台背板（美术链）：皮缺席 → 命令栏回退色块
+    if let Some(skin) = cfg.console {
+        app.insert_resource(console::ConsoleSkinRes(skin));
+    }
     app.run();
 }
 

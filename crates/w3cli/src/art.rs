@@ -6,6 +6,8 @@
 use std::path::Path;
 use w3mpq::{Archive, VirtualFileSystem as _};
 
+pub(crate) mod console;
+
 /// 打开游戏 MPQ 级联（按游戏加载序，后开优先）。目录下一个 MPQ 都没有才算用法错误
 pub(crate) fn open_cascade(game: &Path) -> Result<Vec<Archive>, Box<dyn std::error::Error>> {
     // Patch127 是民间整合包补档，官方序里没有；放最后（优先级最高）以防覆盖贴图

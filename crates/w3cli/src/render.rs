@@ -150,6 +150,14 @@ pub(crate) fn watch_run(
     // × PCM 解码 + 记忆化缓存。表缺失/解析失败 = 恒 None 探针（静默降级，
     // 美术增益不是门槛）；真实播放要 w3game 的 audio 特性（窗口壳侧）
     let sound_probe = art_dir.map(|dir| crate::art::sound_probe(dir));
+    // HUD 控制台背板（美术链）：HumanUITile04 在游戏目录 MPQ（无需地图）；
+    // 缺档/非 64×512 = None → 命令栏回退半透明色块
+    let console = art_dir
+        .and_then(crate::art::console::console_tile)
+        .and_then(w3render::app::ConsoleSkin::new);
+    if console.is_some() {
+        println!("控制台   : 真图背板已装载（HumanUITile04 石檐+火光条带）");
+    }
     let mut loading = None;
     args.map = map_path
         .map(|path| -> Result<_, Box<dyn std::error::Error>> {
@@ -180,7 +188,7 @@ pub(crate) fn watch_run(
         },
         _ => None,
     };
-    w3game::window::run_watch(args, art, icons, cast_shapes, loading, sound_probe)
+    w3game::window::run_watch(args, art, icons, cast_shapes, loading, sound_probe, console)
 }
 
 /// 装载屏（w3i 五字段首渲染）：三文本过 TRIGSTR 解析；`id == -1` 的自定义

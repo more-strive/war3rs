@@ -46,6 +46,9 @@ pub fn run_watch(
     // 调用方（main.rs）不必逐字段跟着长
     loading: Option<w3render::LoadingScreen>,
     sound_probe: Option<w3render::app::SoundProbe>,
+    // HUD 控制台背板（美术链）：宿主抽出的原生 HumanUITile04——裁剪
+    // 平铺在 w3render 挂载侧（同装载屏的「宿主解图、客户端摆挂」分工）
+    console: Option<w3render::app::ConsoleSkin>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -171,6 +174,8 @@ pub fn run_watch(
             loading,
             // 事件声钩子（A3c）：None = 静默窗口
             sounds,
+            // HUD 控制台背板：None = 命令栏回退色块
+            console,
         },
         img,
         art,
