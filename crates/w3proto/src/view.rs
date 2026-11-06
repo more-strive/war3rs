@@ -50,6 +50,10 @@ pub struct ClientView {
     /// 挤出（环形缓冲，容量 [`CHAT_LOG_CAP`]）。事件消息不进重连恢复
     /// ——错过即错过；渲染侧只显示最近几行
     pub chats: VecDeque<(PlayerId, String)>,
+    /// 技能文本册（tooltip 刀）：`(code, level)` → 条目——HeroPanel
+    /// 同拍伴随下行（静态文本一发到位，升级换级号补发新级）；HUD
+    /// hover 查册，缺席回退 4CC（238 前行为）
+    pub ability_texts: std::collections::BTreeMap<(i32, u8), crate::server::AbilityTextEntry>,
 }
 
 /// 客户端保留的聊天行数：比 HUD 显示区（5 行）多留余量——
@@ -92,6 +96,11 @@ impl ClientView {
                 }
             }
             ServerMsg::HeroPanel(p) => self.panel = Some(p.clone()),
+            ServerMsg::AbilityTexts { entries } => {
+                for e in entries.iter() {
+                    self.ability_texts.insert((e.code, e.level), e.clone());
+                }
+            }
             ServerMsg::ShopCatalog(c) => {
                 self.shops.insert(c.shop, c.entries.clone());
             }

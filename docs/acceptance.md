@@ -1647,3 +1647,46 @@ S1-S5 五系全 ✅（237 收官）后的成品链单图终验：`serve --map 6.
 撞「连接拒绝」——根因是 shell 复合命令把 serve 挤出后台（`&` 链尾吞
 输出）；同步起 serve（超时转后台）+ 独立进程 watch 即稳。零代码改动，
 验收件 `.w3cli-out/final-smoke/`（不入库）。
+
+## 技能文本下行+hover UI（2026-11-07，轨道⑩ 长尾，第二百四十二刀）
+
+238 数据面的消费半边——「学技 → 面板变更 → 文本伴随 → hover 出文案」
+全链闭环。
+
+### 下行（HeroPanel 同拍伴随）
+
+- **协议**：tag 12 `ServerMsg::AbilityTexts { entries }`——条目
+  `(code, level, name, tip, ubertip)`（put_text ×3；`ABILITY_TEXTS_CAP`
+  24；截断拒/上限拒）。不占关键帧/增量流、不参与重连恢复（重连后
+  panels 重发同拍补齐——ShopCatalog 语义）。
+- **发射**：Pump trait `ability_texts()`（默认空，ADR-0004 先例）；
+  session 在 panels 处理后同拍广播 slots+观察位（文本无玩家归属，
+  观察位 hover 同语义）；**双保险去重**（泵 emitted 增量 + session
+  全局 (code,level) 集）。
+- **供给**：桥 `with_ability_strings(&AbilityStrings)`（Arc 共享 930
+  段表）+ `ability_texts()`——hero_panels 镜像活体扫描（is_hero 活体
+  →在册技能→查表按级），`texts_emitted` 增量（升级换级号自然补发）。
+  serve 泵直通（AbilityTextRow→proto 条目转换臂，物理隔离惯例）+
+  组装点 `.with_ability_strings(&game_data.ability_strings())` 链注。
+
+### UI（hover tooltip）
+
+hud.rs `TooltipPanel/Title/Body`（spawn 一次隐藏）+ `refresh_tooltip`
+（每帧）：S4 窗 `HudSlot` 命中口径复用（`contains_point(transform,
+cursor)`）——光标悬**已学**技能格查 `ClientView.ability_texts`：
+显示 `name, lv N` + `tip` + `ubertip`（色码/占位符如实透传——富文本
+另刀）；册缺席（238 前行为/合成局）回退 `4CC, lv N`；离格/未学格
+隐藏。面板固定锚 HUD 上方左侧（跟随鼠标的逐帧钳位简化掉）。
+
+### 验收
+
+- proto 28（往返/截断/上限）；w3server 70+8（L1 一发/同键抑制/
+  升 L3 补发——AtomicU8 泵级号三态）；bridge 83（合成表 load 直构/
+  首调 L1 全文本/增量抑制/to_l2 补发 L2）；render window 218。
+- **真图 e2e**：tavern 2（42.5s）+ dota_map 16+8i（54.7s）——文本
+  伴随在真局管线内自然生效（panels 驱动）。
+- clippy 六 crate 圈定 -D 0；fmt 净。零号止血两件：239 孤儿 doc 行 +
+  ReadAll 死码、237 s3_item_shops unused mut（其验证未跑 --all-targets）。
+
+余量：色码/占位符的富文本渲染（`|cffffcc00`→金色、`<码,DataA1>`→
+Data 值替换——显示层决策）；物品 tooltip（items 面文本册）。

@@ -791,3 +791,67 @@ fn scoreboard_broadcast_on_change() {
     m.tick();
     assert_eq!(board(&m.drain(0)).expect("变更应广播").cells[0].2, "2");
 }
+
+/// 技能文本伴随发射（tooltip 刀）：供给条目全局去重（(code,level) 一发
+/// 到位）+ 广播 slots 与观察位 + 升级换级号补发新级
+#[test]
+fn ability_texts_broadcast_once_per_level() {
+    use super::super::Pump;
+    use std::sync::{Arc, Mutex};
+    use w3proto::AbilityTextEntry;
+    struct TextPump {
+        level: std::sync::Arc<std::sync::atomic::AtomicU8>,
+    }
+    impl Pump for TextPump {
+        fn pump(&mut self, _world: &Arc<Mutex<w3sim::World>>) -> Vec<w3sim::SimEvent> {
+            Vec::new()
+        }
+        fn ability_texts(&mut self) -> Vec<AbilityTextEntry> {
+            let level = self.level.load(std::sync::atomic::Ordering::Relaxed);
+            vec![AbilityTextEntry {
+                code: i32::from_be_bytes(*b"Aamk"),
+                level,
+                name: "Attribute Bonus".into(),
+                tip: String::new(),
+                ubertip: format!("level {level} points"),
+            }]
+        }
+    }
+    let level = std::sync::Arc::new(std::sync::atomic::AtomicU8::new(1));
+    let world = Arc::new(std::sync::Mutex::new(w3sim::World::empty(
+        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
+    )));
+    let mut m = Match::new_scripted(
+        world,
+        Box::new(TextPump {
+            level: level.clone(),
+        }),
+    );
+    for p in 0..10u8 {
+        m.drain(p);
+    }
+    let texts = |msgs: &[ServerMsg]| -> Vec<AbilityTextEntry> {
+        msgs.iter()
+            .flat_map(|x| match x {
+                ServerMsg::AbilityTexts { entries } => entries.clone(),
+                _ => Vec::new(),
+            })
+            .collect()
+    };
+    // 首拍：L1 一发（玩家 0 收到）
+    m.tick();
+    let got = texts(&m.drain(0));
+    assert_eq!(got.len(), 1, "首拍发 L1");
+    assert_eq!(got[0].level, 1);
+    // 再拍：同 (code,level) 去重抑制
+    m.tick();
+    assert!(texts(&m.drain(0)).is_empty(), "同键抑制");
+    m.tick();
+    assert!(texts(&m.drain(0)).is_empty(), "持续抑制");
+    // 升级（泵供给 L3）：新级号补发
+    level.store(3, std::sync::atomic::Ordering::Relaxed);
+    m.tick();
+    let got = texts(&m.drain(0));
+    assert_eq!(got.len(), 1, "新级号补发");
+    assert_eq!(got[0].level, 3);
+}

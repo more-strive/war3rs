@@ -176,6 +176,15 @@ impl<'a> ScriptedGame<'a> {
         self
     }
 
+    /// 挂技能文本侧表（tooltip 刀下行）：AbilityStrings 级联表（238 刀）
+    /// ——`ability_texts()` 供给的查表源。Arc 共享（930 段克隆贵）；缺席
+    /// 调用 = 供给恒空（HUD 回退 4CC，238 前行为）。链式：serve 组装点
+    /// `.with_abilities(..).with_ability_strings(&game_data.ability_strings())`
+    pub fn with_ability_strings(mut self, strings: &w3objdata::AbilityStrings) -> Self {
+        self.ability_strings = Some(std::sync::Arc::new(strings.clone()));
+        self
+    }
+
     /// 宿主驱动施法：VM 技能册等级闸（未学/册上等级 0 = false）→ 世界
     /// id 双向映射 → `order_cast` 五闸。返回 false = 拒绝（未学/未桥接/
     /// 世界闸任一）。Channel 相位在受令时即入事件流，下一泵回灌

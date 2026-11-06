@@ -124,6 +124,22 @@ impl Pump for ScriptedPump {
         self.game.player_units()
     }
 
+    /// 技能文本供给（tooltip 刀下行）：桥的 AbilityStrings 查表直通——
+    /// 桥侧行 → w3proto 条目（物理隔离的转换臂，shops 同款）
+    fn ability_texts(&mut self) -> Vec<w3proto::AbilityTextEntry> {
+        self.game
+            .ability_texts()
+            .into_iter()
+            .map(|r| w3proto::AbilityTextEntry {
+                code: r.code,
+                level: r.level,
+                name: r.name,
+                tip: r.tip,
+                ubertip: r.ubertip,
+            })
+            .collect()
+    }
+
     /// 商店目录（客户端商店面 v1）：桥的 VM 库存 × 价目提取直通
     fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
         self.game
@@ -578,7 +594,10 @@ fn scripted_match_impl(
     // S3 物品名：图脚本 dummy↔物品字面量表（Recipe_Definitions——
     // 货架 h0XX dummy → 真物品，shop_catalogs 显示层取名用）
     .with_dummy_item_map(&w3objdata::parse_shop_item_map(&script_text))
-    .with_abilities(&ability_data);
+    .with_abilities(&ability_data)
+    // 技能文本侧表（tooltip 刀）：AbilityStrings 级联（238 刀）——
+    // 泵供给查表源；缺席 = HUD 回退 4CC
+    .with_ability_strings(&game_data.ability_strings());
     let mut g = if let Some(w) = walk {
         g.with_pathing(w3bridge::PathGrid {
             width: w.width,

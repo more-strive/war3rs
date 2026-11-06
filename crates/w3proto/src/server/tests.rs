@@ -422,3 +422,38 @@ fn chat_roundtrip_and_truncated_rejected() {
     };
     assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
 }
+
+/// 技能文本下行（tooltip 刀）：往返含空/满文本两形 + 截断拒 + 上限拒
+#[test]
+fn ability_texts_roundtrip_and_cap() {
+    use crate::{AbilityTextEntry, ServerMsg};
+    let m = ServerMsg::AbilityTexts {
+        entries: vec![
+            AbilityTextEntry {
+                code: i32::from_be_bytes(*b"Aamk"),
+                level: 3,
+                name: "Attribute Bonus".into(),
+                tip: "Attribute Bonus - [Level 3]".into(),
+                ubertip: "Gives a total of 6 points, with <Aamk,DataA3> per level".into(),
+            },
+            AbilityTextEntry {
+                code: i32::from_be_bytes(*b"A0BF"),
+                level: 1,
+                ..Default::default()
+            },
+        ],
+    };
+    let bytes = m.encode();
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    assert!(
+        ServerMsg::decode(&bytes[..bytes.len() - 3]).is_err(),
+        "截断拒收"
+    );
+    // 条目超上限拒收（>24）
+    let mut bad = vec![12u8, 25];
+    bad.extend_from_slice(&1u32.to_le_bytes());
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::TooMany { cap: 24, .. })
+    ));
+}

@@ -151,9 +151,31 @@ pub enum ServerMsg {
     /// 就错过，与 [`ServerMsg::Rejected`] 同口径）。文本 = `Order::Chat`
     /// 原文（ASCII ≤63B 的上行不变式顺带继承，`put_text` 只是搬运）
     Chat { player: PlayerId, text: String },
+    /// 技能文本下行（轨道⑩ 长尾·tooltip 刀）：HeroPanel 同拍伴随的
+    /// **静态文本册**——面板上技能的 `Name=`/`Tip=`/`Ubertip=`（238 刀
+    /// AbilityStrings 侧表的搬运，色码与 `<码,Data>` 占位符如实透传）。
+    /// 按 `(player, code, level)` 去重后发（session 缓存——文本静态，
+    /// 一发到位；升级换级号才补发新级）。不占关键帧/增量流、不参与
+    /// 重连恢复（重连后 panels 重发同拍自然补齐——同 ShopCatalog 语义）
+    AbilityTexts { entries: Vec<AbilityTextEntry> },
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
+
+/// 一条技能文本（tooltip 刀下行条目）。`level` = 文本对应级（Ubertip
+/// 逐级文案随级变——Aamk 2/4/6 阶梯）；`name`/`tip`/`ubertip` 缺席 =
+/// 空串（客户端回退 4CC——238 前行为）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AbilityTextEntry {
+    pub code: i32,
+    pub level: u8,
+    pub name: String,
+    pub tip: String,
+    pub ubertip: String,
+}
+
+/// 技能文本条目上限（面板 16 格 × 单次补发；宽余量）
+pub const ABILITY_TEXTS_CAP: usize = 24;
 
 /// 自家英雄的编成面板（HUD 技能 4 格 / 物品 6 格的数据源）。
 ///
@@ -349,6 +371,17 @@ impl ServerMsg {
                 out.put(*player);
                 put_text(&mut out, text);
             }
+            ServerMsg::AbilityTexts { entries } => {
+                out.put(12);
+                out.put(entries.len().min(ABILITY_TEXTS_CAP) as u8);
+                for e in entries.iter().take(ABILITY_TEXTS_CAP) {
+                    out.put_u32(e.code as u32);
+                    out.put(e.level);
+                    put_text(&mut out, &e.name);
+                    put_text(&mut out, &e.tip);
+                    put_text(&mut out, &e.ubertip);
+                }
+            }
             ServerMsg::Rejected { code } => {
                 out.put(5);
                 out.put(code.tag());
@@ -520,6 +553,32 @@ impl ServerMsg {
                 let player = c.u8()?;
                 let text = read_text(&mut c)?;
                 Ok(ServerMsg::Chat { player, text })
+            }
+            12 => {
+                let n = c.u8()? as usize;
+                if n > ABILITY_TEXTS_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "技能文本条目",
+                        n,
+                        cap: ABILITY_TEXTS_CAP,
+                    });
+                }
+                let mut entries = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let code = c.u32()? as i32;
+                    let level = c.u8()?;
+                    let name = read_text(&mut c)?;
+                    let tip = read_text(&mut c)?;
+                    let ubertip = read_text(&mut c)?;
+                    entries.push(AbilityTextEntry {
+                        code,
+                        level,
+                        name,
+                        tip,
+                        ubertip,
+                    });
+                }
+                Ok(ServerMsg::AbilityTexts { entries })
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

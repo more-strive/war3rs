@@ -76,6 +76,12 @@ pub trait Pump {
     fn player_units(&mut self) -> Vec<(PlayerId, Vec<EntityId>)> {
         Vec::new()
     }
+    /// 技能文本供给面（tooltip 刀）：面板技能的名称/提示/说明条目——
+    /// **泵自带增量**（emitted 缓存，只报未发过的 (code, level)）；
+    /// 合成泵默认空（无脚本目录即无文本）。会话侧再做全局去重兜底
+    fn ability_texts(&mut self) -> Vec<w3proto::AbilityTextEntry> {
+        Vec::new()
+    }
     /// 座位控制器翻转供给面（AI 接管刀）：`(座位, MAP_CONTROL 码)`——
     /// 脚本侧 `SetPlayerController` 的 VM→server 回灌，199 的
     /// `NotUserControlled` 闸自此有了脚本局触发源。泵自带影子差分：
@@ -199,6 +205,9 @@ pub struct Match {
     /// 不占关键帧/增量流（3.14 第二件）
     panel_sent: BTreeMap<PlayerId, w3proto::HeroPanel>,
     units_sent: BTreeMap<PlayerId, Vec<EntityId>>,
+    /// 技能文本已发集（tooltip 刀）：全局 (code, level)——文本无玩家归属，
+    /// 广播语义 + 会话侧去重兜底（泵增量之上的保险）
+    texts_sent: std::collections::BTreeSet<(i32, u8)>,
     /// 已下发的商店目录（按玩家/店缓存）：离开视野清目录，再入视野重发。
     shop_sent: BTreeMap<(PlayerId, EntityId), Vec<w3proto::ShopEntry>>,
     /// 已下发的计分板：按收件玩家缓存，重连清位。
@@ -282,6 +291,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             units_sent: BTreeMap::new(),
+            texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             controls: BTreeMap::new(),
@@ -369,6 +379,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             units_sent: BTreeMap::new(),
+            texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             controls: BTreeMap::new(),
@@ -650,6 +661,29 @@ impl Match {
                 self.panel_sent.insert(player, panel.clone());
                 if let Some(q) = self.outbox.get_mut(&player) {
                     q.push(w3proto::ServerMsg::HeroPanel(panel));
+                }
+            }
+        }
+        // 技能文本伴随（tooltip 刀）：panels 同拍——面板变化才查供给
+        // （泵增量 + 会话去重双保险）；广播 slots + 观察位（文本无玩家
+        // 归属，观察位 hover 同语义）
+        let texts = self.pump.ability_texts();
+        if !texts.is_empty() {
+            let fresh: Vec<_> = texts
+                .into_iter()
+                .filter(|e| self.texts_sent.insert((e.code, e.level)))
+                .collect();
+            if !fresh.is_empty() {
+                let msg = w3proto::ServerMsg::AbilityTexts { entries: fresh };
+                for slot in &self.slots {
+                    if let Some(q) = self.outbox.get_mut(&slot.player) {
+                        q.push(msg.clone());
+                    }
+                }
+                for player in self.observers.clone() {
+                    if let Some(q) = self.outbox.get_mut(&player) {
+                        q.push(msg.clone());
+                    }
                 }
             }
         }

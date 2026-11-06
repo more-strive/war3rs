@@ -638,3 +638,127 @@ mod tests {
         }
     }
 }
+
+// ———— 技能 tooltip（轨道⑩ 长尾·tooltip 刀 UI 半边） ————————————
+
+/// tooltip 面板根（显示/隐藏由 [`refresh_tooltip`] 控制）
+#[derive(Component)]
+pub(crate) struct TooltipPanel;
+
+/// tooltip 首行（技能名 + 热键；`AbilityTexts` 册缺席 = 4CC 回退）
+#[derive(Component)]
+pub(crate) struct TooltipTitle;
+
+/// tooltip 次行（Ubertip 说明；色码/占位符如实透传——富文本另刀）
+#[derive(Component)]
+pub(crate) struct TooltipBody;
+
+/// 生成 tooltip 面板（setup 一次；初始隐藏）。贴 HUD 上方左侧——
+/// 跟随鼠标涉及逐帧钳位与层级，固定锚简化（ hover 判定在格上，
+/// 位置语义等价）
+pub(crate) fn spawn_tooltip(commands: &mut Commands) {
+    commands
+        .spawn((
+            TooltipPanel,
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(16.0),
+                bottom: Val::Px(BAR_HEIGHT + 8.0),
+                max_width: Val::Px(420.0),
+                flex_direction: FlexDirection::Column,
+                row_gap: Val::Px(3.0),
+                padding: UiRect::all(Val::Px(8.0)),
+                border: UiRect::all(Val::Px(1.5)),
+                display: Display::None,
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.04, 0.05, 0.07, 0.94)),
+            BorderColor::all(Color::srgba(0.78, 0.68, 0.42, 0.85)),
+        ))
+        .with_children(|panel| {
+            panel.spawn((
+                TooltipTitle,
+                Text::new(""),
+                TextFont {
+                    font_size: FontSize::Px(14.0),
+                    ..default()
+                },
+                TextColor(Color::srgb(0.95, 0.88, 0.65)),
+            ));
+            panel.spawn((
+                TooltipBody,
+                Text::new(""),
+                TextFont {
+                    font_size: FontSize::Px(12.0),
+                    ..default()
+                },
+                TextColor(Color::srgb(0.85, 0.85, 0.80)),
+            ));
+        });
+}
+
+/// hover 检测 + tooltip 刷新（每帧）：光标在技能格上（S4 窗 HudSlot
+/// 命中数学复用）→ 查 `ClientView.ability_texts`（240 下行册）→
+/// 显示 name/tip/ubertip；册缺席（238 前行为/合成局）回退 4CC；
+/// 离格/无面板隐藏。物品格同 hover 语义（items 面无文本册——只回退）
+#[allow(clippy::type_complexity)]
+pub(super) fn refresh_tooltip(
+    viewer: NonSend<Viewer>,
+    windows: Query<&Window>,
+    slots: Query<(&HudSlot, &ComputedNode, &UiGlobalTransform)>,
+    mut panel_q: Query<&mut Node, With<TooltipPanel>>,
+    mut title_q: Query<&mut Text, (With<TooltipTitle>, Without<TooltipBody>)>,
+    mut body_q: Query<&mut Text, (With<TooltipBody>, Without<TooltipTitle>)>,
+) {
+    let Ok(window) = windows.single() else { return };
+    let mut show: Option<String> = None;
+    if let (Some(cursor), Some(panel)) = (window.cursor_position(), viewer.view.panel.as_ref()) {
+        for (slot, node, transform) in slots.iter() {
+            let HudKey::Ability(i) = slot.0 else { continue };
+            let Some(&(_, lv)) = panel.abilities.get(usize::from(i)) else {
+                continue;
+            };
+            if lv == 0 {
+                continue; // 未学格不 hover（禁用态无说明）
+            }
+            // S4 窗同款命中口径（物理像素真布局判定）
+            if !node.contains_point(*transform, cursor) {
+                continue;
+            }
+            {
+                let code = &panel.abilities[usize::from(i)].0;
+                let b = code.to_be_bytes();
+                let c4 = String::from_utf8_lossy(&b).trim().to_string();
+                match viewer.view.ability_texts.get(&(*code, lv)) {
+                    Some(e) if !e.name.is_empty() => {
+                        let head = format!("{}, lv {}", e.name, lv);
+                        show = match (!e.tip.is_empty(), !e.ubertip.is_empty()) {
+                            (true, true) => Some(format!("{head}\n{}\n{}", e.tip, e.ubertip)),
+                            (true, false) => Some(format!("{head}\n{}", e.tip)),
+                            _ => Some(head),
+                        };
+                    }
+                    _ => show = Some(format!("{c4}, lv {lv}")),
+                }
+                break;
+            }
+        }
+    }
+    if let Ok(mut n) = panel_q.single_mut() {
+        n.display = if show.is_some() {
+            Display::Flex
+        } else {
+            Display::None
+        };
+    }
+    let (title, body) = match show.as_deref().and_then(|s| s.split_once('\n')) {
+        Some((t, rest)) => (t.to_string(), rest.to_string()),
+        None => (show.clone().unwrap_or_default(), String::new()),
+    };
+    if let Ok(mut t) = title_q.single_mut() {
+        t.0 = title;
+    }
+    if let Ok(mut t) = body_q.single_mut() {
+        t.0 = body;
+    }
+}

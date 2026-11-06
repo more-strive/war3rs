@@ -42,6 +42,10 @@ endfunction
 function xp900 takes nothing returns nothing
     call AddHeroXP(u, 900, false)
 endfunction
+
+function to_l2 takes nothing returns nothing
+    call SetUnitAbilityLevel(u, 'Aamk', 2)
+endfunction
 "#,
     )
     .unwrap();
@@ -210,6 +214,10 @@ function main takes nothing returns nothing
     set s1 = GetHeroStr(u, true)
     set v1 = GetHeroStr(v, true)
 endfunction
+
+function to_l2 takes nothing returns nothing
+    call SetUnitAbilityLevel(u, 'Aamk', 2)
+endfunction
 "#,
     )
     .unwrap();
@@ -254,4 +262,88 @@ endfunction
     assert_eq!(g("v1"), 7, "无 hero_stats 行不产生条目（对照不动）");
     // 内插面（L2 空洞）由目录层 hero_attribute_bonus 单测锁
     // （lookup_interpolates_holes——桥整级枚举必经它）；本测锁搬运链。
+}
+
+/// 技能文本供给（tooltip 刀）：with_ability_strings 挂表 → 在册英雄
+/// Aamk 查表（Name/Tip/Ubertip 按级）→ 增量（已发键不再报）→ 升级
+/// 换级号补发新级；未挂表恒空。
+#[test]
+fn ability_texts_supply_incremental_by_level() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit whichUnit, integer abilityId returns boolean
+native SetUnitAbilityLevel takes unit whichUnit, integer abilcode, integer level returns integer
+globals
+unit u
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    call UnitAddAbility(u, 'Aamk')
+endfunction
+
+function to_l2 takes nothing returns nothing
+    call SetUnitAbilityLevel(u, 'Aamk', 2)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![program]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"H000",
+        w3objdata::UnitData {
+            is_hero: true,
+            ..data()
+        },
+    );
+    // 合成文本表：Aamk 两级（Tip/Ubertip 逐级）
+    let strings = w3objdata::AbilityStrings::default();
+    let mut table_text = String::from(
+        "[Aamk]
+Name=Attribute Bonus
+",
+    );
+    table_text.push_str(
+        "Tip=\"L1 tip\",\"L2 tip\"
+",
+    );
+    table_text.push_str(
+        "Ubertip=\"one point\",\"two points\"
+",
+    );
+    // 直灌 FuncTables 不可得（pub(crate)）——走 profile::parse 的
+    // pub 面？AbilityStrings::default() 后无注入面。改经 load：
+    let loaded = w3objdata::ability_strings::load(|p| {
+        (p == r"Units\HumanAbilityStrings.txt").then(|| table_text.clone().into_bytes())
+    });
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_ability_strings(&loaded);
+    game.call("main").unwrap();
+
+    // 首调：L1 条目（全文本三串）
+    let first = game.ability_texts();
+    assert_eq!(first.len(), 1, "首调报 L1：{first:?}");
+    assert_eq!(first[0].code, i32::from_be_bytes(*b"Aamk"));
+    assert_eq!(first[0].level, 1);
+    assert_eq!(first[0].name, "Attribute Bonus");
+    assert_eq!(first[0].ubertip, "one point");
+    // 增量：已发键不再报
+    assert!(game.ability_texts().is_empty(), "增量抑制");
+    // 升级 L2：新级号补发
+    game.call("to_l2").unwrap();
+    let second = game.ability_texts();
+    assert_eq!(second.len(), 1, "新级号补发：{second:?}");
+    assert_eq!(second[0].level, 2);
+    assert_eq!(second[0].ubertip, "two points");
+    let _ = strings;
 }

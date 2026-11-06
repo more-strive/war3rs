@@ -106,8 +106,9 @@ impl AbilityStrings {
 }
 
 /// 逐文件装载并合并；缺席文件跳过（精简安装/无该种族）。
-/// 级联语义在调用方 read（GameData.read = 取最新归档——图内覆盖基表）
-pub(crate) fn load(mut read: impl FnMut(&str) -> Option<Vec<u8>>) -> AbilityStrings {
+/// 级联语义在调用方 read（GameData.read = 取最新归档——图内覆盖基表）。
+/// 公开 = 桥侧行类型测试的直构面（生产消费走 GameData::ability_strings）
+pub fn load(mut read: impl FnMut(&str) -> Option<Vec<u8>>) -> AbilityStrings {
     let mut all = FuncTables::default();
     for path in ABILITY_STRINGS_FILES {
         if let Some(bytes) = read(path) {

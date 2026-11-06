@@ -81,6 +81,12 @@ pub struct ScriptedGame<'a> {
     /// 快照（VM 那份喂 GetHeroProperName，这份供商店目录提取；纯展示
     /// 面，不参与模拟）
     pub(crate) unit_names: std::collections::BTreeMap<i32, String>,
+    /// 技能文本侧表（tooltip 刀）：AbilityStrings 级联表（238 刀）——
+    /// ability_texts() 供给的查表源；缺席 = 供给恒空（HUD 回退 4CC）
+    pub(crate) ability_strings: Option<std::sync::Arc<w3objdata::AbilityStrings>>,
+    /// 技能文本已供给集（tooltip 刀增量）：全局 (code, level)——泵侧
+    /// 只报未发过的条目（controller_flips 影子差分同族）
+    pub(crate) texts_emitted: std::collections::BTreeSet<(i32, u8)>,
     /// 学技约束（学技能链）：4CC → (levels 上限, reqLevel 习得门槛)——
     /// `with_abilities` 顺带留档（VM 不持有 objdata，引擎闸参数由桥带入）
     pub(crate) learn_caps: std::collections::BTreeMap<i32, (u8, i32)>,

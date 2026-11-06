@@ -29,6 +29,18 @@ pub struct HeroPanelRow {
 pub type ShopCatalogItem = (i32, u32, u8, u8, String);
 pub type ShopCatalogRow = (u32, Vec<ShopCatalogItem>);
 
+/// 一条技能文本（tooltip 刀下行条目的桥侧行）：serve 泵转换成
+/// `w3proto::AbilityTextEntry`（bridge 不依赖 w3proto——构建图物理
+/// 隔离，ShopCatalogRow 同款）
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AbilityTextRow {
+    pub code: i32,
+    pub level: u8,
+    pub name: String,
+    pub tip: String,
+    pub ubertip: String,
+}
+
 impl<'a> ScriptedGame<'a> {
     /// 组装：VM（已 load/init_globals，config/main 由调用方决定）+ 世界。
     /// 世界内容全部由脚本驱动——用 [`World::empty`] 造空场
@@ -227,6 +239,8 @@ impl<'a> ScriptedGame<'a> {
             learn_caps: std::collections::BTreeMap::new(),
             unit_prices,
             unit_names: names_table,
+            ability_strings: None,
+            texts_emitted: std::collections::BTreeSet::new(),
         }
     }
 
@@ -471,6 +485,54 @@ impl<'a> ScriptedGame<'a> {
                 })
             })
             .collect()
+    }
+
+    /// 技能文本供给（tooltip 刀下行，Pump::ability_texts 的数据源）：
+    /// hero_panels 同款活体扫描——全部在册玩家英雄的在册技能，查
+    /// AbilityStrings 侧表取 `Name=`/`Tip=`/`Ubertip=`（按当前级；缺席
+    /// 列 = 空串）。**泵侧增量**：texts_emitted 去重，只报未发过的
+    /// `(code, level)`——升级换级号自然补发新级。侧表缺席（未挂
+    /// with_ability_strings）= 恒空（HUD 回退 4CC）
+    pub fn ability_texts(&mut self) -> Vec<AbilityTextRow> {
+        let Some(strings) = self.ability_strings.as_ref() else {
+            return Vec::new();
+        };
+        let strings = strings.clone();
+        let world = self.world();
+        // (slot, world_id)：hero_panels 同款 id 序扫描（本供给无玩家
+        // 归属——全英雄集合，文本册全局共享）
+        let mut owned: Vec<u32> = world
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_alive()
+                    && e.unit_definition
+                        .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero))
+            })
+            .map(|e| e.id)
+            .collect();
+        drop(world);
+        owned.sort_unstable();
+        let mut out: Vec<AbilityTextRow> = Vec::new();
+        for id in owned {
+            let Some(h) = self.vm.handle_of_world(id) else {
+                continue;
+            };
+            for (code, level) in self.vm.ability_book(h) {
+                if level == 0 || !self.texts_emitted.insert((code, level)) {
+                    continue;
+                }
+                let key: [u8; 4] = code.to_be_bytes();
+                out.push(AbilityTextRow {
+                    code,
+                    level,
+                    name: strings.name(key).unwrap_or_default().to_string(),
+                    tip: strings.tip(key, u32::from(level)).unwrap_or_default(),
+                    ubertip: strings.ubertip(key, u32::from(level)).unwrap_or_default(),
+                });
+            }
+        }
+        out
     }
 
     /// 商店目录提取（客户端商店面 v1 + 180 刀单位面）：VM 物品库存表

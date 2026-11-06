@@ -57,7 +57,7 @@ async fn s3_item_shop_catalog_readable_and_buyable() {
     let h = tokio::spawn(async move {
         let _ = srv.run().await;
     });
-    let mut bots = w3cli::solo::connect_bots(&addr, 9, Duration::from_secs(60))
+    let bots = w3cli::solo::connect_bots(&addr, 9, Duration::from_secs(60))
         .await
         .expect("bots 应连上");
     for b in bots.iter() {

@@ -92,7 +92,7 @@ fn full_match_no_leak_and_ends() {
                     ServerMsg::EntityTypes(_) => {}
                     // 英雄面板（3.14 第二件）：自家编成数据按玩家定向——
                     // 合成局（本测试）不出现；出现也不重建世界
-                    ServerMsg::HeroPanel(_) => {}
+                    ServerMsg::HeroPanel(_) | ServerMsg::AbilityTexts { .. } => {}
                     // 商店目录（商店面 v1）：全玩家广播的编成数据——同上
                     ServerMsg::ShopCatalog(_) => {}
                     // 计分板（162 刀）：同上（合成局不出现）

@@ -103,8 +103,6 @@ pub(crate) fn parse(text: &str) -> FuncTables {
 /// `NeutralUnitFunc.txt` 是裁剪版（只 207 段 n 系），base 全量版
 /// （[ngme] 的 Sellitems=8 物品）被整文件吞掉——第二百三十八刀改段级
 /// 补缺后由本闭包取齐各版本
-pub(crate) type ReadAll<'a> = &'a mut dyn FnMut(&str) -> Vec<Vec<u8>>;
-
 pub(crate) fn load(mut read_all: impl FnMut(&str) -> Vec<Vec<u8>>) -> FuncTables {
     let mut all = FuncTables::default();
     for path in FUNC_FILES {

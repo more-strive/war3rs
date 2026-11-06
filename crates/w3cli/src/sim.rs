@@ -117,7 +117,7 @@ pub(crate) fn run(
                     ServerMsg::Scoreboard(_) => {}
                     // 聊天广播（真人聊天链下行）：零实体负载的事件消息——
                     // 合成局（本命令的口径）机器人不发聊天，不出现
-                    ServerMsg::Chat { .. } => {}
+                    ServerMsg::Chat { .. } | ServerMsg::AbilityTexts { .. } => {}
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
                     ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

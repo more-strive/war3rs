@@ -53,7 +53,7 @@ pub use crate::input::CastQuery;
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use chat::{chat_input, refresh_chat, refresh_chat_log};
 pub use console::ConsoleSkin;
-use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
+use hud::{refresh_bar, refresh_tooltip, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
 pub use input::CastShapeProbe;
@@ -261,6 +261,7 @@ pub fn run(
             sync_units,
             update_hud,
             refresh_bar,
+            refresh_tooltip,
             shop::refresh_shop,
             scoreboard::refresh_scoreboard,
             refresh_chat,
@@ -329,6 +330,8 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     ));
     // 商店面板（商店面 v1）：贴右缘、初始隐藏，refresh_shop 驱动
     shop::spawn_shop_panel(&mut commands);
+    // 技能 tooltip 面板（tooltip 刀）：HUD 上方左侧，refresh_tooltip 驱动
+    hud::spawn_tooltip(&mut commands);
     // 计分板面板（162 刀）：居中、Tab 开关
     scoreboard::spawn_scoreboard_panel(&mut commands);
     // 聊天输入行（真人聊天链窗口面）：命令栏正上方，Enter 开关
