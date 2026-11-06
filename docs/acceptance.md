@@ -1723,3 +1723,37 @@ Data 值替换——显示层决策）；物品 tooltip（items 面文本册）�
 - bridge 84（真世界链：合成英雄 → vm 宿主面复制 → is_illusion →
   **真 tick 3 拍消散**、源无恙）；
 - clippy 三 crate -D 0；fmt 净（捎删 241 拆模块 unused import）。
+## tooltip 色码富文本（2026-11-07，轨道⑩ 长尾·242 余量①，第二百四十三刀）
+
+242 下行链显示半边的收尾——tooltip 面板此前把 WC3 色码标记当字面
+渲染（`|cffffcc00Nether Blast|r` 原文出画）。
+
+### 落地
+
+- 解析器 `parse_color_segments`（`hud/tooltip.rs` 纯函数）：`|cAARRGGBB`
+  起色（**alpha 首位**、hex 大小写不敏感）+ `|r` 复位基色——238 值形态
+  实证边界内的两形；malformed 与其余 `|` 字面保留（引擎 permissive 口径）；
+  未闭合色码顺延到文末；切段只落 ASCII `|` 边界，多字节文本保真。
+- **富文本 = Bevy 0.19 span 模型**：首行/次行父 Text（基文本恒空）+
+  固定池 TextSpan 子实体（首行 8 / 次行 24），刷新按段写池位、空余清空
+  ——池化免逐 hover 增删实体；末态缓存（内容不变不重写——隐藏态零
+  文本变更检测开销）。溢出段文本并入末段（颜色扁平化记档；真实样本
+  远不触发）。
+- 体量拆分：hud.rs 764→646（tooltip 面整段迁 `hud/tooltip.rs` 438 行
+  ——240 刀 interp.rs+interp/ 目录共存同构；app.rs 零触碰，re-export
+  路径稳定）。
+
+### 验收
+
+- w3render window 档 lib 232 绿（+10：色码对/复位/alpha 序/大小写/
+  malformed 字面/未闭合顺延/多字节保真/空形归一/溢并保文/池结构锁）
+  + 集成 25 绿；fmt 圈定净；clippy 本刀面零（crate lib test 挡于 A5 窗
+  sound.rs:567 在途件——记档归其窗收口）。
+- 体量门：本刀两文件 <800；门红×5 全非本刀面（backend.rs 808 + sim
+  world/tests.rs 822 = 幻象窗在途膨胀；session.rs 892 + session/tests.rs
+  884 = 242 遗留 HEAD 破窗；combat/tests.rs 824 = 更早遗留——**w3server
+  session / w3sim combat tests 拆模块候选记档**）。
+
+余量：`|n` 换行标记与 `<码,DataX>` 占位符（238 锁定语料未出现——字面
+回退记档；占位符替换归桥侧数据面另刀）；真实 hover 观感视觉冒烟
+（headless 不可驱动，归下次窗口冒烟顺验）。

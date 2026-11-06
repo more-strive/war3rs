@@ -11,6 +11,8 @@
 
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
+> **tooltip 色码富文本（2026-11-07，第二百四十三刀，轨道⑩ 长尾·242 余量①）**：242 下行链的显示半边收尾——`|cAARRGGBB`（alpha 首位、大小写不敏感）+ `|r` 复位两形解析（238 值形态实证边界；malformed 字面回退、`|n`/占位符观察缺席记档），Bevy 0.19 span 模型池化渲染（父 Text + 固定池 TextSpan 子实体 8/24，末态缓存免逐帧重写，溢出段文本并入末段）；hud.rs 764→646——tooltip 面整段迁新 `hud/tooltip.rs`（438 行，240 刀目录共存同构、app.rs 零触碰）。验证：window lib 232 绿（+10 解析器/池结构测）+ 集成 25；fmt 净；clippy 本刀面零。证据见 [分层验收](acceptance.md) tooltip 色码节。
+
 > **A5 空间音效（2026-11-07，第二百四十三刀，轨道⑨ 声音线排期末项）**：事件声的距离衰减 + 声道占比。**探针定案**：A3a 表空间三列全表同值 Min=3000/Max=10000/Cutoff=100000（1155 行无一例外——3000 约一屏内全音量、3000..10000 线性滚降、100000 永达不到形同虚设；分布锁钉死）。**分层**：w3render `sound.rs` 纯函数层（`attenuation` 线性 rolloff + `pan_gains` 线性和恒一 + `spatialize` + `SoundGate::Listener` 每帧 `pump_frames` 刷新）→ 触发带源位置（`ClientView.entities` 直读；死亡当帧实体已删/残影 = 不空间化诚实降级）→ w3game `Speaker::play_spatial`（mono 展开双声道；stereo 只音量不偏置——恒和增益会把居中立体声减半、恒一增益极侧放大 2 倍，无超越函数下无两全，语料事件声全 mono）→ 宿主 art.rs 三列直译。**混音不新做机制**（rodio 系统混音器天然多声并行 + gain clamp）。验收：w3render 196/window 232 + w3game audio 21 + w3audio 全套（分布锁）+ w3cli art/sound 绿；clippy 双档圈定净；fmt 净。证据见 [AUDIO](AUDIO.md) §4.8。
 
 
