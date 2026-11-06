@@ -556,3 +556,90 @@ endfunction";
     assert_eq!(intg("lv_after"), 0, "驱散后世界查询答 0");
     assert_eq!(intg("lv_register"), 1, "技能册命中优先（学习技能等级）");
 }
+
+/// 幻象读回（幻象复制核刀）：假后端 illusion 位 → `IsUnitIllusion`
+/// 真值；无桥接单位 false；create_illusion 钩返回新世界 id
+#[test]
+fn world_is_illusion_readback() {
+    /// 幻象假后端：unit 1 是幻象；复制返回 2
+    struct IllusionBackend {
+        illusions: Vec<u32>,
+        next: u32,
+    }
+    impl SimBackend for IllusionBackend {
+        fn spawn_unit(&mut self, _owner: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            let id = self.next;
+            self.next += 1;
+            id
+        }
+        fn advance(&mut self) {}
+        fn world_is_illusion(&mut self, unit: u32) -> bool {
+            self.illusions.contains(&unit)
+        }
+        fn world_create_illusion(
+            &mut self,
+            _source: u32,
+            _lifetime: u32,
+            _absorb: f32,
+        ) -> Option<u32> {
+            let id = self.next;
+            self.next += 1;
+            self.illusions.push(id);
+            Some(id)
+        }
+    }
+
+    let script = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native IsUnitIllusion takes unit whichUnit returns boolean
+globals
+    unit u
+    unit ill
+    boolean u_ill = true
+    boolean ill_ill = false
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 0.0, 0.0, 0.0)
+endfunction
+";
+    let prog = w3jass::parse(script).unwrap();
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    let backend = IllusionBackend {
+        illusions: Vec::new(),
+        next: 1,
+    };
+    it.set_sim_backend(Box::new(backend));
+    it.load(units);
+    it.init_globals().unwrap();
+    it.call("main").unwrap();
+    let u = match it.global("u") {
+        Some(crate::Value::Handle(h)) => *h,
+        o => panic!("u 应为单位句柄：{o:?}"),
+    };
+    // 源非幻象
+    assert!(matches!(
+        crate::interp::classify::native(&mut it, "IsUnitIllusion", &[crate::Value::Handle(u)], 0),
+        Some(Ok(crate::Value::Bool(false)))
+    ));
+    // 经钩复制 → 幻象世界 id → 后端层真值 true（脚本侧句柄映射与
+    // IsUnitIllusion(ill_handle) 真值归脚本消费刀——复制核只保证
+    // 世界层标记与读回）
+    let world = it.sim.world_of.get(&u.0).copied().unwrap();
+    let ill_id = it
+        .with_sim_backend(|b| b.world_create_illusion(world, 40, 0.5))
+        .expect("复制应返回")
+        .expect("后端应返回幻象 id");
+    assert_ne!(ill_id, world, "新世界 id");
+    assert!(
+        it.with_sim_backend(|b| b.world_is_illusion(ill_id))
+            .expect("在册"),
+        "复制后幻象标记落位"
+    );
+    assert!(
+        !it.with_sim_backend(|b| b.world_is_illusion(world))
+            .expect("在册"),
+        "源非幻象"
+    );
+}

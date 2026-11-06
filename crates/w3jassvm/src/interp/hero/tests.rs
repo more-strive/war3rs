@@ -1,7 +1,5 @@
 //! hero 域测试：属性读写 / XP-等级双向重算 / Suspend 门 / 剥级 / 技能点
 
-use super::super::*;
-
 use crate::{Interp, Value};
 
 const NATIVES: &str = "

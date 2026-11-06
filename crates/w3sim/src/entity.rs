@@ -640,6 +640,18 @@ pub struct Entity {
     /// **不入哈希**——掷骰流的确定函数，与 RNG 流状态同纪律
     /// （3.6a「RNG 不进世界哈希」先例；replay 同命令流必同序列）
     pub crit_streak: u16,
+
+    /// 幻象标记（幻象复制核刀，勘察 5e6e74d 切片①）：`create_illusion`
+    /// 复制源实体时置 true——`IsUnitIllusion` 读回真值源；原版语义面：
+    /// 幻象不进视野贡献（争议点，假设档——视野面消费待切片④）。
+    /// 进哈希（可观测状态翻转）
+    pub illusion: bool,
+    /// 幻象寿命（tick；None = 非幻象）。timers 拍递减归零消散（buff
+    /// tick_down 同款出列语义）；进哈希（决定未来存在性）
+    pub illus_life: Option<u32>,
+    /// 幻象伤害吸收率（原版 Data 列；0.0 = 未设/非幻象）。combat 消费
+    /// 归切片②（本刀存位 + 进哈希）
+    pub illus_absorb: f32,
 }
 
 impl Entity {

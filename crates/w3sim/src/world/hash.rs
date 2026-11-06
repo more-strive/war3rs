@@ -102,6 +102,17 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         // 重隐倒计时同进（3.8）：破隐窗口是世界可观测状态——两个"此刻
         // 都可见"的世界一个将重隐一个不重隐，不能哈希一致
         feed(u8::from(e.invisible), &mut h);
+        // 幻象态（复制核刀）：标记 + 寿命/吸收率（决定存在性与伤害
+        // 演化，可观测）
+        feed(u8::from(e.illusion), &mut h);
+        // Option<u32> 折叠：None→0、Some(l)→l+1（0/1 不歧义）；f32 吸收率
+        // 按位折叠（乘数哈希可分性，attack_speed_bonus 同款口径）
+        let illus_bucket: u8 = match e.illus_life {
+            None => 0,
+            Some(l) => ((l + 1).min(255)) as u8,
+        };
+        feed(illus_bucket, &mut h);
+        feed((e.illus_absorb.to_bits() & 0xFF) as u8, &mut h);
         for b in e.recloak.unwrap_or(0).to_le_bytes() {
             feed(b, &mut h);
         }

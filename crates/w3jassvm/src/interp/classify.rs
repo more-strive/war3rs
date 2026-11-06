@@ -160,10 +160,19 @@ pub(crate) fn native(
             };
             r(Value::Bool(hit))
         }
-        // 幻象判定（桩首 ×3198，3.4/3.5 后复报）：无幻象系统（镜像/幻影
-        // 是技能效果，3.3 起的 buff 面）——如实恒 false 出桩册，真值挂
-        // 幻象位落地（w3sim Entity 的 invisible 同族先例）
-        "IsUnitIllusion" => r(Value::Bool(false)),
+        // 幻象判定（幻象复制核刀真值）：世界 `Entity.illusion` 位经
+        // SimBackend 钩读回——无桥接/无幻象概念的后端回 false（桩行为
+        // 保持，缺席链不破坏）
+        "IsUnitIllusion" => {
+            let v = handle(0)
+                .and_then(|h| it.sim.world_of.get(&h.0).copied())
+                .map(|world| {
+                    it.with_sim_backend(|b| b.world_is_illusion(world))
+                        .unwrap_or(false)
+                })
+                .unwrap_or(false);
+            r(Value::Bool(v))
+        }
         _ => None,
     }
 }

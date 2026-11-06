@@ -347,3 +347,73 @@ Name=Attribute Bonus
     assert_eq!(second[0].ubertip, "two points");
     let _ = strings;
 }
+
+/// 幻象复制核世界链（幻象刀，勘察切片①）：vm 经后端钩复制 → 世界
+/// 层 is_illusion 真值 → 寿命走真 tick 消散（timers 拍）→ IsUnitIllusion
+/// 桩真值（脚本侧）
+#[test]
+fn illusion_core_world_chain() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+globals
+unit u
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![program]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"H000",
+        w3objdata::UnitData {
+            is_hero: true,
+            ..data()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    let u = match game.vm().global("u") {
+        Some(w3jassvm::Value::Handle(h)) => *h,
+        o => panic!("u 应为单位句柄：{o:?}"),
+    };
+    let src_w = game.vm().world_id_of(u).expect("源已桥接");
+
+    // 复制 → 世界层标记
+    let ill_w = game
+        .vm_mut()
+        .world_create_illusion_via_backend(src_w, 3, 0.5);
+    assert_ne!(ill_w, Some(src_w), "新世界 id");
+    let ill_w = ill_w.expect("复制应返回");
+    {
+        let w = game.world();
+        assert!(w.is_illusion(ill_w));
+        assert!(!w.is_illusion(src_w));
+        let e = w.entity(ill_w).unwrap();
+        assert_eq!(e.illus_life, Some(3));
+        assert!((e.illus_absorb - 0.5).abs() < f32::EPSILON);
+        assert_eq!(e.hp, w.entity(src_w).unwrap().hp, "继承当前 HP");
+    }
+
+    // 寿命走真 tick：3 拍后消散
+    for _ in 0..3 {
+        game.step().unwrap();
+    }
+    {
+        let w = game.world();
+        assert!(w.entity(ill_w).is_none(), "寿命到消散");
+        assert!(w.entity(src_w).is_some(), "源不受影响");
+    }
+}

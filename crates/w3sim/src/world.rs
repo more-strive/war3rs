@@ -209,6 +209,9 @@ impl World {
             equip_applied: EquipStatBonus::default(),
             attack_speed_bonus: 0.0,
             crit_streak: 0,
+            illusion: false,
+            illus_life: None,
+            illus_absorb: 0.0,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
             invis_buffs: Vec::new(),
@@ -358,6 +361,40 @@ impl World {
     /// 自动消散、决策拍重采集意图，与 step 清理拍移除死者的下游行为同构
     /// （区别仅在于不产生 Died 事件——死亡归战斗结算，移除归脚本语义）。
     /// 返回是否确有此实体（幂等：重复移除如实 false）
+    /// 幻象复制（幻象复制核刀，勘察 5e6e74d 切片①）：源实体全字段
+    /// 复制 + 新 id + `illusion` 标记 + 寿命/吸收率——原版语义面：
+    /// 继承源**当前** HP（非满血）、位置/朝向同源、寿命 = hero_dur 列
+    /// （mirror 族 42s→tick 由调用方换算）、伤害吸收率 Data 列。
+    /// 返回幻象 id；源不在场 = None。确定性：next_id 单调分配
+    pub fn create_illusion(
+        &mut self,
+        source: EntityId,
+        lifetime_ticks: u32,
+        damage_absorb: f32,
+    ) -> Option<EntityId> {
+        let mut e = self.entities.iter().find(|e| e.id == source)?.clone();
+        e.id = self.next_id;
+        e.illusion = true;
+        e.illus_life = Some(lifetime_ticks);
+        e.illus_absorb = damage_absorb;
+        e.cast = None; // 施法态不复制（假设档：镜像瞬间的施法进度不继承）
+        e.ability_cds.clear();
+        // 指令态不复制（原版镜像站桩待命，勘察记档）：移动目标/寻路/
+        // 攻击目标全清
+        e.goal = None;
+        e.path.clear();
+        e.attack = None;
+        self.next_id += 1;
+        let id = e.id;
+        self.entities.push(e);
+        Some(id)
+    }
+
+    /// 幻象读回（`IsUnitIllusion` 真值源；非在场单位 = false）
+    pub fn is_illusion(&self, id: EntityId) -> bool {
+        self.entities.iter().any(|e| e.id == id && e.illusion)
+    }
+
     pub fn despawn(&mut self, id: EntityId) -> bool {
         let before = self.entities.len();
         self.entities.retain(|e| e.id != id);
@@ -393,6 +430,7 @@ impl World {
 
         // —— timers：冷却 + 重隐 + buff 过期（条目到零即出列，保持单条目）——
         let mut buff_expiries: Vec<(EntityId, i32)> = Vec::new();
+        let mut expired_illusions: Vec<EntityId> = Vec::new();
         for e in &mut self.entities {
             e.cooldown = e.cooldown.saturating_sub(1);
             e.backswing = e.backswing.saturating_sub(1); // 后摇窗递减（移动指令在 apply 里清零取消）
@@ -416,6 +454,17 @@ impl World {
                 }
             }
             buff::tick_down(e, &mut buff_expiries);
+            // 幻象寿命递减（timers 同款）：归零收集消散（死亡事件抑制
+            // 假设档——原版幻象到期消散不触发死亡奖励/事件，勘察记档）
+            if let Some(life) = &mut e.illus_life {
+                *life = life.saturating_sub(1);
+                if *life == 0 {
+                    expired_illusions.push(e.id);
+                }
+            }
+        }
+        for id in expired_illusions {
+            self.despawn(id);
         }
         for (id, code) in buff_expiries {
             // buff 临时隐身收口（110 刀）：过期码出侧面表；空 = 无源不复隐

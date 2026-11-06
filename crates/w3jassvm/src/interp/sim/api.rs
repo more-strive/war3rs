@@ -342,6 +342,18 @@ impl<'a> crate::Interp<'a> {
         crate::interp::hero::stats(self, unit)
     }
 
+    /// 幻象复制宿主面（幻象复制核刀）：SimBackend 钩直通——AOmi 类
+    /// 镜像触发面的入口（寿命 tick 换算在调用方；脚本消费刀再封 native）
+    pub fn world_create_illusion_via_backend(
+        &mut self,
+        source: u32,
+        lifetime_ticks: u32,
+        damage_absorb: f32,
+    ) -> Option<u32> {
+        let world = self.world_id_of(crate::value::Handle(source))?;
+        self.with_sim_backend(|b| b.world_create_illusion(world, lifetime_ticks, damage_absorb))?
+    }
+
     /// 英雄三围**纯基值**读回（属性加点刀 e2e 面）：`GetHeroStr(false)`
     /// 臂同语义（升级/直写层，不含装备/技能层）——与 [`Self::hero_stats`]
     /// （合成值）对拍即「分臂不动」断言。未播种/非英雄答 None

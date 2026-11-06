@@ -1690,3 +1690,36 @@ cursor)`）——光标悬**已学**技能格查 `ClientView.ability_texts`：
 
 余量：色码/占位符的富文本渲染（`|cffffcc00`→金色、`<码,DataA1>`→
 Data 值替换——显示层决策）；物品 tooltip（items 面文本册）。
+
+## 幻象复制核（2026-11-07，轨道⑩ 幻象/变身切片①，第二百四十四刀）
+
+幻象/变身勘察（5e6e74d）四切片的关键路径头——引擎侧从全空白
+（IsUnitIllusion 桩 ×3198、sim 零镜像语义）落最小可行复制核。
+
+### 落地
+
+- **w3sim**：`Entity` 三字段 `illusion`/`illus_life`/`illus_absorb`
+  （全进哈希——Option<u32> 折叠 u8 桶防歧义）；`World::create_illusion`
+  （源全字段复制 + 新 id 单调分配；**继承当前 HP**；goal/path/attack/
+  cast/冷却全清——原版镜像站桩待命）；timers 拍寿命递减归零消散
+  （despawn 不发死亡事件——死亡奖励抑制假设档）。
+- **读回链**：SimBackend `world_is_illusion`/`world_create_illusion`
+  两默认桩钩（缺席链不破坏）→ 桥 WorldBackend 实现 → jassvm 宿主面
+  `world_create_illusion_via_backend` → `IsUnitIllusion` 真值
+  （classify ×3198 桩拆除——无桥接 false 行为保持，54 刀原测保留）。
+
+### 语义定案（勘察 + 落地实证）
+
+- 寿命 = mirror 族 hero_dur 列（42s→tick 调用方换算）；
+- 伤害吸收率 Data 列存位（combat 消费 = 切片②）；
+- 形态/视觉（换装/半透明）= 切片③④；
+- 脚本侧幻象句柄映射 = 脚本消费刀面（复制核保证世界层标记与读回；
+  DotA 真链脚本走 CreateUnit 全链有天然映射）。
+
+### 验收
+
+- sim 125（新 3：复制对拍/寿命 3 拍消散不发死亡事件/哈希三态可分）；
+- jassvm 208（假后端 readback：复制→标记 true、源 false；无桥接桩保持）；
+- bridge 84（真世界链：合成英雄 → vm 宿主面复制 → is_illusion →
+  **真 tick 3 拍消散**、源无恙）；
+- clippy 三 crate -D 0；fmt 净（捎删 241 拆模块 unused import）。

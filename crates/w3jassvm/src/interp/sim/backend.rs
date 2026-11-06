@@ -236,6 +236,23 @@ pub trait SimBackend {
     fn world_remove_buff(&mut self, _unit: u32, _buff: i32) -> bool {
         false
     }
+    /// 幻象读回（幻象复制核刀）：`IsUnitIllusion` 真值源——世界
+    /// `Entity.illusion` 位（默认 false = 无幻象概念的后端，桩行为
+    /// 不破坏）
+    fn world_is_illusion(&mut self, _unit: u32) -> bool {
+        false
+    }
+    /// 幻象复制（幻象复制核刀）：镜像源的宿主触发面——`lifetime_ticks`
+    /// 由调用方按 mirror 族 hero_dur 换算、`damage_absorb` Data 列。
+    /// 返回幻象世界 id；默认 None（无复制核的后端）
+    fn world_create_illusion(
+        &mut self,
+        _source: u32,
+        _lifetime_ticks: u32,
+        _damage_absorb: f32,
+    ) -> Option<u32> {
+        None
+    }
     /// 昼夜钟跳变（昼夜时钟刀）：`SetTimeOfDay` 与
     /// `SetFloatGameState(TIME_OF_DAY)` 共用（真图写法是后者——DotA init
     /// 打 6.00）。默认空转 = 无时钟概念的后端

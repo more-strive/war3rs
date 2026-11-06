@@ -621,6 +621,23 @@ impl SimBackend for WorldBackend {
         self.world_mut().remove_buff(unit, buff)
     }
 
+    /// 幻象读回（幻象复制核刀）：世界 `Entity.illusion` 位
+    fn world_is_illusion(&mut self, unit: u32) -> bool {
+        self.world_mut().is_illusion(unit)
+    }
+
+    /// 幻象复制（幻象复制核刀）：世界 API 直通——镜像触发面的宿主入口
+    /// （AOmi 类 handler 消费；寿命 tick 换算在调用方）
+    fn world_create_illusion(
+        &mut self,
+        source: u32,
+        lifetime_ticks: u32,
+        damage_absorb: f32,
+    ) -> Option<u32> {
+        self.world_mut()
+            .create_illusion(source, lifetime_ticks, damage_absorb)
+    }
+
     /// 昼夜钟跳变（昼夜时钟刀）：SetTimeOfDay / TIME_OF_DAY 槽写入共用
     /// ——世界规范到 0..24 并入哈希（跳变 = 模拟输入，重放须同跳）
     fn set_time_of_day(&mut self, hours: f32) {
