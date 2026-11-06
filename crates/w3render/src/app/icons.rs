@@ -99,7 +99,7 @@ pub(crate) fn icon_bundle() -> impl Bundle {
 /// 双向设置：已学格恢复全亮（格子 ImageNode 跨面板刷新复用，防残留）
 pub(crate) fn ability_tint(level: u8) -> Color {
     if level == 0 {
-        Color::rgb(0.35, 0.35, 0.35)
+        Color::srgb(0.35, 0.35, 0.35)
     } else {
         Color::WHITE
     }
@@ -221,7 +221,7 @@ mod tests {
     /// 复用残留）
     #[test]
     fn ability_tint_marks_unlearned() {
-        assert_eq!(ability_tint(0), Color::rgb(0.35, 0.35, 0.35));
+        assert_eq!(ability_tint(0), Color::srgb(0.35, 0.35, 0.35));
         assert_eq!(ability_tint(1), Color::WHITE);
         assert_eq!(ability_tint(3), Color::WHITE);
     }

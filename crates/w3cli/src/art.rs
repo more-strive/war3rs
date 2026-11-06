@@ -523,3 +523,141 @@ mod tests {
         *b"Cdrt", *b"Cdrd", *b"Cvin", *b"Cgrs", *b"Clvg", *b"Zvin", *b"Zbks", *b"Ndrd", *b"Arck",
     ];
 }
+
+// ---- 事件声探针（轨道⑨ A3c）----
+
+/// w3render 的 AckEvent → w3audio 的 SoundEvent（两库不互相依赖，
+/// 本文件是唯一的映射点——CastShape 同款纪律）
+fn ack_event(e: w3render::sound::AckEvent) -> w3audio::sound_table::SoundEvent {
+    use w3audio::sound_table::SoundEvent;
+    use w3render::sound::AckEvent;
+    match e {
+        AckEvent::What => SoundEvent::What,
+        AckEvent::Pissed => SoundEvent::Pissed,
+        AckEvent::Yes => SoundEvent::Yes,
+        AckEvent::YesAttack => SoundEvent::YesAttack,
+        AckEvent::Ready => SoundEvent::Ready,
+    }
+}
+
+/// 事件声探针（A3c）：rawcode + 事件 → 解码好的样本。
+///
+/// 解析链：`unitUI.slk`（单位 → 声音集基名，A3b）× `UnitAckSounds.slk`
+/// （基名+事件 → 文件，A3a）× 级联抽取 × `w3audio` PCM 解码。命中结果
+/// 记忆化（**miss 也记账**——166 刀 IconCache 同款，防每帧翻表）；文件取
+/// `FileNames` 首条（v1 确定性口径，随机变体记余量）。表装载失败 = 恒
+/// `None` 探针（静默降级——声音是增益不是门槛）。
+pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
+    let load = || -> Option<(w3audio::unit_sound::UnitSoundTable, w3audio::sound_table::SoundTable, Vec<Archive>)> {
+        let arcs = open_cascade(game_dir).ok()?;
+        let read = |name: &str| {
+            arcs.iter()
+                .rev()
+                .find_map(|a| a.read_file(name).ok())
+        };
+        let ui = w3audio::unit_sound::UnitSoundTable::from_slk(&read(w3audio::unit_sound::SLK_PATH)?).ok()?;
+        let ack =
+            w3audio::sound_table::SoundTable::from_slk(&read(w3audio::sound_table::SLK_PATH)?).ok()?;
+        Some((ui, ack, arcs))
+    };
+    let Some((unit_sounds, acks, arcs)) = load() else {
+        eprintln!("事件声   : 声音表装载失败，事件声静默（--art 目录缺表？）");
+        return std::sync::Arc::new(|_rawcode: u32, _e: w3render::sound::AckEvent| None);
+    };
+    println!(
+        "事件声   : 单位绑定 {} 条 / 语音表 {} 条已装载",
+        unit_sounds.len(),
+        acks.len()
+    );
+    // 记忆化缓存（命中与 miss 都记——miss 防每帧翻表）
+    let cache: std::sync::Arc<
+        std::sync::Mutex<std::collections::BTreeMap<(u32, u8), Option<w3render::sound::SoundData>>>,
+    > = std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeMap::new()));
+    std::sync::Arc::new(move |rawcode: u32, event: w3render::sound::AckEvent| {
+        use w3render::sound::AckEvent;
+        let key = (
+            rawcode,
+            match event {
+                AckEvent::What => 0,
+                AckEvent::Pissed => 1,
+                AckEvent::Yes => 2,
+                AckEvent::YesAttack => 3,
+                AckEvent::Ready => 4,
+            },
+        );
+        if let Some(hit) = cache.lock().unwrap().get(&key) {
+            return hit.clone();
+        }
+        // rawcode → 4 字符（大端字节序，render3d 选型同口径）
+        let code = String::from_utf8_lossy(&rawcode.to_be_bytes()).to_string();
+        let resolved = (|| -> Option<w3render::sound::SoundData> {
+            let base = unit_sounds.get(&code)?.sound_set.clone()?;
+            let entry = acks.get_event_ci(&base, ack_event(event))?;
+            let file = entry.files.first()?;
+            let path = format!("{}{}", entry.directory_base, file).replace('/', "\\");
+            let raw = arcs.iter().rev().find_map(|a| a.read_file(&path).ok())?;
+            let pcm = w3audio::pcm::decode(&raw).ok()?;
+            Some(w3render::sound::SoundData {
+                samples: pcm.samples,
+                sample_rate: pcm.sample_rate,
+                channels: pcm.channels,
+                volume: entry.volume.clamp(0, 127) as f32 / 127.0,
+            })
+        })();
+        cache.lock().unwrap().insert(key, resolved.clone());
+        resolved
+    })
+}
+
+#[cfg(test)]
+mod sound_tests {
+    use super::sound_probe;
+    use w3render::sound::AckEvent;
+
+    fn game_dir() -> Option<std::path::PathBuf> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone");
+        dir.is_dir().then_some(dir)
+    }
+
+    /// hfoo（步兵）全应答链：A3b 绑定 × A3a 表 × 级联抽取 × PCM 解码。
+    /// 22050/1ch（A0 语料定案的单位语音主流形）+ 音量换算 + 非静音。
+    #[test]
+    fn footman_acks_resolve_and_decode() {
+        let Some(dir) = game_dir() else {
+            eprintln!("跳过：缺游戏安装目录");
+            return;
+        };
+        let probe = sound_probe(&dir);
+        for e in [
+            AckEvent::What,
+            AckEvent::Pissed,
+            AckEvent::Yes,
+            AckEvent::YesAttack,
+            AckEvent::Ready,
+        ] {
+            let d = probe(0x6866_6F6F, e).unwrap_or_else(|| panic!("hfoo {:?} 未解析出样本", e));
+            assert_eq!(d.sample_rate, 22_050);
+            assert_eq!(d.channels, 1);
+            assert!(!d.samples.is_empty());
+            assert!(d.volume > 0.9 && d.volume <= 1.0, "音量 {}", d.volume);
+            let peak = d.samples.iter().map(|s| s.unsigned_abs()).max().unwrap();
+            assert!(peak > 500, "{:?} 峰值 {}", e, peak);
+        }
+    }
+
+    /// 未知 rawcode（zzzz）与缓存命中（两次调用同形）——miss 记账不翻表
+    #[test]
+    fn unknown_rawcode_degrades_and_cache_hits() {
+        let Some(dir) = game_dir() else {
+            eprintln!("跳过：缺游戏安装目录");
+            return;
+        };
+        let probe = sound_probe(&dir);
+        assert!(probe(0x7A7A_7A7A, AckEvent::What).is_none());
+        let a = probe(0x6866_6F6F, AckEvent::What).unwrap();
+        let b = probe(0x6866_6F6F, AckEvent::What).unwrap();
+        assert_eq!(a.samples, b.samples);
+        assert_eq!(a.sample_rate, b.sample_rate);
+    }
+}

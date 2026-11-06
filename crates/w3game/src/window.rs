@@ -38,6 +38,7 @@ pub fn run_watch(
     // 宿主（w3cli render 侧）装载地图时顺手提取，构造 WatchArgs 的
     // 调用方（main.rs）不必逐字段跟着长
     loading: Option<w3render::LoadingScreen>,
+    sound_probe: Option<w3render::app::SoundProbe>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -96,23 +97,44 @@ pub fn run_watch(
         LinkStatus::Abandoned => LinkNote::Abandoned,
     });
 
-    // 出声冒烟（A2，`audio` 特性）：开窗即播一声合成提示音，证明
-    // 「合成/解码 → 重采样 → 系统混音器」链路活着；无音频设备静默降级。
-    // 挂在 run_watch 作用域 = 整个窗口期存活（rodio 流 drop 即断声）。
-    // 真资产的事件接线（死亡/攻击/施法播单位语音）归 A3。
+    // 事件声（A3c，`audio` 特性）：Speaker 住专用线程（rodio 输出流 !Send，
+    // 进不了 bevy 资源）——宿主 `SoundSink` 经通道递活儿；开机提示音随
+    // 线程启动播（A2 冒烟延续，链路活性自证）。无设备/缺探针都静默降级。
     #[cfg(feature = "audio")]
-    let _speaker = match crate::audio::Speaker::startup_chime() {
-        Some(s) => {
-            println!(
-                "音频     : 出声冒烟（启动提示音，{}Hz 混音器）",
-                s.target_rate()
-            );
-            Some(s)
+    let sounds = {
+        let worker = crate::audio::spawn_sound_worker();
+        match (worker, sound_probe) {
+            (Some(tx), Some(probe)) => {
+                let tx = std::sync::Arc::new(tx);
+                println!("音频     : 事件声已接线（开机提示音为链路冒烟）");
+                Some(w3render::app::SoundHooks {
+                    probe,
+                    sink: std::sync::Arc::new(move |d: &w3render::app::SoundData| {
+                        let _ = tx.lock().map(|t| {
+                            t.send(crate::audio::PlayJob {
+                                samples: d.samples.clone(),
+                                rate: d.sample_rate,
+                                channels: d.channels,
+                                volume: d.volume,
+                            })
+                        });
+                    }),
+                })
+            }
+            (Some(_), None) => {
+                println!("音频     : 出声可用，未传 --art，事件声静默");
+                None
+            }
+            (None, _) => {
+                println!("音频     : 无输出设备，静默运行");
+                None
+            }
         }
-        None => {
-            println!("音频     : 无输出设备，静默运行");
-            None
-        }
+    };
+    #[cfg(not(feature = "audio"))]
+    let sounds = {
+        let _ = &sound_probe;
+        None
     };
 
     app::run(
@@ -143,6 +165,8 @@ pub fn run_watch(
             cast_shapes,
             // 装载屏：w3i 五字段的渲染成品（贴图/文本全在 w3cli 解好）
             loading,
+            // 事件声钩子（A3c）：None = 静默窗口
+            sounds,
         },
         img,
         art,

@@ -40,6 +40,18 @@ impl Speaker {
         self.target_rate
     }
 
+    /// 播放宿主解好的样本（w3render `SoundData` 的字段直传——类型不进门：
+    /// 本模块不依赖 w3render，分层与 IconProbe 同款）。音量先缩放再走
+    /// [`Speaker::play`] 的重采样管线。
+    pub fn play_scaled(&self, samples: &[i16], rate: u32, channels: u16, volume: f32) {
+        let scaled = scale_samples(samples, volume);
+        self.play(&Pcm {
+            sample_rate: rate,
+            channels,
+            samples: scaled,
+        });
+    }
+
     /// 播放一段样本（自动重采样到设备率；排队语义，不阻塞）。
     pub fn play(&self, pcm: &Pcm) {
         let at_target = if pcm.sample_rate == self.target_rate {
@@ -70,6 +82,21 @@ impl Speaker {
         });
         Some(speaker)
     }
+}
+
+/// 按线性音量缩放样本（0..=1；原版表 Volume 列 0..=127 由宿主换算好）
+fn scale_samples(samples: &[i16], volume: f32) -> Vec<i16> {
+    if volume >= 1.0 {
+        return samples.to_vec();
+    }
+    samples
+        .iter()
+        .map(|&s| {
+            (s as f32 * volume)
+                .round()
+                .clamp(i16::MIN as f32, i16::MAX as f32) as i16
+        })
+        .collect()
 }
 
 /// 默认输出设备的目标采样率（与 rodio `try_default` 的选流逻辑同源：
@@ -149,4 +176,31 @@ mod tests {
         assert_eq!(up.sample_rate, 48_000);
         assert_eq!(up.samples.len(), 12);
     }
+}
+
+/// 一笔待播的活儿（宿主探针解好的成品样本）
+pub struct PlayJob {
+    pub samples: Vec<i16>,
+    pub rate: u32,
+    pub channels: u16,
+    pub volume: f32,
+}
+
+/// 声音工作线程：Speaker 住在专用线程（rodio 输出流 `!Send`，进不了
+/// bevy 资源），宿主的 `SoundSink` 经通道把活儿递过来。
+///
+/// 返回发送端（包在 `Mutex` 里即 `Send + Sync`，可进闭包）；无音频设备
+/// 时线程自退、发送端发空——事件声是增益不是门槛，静默降级。
+/// 开机提示音（A2 冒烟）随线程启动播一声，链路活性自证。
+pub fn spawn_sound_worker() -> Option<std::sync::Mutex<std::sync::mpsc::Sender<PlayJob>>> {
+    let (tx, rx) = std::sync::mpsc::channel::<PlayJob>();
+    std::thread::spawn(move || {
+        let Some(speaker) = Speaker::startup_chime() else {
+            return; // 无设备：recv 循环都不进，发送端 send 即 Err（调用方忽略）
+        };
+        while let Ok(job) = rx.recv() {
+            speaker.play_scaled(&job.samples, job.rate, job.channels, job.volume);
+        }
+    });
+    Some(std::sync::Mutex::new(tx))
 }

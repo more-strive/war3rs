@@ -33,6 +33,7 @@ pub mod model;
 pub mod raster;
 pub mod scene;
 pub mod shore;
+pub mod sound;
 pub mod terrain;
 pub mod terrain3d;
 pub mod terrain_art;

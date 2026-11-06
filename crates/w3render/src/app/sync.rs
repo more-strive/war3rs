@@ -15,7 +15,11 @@ use super::{HudLine, HudNote, UnitSprite, Viewer};
 
 /// 收帧 → 推进场景。一帧里可能积压多条消息（窗口卡顿/后台挂起），
 /// 全部吃掉再画：只画最新状态，中间过程没有保留价值。
-pub(super) fn pump_frames(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
+pub(super) fn pump_frames(
+    mut viewer: NonSendMut<Viewer>,
+    mut sound: ResMut<super::audio::SoundState>,
+    time: Res<Time>,
+) {
     let mut got = false;
     while let Ok(msg) = viewer.frames.try_recv() {
         viewer.view.apply(&msg);
@@ -52,6 +56,13 @@ pub(super) fn pump_frames(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
             viewer.note = None;
         }
     }
+
+    // 事件声（A3c）：帧推进（冷却钟）+ 己方单位差分（新单位 Ready）。
+    // PlayerUnits 缺席的局 units 恒空——首帧会把空对空差分成零事件，静默兼容
+    let units = viewer.view.units.clone();
+    let super::audio::SoundState { gate, prev_own, .. } = &mut *sound;
+    gate.tick();
+    gate.on_own_units(&units, |id| viewer.view.rawcode(id), prev_own);
 }
 
 /// 每帧整体重建实体。数量在几十的量级，重建比维护增量映射更不容易出错；

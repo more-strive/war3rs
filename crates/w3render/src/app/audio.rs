@@ -1,0 +1,29 @@
+//! 事件声的 bevy 侧（轨道⑨ A3c）：资源态 + 系统接线。纯类型与触发推导
+//! 在未门控的 [`crate::sound`]（宿主探针实体 w3cli 要引用，CastShape 先例）。
+
+use std::collections::{BTreeSet, HashMap};
+
+/// bevy 资源态：门限 + 连点计数 + 上一帧己方集合（Ready 差分基线）。
+/// 连点计数与差分基线放这里而不是 Viewer——它们属于声音面自己的账。
+#[derive(bevy::prelude::Resource)]
+pub struct SoundState {
+    pub(crate) gate: crate::sound::SoundGate,
+    pub(crate) clicks: HashMap<w3proto::EntityId, u32>,
+    pub(crate) prev_own: BTreeSet<w3proto::EntityId>,
+}
+
+impl SoundState {
+    pub fn new(hooks: Option<crate::sound::SoundHooks>) -> SoundState {
+        SoundState {
+            gate: crate::sound::SoundGate::new(hooks),
+            clicks: HashMap::new(),
+            prev_own: BTreeSet::new(),
+        }
+    }
+
+    pub fn silent(&self) -> bool {
+        !self.gate.hooks_present()
+    }
+}
+
+pub use crate::sound::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink};

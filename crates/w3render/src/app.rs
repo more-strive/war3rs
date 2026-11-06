@@ -34,6 +34,7 @@ use crate::camera::Camera;
 use crate::scene::{Renderer, Scene};
 use crate::terrain::TerrainImage;
 
+mod audio;
 mod hud;
 mod icons;
 mod input;
@@ -45,6 +46,7 @@ mod sync;
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
 pub use crate::input::CastQuery;
+pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use hud::{refresh_bar, spawn_command_bar, LinkProbeRes};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
@@ -91,6 +93,9 @@ pub struct WatchConfig {
     /// 贴图与 TRIGSTR 解析都在宿主完成（见 [`crate::loading`]）；
     /// `None` = 无装载屏（老行为，直进对局）
     pub loading: Option<crate::loading::LoadingScreen>,
+    /// 事件声钩子（轨道⑨ A3c）：选中/连点/发令/新单位 → 宿主探针解析样本
+    /// → 宿主出声端。`None` = 静默窗口（未传 `--art` 或无音频设备时宿主自决）
+    pub sounds: Option<SoundHooks>,
 }
 
 /// 截图计划
@@ -228,6 +233,7 @@ pub fn run(
             })
             .map(|screen| loading::LoadingState { screen, held: 0.0 }),
     })
+    .insert_resource(audio::SoundState::new(cfg.sounds))
     .add_systems(Startup, setup)
     .add_systems(
         Update,

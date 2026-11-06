@@ -17,6 +17,9 @@ path = "src/lib.rs"
 # 看实时画面：cargo run -p w3cli --features window -- watch
 default = []
 window = ["w3render/window", "w3game/window"]
+# 事件声（轨道⑨ A3c）：连带窗口与 w3game 出声面。
+# 听声：cargo run -p w3cli --features window,audio -- watch --art <游戏目录> …
+audio = ["window", "w3game/audio"]
 # 平台内网面（4.5 P1-d2b）：w3cli intapi 子命令 + w3net intapi 面
 intapi = ["w3net/intapi"]
 

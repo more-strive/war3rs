@@ -146,6 +146,10 @@ pub(crate) fn watch_run(
     let cast_shapes = art_dir
         .map(|dir| cast_shape_probe(dir, map_path))
         .transpose()?;
+    // 事件声探针（轨道⑨ A3c）：unitUI 绑定 × UnitAckSounds 表 × 级联抽取
+    // × PCM 解码 + 记忆化缓存。表缺失/解析失败 = 恒 None 探针（静默降级，
+    // 美术增益不是门槛）；真实播放要 w3game 的 audio 特性（窗口壳侧）
+    let sound_probe = art_dir.map(|dir| crate::art::sound_probe(dir));
     let mut loading = None;
     args.map = map_path
         .map(|path| -> Result<_, Box<dyn std::error::Error>> {
@@ -157,7 +161,7 @@ pub(crate) fn watch_run(
             Ok((w3proto::map_fingerprint(&std::fs::read(path)?), map.terrain))
         })
         .transpose()?;
-    w3game::window::run_watch(args, art, icons, cast_shapes, loading)
+    w3game::window::run_watch(args, art, icons, cast_shapes, loading, sound_probe)
 }
 
 /// 装载屏（w3i 五字段首渲染）：三文本过 TRIGSTR 解析；`id == -1` 的自定义

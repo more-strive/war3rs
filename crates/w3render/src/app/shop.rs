@@ -267,13 +267,21 @@ mod tests {
         assert_eq!(shop_buyer(&v, None, 9), None);
         // 店 @ (0,0)；两只己方单位 (100,0) 与 (10,0)——取最近
         v.units = vec![5, 6];
+        // EntityState 无 Default（字段全显式——188 刀此测试用 ..Default::default()
+        // 落库时未过 window 特性门，2026-11-06 A3c 窗止血补全）
         let ent = |id: u32, x: i16, y: i16| EntityState {
             id,
             kind: EntityKind::Script,
             team: 0,
             x,
             y,
-            ..Default::default()
+            hp: 100,
+            max_hp: 100,
+            mana: 0,
+            max_mana: 0,
+            ghost: false,
+            action: w3proto::ActionCode::Stand,
+            facing: w3proto::FACING_KEEP,
         };
         v.entities.insert(5, ent(5, 100, 0));
         v.entities.insert(6, ent(6, 10, 0));
