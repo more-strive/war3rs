@@ -1,8 +1,9 @@
 //! World 行为测试：确定性、指令校验、移动/战斗、出兵、胜负、隐身语义。
 
 use super::*;
-use crate::rng::Rng;
-use crate::{ApplyError, Kind, Order, CLOAK_FADE_TICKS};
+use crate::{ApplyError, CLOAK_FADE_TICKS, Kind, Order};
+
+mod detour;
 
 fn run(w: &mut World, ticks: Tick) -> Vec<SimEvent> {
     let mut ev = Vec::new();
@@ -249,116 +250,6 @@ fn creeps_do_not_aggro_invisible_units() {
     );
 }
 
-/// 绕障寻路 e2e：竖墙封死中线、缺口在北端——显式 goal 必须绕行而非撞墙止步
-#[test]
-fn hero_detours_around_wall() {
-    let (w, h) = (64usize, 64usize);
-    let mut cells = vec![1u8; w * h];
-    // 竖墙 x=32 全高，只留 y 0..4 的北端缺口
-    for y in 4..h {
-        cells[y * w + 32] = 0;
-    }
-    let arena = Arena::from_cells(w, h, cells);
-    let mut world = World {
-        tick: 0,
-        arena,
-        entities: Vec::new(),
-        projectiles: Vec::new(),
-        next_id: 1,
-        next_projectile_seq: 1,
-        next_wave: Tick::MAX, // 不出兵，聚焦单实体
-        rng: Rng::new(),
-        winner: None,
-        spell_profiles: std::collections::HashMap::new(),
-        spell_events: Vec::new(),
-        buff_profiles: std::collections::HashMap::new(),
-        buff_events: Vec::new(),
-        order_events: Vec::new(),
-        time_of_day: 8.0,
-        day: crate::DayCycle::default(),
-        recloak_ticks: crate::CLOAK_FADE_TICKS,
-        buy_requests: Vec::new(),
-        use_item_requests: Vec::new(),
-        learn_requests: Vec::new(),
-        night_regen: std::collections::BTreeSet::new(),
-    };
-    let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
-
-    world
-        .apply(Order::Move {
-            unit: hero,
-            x: 1552.0,
-            y: 1040.0,
-        })
-        .unwrap();
-    let mut min_y = f32::MAX;
-    for _ in 0..2000 {
-        world.step();
-        let e = world.entity(hero).unwrap();
-        min_y = min_y.min(e.y);
-        // 墙列 x∈[1024,1056) 只许在北端缺口（y<128）穿越
-        if e.x >= 1024.0 && e.x < 1056.0 {
-            assert!(e.y < 128.0, "穿墙: x={} y={}", e.x, e.y);
-        }
-        if e.goal.is_none() {
-            break;
-        }
-    }
-    let e = world.entity(hero).unwrap();
-    assert_eq!((e.x, e.y), (1552.0, 1040.0), "绕行后应精确到点");
-    assert!(min_y < 128.0, "应从北端缺口绕行（min_y={min_y}）");
-}
-
-/// 寻路确定性：同一场绕障对局跑两遍，逐 50 tick 哈希序列相同
-#[test]
-fn detour_determinism_double_run() {
-    let run_once = || {
-        let (w, h) = (64usize, 64usize);
-        let mut cells = vec![1u8; w * h];
-        for y in 4..h {
-            cells[y * w + 32] = 0;
-        }
-        let mut world = World {
-            tick: 0,
-            arena: Arena::from_cells(w, h, cells),
-            entities: Vec::new(),
-            projectiles: Vec::new(),
-            next_id: 1,
-            next_projectile_seq: 1,
-            next_wave: Tick::MAX,
-            rng: Rng::new(),
-            winner: None,
-            spell_profiles: std::collections::HashMap::new(),
-            spell_events: Vec::new(),
-            buff_profiles: std::collections::HashMap::new(),
-            buff_events: Vec::new(),
-            order_events: Vec::new(),
-            time_of_day: 8.0,
-            day: crate::DayCycle::default(),
-            recloak_ticks: crate::CLOAK_FADE_TICKS,
-            buy_requests: Vec::new(),
-            use_item_requests: Vec::new(),
-            learn_requests: Vec::new(),
-            night_regen: std::collections::BTreeSet::new(),
-        };
-        let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
-        world
-            .apply(Order::Move {
-                unit: hero,
-                x: 1552.0,
-                y: 1040.0,
-            })
-            .unwrap();
-        let mut hashes = Vec::new();
-        for _ in 0..600 {
-            world.step();
-            hashes.push(world.hash());
-        }
-        hashes
-    };
-    assert_eq!(run_once(), run_once(), "双跑哈希序列分叉");
-}
-
 /// despawn（脚本移除的世界侧同步）：实体消失、幂等如实 false、
 /// 移除后世界照常运转（弹道/决策对失踪实体的处理与死亡同构）
 #[test]
@@ -382,33 +273,36 @@ fn attack_move_order_sets_goal_and_stance_atomically() {
     let mut w = World::new_single_lane_3v3();
     let hero = w.entities.iter().find(|e| e.kind == Kind::Hero).unwrap().id;
     // 原子落地：goal + 姿态
-    assert!(w
-        .apply(Order::AttackMove {
+    assert!(
+        w.apply(Order::AttackMove {
             unit: hero,
             x: 600.0,
             y: 600.0
         })
-        .is_ok());
+        .is_ok()
+    );
     let e = w.entity(hero).unwrap();
     assert_eq!(e.goal, Some((600.0, 600.0)));
     assert!(e.auto_acquire, "姿态应随令开启（原子——录像回放同径）");
     // 显式移动取消姿态（既有语义不漂移）
-    assert!(w
-        .apply(Order::Move {
+    assert!(
+        w.apply(Order::Move {
             unit: hero,
             x: 700.0,
             y: 700.0
         })
-        .is_ok());
+        .is_ok()
+    );
     assert!(!w.entity(hero).unwrap().auto_acquire);
     // 再次姿态令 → 停止令清位
-    assert!(w
-        .apply(Order::AttackMove {
+    assert!(
+        w.apply(Order::AttackMove {
             unit: hero,
             x: 800.0,
             y: 800.0
         })
-        .is_ok());
+        .is_ok()
+    );
     assert!(w.apply(Order::Stop { unit: hero }).is_ok());
     let e = w.entity(hero).unwrap();
     assert!(!e.auto_acquire && e.goal.is_none());
@@ -439,12 +333,13 @@ fn attacking_breaks_invisibility_then_recloaks() {
     let f = w.entity_mut(foe).unwrap();
     f.x = sx + 60.0;
     f.y = sy;
-    assert!(w
-        .apply(Order::Attack {
+    assert!(
+        w.apply(Order::Attack {
             unit: striker,
             target: foe
         })
-        .is_ok());
+        .is_ok()
+    );
     for _ in 0..3 {
         run(&mut w, 1);
         if !w.entity(striker).unwrap().invisible {
@@ -482,12 +377,13 @@ fn cancelled_windup_does_not_break_invisibility() {
     f.x = sx + 60.0;
     f.y = sy;
     f.hp = 1;
-    assert!(w
-        .apply(Order::Attack {
+    assert!(
+        w.apply(Order::Attack {
             unit: striker,
             target: foe
         })
-        .is_ok());
+        .is_ok()
+    );
     w.entity_mut(foe).unwrap().hp = 0; // windup 前已死 → 判定失败取消
     run(&mut w, 3);
     assert!(
