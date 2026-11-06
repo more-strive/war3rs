@@ -726,5 +726,7 @@ mod endgame;
 mod inrange;
 #[path = "dota_map/realpush.rs"]
 mod realpush;
+#[path = "dota_map/tenhumans.rs"]
+mod tenhumans;
 #[path = "dota_map/winner.rs"]
 mod winner;
