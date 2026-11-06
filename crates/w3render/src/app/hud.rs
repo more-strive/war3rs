@@ -103,6 +103,12 @@ pub(crate) struct HudSlot(pub HudKey);
 #[derive(Component)]
 pub(crate) struct PortraitBox;
 
+/// 头像图标层（S4 余量·头像真图）：44×44 ImageNode 铺满头像框，探针
+/// 解出（`rawcodes[hero]` → units 面恒正常形）才点亮；缺席链任一环
+/// （rawcode 未下行/探针缺席/查无图）保持隐藏——阵营色块回退
+#[derive(Component)]
+pub(crate) struct PortraitIcon;
+
 /// 生成底部命令栏（setup 一次）。全宽贴底，内容居中；压掉旧的
 /// "底部操作提示"一行文本（热键提示移进栏内右区，信息不丢）。
 pub(crate) fn spawn_command_bar(commands: &mut Commands) {
@@ -150,7 +156,19 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                     },
                     BorderColor::all(Color::srgb(0.78, 0.68, 0.42)),
                     BackgroundColor(Color::srgb(0.25, 0.25, 0.28)),
-                ));
+                ))
+                .with_children(|frame| {
+                    frame.spawn((
+                        PortraitIcon,
+                        ImageNode::default(),
+                        Visibility::Hidden,
+                        Node {
+                            width: Val::Percent(100.0),
+                            height: Val::Percent(100.0),
+                            ..default()
+                        },
+                    ));
+                });
                 zone.spawn((
                     HeroText,
                     Text::new(""),
@@ -334,6 +352,12 @@ pub(super) fn refresh_bar(
         ),
     >,
     mut portrait_q: Query<&mut BackgroundColor, With<PortraitBox>>,
+    // 头像图标层与技能/物品格图标层配对互斥（B0001——两 Query 都摸
+    // ImageNode/Visibility，Without 不全即系统参数冲突 panic）
+    mut portrait_icon_q: Query<
+        (&mut ImageNode, &mut Visibility),
+        (With<PortraitIcon>, Without<AbilityIcon>, Without<ItemIcon>),
+    >,
     mut icons: ResMut<IconCache>,
     mut images: ResMut<Assets<Image>>,
     ability_icon_q: Query<(&AbilityIcon, &mut ImageNode, &mut Visibility), Without<ItemIcon>>,
@@ -400,6 +424,23 @@ pub(super) fn refresh_bar(
     }
     if let Ok(mut c) = portrait_q.single_mut() {
         c.0 = team_color;
+    }
+    // 头像真图（S4 余量）：rawcodes 旁路（131 刀 R3 收口）取英雄单位
+    // 4CC → units 面图标（恒正常形）；缺席链任一环节 → 隐藏，阵营色
+    // 块回退（美术增益不是门槛）
+    let portrait = viewer
+        .renderer
+        .hero
+        .and_then(|h| viewer.view.rawcodes.get(&h).copied())
+        .and_then(|code| icons.handle(code as i32, 1, &mut images));
+    if let Ok((mut img, mut vis)) = portrait_icon_q.single_mut() {
+        match portrait {
+            Some(h) => {
+                img.image = h;
+                *vis = Visibility::Visible;
+            }
+            None => *vis = Visibility::Hidden,
+        }
     }
 
     // 英雄面板（3.14 第二件）+ HUD 真图标（美术链）：图标层先刷（缓存先
@@ -479,6 +520,27 @@ mod tests {
     /// 十个热键位身份恰各出现一次（点击路由按它归位热键）。空 World +
     /// `World::flush` 应用命令——headless 无布局系统参与。不锁实体序：
     /// bevy 0.19 实体 bits 序与 spawn 序相反（实证），位序是内部实现细节
+    #[test]
+    fn portrait_box_has_hidden_icon_layer() {
+        // S4 余量（头像真图）布线锁：头像框内恰一个图标层，初始隐藏
+        // （rawcodes 旁路 + 探针解出才点亮）；框本体照旧（阵营色块回退面）
+        let mut world = bevy::ecs::world::World::new();
+        {
+            let mut commands = world.commands();
+            spawn_command_bar(&mut commands);
+        }
+        world.flush();
+        let n = world.query::<&PortraitIcon>().iter(&world).count();
+        assert_eq!(n, 1, "恰一个头像图标层");
+        let hidden = world
+            .query::<(&PortraitIcon, &Visibility)>()
+            .iter(&world)
+            .filter(|(_, v)| **v == Visibility::Hidden)
+            .count();
+        assert_eq!(hidden, 1, "初始隐藏");
+        assert_eq!(world.query::<&PortraitBox>().iter(&world).count(), 1);
+    }
+
     #[test]
     fn hud_slots_cover_all_hotkey_positions() {
         let mut world = bevy::ecs::world::World::new();

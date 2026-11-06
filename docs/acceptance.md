@@ -1408,3 +1408,26 @@ render.rs 转发点零改动）→ 窗口 `IconCache` 懒解 → `shop.rs` 行�
 
 余量：HUD 头像框真图（同数据源，`viewer.hero` 4CC 直查）、物品名
 （S3 外部数据源刀）。
+
+## HUD 头像框真图（2026-11-06，轨道⑩ S4 余量，第二百二十五刀）
+
+数据链全部复用既有件：`ClientView.rawcodes`（131 刀 R3 收口旁路）→
+`hud_icon_probe` units 面（221 刀）→ `IconCache`（158 刀懒解缓存）——
+本刀只是消费面：`PortraitIcon` 图标层 + `update_hud` 三行查找点亮；
+缺席链（rawcode 未下行/探针缺席/查无图）回退阵营色块。配对 Without
+修复三层图标 Query 的 B0001 冲突 panic。捎 demo `-random` 段（RI2 门
+后直发，移动循环顺延 stage 7）。
+
+### 验收
+
+- 单测：212 绿（新 portrait 布线锁——头像框内恰一图标层、初始隐藏）；
+  clippy window 档 -D 0；fmt 净。
+- **窗口冒烟（回退档 ✅）**：未选人 `--shot` 截图经视觉判读——头像框
+  纯灰块 + "spectator"（缺席链回退正确）、219 真贴图地形同框、小地图/
+  HUD 格齐；`update_hud` 修 B0001 后整窗 exit=0（系统接线实证）。
+- **正向档（开放项，如实记档）**：demo `-random` 发出（客户端 sent 2）
+  但 tick 1018 仍 hero -——`-random → HeroPanel 下发 → 客户端绑定` 链
+  首次被端到端暴露（216 只测购买径的面板认领、131 只锁 rawcodes 下行）。
+  归因待安静机器带 `--ledger` 复跑（多窗测试突发期 serve 进程被间歇
+  终结，无法稳定复现）；223 刀「选人锚 v2 落酒馆」疑似相邻面。本刀
+  渲染面三层（绑定 216 测锁/解码 221 语料锁/查表 158 测锁）无缺陷。

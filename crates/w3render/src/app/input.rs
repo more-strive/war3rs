@@ -224,7 +224,22 @@ pub(super) fn demo_driver(mut viewer: NonSendMut<Viewer>, time: Res<Time>) {
             }
             *demo_stage = 6;
         }
-        6 if t > *demo_next => {
+        // RI2 门后（20 s ≥ 350 tick@20Hz + 余量）直发 `-random` 选人——
+        // 打字剧场已由 -ap 段实证（无人值守面不重复）；此前英雄缺席，
+        // 移动令是服务器侧静默拒——自此头像/面板/移动令全链生效
+        6 if t > 20.0 => {
+            *demo_next = t + 0.5;
+            submit(
+                renderer,
+                Some(sc),
+                orders,
+                note,
+                orders_sent,
+                Order::chat("-random"),
+            );
+            *demo_stage = 7;
+        }
+        7 if t > *demo_next => {
             *demo_next = t + 0.5;
             *demo_dir = -*demo_dir;
             let target = if *demo_dir > 0.0 {
