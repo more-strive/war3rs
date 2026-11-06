@@ -241,20 +241,26 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             map,
             game,
             assisted,
+            solo,
             tick_ms,
             burst,
         } => {
             // ADR-0010：--map 给出则组装真图脚本对局（构造器在模拟线程内
             // 执行装载——w3net 不依赖 w3bridge，组装函数在 w3cli::serve）
+            // solo（轨道⑩ S1）：组装回执经 channel 交驱动线程（tenhumans
+            // 同款出队；驱动器见 w3cli::solo）
+            let (solo_tx, solo_rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
             let make: Option<Box<dyn FnOnce() -> w3server::Match + Send>> = map.map(|m| {
                 let game_dir = game.unwrap_or_else(|| {
                     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
                         .join("../../testdata/WarcraftIIIFrozenThrone")
                 });
+                let solo_tx = if solo { Some(solo_tx.clone()) } else { None };
                 // 辅助链只在诊断时显式启用，默认不迁移归属、不覆盖玩家命令。
                 // 默认（assisted=false）走**裸组装**（180 刀翻转）：不注入
                 // `-ap`——模式选择交给真人聊天（173/176/180 链闭环：真客户端
                 // 自打 -ap → 酒馆 BuyItem 选人）。诊断链维持注入 + 英雄进场。
+                // solo 与裸组装同基（模式/选人全走真人/bot 聊天路径）。
                 Box::new(move || {
                     let built = if assisted {
                         w3cli::serve::scripted_match_opts(&m, &game_dir, true)
@@ -262,12 +268,54 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         w3cli::serve::scripted_match_raw(&m, &game_dir)
                     };
                     match built {
-                        Ok(Some((m, _info))) => m,
+                        Ok(Some((m, info))) => {
+                            if let Some(tx) = solo_tx {
+                                let _ = tx.send(info);
+                            }
+                            m
+                        }
                         Ok(None) => panic!("地图不存在：{}", m.display()),
                         Err(e) => panic!("脚本对局组装失败：{e}"),
                     }
                 }) as Box<dyn FnOnce() -> w3server::Match + Send>
             });
+            // 单人驱动线程（轨道⑩ S1）：std 线程 + 自有 current_thread
+            // runtime（156 intapi host 先例——对调用方上下文无要求）。
+            // 先于服务器监听就绪而起，连接重试兜住竞速；终局后驱动器
+            // 退出、服务器继续服务（人类客户端还在看结算）
+            if solo {
+                let addr_s = addr.clone();
+                std::thread::Builder::new()
+                    .name("solo-driver".into())
+                    .spawn(move || {
+                        let rt = match tokio::runtime::Builder::new_current_thread()
+                            .enable_all()
+                            .build()
+                        {
+                            Ok(rt) => rt,
+                            Err(e) => {
+                                eprintln!("单人驱动器：runtime 构建失败：{e}");
+                                return;
+                            }
+                        };
+                        let info = match solo_rx.recv_timeout(std::time::Duration::from_secs(300)) {
+                            Ok(info) => info,
+                            Err(_) => {
+                                eprintln!("单人驱动器：组装回执 5 分钟内未送达，退出");
+                                return;
+                            }
+                        };
+                        let opts = w3cli::solo::SoloOpts::default();
+                        match rt.block_on(w3cli::solo::drive(&addr_s, info.world, &opts)) {
+                            Ok(o) => eprintln!(
+                                "单人驱动器：终局 winner={:?} tick={}（bot 令 {}）",
+                                o.winner, o.end_tick, o.sent
+                            ),
+                            Err(e) => eprintln!("单人驱动器退出：{e}"),
+                        }
+                    })
+                    .expect("单人驱动线程应可起");
+            }
             w3net::run_blocking_with_sim(
                 &addr,
                 replay_dir,

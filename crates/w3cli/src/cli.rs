@@ -101,6 +101,11 @@ pub enum Command {
         /// 启用辅助选人、归属补丁和 AI（诊断用途，不能作为真人验收）
         #[arg(long, requires = "map")]
         assisted: bool,
+        /// 单人组局（轨道⑩ S1，docs/SOLO.md）：裸组装 + 9 个内置 bot 客户端
+        /// 走真人 TCP 径驱动（先连占 0..8 座）；人类 = 之后连入的第一个
+        /// 客户端（第 10 座），聊天 -ap/-random 自主参与，驱动器零介入
+        #[arg(long, requires = "map", conflicts_with = "assisted")]
+        solo: bool,
         /// 模拟步长（毫秒）：默认 50 = 实时 20Hz；快进档调小（e2e 形 5）
         #[arg(long, default_value_t = 50)]
         tick_ms: u64,

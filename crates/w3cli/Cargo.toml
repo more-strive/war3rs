@@ -45,6 +45,9 @@ w3jassvm = { path = "../w3jassvm" }
 w3bridge = { path = "../w3bridge" }
 clap = { version = "4", features = ["derive"] }
 png = "0.17"
+# 单人组局驱动器（solo.rs）：bot 客户端连接/驱动需要 runtime 与定时器；
+# 生产面最小特征集（测试面的完整集在 dev-dependencies）
+tokio = { version = "1", features = ["rt", "net", "time"] }
 
 [dev-dependencies]
 # 集成测试（serve_map e2e）：真 TCP + tokio 测试宏，与 w3net 测试同口径

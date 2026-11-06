@@ -15,3 +15,6 @@ mod png;
 pub mod render3d;
 pub mod replay;
 pub mod serve;
+/// 单人组局 bot 驱动器（轨道⑩ S1，docs/SOLO.md）：serve --solo 的
+/// 「另外九个人」——真人 TCP 受理径驱动，人类座位零介入
+pub mod solo;
