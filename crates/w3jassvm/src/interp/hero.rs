@@ -32,12 +32,14 @@
 //!   脚本不自发，6.83d 全文零 `GetHeroSkillPoints` 读回，170 刀「生产图
 //!   英雄无点可花」余量的兑现）；降级/剥级不回收（与三围「降级不缩」
 //!   同假设档）；
-//! - GetHeroProperName 无名册数据，暂答空串（目录接名字后换）；
+//! - GetHeroProperName 取对象目录的 `Propernames` 名册（183 刀接线；
+//!   按该类型创建序轮取——序号规则是假设档，见 native 臂注释）；
 //! - 升级（含引擎授予与脚本 AddHeroXP）逐级点火英雄升级事件
 //!   （EVENT_UNIT_HERO_LEVEL 78 / EVENT_PLAYER_HERO_LEVEL 41 双通道，
 //!   patch_common.j:589/531 实证；连升 N 级发 N 次——引擎粒度未证）。
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::value::{Handle, Value};
 use crate::ExecError;
@@ -305,8 +307,19 @@ pub(crate) fn native(
             };
             r(Value::Bool(ok))
         }
-        // ———— 名字：无名册数据，暂答空串（假设档见模块注释）————
-        "GetHeroProperName" => r(Value::Str("".into())),
+        // ———— 名字（183 刀）：名册按该类型的创建序轮取（同 rawcode 第二只
+        // 拿第二个名，用尽回到第一个——假设档：原版序号规则未实证，DotA
+        // 6.83d 全文零调用，接的是语义完整性而非真图收益）。无目录/无名册
+        // 答空串，与旧零值桩同行为
+        "GetHeroProperName" => {
+            let n = handle(0)
+                .and_then(|h| it.units.get(h).map(|u| u.typeid))
+                .and_then(|t| it.units.proper_name_for(t).map(str::to_string));
+            r(Value::Str(match n {
+                Some(n) => Rc::from(n.as_str()),
+                None => Rc::from(""),
+            }))
+        }
         // ———— 复活（3.5 提交 3）：x/y 或 loc 共径 ————
         "ReviveHero" => {
             let ok = match handle(0) {

@@ -14,6 +14,7 @@ mod hero;
 mod invulnerability;
 mod items;
 mod learn;
+mod names;
 mod orderev;
 mod orders;
 mod player_layout;

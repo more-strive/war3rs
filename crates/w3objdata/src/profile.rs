@@ -48,8 +48,13 @@ impl FuncTables {
             .map(String::as_str)
     }
 
+    /// 段数（诊断：清点名字段/技能段的覆盖）
+    pub(crate) fn len(&self) -> usize {
+        self.0.len()
+    }
+
     /// 后读文件覆盖先读文件（同名键整值替换）
-    fn merge(&mut self, other: FuncTables) {
+    pub(crate) fn merge(&mut self, other: FuncTables) {
         for (sec, kv) in other.0 {
             self.0.entry(sec).or_default().extend(kv);
         }

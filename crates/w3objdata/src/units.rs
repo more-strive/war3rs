@@ -467,6 +467,13 @@ pub struct UnitCatalog {
     /// DotA 酒馆 37 段全 Sellunits（n005=12 英雄）、**物品店零 Sellitems**
     /// ——物品店走商店自有库存面（记档，购买链消费归后续）
     pub sales: BTreeMap<[u8; 4], SellLists>,
+    /// 名字层（183 刀）：4CC → `Name=`（`Units\*UnitStrings.txt` 段合并；
+    /// 语言随安装，DotA 优化图的图内段整表替换后为英文名）。独立侧表
+    /// （同 abilities/sales 先例——保 `UnitData: Copy`，String 不入体）
+    pub names: BTreeMap<[u8; 4], String>,
+    /// 英雄名册（`Propernames=` 逗号表，保序保重）：`GetHeroProperName`
+    /// 的取值源——原版按该类型的创建序轮取（索引规则见 jassvm hero 域）
+    pub proper_names: BTreeMap<[u8; 4], Vec<String>>,
 }
 
 /// 一个单位的卖品表（Profile 段逗号对象码；空表不入侧表）
@@ -630,11 +637,20 @@ impl GameData {
                 }
             }
         }
+        // 名字层（183 刀）：`Units\*UnitStrings.txt` 段合并（Name/Propernames）。
+        // 走级联读——保护图的字符串段是隐藏条目（listfile 被裁），按名直读命中。
+        // 表缺席容错：合成夹具/精简安装名字全空，名册照用（名字是增益不是门槛）
+        let strings = crate::strings::load(|p| self.read(p));
+        let (names, proper_names) = strings.names_of(base.keys().copied());
         let mut catalog = UnitCatalog {
             units: base.clone(),
             orphans: Vec::new(),
             abilities,
             sales,
+            // 名字层（183 刀）：字符串段读的是**级联**（图内隐藏段优先），
+            // 与数值面同源——DotA 英雄名因此取图内英文名册而非基表中文名
+            names,
+            proper_names,
         };
         if let Some(table) = changes {
             for obj in &table.original {

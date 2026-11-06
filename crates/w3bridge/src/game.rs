@@ -126,6 +126,19 @@ impl<'a> ScriptedGame<'a> {
             .iter()
             .map(|(k, v)| (i32::from_be_bytes(*k), v.gold_cost))
             .collect();
+        // 名字两表（183 刀）：Name=/Propernames= 侧表快照——VM 不持有对象
+        // 目录，桥做数值搬运（item_prices 同先例）。同样须在 units move
+        // 进 backend 前取；名字不参与模拟，纯展示面
+        let unit_names: Vec<(i32, String)> = units
+            .names
+            .iter()
+            .map(|(k, v)| (i32::from_be_bytes(*k), v.clone()))
+            .collect();
+        let hero_proper: Vec<(i32, Vec<String>)> = units
+            .proper_names
+            .iter()
+            .map(|(k, v)| (i32::from_be_bytes(*k), v.clone()))
+            .collect();
         // 世界共享句柄（ADR-0010 D）：backend 与 ScriptedGame 同一实例——
         // 投影读面（world()）与泵（trait 方法内的 borrow_mut）分时段借用
         let world = std::sync::Arc::new(std::sync::Mutex::new(world));
@@ -155,6 +168,7 @@ impl<'a> ScriptedGame<'a> {
             step_events: Vec::new(),
             script_events: Vec::new(),
         }));
+        vm.set_unit_names(unit_names, hero_proper);
         Self {
             player_layout,
             vm,

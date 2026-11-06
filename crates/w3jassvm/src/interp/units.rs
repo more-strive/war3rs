@@ -29,6 +29,9 @@
 use crate::value::{Handle, Value, PLAYER_BASE};
 use crate::ExecError;
 
+/// 名字域（GetUnitName/GetObjectName）：只读展示面，独立成文件（§4.1）
+mod names;
+
 /// 中立被动槽（CreateUnit 无主时的兜底归属；bj_PLAYER_NEUTRAL_PASSIVE=15 实证）
 const NEUTRAL_PASSIVE: u32 = 15;
 
@@ -111,11 +114,53 @@ impl Unit {
 /// 候选以快照返回（Vec<Handle>），调用方先取快照再跑回调，避免跨可变借用
 pub(crate) struct UnitTable {
     units: Vec<Unit>,
+    /// 名字表（183 刀）：4CC → `Name=`（桥从对象目录侧表搬运——VM 不持有
+    /// objdata，构建图隔离同 item_catalog/unit_prices 先例）。无目录的
+    /// 独立 VM 是空表，native 答空串（零值桩同行为）
+    names: std::collections::BTreeMap<i32, String>,
+    /// 英雄名册：4CC → `Propernames=` 逗号表（保序保重）
+    proper_names: std::collections::BTreeMap<i32, Vec<String>>,
+    /// 每类型创建计数（名册轮取序号；1 = 该类型首只）。只按类型增减，
+    /// 不参与遍历——确定性纪律同表内其余结构
+    name_seq: std::collections::BTreeMap<i32, u32>,
 }
 
 impl UnitTable {
     pub(crate) fn new() -> Self {
-        Self { units: Vec::new() }
+        Self {
+            units: Vec::new(),
+            names: std::collections::BTreeMap::new(),
+            proper_names: std::collections::BTreeMap::new(),
+            name_seq: std::collections::BTreeMap::new(),
+        }
+    }
+
+    /// 注入名字两表（桥在脚本执行前调；重复注入 = 整表替换）
+    pub(crate) fn set_names(
+        &mut self,
+        names: std::collections::BTreeMap<i32, String>,
+        proper_names: std::collections::BTreeMap<i32, Vec<String>>,
+    ) {
+        self.names = names;
+        self.proper_names = proper_names;
+    }
+
+    /// 对象名（`GetUnitName`/`GetObjectName` 的取值源）
+    pub(crate) fn name_of(&self, typeid: i32) -> Option<&str> {
+        self.names.get(&typeid).map(String::as_str)
+    }
+
+    /// 英雄名：按该类型的**创建序**轮取名册（原版：同 rawcode 第二只拿
+    /// 第二个名字，名册用尽回到第一个）。名字表缺席 → None（答空串）
+    pub(crate) fn proper_name_for(&self, typeid: i32) -> Option<&str> {
+        let list = self.proper_names.get(&typeid)?;
+        if list.is_empty() {
+            return None;
+        }
+        // 未在创建表里（如复活改类型/脚本外造的单位）按首只处理
+        let seq = self.name_seq.get(&typeid).copied().unwrap_or(1).max(1);
+        let idx = (seq as usize - 1) % list.len();
+        Some(list[idx].as_str())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -128,6 +173,8 @@ impl UnitTable {
         y: f32,
         face: f32,
     ) {
+        // 名册轮取序号：该类型第几只（GetHeroProperName 用，见 proper_name_for）
+        *self.name_seq.entry(typeid).or_insert(0) += 1;
         self.units.push(Unit {
             handle,
             owner,
@@ -254,6 +301,9 @@ pub(crate) fn native(
         _ => 0,
     };
     let r = |v: Value| Some(Ok(v));
+    if let Some(r) = names::native(it, name, args) {
+        return Some(r);
+    }
     match name {
         "CreateUnit" => {
             // 无主（null/错型）归中立被动 15；类型检查过的脚本到不了错型分支

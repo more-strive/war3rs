@@ -486,6 +486,21 @@ impl<'a> Interp<'a> {
         self.item.set_catalog(entries);
     }
 
+    /// 名字两表注入（183 刀）：unitId → `Name=` 与 unitId → `Propernames=`
+    /// 名册——桥从 `UnitCatalog` 侧表搬运（VM 不持有 objdata，构建图隔离
+    /// 同 item_catalog）。初始化参数族，不进 tick 哈希；应在 config/main 前调。
+    /// 空表 = 无目录（GetUnitName/GetObjectName/GetHeroProperName 答空串）
+    pub fn set_unit_names(
+        &mut self,
+        names: impl IntoIterator<Item = (i32, String)>,
+        proper_names: impl IntoIterator<Item = (i32, Vec<String>)>,
+    ) {
+        self.units.set_names(
+            names.into_iter().collect(),
+            proper_names.into_iter().collect(),
+        );
+    }
+
     /// 物品补货表注入（3.4 商店库存消费）：itemId → 补货秒（桥从
     /// ItemData.stock_regen[istr] 组装）。初始化参数族——不进 tick 哈希
     /// （ADR-0009）；应与 item_catalog 同期（config/main 前）调
