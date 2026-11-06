@@ -96,6 +96,16 @@ impl<'a> ScriptedGame<'a> {
             )
         });
         // 价目拷贝（商店面 v1）：目录提取用——VM 名册不回读价
+        // 名字快照（S3 物品名刀）：物品面条目与 dummy 映射取名源
+        self.item_names = catalog
+            .items
+            .iter()
+            .filter_map(|(id, d)| {
+                d.name
+                    .as_ref()
+                    .map(|n| (u32::from_be_bytes(*id) as i32, n.clone()))
+            })
+            .collect();
         self.item_prices = catalog
             .items
             .iter()
@@ -110,6 +120,20 @@ impl<'a> ScriptedGame<'a> {
             .filter_map(|(id, d)| d.stock_regen.map(|s| (u32::from_be_bytes(*id) as i32, s)))
             .collect::<Vec<_>>();
         self.vm.set_stock_restock(restock);
+        self
+    }
+
+    /// 挂 dummy↔物品映射（S3 物品名刀）：图脚本 Recipe_Definitions
+    /// 字面量表（`w3objdata::parse_shop_item_map` 在 serve 装配点解析）。
+    /// 只供 shop_catalogs 显示层取名——交易身份仍是 dummy（引擎卖单位链）
+    pub fn with_dummy_item_map(
+        mut self,
+        map: &std::collections::BTreeMap<[u8; 4], [u8; 4]>,
+    ) -> Self {
+        self.dummy_items = map
+            .iter()
+            .map(|(d, i)| (u32::from_be_bytes(*d) as i32, u32::from_be_bytes(*i) as i32))
+            .collect();
         self
     }
 
@@ -198,6 +222,8 @@ impl<'a> ScriptedGame<'a> {
             deaths_synced: 0,
             world,
             item_prices: std::collections::BTreeMap::new(),
+            item_names: std::collections::BTreeMap::new(),
+            dummy_items: std::collections::BTreeMap::new(),
             learn_caps: std::collections::BTreeMap::new(),
             unit_prices,
             unit_names: names_table,
@@ -476,9 +502,17 @@ impl<'a> ScriptedGame<'a> {
                 let out = rows.entry(id).or_default();
                 out.extend(entries.into_iter().map(|(item, cur, max)| {
                     let name = if unit_table {
-                        self.unit_names.get(&item).cloned().unwrap_or_default()
+                        // S3 物品名：货架 dummy（h0XX）先映射真物品再取名；
+                        // 普通单位（酒馆英雄）走单位名。映射缺席如实回退
+                        // 单位名/空串——客户端 4CC 降级口径不变
+                        match self.dummy_items.get(&item) {
+                            Some(&real) => self.item_names.get(&real).cloned().unwrap_or_default(),
+                            None => self.unit_names.get(&item).cloned().unwrap_or_default(),
+                        }
                     } else {
-                        String::new()
+                        // 物品面（VM 物品库存）：真物品名（218 的「物品名
+                        // 归 S3」在此兑现）；缺名空串回退 4CC
+                        self.item_names.get(&item).cloned().unwrap_or_default()
                     };
                     (
                         item,

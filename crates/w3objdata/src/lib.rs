@@ -26,6 +26,9 @@ mod abilities;
 mod items;
 mod misc;
 mod profile;
+/// 物品商店 dummy↔物品映射（轨道⑩ S3：脚本字面量表解析）
+pub use shop_map::parse_shop_item_map;
+mod shop_map;
 mod strings;
 mod units;
 pub use abilities::{

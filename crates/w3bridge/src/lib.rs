@@ -84,4 +84,12 @@ pub struct ScriptedGame<'a> {
     /// 学技约束（学技能链）：4CC → (levels 上限, reqLevel 习得门槛)——
     /// `with_abilities` 顺带留档（VM 不持有 objdata，引擎闸参数由桥带入）
     pub(crate) learn_caps: std::collections::BTreeMap<i32, (u8, i32)>,
+    /// 物品显示名（S3 物品名刀）：4CC → ItemStrings Name=——
+    /// with_item_catalog 顺带快照（物品面条目与 dummy→物品映射后的
+    /// 取名源；纯展示面，不参与模拟）
+    pub(crate) item_names: std::collections::BTreeMap<i32, String>,
+    /// dummy↔物品映射（S3）：货架 dummy 单位 4CC → 真物品 4CC（图脚本
+    /// Recipe_Definitions 字面量表——serve 装配时解析注入）。买 dummy
+    /// 的交易身份不变，此表只供显示层取名
+    pub(crate) dummy_items: std::collections::BTreeMap<i32, i32>,
 }

@@ -141,6 +141,93 @@ endfunction
     );
 }
 
+/// S3 物品名刀：两面取名——units 面货架 dummy（h0XX）经映射取真物品名
+/// （交易 id 不变仍是 dummy）；items 面（VM 物品库存）直接真物品名
+#[test]
+fn shop_catalogs_name_items_via_dummy_map_and_items_face() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native AddItemToStock takes unit whichUnit, integer itemId, integer currentStock, integer stockMax returns nothing
+globals
+unit shop = null
+endglobals
+function main takes nothing returns nothing
+    set shop = CreateUnit(Player(15), 'n00V', 160.0, 128.0, 0.0)
+    call AddItemToStock(shop, 'cklg', 1, 2)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"n00V", data());
+    // 货架 dummy：无单位名（Custom_h0XX 不入 names——真实语料口径）
+    catalog.units.insert(
+        *b"h011",
+        w3objdata::UnitData {
+            gold_cost: 450,
+            ..data()
+        },
+    );
+    catalog.sales.insert(
+        *b"n00V",
+        w3objdata::SellLists {
+            items: Vec::new(),
+            units: vec![*b"h011"],
+        },
+    );
+    let mut items = w3objdata::ItemCatalog::default();
+    items.items.insert(
+        *b"I00A",
+        w3objdata::ItemData {
+            name: Some("Boots of Speed".to_string()),
+            gold_cost: 450,
+            ..Default::default()
+        },
+    );
+    items.items.insert(
+        *b"cklg",
+        w3objdata::ItemData {
+            name: Some("Claws of Attack".to_string()),
+            gold_cost: 100,
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_item_catalog(&items)
+    .with_dummy_item_map(&[(*b"h011", *b"I00A")].into_iter().collect());
+    game.call("main").unwrap();
+
+    let cats = game.shop_catalogs();
+    assert_eq!(cats.len(), 1, "一店：{cats:?}");
+    let (_, entries) = &cats[0];
+    // 顺序：两源合并（VM 物品库存先、单位货架后——shop_catalogs 源序）
+    let boot = entries
+        .iter()
+        .find(|e| e.0 == i32::from_be_bytes(*b"h011"))
+        .expect("dummy 货架条目在");
+    assert_eq!(
+        boot.4, "Boots of Speed",
+        "dummy 经映射取真物品名（id 仍是 h011——交易身份不变）"
+    );
+    assert_eq!(boot.1, 450, "价走 unit_prices（dummy goldcost）");
+    let claw = entries
+        .iter()
+        .find(|e| e.0 == i32::from_be_bytes(*b"cklg"))
+        .expect("物品库存条目在");
+    assert_eq!(claw.4, "Claws of Attack", "items 面直接真物品名");
+}
+
 /// 未桥接的店（纯 VM 记账、无世界实体）不出目录——客户端买不到看不见的店
 #[test]
 fn unbridged_shop_is_absent() {

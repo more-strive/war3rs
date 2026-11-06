@@ -46,6 +46,18 @@ fn rc(s: &str) -> [u8; 4] {
     [b[0], b[1], b[2], b[3]]
 }
 
+/// 图内主脚本文本（CR 行尾归一——打包器机器纹路）
+fn map_script_text(map_path: &std::path::Path) -> String {
+    let arc = Archive::open(map_path).unwrap();
+    let name = ["scripts\\war3map.j", "war3map.j"]
+        .into_iter()
+        .find(|n| arc.find(n).is_some())
+        .expect("主脚本应在");
+    let raw = arc.read(name).unwrap();
+    let text = String::from_utf8_lossy(&raw).into_owned();
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
 /// 六物品店的 dummy 货架（数量 + 首/尾锚）。数量来自图内
 /// NeutralUnitFunc.txt 的 Sellunits 列（n00V=10、其余 12——探针直读）。
 #[test]
@@ -145,4 +157,44 @@ fn dota_dummy_prices_and_base_shop_items_face() {
         !catalog.sales.contains_key(&rc("ngme")),
         "基表 ngme 缺席是记档现状（若转绿=解析面已补读基表，更新此锁与本注释）"
     );
+}
+
+/// dummy↔物品映射语料锁（S3 物品名刀）：真图脚本 121 对，锚
+/// h011→I00A（Boots of Speed——G00 图标 BTNBootsOfSpeed / FU0 价 450
+/// 双互证；消费点 `UnitAddItemById(SFI,FQ0[F4O])` 定案买 dummy 给
+/// FQ0 物品）。**全货架可名化率**一并锁：六店 dummy 在映射表中的
+/// 覆盖率（= 货架条目能显示真物品名的比例）
+#[test]
+fn dota_shop_item_map_from_script() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let text = map_script_text(&map_path);
+    let m = w3objdata::parse_shop_item_map(&text);
+    // 严相邻（同块配对）= 120：另一版 3 行窗探针的 121 含一个跨条目
+    // 假阳性（FP0 块尾跨进下一块的 FQ0）——严相邻是唯一可信口径
+    assert_eq!(m.len(), 120, "同块 FP0/FQ0 相邻赋值全量");
+    assert_eq!(m.get(&rc("h011")), Some(&rc("I00A")), "Boots of Speed 锚");
+
+    // 全货架覆盖率：六店 Sellunits 的每个 dummy 都应能名化
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.unit_catalog(None).unwrap();
+    let mut shelf = 0usize;
+    let mut named = 0usize;
+    for shop in ["n00V", "n00W", "n002", "n00X", "n009", "n0HE"] {
+        let Some(lists) = catalog.sales.get(&rc(shop)) else {
+            continue;
+        };
+        for dummy in &lists.units {
+            shelf += 1;
+            named += m.contains_key(dummy) as usize;
+        }
+    }
+    assert_eq!(shelf, 70, "六店货架总量（222 刀锁）");
+    // 名化率 43/70（2026-11-06 实测）：其余 27 个货架 dummy 的块是
+    // 「配方卷轴 / dummy-only」形态（FQ0=0 或缺，价格+卷轴图标在块内）
+    // ——它们是合成系条目，直购物品经 marker 互链在更深层（S3 余量
+    // 记档 SOLO 行）。客户端如实回退 4CC（218 的降级口径）
+    assert_eq!(named, 43, "同块直连映射覆盖数（43/70——余 27 归合成系）");
 }

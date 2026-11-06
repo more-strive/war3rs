@@ -499,6 +499,8 @@ fn scripted_match_impl(
         );
     }
     let (script_name, script_bytes) = map_script(&arc)?;
+    // S3 物品名：脚本文本快照（后续 script_bytes 被 move 进解析链）
+    let script_text = String::from_utf8_lossy(&script_bytes).into_owned();
     unit.push(
         w3jass::parse(
             &String::from_utf8(script_bytes).map_err(|e| format!("{script_name} 非 UTF-8：{e}"))?,
@@ -573,6 +575,9 @@ fn scripted_match_impl(
         world_layout,
     )
     .with_item_catalog(&item_data)
+    // S3 物品名：图脚本 dummy↔物品字面量表（Recipe_Definitions——
+    // 货架 h0XX dummy → 真物品，shop_catalogs 显示层取名用）
+    .with_dummy_item_map(&w3objdata::parse_shop_item_map(&script_text))
     .with_abilities(&ability_data);
     let mut g = if let Some(w) = walk {
         g.with_pathing(w3bridge::PathGrid {
