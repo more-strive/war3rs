@@ -32,7 +32,9 @@ pub struct SoloOpts {
     /// 驱动窗（tick）——**窗推进**而非 tick 整除判定（190 首版整除判定
     /// 撞轮询步长丢拍、令量差 2 倍的教训）
     pub drive_every: u32,
-    /// 连接重试窗口：CLI 形态下驱动线程与服务器监听竞速（组装先行）
+    /// 连接重试窗口：CLI 形态下驱动线程**先连后等**（237 刀调序）——
+    /// 重试兜住「监听未起」拒绝窗与组装期（bots 在 accept 开启瞬间
+    /// 落座 0..8，真人后连必得第 10 座），须覆盖组装全程（~30s 量级）
     pub connect_timeout: Duration,
     /// 选人段等待上限（RI2 门 + 英雄落座；超时如实继续——驱动环跳过
     /// 无英雄座，不阻塞局）
@@ -92,18 +94,16 @@ pub async fn connect_bots(
     Ok(clients)
 }
 
-/// 连接 + 驱动（CLI 形态：驱动线程自持 runtime 调用）
-pub async fn drive(
-    addr: &str,
-    world: Arc<Mutex<World>>,
-    opts: &SoloOpts,
-) -> Result<SoloOutcome, String> {
-    let mut clients = connect_bots(addr, opts.bots, opts.connect_timeout).await?;
-    drive_with(&mut clients, &world, opts).await
-}
+// 原 `drive()`（连接+驱动一体便捷面）已拆除（第二百三十七刀）：一体面
+// 会把调用方诱回「先拿世界再连」的旧序——那留出 listen→组装完成的
+// 竞速窗，真人先连抢走 bot 座位（4308808 冒烟 E1 实证：人类得座 0，
+// 6/9 bot 错位失驱动）。正确序 = `connect_bots`（重试兜住监听前窗）→
+// 等组装回执 → `drive_with`；两段式也是测试面形态（先连 bots 再插
+// 人类动作）。调用点 main.rs 已按正确序内联。
 
 /// 驱动已连接的 bot 军团到终局（连接与驱动拆开——测试要先连 bots 再以
-/// 「人类」客户端连入拿第 10 座，两段间插入人类动作）。
+/// 「人类」客户端连入拿第 10 座，两段间插入人类动作；CLI 驱动线程
+/// 同序：connect_bots 先行兜住监听窗，回执到后驱动）。
 /// 三段：全员 `-ap` → RI2 门后各 `-random`（**仅 bot 座**）→ 每
 /// `drive_every` tick 一窗、座位对位 `AttackMove` 推敌方古树
 pub async fn drive_with(

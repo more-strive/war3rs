@@ -283,8 +283,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             });
             // 单人驱动线程（轨道⑩ S1）：std 线程 + 自有 current_thread
             // runtime（156 intapi host 先例——对调用方上下文无要求）。
-            // 先于服务器监听就绪而起，连接重试兜住竞速；终局后驱动器
-            // 退出、服务器继续服务（人类客户端还在看结算）
+            // **先连后等**（第二百三十七刀，座位竞速修复）：connect_bots
+            // 的 100ms 重试兜住「监听未起」连接拒绝窗——bots 在 accept
+            // 开启瞬间落座 0..8，真人后连必得第 10 座。旧序（先等组装
+            // 回执再连）留出 listen→组装完成的 ~25s 竞速窗，真人先连
+            // 会抢走 bot 座位（E1 实证：人类得座 0 → 6/9 bot 错位失
+            // 驱动）。终局后驱动器退出、服务器继续服务（人类客户端
+            // 还在看结算）
             if solo {
                 let addr_s = addr.clone();
                 std::thread::Builder::new()
@@ -300,6 +305,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                                 return;
                             }
                         };
+                        let opts = w3cli::solo::SoloOpts::default();
+                        let mut bots = match rt.block_on(w3cli::solo::connect_bots(
+                            &addr_s,
+                            opts.bots,
+                            opts.connect_timeout,
+                        )) {
+                            Ok(b) => b,
+                            Err(e) => {
+                                eprintln!("单人驱动器退出：{e}");
+                                return;
+                            }
+                        };
                         let info = match solo_rx.recv_timeout(std::time::Duration::from_secs(300)) {
                             Ok(info) => info,
                             Err(_) => {
@@ -307,8 +324,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                                 return;
                             }
                         };
-                        let opts = w3cli::solo::SoloOpts::default();
-                        match rt.block_on(w3cli::solo::drive(&addr_s, info.world, &opts)) {
+                        match rt.block_on(w3cli::solo::drive_with(&mut bots, &info.world, &opts)) {
                             Ok(o) => eprintln!(
                                 "单人驱动器：终局 winner={:?} tick={}（bot 令 {}）",
                                 o.winner, o.end_tick, o.sent
