@@ -525,9 +525,16 @@ mod tests {
 }
 
 // ---- 事件声探针（轨道⑨ A3c）----
+// 本节存活面跨编译目标分裂：art.rs 进 lib/bin 两棵模块树各编译一次——
+// lib 侧仅 `sound_tests` 消费、bin 侧仅 window 特性的 `watch_run`
+// （render.rs）消费，CI headless 默认面两侧皆无调用。cfg 无法同时表达
+// 「lib 非 test / bin 非 window / bin-test」三张死面，逐件
+// `allow(dead_code)` 收口（194 落库时 w3cli clippy 被他窗在途 lint 挡
+// 未跑，默认面破窗由止血刀补账）
 
 /// w3render 的 AckEvent → w3audio 的 SoundEvent（两库不互相依赖，
 /// 本文件是唯一的映射点——CastShape 同款纪律）
+#[allow(dead_code)]
 fn ack_event(e: w3render::sound::AckEvent) -> w3audio::sound_table::SoundEvent {
     use w3audio::sound_table::SoundEvent;
     use w3render::sound::AckEvent;
@@ -547,6 +554,7 @@ fn ack_event(e: w3render::sound::AckEvent) -> w3audio::sound_table::SoundEvent {
 /// 记忆化（**miss 也记账**——166 刀 IconCache 同款，防每帧翻表）；文件取
 /// `FileNames` 首条（v1 确定性口径，随机变体记余量）。表装载失败 = 恒
 /// `None` 探针（静默降级——声音是增益不是门槛）。
+#[allow(dead_code)]
 pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
     let load = || -> Option<SoundTables> {
         let arcs = open_cascade(game_dir).ok()?;
@@ -586,12 +594,15 @@ pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
         t.anim.len(),
         t.combat.len()
     );
-    // 记忆化缓存（命中与 miss 都记——miss 防每帧翻表）
-    let cache: std::sync::Arc<
+    // 记忆化缓存（命中与 miss 都记——miss 防每帧翻表）。键 = (请求形,
+    // rawcode, 事件/变体)——止血刀顺手按 clippy 提示收进类型别名
+    type SoundCache = std::sync::Arc<
         std::sync::Mutex<
             std::collections::BTreeMap<(u8, u32, u32), Option<w3render::sound::SoundData>>,
         >,
-    > = std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeMap::new()));
+    >;
+    let cache: SoundCache =
+        std::sync::Arc::new(std::sync::Mutex::new(std::collections::BTreeMap::new()));
     // 三形的公共取件：条目 → 首文件 → 级联抽取 → PCM 解码 → 音量换算
     let fetch = |entry: &w3audio::sound_table::SoundEntry,
                  arcs: &[Archive]|
@@ -667,6 +678,7 @@ pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
 }
 
 /// 声音面四表 + 级联的合体（探针闭包捕获用）
+#[allow(dead_code)]
 struct SoundTables {
     ui: w3audio::unit_sound::UnitSoundTable,
     ack: w3audio::sound_table::SoundTable,
