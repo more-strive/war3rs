@@ -635,6 +635,8 @@ fn hero_panel_sends_on_change_only() {
                 skill_points: 0,
                 abilities: vec![(i32::from_be_bytes(*b"A000"), lvl)],
                 items: vec![],
+                // 230 刀字段：本测只锁面板「变更才发」节拍，三围零值即可
+                stats: (0, 0, 0),
             };
             match self.calls {
                 1 | 2 => vec![(0, ab(1))],
