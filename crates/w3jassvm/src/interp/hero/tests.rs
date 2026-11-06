@@ -699,3 +699,98 @@ endfunction
         "复活不回摆（seed 建档式 + on_hero_stats 覆回）"
     );
 }
+
+/// 第二百零六刀：`SelectHeroSkill`（触发器快速学习）——首学入册 1 级 +
+/// HERO_SKILL 双通道点火（GetLearnedSkill 上下文可读）+ 在册幂等不升级；
+/// `engine_learn_skill` 首学分叉（玩家 + 按钮径：消点 + 入册 + 点火 +
+/// 满级闸）；GetLearnedSkill 上下文外零值
+#[test]
+fn select_hero_skill_learns_and_fires() {
+    let src = "
+native CreateTrigger takes nothing returns trigger
+native TriggerRegisterPlayerUnitEvent takes trigger whichTrigger, player whichPlayer, playerunitevent whichEvent, boolexpr filter returns nothing
+native TriggerAddAction takes trigger whichTrigger, code actionFunc returns triggeraction
+native ConvertPlayerUnitEvent takes integer i returns playerunitevent
+native GetLearnedSkill takes nothing returns integer
+native SelectHeroSkill takes unit whichHero, integer abilcode returns nothing
+native GetUnitAbilityLevel takes unit whichUnit, integer abilcode returns integer
+native GetHeroSkillPoints takes unit whichHero returns integer
+globals
+integer fired = 0
+integer learned_code = -1
+integer lv1 = -1
+integer lv2 = -1
+integer outside = -1
+integer points_before = -1
+integer points_after = -1
+unit hero_handle = null
+endglobals
+function on_skill takes nothing returns nothing
+    set fired = fired + 1
+    set learned_code = GetLearnedSkill()
+endfunction
+function read_pts takes nothing returns nothing
+    set points_before = GetHeroSkillPoints(hero_handle)
+endfunction
+function read_pts_after takes nothing returns nothing
+    set points_after = GetHeroSkillPoints(hero_handle)
+endfunction
+function main takes nothing returns nothing
+    local trigger t = CreateTrigger()
+    local unit h
+    call TriggerRegisterPlayerUnitEvent(t, Player(0), ConvertPlayerUnitEvent(42), null)
+    call TriggerAddAction(t, function on_skill)
+    set h = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    call SelectHeroSkill(h, 'A000')
+    set lv1 = GetUnitAbilityLevel(h, 'A000')
+    call SelectHeroSkill(h, 'A000')
+    set lv2 = GetUnitAbilityLevel(h, 'A000')
+    set outside = GetLearnedSkill()
+    set hero_handle = h
+endfunction
+";
+    let mut it = load(src);
+    assert_eq!(int(&it, "fired"), 1, "首学点火一次（幂等不重复）");
+    assert_eq!(
+        int(&it, "learned_code"),
+        i32::from_be_bytes(*b"A000"),
+        "GetLearnedSkill 事件内 = 技能码"
+    );
+    assert_eq!(int(&it, "lv1"), 1, "首学入册 1 级");
+    assert_eq!(int(&it, "lv2"), 1, "在册幂等不升级（原版口径）");
+    assert_eq!(int(&it, "outside"), 0, "上下文外零值");
+
+    // engine 径（玩家 + 按钮）：首学入册 + 消点 + 点火；满级后拒。
+    // 出生 1 点且 SelectHeroSkill 免费 → engine 首学前恰剩 1 点
+    let h = match it.global("hero_handle") {
+        Some(Value::Handle(h)) => *h,
+        g => panic!("hero_handle：{g:?}"),
+    };
+    it.call("read_pts").unwrap();
+    assert_eq!(int(&it, "points_before"), 1, "SelectHeroSkill 不消点");
+    assert!(
+        it.engine_learn_skill(h, i32::from_be_bytes(*b"A001"), 1, 1)
+            .expect("engine_learn_skill"),
+        "首学放行（cur=0 不再拒——realpush 根因修复）"
+    );
+    assert_eq!(int(&it, "fired"), 2, "engine 首学也点火");
+    assert_eq!(
+        int(&it, "learned_code"),
+        i32::from_be_bytes(*b"A001"),
+        "事件上下文是 engine 技能码"
+    );
+    it.call("read_pts_after").unwrap();
+    assert_eq!(int(&it, "points_after"), 0, "engine 径消点");
+    // 满级闸（max=1 已达）+ 无点闸（0 点）——拒且不再点火
+    assert!(
+        !it.engine_learn_skill(h, i32::from_be_bytes(*b"A001"), 1, 1)
+            .expect("engine_learn_skill"),
+        "已满级拒"
+    );
+    assert!(
+        !it.engine_learn_skill(h, i32::from_be_bytes(*b"A002"), 1, 1)
+            .expect("engine_learn_skill"),
+        "无点拒（首学同样过点闸）"
+    );
+    assert_eq!(int(&it, "fired"), 2, "拒径不点火");
+}

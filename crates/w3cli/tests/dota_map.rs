@@ -469,6 +469,17 @@ fn dota_scripted_game_bridge() {
 /// 缺地图/游戏目录 → None（调用方跳过）。泄漏式装载（测试专用）——
 /// 'static 借住后 ScriptedGame 可自由返回
 fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
+    load_bridged_game_inner(false)
+}
+
+/// 学技真径门面（第二百零六刀）：加挂能力目录（learn_caps/施法/暴击
+/// 画像装配——serve 生产链同款）。既有测试维持无 abilities 门面
+/// （观测常数钉在旧装配上，重钉归机器对齐刀）
+fn load_bridged_game_with_abilities() -> Option<w3bridge::ScriptedGame<'static>> {
+    load_bridged_game_inner(true)
+}
+
+fn load_bridged_game_inner(abilities: bool) -> Option<w3bridge::ScriptedGame<'static>> {
     let arc = open_map()?;
     let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
     let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -543,6 +554,13 @@ fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
     // 宿主同步门与 gamecache Sync 链路点火
     g.set_local_player(1);
     w3cli::serve::configure_dota_slots(&mut g);
+    if abilities {
+        // 学技真径（205）：learn_caps 目录行 + 世界画像装配（serve 链同款）
+        let abils = game_data
+            .ability_catalog(map.objects.abilities.as_ref())
+            .expect("装载能力目录");
+        g = g.with_abilities(&abils);
+    }
     Some(g)
 }
 
@@ -724,6 +742,8 @@ fn dota_full_game_pump_v1() {
 mod endgame;
 #[path = "dota_map/inrange.rs"]
 mod inrange;
+#[path = "dota_map/learn.rs"]
+mod learn;
 #[path = "dota_map/realpush.rs"]
 mod realpush;
 #[path = "dota_map/soak.rs"]

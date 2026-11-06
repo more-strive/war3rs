@@ -70,6 +70,15 @@ const SPELL_PHASE_CODES: [(u32, u32); 5] = [
 /// ConvertPlayerUnitEvent(41)`——3.5 XP 管线点火，hero 域 settle 调）
 pub(crate) const HERO_EVENT_LEVEL: u32 = 78;
 pub(crate) const PLAYER_HERO_EVENT_LEVEL: u32 = 41;
+/// 英雄学技（第二百零六刀，War3Patch common.j 实证：
+/// `EVENT_UNIT_HERO_SKILL = ConvertUnitEvent(79)` /
+/// `EVENT_PLAYER_HERO_SKILL = ConvertPlayerUnitEvent(42)`——紧邻 LEVEL
+/// 的 78/41）。真图注册密集（UMI 多点）+ GetLearnedSkill ×111 消费；
+/// 点火面 = 学技操作流（`SelectHeroSkill` native / `engine_learn_skill`
+/// 真径），Inc/DecUnitAbilityLevel 直调不发（等级变化回调非学技回调，
+/// 假设档记此）
+pub(crate) const HERO_EVENT_SKILL: u32 = 79;
+pub(crate) const PLAYER_HERO_EVENT_SKILL: u32 = 42;
 /// 英雄复活完成（patch_common.j:595/538：ConvertUnitEvent(83) /
 /// ConvertPlayerUnitEvent(46)）。START(81/44)/CANCEL(82/45) 是祭坛进度
 /// 相位——ReviveHero 即时完成只点 FINISH（假设档：引擎真粒度未证）
@@ -303,6 +312,9 @@ pub(crate) fn native(
         // —— 施法上下文（施法五相位事件内可见；其余读零值/null）——
         "GetSpellAbilityId" => r(Value::Int(it.sched.spell_ctx().map_or(0, |c| c.ability))),
         "GetSpellAbilityUnit" => r(it.sched.trigger_unit().map_or(Value::Null, Value::Handle)),
+        // 学技上下文（第二百零六刀）：HERO_SKILL 事件内答技能码、
+        // 其余读 0（constant native 语义）；真图 ×111 消费
+        "GetLearnedSkill" => r(Value::Int(it.sched.learned_skill().unwrap_or(0))),
         // 无 ability 句柄域（4CC 整数即全貌）；真图 0 调用，如实答 null
         "GetSpellAbility" => r(Value::Null),
         "GetSpellTargetUnit" => r(it
@@ -391,13 +403,15 @@ pub(crate) fn fire_unit_death(
         PLAYER_UNIT_EVENT_DEATH,
         killer,
         Some(unit),
+        None,
     )
 }
 
 /// 通用双通道单位事件分发（3.5 抽出：死亡/英雄升级/复活同构）。
 /// 单位级注册先、玩家单位级后各按注册序（序假设档见 fire_unit_death）；
 /// 玩家单位级带 filter 门与注册玩家上下文；killer/dying 仅死亡事件带
-/// （GetKillingUnit/GetDyingUnit 的应答——其余事件 None）
+/// （GetKillingUnit/GetDyingUnit 的应答——其余事件 None）、learned 仅
+/// 学技事件带（GetLearnedSkill 的应答——第二百零六刀）
 pub(crate) fn fire_unit_event_pair(
     it: &mut super::Interp<'_>,
     unit: Handle,
@@ -405,6 +419,7 @@ pub(crate) fn fire_unit_event_pair(
     player_code: u32,
     killer: Option<Handle>,
     dying: Option<Handle>,
+    learned: Option<i32>,
 ) -> Result<(), ExecError> {
     let Some(owner) = it.units.get(unit).map(|u| u.owner) else {
         return Ok(()); // 已移出表：无主可发（单位级也不发——与死亡同规）
@@ -418,6 +433,7 @@ pub(crate) fn fire_unit_event_pair(
             event: Some(ev),
             killer,
             dying,
+            learned,
             ..Default::default()
         });
         let res = super::triggers::fire(it, t);
@@ -432,6 +448,7 @@ pub(crate) fn fire_unit_event_pair(
                 event: Some(ev),
                 killer,
                 dying,
+                learned,
                 ..Default::default()
             });
             let pass = it.call_code(&f, 0);
@@ -447,6 +464,7 @@ pub(crate) fn fire_unit_event_pair(
             event: Some(ev),
             killer,
             dying,
+            learned,
             ..Default::default()
         });
         let res = super::triggers::fire(it, t);

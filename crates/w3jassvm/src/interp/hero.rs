@@ -260,6 +260,49 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
+        // ———— 学技：触发器快速学习（第二百零六刀）——首学入册 1 级，
+        // 免费、无闸（触发器专用，与玩家 + 按钮的 engine_learn_skill
+        // 四闸径相对）；在册幂等不升级（升级走 IncUnitAbilityLevel——
+        // 原版口径「已学则无效」）。学成即点火 HERO_SKILL 双通道
+        // （DotA X43 类 handler 按码分流 GetLearnedSkill）。真图 ×16
+        "SelectHeroSkill" => {
+            if let Some(h) = handle(0).filter(|h| it.units.get(*h).is_some()) {
+                let code = int(1);
+                let fresh = {
+                    let unit = it.units.get_mut(h).expect("上面已校验在表");
+                    if unit.abilities.iter().any(|a| a.code == code) {
+                        false
+                    } else {
+                        // 入表即 1 级（与 UnitAddAbility 同规）
+                        unit.abilities.push(super::units::AbilityEntry {
+                            code,
+                            level: 1,
+                            permanent: false,
+                        });
+                        true
+                    }
+                };
+                if fresh {
+                    // 世界同步与 UnitAddAbility 同径（学习型被动/暴击画像）
+                    if let Some(&world) = it.sim.world_of.get(&h.0) {
+                        it.with_sim_backend(|b| b.ability_learned(world, code, 1));
+                    }
+                    return Some(
+                        super::events::fire_unit_event_pair(
+                            it,
+                            h,
+                            super::events::HERO_EVENT_SKILL,
+                            super::events::PLAYER_HERO_EVENT_SKILL,
+                            None,
+                            None,
+                            Some(code),
+                        )
+                        .map(|_| Value::Null),
+                    );
+                }
+            }
+            r(Value::Null)
+        }
         // ———— XP：Add（受 Suspend 门，走 grant_xp 共路径——升级点火
         // 英雄升级事件 78/41）/ Set（旁路门但同样重算+点火）/ 读 ————
         "AddHeroXP" => {
@@ -439,6 +482,7 @@ pub(crate) fn revive(
         super::events::PLAYER_HERO_EVENT_REVIVE,
         None,
         None,
+        None,
     )?;
     Ok(true)
 }
@@ -481,6 +525,7 @@ fn advance_levels(
             h,
             super::events::HERO_EVENT_LEVEL,
             super::events::PLAYER_HERO_EVENT_LEVEL,
+            None,
             None,
             None,
         )?;

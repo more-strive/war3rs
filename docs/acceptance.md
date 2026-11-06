@@ -1057,3 +1057,54 @@ player(native)`，203 刀接线）三方早已就位——本刀只补缺的那�
 才 replay 保真，w3g 0x17 先例——归组局刀 recorder 后续）；② 玩家主动
 交还/接管（UI 面，非脚本侧）未触。
 
+
+## 学技链首学（第二百零六刀，2026-11-06）
+
+**接 realpush 链级事实二**（「辅助随机英雄册仅含 innate——脚本侧授技
+流程不在此链跑，真人链若要技能参与，授技流程缺口是下一刀的候选面」）。
+探针定案**引擎侧根因**：`engine_learn_skill` 旧闸 `cur < 1`（册内无此技
+即拒）把**首学**一并拒掉——而原版「学习」语义本就是入册：DotA 英雄
+出生册恒 `{AInv}`（192 实证），Q/W/E/R 靠学技流入册。170 刀 e2e 的合成
+夹具**预置了册**（UnitAddAbility 后测 1→2 升级），旧闸从未被暴露——
+真图链（realpush）才踩中。另 `SelectHeroSkill` native（真图 ×16 主动
+调用）在 VM **零实现**。
+
+### 数据面（War3Patch common.j 实证）
+
+| 常量 | 码 | 证据 |
+|---|---|---|
+| `EVENT_UNIT_HERO_SKILL` | **79** | `ConvertUnitEvent(79)`（紧邻 LEVEL 的 78） |
+| `EVENT_PLAYER_HERO_SKILL` | **42** | `ConvertPlayerUnitEvent(42)`（紧邻 41） |
+
+真图消费面：`UMI` 多点注册 + `GetLearnedSkill` **×111**（handler 按码
+分流，如 X43 判 `GetLearnedSkill()==1093818450`）；`SelectHeroSkill` ×16
+（30766 起新英雄快速学习）。
+
+### 链路与验收
+
+| 段 | 位置 | 断言 |
+|---|---|---|
+| 事件 | `Firing.learned` 槽 + `fire_unit_event_pair` 第 7 参（killer/dying 同款先例；LEVEL/REVIVE/DEATH 三调用点补 None）+ 常量 79/42 + `GetLearnedSkill`（上下文外答 0） | `hero::tests::select_hero_skill_learns_and_fires`（事件内码可读/外零值） |
+| native | `SelectHeroSkill`（触发器快速学习）：首学入册 1 级（`UnitAddAbility` 同径含 `ability_learned` 世界同步）+ 学成即点火双通道；**在册幂等不升级**（原版「已学则无效」；升级走 `IncUnitAbilityLevel`）；免费无闸 | 同上（fired=1 幂等不重、lv 恒 1、不消点） |
+| engine | `engine_learn_skill` 首学分叉：`cur==0` 走入册臂（UnitAddAbility 分发）+ 消点 + 点火；`cur≥1` 升级臂（原径）+ **点火**（旧径升级不点火——本刀补齐：玩家按 + 每级都发事件）；闸序不变（满级/点/门槛） | 同上（首学/消点/满级拒/无点拒/拒不点火 ×5 段）+ 宿主面 `grant_skill_points`（native 臂单源分发） |
+| e2e | `dota_map/learn.rs`（`#[ignore]` release ~6s）：真图整局链（进场链 realpush 同机器）→ 补点 → `World::apply(Order::LearnSkill)`（server 校验后同一入口）→ 桥泵 → 首学入册 → 升级 → 点尽拒 → 满级拒（自适应上限——**图内 overlay 把 AHbz 改 levels=4**，探针实证，不钉图敏感值） | `learn::dota_real_player_learns_skill_v1` 全过 |
+
+**机器补全**：`load_bridged_game` 拆 `inner(abilities: bool)` 双门面——
+`load_bridged_game_with_abilities` 加挂能力目录（`with_abilities`，serve
+生产链同款——`learn_caps`/施法/暴击画像装配）。既有测试维持无 abilities
+门面（realpush/winner 等观测常数钉在旧装配上，**dota_map 机器对齐生产
+链**属独立刀记余量——挂上后暴击/施法/装备画像全激活，常数必漂移）。
+
+**Inc/Dec 直调不发事件**（假设档）：学技事件是「学技操作流」的回调
+（玩家 + / SelectHeroSkill），非「等级变化」回调——脚本 `IncUnitAbilityLevel`
+/SetUnitAbilityLevel 直调不点火。真机待证。
+
+**号位勘误**：本刀认领 205 候选（板面 13:47），AI 接管窗（让路记的
+对方）85abf26 按提交序先落自称 205——铁律 9 以提交序为准本刀实落
+**206**。
+
+**余量**：① 学到的技能施法（`cast_ability` 真径——五相位管线已备，
+e2e 归下一刀，真人链「技能参与」的最后一环）；② `SelectHeroSkill`
+对非英雄单位的行为（原版静默无效，本刀入册不设英雄门——`hero` 册
+惰性建档同款纪律，真图零此形调用）；③ 学技拒因回执（169 台账余量
+同文）；④ dota_map 机器对齐生产链（上行）。

@@ -619,6 +619,13 @@ impl<'a> ScriptedGame<'a> {
     pub fn vm(&self) -> &Interp<'a> {
         &self.vm
     }
+
+    /// VM 可变访问（宿主编排面，第二百零六刀）：学技前提补点等引擎
+    /// 宿主 API（`grant_skill_points`）的正门——`vm()` 只读观测、本门
+    /// 编排；不绕过桥的泵协议（世界令仍走 `world().apply`）
+    pub fn vm_mut(&mut self) -> &mut Interp<'a> {
+        &mut self.vm
+    }
 }
 
 #[cfg(test)]

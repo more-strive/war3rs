@@ -106,6 +106,10 @@ pub(crate) struct Firing {
     /// 死亡事件的临终单位（GetDyingUnit 的应答；= 死亡通道的当事单位——
     /// 升级/复活等其余双通道事件 None）
     pub(crate) dying: Option<Handle>,
+    /// 学技事件的技能码（GetLearnedSkill 的应答；第二百零六刀——
+    /// EVENT_UNIT_HERO_SKILL=79 / EVENT_PLAYER_HERO_SKILL=42 双通道，
+    /// 真图 GetLearnedSkill ×111 消费；其余事件 None → 读 0）
+    pub(crate) learned: Option<i32>,
 }
 
 /// 正在枚举的上下文（ForGroup 的 GetEnumUnit / ForForce 与 ForceEnumPlayers
@@ -183,6 +187,12 @@ impl Scheduler {
     /// 施法上下文（施法五相位事件内可见；其余事件/裸调用 None）
     pub(crate) fn spell_ctx(&self) -> Option<SpellCtx> {
         self.firing.last().and_then(|f| f.spell)
+    }
+
+    /// 学技上下文（HERO_SKILL 事件内可见；其余事件/裸调用 None →
+    /// GetLearnedSkill 答 0）。Copy 值直接取
+    pub(crate) fn learned_skill(&self) -> Option<i32> {
+        self.firing.last().and_then(|f| f.learned)
     }
 
     /// 聊天上下文（玩家聊天事件内可见；其余事件/裸调用 None）

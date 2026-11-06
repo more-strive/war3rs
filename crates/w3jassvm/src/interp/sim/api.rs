@@ -346,6 +346,21 @@ impl<'a> crate::Interp<'a> {
         }
     }
 
+    /// 技能点增减（宿主面，第二百零六刀）：`UnitModifySkillPoints` native
+    /// 臂单源分发——编排层（e2e/平台）补点的正门，与脚本侧同记账。
+    /// 返回修改后的余量（未在表答 0 不改）
+    pub fn grant_skill_points(&mut self, unit: Handle, delta: i32) -> i32 {
+        match crate::interp::hero::native(
+            self,
+            "UnitModifySkillPoints",
+            &[Value::Handle(unit), Value::Int(delta)],
+            0,
+        ) {
+            Some(Ok(Value::Bool(true))) => self.hero_skill_points(unit),
+            _ => 0,
+        }
+    }
+
     /// 英雄等级读回（学技能链习得门槛闸）：`GetHeroLevel` native 臂单源
     /// 分发（同 [`Self::hero_skill_points`] 纪律）
     fn hero_level(&mut self, unit: Handle) -> i32 {
@@ -358,12 +373,14 @@ impl<'a> crate::Interp<'a> {
     /// 引擎学技能（真人操作链第二刀，桥泵入口——客户端 LearnSkill 命令的
     /// VM 落点）。与脚本侧 native **同径**：`UnitModifySkillPoints(-1)` +
     /// `IncUnitAbilityLevel`（含 ability_learned 世界同步——学习型被动
-    /// 逐级画像按新级重取）。数据参数由桥从 AbilityCatalog 带入
-    /// （`max_level`=levels 列、`req_level`=reqLevel 列——VM 不持有
-    /// objdata）。四闸任一不过答 false（类内不细分——与 can_use_item
-    /// 同纪律，分类即给改包客户端递探针）：
-    /// 单位不在表 / 册内无此技（cur=0）/ 已到上限 / 技能点≤0 /
-    /// 英雄级 < 习得门槛
+    /// 逐级画像按新级重取）。**首学分叉**（第二百零六刀）：cur=0 不再拒
+    /// ——原版「学习」语义本就是入册（DotA 英雄出生册恒 {AInv}，Q/W/E/R
+    /// 靠学技流入册——realpush 链级事实二的引擎侧根因即旧闸 `cur<1` 把
+    /// 首学一并拒掉）。首学走 UnitAddAbility 同径（入册 1 级 + 世界同步），
+    /// 闸序不变（满级/技能点/等级门槛同用）；两径学成均点火
+    /// HERO_SKILL 双通道（79/42）。四闸任一不过答 false（类内不细分
+    /// ——与 can_use_item 同纪律）：
+    /// 单位不在表 / 已到上限（cur==max）/ 技能点≤0 / 英雄级 < 习得门槛
     pub fn engine_learn_skill(
         &mut self,
         unit: Handle,
@@ -375,8 +392,8 @@ impl<'a> crate::Interp<'a> {
             return Ok(false);
         }
         let cur = self.ability_level(unit, ability);
-        if cur < 1 || cur >= i32::from(max_level) {
-            return Ok(false); // 册内无此技（0）/ 已满级
+        if cur >= i32::from(max_level) {
+            return Ok(false); // 已满级（cur==max；首学 cur=0 只要 max≥1 放行）
         }
         if self.hero_skill_points(unit) <= 0 {
             return Ok(false);
@@ -384,8 +401,7 @@ impl<'a> crate::Interp<'a> {
         if self.hero_level(unit) < req_level {
             return Ok(false);
         }
-        // 消点 + 升级，两条 native 臂原样分发（同源语义；两臂纯记账无
-        // 触发点火，不产 Err——防御性传播）
+        // 消点（两径同用；纯记账无触发点火，不产 Err——防御性传播）
         if let Some(Err(e)) = crate::interp::hero::native(
             self,
             "UnitModifySkillPoints",
@@ -394,14 +410,38 @@ impl<'a> crate::Interp<'a> {
         ) {
             return Err(e);
         }
-        if let Some(Err(e)) = crate::interp::abilities::native(
-            self,
-            "IncUnitAbilityLevel",
-            &[Value::Handle(unit), Value::Int(ability)],
-            0,
-        ) {
-            return Err(e);
+        if cur < 1 {
+            // 首学：入册 1 级（UnitAddAbility 同径——世界 ability_learned
+            // 同步在 abilities::native 臂内）
+            if let Some(Err(e)) = crate::interp::abilities::native(
+                self,
+                "UnitAddAbility",
+                &[Value::Handle(unit), Value::Int(ability)],
+                0,
+            ) {
+                return Err(e);
+            }
+        } else {
+            // 升级（原径）
+            if let Some(Err(e)) = crate::interp::abilities::native(
+                self,
+                "IncUnitAbilityLevel",
+                &[Value::Handle(unit), Value::Int(ability)],
+                0,
+            ) {
+                return Err(e);
+            }
         }
+        // 学技事件双通道（学成即发——SelectHeroSkill 同规）
+        crate::interp::events::fire_unit_event_pair(
+            self,
+            unit,
+            crate::interp::events::HERO_EVENT_SKILL,
+            crate::interp::events::PLAYER_HERO_EVENT_SKILL,
+            None,
+            None,
+            Some(ability),
+        )?;
         Ok(true)
     }
 }
