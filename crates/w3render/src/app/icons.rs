@@ -97,7 +97,10 @@ pub(crate) fn icon_bundle() -> impl Bundle {
 /// 技能格禁用态 tint（**已退役**，第二百零七刀）：未学格观感改由探针层
 /// 单点供给（DISBTN 真图 / miss 正图像素烘灰——观感进贴图），格子 tint
 /// 恒 WHITE。函数保留是历史锚（187 灰化 v1 的观感常量 0.35 仍是烘灰
-/// 的取值源），skill_points 管「+」亮起（166 刀余量）另列
+/// 的取值源），skill_points 管「+」亮起（166 刀余量）另列。
+/// 生产面零调用、仅测试自引用——dead_code 如实 allow（79 行 art.rs
+/// 三死面同款收口）
+#[allow(dead_code)]
 pub(crate) fn ability_tint(level: u8) -> Color {
     if level == 0 {
         Color::srgb(0.35, 0.35, 0.35)
