@@ -171,6 +171,42 @@ impl Slk {
         }
         out
     }
+
+    /// 同 [`by_key`]，但应用 WC3 数据文件的 **same-as-above 行继承**：
+    /// 行内缺席的格承接文件序上一数据行的值（链式——上行也是继承来的），
+    /// 自有格覆盖。跳过的行（首列空/`_`）不清链也不承接。
+    ///
+    /// 依据（2026-11-06，DotA 6.83d 导入改版 UnitBalance 实证）：稀疏行
+    /// 只写差量——h03M 行无 goldcost、承接上行 h03L 的 1800；以此解出的
+    /// 全货架 dummy 价格与图脚本的 Recipe_Definitions 价格表 **101/105
+    /// 双源吻合**（4 失配为「配方总价 vs 组件价」语义差，非继承误伤）。
+    /// 原版底表通常全格稠密，继承退化为 no-op——`by_key` 消费面不受
+    /// 影响，需要该语义的调用方（w3objdata keyed）显式选本方法。
+    pub fn by_key_inherited(&self) -> BTreeMap<String, BTreeMap<String, Cell>> {
+        let col_names: BTreeMap<u32, String> = self.header().into_iter().collect();
+        let mut out: BTreeMap<String, BTreeMap<String, Cell>> = BTreeMap::new();
+        let mut prev: BTreeMap<String, Cell> = BTreeMap::new();
+        for y in 2..=self.max_y {
+            let Some(key_cell) = self.cell(1, y) else {
+                continue;
+            };
+            let key = key_cell.as_str();
+            if key.is_empty() || key == "_" {
+                continue;
+            }
+            let mut row = prev.clone();
+            for (&(x, cy), cell) in &self.cells {
+                if cy == y && x >= 2 {
+                    if let Some(name) = col_names.get(&x) {
+                        row.insert(name.clone(), cell.clone());
+                    }
+                }
+            }
+            prev = row.clone();
+            out.insert(key.to_string(), row);
+        }
+        out
+    }
 }
 
 fn parse_coord(v: &str) -> Result<u32> {
@@ -225,6 +261,44 @@ mod tests {
         let hbz = &m["AHbz"];
         assert_eq!(hbz["Cool1"].as_f64(), Some(6.0));
         assert!(!hbz.contains_key("area"), "未给出的格不应出现");
+    }
+
+    /// same-as-above 行继承（DotA 6.83d 导入改版表实证语义）：链式承接
+    /// /自有覆盖/跳行不清链三面。样本行序 h03L（全值）→ 空注释行 →
+    /// h03M（只写差量）→ h03X（自有 gold 覆盖承接值）
+    #[test]
+    fn by_key_inherited_rows() {
+        let txt = concat!(
+            "ID;PWXL;N;E\n",
+            "B;X4;Y6\n",
+            "C;X1;Y1;K\"unitID\"\n",
+            "C;X2;K\"goldcost\"\n",
+            "C;X3;K\"HP\"\n",
+            "C;X4;K\"spd\"\n",
+            "C;Y3;X1;K\"h03L\"\n",
+            "C;X2;K1800\n",
+            "C;X3;K220\n",
+            "C;X4;K190\n",
+            "C;Y4;X1;K\"_\"\n",
+            "C;Y5;X1;K\"h03M\"\n",
+            "C;X3;K1\n",
+            "C;Y6;X1;K\"h03X\"\n",
+            "C;X2;K775\n"
+        );
+        let s = Slk::parse(txt.as_bytes()).unwrap();
+        let m = s.by_key_inherited();
+        assert_eq!(m.len(), 3);
+        // h03M：goldcost 承接 h03L（隔了注释行仍承接——跳行不清链）、
+        // HP 自有覆盖 220→1、spd 承接 190
+        let h03m = &m["h03M"];
+        assert_eq!(h03m["goldcost"].as_f64(), Some(1800.0));
+        assert_eq!(h03m["HP"].as_f64(), Some(1.0));
+        assert_eq!(h03m["spd"].as_f64(), Some(190.0));
+        // h03X：自有 goldcost 覆盖承接值（h03L 的 1800 → 775）
+        assert_eq!(m["h03X"]["goldcost"].as_f64(), Some(775.0));
+        // by_key 原语义不受影响：h03M 无 goldcost 格
+        let plain = s.by_key();
+        assert!(!plain["h03M"].contains_key("goldcost"));
     }
 
     #[test]

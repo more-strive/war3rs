@@ -113,10 +113,10 @@ fn dota_taverns_still_sell_heroes() {
 /// dummy 带真金价（UnitBalance.goldcost，与脚本 Recipe_Definitions 的 FU0
 /// 互证——价格本地可得，S3 实施刀的货架标价地基）。
 ///
-/// ⚠ **SLK 行继承发现（实施刀地基）**：部分 dummy 行只写差量（h03M 的
-/// 行无 goldcost——按 SLK same-as-above 语义继承上一行 h03L 的 1800），
-/// 我方目录**未应用行继承**（`gold_cost(h03M)==0`）——实施刀给货架标价
-/// 时须补行继承或按配对价承接。本锁只用自带值的行。
+/// ✅ **SLK 行继承已应用（第二百二十四刀兑现 222 刀的发现）**：稀疏
+/// dummy 行的 goldcost 按 same-as-above 承接上行（h03M ← h03L 的 1800），
+/// 全货架价与脚本价格表 101/105 双源吻合。英雄关键数值列全自有
+/// （八字抽样实证）——继承对英雄零影响。
 #[test]
 fn dota_dummy_prices_and_base_shop_items_face() {
     let Some((game_dir, map_path)) = fixtures() else {
@@ -126,8 +126,9 @@ fn dota_dummy_prices_and_base_shop_items_face() {
     game.overlay_map(Archive::open(&map_path).unwrap());
     let catalog = game.unit_catalog(None).unwrap();
 
-    // h03X=775（自有行）；h03L=1800（h03M 的价承接源，与脚本 FU0 一致）
-    for (unit, gold) in [("h03X", 775), ("h03L", 1800)] {
+    // h03X=775 / h03L=1800（自有行）；h03M=1800（行继承承接 h03L——
+    // 224 刀前此处为 0，发现转正面锁）
+    for (unit, gold) in [("h03X", 775), ("h03L", 1800), ("h03M", 1800)] {
         let data = catalog
             .units
             .get(&rc(unit))

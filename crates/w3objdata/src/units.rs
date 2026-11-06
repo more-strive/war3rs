@@ -568,6 +568,22 @@ impl GameData {
             .filter_map(|key| key.as_bytes().try_into().ok())
             .collect();
         let mut base = BTreeMap::new();
+        // 金价行继承视图（224 刀）：自有格缺席才承接（见循环内注释），
+        // 提前物化为值映射避免跨循环借用（slk 缓存可变借）
+        let inherited_gold: std::collections::BTreeMap<String, i32> = self
+            .slk("UnitBalance")
+            .ok()
+            .map(|s| {
+                s.by_key_inherited()
+                    .iter()
+                    .filter_map(|(k, r)| {
+                        r.get("goldcost")
+                            .and_then(|c| c.as_f64())
+                            .map(|v| (k.clone(), v.max(0.0) as i32))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         let sale_ids = ids.clone();
         for id in ids {
             let mut data = UnitData::default();
@@ -598,6 +614,18 @@ impl GameData {
                         .get("Primary")
                         .is_some_and(|c| matches!(c.as_str().trim(), "STR" | "AGI" | "INT")),
                 };
+                // 金价行继承（**目标性承接**，224 刀实证边界）：DotA 导入
+                // 改版表的稀疏 dummy 行缺 goldcost 格时承接文件序上行
+                // （same-as-above）——全货架价与图脚本 Recipe_Definitions
+                // 价格表 101/105 双源吻合。**只承接 goldcost**：全表继承
+                // 会翻既有语料锁（Primary 非空行 185=英雄判据、无 spd 列
+                // =不移动 dummy 如实缺省——缺席本身是图数据真义，本刀
+                // 实测记档），能力/物品表锁（A06G/AIa1/A0BF）同理不继承
+                if data.gold_cost == 0 && !row.contains_key("goldcost") {
+                    if let Some(v) = inherited_gold.get(&key) {
+                        data.gold_cost = *v;
+                    }
+                }
             }
             base.insert(id, data);
         }
