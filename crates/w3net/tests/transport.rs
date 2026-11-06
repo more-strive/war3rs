@@ -118,6 +118,19 @@ async fn seats_beyond_match_slots_are_refused_not_muted() {
     let another = Client::connect(&addr.to_string(), "十二").await;
     assert!(another.is_err());
     assert_eq!(stats.get(&stats.refused), 2);
+    // 玩家容量拒绝不应污染独立观察池：哑座还池后观察位仍可入局，
+    // 且收到完整视图；这样锁定的是 12 个玩家传输座与 10 个对局槽的分离。
+    let mut observer = Client::connect_spectate(&addr.to_string(), "观察者")
+        .await
+        .expect("玩家哑座拒绝不应占用观察位");
+    assert!(observer.spectator);
+    assert!(observer.player >= SLOT_COUNT as u8);
+    assert!(
+        wait_snapshot(&mut observer).await.is_some(),
+        "独立观察位应正常收到快照"
+    );
+    assert_eq!(stats.get(&stats.joins), 11, "10 玩家 + 1 观察位入局");
+    assert_eq!(stats.get(&stats.refused), 2, "只有两个哑座玩家被拒");
     // 已入座的 10 人不受影响（首帧照常）
     for (i, c) in clients.iter_mut().enumerate().take(2) {
         assert!(
