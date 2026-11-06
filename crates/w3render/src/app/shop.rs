@@ -84,7 +84,15 @@ pub(crate) struct ShopTitle;
 #[derive(Component)]
 pub(crate) struct ShopRowText(pub usize);
 
-/// 生成面板（setup 一次；初始隐藏）
+/// 第 n 行图标层（S2 余量·货架行图标）：18×18 ImageNode，探针解出
+///（`IconCache.handle(item, 1)`——单位面恒正常形）才点亮，缺图隐藏
+/// （文本行照旧——美术是增益不是门槛）
+#[derive(Component)]
+pub(crate) struct ShopRowIcon(pub usize);
+
+/// 生成面板（setup 一次；初始隐藏）。行容器定高 `ROW_H` + 行距零：
+/// 布局行距与 [`row_at`] 命中数学**同源**（此前 row_gap 2 + 文本自适应
+/// 高 ≈18px 与 ROW_H=20 的手算漂移——本刀随图标行容器化收口）
 pub(crate) fn spawn_shop_panel(commands: &mut Commands) {
     commands
         .spawn((
@@ -96,8 +104,15 @@ pub(crate) fn spawn_shop_panel(commands: &mut Commands) {
                 width: Val::Px(PANEL_W),
                 height: Val::Px(PANEL_H),
                 flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(2.0),
-                padding: UiRect::all(Val::Px(6.0)),
+                row_gap: Val::Px(0.0),
+                // 顶 10 + 标题 22 = rows_top（row_at 数学同源）；底 0——
+                // PANEL_H 公式不含底边距（1.5px 边框即视觉收口）
+                padding: UiRect {
+                    top: Val::Px(10.0),
+                    left: Val::Px(6.0),
+                    right: Val::Px(6.0),
+                    bottom: Val::Px(0.0),
+                },
                 border: UiRect::all(Val::Px(1.5)),
                 display: Display::None,
                 ..default()
@@ -106,36 +121,68 @@ pub(crate) fn spawn_shop_panel(commands: &mut Commands) {
             BorderColor::all(Color::srgba(0.78, 0.68, 0.42, 0.85)),
         ))
         .with_children(|panel| {
-            panel.spawn((
-                ShopTitle,
-                Text::new(""),
-                TextFont {
-                    font_size: FontSize::Px(14.0),
+            panel
+                .spawn(Node {
+                    height: Val::Px(22.0),
                     ..default()
-                },
-                TextColor(Color::srgb(0.95, 0.88, 0.65)),
-            ));
+                })
+                .with_children(|title| {
+                    title.spawn((
+                        ShopTitle,
+                        Text::new(""),
+                        TextFont {
+                            font_size: FontSize::Px(14.0),
+                            ..default()
+                        },
+                        TextColor(Color::srgb(0.95, 0.88, 0.65)),
+                    ));
+                });
             for i in 0..MAX_ROWS {
-                panel.spawn((
-                    ShopRowText(i),
-                    Text::new(""),
-                    TextFont {
-                        font_size: FontSize::Px(12.0),
+                panel
+                    .spawn(Node {
+                        width: Val::Percent(100.0),
+                        height: Val::Px(ROW_H),
+                        flex_direction: FlexDirection::Row,
+                        align_items: AlignItems::Center,
+                        column_gap: Val::Px(4.0),
                         ..default()
-                    },
-                    TextColor(Color::srgb(0.85, 0.85, 0.80)),
-                ));
+                    })
+                    .with_children(|row| {
+                        row.spawn((
+                            ShopRowIcon(i),
+                            ImageNode::default(),
+                            Visibility::Hidden,
+                            Node {
+                                width: Val::Px(18.0),
+                                height: Val::Px(18.0),
+                                ..default()
+                            },
+                        ));
+                        row.spawn((
+                            ShopRowText(i),
+                            Text::new(""),
+                            TextFont {
+                                font_size: FontSize::Px(12.0),
+                                ..default()
+                            },
+                            TextColor(Color::srgb(0.85, 0.85, 0.80)),
+                        ));
+                    });
             }
         });
 }
 
-/// 逐帧刷新：打开的店有目录 → 显示 + 填行；否则隐藏
+/// 逐帧刷新：打开的店有目录 → 显示 + 填行（文本 + 图标两层——图标经
+/// `IconCache` 懒解，缺图隐藏）；否则隐藏
 #[allow(clippy::type_complexity)]
 pub(super) fn refresh_shop(
     viewer: NonSend<Viewer>,
+    mut icons: ResMut<super::icons::IconCache>,
+    mut images: ResMut<Assets<Image>>,
     mut panel_q: Query<&mut Node, With<ShopPanel>>,
     mut title_q: Query<&mut Text, (With<ShopTitle>, Without<ShopRowText>)>,
     mut row_q: Query<(&ShopRowText, &mut Text), Without<ShopTitle>>,
+    mut icon_q: Query<(&ShopRowIcon, &mut ImageNode, &mut Visibility), Without<ShopTitle>>,
 ) {
     let Some(shop) = viewer.shop_open else {
         if let Ok(mut n) = panel_q.single_mut() {
@@ -163,6 +210,19 @@ pub(super) fn refresh_shop(
             .get(marker.0)
             .map(|e| row_text(e.item, e.price, e.stock, e.max, &e.name))
             .unwrap_or_default();
+    }
+    // 图标层：单位面键恒 1（S2 余量——单位无等级/禁用语义）；缺图隐藏
+    for (marker, mut img, mut vis) in icon_q.iter_mut() {
+        match entries
+            .get(marker.0)
+            .and_then(|e| icons.handle(e.item, 1, &mut images))
+        {
+            Some(h) => {
+                img.image = h;
+                *vis = Visibility::Visible;
+            }
+            None => *vis = Visibility::Hidden,
+        }
     }
 }
 
@@ -236,6 +296,38 @@ mod tests {
         let long = "A".repeat(NAME_CAP + 5);
         let s = row_text(1, 2, 3, 4, &long);
         assert_eq!(s, format!("{}  2g  3/4", "A".repeat(NAME_CAP)));
+    }
+
+    #[test]
+    fn shop_panel_rows_have_icon_and_text_layers() {
+        // S2 余量（货架行图标）布线锁：12 行各带图标层 + 文本层，图标
+        // 初始隐藏（探针解出才点亮）。空 World + flush——headless（hud
+        // HudSlot 布线测同款）；不锁实体序（bevy 位序是内部细节）
+        let mut world = bevy::ecs::world::World::new();
+        {
+            let mut commands = world.commands();
+            spawn_shop_panel(&mut commands);
+        }
+        world.flush();
+        let mut icons: Vec<usize> = world
+            .query::<&ShopRowIcon>()
+            .iter(&world)
+            .map(|m| m.0)
+            .collect();
+        icons.sort_unstable();
+        assert_eq!(icons, (0..MAX_ROWS).collect::<Vec<_>>(), "图标层 0..12");
+        let texts: Vec<usize> = world
+            .query::<&ShopRowText>()
+            .iter(&world)
+            .map(|m| m.0)
+            .collect();
+        assert_eq!(texts.len(), MAX_ROWS, "文本层 12 行");
+        let hidden = world
+            .query::<(&ShopRowIcon, &Visibility)>()
+            .iter(&world)
+            .filter(|(_, v)| **v == Visibility::Hidden)
+            .count();
+        assert_eq!(hidden, MAX_ROWS, "图标层初始全部隐藏");
     }
 
     #[test]

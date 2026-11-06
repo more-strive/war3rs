@@ -309,7 +309,7 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
    `dota_map/tenhumans.rs`——十英雄**全部真人驱动**（每 40 tick 各自
    AttackMove 推敌方古树 + 每 20 tick 面板驱学技），无 AI。**179 赠点
    真图全量实证**：十面板出生各 1 点、升级批持续累积（终局总和 25，
-   钉常数锚）；**十人对推确定收敛**：winner=近卫 @tick 15632（快于
+   钉常数锚）；**十人对推确定收敛**：winner=近卫 @tick 14903〔221 勘误重锚：原 15632 系 etoe 笔误单侧推进轨迹〕（快于
    1 真人基线 16989），双跑逐位一致。学技真径提交 6 032 次被引擎
    **如实拒**（真图英雄册仅 innate AInv 且 catalog 满级 1——非链缺口，
    英雄真技能册归酒馆选人后的脚本 UnitAddAbility 链，记档）；学技的
@@ -350,7 +350,7 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
 5. 先采原版机制轨迹和真人团战性能：再决定寻路、可见性或 VM 的优化位置。
    平台建房扩展随稳定内核推进，不以平台接口可用替代上述验收。
    **团战性能首批实测（第一百九十二刀，2026-11-06）**：`dota_map/soak.rs`
-   复用 187 十真人机器（同策略同轨迹 0@15632，release）——**avg 0.72
+   复用 187 十真人机器（同策略同轨迹 0@14903〔221 勘误重锚〕，release）——**avg 0.72
    ms/tick / p99 3.5ms / max 28ms、峰值 322 实体、无一 tick 超 50ms 预算**
    （双跑 ±5% 稳；bridge 进程内口径，无 TCP/帧编码 IO）。数字已回写
    capacity-and-performance.md §2。**英雄册演化定案**：整局普查技能册
@@ -1333,7 +1333,7 @@ debug 帧膨胀（上游 clap/编译器行为）。16MB 储备给约 8× 余量�
 `assert_eq!(winner, 1)` 失败——TCP 类终局翻 **0 队**（两跑稳定
 0@11026/11053、rejects=0、台账四族全过；旧钉「六跑全同」的取证早于
 209 施法/210 推挤等碰撞与移动语义刀群，未逐刀 bisect 归因）。翻侧与
-bridge 类（0@15632）、solo 整局（0@16389 debug / 15233 release）跨类
+bridge 类（0@14903〔221 勘误重锚〕）、solo 整局（0@16389 debug / 15233 release）跨类
 一致：**0 队为当前主导终局**。重钉后 ten 档复跑绿。
 
 **验证（2026-11-06，release 档，本机全跑）**：`python
@@ -1371,3 +1371,40 @@ solo-full-match 0 退出码；solo OBS：winner=Some(0)@15233、sent=2342、
 
 余量：货架行图标（IconProbe 扩 units 面——转发点 render.rs/watch_run
 在 R7 在途面，错峰后议）、物品名（S3 数据源刀）。
+
+## 酒馆货架行图标（2026-11-06，轨道⑩ S2 余量，第二百二十一刀）
+
+真人选人「认英雄」的视觉半边（218 名字的姊妹刀）。
+
+### 数据面定案（探针实证，probe_uico.rs 定案即删）
+
+- **unitUI.slk 无图标列**（25 列实证：armor/blend/file/…无 ico 形列）；
+- **DotA 6.83d 无 w3u**（read_file NotFound；优化图自定义单位全在图内
+  SLK 影子表——与 183 刀名字层同一保护图形态）；
+- 单位图标唯一源 = `uico` 元数据行 → **Profile 段 `Units\*UnitFunc.txt`
+  的 `Art=`**（`meta[uico] -> slk=Profile, field="Art"`——与 usei/useu
+  同一条元数据正规链）。
+
+### 链路
+
+`UnitCatalog.icons` 侧表（usei/useu 同径提取，非空才入）→ serve 装载
+→ `hud_icon_probe` 闭包**三级回退** abilities(aart) → items(iico) →
+**units(uico)**（level≥1 才查——单位无等级/禁用语义；探针签名与
+render.rs 转发点零改动）→ 窗口 `IconCache` 懒解 → `shop.rs` 行容器
+18×18 ImageNode（缺图隐藏、文本行照旧——美术增益不是门槛）。
+
+### 验收
+
+- corpus `w3objdata/tests/unit_icons.rs`：基表 836 全量
+  （Hpal→BTNHeroPaladin / hfoo→BTNFootman）；**DotA 酒馆英雄族
+  185/185 全量带图标**；E002→`BTNRevenant.blp` 语料锚。
+- 真档探针测（w3cli art）：DotA 侧单位图标目录 1216 条；E002 解出
+  64×64；禁用形键 `(E002, 0)` 如实 None（单位族无禁用语义）。
+- headless 布线锁（w3render shop）：12 行各带图标层 + 文本层，图标
+  初始隐藏（探针解出才点亮）。
+- 顺带收口：行容器定高 ROW_H + 行距零后，**布局行距与 `row_at`
+  命中数学同源**（此前 row_gap 2 + 文本自适应高 ≈18px 与 ROW_H=20
+  的手算漂移）；clippy/fmt 净。
+
+余量：HUD 头像框真图（同数据源，`viewer.hero` 4CC 直查）、物品名
+（S3 外部数据源刀）。

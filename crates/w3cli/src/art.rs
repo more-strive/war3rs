@@ -212,10 +212,12 @@ pub(crate) fn hud_icon_probe(
     }
     let abilities = game.ability_catalog(tables.abilities.as_ref())?;
     let items = game.item_catalog(tables.items.as_ref())?;
+    let units = game.unit_catalog(tables.units.as_ref())?;
     println!(
-        "图标     : 技能 {} 条 / 物品 {} 条目录已装载（真图标按需抽取）",
+        "图标     : 技能 {} 条 / 物品 {} 条 / 单位 {} 条目录已装载（真图标按需抽取）",
         abilities.abilities.len(),
-        items.items.len()
+        items.items.len(),
+        units.icons.len()
     );
     Ok(std::sync::Arc::new(move |code: i32, level: u8| {
         let key: [u8; 4] = code.to_be_bytes();
@@ -224,7 +226,14 @@ pub(crate) fn hud_icon_probe(
             .get(&key)
             .and_then(|a| a.art(u32::from(level.max(1))))
             .map(str::to_owned)
-            .or_else(|| items.items.get(&key).and_then(|i| i.art.clone()))?;
+            .or_else(|| items.items.get(&key).and_then(|i| i.art.clone()))
+            // 单位面（S2 余量·货架行图标）：uico → Profile Art=——单位无
+            // 等级语义，恒正常形（level≥1 才查；禁用形 0 不碰单位族）
+            .or_else(|| {
+                (level >= 1)
+                    .then(|| units.icons.get(&key).cloned())
+                    .flatten()
+            })?;
         let p = path.replace('/', "\\");
         // 禁用形（第二百零七刀，187 余量③接线）：原版双层禁用语义在
         // 探针层单点兑现——第一层 DISBTN 真图优先（美术自带禁用观感，
@@ -494,6 +503,16 @@ mod tests {
         assert!(
             probe(a0bf, 4).is_some(),
             "级内缺席应回退 1 级图（AbilityData::art 口径）"
+        );
+        // 单位面（S2 余量·货架行图标）：DotA 酒馆英雄经 uico → Profile
+        // Art=（185/185 全量带图标，w3objdata corpus 锁）；禁用形键不查
+        // 单位族——(E002, 0) 不该走 BTNRevenant（单位无禁用语义）
+        let e002 = i32::from_be_bytes(*b"E002");
+        let tex = probe(e002, 1).expect("E002（酒馆英雄）应解出 BTNRevenant");
+        assert_eq!((tex.width, tex.height), (64, 64));
+        assert!(
+            probe(e002, 0).is_none(),
+            "禁用形键不碰单位族（无 DISBTN 语义，如实 None）"
         );
     }
 

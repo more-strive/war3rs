@@ -474,6 +474,12 @@ pub struct UnitCatalog {
     /// 英雄名册（`Propernames=` 逗号表，保序保重）：`GetHeroProperName`
     /// 的取值源——原版按该类型的创建序轮取（索引规则见 jassvm hero 域）
     pub proper_names: BTreeMap<[u8; 4], Vec<String>>,
+    /// 图标层（S2 余量）：4CC → `Art=`（`uico` 元数据正规链 → Profile 段
+    /// `Units\*UnitFunc.txt`——usei/useu 同径；**真语料定案 2026-11-06**：
+    /// unitUI.slk 无图标列、DotA 优化图无 w3u——自定义单位（E0xx 酒馆
+    /// 英雄）全在图内 SLK 影子表，图标只此一源）。独立侧表（同
+    /// abilities/names 先例——保 `UnitData: Copy`，String 不入体）
+    pub icons: BTreeMap<[u8; 4], String>,
 }
 
 /// 一个单位的卖品表（Profile 段逗号对象码；空表不入侧表）
@@ -642,6 +648,19 @@ impl GameData {
         // 表缺席容错：合成夹具/精简安装名字全空，名册照用（名字是增益不是门槛）
         let strings = crate::strings::load(|p| self.read(p));
         let (names, proper_names) = strings.names_of(base.keys().copied());
+        // 图标层（S2 余量）：`uico` → Profile 段 `Art=`（usei/useu 同径的
+        // 元数据正规链；表缺席容错——无图安装/合成夹具图标全空）
+        let mut icons = BTreeMap::new();
+        if let Some(ico_row) = meta.rows.get(b"uico").cloned() {
+            for id in base.keys().copied() {
+                if let (_, Some(FieldValue::Str(s))) = resolve_base(self, &ico_row, id, 0)? {
+                    let s = s.trim();
+                    if !s.is_empty() && s != "-" && s != "_" {
+                        icons.insert(id, s.to_string());
+                    }
+                }
+            }
+        }
         let mut catalog = UnitCatalog {
             units: base.clone(),
             orphans: Vec::new(),
@@ -651,6 +670,7 @@ impl GameData {
             // 与数值面同源——DotA 英雄名因此取图内英文名册而非基表中文名
             names,
             proper_names,
+            icons,
         };
         if let Some(table) = changes {
             for obj in &table.original {

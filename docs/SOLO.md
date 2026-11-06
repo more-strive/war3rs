@@ -27,7 +27,7 @@
 | # | 内容 | 文件面 | 依赖/互斥 | 状态 |
 |---|---|---|---|---|
 | S1 | **单人组局刀**：`serve --map --solo`——裸组装 + 服务端 bot 驱动器（9 个内置客户端按 tenhumans 策略走真人 TCP 径驱动），人类座位（第 10 座）留给真人 | `w3cli/src/solo.rs`（新）、`w3cli/src/{cli,main}.rs`、`w3cli/tests/serve_map_solo.rs`（新） | 与 214（w3proto/w3server/w3render chat）零重叠 | ✅ 已落（eb09b66 = 第二百一十五刀；冒烟绿 28.37s + 整局绿 winner=0@16389/sent=2795/249.53s，验收链闭环） |
-| S2 | **酒馆点击选人 UI**：窗口货架（ShopCatalog units 面 + PlayerUnits buyer）→ BuyItem 落令 | `w3render/src/app/*`（新 shop 面）、`w3cli` 转发 | 与 ③ w3render app 面错峰（214 占 app/chat.rs）；S1 的 live 选人窗是其前提 | ✅ **双半边齐**（2026-11-06）：UX 半边（选人期相机锚+购后英雄自推，S2·UX 窗，见占用表）+ 英雄名半边（第二百一十八刀：183 刀 Name= 侧表→桥自留快照→`ShopEntry.name` 下行→row_text 名先 ASCII/空回退 4CC——6.83d 酒馆英雄全量带名零缺席，e2e 锁）；余量：货架行图标（IconProbe 扩 units 面，错峰 R7 后）、物品名（S3 数据源） |
+| S2 | **酒馆点击选人 UI**：窗口货架（ShopCatalog units 面 + PlayerUnits buyer）→ BuyItem 落令 | `w3render/src/app/*`（新 shop 面）、`w3cli` 转发 | 与 ③ w3render app 面错峰（214 占 app/chat.rs）；S1 的 live 选人窗是其前提 | ✅ **双半边齐**（2026-11-06）：UX 半边（选人期相机锚+购后英雄自推，S2·UX 窗，见占用表）+ 英雄名半边（第二百一十八刀：183 刀 Name= 侧表→桥自留快照→`ShopEntry.name` 下行→row_text 名先 ASCII/空回退 4CC——6.83d 酒馆英雄全量带名零缺席，e2e 锁）；余量：~~货架行图标~~（✅ 已落，第二百二十一刀：uico → Profile `Art=` → 探针 units 回退 → 行 ImageNode + 布局行距与命中数学同源收口；DotA 酒馆英雄 185/185 全量带图标）、物品名（S3 数据源） |
 | S3 | **物品商店目录数据源**：162 定案的本地缺口——社群数据源（ItemData 全表）或真机探针 | `w3objdata`（新数据层）、`w3bridge` 货架接线 | **外部依赖**（数据不可本地推导）；购买链 153 已备 | 阻塞（外部） |
 | S4 | **单人 UX 打磨**：英雄面板数值面、物品栏点击使用反馈、小地图点选 | `w3render/src/app/*`、`w3proto` 下行 | 与 ③ 错峰 | 🟨 **格点击半边已落**（第二百一十九刀：HUD 技能/物品格左键=热键同径布防（arm_hud_key 键盘/鼠标同一路径）+ 双键吞不穿透世界——Bevy ComputedNode::contains_point 真布局命中；小地图点选已由 101 刀先行落地）；余量：英雄面板数值面（需 w3proto 下行扩——等面释放） |
 | S5 | **验收重定义**：acceptance `human` 层的单人档口径（1 真人 + 9 bot 完整一局 + ledger 采录），与十真人档并存 | `scripts/acceptance.py`、docs | S1 落地后 | ✅ 已落（human 层两档解封：ten-full-match + solo-full-match 双 PASS；捎 tenhumans 阵营重钉 0 队——跨类一致，详见 acceptance.md 增量节） |
@@ -52,7 +52,7 @@
 
 **选型依据**（相对「装配期辅助链 minus 人类座位」）：
 
-- 复用已实证策略（187 bridge 类 winner=0@15632；190 TCP 类稳定收敛），
+- 复用已实证策略（187 bridge 类 winner=0@14903〔221 勘误重锚，原锚 etoe 笔误期 15632〕；190 TCP 类稳定收敛），
   不碰 `w3bridge`/`w3sim`/`w3proto`/`w3server`（214 刀文件面零重叠，
   也不动 SimBackend 共享缝）；
 - 真人从 tick 0 在场、选人窗真人参与——S2 酒馆 UI 的直接前提；
