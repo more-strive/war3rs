@@ -74,6 +74,7 @@ impl SimBackend for ClassBackend {
             hero: None,
             native_abilities: Vec::new(),
             point_value: 0,
+            stock_units: Vec::new(),
         })
     }
 }

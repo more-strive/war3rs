@@ -161,3 +161,102 @@ endfunction
     game.call("read_gold").unwrap();
     assert_eq!(int(&game, "gold_after"), 950, "拒时不扣金");
 }
+
+/// 静态 Sellunits 货架出生种子（180 刀）：catalog.sales 命中的单位
+/// CreateUnit 即有货（AddUnitToStock 同一记账）；玩家级 authorize
+/// 预检对单位货架 BuyItem 走 can_buy_unit 分流（此前单位 4CC 过物品
+/// 名册必拒——真网络选人令卡死点）
+#[test]
+fn sellunits_birth_seed_and_authorize_routing() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertPlayerState takes integer i returns playerstate
+native SetPlayerState takes player p, playerstate s, integer v returns nothing
+globals
+unit buyer = null
+unit tavern = null
+endglobals
+function main takes nothing returns nothing
+    set buyer = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set tavern = CreateUnit(Player(15), 'n005', 160.0, 128.0, 0.0)
+    call SetPlayerState(Player(0), ConvertPlayerState(1), 2000)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    catalog.units.insert(*b"n005", data());
+    catalog.units.insert(
+        *b"h09I",
+        w3objdata::UnitData {
+            gold_cost: 1050,
+            point_value: 300,
+            ..data()
+        },
+    );
+    // Profile 段 useu 静态货架：n005 卖 h09I（157 刀数据面的引擎消费）
+    catalog.sales.insert(
+        *b"n005",
+        w3objdata::SellLists {
+            items: Vec::new(),
+            units: vec![*b"h09I"],
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    let (buyer, tavern) = match (game.vm().global("buyer"), game.vm().global("tavern")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("buyer/tavern 应为单位句柄：{g:?}"),
+    };
+    // ① 出生种子：未 AddUnitToStock 的酒馆因 sales 命中即有货 (1,1)
+    assert_eq!(
+        game.vm().stock_level(tavern, i32::from_be_bytes(*b"h09I")),
+        Some(1),
+        "Sellunits 静态货架出生预置"
+    );
+    let buyer_w = game.vm().world_id_of(buyer).expect("buyer 已桥接");
+    let tavern_w = game.vm().world_id_of(tavern).expect("tavern 已桥接");
+
+    // ② authorize 预检分流：单位货架的 BuyItem 过（物品路径此前必拒——
+    //    h09I 非物品名册成员）
+    let order = w3sim::Order::BuyItem {
+        unit: buyer_w,
+        shop: tavern_w,
+        item: i32::from_be_bytes(*b"h09I"),
+    };
+    game.authorize_player_order(order)
+        .expect("单位货架选人令应过预检");
+
+    // ③ 买入后货架扣减到 0；二买拒
+    {
+        let mut w = game.world();
+        w.apply(order).unwrap();
+    }
+    game.step().unwrap();
+    assert_eq!(
+        game.vm().stock_level(tavern, i32::from_be_bytes(*b"h09I")),
+        Some(0),
+        "售出即扣减（(1,1) 唯一）"
+    );
+    assert!(
+        game.authorize_player_order(w3sim::Order::BuyItem {
+            unit: buyer_w,
+            shop: tavern_w,
+            item: i32::from_be_bytes(*b"h09I"),
+        })
+        .is_err(),
+        "售罄二买应被预检拒"
+    );
+}

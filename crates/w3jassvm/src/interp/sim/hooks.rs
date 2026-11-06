@@ -33,6 +33,21 @@ pub(crate) fn on_unit_created(it: &mut Interp<'_>, handle: Handle, seed_abilitie
         unit.mana = initial.initial_mana.min(initial.max_mana);
         unit.class = initial.class;
         unit.point_value = initial.point_value;
+        // 静态货架出生预置（180 刀）：AddUnitToStock 同一记账——脚本
+        // RemoveUnitFromStock/SellUnits 惯用法对静态货架同样生效
+        if !initial.stock_units.is_empty() {
+            let table = it.cosmetic.stock_units.entry(handle).or_default();
+            for (code, cur, max) in initial.stock_units {
+                table.insert(
+                    code,
+                    super::super::cosmetic::StockEntry {
+                        cur,
+                        max,
+                        restock: None,
+                    },
+                );
+            }
+        }
         // 出生自带技能入册（115 別）：level=1、同 UnitAddAbility 形
         //（permanent 假设档 false——引擎变身保留语义未证）
         for code in initial

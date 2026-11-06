@@ -42,7 +42,17 @@ impl ScriptedGame<'_> {
                     .vm
                     .handle_of_world(shop)
                     .ok_or(ApplyError::BuyRejected)?;
-                if !self.vm.can_buy_item(buyer, shop, item) {
+                // 单位货架分流（180 刀）：酒馆卖英雄的 BuyItem 在 stock_units
+                // ——与 buy 泵同款路由（175），预检走 can_buy_unit（价走
+                // unit_prices）；物品路径维持原判。此前单位 4CC 过物品名册
+                // info_of 必 None——真网络选人令全部卡在预检（合成 e2e 直灌
+                // apply 不经此闸，未暴露）
+                if self.vm.shop_sells_unit(shop, item) {
+                    let cost = self.unit_prices.get(&item).copied().unwrap_or(0);
+                    if !self.vm.can_buy_unit(buyer, shop, item, cost) {
+                        return Err(ApplyError::BuyRejected);
+                    }
+                } else if !self.vm.can_buy_item(buyer, shop, item) {
                     return Err(ApplyError::BuyRejected);
                 }
                 Ok(order)

@@ -4,6 +4,7 @@
 
 use super::xp::DEFAULT_XP_RANGE;
 use super::*;
+use crate::PROJECTILE_SPEED_PER_TICK;
 use w3objdata::{ArmorKind, UnitData};
 use w3sim::{Arena, ArmorType, AttackType, Order, SimEvent};
 

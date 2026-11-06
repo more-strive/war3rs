@@ -50,6 +50,7 @@ impl SimBackend for Recorder {
             }),
             native_abilities: Vec::new(),
             point_value: 0,
+            stock_units: Vec::new(),
         })
     }
 }

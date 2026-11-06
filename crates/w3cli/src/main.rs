@@ -252,13 +252,21 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         .join("../../testdata/WarcraftIIIFrozenThrone")
                 });
                 // 辅助链只在诊断时显式启用，默认不迁移归属、不覆盖玩家命令。
-                Box::new(
-                    move || match w3cli::serve::scripted_match_opts(&m, &game_dir, assisted) {
+                // 默认（assisted=false）走**裸组装**（180 刀翻转）：不注入
+                // `-ap`——模式选择交给真人聊天（173/176/180 链闭环：真客户端
+                // 自打 -ap → 酒馆 BuyItem 选人）。诊断链维持注入 + 英雄进场。
+                Box::new(move || {
+                    let built = if assisted {
+                        w3cli::serve::scripted_match_opts(&m, &game_dir, true)
+                    } else {
+                        w3cli::serve::scripted_match_raw(&m, &game_dir)
+                    };
+                    match built {
                         Ok(Some((m, _info))) => m,
                         Ok(None) => panic!("地图不存在：{}", m.display()),
                         Err(e) => panic!("脚本对局组装失败：{e}"),
-                    },
-                ) as Box<dyn FnOnce() -> w3server::Match + Send>
+                    }
+                }) as Box<dyn FnOnce() -> w3server::Match + Send>
             });
             w3net::run_blocking_with_sim(
                 &addr,

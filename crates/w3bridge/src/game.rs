@@ -422,29 +422,42 @@ impl<'a> ScriptedGame<'a> {
             .collect()
     }
 
-    /// 商店目录提取（客户端商店面 v1）：VM 物品库存表全量 →
-    /// `(店铺世界 id, [(4CC, 价, cur, max)])`。桥接外的店（纯 VM 记账）
-    /// 不出条目——客户端买不到未落世界的东西，如实缺席
+    /// 商店目录提取（客户端商店面 v1 + 180 刀单位面）：VM 物品库存表
+    /// 全量 + 单位库存表（酒馆 Sellunits 静态货架/脚本上架）→
+    /// `(店铺世界 id, [(4CC, 价, cur, max)])`——同一店铺两源合并。
+    /// 价目：物品走 item_prices（igol）、单位走 unit_prices（ugol）。
+    /// 桥接外的店（纯 VM 记账）不出条目——客户端买不到未落世界的
+    /// 东西，如实缺席
     pub fn shop_catalogs(&self) -> Vec<ShopCatalogRow> {
-        self.vm
-            .shops_stock()
-            .into_iter()
-            .filter_map(|(shop, entries)| {
-                let id = self.vm.world_id_of(shop)?;
-                let out = entries
-                    .into_iter()
-                    .map(|(item, cur, max)| {
-                        (
-                            item,
-                            self.item_prices.get(&item).copied().unwrap_or(0),
-                            cur.clamp(0, 255) as u8,
-                            max.clamp(0, 255) as u8,
-                        )
-                    })
-                    .collect();
-                Some((id, out))
-            })
-            .collect()
+        let mut rows: std::collections::BTreeMap<u32, Vec<(i32, u32, u8, u8)>> =
+            std::collections::BTreeMap::new();
+        let price = |item: i32, unit_table: bool| -> u32 {
+            if unit_table {
+                self.unit_prices.get(&item).copied().unwrap_or(0).max(0) as u32
+            } else {
+                self.item_prices.get(&item).copied().unwrap_or(0)
+            }
+        };
+        for (source, unit_table) in [
+            (self.vm.shops_stock(), false),
+            (self.vm.shops_stock_units(), true),
+        ] {
+            for (shop, entries) in source {
+                let Some(id) = self.vm.world_id_of(shop) else {
+                    continue;
+                };
+                let out = rows.entry(id).or_default();
+                out.extend(entries.into_iter().map(|(item, cur, max)| {
+                    (
+                        item,
+                        price(item, unit_table),
+                        cur.clamp(0, 255) as u8,
+                        max.clamp(0, 255) as u8,
+                    )
+                }));
+            }
+        }
+        rows.into_iter().collect()
     }
 
     /// 计分板提取（客户端壳，162 刀）：VM 显示中的板直通——脚本建板/

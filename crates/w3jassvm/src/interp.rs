@@ -515,11 +515,22 @@ impl<'a> Interp<'a> {
     }
 
     /// 物品库存全量枚举（宿主观测面，3.14 商店面）：有上架的每个单位 →
-    /// `[(item 4CC, cur, max)]`（句柄序确定；单位表 v1 不入——客户端只
-    /// 购物品，与 AddItemToStock 的引擎内建口径一致）
+    /// `[(item 4CC, cur, max)]`（句柄序确定）。单位表走
+    /// [`Self::shops_stock_units`]（4CC 值域重叠，两表分开枚举）
     pub fn shops_stock(&self) -> Vec<ShopStock> {
         self.cosmetic
             .stock_items
+            .iter()
+            .map(|(shop, m)| (*shop, m.iter().map(|(id, e)| (*id, e.cur, e.max)).collect()))
+            .collect()
+    }
+
+    /// 单位库存全量枚举（宿主观测面，180 刀静态货架）：AddUnitToStock
+    /// 运行时上架 + Sellunits 出生素都在 `stock_units`——酒馆英雄货架
+    /// 的客户端下行源。形同 [`Self::shops_stock`]
+    pub fn shops_stock_units(&self) -> Vec<ShopStock> {
+        self.cosmetic
+            .stock_units
             .iter()
             .map(|(shop, m)| (*shop, m.iter().map(|(id, e)| (*id, e.cur, e.max)).collect()))
             .collect()

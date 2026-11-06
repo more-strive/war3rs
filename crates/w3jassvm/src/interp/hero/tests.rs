@@ -539,6 +539,7 @@ fn growth_follows_backend_and_vm_state() {
                 }),
                 native_abilities: Vec::new(),
                 point_value: 0,
+                stock_units: Vec::new(),
             })
         }
         fn hero_stats_changed(
@@ -659,6 +660,7 @@ fn revive_preserves_grown_stats() {
                 }),
                 native_abilities: Vec::new(),
                 point_value: 0,
+                stock_units: Vec::new(),
             })
         }
     }

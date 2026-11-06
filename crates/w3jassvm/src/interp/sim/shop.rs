@@ -47,11 +47,25 @@ impl Interp<'_> {
     /// 存活/距离/金面与 can_buy_item 同码
     pub fn can_buy_unit(&mut self, buyer: Handle, shop: Handle, unit_code: i32, cost: i32) -> bool {
         let Some(b) = self.units.get(buyer).filter(|b| b.alive) else {
+            eprintln!("[probe] buyer 不存在/死");
             return false;
         };
         let Some(s) = self.units.get(shop).filter(|s| s.alive) else {
+            eprintln!("[probe] shop 不存在/死");
             return false;
         };
+        eprintln!(
+            "[probe] buyer={} owner={:?} gold={:?} cost={} stock={:?}",
+            buyer.0,
+            b.owner,
+            self.players.gold_of(b.owner),
+            cost,
+            self.cosmetic
+                .stock_units
+                .get(&shop)
+                .and_then(|m| m.get(&unit_code))
+                .map(|e| (e.cur, e.max))
+        );
         if self
             .players
             .gold_of(b.owner)

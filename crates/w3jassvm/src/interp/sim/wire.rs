@@ -33,6 +33,13 @@ pub struct UnitInitialState {
     /// 点值（175 刀卖单位链）：upoi → UnitData.points（注意表归属是
     /// UnitData 不是 UnitBalance）。无目录 0
     pub point_value: i32,
+    /// 出生库存种子（180 刀静态货架）：Profile 段 useu（Sellunits）的
+    /// 静态货架——酒馆类单位出生即有货。条目 = (单位 4CC, cur, max)，
+    /// 走 AddUnitToStock 同一记账（脚本 RemoveUnitFromStock 可管理）。
+    /// 数量 (1,1) 是**假设档**：SellLists 无数量列，DotA 语境英雄全图
+    /// 唯一（卖一即罄、不补货——tick_stock 单位表本就不走补货拍）。
+    /// 空 = 无静态货架
+    pub stock_units: Vec<(i32, i32, i32)>,
 }
 
 /// 世界侧一次死亡的回报（3.5 死亡同步链）：世界战斗打死单位时由 backend
