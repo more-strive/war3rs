@@ -36,6 +36,9 @@ pub struct WatchArgs {
 ///
 /// 美术表由调用方装载（资产抽取在工具层 w3cli，本 crate 不依赖 w3mpq）；
 /// 缺席时单位以色块呈现，降级不阻断。
+// 探针族逐参透传（Icon/CastShape/Sound/Console/Name 各自独立可选，
+// 束进结构体的收益抵不过逐调用点再长一层解包——hud.rs 同款注解）
+#[allow(clippy::too_many_arguments)]
 pub fn run_watch(
     args: WatchArgs,
     art: Vec<(EntityKind, u8, Texture)>,
@@ -49,6 +52,9 @@ pub fn run_watch(
     // HUD 控制台背板（美术链）：宿主抽出的原生 HumanUITile04——裁剪
     // 平铺在 w3render 挂载侧（同装载屏的「宿主解图、客户端摆挂」分工）
     console: Option<w3render::app::ConsoleSkin>,
+    // 单位名字探针（227 余量②/S4）：rawcode→名，宿主从 objdata names
+    // 侧表注入；缺席 = hover 回退 4CC 码（IconProbe 同款降级）
+    names: Option<w3render::app::NameProbe>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -177,6 +183,8 @@ pub fn run_watch(
             sounds,
             // HUD 控制台背板：None = 命令栏回退色块
             console,
+            // 单位名字探针：None = hover 回退 4CC 码
+            names,
         },
         img,
         art,

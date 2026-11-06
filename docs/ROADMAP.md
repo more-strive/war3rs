@@ -11,6 +11,9 @@
 
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
+> **单位名称悬浮（2026-11-07，第二百五十四刀，轨道⑩ S4·227 记档余量②）**：hover 世界实体 → 头顶显示单位名。**分层（IconProbe/CastShapeProbe 第三同构）**：w3render `app/name_tip.rs`——`NameProbe = Arc<dyn Fn(u32)->Option<String>>`（rawcode→名）+ `refresh_name_tip`（`Scene::pick` 同一套遮挡序命中 → `view.rawcode` → 探针 → 文本定位实体头顶 screen 坐标；残影不命中=pick 内建；rawcode 缺席=不显示）；ASCII 前缀过滤 + 回退 4CC + 24 截断（内置字体无 CJK，中文安装名回退码——211 先例）；宿主 w3cli `name_probe`（GameData open+overlay_map+unit_catalog 三行=serve 同款，names 侧表 183 刀直读）经 w3game 透传进 WatchConfig。缺席链全降级（无 --art / 装载失败 → 回退 4CC）。验证：w3render window 239 绿（+6：ASCII 透传/CJK 回退/24 截断/查无回退/无探针回退/布线锁恰一隐藏节点）+ w3cli bin 真档锁（hfoo→Footman、E002 图内覆盖有名、查无 None）+ clippy 三 crate window 档 -D 0 + fmt 净。证据见 [分层验收](acceptance.md) 名称悬浮节。
+
+
 > **体量门禁四红拆模块（2026-11-07，第二百四十八刀候选→提交序核号，轨道⑥）**：file_size_limit 硬上限红×4（242/244/245/247 四刀增量累积推过线）全数收口——w3bridge `backend.rs` 808→壳 128 + `backend/sim.rs` 687（`impl SimBackend` 整块迁出，E0119 禁按域拆块；world_mut/true_sight_of/cell_of 提 pub(super)）；w3server `session/tests.rs` 857→570 + `tests/supplements.rs`（下行伴随五测族，Pump 路径迁层 crate::）；w3sim `combat/tests.rs` 840→645 + `tests/{crit,illusion}.rs`（PRD 暴击/幻象输出率两族）；`world/tests.rs` 822→718 + `tests/detour.rs`（寻路绕行族，Rng 随迁）。纯搬家零语义、测试名与计数零漂移（sim 127 / bridge 84+12 / server lib 74）；**file_size_limit 全仓归绿**。过程：session 拆模块窗与本窗互让事故（其让路在先、本窗误读回让、复收定案）+ detour #[test] 回溯盲区（两测险静默失挂，HEAD 重提取 + 计数断言修正）。
 
 > **tooltip 色码富文本（2026-11-07，第二百四十三刀，轨道⑩ 长尾·242 余量①）**：242 下行链的显示半边收尾——`|cAARRGGBB`（alpha 首位、大小写不敏感）+ `|r` 复位两形解析（238 值形态实证边界；malformed 字面回退、`|n`/占位符观察缺席记档），Bevy 0.19 span 模型池化渲染（父 Text + 固定池 TextSpan 子实体 8/24，末态缓存免逐帧重写，溢出段文本并入末段）；hud.rs 764→646——tooltip 面整段迁新 `hud/tooltip.rs`（438 行，240 刀目录共存同构、app.rs 零触碰）。验证：window lib 232 绿（+10 解析器/池结构测）+ 集成 25；fmt 净；clippy 本刀面零。证据见 [分层验收](acceptance.md) tooltip 色码节。

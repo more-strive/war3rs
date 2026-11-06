@@ -150,14 +150,28 @@ pub(crate) fn watch_run(
     // × PCM 解码 + 记忆化缓存。表缺失/解析失败 = 恒 None 探针（静默降级，
     // 美术增益不是门槛）；真实播放要 w3game 的 audio 特性（窗口壳侧）
     let sound_probe = art_dir.map(|dir| crate::art::sound_probe(dir));
-    // HUD 控制台背板（美术链）：HumanUITile04 在游戏目录 MPQ（无需地图）；
-    // 缺档/非 64×512 = None → 命令栏回退半透明色块
-    let console = art_dir
-        .and_then(crate::art::console::console_tile)
-        .and_then(w3render::app::ConsoleSkin::new);
+    // HUD 控制台背板 + 格子框（美术链）：HumanUITile04/human-transport-slot
+    // 都在游戏目录 MPQ（无需地图）；背板缺 = None 回色块，框缺 = 无框降级
+    let console = art_dir.and_then(crate::art::console::console_skin);
     if console.is_some() {
         println!("控制台   : 真图背板已装载（HumanUITile04 石檐+火光条带）");
     }
+    // 单位名字探针（227 余量②/S4）：GameData names 侧表（183 刀）——
+    // serve 组装同款三行（open + overlay_map + unit_catalog）；装载失败
+    // = None → hover 回退 4CC 码（美术增益不是门槛）
+    let names = match (art_dir, map_path) {
+        (Some(dir), Some(map)) => match name_probe(dir, map) {
+            Ok(p) => {
+                println!("名字     : 单位名悬浮已装载（hover 显示名字）");
+                Some(p)
+            }
+            Err(e) => {
+                eprintln!("名字     : 名册装载失败，hover 回退 4CC 码：{e}");
+                None
+            }
+        },
+        _ => None,
+    };
     let mut loading = None;
     args.map = map_path
         .map(|path| -> Result<_, Box<dyn std::error::Error>> {
@@ -188,7 +202,38 @@ pub(crate) fn watch_run(
         },
         _ => None,
     };
-    w3game::window::run_watch(args, art, icons, cast_shapes, loading, sound_probe, console)
+    w3game::window::run_watch(
+        args,
+        art,
+        icons,
+        cast_shapes,
+        loading,
+        sound_probe,
+        console,
+        names,
+    )
+}
+
+/// 单位名字探针（227 余量②）：GameData names 侧表快照进闭包——
+/// serve 组装同款三行；图内段整表替换后 DotA 英雄/单位为英文名（可显），
+/// 中文安装底表名经 ASCII 前缀过滤回退 4CC（w3render 侧处理）。
+#[cfg(feature = "window")]
+fn name_probe(
+    game_dir: &Path,
+    map_path: &Path,
+) -> Result<w3render::app::NameProbe, Box<dyn std::error::Error>> {
+    let mut gd = w3objdata::GameData::open(game_dir)?;
+    let arc = w3mpq::Archive::open(map_path)?;
+    let (map_data, _) = w3map::Map::load(&arc)?;
+    gd.overlay_map(arc);
+    let catalog = gd.unit_catalog(map_data.objects.units.as_ref())?;
+    println!(
+        "名册     : {} 个单位名（图内覆盖生效版）",
+        catalog.names.len()
+    );
+    Ok(std::sync::Arc::new(move |rc| {
+        catalog.names.get(&rc.to_be_bytes()).cloned()
+    }))
 }
 
 /// 装载屏（w3i 五字段首渲染）：三文本过 TRIGSTR 解析；`id == -1` 的自定义
@@ -352,4 +397,34 @@ fn cast_shape_probe(
         CastQuery::Ability(code) => ability_shape.get(&code.to_be_bytes()).copied(),
         CastQuery::Item(code) => item_shape.get(&code.to_be_bytes()).copied(),
     }))
+}
+
+#[cfg(all(test, feature = "window"))]
+mod name_tests {
+    use super::*;
+
+    /// 真档名册锁（227 余量②）：探针对经典单位回真名（英文安装语料），
+    /// DotA 图内覆盖生效版含自定义单位名。缺语料跳过（corpus 规约）。
+    #[test]
+    fn name_probe_resolves_real_catalog() {
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let game = base.join("../../testdata/WarcraftIIIFrozenThrone");
+        let map = base.join("../../testdata/DotA v6.83d.w3x");
+        if !game.is_dir() || !map.is_file() {
+            eprintln!("skip: 语料缺席");
+            return;
+        }
+        let probe = name_probe(&game, &map).expect("名册装载");
+        // 基表经典单位（英文安装——ASCII 可显）
+        assert_eq!(
+            probe(u32::from_be_bytes(*b"hfoo")).as_deref(),
+            Some("Footman")
+        );
+        // 图内覆盖生效版应含 DotA 自定义单位段（数百级），锚一个不在基表的
+        // 酒馆英雄码族存在性：E002（221 刀语料锚，Revenant 系）
+        let named = probe(u32::from_be_bytes(*b"E002"));
+        assert!(named.is_some(), "DotA 图内段 E002 应有名");
+        // 查无码：如实 None（渲染侧回退 4CC）
+        assert!(probe(u32::from_be_bytes(*b"ZZZZ")).is_none());
+    }
 }

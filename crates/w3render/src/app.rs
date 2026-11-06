@@ -44,6 +44,7 @@ mod icons;
 mod input;
 mod loading;
 mod minimap;
+mod name_tip;
 mod scoreboard;
 mod shop;
 mod sync;
@@ -59,6 +60,8 @@ pub use icons::IconProbe;
 pub use input::CastShapeProbe;
 use input::{demo_driver, handle_input};
 use minimap::{refresh_minimap, spawn_minimap};
+pub use name_tip::NameProbe;
+use name_tip::{refresh_name_tip, spawn_name_tip};
 use sync::{pump_frames, sync_camera, sync_units, trace, update_hud};
 use tex::{circle_image, image_from_rgba, image_from_texture, ArtTex, CircleTex};
 
@@ -105,6 +108,9 @@ pub struct WatchConfig {
     /// HUD 控制台背板（美术链）：宿主抽出的原生 HumanUITile04（64×512），
     /// 裁剪平铺在 [`console`] 挂载侧。`None` = 命令栏保持半透明色块
     pub console: Option<ConsoleSkin>,
+    /// 单位名字探针（227 余量②/S4）：rawcode → 名。宿主（w3cli render 侧）
+    /// 从 objdata names 侧表注入；`None`（未传 `--art`）= hover 回退 4CC 码
+    pub names: Option<NameProbe>,
 }
 
 /// 截图计划
@@ -249,7 +255,10 @@ pub fn run(
     .insert_resource(audio::SoundState::new(cfg.sounds))
     // 控制台背板链在 setup 后（auto sync 点先落 HudBar），资源缺席 =
     // attach 系统空转，命令栏保持色块现状
-    .add_systems(Startup, (setup, console::attach_console_skin).chain())
+    .add_systems(
+        Startup,
+        (setup, console::attach_console_skin, spawn_name_tip).chain(),
+    )
     .add_systems(
         Update,
         (
@@ -267,6 +276,7 @@ pub fn run(
             refresh_chat,
             refresh_chat_log,
             refresh_minimap,
+            refresh_name_tip,
             sync_camera,
             trace,
             demo_driver,
@@ -285,6 +295,8 @@ pub fn run(
     if let Some(skin) = cfg.console {
         app.insert_resource(console::ConsoleSkinRes(skin));
     }
+    // 单位名字探针（227 余量②）：缺席 → hover 回退 4CC 码
+    app.insert_resource(name_tip::NameProbeRes(cfg.names));
     app.run();
 }
 
