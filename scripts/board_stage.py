@@ -12,9 +12,12 @@ diff 常混入他窗未提交的行。手写 hunk 过滤脚本一天引发五次
     python -I scripts/board_stage.py --file docs/PARALLEL.md \
         --keep 第一百五十八刀 [--drop 他窗特征串 ...] [--apply]
 
-    --keep   保留含该串的 hunk（可多次；任一次命中即保留）
-    --drop   在保留的 hunk 内，剔除含该串的 「+」 行（可多次；只作用于
-             以 '| ' 开头的表格行——正文段落不误删）
+    --keep   保留含该串的 hunk（可多次；任一次命中即保留）。匹配域 =
+             表格行**前两列**（窗口列+轨道列——窗名/刀号的所在），正文
+             行整行；他窗行正文里的避让声明（「不碰 xx 窗」）不参与匹配
+             （冒名免疫，188 刀事故正解）
+    --drop   在保留的 hunk 内，剔除匹配域含该串的 「+」 行（可多次；只
+             作用于以 '| ' 开头的表格行——正文段落不误删）
     --apply  过滤后结算到暂存区并执行审计；缺省只打印不落地
     --check  只审计当前暂存区（不读工作树）
 
@@ -27,6 +30,23 @@ import subprocess
 import sys
 
 HUNK_RE = re.compile(r"^@@ -(\d+),(\d+) \+(\d+),(\d+) @@(.*)$")
+
+
+def match_text(ln):
+    """keep/drop/审计的匹配域：表格行取**前两列**（窗口列+轨道列），
+    正文/列表行整行。
+
+    为什么列锚定（188 刀事故定因，2026-11-06）：keep 标记是窗名/刀号，
+    住在表格前两列；他窗行的**避让声明**常提你的窗名（「不碰 DISBTN 窗
+    /酒馆 UI 在途」在占用面列）——全行子串匹配下，他窗行因正文冒名获
+    keep 免疫：drop 剔不掉（keep 优先于 drop 的防自伤特性被冒名触发）+
+    审计误 PASS（含子串即认自有）——一个弱标记双通道放行。锚定前两列
+    后，冒名文本在正文/占用面列不再参与判定。
+    """
+    if ln[:2] in ("+|", "-|"):
+        cols = ln[1:].split("|", 2)
+        return "|".join(cols[:2])
+    return ln
 
 
 def read_diff(path):
@@ -52,7 +72,7 @@ def filter_patch(patch, keeps, drops):
         old_start, _, new_start, _ = (int(m.group(i)) for i in (1, 2, 3, 4))
         tail = m.group(5)
         added = [ln for ln in lines[1:] if ln.startswith("+")]
-        if not any(any(k in a for k in keeps) for a in added):
+        if not any(any(k in match_text(a) for k in keeps) for a in added):
             continue
         body, added_n, removed_n, ctx_n = [], 0, 0, 0
         # 匹配行可为表格行或正文/列表行（记档段落也要能暂存）
@@ -62,17 +82,18 @@ def filter_patch(patch, keeps, drops):
                 # drop 只作用于表格行（'| ...'）——正文段落不按他窗特征删；
                 # **keep 优先于 drop**：行内含任意 keep 标记则永不剔除
                 # （139/146 两次自伤的根因与正解——我方行内出现他窗特征词
-                # 时，手写脚本会连自己一起删）
+                # 时，手写脚本会连自己一起删）。匹配域经 match_text 列锚定
+                # （他窗行正文冒名不获免疫，188 刀事故正解）
                 if (
                     ln.startswith("+|")
-                    and any(d in ln for d in drops)
-                    and not any(k in ln for k in keeps)
+                    and any(d in match_text(ln) for d in drops)
+                    and not any(k in match_text(ln) for k in keeps)
                 ):
                     continue
                 added_n += 1
                 if ln.startswith("+|"):
                     kept_rows.append(ln)
-                if any(k in ln for k in keeps):
+                if any(k in match_text(ln) for k in keeps):
                     matched_local.append(ln)
             elif ln.startswith("-"):
                 removed_n += 1
@@ -88,7 +109,8 @@ def filter_patch(patch, keeps, drops):
 
 
 def audit_staged(path, keeps):
-    """审计暂存区：staged 的表格行必须全部含 --keep 标记。"""
+    """审计暂存区：staged 的表格行必须全部在匹配域（前两列，见
+    [`match_text`]）含 --keep 标记。"""
     out = subprocess.run(
         ["git", "diff", "--cached", "--", path],
         capture_output=True,
@@ -100,7 +122,7 @@ def audit_staged(path, keeps):
         for ln in out.stdout.splitlines()
         if ln.startswith("+|") or ln.startswith("+| Z")
     ]
-    bad = [ln for ln in rows if not any(k in ln for k in keeps)]
+    bad = [ln for ln in rows if not any(k in match_text(ln) for k in keeps)]
     return rows, bad
 
 
@@ -142,13 +164,27 @@ def self_test():
     )
     filtered_d, rows_d, matched_d = filter_patch(patch_d, ["总账补遗"], [])
     assert not rows_d and len(matched_d) == 1 and "总账补遗" in filtered_d
-    print("SELF-TEST PASS（4 用例：keep/drop 表格行 / 正文不误删 / 自伤回归 / 非表格行可暂存）")
+    # 冒名免疫回归（188 刀事故同型，2026-11-06）：他窗行的占用面列提
+    # 我方窗名（避让声明「不碰 DISBTN 窗/酒馆在途」）——旧全行匹配下
+    # 该行获 keep 免疫（drop 剔不掉 + 审计误 PASS，双通道放行）；列锚定
+    # 后冒名文本不参与判定，drop 照剔、审计可拒
+    patch_e = (
+        "diff --git a/f b/f\n--- a/f\n+++ b/f\n"
+        "@@ -1,1 +1,3 @@\n ctx\n"
+        "+| 本窗（DISBTN 窗） | ③ **我刀** keep-me |\n"
+        "+| 本窗（他窗 R5） | ⑨ 他刀 | 不碰 DISBTN 窗/酒馆在途 |\n"
+    )
+    filtered_e, rows_e, matched_e = filter_patch(patch_e, ["DISBTN 窗"], ["他窗 R5"])
+    assert len(rows_e) == 1 and "我刀" in rows_e[0], rows_e
+    assert "他窗 R5" not in filtered_e, "冒名行（正文提 keep 标记）应被 drop 剔除"
+    assert len(matched_e) == 1, matched_e
+    print("SELF-TEST PASS（5 用例：keep/drop 表格行 / 正文不误删 / 自伤回归 / 非表格行可暂存 / 冒名免疫）")
     return 0
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--file", required=True)
+    ap.add_argument("--file")
     ap.add_argument("--keep", action="append", default=[])
     ap.add_argument("--drop", action="append", default=[])
     ap.add_argument("--apply", action="store_true")
@@ -157,6 +193,9 @@ def main():
     a = ap.parse_args()
     if a.self_test:
         return self_test()
+    if not a.file:
+        print("用法错：--file 必填（--self-test 除外）", file=sys.stderr)
+        return 2
     if not a.keep:
         print("用法错：至少一个 --keep", file=sys.stderr)
         return 2
@@ -166,7 +205,9 @@ def main():
         for r in rows:
             print("staged:", r[:100], file=sys.stderr)
         if bad:
-            print(f"AUDIT FAIL：{len(bad)} 行不含 --keep 标记", file=sys.stderr)
+            print(f"AUDIT FAIL：{len(bad)} 行不含 --keep 标记（违规行全文如下）", file=sys.stderr)
+            for ln in bad:
+                print(f"  BAD: {ln[:200]}", file=sys.stderr)
             return 1
         print(f"AUDIT PASS（{len(rows)} 行）")
         return 0
@@ -209,7 +250,9 @@ def main():
     for r in rows2:
         print("staged:", r[:100], file=sys.stderr)
     if bad:
-        print(f"AUDIT FAIL：{len(bad)} 行不含 --keep 标记（重滤！）", file=sys.stderr)
+        print(f"AUDIT FAIL：{len(bad)} 行不含 --keep 标记（重滤！违规行全文如下）", file=sys.stderr)
+        for ln in bad:
+            print(f"  BAD: {ln[:200]}", file=sys.stderr)
         return 1
     print(f"AUDIT PASS（staged {len(rows2)} 行）")
     return 0
