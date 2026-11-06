@@ -39,11 +39,12 @@ w3game window（A3 起）—— 事件差分推导「何时播」：
 | **A0** | `w3audio` crate 骨架：WAV（RIFF/fmt/data/chunk 目录）+ MP3（ID3v2/帧头/逐帧恰好耗尽）解析 + `w3cli audio scan` 全量语料清点直方图 + 失败 100% 定因 | `crates/w3audio/**`、根 `Cargo.toml`(+1)、`w3cli/src/{audio.rs(新),cli.rs,main.rs}`、`w3mpq/src/archive/reader.rs`(错误透出一处)、本档 + PARALLEL 双板 | ✅ 已落（2026-11-05，第一百七十四刀——提交前核号，聊天刀候选 173 让号定序）：见 §4 实测 |
 | **A1** | **w3mpq 压缩缺口**：0x41/0x81 = Huffman + IMA ADPCM（mono/stereo，WAVE 专用）扇区解压——A0 实证 1 070 条声音被它挡在门外 | `w3mpq/src/{decompress.rs,huffman.rs(新),adpcm.rs(新),lib.rs}` | ✅ 已落（2026-11-05，第一百七十七刀——提交前核号）：**6 194/6 194 全量零失败**（A0 失败 1 072 → 0，WAV 2 698 → 3 770）；实现口径与踩坑见 §4.1 |
 | **A2** | WAV/PCM 样本解码 + window 客户端出声冒烟（引输出库：rodio/cpal 二选一）；MP3 解码（自写帧解码或引库，按 A1 后剩余缺口定） | `w3audio/src/pcm.rs`、`w3game/src/window.rs` | ✅ 已落（2026-11-06，第一百八十一刀——提交前核号，179/182/183/184 已落、180 在途，181 号位有效）：**引库定案 symphonia（纯 Rust）+ rodio（default-features=false）**；验收与**语料被换事故记档**见 §4.2 |
-| **A3** | 事件接线：引擎事件声（死亡/攻击/施法/选中）从 Delta 差分推导 + UnitSound.slk 声音表 | `w3render/src/app/`、`w3cli/src/art.rs` | — |
+| **A3a** | **声音表数据面**：`UI\SoundInfo\UnitAckSounds.slk` → `w3audio::sound_table`（条目 15 列全量 + 事件分组 + 真语料可读性锁） | `w3audio/src/sound_table.rs(新)`、`w3audio/src/sound_table/tests.rs(新)`、`w3audio/src/lib.rs`、`w3audio/Cargo.toml`(+w3formats)、`w3audio/tests/sound_table_corpus.rs(新)` | ✅ 已落（2026-11-06，**不占大号**（记 A3a）——187/188 号位已被占，A2b 先例）：1 155 行 / 303 基名 / 3 150 文件引用，**3 114 可读**、33 缺席全点名；口径见 §4.4 |
+| **A3** | 事件接线：引擎事件声（死亡/攻击/施法/选中）从 Delta 差分推导 + `UnitSound` 表（**数据面已由 A3a 落地**，剩接线与 `AnimSounds`/`UnitCombatSounds`） | `w3render/src/app/`、`w3cli/src/art.rs` | 🟡 数据面已落，接线未做 |
 | **A4** | JASS `PlaySound` 族 native 从记账桩接真（cosmetic 域已有 duration 查询账面） | `w3jassvm/src/interp/cosmetic.rs`、桥侧记账通道 | — |
-| **A5** | 混音 / 距离衰减 / 声道占比 | `w3game/src/`（音频子系统） | — |
+| **A5** | 混音 / 距离衰减 / 声道占比（**距离参数已在 A3a 的表里**：每行 Min/Max/DistanceCutoff，A5 直接消费，不必猜口径） | `w3game/src/`（音频子系统） | — |
 
-A0–A2 与主线（真人链/性能）零文件面冲突；A3 起与 w3render app 面协调。
+A0–A3a 与主线（真人链/性能）零文件面冲突；A3 的**接线**部分起与 w3render app 面协调。
 
 ## 4. A0 实测结论（2026-11-05）
 
@@ -167,6 +168,40 @@ A0–A2 与主线（真人链/性能）零文件面冲突；A3 起与 w3render a
 - **新增常驻锁** `crates/w3audio/tests/wav_corpus.rs`（2 条）：容器走读零失败 +
   PCM 全量解码零失败/样本数守恒 + 尾填充条数下限（防止「容忍」被改回硬拒）。
 
+## 4.4 A3a 实测结论（2026-11-06）——声音表在 `UnitAckSounds.slk`，三个非标口径
+
+- **表在哪**：`UI\SoundInfo\UnitAckSounds.slk`（不是 `Units\UnitData.slk`；
+  `usnd` 列在 `UnitUI.slk` 里，是「单位 → 声音集名」的另一半，A3 接线时再读）。
+  四档都有：war3.mpq **739** 行 / War3x.mpq **1 125** / War3Patch **1 155**（有效版，
+  级联最后一份），War3xLocal 无。
+- **15 列**：`SoundName`（行键）/`FileNames`/`DirectoryBase`/`Volume`/`Pitch`/
+  `PitchVariance`/`Priority`/`Channel`/`Flags`/`MinDistance`/`MaxDistance`/
+  `DistanceCutoff`/`EAXFlags`/`InBeta`/`version`。**A5 的距离衰减参数就在表里**
+  （每行 3 500/10 000/100 000 量级），不必按记忆猜。
+- **行名 = `<基名><后缀>`，后缀只有 6 种**：`What` 302 / `Yes` 204 /
+  `YesAttack` 192 / `Ready` 166 / `Pissed` 155 / `Warcry` 135；基名 **303** 唯一，
+  唯一不归属的是 `SheepRandomSounds`（绵羊环境音，本就是独立声音）。
+  **没有 `Death`**——单位死亡声走 `AnimSounds.slk` + `UnitCombatSounds.slk`
+  的动画→声音映射，A3 下一刀。
+- **`Flags` 词汇只有 4 个**，且 `WANT3D` 与 `NODUPEUSERNAMES` **1 155/1 155 满覆盖**
+  （全部 3D 声源）；`CHANNELFULLPREEMPT`/`RANDOMPITCH` 是子集。
+- **`DirectoryBase` 三种形态**（拼接必须自己补/剪分隔符，直连拼会拼出
+  `Units\Creeps\HeroTinkerHeroTinkerWhat1.wav` 这种鬼路径）：带尾 `\`（多数）、
+  **29 行缺尾 `\`**（Tinker/Firelord/Alchemist/LavaSpawn/Clockwerk + 三个彩蛋小动物）、
+  **1 行多前导 `\`**（`PocketFactoryWhat`）。修正前统计「缺席 108 条」，
+  修正后 **34**——差的那 74 条全是拼接问题，不是素材问题。
+- **判断「文件在不在」不能用 listfile**：`HeroTinker`/`LavaSpawn` 等按哈希能读出、
+  listfile 里却没有（listfile 不全）。存在性一律走 `Archive::read`。
+- **最终对账**：3 150 条引用 = 3 148 有效 + **2 条笔误 token**
+  （`FrostWyrmPissed` 行写成 `FrostwyrmPissed5,wav`，逗号当点）；有效里
+  **3 114 可读**、**33 真缺席**（9 个目录：`HeroRanger` 战役游侠 22 条整组缺、
+  `DreadLordMorphed*` 变身形态 4 条、建筑环境音 4 条、`IceTrollPissed5` 等零散 3 条）、
+  **1 条读出错**（`GhoulWarcry1` 末扇区坏，与 A2b 同一批）。
+- **常驻锁** `crates/w3audio/tests/sound_table_corpus.rs`（3 条）：表形态
+  （行数/基名/后缀直方图/不归属行/WANT3D 满覆盖）+ 全量可读性
+  （笔误、缺席目录、读取错误三类白名单逐项比对）+ `Footman` 六事件端到端。
+  语料被换或表被裁，测试立刻点名而不是静默降级。
+
 ## 5. 已知边界（记档）
 
 - **A0 只走读不解码**：PCM 样本解码归 A2；Huffman/ADPCM 解压归 A1。
@@ -175,7 +210,15 @@ A0–A2 与主线（真人链/性能）零文件面冲突；A3 起与 w3render a
 - **WAV 尾部填充是常态**（§4.3）：2 994 条 `.wav` 在 `data` 之后还有 76–1 824
   字节 ADPCM 块对齐样本，属于「文件比 `data` 长」，解码只用 `data_len`。
   `Wav.trailing` 记的就是这段（不再要求 RIFF 声明与文件等长）。
+- **声音表引用的 33 条素材本机语料里没有**（§4.4）：`HeroRanger` 战役游侠整组
+  22 条 + `DreadLordMorphed*` 变身形态 4 条 + 建筑环境音 4 条 + 零散 3 条。
+  接线时按「文件读不出 → 该事件静音」降级，不要当解析失败。
+- **1 条表内笔误** `FrostwyrmPissed5,wav`（逗号当点）：解析器**不修**，只报
+  `malformed_files()`；消费方若要兜底，按「逗号→点」重试一次即可。
+- **No-Go 面**：A3 接线一旦开始，`w3render/src/app/` 就与客户端壳线共享，
+  按 PARALLEL 铁律 4 错峰。
 - **fuzz 靶**：A0 未挂（刀面控制）；A1 已挂（第一百八十四刀 `mpq_compress`
   直靶，首跑抓到 adpcm BitShift 移位溢出真 bug）。A2 的 pcm 解码面未挂——
   symphonia 自身带 fuzz 覆盖，真 MP3 帧种子待语料事故（§4.2）落定后评估。
+  A3a 是纯数据表解析（无字节切片手算），未挂靶；接线后若引入播放缓冲再评估。
 - ~~**Lever/BattleShip 两条越界**~~：✅ A1 已解（同 0x41 压缩，见 §4.1）。

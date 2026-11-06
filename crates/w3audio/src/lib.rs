@@ -7,7 +7,10 @@
 //! - [`mp3`]：帧走读——ID3v2 跳过 + 帧头直方图，逐帧「恰好耗尽」校验。
 //! - [`pcm`]：样本级解码（A2）——WAV 直取 / MP3 经 symphonia，统一交织
 //!   i16 样本形 [`pcm::Pcm`]；消费侧在 w3game 的 `audio` 特性。
+//! - [`sound_table`]：`UnitAckSounds.slk` 声音表（A3a）——声音名 → 文件名列表
+//!   + 播放参数（音量/音高/通道/3D 距离/旗标），事件分组按行名后缀推导。
 
 pub mod mp3;
 pub mod pcm;
+pub mod sound_table;
 pub mod wav;
