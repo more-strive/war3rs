@@ -1,0 +1,283 @@
+//! TCP 径十真人整局 + ledger 采录（真人链第 4 条验收终态切片，2026-11-06）。
+//!
+//! 187（`dota_map/tenhumans.rs`）证明 **bridge 径**十人全操作确定收敛；
+//! 本刀换**真 TCP 客户端**跑同一策略到终局并全程台账——acceptance 第 4 条
+//! 「十名玩家…记录每项操作、拒绝和网络流」的网络面取证件：
+//! 10 真客户端 connect → chat `-ap`/`-random`（176 链）→ 按 world.tick
+//! 节拍每 40 tick 各发 `Order::AttackMove` 推敌方古树 → `--ledger` 全程
+//! 采录 → 终局 + 台账四族断言（J 进场 ×10 / C 逐令 / F 帧账 / O 终局）。
+//!
+//! **断言口径**：TCP 径锁「winner + 终局 tick + 台账结构」——三跑实证
+//! 稳定（winner=1 @17788；仅 sent 随死英雄跳拍微差）。**阵营与 bridge
+//! 基线（0@15632）不同且都合法**：外驱命令到达落拍属另一时序类，同一
+//! 策略在两个时序类下走出两条轨迹——bridge 的 bit 级确定性由 187 锚定，
+//! 本刀锚 TCP 类的稳定终局（首版教训：tick%40 整除判定丢拍会令量差 2
+//! 倍、终局真翻面——节拍必须按窗推进）。
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use w3net::Client;
+use w3net::Server;
+use w3server::Match;
+use w3sim::World;
+
+const MAP: &str = "../../testdata/DotA v6.83d.w3x";
+const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
+const SLOT_COUNT: usize = 10;
+const DRIVE_EVERY: u32 = 40;
+/// 快进档（176 链同族）：1ms/tick + burst 20——15.6k tick ≈ 半分钟墙
+const TICK_MS: u64 = 1;
+const WALL_CAP: Duration = Duration::from_secs(300);
+/// 双方古树 rawcode（近卫 etoe / 天灾 unpl）
+const ANCIENT: [i32; 2] = [i32::from_be_bytes(*b"etoe"), i32::from_be_bytes(*b"unpl")];
+
+fn hero_of_seat(w: &World, seat: u8) -> Option<(u32, u8, f32, f32)> {
+    w.entities.iter().find_map(|e| {
+        (e.is_alive()
+            && e.owner == Some(seat)
+            && e.unit_definition
+                .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero)))
+        .then_some((e.id, e.team, e.x, e.y))
+    })
+}
+
+fn ancient_of(w: &World, team: u8) -> Option<(f32, f32)> {
+    w.entities
+        .iter()
+        .find(|e| {
+            e.is_alive()
+                && e.team == team
+                && e.unit_definition
+                    .is_some_and(|d| d.type_id == ANCIENT[team as usize % 2])
+        })
+        .map(|e| (e.x, e.y))
+}
+
+#[tokio::test]
+#[ignore = "TCP 径十真人整局 + ledger（快进 ~1min；真客户端套接字）"]
+async fn serve_map_ten_humans_full_game_with_ledger() {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    // 台账目录（跑完即读；同 pid 重跑先清）
+    let ledger_dir =
+        std::env::temp_dir().join(format!("w3-tenhumans-ledger-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&ledger_dir);
+
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_raw(&map, &game) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("裸组装失败：{e}"),
+            },
+        )
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", TICK_MS, 20)
+        .await
+        .unwrap()
+        .with_sim(make)
+        .with_ledger_dir(&ledger_dir);
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    // 10 真客户端（库内后台任务读帧入队——下行须主循环持续排空防顶满）
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        let c = Client::connect(&addr_s, &format!("real{i}"))
+            .await
+            .unwrap_or_else(|e| panic!("第 {i} 个客户端应连上：{e:?}"));
+        clients.push(c);
+    }
+    let info = rx
+        .recv_timeout(Duration::from_secs(60))
+        .expect("组装回执应送达");
+
+    let started = Instant::now();
+    // ① 模式 + ② 选人（176 链同序）：-ap → 圈亮 → RI2 门 → -random → 英雄
+    for c in &clients {
+        c.chat(0, "-ap").await.expect("-ap 应发出");
+    }
+    let ents0 = info.world.lock().unwrap().entities.len();
+    wait_until(started, || {
+        (info.world.lock().unwrap().entities.len() >= ents0 + 10).then_some(())
+    })
+    .await
+    .expect("-ap 应点亮选择圈");
+    wait_until(started, || {
+        (info.world.lock().unwrap().tick >= 350).then_some(())
+    })
+    .await
+    .expect("RI2 门应打开（tick≥350）");
+    for c in &clients {
+        c.chat(0, "-random").await.expect("-random 应发出");
+    }
+    wait_until(started, || {
+        let w = info.world.lock().unwrap();
+        (0..SLOT_COUNT as u8)
+            .all(|s| hero_of_seat(&w, s).is_some())
+            .then_some(())
+    })
+    .await
+    .expect("十英雄应落座（每座位一英雄）");
+
+    // ③ 驱动：每 DRIVE_EVERY tick 一窗、座位对位发令（每座位英雄经自家
+    //    客户端——死英雄如实跳过该拍），直到终局；每轮排空下行。
+    //    节拍用「窗推进」而非 tick%40 整除判定——轮询步长会丢整除拍
+    //    （首版两跑令量差 2 倍、终局翻面的教训）
+    let mut sent = 0u64;
+    let mut last_driven = 0u32;
+    let winner = loop {
+        drain(&mut clients).await;
+        if let Some(w) = info.world.lock().unwrap().winner {
+            break w;
+        }
+        assert!(
+            started.elapsed() < WALL_CAP,
+            "{WALL_CAP:?} 内无终局（bridge 基线 winner=0@15632）"
+        );
+        let tick = info.world.lock().unwrap().tick;
+        if tick >= last_driven + DRIVE_EVERY {
+            last_driven = tick;
+            let orders: Vec<(usize, u32, f32, f32)> = {
+                let w = info.world.lock().unwrap();
+                (0..SLOT_COUNT as u8)
+                    .filter_map(|s| hero_of_seat(&w, s).map(|h| (s, h)))
+                    .filter_map(|(seat, (id, team, _, _))| {
+                        ancient_of(&w, 1 - team).map(|(ax, ay)| (seat as usize, id, ax, ay))
+                    })
+                    .collect()
+            };
+            for (seat, unit, ax, ay) in orders {
+                let ok = clients[seat]
+                    .send_orders(
+                        0,
+                        &[w3proto::Order::AttackMove {
+                            unit,
+                            x: ax as i16,
+                            y: ay as i16,
+                        }],
+                    )
+                    .await
+                    .is_ok();
+                sent += ok as u64;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    };
+    let end_tick = info.world.lock().unwrap().tick;
+    drop(clients);
+    // O 行落盘等待：server 在终局拍尾部写 O（169 收口证据）——先于其
+    // 完成就 abort 会抢杀写出（首版 run1 实抓）。等文件出现 O 行再收枪
+    let tsv_path = ledger_dir.join("ledger.tsv");
+    let mut tsv = String::new();
+    let o_deadline = Instant::now() + Duration::from_secs(5);
+    while !matches!(
+        std::fs::read_to_string(&tsv_path),
+        Ok(ref s) if s.lines().any(|l| l.starts_with("O\t"))
+    ) {
+        assert!(
+            Instant::now() < o_deadline,
+            "终局后 5s 内 O 行应落盘；台账尾：\n{}",
+            tail(&tsv)
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    tsv = std::fs::read_to_string(&tsv_path).expect("O 行已在，重读应成");
+    h.abort();
+    let rejects = stats.get(&stats.rejected_cmds);
+    eprintln!(
+        "OBS tcp-tenhumans: winner={winner} tick={end_tick} sent={sent} rejects={rejects}（bridge 基线 0@15632——另一时序类的另一合法轨迹）"
+    );
+
+    // TCP 类终局锚：阵营稳定（六跑全同）；tick 不钉——外驱落拍抖动 ±20
+    // （17788/17808 实测），锁同跑内 O 行与世界一致
+    assert_eq!(winner, 1, "TCP 类终局阵营（bridge 类=0——时序类差异记档）");
+    assert!(end_tick < 288_000, "快进下应正常收敛");
+    assert_eq!(rejects, 0, "座位对位发令不应有硬拒");
+    assert!(sent >= 100, "真人 AttackMove 流应有足量提交（{sent}）");
+
+    // ④ 台账四族（169 契约）：J 进场 ×10 / C 逐令 / F 帧账 / O 终局
+    //    （O 行排布：`O\ttick\t墙钟ms\twinner=N\thash=…`——ledger.rs over() 实测）
+    let mut j = 0u32;
+    let mut c = 0u32;
+    let mut f = 0u32;
+    let mut o: Option<(u8, u32)> = None;
+    for line in tsv.lines() {
+        let parts: Vec<&str> = line.split('\t').collect();
+        match parts.first().copied().unwrap_or("") {
+            "J" => j += 1,
+            "C" => c += 1,
+            "F" => f += 1,
+            "O" => {
+                let tick = parts.get(1).and_then(|s| s.parse().ok());
+                let winner = parts
+                    .get(3)
+                    .and_then(|s| s.strip_prefix("winner="))
+                    .and_then(|s| s.parse().ok());
+                o = match (winner, tick) {
+                    (Some(w), Some(t)) => Some((w, t)),
+                    _ => None,
+                };
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(j, SLOT_COUNT as u32, "十真人进场各一条 J（J={j}）");
+    assert!(c >= 100, "逐令台账应覆盖驱动流（C={c}）");
+    assert!(f >= 1, "帧账应周期出现（F={f}）");
+    let Some((o_winner, o_tick)) = o else {
+        panic!("台账应有可解析的终局 O 行；台账尾：\n{}", tail(&tsv));
+    };
+    assert_eq!(
+        o_winner,
+        winner,
+        "O 行 winner 与世界一致；台账尾：\n{}",
+        tail(&tsv)
+    );
+    assert_eq!(
+        o_tick,
+        end_tick,
+        "O 行 tick 与世界一致；台账尾：\n{}",
+        tail(&tsv)
+    );
+}
+
+/// 台账尾五行（断言失败时的现场尸检）
+fn tail(tsv: &str) -> String {
+    tsv.lines().rev().take(5).collect::<Vec<_>>().join("\n")
+}
+
+/// 排空各客户端下行（零超时即取即走——防止 15k tick 的帧顶满 256 深队列）
+async fn drain(clients: &mut [Client]) {
+    for c in clients.iter_mut() {
+        while let Ok(Some(_)) = tokio::time::timeout(Duration::from_millis(0), c.recv()).await {}
+    }
+}
+
+/// 轮询等待（50ms 步进；WALL_CAP 内无果返 None 由调用方 panic 带语境）
+async fn wait_until<T>(started: Instant, mut probe: impl FnMut() -> Option<T>) -> Option<T> {
+    loop {
+        if let Some(v) = probe() {
+            return Some(v);
+        }
+        if started.elapsed() > WALL_CAP {
+            return None;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
