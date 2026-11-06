@@ -96,6 +96,25 @@ pub fn run_watch(
         LinkStatus::Abandoned => LinkNote::Abandoned,
     });
 
+    // 出声冒烟（A2，`audio` 特性）：开窗即播一声合成提示音，证明
+    // 「合成/解码 → 重采样 → 系统混音器」链路活着；无音频设备静默降级。
+    // 挂在 run_watch 作用域 = 整个窗口期存活（rodio 流 drop 即断声）。
+    // 真资产的事件接线（死亡/攻击/施法播单位语音）归 A3。
+    #[cfg(feature = "audio")]
+    let _speaker = match crate::audio::Speaker::startup_chime() {
+        Some(s) => {
+            println!(
+                "音频     : 出声冒烟（启动提示音，{}Hz 混音器）",
+                s.target_rate()
+            );
+            Some(s)
+        }
+        None => {
+            println!("音频     : 无输出设备，静默运行");
+            None
+        }
+    };
+
     app::run(
         WatchConfig {
             viewport: args.viewport,

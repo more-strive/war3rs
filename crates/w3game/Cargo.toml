@@ -9,6 +9,9 @@ description = "客户端壳：把 w3net 连接、w3render 画面与输入组装�
 default = []
 # 实时窗口：连带 w3render 的 bevy 路径（编译慢是刻意代价）。
 window = ["w3render/window"]
+# 出声（轨道⑨ A2）：rodio 输出 + w3audio 样本解码。默认关——无音频设备的
+# 环境零编译负担；缺席时窗口静默无声，不阻断。
+audio = ["dep:w3audio", "dep:rodio"]
 
 [lints]
 workspace = true
@@ -22,6 +25,11 @@ w3formats = { path = "../w3formats" }
 w3render = { path = "../w3render" }
 # 网络桥的后台线程需要一个 current_thread runtime（enable_all + sleep）
 tokio = { version = "1", features = ["rt", "net", "time", "io-util"] }
+# 出声面（`audio` 特性门控）：解码后的样本经 rodio 送系统混音器。
+# default-features = false——只要 Sink/缓冲播放，解码器（flac/vorbis/wav/mp3）
+# 由 w3audio 自带（symphonia 只开 mp3），不重复拖一套 codec 树
+w3audio = { path = "../w3audio", optional = true }
+rodio = { version = "0.20", optional = true, default-features = false }
 
 [dev-dependencies]
 # 集成测试要起真服务端（bind_tuned 快进），dev 侧放开 w3net 的 server 特性

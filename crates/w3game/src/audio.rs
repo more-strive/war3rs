@@ -1,0 +1,152 @@
+//! 出声面（轨道⑨ A2，`audio` 特性）：解码后的样本经 rodio 送系统混音器。
+//!
+//! 声音是纯客户端表现（AUDIO.md §1：不进模拟核心，本地出声零回流）。
+//! rodio 的 `Sink` **不代做重采样**（其 `SampleRateConverter` 只挂在
+//! decoder 路径上）——播放前用 [`Pcm::resample_linear`] 对齐设备目标率，
+//! 否则 22 050 Hz 的语音在 48 000 Hz 设备上会被加速 2.17 倍。
+//!
+//! 无音频设备/驱动 = 静默降级（[`Speaker::open`] 回 `None`），窗口照常
+//! 运行——headless 与无声卡环境不受任何影响。真资产（MPQ 里的单位语音）
+//! 播放归 A3 的探针接线；本层只提供「样本 → 混音器」管线与启动冒烟。
+
+use w3audio::pcm::Pcm;
+
+/// 一个可复用的播放端：持有输出流（drop 即断声）与播放队列。
+///
+/// 存活约定：播完一段声音前别 drop 它（`Sink` 语义 = 排队顺序播放，
+/// 调用方把它挂在窗口/会话生命周期上即可）。
+pub struct Speaker {
+    /// rodio 输出流必须存活整段播放，先声明先保命
+    _stream: rodio::OutputStream,
+    sink: rodio::Sink,
+    target_rate: u32,
+}
+
+impl Speaker {
+    /// 打开默认输出设备。无设备/初始化失败回 `None`（静默降级，不阻断）。
+    pub fn open() -> Option<Speaker> {
+        let (_stream, handle) = rodio::OutputStream::try_default().ok()?;
+        let sink = rodio::Sink::try_new(&handle).ok()?;
+        let target_rate = default_output_rate();
+        Some(Speaker {
+            _stream,
+            sink,
+            target_rate,
+        })
+    }
+
+    /// 设备目标采样率（播放前对齐用；拿不到按 48 000 兜底）
+    pub fn target_rate(&self) -> u32 {
+        self.target_rate
+    }
+
+    /// 播放一段样本（自动重采样到设备率；排队语义，不阻塞）。
+    pub fn play(&self, pcm: &Pcm) {
+        let at_target = if pcm.sample_rate == self.target_rate {
+            pcm.clone()
+        } else {
+            pcm.resample_linear(self.target_rate)
+        };
+        self.sink.append(rodio::buffer::SamplesBuffer::new(
+            at_target.channels,
+            at_target.sample_rate,
+            at_target.samples,
+        ));
+    }
+
+    /// 启动提示音（A2 出声冒烟）：三角波两音上行 660→880 Hz。
+    ///
+    /// 返回 `None` = 无输出设备（调用方静默降级）。合成是纯算术三角波
+    /// （clippy 禁超越函数，f32::sin 不可用——音色朴素但链路为真）。
+    pub fn startup_chime() -> Option<Speaker> {
+        let speaker = Speaker::open()?;
+        let rate = speaker.target_rate;
+        let mut samples = triangle_tone(660.0, 120, rate);
+        samples.extend(triangle_tone(880.0, 120, rate));
+        speaker.play(&Pcm {
+            sample_rate: rate,
+            channels: 1,
+            samples,
+        });
+        Some(speaker)
+    }
+}
+
+/// 默认输出设备的目标采样率（与 rodio `try_default` 的选流逻辑同源：
+/// 设备默认配置）。拿不到（无设备）按 48 000 兜底——此时反正播不出声。
+fn default_output_rate() -> u32 {
+    use rodio::cpal::traits::{DeviceTrait, HostTrait};
+    rodio::cpal::default_host()
+        .default_output_device()
+        .and_then(|d| d.default_output_config().ok())
+        .map(|c| c.sample_rate().0)
+        .unwrap_or(48_000)
+}
+
+/// 三角波单音（纯算术，无 sin）：头尾 10 ms 线性淡入淡出防爆音。
+fn triangle_tone(freq_hz: f64, dur_ms: u32, rate: u32) -> Vec<i16> {
+    const AMP: f64 = 9000.0;
+    let n = (rate as u64 * dur_ms as u64 / 1000) as usize;
+    let fade = (rate / 100) as usize; // 10 ms
+    let mut out = Vec::with_capacity(n);
+    let mut phase = 0.0f64;
+    for i in 0..n {
+        phase += freq_hz / rate as f64;
+        phase -= phase.floor();
+        // 三角波：[0,1) → [-1,1] 的折线（峰在 0.5）
+        let tri = 1.0 - 4.0 * (phase - 0.5).abs();
+        let env = (i.min(n - 1 - i).min(fade) as f64 / fade as f64).min(1.0);
+        out.push((tri * env * AMP).round() as i16);
+    }
+    out
+}
+
+#[cfg(all(test, feature = "audio"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chime_samples_bounded_and_audible() {
+        let rate = 48_000;
+        let mut samples = triangle_tone(660.0, 120, rate);
+        samples.extend(triangle_tone(880.0, 120, rate));
+        assert_eq!(samples.len(), 2 * (48_000 * 120 / 1000));
+        // 有界（淡入淡出下峰值 < 满幅）且非静音
+        let peak = samples.iter().map(|s| s.unsigned_abs()).max().unwrap();
+        assert!(peak > 4000 && peak <= 9000, "峰值 {peak}");
+        // 头尾淡入淡出：首样本近零
+        assert!(samples[0].unsigned_abs() < 200, "首样本 {}", samples[0]);
+    }
+
+    #[test]
+    fn speaker_opens_or_skips_gracefully() {
+        // 真设备冒烟：本机有声卡则真出声 150ms；无设备走 None 分支不炸
+        match Speaker::open() {
+            Some(s) => {
+                let rate = s.target_rate;
+                let tone = triangle_tone(440.0, 100, rate);
+                s.play(&Pcm {
+                    sample_rate: rate,
+                    channels: 1,
+                    samples: tone,
+                });
+                std::thread::sleep(std::time::Duration::from_millis(150));
+            }
+            None => eprintln!("跳过：无音频输出设备（静默降级路径验证为 None）"),
+        }
+    }
+
+    #[test]
+    fn play_resamples_to_device_rate() {
+        // 8 000 Hz 输入在 48 000 Hz 设备上应按 6 倍插值后再进混音器——
+        // 这里只验证重采样调用的正确性（Speaker::play 内部），用管道外断言：
+        let pcm = Pcm {
+            sample_rate: 8000,
+            channels: 1,
+            samples: vec![0, 3000],
+        };
+        let up = pcm.resample_linear(48_000);
+        assert_eq!(up.sample_rate, 48_000);
+        assert_eq!(up.samples.len(), 12);
+    }
+}

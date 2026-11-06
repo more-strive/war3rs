@@ -5,6 +5,9 @@
 //!
 //! - [`wav`]：RIFF/WAVE——fmt tag/声道/采样率/位深 + chunk 目录走读。
 //! - [`mp3`]：帧走读——ID3v2 跳过 + 帧头直方图，逐帧「恰好耗尽」校验。
+//! - [`pcm`]：样本级解码（A2）——WAV 直取 / MP3 经 symphonia，统一交织
+//!   i16 样本形 [`pcm::Pcm`]；消费侧在 w3game 的 `audio` 特性。
 
 pub mod mp3;
+pub mod pcm;
 pub mod wav;

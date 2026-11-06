@@ -9,3 +9,6 @@ workspace = true
 
 [dependencies]
 thiserror = "2"
+# MP3（MPEG1 Layer III）解码器：第三方纯 Rust，先例是 w3formats 的 zune-jpeg
+# （BLP JPEG 同款问题域）。只开 mp3 特性，不带其余 codec/format。
+symphonia = { version = "0.5", default-features = false, features = ["mp3"] }

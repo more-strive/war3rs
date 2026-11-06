@@ -31,6 +31,11 @@ pub mod bridge;
 pub mod latency;
 pub mod terrain;
 
+/// 出声面（`audio` 特性，轨道⑨ A2）：样本 → rodio → 系统混音器。
+/// 默认关——无音频设备的环境零编译负担，缺席 = 窗口静默无声。
+#[cfg(feature = "audio")]
+pub mod audio;
+
 pub use bot::{bot_order, run_headless, ClientMode};
 pub use bridge::{LinkStatus, NetBridge, ReconnectPolicy, SessionMeta};
 pub use latency::{LatencyLog, LatencyReport};

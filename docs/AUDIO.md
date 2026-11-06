@@ -38,7 +38,7 @@ w3game window（A3 起）—— 事件差分推导「何时播」：
 |---|---|---|---|
 | **A0** | `w3audio` crate 骨架：WAV（RIFF/fmt/data/chunk 目录）+ MP3（ID3v2/帧头/逐帧恰好耗尽）解析 + `w3cli audio scan` 全量语料清点直方图 + 失败 100% 定因 | `crates/w3audio/**`、根 `Cargo.toml`(+1)、`w3cli/src/{audio.rs(新),cli.rs,main.rs}`、`w3mpq/src/archive/reader.rs`(错误透出一处)、本档 + PARALLEL 双板 | ✅ 已落（2026-11-05，第一百七十四刀——提交前核号，聊天刀候选 173 让号定序）：见 §4 实测 |
 | **A1** | **w3mpq 压缩缺口**：0x41/0x81 = Huffman + IMA ADPCM（mono/stereo，WAVE 专用）扇区解压——A0 实证 1 070 条声音被它挡在门外 | `w3mpq/src/{decompress.rs,huffman.rs(新),adpcm.rs(新),lib.rs}` | ✅ 已落（2026-11-05，第一百七十七刀——提交前核号）：**6 194/6 194 全量零失败**（A0 失败 1 072 → 0，WAV 2 698 → 3 770）；实现口径与踩坑见 §4.1 |
-| **A2** | WAV/PCM 样本解码 + window 客户端出声冒烟（引输出库：rodio/cpal 二选一）；MP3 解码（自写帧解码或引库，按 A1 后剩余缺口定） | `w3audio/src/pcm.rs`、`w3game/src/window.rs` | — |
+| **A2** | WAV/PCM 样本解码 + window 客户端出声冒烟（引输出库：rodio/cpal 二选一）；MP3 解码（自写帧解码或引库，按 A1 后剩余缺口定） | `w3audio/src/pcm.rs`、`w3game/src/window.rs` | ✅ 已落（2026-11-06，第一百八十一刀——提交前核号，179/182/183/184 已落、180 在途，181 号位有效）：**引库定案 symphonia（纯 Rust）+ rodio（default-features=false）**；验收与**语料被换事故记档**见 §4.2 |
 | **A3** | 事件接线：引擎事件声（死亡/攻击/施法/选中）从 Delta 差分推导 + UnitSound.slk 声音表 | `w3render/src/app/`、`w3cli/src/art.rs` | — |
 | **A4** | JASS `PlaySound` 族 native 从记账桩接真（cosmetic 域已有 duration 查询账面） | `w3jassvm/src/interp/cosmetic.rs`、桥侧记账通道 | — |
 | **A5** | 混音 / 距离衰减 / 声道占比 | `w3game/src/`（音频子系统） | — |
@@ -103,10 +103,48 @@ A0–A2 与主线（真人链/性能）零文件面冲突；A3 起与 w3render a
   `STEP_SIZE[0x2C]=494`、0x80 重复、0x00 样本 `0x1234+61=4721`）；
   no-panic 契约两域各一（任意字节流不 panic、输出有界）。
 
+## 4.2 A2 实测结论（2026-11-06）——三件落地 + 语料被换事故定案
+
+- **MP3 引库**：symphonia 0.5（`default-features = false, features = ["mp3"]`）——
+  自写 MPEG1 L3 含 Huffman 大表/IMDCT/合成滤波器组 2000+ 行不值当（zune-jpeg
+  先例的正解）。进解码器前先自家 [`mp3::probe`](../crates/w3audio/src/mp3.rs)
+  预走读：尾部不成帧残余（ID3v1「TAG」/零垫）在此剪掉；坏帧（DecodeError）
+  跳过不炸整条。
+- **rodio 关键口径**：`Sink` **不代做重采样**（其 `SampleRateConverter` 只挂
+  在 decoder 路径）——直喂 22 050 Hz 样本在 48 000 Hz 设备会被加速 2.17×。
+  解法：`Pcm::resample_linear`（逐帧线性插值，时长守恒）先对齐
+  `cpal` 默认输出设备采样率再进 `SamplesBuffer`。
+- **w3game 出声面**（新特性 `audio`，默认关）：`Speaker`（rodio 流 + Sink
+  队列，drop 即断声）+ `startup_chime`（三角波两音，**纯算术**——clippy 禁
+  超越函数，f32::sin 不可用）。无输出设备回 `None` 静默降级，headless 默认
+  构建零波及。`run_watch` 签名零改动（cfg 门控挂载，render.rs 调用方不碰）。
+  本机真设备冒烟实证：单元测试实开默认输出设备出声 150 ms。
+- **验收命令**：`w3cli audio scan --game <dir> --decode`——逐条解全样本，
+  报成功/失败/静音/时长合计/峰值分布。
+- **⚠ 语料被换事故（全窗周知，2026-11-06 定案）**：当前
+  `testdata/WarcraftIIIFrozenThrone` **不是 A0/A1 验收过的那份语料**。证据
+  四条：① 命中 6 359 ≠ A0/A1 的 6 194；② A0 锚点 `FootmanYesAttack1.wav`
+  （A0 §4 明文记录走读干净、带 LIST chunk）现在 45 482 偏移处 chunk 乱码；
+  ③ A1 锚点 `Earthquake.wav` 名字在当前语料**不存在**；④ WAV 走读成功
+  884 ≠ A1 的 3 770，2 994 条失败全带 A0 时代 0x41 特征签名（RIFF 前缀
+  有效、深部 chunk 乱码）。当前四个 MPQ 与 `testdata/war3-1.27纯净版.zip`
+  条目**逐字节同尺寸**，且时间戳（含创建时间）被拷贝方式完整保留为
+  2022-12-20——即当前语料 = 该社区重打包 zip 的展开，落地时刻不可考
+  （A1 于 2026-11-05 夜验收的语料来源已不在盘上）。**爆炸半径**：其余语料门
+  在当前语料全绿（objdata map_overlay/unit_data 锁 23 项、w3map
+  map_load_corpus 129 图）——问题集中在 war3x 声音块；MP3 2 480 条与
+  未压缩 WAV 884 条走读+解码全清。**A1 的 6 194/6 194 在当前语料不可
+  复现**；2 994 条 0x41 乱码是 w3mpq 解压面对新重打包布局的缺口（或
+  纯净版本身非标）——**另立刀**（w3mpq 面），不属 A2。A2 验收口径因此
+  收窄为「走读干净子集 100% 解码干净」：**3 364/3 364 零失败、零静音**，
+  时长合计 401.4 分，峰值分布 ≥1万 ×3 342 / 1千–1万 ×22。
+
 ## 5. 已知边界（记档）
 
 - **A0 只走读不解码**：PCM 样本解码归 A2；Huffman/ADPCM 解压归 A1。
 - **mp3 in wav（fmt tag 0x55）**：安装语料未出现，解析器见过该 tag 只记
   目录不展开——真遇到再补。
-- **fuzz 靶**：A0 未挂 w3fuzz（刀面控制），A1 随解压器一起挂。
+- **fuzz 靶**：A0 未挂（刀面控制）；A1 已挂（第一百八十四刀 `mpq_compress`
+  直靶，首跑抓到 adpcm BitShift 移位溢出真 bug）。A2 的 pcm 解码面未挂——
+  symphonia 自身带 fuzz 覆盖，真 MP3 帧种子待语料事故（§4.2）落定后评估。
 - ~~**Lever/BattleShip 两条越界**~~：✅ A1 已解（同 0x41 压缩，见 §4.1）。

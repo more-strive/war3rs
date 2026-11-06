@@ -1,8 +1,9 @@
-//! 声音资产：WAV/MP3 结构走读与全量体检（轨道⑨ A0——格式实证清点，
-//! 验收工具，[AUDIO.md](../../docs/AUDIO.md) 同 mdx/blp scan 一族）。
+//! 声音资产：WAV/MP3 结构走读与全量体检（轨道⑨ A0/A2——格式实证清点 +
+//! 样本级解码验收，[AUDIO.md](../../docs/AUDIO.md) 同 mdx/blp scan 一族）。
 //!
 //! `scan` 把 MPQ 级联里每条 `.wav`/`.mp3` 都走一遍，直方图定案格式分布；
-//! `info` 单条明细。失败点如实点名（不静默吞——格式误判靠它暴露）。
+//! `--decode` 再逐条解全样本（时长/峰值/静音统计）；`info` 单条明细。
+//! 失败点如实点名（不静默吞——格式误判靠它暴露）。
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -138,6 +139,7 @@ pub(crate) fn scan(
     game: &Path,
     filter: &str,
     limit: usize,
+    decode_samples: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let arcs = open_cascade(game)?;
     let needle = filter.to_ascii_lowercase();
@@ -181,6 +183,35 @@ pub(crate) fn scan(
     let mut with_trailing: Vec<String> = Vec::new();
     let mut raw: Vec<String> = Vec::new();
     let mut failures: Vec<String> = Vec::new();
+    // A2 样本级解码统计（--decode）：走读成功之后再解全样本
+    let (mut dec_ok, mut dec_silent, mut dec_secs) = (0u32, 0u32, 0f64);
+    let mut dec_peaks: BTreeMap<&'static str, u32> = BTreeMap::new();
+    let mut dec_failures: Vec<String> = Vec::new();
+    let mut decode_one = |data: &[u8], is_wav: bool, name: &str| {
+        let r = if is_wav {
+            w3audio::pcm::decode_wav(data)
+        } else {
+            w3audio::pcm::decode_mp3(data)
+        };
+        match r {
+            Ok(p) => {
+                dec_ok += 1;
+                dec_secs += p.duration_secs();
+                if p.is_silent() {
+                    dec_silent += 1;
+                }
+                let band = if p.peak() >= 10_000 {
+                    "≥1万"
+                } else if p.peak() >= 1_000 {
+                    "1千–1万"
+                } else {
+                    "<1千"
+                };
+                *dec_peaks.entry(band).or_default() += 1;
+            }
+            Err(e) => dec_failures.push(format!("{name}: {e}")),
+        }
+    };
 
     for name in names.iter().take(total) {
         let data = match read_with_error(&arcs, name) {
@@ -202,6 +233,9 @@ pub(crate) fn scan(
                     .or_default() += 1;
                 if w.trailing > 0 {
                     with_trailing.push(format!("{name}(+{})", w.trailing));
+                }
+                if decode_samples {
+                    decode_one(&data, true, name);
                 }
             }
             Ok(Kind::Mp3(m)) => {
@@ -232,6 +266,9 @@ pub(crate) fn scan(
                 }
                 if m.trailing > 0 {
                     with_trailing.push(format!("{name}(+{})", m.trailing));
+                }
+                if decode_samples {
+                    decode_one(&data, false, name);
                 }
             }
             Ok(Kind::Raw(_)) => raw.push(name.clone()),
@@ -285,6 +322,28 @@ pub(crate) fn scan(
             10
         )
     );
+    if decode_samples {
+        println!(
+            "  样本解码：成功 {} / 失败 {} / 静音 {}；时长合计 {:.1} 分",
+            dec_ok,
+            dec_failures.len(),
+            dec_silent,
+            dec_secs / 60.0
+        );
+        println!(
+            "  峰值分布：{}",
+            top(
+                dec_peaks.iter().map(|(k, c)| format!("{k}×{c}")).collect(),
+                3
+            )
+        );
+        if !dec_failures.is_empty() {
+            println!("  解码失败 {} 条：", dec_failures.len());
+            for f in dec_failures.iter().take(8) {
+                println!("    {f}");
+            }
+        }
+    }
     if !raw.is_empty() {
         println!(
             "  非 WAV/MP3（扩展名误导）：{} 条 — {}",

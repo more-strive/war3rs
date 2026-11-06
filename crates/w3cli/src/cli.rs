@@ -377,6 +377,9 @@ pub enum AudioCmd {
         /// 最多解析多少条（0 = 不限）
         #[arg(long, default_value_t = 0)]
         limit: usize,
+        /// 逐条解码全样本（A2 验收）：WAV 直取 / MP3 经 symphonia，报时长/峰值/静音
+        #[arg(long, default_value_t = false)]
+        decode: bool,
     },
 }
 

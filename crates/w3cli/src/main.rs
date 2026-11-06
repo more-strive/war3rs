@@ -420,7 +420,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 game,
                 filter,
                 limit,
-            } => audio::scan(&game, &filter, limit),
+                decode,
+            } => audio::scan(&game, &filter, limit, decode),
         },
     }
 }
