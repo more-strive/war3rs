@@ -357,6 +357,53 @@ fn absent_hero_camera_ignores_units_anchor() {
 }
 
 #[test]
+fn shop_entities_render_bigger_with_bronze_outline() {
+    // 223 余量①：商店实体（view.shops 含 id）体积 ×1.8 + 青铜描边
+    // ——选人期玩家能认出「哪栋可点」；体积进 pick 半径，点击同涨
+    let mut r = renderer();
+    let mut v = view_with(
+        10,
+        vec![
+            ent(5, EntityKind::Script, 2, 2000, 2000, 100), // 店
+            ent(6, EntityKind::Script, 2, 2400, 2000, 100), // 同类同队非店对照
+        ],
+        vec![],
+    );
+    v.shops.insert(
+        5,
+        vec![w3proto::ShopEntry {
+            item: i32::from_be_bytes(*b"E00A"),
+            price: 250,
+            stock: 1,
+            max: 1,
+            name: "Anti-Mage".into(),
+        }],
+    );
+    let s = r.update(&v, 0.0);
+    let shop = s.entity(5).expect("店应在场景");
+    let unit = s.entity(6).expect("对照单位应在场景");
+    assert_eq!(
+        shop.outline,
+        Some(crate::color::SHOP_OUTLINE),
+        "店应带青铜描边"
+    );
+    assert_eq!(unit.outline, None, "非店无描边");
+    assert_eq!(shop.fill, crate::color::SHOP_FILL, "店画结构色不画队伍色");
+    // 对照单位 team=2（中立）渲染钳到最后一档队伍色
+    assert_eq!(
+        unit.fill,
+        crate::color::TEAM_COLORS[crate::color::TEAM_COLORS.len() - 1],
+        "单位保持队伍色"
+    );
+    assert!(
+        shop.size_px > unit.size_px * 1.5,
+        "店体积应显著大于同款单位（{:.0} vs {:.0}）",
+        shop.size_px,
+        unit.size_px
+    );
+}
+
+#[test]
 fn panel_claims_hero_when_handshake_had_none() {
     // S2 购后英雄自推：握手 hero=None（酒馆选人链）→ 面板到即认领面板
     // 主并开局选中（与握手英雄同款体验）

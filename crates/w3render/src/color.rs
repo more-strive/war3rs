@@ -62,6 +62,13 @@ pub const TEAM_COLORS: [Rgba; 2] = [
 
 /// 自己的英雄描边（金），让"哪个是我"在满屏色块里一眼可辨
 pub const SELF_OUTLINE: Rgba = Rgba::rgb(0xf2, 0xc4, 0x4a);
+/// 商店/酒馆描边（青铜，223 余量①）：店与单位同为 Script 色块时靠
+/// 体积+这圈描边认出「这栋可点」——青铜落在金的自家描边旁边不混淆
+pub const SHOP_OUTLINE: Rgba = Rgba::rgb(0xb8, 0x7a, 0x2e);
+/// 商店/酒馆填充（石青铜）：店不画队伍色——队伍色回答「谁的兵」，
+/// 建筑回答「这是结构不是部队」，两个问题别用同一个颜色（选中环
+/// 白/自家金/店青铜三色语义互斥，同款纪律）
+pub const SHOP_FILL: Rgba = Rgba::rgb(0x6e, 0x54, 0x2e);
 /// 血条底色 / 血条
 pub const HP_BACK: Rgba = Rgba::rgb(0x14, 0x14, 0x16);
 pub const HP_FILL: Rgba = Rgba::rgb(0x5f, 0xc9, 0x5a);

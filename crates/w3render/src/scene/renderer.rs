@@ -11,7 +11,9 @@ use w3formats::blp::Texture;
 use w3proto::{ClientView, EntityId, EntityKind, GameEvent, PlayerId, Tick};
 
 use crate::camera::{Bounds, Camera};
-use crate::color::{self, Rgba, FLASH, GHOST, HP_BACK, HP_FILL, SELF_OUTLINE, TEAM_COLORS};
+use crate::color::{
+    self, Rgba, FLASH, GHOST, HP_BACK, HP_FILL, SELF_OUTLINE, SHOP_FILL, SHOP_OUTLINE, TEAM_COLORS,
+};
 use crate::terrain::{bake, BakeOptions, TerrainImage};
 use w3formats::w3e::Terrain;
 
@@ -22,6 +24,10 @@ pub(super) const FLOAT_LIFE: f32 = 0.9;
 /// 命令落点标记存活时间（秒）。比飘字短：它只用来"确认点到了"，
 /// 停留太久会被误读成"单位还没走到"
 const MARKER_LIFE: f32 = 0.55;
+/// 商店/酒馆的 building 档体积倍率（223 余量①）：店是可点建筑不是
+/// 小兵——大于单位一个量级才能在色块海里被认出来（×1.8 = Ancient
+/// 与 Melee 之间的档位感）
+const SHOP_SIZE_BOOST: f32 = 1.8;
 /// 飘字每帧上浮像素
 const FLOAT_RISE: f32 = 56.0;
 /// 受击闪烁衰减（每秒衰减量）
@@ -294,11 +300,23 @@ impl Renderer {
                 continue;
             }
             let size_px = world_size(e.kind) * self.camera.scale;
+            // 商店/酒馆 building 档（223 余量①）：店与单位同为 Script
+            // 色块——体积 ×1.8 + 石青铜填充 + 青铜描边让「哪栋可点」
+            // 一眼可辨（队伍色回答「谁的兵」，建筑画结构色不画兵种
+            // 色）；体积直接进 pick 半径，点击可达性同涨
+            let is_shop = view.shops.contains_key(id);
+            let (size_px, shop_outline) = if is_shop {
+                (size_px * SHOP_SIZE_BOOST, Some(SHOP_OUTLINE))
+            } else {
+                (size_px, None)
+            };
             let team = TEAM_COLORS[(e.team as usize).min(TEAM_COLORS.len() - 1)];
             let is_self = Some(*id) == self.hero;
             // 残影压向石灰色、不闪烁：它只是记忆，不在"此刻"里
             let base = if e.ghost {
                 Rgba::lerp(team, GHOST, 0.6)
+            } else if is_shop {
+                SHOP_FILL
             } else {
                 team
             };
@@ -319,7 +337,7 @@ impl Renderer {
                     EntityKind::Hero => Shape::Circle,
                     _ => Shape::Square,
                 },
-                outline: is_self.then_some(SELF_OUTLINE),
+                outline: is_self.then_some(SELF_OUTLINE).or(shop_outline),
                 hp_frac: if e.max_hp == 0 {
                     0.0
                 } else {
