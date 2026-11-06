@@ -41,6 +41,7 @@ impl<'a> ScriptedGame<'a> {
         for (code, a) in &catalog.abilities {
             let ability = i32::from_be_bytes(*code);
             for lv in 1..=u32::from(a.levels.max(1)) {
+                let stat_bonus = a.item_stat_bonus(lv);
                 profiles.push(AbilityProfileWire {
                     ability,
                     level: lv as u8,
@@ -60,6 +61,11 @@ impl<'a> ScriptedGame<'a> {
                     // 装备移速加成（第一百八十六刀）：AIms 族 DataA1 原值，
                     // 非该族恒 0（护甲/减速族的 DataA 语义不同，不得混用）
                     move_speed_bonus: a.item_speed_bonus(lv).unwrap_or(0.0),
+                    // 装备属性四族（第一百八十九刀）：命中族才有值，其余 0
+                    item_damage_bonus: stat_bonus.map_or(0.0, |b| b.damage),
+                    item_armor_bonus: stat_bonus.map_or(0.0, |b| b.armor),
+                    item_max_hp_bonus: stat_bonus.map_or(0.0, |b| b.max_hp),
+                    item_max_mana_bonus: stat_bonus.map_or(0.0, |b| b.max_mana),
                 });
                 let effects: Vec<BuffEffectWire> = a
                     .buff_ids(lv)

@@ -33,6 +33,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         invis_buffs: Vec::new(),
         slow: None,
         speed_bonus: 0.0,
+        equip_stat: crate::EquipStatBonus::default(),
         crit_streak: 0,
     }
 }

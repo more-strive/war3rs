@@ -93,6 +93,15 @@ pub struct AbilityProfileWire {
     /// ——桥在 `unit_item_abilities` 里按随身物品技能码求和，不经施法画像
     /// 应用到单位（同一技能码既可能是单位自带也可能来自物品，通道分开）
     pub move_speed_bonus: f32,
+    /// 装备属性净值（第一百八十九刀）：`AIat`/`AIde`/`AIml`/`AImm` 四族
+    /// 各自的 DataA1 原值（攻击力/护甲/生命上限/魔法上限）——只填命中的
+    /// 那一族，其余恒 0。与 `move_speed_bonus` 同通道：桥按随身物品技能码
+    /// 求和后写世界（装备授予，不经施法画像）。**符号不滤**——减益族
+    /// 负值是合法净额（图内 AIat/AIde 有 -1..-128 行）
+    pub item_damage_bonus: f32,
+    pub item_armor_bonus: f32,
+    pub item_max_hp_bonus: f32,
+    pub item_max_mana_bonus: f32,
 }
 
 /// buff 画像的线上形（3.11c）：AbilityData 的 abuf（buff 表）+ ahdu/adur

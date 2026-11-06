@@ -51,7 +51,7 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         unit_abilities: std::collections::BTreeMap::new(),
         true_sight_radius: 0.0,
         crit_profiles: Default::default(),
-        item_speed_bonuses: Default::default(),
+        item_bonuses: Default::default(),
         born_crit: Default::default(),
         learned_crit: Default::default(),
         spawns: std::collections::HashMap::new(),
@@ -566,6 +566,10 @@ fn item_speed_bonus_reaches_world() {
         targets: 0,
         area: 0.0,
         move_speed_bonus: bonus,
+        item_damage_bonus: 0.0,
+        item_armor_bonus: 0.0,
+        item_max_hp_bonus: 0.0,
+        item_max_mana_bonus: 0.0,
     };
     // 靴子（+50）与一个非移速能力（0）同批注入——只有正加成入表
     b.install_ability_profiles(vec![wire(cc(b"A05U"), 50.0), wire(cc(b"A1HE"), 0.0)]);
@@ -591,4 +595,89 @@ fn item_speed_bonus_reaches_world() {
     b.unit_item_abilities(id, &[]);
     let bonus = b.world.lock().unwrap().entity(id).unwrap().speed_bonus;
     assert_eq!(bonus, 0.0, "空表归零");
+}
+
+/// 第一百八十九刀：`AIat`/`AIde`/`AIml`/`AImm` 四族 → 世界定义折入。
+/// 链路：画像注入留表（只收 1 级）→ 拾取钩子求和 → `apply_equip_stat`
+/// 折入定义 + 当前值随上限平移；卸下整表为空即精确回退。
+/// **跨族不可混读**：同一 DataA1 列在四族语义各异（本测四条画像各装一个数）
+#[test]
+fn item_stat_bonuses_reach_world() {
+    use w3jassvm::{AbilityProfileWire, SimBackend};
+
+    let mut b = backend_fixture();
+    let id = b.spawn_unit(0, i32::from_be_bytes(*b"hfoo"), 100.0, 100.0, 0.0);
+    let cc = |t: &[u8; 4]| i32::from_be_bytes(*t);
+    // 四族各一条画像（真图载体的码与值：AIt9=+9 攻、AId4=+4 甲、
+    // AIlz=+50 生命、AImz=+100 魔法）
+    let wire = |ability: i32, dmg: f32, armor: f32, hp: f32, mana: f32| AbilityProfileWire {
+        ability,
+        level: 1,
+        cast_point: 0,
+        mana_cost: 0.0,
+        cooldown: 0,
+        range: f32::MAX,
+        targets: 0,
+        area: 0.0,
+        move_speed_bonus: 0.0,
+        item_damage_bonus: dmg,
+        item_armor_bonus: armor,
+        item_max_hp_bonus: hp,
+        item_max_mana_bonus: mana,
+    };
+    b.install_ability_profiles(vec![
+        wire(cc(b"AIt9"), 9.0, 0.0, 0.0, 0.0),
+        wire(cc(b"AId4"), 0.0, 4.0, 0.0, 0.0),
+        wire(cc(b"AIlz"), 0.0, 0.0, 50.0, 0.0),
+        wire(cc(b"AImz"), 0.0, 0.0, 0.0, 100.0),
+    ]);
+
+    let (dmg0, dmg_max0, armor0, hp0, mana0) = {
+        let w = b.world.lock().unwrap();
+        let e = w.entity(id).unwrap();
+        let d = e.unit_definition.expect("目录单位有定义");
+        (
+            d.base.damage,
+            d.damage_max,
+            d.armor,
+            d.base.max_hp,
+            d.max_mana,
+        )
+    };
+
+    // 四件全戴
+    b.unit_item_abilities(id, &[cc(b"AIt9"), cc(b"AId4"), cc(b"AIlz"), cc(b"AImz")]);
+    {
+        let w = b.world.lock().unwrap();
+        let e = w.entity(id).unwrap();
+        let d = e.unit_definition.expect("定义在");
+        assert_eq!(d.base.damage, dmg0 + 9, "攻击力下限 +9");
+        assert_eq!(d.damage_max, dmg_max0 + 9, "攻击力上限 +9（同额）");
+        assert_eq!(d.armor, armor0 + 4.0, "护甲 +4");
+        assert_eq!(d.base.max_hp, hp0 + 50, "生命上限 +50");
+        assert_eq!(d.max_mana, mana0 + 100.0, "魔法上限 +100");
+        assert_eq!(e.hp, hp0 + 50, "当前生命随上限同涨");
+        assert_eq!(e.equip_stat.damage, 9, "镜像量记账");
+    }
+
+    // 卸下：精确回退到基础值
+    b.unit_item_abilities(id, &[]);
+    {
+        let w = b.world.lock().unwrap();
+        let e = w.entity(id).unwrap();
+        let d = e.unit_definition.expect("定义在");
+        assert_eq!(
+            (
+                d.base.damage,
+                d.damage_max,
+                d.armor,
+                d.base.max_hp,
+                d.max_mana
+            ),
+            (dmg0, dmg_max0, armor0, hp0, mana0),
+            "卸下逐项回退"
+        );
+        assert_eq!(e.hp, hp0, "当前生命缩回");
+        assert_eq!(e.equip_stat, w3sim::EquipStatBonus::default(), "镜像归零");
+    }
 }

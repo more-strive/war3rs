@@ -512,6 +512,34 @@ pub struct BuffEvent {
     pub gained: bool,
 }
 
+/// 装备属性加成（第一百八十九刀）：`AIat`/`AIde`/`AIml`/`AImm` 四族的
+/// 净值，桥按随身物品技能码求和后写入。
+///
+/// **语义 = 镜像量**：这四族在装/卸时**就地折入** [`UnitDefinition`]
+/// （`World::apply_equip_stat`），定义仍是单点事实源（属性成长换装、
+/// 脚本 SetUnitState 都走定义）。本结构只保「当前折入了多少」，
+/// 卸下时按它精确回退——不依赖「再加一遍取反」的浮点往返。
+/// 与 [`Entity::speed_bonus`] 不同：移速不能折定义（减速保留系数是
+/// 乘法通道、且要能与加成叠加），故那一位独立成字段
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct EquipStatBonus {
+    /// 攻击力（加在伤害下限与上限；桥已 round 取整）
+    pub damage: u32,
+    /// 护甲（浮点，进护甲值公式）
+    pub armor: f32,
+    /// 生命上限（装备时当前生命同涨；卸下同缩，见 `apply_equip_stat`）
+    pub max_hp: i32,
+    /// 魔法上限（装备时当前魔法同涨）
+    pub max_mana: f32,
+}
+
+impl EquipStatBonus {
+    /// 全零（无装备属性）——换装路径据此走零变化快道
+    pub fn is_zero(&self) -> bool {
+        self.damage == 0 && self.armor == 0.0 && self.max_hp == 0 && self.max_mana == 0.0
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Entity {
     pub id: EntityId,
@@ -592,6 +620,10 @@ pub struct Entity {
     /// 后乘，减益 tuple 的驱散/过期语义也不共享。0 = 无加成（未接线/
     /// 无装备单位零变化）。进哈希（改变移动能力的可观测状态）
     pub speed_bonus: f32,
+    /// 装备属性加成（第一百八十九刀）：已折入定义的四族净值镜像
+    /// （攻击/护甲/生命上限/魔法上限）。卸下时按此精确回退；进哈希
+    /// （同一份定义配不同「已折入量」的世界，卸装后数值不同）
+    pub equip_stat: EquipStatBonus,
     /// 暴击 PRD 连败计数（本刀）：出手未触发 +1、触发清零、上限 1000。
     /// **不入哈希**——掷骰流的确定函数，与 RNG 流状态同纪律
     /// （3.6a「RNG 不进世界哈希」先例；replay 同命令流必同序列）

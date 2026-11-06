@@ -378,3 +378,106 @@ endfunction
     assert_eq!(bonus(&game), 0.0, "卸下即失效");
     assert!(game.vm().inventory_of(hero).is_empty(), "背包已空");
 }
+
+/// 第一百八十九刀：买装备真的变强——`AIat` 攻击力加成走完整购买链
+/// （`AddItemToStock` → `BuyItem` → 入包 → `sync_item_abilities` →
+/// 世界定义折入），卸下归位。护甲/生命/魔法同族同链（桥侧
+/// `item_stat_bonuses_reach_world` 已逐族锁值，此处锁端到端一跳）
+#[test]
+fn bought_damage_item_raises_world_damage() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertPlayerState takes integer i returns playerstate
+native SetPlayerState takes player p, playerstate s, integer v returns nothing
+native AddItemToStock takes unit whichUnit, integer itemId, integer currentStock, integer stockMax returns nothing
+native UnitItemInSlot takes unit whichUnit, integer itemSlot returns item
+native RemoveItem takes item whichItem returns nothing
+globals
+unit hero = null
+unit shop = null
+endglobals
+function main takes nothing returns nothing
+    set hero = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set shop = CreateUnit(Player(1), 'H001', 160.0, 128.0, 0.0)
+    call SetPlayerState(Player(0), ConvertPlayerState(1), 600)
+    call AddItemToStock(shop, 'I045', 1, 1)
+endfunction
+function drop_blades takes nothing returns nothing
+    call RemoveItem(UnitItemInSlot(hero, 0))
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    catalog.units.insert(*b"H001", data());
+    let mut items = w3objdata::ItemCatalog::default();
+    items.items.insert(
+        *b"I045",
+        w3objdata::ItemData {
+            gold_cost: 0, // 金查不是本测的断言面（147 已锁）
+            ability_ids: vec![*b"AIt9"],
+            ..Default::default()
+        },
+    );
+    let mut abilities = w3objdata::AbilityCatalog::default();
+    abilities.abilities.insert(
+        *b"AIt9",
+        w3objdata::AbilityData {
+            levels: 1,
+            code: Some(*b"AIat"),
+            data_a: [Some(9.0), None, None, None],
+            ..Default::default()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_item_catalog(&items)
+    .with_abilities(&abilities);
+    game.call("main").unwrap();
+    let (hero, shop) = match (game.vm().global("hero"), game.vm().global("shop")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("hero/shop 应为单位句柄：{g:?}"),
+    };
+    let hero_w = game.vm().world_id_of(hero).expect("hero 已桥接");
+    let shop_w = game.vm().world_id_of(shop).expect("shop 已桥接");
+    let damage = |g: &ScriptedGame<'_>| {
+        let w = g.world();
+        let e = w.entity(hero_w).unwrap();
+        let d = e.unit_definition.expect("定义在");
+        (d.base.damage, d.damage_max)
+    };
+    let (dmg0, max0) = damage(&game);
+
+    {
+        let mut w = game.world();
+        w.apply(w3sim::Order::BuyItem {
+            unit: hero_w,
+            shop: shop_w,
+            item: i32::from_be_bytes(*b"I045"),
+        })
+        .unwrap();
+    }
+    game.step().unwrap();
+    assert_eq!(
+        damage(&game),
+        (dmg0 + 9, max0 + 9),
+        "买 +9 攻击的装备：上下限同加"
+    );
+    assert_eq!(game.vm().inventory_of(hero).len(), 1, "物品确已入包");
+
+    // 卸下（脚本销毁在身物品）→ 精确回退
+    game.call("drop_blades").unwrap();
+    assert_eq!(damage(&game), (dmg0, max0), "卸下即还原");
+    assert!(game.vm().inventory_of(hero).is_empty(), "背包已空");
+}

@@ -2,9 +2,40 @@
 //! （战斗 v1）、暴击（140 刀/学习型刀）。入世界哈希的派生态换装统一
 //! 走这里（apply_hero_growth 的差量平移语义是 war3 升级手感先例）。
 
-use crate::{AttackProfile, CritProfile, EntityId, UnitDefinition};
+use crate::{AttackProfile, CritProfile, EntityId, EquipStatBonus, UnitDefinition};
 
 use super::World;
+
+/// 装备属性折入定义（就地，第一百八十九刀）：攻击力同加下限与上限
+/// （原版「加攻击」对 min/max 同额），护甲/生命上限/魔法上限直加。
+/// **只折算数值**——当前 hp/mana 的平移由调用方按上限差量处理
+/// （[`World::apply_equip_stat`] 与 [`World::apply_hero_growth`] 共用）。
+/// 上限钳到 1..=u32::MAX（护甲/魔法可负——减益族是合法净额）
+fn fold_equip_stat(d: &mut UnitDefinition, bonus: EquipStatBonus) {
+    if bonus.is_zero() {
+        return;
+    }
+    d.base.damage = d.base.damage.saturating_add(bonus.damage);
+    d.damage_max = d.damage_max.saturating_add(bonus.damage);
+    d.armor += bonus.armor;
+    d.base.max_hp =
+        (i64::from(d.base.max_hp) + i64::from(bonus.max_hp)).clamp(1, i64::from(u32::MAX)) as u32;
+    d.max_mana = (d.max_mana + bonus.max_mana).max(0.0);
+}
+
+/// 撤销装备属性（就地）：以**镜像量**为准逐项减回（不靠「新值取反」的
+/// 浮点往返）。上限先用整数域算，避免 f32 上大数丢精度
+fn unfold_equip_stat(d: &mut UnitDefinition, old: EquipStatBonus) {
+    if old.is_zero() {
+        return;
+    }
+    d.base.damage = d.base.damage.saturating_sub(old.damage);
+    d.damage_max = d.damage_max.saturating_sub(old.damage);
+    d.armor -= old.armor;
+    d.base.max_hp =
+        (i64::from(d.base.max_hp) - i64::from(old.max_hp)).clamp(1, i64::from(u32::MAX)) as u32;
+    d.max_mana = (d.max_mana - old.max_mana).max(0.0);
+}
 
 impl World {
     /// 英雄成长后的定义换装（升级成长跟随，97 刀）：96 刀起派生位出生烘焙，
@@ -21,6 +52,11 @@ impl World {
         let Some(old) = old else {
             return true; // 原本无定义（内置摆件）：只装新，无差量可言
         };
+        // 装备属性是镜像量（第一百八十九刀）：外来定义按目录基值造，
+        // **不含装备加成**——不重折一次，升级会把护甲/攻击/生命上限
+        // 里的装备部分抹掉（一次差量平移算总账，镜像不变）
+        let equip = e.equip_stat;
+        fold_equip_stat(e.unit_definition.as_mut().expect("刚换入"), equip);
         let new_def = e.unit_definition.expect("刚换入");
         if e.is_alive() {
             if new_def.base.max_hp > old.base.max_hp {
@@ -85,6 +121,49 @@ impl World {
             }
             None => false,
         }
+    }
+
+    /// 装备属性加成换装（第一百八十九刀）：桥按随身物品技能码求和后的
+    /// **整份净值**（`AIat`/`AIde`/`AIml`/`AImm` 四族）。四族就地折入定义
+    /// （定义是单点事实源：属性成长换装/脚本写值都走它），镜像量存
+    /// [`Entity::equip_stat`] 供卸下精确回退。
+    ///
+    /// **当前值随上限差量平移**（war3 语义：戴上 +450 生命的物品，当前
+    /// 生命同步 +450；卸下同缩）——与 `apply_hero_growth` 同口径。
+    /// 幂等（同值不产生状态变化）；无目录定义的单位答 false（内置摆件
+    /// 无装备概念）；死亡单位只换上限不动当前值（复活全额重套）
+    pub fn apply_equip_stat(&mut self, id: EntityId, bonus: EquipStatBonus) -> bool {
+        let Some(e) = self.entity_mut(id) else {
+            return false;
+        };
+        let old = e.equip_stat;
+        if old == bonus {
+            return true;
+        }
+        let Some(d) = e.unit_definition.as_mut() else {
+            return false;
+        };
+        let old_max_hp = d.base.max_hp;
+        let old_max_mana = d.max_mana;
+        unfold_equip_stat(d, old);
+        fold_equip_stat(d, bonus);
+        let new_max_hp = d.base.max_hp;
+        let new_max_mana = d.max_mana;
+        e.equip_stat = bonus;
+        if e.is_alive() {
+            let dhp = i64::from(new_max_hp) - i64::from(old_max_hp);
+            if dhp != 0 {
+                e.set_life(e.life() + dhp as f32);
+            }
+            if new_max_mana > old_max_mana {
+                e.mana = (e.mana + (new_max_mana - old_max_mana)).min(new_max_mana);
+            } else {
+                e.mana = e.mana.min(new_max_mana);
+            }
+        } else {
+            e.mana = e.mana.min(new_max_mana);
+        }
+        true
     }
 }
 

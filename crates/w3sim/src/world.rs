@@ -5,8 +5,8 @@
 use crate::arena::{anchors, single_lane_3v3, single_lane_5v5, Arena};
 use crate::rng::Rng;
 use crate::{
-    def, pathing, AttackProfile, Entity, EntityId, Kind, PlayerId, Projectile, SimEvent, Tick,
-    UnitDefinition,
+    def, pathing, AttackProfile, Entity, EntityId, EquipStatBonus, Kind, PlayerId, Projectile,
+    SimEvent, Tick, UnitDefinition,
 };
 
 mod ai;
@@ -33,6 +33,12 @@ pub const FIRST_WAVE: Tick = 50;
 pub const WAVE_SIZE: usize = 3;
 /// 场上近战上限（双队合计；无对局收束机制前的运行时守卫）
 pub const MAX_ALIVE_MELEE: usize = 120;
+
+/// 移动速度硬上限（u/s，第一百八十九刀）：原版移速封顶 522（`AIms` 顶档
+/// 冲刺 522 即为此值语料；TFT 面板上限同数）。消费点在移动拍——**先合
+/// 加法通道再封顶，减速乘在封顶后**（原版语义：加成后总速受 522 天花板，
+/// 减速再把上限内速度乘下来）。0.05s × 522 = 26.1/tick
+pub const MAX_MOVE_SPEED: f32 = 522.0;
 
 /// 用物品旁路请求（真人操作链第一刀）：`(单位, 槽位 0..=5, 目标, 落点)`。
 /// 目标形式落点不参与（0 填充）；点形式目标为 None——两形与线格式约定
@@ -199,6 +205,7 @@ impl World {
             cast: None,
             slow: None,
             speed_bonus: 0.0,
+            equip_stat: EquipStatBonus::default(),
             crit_streak: 0,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
@@ -519,8 +526,11 @@ impl World {
             // 减速态折算步长（保留系数 × 全速；负系数防御性钳 0——
             // 桥侧已滤非正值，此处第二道闸）。装备加成（第一百八十六刀）
             // 是**加法通道**：原版语义 (基础 + 加成) × 保留系数——靴子
-            // 与减速同时在场时减速也作用在加成后的总速上
-            let base_len = e.definition().speed + e.speed_bonus;
+            // 与减速同时在场时减速也作用在加成后的总速上。
+            // 522 u/s 天花板（第一百八十九刀）在加法通道之后、乘法通道
+            // 之前：原版封顶的是「加成后的总速」，减速不把速度顶回天花板
+            let base_len =
+                (e.definition().speed + e.speed_bonus).min(MAX_MOVE_SPEED * TICK_SECONDS);
             let step_len = base_len * e.slow.map_or(1.0, |(f, _, _)| f.max(0.0));
             if step_len == 0.0 {
                 continue;

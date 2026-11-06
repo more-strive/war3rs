@@ -328,3 +328,66 @@ fn dota_item_move_speed_bonus_anchor() {
     assert_eq!(wp.item_speed_bonus(1), None, "A06G 不是移速能力");
     assert_eq!(wp.data_a[0], None, "图内 A06G 行无 Data 列");
 }
+
+/// 第一百八十九刀：装备属性四族的 `code` 门 + DataA1 真值锁。
+/// 族与名号双证（`code` 列直读 × `ItemAbilityStrings.txt` 名）：
+/// AIat=Item Damage Bonus / AIde=Item Armor Bonus /
+/// AIml=Item Life Bonus / AImm=Item Mana Bonus。
+/// **反例同锁**：移速族（A05U）在属性面答 None、护甲族在移速面答 None
+/// ——同一 DataA1 列跨族语义不同，混读即错
+#[test]
+fn dota_item_stat_bonus_anchor() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+
+    // 攻击力（AIat）：+9 / +46 两档（I045、I049 的载体码）
+    for (id, want) in [(b"AIt9", 9.0), (b"A1HC", 46.0)] {
+        let a = catalog
+            .abilities
+            .get(id as &[u8; 4])
+            .unwrap_or_else(|| panic!("{:?} 在图内表", std::str::from_utf8(id)));
+        assert_eq!(a.code, Some(*b"AIat"), "{:?} 族", std::str::from_utf8(id));
+        let b = a.item_stat_bonus(1).expect("AIat 族有值");
+        assert_eq!(b.damage, want, "{:?} DataA1", std::str::from_utf8(id));
+        assert_eq!(
+            (b.armor, b.max_hp, b.max_mana),
+            (0.0, 0.0, 0.0),
+            "一族只命中一位"
+        );
+    }
+
+    // 护甲（AIde）：+10 / +6
+    for (id, want) in [(b"AId0", 10.0), (b"A12X", 6.0)] {
+        let a = catalog.abilities.get(id as &[u8; 4]).expect("图内表");
+        assert_eq!(a.code, Some(*b"AIde"), "{:?} 族", std::str::from_utf8(id));
+        assert_eq!(a.item_stat_bonus(1).map(|b| b.armor), Some(want));
+    }
+
+    // 生命上限（AIml）：+50 / +450
+    for (id, want) in [(b"AIlz", 50.0), (b"A018", 450.0)] {
+        let a = catalog.abilities.get(id as &[u8; 4]).expect("图内表");
+        assert_eq!(a.code, Some(*b"AIml"), "{:?} 族", std::str::from_utf8(id));
+        assert_eq!(a.item_stat_bonus(1).map(|b| b.max_hp), Some(want));
+    }
+
+    // 魔法上限（AImm）：+100 / +400
+    for (id, want) in [(b"AImz", 100.0), (b"A09M", 400.0)] {
+        let a = catalog.abilities.get(id as &[u8; 4]).expect("图内表");
+        assert_eq!(a.code, Some(*b"AImm"), "{:?} 族", std::str::from_utf8(id));
+        assert_eq!(a.item_stat_bonus(1).map(|b| b.max_mana), Some(want));
+    }
+
+    // 跨族反例：移速族不走属性面，护甲族不走移速面
+    let boots = catalog.abilities.get(b"A05U").expect("A05U 在图内表");
+    assert_eq!(boots.item_stat_bonus(1), None, "AIms 不是属性族");
+    let armor = catalog.abilities.get(b"AId0").expect("AId0 在图内表");
+    assert_eq!(armor.item_speed_bonus(1), None, "AIde 不是移速族");
+}

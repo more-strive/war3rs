@@ -125,6 +125,29 @@ impl Targets {
     }
 }
 
+/// 装备属性加成（第一百八十九刀）：四族装备能力的**净值**，各族独立
+/// 字段（同一 DataA1 列在不同族语义不同——`AIat` 是攻击力、`AIde` 是
+/// 护甲、`AIml` 是生命上限、`AImm` 是魔法上限，绝不可混读）。
+/// 单位 = 原版面板单位（攻击力点/护甲点/生命点/魔法点），换算归桥
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ItemStatBonus {
+    /// 攻击力 +N（`AIat`，加在伤害下限与上限）
+    pub damage: f32,
+    /// 护甲 +N（`AIde`，进护甲值公式）
+    pub armor: f32,
+    /// 生命上限 +N（`AIml`，装备时当前生命同涨）
+    pub max_hp: f32,
+    /// 魔法上限 +N（`AImm`，装备时当前魔法同涨）
+    pub max_mana: f32,
+}
+
+impl ItemStatBonus {
+    /// 全零（非四族 / 无值）——桥侧求和后据此判「无装备加成」
+    pub fn is_zero(&self) -> bool {
+        self.damage == 0.0 && self.armor == 0.0 && self.max_hp == 0.0 && self.max_mana == 0.0
+    }
+}
+
 /// 一个技能的施法面数值；数槽下标 0 = 等级 1（1 基概念、0 基存储）。
 /// 数值 None = 底表该级列缺席（"-"，如 levels=1 技能的 2..4 级）或
 /// 地图修改未动——以 [`Self::levels`] 为有效性边界
@@ -264,6 +287,39 @@ impl AbilityData {
     /// 攻速保留系数（等级 1 基；缺席 = 无攻速面）
     pub fn attack_factor(&self, level: u32) -> Option<f32> {
         self.slot_idx(level).and_then(|i| self.attack_factors[i])
+    }
+
+    /// 装备属性**净值**（第一百八十九刀）：按行为基座码分派到
+    /// [`ItemStatBonus`] 的单一位，其余位 0。族门真值（图内
+    /// `AbilityData.slk` 直读 + `ItemAbilityStrings.txt` 名号双锁）：
+    ///
+    /// | code | 族名 | DataA1 语义 | 图内引用物品 |
+    /// |---|---|---|---|
+    /// | `AIat` | Item Damage Bonus | 攻击力 +N（+9/+15/+46…） | 81 |
+    /// | `AIde` | Item Armor Bonus | 护甲 +N（+3/+4/+5/+10…） | 45 |
+    /// | `AIml` | Item Life Bonus | 生命上限 +N（+50…+450） | 10 |
+    /// | `AImm` | Item Mana Bonus | 魔法上限 +N（+100…+400） | 6 |
+    ///
+    /// **符号不滤**：`AIat`/`AIde` 在底表确有负行（-1..-128 的减益/诅咒
+    /// 族），与 186 的 `item_speed_bonus` 只取正值不同——移速负值在原版
+    /// 走减速通道（另族），而攻/甲负值就是本族的净额。装备引用语料内
+    /// 无负值（探针核过：|v|≥9000 与 <0 的行零物品引用），故不钳。
+    /// 非四族答 None（`AIms` 移速另走 [`Self::item_speed_bonus`]）
+    pub fn item_stat_bonus(&self, level: u32) -> Option<ItemStatBonus> {
+        let code = self.code?;
+        let v = self.slot_idx(level).and_then(|i| self.data_a[i])?;
+        if !v.is_finite() {
+            return None;
+        }
+        let mut b = ItemStatBonus::default();
+        match &code {
+            b"AIat" => b.damage = v,
+            b"AIde" => b.armor = v,
+            b"AIml" => b.max_hp = v,
+            b"AImm" => b.max_mana = v,
+            _ => return None,
+        }
+        Some(b)
     }
 
     /// 按钮图标路径（等级 1 基；该级缺席时**回退 1 级**——引擎「未设逐级

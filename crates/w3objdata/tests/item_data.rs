@@ -150,3 +150,66 @@ fn dota_items_reference_move_speed_abilities() {
         .count();
     assert_eq!(carriers, 9, "带移速能力的物品件数（图内实测）");
 }
+
+/// 第一百八十九刀：四族装备属性能力的**物品引用面**锁。
+/// 载体计数 = 图内 ItemData.slk `abilList` 直读（挂载改动即红）；
+/// 单件锚证明「物品 → 能力码 → 族」这一跳不失真
+#[test]
+fn dota_items_reference_stat_bonus_abilities() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let catalog = game.item_catalog(None).unwrap();
+    let item = |id: &[u8; 4]| {
+        catalog
+            .items
+            .get(id)
+            .unwrap_or_else(|| panic!("{:?} 在图内物品表", std::str::from_utf8(id)))
+    };
+
+    // 单件锚：四族各取一件真物品（伤害/护甲/生命/魔法）
+    for (id, code) in [
+        (b"I045", b"AIt9"),
+        (b"I047", b"AId4"),
+        (b"I053", b"AIlz"),
+        (b"I04B", b"AImz"),
+    ] {
+        let it = item(id);
+        assert!(
+            it.ability_ids.iter().any(|a| a == code),
+            "{:?} 应挂 {:?}：{:?}",
+            std::str::from_utf8(id),
+            std::str::from_utf8(code),
+            it.ability_ids
+        );
+    }
+
+    // 载体计数（图内实测）：攻击 58 / 护甲 43 / 生命 9 / 魔法 5。
+    // 判据走**族**而非码字面：物品 abilList 挂的多是别名（AIt9/AId4…），
+    // 别名 → 基座码这一跳由 ability catalog 的 `code` 列给出
+    let abilities = game.ability_catalog(None).unwrap();
+    let count = |family: &[u8; 4]| {
+        catalog
+            .items
+            .values()
+            .filter(|i| {
+                i.ability_ids.iter().any(|a| {
+                    abilities
+                        .abilities
+                        .get(a)
+                        .is_some_and(|ab| ab.code.as_ref() == Some(family))
+                })
+            })
+            .count()
+    };
+    assert_eq!(count(b"AIat"), 58, "AIat 载体（图内实测）");
+    assert_eq!(count(b"AIde"), 43, "AIde 载体（图内实测）");
+    assert_eq!(count(b"AIml"), 9, "AIml 载体（图内实测）");
+    assert_eq!(count(b"AImm"), 5, "AImm 载体（图内实测）");
+}

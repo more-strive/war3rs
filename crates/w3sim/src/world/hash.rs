@@ -225,6 +225,21 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in e.speed_bonus.to_bits().to_le_bytes() {
             feed(b, &mut h);
         }
+        // 装备属性加成镜像（第一百八十九刀）：定义里的数值已折入（故定义
+        // 哈希覆盖了「此刻的数值」），但镜像量决定**卸下后**回退到哪——
+        // 同一份定义配不同镜像的世界不是同一个世界（speed_bonus 同款纪律）
+        for b in e.equip_stat.damage.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.equip_stat.armor.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.equip_stat.max_hp.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in e.equip_stat.max_mana.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
         // goal：0 = 无目标，1 = 有目标（标签必须进哈希，否则 None 与 (0.0,0.0) 同价）
         match e.goal {
             None => feed(0, &mut h),

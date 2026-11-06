@@ -31,6 +31,30 @@ pub(crate) struct SpawnInfo {
     level: u32,
 }
 
+/// 单条装备能力的加成净值（第一百八十九刀）：桥侧能力表的值域 = 移速
+/// （`AIms`，186）+ 四族属性（`AIat` 攻击 / `AIde` 护甲 / `AIml` 生命上限
+/// / `AImm` 魔法上限）。**一条技能只命中一族**，其余恒 0——同一 DataA1 列
+/// 在不同族语义完全不同，绝不可跨族读
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct ItemAbilityBonus {
+    pub(crate) speed: f32,
+    pub(crate) damage: f32,
+    pub(crate) armor: f32,
+    pub(crate) max_hp: f32,
+    pub(crate) max_mana: f32,
+}
+
+impl ItemAbilityBonus {
+    /// 全零（非上述五族）= 不入表
+    pub(crate) fn is_zero(&self) -> bool {
+        self.speed == 0.0
+            && self.damage == 0.0
+            && self.armor == 0.0
+            && self.max_hp == 0.0
+            && self.max_mana == 0.0
+    }
+}
+
 /// w3sim::World 的 backend 适配器（注入 VM）。World 经共享句柄持有
 /// （ADR-0010 D：ScriptedGame 持同一 `Rc<RefCell<World>>` 以供投影读面）——
 /// 借用合同：**仅在两拍之间借用，泵内不重入**（ADR-0004 take/put 同族）
@@ -66,10 +90,11 @@ pub(crate) struct WorldBackend {
     /// 暴击画像表（本刀→学习型刀）：技能 4CC → 逐级 [(概率, 乘数);4]
     /// （索引 = 级-1）——出生面取 1 级槽，学习面按册上等级取槽
     pub(crate) crit_profiles: std::collections::BTreeMap<i32, [Option<(f32, f32)>; 4]>,
-    /// 装备移速加成表（第一百八十六刀）：技能 4CC → 1 级绝对加成 u/s
-    /// （`AIms` 族 DataA1；0/缺席 = 非移速族）。消费面 = 随身物品技能码
-    /// 求和（`unit_item_abilities`），不经出生画像/施法通道
-    pub(crate) item_speed_bonuses: std::collections::BTreeMap<i32, f32>,
+    /// 装备能力加成表（第一百八十六/一百八十七刀）：技能 4CC → 1 级净值
+    /// （`AIms` 移速 + `AIat`/`AIde`/`AIml`/`AImm` 四族属性；同列不同域，
+    /// 一条技能只命中一族）。消费面 = 随身物品技能码求和
+    /// （`unit_item_abilities`），不经出生画像/施法通道
+    pub(crate) item_bonuses: std::collections::BTreeMap<i32, ItemAbilityBonus>,
     /// 出生暴击缓存（学习型刀）：世界 id → abilList 首中的出生源——
     /// 遗忘学习源后的回退基线（免重查 typeid）
     pub(crate) born_crit: std::collections::BTreeMap<u32, Option<w3sim::CritProfile>>,
@@ -654,17 +679,33 @@ impl SimBackend for WorldBackend {
         self.note_ability_forgotten(world, ability);
     }
 
-    /// 随身物品授予的技能码表变化（第一百八十六刀）：按当前背包重算的
-    /// **整表**求和（u/s）× TICK 量化后写世界正向移速位。物品能力恒为
-    /// 1 级（TFT：装备授予不升级），故只查 1 级槽。空表 = 归零（卸下
-    /// 即失效）；无目录命中的码不计（未知技能不凭空造加成）
+    /// 随身物品授予的技能码表变化（第一百八十六/一百八十七刀）：按当前
+    /// 背包重算的**整表**求和——移速走独立位（u/s × TICK 量化，加法通道
+    /// 与减速保留系数相乘），四族属性走定义折入（[`w3sim::World::apply_equip_stat`]）。
+    /// 物品能力恒为 1 级（TFT：装备授予不升级），故只查 1 级槽。空表 =
+    /// 归零（卸下即失效）；无目录命中的码不计（未知技能不凭空造加成）
     fn unit_item_abilities(&mut self, world: u32, abilities: &[i32]) {
-        let u_per_s: f32 = abilities
-            .iter()
-            .filter_map(|code| self.item_speed_bonuses.get(code))
-            .sum();
-        self.world_mut()
-            .set_speed_bonus(world, u_per_s * crate::TICK_SECONDS);
+        let mut total = ItemAbilityBonus::default();
+        for code in abilities {
+            if let Some(b) = self.item_bonuses.get(code) {
+                total.speed += b.speed;
+                total.damage += b.damage;
+                total.armor += b.armor;
+                total.max_hp += b.max_hp;
+                total.max_mana += b.max_mana;
+            }
+        }
+        // 攻击力净额负值（减益族）在整数域无意义——下限钳 0（原版攻击力
+        // 不为负；面板最低 1 由伤害掷骰本身保底），护甲/上限保留负值
+        let stat = w3sim::EquipStatBonus {
+            damage: total.damage.max(0.0).round() as u32,
+            armor: total.armor,
+            max_hp: total.max_hp.round() as i32,
+            max_mana: total.max_mana.round(),
+        };
+        let mut w = self.world_mut();
+        w.set_speed_bonus(world, total.speed * crate::TICK_SECONDS);
+        w.apply_equip_stat(world, stat);
     }
 
     /// 英雄三围变化（升级成长跟随，97 刀）：目录基值覆写为**当前**三围后

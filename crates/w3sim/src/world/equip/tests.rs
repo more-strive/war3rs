@@ -71,3 +71,150 @@ fn speed_bonus_enters_world_hash() {
     booted.set_speed_bonus(b, 5.0);
     assert_eq!(before, booted.hash());
 }
+
+fn stat_sandbox() -> (World, crate::EntityId) {
+    let (mut w, a, _b) = world_pair();
+    let e = w.entity_mut(a).unwrap();
+    e.unit_definition = Some(mobile_def());
+    e.hp = 500;
+    e.life_offset = 0.0;
+    e.mana = 60.0;
+    (w, a)
+}
+
+/// 装备属性四族折入定义（第一百八十九刀）：攻击力同加下限与上限、护甲/
+/// 生命上限/魔法上限直加；**当前值随上限差量平移**（war3 语义）；卸下按
+/// 镜像量精确回退（不是「再加一遍取反」的浮点往返）
+#[test]
+fn equip_stat_folds_into_definition_and_shifts_current_values() {
+    use crate::EquipStatBonus;
+    let (mut w, a) = stat_sandbox();
+    let bonus = EquipStatBonus {
+        damage: 9,
+        armor: 4.0,
+        max_hp: 200,
+        max_mana: 100.0,
+    };
+    assert!(w.apply_equip_stat(a, bonus), "在册实体受理");
+
+    let d = w.entity(a).unwrap().unit_definition.unwrap();
+    assert_eq!((d.base.damage, d.damage_max), (9, 9), "攻击力下限上限同加");
+    assert_eq!(d.armor, 4.0);
+    assert_eq!(d.base.max_hp, 700, "500 + 200");
+    assert_eq!(d.max_mana, 200.0, "100 + 100");
+    let e = w.entity(a).unwrap();
+    assert_eq!(e.hp, 700, "戴上加生命物品：当前生命同涨");
+    assert_eq!(e.mana, 160.0, "魔法同涨（60 + 100）");
+
+    // 同值重复设：幂等（不二次累加）
+    assert!(w.apply_equip_stat(a, bonus));
+    let d = w.entity(a).unwrap().unit_definition.unwrap();
+    assert_eq!(d.base.max_hp, 700, "幂等");
+
+    // 卸下：逐项归零，当前值随上限缩回（魔法被新上限钳）
+    assert!(w.apply_equip_stat(a, EquipStatBonus::default()));
+    let d = w.entity(a).unwrap().unit_definition.unwrap();
+    assert_eq!(
+        (
+            d.base.damage,
+            d.damage_max,
+            d.armor,
+            d.base.max_hp,
+            d.max_mana
+        ),
+        (0, 0, 0.0, 500, 100.0),
+        "精确回退到基础定义"
+    );
+    let e = w.entity(a).unwrap();
+    assert_eq!(e.hp, 500, "当前生命缩回上限");
+    assert_eq!(e.mana, 100.0, "当前魔法钳新上限");
+
+    // 无目录定义的单位（内置摆件）无装备概念
+    let (mut w2, _a2, bare) = world_pair();
+    assert!(!w2.apply_equip_stat(bare, bonus), "定义缺席 = false");
+    // 不在册的 id 同样 false（幂等合同）
+    assert!(!w2.apply_equip_stat(9999, bonus));
+}
+
+/// 装备属性进世界哈希：其余状态全同、只差一件护甲 → 哈希必须可分
+/// （镜像量决定卸下后回退到哪，属"未来可观测差异"——sym speed_bonus 同理）
+#[test]
+fn equip_stat_enters_world_hash() {
+    use crate::EquipStatBonus;
+    let mut plain = World::empty(Arena::from_cells(8, 8, vec![1; 64]));
+    let mut armored = World::empty(Arena::from_cells(8, 8, vec![1; 64]));
+    let a = plain.spawn_script(0, 100.0, 100.0);
+    let b = armored.spawn_script(0, 100.0, 100.0);
+    plain.entity_mut(a).unwrap().unit_definition = Some(mobile_def());
+    armored.entity_mut(b).unwrap().unit_definition = Some(mobile_def());
+    assert!(armored.apply_equip_stat(
+        b,
+        EquipStatBonus {
+            armor: 5.0,
+            ..Default::default()
+        }
+    ));
+    assert_ne!(plain.hash(), armored.hash(), "装备护甲必须可分");
+}
+
+/// 522 u/s 移速天花板（第一百八十九刀）：加法通道合完再封顶，减速在
+/// 封顶之后乘——26.1/tick 是 0.05s × 522 的量化值
+#[test]
+fn move_speed_capped_at_522_per_second() {
+    const CAP: f32 = 26.1; // 522 u/s × 0.05 s/tick
+
+    // 基础 10 + 加成 30 = 40/tick（远超 522 u/s 面板）→ 封顶 26.1/tick
+    let (mut w, a, _b) = world_pair();
+    w.entity_mut(a).unwrap().unit_definition = Some(mobile_def());
+    assert!(w.set_speed_bonus(a, 30.0));
+    w.apply(Order::Move {
+        unit: a,
+        x: 900.0,
+        y: 100.0,
+    })
+    .unwrap();
+    for _ in 0..10 {
+        w.step();
+    }
+    let dx = w.entity(a).unwrap().x - 100.0;
+    assert!(
+        (dx - CAP * 10.0).abs() < 1e-3,
+        "封顶 26.1/tick × 10 步 = 261（{dx}）"
+    );
+
+    // 减速乘在封顶之后：26.1 × 0.5 = 13.05/tick
+    let (mut w, a, _b) = world_pair();
+    w.entity_mut(a).unwrap().unit_definition = Some(mobile_def());
+    assert!(w.set_speed_bonus(a, 30.0));
+    w.entity_mut(a).unwrap().slow = Some((0.5, None, 100));
+    w.apply(Order::Move {
+        unit: a,
+        x: 900.0,
+        y: 100.0,
+    })
+    .unwrap();
+    for _ in 0..10 {
+        w.step();
+    }
+    let dx = w.entity(a).unwrap().x - 100.0;
+    assert!(
+        (dx - CAP * 0.5 * 10.0).abs() < 1e-3,
+        "封顶后减速：13.05/tick × 10 步 = 130.5（{dx}）"
+    );
+
+    // 天花板内的加成不受影响（10 + 5 = 15/tick，186 语义不回归）
+    let (mut w, a, _b) = world_pair();
+    w.entity_mut(a).unwrap().unit_definition = Some(mobile_def());
+    assert!(w.set_speed_bonus(a, 5.0));
+    w.apply(Order::Move {
+        unit: a,
+        x: 900.0,
+        y: 100.0,
+    })
+    .unwrap();
+    for _ in 0..10 {
+        w.step();
+    }
+    let dx = w.entity(a).unwrap().x - 100.0;
+    assert!((dx - 150.0).abs() < 1e-3, "天花板内不钳（{dx}）");
+}

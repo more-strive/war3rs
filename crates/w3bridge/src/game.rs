@@ -156,7 +156,7 @@ impl<'a> ScriptedGame<'a> {
             unit_abilities: std::mem::take(&mut units.abilities),
             true_sight_radius: 0.0,
             crit_profiles: Default::default(),
-            item_speed_bonuses: Default::default(),
+            item_bonuses: Default::default(),
             born_crit: Default::default(),
             learned_crit: Default::default(),
             units,
