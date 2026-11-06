@@ -28,7 +28,11 @@ pub struct Wav {
     pub data_len: usize,
     /// chunk 走读目录（按文件序）
     pub chunks: Vec<ChunkEntry>,
-    /// RIFF 声明长度之外的尾部残余（ID3 尾巴/垃圾）
+    /// 未被任何 chunk 覆盖的尾部字节（RIFF 声明之外的残余 + 块对齐填充）。
+    ///
+    /// War3 语料里 99% 的 WAV 都带这个尾巴：MPQ 里存的是 **ADPCM 解码后的
+    /// 整块对齐样本**，而 `data` 头声明的是原始样本数——多出的几十字节是
+    /// 编码块的补齐，原版播放器只认 `data_len`，尾巴直接忽略（见 §5 记档）。
     pub trailing: usize,
 }
 
@@ -90,7 +94,9 @@ pub fn parse(data: &[u8]) -> Result<Wav, Error> {
     if &magic != b"RIFF" {
         return Err(Error::NotRiff(magic));
     }
-    let riff_size = u32le(data, 4);
+    // RIFF 声明长度只做参考：战3 语料里它与真实块覆盖范围并不总一致（块对齐
+    // 填充、尾部垃圾），取信的是 chunk 走读结果，故这里不再用它算残余
+    let _riff_size = u32le(data, 4);
     let wave: [u8; 4] = data[8..12].try_into().unwrap();
     if &wave != b"WAVE" {
         return Err(Error::NotWave(wave));
@@ -118,6 +124,15 @@ pub fn parse(data: &[u8]) -> Result<Wav, Error> {
         let size = u32le(data, pos + 4);
         let body = pos + 8;
         if body + size as usize > data.len() {
+            // fmt + data 已齐时，尾巴不是「待走的 chunk」而是编码块填充：
+            // 战3 语料的 ADPCM 文件把整块对齐后的样本整段存进来，data 头只
+            // 声明原始样本数，多出的几十字节落在 `data` 之后、RIFF 末尾之前。
+            // 原版播放器只按 data_len 取样本，尾巴忽略——这里同样只记档不收
+            // 拒（否则 3 882 条里 3 881 条会被判「chunk 乱码」）。
+            // 数据还没读齐时的越界仍然是硬错（截断/坏档）。
+            if has_fmt && has_data {
+                break;
+            }
             return Err(Error::ChunkOverflow(id, size, pos, data.len() - body));
         }
         wav.chunks.push(ChunkEntry { id, size });
@@ -152,9 +167,9 @@ pub fn parse(data: &[u8]) -> Result<Wav, Error> {
     if !has_data {
         return Err(Error::MissingData);
     }
-    // RIFF size 字段按「文件字节数 − 8」声明；声明之外的残余如实记档
-    let declared_end = 8 + riff_size as usize;
-    wav.trailing = data.len().saturating_sub(declared_end);
+    // 走读停在哪儿，哪儿之后就是没有归属的尾部（RIFF 声明外残余 + 块对齐
+    // 填充）；干净文件 pos 恰在文件尾，记 0
+    wav.trailing = data.len().saturating_sub(pos);
     Ok(wav)
 }
 

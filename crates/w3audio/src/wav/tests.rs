@@ -122,3 +122,39 @@ fn rejects_broken_forms() {
     no_data.extend_from_slice(&8u16.to_le_bytes());
     assert!(matches!(parse(&no_data), Err(Error::MissingData)));
 }
+
+#[test]
+fn adpcm_block_padding_after_data_is_tolerated() {
+    // 战3 真语料形态：data 头声明原始样本数，其后跟着 ADPCM 整块对齐多出的
+    // 几十字节（不是 chunk，是同一段音频的尾巴）。RIFF size 覆盖整个文件。
+    let mut data = pcm_wav(1, 22050, 16, &[0x11; 64]);
+    let padding = [0xFB, 0x77, 0xFF, 0x7F, 0x2B, 0x2B, 0x2B, 0x2B, 0xF3, 0x77]; // 10 字节
+    data.extend_from_slice(&padding);
+    let riff = data.len() as u32 - 8;
+    data[4..8].copy_from_slice(&riff.to_le_bytes());
+
+    let w = parse(&data).unwrap();
+    assert_eq!(w.chunks.len(), 2, "填充不该被当成第三个 chunk");
+    assert_eq!(w.data_len, 64, "data 声明长度是权威");
+    assert_eq!(w.trailing, padding.len(), "填充如实记档，不静默吞");
+}
+
+#[test]
+fn truncated_data_still_rejected() {
+    // 松绑只针对「data 之后」。data 自身越界（截断档）仍必须硬拒。
+    let mut data = pcm_wav(1, 8000, 8, &[0; 32]);
+    data.truncate(44 + 16); // 声明 32，实际只给 16
+    assert!(matches!(parse(&data), Err(Error::ChunkOverflow(..))));
+}
+
+#[test]
+fn garbage_before_data_still_rejected() {
+    // data 之前的越界 chunk（目录损坏）不能被「尾部容忍」放行
+    let mut data = pcm_wav(1, 8000, 8, &[0; 8]);
+    // 在 fmt 与 data 之间插一个声明 9999 字节的未知 chunk
+    data.splice(36..36, *b"JUNK");
+    data.splice(40..40, 9999u32.to_le_bytes());
+    let riff = data.len() as u32 - 8;
+    data[4..8].copy_from_slice(&riff.to_le_bytes());
+    assert!(matches!(parse(&data), Err(Error::ChunkOverflow(..))));
+}
