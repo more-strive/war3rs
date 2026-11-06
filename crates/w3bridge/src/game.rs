@@ -10,7 +10,18 @@ use crate::backend::{xp::DEFAULT_XP_RANGE, WorldBackend};
 use crate::{ScriptedGame, TICK_SECONDS};
 
 /// 英雄面板提取行：`(玩家槽, 世界 id, 学技余量, 技能册 [(4CC, lv)], 背包 [(槽, 4CC, 充能)])`
-pub type HeroPanelRow = (u8, u32, i32, Vec<(i32, u8)>, Vec<(u8, i32, u8)>);
+/// 英雄面板观测行（HUD 数值面）：桥 → 服务器泵的单体。原为五元组，
+/// 第二百二十九刀加三围后结构化（可读 + 后续数值面免再拆签名）
+#[derive(Debug)]
+pub struct HeroPanelRow {
+    pub slot: u8,
+    pub hero: u32,
+    pub skill_points: i32,
+    pub abilities: Vec<(i32, u8)>,
+    pub items: Vec<(u8, i32, u8)>,
+    /// 三围合成值（基值 + 装备层，S4 数值面）；未建档如实 None
+    pub stats: Option<(i32, i32, i32)>,
+}
 
 /// 商店目录提取行：`(店铺世界 id, [(4CC, 价, cur, max)])`
 /// 一条上架提取（`shop_catalogs` 行元素）：`(4CC, 价, cur, max, 名)`——
@@ -424,13 +435,14 @@ impl<'a> ScriptedGame<'a> {
             .into_iter()
             .filter_map(|(slot, id)| {
                 let h = self.vm.handle_of_world(id)?;
-                Some((
+                Some(HeroPanelRow {
                     slot,
-                    id,
-                    self.vm.hero_skill_points(h),
-                    self.vm.ability_book(h),
-                    self.vm.inventory_of(h),
-                ))
+                    hero: id,
+                    skill_points: self.vm.hero_skill_points(h),
+                    abilities: self.vm.ability_book(h),
+                    items: self.vm.inventory_of(h),
+                    stats: self.vm.hero_stats(h),
+                })
             })
             .collect()
     }

@@ -89,8 +89,8 @@ fn world_id(g: &ScriptedGame<'_>, name: &str) -> u32 {
 fn panel(g: &mut ScriptedGame<'_>) -> (i32, Vec<(i32, u8)>) {
     let mut rows = g.hero_panels();
     assert_eq!(rows.len(), 1, "一英雄一面板");
-    let (_, _, sp, abilities, _) = rows.remove(0);
-    (sp, abilities)
+    let r = rows.remove(0);
+    (r.skill_points, r.abilities)
 }
 
 fn lvl(abilities: &[(i32, u8)], code: i32) -> i32 {

@@ -116,7 +116,7 @@ fn native_slots_project_to_ten_seats_and_computers_have_no_command_owner() {
     let panels = g.hero_panels();
     assert_eq!(panels.len(), 10);
     assert_eq!(
-        panels.iter().map(|r| r.0).collect::<Vec<_>>(),
+        panels.iter().map(|r| r.slot).collect::<Vec<_>>(),
         (0..10).collect::<Vec<_>>()
     );
 }
@@ -192,8 +192,8 @@ fn network_seat_zero_purchase_charges_native_player_one_and_routes_inventory_bac
     assert_eq!(g.vm.global("computer_gold"), Some(&Value::Int(900)));
     assert_eq!(g.vm.global("player_gold"), Some(&Value::Int(100)));
     let panels = g.hero_panels();
-    let panel = panels.iter().find(|p| p.0 == 0).unwrap();
-    assert_eq!(panel.1, id);
-    assert_eq!(panel.4.len(), 1);
-    assert_eq!(panel.4[0].1, item);
+    let panel = panels.iter().find(|p| p.slot == 0).unwrap();
+    assert_eq!(panel.hero, id);
+    assert_eq!(panel.items.len(), 1);
+    assert_eq!(panel.items[0].1, item);
 }

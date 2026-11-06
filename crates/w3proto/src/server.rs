@@ -170,6 +170,9 @@ pub struct HeroPanel {
     pub abilities: Vec<(i32, u8)>,
     /// 背包非空槽（槽序）：`(slot 0..=5, 4CC, charges)`；charges 0 = 无充能概念
     pub items: Vec<(u8, i32, u8)>,
+    /// 三围合成值 `(STR, AGI, INT)`（S4 数值面，第二百二十九刀）：
+    /// 基值 + 装备层——与引擎派生链同源；未建档如实 0/0/0
+    pub stats: (i32, i32, i32),
 }
 
 /// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）
@@ -305,6 +308,10 @@ impl ServerMsg {
                     out.put_u32(*code as u32);
                     out.put(*charges);
                 }
+                // 三围（S4）：i32 以 u32 位型上线（skill_points 同款）
+                out.put_u32(p.stats.0 as u32);
+                out.put_u32(p.stats.1 as u32);
+                out.put_u32(p.stats.2 as u32);
             }
             ServerMsg::ShopCatalog(c) => {
                 out.put(8);
@@ -432,11 +439,13 @@ impl ServerMsg {
                     let charges = c.u8()?;
                     items.push((slot, code, charges));
                 }
+                let stats = (c.u32()? as i32, c.u32()? as i32, c.u32()? as i32);
                 Ok(ServerMsg::HeroPanel(HeroPanel {
                     hero,
                     skill_points,
                     abilities,
                     items,
+                    stats,
                 }))
             }
             8 => {

@@ -88,7 +88,8 @@ fn dota_ten_humans_full_operation_v0() {
     // 179 出生点首观测：进场即十行面板、每行 ≥1 点（出生 1 点）
     let panels0 = g.hero_panels();
     assert_eq!(panels0.len(), 10, "十英雄十面板");
-    for (slot, _, sp, abilities, _) in &panels0 {
+    for p in &panels0 {
+        let (slot, sp, abilities) = (&p.slot, &p.skill_points, &p.abilities);
         assert_eq!(*sp, OBS_SPAWN_POINTS, "slot {slot} 出生技能点");
         eprintln!("[spawn] slot={slot} sp={sp} book={abilities:?}");
     }
@@ -97,7 +98,7 @@ fn dota_ten_humans_full_operation_v0() {
     // 英雄真技能册归酒馆选人落地后的脚本 UnitAddAbility 链（记档）
     let mut level_sum: i64 = panels0
         .iter()
-        .flat_map(|(_, _, _, abilities, _)| abilities.iter().map(|(_, lv)| i64::from(*lv)))
+        .flat_map(|p| p.abilities.iter().map(|(_, lv)| i64::from(*lv)))
         .sum();
 
     let mut learn_attempts: u64 = 0;
@@ -119,7 +120,7 @@ fn dota_ten_humans_full_operation_v0() {
             let panels = g.hero_panels();
             let next: i64 = panels
                 .iter()
-                .flat_map(|(_, _, _, abilities, _)| abilities.iter().map(|(_, lv)| i64::from(*lv)))
+                .flat_map(|p| p.abilities.iter().map(|(_, lv)| i64::from(*lv)))
                 .sum();
             if next > level_sum {
                 learns += (next - level_sum) as u64;
@@ -127,8 +128,9 @@ fn dota_ten_humans_full_operation_v0() {
             }
             {
                 let mut world = g.world();
-                for (_slot, id, sp, abilities, _) in &panels {
-                    if *sp <= 0 || abilities.is_empty() {
+                for p in &panels {
+                    let (id, sp, abilities) = (&p.hero, p.skill_points, &p.abilities);
+                    if sp <= 0 || abilities.is_empty() {
                         continue;
                     }
                     // 最低级优先（并列取首）——面板无 max 列，靠引擎满级闸收口
@@ -168,7 +170,7 @@ fn dota_ten_humans_full_operation_v0() {
         // 普查（红时考古用）
         if tick % 2400 == 0 {
             let panels = g.hero_panels();
-            let total_sp: i32 = panels.iter().map(|(_, _, sp, _, _)| sp).sum();
+            let total_sp: i32 = panels.iter().map(|p| p.skill_points).sum();
             eprintln!(
                 "[census {tick}] heroes={} sp_total={total_sp} learns={learns} level_sum={level_sum} drives={drives}",
                 panels.len()
@@ -180,7 +182,7 @@ fn dota_ten_humans_full_operation_v0() {
     // 终局面板：技能点总量 = 出生 10 + 升级批累积（179 真图总量锚——
     // 数值变化即升级/赠点语义漂移，连常数记档）
     let final_panels = g.hero_panels();
-    let final_sp: i32 = final_panels.iter().map(|(_, _, sp, _, _)| sp).sum();
+    let final_sp: i32 = final_panels.iter().map(|p| p.skill_points).sum();
     eprintln!(
         "OBS tenhumans: winner={winner:?} tick={tick} final_sp={final_sp} learns={learns} attempts={learn_attempts} drives={drives}（1 真人基线：近卫胜 @16989）"
     );

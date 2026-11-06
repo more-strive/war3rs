@@ -266,7 +266,8 @@ endfunction
     // 初始：槽 2 的英雄一页（册 1 技 lv3 + 背包槽 0 充能 3）；槽 3 小兵无面板
     let panels = game.hero_panels();
     assert_eq!(panels.len(), 1, "只有英雄出面板：{panels:?}");
-    let (slot, _id, _sp, book, inv) = &panels[0];
+    let p = &panels[0];
+    let (slot, book, inv) = (&p.slot, &p.abilities, &p.items);
     assert_eq!(*slot, 2, "owner 槽即玩家槽");
     assert_eq!(book, &vec![(i32::from_be_bytes(*b"A000"), 3)]);
     assert_eq!(inv, &vec![(0, i32::from_be_bytes(*b"cklg"), 3)]);

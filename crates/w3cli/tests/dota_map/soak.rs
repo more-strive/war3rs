@@ -71,9 +71,10 @@ fn dota_ten_humans_performance_soak() {
 
     // 英雄册普查基线（出生册——187 已证 AInv×1）
     let mut book_kinds: std::collections::BTreeSet<i32> = std::collections::BTreeSet::new();
-    for (_, _, _, abilities, _) in g.hero_panels() {
+    for r in g.hero_panels() {
+        let abilities = &r.abilities;
         for (code, _) in abilities {
-            book_kinds.insert(code);
+            book_kinds.insert(*code);
         }
     }
     eprintln!("[book@spawn] {book_kinds:?}");
@@ -120,7 +121,7 @@ fn dota_ten_humans_performance_soak() {
             let kinds: std::collections::BTreeSet<i32> = g
                 .hero_panels()
                 .iter()
-                .flat_map(|(_, _, _, ab, _)| ab.iter().map(|(c, _)| *c))
+                .flat_map(|r| r.abilities.iter().map(|(c, _)| *c))
                 .collect();
             if kinds != book_kinds {
                 eprintln!("[book@{tick}] 演化 {kinds:?}（基线 {book_kinds:?}）");

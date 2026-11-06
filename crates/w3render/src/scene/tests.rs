@@ -419,6 +419,7 @@ fn panel_claims_hero_when_handshake_had_none() {
         skill_points: 1,
         abilities: vec![],
         items: vec![],
+        stats: (18, 24, 15),
     }));
     let s = r.update(&v, 0.0);
     assert_eq!(r.hero, Some(7), "面板主即自推英雄");

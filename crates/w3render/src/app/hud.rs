@@ -82,6 +82,10 @@ pub(crate) struct HpText;
 #[derive(Component)]
 pub(crate) struct MpText;
 
+/// 三围行（S4 数值面）：面板 stats 下行后点亮
+#[derive(Component)]
+pub(crate) struct StatsText;
+
 /// 链路状态行
 #[derive(Component)]
 pub(crate) struct LinkText;
@@ -196,6 +200,16 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                     },
                     // 法力蓝（与 HP 行同形异色——原版命令栏的口径）
                     TextColor(Color::srgb(0.60, 0.72, 0.95)),
+                ));
+                zone.spawn((
+                    StatsText,
+                    Text::new(""),
+                    TextFont {
+                        font_size: FontSize::Px(12.0),
+                        ..default()
+                    },
+                    // 三围行（S4 数值面）：暗金——低于 HP/MP 行一级
+                    TextColor(Color::srgb(0.80, 0.72, 0.50)),
                 ));
             });
 
@@ -321,6 +335,7 @@ pub(super) fn refresh_bar(
             With<HeroText>,
             Without<HpText>,
             Without<MpText>,
+            Without<StatsText>,
             Without<LinkText>,
         ),
     >,
@@ -330,6 +345,7 @@ pub(super) fn refresh_bar(
             With<HpText>,
             Without<HeroText>,
             Without<MpText>,
+            Without<StatsText>,
             Without<LinkText>,
         ),
     >,
@@ -339,6 +355,7 @@ pub(super) fn refresh_bar(
             With<MpText>,
             Without<HeroText>,
             Without<HpText>,
+            Without<StatsText>,
             Without<LinkText>,
         ),
     >,
@@ -349,6 +366,17 @@ pub(super) fn refresh_bar(
             Without<HeroText>,
             Without<HpText>,
             Without<MpText>,
+            Without<StatsText>,
+        ),
+    >,
+    mut stats_q: Query<
+        &mut Text,
+        (
+            With<StatsText>,
+            Without<HeroText>,
+            Without<HpText>,
+            Without<MpText>,
+            Without<LinkText>,
         ),
     >,
     mut portrait_q: Query<&mut BackgroundColor, With<PortraitBox>>,
@@ -371,6 +399,7 @@ pub(super) fn refresh_bar(
             Without<HpText>,
             Without<MpText>,
             Without<LinkText>,
+            Without<StatsText>,
             Without<ItemText>,
         ),
     >,
@@ -381,6 +410,7 @@ pub(super) fn refresh_bar(
             Without<HpText>,
             Without<MpText>,
             Without<LinkText>,
+            Without<StatsText>,
             Without<AbilityText>,
         ),
     >,
@@ -421,6 +451,15 @@ pub(super) fn refresh_bar(
     }
     if let Ok(mut t) = mp_q.single_mut() {
         t.0 = mp_line;
+    }
+    // 三围行（S4 数值面）：面板 stats 直排；无面板（观战/未建档）空行
+    if let Ok(mut t) = stats_q.single_mut() {
+        t.0 = viewer
+            .view
+            .panel
+            .as_ref()
+            .map(|p| stats_line(p.stats))
+            .unwrap_or_default();
     }
     if let Ok(mut c) = portrait_q.single_mut() {
         c.0 = team_color;
@@ -504,6 +543,12 @@ pub(super) fn refresh_bar(
 }
 
 /// 阵营 → 头像底色（team 0 西 / 1 东 / 其他灰）
+/// 三围行文本（S4 数值面）：`S 18 A 24 I 15`——原版角色面板口径的
+/// 单行压缩；全 ASCII（内置字体无 CJK）
+fn stats_line((str_v, agi_v, int_v): (i32, i32, i32)) -> String {
+    format!("S {str_v} A {agi_v} I {int_v}")
+}
+
 fn team_color_of(team: u8) -> Color {
     match team {
         0 => Color::srgb(0.35, 0.55, 0.95),
@@ -564,6 +609,13 @@ mod tests {
             .chain((0..6u8).map(|i| (1, i)))
             .collect();
         assert_eq!(keys, want, "HudSlot 身份应恰为 QWER×4 + 1-6×6 各一次");
+    }
+
+    #[test]
+    fn stats_line_is_compact_and_ascii() {
+        assert_eq!(stats_line((18, 24, 15)), "S 18 A 24 I 15");
+        assert_eq!(stats_line((0, 0, 0)), "S 0 A 0 I 0");
+        assert!(stats_line((1, 2, 3)).is_ascii());
     }
 
     #[test]

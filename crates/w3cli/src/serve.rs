@@ -74,14 +74,16 @@ impl Pump for ScriptedPump {
         self.game
             .hero_panels()
             .into_iter()
-            .map(|(slot, id, skill_points, abilities, items)| {
+            .map(|r| {
                 (
-                    slot,
+                    r.slot,
                     w3proto::HeroPanel {
-                        hero: id,
-                        skill_points,
-                        abilities,
-                        items,
+                        hero: r.hero,
+                        skill_points: r.skill_points,
+                        abilities: r.abilities,
+                        items: r.items,
+                        // S4 数值面：缺席如实 0/0/0（观战无面板/未建档）
+                        stats: r.stats.unwrap_or((0, 0, 0)),
                     },
                 )
             })

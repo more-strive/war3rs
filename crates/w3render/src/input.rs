@@ -611,6 +611,7 @@ mod tests {
             abilities: vec![(0x4142_4344, 2), (0, 0)],
             // 槽 1 有物（充能 2）、槽 0 空
             items: vec![(1, 0x64757374, 2)],
+            stats: (18, 24, 15),
         };
         // Q：带面板等级 + 探针形态
         let probe_unit: CastShapeProbe = std::sync::Arc::new(|q| match q {
@@ -658,6 +659,7 @@ mod tests {
             skill_points: 2,
             abilities: vec![(0x4142_4344, 2), (0, 0)],
             items: vec![(1, 0x64757374, 2)],
+            stats: (18, 24, 15),
         };
         // Q 位有技 + 有余量：成令（面板英雄为主令单位）
         assert_eq!(

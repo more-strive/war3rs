@@ -282,6 +282,7 @@ fn hero_panel_roundtrip_and_caps() {
             (i32::from_be_bytes(*b"Aamk"), 0),
         ],
         items: vec![(1, i32::from_be_bytes(*b"ckg "), 3)],
+        stats: (18, 24, 15),
     });
     let bytes = m.encode();
     assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);

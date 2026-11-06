@@ -335,6 +335,13 @@ impl<'a> crate::Interp<'a> {
         Some((world_unit, ability))
     }
 
+    /// 英雄三围只读面（S4 数值面，面板消费）：合成值（基值 + 装备层，
+    /// 与 97/202 派生链同源 [`crate::interp::hero::stats`]）。**不建档**——
+    /// 未播种/非英雄答 None（不把非英雄卷进英雄册）
+    pub fn hero_stats(&self, unit: Handle) -> Option<(i32, i32, i32)> {
+        crate::interp::hero::stats(self, unit)
+    }
+
     /// 英雄技能点读回（学技能链，面板/观测面消费）：经 `GetHeroSkillPoints`
     /// native 臂**单源分发**——语义与脚本侧逐字相同（hero 域记账面，含
     /// native 首触建档语义；真英雄出生即播种建档，实况不新建）。未在表/
