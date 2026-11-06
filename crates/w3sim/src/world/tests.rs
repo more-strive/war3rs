@@ -1,7 +1,7 @@
 //! World 行为测试：确定性、指令校验、移动/战斗、出兵、胜负、隐身语义。
 
 use super::*;
-use crate::{ApplyError, CLOAK_FADE_TICKS, Kind, Order};
+use crate::{ApplyError, Kind, Order, CLOAK_FADE_TICKS};
 
 mod detour;
 mod morph;
@@ -274,36 +274,33 @@ fn attack_move_order_sets_goal_and_stance_atomically() {
     let mut w = World::new_single_lane_3v3();
     let hero = w.entities.iter().find(|e| e.kind == Kind::Hero).unwrap().id;
     // 原子落地：goal + 姿态
-    assert!(
-        w.apply(Order::AttackMove {
+    assert!(w
+        .apply(Order::AttackMove {
             unit: hero,
             x: 600.0,
             y: 600.0
         })
-        .is_ok()
-    );
+        .is_ok());
     let e = w.entity(hero).unwrap();
     assert_eq!(e.goal, Some((600.0, 600.0)));
     assert!(e.auto_acquire, "姿态应随令开启（原子——录像回放同径）");
     // 显式移动取消姿态（既有语义不漂移）
-    assert!(
-        w.apply(Order::Move {
+    assert!(w
+        .apply(Order::Move {
             unit: hero,
             x: 700.0,
             y: 700.0
         })
-        .is_ok()
-    );
+        .is_ok());
     assert!(!w.entity(hero).unwrap().auto_acquire);
     // 再次姿态令 → 停止令清位
-    assert!(
-        w.apply(Order::AttackMove {
+    assert!(w
+        .apply(Order::AttackMove {
             unit: hero,
             x: 800.0,
             y: 800.0
         })
-        .is_ok()
-    );
+        .is_ok());
     assert!(w.apply(Order::Stop { unit: hero }).is_ok());
     let e = w.entity(hero).unwrap();
     assert!(!e.auto_acquire && e.goal.is_none());
@@ -334,13 +331,12 @@ fn attacking_breaks_invisibility_then_recloaks() {
     let f = w.entity_mut(foe).unwrap();
     f.x = sx + 60.0;
     f.y = sy;
-    assert!(
-        w.apply(Order::Attack {
+    assert!(w
+        .apply(Order::Attack {
             unit: striker,
             target: foe
         })
-        .is_ok()
-    );
+        .is_ok());
     for _ in 0..3 {
         run(&mut w, 1);
         if !w.entity(striker).unwrap().invisible {
@@ -378,13 +374,12 @@ fn cancelled_windup_does_not_break_invisibility() {
     f.x = sx + 60.0;
     f.y = sy;
     f.hp = 1;
-    assert!(
-        w.apply(Order::Attack {
+    assert!(w
+        .apply(Order::Attack {
             unit: striker,
             target: foe
         })
-        .is_ok()
-    );
+        .is_ok());
     w.entity_mut(foe).unwrap().hp = 0; // windup 前已死 → 判定失败取消
     run(&mut w, 3);
     assert!(

@@ -31,18 +31,18 @@ pub mod world;
 
 mod rng;
 
-pub use arena::{Arena, anchors, single_lane_3v3};
+pub use arena::{anchors, single_lane_3v3, Arena};
 pub(crate) use entity::TYPE_MULTIPLIER;
 pub use entity::{
-    ApplyError, ArmorType, AttackProfile, AttackType, BUFF_DETECTED, BuffEvent, CLOAK_FADE_TICKS,
-    Cast, CastPhase, CritProfile, Def, Entity, EquipStatBonus, Kind, Order, Projectile, SimEvent,
-    SpellEvent, SpellProfile, UnitClass, UnitDefinition, Windup, def,
+    def, ApplyError, ArmorType, AttackProfile, AttackType, BuffEvent, Cast, CastPhase, CritProfile,
+    Def, Entity, EquipStatBonus, Kind, Order, Projectile, SimEvent, SpellEvent, SpellProfile,
+    UnitClass, UnitDefinition, Windup, BUFF_DETECTED, CLOAK_FADE_TICKS,
 };
 pub use world::buff::{BuffEffect, BuffKind};
 pub use world::morph::MorphProfile;
 pub use world::orderev::{OrderEvent, OrderEventKind};
 pub use world::{
-    DayCycle, FIRST_WAVE, MAX_ALIVE_MELEE, TICK_SECONDS, WAVE_INTERVAL, WAVE_SIZE, World,
+    DayCycle, World, FIRST_WAVE, MAX_ALIVE_MELEE, TICK_SECONDS, WAVE_INTERVAL, WAVE_SIZE,
 };
 
 pub use w3proto::{EntityId, PlayerId, Tick};

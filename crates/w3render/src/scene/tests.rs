@@ -570,11 +570,6 @@ fn scene_is_deterministic_for_same_input() {
 /// 幻象半透明（切片④收尾）：fill alpha ×0.55；ghost 残影压**色**、
 /// 幻象压**透明**——正交可叠加（两者同框各施各的）
 #[test]
-// 止血挂起（260 刀巡检定案）：本断言的实现面（renderer.rs fill alpha
-// ×0.55 块，253 记档的「③窗顺手件」）截至 259 仍滞留在途未提交——
-// 253 落了测试没落实现，HEAD 常红。该块落库时摘除本标注并复跑本测
-// （头部 0.60 贴图档已随 253 落库，不受影响）
-#[ignore = "实现面（renderer.rs ×0.55）滞留在途——其落库时摘除复跑"]
 fn illusions_are_translucent_and_orthogonal_to_ghost() {
     let mut r = renderer();
     let mut ill = ent(7, EntityKind::Hero, 0, 2048, 2048, 100);

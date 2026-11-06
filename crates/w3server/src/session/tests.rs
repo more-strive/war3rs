@@ -85,8 +85,8 @@ fn welcome_and_ownership() {
     let rejects = m.submit(9, &[SO::Stop { unit: 3 }]);
     assert_eq!(rejects, vec![Reject::NoSuchPlayer(9)]);
     // 自己的英雄可以
-    assert!(
-        m.submit(
+    assert!(m
+        .submit(
             0,
             &[SO::Move {
                 unit: 3,
@@ -94,8 +94,7 @@ fn welcome_and_ownership() {
                 y: 100.0
             }]
         )
-        .is_empty()
-    );
+        .is_empty());
     // 命令先入队，tick 边界才生效并进录像
     assert_eq!(m.pending_batches(), 1, "命令应排在 tick 边界，不立即生效");
     assert_eq!(m.replay().len(), 0);
@@ -490,8 +489,8 @@ fn attack_move_order_ownership_and_stance() {
     );
     assert!(matches!(r[0], crate::wire::Reject::NotYourUnit(_)));
     // 己方 → 受理且生效即姿态
-    assert!(
-        m.submit(
+    assert!(m
+        .submit(
             0,
             &[SO::AttackMove {
                 unit: mine,
@@ -499,8 +498,7 @@ fn attack_move_order_ownership_and_stance() {
                 y: 600.0
             }]
         )
-        .is_empty()
-    );
+        .is_empty());
     m.tick();
     let e = m.world().entity(mine).unwrap().clone();
     assert!(e.auto_acquire, "姿态应随令生效");

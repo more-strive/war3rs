@@ -217,7 +217,7 @@ impl SimBackend for WorldBackend {
             }
         }
         let _ = shape; // 假设档记档：shape 未消费——6.83d 恢复链实证为死代码
-        // （Command_Terrain 零引用），其写调用用 area=1（方刷）而非单格
+                       // （Command_Terrain 零引用），其写调用用 area=1（方刷）而非单格
     }
 
     fn set_blight(&mut self, x: f32, y: f32, radius: f32, on: bool) {

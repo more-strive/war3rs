@@ -33,11 +33,11 @@ pub use interp::sim::{
     UseItemRequestWire, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 pub use interp::{
-    ARRAY_MAX_INDEX, AbilityLadderEntry, DEFAULT_FUEL, ExecError, ExecErrorKind, Interp,
-    InterpStats,
+    AbilityLadderEntry, ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX,
+    DEFAULT_FUEL,
 };
 pub use natives::NativeTable;
-pub use value::{Handle, Kind, PLAYER_BASE, Value};
+pub use value::{Handle, Kind, Value, PLAYER_BASE};
 
 #[cfg(test)]
 mod tests {

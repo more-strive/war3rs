@@ -27,11 +27,11 @@ use std::collections::BTreeMap;
 
 use w3formats::w3o::{FieldValue, ObjKind, ObjectModification, ObjectTable};
 
-use crate::{GameData, ObjDataError, Result, resolve_base};
+use crate::{resolve_base, GameData, ObjDataError, Result};
 
 mod hero_stats;
-pub use hero_stats::{HeroAttributeBonus, HeroStatLadder};
 use hero_stats::{from_data_columns, set_value as set_hero_stat_value};
+pub use hero_stats::{HeroAttributeBonus, HeroStatLadder};
 
 /// SLK 分级列上限（Cool1..4/Cost1..4…）；levels 越界钳到本值
 pub const MAX_ABILITY_LEVELS: usize = 4;

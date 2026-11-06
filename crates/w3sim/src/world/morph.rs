@@ -9,8 +9,8 @@
 //! `DataA` 回归形码不消费（回归 = 施法前快照，链式变身取最近快照）；
 //! 变身期间死亡按变身形态结算（无打断/无提前回归）。
 
-use crate::EntityId;
 use crate::entity::{MorphState, UnitDefinition};
+use crate::EntityId;
 
 use super::World;
 

@@ -17,8 +17,8 @@
 //! 多施法者同 tick 完成时按实体 id 序、各自四相位连续分组——确定性
 //! 假设档（引擎按相位全局交错，多 caster 同刻完成前不可观测）。
 
-use crate::EntityId;
 use crate::entity::{Cast, CastPhase, SpellEvent};
+use crate::EntityId;
 
 use super::World;
 
@@ -61,7 +61,7 @@ impl World {
         }
         if super::buff::stunned(e) {
             return false; // 眩晕拒令（3.11c 五闸之外的第六态——在飞 cast
-            // 由眩晕施加时打断，见 buff::apply）
+                          // 由眩晕施加时打断，见 buff::apply）
         }
         if e.ability_cds.iter().any(|&(a, r)| a == ability && r > 0) {
             return false;

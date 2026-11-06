@@ -2,11 +2,11 @@
 //!
 //! 类型与数值表见 [`crate::entity`]，竞技场几何见 [`crate::arena`]。
 
-use crate::arena::{Arena, anchors, single_lane_3v3, single_lane_5v5};
+use crate::arena::{anchors, single_lane_3v3, single_lane_5v5, Arena};
 use crate::rng::Rng;
 use crate::{
-    AttackProfile, Entity, EntityId, EquipStatBonus, Kind, PlayerId, Projectile, SimEvent, Tick,
-    UnitDefinition, def, pathing,
+    def, pathing, AttackProfile, Entity, EntityId, EquipStatBonus, Kind, PlayerId, Projectile,
+    SimEvent, Tick, UnitDefinition,
 };
 
 mod ai;
@@ -441,7 +441,7 @@ impl World {
         for e in &mut self.entities {
             e.cooldown = e.cooldown.saturating_sub(1);
             e.backswing = e.backswing.saturating_sub(1); // 后摇窗递减（移动指令在 apply 里清零取消）
-            // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
+                                                         // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
             if let Some(r) = &mut e.recloak {
                 *r = r.saturating_sub(1);
                 if *r == 0 {

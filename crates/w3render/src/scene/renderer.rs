@@ -325,6 +325,14 @@ impl Renderer {
             } else {
                 self.flash.get(id).copied().unwrap_or(0.0)
             };
+            // 幻象半透明（切片④收尾）：fill alpha ×0.55（DotA 观感——
+            // 勘察 5e6e74d；ghost 残影压**色**、幻象压**透明**，正交可
+            // 叠加：两者同框各施各的）。headless 光栅与 Bevy 侧同吃
+            // Rgba.a——单点缩放零双实现
+            let mut fill = Rgba::lerp(base, FLASH, flash * 0.7);
+            if e.illusion {
+                fill.a = (f32::from(fill.a) * 0.55).round() as u8;
+            }
             entities.push(Sprite {
                 id: *id,
                 kind: e.kind,
@@ -332,7 +340,7 @@ impl Renderer {
                 world,
                 screen: self.camera.world_to_screen(world, self.viewport),
                 size_px,
-                fill: Rgba::lerp(base, FLASH, flash * 0.7),
+                fill,
                 shape: match e.kind {
                     EntityKind::Hero => Shape::Circle,
                     _ => Shape::Square,

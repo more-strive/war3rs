@@ -42,7 +42,10 @@ fn base_install_yields_ability_texts() {
     let name = t.name(*b"AHbz").expect("AHbz 应有名称");
     assert!(!name.is_empty());
     let tip = t.tip(*b"AHbz", 1).expect("AHbz 应有 1 级提示");
-    assert!(tip.contains("|cffffcc00"), "Tip 含热键色码（如实透传）：{tip}");
+    assert!(
+        tip.contains("|cffffcc00"),
+        "Tip 含热键色码（如实透传）：{tip}"
+    );
     let uber = t.ubertip(*b"AHbz", 1).expect("AHbz 应有 1 级说明");
     assert!(!uber.is_empty());
     assert_eq!(t.hotkey(*b"AHbz"), Some("B"), "暴风雪热键 B（国际锚）");
@@ -80,5 +83,8 @@ fn dota_overlay_replaces_ability_texts() {
     assert_eq!(t.tip(*b"A0BF", 1), None, "空 Tip 条目归一 None");
     // 逐级数：Aamk Ubertip 10 级阶梯（图内 levels=10，236 刀解钳面）
     let u10 = t.ubertip(*b"Aamk", 10).expect("Aamk L10 应在");
-    assert!(u10.contains("20 points"), "Aamk L10 = 20 points 累计：{u10}");
+    assert!(
+        u10.contains("20 points"),
+        "Aamk L10 = 20 points 累计：{u10}"
+    );
 }
