@@ -13,7 +13,10 @@ use crate::{ScriptedGame, TICK_SECONDS};
 pub type HeroPanelRow = (u8, u32, i32, Vec<(i32, u8)>, Vec<(u8, i32, u8)>);
 
 /// 商店目录提取行：`(店铺世界 id, [(4CC, 价, cur, max)])`
-pub type ShopCatalogRow = (u32, Vec<(i32, u32, u8, u8)>);
+/// 一条上架提取（`shop_catalogs` 行元素）：`(4CC, 价, cur, max, 名)`——
+/// 名 = units 面 `Name=`（物品面空串）
+pub type ShopCatalogItem = (i32, u32, u8, u8, String);
+pub type ShopCatalogRow = (u32, Vec<ShopCatalogItem>);
 
 impl<'a> ScriptedGame<'a> {
     /// 组装：VM（已 load/init_globals，config/main 由调用方决定）+ 世界。
@@ -133,12 +136,15 @@ impl<'a> ScriptedGame<'a> {
             .collect();
         // 名字两表（183 刀）：Name=/Propernames= 侧表快照——VM 不持有对象
         // 目录，桥做数值搬运（item_prices 同先例）。同样须在 units move
-        // 进 backend 前取；名字不参与模拟，纯展示面
+        // 进 backend 前取；名字不参与模拟，纯展示面。VM 那份喂
+        // GetHeroProperName，桥自留一份供商店目录提取（S2 酒馆货架）
         let unit_names: Vec<(i32, String)> = units
             .names
             .iter()
             .map(|(k, v)| (i32::from_be_bytes(*k), v.clone()))
             .collect();
+        let names_table: std::collections::BTreeMap<i32, String> =
+            unit_names.iter().cloned().collect();
         let hero_proper: Vec<(i32, Vec<String>)> = units
             .proper_names
             .iter()
@@ -183,6 +189,7 @@ impl<'a> ScriptedGame<'a> {
             item_prices: std::collections::BTreeMap::new(),
             learn_caps: std::collections::BTreeMap::new(),
             unit_prices,
+            unit_names: names_table,
         }
     }
 
@@ -430,12 +437,14 @@ impl<'a> ScriptedGame<'a> {
 
     /// 商店目录提取（客户端商店面 v1 + 180 刀单位面）：VM 物品库存表
     /// 全量 + 单位库存表（酒馆 Sellunits 静态货架/脚本上架）→
-    /// `(店铺世界 id, [(4CC, 价, cur, max)])`——同一店铺两源合并。
+    /// `(店铺世界 id, [(4CC, 价, cur, max, 名)])`——同一店铺两源合并。
     /// 价目：物品走 item_prices（igol）、单位走 unit_prices（ugol）。
+    /// 名（S2 酒馆货架）：units 面查 unit_names（`Name=`），物品面空串
+    /// （物品名归 S3 数据源刀）；缺名如实空串——客户端回退 4CC。
     /// 桥接外的店（纯 VM 记账）不出条目——客户端买不到未落世界的
     /// 东西，如实缺席
     pub fn shop_catalogs(&self) -> Vec<ShopCatalogRow> {
-        let mut rows: std::collections::BTreeMap<u32, Vec<(i32, u32, u8, u8)>> =
+        let mut rows: std::collections::BTreeMap<u32, Vec<ShopCatalogItem>> =
             std::collections::BTreeMap::new();
         let price = |item: i32, unit_table: bool| -> u32 {
             if unit_table {
@@ -454,11 +463,17 @@ impl<'a> ScriptedGame<'a> {
                 };
                 let out = rows.entry(id).or_default();
                 out.extend(entries.into_iter().map(|(item, cur, max)| {
+                    let name = if unit_table {
+                        self.unit_names.get(&item).cloned().unwrap_or_default()
+                    } else {
+                        String::new()
+                    };
                     (
                         item,
                         price(item, unit_table),
                         cur.clamp(0, 255) as u8,
                         max.clamp(0, 255) as u8,
+                        name,
                     )
                 }));
             }

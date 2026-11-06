@@ -390,6 +390,32 @@ async fn real_client_repick_then_buy_another_hero() {
         })
         .collect();
     assert!(taverns.len() >= 3, "酒馆发现（≥3 家）");
+    // S2（酒馆货架英雄名）：units 面条目带 Name=（183 刀侧表 → 桥自留 →
+    // ShopCatalog 下行）——真人选人窗「4CC 天书 → 英雄名」的数据面锁
+    let mut named = 0usize;
+    let mut unnamed: Vec<String> = Vec::new();
+    for e in view.shops.values().flatten() {
+        if !is_hero_code(e.item) {
+            continue;
+        }
+        if !e.name.is_empty() && e.name.is_ascii() {
+            named += 1;
+        } else {
+            unnamed.push(
+                String::from_utf8_lossy(&e.item.to_be_bytes())
+                    .trim()
+                    .to_string(),
+            );
+        }
+    }
+    assert!(
+        named > 0,
+        "酒馆英雄条目应带 ASCII 名（一个都没有——名字链断）"
+    );
+    assert!(
+        unnamed.is_empty(),
+        "6.83d 图内段应全量英文名（缺席 {unnamed:?}）"
+    );
     let (shop0, items0) = &taverns[0];
     let hero_a_item = items0[0];
     let buyer = nearest_own(*shop0, 0).expect("座位 0 应有 buyer");

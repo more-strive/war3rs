@@ -77,6 +77,10 @@ pub struct ScriptedGame<'a> {
     /// 单位金价侧表（175 刀卖单位链）：4CC → ugol——engine_buy_unit
     /// 的 cost 参数源（with_unit_data 时快照，item_prices 同构）
     pub(crate) unit_prices: std::collections::BTreeMap<i32, i32>,
+    /// 单位显示名（S2 酒馆货架）：4CC → `Name=`——与 unit_prices 同源
+    /// 快照（VM 那份喂 GetHeroProperName，这份供商店目录提取；纯展示
+    /// 面，不参与模拟）
+    pub(crate) unit_names: std::collections::BTreeMap<i32, String>,
     /// 学技约束（学技能链）：4CC → (levels 上限, reqLevel 习得门槛)——
     /// `with_abilities` 顺带留档（VM 不持有 objdata，引擎闸参数由桥带入）
     pub(crate) learn_caps: std::collections::BTreeMap<i32, (u8, i32)>,

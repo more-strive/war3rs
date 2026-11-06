@@ -72,10 +72,72 @@ endfunction
     assert_eq!(
         entries,
         &vec![
-            (i32::from_be_bytes(*b"cklg"), 90, 2, 4),
-            (i32::from_be_bytes(*b"ratc"), 250, 0, 1),
+            (i32::from_be_bytes(*b"cklg"), 90, 2, 4, String::new()),
+            (i32::from_be_bytes(*b"ratc"), 250, 0, 1, String::new()),
         ],
-        "价目 × 库存（BTreeMap 序 = 4CC 升序）"
+        "价目 × 库存（BTreeMap 序 = 4CC 升序）；物品面无名字面（S3 前如实空串）"
+    );
+}
+
+/// 酒馆货架条目带名（S2）：units 面条目查 unit_names（`Name=` 侧表，
+/// 183 刀数据源）——真人选人窗「4CC 天书 → 英雄名」的数据面
+#[test]
+fn shop_catalogs_name_units_face_entries() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+globals
+unit tavern = null
+endglobals
+function main takes nothing returns nothing
+    set tavern = CreateUnit(Player(15), 'n005', 160.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"n005", data());
+    catalog.units.insert(
+        *b"h09I",
+        w3objdata::UnitData {
+            gold_cost: 1050,
+            ..data()
+        },
+    );
+    catalog.sales.insert(
+        *b"n005",
+        w3objdata::SellLists {
+            items: Vec::new(),
+            units: vec![*b"h09I"],
+        },
+    );
+    catalog.names.insert(*b"h09I", "Nevermore".to_string());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+
+    let cats = game.shop_catalogs();
+    assert_eq!(cats.len(), 1, "一家酒馆：{cats:?}");
+    let (_, entries) = &cats[0];
+    assert_eq!(
+        entries,
+        &vec![(
+            i32::from_be_bytes(*b"h09I"),
+            1050,
+            1,
+            1,
+            "Nevermore".to_string()
+        )],
+        "units 面条目带 Name=（出生种子 (1,1)，ugol 价目）"
     );
 }
 

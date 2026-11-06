@@ -195,13 +195,16 @@ pub struct ShopCatalog {
     pub entries: Vec<ShopEntry>,
 }
 
-/// 一条上架：价格来自 ItemData.gold_cost（目录缺价记 0——客户端如实显示）
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// 一条上架：价格来自 ItemData.gold_cost（目录缺价记 0——客户端如实显示）。
+/// `name` 是卖品显示名（S2 酒馆货架英雄名——units 面 `UnitCatalog.names`
+/// 的 `Name=`；物品面空串 = 客户端回退 4CC——物品名归 S3 数据源刀）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ShopEntry {
     pub item: i32,
     pub price: u32,
     pub stock: u8,
     pub max: u8,
+    pub name: String,
 }
 
 /// 目录条目上限（DotA 单店 ≤ 12 格；24 = 宽余量）
@@ -312,6 +315,7 @@ impl ServerMsg {
                     out.put_u32(e.price);
                     out.put(e.stock);
                     out.put(e.max);
+                    put_text(&mut out, &e.name);
                 }
             }
             ServerMsg::Scoreboard(b) => {
@@ -451,11 +455,13 @@ impl ServerMsg {
                     let price = c.u32()?;
                     let stock = c.u8()?;
                     let max = c.u8()?;
+                    let name = read_text(&mut c)?;
                     entries.push(ShopEntry {
                         item,
                         price,
                         stock,
                         max,
+                        name,
                     });
                 }
                 Ok(ServerMsg::ShopCatalog(ShopCatalog { shop, entries }))

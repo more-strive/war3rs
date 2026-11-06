@@ -119,6 +119,7 @@ fn shop_stock_is_private_to_visible_clients_and_refreshes_after_reconnect() {
                     price: 90,
                     stock: self.stock,
                     max: 20,
+                    name: String::new(),
                 }],
             }]
         }

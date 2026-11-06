@@ -691,6 +691,7 @@ fn shop_catalog_broadcast_on_change() {
                 price: 90,
                 stock,
                 max: 4,
+                name: String::new(),
             };
             match self.calls {
                 1 | 2 => vec![ShopCatalog {

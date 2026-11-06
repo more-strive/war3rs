@@ -131,11 +131,12 @@ impl Pump for ScriptedPump {
                 shop,
                 entries: entries
                     .into_iter()
-                    .map(|(item, price, stock, max)| w3proto::ShopEntry {
+                    .map(|(item, price, stock, max, name)| w3proto::ShopEntry {
                         item,
                         price,
                         stock,
                         max,
+                        name,
                     })
                     .collect(),
             })

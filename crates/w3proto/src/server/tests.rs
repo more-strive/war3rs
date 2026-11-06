@@ -325,12 +325,14 @@ fn shop_catalog_roundtrip_and_cap() {
                 price: 90,
                 stock: 2,
                 max: 4,
+                name: "Claws of Attack".to_string(),
             },
             ShopEntry {
                 item: i32::from_be_bytes(*b"cket"),
                 price: 250,
                 stock: 0,
                 max: 1,
+                name: String::new(),
             },
         ],
     });

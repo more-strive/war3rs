@@ -49,11 +49,25 @@ pub(crate) fn row_at(rect: [f32; 4], p: [f32; 2], scale: f32) -> Option<usize> {
     (idx < MAX_ROWS).then_some(idx)
 }
 
-/// 目录条目的显示行：`名称 价 库存`（全 ASCII；名称缺省用 4CC）
-pub(crate) fn row_text(item: i32, price: u32, stock: u8, max: u8) -> String {
+/// 名称显示上限（面板 250 逻辑像素 / 12px 字号 ≈ 33 字符宽——价与库存
+/// 同行，留裕量；ASCII 门内字节切即字符切）
+pub(crate) const NAME_CAP: usize = 24;
+
+/// 目录条目的显示行：`名称 价 库存`（S2：名称 = 服务端 `Name=` 侧表；
+/// 空/非 ASCII 回退 4CC——内置字体 FiraMono 无 CJK，211 先例）
+pub(crate) fn row_text(item: i32, price: u32, stock: u8, max: u8, name: &str) -> String {
     let b = item.to_be_bytes();
-    let name = String::from_utf8_lossy(&b).trim().to_string();
-    format!("{name}  {price}g  {stock}/{max}")
+    let label: String = if !name.is_empty() && name.is_ascii() {
+        name.to_string()
+    } else {
+        String::from_utf8_lossy(&b).trim().to_string()
+    };
+    let label = if label.len() > NAME_CAP {
+        label[..NAME_CAP].to_string()
+    } else {
+        label
+    };
+    format!("{label}  {price}g  {stock}/{max}")
 }
 
 // —— 组件标记 ————————————————————————————————————————
@@ -147,7 +161,7 @@ pub(super) fn refresh_shop(
     for (marker, mut t) in row_q.iter_mut() {
         t.0 = entries
             .get(marker.0)
-            .map(|e| row_text(e.item, e.price, e.stock, e.max))
+            .map(|e| row_text(e.item, e.price, e.stock, e.max, &e.name))
             .unwrap_or_default();
     }
 }
@@ -209,9 +223,19 @@ mod tests {
 
     #[test]
     fn row_text_is_ascii_and_carries_price_stock() {
-        let s = row_text(i32::from_be_bytes(*b"cklg"), 90, 2, 4);
+        let s = row_text(i32::from_be_bytes(*b"cklg"), 90, 2, 4, "");
         assert_eq!(s, "cklg  90g  2/4");
         assert!(s.is_ascii());
+        // S2：units 面 Name= 优先显示
+        let s = row_text(i32::from_be_bytes(*b"h09I"), 1050, 1, 1, "Nevermore");
+        assert_eq!(s, "Nevermore  1050g  1/1");
+        // 非 ASCII（内置字体无 CJK）与空名回退 4CC
+        let s = row_text(i32::from_be_bytes(*b"h09I"), 1050, 1, 1, "影魔");
+        assert_eq!(s, "h09I  1050g  1/1");
+        // 超长名截断（面板行宽界）
+        let long = "A".repeat(NAME_CAP + 5);
+        let s = row_text(1, 2, 3, 4, &long);
+        assert_eq!(s, format!("{}  2g  3/4", "A".repeat(NAME_CAP)));
     }
 
     #[test]
@@ -240,6 +264,7 @@ mod tests {
             price: 90,
             stock: 0,
             max: 4,
+            name: String::new(),
         };
         assert!(
             buy_order(std::slice::from_ref(&e), 0, 9, Some(3)).is_none(),
