@@ -29,15 +29,15 @@ pub use interp::multiboard::BoardView;
 pub use interp::players::{PlayerControl, SlotState};
 pub use interp::sim::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
-    HeroSeed, PathGridWire, SimBackend, StepEventWire, UnitInitialState, UseItemRequestWire,
-    WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
+    HeroSeed, MorphProfileWire, PathGridWire, SimBackend, StepEventWire, UnitInitialState,
+    UseItemRequestWire, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 pub use interp::{
-    AbilityLadderEntry, ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX,
-    DEFAULT_FUEL,
+    ARRAY_MAX_INDEX, AbilityLadderEntry, DEFAULT_FUEL, ExecError, ExecErrorKind, Interp,
+    InterpStats,
 };
 pub use natives::NativeTable;
-pub use value::{Handle, Kind, Value, PLAYER_BASE};
+pub use value::{Handle, Kind, PLAYER_BASE, Value};
 
 #[cfg(test)]
 mod tests {

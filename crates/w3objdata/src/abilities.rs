@@ -27,11 +27,11 @@ use std::collections::BTreeMap;
 
 use w3formats::w3o::{FieldValue, ObjKind, ObjectModification, ObjectTable};
 
-use crate::{resolve_base, GameData, ObjDataError, Result};
+use crate::{GameData, ObjDataError, Result, resolve_base};
 
 mod hero_stats;
-use hero_stats::{from_data_columns, set_value as set_hero_stat_value};
 pub use hero_stats::{HeroAttributeBonus, HeroStatLadder};
+use hero_stats::{from_data_columns, set_value as set_hero_stat_value};
 
 /// SLK 分级列上限（Cool1..4/Cost1..4…）；levels 越界钳到本值
 pub const MAX_ABILITY_LEVELS: usize = 4;
@@ -155,6 +155,16 @@ impl ItemStatBonus {
 /// 装备三围加成（第二百零二刀）：`AIab` 族（Item Hero Stat Bonus）的
 /// 净值——槽义 DataA=敏捷 / DataB=智力 / DataC=力量（真图名号交叉定案，
 /// 见 [`AbilityData::item_attribute_bonus`]）。单位 = 面板属性点。
+/// 变身形态对（幻象/变身勘察切片③）：`(变身形单位码, 回归形单位码)`。
+/// 时长不复刻——与 buff 英雄轨共用 `hero_durations`（AEme 的 HeroDur
+/// 列本就是变身持续秒）。`DataA` 回归形 v1 不消费（引擎按施法前定义
+/// 快照回归，链式变身语义记档）——保真入库供后续刀取用
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MorphUnits {
+    pub alt: [u8; 4],
+    pub revert: [u8; 4],
+}
+
 /// 消费走 VM 记账户装备层 + 三围派生链（97 刀 hero_stats_changed），
 /// 与 189 四族的「折入定义」通道不同（三围是多出口派生源）
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -226,6 +236,12 @@ pub struct AbilityData {
     /// 11 个 `AIms` 行 code 同为 `AIms`。语义消费在桥侧（族判定——
     /// `is_slow`/`is_crit_family` 同先例），本字段只保真值
     pub code: Option<[u8; 4]>,
+    /// 变身形态对（幻象/变身勘察切片③，code=`AEme` 族）：`UnitID{lv}` =
+    /// 变身形单位码（整组数值列在 UnitData 换装）、`DataA{lv}` = 回归形
+    /// 单位码。**4CC 串列**——与 data_a 的数值读不同径（`Cell::as_f64`
+    /// 对 "Edem" 答 None，必须专读）。ANcl 复用行 402 条零 UnitID 列
+    /// （优化器底码噪音，探针实证）——族门只认 AEme（12 技全真身）
+    pub morphs: [Option<MorphUnits>; MAX_ABILITY_LEVELS],
     /// DataA1..4 **原值**（不经保留系数域过滤——第一百八十六刀）：
     /// 同一列在减速族（order=slow）是保留系数 0.6，在 `AIms` 族是
     /// 绝对加成 +50 u/s，域不同不可共用一个字段。`-`/非数值记 None
@@ -442,6 +458,15 @@ impl AbilityData {
         }
         let i = self.slot_idx(level)?;
         Some((self.move_factors[i]?, self.attack_factors[i]?))
+    }
+
+    /// 变身画像（等级取值；非 AEme 族/该级缺席答 None）：`(形态对,
+    /// 持续秒)`——持续与 buff 英雄轨共用 HeroDur 列（AEme 语义本就
+    /// 如此）。消费：桥逐级喂 morph 画像表，Effect 相位换装（勘察
+    /// 切片③）
+    pub fn morph(&self, level: u32) -> Option<(MorphUnits, f32)> {
+        let i = self.slot_idx(level)?;
+        Some((self.morphs[i]?, self.hero_durations[i]?))
     }
 
     /// w3a 覆盖写入（分级字段 level 1..=4；0 = 整字段缺省，忽略）
@@ -697,6 +722,31 @@ impl GameData {
                         &data.data_b,
                         &data.data_c,
                     )));
+                }
+                // 变身形态对（幻象/变身勘察切片③）：族门只认 AEme——
+                // ANcl 复用行 402 条零 UnitID（优化器底码噪音，探针实证），
+                // DataA 的 4CC 串在数值读径上恒 None，须专读字符串列。
+                // 两列同级齐备才入档（半对 = 坏数据不变身）
+                if data.code == Some(*b"AEme") {
+                    if let Some(row) = self.keyed("AbilityData")?.get(&key_s) {
+                        for (i, (col_alt, col_rev)) in [
+                            ("UnitID1", "DataA1"),
+                            ("UnitID2", "DataA2"),
+                            ("UnitID3", "DataA3"),
+                            ("UnitID4", "DataA4"),
+                        ]
+                        .iter()
+                        .enumerate()
+                        {
+                            let code4 = |col: &str| -> Option<[u8; 4]> {
+                                let s = row.get(col).map(w3formats::slk::Cell::as_str)?.trim();
+                                <[u8; 4]>::try_from(s.as_bytes()).ok()
+                            };
+                            if let (Some(alt), Some(revert)) = (code4(col_alt), code4(col_rev)) {
+                                data.morphs[i] = Some(MorphUnits { alt, revert });
+                            }
+                        }
+                    }
                 }
             }
             base.insert(id, data);

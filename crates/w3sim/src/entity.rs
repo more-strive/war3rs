@@ -540,6 +540,13 @@ impl EquipStatBonus {
     }
 }
 
+/// 变身状态（勘察切片③）：剩余 tick + 回归定义快照
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MorphState {
+    pub remaining: u32,
+    pub revert: Option<UnitDefinition>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Entity {
     pub id: EntityId,
@@ -636,6 +643,11 @@ pub struct Entity {
     /// 仍是单点事实源，换装无需重算定义。0 = 无加成。进哈希（同一份定义
     /// 配不同攻速的世界出手节奏不同）
     pub attack_speed_bonus: f32,
+    /// 进行中的变身（幻象/变身勘察切片③）：Effect 相位置位、timers 拍
+    /// 递减，归零回归 `MorphState.revert`（施法前定义快照——链式变身
+    /// 取最近快照）。进哈希（定义换装经 unit_definition.hash() 可分；
+    /// 寿命决定回归时刻，recloak 同纪律）
+    pub morph: Option<MorphState>,
     /// 暴击 PRD 连败计数（本刀）：出手未触发 +1、触发清零、上限 1000。
     /// **不入哈希**——掷骰流的确定函数，与 RNG 流状态同纪律
     /// （3.6a「RNG 不进世界哈希」先例；replay 同命令流必同序列）

@@ -453,6 +453,10 @@ impl SimBackend for WorldBackend {
         self.install_buff_profiles(profiles)
     }
 
+    fn set_morph_profiles(&mut self, profiles: Vec<w3jassvm::MorphProfileWire>) {
+        self.install_morph_profiles(profiles)
+    }
+
     fn order_events(&mut self) -> Vec<w3jassvm::WorldOrderEvent> {
         self.drain_order_events()
     }

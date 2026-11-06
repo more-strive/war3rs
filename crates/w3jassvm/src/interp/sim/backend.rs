@@ -1,8 +1,9 @@
 //! 后端契约：[`SimBackend`]——VM 侧世界效应的落点，由桥接 crate 实现。
 
 use super::wire::{
-    AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, CritProfileWire, PathGridWire,
-    StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
+    AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, CritProfileWire, MorphProfileWire,
+    PathGridWire, StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent,
+    WorldSpell,
 };
 
 /// 用物品旁路请求（真人操作链）：`(单位世界 id, 槽位 0..=5, 目标世界
@@ -215,6 +216,9 @@ pub trait SimBackend {
     /// 注入 buff 画像（3.11c，abuf/ahdu → 世界）。默认空转 = 该后端
     /// 无 buff 概念，缺席链路不破坏
     fn set_buff_profiles(&mut self, _profiles: Vec<BuffProfileWire>) {}
+    /// 注入变身画像（勘察切片③，AEme 族逐级）。默认空转 = 该后端无
+    /// 变身概念，缺席链路不破坏
+    fn set_morph_profiles(&mut self, _profiles: Vec<MorphProfileWire>) {}
     /// 取走累积的 buff 生命周期事件（3.11c；取走即清）。默认空
     fn buff_events(&mut self) -> Vec<WorldBuffEvent> {
         Vec::new()

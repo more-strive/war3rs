@@ -126,6 +126,20 @@ pub struct BuffProfileWire {
 }
 
 /// buff 效果条目的线上形（BuffProfileWire.effects 元素）
+/// 变身画像的线上形（幻象/变身勘察切片③）：AEme 族逐级——Effect
+/// 相位把施法者换装为 `alt_typeid` 的 UnitDefinition，`duration_ticks`
+/// 后回归施法前快照（DataA 回归形不消费——链式变身按快照链记档）。
+/// 定义解析在桥（UnitCatalog 持有方），VM 不依赖 w3sim
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MorphProfileWire {
+    pub ability: i32,
+    pub level: u8,
+    /// 变身形单位码（4CC as i32）——桥解析成 UnitDefinition 后注册
+    pub alt_typeid: i32,
+    /// 持续 tick（HeroDur 秒 × 20）
+    pub duration_ticks: u32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BuffEffectWire {
     /// buff 4CC（原样 i32）

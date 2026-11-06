@@ -135,6 +135,27 @@ impl<'a> ScriptedGame<'a> {
             .with_sim_backend(|b| b.set_crit_profiles(crit_profiles));
         self.vm
             .with_sim_backend(|b| b.set_buff_profiles(buff_profiles));
+        // 变身画像（勘察切片③）：AEme 族逐级（UnitID/DataA 4CC 对 +
+        // HeroDur 秒）——桥不解析定义（install 时按 UnitCatalog 现算，
+        // 属性加成档随装配期一致）
+        let morph_profiles: Vec<w3jassvm::MorphProfileWire> = {
+            let mut out = Vec::new();
+            for (code, a) in &catalog.abilities {
+                for lv in 1..=u32::from(a.levels.max(1)) {
+                    if let Some((units, dur)) = a.morph(lv) {
+                        out.push(w3jassvm::MorphProfileWire {
+                            ability: i32::from_be_bytes(*code),
+                            level: lv as u8,
+                            alt_typeid: i32::from_be_bytes(units.alt),
+                            duration_ticks: ticks_of(dur),
+                        });
+                    }
+                }
+            }
+            out
+        };
+        self.vm
+            .with_sim_backend(|b| b.set_morph_profiles(morph_profiles));
         // 技能 order 串表（3.11b）：Issue*Order 字符串路由的技能匹配源
         // （aord=Order 真值，如 thunderbolt→AHtb）。VM 侧初始化参数
         let orders: Vec<(i32, String)> = catalog

@@ -113,6 +113,13 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         };
         feed(illus_bucket, &mut h);
         feed((e.illus_dmg_mult.to_bits() & 0xFF) as u8, &mut h);
+        // 变形态（勘察切片③）：定义换装本身经上面 unit_definition.hash()
+        // 可分；寿命是决定回归时刻的演化状态（recloak 同纪律）
+        let morph_bucket: u8 = match e.morph {
+            None => 0,
+            Some(m) => ((m.remaining + 1).min(255)) as u8,
+        };
+        feed(morph_bucket, &mut h);
         for b in e.recloak.unwrap_or(0).to_le_bytes() {
             feed(b, &mut h);
         }

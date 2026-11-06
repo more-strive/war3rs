@@ -2,11 +2,11 @@
 //!
 //! 类型与数值表见 [`crate::entity`]，竞技场几何见 [`crate::arena`]。
 
-use crate::arena::{anchors, single_lane_3v3, single_lane_5v5, Arena};
+use crate::arena::{Arena, anchors, single_lane_3v3, single_lane_5v5};
 use crate::rng::Rng;
 use crate::{
-    def, pathing, AttackProfile, Entity, EntityId, EquipStatBonus, Kind, PlayerId, Projectile,
-    SimEvent, Tick, UnitDefinition,
+    AttackProfile, Entity, EntityId, EquipStatBonus, Kind, PlayerId, Projectile, SimEvent, Tick,
+    UnitDefinition, def, pathing,
 };
 
 mod ai;
@@ -17,6 +17,7 @@ mod combat;
 pub(crate) mod day;
 mod equip;
 mod hash;
+pub mod morph;
 pub(crate) mod orderev;
 mod orders;
 mod regen;
@@ -71,6 +72,9 @@ pub struct World {
     pub(crate) buff_profiles: std::collections::HashMap<(i32, u8), Vec<crate::BuffEffect>>,
     /// buff 生命周期事件累积（施加/过期）；桥每泵 drain 回灌
     pub(crate) buff_events: Vec<crate::BuffEvent>,
+    /// 变身画像（勘察切片③）：(技能, 级) → 换装定义 + 持续 tick——
+    /// 桥按 AEme 族逐级注册，Effect 相位消费（spell_profiles 同款）
+    pub(crate) morph_profiles: std::collections::HashMap<(i32, u8), morph::MorphProfile>,
     /// 发令事件队列（apply Ok 入队；drain_order_events 取走——139/141 单源）
     pub(crate) order_events: Vec<orderev::OrderEvent>,
     /// 昼夜钟位（小时 0..24，昼夜时钟刀）：定率推进 + 脚本跳变（misc
@@ -132,6 +136,7 @@ impl World {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            morph_profiles: std::collections::HashMap::new(),
             order_events: Vec::new(),
             time_of_day: day::START_HOUR,
             day: DayCycle::default(),
@@ -212,6 +217,7 @@ impl World {
             illusion: false,
             illus_life: None,
             illus_dmg_mult: 0.0,
+            morph: None,
             ability_cds: Vec::new(),
             buffs: Vec::new(),
             invis_buffs: Vec::new(),
@@ -271,6 +277,7 @@ impl World {
             spell_events: Vec::new(),
             buff_profiles: std::collections::HashMap::new(),
             buff_events: Vec::new(),
+            morph_profiles: std::collections::HashMap::new(),
             order_events: Vec::new(),
             time_of_day: day::START_HOUR,
             day: DayCycle::default(),
@@ -434,7 +441,7 @@ impl World {
         for e in &mut self.entities {
             e.cooldown = e.cooldown.saturating_sub(1);
             e.backswing = e.backswing.saturating_sub(1); // 后摇窗递减（移动指令在 apply 里清零取消）
-                                                         // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
+            // 破隐窗口收口：倒计时归零即重隐（窗口内新交互会重置计时）
             if let Some(r) = &mut e.recloak {
                 *r = r.saturating_sub(1);
                 if *r == 0 {
@@ -466,6 +473,8 @@ impl World {
         for id in expired_illusions {
             self.despawn(id);
         }
+        // 变身寿命（勘察切片③，timers 同段）：归零回归施法前快照
+        morph::tick(self);
         for (id, code) in buff_expiries {
             // buff 临时隐身收口（110 刀）：过期码出侧面表；空 = 无源不复隐
             //（invisible 翻假 + 破隐窗口一并收口——无源不复活）
