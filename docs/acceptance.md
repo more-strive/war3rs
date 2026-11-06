@@ -765,7 +765,7 @@ I04B→`AImz`(+100)。**符号不滤**（与 186 的 `AIms` 只取正值不同�
 |---|---|---|
 | 数据 | `ItemStatBonus{damage,armor,max_hp,max_mana}` + `AbilityData::item_stat_bonus(level)`（族门 `code`，一位命中其余 0） | `ability_data::dota_item_stat_bonus_anchor`（AIt9=9/A1HC=46、AId0=10/A12X=6、AIlz=50/A018=450、AImz=100/A09M=400 + 跨族反例） | 
 | 数据 | 物品 `abilList` → 族（别名经 ability catalog 的 `code` 反查，不写字面码表） | `item_data::dota_items_reference_stat_bonus_abilities`（58/43/9/5 载体计数 + 四件单件锚） |
-| 模拟 | `EquipStatBonus` 镜像量 + `World::apply_equip_stat`：四族**就地折入定义**（定义是单点事实源），当前 hp/mana 随上限差量平移，卸下按镜像量精确回退；进世界哈希 | `world::equip::tests` 三测：折入/回退/幂等、哈希可分、522 天花板（26.1/tick，减速乘在封顶后） |
+| 模拟 | `EquipStatBonus` **双镜像** + `World::apply_equip_stat`：四族**就地折入定义**（定义是单点事实源），当前 hp/mana 随上限差量平移；卸下按**实际折入量**精确回退、成长换装按**请求量**重折；两份镜像都进世界哈希 | `world::equip::tests` 五测：折入/回退/幂等、请求量镜像哈希可分、钳位后精确回退+重折、实际量哈希可分、522 天花板（26.1/tick，减速乘在封顶后） |
 | 记账 | 复用 186 的 `sync_item_abilities` 整表链（拾取/丢弃/购买/销毁在身物品） | `item::tests`（186 已有）+ 本刀桥侧求和 |
 | 组装 | `AbilityProfileWire` 四字段 → 桥留表（只收 1 级）→ `unit_item_abilities` 求和 → 世界 | `backend::tests::item_stat_bonuses_reach_world`（四族同戴、逐项回退）+ `game::tests::items::bought_damage_item_raises_world_damage`（真购买链：+9 攻上下限同加，`RemoveItem` 还原） |
 
@@ -773,16 +773,30 @@ I04B→`AImz`(+100)。**符号不滤**（与 186 的 `AIms` 只取正值不同�
 保留系数相乘），但这四族没有乘法通道——攻击/护甲/生命/魔法都是加法定值，
 折进 `UnitDefinition` 就与「三围派生 → 定义」的既有链同源（升级换装、
 `SetUnitState` 都走定义），且定义本来就在世界哈希里，不新增哈希结构。
-代价是必须记**镜像量**（`Entity::equip_stat`）：换装后要能精确减回去，
-不能靠「新值取反」的浮点往返。`apply_hero_growth` 换入的新定义按目录基值造
-（不含装备），故它在替换后**重折一次**镜像量——否则升级会把装备加成抹掉。
+代价是必须记**镜像量**：换装后要能精确减回去，不能靠「新值取反」的浮点
+往返。`apply_hero_growth` 换入的新定义按目录基值造（不含装备），故它在替换后
+**重折一次**镜像量——否则升级会把装备加成抹掉。
+
+**镜像为什么要两份（189 尾刀）**：折入带钳位（生命上限钳到 1、魔法上限钳到
+0），下溢之后请求量与实际折入量不再相等——同一个量要服务两件事，一个字段装
+不下：**卸载减回**要「实际折入多少」（基础 500 + 物品 −600 钳到 1，实际只折入
+−499；按请求量反算得 `1 − (−600) = 601`，永久污染且再无可修正路径），
+**成长重折**要「物品宣称多少」（新基值 600 折 −600 应仍钳到 1，按实际量只会得
+101，减益物品少减差额）。故 `Entity::equip_stat` 存请求量（桥求和原文）、
+`Entity::equip_applied` 存实际折入量：前者供 `apply_hero_growth` 判钳位，后者供
+`apply_equip_stat` 减回。两份都进世界哈希——可构造「定义数值全同 + 请求量全同
++ 只有实际量不同（−499 出自 500 基值 / −599 出自 600 基值）」的两个世界，卸下
+后分别落到 500/600，不哈希就漏分叉（`equip_applied_delta_enters_world_hash`）。
+**不需要另存「装备前的基定义」**：`apply_hero_growth` 传入的定义本身就是目录基
+值，请求量 + 该基值足以重建任意一步——这是双镜像能免掉一个 `UnitDefinition`
+字段的原因。
 
 **移速天花板（余量①）**：`MAX_MOVE_SPEED = 522.0`（u/s），移动拍
 `min((基础 + 加成), 522 × TICK)` 再乘减速系数。语料依据：`AIms` 顶档
 DataA1 恰为 522（冲刺类，原版面板上限同数）。
 
-**代价与余量**：`equip_stat` 进世界哈希 → 旧录像检查点再次失效（186 同型）。
-余量：① **三围（`AIab`）无消费面**——`AIab` 103 件载体，DataA1/B1/C1 三道
+**代价与余量**：`equip_stat` + `equip_applied` 进世界哈希（新增 28 字节）→ 旧录像
+检查点再次失效（186 同型）。余量：① **三围（`AIab`）无消费面**——`AIab` 103 件载体，DataA1/B1/C1 三道
 槽位在别名行被逐行改写（如 I04A「Item Agility Bonus」只填 DataA1=25，
 I04C 只填 DataC1=3），语义需按别名逐条考古，且加成必须重跑
 「三围 → 生命/魔法/护甲/攻击」派生链（`w3bridge::definition::attribute_derived`）；
