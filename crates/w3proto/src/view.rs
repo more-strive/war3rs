@@ -41,6 +41,8 @@ pub struct ClientView {
     /// 商店目录（客户端商店面 v1）：shop id → 上架条目。按店覆盖——
     /// 点商店实体开目录、点条目提交 `Order::BuyItem`
     pub shops: BTreeMap<EntityId, Vec<crate::server::ShopEntry>>,
+    /// 本玩家的活体己方单位（酒馆选人链）：id 序；空 = 尚未收到/无单位
+    pub units: Vec<EntityId>,
     /// 计分板（客户端壳，162 刀）：脚本 multiboard 的显示态快照
     /// （全玩家同一张；无显示中的板 = None，Tab 面板保持隐藏）
     pub scoreboard: Option<crate::server::Scoreboard>,
@@ -84,6 +86,9 @@ impl ClientView {
             ServerMsg::HeroPanel(p) => self.panel = Some(p.clone()),
             ServerMsg::ShopCatalog(c) => {
                 self.shops.insert(c.shop, c.entries.clone());
+            }
+            ServerMsg::PlayerUnits(p) => {
+                self.units.clone_from(&p.units);
             }
             ServerMsg::Scoreboard(b) => self.scoreboard = Some(b.clone()),
             ServerMsg::GameOver { winner } => self.winner = Some(*winner),

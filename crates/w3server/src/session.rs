@@ -70,6 +70,12 @@ pub trait Pump {
     fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
         Vec::new()
     }
+    /// 本玩家的活体己方单位列表供给面（酒馆选人链）：`(玩家, 单位列表)`
+    /// ——客户端买酒馆英雄的 buyer 归属面（EntityState 无 owner 位）。
+    /// 合成泵默认空（无脚本世界即无归属语义）
+    fn player_units(&mut self) -> Vec<(PlayerId, Vec<EntityId>)> {
+        Vec::new()
+    }
     /// 计分板须显式给出收件玩家；规范视点的 UI 不得广播为全局信息。
     fn scoreboards(&mut self) -> Vec<(PlayerId, w3proto::Scoreboard)> {
         Vec::new()
@@ -179,6 +185,7 @@ pub struct Match {
     /// 已下发的英雄面板（按玩家缓存对拍）：变更才入队——慢变编成数据
     /// 不占关键帧/增量流（3.14 第二件）
     panel_sent: BTreeMap<PlayerId, w3proto::HeroPanel>,
+    units_sent: BTreeMap<PlayerId, Vec<EntityId>>,
     /// 已下发的商店目录（按玩家/店缓存）：离开视野清目录，再入视野重发。
     shop_sent: BTreeMap<(PlayerId, EntityId), Vec<w3proto::ShopEntry>>,
     /// 已下发的计分板：按收件玩家缓存，重连清位。
@@ -261,6 +268,7 @@ impl Match {
             spectator_ring: VecDeque::new(),
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
+            units_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
         };
@@ -331,6 +339,7 @@ impl Match {
             spectator_ring: VecDeque::new(),
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
+            units_sent: BTreeMap::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
         };
@@ -566,6 +575,18 @@ impl Match {
                 self.panel_sent.insert(player, panel.clone());
                 if let Some(q) = self.outbox.get_mut(&player) {
                     q.push(w3proto::ServerMsg::HeroPanel(panel));
+                }
+            }
+        }
+        // 本玩家己方单位列表（酒馆选人链）：同款逐玩家缓存对拍——观察位
+        // 不在 slots（不指挥单位），名册外玩家目标如实丢弃
+        for (player, units) in self.pump.player_units() {
+            if self.units_sent.get(&player) != Some(&units) {
+                self.units_sent.insert(player, units.clone());
+                if let Some(q) = self.outbox.get_mut(&player) {
+                    q.push(w3proto::ServerMsg::PlayerUnits(w3proto::PlayerUnits {
+                        units,
+                    }));
                 }
             }
         }

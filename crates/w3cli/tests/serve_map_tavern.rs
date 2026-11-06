@@ -90,6 +90,16 @@ async fn real_clients_tavern_hero_selection() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
 
+    // ②b 客户端归属面（PlayerUnits 定向下行）：每座位应收到自己的
+    //     活体己方单位列表（选人 buyer 的客户端归属源；探针实证每座 3 只）
+    for (i, v) in views.iter().enumerate() {
+        assert!(
+            v.units.len() >= 3,
+            "座位 {i} 应经 PlayerUnits 收到 ≥3 只己方单位（实得 {}）",
+            v.units.len()
+        );
+    }
+
     // ③ 酒馆发现：客户端视角商店目录里卖英雄族条目的店（≥3 家语料锚）
     let taverns: Vec<(u32, Vec<i32>)> = views[0]
         .shops

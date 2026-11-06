@@ -152,20 +152,52 @@ pub(super) fn refresh_shop(
     }
 }
 
-/// 点击行 → 购买令的纯函数（None = 该行无条目/无英雄/售罄）
+/// 商店购买的 buyer 选择（酒馆选人链）：自家英雄优先（对线期买装备的
+/// 常态）；无英雄（选人期）用己方单位里**距店最近**的——185 e2e 实证
+/// DotA 给每玩家的酒馆区交互代理恒在 600 码交互圈内。`None` = 客户端
+/// 既无英雄也无己方单位（还没收到 PlayerUnits——不下单）
+pub(crate) fn shop_buyer(
+    view: &w3proto::ClientView,
+    hero: Option<EntityId>,
+    shop: EntityId,
+) -> Option<EntityId> {
+    if hero.is_some() {
+        return hero;
+    }
+    let (sx, sy) = view
+        .entities
+        .get(&shop)
+        .map(|e| (f32::from(e.x), f32::from(e.y)))?;
+    // §5.5：距离平方比较，不开方
+    view.units
+        .iter()
+        .filter_map(|id| {
+            view.entities
+                .get(id)
+                .map(|e| (*id, f32::from(e.x), f32::from(e.y)))
+        })
+        .min_by(|a, b| {
+            let da = (a.1 - sx) * (a.1 - sx) + (a.2 - sy) * (a.2 - sy);
+            let db = (b.1 - sx) * (b.1 - sx) + (b.2 - sy) * (b.2 - sy);
+            da.partial_cmp(&db).expect("距离可比")
+        })
+        .map(|(id, _, _)| id)
+}
+
+/// 点击行 → 购买令的纯函数（None = 该行无条目/无 buyer/售罄）
 pub(crate) fn buy_order(
     entries: &[w3proto::ShopEntry],
     row: usize,
     shop: EntityId,
-    hero: Option<EntityId>,
+    buyer: Option<EntityId>,
 ) -> Option<w3proto::Order> {
-    let hero = hero?;
+    let buyer = buyer?;
     let e = entries.get(row)?;
     if e.stock == 0 {
         return None; // 售罄行点了不发货（服务器也会拒）
     }
     Some(w3proto::Order::BuyItem {
-        unit: hero,
+        unit: buyer,
         shop,
         item: e.item,
     })
@@ -202,7 +234,7 @@ mod tests {
     }
 
     #[test]
-    fn buy_order_respects_stock_and_hero() {
+    fn buy_order_respects_stock_and_buyer() {
         let e = w3proto::ShopEntry {
             item: i32::from_be_bytes(*b"cklg"),
             price: 90,
@@ -220,8 +252,36 @@ mod tests {
         );
         assert!(
             buy_order(std::slice::from_ref(&e), 0, 9, None).is_none(),
-            "无英雄不下单"
+            "无 buyer 不下单"
         );
         assert!(buy_order(&[], 0, 9, Some(3)).is_none());
+    }
+
+    #[test]
+    fn shop_buyer_prefers_hero_then_nearest_own_unit() {
+        use w3proto::{ClientView, EntityKind, EntityState};
+        let mut v = ClientView::new();
+        // 英雄优先：有英雄直接用（不看 units）
+        assert_eq!(shop_buyer(&v, Some(7), 9), Some(7));
+        // 无英雄无单位列表：None
+        assert_eq!(shop_buyer(&v, None, 9), None);
+        // 店 @ (0,0)；两只己方单位 (100,0) 与 (10,0)——取最近
+        v.units = vec![5, 6];
+        let ent = |id: u32, x: i16, y: i16| EntityState {
+            id,
+            kind: EntityKind::Script,
+            team: 0,
+            x,
+            y,
+            ..Default::default()
+        };
+        v.entities.insert(5, ent(5, 100, 0));
+        v.entities.insert(6, ent(6, 10, 0));
+        v.entities.insert(9, ent(9, 0, 0));
+        assert_eq!(shop_buyer(&v, None, 9), Some(6));
+        // 有英雄时仍优先英雄
+        assert_eq!(shop_buyer(&v, Some(7), 9), Some(7));
+        // 店不在视图：None（无从算距离）
+        assert_eq!(shop_buyer(&v, None, 99), None);
     }
 }

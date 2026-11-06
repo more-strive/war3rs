@@ -1,5 +1,6 @@
 //! 商店目录提取（客户端商店面 v1）：VM 库存表 × 价目 → 世界 id 的跨层搬运。
 
+use crate::backend::tests::data;
 use crate::ScriptedGame;
 use w3jassvm::Interp;
 use w3objdata::UnitCatalog;
@@ -150,4 +151,59 @@ endfunction
     assert_eq!(b.title, "DotA");
     assert_eq!((b.rows, b.cols), (1, 2));
     assert_eq!(b.cells.len(), 2);
+}
+
+/// 本玩家活体己方单位提取（酒馆选人链）：非英雄代理也入列（选人 buyer
+/// 的归属面）、死者除外、id 序
+#[test]
+fn player_units_lists_alive_owned_including_non_hero() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native KillUnit takes unit u returns nothing
+globals
+unit a = null
+unit b = null
+unit dead = null
+endglobals
+function main takes nothing returns nothing
+    set a = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set b = CreateUnit(Player(0), 'H001', 160.0, 128.0, 0.0)
+    set dead = CreateUnit(Player(0), 'H001', 192.0, 128.0, 0.0)
+    call KillUnit(dead)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"H000", data());
+    catalog.units.insert(*b"H001", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    let out = game.player_units();
+    assert_eq!(out.len(), 1, "一个座位");
+    let (slot, ids) = &out[0];
+    assert_eq!(*slot, 0);
+    // 两只活体（死者不入）；id 序
+    assert_eq!(ids.len(), 2);
+    assert!(ids[0] < ids[1], "id 序（§5.5）");
+    // 死单位已 despawn（VM↔世界映射随死亡清理）——列表外的另一层证据
+    let dead_h = match game.vm().global("dead") {
+        Some(w3jassvm::Value::Handle(h)) => *h,
+        g => panic!("dead 应为单位句柄：{g:?}"),
+    };
+    assert!(
+        game.vm().world_id_of(dead_h).is_none(),
+        "死者应已 despawn（映射清理）"
+    );
 }

@@ -461,6 +461,34 @@ impl<'a> ScriptedGame<'a> {
         rows.into_iter().collect()
     }
 
+    /// 本玩家的活体己方单位提取（酒馆选人链）：`(网络座位, [世界 id])`——
+    /// hero_panels 同款活体扫描去 is_hero 门（选人期 buyer 是非英雄代理
+    /// 单位）。id 序（§5.5）；容量 64（w3proto::PLAYER_UNITS_CAP——桥不依赖
+    /// w3proto，同值副本记档）截断
+    pub fn player_units(&mut self) -> Vec<(u8, Vec<u32>)> {
+        let world = self.world();
+        let mut owned: Vec<(u8, u32)> = world
+            .entities
+            .iter()
+            .filter(|e| e.is_alive())
+            .filter_map(|e| e.owner.map(|slot| (slot, e.id)))
+            .collect();
+        drop(world);
+        owned.sort_unstable();
+        let mut out: Vec<(u8, Vec<u32>)> = Vec::new();
+        for (slot, id) in owned {
+            match out.last_mut() {
+                Some((s, ids)) if *s == slot => {
+                    if ids.len() < 64 {
+                        ids.push(id);
+                    }
+                }
+                _ => out.push((slot, vec![id])),
+            }
+        }
+        out
+    }
+
     /// 计分板提取（客户端壳，162 刀）：VM 显示中的板直通——脚本建板/
     /// 填格/Dispay 之后，客户端拿到的就是脚本写进去的那张表
     pub fn scoreboard(&self) -> Option<w3jassvm::BoardView> {

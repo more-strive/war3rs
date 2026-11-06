@@ -252,6 +252,26 @@ fn spectator_welcome_and_join_spectate_roundtrip() {
 }
 
 #[test]
+fn player_units_roundtrip_and_cap() {
+    use crate::server::PLAYER_UNITS_CAP;
+    use crate::PlayerUnits;
+    let m = ServerMsg::PlayerUnits(PlayerUnits {
+        units: vec![201, 202, 264],
+    });
+    let bytes = m.encode();
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    // 截断拒收（声明三只只给两只的载荷）
+    assert!(ServerMsg::decode(&bytes[..bytes.len() - 4]).is_err());
+    // 超容量拒收（> PLAYER_UNITS_CAP）
+    let bad = {
+        let mut b = vec![10u8];
+        b.extend_from_slice(&((PLAYER_UNITS_CAP + 1) as u16).to_le_bytes());
+        b
+    };
+    assert!(ServerMsg::decode(&bad).is_err());
+}
+
+#[test]
 fn hero_panel_roundtrip_and_caps() {
     use crate::HeroPanel;
     let m = ServerMsg::HeroPanel(HeroPanel {

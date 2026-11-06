@@ -564,6 +564,56 @@ fn make_definition() -> w3sim::UnitDefinition {
     }
 }
 
+/// 本玩家单位列表下发（酒馆选人链）：变更才发、按玩家定向
+#[test]
+fn player_units_sends_on_change_only() {
+    struct UnitsPump {
+        calls: usize,
+    }
+    impl super::super::Pump for UnitsPump {
+        fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            Vec::new()
+        }
+        fn player_units(&mut self) -> Vec<(PlayerId, Vec<EntityId>)> {
+            self.calls += 1;
+            match self.calls {
+                1 | 2 => vec![(0, vec![201, 264])],
+                3 => vec![(0, vec![201, 264, 302])],
+                _ => vec![],
+            }
+        }
+    }
+    let world = Arc::new(std::sync::Mutex::new(World::empty(
+        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
+    )));
+    let mut m = Match::new_scripted(world, Box::new(UnitsPump { calls: 0 }));
+    for p in 0..10u8 {
+        m.drain(p);
+    }
+    let has_units = |msgs: &[ServerMsg]| {
+        msgs.iter().find_map(|x| match x {
+            ServerMsg::PlayerUnits(p) => Some(p.units.clone()),
+            _ => None,
+        })
+    };
+    // 第一拍：列表到达玩家 0（且只有玩家 0——定向）
+    m.tick();
+    assert_eq!(
+        has_units(&m.drain(0)).expect("首拍应下列表"),
+        vec![201, 264]
+    );
+    assert!(has_units(&m.drain(1)).is_none(), "单位列表按玩家定向");
+    // 第二拍：同值重复 → 抑制
+    m.tick();
+    assert!(has_units(&m.drain(0)).is_none(), "同值列表不该重发");
+    // 第三拍：英雄出生列表变化 → 下发
+    m.tick();
+    assert_eq!(
+        has_units(&m.drain(0)).expect("变更应下发"),
+        vec![201, 264, 302]
+    );
+}
+
 /// 英雄面板下发（3.14 第二件）：变更才发、缓存抑制重复
 #[test]
 fn hero_panel_sends_on_change_only() {

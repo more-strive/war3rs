@@ -363,9 +363,14 @@ pub(super) fn handle_input(
                 if mouse.just_pressed(MouseButton::Left) {
                     let row = shop::row_at(rect, p, scale);
                     let order = row.and_then(|row| {
-                        view.shops
-                            .get(&shop)
-                            .and_then(|es| shop::buy_order(es, row, shop, renderer.hero))
+                        view.shops.get(&shop).and_then(|es| {
+                            shop::buy_order(
+                                es,
+                                row,
+                                shop,
+                                shop::shop_buyer(view, renderer.hero, shop),
+                            )
+                        })
                     });
                     if let Some(order) = order {
                         submit(renderer, sc, orders, note, orders_sent, order);

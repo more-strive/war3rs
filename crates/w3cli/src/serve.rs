@@ -88,6 +88,14 @@ impl Pump for ScriptedPump {
             .collect()
     }
 
+    /// 本玩家己方单位列表（酒馆选人链）：桥活体扫描直通——选人期
+    /// buyer（非英雄代理）的客户端归属面
+    fn player_units(&mut self) -> Vec<(w3proto::PlayerId, Vec<w3proto::EntityId>)> {
+        // 世界 owner 已是网络座位（176 落座语义）；名册外目标由 server
+        // 侧 outbox 自滤（观察位不在 slots）
+        self.game.player_units()
+    }
+
     /// 商店目录（客户端商店面 v1）：桥的 VM 库存 × 价目提取直通
     fn shops(&mut self) -> Vec<w3proto::ShopCatalog> {
         self.game

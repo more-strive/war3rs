@@ -130,6 +130,12 @@ pub enum ServerMsg {
     /// 商店目录（客户端商店面 v1）：某店的上架物 + 价 + 库存——
     /// **仅可见玩家接收、按玩家/店缓存**；离开视野发送空目录。
     ShopCatalog(ShopCatalog),
+    /// 本玩家的活体己方单位列表（酒馆选人链）：**按玩家定向、变更才发**。
+    /// `EntityState` 只带 team 不带 owner——客户端无从判定「自己的单位」；
+    /// 选人期买酒馆英雄的 buyer 是玩家的非英雄代理单位（185 e2e 实证每座
+    /// 3 只其一恒在酒馆交互圈），本消息补这一归属面（id 序，容量上限
+    /// [`PLAYER_UNITS_CAP`]）。观察位不发（不指挥单位）
+    PlayerUnits(PlayerUnits),
     /// 计分板（客户端壳，162 刀）：脚本 multiboard 的显示态快照——
     /// **按宿主指定玩家定向、变更才发**；空板表示本地板已关闭。
     Scoreboard(Scoreboard),
@@ -156,6 +162,17 @@ pub struct HeroPanel {
 
 /// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）
 pub const PANEL_ABILITY_CAP: usize = 16;
+
+/// 本玩家活体己方单位列表（酒馆选人链的归属面）。见 [`ServerMsg::PlayerUnits`]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlayerUnits {
+    /// 己方活体单位（世界 id，id 序——确定性纪律；含英雄与非英雄代理）
+    pub units: Vec<EntityId>,
+}
+
+/// 单玩家单位列表容量（DotA 选人期 3 只代理 + 英雄 + 信使；64 = 宽余量，
+/// 超出诚实截断记余量——真实图单人单位峰值远低于此）
+pub const PLAYER_UNITS_CAP: usize = 64;
 
 /// 一家商店的上架目录（客户端商店面 v1）
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -295,6 +312,13 @@ impl ServerMsg {
                     out.put(*row);
                     out.put(*col);
                     put_text(&mut out, text);
+                }
+            }
+            ServerMsg::PlayerUnits(p) => {
+                out.put(10);
+                out.put_u16(p.units.len().min(u16::MAX as usize) as u16);
+                for id in &p.units {
+                    out.put_u32(*id);
                 }
             }
             ServerMsg::Rejected { code } => {
@@ -444,6 +468,21 @@ impl ServerMsg {
                     cols,
                     cells,
                 }))
+            }
+            10 => {
+                let n = c.u16()? as usize;
+                if n > PLAYER_UNITS_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "玩家单位",
+                        n,
+                        cap: PLAYER_UNITS_CAP,
+                    });
+                }
+                let mut units = Vec::with_capacity(n);
+                for _ in 0..n {
+                    units.push(c.u32()?);
+                }
+                Ok(ServerMsg::PlayerUnits(PlayerUnits { units }))
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

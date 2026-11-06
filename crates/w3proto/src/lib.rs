@@ -36,7 +36,10 @@ pub use entity::{
 pub use frame::{apply_snapshot, Delta, Snapshot};
 pub use map::{map_fingerprint, validate_map};
 pub use order::Order;
-pub use server::{HeroPanel, RejectCode, Scoreboard, ServerMsg, ShopCatalog, ShopEntry};
+pub use server::{
+    HeroPanel, PlayerUnits, RejectCode, Scoreboard, ServerMsg, ShopCatalog, ShopEntry,
+    PLAYER_UNITS_CAP,
+};
 pub use view::ClientView;
 pub use wire::ProtoError;
 
