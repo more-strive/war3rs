@@ -145,32 +145,39 @@ impl Pump for ScriptedPump {
 
 /// 6.83d 的原生人类槽为 1..5 / 7..11；0/6 以及图中 BO[0]/CO[0]
 /// 后续使用的 13/14 为两方电脑，12/15 为中立。网络座位始终为 0..9。
+///
+/// 换装刀后这组数组兼任**宿主缺省基线**（[`world_player_layout`]）：
+/// w3i 只对在册人类有发言权，非人类槽（DotA 电脑 0/6 脚本自建）的
+/// 座位/队号是图行为事实——**勿按 w3i 势力掩码推导非人类槽队号**：
+/// 掩码对非人类槽撒谎（6.83d slot 6 掩码属近卫、实为天灾电脑，学技
+/// 窗探针实证 0/6 名下有泉水/商店，队号改中立即索敌破坏）。
+const DOTA_OWNERS: [Option<u8>; 16] = [
+    None,
+    Some(0),
+    Some(1),
+    Some(2),
+    Some(3),
+    Some(4),
+    None,
+    Some(5),
+    Some(6),
+    Some(7),
+    Some(8),
+    Some(9),
+    None,
+    None,
+    None,
+    None,
+];
+const DOTA_TEAMS: [u8; 16] = [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 0, 1, 2];
+
 pub fn dota_player_layout() -> w3bridge::PlayerLayout {
-    w3bridge::PlayerLayout::new(
-        [
-            None,
-            Some(0),
-            Some(1),
-            Some(2),
-            Some(3),
-            Some(4),
-            None,
-            Some(5),
-            Some(6),
-            Some(7),
-            Some(8),
-            Some(9),
-            None,
-            None,
-            None,
-            None,
-        ],
-        [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 0, 1, 2],
-    )
-    .expect("固定 DotA 槽位配置合法")
+    w3bridge::PlayerLayout::new(DOTA_OWNERS, DOTA_TEAMS).expect("固定 DotA 槽位配置合法")
 }
 
 /// config/main 前注入玩家身份；不把两方电脑冒充为第十一/十二名真人。
+/// （DotA 专用基线——泛化版见 [`configure_slots`]，coverage/dota_map
+/// 诊断链仍走本函数）
 pub fn configure_dota_slots(g: &mut w3bridge::ScriptedGame<'_>) {
     for slot in 0..16usize {
         let (state, control) = match slot {
@@ -187,20 +194,18 @@ pub fn configure_dota_slots(g: &mut w3bridge::ScriptedGame<'_>) {
     g.set_local_player(1);
 }
 
-/// 由 w3i 推导对局网络槽布局（serve 12 槽换装刀）：人类玩家按 id 升序
-/// 枚举成座位（0 起连续——w3i 玩家号 1..15 不直接当座位用，传输层按
-/// 0..SLOT_COUNT 认座）；阵营 = 含人类的势力按首现序映射 0/1（Match 的
-/// `last_seen` 视野记忆恒两份——三组以上如实拒，多势力视野模型记余量），
-/// 不在任何势力的人类自成尾组（同受二组上限）。电脑/中立/救援槽不占
-/// 真人座位（DotA 的 0/6/13/14 电脑由脚本自建，不在 w3i）。
+/// w3i 人类槽枚举（世界侧槽位换装刀的单一事实源）：`(原生槽, 座位, 队)`——
+/// 人类按 id 升序枚举成座位（0 起连续——w3i 玩家号 1..15 不直接当座位用，
+/// 传输层按 0..SLOT_COUNT 认座）；队 = 所在势力按首现序映射 0/1（Match
+/// `last_seen` 视野记忆恒两份——三组以上如实拒），不在任何势力的人类
+/// 自成尾组（同受二组上限）。Match 槽布局（[`match_layout`]）与世界侧
+/// `PlayerLayout` 同源消费本枚举——两侧座位/队号不漂移是闸与回灌对位
+/// 的前提（chat/panels/controller_flips 全走 `native(player)` 逆映射）。
 ///
-/// DotA 6.83d 实测 w3i 恰 10 人（#1-5 近卫 / #7-11 天灾，两势力掩码
-/// 0xfffff07f / 0x0f80）——推导与原 `new_scripted` 硬编码 5v5（0..10,
-/// p/5）逐位同形：换装对 DotA 行为保持（真图语料锁钉）。超 12 人如实
-/// 拒（`w3net::SLOT_COUNT` 传输玩家池容量——观察位另走 12..=15 独立池）
-pub fn match_layout(
-    info: &w3formats::w3i::MapInfo,
-) -> Result<Vec<(w3proto::PlayerId, u8)>, String> {
+/// 人类 id 必须落在 VM 16 槽空间（0..16）——越界 = 坏图如实拒（座位可
+/// 枚举但世界侧无处安放，两侧一起拒胜过错位挂接）。DotA 6.83d 实测
+/// w3i 恰 10 人（#1-5 近卫 / #7-11 天灾）——枚举与原硬编码逐位同形。
+fn human_slots(info: &w3formats::w3i::MapInfo) -> Result<Vec<(i32, u8, u8)>, String> {
     let mut humans: Vec<&w3formats::w3i::PlayerInfo> = info
         .players
         .iter()
@@ -212,6 +217,12 @@ pub fn match_layout(
             "w3i 人类玩家 {} 人超出传输槽容量 {}（SLOT_COUNT）",
             humans.len(),
             w3net::SLOT_COUNT
+        ));
+    }
+    if let Some(p) = humans.iter().find(|p| !(0..16).contains(&p.id)) {
+        return Err(format!(
+            "w3i 人类玩家号 {} 越出 VM 16 槽空间（坏图如实拒）",
+            p.id
         ));
     }
     // 组键：所属势力下标；不在任何势力（编辑器总会分组，防御面）= 尾键。
@@ -227,7 +238,7 @@ pub fn match_layout(
             .unwrap_or(info.forces.len())
     };
     let mut order: Vec<usize> = Vec::new(); // 组键首现序 → 队号
-    let layout = humans
+    let slots = humans
         .into_iter()
         .enumerate()
         .map(|(seat, p)| {
@@ -239,7 +250,7 @@ pub fn match_layout(
                     (order.len() - 1) as u8
                 }
             };
-            (seat as w3proto::PlayerId, team)
+            (p.id, seat as u8, team)
         })
         .collect();
     if order.len() > 2 {
@@ -248,7 +259,79 @@ pub fn match_layout(
             order.len()
         ));
     }
-    Ok(layout)
+    Ok(slots)
+}
+
+/// 由 w3i 推导对局网络槽布局（serve 12 槽换装刀）：`(座位, 队)` 序列——
+/// [`human_slots`] 的消费面之一（Match 侧）；超 12 人如实拒
+/// （`w3net::SLOT_COUNT` 传输玩家池容量——观察位另走 12..=15 独立池）
+pub fn match_layout(
+    info: &w3formats::w3i::MapInfo,
+) -> Result<Vec<(w3proto::PlayerId, u8)>, String> {
+    Ok(human_slots(info)?
+        .into_iter()
+        .map(|(_, seat, team)| (seat, team))
+        .collect())
+}
+
+/// 由 w3i 推导世界侧槽布局（世界侧槽位换装刀，203 余量①的兑现）：
+/// [`DOTA_OWNERS`]/[`DOTA_TEAMS`] 宿主缺省为基，w3i 在册人类覆写
+/// （原生槽 → 网络座位 + 势力队号）。非 w3i 槽保缺省——DotA 电脑
+/// 0/6/13/14 脚本自建无 w3i 事实，缺省队号即图行为事实（见
+/// [`DOTA_OWNERS`] 文档）。DotA 6.83d 下与 [`dota_player_layout`]
+/// 逐位同形 = 行为保持（真图语料锁钉）。
+pub fn world_player_layout(
+    info: &w3formats::w3i::MapInfo,
+) -> Result<w3bridge::PlayerLayout, String> {
+    let mut owners = DOTA_OWNERS;
+    let mut teams = DOTA_TEAMS;
+    for (native, seat, team) in human_slots(info)? {
+        owners[native as usize] = Some(seat);
+        teams[native as usize] = team;
+    }
+    w3bridge::PlayerLayout::new(owners, teams).map_err(|e| e.to_string())
+}
+
+/// config/main 前注入玩家身份（世界侧槽位换装刀泛化）：w3i 在册玩家为
+/// 准——人类 Playing+User、COMPUTER Playing+Computer、中立/救援 Empty
+/// （不占对局座）；w3i 缺席槽保 DotA 宿主缺省（0/6 两方电脑，图行为
+/// 事实——同 [`DOTA_TEAMS`] 的告诫），余槽 Empty。本地视点 = 首位
+/// 人类（DotA 同为 1，行为保持）。DotA 6.83d 下与 [`configure_dota_slots`]
+/// 逐槽同形。
+pub fn configure_slots(g: &mut w3bridge::ScriptedGame<'_>, info: &w3formats::w3i::MapInfo) {
+    for slot in 0..16i32 {
+        let (state, control) = match info.players.iter().find(|p| p.id == slot) {
+            Some(p) => match p.kind {
+                w3formats::w3i::player_type::HUMAN => {
+                    (w3jassvm::SlotState::Playing, w3jassvm::PlayerControl::User)
+                }
+                w3formats::w3i::player_type::COMPUTER => (
+                    w3jassvm::SlotState::Playing,
+                    w3jassvm::PlayerControl::Computer,
+                ),
+                // 中立/救援不占对局座（与座位枚举只收 HUMAN 一致）
+                _ => (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None),
+            },
+            // w3i 缺席 = 脚本自建槽，保 DotA 宿主缺省
+            None => match slot {
+                0 | 6 => (
+                    w3jassvm::SlotState::Playing,
+                    w3jassvm::PlayerControl::Computer,
+                ),
+                _ => (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None),
+            },
+        };
+        g.set_player_slot_state(slot as usize, state);
+        g.set_player_control(slot as usize, control);
+    }
+    let local = info
+        .players
+        .iter()
+        .filter(|p| p.kind == w3formats::w3i::player_type::HUMAN)
+        .map(|p| p.id)
+        .min()
+        .unwrap_or(1);
+    g.set_local_player(local.clamp(0, 15) as usize);
 }
 
 /// 归档内定位地图主脚本（根名缺席时试 scripts\ 前缀，coverage 同款兼容）
@@ -425,10 +508,13 @@ fn scripted_match_impl(
     let misc_bytes = arc.read("war3mapMisc.txt").ok();
     // 整图装载：对象数据（SLK 影子覆盖）+ 真图 arena（wpm 网格）与地形
     let (map_data, _report) = w3map::Map::load(&arc).map_err(|e| format!("整图装载失败：{e:?}"))?;
-    // serve 12 槽换装：对局槽布局由 w3i 推导（199 组局刀备好的
-    // new_scripted_with_slots 在此接线）。放 config/main 之前——布局
-    // 非法（超容量/超二队）早失败，不白跑脚本前奏
+    // serve 12 槽换装：对局槽布局与世界侧 PlayerLayout 同源由 w3i 推导
+    // （199 组局刀备好的 new_scripted_with_slots 在此接线；世界侧换装刀
+    // 把 dota_player_layout 硬编码一并换装——两侧同 human_slots 枚举，
+    // 座位/队号不漂移）。放 config/main 之前——布局非法（超容量/超二队/
+    // 玩家号越界）早失败，不白跑脚本前奏
     let layout = match_layout(&map_data.info)?;
+    let world_layout = world_player_layout(&map_data.info)?;
     let mut game_data =
         w3objdata::GameData::open(game_dir).map_err(|e| format!("游戏数据目录：{e:?}"))?;
     game_data.overlay_map(arc);
@@ -481,7 +567,7 @@ fn scripted_match_impl(
         world,
         Some(map_data.terrain),
         unit_data,
-        dota_player_layout(),
+        world_layout,
     )
     .with_item_catalog(&item_data)
     .with_abilities(&ability_data);
@@ -496,7 +582,7 @@ fn scripted_match_impl(
     } else {
         g
     };
-    configure_dota_slots(&mut g);
+    configure_slots(&mut g, &map_data.info);
     // gameplay constants（XP 门槛/分摊圈/三围加成键）
     if let Some(misc_bytes) = misc_bytes {
         g.apply_misc(&w3objdata::MiscData::parse(&misc_bytes));

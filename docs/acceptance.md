@@ -1018,8 +1018,10 @@ player_layout、session_slots 各 1 过 / coverage、map_corpus、dota_map
 **错误位次**：布局推导放在整图装载后、config/main 前——非法布局（超容量/
 超二队）早失败，不白跑脚本前奏。
 
-**余量**：① 世界侧 `dota_player_layout`/`configure_dota_slots` 仍 DotA
-硬编码（电脑槽脚本侧自理，w3i 无此信息——12 人真图的世界侧接线归后续刀）；
+**余量**：① ~~世界侧 `dota_player_layout`/`configure_dota_slots` 仍 DotA
+硬编码（电脑槽脚本侧自理，w3i 无此信息——12 人真图的世界侧接线归后续刀）~~
+（**✅ 已落，第二百零七刀**：`world_player_layout`/`configure_slots` 由
+w3i 推导，见世界侧槽位换装节）；
 ② 多势力二队上限（`last_seen` 泛化后解禁）；③ `per_team` 对脚本局仅记档
 用（构造器口径不变，录像 setup 恒 `ScriptedDota`）。
 
@@ -1108,3 +1110,35 @@ e2e 归下一刀，真人链「技能参与」的最后一环）；② `SelectHe
 对非英雄单位的行为（原版静默无效，本刀入册不设英雄门——`hero` 册
 惰性建档同款纪律，真图零此形调用）；③ 学技拒因回执（169 台账余量
 同文）；④ dota_map 机器对齐生产链（上行）。
+
+## 世界侧槽位换装（第二百零七刀，2026-11-06）
+
+**203 余量①的兑现**：Match 侧 12 座（203）就绪而世界侧仍 DotA 硬编码
+（`dota_player_layout` 原生 1-5/7-11 → 座 0-9）——人类槽不在该形的图
+（如 12 人 @ 0..11），chat/panels/controller_flips 全错路
+（`PlayerLayout::native(player)` 逆映射指错槽）。
+
+### 链路三段与验收
+
+| 段 | 实现 | 断言 |
+|---|---|---|
+| ① `human_slots` 单一事实源 | 人类按 id 升序 → `(原生槽, 座位, 队)`；队 = 势力首现序；超 12 人/二组上限/**玩家号越 VM 16 槽**如实拒（越界者在 Match 侧可枚举座位、世界侧无处安放——同源一起拒胜过错位挂接） | `out_of_range_human_id_is_rejected_honestly`（match_layout 与 world_player_layout 同拒） |
+| ② `world_player_layout` | `DOTA_OWNERS`/`DOTA_TEAMS` 宿主缺省为基 + w3i 在册人类覆写；**非 w3i 槽队号保缺省不推导**（学技窗警告：w3i 势力掩码对非人类槽撒谎——6.83d slot 6 掩码属近卫、实为天灾电脑，0/6 名下有泉水/商店，按掩码推导即索敌破坏） | `dota_shaped_w3i_world_layout_matches_the_hardcode` + **真图语料锁 `real_dota_w3i_world_layout_matches_hardcode`**（6.83d == 硬编码逐位）+ `twelve_seat_w3i_world_layout_follows_humans_over_defaults`（座位/队号跟 w3i、0/6 人类覆写电脑缺省、12-15 保缺省） |
+| ③ `configure_slots` | w3i 在册玩家为准：人类 Playing+User / COMPUTER Playing+Computer / 中立救援 Empty（不占对局座）；**缺席 0/6 保 DotA 电脑缺省**（图行为事实）、余槽 Empty；本地视点 = 首位人类（DotA 同为 1） | `configure_slots_matches_dota_hardcode_for_dota_shaped_w3i`（与 `configure_dota_slots` 16 槽逐槽同形 + 视点同）+ `configure_slots_follows_w3i_with_dota_defaults_for_absentees`（12 人 User/在册电脑 Computer/缺席 Empty/视点 = 首位人类） |
+
+**同源防漂移**：`match_layout`（Match 侧）与 `world_player_layout`
+（世界侧）都消费 `human_slots` 枚举——两侧座位/队号一致是闸
+（`NotUserControlled` 按座位）与回灌（`controller_flips` 的
+`player_layout().player(native)` 换座）对位的前提。
+
+**保留面**：`dota_player_layout`/`configure_dota_slots` 保留为 DotA
+基线（coverage / dota_map 诊断链零改动）；w3bridge `PlayerLayout::team`
+开公开读面（`pub(crate)` → `pub`，缺省/推导对拍用）。
+
+**e2e 基线复跑**（运行时行为保持）：`-p w3cli -p w3bridge` 全测试目标
+绿——dota_map 15+7i（~58s）/ serve_map 5+2i（~69s）/ tavern 2（~41s）
+全走新世界侧路径与接管前同果；clippy 双 crate --all-targets -D 0；
+fmt 净（crate 限域——学技/挤压窗在途件不卷入）。
+
+**余量**：多势力二队上限（203 余量②，`last_seen` 泛化后解禁——
+`PlayerLayout::new` 的队号 ≤2 校验同刀放开）。

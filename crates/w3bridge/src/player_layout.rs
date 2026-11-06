@@ -50,7 +50,9 @@ impl PlayerLayout {
             .map(|i| i as u8)
     }
 
-    pub(crate) fn team(&self, native: u8) -> u8 {
+    /// 原生槽的阵营（世界侧换装刀公开读面：宿主缺省/推导对拍用；
+    /// 出生与 SetUnitOwner 的世界阵营源）
+    pub fn team(&self, native: u8) -> u8 {
         self.teams.get(native as usize).copied().unwrap_or(2)
     }
 }

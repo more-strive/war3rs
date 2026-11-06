@@ -71,6 +71,19 @@ fn force(mask: u32) -> ForceInfo {
     }
 }
 
+/// 空世界 + 指定槽布局的裸 ScriptedGame（configure 泛化测试的载体）
+fn game_with_layout(layout: w3bridge::PlayerLayout) -> w3bridge::ScriptedGame<'static> {
+    let mut vm = w3jassvm::Interp::new();
+    vm.init_globals().unwrap();
+    w3bridge::ScriptedGame::with_unit_data_and_layout(
+        vm,
+        World::empty(w3sim::Arena::from_cells(4, 4, vec![1; 16])),
+        None,
+        w3objdata::UnitCatalog::default(),
+        layout,
+    )
+}
+
 /// DotA 6.83d 同形 w3i（10 人 #1-5/#7-11、势力 0xfffff07f/0x0f80）→
 /// 与原 `new_scripted` 硬编码 5v5（0..10, p/5）逐位同形——换装行为
 /// 保持的合成锚（真图锚见 [`real_dota_w3i_derives_the_legacy_5v5_layout`]）
@@ -244,4 +257,165 @@ endfunction
         Vec::new(),
         "布局外槽翻走只记影子，零上报"
     );
+}
+
+// ==== 世界侧槽位换装刀：dota_player_layout/configure_dota_slots 由 w3i 推导 ====
+
+/// DotA 同形 w3i → 世界布局与 DotA 硬编码逐位同形（行为保持的合成锚；
+/// 真图锚见 [`real_dota_w3i_world_layout_matches_hardcode`]）
+#[test]
+fn dota_shaped_w3i_world_layout_matches_the_hardcode() {
+    let mut info = MapInfo::default();
+    for id in [1, 2, 3, 4, 5, 7, 8, 9, 10, 11] {
+        info.players.push(human(id));
+    }
+    info.forces.push(force(0xffff_f07f));
+    info.forces.push(force(0x0000_0f80));
+    assert_eq!(
+        world_player_layout(&info).unwrap(),
+        dota_player_layout(),
+        "w3i 人类槽覆写后必须与 DotA 宿主缺省逐位同形"
+    );
+}
+
+/// 真图语料锁：DotA 6.83d 的 w3i 世界布局推导 == 硬编码（世界侧换装
+/// 行为保持的字段级实证——serve_map 系 e2e 之外的钉）。语料缺席跳过
+#[test]
+fn real_dota_w3i_world_layout_matches_hardcode() {
+    use w3mpq::VirtualFileSystem as _;
+    let Ok(arc) = Archive::open("../../testdata/DotA v6.83d.w3x") else {
+        return;
+    };
+    let Ok(bytes) = arc.read_file("war3map.w3i") else {
+        return;
+    };
+    let info = MapInfo::parse(&bytes).expect("DotA w3i 应解析");
+    assert_eq!(
+        world_player_layout(&info).unwrap(),
+        dota_player_layout(),
+        "真图推导必须与 DotA 宿主缺省逐位同形"
+    );
+}
+
+/// 异形人类槽（12 人 @ 0..11）：座位/队号跟 w3i 走，非 w3i 槽保宿主
+/// 缺省（含 0/6 电脑缺省被人类覆写——w3i 在册者优先于图行为缺省）
+#[test]
+fn twelve_seat_w3i_world_layout_follows_humans_over_defaults() {
+    let mut info = MapInfo::default();
+    for id in 0..12 {
+        info.players.push(human(id));
+    }
+    info.forces.push(force(0x0000_003f)); // 前 6 人
+    info.forces.push(force(0x0000_0fc0)); // 后 6 人
+    let layout = world_player_layout(&info).unwrap();
+    for native in 0..16u8 {
+        // 座位 = 人类按 id 升序的枚举位（0..11 恰 = 原生号）；
+        // 队号 = 势力首现序（0-5 前组 / 6-11 后组）；
+        // 非 w3i 槽保宿主缺省（12-15 的 None/2,0,1,2）
+        let (owner, team) = match native {
+            0..=11 => (Some(native), if native < 6 { 0 } else { 1 }),
+            12 => (None, 2),
+            13 => (None, 0),
+            14 => (None, 1),
+            _ => (None, 2),
+        };
+        assert_eq!(
+            layout.player(native),
+            owner,
+            "原生槽 {native} 座位（0/6 人类覆写电脑缺省）"
+        );
+        assert_eq!(
+            layout.team(native),
+            team,
+            "原生槽 {native} 队号（非 w3i 槽保宿主缺省）"
+        );
+    }
+}
+
+/// configure 泛化：DotA 同形 w3i 下与 configure_dota_slots 逐槽同形
+/// （含本地视点 = 1）
+#[test]
+fn configure_slots_matches_dota_hardcode_for_dota_shaped_w3i() {
+    let mut info = MapInfo::default();
+    for id in [1, 2, 3, 4, 5, 7, 8, 9, 10, 11] {
+        info.players.push(human(id));
+    }
+    info.forces.push(force(0xffff_f07f));
+    info.forces.push(force(0x0000_0f80));
+    let mut generic = game_with_layout(dota_player_layout());
+    configure_slots(&mut generic, &info);
+    let mut hardcode = game_with_layout(dota_player_layout());
+    configure_dota_slots(&mut hardcode);
+    for slot in 0..16usize {
+        assert_eq!(
+            (
+                generic.vm().player_slot_state(slot),
+                generic.vm().player_control(slot)
+            ),
+            (
+                hardcode.vm().player_slot_state(slot),
+                hardcode.vm().player_control(slot)
+            ),
+            "槽 {slot} 状态/控制器必须与 DotA 硬编码同形"
+        );
+    }
+    assert_eq!(
+        generic.vm().local_player_slot(),
+        hardcode.vm().local_player_slot()
+    );
+}
+
+/// configure 泛化：w3i 在册 COMPUTER 槽 Playing+Computer；w3i 缺席的
+/// 0/6 保 DotA 电脑缺省；12 人图全人类 User、余槽 Empty；本地视点 =
+/// 首位人类
+#[test]
+fn configure_slots_follows_w3i_with_dota_defaults_for_absentees() {
+    let mut info = MapInfo::default();
+    for id in 0..12 {
+        info.players.push(human(id));
+    }
+    info.players.push(PlayerInfo {
+        id: 13,
+        kind: player_type::COMPUTER,
+        ..Default::default()
+    });
+    info.forces.push(force(0x0000_003f));
+    info.forces.push(force(0x0000_0fc0));
+    let mut g = game_with_layout(dota_player_layout());
+    configure_slots(&mut g, &info);
+    for slot in 0..12usize {
+        assert_eq!(
+            (g.vm().player_slot_state(slot), g.vm().player_control(slot)),
+            (w3jassvm::SlotState::Playing, w3jassvm::PlayerControl::User),
+            "槽 {slot}：w3i 人类 User"
+        );
+    }
+    assert_eq!(
+        (g.vm().player_slot_state(13), g.vm().player_control(13)),
+        (
+            w3jassvm::SlotState::Playing,
+            w3jassvm::PlayerControl::Computer
+        ),
+        "w3i 在册电脑 = Playing+Computer"
+    );
+    for slot in [12usize, 14, 15] {
+        assert_eq!(
+            (g.vm().player_slot_state(slot), g.vm().player_control(slot)),
+            (w3jassvm::SlotState::Empty, w3jassvm::PlayerControl::None),
+            "w3i 缺席且非 0/6 缺省 = Empty"
+        );
+    }
+    assert_eq!(g.vm().local_player_slot(), 0, "本地视点 = 首位人类");
+}
+
+/// 人类玩家号越出 VM 16 槽空间如实拒（世界侧无处安放——Match 侧与
+/// 世界侧同 human_slots 枚举一起拒，胜过错位挂接）
+#[test]
+fn out_of_range_human_id_is_rejected_honestly() {
+    let mut info = MapInfo::default();
+    info.players.push(human(16));
+    info.forces.push(force(1 << 16));
+    let err = match_layout(&info).unwrap_err();
+    assert!(err.contains("16 槽"), "拒因要点名 VM 槽空间：{err}");
+    assert!(world_player_layout(&info).is_err(), "世界侧同拒");
 }
