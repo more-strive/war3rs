@@ -55,10 +55,13 @@ fn dota_slk_overlay_feeds_custom_rawcode_truth() {
     let mut game = GameData::open(&game_dir).unwrap();
     game.overlay_map(Archive::open(&map_path).unwrap());
     let catalog = game.unit_catalog(None).unwrap();
+    // 2531 = 图内 1923 + base 补缺 608（第二百三十八刀行级补缺键集：
+    // 图内裁剪 UnitData 不列的 base 单位进枚举——ngme 系商店；数据
+    // 本体仍是图内整表，补进来的行在图内 keyed 查不到值如实零值）
     assert_eq!(
         catalog.units.len(),
-        1923,
-        "无 w3u 修改表，目录 = 图内表全集"
+        2531,
+        "无 w3u 修改表，目录 = 图内表全集 + base 行级补缺键"
     );
     assert!(catalog.orphans.is_empty());
 
@@ -283,10 +286,19 @@ fn dota_taverns_sell_units_not_items() {
         12,
         "图内 ntav 12 英雄（基表 8 被影子覆盖）"
     );
-    assert!(
-        catalog.sales.values().all(|s| s.items.is_empty()),
-        "图内物品店零 Sellitems（走自有库存面——记档）"
-    );
+    // 图内打包单位零 Sellitems 语义不变（162 定案）；base 补缺单位
+    // （ngme 系）的 items face 是生效版级联事实（238 刀，shop_stock_corpus
+    // 正面锁）——本锁收窄到图内六店
+    for shop in ["n00V", "n00W", "n002", "n00X", "n009", "n0HE"] {
+        let lists = catalog
+            .sales
+            .get(shop.as_bytes())
+            .expect("图内六店在 sales");
+        assert!(
+            lists.items.is_empty(),
+            "{shop:?} 物品店零 Sellitems（图内语义）"
+        );
+    }
 }
 
 /// 图内 Asud 覆写锚（162 刀）：targs=nonancient（商店单位保持中立可点）

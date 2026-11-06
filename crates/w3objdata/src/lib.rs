@@ -26,11 +26,11 @@ mod abilities;
 mod items;
 mod misc;
 mod profile;
-/// 物品商店 dummy↔物品映射（轨道⑩ S3：脚本字面量表解析）
-pub use shop_map::parse_shop_item_map;
 /// 技能文本字段（轨道⑩ 长尾：tooltip/名称/热键的字符串段侧表）
 pub use ability_strings::AbilityStrings;
 mod ability_strings;
+/// 物品商店 dummy↔物品映射（轨道⑩ S3：脚本字面量表解析）
+pub use shop_map::parse_shop_item_map;
 mod shop_map;
 mod strings;
 mod units;
@@ -133,6 +133,7 @@ pub struct GameData {
     meta_cache: BTreeMap<ObjKind, MetaData>,
     /// `Units\*UnitFunc.txt` 段合并表（懒加载一次）
     funcs_cache: Option<profile::FuncTables>,
+    base_fill_cache: std::collections::BTreeMap<&'static str, Vec<[u8; 4]>>,
 }
 
 impl GameData {
@@ -162,6 +163,7 @@ impl GameData {
             keyed_cache: BTreeMap::new(),
             meta_cache: BTreeMap::new(),
             funcs_cache: None,
+            base_fill_cache: std::collections::BTreeMap::new(),
         })
     }
 
@@ -197,6 +199,48 @@ impl GameData {
     /// 级联读取（后开归档优先）
     fn read(&self, path: &str) -> Option<Vec<u8>> {
         self.archives.iter().rev().find_map(|a| a.read(path).ok())
+    }
+
+    /// 底表**行级补缺键集**：低优先版本（base）有而高优先版本（图内）
+    /// 缺席的行键（原样大小写——SLK 键不做 lowercase）。ngme 系 base
+    /// 单位经此进入 sale 枚举（图内裁剪 UnitData 不列它们）。SLK 面
+    /// 数据本体仍是图内整表（行不补——228 刀实证行级语义边界），
+    /// 本方法只供**枚举集**扩容
+    fn base_fill_keys(&mut self, name: &str) -> Result<Vec<[u8; 4]>> {
+        let key =
+            Self::static_name(name).ok_or_else(|| ObjDataError::UnknownSlk(name.to_string()))?;
+        if !self.base_fill_cache.contains_key(key) {
+            let path = slk_path(key).ok_or_else(|| ObjDataError::UnknownSlk(name.to_string()))?;
+            let versions = self.read_all(path);
+            let mut keys = Vec::new();
+            if versions.len() > 1 {
+                // 优先序版本：首个 = 图内（可能是整表替换），其余 = 低优先
+                let top = Slk::parse(&versions[0])?.by_key();
+                for v in &versions[1..] {
+                    for k in Slk::parse(v)?.by_key().into_keys() {
+                        if !top.contains_key(&k) {
+                            if let Ok(id) = k.as_bytes().try_into() {
+                                if !keys.contains(&id) {
+                                    keys.push(id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            self.base_fill_cache.insert(key, keys);
+        }
+        Ok(self.base_fill_cache.get(key).expect("刚插入").clone())
+    }
+
+    /// 级联读取**全部版本**（优先序：后开归档在前——图内覆盖在先）。
+    /// Func 表段级补缺（第二百三十八刀）的数据面
+    fn read_all(&self, path: &str) -> Vec<Vec<u8>> {
+        self.archives
+            .iter()
+            .rev()
+            .filter_map(|a| a.read(path).ok())
+            .collect()
     }
 
     /// 取底表（按 SLK 名，解析后缓存）。未知名走 [`ObjDataError::UnknownSlk`]
@@ -259,7 +303,7 @@ impl GameData {
     /// Profile 段合并表（`slk="Profile"` 字段的底表；懒加载一次）
     fn unit_funcs(&mut self) -> Result<&profile::FuncTables> {
         if self.funcs_cache.is_none() {
-            self.funcs_cache = Some(profile::load(|p| self.read(p)));
+            self.funcs_cache = Some(profile::load(|p| self.read_all(p)));
         }
         Ok(self.funcs_cache.as_ref().expect("刚插入"))
     }

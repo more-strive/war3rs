@@ -74,8 +74,9 @@ fn dota_overlay_covers_tavern_heroes() {
         let code = String::from_utf8_lossy(k).trim().to_string();
         eprintln!("  {code} = {:?}", catalog.icons.get(k));
     }
-    // 全量锁（185/185）：酒馆英雄段一个不缺
-    assert_eq!(hero_codes.len(), 185, "英雄族行数（DotA 6.83d 语料锚）");
+    // 全量锁（231/231——第二百三十八刀行级补缺后生效集：图内 185
+    // 英雄 + base 补缺单位在图内 UnitBalance 有行而入英雄族 46）
+    assert_eq!(hero_codes.len(), 231, "英雄族行数（生效集语料锚）");
     assert_eq!(
         with_icon,
         hero_codes.len(),

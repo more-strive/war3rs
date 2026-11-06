@@ -153,10 +153,18 @@ fn dota_dummy_prices_and_base_shop_items_face() {
     // 直读文本实证——items face 在 base 数据上存在），但 **sales 侧表未
     // 收录 ngme**（解析面不读基表 NeutralUnitFunc）——units.rs 在途归
     // 货架图标窗，勘误与补读归其后续刀/S3 实施刀。
-    assert!(
-        !catalog.sales.contains_key(&rc("ngme")),
-        "基表 ngme 缺席是记档现状（若转绿=解析面已补读基表，更新此锁与本注释）"
-    );
+    // ✅ 基表缺口已收口（第二百三十八刀）：Func 表改段级补缺合并——
+    // base 独有段（ngme）补入，图内段不逐键污染。**生效版级联货单
+    // 真值锁**：War3Patch 的 ngme 段（11 件——1.26 生效口径；war3.mpq
+    // base 版 8 件含 phea 被 Patch 改版替换，探针双源互证）逐位同序
+    let ngme = catalog.sales.get(&rc("ngme")).expect("ngme 应入 sales");
+    let want: Vec<[u8; 4]> = [
+        "stwp", "bspd", "dust", "tret", "prvt", "cnob", "stel", "pnvl", "shea", "spro", "pinv",
+    ]
+    .iter()
+    .map(|s| rc(s))
+    .collect();
+    assert_eq!(ngme.items, want, "ngme 生效版货单（Patch 级联 11 件全序）");
 }
 
 /// dummy↔物品映射语料锁（S3 物品名刀）：真图脚本 121 对，锚

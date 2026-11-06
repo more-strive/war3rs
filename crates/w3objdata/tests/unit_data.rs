@@ -173,7 +173,8 @@ fn attack2_profile_and_collision_load_from_effective_slk() {
     let mut game = GameData::open(&path).unwrap();
     let catalog = game.unit_catalog(None).unwrap();
 
-    // 位分布全量锁（836 单位；SLK 侧 837 行多出一行非单位行）
+    // 位分布全量锁（837 单位——第二百三十八刀行级补缺键集：Patch
+    // 改版裁掉的 1 行从 war3.mpq 补回，1.26 生效集本义；SLK 侧同行数）
     let mut dist = std::collections::BTreeMap::new();
     let mut only2 = Vec::new();
     for (id, u) in &catalog.units {
@@ -184,7 +185,7 @@ fn attack2_profile_and_collision_load_from_effective_slk() {
     }
     assert_eq!(
         dist,
-        std::collections::BTreeMap::from([(0, 249), (1, 530), (2, 1), (3, 56)])
+        std::collections::BTreeMap::from([(0, 250), (1, 530), (2, 1), (3, 56)])
     );
     assert_eq!(only2, ["echm"], "仅攻击二独此一家（奇美拉）");
 
@@ -424,7 +425,7 @@ fn weapon_tri_state_for_attacker_classification() {
             (true, true) => panic!("武器三态不允许双 true"),
         }
     }
-    assert_eq!((neither, melee, ranged), (249, 298, 289));
+    assert_eq!((neither, melee, ranged), (250, 298, 289));
 
     let get = |id: &[u8; 4]| catalog.units.get(id).expect("在册");
     let (hfoo_m, hfoo_r) = (get(b"hfoo").attacks_melee, get(b"hfoo").attacks_ranged);

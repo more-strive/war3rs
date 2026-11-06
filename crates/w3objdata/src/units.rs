@@ -562,11 +562,17 @@ impl GameData {
             }
         }
         let meta = self.meta(ObjKind::Units)?.clone();
-        let ids: Vec<[u8; 4]> = self
+        let mut ids: Vec<[u8; 4]> = self
             .keyed("UnitData")?
             .keys()
             .filter_map(|key| key.as_bytes().try_into().ok())
             .collect();
+        // base 补缺键（第二百三十八刀）：图内裁剪 UnitData 不列的 base
+        // 单位（ngme 系商店）进 sale 枚举——数据本体仍是图内整表，
+        // 补进来的行在图内 keyed 查不到值，如实零值（不伪造 base 数值）
+        ids.extend(self.base_fill_keys("UnitData")?);
+        ids.sort_unstable();
+        ids.dedup();
         let mut base = BTreeMap::new();
         // 金价行继承视图（224 刀）：自有格缺席才承接（见循环内注释），
         // 提前物化为值映射避免跨循环借用（slk 缓存可变借）

@@ -96,6 +96,7 @@ fn fixture() -> GameData {
         )]),
         meta_cache: BTreeMap::from([(ObjKind::Items, meta)]),
         funcs_cache: None,
+        base_fill_cache: std::collections::BTreeMap::new(),
     }
 }
 

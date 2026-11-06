@@ -151,6 +151,7 @@ fn fixture() -> GameData {
         keyed_cache: BTreeMap::from([("AbilityData", BTreeMap::from([("AH00".into(), row)]))]),
         meta_cache: BTreeMap::from([(ObjKind::Abilities, meta)]),
         funcs_cache: None,
+        base_fill_cache: std::collections::BTreeMap::new(),
     }
 }
 

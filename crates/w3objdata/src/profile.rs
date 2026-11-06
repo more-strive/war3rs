@@ -59,6 +59,14 @@ impl FuncTables {
             self.0.entry(sec).or_default().extend(kv);
         }
     }
+
+    /// 段级补缺：只收 `other` 里 `self` 缺席的段（整段入册、不逐键
+    /// 混合）——图内改版段保持原样，base 独有段（ngme 系）补进
+    pub(crate) fn merge_missing(&mut self, other: FuncTables) {
+        for (sec, kv) in other.0 {
+            self.0.entry(sec).or_insert(kv);
+        }
+    }
 }
 
 /// 解析单个 Func.txt（容错纪律同 SLK：坏行跳过不炸）
@@ -90,11 +98,30 @@ pub(crate) fn parse(text: &str) -> FuncTables {
 }
 
 /// 逐文件装载并合并；缺席文件跳过（精简安装/无该种族）
-pub(crate) fn load(mut read: impl FnMut(&str) -> Option<Vec<u8>>) -> FuncTables {
+/// 读同 path 的**全部**归档版本（按优先序：高优先在前——图内覆盖在先）。
+/// per-path first-hit 的整文件遮蔽语义对 Func 表不成立：DotA 图内
+/// `NeutralUnitFunc.txt` 是裁剪版（只 207 段 n 系），base 全量版
+/// （[ngme] 的 Sellitems=8 物品）被整文件吞掉——第二百三十八刀改段级
+/// 补缺后由本闭包取齐各版本
+pub(crate) type ReadAll<'a> = &'a mut dyn FnMut(&str) -> Vec<Vec<u8>>;
+
+pub(crate) fn load(mut read_all: impl FnMut(&str) -> Vec<Vec<u8>>) -> FuncTables {
     let mut all = FuncTables::default();
     for path in FUNC_FILES {
-        if let Some(bytes) = read(path) {
-            all.merge(parse(&String::from_utf8_lossy(&bytes)));
+        let versions = read_all(path);
+        if versions.is_empty() {
+            continue;
+        }
+        // 优先序合并：**段级补缺**——高优先版（图内）先入册、其段原样
+        // 保持（图内段级整替换的打包语义不被逐键污染）；低优先版
+        // （base）只补高版缺席的段。单版本退化为原 first-hit 行为
+        for (i, bytes) in versions.into_iter().enumerate() {
+            let t = parse(&String::from_utf8_lossy(&bytes));
+            if i == 0 {
+                all.merge(t);
+            } else {
+                all.merge_missing(t);
+            }
         }
     }
     all
@@ -149,6 +176,38 @@ mod tests {
         assert_eq!(t.get("u", "Tip"), Some("引号值"));
     }
 
+    /// 段级补缺（第二百三十八刀）：高优先版的段原样保持（不被低版
+    /// 逐键污染）、低优先版只补缺席段——图内裁剪版遮蔽 base 的根因
+    /// 修复形态
+    #[test]
+    fn load_fills_missing_sections_only() {
+        let in_map = "[ngme]
+Art=map_override.blp
+[n001]
+Art=map_only.blp
+";
+        let base = "[ngme]
+Art=base.blp
+Sellitems=phea,pman
+[nbase]
+Art=base_only.blp
+";
+        let all = load(|p| {
+            if p.ends_with("NeutralUnitFunc.txt") {
+                vec![in_map.as_bytes().to_vec(), base.as_bytes().to_vec()]
+            } else {
+                Vec::new()
+            }
+        });
+        // 图内段原样：ngme 只图内键（base 的 Sellitems 不逐键漏入）
+        assert_eq!(all.get("ngme", "Art"), Some("map_override.blp"));
+        assert_eq!(all.get("ngme", "Sellitems"), None, "图内段不被 base 键污染");
+        // base 独有段补入
+        assert_eq!(all.get("nbase", "Art"), Some("base_only.blp"));
+        // 图内独有段保持
+        assert_eq!(all.get("n001", "Art"), Some("map_only.blp"));
+    }
+
     #[test]
     fn load_merges_files_with_later_wins() {
         let seq = [
@@ -165,6 +224,8 @@ mod tests {
             seq.iter()
                 .find(|(n, _)| n.as_str() == p)
                 .map(|(_, b)| b.clone())
+                .into_iter()
+                .collect()
         });
         assert_eq!(t.get("hfoo", "Missilespeed"), Some("2"), "后读文件覆盖");
     }
