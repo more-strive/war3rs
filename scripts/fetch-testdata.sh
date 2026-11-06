@@ -33,11 +33,14 @@ while read -r hash path; do
     skipped=$((skipped + 1))
     continue
   fi
-  name=$(basename "$path")
+  # GitHub 资产名不吃空格（上传/改名均被归一为点号），资产名 = 本地名空格换点
+  asset=$(basename "$path" | tr ' ' '.')
   dir="$TD/$(dirname "$path")"
   mkdir -p "$dir"
-  echo "↓ 拉取 $name → $path ..."
-  gh release download "$RELEASE" --repo "$REPO" --pattern "$name" --dir "$dir" --clobber
+  echo "↓ 拉取 $asset → $path ..."
+  gh release download "$RELEASE" --repo "$REPO" --pattern "$asset" --dir "$dir" --clobber
+  # gh 按资产名落盘；本地名带空格时归位（-f 顺带清掉残留旧文件）
+  if [ "$dir/$asset" != "$TD/$path" ]; then mv -f "$dir/$asset" "$TD/$path"; fi
   [ "$(sum256 "$TD/$path")" = "$hash" ] || { echo "✘ 校验失败：$path"; exit 1; }
   echo "✔ 校验通过：$path"
   fetched=$((fetched + 1))

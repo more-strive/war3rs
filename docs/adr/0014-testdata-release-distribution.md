@@ -21,8 +21,10 @@
 ## 决策
 
 1. 五文件作为资产挂私有仓库 Release **testdata-v1**（GitHub 单附件上限
-   2GB，最大件 632MB 合规；不占 git 历史，无月度带宽墙）。资产名用
-   原文件名（平铺），落位路径由清单承载。
+   2GB，最大件 632MB 合规；不占 git 历史，无月度带宽墙）。资产名 = 原文件
+   名空格换点号（GitHub 资产名不吃空格，上传与 PATCH 改名均强制归一为点，
+   实测 `DotA v6.83d.w3x` → `DotA.v6.83d.w3x`），落位路径由清单承载，
+   拉取脚本负责资产名 → 本地空格名归位。
 2. `scripts/testdata-manifest.sha256` 记录 sha256 + 相对 `testdata/` 的
    落位路径（含 `WarcraftIIIFrozenThrone/` 子目录映射）。
 3. `scripts/fetch-testdata.sh` 幂等拉取：已存在且校验通过跳过（断点续拉），
