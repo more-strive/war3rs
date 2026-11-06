@@ -12,14 +12,14 @@
 //!
 //! 依据 `testdata/WarcraftIIIFrozenThrone`（不入库）；缺失即跳过。
 //!
-//! # 实测（2026-11-06，四档级联）
+//! # 实测（2026-11-06 二换语料重锚，四档级联；首锚数字见 AUDIO.md §4.7）
 //!
-//! 3 150 条引用 = 3 148 有效 + 2 条笔误 token；有效里 **3 114 可读**、
-//! **33 真缺席**（10 个目录，见 [`KNOWN_ABSENT`]）、**1 条读出错**
-//! （`GhoulWarcry1` 末扇区坏，见 [`KNOWN_UNREADABLE`]）。缺席形态很整齐：
-//! 要么整组语音不在包内（`HeroRanger` 战役游侠 22 条全缺），要么单点零散
-//! （建筑环境音、`DreadLordMorphed*` 变身形态、`IceTrollPissed5` 等）——
-//! **不是解析问题**，同目录其它条目照样读得出。
+//! 3 150 条引用 = 3 148 有效 + 2 条笔误 token；有效里 **3 115 可读**、
+//! **33 真缺席**（9 个目录，见 [`KNOWN_ABSENT`]）、**0 条读出错**
+//! （首锚的 `GhoulWarcry1` 末扇区坏已随纯净版二换痊愈——白名单留空）。
+//! 缺席形态很整齐：要么整组语音不在包内（`HeroRanger` 战役游侠 22 条全缺），
+//! 要么单点零散（建筑环境音、`DreadLordMorphed*` 变身形态、`IceTrollPissed5`
+//! 等）——**不是解析问题**，同目录其它条目照样读得出。
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -48,8 +48,9 @@ const KNOWN_ABSENT: [(&str, usize); 9] = [
     ("Units\\Orc\\HeroShadowHunter\\", 1),
 ];
 
-/// 能查到块但**读不出来**的条目（素材坏尾，与 `wav_corpus.rs` 同一批）
-const KNOWN_UNREADABLE: [&str; 1] = ["GhoulWarcry1.wav"];
+/// 能查到块但**读不出来**的条目（二换语料重锚后为空——首锚唯一成员
+/// `GhoulWarcry1.wav` 坏尾已愈；机制保留，与 `wav_corpus.rs` 同步）
+const KNOWN_UNREADABLE: [&str; 0] = [];
 
 /// 数据笔误白名单：`(行名, 非法 token)`——`FrostwyrmPissed5,wav` 逗号当点
 const KNOWN_MALFORMED: [(&str, &str); 2] = [
@@ -283,8 +284,8 @@ fn every_sound_file_is_readable_and_parsable() {
             .collect::<Vec<_>>()
             .join("\n")
     );
-    assert_eq!(readable, 3114, "可读文件数漂移");
-    assert_eq!(parsed, 3114, "可走读 wav 数漂移（应与可读数相同）");
+    assert_eq!(readable, 3115, "可读文件数漂移（二换语料锚）");
+    assert_eq!(parsed, 3115, "可走读 wav 数漂移（应与可读数相同）");
 }
 
 /// 事件接线的正门：举个真单位走一遍「事件 → 行名 → 文件」。

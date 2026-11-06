@@ -6,14 +6,16 @@
 //!
 //! 依据 `testdata/WarcraftIIIFrozenThrone`（不入库）；缺失即跳过。
 //!
-//! 两条实测口径（2026-11-06，四档 3 882 条）：
-//! - **尾部填充是常态，不是坏档**：`data` 头声明原始样本数，其后还跟着
-//!   ADPCM 整块对齐多出的几十字节（**2 994 条**都有，共 386 032 字节，单条最长
-//!   1 824）。这 2 994 正是 A2 记为「WAV 走读失败」的那批——不是解压坏了，是
-//!   容器走读对尾巴过严。`data_len` 才是权威，尾巴只记 `trailing`、不拒收。
-//! - **已知素材坏尾 1 例**：`war3.mpq` 的 `GhoulWarcry1.wav` 末扇区只有
-//!   2 字节 ADPCM 流头（缺每声道初始样本），解不出任何样本——原版同样只能
-//!   得到静音。留作点名白名单，不静默略过；数量超出即测试失败。
+//! 两条实测口径（2026-11-06 **二换语料重锚**，四档 3 771 条；首锚 3 882 条
+//! 见 AUDIO.md §4.3/§4.7）：
+//! - **尾部填充是首代重打包的遗迹，二换后清零**：A2b 时代 3 882 条里
+//!   **2 994 条**带尾（ADPCM 整块对齐多出的 76–1 824 字节——正是 A2 记为
+//!   「WAV 走读失败」的那批）；纯净版二换后 **0 条带尾**。`data_len` 权威、
+//!   尾巴只记 `trailing` 不拒收的容忍逻辑**保留作稳健面**——语料再换回带尾
+//!   形态时本锁翻转报警，届时重锚。
+//! - **已知素材坏尾 0 例**：`war3.mpq` 的 `GhoulWarcry1.wav` 末扇区坏（首锚
+//!   白名单唯一成员）在二换后**已痊愈可读**——白名单留空，任何读取失败
+//!   即测试失败。
 
 use std::path::Path;
 
@@ -22,8 +24,9 @@ use w3mpq::Archive;
 const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
 const ARCHIVES: [&str; 4] = ["war3.mpq", "war3x.mpq", "War3xLocal.mpq", "War3Patch.mpq"];
 
-/// MPQ 读取层已知失败的条目（素材自带坏尾；见文件头）
-const KNOWN_BAD: [&str; 1] = ["GhoulWarcry1.wav"];
+/// MPQ 读取层已知失败的条目（二换语料重锚后为空——`GhoulWarcry1.wav`
+/// 坏尾已愈；机制保留，语料再现坏档时点名进表）
+const KNOWN_BAD: [&str; 0] = [];
 
 #[test]
 fn every_corpus_wav_parses() {
@@ -99,8 +102,8 @@ fn every_corpus_wav_parses() {
     );
 
     assert!(
-        total > 3800,
-        "语料条数缩水：{total}（应为四档 3 882 条量级）"
+        total > 3700,
+        "语料条数缩水：{total}（应为四档 3 771 条量级）"
     );
     assert!(
         parse_failed.is_empty(),
@@ -113,11 +116,12 @@ fn every_corpus_wav_parses() {
             .collect::<Vec<_>>()
             .join("\n")
     );
-    assert!(parsed > 3800, "走读成功数缩水：{parsed}");
-    // 尾部填充是战3 语料的常态：这条掉了说明「容忍」逻辑被收紧回硬拒
-    assert!(
-        with_tail > 2900,
-        "带尾部填充的条数骤降：{with_tail}（容忍逻辑可能被改回硬拒）"
+    assert!(parsed > 3700, "走读成功数缩水：{parsed}");
+    // 二换语料锚：尾部填充清零（首锚 2 994——见文件头）。语料再换回带尾
+    // 形态时本锁翻转报警，届时重锚
+    assert_eq!(
+        with_tail, 0,
+        "带尾部填充条数漂移（二换语料应为 0；非零 = 语料形态又变）"
     );
 }
 
@@ -177,7 +181,7 @@ fn every_pcm_corpus_wav_decodes() {
         "PCM 解码 {decoded} 条（跳过非 PCM/非 16bit {skipped} 条），样本合计 {samples_total}；失败 {}",
         failures.len()
     );
-    assert!(decoded > 3800, "PCM 解码条数缩水：{decoded}");
+    assert!(decoded > 3700, "PCM 解码条数缩水：{decoded}");
     assert!(
         failures.is_empty(),
         "PCM 解码失败 {} 条（前 10）：\n{}",

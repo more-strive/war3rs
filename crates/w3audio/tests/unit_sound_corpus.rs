@@ -140,7 +140,10 @@ fn unit_ui_lives_in_three_archives_but_not_war3xlocal() {
         ],
         "三档单位表行数漂移（级联应取 War3Patch 836）"
     );
-    // listfile 与 read 一致：三档都列得出，War3xLocal 都没有
+    // listfile 成员（2026-11-06 二换语料重锚）：war3/war3x 列出；
+    // **War3Patch 不列但按哈希可读**——首锚「三档都列」不变式在纯净版二换后
+    // 翻转（A3b「listfile 不可靠」警告的扩大化实例；存在性语义仍只认 read，
+    // 行数 836 不变）；War3xLocal 两皆无
     for (name, arc) in &arcs {
         let listed = arc
             .listfile_names()
@@ -148,8 +151,8 @@ fn unit_ui_lives_in_three_archives_but_not_war3xlocal() {
             .any(|n| n.eq_ignore_ascii_case(UNIT_SLK));
         assert_eq!(
             listed,
-            name != "War3xLocal.mpq",
-            "{name} 的 listfile 与预期不符（{UNIT_SLK}）"
+            matches!(name.as_str(), "war3.mpq" | "war3x.mpq"),
+            "{name} 的 listfile 成员与二换语料锚不符（{UNIT_SLK}）"
         );
     }
 }
