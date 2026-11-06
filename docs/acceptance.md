@@ -1210,3 +1210,54 @@ fmt 净（crate 限域——学技/挤压窗在途件不卷入）。
 状态 + 消息列表 UI）；中文/IME（内嵌 CJK 字体 + ComposeIme）；打字时
 已布防施法姿态不主动撤（原版行为未考据）；客户端酒馆点击选人 UI
 （ShopCatalog 数据已就绪，真人链第 2 条在册余量不变）。
+
+## 主线程栈溢出（2026-11-06，第二百一十三刀）
+
+接聊天输入框窗板面警示①：debug 构建（`cargo build` / `cargo run` 默认档）
+下一切主线程形态——`--help`、`sim`、`bake`、`serve --map`、`view`、
+`render`（纯 CPU 无 bevy）、`watch --demo`——全部
+`thread 'main' has overflowed its stack` 秒炸零日志；测试线程与 release
+不受影响。
+
+**定案：不是装载/JASS 递归。** 探针读 TEB（`StackBase` @0x08、`StackLimit`
+@0x10）与 `rsp`，在 16MB 的探针线程里分步测量栈水位（`StackLimit` 只下移
+不复位，即「历史最深」）：
+
+| 构树对象 | 变体数 | debug 最深栈 | release 最深栈 |
+|---|---|---|---|
+| 手构合成树（40 子命令 × 12 参数，无 derive） | 40 | 40KB | — |
+| `MpqCmd::augment_subcommands` | 5 | 128KB | — |
+| `MapCmd::augment_subcommands` | 10 | 300KB | — |
+| `Command::augment_subcommands`（顶层） | 30 | 864KB | — |
+| `Cli::command()` | 30 | ≈1.0MB | 139KB |
+
+→ clap derive 生成的构树函数在 `opt-level=0` 下栈槽不复用（`Arg`=600B、
+`Command`=712B 的大结构逐次搬运），随子命令数**线性**堆在同一帧里；
+Windows PE 主线程默认 `SizeOfStackReserve=1MB`，恰好越界（`--help` 都炸）。
+合成手构树同规模仅 40KB = 与 clap 无关、与 define 宏展开形态有关；release
+只 139KB = 优化后槽位复用。原始假设的「MPQ/地图装载或 JASS 初始化深递归」
+被证伪——`serve`（builtin 无图）偶活、其他形态全炸，正是 1MB 边缘的
+布局敏感表现。
+
+**修复**（`crates/w3cli/build.rs`）：给 bin `w3cli` 发
+`cargo:rustc-link-arg-bin=w3cli=/STACK:16777216`（MSVC；非 MSVC 的 Windows
+目标走 `-Wl,--stack,16777216`）。只抬 PE 栈**储备**，commit 仍 4KB 按需
+增长；窗口形态保持在主线程（Bevy/winit 事件循环不动）。`main.rs` 零改动。
+
+**验收**：
+- PE 头 `SizeOfStackReserve=16777216`、`SizeOfStackCommit=4096`（dump 现场）。
+- debug 主线程形态全过：`--help` / `sim --max-ticks 5` / 真图
+  `bake "testdata/DotA v6.83d.w3x"` / `render --ticks 20` 退出码 0；
+  `serve --map …` 正常打出「监听 127.0.0.1:7792（20Hz，12 槽位 + 4 观察位）」
+  并持续运行（12s 超时杀）。
+- 窗口形态：`view` 真图 `--shot` 出地形截图；`serve --map` +
+  `watch --demo --shot-after 6` 端到端出画（HUD tick/hero、小地图、
+  E/Q/R 技能格、聊天行「chat | sent 1」）——聊天输入框刀被破窗挡住的
+  视觉冒烟自此具备补拍条件。
+- 回归闸 `crates/w3cli/tests/cli_startup.rs`：真启子进程跑 `--help` 与
+  `sim --max-ticks 2`，任何「构树膨胀回 1MB 级 + 储备丢失」都当场红。
+
+**口径**：这不是「深而有限递归」，没有可迭代化的递归链；长期面是
+debug 帧膨胀（上游 clap/编译器行为）。16MB 储备给约 8× 余量（实测峰值
+<2MB）；若未来子命令规模再翻倍，先看本表方法复测再调储备，不靠调大
+`opt-level` 掩盖。
