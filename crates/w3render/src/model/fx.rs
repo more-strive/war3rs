@@ -12,9 +12,23 @@
 //! - 粒子 quad 基准尺寸 `PARTICLE_BASE_SIZE`：PRE2 静态块**没有**尺寸字段
 //!   （171 B 已被字段清单填满），基准尺寸 × `segment_scaling` 按生命三段取值
 //! - 发射轴 = 节点局部 +Z（MDL 竖轴），锥半角 = latitude 度
-//! - 重力沿模型 -Z，单位 u/s²；尾粒子（headOrTail 1/2 的 tail 份）v1 不画
-//! - UV 集取 `head_intervals[0]` 的 start 槽（动画帧序 v1 未接）
-//! - 飘带按段龄线性淡出；贴图沿长度整铺（rows/columns 分格 v1 未接）
+//! - 重力沿模型 -Z，单位 u/s²
+//!
+//! 曾列为「v1 未接」、实际已接的三项（2026-11-06 R5.8 核账，此前注释漏更新）：
+//! - **尾粒子**：`head_or_tail` 1（纯尾）与 2（头尾都有）都出图——尾份按
+//!   `tail_length` 秒前的旧位置拉成拖尾条，宽度取运动方向 × 视线的侧向量。
+//!   语料 1993 个发射器里 **433 个是纯尾**（只靠这条才有像素）。
+//! - **UV 帧序**：`cell_span` 吃 `head_intervals[0]`（头）/`tail_intervals[0]`
+//!   （尾）。`start==end` 恒取该格；否则第三字段 `repeat` 按「生命期内播几遍」
+//!   解释（`<=1` 即随生命进度走一遍，`9` 即播九遍）——**不是毫秒**，见函数注释。
+//! - **贴图集格**：`uv_cell(cell, rows, columns)` 把格号拆成行列——语料
+//!   **777 个发射器 / 334 个模型** rows×columns>1（8×8 占 665、2×2 85、4×4 26），
+//!   帧号基本都落在 `rows*columns` 内（格号 = 集内格，非贴图坐标）；23 处
+//!   建筑烟囱写 `0..25` 却只声明 2×2/4×4，由 `cell_span` 钳住。
+//!   飘带侧 163 条**全部 1×1**，所以沿长度整铺单格，不是欠接。
+//!
+//! 验收在 `model/fx_tests.rs`（合成：集格/帧序/钳位）与
+//! `tests/particle_uv_corpus.rs`（真语料：计数锁 + 格号上界 + 纯尾出图）。
 
 use w3assets::mdx::material::layer_flags;
 use w3assets::mdx::particle::{ParticleBlend, ParticleEmitter};
@@ -294,7 +308,7 @@ fn sample_emitter(
 
         if draw_head {
             let c = pos(age);
-            let (cu, cv, cw, ch) = cell_span(e.head_intervals[0], age, t, e.rows, e.columns);
+            let (cu, cv, cw, ch) = cell_span(e.head_intervals[0], t, e.rows, e.columns);
             let (r, u) = (view.right, view.up);
             let corners = [
                 [
@@ -343,7 +357,7 @@ fn sample_emitter(
                 (motion[0] * motion[0] + motion[1] * motion[1] + motion[2] * motion[2]).sqrt();
             if mlen > 1e-4 {
                 let side = normalize(cross(motion, view.fwd));
-                let (cu, cv, cw, ch) = cell_span(e.tail_intervals[0], age, t, e.rows, e.columns);
+                let (cu, cv, cw, ch) = cell_span(e.tail_intervals[0], t, e.rows, e.columns);
                 let corners = [
                     [
                         head[0] + side[0] * half,
@@ -427,23 +441,38 @@ fn normalize(v: [f32; 3]) -> [f32; 3] {
     [v[0] / len, v[1] / len, v[2] / len]
 }
 
-/// UV 集动画：`[start, end, repeat]`——集格从 start 走到 end；
-/// repeat > 0 按毫秒周期循环，否则随生命进度走一遍（start==end 恒定格）。
-/// 语料 1621/3790 发射器 start≠end，火焰的「卷动」就来自它
-fn cell_span(iv: [u32; 3], age_s: f32, t01: f32, rows: u32, columns: u32) -> (f32, f32, f32, f32) {
+/// UV 集动画：`[start, end, repeat]`——集格从 start 走到 end。
+///
+/// **`repeat` 是「生命期内的循环次数」，不是毫秒周期**（2026-11-06 R5.8 实测定案）：
+/// 全语料 1993 个发射器的第三字段只取 `{1:1894, 2:23, 4:1, 6:29, 9:46}`——若按
+/// 毫秒理解，1 ms/帧等于 1000 fps，且 862 个「跨度>0」的发射器会算出
+/// `(age_ms % 1)/1 ≈ 0`，永远停在首帧（火焰不卷、辉光不闪）。按「播几遍」解释时
+/// `repeat==1` 与「随生命进度走一遍」完全同解，语料里占 92%，两种读法在该档一致，
+/// 分歧只出现在 rep=2/4/6/9 的 99 个发射器上（6/9 那两组的跨度恰好是 3，即
+/// 4 帧贴图播 6/9 遍）。真机截图对照前记假设档。
+///
+/// 另有一条数据兜底：23 个建筑烟囱（`CentaurTent`/`Tent`/`HarpyNest` 等）写着
+/// `0..25` 却只声明 2×2 / 4×4 集——帧号越出集外。这里按 `rows*columns-1` 钳住，
+/// 否则采样会跑到贴图外面（语料实测 23 处，见 `tests/particle_uv_corpus.rs`）。
+fn cell_span(iv: [u32; 3], t01: f32, rows: u32, columns: u32) -> (f32, f32, f32, f32) {
     let (start, end, repeat) = (iv[0], iv[1], iv[2]);
     let span = end.saturating_sub(start);
+    let t = t01.clamp(0.0, 1.0);
     let cell = if span == 0 {
         start
     } else {
-        let p = if repeat > 0 {
-            ((age_s * 1000.0) % repeat as f32) / repeat as f32
+        // 循环次数 ≤1 时走「整条命一遍」（端点必须能落到 end，不能用 fract）
+        let cycles = repeat.max(1) as f32;
+        let p = if cycles <= 1.0 {
+            t
         } else {
-            t01
+            (t * cycles).fract()
         };
         start + (p * span as f32).round().clamp(0.0, span as f32) as u32
     };
-    uv_cell(cell, rows, columns)
+    // 越界帧号钳进集内：越界是素材数据问题，不该变成采样到贴图外
+    let cells = (rows.max(1)).saturating_mul(columns.max(1));
+    uv_cell(cell.min(cells.saturating_sub(1)), rows, columns)
 }
 
 fn sample_ribbon(
@@ -662,3 +691,7 @@ pub(super) fn draw(
         stats.ribbons += 1;
     }
 }
+
+#[cfg(test)]
+#[path = "fx_tests.rs"]
+mod fx_tests;

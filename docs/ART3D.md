@@ -145,6 +145,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R5.5** | 贴图 mip 链 + 按屏幕足迹选级（三线性）：`ModelTexture` 自建 2×2 盒式链，光栅器用 uv 对屏幕的导数取 `log2(纹素/像素)`。**顺带证伪悬崖刀**（见结论 5） | `w3render/src/model.rs`、`w3render/src/model/tri.rs`、`w3render/src/model/mip_tests.rs`(新)、`w3render/src/terrain3d.rs`、`w3cli/src/{cli,main,terrain3d}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 全图出图的相邻像素差 **40.83 → 11.13（降 73%）**；放大取景（贴图被放大）开/关**逐像素相同**；同参数两次出图逐像素相同；`--no-mip` 可对照。域内 167 条测试全绿（lib 148 / fx 4 / model 5 / terrain3d 10） |
 | **R5.6** | 贴图动画 TXAN（UV 平移/旋转/缩放）：w3assets 新 `texture_anim`（条目自描述、无总数；KTAR 是四元数），渲染侧在 `screen_vertices` 之后按层做 UV 仿射（枢轴=贴图中心），`triangle_lod` 自动吃到缩放 | `w3assets/src/mdx/{texture_anim.rs(新),.rs}`、`w3render/src/model/{uv.rs(新),uv_tests.rs(新),.rs,place.rs}`、`w3render/src/terrain3d.rs`、`w3cli/src/{props,terrain3d}.rs`、`w3render/tests/txan_corpus.rs`(新) | ✅ **已落（2026-11-05）**：全量 3 320 个模型里 **68 个带 TXAN / 144 条动画 / 155 次层引用**，逐条目恰好消费完；DotA 图内 **21 层**在动（唯一模型 `Waterfall.mdx`）；瀑布两个时刻逐像素不同、同帧两次逐位相同。域内 177 条测试全绿（w3assets 37 含新 5 / w3render 156 含新 8 / fx 4 / model 5 / terrain3d 10 / txan 2） |
 | **R5.7** | 材质层旗标消费：`Unshaded`(0x1) / `Unfogged`(0x20) 补常量，`NO_DEPTH_TEST`(0x40) / `NO_DEPTH_WRITE`(0x80) 接上绘制路径；`Target::triangle` 六散参收成 `LayerState` | `w3assets/src/mdx/material.rs`、`w3render/src/model/{tri,model,place,fx,mip_tests,layer_flags_tests(新)}.rs`、`w3render/src/terrain3d.rs`、`w3render/tests/layer_flags_corpus.rs`(新)、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-06）**：四档级联 **3381 模型 / 8417 层**的旗标真分布（Unshaded 3130 层/1404 模型、TwoSided 2106/1322、Unfogged 926/470、NoDepthTest 92/51、NoDepthWrite 78/45）；比特 0x2/0x4/0x8 全语料零出现。像素实证：`DarkPortalTarget` 保留 Unshaded 平均亮度 **36.03 → 33.68**（清位后变暗）。见下方 R5.7 实测 |
+| **R5.8** | 粒子 UV 集格/帧序验收 + `repeat` 语义修正：`cell_span` 由「毫秒周期」改为「生命期播放次数」，越界帧号钳进集内 | `w3render/src/model/{fx.rs,fx_tests.rs(新)}`、`w3render/tests/particle_uv_corpus.rs`(新) | ✅ **已落（2026-11-06）**：全语料 1993 个发射器实测 `repeat ∈ {1,2,4,6,9}`（毫秒解释会让 862 个有跨度的发射器永远停在首帧）；分格 777 发射器/334 模型、纯尾 433、23 处素材帧号越界已钳位。lib 170 全绿（新 7 条）+ 新语料锁 2 条。见下方 R5.8 实测 |
 | **R6** | `.fdf` UI | — | 与 M7 生态批合流，本线不排期 |
 
 **R0–R2 完全不依赖主线**，今天就能开工；R3 起需要 §5 的契约落定。
@@ -335,10 +336,38 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    `water_z_world()`（真数据）。这一列是编辑器侧的相对高度，接进来会和已有
    水位打架，仍等第二张有坡度的图对照。
 
-**顺带发现（不在本线，记档）**：安装目录自带 **88 张 RoC 格式（w3i v18）官方地图**
-（`war3.mpq`），我们的 `w3i` 解析器一张都读不了——尾部差 4 字节
-（`数据不足：还需要 4 字节（剩余 0）`）。TFT 的 40 张战役图全部正常。
-RoC 分支大概率漏了或多了 4 字节字段，值得单独一刀（`w3formats` 面，未认领）。
+**顺带发现（不在本线，记档——2026-11-06 勘误：已修，非欠账）**：安装目录自带
+**88 张 RoC 格式（w3i v18）官方地图**（`war3.mpq`），本线探针当时**一张都读不了**
+（`数据不足：还需要 4 字节（剩余 0）`，TFT 的 40 张战役图全部正常）。**该缺口已由
+第一百四十七刀修掉**：v18 尾部只有三段表（升级/科技/随机单位组），随机**物品**组
+是 TFT 才加的第四段，解析器此前无条件读它。守卫在 `w3cli/tests/map_corpus.rs`
+（129 张全解析 + 88 张 v18 计数锁）与 `w3map/tests/map_load_corpus.rs`（整图装载，
+`roc_maps == 88`）；R5.7 落地日复核提取 88 张逐张 `map info`，**88/88 通过**。
+故此处不再是可认领的刀。
+
+**R5.8 实测结论（2026-11-06）**——`repeat` 被当成毫秒用，862 个发射器的火焰其实一直停在首帧：
+
+1. **三项「v1 未接」是注释过期，不是欠账**。`draw_tail`（head_or_tail 1/2 出拖尾条）、
+   `cell_span`（吃 `head|tail_intervals[0]`）、`uv_cell`（格号 → 集格 UV）**都已实现**，
+   缺的是验收：`cell_span` 此前零单测、零语料锁。语料实测（war3.mpq 2048 个带粒子
+   模型 / 1993 发射器）：**433 个纯尾发射器**只能靠 `draw_tail` 出图；**777 个发射器
+   （334 模型）rows×columns>1**（8×8 = 665、2×2 = 85、4×4 = 26）；飘带 163 条
+   **全是 1×1**，所以「沿长度整铺单格」是正确口径而非未接。
+2. **`repeat` 不是毫秒——这是本轮唯一的真 bug**。第三字段全量只取
+   `{1: 1894, 2: 23, 4: 1, 6: 29, 9: 46}`：若按毫秒理解，1 ms/帧 等于 1000 fps，
+   而且 862 个「跨度 > 0」的发射器会算出 `(age_ms % 1)/1 ≈ 0`，**永远停在首帧**
+   （火焰不卷、辉光不闪）。改按「生命期内播几遍」：`repeat<=1` 与「随生命进度一遍」
+   同解（语料 92% 落在该档，两种读法结果一致），`rep=2/4/6/9` 的 99 个发射器按
+   次数回卷。旁证：`rep=6/9` 两组的帧跨度恰好都是 3（4 帧贴图），与「播 N 遍」自洽。
+   真机截图对照前仍记为**假设档**（`fx::cell_span` 注释里写死了推翻条件）。
+3. **23 处素材自相矛盾**：`CentaurTent`/`Tent`/`HarpyNest`/`NECancelDeath` 等写
+   `0..25` 却只声明 2×2 / 4×4 集——帧号越出集外。`cell_span` 按 `rows*columns-1`
+   钳住（越界是素材问题，不该变成采样到贴图外），语料锁只挡「大面积越界」——
+   那意味着字段序错位。
+4. **验收**：`model/fx_tests.rs` 7 条合成（集格不重叠 / 行优先 / 零网格 /
+   `start==end` 定格 / 按生命推进 / 按播放次数回卷 / 越界钳位）；新增
+   `tests/particle_uv_corpus.rs` 2 条（2048 模型 / 1993 发射器计数锁 +
+   `MassTeleportTo` 纯尾与 `RainOfFireTarget` 8×8 的实际出图，关 `fx` 必须归零）。
 
 **R5.7 实测结论（2026-11-06）**——四个位里两个「定义了没人用」、两个「连常量都没有」。
 语料给出的答案是：**三个位很常见、两个位罕见但真实存在、剩下五个位一次都没出现**。
