@@ -9,8 +9,11 @@
 //!   i16 样本形 [`pcm::Pcm`]；消费侧在 w3game 的 `audio` 特性。
 //! - [`sound_table`]：`UnitAckSounds.slk` 声音表（A3a）——声音名 → 文件名列表
 //!   + 播放参数（音量/音高/通道/3D 距离/旗标），事件分组按行名后缀推导。
+//! - [`unit_sound`]：`Units\unitUI.slk` 单位绑定（A3b）——单位 → 声音集 /
+//!   武器音 / 受击材质；命中音 = 攻击者武器音 + 目标材质，查 `UnitCombatSounds`。
 
 pub mod mp3;
 pub mod pcm;
 pub mod sound_table;
+pub mod unit_sound;
 pub mod wav;

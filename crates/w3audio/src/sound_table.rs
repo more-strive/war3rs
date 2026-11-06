@@ -42,16 +42,20 @@ pub const SLK_PATH: &str = "UI\\SoundInfo\\UnitAckSounds.slk";
 pub enum Error {
     #[error("SLK 解析失败：{0}")]
     Slk(#[from] w3formats::FormatError),
-    #[error("{SLK_PATH} 缺表头列 `{0}`")]
-    MissingColumn(&'static str),
-    #[error("声音表 `{row}` 的 `{column}` 不是数：{text}")]
+    #[error("{path} 缺表头列 `{column}`")]
+    MissingColumn {
+        path: &'static str,
+        column: &'static str,
+    },
+    #[error("声音表 {path} 的 `{row}` 行 `{column}` 不是数：{text}")]
     BadNumber {
+        path: &'static str,
         row: String,
         column: &'static str,
         text: String,
     },
-    #[error("{SLK_PATH} 没有数据行")]
-    Empty,
+    #[error("{path} 没有数据行")]
+    Empty { path: &'static str },
 }
 
 /// `Flags` 列的已知旗标位（语料只出现这 4 个）
@@ -260,25 +264,41 @@ impl SoundEntry {
 #[derive(Debug, Clone, Default)]
 pub struct SoundTable {
     entries: BTreeMap<String, SoundEntry>,
+    /// 小写行名 → 规范行名（**大小写不敏感查找的索引**，见 [`SoundTable::get_ci`]）
+    lower_index: BTreeMap<String, String>,
 }
 
 impl SoundTable {
     /// 从 SLK 字节解析（列名以表头为准，不按列号硬编码）
     pub fn from_slk(data: &[u8]) -> Result<SoundTable, Error> {
+        SoundTable::from_slk_at(SLK_PATH, data)
+    }
+
+    /// 同 schema 的其它声音表（`UnitCombatSounds.slk`）也用这条管线——
+    /// 错误信息带**实际**路径，别让战斗表的报错指着 UnitAckSounds
+    pub fn from_slk_at(path: &'static str, data: &[u8]) -> Result<SoundTable, Error> {
         let slk = Slk::parse(data)?;
         let headers: Vec<String> = slk.header().into_iter().map(|(_, n)| n).collect();
         // 只强校验行键列：值列缺失按「全表同一默认」处理（防御未来裁剪版表）
         if !headers.iter().any(|h| h == "SoundName") {
-            return Err(Error::MissingColumn("SoundName"));
+            return Err(Error::MissingColumn {
+                path,
+                column: "SoundName",
+            });
         }
         let mut table = SoundTable::default();
         for (name, row) in slk.by_key() {
+            // 小写索引：先到者为准（同表里只差大小写的两个行名不存在，防御性约定）
+            table
+                .lower_index
+                .entry(name.to_lowercase())
+                .or_insert_with(|| name.clone());
             table
                 .entries
-                .insert(name.clone(), SoundEntry::from_row(name, &row)?);
+                .insert(name.clone(), SoundEntry::from_row(path, name, &row)?);
         }
         if table.entries.is_empty() {
-            return Err(Error::Empty);
+            return Err(Error::Empty { path });
         }
         Ok(table)
     }
@@ -299,6 +319,36 @@ impl SoundTable {
     /// 按（基名, 事件）查——引擎事件接线的正门
     pub fn get_event(&self, base: &str, event: SoundEvent) -> Option<&SoundEntry> {
         self.get(&format!("{base}{}", event.suffix()))
+    }
+
+    /// 大小写不敏感查行（精确命中优先）
+    ///
+    /// **语料需要它**：`unitUI.slk` 的 `unitSound` 与 `UnitAckSounds` 的行键
+    /// 大小写并不一致——`AltarofKings`/`AltarOfKings`、`WolfRider`/`Wolfrider`、
+    /// `murloc`/`Murloc`、`Pitlord`/`PitLord` 等 **19 个声音集**只差大小写。
+    /// 按精确查会把这 19 组（含狼骑、憎恶、树妖这类真会说话的单位）当成
+    /// 「没有语音」，是 A3b 实测抓到的真坑，不是假想。
+    pub fn get_ci(&self, name: &str) -> Option<&SoundEntry> {
+        if let Some(hit) = self.get(name) {
+            return Some(hit);
+        }
+        let canonical = self.lower_index.get(&name.to_lowercase())?;
+        self.get(canonical)
+    }
+
+    /// 大小写不敏感的事件查（`unitSound` 绑定的正门）
+    pub fn get_event_ci(&self, base: &str, event: SoundEvent) -> Option<&SoundEntry> {
+        self.get_ci(&format!("{base}{}", event.suffix()))
+    }
+
+    /// 大小写不敏感的「某基名下有哪些事件」
+    pub fn events_ci(&self, base: &str) -> Vec<(SoundEvent, &SoundEntry)> {
+        let mut out: Vec<(SoundEvent, &SoundEntry)> = SoundEvent::ALL
+            .iter()
+            .filter_map(|(event, _)| self.get_event_ci(base, *event).map(|e| (*event, e)))
+            .collect();
+        out.sort_by_key(|(event, _)| *event);
+        out
     }
 
     /// 全部条目（行名升序，确定性输出）
@@ -344,7 +394,11 @@ impl SoundTable {
 }
 
 impl SoundEntry {
-    fn from_row(name: String, row: &BTreeMap<String, Cell>) -> Result<SoundEntry, Error> {
+    fn from_row(
+        path: &'static str,
+        name: String,
+        row: &BTreeMap<String, Cell>,
+    ) -> Result<SoundEntry, Error> {
         let text = |column: &'static str| -> Option<String> {
             row.get(column).map(|cell| cell.as_str().to_string())
         };
@@ -353,6 +407,7 @@ impl SoundEntry {
                 // `_` 注释格 parse 不存，故缺格 = 默认值
                 None => Ok(default),
                 Some(cell) => cell.as_f64().ok_or_else(|| Error::BadNumber {
+                    path,
                     row: name.clone(),
                     column,
                     text: cell.as_str().to_string(),

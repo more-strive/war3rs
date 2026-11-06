@@ -20,8 +20,11 @@ R0–R5.6）、网络（M5/M6）、操作链（真人链 167–171）都已成�
 
 ```
 w3audio（新，纯字节解析，仅客户端）
-  ├─ wav.rs   RIFF/WAVE 走读：fmt tag/声道/采样率/位深/chunk 目录
-  └─ mp3.rs   帧走读：ID3v2 跳过 + 帧头直方图（版本/层/比特率/声道式）
+  ├─ wav.rs          RIFF/WAVE 走读：fmt tag/声道/采样率/位深/chunk 目录
+  ├─ mp3.rs          帧走读：ID3v2 跳过 + 帧头直方图（版本/层/比特率/声道式）
+  ├─ pcm.rs          A2：WAV 直取 / MP3 经 symphonia → 交织 i16
+  ├─ sound_table.rs  A3a：UnitAckSounds.slk → 声音名 → 文件 + 播放参数（含 3D 距离）
+  └─ unit_sound.rs   A3b：unitUI.slk + UnitCombatSounds.slk → 单位 → 声音集/武器音/受击材质
         ▲
         │ 解好的格式档案（A0）；解码样本（A1 WAV / A2 MP3）
 w3cli/src/audio.rs（新命令域）—— audio info / audio scan
@@ -40,7 +43,8 @@ w3game window（A3 起）—— 事件差分推导「何时播」：
 | **A1** | **w3mpq 压缩缺口**：0x41/0x81 = Huffman + IMA ADPCM（mono/stereo，WAVE 专用）扇区解压——A0 实证 1 070 条声音被它挡在门外 | `w3mpq/src/{decompress.rs,huffman.rs(新),adpcm.rs(新),lib.rs}` | ✅ 已落（2026-11-05，第一百七十七刀——提交前核号）：**6 194/6 194 全量零失败**（A0 失败 1 072 → 0，WAV 2 698 → 3 770）；实现口径与踩坑见 §4.1 |
 | **A2** | WAV/PCM 样本解码 + window 客户端出声冒烟（引输出库：rodio/cpal 二选一）；MP3 解码（自写帧解码或引库，按 A1 后剩余缺口定） | `w3audio/src/pcm.rs`、`w3game/src/window.rs` | ✅ 已落（2026-11-06，第一百八十一刀——提交前核号，179/182/183/184 已落、180 在途，181 号位有效）：**引库定案 symphonia（纯 Rust）+ rodio（default-features=false）**；验收与**语料被换事故记档**见 §4.2 |
 | **A3a** | **声音表数据面**：`UI\SoundInfo\UnitAckSounds.slk` → `w3audio::sound_table`（条目 15 列全量 + 事件分组 + 真语料可读性锁） | `w3audio/src/sound_table.rs(新)`、`w3audio/src/sound_table/tests.rs(新)`、`w3audio/src/lib.rs`、`w3audio/Cargo.toml`(+w3formats)、`w3audio/tests/sound_table_corpus.rs(新)` | ✅ 已落（2026-11-06，**不占大号**（记 A3a）——187/188 号位已被占，A2b 先例）：1 155 行 / 303 基名 / 3 150 文件引用，**3 114 可读**、33 缺席全点名；口径见 §4.4 |
-| **A3** | 事件接线：引擎事件声（死亡/攻击/施法/选中）从 Delta 差分推导 + `UnitSound` 表（**数据面已由 A3a 落地**，剩接线与 `AnimSounds`/`UnitCombatSounds`） | `w3render/src/app/`、`w3cli/src/art.rs` | 🟡 数据面已落，接线未做 |
+| **A3b** | **单位声音绑定数据面**：`Units\unitUI.slk`（`unitSound`/`weap1`/`weap2`/`armor`）+ `UnitCombatSounds.slk`（命中音 = 武器音 × 受击材质）→ `w3audio::unit_sound` | `w3audio/src/unit_sound.rs(新)`、`w3audio/src/unit_sound/tests.rs(新)`、`w3audio/src/lib.rs`、`w3audio/src/sound_table.rs`（同 schema 复用 + 大小写不敏感查）、`w3audio/tests/unit_sound_corpus.rs(新)` | ✅ 已落（2026-11-06，**不占大号**（记 A3b），继 A3a）：836 单位 / 349 声音集 / 命中音 60 行；口径与两个自摆的坑见 §4.5 |
+| **A3** | 事件接线：引擎事件声（死亡/攻击/施法/选中）从 Delta 差分推导 + 上表（**数据面已由 A3a + A3b 落地**，剩接线与 `AnimSounds` 那条链路） | `w3render/src/app/`、`w3cli/src/art.rs` | 🟡 数据面已落，接线未做 |
 | **A4** | JASS `PlaySound` 族 native 从记账桩接真（cosmetic 域已有 duration 查询账面） | `w3jassvm/src/interp/cosmetic.rs`、桥侧记账通道 | — |
 | **A5** | 混音 / 距离衰减 / 声道占比（**距离参数已在 A3a 的表里**：每行 Min/Max/DistanceCutoff，A5 直接消费，不必猜口径） | `w3game/src/`（音频子系统） | — |
 
@@ -171,7 +175,8 @@ A0–A3a 与主线（真人链/性能）零文件面冲突；A3 的**接线**部
 ## 4.4 A3a 实测结论（2026-11-06）——声音表在 `UnitAckSounds.slk`，三个非标口径
 
 - **表在哪**：`UI\SoundInfo\UnitAckSounds.slk`（不是 `Units\UnitData.slk`；
-  `usnd` 列在 `UnitUI.slk` 里，是「单位 → 声音集名」的另一半，A3 接线时再读）。
+  「单位 → 声音集名」的另一半在 `Units\unitUI.slk` 的 `unitSound` 列，**A3b 已落地**
+  见 §4.5；`Units\UnitData.slk` 里没有这层绑定，别去那儿找）。
   四档都有：war3.mpq **739** 行 / War3x.mpq **1 125** / War3Patch **1 155**（有效版，
   级联最后一份），War3xLocal 无。
 - **15 列**：`SoundName`（行键）/`FileNames`/`DirectoryBase`/`Volume`/`Pitch`/
@@ -181,8 +186,10 @@ A0–A3a 与主线（真人链/性能）零文件面冲突；A3 的**接线**部
 - **行名 = `<基名><后缀>`，后缀只有 6 种**：`What` 302 / `Yes` 204 /
   `YesAttack` 192 / `Ready` 166 / `Pissed` 155 / `Warcry` 135；基名 **303** 唯一，
   唯一不归属的是 `SheepRandomSounds`（绵羊环境音，本就是独立声音）。
-  **没有 `Death`**——单位死亡声走 `AnimSounds.slk` + `UnitCombatSounds.slk`
-  的动画→声音映射，A3 下一刀。
+  **没有 `Death`**——死亡声不在本表。**勘误（A3b 定案）**：`UnitCombatSounds.slk`
+  原来是「攻击命中音」（60 行 = 武器音 × 受击材质），不是死亡表；死亡声的时刻来自
+  MDX 事件对象（`EVTS` 的 `SND*`，`w3assets::mdx::EventObject`），声音名再经
+  `AnimSounds.slk`（594 行）解析——**这条链路尚未接线、也未验证**，别当成已定案。
 - **`Flags` 词汇只有 4 个**，且 `WANT3D` 与 `NODUPEUSERNAMES` **1 155/1 155 满覆盖**
   （全部 3D 声源）；`CHANNELFULLPREEMPT`/`RANDOMPITCH` 是子集。
 - **`DirectoryBase` 三种形态**（拼接必须自己补/剪分隔符，直连拼会拼出
@@ -201,6 +208,47 @@ A0–A3a 与主线（真人链/性能）零文件面冲突；A3 的**接线**部
   （行数/基名/后缀直方图/不归属行/WANT3D 满覆盖）+ 全量可读性
   （笔误、缺席目录、读取错误三类白名单逐项比对）+ `Footman` 六事件端到端。
   语料被换或表被裁，测试立刻点名而不是静默降级。
+
+## 4.5 A3b 实测结论（2026-11-06）——单位 → 声音集的绑定，两个自摆的坑
+
+A3a 只解决「声音名 → 文件」；「哪个单位用哪组声音」在 **`Units\unitUI.slk`**。
+本刀把三列（`unitSound`/`weap1`/`weap2`/`armor`）与命中音表吃进来：
+
+- **表在三档**：war3 **463** 行 / War3x **812** / War3Patch **836**（有效版，
+  级联最后一份），War3xLocal 无。⚠ **别用 `mpq list | head` 判断有无**：输出按名
+  排序，`UI\SoundInfo\*` 一长串会把 `Units\unitUI.slk` 挤出截断视野——本刀第一版
+  就这么误判成「只有 War3Patch 有」，被语料锁当场抓住（四个档位本来都该列出来）。
+- **836 个单位**（rawcode 全 4 字符且唯一）：`unitSound` 去重 **349** 个，
+  **49 个单位为空**（`osp1`/`uloc` 等占位/装饰）。
+- **★ 大小写是真坑**：349 个声音集里 **19 个与 `UnitAckSounds` 行键只差大小写**
+  （`WolfRider` vs `Wolfrider`、`Pitlord` vs `PitLord`、`murloc` vs `Murloc`、
+  `AltarofKings` vs `AltarOfKings`、`BoneYard` vs `Boneyard`…）。按精确查会把这
+  19 组当成「没有语音」——丢的是狼骑、憎恶、树妖、`DruidOfTheClaw*` 这类**真会
+  说话的单位**，且完全不报错。故 `SoundTable` 加大小写不敏感索引
+  （`get_ci`/`get_event_ci`/`events_ci`，精确优先再退不敏感），绑定一律走它。
+- **接不上的如实记账**：**52 个**声音集在 ack 表连大小写不敏感都查不到（建筑、
+  `CityBuilding0..f`、`*Hut`、守卫图腾、彩蛋 `Zergling`/`TerranMarine`/`SammyCube`/
+  `Frostmourne`）——「单位 → 语音」不是全覆盖映射，查不到就是没有，不设兜底。
+  反向：ack 表 303 基名里 **9 个没有任何单位引用**（`BearDen`/`GargoyleSpire`/
+  `OrcLumberMill`/`TrollBurrowReinforced` 四个建筑 + `HeroAvatarMountainKing`/
+  `HeroDreadLordMorphed`/`HeroRanger`/`MaievLater` 四个战役专属 + 绵羊环境音）。
+  `HeroRanger` 的缺席与 A3a 那 22 条「素材缺席」互证——它压根不在单位表里。
+- **命中音 = 攻击者武器音 + 目标受击材质**：`MetalMediumSlice` + `Metal` =
+  `MetalMediumSliceMetal`，表在 `UI\SoundInfo\UnitCombatSounds.slk`（war3 3 133 B /
+  War3x 2 176 B，**60 行**，与 ack 表同 schema 13 列，直接走
+  `SoundTable::from_slk_at`）。13 个武器音 × 5 材质 = 65 组合，表里 60 行，
+  **缺 5 个**：`AxeMediumChop{Ethereal,Flesh,Metal,Stone}` + `MetalLightSliceStone`。
+  按单位表的上界口径（本单位武器 × 全 5 材质）只缺前 4 个——`AxeMediumChop` 只在
+  砍树时响，目标材质本来就只有 Wood，所以**玩法上不会真要求**；仍如实返回 `None`，
+  不偷偷兜底成别的材质。
+- **武器/材质面**：武器音 12 种（`weap1` 挂 284 个单位，其余 552 个是 `_`——
+  建筑与无攻击动画单位；`weap2` 只出现 `AxeMediumChop`，8 个单位砍木用，共 292 槽）；
+  `armor` 5 种材质**无一空缺**，合计正好 836（Flesh 447 / Wood 219 / Stone 98 /
+  Metal 43 / Ethereal 29）。
+- **常驻锁** `crates/w3audio/tests/unit_sound_corpus.rs`（6 条）：三档行数 + listfile
+  一致性 / 单位表形态（行数·声音集·空集·材质分布·武器槽）/ **大小写 19 个逐条点名**
+  （含狼骑选中音解析）/ 52 个无 ack 声音集与 9 个无引用基名双向对账 /
+  命中音 60 行 + 5 缺口 + 60 行 wav 全可读 / 步兵 `hfoo` 端到端（六事件 + 命中音）。
 
 ## 5. 已知边界（记档）
 

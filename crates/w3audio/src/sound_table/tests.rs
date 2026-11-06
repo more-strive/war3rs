@@ -221,7 +221,10 @@ fn missing_sound_name_column_is_rejected() {
     );
     assert!(matches!(
         SoundTable::from_slk(slk.as_bytes()),
-        Err(Error::MissingColumn("SoundName"))
+        Err(Error::MissingColumn {
+            path: SLK_PATH,
+            column: "SoundName"
+        })
     ));
 }
 
@@ -239,10 +242,15 @@ fn bad_number_names_row_and_column() {
         "E\n",
     );
     match SoundTable::from_slk(slk.as_bytes()) {
-        Err(Error::BadNumber { row, column, text }) => {
+        Err(Error::BadNumber {
+            path,
+            row,
+            column,
+            text,
+        }) => {
             assert_eq!(
-                (row.as_str(), column, text.as_str()),
-                ("AWhat", "Volume", "loud")
+                (path, row.as_str(), column, text.as_str()),
+                (SLK_PATH, "AWhat", "Volume", "loud")
             );
         }
         other => panic!("应为 BadNumber，实得 {other:?}"),
