@@ -123,8 +123,10 @@ pub fn decode_wav(data: &[u8]) -> Result<Pcm, Error> {
     }
     let body = &data[w.data_offset..w.data_offset + w.data_len];
     let samples: Vec<i16> = body
-        .chunks_exact(2)
-        .map(|c| i16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| i16::from_le_bytes(*c))
         .collect();
     Ok(Pcm {
         sample_rate: w.sample_rate,

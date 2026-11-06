@@ -265,7 +265,7 @@ fn every_sound_file_is_readable_and_parsable() {
         bad.is_empty(),
         "白名单外的读取失败 {} 条：{:?}",
         bad.len(),
-        &unreadable
+        unreadable
             .iter()
             .take(5)
             .map(|(p, e)| format!("{p}: {e}"))
