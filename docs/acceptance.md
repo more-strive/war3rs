@@ -909,3 +909,43 @@ agi 攻速的出生缩放早已同乘）。「同时有攻速装备与减速光�
 同文）；② 乘法复合假设档（上行）；③ 施法冷却不消费 IAS——仅普攻出手
 节奏（与原版「IAS 不减技能 CD」口径一致，记档备查）。
 
+## serve 12 槽换装（第二百零三刀，2026-11-06）
+
+**接 199 组局刀「serve 侧换装归后续」**：`scripted_match` 的对局槽此前
+硬编码 5v5（`Match::new_scripted` 的 0..10, p/5）——传输容量 12 化后，
+12 人图仍被 5v5 挡住。本刀把 199 备好的 `new_scripted_with_slots` 接进
+组装链，布局改由真图 w3i 推导（`w3cli::serve::match_layout`）。
+
+### 数据面（真图实证，`war3map.w3i` 玩家/势力段，`w3cli map info` 直读）
+
+| 段 | DotA 6.83d 实况 |
+|---|---|
+| 玩家（10） | #1-5 近卫暗夜 / #7-11 天灾亡灵，全 kind=HUMAN，出生点两方各一 |
+| 势力（2） | Sentinel 掩码 `0xfffff07f`（位 0-6 + 高位填充）/ Scourge `0x0f80`（位 7-11） |
+| 缺席者 | 电脑 0/6/13/14 **不在 w3i**——脚本侧自建（`dota_player_layout` 注释同源） |
+
+### 推导语义（`match_layout`）与验收
+
+| 规则 | 断言 |
+|---|---|
+| 座位 = 人类玩家按 id 升序枚举（0 起连续——w3i 玩家号 1..15 不直接当座位，传输层按 0..SLOT_COUNT 认座） | `twelve_human_w3i_derives_twelve_seats`（12 座两阵营形，对齐 w3net「12+4 满员」对局侧） |
+| kind ≠ HUMAN（电脑/中立/救援）不占真人座位 | `computers_and_neutrals_do_not_take_human_seats` |
+| 阵营 = 含人类的势力按首现序映射 0/1；不在任何势力者自成尾组 | `forceless_humans_form_their_own_group` + `dota_shaped_w3i_derives_the_legacy_5v5_layout`（DotA 同形合成锚） |
+| 三组以上势力如实拒——Match `last_seen` 视野记忆恒两份，队号必须 ∈ {0,1}（`session.rs:262/351` 硬编码两份，越界即 panic——构造器契约外溢面收在推导侧） | `three_human_groups_are_rejected_honestly`（拒因点名「二队」） |
+| 超 12 人如实拒（w3net::SLOT_COUNT 传输玩家池容量；观察位另走 12..=15 独立池不经此闸） | `more_than_twelve_humans_are_rejected`（拒因点名「传输槽容量」） |
+| **行为保持**：DotA 真图推导 == 原硬编码 5v5 逐位同形 | `real_dota_w3i_derives_the_legacy_5v5_layout`（语料锁：10 玩家/2 势力/布局 `==(0..10).map(\|p\| (p, p/5))`；缺席跳过） |
+
+**e2e 基线逐位复跑**（行为保持的运行时证明，全部与换装前同果）：serve_map
+5 过 2 ignore（~59s）/ serve_map_tavern 2 过（~39s）/ serve_scripted、
+player_layout、session_slots 各 1 过 / coverage、map_corpus、dota_map
+（15 过 6 ignore）、mdx_corpus、file_size_limit 2/2 全绿；`-ap` 注入、
+酒馆选人、聊天链、台账四族断言零漂移。
+
+**错误位次**：布局推导放在整图装载后、config/main 前——非法布局（超容量/
+超二队）早失败，不白跑脚本前奏。
+
+**余量**：① 世界侧 `dota_player_layout`/`configure_dota_slots` 仍 DotA
+硬编码（电脑槽脚本侧自理，w3i 无此信息——12 人真图的世界侧接线归后续刀）；
+② 多势力二队上限（`last_seen` 泛化后解禁）；③ `per_team` 对脚本局仅记档
+用（构造器口径不变，录像 setup 恒 `ScriptedDota`）。
+

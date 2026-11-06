@@ -1,5 +1,6 @@
 //! `serve --map` 组装（ADR-0010 A）：真图脚本世界 → [`ScriptedPump`] →
-//! `Match`（10 玩家槽 5v5）。装载链与 `w3cli coverage` / dota e2e 同构
+//! `Match`（槽布局由 w3i 推导——[`match_layout`]；DotA 6.83d 即 5v5 十座，
+//! 12 人图不再被硬编码挡住）。装载链与 `w3cli coverage` / dota e2e 同构
 //! （前奏 common.j+Blizzard.j → war3map.j → 空世界 + 真图地形/寻格 →
 //! config+main → 逐槽 `-ap`）。`heroes = true` 显式启用历史辅助链：
 //! `-random` → 按脚本所有者识别英雄 → select → AI。该链不能代表真人选人；
@@ -159,6 +160,70 @@ pub fn configure_dota_slots(g: &mut w3bridge::ScriptedGame<'_>) {
         g.set_player_control(slot, control);
     }
     g.set_local_player(1);
+}
+
+/// 由 w3i 推导对局网络槽布局（serve 12 槽换装刀）：人类玩家按 id 升序
+/// 枚举成座位（0 起连续——w3i 玩家号 1..15 不直接当座位用，传输层按
+/// 0..SLOT_COUNT 认座）；阵营 = 含人类的势力按首现序映射 0/1（Match 的
+/// `last_seen` 视野记忆恒两份——三组以上如实拒，多势力视野模型记余量），
+/// 不在任何势力的人类自成尾组（同受二组上限）。电脑/中立/救援槽不占
+/// 真人座位（DotA 的 0/6/13/14 电脑由脚本自建，不在 w3i）。
+///
+/// DotA 6.83d 实测 w3i 恰 10 人（#1-5 近卫 / #7-11 天灾，两势力掩码
+/// 0xfffff07f / 0x0f80）——推导与原 `new_scripted` 硬编码 5v5（0..10,
+/// p/5）逐位同形：换装对 DotA 行为保持（真图语料锁钉）。超 12 人如实
+/// 拒（`w3net::SLOT_COUNT` 传输玩家池容量——观察位另走 12..=15 独立池）
+pub fn match_layout(
+    info: &w3formats::w3i::MapInfo,
+) -> Result<Vec<(w3proto::PlayerId, u8)>, String> {
+    let mut humans: Vec<&w3formats::w3i::PlayerInfo> = info
+        .players
+        .iter()
+        .filter(|p| p.kind == w3formats::w3i::player_type::HUMAN)
+        .collect();
+    humans.sort_unstable_by_key(|p| p.id);
+    if humans.len() > w3net::SLOT_COUNT {
+        return Err(format!(
+            "w3i 人类玩家 {} 人超出传输槽容量 {}（SLOT_COUNT）",
+            humans.len(),
+            w3net::SLOT_COUNT
+        ));
+    }
+    // 组键：所属势力下标；不在任何势力（编辑器总会分组，防御面）= 尾键。
+    // 位掩码按玩家号移位——id 越界（≥32/负数，坏图）checked_shl 落 None
+    // 即不命中，归尾组不炸
+    let group_of = |p: &w3formats::w3i::PlayerInfo| -> usize {
+        info.forces
+            .iter()
+            .position(|f| {
+                1u32.checked_shl(p.id as u32)
+                    .is_some_and(|m| f.players_bitmask & m != 0)
+            })
+            .unwrap_or(info.forces.len())
+    };
+    let mut order: Vec<usize> = Vec::new(); // 组键首现序 → 队号
+    let layout = humans
+        .into_iter()
+        .enumerate()
+        .map(|(seat, p)| {
+            let key = group_of(p);
+            let team = match order.iter().position(|&k| k == key) {
+                Some(i) => i as u8,
+                None => {
+                    order.push(key);
+                    (order.len() - 1) as u8
+                }
+            };
+            (seat as w3proto::PlayerId, team)
+        })
+        .collect();
+    if order.len() > 2 {
+        return Err(format!(
+            "w3i 人类分属 {} 组势力，超出二队视野模型（Match last_seen 恒两份；多势力归后续刀）",
+            order.len()
+        ));
+    }
+    Ok(layout)
 }
 
 /// 归档内定位地图主脚本（根名缺席时试 scripts\ 前缀，coverage 同款兼容）
@@ -335,6 +400,10 @@ fn scripted_match_impl(
     let misc_bytes = arc.read("war3mapMisc.txt").ok();
     // 整图装载：对象数据（SLK 影子覆盖）+ 真图 arena（wpm 网格）与地形
     let (map_data, _report) = w3map::Map::load(&arc).map_err(|e| format!("整图装载失败：{e:?}"))?;
+    // serve 12 槽换装：对局槽布局由 w3i 推导（199 组局刀备好的
+    // new_scripted_with_slots 在此接线）。放 config/main 之前——布局
+    // 非法（超容量/超二队）早失败，不白跑脚本前奏
+    let layout = match_layout(&map_data.info)?;
     let mut game_data =
         w3objdata::GameData::open(game_dir).map_err(|e| format!("游戏数据目录：{e:?}"))?;
     game_data.overlay_map(arc);
@@ -438,9 +507,10 @@ fn scripted_match_impl(
         terrain: Some(terrain_copy),
     };
     Ok(Some((
-        Match::new_scripted(handle, Box::new(ScriptedPump { game: g })).with_map_hash(
-            w3proto::map_fingerprint(&std::fs::read(map).map_err(|e| format!("地图指纹：{e}"))?),
-        ),
+        Match::new_scripted_with_slots(handle, Box::new(ScriptedPump { game: g }), layout)
+            .with_map_hash(w3proto::map_fingerprint(
+                &std::fs::read(map).map_err(|e| format!("地图指纹：{e}"))?,
+            )),
         info,
     )))
 }
