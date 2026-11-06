@@ -67,6 +67,14 @@ pub struct ItemInfo {
     /// 金价（igol → goldcost——引擎购买[3.4 购买链]的扣费真值；0 = 免费/
     /// 名册未带，与引擎「无数据不拦」同语义）
     pub gold_cost: i32,
+    /// 三围加成和（第二百零二刀）：`AIab` 族逐码求和（宿主联查能力表
+    /// 填入——objdata `ItemCatalog::apply_attribute_bonuses`）。装备层
+    /// 消费见 [`sync_item_abilities`]；未联查面恒 0（无三围效果）
+    pub attr_str: i32,
+    /// 同上（敏捷）
+    pub attr_agi: i32,
+    /// 同上（智力）
+    pub attr_int: i32,
 }
 
 /// 一个物品的记账条目
@@ -240,11 +248,16 @@ fn detach_at_unit(it: &mut super::Interp<'_>, h: Handle) -> bool {
 /// 「整表替换」而不是学/忘事件表达（同一技能码可能既在技能册里又
 /// 由物品授予，两者生命周期不同）。单位不在世界映射（纯 VM 单测）
 /// 时静默跳过：无世界面的记账不产生消费。
+///
+/// 三围装备层（第二百零二刀）：同一背包扫过里把 `AIab` 族三围和
+/// （ItemInfo.attr_*，宿主联查能力表填入）整表重算进英雄记账户装备
+/// 层——**先于世界映射门**（纯 VM 局 GetHeroStr 分臂仍见效），差量
+/// 变化才点火 on_hero_stats（97 刀派生链：HP/MP/护甲/回复/攻速/移速
+/// 全出口单点重算——w3sim 零新机制）。通道与 186/189/201 的桥求和
+/// 不同：三围是 VM 记账户一等公民（GetHeroStr 读数/成长/复活合成）
 pub(crate) fn sync_item_abilities(it: &mut super::Interp<'_>, unit: Handle) {
-    let Some(&world) = it.sim.world_of.get(&unit.0) else {
-        return;
-    };
     let mut codes: Vec<i32> = Vec::new();
+    let mut attr = (0, 0, 0); // (str, agi, int)
     for e in &it.item.items {
         if !e.alive || e.holder != Some(unit) {
             continue;
@@ -252,12 +265,19 @@ pub(crate) fn sync_item_abilities(it: &mut super::Interp<'_>, unit: Handle) {
         let Some(info) = it.item.info_of(e.typeid) else {
             continue;
         };
+        attr.0 += info.attr_str;
+        attr.1 += info.attr_agi;
+        attr.2 += info.attr_int;
         for c in &info.ability_ids {
             if !codes.contains(c) {
                 codes.push(*c);
             }
         }
     }
+    super::hero::set_equip_stats(it, unit, attr);
+    let Some(&world) = it.sim.world_of.get(&unit.0) else {
+        return;
+    };
     it.with_sim_backend(|b| b.unit_item_abilities(world, &codes));
 }
 

@@ -105,6 +105,15 @@ pub struct ItemData {
     /// 显示名（ItemStrings.txt 段内 Name= 为底；w3t `unam` 在覆盖段改写。
     /// 本地化层语言随安装，段缺/键缺记 None）
     pub name: Option<String>,
+    /// 三围加成和（第二百零二刀）：携带技能码里 `AIab` 族的逐码
+    /// [`crate::ItemAttributeBonus`] 求和（装备恒 1 级）——由
+    /// [`ItemCatalog::apply_attribute_bonuses`] 联查能力表填入，未联查
+    /// （图标/渲染面）恒 0。消费走 VM 记账户装备层 + 97 刀派生链
+    pub attr_agi: f32,
+    /// 同上（智力）
+    pub attr_int: f32,
+    /// 同上（力量）
+    pub attr_str: f32,
 }
 
 impl ItemData {
@@ -267,6 +276,31 @@ impl GameData {
             }
         }
         Ok(catalog)
+    }
+}
+
+impl ItemCatalog {
+    /// 三围层联查（第二百零二刀）：按各物品 `ability_ids`（w3t 覆盖定稿后）
+    /// 逐码求 `AIab` 族三槽值，和入 `ItemData::attr_*`。显式一步而非
+    /// `item_catalog` 内联——能力表有自己的 w3a 覆盖链，组装序
+    /// （item_catalog → ability_catalog → 本方法）由宿主定；
+    /// 图标/渲染等非游戏面不调即全零
+    pub fn apply_attribute_bonuses(&mut self, abilities: &crate::AbilityCatalog) {
+        for d in self.items.values_mut() {
+            let mut sum = crate::ItemAttributeBonus::default();
+            for code in &d.ability_ids {
+                if let Some(a) = abilities.abilities.get(code) {
+                    if let Some(b) = a.item_attribute_bonus(1) {
+                        sum.agility += b.agility;
+                        sum.intelligence += b.intelligence;
+                        sum.strength += b.strength;
+                    }
+                }
+            }
+            d.attr_agi = sum.agility;
+            d.attr_int = sum.intelligence;
+            d.attr_str = sum.strength;
+        }
     }
 }
 

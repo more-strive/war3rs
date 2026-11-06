@@ -148,6 +148,21 @@ impl ItemStatBonus {
     }
 }
 
+/// 装备三围加成（第二百零二刀）：`AIab` 族（Item Hero Stat Bonus）的
+/// 净值——槽义 DataA=敏捷 / DataB=智力 / DataC=力量（真图名号交叉定案，
+/// 见 [`AbilityData::item_attribute_bonus`]）。单位 = 面板属性点。
+/// 消费走 VM 记账户装备层 + 三围派生链（97 刀 hero_stats_changed），
+/// 与 189 四族的「折入定义」通道不同（三围是多出口派生源）
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ItemAttributeBonus {
+    /// 敏捷 +N（DataA；派生护甲/攻速/移速）
+    pub agility: f32,
+    /// 智力 +N（DataB；派生魔法上限/回复）
+    pub intelligence: f32,
+    /// 力量 +N（DataC；派生生命上限/回复）
+    pub strength: f32,
+}
+
 /// 一个技能的施法面数值；数槽下标 0 = 等级 1（1 基概念、0 基存储）。
 /// 数值 None = 底表该级列缺席（"-"，如 levels=1 技能的 2..4 级）或
 /// 地图修改未动——以 [`Self::levels`] 为有效性边界
@@ -209,6 +224,14 @@ pub struct AbilityData {
     /// 同一列在减速族（order=slow）是保留系数 0.6，在 `AIms` 族是
     /// 绝对加成 +50 u/s，域不同不可共用一个字段。`-`/非数值记 None
     pub data_a: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// DataB1..4 原值（第二百零二刀）：同 [`Self::data_a`] 的字面直读
+    /// 纪律。同一列在减速族是攻速保留系数 0.25（107 刀）、在 `AIab`
+    /// 三围族是智力整数加成——原值与 [`Self::attack_factors`] 的
+    /// (0,1] 域过滤并存，消费方按族门自取
+    pub data_b: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// DataC1..4 原值（第二百零二刀）：`AIab` 三围族的力量整数加成列；
+    /// 其余族暂无消费面，保真值不预判语义
+    pub data_c: [Option<f32>; MAX_ABILITY_LEVELS],
 }
 
 impl AbilityData {
@@ -338,6 +361,35 @@ impl AbilityData {
         self.slot_idx(level)
             .and_then(|i| self.data_a[i])
             .filter(|v| v.is_finite())
+    }
+
+    /// 装备三围**净值**（第二百零二刀）。族门 = 行为基座码 `AIab`
+    /// （Item Hero Stat Bonus——全族名号同串，值域分布见单围变体）。
+    /// **槽义定案**（真图名号 × 槽位交叉铁证）：
+    ///
+    /// | 槽 | 属性 | 铁证行（名号 × 只填该槽） | 基座码族 |
+    /// |---|---|---|---|
+    /// | DataA | 敏捷 | `A016`「Item Agility Bonus」A=10 | `AIa1/3/6` |
+    /// | DataB | 智力 | `A01Q`「Item Int Bonus」B=10 | `AIi1/3/6` |
+    /// | DataC | 力量 | `A00I`「Item Strength Bonus」C=25 | `AIs1/3/6` |
+    ///
+    /// 复合件双锁：S&Y `A0CW` A=16 C=16（+16 敏 +16 力）、Manta `A051`
+    /// A=26 B=10 C=10（+26 敏 +10 智 +10 力）——与 DotA 6.83 面板吻合；
+    /// 全属性 `AIx1/2/5` 与「+N all」行（A02I 25/25/25）三槽同填。
+    /// 图内 102 行全 levels=1、引用面值域 1..200 全正（符号不滤，与
+    /// 189 四族同纪律）。三槽全缺答 None（A0T4/5/6 空行）；部分缺按 0
+    pub fn item_attribute_bonus(&self, level: u32) -> Option<ItemAttributeBonus> {
+        if self.code != Some(*b"AIab") {
+            return None;
+        }
+        let i = self.slot_idx(level)?;
+        let g = |v: Option<f32>| v.filter(|v| v.is_finite()).unwrap_or(0.0);
+        let b = ItemAttributeBonus {
+            agility: g(self.data_a[i]),
+            intelligence: g(self.data_b[i]),
+            strength: g(self.data_c[i]),
+        };
+        (b.agility != 0.0 || b.intelligence != 0.0 || b.strength != 0.0).then_some(b)
     }
 
     /// 按钮图标路径（等级 1 基；该级缺席时**回退 1 级**——引擎「未设逐级
@@ -566,11 +618,11 @@ impl GameData {
                             data.code = Some(b);
                         }
                     }
-                    for (i, (col_a, col_b)) in [
-                        ("DataA1", "DataB1"),
-                        ("DataA2", "DataB2"),
-                        ("DataA3", "DataB3"),
-                        ("DataA4", "DataB4"),
+                    for (i, (col_a, col_b, col_c)) in [
+                        ("DataA1", "DataB1", "DataC1"),
+                        ("DataA2", "DataB2", "DataC2"),
+                        ("DataA3", "DataB3", "DataC3"),
+                        ("DataA4", "DataB4", "DataC4"),
                     ]
                     .iter()
                     .enumerate()
@@ -584,9 +636,20 @@ impl GameData {
                                 data.move_factors[i] = Some(v as f32);
                             }
                         }
+                        // B/C 原值（第二百零二刀）：data_b 与 attack_factors
+                        // 双读并存（AIab 的 DataB=10 是智力整数，>1 被
+                        // 保留系数域滤掉，互不污染）
                         if let Some(v) = row.get(*col_b).and_then(w3formats::slk::Cell::as_f64) {
+                            if v.is_finite() {
+                                data.data_b[i] = Some(v as f32);
+                            }
                             if v.is_finite() && v > 0.0 {
                                 data.attack_factors[i] = Some(v as f32);
+                            }
+                        }
+                        if let Some(v) = row.get(*col_c).and_then(w3formats::slk::Cell::as_f64) {
+                            if v.is_finite() {
+                                data.data_c[i] = Some(v as f32);
                             }
                         }
                     }

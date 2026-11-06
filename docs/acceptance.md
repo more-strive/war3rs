@@ -853,10 +853,14 @@ I04B→`AImz`(+100)。**符号不滤**（与 186 的 `AIms` 只取正值不同�
 DataA1 恰为 522（冲刺类，原版面板上限同数）。
 
 **代价与余量**：`equip_stat` + `equip_applied` 进世界哈希（新增 28 字节）→ 旧录像
-检查点再次失效（186 同型）。余量：① **三围（`AIab`）无消费面**——`AIab` 103 件载体，DataA1/B1/C1 三道
+检查点再次失效（186 同型）。余量：① ~~**三围（`AIab`）无消费面**——`AIab` 103 件载体，DataA1/B1/C1 三道
 槽位在别名行被逐行改写（如 I04A「Item Agility Bonus」只填 DataA1=25，
 I04C 只填 DataC1=3），语义需按别名逐条考古，且加成必须重跑
-「三围 → 生命/魔法/护甲/攻击」派生链（`w3bridge::definition::attribute_derived`）；
+「三围 → 生命/魔法/护甲/攻击」派生链（`w3bridge::definition::attribute_derived`）~~
+（**已闭**，第二百零四刀：探针定案 DataA=敏/B=智/C=力（名号×槽位交叉
+铁证），走 VM 装备层 + 97 刀 `hero_stats_changed` 派生链——`attribute_derived`
+经由桥 definition 换装自动重跑，见「装备三围加成」节；行数勘误：图内
+**102 行**能力 / 79 件载体物品，189 记的 103 是能力行粗计数）；
 ~~② 攻速装备（`AIas` 18 件载体，DataA1=0.1..0.55）仍无消费面——需要同时
 缩放定义冷却与 `AttackProfile`（前摇/后摇），且与减速攻速面复合，独立刀~~
 （**已闭**，第二百零一刀：独立位 `attack_speed_bonus` + 出手统一除数
@@ -905,9 +909,67 @@ agi 攻速的出生缩放早已同乘）。「同时有攻速装备与减速光�
 于原版，真机逐档实证前记余量。
 
 **代价与余量**：`attack_speed_bonus` 进世界哈希（+4 字节/实体）→ 旧录像
-检查点再次失效（186/189 同型）。余量：① 三围 `AIab` 无消费面（189 余量①
-同文）；② 乘法复合假设档（上行）；③ 施法冷却不消费 IAS——仅普攻出手
-节奏（与原版「IAS 不减技能 CD」口径一致，记档备查）。
+检查点再次失效（186/189 同型）。余量：① ~~三围 `AIab` 无消费面（189 余量①
+同文）~~（**已闭**，第二百零四刀：VM 记账户装备层 + 97 刀派生链复用——
+见「装备三围加成」节）；② 乘法复合假设档（上行）；③ 施法冷却不消费
+IAS——仅普攻出手节奏（与原版「IAS 不减技能 CD」口径一致，记档备查）。
+
+## 装备三围加成（第二百零四刀，2026-11-06）
+
+**接 189 余量①/201 余量①**：三围装备此前零消费——买圆环不加属性、
+`GetHeroAgi` 读数不涨。与 186/189/201 三刀的桥求和通道**不同路**：
+三围是 VM 记账户的一等公民（`GetHeroStr` 读数/升级成长/复活覆回都在
+此记账），且派生出口有六个（HP/MP/护甲/回复/攻速/移速）——97 刀的
+`on_hero_stats → hero_stats_changed` 派生重算链现成单点，**复用它，
+w3sim 零新机制**。
+
+### 数据面（真图实证，`Units\AbilityData.slk` × `Units\ItemAbilityStrings.txt`）
+
+| 槽 | 属性 | 铁证（名号 × 只填本槽） | 基座码族 |
+|---|---|---|---|
+| DataA | **敏捷** | `A016`「Item Agility Bonus」A=10 | `AIa1/3/6` |
+| DataB | **智力** | `A01Q`「Item Int Bonus」B=10 | `AIi1/3/6` |
+| DataC | **力量** | `A00I`「Item Strength Bonus」C=25 | `AIs1/3/6` |
+
+族门 = 行为基座码 `AIab`（Item Hero Stat Bonus），图内 **102 行**全
+levels=1；物品引用面 **79 件**、值域 1..200 全正（符号不滤，189 同纪律）；
+三槽全缺（A0T4/5/6 空行）答 None。复合件双锁：S&Y `A0CW`（+16 敏
++16 力）、Manta `A051`（+26 敏 +10 智 +10 力）——与 DotA 6.83 面板
+吻合；全属性 `AIx1/2/5` 与「+N all」行（A02I 25/25/25）三槽同填。
+基座字母自洽：AI**a**=敏 / AI**i**=智 / AI**s**=力 / AI**x**=全。
+**同列不同域**：DataB 在减速族是攻速保留系数（107 刀 (0,1] 域过滤）、
+在 AIab 是智力整数——`data_b` 原值字段与 `attack_factors` 双读并存。
+
+### 链路四段与验收
+
+| 段 | 位置 | 断言 |
+|---|---|---|
+| 数据 | `AbilityData::item_attribute_bonus(level)` → `ItemAttributeBonus{agility,intelligence,strength}`（族门 `AIab`，DataA/B/C 三槽原值读） | `ability_data::dota_item_attribute_bonus_anchor`（基座九行 + 三向交叉锚 + S&Y/Manta 复合 + all 行 + levels 门 + AIas/AIms/AIde 三族反例） |
+| 数据 | `ItemCatalog::apply_attribute_bonuses(&AbilityCatalog)`：物品 `abilList` 逐码求和入 `ItemData.attr_*`（**显式一步**——覆盖链定稿后调，图标/渲染面不调恒 0） | `item_data::dota_items_reference_attribute_abilities`（79 载体计数 + I044 多码求和敏 1+3+6 + I05Z 只收三围码 B 槽智+8 + 未联查恒 0） |
+| 记账 | VM `HeroEntry` 装备层 `str_b/agi_b/int_b`：`sync_item_abilities` 背包扫过里整表重算（**先于世界映射门**——纯 VM 局分臂仍见效）、差量变化才点火；`GetHeroStr/Agi/Int` 的 includeBonuses **分臂**（true=基值+装备层 / false=纯基值——原版语义首次分层兑现，buff 层仍无） | `item::tests::equip_attribute_layer_arms_split`（拾取敏+25 → true=25/false=0、卸下归零、移速件双向零点火——差量门） |
+| 派生 | `set_equip_stats`（首触即建，与 entry_mut 同款）→ `on_hero_stats`（97 刀链）→ 桥 `hero_stats_changed`（合成三围）→ `definition` 全链重算 + `apply_hero_growth` 当前值差量平移 | `game::tests::items::bought_attribute_item_raises_world_derived`（真购买链 A04D 敏+25：护甲 5→12.5（+25×0.3）、BAT 档 23→16（因子 1.2→1.7）、`GetHeroAgi` 35/10 分臂、`RemoveItem` 全回退） |
+| 组装 | 桥 `with_item_catalog` 三字段拷贝（f32→i32 round）；serve 组装序 +1 行（ability_catalog 定稿后联查） | （e2e 同上；宿主联查义务在 `ItemInfo::attr_*` 注释记档） |
+
+**语义选择：VM 装备层而非 189 的折入定义**。三围与四族有两个本质差异：
+① 四族是**终端数值**（攻击/护甲/上限——折进定义即事实源），三围是
+**派生源**（六出口经 `attribute_derived` 派生——折入定义要六处差量簿记
++ 双镜像，189 的复杂度再乘三）；② 三围有 VM 读数面（`GetHeroStr` 的
+includeBonuses 原版语义要求基值/加成分层——折入定义没有「层」可言）。
+装备层独立存于 VM 册：升级只写基值、卸装整表重算装备层、revive 覆回
+合成值——三者互不污染，成长/复活链（97 刀）零改动自然正确。世界侧
+零新哈希位（合成三围体现在定义派生里，定义本就入哈希）。
+
+**让号记档反转**：本刀 12:52 先领 202 候选，serve 换装窗（203 候选）
+按提交序让号预期本刀先落；实际 serve 换装刀（b992d6a）先提交——按
+铁律 9「以提交序为准」本刀实落 **204**，202 空号，历史不改记档于此。
+
+**代价与余量**：① 非英雄拾三围物品也入英雄册（首触即建——与
+`GetHeroStr` 惰性建档同款，派生面桥侧 `is_hero` 门控消化为全零，记账
+无害）；② buff/光环系三围加成（`ModHeroAttr` 类）仍无消费面——装备
+层只有物品通道，技能侧三围 buff 归 buff 效果刀；③ `SetHeroStr` 写基值
+层后合成值即时变（世界派生重算 ✓），但「脚本写值优先 vs 装备层」的
+原版优先级未真机实证——当前语义 = 两层叠加，记假设档。证据链：上述
+四段测试 + 探针输出（102 行三槽分布全表，2026-11-06）。
 
 ## serve 12 槽换装（第二百零三刀，2026-11-06）
 

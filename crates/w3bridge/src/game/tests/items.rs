@@ -602,3 +602,135 @@ endfunction
     assert_eq!(ias, 0.0, "卸下归零");
     assert!(game.vm().inventory_of(hero).is_empty(), "背包已空");
 }
+
+/// 第二百零二刀：三围装备 e2e——真购买链买敏捷件（A04D 敏+25），装备层
+/// → on_hero_stats（97 刀链复用）→ 世界定义派生重算（护甲 +25×0.3、
+/// 攻速因子 1.2→1.7 → BAT 缩短）+ GetHeroAgi 分臂读数；卸下全回退。
+/// 英雄夹具基值 20/10/5：HP=420+20×25、护甲=2+10×0.3=5、因子=1+10×0.02
+#[test]
+fn bought_attribute_item_raises_world_derived() {
+    use crate::backend::tests::data;
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertPlayerState takes integer i returns playerstate
+native SetPlayerState takes player p, playerstate s, integer v returns nothing
+native AddItemToStock takes unit whichUnit, integer itemId, integer currentStock, integer stockMax returns nothing
+native UnitItemInSlot takes unit whichUnit, integer itemSlot returns item
+native RemoveItem takes item whichItem returns nothing
+native GetHeroAgi takes unit whichHero, boolean includeBonuses returns integer
+globals
+unit hero = null
+unit shop = null
+integer agi_with = -1
+integer agi_base = -1
+endglobals
+function main takes nothing returns nothing
+    set hero = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    set shop = CreateUnit(Player(1), 'H001', 160.0, 128.0, 0.0)
+    call SetPlayerState(Player(0), ConvertPlayerState(1), 600)
+    call AddItemToStock(shop, 'I04A', 1, 1)
+endfunction
+function read_agi takes nothing returns nothing
+    set agi_with = GetHeroAgi(hero, true)
+    set agi_base = GetHeroAgi(hero, false)
+endfunction
+function drop_item takes nothing returns nothing
+    call RemoveItem(UnitItemInSlot(hero, 0))
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    let hero_data = w3objdata::UnitData {
+        is_hero: true,
+        hero_str: 20.0,
+        hero_agi: 10.0,
+        hero_int: 5.0,
+        ..data()
+    };
+    catalog.units.insert(*b"H000", hero_data);
+    catalog.units.insert(*b"H001", data());
+    let mut items = w3objdata::ItemCatalog::default();
+    items.items.insert(
+        *b"I04A",
+        w3objdata::ItemData {
+            gold_cost: 0,
+            ability_ids: vec![*b"A04D"],
+            ..Default::default()
+        },
+    );
+    let mut abilities = w3objdata::AbilityCatalog::default();
+    abilities.abilities.insert(
+        *b"A04D",
+        w3objdata::AbilityData {
+            levels: 1,
+            code: Some(*b"AIab"),
+            // DataA = 敏捷（槽义铁证：A016「Item Agility Bonus」同槽）
+            data_a: [Some(25.0), None, None, None],
+            ..Default::default()
+        },
+    );
+    // 联查（serve 组装序同款）：三围层入名册，桥拷贝进 VM ItemInfo
+    items.apply_attribute_bonuses(&abilities);
+    assert_eq!(items.items.get(b"I04A").unwrap().attr_agi, 25.0, "联查锚");
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    )
+    .with_item_catalog(&items)
+    .with_abilities(&abilities);
+    game.call("main").unwrap();
+    let (hero, shop) = match (game.vm().global("hero"), game.vm().global("shop")) {
+        (Some(w3jassvm::Value::Handle(a)), Some(w3jassvm::Value::Handle(b))) => (*a, *b),
+        g => panic!("hero/shop 应为单位句柄：{g:?}"),
+    };
+    let hero_w = game.vm().world_id_of(hero).expect("hero 已桥接");
+    let shop_w = game.vm().world_id_of(shop).expect("shop 已桥接");
+    let derived = |g: &ScriptedGame<'_>| {
+        let d = g.world().entity(hero_w).unwrap().unit_definition.unwrap();
+        (d.armor, d.base.cooldown)
+    };
+    // 出生基线：护甲 2+10×0.3=5；BAT 1.35s ÷ (1+10×0.02)=1.2 →
+    // 1.125s → µs 量化 div_ceil(50_000) = 23
+    let (armor0, cd0) = derived(&game);
+    assert!((armor0 - 5.0).abs() < 1e-6, "出生护甲（{armor0}）");
+    assert_eq!(cd0, 23, "出生 BAT 档（{cd0}）");
+
+    {
+        let mut w = game.world();
+        w.apply(w3sim::Order::BuyItem {
+            unit: hero_w,
+            shop: shop_w,
+            item: i32::from_be_bytes(*b"I04A"),
+        })
+        .unwrap();
+    }
+    game.step().unwrap();
+    // 敏+25 → 合成 35：护甲 2+35×0.3=12.5；因子 1+35×0.02=1.7 →
+    // 1.35/1.7 ≈ 0.794s → 794_118µs div_ceil(50_000) = 16
+    let (armor1, cd1) = derived(&game);
+    assert!((armor1 - 12.5).abs() < 1e-6, "装备后护甲 +7.5（{armor1}）");
+    assert_eq!(cd1, 16, "装备后 BAT 档缩短（{cd1}）");
+    game.call("read_agi").unwrap();
+    let int = |n: &str| match game.vm().global(n) {
+        Some(w3jassvm::Value::Int(v)) => *v,
+        g => panic!("{n} 应为整数：{g:?}"),
+    };
+    assert_eq!(int("agi_with"), 35, "GetHeroAgi(true)=10+25");
+    assert_eq!(int("agi_base"), 10, "GetHeroAgi(false) 纯基值");
+
+    // 卸下：全回退（装备层整表归零 → 派生回基线）
+    game.call("drop_item").unwrap();
+    game.step().unwrap();
+    let (armor2, cd2) = derived(&game);
+    assert!((armor2 - 5.0).abs() < 1e-6, "卸下护甲回退（{armor2}）");
+    assert_eq!(cd2, 23, "卸下 BAT 回退（{cd2}）");
+}

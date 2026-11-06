@@ -64,6 +64,12 @@ struct HeroEntry {
     str: i32,
     agi: i32,
     int: i32,
+    /// 装备三围层（第二百零二刀）：在身物品 `AIab` 族和——基值之外的
+    /// 独立层（升级只写基值、卸装整表重算本层，互不污染）。GetHeroStr
+    /// 的 includeBonuses 分臂与 stats() 合成读数都从这里过
+    str_b: i32,
+    agi_b: i32,
+    int_b: i32,
     str_growth: f32,
     agi_growth: f32,
     int_growth: f32,
@@ -82,6 +88,9 @@ impl HeroEntry {
             str: 0,
             agi: 0,
             int: 0,
+            str_b: 0,
+            agi_b: 0,
+            int_b: 0,
             str_growth: 0.0,
             agi_growth: 0.0,
             int_growth: 0.0,
@@ -167,9 +176,36 @@ fn entry_mut<'i>(it: &'i mut super::Interp<'_>, h: Handle) -> &'i mut HeroEntry 
 }
 
 /// 当前三围只读面（升级成长跟随，97 刀）：**不建档**——未播种/非英雄
-/// 答 None（on_hero_stats 据此空转，不误触首触即建把非英雄卷进英雄册）
+/// 答 None（on_hero_stats 据此空转，不误触首触即建把非英雄卷进英雄册）。
+/// 返回**合成值**（基值 + 装备层，第二百零二刀）——世界派生链按合成
+/// 三围重算，与原版「装备三围参与全部派生」口径一致
 pub(crate) fn stats(it: &super::Interp<'_>, h: Handle) -> Option<(i32, i32, i32)> {
-    it.hero.entries.get(&h.0).map(|e| (e.str, e.agi, e.int))
+    it.hero
+        .entries
+        .get(&h.0)
+        .map(|e| (e.str + e.str_b, e.agi + e.agi_b, e.int + e.int_b))
+}
+
+/// 装备三围层整表重算（第二百零二刀，[`super::item::sync_item_abilities`]
+/// 调）：**首触即建**（与 [`entry_mut`] 同款——「拾取早于英雄首触建档」
+/// 不得丢装备层；非英雄误入英雄册的派生面由桥侧 `is_hero` 门控消化，
+/// 记账面无害）；**差量变化才点火** on_hero_stats（97 刀派生链
+/// HP/MP/护甲/回复/攻速/移速全出口重算），移速/攻速类物品不触发
+/// 无谓的世界换装
+pub(crate) fn set_equip_stats(it: &mut super::Interp<'_>, h: Handle, attr: (i32, i32, i32)) {
+    let changed = {
+        let e = entry_mut(it, h);
+        let old = (e.str_b, e.agi_b, e.int_b);
+        if old == attr {
+            false
+        } else {
+            (e.str_b, e.agi_b, e.int_b) = attr;
+            true
+        }
+    };
+    if changed {
+        super::sim::on_hero_stats(it, h);
+    }
 }
 
 /// 命中 hero 属性域 native → Some；None = 不是本域的，交给下一层分发
@@ -190,22 +226,24 @@ pub(crate) fn native(
     let num = |i: usize| args.get(i).map_or(0.0, Value::as_num);
     let r = |v: Value| Some(Ok(v));
     match name {
-        // ———— 三属性：读（includeBonuses 无 buff 层直通）/ 写（permanent 两臂同效）————
+        // ———— 三属性：读（includeBonuses 分臂——装备层入 true 臂、buff 层
+        // 仍无：第二百零二刀前两臂同值，本刀起装备三围分层兑现原版语义；
+        // 原版 includeBonuses=false 是「绿字面板值」纯基值）/ 写（permanent
+        // 两臂同效，写基值层——装备层独立不受脚本直写影响）————
         "GetHeroStr" | "GetHeroAgi" | "GetHeroInt" => {
+            let with_bonuses = flag(1);
             let v = match handle(0) {
                 Some(h) => {
                     let e = entry_mut(it, h);
-                    if name == "GetHeroStr" {
-                        e.str
-                    } else if name == "GetHeroAgi" {
-                        e.agi
-                    } else {
-                        e.int
+                    match name {
+                        "GetHeroStr" => (e.str, e.str_b),
+                        "GetHeroAgi" => (e.agi, e.agi_b),
+                        _ => (e.int, e.int_b),
                     }
                 }
-                None => 0,
+                None => (0, 0),
             };
-            r(Value::Int(v))
+            r(Value::Int(if with_bonuses { v.0 + v.1 } else { v.0 }))
         }
         "SetHeroStr" | "SetHeroAgi" | "SetHeroInt" => {
             if let Some(h) = handle(0) {

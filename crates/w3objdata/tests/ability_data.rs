@@ -444,3 +444,124 @@ fn dota_item_attack_speed_anchor() {
     let wp = catalog.abilities.get(b"A06G").expect("A06G 在图内表");
     assert_eq!(wp.item_attack_speed(1), None, "A06G 不是攻速族");
 }
+
+/// 第二百零二刀：`AIab` 三围族锚——**槽义定案**（真图名号 × 槽位交叉
+/// 铁证）：DataA=敏捷（A016「Item Agility Bonus」只填 A=10）、DataB=智力
+/// （A01Q「Item Int Bonus」B=10）、DataC=力量（A00I「Item Strength
+/// Bonus」C=25）。基座码自洽：AIa=敏 / AIi=智 / AIs=力 / AIx=全属性。
+/// 复合件双锁：S&Y `A0CW`（+16 敏 +16 力）、Manta `A051`（+26 敏
+/// +10 智 +10 力）——与 DotA 6.83 面板吻合。**反例同锁**：攻速/移速/
+/// 护甲族都答 None——DataB 在减速族是保留系数，跨读即错
+#[test]
+fn dota_item_attribute_bonus_anchor() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+
+    // 单围基座（各只填本槽）：AIa1 敏 / AIi1 智 / AIs1 力
+    let f = |id: &[u8; 4]| {
+        catalog
+            .abilities
+            .get(id)
+            .unwrap_or_else(|| panic!("{:?} 在图内表", std::str::from_utf8(id)))
+            .item_attribute_bonus(1)
+            .expect("AIab 族有值")
+    };
+    let b = f(b"AIa1");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (1.0, 0.0, 0.0),
+        "AIa1 敏"
+    );
+    let b = f(b"AIi1");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (0.0, 1.0, 0.0),
+        "AIi1 智"
+    );
+    let b = f(b"AIs1");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (0.0, 0.0, 1.0),
+        "AIs1 力"
+    );
+    // 全属性基座：AIx1 三槽同填
+    let b = f(b"AIx1");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (1.0, 1.0, 1.0),
+        "AIx1 全"
+    );
+
+    // 三向交叉锚（名号 × 槽位——槽义铁证）
+    let b = f(b"A016");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (10.0, 0.0, 0.0),
+        "A016 敏+10"
+    );
+    let b = f(b"A01Q");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (0.0, 10.0, 0.0),
+        "A01Q 智+10"
+    );
+    let b = f(b"A00I");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (0.0, 0.0, 25.0),
+        "A00I 力+25"
+    );
+
+    // 复合件双锁：S&Y（敏 16 + 力 16）、Manta（敏 26 + 智 10 + 力 10）
+    let b = f(b"A0CW");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (16.0, 0.0, 16.0),
+        "S&Y"
+    );
+    let b = f(b"A051");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (26.0, 10.0, 10.0),
+        "Manta"
+    );
+    // 「+25 all」行三槽同填
+    let b = f(b"A02I");
+    assert_eq!(
+        (b.agility, b.intelligence, b.strength),
+        (25.0, 25.0, 25.0),
+        "all+25"
+    );
+
+    // levels=1 门控（图内 102 行全 1 级）
+    assert_eq!(
+        catalog
+            .abilities
+            .get(b"A02I")
+            .unwrap()
+            .item_attribute_bonus(2),
+        None
+    );
+
+    // 跨族反例：攻速（AIas）/移速（AIms）/护甲（AIde）族都不是三围族
+    for id in [b"AIsx", b"A05U", b"AId0"] {
+        let a = catalog
+            .abilities
+            .get(id)
+            .unwrap_or_else(|| panic!("{:?} 在图内表", std::str::from_utf8(id)));
+        assert_eq!(
+            a.item_attribute_bonus(1),
+            None,
+            "{:?} 不是 AIab 族",
+            std::str::from_utf8(id)
+        );
+    }
+}

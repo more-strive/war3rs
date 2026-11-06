@@ -520,3 +520,113 @@ endfunction";
     );
     assert!(log[1].1.is_empty(), "丢弃：空表 = 卸下即失效");
 }
+
+/// 第二百零二刀：三围装备层分臂——拾取 `AIab` 族物品后 GetHeroAgi 的
+/// includeBonuses **分臂**（true=基值+装备层、false=纯基值——原版语义
+/// 首次分层兑现），卸下整表归零；移速类物品不触发三围点火（差量门）
+#[test]
+fn equip_attribute_layer_arms_split() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    type Log = Rc<RefCell<Vec<(f32, f32, f32)>>>;
+
+    struct Rec {
+        stats: Log,
+    }
+    impl crate::SimBackend for Rec {
+        fn spawn_unit(&mut self, _owner: u8, _typeid: i32, _x: f32, _y: f32, _face: f32) -> u32 {
+            7
+        }
+        fn advance(&mut self) {}
+        fn unit_item_abilities(&mut self, _world: u32, _abilities: &[i32]) {}
+        fn hero_stats_changed(
+            &mut self,
+            _world: u32,
+            _typeid: i32,
+            str_v: f32,
+            agi_v: f32,
+            int_v: f32,
+        ) -> Option<(f32, f32)> {
+            self.stats.borrow_mut().push((str_v, agi_v, int_v));
+            None
+        }
+    }
+
+    let src = "
+native GetHeroAgi takes unit whichHero, boolean includeBonuses returns integer
+native SetHeroAgi takes unit whichHero, integer newValue returns nothing
+function main takes nothing returns nothing
+    local unit u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+    local item agi_item = UnitAddItemById(u, 'I04A')
+    local item spd_item = UnitAddItemById(u, 'I05Z')
+    set agi_with = GetHeroAgi(u, true)
+    set agi_base = GetHeroAgi(u, false)
+    call UnitRemoveItem(u, agi_item)
+    set agi_dropped = GetHeroAgi(u, true)
+    call UnitRemoveItem(u, spd_item)
+    set agi_all_dropped = GetHeroAgi(u, true)
+endfunction";
+    let globals = "
+integer agi_with = -1
+integer agi_base = -1
+integer agi_dropped = -1
+integer agi_all_dropped = -1";
+    let prog = w3jass::parse(&format!("{NATIVES}\n{src}")).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    // globals 注入：直接在 main 前后不好插——用独立全局段程序
+    let prog_g = w3jass::parse(&format!(
+        "globals\n{globals}\nendglobals\nfunction dummy takes nothing returns nothing\nendfunction"
+    ))
+    .expect("全局段语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![units[0].clone(), prog_g]));
+    let _ = units;
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let cc = |t: &str| u32::from_be_bytes(t.as_bytes().try_into().unwrap()) as i32;
+    it.set_item_catalog(vec![
+        (
+            cc("I04A"),
+            ItemInfo {
+                attr_agi: 25, // A04D 敏+25（真图锚）
+                ..Default::default()
+            },
+        ),
+        (
+            cc("I05Z"),
+            ItemInfo {
+                ability_ids: vec![cc("A05U")], // 移速鞋——三围全零
+                ..Default::default()
+            },
+        ),
+    ]);
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(Rec {
+        stats: Rc::clone(&log),
+    }));
+    // 基值锚定：建档 + SetHeroAgi(20)（触发一次 stats_changed 20）
+    it.call("dummy").ok();
+    it.call("main").expect("main");
+
+    let g = |name: &str| match it.global(name) {
+        Some(Value::Int(v)) => *v,
+        g => panic!("{name} 应为整数：{g:?}"),
+    };
+    // 未 SetHeroAgi 前基值 0：装备层 +25 → true=25 / false=0
+    assert_eq!(g("agi_with"), 25, "includeBonuses=true 含装备层");
+    assert_eq!(g("agi_base"), 0, "includeBonuses=false 纯基值");
+    assert_eq!(g("agi_dropped"), 0, "卸下归零（I05Z 三围为零）");
+    assert_eq!(g("agi_all_dropped"), 0, "移速件卸下不再点火/不变");
+
+    // 派生链点火：拾取三围件（合成 (0,25,0)）+ 卸下回零各 1 次；移速件
+    // 拾取/卸下都 +0（三围差量零——差量门）
+    let log = log.borrow();
+    assert_eq!(
+        log.len(),
+        2,
+        "差量门：移速件不点火，三围件双向各一次：{log:?}"
+    );
+    assert_eq!(log[0], (0.0, 25.0, 0.0), "合成三围传世界（基值0+装备25）");
+    assert_eq!(log[1], (0.0, 0.0, 0.0), "卸下回零（世界派生回退）");
+}

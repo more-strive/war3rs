@@ -272,3 +272,62 @@ fn dota_items_reference_attack_speed_abilities() {
         .count();
     assert_eq!(carriers, 18, "带攻速能力的物品件数（图内实测）");
 }
+
+/// 第二百零二刀：三围装备能力的物品引用面 + [`ItemCatalog::
+/// apply_attribute_bonuses`] 联查锁。载体计数 = 图内 abilList 直读
+/// （挂载改动即红）；联查锚证明「物品 → 能力码 → 三槽 → 求和」不失真
+/// （多码求和 I044 = 敏 1+3+6、混合背包 I05Z 只收 AIab 族码）
+#[test]
+fn dota_items_reference_attribute_abilities() {
+    let game_dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game_dir.join("war3.mpq").is_file() || !map_path.is_file() {
+        eprintln!("跳过：游戏资产或地图缺席");
+        return;
+    }
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(w3mpq::Archive::open(&map_path).unwrap());
+    let abilities = game.ability_catalog(None).unwrap();
+    let mut items = game.item_catalog(None).unwrap();
+
+    // 载体计数（图内实测 79 件）：引用面里任一能力码属 AIab 族
+    let is_attr = |code: &[u8; 4]| {
+        abilities
+            .abilities
+            .get(code)
+            .is_some_and(|a| a.item_attribute_bonus(1).is_some())
+    };
+    let carriers = items
+        .items
+        .values()
+        .filter(|d| d.ability_ids.iter().any(is_attr))
+        .count();
+    assert_eq!(carriers, 79, "带三围能力的物品件数（图内实测）");
+
+    // 联查：三槽和按码逐件入账
+    items.apply_attribute_bonuses(&abilities);
+    let f = |items: &w3objdata::ItemCatalog, id: &[u8; 4]| {
+        let d = items
+            .items
+            .get(id)
+            .unwrap_or_else(|| panic!("{:?} 在图内物品表", std::str::from_utf8(id)));
+        (d.attr_agi, d.attr_int, d.attr_str)
+    };
+    // 全属性基座：AIx2 → 全+2
+    assert_eq!(f(&items, b"I02Y"), (2.0, 2.0, 2.0), "I02Y 全+2");
+    // 多码求和：AIa1+AIa3+AIa6 → 敏 10
+    assert_eq!(f(&items, b"I044"), (10.0, 0.0, 0.0), "I044 敏 1+3+6");
+    // 单码单槽：A04D → 敏+25（I04A「Item Agility Bonus」皮肤位）
+    assert_eq!(f(&items, b"I04A"), (25.0, 0.0, 0.0), "I04A 敏+25");
+    // 混合背包：I05Z（移速鞋皮肤，4 码里只有 A1WM 属 AIab——**B 槽智+8**，
+    // 与 A1WN 的 A 槽敏+8 恰成槽义区分对）只收三围族码，其余不入
+    assert_eq!(
+        f(&items, b"I05Z"),
+        (0.0, 8.0, 0.0),
+        "I05Z 只收三围码（B 槽智+8）"
+    );
+    // 未联查（图标/渲染面）恒 0：重建名册不联查即全零
+    let fresh = game.item_catalog(None).unwrap();
+    assert_eq!(f(&fresh, b"I02Y"), (0.0, 0.0, 0.0), "未联查恒 0");
+}

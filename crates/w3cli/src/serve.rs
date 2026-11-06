@@ -410,12 +410,15 @@ fn scripted_match_impl(
     let unit_data = game_data
         .unit_catalog(map_data.objects.units.as_ref())
         .map_err(|e| format!("单位目录：{e:?}"))?;
-    let item_data = game_data
+    let mut item_data = game_data
         .item_catalog(map_data.objects.items.as_ref())
         .map_err(|e| format!("物品目录：{e:?}"))?;
     let ability_data = game_data
         .ability_catalog(map_data.objects.abilities.as_ref())
         .map_err(|e| format!("技能目录：{e:?}"))?;
+    // 三围层联查（第二百零二刀）：物品携带技能里 AIab 族的和——必须
+    // 在 ability_catalog 定稿后（覆盖链可能改 abilList/Data 槽）
+    item_data.apply_attribute_bonuses(&ability_data);
     let walk = map_data.walkable_grid();
     let arena = walk
         .clone()

@@ -68,6 +68,11 @@ impl<'a> ScriptedGame<'a> {
                     sellable: d.sellable,
                     pawnable: d.pawnable,
                     gold_cost: d.gold_cost,
+                    // 三围层（第二百零二刀）：宿主须已调 apply_attribute_bonuses
+                    // 联查能力表（serve 组装序），未联查面恒 0
+                    attr_str: d.attr_str.round() as i32,
+                    attr_agi: d.attr_agi.round() as i32,
+                    attr_int: d.attr_int.round() as i32,
                     ability_ids: d
                         .ability_ids
                         .iter()
