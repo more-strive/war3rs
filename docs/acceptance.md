@@ -1778,3 +1778,35 @@ Data 值替换——显示层决策）；物品 tooltip（items 面文本册）�
 - **余量记档**：文本宽度每帧精确居中（现恒左偏 60px 近似）；悬停光标
   形态（227 余量③）；rawcode→名的宿主侧记忆化（现闭包直查 BTreeMap，
   µs 级无热点）。
+
+## HUD 技能/物品格真按钮框（2026-11-07，轨道⑩ S4·233 背板续·「UI 一致」指令，第二百五十六刀）
+
+**用户故事**：233 刀背板已是真图（石檐+火光），但 QWER/1-6 格子还是程序
+色块细边框——本刀把格子也换成原版金边框，整条命令栏读作一张真图。
+
+- **选材实证**（war3.mpq 语料）：`UI\FrameDef` 全集（FrameDef.toc 枚举 +
+  ConsoleUI.fdf 抽读）**没有**命令按钮框 fdf——1.26 的 CommandButton 模板
+  为引擎内置、无独立贴图；`UI\Widgets\Console` 全目录 107 张 BLP 里唯一
+  真实格子框是 `Human\human-transport-slot.blp`（64×64，原版运输装载格）。
+  像素级扫描定结构：金边环（RGB 255,250,81 族，2-3px）+ 软角 alpha 渐变 +
+  中心 44×44 alpha224 黑垫——**黑垫即原版槽底**，零加工直用（不裁心）。
+- **链路**：w3cli `art::console::slot_frame`（级联倒序抽，与背板同款）
+  → `ConsoleSkin::with_slot_frame`（64×64 尺寸闸，异形忽略=保持无框，
+  **与背板独立降级互不连坐**）→ w3render `attach_console_skin` 扩面：
+  每 `HudSlot`/`PortraitBox` 挂 `SlotFrame` 子节点（absolute 铺满格 +
+  `ZIndex(-1)`）——黑垫当槽底、图标叠上、热键文本最上，与原版
+  CommandButton 层级一致。hud.rs 零行（HudSlot/PortraitBox 本就
+  pub(crate)）、WatchConfig 链零改动。
+- **验收**：w3render `app::console` 7 测全绿（尺寸闸×2/铺层锁×2/条带
+  像素×2 + attach 分布锁：有框 1 背板+3 框、无框 1 背板+0 框）+ w3cli
+  `art::console` 真档 2/2（Tile04 64×512 + transport-slot 64×64）+
+  冻结 worktree（HEAD 侧 w3objdata 他窗在途避让）`clippy --features
+  window --all-targets -D 0` + 冒烟：DotA 图 1280×720 `--demo --shot`，
+  装载链打印「真图背板已装载」→ 截图判读四项全 PASS（QWER/1-6 金框
+  bevel 圆角暗内槽、头像框同款、热键文本可读、石檐+火光背板完整）。
+- **卷入事故记档**：原计划 render.rs 仅 2 行 surgical——254 刀（afc4e04）
+  整文件卷走我的在途行落库，而 art/console.rs 本体同期被回滚，HEAD 的
+  window bins 一度 E0425 断（console_skin 无定义）；本刀 art/console.rs
+  补体落库即修复（0554053 卷入补提同例，render.rs 零行需提交）。
+- **余量记档**：种族变体（Orc/Undead/NightElf 的 Tile04+slot 框同路径
+  换名即可）；小地图框真图；物品栏背景板。

@@ -1,5 +1,6 @@
-//! HUD 控制台真图背板（美术链）：把宿主抽出的 `HumanUITile04` 拼成
-//! 命令栏条带，垫在 [`HudBar`] 的 zone 层之下。
+//! HUD 控制台真图（美术链）：把宿主抽出的 `HumanUITile04` 拼成命令栏
+//! 条带垫在 [`HudBar`] 的 zone 层之下，`human-transport-slot` 金边框
+//! 铺进技能/物品格与头像框当槽底。
 //!
 //! # 选材实证（war3.mpq 语料，像素级扫描）
 //!
@@ -12,16 +13,22 @@
 //! - 火光底缘 y424-512（alpha 渐变，叠在石带下沿成熔炉光）
 //!
 //! 24 次平铺成 1536×120 源宽（常规窗宽水平拉伸 ≤1.25×，与原版宽屏
-//! 同量级）。分层照 [`crate::loading::LoadingScreen`] 先例：宿主
+//! 同量级）。格子框取 `UI\Widgets\Console\Human\human-transport-slot`
+//! （64×64）——1.26 的 fdf 集里**没有**命令按钮框（FrameDef.toc 全
+//! 集实证：CommandButton 模板为引擎内置无独立贴图），该运输装载格件
+//! 是档内唯一真实格子框（Widgets\Console 全目录 107 张仅此一件）：
+//! 金边环 + 软角渐变 + alpha224 黑垫——黑垫即原版槽底，图标叠上只
+//! 露边环。分层照 [`crate::loading::LoadingScreen`] 先例：宿主
 //! （w3cli art 层）抽图解码，本模块做像素加工与挂载——w3render 不碰
-//! w3mpq。缺席（未传 `--art`/档缺失/尺寸异形）全链降级回半透明色块，
-//! 美术是增益不是门槛。
+//! w3mpq。缺席（未传 `--art`/档缺失/尺寸异形）全链降级回半透明色块
+//! （框缺席 = 程序色块边框），美术是增益不是门槛。
 
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use super::hud::{HudBar, BAR_HEIGHT};
+use super::hud::{HudBar, HudSlot, PortraitBox, BAR_HEIGHT};
+use super::tex::image_from_texture;
 
 /// Tile04 原生尺寸（[`ConsoleSkin::new`] 据此拦异形）
 const TILE_W: u32 = 64;
@@ -34,17 +41,34 @@ const GLOW_Y0: u32 = 424;
 const GLOW_Y1: u32 = 512;
 /// 平铺次数（64×24 = 1536 源宽）
 const REPS: u32 = 24;
+/// 格子框原生尺寸（transport-slot；[`ConsoleSkin::with_slot_frame`] 据此拦异形）
+const FRAME_W: u32 = 64;
+const FRAME_H: u32 = 64;
 
-/// 控制台皮：宿主从游戏 MPQ 抽出的原生 Tile04。挂载时在客户端
-/// [`Self::strip`] 裁剪平铺成条带——抽取在宿主，像素加工在这层。
+/// 控制台皮：宿主从游戏 MPQ 抽出的原生 Tile04（+ 可选格子框）。挂载时
+/// 在客户端 [`Self::strip`] 裁剪平铺成条带——抽取在宿主，像素加工在这层。
 pub struct ConsoleSkin {
     tile: w3formats::blp::Texture,
+    /// 技能/物品格与头像框的金边框（human-transport-slot）。可选增强件：
+    /// 缺席时格子保持程序色块边框（与背板独立降级）
+    slot_frame: Option<w3formats::blp::Texture>,
 }
 
 impl ConsoleSkin {
     /// 尺寸闸：只收原生 64×512（异形 = None，全链降级回色块）
     pub fn new(tile: w3formats::blp::Texture) -> Option<Self> {
-        (tile.width == TILE_W && tile.height == TILE_H).then_some(Self { tile })
+        (tile.width == TILE_W && tile.height == TILE_H).then_some(Self {
+            tile,
+            slot_frame: None,
+        })
+    }
+
+    /// 附加格子框（尺寸闸：异形忽略 = 保持无框降级，不连坐背板）
+    pub fn with_slot_frame(mut self, frame: w3formats::blp::Texture) -> Self {
+        if frame.width == FRAME_W && frame.height == FRAME_H {
+            self.slot_frame = Some(frame);
+        }
+        self
     }
 
     /// 拼条带：石带逐段平铺铺底，火光以 alpha 叠在下沿（四通道线性
@@ -105,20 +129,33 @@ pub(crate) struct ConsoleSkinRes(pub(crate) ConsoleSkin);
 #[derive(Component)]
 pub(crate) struct ConsoleBackdrop;
 
-/// Startup（链在 `setup` 后，auto sync 点保证 HudBar 已落世）：把条带
-/// 作为 HudBar 末挂子节点垫底。`ZIndex(-1)`（局部层）= 在 zone 兄弟
-/// （默认 0）之下、父节点底色之上——石带实心段盖住旧底色，凹槽板
-/// 镂空与火光渐变处透出底色成光。
+/// Startup（链在 `setup` 后，auto sync 点保证 HudBar/格子已落世）：背板
+/// 条带作为 HudBar 末挂子节点垫底；格子框铺进每个 [`HudSlot`] 与
+/// [`PortraitBox`]。`ZIndex(-1)`（局部层）= 在 zone/图标兄弟（默认 0）
+/// 之下、父节点底色之上——石带实心段盖住旧底色，凹槽板镂空与火光渐变
+/// 处透出底色成光；框的黑垫盖住格子旧底色、图标叠黑垫上只露金边环。
 pub(crate) fn attach_console_skin(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
     skin: Option<Res<ConsoleSkinRes>>,
     bars: Query<Entity, With<HudBar>>,
+    slots: Query<Entity, With<HudSlot>>,
+    portraits: Query<Entity, With<PortraitBox>>,
 ) {
     let Some(skin) = skin else { return };
     let strip = images.add(skin.0.strip());
     for bar in &bars {
         spawn_backdrop(&mut commands, &strip, bar);
+    }
+    let Some(frame) = &skin.0.slot_frame else {
+        return;
+    };
+    let frame_img = images.add(image_from_texture(frame));
+    for slot in &slots {
+        spawn_slot_frame(&mut commands, &frame_img, slot);
+    }
+    for portrait in &portraits {
+        spawn_slot_frame(&mut commands, &frame_img, portrait);
     }
 }
 
@@ -139,6 +176,35 @@ pub(crate) fn spawn_backdrop(commands: &mut Commands, strip: &Handle<Image>, bar
                 left: Val::Px(0.0),
                 width: Val::Percent(100.0),
                 height: Val::Px(BAR_HEIGHT),
+                ..default()
+            },
+            ZIndex(-1),
+        ));
+    });
+}
+
+/// 格子框层标记（测试锚：HudSlot/PortraitBox 下恰一枚，压图标/文本之下）
+#[derive(Component)]
+pub(crate) struct SlotFrame;
+
+/// 单格挂框（技能/物品格与头像框同款）：铺满父格（absolute 脱离 flex
+/// 流，不挤格内图标/文本布局），`ZIndex(-1)` 压两者之下——黑垫当槽底、
+/// 图标叠上、文本最上，与原版 CommandButton 层级一致。
+pub(crate) fn spawn_slot_frame(commands: &mut Commands, frame: &Handle<Image>, cell: Entity) {
+    commands.entity(cell).with_children(|parent| {
+        parent.spawn((
+            SlotFrame,
+            ImageNode {
+                image: frame.clone(),
+                image_mode: NodeImageMode::Stretch,
+                ..default()
+            },
+            Node {
+                position_type: PositionType::Absolute,
+                top: Val::Px(0.0),
+                left: Val::Px(0.0),
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
                 ..default()
             },
             ZIndex(-1),
@@ -261,5 +327,80 @@ mod tests {
         );
         assert_eq!(node.height, Val::Px(BAR_HEIGHT));
         assert_eq!(node.width, Val::Percent(100.0));
+    }
+
+    fn frame_texture(w: u32, h: u32) -> w3formats::blp::Texture {
+        w3formats::blp::Texture {
+            width: w,
+            height: h,
+            rgba: vec![0; (w * h * 4) as usize],
+        }
+    }
+
+    #[test]
+    fn slot_frame_gate_rejects_wrong_size() {
+        // 异形框忽略 = 保持无框（格框缺席不连坐背板），64×64 收
+        let bad = ConsoleSkin::new(synthetic_tile())
+            .unwrap()
+            .with_slot_frame(frame_texture(63, 64));
+        assert!(bad.slot_frame.is_none(), "异形框必须拒收");
+        let good = ConsoleSkin::new(synthetic_tile())
+            .unwrap()
+            .with_slot_frame(frame_texture(64, 64));
+        assert!(good.slot_frame.is_some());
+    }
+
+    #[test]
+    fn slot_frame_binds_full_cell_under_children() {
+        // 布线锁：框层铺满父格（100%×100%）且压图标/文本（ZIndex<0）
+        let mut world = bevy::ecs::world::World::new();
+        let cell = world.spawn(Node::default()).id();
+        world.flush();
+        let frame = Assets::<Image>::default().add(Image::default());
+        {
+            let mut commands = world.commands();
+            spawn_slot_frame(&mut commands, &frame, cell);
+        }
+        world.flush();
+        let mut frames = world.query::<(&SlotFrame, &ZIndex, &Node)>();
+        let (_, z, node) = frames.single(&world).unwrap();
+        assert!(
+            matches!(z, ZIndex(z) if *z < 0),
+            "框层必须在图标/文本之下（局部 ZIndex < 0）"
+        );
+        assert_eq!(node.width, Val::Percent(100.0));
+        assert_eq!(node.height, Val::Percent(100.0));
+    }
+
+    #[test]
+    fn attach_mounts_backdrop_and_frames_per_cell() {
+        // attach 分布锁：一 HudBar 一背板；每 HudSlot/PortraitBox 各一枚
+        // SlotFrame；框缺席（slot_frame=None）时格子零挂载
+        use crate::input::HudKey;
+        use bevy::ecs::system::RunSystemOnce as _;
+        let mut world = bevy::ecs::world::World::new();
+        world.insert_resource(Assets::<Image>::default());
+        world.spawn((HudBar, Node::default()));
+        world.spawn((HudSlot(HudKey::Ability(0)), Node::default()));
+        world.spawn((HudSlot(HudKey::Item(0)), Node::default()));
+        world.spawn((PortraitBox, Node::default()));
+        world.insert_resource(ConsoleSkinRes(
+            ConsoleSkin::new(synthetic_tile())
+                .unwrap()
+                .with_slot_frame(frame_texture(64, 64)),
+        ));
+        world.run_system_once(attach_console_skin).unwrap();
+        assert_eq!(world.query::<&ConsoleBackdrop>().iter(&world).count(), 1);
+        assert_eq!(world.query::<&SlotFrame>().iter(&world).count(), 3);
+
+        // 框缺席：只有背板，格子不挂
+        let mut world2 = bevy::ecs::world::World::new();
+        world2.insert_resource(Assets::<Image>::default());
+        world2.spawn((HudBar, Node::default()));
+        world2.spawn((HudSlot(HudKey::Ability(0)), Node::default()));
+        world2.insert_resource(ConsoleSkinRes(ConsoleSkin::new(synthetic_tile()).unwrap()));
+        world2.run_system_once(attach_console_skin).unwrap();
+        assert_eq!(world2.query::<&ConsoleBackdrop>().iter(&world2).count(), 1);
+        assert_eq!(world2.query::<&SlotFrame>().iter(&world2).count(), 0);
     }
 }
