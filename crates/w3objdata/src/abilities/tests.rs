@@ -316,7 +316,7 @@ fn targets_and_buff_list_parsing() {
     a.set(*b"acdn", 3, &FieldValue::Str("7.5".into()));
     assert_eq!(a.cooldown(3), Some(7.5));
     a.set(*b"alev", 0, &FieldValue::Int(9));
-    assert_eq!(a.levels, MAX_ABILITY_LEVELS as u8, "levels 越界钳 4");
+    assert_eq!(a.levels, 9, "levels 原值保真，分级槽仍按 4 级存储");
     a.set(*b"acdn", 9, &FieldValue::Unreal(1.0));
     assert_eq!(a.cooldown(4), None, "级 9 越界忽略");
     // aord（施法命令串，3.11b）：字符串覆盖入 order；空标记清空

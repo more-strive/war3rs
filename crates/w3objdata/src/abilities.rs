@@ -29,6 +29,10 @@ use w3formats::w3o::{FieldValue, ObjKind, ObjectModification, ObjectTable};
 
 use crate::{resolve_base, GameData, ObjDataError, Result};
 
+mod hero_stats;
+use hero_stats::{from_data_columns, set_value as set_hero_stat_value};
+pub use hero_stats::{HeroAttributeBonus, HeroStatLadder};
+
 /// SLK 分级列上限（Cool1..4/Cost1..4…）；levels 越界钳到本值
 pub const MAX_ABILITY_LEVELS: usize = 4;
 
@@ -168,7 +172,9 @@ pub struct ItemAttributeBonus {
 /// 地图修改未动——以 [`Self::levels`] 为有效性边界
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AbilityData {
-    /// 等级数（alev → levels；钳 0..=4）
+    /// 等级数（alev/levels 列原值，本刀解钳——图内哑技能可达 40、Aamk
+    /// 「+」10 级；分级数槽仍止于 [`MAX_ABILITY_LEVELS`]，越界读走
+    /// slot 4 回退，习得闸类消费面（learn_caps）吃原值）
     pub levels: u8,
     /// 英雄技能（aher → hero）
     pub is_hero: bool,
@@ -232,6 +238,8 @@ pub struct AbilityData {
     /// DataC1..4 原值（第二百零二刀）：`AIab` 三围族的力量整数加成列；
     /// 其余族暂无消费面，保真值不预判语义
     pub data_c: [Option<f32>; MAX_ABILITY_LEVELS],
+    /// Aamk「属性加点」阶梯；仅 code=`Aamk` 行建档。
+    pub hero_stats: Option<Box<HeroStatLadder>>,
 }
 
 impl AbilityData {
@@ -449,7 +457,30 @@ impl AbilityData {
                     },
                     _ => return,
                 };
-                self.levels = v.clamp(0, MAX_ABILITY_LEVELS as i32) as u8;
+                // 原值入档（本刀解钳）：分级数槽止于 MAX_ABILITY_LEVELS、
+                // 越界读走 slot 4 回退（slot_idx 内收），levels 本身保真
+                self.levels = v.clamp(0, i32::from(u8::MAX)) as u8;
+                return;
+            }
+            // Aamk 族三槽覆写（本刀）：Iagi=敏/Iint=智/Istr=力（探针实证
+            // which 1/2/3 与码一一对应，冗余不消费）。阶梯未建（非 Aamk
+            // 族行）如实忽略；等级可越 MAX_ABILITY_LEVELS——SLK Data 列
+            // 止于 4，L5+ 只能走此径（DotA 6.83d w3a 写到 L15）
+            b"Iagi" | b"Iint" | b"Istr" => {
+                if level >= 1 {
+                    let v = match value {
+                        FieldValue::Int(v) => *v,
+                        FieldValue::Real(v) | FieldValue::Unreal(v) if v.is_finite() => *v as i32,
+                        FieldValue::Str(s) => match s.trim().parse::<i32>() {
+                            Ok(v) => v,
+                            Err(_) => return,
+                        },
+                        _ => return,
+                    };
+                    if let Some(ladder) = self.hero_stats.as_deref_mut() {
+                        set_hero_stat_value(ladder, field, level, v);
+                    }
+                }
                 return;
             }
             b"aher" | b"aite" => {
@@ -653,6 +684,19 @@ impl GameData {
                             }
                         }
                     }
+                }
+                // Aamk「属性加点」阶梯建档（本刀）：族门 = code 列
+                //（A0NR/A0QM 同族残行同建档——零引用死码，入册无害）。
+                // SLK DataA/B/C 只播前 min(levels, 4) 槽；L5+ 与逐槽
+                // 覆写全走 w3a set() 三码臂。levels 此刻已由 SCALAR 段
+                // 先行入档（真值——图内 levels 列 =10）
+                if data.code == Some(*b"Aamk") {
+                    data.hero_stats = Some(Box::new(from_data_columns(
+                        data.levels,
+                        &data.data_a,
+                        &data.data_b,
+                        &data.data_c,
+                    )));
                 }
             }
             base.insert(id, data);
