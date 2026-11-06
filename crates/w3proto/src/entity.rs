@@ -134,6 +134,12 @@ pub struct EntityState {
     /// 残影期间服务器**不得刷新它的任何字段**：刷新即泄漏
     /// （等于告诉你雾里那个建筑现在的状态）。实体重新被照亮时以实况（false）覆盖。
     pub ghost: bool,
+    /// 幻象标记（幻象切片④，勘察 5e6e74d）：true = 这单位是复制核
+    /// （244）造出的镜像（`w3sim::Entity::illusion` 直读）。客户端表现层
+    /// 据此半透明渲染（DotA 观感）；**语义与 [`Self::ghost`] 正交**——
+    /// 那是迷雾建筑冻结残影位（"这不是实况"），本位是实况属性
+    /// （"这个实况是镜像"）
+    pub illusion: bool,
     /// 当前动作（R3）：服务器推导，客户端切动画的唯一依据
     pub action: ActionCode,
     /// 朝向桶（0..15；[`FACING_KEEP`] = 保持上次——静止单位的朝向
@@ -196,6 +202,7 @@ mod tests {
             mana: 0,
             max_mana: 0,
             ghost: false,
+            illusion: false,
             action: ActionCode::Walk,
             facing,
         };

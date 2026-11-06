@@ -99,6 +99,9 @@ pub(crate) fn state_of(world: &World, e: &Entity) -> EntityState {
         mana: e.mana.max(0.0) as u32,
         max_mana: e.unit_definition.map_or(0.0, |d| d.max_mana).max(0.0) as u32,
         ghost: false,
+        // 幻象位（切片④）：sim 复制核直读——ghost 冻结残影天然携带
+        // 快照时刻的本位（残影由实况快照克隆而来）
+        illusion: e.illusion,
         action,
         facing,
     }
@@ -287,6 +290,20 @@ mod tests {
 
     /// R3.1：动作/朝向的投影推导（「切换时机来自服务器」——客户端不自推）。
     /// 优先级：施法 > 攻击起手 > 移动 > 站立；静止无目标发 FACING_KEEP
+    /// 幻象位下行（切片④）：复制核造出的镜像在快照里带 illusion=true，
+    /// 本体 false——半透明渲染的真值源；与 ghost（迷雾残影）正交
+    #[test]
+    fn illusion_flag_projected_from_world() {
+        let mut world = World::empty(w3sim::Arena::from_cells(16, 16, vec![1; 16 * 16]));
+        let src = world.spawn_script(0, 100.0, 100.0);
+        let ill = world.create_illusion(src, 100, 0.28).expect("复制核");
+        let st_ill = state_of(&world, world.entity(ill).unwrap());
+        assert!(st_ill.illusion, "镜像下行须带幻象位");
+        assert!(!st_ill.ghost);
+        let st_src = state_of(&world, world.entity(src).unwrap());
+        assert!(!st_src.illusion, "本体不带");
+    }
+
     #[test]
     fn action_and_facing_priority() {
         let mut world = World::empty(w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]));

@@ -660,6 +660,7 @@ fn put_entity(out: &mut Vec<u8>, e: &EntityState) {
     out.put_u32(e.mana);
     out.put_u32(e.max_mana);
     out.put(u8::from(e.ghost));
+    out.put(u8::from(e.illusion));
     out.put(e.action as u8);
     out.put(e.facing);
 }
@@ -690,6 +691,11 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
             // 残影标志只有 0/1 两个合法值，其余按坏负载拒收而不是"猜一个"
             return Err(ProtoError::BadTag(ghost));
         }
+        let illusion = c.u8()?;
+        if illusion > 1 {
+            // 幻象位同 ghost 纪律：非法值拒收（切片④）
+            return Err(ProtoError::BadTag(illusion));
+        }
         let action = crate::entity::ActionCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?;
         let facing = c.u8()?;
         if facing >= 16 && facing != crate::entity::FACING_KEEP {
@@ -706,6 +712,7 @@ fn read_entities(c: &mut Cur) -> Result<Vec<EntityState>, ProtoError> {
             mana,
             max_mana,
             ghost: ghost != 0,
+            illusion: illusion != 0,
             action,
             facing,
         });

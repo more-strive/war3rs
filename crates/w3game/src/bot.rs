@@ -188,6 +188,7 @@ mod tests {
             max_hp: 100,
             mana: 0,
             max_mana: 0,
+            illusion: false,
             ghost: false,
             action: Default::default(),
             facing: 255,

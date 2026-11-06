@@ -397,6 +397,7 @@ mod tests {
             mana: 0,
             max_mana: 0,
             ghost: false,
+            illusion: false,
             action: w3proto::ActionCode::Stand,
             facing: w3proto::FACING_KEEP,
         };

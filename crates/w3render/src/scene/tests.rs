@@ -53,6 +53,7 @@ fn ent(id: u32, kind: EntityKind, team: u8, x: i16, y: i16, hp: u32) -> EntitySt
         mana: 0,
         max_mana: 0,
         ghost: false,
+        illusion: false,
         action: Default::default(),
         facing: 255,
     }
@@ -74,6 +75,31 @@ fn renderer() -> Renderer {
     // 视野缩到 2048 世界单位宽，便于测剔除
     r.camera = Camera::new([2048.0, 2048.0], 0.625);
     r
+}
+
+/// 幻象位传导（切片④）：视图 illusion=true → scene 实体带位（渲染
+/// alpha 消费依据）；且**可点选**（与 ghost 不同——镜像是真单位）
+#[test]
+fn illusion_flag_flows_to_scene_and_stays_clickable() {
+    let mut r = renderer();
+    let mut ill = ent(9, EntityKind::Hero, 1, 2048, 2048, 100);
+    ill.illusion = true;
+    let mut ghost_ent = ent(11, EntityKind::Ancient, 0, 2000, 2100, 100);
+    ghost_ent.ghost = true;
+    let v = view_with(10, vec![ill, ghost_ent], vec![]);
+    let s = r.update(&v, 0.0);
+    assert!(s.entity(9).unwrap().illusion, "幻象位须进 scene");
+    assert!(!s.entity(9).unwrap().ghost);
+    assert!(s.entity(11).unwrap().ghost, "对照：残影位独立");
+    // 点选：幻象可点（真单位）；残影不可点（记忆）——正交语义的行为锁
+    let p_ill = s
+        .pick(s.entity(9).unwrap().screen)
+        .expect("幻象可点选/可下达攻击");
+    assert_eq!(p_ill, 9);
+    assert!(
+        s.pick(s.entity(11).unwrap().screen).is_none(),
+        "残影不可点（既有语义不回归）"
+    );
 }
 
 #[test]
@@ -539,4 +565,31 @@ fn scene_is_deterministic_for_same_input() {
         r.update(&v, 1.0 / 60.0)
     };
     assert_eq!(mk(), mk());
+}
+
+/// 幻象半透明（切片④收尾）：fill alpha ×0.55；ghost 残影压**色**、
+/// 幻象压**透明**——正交可叠加（两者同框各施各的）
+#[test]
+fn illusions_are_translucent_and_orthogonal_to_ghost() {
+    let mut r = renderer();
+    let mut ill = ent(7, EntityKind::Hero, 0, 2048, 2048, 100);
+    ill.illusion = true;
+    let mut foe = ent(9, EntityKind::Hero, 1, 2400, 2048, 100);
+    foe.illusion = true;
+    foe.ghost = true; // 同框：迷雾残影 + 幻象正交
+    let plain = ent(3, EntityKind::Hero, 0, 1800, 2048, 100);
+    let s = r.update(&view_with(10, vec![ill, foe, plain], vec![]), 0.0);
+    let base_a = TEAM_COLORS[0].a as f32;
+    let mine = s.entity(7).unwrap();
+    assert!(
+        (mine.fill.a as f32 - base_a * 0.55).abs() < 1.0,
+        "幻象 alpha ×0.55：{} vs {}",
+        mine.fill.a,
+        base_a
+    );
+    assert_eq!(mine.fill.r, TEAM_COLORS[0].r, "色不压（ghost 才压色）");
+    let ghosted = s.entity(9).unwrap();
+    assert_ne!(ghosted.fill, TEAM_COLORS[1], "ghost 仍压色（正交叠加）");
+    assert!(ghosted.fill.a != 255, "幻象侧 alpha 缩放仍生效（叠加态）");
+    assert_eq!(s.entity(3).unwrap().fill.a, 255, "常实体不透明");
 }

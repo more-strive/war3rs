@@ -348,6 +348,7 @@ impl Renderer {
                 flash,
                 is_self,
                 ghost: e.ghost,
+                illusion: e.illusion,
                 art: art_ix.get(&(e.kind, e.team)).copied(),
             });
         }

@@ -177,6 +177,10 @@ pub(super) fn sync_units(
                     image: img,
                     color: if s.ghost {
                         to_color_a(Rgba::rgb(255, 255, 255), 0.55)
+                    } else if s.illusion {
+                        // 幻象半透明（切片④）：raster/compose 同款 0.60
+                        // ——窗口与无头回归逐像素一致
+                        to_color_a(Rgba::rgb(255, 255, 255), 0.60)
                     } else {
                         Color::srgb(1.0, 1.0, 1.0)
                     },

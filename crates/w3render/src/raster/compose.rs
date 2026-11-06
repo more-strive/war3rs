@@ -61,7 +61,20 @@ impl Raster {
                     }
                 }
                 // 残影半透：它在雾里"不在场"，画成记忆的浓度
-                r.blit(tex, cx, cy, s.size_px, if s.ghost { 0.55 } else { 1.0 });
+                // 幻象半透明（切片④）：ghost 优先（冻结观感），幻象 0.60
+                r.blit(
+                    tex,
+                    cx,
+                    cy,
+                    s.size_px,
+                    if s.ghost {
+                        0.55
+                    } else if s.illusion {
+                        0.60
+                    } else {
+                        1.0
+                    },
+                );
             } else {
                 match s.shape {
                     Shape::Square => {

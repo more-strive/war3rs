@@ -318,6 +318,7 @@ mod tests {
             mana: 0,
             max_mana: 0,
             ghost: false,
+            illusion: false,
             action: Default::default(),
             facing: 255,
         };

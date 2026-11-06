@@ -24,6 +24,7 @@ fn server_msg_roundtrip() {
                 mana: 284,
                 max_mana: 400,
                 ghost: false,
+                illusion: false,
                 action: Default::default(),
                 facing: 255,
             },
@@ -39,6 +40,7 @@ fn server_msg_roundtrip() {
                 mana: 0,
                 max_mana: 0,
                 ghost: true,
+                illusion: true,
                 action: Default::default(),
                 facing: 255,
             },
@@ -76,6 +78,7 @@ fn delta_roundtrip_and_apply() {
             mana: 10,
             max_mana: 60,
             ghost: false,
+            illusion: false,
             action: Default::default(),
             facing: 255,
         }],
@@ -106,6 +109,7 @@ fn delta_roundtrip_and_apply() {
                     mana: 0,
                     max_mana: 0,
                     ghost: false,
+                    illusion: false,
                     action: Default::default(),
                     facing: 255,
                 },
@@ -120,6 +124,7 @@ fn delta_roundtrip_and_apply() {
                     mana: 0,
                     max_mana: 0,
                     ghost: false,
+                    illusion: false,
                     action: Default::default(),
                     facing: 255,
                 },
@@ -159,6 +164,7 @@ fn ghost_flag_must_be_zero_or_one() {
     buf.extend_from_slice(&0u32.to_le_bytes()); // mana
     buf.extend_from_slice(&0u32.to_le_bytes()); // max_mana
     buf.push(2); // ghost = 2：非法取值
+    buf.push(0); // illusion = 0（切片④）
     buf.push(0); // action = Stand
     buf.push(0); // facing = 0
     buf.extend_from_slice(&0u16.to_le_bytes()); // 事件数 = 0
@@ -456,4 +462,37 @@ fn ability_texts_roundtrip_and_cap() {
         ServerMsg::decode(&bad),
         Err(ProtoError::TooMany { cap: 24, .. })
     ));
+}
+
+/// 幻象位同 ghost 纪律：只认 0/1，非法值拒收（切片④）
+#[test]
+fn illusion_flag_must_be_zero_or_one() {
+    // 复用 ghost 测试的骨架：ghost=0 合法，illusion=2 非法
+    let mut buf = vec![2u8]; // Snapshot
+    buf.extend_from_slice(&0u32.to_le_bytes()); // tick
+    buf.extend_from_slice(&1u16.to_le_bytes()); // 实体数
+    buf.extend_from_slice(&7u32.to_le_bytes()); // id
+    buf.push(1); // kind = Ancient
+    buf.push(0); // team
+    buf.extend_from_slice(&0i16.to_le_bytes());
+    buf.extend_from_slice(&0i16.to_le_bytes());
+    buf.extend_from_slice(&0u32.to_le_bytes()); // hp
+    buf.extend_from_slice(&0u32.to_le_bytes()); // max_hp
+    buf.extend_from_slice(&0u32.to_le_bytes()); // mana
+    buf.extend_from_slice(&0u32.to_le_bytes()); // max_mana
+    buf.push(0); // ghost = 0
+    buf.push(2); // illusion = 2：非法取值
+    buf.push(0); // action
+    buf.push(0); // facing
+    buf.extend_from_slice(&0u16.to_le_bytes()); // 事件数
+    assert!(matches!(
+        ServerMsg::decode(&buf),
+        Err(ProtoError::BadTag(2))
+    ));
+    // 记录内第 28 字节 = 幻象位：合法取值解回 illusion=true
+    buf[7 + 27] = 1;
+    let ServerMsg::Snapshot(s) = ServerMsg::decode(&buf).unwrap() else {
+        panic!("合法负载必须可解");
+    };
+    assert!(s.entities[0].illusion);
 }
