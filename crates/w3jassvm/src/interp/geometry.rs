@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use crate::value::{Handle, Value};
 use crate::ExecError;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(crate) struct Rect4 {
     pub(crate) minx: f32,
     pub(crate) miny: f32,
@@ -33,6 +33,11 @@ pub(crate) struct Rect4 {
 pub(crate) struct Geometry {
     locs: HashMap<u32, (f32, f32)>,
     rects: HashMap<u32, Rect4>,
+    /// 地图边界三 native 的全局 rect（QP1 进场流地基，192 刀）：
+    /// GetPlayableMapRect / GetEntireMapRect / GetWorldBounds 同源。
+    /// None = 宿主未注入（零值 rect 惰性建——与桩时代行为兼容）
+    playable: Option<Handle>,
+    entire: Option<Handle>,
 }
 
 impl Geometry {
@@ -40,7 +45,62 @@ impl Geometry {
         Self {
             locs: HashMap::new(),
             rects: HashMap::new(),
+            playable: None,
+            entire: None,
         }
+    }
+
+    /// 边界槽读取（native 惰性建两步法：先查后建，避开 alloc 借用交叠）
+    pub(crate) fn map_rect_get(&self, entire: bool) -> Option<Handle> {
+        if entire {
+            self.entire
+        } else {
+            self.playable
+        }
+    }
+
+    /// 边界槽写入（新句柄入表为零值——注入前调用的桩兼容行为）
+    pub(crate) fn map_rect_set(&mut self, entire: bool, h: Handle) {
+        self.rects.entry(h.0).or_default();
+        if entire {
+            self.entire = Some(h);
+        } else {
+            self.playable = Some(h);
+        }
+    }
+
+    /// 地图边界注入（宿主初始化参数——不进 tick 哈希，ADR-0009 纪律）。
+    /// playable 取 w3i 相机边界、entire = playable 外扩 pad（边界带）。
+    /// 重复注入覆盖旧句柄（幂等组装）
+    pub(crate) fn set_map_bounds(
+        &mut self,
+        playable_handle: impl FnOnce() -> Handle,
+        entire_handle: impl FnOnce() -> Handle,
+        (minx, miny, maxx, maxy): (f32, f32, f32, f32),
+        pad: f32,
+    ) {
+        let p = playable_handle();
+        self.rects.insert(
+            p.0,
+            Rect4 {
+                minx,
+                miny,
+                maxx,
+                maxy,
+            },
+        );
+        self.playable = Some(p);
+        let e = entire_handle();
+        self.rects.insert(
+            e.0,
+            Rect4 {
+                minx: minx - pad,
+                miny: miny - pad,
+                maxx: maxx + pad,
+                maxy: maxy + pad,
+            },
+        );
+        self.entire = Some(e);
     }
 
     pub(crate) fn loc_create(&mut self, h: Handle, x: f32, y: f32) {
@@ -121,6 +181,23 @@ pub(crate) fn native(
                 .map_or((0.0, 0.0), |u| (u.x, u.y));
             let h = it.alloc_handle();
             it.geom.loc_create(h, x, y);
+            r(Value::Handle(h))
+        }
+        // 地图边界三 native（192 刀 QP1 进场地基）：无注入 = 惰性零值 rect
+        //（真句柄——与桩时代 GetRectMaxX==0 观测兼容）；注入后同柄复用
+        //（InitMapRects 惯用法 bj_mapInitialPlayableArea 全局单例贴原版）
+        "GetPlayableMapRect" | "GetEntireMapRect" | "GetWorldBounds" => {
+            // WorldBounds = 整个世界可达域——与 entire 同一张（引擎无
+            // 地图外概念，假设档记档；消费面 = 全图枚举判据，够用）
+            let want_entire = name != "GetPlayableMapRect";
+            let h = match it.geom.map_rect_get(want_entire) {
+                Some(h) => h,
+                None => {
+                    let h = it.alloc_handle();
+                    it.geom.map_rect_set(want_entire, h);
+                    h
+                }
+            };
             r(Value::Handle(h))
         }
         "Rect" => {

@@ -501,6 +501,23 @@ impl<'a> Interp<'a> {
         );
     }
 
+    /// 地图边界注入（192 刀 QP1 进场地基）：playable 取 w3i 相机边界、
+    /// entire = playable 外扩 pad（边界带，假设档）。初始化参数族——
+    /// 不进 tick 哈希（ADR-0009）；config 前调（InitMapRects 要拿到真值）
+    pub fn set_map_bounds(&mut self, minx: f32, miny: f32, maxx: f32, maxy: f32, pad: f32) {
+        let a = self.alloc_handle();
+        let b = self.alloc_handle();
+        self.geom
+            .set_map_bounds(move || a, move || b, (minx, miny, maxx, maxy), pad);
+    }
+
+    /// 相机边界注入（192 刀 QP1 进场地基）：Blizzard.j InitMapRects 的
+    /// bj_mapInitialPlayableArea 源——GetCameraBound* 族自此返回真值。
+    /// 初始化参数族——不进 tick 哈希（ADR-0009）；config 前调
+    pub fn set_camera_bounds(&mut self, minx: f32, miny: f32, maxx: f32, maxy: f32) {
+        self.camera.bounds = Some((minx, miny, maxx, maxy));
+    }
+
     /// 物品补货表注入（3.4 商店库存消费）：itemId → 补货秒（桥从
     /// ItemData.stock_regen[istr] 组装）。初始化参数族——不进 tick 哈希
     /// （ADR-0009）；应与 item_catalog 同期（config/main 前）调

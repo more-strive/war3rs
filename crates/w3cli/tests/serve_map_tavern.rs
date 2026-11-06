@@ -236,10 +236,13 @@ async fn real_clients_tavern_hero_selection() {
         }
         tokio::time::sleep(Duration::from_millis(40)).await;
     }
-    assert_eq!(
-        stock_now(&views[0]),
-        Some(0),
-        "已购英雄的货架条目应扣减为 0（(1,1) 唯一语义）"
+    // 已购条目不可复选：售罄（Some(0)，静态货架扣减）或清场（None——
+    // 192 刀相机边界修复后 QP1 进场流复活，全员选完脚本会清酒馆目录，
+    // 条目随之消失；两形态都阻断复选）
+    assert!(
+        matches!(stock_now(&views[0]), None | Some(0)),
+        "已购英雄条目应售罄或随清场消失（实得 {:?}）",
+        stock_now(&views[0])
     );
     let Some(buyer1) = nearest_own(shop0, 1) else {
         panic!("座位 1 应有 buyer");
@@ -271,4 +274,295 @@ async fn real_clients_tavern_hero_selection() {
     drop(clients);
     h.abort();
     eprintln!("真人酒馆选人：-ap(真) → BuyItem(真) → 十英雄归座，货架唯一性复验过，硬拒 {rejects}");
+}
+
+/// 真图 repick 流 e2e（第一百九十二刀）：185 记档余量兑现——静态货架
+/// 与脚本清架语义互通的验收。链路：`-ap`（真人聊天）→ 酒馆买英雄 A
+/// （静态货架 (1,1) 扣减）→ 真人打 `-repick` → 脚本 G82 闸（金 ≥100/
+/// 满血满蓝/一次性）→ GA2（脚本扣 100 金 + `Q5I` 删旧英雄 + 重造选圈
+/// n00C）→ 再买英雄 B（A 条目已售罄不可复选，B 归座）。全程零宿主注入。
+/// 依赖 native（AdjustPlayerStateBJ/RemoveUnit/CreateUnitAtLoc/hashtable/
+/// ExecuteFunc）均已实现——本 e2e 同时是「换英雄流首次被引擎打到」的
+/// 回归锚。语料缺席跳过。
+#[tokio::test]
+async fn real_client_repick_then_buy_another_hero() {
+    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let map = base.join(MAP);
+    let game = base.join(GAME);
+    if !map.is_file() || !game.is_dir() {
+        eprintln!("跳过：缺少 {} 或 {}", map.display(), game.display());
+        return;
+    }
+    let (tx, rx) = std::sync::mpsc::channel::<w3cli::serve::ScriptedServeInfo>();
+    let make: Box<dyn FnOnce() -> w3server::Match + Send> = {
+        let (map, game) = (map.clone(), game.clone());
+        Box::new(
+            move || match w3cli::serve::scripted_match_raw(&map, &game) {
+                Ok(Some((m, info))) => {
+                    let _ = tx.send(info);
+                    m
+                }
+                Ok(None) => panic!("地图不存在：{}", map.display()),
+                Err(e) => panic!("裸组装失败：{e}"),
+            },
+        )
+    };
+    let srv = Server::bind_tuned("127.0.0.1:0", 5, 20)
+        .await
+        .unwrap()
+        .with_sim(make);
+    let addr = srv.local_addr().unwrap();
+    let stats = srv.stats();
+    let addr_s = addr.to_string();
+    let h = tokio::spawn(async move {
+        let _ = srv.run().await;
+    });
+
+    let mut clients = Vec::new();
+    for i in 0..SLOT_COUNT {
+        clients.push(
+            Client::connect(&addr_s, &format!("rp{i}"))
+                .await
+                .unwrap_or_else(|e| panic!("第 {i} 客户端：{e:?}")),
+        );
+    }
+    let info = rx.recv_timeout(Duration::from_secs(60)).expect("组装回执");
+    let mut view = ClientView::new();
+
+    let hero_of = |seat: u8| -> Option<u32> {
+        let w = info.world.lock().unwrap();
+        w.entities
+            .iter()
+            .find(|e| {
+                e.is_alive()
+                    && e.owner == Some(seat)
+                    && e.unit_definition
+                        .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero))
+            })
+            .map(|e| e.id)
+    };
+    let nearest_own = |shop: u32, seat: u8| -> Option<u32> {
+        let w = info.world.lock().unwrap();
+        let (sx, sy) = w.entity(shop).map(|s| (s.x, s.y))?;
+        w.entities
+            .iter()
+            .filter(|e| e.is_alive() && e.owner == Some(seat))
+            .min_by(|a, b| {
+                // §5.5：距离平方比较，不开方
+                let da = (a.x - sx) * (a.x - sx) + (a.y - sy) * (a.y - sy);
+                let db = (b.x - sx) * (b.x - sx) + (b.y - sy) * (b.y - sy);
+                da.partial_cmp(&db).expect("距离可比")
+            })
+            .map(|e| e.id)
+    };
+    // ① -ap + 门开
+    for c in &clients {
+        c.chat(0, "-ap").await.expect("-ap 应发出");
+    }
+    let deadline = Instant::now() + Duration::from_secs(120);
+    loop {
+        while let Some(msg) = clients[0].try_recv() {
+            view.apply(&msg);
+        }
+        if view.tick >= 400 || Instant::now() > deadline {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    // ② 酒馆发现 + 买 A（第一家首条在架的英雄）
+    let taverns: Vec<(u32, Vec<i32>)> = view
+        .shops
+        .iter()
+        .filter(|(_, es)| es.iter().any(|e| is_hero_code(e.item)))
+        .map(|(shop, es)| {
+            (
+                *shop,
+                es.iter()
+                    .filter(|e| is_hero_code(e.item))
+                    .map(|e| e.item)
+                    .collect(),
+            )
+        })
+        .collect();
+    assert!(taverns.len() >= 3, "酒馆发现（≥3 家）");
+    let (shop0, items0) = &taverns[0];
+    let hero_a_item = items0[0];
+    let buyer = nearest_own(*shop0, 0).expect("座位 0 应有 buyer");
+    clients[0]
+        .send_orders(
+            0,
+            &[w3proto::Order::BuyItem {
+                unit: buyer,
+                shop: *shop0,
+                item: hero_a_item,
+            }],
+        )
+        .await
+        .expect("买 A 应发出");
+    let mut hero_a = None;
+    let wait = Instant::now() + Duration::from_secs(2);
+    while Instant::now() < wait {
+        while let Some(msg) = clients[0].try_recv() {
+            view.apply(&msg);
+        }
+        if let Some(id) = hero_of(0) {
+            hero_a = Some(id);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
+    let hero_a = hero_a.expect("英雄 A 应归座");
+
+    // ②b 其余九座位也买（G82 的 A3 闸 = **全员选完**才开——O91 逐玩家
+    //     轮询确认；只买一座位 A3 永不 true，repick 必拒）。串行快等：
+    //     并发同条目会撞生效期库存竞争（A 桶静默），且快进 ~20x 下
+    //     墙钟即游戏时——串行 9 座 ×300ms ≈ 3s 墙，窗口（tick<2400）内
+    for seat in 1..SLOT_COUNT as u8 {
+        'seat: for attempt in 0..4u8 {
+            if hero_of(seat).is_some() {
+                break 'seat;
+            }
+            while let Some(msg) = clients[seat as usize].try_recv() {
+                view.apply(&msg);
+            }
+            for (shop, items) in taverns.iter().skip((attempt as usize) % taverns.len()) {
+                for &item in items.iter() {
+                    let in_stock = view
+                        .shops
+                        .get(shop)
+                        .and_then(|es| es.iter().find(|e| e.item == item))
+                        .is_some_and(|e| e.stock > 0);
+                    if !in_stock {
+                        continue;
+                    }
+                    let Some(b) = nearest_own(*shop, seat) else {
+                        continue;
+                    };
+                    clients[seat as usize]
+                        .send_orders(
+                            0,
+                            &[w3proto::Order::BuyItem {
+                                unit: b,
+                                shop: *shop,
+                                item,
+                            }],
+                        )
+                        .await
+                        .expect("买令应发出");
+                    let wait = Instant::now() + Duration::from_millis(300);
+                    while Instant::now() < wait {
+                        while let Some(msg) = clients[seat as usize].try_recv() {
+                            view.apply(&msg);
+                        }
+                        if hero_of(seat).is_some() {
+                            break;
+                        }
+                        tokio::time::sleep(Duration::from_millis(30)).await;
+                    }
+                    if hero_of(seat).is_some() {
+                        break 'seat;
+                    }
+                }
+            }
+        }
+    }
+    let missing: Vec<u8> = (1..SLOT_COUNT as u8)
+        .filter(|&s| hero_of(s).is_none())
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "十座位应全员买入（缺 {missing:?}——A3 闸要全员选完；tick {}）",
+        view.tick
+    );
+
+    // ③ repick 窗口：A3（全员选完轮询）之后、H3 锁（main+120s = tick
+    //    2400）之前——取 tick ≥800（轮询余量）且 <2400
+    let wait = Instant::now() + Duration::from_secs(120);
+    loop {
+        while let Some(msg) = clients[0].try_recv() {
+            view.apply(&msg);
+        }
+        if view.tick >= 800 || Instant::now() > wait {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(
+        view.tick >= 800 && view.tick < 2400,
+        "repick 窗口应落在 [800, 2400)（实际 tick {}）",
+        view.tick
+    );
+    clients[0].chat(0, "-repick").await.expect("-repick 应发出");
+    let mut gone = false;
+    let wait = Instant::now() + Duration::from_secs(4);
+    while Instant::now() < wait {
+        while let Some(msg) = clients[0].try_recv() {
+            view.apply(&msg);
+        }
+        if hero_of(0).is_none() {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(gone, "repick 后旧英雄应被脚本删除");
+
+    // ④ A 条目已售罄不可复选（视图库存锚）；买 B（同家第二在架条目）
+    let stock_of = |v: &ClientView, item: i32| -> Option<u8> {
+        v.shops
+            .get(shop0)?
+            .iter()
+            .find(|e| e.item == item)
+            .map(|e| e.stock)
+    };
+    let wait = Instant::now() + Duration::from_millis(800);
+    while Instant::now() < wait {
+        while let Some(msg) = clients[0].try_recv() {
+            view.apply(&msg);
+        }
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
+    assert_eq!(
+        stock_of(&view, hero_a_item),
+        Some(0),
+        "已购条目保持售罄（不可 repick 回同一英雄）"
+    );
+    let hero_b_item = *items0
+        .iter()
+        .find(|&&it| it != hero_a_item && stock_of(&view, it).is_some_and(|s| s > 0))
+        .expect("应有第二条在架英雄");
+    let buyer = nearest_own(*shop0, 0).expect("repick 后座位 0 仍有 buyer（重造的 n00C）");
+    clients[0]
+        .send_orders(
+            0,
+            &[w3proto::Order::BuyItem {
+                unit: buyer,
+                shop: *shop0,
+                item: hero_b_item,
+            }],
+        )
+        .await
+        .expect("买 B 应发出");
+    let mut hero_b = None;
+    let wait = Instant::now() + Duration::from_secs(3);
+    while Instant::now() < wait {
+        while let Some(msg) = clients[0].try_recv() {
+            view.apply(&msg);
+        }
+        if let Some(id) = hero_of(0) {
+            hero_b = Some(id);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(40)).await;
+    }
+    let hero_b = hero_b.expect("repick 后应能再买英雄 B");
+    assert_ne!(hero_a, hero_b, "两只英雄应是不同实体");
+
+    let rejects = stats.get(&stats.rejected_cmds);
+    drop(clients);
+    h.abort();
+    assert_eq!(rejects, 0, "repick 全程不应有硬拒");
+    eprintln!(
+        "repick e2e：买 A {hero_a} → -repick（脚本删旧+重造圈）→ 买 B {hero_b}，A 条目售罄不可复选，硬拒 {rejects}"
+    );
 }

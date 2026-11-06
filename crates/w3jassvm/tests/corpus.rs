@@ -190,7 +190,7 @@ function ProbeGeometry takes nothing returns nothing
     set probe_lx = GetLocationX(l)
     set probe_cx = GetRectCenterX(Rect(1.0, 0.0, 5.0, 8.0))
     set probe_rect_ok = bj_mapInitialPlayableArea != null
-    set probe_area_ok = GetRectMaxX(bj_mapInitialPlayableArea) == 0.0
+    set probe_area_ok = GetRectMaxX(bj_mapInitialPlayableArea) == 640.0
 endfunction
 ";
     let mut units = parse_unit(&["Scripts\\common.j", "Scripts\\Blizzard.j"]);
@@ -225,7 +225,7 @@ endfunction
     assert_eq!(
         it.global("probe_area_ok"),
         Some(&Value::Bool(true)),
-        "相机 native 桩全零 → 初始区域边界 0（如实申报桩边界）"
+        "无地图注入时边界 = ±GetCameraMargin(640)（192 刀相机边界族出桩后——         桩边界槽 0 × margin 640；有注入时为 w3i 相机边界±margin，见 serve e2e）"
     );
 }
 

@@ -360,6 +360,25 @@ fn scripted_match_impl(
     let mut vm = w3jassvm::Interp::with_fuel(4_000_000_000);
     vm.load(units);
     vm.init_globals().map_err(|e| format!("全局初始化：{e}"))?;
+    // 地图边界注入（192 刀 QP1 进场地基）：playable = w3i 相机边界，
+    // entire 外扩 640（5 格边界带——DotA playable 118×120 vs 全图 128×128
+    // 的差；假设档记档）。InitMapRects（config 前）要拿到真值——全图
+    // enter 注册（QP1 进场流/K1 记录）自此可触发
+    {
+        let cb = map_data.info.camera_bounds;
+        let (minx, miny, maxx, maxy) = (
+            cb[0].min(cb[4]),
+            cb[1].min(cb[5]),
+            cb[2].max(cb[6]),
+            cb[3].max(cb[7]),
+        );
+        // 相机边界（Blizzard.j InitMapRects 的 playable 源——margin 640
+        // 外扩后覆盖 DotA 边界带的选圈/酒馆区，QP1 全图 enter 自此可触发）
+        vm.set_camera_bounds(minx, miny, maxx, maxy);
+        // GetPlayableMapRect/GetEntireMapRect 槽（真图 InitMapRects 不走
+        // 它们，其他地图惯例面保留）
+        vm.set_map_bounds(minx, miny, maxx, maxy, 640.0);
+    }
     let g = w3bridge::ScriptedGame::with_unit_data_and_layout(
         vm,
         world,

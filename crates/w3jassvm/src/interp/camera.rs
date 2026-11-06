@@ -28,6 +28,9 @@ pub(crate) struct CameraSetup {
 pub(crate) struct CameraTable {
     /// 当前镜头目标点（SetCameraPosition / PanCameraTo[Timed] 写）
     target: (f32, f32),
+    /// 相机边界（192 刀 QP1 进场地基）：w3i camera_bounds 前四值归一
+    /// （minx,miny,maxx,maxy）。None = 宿主未注入（零值——桩时代行为）
+    pub(crate) bounds: Option<(f32, f32, f32, f32)>,
     setups: Vec<CameraSetup>,
     field_h: HashMap<i32, u32>,
     field_c: HashMap<u32, i32>,
@@ -37,6 +40,7 @@ impl CameraTable {
     pub(crate) fn new() -> Self {
         Self {
             target: (0.0, 0.0),
+            bounds: None,
             setups: Vec::new(),
             field_h: HashMap::new(),
             field_c: HashMap::new(),
@@ -134,7 +138,16 @@ pub(crate) fn native(
         "SetCameraBounds" => r(Value::Null), // 八参边界记账无读回，直断空转
         "GetCameraField" => r(Value::Real(0.0)), // 无当前相机应用面（假设档）
         "GetCameraEyePositionX" | "GetCameraEyePositionY" => r(Value::Real(0.0)),
-        "GetCameraMargin" => r(Value::Real(0.0)),
+        // —— 相机边界族（192 刀 QP1 进场地基）：真图 Blizzard.j 的
+        //    InitMapRects 用它们建 bj_mapInitialPlayableArea（此前零值桩
+        //    → 0×0 矩形 → 全图 enter 永不触发 → QP1 进场流全灭）
+        "GetCameraBoundMinX" => r(Value::Real(it.camera.bounds.map_or(0.0, |b| b.0))),
+        "GetCameraBoundMinY" => r(Value::Real(it.camera.bounds.map_or(0.0, |b| b.1))),
+        "GetCameraBoundMaxX" => r(Value::Real(it.camera.bounds.map_or(0.0, |b| b.2))),
+        "GetCameraBoundMaxY" => r(Value::Real(it.camera.bounds.map_or(0.0, |b| b.3))),
+        // 四向同值假设档（引擎内部常量未证，真值待原版探针；QM1 只吃
+        // 单调性——边界外扩量级对即可）
+        "GetCameraMargin" => r(Value::Real(640.0)),
         _ => None,
     }
 }
