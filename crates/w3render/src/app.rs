@@ -45,6 +45,7 @@ mod icons;
 mod input;
 mod loading;
 mod minimap;
+mod models;
 mod name_tip;
 mod scoreboard;
 mod shop;
@@ -61,6 +62,9 @@ pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
 pub use input::CastShapeProbe;
 use input::{demo_driver, handle_input};
+// 供给类型在 scene::model::impostor（默认档——宿主装载层无窗口依赖），
+// 这里给 w3game/w3cli 一个与 IconProbe 系并列的便捷出口
+pub use crate::scene::model::impostor::{ModelProbe, ModelSupply};
 use minimap::{refresh_minimap, spawn_minimap};
 pub use name_tip::NameProbe;
 use name_tip::{refresh_name_tip, spawn_name_tip};
@@ -113,6 +117,13 @@ pub struct WatchConfig {
     /// 单位名字探针（227 余量②/S4）：rawcode → 名。宿主（w3cli render 侧）
     /// 从 objdata names 侧表注入；`None`（未传 `--art`）= hover 回退 4CC 码
     pub names: Option<NameProbe>,
+    /// 单位 3D 模型供给（R3 收官）：kind 档种子 + rawcode 惰性探针，宿主
+    /// （w3cli `watch_models` 层）装载。`None`（未传 `--models`）= 全 2D
+    /// 精灵路径，行为与本刀之前逐位一致——美术是增益不是门槛
+    pub models: Option<ModelSupply>,
+    /// 地形高程（R3）：impostor 落地高度 ground_z 用，宿主从 `--map` 的
+    /// w3e 直传；`None`（无图漫游窗）= 模型层不启用
+    pub terrain: Option<std::sync::Arc<w3formats::w3e::Terrain>>,
 }
 
 /// 截图计划
@@ -169,6 +180,8 @@ struct Viewer {
     cast_shapes: Option<CastShapeProbe>,
     /// 装载屏运行时状态（spawn 数据 + 已显示秒数）；None = 无/已收场
     loading: Option<loading::LoadingState>,
+    /// 单位 3D 模型运行时（R3）：`None` = 全 2D 路径
+    models: Option<models::ModelRt>,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -202,6 +215,8 @@ pub fn run(
     for (kind, team, tex) in art {
         renderer.set_art(kind, team, tex);
     }
+    // R3 模型层：供给在场才建运行时（None = 全 2D 路径，逐位不变）
+    let model_rt = cfg.models.map(|supply| models::boot(supply, cfg.terrain));
     renderer.hero = cfg.hero;
     renderer.me = cfg.player;
     // 一进游戏就选中自己的英雄：这是 RTS 惯例，也让 HUD 第二行一开就有内容
@@ -241,6 +256,7 @@ pub fn run(
         attack_move_armed: false,
         cast_armed: None,
         cast_shapes: cfg.cast_shapes,
+        models: model_rt,
         shop_open: None,
         scoreboard_open: false,
         chat: None,

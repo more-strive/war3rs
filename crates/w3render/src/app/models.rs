@@ -1,0 +1,133 @@
+//! 单位 3D 模型运行时（R3 收官）：Bank/Animator/impostor 缓存在窗口侧的宿主。
+//!
+//! [`super::Viewer`] 持有 `Option<ModelRt>`——`None`（未传 `--models`）时
+//! 窗口全走 2D 精灵路径，行为与本刀之前逐位一致（美术是增益不是门槛，
+//! ADR-0002 双层纪律）。装载/查表在宿主外（w3cli 的 `watch_models` 层），
+//! 本 crate 不碰 MPQ/w3objdata——与 IconProbe/NameProbe 同一探针纪律。
+//!
+//! # 借用形状
+//!
+//! [`Animator::units`] 会借走 Bank，而缓存/句柄表又要可变借用——两者不能
+//! 同时经 `&mut ModelRt` 出口。所以本模块把每帧动画决策在 [`advance`] 里
+//! 落成**自有**的 [`Pose`] 快照（不借任何东西），[`impostor_for`] 单入口
+//! 拿快照回 Bank 解模型、光栅/上传缓存句柄——可变借用从头到尾留在这里。
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use bevy::asset::Assets;
+use bevy::image::Image;
+use bevy::prelude::Handle;
+
+use w3formats::w3e::Terrain;
+use w3proto::{ClientView, EntityId, EntityKind};
+
+use crate::scene::model::impostor::{self, ImpostorCache, ImpostorKey, ModelProbe, ModelSupply};
+use crate::scene::model::{Act, Animator, Bank};
+
+/// 一个实体这一帧的动画决策（自有数据——窗口侧不借 Bank/Animator）
+pub(crate) struct Pose {
+    act: Act,
+    time: Option<f32>,
+    yaw: f32,
+}
+
+/// 窗口侧运行时（主线程，随 Viewer 生命周期）
+pub(crate) struct ModelRt {
+    bank: Bank,
+    animator: Animator,
+    poses: HashMap<EntityId, Pose>,
+    cache: ImpostorCache,
+    /// 键 → GPU 句柄，与 cache 同寿命——LRU 逐出的键同步摘句柄
+    handles: HashMap<ImpostorKey, Handle<Image>>,
+    /// ground_z（落地高度）需要 w3e；`None`（无图漫游窗）→ 不启用模型层
+    terrain: Option<Arc<Terrain>>,
+    probe: ModelProbe,
+}
+
+/// 由供给建运行时（run() 组装期一次）
+pub(super) fn boot(supply: ModelSupply, terrain: Option<Arc<Terrain>>) -> ModelRt {
+    let mut bank = Bank::default();
+    for (kind, team, mdx, textures) in supply.seeds {
+        bank.insert(kind, team, mdx, textures);
+    }
+    ModelRt {
+        bank,
+        animator: Animator::new(),
+        poses: HashMap::new(),
+        cache: ImpostorCache::new(),
+        handles: HashMap::new(),
+        terrain,
+        probe: supply.probe,
+    }
+}
+
+/// 收帧后推进（pump_frames 内调用）：首见 rawcode 惰性装载 + 动画状态机
+/// 步进 + 落姿态快照。无地形（漫游窗）时整个模型层不启用——单位无从落地
+pub(super) fn advance(rt: &mut ModelRt, view: &ClientView) {
+    if rt.terrain.is_none() {
+        return;
+    }
+    for &id in view.entities.keys() {
+        let Some(rc) = view.rawcode(id).filter(|&r| r != 0) else {
+            continue;
+        };
+        if rt.bank.has_typed(rc) {
+            continue;
+        }
+        let mut got = false;
+        for team in [0u8, 1u8] {
+            if let Some((mdx, textures)) = (rt.probe)(rc, team) {
+                rt.bank.insert_typed(rc, team, mdx, textures);
+                got = true;
+            }
+        }
+        if !got {
+            rt.bank.mark_missing_typed(rc);
+        }
+    }
+    rt.animator.update(view, &rt.bank);
+    rt.poses = rt
+        .animator
+        .poses(view)
+        .map(|(id, act, time, yaw)| (id, Pose { act, time, yaw }))
+        .collect();
+}
+
+/// 模型命中的实体 → impostor GPU 句柄（未命中 `None` → 2D 路径）。
+/// 单入口设计：cache/handles 的可变借用留在本模块，调用方只拿句柄
+pub(super) fn impostor_for(
+    rt: &mut ModelRt,
+    view: &ClientView,
+    id: EntityId,
+    kind: EntityKind,
+    team: u8,
+    images: &mut Assets<Image>,
+) -> Option<Handle<Image>> {
+    let pose = rt.poses.get(&id)?;
+    let rawcode = view.rawcode(id);
+    let (typed, model) = rt.bank.resolve_layer(rawcode, kind, team)?;
+    let mref = if typed {
+        impostor::ModelRef::Typed(rawcode.unwrap_or(0), team)
+    } else {
+        impostor::ModelRef::Kind(kind, team)
+    };
+    let key = impostor::key(mref, pose.act, pose.time, pose.yaw);
+    if rt.cache.get(&key).is_none() {
+        let im = impostor::render(&key, &model.mdx, &model.textures);
+        rt.cache.put(key, im);
+    }
+    // LRU 逐出的键同步摘句柄并释放 Assets 里的图
+    for gone in rt.cache.take_evicted() {
+        if let Some(h) = rt.handles.remove(&gone) {
+            images.remove(&h);
+        }
+    }
+    if let Some(h) = rt.handles.get(&key) {
+        return Some(h.clone());
+    }
+    let im = rt.cache.get(&key)?;
+    let handle = images.add(super::tex::impostor_image(im.rgba.clone()));
+    rt.handles.insert(key, handle.clone());
+    Some(handle)
+}

@@ -260,6 +260,10 @@ pub enum Command {
         /// 游戏安装目录：从 war3.mpq 等抽单位图标做美术（缺省色块）
         #[arg(long)]
         art: Option<PathBuf>,
+        /// 单位用 3D 模型渲染（R3）：CPU 光栅 impostor。需要 --art 与 --map
+        /// 双全；缺档单位回退 2D 图标/色块（美术是增益不是门槛）
+        #[arg(long)]
+        models: bool,
     },
     /// 地图漫游窗口（M1）：烘焙底图 + WASD/滚轮漫游，免服务器（需 --features window）
     #[cfg(feature = "window")]

@@ -55,6 +55,9 @@ pub fn run_watch(
     // 单位名字探针（227 余量②/S4）：rawcode→名，宿主从 objdata names
     // 侧表注入；缺席 = hover 回退 4CC 码（IconProbe 同款降级）
     names: Option<w3render::app::NameProbe>,
+    // 单位 3D 模型供给（R3 收官）：kind 档种子 + rawcode 惰性探针，宿主
+    // （w3cli watch_models 层）装载；缺席 = 单位全走 2D 精灵路径
+    models: Option<w3render::app::ModelSupply>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -185,6 +188,14 @@ pub fn run_watch(
             console,
             // 单位名字探针：None = hover 回退 4CC 码
             names,
+            // 单位 3D 模型供给（R3）：None = 全 2D 精灵路径（逐位保持旧行为）
+            models,
+            // 地形高程（R3 ground_z）：w3e 直传（Arc 共享，烘焙底图之外
+            // 的第二份消费——两档各自独立降级）
+            terrain: args
+                .map
+                .as_ref()
+                .map(|(_, t)| std::sync::Arc::new(t.clone())),
         },
         img,
         art,

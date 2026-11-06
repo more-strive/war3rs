@@ -6,8 +6,9 @@
 use crate::EntityId;
 
 /// 实体类别（v0 简化集；完整 rawcode 对象系统在 objdata 合并后接入）
-/// `Ord` 只服务渲染端美术表的稳定排序，不影响线上编码
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// `Ord` 只服务渲染端美术表的稳定排序，不影响线上编码；`Hash` 服务
+/// 渲染端内容寻址缓存键（R3 impostor），同样不进线上编码
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EntityKind {
     Ancient,
     Hero,

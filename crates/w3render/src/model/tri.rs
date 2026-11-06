@@ -292,14 +292,39 @@ fn edge(a: &Vertex, b: &Vertex, c: &Vertex) -> f32 {
     (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 }
 
+/// 加色合成（直 alpha 目标）。
+///
+/// 不透明底（dst.a=255，离线整图路径）：退化为 `dst + src`、alpha 保持
+/// 255——与旧行为一致。**透明底**（R3 impostor 画布——本混合器第一个
+/// 透明背景消费者）：旧实现把 alpha 写死 255，加色层（队伍辉光/英雄光环）
+/// 会把整片画布烧成不透明暗板——窗口黑底板的根因。覆盖度按「加进来的
+/// 亮度」算（调用点的 src 已按层 alpha 压过）：纯黑加色纹素（辉光遮罩的
+/// 常见形态——黑 RGB + 满 alpha）对画面零贡献，不该占有任何覆盖
 fn add(dst: Rgba, src: Rgba) -> Rgba {
-    let f = |x: u8, y: u8| (x as u16 + y as u16).min(255) as u8;
-    Rgba::rgba(f(dst.r, src.r), f(dst.g, src.g), f(dst.b, src.b), 255)
+    let da = dst.a as f32 / 255.0;
+    let cov = src.r.max(src.g).max(src.b) as f32 / 255.0;
+    let oa = da + cov * (1.0 - da);
+    if oa <= 0.0 {
+        return Rgba::rgba(0, 0, 0, 0);
+    }
+    let ch = |d: u8, s: u8| ((d as f32 * da + s as f32) / oa).clamp(0.0, 255.0).round() as u8;
+    Rgba::rgba(
+        ch(dst.r, src.r),
+        ch(dst.g, src.g),
+        ch(dst.b, src.b),
+        (oa * 255.0).round() as u8,
+    )
 }
 
+/// 乘法调制（直 alpha）：alpha 也相乘——透明底不再被烧成不透明
 fn mul(dst: Rgba, src: Rgba) -> Rgba {
     let f = |x: u8, y: u8| ((x as u16 * y as u16) / 255) as u8;
-    Rgba::rgba(f(dst.r, src.r), f(dst.g, src.g), f(dst.b, src.b), 255)
+    Rgba::rgba(
+        f(dst.r, src.r),
+        f(dst.g, src.g),
+        f(dst.b, src.b),
+        f(dst.a, src.a),
+    )
 }
 
 /// 逐通道染色（GEOA 的颜色是乘法调制，白 = 恒等）

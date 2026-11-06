@@ -18,6 +18,10 @@ pub mod serve;
 /// 单人组局 bot 驱动器（轨道⑩ S1，docs/SOLO.md）：serve --solo 的
 /// 「另外九个人」——真人 TCP 受理径驱动，人类座位零介入
 pub mod solo;
+/// watch 实时窗口的单位 3D 模型供给（ART3D R3 收官）：kind 档种子 +
+/// rawcode 惰性装载探针，装配在宿主、成品直传 w3game（客户端壳不碰
+/// MPQ）；缺席回退 2D 精灵
+pub mod watch_models;
 /// watch 实时窗口的预烘焙成品底图（ART3D R7）：真贴图烘焙上移 CLI，
 /// 成品直传 w3game（客户端壳不碰 MPQ）；缺席回退内置烘焙
 pub mod watch_terrain;

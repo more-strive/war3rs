@@ -216,6 +216,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             demo,
             spectate,
             art,
+            models,
         } => render::watch_run(
             map.as_deref(),
             w3game::window::WatchArgs {
@@ -234,6 +235,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 terrain_image: None,
             },
             art.as_deref(),
+            models,
         ),
         Command::Serve {
             addr,

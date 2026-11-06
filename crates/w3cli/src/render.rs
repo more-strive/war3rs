@@ -130,6 +130,7 @@ pub(crate) fn watch_run(
     map_path: Option<&Path>,
     mut args: w3game::window::WatchArgs,
     art_dir: Option<&Path>,
+    models: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let art = match art_dir {
         Some(dir) => load_unit_art(dir)?,
@@ -202,6 +203,25 @@ pub(crate) fn watch_run(
         },
         _ => None,
     };
+    // R3 单位 3D 模型供给：--models 且 --art+--map 双全时装载（kind 档种子
+    // 开窗即装 + rawcode 首见惰性装载）。失败只降级不阻断——单位退 2D
+    let model_supply = match (models, map_path, art_dir) {
+        (true, Some(map), Some(dir)) => {
+            let tileset = args
+                .map
+                .as_ref()
+                .map(|(_, t)| t.base_tileset)
+                .unwrap_or(b'A');
+            match w3cli::watch_models::supply(dir, map, tileset) {
+                Ok(s) => Some(s),
+                Err(e) => {
+                    eprintln!("单位模型装载失败，单位退 2D：{e}");
+                    None
+                }
+            }
+        }
+        _ => None,
+    };
     w3game::window::run_watch(
         args,
         art,
@@ -211,6 +231,7 @@ pub(crate) fn watch_run(
         sound_probe,
         console,
         names,
+        model_supply,
     )
 }
 

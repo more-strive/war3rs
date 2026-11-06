@@ -4,10 +4,12 @@
 //! "Viewer 状态 → 屏幕" 的单向同步，系统间顺序由 run() 的 chain 定。
 
 use bevy::prelude::*;
+use bevy::sprite::Anchor;
 
 use w3proto::EntityKind;
 
 use crate::color::{self, Rgba};
+use crate::scene::model::impostor;
 use crate::scene::{MarkerKind, Renderer, Shape};
 
 use super::tex::{to_color, to_color_a, z_of, ArtTex, CircleTex, MARKER_Z};
@@ -27,12 +29,22 @@ pub(super) fn pump_frames(
     }
     let dt = time.delta_secs().min(0.1); // 卡顿后不要一次跳太远
                                          // 拆开借用：viewer 的 view 与 renderer 得同时可变
-    let Viewer { view, renderer, .. } = &mut *viewer;
+    let Viewer {
+        view,
+        renderer,
+        models,
+        ..
+    } = &mut *viewer;
     let scene = if got {
         renderer.update(view, dt)
     } else {
         renderer.tick_effects(view, dt)
     };
+    // R3 模型层：首见 rawcode 惰性装载 + 动画状态机步进（与 render3d
+    // 离线主循环同一调用序——renderer.update 之后、取 draws 之前）
+    if let Some(rt) = models.as_mut() {
+        super::models::advance(rt, view);
+    }
     // A5 听者刷新：相机中心 + 视口半宽（世界单位——scale = 每世界单位
     // 像素数，像素半宽除它即世界半宽）。所有空间声共用这一份上下文
     sound.gate.set_listener(Some(crate::sound::Listener {
@@ -108,17 +120,28 @@ pub(super) fn pump_frames(
 
 /// 每帧整体重建实体。数量在几十的量级，重建比维护增量映射更不容易出错；
 /// 真到几百单位再换成"按 id 复用"，那时才有性能理由。
+///
+/// R3 模型层：供给在场且地形在场时，模型命中的实体画 3D impostor 精灵
+/// （顶替 2D 色块/图标/描边，血条与选中盘照旧）；缺席链任何一环都走
+/// 原 2D 路径——默认窗口行为与本刀之前逐位一致。
 pub(super) fn sync_units(
     mut commands: Commands,
-    viewer: NonSend<Viewer>,
+    mut viewer: NonSendMut<Viewer>,
     circle: Option<Res<CircleTex>>,
     art: Option<Res<ArtTex>>,
+    mut images: ResMut<Assets<Image>>,
     existing: Query<Entity, With<UnitSprite>>,
 ) {
     for e in &existing {
         commands.entity(e).despawn();
     }
-    let Some(scene) = &viewer.scene else { return };
+    let Viewer {
+        view,
+        models,
+        scene,
+        ..
+    } = &mut *viewer;
+    let Some(scene) = scene.as_ref() else { return };
     // 全部尺寸换算成世界单位：场景里的 size_px 是屏幕像素，
     // 除以 scale 就是它在世界里该占多大。相机缩放时单位跟着放大，正确。
     let inv = 1.0 / scene.camera.scale.max(1e-4);
@@ -129,16 +152,65 @@ pub(super) fn sync_units(
         // z 用 y 反序：南边（y 小）压住北边，和等距视角的遮挡直觉一致
         let z = -s.world[1] * 0.001;
         let size = s.size_px.max(2.0) * inv;
-        let art_img = s
-            .art
-            .and_then(|i| art_imgs.and_then(|v| v.get(i as usize)).cloned());
-        // 有贴图时色块退成阵营底衬：四周多露出 2 屏幕像素（与光栅化一致），
-        // 满屏图标下"这是谁的兵"仍靠这圈颜色分辨
-        let under = if art_img.is_some() { 4.0 * inv } else { 0.0 };
 
-        // 描边：底层放一块略大的同形状，露出 3 屏幕像素的边
-        if let Some(oc) = s.outline {
-            let pad = 3.0 * inv * 2.0;
+        // R3 分支：模型命中 → impostor 精灵顶替 2D 色块/图标层
+        let modeled = models.as_mut().and_then(|rt| {
+            super::models::impostor_for(rt, view, s.id, s.kind, s.team, &mut images)
+        });
+        if let Some(image) = modeled {
+            // ghost/幻象 tint 与 2D 贴图档同款常量（0.55/0.60）——观感一致
+            let color = if s.ghost {
+                to_color_a(Rgba::rgb(255, 255, 255), 0.55)
+            } else if s.illusion {
+                to_color_a(Rgba::rgb(255, 255, 255), 0.60)
+            } else {
+                Color::srgb(1.0, 1.0, 1.0)
+            };
+            // 立足点锚定：Anchor 组件（Bevy 0.19 独立组件，非 Sprite 字段）
+            // 指向画布里的脚锚点，精灵位置 = 单位世界位
+            commands.spawn((
+                UnitSprite,
+                Sprite {
+                    image,
+                    color,
+                    custom_size: Some(Vec2::new(
+                        impostor::CANVAS_W as f32,
+                        impostor::CANVAS_H as f32,
+                    )),
+                    ..default()
+                },
+                Anchor(Vec2::new(
+                    impostor::FEET[0] / impostor::CANVAS_W as f32 - 0.5,
+                    0.5 - impostor::FEET[1] / impostor::CANVAS_H as f32,
+                )),
+                Transform::from_xyz(s.world[0], s.world[1], z + 0.0001),
+            ));
+        } else {
+            let art_img = s
+                .art
+                .and_then(|i| art_imgs.and_then(|v| v.get(i as usize)).cloned());
+            // 有贴图时色块退成阵营底衬：四周多露出 2 屏幕像素（与光栅化一致），
+            // 满屏图标下"这是谁的兵"仍靠这圈颜色分辨
+            let under = if art_img.is_some() { 4.0 * inv } else { 0.0 };
+
+            // 描边：底层放一块略大的同形状，露出 3 屏幕像素的边
+            if let Some(oc) = s.outline {
+                let pad = 3.0 * inv * 2.0;
+                commands.spawn((
+                    UnitSprite,
+                    Sprite {
+                        image: match s.shape {
+                            Shape::Circle => circle_img.clone().unwrap_or_default(),
+                            Shape::Square => Handle::default(),
+                        },
+                        color: to_color(oc),
+                        custom_size: Some(Vec2::splat(size + pad + under)),
+                        ..default()
+                    },
+                    Transform::from_xyz(s.world[0], s.world[1], z - 0.0001),
+                ));
+            }
+
             commands.spawn((
                 UnitSprite,
                 Sprite {
@@ -146,49 +218,35 @@ pub(super) fn sync_units(
                         Shape::Circle => circle_img.clone().unwrap_or_default(),
                         Shape::Square => Handle::default(),
                     },
-                    color: to_color(oc),
-                    custom_size: Some(Vec2::splat(size + pad + under)),
+                    color: to_color(s.fill),
+                    custom_size: Some(Vec2::splat(size + under)),
                     ..default()
                 },
-                Transform::from_xyz(s.world[0], s.world[1], z - 0.0001),
+                Transform::from_xyz(s.world[0], s.world[1], z),
             ));
-        }
 
-        commands.spawn((
-            UnitSprite,
-            Sprite {
-                image: match s.shape {
-                    Shape::Circle => circle_img.clone().unwrap_or_default(),
-                    Shape::Square => Handle::default(),
-                },
-                color: to_color(s.fill),
-                custom_size: Some(Vec2::splat(size + under)),
-                ..default()
-            },
-            Transform::from_xyz(s.world[0], s.world[1], z),
-        ));
-
-        // 单位美术：贴图压在底衬上。残影不染灰只降不透明度——
-        // 光栅化侧 blit 也是原色 + alpha 0.55，两边逐像素对得上
-        if let Some(img) = art_img {
-            commands.spawn((
-                UnitSprite,
-                Sprite {
-                    image: img,
-                    color: if s.ghost {
-                        to_color_a(Rgba::rgb(255, 255, 255), 0.55)
-                    } else if s.illusion {
-                        // 幻象半透明（切片④）：raster/compose 同款 0.60
-                        // ——窗口与无头回归逐像素一致
-                        to_color_a(Rgba::rgb(255, 255, 255), 0.60)
-                    } else {
-                        Color::srgb(1.0, 1.0, 1.0)
+            // 单位美术：贴图压在底衬上。残影不染灰只降不透明度——
+            // 光栅化侧 blit 也是原色 + alpha 0.55，两边逐像素对得上
+            if let Some(img) = art_img {
+                commands.spawn((
+                    UnitSprite,
+                    Sprite {
+                        image: img,
+                        color: if s.ghost {
+                            to_color_a(Rgba::rgb(255, 255, 255), 0.55)
+                        } else if s.illusion {
+                            // 幻象半透明（切片④）：raster/compose 同款 0.60
+                            // ——窗口与无头回归逐像素一致
+                            to_color_a(Rgba::rgb(255, 255, 255), 0.60)
+                        } else {
+                            Color::srgb(1.0, 1.0, 1.0)
+                        },
+                        custom_size: Some(Vec2::splat(size)),
+                        ..default()
                     },
-                    custom_size: Some(Vec2::splat(size)),
-                    ..default()
-                },
-                Transform::from_xyz(s.world[0], s.world[1], z + 0.0001),
-            ));
+                    Transform::from_xyz(s.world[0], s.world[1], z + 0.0001),
+                ));
+            }
         }
 
         // 血条：与 headless 光栅化用同一套几何（宽 = size 夹到 16..96 屏幕像素，

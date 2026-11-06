@@ -1,0 +1,80 @@
+//! R3 单位 3D 模型供给的真档探针测（`watch --models` 宿主半边）。
+//!
+//! 真安装/真图缺席即跳过（`watch_art.rs`/`art.rs` 级联测试同款纪律）。
+//! 锁三件事：kind 档种子成规模、惰性探针两队真出模型、查无 rawcode
+//! 如实 None（记缺不重试的语义在窗口侧，这里只锁供给的诚实性）。
+
+use std::path::Path;
+
+#[test]
+fn supply_seeds_and_probe_from_real_install() {
+    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game.is_dir() || !map.is_file() {
+        eprintln!("跳过：缺少 {} 或 {}", game.display(), map.display());
+        return;
+    }
+    let s = w3cli::watch_models::supply(&game, &map, b'A').expect("供给装配");
+
+    // kind 档种子：四 kind × 两队（个别档缺也不至于全军覆没）
+    assert!(
+        s.seeds.len() >= 6,
+        "kind 档种子应至少 6 档（理想 8 = 4 kind × 2 队），实际 {}",
+        s.seeds.len()
+    );
+
+    // 惰性探针：真 rawcode（hfoo 步兵）两队各出一档，序列与贴图非空
+    let hfoo = u32::from_be_bytes(*b"hfoo");
+    for team in [0u8, 1u8] {
+        let (mdx, textures) = (s.probe)(hfoo, team).expect("hfoo 模型装载");
+        assert!(!mdx.sequences.is_empty(), "hfoo 应有序列表");
+        assert!(
+            textures.iter().any(|t| t.is_some()),
+            "hfoo 至少一张贴图可解"
+        );
+    }
+
+    // 查无 rawcode：如实 None
+    assert!((s.probe)(u32::from_be_bytes(*b"ZZZZ"), 0).is_none());
+}
+
+/// impostor 画布的透明背景账目：模型外的画布区必须 a=0（窗口精灵靠它
+/// 透出地形），模型区应有不透明像素——黑底板类回归的 headless 钉子
+#[test]
+fn impostor_canvas_background_is_transparent() {
+    let game = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    let map = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/DotA v6.83d.w3x");
+    if !game.is_dir() || !map.is_file() {
+        eprintln!("跳过：缺少 {} 或 {}", game.display(), map.display());
+        return;
+    }
+    use w3render::scene::model::impostor::{self, ImpostorKey, ModelRef};
+    let s = w3cli::watch_models::supply(&game, &map, b'A').expect("供给装配");
+    let (mdx, textures) = (s.probe)(u32::from_be_bytes(*b"hfoo"), 0).expect("hfoo 模型");
+    let key = ImpostorKey {
+        model: ModelRef::Typed(u32::from_be_bytes(*b"hfoo"), 0),
+        act: impostor::act_index(w3render::scene::model::Act::Stand),
+        frame: None,
+        yaw_bucket: 0,
+    };
+    let im = impostor::render(&key, &mdx, &textures);
+    assert_eq!(
+        im.rgba.len(),
+        (impostor::CANVAS_W * impostor::CANVAS_H * 4) as usize
+    );
+    let (mut transparent, mut opaque) = (0usize, 0usize);
+    for px in im.rgba.chunks_exact(4) {
+        if px[3] == 0 {
+            transparent += 1;
+        } else if px[3] == 255 {
+            opaque += 1;
+        }
+    }
+    let total = (impostor::CANVAS_W * impostor::CANVAS_H) as usize;
+    // 模型居中取景：透明背景应占多数（模型不是满幅方块）
+    assert!(
+        transparent * 100 / total > 40,
+        "透明背景应过半，实际 {transparent}/{total}"
+    );
+    assert!(opaque > 0, "模型区应有不透明像素");
+}

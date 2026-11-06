@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use crate::color::Rgba;
+use crate::scene::model::impostor;
 use crate::terrain::TerrainImage;
 
 /// 圆形遮罩贴图（64×64 白色 + alpha）。一次生成、所有圆形实体共用，
@@ -53,6 +54,22 @@ pub(super) fn circle_image(px: u32) -> Image {
 /// 贴地标记的 z：地形在 -100，单位在 [-2, 0]，取中间——
 /// 标记必须压在所有单位之下，否则"画在地上的圈"会盖住单位
 pub(super) const MARKER_Z: f32 = -50.0;
+
+/// impostor 光栅 → GPU 图（R3）。直 alpha sRGB 字节直传——与 BLP/
+/// [`image_from_rgba`] 同通道约定，不做任何中间转换
+pub(super) fn impostor_image(rgba: Vec<u8>) -> Image {
+    Image::new(
+        Extent3d {
+            width: impostor::CANVAS_W,
+            height: impostor::CANVAS_H,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        rgba,
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::RENDER_WORLD | RenderAssetUsages::MAIN_WORLD,
+    )
+}
 
 /// 实体 z：y 越小（越靠南）越大，后画，压住北边的。系数只要远小于 1 即可，
 /// 只为排序，不参与任何几何计算。

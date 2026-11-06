@@ -27,6 +27,11 @@ use w3proto::{ActionCode, ClientView, EntityId, EntityKind, FACING_BUCKETS, FACI
 
 use crate::model::{ModelTexture, Placement};
 
+/// 单位 3D impostor（R3 收官）：内容寻址小图光栅 + LRU——窗口侧消费；
+/// 供给类型（`ModelProbe`/`ModelSupply`）给宿主装载层用（无窗口依赖）
+pub mod impostor;
+pub use impostor::{ModelProbe, ModelSupply};
+
 /// 一个 tick 的毫秒数。用常量而不是 `1000 / TICK_RATE_HZ`：整除结果写死
 /// 更不容易在某天改 tick 率时被无声截断
 pub const TICK_MS: u32 = 1000 / w3proto::TICK_RATE_HZ;
@@ -216,6 +221,24 @@ impl Bank {
             .or_else(|| self.models.get(&(kind, team)))
     }
 
+    /// [`Self::resolve`] 的带层版：额外告知是否命中 rawcode 层。impostor
+    /// 内容寻址键需要「同模型必同键」——两个 rawcode 都落到同一个 kind
+    /// 兜底档时应共享缓存，而不是各挂一份
+    pub fn resolve_layer(
+        &self,
+        rawcode: Option<u32>,
+        kind: EntityKind,
+        team: u8,
+    ) -> Option<(bool, &UnitModel)> {
+        if let Some(m) = rawcode
+            .filter(|&rc| rc != 0)
+            .and_then(|rc| self.typed.get(&(rc, team)))
+        {
+            return Some((true, m));
+        }
+        self.models.get(&(kind, team)).map(|m| (false, m))
+    }
+
     /// 这个 rawcode 是否已有档（惰性装载方查重：有档或已记缺都不再装）
     pub fn has_typed(&self, rawcode: u32) -> bool {
         self.typed.contains_key(&(rawcode, 0))
@@ -294,6 +317,26 @@ impl Animator {
 
     pub fn tracks(&self) -> usize {
         self.tracks.len()
+    }
+
+    /// 逐实体动画决策快照（窗口 impostor 用）：`(id, 动作档, 采样时刻, 朝向)`。
+    ///
+    /// [`Self::units`] 会借走 Bank——窗口侧缓存/句柄表又要可变借用，两不
+    /// 相容；所以给窗口一条**自有数据**的出口：姿态快照不借任何东西，
+    /// 模型指针由窗口侧拿快照再回 Bank 解
+    pub fn poses<'a>(
+        &'a self,
+        view: &'a ClientView,
+    ) -> impl Iterator<Item = (EntityId, Act, Option<f32>, f32)> + 'a {
+        view.entities.keys().filter_map(move |id| {
+            let t = self.tracks.get(id)?;
+            Some((
+                *id,
+                t.act,
+                t.seq.map(|s| s.time_at(elapsed_ms(t.since, view.tick))),
+                t.yaw,
+            ))
+        })
     }
 
     /// 推进到 `view.tick`：动作码变了重置起点、朝向桶更新 yaw。
