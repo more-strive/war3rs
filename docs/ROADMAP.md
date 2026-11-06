@@ -9,7 +9,7 @@
 
 ---
 
-## 现状快照（2026-11-04 晚，96–113 刀后重写）
+## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
 > **酒馆选人链收官（2026-11-06，第一百八十五刀）**：acceptance 真人链第 2 条「选人输入」全链落地——e2e 驱动抓出并补齐三缺口：**静态 Sellunits 货架接引擎**（`UnitCatalog.sales`（157）→ `UnitInitialState.stock_units` 出生素 (1,1)——酒馆 n005 族 CreateUnit 即有货，AddUnitToStock 同一记账）、**authorize 预检单位货架分流**（此前 BuyItem 恒走物品名册、真网络选人令全卡 BuyRejected——175 的 buy 泵分流只在执行侧）、**ShopCatalog units 面**（158「单位表不入」翻新，酒馆英雄货架客户端可见）。e2e `real_clients_tavern_hero_selection`：10 真客户端 -ap（聊天）→ ShopCatalog 发现酒馆 → 就近 buyer BuyItem → **十英雄归座**（金实扣/售罄复选拒/硬拒 0）。**CLI serve 默认转裸组装**（不注入 -ap）——生产链完整真人基线；`--assisted` 维持诊断链。顺带 backend.rs 超限拆 `backend/spawn.rs`。
 
