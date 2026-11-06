@@ -92,8 +92,22 @@ pub(crate) fn icon_bundle() -> impl Bundle {
     )
 }
 
+/// 技能格禁用态 tint：**未学格恒灰暗**（原版语义——`level==0` 即禁用
+/// 显示；skill_points 只管「+」亮起，166 刀余量另列）。这是原版双层
+/// 禁用语义（DISBTN 真图 > 灰罩正图）的第二层近似——第一层 DISBTN
+/// 真图查找的探针接线归后续刀（等 window.rs 面空闲，见 PARALLEL 占用行）。
+/// 双向设置：已学格恢复全亮（格子 ImageNode 跨面板刷新复用，防残留）
+pub(crate) fn ability_tint(level: u8) -> Color {
+    if level == 0 {
+        Color::rgb(0.35, 0.35, 0.35)
+    } else {
+        Color::WHITE
+    }
+}
+
 /// 技能/物品格的图标层刷新（`refresh_bar` 面板段调用；缓存先暖再查文本）。
 /// 格子空（面板该槽缺席）→ 隐藏；查无图标 → 隐藏（文本占位接管）。
+/// 未学技能格（level 0）显示 1 级图 + 灰暗 tint（[`ability_tint`]）。
 #[allow(clippy::type_complexity)]
 pub(super) fn refresh_slot_icons(
     panel: &HeroPanel,
@@ -103,16 +117,15 @@ pub(super) fn refresh_slot_icons(
     mut item_q: Query<(&ItemIcon, &mut ImageNode, &mut Visibility), Without<AbilityIcon>>,
 ) {
     for (marker, mut img, mut vis) in ability_q.iter_mut() {
-        match panel
-            .abilities
-            .get(marker.0)
-            .copied()
-            .and_then(|(c, lv)| icons.handle(c, lv.max(1), images))
-        {
-            Some(h) => {
-                img.image = h;
-                *vis = Visibility::Visible;
-            }
+        match panel.abilities.get(marker.0).copied() {
+            Some((c, lv)) => match icons.handle(c, lv.max(1), images) {
+                Some(h) => {
+                    img.image = h;
+                    img.color = ability_tint(lv);
+                    *vis = Visibility::Visible;
+                }
+                None => *vis = Visibility::Hidden,
+            },
             None => *vis = Visibility::Hidden,
         }
     }
@@ -202,5 +215,14 @@ mod tests {
         assert!(cache
             .handle(i32::from_be_bytes(*b"AHbz"), 1, &mut images)
             .is_none());
+    }
+
+    /// 禁用态 tint：未学（0）灰暗、已学恢复全亮——双向语义（防格子
+    /// 复用残留）
+    #[test]
+    fn ability_tint_marks_unlearned() {
+        assert_eq!(ability_tint(0), Color::rgb(0.35, 0.35, 0.35));
+        assert_eq!(ability_tint(1), Color::WHITE);
+        assert_eq!(ability_tint(3), Color::WHITE);
     }
 }

@@ -232,6 +232,27 @@ pub(crate) fn hud_icon_probe(
     }))
 }
 
+/// 正常图标路径 → 禁用态路径（原版双层禁用语义的第一层：DISBTN 真图）。
+/// 规则 = **目录与前缀双替换**：`…\CommandButtons\BTNfoo.blp` →
+/// `…\CommandButtonsDisabled\DISBTNfoo.blp`。定位按小写（数据侧路径
+/// 大小写理论上规整，不敏感匹配更稳）；不匹配 `CommandButtons\BTN`
+/// 形态（PassiveButtons 族 / 自定义无前缀路径）→ None——调用方走
+/// 第二层（正图灰化，w3render `ability_tint`）。探针接线（disabled
+/// 查找进 HUD 链）归后续刀——本函数是它的数据面定案 + 真档锁。
+#[allow(dead_code)] // 消费者是后续 DisabledIconProbe 接线刀（PARALLEL 占用行余量）；
+                    // lib 拷贝现只有 cfg(test) 消费（hud_icon_probe 同款记档，137 刀）
+pub(crate) fn disabled_icon_path(p: &str) -> Option<String> {
+    let norm = p.replace('/', "\\");
+    let lower = norm.to_lowercase();
+    const MARKER: &str = "\\commandbuttons\\btn";
+    let at = lower.find(MARKER)?;
+    Some(format!(
+        "{}CommandButtonsDisabled\\DISBTN{}",
+        &norm[..at + 1],            // 头段含尾反斜杠（如 `ReplaceableTextures\`）
+        &norm[at + MARKER.len()..]  // `foo.blp`
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -449,6 +470,52 @@ mod tests {
             probe(a0bf, 4).is_some(),
             "级内缺席应回退 1 级图（AbilityData::art 口径）"
         );
+    }
+
+    /// DISBTN 禁用态数据面：路径双替换纯函数 + 真档解码锁
+    ///（真档半依赖 testdata 安装，缺失时跳过——纯函数半恒跑）
+    #[test]
+    fn disabled_icon_path_mapping_and_archive() {
+        // 纯函数：目录 + 前缀双替换；前斜杠归一
+        assert_eq!(
+            disabled_icon_path(r"ReplaceableTextures\CommandButtons\BTNBlizzard.blp").as_deref(),
+            Some(r"ReplaceableTextures\CommandButtonsDisabled\DISBTNBlizzard.blp")
+        );
+        assert_eq!(
+            disabled_icon_path("ReplaceableTextures/CommandButtons/BTNHeroPaladin.blp").as_deref(),
+            Some(r"ReplaceableTextures\CommandButtonsDisabled\DISBTNHeroPaladin.blp")
+        );
+        // 不匹配形态如实 None（调用方走灰化层）
+        assert!(
+            disabled_icon_path(r"ReplaceableTextures\PassiveButtons\PASBTNCleavingAttack.blp")
+                .is_none(),
+            "被动族（PassiveButtons）不走 DISBTN"
+        );
+        assert!(
+            disabled_icon_path(r"war3mapImported\custom_icon.blp").is_none(),
+            "无 CommandButtons\\BTN 形态 → None"
+        );
+
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../testdata/WarcraftIIIFrozenThrone");
+        if !dir.is_dir() {
+            eprintln!("跳过：缺少 {}", dir.display());
+            return;
+        }
+        // 真档：DISBTN 文件在安装级联中存在且解码同规格（64×64）
+        let arcs = open_cascade(&dir).unwrap();
+        let p = disabled_icon_path(r"ReplaceableTextures\CommandButtons\BTNBlizzard.blp").unwrap();
+        let raw = arcs
+            .iter()
+            .rev()
+            .find_map(|a| a.read_file(&p).ok())
+            .expect("DISBTNBlizzard 应在安装级联中（TFT 命令按钮全带禁用版）");
+        let tex = w3formats::blp::Blp::parse(&raw)
+            .ok()
+            .and_then(|b| b.decode(0).ok())
+            .expect("DISBTN 应按 BLP 正常解码");
+        assert_eq!((tex.width, tex.height), (64, 64), "DISBTN 同 64×64 规格");
+        assert!(!tex.rgba.is_empty());
     }
 
     /// DotA 6.83d 的 w3e 地块表（w3cli map terrain 实测）；与真图相关的测试共用

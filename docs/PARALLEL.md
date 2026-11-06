@@ -49,6 +49,7 @@
 
 | 轨道 | 内容 | 文件面 | 依赖/互斥 |
 |---|---|---|---|
+| 本窗（ZCode·DISBTN 窗，本会话） | ③ **HUD 图标禁用态——灰化 v1 + DISBTN 路径数据面 ✅ 已落（166 刀余量首项；第一百八十七刀候选，提交前核号——与酒馆 UI 窗同候选号按提交序竞，本窗代码已全绿待提交；185 酒馆刀已落、181 A2 已落、186 装备移速在途）**：三件落地：① `w3render/app/icons.rs`——`ability_tint(lv)`（`lv==0` 灰暗 rgb(0.35)、已学 WHITE，双向设置防格子复用残留）+ `refresh_slot_icons` 技能格接线（未学格显示 1 级图+灰 tint；物品格不动）；判态从简（预读修正：原版未学恒灰，skill_points 只管「+」亮起另列）；② `w3cli/src/art.rs`——`disabled_icon_path()` 路径双替换纯函数（`CommandButtons\BTNfoo`→`CommandButtonsDisabled\DISBTNfoo`，小写定位；PassiveButtons/无前缀如实 None 走灰化层）；③ 余量：`DisabledIconProbe` 接线刀（DISBTN 真图优先灰化）——`IconProbe` 签名刻意不动（连锁 WatchConfig→window.rs 曾是 181 在途面）。**验证**：w3render lib 170 全绿（新 `ability_tint_marks_unlearned`）/ w3cli art 6/6（新 `disabled_icon_path_mapping_and_archive`：纯函数 4 例 + DISBTNBlizzard 真档级联解出 64×64 实证）/ clippy 双 crate 0 / fmt 净（`tenhumans.rs` 脏归真人链窗 2 记档）。**⚠ 扫行事故记档**：本窗 🔨 认领行（先于酒馆 UI 窗落板）在实现期间被他窗整体覆盖回滚（`第一百八十七刀` 一时零命中）——代码未损，本行即补登记；同批装备移速窗行亦暂失（其行自记）——板面今晚覆盖事故频发，各窗回写自查 | ✅ 已落（本提交） | `crates/w3render/src/app/icons.rs`(+tests)、`crates/w3cli/src/art.rs`(+tests)；docs 双板 | 2026-11-06 |
 | ① jassvm 域刀线 | 2.4 英雄属性、2.5 写侧地形、2.6 玩家槽位、multiboard/leaderboard 记账刀、gamecache 域候选 | `w3jassvm/src/interp/`（每刀以新域文件为主，壳三行） | 各刀相互独立；壳缝见铁律 4 |
 | ② w3sim 模拟线 | 3.2 战斗 v1、3.6 减免/PRD（排 3.2 后）、3.7 寻路挤压、3.8 迷雾 | `crates/w3sim/` | 与轨道①几乎零重叠；**与⑦共享命令/施法管线，互斥协调** |
 | ③ 客户端壳线 | 3.9 w3game 组装（render+input+net 客户端） | `w3render/`、`w3net/`、新 crate、根 `Cargo.toml`(+1 行)、`w3cli/` | 完全独立，随时可开工 |
