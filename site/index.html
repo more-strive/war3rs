@@ -414,12 +414,12 @@
   <div class="orb o2"></div>
   <div class="wrap">
     <div>
-      <span class="tag reveal"><span class="pulse"></span>Rust · 真图 10 人整局已通 · native 覆盖 99.95%</span>
+      <span class="tag reveal"><span class="pulse"></span>Rust · 真图整局已通 · 单人可玩 v1 · native 覆盖 99.95%</span>
       <h1 class="reveal" style="--d:.08s">开图挂读不到<br>它<em>没收到</em>的东西</h1>
       <p class="lead reveal" style="--d:.16s">
         war3rs 用 Rust 重写 Warcraft III 引擎，采用<strong>服务端权威</strong>架构：
         模拟只在服务器上跑，你视野外的单位从不进网络包。
-        北极星目标是完整可玩的 <strong>DotA 6.83d</strong>——10+2 陪打整局已在真 TCP 上打到 GameOver。
+        北极星目标是完整可玩的 <strong>DotA 6.83d</strong>——10+2 陪打整局已在真 TCP 上打到 GameOver；单人档也已就绪：1 真人 + 9 个机器人，从酒馆选人、购物、聊天一路打到终局。
       </p>
       <div class="btns reveal" style="--d:.24s">
         <a class="btn btn-primary" href="https://github.com/more-strive/war3rs">查看源码 →</a>
@@ -534,7 +534,7 @@
   <div class="wrap">
     <div class="stats">
       <div class="stat reveal"><b><span class="cnt" data-count="66">0</span><em>%</em></b><span>增量快照比逐 tick 全量省下的带宽</span></div>
-      <div class="stat reveal" style="--d:.07s"><b><em>~</em><span class="cnt" data-count="8">0</span> <em>kbps</em></b><span>每个玩家的下行带宽（目标 64 kbps 以内）</span></div>
+      <div class="stat reveal" style="--d:.07s"><b><em>~</em><span class="cnt" data-count="8">0</span> <em>kbps</em></b><span>3v3 对局每个玩家的下行带宽</span></div>
       <div class="stat reveal" style="--d:.14s"><b><span class="cnt" data-count="16">0</span> <em>µs</em></b><span>3v3 对局中每个 tick 的模拟耗时</span></div>
       <div class="stat reveal" style="--d:.21s"><b><span class="cnt" data-count="3.6" data-dec="1">0</span> <em>B</em></b><span>录像每 tick 平均体积（命令流而非画面）</span></div>
     </div>
@@ -602,7 +602,7 @@
       <div class="ms done reveal" style="--d:.06s">
         <div class="ms-top"><span class="ms-num">M1</span><span class="badge done">已完成</span></div>
         <h3>资产链</h3>
-        <p>BLP 贴图、MDX 模型与 3D 渲染：3286 个官方模型解析零失败——骨骼动画、蒙皮、粒子特效全链打通，3D 地形带真贴图与装饰物（<code>map render3d</code>）；俯视烘焙（<code>bake</code>）与免服务器漫游窗（<code>view</code>）可用。</p>
+        <p>BLP 贴图、MDX 模型与 3D 渲染：3286 个官方模型解析零失败——骨骼动画、蒙皮、粒子特效全链打通，3D 地形带真贴图与装饰物（<code>map render3d</code>）；俯视烘焙（<code>bake</code>）与免服务器漫游窗（<code>view</code>）可用，实时观战窗同走真贴图地形。</p>
       </div>
       <div class="ms done reveal" style="--d:.12s">
         <div class="ms-top"><span class="ms-num">M2</span><span class="badge done">已完成</span></div>
@@ -612,7 +612,7 @@
       <div class="ms done reveal" style="--d:.18s">
         <div class="ms-top"><span class="ms-num">M3</span><span class="badge done">收官</span></div>
         <h3>C/S 骨架</h3>
-        <p>线格式、确定性模拟、迷雾过滤与残影、增量快照、录像落盘、渲染与输入<strong>全部打通</strong>；真客户端真 TCP 打完整局，同队视图逐帧一致。隐身/破隐与哨卫真视其后补齐。</p>
+        <p>线格式、确定性模拟、迷雾过滤与残影、增量快照、录像落盘、渲染与输入<strong>全部打通</strong>；真客户端真 TCP 打完整局，同队视图逐帧一致。隐身/破隐与哨卫真视亦已补齐。</p>
       </div>
       <div class="ms done reveal">
         <div class="ms-top"><span class="ms-num">M4</span><span class="badge done">收官</span></div>
@@ -622,12 +622,12 @@
       <div class="ms star reveal" style="--d:.06s">
         <div class="ms-top"><span class="ms-num">M5</span><span class="badge star">★ 北极星</span></div>
         <h3>DotA 可玩</h3>
-        <p>DoD 四件套已收口：10+2 陪打真图整局在 TCP 上打到 GameOver（命令延迟 p50 6.2 ms、泄漏零违规），同局录像离线精确重放 519 个检查点哈希全对拍一致。余量：完整技能语义与真人可玩打磨。</p>
+        <p>DoD 四件套已收口：10+2 陪打真图整局在 TCP 上打到 GameOver（命令延迟 p50 6.2 ms、泄漏零违规），同局录像离线精确重放 519 个检查点哈希全对拍一致。单人档 v1 已通：1 真人 + 9 bot 走真人链，酒馆点选英雄、物品店购物、聊天打到终局；学技加点、幻象复制与变身形态已落。余量：十真人完整操作验收与原版机制对拍。</p>
       </div>
       <div class="ms wip reveal" style="--d:.12s">
         <div class="ms-top"><span class="ms-num">M6</span><span class="badge wip">进行中</span></div>
         <h3>运营面</h3>
-        <p>断线重连全线收官：座位按名保留 + 客户端自动重连 + 令牌鉴权；观战延迟流、双录像 desync 对拍、w3g 真语料驱动器 v1 已落。余量：录像库批量回归、多局托管。</p>
+        <p>断线重连全线收官：座位按名保留 + 客户端自动重连 + 令牌鉴权；观战延迟流、双录像 desync 对拍、w3g 真语料驱动器 v1 已落。观战容量有了实数：观察位带宽 ≈ 玩家 ×1.32–1.38（22–26 KB/s/座），50 观众热门局 ≈ 9–13 Mbps 单局上行——观战池独立计费自此有据。余量：录像库批量回归、多局托管。</p>
       </div>
       <div class="ms reveal" style="--d:.18s">
         <div class="ms-top"><span class="ms-num">M7</span><span class="badge todo">可选</span></div>
@@ -665,6 +665,10 @@
 <span class="c"># 联网对局：先起 20Hz 权威服务器（唯一持有世界），再连客户端</span>
 <span class="p">$ </span>cargo run -p w3cli -- serve <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span>
 <span class="p">$ </span>cargo run -p w3cli -- client <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span> <span class="f">--name</span> <span class="s">甲</span>
+
+<span class="c"># 单人进场（需自备地图）：9 个 bot 走真人链占前 9 座，你连第 10 座从酒馆选人打到终局</span>
+<span class="p">$ </span>cargo run -p w3cli -- serve <span class="f">--map</span> <span class="s">"testdata/DotA v6.83d.w3x"</span> <span class="f">--solo</span>
+<span class="p">$ </span>cargo run -p w3cli --features window -- watch <span class="f">--addr</span> <span class="s">127.0.0.1:7777</span>
 
 <span class="c"># 真图整局（需自备地图）：脚本世界开局，快进档数十倍速打到 GameOver</span>
 <span class="p">$ </span>cargo run -p w3cli -- serve <span class="f">--map</span> <span class="s">"testdata/DotA v6.83d.w3x"</span> <span class="f">--tick-ms</span> 5 <span class="f">--burst</span> 20</pre>
@@ -770,6 +774,8 @@
         'cargo run -p w3cli -- coverage "testdata/DotA v6.83d.w3x"\n\n' +
         'cargo run -p w3cli -- serve --addr 127.0.0.1:7777\n' +
         'cargo run -p w3cli -- client --addr 127.0.0.1:7777 --name 甲\n\n' +
+        'cargo run -p w3cli -- serve --map "testdata/DotA v6.83d.w3x" --solo\n' +
+        'cargo run -p w3cli --features window -- watch --addr 127.0.0.1:7777\n\n' +
         'cargo run -p w3cli -- serve --map "testdata/DotA v6.83d.w3x" --tick-ms 5 --burst 20\n';
       function done() {
         copyBtn.textContent = '已复制 ✓';

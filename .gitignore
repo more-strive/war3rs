@@ -5,6 +5,7 @@
 *.w3x
 *.w3m
 .w3cli-out/
+.probe-load
 .scannerwork
 
 # 工作区记忆/会话数据（本地保留，不入库）
