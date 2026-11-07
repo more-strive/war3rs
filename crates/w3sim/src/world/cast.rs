@@ -38,6 +38,12 @@ impl World {
         self.spell_profiles.insert((ability, level), profile);
     }
 
+    /// 冷却总时长读面（W5 冷却下行）：桥侧「VM 册等级 → (ability, level)
+    /// → 总 tick」连接用；未注册组合如实 None（客户端只显数字）
+    pub fn spell_profile(&self, ability: i32, level: u8) -> Option<crate::SpellProfile> {
+        self.spell_profiles.get(&(ability, level)).copied()
+    }
+
     /// 宿主驱动的施法指令（桥入口；ById 命令族路由是余量——需 AbilityData
     /// 的 order 映射）。返回 false = 拒绝（五闸任一不过），拒绝不产生事件
     pub fn order_cast(

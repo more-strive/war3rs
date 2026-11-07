@@ -8,6 +8,7 @@
 mod assembly;
 mod authority;
 mod catalog;
+mod cooldowns;
 mod dust;
 mod effects;
 mod hero;

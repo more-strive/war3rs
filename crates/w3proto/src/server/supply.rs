@@ -109,3 +109,19 @@ pub struct PlayerResources {
     pub food_used: i32,
     pub food_cap: i32,
 }
+
+/// 自家英雄技能冷却（W5 冷却下行数据件三）：面板逐技能的剩余/总时长。
+/// **快变战场状态**——与面板/资源（慢变供给）不同，战斗期每 tick 递减
+/// 近乎恒变，走「变更才发」的对拍语义但天然 ~20Hz 小消息；无冷却期
+/// 空表抑制。物品冷却引擎侧无状态（UseItem 无 CD 记账），3.4 落账后随行扩
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Cooldowns {
+    /// 面板所属英雄（世界 id；活体扫描的天然结果——复活换 id 随换）
+    pub hero: EntityId,
+    /// 在冷却中的技能：`(4CC, 剩余 tick, 总 tick)`。总 tick 缺席
+    /// （无注册 profile）如实 0——客户端只显数字不显比例条
+    pub entries: Vec<(i32, u32, u32)>,
+}
+
+/// 冷却条目上限（面板 16 格；PANEL_ABILITY_CAP 同源宽余量）
+pub const COOLDOWN_CAP: usize = 16;

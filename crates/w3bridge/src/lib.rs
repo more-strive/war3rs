@@ -37,6 +37,7 @@ mod authority;
 mod backend;
 mod definition;
 mod game;
+mod hero;
 mod player_layout;
 mod spell;
 

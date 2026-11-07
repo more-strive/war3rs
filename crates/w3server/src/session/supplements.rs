@@ -77,6 +77,19 @@ impl Match {
 
     /// 本玩家己方单位列表（酒馆选人链；迁出同上）：逐玩家缓存对拍——
     /// 观察位不在 slots（不指挥单位），名册外玩家目标如实丢弃
+    /// 英雄冷却（W5 冷却下行）：逐玩家对拍、变更才入队——快变战场
+    /// 状态，空表也参与对拍（全冷却结束那拍要发，客户端遮罩全隐）
+    pub(super) fn publish_cooldowns(&mut self) {
+        for (player, cds) in self.pump.cooldowns() {
+            if self.cooldowns_sent.get(&player) != Some(&cds) {
+                self.cooldowns_sent.insert(player, cds.clone());
+                if let Some(q) = self.outbox.get_mut(&player) {
+                    q.push(w3proto::ServerMsg::Cooldowns(cds));
+                }
+            }
+        }
+    }
+
     pub(super) fn publish_player_units(&mut self) {
         for (player, units) in self.pump.player_units() {
             if self.units_sent.get(&player) != Some(&units) {

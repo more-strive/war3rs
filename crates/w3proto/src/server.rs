@@ -165,14 +165,19 @@ pub enum ServerMsg {
     /// 资源非英雄面：选人期（无英雄）也照发——原版资源栏从开局在场。
     /// 不占关键帧/增量流、不参与重连恢复（重连后下拍变更检测自然补齐）
     PlayerResources(PlayerResources),
+    /// 自家英雄技能冷却（W5 冷却下行）：快变战场状态——变更才发（每
+    /// tick 递减近乎恒变，战斗期 ~20Hz 小消息；无冷却期空表抑制）。
+    /// 按玩家定向（只报自家英雄——敌方冷却不可见，原版同判）。
+    /// 不占关键帧/增量流、不参与重连恢复（重连后下拍对拍自然补齐）
+    Cooldowns(Cooldowns),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
 
 pub use supply::{
-    AbilityTextEntry, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog, ShopEntry,
-    ABILITY_TEXTS_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP, PLAYER_UNITS_CAP, SCOREBOARD_CELLS_CAP,
-    SCOREBOARD_TEXT_CAP, SHOP_ENTRY_CAP,
+    AbilityTextEntry, Cooldowns, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog,
+    ShopEntry, ABILITY_TEXTS_CAP, COOLDOWN_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP,
+    PLAYER_UNITS_CAP, SCOREBOARD_CELLS_CAP, SCOREBOARD_TEXT_CAP, SHOP_ENTRY_CAP,
 };
 
 impl ServerMsg {
@@ -316,6 +321,16 @@ impl ServerMsg {
                 out.put_u32(r.lumber as u32);
                 out.put_u32(r.food_used as u32);
                 out.put_u32(r.food_cap as u32);
+            }
+            ServerMsg::Cooldowns(c) => {
+                out.put(14);
+                out.put_u32(c.hero);
+                out.put(c.entries.len().min(COOLDOWN_CAP) as u8);
+                for (code, remaining, total) in c.entries.iter().take(COOLDOWN_CAP) {
+                    out.put_u32(*code as u32);
+                    out.put_u32(*remaining);
+                    out.put_u32(*total);
+                }
             }
             ServerMsg::Rejected { code } => {
                 out.put(5);
@@ -528,6 +543,25 @@ impl ServerMsg {
                     food_used,
                     food_cap,
                 }))
+            }
+            14 => {
+                let hero = c.u32()?;
+                let n = c.u8()? as usize;
+                if n > COOLDOWN_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "冷却条目",
+                        n,
+                        cap: COOLDOWN_CAP,
+                    });
+                }
+                let mut entries = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let code = c.u32()? as i32;
+                    let remaining = c.u32()?;
+                    let total = c.u32()?;
+                    entries.push((code, remaining, total));
+                }
+                Ok(ServerMsg::Cooldowns(Cooldowns { hero, entries }))
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

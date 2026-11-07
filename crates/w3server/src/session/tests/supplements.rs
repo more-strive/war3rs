@@ -119,6 +119,82 @@ fn player_resources_sends_on_change_only() {
     );
 }
 
+/// 英雄冷却下发（W5 冷却下行）：变更才发（每 tick 递减近乎恒变——
+/// 本测用静态泵值锁对拍语义）、按玩家定向、空表也发（清空那拍）
+#[test]
+fn hero_cooldowns_sends_on_change_including_clear() {
+    struct CdPump {
+        calls: usize,
+    }
+    impl crate::Pump for CdPump {
+        fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            Vec::new()
+        }
+        fn cooldowns(&mut self) -> Vec<(PlayerId, w3proto::Cooldowns)> {
+            self.calls += 1;
+            let storm = w3proto::Cooldowns {
+                hero: 9,
+                entries: vec![(i32::from_be_bytes(*b"A0LK"), 27, 54)],
+            };
+            match self.calls {
+                1 | 2 => vec![(0, storm)],
+                3 => vec![(
+                    0,
+                    w3proto::Cooldowns {
+                        hero: 9,
+                        entries: vec![(i32::from_be_bytes(*b"A0LK"), 26, 54)],
+                    },
+                )],
+                4 => vec![(
+                    0,
+                    w3proto::Cooldowns {
+                        hero: 9,
+                        entries: vec![],
+                    },
+                )],
+                _ => vec![],
+            }
+        }
+    }
+    let world = Arc::new(std::sync::Mutex::new(World::empty(
+        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
+    )));
+    let mut m = Match::new_scripted(world, Box::new(CdPump { calls: 0 }));
+    for p in 0..10u8 {
+        m.drain(p);
+    }
+    let cds_of = |msgs: &[ServerMsg]| {
+        msgs.iter().find_map(|x| match x {
+            ServerMsg::Cooldowns(c) => Some(c.entries.clone()),
+            _ => None,
+        })
+    };
+    // 第一拍：全集到达（定向）
+    m.tick();
+    assert_eq!(
+        cds_of(&m.drain(0)),
+        Some(vec![(i32::from_be_bytes(*b"A0LK"), 27, 54)]),
+        "首拍应下冷却全集"
+    );
+    assert!(cds_of(&m.drain(1)).is_none(), "冷却按玩家定向");
+    // 第二拍：同值 → 抑制
+    m.tick();
+    assert!(cds_of(&m.drain(0)).is_none(), "同值冷却不重发");
+    // 第三拍：剩余 27→26（递减粒度）→ 重发
+    m.tick();
+    assert_eq!(
+        cds_of(&m.drain(0)),
+        Some(vec![(i32::from_be_bytes(*b"A0LK"), 26, 54)]),
+        "递减即变更应重发"
+    );
+    // 第四拍：空表（全冷却结束）→ 发（清空那拍客户端遮罩全隐）
+    m.tick();
+    assert_eq!(cds_of(&m.drain(0)), Some(vec![]), "空表清空要发");
+    // 第五拍：泵停报 → 缓存仍是空表 → 抑制
+    m.tick();
+    assert!(cds_of(&m.drain(0)).is_none(), "空表对拍稳定后不重发");
+}
+
 /// 英雄面板下发（3.14 第二件）：变更才发、缓存抑制重复
 #[test]
 fn hero_panel_sends_on_change_only() {
@@ -317,6 +393,9 @@ fn ability_texts_broadcast_once_per_level() {
                 name: "Attribute Bonus".into(),
                 tip: String::new(),
                 ubertip: format!("level {level} points"),
+                // hotkey 字段（6027fdc/288 刀热键下行）漏改本初始化——
+                // 其圈定门禁不含 w3server 的 compile 破窗，随 291 刀机械补
+                hotkey: String::new(),
             }]
         }
     }

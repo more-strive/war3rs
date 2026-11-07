@@ -278,6 +278,48 @@ fn player_units_roundtrip_and_cap() {
 }
 
 #[test]
+fn cooldowns_roundtrip_cap_and_view_replace() {
+    use crate::{server::COOLDOWN_CAP, Cooldowns};
+    let m = ServerMsg::Cooldowns(Cooldowns {
+        hero: 134,
+        entries: vec![
+            (i32::from_be_bytes(*b"A0LK"), 27, 54),
+            (i32::from_be_bytes(*b"AItb"), 3, 30),
+        ],
+    });
+    let bytes = m.encode();
+    assert_eq!(bytes[0], 14, "tag 14（PlayerResources 下一个空闲位）");
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    // 截断拒收（声明两条只给一条的载荷：一条 12B）
+    assert!(ServerMsg::decode(&bytes[..bytes.len() - 12]).is_err());
+    // 超容量拒收（> COOLDOWN_CAP）
+    let bad = {
+        let mut b = vec![14u8];
+        b.extend_from_slice(&134u32.to_le_bytes());
+        b.push((COOLDOWN_CAP + 1) as u8);
+        b
+    };
+    assert!(ServerMsg::decode(&bad).is_err());
+    // view 侧：整表覆盖语义（后一条顶掉前一条全集；空表清空）
+    let mut v = crate::ClientView::new();
+    v.apply(&m);
+    assert_eq!(
+        v.cooldowns.get(&i32::from_be_bytes(*b"A0LK")),
+        Some(&(27, 54))
+    );
+    v.apply(&ServerMsg::Cooldowns(Cooldowns {
+        hero: 134,
+        entries: vec![(i32::from_be_bytes(*b"A0LK"), 26, 54)],
+    }));
+    assert_eq!(v.cooldowns.len(), 1, "整表覆盖：旧条目不残留");
+    v.apply(&ServerMsg::Cooldowns(Cooldowns {
+        hero: 134,
+        entries: vec![],
+    }));
+    assert!(v.cooldowns.is_empty(), "空表 = 冷却全部结束");
+}
+
+#[test]
 fn player_resources_roundtrip_and_negative() {
     use crate::PlayerResources;
     // 负值环回（JASS i32 全域：脚本可写出负金——客户端如实显示，

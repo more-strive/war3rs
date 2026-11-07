@@ -102,6 +102,12 @@ pub trait Pump {
     fn resources(&mut self) -> Vec<(PlayerId, w3proto::PlayerResources)> {
         Vec::new()
     }
+    /// 自家英雄技能冷却供给面（W5 冷却下行）：快变数据——「变更才发」
+    /// 的对拍由会话侧保证，泵侧直报当前全集。合成泵默认空（无脚本
+    /// 画像即无冷却语义）
+    fn cooldowns(&mut self) -> Vec<(PlayerId, w3proto::Cooldowns)> {
+        Vec::new()
+    }
     /// 真人聊天上行（真人聊天链）：本拍生效的聊天在泵推进前按提交序送达
     /// ——脚本宿主把它注入 VM 聊天触发器（DotA 的 `-ap` 等模式命令）。
     /// 默认丢弃：合成泵无脚本世界可送
@@ -216,6 +222,10 @@ pub struct Match {
     /// 已下发的玩家资源（W5 资源下行；按玩家缓存对拍——被动收入/购买/
     /// 赏金都会触发变更重发）
     resources_sent: BTreeMap<PlayerId, w3proto::PlayerResources>,
+    /// 已下发的英雄冷却（W5 冷却下行）：逐玩家对拍——快变战场状态，
+    /// 战斗期近乎每 tick 重发（4 技 × 12B 小消息）；空表参与对拍
+    /// （清空那拍要发，客户端遮罩全隐）
+    cooldowns_sent: BTreeMap<PlayerId, w3proto::Cooldowns>,
     /// 技能文本已发集（tooltip 刀）：全局 (code, level)——文本无玩家归属，
     /// 广播语义 + 会话侧去重兜底（泵增量之上的保险）
     texts_sent: std::collections::BTreeSet<(i32, u8)>,
@@ -305,6 +315,7 @@ impl Match {
             panel_sent: BTreeMap::new(),
             units_sent: BTreeMap::new(),
             resources_sent: BTreeMap::new(),
+            cooldowns_sent: BTreeMap::new(),
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
@@ -395,6 +406,7 @@ impl Match {
             panel_sent: BTreeMap::new(),
             units_sent: BTreeMap::new(),
             resources_sent: BTreeMap::new(),
+            cooldowns_sent: BTreeMap::new(),
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
@@ -684,6 +696,7 @@ impl Match {
         self.publish_panels_and_texts();
         self.publish_player_units();
         self.publish_resources();
+        self.publish_cooldowns();
         self.publish_scoreboards();
         self.publish_shops(&post);
 

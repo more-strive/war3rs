@@ -70,6 +70,22 @@ impl Pump for ScriptedPump {
 
     /// 自家英雄面板（3.14 第二件）：桥的活体英雄提取直通——服务器侧
     /// 缓存对拍、变更才下发
+    fn cooldowns(&mut self) -> Vec<(w3proto::PlayerId, w3proto::Cooldowns)> {
+        self.game
+            .hero_cooldowns()
+            .into_iter()
+            .map(|r| {
+                (
+                    r.slot,
+                    w3proto::Cooldowns {
+                        hero: r.hero,
+                        entries: r.entries,
+                    },
+                )
+            })
+            .collect()
+    }
+
     fn resources(&mut self) -> Vec<(w3proto::PlayerId, w3proto::PlayerResources)> {
         self.game
             .player_resources()

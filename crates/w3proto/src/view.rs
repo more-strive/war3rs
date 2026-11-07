@@ -58,6 +58,10 @@ pub struct ClientView {
     /// 每条覆盖前值（无条目 = 尚未收到，资源栏消费面回退隐藏）。
     /// 非英雄面：选人期也照收（原版资源栏从开局在场）
     pub resources: Option<crate::server::PlayerResources>,
+    /// 自家英雄技能冷却（W5 冷却下行）：code → (剩余 tick, 总 tick)。
+    /// **整表覆盖**（服务端每次发当前全集，空表 = 全部冷却已结束——
+    /// HUD 遮罩全隐）。总 0 = 无 profile（只显数字不显比例条）
+    pub cooldowns: std::collections::BTreeMap<i32, (u32, u32)>,
 }
 
 /// 客户端保留的聊天行数：比 HUD 显示区（5 行）多留余量——
@@ -101,6 +105,14 @@ impl ClientView {
             }
             ServerMsg::HeroPanel(p) => self.panel = Some(p.clone()),
             ServerMsg::PlayerResources(r) => self.resources = Some(*r),
+            ServerMsg::Cooldowns(c) => {
+                self.cooldowns = c
+                    .entries
+                    .iter()
+                    .copied()
+                    .map(|(a, r, t)| (a, (r, t)))
+                    .collect();
+            }
             ServerMsg::AbilityTexts { entries } => {
                 for e in entries.iter() {
                     self.ability_texts.insert((e.code, e.level), e.clone());

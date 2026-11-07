@@ -75,6 +75,7 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 本窗（ZCode·物品槽勘察窗，本会话） | ④+⑥ **物品槽族勘察——⚠ 阻塞定案（2026-11-07，探针件已删·铁律 7）**：勘察主体受阻于**语料缺口**——testdata/replays 两真局（NEVERMORE 49 万字节/愤怒小仙儿 3.6MB，4.3 PARSE_LOCKS 的回归锚）**本地缺席且不在分发 manifest**（5a46f10 清单五资产=地图+四 MPQ，无 w3g）。**连带影响**：w3g_driver 锁表测试现静默空转（「无语料门禁空转绿」已知坑再显形——4.3 反漂移骨干现无锚）。小样本代跑（本机安装目录 LastReplay.w3g 7.5KB/183 动作，2026-11-06 真局）结果：0x12×66 全带 0x000D0003 smart 命令、ability A2ZO×1/Usyl×1、**零物品令**、0x6B×12——不足定案，但探针方法全链验证可行（walk_actions 时间线 + item_id 族谱拆分〔0x000D_NNNN 数值 vs A/I/其他 4CC〕+ 10min 窗切分）。**移交**：① 语料窗/分发责任人把两局 replays 补进 manifest（共 4.1MB）+ fetch 拉回本机；② 语料归位后重跑本勘察（方法留档于本行：探针 ~90 行，w3replay/tests 单件零依赖，重写成本低）；③ 在此之前「物品槽族翻译」保持阻塞记档，勿凭单样本假设定案 | ⚠ 阻塞（外部：语料分发） | docs 板行（探针已删） | 2026-11-07 |
+| 本窗（ZCode·地形支柱窗·二，本会话） | ⑧ **S6 地形支柱第二刀候选：崖面立面网格**（289 刀余量头号）：悬崖层跳变处现为陡插值坡，原版是 TerrainArt\Cliff* 竖直崖面模型。先只读探针定规则——HiveWE 崖面网格生成源码（.w3cli-out/probe/terrain/hv_terrain.ixx 已在手）+ 本机安装目录 Cliff 资产清单（w3cli mpq list）+ w3e 悬崖纹理/变体字段消费面；规则定案后落刀（w3assets 消费 + terrain3d 几何 + render3d 接线 + 真语料锁）。与 W2 命令卡/app 面零重叠 | 🔨 探针中（只读） | 探针期无代码面；定刀后 = w3render/src/terrain3d*、w3cli/src/{terrain3d,cli}.rs、w3assets 视规则、w3render/tests/terrain3d_corpus.rs、docs/ART3D.md | 2026-11-07 |
 
 ## 四、当前占用下的安全起步清单
 

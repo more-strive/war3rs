@@ -100,6 +100,8 @@ fn full_match_no_leak_and_ends() {
                     ServerMsg::PlayerUnits(_) => {}
                     // 玩家资源（W5 资源下行）：合成局无脚本经济，不出现
                     ServerMsg::PlayerResources(_) => {}
+                    // 英雄冷却（W5 冷却下行）：合成局无脚本画像，不出现
+                    ServerMsg::Cooldowns(_) => {}
                     // 聊天广播（真人聊天链下行）：纯事件消息零实体负载——
                     // 合成局机器人不发聊天，本测试不应出现
                     ServerMsg::Chat { .. } => {}
