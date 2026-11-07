@@ -119,6 +119,18 @@
 
 ## 六、事故与勘误
 
+**f356f3e（278 刀 docs 回写）顺带卷入两窗板行（2026-11-07，8723cd2 同型
+第五案——docs 面变体）**：本窗删自己 278 板行后 `git add docs/PARALLEL.md`
+直接 commit，**add 与 commit 之间 HUD 真图窗·续四（minimap 矩形腔）与
+3D 特效窗（事件特效 v1）刚进场写入各自登记行**——整文件 add 把两行一并
+带入。事后核：内容是完整登记行非半成品（两窗登记态原样入库），工作树
+与 HEAD 一致、板面流转无碍；两窗落刀删行即自愈。与 8723cd2 的差异：
+pathspec 已限定（`-- docs/PARALLEL.md`）、坏在**整文件 add 本身**——
+板面热文件上「Edit 自己行 → add 整文件」的窗口期足够他窗写行。
+**加固配方**：板面竞速期（占用表有同候行时）docs 回写沿用
+board_stage.py / 外科 hunk 或 hash-object 直写，整文件 add 前必须
+重 `git diff <板>` 核增量恰为自己的行（记忆既有纪律的再实证）。
+
 **8723cd2（第二百二十二刀）整 index 卷入音频窗在途件（2026-11-06）**：本窗
 git add 自己三件 + 外科 PARALLEL 后 commit，**index 里还躺着音频窗已
 `git add` 未 commit 的 `w3audio/{src/pcm.rs,tests/sound_table_corpus.rs}`**
