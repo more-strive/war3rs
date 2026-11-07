@@ -28,6 +28,7 @@
 
 pub mod camera;
 pub mod chat;
+pub mod cliff_art;
 pub mod color;
 pub mod input;
 pub mod loading;

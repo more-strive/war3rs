@@ -4,6 +4,7 @@
 //! 那两条都是**正俯视位图**，这条走三角面光栅器，出一个能转视角的斜视图。
 //! 只要 w3i + w3e；旁路层（wpm/shd/doo/mmp）缺席时照出——保护图也能看。
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use w3mpq::{Archive, VirtualFileSystem as _};
 
@@ -29,6 +30,7 @@ pub(crate) fn run(
     fog_allow: bool,
     water_tex: bool,
     mip: bool,
+    cliffs: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let started = std::time::Instant::now();
     let arc = Archive::open(archive)?;
@@ -193,7 +195,7 @@ pub(crate) fn run(
     };
     let fog_color =
         w3render::Rgba::rgba(i.fog_rgba[0], i.fog_rgba[1], i.fog_rgba[2], i.fog_rgba[3]);
-    let opts = w3render::terrain3d::Options {
+    let mut opts = w3render::terrain3d::Options {
         overlays: blend,
         // 开雾时背景也取雾色：远景与空画布连成一片
         background: if fog.is_some() {
@@ -212,6 +214,8 @@ pub(crate) fn run(
         scale,
         center,
         mip,
+        // 崖面全装载成功才开地面抑制（下方装载块回填）；半装开洞不如全关
+        cliffs: false,
     };
     // 装饰物：`war3map.doo` 的摆放 + 模型/贴图解码都在 `props` 里，渲染只收成品
     let props = match (&arcs, game, doodads) {
@@ -256,7 +260,92 @@ pub(crate) fn run(
         };
         radii.push(r);
     }
-    let list: Vec<w3render::terrain3d::Prop> = props
+    // 崖面（S6 地形支柱第二刀）：CliffTypes.slk → 崖贴图槽；形状族模型
+    // 按需装载（零 TEXS——贴图由槽外绑给材质 0）。全 tile 模型可解才开
+    // 地面抑制（opts.cliffs），半装时宁可崖面缺席也不挖洞
+    let mut cliff_props: Vec<w3render::terrain3d::Prop> = Vec::new();
+    let mut cliff_report = String::new();
+    // 模型/贴图缓存与 cliff_props 同层声明——Prop 借它们，块内声明活不过块。
+    // 延迟初始化：只在装载块里赋值，块外无读（cliff_props 为空时无借用）
+    // ModelKey：目录 + 形状 + 变体；Placed：模型键 + 贴图槽 + tile 列行 + 基准层
+    type ModelKey = (String, [u8; 4], u8);
+    type Placed = (ModelKey, u8, usize, usize, u8);
+    let mut cliff_models: BTreeMap<ModelKey, w3assets::mdx::Mdx> = BTreeMap::new();
+    let mut cliff_slot_tex: Vec<Vec<Option<w3render::model::ModelTexture>>> = Vec::new();
+    if cliffs {
+        if let (Some(arcs), Some(_game)) = (&arcs, game) {
+            let fetch = |path: &str| arcs.iter().rev().find_map(|x| x.read_file(path).ok());
+            let art = w3render::cliff_art::CliffArt::load(&t.cliff_tilesets, fetch);
+            let plan = w3render::terrain3d::cliff_plan(t);
+            // 每槽贴图各一份（材质 0 外绑；Prop 按槽借切片）
+            cliff_slot_tex.extend((0..art.len()).map(|i| vec![art.texture(i as u8).cloned()]));
+            // 两遍式：先按 (目录, 形状, 变体) 装模型（可变借用收口），
+            // 再借出建 Prop——一遍式 NLL 借用打架（cliff_corpus 同款注释）
+            let mut vars: BTreeMap<(String, [u8; 4]), u8> = BTreeMap::new();
+            let (mut resolved, mut missing) = (0usize, 0usize);
+            let mut placed: Vec<Placed> = Vec::new();
+            for tile in &plan.tiles {
+                let ix = tile.texture_ix.min(art.len().saturating_sub(1) as u8);
+                let dir = art.model_dir(ix).to_owned();
+                let key = (dir.clone(), tile.shape);
+                let avail = *vars.entry(key).or_insert_with(|| {
+                    w3render::cliff_art::probe_variations(&dir, &tile.shape, fetch)
+                });
+                if avail == 0 {
+                    missing += 1;
+                    continue;
+                }
+                let var = tile.variation_raw.min(avail - 1);
+                let mkey = (dir, tile.shape, var);
+                if !cliff_models.contains_key(&mkey) {
+                    match fetch(&art.model_path(ix, &tile.shape, var))
+                        .and_then(|b| w3assets::mdx::Mdx::parse(&b).ok())
+                    {
+                        Some(m) => {
+                            cliff_models.insert(mkey.clone(), m);
+                        }
+                        None => {
+                            missing += 1;
+                            continue;
+                        }
+                    }
+                }
+                placed.push((mkey, ix, tile.col, tile.row, tile.base_layer));
+                resolved += 1;
+            }
+            for (mkey, ix, col, row, base) in placed {
+                let (wx, wy) = t.world_xy(col, row);
+                cliff_props.push(w3render::terrain3d::Prop {
+                    mdx: &cliff_models[&mkey],
+                    textures: &cliff_slot_tex[usize::from(ix)],
+                    place: w3render::model::Placement {
+                        at: [wx, wy, (f32::from(base) - 2.0) * 128.0],
+                        // HiveWE cliff.vert：模型 (x,y) → 世界 (y,−x) = −90°
+                        yaw: -std::f32::consts::FRAC_PI_2,
+                        scale: 1.0,
+                    },
+                    time: None,
+                    shadow: None,
+                });
+            }
+            let shapes = plan.tiles.len();
+            cliff_report = format!(
+                "{resolved}/{shapes} 崖 tile（缺模型 {missing}；{} 种形状）",
+                plan.tiles
+                    .iter()
+                    .map(|c| c.shape)
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+            );
+            for (id, why) in art.misses(&t.cliff_tilesets) {
+                cliff_report.push_str(&format!("；{id} {why}"));
+            }
+            // 全可解才开抑制：缺一个模型就可能出现「洞」——宁缺毋滥
+            opts.cliffs = missing == 0 && resolved == shapes && shapes > 0;
+        }
+    }
+
+    let mut list: Vec<w3render::terrain3d::Prop> = props
         .instances
         .iter()
         .enumerate()
@@ -270,6 +359,7 @@ pub(crate) fn run(
             shadow: radii.get(inst.art).copied().flatten(),
         })
         .collect();
+    list.extend(cliff_props);
 
     let (img, stats) =
         w3render::terrain3d::render_scene(t, art.as_ref(), &list, shadow_tex.as_ref(), &opts);
@@ -290,6 +380,12 @@ pub(crate) fn run(
         "三角面   : 地面 {} / 水面 {}（水格 {} 个）",
         stats.ground_triangles, stats.water_triangles, stats.water_tiles
     );
+    if !cliff_report.is_empty() {
+        println!(
+            "崖面     : {cliff_report}；地面让位 {} tile",
+            stats.cliff_tiles
+        );
+    }
     if stats.water_frames > 0 {
         println!(
             "水面动画 : {} 帧中的第 {} 帧（地图钟 {:.0} ms）",

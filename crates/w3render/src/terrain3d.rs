@@ -56,7 +56,12 @@ use crate::model::{
 use crate::raster::Raster;
 use crate::terrain_art::TileArt;
 
+mod cliff;
 mod geom;
+
+/// 崖面规划面（宿主装载模型/贴图后经 `Prop` 通道进场；地面抑制由
+/// `Options::cliffs` 走同一份 [`cliff::plan`]）
+pub use cliff::{plan as cliff_plan, CliffPlan, CliffTile};
 #[cfg(test)]
 mod tests;
 
@@ -99,6 +104,10 @@ pub struct Options {
     pub time_ms: f32,
     /// 按屏幕足迹选 mip 级（R5.5）：关掉是「永远第 0 级」的对照/排查档
     pub mip: bool,
+    /// 崖面 tile 挖地面（S6 地形支柱第二刀）：开 = 崖面模型的顶面接管
+    /// 地面 quad（`cliff::plan` 的抑制位图）。崖面模型本体由宿主经
+    /// `props` 通道进场——两侧走同一份纯函数，永不漂移
+    pub cliffs: bool,
 }
 
 impl Default for Options {
@@ -117,6 +126,7 @@ impl Default for Options {
             shore: None,
             time_ms: 0.0,
             mip: true,
+            cliffs: false,
         }
     }
 }
@@ -145,6 +155,9 @@ pub struct Stats {
     pub shore_segments: usize,
     pub shore_particles: usize,
     pub shore_uncovered: usize,
+    /// 崖面（S6 地形支柱第二刀）：被挖掉地面的崖 tile 数
+    /// （`cliffs == false` 时恒 0——开关与统计同源）
+    pub cliff_tiles: usize,
     /// 地图高度范围（世界单位），给"地形是不是平的"这类判断留证据
     pub z_min: f32,
     pub z_max: f32,
@@ -224,69 +237,85 @@ pub fn render_scene(
     let water_frame = water_frame.cloned();
     let mut water_tex: Option<Batch> = None;
 
+    // 崖面抑制位图（S6 地形支柱第二刀）：崖面模型顶面接管的 tile 不画
+    // 地面 quad。与宿主摆崖面模型走同一份 `cliff::plan`（见模块注释）
+    let cliff_plan = opts.cliffs.then(|| cliff::plan(terrain));
+
     for row in 0..terrain.tile_height() {
         for col in 0..terrain.tile_width() {
-            let key = tile_key(terrain, col, row);
-            let (page, uv) = match art.and_then(|a| {
-                a.page_rgba(key)
-                    .zip(a.block_uv(key, variation(terrain, col, row)))
-            }) {
-                Some(((w, h, px), uv)) => (Some((w, h, px)), uv),
-                None => (None, ([0.0, 0.0], [1.0, 1.0])),
-            };
-            stats.fallback_tiles += usize::from(page.is_none());
-            stats.textured_tiles += usize::from(page.is_some());
-
-            // 荒芜（天灾领地）单独一批：调色必须落到**贴图像素**上，
-            // 顶点 shade 是标量，只能调亮度不能把绿土压成灰褐
-            let blighted = tile_blight(terrain, col, row);
-            let batch = ground.entry((key, blighted)).or_insert_with(|| {
-                let tex = match (page, blighted) {
-                    (Some((w, h, px)), false) => ModelTexture::new(w, h, px.to_vec()),
-                    (Some((w, h, px)), true) => blight_texture(px, w, h),
-                    // 1×1 纯色：UV 怎么变都是同一个颜色，高度感全靠顶点 shade
-                    (None, false) => solid(tile_color(key)),
-                    (None, true) => solid(blight_mix(tile_color(key))),
+            // 崖面 tile 让位（过渡层同拍跳过——崖面模型自带整块顶面）
+            // 崖面 tile 让位（过渡层同拍跳过——崖面模型自带整块顶面）。
+            // **水面照画**：河岸崖 tile 与水共存（DotA 424 个），水面
+            // 独立于 ground_exists（HiveWE update_water 同规）
+            let cliffed = cliff_plan
+                .as_ref()
+                .is_some_and(|p| p.suppress[row * terrain.tile_width() + col]);
+            if cliffed {
+                stats.cliff_tiles += 1;
+            }
+            if !cliffed {
+                let key = tile_key(terrain, col, row);
+                let (page, uv) = match art.and_then(|a| {
+                    a.page_rgba(key)
+                        .zip(a.block_uv(key, variation(terrain, col, row)))
+                }) {
+                    Some(((w, h, px), uv)) => (Some((w, h, px)), uv),
+                    None => (None, ([0.0, 0.0], [1.0, 1.0])),
                 };
-                Batch::new(tex)
-            });
-            batch.quad(ground_quad(
-                terrain,
-                col,
-                row,
-                uv,
-                [1.0; 4],
-                z_lo,
-                z_span,
-                page.is_none(),
-            ));
-            stats.ground_triangles += 2;
+                stats.fallback_tiles += usize::from(page.is_none());
+                stats.textured_tiles += usize::from(page.is_some());
 
-            // R4.3 过渡层：角上有别的类型就再叠一层该类型的贴图，角 alpha
-            // 沿对角衰减。缺图类型不叠（基准透出来，只降级不阻断）
-            if opts.overlays && page.is_some() {
-                let mut layered = false;
-                for (key, o_var, w) in corner_overlays(terrain, col, row) {
-                    let Some((ow, oh, opx)) = art.and_then(|a| a.page_rgba(key)) else {
-                        continue;
+                // 荒芜（天灾领地）单独一批：调色必须落到**贴图像素**上，
+                // 顶点 shade 是标量，只能调亮度不能把绿土压成灰褐
+                let blighted = tile_blight(terrain, col, row);
+                let batch = ground.entry((key, blighted)).or_insert_with(|| {
+                    let tex = match (page, blighted) {
+                        (Some((w, h, px)), false) => ModelTexture::new(w, h, px.to_vec()),
+                        (Some((w, h, px)), true) => blight_texture(px, w, h),
+                        // 1×1 纯色：UV 怎么变都是同一个颜色，高度感全靠顶点 shade
+                        (None, false) => solid(tile_color(key)),
+                        (None, true) => solid(blight_mix(tile_color(key))),
                     };
-                    let Some(o_uv) = art.and_then(|a| a.block_uv(key, o_var)) else {
-                        continue;
-                    };
-                    let o_batch = overlays.entry((key, blighted)).or_insert_with(|| {
-                        let tex = if blighted {
-                            blight_texture(opx, ow, oh)
-                        } else {
-                            ModelTexture::new(ow, oh, opx.to_vec())
+                    Batch::new(tex)
+                });
+                batch.quad(ground_quad(
+                    terrain,
+                    col,
+                    row,
+                    uv,
+                    [1.0; 4],
+                    z_lo,
+                    z_span,
+                    page.is_none(),
+                ));
+                stats.ground_triangles += 2;
+
+                // R4.3 过渡层：角上有别的类型就再叠一层该类型的贴图，角 alpha
+                // 沿对角衰减。缺图类型不叠（基准透出来，只降级不阻断）
+                if opts.overlays && page.is_some() {
+                    let mut layered = false;
+                    for (key, o_var, w) in corner_overlays(terrain, col, row) {
+                        let Some((ow, oh, opx)) = art.and_then(|a| a.page_rgba(key)) else {
+                            continue;
                         };
-                        Batch::new(tex)
-                    });
-                    o_batch.quad(ground_quad(terrain, col, row, o_uv, w, z_lo, z_span, false));
-                    stats.overlay_triangles += 2;
-                    layered = true;
-                }
-                if layered {
-                    stats.overlay_tiles += 1;
+                        let Some(o_uv) = art.and_then(|a| a.block_uv(key, o_var)) else {
+                            continue;
+                        };
+                        let o_batch = overlays.entry((key, blighted)).or_insert_with(|| {
+                            let tex = if blighted {
+                                blight_texture(opx, ow, oh)
+                            } else {
+                                ModelTexture::new(ow, oh, opx.to_vec())
+                            };
+                            Batch::new(tex)
+                        });
+                        o_batch.quad(ground_quad(terrain, col, row, o_uv, w, z_lo, z_span, false));
+                        stats.overlay_triangles += 2;
+                        layered = true;
+                    }
+                    if layered {
+                        stats.overlay_tiles += 1;
+                    }
                 }
             }
 

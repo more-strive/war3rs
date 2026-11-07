@@ -583,6 +583,9 @@ pub enum MapCmd {
         /// 关掉 mip（永远采第 0 级贴图）：对照远景噪点用
         #[arg(long)]
         no_mip: bool,
+        /// 关掉崖面模型（悬崖层跳变处回到陡插值坡，对照/排查用）
+        #[arg(long)]
+        no_cliffs: bool,
     },
     /// 对象修改表（w3a/w3b/w3d/w3u/w3t…）：自定义对象/字段统计
     ObjData {
