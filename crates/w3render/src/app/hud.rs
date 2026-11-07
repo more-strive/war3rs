@@ -28,6 +28,10 @@ pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip, ItemTextProbeRes};
 // 在 `hud/resources.rs`，此处只声明与再导出
 mod resources;
 pub(crate) use resources::{refresh_resources, spawn_resource_bar};
+
+// 技能格冷却显示（W5 收口）：遮罩 + 角标数字自主体拆出（resources 同构）
+mod cd;
+pub(crate) use cd::{refresh_cooldowns, CooldownMask, CooldownText};
 pub use tooltip::{ItemTextProbe, ItemTip};
 
 /// 链路状态的 UI 语义（w3render 侧的呈现枚举）。网络语义的真身在各
@@ -321,6 +325,38 @@ fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, key: H
                             ..default()
                         },
                         TextColor(Color::srgb(0.92, 0.88, 0.70)),
+                    ));
+                    // 冷却遮罩 + 角标（W5 收口）：技能格独有——物品格引擎
+                    // 侧无 CD 状态（3.4 余量）如实不挂；后 spawn 压图标/
+                    // 值文本之上，角标再压遮罩之上
+                    slot.spawn((
+                        CooldownMask(usize::from(i)),
+                        Node {
+                            position_type: PositionType::Absolute,
+                            top: Val::Px(0.0),
+                            left: Val::Px(0.0),
+                            right: Val::Px(0.0),
+                            height: Val::Percent(0.0),
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgba(0.02, 0.02, 0.04, 0.72)),
+                        Visibility::Hidden,
+                    ));
+                    slot.spawn((
+                        CooldownText(usize::from(i)),
+                        Node {
+                            position_type: PositionType::Absolute,
+                            right: Val::Px(1.0),
+                            bottom: Val::Px(0.0),
+                            ..default()
+                        },
+                        Text::new(""),
+                        TextFont {
+                            font_size: FontSize::Px(10.0),
+                            ..default()
+                        },
+                        TextColor(Color::srgb(0.98, 0.92, 0.55)),
+                        Visibility::Hidden,
                     ));
                 }
                 HudKey::Item(i) => {

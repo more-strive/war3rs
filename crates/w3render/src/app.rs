@@ -62,8 +62,8 @@ use chat::{chat_input, refresh_chat, refresh_chat_log};
 pub use console::ConsoleSkin;
 use hover::{refresh_hover_ring, spawn_hover_ring};
 use hud::{
-    refresh_bar, refresh_resources, refresh_tooltip, spawn_command_bar, spawn_resource_bar,
-    LinkProbeRes,
+    refresh_bar, refresh_cooldowns, refresh_resources, refresh_tooltip, spawn_command_bar,
+    spawn_resource_bar, LinkProbeRes,
 };
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
@@ -366,7 +366,7 @@ pub fn run(
     .add_systems(Update, refresh_aim.after(handle_input))
     // 资源栏刷新（S6-W5 客户端半边）：同 marquee 链外单挂（Update 元组
     // 链满 20 的 W1 约束延续）；独立 UI 系统无顺序依赖
-    .add_systems(Update, refresh_resources);
+    .add_systems(Update, (refresh_resources, refresh_cooldowns));
     // 链路探针资源：注入过才显示链路行（无网络的漫游窗没有）
     if let Some(link) = cfg.link.clone() {
         app.insert_resource(LinkProbeRes(link));
