@@ -142,3 +142,18 @@ tag 9、`w3server` 双向换算与 ingest 目标闸、`w3replay` 两处换算臂
 拖出了窗口）。要么先跑完门禁再 add，要么 add 后立刻 commit；两窗同刻时
 `git status` 的 `M ` 列（已暂存）随时可能被别人提交吃掉。
 
+
+**38 件「幽灵 M」（status 报改、diff 零字节）（2026-11-07）**：凌晨
+03:46:57-58 一批工具把 38 个工作树文件批量重写为 LF 字节（`fmt --all`
+扫行同型；另有 1 件 04:08）。本仓 `core.autocrlf=true` 且 HEAD blob 皆
+LF——归一后内容与 HEAD 完全一致（单文件 `git diff` 零字节、`--numstat`
+仅 7 件有真差），但工作树字节≠checkout 形态（autocrlf 下应 CRLF）→
+stat 缓存失配，status 长报 M 且**不自愈**（"LF will be replaced by CRLF"
+警告即此态）。**判定法**：M 计数 ≫ numstat 行数 → 逐件 `git diff --quiet`
+通过者即幽灵。**根治配方（零侵入，此后为纪律）**：`git add` 幽灵件清单
+——写入与 HEAD **同 hash blob** 仅刷 stat 缓存；实测 add 单件即级联刷新
+全 index，38 件一次转净。磁盘字节不动、`git diff --cached` 零内容变化、
+不卷他窗在途件；**勿用 checkout/restore 清幽灵**（会重写热树文件字节）。
+**清前必分类**：清完所剩 M 才是真 diff，归占用表各活刀处置。复发面：
+autocrlf=true 下批量 fmt 还会再触发；根治 `.gitattributes` 换行策略待
+正式提案（勿擅动）。
