@@ -434,6 +434,7 @@ native Player takes integer number returns player
 native UnitAddAbility takes unit u, integer a returns boolean
 native IssueTargetOrder takes unit u, string o, widget t returns boolean
 native IssueImmediateOrder takes unit u, string o returns boolean
+native IssueTargetOrderById takes unit u, integer o, widget t returns boolean
 globals
     unit u1
     unit u2
@@ -441,6 +442,7 @@ globals
     boolean r_miss = false
     boolean r_attack = true
     boolean r_imm = false
+    boolean r_hit_id = false
 endglobals
 function main takes nothing returns nothing
     set u1 = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
@@ -452,6 +454,7 @@ function probe takes nothing returns nothing
     set r_miss = IssueTargetOrder(u1, \"frostnova\", u2)
     set r_attack = IssueTargetOrder(u1, \"attack\", u2)
     set r_imm = IssueImmediateOrder(u1, \"thunderbolt\")
+    set r_hit_id = IssueTargetOrderById(u1, 852095, u2)
 endfunction";
     let prog = w3jass::parse(script).expect("语法");
     let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
@@ -479,21 +482,27 @@ endfunction";
         boolg("r_imm"),
         "ImmediateOrder 同串同样路由（target/point 皆 None）"
     );
+    assert!(
+        boolg("r_hit_id"),
+        "ById 852095（thunderbolt，全表反查 277 刀翻真）→ cast 闭环"
+    );
     let calls = log.borrow();
-    assert_eq!(calls.len(), 2, "两次命中各一次 cast");
+    assert_eq!(calls.len(), 3, "三次命中各一次 cast");
     assert_eq!(calls[0].1, ahtb, "命中技能 = AHtb");
     assert_eq!(calls[0].2, 1, "等级 = 技能册等级");
     assert!(calls[0].3.is_some(), "TargetOrder 带目标世界 id");
     assert!(calls[0].4.is_none(), "TargetOrder 无点");
     assert_eq!(calls[1].3, None, "Immediate 无目标");
+    assert_eq!(calls[2].1, ahtb, "ById 与串形态同技同目标");
 }
 
 /// Issue\*OrderById 整型半边（3.11b）：id 经 OrderId2String 同源反查后
 /// 复用串路由——基础命令段 0xD0000+动作码闭环（stop=851972/attack=851983/
-/// move=851986）；技能长串 id 段（引擎表未引）反查空 → 如实 false
-/// （FF4 宝石 `IssueImmediateOrderById(852625)` 真图调用点是该段实证缺口，
-/// 全表归社区表+语料交叉另刀）；Instant 四变体同径入令、instantTargetWidget
-/// 尾参 v1 忽略（队列差异记档余量）
+/// move=851986）；无串 id 反查空 → 如实 false（FF4 宝石
+/// `IssueImmediateOrderById(852625)`=AItb 显影尘，引擎内建表无串行
+/// ——277 刀全表落定后该口径不变，「id→技能直连」归 aord 扩展另刀）；
+/// Instant 四变体同径入令、instantTargetWidget 尾参 v1 忽略（队列差异
+/// 记档余量）
 #[test]
 fn issue_order_by_id_routes_via_order_id_table() {
     struct OrderRecorder {

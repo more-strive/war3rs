@@ -180,10 +180,12 @@ pub(crate) fn native(
     }) {
         let handle = args.first().and_then(Value::as_handle);
         let unit = handle.and_then(|h| it.sim.world_of.get(&h.0).copied());
-        // ById：整型 order id → 串（OrderId2String 同源反查——基础命令段
-        // 0xD0000+动作码 + 4CC 段；技能长串 id 段引擎表未引，反查空串→
-        // 未识 false。FF4 宝石 IssueImmediateOrderById(852625) 实证该段
-        // 缺口，order id→串全表归社区表+语料交叉另刀——记档余量）
+        // ById：整型 order id → 串（OrderId2String 同源反查——id↔串全表
+        // 350 行已落〔277 刀，orderev::orders〕：基础命令段 + 技能段（如
+        // 852095 thunderbolt——ById 施法入口闭环）+ 4CC 兜底。无串 id
+        // （FF4 宝石 IssueImmediateOrderById(852625)=AItb 显影尘，引擎
+        // 内建表无串行）反查空串 → 未识如实 false——「id→技能直连」
+        // 消费面归 aord 扩展另刀记档）
         let order_str: std::borrow::Cow<'_, str> = if by_id {
             match args.get(1) {
                 Some(Value::Int(id)) => {

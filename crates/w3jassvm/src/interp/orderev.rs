@@ -12,9 +12,10 @@
 //! 0x12 移动、0x28..0x2D 用物品槽 1-6）——与 w3replay w3g::orders 的
 //! 真语料定案表（83/105 刀）逐值对上：`war3map.j:31594 GetIssuedOrderId()
 //! != 851983`（attack）、`:19087 == 851971`（smart）、`:17374-17384 ==
-//! 852008..852013`（物品槽）。基础六串查表；≤4 可打印字符的技能串按
-//! 4CC；长串（如 "thunderbolt"）的引擎 id 在二进制表内本机不可证——
-//! v1 答 0 记假设档（真图 OrderId() 实参只见基础串）。
+//! 852008..852013`（物品槽）。**id↔串全表已落**（[`orders`]，2026-11-07
+//! 外查定案：引擎内建递增枚举非哈希、Hive 双源交叉 350 行）——旧
+//! 「长串（如 "thunderbolt"）v1 答 0 假设档」翻真（=852095）；表外
+//! ≤4 可打印字符仍按 4CC（rawcode 令特例）。
 //!
 //! 假设档（记此处待真机/后续刀定案）：
 //! - **只在受理（返回 true）时点火**——引擎是否对拒令也发事件未证；
@@ -36,24 +37,19 @@ pub(crate) const PLAYER_ISSUED_ORDER: u32 = 38;
 pub(crate) const PLAYER_ISSUED_POINT_ORDER: u32 = 39;
 pub(crate) const PLAYER_ISSUED_TARGET_ORDER: u32 = 40;
 
-/// 基础命令 order id 基数：`851968 + w3g 动作码`（互证见模块注释）
-const BASE_ORDER_ID: i32 = 0xD0000;
-/// 基础命令串 → w3g 动作码（w3replay w3g::orders 同表；sortkey 无关，
-/// 表只查不遍历）
-const BASE_ORDERS: [(&str, i32); 6] = [
-    ("smart", 0x03),
-    ("stop", 0x04),
-    ("attack", 0x0F),
-    ("move", 0x12),
-    ("patrol", 0x16),
-    ("hold", 0x19),
-];
+/// 引擎 order id↔串全表（OrderId/OrderId2String 数据面，350 行——
+/// 基础命令段 + 技能段 + 物品/特殊段；来源双交叉与本仓锚点互证见其
+/// 模块注释）。旧 BASE_ORDERS 六串小表（含 "hold" 假串——原版实为
+/// "holdposition"=851993）已被全表吸收修正
+mod orders;
 
-/// order 串 → 引擎 order id：基础六串查表；≤4 可打印字符按 4CC；
-/// 其余（长技能串）0（假设档见模块注释）
+/// order 串 → 引擎 order id：**全表优先**（表内含 "heal"/"load" 等
+/// 4 字符串，先走 4CC 会撞 rawcode 编码）；表外 ≤4 可打印字符按
+/// 4CC（对象编辑器 rawcode 令——建筑升级 orderId == rawcode 特例，
+/// Hive #7 实证）；其余（表外长串）0
 pub(crate) fn order_id_of(s: &str) -> i32 {
-    if let Some((_, code)) = BASE_ORDERS.iter().find(|(k, _)| *k == s) {
-        return BASE_ORDER_ID + code;
+    if let Some(&(id, _)) = orders::ORDER_STRINGS.iter().find(|&&(_, x)| x == s) {
+        return id;
     }
     let b = s.as_bytes();
     if b.len() == 4 && b.iter().all(u8::is_ascii_graphic) {
@@ -62,12 +58,13 @@ pub(crate) fn order_id_of(s: &str) -> i32 {
     0
 }
 
-/// 引擎 order id → order 串（OrderId2String）：基础六串反查；4CC 段
-/// 反解四字符；未识（含长串 0 段）空串（引擎对未知 id 的口径未证，如实）
-/// sim 域 Issue\*OrderById 反查共用（3.11b 整型半边——Id→串→路由同源）
+/// 引擎 order id → order 串（OrderId2String）：全表反查；表外 4CC 段
+/// 反解四字符；未识（无串 id——如 FF4 实证 852625 AItb 显影尘，及
+/// task/event 段）空串（引擎对未知 id 的口径未证，如实）
+/// sim 域 Issue\*OrderById 反查共用（3.11b——Id→串→路由同源）
 pub(crate) fn order_string_of(id: i32) -> String {
-    if let Some((k, _)) = BASE_ORDERS.iter().find(|(_, c)| BASE_ORDER_ID + *c == id) {
-        return (*k).to_string();
+    if let Some(&(_, s)) = orders::ORDER_STRINGS.iter().find(|&&(x, _)| x == id) {
+        return s.to_string();
     }
     let b = id.to_be_bytes();
     if b.iter().all(u8::is_ascii_graphic) {

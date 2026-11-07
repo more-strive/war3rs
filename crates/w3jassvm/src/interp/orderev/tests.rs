@@ -97,13 +97,24 @@ function oid_suite takes nothing returns nothing
     if OrderId("attack") != 851983 then set oid_bad = oid_bad + 1 endif
     if OrderId("move") != 851986 then set oid_bad = oid_bad + 1 endif
     if OrderId("patrol") != 851990 then set oid_bad = oid_bad + 1 endif
-    if OrderId("hold") != 851993 then set oid_bad = oid_bad + 1 endif
-    if OrderId("slow") != 'slow' then set oid_bad = oid_bad + 1 endif
-    if OrderId("thunderbolt") != 0 then set oid_bad = oid_bad + 1 endif
+    // 全表翻真（277 刀）：旧 "hold" 假串修正为原版 "holdposition"
+    if OrderId("holdposition") != 851993 then set oid_bad = oid_bad + 1 endif
+    // 表查优先于 4CC："slow"/"heal" 在表（852075/852063）——OrderId 不走
+    // rawcode 编码；表外 4CC 兜底不变（"zzzz"）
+    if OrderId("slow") != 852075 then set oid_bad = oid_bad + 1 endif
+    if OrderId("heal") != 852063 then set oid_bad = oid_bad + 1 endif
+    if OrderId("zzzz") != 'zzzz' then set oid_bad = oid_bad + 1 endif
+    // 技能长串假设档翻真（旧 v1 答 0）
+    if OrderId("thunderbolt") != 852095 then set oid_bad = oid_bad + 1 endif
+    if OrderId("frostnova") != 852226 then set oid_bad = oid_bad + 1 endif
     if OrderId2String(851971) != "smart" then set o2s_bad = o2s_bad + 1 endif
     if OrderId2String(851972) != "stop" then set o2s_bad = o2s_bad + 1 endif
     if OrderId2String(851983) != "attack" then set o2s_bad = o2s_bad + 1 endif
     if OrderId2String(851986) != "move" then set o2s_bad = o2s_bad + 1 endif
+    if OrderId2String(852095) != "thunderbolt" then set o2s_bad = o2s_bad + 1 endif
+    if OrderId2String(851993) != "holdposition" then set o2s_bad = o2s_bad + 1 endif
+    // FF4 实证 852625（AItb 显影尘）无串：如实空串（id→技能直连另刀）
+    if OrderId2String(852625) != "" then set o2s_bad = o2s_bad + 1 endif
     if OrderId2String('slow') != "slow" then set o2s_bad = o2s_bad + 1 endif
     if OrderId2String(16909060) != "" then set o2s_bad = o2s_bad + 1 endif
 endfunction
