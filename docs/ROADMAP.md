@@ -1,3 +1,5 @@
+> **事件特效 v1——命中火花 + 死亡消散（2026-11-07，第二百八十刀，轨道⑧——余量池评估后的首件，骑既有事件轨零新协议）**：`GameEvent::Damage/Died` 早已随帧下行（A5 音效在消费同一条轨）——v1 不等模拟线事件族语义扩展。**探针定案**（mdx scan + mpq list 实证）：命中=`Abilities\Spells\Human\HolyBolt\HolyBoltSpecialArt.mdx`（war3.mpq，PRE2 粒子），死亡=`Abilities\Spells\Human\Resurrect\Resurrecttarget.mdx`（RIBB 飘带，灵魂升腾题材正合）。分层：① `ModelRef::Fx(FxKind)` 变体（impostor 缓存分键不撞单位）+ `app/fx.rs`——事件消费（deltas 守卫同 audio）→ 瞬态表 {kind,at,since_tick} → `sync_fx` 系统：elapsed=(tick-since)×50ms 过期即删、帧桶渲染（序列[0] 一次性时轴钳尾）、z 压单位之上（+0.002）、位置=消费时刻实况坐标（死亡当帧实体已删=如实跳过不闪错位）；② `FxSupply`（默认档定义，宿主无窗口依赖）+ `ModelSupply.fx`（fx 先摘走再 move 给单位层）；③ models.rs `canvas_handle` 抽「缓存→句柄」共用泵（单位/特效共用，LRU 逐出同步摘句柄）；④ w3cli `load_fx`（路径定死，缺图逐档降级）。**验证**：w3render 204/255(window)（+1 fx advance 测：同 deltas 不重触发/新代消费/查无坐标跳过）+ clippy 双档 -D 0 + fmt；探针测 2（+特效两档装载断言 + **命中特效第 3 桶画布 >200 粒子像素锁**——headless 主证据）；冒烟无伪影判读（无黑框/错位/残影）。**余量**：视觉瞬态捕获（镜头跟自英雄、战斗多在中路——demo 驱动参战或观战镜头跟随战斗单位归后续）、攻击动画帧同步特效/施法爆发（等事件族语义，**rea-agent 定点逆向可加速**——用户已装）、特效音画同步。
+
 # war3rs 分批开发路线
 
 日期：2026-11-04 ｜ 基线：截至第六十一刀（M4 收官；M5 十分项全 v1；M6 的 4.1/4.2/4.4 v1，2026-11-04）

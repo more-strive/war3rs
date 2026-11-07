@@ -41,6 +41,16 @@ use crate::model::{
 pub type ModelProbe =
     Arc<dyn Fn(u32, u8) -> Option<(Mdx, Vec<Option<ModelTexture>>)> + Send + Sync>;
 
+/// 事件特效供给（宿主 → 窗口，278）：两档特效模型（缺席降级）。
+/// 定义在默认档（与 ModelSupply 同理——宿主装载层无窗口依赖）
+#[derive(Default)]
+pub struct FxSupply {
+    /// 命中火花（Damage 事件触发）
+    pub hit: Option<(Mdx, Vec<Option<ModelTexture>>)>,
+    /// 死亡消散（Died 事件触发）
+    pub death: Option<(Mdx, Vec<Option<ModelTexture>>)>,
+}
+
 /// 单位 3D 模型供给（宿主 → 窗口）：kind 档种子 + rawcode 惰性探针 + 圆影
 pub struct ModelSupply {
     /// `(kind, team)` 兜底档种子，开窗即入 Bank——与 2D 美术表同六档
@@ -50,6 +60,8 @@ pub struct ModelSupply {
     pub probe: ModelProbe,
     /// 单位圆影贴图（`Textures\Shadow.blp` 径向渐变）；`None` = 无影降级
     pub shadow: Option<ModelTexture>,
+    /// 事件特效对（278）：缺席 = 无特效降级
+    pub fx: FxSupply,
 }
 
 /// 视图方位角：90° 时 `View::right` = 世界 +x（屏幕右）、`up` = 北+抬头，
@@ -82,11 +94,21 @@ pub const CACHE_CAP: usize = 192;
 /// 一桶朝向的弧度（16 桶 × 22.5°，与 `w3proto::FACING_BUCKETS` 同约定）
 const YAW_STEP: f32 = std::f32::consts::TAU / 16.0;
 
-/// 模型档标识：[`super::Bank`] 两层取型的镜像（rawcode 命中层 / kind 兜底层）
+/// 一次性特效档（278 事件特效 v1）：命中火花 / 死亡消散。与单位档
+/// 分键（同一 impostor 缓存里互不相撞）
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum FxKind {
+    Hit,
+    Death,
+}
+
+/// 模型档标识：[`super::Bank`] 两层取型的镜像（rawcode 命中层 / kind 兜底层）；
+/// `Fx` = 事件特效（不走 Bank，瞬态渲染）
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum ModelRef {
     Typed(u32, u8),
     Kind(EntityKind, u8),
+    Fx(FxKind),
 }
 
 /// 内容寻址键。同键必同图——`render` 只吃键，不吃键外任何值

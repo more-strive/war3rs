@@ -117,22 +117,36 @@ pub(super) fn impostor_for(
         impostor::ModelRef::Kind(kind, team)
     };
     let key = impostor::key(mref, pose.act, pose.time, pose.yaw);
-    if rt.cache.get(&key).is_none() {
-        let im = impostor::render(&key, &model.mdx, &model.textures, rt.shadow.as_ref());
-        rt.cache.put(key, im);
+    let shadow = rt.shadow.as_ref();
+    canvas_handle(&mut rt.cache, &mut rt.handles, images, &key, || {
+        impostor::render(&key, &model.mdx, &model.textures, shadow)
+    })
+}
+
+/// 「缓存→句柄」共用泵（单位与事件特效共用）：缓存命中零光栅零上传；
+/// 未命中调 `render` 光栅入册；LRU 逐出的键同步摘句柄并释放 Assets 图
+pub(super) fn canvas_handle(
+    cache: &mut ImpostorCache,
+    handles: &mut HashMap<ImpostorKey, Handle<Image>>,
+    images: &mut Assets<Image>,
+    key: &ImpostorKey,
+    render: impl FnOnce() -> impostor::Impostor,
+) -> Option<Handle<Image>> {
+    if cache.get(key).is_none() {
+        cache.put(*key, render());
     }
     // LRU 逐出的键同步摘句柄并释放 Assets 里的图
-    for gone in rt.cache.take_evicted() {
-        if let Some(h) = rt.handles.remove(&gone) {
+    for gone in cache.take_evicted() {
+        if let Some(h) = handles.remove(&gone) {
             images.remove(&h);
         }
     }
-    if let Some(h) = rt.handles.get(&key) {
+    if let Some(h) = handles.get(key) {
         return Some(h.clone());
     }
-    let im = rt.cache.get(&key)?;
+    let im = cache.get(key)?;
     let handle = images.add(super::tex::impostor_image(im.rgba.clone()));
-    rt.handles.insert(key, handle.clone());
+    handles.insert(*key, handle.clone());
     Some(handle)
 }
 

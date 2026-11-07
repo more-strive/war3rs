@@ -39,6 +39,7 @@ use crate::terrain::TerrainImage;
 mod audio;
 mod chat;
 mod console;
+mod fx;
 mod hover;
 mod hud;
 mod icons;
@@ -64,7 +65,7 @@ pub use input::CastShapeProbe;
 use input::{demo_driver, handle_input};
 // 供给类型在 scene::model::impostor（默认档——宿主装载层无窗口依赖），
 // 这里给 w3game/w3cli 一个与 IconProbe 系并列的便捷出口
-pub use crate::scene::model::impostor::{ModelProbe, ModelSupply};
+pub use crate::scene::model::impostor::{FxSupply, ModelProbe, ModelSupply};
 pub use hud::{ItemTextProbe, ItemTip};
 use minimap::{refresh_minimap, spawn_minimap};
 pub use name_tip::NameProbe;
@@ -186,6 +187,8 @@ struct Viewer {
     loading: Option<loading::LoadingState>,
     /// 单位 3D 模型运行时（R3）：`None` = 全 2D 路径
     models: Option<models::ModelRt>,
+    /// 事件特效运行时（278）：无供给 = 空转（零特效，不炸）
+    fx: fx::FxState,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -220,7 +223,15 @@ pub fn run(
         renderer.set_art(kind, team, tex);
     }
     // R3 模型层：供给在场才建运行时（None = 全 2D 路径，逐位不变）
-    let model_rt = cfg.models.map(|supply| models::boot(supply, cfg.terrain));
+    // 单位层与事件特效（278）共用一份供给：fx 先摘走再 move 给单位层；
+    // 供给缺席 = 两者全降级（2D 单位 + 零特效）
+    let (model_rt, fx_state) = match cfg.models {
+        Some(mut supply) => {
+            let fx_state = fx::FxState::boot(std::mem::take(&mut supply.fx));
+            (Some(models::boot(supply, cfg.terrain)), fx_state)
+        }
+        None => (None, fx::FxState::default()),
+    };
     renderer.hero = cfg.hero;
     renderer.me = cfg.player;
     // 一进游戏就选中自己的英雄：这是 RTS 惯例，也让 HUD 第二行一开就有内容
@@ -261,6 +272,7 @@ pub fn run(
         cast_armed: None,
         cast_shapes: cfg.cast_shapes,
         models: model_rt,
+        fx: fx_state,
         shop_open: None,
         scoreboard_open: false,
         chat: None,
@@ -296,6 +308,7 @@ pub fn run(
             handle_input,
             pump_frames,
             sync_units,
+            fx::sync_fx,
             update_hud,
             refresh_bar,
             refresh_tooltip,

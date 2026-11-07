@@ -30,7 +30,7 @@ use crate::model::{ModelTexture, Placement};
 /// 单位 3D impostor（R3 收官）：内容寻址小图光栅 + LRU——窗口侧消费；
 /// 供给类型（`ModelProbe`/`ModelSupply`）给宿主装载层用（无窗口依赖）
 pub mod impostor;
-pub use impostor::{ModelProbe, ModelSupply};
+pub use impostor::{FxSupply, ModelProbe, ModelSupply};
 
 /// 一个 tick 的毫秒数。用常量而不是 `1000 / TICK_RATE_HZ`：整除结果写死
 /// 更不容易在某天改 tick 率时被无声截断

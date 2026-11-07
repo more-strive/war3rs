@@ -38,6 +38,31 @@ fn supply_seeds_and_probe_from_real_install() {
     assert!((s.probe)(u32::from_be_bytes(*b"ZZZZ"), 0).is_none());
     // 单位圆影随供给装载（缺图降级为无影，真安装应恒在场）
     assert!(s.shadow.is_some(), "Shadow.blp 应可解");
+    // 事件特效对（278）：两档真模型可解、序列非空（一次性时轴），
+    // 且命中特效帧桶画布真出像素（粒子链在窗口外也锁得住）
+    for (name, fx) in [("命中", &s.fx.hit), ("死亡", &s.fx.death)] {
+        let (mdx, textures) = fx.as_ref().unwrap_or_else(|| panic!("{name} 特效应装载"));
+        assert!(!mdx.sequences.is_empty(), "{name} 特效应有序列");
+        assert!(textures.iter().any(|t| t.is_some()), "{name} 特效应有贴图");
+    }
+    let (mdx, textures) = s.fx.hit.as_ref().unwrap();
+    let key = w3render::scene::model::impostor::ImpostorKey {
+        model: w3render::scene::model::impostor::ModelRef::Fx(
+            w3render::scene::model::impostor::FxKind::Hit,
+        ),
+        act: 0,
+        frame: Some(3),
+        yaw_bucket: 0,
+    };
+    let im = w3render::scene::model::impostor::render(&key, mdx, textures, None);
+    let opaque = im
+        .rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .filter(|p| p[3] > 40)
+        .count();
+    assert!(opaque > 200, "命中特效第 3 桶应出粒子像素，实际 {opaque}");
 }
 
 /// impostor 画布的透明背景账目：模型外的画布区必须 a=0（窗口精灵靠它

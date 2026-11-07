@@ -14,7 +14,7 @@ use w3mpq::Archive;
 use w3objdata::GameData;
 use w3proto::EntityKind;
 use w3render::model::ModelTexture;
-use w3render::scene::model::ModelSupply;
+use w3render::scene::model::{FxSupply, ModelSupply};
 
 use crate::art::{decode_model_textures, open_cascade};
 
@@ -76,8 +76,19 @@ pub fn supply(
         seeds.len() / 2
     );
 
+    // 事件特效对（278）：命中火花 / 死亡消散——探针定案路径（mdx scan +
+    // mpq list 实证在档）；缺图逐档降级，不阻断
+    let fx = FxSupply {
+        hit: load_fx_model(&arcs, FX_HIT),
+        death: load_fx_model(&arcs, FX_DEATH),
+    };
+    println!(
+        "事件特效 : 命中 {} / 死亡 {}",
+        if fx.hit.is_some() { "✓" } else { "缺" },
+        if fx.death.is_some() { "✓" } else { "缺" }
+    );
     // 单位圆影（render3d::load_shadow 同款）：缺图降级为无影，不阻断。
-    // 必须在 arcs 被 move 进探针闭包之前装载
+    // 与上面的特效对一样——必须在 arcs 被 move 进探针闭包之前装载
     let shadow = load_shadow(&arcs);
     if shadow.is_some() {
         println!("单位圆影 : Textures\\Shadow.blp 已装载");
@@ -98,7 +109,24 @@ pub fn supply(
         seeds,
         probe,
         shadow,
+        fx,
     })
+}
+
+/// 特效模型候选（探针定案，278）：HolyBolt 冲击 art（PRE2 粒子）与
+/// Resurrect 目标 art（RIBB 飘带 + 序列，灵魂升腾题材正合死亡消散）
+const FX_HIT: &str = r"Abilities\Spells\Human\HolyBolt\HolyBoltSpecialArt.mdx";
+const FX_DEATH: &str = r"Abilities\Spells\Human\Resurrect\Resurrecttarget.mdx";
+
+/// 单个特效模型（贴图按队 0 解——特效不吃队伍色）
+fn load_fx_model(
+    arcs: &[Archive],
+    path: &str,
+) -> Option<(w3assets::mdx::Mdx, Vec<Option<ModelTexture>>)> {
+    let raw = arcs.iter().rev().find_map(|a| a.read(path).ok())?;
+    let mdx = w3assets::mdx::Mdx::parse(&raw).ok()?;
+    let (textures, _) = decode_model_textures(&mdx, arcs, 0, None);
+    Some((mdx, textures))
 }
 
 /// 圆影贴图（`Textures\Shadow.blp`：纯黑 + 径向 alpha 渐变斑）。

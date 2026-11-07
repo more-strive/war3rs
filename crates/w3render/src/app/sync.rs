@@ -33,6 +33,7 @@ pub(super) fn pump_frames(
         view,
         renderer,
         models,
+        fx,
         ..
     } = &mut *viewer;
     let scene = if got {
@@ -45,6 +46,8 @@ pub(super) fn pump_frames(
     if let Some(rt) = models.as_mut() {
         super::models::advance(rt, view);
     }
+    // 事件特效（278）：消费新到事件落瞬态表（deltas 守卫同 audio）
+    super::fx::advance(fx, view);
     // A5 听者刷新：相机中心 + 视口半宽（世界单位——scale = 每世界单位
     // 像素数，像素半宽除它即世界半宽）。所有空间声共用这一份上下文
     sound.gate.set_listener(Some(crate::sound::Listener {
