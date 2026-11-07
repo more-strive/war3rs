@@ -135,3 +135,24 @@ def make_current_user(store: Store):
         return user
 
     return dep
+
+
+def make_optional_user(store: Store):
+    """宽松版身份（L2）：缺席/无效 → None 不 401。
+
+    公开浏览面（房间详情）的附加个性化数据（房客自己的连接信息）需要
+    身份，但基础详情对未登录开放——同一个解析路径，错误语义转 None。
+    """
+
+    def dep(
+        creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    ) -> UserRecord | None:
+        if creds is None:
+            return None
+        try:
+            payload = jwt.decode(creds.credentials, _secret(), algorithms=["HS256"])
+        except jwt.PyJWTError:
+            return None
+        return store.user(int(payload["sub"]))
+
+    return dep

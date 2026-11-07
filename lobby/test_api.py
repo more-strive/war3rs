@@ -182,4 +182,5 @@ def test_rpg_mode_and_map_field_pass_through(client: TestClient):
 
 
 def test_healthz(client: TestClient):
-    assert client.get("/healthz").json() == {"ok": True}
+    # L2 起 healthz 带 launch 配置面（无 gs = False；部署探针可见）
+    assert client.get("/healthz").json() == {"ok": True, "launch": False}

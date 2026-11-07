@@ -1,22 +1,34 @@
-"""房间域 v1（P2-L1）：建/列/详情/加入/离场。
+"""房间域 v1+L2：建/列/详情/加入/离场 + start（launch 分派）。
 
-P2 验收「两客户端约战成功」的数据半边：房间状态机 ``open → full``
-（人满）/ ``closed``（房主离场解散）；**launch（分派对局到 gs）是
-L2 刀**——接 P1 已落的 intapi（``POST /sessions`` + AllocHook），
-本刀只把房间账本钉住。房主离场即解散是 v1 最简口径（转让记余量）。
+P2 验收「两客户端约战成功」：满员后房主 start → gs 建局（``POST
+/sessions``）→ 每成员进房令牌（本地 room_key 签发，gs ``/join`` 本地
+验签——P1-b 契约）→ 房间 live，房客在房间详情里拿自己的直连地址 +
+令牌。gs 调用不持 store 锁（锁外编排：begin → allocate/mint →
+commit/abort——瞬态 launching 挡双击）。
+
+房主离场即解散是 v1 最简口径（转让记余量）。live 房间成员离场只出
+成员册（对局内断线/重连归 gs 侧重连窗，P5）。
 """
 
 from __future__ import annotations
 
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from .auth import make_current_user
+from .auth import make_current_user, make_optional_user
+from .gs import GsClient
 from .store import (
+    LaunchInProgress,
+    MatchInfo,
+    MembershipChanged,
     NotInRoom,
+    NotOwner,
     NoSuchRoom,
     RoomClosed,
     RoomFull,
+    RoomNotFull,
     RoomRecord,
     Store,
     UserRecord,
@@ -32,10 +44,15 @@ class RoomIn(BaseModel):
     max_players: int = Field(default=DEFAULT_MAX_PLAYERS, ge=1, le=24)
 
 
-def make_router(store: Store) -> APIRouter:
-    """房间路由工厂（store 与 current_user 依赖闭包注入）。"""
+def make_router(store: Store, gs: GsClient | None = None) -> APIRouter:
+    """房间路由工厂（store/gs 与 current_user 依赖闭包注入）。
+
+    gs=None（未配置 LOBBY_GS_BASE/ROOM_KEY）→ start 端点 503 明拒；
+    建房/加入等账本面不受影响。
+    """
     router = APIRouter(prefix="/rooms", tags=["rooms"])
     me_dep = make_current_user(store)
+    optional_dep = make_optional_user(store)
 
     def names_of(ids: list[int]) -> dict[int, str]:
         return {
@@ -86,10 +103,120 @@ def make_router(store: Store) -> APIRouter:
         ]
 
     @router.get("/{room_id}")
-    def room_detail(room_id: int) -> dict:
+    def room_detail(
+        room_id: int,
+        me: UserRecord | None = Depends(optional_dep),
+    ) -> dict:
         rec = store.room(room_id)
         if rec is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no such room")
+        out = room_out(rec)
+        # 房客视角（L2）：live 且本人在册 → 附自己的直连地址 + 进房令牌
+        # （他人令牌不可见——令牌即座位，泄露 = 顶替面）。基础详情保持
+        # 公开（大厅浏览面）——无 token 只是不带 match
+        if me is not None:
+            conn = store.player_match(room_id, me.id)
+            if conn is not None:
+                cmd_addr, token = conn
+                out["match"] = {
+                    "session_id": f"room-{room_id}",
+                    "cmd_addr": cmd_addr,
+                    "token": token,
+                }
+        return out
+
+    @router.post("/{room_id}/start")
+    def start_match(room_id: int, me: UserRecord = Depends(me_dep)) -> dict:
+        """开局分派（房主、满员）：gs 建局 + 每成员令牌 → live。
+
+        幂等：已 live 重放回当前态（gs 侧同 session_id 台账双保险）。
+        gs 失败 → 房间回 full 可重试（502 带原因）；launching 瞬态中
+        的并发 start → 409。
+        """
+        if gs is None:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="lobby 未配置 gs（LOBBY_GS_BASE/LOBBY_ROOM_KEY）",
+            )
+        try:
+            begun = store.begin_launch(room_id, me.id)
+        except NoSuchRoom:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND, detail="no such room"
+            ) from None
+        except NotOwner:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, detail="only owner can start"
+            ) from None
+        except LaunchInProgress:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, detail="launch already in progress"
+            ) from None
+        except RoomNotFull:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, detail="room not full"
+            ) from None
+        if begun is None:  # 已 live：幂等重放
+            rec = store.room(room_id)
+            if rec is None:  # begin 幂等短路即房间在册——理论不达，防御
+                raise HTTPException(
+                    status.HTTP_404_NOT_FOUND, detail="no such room"
+                )
+            return room_out(rec)
+
+        session_id, members, map_, ruleset = begun
+        snapshot = [uid for uid, _ in members]
+        seed = secrets.randbits(64)
+        try:
+            cmd_addr = gs.allocate(
+                session_id=session_id,
+                map_=map_,
+                seed=seed,
+                ruleset=ruleset,
+                players=[
+                    {
+                        "slot": slot,
+                        "user_id": uid,
+                        "name": name,
+                        # race 空串（DotA 图内选族——选人面归对局内，
+                        # 平台侧不定族；记 L2 假设档）
+                        "race": "",
+                    }
+                    for slot, (uid, name) in enumerate(members)
+                ],
+            )
+        except Exception as e:  # gs 不可达/拒——房间回滚可重试
+            store.abort_launch(room_id)
+            detail = getattr(e, "message", str(e))
+            raise HTTPException(
+                status.HTTP_502_BAD_GATEWAY, detail=f"gs allocate failed: {detail}"
+            ) from None
+        tokens = {
+            uid: gs.mint_token(session_id, uid, slot)
+            for slot, (uid, _) in enumerate(members)
+        }
+        slots = {uid: slot for slot, (uid, _) in enumerate(members)}
+        info = MatchInfo(
+            session_id=session_id,
+            cmd_addr=cmd_addr,
+            seed=seed,  # 账本留真值；外显面不带（room_out/player_match 均不含）
+            tokens=tokens,
+            slots=slots,
+        )
+        try:
+            rec = store.commit_launch(room_id, info, snapshot)
+        except MembershipChanged:
+            store.abort_launch(room_id)
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail="membership changed during launch, retry",
+            ) from None
+        except NoSuchRoom:
+            # launching 窗口房主离场解散：房间已不在（gs 侧 join_timeout
+            # 缺席上报兜底回收孤儿局），如实 404
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND, detail="room dissolved during launch"
+            ) from None
         return room_out(rec)
 
     @router.post("/{room_id}/join")
