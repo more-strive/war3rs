@@ -51,6 +51,7 @@ mod minimap;
 mod models;
 mod name_tip;
 mod scoreboard;
+mod select_input;
 mod shop;
 mod sync;
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
@@ -71,6 +72,7 @@ pub use input::CastRangeProbe;
 pub use input::CastShapeProbe;
 use input::{demo_driver, handle_input};
 use marquee::{refresh_marquee_rect, spawn_marquee_rect};
+use select_input::handle_selection;
 // 供给类型在 scene::model::impostor（默认档——宿主装载层无窗口依赖），
 // 这里给 w3game/w3cli 一个与 IconProbe 系并列的便捷出口
 pub use crate::scene::model::impostor::{FxSupply, ModelProbe, ModelSupply};
@@ -213,6 +215,10 @@ struct Viewer {
     groups: Box<crate::selection::Groups>,
     /// 上次点选 (单位, 时刻)：双击同类窗口判定（elapsed 域）
     last_click: Option<(w3proto::EntityId, f32)>,
+    /// 面板命中（W2a 拆分刀）：handle_input 每帧写入「minimap/shop/HUD 格
+    /// 任一命中」三 bool 的或；select_input::handle_selection 同帧读取做
+    /// 点击分流——两系统唯一的跨系统交接
+    panel_hit: bool,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -302,6 +308,7 @@ pub fn run(
         marquee: None,
         groups: Box::default(),
         last_click: None,
+        panel_hit: false,
         shop_open: None,
         scoreboard_open: false,
         chat: None,
@@ -361,6 +368,9 @@ pub fn run(
     // 框选矩形刷新：链外单挂（Update 链已到 Bevy 元组上限 20）——只读
     // viewer.marquee 的 UI 显隐，与链内系统无数据交接，仅需晚于
     // handle_input（同帧看到最新拖拽点）
+    // 选择接线（W2a 拆分刀）：编队/左键全生命周期/F1——链外单挂，
+    // 同帧晚于 handle_input（读 panel_hit）
+    .add_systems(Update, handle_selection.after(handle_input))
     .add_systems(Update, refresh_marquee_rect.after(handle_input))
     // 瞄准圈 + 准星光标：链外单挂（同 marquee 约束），只读布防态与光标
     .add_systems(Update, refresh_aim.after(handle_input))

@@ -11,6 +11,8 @@
 
 ---
 
+> **S6-W2a 前置拆分刀（2026-11-07，第二百九十四刀，轨道⑩——W1 记档「app/input.rs 777 贴线拆分余量改挂 W2 前」的兑现，纯搬家零语义）**：左键**全生命周期域**（down 三臂布防消费 + marquee 起点 + 拖拽刷新 + up 结算框选/加减选/双击同类 + 编队键 + F1 主英雄）迁新 `app/select_input.rs` 整系统 `handle_selection`（input.rs 777→612、select_input 234）。**跨系统交接唯一件**：Viewer.panel_hit（handle_input 每帧写「minimap/shop/HUD 格任一命中」三 bool 或、select 同帧读做点击分流——系统级拆分比抽函数稳：NonSendMut 排他借用抽共享函数必撞，Bevy 链序系统是天然边界）；框选臂不受 panel_hit 拦截（拖拽抬起在面板上仍按拖框结算，原版同判——289 语义原样搬运）。系统挂载链外单挂 `.after(handle_input)`（marquee/aim 同款约束——Update 元组链满 20）。**验证**：w3render 默认 214/window 279 全绿（测试名与计数零漂移——纯搬家）、clippy 双档 -D 0、fmt、file_size_limit 绿（847 双文件 < 800 上限）。**余量**：学技「+」角标（LearnBadge）等冷却 HUD 窗（293 候）落库后接续——hud.rs 同段交错停让；badge 命中分流随 badge 刀。
+
 ## 现状快照（11-04 基线；其后按日期倒序追加增量块，最新在上）
 
 > **S6-W3 施法瞄准指示 v1（2026-11-07，第二百九十一刀，轨道⑩——289 让路件回领，app.rs 挂点已随 886d4af 释放）**：布防态「这一下落哪」三件——① **AoE 范围圈跟光标**（Point 形）：新 `CastRangeProbe`（`Fn(CastQuery, u8) -> Option<f32>` 世界单位，探针第七同构三层链：crate input.rs 类型+cast_range_query 纯函数〔物品槽位经运行时面板解析 4CC 恒级 1——背包换进换出启动期拿不到，面板是唯一实时源〕→ WatchConfig/Viewer cast_ranges → w3game run_watch 透传 → w3cli cast_range_probe〔aare→Area1..4 逐级快照，级联与形态探针同构〕）；范围经 aim_range_display 钳显示（语料有 1e5 级哨兵档，3000 wu≈全屏；纯显示钳不进命令）；② **Unit 形琥珀脚圈**：hover 同族几何（1.45×）与 z 阶梯（268）+ AIM_RING 新色（与移动绿/攻击橙红/选中白四色语义互斥）；③ **Crosshair 光标**：布防态换准星——bevy 0.19 光标图标是窗口实体独立 CursorIcon 组件（非 CursorOptions 字段，勘察 registry 源码定案）。新 app/aim.rs（AimRing 单节点 + refresh_aim 链外单挂——marquee 同款约束）。**验证**：w3render 默认 214（+1 cast_range_query 技能直查/物品经面板/槽空三态）+ window 275（+2 aim：单节点隐藏/范围钳显示）；clippy w3render/w3game -D 0；fmt；file_size_limit 绿。**边界如实记档**：w3cli bin 被 W5 冷却窗在途 ServerMsg::Cooldowns 穷尽 match 挡编译（其义务臂两处纪律，287 记忆条）——本刀 render.rs 改动系 cast_shape_probe 同构件、lib/game/window 三面全绿，bin 面待对方落库收口；非法目标变色（targets 光标处语义判）记余量归 W2 命令卡数据面。
