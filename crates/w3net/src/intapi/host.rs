@@ -47,6 +47,32 @@ impl Default for HostConfig {
 /// 终局 → 战报：outcome 按 winner 队映射（v1 全员 win/lose 二值——
 /// `leave_tick` 判定归 d2 的离场记账，如实空）；上报在独立线程异步
 /// 重试（P1-c 指数退避），不阻塞对局收尾
+///
+/// 回执地址经 [`normalize_unspecified`]：unspecified bind（0.0.0.0/::）
+/// 的 local_addr 不可直连——回 loopback 档。
+fn normalize_unspecified(addr: SocketAddr) -> SocketAddr {
+    use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+    if !addr.ip().is_unspecified() {
+        return addr;
+    }
+    let ip = match addr {
+        SocketAddr::V4(_) => IpAddr::V4(Ipv4Addr::LOCALHOST),
+        SocketAddr::V6(_) => IpAddr::V6(Ipv6Addr::LOCALHOST),
+    };
+    SocketAddr::new(ip, addr.port())
+}
+
+#[test]
+fn unspecified_receipt_is_normalized_to_loopback() {
+    // 0.0.0.0:9 → 127.0.0.1:9（Windows connect(0.0.0.0) = 10049 拒连）
+    let got = normalize_unspecified("0.0.0.0:9".parse().unwrap());
+    assert_eq!(got.to_string(), "127.0.0.1:9");
+    let got6 = normalize_unspecified("[::]:9".parse().unwrap());
+    assert_eq!(got6.to_string(), "[::1]:9");
+    // 已可连地址原样透传
+    let direct: SocketAddr = "192.168.1.5:7777".parse().unwrap();
+    assert_eq!(normalize_unspecified(direct), direct);
+}
 pub fn spawn_session(
     req: AllocRequest,
     make_match: Box<dyn FnOnce() -> w3server::Match + Send>,
@@ -154,8 +180,13 @@ pub fn spawn_session(
             if let Some(dir) = replay_dir.clone() {
                 srv = srv.with_replay_dir(dir);
             }
-            // 先回地址（客户端可直连），再进入 accept 循环跑到终局
-            let _ = tx_inner.send(Ok(local.to_string()));
+            // 先回地址（客户端可直连），再进入 accept 循环跑到终局。
+            // 回执归一：cmd_bind 常给 0.0.0.0:0（全网卡动态端口），其
+            // local_addr 对客户端**不可连**（Windows 10049 拒连——L3 真进程
+            // 对拍实证）；unspecified → loopback。多网卡/跨机部署档：宿主
+            // 应显式给可路由 bind，归 P3 部署面记档。
+            let reachable = normalize_unspecified(local);
+            let _ = tx_inner.send(Ok(reachable.to_string()));
             srv.run().await.map_err(|e| AllocError {
                 status: 500,
                 message: format!("对局服务退出：{e}"),

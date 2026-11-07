@@ -98,7 +98,7 @@ async fn spawn_mock_lobby(fail_first_n: Arc<AtomicU32>) -> SocketAddr {
             async move {
                 if req.uri().path().ends_with("/result")
                     && fail
-                        .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+                        .try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
                             if v > 0 {
                                 Some(v - 1)
                             } else {

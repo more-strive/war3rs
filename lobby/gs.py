@@ -43,10 +43,16 @@ class GsClient:
         base_url: str,
         room_key: bytes,
         transport: httpx.BaseTransport | None = None,
+        join_timeout_sec: int | None = None,
     ) -> None:
-        """transport 注入供测试（MockTransport 假 gs）；生产走真连接。"""
+        """transport 注入供测试（MockTransport 假 gs）；生产走真连接。
+
+        join_timeout_sec：进房齐人窗（秒，分配请求随行）——None 走
+        allocate 缺省 120；测试/演示压短（e2e 缺席回环 1s 档）。
+        """
         self._base = base_url.rstrip("/")
         self._room_key = room_key
+        self._join_timeout = join_timeout_sec
         self._http = (
             httpx.Client(timeout=10.0, transport=transport)
             if transport is not None
@@ -64,9 +70,10 @@ class GsClient:
         seed: int,
         ruleset: str,
         players: list[dict[str, Any]],
-        join_timeout_sec: int = 120,
+        join_timeout_sec: int | None = None,
     ) -> str:
         """建局分配 → 直连命令端口地址。gs 幂等：同 session_id 重放安全。"""
+        timeout = join_timeout_sec if join_timeout_sec is not None else (self._join_timeout or 120)
         resp = self._http.post(
             f"{self._base}/sessions",
             json={
@@ -75,7 +82,7 @@ class GsClient:
                 "seed": seed,
                 "ruleset": ruleset,
                 "players": players,
-                "join_timeout_sec": join_timeout_sec,
+                "join_timeout_sec": timeout,
             },
         )
         if resp.status_code != 200:

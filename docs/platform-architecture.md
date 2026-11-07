@@ -237,7 +237,7 @@ lobby/
 | 阶段 | 内容 | 验收 |
 |---|---|---|
 | P1 | Rust 侧：内网 API + 房间 token + 战报上报 | 手动 curl 建房打通一局 |
-| P2 | Python 侧：登录 + 大厅双模式——房间（含 RPG 地图库，11 托管同构）手点加入 | 两客户端约战成功；RPG 图能开 |（**L1 已落** 2026-11-07 第 259 刀：`lobby/` 骨架——注册/登录/JWT（scrypt 起步档，argon2 接线记余量）+ 房间 v1 全生命周期（open→full/closed、房主离场解散）；内存 Store、pytest 13 绿零外部依赖——MySQL/Redis 持久化、launch 分派（接 P1 intapi）、匹配队列归 L2+） |
+| P2 | Python 侧：登录 + 大厅双模式——房间（含 RPG 地图库，11 托管同构）手点加入 | 两客户端约战成功；RPG 图能开 |（**L1 已落** 2026-11-07 第 259 刀：`lobby/` 骨架——注册/登录/JWT（scrypt 起步档，argon2 接线记余量）+ 房间 v1 全生命周期（open→full/closed、房主离场解散）；内存 Store、pytest 13 绿零外部依赖——MySQL/Redis 持久化、launch 分派（接 P1 intapi）、匹配队列归 L2+）；**L2 已落**（2026-11-07 第 272 刀：launch 分派——满员 → 房主 start → gs `POST /sessions` → 每成员进房令牌 `{cmd_addr, token}`（令牌即座位互不可见）；launching 瞬态状态机/失败回滚；pytest 20 绿）；**L3 已落**（2026-11-07 第 274 刀：gs→lobby 收件面 `/internal/matches/{id}/result\|absent` + `/internal/heartbeat`——HMAC-SHA256 验签（对 raw body）、幂等 200-already 对齐 Rust Reporter；真进程对拍 e2e（uvicorn × w3cli intapi builtin 3v3：两客户端约战 → gs `/join` 跨实现 JWT 认座〔PyJWT 签 ↔ jsonwebtoken 验〕→ TCP 直连整局 + 缺席回环；顺修 gs 回执 0.0.0.0 不可直连缺陷）；pytest 31 绿。gs 心跳循环（10s 周期宿主任务）、缺席判负/回队列、RPG 地图库归 P3+） |
 | P3 | Redis 匹配（region 先行）+ Elo/段位映射 + 战绩面板（stats 直落库） | 排队→自动开局→段位变动→面板可查 |
 | P4 | 赛季（软重置/段位继承）+ 抽检重放验证 + 管理后台（封禁/申诉/**公示页**） | disputed 流程可演练 |
 | P5 | 重连窗口策略 + 托管打磨 + 地图池轮换 | 拔线 30s 回原座不弃赛 |

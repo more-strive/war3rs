@@ -11,6 +11,7 @@ QPS 量级（注册/建房/加入）下无热点，锁粒度优化等 MySQL 接�
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass, field
 
 
@@ -27,7 +28,8 @@ class MatchInfo:
     """已开对局账本（L2）：gs 分配回执 + 每成员进房令牌。
 
     tokens/slots 按成员记账（uid → 令牌/槽位）——房客视角只回自己的
-    行（令牌是个人进房凭证，互不可见）。
+    行（令牌是个人进房凭证，互不可见）。result/absent 是 L3 的 gs 回报
+    终态（/internal 收件面写入——战报原样快照 + 缺席槽账）。
     """
 
     session_id: str
@@ -35,6 +37,10 @@ class MatchInfo:
     seed: int
     tokens: dict[int, str] = field(default_factory=dict)
     slots: dict[int, int] = field(default_factory=dict)
+    # 终局战报（gs Reporter 的 MatchReport 原样 dict；未终局 None）
+    result: dict | None = None
+    # 缺席槽（gs join_timeout 到期上报；判负/回队列语义归 P3）
+    absent: list[int] | None = None
 
 
 @dataclass
@@ -65,6 +71,10 @@ class Store:
         self._rooms: dict[int, RoomRecord] = {}
         self._next_user = 1
         self._next_room = 1
+        # internal 收件域（L3）：session_id → 战报/缺席；gs_id → 心跳
+        self._results: dict[str, dict] = {}
+        self._absents: dict[str, list[int]] = {}
+        self._heartbeats: dict[str, dict] = {}
 
     # ---- users 域 ----
 
@@ -261,6 +271,81 @@ class Store:
             if token is None:
                 return None
             return rec.match.cmd_addr, token
+
+    def player_match_state(self, rid: int, uid: int) -> MatchInfo | None:
+        """房客视角对局全态拷贝（L3：终态 result/absent 一并带回）——
+        非成员/未 live = None。令牌照带（详情面本就只回本人的）。"""
+        with self._lock:
+            rec = self._rooms.get(rid)
+            if rec is None or rec.match is None or uid not in rec.players:
+                return None
+            m = rec.match
+            return MatchInfo(
+                session_id=m.session_id,
+                cmd_addr=m.cmd_addr,
+                seed=m.seed,
+                tokens=dict(m.tokens),
+                slots=dict(m.slots),
+                result=m.result,
+                absent=list(m.absent) if m.absent is not None else None,
+            )
+
+    # ---- internal 收件域（L3：gs → lobby 战报/缺席/心跳）----
+
+    def record_result(self, session_id: str, report: dict) -> bool:
+        """终局战报入账（幂等键 = session_id）：True = 首记，False = 已见。
+
+        台账独立于房间（lobby 重启后 gs 补报的孤儿局也照收）；房间关联
+        （session_id = ``room-{rid}`` 命名约定）是 best-effort——房在册
+        且 match 对得上才回写终态。
+        """
+        with self._lock:
+            if session_id in self._results:
+                return False
+            self._results[session_id] = report
+            rec = self._room_of(session_id)
+            if rec is not None and rec.match is not None:
+                rec.match.result = report
+            return True
+
+    def record_absent(self, session_id: str, slots: list[int]) -> None:
+        """缺席槽入账（join_timeout 到期；一次上报即终态——gs 侧只发一次）。"""
+        with self._lock:
+            self._absents.setdefault(session_id, []).extend(
+                s for s in slots if s not in self._absents[session_id]
+            )
+            rec = self._room_of(session_id)
+            if rec is not None and rec.match is not None:
+                rec.match.absent = list(self._absents[session_id])
+
+    def heartbeat(self, gs_id: str, payload: dict) -> None:
+        """gs 心跳台账（30s 判死归 P3；v1 只记最后一份 + 时间戳）。"""
+        with self._lock:
+            self._heartbeats[gs_id] = {"at": time.time(), **payload}
+
+    def match_result(self, session_id: str) -> dict | None:
+        """战报查询（测试/后续战绩面的读面）。"""
+        with self._lock:
+            return self._results.get(session_id)
+
+    def match_absent(self, session_id: str) -> list[int] | None:
+        with self._lock:
+            got = self._absents.get(session_id)
+            return list(got) if got is not None else None
+
+    def last_heartbeat(self, gs_id: str) -> dict | None:
+        with self._lock:
+            return self._heartbeats.get(gs_id)
+
+    def _room_of(self, session_id: str) -> RoomRecord | None:
+        """session_id → 房间（锁内调用；``room-{rid}`` 命名约定）。"""
+        if not session_id.startswith("room-"):
+            return None
+        try:
+            rid = int(session_id[5:])
+        except ValueError:
+            return None
+        return self._rooms.get(rid)
 
 
 # ---- 领域异常（路由层映射 HTTP 状态码）----

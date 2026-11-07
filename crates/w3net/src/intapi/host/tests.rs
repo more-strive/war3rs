@@ -206,3 +206,21 @@ async fn alloc_without_lobby_runs_locally_without_report() {
     static _S: AtomicU32 = AtomicU32::new(0);
     _S.fetch_add(1, Ordering::Relaxed);
 }
+
+#[tokio::test]
+async fn unspecified_cmd_bind_receipt_is_connectable() {
+    // cmd_bind 0.0.0.0:0（HostConfig 缺省）：回执必须可直连——local_addr
+    // 的 0.0.0.0 在 Windows connect 拒 10049（L3 真进程对拍实证的坑）
+    let cfg = HostConfig::default();
+    let addr =
+        spawn_session(alloc_of("m_wild"), Box::new(make_match), cfg).expect("全网卡 bind 起局成功");
+    let parsed: std::net::SocketAddr = addr.parse().expect("回执是合法地址");
+    assert!(
+        !parsed.ip().is_unspecified(),
+        "回执 {addr} 不可直连（unspecified）"
+    );
+    assert_eq!(
+        parsed.ip(),
+        std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
+    );
+}

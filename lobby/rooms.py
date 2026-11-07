@@ -113,16 +113,22 @@ def make_router(store: Store, gs: GsClient | None = None) -> APIRouter:
         out = room_out(rec)
         # 房客视角（L2）：live 且本人在册 → 附自己的直连地址 + 进房令牌
         # （他人令牌不可见——令牌即座位，泄露 = 顶替面）。基础详情保持
-        # 公开（大厅浏览面）——无 token 只是不带 match
+        # 公开（大厅浏览面）——无 token 只是不带 match。
+        # L3：终局战报/缺席随 match 段回显（房客查房即见战果——真进程
+        # e2e 的跨进程断言面）
         if me is not None:
-            conn = store.player_match(room_id, me.id)
-            if conn is not None:
-                cmd_addr, token = conn
-                out["match"] = {
-                    "session_id": f"room-{room_id}",
-                    "cmd_addr": cmd_addr,
-                    "token": token,
+            m = store.player_match_state(room_id, me.id)
+            if m is not None:
+                match_out = {
+                    "session_id": m.session_id,
+                    "cmd_addr": m.cmd_addr,
+                    "token": m.tokens.get(me.id, ""),
                 }
+                if m.result is not None:
+                    match_out["result"] = m.result
+                if m.absent is not None:
+                    match_out["absent"] = m.absent
+                out["match"] = match_out
         return out
 
     @router.post("/{room_id}/start")
