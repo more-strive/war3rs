@@ -117,6 +117,13 @@ pub(super) fn handle_selection(
                 // Unit 形点空地返回 None → 布防保持（cast_command 内裁）
                 if let Some(order) = crate::input::cast_command(sc, p, leader, &arm) {
                     *cast_armed = None;
+                    // Shift 排队（分刀 4 调用点②）：shift+点击 = 技能续招
+                    // 入队尾（原版连招手感；queued() 对 Cast/UseItem 恒 Some）
+                    let order = if shift_held {
+                        w3proto::Order::queued(order).unwrap_or(order)
+                    } else {
+                        order
+                    };
                     submit(renderer, Some(sc), orders, note, orders_sent, order);
                     // 施法令不播 Yes 系应答：技能声走 AnimSounds 线（AUDIO §4.6）
                 }
@@ -124,6 +131,15 @@ pub(super) fn handle_selection(
                 let units =
                     selection::command_units(&renderer.selection, &view.units, renderer.hero);
                 let batch = crate::input::attack_move_for(sc, p, &units);
+                // Shift 排队（分刀 4 调用点③）：A-点击入队尾（行军链语义）
+                let batch: Vec<_> = if shift_held {
+                    batch
+                        .into_iter()
+                        .map(|o| w3proto::Order::queued(o).unwrap_or(o))
+                        .collect()
+                } else {
+                    batch
+                };
                 if !batch.is_empty() {
                     *attack_move_armed = false;
                     submit_all(

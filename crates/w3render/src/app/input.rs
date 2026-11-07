@@ -600,6 +600,20 @@ pub(super) fn handle_input(
         if let Some(p) = cursor {
             let units = selection::command_units(&renderer.selection, &view.units, renderer.hero);
             let batch = input::command_for(sc, p, &units);
+            // Shift 排队（ADR-0017 分刀 4）：按住 shift 下令 = 入单位队尾
+            // 路点链（原版手感：shift+右键连点走链），弹栈在 sim 完成拍。
+            // 包装经既有 queued() 构造面（五族恒 Some——unwrap_or 防御）
+            let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+            let batch: Vec<_> = batch
+                .into_iter()
+                .map(|o| {
+                    if shift {
+                        Order::queued(o).unwrap_or(o)
+                    } else {
+                        o
+                    }
+                })
+                .collect();
             submit_all(
                 renderer,
                 Some(sc),
