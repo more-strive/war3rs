@@ -130,6 +130,8 @@ pub(crate) fn watch_run(
     map_path: Option<&Path>,
     mut args: w3game::window::WatchArgs,
     art_dir: Option<&Path>,
+    // 3D 单位层开关：默认开（274 翻档——已验收增益人人有）；--flat-units
+    // 关。--art/--map 缺席时照旧自动降级 2D（美术是增益不是门槛）
     models: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let art = match art_dir {
