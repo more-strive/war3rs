@@ -8,6 +8,8 @@ use crate::frame::{Delta, Snapshot};
 use crate::wire::{Cur, ProtoError, Put};
 use crate::{EntityId, PlayerId};
 
+mod supply;
+
 /// 命令被拒的**原因码**（服务器 → 客户端）。
 ///
 /// 为什么需要这条消息：上行命令是"发出去没回音"的单向流，客户端**无法**从快照
@@ -158,100 +160,20 @@ pub enum ServerMsg {
     /// 一发到位；升级换级号才补发新级）。不占关键帧/增量流、不参与
     /// 重连恢复（重连后 panels 重发同拍自然补齐——同 ShopCatalog 语义）
     AbilityTexts { entries: Vec<AbilityTextEntry> },
+    /// 玩家资源四元（W5 资源下行）：金/木/用粮/粮仓——**按玩家定向、
+    /// 变更才发**（HeroPanel 同款缓存对拍；被动收入/购买/赏金都会触发）。
+    /// 资源非英雄面：选人期（无英雄）也照发——原版资源栏从开局在场。
+    /// 不占关键帧/增量流、不参与重连恢复（重连后下拍变更检测自然补齐）
+    PlayerResources(PlayerResources),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
 
-/// 一条技能文本（tooltip 刀下行条目）。`level` = 文本对应级（Ubertip
-/// 逐级文案随级变——Aamk 2/4/6 阶梯）；`name`/`tip`/`ubertip` 缺席 =
-/// 空串（客户端回退 4CC——238 前行为）
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct AbilityTextEntry {
-    pub code: i32,
-    pub level: u8,
-    pub name: String,
-    pub tip: String,
-    pub ubertip: String,
-}
-
-/// 技能文本条目上限（面板 16 格 × 单次补发；宽余量）
-pub const ABILITY_TEXTS_CAP: usize = 24;
-
-/// 自家英雄的编成面板（HUD 技能 4 格 / 物品 6 格的数据源）。
-///
-/// 数值全部来自 VM 记账面（技能册 = 添加序；背包 = 槽序）——脚本世界的
-/// 真值，服务器只做搬运与变更检测，不自行推导
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct HeroPanel {
-    /// 面板所属英雄（世界 id；复活换 id 时随换——活体扫描的天然结果）
-    pub hero: EntityId,
-    /// 学技余量（学技能链）：引擎已授未花的技能点——HUD 学技可用性
-    /// 与 Ctrl+QWER 发令闸的真值源（hero 域 skill_points 读回）
-    pub skill_points: i32,
-    /// 技能册整册（添加序）：`(4CC, level 0..=255)`；未学 = 0
-    pub abilities: Vec<(i32, u8)>,
-    /// 背包非空槽（槽序）：`(slot 0..=5, 4CC, charges)`；charges 0 = 无充能概念
-    pub items: Vec<(u8, i32, u8)>,
-    /// 三围合成值 `(STR, AGI, INT)`（S4 数值面，第二百二十九刀）：
-    /// 基值 + 装备层——与引擎派生链同源；未建档如实 0/0/0
-    pub stats: (i32, i32, i32),
-}
-
-/// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）
-pub const PANEL_ABILITY_CAP: usize = 16;
-
-/// 本玩家活体己方单位列表（酒馆选人链的归属面）。见 [`ServerMsg::PlayerUnits`]
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PlayerUnits {
-    /// 己方活体单位（世界 id，id 序——确定性纪律；含英雄与非英雄代理）
-    pub units: Vec<EntityId>,
-}
-
-/// 单玩家单位列表容量（DotA 选人期 3 只代理 + 英雄 + 信使；64 = 宽余量，
-/// 超出诚实截断记余量——真实图单人单位峰值远低于此）
-pub const PLAYER_UNITS_CAP: usize = 64;
-
-/// 一家商店的上架目录（客户端商店面 v1）
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ShopCatalog {
-    /// 店铺实体（世界 id）
-    pub shop: EntityId,
-    /// 上架条目（物品表序确定）：`(4CC, 价格金, cur, max)`
-    pub entries: Vec<ShopEntry>,
-}
-
-/// 一条上架：价格来自 ItemData.gold_cost（目录缺价记 0——客户端如实显示）。
-/// `name` 是卖品显示名（S2 酒馆货架英雄名——units 面 `UnitCatalog.names`
-/// 的 `Name=`；物品面空串 = 客户端回退 4CC——物品名归 S3 数据源刀）
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct ShopEntry {
-    pub item: i32,
-    pub price: u32,
-    pub stock: u8,
-    pub max: u8,
-    pub name: String,
-}
-
-/// 目录条目上限（DotA 单店 ≤ 12 格；24 = 宽余量）
-pub const SHOP_ENTRY_CAP: usize = 24;
-
-/// 计分板快照（脚本 multiboard 的显示态；与 w3jassvm::BoardView 同构）
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Scoreboard {
-    pub title: String,
-    /// 逻辑行/列（布局用；cells 只带非空格）
-    pub rows: u8,
-    pub cols: u8,
-    /// 非空格：`(row, col, text)`——行优先序
-    pub cells: Vec<(u8, u8, String)>,
-}
-
-/// 计分板非空格上限（12×16 表的宽余量）
-pub const SCOREBOARD_CELLS_CAP: usize = 256;
-/// 单格文本字节上限（UTF-8；与 jassvm CELL_TEXT_MAX=48 字符同量级）
-pub const SCOREBOARD_TEXT_CAP: usize = 120;
-/// 面板物品条目上限（背包六槽）
-pub const PANEL_ITEM_CAP: usize = 6;
+pub use supply::{
+    AbilityTextEntry, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog, ShopEntry,
+    ABILITY_TEXTS_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP, PLAYER_UNITS_CAP, SCOREBOARD_CELLS_CAP,
+    SCOREBOARD_TEXT_CAP, SHOP_ENTRY_CAP,
+};
 
 impl ServerMsg {
     pub fn encode(&self) -> Vec<u8> {
@@ -381,6 +303,15 @@ impl ServerMsg {
                     put_text(&mut out, &e.tip);
                     put_text(&mut out, &e.ubertip);
                 }
+            }
+            ServerMsg::PlayerResources(r) => {
+                out.put(13);
+                // 四元 i32 以 u32 位型上线（skill_points 同款位转换：
+                // 金/木值域非负小值，JASS i32 全域可环回）
+                out.put_u32(r.gold as u32);
+                out.put_u32(r.lumber as u32);
+                out.put_u32(r.food_used as u32);
+                out.put_u32(r.food_cap as u32);
             }
             ServerMsg::Rejected { code } => {
                 out.put(5);
@@ -579,6 +510,18 @@ impl ServerMsg {
                     });
                 }
                 Ok(ServerMsg::AbilityTexts { entries })
+            }
+            13 => {
+                let gold = c.u32()? as i32;
+                let lumber = c.u32()? as i32;
+                let food_used = c.u32()? as i32;
+                let food_cap = c.u32()? as i32;
+                Ok(ServerMsg::PlayerResources(PlayerResources {
+                    gold,
+                    lumber,
+                    food_used,
+                    food_cap,
+                }))
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

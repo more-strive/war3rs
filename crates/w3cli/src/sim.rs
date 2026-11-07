@@ -115,6 +115,8 @@ pub(crate) fn run(
                     ServerMsg::PlayerUnits(_) => {}
                     // 计分板（162 刀）：同上
                     ServerMsg::Scoreboard(_) => {}
+                    // 玩家资源（W5 资源下行）：同上——合成局无脚本经济，不出现
+                    ServerMsg::PlayerResources(_) => {}
                     // 聊天广播（真人聊天链下行）：零实体负载的事件消息——
                     // 合成局（本命令的口径）机器人不发聊天，不出现
                     ServerMsg::Chat { .. } | ServerMsg::AbilityTexts { .. } => {}

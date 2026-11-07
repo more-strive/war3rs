@@ -55,6 +55,70 @@ fn player_units_sends_on_change_only() {
     );
 }
 
+/// 玩家资源下发（W5 资源下行）：变更才发（被动收入/购买触发重发）、
+/// 按玩家定向（观察位/他人不收）、同值抑制
+#[test]
+fn player_resources_sends_on_change_only() {
+    struct ResPump {
+        calls: usize,
+    }
+    impl crate::Pump for ResPump {
+        fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+            Vec::new()
+        }
+        fn resources(&mut self) -> Vec<(PlayerId, w3proto::PlayerResources)> {
+            self.calls += 1;
+            let base = w3proto::PlayerResources {
+                gold: 875,
+                lumber: 5000,
+                food_used: 0,
+                food_cap: 10,
+            };
+            match self.calls {
+                // 第一/二拍同值；第三拍被动收入 +1 金；其后清空（终态）
+                1 | 2 => vec![(0, base), (1, base)],
+                3 => vec![(0, w3proto::PlayerResources { gold: 876, ..base })],
+                _ => vec![],
+            }
+        }
+    }
+    let world = Arc::new(std::sync::Mutex::new(World::empty(
+        w3sim::Arena::from_cells(64, 64, vec![1; 64 * 64]),
+    )));
+    let mut m = Match::new_scripted(world, Box::new(ResPump { calls: 0 }));
+    for p in 0..10u8 {
+        m.drain(p);
+    }
+    let res_of = |msgs: &[ServerMsg]| {
+        msgs.iter().find_map(|x| match x {
+            ServerMsg::PlayerResources(r) => Some(*r),
+            _ => None,
+        })
+    };
+    // 第一拍：两名玩家各自收到自己的资源（定向）
+    m.tick();
+    assert_eq!(
+        res_of(&m.drain(0)).map(|r| r.gold),
+        Some(875),
+        "首拍应下资源"
+    );
+    assert_eq!(
+        res_of(&m.drain(1)).map(|r| r.gold),
+        Some(875),
+        "定向：玩家 1 收到自己的"
+    );
+    // 第二拍：同值 → 抑制
+    m.tick();
+    assert!(res_of(&m.drain(0)).is_none(), "同值资源不该重发");
+    // 第三拍：金 +1（被动收入粒度）→ 重发
+    m.tick();
+    assert_eq!(
+        res_of(&m.drain(0)).map(|r| r.gold),
+        Some(876),
+        "变更（收入 +1 金）应重发"
+    );
+}
+
 /// 英雄面板下发（3.14 第二件）：变更才发、缓存抑制重复
 #[test]
 fn hero_panel_sends_on_change_only() {

@@ -70,6 +70,24 @@ impl Pump for ScriptedPump {
 
     /// 自家英雄面板（3.14 第二件）：桥的活体英雄提取直通——服务器侧
     /// 缓存对拍、变更才下发
+    fn resources(&mut self) -> Vec<(w3proto::PlayerId, w3proto::PlayerResources)> {
+        self.game
+            .player_resources()
+            .into_iter()
+            .map(|r| {
+                (
+                    r.slot,
+                    w3proto::PlayerResources {
+                        gold: r.gold,
+                        lumber: r.lumber,
+                        food_used: r.food_used,
+                        food_cap: r.food_cap,
+                    },
+                )
+            })
+            .collect()
+    }
+
     fn panels(&mut self) -> Vec<(w3proto::PlayerId, w3proto::HeroPanel)> {
         self.game
             .hero_panels()

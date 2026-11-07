@@ -96,6 +96,12 @@ pub trait Pump {
     fn scoreboards(&mut self) -> Vec<(PlayerId, w3proto::Scoreboard)> {
         Vec::new()
     }
+    /// 玩家资源供给面（W5 资源下行）：本玩家金/木/用粮/粮仓——与面板
+    /// 不同**全槽在场**（资源栏从 tick 0 显示，选人期不算缺省）。合成泵
+    /// 默认空（无脚本经济即无资源语义——HUD 消费面回退隐藏）
+    fn resources(&mut self) -> Vec<(PlayerId, w3proto::PlayerResources)> {
+        Vec::new()
+    }
     /// 真人聊天上行（真人聊天链）：本拍生效的聊天在泵推进前按提交序送达
     /// ——脚本宿主把它注入 VM 聊天触发器（DotA 的 `-ap` 等模式命令）。
     /// 默认丢弃：合成泵无脚本世界可送
@@ -207,6 +213,9 @@ pub struct Match {
     /// 不占关键帧/增量流（3.14 第二件）
     panel_sent: BTreeMap<PlayerId, w3proto::HeroPanel>,
     units_sent: BTreeMap<PlayerId, Vec<EntityId>>,
+    /// 已下发的玩家资源（W5 资源下行；按玩家缓存对拍——被动收入/购买/
+    /// 赏金都会触发变更重发）
+    resources_sent: BTreeMap<PlayerId, w3proto::PlayerResources>,
     /// 技能文本已发集（tooltip 刀）：全局 (code, level)——文本无玩家归属，
     /// 广播语义 + 会话侧去重兜底（泵增量之上的保险）
     texts_sent: std::collections::BTreeSet<(i32, u8)>,
@@ -295,6 +304,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             units_sent: BTreeMap::new(),
+            resources_sent: BTreeMap::new(),
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
@@ -384,6 +394,7 @@ impl Match {
             entity_types: BTreeMap::new(),
             panel_sent: BTreeMap::new(),
             units_sent: BTreeMap::new(),
+            resources_sent: BTreeMap::new(),
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
@@ -670,51 +681,9 @@ impl Match {
             self.send_view(player, &entity_types, &entities_of[t], &events_of[t], tick);
         }
 
-        // 自家英雄面板（3.14 第二件）：逐玩家缓存对拍、变更才入队——
-        // 按玩家定向（观察位不在此列：不指挥英雄，无面板语义）
-        for (player, panel) in self.pump.panels() {
-            if self.panel_sent.get(&player) != Some(&panel) {
-                self.panel_sent.insert(player, panel.clone());
-                if let Some(q) = self.outbox.get_mut(&player) {
-                    q.push(w3proto::ServerMsg::HeroPanel(panel));
-                }
-            }
-        }
-        // 技能文本伴随（tooltip 刀）：panels 同拍——面板变化才查供给
-        // （泵增量 + 会话去重双保险）；广播 slots + 观察位（文本无玩家
-        // 归属，观察位 hover 同语义）
-        let texts = self.pump.ability_texts();
-        if !texts.is_empty() {
-            let fresh: Vec<_> = texts
-                .into_iter()
-                .filter(|e| self.texts_sent.insert((e.code, e.level)))
-                .collect();
-            if !fresh.is_empty() {
-                let msg = w3proto::ServerMsg::AbilityTexts { entries: fresh };
-                for slot in &self.slots {
-                    if let Some(q) = self.outbox.get_mut(&slot.player) {
-                        q.push(msg.clone());
-                    }
-                }
-                for player in self.observers.clone() {
-                    if let Some(q) = self.outbox.get_mut(&player) {
-                        q.push(msg.clone());
-                    }
-                }
-            }
-        }
-        // 本玩家己方单位列表（酒馆选人链）：同款逐玩家缓存对拍——观察位
-        // 不在 slots（不指挥单位），名册外玩家目标如实丢弃
-        for (player, units) in self.pump.player_units() {
-            if self.units_sent.get(&player) != Some(&units) {
-                self.units_sent.insert(player, units.clone());
-                if let Some(q) = self.outbox.get_mut(&player) {
-                    q.push(w3proto::ServerMsg::PlayerUnits(w3proto::PlayerUnits {
-                        units,
-                    }));
-                }
-            }
-        }
+        self.publish_panels_and_texts();
+        self.publish_player_units();
+        self.publish_resources();
         self.publish_scoreboards();
         self.publish_shops(&post);
 

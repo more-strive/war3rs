@@ -278,6 +278,41 @@ fn player_units_roundtrip_and_cap() {
 }
 
 #[test]
+fn player_resources_roundtrip_and_negative() {
+    use crate::PlayerResources;
+    // 负值环回（JASS i32 全域：脚本可写出负金——客户端如实显示，
+    // 不在编解码层猜钳制）
+    let m = ServerMsg::PlayerResources(PlayerResources {
+        gold: -25,
+        lumber: 5000,
+        food_used: 5,
+        food_cap: 10,
+    });
+    let bytes = m.encode();
+    assert_eq!(bytes[0], 13, "tag 13（HeroPanel 族下一个空闲位）");
+    assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    // 截断拒收（四元少一字节即残帧）
+    assert!(ServerMsg::decode(&bytes[..bytes.len() - 4]).is_err());
+    // view 侧：定向覆盖（后一条顶前一条，选人期也照收）
+    let mut v = crate::ClientView::new();
+    v.apply(&m);
+    assert_eq!(
+        v.resources,
+        Some(PlayerResources {
+            gold: -25,
+            lumber: 5000,
+            food_used: 5,
+            food_cap: 10
+        })
+    );
+    v.apply(&ServerMsg::PlayerResources(PlayerResources {
+        gold: 900,
+        ..Default::default()
+    }));
+    assert_eq!(v.resources.map(|r| r.gold), Some(900), "每条覆盖前值");
+}
+
+#[test]
 fn hero_panel_roundtrip_and_caps() {
     use crate::HeroPanel;
     let m = ServerMsg::HeroPanel(HeroPanel {

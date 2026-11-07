@@ -48,7 +48,7 @@ use crate::value::{Handle, Value, PLAYER_BASE};
 use crate::ExecError;
 
 /// 玩家槽数（句柄 PLAYER_BASE..=PLAYER_BASE+15）
-const PLAYERS: usize = 16;
+const PLAYERS: usize = super::PLAYER_SLOTS;
 /// PLAYER_STATE 码表上界（码 0..=16 与 25，:381-404）
 const STATE_CODES: usize = 26;
 /// ALLIANCE 码数（ALLIANCE_PASSIVE..SHARED_VISION_FORCED = 0..=9，:195-204）
@@ -242,10 +242,28 @@ impl PlayerTable {
     }
 
     /// 槽号（越界/非玩家柄 → None）
-    /// 玩家金币读（GOLD 槽[码 1]——引擎购买的查扣面；无此玩家 None）
+    /// 玩家金币读（GOLD 槽[码 1]——引擎购买的查扣面；无此玩家 None）。
+    /// 单源在 [`Self::resources_of_slot`]（W5 资源下行后金读与四元读同表）
     pub(crate) fn gold_of(&self, p: Handle) -> Option<i32> {
+        self.slot_of(p)
+            .and_then(|s| self.resources_of_slot(s).map(|(gold, ..)| gold))
+    }
+
+    /// 玩家资源四元读（W5 资源下行数据链）：槽 → (金, 木, 用粮, 粮仓)。
+    /// PlayerState 码 1/2/3/4 同表（引擎购买、脚本赏金与 `SetPlayerState`
+    /// 的合成观测面）；越界槽如实 None
+    pub(crate) fn resources_of_slot(&self, slot: usize) -> Option<(i32, i32, i32, i32)> {
         const GOLD: usize = 1;
-        self.slot_of(p).map(|s| self.slots[s].states[GOLD])
+        const LUMBER: usize = 2;
+        const FOOD_USED: usize = 3;
+        const FOOD_CAP: usize = 4;
+        let s = self.slots.get(slot)?;
+        Some((
+            s.states[GOLD],
+            s.states[LUMBER],
+            s.states[FOOD_USED],
+            s.states[FOOD_CAP],
+        ))
     }
 
     /// 玩家金币增减（负数扣；引擎购买与脚本赏金共用）

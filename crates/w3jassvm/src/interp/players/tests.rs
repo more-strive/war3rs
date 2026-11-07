@@ -570,3 +570,36 @@ endfunction
     assert!(bool("res_before") && !bool("res_after"), "等级>0 ↔ true");
     assert_eq!(int("dead"), 0, "坏柄答默认");
 }
+
+/// 玩家资源四元读（W5 资源下行数据链）：金/木/用粮/粮仓同表合成观测——
+/// SetPlayerState 写侧与 api 读回对拍；未写槽全 0（资源栏从 tick 0 在场）；
+/// 越界槽如实 None（宿主按 PLAYER_SLOTS 枚举不特判）
+#[test]
+fn player_resources_quad_readback() {
+    let it = load(
+        "
+globals
+playerstate PS_GOLD = null
+playerstate PS_LUMBER = null
+playerstate PS_USED = null
+playerstate PS_CAP = null
+endglobals
+function main takes nothing returns nothing
+    set PS_GOLD = ConvertPlayerState(1)
+    set PS_LUMBER = ConvertPlayerState(2)
+    set PS_USED = ConvertPlayerState(3)
+    set PS_CAP = ConvertPlayerState(4)
+    call SetPlayerState(Player(3), PS_GOLD, 875)
+    call SetPlayerState(Player(3), PS_LUMBER, 5000)
+    call SetPlayerState(Player(3), PS_USED, 5)
+    call SetPlayerState(Player(3), PS_CAP, 10)
+endfunction",
+    );
+    assert_eq!(
+        it.player_resources(3),
+        Some((875, 5000, 5, 10)),
+        "四元同表读回"
+    );
+    assert_eq!(it.player_resources(0), Some((0, 0, 0, 0)), "未写槽默认全 0");
+    assert_eq!(it.player_resources(200), None, "越界槽如实 None");
+}

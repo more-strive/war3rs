@@ -81,6 +81,10 @@ pub const ARRAY_MAX_INDEX: i32 = 8191;
 /// 默认燃料：官方语料初始化用几千，留五个数量级余量给真图脚本
 pub const DEFAULT_FUEL: u64 = 50_000_000;
 
+/// 玩家槽数（PlayerSlot 台账容量；W5 资源下行的枚举面——宿主按此
+/// 逐槽取 [`Interp::player_resources`]，越界槽答 None 不必特判）
+pub const PLAYER_SLOTS: usize = 16;
+
 /// 执行错误（行号 0 = 无法定位，如入口查找失败）
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExecError {

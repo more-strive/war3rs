@@ -1,0 +1,108 @@
+//! 下行供给结构体族（第二百八十六刀自 server.rs 按职责迁出）：
+//! 面板/商店/归属/计分板/文本/资源——都是「按玩家定向、变更才发」的
+//! 慢变供给载荷（不占关键帧/增量流）。编解码与 tag 表留在 server.rs
+//! 单点；本文件只住数据形状，server.rs 经 pub use 保持既有路径稳定。
+
+use crate::EntityId;
+
+/// 一条技能文本（tooltip 刀下行条目）。`level` = 文本对应级（Ubertip
+/// 逐级文案随级变——Aamk 2/4/6 阶梯）；`name`/`tip`/`ubertip` 缺席 =
+/// 空串（客户端回退 4CC——238 前行为）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AbilityTextEntry {
+    pub code: i32,
+    pub level: u8,
+    pub name: String,
+    pub tip: String,
+    pub ubertip: String,
+}
+
+/// 技能文本条目上限（面板 16 格 × 单次补发；宽余量）
+pub const ABILITY_TEXTS_CAP: usize = 24;
+
+/// 自家英雄的编成面板（HUD 技能 4 格 / 物品 6 格的数据源）。
+///
+/// 数值全部来自 VM 记账面（技能册 = 添加序；背包 = 槽序）——脚本世界的
+/// 真值，服务器只做搬运与变更检测，不自行推导
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HeroPanel {
+    /// 面板所属英雄（世界 id；复活换 id 时随换——活体扫描的天然结果）
+    pub hero: EntityId,
+    /// 学技余量（学技能链）：引擎已授未花的技能点——HUD 学技可用性
+    /// 与 Ctrl+QWER 发令闸的真值源（hero 域 skill_points 读回）
+    pub skill_points: i32,
+    /// 技能册整册（添加序）：`(4CC, level 0..=255)`；未学 = 0
+    pub abilities: Vec<(i32, u8)>,
+    /// 背包非空槽（槽序）：`(slot 0..=5, 4CC, charges)`；charges 0 = 无充能概念
+    pub items: Vec<(u8, i32, u8)>,
+    /// 三围合成值 `(STR, AGI, INT)`（S4 数值面，第二百二十九刀）：
+    /// 基值 + 装备层——与引擎派生链同源；未建档如实 0/0/0
+    pub stats: (i32, i32, i32),
+}
+
+/// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）
+pub const PANEL_ABILITY_CAP: usize = 16;
+
+/// 本玩家活体己方单位列表（酒馆选人链的归属面）。见 [`ServerMsg::PlayerUnits`]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlayerUnits {
+    /// 己方活体单位（世界 id，id 序——确定性纪律；含英雄与非英雄代理）
+    pub units: Vec<EntityId>,
+}
+
+/// 单玩家单位列表容量（DotA 选人期 3 只代理 + 英雄 + 信使；64 = 宽余量，
+/// 超出诚实截断记余量——真实图单人单位峰值远低于此）
+pub const PLAYER_UNITS_CAP: usize = 64;
+
+/// 一家商店的上架目录（客户端商店面 v1）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShopCatalog {
+    /// 店铺实体（世界 id）
+    pub shop: EntityId,
+    /// 上架条目（物品表序确定）：`(4CC, 价格金, cur, max)`
+    pub entries: Vec<ShopEntry>,
+}
+
+/// 一条上架：价格来自 ItemData.gold_cost（目录缺价记 0——客户端如实显示）。
+/// `name` 是卖品显示名（S2 酒馆货架英雄名——units 面 `UnitCatalog.names`
+/// 的 `Name=`；物品面空串 = 客户端回退 4CC——物品名归 S3 数据源刀）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShopEntry {
+    pub item: i32,
+    pub price: u32,
+    pub stock: u8,
+    pub max: u8,
+    pub name: String,
+}
+
+/// 目录条目上限（DotA 单店 ≤ 12 格；24 = 宽余量）
+pub const SHOP_ENTRY_CAP: usize = 24;
+
+/// 计分板快照（脚本 multiboard 的显示态；与 w3jassvm::BoardView 同构）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Scoreboard {
+    pub title: String,
+    /// 逻辑行/列（布局用；cells 只带非空格）
+    pub rows: u8,
+    pub cols: u8,
+    /// 非空格：`(row, col, text)`——行优先序
+    pub cells: Vec<(u8, u8, String)>,
+}
+
+/// 计分板非空格上限（12×16 表的宽余量）
+pub const SCOREBOARD_CELLS_CAP: usize = 256;
+/// 单格文本字节上限（UTF-8；与 jassvm CELL_TEXT_MAX=48 字符同量级）
+pub const SCOREBOARD_TEXT_CAP: usize = 120;
+/// 面板物品条目上限（背包六槽）
+pub const PANEL_ITEM_CAP: usize = 6;
+
+/// 玩家资源四元（W5 资源下行数据链）：金/木/用粮/粮仓。VM 记账面单源
+/// （引擎购买/脚本赏金/SetPlayerState 合成）——服务器只做搬运与变更
+/// 检测；HUD 资源栏消费面归后续窗接
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PlayerResources {
+    pub gold: i32,
+    pub lumber: i32,
+    pub food_used: i32,
+    pub food_cap: i32,
+}

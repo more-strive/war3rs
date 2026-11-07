@@ -23,6 +23,18 @@ pub struct HeroPanelRow {
     pub stats: Option<(i32, i32, i32)>,
 }
 
+/// 玩家资源提取行（W5 资源下行数据链）：槽 → 四元资源。桥 → 服务器泵
+/// 的单行（HeroPanelRow 同款居所）；VM 记账面单源（引擎购买/脚本赏金/
+/// SetPlayerState 合成观测）
+#[derive(Debug)]
+pub struct PlayerResourceRow {
+    pub slot: u8,
+    pub gold: i32,
+    pub lumber: i32,
+    pub food_used: i32,
+    pub food_cap: i32,
+}
+
 /// 商店目录提取行：`(店铺世界 id, [(4CC, 价, cur, max)])`
 /// 一条上架提取（`shop_catalogs` 行元素）：`(4CC, 价, cur, max, 名)`——
 /// 名 = units 面 `Name=`（物品面空串）
@@ -448,6 +460,25 @@ impl<'a> ScriptedGame<'a> {
     pub fn assign_hero(&mut self, slot: u8, world_id: u32) {
         self.vm
             .with_sim_backend(|b| b.set_unit_owner(world_id, slot));
+    }
+
+    /// 玩家资源提取（W5 资源下行数据链）：全槽扫描出行——与
+    /// [`Self::hero_panels`] 的「有英雄才出条目」不同，资源栏从 tick 0
+    /// 就要在场（选人期也要看开局金币），**含全 0 槽**。&self 纯读
+    /// （hero_panels 的 &mut 来自学技余量读，本面无此需求）
+    pub fn player_resources(&self) -> Vec<PlayerResourceRow> {
+        (0..u8::try_from(w3jassvm::interp::PLAYER_SLOTS).expect("槽数恒在 u8 内"))
+            .filter_map(|slot| {
+                let (gold, lumber, food_used, food_cap) = self.vm.player_resources(slot)?;
+                Some(PlayerResourceRow {
+                    slot,
+                    gold,
+                    lumber,
+                    food_used,
+                    food_cap,
+                })
+            })
+            .collect()
     }
 
     /// 活体英雄面板提取（3.14 第二件）：世界扫描 `owner == slot ∧

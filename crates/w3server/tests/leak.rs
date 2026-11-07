@@ -98,6 +98,8 @@ fn full_match_no_leak_and_ends() {
                     // 计分板（162 刀）：同上（合成局不出现）
                     ServerMsg::Scoreboard(_) => {}
                     ServerMsg::PlayerUnits(_) => {}
+                    // 玩家资源（W5 资源下行）：合成局无脚本经济，不出现
+                    ServerMsg::PlayerResources(_) => {}
                     // 聊天广播（真人聊天链下行）：纯事件消息零实体负载——
                     // 合成局机器人不发聊天，本测试不应出现
                     ServerMsg::Chat { .. } => {}

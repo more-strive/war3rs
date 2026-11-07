@@ -54,6 +54,10 @@ pub struct ClientView {
     /// 同拍伴随下行（静态文本一发到位，升级换级号补发新级）；HUD
     /// hover 查册，缺席回退 4CC（238 前行为）
     pub ability_texts: std::collections::BTreeMap<(i32, u8), crate::server::AbilityTextEntry>,
+    /// 玩家资源（W5 资源下行）：金/木/用粮/粮仓——定向慢变数据，
+    /// 每条覆盖前值（无条目 = 尚未收到，资源栏消费面回退隐藏）。
+    /// 非英雄面：选人期也照收（原版资源栏从开局在场）
+    pub resources: Option<crate::server::PlayerResources>,
 }
 
 /// 客户端保留的聊天行数：比 HUD 显示区（5 行）多留余量——
@@ -96,6 +100,7 @@ impl ClientView {
                 }
             }
             ServerMsg::HeroPanel(p) => self.panel = Some(p.clone()),
+            ServerMsg::PlayerResources(r) => self.resources = Some(*r),
             ServerMsg::AbilityTexts { entries } => {
                 for e in entries.iter() {
                     self.ability_texts.insert((e.code, e.level), e.clone());

@@ -354,6 +354,14 @@ impl<'a> crate::Interp<'a> {
         crate::interp::hero::stats(self, unit)
     }
 
+    /// 玩家资源四元读（W5 资源下行数据链）：槽 → (金, 木, 用粮, 粮仓)。
+    /// VM 记账面的单源观测——引擎购买（gold_of 同表）、脚本赏金与
+    /// `SetPlayerState` 的合成结果；越界槽如实 None（宿主按
+    /// [`crate::PLAYER_SLOTS`] 枚举，不必特判）
+    pub fn player_resources(&self, slot: u8) -> Option<(i32, i32, i32, i32)> {
+        self.players.resources_of_slot(usize::from(slot))
+    }
+
     /// 幻象复制宿主面（幻象复制核刀）：SimBackend 钩直通——AOmi 类
     /// 镜像触发面的入口（寿命 tick 换算在调用方；脚本消费刀再封 native）
     pub fn world_create_illusion_via_backend(

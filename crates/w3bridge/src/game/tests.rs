@@ -18,6 +18,7 @@ mod names;
 mod orderev;
 mod orders;
 mod player_layout;
+mod resources;
 mod sellunit;
 mod shop;
 mod spell;

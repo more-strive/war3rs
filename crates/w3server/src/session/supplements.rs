@@ -38,6 +38,72 @@ impl Match {
         }
     }
 
+    /// 自家英雄面板 + 技能文本伴随（3.14 第二件 + tooltip 刀；第二百八十
+    /// 六刀自 tick_inner 迁出——session.rs 顶 800 行硬上限，供给泵段归
+    /// 本文件与 scoreboards/shops 同居）。行为逐字保持：面板逐玩家缓存
+    /// 对拍、变更才入队（观察位不在此列：不指挥英雄，无面板语义）；
+    /// 文本 panels 同拍（泵增量 + 会话去重双保险），广播 slots + 观察位
+    /// （文本无玩家归属，观察位 hover 同语义）
+    pub(super) fn publish_panels_and_texts(&mut self) {
+        for (player, panel) in self.pump.panels() {
+            if self.panel_sent.get(&player) != Some(&panel) {
+                self.panel_sent.insert(player, panel.clone());
+                if let Some(q) = self.outbox.get_mut(&player) {
+                    q.push(w3proto::ServerMsg::HeroPanel(panel));
+                }
+            }
+        }
+        let texts = self.pump.ability_texts();
+        if !texts.is_empty() {
+            let fresh: Vec<_> = texts
+                .into_iter()
+                .filter(|e| self.texts_sent.insert((e.code, e.level)))
+                .collect();
+            if !fresh.is_empty() {
+                let msg = w3proto::ServerMsg::AbilityTexts { entries: fresh };
+                for slot in &self.slots {
+                    if let Some(q) = self.outbox.get_mut(&slot.player) {
+                        q.push(msg.clone());
+                    }
+                }
+                for player in self.observers.clone() {
+                    if let Some(q) = self.outbox.get_mut(&player) {
+                        q.push(msg.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    /// 本玩家己方单位列表（酒馆选人链；迁出同上）：逐玩家缓存对拍——
+    /// 观察位不在 slots（不指挥单位），名册外玩家目标如实丢弃
+    pub(super) fn publish_player_units(&mut self) {
+        for (player, units) in self.pump.player_units() {
+            if self.units_sent.get(&player) != Some(&units) {
+                self.units_sent.insert(player, units.clone());
+                if let Some(q) = self.outbox.get_mut(&player) {
+                    q.push(w3proto::ServerMsg::PlayerUnits(w3proto::PlayerUnits {
+                        units,
+                    }));
+                }
+            }
+        }
+    }
+
+    /// 玩家资源（W5 资源下行）：HeroPanel 同款逐玩家缓存对拍、变更才
+    /// 入队——被动收入/购买/赏金都会触发重发。按玩家定向（观察位无
+    /// 资源语义：不买不卖，不显示资源栏）
+    pub(super) fn publish_resources(&mut self) {
+        for (player, res) in self.pump.resources() {
+            if self.resources_sent.get(&player) != Some(&res) {
+                self.resources_sent.insert(player, res);
+                if let Some(q) = self.outbox.get_mut(&player) {
+                    q.push(w3proto::ServerMsg::PlayerResources(res));
+                }
+            }
+        }
+    }
+
     pub(super) fn publish_shops(&mut self, visible: &[BTreeSet<EntityId>]) {
         let catalogs = self.pump.shops();
         for slot in &self.slots {
