@@ -29,6 +29,12 @@ pub(crate) struct LumberText;
 #[derive(Component)]
 pub(crate) struct FoodText;
 
+/// 三额公共标记（合并刷新查询的范围圈定——bevy 的访问检查按组件不按
+/// 原型：三条 `&mut Text` 正过滤查询无法证明互斥，同系统即 B0001
+/// 〔实窗首帧 init 爆，单测各查各的 World 抓不到——话报刀前车〕）
+#[derive(Component)]
+pub(crate) struct AmountText;
+
 /// 三额文本（纯函数：刷新系统与测试共用；负金如实显示——287 刀编解码
 /// 层不猜钳制的口径延续到显示层）
 pub(crate) fn resource_texts(r: &PlayerResources) -> (String, String, String) {
@@ -60,6 +66,7 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
         .with_children(|bar| {
             bar.spawn((
                 GoldText,
+                AmountText,
                 Text::new(""),
                 TextFont {
                     font_size: FontSize::Px(15.0),
@@ -70,6 +77,7 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
             ));
             bar.spawn((
                 LumberText,
+                AmountText,
                 Text::new(""),
                 TextFont {
                     font_size: FontSize::Px(15.0),
@@ -80,6 +88,7 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
             ));
             bar.spawn((
                 FoodText,
+                AmountText,
                 Text::new(""),
                 TextFont {
                     font_size: FontSize::Px(15.0),
@@ -91,14 +100,22 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
 }
 
 /// 逐帧刷新：`ClientView.resources` 在场 → 三额入文本 + 整行可见；
-/// 缺席 → 隐藏（保留节点，重连/进局零重建）。三个文本查询是互斥的
-/// 标记组件（各实体恰挂一个），同系统无 B0001 风险
+/// 缺席 → 隐藏（保留节点，重连/进局零重建）。三额走**单条合并查询**
+/// （`AmountText` 圈定 + Option 标记判别归属）——同系统多条
+/// `&mut Text` 是 B0001（bevy 按组件计访问冲突，正过滤证明不了互斥；
+/// 本系统即首炸点，实窗冒烟定案后修正案）
 pub(crate) fn refresh_resources(
     viewer: NonSend<Viewer>,
     mut bar_q: Query<&mut Visibility, With<ResourceBar>>,
-    mut gold_q: Query<&mut Text, With<GoldText>>,
-    mut lumber_q: Query<&mut Text, With<LumberText>>,
-    mut food_q: Query<&mut Text, With<FoodText>>,
+    mut texts: Query<
+        (
+            &mut Text,
+            Option<&GoldText>,
+            Option<&LumberText>,
+            Option<&FoodText>,
+        ),
+        With<AmountText>,
+    >,
 ) {
     let Ok(mut bar) = bar_q.single_mut() else {
         return;
@@ -109,14 +126,14 @@ pub(crate) fn refresh_resources(
     };
     *bar = Visibility::Visible;
     let (gold, lumber, food) = resource_texts(&r);
-    if let Ok(mut t) = gold_q.single_mut() {
-        t.0 = gold;
-    }
-    if let Ok(mut t) = lumber_q.single_mut() {
-        t.0 = lumber;
-    }
-    if let Ok(mut t) = food_q.single_mut() {
-        t.0 = food;
+    for (mut t, is_gold, is_lumber, is_food) in texts.iter_mut() {
+        if is_gold.is_some() {
+            t.0 = gold.clone();
+        } else if is_lumber.is_some() {
+            t.0 = lumber.clone();
+        } else if is_food.is_some() {
+            t.0 = food.clone();
+        }
     }
 }
 
