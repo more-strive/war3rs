@@ -189,6 +189,8 @@ struct Viewer {
     models: Option<models::ModelRt>,
     /// 事件特效运行时（278）：无供给 = 空转（零特效，不炸）
     fx: fx::FxState,
+    /// 位置插值台账（284）：20Hz→渲染率平滑——纯显示层
+    interp: sync::Interp,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -273,6 +275,7 @@ pub fn run(
         cast_shapes: cfg.cast_shapes,
         models: model_rt,
         fx: fx_state,
+        interp: sync::Interp::new(1.0 / cfg.tick_rate.max(1) as f32),
         shop_open: None,
         scoreboard_open: false,
         chat: None,

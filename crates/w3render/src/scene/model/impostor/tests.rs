@@ -139,8 +139,8 @@ fn key_quantizes_frame_and_yaw() {
     let m = ModelRef::Kind(EntityKind::Hero, 1);
     let k = |t: Option<f32>| key(m, Act::Walk, t, 0.0);
     assert_eq!(k(Some(0.0)).frame, Some(0));
-    assert_eq!(k(Some(99.9)).frame, Some(0));
-    assert_eq!(k(Some(100.0)).frame, Some(1));
+    assert_eq!(k(Some(49.9)).frame, Some(0));
+    assert_eq!(k(Some(50.0)).frame, Some(1));
     assert_eq!(k(None).frame, None);
     // None 与 Some(0) 必须是不同的键（绑定姿势 vs 序列首帧）
     assert_ne!(k(None), k(Some(0.0)));

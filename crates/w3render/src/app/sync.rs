@@ -15,6 +15,74 @@ use crate::scene::{MarkerKind, Renderer, Shape};
 use super::tex::{to_color, to_color_a, z_of, ArtTex, CircleTex, MARKER_Z};
 use super::{HudLine, HudNote, UnitSprite, Viewer};
 
+/// 位置插值台账（284 子 tick 插帧）：服务器 20Hz、渲染 60fps——精灵
+/// 直接吃真位会以 50ms 阶跃移动。这里记每实体「上一拍→当前拍」的位置，
+/// 渲染帧按线性外推取显示位（α 钳 1.5 拍——停在已见路径附近，方向突变
+/// 不飞出）。**纯窗口显示层**：scene/pick/光栅全不动（headless 像素
+/// 断言零漂移）；只用已收到的两拍状态，零信息泄露（ART3D §5「插值随便做」）。
+pub(crate) struct Interp {
+    /// 拍间隔（秒）——1/tick_rate，boot 时定格
+    pub(super) interval: f32,
+    /// 当前拍到达时刻（秒，Time::elapsed——显示层墙钟，不进模拟）
+    now: f32,
+    map: std::collections::HashMap<w3proto::EntityId, Entry>,
+}
+
+struct Entry {
+    prev: [f32; 2],
+    curr: [f32; 2],
+}
+
+impl Interp {
+    pub(crate) fn new(interval: f32) -> Self {
+        Self {
+            interval: interval.max(1e-3),
+            now: 0.0,
+            map: std::collections::HashMap::new(),
+        }
+    }
+
+    /// 新拍到达（pump_frames 的 got 臂）：prev=curr、curr=新位、刷新时钟；
+    /// 顺带按存活集清理（视野外/已删实体的台账不无限长）
+    pub(super) fn push(&mut self, view: &w3proto::ClientView, now: f32) {
+        self.now = now;
+        for (&id, e) in &view.entities {
+            let pos = [e.x as f32, e.y as f32];
+            match self.map.get_mut(&id) {
+                Some(en) => {
+                    en.prev = en.curr;
+                    en.curr = pos;
+                }
+                None => {
+                    self.map.insert(
+                        id,
+                        Entry {
+                            prev: pos,
+                            curr: pos,
+                        },
+                    );
+                }
+            }
+        }
+        if self.map.len() > view.entities.len() {
+            self.map.retain(|id, _| view.entities.contains_key(id));
+        }
+    }
+
+    /// 渲染帧显示位：`prev + (curr-prev)×α`，α=(now-拍时刻)/拍间隔钳 [0,1.5]。
+    /// 无台账（首帧前的加载期）直通真位
+    pub(super) fn pos(&self, id: w3proto::EntityId, world: [f32; 2], now: f32) -> [f32; 2] {
+        let Some(en) = self.map.get(&id) else {
+            return world;
+        };
+        let alpha = ((now - self.now) / self.interval).clamp(0.0, 1.5);
+        [
+            en.prev[0] + (en.curr[0] - en.prev[0]) * alpha,
+            en.prev[1] + (en.curr[1] - en.prev[1]) * alpha,
+        ]
+    }
+}
+
 /// 收帧 → 推进场景。一帧里可能积压多条消息（窗口卡顿/后台挂起），
 /// 全部吃掉再画：只画最新状态，中间过程没有保留价值。
 pub(super) fn pump_frames(
@@ -34,6 +102,7 @@ pub(super) fn pump_frames(
         renderer,
         models,
         fx,
+        interp,
         ..
     } = &mut *viewer;
     let scene = if got {
@@ -45,6 +114,10 @@ pub(super) fn pump_frames(
     // 离线主循环同一调用序——renderer.update 之后、取 draws 之前）
     if let Some(rt) = models.as_mut() {
         super::models::advance(rt, view);
+    }
+    // 子 tick 插帧（284）：新拍到达刷新插值台账（α 的时钟零点）
+    if got {
+        interp.push(view, time.elapsed_secs());
     }
     // 事件特效（278）：消费新到事件落瞬态表（deltas 守卫同 audio）
     super::fx::advance(fx, view);
@@ -134,6 +207,7 @@ pub(super) fn sync_units(
     circle: Option<Res<CircleTex>>,
     art: Option<Res<ArtTex>>,
     mut images: ResMut<Assets<Image>>,
+    time: Res<Time>,
     existing: Query<Entity, With<UnitSprite>>,
 ) {
     for e in &existing {
@@ -142,6 +216,7 @@ pub(super) fn sync_units(
     let Viewer {
         view,
         models,
+        interp,
         scene,
         ..
     } = &mut *viewer;
@@ -154,8 +229,12 @@ pub(super) fn sync_units(
     // modeled 命中的实体——选中盘/悬停圈据此改压自身圆影（268）
     let mut modeled_ids = Vec::new();
 
+    let now = time.elapsed_secs();
     for s in &scene.entities {
+        // 子 tick 插帧（284）：精灵显示位——线性外推钳 1.5 拍（Interp 注释）
+        let pos = interp.pos(s.id, s.world, now);
         // z 用 y 反序：南边（y 小）压住北边，和等距视角的遮挡直觉一致
+        // （z 序沿用真位——插值只动 XY，挡序随真位稳定）
         let z = -s.world[1] * 0.001;
         let size = s.size_px.max(2.0) * inv;
 
@@ -182,7 +261,7 @@ pub(super) fn sync_units(
                         custom_size: Some(Vec2::splat(r * 2.0)),
                         ..default()
                     },
-                    Transform::from_xyz(s.world[0], s.world[1], z + 0.00015),
+                    Transform::from_xyz(pos[0], pos[1], z + 0.00015),
                 ));
             }
             // ghost/幻象 tint 与 2D 贴图档同款常量（0.55/0.60）——观感一致
@@ -210,7 +289,7 @@ pub(super) fn sync_units(
                     impostor::FEET[0] / impostor::CANVAS_W as f32 - 0.5,
                     0.5 - impostor::FEET[1] / impostor::CANVAS_H as f32,
                 )),
-                Transform::from_xyz(s.world[0], s.world[1], z + 0.0001),
+                Transform::from_xyz(pos[0], pos[1], z + 0.0001),
             ));
         } else {
             let art_img = s
@@ -234,7 +313,7 @@ pub(super) fn sync_units(
                         custom_size: Some(Vec2::splat(size + pad + under)),
                         ..default()
                     },
-                    Transform::from_xyz(s.world[0], s.world[1], z - 0.0001),
+                    Transform::from_xyz(pos[0], pos[1], z - 0.0001),
                 ));
             }
 
@@ -249,7 +328,7 @@ pub(super) fn sync_units(
                     custom_size: Some(Vec2::splat(size + under)),
                     ..default()
                 },
-                Transform::from_xyz(s.world[0], s.world[1], z),
+                Transform::from_xyz(pos[0], pos[1], z),
             ));
 
             // 单位美术：贴图压在底衬上。残影不染灰只降不透明度——
@@ -271,7 +350,7 @@ pub(super) fn sync_units(
                         custom_size: Some(Vec2::splat(size)),
                         ..default()
                     },
-                    Transform::from_xyz(s.world[0], s.world[1], z + 0.0001),
+                    Transform::from_xyz(pos[0], pos[1], z + 0.0001),
                 ));
             }
         }
@@ -283,7 +362,7 @@ pub(super) fn sync_units(
         }
         let bar_w = s.size_px.clamp(16.0, 96.0) * inv;
         let bar_h = 4.0 * inv;
-        let bar_y = s.world[1] + s.size_px * 0.5 * inv + (4.0 + 4.0) * inv;
+        let bar_y = pos[1] + s.size_px * 0.5 * inv + (4.0 + 4.0) * inv;
         let (back, fill) = Renderer::hp_colors();
         commands.spawn((
             UnitSprite,
@@ -292,7 +371,7 @@ pub(super) fn sync_units(
                 custom_size: Some(Vec2::new(bar_w, bar_h)),
                 ..default()
             },
-            Transform::from_xyz(s.world[0], bar_y, z + 0.0002),
+            Transform::from_xyz(pos[0], bar_y, z + 0.0002),
         ));
         if s.hp_frac > 0.0 {
             // 左对齐：中心右移 (frac-1)*w/2
@@ -304,7 +383,7 @@ pub(super) fn sync_units(
                     custom_size: Some(Vec2::new(w, bar_h)),
                     ..default()
                 },
-                Transform::from_xyz(s.world[0] + (w - bar_w) * 0.5, bar_y, z + 0.0003),
+                Transform::from_xyz(pos[0] + (w - bar_w) * 0.5, bar_y, z + 0.0003),
             ));
         }
     }
@@ -314,6 +393,8 @@ pub(super) fn sync_units(
     // 提到 +0.0002（金盘之上、血条之下）；2D 路径维持盘下位（描边/底衬之下）
     if let Some(sel) = scene.selection {
         if let Some(s) = scene.entity(sel) {
+            // 选中盘同映射显示位（284）——盘随单位插值移动，不落 50ms 后面
+            let sel_pos = interp.pos(sel, s.world, now);
             let half = s.size_px * 0.5;
             let r = half * 1.25 * inv;
             let dz = if modeled_ids.contains(&sel) {
@@ -330,8 +411,8 @@ pub(super) fn sync_units(
                     ..default()
                 },
                 Transform::from_xyz(
-                    s.world[0],
-                    s.world[1] - half * 0.30 * inv,
+                    sel_pos[0],
+                    sel_pos[1] - half * 0.30 * inv,
                     z_of(s.world[1]) + dz,
                 ),
             ));
@@ -484,5 +565,68 @@ pub(super) fn trace(viewer: NonSend<Viewer>, time: Res<Time>, mut last: Local<f3
             viewer.since_frame
         ),
         None => eprintln!("[trace] 还没有场景（一帧都没收到）"),
+    }
+}
+
+#[cfg(test)]
+mod interp_tests {
+    use super::Interp;
+    use w3proto::ClientView;
+
+    fn view_with(id: u32, x: i16, y: i16) -> ClientView {
+        // 最小视图：直接改内部表不可行（私有）——借 Snapshot apply
+        let mut v = ClientView::new();
+        v.apply(&w3proto::ServerMsg::Snapshot(w3proto::Snapshot {
+            tick: 1,
+            entities: vec![w3proto::EntityState {
+                id,
+                kind: w3proto::EntityKind::Melee,
+                team: 0,
+                x,
+                y,
+                hp: 1,
+                max_hp: 1,
+                mana: 0,
+                max_mana: 0,
+                ghost: false,
+                illusion: false,
+                action: w3proto::ActionCode::Stand,
+                facing: 0,
+            }],
+            events: Vec::new(),
+        }));
+        v
+    }
+
+    /// 插值数学：α 递进、1.5 拍钳位、新实体直通 curr、无台账直通真位
+    #[test]
+    fn interp_extrapolates_then_clamps() {
+        let mut it = Interp::new(0.05);
+        // 第一拍 (0,0)→第二拍 (100,0)：α=0.5 → 50；α=1 → 100；α 钳 1.5 → 150
+        let mut v = view_with(7, 0, 0);
+        it.push(&v, 0.0);
+        v = view_with(7, 100, 0);
+        it.push(&v, 0.05);
+        let p = |now: f32| it.pos(7, [9.0, 9.0], now);
+        let near =
+            |a: [f32; 2], b: [f32; 2]| (a[0] - b[0]).abs() < 0.01 && (a[1] - b[1]).abs() < 0.01;
+        assert!(near(p(0.05), [0.0, 0.0])); // 拍时刻 = prev（a=0）
+        assert!(near(p(0.075), [50.0, 0.0])); // 半拍
+        assert!(near(p(0.10), [100.0, 0.0])); // 一拍整 = curr
+        assert!(near(p(0.175), [150.0, 0.0])); // 1.5 拍钳位（防飞出）
+        assert!(near(p(0.05 + 99.0), [150.0, 0.0])); // 久滞仍钳
+                                                     // 无台账实体：直通真位
+        assert_eq!(it.pos(99, [42.0, 24.0], 0.06), [42.0, 24.0]);
+    }
+
+    /// 台账只留活实体（视野外清理）
+    #[test]
+    fn interp_drops_departed() {
+        let mut it = Interp::new(0.05);
+        let v7 = view_with(7, 10, 10);
+        it.push(&v7, 0.0);
+        let v8 = view_with(8, 20, 20);
+        it.push(&v8, 0.05); // 下一拍 7 消失
+        assert_eq!(it.pos(7, [1.0, 1.0], 0.06), [1.0, 1.0], "离场实体回直通");
     }
 }
