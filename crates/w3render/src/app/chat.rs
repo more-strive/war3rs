@@ -14,8 +14,8 @@
 //! `handle_input` 的键盘段全跳过，但**鼠标段照旧**——原版语义就是
 //! 打字时仍可以点选/发令。
 
-use bevy::input::keyboard::KeyboardInput;
 use bevy::input::ButtonState;
+use bevy::input::keyboard::KeyboardInput;
 use bevy::prelude::*;
 
 use std::collections::VecDeque;
@@ -24,10 +24,10 @@ use w3proto::Order;
 
 use crate::chat::{ChatAction, ChatBuf, ChatKey};
 
+use super::Viewer;
 use super::hud::BAR_HEIGHT;
 use super::input::submit;
-use super::minimap::{MM_MARGIN, MM_SIZE};
-use super::Viewer;
+use super::minimap::{MM_MARGIN, MM_W};
 
 /// 机械映射（纯函数，好测）：Enter/Esc/退格成键；带文本的键取首字符
 /// （Windows 死键组合可能一击两字符——`ChatBuf` 的 ASCII 滤兜底，这里
@@ -152,7 +152,7 @@ const CHAT_LOG_STEP: f32 = 20.0;
 /// （left 10..186、不透明底、后生成=上层）完全重叠，五行日志自 214 起
 /// 就被整片盖住不可见（4308808 整装冒烟「聊天行未显」疑案的真相；
 /// 214 自家判读「不压小地图」失准）
-const CHAT_LOG_LEFT: f32 = MM_MARGIN + MM_SIZE + 12.0;
+const CHAT_LOG_LEFT: f32 = MM_MARGIN + MM_W + 12.0;
 
 #[derive(Component)]
 pub(crate) struct ChatLogLine(pub usize);
@@ -208,14 +208,15 @@ pub(super) fn refresh_chat_log(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::minimap::MM_H;
 
     #[test]
     fn chat_log_lines_never_overlap_minimap_panel() {
         // 233 修复锁：日志行矩形与小地图面板矩形零相交——旧定位
         // （left=10）五行全落小地图区内，被后生成的不透明底整片盖住
         // （4308808「聊天行未显」疑案真因；214 判读「不压小地图」失准）
-        let (mm_x0, mm_x1) = (MM_MARGIN, MM_MARGIN + MM_SIZE);
-        let (mm_y0, mm_y1) = (BAR_HEIGHT + MM_MARGIN, BAR_HEIGHT + MM_MARGIN + MM_SIZE);
+        let (mm_x0, mm_x1) = (MM_MARGIN, MM_MARGIN + MM_W);
+        let (mm_y0, mm_y1) = (BAR_HEIGHT + MM_MARGIN, BAR_HEIGHT + MM_MARGIN + MM_H);
         for i in 0..CHAT_LOG_LINES {
             let x0 = CHAT_LOG_LEFT;
             let y0 = BAR_HEIGHT + 8.0 + CHAT_LOG_STEP * (i as f32 + 1.0);

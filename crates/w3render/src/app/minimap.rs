@@ -31,30 +31,36 @@ use crate::scene::{Scene, Sprite};
 use super::Viewer;
 use super::hud::BAR_HEIGHT;
 
-/// 面板边长（逻辑像素）。地图是方的，面板也方
-pub(crate) const MM_SIZE: f32 = 176.0;
+/// 面板宽（逻辑像素）。原版矩形腔：Tile01 显示区 327.7px 宽（512 texels
+/// × 0.64）里透明腔 276 texels → 176.6 ≈ 176
+pub(crate) const MM_W: f32 = 176.0;
+/// 面板高（逻辑像素）。腔高 236 texels × 0.511（fdf 显示 180px／352 行）
+/// → 120.7 ≈ 121——引擎把方形地形纵向压进腔，原版观感即微宽
+pub(crate) const MM_H: f32 = 121.0;
 /// 面板距窗口左缘/命令栏上缘的留白（逻辑像素）。pub(crate)：聊天日志行的避让几何用（233 刀起）
 pub(crate) const MM_MARGIN: f32 = 10.0;
 
-// —— 真图框（ConsoleTexture01 石垛环拼；265 刀）—————————————
+// —— 真图框（ConsoleTexture01 石垛环拼；265 刀方洞 → 本刀原生矩形腔）———
 //
 // Tile01（512×512）即小地图块（fdf 底带锚 BOTTOMLEFT；实拍兽人 UI 左下
 // 角对证）：石垛顶梁 y192-276、左墙 x0-20、透明腔 x20-296×y276-512
-// （腔内引擎画地形——真图侧只取框料）。原版腔是 276 宽的矩形腔，面板
-// 是方的：取「洞 276×276」的方环，墙料纵向补齐、右墙列镜像，整环一次
-// 均匀缩放扣在 176 面板上——石纹密度与原版同源不发明。
+// （腔内引擎画地形——真图侧只取框料）。原版腔本就是 276×236 矩形：环
+// 直接按原生腔直拼（墙源 y276-512 恰 236 行，无需补料），右墙列镜像；
+// 挂载双轴缩放（SX/SY 各按 fdf 显示比）扣在 176×121 面板上。
 
 /// Tile01 原生边长（`with_minimap_frame` 闸据此拦异形）
 pub(crate) const MM_TILE: u32 = 512;
-/// 环源几何（Tile01 texel，像素级扫描定案）：洞宽/高 276、梁高 84、
-/// 墙厚 20、底条高 16；墙源高 236（y276-512），补到 276 重铺尾段 40 行
-const SRC_HOLE: u32 = 276;
+/// 环源几何（Tile01 texel，像素级扫描定案）：洞 276×236、梁高 84、
+/// 墙厚 20、底条高 16（梁下段实心石，扫描 y256-272 全宽实心）
+const SRC_HOLE_W: u32 = 276;
+const SRC_HOLE_H: u32 = 236;
 const SRC_BEAM_H: u32 = 84;
 const SRC_WALL: u32 = 20;
 const SRC_BOTTOM_H: u32 = 16;
-const SRC_WALL_H: u32 = 236;
-/// 环外廓（316×376）到面板坐标的均匀缩放（洞 276 → 面板 176）
-const RING_S: f32 = MM_SIZE / SRC_HOLE as f32;
+/// 环到面板的双轴缩放：X=176/276；Y=121/236≈0.513（引擎 fdf 显示比
+/// 0.511 同族——石纹纵向略密，与原版屏上观感一致）
+const RING_SX: f32 = MM_W / SRC_HOLE_W as f32;
+const RING_SY: f32 = MM_H / SRC_HOLE_H as f32;
 
 // —— 纯换算（无 Bevy 依赖，单测锁口径） ——————————————————
 
@@ -63,8 +69,8 @@ pub(crate) fn world_to_panel(bounds: &Bounds, world: [f32; 2]) -> [f32; 2] {
     let w = (bounds.max[0] - bounds.min[0]).max(1e-3);
     let h = (bounds.max[1] - bounds.min[1]).max(1e-3);
     [
-        (world[0] - bounds.min[0]) / w * MM_SIZE,
-        (1.0 - (world[1] - bounds.min[1]) / h) * MM_SIZE,
+        (world[0] - bounds.min[0]) / w * MM_W,
+        (1.0 - (world[1] - bounds.min[1]) / h) * MM_H,
     ]
 }
 
@@ -73,8 +79,8 @@ pub(crate) fn panel_to_world(bounds: &Bounds, p: [f32; 2]) -> [f32; 2] {
     let w = (bounds.max[0] - bounds.min[0]).max(1e-3);
     let h = (bounds.max[1] - bounds.min[1]).max(1e-3);
     [
-        bounds.min[0] + (p[0] / MM_SIZE).clamp(0.0, 1.0) * w,
-        bounds.min[1] + (1.0 - (p[1] / MM_SIZE).clamp(0.0, 1.0)) * h,
+        bounds.min[0] + (p[0] / MM_W).clamp(0.0, 1.0) * w,
+        bounds.min[1] + (1.0 - (p[1] / MM_H).clamp(0.0, 1.0)) * h,
     ]
 }
 
@@ -82,11 +88,11 @@ pub(crate) fn panel_to_world(bounds: &Bounds, p: [f32; 2]) -> [f32; 2] {
 /// `vp` = 渲染层视口（物理像素）、`scale` = 窗口 DPI 因子——UI 布局的
 /// 逻辑像素 × scale 才与输入层的光标物理像素同口径
 pub(crate) fn panel_rect_physical(vp: [f32; 2], scale: f32) -> [f32; 4] {
-    let (s, m, size) = (scale, MM_MARGIN, MM_SIZE);
+    let (s, m) = (scale, MM_MARGIN);
     let bottom = (BAR_HEIGHT + m) * s; // 面板下缘离窗口底的距离（物理 px）
     let x0 = m * s;
     let y1 = vp[1] - bottom;
-    [x0, y1 - size * s, x0 + size * s, y1]
+    [x0, y1 - MM_H * s, x0 + MM_W * s, y1]
 }
 
 /// 物理屏幕点是否落在面板内
@@ -97,8 +103,8 @@ pub(crate) fn hit(rect: [f32; 4], p: [f32; 2]) -> bool {
 /// 物理屏幕点 → 面板内像素（调用方已判 [`hit`]；点被钳回面板内）
 pub(crate) fn panel_point(rect: [f32; 4], p: [f32; 2], scale: f32) -> [f32; 2] {
     [
-        (p[0] - rect[0]).clamp(0.0, MM_SIZE * scale),
-        (p[1] - rect[1]).clamp(0.0, MM_SIZE * scale),
+        (p[0] - rect[0]).clamp(0.0, MM_W * scale),
+        (p[1] - rect[1]).clamp(0.0, MM_H * scale),
     ]
 }
 
@@ -129,8 +135,8 @@ pub(crate) fn spawn_minimap(commands: &mut Commands, terrain: Handle<Image>) {
             position_type: PositionType::Absolute,
             left: Val::Px(MM_MARGIN),
             bottom: Val::Px(BAR_HEIGHT + MM_MARGIN),
-            width: Val::Px(MM_SIZE),
-            height: Val::Px(MM_SIZE),
+            width: Val::Px(MM_W),
+            height: Val::Px(MM_H),
             border: UiRect::all(Val::Px(2.0)),
             ..default()
         },
@@ -138,15 +144,19 @@ pub(crate) fn spawn_minimap(commands: &mut Commands, terrain: Handle<Image>) {
         BackgroundColor(Color::srgba(0.03, 0.04, 0.05, 0.9)),
     ));
     panel.with_children(|panel| {
-        // 地形缩略：拉伸铺满面板（烘焙图与地图同为方形，无纵横比问题）
+        // 地形缩略：方形烘焙纵向压进矩形腔（原版同款观感——引擎就是把
+        // 方图拉进 177×121 的腔，微宽正是真机手感）。Stretch 必须
+        // 显式给：ImageNode 默认 Auto 保纵横比，方图在 176×121 节点里
+        // 会信箱化居中、左右露透明带（278 冒烟 ASCII 图实录）
         panel.spawn((
             ImageNode {
                 image: terrain,
+                image_mode: NodeImageMode::Stretch,
                 ..default()
             },
             Node {
-                width: Val::Px(MM_SIZE),
-                height: Val::Px(MM_SIZE),
+                width: Val::Px(MM_W),
+                height: Val::Px(MM_H),
                 ..default()
             },
         ));
@@ -172,15 +182,15 @@ pub(crate) fn spawn_minimap(commands: &mut Commands, terrain: Handle<Image>) {
 pub(crate) struct MinimapFrame;
 
 /// 环拼（原生 texel 整数拷贝、零重采样——233 条带同法）：画布
-/// 316×376 = 梁 84 + 洞 276 + 底 16，洞居中偏左上（左右墙各 20）。
+/// 316×336 = 梁 84 + 洞 236 + 底 16，洞居中偏左上（左右墙各 20）。
 /// 顶梁拷源 (0,192)-(316,276)（垛口完整，含左右角）；左墙拷源
-/// x0-20×y276-512 共 236 行、尾段 y472-512 重铺 40 行补到 276；右墙
+/// x0-20×y276-512 **原生 236 行直取**（原版腔高即 236，无补料）；右墙
 /// 同源**列镜像**（右块原生是按钮槽非框料，不取）；底条拷源
 /// (0,256)-(316,272)（梁下段实心石，扫描 y256-272 全宽实心）。洞内
 /// 不落笔——保持全透明，面板地形从洞里透出。
 pub(crate) fn ring(tex: &w3formats::blp::Texture) -> Image {
-    let w = (SRC_HOLE + 2 * SRC_WALL) as usize;
-    let h = (SRC_BEAM_H + SRC_HOLE + SRC_BOTTOM_H) as usize;
+    let w = (SRC_HOLE_W + 2 * SRC_WALL) as usize;
+    let h = (SRC_BEAM_H + SRC_HOLE_H + SRC_BOTTOM_H) as usize;
     let src_w = tex.width as usize;
     let mut rgba = vec![0u8; w * h * 4];
     let row = |y: u32| (y as usize) * src_w * 4;
@@ -189,12 +199,8 @@ pub(crate) fn ring(tex: &w3formats::blp::Texture) -> Image {
         rgba[d..d + w * 4].copy_from_slice(&tex.rgba[s..s + w * 4]);
     }
     let wall_top = SRC_BEAM_H as usize;
-    for y in 0..SRC_HOLE as usize {
-        let sy = if y < SRC_WALL_H as usize {
-            276 + y as u32
-        } else {
-            472 + (y - SRC_WALL_H as usize) as u32
-        };
+    for y in 0..SRC_HOLE_H as usize {
+        let sy = 276 + y as u32; // 墙源 y276-512 恰 236 行，原生直取
         for x in 0..SRC_WALL as usize {
             let si = row(sy) + x * 4;
             let li = (wall_top + y) * w * 4 + x * 4;
@@ -205,7 +211,7 @@ pub(crate) fn ring(tex: &w3formats::blp::Texture) -> Image {
             rgba[ri..ri + 4].copy_from_slice(&tex.rgba[si..si + 4]);
         }
     }
-    let bottom = (SRC_BEAM_H + SRC_HOLE) as usize;
+    let bottom = (SRC_BEAM_H + SRC_HOLE_H) as usize;
     for y in 0..SRC_BOTTOM_H as usize {
         let (s, d) = (row(256 + y as u32), (bottom + y) * w * 4);
         rgba[d..d + w * 4].copy_from_slice(&tex.rgba[s..s + w * 4]);
@@ -224,10 +230,11 @@ pub(crate) fn ring(tex: &w3formats::blp::Texture) -> Image {
 }
 
 /// 挂真图框（`attach_console_skin` 顺挂；缺席不进来，面板保持程序
-/// 边框现状）。环洞扣准 176 面板：absolute 偏移 -墙厚×S / -梁高×S，
-/// `ZIndex(2)` 盖实体点/相机视野框（默认 0）与地形之上；同刀把面板
-/// 2px 程序边框归零——真框到位，程序框退场（两者叠画会露双框沿）。
-/// 布线在 console.rs 而非 app.rs：后者是 3D 单位窗占用面，本刀零改。
+/// 边框现状）。环洞扣准 176×121 面板：absolute 偏移 -墙厚×SX /
+/// -梁高×SY，双轴缩放（SX/SY 见常量注），`ZIndex(2)` 盖实体点/相机
+/// 视野框（默认 0）与地形之上；同刀把面板 2px 程序边框归零——真框
+/// 到位，程序框退场（两者叠画会露双框沿）。布线在 console.rs 而非
+/// app.rs：后者是 3D 单位窗占用面，本刀零改。
 pub(crate) fn mount_frame(
     commands: &mut Commands,
     images: &mut Assets<Image>,
@@ -252,10 +259,10 @@ pub(crate) fn mount_frame(
         },
         Node {
             position_type: PositionType::Absolute,
-            left: Val::Px(-(SRC_WALL as f32) * RING_S),
-            top: Val::Px(-(SRC_BEAM_H as f32) * RING_S),
-            width: Val::Px((SRC_HOLE + 2 * SRC_WALL) as f32 * RING_S),
-            height: Val::Px((SRC_BEAM_H + SRC_HOLE + SRC_BOTTOM_H) as f32 * RING_S),
+            left: Val::Px(-(SRC_WALL as f32) * RING_SX),
+            top: Val::Px(-(SRC_BEAM_H as f32) * RING_SY),
+            width: Val::Px((SRC_HOLE_W + 2 * SRC_WALL) as f32 * RING_SX),
+            height: Val::Px((SRC_BEAM_H + SRC_HOLE_H + SRC_BOTTOM_H) as f32 * RING_SY),
             ..default()
         },
         ZIndex(2),
@@ -334,11 +341,11 @@ fn update_cam_rect(
     let h_world = s.viewport[1] / s.camera.scale.max(1e-4);
     let bounds_w = (bounds.max[0] - bounds.min[0]).max(1e-3);
     let bounds_h = (bounds.max[1] - bounds.min[1]).max(1e-3);
-    let w = (w_world / bounds_w * MM_SIZE).clamp(4.0, MM_SIZE);
-    let h = (h_world / bounds_h * MM_SIZE).clamp(4.0, MM_SIZE);
+    let w = (w_world / bounds_w * MM_W).clamp(4.0, MM_W);
+    let h = (h_world / bounds_h * MM_H).clamp(4.0, MM_H);
     let c = world_to_panel(bounds, s.camera.center);
-    node.left = Val::Px((c[0] - w * 0.5).clamp(0.0, MM_SIZE - w));
-    node.top = Val::Px((c[1] - h * 0.5).clamp(0.0, MM_SIZE - h));
+    node.left = Val::Px((c[0] - w * 0.5).clamp(0.0, MM_W - w));
+    node.top = Val::Px((c[1] - h * 0.5).clamp(0.0, MM_H - h));
     node.width = Val::Px(w);
     node.height = Val::Px(h);
 }
@@ -355,9 +362,9 @@ mod tests {
     fn world_panel_roundtrip_with_y_flip() {
         let b = bounds();
         // 世界西南角（原点）→ 面板左下；世界东北角 → 面板右上（y 翻转）
-        assert_eq!(world_to_panel(&b, [0.0, 0.0]), [0.0, MM_SIZE]);
-        assert_eq!(world_to_panel(&b, [2048.0, 2048.0]), [MM_SIZE, 0.0]);
-        assert_eq!(world_to_panel(&b, [1024.0, 512.0]), [88.0, 132.0]);
+        assert_eq!(world_to_panel(&b, [0.0, 0.0]), [0.0, MM_H]);
+        assert_eq!(world_to_panel(&b, [2048.0, 2048.0]), [MM_W, 0.0]);
+        assert_eq!(world_to_panel(&b, [1024.0, 512.0]), [88.0, 90.75]);
         // 逆变换往返
         for w in [[100.0, 200.0], [1900.0, 700.0], [1024.0, 1024.0]] {
             let p = world_to_panel(&b, w);
@@ -379,18 +386,18 @@ mod tests {
         // scale 1：面板贴命令栏上方、距左缘 10
         let r = panel_rect_physical([1280.0, 720.0], 1.0);
         let y1 = 720.0 - 88.0 - 10.0;
-        assert_eq!(r, [10.0, y1 - MM_SIZE, 10.0 + MM_SIZE, y1]);
+        assert_eq!(r, [10.0, y1 - MM_H, 10.0 + MM_W, y1]);
         // scale 2（HiDPI）：逻辑尺寸 ×2，锚点仍正确
         let r2 = panel_rect_physical([2560.0, 1440.0], 2.0);
         let y1_2 = 1440.0 - 196.0;
-        assert_eq!(r2, [20.0, y1_2 - MM_SIZE * 2.0, 20.0 + MM_SIZE * 2.0, y1_2]);
+        assert_eq!(r2, [20.0, y1_2 - MM_H * 2.0, 20.0 + MM_W * 2.0, y1_2]);
         // 命中判定与面板内换算
         let center = [(r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5];
         assert!(hit(r, center));
         assert!(!hit(r, [5.0, 5.0]));
         let pp = panel_point(r, center, 1.0);
-        assert!((pp[0] - MM_SIZE * 0.5).abs() < 0.5);
-        assert!((pp[1] - MM_SIZE * 0.5).abs() < 0.5);
+        assert!((pp[0] - MM_W * 0.5).abs() < 0.5);
+        assert!((pp[1] - MM_H * 0.5).abs() < 0.5);
     }
 
     // —— 真图框（ring 拼环 / mount_frame 布线）—————————————
@@ -412,7 +419,7 @@ mod tests {
         }
     }
 
-    /// 环拼几何锁：梁/墙（含尾段重铺与右墙镜像）/底条各自来自正确的
+    /// 环拼几何锁：梁/墙（原生直取与右墙镜像）/底条各自来自正确的
     /// 源像素，洞内全透明（地形从洞里透出，框料不遮画面）
     #[test]
     fn ring_copies_stock_and_keeps_hole_transparent() {
@@ -422,8 +429,8 @@ mod tests {
         assert_eq!(
             (size.width, size.height),
             (
-                SRC_HOLE + 2 * SRC_WALL,
-                SRC_BEAM_H + SRC_HOLE + SRC_BOTTOM_H
+                SRC_HOLE_W + 2 * SRC_WALL,
+                SRC_BEAM_H + SRC_HOLE_H + SRC_BOTTOM_H
             )
         );
         let src = |x: u32, y: u32| -> [u8; 4] {
@@ -431,28 +438,29 @@ mod tests {
             tex.rgba[i..i + 4].try_into().unwrap()
         };
         let at = |x: usize, y: usize| -> [u8; 4] {
-            let w = (SRC_HOLE + 2 * SRC_WALL) as usize;
+            let w = (SRC_HOLE_W + 2 * SRC_WALL) as usize;
             let i = (y * w + x) * 4;
             img.data.as_ref().unwrap()[i..i + 4].try_into().unwrap()
         };
         // 顶梁：环(0,0)←源(0,192)；环右端梁尾←源(315,275)
         assert_eq!(at(0, 0), src(0, 192));
         assert_eq!(at(315, 83), src(315, 275));
-        // 左墙首行←源(0,276)；尾段重铺：环行 84+236 ← 源(0,472)
+        // 左墙首行←源(0,276)；墙尾行←源(0,511)（原生 236 行直取，
+        // y276-512 恰尽——无补料）
         assert_eq!(at(0, 84), src(0, 276));
-        assert_eq!(at(0, 84 + SRC_WALL_H as usize), src(0, 472));
+        assert_eq!(at(0, (SRC_BEAM_H + SRC_HOLE_H - 1) as usize), src(0, 511));
         // 右墙列镜像：环(296,84)←源(19,276)、环(315,84)←源(0,276)
         assert_eq!(at(296, 84), src(19, 276));
         assert_eq!(at(315, 84), src(0, 276));
-        // 底条：环(0,360)←源(0,256)
-        assert_eq!(at(0, (SRC_BEAM_H + SRC_HOLE) as usize), src(0, 256));
+        // 底条：环(0,320)←源(0,256)
+        assert_eq!(at(0, (SRC_BEAM_H + SRC_HOLE_H) as usize), src(0, 256));
         // 洞内全透明（洞角与中心）
         assert_eq!(at(20, 84)[3], 0);
         assert_eq!(at(158, 192)[3], 0);
-        assert_eq!(at(295, 359)[3], 0);
+        assert_eq!(at(295, 319)[3], 0);
     }
 
-    /// 挂载布线锁：框层恰一张、absolute 扣准面板（洞 176×176 对位）、
+    /// 挂载布线锁：框层恰一张、absolute 扣准面板（洞 176×121 对位）、
     /// ZIndex 盖点/视野框之上、面板程序边框归零
     #[test]
     fn mount_frame_zeroes_program_border_and_covers_panel() {
@@ -477,18 +485,20 @@ mod tests {
         let mut frames = world.query::<(&MinimapFrame, &ZIndex, &Node)>();
         let (_, z, node) = frames.single(&world).unwrap();
         assert!(matches!(z, ZIndex(2)), "框层必须盖点/视野框之上");
-        assert_eq!(node.left, Val::Px(-(SRC_WALL as f32) * RING_S));
-        assert_eq!(node.top, Val::Px(-(SRC_BEAM_H as f32) * RING_S));
+        assert_eq!(node.left, Val::Px(-(SRC_WALL as f32) * RING_SX));
+        assert_eq!(node.top, Val::Px(-(SRC_BEAM_H as f32) * RING_SY));
         assert_eq!(
             node.width,
-            Val::Px((SRC_HOLE + 2 * SRC_WALL) as f32 * RING_S)
+            Val::Px((SRC_HOLE_W + 2 * SRC_WALL) as f32 * RING_SX)
         );
         assert_eq!(
             node.height,
-            Val::Px((SRC_BEAM_H + SRC_HOLE + SRC_BOTTOM_H) as f32 * RING_S)
+            Val::Px((SRC_BEAM_H + SRC_HOLE_H + SRC_BOTTOM_H) as f32 * RING_SY)
         );
-        // 洞在环内的偏移（墙厚/梁高×S）＝框节点原点位移——洞缘恰落面板缘
-        assert!(((SRC_WALL as f32 * RING_S) - 12.75).abs() < 0.01);
+        // 洞在环内的偏移（墙厚×SX / 梁高×SY）＝框节点原点位移——洞缘
+        // 恰落面板缘；SY≈引擎 0.511 纵压（265 余量②双证几何）
+        assert!(((SRC_WALL as f32 * RING_SX) - 12.75).abs() < 0.01);
+        assert!(((SRC_BEAM_H as f32 * RING_SY) - 43.07).abs() < 0.01);
         let mut panels = world.query_filtered::<&Node, With<MinimapPanel>>();
         let panel = panels.single(&world).unwrap();
         assert_eq!(panel.border, UiRect::all(Val::Px(0.0)), "程序边框必须归零");
