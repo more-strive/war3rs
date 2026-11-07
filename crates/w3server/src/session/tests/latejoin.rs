@@ -79,3 +79,92 @@ fn connected_player_still_gets_change_only_suppression() {
         "已连接者同值列表不该重发"
     );
 }
+
+/// 重连形全量重补（223 余量③收口）：与迟到形（上方：未消费 outbox 的
+/// 缓存投毒）相对，重连是**首会话已消费**——最毒边在离线期列表演化后
+/// **回稳**：units_sent 恰等于当前列表，差分判「无变化」静默（216 病根
+/// 的重连变体）。锁：回稳静默证病根条件成立 → reset_outbox（=w3net
+/// sim.rs 连接路径对玩家槽的重连钩子，同径）→ 下一拍整补全量
+struct SharedUnitsPump {
+    units: Arc<Mutex<Vec<EntityId>>>,
+}
+
+impl Pump for SharedUnitsPump {
+    fn pump(&mut self, _world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
+        Vec::new()
+    }
+    fn player_units(&mut self) -> Vec<(PlayerId, Vec<EntityId>)> {
+        vec![(0, self.units.lock().unwrap().clone())]
+    }
+}
+
+#[test]
+fn reconnected_player_gets_full_units_refresh_after_list_reverts() {
+    let world = Arc::new(Mutex::new(World::empty(w3sim::Arena::from_cells(
+        64,
+        64,
+        vec![1; 64 * 64],
+    ))));
+    let units = Arc::new(Mutex::new(vec![201 as EntityId, 264]));
+    let mut m = Match::new_scripted(
+        world,
+        Box::new(SharedUnitsPump {
+            units: units.clone(),
+        }),
+    );
+    // 首会话：列表已下发且客户端消费过（drain = 传输层取走）
+    m.tick();
+    assert!(
+        m.drain(0)
+            .iter()
+            .any(|x| matches!(x, ServerMsg::PlayerUnits(_))),
+        "首拍应下列表"
+    );
+    // 离线拍 1：列表演化（+300）——差分照发（发进空转 outbox，drain 消费）
+    units.lock().unwrap().push(300);
+    m.tick();
+    assert!(
+        m.drain(0)
+            .iter()
+            .any(|x| matches!(x, ServerMsg::PlayerUnits(_))),
+        "列表变化应下发"
+    );
+    // 离线拍 2：列表回稳（300 离场）——与缓存不同，差分照发并刷新缓存
+    units.lock().unwrap().pop();
+    m.tick();
+    assert!(
+        m.drain(0)
+            .iter()
+            .any(|x| matches!(x, ServerMsg::PlayerUnits(_))),
+        "列表回稳（相对上拍缓存）也是变化，应下发"
+    );
+    // 离线拍 3：回稳后同值——缓存 == 当前列表 → 静默（216 病根条件在此
+    // 成立：若重连不清缓存，重连者永远收不到 PlayerUnits）
+    m.tick();
+    assert!(
+        !m.drain(0)
+            .iter()
+            .any(|x| matches!(x, ServerMsg::PlayerUnits(_))),
+        "回稳后同值列表差分应抑制"
+    );
+    // 重连：sim.rs 连接路径钩子（清积压 + 差分缓存 + 重发 Welcome +
+    // 强制关键帧 + seq 归零）
+    m.reset_outbox(0);
+    // 下一拍：当前列表（回稳值）必须整补重发——全量替换而非增量
+    m.tick();
+    let msgs = m.drain(0);
+    assert!(
+        msgs.iter()
+            .any(|x| matches!(x, ServerMsg::Welcome { player: 0, .. })),
+        "重连应重发 Welcome"
+    );
+    let units = msgs.iter().find_map(|x| match x {
+        ServerMsg::PlayerUnits(p) => Some(p.units.clone()),
+        _ => None,
+    });
+    assert_eq!(
+        units.expect("重连者应在钩子后的首拍整补 PlayerUnits"),
+        vec![201, 264],
+        "整补的是当前全量列表（回稳值），非增量"
+    );
+}
