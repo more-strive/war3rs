@@ -199,3 +199,15 @@ fn command_units_filters_ownership_and_falls_back_to_hero() {
     assert!(command_units(&[], &[], None).is_empty());
     assert!(command_units(&[5], &[], None).is_empty());
 }
+
+#[test]
+fn cast_leader_picks_first_owned_else_hero() {
+    // 混选：首个**己方**成员是领队（敌方排在首位也跳过）
+    assert_eq!(cast_leader(&[5, 2, 3], &[2, 3], Some(9)), Some(2));
+    // 己方在前：直接首领
+    assert_eq!(cast_leader(&[1, 2], &[1, 2], Some(9)), Some(1));
+    // 全敌 → hero；空选 → hero；观战（全空）→ None
+    assert_eq!(cast_leader(&[5], &[2], Some(9)), Some(9));
+    assert_eq!(cast_leader(&[], &[2], Some(9)), Some(9));
+    assert_eq!(cast_leader(&[5], &[], None), None);
+}

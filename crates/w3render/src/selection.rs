@@ -139,5 +139,21 @@ pub fn command_units(
     }
 }
 
+/// 施法代表（子组首领语义，W1 余量）：多选时施法/用物品只对领队发——
+/// 原版多选施法 = 当前子组首领**单发**（与 [`command_units`] 的全体
+/// 受令正交：移动/攻击是群体令、施法是首领令）。领队 = 选择集合首个
+/// **己方**单位；无己方选择退自 hero；观战 → None。
+pub fn cast_leader(
+    selection: &[EntityId],
+    mine: &[EntityId],
+    hero: Option<EntityId>,
+) -> Option<EntityId> {
+    selection
+        .iter()
+        .copied()
+        .find(|id| mine.contains(id))
+        .or(hero)
+}
+
 #[cfg(test)]
 mod tests;

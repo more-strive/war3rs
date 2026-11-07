@@ -603,8 +603,12 @@ pub(super) fn handle_input(
     if !on_minimap && !on_shop_panel && !on_hud_slot && mouse.just_pressed(MouseButton::Left) {
         if let Some(p) = cursor {
             if let Some(arm) = *cast_armed {
+                // 施法代表 = 子组首领（W1 余量：多选时施法对领队单发，
+                // 与右键/空格的全体受令正交——原版施法是首领令）
+                let leader =
+                    selection::cast_leader(&renderer.selection, &view.units, renderer.hero);
                 // Unit 形点空地返回 None → 布防保持（cast_command 内裁）
-                if let Some(order) = input::cast_command(sc, p, renderer.hero, &arm) {
+                if let Some(order) = input::cast_command(sc, p, leader, &arm) {
                     *cast_armed = None;
                     submit(renderer, Some(sc), orders, note, orders_sent, order);
                     // 施法令不播 Yes 系应答：技能声走 AnimSounds 线（AUDIO §4.6）
@@ -637,70 +641,71 @@ pub(super) fn handle_input(
             m[1] = p;
         }
     }
-    // 抬起结算：位移分派框选/点选。面板上的抬起不结算（起点在面板 =
-    // 那次点击已被面板消费；中途拖过面板边界的仍按世界拖框处理）
+    // 抬起结算：位移分派框选/点选。**框选臂不受面板拦截**——按下点在
+    // 面板上的点击已被面板消费（无 marquee 起点，到不了这里），能到
+    // 这里的拖拽都是世界区起手，抬起时拖过 HUD/面板边界仍按拖框结算
+    // （原版同判）；**点选臂保持面板守卫**（抬起在面板上 = 那是面板
+    // 交互的余韵，不再点选世界）
     if mouse.just_released(MouseButton::Left) {
         if let Some([a, b]) = marquee.take() {
-            if !on_minimap && !on_shop_panel && !on_hud_slot {
-                if marquee::beyond_drag(a, b) {
-                    // 框选：己方单位全收（Shift 并集 = 原版 Shift+框追加）
-                    let mut picked = selection::marquee_hits(sc, a, b);
-                    if shift_held {
-                        for id in std::mem::take(&mut picked) {
-                            if !renderer.selection.contains(&id) {
-                                renderer.selection.push(id);
-                            }
+            if marquee::beyond_drag(a, b) {
+                // 框选：己方单位全收（Shift 并集 = 原版 Shift+框追加）
+                let mut picked = selection::marquee_hits(sc, a, b);
+                if shift_held {
+                    for id in std::mem::take(&mut picked) {
+                        if !renderer.selection.contains(&id) {
+                            renderer.selection.push(id);
                         }
-                        picked = std::mem::take(&mut renderer.selection);
                     }
-                    renderer.select(picked);
-                    // 框选是明确的单位选择动作：商店面板收起（点空地同律）
-                    *shop_open = None;
-                } else {
-                    // 点选（up 结算）：Shift toggle / Ctrl 只加 / 双击同类
-                    let sel = input::select(sc, b);
-                    // 商店面 v1：选中商店实体 = 开目录；选别的/空地 = 关面板
-                    *shop_open = sel.filter(|id| view.shops.contains_key(id));
-                    match sel {
-                        Some(id) => {
-                            let dbl = match *last_click {
-                                Some((pid, t)) if pid == id => {
-                                    *elapsed - t <= selection::DOUBLE_CLICK_SECS
-                                }
-                                _ => false,
-                            };
-                            if dbl {
-                                // 双击选同类（屏幕内同 kind 己方全收）
-                                renderer.select(selection::same_kind_on_screen(sc, id, vp));
-                                *last_click = None; // 三击不连选
+                    picked = std::mem::take(&mut renderer.selection);
+                }
+                renderer.select(picked);
+                // 框选是明确的单位选择动作：商店面板收起（点空地同律）
+                *shop_open = None;
+            } else if !on_minimap && !on_shop_panel && !on_hud_slot {
+                // 点选（up 结算）：Shift toggle / Ctrl 只加 / 双击同类
+                let sel = input::select(sc, b);
+                // 商店面 v1：选中商店实体 = 开目录；选别的/空地 = 关面板
+                *shop_open = sel.filter(|id| view.shops.contains_key(id));
+                match sel {
+                    Some(id) => {
+                        let dbl = match *last_click {
+                            Some((pid, t)) if pid == id => {
+                                *elapsed - t <= selection::DOUBLE_CLICK_SECS
+                            }
+                            _ => false,
+                        };
+                        if dbl {
+                            // 双击选同类（屏幕内同 kind 己方全收）
+                            renderer.select(selection::same_kind_on_screen(sc, id, vp));
+                            *last_click = None; // 三击不连选
+                        } else {
+                            let mut next = renderer.selection.clone();
+                            if shift_held {
+                                selection::shift_click(&mut next, id);
+                            } else if ctrl_held {
+                                selection::ctrl_click(&mut next, id);
                             } else {
-                                let mut next = renderer.selection.clone();
-                                if shift_held {
-                                    selection::shift_click(&mut next, id);
-                                } else if ctrl_held {
-                                    selection::ctrl_click(&mut next, id);
-                                } else {
-                                    next = vec![id];
-                                }
-                                renderer.select(next);
-                                *last_click = Some((id, *elapsed));
+                                next = vec![id];
                             }
-                            // 事件声（A3c + A5 声源）：点中新单位播 What、连点
-                            // 同单位转 Pissed——rawcode/坐标由视图解析
-                            let super::audio::SoundState { gate, clicks, .. } = &mut *sound;
-                            gate.on_selection(
-                                sel,
-                                |id| view.rawcode(id),
-                                |id| view.entities.get(&id).map(|e| [e.x as f32, e.y as f32]),
-                                clicks,
-                            );
+                            renderer.select(next);
+                            *last_click = Some((id, *elapsed));
                         }
-                        None => {
-                            // 点空地清选；修饰键按住时保持（原版 Shift+点空地
-                            // 不清——正在编组的动作不被误触打断）
-                            if !shift_held && !ctrl_held {
-                                renderer.select(Vec::new());
-                            }
+                        // 事件声（A3c + A5 声源）：点中新单位播 What、连点
+                        // 同单位转 Pissed——rawcode/坐标由视图解析
+                        let super::audio::SoundState { gate, clicks, .. } = &mut *sound;
+                        gate.on_selection(
+                            sel,
+                            |id| view.rawcode(id),
+                            |id| view.entities.get(&id).map(|e| [e.x as f32, e.y as f32]),
+                            clicks,
+                        );
+                    }
+                    None => {
+                        // 点空地清选；修饰键按住时保持（原版 Shift+点空地
+                        // 不清——正在编组的动作不被误触打断）
+                        if !shift_held && !ctrl_held {
+                            renderer.select(Vec::new());
                         }
                     }
                 }
@@ -747,7 +752,20 @@ pub(super) fn handle_input(
         );
     }
 
-    // F：回到自己的英雄并把镜头跟随打开（打团时最容易迷路）
+    // F1：主英雄（原版热键）——选中 + 跟随 + 镜头跳回，打团时最容易
+    // 迷路。F 是本项目自创的同义便利键，保留不删（防既有截图基线漂移，
+    // 记档 SOLO S6 热键表的真机核对项）
+    if !typing && keys.just_pressed(KeyCode::F1) {
+        if let Some(h) = renderer.hero {
+            renderer.select_one(Some(h));
+            renderer.follow_hero = true;
+            if let Some(sp) = sc.entity(h) {
+                renderer.snap_to(sp.world);
+            }
+        }
+    }
+
+    // F：回到自己的英雄并把镜头跟随打开（F1 的自创同义键，见上）
     if !typing && keys.just_pressed(KeyCode::KeyF) {
         renderer.follow_hero = true;
         if let Some(h) = renderer.hero {

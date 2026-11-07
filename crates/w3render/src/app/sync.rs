@@ -201,9 +201,12 @@ pub(super) fn pump_frames(
 /// R3 模型层：供给在场且地形在场时，模型命中的实体画 3D impostor 精灵
 /// （顶替 2D 色块/图标/描边，血条与选中盘照旧）；缺席链任何一环都走
 /// 原 2D 路径——默认窗口行为与本刀之前逐位一致。
+// 8 参 = Bevy 系统参数常态（handle_input 9 参同款 allow 先例）
+#[allow(clippy::too_many_arguments)]
 pub(super) fn sync_units(
     mut commands: Commands,
     mut viewer: NonSendMut<Viewer>,
+    keys: Res<ButtonInput<KeyCode>>,
     circle: Option<Res<CircleTex>>,
     art: Option<Res<ArtTex>>,
     mut images: ResMut<Assets<Image>>,
@@ -356,8 +359,11 @@ pub(super) fn sync_units(
         }
 
         // 血条：与 headless 光栅化用同一套几何（宽 = size 夹到 16..96 屏幕像素，
-        // 高 4，间隙 4），否则窗口和截图对比时永远差几个像素，看不出是谁错了
-        if !s.show_hp_bar {
+        // 高 4，间隙 4），否则窗口和截图对比时永远差几个像素，看不出是谁错了。
+        // Alt 按住 = 全员显血（原版刚需：DotA 看血线）；平时小兵不画
+        // （show_hp_bar 的既有判据——二十来个兵各顶一条血条会淹掉英雄）
+        let alt_held = keys.pressed(KeyCode::AltLeft) || keys.pressed(KeyCode::AltRight);
+        if !s.show_hp_bar && !alt_held {
             continue;
         }
         let bar_w = s.size_px.clamp(16.0, 96.0) * inv;
