@@ -203,6 +203,9 @@ pub fn run_watch(
                 .map
                 .as_ref()
                 .map(|(_, t)| std::sync::Arc::new(t.clone())),
+            // CJK 字体槽（W6b）：None = 内置字体（全 ASCII）。宿主装配
+            // （w3cli fonts 模块装载→WatchArgs 透传）归 main 面空窗后跟随
+            font: None,
         },
         img,
         art,

@@ -89,6 +89,11 @@ use tex::{circle_image, image_from_rgba, image_from_texture, ArtTex, CircleTex};
 pub struct WatchConfig {
     pub viewport: [f32; 2],
     pub title: String,
+    /// CJK UI 字体（W6b）：TTF 原始字节——`Some` 时在 Bevy 默认字体句柄
+    /// 哨兵处覆写资产（全部 `TextFont` 零改动全局生效）；`None` = 内置
+    /// 字体（全 ASCII，211 先例）。宿主装配（提取/装载/一行接线）归
+    /// w3cli `fonts` 模块
+    pub font: Option<std::sync::Arc<[u8]>>,
     /// 初始缩放（缺省用 [`Camera::DEFAULT_SCALE`]）
     pub scale: Option<f32>,
     /// 自己是谁（HUD 显示用）。观察位传 None——HUD 落到现成的 "spectator" 分支
@@ -281,8 +286,22 @@ pub fn run(
             ..default()
         }),
         ..default()
-    }))
-    .insert_non_send(Viewer {
+    }));
+    // CJK 字体（W6b）：Some 时在默认字体句柄哨兵处覆写资产（bevy_text
+    // 内置 FiraMono 被真 TTF 顶替）——全部 `TextFont::default()` 零改动
+    // 全局生效；坏字节在此被 Font 校验拒收 → 保持内置（None 语义）
+    if let Some(bytes) = &cfg.font {
+        let mut fonts = app
+            .world_mut()
+            .resource_mut::<bevy::asset::Assets<bevy::text::Font>>();
+        fonts
+            .insert(
+                bevy::asset::AssetId::<bevy::text::Font>::default(),
+                bevy::text::Font::from_bytes(bytes.to_vec()),
+            )
+            .expect("默认字体哨兵必在场（bevy_text default_font 特性默认开）");
+    }
+    app.insert_non_send(Viewer {
         frames,
         orders,
         view: ClientView::new(),
