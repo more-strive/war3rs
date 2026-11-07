@@ -226,6 +226,9 @@ struct Viewer {
     /// 任一命中」三 bool 的或；select_input::handle_selection 同帧读取做
     /// 点击分流——两系统唯一的跨系统交接
     panel_hit: bool,
+    /// 小地图攻击警报台账（警报刀）：己方受击 ping + gen 去重钟
+    alerts: Vec<minimap::AlertPing>,
+    alerts_gen: u32,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -330,6 +333,8 @@ pub fn run(
         groups: Box::default(),
         last_click: None,
         panel_hit: false,
+        alerts: Vec::new(),
+        alerts_gen: 0,
         shop_open: None,
         scoreboard_open: false,
         chat: None,

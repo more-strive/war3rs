@@ -126,6 +126,42 @@ pub(crate) struct MinimapCamRect;
 #[derive(Resource)]
 pub(crate) struct MinimapRoot(pub Entity);
 
+/// 攻击警报 ping（小地图攻击警报刀）：己方受击点 + 发生时刻（viewer
+/// elapsed 域）。随逐帧重建消亡——台账只活 [`alert_active`] 窗口期
+pub(crate) struct AlertPing {
+    pub world: [f32; 2],
+    pub at: f32,
+}
+
+/// 单脉冲时长（亮/灭各半）。3 脉冲 ≈ 1.32s——原版警报的观感节奏
+/// （假设档真机核对项：脉冲数/时长/色值）
+pub(crate) const ALERT_PULSE_S: f32 = 0.22;
+pub(crate) const ALERT_PULSES: u32 = 3;
+
+/// 警报仍在活跃窗（台账保留判据）
+pub(crate) fn alert_active(elapsed_since: f32) -> bool {
+    elapsed_since < ALERT_PULSE_S * 2.0 * ALERT_PULSES as f32
+}
+
+/// 此刻该不该亮（脉冲前半亮后半灭——blink 即「3 下」的观感）
+pub(crate) fn alert_blink_on(elapsed_since: f32) -> bool {
+    alert_active(elapsed_since) && ((elapsed_since / ALERT_PULSE_S) as u32).is_multiple_of(2)
+}
+
+/// 触发判据（纯函数）：仅**己方**受击 ping（原版假设档：视野内敌我交战
+/// 不 ping，只有自己人挨打才报警——真机核对项）。观察位（无 me）不
+/// ping；目标不在实体表（雾外/已删）不 ping
+pub(crate) fn should_alert(target_team: Option<u8>, me: Option<u8>) -> bool {
+    let (Some(m), Some(t)) = (me, target_team) else {
+        return false;
+    };
+    t == m / 3
+}
+
+/// 小地图警报圈标记（随逐帧重建消亡，与 MinimapDot 同生命周期）
+#[derive(Component)]
+pub(crate) struct MinimapAlert;
+
 /// 生成小地图面板（setup 一次）。`terrain` 复用主地形贴图句柄——
 /// 同一张图两个尺寸，不多占一份显存。
 pub(crate) fn spawn_minimap(commands: &mut Commands, terrain: Handle<Image>) {
@@ -273,18 +309,54 @@ pub(crate) fn mount_frame(
 /// 实体来源 `Scene`（与主画面同一份绘制清单——同权同可见性）。
 pub(super) fn refresh_minimap(
     mut commands: Commands,
-    viewer: NonSend<Viewer>,
+    mut viewer: NonSendMut<Viewer>,
     root: Option<Res<MinimapRoot>>,
     dots: Query<Entity, With<MinimapDot>>,
+    pings: Query<Entity, (With<MinimapAlert>, Without<MinimapDot>)>,
     mut cam_rect: Query<&mut Node, (With<MinimapCamRect>, Without<MinimapPanel>)>,
 ) {
     for e in &dots {
         commands.entity(e).despawn();
     }
+    for e in &pings {
+        commands.entity(e).despawn();
+    }
+    // —— 攻击警报（小地图攻击警报刀）：事件流 gen 去重（sync 同款——
+    //    events 持续到下一帧才被覆盖，帧代数只处理新到）→ 己方受击
+    //    入台账（上限 8 条挤旧）；过期清理 + blink 亮相 ---
+    let gen = viewer.view.deltas + viewer.view.keyframes;
+    if viewer.alerts_gen != gen {
+        viewer.alerts_gen = gen;
+        let me = viewer.renderer.me;
+        let now = viewer.elapsed;
+        // 先收集后写台账——events/entities 不可变借与 alerts 可变借分离
+        let mut fresh: Vec<AlertPing> = Vec::new();
+        for ev in &viewer.view.events {
+            if let w3proto::GameEvent::Damage { target, .. } = ev {
+                let team = viewer.view.entities.get(target).map(|e| e.team);
+                if should_alert(team, me) {
+                    if let Some(e) = viewer.view.entities.get(target) {
+                        fresh.push(AlertPing {
+                            world: [e.x as f32, e.y as f32],
+                            at: now,
+                        });
+                    }
+                }
+            }
+        }
+        viewer.alerts.extend(fresh);
+        while viewer.alerts.len() > 8 {
+            viewer.alerts.remove(0);
+        }
+    }
+    let now = viewer.elapsed;
+    viewer.alerts.retain(|a| alert_active(now - a.at));
+
     let (Some(root), Some(s)) = (root.map(|r| r.0), viewer.scene.as_ref()) else {
         return;
     };
     let bounds = &viewer.renderer.terrain.bounds;
+
     for e in &s.entities {
         let p = world_to_panel(bounds, e.world);
         let (size, color) = dot_style(e);
@@ -299,6 +371,26 @@ pub(super) fn refresh_minimap(
                 ..default()
             },
             BackgroundColor(color),
+        ));
+    }
+    // 警报圈：blink 亮相的 ping 画红圈（半透明——不遮小地图点位语义）
+    for a in &viewer.alerts {
+        if !alert_blink_on(viewer.elapsed - a.at) {
+            continue;
+        }
+        let p = world_to_panel(bounds, a.world);
+        commands.entity(root).with_child((
+            MinimapAlert,
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(p[0] - 7.0),
+                top: Val::Px(p[1] - 7.0),
+                width: Val::Px(14.0),
+                height: Val::Px(14.0),
+                border_radius: bevy::ui::BorderRadius::all(Val::Px(7.0)),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.95, 0.20, 0.15, 0.55)),
         ));
     }
     update_cam_rect(&mut cam_rect, s, bounds);
@@ -353,6 +445,34 @@ fn update_cam_rect(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 警报窗边界：0 起活、1.31s 活（<1.32）、1.33s 死；blink 亮灭交替
+    /// （脉冲前半亮）：0.1 亮 / 0.3 灭 / 0.5 亮
+    #[test]
+    fn alert_window_and_blink_schedule() {
+        assert!(alert_active(0.0));
+        assert!(alert_active(1.31));
+        assert!(!alert_active(1.33), "3 脉冲窗 1.32s 后死");
+        assert!(alert_blink_on(0.10), "首脉冲前半亮");
+        assert!(!alert_blink_on(0.30), "首脉冲后半灭");
+        assert!(alert_blink_on(0.50), "第二脉冲亮");
+        assert!(!alert_blink_on(1.40), "窗外恒灭");
+    }
+
+    /// 触发判据：己方受击 ping（me=0 队=西 0..2；me=3 队=东 3..5）、
+    /// 敌方受击不 ping、观察位不 ping、雾外目标（无 team）不 ping
+    #[test]
+    fn should_alert_only_own_side_hits() {
+        let me_west: Option<u8> = Some(0);
+        let me_east: Option<u8> = Some(3);
+        // EntityState.team 二元（0 西 / 1 东）——slot/3 是映射不是队值
+        assert!(should_alert(Some(0), me_west), "西队自己人（team0）受击");
+        assert!(should_alert(Some(1), me_east), "东队自己人（team1）受击");
+        assert!(!should_alert(Some(1), me_west), "敌方（东队）受击不 ping");
+        assert!(!should_alert(Some(0), me_east), "敌方（西队）受击不 ping");
+        assert!(!should_alert(Some(0), None), "观察位不 ping");
+        assert!(!should_alert(None, me_west), "雾外目标不 ping");
+    }
 
     fn bounds() -> Bounds {
         Bounds::new([0.0, 0.0], [2048.0, 2048.0])
