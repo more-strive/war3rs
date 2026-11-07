@@ -75,7 +75,6 @@
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
 | 本窗（ZCode·物品槽勘察窗，本会话） | ④+⑥ **物品槽族勘察——⚠ 阻塞定案（2026-11-07，探针件已删·铁律 7）**：勘察主体受阻于**语料缺口**——testdata/replays 两真局（NEVERMORE 49 万字节/愤怒小仙儿 3.6MB，4.3 PARSE_LOCKS 的回归锚）**本地缺席且不在分发 manifest**（5a46f10 清单五资产=地图+四 MPQ，无 w3g）。**连带影响**：w3g_driver 锁表测试现静默空转（「无语料门禁空转绿」已知坑再显形——4.3 反漂移骨干现无锚）。小样本代跑（本机安装目录 LastReplay.w3g 7.5KB/183 动作，2026-11-06 真局）结果：0x12×66 全带 0x000D0003 smart 命令、ability A2ZO×1/Usyl×1、**零物品令**、0x6B×12——不足定案，但探针方法全链验证可行（walk_actions 时间线 + item_id 族谱拆分〔0x000D_NNNN 数值 vs A/I/其他 4CC〕+ 10min 窗切分）。**移交**：① 语料窗/分发责任人把两局 replays 补进 manifest（共 4.1MB）+ fetch 拉回本机；② 语料归位后重跑本勘察（方法留档于本行：探针 ~90 行，w3replay/tests 单件零依赖，重写成本低）；③ 在此之前「物品槽族翻译」保持阻塞记档，勿凭单样本假设定案 | ⚠ 阻塞（外部：语料分发） | docs 板行（探针已删） | 2026-11-07 |
-| 本窗（ZCode·ById 路由窗，本会话） | ① **Issue\*OrderById 四变体 + IssueInstant\* 三变体路由（3.11b 整型半边，第二百七十五刀候选，提交前核号——HEAD=df735fa 零号×3 后）**：字符串半边（aord 表→cast_ability 铁路）已落，整型/即时变体仍零值桩而真图实证在用（FF4 宝石 `IssueImmediateOrderById(852625)`，ROADMAP 增量块 2026-11-07）。实法：ById 实参经 orderev `order_string_of` 反查（0xD0000+动作码模型已互证）复用现有四串路由；Instant 三串变体同径入令（「即时令不清当前令队列」的队列差异记档余量——世界侧队列未建）；IssueBuildOrderById 建造语义世界侧无——桩册诚实留。与 274 翻档窗（w3cli）/L3 窗（lobby+w3net）零交。文件面：`crates/w3jassvm/src/interp/sim/{native.rs,tests.rs}` + `interp/orderev.rs` 一条 pub(crate) 缝 | 🔨 在途 | `crates/w3jassvm/src/interp/{sim/native.rs,sim/tests.rs,orderev.rs}` | 2026-11-07 |
 
 ## 四、当前占用下的安全起步清单
 
