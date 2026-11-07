@@ -177,7 +177,14 @@ pub(crate) fn refresh_tooltip(
                     let c4 = String::from_utf8_lossy(&b).trim().to_string();
                     show = match viewer.view.ability_texts.get(&(*code, lv)) {
                         Some(e) if !e.name.is_empty() => {
-                            let head = format!("{}, lv {}", e.name, lv);
+                            // 首行 = 名 + 热键（S6 依赖#3 消费腿；原版
+                            // tooltip 同款「名 (键)」形——热键缺席如实不显）
+                            let key = if e.hotkey.is_empty() {
+                                String::new()
+                            } else {
+                                format!(" [{}]", e.hotkey)
+                            };
+                            let head = format!("{}{key}, lv {}", e.name, lv);
                             match (!e.tip.is_empty(), !e.ubertip.is_empty()) {
                                 (true, true) => Some(format!("{head}\n{}\n{}", e.tip, e.ubertip)),
                                 (true, false) => Some(format!("{head}\n{}", e.tip)),

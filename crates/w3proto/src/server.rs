@@ -302,6 +302,10 @@ impl ServerMsg {
                     put_text(&mut out, &e.name);
                     put_text(&mut out, &e.tip);
                     put_text(&mut out, &e.ubertip);
+                    // 施法热键（S6 依赖#3）：单字符串，缺席空串——排尾，
+                    // 旧客户端解到 ubertip 为止可继续读（前向宽容无必要，
+                    // 同仓同版；写死序防两处漂移）
+                    put_text(&mut out, &e.hotkey);
                 }
             }
             ServerMsg::PlayerResources(r) => {
@@ -501,12 +505,14 @@ impl ServerMsg {
                     let name = read_text(&mut c)?;
                     let tip = read_text(&mut c)?;
                     let ubertip = read_text(&mut c)?;
+                    let hotkey = read_text(&mut c)?;
                     entries.push(AbilityTextEntry {
                         code,
                         level,
                         name,
                         tip,
                         ubertip,
+                        hotkey,
                     });
                 }
                 Ok(ServerMsg::AbilityTexts { entries })

@@ -43,7 +43,8 @@ pub type ShopCatalogRow = (u32, Vec<ShopCatalogItem>);
 
 /// 一条技能文本（tooltip 刀下行条目的桥侧行）：serve 泵转换成
 /// `w3proto::AbilityTextEntry`（bridge 不依赖 w3proto——构建图物理
-/// 隔离，ShopCatalogRow 同款）
+/// 隔离，ShopCatalogRow 同款）。`hotkey` = 施法热键单字符（S6 依赖#3
+/// 下行半边；源 = AbilityStrings `Hotkey=`，缺席空串）
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AbilityTextRow {
     pub code: i32,
@@ -51,6 +52,7 @@ pub struct AbilityTextRow {
     pub name: String,
     pub tip: String,
     pub ubertip: String,
+    pub hotkey: String,
 }
 
 impl<'a> ScriptedGame<'a> {
@@ -560,6 +562,9 @@ impl<'a> ScriptedGame<'a> {
                     name: strings.name(key).unwrap_or_default().to_string(),
                     tip: strings.tip(key, u32::from(level)).unwrap_or_default(),
                     ubertip: strings.ubertip(key, u32::from(level)).unwrap_or_default(),
+                    // 施法热键（S6 依赖#3）：等级无关，随首个 (code, level)
+                    // 增量发出即到——消费端按 code 索引（W2 命令卡/tooltip）
+                    hotkey: strings.hotkey(key).unwrap_or_default().to_string(),
                 });
             }
         }

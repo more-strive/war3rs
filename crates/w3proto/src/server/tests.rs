@@ -464,7 +464,8 @@ fn chat_roundtrip_and_truncated_rejected() {
     assert_eq!(ServerMsg::decode(&m.encode()).unwrap(), m);
 }
 
-/// 技能文本下行（tooltip 刀）：往返含空/满文本两形 + 截断拒 + 上限拒
+/// 技能文本下行（tooltip 刀 + S6 热键半边）：往返含空/满文本两形
+/// （热键缺席=空串同形）+ 截断拒 + 上限拒
 #[test]
 fn ability_texts_roundtrip_and_cap() {
     use crate::{AbilityTextEntry, ServerMsg};
@@ -476,6 +477,7 @@ fn ability_texts_roundtrip_and_cap() {
                 name: "Attribute Bonus".into(),
                 tip: "Attribute Bonus - [Level 3]".into(),
                 ubertip: "Gives a total of 6 points, with <Aamk,DataA3> per level".into(),
+                hotkey: "B".into(),
             },
             AbilityTextEntry {
                 code: i32::from_be_bytes(*b"A0BF"),

@@ -154,6 +154,7 @@ impl Pump for ScriptedPump {
                 name: r.name,
                 tip: r.tip,
                 ubertip: r.ubertip,
+                hotkey: r.hotkey,
             })
             .collect()
     }

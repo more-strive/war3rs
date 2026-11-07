@@ -7,7 +7,9 @@ use crate::EntityId;
 
 /// 一条技能文本（tooltip 刀下行条目）。`level` = 文本对应级（Ubertip
 /// 逐级文案随级变——Aamk 2/4/6 阶梯）；`name`/`tip`/`ubertip` 缺席 =
-/// 空串（客户端回退 4CC——238 前行为）
+/// 空串（客户端回退 4CC——238 前行为）。`hotkey` = 施法热键单字符
+/// （S6 依赖#3 下行半边；数据源 = 图内 AbilityStrings `Hotkey=`，
+/// 缺席空串——W2 命令卡与 tooltip 首行的消费位）
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AbilityTextEntry {
     pub code: i32,
@@ -15,6 +17,7 @@ pub struct AbilityTextEntry {
     pub name: String,
     pub tip: String,
     pub ubertip: String,
+    pub hotkey: String,
 }
 
 /// 技能文本条目上限（面板 16 格 × 单次补发；宽余量）

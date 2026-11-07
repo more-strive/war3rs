@@ -301,11 +301,12 @@ endfunction
             ..data()
         },
     );
-    // 合成文本表：Aamk 两级（Tip/Ubertip 逐级）
+    // 合成文本表：Aamk 两级（Tip/Ubertip 逐级）+ 热键（S6 依赖#3 下行）
     let strings = w3objdata::AbilityStrings::default();
     let mut table_text = String::from(
         "[Aamk]
 Name=Attribute Bonus
+Hotkey=R
 ",
     );
     table_text.push_str(
@@ -330,13 +331,14 @@ Name=Attribute Bonus
     .with_ability_strings(&loaded);
     game.call("main").unwrap();
 
-    // 首调：L1 条目（全文本三串）
+    // 首调：L1 条目（全文本三串 + 热键）
     let first = game.ability_texts();
     assert_eq!(first.len(), 1, "首调报 L1：{first:?}");
     assert_eq!(first[0].code, i32::from_be_bytes(*b"Aamk"));
     assert_eq!(first[0].level, 1);
     assert_eq!(first[0].name, "Attribute Bonus");
     assert_eq!(first[0].ubertip, "one point");
+    assert_eq!(first[0].hotkey, "R", "热键随条目下行（等级无关）");
     // 增量：已发键不再报
     assert!(game.ability_texts().is_empty(), "增量抑制");
     // 升级 L2：新级号补发
@@ -345,6 +347,7 @@ Name=Attribute Bonus
     assert_eq!(second.len(), 1, "新级号补发：{second:?}");
     assert_eq!(second[0].level, 2);
     assert_eq!(second[0].ubertip, "two points");
+    assert_eq!(second[0].hotkey, "R");
     let _ = strings;
 }
 
