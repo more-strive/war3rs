@@ -45,7 +45,7 @@
 | 层 | 现状 | 结论 |
 |---|---|---|
 | 地表贴图 | `w3formats::blp`（JPEG / 调色板变体）+ `terrain_art` 变体库 + 四角混合 | 可复用 |
-| 悬崖 / 坡道 | 只有高度光影与坡度明暗，无立面网格 | 见 §注（R5.5 实测：w3e 的 `layer_height` 不是崖面依据，口径待定） |
+| 悬崖 / 坡道 | 只有高度光影与坡度明暗，无立面网格（**高程层项已修正落库**，见 R4 勘误；立面网格待刀） | ~~R5.5 曾证伪~~ → **S6 地形支柱第一刀三源定案翻案**：`z=(raw−0x2000)/4+(layer−2)×128`（HiveWE 源码 + W3X 规范 + 真图 wpm/水位/doo 三重自洽，见 R4 实测勘误注） |
 | 装饰物 | `w3formats::doo` 已解析摆放数据，无模型可画 | 等 MDX |
 | 单位 | `Camera2d` + `Sprite`；图标来自 `art.rs` 的 (类别 × 阵营) 表 | 需换 3D |
 | 骨骼动画 | 无（MDX 完全未解析） | 从零 |
@@ -135,7 +135,7 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 | **R2.6** | 节点 `flags` 生效：`DontInherit{Translation,Rotation,Scaling}`（父矩阵按分量裁剪）+ `Billboarded` / `LockX/Y/Z`（面片转向相机，朝向轴由"只属于这根骨骼"的几何反推） | `w3render/src/model/pose.rs`、`w3render/src/model.rs`、`w3cli/src/mdx.rs` | ✅ **已落（2026-11-04）**：真语料 196 个 billboard 卡片在 8 个方位角下的投影面积稳定度 **0.000 → 1.000**（关掉/打开），194 个变好、0 个变差；`mdx render --no-billboard` 可对照 |
 | **R3** | 单位进画面：`scene::model` 图元 + objdata `umdl` + 服务器动作码 | `w3render/src/scene/model/**`、`w3objdata/src/units.rs`(FIELDS)、`w3proto/src/entity.rs` | ✅ **已落（2026-11-07，第二百六十六刀，impostor 路线）**：实时窗口单位 3D 模型——`watch --models`（`--art`+`--map` 双全时）。**路线**：每「模型×动作×动画帧桶×朝向桶」用既有软光栅栈（`place::draw`，`screen=None` 取景反推脚锚点）光栅一张 256² 小图 → Bevy 2D 精灵（**不开 bevy 3D 特性**，编译预算不变），内容寻址缓存（同键必同图、键的一生只上传一次 GPU、LRU 上限 192 张；十个小兵同模型同帧同向只光栅一张）；供给走探针模式第五同构（`ModelSupply` = kind 档种子 + rawcode 惰性探针，宿主 `w3cli::watch_models`，w3game/w3render 不碰 MPQ）。动画 10fps 帧桶（`FRAME_BUCKET_MS=100`）+ 16 朝向桶复用 `facing` 下行；ghost/幻象 tint 沿用 2D 常量（0.55/0.60）。**267 观感补件**：地面圆影画进画布（±34 quad 经同 View 投影、Blend::Alpha，`ModelSupply.shadow` 供给 Shadow.blp）；自英雄金盘（SELF_OUTLINE × 0.35，选中盘同族几何）。**缺席链全降级**：未传 `--models`/无 `--map`/模型查无 → 原 2D 精灵路径逐位不变（现有 sprite 测试与像素断言全绿）。**顺带修混合器**：`tri.rs` 的 `Blend::Add`/`Modulate` 原把 alpha 写死 255——impostor 画布是该混合器第一个**透明底**消费者，加色层会把画布烧成不透明暗板（窗口黑底板）；`add` 改按加色亮度计覆盖度、`mul` alpha 相乘，不透明底（离线整图路径）行为保持。余量：EVTS 一次性特效（等 §5 事件族语义）、模型地面圆影、自英雄金描边、子 tick 插帧、24 队色、按模型包围盒定画布（特大型翼展裁边） |
 | **R3.2** | 单位进 3D 战场：动作码→序列回退链、朝向桶→yaw、tick→序列内时刻（纯函数，无 GPU）+ 单位模型库按 `(kind, team)` + `w3cli render --3d` 出真 3D 帧 | `w3render/src/scene/model.rs`(新)、`w3render/src/scene/model/tests.rs`(新)、`w3render/src/scene.rs`、`w3render/tests/model_corpus.rs`、`w3cli/src/render3d.rs`(新)、`w3cli/src/{cli,main,render}.rs` | ✅ **已落（2026-11-05）**：`w3cli render --3d` 出竞技场 3D 帧（草地/岩地真贴图 + 圆影 + 真模型单位）；真语料 **397** 个上战场模型：Stand **98.7%** / Walk **99.0%** / Attack **98.7%**、Cast 靠退到 Stand **98.7%**；解不出 Stand 的 5 个按白名单锁死（出生/爆炸特效、蝗虫群）。**逐英雄差异化仍缺 rawcode**——见下方 R3.2 实测与 §5 待决 |
-| **R4** | 地形 3D：w3e 高度场 → 三角面 + 真地表贴图（变体块 UV）+ 独立水面层 | `w3render/src/terrain3d.rs`、`w3render/src/terrain_art.rs`(+2)、`w3cli/src/terrain3d.rs`、`w3render/src/model.rs`(`View` 提 crate 内可见) | ✅ **已落（2026-11-04）**：`w3cli map render3d` 出斜视 PNG；DotA 128×128 全部 **16 384** 地块铺上真贴图、**32 768** 个地面三角形；水系占比与俯视烘焙差 **1.8 个百分点**（正俯视逐格同框对比）；端到端四象限断言锁死 UV 方向。**悬崖不做**：DotA 实测全图高差 17.4、相邻 tilepoint 最大落差 9，一处陡壁都没有——见下方 R4 实测 |
+| **R4** | 地形 3D：w3e 高度场 → 三角面 + 真地表贴图（变体块 UV）+ 独立水面层 | `w3render/src/terrain3d.rs`、`w3render/src/terrain_art.rs`(+2)、`w3cli/src/terrain3d.rs`、`w3render/src/model.rs`(`View` 提 crate 内可见) | ✅ **已落（2026-11-04）**：`w3cli map render3d` 出斜视 PNG；DotA 128×128 全部 **16 384** 地块铺上真贴图、**32 768** 个地面三角形；水系占比与俯视烘焙差 **1.8 个百分点**（正俯视逐格同框对比）；端到端四象限断言锁死 UV 方向。~~悬崖不做：实测无陡壁~~ → **高程层项勘误已落**（S6 地形支柱第一刀，2026-11-07）：旧 `/32` 口径漏层项把 DotA 768 wu 悬崖结构压成 17.4 平板——见下方 R4 实测勘误注；立面网格（Cliff* 模型）仍待刀 |
 | **R4.1** | 装饰物进场：`war3map.doo` → rawcode → SLK `file` 列 → 变体 `.mdx` → 世界摆放（位置/朝向/缩放）+ 与地形共用 z-buffer | `w3render/src/model/place.rs`、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/props.rs`、`w3cli/src/art.rs`(`decode_model_textures`) | ✅ **已落（2026-11-04）**：DotA **5198** 条装饰物画上 **5192** 个、模型 **111** 种、缺模型 **0** 种、装饰物三角形 **275 555**；文件名两档候选 **4932/4932** 全中。真语料断言：5198 条全解 + 落地平均偏差 **<2.0** 世界单位。`--no-doodads` 可对照，R4 的 3 条断言零改动全绿 |
 | **R4.6** | 水面真贴图：`Water.slk` 的序列帧（45 帧）+ 深度→透明度两段线性（~~**地图水色未接**~~ → **R5.4 已落**）。**帧源 R5.2 勘误**：改为读 `texFile` 列 | `w3render/src/water_art.rs`(新)、`w3render/src/terrain3d{.rs,/geom.rs}`、`w3cli/src/{terrain3d,cli,main}.rs`、`w3render/tests/terrain3d_corpus.rs` | ✅ **已落（2026-11-05）**：DotA 的 `C` → `CSha` 行、45 帧全解（`C_Water00..44.blp`，**3750 ms** 一循环）；水面从「按深度 8 档纯色」换成**真帧 + 逐角 alpha**；真语料 7 条断言（帧数/换帧/确定性/染色），`--no-water-tex` 可回到旧配色对照 |
 | **R5** | 粒子 / 飘带 / 事件对象 | `w3assets/mdx/{particle,ribbon,event}.rs`、`w3render/src/model/fx.rs` | ✅ **已落（2026-11-04）**：全量 **3286/3286** 解析零失败（PRE2 1145 模型/3790 发射器、RIBB 153/381、EVTS 973/4183）；`mdx render` 粒子/飘带上画（`--no-fx` 对照）；「何时播」由帧时刻/事件表外给——fx 只答「时刻 t 长什么样」，服务器事件链归 R3 的 §5 契约 |
@@ -243,11 +243,19 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 
 **R4 实测结论（2026-11-04）**——"3D"这两个字里，真正难的不是三角形：
 
-1. **这张图没有悬崖，所以本刀不生成竖直崖面**。DotA 6.83d 全程实测：地面高度
-   `-7.25 ~ 10.16` 世界单位（高差 17.4）、相邻 tilepoint 最大落差 **9**、单个地块内
-   四角高差最多 **3**。高度场是连续的，硬按 `layer_height` 分层插竖面会造出一堆
-   原图里不存在的台阶。崖壁要等带悬崖的真地图（战役图）再做——那时判据也不是
-   "高度差超过阈值"，而是"`layer_height` 跳变且无 `RAMP`"。
+1. ~~**这张图没有悬崖，所以本刀不生成竖直崖面**~~（**勘误 2026-11-07，S6 地形
+   支柱第一刀翻案**）：下述测量全部在旧 `/32` 口径下做出——该口径漏了层项，
+   把 DotA 的悬崖结构整列压扁。三源定案真值 `z=(raw−0x2000)/4+(layer−2)×128`：
+   ① HiveWE `terrain.ixx` L411 `corner_height=(raw−8192)/512` + L952
+   `final=corner_height+layer−2`（×128 进世界单位）；② W3X 规范公式
+   `(raw−0x2000+(cliffLevel−2)×0x0200)/4` 逐项一致；③ 真图三重自洽——DotA
+   层分布 8..14、650 处 |Δ层|≥2 非坡道边 **100%** 落 wpm 不可走格（全图不可走
+   仅 23%）；河床层 8=768/水位 0x2E00=896/主地面层 10=1024 两两各差恰一级 128；
+   doo 的 z（世界单位原值，第四重独立实证）贴新地形面 absmean **0.15** wu。
+   原文记档：DotA 6.83d 全程实测：地面高度 `-7.25 ~ 10.16` 世界单位（高差 17.4）、
+   相邻 tilepoint 最大落差 **9**、单个地块内四角高差最多 **3**——这些数在旧口径
+   下属实，恰是口径错误的证据。崖面立面网格（Cliff* 模型 + 坡道剖面）仍待刀，
+   判据照旧 "`layer_height` 跳变且无 `RAMP`"。
 2. **水面必须独立成层，不能当"地面染色"**。水格的 `ground_height` 是**河床**，
    `water_height` 是水面，DotA 实测两者差 **112 世界单位**（全图水位高度集中在
    111.97~128.00，说明是统一水位）。画成地面染色 → 整条河看着像块平地；
@@ -437,7 +445,14 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
 4. **近景一个像素都不许变**：`lod <= 0` 直接走原 `sample`（单测逐位锁死）；
    放大取景（16 px/世界单位，贴图被放大到 4 倍）开/关两图**逐像素相同**。
    这条是防止"上了 mip 顺手把远处糊成一片"的反向闸。
-5. **悬崖这刀：证伪，不是"漏读了一列"**。原计划按 `layer_height` 拉竖直崖面，
+5. ~~**悬崖这刀：证伪，不是"漏读了一列"**~~（**反驳 2026-11-07**：下述测量
+   在旧 `/32` 口径下做出——拿 **不含层项** 的 `Δraw/32` 与 Δ层高对相关性，
+   层项缺席当然"脱钩"，循环论证。四条证据在 HiveWE 公式下全部反向自洽：
+   「单层值 + 208 wu 起伏」= 平滑丘陵写 raw、层恒定 ✓；「15 层值 + 11 wu
+   raw 起伏」= 悬崖写层、raw 平 ✓；「6.8 万条 Δ层≠0∧Δraw=0 的边」正是公式
+   预测的崖壁（Δz_total=Δ层×128≠0）；「×8 变 900 深池」攻击的是深度×8
+   稻草人——正确新口径下 DotA 水深=水位−含层河床=128 wu，非 896。195 图
+   在新公式下重测记余量）。原文记档：原计划按 `layer_height` 拉竖直崖面，
    开工前先量了真数据（195 张官方图，`war3.mpq` + `War3x.mpq` 全量）：
    - **层高与高度场脱钩**：`Human05Interlude` 只有 **1 种**层高却有 **208**
      世界单位起伏（全量最大）；`Undead02Interlude` **15 种**层高却只有 **11**

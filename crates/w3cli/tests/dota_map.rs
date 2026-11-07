@@ -144,38 +144,6 @@ fn dota_loading_screen() {
 }
 
 #[test]
-fn dota_w3e() {
-    let Some(arc) = open_map() else {
-        eprintln!("跳过：缺少 {}", MAP);
-        return;
-    };
-    let t = w3formats::w3e::Terrain::parse(&arc.read_file("war3map.w3e").unwrap()).unwrap();
-    // 129×129 tilepoint = 128×128 地块
-    assert_eq!((t.width, t.height), (129, 129));
-    assert!(!t.ground_tilesets.is_empty());
-    // 高度必须是有限值且范围合理（DotA 有河道低地和地形起伏）
-    let zs = t.cells.iter().map(|c| c.z_world());
-    let z_min = zs.clone().fold(f32::MAX, f32::min);
-    let z_max = zs.fold(f32::MIN, f32::max);
-    assert!(z_min < 0.0 && z_max > 0.0, "高度范围异常: {z_min}~{z_max}");
-    assert!(z_max - z_min < 2048.0, "高度跨度过大: {z_min}~{z_max}");
-}
-
-#[test]
-fn dota_wpm() {
-    let Some(arc) = open_map() else {
-        eprintln!("跳过：缺少 {}", MAP);
-        return;
-    };
-    let p = w3formats::wpm::PathingMap::parse(&arc.read_file("war3map.wpm").unwrap()).unwrap();
-    // 128 地块 × 4 = 512 格
-    assert_eq!((p.width, p.height), (512, 512));
-    let ratio = p.walkable_ratio();
-    // 三条兵线 + 基地 + 河道，可行走占比应在合理区间
-    assert!(ratio > 0.30 && ratio < 0.95, "可行走占比异常: {ratio:.3}");
-}
-
-#[test]
 fn dota_wts() {
     let Some(arc) = open_map() else {
         eprintln!("跳过：缺少 {}", MAP);
@@ -781,5 +749,7 @@ mod shopping;
 mod soak;
 #[path = "dota_map/tenhumans.rs"]
 mod tenhumans;
+#[path = "dota_map/terrain.rs"]
+mod terrain;
 #[path = "dota_map/winner.rs"]
 mod winner;

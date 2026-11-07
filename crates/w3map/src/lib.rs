@@ -17,7 +17,7 @@ use w3formats::{
     imp::ImportList,
     mmp::MinimapPreview,
     shd::ShadowMap,
-    w3e::{Terrain, TILE_SIZE},
+    w3e::{TILE_SIZE, Terrain},
     w3i::MapInfo,
     w3o::{ObjKind, ObjectTable},
     w3r::RegionFile,
@@ -320,7 +320,8 @@ impl Map {
     }
 
     /// 世界坐标处地面高度（tilepoint 双线性插值；越界返回 None）。
-    /// 仅乘加运算，无超越函数，跨平台确定性成立
+    /// 角点取 [`w3formats::w3e::Terrain::z_world_at`]——含层项与坡道半层
+    /// 抬升的三源定案口径。仅乘加运算，无超越函数，跨平台确定性成立
     pub fn z_at(&self, wx: f32, wy: f32) -> Option<f32> {
         let t = &self.terrain;
         let fx = (wx - t.offset_left) / TILE_SIZE;
@@ -331,10 +332,10 @@ impl Map {
         let gx = (fx as usize).min(t.width - 2);
         let gy = (fy as usize).min(t.height - 2);
         let (tx, ty) = (fx - gx as f32, fy - gy as f32);
-        let z00 = t.cell(gx, gy).z_world();
-        let z10 = t.cell(gx + 1, gy).z_world();
-        let z01 = t.cell(gx, gy + 1).z_world();
-        let z11 = t.cell(gx + 1, gy + 1).z_world();
+        let z00 = t.z_world_at(gx, gy);
+        let z10 = t.z_world_at(gx + 1, gy);
+        let z01 = t.z_world_at(gx, gy + 1);
+        let z11 = t.z_world_at(gx + 1, gy + 1);
         let z0 = z00 + (z10 - z00) * tx;
         let z1 = z01 + (z11 - z01) * tx;
         Some(z0 + (z1 - z0) * ty)

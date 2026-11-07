@@ -15,7 +15,8 @@ fn tp(height: i16, water_raw: u16, texture: u8, variation: u8) -> TilePoint {
         water_raw,
         texture_flags: texture,
         variations: variation,
-        layer_cliff: 0,
+        // 层 2 = 零层基准（三源定案口径 (layer−2)×128）——测试绝对值从 0 起
+        layer_cliff: 2,
     }
 }
 
@@ -71,11 +72,11 @@ fn ground_quad_maps_north_to_block_top() {
     assert!((q[3].uv[1] - 0.2).abs() < 1e-6);
 }
 
-/// 高度取自 tilepoint 的 `z_world`（`/32` 换算），不是原始值
+/// 高度取自 tilepoint 的角点公式（三源定案 `/4` + 层项），不是原始值
 #[test]
 fn corner_height_uses_world_units() {
     let mut t = flat(2, 2);
-    t.cells[0].ground_height = 0x2000 + 320; // +10 世界单位
+    t.cells[0].ground_height = 0x2000 + 320; // +80 世界单位（320/4）
     let q = ground_quad(
         &t,
         0,
@@ -86,7 +87,7 @@ fn corner_height_uses_world_units() {
         1.0,
         false,
     );
-    assert!((q[0].p[2] - 10.0).abs() < 1e-3, "{:?}", q[0].p);
+    assert!((q[0].p[2] - 80.0).abs() < 1e-3, "{:?}", q[0].p);
     assert_eq!(q[3].p[2], 0.0);
 }
 
@@ -94,7 +95,7 @@ fn corner_height_uses_world_units() {
 #[test]
 fn normal_tilts_away_from_uphill() {
     let mut t = flat(3, 2);
-    t.cells[0].ground_height = 0x2000 + 640; // 西侧高 20 世界单位
+    t.cells[0].ground_height = 0x2000 + 640; // 西侧高 160 世界单位（640/4）
     let n = normal_at(&t, 1, 0);
     assert!(n[0] > 1e-3, "坡面法线应朝东偏，实际 {n:?}");
     assert!(n[2] > 0.0, "法线必须朝上，实际 {n:?}");
@@ -110,11 +111,11 @@ fn water_layer_floats_above_the_bed() {
     for c in &mut t.cells {
         c.texture_flags = 0x40; // 水
         c.ground_height = 0x2000; // 水底 0
-        c.water_raw = 0x2000 + 3200; // 水面 +100
+        c.water_raw = 0x2000 + 3200; // 水面 +800（3200/4）
     }
     let q = water_quad(&t, 0, 0, deepest_water(&t)).expect("全水地块该有水面");
     for gv in &q.corners {
-        assert!((gv.p[2] - 100.0).abs() < 1e-2, "{:?}", gv.p);
+        assert!((gv.p[2] - 800.0).abs() < 1e-2, "{:?}", gv.p);
     }
     // 干地没有水面
     assert!(water_quad(&flat(2, 2), 0, 0, 1.0).is_none());
@@ -125,9 +126,9 @@ fn water_layer_floats_above_the_bed() {
 fn water_follows_the_shoreline() {
     let mut t = flat(2, 2);
     t.cells[0].texture_flags = 0x40;
-    t.cells[0].water_raw = 0x2000 + 1600; // 水面 +50
-    let q = water_quad(&t, 0, 0, 50.0).expect("有个角是水，就该画水面");
-    assert!((q.corners[0].p[2] - 50.0).abs() < 1e-2, "西南角是水面");
+    t.cells[0].water_raw = 0x2000 + 1600; // 水面 +400（1600/4）
+    let q = water_quad(&t, 0, 0, 400.0).expect("有个角是水，就该画水面");
+    assert!((q.corners[0].p[2] - 400.0).abs() < 1e-2, "西南角是水面");
     assert_eq!(q.corners[3].p[2], 0.0, "东北角是陆地，该用水底高度");
 }
 
@@ -142,19 +143,19 @@ fn water_quad_tiles_the_texture_and_carries_per_corner_depth() {
     for c in &mut t.cells {
         c.texture_flags = 0x40; // 水
         c.ground_height = 0x2000; // 水底 0
-        c.water_raw = 0x2000 + 1600; // 水面 +50
+        c.water_raw = 0x2000 + 1600; // 水面 +400（1600/4）
     }
     // 东北角浅一半：只改一个角的深度，其余仍是满深
-    t.cells[3].water_raw = 0x2000 + 800;
-    let q = water_quad(&t, 0, 0, 50.0).expect("全水地块该有水面");
+    t.cells[3].water_raw = 0x2000 + 800; // +200
+    let q = water_quad(&t, 0, 0, 400.0).expect("全水地块该有水面");
     // UV：西南(0,1) 东南(1,1) 西北(0,0) 东北(1,0)
     assert_eq!(q.corners[0].uv, [0.0, 1.0]);
     assert_eq!(q.corners[1].uv, [1.0, 1.0]);
     assert_eq!(q.corners[2].uv, [0.0, 0.0]);
     assert_eq!(q.corners[3].uv, [1.0, 0.0]);
-    // 深度：三个满深 50 世界单位，浅角 25
-    assert!((q.depth[0] - 50.0).abs() < 1e-4, "{:?}", q.depth);
-    assert!((q.depth[3] - 25.0).abs() < 1e-4, "{:?}", q.depth);
+    // 深度：三个满深 400 世界单位，浅角 200
+    assert!((q.depth[0] - 400.0).abs() < 1e-4, "{:?}", q.depth);
+    assert!((q.depth[3] - 200.0).abs() < 1e-4, "{:?}", q.depth);
 }
 
 /// 荒芜地块单独成批：四角多数决，3 个荒芜角才算
@@ -320,7 +321,7 @@ fn corner_overlays_weights() {
 fn cliff_gate_blocks_overlays() {
     let mut t = flat(3, 3);
     t.cells[2 * 3 + 2].texture_flags = 1;
-    t.cells[2 * 3 + 2].layer_cliff = 2; // 层 2（低半字节）
+    t.cells[2 * 3 + 2].layer_cliff = 4; // 层 4 vs 邻居层 2：Δ2 崖跳（低半字节）
     assert!(corner_overlays(&t, 1, 1).is_empty(), "跨崖层不该叠过渡");
     t.cells[2 * 3 + 2].texture_flags |= 0x10; // RAMP（高半字节的旗标位）
     assert_eq!(corner_overlays(&t, 1, 1).len(), 1, "坡道要放开");

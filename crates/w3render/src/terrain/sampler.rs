@@ -167,8 +167,10 @@ impl<'a> Sampler<'a> {
         let w01 = (1.0 - fx) * fy;
         let w11 = fx * fy;
 
-        let z =
-            c00.z_world() * w00 + c10.z_world() * w10 + c01.z_world() * w01 + c11.z_world() * w11;
+        let z = self.t.z_world_at(x0, y0) * w00
+            + self.t.z_world_at(x0 + 1, y0) * w10
+            + self.t.z_world_at(x0, y0 + 1) * w01
+            + self.t.z_world_at(x0 + 1, y0 + 1) * w11;
 
         let water = c00.is_water() as u8 as f32 * w00
             + c10.is_water() as u8 as f32 * w10

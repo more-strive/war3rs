@@ -22,8 +22,8 @@ fn land() -> TilePoint {
 fn water() -> TilePoint {
     TilePoint {
         ground_height: 0x2000,
-        water_raw: 0x2000 + 8 * 32,
-        texture_flags: 0x40, // tp_flag::WATER
+        water_raw: 0x2000 + 32, // +8 世界单位（/4 标度）
+        texture_flags: 0x40,    // tp_flag::WATER
         variations: 0,
         layer_cliff: 0,
     }

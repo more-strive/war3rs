@@ -21,10 +21,13 @@
 //! 3. **`w3d` 的 `dfil` 常写成 `.mdl`**（编辑器里的源码模型名），归档里实际是
 //!    `.mdx`。所以带扩展名的路径要先剥掉扩展名再拼变体/`.mdx`。
 //!
-//! 4. **`doo` 的 z 不是世界单位**：它是「差值 / 32 + 1024」这套标度里的绝对值。
-//!    直接当世界坐标用，整张图的树会浮在离地 1000 单位的高空。5198 条实测：
-//!    `(z - 1024) / 32` 与地形插值高度的平均偏差 **1.12** 世界单位，其余换算
-//!    方式偏 9~36（见 [`props`] 文件头常量与 `tests::doodad_z_matches_terrain`）。
+//! 4. **`doo` 的 z 就是世界单位**（与 x/y 同标度）。~~旧记录~~：曾按
+//!    `(z − 1024)/32` 换算并对上旧地形口径（平均偏差 1.12）——那是对着
+//!    `/32` 旧地形解码的**伪装标定**：地形修正为三源定案口径
+//!    `z=(raw−0x2000)/4+(layer−2)×128`（见 `w3e::TilePoint::z_world`）
+//!    后，doo z 原值直接贴地——5198 条与新地形插值的平均绝对偏差
+//!    **0.15** 世界单位、中位数 0（第四重独立实证：独立文件的独立字段
+//!    落在解码修正后的地形面上，见 `dota_doodads_resolve_and_sit_on_the_ground`）。
 //!
 //! 缺模型只记档不报错：保护图里自定义装饰物指向被删掉的导入文件是常态，
 //! 少几棵树不该让整张图出不来。
@@ -40,14 +43,6 @@ use w3objdata::GameData;
 use w3render::model::Placement;
 
 use crate::art::{decode_model_textures, ModelArt};
-
-/// doo 的 z 零点：与 w3e 同源标度（世界单位 = 差值 / 32），但零点在 1024
-/// 而不是 0。实测 5198 条：按这个换算后与地形插值高度的平均偏差 **1.12**
-/// 世界单位（那是"故意抬高/下沉"的装饰物），换 `(z-1024)/4` 或直接取差值
-/// 都会偏到 9~36——见 `tests::doodad_z_matches_terrain`。
-const DOO_Z_ZERO: f32 = 1024.0;
-/// 每世界单位的 z 计数（与 `w3e::TilePoint::z_world` 的 `/32` 同一标度）
-const DOO_Z_PER_UNIT: f32 = 32.0;
 
 /// 装饰物清单：模型去重后存在 `arts`，每个摆放只存下标（一张图上同一种树几千棵）
 pub(crate) struct PropSet {
@@ -197,8 +192,8 @@ pub(crate) fn load(
             }
         };
         let place = Placement {
-            // x/y 已经是世界坐标，只有 z 需要换算（见文件头第 4 条）
-            at: [d.x, d.y, (d.z - DOO_Z_ZERO) / DOO_Z_PER_UNIT],
+            // x/y/z 都是世界坐标原值（文件头第 4 条：旧换算是伪装标定）
+            at: [d.x, d.y, d.z],
             yaw: d.angle,
             // doo 的三个 scale 在实际地图里恒相同；非等比缩放这里不支持，
             // 渲染侧的摆放矩阵只有绕 Z 的等比缩放
@@ -414,6 +409,8 @@ mod corpus {
     }
 
     /// 地形高度（世界单位）的双线性插值——测试自己算一遍，不复用被测代码
+    /// （含三源定案的角点公式：`(raw−0x2000)/4+(layer−2)×128`；坡道半层
+    /// 抬升不带——少数装饰物落在坡道角会差 ≤64，计入"故意抬高/下沉"带宽）
     fn ground_at(t: &Terrain, x: f32, y: f32) -> f32 {
         let fx = (x - t.offset_left) / TILE_SIZE;
         let fy = (y - t.offset_bottom) / TILE_SIZE;
@@ -423,7 +420,11 @@ mod corpus {
             (fx - col as f32).clamp(0.0, 1.0),
             (fy - row as f32).clamp(0.0, 1.0),
         );
-        let z = |c: usize, r: usize| t.cell(c, r).z_world();
+        let z = |c: usize, r: usize| {
+            let cell = t.cell(c, r);
+            (f32::from(cell.ground_height) - 8192.0) / 4.0
+                + (f32::from(cell.layer_height()) - 2.0) * 128.0
+        };
         let a = z(col, row) * (1.0 - u) + z(col + 1, row) * u;
         let b = z(col, row + 1) * (1.0 - u) + z(col + 1, row + 1) * u;
         a * (1.0 - v) + b * v
@@ -432,7 +433,8 @@ mod corpus {
     /// 整张图的装饰物必须全部可解、可画，且 z 换算与地形对得上。
     ///
     /// 这条断言锁的是三件用真语料才发现的事：树在可破坏物表里（不是装饰物表）、
-    /// 文件名要拼变体号、`doo` 的 z 零点在 1024。
+    /// 文件名要拼变体号、**doo 的 z 是世界单位原值**（文件头第 4 条——
+    /// 贴地平均偏差 0.15、中位数 0）。
     #[test]
     fn dota_doodads_resolve_and_sit_on_the_ground() {
         let Some(set) = open() else { return };
@@ -474,12 +476,12 @@ mod corpus {
         let n = set.instances.len() as f64;
         let mean = sum / n;
         assert!(
-            mean < 2.0,
-            "装饰物与地面的平均高度差 {mean:.2} 世界单位——doo 的 z 换算不对"
+            mean < 0.5,
+            "装饰物与地面的平均高度差 {mean:.2} 世界单位——doo 的 z 不是世界单位原值，或地形口径又漂了"
         );
         assert!(
-            max < 12.0,
-            "最大高度差 {max:.2}，超出\"故意抬高\"的合理范围"
+            max < 70.0,
+            "最大高度差 {max:.2}，超出\"故意抬高/坡道角\"的合理范围"
         );
     }
 

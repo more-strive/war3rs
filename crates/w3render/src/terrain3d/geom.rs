@@ -4,7 +4,7 @@
 //! 两件事的读者不同——改取景/绘制顺序的人不该先翻过两百行法线与调色。
 //!
 //! 坐标约定与 [`w3formats::w3e`] 一致：`world_xy` 是 tilepoint 的世界坐标，
-//! z 用 `z_world()`（已换算成世界单位）。
+//! z 用 `Terrain::z_world_at`（三源定案口径：raw/4 + 层项 + 坡道半层抬升）。
 
 use w3formats::w3e::{Terrain, TILE_SIZE};
 
@@ -35,7 +35,7 @@ pub(super) fn ground_quad(
     // 坐标显式给，不从 uv 反推：右半页的块 u0 就大于 0.5，
     // 拿"u 是不是小"判断东西边会把整个右半页的地块铺反
     let at = |c: usize, r: usize, x: f32, y: f32, u: f32, v: f32, ai: usize| -> Gv {
-        let z = t.cell(c, r).z_world();
+        let z = t.z_world_at(c, r);
         let mut shade = lambert(normal_at(t, c, r));
         // 回退配色没有贴图花纹，高度只能靠明暗表达；有贴图时不动，
         // 否则会把暴雪贴图的原色染成败色
@@ -97,27 +97,29 @@ pub(super) fn shadow_quad(center: [f32; 3], radius: f32) -> [Gv; 4] {
 
 /// 一个地块的水面（无水返回 None）
 pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> Option<WaterQuad> {
-    let cs = [
-        t.cell(col, row),
-        t.cell(col + 1, row),
-        t.cell(col, row + 1),
-        t.cell(col + 1, row + 1),
+    let pos = [
+        (col, row),
+        (col + 1, row),
+        (col, row + 1),
+        (col + 1, row + 1),
     ];
+    let cs = pos.map(|(c, r)| t.cell(c, r));
     if !cs.iter().any(|c| c.is_water()) {
         return None;
     }
     // 非水的角用水底高度：水面顺着岸线收窄，而不是给岸边糊一层水膜
-    let wz = |c: &w3formats::w3e::TilePoint| {
-        if c.is_water() {
-            c.water_z_world()
+    // （地面侧用 `z_world_at`——含坡道半层抬升的完整口径）
+    let wz = |i: usize| {
+        if cs[i].is_water() {
+            cs[i].water_z_world()
         } else {
-            c.z_world()
+            t.z_world_at(pos[i].0, pos[i].1)
         }
     };
     let (mut acc, mut n) = (0.0, 0.0);
-    for c in &cs {
-        if c.is_water() {
-            acc += c.water_z_world() - c.z_world();
+    for i in 0..4 {
+        if cs[i].is_water() {
+            acc += cs[i].water_z_world() - t.z_world_at(pos[i].0, pos[i].1);
             n += 1.0;
         }
     }
@@ -131,34 +133,29 @@ pub(super) fn water_quad(t: &Terrain, col: usize, row: usize, deepest: f32) -> O
     // 逐角深度（**世界单位**）：岸角是 0（水线正好落在岸上），水角按自己的
     // 水深。原版的水色/不透明度阈值是绝对量（10 / 64 / 72 世界单位），
     // 所以这里**不**按全图最深归一化——同一片浅滩在哪张图上都一样浅
-    let depth_at = |c: &w3formats::w3e::TilePoint| {
-        if c.is_water() {
-            (c.water_z_world() - c.z_world()).max(0.0)
+    let depth_at = |i: usize| {
+        if cs[i].is_water() {
+            (cs[i].water_z_world() - t.z_world_at(pos[i].0, pos[i].1)).max(0.0)
         } else {
             0.0
         }
     };
     // 水面贴图按地块整块铺一次（128 世界单位一个重复），
     // 与地表贴图同一套 uv 约定：v=0 在北
-    let v = |x: f32, y: f32, c: &w3formats::w3e::TilePoint, u: f32, vv: f32| Gv {
-        p: [x, y, wz(c)],
+    let v = |x: f32, y: f32, i: usize, u: f32, vv: f32| Gv {
+        p: [x, y, wz(i)],
         uv: [u, vv],
         shade: 1.0,
         a: 1.0,
     };
     Some(WaterQuad {
         band,
-        depth: [
-            depth_at(cs[0]),
-            depth_at(cs[1]),
-            depth_at(cs[2]),
-            depth_at(cs[3]),
-        ],
+        depth: [depth_at(0), depth_at(1), depth_at(2), depth_at(3)],
         corners: [
-            v(x0, y0, cs[0], 0.0, 1.0), // 西南 → 左下
-            v(x1, y0, cs[1], 1.0, 1.0), // 东南 → 右下
-            v(x0, y1, cs[2], 0.0, 0.0), // 西北 → 左上
-            v(x1, y1, cs[3], 1.0, 0.0), // 东北 → 右上
+            v(x0, y0, 0, 0.0, 1.0), // 西南 → 左下
+            v(x1, y0, 1, 1.0, 1.0), // 东南 → 右下
+            v(x0, y1, 2, 0.0, 0.0), // 西北 → 左上
+            v(x1, y1, 3, 1.0, 0.0), // 东北 → 右上
         ],
     })
 }
@@ -230,8 +227,8 @@ pub(super) fn variation(t: &Terrain, col: usize, row: usize) -> u8 {
 /// 顶点法线：中心差分。地形是高度场，法线的 x/y 分量就是坡度的负值——
 /// 比逐三角形平面法线平滑（后者会让整张图出低多边形棱线）
 pub(super) fn normal_at(t: &Terrain, col: usize, row: usize) -> [f32; 3] {
-    let x = |c: usize| t.cell(c, row).z_world();
-    let y = |r: usize| t.cell(col, r).z_world();
+    let x = |c: usize| t.z_world_at(c, row);
+    let y = |r: usize| t.z_world_at(col, r);
     let (cl, cr) = (col.saturating_sub(1), (col + 1).min(t.width - 1));
     let (rl, rr) = (row.saturating_sub(1), (row + 1).min(t.height - 1));
     let step = TILE_SIZE.max(1.0);

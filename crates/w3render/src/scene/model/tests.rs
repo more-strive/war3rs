@@ -260,7 +260,8 @@ fn terrain() -> Terrain {
         water_raw: 0,
         texture_flags: 0,
         variations: 0,
-        layer_cliff: 0,
+        // 层 2 = 零层基准（三源定案 (layer−2)×128）——绝对值从 0 起
+        layer_cliff: 2,
     };
     Terrain {
         format_version: 11,
@@ -278,15 +279,15 @@ fn terrain() -> Terrain {
 
 #[test]
 fn unit_stands_on_interpolated_ground() {
-    // ground_height 的 1/32 就是世界单位：+256 raw = +8 世界单位
+    // ground_height 的 1/4 是世界单位（三源定案口径）：+256 raw = +64
     let t = terrain();
     assert_eq!(ground_z(&t, 0.0, 0.0), 0.0);
     assert!(
-        (ground_z(&t, 64.0, 0.0) - 4.0).abs() < 1e-4,
+        (ground_z(&t, 64.0, 0.0) - 32.0).abs() < 1e-4,
         "东边半格 = 两角均值"
     );
     assert!(
-        (ground_z(&t, 128.0, 128.0) - 24.0).abs() < 1e-4,
+        (ground_z(&t, 128.0, 128.0) - 192.0).abs() < 1e-4,
         "东南角 = 最高格点"
     );
 
@@ -297,7 +298,7 @@ fn unit_stands_on_interpolated_ground() {
     let v = view_of(1, vec![e]);
     a.update(&v, &bank);
     let z = a.units(&v, &bank, &t)[0].place.at[2];
-    assert!((z - 12.0).abs() < 1e-4, "网格中心应是四面平均，实测 {z}");
+    assert!((z - 96.0).abs() < 1e-4, "网格中心应是四面平均，实测 {z}");
 }
 
 #[test]

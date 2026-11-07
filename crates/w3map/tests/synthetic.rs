@@ -46,9 +46,10 @@ fn full_map_loads_with_coordinate_helpers() {
     assert_eq!(map.is_walkable(-380.0, -950.0), Some(true));
     assert_eq!(map.is_walkable(-400.0, -1020.0), Some(false)); // BORDER
 
-    // 高度双线性：西南角 z=0；x 半格处 (z00=0,z10=16) → 8
-    assert_eq!(map.z_at(-512.0, -1024.0), Some(0.0));
-    assert_eq!(map.z_at(-448.0, -1024.0), Some(8.0));
+    // 高度双线性（三源定案口径：层 0 → −256 基座）：西南角 z=−256；
+    // x 半格处 (z00=−256, z10=−128) → −192
+    assert_eq!(map.z_at(-512.0, -1024.0), Some(-256.0));
+    assert_eq!(map.z_at(-448.0, -1024.0), Some(-192.0));
     assert_eq!(map.z_at(-600.0, -1024.0), None);
 }
 
@@ -66,7 +67,7 @@ fn minimal_map_without_optional_segments() {
     // 无寻路图：可走性未知（None），而非猜测
     assert_eq!(map.is_walkable(-400.0, -950.0), None);
     // 地形/高度仍可用
-    assert_eq!(map.z_at(-512.0, -1024.0), Some(0.0));
+    assert_eq!(map.z_at(-512.0, -1024.0), Some(-256.0));
 }
 
 #[test]

@@ -415,7 +415,8 @@ fn elapsed_ms(since: u32, now: u32) -> u32 {
 /// 地形高度的双线性插值（世界单位）。
 ///
 /// 与 `w3e` 的 tilepoint 网格同一套坐标：格点 `(col,row)` 在世界
-/// `(offset_left + col×128, offset_bottom + row×128)`。
+/// `(offset_left + col×128, offset_bottom + row×128)`；角点取
+/// [`Terrain::z_world_at`]（含层项与坡道半层抬升的三源定案口径）。
 fn ground_z(t: &Terrain, x: f32, y: f32) -> f32 {
     const TILE_SIZE: f32 = 128.0;
     if t.width < 2 || t.height < 2 {
@@ -427,7 +428,7 @@ fn ground_z(t: &Terrain, x: f32, y: f32) -> f32 {
     let row = (fy.floor().max(0.0) as usize).min(t.height - 2);
     let u = (fx - col as f32).clamp(0.0, 1.0);
     let v = (fy - row as f32).clamp(0.0, 1.0);
-    let z = |c: usize, r: usize| t.cell(c, r).z_world();
+    let z = |c: usize, r: usize| t.z_world_at(c, r);
     let a = z(col, row) * (1.0 - u) + z(col + 1, row) * u;
     let b = z(col, row + 1) * (1.0 - u) + z(col + 1, row + 1) * u;
     a * (1.0 - v) + b * v

@@ -4,7 +4,8 @@
 //! 宽+1 × 高+1 个 7 字节 tilepoint。行从南到北、列从西到东。
 //!
 //! 世界坐标换算：tilepoint(c, r) 的世界位置 ≈ (left + c·128, bottom + r·128)；
-//! 地面高度 z = (原始值 − 8192) / 32（0x2000 为零高度，与 wc3lib 一致）。
+//! 地面高度 z = (原始值 − 8192)/4 + (层高 − 2)×128 世界单位（三源定案，
+//! 见 [`TilePoint::z_world`]）；水面高度 = (低 14 位 − 8192)/4（无层项）。
 
 use crate::{FormatError, Reader, Result};
 
@@ -12,6 +13,8 @@ use crate::{FormatError, Reader, Result};
 pub const TILE_SIZE: f32 = 128.0;
 /// 零高度基准值
 pub const ZERO_HEIGHT: i16 = 0x2000;
+/// 一个层高单位的世界单位数（= 一级悬崖的立面高度，与地块边长同量级）
+pub const LAYER_Z: f32 = 128.0;
 
 /// tilepoint 标志（存于「地面纹理与标志」字节的高 4 位）
 pub mod tp_flag {
@@ -74,13 +77,33 @@ impl TilePoint {
     pub fn has_view_edge(&self) -> bool {
         self.water_raw & 0x4000 != 0
     }
-    /// 地面高度（世界单位）
+    /// 地面高度（世界单位）——**三源定案**（2026-11-07，S6 地形支柱第一刀）：
+    ///
+    /// ```text
+    /// z = (ground_raw − 0x2000)/4 + (layer_height − 2) × 128
+    /// ```
+    ///
+    /// 旧口径 `(raw − 0x2000)/32` 且层项缺席，把 DotA 6.83d 的 6 级悬崖
+    /// 结构（层 8..14）压成 17 wu 的视觉平板——R4「DotA 无陡壁」结论即
+    /// 由此误判（已勘误）。证据三源：
+    /// 1. HiveWE（与游戏同规渲染的编辑器）`terrain.ixx`：
+    ///    `corner_height=(raw−8192)/512`、`final=corner_height+layer−2`，
+    ///    高度单位 ×128 进世界单位——与本式逐项一致；
+    /// 2. W3X 规范公式 `(raw − 0x2000 + (cliffLevel−2)×0x0200)/4` 同票；
+    /// 3. 真图自洽：DotA 水位 0x3000 → 1024 wu 恰与主地面（层 10）的
+    ///    1024 wu 齐平成岸线；650 处 |Δlayer|≥2 且非坡道的相邻边
+    ///    **100%** 落在 war3map.wpm 不可走格（全图不可走仅 23%）。
+    ///
+    /// 坡道 tile 的低位角另有 +64 wu（半层）剖面修正——需 tile 级四角
+    /// 上下文，见 [`Terrain::z_world_at`]；逐角点调用本式已含层项。
     pub fn z_world(&self) -> f32 {
-        (self.ground_height as f32 - ZERO_HEIGHT as f32) / 32.0
+        (self.ground_height as f32 - f32::from(ZERO_HEIGHT)) / 4.0
+            + (f32::from(self.layer_height()) - 2.0) * LAYER_Z
     }
-    /// 水面高度（世界单位），无水时无意义
+    /// 水面高度（世界单位），无水时无意义。与地面同式取 `/4`（无层项：
+    /// 水面是统一水位，不随悬崖分层——HiveWE 同规）
     pub fn water_z_world(&self) -> f32 {
-        (self.water_height() as f32 - ZERO_HEIGHT as f32) / 32.0
+        (self.water_height() as f32 - f32::from(ZERO_HEIGHT)) / 4.0
     }
 }
 
@@ -182,6 +205,58 @@ impl Terrain {
         )
     }
 
+    /// 坡道修正后的角点地面高度（世界单位）：
+    /// [`TilePoint::z_world`] + 坡道 tile 低位角 **+64**（半层）。
+    ///
+    /// HiveWE `update_ground_heights` 同规：四角**全部**带坡道标志、且
+    /// 层型**非对角同对**（`bl==tr && tl==br` 不成立——即南北/东西走向
+    /// 的正坡道：低侧行/列同层、高侧同层）时，四个角中层高最小的
+    /// （坡面下半侧）抬半层，坡面才横穿 tile 连续，坡道口不呈 128 wu
+    /// 台阶；对角型坡道（对角同对成立）不抬。同一角被多个坡道 tile
+    /// 命中只抬一次（幂等，非叠加——HiveWE 赋值语义同款）。
+    ///
+    /// 为什么放 tile 级：坡道判据要四角上下文，角点自身无法表达——
+    /// 逐角点几何/采样消费者应取本方法而非 `cell().z_world()`
+    pub fn z_world_at(&self, col: usize, row: usize) -> f32 {
+        let me = self.cell(col, row);
+        let mut z = me.z_world();
+        let my_layer = me.layer_height();
+        // 该角是至多 4 个 tile 的角：逐一判坡道抬升（任一命中即 +64）
+        for dc in 0..2usize {
+            for dr in 0..2usize {
+                // tile 的西南角 = (col−(1−dc), row−(1−dr))，本角是其四角之一
+                let (Some(c0), Some(r0)) = (col.checked_sub(1 - dc), row.checked_sub(1 - dr))
+                else {
+                    continue;
+                };
+                if c0 + 1 >= self.width || r0 + 1 >= self.height {
+                    continue;
+                }
+                let corners = [
+                    self.cell(c0, r0),
+                    self.cell(c0 + 1, r0),
+                    self.cell(c0, r0 + 1),
+                    self.cell(c0 + 1, r0 + 1),
+                ];
+                if !corners.iter().all(|c| c.is_ramp()) {
+                    continue;
+                }
+                let layers = corners.map(|c| c.layer_height());
+                // 对角同层（bl==tr 且 tl==br）= 非对角坡面，不抬
+                if layers[0] == layers[3] && layers[1] == layers[2] {
+                    continue;
+                }
+                let Some(base) = layers.iter().copied().min() else {
+                    continue;
+                };
+                if my_layer == base {
+                    z += LAYER_Z * 0.5;
+                }
+            }
+        }
+        z
+    }
+
     /// 世界坐标 → tilepoint 网格（floor：点落在哪个地块，答其西南角 tilepoint）。
     ///
     /// 图外钳到边界 tilepoint（假设档：引擎图外行为未证。DotA 的 `-terrain`
@@ -273,17 +348,20 @@ mod tests {
         assert_eq!(t.tile_width(), 2);
 
         let c = t.cell(0, 0);
-        assert_eq!(c.z_world(), 0.0);
+        // 层 0：raw 基线 + (0−2)×128 = −256（层项以 2 为零层基准）
+        assert_eq!(c.z_world(), -256.0);
         assert!(!c.is_water());
 
         let w = t.cell(1, 0);
         assert!(w.is_water());
         assert_eq!(w.ground_texture(), 1);
-        assert_eq!(w.z_world(), 16.0); // 512/32
+        // 512/4 + (0−2)×128 = 128 − 256
+        assert_eq!(w.z_world(), -128.0);
 
         let ramp = t.cell(2, 0);
         assert!(ramp.is_ramp());
-        assert_eq!(ramp.z_world(), 32.0);
+        // 1024/4 + (1−2)×128 = 256 − 128
+        assert_eq!(ramp.z_world(), 128.0);
         assert_eq!(ramp.ground_variation(), 5);
         assert_eq!(ramp.cliff_variation(), 1);
         assert_eq!(ramp.layer_height(), 1);
@@ -368,5 +446,96 @@ mod tests {
         assert_eq!(t.terrain_type_at(64.0, 64.0), 0);
         assert_eq!(t.terrain_variance_at(64.0, 64.0), 0);
         assert!(!t.blight_at(64.0, 64.0));
+    }
+
+    /// 三源定案的新高程：raw 项 `/4` + 层项 `(layer−2)×128`（两级悬崖
+    /// = 256 wu）；水同式 `/4` 无层项
+    #[test]
+    fn layer_term_quarter_scale_and_water() {
+        // raw 基线 +1024（旧口径会读成 1024/32=32）+ 层 4 → 256 + 256 = 512
+        let tp = TilePoint {
+            ground_height: ZERO_HEIGHT + 1024,
+            water_raw: 0,
+            texture_flags: 0,
+            variations: 0,
+            layer_cliff: 4,
+        };
+        assert_eq!(tp.z_world(), 1024.0 / 4.0 + (4.0 - 2.0) * 128.0);
+        // 层差 2（一级悬崖）恰 256 wu——旧口径整列缺席的主结构
+        let higher = TilePoint {
+            layer_cliff: 6,
+            ..tp
+        };
+        assert_eq!(higher.z_world() - tp.z_world(), 256.0);
+        // 水：同零点同 /4，无层项（统一水位）
+        let water = TilePoint {
+            water_raw: 0x3000,
+            ..tp
+        };
+        assert_eq!(water.water_z_world(), (0x3000 - 0x2000) as f32 / 4.0);
+    }
+
+    /// 坡道半层抬升（tile 级）：南北走向坡道（低侧行同层）低位角 +64、
+    /// 高位角不动；对角型坡道（bl==tr 且 tl==br）不抬；非坡道角不受
+    /// tile 级查询影响
+    #[test]
+    fn ramp_half_level_lift_is_directional() {
+        // 3×3 角点、raw 全基线、水全 0：高程纯由层项与抬升表达。
+        // rows[行][列] = (层, 坡道旗标)；行 0 = 南
+        fn grid(rows: [[(u8, bool); 3]; 3]) -> Vec<u8> {
+            let mut b = Vec::new();
+            b.extend_from_slice(b"W3E!");
+            b.extend_from_slice(&11u32.to_le_bytes());
+            b.push(b'A');
+            b.extend_from_slice(&0u32.to_le_bytes());
+            b.extend_from_slice(&1u32.to_le_bytes());
+            b.extend_from_slice(b"Adrt");
+            b.extend_from_slice(&1u32.to_le_bytes());
+            b.extend_from_slice(b"CLdi");
+            b.extend_from_slice(&3u32.to_le_bytes());
+            b.extend_from_slice(&3u32.to_le_bytes());
+            b.extend_from_slice(&0.0f32.to_le_bytes());
+            b.extend_from_slice(&0.0f32.to_le_bytes());
+            for row in rows {
+                for (layer, ramp) in row {
+                    b.extend_from_slice(&ZERO_HEIGHT.to_le_bytes());
+                    b.extend_from_slice(&0u16.to_le_bytes());
+                    b.push(if ramp { tp_flag::RAMP } else { 0 });
+                    b.push(0);
+                    b.push(layer);
+                }
+            }
+            b
+        }
+        // 南北坡道：tile(1,1) 四角全 ramp，南侧 (1,1)/(2,1)=10、北侧
+        // (1,2)/(2,2)=12——非对角同对 → 低位角抬 +64
+        let ns = grid([
+            [(10, false), (10, false), (10, false)],
+            [(10, false), (10, true), (10, true)],
+            [(12, false), (12, true), (12, true)],
+        ]);
+        let t = Terrain::parse(&ns).unwrap();
+        let low = (10.0 - 2.0) * 128.0;
+        let high = (12.0 - 2.0) * 128.0;
+        assert_eq!(t.z_world_at(1, 1), low + 64.0, "坡道低位角抬半层");
+        assert_eq!(t.z_world_at(2, 1), low + 64.0);
+        assert_eq!(t.z_world_at(1, 2), high, "高位角不动");
+        assert_eq!(t.z_world_at(2, 2), high);
+        assert_eq!(t.z_world_at(0, 0), low, "非坡道角 = 角点式原值");
+        assert_eq!(t.z_world_at(0, 1), low);
+
+        // 对角型：tile(1,1) bl=12/tr=12、tl=10/br=10（对角同对）→ 不抬
+        let diag = grid([
+            [(10, false), (10, false), (10, false)],
+            [(10, false), (12, true), (10, true)],
+            [(12, false), (10, true), (12, true)],
+        ]);
+        let t = Terrain::parse(&diag).unwrap();
+        assert_eq!(
+            t.z_world_at(1, 1),
+            (12.0 - 2.0) * 128.0,
+            "对角型坡道不抬（HiveWE 同规）"
+        );
+        assert_eq!(t.z_world_at(2, 1), (10.0 - 2.0) * 128.0);
     }
 }
