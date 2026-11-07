@@ -82,6 +82,10 @@ pub(crate) struct AbilityEntry {
     pub(crate) code: i32,
     pub(crate) level: i32,
     pub(crate) permanent: bool,
+    /// 授予来源容器码（279 刀）：0 = 直挂（UnitAddAbility/出生册）；
+    /// 非 0 = Aspb 容器展开条目（摘该书时连带拆除；同码由两本不同
+    /// 书各授一条互不牵连——引擎「技能实例带来源」的记账形态）
+    pub(crate) book: i32,
 }
 
 impl Unit {

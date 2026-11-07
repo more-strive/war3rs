@@ -60,6 +60,7 @@ pub(crate) fn on_unit_created(it: &mut Interp<'_>, handle: Handle, seed_abilitie
                     code,
                     level: 1,
                     permanent: false,
+                    book: 0,
                 });
             }
         }

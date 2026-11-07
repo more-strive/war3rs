@@ -380,3 +380,43 @@ fn crit_family_fingerprint_gate() {
     };
     assert!(!with_dur.is_crit_family());
 }
+
+/// Aspb 容器面提取（279 刀）：code==Aspb 族的 DataA1 **字符串**逗号列表
+/// 入 catalog.spellbooks；Aasl 壳的数值 DataA1（-0.15 保留系数——同列
+/// 不同域）与 Aspb 族的数值 DataA1（坏数据防御）不入
+#[test]
+fn spellbook_collect_gates_on_code_family() {
+    let mut gd = fixture();
+    let rows = gd.keyed_cache.get_mut("AbilityData").expect("fixture 表");
+    rows.insert(
+        "Aspb".into(),
+        BTreeMap::from([
+            ("code".to_string(), Cell::Str("Aspb".into())),
+            ("DataA1".to_string(), Cell::Str("AEer,Adis,Aroa".into())),
+        ]),
+    );
+    rows.insert(
+        "A2SJ".into(),
+        BTreeMap::from([
+            ("code".to_string(), Cell::Str("Aasl".into())),
+            ("DataA1".to_string(), Cell::Num("-0.15".into())),
+        ]),
+    );
+    rows.insert(
+        "Bnum".into(),
+        BTreeMap::from([
+            ("code".to_string(), Cell::Str("Aspb".into())),
+            ("DataA1".to_string(), Cell::Num("1".into())),
+        ]),
+    );
+    let cat = gd.ability_catalog(None).expect("catalog");
+    let sb = &cat.spellbooks;
+    assert_eq!(sb.len(), 1, "恰一行入表");
+    assert_eq!(
+        sb.get(b"Aspb").expect("基表容器行"),
+        &vec![*b"AEer", *b"Adis", *b"Aroa"],
+        "基表实证列表（逗号拆分）"
+    );
+    assert!(!sb.contains_key(b"A2SJ"), "Aasl 壳数值 DataA1 不入（族门）");
+    assert!(!sb.contains_key(b"Bnum"), "Aspb 族数值 DataA1 防御跳过");
+}

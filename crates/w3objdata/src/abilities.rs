@@ -30,6 +30,7 @@ use w3formats::w3o::{FieldValue, ObjKind, ObjectModification, ObjectTable};
 use crate::{resolve_base, GameData, ObjDataError, Result};
 
 mod hero_stats;
+pub(crate) mod spellbook;
 use hero_stats::{from_data_columns, set_value as set_hero_stat_value};
 pub use hero_stats::{HeroAttributeBonus, HeroStatLadder};
 
@@ -606,6 +607,9 @@ fn parse_buff_list(s: &str) -> Vec<[u8; 4]> {
 pub struct AbilityCatalog {
     pub abilities: BTreeMap<[u8; 4], AbilityData>,
     pub orphans: Vec<[u8; 4]>,
+    /// Aspb 容器码 → 内含技能表（279 刀，[`spellbook::collect`]——
+    /// code==Aspb 族 DataA1 逗号 4CC 列表；DotA 图内 485 行）
+    pub spellbooks: BTreeMap<[u8; 4], Vec<[u8; 4]>>,
 }
 
 impl GameData {
@@ -754,6 +758,7 @@ impl GameData {
         let mut catalog = AbilityCatalog {
             abilities: base.clone(),
             orphans: Vec::new(),
+            spellbooks: BTreeMap::new(),
         };
         if let Some(table) = changes {
             for obj in &table.original {
@@ -763,6 +768,10 @@ impl GameData {
                 apply(&base, &mut catalog, obj.new, obj);
             }
         }
+        // Aspb 容器面（279 刀）：keyed 级联表直读（图内导入 SLK 的
+        // 485 行容器全在这层）；w3a 对容器 DataA 的修改不覆盖此表——
+        // DotA 实证容器全走图内 SLK，w3a 容器修改归后续记档
+        catalog.spellbooks = spellbook::collect(self);
         Ok(catalog)
     }
 }

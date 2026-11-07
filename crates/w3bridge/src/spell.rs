@@ -168,6 +168,19 @@ impl<'a> ScriptedGame<'a> {
             })
             .collect();
         self.vm.set_ability_orders(orders);
+        // Aspb 容器表（279 刀）：UnitAdd/RemoveAbility 的展开源——
+        // 图内 SLK code==Aspb 族 DataA1 逗号列表（DotA 485 行实证）
+        let books: Vec<(i32, Vec<i32>)> = catalog
+            .spellbooks
+            .iter()
+            .map(|(code, list)| {
+                (
+                    i32::from_be_bytes(*code),
+                    list.iter().map(|&a| i32::from_be_bytes(a)).collect(),
+                )
+            })
+            .collect();
+        self.vm.set_spellbook_contents(books);
         // 学技约束留档（学技能链）：levels/reqLevel 两列随目录留在桥侧——
         // VM 不持有 objdata，泵消费 learn 请求时把闸参数带入
         // `engine_learn_skill`。缺行 = 引擎侧答 false（缺数据不放开）

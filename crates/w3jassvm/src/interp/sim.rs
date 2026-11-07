@@ -64,6 +64,10 @@ pub(crate) struct SimBridge {
     /// 如 AHtb="thunderbolt"）。Issue*Order 字符串路由的技能匹配源——
     /// 只查不遍历（确定性纪律）；桥 with_abilities 注入
     pub(crate) ability_orders: HashMap<i32, String>,
+    /// Aspb 容器表（279 刀）：容器 4CC → 内含技能 4CC 表（图内 SLK
+    /// code==Aspb 族 DataA1 逗号列表）。UnitAdd/RemoveAbility 的展开源
+    /// ——只查不迭代；桥 with_abilities 注入
+    pub(crate) spellbooks: HashMap<i32, Vec<i32>>,
 }
 
 impl SimBridge {
@@ -75,6 +79,7 @@ impl SimBridge {
             pathing_h: HashMap::new(),
             pathing_c: HashMap::new(),
             ability_orders: HashMap::new(),
+            spellbooks: HashMap::new(),
         }
     }
 }

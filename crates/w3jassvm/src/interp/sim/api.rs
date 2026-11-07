@@ -158,6 +158,18 @@ impl<'a> crate::Interp<'a> {
             }
         }
     }
+
+    /// 注入 Aspb 容器表（279 刀）：容器 4CC → 内含技能 4CC 表（桥从
+    /// AbilityCatalog.spellbooks 拷贝）。UnitAdd/RemoveAbility 展开源——
+    /// 同 set_ability_orders 纪律：初始化参数不进 tick 哈希；空表不注入
+    pub fn set_spellbook_contents(&mut self, books: impl IntoIterator<Item = (i32, Vec<i32>)>) {
+        self.sim.spellbooks.clear();
+        for (book, contents) in books {
+            if !contents.is_empty() {
+                self.sim.spellbooks.insert(book, contents);
+            }
+        }
+    }
     /// 引擎购买（3.4 购买链刀，桥泵入口——客户端 BuyItem 命令的 VM 落点）：
     /// 金查扣（买家主的 GOLD 槽[码 1，common.j 实证]；价 = VM 名册 igol，
     /// 名册缺席拒绝）→ 商店卖品条目校验（缺席或 cur ≤ 0 拒）→

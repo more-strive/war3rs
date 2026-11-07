@@ -65,7 +65,24 @@ pub(crate) fn native(
                         code,
                         level: 1,
                         permanent: false,
+                        book: 0,
                     });
+                }
+                // Aspb 容器展开（279 刀）：code 是注入表里的容器 → 内含
+                // 技能同步入册（level=1 假设档——DotA 容器技全 1 级；
+                // 只入 VM 册，不触发世界 ability_learned——容器是记账
+                // 面，世界侧能力 = 容器码本身已通知）
+                if let Some(contents) = it.sim.spellbooks.get(&code).cloned() {
+                    for inner in contents {
+                        if !unit.abilities.iter().any(|a| a.code == inner) {
+                            unit.abilities.push(super::units::AbilityEntry {
+                                code: inner,
+                                level: 1,
+                                permanent: false,
+                                book: code,
+                            });
+                        }
+                    }
                 }
             }
             // 学习型被动（本刀）：世界侧同步——桥查暴击表换装 Def.crit
@@ -87,7 +104,14 @@ pub(crate) fn native(
             let register_removed = {
                 let unit = it.units.get_mut(u).expect("上面已校验在表");
                 let before = unit.abilities.len();
+                let was_present = unit.abilities.iter().any(|a| a.code == code);
                 unit.abilities.retain(|a| a.code != code);
+                // Aspb 容器对称拆除（279 刀）：摘容器只连带**该书授予的**
+                // 条目（entry.book == 容器码）——独立直挂/别书授予的同码
+                // 条目不误删（引擎「技能实例带来源」语义，AbilityEntry.book）
+                if was_present {
+                    unit.abilities.retain(|a| a.book != code);
+                }
                 unit.abilities.len() != before
             };
             // 世界 buff 驱散（3.11c/3.8 余量）：B 码不在技能册时也须落到

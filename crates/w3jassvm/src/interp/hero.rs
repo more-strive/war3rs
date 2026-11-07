@@ -354,6 +354,7 @@ pub(crate) fn native(
                             code,
                             level: 1,
                             permanent: false,
+                            book: 0,
                         });
                         true
                     }

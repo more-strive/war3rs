@@ -221,3 +221,54 @@ endfunction",
     );
     assert_eq!(inv[1], (1, i32::from_be_bytes(*b"gold"), 0), "槽 1");
 }
+
+/// Aspb 容器展开（279 刀）：UnitAddAbility(容器码) → 内含技能同步入册
+/// （level=1，GetUnitAbilityLevel 可查）；UnitRemoveAbility(容器码) 对称
+/// 连带拆除。独立再挂的内含码不受容器拆除影响（逐条挂摘语义保持）
+#[test]
+fn spellbook_contents_expand_and_teardown() {
+    let mut it = load(
+        "
+globals
+unit u = null
+integer lv_book = -1
+integer lv_inner = -1
+integer lv_inner_after_rm = -1
+integer lv_solo_after_rm = -1
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 0.0, 0.0, 0.0)
+endfunction
+function probe takes nothing returns nothing
+    call UnitAddAbility(u, 'A2WJ')
+    set lv_book = GetUnitAbilityLevel(u, 'A2WJ')
+    set lv_inner = GetUnitAbilityLevel(u, 'A2WO')
+    call UnitRemoveAbility(u, 'A2WJ')
+    set lv_inner_after_rm = GetUnitAbilityLevel(u, 'A2WO')
+    // 独立再挂：内含码直挂不受容器生命周期影响
+    call UnitAddAbility(u, 'A2WO')
+    call UnitAddAbility(u, 'A2WJ')
+    call UnitRemoveAbility(u, 'A2WJ')
+    set lv_solo_after_rm = GetUnitAbilityLevel(u, 'A2WO')
+endfunction",
+    );
+    // FF4 壳实证：A2WJ(Aspb) → DataA1 = A2WO——注入先于挂取（初始化
+    // 参数纪律：桥 with_abilities 在 config/main 期注入）
+    it.set_spellbook_contents(vec![(
+        i32::from_be_bytes(*b"A2WJ"),
+        vec![i32::from_be_bytes(*b"A2WO")],
+    )]);
+    it.call("probe").expect("probe");
+    assert_eq!(int(&it, "lv_book"), 1, "容器本体入册");
+    assert_eq!(int(&it, "lv_inner"), 1, "内含技能随容器展开入册");
+    assert_eq!(
+        int(&it, "lv_inner_after_rm"),
+        0,
+        "摘容器连带拆除内含（无独立挂时）"
+    );
+    assert_eq!(
+        int(&it, "lv_solo_after_rm"),
+        1,
+        "独立再挂的内含码不随容器拆除误删"
+    );
+}
