@@ -326,9 +326,9 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
    撞轮询步长会丢拍——令量差 2 倍、终局真翻面）；② 座位对位发令
    （死英雄滤除后按序号错位 = NotYourUnit 硬拒）；③ 终局后先等 O 行
    落盘再收枪（h.abort 抢杀 server 尾部写出——O 行偶发丢失实抓）。
-   第 4 条剩余：酒馆点击选人操作流（酒馆 UI 窗在途）、施法/购买/使用
-   物品的真人操作流（施法/学技被脚本册阻塞见第 5 条定案；购买受物品店
-   目录外部数据源限制）。
+   第 4 条剩余：酒馆点击选人操作流（酒馆 UI 窗在途）、施法/使用物品的
+   真人操作流（施法链 206/208 已通合成与真图径；~~购买受物品店目录外部
+   数据源限制~~——S3 定案反转解除且购买半边已落，见下方购买半边段）。
    **观察位同局已落（第一百九十三刀，2026-11-06）**：
    `serve_map_tenhumans.rs` 第二测试——12 客户端（10 玩家 + 2 观察位）
    同局跑到终局，逐客户端维护 ClientView：① **12 视图全收 GameOver**
@@ -336,6 +336,25 @@ A* 到候选均 Complete（单段）；不能据此认定中路所有僵持都�
    289 实体 vs 玩家最小 196（+45%，3.10 观察位全量无迷雾在真图 TCP 局
    首证，双观察位逐位同）；③ 台账 J=12 覆盖观察位进场。三跑稳定
    （winner=1@17828，191 TCP 类口径）。
+   **购买半边已落（真人购买装备整局链，2026-11-07）**：
+   `dota_map/shopping.rs`（bridge 径，~5s/跑，双跑绿）——237 的 S3 端到端
+   断言止于「世界实体 +1」（dummy 落地），本件钉**全链四证据**：进场英雄
+   距己方 Boots 店 458 码（600 码闸天然满足）→ `authorize` 预检过 →
+   BuyItem dummy `h011`（450 金）→ **同拍**（购买拍内）脚本 SELL/PAWN
+   handler 换真物品 `I02O` 入英雄背包（`inventory_of` 实读）→ 世界
+   `speed_bonus 0→2.5`（+50 移速 = 186 量化口径，装备属性链的真图整局
+   首证）→ 卖出 dummy 落地（实体 +1）。**双阵营各证一路**（近卫 slot0
+   基地店 123 / 天灾 slot5 基地店 167）+ **售罄反证**（(1,1) 出生素
+   买后 cur=0，队友二买在授权层即拒、无物品无 dummy 无移速变化——库存
+   扣减跨请求可见）。**探针定案记档**（probe_shopping.rs 定案即删）：
+   ① Boots 全图 4 家店（双方基地 + 上下边路）各 cur=1 max=1——**总库存
+   4 双**，「家商店无限库存」原版语义未实证，(1,1) 如实记归 S3 余量
+   （十人各买一双因此不可行）；② dummy→真物品映射运行时方向实证
+   （h011→I02O，AIms 直挂基座码族）；③ 边路店距进场英雄万码级，走位
+   买归十人全操作整合刀。loader 顺带扩 `load_bridged_game_full` 门面
+   （生产链同款 item_catalog + 三围层 + dummy 映射装配；既有门面行为
+   不动——cast e2e 复跑零漂移）。UseItem 真图整局（消耗品技能效果在
+   世界侧落地）与购买编入 tenhumans 驱动归第 4 条余量。
    **观战延迟流真局已落（第一百九十八刀，2026-11-06）**：第三测试——
    Server `with_spectator_delay(600)`（30s 游戏时）下 10 玩家直播 +
    2 观察位滞后流跑到终局：**前沿不变式真局复证**（观察位 tick 全程
@@ -1847,3 +1866,46 @@ Data 值替换——显示层决策）；物品 tooltip（items 面文本册）�
   原版矩形腔观感（276×236 腔→屏上 177×121 洞需 MM_W/MM_H 拆分坐标
   数学，本刀取方洞不动换算）；小地图右列功能按钮（原版 5 键竖排，
   Tile01 右块有槽无图标）。
+
+## lobby L2：launch 分派（2026-11-07，P2「两客户端约战成功」收官·P1↔P2 合缝，第二百七十二刀候选）
+
+**用户故事**：L1 落了大厅账本（注册/登录/房间生命周期），但「约战」
+止步于满员——满员后房主没有「开局」动作。L2 补上分派链：满员 →
+房主 `POST /rooms/{id}/start` → lobby 调 gs intapi `POST /sessions`
+（P1 已落的建局面）→ 每成员进房令牌**本地签发**（`RoomClaims{match_id,
+user_id, slot, exp}`，HS256 room_key 与 gs 同值——gs `/join` 本地验签
+零回调，P1-b 契约）→ 房间 live；房客在 `GET /rooms/{id}` 拿自己的
+`{cmd_addr, token}` 直连对局（数据面不穿网关，架构 §2）。
+
+- **分层**：`lobby/gs.py`（新）——httpx GsClient（transport 可注入，
+  allocate 幂等语义对齐 Rust 台账；mint_token 与 gs 验签侧逐字对齐）；
+  `store.py`——launch 状态机（`full → launching → live`；launching
+  瞬态挡双击，gs 失败回滚 full 可重试；MatchInfo 账本 tokens/slots
+  按成员记账）+ live 房间成员离场只出册不拆局（断线重连归 gs 侧 P5）；
+  `rooms.py`——start 编排（**gs HTTP 调用不持 store 域锁**：begin →
+  allocate/mint → commit/abort 两段；launching 窗口成员变动 →
+  MembershipChanged 回滚，对局不带缺席者）+ 房客视角连接信息（他人
+  令牌不可见——令牌即座位，泄露 = 顶替面）；`auth.py`——
+  `make_optional_user`（公开浏览面的宽松身份：房间详情未登录可看基础
+  面、带 token 才附本人 match）；`app.py`——LOBBY_GS_BASE/
+  LOBBY_ROOM_KEY 环境装配，未配置 start=503 明拒（healthz 带 launch
+  配置面）。
+- **验收**：pytest 20 绿（13 既有零语义漂移 + 7 新：满员→start→
+  房客令牌对槽全链〔AllocRequest 契约形状断言：session_id=room-{id}/
+  map 透传/seed u64/players slot 0..n + race 空串假设档〕、令牌互不可
+  见、start 幂等重放〔gs 恰一次分配〕、未满员 409、非房主 403、gs 失
+  败 502→回滚 full→重试成功、gs 未配置 503〔monkeypatch 清环境防开发
+  shell 干扰〕、live 后加入仍拒 + 非成员不见 match）。假 gs =
+  httpx.MockTransport（幂等台账同款语义）——**真进程对拍（w3cli
+  intapi ↔ lobby）归 L3 合练刀**：两端各自测试锁端点/客户端行为，
+  字段形状由 serde 定义逐字对齐（多窗 target 锁避让记档）。
+- **假设档**：seed=secrets.randbits(64)（平台建局定种子，防预知作弊
+  面）；race 空串（DotA 图内选族，平台侧不定族）；ruleset 直传房间
+  mode（gs 侧消费映射余量）；session_id=room-{id}（房间 1:1 对局，
+  重开局同 id 复用 gs 台账幂等——同房间再开一局记余量）；房主离场
+  即解散保持 v1 口径（live 局的房主离场语义/转让归 P5 重连窗一并）。
+- **余量记档**：终局回执（Rust Reporter `POST /internal/matches/{id}/
+  result/absent` → lobby internal 端点 + HMAC 验签，房间 live→
+  finished 收尾）；MySQL/Redis 持久化（内存 Store 起步档换真库）；
+  匹配队列（P3）；真对局合练 e2e（L3：w3cli intapi 真进程 + 两
+  TestClient 模拟房客全链）。

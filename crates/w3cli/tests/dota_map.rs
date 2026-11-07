@@ -469,19 +469,32 @@ fn dota_scripted_game_bridge() {
 /// 缺地图/游戏目录 → None（调用方跳过）。泄漏式装载（测试专用）——
 /// 'static 借住后 ScriptedGame 可自由返回
 fn load_bridged_game() -> Option<w3bridge::ScriptedGame<'static>> {
-    load_bridged_game_inner(false)
+    load_bridged_game_inner(false, false)
 }
 
 /// 学技真径门面（第二百零六刀）：加挂能力目录（learn_caps/施法/暴击
 /// 画像装配——serve 生产链同款）。既有测试维持无 abilities 门面
 /// （观测常数钉在旧装配上，重钉归机器对齐刀）
 fn load_bridged_game_with_abilities() -> Option<w3bridge::ScriptedGame<'static>> {
-    load_bridged_game_inner(true)
+    load_bridged_game_inner(true, false)
 }
 
-fn load_bridged_game_inner(abilities: bool) -> Option<w3bridge::ScriptedGame<'static>> {
+/// 购物真径门面（真人链第 4 条购买半边）：生产链同款装配——物品目录
+/// （igol 价/属性表）+ S3 dummy↔物品字面量映射 + 能力目录（三围层
+/// apply_attribute_bonuses 在目录定稿后，serve 链同序）。既有门面不动
+/// （观测常数钉在旧装配上）
+fn load_bridged_game_full() -> Option<w3bridge::ScriptedGame<'static>> {
+    load_bridged_game_inner(true, true)
+}
+
+fn load_bridged_game_inner(
+    abilities: bool,
+    shopping: bool,
+) -> Option<w3bridge::ScriptedGame<'static>> {
     let arc = open_map()?;
     let d = arc.read_file("scripts\\war3map.j").expect("抽取脚本");
+    // S3 映射源（d 在前奏 parse 被 move 前留底）
+    let script_text = String::from_utf8_lossy(&d).into_owned();
     let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../testdata/WarcraftIIIFrozenThrone");
     let war3 = w3mpq::Archive::open(game.join("war3.mpq")).ok()?;
@@ -554,12 +567,26 @@ fn load_bridged_game_inner(abilities: bool) -> Option<w3bridge::ScriptedGame<'st
     // 宿主同步门与 gamecache Sync 链路点火
     g.set_local_player(1);
     w3cli::serve::configure_dota_slots(&mut g);
-    if abilities {
-        // 学技真径（205）：learn_caps 目录行 + 世界画像装配（serve 链同款）
-        let abils = game_data
+    let abils = abilities.then(|| {
+        game_data
             .ability_catalog(map.objects.abilities.as_ref())
-            .expect("装载能力目录");
-        g = g.with_abilities(&abils);
+            .expect("装载能力目录")
+    });
+    if let Some(a) = &abils {
+        // 学技真径（205）：learn_caps 目录行 + 世界画像装配（serve 链同款）
+        g = g.with_abilities(a);
+    }
+    if shopping {
+        // 购物真径（真人链第 4 条购买半边）：serve 生产链同款——物品
+        // 目录（igol 价）+ 三围层（apply_attribute_bonuses 在能力目录
+        // 定稿后）+ S3 图脚本 dummy↔物品字面量映射
+        let mut items = game_data
+            .item_catalog(map.objects.items.as_ref())
+            .expect("装载物品目录");
+        items.apply_attribute_bonuses(abils.as_ref().expect("购物门面需能力目录"));
+        g = g
+            .with_item_catalog(&items)
+            .with_dummy_item_map(&w3objdata::parse_shop_item_map(&script_text));
     }
     Some(g)
 }
@@ -748,6 +775,8 @@ mod inrange;
 mod learn;
 #[path = "dota_map/realpush.rs"]
 mod realpush;
+#[path = "dota_map/shopping.rs"]
+mod shopping;
 #[path = "dota_map/soak.rs"]
 mod soak;
 #[path = "dota_map/tenhumans.rs"]
