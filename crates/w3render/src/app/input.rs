@@ -104,6 +104,11 @@ fn describe(o: &Order) -> String {
                 format!("cast {:08x}", ability as u32)
             }
         }
+        // 排队令（ADR-0017 分刀 1 补臂——2dc947c 板行第④件只落了
+        // marker_point，describe 臂经零日刀收口）：内令已线编码，
+        // v1 不解码只标形态（HUD 一行可读性 vs 解码复杂度——内令的
+        // 完整可读描述归队列消费半边刀）
+        Order::Queued { .. } => "queue".to_string(),
         // 用物品（真人操作链）：槽位是玩家视角的主键（物品解析在服务器）
         Order::UseItem { slot, target, .. } => {
             if target != 0 {
