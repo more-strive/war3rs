@@ -216,6 +216,7 @@ fn hero_panel_sends_on_change_only() {
                 items: vec![],
                 // 230 刀字段：本测只锁面板「变更才发」节拍，三围零值即可
                 stats: (0, 0, 0),
+                mana_costs: vec![],
             };
             match self.calls {
                 1 | 2 => vec![(0, ab(1))],

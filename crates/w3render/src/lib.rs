@@ -27,6 +27,7 @@
 #![deny(unsafe_code)]
 
 pub mod camera;
+pub mod cast;
 pub mod chat;
 pub mod cliff_art;
 pub mod color;
