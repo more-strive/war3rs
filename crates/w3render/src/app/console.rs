@@ -27,7 +27,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use super::hud::{BAR_HEIGHT, HudBar, HudSlot, PortraitBox};
+use super::hud::{HudBar, HudSlot, PortraitBox, BAR_HEIGHT};
 use super::minimap::{self, MinimapPanel};
 use super::tex::image_from_texture;
 

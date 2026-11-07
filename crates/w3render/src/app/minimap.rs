@@ -28,8 +28,8 @@ use bevy::ui::BorderColor;
 use crate::camera::Bounds;
 use crate::scene::{Scene, Sprite};
 
-use super::Viewer;
 use super::hud::BAR_HEIGHT;
+use super::Viewer;
 
 /// 面板宽（逻辑像素）。原版矩形腔：Tile01 显示区 327.7px 宽（512 texels
 /// × 0.64）里透明腔 276 texels → 176.6 ≈ 176

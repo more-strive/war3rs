@@ -1,17 +1,19 @@
 //! 事件特效 v1（278）：命中火花 + 死亡消散——骑既有事件轨零新协议。
 //!
 //! [`w3proto::GameEvent::Damage`/`Died`] 早已随帧下行（A5 音效在消费同一
-//! 条轨），本模块给它们配「眼睛」：消费新到事件（deltas 计数守卫，与
-//! `audio::SoundState` 同款防陈旧重触发）→ 落瞬态表 → [`sync_fx`] 每帧
-//! 按「特效档 × 动画帧桶」内容寻址渲染（复用 impostor 缓存与共用泵）。
+//! 条轨），本模块给它们配「眼睛」：消费新到事件（帧代数守卫——
+//! `keyframes + deltas`，关键帧也带事件，audio 同款防陈旧重触发）→
+//! 落瞬态表 → [`sync_fx`] 每帧按「特效档 × 动画帧桶」内容寻址渲染
+//! （复用 impostor 缓存与共用泵）。
 //!
 //! # 时钟与语义
 //!
 //! - elapsed = `(view.tick - since) × 50ms`，**tick 推不读墙钟**（确定性
 //!   精神）；超过特效时长即删（一次性钳尾帧——特效模型的序列 [0] 就是
 //!   它的完整时轴）。
-//! - 位置 = **事件消费时刻**的 view 实况坐标（与 A5 音效同款）；死亡当帧
-//!   实体可能已删——查无坐标如实跳过（不闪错位火花）。
+//! - 位置 = 事件主体实况坐标。死亡当帧实体已被同条 Delta 的 `removed`
+//!   摘除（服务器只发存活实体）——现表查无时**回退上一拍 last-seen
+//!   台账**拿「最后活着的坐标」（id 不复用，安全）；从未见过才跳过。
 //! - 特效档与单位档分键（[`impostor::ModelRef::Fx`]），同一 LRU 缓存里
 //!   互不相撞；z 压单位之上（战斗火花要看得见）。
 
@@ -52,8 +54,13 @@ pub(crate) struct FxState {
     hit: Option<FxModel>,
     death: Option<FxModel>,
     live: Vec<FxEntry>,
-    /// 上次已消费的事件代数（deltas 守卫，audio 同款）
-    last_deltas: u32,
+    /// 上次已消费的帧代数（keyframes + deltas——Snapshot 只 bump 前者、
+    /// Delta 只 bump 后者，守卫只看 deltas 会把关键帧携带的事件整拍丢掉）
+    last_gen: u32,
+    /// 上一拍在场实体坐标（last-seen 台账）：死亡当帧实体进不了下发
+    /// 视图，事件回退到这里取「最后活着的坐标」。每拍末整体重写，
+    /// 容量随在场实体数走；id 不复用故不会串位
+    last_pos: HashMap<u32, [f32; 2]>,
     cache: ImpostorCache,
     handles: HashMap<ImpostorKey, Handle<Image>>,
 }
@@ -82,21 +89,33 @@ impl FxState {
     }
 }
 
-/// 收帧后消费新事件（pump_frames 内调用，audio 同位）。只在 deltas 变化时
-/// 处理——`events` 持续到下一帧才被覆盖，防陈旧重触发
+/// 事件主体坐标：现表优先（受击者存活 = 当前实况），落空回退上一拍
+/// 台账——死者当帧已被 `Delta.removed` 摘除进不了现表，台账里存着它
+/// 最后一拍活着的坐标
+fn pos_of(view: &ClientView, ledger: &HashMap<u32, [f32; 2]>, id: u32) -> Option<[f32; 2]> {
+    view.entities
+        .get(&id)
+        .map(|e| [e.x as f32, e.y as f32])
+        .or_else(|| ledger.get(&id).copied())
+}
+
+/// 收帧后消费新事件（pump_frames 内调用，audio 同位）。帧代数
+/// （keyframes + deltas）变化才处理——任何新到帧（含错峰关键帧，它也
+/// 带事件）都换代；`events` 持续到下一帧才被覆盖，防陈旧重触发
 pub(super) fn advance(state: &mut FxState, view: &ClientView) {
-    if state.last_deltas == view.deltas {
+    let gen = view.keyframes + view.deltas;
+    if state.last_gen == gen {
         return;
     }
-    state.last_deltas = view.deltas;
+    state.last_gen = gen;
     for ev in &view.events {
         match ev {
             GameEvent::Damage { target, .. } => {
                 if state.hit.is_some() {
-                    if let Some(e) = view.entities.get(target) {
+                    if let Some(at) = pos_of(view, &state.last_pos, *target) {
                         state.live.push(FxEntry {
                             kind: FxKind::Hit,
-                            at: [e.x as f32, e.y as f32],
+                            at,
                             since_tick: view.tick,
                         });
                     }
@@ -104,18 +123,22 @@ pub(super) fn advance(state: &mut FxState, view: &ClientView) {
             }
             GameEvent::Died { unit, .. } => {
                 if state.death.is_some() {
-                    // 死亡当帧实体可能已删（audio 同款坑）：消费时刻查得
-                    // 到坐标才闪——查无跳过，不闪错位
-                    if let Some(e) = view.entities.get(unit) {
+                    if let Some(at) = pos_of(view, &state.last_pos, *unit) {
                         state.live.push(FxEntry {
                             kind: FxKind::Death,
-                            at: [e.x as f32, e.y as f32],
+                            at,
                             since_tick: view.tick,
                         });
                     }
                 }
             }
         }
+    }
+    // 台账刷成「本拍在场坐标」——下一拍事件的回退源。写在事件消费之后：
+    // 本拍事件要读的是上一拍的台账（死者已进 removed，进不了本拍现表）
+    state.last_pos.clear();
+    for (&id, e) in &view.entities {
+        state.last_pos.insert(id, [e.x as f32, e.y as f32]);
     }
 }
 
@@ -191,7 +214,7 @@ pub(super) fn sync_fx(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use w3proto::{ActionCode, EntityKind, EntityState, ServerMsg, Snapshot};
+    use w3proto::{ActionCode, Delta, EntityKind, EntityState, ServerMsg, Snapshot};
 
     /// 空 Mdx（字段清单与 model/tests.rs 的 mdx_with 同款）
     fn empty_mdx() -> Mdx {
@@ -233,8 +256,8 @@ mod tests {
         }
     }
 
-    /// 事件消费：deltas 不变不重触发（audio 同款守卫）；新 deltas 消费新事件；
-    /// 坐标取消费时刻实况、查无实体（死亡当帧已删）如实跳过
+    /// 事件消费：帧代数不变不重触发（audio 同款守卫）；换代消费新事件；
+    /// 坐标取消费时刻实况、从未见过的实体如实跳过
     #[test]
     fn advance_consumes_events_once_per_delta() {
         let mut view = ClientView::new();
@@ -257,8 +280,8 @@ mod tests {
             textures: Vec::new(),
             duration_ms: 600,
         });
-        advance(&mut st, &view); // deltas 已被上一轮消费 → 同代不重触发
-        assert!(st.live.is_empty(), "同 deltas 不得重复消费");
+        advance(&mut st, &view); // 代数已被上一轮消费 → 同代不重触发
+        assert!(st.live.is_empty(), "同代数不得重复消费");
         view.deltas += 1; // 新一代（新到同事件形）
         advance(&mut st, &view);
         assert_eq!(st.live.len(), 1);
@@ -274,5 +297,69 @@ mod tests {
         }];
         advance(&mut st, &view);
         assert_eq!(st.live.len(), 1, "查无坐标的死亡不闪错位火花");
+    }
+
+    /// 真实流修复锁：死者与 Died 同一条 Delta 被 removed——服务器只发
+    /// 存活实体，客户端合并时实体已删、查现表必落空。特效必须回退上一拍
+    /// last-seen 台账，否则死亡消散在真实对局里永不触发
+    #[test]
+    fn death_fx_falls_back_to_last_seen_pos() {
+        let mut view = ClientView::new();
+        view.apply(&ServerMsg::Snapshot(Snapshot {
+            tick: 10,
+            entities: vec![unit(7)],
+            events: vec![],
+        }));
+        let mut st = FxState {
+            death: Some(FxModel {
+                mdx: empty_mdx(),
+                textures: Vec::new(),
+                duration_ms: 600,
+            }),
+            ..Default::default()
+        };
+        advance(&mut st, &view); // 首帧无事件，台账记下 7 @ (100,200)
+        assert!(st.live.is_empty());
+        view.apply(&ServerMsg::Delta(Delta {
+            tick: 11,
+            removed: vec![7],
+            upsert: vec![],
+            events: vec![GameEvent::Died {
+                unit: 7,
+                killer: None,
+            }],
+        }));
+        advance(&mut st, &view);
+        assert_eq!(st.live.len(), 1, "死亡当帧被 removed 也必须闪");
+        assert_eq!(st.live[0].kind, FxKind::Death);
+        assert_eq!(st.live[0].at, [100.0, 200.0], "落在上一拍 last-seen 坐标");
+    }
+
+    /// 关键帧修复锁：Snapshot 只 bump keyframes 不 bump deltas——守卫必须
+    /// 看帧代数（keyframes + deltas），否则错峰关键帧（KEYFRAME_INTERVAL=100
+    /// 每 5s 一拍）与重连首帧携带的战斗事件整拍丢失
+    #[test]
+    fn keyframe_events_are_consumed() {
+        let mut view = ClientView::new();
+        view.apply(&ServerMsg::Snapshot(Snapshot {
+            tick: 100,
+            entities: vec![unit(7)],
+            events: vec![GameEvent::Damage {
+                source: 1,
+                target: 7,
+                amount: 3,
+            }],
+        }));
+        assert_eq!(view.deltas, 0, "Snapshot 不 bump deltas——守卫不能只看它");
+        let mut st = FxState {
+            hit: Some(FxModel {
+                mdx: empty_mdx(),
+                textures: Vec::new(),
+                duration_ms: 600,
+            }),
+            ..Default::default()
+        };
+        advance(&mut st, &view);
+        assert_eq!(st.live.len(), 1, "关键帧携带的事件必须被消费");
     }
 }

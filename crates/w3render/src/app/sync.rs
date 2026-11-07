@@ -82,10 +82,11 @@ pub(super) fn pump_frames(
     // Ready）+ 战斗事件（死亡/命中）。声源 = 事件主体在 ClientView 的实况
     // 坐标（命中声按受击点）——死亡当帧实体可能已删（查不到 = 不空间化，
     // 全量居中，诚实降级）。PlayerUnits 缺席的局 units 恒空——首帧会把
-    // 空对空差分成零事件，静默兼容；events 持续到下一 Delta 才被覆盖——
-    // 用 deltas 计数只处理新到的事件，防陈旧重触发
+    // 空对空差分成零事件，静默兼容；events 持续到下一帧才被覆盖——用帧
+    // 代数（keyframes + deltas）只处理新到的事件：Snapshot 只 bump 前者，
+    // 只看 deltas 会把错峰关键帧携带的事件整拍丢掉
     let units = viewer.view.units.clone();
-    let deltas = viewer.view.deltas;
+    let gen = viewer.view.deltas + viewer.view.keyframes;
     let events = viewer.view.events.clone();
     let rawcode_of = |id: w3proto::EntityId| viewer.view.rawcode(id);
     let pos_of = |id: w3proto::EntityId| {
@@ -98,13 +99,13 @@ pub(super) fn pump_frames(
     let super::audio::SoundState {
         gate,
         prev_own,
-        last_deltas,
+        last_gen,
         ..
     } = &mut *sound;
     gate.tick();
     gate.on_own_units(&units, rawcode_of, pos_of, prev_own);
-    if *last_deltas != deltas {
-        *last_deltas = deltas;
+    if *last_gen != gen {
+        *last_gen = gen;
         for ev in &events {
             match ev {
                 w3proto::GameEvent::Died { unit, .. } => {

@@ -14,8 +14,8 @@
 //! `handle_input` 的键盘段全跳过，但**鼠标段照旧**——原版语义就是
 //! 打字时仍可以点选/发令。
 
-use bevy::input::ButtonState;
 use bevy::input::keyboard::KeyboardInput;
+use bevy::input::ButtonState;
 use bevy::prelude::*;
 
 use std::collections::VecDeque;
@@ -24,10 +24,10 @@ use w3proto::Order;
 
 use crate::chat::{ChatAction, ChatBuf, ChatKey};
 
-use super::Viewer;
 use super::hud::BAR_HEIGHT;
 use super::input::submit;
 use super::minimap::{MM_MARGIN, MM_W};
+use super::Viewer;
 
 /// 机械映射（纯函数，好测）：Enter/Esc/退格成键；带文本的键取首字符
 /// （Windows 死键组合可能一击两字符——`ChatBuf` 的 ASCII 滤兜底，这里

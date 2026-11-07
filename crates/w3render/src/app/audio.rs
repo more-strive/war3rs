@@ -10,8 +10,10 @@ pub struct SoundState {
     pub(crate) gate: crate::sound::SoundGate,
     pub(crate) clicks: HashMap<w3proto::EntityId, u32>,
     pub(crate) prev_own: BTreeSet<w3proto::EntityId>,
-    /// 上一批战斗事件所属的 Delta 计数（防陈旧 events 重触发，A3d）
-    pub(crate) last_deltas: u32,
+    /// 上一批战斗事件所属的帧代数（keyframes + deltas；防陈旧 events 重
+    /// 触发，A3d——Snapshot 只 bump keyframes，只看 deltas 会把错峰关键
+    /// 帧携带的事件整拍丢掉）
+    pub(crate) last_gen: u32,
 }
 
 impl SoundState {
@@ -20,7 +22,7 @@ impl SoundState {
             gate: crate::sound::SoundGate::new(hooks),
             clicks: HashMap::new(),
             prev_own: BTreeSet::new(),
-            last_deltas: 0,
+            last_gen: 0,
         }
     }
 
