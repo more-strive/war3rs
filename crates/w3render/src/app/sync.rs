@@ -147,6 +147,8 @@ pub(super) fn sync_units(
     let inv = 1.0 / scene.camera.scale.max(1e-4);
     let circle_img = circle.map(|c| c.0.clone());
     let art_imgs: Option<&[Handle<Image>]> = art.as_deref().map(|a| a.0.as_slice());
+    // modeled 命中的实体——选中盘/悬停圈据此改压自身圆影（268）
+    let mut modeled_ids = Vec::new();
 
     for s in &scene.entities {
         // z 用 y 反序：南边（y 小）压住北边，和等距视角的遮挡直觉一致
@@ -158,20 +160,25 @@ pub(super) fn sync_units(
             super::models::impostor_for(rt, view, s.id, s.kind, s.team, &mut images)
         });
         if let Some(image) = modeled {
+            modeled_ids.push(s.id);
             // 自英雄金盘（R3 观感补件）：2D 路径的自家描边在 modeled 分支被
-            // 顶替，这里以脚下半透明金盘补位——几何与选中盘同族（1.25×半高），
-            // 金色（SELF_OUTLINE）与选中盘（SELECT_RING）区分
+            // 顶替，这里以脚下半透明金盘补位。半径刻意放大到 1.4×半高
+            // （选中盘 1.25×）——北弧整体露出选中盘外成独立金环，不再被
+            // 奶白选中盘吃成「同环颜色过渡」；金色（SELF_OUTLINE）与
+            // 选中盘（SELECT_RING）色相可分。z 压过 impostor（+0.0001，
+            // 267 起内含自身圆影）——盘径常小于影径，垫影下会被整块吞掉
+            // （268 冒烟像素实证），故 +0.00015（选中盘之下）
             if s.is_self {
-                let r = s.size_px * 0.5 * 1.25 * inv;
+                let r = s.size_px * 0.5 * 1.4 * inv;
                 commands.spawn((
                     UnitSprite,
                     Sprite {
                         image: circle_img.clone().unwrap_or_default(),
-                        color: to_color_a(color::SELF_OUTLINE, 0.35),
+                        color: to_color_a(color::SELF_OUTLINE, 0.55),
                         custom_size: Some(Vec2::splat(r * 2.0)),
                         ..default()
                     },
-                    Transform::from_xyz(s.world[0], s.world[1], z - 0.00005),
+                    Transform::from_xyz(s.world[0], s.world[1], z + 0.00015),
                 ));
             }
             // ghost/幻象 tint 与 2D 贴图档同款常量（0.55/0.60）——观感一致
@@ -298,11 +305,18 @@ pub(super) fn sync_units(
         }
     }
 
-    // 选中：脚下一块半透明圆盘（几何与光栅化一致：下移 0.30×半高、半径 1.25×半高）
+    // 选中：脚下一块半透明圆盘（几何与光栅化一致：下移 0.30×半高、半径 1.25×半高）。
+    // modeled 单位自带圆影（在 impostor +0.0001 内）——盘垫影下会被吞（268），
+    // 提到 +0.0002（金盘之上、血条之下）；2D 路径维持盘下位（描边/底衬之下）
     if let Some(sel) = scene.selection {
         if let Some(s) = scene.entity(sel) {
             let half = s.size_px * 0.5;
             let r = half * 1.25 * inv;
+            let dz = if modeled_ids.contains(&sel) {
+                0.0002
+            } else {
+                -0.0002
+            };
             commands.spawn((
                 UnitSprite,
                 Sprite {
@@ -314,7 +328,7 @@ pub(super) fn sync_units(
                 Transform::from_xyz(
                     s.world[0],
                     s.world[1] - half * 0.30 * inv,
-                    z_of(s.world[1]) - 0.0002,
+                    z_of(s.world[1]) + dz,
                 ),
             ));
         }

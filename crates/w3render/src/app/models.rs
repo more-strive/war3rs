@@ -135,3 +135,21 @@ pub(super) fn impostor_for(
     rt.handles.insert(key, handle.clone());
     Some(handle)
 }
+
+/// 这个实体本帧会不会画 impostor（268）：与 [`impostor_for`] 同一条解析链
+/// （姿态快照在场 ∧ Bank 能解层）——只读无副作用，不装载不缓存。
+/// 选中盘/悬停圈据此决定是否把 z 提到自身圆影之上
+pub(super) fn is_modeled(
+    rt: &ModelRt,
+    view: &ClientView,
+    id: EntityId,
+    kind: EntityKind,
+    team: u8,
+) -> bool {
+    rt.terrain.is_some()
+        && rt.poses.contains_key(&id)
+        && rt
+            .bank
+            .resolve_layer(view.rawcode(id), kind, team)
+            .is_some()
+}
