@@ -318,6 +318,34 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         }
         // attack-move 姿态位：改变"谁会打谁"，语义字段漏掉 = 哈希失真
         feed(u8::from(e.auto_acquire), &mut h);
+        // Shift 指令队列（ADR-0017 分刀 1）：待执行意图是可观测演化态——
+        // 两个"此刻同位"的世界一个下一步走移动一个下一步施法，不能哈希
+        // 一致。入列序确定（队尾 push/队首 pop）；深度上限 32 < 255 单字节
+        // 装得下。扁平载荷逐字段进（tag/槽位/级/点），goal/attack 同款
+        // 标签纪律：坐标按位（NaN 位型可分）、id 原值
+        feed(e.order_queue.len() as u8, &mut h);
+        for q in &e.order_queue {
+            feed(q.tag, &mut h);
+            for b in q.unit.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in q.a.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in q.b.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in q.c.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            feed(q.level, &mut h);
+            for b in q.x.to_bits().to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in q.y.to_bits().to_le_bytes() {
+                feed(b, &mut h);
+            }
+        }
     }
     for p in &world.projectiles {
         for b in p.seq.to_le_bytes() {

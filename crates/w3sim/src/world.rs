@@ -218,6 +218,7 @@ impl World {
             illus_life: None,
             illus_dmg_mult: 0.0,
             morph: None,
+            order_queue: Vec::new(),
             ability_cds: Vec::new(),
             buffs: Vec::new(),
             invis_buffs: Vec::new(),
@@ -387,10 +388,11 @@ impl World {
         e.cast = None; // 施法态不复制（假设档：镜像瞬间的施法进度不继承）
         e.ability_cds.clear();
         // 指令态不复制（原版镜像站桩待命，勘察记档）：移动目标/寻路/
-        // 攻击目标全清
+        // 攻击目标/指令队列全清（队列属指令态——幻象不继承原队）
         e.goal = None;
         e.path.clear();
         e.attack = None;
+        e.order_queue.clear();
         self.next_id += 1;
         let id = e.id;
         self.entities.push(e);
@@ -503,6 +505,28 @@ impl World {
         // 决策与执行分两拍：先按 id 序读全场算好每个实体的行动，再统一应用，
         // 避免同 tick 内先手实体改变后手实体的决策输入（顺序效应是确定性的，但要显式）。
         let n = self.entities.len();
+        // 攻击目标失效清账（ADR-0017 弹栈挂钩②）：显式攻击的目标已死/
+        // 消失 = 该令完成——清 attack 并弹队首。cast 在身跳过（施法拍
+        // 完成时弹——完成拍接管，不与挂钩③重复）。死亡清队随实体清场
+        // 自然成立（队列属实体）。目标失效但队列空：行为与既有逐位一致
+        // （attack 残留 Some(死 id) 时决策拍本就折叠成 Stand——清账只是
+        // 把折叠显式化，队列空时不改观感）
+        for idx in 0..n {
+            let (attack, casting, alive) = {
+                let e = &self.entities[idx];
+                (e.attack, e.cast.is_some(), e.is_alive())
+            };
+            if !alive || casting {
+                continue;
+            }
+            let Some(t) = attack else { continue };
+            let gone = !self.entity(t).is_some_and(|e| e.is_alive());
+            if gone {
+                let id = self.entities[idx].id;
+                self.entities[idx].attack = None;
+                self.advance_queue(id);
+            }
+        }
         let mut acts: Vec<Act> = Vec::with_capacity(n);
         for (i, e) in self.entities.iter().enumerate() {
             if !e.is_alive() {
@@ -663,6 +687,9 @@ impl World {
                         self.entities[i].x = gx;
                         self.entities[i].y = gy;
                         self.entities[i].goal = None;
+                        // 到达 = 移动令完成（ADR-0017 弹栈挂钩①）：队首即弹
+                        let id = self.entities[i].id;
+                        self.advance_queue(id);
                     }
                 } else {
                     // 到拐点：吸附拐点，本 tick 止步（下一 tick 走下一段，
@@ -672,6 +699,9 @@ impl World {
                     self.entities[i].y = ty;
                     if self.entities[i].path.is_empty() && goal.is_some() {
                         self.entities[i].goal = None;
+                        // 同上（挂钩①路径段形态）
+                        let id = self.entities[i].id;
+                        self.advance_queue(id);
                     }
                 }
                 continue;

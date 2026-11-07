@@ -41,6 +41,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         equip_applied: crate::EquipStatBonus::default(),
         attack_speed_bonus: 0.0,
         crit_streak: 0,
+        order_queue: Vec::new(),
     }
 }
 

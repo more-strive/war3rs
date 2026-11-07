@@ -77,3 +77,31 @@
 
 每刀带 file_size_limit 验证（123 刀纪律）；刀 1/2 撞 ⑦ 跨层区
 （jassvm/proto/sim），须占用表基本空旷时独占认领。
+
+## 勘误（第二百八十九刀，2026-11-07，分刀 1 实施期定案）
+
+实施勘察推翻原「决策」节的 A 方案，协议形态最终落 **tag 10 包裹变体 +
+定长字节缓冲内令**（sim 侧扁平载荷）。演化三段如实记档：
+
+1. **A 方案（tag 腾 bit）否决，两理由**：① 实现期复核发现 bit3=0x08
+   对 tag 9（Chat=0b1001）**碰撞**（原文「旧值全部 <8」是错的）；②
+   上行批通道是 `Vec<Order>`——位旗标没有随批载体，改通道签名要动
+   w3net/w3server/w3render 三层。
+2. **B 方案（`Queued { inner: Order }` 直嵌）类型不可行**：Order 派生
+   Copy 且禁 Box（六 crate 按值传递面），递归内嵌 = E0072 无限大小
+   （编译器实证）；bool 字段方案（五变体各加一字段）被 ~300 处构造点
+   水花否决。
+3. **终案**：proto `Queued { len, buf: [u8;18] }`（buf = 内令**线编码**，
+   递归只发生在解码期；18 = 最大内令 Cast 的线长；Chat 在
+   `Order::queued` 构造面显式拒——短聊天字节上装得进缓冲，语义闸
+   不能靠长度）；sim `Queued(QueuedIntent)` 扁平五字段超集
+   （from_order/into_order 单点互转）。队列直接存 `Vec<QueuedIntent>`
+   ——ADR 草案的 QueuedIntent 意图枚举省掉，弹栈即 execute
+   （orders.rs 单源）。
+
+其余维持：队列进哈希、深度 32、满队丢新令、非可排族落穿、入队拍
+镜像发令事件（弹栈不重发）、打断只失当前令——均按「候选语义」落
+地并带假设档标注，REA/真机证据归分刀 3/后续。分刀 1 落地面：
+w3proto/order.rs、w3sim/{entity,world,world/{orders,cast,hash,orderev}}、
+w3server/{wire,session/ingest}、w3replay/{playback,testkit}（回放侧
+复刻换算点）、w3render/input.rs（穷举臂）。

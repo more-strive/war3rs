@@ -155,6 +155,19 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
         w3proto::Order::LearnSkill { unit, ability } => w3sim::Order::LearnSkill { unit, ability },
         // 聊天（真人聊天链）：字节面直通——重放侧经 Match 同一道生效拍拦截
         w3proto::Order::Chat { len, buf } => w3sim::Order::Chat { len, buf },
+        // Shift 排队（ADR-0017 分刀 1）：内码 → proto 内令 → sim 内令 →
+        // 扁平载荷——与 w3server::wire 同一换算格（本文件是它的回放复刻，
+        // quant 同格纪律）；坏内码落零值 tag 意图，sim 剥壳如实拒收
+        w3proto::Order::Queued { len, buf } => {
+            let bytes = &buf[..(len as usize).min(18)];
+            let intent = w3proto::Order::decode(bytes)
+                .ok()
+                .map(|(o, _)| o)
+                .map(|o| to_sim_order(&o))
+                .and_then(w3sim::QueuedIntent::from_order)
+                .unwrap_or(w3sim::QueuedIntent::BAD_PAYLOAD);
+            w3sim::Order::Queued(intent)
+        }
     }
 }
 

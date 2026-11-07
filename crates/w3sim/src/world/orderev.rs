@@ -89,6 +89,9 @@ pub(super) fn push(world: &mut World, o: &Order) {
         Order::LearnSkill { .. } => return,
         // 聊天令（真人聊天链）：无单位面，无发令事件可镜像
         Order::Chat { .. } => return,
+        // 排队包裹不镜像（ADR-0017：apply 剥壳后按**内令**推送——排队令
+        // 的发令镜像已在入队拍以内令形态发生；此臂是穷举护栏）
+        Order::Queued(_) => return,
     };
     world.order_events.push(ev);
 }

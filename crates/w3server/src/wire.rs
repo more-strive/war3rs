@@ -145,6 +145,20 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
         w3proto::Order::LearnSkill { unit, ability } => SimOrder::LearnSkill { unit, ability },
         // 聊天（真人聊天链）：字节面直通，无量化
         w3proto::Order::Chat { len, buf } => SimOrder::Chat { len, buf },
+        // Shift 排队（ADR-0017 分刀 1）：内码字节 → proto 内令 → sim 内令
+        // （量化换算复用本文件既有路径）→ 扁平载荷。坏内码/不可排内族
+        // 落零值 tag 意图——sim 剥壳如实拒收（NoSuchUnit），不 panic 不
+        // 静默放行（no-panic 契约 + 拒绝面单点）
+        w3proto::Order::Queued { len, buf } => {
+            let bytes = &buf[..(len as usize).min(18)];
+            let intent = w3proto::Order::decode(bytes)
+                .ok()
+                .map(|(o, _)| o)
+                .map(|o| order_from_wire(&o))
+                .and_then(w3sim::QueuedIntent::from_order)
+                .unwrap_or(w3sim::QueuedIntent::BAD_PAYLOAD);
+            SimOrder::Queued(intent)
+        }
     }
 }
 
@@ -218,6 +232,14 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
         // 学技能（真人操作链第二刀）：纯 id 面（BuyItem 同形）
         SimOrder::LearnSkill { unit, ability } => w3proto::Order::LearnSkill { unit, ability },
         SimOrder::Chat { len, buf } => w3proto::Order::Chat { len, buf },
+        // Shift 排队（ADR-0017 分刀 1）：扁平载荷 → sim 内令 → 线内令 →
+        // 包裹。坏载荷（into_order None）在录制面不可达（replay 只存
+        // 受理成功的令）；防御兜底零位 Stop（lossy 但不 panic）
+        SimOrder::Queued(intent) => {
+            let inner = intent.into_order().unwrap_or(SimOrder::Stop { unit: 0 });
+            w3proto::Order::queued(order_to_wire(&inner))
+                .expect("非 Chat 内令必可排（Chat 在构造面被拒）")
+        }
     }
 }
 

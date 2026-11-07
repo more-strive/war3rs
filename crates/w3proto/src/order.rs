@@ -62,6 +62,18 @@ pub enum Order {
     /// 63 字节 v1 上限（DotA 命令足够；超长截断记假设档）——保住 Order
     /// 的 Copy 派生（String 进不来，全仓六 crate 的按值传递面不动）。
     Chat { len: u8, buf: [u8; 63] },
+    /// Shift 排队令（ADR-0017 分刀 1）：载荷是按住 Shift 下达的**内令
+    /// 线编码**——入队不立即生效，当前令完成后依序执行（war3 手感：
+    /// shift+右键路点链 / shift+A 攻击链 / shift+技能续招）。
+    ///
+    /// **定长字节缓冲而非 `inner: Order` 直嵌**：Order 是 Copy 且不能
+    /// Box（六 crate 按值传递面），类型递归内嵌无限大小（E0072 实证）；
+    /// 字节缓冲让递归只发生在**解码期**（类型有限）。缓冲 18 字节 =
+    /// 最大内令 Cast 的线编码长（1+4+4+1+4+2+2）——Chat（65 字节）
+    /// 装不进即**天然不可排**（排队聊天无意义，[`Order::queued`]
+    /// 构造返回 None 强制调用方面对）。位旗标方案（tag 腾 bit）否决
+    /// 记档：bit3 对 tag 9 碰撞 + `Vec<Order>` 批通道载不动旗标。
+    Queued { len: u8, buf: [u8; 18] },
 }
 
 impl Order {
@@ -80,6 +92,37 @@ impl Order {
                 std::str::from_utf8(&buf[..(*len as usize).min(63)]).unwrap_or("\u{FFFD}")
             }
             _ => "",
+        }
+    }
+
+    /// Shift 排队包裹（ADR-0017 分刀 1）：内令线编码进 18 字节缓冲。
+    /// 两重拒绝：**Chat 语义不可排**（排队聊天无意义，显式闸——短聊天
+    /// 字节上装得进缓冲，长度闸挡不住）+ 超长装不下（长 Chat 是唯一
+    /// 越界者）。**解码端无对称 unwrap 面**：内令还原归消费侧（w3sim
+    /// 剥壳、w3server wire 换算），协议层只保真字节
+    pub fn queued(inner: Order) -> Option<Order> {
+        if matches!(inner, Order::Chat { .. }) {
+            return None; // 聊天不可排（构造面语义闸）
+        }
+        let mut encoded = Vec::with_capacity(18);
+        inner.encode_into(&mut encoded);
+        let len = encoded.len();
+        if len > 18 {
+            return None; // 长聊天（>18 字节）装不进缓冲——长度闸兜底
+        }
+        let mut buf = [0u8; 18];
+        buf[..len].copy_from_slice(&encoded);
+        Some(Order::Queued {
+            len: len as u8,
+            buf,
+        })
+    }
+
+    /// 排队令内码读回（薄读：缓冲原样出——解码归消费侧 [`Order::decode`]）
+    pub fn queued_inner(&self) -> Option<&[u8]> {
+        match self {
+            Order::Queued { len, buf } => Some(&buf[..(*len as usize).min(18)]),
+            _ => None,
         }
     }
 }
@@ -153,6 +196,13 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put(len);
             out.extend_from_slice(&buf[..len as usize]);
         }
+        // Shift 排队（ADR-0017 分刀 1）：tag 10 + 内令线编码原样出——
+        // 缓冲内容由 [`Order::queued`] 构造期保证（≤18 且自描述）
+        Order::Queued { len, buf } => {
+            out.put(10);
+            out.put(len);
+            out.extend_from_slice(&buf[..len as usize]);
+        }
     }
 }
 
@@ -204,6 +254,17 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
                 *b = c.u8()?;
             }
             Ok(Order::Chat {
+                len: len as u8,
+                buf,
+            })
+        }
+        10 => {
+            let len = (c.u8()? as usize).min(18);
+            let mut buf = [0u8; 18];
+            for b in buf.iter_mut().take(len) {
+                *b = c.u8()?;
+            }
+            Ok(Order::Queued {
                 len: len as u8,
                 buf,
             })
@@ -292,6 +353,39 @@ mod tests {
             assert_eq!(used, buf.len());
             assert_eq!(buf[0], 7, "tag 7 定档");
         }
+    }
+
+    /// Shift 排队令往返（ADR-0017 分刀 1）：包裹形态逐字节稳定 + tag 10
+    /// 定档 + 内令字节可独立解回 + Chat 拒绝包裹
+    #[test]
+    fn queued_order_roundtrip() {
+        let move_order = Order::Move {
+            unit: 9,
+            x: 512,
+            y: -512,
+        };
+        let wrapped = Order::queued(move_order).expect("Move 应可排");
+        let mut buf = Vec::new();
+        wrapped.encode_into(&mut buf);
+        assert_eq!(buf[0], 10, "tag 10 定档");
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, wrapped);
+        assert_eq!(used, buf.len());
+        // 内令字节独立解回（消费侧还原路径——w3sim/w3server 同径）
+        let inner_bytes = wrapped.queued_inner().expect("排队令必有内码");
+        assert_eq!(Order::decode(inner_bytes).unwrap().0, move_order);
+        // 最大内令（Cast 18 字节）恰好装满缓冲
+        let cast = Order::Cast {
+            unit: 1,
+            ability: i32::from_be_bytes(*b"AHbz"),
+            level: 3,
+            target: 0,
+            x: 1024,
+            y: -1024,
+        };
+        assert!(Order::queued(cast).is_some(), "Cast 18 字节应可排");
+        // Chat 不可排：构造面语义闸（短聊天字节上装得进——长度闸不够）
+        assert!(Order::queued(Order::chat("-ap")).is_none(), "聊天不可排");
     }
 
     #[test]

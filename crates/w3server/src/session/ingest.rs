@@ -68,7 +68,18 @@ impl Match {
                 accepted.push(o);
                 continue;
             }
-            let actor = match o {
+            // 排队令（ADR-0017 分刀 1）：闸按**内令**裁决（所有权/可见性
+            // 是发令拍事实），通过后原样受理包裹形态——剥壳入队在 sim
+            // apply。坏内码如实拒（同一码表；不静默放行坏字节）
+            let gated = match o {
+                SimOrder::Queued(intent) => intent.into_order(),
+                plain => Some(plain),
+            };
+            let Some(gated) = gated else {
+                rejects.push(Reject::NoSuchUnit(0));
+                continue;
+            };
+            let actor = match gated {
                 SimOrder::Move { unit, .. }
                 | SimOrder::AttackMove { unit, .. }
                 | SimOrder::Attack { unit, .. }
@@ -79,6 +90,8 @@ impl Match {
                 | SimOrder::LearnSkill { unit, .. } => unit,
                 // 上面已提前 continue，这里到不了——穷举护栏
                 SimOrder::Chat { .. } => unreachable!("聊天令已在受理拍提前放行"),
+                // 排队包裹已在 gated 归一展开——不可达；防御臂保 no-panic
+                SimOrder::Queued(_) => 0,
             };
             // 三态：不存在/无主 → NoSuchUnit；属于别人 → NotYourUnit；属于你 → 受理。
             // 合成一个 bool 会把"我的英雄已阵亡"报成"不是你的单位"，
@@ -95,7 +108,7 @@ impl Match {
                     // 攻击与目标施法共用同一道闸：指向的敌方必须此刻可见。
                     // 施法尤其不能漏——否则"能不能对雾里的 id 放出技能"就是
                     // 一台免费的隐身探测器（与攻击同码同义）
-                    let aimed = match o {
+                    let aimed = match gated {
                         SimOrder::Attack { target, .. } => Some(target),
                         SimOrder::Cast { target, .. } => target,
                         SimOrder::BuyItem { shop, .. } => Some(shop),
@@ -137,6 +150,14 @@ impl Match {
         player: PlayerId,
         order: SimOrder,
     ) -> Result<SimOrder, w3sim::ApplyError> {
+        // 排队令剥壳递归（ADR-0017）：授权按**内令**裁决（所有权/可见性
+        // 是发令拍事实），通过后原样回包——sim apply 剥壳再入队
+        if let SimOrder::Queued(intent) = order {
+            let inner = intent.into_order().ok_or(w3sim::ApplyError::NoSuchUnit)?;
+            let ok = self.authorize_pending(player, inner)?;
+            let re = w3sim::QueuedIntent::from_order(ok).ok_or(w3sim::ApplyError::NoSuchUnit)?;
+            return Ok(SimOrder::Queued(re));
+        }
         let unit = match order {
             SimOrder::Move { unit, .. }
             | SimOrder::AttackMove { unit, .. }
@@ -146,6 +167,9 @@ impl Match {
             | SimOrder::BuyItem { unit, .. }
             | SimOrder::UseItem { unit, .. }
             | SimOrder::LearnSkill { unit, .. } => unit,
+            // 排队包裹在本函数入口已剥壳递归（上方 pre-arm return）——
+            // 逻辑不可达；防御臂保穷举（坏形态如实拒）
+            SimOrder::Queued(_) => return Err(w3sim::ApplyError::NoSuchUnit),
             // 聊天在 tick 生效拍被提前拦截，不会走到这里——直连调用方的
             // 穷举护栏（放行即由 Pump::chat 面处理）
             SimOrder::Chat { .. } => return Ok(order),

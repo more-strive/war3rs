@@ -5,6 +5,7 @@ use crate::{ApplyError, Kind, Order, CLOAK_FADE_TICKS};
 
 mod detour;
 mod morph;
+mod queue;
 
 fn run(w: &mut World, ticks: Tick) -> Vec<SimEvent> {
     let mut ev = Vec::new();

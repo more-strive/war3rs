@@ -67,12 +67,25 @@ pub(crate) fn scripted_match(ticks: Tick, hash_every: u32) -> Replay {
 }
 
 pub(crate) fn order_to_wire(o: &SimOrder) -> w3proto::Order {
+    // 排队令（ADR-0017 分刀 1）：扁平载荷 → sim 内令 → 线内令 → 包裹——
+    // 与 w3server::wire 同形（坏载荷防御兜底零位 Stop，录制面不可达）
+    if let SimOrder::Queued(intent) = *o {
+        let inner = intent.into_order().unwrap_or(SimOrder::Stop { unit: 0 });
+        return w3proto::Order::queued(order_to_wire(&inner))
+            .expect("非 Chat 内令必可排（Chat 在构造面被拒）");
+    }
+    order_to_wire_plain(o)
+}
+
+fn order_to_wire_plain(o: &SimOrder) -> w3proto::Order {
     match *o {
         SimOrder::Move { unit, x, y } => w3proto::Order::Move {
             unit,
             x: quant::encode_pos(x),
             y: quant::encode_pos(y),
         },
+        // 排队包裹在 order_to_wire 入口已展开——穷举护栏（防御不炸）
+        SimOrder::Queued(_) => w3proto::Order::Stop { unit: 0 },
         SimOrder::Attack { unit, target } => w3proto::Order::Attack { unit, target },
         SimOrder::Stop { unit } => w3proto::Order::Stop { unit },
         SimOrder::AttackMove { unit, x, y } => w3proto::Order::AttackMove {

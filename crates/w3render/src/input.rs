@@ -345,6 +345,10 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         Order::LearnSkill { .. } => None,
         // 聊天（真人聊天链）：无世界落点
         Order::Chat { .. } => None,
+        // Shift 排队令（ADR-0017 分刀 1）：无落点——排队令不入执行拍，
+        // 落点涟漪只给「已生效」的令；消费臂为穷举性保留（客户端 v1
+        // 尚不上行排队令，W4 客户端刀接 shift 修饰键后走同路）
+        Order::Queued { .. } => None,
     }
 }
 

@@ -272,6 +272,11 @@ pub(super) fn resolve(world: &mut World) {
         // 变身换装（幻象/变身勘察切片③）：AEme 族画像在效果拍换装
         // 施法者——buff 施加之后（与 buff::apply 同相位纪律）
         world.apply_cast_morph(id, cast.ability, cast.level);
+        // 施法完成 = 当前令完成（ADR-0017 弹栈挂钩③）：队首即弹。弹出的
+        // 施法令事件在本施法四相位之后（时序自然成立）；死亡/打断分支
+        // （上方只发 Endcast）**不弹**——打断只失当前令，队列保留
+        // （ADR #4 候选语义，假设档记此）
+        world.advance_queue(id);
         i += 1;
     }
 }
