@@ -1,0 +1,79 @@
+# ADR-0017：Shift 命令队列语义（S6-W4 前置定案）
+
+日期：2026-11-07 ｜ 状态：**立项**（问题清单 + 候选方案已立；实施刀未排
+——⑦ 式跨层宽刀须占用表基本空旷时独占）
+
+## 问题
+
+「DotA 可玩」操作支柱要求 Shift 命令队列一比一（SOLO S6 操作面：Shift+令
+追加队列，现状 ❌ 零处理）。当前 w3sim 是**单槽意图模型**：每条
+`Order::apply` 直接改写实体的 `goal`/`attack`/`auto_acquire` 三元组
+（`world/orders.rs`），新令无条件覆盖旧令——没有队列概念。276 刀已记档
+该缺口的次生影响：`IssueInstant*` 的「即时令不清当前令队列」语义无法
+兑现（世界侧令队列未建，同径入令是最接近现状的诚实行为）。
+
+本 ADR 定：**原版队列语义的问题清单与证据通道、协议形态候选、sim 影响
+面草图**。实施分刀与排期归 PARALLEL 认领（W4 波次）。
+
+## 原版语义问题清单（逐项标注证据态）
+
+| # | 问题 | 常识口径（待证） | 证据通道 |
+|---|---|---|---|
+| 1 | 队列深度上限 | 每单位 32 条 | REA（Game.dll 常量/入队点） |
+| 2 | 非 shift 令语义 | 清空队列并立即成为当前令 | 真机核对（必对——stop/smart 是否例外待验） |
+| 3 | 令完成判定 | move=到达；attack=目标死；attackmove=到达（auto_acquire 姿态是否随队列下一条延续待验）；cast=五相位走完（Finish/Endcast）；hold=无完成 | 语料（0x16 巡逻/0x19 站定令在真局的出现形态）+ REA |
+| 4 | 打断语义 | 死亡清队列；眩晕是否清**队列**（清当前令是既有 BPSE 事实）待证；幻象消散/清场 | REA（状态机打断点）+ 真机 |
+| 5 | 可排队令族 | smart/move/attack/attackmove/巡逻/站定可排；用物品/拾取/购物（shift 右键店）待验；学技/Build 不排队 | 语料 + 真机 |
+| 6 | Instant 令 | `IssueImmediate*` 即发即忘、**不清队列不占队列**（276 刀余量语义的真身） | REA |
+| 7 | 队列满行为 | 丢弃新令（不挤最旧） | REA |
+| 8 | 施法排队衔接 | cast point/backswing 完成后弹下一条；被打断只清后续 | REA + 真机 |
+| 9 | patrol/hold 入队 | 巡逻是循环令（永不「完成」——排队其后的令是否饿死待验） | REA + 真机 |
+
+## 证据通道（ADR-0015 三岔口）
+
+- **REA 定点**（Game.dll 1.27.0.5224）：首问队列——① 队列深度常量与
+  入队函数（shift 位消费点：AbilityFlags 0x01 的读取处）；② 打断路径
+  （眩晕/死亡）是否触队列清空；③ Instant 令与普通令的分岔点。指标：
+  状态机字段/常量地址 + 伪代码证据。
+- **回放语料**（4.3 通道）：`w3g/orders.rs::OrderInfo.flags` 已解析
+  0x10..0x14 载荷首 word——**位 0x01 = shift 排队**（action 文档 v1.01）。
+  两真局 replays 归 manifest 后（物品槽勘察窗的移交件），可直接做
+  「shift 令频率 × 令族 × 追尾形态」直方图，校验上表 #2/#5/#8。
+- **真机核对**：SOLO S6 DoD 总纲的逐项清单顺带覆盖 #2/#4/#8 手感项。
+
+## 协议形态候选
+
+- **A（推荐）：每令头部加 `queued` 位**。`w3proto::Order` 的线格式是
+  逐变体定长字段（`order.rs`），无统一头——做法：变体 tag 字节腾高位
+  （现 tag ≤ 9，取 bit3=0x08 作 queued 位，旧值全部 <8 无碰撞）。
+  **优点**：命令流/录像同编码（w3g flags→queued 位直映，replay 驱动器
+  零换算层）；不新增变体（穷举匹配不扩散）。
+- **B：`Order::Queued(Box<Order>)` 包一层**。优点：零线格式位操作；
+  缺点：每个 match 点多一层解包、回放侧要拆包装才能复用既有换算臂，
+  双层枚举在 server/render/replay 四消费面各留一次穿透代码。
+- 量化坐标（i16）与所有权闸均不动；`Chat`/`LearnSkill` 不参与排队。
+
+## sim 影响面草图
+
+- `Entity` 增 `order_queue: VecDeque<QueuedIntent>`（意图元组：目标
+  `(goal, attack, auto_acquire)` 或 cast 参数——复用现有三元组语义，
+  不为队列新造状态机）；队列**不进世界哈希**则 desync 风险（回放/实况
+  同径铁律）——须进哈希（FNV-1a 逐 tick，§5.5）。
+- `World::apply` 增 `queued: bool`（或 Order 携带）：true=尾部入队，
+  false=清队列+现行覆盖语义（现状不变）。
+- **完成拍弹下一条**的三处挂钩：① 移动到达（`world.rs` 站定清 goal
+  处）；② 攻击目标死（combat 拍 attack=None 处）；③ 施法五相位
+  Finish/Endcast（`world/cast.rs`）。弹出 = 以 queued 语义 apply 下一条。
+- **打断拍清栈**：死亡（既有）；眩晕按 #4 定案补。
+- 桥/VM：`IssueInstant*` 改走「即发不清队列」分岔（#6 定案后）；
+  玩家 shift 上行（w3render app 面）归 W1 落库后的客户端刀。
+
+## 分刀建议（认领时逐刀占用）
+
+1. proto queued 位 + sim 队列地基（入队/弹栈/哈希）+ 单测；
+2. 桥 Instant 语义校正 + VM 发令事件对队列令的镜像（141 面）；
+3. replay 驱动器 flags→queued 映射 + 回放对拍锚；
+4. 客户端 shift 修饰键上行（w3render app 面，W1 后错峰）。
+
+每刀带 file_size_limit 验证（123 刀纪律）；刀 1/2 撞 ⑦ 跨层区
+（jassvm/proto/sim），须占用表基本空旷时独占认领。

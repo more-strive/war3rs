@@ -88,3 +88,29 @@ fn dota_overlay_replaces_ability_texts() {
         "Aamk L10 = 20 points 累计：{u10}"
     );
 }
+
+/// 热键定案锁（S6 依赖 #3 勘察半边，2026-11-07 探针实证）：
+/// DotA 技能热键真身 = **图内导入 `*AbilityStrings.txt` 的 `Hotkey=`**
+/// （1832 段带值、其中 A0* 自定义技 734 个）；w3a 零热键字段（DotA 的
+/// w3a custom=0/热键族 0 次）、`*AbilityFunc.txt` 零 `Hotkey=`、
+/// AbilityMetaData 的热键行（ahky/arhk/auhk）全是 Profile 层引用。
+/// 锚点值 = 图内文件直读实证（优化器固定输出，稳定可钉）。下行接线
+/// （AbilityTextEntry + hotkey 字段）归后续刀——proto/bridge/serve 面
+/// 与在途刀错峰。
+#[test]
+fn dota_ability_hotkeys_live_in_strings_layer() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let t = game.ability_strings();
+    // 自定义技（A0XX）锚点：只有图内段定义——级联命中即证明图内源可达
+    assert_eq!(t.hotkey(*b"A001"), Some("E"), "A001 锚（图内直读 E）");
+    assert_eq!(t.hotkey(*b"A004"), Some("T"), "A004 锚（图内直读 T）");
+    assert_eq!(t.hotkey(*b"A00S"), Some("F"), "A00S 锚（图内直读 F）");
+    // 影子码位（AHbz→Nether Blast）：热键随图内段走（基表同为 B）
+    assert_eq!(t.hotkey(*b"AHbz"), Some("B"), "影子码位热键 B");
+    // 如实缺席锚：Aamk（属性加点）图内段无 Hotkey 键
+    assert_eq!(t.hotkey(*b"Aamk"), None, "Aamk 无热键是事实不是解析缺陷");
+}
