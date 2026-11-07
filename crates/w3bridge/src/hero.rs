@@ -78,3 +78,16 @@ impl<'a> ScriptedGame<'a> {
         rows
     }
 }
+
+impl<'a> ScriptedGame<'a> {
+    /// 技能耗魔行（W2 法力门）：VM 技能册槽序 → (4CC, 级) → amcs 快照
+    /// 查表（round）；册/表缺席答 0（免费不灰）。行序与
+    /// [`HeroPanelRow::abilities`]（game.rs hero_panels）槽序天然对齐
+    pub(crate) fn hero_mana_costs(&self, h: w3jassvm::Handle) -> Vec<i32> {
+        self.vm
+            .ability_book(h)
+            .into_iter()
+            .map(|(code, lv)| self.mana_costs.get(&(code, lv)).copied().unwrap_or(0))
+            .collect()
+    }
+}

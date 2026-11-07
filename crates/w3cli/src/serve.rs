@@ -118,6 +118,8 @@ impl Pump for ScriptedPump {
                         items: r.items,
                         // S4 数值面：缺席如实 0/0/0（观战无面板/未建档）
                         stats: r.stats.unwrap_or((0, 0, 0)),
+                        // 耗魔行（W2 法力门）：槽序对齐 abilities
+                        mana_costs: r.mana_costs,
                     },
                 )
             })

@@ -21,6 +21,8 @@ pub struct HeroPanelRow {
     pub items: Vec<(u8, i32, u8)>,
     /// 三围合成值（基值 + 装备层，S4 数值面）；未建档如实 None
     pub stats: Option<(i32, i32, i32)>,
+    /// 技能耗魔（W2 法力门）：槽序对齐 abilities（amcs round）；缺席 0
+    pub mana_costs: Vec<i32>,
 }
 
 /// 玩家资源提取行（W5 资源下行数据链）：槽 → 四元资源。桥 → 服务器泵
@@ -251,6 +253,7 @@ impl<'a> ScriptedGame<'a> {
             item_names: std::collections::BTreeMap::new(),
             dummy_items: std::collections::BTreeMap::new(),
             learn_caps: std::collections::BTreeMap::new(),
+            mana_costs: std::collections::BTreeMap::new(),
             unit_prices,
             unit_names: names_table,
             ability_strings: None,
@@ -515,6 +518,7 @@ impl<'a> ScriptedGame<'a> {
                     abilities: self.vm.ability_book(h),
                     items: self.vm.inventory_of(h),
                     stats: self.vm.hero_stats(h),
+                    mana_costs: self.hero_mana_costs(h),
                 })
             })
             .collect()

@@ -91,6 +91,10 @@ pub struct ScriptedGame<'a> {
     /// 学技约束（学技能链）：4CC → (levels 上限, reqLevel 习得门槛)——
     /// `with_abilities` 顺带留档（VM 不持有 objdata，引擎闸参数由桥带入）
     pub(crate) learn_caps: std::collections::BTreeMap<i32, (u8, i32)>,
+    /// 技能耗魔表（W2 法力门）：(4CC, 级) → amcs——`with_abilities` 顺带
+    /// 快照（amcs 本征 int，round 精确无损）；hero_mana_costs 的查表源；
+    /// 缺席 = 0（免费技不灰）
+    pub(crate) mana_costs: std::collections::BTreeMap<(i32, u8), i32>,
     /// 物品显示名（S3 物品名刀）：4CC → ItemStrings Name=——
     /// with_item_catalog 顺带快照（物品面条目与 dummy→物品映射后的
     /// 取名源；纯展示面，不参与模拟）

@@ -32,6 +32,10 @@ pub(crate) use resources::{refresh_resources, spawn_resource_bar};
 // 技能格冷却显示（W5 收口）：遮罩 + 角标数字自主体拆出（resources 同构）
 mod cd;
 pub(crate) use cd::{refresh_cooldowns, CooldownMask, CooldownText};
+
+// 法力门（W2 收口）：格底色灰化切换自主体拆出（cd.rs 同构）
+mod gate;
+pub(crate) use gate::refresh_mana_gate;
 // 学技「+」角标（W2a）：原版学技 UI 入口（Ctrl+QWER 增强保留并存）
 mod learn;
 pub(crate) use learn::{refresh_learn_badges, LearnBadge};

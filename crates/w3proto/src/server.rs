@@ -261,6 +261,11 @@ impl ServerMsg {
                 out.put_u32(p.stats.0 as u32);
                 out.put_u32(p.stats.1 as u32);
                 out.put_u32(p.stats.2 as u32);
+                // 耗魔行（W2 法力门）：槽序对齐 abilities，i32 位型
+                out.put(p.mana_costs.len().min(PANEL_ABILITY_CAP) as u8);
+                for c in p.mana_costs.iter().take(PANEL_ABILITY_CAP) {
+                    out.put_u32(*c as u32);
+                }
             }
             ServerMsg::ShopCatalog(c) => {
                 out.put(8);
@@ -423,12 +428,26 @@ impl ServerMsg {
                     items.push((slot, code, charges));
                 }
                 let stats = (c.u32()? as i32, c.u32()? as i32, c.u32()? as i32);
+                // 耗魔行（W2 法力门，尾追字段——同版本两端先例）
+                let n = c.u8()? as usize;
+                if n > PANEL_ABILITY_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "耗魔条目",
+                        n,
+                        cap: PANEL_ABILITY_CAP,
+                    });
+                }
+                let mut mana_costs = Vec::with_capacity(n);
+                for _ in 0..n {
+                    mana_costs.push(c.u32()? as i32);
+                }
                 Ok(ServerMsg::HeroPanel(HeroPanel {
                     hero,
                     skill_points,
                     abilities,
                     items,
                     stats,
+                    mana_costs,
                 }))
             }
             8 => {

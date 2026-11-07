@@ -366,9 +366,12 @@ fn hero_panel_roundtrip_and_caps() {
         ],
         items: vec![(1, i32::from_be_bytes(*b"ckg "), 3)],
         stats: (18, 24, 15),
+        mana_costs: vec![100, 0],
     });
     let bytes = m.encode();
     assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
+    // 耗魔行尾追：1 计数字节 + 2×4B，计数在 len-9（=2 条，槽序对齐）
+    assert_eq!(bytes[bytes.len() - 9], 2, "尾追计数字节=2");
     // 截断拒收（声明两条技能只给一条的载荷）
     assert!(ServerMsg::decode(&bytes[..bytes.len() - 5]).is_err());
     // 技能计数超上限（>16）拒收（学技余量 4 字节在技能计数前）

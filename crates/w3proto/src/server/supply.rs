@@ -41,6 +41,11 @@ pub struct HeroPanel {
     /// 三围合成值 `(STR, AGI, INT)`（S4 数值面，第二百二十九刀）：
     /// 基值 + 装备层——与引擎派生链同源；未建档如实 0/0/0
     pub stats: (i32, i32, i32),
+    /// 技能耗魔（W2 法力门，第二百九十六刀）：槽序对齐 abilities（amcs
+    /// round，本征 int）；表/册缺席如实 0（免费技不灰）。**尾追字段**：
+    /// 老解码多读一字节即 Truncated——仓库内两端同版本发布可接受
+    /// （Welcome map_hash/spectator 先例）
+    pub mana_costs: Vec<i32>,
 }
 
 /// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）

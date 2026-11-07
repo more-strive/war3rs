@@ -34,6 +34,7 @@ impl<'a> ScriptedGame<'a> {
     /// 本目录只供世界侧闸值
     pub fn with_abilities(mut self, catalog: &AbilityCatalog) -> Self {
         let mut profiles: Vec<AbilityProfileWire> = Vec::new();
+        let mut mana_costs: std::collections::BTreeMap<(i32, u8), i32> = Default::default();
         // buff 画像（3.11c）：abuf × ahdu/adur 双轨——双轨时长都在桥侧
         // 量化（ticks_of 同链），轨的选择推迟到世界施加时刻按目标英雄性
         // 挑。任一轨缺席跳过该码（无时长数据不挂——假设档记档）
@@ -41,6 +42,11 @@ impl<'a> ScriptedGame<'a> {
         for (code, a) in &catalog.abilities {
             let ability = i32::from_be_bytes(*code);
             for lv in 1..=u32::from(a.levels.max(1)) {
+                // 耗魔快照（W2 法力门）：amcs 本征 int，round 无损；缺席
+                // 列不记账（hero_mana_costs 查无答 0=免费不灰）
+                if let Some(c) = a.mana_cost(lv) {
+                    mana_costs.insert((ability, lv as u8), c.round() as i32);
+                }
                 let stat_bonus = a.item_stat_bonus(lv);
                 profiles.push(AbilityProfileWire {
                     ability,
@@ -189,6 +195,8 @@ impl<'a> ScriptedGame<'a> {
             .iter()
             .map(|(code, a)| (i32::from_be_bytes(*code), (a.levels, a.req_level)))
             .collect();
+        // 耗魔表归位（W2 法力门；循环内快照已在 profiles 构建段完成）
+        self.mana_costs = mana_costs;
         // Aamk 族技能阶梯（属性加点刀）：`hero_stats` 侧表 → VM 逐级累计
         // 三围（空洞在目录层 hero_attribute_bonus 内插抹平——这里只做
         // 整级枚举搬运，1..=levels 全解）。`+` 按钮的学/忘/升降级三围
