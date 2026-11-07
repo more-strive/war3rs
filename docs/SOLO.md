@@ -131,7 +131,7 @@ WASD/方向键/滚轮镜头、小地图点击/右键、HUD 格点击、聊天输
 
 ### 跨层依赖清单（S6 的非纯客户端件）
 
-1. 玩家资源（金/木）下行——**数据半边已落（第二百八十七刀，2026-11-07：金/木/用粮/粮仓五 crate 链 + `Pump::resources` 逐玩家变更检测，`ClientView.resources` 就位）**；HUD 资源栏渲染归 W5 客户端半边；
+1. 玩家资源（金/木）下行——**数据半边已落（第二百八十七刀，2026-11-07：金/木/用粮/粮仓五 crate 链 + `Pump::resources` 逐玩家变更检测，`ClientView.resources` 就位）**；HUD 资源栏已落（第二百九十刀：`hud/resources.rs` 右上三额行，缺席隐藏）；
 2. 技能/物品冷却下行——proto + serve；
 3. 技能 Hotkey 数据列接线（objdata）；
 4. Shift 命令队列语义——**ADR 候选（下一号 0017）**，协议+sim，排 ⑦；

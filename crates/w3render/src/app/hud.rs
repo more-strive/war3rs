@@ -23,6 +23,11 @@ use super::Viewer;
 // re-export 保持稳定——240 刀 interp.rs+interp/ 目录共存同构）
 mod tooltip;
 pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip, ItemTextProbeRes};
+
+// 资源栏（S6-W5 客户端半边）：自主体拆出同 tooltip 先例——面板与刷新
+// 在 `hud/resources.rs`，此处只声明与再导出
+mod resources;
+pub(crate) use resources::{refresh_resources, spawn_resource_bar};
 pub use tooltip::{ItemTextProbe, ItemTip};
 
 /// 链路状态的 UI 语义（w3render 侧的呈现枚举）。网络语义的真身在各

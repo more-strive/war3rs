@@ -59,7 +59,10 @@ pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundSta
 use chat::{chat_input, refresh_chat, refresh_chat_log};
 pub use console::ConsoleSkin;
 use hover::{refresh_hover_ring, spawn_hover_ring};
-use hud::{refresh_bar, refresh_tooltip, spawn_command_bar, LinkProbeRes};
+use hud::{
+    refresh_bar, refresh_resources, refresh_tooltip, spawn_command_bar, spawn_resource_bar,
+    LinkProbeRes,
+};
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
 pub use input::CastShapeProbe;
@@ -348,7 +351,10 @@ pub fn run(
     // 框选矩形刷新：链外单挂（Update 链已到 Bevy 元组上限 20）——只读
     // viewer.marquee 的 UI 显隐，与链内系统无数据交接，仅需晚于
     // handle_input（同帧看到最新拖拽点）
-    .add_systems(Update, refresh_marquee_rect.after(handle_input));
+    .add_systems(Update, refresh_marquee_rect.after(handle_input))
+    // 资源栏刷新（S6-W5 客户端半边）：同 marquee 链外单挂（Update 元组
+    // 链满 20 的 W1 约束延续）；独立 UI 系统无顺序依赖
+    .add_systems(Update, refresh_resources);
     // 链路探针资源：注入过才显示链路行（无网络的漫游窗没有）
     if let Some(link) = cfg.link.clone() {
         app.insert_resource(LinkProbeRes(link));
@@ -451,6 +457,8 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     // 底部命令栏（3.14）：技能/物品占位格 + 自家英雄信息 + 链路状态行，
     // 热键提示收进栏内右区（顶替原先单独的一行底部提示文本）
     spawn_command_bar(&mut commands);
+    // 资源栏（S6-W5 客户端半边）：右上金/木/粮行——数据缺席整行隐藏
+    spawn_resource_bar(&mut commands);
     let t = &viewer.renderer.terrain;
     let handle = images.add(image_from_rgba(t));
     // 小地图（3.14 余量）：同一张烘焙图再挂一份小尺寸
