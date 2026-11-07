@@ -606,6 +606,82 @@ endfunction";
     );
 }
 
+/// 无串 order id→技能直连（278 刀）：物品被动族（AItb 显影尘）的
+/// ById 令不走串路由——引擎内表 id→ability + 技能册 code 命中即施，
+/// **不依赖 aord 串注入**（AItb Profile 段无 Order= 键，勘察实证）。
+/// FF4 宝石 `IssueImmediateOrderById(dummy, 852625)` 是真图调用点；
+/// 防混淆：有串 id（852095）不落直连（走串路由）、未学者如实 false
+#[test]
+fn no_string_order_id_routes_direct_to_ability() {
+    struct CastRecorder {
+        next_id: u32,
+        log: Rc<RefCell<Vec<i32>>>,
+    }
+    impl SimBackend for CastRecorder {
+        fn advance(&mut self) {}
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            self.next_id += 1;
+            self.next_id
+        }
+        fn cast_ability(
+            &mut self,
+            _unit: u32,
+            ability: i32,
+            _level: u8,
+            _target: Option<u32>,
+            _point: Option<(f32, f32)>,
+        ) -> bool {
+            self.log.borrow_mut().push(ability);
+            true
+        }
+    }
+
+    let script = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native UnitAddAbility takes unit u, integer a returns boolean
+native IssueImmediateOrderById takes unit u, integer o returns boolean
+globals
+    unit u1
+    unit u2
+    boolean r_hit = false
+    boolean r_unlearned = true
+    boolean r_stringed_miss = true
+endglobals
+function main takes nothing returns nothing
+    set u1 = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set u2 = CreateUnit(Player(1), 'hfoo', 100.0, 0.0, 0.0)
+    call UnitAddAbility(u1, 'AItb')
+    set r_hit = IssueImmediateOrderById(u1, 852625)
+    set r_unlearned = IssueImmediateOrderById(u2, 852625)
+    set r_stringed_miss = IssueImmediateOrderById(u1, 852095)
+endfunction";
+    let prog = w3jass::parse(script).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(CastRecorder {
+        next_id: 0,
+        log: Rc::clone(&log),
+    }));
+    it.call("main").expect("main");
+
+    let aitb = i32::from_be_bytes(*b"AItb");
+    let boolg = |n: &str| matches!(it.global(n), Some(crate::Value::Bool(true)));
+    assert!(boolg("r_hit"), "852625→AItb 直连命中（技能册 code 匹配）");
+    assert!(
+        !boolg("r_unlearned"),
+        "u2 未学 AItb → 如实 false（直连要求技能册命中）"
+    );
+    assert!(
+        !boolg("r_stringed_miss"),
+        "有串 id（852095 thunderbolt）走串路由不误中直连——AItb 无 aord 串"
+    );
+    assert_eq!(*log.borrow(), vec![aitb], "恰一次 cast，命中 AItb");
+}
+
 /// 3.11c/3.8 余量：B 码世界 buff 对脚本可见 + `UnitRemoveAbility` 驱散。
 /// 技能册 miss → `world_buff_level` 回退；Remove 两侧命中取或（技能册与
 /// 世界 buff 各管各的）——真图显影尘 `GetUnitAbilityLevel(Bdet)` 轮询的语义面

@@ -182,22 +182,26 @@ pub(crate) fn native(
         let unit = handle.and_then(|h| it.sim.world_of.get(&h.0).copied());
         // ById：整型 order id → 串（OrderId2String 同源反查——id↔串全表
         // 350 行已落〔277 刀，orderev::orders〕：基础命令段 + 技能段（如
-        // 852095 thunderbolt——ById 施法入口闭环）+ 4CC 兜底。无串 id
-        // （FF4 宝石 IssueImmediateOrderById(852625)=AItb 显影尘，引擎
-        // 内建表无串行）反查空串 → 未识如实 false——「id→技能直连」
-        // 消费面归 aord 扩展另刀记档）
-        let order_str: std::borrow::Cow<'_, str> = if by_id {
+        // 852095 thunderbolt——ById 施法入口闭环）+ 4CC 兜底）。无串 id
+        // （物品被动族，FF4 宝石 IssueImmediateOrderById(852625)=AItb
+        // 显影尘）反查空串 → 第三级直连路由（278 刀）：引擎内表
+        // id→ability + 单位技能册命中即施（不依赖 aord 串注入）
+        let (order_str, order_id): (std::borrow::Cow<'_, str>, Option<i32>) = if by_id {
             match args.get(1) {
-                Some(Value::Int(id)) => {
-                    std::borrow::Cow::Owned(super::super::orderev::order_string_of(*id))
-                }
-                _ => std::borrow::Cow::Borrowed(""),
+                Some(Value::Int(id)) => (
+                    std::borrow::Cow::Owned(super::super::orderev::order_string_of(*id)),
+                    Some(*id),
+                ),
+                _ => (std::borrow::Cow::Borrowed(""), None),
             }
         } else {
-            match args.get(1) {
-                Some(Value::Str(s)) => std::borrow::Cow::Borrowed(s.as_ref()),
-                _ => std::borrow::Cow::Borrowed(""),
-            }
+            (
+                match args.get(1) {
+                    Some(Value::Str(s)) => std::borrow::Cow::Borrowed(s.as_ref()),
+                    _ => std::borrow::Cow::Borrowed(""),
+                },
+                None,
+            )
         };
         let order_str = order_str.as_ref();
         // 形态：直 x,y 点（Point/InstantPoint 及 ById 同形）；Loc 从几何域
@@ -265,12 +269,25 @@ pub(crate) fn native(
             },
             // 技能 order 串路由（3.11b）：基础命令四串之外，查单位技能册的
             // 已学技能 × 注入的 order 串表（aord=Order 真值，如 "thunderbolt"），
-            // 命中即施法——真图脚本施法惯用入口（字符串形态；数字 ById 的
-            // order id 表在引擎二进制，留桩诚实记档）。等级 = 技能册等级；
-            // 同一串多技能取「技能添加序首个」（假设档）
+            // 命中即施法——真图脚本施法惯用入口（串形态；ById 经全表反查
+            // 归一到串，277 刀）。等级 = 技能册等级；同一串多技能取
+            // 「技能添加序首个」（假设档）。
+            // 第三级·直连（278 刀）：ById 且反查空串（无串 id——物品被动
+            // 族，引擎内建表无 OrderId2String 行）→ 引擎 id→ability 内表
+            // + 技能册按 code 命中即施（**不依赖 aord 串注入**——AItb 族
+            // 的 Profile 段无 Order= 键，勘察实证）。FF4 宝石
+            // IssueImmediateOrderById(dummy, 852625) → AItb 显影尘是真图
+            // 调用点；被动族受理口径未证（假设档：同径入令）
             _ => {
                 let skill = handle.and_then(|h| {
-                    it.units.get(h).and_then(|u| {
+                    let u = it.units.get(h)?;
+                    if let Some(id) = order_id.filter(|_| order_str.is_empty()) {
+                        let want = super::super::orderev::order_ability_of(id)?;
+                        u.abilities
+                            .iter()
+                            .find(|entry| entry.code == want)
+                            .map(|entry| (entry.code, entry.level))
+                    } else {
                         u.abilities
                             .iter()
                             .find(|entry| {
@@ -280,7 +297,7 @@ pub(crate) fn native(
                                     .is_some_and(|s| s == order_str)
                             })
                             .map(|entry| (entry.code, entry.level))
-                    })
+                    }
                 });
                 match skill {
                     Some((ability, level)) if level > 0 => backend.cast_ability(

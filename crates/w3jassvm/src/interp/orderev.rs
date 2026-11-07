@@ -73,6 +73,16 @@ pub(crate) fn order_string_of(id: i32) -> String {
     String::new()
 }
 
+/// 无串 order id → 引擎关联技能 4CC（直连路由数据面，278 刀——
+/// [`orders::ORDER_ABILITIES`]；消费在 sim 域 ById 第三级：FF4 宝石
+/// `IssueImmediateOrderById(852625)` → AItb 显影尘）。无关联 → None
+pub(crate) fn order_ability_of(id: i32) -> Option<i32> {
+    orders::ORDER_ABILITIES
+        .iter()
+        .find(|&&(x, _)| x == id)
+        .map(|&(_, a)| a)
+}
+
 /// 命中本域 native → Some；None = 不是本域的，交给下一层分发
 pub(crate) fn native(
     it: &mut super::Interp<'_>,

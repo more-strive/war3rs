@@ -33,6 +33,10 @@ const FUNC_FILES: &[&str] = &[
     r"Units\NeutralAbilityFunc.txt",
     r"Units\CommonAbilityFunc.txt",
     r"Units\CampaignAbilityFunc.txt",
+    // 物品技能 Profile（278 刀勘察补漏）：AI** 段在此不在上面七件——
+    // AIan/AIin/AIrs 带 Order=（animatedead/inferno/resurrection，物品
+    // 主动技族）；AItb（显影尘）段确无 Order=（无串 id 直连路由的实证）
+    r"Units\ItemAbilityFunc.txt",
 ];
 
 /// 段名（小写对象 id）→ 键 → 原始值（已去引号/去首尾空白）
