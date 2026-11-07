@@ -32,6 +32,9 @@ pub(crate) use resources::{refresh_resources, spawn_resource_bar};
 // 技能格冷却显示（W5 收口）：遮罩 + 角标数字自主体拆出（resources 同构）
 mod cd;
 pub(crate) use cd::{refresh_cooldowns, CooldownMask, CooldownText};
+// 学技「+」角标（W2a）：原版学技 UI 入口（Ctrl+QWER 增强保留并存）
+mod learn;
+pub(crate) use learn::{refresh_learn_badges, LearnBadge};
 pub use tooltip::{ItemTextProbe, ItemTip};
 
 /// 链路状态的 UI 语义（w3render 侧的呈现枚举）。网络语义的真身在各
@@ -356,6 +359,26 @@ fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, key: H
                             ..default()
                         },
                         TextColor(Color::srgb(0.98, 0.92, 0.55)),
+                        Visibility::Hidden,
+                    ));
+                    // 学技「+」角标（W2a）：原版学技 UI 入口——左上角，
+                    // refresh_learn_badges 按余量/槽码显隐；点亮时点击 =
+                    // 学技（input.rs badge 分流），未亮时格本体布防
+                    slot.spawn((
+                        LearnBadge(usize::from(i)),
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: Val::Px(0.0),
+                            top: Val::Px(0.0),
+                            padding: UiRect::horizontal(Val::Px(2.0)),
+                            ..default()
+                        },
+                        Text::new("+"),
+                        TextFont {
+                            font_size: FontSize::Px(11.0),
+                            ..default()
+                        },
+                        TextColor(Color::srgb(0.55, 0.98, 0.45)),
                         Visibility::Hidden,
                     ));
                 }

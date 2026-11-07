@@ -339,6 +339,7 @@ pub(super) fn handle_input(
     mut wheel: MessageReader<bevy::input::mouse::MouseWheel>,
     windows: Query<&Window>,
     hud_slots: Query<(&HudSlot, &ComputedNode, &UiGlobalTransform)>,
+    learn_badges: Query<(&super::hud::LearnBadge, &ComputedNode, &UiGlobalTransform)>,
     mut exit: MessageWriter<AppExit>,
 ) {
     let typing = viewer.chat.is_some();
@@ -535,23 +536,44 @@ pub(super) fn handle_input(
     // —— HUD 格命中（先于世界判定，同小地图/商店纪律）：光标在技能/
     // 物品格上 → 左键 = 按该格热键布防（与 QWER/1-6 键盘**同一解析路径**
     // input::arm_hud_key——原版「点格=用」语义；空格/空面板 None 静默），
-    // 右键吞——格上的点绝不能穿透到世界（那会打到地图角落发令/误选）
+    // 右键吞——格上的点绝不能穿透到世界（那会打到地图角落发令/误选）。
+    // 学技「+」角标（W2a）命中优先于格布防——亮起时点格 = 学技
+    // （learn_hud_key 落令，原版学技 UI 路径；Ctrl+QWER 增强保留）
     let mut on_hud_slot = false;
     if let Some(p) = cursor {
-        let hit_key = hud_slots
+        let hit_badge = learn_badges
             .iter()
             .find(|(_, node, transform)| node.contains_point(**transform, Vec2::new(p[0], p[1])))
-            .map(|(s, _, _)| s.0);
-        if let Some(key) = hit_key {
+            .map(|(b, _, _)| b.0);
+        if let Some(i) = hit_badge {
             on_hud_slot = true;
             if mouse.just_pressed(MouseButton::Left) {
-                if let Some(arm) = view
+                if let Some(order) = view
                     .panel
                     .as_ref()
-                    .and_then(|p| input::arm_hud_key(p, cast_shapes.as_ref(), key))
+                    .and_then(|p| input::learn_hud_key(p, HudKey::Ability(i as u8)))
                 {
-                    *attack_move_armed = false;
-                    *cast_armed = Some(arm);
+                    submit(renderer, Some(sc), orders, note, orders_sent, order);
+                }
+            }
+        } else {
+            let hit_key = hud_slots
+                .iter()
+                .find(|(_, node, transform)| {
+                    node.contains_point(**transform, Vec2::new(p[0], p[1]))
+                })
+                .map(|(s, _, _)| s.0);
+            if let Some(key) = hit_key {
+                on_hud_slot = true;
+                if mouse.just_pressed(MouseButton::Left) {
+                    if let Some(arm) = view
+                        .panel
+                        .as_ref()
+                        .and_then(|p| input::arm_hud_key(p, cast_shapes.as_ref(), key))
+                    {
+                        *attack_move_armed = false;
+                        *cast_armed = Some(arm);
+                    }
                 }
             }
         }

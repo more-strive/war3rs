@@ -371,6 +371,8 @@ pub fn run(
     // 选择接线（W2a 拆分刀）：编队/左键全生命周期/F1——链外单挂，
     // 同帧晚于 handle_input（读 panel_hit）
     .add_systems(Update, handle_selection.after(handle_input))
+    // 学技「+」角标显隐（W2a）：读 panel 余量/槽码——链外单挂同款约束
+    .add_systems(Update, hud::refresh_learn_badges.after(handle_input))
     .add_systems(Update, refresh_marquee_rect.after(handle_input))
     // 瞄准圈 + 准星光标：链外单挂（同 marquee 约束），只读布防态与光标
     .add_systems(Update, refresh_aim.after(handle_input))
