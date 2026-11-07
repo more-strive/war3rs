@@ -64,7 +64,8 @@ pub(crate) fn order_id_of(s: &str) -> i32 {
 
 /// 引擎 order id → order 串（OrderId2String）：基础六串反查；4CC 段
 /// 反解四字符；未识（含长串 0 段）空串（引擎对未知 id 的口径未证，如实）
-fn order_string_of(id: i32) -> String {
+/// sim 域 Issue\*OrderById 反查共用（3.11b 整型半边——Id→串→路由同源）
+pub(crate) fn order_string_of(id: i32) -> String {
     if let Some((k, _)) = BASE_ORDERS.iter().find(|(_, c)| BASE_ORDER_ID + *c == id) {
         return (*k).to_string();
     }

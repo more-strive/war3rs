@@ -488,6 +488,115 @@ endfunction";
     assert_eq!(calls[1].3, None, "Immediate 无目标");
 }
 
+/// Issue\*OrderById 整型半边（3.11b）：id 经 OrderId2String 同源反查后
+/// 复用串路由——基础命令段 0xD0000+动作码闭环（stop=851972/attack=851983/
+/// move=851986）；技能长串 id 段（引擎表未引）反查空 → 如实 false
+/// （FF4 宝石 `IssueImmediateOrderById(852625)` 真图调用点是该段实证缺口，
+/// 全表归社区表+语料交叉另刀）；Instant 四变体同径入令、instantTargetWidget
+/// 尾参 v1 忽略（队列差异记档余量）
+#[test]
+fn issue_order_by_id_routes_via_order_id_table() {
+    struct OrderRecorder {
+        next_id: u32,
+        log: Rc<RefCell<Vec<&'static str>>>,
+    }
+    impl SimBackend for OrderRecorder {
+        fn advance(&mut self) {}
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            self.next_id += 1;
+            self.next_id
+        }
+        fn order_stop(&mut self, _u: u32) -> bool {
+            self.log.borrow_mut().push("stop");
+            true
+        }
+        fn order_attack(&mut self, _u: u32, _t: u32) -> bool {
+            self.log.borrow_mut().push("attack");
+            true
+        }
+        fn order_move(&mut self, _u: u32, _x: f32, _y: f32) -> bool {
+            self.log.borrow_mut().push("move");
+            true
+        }
+        fn cast_ability(
+            &mut self,
+            _unit: u32,
+            _ability: i32,
+            _level: u8,
+            _target: Option<u32>,
+            _point: Option<(f32, f32)>,
+        ) -> bool {
+            self.log.borrow_mut().push("cast");
+            true
+        }
+    }
+
+    let script = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native IssueImmediateOrderById takes unit u, integer o returns boolean
+native IssuePointOrderById takes unit u, integer o, real x, real y returns boolean
+native IssueTargetOrderById takes unit u, integer o, widget t returns boolean
+native IssueInstantTargetOrderById takes unit u, integer o, widget t, widget it returns boolean
+native IssueInstantPointOrder takes unit u, string o, real x, real y, widget it returns boolean
+globals
+    unit u1
+    unit u2
+    boolean r_stop = false
+    boolean r_atk = false
+    boolean r_move = false
+    boolean r_ff4_miss = true
+    boolean r_inst_atk = false
+    boolean r_inst_pt = false
+endglobals
+function main takes nothing returns nothing
+    set u1 = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set u2 = CreateUnit(Player(1), 'hfoo', 100.0, 0.0, 0.0)
+    set r_stop = IssueImmediateOrderById(u1, 851972)
+    set r_atk = IssueTargetOrderById(u1, 851983, u2)
+    set r_move = IssuePointOrderById(u1, 851986, 50.0, 60.0)
+    set r_ff4_miss = IssueImmediateOrderById(u1, 852625)
+    set r_inst_atk = IssueInstantTargetOrderById(u1, 851983, u2, u2)
+    set r_inst_pt = IssueInstantPointOrder(u1, \"move\", 70.0, 80.0, u2)
+endfunction";
+    let prog = w3jass::parse(script).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(OrderRecorder {
+        next_id: 0,
+        log: Rc::clone(&log),
+    }));
+    it.call("main").expect("main");
+
+    let boolg = |n: &str| matches!(it.global(n), Some(crate::Value::Bool(true)));
+    assert!(
+        boolg("r_stop"),
+        "stop 段 id（0xD0000+4）反查命中 → order_stop"
+    );
+    assert!(boolg("r_atk"), "attack 段 id 反查命中 → order_attack");
+    assert!(boolg("r_move"), "move 段 id 反查命中 → order_move");
+    assert!(
+        !boolg("r_ff4_miss"),
+        "技能段 id（FF4 852625）反查空 → 如实 false"
+    );
+    assert!(
+        boolg("r_inst_atk"),
+        "InstantTargetOrderById 与 TargetOrderById 同径（尾参 instantTarget 忽略）"
+    );
+    assert!(
+        boolg("r_inst_pt"),
+        "InstantPointOrder 串形态直实参点（instantTargetWidget 尾参忽略）"
+    );
+    assert_eq!(
+        *log.borrow(),
+        vec!["stop", "attack", "move", "attack", "move"],
+        "五次入令按序记账（cast 零命中——技能段 ById 反查空不走施法臂）"
+    );
+}
+
 /// 3.11c/3.8 余量：B 码世界 buff 对脚本可见 + `UnitRemoveAbility` 驱散。
 /// 技能册 miss → `world_buff_level` 回退；Remove 两侧命中取或（技能册与
 /// 世界 buff 各管各的）——真图显影尘 `GetUnitAbilityLevel(Bdet)` 轮询的语义面

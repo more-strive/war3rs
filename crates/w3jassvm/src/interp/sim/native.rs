@@ -161,72 +161,106 @@ pub(crate) fn native(
         return Some(Ok(Value::Null));
     }
 
-    // —— 指令族（命令上下文 2.3，v1 = 四个字符串变体；ById/Instant/Build
-    // 留零值桩——诚实留在桩册）。参数序：单位句柄、指令串、（点/位置/目标）。
+    // —— 指令族（命令上下文 2.3；3.11b 整型半边落：串四变体 + ById 四变体
+    // + Instant 四变体〔串两/ById 两〕；Build/Neutral 留零值桩——建造与
+    // 中立商店购买语义世界侧未建，诚实留在桩册）。参数序：单位句柄、
+    // 指令（串或 ById 的整型 order id）、（点/位置/目标）。
     // 指令串大小写敏感、未识指令如实 false（war3 对单位不能接受的指令亦
     // 返 false——假设档：未逐一逆向，按字面匹配）。
-    if let Some(order) = name.strip_prefix("Issue").and_then(|n| {
-        // IssuePointOrder / IssuePointOrderLoc / IssueTargetOrder / IssueImmediateOrder
-        // （ById 后缀的整型指令变体不在此列——仍在桩册）
-        match n {
-            "PointOrder" | "PointOrderLoc" | "TargetOrder" | "ImmediateOrder" => Some(n),
-            _ => None,
-        }
+    if let Some((order, by_id)) = name.strip_prefix("Issue").and_then(|n| match n {
+        "PointOrder" | "PointOrderLoc" | "TargetOrder" | "ImmediateOrder" | "InstantPointOrder"
+        | "InstantTargetOrder" => Some((n, false)),
+        "PointOrderById"
+        | "PointOrderByIdLoc"
+        | "TargetOrderById"
+        | "ImmediateOrderById"
+        | "InstantPointOrderById"
+        | "InstantTargetOrderById" => Some((n, true)),
+        _ => None,
     }) {
         let handle = args.first().and_then(Value::as_handle);
         let unit = handle.and_then(|h| it.sim.world_of.get(&h.0).copied());
-        let order_str = match args.get(1) {
-            Some(Value::Str(s)) => s.as_ref(),
-            _ => "",
+        // ById：整型 order id → 串（OrderId2String 同源反查——基础命令段
+        // 0xD0000+动作码 + 4CC 段；技能长串 id 段引擎表未引，反查空串→
+        // 未识 false。FF4 宝石 IssueImmediateOrderById(852625) 实证该段
+        // 缺口，order id→串全表归社区表+语料交叉另刀——记档余量）
+        let order_str: std::borrow::Cow<'_, str> = if by_id {
+            match args.get(1) {
+                Some(Value::Int(id)) => {
+                    std::borrow::Cow::Owned(super::super::orderev::order_string_of(*id))
+                }
+                _ => std::borrow::Cow::Borrowed(""),
+            }
+        } else {
+            match args.get(1) {
+                Some(Value::Str(s)) => std::borrow::Cow::Borrowed(s.as_ref()),
+                _ => std::borrow::Cow::Borrowed(""),
+            }
         };
-        // 点坐标：PointOrder 直接实参；PointOrderLoc 从几何域位置表读
-        // （对齐 units 域 CreateUnitAtLoc 的 loc_get 读法；坏柄 → (0,0)）
-        let point = if order == "PointOrder" {
+        let order_str = order_str.as_ref();
+        // 形态：直 x,y 点（Point/InstantPoint 及 ById 同形）；Loc 从几何域
+        // 位置表读（对齐 units 域 CreateUnitAtLoc 的 loc_get 读法；坏柄 → (0,0)）
+        let point = if matches!(
+            order,
+            "PointOrder" | "InstantPointOrder" | "PointOrderById" | "InstantPointOrderById"
+        ) {
             Some((
                 args.get(2).map_or(0.0, Value::as_num),
                 args.get(3).map_or(0.0, Value::as_num),
             ))
-        } else if order == "PointOrderLoc" {
+        } else if matches!(order, "PointOrderLoc" | "PointOrderByIdLoc") {
             args.get(2)
                 .and_then(Value::as_handle)
                 .and_then(|l| it.geom.loc_get(l))
         } else {
             None
         };
-        let target = if order == "TargetOrder" {
-            args.get(2).and_then(Value::as_handle).and_then(|h| {
-                // 目标是 widget 基型：非单位句柄（物品/可破坏物）无世界映射 → None
-                it.sim.world_of.get(&h.0).copied()
-            })
+        // 目标是 widget 基型：非单位句柄（物品/可破坏物）无世界映射 → None；
+        // Instant 两形的尾参 instantTargetWidget（即时效果目标）v1 忽略——
+        // 「即时令不清当前令队列」的队列差异同记余量（世界侧令队列未建，
+        // 同径入令是最接近现状的诚实行为）
+        let target = if matches!(
+            order,
+            "TargetOrder" | "InstantTargetOrder" | "TargetOrderById" | "InstantTargetOrderById"
+        ) {
+            args.get(2)
+                .and_then(Value::as_handle)
+                .and_then(|h| it.sim.world_of.get(&h.0).copied())
         } else {
             None
         };
+        let immediate = matches!(order, "ImmediateOrder" | "ImmediateOrderById");
+        let to_unit = matches!(
+            order,
+            "TargetOrder" | "InstantTargetOrder" | "TargetOrderById" | "InstantTargetOrderById"
+        );
+        let to_point = matches!(
+            order,
+            "PointOrder"
+                | "PointOrderLoc"
+                | "PointOrderById"
+                | "PointOrderByIdLoc"
+                | "InstantPointOrder"
+                | "InstantPointOrderById"
+        );
         let Some(unit) = unit else {
             return Some(Ok(Value::Bool(false))); // 未桥接单位（backend 后挂/摆件）
         };
         let mut backend = it.sim.backend.take().expect("checked above");
         let ok = match order {
-            _ if order_str == "stop" && order == "ImmediateOrder" => backend.order_stop(unit),
-            _ if (order_str == "attack" || order_str == "smart") && order == "TargetOrder" => {
-                match target {
-                    Some(t) => backend.order_attack(unit, t),
-                    None => false,
-                }
-            }
-            _ if (order_str == "attack" || order_str == "smart")
-                && (order == "PointOrder" || order == "PointOrderLoc") =>
-            {
-                match point {
-                    Some((x, y)) => backend.order_attack_move(unit, x, y),
-                    None => false,
-                }
-            }
-            _ if order_str == "move" && (order == "PointOrder" || order == "PointOrderLoc") => {
-                match point {
-                    Some((x, y)) => backend.order_move(unit, x, y),
-                    None => false,
-                }
-            }
+            _ if order_str == "stop" && immediate => backend.order_stop(unit),
+            _ if (order_str == "attack" || order_str == "smart") && to_unit => match target {
+                Some(t) => backend.order_attack(unit, t),
+                None => false,
+            },
+            _ if (order_str == "attack" || order_str == "smart") && to_point => match point {
+                Some((x, y)) => backend.order_attack_move(unit, x, y),
+                None => false,
+            },
+            _ if order_str == "move" && to_point => match point {
+                Some((x, y)) => backend.order_move(unit, x, y),
+                None => false,
+            },
             // 技能 order 串路由（3.11b）：基础命令四串之外，查单位技能册的
             // 已学技能 × 注入的 order 串表（aord=Order 真值，如 "thunderbolt"），
             // 命中即施法——真图脚本施法惯用入口（字符串形态；数字 ById 的
