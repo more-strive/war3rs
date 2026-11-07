@@ -41,6 +41,7 @@ mod audio;
 mod chat;
 mod console;
 mod fx;
+mod gameover;
 mod hover;
 mod hud;
 mod icons;
@@ -61,10 +62,11 @@ use aim::{refresh_aim, spawn_aim_ring};
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use chat::{chat_input, refresh_chat, refresh_chat_log};
 pub use console::ConsoleSkin;
+use gameover::{refresh_game_over, spawn_game_over_panel};
 use hover::{refresh_hover_ring, spawn_hover_ring};
 use hud::{
-    refresh_bar, refresh_cooldowns, refresh_resources, refresh_tooltip, spawn_command_bar,
-    spawn_resource_bar, LinkProbeRes,
+    refresh_bar, refresh_cooldowns, refresh_mana_gate, refresh_resources, refresh_tooltip,
+    spawn_command_bar, spawn_resource_bar, LinkProbeRes,
 };
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
@@ -334,6 +336,7 @@ pub fn run(
             spawn_hover_ring,
             spawn_aim_ring,
             spawn_marquee_rect,
+            spawn_game_over_panel,
         )
             .chain(),
     )
@@ -374,11 +377,16 @@ pub fn run(
     // 学技「+」角标显隐（W2a）：读 panel 余量/槽码——链外单挂同款约束
     .add_systems(Update, hud::refresh_learn_badges.after(handle_input))
     .add_systems(Update, refresh_marquee_rect.after(handle_input))
+    // 终局画面显隐（W6a）：view.winner 驱动——链外单挂同款约束
+    .add_systems(Update, refresh_game_over)
     // 瞄准圈 + 准星光标：链外单挂（同 marquee 约束），只读布防态与光标
     .add_systems(Update, refresh_aim.after(handle_input))
     // 资源栏刷新（S6-W5 客户端半边）：同 marquee 链外单挂（Update 元组
     // 链满 20 的 W1 约束延续）；独立 UI 系统无顺序依赖
-    .add_systems(Update, (refresh_resources, refresh_cooldowns));
+    .add_systems(
+        Update,
+        (refresh_resources, refresh_cooldowns, refresh_mana_gate),
+    );
     // 链路探针资源：注入过才显示链路行（无网络的漫游窗没有）
     if let Some(link) = cfg.link.clone() {
         app.insert_resource(LinkProbeRes(link));

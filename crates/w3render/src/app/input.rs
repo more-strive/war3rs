@@ -346,7 +346,9 @@ pub(super) fn handle_input(
     if !typing && keys.just_pressed(KeyCode::Escape) {
         viewer.attack_move_armed = false; // 布防是可撤销的姿态，Esc 先撤再退场
         viewer.cast_armed = None; // 施法布防同理
-        if viewer.shop_open.take().is_some() {
+                                  // 终局画面在场（W6a）：Esc 直退——商店面板先关分支对终局无意义
+                                  // （观战者/胜者的面板都该让位给结算屏）
+        if viewer.view.winner.is_none() && viewer.shop_open.take().is_some() {
             return; // 商店面板开着：Esc 先关面板（第二下才退场）
         }
         exit.write(AppExit::Success);
