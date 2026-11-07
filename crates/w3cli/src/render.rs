@@ -173,6 +173,17 @@ pub(crate) fn watch_run(
         },
         _ => None,
     };
+    // 物品文本探针（270 消费半边）：与名册同源级联（GameData + 图内 overlay）
+    let items = match (art_dir, map_path) {
+        (Some(dir), Some(map)) => match item_text_probe(dir, map) {
+            Ok(p) => Some(p),
+            Err(e) => {
+                eprintln!("物品文本装载失败，物品格 hover 回退 4CC：{e}");
+                None
+            }
+        },
+        _ => None,
+    };
     let mut loading = None;
     args.map = map_path
         .map(|path| -> Result<_, Box<dyn std::error::Error>> {
@@ -232,6 +243,7 @@ pub(crate) fn watch_run(
         console,
         names,
         model_supply,
+        items,
     )
 }
 
@@ -254,6 +266,27 @@ fn name_probe(
     );
     Ok(std::sync::Arc::new(move |rc| {
         catalog.names.get(&rc.to_be_bytes()).cloned()
+    }))
+}
+
+/// 物品文本探针（270 消费半边）：`item_strings` 侧表快照（264 数据面；
+/// 级联最新归档胜——图内 1025 段整表替换生效版）。name/description 两键
+/// ——DotA 键迁移定案：悬停文本在 `Description=`（Tip/Ubertip 置空）
+#[cfg(feature = "window")]
+fn item_text_probe(
+    game_dir: &Path,
+    map_path: &Path,
+) -> Result<w3render::app::ItemTextProbe, Box<dyn std::error::Error>> {
+    let mut gd = w3objdata::GameData::open(game_dir)?;
+    let arc = w3mpq::Archive::open(map_path)?;
+    gd.overlay_map(arc);
+    let strings = gd.item_strings();
+    println!("物品文本 : {} 段（图内覆盖生效版）", strings.sections());
+    Ok(std::sync::Arc::new(move |code| {
+        let id = code.to_be_bytes();
+        let name = strings.name(id)?.to_string();
+        let description = strings.description(id).unwrap_or_default().to_string();
+        Some(w3render::app::ItemTip { name, description })
     }))
 }
 
@@ -423,6 +456,32 @@ fn cast_shape_probe(
 #[cfg(all(test, feature = "window"))]
 mod name_tests {
     use super::*;
+
+    /// 真档物品文本锁（270 消费半边）：基表经典物品回真名（英文安装），
+    /// 图内 1025 段整表替换生效版（264 定案）——DotA 自定义 I0XX 命中、
+    /// 悬停文本走 Description 键迁移。缺语料跳过（corpus 规约）
+    #[test]
+    fn item_text_probe_resolves_real_strings() {
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let game = base.join("../../testdata/WarcraftIIIFrozenThrone");
+        let map = base.join("../../testdata/DotA v6.83d.w3x");
+        if !game.is_dir() || !map.is_file() {
+            eprintln!("skip: 语料缺席");
+            return;
+        }
+        let probe = item_text_probe(&game, &map).expect("物品文本装载");
+        // 生效表 = 图内 1025 段**整表替换**（264 定案——基表段只留图内那
+        // 28 段，基表经典物品如实缺席）：锚 DotA 自定义物品 I007（Manta）
+        let manta = probe(i32::from_be_bytes(*b"I007")).expect("I007 图内段命中");
+        assert!(
+            manta.name.contains("Illusion"),
+            "Manta 名锚：{}",
+            manta.name
+        );
+        assert!(!manta.description.is_empty(), "Manta 说明非空（键迁移面）");
+        // 查无 rawcode：如实 None（hover 回退 4CC 的语义在渲染侧）
+        assert!(probe(i32::from_be_bytes(*b"ZZZZ")).is_none());
+    }
 
     /// 真档名册锁（227 余量②）：探针对经典单位回真名（英文安装语料），
     /// DotA 图内覆盖生效版含自定义单位名。缺语料跳过（corpus 规约）。

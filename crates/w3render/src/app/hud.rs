@@ -22,7 +22,8 @@ use super::Viewer;
 // 整段 tooltip 面迁 `hud/tooltip.rs`；子模块在此声明，外部路径经
 // re-export 保持稳定——240 刀 interp.rs+interp/ 目录共存同构）
 mod tooltip;
-pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip};
+pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip, ItemTextProbeRes};
+pub use tooltip::{ItemTextProbe, ItemTip};
 
 /// 链路状态的 UI 语义（w3render 侧的呈现枚举）。网络语义的真身在各
 /// 宿主壳（w3game 的 `LinkStatus`），壳负责映射——w3render 不依赖

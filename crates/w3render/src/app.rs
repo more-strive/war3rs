@@ -65,6 +65,7 @@ use input::{demo_driver, handle_input};
 // 供给类型在 scene::model::impostor（默认档——宿主装载层无窗口依赖），
 // 这里给 w3game/w3cli 一个与 IconProbe 系并列的便捷出口
 pub use crate::scene::model::impostor::{ModelProbe, ModelSupply};
+pub use hud::{ItemTextProbe, ItemTip};
 use minimap::{refresh_minimap, spawn_minimap};
 pub use name_tip::NameProbe;
 use name_tip::{refresh_name_tip, spawn_name_tip};
@@ -117,6 +118,9 @@ pub struct WatchConfig {
     /// 单位名字探针（227 余量②/S4）：rawcode → 名。宿主（w3cli render 侧）
     /// 从 objdata names 侧表注入；`None`（未传 `--art`）= hover 回退 4CC 码
     pub names: Option<NameProbe>,
+    /// 物品文本探针（270 消费半边）：4CC → 名称/悬停说明（264 ItemStrings
+    /// 数据面）。宿主快照注入；`None` = 物品格 hover 回退 4CC（同款降级）
+    pub items: Option<ItemTextProbe>,
     /// 单位 3D 模型供给（R3 收官）：kind 档种子 + rawcode 惰性探针，宿主
     /// （w3cli `watch_models` 层）装载。`None`（未传 `--models`）= 全 2D
     /// 精灵路径，行为与本刀之前逐位一致——美术是增益不是门槛
@@ -322,6 +326,10 @@ pub fn run(
     }
     // 单位名字探针（227 余量②）：缺席 → hover 回退 4CC 码
     app.insert_resource(name_tip::NameProbeRes(cfg.names));
+    // 物品文本探针（270 消费半边）：缺席 → 物品格 hover 回退 4CC
+    if let Some(probe) = cfg.items {
+        app.insert_resource(hud::ItemTextProbeRes(probe));
+    }
     app.run();
 }
 

@@ -15,6 +15,8 @@
 //! permissive 口径。`|n` 换行标记与 `<码,DataX>` 占位符在 238 锁定的
 //! 语料样本中未出现：字面回退记档，占位符替换归桥侧数据面另刀。
 
+use std::sync::Arc;
+
 use bevy::prelude::*;
 use bevy::ui::BorderColor;
 
@@ -22,6 +24,24 @@ use super::super::Viewer;
 use super::{HudSlot, BAR_HEIGHT};
 
 use crate::input::HudKey;
+
+/// 物品悬停文本（270 消费半边）：name + 悬停说明（DotA 键迁移定案——
+/// 悬停文本在 `Description=`，264 数据面）。纯 String——本 crate 无
+/// objdata 依赖，抽取与查表在宿主外（探针纪律）
+#[derive(Debug, Clone)]
+pub struct ItemTip {
+    pub name: String,
+    pub description: String,
+}
+
+/// 物品文本探针：4CC → [`ItemText`]。宿主（w3cli render 侧）从
+/// `GameData::item_strings()` 快照注入；`None`（未传 `--art`/装载失败）=
+/// 物品格 hover 回退 4CC（IconProbe 同款降级）
+pub type ItemTextProbe = Arc<dyn Fn(i32) -> Option<ItemTip> + Send + Sync>;
+
+/// 探针资源（LinkProbeRes 同构：注入过才消费）
+#[derive(Resource)]
+pub(crate) struct ItemTextProbeRes(pub(crate) ItemTextProbe);
 
 /// tooltip 面板根（显示/隐藏由 [`refresh_tooltip`] 控制）
 #[derive(Component)]
@@ -127,6 +147,7 @@ pub(crate) fn spawn_tooltip(commands: &mut Commands) {
 pub(crate) fn refresh_tooltip(
     viewer: NonSend<Viewer>,
     windows: Query<&Window>,
+    items: Option<Res<ItemTextProbeRes>>,
     slots: Query<(&HudSlot, &ComputedNode, &UiGlobalTransform)>,
     mut panel_q: Query<&mut Node, With<TooltipPanel>>,
     title_q: Query<Entity, (With<TooltipTitle>, Without<TooltipBody>)>,
@@ -139,33 +160,60 @@ pub(crate) fn refresh_tooltip(
     let mut show: Option<String> = None;
     if let (Some(cursor), Some(panel)) = (window.cursor_position(), viewer.view.panel.as_ref()) {
         for (slot, node, transform) in slots.iter() {
-            let HudKey::Ability(i) = slot.0 else { continue };
-            let Some(&(_, lv)) = panel.abilities.get(usize::from(i)) else {
-                continue;
-            };
-            if lv == 0 {
-                continue; // 未学格不 hover（禁用态无说明）
-            }
             // S4 窗同款命中口径（物理像素真布局判定）
             if !node.contains_point(*transform, cursor) {
                 continue;
             }
-            {
-                let code = &panel.abilities[usize::from(i)].0;
-                let b = code.to_be_bytes();
-                let c4 = String::from_utf8_lossy(&b).trim().to_string();
-                match viewer.view.ability_texts.get(&(*code, lv)) {
-                    Some(e) if !e.name.is_empty() => {
-                        let head = format!("{}, lv {}", e.name, lv);
-                        show = match (!e.tip.is_empty(), !e.ubertip.is_empty()) {
-                            (true, true) => Some(format!("{head}\n{}\n{}", e.tip, e.ubertip)),
-                            (true, false) => Some(format!("{head}\n{}", e.tip)),
-                            _ => Some(head),
-                        };
+            match slot.0 {
+                HudKey::Ability(i) => {
+                    let Some(&(_, lv)) = panel.abilities.get(usize::from(i)) else {
+                        continue;
+                    };
+                    if lv == 0 {
+                        continue; // 未学格不 hover（禁用态无说明）
                     }
-                    _ => show = Some(format!("{c4}, lv {lv}")),
+                    let code = &panel.abilities[usize::from(i)].0;
+                    let b = code.to_be_bytes();
+                    let c4 = String::from_utf8_lossy(&b).trim().to_string();
+                    show = match viewer.view.ability_texts.get(&(*code, lv)) {
+                        Some(e) if !e.name.is_empty() => {
+                            let head = format!("{}, lv {}", e.name, lv);
+                            match (!e.tip.is_empty(), !e.ubertip.is_empty()) {
+                                (true, true) => Some(format!("{head}\n{}\n{}", e.tip, e.ubertip)),
+                                (true, false) => Some(format!("{head}\n{}", e.tip)),
+                                _ => Some(head),
+                            }
+                        }
+                        _ => Some(format!("{c4}, lv {lv}")),
+                    };
+                    break;
                 }
-                break;
+                // 物品格（270 消费半边）：panel.items 按 slot 匹配 → 探针 →
+                // 标题名（充能附 ×N）/正文说明；探针缺席或查无回退 4CC
+                HudKey::Item(i) => {
+                    let Some(&(_, code, charges)) = panel.items.iter().find(|(sl, _, _)| *sl == i)
+                    else {
+                        continue;
+                    };
+                    let c4 = String::from_utf8_lossy(&code.to_be_bytes())
+                        .trim()
+                        .to_string();
+                    let probed = items.as_deref().and_then(|p| (p.0)(code));
+                    show = match probed {
+                        Some(t) if !t.name.is_empty() => {
+                            let head = if charges > 0 {
+                                format!("{} ×{charges}", t.name)
+                            } else {
+                                t.name
+                            };
+                            (!t.description.is_empty())
+                                .then(|| format!("{head}\n{}", t.description))
+                                .or(Some(head))
+                        }
+                        _ => Some(c4),
+                    };
+                    break;
+                }
             }
         }
     }

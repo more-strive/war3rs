@@ -58,6 +58,9 @@ pub fn run_watch(
     // 单位 3D 模型供给（R3 收官）：kind 档种子 + rawcode 惰性探针，宿主
     // （w3cli watch_models 层）装载；缺席 = 单位全走 2D 精灵路径
     models: Option<w3render::app::ModelSupply>,
+    // 物品文本探针（270 消费半边）：4CC → 名称/悬停说明，宿主从 objdata
+    // item_strings 侧表快照注入；缺席 = 物品格 hover 回退 4CC
+    items: Option<w3render::app::ItemTextProbe>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let bridge = if args.spectate {
         crate::bridge::NetBridge::connect_spectate(&args.addr, &args.name)?
@@ -190,6 +193,7 @@ pub fn run_watch(
             names,
             // 单位 3D 模型供给（R3）：None = 全 2D 精灵路径（逐位保持旧行为）
             models,
+            items,
             // 地形高程（R3 ground_z）：w3e 直传（Arc 共享，烘焙底图之外
             // 的第二份消费——两档各自独立降级）
             terrain: args
