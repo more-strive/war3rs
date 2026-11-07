@@ -234,7 +234,10 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                     }
                 });
                 slots.spawn(Node::default()).with_children(|row| {
-                    for (i, k) in ["1", "2", "3", "4", "5", "6"].iter().enumerate() {
+                    // S6-W1 键位重排：物品走小键盘（原版默认位，格序 1-6 =
+                    // Numpad 7/8/4/5/1/2——假设档与 input.rs ITEM_KEYS 同表，
+                    // 真机核对后两处一起改）；主键盘数字已让位编队
+                    for (i, k) in ["N7", "N8", "N4", "N5", "N1", "N2"].iter().enumerate() {
                         slot_value(row, 30.0, k, HudKey::Item(i as u8));
                     }
                 });

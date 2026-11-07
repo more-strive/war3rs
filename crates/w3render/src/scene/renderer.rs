@@ -63,8 +63,9 @@ pub struct Renderer {
     pub me: Option<PlayerId>,
     /// 是否让相机跟随英雄
     pub follow_hero: bool,
-    /// 当前选中的实体（输入层写入，绘制层只读）
-    pub selection: Option<EntityId>,
+    /// 当前选中的实体集合（S6-W1 多选；空 = 无选，首个是领队）。
+    /// 输入层写入，绘制层只读
+    pub selection: Vec<EntityId>,
     floats: Vec<ActiveFloat>,
     marks: Vec<ActiveMark>,
     /// `pub(super)`：scene/tests.rs 的残影断言直捅闪烁表（"故意篡改状态"类
@@ -103,7 +104,7 @@ impl Renderer {
             hero: None,
             me: None,
             follow_hero: true,
-            selection: None,
+            selection: Vec::new(),
             floats: Vec::new(),
             marks: Vec::new(),
             flash: BTreeMap::new(),
@@ -131,10 +132,16 @@ impl Renderer {
         self.camera.clamp_to(viewport, &self.bounds);
     }
 
-    /// 选中（`None` = 取消选择）。选中视野外的单位也允许：
-    /// 命令下达后单位走出视野，选择不该被"看不见"这件事抹掉。
-    pub fn select(&mut self, id: Option<EntityId>) {
-        self.selection = id;
+    /// 选中一组（空 = 取消选择；**首个是领队**——HUD 详情/施法代表）。
+    /// 选中视野外的单位也允许：命令下达后单位走出视野，选择不该被
+    /// "看不见"这件事抹掉
+    pub fn select(&mut self, ids: Vec<EntityId>) {
+        self.selection = ids;
+    }
+
+    /// 单选便捷形态（S6-W1 之前的调用面语义不变：`None` = 清空）
+    pub fn select_one(&mut self, id: Option<EntityId>) {
+        self.selection = id.into_iter().collect();
     }
 
     /// 画一次命令落点。只是表现层反馈，不改任何模拟状态。
@@ -170,8 +177,8 @@ impl Renderer {
             if let Some(hero) = view.panel.as_ref().map(|p| p.hero).filter(|&h| h != 0) {
                 self.hero = Some(hero);
                 // 开局选中自己的英雄（与握手英雄路径同款开局体验）
-                if self.selection.is_none() {
-                    self.selection = Some(hero);
+                if self.selection.is_empty() {
+                    self.selection = vec![hero];
                 }
             }
         }
@@ -398,7 +405,7 @@ impl Renderer {
             arts,
             floats,
             markers,
-            selection: self.selection,
+            selection: self.selection.clone(),
             culled,
             game_over: view.winner,
             hero: self.hero,

@@ -45,6 +45,7 @@ mod hud;
 mod icons;
 mod input;
 mod loading;
+mod marquee;
 mod minimap;
 mod models;
 mod name_tip;
@@ -63,6 +64,7 @@ pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
 pub use input::CastShapeProbe;
 use input::{demo_driver, handle_input};
+use marquee::{refresh_marquee_rect, spawn_marquee_rect};
 // 供给类型在 scene::model::impostor（默认档——宿主装载层无窗口依赖），
 // 这里给 w3game/w3cli 一个与 IconProbe 系并列的便捷出口
 pub use crate::scene::model::impostor::{FxSupply, ModelProbe, ModelSupply};
@@ -191,6 +193,15 @@ struct Viewer {
     fx: fx::FxState,
     /// 位置插值台账（284）：20Hz→渲染率平滑——纯显示层
     interp: sync::Interp,
+    /// 框选拖拽（S6-W1）：[按下点, 当前点]（物理像素）；None = 无拖拽。
+    /// 左键抬起结算：位移 < [`crate::selection::MARQUEE_DRAG_PX`] 按点击
+    /// （含 Shift/Ctrl 加减选、双击同类），否则框选己方单位
+    marquee: Option<[[f32; 2]; 2]>,
+    /// 编队表（S6-W1）：Ctrl+数字 建队 / Shift+Ctrl+数字 加队 / 数字召回
+    /// （1-9/0 → 槽 0..=9；数字键由此从物品让位——物品走小键盘）
+    groups: Box<crate::selection::Groups>,
+    /// 上次点选 (单位, 时刻)：双击同类窗口判定（elapsed 域）
+    last_click: Option<(w3proto::EntityId, f32)>,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -238,7 +249,7 @@ pub fn run(
     renderer.me = cfg.player;
     // 一进游戏就选中自己的英雄：这是 RTS 惯例，也让 HUD 第二行一开就有内容
     // （观察位没有英雄，开局无选中——HUD 相应段留空，不炸）
-    renderer.selection = cfg.hero;
+    renderer.selection = cfg.hero.into_iter().collect();
     if let Some(s) = cfg.scale {
         renderer.camera.scale = s.clamp(Camera::MIN_SCALE, Camera::MAX_SCALE);
     }
@@ -276,6 +287,9 @@ pub fn run(
         models: model_rt,
         fx: fx_state,
         interp: sync::Interp::new(1.0 / cfg.tick_rate.max(1) as f32),
+        marquee: None,
+        groups: Box::default(),
+        last_click: None,
         shop_open: None,
         scoreboard_open: false,
         chat: None,
@@ -299,6 +313,7 @@ pub fn run(
             console::attach_console_skin,
             spawn_name_tip,
             spawn_hover_ring,
+            spawn_marquee_rect,
         )
             .chain(),
     )
@@ -329,7 +344,11 @@ pub fn run(
             auto_shot,
         )
             .chain(),
-    );
+    )
+    // 框选矩形刷新：链外单挂（Update 链已到 Bevy 元组上限 20）——只读
+    // viewer.marquee 的 UI 显隐，与链内系统无数据交接，仅需晚于
+    // handle_input（同帧看到最新拖拽点）
+    .add_systems(Update, refresh_marquee_rect.after(handle_input));
     // 链路探针资源：注入过才显示链路行（无网络的漫游窗没有）
     if let Some(link) = cfg.link.clone() {
         app.insert_resource(LinkProbeRes(link));

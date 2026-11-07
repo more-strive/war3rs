@@ -75,6 +75,49 @@ pub fn attack_move_command(
     })
 }
 
+/// 右键对一组单位发令（S6-W1 多选发令）：点敌 → 全体攻击同一目标；
+/// 点地/友军 → 全体移动到同一落点。空组空批（观战右键照旧无声）。
+/// 单目标判定（pick/敌我）只做一次、全体共享——与 [`command`] 同一
+/// 判定语义，只是受令面从 hero 扩到选择集合
+pub fn command_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> Vec<Order> {
+    if units.is_empty() {
+        return Vec::new();
+    }
+    if let Some(target) = scene.pick(screen) {
+        if !units.contains(&target) && scene.is_enemy_of_me(target) {
+            return units
+                .iter()
+                .map(|&u| Order::Attack { unit: u, target })
+                .collect();
+        }
+    }
+    let Some(world) = order_point(scene, screen) else {
+        return Vec::new();
+    };
+    let (x, y) = (quant::encode_pos(world[0]), quant::encode_pos(world[1]));
+    units
+        .iter()
+        .map(|&u| Order::Move { unit: u, x, y })
+        .collect()
+}
+
+/// A-点击对一组单位发攻击移动（多选发令的布防落点臂）
+pub fn attack_move_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> Vec<Order> {
+    let Some(world) = order_point(scene, screen) else {
+        return Vec::new();
+    };
+    let (x, y) = (quant::encode_pos(world[0]), quant::encode_pos(world[1]));
+    units
+        .iter()
+        .map(|&u| Order::AttackMove { unit: u, x, y })
+        .collect()
+}
+
+/// 停止对一组单位发令（空格的多选形态）
+pub fn stop_for(units: &[EntityId]) -> Vec<Order> {
+    units.iter().map(|&u| Order::Stop { unit: u }).collect()
+}
+
 /// 瞄准形态的查询面（真人操作链）。放 crate 级（非 window 特性门后）：
 /// 宿主（w3cli）在无 window 的 lib 构建里也要拼探针类型——与 art.rs
 /// `HudIconProbe` 直拼底层类型同一纪律

@@ -134,8 +134,10 @@ pub struct Scene {
     pub floats: Vec<FloatText>,
     /// 命令落点标记（最多几条，按产生顺序）
     pub markers: Vec<Marker>,
-    /// 当前选中的实体（可以是视野外的：选中一个走出视野的单位不该丢选中）
-    pub selection: Option<EntityId>,
+    /// 当前选中的实体集合（S6-W1 多选；空 = 无选，**首个是领队**——HUD
+    /// 详情/施法代表）。成员可以是视野外的：选中一个走出视野的单位
+    /// 不该丢选中。id 升序（框选天然序）+ 加选追加尾
+    pub selection: Vec<EntityId>,
     /// 视野外被剔除的数量（诊断用：它应该随相机移动而变化）
     pub culled: usize,
     /// 对局结束提示（winner = 队伍号）
@@ -148,6 +150,13 @@ pub struct Scene {
 impl Scene {
     pub fn entity(&self, id: EntityId) -> Option<&Sprite> {
         self.entities.iter().find(|s| s.id == id)
+    }
+
+    /// 本地视点的队伍号（S6-W1）：`me/3` 与 [`Self::is_enemy_of_me`]
+    /// 同源约定；me 未知（观战/未收到 Welcome）→ `None`（框选/同类选
+    /// 以此判定「无指挥权，不选」）
+    pub fn my_team(&self) -> Option<u8> {
+        self.me.map(|p| p / 3)
     }
 
     /// 点选：返回屏幕点命中的实体。

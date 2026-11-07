@@ -30,7 +30,7 @@ impl Raster {
             // 选中：脚下一块半透明圆盘，压在实体**下面**。
             // 用填充而不是描边环，是因为窗口侧只有 sprite（没有线条管线），
             // 两边要画成同一个东西才能拿截图做逐像素验收。
-            if scene.selection == Some(s.id) {
+            if scene.selection.contains(&s.id) {
                 r.fill_circle(cx, cy + half * 0.30, half * 1.25, SELECT_RING, 0.30);
             }
             // 单位美术：有贴图画贴图，色块退成阵营底衬（外扩 2 px 的一圈）。

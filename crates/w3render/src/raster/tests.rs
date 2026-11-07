@@ -126,10 +126,10 @@ fn unit_art_bilts_over_team_underlay() {
 fn selection_disc_is_painted_under_the_unit() {
     let (mut r, v) = setup();
     let before = Raster::render(&r.update(&v, 0.0));
-    r.select(Some(1));
+    r.select_one(Some(1));
     let s = r.update(&v, 0.0);
     let sprite = s.entity(1).unwrap().clone();
-    assert_eq!(s.selection, Some(1));
+    assert_eq!(s.selection, vec![1]);
     let after = Raster::render(&s);
     // 圆盘半径 1.25×半高、中心下移 0.30×半高：取圆盘边缘附近一点，
     // 那里在实体之外、必定被圆盘覆盖

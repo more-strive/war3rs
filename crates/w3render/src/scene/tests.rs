@@ -449,7 +449,7 @@ fn panel_claims_hero_when_handshake_had_none() {
     }));
     let s = r.update(&v, 0.0);
     assert_eq!(r.hero, Some(7), "面板主即自推英雄");
-    assert_eq!(r.selection, Some(7), "认领即开局选中");
+    assert_eq!(r.selection, vec![7], "认领即开局选中");
     assert_eq!(s.hero, Some(7), "场景携带自推英雄");
     // 认领不回退：面板消失（死亡期无下行）不清空 hero
     let v2 = view_with(

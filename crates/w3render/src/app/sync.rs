@@ -390,8 +390,9 @@ pub(super) fn sync_units(
 
     // 选中：脚下一块半透明圆盘（几何与光栅化一致：下移 0.30×半高、半径 1.25×半高）。
     // modeled 单位自带圆影（在 impostor +0.0001 内）——盘垫影下会被吞（268），
-    // 提到 +0.0002（金盘之上、血条之下）；2D 路径维持盘下位（描边/底衬之下）
-    if let Some(sel) = scene.selection {
+    // 提到 +0.0002（金盘之上、血条之下）；2D 路径维持盘下位（描边/底衬之下）。
+    // S6-W1 多选：集合内每个在场单位各画一盘（集合序 = 领队在前）
+    for &sel in &scene.selection {
         if let Some(s) = scene.entity(sel) {
             // 选中盘同映射显示位（284）——盘随单位插值移动，不落 50ms 后面
             let sel_pos = interp.pos(sel, s.world, now);
@@ -481,17 +482,23 @@ pub(super) fn update_hud(
     }
 
     // 第二行：选中 + 最近一条命令/拒绝。三段各自可缺省，缺省就地省略，
-    // 免得 HUD 常驻一串"No selection  |  -  |  sent 0"的噪声
+    // 免得 HUD 常驻一串"No selection  |  -  |  sent 0"的噪声。
+    // S6-W1 多选：领队详情 + 规模（"sel #3 hero 87/100 +2"）
     let mut parts: Vec<String> = Vec::new();
-    if let Some(id) = s.selection {
-        match s.entity(id) {
-            Some(sp) => parts.push(format!(
-                "sel #{id} {} {}/{}",
+    if let Some(&id) = s.selection.first() {
+        let detail = match s.entity(id) {
+            Some(sp) => format!(
+                "{} {}/{}",
                 kind_name(sp.kind),
                 (sp.hp_frac * 100.0).round() as u32,
                 100
-            )),
-            None => parts.push(format!("sel #{id} (out of view)")),
+            ),
+            None => "(out of view)".to_string(),
+        };
+        if s.selection.len() > 1 {
+            parts.push(format!("sel #{id} {} +{}", detail, s.selection.len() - 1));
+        } else {
+            parts.push(format!("sel #{id} {}", detail));
         }
     }
     if let Some((note, _)) = &viewer.note {

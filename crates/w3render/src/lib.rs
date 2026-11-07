@@ -34,6 +34,7 @@ pub mod loading;
 pub mod model;
 pub mod raster;
 pub mod scene;
+pub mod selection;
 pub mod shore;
 pub mod sound;
 pub mod terrain;
