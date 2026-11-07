@@ -29,6 +29,17 @@
 - **旧疑点已闭**（2026-11-07 核实，勿再立项）：写侧地形
   （SetTerrainType/SetBlight 走 backend 真实现）、玩家槽位（GetPlayerId
   身份对）、gamecache 31 native、昼夜钟+夜战雾收窄、XP 升级/三围成长。
+- **G1 探针定案（2026-11-07 随刀）**：① `w3cli coverage` 2000 tick 桩册
+  全量 282 次、**零破坏物族**——树的交互密度在引擎侧（物品以树为目标的
+  令族/世界实体），非脚本 native 调用 → **VM 大域刀缩面**（句柄表最小面
+  随 G2 设计定，不做 30 native 投机域）；② **表族勘误**：
+  `Doodads\Doodads.slk`（469 行 65 列）是**装饰物**表；树/可破坏物底表 =
+  `Units\DestructableData.slk`（247 行 55 列——HP/targType/file/armor 列
+  全在；bhps∈DestructableMetaData 的 M2 记档即此表）；③ **doo 剖面**：
+  5198 条 / 70 型，树族恰 **4 型**（ATtc/ATtr/NTtc/NTtw——树墙
+  ATtr×2061 + NTtw×1551 主林），flags 实测 {2:4463, 3:734, 6:1}（doo.rs
+  注释的 0/1/2 三态模型不全）、life 实测 {100:3871, 255:1327}——位义
+  归 G2 定案（本刀只锁分布防解析漂移）。
 
 ## 二、差距表（四件 + 一长尾）
 
@@ -57,18 +68,20 @@
 
 ## 四、刀表（G 系列；认领仍走 PARALLEL 占用表）
 
-- **G0（本刀，零号 docs）**：本文件立项 + ROADMAP 增量 + PARALLEL 轨道⑪ 登记。
-- **G1 破坏物数据面 + VM 域**（可与现役窗并行）：
-  objdata 破坏物目录访问器（hp/名/模型列，DotA 树语料锚——先跑既有
-  桩册/覆盖率报告定 destructable 族真图调用密度，按密度切 native 优先级）
-  + w3jassvm 新 `interp/destruct.rs` 域（句柄表 + 1.26 生效版 native：
-  Create/Z 形/KillDestructable/Get+SetLife/X/Y/查询/Invul 等）+ item.rs
-  落地协同（widget 目标臂解锁 orderev/damage 两处）+ `interp.rs` 壳缝
-  （铁律 4 错峰：动手前 `git diff`）。
-  **文件面**：`w3objdata/src/**`、`w3jassvm/src/interp/{interp.rs,destruct.rs(新),orderev.rs,damage.rs}`
-  ——与 ⑧ 地形窗 / ⑩ 子组窗零重叠；**不碰 w3sim**。
-- **G2 破坏物世界实体化**（**阻塞：等队列窗 entity/world 拆分刀落库**——
-  2026-11-07 HEAD entity.rs 888 / world.rs 822 双红 >800，不往红文件上叠加）：
+- **G0 ✅（57183f4 落库，零号 docs）**：本文件立项 + ROADMAP 增量 + PARALLEL 轨道⑪ 登记。
+- **G1 破坏物数据面 ✅（第三百零二刀，2026-11-07 落库——300 系分刀4/小地图
+  告警双窗撞号、301 拆分刀，按提交序顺延）**：
+  objdata 新 `destructibles.rs`——`DestructibleCatalog` +
+  `GameData::destructible_catalog()`（`Units\DestructableData.slk` 直读
+  九列投影：HP 基值/targType 树族判据/file 模型/armor/walkable/selectable/
+  selcircsize/numVar/Name 原文）+ lib.rs re-export；语料锁三件
+  （tests/destructibles.rs：底表锚 ATtr 全列实值 + doo 放置剖面分布锁 +
+  树族全集锁「恰 4 型」）。**探针反转记档**（§一）：VM native 大域因零
+  脚本调用密度缩面，句柄表最小面随 G2 设计定。**G1b 余量**：w3b 修改表
+  覆盖合并（图内 D00B×227/D000×18 自定义破坏物——切元数据 4CC 链）。
+- **G2 破坏物世界实体化**（**阻塞已解除**：48d8f44〔301〕拆分刀落库——
+  entity.rs 888→765 / world.rs 822→612、file_size_limit 2/2 转绿，2026-11-07
+  起可认领，与轨道⑦ 错峰）：
   w3sim 破坏物实体（位置/生命/旗标）+ doo 放置种子进世界 + 哈希段 +
   KillDestructable 死亡迁移 + wpm 寻路占格联动 + 桥 `with_doodads` 注入。
 - **G3 破坏物下行 + 渲染 + 交互**：静态地图件一次下行（语义档：树不走

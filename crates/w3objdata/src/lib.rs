@@ -34,6 +34,9 @@ mod item_strings;
 /// 物品商店 dummy↔物品映射（轨道⑩ S3：脚本字面量表解析）
 pub use shop_map::parse_shop_item_map;
 mod shop_map;
+/// 破坏物类型目录（轨道⑪ G1：DestructableData 直读——树族判据/HP/模型）
+pub use destructibles::{DestructibleCatalog, DestructibleEntry};
+mod destructibles;
 mod strings;
 mod units;
 pub use abilities::{
