@@ -29,6 +29,8 @@
   REA 定点逆向定案——目标 `E:\MigratedData\WorkCode\CodeGame\Warcraft III Frozen Throne\Game.dll`
   （1.27.0.5224 引擎主体；War3.exe 是壳、平台注入 dll 不碰；完整件不进
   testdata）。结论须带证据（地址/伪代码）并与语料锁交叉后落刀；流程与
-  首批问题队列见 docs/adr/0015（1.26 语义差分纪律同 PRNG 先例）。
+  首批问题队列见 docs/adr/0015（1.26 语义差分纪律同 PRNG 先例）；
+  证据通道三岔口：尺寸/公式→REA、最终像素→实拍/像素分析、素材本体→
+  MPQ 直解——OCR/量图类需求先分流，不默认量图（详见 ADR-0015 边界节）。
 - 公共 API 走 crate 根 re-export 保持路径稳定；w3render/w3game 等 client 侧
   crate 不得依赖 w3sim/w3server（构建图物理隔离，勿"顺手"加依赖）。
