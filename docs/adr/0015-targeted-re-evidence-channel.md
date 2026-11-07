@@ -1,6 +1,7 @@
 # ADR-0015：假设档定点逆向通道（REA × Game.dll）
 
-日期：2026-11-07 ｜ 状态：通道就绪待首案（工具侧配引擎中）
+日期：2026-11-07 ｜ 状态：通道运行中——首案 Q1 已结（2026-11-07），工具侧
+Ghidra 12.1.4 已配、分析快照热（`D:\tools\rea-demo\game126.snapshot`）
 
 ## 问题
 
@@ -55,8 +56,69 @@ Misc 护甲参数、EVTS 触发时机、24 队色通路、动画插值规则等�
 
 | # | 问题 | 交叉锚 |
 |---|---|---|
-| 1 | 单位选择圈/圆影半径的数据源与换算（假设档：固定 34 仅覆盖 3.7% 模型） | `w3render/tests/shadow_radius_corpus.rs` 409 模型分布 |
+| ~~1~~ | ✅ **已定案（2026-11-07 首案，见下节）**：圆影=UnitUI 数据列全定案；选择圈 scale 因子钉死、base 强候选 collision 待函数级一锤（#1b 残余已列） | `w3render/tests/shadow_radius_corpus.rs` 409 模型分布 |
+| 1b | 选择圈 base 与 `collision × scale` 乘法的函数级证据（引擎函数入口已在首案记档：schema ctor `FUN_6f693130`、影 decal 簇 `FUN_6f74d500`/`FUN_6f74e420` 邻域、meta 偏移 +0x3f8/+0x410 联读）＋影 quad 是否乘 modelScale（ngna 0.9 唯一样本） | 同上 + 最终像素归实拍通道 |
 | 2 | 攻击命中（attack point）触发 art/音效的时机语义——EVTS 事件点 | `w3assets/mdx/event.rs` fires_between |
 | 3 | 护甲公式参数的引擎侧用法（Misc 常量） | w3sim 减免公式现行常量 |
 | 4 | 玩家槽→TeamColor00-23 的染色通路 | 归档贴图全在 |
 | 5 | 动画序列过渡/子帧插值规则 | R3.2 动作码映射 |
+
+## 首案定案：Q1 选择圈/圆影半径（2026-11-07，1.26 Game.dll e04d1716…）
+
+**目标**：`D:\tools\rea-demo\Game126.dll`（无空格副本，Ghidra 12.1.4，
+分析快照 `game126.snapshot` 已热——后续探针直接复用，免 9 分钟导入）。
+
+### 圆影（blob shadow）——数据源全定案：逐单位数据列，非任何模型量推导
+
+**数据源 = `Units\unitUI.slk` 五列**：`unitShadow`（纹理名）/ `shadowW` / `shadowH`
+/ `shadowX` / `shadowY`（世界单位几何）/ `shadowOnWater`；建筑另走 `buildingShadow`。
+
+引擎证据（1.26 Game.dll，伪代码与绑定在 `D:\tools\rea-demo\func-*.json`）：
+
+1. **schema 绑定** `FUN_6f693130`（0x6f693130，单位 profile 构造器——列名→结构体
+   偏移逐条 `FUN_6f689500` 绑定）：`scale`→+0x410、`modelScale`→+0x4d0、
+   `unitShadow`→+0x50c、`shadowW`→+0x524、`shadowH`→+0x530、`shadowX`→+0x53c、
+   `shadowY`→+0x548、`shadowOnWater`→+0x554、`selCircOnWater`→+0x560、
+   `collision`→+0x3f8。
+2. **纹理装载** `FUN_6f713b20`（0x6f713b20）＝`"ReplaceableTextures\Shadows\"`
+   （0x6fa5919c）+ `unitShadow` 值拼路径→缓存查找/装载；`FUN_6f73ca20`
+   （0x6f73ca20）＝类型缓存层；`FUN_6f74e420`（0x6f74e420）＝逐单位影
+   开关（贴图挂单位对象 +0xc，显隐走生命周期钩子 ×6 调用者）。
+3. **纹理集**（MPQ 实证）：`ReplaceableTextures\Shadows\{Shadow,ShadowFlyer,
+   BuildingShadowSmall/Med/Large/XLarge}.blp`；`unitShadow` 分布
+   Shadow×278 / ShadowFlyer×39 / `_`×138（建筑）。
+
+语料事实（unitUI.slk 466 行）：`shadowW/H` 325 行有值、`shadowX==shadowY`
+恒成立（325/325）；锚行 footman 140/140/50/50、knight 190/190/75/75、
+paladin 170/170/65/65、ghoul 120/120/60/60、peon 120/120/50/50、
+gnollArcher 100/100/45/45。
+
+**判定**：影是**逐单位手调美术参数**——paladin 影 170 < 视觉 bbox 336、
+footman 影 140 > bbox 130，比例无常数关系；R5.9 的「跟碰撞体积走」假设
+与固定 34 同判退役。实现路线＝objdata 扩五列访问器直读，影 quad 语义
+＝W×H 世界单位（是否再乘 modelScale 残余给 #1b：ngna 0.9 唯一非 1 样本，
+差异 ±10%）。
+
+### 选择圈——缩放因子钉死，base 强候选 collision
+
+**缩放因子 = unitUI.slk `scale` 列**，三重独立证据：
+① SLK 内嵌引擎作者列注释明文 **"selection circle scaling factor"**（Gilson）；
+② `UnitMetaData.slk` 该列 meta id＝**`ussc`（"unit selection scale"）**，
+minVal 0.1 / maxVal 20；③ 引擎 schema +0x410 `"scale"`。
+
+**base 强候选 = `collision`**（meta `ucol`，表归属 `UnitData.slk` X28，
+schema +0x3f8）：footman 31 / ghoul 31 / paladin 32 / knight 32 / 苦工系 16
+/ 箭楼 144。`collision × scale` 与游戏内圈径排序吻合（knight 44.8 >
+paladin 40 > ghoul 34.1 ≈ footman 31 > peon 16）——现行固定 34 恰是
+近战 31/32 的巧合量级，当年「观感一样大」观察即来源于此。
+
+**排除模型头**：MDX MODL 块 v1000 实布局（引擎 handler `FUN_6f8227b0`
+伪代码定案流序，固定 0x174 大小校验）：name[0x50] → unknown[0x104] →
+**+0x154 BoundsRadius f32** → +0x158 MinExtent[3] → +0x164 MaxExtent[3] →
++0x170 尾 u32（六锚恒 150，语义待考；SEQS chunk 独立在后，非序列计数）。
+六锚 BoundsRadius **全 0**（单位模型不带模型级半径）→ 圈径不来自模型头，
+w3assets 现行 MODL 跳读不损（实现刀可顺带补全头部字段）。
+
+**残余（#1b）**：`collision × scale` 乘法缺函数级伪代码——读 +0x410 的
+渲染函数未定位（struct 偏移无法直接 xref，入口已记档）；最终像素归
+实拍通道（三岔口：圈内径/椭圆纵横比/高空 selZ 偏移）。

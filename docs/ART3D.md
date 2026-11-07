@@ -604,6 +604,18 @@ w3cli/src/mdx.rs（新命令）—— MPQ 抽取仍在 CLI 层
    130 单位，影子只有碰撞半径量级），按包围盒会让冰霜巨龙拖出 2.7 地块的圆。
    仍属假设档的是「完全一致」这一半——原版碰撞半径逐单位略有差异，待真机
    截图对照后再定要不要按碰撞列分档。
+   **⚠ 勘误（2026-11-07，ADR-0015 Q1 首案 REA 定案推翻本段两处假设）**：
+   ①「圆影跟碰撞体积走」不成立——圆影真身是 `unitUI.slk` **逐单位数据列**
+   `unitShadow`（纹理）+ `shadowW/H/X/Y`（世界单位几何；引擎 schema 绑定
+   `FUN_6f693130` +0x50c/+0x524..0x548，纹理装载 `FUN_6f713b20`
+   `"ReplaceableTextures\Shadows\"+值`；footman 140/140/50/50、knight 190、
+   paladin 170——逐单位手调美术参数，与碰撞（footman 31/peon 16）和视觉
+   bbox 都无常数关系）；②「选择圈半径由引擎按模型算」不成立——选择圈
+   缩放因子就是 unitUI `scale` 列（列注释明文 "selection circle scaling
+   factor" + meta `ussc` "unit selection scale"），base 强候选 `collision`
+   （UnitData.slk，footman 31/peon 16），模型 MODL 头 BoundsRadius 六锚全 0。
+   固定 34 恰是近战碰撞 31/32 的巧合量级。实现刀=objdata 直读数据列，
+   证据全文见 ADR-0015 首案节。
 3. **绘制序与深度**：地面 → 过渡层 → 水面 → **影** → 模型。影在落点
    z + 0.6（防 z-fight），画在水后（河岸树的影会落在水面上，与原版一致）、
    模型前（树干盖住影心）。alpha 混合不写深度，千个影一批画完无需排序。
