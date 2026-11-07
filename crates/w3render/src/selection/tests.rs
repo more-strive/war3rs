@@ -211,3 +211,33 @@ fn cast_leader_picks_first_owned_else_hero() {
     assert_eq!(cast_leader(&[], &[2], Some(9)), Some(9));
     assert_eq!(cast_leader(&[5], &[], None), None);
 }
+
+#[test]
+fn cycle_subgroup_wraps_by_kind_first_seen_order() {
+    use w3proto::EntityKind as K;
+    // kind 映射：Hero=1、Melee=2、Ancient=3；99 不在场
+    let kinds = |id: u32| match id {
+        1..=9 => Some(match id {
+            1..=3 => 1,
+            4 | 5 => 2,
+            _ => 3,
+        }),
+        _ => None,
+    };
+    let _ = K::Hero; // 防 unused（判据走 u8 表）
+                     // 选择集合 [hero, melee, ancient, ...]：首现序 Hero→Melee→Ancient
+    let sel = vec![1u32, 4, 6];
+    // 领队 Hero(1) → 下一组 = Melee [4]
+    assert_eq!(cycle_subgroup(&sel, kinds), Some(vec![4]));
+    // 从 Melee 出发 → Ancient [6]
+    assert_eq!(cycle_subgroup(&[4u32, 6], kinds), Some(vec![6]));
+    // 从 Ancient 出发 → wrap 回 Hero 组 [1]
+    assert_eq!(cycle_subgroup(&[6u32, 1], kinds), Some(vec![1]));
+    // 组内保持选择集合原序
+    assert_eq!(cycle_subgroup(&[2u32, 4, 5], kinds), Some(vec![4, 5]));
+    // <2 组 = None（纯英雄队/空选）
+    assert_eq!(cycle_subgroup(&[1u32, 3], kinds), None);
+    assert_eq!(cycle_subgroup(&[], kinds), None);
+    // 领队不在场（视野外）→ None（无 cur 组可定位）
+    assert_eq!(cycle_subgroup(&[99u32, 1, 4], kinds), None);
+}

@@ -69,6 +69,6 @@ mod tests {
         assert!(mana_gate(Some(0), 0), "免费恒亮");
         assert!(mana_gate(None, 0), "无表恒亮");
         assert!(mana_gate(Some(-5), 0), "坏数据负耗魔不灰（免费语义）");
-        assert_eq!(mana_gate(Some(i32::MAX), 0), false, "巨耗如实灰（不炸即可）");
+        assert!(!mana_gate(Some(i32::MAX), 0), "巨耗如实灰（不炸即可）");
     }
 }

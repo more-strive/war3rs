@@ -63,6 +63,7 @@ pub(super) fn handle_selection(
         cast_armed,
         view,
         shop_open,
+        scoreboard_open,
         chat,
         marquee,
         groups,
@@ -229,6 +230,33 @@ pub(super) fn handle_selection(
             if let Some(sp) = sc.entity(h) {
                 renderer.snap_to(sp.world);
             }
+        }
+    }
+
+    // Tab 子组切换（S6-W1c，原版语义）：多类选择按类型循环——切成的组
+    // 整体替换当前选择。**计分板回拨桥**：input.rs 的 Tab→计分板开关
+    // （162 刀）在本系统之前同帧已翻 scoreboard_open；此处发生真实子组
+    // 循环时翻回（净零——原版 Tab 只切子组不碰计分板），单组/空选则
+    // 保留计分板开关现状。input.rs rebind（Tab 彻底让位）等队列窗落库
+    // 后接续（余量记档——两 input.rs 是队列窗 hunk 级在途面）
+    if !typing && keys.just_pressed(KeyCode::Tab) {
+        let selection_now = renderer.selection.clone();
+        let kind_of = |id: w3proto::EntityId| {
+            view.entities
+                .iter()
+                .find(|(eid, _)| **eid == id)
+                .map(|(_, e)| match e.kind {
+                    w3proto::EntityKind::Ancient => 1u8,
+                    w3proto::EntityKind::Hero => 2,
+                    w3proto::EntityKind::Melee => 3,
+                    w3proto::EntityKind::Script => 4,
+                })
+        };
+        if let Some(next) = selection::cycle_subgroup(&selection_now, kind_of) {
+            renderer.select(next);
+            // 回拨 handle_input 本帧已翻的计分板开关（桥：input.rs rebind 前的
+            // 临时语义——净效果 = Tab 只切子组）
+            *scoreboard_open = !*scoreboard_open;
         }
     }
 }

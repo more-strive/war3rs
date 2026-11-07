@@ -80,6 +80,45 @@ pub fn ctrl_click(sel: &mut Vec<EntityId>, id: EntityId) {
     }
 }
 
+/// Tab 子组切换（S6-W1c）：把选择集合按 `kind_of`（渲染 kind）**首现序**
+/// 分组，返回下一组（wrap）。<2 组 = `None`（单类选择/空选无子组可切
+/// ——调用方保持既有行为）；组内成员保持选择集合原序（id 升序框选
+/// 天然序/加选追加序）。
+///
+/// 「首现序」= 选择集合里的出现序，不是 EntityKind 枚举序——循环顺序
+/// 跟玩家框选/加选的构成一致，切一圈回到起点。原版按子组循环的正宗
+/// 语义（子组=同类型单位集合），v1 以渲染 kind 为类型判据（与
+/// [`same_kind_on_screen`] 同口径）。
+pub fn cycle_subgroup(
+    selection: &[EntityId],
+    kind_of: impl Fn(EntityId) -> Option<u8>,
+) -> Option<Vec<EntityId>> {
+    // 组序 = kind 首现序；组内 = 选择集合原序
+    let mut order: Vec<u8> = Vec::new();
+    let mut groups: Vec<Vec<EntityId>> = Vec::new();
+    for &id in selection {
+        let Some(k) = kind_of(id) else {
+            continue; // 不在场（视野外）的单位不入子组循环——无 kind 可判
+        };
+        match order.iter().position(|&x| x == k) {
+            Some(i) => groups[i].push(id),
+            None => {
+                order.push(k);
+                groups.push(vec![id]);
+            }
+        }
+    }
+    if groups.len() < 2 {
+        return None;
+    }
+    // 当前组 = 领队（首成员）所在组；切到下一组（wrap）
+    let first = selection.first().copied()?;
+    let cur = kind_of(first)?;
+    let idx = order.iter().position(|&x| x == cur)?;
+    let next = (idx + 1) % groups.len();
+    Some(std::mem::take(&mut groups[next]))
+}
+
 /// 双击选同类：视口内与 `seed` 同 `EntityKind` 的己方单位全收（含 seed）。
 /// 原版双击 = 屏幕上同类型一次全选；v1 以渲染 kind 为「同类」判据
 /// （建筑同 kind 也收，原版同理）。
