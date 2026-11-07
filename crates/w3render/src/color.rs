@@ -81,6 +81,9 @@ pub const SELECT_RING: Rgba = Rgba::rgb(0xf4, 0xf6, 0xf2);
 pub const MOVE_MARK: Rgba = Rgba::rgb(0x6f, 0xd0, 0x78);
 /// 攻击落点标记：橙红
 pub const ATTACK_MARK: Rgba = Rgba::rgb(0xe8, 0x6c, 0x4a);
+/// 施法瞄准指示（S6-W3）：AoE 范围圈 + 单位目标脚圈——琥珀色，
+/// 与移动绿/攻击橙红/选中白三色语义互斥（瞄准回答「这一下落哪」）
+pub const AIM_RING: Rgba = Rgba::rgb(0xe8, 0xb4, 0x3a);
 /// 伤害飘字
 pub const DAMAGE_TEXT: Rgba = Rgba::rgb(0xff, 0x6b, 0x5e);
 /// 阵亡飘字

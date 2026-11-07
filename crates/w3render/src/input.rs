@@ -156,11 +156,43 @@ pub enum CastArm {
     Item { slot: u8, shape: CastShape },
 }
 
+impl CastArm {
+    /// 布防的瞄准形态（技能/物品共用形状位——W3 瞄准指示按形态分流）
+    pub fn shape(&self) -> CastShape {
+        match self {
+            CastArm::Ability { shape, .. } | CastArm::Item { slot: _, shape } => *shape,
+        }
+    }
+}
+
 /// 瞄准形态探针：宿主（w3cli 的 objdata 面）注入，w3render 保持无目录
 /// 依赖。返回 `None` = 无目录数据 → 调用方降级为点目标（服务端语义闸
 /// 兜底）。放 crate 级（非 window 特性门后）：宿主在无 window 的 lib
 /// 构建里也要拼探针类型（art.rs `HudIconProbe` 直拼同型别名同一纪律）
 pub type CastShapeProbe = std::sync::Arc<dyn Fn(CastQuery) -> Option<CastShape> + Send + Sync>;
+
+/// AoE 范围探针（S6-W3 施法瞄准）：`(查询 4CC, 等级)` → 作用范围
+/// （**世界单位**，objdata aare→Area1..4 面）。返回 `None`/`<=0` =
+/// 无范围数据或自身技 → 不画范围圈（只换准星光标，降级不阻断）。
+/// 与 [`CastShapeProbe`] 同构第七探针（宿主快照注入，w3render 零目录依赖）
+pub type CastRangeProbe = std::sync::Arc<dyn Fn(CastQuery, u8) -> Option<f32> + Send + Sync>;
+
+/// 布防 → 范围查询对（S6-W3 纯函数）：技能直接 `(code, level)`；
+/// 物品**槽位**要经运行时面板解析 4CC（物品在背包里换进换出，启动期
+/// 探针闭包拿不到运行时数据——面板是唯一实时源），物品技能恒按
+/// 等级 1 查（物品技能无逐级）
+pub fn cast_range_query(
+    arm: &CastArm,
+    panel: Option<&w3proto::HeroPanel>,
+) -> Option<(CastQuery, u8)> {
+    match arm {
+        CastArm::Ability { code, level, .. } => Some((CastQuery::Ability(*code), *level)),
+        CastArm::Item { slot, .. } => {
+            let (_, item, _) = panel?.items.iter().copied().find(|(s, _, _)| s == slot)?;
+            Some((CastQuery::Item(item), 1))
+        }
+    }
+}
 
 /// HUD 热键位（真人操作链）：Q/W/E/R = 技能位 0..=3、1-6 = 物品槽
 /// 0..=5。窗口层把 bevy `KeyCode` 映到这个枚举——位解析是纯逻辑，
@@ -564,6 +596,45 @@ mod tests {
 
     /// 施法/用物品布防落令（真人操作链）：Point 形给量化落点、Unit 形
     /// 只认点中的单位（点空地不落令）、无英雄（观战）不发
+    #[test]
+    fn cast_range_query_ability_direct_item_via_panel() {
+        // 技能：直接 (code, level)——布防自带
+        let arm = CastArm::Ability {
+            code: 0x4142_4344,
+            level: 2,
+            shape: CastShape::Point,
+        };
+        assert_eq!(
+            cast_range_query(&arm, None),
+            Some((CastQuery::Ability(0x4142_4344), 2))
+        );
+        // 物品：槽位经运行时面板解析 4CC、恒级 1（物品技能无逐级）
+        let panel = w3proto::HeroPanel {
+            hero: 1,
+            skill_points: 0,
+            abilities: vec![],
+            items: vec![(3, 0x4930_3037, 1)], // 槽 3 = I007
+            stats: (0, 0, 0),
+        };
+        let arm = CastArm::Item {
+            slot: 3,
+            shape: CastShape::Point,
+        };
+        assert_eq!(
+            cast_range_query(&arm, Some(&panel)),
+            Some((CastQuery::Item(0x4930_3037), 1))
+        );
+        // 槽空/无面板 = 无查询（窗口侧不画圈）
+        assert_eq!(cast_range_query(&arm, None), None);
+        let arm = CastArm::Item {
+            slot: 5,
+            shape: CastShape::Point,
+        };
+        assert_eq!(cast_range_query(&arm, Some(&panel)), None);
+        // 布防形态位（W3 瞄准分流依据）
+        assert_eq!(arm.shape(), CastShape::Point);
+    }
+
     #[test]
     fn cast_command_shapes_point_and_unit() {
         let s = scene(vec![

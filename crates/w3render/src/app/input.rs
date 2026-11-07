@@ -21,9 +21,10 @@ use super::minimap;
 use super::shop;
 use super::Viewer;
 
-// 瞄准形态探针类型住在 crate 级 `input`（宿主在无 window 的 lib 构建里
+// 瞄准形态/范围探针类型住在 crate 级 `input`（宿主在无 window 的 lib 构建里
 // 直拼同型别名——art.rs `HudIconProbe` 同款纪律）；此处重导出保持
-// `w3render::app::CastShapeProbe` 路径稳定
+// `w3render::app::CastShapeProbe`/`CastRangeProbe` 路径稳定
+pub use crate::input::CastRangeProbe;
 pub use crate::input::CastShapeProbe;
 
 /// 热键 → 布防（真人操作链）。技能 Q/W/E/R、物品**小键盘** 7/8/4/5/1/2

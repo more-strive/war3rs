@@ -36,6 +36,7 @@ use crate::camera::Camera;
 use crate::scene::{Renderer, Scene};
 use crate::terrain::TerrainImage;
 
+mod aim;
 mod audio;
 mod chat;
 mod console;
@@ -55,6 +56,7 @@ mod sync;
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
 pub use crate::input::CastQuery;
+use aim::{refresh_aim, spawn_aim_ring};
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use chat::{chat_input, refresh_chat, refresh_chat_log};
 pub use console::ConsoleSkin;
@@ -65,6 +67,7 @@ use hud::{
 };
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;
+pub use input::CastRangeProbe;
 pub use input::CastShapeProbe;
 use input::{demo_driver, handle_input};
 use marquee::{refresh_marquee_rect, spawn_marquee_rect};
@@ -111,6 +114,9 @@ pub struct WatchConfig {
     /// 判定数据（objdata targets 位）在宿主侧读取——本 crate 无目录依赖；
     /// `None` = 全部按点目标布防（缺数据降级，服务端语义闸兜底）
     pub cast_shapes: Option<CastShapeProbe>,
+    /// AoE 范围探针（S6-W3 瞄准）：`(查询, 等级)` → 作用范围世界单位。
+    /// `None` = Point 形不画范围圈（只换准星光标，降级不阻断）
+    pub cast_ranges: Option<CastRangeProbe>,
     /// 装载屏（w3i 五字段的渲染成品）：开窗期全屏覆盖，首帧到达后淡出。
     /// 贴图与 TRIGSTR 解析都在宿主完成（见 [`crate::loading`]）；
     /// `None` = 无装载屏（老行为，直进对局）
@@ -188,6 +194,8 @@ struct Viewer {
     cast_armed: Option<crate::input::CastArm>,
     /// 瞄准形态探针（真人操作链）：`None` = 热键布防全按点目标降级
     cast_shapes: Option<CastShapeProbe>,
+    /// AoE 范围探针（S6-W3）：布防态 Point 形范围圈半径来源
+    cast_ranges: Option<CastRangeProbe>,
     /// 装载屏运行时状态（spawn 数据 + 已显示秒数）；None = 无/已收场
     loading: Option<loading::LoadingState>,
     /// 单位 3D 模型运行时（R3）：`None` = 全 2D 路径
@@ -287,6 +295,7 @@ pub fn run(
         attack_move_armed: false,
         cast_armed: None,
         cast_shapes: cfg.cast_shapes,
+        cast_ranges: cfg.cast_ranges,
         models: model_rt,
         fx: fx_state,
         interp: sync::Interp::new(1.0 / cfg.tick_rate.max(1) as f32),
@@ -316,6 +325,7 @@ pub fn run(
             console::attach_console_skin,
             spawn_name_tip,
             spawn_hover_ring,
+            spawn_aim_ring,
             spawn_marquee_rect,
         )
             .chain(),
@@ -352,6 +362,8 @@ pub fn run(
     // viewer.marquee 的 UI 显隐，与链内系统无数据交接，仅需晚于
     // handle_input（同帧看到最新拖拽点）
     .add_systems(Update, refresh_marquee_rect.after(handle_input))
+    // 瞄准圈 + 准星光标：链外单挂（同 marquee 约束），只读布防态与光标
+    .add_systems(Update, refresh_aim.after(handle_input))
     // 资源栏刷新（S6-W5 客户端半边）：同 marquee 链外单挂（Update 元组
     // 链满 20 的 W1 约束延续）；独立 UI 系统无顺序依赖
     .add_systems(Update, refresh_resources);

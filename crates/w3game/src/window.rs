@@ -44,6 +44,8 @@ pub fn run_watch(
     art: Vec<(EntityKind, u8, Texture)>,
     icons: Option<w3render::app::IconProbe>,
     cast_shapes: Option<w3render::app::CastShapeProbe>,
+    // AoE 范围探针（S6-W3 瞄准）：缺席 = Point 形不画范围圈只换准星
+    cast_ranges: Option<w3render::app::CastRangeProbe>,
     // 装载屏（w3i 五字段的渲染成品）走参数而非 WatchArgs 字段：
     // 宿主（w3cli render 侧）装载地图时顺手提取，构造 WatchArgs 的
     // 调用方（main.rs）不必逐字段跟着长
@@ -183,6 +185,7 @@ pub fn run_watch(
             icons,
             // 瞄准形态探针（真人操作链）：缺席 = 布防全按点目标降级
             cast_shapes,
+            cast_ranges,
             // 装载屏：w3i 五字段的渲染成品（贴图/文本全在 w3cli 解好）
             loading,
             // 事件声钩子（A3c）：None = 静默窗口

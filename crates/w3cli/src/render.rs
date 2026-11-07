@@ -149,6 +149,11 @@ pub(crate) fn watch_run(
     let cast_shapes = art_dir
         .map(|dir| cast_shape_probe(dir, map_path))
         .transpose()?;
+    // AoE 范围探针（S6-W3 瞄准）：同一级联读 aare 面；缺席 = Point 形
+    // 不画范围圈（准星光标照换——降级不阻断）
+    let cast_ranges = art_dir
+        .map(|dir| cast_range_probe(dir, map_path))
+        .transpose()?;
     // 事件声探针（轨道⑨ A3c）：unitUI 绑定 × UnitAckSounds 表 × 级联抽取
     // × PCM 解码 + 记忆化缓存。表缺失/解析失败 = 恒 None 探针（静默降级，
     // 美术增益不是门槛）；真实播放要 w3game 的 audio 特性（窗口壳侧）
@@ -240,6 +245,7 @@ pub(crate) fn watch_run(
         art,
         icons,
         cast_shapes,
+        cast_ranges,
         loading,
         sound_probe,
         console,
@@ -452,6 +458,54 @@ fn cast_shape_probe(
     Ok(Arc::new(move |q| match q {
         CastQuery::Ability(code) => ability_shape.get(&code.to_be_bytes()).copied(),
         CastQuery::Item(code) => item_shape.get(&code.to_be_bytes()).copied(),
+    }))
+}
+
+/// AoE 范围探针（S6-W3 瞄准）：`(查询 4CC, 等级)` → 作用范围世界单位
+/// （objdata aare→Area1..4）。级联与 [`cast_shape_probe`] 同构；物品经
+/// 「首技能」解析（UnitUseItem 同径），物品级恒 1。缺席/零/负 = None
+/// （窗口侧降级不画圈）。
+#[allow(dead_code)] // window 特性门后的 watch_run 是唯一消费者（同款记档）
+fn cast_range_probe(
+    game_dir: &Path,
+    map_path: Option<&Path>,
+) -> Result<w3render::input::CastRangeProbe, Box<dyn std::error::Error>> {
+    use std::collections::BTreeMap;
+    use std::sync::Arc;
+    use w3render::input::CastQuery;
+
+    let mut game = w3objdata::GameData::open(game_dir)?;
+    let mut tables = w3map::ObjectTables::default();
+    if let Some(p) = map_path {
+        let arc = w3mpq::Archive::open(p)?;
+        let (map_data, _) = w3map::Map::load(&arc)?;
+        tables = map_data.objects;
+        game.overlay_map(arc);
+    }
+    let abilities = game.ability_catalog(tables.abilities.as_ref())?;
+    let items = game.item_catalog(tables.items.as_ref())?;
+    // 逐级范围快照（Area1..4；判据取值在查询侧按 level 下标）
+    let mut ability_area: BTreeMap<[u8; 4], Vec<Option<f32>>> = BTreeMap::new();
+    for (k, a) in &abilities.abilities {
+        ability_area.insert(*k, a.areas.to_vec());
+    }
+    let mut item_area: BTreeMap<[u8; 4], Vec<Option<f32>>> = BTreeMap::new();
+    for (k, i) in &items.items {
+        if let Some(a) = i.ability_ids.first().and_then(|a| ability_area.get(a)) {
+            item_area.insert(*k, a.clone());
+        }
+    }
+    let area_at = |levels: &Vec<Option<f32>>, level: u8| -> Option<f32> {
+        let i = usize::from(level.max(1)).checked_sub(1)?;
+        levels.get(i).copied().flatten().filter(|r| *r > 0.0)
+    };
+    Ok(Arc::new(move |q, level| match q {
+        CastQuery::Ability(code) => ability_area
+            .get(&code.to_be_bytes())
+            .and_then(|v| area_at(v, level)),
+        CastQuery::Item(code) => item_area
+            .get(&code.to_be_bytes())
+            .and_then(|v| area_at(v, level)),
     }))
 }
 
