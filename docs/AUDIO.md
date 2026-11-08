@@ -354,7 +354,11 @@ pre-mix 机制。真机听感校验（衰减曲线斜率/pan 摆幅的主观口�
 - **No-Go 面**：A3 接线一旦开始，`w3render/src/app/` 就与客户端壳线共享，
   按 PARALLEL 铁律 4 错峰。
 - **fuzz 靶**：A0 未挂（刀面控制）；A1 已挂（第一百八十四刀 `mpq_compress`
-  直靶，首跑抓到 adpcm BitShift 移位溢出真 bug）。A2 的 pcm 解码面未挂——
-  symphonia 自身带 fuzz 覆盖，真 MP3 帧种子待语料事故（§4.2）落定后评估。
-  A3a 是纯数据表解析（无字节切片手算），未挂靶；接线后若引入播放缓冲再评估。
+  直靶，首跑抓到 adpcm BitShift 移位溢出真 bug）。~~A2 的 pcm 解码面未挂~~
+  （✅ **已挂**（2026-11-08，第三百一十刀）：`w3fuzz tests/audio.rs` 四靶——
+  wav 走读 / mp3 probe / pcm 双解码 no-panic + 真语料等距抽样覆盖闸（WAV
+  走读 100% 锁、双解码缺席 >5% 翻红——§4.7 语料再换先例的报警面）；**真
+  MP3 帧种子评估定案：引库**（symphonia 自家 fuzz 已成体系，自家真值在
+  probe 帧走读层，种子打 probe + 解码双面））；A3a 是纯数据表解析（无字节
+  切片手算），未挂靶；接线后若引入播放缓冲再评估。
 - ~~**Lever/BattleShip 两条越界**~~：✅ A1 已解（同 0x41 压缩，见 §4.1）。
