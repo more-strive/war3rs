@@ -630,3 +630,38 @@ integer agi_all_dropped = -1";
     assert_eq!(log[0], (0.0, 25.0, 0.0), "合成三围传世界（基值0+装备25）");
     assert_eq!(log[1], (0.0, 0.0, 0.0), "卸下回零（世界派生回退）");
 }
+
+/// 耗尽移除（引擎同构——311「1→0 保留」假设档随刀翻案）：充能物品扣
+/// 到 0 即离包（get 过滤族全消失：UnitHasItem/UnitItemInSlot/读回）；
+/// 无充能概念（charges=0）扣之不动仍在包
+#[test]
+fn charge_exhaustion_removes_entry_and_zero_charge_items_immune() {
+    let mut it = load(
+        "
+globals
+unit u = null
+item charged = null
+item plain = null
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set charged = UnitAddItemById(u, 'stwp')
+    call SetItemCharges(charged, 2)
+    set plain = UnitAddItemById(u, 'ratf')
+endfunction",
+    );
+    let u = it.global("u").and_then(Value::as_handle).unwrap();
+    let charged = it.global("charged").and_then(Value::as_handle).unwrap();
+    let plain = it.global("plain").and_then(Value::as_handle).unwrap();
+    // 2→1：未耗尽仍在包
+    assert_eq!(it.item.consume_charge_at(u, 0), Some(1));
+    assert!(it.item.get(charged).is_some(), "1 充能仍在包");
+    // 1→0：耗尽移除——句柄读回如实消失（GetItemCharges 答已 0 同码）
+    assert_eq!(it.item.consume_charge_at(u, 0), Some(0));
+    assert!(it.item.get(charged).is_none(), "0 充能条目离包");
+    // 槽已空：同槽再扣答 None（空/非此 holder 槽同码）
+    assert_eq!(it.item.consume_charge_at(u, 0), None);
+    // 无充能概念（charges=0）扣之不动：plain 不随扣消失
+    assert_eq!(it.item.consume_charge_at(u, 1), Some(0));
+    assert!(it.item.get(plain).is_some(), "无充能物品不随扣消失");
+}

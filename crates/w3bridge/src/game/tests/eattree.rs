@@ -20,10 +20,12 @@ native CreateUnit takes player p, integer t, real x, real y, real f returns unit
 native UnitAddItemById takes unit whichUnit, integer itemId returns item
 native SetItemCharges takes item whichItem, integer charges returns nothing
 native GetItemCharges takes item whichItem returns integer
+native UnitHasItem takes unit whichUnit, item whichItem returns boolean
 globals
 unit u
 item it
 integer charges_out = 0
+boolean has_out = true
 endglobals
 function main takes nothing returns nothing
     set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
@@ -34,6 +36,9 @@ function give takes nothing returns nothing
 endfunction
 function peek takes nothing returns nothing
     set charges_out = GetItemCharges(it)
+endfunction
+function slotpeek takes nothing returns nothing
+    set has_out = UnitHasItem(u, it)
 endfunction
 "#,
     )
@@ -177,6 +182,70 @@ fn eat_tree_order_gates_kill_consume_and_heal() {
     );
     assert!(game.world().drain_use_item_destruct_requests().is_empty());
     assert_eq!(charges_of(game), 2, "拒路径零消费");
+}
+
+/// 耗尽移除全链（G4 续刀——311「1→0 保留」假设档随刀翻案）：三口吃
+/// 满——每口充能 -1 树死随单源；第三口 1→0 物品离包（UnitHasItem
+/// false、GetItemCharges 句柄死语义读 0）
+#[test]
+fn charge_exhaustion_removes_item_from_inventory() {
+    let game = eattree_game();
+    game.call("main").unwrap();
+    // 补两棵树（种子序 1/2——夹具已种 id 0；同参数不堵路）
+    game.world().seed_destructibles([
+        w3sim::DestructibleSeed {
+            kind: *b"ATtr",
+            variation: 0,
+            x: 192.0,
+            y: 160.0,
+            z: 0.0,
+            hp: 50,
+            blocks_path: false,
+            is_tree: true,
+        },
+        w3sim::DestructibleSeed {
+            kind: *b"ATtr",
+            variation: 0,
+            x: 224.0,
+            y: 160.0,
+            z: 0.0,
+            hp: 50,
+            blocks_path: false,
+            is_tree: true,
+        },
+    ]);
+    game.call("give").unwrap();
+    let u = world_id(game, "u");
+    for id in 0..3u32 {
+        let order = Order::UseItemOnDestructable {
+            unit: u,
+            slot: 0,
+            destructible: id,
+        };
+        assert_eq!(
+            game.authorize_player_order(order),
+            Ok(order),
+            "第 {} 口权限过",
+            id + 1
+        );
+        game.world().apply(order).unwrap();
+        game.step().unwrap();
+        assert!(
+            !game.world().destructible(id).unwrap().alive,
+            "第 {} 口树死",
+            id + 1
+        );
+    }
+    // 耗尽：句柄读回 0（get 过滤 alive→map_or 0 同码）+ 物品离包
+    assert_eq!(charges_of(game), 0, "三口吃满读回 0");
+    game.call("slotpeek").unwrap();
+    assert!(
+        matches!(
+            game.vm().global("has_out"),
+            Some(w3jassvm::Value::Bool(false))
+        ),
+        "耗尽物品 UnitHasItem false（离包）"
+    );
 }
 
 /// 空/无主动槽闸在 VM 半边：无物槽位令到泵时如实拒（引擎返 false）——
