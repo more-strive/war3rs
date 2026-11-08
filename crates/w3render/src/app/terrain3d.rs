@@ -50,7 +50,7 @@ mod pick;
 mod units;
 
 pub(crate) use boot::boot_3d;
-pub(crate) use frame::{advance_water, sync_camera_3d};
+pub(crate) use frame::{advance_water, refresh_props_3d, sync_camera_3d};
 pub(crate) use pick::{refresh_aim_3d, refresh_hover_3d};
 pub(crate) use units::sync_units_3d;
 
@@ -109,6 +109,14 @@ pub(crate) struct Terrain3dRt {
     decal_mats: HashMap<[u8; 5], Handle<StandardMaterial>>,
     aim_mat_point: Handle<StandardMaterial>,
     aim_mat_unit: Handle<StandardMaterial>,
+    /// 装饰物重烘态（G3 渲染腿）：模型/摆放底表 + 已烘焙实体清单 +
+    /// 死亡签名（`u64::MAX` = 未烘焙——首帧必烘）。死亡增量变化才重烘
+    props: Vec<PropModel>,
+    instances: Vec<PropInstance>,
+    prop_entities: Vec<Entity>,
+    dead_sig: u64,
+    /// 圆影贴图（影批随活体重算时用）
+    shadow: Option<crate::model::ModelTexture>,
 }
 
 struct WaterRt {
@@ -124,6 +132,10 @@ pub(crate) struct Ephemeral3d;
 /// 静态地形网格（boot 一次，之后不动）
 #[derive(Component)]
 struct Terrain3d;
+
+/// 装饰物烘焙批次（死亡签名变化时整体重烘——G3 渲染腿）
+#[derive(Component)]
+pub(crate) struct PropBaked;
 
 /// 真贴图水面实体（advance_water 换材质）
 #[derive(Component)]

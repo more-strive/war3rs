@@ -433,6 +433,11 @@ pub fn run(
             )
                 .chain(),
         );
+        // 链外单挂（主链 20 上限）：装饰物重烘——死亡签名变化才动网格
+        app.add_systems(
+            Update,
+            terrain3d::refresh_props_3d.after(terrain3d::sync_units_3d),
+        );
     } else {
         app.add_systems(
             Update,

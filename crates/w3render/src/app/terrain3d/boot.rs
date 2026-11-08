@@ -99,32 +99,8 @@ pub(crate) fn boot_3d(
         ground_meshes += 1;
     }
 
-    // ── 装饰物/崖面（绑定姿势世界烘模）+ 圆影 ──
-    let (prop_meshes, shadows) = gpu::props_to_meshes(&supply.props, &supply.instances);
-    let mut prop_batches = 0;
-    for gm in &prop_meshes {
-        spawn_grounded(
-            &mut commands,
-            &mut meshes,
-            &mut images,
-            &mut materials,
-            gm,
-            Terrain3d,
-        );
-        prop_batches += 1;
-    }
-    if let (Some(tex), false) = (supply.shadow.as_ref(), shadows.is_empty()) {
-        let gm = gpu::shadow_mesh(&shadows, tex);
-        spawn_grounded(
-            &mut commands,
-            &mut meshes,
-            &mut images,
-            &mut materials,
-            &gm,
-            Terrain3d,
-        );
-    }
-
+    // ── 装饰物/圆影（G3 渲染腿）：boot 只装底表不烘焙——树死可见的
+    // 重烘单一路径在 refresh_props_3d（死亡签名首帧必烘）
     // ── 真贴图水面：几何一个实体，帧材质逐桶换 ──
     let mut water = None;
     if let Some(art) = supply.water {
@@ -222,9 +198,8 @@ pub(crate) fn boot_3d(
     ));
 
     eprintln!(
-        "[w3render] GPU 地形 boot：地形批 {ground_meshes} · 道具批 {prop_batches}（{} 摆放）· 影 {} · 岸浪桶 {shore_buckets} · 水面帧 {}",
+        "[w3render] GPU 地形 boot：地形批 {ground_meshes} · 摆放 {}（首帧 refresh_props_3d 烘焙）· 岸浪桶 {shore_buckets} · 水面帧 {}",
         supply.instances.len(),
-        shadows.len(),
         water.as_ref().map(|w| w.mats.len()).unwrap_or(0),
     );
 
@@ -240,6 +215,11 @@ pub(crate) fn boot_3d(
         decal_mats: HashMap::new(),
         aim_mat_point,
         aim_mat_unit,
+        props: supply.props,
+        instances: supply.instances,
+        prop_entities: Vec::new(),
+        dead_sig: u64::MAX,
+        shadow: supply.shadow,
     });
 }
 

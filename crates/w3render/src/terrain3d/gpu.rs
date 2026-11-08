@@ -292,6 +292,7 @@ fn blend_to_gpu(blend: Blend) -> GpuBlend {
 /// 一个装饰物模型（供给形态）：MDX + 解码好的贴图表。
 /// w3cli 宿主装载（路径解析/归档读取/BLP 解码都在工具层——渲染 crate
 /// 不碰 MPQ 的边界从 R1 起未破）
+#[derive(Clone)]
 pub struct PropModel {
     pub mdx: Arc<Mdx>,
     pub textures: Vec<Option<ModelTexture>>,
@@ -299,11 +300,15 @@ pub struct PropModel {
 
 /// 一个摆放（供给形态）：模型下标 + 世界变换 + 圆影半径。
 /// `phase` 是风摆相位（W7 v1 静态姿势不用，留给余量刀——接口先带对）
+#[derive(Clone)]
 pub struct PropInstance {
     pub model: usize,
     pub place: Placement,
     pub phase: f32,
     pub shadow: Option<f32>,
+    /// 破坏物世界 id（G3 渲染腿：与 ClientView.destructibles 键同空间
+    /// ——doo 在册秩）。`None` = 装饰物族（不下行，恒画）
+    pub destructible: Option<u32>,
 }
 
 /// 装饰物/崖面 → 世界空间网格批。按贴图内容哈希跨模型合并——同一棵树的
@@ -679,6 +684,7 @@ mod tests {
                 },
                 phase: 0.0,
                 shadow: Some(50.0),
+                destructible: None,
             },
             PropInstance {
                 model: 0,
@@ -689,6 +695,7 @@ mod tests {
                 },
                 phase: 0.0,
                 shadow: Some(50.0),
+                destructible: None,
             },
         ];
         let (meshes, shadows) = props_to_meshes(&models, &instances);

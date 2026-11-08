@@ -100,3 +100,16 @@ impl GameData {
         Ok(DestructibleCatalog { entries })
     }
 }
+
+impl GameData {
+    /// 破坏物行在册判定（G3 渲染腿——props 实例到 G2 世界 id 的秩映射
+    /// 消费面）：doo 种子序 = 在册序，与桥 `with_doodads` 的
+    /// `catalog.entries.get` 精确判据**同源**（行键 4CC 原文精确命中，
+    /// 不走大小写回退——跨源查行语义不适用本判据；doo id 与表键同为
+    /// 大写原文，302/306 自洽口径）。装饰物族（Doodads 底表）与
+    /// 图内自定义（w3b，G1b 余量）不在册答 false——不入秩
+    pub fn destructable_known(&mut self, id: &[u8; 4]) -> Result<bool> {
+        let key = String::from_utf8_lossy(id).to_string();
+        Ok(self.keyed("DestructableData")?.contains_key(&key))
+    }
+}

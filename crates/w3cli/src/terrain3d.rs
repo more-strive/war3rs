@@ -415,14 +415,20 @@ pub(crate) fn run(
     }
     if props.report.total > 0 {
         let r = &props.report;
+        let destructibles = props
+            .instances
+            .iter()
+            .filter(|i| i.destructible.is_some())
+            .count();
         println!(
-            "装饰物   : {} 条 → 画 {} 个 / 跳过 {}；模型 {} 种，缺模型 {} 种，隐形 {} 条",
+            "装饰物   : {} 条 → 画 {} 个 / 跳过 {}；模型 {} 种，缺模型 {} 种，隐形 {} 条，破坏物在册 {}",
             r.total,
             stats.props_drawn,
             stats.props_skipped,
             r.distinct_models,
             r.missing.len(),
-            r.invisible
+            r.invisible,
+            destructibles
         );
         println!("  三角形 : {}（装饰物）", stats.prop_triangles);
         println!(

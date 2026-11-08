@@ -59,6 +59,10 @@ pub(crate) struct Instance {
     pub art: usize,
     pub place: Placement,
     pub phase: f32,
+    /// 破坏物世界 id（G2 下行 id 空间：doo 种子序 = 在册秩——与桥
+    /// `with_doodads` 的 catalog 精确判据同源，`destructable_known`）。
+    /// `None` = 装饰物族/目录缺行（不入秩，不下行，恒画）
+    pub destructible: Option<u32>,
 }
 
 #[derive(Debug, Default)]
@@ -95,6 +99,23 @@ impl PropSet {
     /// （原版就是逐棵错相的），相位由实例下标哈希派生，同一张图两次装载逐位同。
     /// 模型没有 stand 序列时返回 `None`（绑定姿势）。
     #[allow(dead_code)]
+    /// 逐 art 圆影半径（G3 渲染腿消费面；与 watch_terrain3d 的
+    /// bbox_radius 同口径——max(宽,高)/2 下限 4，装饰物同款）
+    pub(crate) fn shadow_radius(&self, art: usize) -> Option<f32> {
+        let a = self.arts.get(art)?;
+        let mut lo = [f32::INFINITY; 2];
+        let mut hi = [f32::NEG_INFINITY; 2];
+        for g in &a.mdx.geosets {
+            for v in &g.vertices {
+                lo[0] = lo[0].min(v[0]);
+                lo[1] = lo[1].min(v[1]);
+                hi[0] = hi[0].max(v[0]);
+                hi[1] = hi[1].max(v[1]);
+            }
+        }
+        (lo[0] <= hi[0]).then(|| ((hi[0] - lo[0]).max(hi[1] - lo[1]) * 0.5).max(4.0))
+    }
+
     pub(crate) fn instance_time(&self, i: usize, map_ms: f32) -> Option<f32> {
         let inst = self.instances.get(i)?;
         let (start, dur) = self.anims.get(inst.art).copied().flatten()?;
@@ -144,7 +165,22 @@ pub(crate) fn load(
     set.report.total = doo.doodads.len();
     let mut index: BTreeMap<String, usize> = BTreeMap::new();
 
+    // 破坏物世界 id 秩计数（G3 渲染腿）：doo 放置序里每个**在册**条目
+    // 占一个 id（与桥 `with_doodads` 的种子序严格同源——目录缺行跳过但
+    // 不占秩）。flags/模型可解性不参与秩——隐形树与缺模树在世界里存在
+    let mut world_rank: u32 = 0;
+
     for d in &doo.doodads {
+        // 目录在册判定要在 flags/路径检查**之前**：隐形与缺模条目同样
+        // 占世界 id（G2 种子期只按目录过滤）
+        let code0 = String::from_utf8_lossy(&d.id).to_string();
+        let world_id = if gd.destructable_known(&d.id)? {
+            let id = world_rank;
+            world_rank += 1;
+            Some(id)
+        } else {
+            None
+        };
         // flags 0 = 隐形（编辑器里"放进去但不显示"），不画。
         // **不是位测试**：实测值只有 2（4463 条，普通）、3（734 条）、6（1 条），
         // 把"最低位"当可见开关会把整张图的树全判成隐形
@@ -152,7 +188,7 @@ pub(crate) fn load(
             set.report.invisible += 1;
             continue;
         }
-        let code = String::from_utf8_lossy(&d.id).to_string();
+        let code = code0;
         let Some(base) = paths.base_of(&code) else {
             set.report.no_path += 1;
             continue;
@@ -209,6 +245,7 @@ pub(crate) fn load(
             art: art_ix,
             place,
             phase,
+            destructible: world_id,
         });
     }
     set.report.distinct_models = set.arts.len();
@@ -568,5 +605,62 @@ mod corpus {
             resolved, trees,
             "{trees} 张树贴图里只有 {resolved} 张解出来了"
         );
+    }
+}
+
+#[cfg(test)]
+mod rank_tests {
+    use super::*;
+
+    const GAME: &str = "../../testdata/WarcraftIIIFrozenThrone";
+    const MAP: &str = "../../testdata/DotA v6.83d.w3x";
+
+    /// 实例世界 id 秩映射语料锁（G3 渲染腿，310）：doo 放置序里每个
+    /// **在册**条目占一个 G2 世界 id（桥 `with_doodads` catalog 精确判据
+    /// 同源），模型可解实例按序携带各自秩——渲染消费 ClientView（id 键）
+    /// 因此逐条对得上。DotA 分布：5198 放置 / 在册 3871 / 实例 4932
+    /// （Some 恰 3871 全秩覆盖；None=装饰物族+自定义不入秩）
+    #[test]
+    fn instances_carry_seed_order_world_ids() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let game = root.join(GAME);
+        let map_path = root.join(MAP);
+        if !game.join("war3.mpq").is_file() || !map_path.is_file() {
+            eprintln!("跳过：缺少游戏资产");
+            return;
+        }
+
+        let arc = Archive::open(&map_path).unwrap();
+        let (map, _) = Map::load(&arc).unwrap();
+        let arcs = [
+            Archive::open(game.join("war3.mpq")).unwrap(),
+            Archive::open(game.join("War3Patch.mpq")).unwrap(),
+            Archive::open(game.join("War3x.mpq")).unwrap(),
+            Archive::open(game.join("War3xlocal.mpq")).unwrap(),
+            arc.clone(),
+        ];
+        let set = load(&map, &arcs, Some(&game), 0).unwrap();
+
+        let mut gd = GameData::open(&game).unwrap();
+        let doo = map.doodads.as_ref().expect("DotA 必有 doo");
+        let mut expected: Vec<u32> = Vec::new();
+        let mut rank: u32 = 0;
+        for d in &doo.doodads {
+            if gd.destructable_known(&d.id).unwrap() {
+                expected.push(rank);
+                rank += 1;
+            }
+        }
+        assert_eq!(rank, 3871, "在册放置总量（G2 分布锁同源）");
+
+        let got: Vec<u32> = set
+            .instances
+            .iter()
+            .filter_map(|i| i.destructible)
+            .collect();
+        assert_eq!(got.len(), expected.len(), "在册条目全部产出实例");
+        assert_eq!(got, expected, "实例 id 序 = 在册秩序（顺序与值全同）");
+        assert_eq!(got.first(), Some(&0));
+        assert_eq!(got.last(), Some(&3870), "全秩覆盖");
     }
 }

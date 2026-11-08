@@ -24,6 +24,7 @@ use w3render::terrain3d::{Options, Prop};
 
 use crate::art::{decode_model_textures, open_cascade};
 use crate::png::write_png;
+use crate::props;
 
 /// 每个 `kind` 用哪个 rawcode 的模型（按顺序试，第一个能解出模型的赢）。
 ///
@@ -172,6 +173,14 @@ pub fn run(
 
     // 圆影贴图：与装饰物同款 64×64 渐变斑；装不上就只是没有影子
     let shadow = load_shadow(&arcs);
+    // 破坏物渲染底表（G3 渲染腿，真图局）：模型/摆放一次性装载（含
+    // 世界 id 秩映射）——逐帧按 ClientView alive 活体过滤后并入画目
+    // （树死可见）。合成局无图不装载
+    let destructible_props: Option<props::PropSet> = map.as_ref().and_then(|p| {
+        let arc = Archive::open(p).ok()?;
+        let (md, _) = w3map::Map::load(&arc).ok()?;
+        props::load(&md, &arcs, Some(game), 0).ok()
+    });
     println!(
         "单位圆影 : {}",
         match &shadow {
@@ -261,7 +270,7 @@ pub fn run(
         if !m.world().tick.is_multiple_of(every) {
             continue;
         }
-        let props: Vec<Prop<'_>> = drawn
+        let mut props: Vec<Prop<'_>> = drawn
             .iter()
             .map(|u| Prop {
                 mdx: u.mdx,
@@ -284,6 +293,28 @@ pub fn run(
                 }),
             })
             .collect();
+        // 破坏物活体并入画目（G3 渲染腿）：ClientView alive 过滤——
+        // 杀树下一帧消失。摆放置信 doo 原值（props 落地 R4.1 四重实证）
+        if let Some(set) = &destructible_props {
+            let map_ms = m.world().tick as f32 * 50.0;
+            for (i, inst) in set.instances.iter().enumerate() {
+                let alive = match inst.destructible {
+                    None => true,
+                    Some(id) => view.destructibles.get(&id).map(|e| e.alive).unwrap_or(true),
+                };
+                if !alive {
+                    continue;
+                }
+                let art = &set.arts[inst.art];
+                props.push(Prop {
+                    mdx: &art.mdx,
+                    textures: &art.textures,
+                    place: inst.place,
+                    time: set.instance_time(i, map_ms),
+                    shadow: set.shadow_radius(inst.art),
+                });
+            }
+        }
         let frame_opts = Options {
             center: Some(scene.camera.center),
             ..opts.clone()

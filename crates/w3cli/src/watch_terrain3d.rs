@@ -97,7 +97,7 @@ pub fn supply(
     // ── 装饰物（offline props::load 同款）：风摆序列在此丢弃——v1 静态
     //    绑定姿势（GPU 逐帧摆动记 ADR-0016 余量），phase 先带对接口 ──
     let set = props::load(&map, &arcs, Some(game_dir), 0)?;
-    let radii: Vec<Option<f32>> = set.arts.iter().map(bbox_radius).collect();
+    let radii: Vec<Option<f32>> = (0..set.arts.len()).map(|i| set.shadow_radius(i)).collect();
     let prop_models = set.arts.len();
     let prop_instances = set.instances.len();
     let mut models: Vec<PropModel> = Vec::with_capacity(prop_models);
@@ -114,6 +114,7 @@ pub fn supply(
             place: inst.place,
             phase: inst.phase,
             shadow: radii.get(inst.art).copied().flatten(),
+            destructible: inst.destructible,
         });
     }
 
@@ -175,6 +176,7 @@ pub fn supply(
                 },
                 phase: 0.0,
                 shadow: None,
+                destructible: None,
             });
         }
         let shapes = plan.tiles.len();
@@ -214,20 +216,4 @@ pub fn supply(
         fog,
         cliffs,
     })
-}
-
-/// 圆影半径：模型绑定姿势的 XY 包围盒半边长（offline terrain3d.rs 同款，
-/// ≈落地圆影；同一模型只算一次）
-fn bbox_radius(art: &crate::art::ModelArt) -> Option<f32> {
-    let mut lo = [f32::INFINITY; 2];
-    let mut hi = [f32::NEG_INFINITY; 2];
-    for g in &art.mdx.geosets {
-        for v in &g.vertices {
-            lo[0] = lo[0].min(v[0]);
-            lo[1] = lo[1].min(v[1]);
-            hi[0] = hi[0].max(v[0]);
-            hi[1] = hi[1].max(v[1]);
-        }
-    }
-    (lo[0] <= hi[0]).then(|| ((hi[0] - lo[0]).max(hi[1] - lo[1]) * 0.5).max(4.0))
 }
