@@ -26,6 +26,10 @@ pub struct HostConfig {
     pub internal_key: Vec<u8>,
     /// 录像目录（可选；与 serve --replay-dir 同语义）
     pub replay_dir: Option<std::path::PathBuf>,
+    /// 活跃对局计数（心跳载荷 active_sessions 的真值源——心跳窗：宿主
+    /// 建一份 Arc、逐分配克隆进 [`HostConfig`]；[`spawn_session`] 起局
+    /// +1 / 收局 −1 守卫。`None` = 不计数（心跳载荷如实 0）
+    pub active_sessions: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
 }
 
 impl Default for HostConfig {
@@ -37,9 +41,14 @@ impl Default for HostConfig {
             lobby_base: None,
             internal_key: Vec::new(),
             replay_dir: None,
+            active_sessions: None,
         }
     }
 }
+
+/// 心跳周期（架构 §5 ③ 口径：10s 周期 / lobby 30s 未见判死——周期常量
+/// 单点在此，判死阈值在 lobby 侧 `results.py`）
+pub const HEARTBEAT_SECS: u64 = 10;
 
 /// 起一场被分配的对局：bind 动态端口 → 组装（sim 构造器 + 录像 +
 /// 终局回调）→ 专用线程跑到终局。返回**回执地址**（客户端直连）。
@@ -93,7 +102,7 @@ pub fn spawn_session(
     let lobby_base = cfg.lobby_base.clone();
     let key = cfg.internal_key.clone();
 
-    let make_and_run = move || {
+    let make_and_run = move |sessions_guard: SessionsGuard| {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -141,6 +150,10 @@ pub fn spawn_session(
                     })
                 });
             let mut srv = srv.with_sim(make_match).with_on_over(Box::new(move |over| {
+                // 收局拍（心跳窗）：活跃对局计数在此 −1——对局结束后
+                // server 线程仍存活（post-game 排水），计数语义 = 「正在
+                // 打的对局数」，挂线程结束会虚高；终局回调恰一拍
+                drop(sessions_guard);
                 // 战报：终局三件 + 名单 outcome 映射（slot<5 = 西队 / >=5 = 东队，
                 // 与内置槽位布局同构——d2 换真图 10 人局时按 match 名册映射）
                 let report = MatchReport {
@@ -195,9 +208,14 @@ pub fn spawn_session(
         })
     };
 
+    let sessions_counter = cfg.active_sessions.clone();
     std::thread::spawn(move || {
+        // 活跃对局计数：起局 +1（守卫构造），收局 −1（守卫移交终局回调
+        // 拍 drop——对局结束后 server 线程仍存活，挂线程结束会虚高）；
+        // bind 失败早退走函数尾 drop，计数同样归零
+        let sessions_guard = SessionsGuard::new(sessions_counter.as_ref());
         // bind/装配失败回传错误；run 阶段失败已打日志（地址已回执）
-        if let Err(e) = make_and_run() {
+        if let Err(e) = make_and_run(sessions_guard) {
             let _ = tx_err.send(Err(e));
         }
     });
@@ -205,6 +223,68 @@ pub fn spawn_session(
         status: 500,
         message: "对局线程启动即退出".to_string(),
     })?
+}
+
+/// 起局/收局计数守卫（RAII：构造 +1、drop −1——移交终局回调 drop；
+/// bind 失败早退走函数尾 drop，unwind 同走 drop，计数不失衡）。
+/// `None` = 宿主未装计数面，no-op
+struct SessionsGuard(Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>);
+
+impl SessionsGuard {
+    fn new(n: Option<&std::sync::Arc<std::sync::atomic::AtomicUsize>>) -> Self {
+        if let Some(c) = n {
+            c.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        Self(n.cloned())
+    }
+}
+
+impl Drop for SessionsGuard {
+    fn drop(&mut self) {
+        if let Some(c) = &self.0 {
+            c.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+}
+
+/// gs 心跳循环（架构 §5 ③ / platform-architecture §146：10s 周期宿主
+/// 任务——274 刀余量项）：`Reporter::heartbeat` 单发的循环驱动侧。
+/// 首拍**立即发**（lobby 30s 判死窗口不该等一个周期才见首跳），其后
+/// 每 [`HEARTBEAT_SECS`] 一拍；单拍失败打日志不致命（下拍自愈——lobby
+/// 判死只看 recency，transient 丢拍可容忍）。守护线程随进程生命周期，
+/// 无优雅停机面（v1；编排面要停机时给 stop 通道归部署刀）
+pub fn spawn_heartbeat_loop(
+    base: String,
+    key: Vec<u8>,
+    gs_id: String,
+    active_sessions: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("心跳 runtime");
+        rt.block_on(async move {
+            let reporter = crate::intapi::reporter::Reporter::new(base, key);
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(HEARTBEAT_SECS));
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                let hb = crate::intapi::reporter::Heartbeat {
+                    gs_id: gs_id.clone(),
+                    active_sessions: active_sessions.load(std::sync::atomic::Ordering::Relaxed),
+                    // load/mem v1 零值：Windows 标准库无 loadavg/RSS 面，
+                    // 诊断字段不阻塞判死（recency-only）——sysinfo 引入
+                    // 决策归部署刀
+                    load: 0.0,
+                    mem_mb: 0,
+                };
+                if let Err(e) = reporter.heartbeat(&hb).await {
+                    eprintln!("心跳上报失败（下拍自愈）：{e:?}");
+                }
+                tick.tick().await;
+            }
+        })
+    })
 }
 
 #[cfg(test)]

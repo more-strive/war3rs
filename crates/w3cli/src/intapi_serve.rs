@@ -27,6 +27,8 @@ pub struct IntapiCli {
     pub burst: u32,
     /// lobby 内网面（战报/缺席上报目标；缺省只打日志不上报）
     pub lobby: Option<String>,
+    /// gs 身份（心跳载荷；`None` 或无 lobby = 不发心跳——纯本地局）
+    pub gs_id: Option<String>,
     pub room_key: Vec<u8>,
     pub internal_key: Vec<u8>,
     pub replay_dir: Option<PathBuf>,
@@ -88,6 +90,28 @@ pub fn run(cfg: IntapiCli) -> Result<(), String> {
         lobby_base: cfg.lobby.clone(),
         internal_key: cfg.internal_key.clone(),
         replay_dir: cfg.replay_dir.clone(),
+        active_sessions: None, // 下面按需装（心跳面开启才有计数）
+    };
+    // gs 心跳循环（心跳窗）：gs_id + lobby 双全才起——周期常量
+    // HEARTBEAT_SECS 单点在 w3net host 面；活跃对局计数 Arc 宿主建一份，
+    // 逐分配克隆进 HostConfig（spawn_session 起止守卫读写）
+    let sessions = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    match (&cfg.lobby, &cfg.gs_id) {
+        (Some(base), Some(gs_id)) => {
+            let hb_key = cfg.internal_key.clone();
+            w3net::intapi::host::spawn_heartbeat_loop(
+                base.clone(),
+                hb_key,
+                gs_id.clone(),
+                sessions.clone(),
+            );
+            println!("gs 心跳    : {base}/internal/heartbeat（每 10s，gs_id={gs_id}）");
+        }
+        _ => eprintln!("gs 心跳    : 未配置（--lobby/--gs-id 双全才启用）"),
+    }
+    let host_cfg = HostConfig {
+        active_sessions: Some(sessions.clone()),
+        ..host_cfg
     };
     let map = cfg.map.clone();
     let game = game_dir.clone();
@@ -146,6 +170,7 @@ impl ToHostConfig for HostConfig {
             lobby_base: self.lobby_base.clone(),
             internal_key: self.internal_key.clone(),
             replay_dir: self.replay_dir.clone(),
+            active_sessions: self.active_sessions.clone(),
         }
     }
 }

@@ -49,6 +49,7 @@ fn curl_alloc_join_and_snapshots() {
             tick_ms: 20,
             burst: 1,
             lobby: None,
+            gs_id: None,
             room_key: Vec::new(),
             internal_key: Vec::new(),
             replay_dir: None,
@@ -73,9 +74,12 @@ fn curl_alloc_join_and_snapshots() {
         .and_then(|s| s.split('"').next())
         .expect("解析 cmd_addr")
         .to_string();
-    assert!(cmd_addr.starts_with("0.0.0.0:"), "动态端口回执：{cmd_addr}");
-    // 0.0.0.0 → 127.0.0.1（同机测试直连）
-    let cmd_addr = cmd_addr.replacen("0.0.0.0", "127.0.0.1", 1);
+    // 回执可直连（274 归一化：unspecified bind → loopback；本断言随刀
+    // 重锚——旧钉 0.0.0.0 前缀自归一化起即红）
+    assert!(
+        cmd_addr.starts_with("127.0.0.1:"),
+        "动态端口回执可直连：{cmd_addr}"
+    );
 
     // ③ 两端按名册进房（逆序名单槽：甲→5 / 乙→0）
     let rt = tokio::runtime::Builder::new_current_thread()

@@ -139,6 +139,9 @@ pub enum Command {
         /// lobby 内网面地址（战报/缺席上报目标；缺省不上报）
         #[arg(long)]
         lobby: Option<String>,
+        /// gs 身份（心跳载荷用；与 --lobby 双全才启 10s 心跳循环）
+        #[arg(long)]
+        gs_id: Option<String>,
         /// 房间令牌 HS256 密钥（hex；缺省空 = 本地演示）
         #[arg(long, default_value = "")]
         room_key: String,

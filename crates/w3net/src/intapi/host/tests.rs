@@ -13,7 +13,7 @@ use axum::{Json, Router};
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 
-use crate::intapi::host::{spawn_session, HostConfig};
+use crate::intapi::host::{spawn_heartbeat_loop, spawn_session, HostConfig};
 use crate::intapi::{AllocPlayer, AllocRequest};
 
 const KEY: &[u8] = b"host-test-key";
@@ -147,6 +147,7 @@ async fn alloc_runs_headless_match_and_reports_result() {
         lobby_base: Some(format!("http://{lobby_addr}")),
         internal_key: KEY.to_vec(),
         replay_dir: None,
+        active_sessions: None, // 本测不验计数（心跳窗循环测专验）
     };
     let addr = spawn_session(alloc_of("m_host"), Box::new(make_match), cfg).expect("起局成功");
     assert!(addr.starts_with("127.0.0.1:"), "回执动态端口：{addr}");
@@ -197,6 +198,7 @@ async fn alloc_without_lobby_runs_locally_without_report() {
         lobby_base: None,
         internal_key: Vec::new(),
         replay_dir: None,
+        active_sessions: None,
     };
     let addr =
         spawn_session(alloc_of("m_local"), Box::new(make_match), cfg).expect("本地局起局成功");
@@ -223,4 +225,110 @@ async fn unspecified_cmd_bind_receipt_is_connectable() {
         parsed.ip(),
         std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)
     );
+}
+/// gs 心跳循环（心跳窗）：真 axum 内网面对拍——HMAC 验签 + 载荷四字段
+/// 真值 + 首拍立即性 + 计数守卫起止读数（spawn_session 快进局起止窗口：
+/// 计数先 +1 后归零——收局 drop 即减）
+#[tokio::test]
+async fn heartbeat_loop_beats_signed_payload_with_session_count() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    // ── 心跳收件 fixture：验签（x-signature 对 raw body）+ 记账；
+    //    absent 路由吞掉 join_timeout 噪音（本测不验缺席链）──
+    let received: Arc<Mutex<Vec<crate::intapi::reporter::Heartbeat>>> =
+        Arc::new(Mutex::new(Vec::new()));
+    let recv = received.clone();
+    let key = KEY.to_vec();
+    let app = Router::new()
+        .route("/internal/matches/{id}/absent", post(|| async { "ok" }))
+        .route(
+            "/internal/heartbeat",
+            post(move |req: axum::extract::Request| {
+                let recv = recv.clone();
+                let key = key.clone();
+                async move {
+                    let (parts, body) = req.into_parts();
+                    let bytes = axum::body::to_bytes(body, 1 << 20).await.expect("读体");
+                    let sig = parts
+                        .headers
+                        .get("x-signature")
+                        .and_then(|v| v.to_str().ok())
+                        .unwrap_or("");
+                    let mut mac = HmacSha256::new_from_slice(&key).unwrap();
+                    mac.update(&bytes);
+                    let expect: String = mac
+                        .finalize()
+                        .into_bytes()
+                        .iter()
+                        .map(|b| format!("{b:02x}"))
+                        .collect();
+                    if sig != expect {
+                        return StatusCode::UNAUTHORIZED.into_response();
+                    }
+                    let hb: crate::intapi::reporter::Heartbeat =
+                        serde_json::from_slice(&bytes).expect("心跳载荷");
+                    recv.lock().unwrap().push(hb);
+                    "ok".into_response()
+                }
+            }),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+
+    // ── 计数守卫真值：起局 +1 / 收局归零（快进局秒级收尾）──
+    let sessions = Arc::new(AtomicUsize::new(0));
+    let cfg = HostConfig {
+        cmd_bind: "127.0.0.1:0".to_string(),
+        tick_ms: 1,
+        burst: 500,
+        lobby_base: Some(format!("http://{addr}")),
+        internal_key: KEY.to_vec(),
+        replay_dir: None,
+        active_sessions: Some(sessions.clone()),
+    };
+    let _receipt = spawn_session(alloc_of("m_hb"), Box::new(make_match), cfg).expect("起局成功");
+    assert_eq!(
+        sessions.load(Ordering::Relaxed),
+        1,
+        "起局 +1（对局线程存活窗口内）"
+    );
+    for _ in 0..600 {
+        if sessions.load(Ordering::Relaxed) == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(
+        sessions.load(Ordering::Relaxed),
+        0,
+        "收局拍守卫 drop 即减（终局回调秒级到达）"
+    );
+
+    // ── 循环半边：独立计数源 + 短窗两拍（首拍立即 + 周期拍）──
+    let loop_sessions = Arc::new(AtomicUsize::new(3)); // 非零值直读载荷
+    spawn_heartbeat_loop(
+        format!("http://{addr}"),
+        KEY.to_vec(),
+        "gs-test-1".to_string(),
+        loop_sessions,
+    );
+    for _ in 0..300 {
+        if received.lock().unwrap().len() >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let beats = received.lock().unwrap();
+    assert!(
+        beats.len() >= 2,
+        "首拍立即 + 周期拍（30s 窗口 ≥2 拍）：{}",
+        beats.len()
+    );
+    assert_eq!(beats[0].gs_id, "gs-test-1");
+    assert_eq!(beats[0].active_sessions, 3, "载荷直读计数 Arc");
+    assert_eq!((beats[0].load, beats[0].mem_mb), (0.0, 0), "v1 零值诊断档");
+    assert_eq!(beats[1].gs_id, "gs-test-1", "周期拍同签名同身份");
 }

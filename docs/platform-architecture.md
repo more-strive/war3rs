@@ -144,6 +144,13 @@ push:{user_id}    Pub/Sub                                    # match_found 推�
 ```
 
 **③ gs 心跳**（gs → lobby，10s 周期：active_sessions/load/mem；30s 未见判死）
+——**gs 侧循环已落（2026-11-08，第三百一十二刀）**：`w3net::intapi::host::
+spawn_heartbeat_loop`（thread+current_thread runtime+interval；首拍立即发
+不占一个判死周期）+ `HostConfig.active_sessions` 计数守卫（起局 +1 /
+**终局回调拍** −1——对局结束后 server 线程仍存活，挂线程结束会虚高）+
+`w3cli intapi --gs-id` 接线（gs_id+lobby 双全才启）。load/mem v1 零值
+（Windows 标准库无 loadavg/RSS；sysinfo 决策归部署刀）；30s 判死归 lobby
+P3；循环无优雅停机面（编排要停机时给 stop 通道归部署刀）
 **④ 健康检查**（lobby → gs，`GET /health`）
 **⑤ 玩家加入**（客户端 → gs：房间 token = lobby 签名 JWT，
 `claims={match_id,user_id,slot}`，TTL 5min；gs 用 lobby 公钥**本地验签零回调**）
