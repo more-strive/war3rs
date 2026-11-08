@@ -317,6 +317,28 @@ impl Renderer {
             .collect();
 
         let mut entities = Vec::with_capacity(view.entities.len());
+        // 地面物品标记（G4 交互腿）：id 序（BTreeMap 序）；同 cull 口径，
+        // 屏幕投影与实体同式（斜视档带高度——物品也贴地）
+        let ground_items: Vec<crate::scene::GroundItem> = view
+            .ground_items
+            .values()
+            .map(|e| {
+                let world = [f32::from(e.x), f32::from(e.y)];
+                crate::scene::GroundItem {
+                    id: e.id,
+                    code: e.code,
+                    world,
+                    screen: self.camera.project3(
+                        [
+                            world[0],
+                            world[1],
+                            heights::at(&self.heights, world[0], world[1]),
+                        ],
+                        self.viewport,
+                    ),
+                }
+            })
+            .collect();
         let mut culled = 0usize;
         let mut hp_now = BTreeMap::new();
 
@@ -453,6 +475,7 @@ impl Renderer {
             terrain: self.terrain.clone(),
             heights: self.heights.clone(),
             entities,
+            ground_items,
             arts,
             floats,
             markers,

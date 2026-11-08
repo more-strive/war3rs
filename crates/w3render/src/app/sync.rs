@@ -232,6 +232,22 @@ pub(super) fn sync_units(
     // modeled 命中的实体——选中盘/悬停圈据此改压自身圆影（268）
     let mut modeled_ids = Vec::new();
 
+    // 地面物品（G4 交互腿）：金色小方块压单位层之下——z 负偏移（单位
+    // z = −y×0.001，物品恒低 3e-4；同 y 时物品永远垫底）。先 spawn 的
+    // 也带 UnitSprite 标记——随既有 despawn 一起清
+    for g in &scene.ground_items {
+        let z = -g.world[1] * 0.001 - 0.0003;
+        commands.spawn((
+            UnitSprite,
+            Sprite {
+                color: to_color(crate::color::GROUND_ITEM),
+                custom_size: Some(Vec2::splat(8.0 * inv)),
+                ..default()
+            },
+            Transform::from_xyz(g.world[0], g.world[1], z),
+        ));
+    }
+
     let now = time.elapsed_secs();
     for s in &scene.entities {
         // 子 tick 插帧（284）：精灵显示位——线性外推钳 1.5 拍（Interp 注释）

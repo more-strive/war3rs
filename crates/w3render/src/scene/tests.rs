@@ -5,7 +5,7 @@ use super::*;
 use crate::color::{SELF_OUTLINE, TEAM_COLORS};
 use crate::terrain::BakeOptions;
 use w3formats::w3e::Terrain;
-use w3proto::{ClientView, EntityState, GameEvent, Snapshot};
+use w3proto::{ClientView, EntityState, GameEvent, ServerMsg, Snapshot};
 
 fn terrain() -> Terrain {
     use w3formats::w3e::TilePoint;
@@ -593,4 +593,46 @@ fn illusions_are_translucent_and_orthogonal_to_ghost() {
     assert_ne!(ghosted.fill, TEAM_COLORS[1], "ghost 仍压色（正交叠加）");
     assert!(ghosted.fill.a != 255, "幻象侧 alpha 缩放仍生效（叠加态）");
     assert_eq!(s.entity(3).unwrap().fill.a, 255, "常实体不透明");
+}
+
+
+/// 地面物品层（G4 交互腿）：ClientView.ground_items → Scene 投影 +
+/// ground_item_at 命中面 + 栅格像素证据（物品独立摆放：屏位中心必是
+/// 金色方块——压单位层之下但周边空地显形）
+#[test]
+fn ground_items_project_hit_and_raster() {
+    use crate::Raster;
+    use crate::color::GROUND_ITEM;
+    use w3proto::{GroundItemEntry, GroundItems};
+    // 单位在中心，物品独立摆（互不遮挡——像素证据干净）
+    let mut v = view_with(
+        1,
+        vec![ent(1, EntityKind::Hero, 0, 2048, 2048, 600)],
+        vec![],
+    );
+    v.apply(&ServerMsg::GroundItems(GroundItems {
+        entries: vec![GroundItemEntry {
+            id: 90_017,
+            code: i32::from_be_bytes(*b"rde1"),
+            x: 1848,
+            y: 2048,
+        }],
+    }));
+    let mut r = renderer();
+    let scene = r.update(&v, 0.0);
+    assert_eq!(scene.ground_items.len(), 1, "地面物品投影进场景");
+    let g = &scene.ground_items[0];
+    assert_eq!(g.id, 90_017);
+    assert_eq!(g.world, [1848.0, 2048.0]);
+    // 命中面：屏位 ±(8+3)slop 内点得中，远处不中
+    assert!(scene.ground_item_at(g.screen).is_some(), "正中命中");
+    assert!(scene.ground_item_at([g.screen[0] + 9.0, g.screen[1]]).is_some());
+    assert!(
+        scene.ground_item_at([g.screen[0] + 400.0, g.screen[1]]).is_none(),
+        "远点不命中"
+    );
+    // 栅格像素证据：物品屏位中心 = 金色（Raster::render 消费同一 Scene
+    // ——离线 PNG 与窗口侧同源）
+    let img = Raster::render(&scene);
+    assert_eq!(img.pixel(g.screen[0] as u32, g.screen[1] as u32), GROUND_ITEM);
 }

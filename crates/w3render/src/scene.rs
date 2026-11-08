@@ -55,6 +55,21 @@ pub enum Shape {
     Circle,
 }
 
+/// 一个地面物品标记（G4 交互腿）：视野内地面物品的绘制/命中投影——
+/// [`crate::scene::Scene::ground_items`] 的条目。v1 金色小方块图标
+/// （物品 4CC → 真图标 BLP 归美术链余量）；`id` = VM 句柄号（拾取令
+/// [`w3proto::Order::PickupItem`] 的 item 主键——下行 GroundItems 同
+/// id 空间）
+#[derive(Debug, Clone, PartialEq)]
+pub struct GroundItem {
+    pub id: u32,
+    pub code: i32,
+    /// 世界坐标
+    pub world: [f32; 2],
+    /// 屏幕像素中心（点选判定用）
+    pub screen: [f32; 2],
+}
+
 /// 一个待绘制的实体
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sprite {
@@ -144,6 +159,9 @@ pub struct Scene {
     /// 详情/施法代表）。成员可以是视野外的：选中一个走出视野的单位
     /// 不该丢选中。id 升序（框选天然序）+ 加选追加尾
     pub selection: Vec<EntityId>,
+    /// 地面物品标记（G4 交互腿）：id 序（ClientView.ground_items 的
+    /// BTreeMap 序——确定性纪律）。压单位层之下绘制
+    pub ground_items: Vec<GroundItem>,
     /// 视野外被剔除的数量（诊断用：它应该随相机移动而变化）
     pub culled: usize,
     /// 对局结束提示（winner = 队伍号）
@@ -156,6 +174,26 @@ pub struct Scene {
 impl Scene {
     pub fn entity(&self, id: EntityId) -> Option<&Sprite> {
         self.entities.iter().find(|s| s.id == id)
+    }
+
+    /// 地面物品点选（G4 交互腿）：屏幕点命中的物品（最近者）。命中半径
+    /// = 图标 8px + [`crate::input::PICK_SLOP`]——比单位小（物品是小件，
+    /// 误点面控制住；引擎侧另有 100 世界单位射程闸兜底）
+    pub fn ground_item_at(&self, screen: [f32; 2]) -> Option<&GroundItem> {
+        self.ground_items
+            .iter()
+            .filter(|g| {
+                let dx = screen[0] - g.screen[0];
+                let dy = screen[1] - g.screen[1];
+                let r = 8.0 + crate::input::PICK_SLOP;
+                dx * dx + dy * dy <= r * r
+            })
+            .min_by(|a, b| {
+                // 同点多物：屏幕 y 大者（更南=更近）优先，同 y 取 id 大
+                b.screen[1]
+                    .total_cmp(&a.screen[1])
+                    .then(b.id.cmp(&a.id))
+            })
     }
 
     /// 本地视点的队伍号（S6-W1）：`me/3` 与 [`Self::is_enemy_of_me`]

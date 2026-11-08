@@ -69,6 +69,10 @@ pub const SHOP_OUTLINE: Rgba = Rgba::rgb(0xb8, 0x7a, 0x2e);
 /// 建筑回答「这是结构不是部队」，两个问题别用同一个颜色（选中环
 /// 白/自家金/店青铜三色语义互斥，同款纪律）
 pub const SHOP_FILL: Rgba = Rgba::rgb(0x6e, 0x54, 0x2e);
+
+/// 地面物品图标（G4 交互腿）：暖金——与自英雄描边同族但更深，压单位层
+/// 之下也醒目；真图标 BLP 归美术链余量
+pub const GROUND_ITEM: Rgba = Rgba::rgb(0xd8, 0xa8, 0x3c);
 /// 血条底色 / 血条
 pub const HP_BACK: Rgba = Rgba::rgb(0x14, 0x14, 0x16);
 pub const HP_FILL: Rgba = Rgba::rgb(0x5f, 0xc9, 0x5a);

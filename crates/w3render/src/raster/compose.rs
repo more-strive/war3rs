@@ -3,7 +3,7 @@
 //! （窗口侧画成同一个东西，截图才能对得上）。
 
 use super::Raster;
-use crate::color::{ATTACK_MARK, HP_BACK, HP_FILL, MOVE_MARK, SELECT_RING, VOID};
+use crate::color::{ATTACK_MARK, GROUND_ITEM, HP_BACK, HP_FILL, MOVE_MARK, SELECT_RING, VOID};
 use crate::scene::{MarkerKind, Scene, Shape};
 
 impl Raster {
@@ -17,6 +17,18 @@ impl Raster {
         r.draw_terrain(scene);
 
         // 实体按 y 从北到南（屏幕从后到前）绘制，重叠时南边的压住北边的
+        // 地面物品（G4 交互腿）：金色小方块压单位层之下（先画——后画者
+        // 覆盖前者；v1 无真图标，4CC→BLP 归美术链余量）
+        for g in &scene.ground_items {
+            r.fill_rect(
+                g.screen[0] - 4.0,
+                g.screen[1] - 4.0,
+                g.screen[0] + 4.0,
+                g.screen[1] + 4.0,
+                GROUND_ITEM,
+                1.0,
+            );
+        }
         let mut order: Vec<&crate::scene::Sprite> = scene.entities.iter().collect();
         order.sort_by(|a, b| {
             b.world[1]

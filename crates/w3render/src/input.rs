@@ -91,6 +91,22 @@ pub fn command_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> Vec<O
                 .collect();
         }
     }
+    // 地面物品命中（G4 交互腿）：右键点物品 → 走过去拾——Move 到位 +
+    // Queued(PickupItem)（到达拍弹栈转旁路，engine_pickup_item 射程闸
+    // 在位即成——零新机制，走的是 Shift 队列既有路）。多选全员同往
+    // 先到先得（原版同判；后到者引擎拒令如实失败，无副作用）。敌方
+    // 单位优先于物品：踩在物品上的敌人是攻击目标，不是购物车
+    if let Some(g) = scene.ground_item_at(screen) {
+        let (x, y) = (quant::encode_pos(g.world[0]), quant::encode_pos(g.world[1]));
+        let mut batch = Vec::with_capacity(units.len() * 2);
+        for &u in units {
+            batch.push(Order::Move { unit: u, x, y });
+            if let Some(q) = Order::queued(Order::PickupItem { unit: u, item: g.id }) {
+                batch.push(q);
+            }
+        }
+        return batch;
+    }
     let Some(world) = order_point(scene, screen) else {
         return Vec::new();
     };
@@ -191,7 +207,7 @@ mod tests {
     use crate::scene::{MarkerKind, Renderer};
     use crate::terrain::BakeOptions;
     use w3formats::w3e::{Terrain, TilePoint};
-    use w3proto::{ClientView, EntityKind, EntityState, ServerMsg, Snapshot};
+    use w3proto::{ClientView, EntityKind, EntityState, GroundItemEntry, GroundItems, ServerMsg, Snapshot};
 
     const VP: [f32; 2] = [1280.0, 720.0];
 
@@ -258,6 +274,36 @@ mod tests {
             tick: 1,
             entities: ents,
             events: vec![],
+        }));
+        r.update(&v, 0.0)
+    }
+
+    /// 带一件地面物品（G4 交互腿）的场景变体：物品落在地图中心
+    fn scene_with_ground_item() -> Scene {
+        let mut r = Renderer::new(
+            &terrain(),
+            VP,
+            BakeOptions {
+                px_per_tile: 2,
+                shading: false,
+            },
+        );
+        r.camera = Camera::new([2048.0, 2048.0], 1.0);
+        r.me = Some(0);
+        r.hero = Some(1);
+        let mut v = ClientView::new();
+        v.apply(&ServerMsg::Snapshot(Snapshot {
+            tick: 1,
+            entities: vec![ent(1, EntityKind::Hero, 0, 400, 400)],
+            events: vec![],
+        }));
+        v.apply(&ServerMsg::GroundItems(GroundItems {
+            entries: vec![GroundItemEntry {
+                id: 90_017,
+                code: i32::from_be_bytes(*b"rde1"),
+                x: 2048,
+                y: 2048,
+            }],
         }));
         r.update(&v, 0.0)
     }
@@ -631,5 +677,46 @@ mod tests {
         // 余量耗尽：技能位再按也不发（引擎侧最终闸的提示级前置）
         panel.skill_points = 0;
         assert_eq!(learn_hud_key(&panel, HudKey::Ability(0)), None);
+    }
+
+
+    /// 地面物品命中（G4 交互腿）：右键点物品 → [Move 到物品位,
+    /// Queued(PickupItem)] 批——走触拾取零新机制（Shift 队列既有路：
+    /// 到达拍弹栈转旁路，engine_pickup_item 射程闸在位即成）
+    #[test]
+    fn right_click_on_ground_item_dispatches_move_then_queued_pickup() {
+        let s = scene_with_ground_item();
+        let g = s.ground_item_at(screen_center()).expect("中心应有物品");
+        let batch = command_for(&s, screen_center(), &[1]);
+        assert_eq!(batch.len(), 2, "Move + Queued 拾取");
+        assert_eq!(
+            batch[0],
+            Order::Move {
+                unit: 1,
+                x: 2048,
+                y: 2048
+            }
+        );
+        let Order::Queued { len, buf } = &batch[1] else {
+            panic!("第二令应排队拾取");
+        };
+        let inner = Order::decode(&buf[..*len as usize]).unwrap().0;
+        assert_eq!(
+            inner,
+            Order::PickupItem {
+                unit: 1,
+                item: g.id
+            }
+        );
+    }
+
+    /// 空地右键（无物品命中）保持 Move 单令——地面臂不劫持常规移动
+    #[test]
+    fn right_click_on_empty_ground_stays_plain_move() {
+        let s = scene_with_ground_item();
+        let far = screen_center();
+        let batch = command_for(&s, [far[0] + 300.0, far[1]], &[1]);
+        assert_eq!(batch.len(), 1, "空地仅 Move");
+        assert!(matches!(batch[0], Order::Move { .. }));
     }
 }
