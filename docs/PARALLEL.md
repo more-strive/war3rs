@@ -79,7 +79,6 @@
 ea-demo）；结论带地址/伪代码与语料锁交叉后落 ADR-0015 | 🔨 在途（探针中） | docs 板行+ADR-0015（探针脚本在 D:	ools
 ea-demo，零仓库代码面） | 2026-11-08 |
 | 本窗（ZCode·地形支柱窗·二，本会话） | ⑧ **S6 地形支柱第二刀：崖面立面网格**（289 刀余量头号，探针已定案）：规则三源齐——HiveWE update_cliff_meshes（形状=四角层型 'A'+Δ 序 tl,tr,br,bl；跳 romp/坡道口/AAAA；变体=角 variation 夹取） + CliffTypes.slk 26 行映射（cliffID→模型目录/崖贴图 texDir+texFile；DotA CCgr→Cliff1/CCdi→Cliff0，均在 ReplaceableTextures\Cliff） + MPQ 实证（64 形状全在/变体 2-7 每形/模型零 TEXS=外部绑贴图/着色器刚性变换 (v.y,−v.x,v.z)+z=(min−2)×128）。刀面：新 w3render/src/{cliff_art.rs,terrain3d/cliff.rs}（纯逻辑可测）+ terrain3d.rs Options.cliffs 地面抑制 + w3cli terrain3d 接线（Prop 复用通道）+ corpus 锁。clifftrans 坡道模型记余量（v1 坡道保插值坡） | 🔨 在途 | crates/w3render/src/{cliff_art.rs(新),terrain3d/cliff.rs(新),terrain3d.rs,lib.rs}、crates/w3cli/src/{terrain3d,cli}.rs、crates/w3render/tests/terrain3d_corpus.rs、docs/ART3D.md | 2026-11-07 |
-| 本窗（ZCode·G6 实施窗，本会话） | ⑪ **G6 信使第一刀：UnitAddType/UnitRemoveType natives + 购买→信使→转移链 e2e**（GAMEPLAY §四 G6 落刀面清点①②——1b09f14 探针兑现；③ 专 UI/快捷归后续）：classify 域补 natives（T_PEON=16 位域翻面——C1O/-courier 命令的引擎缺口；IsUnitType 联动既有位读）+ bridge e2e courier.rs（h014 购买→engine_buy_unit 建于商店位→PEON 翻面锁→转移 natives 链〔UnitRemoveItem+UnitAddItem 投递脚本同径〕） | 🔨 在途 | crates/w3jassvm/src/interp/classify.rs(+tests)、crates/w3bridge/src/game/tests/courier.rs(新)、docs/{GAMEPLAY,ROADMAP,PARALLEL}.md | 2026-11-08 |
 
 ## 四、当前占用下的安全起步清单
 
