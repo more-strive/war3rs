@@ -153,6 +153,84 @@ endfunction
     }
 }
 
+/// 武器目标 e2e（targs 列 × weapsOn 门控全链）：ua1g/ua2g →
+/// `attacks_flying()/attacks_ground()` → UnitClassification → IsUnitType
+/// 码 5/6（ATTACKS_FLYING/GROUND）。hgyr 门控铁证镜像：weapsOn=1 仅攻击
+/// 一生效——targs1 纯 air（5=true/6=false）、targs2 的 ground 惰性不计
+/// 数；hfoo 对地不对空；无目录 e00E 双 false。真值分布锁归 objdata
+/// unit_data corpus 测试
+#[test]
+fn weapon_targs_reach_flying_ground_predicates() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertUnitType takes integer i returns unittype
+native IsUnitType takes unit u, unittype t returns boolean
+globals
+unittype fly = ConvertUnitType(5)
+unittype gnd = ConvertUnitType(6)
+boolean copter_fly = false
+boolean copter_gnd = true
+boolean footman_fly = true
+boolean footman_gnd = false
+boolean dummy_fly = true
+endglobals
+function main takes nothing returns nothing
+    set copter_fly = IsUnitType(CreateUnit(Player(0), 'hgyr', 0.0, 0.0, 0.0), fly)
+    set copter_gnd = IsUnitType(CreateUnit(Player(0), 'hgyr', 1.0, 0.0, 0.0), gnd)
+    set footman_fly = IsUnitType(CreateUnit(Player(0), 'hfoo', 2.0, 0.0, 0.0), fly)
+    set footman_gnd = IsUnitType(CreateUnit(Player(0), 'hfoo', 3.0, 0.0, 0.0), gnd)
+    set dummy_fly = IsUnitType(CreateUnit(Player(0), 'e00E', 4.0, 0.0, 0.0), fly)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"hgyr",
+        UnitData {
+            attacks_enabled: 1, // 仅攻击一——targs2 惰性
+            targs1_flying: true,
+            targs2_ground: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(
+        *b"hfoo",
+        UnitData {
+            attacks_enabled: 1,
+            targs1_ground: true,
+            ..data()
+        },
+    );
+    catalog.units.insert(*b"e00E", data());
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    for (name, expected) in [
+        ("copter_fly", true),
+        ("copter_gnd", false),
+        ("footman_fly", false),
+        ("footman_gnd", true),
+        ("dummy_fly", false),
+    ] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Bool(expected)),
+            "{name}"
+        );
+    }
+}
+
 /// 115 列 uabi 出生入册 e2e：catalog.abilities 带 hfoo 的 [Adef,Aihn] →
 /// CreateUnit 后 GetUnitAbilityLevel 即答 1（15 刀册系统的出生补全）
 #[test]

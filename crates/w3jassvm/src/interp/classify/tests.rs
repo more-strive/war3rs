@@ -30,7 +30,8 @@ fn class_of(typeid: i32) -> UnitClassification {
         },
         b"hfoo" => UnitClassification {
             moves_ground: true,
-            attacks_melee: true, // 步兵 normal
+            attacks_melee: true,  // 步兵 normal
+            attacks_ground: true, // targs1 含 ground、无 air
             ..Default::default()
         },
         b"hrif" => UnitClassification {
@@ -49,6 +50,8 @@ fn class_of(typeid: i32) -> UnitClassification {
         },
         b"hgry" => UnitClassification {
             moves_flying: true,
+            attacks_flying: true, // targs1=air（底表语料镜像）
+            attacks_ground: true, // targs2=ground（weapsOn=3 双档全生效）
             ..Default::default()
         },
         b"uzig" => UnitClassification {
@@ -201,7 +204,7 @@ endfunction",
 }
 /// 近战/远程攻击者谓词（UnitWeapons 接线刀）：武器三态经 backend
 /// 出生状态流入——hfoo 近战 / hrif、Hamg 远程 / hwtw（侦察塔，无
-/// 攻击）双 false。桥侧真目录组装归后续刀（backend.rs 在途面）
+/// 攻击）双 false。桥侧真目录组装已落（spawn.rs 172 刀收口）
 #[test]
 fn melee_ranged_attacker_predicates() {
     let it = load(
@@ -236,9 +239,41 @@ endfunction",
     assert!(!bool_global(&it, "tower_ranged"), "无武器非远程攻击者");
 }
 
+/// 可对空/对地攻击者谓词（码 5/6，武器目标刀）：targ 位经 backend
+/// 出生状态流入——hfoo 对地不对空（targs1 无 air）/ hgry 石像鬼双真
+/// （targs1=air + targs2=ground，底表语料镜像）。数据侧真值与 weapsOn
+/// 门控折算锁在 objdata unit_data corpus 测试，此处只证谓词分发
+#[test]
+fn attacks_flying_ground_predicates() {
+    let it = load(
+        "
+globals
+unittype T_AFLY = ConvertUnitType(5)
+unittype T_AGRD = ConvertUnitType(6)
+boolean foo_fly = true
+boolean foo_gnd = false
+boolean gry_fly = false
+boolean gry_gnd = false
+boolean tower_fly = true
+endglobals
+function main takes nothing returns nothing
+set foo_fly = IsUnitType(CreateUnit(Player(0),'hfoo',0.,0.,0.), T_AFLY)
+set foo_gnd = IsUnitType(CreateUnit(Player(0),'hfoo',1.,0.,0.), T_AGRD)
+set gry_fly = IsUnitType(CreateUnit(Player(0),'hgry',0.,0.,0.), T_AFLY)
+set gry_gnd = IsUnitType(CreateUnit(Player(0),'hgry',1.,0.,0.), T_AGRD)
+set tower_fly = IsUnitType(CreateUnit(Player(0),'hwtw',0.,0.,0.), T_AFLY)
+endfunction",
+    );
+    assert!(!bool_global(&it, "foo_fly"), "步兵 targs1 无 air");
+    assert!(bool_global(&it, "foo_gnd"), "步兵 targs1 含 ground");
+    assert!(bool_global(&it, "gry_fly"), "石像鬼 targs1=air");
+    assert!(bool_global(&it, "gry_gnd"), "石像鬼 targs2=ground");
+    assert!(!bool_global(&it, "tower_fly"), "无武器不可对空");
+}
+
 /// 码 7/8 实证锚：安装 patch_common.j 的常量族初始化式（装载序
 /// 补丁包优先，与 corpus 同链）。GIANT=9 是本域既有锚——顺带防串位；
-/// ATTACKS_*=5/6 记档未实现（targ1 列未解析）。语料缺席整组跳过
+/// ATTACKS_*=5/6 谓词已接 targ 列（武器目标刀）。语料缺席整组跳过
 #[test]
 fn unittype_codes_anchored_in_common_j() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

@@ -463,6 +463,90 @@ fn weapon_tri_state_for_attacker_classification() {
     );
 }
 
+/// 武器目标位（ATTACKS_FLYING/GROUND 码 5/6 真值源，生效层全量实证）：
+/// ua1g→targs1 / ua2g→targs2 逗号表含 air/ground token，读面按 weapsOn
+/// 生效位门控折算。**hgyr 是门控铁证锚**：weapsOn=1 仅攻击一（targs1
+/// 纯 air→对空不对地），targs2 的 ground（炸弹档）惰性不计数——
+/// nzep weapsOn=0 双 false（与武器三态无武器同态）。假设档：引擎谓词
+/// 是否同样按 weapsOn 门控未逆向（gated 与本表「惰性档不消费」纪律
+/// 同源），挂 REA/真机终审
+#[test]
+fn weapon_targs_gate_flying_ground_classification() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/WarcraftIIIFrozenThrone");
+    if !path.join("war3.mpq").is_file() {
+        eprintln!("跳过：缺少游戏资产");
+        return;
+    }
+    let mut game = GameData::open(&path).unwrap();
+    let catalog = game.unit_catalog(None).unwrap();
+
+    let get = |id: &[u8; 4]| catalog.units.get(id).expect("在册");
+    // 锚点五单位（底表探针 2026-11-08）
+    let g = get(b"hgyr");
+    assert_eq!(g.attacks_enabled, 1, "飞行机器仅攻击一生效");
+    assert_eq!(
+        (g.targs1_flying, g.targs1_ground),
+        (true, false),
+        "targs1=air"
+    );
+    assert_eq!(
+        (g.targs2_flying, g.targs2_ground),
+        (false, true),
+        "targs2=ground,…（炸弹档原始位在档）"
+    );
+    assert_eq!(
+        (g.attacks_flying(), g.attacks_ground()),
+        (true, false),
+        "weapsOn=1 门控：targs2 的 ground 惰性不计数"
+    );
+    assert_eq!(
+        (get(b"hfoo").attacks_flying(), get(b"hfoo").attacks_ground()),
+        (false, true),
+        "步兵 targs1 无 air"
+    );
+    assert_eq!(
+        (get(b"Hamg").attacks_flying(), get(b"Hamg").attacks_ground()),
+        (true, true),
+        "大法师 targs1 含 air（远程英雄可对空）"
+    );
+    assert_eq!(
+        (get(b"echm").attacks_flying(), get(b"echm").attacks_ground()),
+        (false, true),
+        "奇美拉 weapsOn=2 仅攻击二（targs1 惰性）"
+    );
+    assert_eq!(
+        (get(b"ugar").attacks_flying(), get(b"ugar").attacks_ground()),
+        (true, true),
+        "石像鬼双档生效：air+ground 全真"
+    );
+    assert_eq!(
+        (get(b"nzep").attacks_flying(), get(b"nzep").attacks_ground()),
+        (false, false),
+        "weapsOn=0 无生效档双 false"
+    );
+
+    // 全量分布（底表 836 行）：{双 false, 仅对空, 双真, 仅对地}——
+    // 与武器三态分布同源的形状锁
+    let mut none = 0;
+    let mut fly_only = 0;
+    let mut both = 0;
+    let mut gnd_only = 0;
+    for u in catalog.units.values() {
+        match (u.attacks_flying(), u.attacks_ground()) {
+            (false, false) => none += 1,
+            (true, false) => fly_only += 1,
+            (true, true) => both += 1,
+            (false, true) => gnd_only += 1,
+        }
+    }
+    eprintln!("targs 门控分布: none={none} fly_only={fly_only} both={both} gnd_only={gnd_only}");
+    assert_eq!(
+        (none, fly_only, both, gnd_only),
+        (251, 6, 267, 313),
+        "分布形状锁：总 837 与武器三态一致；fly_only=6（对空特化族）"
+    );
+}
+
 /// 金价/点值双键（175 刀卖单位链，生效层实证）：ugol → UnitBalance.
 /// goldcost（列名全小写）、upoi → **UnitData**.points（表归属易混——
 /// 探针定案）。底表锚：hfoo 135/100、英雄 425/100（对战训练费口径）

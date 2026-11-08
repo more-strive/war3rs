@@ -22,11 +22,12 @@
 //! - MELEE|RANGED_ATTACKER = 武器三态（UnitWeapons.weapTp1：normal=近战/
 //!   missile 等=远程/'-'与缺席=无武器双 false，objdata `attacks_melee/
 //!   attacks_ranged`，一百七十二刀；生效层全量分布 249/298/289 零双 true。
-//!   **桥组装 2 行归后续刀**（backend.rs 在途面）——组装前数据侧缺席
-//!   恒 false，与既有行为逐位同）；ATTACKS_FLYING/GROUND（targ1 列未
-//!   解析；码 5/6——common.j 实证**无 ATTACKS_AIR，是 FLYING**）与
-//!   SUMMONED（召唤运行态）、SNARED/… buff 态——未接线者如实答
-//!   false，不猜；
+//!   桥组装随 170 刀落库——全链通）；ATTACKS_FLYING/GROUND（码 5/6——
+//!   common.j 实证**无 ATTACKS_AIR，是 FLYING**）= targ 列真值：targs1/2
+//!   含 air/ground × weapsOn 生效位门控（objdata `attacks_flying()/
+//!   attacks_ground()` 折算，hgyr 门控铁证；引擎谓词同否门控未逆向，
+//!   假设档挂真机终审）；SUMMONED（召唤运行态）、SNARED/… buff 态——
+//!   未接线者如实答 false，不猜；
 //! - 自造 rawcode（无目录/未知 id）走默认对象语义：全 false——恰合 DotA
 //!   小兵过滤惯用法 `IsUnitType(u,HERO)==false and IsUnitType(u,
 //!   STRUCTURE)==false`（真图 1226 处 GetFilterUnit 全在此形状的过滤器里）；
@@ -44,6 +45,10 @@ const T_STRUCTURE: u32 = 2;
 const T_FLYING: u32 = 3;
 const T_GROUND: u32 = 4;
 const T_GIANT: u32 = 9;
+/// 可对空/可对地攻击者码：common.j 常量块实证（模块头下方码序注释同源：
+/// ATTACKS_FLYING=5 → ATTACKS_GROUND=6 → MELEE=7）
+const T_ATTACKS_FLYING: u32 = 5;
+const T_ATTACKS_GROUND: u32 = 6;
 /// 近战/远程攻击者码：安装 patch_common.j 实证（L687-693 常量块：
 /// ATTACKS_FLYING=5 → ATTACKS_GROUND=6 → MELEE=7 → RANGED=8 → GIANT=9
 /// ——模块头旧序「ATTACKS_*」实为 FLYING/GROUND，无 ATTACKS_AIR），
@@ -76,6 +81,11 @@ pub struct UnitClassification {
     /// 见模块注释）。独立于 `classes` 位域（objdata 侧同为专设布尔）
     pub attacks_melee: bool,
     pub attacks_ranged: bool,
+    /// 可对空/对地攻击者（UnitWeapons.targs1/2 含 air/ground × weapsOn
+    /// 生效位门控——objdata `attacks_flying()/attacks_ground()` 折算后的
+    /// 真值，门控逻辑不在此层重复）
+    pub attacks_flying: bool,
+    pub attacks_ground: bool,
     pub classes: u32,
 }
 
@@ -123,8 +133,12 @@ pub(crate) fn is_unit_type(u: &super::units::Unit, code: u32) -> bool {
         // 武器三态（UnitWeapons.weapTp1；无武器双 false——模块注释）
         T_MELEE_ATTACKER => u.class.attacks_melee,
         T_RANGED_ATTACKER => u.class.attacks_ranged,
-        // SUMMONED 是召唤运行态（引擎在召唤时置位）、ATTACKS_*（targ1 列
-        // 未解析）、SNARED/… 其余 buff 态——均未接线，如实 false（见模块注释）
+        // 可对空/对地攻击者（targs1/2 含 air/ground × weapsOn 生效位门控，
+        // objdata 折算——hgyr 锚：weapsOn=1 仅攻击一，targs2 惰性不计数）
+        T_ATTACKS_FLYING => u.class.attacks_flying,
+        T_ATTACKS_GROUND => u.class.attacks_ground,
+        // SUMMONED 是召唤运行态（引擎在召唤时置位）、SNARED/… 其余 buff 态
+        // ——均未接线，如实 false（见模块注释）
         _ => false,
     }
 }

@@ -61,6 +61,10 @@ impl WorldBackend {
                 // objdata 列；此前字面量缺字段编不过，非可选拆分）
                 attacks_melee: data.attacks_melee,
                 attacks_ranged: data.attacks_ranged,
+                // 武器目标位（targs 列 × weapsOn 门控已在 objdata 折算——
+                // 桥直取真值，门控逻辑不在此层重复）
+                attacks_flying: data.attacks_flying(),
+                attacks_ground: data.attacks_ground(),
                 // bit 布局与 objdata::units::CLASS_* 同值对应（1<<UNIT_TYPE 码）
                 classes: data.classes,
             },

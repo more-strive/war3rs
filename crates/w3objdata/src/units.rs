@@ -11,10 +11,10 @@ use crate::{resolve_base, GameData, ObjDataError, Result};
 const FIELDS: &[[u8; 4]] = &[
     *b"uhpm", *b"umpm", *b"umpi", *b"umvs", *b"udef", *b"ua1b", *b"ua1d", *b"ua1s", *b"ua1r",
     *b"ua1c", *b"uacq", *b"usid", *b"usin", *b"ubdg", *b"utyp", *b"umvt", *b"udp1", *b"ubs1",
-    *b"ua1w", *b"ua1t", *b"udty", *b"ua1z", *b"uaen", *b"ucol", *b"ua2b", *b"ua2d", *b"ua2s",
-    *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"udp2", *b"ubs2", *b"ulev", *b"ustr", *b"ustp",
-    *b"uagi", *b"uagp", *b"uint", *b"uinp", *b"upra", *b"uhpr", *b"umpr", *b"uhrt", *b"ugol",
-    *b"upoi",
+    *b"ua1w", *b"ua1t", *b"ua1g", *b"udty", *b"ua1z", *b"uaen", *b"ucol", *b"ua2b", *b"ua2d",
+    *b"ua2s", *b"ua2r", *b"ua2c", *b"ua2w", *b"ua2t", *b"ua2g", *b"udp2", *b"ubs2", *b"ulev",
+    *b"ustr", *b"ustp", *b"uagi", *b"uagp", *b"uint", *b"uinp", *b"upra", *b"uhpr", *b"umpr",
+    *b"uhrt", *b"ugol", *b"upoi",
 ];
 
 // —— 分类位（bit = 1 << JASS UNIT_TYPE 码，双 crate 同值对应，桥接原样拷贝）——
@@ -75,6 +75,16 @@ pub struct UnitData {
     /// [`UnitData::is_ranged`] 差别：is_ranged 把列缺席/'-' 也判近战
     /// （模板值门控口径，行为保持零漂移）；本对以「真有武器」为前提
     pub attacks_ranged: bool,
+    /// 攻击一目标位（ua1g→UnitWeapons.targs1 逗号表）：air/ground token
+    /// 与否——**原始档数据，不计生效位**；读面走
+    /// [`UnitData::attacks_flying`]/[`UnitData::attacks_ground`]（weapsOn
+    /// 门控折算，hgyr 门控铁证：targs2 的 ground 惰性不计数）。词表实测
+    /// 8 个（air/ground/structure/debris/item/ward/tree/wall），分类只消费两枚
+    pub targs1_flying: bool,
+    pub targs1_ground: bool,
+    /// 攻击二目标位（ua2g→targs2；同 [`UnitData::targs1_flying`] 族口径）
+    pub targs2_flying: bool,
+    pub targs2_ground: bool,
     /// 攻击类型（UnitWeapons.atkType1，减免表行键）
     pub attack_type: AttackKind,
     /// 护甲类型（UnitBalance.defType，减免表列键）
@@ -304,6 +314,15 @@ impl UnitData {
                 }
                 return;
             }
+            b"ua1g" => {
+                // 目标词表逗号表（'-'/'_'/空 = 无目标）；原始档数据不计
+                // 生效位——折算在 attacks_flying()/attacks_ground() 读面
+                if let FieldValue::Str(s) = value {
+                    self.targs1_flying = has_targ_token(s, "air");
+                    self.targs1_ground = has_targ_token(s, "ground");
+                }
+                return;
+            }
             b"udty" => {
                 if let FieldValue::Str(s) = value {
                     self.armor_type = ArmorKind::from_slk(s);
@@ -355,6 +374,13 @@ impl UnitData {
             b"ua2t" => {
                 if let FieldValue::Str(s) = value {
                     self.attack2.attack_type = AttackKind::from_slk(s);
+                }
+                return;
+            }
+            b"ua2g" => {
+                if let FieldValue::Str(s) = value {
+                    self.targs2_flying = has_targ_token(s, "air");
+                    self.targs2_ground = has_targ_token(s, "ground");
                 }
                 return;
             }
@@ -424,6 +450,23 @@ impl UnitData {
     pub fn damage_range(&self) -> (f32, f32) {
         dice_range(self.damage_base, self.damage_dice, self.damage_sides)
     }
+
+    /// 可对空（UNIT_TYPE_ATTACKS_FLYING=5 真值源）：任一**生效**攻击档的
+    /// targ 列含 air。生效位 = attacks_enabled（weapsOn）对应档——hgyr
+    /// 门控铁证（weapsOn=1 仅攻击一，targs2 的 ground 惰性不计数）；
+    /// weapsOn=0/缺席 = 无生效档双 false（nzep 与 melee/ranged 无武器同态）。
+    /// 假设档：引擎谓词是否同样按 weapsOn 门控未逆向（gated 与本表
+    /// 「惰性档不消费」纪律同源），挂 REA/真机终审
+    pub fn attacks_flying(&self) -> bool {
+        (self.attacks_enabled & 1 != 0 && self.targs1_flying)
+            || (self.attacks_enabled & 2 != 0 && self.targs2_flying)
+    }
+
+    /// 可对地（码 6；同 [`UnitData::attacks_flying`] 门控口径，token=ground）
+    pub fn attacks_ground(&self) -> bool {
+        (self.attacks_enabled & 1 != 0 && self.targs1_ground)
+            || (self.attacks_enabled & 2 != 0 && self.targs2_ground)
+    }
 }
 
 /// 骰子范围（base+dice … base+dice×sides；sides<1 退化为定点）
@@ -441,6 +484,11 @@ fn dice_range(base: f32, dice: f32, sides: f32) -> (f32, f32) {
 /// 生效层无 bit 开而 token 非法的单位，双保险）
 fn is_melee_token(s: &str) -> bool {
     matches!(s.trim(), "normal" | "_" | "-" | "")
+}
+
+/// targ 逗号表 token 判定（大小写不敏感——值域全小写实测，防御面）
+fn has_targ_token(s: &str, want: &str) -> bool {
+    s.split(',').any(|t| t.trim().eq_ignore_ascii_case(want))
 }
 
 impl Attack2Profile {
