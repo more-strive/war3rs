@@ -4,6 +4,7 @@
 
 use super::WorldBackend;
 use w3jassvm::{AbilityProfileWire, WorldSpell};
+use w3objdata::id_lookup;
 
 impl WorldBackend {
     pub(crate) fn drain_spell_events(&mut self) -> Vec<WorldSpell> {
@@ -76,10 +77,12 @@ impl WorldBackend {
 
     /// 变身画像安装（勘察切片③）：alt_typeid 经 UnitCatalog 解析成
     /// UnitDefinition 后注册世界。目录缺席如实跳过（记档——6.83d 的
-    /// AEme 形单位 Edmm/H00F 全在图内目录，缺席 = 坏数据）
+    /// AEme 形单位 Edmm/H00F 全在图内目录，缺席 = 坏数据）。跨源查表
+    /// 走 id_lookup（morph alt 脚本 rawcode 小写 × 怪癖族目录键）
     pub(crate) fn install_morph_profiles(&mut self, profiles: Vec<w3jassvm::MorphProfileWire>) {
         for p in profiles {
-            let Some(data) = self.units.units.get(&p.alt_typeid.to_be_bytes()).copied() else {
+            let Some(data) = id_lookup(&self.units.units, &p.alt_typeid.to_be_bytes()).copied()
+            else {
                 continue;
             };
             let def = crate::definition::definition(p.alt_typeid, &data, &self.attr_bonuses);

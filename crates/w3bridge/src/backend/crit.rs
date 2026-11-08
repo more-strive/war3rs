@@ -4,6 +4,7 @@
 //! 出生回退三件），行为面 w3sim combat 域锁定。
 
 use super::WorldBackend;
+use w3objdata::id_lookup;
 
 impl WorldBackend {
     /// 画像注入（with_abilities → set_crit_profiles 委托）：逐级入表
@@ -40,9 +41,10 @@ impl WorldBackend {
     }
 
     /// abilList × 暴击表 → 出生源画像：首中即取（多暴击源叠加规则
-    /// 未实证，v1 单源假设档）；出生面恒 1 级槽（uabi 入册同款）
+    /// 未实证，v1 单源假设档）；出生面恒 1 级槽（uabi 入册同款）。
+    /// 侧表查表走 id_lookup（跨源小写 id × 怪癖族目录键 casing 回退）
     pub(crate) fn crit_of(&self, typeid: i32) -> Option<w3sim::CritProfile> {
-        let list = self.unit_abilities.get(&typeid.to_be_bytes())?;
+        let list = id_lookup(&self.unit_abilities, &typeid.to_be_bytes())?;
         let slots = list
             .iter()
             .find_map(|a| self.crit_profiles.get(&i32::from_be_bytes(*a)))?;

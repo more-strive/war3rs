@@ -52,9 +52,9 @@ pub use items::{ItemCatalog, ItemClass, ItemData};
 pub use misc::MiscData;
 pub use strings::UnitStrings;
 pub use units::{
-    ArmorKind, Attack2Profile, AttackKind, PrimaryAttr, RegenType, SellLists, UnitCatalog,
-    UnitData, UnitShadow, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER,
-    CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL, CLASS_UNDEAD,
+    id_lookup, ArmorKind, Attack2Profile, AttackKind, PrimaryAttr, RegenType, SellLists,
+    UnitCatalog, UnitData, UnitShadow, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL, CLASS_PEON,
+    CLASS_SAPPER, CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL, CLASS_UNDEAD,
 };
 
 /// 游戏数据装载错误

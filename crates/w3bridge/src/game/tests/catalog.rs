@@ -520,3 +520,58 @@ endfunction
         "先天被动不随册移除消失（出生源回退）"
     );
 }
+
+/// 跨源 casing（306 余量·另刀）：目录键怪癖族 "Hamg"（表内原文）×
+/// 脚本小写 'hamg' → `unit_initial_state` 走 `id_lookup` 照样取到
+/// 英雄分类（精确键与回退键同机器，见 objdata `keyed_row_casing`
+/// 语料锁）。**余量记档**：世界定义臂 `SimBackend::spawn_unit` 的
+/// 目录查表在建树窗在途面（backend/sim.rs），落库后补线——本测只
+/// 锁 VM 册半边（IsUnitType 读 UnitInitialState 分类），世界半边
+/// 靠 objdata 锚 + 机器单源保证
+#[test]
+fn initial_state_resolves_quirk_casing_cross_source() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native ConvertUnitType takes integer i returns unittype
+native IsUnitType takes unit u, unittype t returns boolean
+globals
+unittype hero = ConvertUnitType(0)
+boolean lower_is_hero = false
+boolean exact_is_hero = false
+endglobals
+function main takes nothing returns nothing
+    set lower_is_hero = IsUnitType(CreateUnit(Player(0), 'hamg', 0.0, 0.0, 0.0), hero)
+    set exact_is_hero = IsUnitType(CreateUnit(Player(0), 'Hamg', 1.0, 0.0, 0.0), hero)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units = [program];
+    let mut vm = Interp::new();
+    vm.load(&units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"Hamg",
+        UnitData {
+            is_hero: true,
+            ..data()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    for (name, expected) in [("lower_is_hero", true), ("exact_is_hero", true)] {
+        assert_eq!(
+            game.vm().global(name),
+            Some(&w3jassvm::Value::Bool(expected)),
+            "{name}"
+        );
+    }
+}

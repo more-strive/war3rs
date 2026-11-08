@@ -530,6 +530,25 @@ pub struct UnitCatalog {
     pub icons: BTreeMap<[u8; 4], String>,
 }
 
+/// id 映射表（目录/侧表同构 `BTreeMap<[u8; 4], V>`）的**跨源查找**：
+/// 精确命中优先，回退逐字节 ASCII 大小写不敏感。305 刀 `keyed_row`
+/// 同款机器的消费侧延伸（306 余量·另刀）：目录键保持表内原文
+/// （`Hpal`/`Hamg`/`Emoo`~`Etyr` 怪癖族——`keyed()` 键枚举口径自洽
+/// 不动），而跨来源的 id——wire rawcode、脚本 spawn 定义、morph alt
+/// ——通常小写，精确匹配对怪癖族全灭。同表真有仅 case 差双行时
+/// 精确语义不回退（键集无碰撞组由 `keyed_row_casing` 语料锁背书）。
+///
+/// 消费方：w3bridge spawn/morph/暴击侧表查目录（`resolve_base` 咽喉
+/// 之外的第二咽喉；sim.rs 侧查表点在途面让位，落库后补线）。
+pub fn id_lookup<'a, V>(map: &'a BTreeMap<[u8; 4], V>, id: &[u8; 4]) -> Option<&'a V> {
+    if let Some(v) = map.get(id) {
+        return Some(v);
+    }
+    map.iter()
+        .find(|(k, _)| k.iter().zip(id).all(|(a, b)| a.eq_ignore_ascii_case(b)))
+        .map(|(_, v)| v)
+}
+
 /// 一个单位的卖品表（Profile 段逗号对象码；空表不入侧表）
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SellLists {

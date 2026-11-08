@@ -3,7 +3,7 @@
 //! backend.rs 按职责拆出，§4.1 体量门禁）。
 
 use w3jassvm::{AttributeBonusesWire, HeroSeed, UnitClassification, UnitInitialState};
-use w3objdata::UnitData;
+use w3objdata::{id_lookup, UnitData};
 use w3sim::AttackProfile;
 
 use crate::definition::{attack_speed_factor, attribute_derived};
@@ -39,14 +39,14 @@ impl WorldBackend {
     /// [`w3jassvm::SimBackend::unit_initial_state`] 的主体（trait 块一行
     /// 转发，见 backend.rs「一 type 一 trait 一 impl 块」约束）
     pub(crate) fn initial_state(&self, typeid: i32) -> Option<UnitInitialState> {
-        let data = self.units.units.get(&typeid.to_be_bytes())?;
+        let data = id_lookup(&self.units.units, &typeid.to_be_bytes())?;
         // 三围换算同点（与世界侧 definition 同式，防两侧漂移）：
         // MAX_LIFE/MAX_MANA 的 VM 读数包含加成
         let (hp_bonus, mp_bonus, _, _) = attribute_derived(data, &self.attr_bonuses);
         Some(UnitInitialState {
-            native_abilities: self
-                .unit_abilities
-                .get(&typeid.to_be_bytes())
+            // 三处目录/侧表查表走跨源机器（id_lookup——脚本/wire 小写 id
+            // 对 "Hpal" 怪癖族目录键的 casing 回退，306 余量·另刀）
+            native_abilities: id_lookup(&self.unit_abilities, &typeid.to_be_bytes())
                 .map(|v| v.iter().map(|a| u32::from_be_bytes(*a) as i32).collect())
                 .unwrap_or_default(),
             max_life: data.max_life.round() + hp_bonus as f32,
@@ -72,10 +72,7 @@ impl WorldBackend {
             // 静态货架出生种子（180 刀）：useu（Sellunits）数据侧目录
             // （157 刀 UnitCatalog.sales 的首个引擎消费）。数量 (1,1)
             // 假设档——SellLists 无数量列，DotA 语境英雄全图唯一
-            stock_units: self
-                .units
-                .sales
-                .get(&typeid.to_be_bytes())
+            stock_units: id_lookup(&self.units.sales, &typeid.to_be_bytes())
                 .map(|s| {
                     s.units
                         .iter()
