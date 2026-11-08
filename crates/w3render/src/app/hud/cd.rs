@@ -120,10 +120,7 @@ fn item_cd_of(slot: usize, items: &[(u8, u32, u32)]) -> Option<(u32, u32)> {
 
 pub(crate) fn refresh_item_cooldowns(
     viewer: NonSend<Viewer>,
-    mut mask_q: Query<
-        (&CooldownItemMask, &mut Node, &mut Visibility),
-        Without<CooldownItemText>,
-    >,
+    mut mask_q: Query<(&CooldownItemMask, &mut Node, &mut Visibility), Without<CooldownItemText>>,
     mut text_q: Query<(&CooldownItemText, &mut Text, &mut Visibility), Without<CooldownItemMask>>,
 ) {
     let items = &viewer.view.cooldown_items;
@@ -196,10 +193,7 @@ mod tests {
             6,
             "物品 6 格各挂掩码"
         );
-        assert_eq!(
-            world.query::<&CooldownItemText>().iter(&world).count(),
-            6
-        );
+        assert_eq!(world.query::<&CooldownItemText>().iter(&world).count(), 6);
         let hidden = world
             .query::<(&CooldownItemMask, &Visibility)>()
             .iter(&world)
@@ -207,6 +201,4 @@ mod tests {
             .count();
         assert_eq!(hidden, 6, "无冷却数据全隐");
     }
-
-
 }

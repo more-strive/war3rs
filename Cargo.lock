@@ -5207,6 +5207,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "w3assets",
+ "w3audio",
  "w3formats",
  "w3jass",
  "w3map",

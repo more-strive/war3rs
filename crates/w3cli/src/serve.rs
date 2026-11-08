@@ -669,9 +669,7 @@ fn scripted_match_impl(
     if let Some(doo) = &map_data.doodads {
         // 图内 w3b 合并册（G1b——B0xx 脚本树模板真值源）：None=无修改表
         // 直通基表；种子/模板同册（创建树与预置树同真值口径）
-        match game_data
-            .destructible_catalog_with_mods(map_data.objects.destructibles.as_ref())
-        {
+        match game_data.destructible_catalog_with_mods(map_data.objects.destructibles.as_ref()) {
             Ok((catalog, _)) => g = g.with_doodads(doo, &catalog),
             Err(e) => println!("破坏物   : 目录读失败降级无树（{e}）"),
         }

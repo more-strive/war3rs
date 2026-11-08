@@ -74,10 +74,7 @@ impl<'a> ScriptedGame<'a> {
                         // 物品 CD 挂物品技能、UseItem 即启动（DotA 特例项
                         // 脚本化覆盖真机/REA 定案归后续）。物品是 VM 域
                         // 对象——槽表与技能映射全在 VM 侧
-                        let handle = self
-                            .vm
-                            .handle_of_world(id)
-                            .unwrap_or(w3jassvm::Handle(0));
+                        let handle = self.vm.handle_of_world(id).unwrap_or(w3jassvm::Handle(0));
                         // 物品技能不在英雄册（book）——总时长直查画像
                         // 1 级（物品技能无等级成长）
                         let mut items: Vec<(u8, u32, u32)> = self

@@ -17,7 +17,7 @@ use w3formats::{
     imp::ImportList,
     mmp::MinimapPreview,
     shd::ShadowMap,
-    w3e::{TILE_SIZE, Terrain},
+    w3e::{Terrain, TILE_SIZE},
     w3i::MapInfo,
     w3o::{ObjKind, ObjectTable},
     w3r::RegionFile,

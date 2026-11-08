@@ -67,8 +67,7 @@ use gameover::{refresh_game_over, spawn_game_over_panel};
 use hover::{refresh_hover_ring, spawn_hover_ring};
 use hud::{
     refresh_bar, refresh_cooldowns, refresh_item_cooldowns, refresh_mana_gate, refresh_resources,
-    refresh_tooltip,
-    spawn_command_bar, spawn_resource_bar, LinkProbeRes,
+    refresh_tooltip, spawn_command_bar, spawn_resource_bar, LinkProbeRes,
 };
 pub use hud::{LinkNote, LinkProbe};
 pub use icons::IconProbe;

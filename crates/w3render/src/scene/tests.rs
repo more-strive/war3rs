@@ -595,14 +595,13 @@ fn illusions_are_translucent_and_orthogonal_to_ghost() {
     assert_eq!(s.entity(3).unwrap().fill.a, 255, "常实体不透明");
 }
 
-
 /// 地面物品层（G4 交互腿）：ClientView.ground_items → Scene 投影 +
 /// ground_item_at 命中面 + 栅格像素证据（物品独立摆放：屏位中心必是
 /// 金色方块——压单位层之下但周边空地显形）
 #[test]
 fn ground_items_project_hit_and_raster() {
-    use crate::Raster;
     use crate::color::GROUND_ITEM;
+    use crate::Raster;
     use w3proto::{GroundItemEntry, GroundItems};
     // 单位在中心，物品独立摆（互不遮挡——像素证据干净）
     let mut v = view_with(
@@ -626,13 +625,20 @@ fn ground_items_project_hit_and_raster() {
     assert_eq!(g.world, [1848.0, 2048.0]);
     // 命中面：屏位 ±(8+3)slop 内点得中，远处不中
     assert!(scene.ground_item_at(g.screen).is_some(), "正中命中");
-    assert!(scene.ground_item_at([g.screen[0] + 9.0, g.screen[1]]).is_some());
+    assert!(scene
+        .ground_item_at([g.screen[0] + 9.0, g.screen[1]])
+        .is_some());
     assert!(
-        scene.ground_item_at([g.screen[0] + 400.0, g.screen[1]]).is_none(),
+        scene
+            .ground_item_at([g.screen[0] + 400.0, g.screen[1]])
+            .is_none(),
         "远点不命中"
     );
     // 栅格像素证据：物品屏位中心 = 金色（Raster::render 消费同一 Scene
     // ——离线 PNG 与窗口侧同源）
     let img = Raster::render(&scene);
-    assert_eq!(img.pixel(g.screen[0] as u32, g.screen[1] as u32), GROUND_ITEM);
+    assert_eq!(
+        img.pixel(g.screen[0] as u32, g.screen[1] as u32),
+        GROUND_ITEM
+    );
 }

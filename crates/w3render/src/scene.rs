@@ -190,9 +190,7 @@ impl Scene {
             })
             .min_by(|a, b| {
                 // 同点多物：屏幕 y 大者（更南=更近）优先，同 y 取 id 大
-                b.screen[1]
-                    .total_cmp(&a.screen[1])
-                    .then(b.id.cmp(&a.id))
+                b.screen[1].total_cmp(&a.screen[1]).then(b.id.cmp(&a.id))
             })
     }
 

@@ -1,5 +1,7 @@
 /target
 /target_dota
+/target-fontprobe
+/target-fontprobe2
 /testdata
 *.mpq
 *.w3x
