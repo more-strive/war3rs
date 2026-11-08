@@ -249,7 +249,7 @@ pub(super) fn sync_units(
             modeled_ids.push(s.id);
             // 自英雄金盘（R3 观感补件）：2D 路径的自家描边在 modeled 分支被
             // 顶替，这里以脚下半透明金盘补位。半径刻意放大到 1.4×半高
-            // （选中盘 1.25×）——北弧整体露出选中盘外成独立金环，不再被
+            // （选中盘 1.25× 视觉回退档）——北弧整体露出选中盘外成独立金环，不再被
             // 奶白选中盘吃成「同环颜色过渡」；金色（SELF_OUTLINE）与
             // 选中盘（SELECT_RING）色相可分。z 压过 impostor（+0.0001，
             // 267 起内含自身圆影）——盘径常小于影径，垫影下会被整块吞掉
@@ -394,7 +394,10 @@ pub(super) fn sync_units(
         }
     }
 
-    // 选中：脚下一块半透明圆盘（几何与光栅化一致：下移 0.30×半高、半径 1.25×半高）。
+    // 选中：脚下一块半透明圆盘。半径真数据（ADR-0015 选择圈半定案：
+    // collision×scale 世界单位，建筑族/查无由探针回 None）→ 视觉启发式
+    // 回退 1.25×半高（无 rawcode/探针缺席/目录二阶缺口单位保 UI 在场；
+    // hover 环仍视觉基不随动——ADR 未定案 hover 语义，余量记档）。
     // modeled 单位自带圆影（在 impostor +0.0001 内）——盘垫影下会被吞（268），
     // 提到 +0.0002（金盘之上、血条之下）；2D 路径维持盘下位（描边/底衬之下）。
     // S6-W1 多选：集合内每个在场单位各画一盘（集合序 = 领队在前）
@@ -403,7 +406,11 @@ pub(super) fn sync_units(
             // 选中盘同映射显示位（284）——盘随单位插值移动，不落 50ms 后面
             let sel_pos = interp.pos(sel, s.world, now);
             let half = s.size_px * 0.5;
-            let r = half * 1.25 * inv;
+            let probe = models.as_ref().and_then(|m| m.selection_r_probe.as_ref());
+            let r = match (probe, view.rawcode(sel)) {
+                (Some(f), Some(rc)) => f(rc).unwrap_or(half * 1.25 * inv),
+                _ => half * 1.25 * inv,
+            };
             let dz = if modeled_ids.contains(&sel) {
                 0.0002
             } else {

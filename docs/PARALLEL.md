@@ -132,6 +132,12 @@ order-id 直连）把 `w3jassvm/src/interp/sim/tests.rs` 推至 839 行 >800 硬
 无 case 碰撞组+怪癖族在册。**余量**：`unit_catalog` 目录键保持表内原文
 casing（"Hpal"），跨源按小写 id 查目录的另一阶缺口未动（桥侧 spawn 查表
 遇怪癖族需同款回退，另刀）；abilities/items 底表同族跨源失配未探。
+**选择圈 1.25×半高——第三常量 ✅ 已收口（307 刀）**：`unit_selection_radius`
+（meta ucol×ussc 统一机器；**建筑族让位**——htow 176×6.3=1108 与游戏内观感
+不符，scale 列是建筑模型放大系数，公式存疑归 #1b，消费面视觉回退）+
+ModelSupply `selection_r` 探针 + sync 选中盘真径（视觉回退保 UI 在场）。
+**余量**：hover/aim 环仍视觉基不随动（ADR 未定案 hover 语义）；2D raster
+ compose 路径仍启发式（数据通道入 scene 时同改）；圈径最终像素归实拍。
 
 ## 六、事故与勘误
 

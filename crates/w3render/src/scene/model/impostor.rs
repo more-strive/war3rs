@@ -47,6 +47,12 @@ pub type ModelProbe =
 /// 径向渐变斑（供给期一张），宽是逐单位真值（进 [`ImpostorKey`]）
 pub type ShadowWProbe = Arc<dyn Fn(u32) -> Option<f32> + Send + Sync>;
 
+/// 逐 rawcode 选择圈半径探针（宿主 → 窗口）：`collision × scale` 真值
+/// （世界单位，ADR-0015 选择圈半定案；建筑族/查无 = `None` → 消费面
+/// 视觉启发式回退）。与 [`ShadowWProbe`] 同构——objdata 侧
+/// `GameData::unit_selection_radius` 供数
+pub type SelectionRProbe = Arc<dyn Fn(u32) -> Option<f32> + Send + Sync>;
+
 /// 事件特效供给（宿主 → 窗口，278）：两档特效模型（缺席降级）。
 /// 定义在默认档（与 ModelSupply 同理——宿主装载层无窗口依赖）
 #[derive(Default)]
@@ -69,6 +75,9 @@ pub struct ModelSupply {
     /// 逐 rawcode 影宽探针（[`ShadowWProbe`]）；`None` = 无逐单位数据
     /// （全部单位无影降级——真值缺数据比伪造常量诚实）
     pub shadow_w: Option<ShadowWProbe>,
+    /// 逐 rawcode 选择圈半径探针（[`SelectionRProbe`]）；`None` = 全部
+    /// 单位走视觉启发式回退（真值缺数据比伪造常量诚实）
+    pub selection_r: Option<SelectionRProbe>,
     /// 事件特效对（278）：缺席 = 无特效降级
     pub fx: FxSupply,
 }

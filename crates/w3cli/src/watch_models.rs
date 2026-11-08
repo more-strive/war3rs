@@ -120,11 +120,21 @@ pub fn supply(
                 .map(|s| s.w)
         }) as w3render::scene::model::impostor::ShadowWProbe
     };
+    // 选择圈半径探针（collision×scale 真值，建筑族/查无=None → 消费面
+    // 视觉回退）——同一 GameData 第三闭包共享
+    let selection_r = {
+        let game = std::sync::Arc::clone(&game);
+        std::sync::Arc::new(move |rc: u32| -> Option<f32> {
+            let mut game = game.lock().ok()?;
+            game.unit_selection_radius(&rc.to_be_bytes()).ok().flatten()
+        }) as w3render::scene::model::impostor::SelectionRProbe
+    };
     Ok(ModelSupply {
         seeds,
         probe,
         shadow,
         shadow_w: Some(shadow_w),
+        selection_r: Some(selection_r),
         fx,
     })
 }

@@ -104,18 +104,24 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
 /// （`AmountText` 圈定 + Option 标记判别归属）——同系统多条
 /// `&mut Text` 是 B0001（bevy 按组件计访问冲突，正过滤证明不了互斥；
 /// 本系统即首炸点，实窗冒烟定案后修正案）
+/// 三额合并查询项（B0001 修正案的类型别名——单条查询 + Option 标记
+/// 判别归属；独立别名防 clippy type_complexity 挡 window 档门禁）
+type AmountQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut Text,
+        Option<&'static GoldText>,
+        Option<&'static LumberText>,
+        Option<&'static FoodText>,
+    ),
+    With<AmountText>,
+>;
+
 pub(crate) fn refresh_resources(
     viewer: NonSend<Viewer>,
     mut bar_q: Query<&mut Visibility, With<ResourceBar>>,
-    mut texts: Query<
-        (
-            &mut Text,
-            Option<&GoldText>,
-            Option<&LumberText>,
-            Option<&FoodText>,
-        ),
-        With<AmountText>,
-    >,
+    mut texts: AmountQuery,
 ) {
     let Ok(mut bar) = bar_q.single_mut() else {
         return;

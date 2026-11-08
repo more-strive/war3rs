@@ -734,6 +734,7 @@ fn apply(
     catalog.units.insert(id, data);
 }
 
+mod selection;
 mod shadow;
 
 pub use shadow::UnitShadow;

@@ -47,6 +47,20 @@ fn supply_seeds_and_probe_from_real_install() {
         None,
         "查无如实 None"
     );
+    // 选择圈半径探针（collision×scale 真值）：hfoo=31/kni=44.8（32×1.4），
+    // 建筑族（htow 176×6.3 公式存疑 #1b）让位回退如实 None
+    let sel_r = s.selection_r.as_ref().expect("选择圈探针应随供给装配");
+    assert_eq!(sel_r(hfoo), Some(31.0), "hfoo 选择圈真径");
+    assert_eq!(
+        sel_r(u32::from_be_bytes(*b"hkni")),
+        Some(44.8),
+        "hkni 32×1.4"
+    );
+    assert_eq!(
+        sel_r(u32::from_be_bytes(*b"htow")),
+        None,
+        "建筑族让位（#1b 公式存疑）"
+    );
     // 事件特效对（278）：两档真模型可解、序列非空（一次性时轴），
     // 且命中特效帧桶画布真出像素（粒子链在窗口外也锁得住）
     for (name, fx) in [("命中", &s.fx.hit), ("死亡", &s.fx.death)] {

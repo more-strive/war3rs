@@ -44,7 +44,7 @@ pub struct UnitShadow {
 }
 
 /// 数值列转 f32（meta ty int/real/unreal 经 resolve_base 已成 Int/Unreal）
-fn num(v: Option<FieldValue>) -> f32 {
+pub(super) fn num(v: Option<FieldValue>) -> f32 {
     match v {
         Some(FieldValue::Int(i)) => i as f32,
         Some(FieldValue::Real(x)) | Some(FieldValue::Unreal(x)) => x,
@@ -53,7 +53,7 @@ fn num(v: Option<FieldValue>) -> f32 {
 }
 
 /// bool 列转开关（slk 原值常是 "1"/"0"/"_" 字符串——meta ty 落 Str 分支）
-fn flag(v: Option<FieldValue>) -> bool {
+pub(super) fn flag(v: Option<FieldValue>) -> bool {
     match v {
         Some(FieldValue::Int(i)) => i != 0,
         Some(FieldValue::Real(x)) | Some(FieldValue::Unreal(x)) => x != 0.0,

@@ -50,7 +50,11 @@ pub fn supply(
                 "水面     : {} 帧 / {:.0} ms 一循环（{}染色）",
                 w.frame_count(),
                 w.loop_ms(),
-                if map.info.water_tinting() { "w3i 四色已乘，" } else { "无" }
+                if map.info.water_tinting() {
+                    "w3i 四色已乘，"
+                } else {
+                    "无"
+                }
             );
             Some(w)
         }
@@ -115,7 +119,7 @@ pub fn supply(
 
     // ── 崖面（offline 两遍式配方）：按 (目录,形状,变体) 去重装模型，
     //    全 tile 可解才开地面抑制（半装宁可崖面缺席也不挖洞） ──
-    let mut cliff_report = String::new();
+    let mut cliff_report; // 崖面块内必赋值（181 形态）——死初始化是 clippy 债
     let cliffs = {
         let art = w3render::cliff_art::CliffArt::load(&terrain.cliff_tilesets, fetch);
         let plan = w3render::terrain3d::cliff_plan(terrain.as_ref());
@@ -129,9 +133,9 @@ pub fn supply(
             let ix = tile.texture_ix.min(art.len().saturating_sub(1) as u8);
             let dir = art.model_dir(ix).to_owned();
             let key = (dir.clone(), tile.shape);
-            let avail = *vars.entry(key).or_insert_with(|| {
-                w3render::cliff_art::probe_variations(&dir, &tile.shape, fetch)
-            });
+            let avail = *vars
+                .entry(key)
+                .or_insert_with(|| w3render::cliff_art::probe_variations(&dir, &tile.shape, fetch));
             if avail == 0 {
                 missing += 1;
                 continue;
@@ -184,12 +188,7 @@ pub fn supply(
     // ── 距离雾（w3i）：窗口 v1 只取色当清屏色（雾方程本身记余量） ──
     let i = &map.info;
     let fog = (i.fog_type != 0).then(|| Fog {
-        color: w3render::Rgba::rgba(
-            i.fog_rgba[0],
-            i.fog_rgba[1],
-            i.fog_rgba[2],
-            i.fog_rgba[3],
-        ),
+        color: w3render::Rgba::rgba(i.fog_rgba[0], i.fog_rgba[1], i.fog_rgba[2], i.fog_rgba[3]),
         style: if i.fog_type == 2 {
             FogStyle::Exponential
         } else {

@@ -24,7 +24,7 @@ use w3proto::{ClientView, EntityId, EntityKind};
 
 use crate::model::ModelTexture;
 use crate::scene::model::impostor::{
-    self, ImpostorCache, ImpostorKey, ModelProbe, ModelSupply, ShadowWProbe,
+    self, ImpostorCache, ImpostorKey, ModelProbe, ModelSupply, SelectionRProbe, ShadowWProbe,
 };
 use crate::scene::model::{Act, Animator, Bank};
 
@@ -50,6 +50,9 @@ pub(crate) struct ModelRt {
     shadow: Option<ModelTexture>,
     /// 逐 rawcode 影宽探针（`shadowW` 真值；`None` = 全体无影）
     shadow_w_probe: Option<ShadowWProbe>,
+    /// 逐 rawcode 选择圈半径探针（`collision×scale` 真值；`None` = 全体
+    /// 走视觉回退——sync 选中盘消费；pub(super) 供 sync 跨模块读）
+    pub(crate) selection_r_probe: Option<SelectionRProbe>,
     probe: ModelProbe,
 }
 
@@ -68,6 +71,7 @@ pub(super) fn boot(supply: ModelSupply, terrain: Option<Arc<Terrain>>) -> ModelR
         terrain,
         shadow: supply.shadow,
         shadow_w_probe: supply.shadow_w,
+        selection_r_probe: supply.selection_r,
         probe: supply.probe,
     }
 }
