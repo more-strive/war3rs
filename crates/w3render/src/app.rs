@@ -82,12 +82,12 @@ pub use crate::scene::model::impostor::{FxSupply, ModelProbe, ModelSupply};
 // W7 GPU 地形：供给 + 装饰物供给形态（宿主装载层用）
 #[cfg(feature = "window")]
 pub use crate::terrain3d::gpu::{PropInstance, PropModel};
-pub use terrain3d::Terrain3dSupply;
 pub use hud::{ItemTextProbe, ItemTip};
 use minimap::{refresh_minimap, spawn_minimap};
 pub use name_tip::NameProbe;
 use name_tip::{refresh_name_tip, spawn_name_tip};
 use sync::{pump_frames, sync_camera, sync_units, trace, update_hud};
+pub use terrain3d::Terrain3dSupply;
 use tex::{circle_image, image_from_rgba, image_from_texture, ArtTex, CircleTex};
 
 /// 上屏参数
@@ -169,7 +169,7 @@ pub struct ShotPlan {
 }
 
 /// 与网络线程共享的通道 + 纯逻辑状态。**非 Send**，用 NonSend 资源挂进 App。
-struct Viewer {
+pub(crate) struct Viewer {
     frames: Receiver<ServerMsg>,
     /// 上行命令通道：网络线程每轮取空，自己按 ack_tick 打包发出
     orders: Sender<Vec<Order>>,
@@ -296,12 +296,12 @@ pub fn run(
     }
     // W7 GPU 地形：供给在场 = 窗口走斜视 3D 档。先给场景层换投影
     // （project3/贴地反投影/可见域扩展），再供给进 Viewer 等 boot_3d 消费
-    let t3d_supply = cfg.terrain3d.map(|s| {
+    let t3d_supply = cfg.terrain3d;
+    if let Some(s) = &t3d_supply {
         renderer.enable_oblique(std::sync::Arc::new(
             crate::scene::HeightField::from_terrain(&s.terrain),
         ));
-        s
-    });
+    }
     let three_d = t3d_supply.is_some();
 
     let mut app = App::new();

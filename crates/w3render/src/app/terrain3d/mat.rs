@@ -45,7 +45,11 @@ pub(super) fn gpu_image(t: &ModelTexture) -> Image {
 }
 
 /// unlit 材质：贴图 × 顶点色 × 基色，AlphaMode 按 GPU 档，双面
-pub(super) fn unlit_mat(tex: Option<Handle<Image>>, base: Color, mode: GpuBlend) -> StandardMaterial {
+pub(super) fn unlit_mat(
+    tex: Option<Handle<Image>>,
+    base: Color,
+    mode: GpuBlend,
+) -> StandardMaterial {
     StandardMaterial {
         base_color: base,
         base_color_texture: tex,

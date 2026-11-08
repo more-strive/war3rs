@@ -94,6 +94,7 @@ impl PropSet {
     /// `序列起点 + (地图钟 + 相位) mod 序列时长`——整片森林不至于同一拍摆动
     /// （原版就是逐棵错相的），相位由实例下标哈希派生，同一张图两次装载逐位同。
     /// 模型没有 stand 序列时返回 `None`（绑定姿势）。
+    #[allow(dead_code)]
     pub(crate) fn instance_time(&self, i: usize, map_ms: f32) -> Option<f32> {
         let inst = self.instances.get(i)?;
         let (start, dur) = self.anims.get(inst.art).copied().flatten()?;

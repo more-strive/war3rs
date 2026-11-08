@@ -572,7 +572,7 @@ pub(super) fn refresh_bar(
         .renderer
         .hero
         .and_then(|h| viewer.view.entities.get(&h))
-        .map(|e| (ratio(e.hp, e.max_hp), ratio(e.mana, e.max_mana)))
+        .map(|e| (ratio_u32(e.hp, e.max_hp), ratio_u32(e.mana, e.max_mana)))
         .unwrap_or((0.0, 0.0));
     for (kind, mut node) in bar_q.iter_mut() {
         let frac = match *kind {
@@ -671,8 +671,17 @@ pub(super) fn refresh_bar(
     }
 }
 
+#[allow(dead_code)]
 fn ratio(value: i32, max: i32) -> f32 {
     if max <= 0 {
+        0.0
+    } else {
+        (value as f32 / max as f32).clamp(0.0, 1.0)
+    }
+}
+
+fn ratio_u32(value: u32, max: u32) -> f32 {
+    if max == 0 {
         0.0
     } else {
         (value as f32 / max as f32).clamp(0.0, 1.0)

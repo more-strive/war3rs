@@ -15,13 +15,13 @@ use crate::terrain::TerrainImage;
 /// 圆形遮罩贴图（64×64 白色 + alpha）。一次生成、所有圆形实体共用，
 /// 靠 Sprite 的 color 染色——比给每个单位各生成一张图省得多。
 #[derive(Resource)]
-pub(super) struct CircleTex(pub(super) Handle<Image>);
+pub(crate) struct CircleTex(pub(crate) Handle<Image>);
 
 /// 单位美术句柄表。顺序与 [`crate::scene::Scene::arts`] 的下标一致
 /// （同一张 BTreeMap），setup 里一次建好，之后每帧只按 `Sprite::art`
 /// 下标取用
 #[derive(Resource)]
-pub(super) struct ArtTex(pub(super) Vec<Handle<Image>>);
+pub(crate) struct ArtTex(pub(crate) Vec<Handle<Image>>);
 
 /// 生成抗锯齿的白色圆盘。边缘按到圆心的距离做 1px 过渡，
 /// 否则放大后是一圈肉眼可见的锯齿。

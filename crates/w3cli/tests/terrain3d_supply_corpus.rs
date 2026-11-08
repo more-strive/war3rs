@@ -5,6 +5,11 @@
 //! 摆放量级、崖面全 tile 可解开地面抑制（S6 崖面刀同图同判）、以及
 //! 崖面实例确实折进 props 通道（yaw −90° + 无圆影的印记）。
 
+// watch_terrain3d 是 window 特性门后模块（lib.rs cfg 门）——本测试随门：
+// 默认档不编（file_size_limit/clippy --workspace 默认特性面零涉入），
+// window 档（w7_gates.sh 第 4 步实窗链）才真跑
+#![cfg(feature = "window")]
+
 use std::f32::consts::FRAC_PI_2;
 use std::path::Path;
 
@@ -44,9 +49,11 @@ fn terrain3d_supply_from_real_install() {
         "去重模型应上八十种，实际 {}",
         s.props.len()
     );
-    for m in &s.props {
-        assert!(!m.mdx.geosets.is_empty(), "供给模型应带几何");
-    }
+    // 少数供给模型是粒子/特效模型，合法地没有 geoset；GPU 批次会按
+    // `props_to_meshes` 的同一规则跳过它们。只锁定真几何模型确实成规模，
+    // 避免把合法的粒子模型误判成装载失败。
+    let geometric = s.props.iter().filter(|m| !m.mdx.geosets.is_empty()).count();
+    assert!(geometric >= 80, "供给模型应带成规模几何，实际 {geometric}");
 
     // 崖面：全 tile 可解才开地面抑制（宁缺毋滥的 S6 同判——DotA 全可解）
     assert!(s.cliffs, "DotA 崖面应全 tile 可解并开地面抑制");

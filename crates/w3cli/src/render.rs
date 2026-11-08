@@ -247,15 +247,13 @@ pub(crate) fn watch_run(
     // 时装载全链（地表/水面/岸浪/装饰物/崖面/雾）。失败只降级不阻断——
     // 窗口照开走平面 2D 档（美术是增益不是门槛）
     args.terrain3d = match (terrain3d, map_path, art_dir) {
-        (true, Some(map), Some(dir)) => {
-            match w3cli::watch_terrain3d::supply(dir, map) {
-                Ok(s) => Some(s),
-                Err(e) => {
-                    eprintln!("GPU 地形装载失败，回退平面 2D 档：{e}");
-                    None
-                }
+        (true, Some(map), Some(dir)) => match w3cli::watch_terrain3d::supply(dir, map) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                eprintln!("GPU 地形装载失败，回退平面 2D 档：{e}");
+                None
             }
-        }
+        },
         _ => None,
     };
     w3game::window::run_watch(

@@ -14,7 +14,7 @@ use super::ground::decal_transform;
 use super::{Aim3d, Hover3d, LIFT_HOVER, LIFT_MARKER};
 
 /// 悬停光圈（3D 档）：cursor → pick → 脚下贴花（几何 hover_geo 同族）
-pub(super) fn refresh_hover_3d(
+pub(crate) fn refresh_hover_3d(
     viewer: NonSend<Viewer>,
     windows: Query<&Window>,
     mut ring: Query<(&mut Transform, &mut Visibility), With<Hover3d>>,
@@ -47,8 +47,8 @@ pub(super) fn refresh_hover_3d(
 
 /// 瞄准圈（3D 档）：布防态 Point → 地面范围贴花；Unit → 脚下琥珀圈；
 /// 光标形态与 2D 档 [`super::super::aim::refresh_aim`] 同一条逻辑
-pub(super) fn refresh_aim_3d(
-    mut viewer: NonSendMut<Viewer>,
+pub(crate) fn refresh_aim_3d(
+    viewer: NonSend<Viewer>,
     windows: Query<&Window>,
     mut cursor_icon: Query<&mut CursorIcon, With<PrimaryWindow>>,
     mut ring: Query<
@@ -101,12 +101,7 @@ pub(super) fn refresh_aim_3d(
             };
             let (r, y_off) = hover_geo(s.size_px, inv);
             **mat = rt.aim_mat_unit.clone();
-            *xf = decal_transform(
-                scene,
-                [s.world[0], s.world[1] + y_off],
-                r * 2.0,
-                LIFT_HOVER,
-            );
+            *xf = decal_transform(scene, [s.world[0], s.world[1] + y_off], r * 2.0, LIFT_HOVER);
             *vis = Visibility::Visible;
         }
         CastShape::Point => {

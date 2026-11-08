@@ -19,10 +19,10 @@
 
 use std::sync::Arc;
 
+use w3assets::mdx::material::{layer_flags, FilterMode};
 use w3assets::mdx::Mdx;
-use w3assets::mdx::material::{FilterMode, layer_flags};
 
-use crate::model::{Blend, ModelTexture, Placement, View, blend_of, fx, lambert};
+use crate::model::{blend_of, fx, lambert, Blend, ModelTexture, Placement, View};
 use crate::scene::model::impostor::{VIEW_PITCH_DEG, VIEW_YAW_DEG};
 use crate::shore::{ShoreArt, ShoreKind};
 
@@ -535,7 +535,7 @@ pub(crate) fn ground_decal_quad() -> GpuMesh {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::terrain3d::{Stats, collect};
+    use crate::terrain3d::{collect, Stats};
 
     fn mini_terrain() -> w3formats::w3e::Terrain {
         use w3formats::w3e::{Terrain, TilePoint};

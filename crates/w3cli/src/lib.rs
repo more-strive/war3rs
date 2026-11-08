@@ -13,6 +13,8 @@ pub mod fonts;
 pub mod intapi_serve;
 pub mod ledger;
 mod png;
+#[cfg(feature = "window")]
+pub mod props;
 pub mod render3d;
 pub mod replay;
 pub mod serve;

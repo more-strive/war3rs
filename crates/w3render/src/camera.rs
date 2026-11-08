@@ -6,7 +6,7 @@
 //! 全项目只有这里做一次翻转，别处一律传世界坐标——否则 y 会在各层之间
 //! 被翻偶数次，表现为"地图上下颠倒但测试全绿"这种最难查的 bug。
 
-use w3formats::w3e::{TILE_SIZE, Terrain};
+use w3formats::w3e::{Terrain, TILE_SIZE};
 
 /// 轴对齐矩形（世界单位）
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -480,8 +480,8 @@ mod tests {
         assert!((o.fwd[1] - 0.616).abs() < 1e-3 && (o.fwd[2] + 0.788).abs() < 1e-3);
         // 基是正交归一的（右手系：right×up = -fwd 方向上屏幕 z）
         let ru = cross3(o.right, o.up);
-        for i in 0..3 {
-            assert!((ru[i] + o.fwd[i]).abs() < 1e-5, "基不正交");
+        for (r, f) in ru.iter().zip(o.fwd.iter()) {
+            assert!((r + f).abs() < 1e-5, "基不正交");
         }
     }
 

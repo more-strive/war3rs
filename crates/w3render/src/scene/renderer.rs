@@ -375,7 +375,11 @@ impl Renderer {
                 // 斜视档带高度（单位站在坡上屏幕位置随地形抬落）；flat 档
                 // project3 对 z 视而不见，等价 world_to_screen
                 screen: self.camera.project3(
-                    [world[0], world[1], heights::at(&self.heights, world[0], world[1])],
+                    [
+                        world[0],
+                        world[1],
+                        heights::at(&self.heights, world[0], world[1]),
+                    ],
                     self.viewport,
                 ),
                 size_px,
@@ -406,7 +410,11 @@ impl Renderer {
             .iter()
             .map(|f| {
                 let p = self.camera.project3(
-                    [f.world[0], f.world[1], heights::at(&self.heights, f.world[0], f.world[1])],
+                    [
+                        f.world[0],
+                        f.world[1],
+                        heights::at(&self.heights, f.world[0], f.world[1]),
+                    ],
                     self.viewport,
                 );
                 let t = (f.age / FLOAT_LIFE).clamp(0.0, 1.0);
@@ -426,7 +434,11 @@ impl Renderer {
             .map(|m| Marker {
                 world: m.world,
                 screen: self.camera.project3(
-                    [m.world[0], m.world[1], heights::at(&self.heights, m.world[0], m.world[1])],
+                    [
+                        m.world[0],
+                        m.world[1],
+                        heights::at(&self.heights, m.world[0], m.world[1]),
+                    ],
                     self.viewport,
                 ),
                 kind: m.kind,

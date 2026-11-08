@@ -49,10 +49,10 @@ mod mat;
 mod pick;
 mod units;
 
-pub(super) use boot::boot_3d;
-pub(super) use frame::{advance_water, sync_camera_3d};
-pub(super) use pick::{refresh_aim_3d, refresh_hover_3d};
-pub(super) use units::sync_units_3d;
+pub(crate) use boot::boot_3d;
+pub(crate) use frame::{advance_water, sync_camera_3d};
+pub(crate) use pick::{refresh_aim_3d, refresh_hover_3d};
+pub(crate) use units::sync_units_3d;
 
 #[cfg(test)]
 mod tests;
@@ -66,8 +66,8 @@ use w3formats::w3e::Terrain;
 
 use crate::model::{Fog, ModelTexture};
 use crate::shore::ShoreArt;
-use crate::terrain_art::TileArt;
 use crate::terrain3d::gpu::{PropInstance, PropModel};
+use crate::terrain_art::TileArt;
 use crate::water_art::WaterArt;
 
 /// 供给（宿主 w3cli 装载，路径解析/归档读取全在工具层——crate 不碰 MPQ
@@ -119,7 +119,7 @@ struct WaterRt {
 
 /// 逐帧重建的 3D 世界内容（billboard/贴花/血条）统一标记
 #[derive(Component)]
-struct Ephemeral3d;
+pub(crate) struct Ephemeral3d;
 
 /// 静态地形网格（boot 一次，之后不动）
 #[derive(Component)]
@@ -127,21 +127,21 @@ struct Terrain3d;
 
 /// 真贴图水面实体（advance_water 换材质）
 #[derive(Component)]
-struct Water3d;
+pub(crate) struct Water3d;
 
 /// 岸浪一桶（advance_water 切可见性）
 #[derive(Component)]
-struct Shore3d {
+pub(crate) struct Shore3d {
     bucket: usize,
 }
 
 /// 悬停光圈贴花（boot 挂、逐帧刷新）
 #[derive(Component)]
-struct Hover3d;
+pub(crate) struct Hover3d;
 
 /// 瞄准圈贴花（同上）
 #[derive(Component)]
-struct Aim3d;
+pub(crate) struct Aim3d;
 
 /// billboard 染色档（ghost/幻象与 2D 档同款常量）
 #[derive(Clone, Copy, PartialEq, Eq)]

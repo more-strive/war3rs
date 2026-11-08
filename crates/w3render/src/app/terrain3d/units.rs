@@ -2,16 +2,17 @@
 //! 地面色盘贴花 + 图标板（无模型降级）、血条（像素空間 Sprite）、
 //! 自英雄金盘/选中盘/命令落点标记（地面贴花）。
 
+use bevy::camera::visibility::RenderLayers;
 use bevy::prelude::*;
 
 use crate::color::{self, Rgba};
 use crate::scene::{MarkerKind, Renderer};
 
-use super::super::Viewer;
 use super::super::models;
 use super::super::tex::ArtTex;
+use super::super::Viewer;
 use super::ground::{decal_transform, ground_z};
-use super::{Ephemeral3d, LIFT_MARKER, LIFT_SELECT, LIFT_SELF, Terrain3dRt, Tint3d};
+use super::{Ephemeral3d, Terrain3dRt, Tint3d, LIFT_MARKER, LIFT_SELECT, LIFT_SELF};
 
 /// 血条中心的像素空間坐标（2D 恒等相机：world = 像素 − 半视口，y 上翻）。
 /// 锚 = 实体投影点上方（半高 + 8px），与 2D 档血条几何同族
@@ -27,7 +28,7 @@ pub(super) fn bar_center(screen: [f32; 2], size_px: f32, viewport: [f32; 2]) -> 
 /// 3D 相机上
 // 10 参 = handle_input 9 参同款 allow 先例（W2a 注释）
 #[allow(clippy::too_many_arguments)]
-pub(super) fn sync_units_3d(
+pub(crate) fn sync_units_3d(
     mut commands: Commands,
     mut viewer: NonSendMut<Viewer>,
     keys: Res<ButtonInput<KeyCode>>,
@@ -53,18 +54,23 @@ pub(super) fn sync_units_3d(
     let inv = 1.0 / scene.camera.scale.max(1e-4);
     let art_imgs: Option<&[Handle<Image>]> = art.as_deref().map(|a| a.0.as_slice());
     let now = time.elapsed_secs();
-    let mut spawn_decal =
-        |commands: &mut Commands, rt: &mut Terrain3dRt, materials: &mut Assets<StandardMaterial>,
-         at: [f32; 2], d: f32, lift: f32, c: Rgba, a: f32| {
-            let mat = rt.decal_mat(materials, c, a);
-            commands.spawn((
-                Ephemeral3d,
-                Mesh3d(rt.decal_mesh.clone()),
-                MeshMaterial3d(mat),
-                decal_transform(scene, at, d, lift),
-                RenderLayers::layer(1),
-            ));
-        };
+    let spawn_decal = |commands: &mut Commands,
+                       rt: &mut Terrain3dRt,
+                       materials: &mut Assets<StandardMaterial>,
+                       at: [f32; 2],
+                       d: f32,
+                       lift: f32,
+                       c: Rgba,
+                       a: f32| {
+        let mat = rt.decal_mat(materials, c, a);
+        commands.spawn((
+            Ephemeral3d,
+            Mesh3d(rt.decal_mesh.clone()),
+            MeshMaterial3d(mat),
+            decal_transform(scene, at, d, lift),
+            RenderLayers::layer(1),
+        ));
+    };
 
     for s in &scene.entities {
         let pos = interp.pos(s.id, s.world, now);
@@ -86,9 +92,9 @@ pub(super) fn sync_units_3d(
             );
         }
 
-        let modeled = models.as_mut().and_then(|m| {
-            models::impostor_for(m, view, s.id, s.kind, s.team, &mut images)
-        });
+        let modeled = models
+            .as_mut()
+            .and_then(|m| models::impostor_for(m, view, s.id, s.kind, s.team, &mut images));
         if let Some(image) = modeled {
             let tint = if s.ghost {
                 Tint3d::Ghost

@@ -8,8 +8,8 @@ use std::collections::HashMap;
 // bevy 0.19 拆 crate 后的稳定路径：ScalingMode/OrthographicProjection/ClearColor*
 // 在 bevy_camera（render 面只剩 Camera/Camera2d/Camera3d 等组件 re-export）；
 // RenderLayers 在 bevy_camera::visibility。
-use bevy::camera::{ClearColor, ClearColorConfig, ScalingMode};
 use bevy::camera::visibility::RenderLayers;
+use bevy::camera::{ClearColor, ClearColorConfig, OrthographicProjection, ScalingMode};
 use bevy::prelude::*;
 
 use crate::camera::Oblique;
@@ -25,7 +25,7 @@ use super::super::Viewer;
 use super::mat::{gpu_image, mesh_of, rgba_alpha, unlit_mat};
 use super::{Aim3d, Hover3d, Shore3d, Terrain3d, Terrain3dRt, Water3d, WaterRt, LIFT_OVERLAY};
 
-pub(super) fn boot_3d(
+pub(crate) fn boot_3d(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -44,7 +44,8 @@ pub(super) fn boot_3d(
     let back = Vec3::from_array([-ob.fwd[0], -ob.fwd[1], -ob.fwd[2]]);
     // Camera3d：本地 +X/Y = 相机 right/up，+Z = 视线反向（bevy 相机看 −Z）
     commands.spawn((
-        Camera3d,
+        Camera3d::default(),
+        bevy::core_pipeline::tonemapping::Tonemapping::None,
         Camera {
             order: 0,
             clear_color: ClearColorConfig::Default,
@@ -53,9 +54,9 @@ pub(super) fn boot_3d(
         Projection::Orthographic(OrthographicProjection {
             near: 10.0,
             far: 24000.0,
-            scaling_mode: ScalingMode::WindowSize(1.0),
+            scaling_mode: ScalingMode::WindowSize,
             scale: 1.0,
-            ..default()
+            ..OrthographicProjection::default_3d()
         }),
         Transform::from_rotation(Quat::from_mat3(&Mat3::from_cols(right, up, back))),
         RenderLayers::layer(1),
@@ -71,13 +72,9 @@ pub(super) fn boot_3d(
         },
         bevy::ui::IsDefaultUiCamera,
     ));
-    // 雾色当清屏色（距离雾 v1 不做——记余量；无雾用默认深色）
-    if let Some(fog) = &supply.fog {
-        let c = fog.color;
-        commands.insert_resource(ClearColor(Color::srgba_u8(
-            c.r, c.g, c.b, 255,
-        )));
-    }
+    // 距离雾方程尚未接入 Bevy 管线；清屏固定用深色地面背景。w3i 中
+    // 常见的紫色哨兵值只用于离线雾混合，不能直接成为窗口背景。
+    commands.insert_resource(ClearColor(Color::srgb(0.04, 0.05, 0.07)));
 
     // ── 地形批次 → 静态网格 ──
     let mut stats = Stats::default();
@@ -91,7 +88,14 @@ pub(super) fn boot_3d(
     );
     let mut ground_meshes = 0;
     for gm in gpu::batches_to_meshes(&batches, LIFT_OVERLAY) {
-        spawn_grounded(&mut commands, &mut meshes, &mut images, &mut materials, &gm, Terrain3d);
+        spawn_grounded(
+            &mut commands,
+            &mut meshes,
+            &mut images,
+            &mut materials,
+            &gm,
+            Terrain3d,
+        );
         ground_meshes += 1;
     }
 
@@ -99,12 +103,26 @@ pub(super) fn boot_3d(
     let (prop_meshes, shadows) = gpu::props_to_meshes(&supply.props, &supply.instances);
     let mut prop_batches = 0;
     for gm in &prop_meshes {
-        spawn_grounded(&mut commands, &mut meshes, &mut images, &mut materials, gm, Terrain3d);
+        spawn_grounded(
+            &mut commands,
+            &mut meshes,
+            &mut images,
+            &mut materials,
+            gm,
+            Terrain3d,
+        );
         prop_batches += 1;
     }
     if let (Some(tex), false) = (supply.shadow.as_ref(), shadows.is_empty()) {
         let gm = gpu::shadow_mesh(&shadows, tex);
-        spawn_grounded(&mut commands, &mut meshes, &mut images, &mut materials, &gm, Terrain3d);
+        spawn_grounded(
+            &mut commands,
+            &mut meshes,
+            &mut images,
+            &mut materials,
+            &gm,
+            Terrain3d,
+        );
     }
 
     // ── 真贴图水面：几何一个实体，帧材质逐桶换 ──
@@ -164,18 +182,15 @@ pub(super) fn boot_3d(
     }
 
     // ── 共享单元几何（billboard 板 / 贴花 quad）与悬停/瞄准贴花 ──
-    let billboard_mesh =
-        meshes.add(mesh_of(&gpu::impostor_quad(
-            impostor::CANVAS_W as f32,
-            impostor::CANVAS_H as f32,
-            impostor::FEET,
-            ob.right,
-            ob.up,
-        )));
+    let billboard_mesh = meshes.add(mesh_of(&gpu::impostor_quad(
+        impostor::CANVAS_W as f32,
+        impostor::CANVAS_H as f32,
+        impostor::FEET,
+        ob.right,
+        ob.up,
+    )));
     let decal_mesh = meshes.add(mesh_of(&gpu::ground_decal_quad()));
-    let circle_image = circle
-        .map(|c| c.0.clone())
-        .unwrap_or_default();
+    let circle_image = circle.map(|c| c.0.clone()).unwrap_or_default();
     let select_mat = materials.add(unlit_mat(
         Some(circle_image.clone()),
         rgba_alpha(color::SELECT_RING, 0.30),
