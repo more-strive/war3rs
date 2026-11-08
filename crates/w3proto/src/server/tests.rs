@@ -286,6 +286,7 @@ fn cooldowns_roundtrip_cap_and_view_replace() {
             (i32::from_be_bytes(*b"A0LK"), 27, 54),
             (i32::from_be_bytes(*b"AItb"), 3, 30),
         ],
+        items: vec![(2, 40, 80)],
     });
     let bytes = m.encode();
     assert_eq!(bytes[0], 14, "tag 14（PlayerResources 下一个空闲位）");
@@ -310,12 +311,16 @@ fn cooldowns_roundtrip_cap_and_view_replace() {
     v.apply(&ServerMsg::Cooldowns(Cooldowns {
         hero: 134,
         entries: vec![(i32::from_be_bytes(*b"A0LK"), 26, 54)],
+        items: vec![(2, 39, 80)],
     }));
+    assert_eq!(v.cooldown_items, vec![(2, 39, 80)], "物品格 join 到位");
     assert_eq!(v.cooldowns.len(), 1, "整表覆盖：旧条目不残留");
     v.apply(&ServerMsg::Cooldowns(Cooldowns {
         hero: 134,
         entries: vec![],
+        items: vec![],
     }));
+    assert!(v.cooldown_items.is_empty(), "空表物品格同步清空");
     assert!(v.cooldowns.is_empty(), "空表 = 冷却全部结束");
 }
 
