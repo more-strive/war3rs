@@ -23,11 +23,13 @@ use crate::terrain::TerrainImage;
 use std::sync::Arc;
 use w3formats::blp::Texture;
 
+pub mod heights;
 pub mod model;
 mod renderer;
 #[cfg(test)]
 mod tests;
 
+pub use heights::HeightField;
 pub use model::{Act, Animator, Bank, SeqPick, UnitDraw, UnitModel};
 pub use renderer::Renderer;
 
@@ -127,6 +129,10 @@ pub struct Scene {
     pub viewport: [f32; 2],
     /// 底图：贴图本体 + 它覆盖的世界矩形（Bevy 按此摆 sprite）
     pub terrain: TerrainImage,
+    /// 高度场快照（W7 斜视档）：`Some` 时 [`Self::ground_at_screen`] 走
+    /// 迭代贴地反投影、`Sprite::screen` 含高度位移；`None`（默认）＝
+    /// 一切行为与本刀之前逐字节相同
+    pub heights: Option<Arc<HeightField>>,
     /// 只含视野内的实体，按 id 升序（顺序稳定，出图可做逐像素回归）
     pub entities: Vec<Sprite>,
     /// 单位贴图表（`Sprite::art` 的下标指向这里）。空 = 全色块
@@ -157,6 +163,21 @@ impl Scene {
     /// 以此判定「无指挥权，不选」）
     pub fn my_team(&self) -> Option<u8> {
         self.me.map(|p| p / 3)
+    }
+
+    /// 屏幕点 → 落点地面世界坐标（W7 斜视档入口）。
+    ///
+    /// flat 档＝`camera.screen_to_world`（高度场不参与）。斜视档沿视线
+    /// 迭代贴地——**输入层（点选/框选/下命令/施法瞄准）一律走这里**，
+    /// 不许直连 `screen_to_world`：斜视下那条 2D 反投影落到的是「视平面
+    /// 上的地」，不是玩家看到的地面，点哪儿都偏北
+    pub fn ground_at_screen(&self, screen: [f32; 2]) -> [f32; 2] {
+        match &self.heights {
+            None => self.camera.screen_to_world(screen, self.viewport),
+            Some(h) => self
+                .camera
+                .ground_unproject(screen, self.viewport, |p| h.at(p[0], p[1])),
+        }
     }
 
     /// 点选：返回屏幕点命中的实体。

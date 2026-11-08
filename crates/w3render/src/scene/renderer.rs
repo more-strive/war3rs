@@ -17,7 +17,8 @@ use crate::color::{
 use crate::terrain::{bake, BakeOptions, TerrainImage};
 use w3formats::w3e::Terrain;
 
-use super::{world_size, FloatText, Marker, MarkerKind, Scene, Shape, Sprite};
+use super::heights;
+use super::{world_size, FloatText, HeightField, Marker, MarkerKind, Scene, Shape, Sprite};
 
 /// 飘字存活时间（秒）。`pub(super)`：scene/tests.rs 的生命周期断言引用
 pub(super) const FLOAT_LIFE: f32 = 0.9;
@@ -75,6 +76,10 @@ pub struct Renderer {
     last_tick: Option<Tick>,
     /// 单位美术：按 (kind, team) 挂贴图（两阵营同图就各挂一份）
     art: BTreeMap<(EntityKind, u8), Arc<Texture>>,
+    /// 高度场快照（W7）：`Some` ＝ 斜视档——`Sprite::screen` 抬高度、
+    /// 输入落点走迭代贴地。`None`（默认）＝ flat 档，一切与本刀之前
+    /// 逐字节相同
+    heights: Option<Arc<HeightField>>,
 }
 
 impl Renderer {
@@ -111,7 +116,22 @@ impl Renderer {
             last_hp: BTreeMap::new(),
             last_tick: None,
             art: BTreeMap::new(),
+            heights: None,
         }
+    }
+
+    /// 开斜视档（W7 GPU 地形）：挂高度场 + 相机换 90°/52° 斜俯视基。
+    ///
+    /// 只由窗口端在拿到 3D 供给（w3e 已解析、美术已装）时调用；headless
+    /// 出图/回放/CI 一律不调——flat 档的逐像素回归基线因此一字不动
+    pub fn enable_oblique(&mut self, heights: Arc<HeightField>) {
+        self.camera.oblique = Some(crate::camera::Oblique::default_basis());
+        self.heights = Some(heights);
+    }
+
+    /// 当前是否斜视档（窗口端用来分流 billboard/色块绘制路径）
+    pub fn oblique(&self) -> bool {
+        self.heights.is_some()
     }
 
     /// 挂一张单位贴图（解码自 BLP，见 `w3formats::blp`）。
@@ -275,7 +295,14 @@ impl Renderer {
     }
 
     fn build(&mut self, view: &ClientView) -> Scene {
-        let view_bounds = self.camera.visible(self.viewport);
+        // 斜视档：投影中心钉在注视地面上（镜头平移时画面不整体上下漂），
+        // 剔除外扩带高度极差。flat 档两步都是空操作
+        let z_span = self.heights.as_ref().map_or(0.0, |h| h.span());
+        if let Some(h) = &self.heights {
+            let c = self.camera.center;
+            self.camera.z_ref = h.at(c[0], c[1]);
+        }
+        let view_bounds = self.camera.visible_span(self.viewport, z_span);
         // 剔除时外扩半个最大实体，避免边缘单位的描边被切掉一半
         let cull_bounds = view_bounds.inflate(world_size(EntityKind::Ancient) * 0.5);
 
@@ -345,7 +372,12 @@ impl Renderer {
                 kind: e.kind,
                 team: e.team,
                 world,
-                screen: self.camera.world_to_screen(world, self.viewport),
+                // 斜视档带高度（单位站在坡上屏幕位置随地形抬落）；flat 档
+                // project3 对 z 视而不见，等价 world_to_screen
+                screen: self.camera.project3(
+                    [world[0], world[1], heights::at(&self.heights, world[0], world[1])],
+                    self.viewport,
+                ),
                 size_px,
                 fill,
                 shape: match e.kind {
@@ -373,7 +405,10 @@ impl Renderer {
             .floats
             .iter()
             .map(|f| {
-                let p = self.camera.world_to_screen(f.world, self.viewport);
+                let p = self.camera.project3(
+                    [f.world[0], f.world[1], heights::at(&self.heights, f.world[0], f.world[1])],
+                    self.viewport,
+                );
                 let t = (f.age / FLOAT_LIFE).clamp(0.0, 1.0);
                 FloatText {
                     // 上浮 + 略微淡出靠 progress 表达（颜色 alpha 由绘制端处理）
@@ -390,7 +425,10 @@ impl Renderer {
             .iter()
             .map(|m| Marker {
                 world: m.world,
-                screen: self.camera.world_to_screen(m.world, self.viewport),
+                screen: self.camera.project3(
+                    [m.world[0], m.world[1], heights::at(&self.heights, m.world[0], m.world[1])],
+                    self.viewport,
+                ),
                 kind: m.kind,
                 progress: (m.age / MARKER_LIFE).clamp(0.0, 1.0),
             })
@@ -401,6 +439,7 @@ impl Renderer {
             camera: self.camera,
             viewport: self.viewport,
             terrain: self.terrain.clone(),
+            heights: self.heights.clone(),
             entities,
             arts,
             floats,

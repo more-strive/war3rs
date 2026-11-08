@@ -49,7 +49,7 @@ pub mod app;
 #[cfg(feature = "window")]
 pub mod viewer;
 
-pub use camera::{Bounds, Camera};
+pub use camera::{Bounds, Camera, Oblique};
 pub use color::Rgba;
 pub use loading::{LoadingImage, LoadingScreen};
 pub use raster::Raster;

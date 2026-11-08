@@ -58,6 +58,10 @@ use crate::terrain_art::TileArt;
 
 mod cliff;
 mod geom;
+/// GPU 上屏的纯几何转换（W7）：把 [`collect`] 的世界坐标批次转成
+/// 顶点/索引数组——不含任何 bevy 类型，app 层拿去建 Mesh
+#[cfg(feature = "window")]
+pub(crate) mod gpu;
 
 /// 崖面规划面（宿主装载模型/贴图后经 `Prop` 通道进场；地面抑制由
 /// `Options::cliffs` 走同一份 [`cliff::plan`]）
@@ -215,136 +219,32 @@ pub fn render_scene(
 ) -> (Raster, Stats) {
     let mut stats = Stats::default();
     let view = View::new(opts.yaw_deg, opts.pitch_deg);
+
+    // 共享纯中间产物（W7）：离线光栅与 GPU 上屏吃同一份 [`collect`]——
+    // 两侧走同一份纯函数，永不漂移（模块头同款纪律）
+    let batches = collect(
+        terrain,
+        art,
+        opts.water.as_ref(),
+        opts.overlays,
+        opts.cliffs,
+        &mut stats,
+    );
     let frame = framing(terrain, &view, opts);
 
-    let (z_lo, z_hi) = height_range(terrain);
-    stats.z_min = z_lo;
-    stats.z_max = z_hi;
-    let z_span = (z_hi - z_lo).max(1e-3);
-    let deepest = deepest_water(terrain);
-
-    let mut ground: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
-    let mut overlays: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
-    let mut water: BTreeMap<u8, Batch> = BTreeMap::new();
-    // R4.6：有真贴图时整张图的水面共用一批（同一帧、同一张贴图），
-    // 深度差异全走顶点 alpha（光栅器按三角形线性插值，等价于逐像素）
-    let water_art = opts.water.as_ref();
-    let water_frame = water_art.map(|a| {
+    // 真贴图水面：帧是离线侧在此刻选的；GPU 侧是逐桶换贴图、几何复用
+    // `batches.water_quads`（角 alpha 与四色已烘进顶点/颜色）
+    let water_frame = opts.water.as_ref().map(|a| {
         stats.water_frames = a.frame_count();
         stats.water_frame = a.frame_index(opts.time_ms);
-        a.frame_at(opts.time_ms)
+        a.frame_at(opts.time_ms).clone()
     });
-    let water_frame = water_frame.cloned();
     let mut water_tex: Option<Batch> = None;
-
-    // 崖面抑制位图（S6 地形支柱第二刀）：崖面模型顶面接管的 tile 不画
-    // 地面 quad。与宿主摆崖面模型走同一份 `cliff::plan`（见模块注释）
-    let cliff_plan = opts.cliffs.then(|| cliff::plan(terrain));
-
-    for row in 0..terrain.tile_height() {
-        for col in 0..terrain.tile_width() {
-            // 崖面 tile 让位（过渡层同拍跳过——崖面模型自带整块顶面）
-            // 崖面 tile 让位（过渡层同拍跳过——崖面模型自带整块顶面）。
-            // **水面照画**：河岸崖 tile 与水共存（DotA 424 个），水面
-            // 独立于 ground_exists（HiveWE update_water 同规）
-            let cliffed = cliff_plan
-                .as_ref()
-                .is_some_and(|p| p.suppress[row * terrain.tile_width() + col]);
-            if cliffed {
-                stats.cliff_tiles += 1;
-            }
-            if !cliffed {
-                let key = tile_key(terrain, col, row);
-                let (page, uv) = match art.and_then(|a| {
-                    a.page_rgba(key)
-                        .zip(a.block_uv(key, variation(terrain, col, row)))
-                }) {
-                    Some(((w, h, px), uv)) => (Some((w, h, px)), uv),
-                    None => (None, ([0.0, 0.0], [1.0, 1.0])),
-                };
-                stats.fallback_tiles += usize::from(page.is_none());
-                stats.textured_tiles += usize::from(page.is_some());
-
-                // 荒芜（天灾领地）单独一批：调色必须落到**贴图像素**上，
-                // 顶点 shade 是标量，只能调亮度不能把绿土压成灰褐
-                let blighted = tile_blight(terrain, col, row);
-                let batch = ground.entry((key, blighted)).or_insert_with(|| {
-                    let tex = match (page, blighted) {
-                        (Some((w, h, px)), false) => ModelTexture::new(w, h, px.to_vec()),
-                        (Some((w, h, px)), true) => blight_texture(px, w, h),
-                        // 1×1 纯色：UV 怎么变都是同一个颜色，高度感全靠顶点 shade
-                        (None, false) => solid(tile_color(key)),
-                        (None, true) => solid(blight_mix(tile_color(key))),
-                    };
-                    Batch::new(tex)
-                });
-                batch.quad(ground_quad(
-                    terrain,
-                    col,
-                    row,
-                    uv,
-                    [1.0; 4],
-                    z_lo,
-                    z_span,
-                    page.is_none(),
-                ));
-                stats.ground_triangles += 2;
-
-                // R4.3 过渡层：角上有别的类型就再叠一层该类型的贴图，角 alpha
-                // 沿对角衰减。缺图类型不叠（基准透出来，只降级不阻断）
-                if opts.overlays && page.is_some() {
-                    let mut layered = false;
-                    for (key, o_var, w) in corner_overlays(terrain, col, row) {
-                        let Some((ow, oh, opx)) = art.and_then(|a| a.page_rgba(key)) else {
-                            continue;
-                        };
-                        let Some(o_uv) = art.and_then(|a| a.block_uv(key, o_var)) else {
-                            continue;
-                        };
-                        let o_batch = overlays.entry((key, blighted)).or_insert_with(|| {
-                            let tex = if blighted {
-                                blight_texture(opx, ow, oh)
-                            } else {
-                                ModelTexture::new(ow, oh, opx.to_vec())
-                            };
-                            Batch::new(tex)
-                        });
-                        o_batch.quad(ground_quad(terrain, col, row, o_uv, w, z_lo, z_span, false));
-                        stats.overlay_triangles += 2;
-                        layered = true;
-                    }
-                    if layered {
-                        stats.overlay_tiles += 1;
-                    }
-                }
-            }
-
-            if let Some(mut q) = water_quad(terrain, col, row, deepest) {
-                match (water_art, water_frame.as_ref()) {
-                    // 真贴图：深度 → 四色（RGB 乘贴图、A 给不透明度），整批一张贴图
-                    (Some(a), Some(tex)) => {
-                        let mut cols = [[1.0f32; 3]; 4];
-                        for (i, d) in q.depth.iter().enumerate() {
-                            let c = a.color_at(*d);
-                            q.corners[i].a = c[3];
-                            cols[i] = [c[0], c[1], c[2]];
-                        }
-                        water_tex
-                            .get_or_insert_with(|| Batch::new(tex.clone()))
-                            .quad_tinted(q.corners, cols);
-                    }
-                    // 回退：按深度分档的程序配色（R4 的老路）
-                    _ => {
-                        let batch = water.entry(q.band).or_insert_with(|| {
-                            let k = q.band as f32 / (WATER_BANDS - 1) as f32;
-                            Batch::new(solid(water_color(k)))
-                        });
-                        batch.quad(q.corners);
-                    }
-                }
-                stats.water_triangles += 2;
-                stats.water_tiles += 1;
-            }
+    if let Some(tex) = &water_frame {
+        for (q, cols) in &batches.water_quads {
+            water_tex
+                .get_or_insert_with(|| Batch::new(tex.clone()))
+                .quad_tinted(*q, *cols);
         }
     }
 
@@ -353,15 +253,15 @@ pub fn render_scene(
     let mut target = Target::new(opts.width, opts.height, opts.background);
     target.fog = opts.fog;
     target.mip = opts.mip;
-    for batch in ground.values() {
+    for batch in batches.ground.values() {
         batch.draw(&mut target, &view, frame, Blend::Opaque, 1.0);
     }
     // 过渡层在基准之上、水面之下：读基准写好的深度，自己不写——
     // 多层叠加互不遮挡，水面继续压在最上面
-    for batch in overlays.values() {
+    for batch in batches.overlays.values() {
         batch.draw(&mut target, &view, frame, Blend::Alpha, 1.0);
     }
-    for batch in water.values() {
+    for batch in batches.water_fallback.values() {
         batch.draw(&mut target, &view, frame, Blend::Alpha, WATER_ALPHA);
     }
     // 真贴图水面：不透明度由角 alpha 给，整体不再乘一个常数
@@ -440,6 +340,162 @@ pub fn render_scene(
         rgba: target.rgba,
     };
     (raster, stats)
+}
+
+/// [`collect`] 的产物：世界坐标的纯几何批次（未投影、未栅格化）。
+///
+/// W7 GPU 上屏吃同一份——离线 `render_scene` 只是在它之上叠「投影 +
+/// 软件光栅」，窗口侧是在它之上叠「bevy Mesh + StandardMaterial」，
+/// 两条消费路径不可能各算各的（模块头纪律的落点）
+pub(crate) struct SceneBatches {
+    /// 不透明地面，键 = (地表类型, 荒芜)
+    ground: BTreeMap<(u8, bool), Batch>,
+    /// 类型过渡层，键同上
+    overlays: BTreeMap<(u8, bool), Batch>,
+    /// 程序配色水面（无真贴图的回退），键 = 深度档
+    water_fallback: BTreeMap<u8, Batch>,
+    /// 真贴图水面几何：角 alpha 已进 `Gv.a`、角 RGB 在 `cols`
+    /// （帧贴图另配——几何静止、只有帧在动，GPU 侧据此逐桶换贴图）
+    water_quads: Vec<([Gv; 4], [[f32; 3]; 4])>,
+}
+
+/// 收集地形几何（地面 + 过渡层 + 水面）。崖面让位、荒芜调色、过渡层
+/// 角衰减全在这里——离线与 GPU 共用的每一寸规则都在这一个函数里
+pub(crate) fn collect(
+    terrain: &Terrain,
+    art: Option<&TileArt>,
+    water_art: Option<&crate::water_art::WaterArt>,
+    overlays_on: bool,
+    cliffs_on: bool,
+    stats: &mut Stats,
+) -> SceneBatches {
+    let (z_lo, z_hi) = height_range(terrain);
+    stats.z_min = z_lo;
+    stats.z_max = z_hi;
+    let z_span = (z_hi - z_lo).max(1e-3);
+    let deepest = deepest_water(terrain);
+
+    let mut ground: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
+    let mut overlays: BTreeMap<(u8, bool), Batch> = BTreeMap::new();
+    let mut water: BTreeMap<u8, Batch> = BTreeMap::new();
+    let mut water_quads: Vec<([Gv; 4], [[f32; 3]; 4])> = Vec::new();
+
+    // 崖面抑制位图（S6 地形支柱第二刀）：崖面模型顶面接管的 tile 不画
+    // 地面 quad。与宿主摆崖面模型走同一份 `cliff::plan`（见模块注释）
+    let cliff_plan = cliffs_on.then(|| cliff::plan(terrain));
+
+    for row in 0..terrain.tile_height() {
+        for col in 0..terrain.tile_width() {
+            // 崖面 tile 让位（过渡层同拍跳过——崖面模型自带整块顶面）。
+            // **水面照画**：河岸崖 tile 与水共存（DotA 424 个），水面
+            // 独立于 ground_exists（HiveWE update_water 同规）
+            let cliffed = cliff_plan
+                .as_ref()
+                .is_some_and(|p| p.suppress[row * terrain.tile_width() + col]);
+            if cliffed {
+                stats.cliff_tiles += 1;
+            }
+            if !cliffed {
+                let key = tile_key(terrain, col, row);
+                let (page, uv) = match art.and_then(|a| {
+                    a.page_rgba(key)
+                        .zip(a.block_uv(key, variation(terrain, col, row)))
+                }) {
+                    Some(((w, h, px), uv)) => (Some((w, h, px)), uv),
+                    None => (None, ([0.0, 0.0], [1.0, 1.0])),
+                };
+                stats.fallback_tiles += usize::from(page.is_none());
+                stats.textured_tiles += usize::from(page.is_some());
+
+                // 荒芜（天灾领地）单独一批：调色必须落到**贴图像素**上，
+                // 顶点 shade 是标量，只能调亮度不能把绿土压成灰褐
+                let blighted = tile_blight(terrain, col, row);
+                let batch = ground.entry((key, blighted)).or_insert_with(|| {
+                    let tex = match (page, blighted) {
+                        (Some((w, h, px)), false) => ModelTexture::new(w, h, px.to_vec()),
+                        (Some((w, h, px)), true) => blight_texture(px, w, h),
+                        // 1×1 纯色：UV 怎么变都是同一个颜色，高度感全靠顶点 shade
+                        (None, false) => solid(tile_color(key)),
+                        (None, true) => solid(blight_mix(tile_color(key))),
+                    };
+                    Batch::new(tex)
+                });
+                batch.quad(ground_quad(
+                    terrain,
+                    col,
+                    row,
+                    uv,
+                    [1.0; 4],
+                    z_lo,
+                    z_span,
+                    page.is_none(),
+                ));
+                stats.ground_triangles += 2;
+
+                // R4.3 过渡层：角上有别的类型就再叠一层该类型的贴图，角 alpha
+                // 沿对角衰减。缺图类型不叠（基准透出来，只降级不阻断）
+                if overlays_on && page.is_some() {
+                    let mut layered = false;
+                    for (key, o_var, w) in corner_overlays(terrain, col, row) {
+                        let Some((ow, oh, opx)) = art.and_then(|a| a.page_rgba(key)) else {
+                            continue;
+                        };
+                        let Some(o_uv) = art.and_then(|a| a.block_uv(key, o_var)) else {
+                            continue;
+                        };
+                        let o_batch = overlays.entry((key, blighted)).or_insert_with(|| {
+                            let tex = if blighted {
+                                blight_texture(opx, ow, oh)
+                            } else {
+                                ModelTexture::new(ow, oh, opx.to_vec())
+                            };
+                            Batch::new(tex)
+                        });
+                        o_batch.quad(ground_quad(terrain, col, row, o_uv, w, z_lo, z_span, false));
+                        stats.overlay_triangles += 2;
+                        layered = true;
+                    }
+                    if layered {
+                        stats.overlay_tiles += 1;
+                    }
+                }
+            }
+
+            if let Some(mut q) = water_quad(terrain, col, row, deepest) {
+                match water_art {
+                    // 真贴图：深度 → 四色（RGB 乘贴图、A 给不透明度）。
+                    // 角色烘焙进几何；帧贴图由消费方另配（离线=此刻选帧，
+                    // GPU=逐桶换图）
+                    Some(a) => {
+                        let mut cols = [[1.0f32; 3]; 4];
+                        for (i, d) in q.depth.iter().enumerate() {
+                            let c = a.color_at(*d);
+                            q.corners[i].a = c[3];
+                            cols[i] = [c[0], c[1], c[2]];
+                        }
+                        water_quads.push((q.corners, cols));
+                    }
+                    // 回退：按深度分档的程序配色（R4 的老路）
+                    None => {
+                        let batch = water.entry(q.band).or_insert_with(|| {
+                            let k = q.band as f32 / (WATER_BANDS - 1) as f32;
+                            Batch::new(solid(water_color(k)))
+                        });
+                        batch.quad(q.corners);
+                    }
+                }
+                stats.water_triangles += 2;
+                stats.water_tiles += 1;
+            }
+        }
+    }
+
+    SceneBatches {
+        ground,
+        overlays,
+        water_fallback: water,
+        water_quads,
+    }
 }
 
 /// 一批共用同一张贴图的三角形

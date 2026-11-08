@@ -133,6 +133,9 @@ pub(crate) fn watch_run(
     // 3D 单位层开关：默认开（274 翻档——已验收增益人人有）；--flat-units
     // 关。--art/--map 缺席时照旧自动降级 2D（美术是增益不是门槛）
     models: bool,
+    // GPU 3D 地形档开关（W7）：默认开；--flat-terrain 关回平面 2D 档。
+    // 装载失败同款只降级不阻断（watch_terrain3d::supply 整体 Err 时）
+    terrain3d: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let art = match art_dir {
         Some(dir) => load_unit_art(dir)?,
@@ -234,6 +237,21 @@ pub(crate) fn watch_run(
                 Ok(s) => Some(s),
                 Err(e) => {
                     eprintln!("单位模型装载失败，单位退 2D：{e}");
+                    None
+                }
+            }
+        }
+        _ => None,
+    };
+    // GPU 3D 地形供给（W7 / ADR-0016）：--art+--map 双全且未 --flat-terrain
+    // 时装载全链（地表/水面/岸浪/装饰物/崖面/雾）。失败只降级不阻断——
+    // 窗口照开走平面 2D 档（美术是增益不是门槛）
+    args.terrain3d = match (terrain3d, map_path, art_dir) {
+        (true, Some(map), Some(dir)) => {
+            match w3cli::watch_terrain3d::supply(dir, map) {
+                Ok(s) => Some(s),
+                Err(e) => {
+                    eprintln!("GPU 地形装载失败，回退平面 2D 档：{e}");
                     None
                 }
             }

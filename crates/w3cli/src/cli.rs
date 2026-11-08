@@ -264,6 +264,10 @@ pub enum Command {
         /// 与 --map 双全，缺档单位本就回退 2D）——本旗标是低配机/对照档
         #[arg(long)]
         flat_units: bool,
+        /// 平面 2D 地形档（W7 前的默认观感）：默认已用 GPU 斜视 3D 地形
+        /// （需 --art 与 --map 双全）——本旗标是低配机/像素对照档
+        #[arg(long)]
+        flat_terrain: bool,
     },
     /// 地图漫游窗口（M1）：烘焙底图 + WASD/滚轮漫游，免服务器（需 --features window）
     #[cfg(feature = "window")]

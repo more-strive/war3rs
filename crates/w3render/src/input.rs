@@ -142,7 +142,8 @@ pub fn order_point(scene: &Scene, screen: [f32; 2]) -> Option<[f32; 2]> {
     {
         return None;
     }
-    let w = scene.camera.screen_to_world(screen, scene.viewport);
+    // 斜视档沿视线迭代贴地（W7）；flat 档内部退化为 screen_to_world
+    let w = scene.ground_at_screen(screen);
     let lo = [b.min[0] + EDGE_INSET, b.min[1] + EDGE_INSET];
     let hi = [b.max[0] - EDGE_INSET, b.max[1] - EDGE_INSET];
     Some([w[0].clamp(lo[0], hi[0]), w[1].clamp(lo[1], hi[1])])

@@ -134,7 +134,7 @@ pub(super) fn refresh_aim(
                 hide();
                 return;
             };
-            let world = scene.camera.screen_to_world(cursor, scene.viewport);
+            let world = scene.ground_at_screen(cursor);
             sprite.custom_size = Some(Vec2::splat(range * 2.0));
             sprite.color = to_color_a(color::AIM_RING, 0.35);
             xf.translation = Vec3::new(world[0], world[1], MARKER_Z);

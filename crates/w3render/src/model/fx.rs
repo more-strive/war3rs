@@ -57,12 +57,14 @@ const EPS: f32 = 1e-6;
 /// R5.1 起头/尾共用这一形状：头粒子是 billboard 方块（right/up 轴），
 /// 尾粒子是沿速度方向拉伸的拖尾条（运动方向 × 视线的侧向量）。
 /// 角序 `[头端左, 头端右, 尾端左, 尾端右]`，三角形 (0,1,3)/(0,3,2)。
+/// `pub(crate)` 字段：W7 GPU 岸浪帧（terrain3d::gpu）直接吃四角烘
+/// 3D mesh，与 fx::draw 光栅同一份采样结果
 #[derive(Debug, Clone, Copy)]
-struct ParticleQuad {
-    corners: [[f32; 3]; 4],
-    uvs: [[f32; 2]; 4],
-    tint: [f32; 3],
-    alpha: f32,
+pub(crate) struct ParticleQuad {
+    pub(crate) corners: [[f32; 3]; 4],
+    pub(crate) uvs: [[f32; 2]; 4],
+    pub(crate) tint: [f32; 3],
+    pub(crate) alpha: f32,
 }
 
 /// 采样出的一条飘带段（模型空间四角 + 着色参数）
@@ -77,18 +79,19 @@ struct RibbonSeg {
 
 /// 特效层统计（进 [`super::Stats`]）
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(super) struct FxStats {
+pub(crate) struct FxStats {
     pub particles: usize,
     pub ribbons: usize,
     /// 采样期被跳过的发射器（不可见/零发射率/无贴图）
     pub skipped: usize,
 }
 
-/// 粒子/飘带的完整采样结果（`sample` 与 `draw` 之间的总线）
-pub(super) struct FxSample {
-    particles: Vec<ParticleQuad>,
+/// 粒子/飘带的完整采样结果（`sample` 与 `draw` 之间的总线）。
+/// `pub(crate)`：W7 GPU 岸浪帧同吃这一份（模块头「两侧同一采样器」纪律）
+pub(crate) struct FxSample {
+    pub(crate) particles: Vec<ParticleQuad>,
     /// 每个粒子面片对应的混合模式与 TEXS 下标（与 particles 同长）
-    particle_meta: Vec<(Blend, i32)>,
+    pub(crate) particle_meta: Vec<(Blend, i32)>,
     ribbons: Vec<RibbonSeg>,
     /// 每条飘带段对应的（材质下标, 层透明度）；绘制时展开材质层
     ribbon_meta: Vec<(i32, f32)>,
@@ -171,7 +174,7 @@ fn local_matrix(mdx: &Mdx, base: &w3assets::mdx::NodeBase, object_id: i32, frame
 /// 发射器节点链里：节点链算的是"粒子相对模型"的轨迹，摆放算的是"模型相对世界"
 /// 的位置，两者相乘才对得上网格那条路（R5.2 把特效接进 3D 场的支点）。
 /// 静态肖像路径传 [`IDENTITY`]，行为逐位不变。
-pub(super) fn sample(
+pub(crate) fn sample(
     mdx: &Mdx,
     pose: Option<&Pose>,
     frame: f32,

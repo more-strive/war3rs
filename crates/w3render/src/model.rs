@@ -17,7 +17,9 @@
 //! 整块的 alpha/染色是乘法调制，不透明层在被淡出时改走混合路径——否则 alpha
 //! 测试会把它当成"边缘"整块丢掉。
 
-mod fx;
+/// `pub(crate)`：W7 GPU 侧烘岸浪粒子帧（terrain3d::gpu 跨子树吃同一份
+/// 采样器——离线 place::draw 与 GPU mesh 两侧不各算各的）
+pub(crate) mod fx;
 pub(crate) mod place;
 mod pose;
 mod tri;
@@ -47,8 +49,10 @@ pub use tri::{Blend, Fog, FogStyle, LayerState, Target, Vertex};
 /// 全局光方向（从左上前方打下来，与地形 3D 同一朝向）
 const LIGHT: [f32; 3] = [-0.42, -0.55, 0.72];
 
-/// 半兰伯特：背光面不至于全黑（战3 的背面也是能看清的）
-fn lambert(n: [f32; 3]) -> f32 {
+/// 半兰伯特：背光面不至于全黑（战3 的背面也是能看清的）。
+/// `pub(crate)`：W7 GPU 侧烘道具顶点色与 place 光栅同吃这一份（亮度
+/// 基值 0.55 与地形的 0.88 是两套刻度，混用会让树比地面白一截）
+pub(crate) fn lambert(n: [f32; 3]) -> f32 {
     let d = n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2];
     0.55 + 0.45 * ((d + 1.0) * 0.5).clamp(0.0, 1.0)
 }
@@ -496,7 +500,9 @@ impl Pass {
     }
 }
 
-fn blend_of(mode: FilterMode) -> Blend {
+/// FilterMode → 渲染混合语义（W7 GPU 侧同吃这一份映射——place 光栅与
+/// bevy AlphaMode 不许各判各的）
+pub(crate) fn blend_of(mode: FilterMode) -> Blend {
     match mode {
         FilterMode::None | FilterMode::Transparent => Blend::Opaque,
         FilterMode::Blend => Blend::Alpha,

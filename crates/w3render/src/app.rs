@@ -55,6 +55,7 @@ mod scoreboard;
 mod select_input;
 mod shop;
 mod sync;
+pub(crate) mod terrain3d; // W7 GPU 地形窗口面：供给 + boot + 3D 档系统族
 pub(crate) mod tex; // RGBA→Bevy 桥：viewer（地图漫游窗）与 app 子树共用
 
 pub use crate::input::CastQuery;
@@ -78,6 +79,10 @@ use select_input::handle_selection;
 // 供给类型在 scene::model::impostor（默认档——宿主装载层无窗口依赖），
 // 这里给 w3game/w3cli 一个与 IconProbe 系并列的便捷出口
 pub use crate::scene::model::impostor::{FxSupply, ModelProbe, ModelSupply};
+// W7 GPU 地形：供给 + 装饰物供给形态（宿主装载层用）
+#[cfg(feature = "window")]
+pub use crate::terrain3d::gpu::{PropInstance, PropModel};
+pub use terrain3d::Terrain3dSupply;
 pub use hud::{ItemTextProbe, ItemTip};
 use minimap::{refresh_minimap, spawn_minimap};
 pub use name_tip::NameProbe;
@@ -149,6 +154,11 @@ pub struct WatchConfig {
     /// 地形高程（R3）：impostor 落地高度 ground_z 用，宿主从 `--map` 的
     /// w3e 直传；`None`（无图漫游窗）= 模型层不启用
     pub terrain: Option<std::sync::Arc<w3formats::w3e::Terrain>>,
+    /// GPU 3D 地形（W7 / ADR-0016 c 路线）：`Some` = 窗口走斜视 3D 档
+    /// （双相机 + 网格地形 + 动态水面/岸浪/装饰物），`None` = 全 2D 精灵
+    /// 路径，行为与本刀之前逐位一致。宿主（w3cli `watch_terrain3d` 层）
+    /// 装载贴图页/水帧/岸浪模型/装饰物 MDX；缺件降级不阻断
+    pub terrain3d: Option<Terrain3dSupply>,
 }
 
 /// 截图计划
@@ -229,6 +239,10 @@ struct Viewer {
     /// 小地图攻击警报台账（警报刀）：己方受击 ping + gen 去重钟
     alerts: Vec<minimap::AlertPing>,
     alerts_gen: u32,
+    /// GPU 3D 地形供给（boot_3d 在 Startup 吃掉）；`None` = 2D 档
+    t3d_supply: Option<terrain3d::Terrain3dSupply>,
+    /// 3D 档运行时（boot_3d 建静态网格后落座）；`None` = 2D 档
+    t3d: Option<terrain3d::Terrain3dRt>,
 }
 
 /// 标记：所有由场景推导出来的实体，每帧整体重建
@@ -280,6 +294,15 @@ pub fn run(
     if let Some(s) = cfg.scale {
         renderer.camera.scale = s.clamp(Camera::MIN_SCALE, Camera::MAX_SCALE);
     }
+    // W7 GPU 地形：供给在场 = 窗口走斜视 3D 档。先给场景层换投影
+    // （project3/贴地反投影/可见域扩展），再供给进 Viewer 等 boot_3d 消费
+    let t3d_supply = cfg.terrain3d.map(|s| {
+        renderer.enable_oblique(std::sync::Arc::new(
+            crate::scene::HeightField::from_terrain(&s.terrain),
+        ));
+        s
+    });
+    let three_d = t3d_supply.is_some();
 
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
@@ -338,6 +361,8 @@ pub fn run(
         shop_open: None,
         scoreboard_open: false,
         chat: None,
+        t3d_supply,
+        t3d: None,
         loading: cfg
             .loading
             .filter(|s| {
@@ -348,66 +373,118 @@ pub fn run(
             })
             .map(|screen| loading::LoadingState { screen, held: 0.0 }),
     })
-    .insert_resource(audio::SoundState::new(cfg.sounds))
-    // 控制台背板链在 setup 后（auto sync 点先落 HudBar），资源缺席 =
-    // attach 系统空转，命令栏保持色块现状
-    .add_systems(
-        Startup,
-        (
-            setup,
-            console::attach_console_skin,
-            spawn_name_tip,
-            spawn_hover_ring,
-            spawn_aim_ring,
-            spawn_marquee_rect,
-            spawn_game_over_panel,
-        )
-            .chain(),
-    )
-    .add_systems(
-        Update,
-        (
-            // chat_input 必须在 handle_input 之前：同帧先吃 Enter/Esc，
-            // typing 门才看得到最新开/关状态
-            chat_input,
-            handle_input,
-            pump_frames,
-            sync_units,
-            fx::sync_fx,
-            update_hud,
-            refresh_bar,
-            refresh_tooltip,
-            shop::refresh_shop,
-            scoreboard::refresh_scoreboard,
-            refresh_chat,
-            refresh_chat_log,
-            refresh_minimap,
-            refresh_name_tip,
-            refresh_hover_ring,
-            sync_camera,
-            trace,
-            demo_driver,
-            loading::refresh_loading,
-            auto_shot,
-        )
-            .chain(),
-    )
+    .insert_resource(audio::SoundState::new(cfg.sounds));
+    // Startup 链：3D 档把 2D 悬停/瞄准圈两个 Startup 挂载换成 boot_3d
+    // （双相机 + 静态网格 + 3D 贴花圈；setup 里相应跳过 Camera2d/TerrainSprite）
+    if three_d {
+        app.add_systems(
+            Startup,
+            (
+                setup,
+                console::attach_console_skin,
+                spawn_name_tip,
+                terrain3d::boot_3d,
+                spawn_marquee_rect,
+                spawn_game_over_panel,
+            )
+                .chain(),
+        );
+    } else {
+        app.add_systems(
+            Startup,
+            (
+                setup,
+                console::attach_console_skin,
+                spawn_name_tip,
+                spawn_hover_ring,
+                spawn_aim_ring,
+                spawn_marquee_rect,
+                spawn_game_over_panel,
+            )
+                .chain(),
+        );
+    }
+    // Update 主链（Bevy 元组上限 20）：3D 档换 sync_units/sync_camera、
+    // 悬停圈出链外，事件特效（fx::sync_fx——圆影窗在途文件）不注册，
+    // fx 板 3D 化记 ADR-0016 余量
+    if three_d {
+        app.add_systems(
+            Update,
+            (
+                chat_input,
+                handle_input,
+                pump_frames,
+                terrain3d::sync_units_3d,
+                update_hud,
+                refresh_bar,
+                refresh_tooltip,
+                shop::refresh_shop,
+                scoreboard::refresh_scoreboard,
+                refresh_chat,
+                refresh_chat_log,
+                refresh_minimap,
+                refresh_name_tip,
+                terrain3d::advance_water,
+                terrain3d::sync_camera_3d,
+                trace,
+                demo_driver,
+                loading::refresh_loading,
+                auto_shot,
+            )
+                .chain(),
+        );
+    } else {
+        app.add_systems(
+            Update,
+            (
+                // chat_input 必须在 handle_input 之前：同帧先吃 Enter/Esc，
+                // typing 门才看得到最新开/关状态
+                chat_input,
+                handle_input,
+                pump_frames,
+                sync_units,
+                fx::sync_fx,
+                update_hud,
+                refresh_bar,
+                refresh_tooltip,
+                shop::refresh_shop,
+                scoreboard::refresh_scoreboard,
+                refresh_chat,
+                refresh_chat_log,
+                refresh_minimap,
+                refresh_name_tip,
+                refresh_hover_ring,
+                sync_camera,
+                trace,
+                demo_driver,
+                loading::refresh_loading,
+                auto_shot,
+            )
+                .chain(),
+        );
+    }
     // 框选矩形刷新：链外单挂（Update 链已到 Bevy 元组上限 20）——只读
     // viewer.marquee 的 UI 显隐，与链内系统无数据交接，仅需晚于
     // handle_input（同帧看到最新拖拽点）
     // 选择接线（W2a 拆分刀）：编队/左键全生命周期/F1——链外单挂，
     // 同帧晚于 handle_input（读 panel_hit）
-    .add_systems(Update, handle_selection.after(handle_input))
+    app.add_systems(Update, handle_selection.after(handle_input));
     // 学技「+」角标显隐（W2a）：读 panel 余量/槽码——链外单挂同款约束
-    .add_systems(Update, hud::refresh_learn_badges.after(handle_input))
-    .add_systems(Update, refresh_marquee_rect.after(handle_input))
+    app.add_systems(Update, hud::refresh_learn_badges.after(handle_input));
+    app.add_systems(Update, refresh_marquee_rect.after(handle_input));
     // 终局画面显隐（W6a）：view.winner 驱动——链外单挂同款约束
-    .add_systems(Update, refresh_game_over)
-    // 瞄准圈 + 准星光标：链外单挂（同 marquee 约束），只读布防态与光标
-    .add_systems(Update, refresh_aim.after(handle_input))
+    app.add_systems(Update, refresh_game_over);
+    // 瞄准圈 + 准星光标：链外单挂（同 marquee 约束），只读布防态与光标；
+    // 3D 档换贴花版（同一批 Viewer 状态），悬停圈 3D 版同款挂法
+    if three_d {
+        app.add_systems(Update, terrain3d::refresh_aim_3d.after(handle_input));
+        app.add_systems(Update, terrain3d::refresh_hover_3d.after(handle_input));
+    } else {
+        app.add_systems(Update, refresh_aim.after(handle_input));
+    }
     // 资源栏刷新（S6-W5 客户端半边）：同 marquee 链外单挂（Update 元组
     // 链满 20 的 W1 约束延续）；独立 UI 系统无顺序依赖
-    .add_systems(
+    app.add_systems(
         Update,
         (refresh_resources, refresh_cooldowns, refresh_mana_gate),
     );
@@ -459,7 +536,11 @@ fn auto_shot(
 }
 
 fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonSend<Viewer>) {
-    commands.spawn(Camera2d);
+    // 3D 档：Camera2d 退居 UI 像素层（boot_3d 里另起 identity 投影的
+    // 2D 相机接 UI），世界渲染交给 Camera3d——此处不再挂默认 2D 相机
+    if viewer.t3d_supply.is_none() {
+        commands.spawn(Camera2d);
+    }
     commands.insert_resource(CircleTex(images.add(circle_image(64))));
     // 单位美术：一次性把美术表转成句柄（顺序即 Scene::arts 的下标序）
     commands.insert_resource(ArtTex(
@@ -519,17 +600,21 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     let handle = images.add(image_from_rgba(t));
     // 小地图（3.14 余量）：同一张烘焙图再挂一份小尺寸
     spawn_minimap(&mut commands, handle.clone());
+    // 3D 档：地形不再走 2D 烘焙 Sprite（boot_3d 已上真网格），
+    // 但烘焙图本身仍要留一份给小地图
     let center = t.bounds.center();
-    commands.spawn((
-        TerrainSprite,
-        Sprite {
-            image: handle,
-            custom_size: Some(Vec2::new(t.bounds.width(), t.bounds.height())),
-            ..default()
-        },
-        // 远在实体之后
-        Transform::from_xyz(center[0], center[1], -100.0),
-    ));
+    if viewer.t3d_supply.is_none() {
+        commands.spawn((
+            TerrainSprite,
+            Sprite {
+                image: handle,
+                custom_size: Some(Vec2::new(t.bounds.width(), t.bounds.height())),
+                ..default()
+            },
+            // 远在实体之后
+            Transform::from_xyz(center[0], center[1], -100.0),
+        ));
+    }
     // 装载屏（w3i 五字段首渲染）：压轴 spawn，盖住 HUD 与一切
     // （run 构造 Viewer 时已滤掉全空数据——这里 Some 即有内容）
     if let Some(state) = &viewer.loading {

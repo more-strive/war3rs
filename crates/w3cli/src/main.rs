@@ -219,6 +219,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             spectate,
             art,
             flat_units,
+            flat_terrain,
         } => render::watch_run(
             map.as_deref(),
             w3game::window::WatchArgs {
@@ -235,9 +236,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 spectate,
                 // R7 成品图由 watch_run 按 --art+--map 双全预烘焙回填
                 terrain_image: None,
+                // GPU 3D 供给同款由 watch_run 回填（--flat-terrain 关）
+                terrain3d: None,
             },
             art.as_deref(),
             !flat_units,
+            !flat_terrain,
         ),
         Command::Serve {
             addr,

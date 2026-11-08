@@ -26,3 +26,7 @@ pub mod watch_models;
 /// watch 实时窗口的预烘焙成品底图（ART3D R7）：真贴图烘焙上移 CLI，
 /// 成品直传 w3game（客户端壳不碰 MPQ）；缺席回退内置烘焙
 pub mod watch_terrain;
+/// watch 实时窗口的 GPU 3D 地形供给（W7 / ADR-0016）：地表/水面/岸浪/
+/// 装饰物/崖面全链装载，成品直传 w3render boot_3d；缺席回退平面 2D 档
+#[cfg(feature = "window")]
+pub mod watch_terrain3d;

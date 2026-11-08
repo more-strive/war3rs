@@ -30,6 +30,9 @@ pub struct WatchArgs {
     ///
     /// [ART3D R7]: ../../docs/ART3D.md
     pub terrain_image: Option<w3render::TerrainImage>,
+    /// GPU 3D 地形供给（ADR-0016/W7）：宿主（w3cli watch_terrain3d 层）装载
+    /// 瓦片/水/岸浪/装饰物全链素材；缺席 = 平面 2D 档逐位保持。
+    pub terrain3d: Option<w3render::app::Terrain3dSupply>,
 }
 
 /// 连服务器并开窗口，阻塞至窗口关闭。
@@ -105,6 +108,10 @@ pub fn run_watch(
         img.bounds.width(),
         img.bounds.height()
     );
+    // GPU 3D 档（W7）：底图退居小地图，主画面走斜视相机 + 真网格
+    if args.terrain3d.is_some() {
+        println!("地形档   : GPU 3D（斜视相机/崖面/动态水面/岸浪/装饰物）");
+    }
     println!("操作     : WASD/方向键平移 · 滚轮缩放 · 左键选中 · 右键移动/攻击 · 空格停止 · F 跟随 · QWER 施法 / 1-6 用物品 · Esc 退出");
 
     // 链路状态探针（4.1 会话 UX）：把桥的 LinkStatus 映射成 UI 语义——
@@ -206,6 +213,8 @@ pub fn run_watch(
             // CJK 字体槽（W6b）：None = 内置字体（全 ASCII）。宿主装配
             // （w3cli fonts 模块装载→WatchArgs 透传）归 main 面空窗后跟随
             font: None,
+            // GPU 3D 地形供给（W7）：None = 平面 2D 档逐位保持
+            terrain3d: args.terrain3d,
         },
         img,
         art,
