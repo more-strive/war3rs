@@ -407,6 +407,54 @@ impl<'a> crate::Interp<'a> {
         Some((world_unit, ability))
     }
 
+    /// 地面物品提取（G4 地面物品下行数据源，宿主泵消费）：alive ∧ 无主
+    /// 条目全表——`(句柄号, 4CC 位型, x, y)`。物品是 VM 域对象（建档序
+    /// 句柄，会话内稳定不复用——客户端拾取令的 id 空间即此）；全可见
+    /// 假设档（GAMEPLAY §三：物品隐身/逐玩家可见性真机定案归后续）。
+    /// 建档序扫描（§5.5）
+    pub fn ground_items(&self) -> Vec<(u32, i32, f32, f32)> {
+        self.item.ground_items()
+    }
+
+    /// 拾取预检（G4 地面物品，桥 authority 消费）：物品在册 ∧ 在地面
+    /// （无主）∧ 单位有世界映射。射程闸不在此（授权面无世界坐标语义
+    /// ——engine_pickup_item 消费拍裁决）
+    pub fn can_pickup_item(&self, unit: Handle, item: u32) -> bool {
+        let on_ground = self.item.ground_pos_of(item).is_some();
+        on_ground && self.sim.world_of.get(&unit.0).copied().is_some()
+    }
+
+    /// 引擎拾取地面物品（真人操作链 G4 交互腿，桥泵入口——客户端
+    /// PickupItem 命令的 VM 落点）：物品在地面闸 → 射程闸（100 假设档
+    /// ——走触拾取 UX〔移动到位再拾〕归交互腿刀，v1 超距如实拒）→
+    /// 入包（attach_to_unit——UnitAddItem 同径：空槽分配 + 技能码表
+    /// 重算）。返回 false = 拒（物品不在/超距/满包）
+    pub fn engine_pickup_item(&mut self, unit: Handle, item: u32) -> Result<bool, ExecError> {
+        // 物品在地面闸 + 世界坐标（物品 x/y 记账面）
+        let Some(entry_pos) = self.item.ground_pos_of(item) else {
+            return Ok(false);
+        };
+        // 射程闸：单位世界坐标经 backend 读面（SIM_LIFE 同径——世界锁
+        // 在桥侧，VM 只走 backend）
+        const PICKUP_RANGE: f32 = 100.0;
+        let world_unit = self.sim.world_of.get(&unit.0).copied();
+        let in_range = world_unit
+            .and_then(|w| self.with_sim_backend(move |b| b.unit_position(w)).flatten())
+            .is_some_and(|(ux, uy)| {
+                let dx = ux - entry_pos.0;
+                let dy = uy - entry_pos.1;
+                dx * dx + dy * dy <= PICKUP_RANGE * PICKUP_RANGE
+            });
+        if !in_range {
+            return Ok(false);
+        }
+        Ok(crate::interp::item::attach_to_unit(
+            self,
+            crate::value::Handle(item),
+            unit,
+        ))
+    }
+
     /// 英雄三围只读面（S4 数值面，面板消费）：合成值（基值 + 装备层，
     /// 与 97/202 派生链同源 [`crate::interp::hero::stats`]）。**不建档**——
     /// 未播种/非英雄答 None（不把非英雄卷进英雄册）

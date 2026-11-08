@@ -83,6 +83,19 @@ impl ScriptedGame<'_> {
                 }
                 Ok(order)
             }
+            // 拾取令族（G4 地面物品）：物品在地面闸在 VM（句柄号权威——
+            // 下行 GroundItems 同 id 空间）；射程/背包闸在执行期
+            // engine_pickup_item（UseItem 同分层）
+            Order::PickupItem { unit, item, .. } => {
+                let user = self
+                    .vm
+                    .handle_of_world(unit)
+                    .ok_or(ApplyError::UseItemRejected)?;
+                if !self.vm.can_pickup_item(user, item) {
+                    return Err(ApplyError::UseItemRejected);
+                }
+                Ok(order)
+            }
             _ => Ok(order),
         }
     }

@@ -124,6 +124,9 @@ fn describe(o: &Order) -> String {
         } => {
             format!("use slot {slot} -> tree#{destructible}")
         }
+        // 拾取令族（G4 地面物品穷举臂）：目标位是 VM 句柄号（下行
+        // GroundItems 同一 id 空间）
+        Order::PickupItem { item, .. } => format!("pick up #{item}"),
         // 学技能（真人操作链第二刀）：目标位是技能 4CC
         Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
         // 聊天（真人聊天链）：无目标反馈——经服务器台账与脚本世界消化

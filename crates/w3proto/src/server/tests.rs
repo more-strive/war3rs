@@ -646,3 +646,54 @@ fn destructables_roundtrip_and_discipline() {
         })
     ));
 }
+
+/// 地面物品册往返（G4 地面物品下行）：逐字段 + 4CC 位型 + 空表 + 计数
+/// 上限拒收
+#[test]
+fn ground_items_roundtrip_and_discipline() {
+    let m = ServerMsg::GroundItems(crate::GroundItems {
+        entries: vec![
+            crate::GroundItemEntry {
+                id: 90_017,
+                code: i32::from_be_bytes(*b"rde1"),
+                x: -100,
+                y: 200,
+            },
+            crate::GroundItemEntry {
+                id: 90_018,
+                code: i32::from_be_bytes(*b"ratc"),
+                x: 1,
+                y: -2,
+            },
+        ],
+    });
+    let back = ServerMsg::decode(&m.encode()).unwrap();
+    assert_eq!(back, m, "地面物品册逐字段往返");
+    if let ServerMsg::GroundItems(g) = &back {
+        assert_eq!(
+            g.entries[0].code,
+            i32::from_be_bytes(*b"rde1"),
+            "4CC 位型往返"
+        );
+    } else {
+        panic!("应为地面物品册");
+    }
+
+    // 空表照常往返（拾取清空那拍要发）
+    assert_eq!(
+        ServerMsg::decode(&ServerMsg::GroundItems(crate::GroundItems { entries: vec![] }).encode())
+            .unwrap(),
+        ServerMsg::GroundItems(crate::GroundItems { entries: vec![] })
+    );
+
+    // 计数上限：count 超容即 TooMany
+    let mut over = vec![17u8];
+    over.extend_from_slice(&((crate::GROUND_ITEMS_CAP + 1) as u16).to_le_bytes());
+    assert!(matches!(
+        ServerMsg::decode(&over),
+        Err(ProtoError::TooMany {
+            what: "地面物品条目",
+            ..
+        })
+    ));
+}

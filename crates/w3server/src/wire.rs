@@ -154,6 +154,8 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
             slot,
             destructible,
         },
+        // 拾取令族（G4 地面物品）：纯 id 面，无量化（吃树同形）
+        w3proto::Order::PickupItem { unit, item } => SimOrder::PickupItem { unit, item },
         // 聊天（真人聊天链）：字节面直通，无量化
         w3proto::Order::Chat { len, buf } => SimOrder::Chat { len, buf },
         // Shift 排队（ADR-0017 分刀 1）：内码字节 → proto 内令 → sim 内令
@@ -252,6 +254,8 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
             slot,
             destructible,
         },
+        // 拾取令族（G4 地面物品）：纯 id 面往返（吃树同形）
+        SimOrder::PickupItem { unit, item } => w3proto::Order::PickupItem { unit, item },
         SimOrder::Chat { len, buf } => w3proto::Order::Chat { len, buf },
         // Shift 排队（ADR-0017 分刀 1）：扁平载荷 → sim 内令 → 线内令 →
         // 包裹。坏载荷（into_order None）在录制面不可达（replay 只存

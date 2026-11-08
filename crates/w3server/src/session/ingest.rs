@@ -88,6 +88,7 @@ impl Match {
                 | SimOrder::BuyItem { unit, .. }
                 | SimOrder::UseItem { unit, .. }
                 | SimOrder::UseItemOnDestructable { unit, .. }
+                | SimOrder::PickupItem { unit, .. }
                 | SimOrder::LearnSkill { unit, .. } => unit,
                 // 上面已提前 continue，这里到不了——穷举护栏
                 SimOrder::Chat { .. } => unreachable!("聊天令已在受理拍提前放行"),
@@ -168,6 +169,7 @@ impl Match {
             | SimOrder::BuyItem { unit, .. }
             | SimOrder::UseItem { unit, .. }
             | SimOrder::UseItemOnDestructable { unit, .. }
+            | SimOrder::PickupItem { unit, .. }
             | SimOrder::LearnSkill { unit, .. } => unit,
             // 排队包裹在本函数入口已剥壳递归（上方 pre-arm return）——
             // 逻辑不可达；防御臂保穷举（坏形态如实拒）

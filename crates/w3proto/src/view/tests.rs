@@ -128,3 +128,30 @@ fn destructables_table_overwrite_and_kill_flip() {
     assert!(!view.destructibles.contains_key(&1));
     assert!(!view.destructibles[&3].alive, "重连整表如实带死位");
 }
+
+/// 地面物品册消费（G4 下行）：整表覆盖（变更才发的快照口径——拾取清空
+/// 那拍空表也要清客户端地面层）
+#[test]
+fn ground_items_table_overwrite() {
+    use crate::{GroundItemEntry, GroundItems};
+    let entry = |id: u32| GroundItemEntry {
+        id,
+        code: i32::from_be_bytes(*b"rde1"),
+        x: 10,
+        y: -20,
+    };
+    let mut view = ClientView::new();
+    view.apply(&ServerMsg::GroundItems(GroundItems {
+        entries: vec![entry(1), entry(2)],
+    }));
+    assert_eq!(view.ground_items.len(), 2);
+    // 拾取一件：全表只剩 id 2（快照口径，无逐条增删）
+    view.apply(&ServerMsg::GroundItems(GroundItems {
+        entries: vec![entry(2)],
+    }));
+    assert_eq!(view.ground_items.len(), 1);
+    assert!(view.ground_items.contains_key(&2));
+    // 拾到最后一件：空表到达 → 地面层清
+    view.apply(&ServerMsg::GroundItems(GroundItems { entries: vec![] }));
+    assert!(view.ground_items.is_empty(), "空表参与对拍——地面层清");
+}

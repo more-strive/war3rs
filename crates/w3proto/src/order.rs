@@ -61,6 +61,13 @@ pub enum Order {
         slot: u8,
         destructible: u32,
     },
+    /// 拾取地面物品（真人操作链，G4 地面物品令族）：`item` = VM 句柄号
+    /// （下行 [`crate::ServerMsg::GroundItems`] 的 id 同一 id 空间——
+    /// 物品是 VM 域对象〔建档序句柄，会话内稳定〕，sim 无物品概念）。
+    /// 槽位/背包闸在 VM（engine_pickup_item——入包满/物品不在地面同码
+    /// 拒）；射程闸在 VM 消费拍（100 假设档——走触拾取 UX 归交互腿）。
+    /// 可排队族（Shift 拾取连招），线编码 1+4+4=9B < 缓冲 18B
+    PickupItem { unit: EntityId, item: u32 },
     /// 学技能（真人操作链第二刀）：`ability` = 技能 4CC。无坐标/目标形式
     /// ——学习不落点。语义闸在 VM 引擎面（技能点/技能册/上限/习得等级
     /// 门槛，数据来自 AbilityCatalog 的 levels/reqLevel 列），本令只带
@@ -213,6 +220,12 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put(slot);
             out.put_u32(destructible);
         }
+        // 拾取令族（G4 地面物品）：纯 id 面（VM 句柄号），无量化
+        Order::PickupItem { unit, item } => {
+            out.put(12);
+            out.put_u32(unit);
+            out.put_u32(item);
+        }
         Order::Chat { len, ref buf } => {
             out.put(9);
             out.put(len);
@@ -273,6 +286,10 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             unit: c.u32()?,
             slot: c.u8()?,
             destructible: c.u32()?,
+        }),
+        12 => Ok(Order::PickupItem {
+            unit: c.u32()?,
+            item: c.u32()?,
         }),
         9 => {
             let len = c.u8()?.min(63) as usize;
@@ -415,8 +432,24 @@ mod tests {
         assert!(Order::queued(Order::chat("-ap")).is_none(), "聊天不可排");
     }
 
-    /// 吃树令族往返（G3 交互腿）：tag 11 定档 + 纯 id 面逐字段 + 排队
-    /// 装载（10B < 18B 缓冲——Shift 吃树连招可行）
+    /// 拾取令族往返（G4 地面物品）：tag 12 定档 + 纯 id 面逐字段 + 排队
+    /// 装载（9B < 18B 缓冲——Shift 拾取连招可行）
+    #[test]
+    fn pickup_item_roundtrip() {
+        let o = Order::PickupItem {
+            unit: 4,
+            item: 90_017,
+        };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 12, "tag 12 定档");
+        let wrapped = Order::queued(o).expect("拾取令应可排");
+        let inner = wrapped.queued_inner().unwrap();
+        assert_eq!(Order::decode(inner).unwrap().0, o);
+    }
     #[test]
     fn use_item_on_destructable_roundtrip() {
         let o = Order::UseItemOnDestructable {

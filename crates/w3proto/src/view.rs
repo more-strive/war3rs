@@ -67,6 +67,11 @@ pub struct ClientView {
     /// 消费 kind/variation/x/y/z 选型与贴地（G3 渲染件）；缺席 = 该世界
     /// 无破坏物（空世界不发空册）
     pub destructibles: BTreeMap<u32, crate::server::DestructibleEntry>,
+    /// 地面物品册（轨道⑪ G4 地面物品下行）：id（VM 句柄号）→ 条目。
+    /// **整表覆盖**（变更才发的快照式全表——拾取后空表也发，客户端清
+    /// 地面层）。拾取令 [`crate::Order::PickupItem`] 的 item 主键即本表
+    /// id；渲染腿消费 code/x/y 图标落地
+    pub ground_items: BTreeMap<u32, crate::server::GroundItemEntry>,
 }
 
 /// 客户端保留的聊天行数：比 HUD 显示区（5 行）多留余量——
@@ -117,6 +122,11 @@ impl ClientView {
                     .copied()
                     .map(|(a, r, t)| (a, (r, t)))
                     .collect();
+            }
+            ServerMsg::GroundItems(g) => {
+                // 整表覆盖（变更才发的快照口径）：拾取清空那拍空表也到
+                // 达，客户端地面层随之清
+                self.ground_items = g.entries.iter().map(|e| (e.id, *e)).collect();
             }
             ServerMsg::Destructables(d) => {
                 // 整表覆盖（连接即整表口径）：重连重发按当前存活位重建，

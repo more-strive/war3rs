@@ -102,6 +102,11 @@ pub trait Pump {
     fn resources(&mut self) -> Vec<(PlayerId, w3proto::PlayerResources)> {
         Vec::new()
     }
+    /// 地面物品供给面（G4 下行）：当前全集直报，变更对拍由会话侧保证。
+    /// 合成泵默认空（无脚本物品语义）
+    fn ground_items(&mut self) -> Vec<w3proto::GroundItemEntry> {
+        Vec::new()
+    }
     /// 自家英雄技能冷却供给面（W5 冷却下行）：快变数据——「变更才发」
     /// 的对拍由会话侧保证，泵侧直报当前全集。合成泵默认空（无脚本
     /// 画像即无冷却语义）
@@ -235,6 +240,8 @@ pub struct Match {
     /// 未发（新连接/重连，`reset_outbox` 清位 → 整表按当前存活位重发）；
     /// 在场 = 已发整表，其后每拍差分世界死亡集只报新死者（变更才发）
     destructs_sent: BTreeMap<PlayerId, BTreeSet<u32>>,
+    /// 已下发的地面物品表（G4 下行；按连接缓存对拍，reset_outbox 清位）
+    ground_sent: BTreeMap<PlayerId, Vec<w3proto::GroundItemEntry>>,
     /// 已下发的计分板：按收件玩家缓存，重连清位。
     scoreboard_sent: BTreeMap<PlayerId, w3proto::Scoreboard>,
     /// 逐 tick 墙钟探针（capacity §7，[`TickProbe`]）：缺席 = 零开销
@@ -323,6 +330,7 @@ impl Match {
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             destructs_sent: BTreeMap::new(),
+            ground_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             tick_probe: None,
             controls: BTreeMap::new(),
@@ -415,6 +423,7 @@ impl Match {
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             destructs_sent: BTreeMap::new(),
+            ground_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             tick_probe: None,
             controls: BTreeMap::new(),
@@ -706,6 +715,7 @@ impl Match {
         self.publish_scoreboards();
         self.publish_shops(&post);
         self.publish_destructables();
+        self.publish_ground_items();
 
         // —— 观察位：全量无迷雾口径（实况全集；不维护残影台账——
         //    全量视图下"最后所见"无从谈起，隐身单位也直接可见）。

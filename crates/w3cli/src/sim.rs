@@ -126,6 +126,9 @@ pub(crate) fn run(
                     // 零破坏物不发空册，真图局一次性整表后归零；字节已计入
                     // 上方总账，无逐帧记账面（渲染腿消费归 ClientView）
                     ServerMsg::Destructables(_) | ServerMsg::DestructableDelta(_) => {}
+                    // 地面物品下行（G4 下行腿）：变更才发的整表快照——字节
+                    // 已计入上方总账，无逐帧记账面（渲染腿消费归 ClientView）
+                    ServerMsg::GroundItems(_) => {}
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
                     ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

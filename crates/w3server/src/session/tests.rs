@@ -14,6 +14,7 @@ mod chat;
 mod delay;
 mod destructs;
 mod fog;
+mod grounditems;
 mod latejoin;
 mod observer;
 mod replay;

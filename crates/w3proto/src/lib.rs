@@ -37,9 +37,10 @@ pub use frame::{apply_snapshot, Delta, Snapshot};
 pub use map::{map_fingerprint, validate_map};
 pub use order::Order;
 pub use server::{
-    AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry, HeroPanel,
-    PlayerResources, PlayerUnits, RejectCode, Scoreboard, ServerMsg, ShopCatalog, ShopEntry,
-    DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP, PLAYER_UNITS_CAP,
+    AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry,
+    GroundItemEntry, GroundItems, HeroPanel, PlayerResources, PlayerUnits, RejectCode, Scoreboard,
+    ServerMsg, ShopCatalog, ShopEntry, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP, GROUND_ITEMS_CAP,
+    PLAYER_UNITS_CAP,
 };
 pub use view::ClientView;
 pub use wire::ProtoError;

@@ -13,6 +13,9 @@ pub type UseItemRequestWire = (u32, u8, Option<u32>, (f32, f32));
 /// 吃树请求线型（真人操作链 G3 交互腿）：`(单位世界 id, 槽位, 破坏物
 /// 世界 id)`——树半边闸已在世界 apply 期过（界内 ∧ 存活）
 pub type UseItemOnDestructableWire = (u32, u8, u32);
+/// 拾取请求线型（真人操作链 G4 地面物品）：`(单位世界 id, 物品 VM 句柄
+/// 号)`——物品闸全在引擎消费拍（在地面/射程/背包）
+pub type PickupItemWire = (u32, u32);
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
@@ -318,6 +321,12 @@ pub trait SimBackend {
     /// [`UseItemOnDestructableWire`]。缺席实现默认空（合成宿主无破坏物
     /// 语义——ADR-0004 默认空转先例）
     fn drain_use_item_destruct_requests(&mut self) -> Vec<UseItemOnDestructableWire> {
+        Vec::new()
+    }
+    /// 取走累积的拾取请求（真人操作链 G4 地面物品）：形态见
+    /// [`PickupItemWire`]。缺席实现默认空（合成宿主无物品语义——
+    /// ADR-0004 默认空转先例）
+    fn drain_pickup_requests(&mut self) -> Vec<PickupItemWire> {
         Vec::new()
     }
 

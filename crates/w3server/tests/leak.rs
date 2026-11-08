@@ -108,6 +108,9 @@ fn full_match_no_leak_and_ends() {
                     // 破坏物下行（G3 下行腿）：静态地形件全可见（GAMEPLAY
                     // §三语义档）——无迷雾泄漏面；合成局零破坏物不发空册
                     ServerMsg::Destructables(_) | ServerMsg::DestructableDelta(_) => {}
+                    // 地面物品下行（G4 下行腿）：物品全可见假设档（GAMEPLAY
+                    // §三）——无迷雾泄漏面；合成局空表一发后零流量
+                    ServerMsg::GroundItems(_) => {}
                     // 这个测试只喂合法命令，不该出现拒绝；真出现了要当失败看
                     ServerMsg::Rejected { code } => panic!("合法命令被拒：{code:?}"),
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),
@@ -402,6 +405,8 @@ fn ghost_carries_no_fresh_information() {
     for msg in &m.drain(0) {
         match msg {
             ServerMsg::Snapshot(s) => audit.apply_snapshot(&m.world(), &pre, &post, s).unwrap(),
+            // G4 地面物品整表（空表首拍即达）——非帧即时面不进帧锚
+            ServerMsg::GroundItems(_) => {}
             other => panic!("开局首帧应为关键帧：{other:?}"),
         }
     }

@@ -92,6 +92,9 @@ impl QueuedIntent {
                 0.0,
                 0.0,
             ),
+            // 拾取令族（G4 地面物品第七支）：纯 id 面——a=VM 句柄号（下行
+            // GroundItems 同一 id 空间），无坐标
+            Order::PickupItem { unit, item } => (12u8, unit, item as i32, 0, 0, 0u8, 0.0, 0.0),
             _ => return None,
         };
         Some(Self {
@@ -144,6 +147,10 @@ impl QueuedIntent {
                 unit,
                 slot: self.a.max(0) as u8,
                 destructible: self.b.max(0) as u32,
+            }),
+            12 => Some(Order::PickupItem {
+                unit,
+                item: self.a.max(0) as u32,
             }),
             _ => None,
         }

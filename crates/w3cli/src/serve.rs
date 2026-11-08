@@ -86,6 +86,22 @@ impl Pump for ScriptedPump {
             .collect()
     }
 
+    /// 地面物品供给（G4 地面物品下行）：VM 地面表直提——服务器侧全表
+    /// 缓存对拍、变更才发（快照口径）。量化与 id 序在会话侧
+    fn ground_items(&mut self) -> Vec<w3proto::GroundItemEntry> {
+        self.game
+            .vm()
+            .ground_items()
+            .into_iter()
+            .map(|(id, code, x, y)| w3proto::GroundItemEntry {
+                id,
+                code,
+                x: w3proto::quant::encode_pos(x),
+                y: w3proto::quant::encode_pos(y),
+            })
+            .collect()
+    }
+
     fn resources(&mut self) -> Vec<(w3proto::PlayerId, w3proto::PlayerResources)> {
         self.game
             .player_resources()

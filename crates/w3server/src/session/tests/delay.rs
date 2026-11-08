@@ -39,7 +39,10 @@ fn frame_tick(m: &ServerMsg) -> Option<Tick> {
 fn delayed_stream_lags_by_window_and_starts_with_keyframe() {
     const D: Tick = 40;
     let (m, got) = run_with_delay(D, 200);
-    let frames: Vec<&ServerMsg> = got.iter().collect();
+    // 帧序锚只看帧消息（Snapshot/Delta）——观察位流里的非帧即时面
+    // （Chat 广播/G4 地面物品整表快照/类型册）不进帧序（它们的即时性
+    // 是各自下行语义，与延迟窗正交）
+    let frames: Vec<&ServerMsg> = got.iter().filter(|m| frame_tick(m).is_some()).collect();
     assert!(!frames.is_empty(), "200 tick 足够越过延迟窗");
     // 首帧必须是关键帧（join_observer 强制），且不早于加入点 + D + 1
     assert!(

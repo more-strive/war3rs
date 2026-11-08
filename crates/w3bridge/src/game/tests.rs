@@ -12,6 +12,7 @@ mod cooldowns;
 mod dust;
 mod eattree;
 mod effects;
+mod grounditems;
 mod hero;
 mod invulnerability;
 mod items;

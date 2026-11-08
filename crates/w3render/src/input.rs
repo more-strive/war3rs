@@ -170,6 +170,9 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 破坏物渲染（渲染腿窗在途），v1 无落点（HUD 提示行即反馈，
         // LearnSkill 同规）
         Order::UseItemOnDestructable { .. } => None,
+        // 拾取令族（G4 地面物品穷举臂）：落点=物品世界坐标——客户端
+        // 地面层渲染归交互腿，v1 无落点（LearnSkill 同规）
+        Order::PickupItem { .. } => None,
         // 学技能（真人操作链第二刀）：无落点——HUD 提示行即反馈
         Order::LearnSkill { .. } => None,
         // 聊天（真人聊天链）：无世界落点

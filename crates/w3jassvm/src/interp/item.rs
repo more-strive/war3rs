@@ -218,6 +218,25 @@ impl ItemTable {
         Some(e.charges.clamp(0, 255) as u8)
     }
 
+    /// 地面物品扫描（G4 提取数据源）：alive ∧ 无主条目的
+    /// `(句柄号, 4CC, x, y)` 建档序投影（api.rs ground_items 的表半边）
+    pub(crate) fn ground_items(&self) -> Vec<(u32, i32, f32, f32)> {
+        self.items
+            .iter()
+            .filter(|e| e.alive && e.holder.is_none())
+            .map(|e| (e.handle.0, e.typeid, e.x, e.y))
+            .collect()
+    }
+
+    /// 某句柄物品的在地面位置（G4 射程闸数据源）：alive ∧ 无主时答
+    /// `(x, y)`，否则 None（不在册/已入包/已移除同答——同码不区分）
+    pub(crate) fn ground_pos_of(&self, item: u32) -> Option<(f32, f32)> {
+        self.items
+            .iter()
+            .find(|e| e.alive && e.holder.is_none() && e.handle.0 == item)
+            .map(|e| (e.x, e.y))
+    }
+
     pub(crate) fn inventory_of(&self, unit: Handle) -> Vec<(u8, i32, u8)> {
         self.items
             .iter()
@@ -269,6 +288,29 @@ fn detach_at_unit(it: &mut super::Interp<'_>, h: Handle) -> bool {
 /// 变化才点火 on_hero_stats（97 刀派生链：HP/MP/护甲/回复/攻速/移速
 /// 全出口单点重算——w3sim 零新机制）。通道与 186/189/201 的桥求和
 /// 不同：三围是 VM 记账户一等公民（GetHeroStr 读数/成长/复活合成）
+/// 物品入包（[`UnitAddItem`] native 与引擎拾取面 [`super::sim::api`] 共用
+/// 体——原臂逐字搬运，native 语义零漂移）：空槽分配 + 换手装备重算。
+/// 已在该单位包内幂等成功；无空槽/不在册如实 false（不留尸体）。在册/
+/// 存活/持有状态闸归调用方（引擎拾取另有在地面+射程闸）
+pub(crate) fn attach_to_unit(it: &mut super::Interp<'_>, i: Handle, u: Handle) -> bool {
+    let free = it.item.first_free(u);
+    let prev = it.item.get(i).and_then(|e| e.holder);
+    match (free, it.item.get_mut(i)) {
+        (Some(s), Some(e)) if e.holder.is_none() || e.holder != Some(u) => {
+            e.holder = Some(u);
+            e.slot = s;
+            // 换手：前主卸下 + 新主装备（第一百八十六刀）
+            if let Some(p) = prev.filter(|p| *p != u) {
+                sync_item_abilities(it, p);
+            }
+            sync_item_abilities(it, u);
+            true
+        }
+        (Some(_), Some(_)) => true, // 已在该单位包内：幂等成功
+        _ => false,
+    }
+}
+
 pub(crate) fn sync_item_abilities(it: &mut super::Interp<'_>, unit: Handle) {
     let mut codes: Vec<i32> = Vec::new();
     let mut attr = (0, 0, 0); // (str, agi, int)
@@ -592,24 +634,7 @@ pub(crate) fn native(
         }
         "UnitAddItem" => {
             let v = match (handle(0), handle(1)) {
-                (Some(u), Some(i)) => {
-                    let free = it.item.first_free(u);
-                    let prev = it.item.get(i).and_then(|e| e.holder);
-                    match (free, it.item.get_mut(i)) {
-                        (Some(s), Some(e)) if e.holder.is_none() || e.holder != Some(u) => {
-                            e.holder = Some(u);
-                            e.slot = s;
-                            // 换手：前主卸下 + 新主装备（第一百八十六刀）
-                            if let Some(p) = prev.filter(|p| *p != u) {
-                                sync_item_abilities(it, p);
-                            }
-                            sync_item_abilities(it, u);
-                            true
-                        }
-                        (Some(_), Some(_)) => true, // 已在该单位包内：幂等成功
-                        _ => false,
-                    }
-                }
+                (Some(u), Some(i)) => attach_to_unit(it, i, u),
                 _ => false,
             };
             r(Value::Bool(v))

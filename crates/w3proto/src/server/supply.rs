@@ -176,3 +176,34 @@ pub struct DestructableDelta {
 
 /// 死亡增量条目上限（实体移除计数上限同款）
 pub const DESTRUCT_KILL_CAP: usize = 4096;
+
+/// 一条地面物品条目（轨道⑪ G4 地面物品下行数据件）：VM item 域是地面
+/// 物品权威（CreateItem/SetItemPosition 脚本面在 VM——sim 无物品概念
+/// 纪律不动），本表是**视图提取**（alive ∧ 无主）。`id` = VM 句柄号
+/// （建档序单调分配，会话内稳定不复用——拾取令 [`crate::Order::PickupItem`]
+/// 同一 id 空间）；`code` = 4CC 位型（abilities code 同款）；坐标量化
+/// 同 quant。全可见假设档（GAMEPLAY §三：物品隐身/逐玩家可见性真机
+/// 定案归后续）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GroundItemEntry {
+    /// VM 句柄号（客户端拾取令的物品主键）
+    pub id: u32,
+    /// 物品 4CC（图标/名字选型，渲染腿消费）
+    pub code: i32,
+    /// 世界坐标量化（1 单位 = 1 LSB）
+    pub x: i16,
+    pub y: i16,
+}
+
+/// 地面物品册（G4 地面物品下行第一件）：**整表覆盖、变更才发**——地面
+/// 物品是动态表（掉落/拾取/移除），每次变更发当前全表（量小：条目
+/// 11B × 峰值几十）；客户端整表覆盖（拾取后地面表清空也要发——空表
+/// 参与对拍，cooldowns 同律）。空表也随连接下发（重连清 stale 依赖）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GroundItems {
+    pub entries: Vec<GroundItemEntry>,
+}
+
+/// 地面物品条目上限（DotA 地面物品峰值几十；256 = 宽余量，超出诚实
+/// 截断记余量）
+pub const GROUND_ITEMS_CAP: usize = 256;

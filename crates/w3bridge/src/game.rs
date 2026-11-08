@@ -326,6 +326,18 @@ impl<'a> ScriptedGame<'a> {
                 self.vm.engine_use_item_on_destructable(u, slot, tree)?;
             }
         }
+        // 拾取拍（真人操作链 G4 地面物品）：世界旁路的拾取请求走 VM 引擎
+        // 面（在地面闸→射程闸→入包）。拒（物品不在/超距/满包）如实丢——
+        // 与购买同纪律，拒因回执记余量
+        let picks = self
+            .vm
+            .with_sim_backend(|b| b.drain_pickup_requests())
+            .unwrap_or_default();
+        for (unit, item) in picks {
+            if let Some(u) = self.vm.handle_of_world(unit) {
+                self.vm.engine_pickup_item(u, item)?;
+            }
+        }
         // 学技能拍（真人操作链第二刀）：世界旁路的学技请求走 VM 引擎面
         // （四闸 + 消点 + IncUnitAbilityLevel，native 同径；闸参数 levels/
         // reqLevel 由本侧目录留档带入——VM 不持有 objdata）。拒（无点/

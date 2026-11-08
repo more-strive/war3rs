@@ -2,8 +2,8 @@
 use super::Match;
 use std::collections::BTreeSet;
 use w3proto::{
-    DestructableDelta, Destructables, DestructibleEntry, EntityId, ServerMsg, ShopCatalog,
-    DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP,
+    DestructableDelta, Destructables, DestructibleEntry, EntityId, GroundItems, ServerMsg,
+    ShopCatalog, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP, GROUND_ITEMS_CAP,
 };
 
 impl Match {
@@ -68,6 +68,33 @@ impl Match {
                             q.push(ServerMsg::DestructableDelta(DestructableDelta { killed }));
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /// 地面物品下行（轨道⑪ G4）：**整表覆盖、变更才发**——泵直报当前
+    /// 全集（VM 提取），逐连接全表缓存对拍，不同才重发（掉落/拾取/移除
+    /// 那拍）；**空表参与对拍**（拾到最后一件那拍空表也要到达——客户端
+    /// 清地面层；重连 reset_outbox 清台账 → 当前表含空表如实重发）。
+    /// 物品全可见假设档（GAMEPLAY §三）——广播 slots + 观察位；id 序
+    /// 排序对拍（确定性纪律）；超容诚实截断记余量
+    pub(super) fn publish_ground_items(&mut self) {
+        let mut table = self.pump.ground_items();
+        table.sort_by_key(|e| e.id);
+        table.truncate(GROUND_ITEMS_CAP);
+        let recipients = self
+            .slots
+            .iter()
+            .map(|s| s.player)
+            .chain(self.observers.clone());
+        for player in recipients {
+            if self.ground_sent.get(&player) != Some(&table) {
+                self.ground_sent.insert(player, table.clone());
+                if let Some(q) = self.outbox.get_mut(&player) {
+                    q.push(ServerMsg::GroundItems(GroundItems {
+                        entries: table.clone(),
+                    }));
                 }
             }
         }

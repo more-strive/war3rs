@@ -88,15 +88,22 @@ pub enum ServerMsg {
     /// 状态变更非事件流：TCP 可靠流下不丢；重连者由整表按当前位重建，
     /// 本消息不参与重连恢复。不占关键帧/增量流
     DestructableDelta(DestructableDelta),
+    /// 地面物品册（轨道⑪ G4 地面物品下行）：**整表覆盖、变更才发**——
+    /// 掉落/拾取/移除那拍发当前全表，空表参与对拍（拾到最后一件也要发，
+    /// 客户端清地面层）。物品全可见假设档（GAMEPLAY §三）——广播语义
+    /// 无玩家归属，观察位同收。不占关键帧/增量流；重连按缓存清位整表
+    /// 重发（reset_outbox 清台账）
+    GroundItems(GroundItems),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
 
 pub use supply::{
-    AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry, HeroPanel,
-    PlayerResources, PlayerUnits, Scoreboard, ShopCatalog, ShopEntry, ABILITY_TEXTS_CAP,
-    COOLDOWN_CAP, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP,
-    PLAYER_UNITS_CAP, SCOREBOARD_CELLS_CAP, SCOREBOARD_TEXT_CAP, SHOP_ENTRY_CAP,
+    AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry,
+    GroundItemEntry, GroundItems, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog,
+    ShopEntry, ABILITY_TEXTS_CAP, COOLDOWN_CAP, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP,
+    GROUND_ITEMS_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP, PLAYER_UNITS_CAP, SCOREBOARD_CELLS_CAP,
+    SCOREBOARD_TEXT_CAP, SHOP_ENTRY_CAP,
 };
 
 impl ServerMsg {
@@ -275,6 +282,16 @@ impl ServerMsg {
                 out.put_u16(k.killed.len().min(DESTRUCT_KILL_CAP) as u16);
                 for id in k.killed.iter().take(DESTRUCT_KILL_CAP) {
                     out.put_u32(*id);
+                }
+            }
+            ServerMsg::GroundItems(g) => {
+                out.put(17);
+                out.put_u16(g.entries.len().min(GROUND_ITEMS_CAP) as u16);
+                for e in g.entries.iter().take(GROUND_ITEMS_CAP) {
+                    out.put_u32(e.id);
+                    out.put_u32(e.code as u32); // 4CC 位型（skill_points 同款）
+                    out.put_i16(e.x);
+                    out.put_i16(e.y);
                 }
             }
             ServerMsg::Rejected { code } => {
@@ -573,6 +590,25 @@ impl ServerMsg {
                     killed.push(c.u32()?);
                 }
                 Ok(ServerMsg::DestructableDelta(DestructableDelta { killed }))
+            }
+            17 => {
+                let n = c.u16()? as usize;
+                if n > GROUND_ITEMS_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "地面物品条目",
+                        n,
+                        cap: GROUND_ITEMS_CAP,
+                    });
+                }
+                let mut entries = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let id = c.u32()?;
+                    let code = c.u32()? as i32;
+                    let x = c.i16()?;
+                    let y = c.i16()?;
+                    entries.push(GroundItemEntry { id, code, x, y });
+                }
+                Ok(ServerMsg::GroundItems(GroundItems { entries }))
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

@@ -112,9 +112,19 @@
   **余量**：树 MDX 渲染腿（w3assets MDX 栈 impostor 复用——渲染腿窗
   在途）、伤害半杀链/CreateDestructable 族（G2 余量顺延）、渐回真值
   定案（真机/REA）、真图脚本侧钩子面、0 充能移除（G4）归 G3 续刀。
-- **G4 地面物品**：世界物品表（VM 记账 → 视图提取或 sim 实体，两档在刀内
-  定案）+ 下行族 + 拾取令（右键/走触）+ 渲染（图标落地）+ e2e（圣剑掉落
-  →拾取→再掉落）。
+- **G4 地面物品 ◐（数据面+拾取令族 ✅ 第三百一十二刀，2026-11-08）**：
+  两档定案采**视图提取档**（VM item 域是地面物品权威——CreateItem/
+  SetItemPosition 脚本面在 VM，sim 无物品概念纪律不动）：VM `ground_items()`
+  提取（alive∧无主，全可见假设档）→ Pump 供给 → proto tag17 `GroundItems`
+  整表覆盖变更才发（逐连接全表对拍+重连重发含空表——拾取清空那拍空表
+  到达清地面层）+ ClientView.ground_items + proto tag12 `PickupItem{unit,item}`
+  （item=VM 句柄号=下行 id 同空间；可排队第七族）+ w3sim 旁路请求 +
+  wire/playback/testkit/ingest 臂 + 桥 authority（can_pickup_item）/泵 → VM
+  `engine_pickup_item`（在地面闸→射程闸 100 假设档→attach_to_unit 入包
+  ——UnitAddItem 同径共用体，技能码表重算）。e2e：落地→地面表→拾取入包
+  →表清；超距拒留地面。**余量**：渲染腿（图标落地/点击拾取 UX——与 ⑩
+  app 面错峰）、走触拾取（移动到位再拾）、满包语义细分、物品可见性真机
+  定案、圣剑掉落 e2e（真图脚本驱动——DropItem 触发面）。
 - **G5 物品 CD**：sim `UseItem` 冷却记账（画像数据源 amcs 同链？——物品 CD
   在 DotA 走脚本还是引擎待定案，**先真机/REA 定来源**）+ cooldowns 下行扩
   物品格 + HUD 物品格扫光（hud/cd.rs 物品臂解锁）。

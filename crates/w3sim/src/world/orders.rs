@@ -30,6 +30,12 @@ impl World {
         std::mem::take(&mut self.use_item_destruct_requests)
     }
 
+    /// 取走累积的拾取请求（真人操作链 G4 地面物品；取走即清，桥泵每步
+    /// 后调）——`(单位, 物品 VM 句柄号)`；物品闸全在桥消费拍
+    pub fn drain_pickup_requests(&mut self) -> Vec<(EntityId, u32)> {
+        std::mem::take(&mut self.pickup_requests)
+    }
+
     /// 取走累积的学技能请求（真人操作链第二刀；取走即清，桥泵每步后调）
     pub fn drain_learn_requests(&mut self) -> Vec<(EntityId, i32)> {
         std::mem::take(&mut self.learn_requests)
@@ -140,6 +146,7 @@ impl World {
             | Order::BuyItem { unit, .. }
             | Order::UseItem { unit, .. }
             | Order::UseItemOnDestructable { unit, .. }
+            | Order::PickupItem { unit, .. }
             | Order::LearnSkill { unit, .. } => unit,
             // 排队包裹已在剥壳循环展开（into_order 不产 Queued）——逻辑
             // 不可达；防御臂保持 no-panic 契约（None 跳过，不炸世界）
@@ -247,6 +254,13 @@ impl World {
                 }
                 self.use_item_destruct_requests
                     .push((unit, slot, destructible));
+            }
+            // 拾取＝旁路入队（UseItem 同构）：物品是 VM 域对象——sim 无
+            // 物品概念纪律不动，物品在册/在地面/射程闸全在桥消费拍
+            // engine_pickup_item。无坐标形式（物品 id 即定位）。不镜像
+            // 发令事件（令 id 挂在物品句柄上，v1 记余量——同 BuyItem/UseItem）
+            Order::PickupItem { unit, item } => {
+                self.pickup_requests.push((unit, item));
             }
             // 聊天＝宿主侧事件：世界零语义（正常路径 Match 生效拍已拦截，
             // 此臂为直连 apply 调用方的穷举护栏）
