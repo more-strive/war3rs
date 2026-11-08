@@ -104,6 +104,15 @@
   （313 合并册 + 建树窗：sim `spawn_destructible` 出生/born 台账/哈希折叠
   + VM 三件套 native + 桥持册——**下行腿（proto born 增列+server born 台账
   +serve 合并册切换）拆后续刀**，born 集现无消费方=纯增量不改旧行为〕；
+  **伤害半杀链已落**（树伤害窗：sim `damage_destructible`（hp 递减→≤0
+  路由 kill_destructible 单源——死亡集/遮挡迁出/死亡增量自动随流）+
+  SimBackend 默认 false 桩 + 桥委派 + VM `UnitDamageTarget` widget 臂解
+  破坏物（units 表优先、destructables 次之、双无 false 不变；树无受伤
+  /阈值事件面引擎同构不 fire）——三层测 sim 递减/死闸/堵格联动 + VM
+  e2e CreateDestructable→伤害→读回→致死→死树拒；量化口径 hp i32 round
+  假设档）。**余量**：combat 攻击目标臂解树（真图 Quelling/普攻杀树——
+  sim combat 目标解析面）、区域伤害集树（apply_point 收集面按
+  destructables 圈查另刀）、widget 全家余量面；
   life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
 - **G3 破坏物下行 + 渲染 + 交互 ◐（下行腿 ✅ 第三百零八刀 + 交互令族腿 ✅
   第三百一十一刀 + **渲染腿 ✅ 第三百一十刀**（2026-11-08——三腿全通））**：「静态地图件一次下行（语义档：树不走
@@ -121,8 +130,9 @@
   （主动闸→杀树 backend 单源→扣充能→回血 v1 即时 175〔假设档：原版
   175/16s 渐回——over-time buff 化归数据源刀〕——死亡增量自动随流）。
   **余量**：树 MDX 渲染腿（w3assets MDX 栈 impostor 复用——渲染腿窗
-  在途）、伤害半杀链/CreateDestructable 族（G2 余量顺延）、渐回真值
-  定案（真机/REA）、真图脚本侧钩子面、0 充能移除（G4）归 G3 续刀。
+  在途）、CreateDestructable 下行腿（born 增列+server born 台账）、
+  渐回真值定案（真机/REA）、真图脚本侧钩子面、0 充能移除（G4）归
+  G3 续刀〔伤害半杀链已落——见 G1 行〕。
 - **G4 地面物品**：世界物品表（VM 记账 → 视图提取或 sim 实体，两档在刀内
   定案）+ 下行族 + 拾取令（右键/走触）+ 渲染（图标落地）+ e2e（圣剑掉落
   →拾取→再掉落）。

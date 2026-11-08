@@ -188,6 +188,12 @@ pub trait SimBackend {
     fn kill_destructible(&mut self, _id: u32) -> bool {
         false
     }
+    /// 伤害半杀链（G3 续刀——UnitDamageTarget widget 臂解破坏物）：hp
+    /// 递减→≤0 走杀树单源（死亡集/遮挡迁出随流）。false = 越界/已死/
+    /// 非正量/后端无破坏物概念（默认桩不破坏缺席链）
+    fn damage_destructible(&mut self, _id: u32, _amount: f32) -> bool {
+        false
+    }
     /// 脚本建树世界侧出生（CreateDestructable 族 v1）：动态出生追加表尾
     /// （id = 世界 id 确定性）。None = 无世界概念的后端（独立 VM 沿用
     /// 零值行为——句柄照发但不映射世界 id，防御面如实）

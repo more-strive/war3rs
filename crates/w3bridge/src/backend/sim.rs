@@ -299,6 +299,9 @@ impl SimBackend for WorldBackend {
     fn kill_destructible(&mut self, id: u32) -> bool {
         self.world_mut().kill_destructible(id)
     }
+    fn damage_destructible(&mut self, id: u32, amount: f32) -> bool {
+        self.world_mut().damage_destructible(id, amount)
+    }
     fn spawn_destructible(&mut self, seed: w3jassvm::DestructibleSeedWire) -> Option<u32> {
         Some(
             self.world_mut()

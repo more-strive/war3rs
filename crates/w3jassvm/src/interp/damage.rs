@@ -82,9 +82,9 @@ fn apply_damage(
     target: Handle,
     amount: f32,
 ) -> Result<bool, ExecError> {
-    // 活着的单位目标才可伤（widget 其余基型无表 → false）
+    // 活着的单位目标才可伤（widget 其余基型走破坏物半杀链，其余如实 false）
     let Some(u) = it.units.get(target) else {
-        return Ok(false);
+        return apply_destruct_damage(it, target, amount);
     };
     if !u.alive || !amount.is_finite() || amount <= 0.0 {
         return Ok(false);
@@ -111,6 +111,30 @@ fn apply_damage(
         super::events::fire_unit_death(it, target, Some(source))?;
     }
     Ok(true)
+}
+
+/// 破坏物伤害半边（widget 臂解树——G2 余量「伤害半杀链」，G3 续刀）：
+/// 树真值在世界（GetWidgetLife 同解析径），VM 无树态；hp 递减→≤0 走
+/// 杀树单源（死亡集/遮挡迁出随流）。无世界映射（null/物品/未知）或无
+/// 后端如实 false——诚实缺位优于伪伤（GetWidgetLife 同律）。树无受伤/
+/// 阈值事件面（引擎同构：不 fire_unit_damaged）
+fn apply_destruct_damage(
+    it: &mut super::Interp<'_>,
+    target: Handle,
+    amount: f32,
+) -> Result<bool, ExecError> {
+    if !amount.is_finite() || amount <= 0.0 {
+        return Ok(false);
+    }
+    let Some(world_id) = it.sim.destruct_of.get(&target.0).copied() else {
+        return Ok(false);
+    };
+    let mut backend = it.sim.backend.take();
+    let applied = backend
+        .as_mut()
+        .is_some_and(|b| b.damage_destructible(world_id, amount));
+    it.sim.backend = backend;
+    Ok(applied)
 }
 
 /// 区域伤害：圈内候选（in_range 闭边界/平方距离/创建序）逐个走单体链。
@@ -489,5 +513,96 @@ endfunction",
         );
         assert_eq!(int(&it, "hits"), 1, "含源：自己受击一次");
         assert_eq!(real(&it, "life_u"), 75.0);
+    }
+
+    /// 破坏物伤害半边 e2e（G3 续刀——widget 臂解树，G2 余量「伤害半杀
+    /// 链」）：CreateDestructable→UnitDamageTarget 递减读回→致死走杀树
+    /// 单源（GetWidgetLife 0）→死树再伤如实 false。真值全在世界（VM 无
+    /// 树态）；量化口径假设档见 destructs.rs
+    #[test]
+    fn unit_damage_target_resolves_destructable_targets() {
+        use crate::interp::sim::{DestructibleSeedWire, DestructibleTemplateWire, SimBackend};
+
+        /// 桩后端：模板表 + 树 hp 台账（伤害/读回/出生全走世界侧语义）
+        struct TreeBackend {
+            hp: std::collections::BTreeMap<u32, i32>,
+        }
+        impl SimBackend for TreeBackend {
+            fn spawn_unit(&mut self, _: u8, _: i32, _: f32, _: f32, _: f32) -> u32 {
+                0
+            }
+            fn advance(&mut self) {}
+            fn destructible_template(&mut self, kind: [u8; 4]) -> Option<DestructibleTemplateWire> {
+                (kind == *b"ATtr").then_some(DestructibleTemplateWire {
+                    hp: 50,
+                    blocks_path: true,
+                    is_tree: true,
+                })
+            }
+            fn spawn_destructible(&mut self, seed: DestructibleSeedWire) -> Option<u32> {
+                let id = self.hp.len() as u32;
+                self.hp.insert(id, seed.hp);
+                Some(id)
+            }
+            fn damage_destructible(&mut self, id: u32, amount: f32) -> bool {
+                let Some(hp) = self.hp.get_mut(&id) else {
+                    return false;
+                };
+                let next = *hp - amount.round() as i32;
+                *hp = next.max(0);
+                true // 致死伤也算落地（真实现：≤0 路由杀树单源返 true）
+            }
+            fn destructible_life(&mut self, id: u32) -> Option<f32> {
+                self.hp.get(&id).map(|&h| h as f32)
+            }
+        }
+
+        let prog = w3jass::parse(&format!(
+            "{}
+native GetWidgetLife takes widget whichWidget returns real
+native CreateDestructable takes integer objectid, real x, real y, real face, real scale, real variation returns destructable
+globals
+unit src = null
+destructable tree = null
+boolean hit_ok = false
+boolean kill_ok = false
+boolean dead_ok = false
+real life_after_hit = -1.0
+real life_after_kill = -1.0
+endglobals
+function main takes nothing returns nothing
+    set src = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set tree = CreateDestructable('ATtr', 64.0, 64.0, 0.0, 1.0, 0)
+    set hit_ok = UnitDamageTarget(src, tree, 20.0, true, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    set life_after_hit = GetWidgetLife(tree)
+    set kill_ok = UnitDamageTarget(src, tree, 100.0, true, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+    set life_after_kill = GetWidgetLife(tree)
+    set dead_ok = UnitDamageTarget(src, tree, 5.0, true, false, ConvertAttackType(0), ConvertDamageType(4), ConvertWeaponType(0))
+endfunction",
+            NATIVES
+        ))
+        .expect("语法");
+        let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+        let mut it = Interp::new();
+        it.set_sim_backend(Box::new(TreeBackend {
+            hp: Default::default(),
+        }));
+        it.load(units);
+        it.init_globals().expect("全局初始化");
+        it.call("main").expect("main");
+        assert!(
+            matches!(it.global("hit_ok"), Some(Value::Bool(true))),
+            "活树可伤"
+        );
+        assert_eq!(real(&it, "life_after_hit"), 30.0, "50−20 递减读回");
+        assert!(
+            matches!(it.global("kill_ok"), Some(Value::Bool(true))),
+            "致死伤成立"
+        );
+        assert_eq!(real(&it, "life_after_kill"), 0.0, "致死读回 0");
+        assert!(
+            matches!(it.global("dead_ok"), Some(Value::Bool(false))),
+            "死树再伤如实拒"
+        );
     }
 }

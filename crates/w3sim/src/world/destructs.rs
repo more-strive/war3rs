@@ -113,6 +113,28 @@ impl super::World {
         true
     }
 
+    /// 伤害半杀链（G3 续刀——G2「伤害链归 G3+ 余量」兑现）：hp 递减→
+    /// ≤0 路由 [`Self::kill_destructible`] **单源**（死亡集/遮挡迁出/
+    /// 308 死亡增量/317 born 哈希折叠自动随流）。死树/越界 id 幂等答
+    /// false；amount≤0/非有限 no-op 如实 false。**量化口径假设档**：
+    /// hp 整数量化（amount 四舍五入）——原版 life 实数且树无受伤事件
+    /// 面，REA/真机定案前记档
+    pub fn damage_destructible(&mut self, id: u32, amount: f32) -> bool {
+        if !amount.is_finite() || amount <= 0.0 {
+            return false;
+        }
+        match self.destructibles.get(id as usize) {
+            Some(d) if d.alive => {}
+            _ => return false,
+        }
+        let hp = self.destructibles[id as usize].hp - amount.round() as i32;
+        if hp <= 0 {
+            return self.kill_destructible(id);
+        }
+        self.destructibles[id as usize].hp = hp;
+        true
+    }
+
     /// 破坏物读面（GetWidgetLife/桥测试消费；id 越界 None）
     pub fn destructible(&self, id: u32) -> Option<&Destructible> {
         self.destructibles.get(id as usize)
@@ -205,6 +227,32 @@ mod tests {
         assert!(!w.kill_destructible(0), "重复杀幂等拒");
         assert!(!w.kill_destructible(9), "越界 id 幂等拒");
         assert!(w.destructible(1).unwrap().alive, "邻树不受连坐");
+    }
+
+    #[test]
+    fn damage_reduces_hp_and_routes_death_through_kill_single_source() {
+        let mut w = world4();
+        seed_at(&mut w, &[b"ATtr", b"ATtr"], 100.0, 100.0, true);
+        let (x, y) = (101.0, 101.0);
+        assert!(!w.arena.walkable_at(x, y), "种子堵格");
+        // 递减：50→45（四舍五入量化）；死树/越界/非正量如实 false
+        assert!(w.damage_destructible(0, 5.0));
+        assert_eq!(w.destructible(0).unwrap().hp, 45);
+        assert!(!w.damage_destructible(0, 0.0), "零伤 no-op");
+        assert!(!w.damage_destructible(0, -5.0), "负伤 no-op");
+        assert!(!w.damage_destructible(9, 5.0), "越界 id 拒");
+        assert!(!w.arena.walkable_at(x, y), "伤而不死格仍堵");
+        // 致死路由杀树单源：hp=0/死亡集入册；同格邻树活 → 格仍堵
+        assert!(w.damage_destructible(0, 45.5));
+        let d = w.destructible(0).unwrap();
+        assert!(!d.alive && d.hp == 0);
+        assert!(w.destruct_dead().contains(&0), "死亡集入册（308 增量随流）");
+        assert!(!w.arena.walkable_at(x, y), "邻树未死格仍堵");
+        assert!(!w.damage_destructible(0, 5.0), "死树幂等拒");
+        // 邻树大额一击致死同样走单源（饱和换算不 panic）；末遮挡迁出开格
+        assert!(w.damage_destructible(1, 1.0e9));
+        assert!(!w.destructible(1).unwrap().alive);
+        assert!(w.arena.walkable_at(x, y), "末遮挡迁出开格");
     }
 
     #[test]
