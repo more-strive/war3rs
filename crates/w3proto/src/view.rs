@@ -62,6 +62,9 @@ pub struct ClientView {
     /// **整表覆盖**（服务端每次发当前全集，空表 = 全部冷却已结束——
     /// HUD 遮罩全隐）。总 0 = 无 profile（只显数字不显比例条）
     pub cooldowns: std::collections::BTreeMap<i32, (u32, u32)>,
+    /// 物品格冷却（G5 物品 CD）：`(槽位 0..=5, 剩余 tick, 总 tick)`——
+    /// 服务端 join 好的按槽直扫表（客户端零解析）。空 = 无物品 CD
+    pub cooldown_items: Vec<(u8, u32, u32)>,
     /// 破坏物静态册（轨道⑪ G3 下行腿）：id → 条目。**整表覆盖**（连接
     /// 建立/重连即整表）；死亡增量原位翻 `alive=false`/`hp=0`。渲染腿
     /// 消费 kind/variation/x/y/z 选型与贴地（G3 渲染件）；缺席 = 该世界
@@ -122,6 +125,7 @@ impl ClientView {
                     .copied()
                     .map(|(a, r, t)| (a, (r, t)))
                     .collect();
+                self.cooldown_items = c.items.clone();
             }
             ServerMsg::GroundItems(g) => {
                 // 整表覆盖（变更才发的快照口径）：拾取清空那拍空表也到

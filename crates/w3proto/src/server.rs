@@ -102,7 +102,8 @@ pub use supply::{
     AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry,
     GroundItemEntry, GroundItems, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog,
     ShopEntry, ABILITY_TEXTS_CAP, COOLDOWN_CAP, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP,
-    GROUND_ITEMS_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP, PLAYER_UNITS_CAP, SCOREBOARD_CELLS_CAP,
+    GROUND_ITEMS_CAP, ITEM_CD_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP, PLAYER_UNITS_CAP,
+    SCOREBOARD_CELLS_CAP,
     SCOREBOARD_TEXT_CAP, SHOP_ENTRY_CAP,
 };
 
@@ -259,6 +260,12 @@ impl ServerMsg {
                 out.put(c.entries.len().min(COOLDOWN_CAP) as u8);
                 for (code, remaining, total) in c.entries.iter().take(COOLDOWN_CAP) {
                     out.put_u32(*code as u32);
+                    out.put_u32(*remaining);
+                    out.put_u32(*total);
+                }
+                out.put(c.items.len().min(ITEM_CD_CAP) as u8);
+                for (slot, remaining, total) in c.items.iter().take(ITEM_CD_CAP) {
+                    out.put(*slot);
                     out.put_u32(*remaining);
                     out.put_u32(*total);
                 }
@@ -537,7 +544,22 @@ impl ServerMsg {
                     let total = c.u32()?;
                     entries.push((code, remaining, total));
                 }
-                Ok(ServerMsg::Cooldowns(Cooldowns { hero, entries }))
+                let item_n = c.u8()? as usize;
+                if item_n > ITEM_CD_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "物品冷却",
+                        n: item_n,
+                        cap: ITEM_CD_CAP,
+                    });
+                }
+                let mut items = Vec::with_capacity(item_n);
+                for _ in 0..item_n {
+                    let slot = c.u8()?;
+                    let remaining = c.u32()?;
+                    let total = c.u32()?;
+                    items.push((slot, remaining, total));
+                }
+                Ok(ServerMsg::Cooldowns(Cooldowns { hero, entries, items }))
             }
             15 => {
                 let n = c.u16()? as usize;

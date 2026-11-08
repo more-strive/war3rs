@@ -16,6 +16,9 @@ pub struct HeroCooldownRow {
     pub hero: u32,
     /// `(4CC, 剩余 tick, 总 tick)`；总 tick 缺席（册/画像缺席）如实 0
     pub entries: Vec<(i32, u32, u32)>,
+    /// 物品格冷却（G5 物品 CD）：`(槽位, 剩余 tick, 总 tick)` 按槽序——
+    /// 服务端 join（VM 背包 × 物品首技能 × ability_cds × 画像）
+    pub items: Vec<(u8, u32, u32)>,
 }
 
 impl<'a> ScriptedGame<'a> {
@@ -49,12 +52,13 @@ impl<'a> ScriptedGame<'a> {
                     .handle_of_world(id)
                     .map(|h| self.vm.ability_book(h).into_iter().collect())
                     .unwrap_or_default();
-                let entries = world
+                let (entries, items) = world
                     .entities
                     .iter()
                     .find(|e| e.id == id)
                     .map(|e| {
-                        e.ability_cds
+                        let entries: Vec<(i32, u32, u32)> = e
+                            .ability_cds
                             .iter()
                             .map(|&(a, r)| {
                                 let total = book
@@ -64,13 +68,45 @@ impl<'a> ScriptedGame<'a> {
                                     .unwrap_or(0);
                                 (a, r, total)
                             })
-                            .collect()
+                            .collect();
+                        // 物品格 join（G5 物品 CD）：背包槽 → 物品首技能 →
+                        // ability_cds 剩余 × 画像总时长。CD 源假设档：引擎
+                        // 物品 CD 挂物品技能、UseItem 即启动（DotA 特例项
+                        // 脚本化覆盖真机/REA 定案归后续）。物品是 VM 域
+                        // 对象——槽表与技能映射全在 VM 侧
+                        let handle = self
+                            .vm
+                            .handle_of_world(id)
+                            .unwrap_or(w3jassvm::Handle(0));
+                        // 物品技能不在英雄册（book）——总时长直查画像
+                        // 1 级（物品技能无等级成长）
+                        let mut items: Vec<(u8, u32, u32)> = self
+                            .vm
+                            .item_slots_abilities(handle)
+                            .into_iter()
+                            .map(|(slot, ability)| {
+                                let remaining = e
+                                    .ability_cds
+                                    .iter()
+                                    .find(|&&(a, _)| a == ability)
+                                    .map(|&(_, r)| r)
+                                    .unwrap_or(0);
+                                let total = world
+                                    .spell_profile(ability, 1)
+                                    .map(|p| p.cooldown)
+                                    .unwrap_or(0);
+                                (slot, remaining, total)
+                            })
+                            .collect();
+                        items.sort_unstable();
+                        (entries, items)
                     })
                     .unwrap_or_default();
                 HeroCooldownRow {
                     slot,
                     hero: id,
                     entries,
+                    items,
                 }
             })
             .collect();

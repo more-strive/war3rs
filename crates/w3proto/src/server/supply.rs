@@ -126,10 +126,19 @@ pub struct Cooldowns {
     /// 在冷却中的技能：`(4CC, 剩余 tick, 总 tick)`。总 tick 缺席
     /// （无注册 profile）如实 0——客户端只显数字不显比例条
     pub entries: Vec<(i32, u32, u32)>,
+    /// 物品格冷却（G5 物品 CD，下行数据件四）：`(槽位 0..=5, 剩余 tick,
+    /// 总 tick)`——服务端 join（VM 背包槽序 × 物品首技能 × ability_cds
+    /// × 画像总时长），客户端按槽位直扫物品格。CD 源=物品首技能画像
+    /// （**假设档**：引擎物品 CD 挂物品技能、UseItem 即启动——DotA 特例
+    /// 项脚本化 CD 覆盖〔跳刀族〕真机/REA 定案归后续）
+    pub items: Vec<(u8, u32, u32)>,
 }
 
 /// 冷却条目上限（面板 16 格；PANEL_ABILITY_CAP 同源宽余量）
 pub const COOLDOWN_CAP: usize = 16;
+
+/// 物品格冷却条目上限（6 格宽余量；G5 物品 CD）
+pub const ITEM_CD_CAP: usize = 8;
 
 /// 一条破坏物静态条目（破坏物下行数据件，轨道⑪ G3 下行腿）：静态地图
 /// 件是公开地形面（GAMEPLAY §三语义档：不进迷雾台账）——册无玩家归属，

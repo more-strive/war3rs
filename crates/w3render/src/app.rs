@@ -66,7 +66,8 @@ pub use console::ConsoleSkin;
 use gameover::{refresh_game_over, spawn_game_over_panel};
 use hover::{refresh_hover_ring, spawn_hover_ring};
 use hud::{
-    refresh_bar, refresh_cooldowns, refresh_mana_gate, refresh_resources, refresh_tooltip,
+    refresh_bar, refresh_cooldowns, refresh_item_cooldowns, refresh_mana_gate, refresh_resources,
+    refresh_tooltip,
     spawn_command_bar, spawn_resource_bar, LinkProbeRes,
 };
 pub use hud::{LinkNote, LinkProbe};
@@ -491,7 +492,12 @@ pub fn run(
     // 链满 20 的 W1 约束延续）；独立 UI 系统无顺序依赖
     app.add_systems(
         Update,
-        (refresh_resources, refresh_cooldowns, refresh_mana_gate),
+        (
+            refresh_resources,
+            refresh_cooldowns,
+            refresh_item_cooldowns,
+            refresh_mana_gate,
+        ),
     );
     // 链路探针资源：注入过才显示链路行（无网络的漫游窗没有）
     if let Some(link) = cfg.link.clone() {

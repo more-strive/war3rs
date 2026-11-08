@@ -135,6 +135,7 @@ fn hero_cooldowns_sends_on_change_including_clear() {
             let storm = w3proto::Cooldowns {
                 hero: 9,
                 entries: vec![(i32::from_be_bytes(*b"A0LK"), 27, 54)],
+                items: vec![(2, 40, 80)],
             };
             match self.calls {
                 1 | 2 => vec![(0, storm)],
@@ -143,6 +144,7 @@ fn hero_cooldowns_sends_on_change_including_clear() {
                     w3proto::Cooldowns {
                         hero: 9,
                         entries: vec![(i32::from_be_bytes(*b"A0LK"), 26, 54)],
+                        items: vec![(2, 39, 80)],
                     },
                 )],
                 4 => vec![(
@@ -150,6 +152,7 @@ fn hero_cooldowns_sends_on_change_including_clear() {
                     w3proto::Cooldowns {
                         hero: 9,
                         entries: vec![],
+                        items: vec![],
                     },
                 )],
                 _ => vec![],

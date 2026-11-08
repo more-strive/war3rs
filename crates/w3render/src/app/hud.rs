@@ -22,6 +22,7 @@ use super::Viewer;
 // 整段 tooltip 面迁 `hud/tooltip.rs`；子模块在此声明，外部路径经
 // re-export 保持稳定——240 刀 interp.rs+interp/ 目录共存同构）
 mod tooltip;
+pub(crate) use cd::refresh_item_cooldowns;
 pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip, ItemTextProbeRes};
 
 // 资源栏（S6-W5 客户端半边）：自主体拆出同 tooltip 先例——面板与刷新
@@ -432,6 +433,38 @@ fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, key: H
                             ..default()
                         },
                         TextColor(Color::srgb(0.92, 0.88, 0.70)),
+                    ));
+                    // 物品格冷却遮罩 + 角标（G5 物品 CD）：数据源
+                    // ClientView.cooldown_items（服务端 join 的槽序表）——
+                    // 几何与技能格同族（30px 格更紧凑：字号 9）
+                    slot.spawn((
+                        crate::app::hud::cd::CooldownItemMask(usize::from(i)),
+                        Node {
+                            position_type: PositionType::Absolute,
+                            top: Val::Px(0.0),
+                            left: Val::Px(0.0),
+                            right: Val::Px(0.0),
+                            height: Val::Percent(0.0),
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgba(0.02, 0.02, 0.04, 0.72)),
+                        Visibility::Hidden,
+                    ));
+                    slot.spawn((
+                        crate::app::hud::cd::CooldownItemText(usize::from(i)),
+                        Node {
+                            position_type: PositionType::Absolute,
+                            right: Val::Px(1.0),
+                            bottom: Val::Px(0.0),
+                            ..default()
+                        },
+                        Text::new(""),
+                        TextFont {
+                            font_size: FontSize::Px(9.0),
+                            ..default()
+                        },
+                        TextColor(Color::srgb(0.98, 0.92, 0.55)),
+                        Visibility::Hidden,
                     ));
                 }
             }

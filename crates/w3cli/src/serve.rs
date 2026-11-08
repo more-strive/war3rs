@@ -80,6 +80,7 @@ impl Pump for ScriptedPump {
                     w3proto::Cooldowns {
                         hero: r.hero,
                         entries: r.entries,
+                        items: r.items,
                     },
                 )
             })
@@ -666,8 +667,12 @@ fn scripted_match_impl(
     // （302）——树实体/寻路遮挡/哈希自此成立；目录读失败降级（精简安装
     // 无 DestructableData = 无树，诚实缺位不阻断组装链）
     if let Some(doo) = &map_data.doodads {
-        match game_data.destructible_catalog() {
-            Ok(catalog) => g = g.with_doodads(doo, &catalog),
+        // 图内 w3b 合并册（G1b——B0xx 脚本树模板真值源）：None=无修改表
+        // 直通基表；种子/模板同册（创建树与预置树同真值口径）
+        match game_data
+            .destructible_catalog_with_mods(map_data.objects.destructibles.as_ref())
+        {
+            Ok((catalog, _)) => g = g.with_doodads(doo, &catalog),
             Err(e) => println!("破坏物   : 目录读失败降级无树（{e}）"),
         }
     }

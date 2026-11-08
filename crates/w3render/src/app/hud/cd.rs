@@ -6,14 +6,18 @@
 //! - [`CooldownText`]：右下角数字——≥10s 整数 / <10s 一位小数（原版
 //!   口径，[`cooldown_text`] 纯函数）。
 //!
-//! 总时长缺席（无注册画像，292 下行 0）只显数字不显遮罩。物品格不挂
-//! ——引擎侧 UseItem 无 CD 记账（3.4 余量），如实不做。
+//! 总时长缺席（无注册画像，292 下行 0）只显数字不显遮罩。
+//!
+//! 物品格扫光（G5 物品 CD，310 刀）：[`CooldownItemMask`]/[`CooldownItemText`]
+//! 挂物品 6 格，数据源 [`ClientView::cooldown_items`]（服务端 join 好的
+//! 槽序表——剩余/总时长口径同技能格）。
 //!
 //! 数据源 [`ClientView::cooldowns`]（整表覆盖语义：空表 = 全部结束，
-//! 遮罩/数字全隐）。
+//! 遮罩/数字全隐）+ 物品格 [`ClientView::cooldown_items`]（G5）。
 
 use bevy::prelude::*;
 
+use w3proto::ClientView;
 use w3proto::TICK_RATE_HZ;
 
 use super::Viewer;
@@ -26,6 +30,14 @@ pub(crate) struct CooldownMask(pub usize);
 /// 技能格冷却数字角标（槽位同上）
 #[derive(Component)]
 pub(crate) struct CooldownText(pub usize);
+
+/// 物品格冷却遮罩（`usize` = 物品槽位 0..=5）
+#[derive(Component)]
+pub(crate) struct CooldownItemMask(pub usize);
+
+/// 物品格冷却数字角标（槽位同上）
+#[derive(Component)]
+pub(crate) struct CooldownItemText(pub usize);
 
 /// 剩余 tick → 显示文本（原版口径）：0 = 无冷却 `None`（调用方隐藏）；
 /// ≥10s 整数（向下取整——与小数位单调一致）；<10s 一位小数（手工向
@@ -95,6 +107,46 @@ pub(crate) fn refresh_cooldowns(
     }
 }
 
+/// 逐帧刷新物品格：槽位 → [`ClientView::cooldown_items`] 线性查表
+/// （≤6 条）。槽缺席（空槽）查表必 miss → 隐藏
+/// 槽位 → 冷却二元组（纯函数，G5 物品 CD）：线性查 ≤6 条槽序表。
+/// `None` = 空槽/无该槽 CD——调用方隐藏
+fn item_cd_of(slot: usize, items: &[(u8, u32, u32)]) -> Option<(u32, u32)> {
+    items
+        .iter()
+        .find(|(s, _, _)| usize::from(*s) == slot)
+        .map(|&(_, r, t)| (r, t))
+}
+
+pub(crate) fn refresh_item_cooldowns(
+    viewer: NonSend<Viewer>,
+    mut mask_q: Query<
+        (&CooldownItemMask, &mut Node, &mut Visibility),
+        Without<CooldownItemText>,
+    >,
+    mut text_q: Query<(&CooldownItemText, &mut Text, &mut Visibility), Without<CooldownItemMask>>,
+) {
+    let items = &viewer.view.cooldown_items;
+    for (m, mut node, mut vis) in mask_q.iter_mut() {
+        match item_cd_of(m.0, items).and_then(|(r, t)| cooldown_fraction(r, t)) {
+            Some(f) => {
+                node.height = Val::Percent(f * 100.0);
+                *vis = Visibility::Visible;
+            }
+            None => *vis = Visibility::Hidden,
+        }
+    }
+    for (t, mut text, mut vis) in text_q.iter_mut() {
+        match item_cd_of(t.0, items).and_then(|(r, total)| cooldown_text(r, total)) {
+            Some(s) => {
+                text.0 = s;
+                *vis = Visibility::Visible;
+            }
+            None => *vis = Visibility::Hidden,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,10 +178,11 @@ mod tests {
         assert!((0.0..=1.0).contains(&f));
     }
 
-    /// 布线锁：命令栏生成后恰 4 组冷却件（只挂技能格——物品格无引擎
-    /// CD 状态），全部隐藏起步。空 World + flush（hud.rs 同款纪律）
+    /// 布线锁：命令栏生成后 4 组技能冷却件 + 6 组物品冷却件（G5 起物品
+    /// 格也挂——引擎有 CD 记账了），全部隐藏起步。空 World + flush
+    /// （hud.rs 同款纪律）
     #[test]
-    fn ability_slots_carry_cooldown_overlays_items_do_not() {
+    fn ability_and_item_slots_carry_cooldown_overlays() {
         let mut world = bevy::ecs::world::World::new();
         {
             let mut commands = world.commands();
@@ -138,19 +191,22 @@ mod tests {
         world.flush();
         assert_eq!(world.query::<&CooldownMask>().iter(&world).count(), 4);
         assert_eq!(world.query::<&CooldownText>().iter(&world).count(), 4);
+        assert_eq!(
+            world.query::<&CooldownItemMask>().iter(&world).count(),
+            6,
+            "物品 6 格各挂掩码"
+        );
+        assert_eq!(
+            world.query::<&CooldownItemText>().iter(&world).count(),
+            6
+        );
         let hidden = world
-            .query::<(&CooldownMask, &Visibility)>()
+            .query::<(&CooldownItemMask, &Visibility)>()
             .iter(&world)
             .filter(|(_, v)| **v == Visibility::Hidden)
             .count();
-        assert_eq!(hidden, 4, "无冷却数据全隐");
-        // 物品格（ItemText 6 个）不带冷却件——Count 对比：掩码 4 = 恰技能格
-        assert_eq!(
-            world
-                .query::<&super::super::ItemText>()
-                .iter(&world)
-                .count(),
-            6
-        );
+        assert_eq!(hidden, 6, "无冷却数据全隐");
     }
+
+
 }

@@ -391,6 +391,22 @@ impl<'a> crate::Interp<'a> {
     }
 
     /// 槽位 → (单位世界 id, 物品首技能)：VM 背包（holder+slot 记账）是
+    /// 背包槽→物品首技能映射表（G5 物品 CD join 面）：`(槽位 0..=5,
+    /// 首技能 4CC)` 按槽序——空槽/无首技能的槽缺席。cooldowns 下行的
+    /// 物品格 join：服务端拿它连 ability_cds（剩余）与画像（总时长）
+    pub fn item_slots_abilities(&self, unit: Handle) -> Vec<(u8, i32)> {
+        self.item
+            .inventory_of(unit)
+            .into_iter()
+            .filter_map(|(slot, code, _)| {
+                self.item
+                    .info_of(code)
+                    .and_then(|i| i.ability_ids.first().copied())
+                    .map(|a| (slot, a))
+            })
+            .collect()
+    }
+
     /// 权威，客户端只报槽位——解析全在这。can_use_item/engine_use_item 共用
     fn item_slot_ability(&self, unit: Handle, slot: u8) -> Option<(u32, i32)> {
         let world_unit = self.sim.world_of.get(&unit.0).copied()?;
