@@ -44,7 +44,9 @@ impl SimBackend for WorldBackend {
         self.authoritative_finish_step_events()
     }
     fn spawn_unit(&mut self, owner: u8, typeid: i32, x: f32, y: f32, _face: f32) -> u32 {
-        let (id, info) = match self.units.units.get(&typeid.to_be_bytes()) {
+        // 目录查表走跨源机器（id_lookup——脚本 rawcode 小写 × "Hpal" 怪癖
+        // 族目录键的 casing 回退；316 余量·补线小刀，世界定义臂收口）
+        let (id, info) = match w3objdata::id_lookup(&self.units.units, &typeid.to_be_bytes()) {
             Some(data) => {
                 // DoD 终局链 v1：古树白名单分流——etol/unpl 以 Kind::Ancient
                 // 落世界（step 清理拍见其死亡即置 winner；世界实证 6.83d
@@ -727,7 +729,8 @@ impl SimBackend for WorldBackend {
         agi_v: f32,
         int_v: f32,
     ) -> Option<(f32, f32)> {
-        let mut data: UnitData = *self.units.units.get(&typeid.to_be_bytes())?;
+        // 跨源查表同机器（id_lookup——spawn_unit 收口同款，316 余量·补线）
+        let mut data: UnitData = *w3objdata::id_lookup(&self.units.units, &typeid.to_be_bytes())?;
         data.hero_str = str_v;
         data.hero_agi = agi_v;
         data.hero_int = int_v;
@@ -769,9 +772,8 @@ impl WorldBackend {
     /// 真视半径（119 刀）：单位 abilList 含 Adt1（Detect 被动——118 考古
     /// 定案的哨卫链）时取注入半径（Adt1 的 Rng1），否则 0（无真视）
     pub(super) fn true_sight_of(&self, typeid: i32) -> f32 {
-        let has_adt1 = self
-            .unit_abilities
-            .get(&typeid.to_be_bytes())
+        // 侧表查表同机器（id_lookup——316 余量·补线小刀收口）
+        let has_adt1 = w3objdata::id_lookup(&self.unit_abilities, &typeid.to_be_bytes())
             .is_some_and(|list| list.iter().any(|a| *a == *b"Adt1"));
         has_adt1
             .then_some(self.true_sight_radius)
