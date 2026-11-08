@@ -49,7 +49,7 @@
 | G1 | **可破坏物（树）全链** | 数据在、零实体化：VM 无 destructable 域、world 无实体、无下行渲染、widget 目标臂只解单位 | 吃树（Tango）不可用、先知发芽/伐木机链树失效——对线刚需 | ★★★ |
 | G2 | **地面物品世界化** | VM 记账在；缺世界可见性/下行/拾取令/渲染 | 死亡掉落（圣剑/真视宝石）不可见不可拾——机制级 | ★★★ |
 | G3 | **物品冷却引擎记账** | `UseItem` 无 CD 状态（proto supply.rs 记档）；cooldowns 下行不含物品格 | BKB/跳刀 CD 语义缺失、物品格无扫光 | ★★ |
-| G4 | **信使** | 未始。单位族脚本可出（CreateUnit 即信使），缺客户端控制/物品转移/复活链 | 运装备流程断——第二局才痛 | ★ |
+| G4 | **信使** | 勘察毕（2026-11-08 G6 探针，零代码）：信使='h014' 商店货架卖（购买→engine_buy_unit 建于商店位——175/180 链已通）；脚本面=C1O 0.5s 周期〔距家 800 授/撤 'Avul' 泉无敌〕+信使三技 A29M/A29N/A2XM+-courier 翻 PEON 位+死亡播报+禁插眼；投递=玩家施放信使技→脚本 UnitAddItem/UnitRemoveItem 转移（natives 已备）。缺口=UnitAddType/UnitRemoveType VM 补+专 UI/快捷 | 运装备流程断——第二局才痛 | ★ |
 | — | 长尾：合成 + 逐技能对局级验证 | 合成走图脚本平行数组（InitTrig_Recipe_Definitions），引擎购买/入包链已备，理论可跑但无对局级断言 | 真人局暴露 | 持续（不单独立项，随 e2e 长档收） |
 
 ## 三、语义假设档与证据通道（ADR-0015 三岔口）
@@ -132,8 +132,20 @@
   序表）+ HUD 物品格扫光（CooldownItemMask/Text 挂 6 格）。余量：Tango
   吃树路径 CD（311 直杀径无 CD 语义上无关）、槽双件同 4CC 共享、特例项
   REA/真机定案。
-- **G6 信使**：客户端信使控制（多选己方含信使已可选中——缺专 UI/快捷）+
-  物品转移令（依赖 G4 世界物品）+ 信使复活/商店代买链。
+- **G6 信使 ◐（探针毕 2026-11-08，零代码零号 docs 探针——落刀面已清点；
+  依赖 G4 ✅ 已满足）**：勘察（war3map.j 文本面 × 酒馆 ShopCatalog 语料锁
+  交叉）：信使 4CC='h014'（商店货架卖的自定义单位——**非脚本 CreateUnit
+  出生**；购买走 BuyItem→单位货架分流→engine_buy_unit 建于商店位，
+  175/180 链已通）。脚本信使面（scripted serve 真图触发器全跑）：C1O
+  0.5s 周期（距家 800 授/撤 'Avul' 泉无敌——TriggerRegisterTimerEvent
+  VM sched/triggers 域在）；信使三技 A29M/A29N/A2XM（死亡时禁用）；
+  -courier 命令 Courier_Add/Remove 翻 UNIT_TYPE_PEON；死亡播报 CIO/C2O
+  （"Courier"+id）；禁插眼 PZI。投递=玩家施放信使技→脚本 UnitAddItem
+  (187)/UnitRemoveItem(33)/UnitItemInSlot(207) 重度转移面——VM item 域
+  natives 已备，真图跑通即验证。**落刀面清点**：① UnitAddType/
+  UnitRemoveType natives 补（VM grep 零命中——唯一引擎缺口）② 购买→
+  交付 e2e（h014 购买→授技→施法→入包断言）③ 客户端专 UI/快捷（原版
+  信使键——假设档真机核对）④ 探针件 D:/tools/g6-probe（仓外，不入库）。
 
 依赖序：G0 → G1 → (G2 → G3) ∥ (G4) → G5；G6 依赖 G4。G2 与轨道⑦ 错峰
 （w3sim 核心面）；G3 与 ⑧ 错峰（w3render/MDX 面）；G4 与 ⑩ 错峰（app 交互面）。
