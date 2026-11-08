@@ -109,6 +109,7 @@ impl World {
             attack: None,
             auto_acquire: false,
             hold: None,
+            patrol: None,
             cooldown: 0,
             profile: AttackProfile::default(),
             backswing: 0,

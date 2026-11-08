@@ -96,6 +96,7 @@ impl QueuedIntent {
             // GroundItems 同一 id 空间），无坐标
             Order::PickupItem { unit, item } => (12u8, unit, item as i32, 0, 0, 0u8, 0.0, 0.0),
             Order::Hold { unit } => (13u8, unit, 0, 0, 0, 0u8, 0.0, 0.0),
+            Order::Patrol { unit, x, y } => (14u8, unit, 0, 0, 0, 0u8, x, y),
             _ => return None,
         };
         Some(Self {
@@ -154,6 +155,11 @@ impl QueuedIntent {
                 item: self.a.max(0) as u32,
             }),
             13 => Some(Order::Hold { unit }),
+            14 => Some(Order::Patrol {
+                unit,
+                x: self.x,
+                y: self.y,
+            }),
             _ => None,
         }
     }

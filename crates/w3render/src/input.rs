@@ -142,6 +142,19 @@ pub fn hold_for(units: &[EntityId]) -> Vec<Order> {
     units.iter().map(|&u| Order::Hold { unit: u }).collect()
 }
 
+/// 巡逻对一组单位发令（P 键的多选形态；SOLO 行 118——落点=巡逻目标点，
+/// 出发位由 sim 执行拍取各单位当前位置）
+pub fn patrol_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> Vec<Order> {
+    let Some(world) = order_point(scene, screen) else {
+        return Vec::new();
+    };
+    let (x, y) = (quant::encode_pos(world[0]), quant::encode_pos(world[1]));
+    units
+        .iter()
+        .map(|&u| Order::Patrol { unit: u, x, y })
+        .collect()
+}
+
 // 施法瞄准族（S6-W3 体量拆分刀 299）：类型与落令迁 [`crate::cast`]——
 // 本模块保位点/命令/标记语义。re-export 维持 `w3render::input::*`
 // 既有路径稳定（w3cli/w3game 三引用点零改动）
@@ -184,6 +197,8 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 目标施法：标记落在目标身上；点施法：落在点击处（与攻击/移动同规）
         Order::Cast { target, .. } if target != 0 => scene.entity(target).map(|s| s.world),
         Order::Cast { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
+        // 巡逻（P 键）：反馈标记落在巡逻目标点（与移动同规）
+        Order::Patrol { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
         // 购物（3.4 购买链）：反馈标记落在商店身上
         Order::BuyItem { shop, .. } => scene.entity(shop).map(|s| s.world),
         // 用物品（真人操作链）：与 Cast 同规——目标形式落在目标身上，

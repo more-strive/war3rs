@@ -156,6 +156,12 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
         },
         // 保持姿态（H 键）：纯 id 面（Stop 同形）
         w3proto::Order::Hold { unit } => SimOrder::Hold { unit },
+        // 巡逻（P 键）：落点量化（Move 同款）
+        w3proto::Order::Patrol { unit, x, y } => SimOrder::Patrol {
+            unit,
+            x: quant::decode_pos(x),
+            y: quant::decode_pos(y),
+        },
         // 拾取令族（G4 地面物品）：纯 id 面，无量化（吃树同形）
         w3proto::Order::PickupItem { unit, item } => SimOrder::PickupItem { unit, item },
         // 聊天（真人聊天链）：字节面直通，无量化
@@ -257,6 +263,11 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
             destructible,
         },
         SimOrder::Hold { unit } => w3proto::Order::Hold { unit },
+        SimOrder::Patrol { unit, x, y } => w3proto::Order::Patrol {
+            unit,
+            x: quant::encode_pos(x),
+            y: quant::encode_pos(y),
+        },
         // 拾取令族（G4 地面物品）：纯 id 面往返（吃树同形）
         SimOrder::PickupItem { unit, item } => w3proto::Order::PickupItem { unit, item },
         SimOrder::Chat { len, buf } => w3proto::Order::Chat { len, buf },

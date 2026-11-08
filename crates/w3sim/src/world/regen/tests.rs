@@ -24,6 +24,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         attack: None,
         auto_acquire: false,
         hold: None,
+        patrol: None,
         cooldown: 0,
         profile: crate::AttackProfile::default(),
         backswing: 0,

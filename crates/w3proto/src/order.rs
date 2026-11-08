@@ -74,6 +74,12 @@ pub enum Order {
     /// 无坐标/目标形式——锚位在 sim 执行拍取当前位。可排队族
     /// （Shift+H），线编码 1+4=5B < 缓冲 18B
     Hold { unit: EntityId },
+    /// 巡逻（真人操作链 P 键，SOLO 行 118）：到目标点后折返回出发点，
+    /// 周而复始——原版 P 核心语义（地图控防/兵线拉扯用）。`(x, y)` =
+    /// 巡逻目标点（编码同 Move 量化），出发点 = 执行拍当前位（sim 侧
+    /// `Entity.patrol` 锚）。可排队族（Shift+P），线编码
+    /// 1+4+2+2=9B < 缓冲 18B
+    Patrol { unit: EntityId, x: i16, y: i16 },
     /// 学技能（真人操作链第二刀）：`ability` = 技能 4CC。无坐标/目标形式
     /// ——学习不落点。语义闸在 VM 引擎面（技能点/技能册/上限/习得等级
     /// 门槛，数据来自 AbilityCatalog 的 levels/reqLevel 列），本令只带
@@ -237,6 +243,13 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put(13);
             out.put_u32(unit);
         }
+        // 巡逻（P 键）：落点量化（Move 同款）
+        Order::Patrol { unit, x, y } => {
+            out.put(14);
+            out.put_u32(unit);
+            out.put_i16(x);
+            out.put_i16(y);
+        }
         Order::Chat { len, ref buf } => {
             out.put(9);
             out.put(len);
@@ -303,6 +316,11 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             item: c.u32()?,
         }),
         13 => Ok(Order::Hold { unit: c.u32()? }),
+        14 => Ok(Order::Patrol {
+            unit: c.u32()?,
+            x: c.i16()?,
+            y: c.i16()?,
+        }),
         9 => {
             let len = c.u8()?.min(63) as usize;
             let mut buf = [0u8; 63];
@@ -475,6 +493,26 @@ mod tests {
         assert_eq!(used, buf.len());
         assert_eq!(buf[0], 13, "tag 13 定档");
         let wrapped = Order::queued(o).expect("Hold 应可排");
+        let inner = wrapped.queued_inner().unwrap();
+        assert_eq!(Order::decode(inner).unwrap().0, o);
+    }
+
+    /// 巡逻往返（P 键）：tag 14 定档 + 落点量化逐字段 + 排队装载（9B <
+    /// 18B 缓冲——Shift+P 入队可行）
+    #[test]
+    fn patrol_roundtrip() {
+        let o = Order::Patrol {
+            unit: 9,
+            x: 1024,
+            y: -1024,
+        };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 14, "tag 14 定档");
+        let wrapped = Order::queued(o).expect("Patrol 应可排");
         let inner = wrapped.queued_inner().unwrap();
         assert_eq!(Order::decode(inner).unwrap().0, o);
     }

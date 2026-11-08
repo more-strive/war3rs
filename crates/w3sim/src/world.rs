@@ -543,6 +543,17 @@ impl World {
                     if matches!(act, Act::Stand) && goal.is_some() {
                         self.entities[i].x = gx;
                         self.entities[i].y = gy;
+                        // 巡逻折返（P 键，SOLO 行 118）：到达端点 → swap
+                        // goal↔patrol（振荡往返——执行拍存出发位、本次到达
+                        // 位成为新 patrol，下次往出发位走、回来又 swap）。
+                        // 任意新显式令清 patrol 归站桩（假设档：原版巡逻
+                        // 停止语义未逆向）。不 advance_queue——巡逻永续
+                        // 不触弹栈（弹栈挂钩①语义：到达=令完成，巡逻例外）
+                        if let Some((px, py)) = self.entities[i].patrol.take() {
+                            self.entities[i].goal = Some((px, py));
+                            self.entities[i].patrol = Some((gx, gy));
+                            continue;
+                        }
                         self.entities[i].goal = None;
                         // 到达 = 移动令完成（ADR-0017 弹栈挂钩①）：队首即弹
                         let id = self.entities[i].id;

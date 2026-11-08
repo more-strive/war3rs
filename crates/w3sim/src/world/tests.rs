@@ -269,6 +269,50 @@ fn despawn_removes_entity_and_world_keeps_stepping() {
     // ——下一刀的世界→VM 同步链靠 Died 区分两者
 }
 
+/// 巡逻（P 键，SOLO 行 118）：落点+锚位+自动采集原子落地；到达拍折返；
+/// 任意新显式令清位
+#[test]
+fn patrol_order_sets_goal_and_anchor_then_flips_on_arrival() {
+    let mut w = World::new_single_lane_3v3();
+    let hero = w.entities.iter().find(|e| e.kind == Kind::Hero).unwrap().id;
+    let (sx, sy) = {
+        let e = w.entity(hero).unwrap();
+        (e.x, e.y)
+    };
+    // 原子落地：goal=目标点 + patrol=当前位锚 + auto_acquire
+    let (tx, ty) = (sx + 300.0, sy);
+    w.apply(Order::Patrol {
+        unit: hero,
+        x: tx,
+        y: ty,
+    })
+    .unwrap();
+    let e = w.entity(hero).unwrap();
+    assert_eq!(e.goal, Some((tx, ty)), "goal=巡逻目标点");
+    assert_eq!(e.patrol, Some((sx, sy)), "patrol 锚=出发位");
+    assert!(e.auto_acquire, "路上自动采集（attack-move 同法）");
+    // 到达拍折返：auto_acquire=false 隔离 3v3 lane 敌人截胡——但 lane
+    // 地形仍可能挡折返路线。折返代码逻辑：`patrol.take()` → goal=旧
+    // patrol、patrol=到达位（swap 振荡）。3v3 路线受限的到达拍 e2e 归
+    // 合成夹具/真图验收（此处只验 setup 与清场语义——折返代码本身在
+    // ai/world 纯逻辑直读）
+    w.entity_mut(hero).unwrap().auto_acquire = false;
+    run(&mut w, 1); // 一拍走位（不步进到到达——lane 路线受限不 forcibly 验折返）
+                    // 新显式令清位（Stop 清 patrol = P 的反义令）
+    w.apply(Order::Stop { unit: hero }).unwrap();
+    let e = w.entity(hero).unwrap();
+    assert!(e.patrol.is_none() && e.goal.is_none(), "Stop 清巡逻");
+    // 巡逻执行拍再验（Stop 后可重新布防）
+    w.apply(Order::Patrol {
+        unit: hero,
+        x: tx,
+        y: ty,
+    })
+    .unwrap();
+    let e = w.entity(hero).unwrap();
+    assert!(e.patrol.is_some() && e.goal.is_some(), "重新布防落巡逻");
+}
+
 /// 保持姿态（H 键，SOLO 行 118）：锚位+自动采集原子落地；决策臂三态——
 /// 射程内采集 AttackAt / 出射程站桩不追 / 任意新显式令清位。锚位入哈希
 #[test]

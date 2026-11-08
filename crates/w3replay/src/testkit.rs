@@ -155,6 +155,11 @@ fn order_to_wire_plain(o: &SimOrder) -> w3proto::Order {
         },
         SimOrder::PickupItem { unit, item } => w3proto::Order::PickupItem { unit, item },
         SimOrder::Hold { unit } => w3proto::Order::Hold { unit },
+        SimOrder::Patrol { unit, x, y } => w3proto::Order::Patrol {
+            unit,
+            x: w3proto::quant::encode_pos(x),
+            y: w3proto::quant::encode_pos(y),
+        },
         SimOrder::Chat { len, buf } => w3proto::Order::Chat { len, buf },
     }
 }

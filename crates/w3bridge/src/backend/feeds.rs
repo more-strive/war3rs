@@ -109,6 +109,7 @@ impl WorldBackend {
                     w3sim::OrderEventKind::Attack => 2,
                     w3sim::OrderEventKind::Stop => 3,
                     w3sim::OrderEventKind::Hold => 4,
+                    w3sim::OrderEventKind::Patrol => 5,
                 },
                 x: e.x,
                 y: e.y,

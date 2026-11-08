@@ -394,6 +394,13 @@ pub enum Order {
     Hold {
         unit: EntityId,
     },
+    /// 巡逻（真人操作链 P 键）：到目标点折返出发位，周而复始——执行拍
+    /// 取当前位为锚、目标为折返端；可排队族（Shift+P）
+    Patrol {
+        unit: EntityId,
+        x: f32,
+        y: f32,
+    },
     /// 攻击移动（2.3 残余·玩家侧）：Move + 自动索敌姿态在 apply 内**原子**落地
     /// ——桥侧旧两步法（apply 后单独开位）保留兼容，但录像/命令流走本变体，
     /// 回放与实况同径（姿态不丢——desync 纪律）
@@ -615,6 +622,9 @@ pub struct Entity {
     /// 与 attack-move 的差异是不推进。任意新显式指令清此位（Stop 同法）。
     /// 进哈希（姿态位，auto_acquire 同法）
     pub hold: Option<(f32, f32)>,
+    /// 巡逻锚位（P 键）：受令时当前位——到达目标点后折返回此位。
+    /// None = 非巡逻态。进哈希（hold 同法）
+    pub patrol: Option<(f32, f32)>,
     /// 攻击冷却剩余 tick（自**出手**起算——BAT 语义，前置期不计时）
     pub cooldown: u32,
     /// 攻击时序画像（默认即时近战；桥接层经 set_attack_profile 注入真实时序）

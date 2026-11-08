@@ -92,6 +92,7 @@ fn describe(o: &Order) -> String {
         Order::Attack { target, .. } => format!("attack #{target}"),
         Order::Stop { .. } => "stop".to_string(),
         Order::AttackMove { x, y, .. } => format!("attack-move ({x},{y})"),
+        Order::Patrol { x, y, .. } => format!("patrol ({x},{y})"),
         // 购买令（153 刀全链）：客户端尚无商店 UI 入口——describe 是所有
         // 命令的必经描点，先给可读形态（录像回放/调试 HUD 会看到）
         Order::BuyItem { item, shop, .. } => format!("buy {:08x} @ #{shop}", item as u32),
@@ -643,6 +644,24 @@ pub(super) fn handle_input(
     if !typing && keys.just_pressed(KeyCode::KeyH) {
         let units = selection::command_units(&renderer.selection, &view.units, renderer.hero);
         let batch = input::hold_for(&units);
+        submit_all(
+            renderer,
+            Some(sc),
+            orders,
+            note,
+            orders_sent,
+            batch,
+            &mut sound,
+            view,
+        );
+    }
+
+    // P：巡逻（多选全体；SOLO 行 118——光标位置=巡逻目标点）
+    if !typing && keys.just_pressed(KeyCode::KeyP) {
+        let units = selection::command_units(&renderer.selection, &view.units, renderer.hero);
+        let batch = cursor
+            .map(|screen| input::patrol_for(sc, screen, &units))
+            .unwrap_or_default();
         submit_all(
             renderer,
             Some(sc),

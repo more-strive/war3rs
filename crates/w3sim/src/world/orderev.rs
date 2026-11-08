@@ -26,6 +26,8 @@ pub enum OrderEventKind {
     Stop,
     /// 保持姿态（H 键；id=851993 holdposition——orderev/orders 表互证）
     Hold,
+    /// 巡逻（P 键；id=851990 patrol——orderev/orders 表互证）
+    Patrol,
 }
 
 /// 事件相位（ADR-0017 分刀 2）：同一事件线形携带三种触发语境——
@@ -107,6 +109,14 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
             kind: OrderEventKind::Hold,
             x: 0.0,
             y: 0.0,
+            target: None,
+            phase,
+        },
+        Order::Patrol { unit, x, y } => OrderEvent {
+            unit,
+            kind: OrderEventKind::Patrol,
+            x,
+            y,
             target: None,
             phase,
         },
