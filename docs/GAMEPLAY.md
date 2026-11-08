@@ -128,8 +128,14 @@
   v1，311 刀）：proto tag11 `UseItemOnDestructable`（可排队族第六支）+
   w3sim 旁路请求（树半边闸在世界 apply 侧——id 界内∧存活）+ wire 四处
   换算臂 + 桥 authority 槽位闸 + VM `engine_use_item_on_destructable`
-  （主动闸→杀树 backend 单源→扣充能→回血 v1 即时 175〔假设档：原版
-  175/16s 渐回——over-time buff 化归数据源刀〕——死亡增量自动随流）。
+  （主动闸→杀树 backend 单源→扣充能→回血——**渐回真值定案（渐回真值
+  窗，语料通道免 REA）**：DotA 6.83d war3map.j XEO 逐函数锁——`SetUnitState(
+  LIFE,+115/16)`×1s×16 tick=**115 血/16 秒渐回**〔旧「即时 175」假设档
+  系治疗药膏〔10s/175〕混淆源，翻案〕；吃树=图内自定义能力 Aeat〔A2VG
+  给队友〕，打断=仅死亡/变态〔IC1〕伤害不打断、重吃=计数器重置；
+  A0PV/B07L 纯脚本计时器零引擎治疗面〕——实现=sim heal_over_time 状态
+  〔320 sim tick×115/320 二进制精确〕+SimBackend 钩+VM 替换，死亡摘除
+  （despawn+清理拍双径）——死亡增量自动随流）。
   **余量**：树 MDX 渲染腿（w3assets MDX 栈 impostor 复用——渲染腿窗
   在途）、CreateDestructable 下行腿（born 增列+server born 台账）、
   渐回真值定案（真机/REA）、真图脚本侧钩子面〔**0 充能移除已落**

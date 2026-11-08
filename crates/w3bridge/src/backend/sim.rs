@@ -331,6 +331,9 @@ impl SimBackend for WorldBackend {
     ) -> Option<w3jassvm::DestructibleTemplateWire> {
         self.destruct_templates.get(&kind).copied()
     }
+    fn apply_heal_over_time(&mut self, unit: u32, ticks: u32, per_tick: f32) -> bool {
+        self.world_mut().apply_heal_over_time(unit, ticks, per_tick)
+    }
 
     fn destructible_life(&mut self, id: u32) -> Option<f32> {
         self.world()

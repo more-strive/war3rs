@@ -82,6 +82,20 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             feed(d.is_tree as u8, &mut h);
         }
     }
+    // 渐回表（渐回真值窗）：模拟输入——BTreeMap id 序逐条全喂
+    // （ticks_left/per_tick 都是世界状态）
+    feed(world.heal_over_time.len() as u8, &mut h);
+    for (&id, hot) in &world.heal_over_time {
+        for b in id.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in hot.ticks_left.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in hot.per_tick.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+    }
     // 施法画像表（3.3）：模拟输入——键排序后入列（HashMap 迭代序不是
     // 确定性契约，排序后才是世界的确定函数）
     let mut profiles: Vec<_> = world.spell_profiles.iter().collect();

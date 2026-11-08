@@ -118,8 +118,22 @@ pub struct World {
     /// 脚本出生破坏物 id 集（CreateDestructable 族 v1；哈希折叠此集及
     /// 各自条目——静态种子不入集；死亡随 destruct_dead 照常折叠）
     pub(crate) destruct_born: std::collections::BTreeSet<u32>,
+    /// 生命回复 over-time（渐回真值窗——DotA 6.83d war3map.j XEO 语料
+    /// 锁：SetUnitState(LIFE,+115/16)×1s×16 tick 纯脚本计时器，死亡/
+    /// 变态打断〔伤害不打断〕，重吃=计数器重置）。ticks_left = 剩余
+    /// sim tick 数，per_tick = 每 tick 治疗量（Tango: 320×115/320——
+    /// 23/64 二进制精确无漂移）。哈希折叠；死亡随实体出表
+    pub(crate) heal_over_time: std::collections::BTreeMap<EntityId, HealOverTime>,
     /// 每格活遮挡计数（遮挡型种子的寻路 overlay；派生量不入哈希）
     pub(crate) destruct_blockers: destructs::Blockers,
+}
+
+/// 生命回复 over-time 条目（渐回真值窗）：`ticks_left` = 剩余 sim tick，
+/// `per_tick` = 每 tick 治疗量（真值口径见 world.rs 字段注）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HealOverTime {
+    pub ticks_left: u32,
+    pub per_tick: f32,
 }
 
 impl World {
@@ -172,6 +186,30 @@ impl World {
         self.night_regen.contains(&id)
     }
 
+    /// 生命回复 over-time 应用（渐回真值窗）：在册 = 计数器重置（XEO
+    /// 重吃同径——不叠加上限，刷新时长）；不在册 = 新增。实体须存活
+    /// （死亡打断语义前置闸）。返回是否受理
+    pub fn apply_heal_over_time(&mut self, id: EntityId, ticks: u32, per_tick: f32) -> bool {
+        match self.entity_mut(id) {
+            Some(e) if e.is_alive() => {
+                self.heal_over_time.insert(
+                    id,
+                    HealOverTime {
+                        ticks_left: ticks,
+                        per_tick,
+                    },
+                );
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// 渐回在册读回（观测面：桥/测试断言）
+    pub fn heal_over_time_of(&self, id: EntityId) -> Option<HealOverTime> {
+        self.heal_over_time.get(&id).copied()
+    }
+
     /// 按世界 id 移除实体（脚本 KillUnit/RemoveUnit 的世界侧同步，桥经
     /// despawn_unit 调）。调用时机在步与步之间：在飞弹道对失踪目标下一拍
     /// 自动消散、决策拍重采集意图，与 step 清理拍移除死者的下游行为同构
@@ -216,6 +254,7 @@ impl World {
         let before = self.entities.len();
         self.entities.retain(|e| e.id != id);
         self.night_regen.remove(&id); // 夜型登记随实体出表（防陈旧 id 入哈希）
+        self.heal_over_time.remove(&id); // 渐回随实体出表（死亡打断——XEO IC1 同径）
         before != self.entities.len()
     }
 
@@ -304,6 +343,8 @@ impl World {
             });
         }
 
+        // —— 渐回拍（渐回真值窗）：HOT 逐 tick 治疗结算（回复拍同相序）
+        regen::resolve_heal_over_time(&mut self.entities, &mut self.heal_over_time);
         // —— 回复拍（3.5 regen 管线，96 刀）：HP/MP 逐 tick 结算（timers 后、
         // 决策前——纯数值演化不读决策输入，见 regen 模块注释）——
         let night = self.is_night();
@@ -584,6 +625,9 @@ impl World {
         let mut dead_ancient: Option<u8> = None;
         self.entities.retain(|e| {
             if !e.is_alive() {
+                // 渐回随死亡打断（XEO IC1/EVENT_UNIT_DEATH 同径——清响
+                // 应死亡摘除；despawn 直删路径另有摘除）
+                self.heal_over_time.remove(&e.id);
                 if e.kind == Kind::Ancient {
                     dead_ancient = Some(e.team);
                 }

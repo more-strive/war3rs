@@ -1,7 +1,8 @@
 //! 吃树全链（真人操作链 G3 交互腿验收件）：玩家 `UseItemOnDestructable`
 //! 令 → 世界树闸（id 界内 ∧ 存活——死树/无树同码拒）→ 旁路请求 → 桥泵
 //! 消费 → `engine_use_item_on_destructable`（主动闸 → 杀树 backend 单源
-//! → 扣充能 → 回血 v1 即时 175——假设档）。物品/句柄用法沿 useitem.rs
+//! → 扣充能 → 回血渐回化（渐回真值窗：115/16s——XEO 语料锁翻案旧
+//! 「即时 175」假设档）。物品/句柄用法沿 useitem.rs
 //! 同款（VM 借 'static 程序切片）；杀树的世界侧真值经 304 表直读。
 
 use crate::backend::tests::data;
@@ -169,8 +170,61 @@ fn eat_tree_order_gates_kill_consume_and_heal() {
         );
     }
     assert_eq!(charges_of(game), 2, "充能 3→2");
+    // 渐回真值（渐回真值窗——XEO 语料锁）：不再即时 175——首拍 +115/320
+    // （0.359375 二进制精确），在册 ticks 319
+    // 渐回拍序（桥 step：advance 先于吃树 drain——首步只入册不结算）：
+    // 步 1 后 HOT 在册 ticks=320、life 未动
+    let (life_after, ticks_after) = {
+        let w = game.world();
+        let e = w.entities.iter().find(|e| e.id == u).unwrap();
+        (e.life(), w.heal_over_time_of(u))
+    };
+    assert_eq!(life_after, 100.0, "首步仅入册（advance 先于 drain）");
+    assert_eq!(
+        ticks_after.map(|h| h.ticks_left),
+        Some(320),
+        "在册满 320 tick"
+    );
+    // 步 2 首次结算：+115/320 精确落账（脚本 SetUnitState 同 real 口径）
+    game.step().unwrap();
+    let first_tick = 115.0 / 320.0;
+    let (life_after, ticks_after) = {
+        let w = game.world();
+        let e = w.entities.iter().find(|e| e.id == u).unwrap();
+        (e.life(), w.heal_over_time_of(u))
+    };
+    assert!(
+        (life_after - (100.0 + first_tick)).abs() < 0.01,
+        "渐回首拍 +115/320（life {life_after}）"
+    );
+    assert_eq!(
+        ticks_after.map(|h| h.ticks_left),
+        Some(319),
+        "首拍已结一 tick"
+    );
+    // 续拍渐回曲线：再走 319 步后总量恰 +115（钳 max 前——夹具 max 需 ≥215）
+    for _ in 0..319 {
+        game.step().unwrap();
+    }
     let hero = hero_of(game);
-    assert!(hero.hp > 100, "回血生效（100 → {}）", hero.hp);
+    let (max_hp, hot_left) = {
+        let w = game.world();
+        (
+            w.entities
+                .iter()
+                .find(|e| e.id == u)
+                .map(|e| e.unit_definition.map(|d| d.base.max_hp).unwrap_or(0))
+                .unwrap_or(0),
+            w.heal_over_time_of(u),
+        )
+    };
+    let expected = if max_hp >= 215 { 215 } else { max_hp };
+    assert_eq!(
+        hero.hp, expected,
+        "渐回满程 +115（100 → {}，期望 {expected}；max_hp={max_hp}）",
+        hero.hp
+    );
+    assert!(hot_left.is_none(), "期满摘除");
     game.step().unwrap();
 
     // 死树再吃：世界树闸同码拒（存活位已翻——授权面只查槽，树闸在

@@ -379,17 +379,24 @@ impl<'a> crate::Interp<'a> {
         let _charges = self.item.consume_charge_at(unit, slot);
         // 回血 v1：即时 +175，钳 max（LIFE 读写走 vitals 单源——
         // SetWidgetLife/GetWidgetLife native 同径；max 缺席/零值不钳）
-        const EAT_TREE_HEAL: f32 = 175.0;
-        let life = crate::interp::states::LIFE;
-        let max = crate::interp::states::MAX_LIFE;
-        let cur = crate::interp::sim::vitals::read(self, unit, life);
-        let cap = crate::interp::sim::vitals::read(self, unit, max);
-        let new = if cap > 0.0 {
-            (cur + EAT_TREE_HEAL).min(cap)
-        } else {
-            cur + EAT_TREE_HEAL
-        };
-        crate::interp::sim::vitals::write(self, unit, life, new);
+        // 回血真值（渐回真值窗——DotA 6.83d war3map.j XEO 语料锁，ADR-0015
+        // 语料通道免 REA）：`SetUnitState(LIFE,+115/16)`×1s×16 tick——
+        // **115 血/16 秒渐回**（旧假设档「即时 175」系治疗药膏〔10s/175〕
+        // 混淆源，翻案）。脚本拍粒度 1s×16；本侧细化到 sim tick（50ms）：
+        // 320 tick × 115/320（23/64 二进制精确——总量/时限不变）。打断/
+        // 重刷语义在世界侧（死亡摘除+重吃计数重置，XEO 同径）
+        const EAT_TREE_HEAL_TOTAL: f32 = 115.0;
+        const EAT_TREE_HEAL_SECONDS: u32 = 16;
+        const SIM_TICKS_PER_SECOND: u32 = 20; // 50ms/tick——cast point 同口径
+        let ticks = EAT_TREE_HEAL_SECONDS * SIM_TICKS_PER_SECOND;
+        let per_tick = EAT_TREE_HEAL_TOTAL / ticks as f32; // 0.359375 精确
+        let world_id = self.world_id_of(unit);
+        // 令受理语义：树死+扣充能已成立即 Ok(true)——治疗是世界侧效应
+        // （后端钩缺席〔独立 VM〕=无世界不治疗，不谎报令拒绝；桥/真后端
+        // 全额受理）
+        let _ = self.with_sim_backend(|b| {
+            world_id.is_some_and(|w| b.apply_heal_over_time(w, ticks, per_tick))
+        });
         Ok(true)
     }
 

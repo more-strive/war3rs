@@ -18,9 +18,11 @@
 //!   （mana 无时段门——regenType 列只管 HP，数据实证）；**假设档**：夜型
 //!   单位的英雄三围回复同随门（夜型单位皆非英雄，影响可忽略——记档）。
 
+use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
 use crate::entity::Entity;
+use crate::world::HealOverTime;
 use crate::EntityId;
 
 /// 逐实体结算回复（世界实体向量序 = id 序，§5.5 固定遍历）。
@@ -45,6 +47,46 @@ pub(crate) fn resolve(entities: &mut [Entity], night_only: &BTreeSet<EntityId>, 
                 e.regen_acc -= whole as f32;
             }
         }
+    }
+}
+
+/// 渐回拍（渐回真值窗）：逐条目治疗 + 计数递减 + 到期摘除。真值口径 =
+/// DotA 6.83d war3map.j XEO（SetUnitState(LIFE,+115/16)×1s×16——本拍
+/// 每 sim tick 结算，总量/时限不变、粒度细化到 50ms）。满值照加（引擎
+/// LIFE 为 real，钳最大值——脚本同语义）；死亡单位跳过（死亡摘除在
+/// 清理拍/`despawn` 两径）。BTreeMap id 序遍历（§5.5）
+pub(crate) fn resolve_heal_over_time(
+    entities: &mut [Entity],
+    hots: &mut BTreeMap<EntityId, HealOverTime>,
+) {
+    let mut expired: Vec<EntityId> = Vec::new();
+    for id in hots.keys().copied().collect::<Vec<_>>() {
+        let Some(hot) = hots.get_mut(&id) else {
+            continue;
+        };
+        let Some(e) = entities.iter_mut().find(|e| e.id == id) else {
+            expired.push(id);
+            continue;
+        };
+        if !e.is_alive() {
+            expired.push(id); // 防御面——死亡摘除主径在清理拍
+            continue;
+        }
+        let Some(d) = e.unit_definition else {
+            expired.push(id);
+            continue;
+        };
+        let max = d.base.max_hp as f32;
+        if e.life() < max {
+            e.set_life((e.life() + hot.per_tick).min(max));
+        }
+        hot.ticks_left -= 1;
+        if hot.ticks_left == 0 {
+            expired.push(id);
+        }
+    }
+    for id in expired {
+        hots.remove(&id);
     }
 }
 

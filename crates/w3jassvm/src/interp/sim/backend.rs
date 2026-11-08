@@ -212,6 +212,12 @@ pub trait SimBackend {
     fn destructible_template(&mut self, _kind: [u8; 4]) -> Option<DestructibleTemplateWire> {
         None
     }
+    /// 生命回复 over-time（渐回真值窗）：ticks = 剩余 sim tick 数、
+    /// per_tick = 每 tick 治疗量。在册刷新 = 计数器重置（XEO 重吃同径）。
+    /// 返回是否受理（无世界概念的后端 false）
+    fn apply_heal_over_time(&mut self, _unit: u32, _ticks: u32, _per_tick: f32) -> bool {
+        false
+    }
     /// GetWidgetLife 的破坏物读面：None = 越界/后端无概念
     fn destructible_life(&mut self, _id: u32) -> Option<f32> {
         None

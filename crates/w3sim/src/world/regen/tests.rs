@@ -182,3 +182,53 @@ fn night_regen_units_heal_only_at_night() {
     }
     assert!(w.entity(id2).unwrap().hp > 10, "未登记：昼恢复");
 }
+
+/// 渐回真值窗·HOT 拍单测：tick 数学（320×115/320=+115 精确）/刷新重置/
+/// 死亡跳过（摘除主径在清理拍，本拍防御跳过不递减……如实递减语义以
+/// 桥 e2e 为准——本测只锁纯拍面）
+#[test]
+fn heal_over_time_tick_math_and_expiry() {
+    use crate::world::HealOverTime;
+    let def = definition_zero(500, 0.0);
+    let mut e = entity(Some(def));
+    e.hp = 100;
+    let mut hots = BTreeMap::new();
+    hots.insert(
+        e.id,
+        HealOverTime {
+            ticks_left: 320,
+            per_tick: 115.0 / 320.0,
+        },
+    );
+    let mut entities = vec![e];
+    // 320 拍：总量恰 +115（23/64 每拍二进制精确——无浮点漂移）
+    for _ in 0..320 {
+        resolve_heal_over_time(&mut entities, &mut hots);
+    }
+    let life = entities[0].life();
+    assert!((life - 215.0).abs() < 0.01, "渐回满程 +115（100 → {life}）");
+    assert!(hots.is_empty(), "期满摘除");
+    // 刷新语义（世界侧 apply 重置）在 world tests——本测不涉世界
+}
+
+/// 死亡跳过+摘除：死单位不治疗，条目即拍摘除（与清理拍双径冗余无害
+/// ——两径先到先清，幂等）
+#[test]
+fn heal_over_time_skips_dead() {
+    use crate::world::HealOverTime;
+    let def = definition_zero(500, 0.0);
+    let mut e = entity(Some(def));
+    e.hp = 0; // 死
+    let mut hots = BTreeMap::new();
+    hots.insert(
+        e.id,
+        HealOverTime {
+            ticks_left: 320,
+            per_tick: 0.359375,
+        },
+    );
+    let mut entities = vec![e];
+    resolve_heal_over_time(&mut entities, &mut hots);
+    assert!(hots.is_empty(), "死亡即摘除（防御径）");
+    assert_eq!(entities[0].life(), 0.0, "死单位不治疗");
+}

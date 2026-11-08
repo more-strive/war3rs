@@ -52,6 +52,7 @@ impl World {
             destructibles: Vec::new(),
             destruct_dead: std::collections::BTreeSet::new(),
             destruct_born: std::collections::BTreeSet::new(),
+            heal_over_time: std::collections::BTreeMap::new(),
             destruct_blockers: std::collections::HashMap::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
@@ -167,6 +168,7 @@ impl World {
             destructibles: Vec::new(),
             destruct_dead: std::collections::BTreeSet::new(),
             destruct_born: std::collections::BTreeSet::new(),
+            heal_over_time: std::collections::BTreeMap::new(),
             destruct_blockers: std::collections::HashMap::new(),
         }
     }
