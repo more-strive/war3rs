@@ -122,8 +122,32 @@ order-id 直连）把 `w3jassvm/src/interp/sim/tests.rs` 推至 839 行 >800 硬
 上限——圈定门禁 `-p w3jassvm`/`-p w3objdata` 不含 w3cli 侧 gate，漏防
 再现。file_size_limit 现红；拆分刀认领行必须带
 `w3cli/tests/file_size_limit.rs` 验证（123 刀先例）。
+**底表行键大小写怪癖族——`resolve_base` 系统性缺口（303 刀窗探针发现，
+2026-11-08；✅ 已收口=306 刀）**：unitUI/UnitData/UnitBalance 三底表都有
+首字母大写行族（`Hpal`/`Hamg`/`Emoo`/`Edem`~`Etyr` 等英雄行）——引擎查行
+大小写不敏感（圣骑士游戏内有完整 UI/影数据），而 `resolve_base` 的 keyed
+精确匹配对跨来源查行（wire rawcode/w3u 父本）全表失效。306 收口：
+`keyed_row`（精确命中优先+ASCII-case 回退）接进 resolve_base 单咽喉，
+`unit_shadow` 简化回 meta 统一机器，`tests/keyed_row_casing.rs` 锁三表
+无 case 碰撞组+怪癖族在册。**余量**：`unit_catalog` 目录键保持表内原文
+casing（"Hpal"），跨源按小写 id 查目录的另一阶缺口未动（桥侧 spawn 查表
+遇怪癖族需同款回退，另刀）；abilities/items 底表同族跨源失配未探。
 
 ## 六、事故与勘误
+
+**f89e1d7（303 刀）审计后 commit 前被改 index——hud.rs 卷入 + PARALLEL
+掉出（2026-11-08 勘误，36 条「staged 件被他窗裸 commit 卷走」的镜像首案：
+我这回是「他窗在我审计与 commit 的间隙改 index」）**：本窗
+board_stage 外科暂存 PARALLEL + add 自有件后，`--cached --name-status`
+审计恰 14 件（含 PARALLEL、不含 hud.rs）；**两次 Bash 调用的间隙**里
+他窗操作了 index（HUD 窗 add 了其 `app/hud.rs` 在途件 + 有窗
+restore/改写了 PARALLEL 暂存）——裸 commit 实体=12 代码件+hud.rs+
+archive.md，PARALLEL 掉出，提交信息「PARALLEL…走外科 keep 303」与实体
+错配。下游代价：卷入的 hud.rs 半成品把 w3render 编译炸出，W7 窗
+9a0e8c1（bring GPU terrain window path to a compiling state）代修收口；
+PARALLEL §五 待认领注由 306 刀补录（闭注形态）。**加固**：36 条的
+「暂存→审计→commit 单链」纪律自此含镜像向——审计与 commit 必须
+同一 Bash 调用（本刀 306 即单链执行），中间哪怕只读命令都不跑。
 
 **f356f3e（278 刀 docs 回写）顺带卷入两窗板行（2026-11-07，8723cd2 同型
 第五案——docs 面变体）**：本窗删自己 278 板行后 `git add docs/PARALLEL.md`

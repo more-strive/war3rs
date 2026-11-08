@@ -273,6 +273,31 @@ impl GameData {
         Ok(self.keyed_cache.get(key).expect("刚插入"))
     }
 
+    /// 底表行查找：**精确键优先，回退大小写不敏感**（305 刀——底表行键
+    /// 有首字母大写怪癖族：`Hpal`/`Hamg`/`Emoo`/`Edem`~`Etyr` 等英雄行
+    /// 三表同款；引擎查行不分大小写〔圣骑士游戏内有完整 UI/数值〕，而
+    /// 跨来源查行——wire rawcode、w3u 父本、spawn 定义——通常小写，精确
+    /// 匹配对怪癖族全表失效）。同表若真有仅 case 差双行，精确命中优先
+    /// （语料锁锁「无碰撞组」；真出现碰撞时精确语义不回退）。
+    ///
+    /// 只服务跨源查行（resolve_base 单咽喉）；表自身键枚举（unit_catalog
+    /// id 收集、base_fill_keys）保持原文自洽不动。
+    fn keyed_row(&mut self, name: &str, key: &str) -> Result<Option<&BTreeMap<String, Cell>>> {
+        let keyed = self.keyed(name)?;
+        if let Some(row) = keyed.get(key) {
+            return Ok(Some(row));
+        }
+        let wanted = key.as_bytes();
+        Ok(keyed
+            .iter()
+            .find(|(k, _)| {
+                let b = k.as_bytes();
+                b.len() == wanted.len()
+                    && b.iter().zip(wanted).all(|(a, b)| a.eq_ignore_ascii_case(b))
+            })
+            .map(|(_, row)| row))
+    }
+
     /// 技能文本表（轨道⑩ 长尾）：`Units\*AbilityStrings.txt` 族级联装载
     /// ——名称/工具提示/热键的字符串段侧表（ability_strings 模块注）。
     /// 级联语义同 names 层（read = 取最新归档，图内覆盖基表）；缺席文件
@@ -525,8 +550,7 @@ fn resolve_base(
         m.field.clone()
     };
     let key = String::from_utf8_lossy(&parent).to_string();
-    let keyed = game.keyed(&m.slk)?;
-    let Some(row) = keyed.get(&key) else {
+    let Some(row) = game.keyed_row(&m.slk, &key)? else {
         return Ok((BaseSource::Slk, None));
     };
     let Some(cell) = row.get(&column) else {
