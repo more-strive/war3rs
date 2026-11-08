@@ -41,6 +41,12 @@ use crate::model::{
 pub type ModelProbe =
     Arc<dyn Fn(u32, u8) -> Option<(Mdx, Vec<Option<ModelTexture>>)> + Send + Sync>;
 
+/// 逐 rawcode 影宽探针（宿主 → 窗口）：unitUI.slk `shadowW` 真值
+/// （世界单位，ADR-0015 定案的逐单位影参数）；`None` = 查不到（影列
+/// 缺席/无 GameData）→ 该单位无影。与影**贴图**独立——贴图是全局
+/// 径向渐变斑（供给期一张），宽是逐单位真值（进 [`ImpostorKey`]）
+pub type ShadowWProbe = Arc<dyn Fn(u32) -> Option<f32> + Send + Sync>;
+
 /// 事件特效供给（宿主 → 窗口，278）：两档特效模型（缺席降级）。
 /// 定义在默认档（与 ModelSupply 同理——宿主装载层无窗口依赖）
 #[derive(Default)]
@@ -60,6 +66,9 @@ pub struct ModelSupply {
     pub probe: ModelProbe,
     /// 单位圆影贴图（`Textures\Shadow.blp` 径向渐变）；`None` = 无影降级
     pub shadow: Option<ModelTexture>,
+    /// 逐 rawcode 影宽探针（[`ShadowWProbe`]）；`None` = 无逐单位数据
+    /// （全部单位无影降级——真值缺数据比伪造常量诚实）
+    pub shadow_w: Option<ShadowWProbe>,
     /// 事件特效对（278）：缺席 = 无特效降级
     pub fx: FxSupply,
 }
@@ -122,6 +131,11 @@ pub struct ImpostorKey {
     pub frame: Option<u32>,
     /// 朝向桶（yaw 量化回 16 桶——`FACING_KEEP` 保持的旧值天然落回原桶）
     pub yaw_bucket: u8,
+    /// 单位影宽（unitUI.slk `shadowW` 真值，世界单位，四舍五入进键；
+    /// 0 = 无影）。**影烘在光栅图里，半径必须进键**——不同单位的影
+    /// 尺寸不同（ADR-0015 定案：逐单位手调美术参数），键不带径会
+    /// 串单位。特效档恒 0（不走影）
+    pub shadow_w: u16,
 }
 
 /// [`Act`] 的稳定序号（键存 u8 不存枚举，Hash 直接可用）
@@ -143,13 +157,21 @@ pub fn yaw_bucket(yaw: f32) -> u8 {
 }
 
 /// 由一帧的动画决策产键。`time_ms` 是 [`super::SeqPick::time_at`] 的采样
-/// 时刻（循环动作已取模、一次性动作已钳尾帧）
-pub fn key(model: ModelRef, act: Act, time_ms: Option<f32>, yaw: f32) -> ImpostorKey {
+/// 时刻（循环动作已取模、一次性动作已钳尾帧）；`shadow_w` 是单位影宽
+/// 真值（世界单位，0 = 无影——见 [`ImpostorKey::shadow_w`]）
+pub fn key(
+    model: ModelRef,
+    act: Act,
+    time_ms: Option<f32>,
+    yaw: f32,
+    shadow_w: u16,
+) -> ImpostorKey {
     ImpostorKey {
         model,
         act: act_index(act),
         frame: time_ms.map(|t| (t / FRAME_BUCKET_MS as f32).floor().max(0.0) as u32),
         yaw_bucket: yaw_bucket(yaw),
+        shadow_w,
     }
 }
 
@@ -160,16 +182,18 @@ pub struct Impostor {
     pub rgba: Vec<u8>,
 }
 
-/// 单位圆影半径（世界单位）。与 `render3d::UNIT_SHADOW` 同值双份
-/// （刻意不碰其占用面，改一处查另一处）——语料分布与「跟碰撞不跟包围盒」
-/// 的口径见 render3d.rs 注释与 shadow_radius_corpus
-pub const SHADOW_RADIUS: f32 = 34.0;
-
-/// 地面圆影：±[`SHADOW_RADIUS`] 的 XY 平面 quad 经同一 View/Screen 投影，
-/// 在模型之前画进画布（模型不透明趟随后覆盖重叠区）。离线整图路径同款
-/// 语义（terrain3d 的 shadow 批：径向渐变贴图 × Alpha 混合 × 满层 alpha）
-fn draw_shadow(target: &mut Target, view: &View, screen: Screen, tex: &ModelTexture) {
-    let r = SHADOW_RADIUS;
+/// 地面圆影：±`r`（＝键内 [`ImpostorKey::shadow_w`] 真值的一半，世界
+/// 单位）的 XY 平面 quad 经同一 View/Screen 投影，在模型之前画进画布
+/// （模型不透明趟随后覆盖重叠区）。离线整图路径同款语义（terrain3d 的
+/// shadow 批：径向渐变贴图 × Alpha 混合 × 满层 alpha）。
+///
+/// **ADR-0015 首案定案（2026-11-07）**：影宽是逐单位手调美术参数
+/// （unitUI.slk `shadowW`，footman 140 / knight 190 / paladin 170），
+/// 原「固定 34 圆盘」与其双份常量 `SHADOW_RADIUS` 一并退役——34 恰是
+/// 近战 31/32 碰撞的巧合量级，当年「步兵英雄观感一样大」的观察即来源
+/// 于此。大影（W>256）会被画布裁边——与「冰龙翼展级模型」同一画布
+/// 余量族，v1 接受
+fn draw_shadow(target: &mut Target, view: &View, screen: Screen, tex: &ModelTexture, r: f32) {
     let corners = [[-r, -r], [r, -r], [r, r], [-r, r]];
     let uvs = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
     let pts: Vec<[f32; 2]> = corners
@@ -204,9 +228,11 @@ fn draw_shadow(target: &mut Target, view: &View, screen: Screen, tex: &ModelText
     target.triangle([v(0), v(2), v(3)], tex, st);
 }
 
-/// 光栅一个键（带地面圆影——`shadow` 为 `None` 时无影，供测试/降级）。
-/// 时间由键的帧桶反推（桶起点），朝向由键的桶反推——**只吃键**是
-/// 「同键必同图」的结构保证；影子有无是供给期定死的全局事实，不进键
+/// 光栅一个键（带地面圆影——`shadow` 为 `None` 或键内 `shadow_w`=0 时
+/// 无影，供测试/降级）。时间由键的帧桶反推（桶起点），朝向由键的桶
+/// 反推——**只吃键**是「同键必同图」的结构保证；影宽是逐单位真值，
+/// 在键内（键不带径会串单位——ADR-0015 逐单位影定案的缓存约束）；
+/// 影**贴图**是供给期定死的全局事实，不进键
 pub fn render(
     key: &ImpostorKey,
     mdx: &Mdx,
@@ -222,8 +248,8 @@ pub fn render(
         ox: FEET[0],
         oy: FEET[1],
     };
-    if let Some(tex) = shadow {
-        draw_shadow(&mut target, &view, screen, tex);
+    if let (Some(tex), false) = (shadow, key.shadow_w == 0) {
+        draw_shadow(&mut target, &view, screen, tex, key.shadow_w as f32 * 0.5);
     }
     place::draw(
         &mut target,

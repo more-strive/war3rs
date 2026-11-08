@@ -13,7 +13,7 @@
 //!   下行，惰性装载：首见的类型当场 `umdl → MDX → 队伍色贴图` 入库，避免
 //!   预载全目录）优先，`(kind, team)` 档兜底——逐英雄差异化自此成立。
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use w3mpq::{Archive, VirtualFileSystem as _};
@@ -39,26 +39,22 @@ const KINDS: &[(EntityKind, &[&str])] = &[
     (EntityKind::Script, &["hfoo"]),
 ];
 
-/// 单位圆影半径（世界单位）。与装饰物不同，单位脚下那块影子是**固定小圆盘**：
-/// 步兵和英雄的投影在观感上一样大，按包围盒算反而会让英雄影子大得离谱。
-///
-/// **2026-11-06 量化（R5.9）**：把「观感上一样大」变成数字。`units\*.mdx` 全部
-/// 409 个有几何的模型按装饰物同口径（`max(宽,高) * 0.5`）算半径：p25 74.0 /
-/// 中位 108.4 / p75 154.4，**34 只覆盖 3.7%（15/409）**；步兵 64.9、英雄 126.9、
-/// 冰霜巨龙 173.4。也就是说固定 34 不是「大家都这么大」，而是「只有最小的 4%
-/// 这么大」。
-///
-/// 这个差距**是有意的，不是欠校准**：原版的圆影跟**碰撞体积**走，不跟视觉
-/// 包围盒走——步兵持剑臂展 130 单位，脚下那圈影子却只有碰撞半径量级；
-/// 英雄与步兵的碰撞半径本来也接近（不像模型尺寸差 2 倍）。用包围盒会让
-/// 冰霜巨龙拖出 2.7 地块的圆盘，与任何原版画面都不符。
-///
-/// 仍是**假设档**的部分：原版碰撞半径逐单位不同（英雄略大于步兵），所以
-/// 影子应当有**小幅**差异而非完全一致。手上没有逐单位的碰撞半径列
-/// （`UnitUI.slk` 只有 `selCircOnWater`，无 `selCirc`），待真机截图对照后
-/// 再决定要不要按 `UnitBalance` 的碰撞列分档。语料分布锁在
-/// `w3render/tests/shadow_radius_corpus.rs`。
-const UNIT_SHADOW: f32 = 34.0;
+// 单位圆影半径（世界单位）＝unitUI.slk `shadowW` 真值的一半（逐单位
+// 逐档查 GameData::unit_shadow，ADR-0015 首案定案 2026-11-07——影是
+// 逐单位手调美术参数，与模型 bbox/碰撞量都无常数比例；R5.9 的「跟碰撞
+// 走」假设与固定 34 常量一并退役——34 恰是近战碰撞 31/32 的巧合量级，
+// 当年「步兵英雄观感一样大」的观察即来源于此）。
+//
+// 历史量化记档（R5.9，2026-11-06）：`units\*.mdx` 409 个有几何模型的
+// bbox 半径 p25 74.0 / 中位 108.4 / p75 154.4，固定 34 只覆盖 3.7%——
+// 该分布是当时推翻「按 bbox 算」的证据，如今真数据列取而代之
+// （语料锁迁 `w3objdata/tests/unit_shadows.rs`）。
+//
+// 合成竞技场（无 GameData）查不到逐单位真值 → 无影（诚实降级——
+// 真图局才有真数据）；引擎侧是否再乘 modelScale 是 ADR-0015 #1b
+// 残余，本路径保持既有 ×place.scale 行为不变（残余问题原样编码）。
+// W≠H 非方影（语料 5 行巨型类）暂取 W 一半，quad 变矩形待
+// `Prop::shadow` 签名改造（撞崖面刀占用面，其落库后另议）。
 
 /// 出图统计（e2e 断言面：`distinct_rawcodes` 是「逐英雄差异化」的直接证据）
 #[derive(Debug, Default)]
@@ -221,6 +217,8 @@ pub fn run(
     let mut triangles = 0usize;
     let mut ticks = 0u32;
     let mut distinct: HashSet<u32> = HashSet::new();
+    // 逐 rawcode 影半径缓存（真图局才查得到——合成局查不到，无影降级）
+    let mut shadow_w: HashMap<u32, f32> = HashMap::new();
 
     while m.world().winner.is_none() && ticks < ticks_max {
         if map.is_none() {
@@ -270,7 +268,20 @@ pub fn run(
                 textures: u.textures,
                 place: u.place,
                 time: u.time,
-                shadow: shadow.as_ref().map(|_| UNIT_SHADOW),
+                // 真数据影半径（shadowW/2）；查不到（合成局/无 rawcode/
+                // 影列缺席）= 无影
+                shadow: shadow.as_ref().and_then(|_| {
+                    let rc = view.rawcode(u.id)?;
+                    let data = lazy_data.as_mut()?;
+                    let r = *shadow_w.entry(rc).or_insert_with(|| {
+                        data.unit_shadow(&rc.to_be_bytes())
+                            .ok()
+                            .flatten()
+                            .map(|s| s.w * 0.5)
+                            .unwrap_or(0.0)
+                    });
+                    (r > 0.0).then_some(r)
+                }),
             })
             .collect();
         let frame_opts = Options {

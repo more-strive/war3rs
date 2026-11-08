@@ -84,6 +84,9 @@ fn wall_key(yaw: u8) -> ImpostorKey {
         act: act_index(Act::Stand),
         frame: None,
         yaw_bucket: yaw,
+        // 68 = 影宽真值口径的圆盘测试档（半径 34——影合成测试像素几何
+        // 不变；无影档 render 因 shadow=None 短路，此值无效果）
+        shadow_w: 68,
     }
 }
 
@@ -137,7 +140,7 @@ fn yaw_bucket_changes_the_raster() {
 #[test]
 fn key_quantizes_frame_and_yaw() {
     let m = ModelRef::Kind(EntityKind::Hero, 1);
-    let k = |t: Option<f32>| key(m, Act::Walk, t, 0.0);
+    let k = |t: Option<f32>| key(m, Act::Walk, t, 0.0, 0);
     assert_eq!(k(Some(0.0)).frame, Some(0));
     assert_eq!(k(Some(49.9)).frame, Some(0));
     assert_eq!(k(Some(50.0)).frame, Some(1));
@@ -153,8 +156,8 @@ fn key_quantizes_frame_and_yaw() {
     assert_eq!(yaw_bucket(std::f32::consts::TAU), 0);
     // 动作分档入键
     assert_ne!(
-        key(m, Act::Stand, None, 0.0).act,
-        key(m, Act::Walk, None, 0.0).act
+        key(m, Act::Stand, None, 0.0, 0).act,
+        key(m, Act::Walk, None, 0.0, 0).act
     );
 }
 

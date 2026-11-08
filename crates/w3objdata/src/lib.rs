@@ -53,7 +53,7 @@ pub use misc::MiscData;
 pub use strings::UnitStrings;
 pub use units::{
     ArmorKind, Attack2Profile, AttackKind, PrimaryAttr, RegenType, SellLists, UnitCatalog,
-    UnitData, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER,
+    UnitData, UnitShadow, CLASS_ANCIENT, CLASS_GIANT, CLASS_MECHANICAL, CLASS_PEON, CLASS_SAPPER,
     CLASS_SUMMONED, CLASS_TAUREN, CLASS_TOWNHALL, CLASS_UNDEAD,
 };
 

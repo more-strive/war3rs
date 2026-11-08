@@ -38,6 +38,15 @@ fn supply_seeds_and_probe_from_real_install() {
     assert!((s.probe)(u32::from_be_bytes(*b"ZZZZ"), 0).is_none());
     // 单位圆影随供给装载（缺图降级为无影，真安装应恒在场）
     assert!(s.shadow.is_some(), "Shadow.blp 应可解");
+    // 影宽探针（ADR-0015 逐单位影真值）：hfoo=140（世界单位）在册，
+    // 查无 rawcode 如实 None——消费侧 impostor 键的真数据通道
+    let shadow_w = s.shadow_w.as_ref().expect("影宽探针应随供给装配");
+    assert_eq!(shadow_w(hfoo), Some(140.0), "hfoo 影宽真值（shadowW）");
+    assert_eq!(
+        shadow_w(u32::from_be_bytes(*b"ZZZZ")),
+        None,
+        "查无如实 None"
+    );
     // 事件特效对（278）：两档真模型可解、序列非空（一次性时轴），
     // 且命中特效帧桶画布真出像素（粒子链在窗口外也锁得住）
     for (name, fx) in [("命中", &s.fx.hit), ("死亡", &s.fx.death)] {
@@ -53,6 +62,7 @@ fn supply_seeds_and_probe_from_real_install() {
         act: 0,
         frame: Some(3),
         yaw_bucket: 0,
+        shadow_w: 0,
     };
     let im = w3render::scene::model::impostor::render(&key, mdx, textures, None);
     let opaque = im
@@ -83,6 +93,7 @@ fn impostor_canvas_background_is_transparent() {
         act: impostor::act_index(w3render::scene::model::Act::Stand),
         frame: None,
         yaw_bucket: 0,
+        shadow_w: 0,
     };
     let im = impostor::render(&key, &mdx, &textures, None);
     assert_eq!(

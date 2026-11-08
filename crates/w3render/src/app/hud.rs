@@ -105,6 +105,15 @@ pub(crate) struct HpText;
 #[derive(Component)]
 pub(crate) struct MpText;
 
+/// 英雄状态条填充层。命令栏保留数值文本，同时用 War3 式横条给出
+/// 一眼可读的生命/法力比例；两条填充共用一个查询，避免 Bevy 把
+/// 多个 `&mut Node` 正过滤器判成访问冲突。
+#[derive(Component, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HeroBarFill {
+    Hp,
+    Mp,
+}
+
 /// 三围行（S4 数值面）：面板 stats 下行后点亮
 #[derive(Component)]
 pub(crate) struct StatsText;
@@ -214,6 +223,7 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                     },
                     TextColor(Color::srgb(0.85, 0.85, 0.80)),
                 ));
+                hero_bar(zone, HeroBarFill::Hp, Color::srgb(0.28, 0.72, 0.24));
                 zone.spawn((
                     MpText,
                     Text::new(""),
@@ -224,6 +234,7 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                     // 法力蓝（与 HP 行同形异色——原版命令栏的口径）
                     TextColor(Color::srgb(0.60, 0.72, 0.95)),
                 ));
+                hero_bar(zone, HeroBarFill::Mp, Color::srgb(0.22, 0.48, 0.88));
                 zone.spawn((
                     StatsText,
                     Text::new(""),
@@ -286,6 +297,32 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                     TextColor(Color::srgba(0.82, 0.82, 0.76, 0.65)),
                 ));
             });
+        });
+}
+
+/// 生成一条命令栏内嵌状态条。外层是暗底轨道，内层宽度由
+/// [`refresh_bar`] 按服务器快照更新；没有英雄时保持空条。
+fn hero_bar(parent: &mut ChildSpawnerCommands, kind: HeroBarFill, color: Color) {
+    parent
+        .spawn((
+            Node {
+                width: Val::Px(118.0),
+                height: Val::Px(4.0),
+                margin: UiRect::bottom(Val::Px(1.0)),
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.03, 0.03, 0.04, 0.9)),
+        ))
+        .with_children(|track| {
+            track.spawn((
+                kind,
+                Node {
+                    width: Val::Percent(0.0),
+                    height: Val::Percent(100.0),
+                    ..default()
+                },
+                BackgroundColor(color),
+            ));
         });
 }
 
@@ -437,6 +474,7 @@ pub(super) fn refresh_bar(
             Without<LinkText>,
         ),
     >,
+    mut bar_q: Query<(&HeroBarFill, &mut Node)>,
     mut link_q: Query<
         (&mut Text, &mut TextColor),
         (
@@ -530,6 +568,19 @@ pub(super) fn refresh_bar(
     if let Ok(mut t) = mp_q.single_mut() {
         t.0 = mp_line;
     }
+    let (hp_frac, mp_frac) = viewer
+        .renderer
+        .hero
+        .and_then(|h| viewer.view.entities.get(&h))
+        .map(|e| (ratio(e.hp, e.max_hp), ratio(e.mana, e.max_mana)))
+        .unwrap_or((0.0, 0.0));
+    for (kind, mut node) in bar_q.iter_mut() {
+        let frac = match *kind {
+            HeroBarFill::Hp => hp_frac,
+            HeroBarFill::Mp => mp_frac,
+        };
+        node.width = Val::Percent(frac * 100.0);
+    }
     // 三围行（S4 数值面）：面板 stats 直排；无面板（观战/未建档）空行
     if let Ok(mut t) = stats_q.single_mut() {
         t.0 = viewer
@@ -620,6 +671,14 @@ pub(super) fn refresh_bar(
     }
 }
 
+fn ratio(value: i32, max: i32) -> f32 {
+    if max <= 0 {
+        0.0
+    } else {
+        (value as f32 / max as f32).clamp(0.0, 1.0)
+    }
+}
+
 /// 阵营 → 头像底色（team 0 西 / 1 东 / 其他灰）
 /// 三围行文本（S4 数值面）：`S 18 A 24 I 15`——原版角色面板口径的
 /// 单行压缩；全 ASCII（内置字体无 CJK）
@@ -638,6 +697,14 @@ fn team_color_of(team: u8) -> Color {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hero_bar_ratio_is_bounded_and_handles_zero_max() {
+        assert_eq!(ratio(50, 100), 0.5);
+        assert_eq!(ratio(200, 100), 1.0);
+        assert_eq!(ratio(-10, 100), 0.0);
+        assert_eq!(ratio(10, 0), 0.0);
+    }
 
     /// S4 点击面布线锁：命令栏一次生成后恰 10 个 HudSlot（4 技能 + 6 物品），
     /// 十个热键位身份恰各出现一次（点击路由按它归位热键）。空 World +

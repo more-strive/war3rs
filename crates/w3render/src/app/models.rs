@@ -23,7 +23,9 @@ use w3formats::w3e::Terrain;
 use w3proto::{ClientView, EntityId, EntityKind};
 
 use crate::model::ModelTexture;
-use crate::scene::model::impostor::{self, ImpostorCache, ImpostorKey, ModelProbe, ModelSupply};
+use crate::scene::model::impostor::{
+    self, ImpostorCache, ImpostorKey, ModelProbe, ModelSupply, ShadowWProbe,
+};
 use crate::scene::model::{Act, Animator, Bank};
 
 /// 一个实体这一帧的动画决策（自有数据——窗口侧不借 Bank/Animator）
@@ -43,8 +45,11 @@ pub(crate) struct ModelRt {
     handles: HashMap<ImpostorKey, Handle<Image>>,
     /// ground_z（落地高度）需要 w3e；`None`（无图漫游窗）→ 不启用模型层
     terrain: Option<Arc<Terrain>>,
-    /// 单位圆影贴图（供给期定死，不进缓存键）
+    /// 单位圆影贴图（供给期定死，不进缓存键）；影**宽**走
+    /// [`ModelRt::shadow_w_probe`]（逐单位真值，进键）
     shadow: Option<ModelTexture>,
+    /// 逐 rawcode 影宽探针（`shadowW` 真值；`None` = 全体无影）
+    shadow_w_probe: Option<ShadowWProbe>,
     probe: ModelProbe,
 }
 
@@ -62,6 +67,7 @@ pub(super) fn boot(supply: ModelSupply, terrain: Option<Arc<Terrain>>) -> ModelR
         handles: HashMap::new(),
         terrain,
         shadow: supply.shadow,
+        shadow_w_probe: supply.shadow_w,
         probe: supply.probe,
     }
 }
@@ -116,7 +122,13 @@ pub(super) fn impostor_for(
     } else {
         impostor::ModelRef::Kind(kind, team)
     };
-    let key = impostor::key(mref, pose.act, pose.time, pose.yaw);
+    // 影宽真值进键（ADR-0015 逐单位影定案）：贴图在 + 探针给出真值才画；
+    // 缺任何一环（无 rawcode / 探针缺席 / 该单位影列缺席）= 无影
+    let shadow_w = match (rt.shadow.as_ref(), rt.shadow_w_probe.as_ref(), rawcode) {
+        (Some(_), Some(probe), Some(rc)) => probe(rc).map(|w| w.round() as u16).unwrap_or(0),
+        _ => 0,
+    };
+    let key = impostor::key(mref, pose.act, pose.time, pose.yaw, shadow_w);
     let shadow = rt.shadow.as_ref();
     canvas_handle(&mut rt.cache, &mut rt.handles, images, &key, || {
         impostor::render(&key, &model.mdx, &model.textures, shadow)

@@ -185,6 +185,7 @@ pub(super) fn sync_fx(
             act: 0,
             frame: Some(bucket),
             yaw_bucket: 0,
+            shadow_w: 0,
         };
         let Some(image) = canvas_handle(cache, handles, &mut images, &key, || {
             impostor::render(&key, &model.mdx, &model.textures, None)

@@ -95,20 +95,36 @@ pub fn supply(
     }
     // rawcode 惰性探针：闭包捕获数据源，窗口首见 rawcode 时逐个装载。
     // `GameData::unit_model` 要 `&mut`（目录缓存），套 Mutex 保持闭包是 Fn
-    // （探针型是 `Arc<dyn Fn>`——与 IconProbe/NameProbe 同构）
-    let game = std::sync::Mutex::new(game);
-    let probe = std::sync::Arc::new(
-        move |rc: u32, team: u8| -> Option<(w3assets::mdx::Mdx, Vec<Option<ModelTexture>>)> {
+    // （探针型是 `Arc<dyn Fn>`——与 IconProbe/NameProbe 同构）。
+    // 影宽探针共享同一数据源（Arc<Mutex> 两闭包共用），逐 rawcode 查
+    // unitUI.slk `shadowW` 真值（ADR-0015 逐单位影定案）
+    let game = std::sync::Arc::new(std::sync::Mutex::new(game));
+    let probe = {
+        let game = std::sync::Arc::clone(&game);
+        std::sync::Arc::new(
+            move |rc: u32, team: u8| -> Option<(w3assets::mdx::Mdx, Vec<Option<ModelTexture>>)> {
+                let mut game = game.lock().ok()?;
+                let mdx = mdx_of(&mut game, &arcs, rc.to_be_bytes())?;
+                let (textures, _) = decode_model_textures(&mdx, &arcs, team, Some(tileset));
+                Some((mdx, textures))
+            },
+        )
+    };
+    let shadow_w = {
+        let game = std::sync::Arc::clone(&game);
+        std::sync::Arc::new(move |rc: u32| -> Option<f32> {
             let mut game = game.lock().ok()?;
-            let mdx = mdx_of(&mut game, &arcs, rc.to_be_bytes())?;
-            let (textures, _) = decode_model_textures(&mdx, &arcs, team, Some(tileset));
-            Some((mdx, textures))
-        },
-    );
+            game.unit_shadow(&rc.to_be_bytes())
+                .ok()
+                .flatten()
+                .map(|s| s.w)
+        }) as w3render::scene::model::impostor::ShadowWProbe
+    };
     Ok(ModelSupply {
         seeds,
         probe,
         shadow,
+        shadow_w: Some(shadow_w),
         fx,
     })
 }
