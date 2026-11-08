@@ -290,6 +290,18 @@ impl ServerMsg {
                 for id in k.killed.iter().take(DESTRUCT_KILL_CAP) {
                     out.put_u32(*id);
                 }
+                // born 排尾增列（建树下行腿）：条目线格式与静态册同构
+                out.put_u16(k.born.len().min(DESTRUCT_KILL_CAP) as u16);
+                for e in k.born.iter().take(DESTRUCT_KILL_CAP) {
+                    out.put_u32(e.id);
+                    out.put_u32(e.kind as u32); // 4CC 位型（静态册同款）
+                    out.put_u32(e.variation as u32); // i32 位型
+                    out.put_i16(e.x);
+                    out.put_i16(e.y);
+                    out.put_i16(e.z);
+                    out.put_u32(e.hp as u32);
+                    out.put(u8::from(e.alive));
+                }
             }
             ServerMsg::GroundItems(g) => {
                 out.put(17);
@@ -611,7 +623,45 @@ impl ServerMsg {
                 for _ in 0..n {
                     killed.push(c.u32()?);
                 }
-                Ok(ServerMsg::DestructableDelta(DestructableDelta { killed }))
+                // born 排尾增列（建树下行腿）：条目线格式与静态册同构，
+                // 存活位同 ghost 纪律（bool 只认 0/1）
+                let bn = c.u16()? as usize;
+                if bn > DESTRUCT_KILL_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "破坏物出生条目",
+                        n: bn,
+                        cap: DESTRUCT_KILL_CAP,
+                    });
+                }
+                let mut born = Vec::with_capacity(bn);
+                for _ in 0..bn {
+                    let id = c.u32()?;
+                    let kind = c.u32()? as i32;
+                    let variation = c.u32()? as i32;
+                    let x = c.i16()?;
+                    let y = c.i16()?;
+                    let z = c.i16()?;
+                    let hp = c.u32()? as i32;
+                    let alive = match c.u8()? {
+                        0 => false,
+                        1 => true,
+                        t => return Err(ProtoError::BadTag(t)),
+                    };
+                    born.push(DestructibleEntry {
+                        id,
+                        kind,
+                        variation,
+                        x,
+                        y,
+                        z,
+                        hp,
+                        alive,
+                    });
+                }
+                Ok(ServerMsg::DestructableDelta(DestructableDelta {
+                    killed,
+                    born,
+                }))
             }
             17 => {
                 let n = c.u16()? as usize;

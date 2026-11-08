@@ -114,6 +114,7 @@ fn destructables_table_overwrite_and_kill_flip() {
     // 死亡增量：原位翻 alive=false/hp=0；未知 id 忽略不入表
     view.apply(&ServerMsg::DestructableDelta(DestructableDelta {
         killed: vec![1, 99],
+        born: Vec::new(),
     }));
     assert!(!view.destructibles[&1].alive, "死者应翻位");
     assert_eq!(view.destructibles[&1].hp, 0);
@@ -127,6 +128,23 @@ fn destructables_table_overwrite_and_kill_flip() {
     assert_eq!(view.destructibles.len(), 2, "整表覆盖不残留");
     assert!(!view.destructibles.contains_key(&1));
     assert!(!view.destructibles[&3].alive, "重连整表如实带死位");
+
+    // born 增量（建树下行腿）：出生条目插表即可见可吃；死亡位随条目
+    // 如实（防御面——正常出生 alive=true）
+    view.apply(&ServerMsg::DestructableDelta(DestructableDelta {
+        killed: Vec::new(),
+        born: vec![entry(9, true), entry(10, false)],
+    }));
+    assert_eq!(view.destructibles.len(), 4, "出生入表");
+    assert!(view.destructibles[&9].alive, "出生树活位");
+    assert!(!view.destructibles[&10].alive, "条目存活位如实透传");
+    // 同拍 killed+born 合流：出生 id 与死者 id 独立互不干扰
+    view.apply(&ServerMsg::DestructableDelta(DestructableDelta {
+        killed: vec![2],
+        born: vec![entry(11, true)],
+    }));
+    assert!(!view.destructibles[&2].alive, "同拍死者照常翻位");
+    assert!(view.destructibles[&11].alive, "同拍新生者照常入表");
 }
 
 /// 地面物品册消费（G4 下行）：整表覆盖（变更才发的快照口径——拾取清空

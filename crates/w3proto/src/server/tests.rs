@@ -616,6 +616,7 @@ fn destructables_roundtrip_and_discipline() {
 
     let delta = ServerMsg::DestructableDelta(crate::DestructableDelta {
         killed: vec![0, 3, 9],
+        born: vec![entry(7, true), entry(8, false)],
     });
     assert_eq!(ServerMsg::decode(&delta.encode()).unwrap(), delta);
 

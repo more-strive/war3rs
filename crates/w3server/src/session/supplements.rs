@@ -7,17 +7,17 @@ use w3proto::{
 };
 
 impl Match {
-    /// 破坏物下行（轨道⑪ G3 下行腿）：静态册一次下行 + 死亡增量变更才发。
-    /// 树全可见（GAMEPLAY §三语义档：静态地形件不进迷雾台账）——广播
-    /// slots + 观察位；逐连接死亡集台账对拍：缺席 = 整表未发（新连接/
-    /// 重连，`reset_outbox` 清位）→ 整表按当前存活位重发 + 台账播种当前
-    /// 死亡集；其后每拍差分 `destruct_dead` 只报新死者。种子期静态注入
-    /// 局中不会从无到有（CreateDestructable 族归 G3+ 余量），空世界不发
-    /// 空册（客户端缺省空表同语义）。id 序遍历（§5.5）；超容诚实截断，
-    /// 未发死者留在台账外、下拍差分自愈
+    /// 破坏物下行（轨道⑪ G3 下行腿）：静态册一次下行 + 死亡/出生增量
+    /// 变更才发。树全可见（GAMEPLAY §三语义档：静态地形件不进迷雾台账）
+    /// ——广播 slots + 观察位；逐连接死亡/出生双台账对拍：缺席 = 整表
+    /// 未发（新连接/重连，`reset_outbox` 清位）→ 整表按当前存活位重发
+    /// （含出生树）+ 双台账播种当前集；其后每拍差分 `destruct_dead`/
+    /// `destruct_born` 只报新死者/新生者（单 delta 合流，建树下行腿）。
+    /// 空世界不发空册（客户端缺省空表同语义）。id 序遍历（§5.5）；超容
+    /// 诚实截断，未发者留在台账外、下拍差分自愈
     pub(super) fn publish_destructables(&mut self) {
         // 世界快照面一次取齐（世界锁不横跨 outbox/台账写——借用分离）
-        let (table, dead_now) = {
+        let (table, dead_now, born_now, born_entries) = {
             let world = self.world();
             if world.destructibles_len() == 0 {
                 return;
@@ -38,7 +38,29 @@ impl Match {
                 })
                 .take(DESTRUCTABLES_CAP)
                 .collect();
-            (table, world.destruct_dead().clone())
+            let born_now = world.destruct_born().clone();
+            // 出生条目快照（差分面消费；静态条目池直取——born id 恒在表内）
+            let born_entries: std::collections::BTreeMap<u32, DestructibleEntry> = born_now
+                .iter()
+                .filter_map(|&id| {
+                    world.destructibles().get(id as usize).map(|d| {
+                        (
+                            id,
+                            DestructibleEntry {
+                                id,
+                                kind: i32::from_be_bytes(d.kind),
+                                variation: d.variation,
+                                x: w3proto::quant::encode_pos(d.x),
+                                y: w3proto::quant::encode_pos(d.y),
+                                z: w3proto::quant::encode_pos(d.z),
+                                hp: d.hp,
+                                alive: d.alive,
+                            },
+                        )
+                    })
+                })
+                .collect();
+            (table, world.destruct_dead().clone(), born_now, born_entries)
         };
         let recipients = self
             .slots
@@ -48,8 +70,10 @@ impl Match {
         for player in recipients {
             match self.destructs_sent.get_mut(&player) {
                 None => {
-                    // 首见：整表（当前存活位）+ 台账播种——此后差分只报新死者
+                    // 首见：整表（当前存活位，含出生树）+ 双台账播种——
+                    // 此后差分只报新死者/新生者
                     self.destructs_sent.insert(player, dead_now.clone());
+                    self.destructs_born_sent.insert(player, born_now.clone());
                     if let Some(q) = self.outbox.get_mut(&player) {
                         q.push(ServerMsg::Destructables(Destructables {
                             entries: table.clone(),
@@ -62,11 +86,22 @@ impl Match {
                         .copied()
                         .take(DESTRUCT_KILL_CAP)
                         .collect();
-                    if !killed.is_empty() {
-                        sent.extend(killed.iter().copied());
-                        if let Some(q) = self.outbox.get_mut(&player) {
-                            q.push(ServerMsg::DestructableDelta(DestructableDelta { killed }));
-                        }
+                    let born_sent = self.destructs_born_sent.entry(player).or_default();
+                    let born: Vec<DestructibleEntry> = born_now
+                        .difference(born_sent)
+                        .filter_map(|id| born_entries.get(id).copied())
+                        .take(DESTRUCT_KILL_CAP)
+                        .collect();
+                    if killed.is_empty() && born.is_empty() {
+                        continue;
+                    }
+                    sent.extend(killed.iter().copied());
+                    born_sent.extend(born.iter().map(|e| e.id));
+                    if let Some(q) = self.outbox.get_mut(&player) {
+                        q.push(ServerMsg::DestructableDelta(DestructableDelta {
+                            killed,
+                            born,
+                        }));
                     }
                 }
             }

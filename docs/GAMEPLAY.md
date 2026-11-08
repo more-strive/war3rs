@@ -100,10 +100,11 @@
   D0xx 全属 w3d 装饰物派生，非破坏物——「缺行」实无破坏物缺口〕）；
   树族恰 3676（ATtr2061+NTtw1551+ATtc/NTtc64）HP 全 50 全遮挡；真语料
   serve/tavern/solo/dota e2e 树种子入世界全绿。**余量**：CreateDestructable
-  族/伤害半杀链/widget 全家归 G3+〔**CreateDestructable 数据+核心腿已落**
-  （313 合并册 + 建树窗：sim `spawn_destructible` 出生/born 台账/哈希折叠
-  + VM 三件套 native + 桥持册——**下行腿（proto born 增列+server born 台账
-  +serve 合并册切换）拆后续刀**，born 集现无消费方=纯增量不改旧行为〕；
+  族/伤害半杀链/widget 全家归 G3+〔**CreateDestructable 数据+核心+下行腿
+  全落**（313 合并册 + 317 核心腿 + 下行腿：proto `DestructableDelta.born`
+  排尾增列〔条目线格式同静态册〕+ server born 台账逐连接差分〔单 delta
+  killed+born 合流、reset_outbox 双清、重连整表含出生树〕+ view born 插表
+  ——出生即可见可吃；serve 合并册切换已随 315 邻刀收编入库）〕；
   **伤害半杀链已落**（树伤害窗：sim `damage_destructible`（hp 递减→≤0
   路由 kill_destructible 单源——死亡集/遮挡迁出/死亡增量自动随流）+
   SimBackend 默认 false 桩 + 桥委派 + VM `UnitDamageTarget` widget 臂解

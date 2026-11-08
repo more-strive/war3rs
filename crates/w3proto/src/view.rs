@@ -144,6 +144,11 @@ impl ClientView {
                         e.hp = 0;
                     }
                 }
+                // born 插表（建树下行腿）：出生即可见可吃——与静态册整表
+                // 口径同构（出生 id 恒新不撞既有 id）
+                for e in &k.born {
+                    self.destructibles.insert(e.id, *e);
+                }
             }
             ServerMsg::AbilityTexts { entries } => {
                 for e in entries.iter() {

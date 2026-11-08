@@ -240,6 +240,10 @@ pub struct Match {
     /// 未发（新连接/重连，`reset_outbox` 清位 → 整表按当前存活位重发）；
     /// 在场 = 已发整表，其后每拍差分世界死亡集只报新死者（变更才发）
     destructs_sent: BTreeMap<PlayerId, BTreeSet<u32>>,
+    /// 已告知的破坏物出生集（建树下行腿；按连接缓存对拍）：首见播种当前
+    /// 出生集（整表已含出生树），其后每拍差分世界出生集只报新生者；
+    /// `reset_outbox` 同清
+    destructs_born_sent: BTreeMap<PlayerId, BTreeSet<u32>>,
     /// 已下发的地面物品表（G4 下行；按连接缓存对拍，reset_outbox 清位）
     ground_sent: BTreeMap<PlayerId, Vec<w3proto::GroundItemEntry>>,
     /// 已下发的计分板：按收件玩家缓存，重连清位。
@@ -330,6 +334,7 @@ impl Match {
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             destructs_sent: BTreeMap::new(),
+            destructs_born_sent: BTreeMap::new(),
             ground_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             tick_probe: None,
@@ -423,6 +428,7 @@ impl Match {
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
             destructs_sent: BTreeMap::new(),
+            destructs_born_sent: BTreeMap::new(),
             ground_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             tick_probe: None,

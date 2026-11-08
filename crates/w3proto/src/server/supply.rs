@@ -164,8 +164,9 @@ pub struct DestructibleEntry {
 
 /// 破坏物静态册（破坏物下行第一件）：静态地图件**一次下行**——连接
 /// 建立/重连整表重发（当前存活位），其后逐 tick 零字节；客户端整表
-/// 覆盖。种子期静态注入、局中不会从无到有（CreateDestructable 族归
-/// G3+ 余量），空世界零破坏物不发空册（客户端缺省空表同语义）
+/// 覆盖。局中出生不走本件（`DestructableDelta.born` 增量——建树下行
+/// 腿），重连整表按当前位自然含出生树；空世界零破坏物不发空册（客户端
+/// 缺省空表同语义）
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Destructables {
     pub entries: Vec<DestructibleEntry>,
@@ -174,13 +175,15 @@ pub struct Destructables {
 /// 静态册条目上限（DotA 真图 5198 条；8192 = 宽余量，超出诚实截断记余量）
 pub const DESTRUCTABLES_CAP: usize = 8192;
 
-/// 破坏物死亡增量（破坏物下行第二件）：本拍新死亡的 id 集（id 序）。
-/// 变更才发——树死是罕见事件；不参与重连恢复（重连整表按当前位自然
-/// 重建，无缺口）。上限 4096（实体移除同款；超出诚实截断，未发死者
-/// 留在台账外、下拍差分自愈）
+/// 破坏物变更增量（破坏物下行第二件）：本拍新死亡的 id 集（id 序）+
+/// 新出生条目全量（建树下行腿——317 出生链的下行消费面；树死/出生都
+/// 是罕见事件，变更才发）。两者皆不参与重连恢复（重连整表按当前位自然
+/// 重建，含出生树，无缺口）。上限 4096（实体移除同款；超出诚实截断，
+/// 未发死者留在台账外、下拍差分自愈）
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DestructableDelta {
     pub killed: Vec<u32>,
+    pub born: Vec<DestructibleEntry>,
 }
 
 /// 死亡增量条目上限（实体移除计数上限同款）
