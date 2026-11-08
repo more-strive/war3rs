@@ -182,9 +182,12 @@ def test_rpg_mode_and_map_field_pass_through(client: TestClient):
 
 
 def test_healthz(client: TestClient):
-    # L2 起 healthz 带 launch 面、L3 起带 report 面（无 gs/key = False）
+    # L2 起 healthz 带 launch 面、L3 起带 report 面（无 gs/key = False）；
+    # 判死窗起带 gs 心跳活性面（无 LOBBY_GS_ID = None/None）
     assert client.get("/healthz").json() == {
         "ok": True,
         "launch": False,
         "report": False,
+        "gs_id": None,
+        "gs_heartbeat_age": None,
     }

@@ -323,6 +323,12 @@ class Store:
         with self._lock:
             self._heartbeats[gs_id] = {"at": time.time(), **payload}
 
+    def heartbeat_of(self, gs_id: str) -> dict | None:
+        """gs 心跳读（判死闸用；None = 该 gs 从未上报过心跳——闸跳过）。"""
+        with self._lock:
+            hb = self._heartbeats.get(gs_id)
+            return dict(hb) if hb is not None else None
+
     def match_result(self, session_id: str) -> dict | None:
         """战报查询（测试/后续战绩面的读面）。"""
         with self._lock:

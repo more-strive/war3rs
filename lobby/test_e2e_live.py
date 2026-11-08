@@ -50,12 +50,26 @@ def _free_port() -> int:
 
 
 def _w3cli_bin() -> Path | None:
+    """exe 在**且带 intapi 子命令**才算就绪（判死窗加固）。
+
+    共享 target 目录的现实：别的窗口无旗 `cargo build -p w3cli` 会把
+    intapi 特性档 exe 清空（subcommand 消失）——文件存在但起不来，
+    表现为 /health 15s 超时的慢诊断；这里直接 `intapi --help` 探测，
+    被清空时 skip 并给出重编命令。
+    """
     env = os.environ.get("W3CLI_INTAPI_BIN")
-    if env:
-        p = Path(env)
-        return p if p.exists() else None
-    p = REPO / "target" / "debug" / "w3cli.exe"
-    return p if p.exists() else None
+    p = Path(env) if env else REPO / "target" / "debug" / "w3cli.exe"
+    if not p.exists():
+        return None
+    try:
+        probe = subprocess.run(
+            [str(p), "intapi", "--help"],
+            capture_output=True,
+            timeout=10,
+        )
+    except OSError:
+        return None
+    return p if probe.returncode == 0 else None
 
 
 def _wait_http(url: str, *, timeout: float = 15.0, expect=None) -> httpx.Response:
@@ -80,7 +94,7 @@ class Stack:
     def __init__(self, *, join_timeout: int) -> None:
         binp = _w3cli_bin()
         if binp is None:
-            pytest.skip("w3cli intapi 未构建：cargo build -p w3cli --features intapi")
+            pytest.skip("w3cli intapi exe 未构建或被无旗构建清空：cargo build -p w3cli --features intapi")
         self.lobby_port = _free_port()
         self.gs_port = _free_port()
         env = {

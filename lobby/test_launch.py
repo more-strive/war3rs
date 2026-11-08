@@ -233,3 +233,63 @@ def test_live_room_still_rejects_join_and_hides_match(launched: TestClient):
 
     r = launched.get(f"/rooms/{rid}", headers=_auth(late_tok))
     assert "match" not in r.json(), "非成员不见连接信息"
+
+
+# ---- 判死闸（判死窗）：心跳台账新鲜度守 start 分配 ----
+
+
+def _client_with_gs_id(store: Store, fake_gs: FakeGs, gs_id: str) -> TestClient:
+    gs = GsClient(
+        "http://gs.test", ROOM_KEY, transport=httpx.MockTransport(fake_gs.handler)
+    )
+    return TestClient(create_app(Store() if store is None else store, gs, gs_id=gs_id))
+
+
+def test_heartbeat_gate_skips_when_never_reported(fake_gs: FakeGs):
+    """gs_id 已配但 gs 从未上报心跳 → 闸跳过（旧部署兼容：心跳未启照旧分配）。"""
+    client = _client_with_gs_id(Store(), fake_gs, "gs-a")
+    rid, tokens = _full_room(client)
+    owner_tok = next(iter(tokens.values()))
+    r = client.post(f"/rooms/{rid}/start", headers=_auth(owner_tok))
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "live"
+
+
+def test_heartbeat_gate_passes_when_fresh(fake_gs: FakeGs):
+    """新鲜心跳（<30s）→ 放行分配。"""
+    store = Store()
+    client = _client_with_gs_id(store, fake_gs, "gs-b")
+    store.heartbeat("gs-b", {"active_sessions": 0, "load": 0.0, "mem_mb": 0})
+    rid, tokens = _full_room(client)
+    owner_tok = next(iter(tokens.values()))
+    r = client.post(f"/rooms/{rid}/start", headers=_auth(owner_tok))
+    assert r.status_code == 200, r.text
+
+
+def test_heartbeat_gate_503_when_stale(fake_gs: FakeGs):
+    """心跳过期（>30s）→ 503 明拒（判死）；不触 gs（allocations 空台账证）。"""
+    store = Store()
+    client = _client_with_gs_id(store, fake_gs, "gs-c")
+    store.heartbeat("gs-c", {"active_sessions": 0, "load": 0.0, "mem_mb": 0})
+    # 白盒回拨时间戳（台账 at 由 store 写 time.time()；判死语义 = 只看 age）
+    store._heartbeats["gs-c"]["at"] -= 31.0
+    rid, tokens = _full_room(client)
+    owner_tok = next(iter(tokens.values()))
+    r = client.post(f"/rooms/{rid}/start", headers=_auth(owner_tok))
+    assert r.status_code == 503, r.text
+    assert "心跳超时" in r.json()["detail"]
+    assert fake_gs.allocations == [], "判死拒不触 gs allocate"
+
+
+def test_heartbeat_gate_unconfigured_id_never_blocks(fake_gs: FakeGs):
+    """gs_id 未配置（心跳面未启）→ 旧部署零行为变化（过期台账也不看）。"""
+    store = Store()
+    gs = GsClient(
+        "http://gs.test", ROOM_KEY, transport=httpx.MockTransport(fake_gs.handler)
+    )
+    client = TestClient(create_app(store, gs))  # 不传 gs_id
+    store.heartbeat("some-gs", {"active_sessions": 0, "load": 0.0, "mem_mb": 0})
+    store._heartbeats["some-gs"]["at"] -= 999.0
+    rid, tokens = _full_room(client)
+    owner_tok = next(iter(tokens.values()))
+    assert client.post(f"/rooms/{rid}/start", headers=_auth(owner_tok)).status_code == 200

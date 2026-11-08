@@ -13,6 +13,7 @@ commit/abort——瞬态 launching 挡双击）。
 from __future__ import annotations
 
 import secrets
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -44,11 +45,36 @@ class RoomIn(BaseModel):
     max_players: int = Field(default=DEFAULT_MAX_PLAYERS, ge=1, le=24)
 
 
-def make_router(store: Store, gs: GsClient | None = None) -> APIRouter:
+# gs 判死阈（秒）——架构 §③「30s 未见判死」（心跳周期 10s 的三倍容忍；
+# 12 刀 gs 侧 HEARTBEAT_SECS=10 同源配对）
+GS_DEAD_SECS = 30.0
+
+
+def gs_liveness_error(store: Store, gs_id: str | None) -> str | None:
+    """gs 判死闸（判死窗）：心跳台账新鲜 → None 放行；过期 → 原因串。
+
+    台账无记录（gs 从未上报）或 gs_id 未配置（心跳面未启）→ None——
+    旧部署兼容：心跳未启的 gs 照旧分配，allocate 连接拒自负 502。
+    """
+    if gs_id is None:
+        return None
+    hb = store.heartbeat_of(gs_id)
+    if hb is None:
+        return None
+    age = time.time() - float(hb.get("at", 0.0))
+    if age > GS_DEAD_SECS:
+        return f"gs 心跳超时（{age:.0f}s > {GS_DEAD_SECS:.0f}s，gs_id={gs_id}）"
+    return None
+
+
+def make_router(
+    store: Store, gs: GsClient | None = None, gs_id: str | None = None
+) -> APIRouter:
     """房间路由工厂（store/gs 与 current_user 依赖闭包注入）。
 
     gs=None（未配置 LOBBY_GS_BASE/ROOM_KEY）→ start 端点 503 明拒；
-    建房/加入等账本面不受影响。
+    建房/加入等账本面不受影响。gs_id=本 lobby 唯一 gs 的心跳身份
+    （LOBBY_GS_ID；判死窗）——配置了才启判死闸。
     """
     router = APIRouter(prefix="/rooms", tags=["rooms"])
     me_dep = make_current_user(store)
@@ -144,6 +170,11 @@ def make_router(store: Store, gs: GsClient | None = None) -> APIRouter:
                 status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="lobby 未配置 gs（LOBBY_GS_BASE/LOBBY_ROOM_KEY）",
             )
+        dead = gs_liveness_error(store, gs_id)
+        if dead:
+            # 判死闸（判死窗）：503 明拒优于 allocate 连接拒的 502——
+            # 只读检查在 begin 之前，失败不产生房间态回滚
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=dead)
         try:
             begun = store.begin_launch(room_id, me.id)
         except NoSuchRoom:

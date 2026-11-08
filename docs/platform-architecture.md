@@ -149,6 +149,18 @@ spawn_heartbeat_loop`（thread+current_thread runtime+interval；首拍立即发
 不占一个判死周期）+ `HostConfig.active_sessions` 计数守卫（起局 +1 /
 **终局回调拍** −1——对局结束后 server 线程仍存活，挂线程结束会虚高）+
 `w3cli intapi --gs-id` 接线（gs_id+lobby 双全才启）。load/mem v1 零值
+（Windows 标准库无 loadavg/RSS；sysinfo 决策归部署刀）；循环无优雅停机面
+（编排要停机时给 stop 通道归部署刀）。**lobby 判死闸已落（第三百一十五
+刀）**：`start_match` 分配前查心跳台账新鲜度（`LOBBY_GS_ID` 配置对上才启
+——未配置/台账无记录 = 旧部署兼容跳过；过期 503 明拒，只读闸不回滚房间
+态）；`/healthz` 带 `gs_id`+`gs_heartbeat_age` 活性面。缺席判负/回队列
+（产品语义未定档）、心跳台账 30s 后台清扫（现读时判，无台账膨胀问题）
+归 P3+
+——**gs 侧循环已落（2026-11-08，第三百一十二刀）**：`w3net::intapi::host::
+spawn_heartbeat_loop`（thread+current_thread runtime+interval；首拍立即发
+不占一个判死周期）+ `HostConfig.active_sessions` 计数守卫（起局 +1 /
+**终局回调拍** −1——对局结束后 server 线程仍存活，挂线程结束会虚高）+
+`w3cli intapi --gs-id` 接线（gs_id+lobby 双全才启）。load/mem v1 零值
 （Windows 标准库无 loadavg/RSS；sysinfo 决策归部署刀）；30s 判死归 lobby
 P3；循环无优雅停机面（编排要停机时给 stop 通道归部署刀）
 **④ 健康检查**（lobby → gs，`GET /health`）
