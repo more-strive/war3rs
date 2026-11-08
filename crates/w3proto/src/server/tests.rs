@@ -578,3 +578,71 @@ fn illusion_flag_must_be_zero_or_one() {
     };
     assert!(s.entities[0].illusion);
 }
+
+/// 破坏物下行往返（轨道⑪ G3 下行腿）：静态册逐字段 + 4CC/数值位型往返
+/// + 存活位 0/1 纪律 + 死亡增量 + 计数上限拒收
+#[test]
+fn destructables_roundtrip_and_discipline() {
+    let entry = |id: u32, alive: bool| crate::DestructibleEntry {
+        id,
+        kind: i32::from_be_bytes(*b"ATtr"),
+        variation: 3,
+        x: -100,
+        y: 200,
+        z: 1,
+        hp: 50,
+        alive,
+    };
+    let m = ServerMsg::Destructables(crate::Destructables {
+        entries: vec![entry(0, true), entry(7, false)],
+    });
+    let back = ServerMsg::decode(&m.encode()).unwrap();
+    assert_eq!(back, m, "静态册逐字段往返");
+    if let ServerMsg::Destructables(d) = &back {
+        assert_eq!(
+            d.entries[0].kind,
+            i32::from_be_bytes(*b"ATtr"),
+            "4CC 位型往返"
+        );
+        assert!(!d.entries[1].alive);
+    } else {
+        panic!("应为静态册");
+    }
+
+    let delta = ServerMsg::DestructableDelta(crate::DestructableDelta {
+        killed: vec![0, 3, 9],
+    });
+    assert_eq!(ServerMsg::decode(&delta.encode()).unwrap(), delta);
+
+    // 存活位非法值拒收（ghost 位纪律同款）：负载尾部 alive=2
+    let mut bad = ServerMsg::Destructables(crate::Destructables {
+        entries: vec![entry(0, true)],
+    })
+    .encode();
+    let last = bad.len() - 1;
+    bad[last] = 2;
+    assert!(matches!(
+        ServerMsg::decode(&bad),
+        Err(ProtoError::BadTag(2))
+    ));
+
+    // 计数上限：count 超容即 TooMany（头 3 字节后无负载体也先拒计数）
+    let mut over = vec![15u8];
+    over.extend_from_slice(&((crate::DESTRUCTABLES_CAP + 1) as u16).to_le_bytes());
+    assert!(matches!(
+        ServerMsg::decode(&over),
+        Err(ProtoError::TooMany {
+            what: "破坏物条目",
+            ..
+        })
+    ));
+    let mut over = vec![16u8];
+    over.extend_from_slice(&((crate::DESTRUCT_KILL_CAP + 1) as u16).to_le_bytes());
+    assert!(matches!(
+        ServerMsg::decode(&over),
+        Err(ProtoError::TooMany {
+            what: "破坏物死亡条目",
+            ..
+        })
+    ));
+}

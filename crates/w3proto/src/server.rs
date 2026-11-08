@@ -8,101 +8,10 @@ use crate::frame::{Delta, Snapshot};
 use crate::wire::{Cur, ProtoError, Put};
 use crate::{EntityId, PlayerId};
 
+mod reject;
 mod supply;
 
-/// 命令被拒的**原因码**（服务器 → 客户端）。
-///
-/// 为什么需要这条消息：上行命令是"发出去没回音"的单向流，客户端**无法**从快照
-/// 推断"这条命令是被拒了、还是还没生效"。缺了它，所有输入侧的失败在玩家眼里
-/// 都长成同一个样子——点了没反应。它只带原因码、不回显单位 id：
-/// 客户端自己知道刚点了谁，回显只是白占带宽。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RejectCode {
-    /// 不是你的单位（所有权红线）
-    NotYourUnit,
-    /// 命令序号不递增（重复投递/乱序/重放）
-    StaleSeq,
-    /// 本 tick 命令配额已满
-    Budget,
-    /// 目标点在地图之外
-    OutOfBounds,
-    /// 单位已阵亡
-    UnitDead,
-    /// 单位不存在（可能已被清理）
-    NoSuchUnit,
-    /// 该玩家不在本对局
-    NotInMatch,
-    /// 目标不可见（隐身/雾外/残影/不存在——**刻意同码不区分**：
-    /// 客户端能靠"哪种拒绝"探测出"这个 id 存在但隐身"，本身就是情报）
-    UnseenTarget,
-    /// 施法五闸任一不过（施法中断/冷却/法力/目标已死/超距——**同码不分类**，
-    /// 理由同上：分类即让客户端拿到"你现在缺蓝还是目标太远"的免费探针）
-    CastRejected,
-    /// 购买规则不满足；不区分不存在、无权限、距离、库存等内部原因。
-    BuyRejected,
-    /// 用物品规则不满足（空槽/物品无主动/目标不可用——类内不细分，
-    /// 理由同上）。与购买分码：类间分码防探测，类内同码不给探针
-    UseItemRejected,
-    /// 座位非真人控制（AI 接管/脚本翻控）——该座不再受理玩家命令。
-    /// 不属探测面：座位控制权是公开信息（原版 UI 里看得见）
-    NotUserControlled,
-}
-
-impl RejectCode {
-    fn tag(self) -> u8 {
-        match self {
-            RejectCode::NotYourUnit => 1,
-            RejectCode::StaleSeq => 2,
-            RejectCode::Budget => 3,
-            RejectCode::OutOfBounds => 4,
-            RejectCode::UnitDead => 5,
-            RejectCode::NoSuchUnit => 6,
-            RejectCode::NotInMatch => 7,
-            RejectCode::UnseenTarget => 8,
-            RejectCode::CastRejected => 9,
-            RejectCode::BuyRejected => 10,
-            RejectCode::UseItemRejected => 11,
-            RejectCode::NotUserControlled => 12,
-        }
-    }
-
-    fn from_tag(t: u8) -> Option<Self> {
-        Some(match t {
-            1 => RejectCode::NotYourUnit,
-            2 => RejectCode::StaleSeq,
-            3 => RejectCode::Budget,
-            4 => RejectCode::OutOfBounds,
-            5 => RejectCode::UnitDead,
-            6 => RejectCode::NoSuchUnit,
-            7 => RejectCode::NotInMatch,
-            8 => RejectCode::UnseenTarget,
-            9 => RejectCode::CastRejected,
-            10 => RejectCode::BuyRejected,
-            11 => RejectCode::UseItemRejected,
-            12 => RejectCode::NotUserControlled,
-            _ => return None,
-        })
-    }
-
-    /// 给玩家看的一行说明。**刻意用 ASCII**：窗口侧用的是 Bevy 自带字体，
-    /// 没有 CJK 字形，中文会渲染成一排方框（HUD 因此全 ASCII）。
-    pub fn text(self) -> &'static str {
-        match self {
-            RejectCode::NotYourUnit => "not your unit",
-            RejectCode::StaleSeq => "stale order seq",
-            RejectCode::Budget => "order budget for this tick",
-            RejectCode::OutOfBounds => "target out of map",
-            RejectCode::UnitDead => "unit is dead",
-            RejectCode::NoSuchUnit => "no such unit",
-            RejectCode::NotInMatch => "not in this match",
-            RejectCode::UnseenTarget => "target not visible",
-            RejectCode::CastRejected => "cannot cast",
-            RejectCode::BuyRejected => "cannot buy",
-            RejectCode::UseItemRejected => "cannot use item",
-            RejectCode::NotUserControlled => "seat not player-controlled",
-        }
-    }
-}
+pub use reject::RejectCode;
 
 /// 服务器 → 客户端
 #[derive(Debug, Clone, PartialEq)]
@@ -170,13 +79,23 @@ pub enum ServerMsg {
     /// 按玩家定向（只报自家英雄——敌方冷却不可见，原版同判）。
     /// 不占关键帧/增量流、不参与重连恢复（重连后下拍对拍自然补齐）
     Cooldowns(Cooldowns),
+    /// 破坏物静态册（轨道⑪ G3 下行腿）：静态地图件一次下行——连接
+    /// 建立/重连整表重发（当前存活位），其后逐 tick 零字节；树全可见
+    /// （GAMEPLAY §三：静态地形件不进迷雾台账）——广播语义无玩家归属，
+    /// 观察位同收。不占关键帧/增量流
+    Destructables(Destructables),
+    /// 破坏物死亡增量：本拍新死亡的 id 集——变更才发（树死是罕见事件）。
+    /// 状态变更非事件流：TCP 可靠流下不丢；重连者由整表按当前位重建，
+    /// 本消息不参与重连恢复。不占关键帧/增量流
+    DestructableDelta(DestructableDelta),
     /// 某批命令被拒（不可靠送达：丢了只影响一行提示，不影响状态机）
     Rejected { code: RejectCode },
 }
 
 pub use supply::{
-    AbilityTextEntry, Cooldowns, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog,
-    ShopEntry, ABILITY_TEXTS_CAP, COOLDOWN_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP,
+    AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry, HeroPanel,
+    PlayerResources, PlayerUnits, Scoreboard, ShopCatalog, ShopEntry, ABILITY_TEXTS_CAP,
+    COOLDOWN_CAP, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP,
     PLAYER_UNITS_CAP, SCOREBOARD_CELLS_CAP, SCOREBOARD_TEXT_CAP, SHOP_ENTRY_CAP,
 };
 
@@ -335,6 +254,27 @@ impl ServerMsg {
                     out.put_u32(*code as u32);
                     out.put_u32(*remaining);
                     out.put_u32(*total);
+                }
+            }
+            ServerMsg::Destructables(d) => {
+                out.put(15);
+                out.put_u16(d.entries.len().min(DESTRUCTABLES_CAP) as u16);
+                for e in d.entries.iter().take(DESTRUCTABLES_CAP) {
+                    out.put_u32(e.id);
+                    out.put_u32(e.kind as u32); // 4CC 位型（skill_points 同款）
+                    out.put_u32(e.variation as u32); // i32 位型
+                    out.put_i16(e.x);
+                    out.put_i16(e.y);
+                    out.put_i16(e.z);
+                    out.put_u32(e.hp as u32);
+                    out.put(u8::from(e.alive));
+                }
+            }
+            ServerMsg::DestructableDelta(k) => {
+                out.put(16);
+                out.put_u16(k.killed.len().min(DESTRUCT_KILL_CAP) as u16);
+                for id in k.killed.iter().take(DESTRUCT_KILL_CAP) {
+                    out.put_u32(*id);
                 }
             }
             ServerMsg::Rejected { code } => {
@@ -581,6 +521,58 @@ impl ServerMsg {
                     entries.push((code, remaining, total));
                 }
                 Ok(ServerMsg::Cooldowns(Cooldowns { hero, entries }))
+            }
+            15 => {
+                let n = c.u16()? as usize;
+                if n > DESTRUCTABLES_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "破坏物条目",
+                        n,
+                        cap: DESTRUCTABLES_CAP,
+                    });
+                }
+                let mut entries = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let id = c.u32()?;
+                    let kind = c.u32()? as i32;
+                    let variation = c.u32()? as i32;
+                    let x = c.i16()?;
+                    let y = c.i16()?;
+                    let z = c.i16()?;
+                    let hp = c.u32()? as i32;
+                    // 存活位同 ghost 纪律：bool 只认 0/1，非法值拒收
+                    let alive = match c.u8()? {
+                        0 => false,
+                        1 => true,
+                        t => return Err(ProtoError::BadTag(t)),
+                    };
+                    entries.push(DestructibleEntry {
+                        id,
+                        kind,
+                        variation,
+                        x,
+                        y,
+                        z,
+                        hp,
+                        alive,
+                    });
+                }
+                Ok(ServerMsg::Destructables(Destructables { entries }))
+            }
+            16 => {
+                let n = c.u16()? as usize;
+                if n > DESTRUCT_KILL_CAP {
+                    return Err(ProtoError::TooMany {
+                        what: "破坏物死亡条目",
+                        n,
+                        cap: DESTRUCT_KILL_CAP,
+                    });
+                }
+                let mut killed = Vec::with_capacity(n);
+                for _ in 0..n {
+                    killed.push(c.u32()?);
+                }
+                Ok(ServerMsg::DestructableDelta(DestructableDelta { killed }))
             }
             5 => Ok(ServerMsg::Rejected {
                 code: RejectCode::from_tag(c.u8()?).ok_or(ProtoError::BadTag(255))?,

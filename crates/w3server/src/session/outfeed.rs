@@ -75,6 +75,9 @@ impl Match {
         // 客户端选人锚/归属面全灭。清缓存让下一拍对新人整补重发
         self.units_sent.remove(&player);
         self.scoreboard_sent.remove(&player);
+        // 破坏物死亡集台账一并清（G3 下行腿）：清位让下一拍对新人整补
+        // 整表（当前存活位——含已死者如实带死位），此后差分只报新死者
+        self.destructs_sent.remove(&player);
         self.needs_keyframe.insert(player, true);
         // 新连接的命令流从 seq 1 重新开始：不清零会把重连者的首批命令全判为过期
         self.last_seq.remove(&player);

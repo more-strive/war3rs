@@ -62,6 +62,11 @@ pub struct ClientView {
     /// **整表覆盖**（服务端每次发当前全集，空表 = 全部冷却已结束——
     /// HUD 遮罩全隐）。总 0 = 无 profile（只显数字不显比例条）
     pub cooldowns: std::collections::BTreeMap<i32, (u32, u32)>,
+    /// 破坏物静态册（轨道⑪ G3 下行腿）：id → 条目。**整表覆盖**（连接
+    /// 建立/重连即整表）；死亡增量原位翻 `alive=false`/`hp=0`。渲染腿
+    /// 消费 kind/variation/x/y/z 选型与贴地（G3 渲染件）；缺席 = 该世界
+    /// 无破坏物（空世界不发空册）
+    pub destructibles: BTreeMap<u32, crate::server::DestructibleEntry>,
 }
 
 /// 客户端保留的聊天行数：比 HUD 显示区（5 行）多留余量——
@@ -112,6 +117,19 @@ impl ClientView {
                     .copied()
                     .map(|(a, r, t)| (a, (r, t)))
                     .collect();
+            }
+            ServerMsg::Destructables(d) => {
+                // 整表覆盖（连接即整表口径）：重连重发按当前存活位重建，
+                // 旧表不残留
+                self.destructibles = d.entries.iter().map(|e| (e.id, *e)).collect();
+            }
+            ServerMsg::DestructableDelta(k) => {
+                for id in &k.killed {
+                    if let Some(e) = self.destructibles.get_mut(id) {
+                        e.alive = false;
+                        e.hp = 0;
+                    }
+                }
             }
             ServerMsg::AbilityTexts { entries } => {
                 for e in entries.iter() {

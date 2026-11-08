@@ -130,3 +130,49 @@ pub struct Cooldowns {
 
 /// 冷却条目上限（面板 16 格；PANEL_ABILITY_CAP 同源宽余量）
 pub const COOLDOWN_CAP: usize = 16;
+
+/// 一条破坏物静态条目（破坏物下行数据件，轨道⑪ G3 下行腿）：静态地图
+/// 件是公开地形面（GAMEPLAY §三语义档：不进迷雾台账）——册无玩家归属，
+/// 广播语义。`kind` = 4CC 位型（abilities code 同款 i32 位型，BE 序即
+/// ASCII 序）；`variation`/`z` 是渲染选型与贴地定位（doo 原值量化）；
+/// `hp`/`alive` 为下发时刻的实例生命与存活位——存活期 hp 恒满（G2 无
+/// 伤害半杀链），死树重连整表按当前位如实重建
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DestructibleEntry {
+    /// 世界 id（doo 种子序，sim 表索引——确定性纪律）
+    pub id: u32,
+    /// 类型 4CC（DestructableData 行键，如 ATtr/NTtw 树族）
+    pub kind: i32,
+    /// 模型变体（doo variation；渲染选型）
+    pub variation: i32,
+    /// 世界坐标量化（1 单位 = 1 LSB，quant 同款）
+    pub x: i16,
+    pub y: i16,
+    pub z: i16,
+    pub hp: i32,
+    pub alive: bool,
+}
+
+/// 破坏物静态册（破坏物下行第一件）：静态地图件**一次下行**——连接
+/// 建立/重连整表重发（当前存活位），其后逐 tick 零字节；客户端整表
+/// 覆盖。种子期静态注入、局中不会从无到有（CreateDestructable 族归
+/// G3+ 余量），空世界零破坏物不发空册（客户端缺省空表同语义）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Destructables {
+    pub entries: Vec<DestructibleEntry>,
+}
+
+/// 静态册条目上限（DotA 真图 5198 条；8192 = 宽余量，超出诚实截断记余量）
+pub const DESTRUCTABLES_CAP: usize = 8192;
+
+/// 破坏物死亡增量（破坏物下行第二件）：本拍新死亡的 id 集（id 序）。
+/// 变更才发——树死是罕见事件；不参与重连恢复（重连整表按当前位自然
+/// 重建，无缺口）。上限 4096（实体移除同款；超出诚实截断，未发死者
+/// 留在台账外、下拍差分自愈）
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DestructableDelta {
+    pub killed: Vec<u32>,
+}
+
+/// 死亡增量条目上限（实体移除计数上限同款）
+pub const DESTRUCT_KILL_CAP: usize = 4096;

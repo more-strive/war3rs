@@ -94,9 +94,19 @@
   serve/tavern/solo/dota e2e 树种子入世界全绿。**余量**：CreateDestructable
   族/伤害半杀链/widget 全家归 G3+；w3b 修改表覆盖（D0xx 266 条）归 G1b；
   life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
-- **G3 破坏物下行 + 渲染 + 交互**：静态地图件一次下行（语义档：树不走
-  逐 tick 增量，变更走事件）+ 树 MDX 渲染（w3assets MDX 栈 impostor 复用，
-  R3 同构）+ 物品以树为目标（Tango：ItemTarget 令族 + widget 臂）+ e2e。
+- **G3 破坏物下行 + 渲染 + 交互 ◐（下行腿 ✅ 第三百零八刀，2026-11-08）**：
+  「静态地图件一次下行（语义档：树不走逐 tick 增量，变更走事件）」已通——
+  proto tag15/16 静态册+死亡增量（`Destructables`/`DestructableDelta`，
+  ClientView `destructibles` 整表覆盖+死亡翻位——w3render/w3game 经
+  ClientView 免改获得数据面）+ w3sim 读面（destructibles/destruct_dead
+  投影）+ w3server 会话供给（首见整表按当前存活位、kill 台账差分变更
+  才发、重连 `reset_outbox` 清台账整表重建、空世界抑制、观察位同收——
+  session/tests/destructs 四锁）+ proto 往返/位型/0-1 纪律/上限拒收锁。
+  随刀拆分：RejectCode 迁 server/reject.rs（proto server.rs 顶 800 上限）。
+  **余量**：树 MDX 渲染腿（w3assets MDX 栈 impostor 复用，R3 同构——⑧
+  面与地形窗错峰）、物品以树为目标（Tango：ItemTarget 令族 + widget 臂）、
+  伤害半杀链/CreateDestructable 族（G2 余量顺延）、树重生等假设档定案
+  （真机/REA）归 G3 续刀。
 - **G4 地面物品**：世界物品表（VM 记账 → 视图提取或 sim 实体，两档在刀内
   定案）+ 下行族 + 拾取令（右键/走触）+ 渲染（图标落地）+ e2e（圣剑掉落
   →拾取→再掉落）。

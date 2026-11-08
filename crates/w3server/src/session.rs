@@ -231,6 +231,10 @@ pub struct Match {
     texts_sent: std::collections::BTreeSet<(i32, u8)>,
     /// 已下发的商店目录（按玩家/店缓存）：离开视野清目录，再入视野重发。
     shop_sent: BTreeMap<(PlayerId, EntityId), Vec<w3proto::ShopEntry>>,
+    /// 已告知的破坏物死亡集（破坏物下行；按连接缓存对拍）：缺席 = 整表
+    /// 未发（新连接/重连，`reset_outbox` 清位 → 整表按当前存活位重发）；
+    /// 在场 = 已发整表，其后每拍差分世界死亡集只报新死者（变更才发）
+    destructs_sent: BTreeMap<PlayerId, BTreeSet<u32>>,
     /// 已下发的计分板：按收件玩家缓存，重连清位。
     scoreboard_sent: BTreeMap<PlayerId, w3proto::Scoreboard>,
     /// 逐 tick 墙钟探针（capacity §7，[`TickProbe`]）：缺席 = 零开销
@@ -318,6 +322,7 @@ impl Match {
             cooldowns_sent: BTreeMap::new(),
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
+            destructs_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             tick_probe: None,
             controls: BTreeMap::new(),
@@ -409,6 +414,7 @@ impl Match {
             cooldowns_sent: BTreeMap::new(),
             texts_sent: std::collections::BTreeSet::new(),
             shop_sent: BTreeMap::new(),
+            destructs_sent: BTreeMap::new(),
             scoreboard_sent: BTreeMap::new(),
             tick_probe: None,
             controls: BTreeMap::new(),
@@ -699,6 +705,7 @@ impl Match {
         self.publish_cooldowns();
         self.publish_scoreboards();
         self.publish_shops(&post);
+        self.publish_destructables();
 
         // —— 观察位：全量无迷雾口径（实况全集；不维护残影台账——
         //    全量视图下"最后所见"无从谈起，隐身单位也直接可见）。

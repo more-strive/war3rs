@@ -122,6 +122,17 @@ impl super::World {
     pub fn destructibles_len(&self) -> usize {
         self.destructibles.len()
     }
+
+    /// 全表只读投影（破坏物下行视图构建消费面；种子序 = id 序）
+    pub fn destructibles(&self) -> &[Destructible] {
+        &self.destructibles
+    }
+
+    /// 已死亡 id 有序集只读投影（破坏物下行差分台账消费面——服务器每拍
+    /// 拿它与逐连接「已告知」集做差，只报新死者）
+    pub fn destruct_dead(&self) -> &std::collections::BTreeSet<u32> {
+        &self.destruct_dead
+    }
 }
 
 #[cfg(test)]
@@ -225,5 +236,19 @@ mod tests {
             super::super::hash::hash_of(&e),
             super::super::hash::hash_of(&build())
         );
+    }
+
+    /// 只读投影面（破坏物下行视图构建消费）：全表种子序、死亡集镜像
+    #[test]
+    fn read_face_projections() {
+        let mut w = world4();
+        seed_at(&mut w, &[b"ATtr", b"NTtw"], 100.0, 100.0, false);
+        let table = w.destructibles();
+        assert_eq!(table.len(), 2);
+        assert_eq!(table[0].kind, *b"ATtr");
+        assert_eq!(table[1].kind, *b"NTtw");
+        assert!(w.destruct_dead().is_empty());
+        assert!(w.kill_destructible(1));
+        assert_eq!(w.destruct_dead().iter().copied().collect::<Vec<_>>(), [1]);
     }
 }

@@ -1,9 +1,78 @@
 //! 商店旁路下发与实体视图遵守同一可见性边界；缓存按连接隔离。
 use super::Match;
 use std::collections::BTreeSet;
-use w3proto::{EntityId, ServerMsg, ShopCatalog};
+use w3proto::{
+    DestructableDelta, Destructables, DestructibleEntry, EntityId, ServerMsg, ShopCatalog,
+    DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP,
+};
 
 impl Match {
+    /// 破坏物下行（轨道⑪ G3 下行腿）：静态册一次下行 + 死亡增量变更才发。
+    /// 树全可见（GAMEPLAY §三语义档：静态地形件不进迷雾台账）——广播
+    /// slots + 观察位；逐连接死亡集台账对拍：缺席 = 整表未发（新连接/
+    /// 重连，`reset_outbox` 清位）→ 整表按当前存活位重发 + 台账播种当前
+    /// 死亡集；其后每拍差分 `destruct_dead` 只报新死者。种子期静态注入
+    /// 局中不会从无到有（CreateDestructable 族归 G3+ 余量），空世界不发
+    /// 空册（客户端缺省空表同语义）。id 序遍历（§5.5）；超容诚实截断，
+    /// 未发死者留在台账外、下拍差分自愈
+    pub(super) fn publish_destructables(&mut self) {
+        // 世界快照面一次取齐（世界锁不横跨 outbox/台账写——借用分离）
+        let (table, dead_now) = {
+            let world = self.world();
+            if world.destructibles_len() == 0 {
+                return;
+            }
+            let table: Vec<DestructibleEntry> = world
+                .destructibles()
+                .iter()
+                .enumerate()
+                .map(|(id, d)| DestructibleEntry {
+                    id: id as u32,
+                    kind: i32::from_be_bytes(d.kind),
+                    variation: d.variation,
+                    x: w3proto::quant::encode_pos(d.x),
+                    y: w3proto::quant::encode_pos(d.y),
+                    z: w3proto::quant::encode_pos(d.z),
+                    hp: d.hp,
+                    alive: d.alive,
+                })
+                .take(DESTRUCTABLES_CAP)
+                .collect();
+            (table, world.destruct_dead().clone())
+        };
+        let recipients = self
+            .slots
+            .iter()
+            .map(|s| s.player)
+            .chain(self.observers.clone());
+        for player in recipients {
+            match self.destructs_sent.get_mut(&player) {
+                None => {
+                    // 首见：整表（当前存活位）+ 台账播种——此后差分只报新死者
+                    self.destructs_sent.insert(player, dead_now.clone());
+                    if let Some(q) = self.outbox.get_mut(&player) {
+                        q.push(ServerMsg::Destructables(Destructables {
+                            entries: table.clone(),
+                        }));
+                    }
+                }
+                Some(sent) => {
+                    let killed: Vec<u32> = dead_now
+                        .difference(sent)
+                        .copied()
+                        .take(DESTRUCT_KILL_CAP)
+                        .collect();
+                    if !killed.is_empty() {
+                        sent.extend(killed.iter().copied());
+                        if let Some(q) = self.outbox.get_mut(&player) {
+                            q.push(ServerMsg::DestructableDelta(DestructableDelta { killed }));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     pub(super) fn publish_scoreboards(&mut self) {
         let boards: std::collections::BTreeMap<_, _> = self
             .pump

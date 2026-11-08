@@ -12,6 +12,7 @@ use w3sim::Order as SO;
 mod authority;
 mod chat;
 mod delay;
+mod destructs;
 mod fog;
 mod latejoin;
 mod observer;

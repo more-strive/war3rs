@@ -122,6 +122,10 @@ pub(crate) fn run(
                     // 聊天广播（真人聊天链下行）：零实体负载的事件消息——
                     // 合成局（本命令的口径）机器人不发聊天，不出现
                     ServerMsg::Chat { .. } | ServerMsg::AbilityTexts { .. } => {}
+                    // 破坏物下行（G3 下行腿）：静态册/死亡增量——合成局
+                    // 零破坏物不发空册，真图局一次性整表后归零；字节已计入
+                    // 上方总账，无逐帧记账面（渲染腿消费归 ClientView）
+                    ServerMsg::Destructables(_) | ServerMsg::DestructableDelta(_) => {}
                     // 拒因回执不参与带宽账：它按需发送、量级是"每玩家几次"
                     ServerMsg::Rejected { .. } => {}
                     ServerMsg::Welcome { .. } => unreachable!("Welcome 只在开局"),

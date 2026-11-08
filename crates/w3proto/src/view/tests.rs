@@ -88,3 +88,43 @@ fn chat_lines_append_and_evict_oldest() {
         "槽号照实保留（i=10 → 10%16 = 10）"
     );
 }
+
+/// 破坏物下行消费（轨道⑪ G3 下行腿）：整表覆盖（重连重发不残留旧表）
+/// + 死亡增量原位翻位 + 未知 id 如实忽略（防御面不 panic 不入表）
+#[test]
+fn destructables_table_overwrite_and_kill_flip() {
+    use crate::{DestructableDelta, Destructables, DestructibleEntry};
+    let entry = |id: u32, alive: bool| DestructibleEntry {
+        id,
+        kind: i32::from_be_bytes(*b"NTtw"),
+        variation: 0,
+        x: 100,
+        y: -40,
+        z: 0,
+        hp: 50,
+        alive,
+    };
+    let mut view = ClientView::new();
+    view.apply(&ServerMsg::Destructables(Destructables {
+        entries: vec![entry(1, true), entry(2, true)],
+    }));
+    assert_eq!(view.destructibles.len(), 2);
+    assert!(view.destructibles[&1].alive);
+
+    // 死亡增量：原位翻 alive=false/hp=0；未知 id 忽略不入表
+    view.apply(&ServerMsg::DestructableDelta(DestructableDelta {
+        killed: vec![1, 99],
+    }));
+    assert!(!view.destructibles[&1].alive, "死者应翻位");
+    assert_eq!(view.destructibles[&1].hp, 0);
+    assert!(view.destructibles[&2].alive, "邻树不受连坐");
+    assert_eq!(view.destructibles.len(), 2, "未知 id 不得入表");
+
+    // 重连整表：按当前存活位整表覆盖，旧表不残留
+    view.apply(&ServerMsg::Destructables(Destructables {
+        entries: vec![entry(2, true), entry(3, false)],
+    }));
+    assert_eq!(view.destructibles.len(), 2, "整表覆盖不残留");
+    assert!(!view.destructibles.contains_key(&1));
+    assert!(!view.destructibles[&3].alive, "重连整表如实带死位");
+}
