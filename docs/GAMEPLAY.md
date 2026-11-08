@@ -156,6 +156,15 @@
   UnitRemoveType natives 补（VM grep 零命中——唯一引擎缺口）② 购买→
   交付 e2e（h014 购买→授技→施法→入包断言）③ 客户端专 UI/快捷（原版
   信使键——假设档真机核对）④ 探针件 D:/tools/g6-probe（仓外，不入库）。
+  **第一刀 ✅（第三百一十九刀，2026-11-08）**：① natives 已补（classify
+  域——**只翻逗号表位八类**，专设五类 HERO/DEAD/STRUCTURE/FLYING/
+  GROUND 谓词读出生/生命周期布尔、位域翻面会撒谎如实 false 记档）+
+  ② 购买→信使建→PEON 翻面 + 投递转移链 e2e（bridge courier.rs 双测：
+  h014 购买→engine_buy_unit 建于商店位→269 捕获→翻面往返；
+  UnitAddItemById 携物→UnitRemoveItem 卸下→UnitAddItem 换主→槽 0
+  到货信使空——真图投递脚本同径 natives）。**余量**：③ 专 UI/快捷、
+  真图全链 e2e（serve 真图 C1O 周期+授施法跑通——依赖触发器面）、
+  复活链。
 
 依赖序：G0 → G1 → (G2 → G3) ∥ (G4) → G5；G6 依赖 G4。G2 与轨道⑦ 错峰
 （w3sim 核心面）；G3 与 ⑧ 错峰（w3render/MDX 面）；G4 与 ⑩ 错峰（app 交互面）。
