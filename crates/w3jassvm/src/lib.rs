@@ -29,8 +29,8 @@ pub use interp::multiboard::BoardView;
 pub use interp::players::{PlayerControl, SlotState};
 pub use interp::sim::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
-    HeroSeed, MorphProfileWire, PathGridWire, SimBackend, StepEventWire, UnitInitialState,
-    UseItemRequestWire, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
+    DestructibleSeedWire, HeroSeed, MorphProfileWire, PathGridWire, SimBackend, StepEventWire,
+    UnitInitialState, UseItemRequestWire, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 pub use interp::{
     AbilityLadderEntry, ExecError, ExecErrorKind, Interp, InterpStats, ARRAY_MAX_INDEX,

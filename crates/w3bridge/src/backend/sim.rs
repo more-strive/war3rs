@@ -280,6 +280,30 @@ impl SimBackend for WorldBackend {
         self.pathing = Some(grid);
     }
 
+    fn seed_destructibles(&mut self, seeds: Vec<w3jassvm::DestructibleSeedWire>) {
+        self.world_mut()
+            .seed_destructibles(seeds.into_iter().map(|s| w3sim::DestructibleSeed {
+                kind: s.kind,
+                variation: s.variation,
+                x: s.x,
+                y: s.y,
+                z: s.z,
+                hp: s.hp,
+                blocks_path: s.blocks_path,
+                is_tree: s.is_tree,
+            }));
+    }
+
+    fn kill_destructible(&mut self, id: u32) -> bool {
+        self.world_mut().kill_destructible(id)
+    }
+
+    fn destructible_life(&mut self, id: u32) -> Option<f32> {
+        self.world()
+            .destructible(id)
+            .map(|d| if d.alive { d.hp as f32 } else { 0.0 })
+    }
+
     fn set_hero_ai(&mut self, on: bool) {
         self.hero_ai = on;
     }

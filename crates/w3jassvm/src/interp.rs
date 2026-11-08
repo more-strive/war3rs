@@ -36,6 +36,7 @@ mod chat;
 pub(crate) mod classify; // 分类位经 UnitInitialState 出生入表，分发对内
 mod cosmetic;
 mod damage;
+mod destructables;
 mod env;
 pub(crate) mod events; // 事件域：SpellCtx/SpellPhase 经 crate 根 re-export，分发对内
 mod exec;
@@ -607,6 +608,10 @@ impl<'a> Interp<'a> {
             return r;
         }
         if let Some(r) = item::native(self, name, args, line) {
+            self.natives.touch(name);
+            return r;
+        }
+        if let Some(r) = destructables::native(self, name, args, line) {
             self.natives.touch(name);
             return r;
         }

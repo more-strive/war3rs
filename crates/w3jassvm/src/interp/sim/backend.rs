@@ -1,9 +1,9 @@
 //! 后端契约：[`SimBackend`]——VM 侧世界效应的落点，由桥接 crate 实现。
 
 use super::wire::{
-    AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, CritProfileWire, MorphProfileWire,
-    PathGridWire, StepEventWire, UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent,
-    WorldSpell,
+    AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, CritProfileWire,
+    DestructibleSeedWire, MorphProfileWire, PathGridWire, StepEventWire, UnitInitialState,
+    WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 
 /// 用物品旁路请求（真人操作链）：`(单位世界 id, 槽位 0..=5, 目标世界
@@ -173,6 +173,18 @@ pub trait SimBackend {
     /// 目标死后恢复行军——DotA 兵线行为
     fn order_attack_move(&mut self, _unit: u32, _x: f32, _y: f32) -> bool {
         false
+    }
+    /// 破坏物种子注入（G2）：doo 放置 x 目录直读——世界侧建表（种子序 =
+    /// 世界 id），VM 侧同序建句柄映射（宿主 inject_destructables）。默认
+    /// 空转 = 无破坏物概念的后端不破坏缺席链路
+    fn seed_destructibles(&mut self, _seeds: Vec<DestructibleSeedWire>) {}
+    /// KillDestructable 死亡迁移：false = 越界/已死/后端无概念
+    fn kill_destructible(&mut self, _id: u32) -> bool {
+        false
+    }
+    /// GetWidgetLife 的破坏物读面：None = 越界/后端无概念
+    fn destructible_life(&mut self, _id: u32) -> Option<f32> {
+        None
     }
     /// 观测：世界累计交战事件数（Damage/Died）。coverage/e2e 验证兵线
     /// 真的接触的信号——默认 0（无世界概念的后端不破坏缺席链路）

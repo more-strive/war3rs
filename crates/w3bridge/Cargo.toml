@@ -15,3 +15,5 @@ w3sim = { path = "../w3sim" }
 
 [dev-dependencies]
 w3jass = { path = "../w3jass" }
+w3map = { path = "../w3map" }
+w3mpq = { path = "../w3mpq" }

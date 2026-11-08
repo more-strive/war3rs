@@ -1,0 +1,229 @@
+//! 破坏物世界实体（轨道⑪ G2，GAMEPLAY.md 刀表）：doo 放置种子进世界
+//! ——静态表 + KillDestructable 死亡迁移 + 寻路占格联动。
+//!
+//! # 与单位实体的分界
+//!
+//! 树不 tick（无移动/无战斗循环、目标面归 G3+），不进 `entities`——
+//! 独立 id 空间：**doo 种子序 = Vec 索引 = 世界 id**（文件序是地图字节序
+//! 的确定函数，id 分配无状态、双跑天然同序）。全部可变状态只有「死了
+//! 没」——伤害链归 G3+ 余量，G2 只有整杀。哈希侧折叠死亡 id 有序集
+//! （见 hash.rs），5198 条静态数据不逐 tick 喂（§5.5 成本纪律）。
+//!
+//! # 寻路占格（DotA wpm 对拍实证——结论锁在桥侧 destructs_corpus）
+//!
+//! **wpm 不承载树格**（DotA 实测 767/3676 = 20.9% 树格恰在 wpm 堵面，
+//! 属地形重合非树占格）——树占格是破坏物本体语义。实现 = **对称格写**
+//! ：种子期遮挡型（目录 walkable==0）按格计数并堵 arena 格；末遮挡
+//! 迁出（kill）时翻回可走。格写只发生在树占/树死的格上——「树不生
+//! 水域」是地图规约（病态图把树种在水上则杀树开一格水路，记档不特判
+//! ）；`IsTerrainPathable` 的地形真值走 wpm 原值（sim 域
+//! terrain_pathable），不经本联动。
+
+use std::collections::HashMap;
+
+/// 一个破坏物世界实体（静态属性 + 死亡位；位置/变体是 G3 渲染消费面）
+#[derive(Debug, Clone, PartialEq)]
+pub struct Destructible {
+    /// 类型 4CC（DestructableData 行键——ATtr/NTtw 树族等）
+    pub kind: [u8; 4],
+    /// 模型变体（doo variation；G3 渲染选型）
+    pub variation: i32,
+    /// 世界坐标（doo 原值；z 为世界单位——07c88ce 勘误口径）
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    /// 实例生命（桥种子期从目录基值 × doo life 系数换算；**系数口径
+    /// 假设档**：在册放置（真破坏物）life 恒 100（百分比口径满值——
+    /// DotA 对拍实证），255 峰全属装饰物族不入种——REA/真机定案前记档）
+    pub hp: i32,
+    /// 存活位（KillDestructable 死亡迁移置 false；G2 无伤害半杀链）
+    pub alive: bool,
+    /// 是否遮挡寻路（目录 walkable==0）
+    pub blocks_path: bool,
+    /// 树族判据（目录 targType=="tree"——G3 物品目标面/渲染分族消费）
+    pub is_tree: bool,
+}
+
+/// 种子载荷（桥侧解析产物：doo 条目 × 破坏物目录直读投影；world 不碰
+/// objdata——数值搬运在桥，ItemCatalog 同款先例）
+#[derive(Debug, Clone)]
+pub struct DestructibleSeed {
+    pub kind: [u8; 4],
+    pub variation: i32,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    /// 实例生命（桥已换算，正数）
+    pub hp: i32,
+    pub blocks_path: bool,
+    pub is_tree: bool,
+}
+
+/// 每格活遮挡计数表类型（seed/kill 维护；只查不遍历，不入哈希——
+/// 它是死亡集 + 静态表的派生量）
+pub(crate) type Blockers = HashMap<(i32, i32), u32>;
+
+impl super::World {
+    /// 注入破坏物种子（doo 放置序 = id 序）。遮挡型逐格计数并堵格
+    /// （已在堵面的格只累加计数）；组装链一次性调用，重复注入是测试面
+    pub fn seed_destructibles(&mut self, seeds: impl IntoIterator<Item = DestructibleSeed>) {
+        for s in seeds {
+            if s.blocks_path {
+                let key = self.arena.cell_of(s.x, s.y);
+                *self.destruct_blockers.entry(key).or_insert(0) += 1;
+                self.arena.block_cell(key.0, key.1);
+            }
+            self.destructibles.push(Destructible {
+                kind: s.kind,
+                variation: s.variation,
+                x: s.x,
+                y: s.y,
+                z: s.z,
+                hp: s.hp,
+                alive: true,
+                blocks_path: s.blocks_path,
+                is_tree: s.is_tree,
+            });
+        }
+    }
+
+    /// KillDestructable 死亡迁移：hp=0/alive=false + 死亡集入册 + 末
+    /// 遮挡迁出开格。重复杀/越界 id 幂等答 false（引擎对已毁树再杀无
+    /// 定义，防御面如实拒绝）
+    pub fn kill_destructible(&mut self, id: u32) -> bool {
+        let Some(d) = self.destructibles.get_mut(id as usize) else {
+            return false;
+        };
+        if !d.alive {
+            return false;
+        }
+        d.alive = false;
+        d.hp = 0;
+        self.destruct_dead.insert(id);
+        if d.blocks_path {
+            let key = self.arena.cell_of(d.x, d.y);
+            if let Some(n) = self.destruct_blockers.get_mut(&key) {
+                *n -= 1;
+                if *n == 0 {
+                    self.destruct_blockers.remove(&key);
+                    self.arena.open_cell(key.0, key.1);
+                }
+            }
+        }
+        true
+    }
+
+    /// 破坏物读面（GetWidgetLife/桥测试消费；id 越界 None）
+    pub fn destructible(&self, id: u32) -> Option<&Destructible> {
+        self.destructibles.get(id as usize)
+    }
+
+    /// 表长（观测面：桥/测试断言注入量）
+    pub fn destructibles_len(&self) -> usize {
+        self.destructibles.len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::arena::Arena;
+
+    /// 4×4 全可走小图：遮挡/开路的判据干净（无地形干扰）
+    fn world4() -> super::super::World {
+        super::super::World::empty(Arena::from_cells(4, 4, vec![1; 16]))
+    }
+
+    fn seed_at(w: &mut super::super::World, ids: &[&[u8; 4]], x: f32, y: f32, blocks: bool) {
+        w.seed_destructibles(ids.iter().map(|&kind| DestructibleSeed {
+            kind: *kind,
+            variation: 0,
+            x,
+            y,
+            z: 0.0,
+            hp: 50,
+            blocks_path: blocks,
+            is_tree: true,
+        }));
+    }
+
+    #[test]
+    fn seed_index_is_world_id_and_kill_migrates() {
+        let mut w = world4();
+        seed_at(&mut w, &[b"ATtr", b"NTtw"], 100.0, 100.0, false);
+        assert_eq!(w.destructibles_len(), 2);
+        assert_eq!(w.destructible(0).map(|d| d.kind), Some(*b"ATtr"));
+        assert_eq!(w.destructible(1).map(|d| d.kind), Some(*b"NTtw"));
+        // 死亡迁移：hp=0/alive=false；重复杀与越界幂等 false
+        assert!(w.kill_destructible(0));
+        let d = w.destructible(0).unwrap();
+        assert!(!d.alive && d.hp == 0);
+        assert!(!w.kill_destructible(0), "重复杀幂等拒");
+        assert!(!w.kill_destructible(9), "越界 id 幂等拒");
+        assert!(w.destructible(1).unwrap().alive, "邻树不受连坐");
+    }
+
+    #[test]
+    fn blocker_gates_cell_until_last_kill() {
+        let mut w = world4();
+        // 两树同格（格 32 单位；(65,65) 与 (70,70) 同落格 (2,2)）
+        seed_at(&mut w, &[b"ATtr", b"ATtr"], 65.0, 65.0, true);
+        seed_at(&mut w, &[b"NTtw"], 70.0, 70.0, true);
+        let (x, y) = (66.0, 66.0);
+        assert!(!w.arena.walkable_at(x, y), "种子堵格");
+        // 杀一棵：计数减不清零，格仍堵
+        assert!(w.kill_destructible(0));
+        assert!(!w.arena.walkable_at(x, y));
+        // 最后一棵死：格开路
+        assert!(w.kill_destructible(1));
+        assert!(w.kill_destructible(2));
+        assert!(w.arena.walkable_at(x, y), "末遮挡迁出开格");
+        assert!(w.destruct_blockers.is_empty());
+    }
+
+    #[test]
+    fn open_cell_only_closes_what_a_tree_blocked() {
+        let mut w = world4();
+        // wpm 层堵（地形 0）+ 树：种子只累加计数（堵面已是堵）
+        let mut cells = vec![1u8; 16];
+        cells[0] = 0;
+        w.arena = Arena::from_cells(4, 4, cells);
+        seed_at(&mut w, &[b"ATtr"], 10.0, 10.0, true);
+        assert!(!w.arena.walkable_at(10.0, 10.0));
+        assert!(w.kill_destructible(0));
+        // 末遮挡迁出翻回可走——树死开路语义（格写只发生在树占/树死的
+        // 格上；「树不生水域」是地图规约，模块注释记档）
+        assert!(w.arena.walkable_at(10.0, 10.0), "树死开格（含 wpm 重叠格）");
+    }
+
+    #[test]
+    fn dead_set_folds_into_hash_not_static_table() {
+        let build = || {
+            let mut w = world4();
+            seed_at(&mut w, &[b"ATtr", b"NTtw", b"ATtc"], 100.0, 100.0, false);
+            w
+        };
+        // 同种子双跑同哈希（静态表是确定输入）
+        let (a, b) = (build(), build());
+        assert_eq!(
+            super::super::hash::hash_of(&a),
+            super::super::hash::hash_of(&b)
+        );
+        // 杀不同树 → 不同哈希（死亡集区分死 5 与死 7 的世界）
+        let mut c = build();
+        c.kill_destructible(0);
+        let mut d = build();
+        d.kill_destructible(1);
+        assert_ne!(
+            super::super::hash::hash_of(&c),
+            super::super::hash::hash_of(&d)
+        );
+        // 静态表长参与：不同种子数不同哈希
+        let mut e = world4();
+        seed_at(&mut e, &[b"ATtr"], 100.0, 100.0, false);
+        assert_ne!(
+            super::super::hash::hash_of(&e),
+            super::super::hash::hash_of(&build())
+        );
+    }
+}

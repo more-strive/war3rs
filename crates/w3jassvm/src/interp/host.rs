@@ -31,6 +31,21 @@ impl Interp<'_> {
         self.players.set_controller(slot, control.code());
     }
 
+    /// 破坏物句柄映射注入（G2 宿主面）：`count` 条预置破坏物（doo 种子）
+    /// 逐条分配 VM 句柄——种子序 = 世界 id 确定性，桥侧先注 world
+    /// （seed_destructibles）再调本面，两侧同序对齐。返回句柄表（G3+
+    /// 下行/事件面消费；本刀只建映射供 KillDestructable/GetWidgetLife
+    /// 寻址）。空表/零计数 = 无预置树（合成局常态，零成本）
+    pub fn inject_destructables(&mut self, count: usize) -> Vec<crate::value::Handle> {
+        (0..count as u32)
+            .map(|world_id| {
+                let h = self.alloc_handle();
+                self.sim.destruct_of.insert(h.0, world_id);
+                h
+            })
+            .collect()
+    }
+
     /// 槽位状态读回（2.6 宿主观测面）：胶水/会话层核对注入效果。
     /// 初始化参数族的只读面——不进 tick 哈希（ADR-0009 决策 2 同族）；
     /// 越界槽答默认 Playing（与未注入一致）

@@ -646,6 +646,15 @@ fn scripted_match_impl(
     } else {
         g
     };
+    // G2 破坏物进世界（GAMEPLAY.md 刀表）：doo 放置 x 破坏物目录直读
+    // （302）——树实体/寻路遮挡/哈希自此成立；目录读失败降级（精简安装
+    // 无 DestructableData = 无树，诚实缺位不阻断组装链）
+    if let Some(doo) = &map_data.doodads {
+        match game_data.destructible_catalog() {
+            Ok(catalog) => g = g.with_doodads(doo, &catalog),
+            Err(e) => println!("破坏物   : 目录读失败降级无树（{e}）"),
+        }
+    }
     configure_slots(&mut g, &map_data.info);
     // gameplay constants（XP 门槛/分摊圈/三围加成键）
     if let Some(misc_bytes) = misc_bytes {

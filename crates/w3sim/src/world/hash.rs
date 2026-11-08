@@ -37,6 +37,18 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             feed(b, &mut h);
         }
     }
+    // 破坏物（G2）：种子表是静态输入——表长入列防「同死集不同图」误等；
+    // 可变状态只有死亡位，折叠死亡 id 有序集（BTreeSet = id 序确定性）。
+    // 5198 条静态数据不逐 tick 全喂（§5.5 成本纪律）
+    for b in (world.destructibles.len() as u32).to_le_bytes() {
+        feed(b, &mut h);
+    }
+    feed(world.destruct_dead.len() as u8, &mut h);
+    for id in &world.destruct_dead {
+        for b in id.to_le_bytes() {
+            feed(b, &mut h);
+        }
+    }
     // 施法画像表（3.3）：模拟输入——键排序后入列（HashMap 迭代序不是
     // 确定性契约，排序后才是世界的确定函数）
     let mut profiles: Vec<_> = world.spell_profiles.iter().collect();

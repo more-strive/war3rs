@@ -38,6 +38,9 @@ fn hero_detours_around_wall() {
         use_item_requests: Vec::new(),
         learn_requests: Vec::new(),
         night_regen: std::collections::BTreeSet::new(),
+        destructibles: Vec::new(),
+        destruct_dead: std::collections::BTreeSet::new(),
+        destruct_blockers: std::collections::HashMap::new(),
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
 
@@ -98,6 +101,9 @@ fn detour_determinism_double_run() {
             use_item_requests: Vec::new(),
             learn_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
+            destructibles: Vec::new(),
+            destruct_dead: std::collections::BTreeSet::new(),
+            destruct_blockers: std::collections::HashMap::new(),
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
         world

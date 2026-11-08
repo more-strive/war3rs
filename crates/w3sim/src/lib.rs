@@ -39,6 +39,7 @@ pub use entity::{
     SpellProfile, UnitClass, UnitDefinition, Windup, BUFF_DETECTED, CLOAK_FADE_TICKS,
 };
 pub use world::buff::{BuffEffect, BuffKind};
+pub use world::destructs::{Destructible, DestructibleSeed};
 pub use world::morph::MorphProfile;
 pub use world::orderev::{OrderEvent, OrderEventKind};
 pub use world::{

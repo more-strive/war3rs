@@ -9,6 +9,8 @@ use w3sim::World;
 use crate::backend::{xp::DEFAULT_XP_RANGE, WorldBackend};
 use crate::{ScriptedGame, TICK_SECONDS};
 
+mod feeds;
+
 /// 英雄面板提取行：`(玩家槽, 世界 id, 学技余量, 技能册 [(4CC, lv)], 背包 [(槽, 4CC, 充能)])`
 /// 英雄面板观测行（HUD 数值面）：桥 → 服务器泵的单体。原为五元组，
 /// 第二百二十九刀加三围后结构化（可读 + 后续数值面免再拆签名）
@@ -82,86 +84,6 @@ impl<'a> ScriptedGame<'a> {
             bottom: grid.bottom,
         };
         self.vm.with_sim_backend(|b| b.set_pathing_grid(wire));
-        self
-    }
-
-    /// 挂 item 名册（3.4 ItemData 消费面）：从 w3objdata ItemCatalog 拷贝成
-    /// VM 侧名册（构建图隔离——桥做数值搬运，classify 分类位同款先例）。
-    /// GetItemName/Level/Type 与 IsItem(Powerup|Sellable)/IsItemId 族自此
-    /// 答真值；ItemClass → ITEM_TYPE_* 码按 1.27 生效版 common.j 实证序映射
-    pub fn with_item_catalog(mut self, catalog: &w3objdata::ItemCatalog) -> Self {
-        let entries = catalog.items.iter().map(|(id, d)| {
-            let item_type = match d.class {
-                w3objdata::ItemClass::Permanent => 0,
-                w3objdata::ItemClass::Charged => 1,
-                w3objdata::ItemClass::PowerUp => 2,
-                w3objdata::ItemClass::Artifact => 3,
-                w3objdata::ItemClass::Purchasable => 4,
-                w3objdata::ItemClass::Campaign => 5,
-                w3objdata::ItemClass::Miscellaneous => 6,
-            };
-            (
-                u32::from_be_bytes(*id) as i32,
-                w3jassvm::ItemInfo {
-                    name: d.name.clone(),
-                    level: d.level,
-                    item_type,
-                    powerup: d.powerup,
-                    sellable: d.sellable,
-                    pawnable: d.pawnable,
-                    gold_cost: d.gold_cost,
-                    // 三围层（第二百零二刀）：宿主须已调 apply_attribute_bonuses
-                    // 联查能力表（serve 组装序），未联查面恒 0
-                    attr_str: d.attr_str.round() as i32,
-                    attr_agi: d.attr_agi.round() as i32,
-                    attr_int: d.attr_int.round() as i32,
-                    ability_ids: d
-                        .ability_ids
-                        .iter()
-                        .map(|a| u32::from_be_bytes(*a) as i32)
-                        .collect(),
-                },
-            )
-        });
-        // 价目拷贝（商店面 v1）：目录提取用——VM 名册不回读价
-        // 名字快照（S3 物品名刀）：物品面条目与 dummy 映射取名源
-        self.item_names = catalog
-            .items
-            .iter()
-            .filter_map(|(id, d)| {
-                d.name
-                    .as_ref()
-                    .map(|n| (u32::from_be_bytes(*id) as i32, n.clone()))
-            })
-            .collect();
-        self.item_prices = catalog
-            .items
-            .iter()
-            .map(|(id, d)| (u32::from_be_bytes(*id) as i32, d.gold_cost.max(0) as u32))
-            .collect();
-        self.vm.set_item_catalog(entries);
-        // 补货表（3.4 商店库存消费）：istr（stockRegen 秒）——95 刀数据
-        // 三件的首个消费闭环（AddItemToStock 条目 cur<max 时按此计时 +1）
-        let restock = catalog
-            .items
-            .iter()
-            .filter_map(|(id, d)| d.stock_regen.map(|s| (u32::from_be_bytes(*id) as i32, s)))
-            .collect::<Vec<_>>();
-        self.vm.set_stock_restock(restock);
-        self
-    }
-
-    /// 挂 dummy↔物品映射（S3 物品名刀）：图脚本 Recipe_Definitions
-    /// 字面量表（`w3objdata::parse_shop_item_map` 在 serve 装配点解析）。
-    /// 只供 shop_catalogs 显示层取名——交易身份仍是 dummy（引擎卖单位链）
-    pub fn with_dummy_item_map(
-        mut self,
-        map: &std::collections::BTreeMap<[u8; 4], [u8; 4]>,
-    ) -> Self {
-        self.dummy_items = map
-            .iter()
-            .map(|(d, i)| (u32::from_be_bytes(*d) as i32, u32::from_be_bytes(*i) as i32))
-            .collect();
         self
     }
 

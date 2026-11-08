@@ -47,6 +47,9 @@ impl World {
             use_item_requests: Vec::new(),
             learn_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
+            destructibles: Vec::new(),
+            destruct_dead: std::collections::BTreeSet::new(),
+            destruct_blockers: std::collections::HashMap::new(),
         };
         w.spawn(Kind::Ancient, 0, None, anchors::WEST_ANCIENT);
         w.spawn(Kind::Ancient, 1, None, anchors::EAST_ANCIENT);
@@ -155,6 +158,9 @@ impl World {
             use_item_requests: Vec::new(),
             learn_requests: Vec::new(),
             night_regen: std::collections::BTreeSet::new(),
+            destructibles: Vec::new(),
+            destruct_dead: std::collections::BTreeSet::new(),
+            destruct_blockers: std::collections::HashMap::new(),
         }
     }
 

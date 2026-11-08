@@ -79,11 +79,21 @@
   树族全集锁「恰 4 型」）。**探针反转记档**（§一）：VM native 大域因零
   脚本调用密度缩面，句柄表最小面随 G2 设计定。**G1b 余量**：w3b 修改表
   覆盖合并（图内 D00B×227/D000×18 自定义破坏物——切元数据 4CC 链）。
-- **G2 破坏物世界实体化**（**阻塞已解除**：48d8f44〔301〕拆分刀落库——
-  entity.rs 888→765 / world.rs 822→612、file_size_limit 2/2 转绿，2026-11-07
-  起可认领，与轨道⑦ 错峰）：
-  w3sim 破坏物实体（位置/生命/旗标）+ doo 放置种子进世界 + 哈希段 +
-  KillDestructable 死亡迁移 + wpm 寻路占格联动 + 桥 `with_doodads` 注入。
+- **G2 破坏物世界实体化 ✅（第三百零四刀，2026-11-08 落库——301 拆分刀
+  解除阻塞后按序认领）**：w3sim 新 world/destructs.rs——`Destructible`
+  表（kind/variation/x/y/z/hp/alive，doo 种子序=索引=世界 id 确定性）+
+  `seed_destructibles`/`kill_destructible` 死亡迁移 + 哈希折叠死亡 id
+  有序集（3871 静态条目不逐 tick 喂）+ **寻路占格对称格写**（种子堵格/
+  末遮挡迁出开格）；桥 `with_doodads`（302 目录直读供数）+ serve 组装
+  接线；w3jassvm 新 destructables 域最小句柄面（KillDestructable +
+  GetWidgetLife 破坏物臂——单位半边 fall-through 不吞 units 域既有实现）。
+  **DotA 真语料对拍实证**（tests 锁）：wpm 不承载树格（767/3676=20.9% 树格
+  在 wpm 堵面属地形重合）；在册放置 life 恒 100（255 峰 1327 条全属装饰物
+  族/自定义破坏物不入种——缺行 1327 = 装饰物 1061 + D0xx 自定义 266）；
+  树族恰 3676（ATtr2061+NTtw1551+ATtc/NTtc64）HP 全 50 全遮挡；真语料
+  serve/tavern/solo/dota e2e 树种子入世界全绿。**余量**：CreateDestructable
+  族/伤害半杀链/widget 全家归 G3+；w3b 修改表覆盖（D0xx 266 条）归 G1b；
+  life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
 - **G3 破坏物下行 + 渲染 + 交互**：静态地图件一次下行（语义档：树不走
   逐 tick 增量，变更走事件）+ 树 MDX 渲染（w3assets MDX 栈 impostor 复用，
   R3 同构）+ 物品以树为目标（Tango：ItemTarget 令族 + widget 臂）+ e2e。

@@ -15,6 +15,7 @@ mod cast;
 mod collision;
 mod combat;
 pub(crate) mod day;
+pub(crate) mod destructs;
 mod equip;
 mod hash;
 pub mod morph;
@@ -26,6 +27,7 @@ mod spawn;
 mod vitals;
 
 pub use day::{DayCycle, TICK_SECONDS};
+pub use destructs::{Destructible, DestructibleSeed};
 
 /// 出兵波间隔（15 s @ 20Hz）
 pub const WAVE_INTERVAL: Tick = 300;
@@ -102,6 +104,13 @@ pub struct World {
     /// 夜型回复单位（RegenType=night，158 刀）：id 集，桥 spawn 时登记。
     /// HP 回复拍只在夜间生效（昼=0）；入哈希（BTreeSet 序 = id 序确定性）
     pub(crate) night_regen: std::collections::BTreeSet<EntityId>,
+    /// 破坏物表（G2，world/destructs.rs）：doo 种子序 = 索引 = 世界 id。
+    /// 静态表 + 死亡位——不进 entities（树不 tick），id 空间独立
+    pub destructibles: Vec<destructs::Destructible>,
+    /// 已杀破坏物 id 集（死亡迁移的唯一可变状态；哈希折叠此有序集）
+    pub(crate) destruct_dead: std::collections::BTreeSet<u32>,
+    /// 每格活遮挡计数（遮挡型种子的寻路 overlay；派生量不入哈希）
+    pub(crate) destruct_blockers: destructs::Blockers,
 }
 
 impl World {
@@ -497,7 +506,7 @@ impl World {
                 continue;
             }
             let (nx, ny) = (ex + dx / d * step_len, ey + dy / d * step_len);
-            // 落点三态：直步可行 → 走；被挡（地形或单位占用）→ 滑移探针绕行；
+            // 落点三态：直步可行 → 走；被挡（地形/树占格或单位占用）→ 滑移探针绕行；
             // 全失败 → 地形挡死保持 v0 语义（停/重算），单位堵死则原地等待
             let terrain_ok = self.arena.walkable_at(nx, ny);
             if terrain_ok && !collision::blocked(self, i, nx, ny) {

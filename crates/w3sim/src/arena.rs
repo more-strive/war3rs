@@ -65,6 +65,26 @@ impl Arena {
         self.cells[cy * self.width + cx] = 1;
     }
 
+    /// 破坏物占格写面（G2 唯一消费方 world/destructs）：种子堵格 / 末
+    /// 遮挡迁出开格。坐标越界静默忽略（doo 越界放置是地图构造病态，
+    /// 记档不特判）——与 [`Self::walkable`] 的越界不可走同口径
+    pub(crate) fn block_cell(&mut self, cx: i32, cy: i32) {
+        if let Some(i) = self.cell_index(cx, cy) {
+            self.cells[i] = 0;
+        }
+    }
+
+    pub(crate) fn open_cell(&mut self, cx: i32, cy: i32) {
+        if let Some(i) = self.cell_index(cx, cy) {
+            self.cells[i] = 1;
+        }
+    }
+
+    fn cell_index(&self, cx: i32, cy: i32) -> Option<usize> {
+        (cx >= 0 && cy >= 0 && (cx as usize) < self.width && (cy as usize) < self.height)
+            .then(|| cy as usize * self.width + cx as usize)
+    }
+
     pub fn walkable(&self, cx: usize, cy: usize) -> bool {
         if cx >= self.width || cy >= self.height {
             return false;

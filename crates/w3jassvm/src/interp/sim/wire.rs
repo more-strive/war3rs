@@ -252,6 +252,20 @@ pub struct PathGridWire {
 /// 暴击族指纹门（`is_crit_family`，136 刀）提取——chance = 名义概率
 /// （DataA），multiplier = 伤害乘数（DataB）。世界侧 `Def.crit` 装配在
 /// 桥 backend（abilList 查表，true_sight 同款）
+/// 破坏物种子线上形（G2）：doo 放置 x 目录直读投影——数值已由桥换算
+/// （hp 正数、blocks/is_tree 布尔），world 与 VM 两侧同构消费
+#[derive(Debug, Clone)]
+pub struct DestructibleSeedWire {
+    pub kind: [u8; 4],
+    pub variation: i32,
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub hp: i32,
+    pub blocks_path: bool,
+    pub is_tree: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CritProfileWire {
     pub ability: i32,

@@ -34,8 +34,8 @@ mod wire;
 pub use backend::{SimBackend, UseItemRequestWire};
 pub use wire::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
-    HeroSeed, MorphProfileWire, PathGridWire, StepEventWire, UnitInitialState, WorldBuffEvent,
-    WorldDeath, WorldOrderEvent, WorldSpell,
+    DestructibleSeedWire, HeroSeed, MorphProfileWire, PathGridWire, StepEventWire,
+    UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 
 pub(crate) use hooks::{
@@ -68,6 +68,10 @@ pub(crate) struct SimBridge {
     /// code==Aspb 族 DataA1 逗号列表）。UnitAdd/RemoveAbility 的展开源
     /// ——只查不迭代；桥 with_abilities 注入
     pub(crate) spellbooks: HashMap<i32, Vec<i32>>,
+    /// 破坏物句柄映射（G2）：VM 句柄 id → 世界破坏物 id（种子序）。
+    /// 预置树经宿主 inject_destructables 建表，destructables 域消费；
+    /// 只查不遍历（确定性纪律同 world_of）
+    pub(crate) destruct_of: HashMap<u32, u32>,
 }
 
 impl SimBridge {
@@ -80,6 +84,7 @@ impl SimBridge {
             pathing_c: HashMap::new(),
             ability_orders: HashMap::new(),
             spellbooks: HashMap::new(),
+            destruct_of: HashMap::new(),
         }
     }
 }
