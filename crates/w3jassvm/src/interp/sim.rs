@@ -31,7 +31,7 @@ pub(crate) mod spatial;
 pub(crate) mod vitals;
 mod wire;
 
-pub use backend::{SimBackend, UseItemRequestWire};
+pub use backend::{SimBackend, UseItemOnDestructableWire, UseItemRequestWire};
 pub use wire::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
     DestructibleSeedWire, HeroSeed, MorphProfileWire, PathGridWire, StepEventWire,

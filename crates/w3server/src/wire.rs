@@ -143,6 +143,17 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
         },
         // 学技能（真人操作链第二刀）：纯 id 面，无量化（BuyItem 同形）
         w3proto::Order::LearnSkill { unit, ability } => SimOrder::LearnSkill { unit, ability },
+        // 吃树令族（G3 交互腿）：纯 id 面，无量化——破坏物世界 id 与下行
+        // 静态册同一 id 空间；树半边闸在 sim apply（界内 ∧ 存活）
+        w3proto::Order::UseItemOnDestructable {
+            unit,
+            slot,
+            destructible,
+        } => SimOrder::UseItemOnDestructable {
+            unit,
+            slot,
+            destructible,
+        },
         // 聊天（真人聊天链）：字节面直通，无量化
         w3proto::Order::Chat { len, buf } => SimOrder::Chat { len, buf },
         // Shift 排队（ADR-0017 分刀 1）：内码字节 → proto 内令 → sim 内令
@@ -231,6 +242,16 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
         },
         // 学技能（真人操作链第二刀）：纯 id 面（BuyItem 同形）
         SimOrder::LearnSkill { unit, ability } => w3proto::Order::LearnSkill { unit, ability },
+        // 吃树令族（G3 交互腿）：纯 id 面往返（BuyItem 同形）
+        SimOrder::UseItemOnDestructable {
+            unit,
+            slot,
+            destructible,
+        } => w3proto::Order::UseItemOnDestructable {
+            unit,
+            slot,
+            destructible,
+        },
         SimOrder::Chat { len, buf } => w3proto::Order::Chat { len, buf },
         // Shift 排队（ADR-0017 分刀 1）：扁平载荷 → sim 内令 → 线内令 →
         // 包裹。坏载荷（into_order None）在录制面不可达（replay 只存

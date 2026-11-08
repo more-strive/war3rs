@@ -341,6 +341,55 @@ impl<'a> crate::Interp<'a> {
         Ok(true)
     }
 
+    /// 引擎用物品吃树（真人操作链 G3 交互腿，桥泵入口——客户端
+    /// UseItemOnDestructable 命令的 VM 落点）：主动闸（同
+    /// [`Self::can_use_item`]——空槽/越界槽/被动物品/无映射同码拒）→
+    /// 杀树（destructables 域 backend 单源，KillDestructable native 同径
+    /// ——308 死亡增量随流）→ 扣充能 → 回血。
+    ///
+    /// 语义 v1（假设档记档）：回血 175 **即时**（DotA 6.83 公开值
+    /// 175/16s 渐回——over-time buff 化与真值定案〔真机/REA〕归数据源
+    /// 刀）；充能 1→0 保留 0 充能条目（原版耗尽移除归 G4 物品世界化）；
+    /// 不走 cast_ability 五相位（破坏物目标不在实体 id 空间，令族与
+    /// 实体目标不同径——真图脚本侧钩子面归语料定案后接）。返回 false =
+    /// 拒（无主动/树已不在——树半边闸在世界侧已过，此处防御重复吃）
+    pub fn engine_use_item_on_destructable(
+        &mut self,
+        unit: Handle,
+        slot: u8,
+        destructible: u32,
+    ) -> Result<bool, ExecError> {
+        if !self.can_use_item(unit, slot) {
+            return Ok(false);
+        }
+        // 杀树先行：backend 单源——树不在（重复吃/并发死亡）如实拒，
+        // 不消费充能不回血
+        // backend 缺席（无桥接宿主）如实视作未杀——Option 语义，
+        // 不 panic 是世界契约
+        let killed = self
+            .with_sim_backend(|b| b.kill_destructible(destructible))
+            .unwrap_or(false);
+        if !killed {
+            return Ok(false);
+        }
+        // 扣充能（记账面直改——SetItemCharges 同径；无充能条目如实不动）
+        let _charges = self.item.consume_charge_at(unit, slot);
+        // 回血 v1：即时 +175，钳 max（LIFE 读写走 vitals 单源——
+        // SetWidgetLife/GetWidgetLife native 同径；max 缺席/零值不钳）
+        const EAT_TREE_HEAL: f32 = 175.0;
+        let life = crate::interp::states::LIFE;
+        let max = crate::interp::states::MAX_LIFE;
+        let cur = crate::interp::sim::vitals::read(self, unit, life);
+        let cap = crate::interp::sim::vitals::read(self, unit, max);
+        let new = if cap > 0.0 {
+            (cur + EAT_TREE_HEAL).min(cap)
+        } else {
+            cur + EAT_TREE_HEAL
+        };
+        crate::interp::sim::vitals::write(self, unit, life, new);
+        Ok(true)
+    }
+
     /// 槽位 → (单位世界 id, 物品首技能)：VM 背包（holder+slot 记账）是
     /// 权威，客户端只报槽位——解析全在这。can_use_item/engine_use_item 共用
     fn item_slot_ability(&self, unit: Handle, slot: u8) -> Option<(u32, i32)> {

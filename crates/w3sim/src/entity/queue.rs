@@ -4,7 +4,7 @@
 
 use crate::{EntityId, Order};
 
-/// Shift 排队载荷（扁平内令，ADR-0017 分刀 1）。字段是可排五族的
+/// Shift 排队载荷（扁平内令，ADR-0017 分刀 1）。字段是可排六族的（含吃树令族 tag 11，G3 交互腿）
 /// 定长超集：`tag` = w3sim [`Order`] 变体档（1/2/4/5/7），`a/b/c` 是
 /// 各族的 id 槽（target/shop 兜底，`b` 为目标哨兵 0=无），`level` 技能
 /// 级，`(x, y)` 点坐标。构造只经 [`QueuedIntent::from_order`]（语义闸
@@ -36,7 +36,7 @@ impl QueuedIntent {
         y: 0.0,
     };
 
-    /// 可排五族 → 扁平载荷；其余族（Stop/学技/购物/聊天）= `None`
+    /// 可排六族 → 扁平载荷；其余族（Stop/学技/购物/聊天）= `None`
     /// （调用方落穿为立即执行——排队语义见 `world::orders`）
     pub fn from_order(o: Order) -> Option<Self> {
         let (tag, unit, a, b, c, level, x, y) = match o {
@@ -75,6 +75,22 @@ impl QueuedIntent {
                 0,
                 x,
                 y,
+            ),
+            // 吃树令族（G3 交互腿第六支）：纯 id 面——a=槽位、b=破坏物
+            // 世界 id（下行静态册同一 id 空间），无坐标
+            Order::UseItemOnDestructable {
+                unit,
+                slot,
+                destructible,
+            } => (
+                11u8,
+                unit,
+                slot as i32,
+                destructible as i32,
+                0,
+                0u8,
+                0.0,
+                0.0,
             ),
             _ => return None,
         };
@@ -123,6 +139,11 @@ impl QueuedIntent {
                 target: (self.b != 0).then_some(self.b as u32),
                 x: self.x,
                 y: self.y,
+            }),
+            11 => Some(Order::UseItemOnDestructable {
+                unit,
+                slot: self.a.max(0) as u8,
+                destructible: self.b.max(0) as u32,
             }),
             _ => None,
         }

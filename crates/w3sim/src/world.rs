@@ -96,6 +96,9 @@ pub struct World {
     /// cast_ability，UnitUseItem native 同构）。不进哈希——同
     /// buy_requests 纪律
     pub(crate) use_item_requests: Vec<UseItemRequest>,
+    /// 吃树请求旁路（G3 交互腿）：`(单位, 槽位, 破坏物世界 id)`——树半边
+    /// 闸已在 apply 期过（use_item_requests 同纪律：语义闸在桥消费拍）
+    pub(crate) use_item_destruct_requests: Vec<(EntityId, u8, u32)>,
     /// 学技能请求旁路（真人操作链第二刀）：`(单位, 技能 4CC)`，apply
     /// 收令入队，桥泵每步 drain 走 VM engine_learn_skill（技能点/技能册
     /// /上限/习得等级四闸 + 消点 + IncUnitAbilityLevel native 同构）。

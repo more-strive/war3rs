@@ -117,6 +117,13 @@ fn describe(o: &Order) -> String {
                 format!("use slot {slot}")
             }
         }
+        // 吃树令族（G3 交互腿穷举臂）：目标位是破坏物世界 id（下行静态
+        // 册同一 id 空间）——客户端点击选树腿归渲染腿窗，先给可读形态
+        Order::UseItemOnDestructable {
+            slot, destructible, ..
+        } => {
+            format!("use slot {slot} -> tree#{destructible}")
+        }
         // 学技能（真人操作链第二刀）：目标位是技能 4CC
         Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
         // 聊天（真人聊天链）：无目标反馈——经服务器台账与脚本世界消化

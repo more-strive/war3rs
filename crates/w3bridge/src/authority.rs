@@ -71,6 +71,18 @@ impl ScriptedGame<'_> {
                 }
                 Ok(order)
             }
+            // 吃树令族（G3 交互腿）：槽位闸同 UseItem（VM 背包权威）；
+            // 树半边闸（id 界内 ∧ 存活）在世界 apply 期——两层各守一半
+            Order::UseItemOnDestructable { unit, slot, .. } => {
+                let user = self
+                    .vm
+                    .handle_of_world(unit)
+                    .ok_or(ApplyError::UseItemRejected)?;
+                if !self.vm.can_use_item(user, slot) {
+                    return Err(ApplyError::UseItemRejected);
+                }
+                Ok(order)
+            }
             _ => Ok(order),
         }
     }

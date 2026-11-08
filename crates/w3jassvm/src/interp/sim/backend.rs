@@ -10,6 +10,9 @@ use super::wire::{
 /// id, 落点)`。目标形式落点不参与（0 填充）；点形式目标 None。VM 不
 /// 依赖 w3sim——tuple 同构，桥两侧各自命名
 pub type UseItemRequestWire = (u32, u8, Option<u32>, (f32, f32));
+/// 吃树请求线型（真人操作链 G3 交互腿）：`(单位世界 id, 槽位, 破坏物
+/// 世界 id)`——树半边闸已在世界 apply 期过（界内 ∧ 存活）
+pub type UseItemOnDestructableWire = (u32, u8, u32);
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
@@ -311,6 +314,13 @@ pub trait SimBackend {
     }
     /// 取走累积的用物品请求（真人操作链）：形态见 [`UseItemRequestWire`]。
     /// 默认空 = 无旁路概念的后端
+    /// 取走累积的吃树请求（真人操作链 G3 交互腿）：形态见
+    /// [`UseItemOnDestructableWire`]。缺席实现默认空（合成宿主无破坏物
+    /// 语义——ADR-0004 默认空转先例）
+    fn drain_use_item_destruct_requests(&mut self) -> Vec<UseItemOnDestructableWire> {
+        Vec::new()
+    }
+
     fn drain_use_item_requests(&mut self) -> Vec<UseItemRequestWire> {
         Vec::new()
     }

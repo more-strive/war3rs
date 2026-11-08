@@ -153,6 +153,17 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
         },
         // 学技能（真人操作链第二刀）：纯 id 面——与 w3server::wire 同形
         w3proto::Order::LearnSkill { unit, ability } => w3sim::Order::LearnSkill { unit, ability },
+        // 吃树令族（G3 交互腿）：纯 id 面（回放换算与 wire 同格——289
+        // 「playback/testkit 同格复刻」纪律）
+        w3proto::Order::UseItemOnDestructable {
+            unit,
+            slot,
+            destructible,
+        } => w3sim::Order::UseItemOnDestructable {
+            unit,
+            slot,
+            destructible,
+        },
         // 聊天（真人聊天链）：字节面直通——重放侧经 Match 同一道生效拍拦截
         w3proto::Order::Chat { len, buf } => w3sim::Order::Chat { len, buf },
         // Shift 排队（ADR-0017 分刀 1）：内码 → proto 内令 → sim 内令 →

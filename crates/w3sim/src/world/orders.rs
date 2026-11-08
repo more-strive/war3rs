@@ -23,6 +23,13 @@ impl World {
         std::mem::take(&mut self.use_item_requests)
     }
 
+    /// 取走累积的吃树请求（真人操作链 G3 交互腿；取走即清，桥泵每步后
+    /// 调）——`(单位, 槽位, 破坏物世界 id)`；树半边闸已在 apply 期过
+    /// （id 界内 ∧ 存活），槽位/物品/充能闸在桥消费拍
+    pub fn drain_use_item_destruct_requests(&mut self) -> Vec<(EntityId, u8, u32)> {
+        std::mem::take(&mut self.use_item_destruct_requests)
+    }
+
     /// 取走累积的学技能请求（真人操作链第二刀；取走即清，桥泵每步后调）
     pub fn drain_learn_requests(&mut self) -> Vec<(EntityId, i32)> {
         std::mem::take(&mut self.learn_requests)
@@ -132,6 +139,7 @@ impl World {
             | Order::Cast { unit, .. }
             | Order::BuyItem { unit, .. }
             | Order::UseItem { unit, .. }
+            | Order::UseItemOnDestructable { unit, .. }
             | Order::LearnSkill { unit, .. } => unit,
             // 排队包裹已在剥壳循环展开（into_order 不产 Queued）——逻辑
             // 不可达；防御臂保持 no-panic 契约（None 跳过，不炸世界）
@@ -222,6 +230,23 @@ impl World {
             // 令 id 未证，v1 记余量——同 BuyItem/UseItem）
             Order::LearnSkill { unit, ability } => {
                 self.learn_requests.push((unit, ability));
+            }
+            // 吃树＝旁路入队（UseItem 同构）+ **树半边闸在世界侧**（世界
+            // 拥有破坏物表——304 起）：id 界内 ∧ 存活，死树/无树如实拒
+            // UseItemRejected，不给桥递脏请求。槽位/物品/充能闸在桥消费
+            // 拍 engine_use_item_on_destructable。不镜像发令事件（同
+            // UseItem 记余量——施法若成立，五相位事件已是脚本可见面）
+            Order::UseItemOnDestructable {
+                unit,
+                slot,
+                destructible,
+            } => {
+                let ok = self.destructible(destructible).is_some_and(|d| d.alive);
+                if !ok {
+                    return Err(ApplyError::UseItemRejected);
+                }
+                self.use_item_destruct_requests
+                    .push((unit, slot, destructible));
             }
             // 聊天＝宿主侧事件：世界零语义（正常路径 Match 生效拍已拦截，
             // 此臂为直连 apply 调用方的穷举护栏）

@@ -10,6 +10,7 @@ mod authority;
 mod catalog;
 mod cooldowns;
 mod dust;
+mod eattree;
 mod effects;
 mod hero;
 mod invulnerability;

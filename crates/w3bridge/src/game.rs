@@ -314,6 +314,18 @@ impl<'a> ScriptedGame<'a> {
                 self.vm.engine_use_item(u, slot, t, point)?;
             }
         }
+        // 吃树拍（真人操作链 G3 交互腿）：世界旁路的吃树请求走 VM 引擎
+        // 面（主动闸→杀树→扣充能→回血 v1）。拒（无主动/树已不在）如实
+        // 丢——与购买同纪律，拒因回执记余量
+        let tree_uses = self
+            .vm
+            .with_sim_backend(|b| b.drain_use_item_destruct_requests())
+            .unwrap_or_default();
+        for (unit, slot, tree) in tree_uses {
+            if let Some(u) = self.vm.handle_of_world(unit) {
+                self.vm.engine_use_item_on_destructable(u, slot, tree)?;
+            }
+        }
         // 学技能拍（真人操作链第二刀）：世界旁路的学技请求走 VM 引擎面
         // （四闸 + 消点 + IncUnitAbilityLevel，native 同径；闸参数 levels/
         // reqLevel 由本侧目录留档带入——VM 不持有 objdata）。拒（无点/

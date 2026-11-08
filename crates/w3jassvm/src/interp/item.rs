@@ -204,6 +204,20 @@ impl ItemTable {
 
     /// 某单位背包的非空槽枚举（槽序；观测/面板读面，3.14 第二件）：
     /// `(slot, 4CC, charges)`——与 UnitItemInSlot 同源（holder+slot 记账）
+    /// 槽位物品扣 1 充能（吃树令族 v1，G3 交互腿）：charges>0 减 1
+    /// （1→0 保留 0 充能条目——原版耗尽移除归 G4 物品世界化），无充能
+    /// 概念（0）不动。返回扣后充能（None = 空/非此 holder 的槽）
+    pub(crate) fn consume_charge_at(&mut self, holder: Handle, slot: u8) -> Option<u8> {
+        let e = self
+            .items
+            .iter_mut()
+            .find(|e| e.holder == Some(holder) && e.slot == slot as usize)?;
+        if e.charges > 0 {
+            e.charges -= 1;
+        }
+        Some(e.charges.clamp(0, 255) as u8)
+    }
+
     pub(crate) fn inventory_of(&self, unit: Handle) -> Vec<(u8, i32, u8)> {
         self.items
             .iter()

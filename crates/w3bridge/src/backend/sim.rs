@@ -613,6 +613,10 @@ impl SimBackend for WorldBackend {
         self.world_mut().drain_use_item_requests()
     }
 
+    fn drain_use_item_destruct_requests(&mut self) -> Vec<w3jassvm::UseItemOnDestructableWire> {
+        self.world_mut().drain_use_item_destruct_requests()
+    }
+
     /// 学技能请求旁路取走（真人操作链第二刀）：直通世界
     fn drain_learn_requests(&mut self) -> Vec<(u32, i32)> {
         self.world_mut().drain_learn_requests()

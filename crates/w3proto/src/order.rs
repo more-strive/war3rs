@@ -50,6 +50,17 @@ pub enum Order {
         x: i16,
         y: i16,
     },
+    /// 以树为目标的用物品（吃树令族，G3 交互腿）：破坏物不在实体 id
+    /// 空间（doo 种子序 = 世界 id 独立表，304），实体目标令装不下——
+    /// 独立变体显式分码。`destructible` = 破坏物世界 id（下行静态册
+    /// [`crate::ServerMsg::Destructables`] 同一 id 空间）；树全可见
+    /// （GAMEPLAY §三语义档）无迷雾闸。可排队族（Shift 吃树连招），
+    /// 线编码 1+4+1+4=10B < [`Order::Queued`] 缓冲 18B
+    UseItemOnDestructable {
+        unit: EntityId,
+        slot: u8,
+        destructible: u32,
+    },
     /// 学技能（真人操作链第二刀）：`ability` = 技能 4CC。无坐标/目标形式
     /// ——学习不落点。语义闸在 VM 引擎面（技能点/技能册/上限/习得等级
     /// 门槛，数据来自 AbilityCatalog 的 levels/reqLevel 列），本令只带
@@ -191,6 +202,17 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_u32(unit);
             out.put_u32(ability as u32);
         }
+        // 吃树令族（G3 交互腿）：纯 id 面（slot + 破坏物世界 id），无量化
+        Order::UseItemOnDestructable {
+            unit,
+            slot,
+            destructible,
+        } => {
+            out.put(11);
+            out.put_u32(unit);
+            out.put(slot);
+            out.put_u32(destructible);
+        }
         Order::Chat { len, ref buf } => {
             out.put(9);
             out.put(len);
@@ -246,6 +268,11 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
         8 => Ok(Order::LearnSkill {
             unit: c.u32()?,
             ability: c.u32()? as i32,
+        }),
+        11 => Ok(Order::UseItemOnDestructable {
+            unit: c.u32()?,
+            slot: c.u8()?,
+            destructible: c.u32()?,
         }),
         9 => {
             let len = c.u8()?.min(63) as usize;
@@ -386,6 +413,27 @@ mod tests {
         assert!(Order::queued(cast).is_some(), "Cast 18 字节应可排");
         // Chat 不可排：构造面语义闸（短聊天字节上装得进——长度闸不够）
         assert!(Order::queued(Order::chat("-ap")).is_none(), "聊天不可排");
+    }
+
+    /// 吃树令族往返（G3 交互腿）：tag 11 定档 + 纯 id 面逐字段 + 排队
+    /// 装载（10B < 18B 缓冲——Shift 吃树连招可行）
+    #[test]
+    fn use_item_on_destructable_roundtrip() {
+        let o = Order::UseItemOnDestructable {
+            unit: 6,
+            slot: 2,
+            destructible: 1533,
+        };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 11, "tag 11 定档");
+        // 排队装载：内令 10 字节装得进 Shift 缓冲
+        let wrapped = Order::queued(o).expect("吃树令应可排");
+        let inner = wrapped.queued_inner().unwrap();
+        assert_eq!(Order::decode(inner).unwrap().0, o);
     }
 
     #[test]

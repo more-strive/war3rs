@@ -166,6 +166,10 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 点形式落在点击处
         Order::UseItem { target, .. } if target != 0 => scene.entity(target).map(|s| s.world),
         Order::UseItem { x, y, .. } => Some([quant::decode_pos(x), quant::decode_pos(y)]),
+        // 吃树令族（G3 交互腿穷举臂）：落点=树的世界坐标——scene 尚无
+        // 破坏物渲染（渲染腿窗在途），v1 无落点（HUD 提示行即反馈，
+        // LearnSkill 同规）
+        Order::UseItemOnDestructable { .. } => None,
         // 学技能（真人操作链第二刀）：无落点——HUD 提示行即反馈
         Order::LearnSkill { .. } => None,
         // 聊天（真人聊天链）：无世界落点

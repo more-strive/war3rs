@@ -108,6 +108,9 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
         // 用物品令（真人操作链）：order id 同样挂在物品上（ById 面），
         // v1 不镜像——施法若成立，五相位事件已是脚本可见面
         Order::UseItem { .. } => return,
+        // 吃树令（G3 交互腿）：同 UseItem——order id 挂在物品上（ById
+        // 面），v1 不镜像；施法若成立，五相位事件已是脚本可见面
+        Order::UseItemOnDestructable { .. } => return,
         // 学技能令（真人操作链第二刀）：学习令 id 未证（引擎内部 + 按钮
         // 不走 Issue*Order），v1 不镜像
         Order::LearnSkill { .. } => return,
