@@ -105,3 +105,22 @@
 w3proto/order.rs、w3sim/{entity,world,world/{orders,cast,hash,orderev}}、
 w3server/{wire,session/ingest}、w3replay/{playback,testkit}（回放侧
 复刻换算点）、w3render/input.rs（穷举臂）。
+
+## 分刀 2 落库（第三百零五刀，2026-11-08——#6 候选语义假设档，REA 定案归后续）
+
+- **`World::apply_instant`**（w3sim）：剥壳/常规闸与 `apply` 共用（`prepare`
+  单源）——执行 + 发令事件（Issue 相位）但**队列原样**。仅 VM 脚本面可达
+  （网络协议零触碰）；stop 不设即时面（Instant* 家族无 stop 臂——打断
+  清队语义只归非即时 ImmediateOrder）。
+- **发令事件三相化**（修 289 遗留语义疣）：`OrderEventPhase`
+  {Issue=触发+current_order 同步 / QueuedIssue=仅触发（队令尚未执行，
+  不翻 GetUnitCurrentOrder）/ PopExec=仅同步（弹栈执行开始才是真当前令，
+  不点火——「弹栈不重发」维持）}。`advance_queue` 单源插 PopExec
+  （弹栈三挂钩零改动）；`WorldOrderEvent.phase` 为 VM 内线形字段
+  （w3proto 零触碰）。
+- **SimBackend 四 instant 法**（move/attack/attack_move/cast）：默认
+  委派非即时版=缺席链路语义保持；VM native dispatch 按 `Instant*`
+  前缀分岔；WorldBackend override→apply_instant（cast 走 order_cast
+  天然不触队列——override 只为语义显式）。
+- 假设档清单：#6 即时令对队列的作用（本刀按「不清队」落地）；Cast 弹栈
+  不同步 current_order（五相位事件面已有，事件线无 cast 形——记档）。

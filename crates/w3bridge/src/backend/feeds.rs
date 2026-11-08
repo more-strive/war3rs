@@ -109,6 +109,11 @@ impl WorldBackend {
                 x: e.x,
                 y: e.y,
                 target: e.target,
+                phase: match e.phase {
+                    w3sim::OrderEventPhase::Issue => 0,
+                    w3sim::OrderEventPhase::QueuedIssue => 1,
+                    w3sim::OrderEventPhase::PopExec => 2,
+                },
             })
             .collect()
     }

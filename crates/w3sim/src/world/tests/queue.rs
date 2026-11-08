@@ -186,3 +186,83 @@ fn queue_enters_world_hash() {
     b.apply(q_move(3, 1700.0, 1024.0)).unwrap();
     assert_eq!(a.hash(), b.hash(), "同命令流哈希恒等（确定性）");
 }
+
+/// 即时令分岔（分刀 2，#6 候选语义假设档）：脚本即时令执行生效但
+/// **队列原样**——当前令完成拍弹栈自然续队；事件按 Issue 相位镜像
+#[test]
+fn instant_order_executes_without_touching_queue() {
+    let mut w = World::new_single_lane_3v3();
+    let (sx, sy) = {
+        let e = w.entity(3).unwrap();
+        (e.x, e.y)
+    };
+    let (ax, ay) = (sx + 200.0, sy);
+    let (bx, by) = (sx + 400.0, sy);
+    // 玩家 shift 链：现行 A + 队尾 B
+    w.apply(Order::Move {
+        unit: 3,
+        x: ax,
+        y: ay,
+    })
+    .unwrap();
+    w.apply(q_move(3, bx, by)).unwrap();
+    assert_eq!(w.queue_len(3), 1);
+    // 脚本即时令 C：执行生效（goal 翻 C）但队列不动
+    let (cx, cy) = (sx + 100.0, sy);
+    w.apply_instant(Order::Move {
+        unit: 3,
+        x: cx,
+        y: cy,
+    })
+    .unwrap();
+    assert_eq!(w.queue_len(3), 1, "即时令不清队");
+    assert_eq!(w.entity(3).unwrap().goal, Some((cx, cy)), "即时令即行");
+    // 事件面：即时令 Issue 相位入线（A 入队时显式=Issue、B 入队=QueuedIssue）
+    let evs = w.drain_order_events();
+    assert_eq!(evs.len(), 3, "A/B/C 三令三事件");
+    assert_eq!(evs[0].phase, crate::world::orderev::OrderEventPhase::Issue);
+    assert_eq!(
+        evs[1].phase,
+        crate::world::orderev::OrderEventPhase::QueuedIssue,
+        "队令入队镜像不翻相位"
+    );
+    assert_eq!(evs[2].phase, crate::world::orderev::OrderEventPhase::Issue);
+    assert_eq!((evs[2].x, evs[2].y), (cx, cy));
+}
+
+/// 弹栈 PopExec：队令开始执行拍只同步不发新令事件——current_order 的
+/// 世界侧镜像（VM 侧 fire_world_order 据相位处理，w3jassvm 测试锁）
+#[test]
+fn queue_pop_emits_pop_exec_phase_event() {
+    let mut w = World::new_single_lane_3v3();
+    let (sx, sy) = {
+        let e = w.entity(3).unwrap();
+        (e.x, e.y)
+    };
+    let (ax, ay) = (sx + 96.0, sy);
+    let (bx, by) = (sx + 192.0, sy);
+    w.apply(Order::Move {
+        unit: 3,
+        x: ax,
+        y: ay,
+    })
+    .unwrap();
+    w.apply(q_move(3, bx, by)).unwrap();
+    w.drain_order_events();
+    // 推进到 A 到达（96 单位 ≈ 2.4 格/s @ 522 顶速；给足 tick 预算）
+    for _ in 0..40 {
+        w.step();
+    }
+    assert!(w.queue_len(3) <= 1, "A 到达拍弹栈（B 在队或已续跑）");
+    let evs = w.drain_order_events();
+    let pops: Vec<_> = evs
+        .iter()
+        .filter(|e| e.phase == crate::world::orderev::OrderEventPhase::PopExec)
+        .collect();
+    assert!(
+        !pops.is_empty(),
+        "弹栈拍有 PopExec 事件（B 开始执行=真当前令）"
+    );
+    assert_eq!(pops[0].kind, crate::world::orderev::OrderEventKind::Move);
+    assert_eq!((pops[0].x, pops[0].y), (bx, by));
+}

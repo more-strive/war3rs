@@ -180,6 +180,10 @@ pub struct WorldOrderEvent {
     pub y: f32,
     /// 目标形（Attack）的世界实体 id
     pub target: Option<u32>,
+    /// 触发语境（ADR-0017 分刀 2 三相）：0=Issue（触发+current_order
+    /// 同步）/ 1=QueuedIssue（仅触发——队令尚未执行）/ 2=PopExec（仅
+    /// 同步——弹栈执行开始才是真当前令，不点火）
+    pub phase: u8,
 }
 
 /// 世界拍事件镜像（ADR-0010 A：脚本泵 → Match 投影）：`w3sim::SimEvent`

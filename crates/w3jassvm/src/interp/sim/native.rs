@@ -236,6 +236,8 @@ pub(crate) fn native(
             None
         };
         let immediate = matches!(order, "ImmediateOrder" | "ImmediateOrderById");
+        // Instant* 家族（分刀 2）：走即时分岔——效果同面、队列保留
+        let instant = order.starts_with("Instant");
         let to_unit = matches!(
             order,
             "TargetOrder" | "InstantTargetOrder" | "TargetOrderById" | "InstantTargetOrderById"
@@ -256,14 +258,17 @@ pub(crate) fn native(
         let ok = match order {
             _ if order_str == "stop" && immediate => backend.order_stop(unit),
             _ if (order_str == "attack" || order_str == "smart") && to_unit => match target {
+                Some(t) if instant => backend.order_instant_attack(unit, t),
                 Some(t) => backend.order_attack(unit, t),
                 None => false,
             },
             _ if (order_str == "attack" || order_str == "smart") && to_point => match point {
+                Some((x, y)) if instant => backend.order_instant_attack_move(unit, x, y),
                 Some((x, y)) => backend.order_attack_move(unit, x, y),
                 None => false,
             },
             _ if order_str == "move" && to_point => match point {
+                Some((x, y)) if instant => backend.order_instant_move(unit, x, y),
                 Some((x, y)) => backend.order_move(unit, x, y),
                 None => false,
             },
@@ -300,13 +305,14 @@ pub(crate) fn native(
                     }
                 });
                 match skill {
-                    Some((ability, level)) if level > 0 => backend.cast_ability(
-                        unit,
-                        ability,
-                        level.clamp(0, i32::from(u8::MAX)) as u8,
-                        target,
-                        point,
-                    ),
+                    Some((ability, level)) if level > 0 => {
+                        let level = level.clamp(0, i32::from(u8::MAX)) as u8;
+                        if instant {
+                            backend.cast_ability_instant(unit, ability, level, target, point)
+                        } else {
+                            backend.cast_ability(unit, ability, level, target, point)
+                        }
+                    }
                     _ => false,
                 }
             }

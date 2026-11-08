@@ -41,7 +41,7 @@ pub use entity::{
 pub use world::buff::{BuffEffect, BuffKind};
 pub use world::destructs::{Destructible, DestructibleSeed};
 pub use world::morph::MorphProfile;
-pub use world::orderev::{OrderEvent, OrderEventKind};
+pub use world::orderev::{OrderEvent, OrderEventKind, OrderEventPhase};
 pub use world::{
     DayCycle, World, FIRST_WAVE, MAX_ALIVE_MELEE, TICK_SECONDS, WAVE_INTERVAL, WAVE_SIZE,
 };

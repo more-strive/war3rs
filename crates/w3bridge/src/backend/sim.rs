@@ -440,6 +440,44 @@ impl SimBackend for WorldBackend {
             && self.world_mut().set_auto_acquire(unit, true)
     }
 
+    /// 即时令四法（ADR-0017 分刀 2，#6 候选语义假设档）：apply_instant
+    /// 分岔——效果同面、**队列保留**（脚本即时令不打断玩家 shift 路点
+    /// 链；stop 不设即时面，打断清队只归非即时 ImmediateOrder）
+    fn order_instant_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.world_mut()
+            .apply_instant(Order::Move { unit, x, y })
+            .is_ok()
+    }
+
+    fn order_instant_attack(&mut self, unit: u32, target: u32) -> bool {
+        self.world_mut()
+            .apply_instant(Order::Attack { unit, target })
+            .is_ok()
+    }
+
+    /// 攻击移动 = 即时 Move + 姿态开启（非即时版两步法同构；auto_acquire
+    /// 是姿态位不是队列态，不参与清队面）
+    fn order_instant_attack_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.world_mut()
+            .apply_instant(Order::Move { unit, x, y })
+            .is_ok()
+            && self.world_mut().set_auto_acquire(unit, true)
+    }
+
+    /// 施法即时面：`order_cast` 直写 cast 态**天然不触队列**（施法五相位
+    /// 自成生命周期）——override 只为语义显式与记档，行为与默认委派同
+    fn cast_ability_instant(
+        &mut self,
+        unit: u32,
+        ability: i32,
+        level: u8,
+        target: Option<u32>,
+        point: Option<(f32, f32)>,
+    ) -> bool {
+        self.world_mut()
+            .order_cast(unit, ability, level, target, point)
+    }
+
     // —— 观测计数（coverage/e2e 的兵线验证信号；只读不参与模拟语义）——
     fn combat_events_total(&mut self) -> u64 {
         self.combat_events

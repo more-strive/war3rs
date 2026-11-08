@@ -186,6 +186,31 @@ pub trait SimBackend {
     fn destructible_life(&mut self, _id: u32) -> Option<f32> {
         None
     }
+    /// 即时令四法（ADR-0017 分刀 2，#6 候选语义——**即发即忘不清队**，
+    /// 假设档：REA 定案归后续）：VM `IssueInstant*` 家族专用分岔——与
+    /// 非即时版同语义效果但保留单位队列（脚本即时令不打断玩家 shift
+    /// 路点链）。默认委派非即时版 = 无世界概念的后端语义保持（缺席
+    /// 链路不破坏）；stop 不设即时面（Instant* 家族无 stop 臂——打断
+    /// 清队语义只归非即时 ImmediateOrder）
+    fn order_instant_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.order_move(unit, x, y)
+    }
+    fn order_instant_attack(&mut self, unit: u32, target: u32) -> bool {
+        self.order_attack(unit, target)
+    }
+    fn order_instant_attack_move(&mut self, unit: u32, x: f32, y: f32) -> bool {
+        self.order_attack_move(unit, x, y)
+    }
+    fn cast_ability_instant(
+        &mut self,
+        unit: u32,
+        ability: i32,
+        level: u8,
+        target: Option<u32>,
+        point: Option<(f32, f32)>,
+    ) -> bool {
+        self.cast_ability(unit, ability, level, target, point)
+    }
     /// 观测：世界累计交战事件数（Damage/Died）。coverage/e2e 验证兵线
     /// 真的接触的信号——默认 0（无世界概念的后端不破坏缺席链路）
     fn combat_events_total(&mut self) -> u64 {

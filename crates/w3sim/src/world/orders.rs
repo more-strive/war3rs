@@ -39,8 +39,55 @@ impl World {
     /// shift 令的触发拍未逆向——按 141「受理即镜像」同径）；弹栈执行
     /// 不重发（那是执行不是新发令）
     pub fn apply(&mut self, o: Order) -> Result<(), ApplyError> {
-        // 剥壳：Queued 包裹（嵌套防御性展平到最内层；坏载荷未知 tag
-        // 如实拒绝，不让坏字节静默成令）
+        let Some((id, o, queued)) = self.prepare(o)? else {
+            return Ok(());
+        };
+        if queued {
+            // 可排族入队尾；其余族落穿为立即执行（下方 execute 路径，
+            // Stop 的打断清队随之成立）
+            if let Some(intent) = QueuedIntent::from_order(o) {
+                let e = self.entity_mut(id).unwrap();
+                if e.order_queue.len() >= ORDER_QUEUE_CAP {
+                    return Ok(()); // 满队丢新令（#7 候选语义，假设档）
+                }
+                e.order_queue.push(intent);
+                // 发令镜像在入队拍（QueuedIssue——触发不翻 current_order，
+                // 队令尚未执行；分刀 2 相位语义）
+                super::orderev::push(self, &o, super::orderev::OrderEventPhase::QueuedIssue);
+                return Ok(());
+            }
+        } else {
+            // 显式令：清空整队（war3：非 shift 令取代整队）
+            self.entity_mut(id).unwrap().order_queue.clear();
+        }
+        self.execute(o)?;
+        // 发令事件入队（141：受理成功的命令镜像——脚本/网络/回放同径；
+        // Cast 不入队见 orderev 模块注释）
+        super::orderev::push(self, &o, super::orderev::OrderEventPhase::Issue);
+        Ok(())
+    }
+
+    /// 即时令分岔（ADR-0017 分刀 2，#6 候选语义——**即发即忘不清队**，
+    /// 假设档：原版 IssueInstant*/Immediate 对 shift 队列的作用未逆向，
+    /// REA 定案归后续）：常规闸与 [`Self::apply`] 同面（prepare 共用），
+    /// 执行 + 发令事件（Issue 相位——即时令就是当前令）但**队列原样**
+    /// ——脚本即时令不打断玩家 shift 路点链，当前令完成拍弹栈自然续队。
+    /// 仅 VM 脚本面可达（Instant* 家族无 stop 臂——打断清队语义不受影响；
+    /// 网络协议零触碰）
+    pub fn apply_instant(&mut self, o: Order) -> Result<(), ApplyError> {
+        let Some((_id, o, _queued)) = self.prepare(o)? else {
+            return Ok(());
+        };
+        self.execute(o)?;
+        super::orderev::push(self, &o, super::orderev::OrderEventPhase::Issue);
+        Ok(())
+    }
+
+    /// 常规闸共用面（apply/apply_instant）：剥壳（Queued 包裹嵌套防御性
+    /// 展平到最内层；坏载荷未知 tag 如实拒绝）→ 界内/存在/存活校验。
+    /// `None` = 无世界语义的令（聊天；剥壳后仍为 Queued 的防御臂）——
+    /// 调用方如实 Ok 跳过。先无借用校验再改写（避免跨调用持有实体引用）
+    fn prepare(&mut self, o: Order) -> Result<Option<(EntityId, Order, bool)>, ApplyError> {
         let mut o = o;
         let mut queued = false;
         while let Order::Queued(intent) = o {
@@ -87,42 +134,19 @@ impl World {
             | Order::UseItem { unit, .. }
             | Order::LearnSkill { unit, .. } => unit,
             // 排队包裹已在剥壳循环展开（into_order 不产 Queued）——逻辑
-            // 不可达；防御臂保持 no-panic 契约（坏形态静默丢，不炸世界）
-            Order::Queued(_) => return Ok(()),
-            // 聊天＝宿主侧事件（真人聊天链）：世界零语义。正常路径下
-            // Match 在生效拍已拦截、不会 apply 到这里；臂的存在是穷举性
-            // 要求（重放驱动器等直连 apply 的调用方不炸）
-            Order::Chat { .. } => return Ok(()),
+            // 不可达；防御臂保持 no-panic 契约（None 跳过，不炸世界）
+            Order::Queued(_) => return Ok(None),
+            // 聊天＝宿主侧事件（真人聊天链）：世界零语义（正常路径下
+            // Match 在生效拍已拦截；臂的存在是穷举性要求）
+            Order::Chat { .. } => return Ok(None),
         };
-        // 先无借用校验，再改写（避免跨调用持有实体引用）
         if self.entity(id).is_none() {
             return Err(ApplyError::NoSuchUnit);
         }
         if !self.entity(id).unwrap().is_alive() {
             return Err(ApplyError::UnitDead);
         }
-        if queued {
-            // 可排族入队尾；其余族落穿为立即执行（下方 execute 路径，
-            // Stop 的打断清队随之成立）
-            if let Some(intent) = QueuedIntent::from_order(o) {
-                let e = self.entity_mut(id).unwrap();
-                if e.order_queue.len() >= ORDER_QUEUE_CAP {
-                    return Ok(()); // 满队丢新令（#7 候选语义，假设档）
-                }
-                e.order_queue.push(intent);
-                // 发令镜像在入队拍（假设档记模块注）
-                super::orderev::push(self, &o);
-                return Ok(());
-            }
-        } else {
-            // 显式令：清空整队（war3：非 shift 令取代整队）
-            self.entity_mut(id).unwrap().order_queue.clear();
-        }
-        self.execute(o)?;
-        // 发令事件入队（141：受理成功的命令镜像——脚本/网络/回放同径；
-        // Cast 不入队见 orderev 模块注释）
-        super::orderev::push(self, &o);
-        Ok(())
+        Ok(Some((id, o, queued)))
     }
 
     /// 令效果单源（apply 与弹栈共用；调用方已过常规闸——单位存在且
@@ -236,6 +260,9 @@ impl World {
         }
         if let Some(o) = front.into_order() {
             let _ = self.execute(o);
+            // PopExec（分刀 2）：只同步 current_order 不点火——弹栈执行
+            // 开始才是真「当前令」（Cast 不入事件线，orderev 模块注释）
+            super::orderev::push(self, &o, super::orderev::OrderEventPhase::PopExec);
         }
     }
 

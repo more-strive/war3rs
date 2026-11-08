@@ -206,6 +206,7 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 256.0,
         y: 512.0,
         target: None,
+        phase: 0,
     })
     .unwrap();
     assert_eq!(int(&it, "got_id"), 851986);
@@ -221,6 +222,7 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 0.0,
         y: 0.0,
         target: Some(v_world),
+        phase: 0,
     })
     .unwrap();
     assert_eq!(int(&it, "got_id"), 851968 + 0x0F, "attack = 851983");
@@ -237,6 +239,7 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 0.0,
         y: 0.0,
         target: None,
+        phase: 0,
     })
     .unwrap();
     assert_eq!(int(&it, "got_id"), 851972);
@@ -246,6 +249,7 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 8.0,
         y: 9.0,
         target: None,
+        phase: 0,
     })
     .unwrap();
     assert_eq!(
@@ -261,6 +265,7 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 0.0,
         y: 0.0,
         target: None,
+        phase: 0,
     })
     .unwrap();
     // 记账随回灌更新
@@ -306,4 +311,38 @@ fn current_order_ledger_and_rejected_order_silent() {
     assert_eq!(int(&it, "player_hits"), before_hits, "拒令不计玩家级命中");
     it.call("probe_cur_order").unwrap();
     assert_eq!(int(&it, "probe_oid"), 851986, "拒令不改记账");
+}
+
+/// 三相门（ADR-0017 分刀 2）：QueuedIssue 只点火不翻 current_order
+/// （队令尚未执行——修 289「current_order 指向未执行令」疣）；PopExec
+/// 只翻不点火（弹栈执行开始才是真当前令——「弹栈不重发」维持）
+#[test]
+fn phase_gates_trigger_fire_and_state_sync() {
+    let mut it = setup();
+    let u_world = it.world_id_of(handle(&it, "u")).expect("u 已桥接");
+    let ev = |phase: u8| crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 0,
+        x: 256.0,
+        y: 512.0,
+        target: None,
+        phase,
+    };
+    // 基准：无事件时触发零发、current_order 零
+    assert_eq!(int(&it, "player_hits"), 0);
+    // QueuedIssue：触发发了（受理通知），current_order 不翻
+    it.fire_world_order(ev(1)).unwrap();
+    assert_eq!(int(&it, "player_hits"), 1, "受理通知照发");
+    it.call("probe_cur_order").unwrap();
+    assert_eq!(int(&it, "probe_oid"), 0, "队令不翻当前令记账");
+    // PopExec：current_order 翻到执行令，触发不发
+    it.fire_world_order(ev(2)).unwrap();
+    assert_eq!(int(&it, "player_hits"), 1, "弹栈不重发（触发零增量）");
+    it.call("probe_cur_order").unwrap();
+    assert_eq!(int(&it, "probe_oid"), 851986, "执行令入记账（move=851986）");
+    // Issue：点火 + 翻账（既有行为面）
+    it.fire_world_order(ev(0)).unwrap();
+    assert_eq!(int(&it, "player_hits"), 2);
+    it.call("probe_cur_order").unwrap();
+    assert_eq!(int(&it, "probe_oid"), 851986);
 }

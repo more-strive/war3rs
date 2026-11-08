@@ -37,31 +37,35 @@ fn accepted_orders_queue_kind_shaped_events() {
                 kind: OrderEventKind::Move,
                 x: 200.0,
                 y: 300.0,
-                target: None
+                target: None,
+                phase: OrderEventPhase::Issue
             },
             OrderEvent {
                 unit: a,
                 kind: OrderEventKind::AttackMove,
                 x: 400.0,
                 y: 500.0,
-                target: None
+                target: None,
+                phase: OrderEventPhase::Issue
             },
             OrderEvent {
                 unit: a,
                 kind: OrderEventKind::Attack,
                 x: 0.0,
                 y: 0.0,
-                target: Some(b)
+                target: Some(b),
+                phase: OrderEventPhase::Issue
             },
             OrderEvent {
                 unit: a,
                 kind: OrderEventKind::Stop,
                 x: 0.0,
                 y: 0.0,
-                target: None
+                target: None,
+                phase: OrderEventPhase::Issue
             },
         ],
-        "四基础令按受理序入队（apply 序确定）"
+        "四基础令按受理序入队（apply 序确定；显式令 Issue 相位）"
     );
     assert!(w.drain_order_events().is_empty(), "drain 取走即清");
 }

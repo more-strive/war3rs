@@ -141,10 +141,21 @@ impl<'a> crate::Interp<'a> {
                 .and_then(|t| self.sim.handle_of.get(&t).copied())
                 .map(crate::value::Handle),
         };
+        // 相位语义（ADR-0017 分刀 2）：触发器点火与 current_order 状态
+        // 同步解耦——QueuedIssue 只发受理通知（队令尚未执行，翻了就是
+        // 289 的「current_order 指向未执行令」疣）；PopExec 只同步
+        // （弹栈执行开始才是真当前令，不点火——「弹栈不重发」维持）
+        if ev.phase == 1 {
+            oe::fire(self, h, uc, pc, ctx)?;
+            return Ok(());
+        }
         if let Some(u) = self.units.get_mut(h) {
             u.current_order = ctx.id;
         }
-        oe::fire(self, h, uc, pc, ctx)
+        if ev.phase != 2 {
+            oe::fire(self, h, uc, pc, ctx)?;
+        }
+        Ok(())
     }
 
     /// 注入技能 order 串表（3.11b）：技能 4CC → 施法命令串（aord=Order，

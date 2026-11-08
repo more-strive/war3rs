@@ -364,3 +364,84 @@ endfunction";
     );
     assert_eq!(*log.borrow(), vec![aitb], "恰一次 cast，命中 AItb");
 }
+
+/// 即时分岔路由（ADR-0017 分刀 2）：`Instant*` 家族走 *_instant 后端法
+/// （stub override 后可分辨），非即时家族照旧走原法——默认委派只保
+/// 缺席链路，路由面由此测试锁定
+#[test]
+fn instant_family_routes_to_instant_backend_methods() {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    struct SplitRecorder {
+        next_id: u32,
+        log: Rc<RefCell<Vec<&'static str>>>,
+    }
+    impl SimBackend for SplitRecorder {
+        fn advance(&mut self) {}
+        fn spawn_unit(&mut self, _o: u8, _t: i32, _x: f32, _y: f32, _f: f32) -> u32 {
+            self.next_id += 1;
+            self.next_id
+        }
+        fn order_attack(&mut self, _u: u32, _t: u32) -> bool {
+            self.log.borrow_mut().push("attack");
+            true
+        }
+        fn order_move(&mut self, _u: u32, _x: f32, _y: f32) -> bool {
+            self.log.borrow_mut().push("move");
+            true
+        }
+        fn order_instant_attack(&mut self, _u: u32, _t: u32) -> bool {
+            self.log.borrow_mut().push("i_attack");
+            true
+        }
+        fn order_instant_move(&mut self, _u: u32, _x: f32, _y: f32) -> bool {
+            self.log.borrow_mut().push("i_move");
+            true
+        }
+    }
+
+    let script = "
+native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
+native Player takes integer number returns player
+native IssueTargetOrderById takes unit u, integer o, widget t returns boolean
+native IssuePointOrderById takes unit u, integer o, real x, real y returns boolean
+native IssueInstantTargetOrderById takes unit u, integer o, widget t, widget it returns boolean
+native IssueInstantPointOrder takes unit u, string o, real x, real y, widget it returns boolean
+globals
+    unit u1
+    unit u2
+    boolean r_atk = false
+    boolean r_move = false
+    boolean r_iatk = false
+    boolean r_imove = false
+endglobals
+function main takes nothing returns nothing
+    set u1 = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set u2 = CreateUnit(Player(1), 'hfoo', 100.0, 0.0, 0.0)
+    set r_atk = IssueTargetOrderById(u1, 851983, u2)
+    set r_move = IssuePointOrderById(u1, 851986, 50.0, 60.0)
+    set r_iatk = IssueInstantTargetOrderById(u1, 851983, u2, u2)
+    set r_imove = IssueInstantPointOrder(u1, \"move\", 70.0, 80.0, u2)
+endfunction";
+    let prog = w3jass::parse(script).expect("语法");
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+    let mut it = Interp::new();
+    it.load(units);
+    it.init_globals().expect("全局初始化");
+    let log = Rc::new(RefCell::new(Vec::new()));
+    it.set_sim_backend(Box::new(SplitRecorder {
+        next_id: 0,
+        log: Rc::clone(&log),
+    }));
+    it.call("main").expect("main");
+
+    let boolg = |n: &str| matches!(it.global(n), Some(crate::Value::Bool(true)));
+    assert!(boolg("r_atk") && boolg("r_move"));
+    assert!(boolg("r_iatk") && boolg("r_imove"), "Instant 四变体全受理");
+    assert_eq!(
+        *log.borrow(),
+        vec!["attack", "move", "i_attack", "i_move"],
+        "Instant* 分岔到 instant 法、非即时照旧（受理序=脚本序）"
+    );
+}

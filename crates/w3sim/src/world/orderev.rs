@@ -26,7 +26,23 @@ pub enum OrderEventKind {
     Stop,
 }
 
-/// 一条已受理命令的事件镜像（apply Ok 即入队，drain 取走即清）
+/// 事件相位（ADR-0017 分刀 2）：同一事件线形携带三种触发语境——
+/// 触发器点火与 `GetUnitCurrentOrder` 状态同步**解耦**（分刀 2 修 289
+/// 遗留语义疣：入队拍事件曾把 current_order 翻到**尚未执行**的队令上，
+/// 弹栈执行反而无人同步——脚本眼里「当前令」失真）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OrderEventPhase {
+    /// 显式令受理：点火触发 + 同步 current_order（既有行为）
+    Issue,
+    /// 队列入队镜像：点火触发（受理即镜像，289 假设档），**不**翻
+    /// current_order——队令还没执行
+    QueuedIssue,
+    /// 队列弹栈开始执行：只同步 current_order（此刻才是真「当前令」），
+    /// **不**点火——「弹栈不重发」（那是执行不是新发令，289 语义维持）
+    PopExec,
+}
+
+/// 一条已受理命令的事件镜像（apply/弹栈 Ok 即入队，drain 取走即清）
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OrderEvent {
     pub unit: EntityId,
@@ -36,6 +52,8 @@ pub struct OrderEvent {
     pub y: f32,
     /// 目标形的目标实体（Attack）；其余 None
     pub target: Option<EntityId>,
+    /// 触发语境（见 [`OrderEventPhase`]）
+    pub phase: OrderEventPhase,
 }
 
 impl World {
@@ -45,8 +63,10 @@ impl World {
     }
 }
 
-/// apply 受理成功后的入队点（world.rs apply 尾部调；Cast 不入队）
-pub(super) fn push(world: &mut World, o: &Order) {
+/// 事件入队点（apply 尾部 Issue/QueuedIssue、advance_queue PopExec 调；
+/// Cast 不入队）。PushExec 相名混称记档：枚举值是 [`OrderEventPhase`]，
+/// 本函数按 phase 参数分形
+pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
     let ev = match *o {
         Order::Move { unit, x, y } => OrderEvent {
             unit,
@@ -54,6 +74,7 @@ pub(super) fn push(world: &mut World, o: &Order) {
             x,
             y,
             target: None,
+            phase,
         },
         Order::AttackMove { unit, x, y } => OrderEvent {
             unit,
@@ -61,6 +82,7 @@ pub(super) fn push(world: &mut World, o: &Order) {
             x,
             y,
             target: None,
+            phase,
         },
         Order::Attack { unit, target } => OrderEvent {
             unit,
@@ -68,6 +90,7 @@ pub(super) fn push(world: &mut World, o: &Order) {
             x: 0.0,
             y: 0.0,
             target: Some(target),
+            phase,
         },
         Order::Stop { unit } => OrderEvent {
             unit,
@@ -75,6 +98,7 @@ pub(super) fn push(world: &mut World, o: &Order) {
             x: 0.0,
             y: 0.0,
             target: None,
+            phase,
         },
         // 技能令：五相位事件已覆盖（模块注释），不入队
         Order::Cast { .. } => return,
