@@ -127,6 +127,8 @@ fn describe(o: &Order) -> String {
         // 拾取令族（G4 地面物品穷举臂）：目标位是 VM 句柄号（下行
         // GroundItems 同一 id 空间）
         Order::PickupItem { item, .. } => format!("pick up #{item}"),
+        // 保持姿态（H 键穷举臂）
+        Order::Hold { .. } => "hold".to_string(),
         // 学技能（真人操作链第二刀）：目标位是技能 4CC
         Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
         // 聊天（真人聊天链）：无目标反馈——经服务器台账与脚本世界消化
@@ -635,6 +637,22 @@ pub(super) fn handle_input(
                 view,
             );
         }
+    }
+
+    // H：保持姿态（多选全体；SOLO 行 118——原版 H 键）
+    if !typing && keys.just_pressed(KeyCode::KeyH) {
+        let units = selection::command_units(&renderer.selection, &view.units, renderer.hero);
+        let batch = input::hold_for(&units);
+        submit_all(
+            renderer,
+            Some(sc),
+            orders,
+            note,
+            orders_sent,
+            batch,
+            &mut sound,
+            view,
+        );
     }
 
     // 空格：停止（多选全体）。WASD 已经占用了 S，所以停止键让给空格

@@ -380,7 +380,15 @@ impl World {
                             None => acts.push(Act::Stand),
                         },
                         None => {
-                            acts.push(if e.auto_acquire && e.goal.is_some() {
+                            // 保持姿态（H 键，SOLO 行 118）：仅射程内采集、
+                            // 永不 Follow——原版 H 核心语义（优先于 attack-
+                            // move 分支；goal 恒空，移动拍自然站桩）
+                            acts.push(if e.hold.is_some() {
+                                match ai::acquire_hold(&self.entities, i) {
+                                    Some(j) => Act::AttackAt(j),
+                                    None => Act::Stand, // 射程内无敌 → 站桩
+                                }
+                            } else if e.auto_acquire && e.goal.is_some() {
                                 match ai::acquire(&self.entities, i) {
                                     Some((j, true)) => Act::AttackAt(j),
                                     Some((j, false)) => Act::Follow(j),

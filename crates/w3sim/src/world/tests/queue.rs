@@ -266,3 +266,47 @@ fn queue_pop_emits_pop_exec_phase_event() {
     assert_eq!(pops[0].kind, crate::world::orderev::OrderEventKind::Move);
     assert_eq!((pops[0].x, pops[0].y), (bx, by));
 }
+
+/// shift+H（H 保持入队）：队尾依序弹栈执行落 hold 姿态（可排队族第 6 形）
+#[test]
+fn queued_hold_executes_on_pop_with_stance() {
+    let mut w = World::new_single_lane_3v3();
+    let (sx, sy) = {
+        let e = w.entity(3).unwrap();
+        (e.x, e.y)
+    };
+    // 当前令：远点移动（多拍走完，给弹栈留窗口）
+    w.apply(Order::Move {
+        unit: 3,
+        x: sx + 400.0,
+        y: sy,
+    })
+    .unwrap();
+    let intent = crate::QueuedIntent::from_order(Order::Hold { unit: 3 }).expect("Hold 可排");
+    w.apply(Order::Queued(intent)).unwrap();
+    assert_eq!(w.queue_len(3), 1, "Hold 入队（可排队族）");
+    // 未弹栈前 hold 不落（队令尚未执行）
+    assert!(w.entity(3).unwrap().hold.is_none(), "队令未执行不落姿态");
+    // 到达拍弹栈：hold 姿态落位（goal 清、锚=到位坐标）
+    for _ in 0..40 {
+        w.step();
+        if w.queue_len(3) == 0 {
+            break;
+        }
+    }
+    assert!(w.queue_len(3) <= 1, "到达拍弹栈（Hold 在队或已续跑）");
+    let e = w.entity(3).unwrap();
+    assert!(e.hold.is_some(), "弹栈执行落保持姿态");
+    assert!(e.goal.is_none(), "hold 清场同 Stop");
+    // PopExec 事件 kind = Hold（orderev 映射臂）
+    let evs = w.drain_order_events();
+    let pops: Vec<_> = evs
+        .iter()
+        .filter(|e| e.phase == crate::world::orderev::OrderEventPhase::PopExec)
+        .collect();
+    assert!(
+        pops.iter()
+            .any(|e| e.kind == crate::world::orderev::OrderEventKind::Hold),
+        "弹栈拍 Hold 事件（orderev 映射臂）"
+    );
+}

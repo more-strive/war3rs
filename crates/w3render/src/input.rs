@@ -101,7 +101,10 @@ pub fn command_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> Vec<O
         let mut batch = Vec::with_capacity(units.len() * 2);
         for &u in units {
             batch.push(Order::Move { unit: u, x, y });
-            if let Some(q) = Order::queued(Order::PickupItem { unit: u, item: g.id }) {
+            if let Some(q) = Order::queued(Order::PickupItem {
+                unit: u,
+                item: g.id,
+            }) {
                 batch.push(q);
             }
         }
@@ -132,6 +135,11 @@ pub fn attack_move_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> V
 /// 停止对一组单位发令（空格的多选形态）
 pub fn stop_for(units: &[EntityId]) -> Vec<Order> {
     units.iter().map(|&u| Order::Stop { unit: u }).collect()
+}
+
+/// 保持姿态对一组单位发令（H 键的多选形态；SOLO 行 118）
+pub fn hold_for(units: &[EntityId]) -> Vec<Order> {
+    units.iter().map(|&u| Order::Hold { unit: u }).collect()
 }
 
 // 施法瞄准族（S6-W3 体量拆分刀 299）：类型与落令迁 [`crate::cast`]——
@@ -189,6 +197,8 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 拾取令族（G4 地面物品穷举臂）：落点=物品世界坐标——客户端
         // 地面层渲染归交互腿，v1 无落点（LearnSkill 同规）
         Order::PickupItem { .. } => None,
+        // 保持姿态（H 键穷举臂）：无落点——原地保持，HUD 提示行即反馈
+        Order::Hold { .. } => None,
         // 学技能（真人操作链第二刀）：无落点——HUD 提示行即反馈
         Order::LearnSkill { .. } => None,
         // 聊天（真人聊天链）：无世界落点
@@ -207,7 +217,9 @@ mod tests {
     use crate::scene::{MarkerKind, Renderer};
     use crate::terrain::BakeOptions;
     use w3formats::w3e::{Terrain, TilePoint};
-    use w3proto::{ClientView, EntityKind, EntityState, GroundItemEntry, GroundItems, ServerMsg, Snapshot};
+    use w3proto::{
+        ClientView, EntityKind, EntityState, GroundItemEntry, GroundItems, ServerMsg, Snapshot,
+    };
 
     const VP: [f32; 2] = [1280.0, 720.0];
 
@@ -678,7 +690,6 @@ mod tests {
         panel.skill_points = 0;
         assert_eq!(learn_hud_key(&panel, HudKey::Ability(0)), None);
     }
-
 
     /// 地面物品命中（G4 交互腿）：右键点物品 → [Move 到物品位,
     /// Queued(PickupItem)] 批——走触拾取零新机制（Shift 队列既有路：

@@ -23,6 +23,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         path: Vec::new(),
         attack: None,
         auto_acquire: false,
+        hold: None,
         cooldown: 0,
         profile: crate::AttackProfile::default(),
         backswing: 0,

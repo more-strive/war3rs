@@ -269,6 +269,67 @@ fn despawn_removes_entity_and_world_keeps_stepping() {
     // ——下一刀的世界→VM 同步链靠 Died 区分两者
 }
 
+/// 保持姿态（H 键，SOLO 行 118）：锚位+自动采集原子落地；决策臂三态——
+/// 射程内采集 AttackAt / 出射程站桩不追 / 任意新显式令清位。锚位入哈希
+#[test]
+fn hold_order_stance_and_decision_semantics() {
+    let mut w = World::new_single_lane_3v3();
+    let hero = w.entities.iter().find(|e| e.kind == Kind::Hero).unwrap().id;
+    // 原子落地：Stop 式清场 + 锚位 + 自动采集
+    w.apply(Order::Hold { unit: hero }).unwrap();
+    let e = w.entity(hero).unwrap();
+    assert_eq!(e.hold, Some((e.x, e.y)), "锚位=受令时当前位");
+    assert!(e.auto_acquire, "保留自动采集（与 Stop 的差异点）");
+    assert!(e.goal.is_none() && e.attack.is_none(), "站桩清场同 Stop");
+    // 任意新显式令清位（Move 同 Stop）
+    w.apply(Order::Move {
+        unit: hero,
+        x: 700.0,
+        y: 700.0,
+    })
+    .unwrap();
+    let e = w.entity(hero).unwrap();
+    assert!(e.hold.is_none(), "新显式令清保持位");
+}
+
+/// 保持姿态·不追击（原版 H 核心）：射程内敌人挨打、逃出射程即松手站桩
+/// ——决策臂恒不 Follow（与 attack-move 的差异点；两跑确定）
+#[test]
+fn hold_never_chases_target_leaving_range() {
+    let mut w = World::new_single_lane_3v3();
+    let striker = w.entities.iter().find(|e| e.kind == Kind::Hero).unwrap().id;
+    let foe = w
+        .entities
+        .iter()
+        .find(|e| e.team == 1 && e.kind == Kind::Hero)
+        .unwrap()
+        .id;
+    // 敌人放攻击射程内（贴身 60）→ hold 单位应采集并 AttackAt（不 Follow）
+    let (sx, sy) = (w.entity(striker).unwrap().x, w.entity(striker).unwrap().y);
+    let f = w.entity_mut(foe).unwrap();
+    f.x = sx + 60.0;
+    f.y = sy;
+    w.apply(Order::Hold { unit: striker }).unwrap();
+    run(&mut w, 2);
+    let max_hp = w.entity(foe).unwrap().definition().max_hp as f32;
+    let hurt = w.entity(foe).unwrap().life() < max_hp;
+    let e = w.entity(striker).unwrap();
+    assert!(
+        e.windup.is_some() || e.cooldown > 0 || hurt,
+        "射程内采集：出手/已伤害（不追也打得着）"
+    );
+    assert!(e.goal.is_none(), "永不产生追击 goal");
+    assert!(e.hold.is_some(), "hold 姿态不松");
+    // 敌人拉出 aggro 圈：决策臂无射程内目标 → 站桩，不产生追击 goal
+    let f = w.entity_mut(foe).unwrap();
+    f.x = sx + 5000.0;
+    f.y = sy;
+    run(&mut w, 3);
+    let e = w.entity(striker).unwrap();
+    assert!(e.goal.is_none(), "目标出射程：不追（goal 恒空）");
+    assert!(e.hold.is_some(), "站桩语义：hold 不松");
+}
+
 /// 攻击移动（2.3 玩家侧）：姿态令在 apply 内原子落地——goal + 索敌位
 /// 同设；后续显式令（Move/Attack/Stop）照旧清位；越界与 Move 同拒
 #[test]

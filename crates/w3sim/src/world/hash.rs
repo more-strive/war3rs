@@ -363,6 +363,11 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         }
         // attack-move 姿态位：改变"谁会打谁"，语义字段漏掉 = 哈希失真
         feed(u8::from(e.auto_acquire), &mut h);
+        // 保持姿态（H 键）：锚位有无可观测演化（有 = 决策臂走射程内采集）
+        match e.hold {
+            None => feed(0, &mut h),
+            Some(_) => feed(1, &mut h),
+        }
         // Shift 指令队列（ADR-0017 分刀 1）：待执行意图是可观测演化态——
         // 两个"此刻同位"的世界一个下一步走移动一个下一步施法，不能哈希
         // 一致。入列序确定（队尾 push/队首 pop）；深度上限 32 < 255 单字节

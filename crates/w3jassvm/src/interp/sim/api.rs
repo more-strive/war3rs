@@ -130,6 +130,9 @@ impl<'a> crate::Interp<'a> {
                 oe::PLAYER_ISSUED_ORDER,
                 851968 + 0x04,
             ),
+            // 保持姿态（H 键）：holdposition=851993（orderev orders 表
+            // 互证——851990 patrol/851993 holdposition）
+            4 => (oe::UNIT_ISSUED_ORDER, oe::PLAYER_ISSUED_ORDER, 851993),
             _ => return Ok(()),
         };
         let ctx = crate::interp::sched::OrderCtx {

@@ -166,6 +166,8 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
         },
         // 拾取令族（G4 地面物品）：纯 id 面（回放换算同格）
         w3proto::Order::PickupItem { unit, item } => w3sim::Order::PickupItem { unit, item },
+        // 保持姿态（H 键）：纯 id 面（回放换算同格）
+        w3proto::Order::Hold { unit } => w3sim::Order::Hold { unit },
         // 聊天（真人聊天链）：字节面直通——重放侧经 Match 同一道生效拍拦截
         w3proto::Order::Chat { len, buf } => w3sim::Order::Chat { len, buf },
         // Shift 排队（ADR-0017 分刀 1）：内码 → proto 内令 → sim 内令 →

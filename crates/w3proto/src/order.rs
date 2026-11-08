@@ -68,6 +68,12 @@ pub enum Order {
     /// 拒）；射程闸在 VM 消费拍（100 假设档——走触拾取 UX 归交互腿）。
     /// 可排队族（Shift 拾取连招），线编码 1+4+4=9B < 缓冲 18B
     PickupItem { unit: EntityId, item: u32 },
+    /// 保持姿态（真人操作链 H 键，SOLO 行 118）：原地站桩、仅攻击
+    /// **射程内**目标、永不追击——原版 H 核心语义（与 Stop 的差异是
+    /// 保留自动采集姿态、与 attack-move 的差异是不 Follow 不推进）。
+    /// 无坐标/目标形式——锚位在 sim 执行拍取当前位。可排队族
+    /// （Shift+H），线编码 1+4=5B < 缓冲 18B
+    Hold { unit: EntityId },
     /// 学技能（真人操作链第二刀）：`ability` = 技能 4CC。无坐标/目标形式
     /// ——学习不落点。语义闸在 VM 引擎面（技能点/技能册/上限/习得等级
     /// 门槛，数据来自 AbilityCatalog 的 levels/reqLevel 列），本令只带
@@ -226,6 +232,11 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_u32(unit);
             out.put_u32(item);
         }
+        // 保持姿态（H 键）：纯 id 面，无量化（Stop 同形）
+        Order::Hold { unit } => {
+            out.put(13);
+            out.put_u32(unit);
+        }
         Order::Chat { len, ref buf } => {
             out.put(9);
             out.put(len);
@@ -291,6 +302,7 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             unit: c.u32()?,
             item: c.u32()?,
         }),
+        13 => Ok(Order::Hold { unit: c.u32()? }),
         9 => {
             let len = c.u8()?.min(63) as usize;
             let mut buf = [0u8; 63];
@@ -447,6 +459,22 @@ mod tests {
         assert_eq!(used, buf.len());
         assert_eq!(buf[0], 12, "tag 12 定档");
         let wrapped = Order::queued(o).expect("拾取令应可排");
+        let inner = wrapped.queued_inner().unwrap();
+        assert_eq!(Order::decode(inner).unwrap().0, o);
+    }
+
+    /// 保持姿态往返（H 键）：tag 13 定档 + 纯 id 面 + 排队装载（5B <
+    /// 18B 缓冲——Shift+H 入队可行）
+    #[test]
+    fn hold_roundtrip() {
+        let o = Order::Hold { unit: 7 };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 13, "tag 13 定档");
+        let wrapped = Order::queued(o).expect("Hold 应可排");
         let inner = wrapped.queued_inner().unwrap();
         assert_eq!(Order::decode(inner).unwrap().0, o);
     }

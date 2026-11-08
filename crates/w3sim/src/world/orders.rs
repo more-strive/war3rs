@@ -146,6 +146,7 @@ impl World {
             | Order::BuyItem { unit, .. }
             | Order::UseItem { unit, .. }
             | Order::UseItemOnDestructable { unit, .. }
+            | Order::Hold { unit }
             | Order::PickupItem { unit, .. }
             | Order::LearnSkill { unit, .. } => unit,
             // 排队包裹已在剥壳循环展开（into_order 不产 Queued）——逻辑
@@ -174,6 +175,7 @@ impl World {
                 e.goal = Some((x, y));
                 e.path.clear(); // 缓存失效，移动拍按新 goal 重算
                 e.attack = None;
+                e.hold = None; // 新显式指令清保持位（H 窗）
                 e.auto_acquire = false; // 新显式指令取消姿态（attack-move 由桥随后单独开启）
             }
             // 攻击移动 = Move 的全部效果 + 姿态开启（原子——录像回放与桥侧
@@ -184,6 +186,7 @@ impl World {
                 e.goal = Some((x, y));
                 e.path.clear();
                 e.attack = None;
+                e.hold = None; // 新显式指令清保持位（H 窗）
                 e.auto_acquire = true;
             }
             Order::Attack { unit, target } => {
@@ -194,6 +197,7 @@ impl World {
                 let ok = self.entity(target).map(|t| t.is_alive()).unwrap_or(false);
                 let e = self.entity_mut(unit).unwrap();
                 e.attack = ok.then_some(target);
+                e.hold = None; // 新显式指令清保持位（H 窗）
                 e.auto_acquire = false;
                 if ok {
                     e.goal = None;
@@ -206,7 +210,20 @@ impl World {
                 e.goal = None;
                 e.path.clear();
                 e.attack = None;
+                e.hold = None; // 停止清保持位（H 窗——H 的反义令）
                 e.auto_acquire = false;
+            }
+            // 保持姿态（H 键，SOLO 行 118）：Stop 的全部清场 + 锚位当前
+            // 位 + 保留自动采集——决策臂（world.rs）按锚位语义给「仅射程
+            // 内采集、永不 Follow」。可排队族：shift+H 弹栈执行亦走本臂
+            Order::Hold { unit } => {
+                let e = self.entity_mut(unit).unwrap();
+                e.backswing = 0; // 打断后摇（war3 手感，Stop 同法）
+                e.goal = None;
+                e.path.clear();
+                e.attack = None;
+                e.auto_acquire = true;
+                e.hold = Some((e.x, e.y));
             }
             // 购物＝旁路入队（世界无物品/金币概念——语义闸在 VM；商店
             // 须存在且存活，买家常规闸已在上方共用路径过）。不镜像发令

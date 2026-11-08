@@ -389,6 +389,11 @@ pub enum Order {
     Stop {
         unit: EntityId,
     },
+    /// 保持姿态（真人操作链 H 键）：原地站桩、仅射程内采集、永不追击
+    /// ——锚位在执行拍取当前位；可排队族（Shift+H）
+    Hold {
+        unit: EntityId,
+    },
     /// 攻击移动（2.3 残余·玩家侧）：Move + 自动索敌姿态在 apply 内**原子**落地
     /// ——桥侧旧两步法（apply 后单独开位）保留兼容，但录像/命令流走本变体，
     /// 回放与实况同径（姿态不丢——desync 纪律）
@@ -604,6 +609,12 @@ pub struct Entity {
     /// definition().aggro）；交战中 goal 不清——目标死后恢复行军。
     /// apply 的新显式指令一律清此位；桥经 set_auto_acquire 单独开启
     pub auto_acquire: bool,
+    /// 保持姿态（真人操作链 H 键，SOLO 行 118）：锚位 = 受令时当前位
+    /// （v1 不回驻——被推挤后不归位记假设档）。决策臂语义：仅攻击
+    /// **射程内**目标、永不 Follow 追击——与 Stop 的差异是保留自动采集、
+    /// 与 attack-move 的差异是不推进。任意新显式指令清此位（Stop 同法）。
+    /// 进哈希（姿态位，auto_acquire 同法）
+    pub hold: Option<(f32, f32)>,
     /// 攻击冷却剩余 tick（自**出手**起算——BAT 语义，前置期不计时）
     pub cooldown: u32,
     /// 攻击时序画像（默认即时近战；桥接层经 set_attack_profile 注入真实时序）

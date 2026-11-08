@@ -107,6 +107,7 @@ impl World {
             path: Vec::new(),
             attack: None,
             auto_acquire: false,
+            hold: None,
             cooldown: 0,
             profile: AttackProfile::default(),
             backswing: 0,

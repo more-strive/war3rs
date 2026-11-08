@@ -24,6 +24,8 @@ pub enum OrderEventKind {
     Attack,
     /// 停止（无目标形，id=851972）
     Stop,
+    /// 保持姿态（H 键；id=851993 holdposition——orderev/orders 表互证）
+    Hold,
 }
 
 /// 事件相位（ADR-0017 分刀 2）：同一事件线形携带三种触发语境——
@@ -95,6 +97,14 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
         Order::Stop { unit } => OrderEvent {
             unit,
             kind: OrderEventKind::Stop,
+            x: 0.0,
+            y: 0.0,
+            target: None,
+            phase,
+        },
+        Order::Hold { unit } => OrderEvent {
+            unit,
+            kind: OrderEventKind::Hold,
             x: 0.0,
             y: 0.0,
             target: None,
