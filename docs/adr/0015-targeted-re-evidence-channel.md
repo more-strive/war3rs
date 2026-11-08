@@ -122,3 +122,35 @@ w3assets 现行 MODL 跳读不损（实现刀可顺带补全头部字段）。
 **残余（#1b）**：`collision × scale` 乘法缺函数级伪代码——读 +0x410 的
 渲染函数未定位（struct 偏移无法直接 xref，入口已记档）；最终像素归
 实拍通道（三岔口：圈内径/椭圆纵横比/高空 selZ 偏移）。
+
+### #1b 探针进展二（2026-11-08 第二次定点，热快照复用全程 CLI）
+
+**新定案证据（地址+伪代码全文在 D:\tools\rea-demo\q1_*.out）**：
+
+1. **选圈 decal 创建器 = FUN_6f74da00**（伪代码全文已录）：W = 管理器
+   虚调用（`(*(manager_vt+0xf0))(unit)`——this 是 decal manager 非
+   单位对象），**H = W × 0.5（2:1 椭圆——等距投影纵横比，渲染侧
+   新引擎事实：选圈非正圆而是 2:1 扁椭圆）**；材质名
+   `FUN_6f701d50("ColorFriend", 0)`；decal 句柄存 `unit+0x8c`；
+   `FUN_6f713250(buf, &W, &H, unit+0xc, 1)`。
+2. **选圈纹理 = 每玩家色变体族**：FUN_6f335e90（皮肤装载器）以
+   `"%s%02u"`（元素名+玩家序号 00-23，24 变体）批量装载两套纹理数组
+   （DAT_6fbe6188/61a0）+ ColorFriend/ColorNeutral/ColorEnemy 三材质
+   分组（DAT_6fbe61a4/a8/ac）——选圈是皮肤系统元素
+   （"SelectionCircle" 串在 CSkinManager 名表 0x6f989524，CGameUI
+   assert 串同域），非单贴图染色。
+3. **虚表坐标**：CSelectable vtable 0x6fa4a118（80 项；槽60=+0xf0
+   基桩 `return 0`）；CUnit vtable 0x6fa4a704（118 项；槽60=
+   0x6f66e550→0x6f66ea60=标志谓词非圈宽——manager 才是圈宽虚表宿主）。
+4. **死路记档**：FUN_6f74da00/6f74d290/6f74d500/6f74e420 在 1.26
+   Game.dll **零 E8/E9 直调、零立即数引用、零数据指针**——指针表驱动
+   或 1.26 内路径旁路；immediate 偏移扫描的 +0x410 站点两簇均假阳性
+   （簇A=CGameUI.cpp 面板字段〔assert 串直接点名〕、簇B=类型
+   post-init〔scale+modelScale 但零 collision 联读〕）——**偏移不可
+   xref 结论二次复现，且立即数扫描会引入无关结构假阳性，勿再走**。
+
+**#1b 下一跳（入口已锁）**：① FUN_6f74d500 直调 Caller 窗
+（0x6f74d2a3 包装函数 → 其上游 = decal manager 实例化链，顺藤摸
+vtable+0xf0 实体）；② FUN_6f713250（decal create）全 Caller 集的
+W/H 实参源。公式本体（collision×scale 或其缓存副本）与建筑族分支
+仍未闭——**307 建筑让位维持**，#1b 闭合前不动实现。
