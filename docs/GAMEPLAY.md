@@ -20,7 +20,8 @@
   （DotA 6.83d 归档缺的是 war3mapUnits.doo——单位放置；**树的放置不缺**。）
 - **底表已进级联**：objdata `("DoodadData", Doodads\Doodads.slk)` 与
   DoodadMetaData 已注册合并；w3b（可破坏物修改表）/w3d（装饰物）经
-  `Map.destructibles/doodads` ObjectTable 可读。
+  `Map.destructibles/doodads` ObjectTable 可读——w3b 合并投影已落
+  （`destructible_catalog_with_mods`，G1b；w3d 侧无破坏物消费面不合并）。
 - **VM 物品域已有地面语义**（第三十二刀，item.rs）：物品句柄表
   （背包 = holder+slot 挂条目）、`CreateItem`/`SetItemPosition`/`GetItemX/Y`、
   卸下即落地；枚举留桩（`EnumItemsInRect`，EnumCtx 面）。
@@ -77,8 +78,14 @@
   selcircsize/numVar/Name 原文）+ lib.rs re-export；语料锁三件
   （tests/destructibles.rs：底表锚 ATtr 全列实值 + doo 放置剖面分布锁 +
   树族全集锁「恰 4 型」）。**探针反转记档**（§一）：VM native 大域因零
-  脚本调用密度缩面，句柄表最小面随 G2 设计定。**G1b 余量**：w3b 修改表
-  覆盖合并（图内 D00B×227/D000×18 自定义破坏物——切元数据 4CC 链）。
+  脚本调用密度缩面，句柄表最小面随 G2 设计定。**G1b ✅（2026-11-08 落库）**：
+  w3b 修改表覆盖合并（`destructible_catalog_with_mods`——merge_table 通用管道
+  报告应用：标准段覆盖原册、自定义段父本克隆派生，列映射切元数据 4CC 链兑现
+  记档；语料锁 orig=2/custom=8 全实值）。**表族再勘误**：旧记「D00B×227/
+  D000×18 自定义破坏物走 w3b」系误记——D0xx 266 条真身是 w3d 装饰物修改表
+  自定义（父本全装饰族，非破坏物）；真 w3b 自定义段是 **B0xx 八型脚本面
+  破坏物**（doo 零放置纯脚本创建：Treant 伪装树×2 + Sprout 发芽树 + 9999HP
+  路障×2 + 魔像/笼/陷阱）。
 - **G2 破坏物世界实体化 ✅（第三百零四刀，2026-11-08 落库——301 拆分刀
   解除阻塞后按序认领）**：w3sim 新 world/destructs.rs——`Destructible`
   表（kind/variation/x/y/z/hp/alive，doo 种子序=索引=世界 id 确定性）+
@@ -89,10 +96,12 @@
   GetWidgetLife 破坏物臂——单位半边 fall-through 不吞 units 域既有实现）。
   **DotA 真语料对拍实证**（tests 锁）：wpm 不承载树格（767/3676=20.9% 树格
   在 wpm 堵面属地形重合）；在册放置 life 恒 100（255 峰 1327 条全属装饰物
-  族/自定义破坏物不入种——缺行 1327 = 装饰物 1061 + D0xx 自定义 266）；
+  族/自定义破坏物不入种——缺行 1327 = 装饰物 1061 + D0xx 266〔G1b 勘误：
+  D0xx 全属 w3d 装饰物派生，非破坏物——「缺行」实无破坏物缺口〕）；
   树族恰 3676（ATtr2061+NTtw1551+ATtc/NTtc64）HP 全 50 全遮挡；真语料
   serve/tavern/solo/dota e2e 树种子入世界全绿。**余量**：CreateDestructable
-  族/伤害半杀链/widget 全家归 G3+；w3b 修改表覆盖（D0xx 266 条）归 G1b；
+  族/伤害半杀链/widget 全家归 G3+〔CreateDestructable 数据面已由 G1b
+  就绪——B005 Sprout Tree 等脚本树已入合并册〕；
   life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
 - **G3 破坏物下行 + 渲染 + 交互 ◐（下行腿 ✅ 第三百零八刀 + 交互令族腿 ✅
   第三百一十一刀 + **渲染腿 ✅ 第三百一十刀**（2026-11-08——三腿全通））**：「静态地图件一次下行（语义档：树不走
@@ -112,19 +121,9 @@
   **余量**：树 MDX 渲染腿（w3assets MDX 栈 impostor 复用——渲染腿窗
   在途）、伤害半杀链/CreateDestructable 族（G2 余量顺延）、渐回真值
   定案（真机/REA）、真图脚本侧钩子面、0 充能移除（G4）归 G3 续刀。
-- **G4 地面物品 ◐（数据面+拾取令族 ✅ 第三百一十二刀，2026-11-08）**：
-  两档定案采**视图提取档**（VM item 域是地面物品权威——CreateItem/
-  SetItemPosition 脚本面在 VM，sim 无物品概念纪律不动）：VM `ground_items()`
-  提取（alive∧无主，全可见假设档）→ Pump 供给 → proto tag17 `GroundItems`
-  整表覆盖变更才发（逐连接全表对拍+重连重发含空表——拾取清空那拍空表
-  到达清地面层）+ ClientView.ground_items + proto tag12 `PickupItem{unit,item}`
-  （item=VM 句柄号=下行 id 同空间；可排队第七族）+ w3sim 旁路请求 +
-  wire/playback/testkit/ingest 臂 + 桥 authority（can_pickup_item）/泵 → VM
-  `engine_pickup_item`（在地面闸→射程闸 100 假设档→attach_to_unit 入包
-  ——UnitAddItem 同径共用体，技能码表重算）。e2e：落地→地面表→拾取入包
-  →表清；超距拒留地面。**余量**：渲染腿（图标落地/点击拾取 UX——与 ⑩
-  app 面错峰）、走触拾取（移动到位再拾）、满包语义细分、物品可见性真机
-  定案、圣剑掉落 e2e（真图脚本驱动——DropItem 触发面）。
+- **G4 地面物品**：世界物品表（VM 记账 → 视图提取或 sim 实体，两档在刀内
+  定案）+ 下行族 + 拾取令（右键/走触）+ 渲染（图标落地）+ e2e（圣剑掉落
+  →拾取→再掉落）。
 - **G5 物品 CD**：sim `UseItem` 冷却记账（画像数据源 amcs 同链？——物品 CD
   在 DotA 走脚本还是引擎待定案，**先真机/REA 定来源**）+ cooldowns 下行扩
   物品格 + HUD 物品格扫光（hud/cd.rs 物品臂解锁）。
