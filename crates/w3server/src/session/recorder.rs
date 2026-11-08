@@ -1,11 +1,23 @@
 //! 录像记账域：命令流（生效序）与哈希检查点的记账、W3RP 文档导出。
 //! 「要么完整、要么不给」的完整性判断在这里——半份录像比没有更危险。
 
-use w3proto::{Tick, TICK_RATE_HZ};
+use w3proto::{PlayerId, Tick, TICK_RATE_HZ};
 
 use crate::wire::order_to_wire;
+use w3sim::Order as SimOrder;
 
-use super::{Match, RecordedOrder};
+use super::Match;
+
+/// 一条已生效的命令（录像单元：`seq` 保留下来，便于对照原对局的定序）。
+/// （file_size_limit 拆分刀自 session.rs 迁入——纯搬家零语义，路径经
+/// session.rs `pub use` 保持稳定）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RecordedOrder {
+    pub tick: Tick,
+    pub player: PlayerId,
+    pub seq: u64,
+    pub order: SimOrder,
+}
 
 impl Match {
     /// 至今已生效的命令流（录像的本体）

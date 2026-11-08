@@ -23,6 +23,8 @@ use crate::{APPLY_ERROR_KEEP, HASH_CHECKPOINT_EVERY, MAX_RECORDED_ORDERS};
 mod ingest;
 mod outfeed;
 mod recorder;
+
+pub use recorder::RecordedOrder;
 mod slots;
 mod supplements;
 mod tick_probe;
@@ -128,15 +130,6 @@ impl Pump for SyntheticPump {
     fn pump(&mut self, world: &Arc<Mutex<World>>) -> Vec<SimEvent> {
         world.lock().expect("世界锁中毒").step()
     }
-}
-
-/// 一条已生效的命令（录像单元：`seq` 保留下来，便于对照原对局的定序）
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct RecordedOrder {
-    pub tick: Tick,
-    pub player: PlayerId,
-    pub seq: u64,
-    pub order: SimOrder,
 }
 
 /// 槽位：玩家 ↔ 队伍 ↔ 英雄（单路 3v3：槽位 0..=5，英雄 id = 槽位 + 3）
