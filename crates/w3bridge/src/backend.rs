@@ -85,6 +85,10 @@ pub(crate) struct WorldBackend {
     /// 选择圈单位可能因隐藏块 is_hero=false，册是唯一可靠源）
     pub(crate) hero_of: std::collections::HashMap<u8, u32>,
     pub(crate) units: UnitCatalog,
+    /// 破坏物模板表（CreateDestructable 族 v1）：kind → hp/遮挡/树判据
+    /// ——装配期从破坏物目录快照（feeds.rs register 动态查表真值源）
+    pub(crate) destruct_templates:
+        std::collections::BTreeMap<[u8; 4], w3jassvm::DestructibleTemplateWire>,
     /// 单位自带技能表副本（115 刀）：spawn 时经 UnitInitialState.
     /// native_abilities 入 VM 册（GetUnitAbilityLevel 出生即真）
     pub(crate) unit_abilities: std::collections::BTreeMap<[u8; 4], Vec<[u8; 4]>>,

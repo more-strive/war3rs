@@ -49,6 +49,39 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             feed(b, &mut h);
         }
     }
+    // 脚本出生破坏物（CreateDestructable 族 v1）：动态输入不是静态数据
+    // ——born 集逐条全喂（条目通常个位数；只喂 id 会放过「同 id 不同
+    // 型/位」的出生差）。死亡照常走 destruct_dead——born 只证「生过」，
+    // 生死全周期由两集联合刻画
+    feed(world.destruct_born.len() as u8, &mut h);
+    for id in &world.destruct_born {
+        for b in id.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        if let Some(d) = world.destructibles.get(*id as usize) {
+            for b in d.kind {
+                feed(b, &mut h);
+            }
+            for b in d.variation.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in d.x.to_bits().to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in d.y.to_bits().to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in d.z.to_bits().to_le_bytes() {
+                feed(b, &mut h);
+            }
+            for b in d.hp.to_le_bytes() {
+                feed(b, &mut h);
+            }
+            feed(d.alive as u8, &mut h);
+            feed(d.blocks_path as u8, &mut h);
+            feed(d.is_tree as u8, &mut h);
+        }
+    }
     // 施法画像表（3.3）：模拟输入——键排序后入列（HashMap 迭代序不是
     // 确定性契约，排序后才是世界的确定函数）
     let mut profiles: Vec<_> = world.spell_profiles.iter().collect();

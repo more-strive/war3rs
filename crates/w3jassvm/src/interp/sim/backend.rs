@@ -2,8 +2,8 @@
 
 use super::wire::{
     AbilityProfileWire, AttributeBonusesWire, BuffProfileWire, CritProfileWire,
-    DestructibleSeedWire, MorphProfileWire, PathGridWire, StepEventWire, UnitInitialState,
-    WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
+    DestructibleSeedWire, DestructibleTemplateWire, MorphProfileWire, PathGridWire, StepEventWire,
+    UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 
 /// 用物品旁路请求（真人操作链）：`(单位世界 id, 槽位 0..=5, 目标世界
@@ -187,6 +187,24 @@ pub trait SimBackend {
     /// KillDestructable 死亡迁移：false = 越界/已死/后端无概念
     fn kill_destructible(&mut self, _id: u32) -> bool {
         false
+    }
+    /// 脚本建树世界侧出生（CreateDestructable 族 v1）：动态出生追加表尾
+    /// （id = 世界 id 确定性）。None = 无世界概念的后端（独立 VM 沿用
+    /// 零值行为——句柄照发但不映射世界 id，防御面如实）
+    fn spawn_destructible(&mut self, _seed: DestructibleSeedWire) -> Option<u32> {
+        None
+    }
+    /// 脚本建树模板表注入（桥装配期从破坏物目录快照——kind → hp/遮挡/
+    /// 树判据；CreateDestructable 动态查表，seed_destructibles 静态同源）
+    fn register_destructible_templates(
+        &mut self,
+        _entries: Vec<([u8; 4], DestructibleTemplateWire)>,
+    ) {
+    }
+    /// 脚本建树模板查表（CreateDestructable 动态面）：kind → hp/遮挡/
+    /// 树判据；None = 未注入表/未知型（VM 侧防御缺省收口）
+    fn destructible_template(&mut self, _kind: [u8; 4]) -> Option<DestructibleTemplateWire> {
+        None
     }
     /// GetWidgetLife 的破坏物读面：None = 越界/后端无概念
     fn destructible_life(&mut self, _id: u32) -> Option<f32> {

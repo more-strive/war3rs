@@ -270,6 +270,16 @@ pub struct DestructibleSeedWire {
     pub is_tree: bool,
 }
 
+/// 破坏物模板线上形（CreateDestructable 族 v1）：目录直读投影——动态
+/// 建树的 hp/遮挡/树判据真值（数值已由桥换算，DestructibleSeedWire 同款
+/// 纪律）；unknown kind 由 VM 侧防御缺省
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct DestructibleTemplateWire {
+    pub hp: i32,
+    pub blocks_path: bool,
+    pub is_tree: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CritProfileWire {
     pub ability: i32,

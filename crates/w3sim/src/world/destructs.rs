@@ -133,6 +133,39 @@ impl super::World {
     pub fn destruct_dead(&self) -> &std::collections::BTreeSet<u32> {
         &self.destruct_dead
     }
+
+    /// 脚本建树（CreateDestructable 族 v1，G3 续刀）：动态出生追加表尾
+    /// （id = 新 Vec 索引——VM 单线程逐拍调用序确定性）+ born 台账入册
+    /// （下行差分与哈希折叠消费面）+ 遮挡对称格写（kill 同构互逆）。
+    /// 返回世界 id
+    pub fn spawn_destructible(&mut self, seed: DestructibleSeed) -> u32 {
+        let id = self.destructibles.len() as u32;
+        if seed.blocks_path {
+            let key = self.arena.cell_of(seed.x, seed.y);
+            *self.destruct_blockers.entry(key).or_insert(0) += 1;
+            self.arena.block_cell(key.0, key.1);
+        }
+        self.destructibles.push(Destructible {
+            kind: seed.kind,
+            variation: seed.variation,
+            x: seed.x,
+            y: seed.y,
+            z: seed.z,
+            hp: seed.hp,
+            alive: true,
+            blocks_path: seed.blocks_path,
+            is_tree: seed.is_tree,
+        });
+        self.destruct_born.insert(id);
+        id
+    }
+
+    /// 脚本出生 id 有序集只读投影（破坏物下行差分台账消费面——与
+    /// [`Self::destruct_dead`] 同构：服务器逐连接「已告知」集做差，只报
+    /// 新生者；静态种子不入此集）
+    pub fn destruct_born(&self) -> &std::collections::BTreeSet<u32> {
+        &self.destruct_born
+    }
 }
 
 #[cfg(test)]
@@ -190,6 +223,75 @@ mod tests {
         assert!(w.kill_destructible(2));
         assert!(w.arena.walkable_at(x, y), "末遮挡迁出开格");
         assert!(w.destruct_blockers.is_empty());
+    }
+
+    #[test]
+    fn spawn_appends_id_and_records_born_ledger() {
+        let mut w = world4();
+        seed_at(&mut w, &[b"ATtr"], 100.0, 100.0, false);
+        // 动态出生：id = 追加表尾（种子 1 条 → 新生 id 1）；born 台账只
+        // 收动态（静态种子不入集）；字段全量落表
+        let id = w.spawn_destructible(DestructibleSeed {
+            kind: *b"B005",
+            variation: 0,
+            x: 70.0,
+            y: 70.0,
+            z: 0.0,
+            hp: 50,
+            blocks_path: true,
+            is_tree: true,
+        });
+        assert_eq!(id, 1, "出生 id = 表尾索引");
+        assert_eq!(w.destructibles_len(), 2);
+        let d = w.destructible(1).unwrap();
+        assert_eq!(
+            (d.kind, d.hp, d.is_tree, d.blocks_path),
+            (*b"B005", 50, true, true)
+        );
+        assert!(d.alive);
+        assert_eq!(w.destruct_born().len(), 1, "born 台账恰收新生者");
+        assert!(w.destruct_born().contains(&1));
+        // 出生遮挡对称格写（kill 互逆）——格 (2,2)（70/32 取整）
+        assert!(!w.arena.walkable_at(70.0, 70.0), "出生堵格");
+        assert!(w.kill_destructible(id));
+        assert!(w.arena.walkable_at(70.0, 70.0), "杀后开格");
+        // 出生树死亡照常入死亡集（生死全周期两集联合刻画）
+        assert!(w.destruct_dead().contains(&1));
+    }
+
+    #[test]
+    fn born_spawn_changes_hash_even_at_equal_shape() {
+        let mut a = world4();
+        let mut b = world4();
+        seed_at(&mut a, &[b"ATtr"], 100.0, 100.0, false);
+        seed_at(&mut b, &[b"ATtr"], 100.0, 100.0, false);
+        assert_eq!(a.hash(), b.hash(), "同种子同态哈希相等");
+        // 只在 a 出生一棵：表长差 → 哈希必异
+        a.spawn_destructible(DestructibleSeed {
+            kind: *b"B005",
+            variation: 0,
+            x: 200.0,
+            y: 200.0,
+            z: 0.0,
+            hp: 50,
+            blocks_path: false,
+            is_tree: true,
+        });
+        assert_ne!(a.hash(), b.hash(), "出生即异哈希");
+        // 同长不同型出生（正确性补口主判据）：b 出生同位 NTtw——表长
+        // 相同但 kind 折叠差异必须可见
+        b.spawn_destructible(DestructibleSeed {
+            kind: *b"NTtw",
+            variation: 0,
+            x: 200.0,
+            y: 200.0,
+            z: 0.0,
+            hp: 50,
+            blocks_path: false,
+            is_tree: true,
+        });
+        assert_eq!(a.destructibles_len(), b.destructibles_len(), "同表长");
+        assert_ne!(a.hash(), b.hash(), "同长不同型出生哈希必异");
     }
 
     #[test]

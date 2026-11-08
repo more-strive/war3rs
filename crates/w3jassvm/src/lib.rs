@@ -29,7 +29,7 @@ pub use interp::multiboard::BoardView;
 pub use interp::players::{PlayerControl, SlotState};
 pub use interp::sim::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
-    DestructibleSeedWire, HeroSeed, MorphProfileWire, PathGridWire, PickupItemWire, SimBackend,
+    DestructibleSeedWire, DestructibleTemplateWire, HeroSeed, MorphProfileWire, PathGridWire, PickupItemWire, SimBackend,
     StepEventWire, UnitInitialState, UseItemOnDestructableWire, UseItemRequestWire, WorldBuffEvent,
     WorldDeath, WorldOrderEvent, WorldSpell,
 };

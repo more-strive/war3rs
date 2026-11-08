@@ -156,6 +156,7 @@ impl<'a> ScriptedGame<'a> {
             born_crit: Default::default(),
             learned_crit: Default::default(),
             units,
+            destruct_templates: Default::default(),
             spawns: std::collections::HashMap::new(),
             info: std::collections::HashMap::new(),
             xp_range: DEFAULT_XP_RANGE,

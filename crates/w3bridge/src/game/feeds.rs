@@ -110,6 +110,24 @@ impl<'a> ScriptedGame<'a> {
         self.vm
             .with_sim_backend(|b| b.seed_destructibles(std::mem::take(&mut seeds)));
         self.vm.inject_destructables(count);
+        // 建树模板表（CreateDestructable 族 v1）：目录全量快照（含图内
+        // w3b 合并册条目——313 的 B0xx 脚本树），动态查表真值源
+        let templates: Vec<([u8; 4], w3jassvm::DestructibleTemplateWire)> = catalog
+            .entries
+            .iter()
+            .map(|(kind, e)| {
+                (
+                    *kind,
+                    w3jassvm::DestructibleTemplateWire {
+                        hp: e.hp,
+                        blocks_path: !e.walkable,
+                        is_tree: e.is_tree,
+                    },
+                )
+            })
+            .collect();
+        self.vm
+            .with_sim_backend(|b| b.register_destructible_templates(templates));
         println!("破坏物   : {count} 实体（树族 {trees}）入世界，目录缺行跳过 {skipped}");
         self
     }

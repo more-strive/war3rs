@@ -100,8 +100,10 @@
   D0xx 全属 w3d 装饰物派生，非破坏物——「缺行」实无破坏物缺口〕）；
   树族恰 3676（ATtr2061+NTtw1551+ATtc/NTtc64）HP 全 50 全遮挡；真语料
   serve/tavern/solo/dota e2e 树种子入世界全绿。**余量**：CreateDestructable
-  族/伤害半杀链/widget 全家归 G3+〔CreateDestructable 数据面已由 G1b
-  就绪——B005 Sprout Tree 等脚本树已入合并册〕；
+  族/伤害半杀链/widget 全家归 G3+〔**CreateDestructable 数据+核心腿已落**
+  （313 合并册 + 建树窗：sim `spawn_destructible` 出生/born 台账/哈希折叠
+  + VM 三件套 native + 桥持册——**下行腿（proto born 增列+server born 台账
+  +serve 合并册切换）拆后续刀**，born 集现无消费方=纯增量不改旧行为〕；
   life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
 - **G3 破坏物下行 + 渲染 + 交互 ◐（下行腿 ✅ 第三百零八刀 + 交互令族腿 ✅
   第三百一十一刀 + **渲染腿 ✅ 第三百一十刀**（2026-11-08——三腿全通））**：「静态地图件一次下行（语义档：树不走

@@ -297,6 +297,35 @@ impl SimBackend for WorldBackend {
     fn kill_destructible(&mut self, id: u32) -> bool {
         self.world_mut().kill_destructible(id)
     }
+    fn spawn_destructible(&mut self, seed: w3jassvm::DestructibleSeedWire) -> Option<u32> {
+        Some(
+            self.world_mut()
+                .spawn_destructible(w3sim::DestructibleSeed {
+                    kind: seed.kind,
+                    variation: seed.variation,
+                    x: seed.x,
+                    y: seed.y,
+                    z: seed.z,
+                    hp: seed.hp,
+                    blocks_path: seed.blocks_path,
+                    is_tree: seed.is_tree,
+                }),
+        )
+    }
+
+    fn register_destructible_templates(
+        &mut self,
+        entries: Vec<([u8; 4], w3jassvm::DestructibleTemplateWire)>,
+    ) {
+        self.destruct_templates = entries.into_iter().collect();
+    }
+
+    fn destructible_template(
+        &mut self,
+        kind: [u8; 4],
+    ) -> Option<w3jassvm::DestructibleTemplateWire> {
+        self.destruct_templates.get(&kind).copied()
+    }
 
     fn destructible_life(&mut self, id: u32) -> Option<f32> {
         self.world()

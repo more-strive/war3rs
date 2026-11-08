@@ -34,7 +34,7 @@ mod wire;
 pub use backend::{PickupItemWire, SimBackend, UseItemOnDestructableWire, UseItemRequestWire};
 pub use wire::{
     AbilityProfileWire, AttributeBonusesWire, BuffEffectWire, BuffProfileWire, CritProfileWire,
-    DestructibleSeedWire, HeroSeed, MorphProfileWire, PathGridWire, StepEventWire,
+    DestructibleSeedWire, DestructibleTemplateWire, HeroSeed, MorphProfileWire, PathGridWire, StepEventWire,
     UnitInitialState, WorldBuffEvent, WorldDeath, WorldOrderEvent, WorldSpell,
 };
 

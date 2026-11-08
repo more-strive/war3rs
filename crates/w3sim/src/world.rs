@@ -115,6 +115,9 @@ pub struct World {
     pub destructibles: Vec<destructs::Destructible>,
     /// 已杀破坏物 id 集（死亡迁移的唯一可变状态；哈希折叠此有序集）
     pub(crate) destruct_dead: std::collections::BTreeSet<u32>,
+    /// 脚本出生破坏物 id 集（CreateDestructable 族 v1；哈希折叠此集及
+    /// 各自条目——静态种子不入集；死亡随 destruct_dead 照常折叠）
+    pub(crate) destruct_born: std::collections::BTreeSet<u32>,
     /// 每格活遮挡计数（遮挡型种子的寻路 overlay；派生量不入哈希）
     pub(crate) destruct_blockers: destructs::Blockers,
 }

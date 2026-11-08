@@ -44,6 +44,7 @@ pub(crate) fn backend_with_unit(key: &[u8; 4], data: UnitData) -> WorldBackend {
         hero_ai: false,
         hero_of: std::collections::HashMap::new(),
         terrain: None,
+        destruct_templates: Default::default(),
         units: UnitCatalog {
             units: std::collections::BTreeMap::from([(*key, data)]),
             ..Default::default()
