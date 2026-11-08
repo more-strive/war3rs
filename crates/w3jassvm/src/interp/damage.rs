@@ -548,6 +548,9 @@ endfunction",
                 let Some(hp) = self.hp.get_mut(&id) else {
                     return false;
                 };
+                if *hp == 0 {
+                    return false; // 死树再伤如实拒（本测 603 行断言面）
+                }
                 let next = *hp - amount.round() as i32;
                 *hp = next.max(0);
                 true // 致死伤也算落地（真实现：≤0 路由杀树单源返 true）
