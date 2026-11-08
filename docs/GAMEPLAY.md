@@ -163,8 +163,14 @@
   ② 购买→信使建→PEON 翻面 + 投递转移链 e2e（bridge courier.rs 双测：
   h014 购买→engine_buy_unit 建于商店位→269 捕获→翻面往返；
   UnitAddItemById 携物→UnitRemoveItem 卸下→UnitAddItem 换主→槽 0
-  到货信使空——真图投递脚本同径 natives）。**余量**：③ 专 UI/快捷、
-  真图全链 e2e（serve 真图 C1O 周期+授施法跑通——依赖触发器面）、
+  到货信使空——真图投递脚本同径 natives）。**真图购买 e2e ✅（第三百
+  二十二刀，2026-11-08，w3cli/tests/serve_map_courier.rs——运行时普查
+  面）**：真图组装（进场链）→ 脚本 init 上架运行 → hero 对候选实体
+  暴力 BuyItem 'h014'（诚实闸拒非上架者）→ 世界出现 h014 信使归买主
+  ——**静态追踪发散记档**：war3map.j 的 FP0=UI 目录表、ZS=60 物品表
+  均不含 h014，上架面运行时才见真（脚本动态 stocking 在我们 VM 真实
+  运行的运行时证据）。**余量**：③ 专 UI/快捷、投递施法全链（C1O 授
+  'Avul' 跑通已过、玩家施放信使技→转移的真图断言——依赖施法触发面）、
   复活链。
 
 依赖序：G0 → G1 → (G2 → G3) ∥ (G4) → G5；G6 依赖 G4。G2 与轨道⑦ 错峰
