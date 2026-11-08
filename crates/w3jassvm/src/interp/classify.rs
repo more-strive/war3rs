@@ -163,6 +163,45 @@ pub(crate) fn native(
             it.classify.convert(h, code);
             r(Value::Handle(h))
         }
+        // 分类翻面（G6 信使引擎缺口补齐——真图 -courier 命令
+        // Courier_Add/Remove 的引擎落点）：**只翻逗号表位八类**
+        // （GIANT/UNDEAD/MECHANICAL/PEON/SAPPER/TOWNHALL/ANCIENT/
+        // TAUREN——classes 位域 |=/&= 翻转，IsUnitType 既有位读自动
+        // 联动）。专设五类（HERO/DEAD/STRUCTURE/FLYING/GROUND）不翻：
+        // 它们的谓词读的是出生目录/生命周期布尔（is_hero/is_building/
+        // moves_*），位域翻面与谓词读分离会撒谎——如实 false 记档。
+        // type 句柄须是 Convert 产物（码记账表查不到如实 false——不猜
+        // 码）；单位不在册同 false。返回值=是否实际翻动（原版语义：
+        // 已是该类/原无该类如实 false）
+        "UnitAddType" | "UnitRemoveType" => {
+            const T_HERO: u32 = 0;
+            const T_DEAD: u32 = 1;
+            const T_STRUCTURE: u32 = 2;
+            const T_FLYING: u32 = 3;
+            const T_GROUND: u32 = 4;
+            let code = handle(1).and_then(|t| it.classify.code_of(t));
+            let flippable = code
+                .is_some_and(|c| !matches!(c, T_HERO | T_DEAD | T_STRUCTURE | T_FLYING | T_GROUND));
+            let hit = match (handle(0), code, flippable) {
+                (Some(h), Some(code), true) => {
+                    let bit = 1u32 << code;
+                    let unit = it.units.get_mut(h);
+                    match unit {
+                        Some(u) => {
+                            let before = u.class.classes;
+                            match name {
+                                "UnitAddType" => u.class.classes |= bit,
+                                _ => u.class.classes &= !bit,
+                            }
+                            u.class.classes != before
+                        }
+                        None => false,
+                    }
+                }
+                _ => false,
+            };
+            r(Value::Bool(hit))
+        }
         "IsUnitType" => {
             let hit = match (handle(0), handle(1)) {
                 (Some(u), Some(t)) => it.units.get(u).is_some_and(|unit| {

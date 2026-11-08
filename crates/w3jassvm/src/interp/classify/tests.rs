@@ -9,6 +9,8 @@ use crate::{Interp, SimBackend, UnitInitialState, Value};
 const NATIVES: &str = "
 native ConvertUnitType takes integer i returns unittype
 native IsUnitType takes unit whichUnit, unittype whichUnitType returns boolean
+native UnitAddType takes unit whichUnit, unittype whichUnitType returns boolean
+native UnitRemoveType takes unit whichUnit, unittype whichUnitType returns boolean
 native CreateUnit takes player id, integer unitid, real x, real y, real face returns unit
 native KillUnit takes unit whichUnit returns nothing
 native RemoveUnit takes unit whichUnit returns nothing
@@ -365,5 +367,57 @@ endfunction",
         it.global("snared"),
         Some(&Value::Bool(false)),
         "SNARED 未接线"
+    );
+}
+
+/// 分类翻面（G6 信使引擎缺口补齐——真图 -courier 命令 Courier_Add/Remove
+/// 的引擎落点）：UnitAddType/UnitRemoveType classes 位域翻转 +
+/// IsUnitType 联动；重复翻面如实 false（原版语义）；非 Convert 产物
+/// type 句柄如实 false
+#[test]
+fn unit_add_remove_type_flips_bits_and_reports() {
+    let it = load(
+        "
+globals
+unittype T_PEON = ConvertUnitType(16)
+unittype T_HERO = ConvertUnitType(0)
+unit c = null
+boolean added = false
+boolean added_twice = false
+boolean is_peon_after = false
+boolean removed = false
+boolean removed_twice = false
+boolean is_peon_after_remove = false
+boolean bad_type = false
+boolean add_self_hero = false
+endglobals
+function main takes nothing returns nothing
+set c = CreateUnit(Player(0),'H000',0.,0.,0.)
+set added = UnitAddType(c, T_PEON)
+set added_twice = UnitAddType(c, T_PEON)
+set is_peon_after = IsUnitType(c, T_PEON)
+set removed = UnitRemoveType(c, T_PEON)
+set removed_twice = UnitRemoveType(c, T_PEON)
+set is_peon_after_remove = IsUnitType(c, T_PEON)
+set bad_type = UnitAddType(c, CreateUnit(Player(0),'H000',1.,0.,0.))
+set add_self_hero = UnitAddType(c, T_HERO)
+endfunction",
+    );
+    assert!(bool_global(&it, "added"), "首加翻面成功");
+    assert!(!bool_global(&it, "added_twice"), "重复加如实 false");
+    assert!(bool_global(&it, "is_peon_after"), "IsUnitType 联动位读");
+    assert!(bool_global(&it, "removed"), "首删翻面成功");
+    assert!(!bool_global(&it, "removed_twice"), "重复删如实 false");
+    assert!(
+        !bool_global(&it, "is_peon_after_remove"),
+        "删后谓词联动回 false"
+    );
+    assert!(
+        !bool_global(&it, "bad_type"),
+        "非 Convert 产物 type 句柄如实 false"
+    );
+    assert!(
+        !bool_global(&it, "add_self_hero"),
+        "英雄加 T_HERO=原位在，如实 false"
     );
 }
