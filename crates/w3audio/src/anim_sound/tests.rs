@@ -27,6 +27,15 @@ C;X4;K127
 C;Y3;X1;K\"BloodlustLaunch\"
 C;X2;K\"Bloodlust1.wav\"
 C;X4;K90
+C;Y4;X1;K\"FootmanMeleeAttack1\"
+C;X2;K\"FootmanAttack1.wav\"
+C;X4;K90
+C;Y5;X1;K\"GyrocopterMissileAttack\"
+C;X2;K\"GyroAttack1.wav\"
+C;X4;K90
+C;Y6;X1;K\"KnightAttack1\"
+C;X2;K\"KnightAttack1.wav\"
+C;X4;K90
 E
 ";
     let lookups = b"ID;PWXL;N;E
@@ -46,17 +55,32 @@ E
 fn synthetic_tables_parse_and_resolve() {
     let (a, l) = synth();
     let t = AnimSoundTable::from_slk(&a, &l).unwrap();
-    assert_eq!(t.len(), 2);
+    assert_eq!(t.len(), 5);
     let death = t.death("Footman").unwrap();
     assert_eq!(death.files, ["FootmanDeath1.wav".to_string()]);
     assert_eq!(death.volume, 127);
     // 大小写不敏感（A3b 同款口径）
     assert!(t.death("footman").is_some());
-    assert!(t.death("Knight").is_none());
     // 4CC 映射 + 弹道两形
     assert_eq!(t.label("ABLO"), Some("Bloodlust"));
     assert!(t.launch("Bloodlust").is_some());
     assert!(t.impact("Bloodlust").is_none());
+    // 出手声类分档（出手声分档窗）：类行优先、裸行兜底（裸 Attack1 =
+    // 无类变体单位的通配，与问询类无关——「不跨类回退」指 Missile 行
+    // 不被 Melee 问询命中，非拒答裸行）
+    let melee = t.attack_swing_class("Footman", false).expect("近战类行");
+    assert_eq!(melee.name, "FootmanMeleeAttack1");
+    let ranged = t.attack_swing_class("Gyrocopter", true).expect("远程类行");
+    assert_eq!(ranged.name, "GyrocopterMissileAttack", "语料真形无数字");
+    for q in [true, false] {
+        let bare = t.attack_swing_class("Knight", q).expect("无类变体兜裸行");
+        assert_eq!(bare.name, "KnightAttack1");
+    }
+    // v1 降级口：Melee 优先序不变（Footman 类行在，裸行不参与）
+    assert_eq!(
+        t.attack_swing("Footman").unwrap().name,
+        "FootmanMeleeAttack1"
+    );
 }
 
 /// 真语料锁：四档级联在场即验（缺席跳过）——§4.6 定案的锚点逐条钉住
@@ -109,4 +133,39 @@ fn corpus_anchors() {
     // 出手声三形（§4.6 其他例实证的行键）
     assert!(t.attack_swing("AncientOfTheEarth").is_some()); // Attack1 形
     assert!(t.attack_swing("AncientProtector").is_some()); // MeleeAttack1 形
+                                                           // 出手声·类分档分布（出手声分档窗）：真表行键三形计数 + 类归因锚——
+                                                           // Footman 近战类行 / Gyrocopter 远程类行（weapTp 语料事实：hgyr
+                                                           // weapTp1=instant、Footman normal——A3b 绑定的声音集同源）
+    let mut melee_var_rows = 0;
+    let mut missile_var_rows = 0;
+    let mut bare1_rows = 0;
+    let mut bare2_rows = 0;
+    for e in t.sounds.iter() {
+        let n = e.name.to_ascii_lowercase();
+        if n.ends_with("meleeattack1") || n.ends_with("meleeattack2") {
+            melee_var_rows += 1;
+        } else if n.ends_with("missileattack") {
+            missile_var_rows += 1;
+        } else if n.ends_with("attack1") {
+            bare1_rows += 1;
+        } else if n.ends_with("attack2") {
+            bare2_rows += 1;
+        }
+    }
+    // 分布钉死（出手声分档窗语料翻案）：类行全表仅 AncientProtector
+    // 一家（双攻击槽建筑——MeleeAttack1/2 + 无数字 MissileAttack），
+    // 裸 Attack1/2 是绝对主流，MissileAttack1（带数字）零存在
+    assert_eq!(
+        (melee_var_rows, missile_var_rows, bare1_rows, bare2_rows),
+        (2, 1, 31, 12),
+        "Attack 系真分布（§4.6 类变体假设翻案锚）"
+    );
+    assert!(
+        t.attack_swing_class("AncientProtector", true).is_some(),
+        "唯一类行单位：MissileAttack（无数字）槽位选音"
+    );
+    // 主流路径：裸行单位类查询落裸行（与 attack_swing 同答）——
+    // AncientOfTheEarth 是裸 Attack1 形锚（Footman 声音集无 Attack 行）
+    assert!(t.attack_swing_class("AncientOfTheEarth", false).is_some());
+    assert!(t.attack_swing_class("AncientOfTheEarth", true).is_some());
 }

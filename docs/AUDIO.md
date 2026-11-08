@@ -268,8 +268,16 @@ EAXDefs / EnvironmentSounds / MIDISounds** 十张——战斗音效的四张核�
 
 **负发现（记档）**：UnitData.slk 与 unitUI.slk（51 列全景）均无「武器音效类」
 列（`weap1/weap2` 是武器**模型**列）——攻击命中材质键已由 A3b 的 `armor` 列 +
-`combat_sound_name(武器音, 材质)` 覆盖；**攻击出手声**（Attack1/2 系）的武器
-类归因（近战/弹道变体选择）实现刀以动作码 + weapTp 推导，记假设档。
+`combat_sound_name(武器音, 材质)` 覆盖；~~攻击出手声（Attack1/2 系）的武器
+类归因（近战/弹道变体选择）实现刀以动作码 + weapTp 推导，记假设档~~
+（**翻案（2026-11-08，出手声分档刀）**：真表全量实证——类行全表仅
+`AncientProtector` 一家（`MeleeAttack1/MeleeAttack2/` + 无数字
+`MissileAttack`，双攻击槽建筑的**槽位选音**），裸 `<set>Attack1/2`
+（31+12 行）是绝对主流、`MissileAttack1` 带数字形零存在——「近战/远程
+武器类归因」假设不成立，真实语义 = 双攻击单位按槽位选音；数据面落
+`attack_swing_class(sound_set, ranged)`（类行→裸行回退，主流路径与
+`attack_swing` 同答）+ 分布钉死 (2,1,31,12)；消费半边（动作码 diff）
+归 w3render app 面空窗另刀）。
 
 **客户端触发可见性**（w3proto 现状，2026-11-06）：`GameEvent` 仅
 `Damage{source,target,amount}` 与 `Died{unit,killer}` 两变体——死亡声、命中声

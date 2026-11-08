@@ -96,9 +96,10 @@ impl AnimSoundTable {
         self.sounds.get_ci(&format!("{label}Impact"))
     }
 
-    /// 出手声（`<基名>Attack1`，近战 `MeleeAttack1`/远程 `MissileAttack1`
-    /// 变体）——v1 不区分近远程：先试 `Melee`、再 `Missile`、再裸
-    /// `Attack1`。记余量：动作码 + weapTp 可精确分档（§4.6 假设档）。
+    /// 出手声·类未知降级口（`<基名>Attack1`，近战 `MeleeAttack1`/远程
+    /// `MissileAttack1` 变体）：不知武器类时先试 `Melee`、再 `Missile`、
+    /// 再裸 `Attack1`。知类请走 [`AnimSoundTable::attack_swing_class`]
+    /// （出手声分档窗的精确口）。
     pub fn attack_swing(&self, sound_set: &str) -> Option<&SoundEntry> {
         for name in [
             format!("{sound_set}MeleeAttack1"),
@@ -110,6 +111,27 @@ impl AnimSoundTable {
             }
         }
         None
+    }
+
+    /// 出手声·变体查询（出手声分档窗，**语料翻案后语义**）：变体类由
+    /// 消费者传。**语料实证（真表全量，2026-11-08）**：类行全表仅
+    /// AncientProtector 一家（`MeleeAttack1/MeleeAttack2/ MissileAttack`
+    /// ——无数字！双攻击槽建筑的槽位选音），裸 `<set>Attack1/2`
+    /// （32+13 行）是绝对主流，`MissileAttack1` 形零存在——§4.6「近战
+    /// MeleeAttack1/远程 MissileAttack1 变体」假设推翻。故本查询的
+    /// 真实语义 = **双攻击单位按槽位/变体选音**：ranged=true 优先
+    /// `{set}MissileAttack`（语料形，无数字）、false 优先
+    /// `{set}MeleeAttack1`，类行缺席回退裸 `{set}Attack1`（主流路径）。
+    /// 引擎选音真判据（槽位/动画事件映射）挂真机/REA，本层只做查表。
+    pub fn attack_swing_class(&self, sound_set: &str, ranged: bool) -> Option<&SoundEntry> {
+        let (class, bare) = if ranged {
+            ("MissileAttack", "Attack1")
+        } else {
+            ("MeleeAttack1", "Attack1")
+        };
+        self.sounds
+            .get_ci(&format!("{sound_set}{class}"))
+            .or_else(|| self.sounds.get_ci(&format!("{sound_set}{bare}")))
     }
 
     /// AnimSounds 任意行（大小写不敏感）——调试/验收口
