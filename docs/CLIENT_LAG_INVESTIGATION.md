@@ -11,9 +11,10 @@
    89,036 B 超 `MAX_FRAME` 64 KiB → 服务端写侧拒绝并静默断连 → 客户端每
    ~0.5–0.9 s 重连一次，世界状态反复重置。重连期间窗口 FPS 恒 60——用户看到
    的「卡」是**世界冻结/跳变**，不是掉帧。
-2. **第二个独立问题（未闭环）**：release 3D 地形档稳态 **4–7 fps** 且内存
-   ~26–36 MB/s 增长；同一服务端上 release 2D 档 **60 fps 稳定、内存不涨** →
-   病根在 3D 渲染路径，与网络/破坏物无关（A/B 已排除）。
+2. **第二个独立问题（已闭环）**：release 3D 单位层稳态 **4–7 fps**。根因是
+   impostor 按需软光栅的**键空间爆炸 + LRU 太小**：每秒约 45–56 次未命中 ×
+   单次 ~18 ms ≈ **950 ms CPU/秒（单核打满）**，帧率被钉死在 4fps。3D 地形
+   /树/水已由 `--flat-units`（3D 地形 + 2D 单位）**60 fps** 实证排除。详见 §3。
 3. 服务端超大帧写失败**无日志、无统计、无断开原因**（静默断连，排障只能靠
    两侧探针）。
 4. 渲染侧确认两处静态缺陷：`refresh_props_3d` 阴影批**逐字重复两份**；
@@ -80,50 +81,74 @@
 - 服务端写失败必须落日志 + `Stats` 计数（写超限/写错误分开），否则同类问题
   仍然只能靠双侧探针定位。
 
-## 3. P2：release 3D 地形档 4–7 fps + 内存增长（未闭环）
+## 3. P2：release 3D 档 4–7 fps + 内存增长（已闭环）
 
 ### 3.1 实测数（2026-11-09）
 
 | 配置 | 构建 | 稳态 | 工作集 |
 | --- | --- | --- | --- |
-| map + 3D 地形 | release | 4.5–7.1 fps（140.8–222.0 ms） | 4990 → 5263 MB（~8 s，≈34 MB/s） |
-| map + 3D 地形（跳过破坏物应用） | release | 7.1 → 4.5 fps | 4990 → 5263 MB（同量级） |
-| map + 2D（`--flat-units --flat-terrain`） | release | **59.9–60.1 fps（16.7 ms），2 min 稳定** | **2671 MB 稳定（6 s 内不涨）** |
+| map + 3D 地形 + 3D 单位（全 3D） | release | **4.0–7.1 fps（140.8–250.0 ms）** | 4990 → 5263 MB（~8 s，≈34 MB/s） |
+| 全 3D + 跳过破坏物应用（A/B） | release | 7.1 → 4.5 fps | 同量级（排除破坏物） |
+| map + 3D 地形 + **2D 单位**（`--flat-units`） | release | **59.9–60.1 fps（16.7 ms），2 min 稳定** | 稳定（地形/树/水/影全在） |
+| map + 2D（`--flat-units --flat-terrain`） | release | 59.9–60.1 fps | 2671 MB 稳定（6 s 内不涨） |
 | map + 3D 地形 | debug | 4.0 fps（250 ms） | — |
 | map + 2D | debug | 27.2 fps（36.8 ms） | — |
 | 非 map + 2D | debug | 30.8 fps（32.5 ms） | — |
 
-### 3.2 已排除
+唯一变量 = 3D 单位层（models/impostor）。地形、树、水面、岸浪、圆影、HUD、
+网络下发全部由 `--flat-units` 对照排除。
 
-- **重连风暴**：3D 档在帧限修补后 0 重连，低帧率依旧；且风暴期间 2D 档 FPS
-  恒 60。
-- **破坏物应用本身**：`W3PROBE_NO_DESTRUCT=1` 让客户端不写入
-  `view.destructibles`，3D 仍 7.1 → 4.5 fps、内存仍 ≈34 MB/s 增长。
-- **`refresh_props_3d` 逐帧重烘**：探针显示整段只重烘 1 次（死亡签名未变），
-  不是低帧率来源。
-- **2D/3D 共用面**：同一服务端、同一地图、同一下行，2D 稳定 60 fps。
+### 3.2 探针读数（决定性证据）
 
-### 3.3 待查候选（按可疑度排序）
+| 读面 | 60fps 阶段（加载/选人，可见实体 1–2） | 4fps 阶段（单位进视野，view 72 实体） |
+| --- | --- | --- |
+| `impostor` 未命中 | 0–3 次/s | **45–56 次/s** |
+| `impostor` 光栅合计 | 0–64 ms/s | **948–977 ms/s** |
+| 单次光栅 | 1.3 ms（简单模型） | **~18 ms（复杂模型）** |
+| `sync_units_3d` 系统耗时 | 6.9–9.0 ms/s | **1185.7 ms/s** |
+| `models::advance`（动画状态机） | 0.1 ms/s | **0.1 ms/s（排除）** |
 
-1. **impostor / 贴图缓存每帧抖动**：`impostor_for` 以动作/帧/朝向为 key 走
-   LRU + handle 释放（[crates/w3render/src/app/models.rs:113](../crates/w3render/src/app/models.rs#L113)）；
-   单位动画 20 Hz 推进时 key 每 tick 变化，若 LRU 容量不足会持续渲染+上传。
-2. **每帧实体/资产重建**：`sync_units_3d` 每帧 despawn 全部 `Ephemeral3d` 再
-   respawn（[crates/w3render/src/app/terrain3d/units.rs:31](../crates/w3render/src/app/terrain3d/units.rs#L31)），
-   含材质/贴图句柄申请；2D 档同样重建却 60 fps，差异在 3D 侧几何/材质/光照。
-3. **2560×1440（DPR 2.0）渲染成本**：iGPU 在 4× 像素量 + 3D 地形/阴影/单位
-   全开下可能已过载；需 `--scale`/DPR=1.0 对照。
-4. **内存增长与 iGPU 共享内存压力**：3D 档 WS 5 GB 量级且持续涨，2D 档 2.7 GB
-   不涨——增长源大概率是 3D 资产（mesh/texture/material/impostor 画布）只增
-   不减；需按资源类型计数定位。
+帧账：250 ms/帧 ≈ 每帧 ~11 次未命中 × 18 ms ≈ 200 ms，加上 decal/血条等
+≈ 250 ms → 4.0 fps。**光栅时间与帧时间同量级，是帧率上限本身。**
 
-### 3.4 下一步 A/B（建议顺序）
+### 3.3 根因
 
-1. release 3D + DPR 1.0 / 窗口 1280×720 原生 → 判断是否纯像素填充瓶颈；
-2. release 3D + 关闭单位 3D 面（仅地形）→ 判断单位侧是否为放大项；
-3. release 3D + 仅单位（平地地形）→ 互证；
-4. 每步同时采 FPS 与 WS，并在 Bevy 侧加资产计数探针（`Assets<Mesh>/<Image>/
-   <StandardMaterial>` 长度 + impostor LRU 命中率）。
+3D 单位不是实时几何模型，而是 R3 的 impostor 方案（ART3D.md R3 行）：
+**每（模型 × 动作 × 动画帧桶 × 朝向桶 × 影宽）用 CPU 软光栅渲染一张 256²
+小图**，再作为 billboard 贴图上屏。问题出在这个内容寻址缓存的**键空间远大于
+缓存容量**：
+
+- 动画帧桶 `FRAME_BUCKET_MS = 50`（20Hz）× 朝向 16 桶——单个模型一个动作
+  循环一秒就产生 **320 个键**；
+- LRU `CACHE_CAP = 192`（[crates/w3render/src/scene/model/impostor.rs:111](../crates/w3render/src/scene/model/impostor.rs#L111)），
+  连一个模型的完整循环都装不下 → 键被逐出后同帧循环内不复用，
+  **绝大多数查键都未命中**；
+- 每次未命中 = 完整 MDX 软光栅 256×256（实测 1.3–18 ms，随模型复杂度）
+  + 256KB 贴图上传 + 新建 `StandardMaterial`；
+- 每秒净增 ~50 个新键（不同模型/动作/朝向/帧桶去重后），× 18 ms ≈
+  **0.95 s CPU/秒**：单核打满，帧率被钉在 4 fps。
+- **自锁**：帧率越低，每帧要补的新姿态越集中，光栅越慢，帧率更低。
+
+为什么之前容易误判：加载/选人期视野内只有 1–2 个稳定实体，miss≈0、60fps
+（本次探针在加载期同样读到 miss=0）；单位一进视野（对局开始），miss 立即
+跳到 ~50/s。§2 的「风暴期间 FPS 恒 60」也不矛盾——那是渲染线程没被拖慢的
+2D 表现。
+
+**附带泄漏**：`billboard_mats` 以（图片句柄, 染色档）为键，只增不减
+（实测 10 秒内 2083 → 3905），LRU 逐出并释放图片后材质仍留在表内 →
+内存持续增长（§3.1 的 ~34 MB/s 与其同源，另含每键一次 256KB 图上传播散）。
+
+### 3.4 修复方向（未实施）
+
+1. **压键空间（止血，最小改动）**：帧桶 50 → 100/150 ms、朝向 16 → 8；若让
+   同型号单位共享全局动画相位，键数再降一个量级（代价是同步动画观感）。
+2. **分级缓存**：单张缓存 256 KB（host）+ 同尺寸 GPU 图，直接抬到 4096 就是
+   ~1 GB，不可行；应按模型分组计容，或改 GPU 图集。
+3. **帧预算 + 渐进更新**：每帧最多光栅 N ms，未就绪的键沿用最近缓存帧——
+   帧率不再坍塌为 4 fps，动画渐进追帧。
+4. **根治**：GPU 直接绘制 MDX（共享贴图/材质，Bevy 3D 管线），彻底去掉
+   运行时 CPU 光栅与逐键贴图上传；impostor 仅保留为远景降级档。
+5. 附带修 `billboard_mats` 与图片同寿命释放（§5 P4 同族）。
 
 ## 4. P3：服务端超大帧写失败静默（已确认）
 
@@ -159,7 +184,7 @@ socket sink、是否应只走进程内 Match。
 | 优先级 | 项 | 理由 |
 | --- | --- | --- |
 | P0 | §2 帧限：破坏物册分片 + 回归测试 | 阻断所有真图局，重连风暴 = 用户实感「卡」 |
-| P0/P1 | §3 3D 档低帧率定位后修复 | 「可玩」口径含地形（ADR-0016），4–7 fps 不可玩 |
+| P0/P1 | §3 impostor 键空间 / 缓存与帧预算修复；根治走 GPU 直绘 MDX | 「可玩」口径含地形（ADR-0016），4–7 fps 不可玩 |
 | P1 | §4 服务端写失败日志 + 统计 | 静默断连让同类问题无法自证 |
 | P2 | §5 阴影批去重 + 重烘释放旧资产 | 内存放大，改动局部 |
 | P2 | `[profile.dev] opt-level = 1`（或 2） | 开发构建 250 ms/帧会使体感与判定失真 |
@@ -173,6 +198,11 @@ socket sink、是否应只走进程内 Match。
 - `w3server/session/supplements.rs`：破坏物整表排队打印。
 - `w3proto/view.rs`：`Destructables` 到达条数；`W3PROBE_NO_DESTRUCT=1` 跳过应用。
 - `w3render/app/terrain3d/frame.rs`：重烘签名/实例数/死亡条目打印。
+- `w3render/app/models.rs`：impostor 每秒 miss/光栅耗时/缓存与句柄规模；
+  `W3PROBE_NO_IMPOSTOR=1` 关 impostor 渲染的 A/B 开关。
+- `w3render/app/terrain3d/units.rs`：`sync_units_3d` 每秒系统耗时与材质表规模。
+- `w3render/app/sync.rs`：`models::advance` 每秒耗时。
+- `w3render/app/fps.rs`：标题 FPS 同时写日志（离屏采样用）。
 - `w3proto/examples/destruct_size.rs`：按条目数编码并打印帧长（3871/5198/8192
   → 89,036/119,557/188,419 B）。
 
@@ -190,7 +220,15 @@ w3cli watch --map "testdata/DotA v6.83d.w3x" --art testdata/WarcraftIIIFrozenThr
 
 ## 9. 未决问题
 
-- 3D 路径 4–7 fps 的**单一首因**尚未定位（§3.3 四个候选需 A/B 收敛）。
-- 内存增长的具体资产类别未计数确认。
+- ~~修复路线选型~~ **已定案（2026-11-09）**：原版渲染管线经 REA 定点逆向坐实
+  （D3D9 固定管线、字符串键资产注册表、geoset 几何缓存、材质共享两级），
+  见 [ADR-0019](adr/0019-mdx-render-pipeline-evidence.md)；开发基线同步升为
+  [CLIENT_RENDER_PARITY.md](CLIENT_RENDER_PARITY.md) v2。**结论：impostor 的
+  偏离不是参数问题——它缓存像素，原版缓存几何，键空间必然爆炸**；止血（压键
+  空间/帧预算）与根治（GPU 直绘 MDX）并行，但止血不得记作路线达成。
+  另修正：§3.2 的 `sync_units_3d` 1185 ms/s 中约 950 ms 是内部 `impostor_for`
+  软光栅，despawn/respawn 非主因（PARITY v2 §3）。
+- 内存增长已定位到 `billboard_mats` 只增不减 + impostor 图上传播散，但两类
+  各自的量级尚未分账。
 - solo 驱动 sink 满是否为真实缺陷（§6）。
 - 帧限修复采用 A（抬上限）还是 B（分片）需按分片实现成本决策，建议 B。
