@@ -447,6 +447,8 @@ fn panel_claims_hero_when_handshake_had_none() {
         items: vec![],
         stats: (18, 24, 15),
         mana_costs: vec![],
+        // 尾追四件（333 数据半边）默认档
+        ..Default::default()
     }));
     let s = r.update(&v, 0.0);
     assert_eq!(r.hero, Some(7), "面板主即自推英雄");
@@ -600,8 +602,8 @@ fn illusions_are_translucent_and_orthogonal_to_ghost() {
 /// 金色方块——压单位层之下但周边空地显形）
 #[test]
 fn ground_items_project_hit_and_raster() {
-    use crate::color::GROUND_ITEM;
     use crate::Raster;
+    use crate::color::GROUND_ITEM;
     use w3proto::{GroundItemEntry, GroundItems};
     // 单位在中心，物品独立摆（互不遮挡——像素证据干净）
     let mut v = view_with(
@@ -625,9 +627,11 @@ fn ground_items_project_hit_and_raster() {
     assert_eq!(g.world, [1848.0, 2048.0]);
     // 命中面：屏位 ±(8+3)slop 内点得中，远处不中
     assert!(scene.ground_item_at(g.screen).is_some(), "正中命中");
-    assert!(scene
-        .ground_item_at([g.screen[0] + 9.0, g.screen[1]])
-        .is_some());
+    assert!(
+        scene
+            .ground_item_at([g.screen[0] + 9.0, g.screen[1]])
+            .is_some()
+    );
     assert!(
         scene
             .ground_item_at([g.screen[0] + 400.0, g.screen[1]])

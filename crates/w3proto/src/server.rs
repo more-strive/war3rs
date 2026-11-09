@@ -100,11 +100,11 @@ pub enum ServerMsg {
 }
 
 pub use supply::{
-    AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry,
-    GroundItemEntry, GroundItems, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog,
-    ShopEntry, ABILITY_TEXTS_CAP, COOLDOWN_CAP, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP,
-    GROUND_ITEMS_CAP, ITEM_CD_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP, PLAYER_UNITS_CAP,
-    SCOREBOARD_CELLS_CAP, SHOP_ENTRY_CAP,
+    ABILITY_TEXTS_CAP, AbilityTextEntry, COOLDOWN_CAP, Cooldowns, DESTRUCT_KILL_CAP,
+    DESTRUCTABLES_CAP, DestructableDelta, Destructables, DestructibleEntry, GROUND_ITEMS_CAP,
+    GroundItemEntry, GroundItems, HeroPanel, ITEM_CD_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP,
+    PLAYER_UNITS_CAP, PlayerResources, PlayerUnits, SCOREBOARD_CELLS_CAP, SHOP_ENTRY_CAP,
+    Scoreboard, ShopCatalog, ShopEntry,
 };
 
 impl ServerMsg {
@@ -193,6 +193,14 @@ impl ServerMsg {
                 for c in p.mana_costs.iter().take(PANEL_ABILITY_CAP) {
                     out.put_u32(*c as u32);
                 }
+                // 战斗属性四件（333 余量·数据半边）：伤害骰面区间 +
+                // 护甲 ×10 量化（一位小数档，i32 位型）+ 移速 ms round +
+                // 等级。尾追字段（mana_costs 同款：两端同版本发布）
+                out.put_u32(p.damage.0);
+                out.put_u32(p.damage.1);
+                out.put_u32(p.armor_deci as u32);
+                out.put_u32(p.move_speed);
+                out.put(p.level);
             }
             ServerMsg::ShopCatalog(c) => {
                 out.put(8);
@@ -417,6 +425,11 @@ impl ServerMsg {
                 for _ in 0..n {
                     mana_costs.push(c.u32()? as i32);
                 }
+                // 战斗属性四件（尾追段——顺序与编码侧一致）
+                let damage = (c.u32()?, c.u32()?);
+                let armor_deci = c.u32()? as i32;
+                let move_speed = c.u32()?;
+                let level = c.u8()?;
                 Ok(ServerMsg::HeroPanel(HeroPanel {
                     hero,
                     skill_points,
@@ -424,6 +437,10 @@ impl ServerMsg {
                     items,
                     stats,
                     mana_costs,
+                    damage,
+                    armor_deci,
+                    move_speed,
+                    level,
                 }))
             }
             8 => {

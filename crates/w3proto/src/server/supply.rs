@@ -46,6 +46,16 @@ pub struct HeroPanel {
     /// 老解码多读一字节即 Truncated——仓库内两端同版本发布可接受
     /// （Welcome map_hash/spectator 先例）
     pub mana_costs: Vec<i32>,
+    /// 战斗属性四件（333 余量·数据半边，2026-11-09）：伤害骰面区间
+    /// `(下限, 上限)`——世界定义活值（装备折定义单点真值，与战斗数学
+    /// 同源）；未建档 0/0
+    pub damage: (u32, u32),
+    /// 护甲 ×10 量化（一位小数显示档）；未建档 0
+    pub armor_deci: i32,
+    /// 移速（原版 ms 口径 round；不含减速/加速乘法通道——显示归消费侧）
+    pub move_speed: u32,
+    /// 等级（VM hero 域；面板口径恒 ≥1）
+    pub level: u8,
 }
 
 /// 面板技能条目上限（DotA 英雄最多 4-5 技 + 属性技；16 = 宽余量）

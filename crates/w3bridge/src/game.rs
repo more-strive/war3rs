@@ -6,7 +6,7 @@ use w3jassvm::Interp;
 use w3objdata::UnitCatalog;
 use w3sim::World;
 
-use crate::backend::{xp::DEFAULT_XP_RANGE, WorldBackend};
+use crate::backend::{WorldBackend, xp::DEFAULT_XP_RANGE};
 use crate::{ScriptedGame, TICK_SECONDS};
 
 mod feeds;
@@ -25,6 +25,19 @@ pub struct HeroPanelRow {
     pub stats: Option<(i32, i32, i32)>,
     /// 技能耗魔（W2 法力门）：槽序对齐 abilities（amcs round）；缺席 0
     pub mana_costs: Vec<i32>,
+    /// 战斗属性四件（333 余量·数据半边，2026-11-09）：世界定义活值——
+    /// 装备属性折定义=单点真值（EquipStatBonus 注），与战斗数学同源，
+    /// 面板不重算防漂移。`(伤害下限, 上限)` 骰面区间；未建档如实 None
+    pub damage: Option<(u32, u32)>,
+    /// 护甲（定义活值，f32——线侧 ×10 量化一位小数档）；未建档 None
+    pub armor: Option<f32>,
+    /// 移速（原版 ms 口径：def 每 tick 位移 ÷ TICK_SECONDS round）；
+    /// 不含 Entity.speed_bonus 乘法通道（减速/加速现状，显示归消费侧
+    /// 记余量）；未建档 None
+    pub move_speed: Option<u32>,
+    /// 等级（VM `GetHeroLevel` 读面；native 未建档答 0，此处按「英雄
+    /// 恒 ≥1」抬 1）
+    pub level: u8,
 }
 
 /// 玩家资源提取行（W5 资源下行数据链）：槽 → 四元资源。桥 → 服务器泵
@@ -471,7 +484,9 @@ impl<'a> ScriptedGame<'a> {
     pub fn hero_panels(&mut self) -> Vec<HeroPanelRow> {
         let world = self.world();
         // (slot, world_id)：id 序扫描定序（§5.5），同槽多英雄取首个
-        let mut owned: Vec<(u8, u32)> = world
+        // (slot, id, 伤害区间, 护甲, 移速)：定义活值在扫描拍一次取走
+        // （装备折定义后即战斗真值——面板与 combat/减免数学同源）
+        let mut owned: Vec<(u8, u32, Option<(u32, u32)>, Option<f32>, Option<u32>)> = world
             .entities
             .iter()
             .filter(|e| {
@@ -479,14 +494,26 @@ impl<'a> ScriptedGame<'a> {
                     && e.unit_definition
                         .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero))
             })
-            .filter_map(|e| e.owner.map(|slot| (slot, e.id)))
+            .filter_map(|e| {
+                let slot = e.owner?;
+                let (damage, armor, speed) =
+                    e.unit_definition.as_ref().map_or((None, None, None), |d| {
+                        (
+                            Some((d.base.damage, d.damage_max)),
+                            Some(d.armor),
+                            Some((d.base.speed / crate::TICK_SECONDS).round() as u32),
+                        )
+                    });
+                Some((slot, e.id, damage, armor, speed))
+            })
             .collect();
         drop(world);
-        owned.sort_unstable();
-        owned.dedup_by_key(|(slot, _)| *slot);
+        // f32 无 Ord——显式 (slot, id) 键序（id 唯一破并列，确定性同旧整序）
+        owned.sort_unstable_by_key(|&(slot, id, ..)| (slot, id));
+        owned.dedup_by_key(|(slot, ..)| *slot);
         owned
             .into_iter()
-            .filter_map(|(slot, id)| {
+            .filter_map(|(slot, id, damage, armor, speed)| {
                 let h = self.vm.handle_of_world(id)?;
                 Some(HeroPanelRow {
                     slot,
@@ -496,6 +523,10 @@ impl<'a> ScriptedGame<'a> {
                     items: self.vm.inventory_of(h),
                     stats: self.vm.hero_stats(h),
                     mana_costs: self.hero_mana_costs(h),
+                    damage,
+                    armor,
+                    move_speed: speed,
+                    level: self.vm.hero_level(h).clamp(1, i32::from(u8::MAX)) as u8,
                 })
             })
             .collect()

@@ -1,7 +1,7 @@
 //! 英雄面：三围加成读数 / 回复拍 / 升级成长跟随。
 
-use crate::backend::tests::data;
 use crate::ScriptedGame;
+use crate::backend::tests::data;
 use w3jassvm::Interp;
 use w3objdata::{UnitCatalog, UnitData};
 use w3sim::{Arena, World};
@@ -310,4 +310,56 @@ endfunction
         "夜：回复生效（{}）",
         game.world().entity(wid).unwrap().hp
     );
+}
+
+/// 333 余量·属性页数据半边 e2e：hero_panels 携带战斗属性四件——
+/// 伤害骰面区间/护甲/移速取世界定义活值（definition 换单点真值，与
+/// 战斗数学同源），等级走 VM `GetHeroLevel` 读面（AddHeroXP 后跟随）
+#[test]
+fn hero_panels_carry_combat_stats_and_level() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native AddHeroXP takes unit u, integer xp returns nothing
+globals
+unit u
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'H000', 128.0, 128.0, 0.0)
+    call AddHeroXP(u, 200)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![program]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(
+        *b"H000",
+        UnitData {
+            is_hero: true,
+            ..data()
+        },
+    );
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+
+    let rows = game.hero_panels();
+    assert_eq!(rows.len(), 1, "玩家 0 一行");
+    let r = &rows[0];
+    // data()：damage_base 12 + 骰 1×2 面 → (13, 14)（dice_range 同式）
+    assert_eq!(r.damage, Some((13, 14)), "伤害骰面区间=定义活值");
+    assert_eq!(r.armor, Some(2.0), "护甲=data().armor");
+    // data().move_speed 270：定义 ÷ TICK_SECONDS 回 ms 口径
+    assert_eq!(r.move_speed, Some(270), "移速 ms 口径回环");
+    // 默认门槛表 200 → 2 级（GetHeroLevel 读面经 native 单源）
+    assert_eq!(r.level, 2, "AddHeroXP 200 → 等级 2");
 }

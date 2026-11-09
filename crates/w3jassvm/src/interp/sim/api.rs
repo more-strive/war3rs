@@ -4,8 +4,8 @@
 /// 桥域公开 API（3.3 施法管线的宿主面）：id 映射 / 技能册等级 /
 /// 世界法力同步——全部经 [`SimBridge`] 只查表，不新增 VM 状态。
 use super::WorldOrderEvent;
-use crate::value::{Handle, Value};
 use crate::ExecError;
+use crate::value::{Handle, Value};
 
 impl<'a> crate::Interp<'a> {
     /// VM 句柄 → 世界实体 id（未桥接单位/摆件 = None）
@@ -574,9 +574,11 @@ impl<'a> crate::Interp<'a> {
         }
     }
 
-    /// 英雄等级读回（学技能链习得门槛闸）：`GetHeroLevel` native 臂单源
-    /// 分发（同 [`Self::hero_skill_points`] 纪律）
-    fn hero_level(&mut self, unit: Handle) -> i32 {
+    /// 英雄等级读回（学技能链习得门槛闸；333 余量·属性页数据半边起
+    /// 桥 hero_panels 同源消费——未在表/null 答 0，面板侧按「英雄恒
+    /// ≥1」抬位）：`GetHeroLevel` native 臂单源分发（同
+    /// [`Self::hero_skill_points`] 纪律）
+    pub fn hero_level(&mut self, unit: Handle) -> i32 {
         match crate::interp::hero::native(self, "GetHeroLevel", &[Value::Handle(unit)], 0) {
             Some(Ok(Value::Int(v))) => v,
             _ => 0,

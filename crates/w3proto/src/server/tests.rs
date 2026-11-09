@@ -259,8 +259,8 @@ fn spectator_welcome_and_join_spectate_roundtrip() {
 
 #[test]
 fn player_units_roundtrip_and_cap() {
-    use crate::server::PLAYER_UNITS_CAP;
     use crate::PlayerUnits;
+    use crate::server::PLAYER_UNITS_CAP;
     let m = ServerMsg::PlayerUnits(PlayerUnits {
         units: vec![201, 202, 264],
     });
@@ -279,7 +279,7 @@ fn player_units_roundtrip_and_cap() {
 
 #[test]
 fn cooldowns_roundtrip_cap_and_view_replace() {
-    use crate::{server::COOLDOWN_CAP, Cooldowns};
+    use crate::{Cooldowns, server::COOLDOWN_CAP};
     let m = ServerMsg::Cooldowns(Cooldowns {
         hero: 134,
         entries: vec![
@@ -372,11 +372,18 @@ fn hero_panel_roundtrip_and_caps() {
         items: vec![(1, i32::from_be_bytes(*b"ckg "), 3)],
         stats: (18, 24, 15),
         mana_costs: vec![100, 0],
+        // 战斗属性四件（333 余量·数据半边）：护甲 4.6 → ×10 量化
+        damage: (13, 14),
+        armor_deci: 46,
+        move_speed: 295,
+        level: 6,
     });
     let bytes = m.encode();
     assert_eq!(ServerMsg::decode(&bytes).unwrap(), m);
-    // 耗魔行尾追：1 计数字节 + 2×4B，计数在 len-9（=2 条，槽序对齐）
-    assert_eq!(bytes[bytes.len() - 9], 2, "尾追计数字节=2");
+    // 耗魔行尾追：1 计数字节 + 2×4B（其后还有战斗四件 4+4+4+4+1B）
+    assert_eq!(bytes[bytes.len() - 26], 2, "尾追计数字节=2");
+    // 战斗四件再尾追 17B：等级在末字节
+    assert_eq!(bytes[bytes.len() - 1], 6, "等级=尾字节");
     // 截断拒收（声明两条技能只给一条的载荷）
     assert!(ServerMsg::decode(&bytes[..bytes.len() - 5]).is_err());
     // 技能计数超上限（>16）拒收（学技余量 4 字节在技能计数前）

@@ -11,12 +11,12 @@ use super::Viewer;
 pub(crate) const MAX_ROWS: usize = 16;
 
 /// 属性页数据聚合（纯函数）：标题行 = 三围合成值 + 学技余量；技能行 =
-/// 册添加序逐条（面板等级，名取 [`w3proto::server::AbilityTextEntry`]——
+/// 册添加序逐条（面板等级，名取 [`w3proto::AbilityTextEntry`]——
 /// 逐级文案键 (code, level) 缺席回退 (code, 1)〔未学技显示 1 级文案〕，
 /// 再缺席回退 4CC hex〔238 前行为〕）
 pub(crate) fn hero_page_lines(
     panel: &w3proto::HeroPanel,
-    texts: &std::collections::BTreeMap<(i32, u8), w3proto::server::AbilityTextEntry>,
+    texts: &std::collections::BTreeMap<(i32, u8), w3proto::AbilityTextEntry>,
 ) -> (String, Vec<String>) {
     let (s, a, i) = panel.stats;
     let title = format!(
@@ -133,7 +133,7 @@ pub(super) fn refresh_hero_page(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use w3proto::server::AbilityTextEntry;
+    use w3proto::AbilityTextEntry;
 
     fn texts(pairs: &[(i32, u8, &str)]) -> std::collections::BTreeMap<(i32, u8), AbilityTextEntry> {
         pairs
@@ -163,6 +163,8 @@ mod tests {
             items: vec![],
             stats: (18, 24, 15),
             mana_costs: vec![],
+            // 尾追四件（333 数据半边）默认档——消费归属性页后续刀
+            ..Default::default()
         };
         let texts = texts(&[
             (0x4142_4344, 2, "风暴之锤"),

@@ -137,6 +137,12 @@ impl Pump for ScriptedPump {
                         stats: r.stats.unwrap_or((0, 0, 0)),
                         // 耗魔行（W2 法力门）：槽序对齐 abilities
                         mana_costs: r.mana_costs,
+                        // 战斗属性四件（333 余量·数据半边）：护甲 ×10
+                        // 量化在线侧一次完成（bridge 保 f32，线型一位小数档）
+                        damage: r.damage.unwrap_or((0, 0)),
+                        armor_deci: (r.armor.unwrap_or(0.0) * 10.0).round() as i32,
+                        move_speed: r.move_speed.unwrap_or(0),
+                        level: r.level,
                     },
                 )
             })

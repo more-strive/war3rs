@@ -226,15 +226,17 @@ fn move_target_is_clamped_inside_map_exclusive_edge() {
 fn click_outside_viewport_is_ignored() {
     let s = scene(vec![ent(1, EntityKind::Hero, 0, 2048, 2048)]);
     assert_eq!(command(&s, [-5.0, 100.0], Some(1)), None);
-    assert!(marker_point(
-        &s,
-        &Order::Move {
-            unit: 1,
-            x: 1,
-            y: 1
-        }
-    )
-    .is_some());
+    assert!(
+        marker_point(
+            &s,
+            &Order::Move {
+                unit: 1,
+                x: 1,
+                y: 1
+            }
+        )
+        .is_some()
+    );
 }
 
 #[test]
@@ -299,6 +301,8 @@ fn cast_range_query_ability_direct_item_via_panel() {
         items: vec![(3, 0x4930_3037, 1)], // 槽 3 = I007
         stats: (0, 0, 0),
         mana_costs: vec![],
+        // 尾追四件（333 数据半边）：本测只关心既有字段——默认 0 档
+        ..Default::default()
     };
     let arm = CastArm::Item {
         slot: 3,
@@ -412,6 +416,8 @@ fn arm_hud_key_resolves_panel_slots() {
         items: vec![(1, 0x64757374, 2)],
         stats: (18, 24, 15),
         mana_costs: vec![],
+        // 尾追四件（333 数据半边）：本测只关心既有字段——默认 0 档
+        ..Default::default()
     };
     // Q：带面板等级 + 探针形态
     let probe_unit: CastShapeProbe = std::sync::Arc::new(|q| match q {
@@ -461,6 +467,8 @@ fn item_drag_release_three_states() {
         items: vec![(1, 0x6475_7374, 2), (3, 0x676F_6C64, 0)],
         stats: (0, 0, 0),
         mana_costs: vec![],
+        // 尾追四件（333 数据半边）：本测只关心既有字段——默认 0 档
+        ..Default::default()
     };
     let drag = ItemDrag {
         slot: 1,
@@ -504,6 +512,8 @@ fn learn_hud_key_gates_on_points_and_slot() {
         items: vec![(1, 0x64757374, 2)],
         stats: (18, 24, 15),
         mana_costs: vec![],
+        // 尾追四件（333 数据半边）：本测只关心既有字段——默认 0 档
+        ..Default::default()
     };
     // Q 位有技 + 有余量：成令（面板英雄为主令单位）
     assert_eq!(
