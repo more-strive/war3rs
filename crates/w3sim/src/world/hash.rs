@@ -96,6 +96,37 @@ pub(crate) fn hash_of(world: &World) -> u64 {
             feed(b, &mut h);
         }
     }
+
+    // 死亡快照账 + 重生台账（G6 复活链 sim 腿）：id 序逐条；快照只折
+    // 挪尸钩可变的坐标（其余字段在死亡拍已由实体哈希覆盖——重复折
+    // 无信息增量）；台账另折剩余 tick（决定复活时刻的世界状态）
+    feed(world.death_snapshots.len() as u8, &mut h);
+    for (&id, snap) in &world.death_snapshots {
+        for b in id.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in snap.x.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in snap.y.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+    }
+    feed(world.reincarnations.len() as u8, &mut h);
+    for (&id, (snap, remaining)) in &world.reincarnations {
+        for b in id.to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in snap.x.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in snap.y.to_bits().to_le_bytes() {
+            feed(b, &mut h);
+        }
+        for b in remaining.to_le_bytes() {
+            feed(b, &mut h);
+        }
+    }
     // 施法画像表（3.3）：模拟输入——键排序后入列（HashMap 迭代序不是
     // 确定性契约，排序后才是世界的确定函数）
     let mut profiles: Vec<_> = world.spell_profiles.iter().collect();

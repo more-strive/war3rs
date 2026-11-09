@@ -9,7 +9,7 @@ use crate::{Arena, Kind, SimEvent, World};
 use super::run;
 
 /// 与 combat/tests.rs 的 fighter_def 同骨架——type_id/血魔上限可参数化
-fn def_of(type_id: i32, max_hp: u32, max_mana: f32) -> UnitDefinition {
+pub(super) fn def_of(type_id: i32, max_hp: u32, max_mana: f32) -> UnitDefinition {
     UnitDefinition {
         type_id,
         base: Def {

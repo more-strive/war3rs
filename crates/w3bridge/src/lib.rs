@@ -39,6 +39,7 @@ mod definition;
 mod game;
 mod hero;
 mod player_layout;
+mod reincarn;
 mod spell;
 
 pub use player_layout::PlayerLayout;
@@ -103,4 +104,12 @@ pub struct ScriptedGame<'a> {
     /// Recipe_Definitions 字面量表——serve 装配时解析注入）。买 dummy
     /// 的交易身份不变，此表只供显示层取名
     pub(crate) dummy_items: std::collections::BTreeMap<i32, i32>,
+    /// AOre 重生延迟表（G6 复活链 sim 腿）：技 4CC → 重生秒（级 1 档
+    /// ——A29M=140/A2XL=180 真档锚）。死亡拍裁决的查表源；表空 =
+    /// 无人重生（合成局/无目录，诚实降级）
+    pub(crate) reincarnation_delays: std::collections::BTreeMap<i32, u32>,
+    /// 重生壳透查表（G6 复活链）：壳 4CC → 重生秒——Aspb 容器内含
+    /// code==AOre 技时壳码映射同延迟（册里出现壳码=内含重生语义，
+    /// 出生 abilList 直挂壳码场景如升级信使 e01H 的 A2XM）
+    pub(crate) reincarnation_books: std::collections::BTreeMap<i32, u32>,
 }

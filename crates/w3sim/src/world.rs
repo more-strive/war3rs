@@ -22,6 +22,7 @@ pub mod morph;
 pub(crate) mod orderev;
 mod orders;
 mod regen;
+pub(crate) mod reincarnation;
 mod spatial;
 mod spawn;
 mod vitals;
@@ -130,6 +131,14 @@ pub struct World {
     /// sim tick 数，per_tick = 每 tick 治疗量（Tango: 320×115/320——
     /// 23/64 二进制精确无漂移）。哈希折叠；死亡随实体出表
     pub(crate) heal_over_time: std::collections::BTreeMap<EntityId, HealOverTime>,
+    /// 死亡快照账（G6 复活链 sim 腿）：清理拍死者入账（一律快照，裁决
+    /// 权在桥——册里有 AOre 技即 start_reincarnation，否则 drop；世界
+    /// 零技能知识）。容量 64 挤最旧。哈希折叠（快照含战斗态）
+    pub(crate) death_snapshots: std::collections::BTreeMap<EntityId, crate::entity::Entity>,
+    /// 重生台账（G6 复活链 sim 腿）：`EntityId → (快照, 剩余 tick)`，
+    /// timers 拍递减归零复活（id 复用——「复活 id 不变」纪律）。
+    /// 哈希折叠
+    pub(crate) reincarnations: std::collections::BTreeMap<EntityId, (crate::entity::Entity, u32)>,
     /// 每格活遮挡计数（遮挡型种子的寻路 overlay；派生量不入哈希）
     pub(crate) destruct_blockers: destructs::Blockers,
 }
@@ -330,6 +339,8 @@ impl World {
         }
         // 变身寿命（勘察切片③，timers 同段）：归零回归施法前快照
         morph::tick(self);
+        // 重生倒计时（G6 复活链，timers 同段）：归零复活（id 复用）
+        reincarnation::tick(self);
         for (id, code) in buff_expiries {
             // buff 临时隐身收口（110 刀）：过期码出侧面表；空 = 无源不复隐
             //（invisible 翻假 + 破隐窗口一并收口——无源不复活）
@@ -640,6 +651,14 @@ impl World {
 
         // —— 清理 + 胜负 ——
         let mut dead_ancient: Option<u8> = None;
+        // 死者先快照后清表（G6 复活链：retain 闭包内不可整借 self，
+        // 先克隆死者、retain 后入 death_snapshots）
+        let dead_snapshots: Vec<crate::entity::Entity> = self
+            .entities
+            .iter()
+            .filter(|e| !e.is_alive())
+            .cloned()
+            .collect();
         self.entities.retain(|e| {
             if !e.is_alive() {
                 // 渐回随死亡打断（XEO IC1/EVENT_UNIT_DEATH 同径——清响
@@ -655,6 +674,9 @@ impl World {
         });
         if let Some(loser) = dead_ancient {
             self.winner = Some(1 - loser);
+        }
+        for dead in dead_snapshots {
+            self.snapshot_dead(dead);
         }
         events
     }

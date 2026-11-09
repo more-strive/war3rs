@@ -175,6 +175,8 @@ impl<'a> ScriptedGame<'a> {
             item_prices: std::collections::BTreeMap::new(),
             item_names: std::collections::BTreeMap::new(),
             dummy_items: std::collections::BTreeMap::new(),
+            reincarnation_delays: std::collections::BTreeMap::new(),
+            reincarnation_books: std::collections::BTreeMap::new(),
             learn_caps: std::collections::BTreeMap::new(),
             mana_costs: std::collections::BTreeMap::new(),
             unit_prices,
@@ -248,6 +250,10 @@ impl<'a> ScriptedGame<'a> {
         self.vm.sync_world_damage(hits)?;
         if !deaths.is_empty() {
             self.deaths_synced += deaths.len() as u64;
+            // 复活链裁决（G6 sim 腿）：册里有 AOre 技的死者入重生台账
+            // （世界侧快照在清理拍已入账），无者释放——**必须在
+            // sync_world_deaths 之前**（映射清理前册可查，见 reincarn.rs）
+            self.resolve_reincarnations(&deaths);
             self.vm.sync_world_deaths(deaths)?;
         }
         // 昼夜钟回灌拍（昼夜时钟刀）：世界已推进——TIME_OF_DAY 槽写当前

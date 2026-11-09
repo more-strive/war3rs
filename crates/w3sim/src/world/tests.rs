@@ -8,6 +8,7 @@ mod detour;
 mod morph;
 mod pickup;
 mod queue;
+mod reincarn;
 mod stealth;
 
 fn run(w: &mut World, ticks: Tick) -> Vec<SimEvent> {

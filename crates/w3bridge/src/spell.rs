@@ -187,6 +187,31 @@ impl<'a> ScriptedGame<'a> {
             })
             .collect();
         self.vm.set_spellbook_contents(books);
+        // AOre 重生两表（G6 复活链 sim 腿）：直挂表（code==AOre 族
+        // DataA1=重生秒，级 1 档——A29M=140/A2XL=180 真档锚）+ 壳透查
+        // 表（Aspb 内含重生技 → 壳码映射同延迟；出生 abilList 直挂壳
+        // 码场景如升级信使 e01H 的 A2XM）。死亡拍裁决见 reincarn.rs
+        self.reincarnation_delays = catalog
+            .abilities
+            .iter()
+            .filter_map(|(code, a)| {
+                a.reincarnation_delay(1)
+                    .map(|secs| (i32::from_be_bytes(*code), secs))
+            })
+            .collect();
+        self.reincarnation_books = catalog
+            .spellbooks
+            .iter()
+            .filter_map(|(book, list)| {
+                list.iter()
+                    .find_map(|&a| {
+                        self.reincarnation_delays
+                            .get(&i32::from_be_bytes(a))
+                            .copied()
+                    })
+                    .map(|secs| (i32::from_be_bytes(*book), secs))
+            })
+            .collect();
         // 学技约束留档（学技能链）：levels/reqLevel 两列随目录留在桥侧——
         // VM 不持有 objdata，泵消费 learn 请求时把闸参数带入
         // `engine_learn_skill`。缺行 = 引擎侧答 false（缺数据不放开）

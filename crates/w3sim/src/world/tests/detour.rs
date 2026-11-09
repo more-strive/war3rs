@@ -46,6 +46,8 @@ fn hero_detours_around_wall() {
         destruct_dead: std::collections::BTreeSet::new(),
         destruct_born: std::collections::BTreeSet::new(),
         heal_over_time: std::collections::BTreeMap::new(),
+        death_snapshots: std::collections::BTreeMap::new(),
+        reincarnations: std::collections::BTreeMap::new(),
         destruct_blockers: std::collections::HashMap::new(),
     };
     let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
@@ -115,6 +117,8 @@ fn detour_determinism_double_run() {
             destruct_dead: std::collections::BTreeSet::new(),
             destruct_born: std::collections::BTreeSet::new(),
             heal_over_time: std::collections::BTreeMap::new(),
+            death_snapshots: std::collections::BTreeMap::new(),
+            reincarnations: std::collections::BTreeMap::new(),
             destruct_blockers: std::collections::HashMap::new(),
         };
         let hero = world.spawn(Kind::Hero, 0, Some(0), (528.0, 1040.0));
