@@ -502,6 +502,7 @@ pub fn run(
     app.add_systems(Update, handle_selection.after(handle_input));
     // FPS 读数链外单挂：无依赖无顺序约束，2D/3D 两档共用
     app.add_systems(Update, refresh_fps_title);
+    app.add_systems(Update, header::refresh);
     // 学技「+」角标显隐（W2a）：读 panel 余量/槽码——链外单挂同款约束
     app.add_systems(Update, hud::refresh_learn_badges.after(handle_input));
     app.add_systems(Update, refresh_marquee_rect.after(handle_input));
