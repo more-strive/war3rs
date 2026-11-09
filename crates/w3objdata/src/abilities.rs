@@ -25,15 +25,13 @@
 
 use std::collections::BTreeMap;
 
-use w3formats::w3o::{FieldValue, ObjKind, ObjectModification, ObjectTable};
-
-use crate::{resolve_base, GameData, ObjDataError, Result};
+use w3formats::w3o::FieldValue;
 
 mod catalog;
 mod hero_stats;
 mod reincarnation;
 pub(crate) mod spellbook;
-use hero_stats::{from_data_columns, set_value as set_hero_stat_value};
+use hero_stats::set_value as set_hero_stat_value;
 pub use hero_stats::{HeroAttributeBonus, HeroStatLadder};
 
 /// SLK 分级列上限（Cool1..4/Cost1..4…）；levels 越界钳到本值

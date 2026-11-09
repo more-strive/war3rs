@@ -78,25 +78,31 @@
 | 本窗（ZCode·物品槽勘察窗，本会话） | ④+⑥ **物品槽族勘察——⚠ 阻塞定案（2026-11-07，探针件已删·铁律 7）**：勘察主体受阻于**语料缺口**——testdata/replays 两真局（NEVERMORE 49 万字节/愤怒小仙儿 3.6MB，4.3 PARSE_LOCKS 的回归锚）**本地缺席且不在分发 manifest**（5a46f10 清单五资产=地图+四 MPQ，无 w3g）。**连带影响**：w3g_driver 锁表测试现静默空转（「无语料门禁空转绿」已知坑再显形——4.3 反漂移骨干现无锚）。小样本代跑（本机安装目录 LastReplay.w3g 7.5KB/183 动作，2026-11-06 真局）结果：0x12×66 全带 0x000D0003 smart 命令、ability A2ZO×1/Usyl×1、**零物品令**、0x6B×12——不足定案，但探针方法全链验证可行（walk_actions 时间线 + item_id 族谱拆分〔0x000D_NNNN 数值 vs A/I/其他 4CC〕+ 10min 窗切分）。**移交**：① 语料窗/分发责任人把两局 replays 补进 manifest（共 4.1MB）+ fetch 拉回本机；② 语料归位后重跑本勘察（方法留档于本行：探针 ~90 行，w3replay/tests 单件零依赖，重写成本低）；③ 在此之前「物品槽族翻译」保持阻塞记档，勿凭单样本假设定案 | ⚠ 阻塞（外部：语料分发） | docs 板行（探针已删） | 2026-11-07 |
 ea-demo）；结论带地址/伪代码与语料锁交叉后落 ADR-0015 | 🔨 在途（探针中） | docs 板行+ADR-0015（探针脚本在 D:	ools
 ea-demo，零仓库代码面） | 2026-11-08 |
+| 本窗（GPU 画面修复） | ⑧ **R8 透明层黑面片修复**：Bevy GPU 模型透明/加色层的 alpha 与深度状态修正，补真模型回归锁；避开 app/sync 伤害数字窗 | 🔨 在途 | crates/w3render/src/terrain3d/gpu.rs、相关 GPU 测试；不碰 app.rs/sync.rs/damage_text.rs | 2026-11-09 |
 
+| 本窗（Codex FDF） | ⑧ FDF 提取与语法树解析 | 🔨 在途 | crates/w3formats/src/fdf.rs、crates/w3formats/src/lib.rs、crates/w3mpq/examples/fdf_extract.rs | 2026-11-09 |
+
+
+| 本窗（ZCode·出手声窗，本会话） | ⑨ **A3d 余量·出手声消费（动作码 diff）**（AUDIO §4.6 翻案注记的数据面兑现：attack_swing_class 已落 w3audio，消费半边「EntityState 动作码变迁 → 出手音」归本刀）：实体 action 迁迁检测 + 双攻击槽选音+ sound_set 经 AnimSounds 解析（death/hit 同轨，A3d 先例）。与 console 窗（app.rs/input.rs/console/hud/hero_page）零交集 | 🔨 在途 | crates/w3render/src/app/audio.rs、crates/w3render/src/sound.rs、crates/w3render/src/app/sync.rs（advance 挂点若需）、crates/w3cli/src/art.rs（供给腿若需）；docs/AUDIO.md 随刀回写 | 2026-11-09 |
 ## 四、当前占用下的安全起步清单
 
-> **2026-11-09 战况快照（327–333 七刀当日落库后巡检刷新；旧 2026-11-04 清单留档其下——
+> **2026-11-09 战况快照（327–340 当日多波落库后二刷；旧 2026-11-04 清单留档其下——
 > 候选已被吃空勿按其认领）**：
-> - **🔨 活窗面谱（进场先核归属）**：GPU 透明层（w3render/terrain3d）｜复活链 sim 腿
->   （w3sim world 族+w3jassvm interp+w3bridge+w3replay/playback）｜FDF 解析
->   （w3formats/fdf.rs+lib.rs）｜model-binding（w3cli/render3d）｜另有 HUD 布局/
->   控制台续刀在途未上板（app/hero_page+console+hud 族 M 态）——认领前先对齐。
+> - **🔨 活窗面谱（进场先核归属）**：GPU 透明层（w3render/terrain3d）｜FDF 解析
+>   （w3formats/fdf.rs+lib.rs）｜战斗属性窗（bridge game/tests+proto supply+serve+
+>   jassvm api）｜A树窗（w3sim combat）｜model-binding（w3cli/render3d）——认领前
+>   先对齐。**G6 信使线已收官**（329 勘察/335 sim 腿/337 真图负档/339 壳扩列/
+>   340 壳链 e2e——余量全挂档：升级玩家侧+投递真身 REA、专 UI 等 app 面空闲）。
 > - **巡检基线（当日 14 时）**：泄漏 8/8 绿｜file_size 绿（input.rs 754 回界）｜
 >   fmt 红仅他窗在途件｜主树 window 档仍红于 c62345f depth_write（GPU 窗收口前，
 >   验证走冻结 worktree 隔离法——见上方暗口提示）。
-> - **face-blocked 高价值余量（等对应面空窗，勿硬抢）**：物品 CD 引擎记账
->   （w3sim+VM）｜combat 攻击臂/区域伤害集树（w3sim）｜出手声/施法声消费
+> - **face-blocked 高价值余量（等对应面空窗，勿硬抢）**：~~物品 CD 引擎记账~~
+>   （✅ 313 落+338 整链验证锁）｜combat 攻击臂/区域伤害集树（w3sim，A树窗
+>   第一段在途）｜出手声/施法声消费
 >   （app 面动作码 diff）｜计分板内容（2.6 槽位真值在 interp）｜F10 菜单（app 面）｜
 >   CreateDestructable widget 全家（interp）。
 > - **空闲可即开**：⑥ fuzz 真语料（阻塞于 replays 语料分发，同物品槽勘察窗）｜
 >   w3assets 风摆/TXAN 余量（与 GPU 窗错峰）｜⑤ 文档杂务。
-
 
 （2026-11-04 战况：占用表清空、全部文件面释放——多窗开工最好时点。推荐波次一 3–4 窗，互不相交）
 - **⑦ 3.3 技能/buff 语义**（jassvm+bridge+w3sim 三层）：M5 关键路径头号——
@@ -231,3 +237,5 @@ stat 缓存失配，status 长报 M 且**不自愈**（"LF will be replaced by C
 autocrlf=true 下批量 fmt 还会再触发；根治 `.gitattributes` 换行策略待
 正式提案（勿擅动）。
 
+
+| 子窗 model-binding | ⑧ 模型供给确定性收口：load_typed rawcode 排序，避免 HashSet 迭代顺序漂移 | 🔨 在途 | crates/w3cli/src/render3d.rs | 2026-11-09 |

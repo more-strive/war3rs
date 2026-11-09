@@ -114,3 +114,43 @@ fn dota_courier_spellbook_extras_are_attribute_passives() {
         );
     }
 }
+
+/// S00x 皮肤技段分布锚（G6 升级链勘察，2026-11-09）：图内 S00x 段
+/// 36 技全为**纯壳族**——Acha（Channel 万能壳，引擎零行为）20 /
+/// AUin（物品栏变体）6 / AOae 10。升级链（WMO 挂 S 段皮肤技）的
+/// 引擎语义=零行为定案；玩家侧升级入口技（A0OT 持有者）未定案挂
+/// REA/真机（ADR-0015）。
+#[test]
+fn dota_skin_ability_family_is_shell_only() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+    let mut dist: std::collections::BTreeMap<String, usize> = Default::default();
+    let total = catalog
+        .abilities
+        .iter()
+        .filter(|(k, _)| k.starts_with(b"S00"))
+        .map(|(_, d)| {
+            let base = d
+                .code
+                .map(|c| String::from_utf8_lossy(&c).into_owned())
+                .unwrap_or_else(|| "-".into());
+            *dist.entry(base).or_default() += 1;
+        })
+        .count();
+    assert_eq!(total, 36, "S00x 段总量");
+    assert_eq!(
+        dist,
+        [
+            ("Acha".to_string(), 20usize),
+            ("AOae".to_string(), 10),
+            ("AUin".to_string(), 6)
+        ]
+        .into_iter()
+        .collect(),
+        "三族分布：Channel 壳 20 / AOae 10 / 物品栏 6"
+    );
+}

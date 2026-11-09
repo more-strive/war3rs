@@ -2,10 +2,10 @@
 //! 词表/buffList 解析 + 拒收路径。真语料锚在 tests/ability_data.rs。
 
 use super::*;
-use crate::MetaData;
+use crate::{GameData, MetaData};
 use w3formats::{
     slk::{Cell, Slk},
-    w3o::ChangedField,
+    w3o::{ChangedField, ObjKind, ObjectModification, ObjectTable},
 };
 
 type Row = BTreeMap<String, Cell>;
