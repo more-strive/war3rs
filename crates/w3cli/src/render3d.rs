@@ -434,7 +434,10 @@ fn load_typed(
     let fresh: Vec<u32> = {
         let mut seen: HashSet<u32> = view.rawcodes.values().copied().collect();
         seen.retain(|rc| *rc != 0 && !bank.has_typed(*rc));
-        seen.into_iter().collect()
+        let mut fresh: Vec<u32> = seen.into_iter().collect();
+        // HashSet iteration order is unstable; keep model loading and diagnostics reproducible.
+        fresh.sort_unstable();
+        fresh
     };
     for rc in fresh {
         let bytes = rc.to_be_bytes();
