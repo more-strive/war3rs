@@ -226,8 +226,17 @@
   段；脚本购买/COO/升级链（X2O/X4O/WMO 换肤族）均无
   UnitAddAbility(A29M)；BRO 的 140/180s leaderboard 倒数系纯 UI。
   **升级信使档（e01H abilList 含 A2XM 壳→A2XL=180s）数据面就绪**
-  （335 壳透查表覆盖），升级链 e2e（买→施 A0OT 换肤→杀→180s 重生）
-  待认领。
+  （335 壳透查表覆盖）。**壳透查消费链 e2e ✅（2026-11-09，第三百
+  四十刀，bridge reincarn/tests.rs 增测）**：合成局 e01H 形态
+  （catalog.abilities 直挂 A2XM 壳码=出生 abilList 入册不展开的既有
+  语义）→死亡裁决走 reincarnation_books 透查表命中 A2XL=180s→
+  3600 tick→复活（id 复用满血）——出生入册/壳透查/台账/复活四环
+  端到端。**升级入口脚本勘察记档（随刀）**：NAO（全玩家
+  SPELL_EFFECT 大分发）→X1O（A0OT 分支）→XIO（0.05s 单发）→WMO
+  （原信使 UnitAddAbility 皮肤技 S30X 段+6 格物品暂存→WCO 归还）；
+  WBO 分发的 W8O/WAO（A0OF/A0Q4 施法）=CreateUnit 换肤支；X4O=
+  升级卷轴物品支（U8I 找卷轴→RemoveItem→X2O）——**玩家侧升级断言**
+  （买升级→施放→册换）归后续刀（信使册 S30X 皮肤技族语义先落）。
   **投递技勘察反转（2026-11-09，第三百三十九刀记档）**：G6 行原
   「投递=玩家施放信使技→脚本 UnitAddItem/RemoveItem 转移」假设档
   **推翻**——壳 DataA2/3 的 A0WT/WV/WS/WX 四技是**属性被动族**

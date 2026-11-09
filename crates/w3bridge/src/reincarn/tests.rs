@@ -122,3 +122,97 @@ fn aoere_book_death_resolves_to_reincarnation_ledger() {
     assert_eq!(e.hp, e.definition().max_hp, "复活满血");
     assert!(w.entity(bystander).is_none(), "无重生语义永不出表");
 }
+
+/// 壳透查路径（G6 升级信使档，340 刀）：出生 abilList 直挂壳码
+/// （hooks 不展开——A2XM 以本体码入册）→ 死亡裁决走
+/// `reincarnation_books` 透查表命中内含重生技（A2XL=180s）→
+/// 3600 tick 重生。e01H 真档形态的引擎消费链（abilList→册→壳透查→
+/// 台账→复活 id 复用）端到端——335 直挂测（A29M）之外的第二径。
+#[test]
+fn spellbook_shell_code_death_resolves_via_book_table() {
+    let program = w3jass::parse(
+        r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native UnitAddAbility takes unit whichUnit, integer abilityId returns boolean
+globals
+unit courier = null
+endglobals
+function main takes nothing returns nothing
+    set courier = CreateUnit(Player(0), 'e01H', 128.0, 128.0, 0.0)
+endfunction
+"#,
+    )
+    .unwrap();
+    let units: &'static [w3jass::Program] = Box::leak(Box::new([program]));
+    let mut vm = Interp::new();
+    vm.load(units);
+    vm.init_globals().unwrap();
+    let mut catalog = UnitCatalog::default();
+    catalog.units.insert(*b"e01H", data());
+    // e01H 真档 abilList 含 A2XM（真图语料——340 勘察锚）：出生直挂壳码
+    catalog
+        .abilities
+        .insert(*b"e01H", vec![*b"A2XM", *b"AInv"]);
+    let mut game = ScriptedGame::with_unit_data(
+        vm,
+        World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
+        None,
+        catalog,
+    );
+    game.call("main").unwrap();
+    // with_abilities 的壳透查表构建同构（合成局手工注入 A2XM→180s，
+    // 真档 A2XL DataA1=180 锚——reincarn_corpus.rs 数据锁）
+    game.reincarnation_books
+        .insert(i32::from_be_bytes(*b"A2XM"), 180);
+    let courier = match game.vm().global("courier").unwrap() {
+        w3jassvm::Value::Handle(h) => game.vm().world_id_of(*h).unwrap(),
+        v => panic!("courier 应为单位句柄：{v:?}"),
+    };
+    // 册实况：壳码本体在册（出生不展开）
+    assert_eq!(
+        game.vm()
+            .ability_book(match game.vm().global("courier").unwrap() {
+                w3jassvm::Value::Handle(h) => *h,
+                v => panic!("{v:?}"),
+            }),
+        vec![
+            (i32::from_be_bytes(*b"A2XM"), 1),
+            (i32::from_be_bytes(*b"AInv"), 1)
+        ],
+        "出生 abilList 直挂入册（壳码不展开）"
+    );
+
+    // 杀 → 裁决 → 壳透查命中 180s×20
+    {
+        let mut w = game.world.lock().unwrap();
+        let killer = w
+            .entities
+            .iter()
+            .find(|e| e.id != courier)
+            .map(|e| e.id)
+            .unwrap_or(courier);
+        w.damage_unit(killer, courier, 999_999.0);
+        w.step();
+    }
+    let deaths = vec![w3jassvm::WorldDeath {
+        victim: courier,
+        killer: None,
+        grants: Vec::new(),
+    }];
+    game.resolve_reincarnations(&deaths);
+    assert_eq!(
+        game.world.lock().unwrap().reincarnation_of(courier),
+        Some(3600),
+        "壳透查表命中 A2XM → A2XL 180s × 20 tick"
+    );
+
+    // 快进复活（id 复用满血）
+    for _ in 0..3600 {
+        game.step().unwrap();
+    }
+    let w = game.world.lock().unwrap();
+    let e = w.entity(courier).expect("3600 拍后复活");
+    assert!(e.is_alive());
+    assert_eq!(e.hp, e.definition().max_hp, "复活满血");
+}
