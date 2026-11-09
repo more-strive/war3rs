@@ -100,11 +100,11 @@ pub enum ServerMsg {
 }
 
 pub use supply::{
-    ABILITY_TEXTS_CAP, AbilityTextEntry, COOLDOWN_CAP, Cooldowns, DESTRUCT_KILL_CAP,
-    DESTRUCTABLES_CAP, DestructableDelta, Destructables, DestructibleEntry, GROUND_ITEMS_CAP,
-    GroundItemEntry, GroundItems, HeroPanel, ITEM_CD_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP,
-    PLAYER_UNITS_CAP, PlayerResources, PlayerUnits, SCOREBOARD_CELLS_CAP, SHOP_ENTRY_CAP,
-    Scoreboard, ShopCatalog, ShopEntry,
+    AbilityTextEntry, Cooldowns, DestructableDelta, Destructables, DestructibleEntry,
+    GroundItemEntry, GroundItems, HeroPanel, PlayerResources, PlayerUnits, Scoreboard, ShopCatalog,
+    ShopEntry, ABILITY_TEXTS_CAP, COOLDOWN_CAP, DESTRUCTABLES_CAP, DESTRUCT_KILL_CAP,
+    GROUND_ITEMS_CAP, ITEM_CD_CAP, PANEL_ABILITY_CAP, PANEL_ITEM_CAP, PLAYER_UNITS_CAP,
+    SCOREBOARD_CELLS_CAP, SHOP_ENTRY_CAP,
 };
 
 impl ServerMsg {

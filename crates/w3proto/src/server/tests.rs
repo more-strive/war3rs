@@ -259,8 +259,8 @@ fn spectator_welcome_and_join_spectate_roundtrip() {
 
 #[test]
 fn player_units_roundtrip_and_cap() {
-    use crate::PlayerUnits;
     use crate::server::PLAYER_UNITS_CAP;
+    use crate::PlayerUnits;
     let m = ServerMsg::PlayerUnits(PlayerUnits {
         units: vec![201, 202, 264],
     });
@@ -279,7 +279,7 @@ fn player_units_roundtrip_and_cap() {
 
 #[test]
 fn cooldowns_roundtrip_cap_and_view_replace() {
-    use crate::{Cooldowns, server::COOLDOWN_CAP};
+    use crate::{server::COOLDOWN_CAP, Cooldowns};
     let m = ServerMsg::Cooldowns(Cooldowns {
         hero: 134,
         entries: vec![

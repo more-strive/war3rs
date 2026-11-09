@@ -4,8 +4,8 @@
 /// 桥域公开 API（3.3 施法管线的宿主面）：id 映射 / 技能册等级 /
 /// 世界法力同步——全部经 [`SimBridge`] 只查表，不新增 VM 状态。
 use super::WorldOrderEvent;
-use crate::ExecError;
 use crate::value::{Handle, Value};
+use crate::ExecError;
 
 impl<'a> crate::Interp<'a> {
     /// VM 句柄 → 世界实体 id（未桥接单位/摆件 = None）

@@ -226,17 +226,15 @@ fn move_target_is_clamped_inside_map_exclusive_edge() {
 fn click_outside_viewport_is_ignored() {
     let s = scene(vec![ent(1, EntityKind::Hero, 0, 2048, 2048)]);
     assert_eq!(command(&s, [-5.0, 100.0], Some(1)), None);
-    assert!(
-        marker_point(
-            &s,
-            &Order::Move {
-                unit: 1,
-                x: 1,
-                y: 1
-            }
-        )
-        .is_some()
-    );
+    assert!(marker_point(
+        &s,
+        &Order::Move {
+            unit: 1,
+            x: 1,
+            y: 1
+        }
+    )
+    .is_some());
 }
 
 #[test]

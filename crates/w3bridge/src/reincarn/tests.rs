@@ -151,9 +151,7 @@ endfunction
     let mut catalog = UnitCatalog::default();
     catalog.units.insert(*b"e01H", data());
     // e01H 真档 abilList 含 A2XM（真图语料——340 勘察锚）：出生直挂壳码
-    catalog
-        .abilities
-        .insert(*b"e01H", vec![*b"A2XM", *b"AInv"]);
+    catalog.abilities.insert(*b"e01H", vec![*b"A2XM", *b"AInv"]);
     let mut game = ScriptedGame::with_unit_data(
         vm,
         World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64])),
