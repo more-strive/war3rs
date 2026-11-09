@@ -60,6 +60,7 @@ pub(super) fn handle_selection(
         note,
         orders_sent,
         attack_move_armed,
+        move_armed,
         cast_armed,
         view,
         shop_open,
@@ -102,7 +103,7 @@ pub(super) fn handle_selection(
     let vp = renderer.viewport;
     let panel_hit = *panel_hit;
 
-    // 左键（布防路由优先级：施法 > 攻击移动 > 框选/点选）：布防中的令
+    // 左键（布防路由优先级：施法 > 攻击移动 > 移动 > 框选/点选）：布防中的令
     // 在**按下**时落、不进拖拽状态机；普通点击 down 只记起点、**up 结算**
     // ——位移 ≥ MARQUEE_DRAG_PX = 框选己方单位，否则 = 点选（Shift/Ctrl
     // 加减选、双击同类）。down/up 两段式是框选手感的地基：按下即选会把
@@ -142,6 +143,33 @@ pub(super) fn handle_selection(
                 };
                 if !batch.is_empty() {
                     *attack_move_armed = false;
+                    submit_all(
+                        renderer,
+                        Some(sc),
+                        orders,
+                        note,
+                        orders_sent,
+                        batch,
+                        &mut sound,
+                        view,
+                    );
+                }
+            } else if *move_armed {
+                // M-点击（S6 热键收口）：强制移动落点——点中敌单位也照走
+                // （原版 M targeting；A-点击同构，Shift 入队尾同款）
+                let units =
+                    selection::command_units(&renderer.selection, &view.units, renderer.hero);
+                let batch = crate::input::move_for(sc, p, &units);
+                let batch: Vec<_> = if shift_held {
+                    batch
+                        .into_iter()
+                        .map(|o| w3proto::Order::queued(o).unwrap_or(o))
+                        .collect()
+                } else {
+                    batch
+                };
+                if !batch.is_empty() {
+                    *move_armed = false;
                     submit_all(
                         renderer,
                         Some(sc),

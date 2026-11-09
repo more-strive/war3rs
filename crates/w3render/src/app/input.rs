@@ -366,6 +366,7 @@ pub(super) fn handle_input(
     let typing = viewer.chat.is_some();
     if !typing && keys.just_pressed(KeyCode::Escape) {
         viewer.attack_move_armed = false; // 布防是可撤销的姿态，Esc 先撤再退场
+        viewer.move_armed = false; // 移动布防同理（S6 热键收口）
         viewer.cast_armed = None; // 施法布防同理
         viewer.item_drag = None; // 物品拖拽同理（S6-W3）
                                  // 终局画面在场（W6a）：Esc 直退——商店面板先关分支对终局无意义
@@ -379,6 +380,19 @@ pub(super) fn handle_input(
     // A 布防攻击移动（与左移平移共存：点按布防、按住仍平移——RTS 手感惯例）
     if !typing && keys.just_pressed(KeyCode::KeyA) {
         viewer.attack_move_armed = !viewer.attack_move_armed;
+        if viewer.attack_move_armed {
+            viewer.move_armed = false; // 布防互斥（S6 热键收口）
+        }
+    }
+
+    // M 布防移动（S6 热键收口：原版 M targeting——强制走位不攻击）。
+    // 与 WASD 的 M 位无冲突（平移是 WASD+方向键，M 不在表内）
+    if !typing && keys.just_pressed(KeyCode::KeyM) {
+        viewer.move_armed = !viewer.move_armed;
+        if viewer.move_armed {
+            viewer.attack_move_armed = false; // 布防互斥
+            viewer.cast_armed = None;
+        }
     }
 
     // QWER/小键盘物品 布防施法/用物品（真人操作链；S6-W1 后物品键 =
@@ -404,6 +418,7 @@ pub(super) fn handle_input(
                     arm_hotkey(viewer.view.panel.as_ref(), viewer.cast_shapes.as_ref(), key)
                 {
                     viewer.attack_move_armed = false;
+                    viewer.move_armed = false;
                     viewer.cast_armed = Some(arm);
                 }
             }
@@ -428,6 +443,7 @@ pub(super) fn handle_input(
         note,
         orders_sent,
         attack_move_armed,
+        move_armed,
         cast_armed,
         item_drag,
         cast_shapes,
@@ -435,6 +451,7 @@ pub(super) fn handle_input(
         shop_open,
         scoreboard_open,
         panel_hit,
+        alerts,
         ..
     } = &mut *viewer;
     let vp = renderer.viewport;
@@ -609,6 +626,7 @@ pub(super) fn handle_input(
                         .and_then(|p| input::arm_hud_key(p, cast_shapes.as_ref(), key))
                     {
                         *attack_move_armed = false;
+                        *move_armed = false;
                         *cast_armed = Some(arm);
                     }
                 }
@@ -673,6 +691,7 @@ pub(super) fn handle_input(
     // （一条 TCP 消息带全批）
     if !on_minimap && !on_shop_panel && !on_hud_slot && mouse.just_pressed(MouseButton::Right) {
         *attack_move_armed = false;
+        *move_armed = false;
         *cast_armed = None;
         if let Some(p) = cursor {
             let units = selection::command_units(&renderer.selection, &view.units, renderer.hero);
@@ -738,8 +757,21 @@ pub(super) fn handle_input(
         );
     }
 
-    // 空格：停止（多选全体）。WASD 已经占用了 S，所以停止键让给空格
+    // 空格：跳最后事件位（S6 热键收口——原版语义：镜头直跳最近一次
+    // 警报/事件发生地）。事件位真值源 = 小地图警报台账（己方受击 ping，
+    // 300 警报刀）；无警报 no-op。此前空格=停止是 W1 键位重排的自创
+    // 映射（WASD 占 S 的让位案），S 停止已随本刀归位（下方 S 段）
     if !typing && keys.just_pressed(KeyCode::Space) {
+        if let Some(last) = alerts.last() {
+            renderer.follow_hero = false; // 手动看世界，解除跟随（平移同款）
+            renderer.snap_to(last.world);
+        }
+    }
+
+    // S：停止（多选全体）——A 键双义先例推广：**点按**发停止令、**按住**
+    // 仍下移平移（S6 热键收口：原版 S=停止归位；just_pressed 只在按下
+    // 瞬间触发，与 pressed 持续平移不冲突——按下首帧的 8px 级平移无感）
+    if !typing && keys.just_pressed(KeyCode::KeyS) {
         let units = selection::command_units(&renderer.selection, &view.units, renderer.hero);
         let batch = input::stop_for(&units);
         submit_all(

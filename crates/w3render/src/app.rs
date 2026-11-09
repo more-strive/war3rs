@@ -209,6 +209,9 @@ pub(crate) struct Viewer {
     /// A 键攻击移动布防（2.3 玩家侧）：布防后下一次左键 = 攻击移动落点令，
     /// 右键/Esc/发令即解除。RTS 惯例的"A-点击"
     attack_move_armed: bool,
+    /// M 键移动布防（S6 热键收口：原版 M targeting）：布防后下一次左键 =
+    /// 强制移动落点令（点中敌单位也照走）。与 attack_move 互斥单选
+    move_armed: bool,
     /// 施法/用物品布防（真人操作链）：QWER/1-6 布防，下一次左键落令
     /// （Unit 形点空地不落、布防保持），右键/Esc 解除
     cast_armed: Option<crate::input::CastArm>,
@@ -355,6 +358,7 @@ pub fn run(
         attack_move_armed: false,
         cast_armed: None,
         item_drag: None,
+        move_armed: false,
         cast_shapes: cfg.cast_shapes,
         cast_ranges: cfg.cast_ranges,
         models: model_rt,
