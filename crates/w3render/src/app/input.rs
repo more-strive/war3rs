@@ -134,6 +134,9 @@ fn describe(o: &Order) -> String {
         Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
         // 聊天（真人聊天链）：无目标反馈——经服务器台账与脚本世界消化
         Order::Chat { .. } => "chat".to_string(),
+        // 槽位交换/丢弃（S6 物品拖拽穷举臂）：HUD 一行可读形态
+        Order::SwapItemSlots { a, b, .. } => format!("swap slots {a}<->{b}"),
+        Order::DropItem { slot, .. } => format!("drop slot {slot}"),
     }
 }
 
@@ -364,8 +367,9 @@ pub(super) fn handle_input(
     if !typing && keys.just_pressed(KeyCode::Escape) {
         viewer.attack_move_armed = false; // 布防是可撤销的姿态，Esc 先撤再退场
         viewer.cast_armed = None; // 施法布防同理
-                                  // 终局画面在场（W6a）：Esc 直退——商店面板先关分支对终局无意义
-                                  // （观战者/胜者的面板都该让位给结算屏）
+        viewer.item_drag = None; // 物品拖拽同理（S6-W3）
+                                 // 终局画面在场（W6a）：Esc 直退——商店面板先关分支对终局无意义
+                                 // （观战者/胜者的面板都该让位给结算屏）
         if viewer.view.winner.is_none() && viewer.shop_open.take().is_some() {
             return; // 商店面板开着：Esc 先关面板（第二下才退场）
         }
@@ -425,6 +429,7 @@ pub(super) fn handle_input(
         orders_sent,
         attack_move_armed,
         cast_armed,
+        item_drag,
         cast_shapes,
         view,
         shop_open,
@@ -586,6 +591,18 @@ pub(super) fn handle_input(
             if let Some(key) = hit_key {
                 on_hud_slot = true;
                 if mouse.just_pressed(MouseButton::Left) {
+                    // 物品格按下：记拖拽态（S6-W3）——位移超阈值转拖拽
+                    // （撤布防），未拖松手即点击布防路径（手感不变）。
+                    // 空格不记（arm_hud_key 对空格答 None 同款语义）
+                    if let HudKey::Item(slot) = key {
+                        let occupied = view
+                            .panel
+                            .as_ref()
+                            .is_some_and(|p| p.items.iter().any(|(s, _, _)| *s == slot));
+                        if occupied {
+                            *item_drag = Some(input::ItemDrag { slot, from: p });
+                        }
+                    }
                     if let Some(arm) = view
                         .panel
                         .as_ref()
@@ -602,6 +619,53 @@ pub(super) fn handle_input(
     // 面板命中三 bool → Viewer.panel_hit（select_input::handle_selection
     // 同帧读取做点击分流——拆分后两系统唯一的跨系统交接）
     *panel_hit = on_minimap || on_shop_panel || on_hud_slot;
+
+    // —— 物品拖拽状态机（S6-W3 客户端半边）：拖动超阈值 = 拖拽成立
+    // （撤布防——按下拍的 arm 让位给拖拽意图；marquee 同款 6px 判定）；
+    // 松手三态裁决（另一物品格=换位/世界区=丢弃/同格或非物品面板区=
+    // 取消——手滑保护）。右键/Esc 取消在各自段清态
+    if let Some(drag) = *item_drag {
+        let dragged = cursor.is_some_and(|c| marquee::beyond_drag(drag.from, c));
+        if dragged {
+            *cast_armed = None;
+        }
+        // 拖拽中右键 = 取消（原版语义；简化记档：世界区右键仍照发常规令
+        // ——拖拽中按右键是罕见路径，v1 不挡）
+        if mouse.just_pressed(MouseButton::Right) {
+            *item_drag = None;
+        }
+        if mouse.just_released(MouseButton::Left) {
+            *item_drag = None;
+            if dragged {
+                // 松手点命中归并：先物品格（换位），再任何面板区（取消），
+                // 其余即世界（丢弃）
+                let hit = cursor.and_then(|c| {
+                    hud_slots
+                        .iter()
+                        .find(|(_, node, transform)| {
+                            node.contains_point(**transform, Vec2::new(c[0], c[1]))
+                        })
+                        .and_then(|(s, _, _)| match s.0 {
+                            HudKey::Item(b) => Some(input::ReleaseHit::ItemSlot(b)),
+                            HudKey::Ability(_) => None, // 技能格 → 归并面板区
+                        })
+                });
+                let hit = hit.unwrap_or(if on_minimap || on_shop_panel || on_hud_slot {
+                    input::ReleaseHit::OtherPanel
+                } else {
+                    input::ReleaseHit::World
+                });
+                if let Some(order) = view
+                    .panel
+                    .as_ref()
+                    .and_then(|p| input::item_drag_release(p, drag, hit))
+                {
+                    submit(renderer, Some(sc), orders, note, orders_sent, order);
+                }
+            }
+            // 未拖松手 = 纯点击：按下拍的布防已生效，无需动作
+        }
+    }
 
     // 右键：对敌攻击，对地移动；任何布防中则右键视为取消布防（发常规令）。
     // 落点标记在本地立刻画出来——命令要下一个 tick 才生效，这段时间

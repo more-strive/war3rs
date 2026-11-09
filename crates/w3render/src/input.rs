@@ -159,8 +159,8 @@ pub fn patrol_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> Vec<Or
 // 本模块保位点/命令/标记语义。re-export 维持 `w3render::input::*`
 // 既有路径稳定（w3cli/w3game 三引用点零改动）
 pub use crate::cast::{
-    arm_hud_key, cast_command, cast_range_query, learn_hud_key, CastArm, CastQuery, CastRangeProbe,
-    CastShape, CastShapeProbe, HudKey,
+    arm_hud_key, cast_command, cast_range_query, item_drag_release, learn_hud_key, CastArm,
+    CastQuery, CastRangeProbe, CastShape, CastShapeProbe, HudKey, ItemDrag, ReleaseHit,
 };
 
 /// 停止命令（热键）。位置类命令之外，唯一需要热键的操作。
@@ -677,6 +677,49 @@ mod tests {
             })
         );
         assert_eq!(arm_hud_key(&panel, None, HudKey::Item(0)), None);
+    }
+
+    /// 拖拽松手三态裁决（S6-W3 客户端半边）：另一物品格=换位/世界=
+    /// 丢弃/同格与非物品面板区=取消（手滑保护）。单位源=面板 hero
+    #[test]
+    fn item_drag_release_three_states() {
+        use w3proto::HeroPanel;
+        let panel = HeroPanel {
+            hero: 7,
+            skill_points: 0,
+            abilities: vec![],
+            items: vec![(1, 0x6475_7374, 2), (3, 0x676F_6C64, 0)],
+            stats: (0, 0, 0),
+            mana_costs: vec![],
+        };
+        let drag = ItemDrag {
+            slot: 1,
+            from: [0.0, 0.0],
+        };
+        // 另一物品格：换位（a=拖起槽，b=落格；一空=移动由引擎语义面收）
+        assert_eq!(
+            item_drag_release(&panel, drag, ReleaseHit::ItemSlot(3)),
+            Some(Order::SwapItemSlots {
+                unit: 7,
+                a: 1,
+                b: 3
+            })
+        );
+        // 拖回原格：取消
+        assert_eq!(
+            item_drag_release(&panel, drag, ReleaseHit::ItemSlot(1)),
+            None
+        );
+        // 世界区：丢弃（坐标=单位位由引擎记账——令不带坐标）
+        assert_eq!(
+            item_drag_release(&panel, drag, ReleaseHit::World),
+            Some(Order::DropItem { unit: 7, slot: 1 })
+        );
+        // 非物品面板区（技能格/小地图/商店）：取消——手滑保护
+        assert_eq!(
+            item_drag_release(&panel, drag, ReleaseHit::OtherPanel),
+            None
+        );
     }
 
     /// HUD 热键位 → 学技能令（真人操作链第二刀）：册序位、空位/无余量

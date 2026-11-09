@@ -212,6 +212,10 @@ pub(crate) struct Viewer {
     /// 施法/用物品布防（真人操作链）：QWER/1-6 布防，下一次左键落令
     /// （Unit 形点空地不落、布防保持），右键/Esc 解除
     cast_armed: Option<crate::input::CastArm>,
+    /// 物品拖拽态（S6-W3 客户端半边）：按下物品格记录，位移超阈值 =
+    /// 拖拽成立（撤布防），松手三态裁决（`cast::item_drag_release`）。
+    /// None = 无拖拽（观战位无面板不进态）
+    item_drag: Option<crate::input::ItemDrag>,
     /// 瞄准形态探针（真人操作链）：`None` = 热键布防全按点目标降级
     cast_shapes: Option<CastShapeProbe>,
     /// AoE 范围探针（S6-W3）：布防态 Point 形范围圈半径来源
@@ -350,6 +354,7 @@ pub fn run(
         elapsed: 0.0,
         attack_move_armed: false,
         cast_armed: None,
+        item_drag: None,
         cast_shapes: cfg.cast_shapes,
         cast_ranges: cfg.cast_ranges,
         models: model_rt,

@@ -147,6 +147,53 @@ pub fn learn_hud_key(panel: &w3proto::HeroPanel, key: HudKey) -> Option<Order> {
     })
 }
 
+/// 物品拖拽态（S6-W3 客户端半边）：按下物品格时记录（槽位 + 按下
+/// 屏幕位）。位移超窗层的拖拽阈值（marquee 同款 6px——判定在窗口层，
+/// 位点是纯逻辑无窗口依赖）= 拖拽成立，同时撤下按下拍的布防——
+/// 点击=布防的手感不变（未拖松手即原路径）
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ItemDrag {
+    pub slot: u8,
+    pub from: [f32; 2],
+}
+
+/// 拖拽松手点的命中面（裁决入参——窗口层把松手点的 UI 命中归并三态）
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReleaseHit {
+    /// 世界区（非任何面板命中）——丢弃落地（坐标=单位位，引擎记账）
+    World,
+    /// 另一物品格——换位/移动
+    ItemSlot(u8),
+    /// 非物品的面板区（技能格/小地图/商店）——取消：手滑保护，
+    /// 技能格上的松手绝不丢装
+    OtherPanel,
+}
+
+/// 物品拖拽松手裁决（S6-W3 客户端半边）：拖拽已成立（位移超阈值由
+/// 调用方判定）时的三态——另一物品格 → [`Order::SwapItemSlots`]
+/// （同格 = 拖回原位，取消）；世界区 → [`Order::DropItem`]；非物品
+/// 面板区 → 取消。单位源 = 面板 `hero`（背包权威的下行投影——与
+/// arm/learn 同源，观战位无面板不进拖拽态）
+pub fn item_drag_release(
+    panel: &w3proto::HeroPanel,
+    drag: ItemDrag,
+    hit: ReleaseHit,
+) -> Option<Order> {
+    match hit {
+        ReleaseHit::ItemSlot(b) if b != drag.slot => Some(Order::SwapItemSlots {
+            unit: panel.hero,
+            a: drag.slot,
+            b,
+        }),
+        ReleaseHit::World => Some(Order::DropItem {
+            unit: panel.hero,
+            slot: drag.slot,
+        }),
+        // 同格拖回 / 非物品面板区：取消
+        _ => None,
+    }
+}
+
 /// 布防落令：布防后的左键 → 施法/用物品命令。
 ///
 /// `Unit` 形点空地**不落令**（布防保持，玩家可重点——技能令给的是目标，
