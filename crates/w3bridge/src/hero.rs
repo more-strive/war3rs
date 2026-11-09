@@ -1,12 +1,45 @@
 //! 英雄观测提取域（W5 冷却下行数据件三，第二百九十一刀；game.rs 顶体量
 //! 上限后的分域文件——spell.rs 同构）。
 //!
-//! [`ScriptedGame::hero_panels`]（game.rs）同族的活体提取行：世界扫描
+//! [`ScriptedGame::hero_panels`]（本文件，344+5 拆分刀归位）同族的活体提取行：世界扫描
 //! `owner == slot ∧ UnitClass.is_hero`，读回引擎侧冷却记账。
 
 use std::collections::BTreeMap;
 
 use crate::ScriptedGame;
+
+/// 英雄面板提取行：`(玩家槽, 世界 id, 学技余量, 技能册 [(4CC, lv)], 背包 [(槽, 4CC, 充能)])`
+/// 英雄面板观测行（HUD 数值面）：桥 → 服务器泵的单体。原为五元组，
+/// 第二百二十九刀加三围后结构化（可读 + 后续数值面免再拆签名）
+#[derive(Debug)]
+pub struct HeroPanelRow {
+    pub slot: u8,
+    pub hero: u32,
+    pub skill_points: i32,
+    pub abilities: Vec<(i32, u8)>,
+    pub items: Vec<(u8, i32, u8)>,
+    /// 三围合成值（基值 + 装备层，S4 数值面）；未建档如实 None
+    pub stats: Option<(i32, i32, i32)>,
+    /// 技能耗魔（W2 法力门）：槽序对齐 abilities（amcs round）；缺席 0
+    pub mana_costs: Vec<i32>,
+    /// 战斗属性四件（333 余量·数据半边，2026-11-09）：世界定义活值——
+    /// 装备属性折定义=单点真值（EquipStatBonus 注），与战斗数学同源，
+    /// 面板不重算防漂移。`(伤害下限, 上限)` 骰面区间；未建档如实 None
+    pub damage: Option<(u32, u32)>,
+    /// 护甲（定义活值，f32——线侧 ×10 量化一位小数档）；未建档 None
+    pub armor: Option<f32>,
+    /// 移速（原版 ms 口径：def 每 tick 位移 ÷ TICK_SECONDS round）；
+    /// 不含 Entity.speed_bonus 乘法通道（减速/加速现状，显示归消费侧
+    /// 记余量）；未建档 None
+    pub move_speed: Option<u32>,
+    /// 等级（VM `GetHeroLevel` 读面；native 未建档答 0，此处按「英雄
+    /// 恒 ≥1」抬 1）
+    pub level: u8,
+}
+
+/// hero_panels 扫描中间行（341 卫生行：复杂元组 lint 收口——
+/// (slot, 世界 id, 伤害骰面区间, 护甲, 移速 ms)，字段义见 hero_panels）
+type HeroScanRow = (u8, u32, Option<(u32, u32)>, Option<f32>, Option<u32>);
 
 /// 英雄冷却提取行（W5 冷却下行数据链）：槽 + 英雄 + 在冷却技能三元组。
 /// **快变行**——服务端逐 tick 对拍（战斗期近乎恒发，条目小）
@@ -121,6 +154,57 @@ impl<'a> ScriptedGame<'a> {
             .ability_book(h)
             .into_iter()
             .map(|(code, lv)| self.mana_costs.get(&(code, lv)).copied().unwrap_or(0))
+            .collect()
+    }
+
+    pub fn hero_panels(&mut self) -> Vec<HeroPanelRow> {
+        let world = self.world();
+        // (slot, world_id)：id 序扫描定序（§5.5），同槽多英雄取首个
+        // (slot, id, 伤害区间, 护甲, 移速)：定义活值在扫描拍一次取走
+        // （装备折定义后即战斗真值——面板与 combat/减免数学同源）
+        let mut owned: Vec<HeroScanRow> = world
+            .entities
+            .iter()
+            .filter(|e| {
+                e.is_alive()
+                    && e.unit_definition
+                        .is_some_and(|d| d.base.class.is_some_and(|c| c.is_hero))
+            })
+            .filter_map(|e| {
+                let slot = e.owner?;
+                let (damage, armor, speed) =
+                    e.unit_definition.as_ref().map_or((None, None, None), |d| {
+                        (
+                            Some((d.base.damage, d.damage_max)),
+                            Some(d.armor),
+                            Some((d.base.speed / crate::TICK_SECONDS).round() as u32),
+                        )
+                    });
+                Some((slot, e.id, damage, armor, speed))
+            })
+            .collect();
+        drop(world);
+        // f32 无 Ord——显式 (slot, id) 键序（id 唯一破并列，确定性同旧整序）
+        owned.sort_unstable_by_key(|&(slot, id, ..)| (slot, id));
+        owned.dedup_by_key(|(slot, ..)| *slot);
+        owned
+            .into_iter()
+            .filter_map(|(slot, id, damage, armor, speed)| {
+                let h = self.vm.handle_of_world(id)?;
+                Some(HeroPanelRow {
+                    slot,
+                    hero: id,
+                    skill_points: self.vm.hero_skill_points(h),
+                    abilities: self.vm.ability_book(h),
+                    items: self.vm.inventory_of(h),
+                    stats: self.vm.hero_stats(h),
+                    mana_costs: self.hero_mana_costs(h),
+                    damage,
+                    armor,
+                    move_speed: speed,
+                    level: self.vm.hero_level(h).clamp(1, i32::from(u8::MAX)) as u8,
+                })
+            })
             .collect()
     }
 }

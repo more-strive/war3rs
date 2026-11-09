@@ -85,23 +85,22 @@ ea-demo，零仓库代码面） | 2026-11-08 |
 | 本窗（ZCode·出手声窗，本会话） | ⑨ **A3d 余量·出手声消费（动作码 diff）**（AUDIO §4.6 翻案注记的数据面兑现：attack_swing_class 已落 w3audio，消费半边「EntityState 动作码变迁 → 出手音」归本刀）：实体 action 迁迁检测 + 双攻击槽选音+ sound_set 经 AnimSounds 解析（death/hit 同轨，A3d 先例）。与 console 窗（app.rs/input.rs/console/hud/hero_page）零交集 | 🔨 在途 | crates/w3render/src/app/audio.rs、crates/w3render/src/sound.rs、crates/w3render/src/app/sync.rs（advance 挂点若需）、crates/w3cli/src/art.rs（供给腿若需）；docs/AUDIO.md 随刀回写 | 2026-11-09 |
 ## 四、当前占用下的安全起步清单
 
-> **2026-11-09 战况快照（327–340 当日多波落库后二刷；旧 2026-11-04 清单留档其下——
-> 候选已被吃空勿按其认领）**：
+> **2026-11-09 战况快照 III（345 拆分补账刀三刷；二刷已被 341–345 过期——
+> 旧 2026-11-04 清单仍留档其下勿按其认领）**：
 > - **🔨 活窗面谱（进场先核归属）**：GPU 透明层（w3render/terrain3d）｜FDF 解析
->   （w3formats/fdf.rs+lib.rs）｜战斗属性窗（bridge game/tests+proto supply+serve+
->   jassvm api）｜A树窗（w3sim combat）｜model-binding（w3cli/render3d）——认领前
->   先对齐。**G6 信使线已收官**（329 勘察/335 sim 腿/337 真图负档/339 壳扩列/
->   340 壳链 e2e——余量全挂档：升级玩家侧+投递真身 REA、专 UI 等 app 面空闲）。
-> - **巡检基线（当日 14 时）**：泄漏 8/8 绿｜file_size 绿（input.rs 754 回界）｜
->   fmt 红仅他窗在途件｜主树 window 档仍红于 c62345f depth_write（GPU 窗收口前，
->   验证走冻结 worktree 隔离法——见上方暗口提示）。
-> - **face-blocked 高价值余量（等对应面空窗，勿硬抢）**：~~物品 CD 引擎记账~~
->   （✅ 313 落+338 整链验证锁）｜combat 攻击臂/区域伤害集树（w3sim，A树窗
->   第一段在途）｜出手声/施法声消费
->   （app 面动作码 diff）｜计分板内容（2.6 槽位真值在 interp）｜F10 菜单（app 面）｜
->   CreateDestructable widget 全家（interp）。
-> - **空闲可即开**：⑥ fuzz 真语料（阻塞于 replays 语料分发，同物品槽勘察窗）｜
->   w3assets 风摆/TXAN 余量（与 GPU 窗错峰）｜⑤ 文档杂务。
+>   （w3formats/fdf.rs+lib.rs）｜树枚举 EnumDestructablesInRect（jassvm
+>   destructables 族）｜破物枚举+读族 widget 家族（jassvm+proto+bridge 在途）｜
+>   model-binding（w3cli/render3d）。**G6 信使线收官**（329→340 六刀；余量挂档）。
+> - **巡检基线 III**：file_size 2/2 绿〔345 拆分收口 game.rs 724/art.rs 471〕｜
+>   fmt 红仅枚举窗在途件｜objdata lint 债已清（4a610da）｜**HEAD 落库红：w3replay
+>   playback.rs 缺 swap/drop 两臂（328 遗漏）——在途窗带修未落，w3replay/w3cli/
+>   w3server 全链红至其落库（342 普攻杀树第二段的等门）**｜号位在案勘误：
+>   e6159ce=335（自号 334）、4a610da=343（自号 342）——勿 rewrite。
+> - **face-blocked 余量（勿硬抢）**：普攻杀树第二段（等 playback 收口）｜施法声
+>   （动作码不带技能 4CC——proto 动作码扩档跨层刀）｜警报声（缺 race 下行）｜
+>   信使专 UI/F10（app 面）｜圆影贴坡（terrain3d=GPU 窗自留地）。
+> - **空闲可即开**：风摆已落（TXAN 同批）——雾方程等真机证据（ADR-0015 实拍）｜
+>   ⑥ fuzz 真语料（仍阻塞于 replays 语料分发）｜⑤ 文档杂务。
 
 （2026-11-04 战况：占用表清空、全部文件面释放——多窗开工最好时点。推荐波次一 3–4 窗，互不相交）
 - **⑦ 3.3 技能/buff 语义**（jassvm+bridge+w3sim 三层）：M5 关键路径头号——
