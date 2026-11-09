@@ -11,6 +11,8 @@ use bevy::prelude::*;
 
 use w3proto::PlayerResources;
 
+use crate::app::layout;
+
 use super::Viewer;
 
 /// 资源行根：可见性 = 有无数据（观战/未收到隐藏；子节点继承父可见性）
@@ -59,10 +61,10 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
             Node {
                 position_type: PositionType::Absolute,
                 top: Val::Px(0.0),
-                right: Val::Vw(0.032 / 0.8 * 100.0),
+                right: layout::x(0.032),
                 flex_direction: FlexDirection::Row,
-                width: Val::Vw(0.33828125 / 0.8 * 100.0),
-                height: Val::Vh(0.0218 / 0.6 * 100.0),
+                width: layout::x(0.33828125),
+                height: layout::y(0.0218),
                 border: UiRect::ZERO,
                 ..default()
             },
@@ -84,14 +86,14 @@ fn resource_cell<T: Component + Default>(parent: &mut ChildSpawnerCommands, righ
         AmountText,
         Node {
             position_type: PositionType::Absolute,
-            right: Val::Vw(right / 0.8 * 100.0),
-            top: Val::Vh(0.003125 / 0.6 * 100.0),
-            height: Val::Vh(0.01640625 / 0.6 * 100.0),
+            right: layout::x(right),
+            top: layout::y(0.003125),
+            height: layout::y(0.01640625),
             ..default()
         },
         Text::new(""),
         TextFont {
-            font_size: FontSize::Vh(0.01 / 0.6 * 100.0),
+            font_size: FontSize::Vh(layout::y_pct(0.01)),
             ..default()
         },
         TextLayout::justify(Justify::Right),

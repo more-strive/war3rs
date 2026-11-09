@@ -29,7 +29,7 @@ pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip, ItemTextProbeRes};
 // 在 `hud/resources.rs`，此处只声明与再导出
 mod inventory_layout;
 mod resources;
-pub(crate) use resources::{refresh_resources, spawn_resource_bar};
+pub(crate) use resources::{refresh_resources, spawn_resource_bar, FoodText, GoldText, LumberText};
 
 // 技能格冷却显示（W5 收口）：遮罩 + 角标数字自主体拆出（resources 同构）
 mod cd;

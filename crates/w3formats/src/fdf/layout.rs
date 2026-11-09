@@ -2,6 +2,10 @@
 use super::Entry;
 use crate::{FormatError, Result};
 
+/// Original FDF canvas: 0.8 x 0.6 is the full viewport (800x600 reference).
+/// Rendering layers convert through this constant instead of repeating it.
+pub const CANVAS: [f32; 2] = [0.8, 0.6];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Anchor {
     TopLeft,

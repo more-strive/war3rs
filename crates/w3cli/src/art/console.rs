@@ -66,6 +66,11 @@ pub(crate) fn console_skin(game: &Path) -> Option<w3render::app::ConsoleSkin> {
         Some(texture) => skin.with_header_button(texture),
         None => skin,
     };
+    let skin = skin.with_resource_icons([
+        pick(game, "UI\\Feedback\\Resources\\ResourceGold.blp"),
+        pick(game, "UI\\Feedback\\Resources\\ResourceLumber.blp"),
+        pick(game, "UI\\Feedback\\Resources\\ResourceSupply.blp"),
+    ]);
     let skin = match native_pieces(game) {
         Some(pieces) => skin.with_native_layout(pieces),
         None => skin,

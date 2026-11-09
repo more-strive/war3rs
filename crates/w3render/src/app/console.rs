@@ -27,7 +27,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use super::hud::{HudBar, HudSlot, PortraitBox, BAR_HEIGHT};
+use super::hud::{FoodText, GoldText, HudBar, HudSlot, LumberText, PortraitBox, BAR_HEIGHT};
 use super::minimap::{self, MinimapPanel};
 use super::tex::image_from_texture;
 mod native;
@@ -53,6 +53,7 @@ const FRAME_H: u32 = 64;
 /// 加工在这层。
 pub struct ConsoleSkin {
     header_button: Option<w3formats::blp::Texture>,
+    resource_icons: [Option<w3formats::blp::Texture>; 3],
     native: Vec<ConsolePiece>,
     tile: w3formats::blp::Texture,
     /// 技能/物品格与头像框的金边框（human-transport-slot）。可选增强件：
@@ -72,11 +73,17 @@ impl ConsoleSkin {
     pub fn new(tile: w3formats::blp::Texture) -> Option<Self> {
         (tile.width == TILE_W && tile.height == TILE_H).then_some(Self {
             header_button: None,
+            resource_icons: [None, None, None],
             native: Vec::new(),
             tile,
             slot_frame: None,
             minimap_frame: None,
         })
+    }
+
+    pub fn with_resource_icons(mut self, icons: [Option<w3formats::blp::Texture>; 3]) -> Self {
+        self.resource_icons = icons;
+        self
     }
 
     /// Original FDF layers replace the synthetic tiled strip when available.
@@ -176,10 +183,31 @@ pub(crate) fn attach_console_skin(
     portraits: Query<Entity, With<PortraitBox>>,
     mm_panels: Query<Entity, With<MinimapPanel>>,
     header_buttons: Query<Entity, With<super::header::HeaderButton>>,
+    gold_text: Query<Entity, With<GoldText>>,
+    lumber_text: Query<Entity, With<LumberText>>,
+    food_text: Query<Entity, With<FoodText>>,
 ) {
     let Some(skin) = skin else { return };
     if let Some(texture) = &skin.0.header_button {
         super::header::attach_texture(&mut commands, &mut images, texture, header_buttons.iter());
+    }
+    for (index, entity) in [
+        gold_text.single().ok(),
+        lumber_text.single().ok(),
+        food_text.single().ok(),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let Some(entity) = entity else { continue };
+        let Some(texture) = skin.0.resource_icons.get(index).and_then(Option::as_ref) else {
+            continue;
+        };
+        commands.entity(entity).insert(ImageNode {
+            image: images.add(image_from_texture(texture)),
+            image_mode: NodeImageMode::Stretch,
+            ..default()
+        });
     }
     if skin.0.native.is_empty() {
         let strip = images.add(skin.0.strip());

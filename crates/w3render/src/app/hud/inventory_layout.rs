@@ -1,7 +1,10 @@
 //! Inventory geometry from Game.dll CInventoryBar (0x6f381bf0).
-//! Uses the same 0.8 x 0.6 canvas mapping as the native console layers.
+//! Uses the shared [`crate::app::layout`] 0.8 x 0.6 canvas mapping, so the
+//! cell size and strides move with the rest of the FDF console.
 //! Parent positioning and widescreen parity remain separate evidence work.
 use bevy::prelude::*;
+
+use crate::app::layout;
 
 const CELL: f32 = 0.03125;
 const STEP_X: f32 = 0.04;
@@ -10,7 +13,7 @@ const STEP_Y: f32 = 0.038125;
 pub(super) fn grid() -> Node {
     Node {
         flex_direction: FlexDirection::Column,
-        row_gap: Val::Vh((STEP_Y - CELL) / 0.6 * 100.0),
+        row_gap: layout::y(STEP_Y - CELL),
         flex_shrink: 0.0,
         ..default()
     }
@@ -18,15 +21,15 @@ pub(super) fn grid() -> Node {
 
 pub(super) fn row() -> Node {
     Node {
-        column_gap: Val::Vw((STEP_X - CELL) / 0.8 * 100.0),
+        column_gap: layout::x(STEP_X - CELL),
         flex_shrink: 0.0,
         ..default()
     }
 }
 
 pub(super) fn size_slot(node: &mut Node) {
-    node.width = Val::Vw(CELL / 0.8 * 100.0);
-    node.height = Val::Vh(CELL / 0.6 * 100.0);
+    node.width = layout::x(CELL);
+    node.height = layout::y(CELL);
     node.margin = UiRect::ZERO;
     node.flex_shrink = 0.0;
 }

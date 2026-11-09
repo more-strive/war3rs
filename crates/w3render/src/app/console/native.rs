@@ -1,10 +1,8 @@
 //! Native FDF console layers; UV cropping happens once at startup.
+use super::super::layout;
 use super::super::tex::image_from_texture;
 use bevy::prelude::*;
-use w3formats::{
-    blp::Texture,
-    fdf::layout::{Anchor, TextureLayout},
-};
+use w3formats::{blp::Texture, fdf::layout::TextureLayout};
 
 pub struct ConsolePiece {
     pub layout: TextureLayout,
@@ -49,26 +47,11 @@ pub(super) fn mount(commands: &mut Commands, images: &mut Assets<Image>, pieces:
                 };
                 let mut node = Node {
                     position_type: PositionType::Absolute,
-                    width: Val::Percent(l.size[0] / 0.8 * 100.0),
-                    height: Val::Percent(l.size[1] / 0.6 * 100.0),
+                    width: layout::x(l.size[0]),
+                    height: layout::y(l.size[1]),
                     ..default()
                 };
-                match l.anchor {
-                    Anchor::TopLeft | Anchor::BottomLeft => {
-                        node.left = Val::Percent(l.offset[0] / 0.8 * 100.0)
-                    }
-                    Anchor::TopRight | Anchor::BottomRight => {
-                        node.right = Val::Percent(-l.offset[0] / 0.8 * 100.0)
-                    }
-                }
-                match l.anchor {
-                    Anchor::TopLeft | Anchor::TopRight => {
-                        node.top = Val::Percent(-l.offset[1] / 0.6 * 100.0)
-                    }
-                    Anchor::BottomLeft | Anchor::BottomRight => {
-                        node.bottom = Val::Percent(l.offset[1] / 0.6 * 100.0)
-                    }
-                }
+                layout::place(&mut node, l.anchor, l.offset);
                 root.spawn((
                     NativeConsoleTexture,
                     node,
@@ -87,6 +70,7 @@ pub(super) fn mount(commands: &mut Commands, images: &mut Assets<Image>, pieces:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use w3formats::fdf::layout::Anchor;
 
     #[test]
     fn native_piece_uses_fdf_crop_and_edge_anchor() {
@@ -111,8 +95,11 @@ mod tests {
         world.flush();
         let mut query = world.query_filtered::<(&Node, &ImageNode), With<NativeConsoleTexture>>();
         let (node, image) = query.single(&world).unwrap();
-        assert!(matches!(node.right, Val::Percent(v) if (v - 4.0).abs() < 0.00001));
-        assert_eq!(node.bottom, Val::Percent(0.0));
+        assert!(matches!(node.right, Val::Vw(v) if (v - 4.0).abs() < 0.00001));
+        assert!(matches!(node.bottom, Val::Vh(v) if v.abs() < 0.00001));
+        // 0.032 / 0.8 = 4%，0.176 / 0.6 = 29.33…%
+        assert!(matches!(node.width, Val::Vw(v) if (v - 4.0).abs() < 0.00001));
+        assert!(matches!(node.height, Val::Vh(v) if (v - 0.176 / 0.6 * 100.0).abs() < 0.00001));
         assert!(matches!(image.image_mode, NodeImageMode::Stretch));
         let texture = images.get(&image.image).unwrap();
         assert_eq!(texture.size(), UVec2::new(2, 1));

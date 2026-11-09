@@ -29,6 +29,7 @@ use crate::camera::Bounds;
 use crate::scene::{Scene, Sprite};
 
 use super::hud::BAR_HEIGHT;
+use super::layout;
 use super::Viewer;
 
 /// 面板宽（逻辑像素）。原版矩形腔：Tile01 显示区 327.7px 宽（512 texels
@@ -169,10 +170,10 @@ pub(crate) fn spawn_minimap(commands: &mut Commands, terrain: Handle<Image>) {
         MinimapPanel,
         Node {
             position_type: PositionType::Absolute,
-            left: Val::Px(MM_MARGIN),
-            bottom: Val::Px(BAR_HEIGHT + MM_MARGIN),
-            width: Val::Px(MM_W),
-            height: Val::Px(MM_H),
+            left: layout::x(MM_MARGIN / 800.0 * 0.8),
+            bottom: layout::y((BAR_HEIGHT + MM_MARGIN) / 600.0 * 0.6),
+            width: layout::x(MM_W / 800.0 * 0.8),
+            height: layout::y(MM_H / 600.0 * 0.6),
             border: UiRect::all(Val::Px(2.0)),
             ..default()
         },
@@ -191,8 +192,8 @@ pub(crate) fn spawn_minimap(commands: &mut Commands, terrain: Handle<Image>) {
                 ..default()
             },
             Node {
-                width: Val::Px(MM_W),
-                height: Val::Px(MM_H),
+                width: layout::x(MM_W / 800.0 * 0.8),
+                height: layout::y(MM_H / 600.0 * 0.6),
                 ..default()
             },
         ));

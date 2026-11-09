@@ -13,6 +13,7 @@
 //! - [`sync`]：收帧推进 + 实体/HUD/相机逐帧同步 + 诊断
 //! - [`hud`]：底部命令栏（技能/物品占位格 + 自家英雄信息 + 链路状态行）
 //! - [`console`]：HUD 控制台真图背板（HumanUITile04 拼条带垫在命令栏 zone 下）
+//! - [`layout`]：FDF 画布（0.8×0.6）→ 视口单位的唯一换算入口与角锚点求解
 //! - [`loading`]：装载屏覆盖层（w3i 五字段首渲染；首帧到达后淡出）
 //! - [`minimap`]：左下角小地图（地形缩略 + 实体点 + 相机视野框 + 点击路由换算）
 //! - [`input`]：键鼠输入与命令上行（真人右键与 `--demo` 同一条发送路径）
@@ -50,6 +51,7 @@ mod hover;
 mod hud;
 mod icons;
 mod input;
+mod layout;
 mod loading;
 mod marquee;
 mod minimap;

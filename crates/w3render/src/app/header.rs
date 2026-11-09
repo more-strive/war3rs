@@ -2,6 +2,8 @@
 //! Panels are not implemented yet, so these labels use the FDF disabled color.
 use bevy::prelude::*;
 
+use super::layout;
+
 #[derive(Component)]
 struct HeaderBar;
 #[derive(Component)]
@@ -47,9 +49,9 @@ pub(super) fn spawn(commands: &mut Commands) {
             HeaderBar,
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::Vw(0.002 / 0.8 * 100.0),
+                left: layout::x(0.002),
                 top: Val::Px(0.0),
-                height: Val::Vh(0.022 / 0.6 * 100.0),
+                height: layout::y(0.022),
                 ..default()
             },
         ))
@@ -58,7 +60,7 @@ pub(super) fn spawn(commands: &mut Commands) {
                 bar.spawn((
                     HeaderButton,
                     Node {
-                        width: Val::Vw(0.085 / 0.8 * 100.0),
+                        width: layout::x(0.085),
                         height: Val::Percent(100.0),
                         flex_shrink: 0.0,
                         justify_content: JustifyContent::Center,
@@ -71,7 +73,7 @@ pub(super) fn spawn(commands: &mut Commands) {
                     button.spawn((
                         Text::new(label),
                         TextFont {
-                            font_size: FontSize::Vh(0.01 / 0.6 * 100.0),
+                            font_size: FontSize::Vh(layout::y_pct(0.01)),
                             ..default()
                         },
                         TextColor(Color::srgb(0.4, 0.4, 0.4)),
