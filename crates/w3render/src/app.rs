@@ -43,6 +43,7 @@ mod console;
 mod damage_text;
 mod fx;
 mod gameover;
+mod hero_page;
 mod hover;
 mod hud;
 mod icons;
@@ -63,7 +64,7 @@ pub use crate::input::CastQuery;
 use aim::{refresh_aim, spawn_aim_ring};
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use chat::{chat_input, refresh_chat, refresh_chat_log};
-pub use console::ConsoleSkin;
+pub use console::{ConsolePiece, ConsoleSkin};
 use gameover::{refresh_game_over, spawn_game_over_panel};
 use hover::{refresh_hover_ring, spawn_hover_ring};
 use hud::{
@@ -190,6 +191,9 @@ pub(crate) struct Viewer {
     shop_open: Option<w3proto::EntityId>,
     /// 计分板面板开关（Tab；162 刀）
     scoreboard_open: bool,
+    /// 英雄属性页开关（S6 UI·内容半边；O 键——原版路径=点头像，
+    /// 入口半边挂 HUD 布局窗落库后的针脚）
+    hero_page_open: bool,
     /// 聊天输入框状态（None = 关）。开时键盘归打字（`chat_input` 在
     /// `handle_input` 之前吃事件 + typing 门跳过热键段），鼠标照旧
     chat: Option<crate::chat::ChatBuf>,
@@ -373,6 +377,7 @@ pub fn run(
         alerts_gen: 0,
         shop_open: None,
         scoreboard_open: false,
+        hero_page_open: false,
         chat: None,
         t3d_supply,
         t3d: None,
@@ -433,6 +438,7 @@ pub fn run(
                 refresh_tooltip,
                 shop::refresh_shop,
                 scoreboard::refresh_scoreboard,
+                hero_page::refresh_hero_page,
                 refresh_chat,
                 refresh_chat_log,
                 refresh_minimap,
@@ -467,6 +473,7 @@ pub fn run(
                 refresh_tooltip,
                 shop::refresh_shop,
                 scoreboard::refresh_scoreboard,
+                hero_page::refresh_hero_page,
                 refresh_chat,
                 refresh_chat_log,
                 refresh_minimap,
@@ -584,6 +591,8 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     hud::spawn_tooltip(&mut commands);
     // 计分板面板（162 刀）：居中、Tab 开关
     scoreboard::spawn_scoreboard_panel(&mut commands);
+    // 英雄属性页（S6 UI·内容半边）：屏幕左中、O 键开关
+    hero_page::spawn_hero_page_panel(&mut commands);
     // 聊天输入行（真人聊天链窗口面）：命令栏正上方，Enter 开关
     chat::spawn_chat_line(&mut commands);
     chat::spawn_chat_log(&mut commands);

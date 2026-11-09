@@ -243,5 +243,60 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
     }
 }
 
+/// 命令的可读描述（HUD 一行）
+pub fn describe(o: &Order) -> String {
+    match *o {
+        Order::Move { x, y, .. } => format!("move ({x},{y})"),
+        Order::Attack { target, .. } => format!("attack #{target}"),
+        Order::Stop { .. } => "stop".to_string(),
+        Order::AttackMove { x, y, .. } => format!("attack-move ({x},{y})"),
+        Order::Patrol { x, y, .. } => format!("patrol ({x},{y})"),
+        // 购买令（153 刀全链）：客户端尚无商店 UI 入口——describe 是所有
+        // 命令的必经描点，先给可读形态（录像回放/调试 HUD 会看到）
+        Order::BuyItem { item, shop, .. } => format!("buy {:08x} @ #{shop}", item as u32),
+        Order::Cast {
+            ability, target, ..
+        } => {
+            if target != 0 {
+                format!("cast {:08x} -> #{target}", ability as u32)
+            } else {
+                format!("cast {:08x}", ability as u32)
+            }
+        }
+        // 排队令（ADR-0017 分刀 1 补臂——2dc947c 板行第④件只落了
+        // marker_point，describe 臂经零日刀收口）：内令已线编码，
+        // v1 不解码只标形态（HUD 一行可读性 vs 解码复杂度——内令的
+        // 完整可读描述归队列消费半边刀）
+        Order::Queued { .. } => "queue".to_string(),
+        // 用物品（真人操作链）：槽位是玩家视角的主键（物品解析在服务器）
+        Order::UseItem { slot, target, .. } => {
+            if target != 0 {
+                format!("use slot {slot} -> #{target}")
+            } else {
+                format!("use slot {slot}")
+            }
+        }
+        // 吃树令族（G3 交互腿穷举臂）：目标位是破坏物世界 id（下行静态
+        // 册同一 id 空间）——客户端点击选树腿归渲染腿窗，先给可读形态
+        Order::UseItemOnDestructable {
+            slot, destructible, ..
+        } => {
+            format!("use slot {slot} -> tree#{destructible}")
+        }
+        // 拾取令族（G4 地面物品穷举臂）：目标位是 VM 句柄号（下行
+        // GroundItems 同一 id 空间）
+        Order::PickupItem { item, .. } => format!("pick up #{item}"),
+        // 保持姿态（H 键穷举臂）
+        Order::Hold { .. } => "hold".to_string(),
+        // 学技能（真人操作链第二刀）：目标位是技能 4CC
+        Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
+        // 聊天（真人聊天链）：无目标反馈——经服务器台账与脚本世界消化
+        Order::Chat { .. } => "chat".to_string(),
+        // 槽位交换/丢弃（S6 物品拖拽穷举臂）：HUD 一行可读形态
+        Order::SwapItemSlots { a, b, .. } => format!("swap slots {a}<->{b}"),
+        Order::DropItem { slot, .. } => format!("drop slot {slot}"),
+    }
+}
+
 #[cfg(test)]
 mod tests;

@@ -11,7 +11,7 @@ use bevy::ui::{ComputedNode, UiGlobalTransform};
 use w3proto::{quant, Order};
 
 use crate::chat::{ChatAction, ChatBuf, ChatKey};
-use crate::input::{self, CastArm, HudKey};
+use crate::input::{self, describe, CastArm, HudKey};
 use crate::scene::{MarkerKind, Renderer, Scene};
 use crate::selection;
 
@@ -83,61 +83,6 @@ pub(super) fn cursor_screen(w: &Window) -> Option<[f32; 2]> {
     let p = w.cursor_position()?;
     let k = w.scale_factor();
     Some([p.x * k, p.y * k])
-}
-
-/// 命令的可读描述（HUD 一行）
-fn describe(o: &Order) -> String {
-    match *o {
-        Order::Move { x, y, .. } => format!("move ({x},{y})"),
-        Order::Attack { target, .. } => format!("attack #{target}"),
-        Order::Stop { .. } => "stop".to_string(),
-        Order::AttackMove { x, y, .. } => format!("attack-move ({x},{y})"),
-        Order::Patrol { x, y, .. } => format!("patrol ({x},{y})"),
-        // 购买令（153 刀全链）：客户端尚无商店 UI 入口——describe 是所有
-        // 命令的必经描点，先给可读形态（录像回放/调试 HUD 会看到）
-        Order::BuyItem { item, shop, .. } => format!("buy {:08x} @ #{shop}", item as u32),
-        Order::Cast {
-            ability, target, ..
-        } => {
-            if target != 0 {
-                format!("cast {:08x} -> #{target}", ability as u32)
-            } else {
-                format!("cast {:08x}", ability as u32)
-            }
-        }
-        // 排队令（ADR-0017 分刀 1 补臂——2dc947c 板行第④件只落了
-        // marker_point，describe 臂经零日刀收口）：内令已线编码，
-        // v1 不解码只标形态（HUD 一行可读性 vs 解码复杂度——内令的
-        // 完整可读描述归队列消费半边刀）
-        Order::Queued { .. } => "queue".to_string(),
-        // 用物品（真人操作链）：槽位是玩家视角的主键（物品解析在服务器）
-        Order::UseItem { slot, target, .. } => {
-            if target != 0 {
-                format!("use slot {slot} -> #{target}")
-            } else {
-                format!("use slot {slot}")
-            }
-        }
-        // 吃树令族（G3 交互腿穷举臂）：目标位是破坏物世界 id（下行静态
-        // 册同一 id 空间）——客户端点击选树腿归渲染腿窗，先给可读形态
-        Order::UseItemOnDestructable {
-            slot, destructible, ..
-        } => {
-            format!("use slot {slot} -> tree#{destructible}")
-        }
-        // 拾取令族（G4 地面物品穷举臂）：目标位是 VM 句柄号（下行
-        // GroundItems 同一 id 空间）
-        Order::PickupItem { item, .. } => format!("pick up #{item}"),
-        // 保持姿态（H 键穷举臂）
-        Order::Hold { .. } => "hold".to_string(),
-        // 学技能（真人操作链第二刀）：目标位是技能 4CC
-        Order::LearnSkill { ability, .. } => format!("learn {:08x}", ability as u32),
-        // 聊天（真人聊天链）：无目标反馈——经服务器台账与脚本世界消化
-        Order::Chat { .. } => "chat".to_string(),
-        // 槽位交换/丢弃（S6 物品拖拽穷举臂）：HUD 一行可读形态
-        Order::SwapItemSlots { a, b, .. } => format!("swap slots {a}<->{b}"),
-        Order::DropItem { slot, .. } => format!("drop slot {slot}"),
-    }
 }
 
 /// 发令应答声（A3c + A5 声源）：受令单位（Order 自带 `unit` 字段）回一句
@@ -369,13 +314,23 @@ pub(super) fn handle_input(
         viewer.move_armed = false; // 移动布防同理（S6 热键收口）
         viewer.cast_armed = None; // 施法布防同理
         viewer.item_drag = None; // 物品拖拽同理（S6-W3）
-                                 // 终局画面在场（W6a）：Esc 直退——商店面板先关分支对终局无意义
-                                 // （观战者/胜者的面板都该让位给结算屏）
+        if viewer.hero_page_open {
+            viewer.hero_page_open = false; // 属性页开着：先关页（商店同款第二下退场）
+            return;
+        }
+        // 终局画面在场（W6a）：Esc 直退——商店面板先关分支对终局无意义
+        // （观战者/胜者的面板都该让位给结算屏）
         if viewer.view.winner.is_none() && viewer.shop_open.take().is_some() {
             return; // 商店面板开着：Esc 先关面板（第二下才退场）
         }
         exit.write(AppExit::Success);
         return;
+    }
+
+    // O：英雄属性页开关（S6 UI·内容半边——v1 临时入口；原版路径=
+    // 点头像，入口半边挂 HUD 布局窗落库后的针脚）
+    if !typing && keys.just_pressed(KeyCode::KeyO) {
+        viewer.hero_page_open = !viewer.hero_page_open;
     }
     // A 布防攻击移动（与左移平移共存：点按布防、按住仍平移——RTS 手感惯例）
     if !typing && keys.just_pressed(KeyCode::KeyA) {
