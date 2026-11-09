@@ -227,8 +227,17 @@
   UnitAddAbility(A29M)；BRO 的 140/180s leaderboard 倒数系纯 UI。
   **升级信使档（e01H abilList 含 A2XM 壳→A2XL=180s）数据面就绪**
   （335 壳透查表覆盖），升级链 e2e（买→施 A0OT 换肤→杀→180s 重生）
-  与**投递施法全链**（A0WT/WV/WS/WX 功能技在壳 DataA2/3——
-  spellbook.rs 现只收 DataA1，扩列归该刀）合刀待认领。
+  待认领。
+  **投递技勘察反转（2026-11-09，第三百三十九刀记档）**：G6 行原
+  「投递=玩家施放信使技→脚本 UnitAddItem/RemoveItem 转移」假设档
+  **推翻**——壳 DataA2/3 的 A0WT/WV/WS/WX 四技是**属性被动族**
+  （AIat 攻击 +80/+100、AUav 护甲 +0.8/+1.0——升级信使面板数值件；
+  基础/升级两档壳共享同组），真图脚本对四 id **零引用**；
+  Aeth=基表本名近乎空行（alias+checkDep，Profile 缺席）。**投递技
+  真身未定案**——疑引擎内建行为（原版 melee 信使 Transfer Items），
+  挂 REA 定点逆向/真机（ADR-0015 三岔口）。件：objdata
+  spellbook_extras 平行表（DataA2/3 合并序，spellbooks 主体
+  483 计数锁/335 壳透查零破坏）+ 壳全列表与基族锚语料锁。
 
 依赖序：G0 → G1 → (G2 → G3) ∥ (G4) → G5；G6 依赖 G4。G2 与轨道⑦ 错峰
 （w3sim 核心面）；G3 与 ⑧ 错峰（w3render/MDX 面）；G4 与 ⑩ 错峰（app 交互面）。

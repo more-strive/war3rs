@@ -63,3 +63,54 @@ fn dota_spellbook_containers_extract() {
         "图内整表替换：基表 Aspb 本名不在级联表"
     );
 }
+
+/// 信使壳 DataA2/3 附属技表（G6 投递勘察反转，2026-11-09）：升级信使
+/// 壳 A2XM 的附属列表 = A0WT,A0WV / A0WS,A0WX 四技——**属性被动族**
+/// （AIat 攻击 +80/+100、AUav 护甲 +0.8/+1.0，基族锚同步锁），推翻
+/// G6 行原「投递=玩家施放信使技」假设档（脚本零引用，1093687xxx 四
+/// id 全零命中——投递真身未定案挂 REA/真机）。基础壳 A29N 无附属列。
+#[test]
+fn dota_courier_spellbook_extras_are_attribute_passives() {
+    let Some((game_dir, map_path)) = fixtures() else {
+        return;
+    };
+    let mut game = GameData::open(&game_dir).unwrap();
+    game.overlay_map(Archive::open(&map_path).unwrap());
+    let catalog = game.ability_catalog(None).unwrap();
+
+    // 升级壳 A2XM：DataA2/3 四技合并序（收集序 = 列序）
+    assert_eq!(
+        catalog
+            .spellbook_extras
+            .get(b"A2XM")
+            .expect("A2XM 附属表在册"),
+        &vec![rc("A0WT"), rc("A0WV"), rc("A0WS"), rc("A0WX")],
+        "A2XM DataA2/3 = A0WT,A0WV / A0WS,A0WX"
+    );
+    // 基础壳 A29N：附属列同四技（两档信使壳共享属性被动组——升的是
+    // 重生技档位 140↔180，面板数值组不换）
+    assert_eq!(
+        catalog
+            .spellbook_extras
+            .get(b"A29N")
+            .expect("A29N 附属表在册"),
+        &vec![rc("A0WT"), rc("A0WV"), rc("A0WS"), rc("A0WX")],
+        "A29N DataA2/3 同组"
+    );
+    // 基族锚（反转定案的数据面）：四技是属性被动族——AIat 攻击加成
+    // （DataA=80/100）/AUav 护甲加成（DataA=0.8/1.0），非主动功能技
+    for (code, base, val) in [
+        ("A0WT", "AIat", 80.0),
+        ("A0WS", "AIat", 100.0),
+        ("A0WV", "AUav", 0.8),
+        ("A0WX", "AUav", 1.0),
+    ] {
+        let d = catalog.abilities.get(code.as_bytes()).expect("技在册");
+        assert_eq!(d.code, Some(rc(base)), "{code} 基族 = {base}（属性被动）");
+        assert_eq!(
+            d.data_a[0],
+            Some(val),
+            "{code} DataA1 = {val}（数值加成面）"
+        );
+    }
+}
