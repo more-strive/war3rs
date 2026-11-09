@@ -180,6 +180,10 @@ pub struct WorldOrderEvent {
     pub y: f32,
     /// 目标形（Attack）的世界实体 id
     pub target: Option<u32>,
+    /// 目标形且目标是破坏物（kind=6 AttackTree）时的世界破坏物 id——
+    /// 与 `target` 互斥（304：破坏物不在实体 id 空间），VM 侧据此答
+    /// `GetOrderTargetDestructable`
+    pub destructible: Option<u32>,
     /// 触发语境（ADR-0017 分刀 2 三相）：0=Issue（触发+current_order
     /// 同步）/ 1=QueuedIssue（仅触发——队令尚未执行）/ 2=PopExec（仅
     /// 同步——弹栈执行开始才是真当前令，不点火）

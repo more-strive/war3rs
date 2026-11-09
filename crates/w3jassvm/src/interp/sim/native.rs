@@ -221,20 +221,23 @@ pub(crate) fn native(
         } else {
             None
         };
-        // 目标是 widget 基型：非单位句柄（物品/可破坏物）无世界映射 → None；
-        // Instant 两形的尾参 instantTargetWidget（即时效果目标）v1 忽略——
-        // 「即时令不清当前令队列」的队列差异同记余量（世界侧令队列未建，
-        // 同径入令是最接近现状的诚实行为）
-        let target = if matches!(
+        // 目标是 widget 基型：单位句柄走 world_of；**破坏物句柄走
+        // destruct_of**（G2 杀树令——脚本 `IssueTargetOrder(u,"attack",
+        // tree)` 的标准写法，348 客户端点树同径）；物品句柄两表皆无 →
+        // 两臂俱空（物品令 id 面另记余量）。Instant 两形的尾参
+        // instantTargetWidget（即时效果目标）v1 忽略——「即时令不清令
+        // 队列」的队列差异同记余量（世界侧令队列未建，同径入令是最接近
+        // 现状的诚实行为）
+        let target_widget = if matches!(
             order,
             "TargetOrder" | "InstantTargetOrder" | "TargetOrderById" | "InstantTargetOrderById"
         ) {
-            args.get(2)
-                .and_then(Value::as_handle)
-                .and_then(|h| it.sim.world_of.get(&h.0).copied())
+            args.get(2).and_then(Value::as_handle)
         } else {
             None
         };
+        let target = target_widget.and_then(|h| it.sim.world_of.get(&h.0).copied());
+        let target_tree = target_widget.and_then(|h| it.sim.destruct_of.get(&h.0).copied());
         let immediate = matches!(order, "ImmediateOrder" | "ImmediateOrderById");
         // Instant* 家族（分刀 2）：走即时分岔——效果同面、队列保留
         let instant = order.starts_with("Instant");
@@ -257,11 +260,16 @@ pub(crate) fn native(
         let mut backend = it.sim.backend.take().expect("checked above");
         let ok = match order {
             _ if order_str == "stop" && immediate => backend.order_stop(unit),
-            _ if (order_str == "attack" || order_str == "smart") && to_unit => match target {
-                Some(t) if instant => backend.order_instant_attack(unit, t),
-                Some(t) => backend.order_attack(unit, t),
-                None => false,
-            },
+            _ if (order_str == "attack" || order_str == "smart") && to_unit => {
+                match (target, target_tree) {
+                    // 破坏物臂：目标树（与单位臂互斥——一个句柄只在一表）
+                    (_, Some(d)) if !instant => backend.order_attack_destructible(unit, d),
+                    (Some(t), _) if instant => backend.order_instant_attack(unit, t),
+                    (Some(t), _) => backend.order_attack(unit, t),
+                    // 即时形攻击树：world 侧无即时杀树语义，如实 false
+                    _ => false,
+                }
+            }
             _ if (order_str == "attack" || order_str == "smart") && to_point => match point {
                 Some((x, y)) if instant => backend.order_instant_attack_move(unit, x, y),
                 Some((x, y)) => backend.order_attack_move(unit, x, y),

@@ -75,6 +75,11 @@ pub(crate) struct SimBridge {
     /// 预置树经宿主 inject_destructables 建表，destructables 域消费；
     /// 只查不遍历（确定性纪律同 world_of）
     pub(crate) destruct_of: HashMap<u32, u32>,
+    /// 世界破坏物 id → VM 句柄 id（`destruct_of` 的反向面）。事件回灌
+    /// 用：sim 的 `OrderEvent.destructible` 是世界 id，`GetOrderTarget-
+    /// Destructable` 要句柄。两表只经 [`Self::map_destructible`] 单点
+    /// 建档，防漂移；只查不遍历
+    pub(crate) destruct_handle_of: HashMap<u32, u32>,
 }
 
 impl SimBridge {
@@ -88,7 +93,16 @@ impl SimBridge {
             ability_orders: HashMap::new(),
             spellbooks: HashMap::new(),
             destruct_of: HashMap::new(),
+            destruct_handle_of: HashMap::new(),
         }
+    }
+
+    /// 破坏物双向映射建档（句柄 ↔ 世界 id）：**唯一**写入点（注入面与
+    /// CreateDestructable 同径）——两表分开 insert 会漂移，反向面缺席
+    /// 会让 `GetOrderTargetDestructable` 对已存在树答 null
+    pub(crate) fn map_destructible(&mut self, handle: u32, world_id: u32) {
+        self.destruct_of.insert(handle, world_id);
+        self.destruct_handle_of.insert(world_id, handle);
     }
 }
 

@@ -26,6 +26,8 @@ native GetIssuedOrderId takes nothing returns integer
 native GetOrderPointX takes nothing returns real
 native GetOrderPointY takes nothing returns real
 native GetOrderTargetUnit takes nothing returns unit
+native GetOrderTarget takes nothing returns widget
+native GetOrderTargetDestructable takes nothing returns destructable
 native GetTriggerUnit takes nothing returns unit
 native GetUnitCurrentOrder takes unit u returns integer
 native OrderId takes string s returns integer
@@ -37,6 +39,8 @@ integer got_id = -1
 real got_x = -1.0
 real got_y = -1.0
 unit got_target = null
+widget got_widget = null
+destructable got_dest = null
 unit got_trigger_unit = null
 integer player_hits = 0
 integer filter_seen = 0
@@ -50,6 +54,8 @@ function on_order takes nothing returns nothing
     set got_x = GetOrderPointX()
     set got_y = GetOrderPointY()
     set got_target = GetOrderTargetUnit()
+    set got_widget = GetOrderTarget()
+    set got_dest = GetOrderTargetDestructable()
     set got_trigger_unit = GetTriggerUnit()
 endfunction
 function on_player_order takes nothing returns nothing
@@ -206,6 +212,8 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 256.0,
         y: 512.0,
         target: None,
+
+        destructible: None,
         phase: 0,
     })
     .unwrap();
@@ -222,6 +230,8 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 0.0,
         y: 0.0,
         target: Some(v_world),
+
+        destructible: None,
         phase: 0,
     })
     .unwrap();
@@ -239,6 +249,8 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 0.0,
         y: 0.0,
         target: None,
+
+        destructible: None,
         phase: 0,
     })
     .unwrap();
@@ -249,6 +261,8 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 8.0,
         y: 9.0,
         target: None,
+
+        destructible: None,
         phase: 0,
     })
     .unwrap();
@@ -265,12 +279,80 @@ fn fire_world_order_maps_kinds_and_fires() {
         x: 0.0,
         y: 0.0,
         target: None,
+
+        destructible: None,
         phase: 0,
     })
     .unwrap();
     // 记账随回灌更新
     it.call("probe_cur_order").unwrap();
     assert_eq!(int(&it, "probe_oid"), 851983);
+}
+
+/// 杀树事件的目标读面（348 客户端点树之后的脚本可见面）：kind 6 =
+/// AttackTree → TARGET 形事件 + id 按 attack（假设档）+ 破坏物目标
+/// 三读——`GetOrderTargetDestructable` 答句柄、`GetOrderTarget`（widget）
+/// 答同一棵树、`GetOrderTargetUnit` 答 null（树不是单位）
+#[test]
+fn fire_world_order_attack_tree_exposes_destructible_target() {
+    let mut it = setup();
+    let u_world = it.world_id_of(handle(&it, "u")).expect("u 已桥接");
+    // 注入一条破坏物（doo 种子面：世界 id 0 ↔ VM 句柄）
+    let tree = it.inject_destructables(1)[0];
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 6,
+        x: 0.0,
+        y: 0.0,
+        target: None,
+        destructible: Some(0),
+        phase: 0,
+    })
+    .unwrap();
+    assert_eq!(int(&it, "got_id"), 851983, "杀树按 attack 姿态（假设档）");
+    match it.global("got_dest") {
+        Some(crate::Value::Handle(h)) => assert_eq!(*h, tree, "答注入的那棵树句柄"),
+        g => panic!("GetOrderTargetDestructable 应为树句柄：{g:?}"),
+    }
+    match it.global("got_widget") {
+        Some(crate::Value::Handle(h)) => assert_eq!(*h, tree, "widget 基型兜底到树"),
+        g => panic!("GetOrderTarget 应为树句柄：{g:?}"),
+    }
+    assert!(
+        matches!(it.global("got_target"), Some(crate::Value::Null)),
+        "树不是单位：GetOrderTargetUnit 答 null"
+    );
+    // 无句柄的世界 id（合成局未注入的树）：诚实 null，不 panic
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 6,
+        x: 0.0,
+        y: 0.0,
+        target: None,
+        destructible: Some(99),
+        phase: 0,
+    })
+    .unwrap();
+    assert!(
+        matches!(it.global("got_dest"), Some(crate::Value::Null)),
+        "未注入的树答 null（诚实缺位优于伪柄）"
+    );
+    // 单位攻击事件不污染破坏物臂（两臂互斥）
+    let v_world = it.world_id_of(handle(&it, "v")).expect("v 已桥接");
+    it.fire_world_order(crate::interp::sim::WorldOrderEvent {
+        unit: u_world,
+        kind: 2,
+        x: 0.0,
+        y: 0.0,
+        target: Some(v_world),
+        destructible: None,
+        phase: 0,
+    })
+    .unwrap();
+    assert!(
+        matches!(it.global("got_dest"), Some(crate::Value::Null)),
+        "单位攻击的破坏物臂为空"
+    );
 }
 
 fn handle(it: &Interp<'_>, n: &str) -> crate::value::Handle {
@@ -326,6 +408,7 @@ fn phase_gates_trigger_fire_and_state_sync() {
         x: 256.0,
         y: 512.0,
         target: None,
+        destructible: None,
         phase,
     };
     // 基准：无事件时触发零发、current_order 零

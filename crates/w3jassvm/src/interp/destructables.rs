@@ -62,7 +62,7 @@ pub(crate) fn native(
             match world_id {
                 Some(id) => {
                     let h = it.alloc_handle();
-                    it.sim.destruct_of.insert(h.0, id);
+                    it.sim.map_destructible(h.0, id);
                     r(Value::Handle(h))
                 }
                 None => r(Value::Null),
@@ -201,6 +201,8 @@ mod tests {
         spawned: Vec<DestructibleSeedWire>,
         templates: std::collections::BTreeMap<[u8; 4], DestructibleTemplateWire>,
         pos: std::collections::BTreeMap<u32, (f32, f32)>,
+        /// 杀树令落点（脚本 IssueTargetOrder 臂）：(unit, destructible)
+        attack_tree: std::rc::Rc<std::cell::RefCell<Vec<(u32, u32)>>>,
     }
     impl SimBackend for Stub {
         fn spawn_unit(&mut self, _owner: u8, _typeid: i32, _x: f32, _y: f32, _f: f32) -> u32 {
@@ -237,6 +239,10 @@ mod tests {
         fn destructible_pos(&mut self, id: u32) -> Option<(f32, f32)> {
             self.pos.get(&id).copied()
         }
+        fn order_attack_destructible(&mut self, unit: u32, destructible: u32) -> bool {
+            self.attack_tree.borrow_mut().push((unit, destructible));
+            true
+        }
     }
 
     fn interp_with_stub() -> crate::Interp<'static> {
@@ -247,6 +253,7 @@ mod tests {
             spawned: Vec::new(),
             templates: std::collections::BTreeMap::new(),
             pos: std::collections::BTreeMap::new(),
+            attack_tree: std::rc::Rc::new(std::cell::RefCell::new(Vec::new())),
         }));
         it.inject_destructables(2);
         it
@@ -454,6 +461,7 @@ endfunction
             ]
             .into_iter()
             .collect(),
+            attack_tree: std::rc::Rc::new(std::cell::RefCell::new(Vec::new())),
         }));
         // 预杀 2 号（存活过滤的死者样本）；句柄 1..=3 ↔ 世界 id 0..=2
         it.inject_destructables(3);
@@ -484,5 +492,79 @@ endfunction
         assert_eq!(kills, 1);
         assert_eq!(sx, 64.0, "枚举态 XY 读回");
         assert_eq!(sy, 64.0);
+    }
+
+    /// 脚本杀树令（G2 目标臂的脚本侧对称面）：`IssueTargetOrder(u,
+    /// "attack", tree)` 必须路由到后端 `order_attack_destructible`
+    /// （破坏物 id 空间），而不是被当成「无世界映射的单位目标」拒掉。
+    /// 348 之后玩家点树与脚本发令走同一条世界令——本测锁目标解码三态
+    #[test]
+    fn issue_target_order_routes_tree_handle_to_destructible_arm() {
+        let prog = w3jass::parse(
+            r#"
+native Player takes integer i returns player
+native CreateUnit takes player p, integer t, real x, real y, real f returns unit
+native CreateDestructable takes integer objectid, real x, real y, real face, real scale, real variation returns destructable
+native IssueTargetOrder takes unit u, string o, widget t returns boolean
+globals
+unit u = null
+destructable tree = null
+boolean tree_ok = false
+boolean unit_ok = false
+endglobals
+function setup takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 0.0)
+    set tree = CreateDestructable('ATtr', 64.0, 64.0, 0.0, 1.0, 0)
+endfunction
+function probe_tree takes nothing returns nothing
+    set tree_ok = IssueTargetOrder(u, "attack", tree)
+endfunction
+function probe_unit takes nothing returns nothing
+    set unit_ok = IssueTargetOrder(u, "attack", u)
+endfunction
+function main takes nothing returns nothing
+endfunction
+"#,
+        )
+        .expect("语法");
+        let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+        let logged = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut it = crate::Interp::with_fuel(10_000);
+        it.set_sim_backend(Box::new(Stub {
+            seeded: 0,
+            killed: Vec::new(),
+            spawned: Vec::new(),
+            templates: [(
+                *b"ATtr",
+                DestructibleTemplateWire {
+                    hp: 50,
+                    blocks_path: true,
+                    is_tree: true,
+                },
+            )]
+            .into_iter()
+            .collect(),
+            pos: std::collections::BTreeMap::new(),
+            attack_tree: std::rc::Rc::clone(&logged),
+        }));
+        it.load(units);
+        it.init_globals().expect("全局");
+        it.call("setup").expect("setup");
+        it.call("probe_tree").expect("probe_tree");
+        assert!(
+            matches!(it.global("tree_ok"), Some(Value::Bool(true))),
+            "杀树令应受理：{:?}",
+            it.global("tree_ok")
+        );
+        // 后端收到（世界单位 id 0，世界树 id 100——Stub.spawn_destructible 序）
+        assert_eq!(*logged.borrow(), vec![(0u32, 100u32)], "落到破坏物臂");
+        // 目标是自己（单位）：走单位臂（Stub 未实现 order_attack → false），
+        // 不被破坏物臂吞掉
+        it.call("probe_unit").expect("probe_unit");
+        assert!(
+            matches!(it.global("unit_ok"), Some(Value::Bool(false))),
+            "单位目标不进破坏物臂"
+        );
+        assert_eq!(logged.borrow().len(), 1, "单位臂不追加杀树记录");
     }
 }

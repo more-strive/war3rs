@@ -110,10 +110,12 @@ impl WorldBackend {
                     w3sim::OrderEventKind::Stop => 3,
                     w3sim::OrderEventKind::Hold => 4,
                     w3sim::OrderEventKind::Patrol => 5,
+                    w3sim::OrderEventKind::AttackTree => 6,
                 },
                 x: e.x,
                 y: e.y,
                 target: e.target,
+                destructible: e.destructible,
                 phase: match e.phase {
                     w3sim::OrderEventPhase::Issue => 0,
                     w3sim::OrderEventPhase::QueuedIssue => 1,

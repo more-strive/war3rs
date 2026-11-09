@@ -100,7 +100,9 @@ impl<'a> crate::Interp<'a> {
     /// 世界发令事件回灌（141，桥泵 step 调）：把 apply 受理的命令镜像
     /// 点火成 VM 发令三形事件（脚本 Issue 与网络玩家令在此合流——单源），
     /// 并同步受令者 `current_order` 记账。kind：0=Move/1=AttackMove/
-    /// 2=Attack/3=Stop；AttackMove 的 id 按 attack 姿态（假设档）。
+    /// 2=Attack/3=Stop/4=Hold/5=Patrol/6=AttackTree（目标形破坏物臂——
+    /// target 空、destructible 带世界 id）。AttackMove 的 id 按 attack
+    /// 姿态、AttackTree 同（假设档）。
     /// 未映射/未知 kind 空转（事件丢弃不报错——世界侧 dummy 与 VM 未桥
     /// 单位是常态流量）
     pub fn fire_world_order(&mut self, ev: WorldOrderEvent) -> Result<(), crate::ExecError> {
@@ -139,6 +141,14 @@ impl<'a> crate::Interp<'a> {
                 oe::PLAYER_ISSUED_POINT_ORDER,
                 851990,
             ),
+            // 攻击破坏物（348 客户端点树 / 脚本杀树同径）：TARGET 形，
+            // id 按 attack 姿态 851983——**假设档**：引擎对杀树发 attack
+            // 还是独立 order id 未逆向，REA/真机定案归后续
+            6 => (
+                oe::UNIT_ISSUED_TARGET_ORDER,
+                oe::PLAYER_ISSUED_TARGET_ORDER,
+                851968 + 0x0F,
+            ),
             _ => return Ok(()),
         };
         let ctx = crate::interp::sched::OrderCtx {
@@ -148,6 +158,12 @@ impl<'a> crate::Interp<'a> {
             target: ev
                 .target
                 .and_then(|t| self.sim.handle_of.get(&t).copied())
+                .map(crate::value::Handle),
+            // 破坏物目标：世界 id → VM 句柄（反向表，注入/Create 单点建档）。
+            // 未注入的树（合成局无句柄）答 null——诚实缺位优于伪柄
+            destructible: ev
+                .destructible
+                .and_then(|d| self.sim.destruct_handle_of.get(&d).copied())
                 .map(crate::value::Handle),
         };
         // 相位语义（ADR-0017 分刀 2）：触发器点火与 current_order 状态

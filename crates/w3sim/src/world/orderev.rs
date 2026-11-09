@@ -28,6 +28,10 @@ pub enum OrderEventKind {
     Hold,
     /// 巡逻（P 键；id=851990 patrol——orderev/orders 表互证）
     Patrol,
+    /// 攻击破坏物（TARGET 形，id=851983 attack——**假设档**：引擎对杀树
+    /// 发 attack 还是独立 order id 未逆向，按 attack 姿态记；真机/REA
+    /// 定案归后续）。目标是破坏物而非实体 id，见 [`OrderEvent::destructible`]
+    AttackTree,
 }
 
 /// 事件相位（ADR-0017 分刀 2）：同一事件线形携带三种触发语境——
@@ -56,6 +60,10 @@ pub struct OrderEvent {
     pub y: f32,
     /// 目标形的目标实体（Attack）；其余 None
     pub target: Option<EntityId>,
+    /// 目标形且目标是破坏物时的世界破坏物 id（AttackTree）；其余 None。
+    /// 与 [`Self::target`] 互斥——304 定档：破坏物不在实体 id 空间，
+    /// 两臂各占一个字段（不硬塞同一个 Option）
+    pub destructible: Option<u32>,
     /// 触发语境（见 [`OrderEventPhase`]）
     pub phase: OrderEventPhase,
 }
@@ -78,6 +86,7 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
             x,
             y,
             target: None,
+            destructible: None,
             phase,
         },
         Order::AttackMove { unit, x, y } => OrderEvent {
@@ -86,6 +95,7 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
             x,
             y,
             target: None,
+            destructible: None,
             phase,
         },
         Order::Attack { unit, target } => OrderEvent {
@@ -94,6 +104,18 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
             x: 0.0,
             y: 0.0,
             target: Some(target),
+            destructible: None,
+            phase,
+        },
+        // 攻击破坏物：目标形但目标在破坏物 id 空间——target 留空
+        Order::AttackTree { unit, destructible } => OrderEvent {
+            unit,
+            kind: OrderEventKind::AttackTree,
+            // 目标形无坐标（与 Attack 同口径，VM 侧 GetOrderPointX/Y 答 0）
+            x: 0.0,
+            y: 0.0,
+            target: None,
+            destructible: Some(destructible),
             phase,
         },
         Order::Stop { unit } => OrderEvent {
@@ -102,6 +124,7 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
             x: 0.0,
             y: 0.0,
             target: None,
+            destructible: None,
             phase,
         },
         Order::Hold { unit } => OrderEvent {
@@ -110,6 +133,7 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
             x: 0.0,
             y: 0.0,
             target: None,
+            destructible: None,
             phase,
         },
         Order::Patrol { unit, x, y } => OrderEvent {
@@ -118,6 +142,7 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
             x,
             y,
             target: None,
+            destructible: None,
             phase,
         },
         // 技能令：五相位事件已覆盖（模块注释），不入队
@@ -131,11 +156,6 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
         // 吃树令（G3 交互腿）：同 UseItem——order id 挂在物品上（ById
         // 面），v1 不镜像；施法若成立，五相位事件已是脚本可见面
         Order::UseItemOnDestructable { .. } => return,
-        // 杀树令（G2 攻击目标臂第二段）：目标形但目标是破坏物（非实体
-        // id 空间，304），`OrderEvent.target: Option<EntityId>` 装不下
-        // ——v1 不镜像（同上方「不镜像」先例族）；破坏物目标事件面
-        // （GetOrderTargetDestructable 解树）归 orderev 扩档余量
-        Order::AttackTree { .. } => return,
         // 拾取令（G4 地面物品）：同 UseItem——令 id 挂在物品句柄上，
         // v1 不镜像（拾取若成立，物品换手事件面归 G4 续刀记余量）
         Order::PickupItem { .. } => return,

@@ -40,7 +40,7 @@ impl Interp<'_> {
         (0..count as u32)
             .map(|world_id| {
                 let h = self.alloc_handle();
-                self.sim.destruct_of.insert(h.0, world_id);
+                self.sim.map_destructible(h.0, world_id);
                 h
             })
             .collect()

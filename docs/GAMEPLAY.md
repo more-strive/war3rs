@@ -26,7 +26,8 @@
   （背包 = holder+slot 挂条目）、`CreateItem`/`SetItemPosition`/`GetItemX/Y`、
   卸下即落地；枚举留桩（`EnumItemsInRect`，EnumCtx 面）。
 - **事件上下文槽已备**：`SpellCtx.target_destructable`（firing.rs）在；
-  orderev `GetOrderTarget` widget 基型 v1 只解单位（orderev.rs 记余量）。
+  orderev `OrderCtx.destructible` 已解树（349 刀——widget 基型单位臂优先、
+  树臂兜底，物品臂仍 null）。
 - **旧疑点已闭**（2026-11-07 核实，勿再立项）：写侧地形
   （SetTerrainType/SetBlight 走 backend 真实现）、玩家槽位（GetPlayerId
   身份对）、gamecache 31 native、昼夜钟+夜战雾收窄、XP 升级/三围成长。
@@ -125,12 +126,19 @@
   同点取最上层=与 `pick` 同一遮挡序）+ `input::command`/`command_for` 右键
   树臂（优先级**敌单位 > 地面物品 > 树 > 移动**；点中友军时仍是「走过去」）
   + `marker_point` 落点涟漪 + app 面 `MarkerKind::Attack`/YesAttack 应答音两
-  臂；多选全体受令、Shift 队列同路（AttackTree 属 9B 可排队族）。**余量**：
+  臂；多选全体受令、Shift 队列同路（AttackTree 属 9B 可排队族）。
+  **orderev 破坏物目标事件 ✅（第三百四十九刀）**：sim `OrderEvent` 带
+  `destructible` 世界 id（`kind=AttackTree`、target 留空）→ 桥泵 kind 6 →
+  VM `OrderCtx.destructible`（注入/CreateDestructable 单点建反向句柄表
+  `destruct_handle_of`）→ `GetOrderTargetDestructable` 答句柄、`GetOrderTarget`
+  （widget 基型）单位臂优先/树臂兜底、`GetOrderTargetUnit` 对树答 null；对侧
+  脚本 `IssueTargetOrder(u,"attack",tree)` 落到 `order_attack_destructible`
+  （与客户端点树同一条 `Order::AttackTree` apply 令，事件同源）。**余量**：
   A+点树（现按 A 键布防语义走 attack-move 落点，树不是途中索敌目标——假设
   档待真机核对）、破坏物选中环/血量显示（原版点树有选择反馈）、
-  `selcircsize` 真值（下行未带，现按兵级体积）、orderev 破坏物目标事件
-  （GetOrderTargetDestructable 恒 Null）、区域伤害集树（apply_point 收集面
-  按 destructables 圈查另刀）、widget 全家余量面；
+  `selcircsize` 真值（下行未带，现按兵级体积）、杀树事件 order id 口径
+  （现按 attack 851983 记假设档——引擎是否另发独立 id 未逆向）、区域伤害
+  集树（apply_point 收集面按 destructables 圈查另刀）、widget 全家余量面；
   life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
 - **G3 破坏物下行 + 渲染 + 交互 ◐（下行腿 ✅ 第三百零八刀 + 交互令族腿 ✅
   第三百一十一刀 + **渲染腿 ✅ 第三百一十刀**（2026-11-08——三腿全通））**：「静态地图件一次下行（语义档：树不走

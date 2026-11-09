@@ -475,6 +475,14 @@ impl SimBackend for WorldBackend {
             .is_ok()
     }
 
+    /// 攻击破坏物（脚本 `IssueTargetOrder(u,"attack",tree)`）：走
+    /// `Order::AttackTree`——与 348 客户端点树同一入口，事件/排队语义同源
+    fn order_attack_destructible(&mut self, unit: u32, destructible: u32) -> bool {
+        self.world_mut()
+            .apply(Order::AttackTree { unit, destructible })
+            .is_ok()
+    }
+
     fn order_stop(&mut self, unit: u32) -> bool {
         self.world_mut().apply(Order::Stop { unit }).is_ok()
     }

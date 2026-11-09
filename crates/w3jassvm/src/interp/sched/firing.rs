@@ -40,13 +40,18 @@ pub struct ChatCtx {
 /// 851968+w3g 动作码——真图比较值与 83/105 刀真语料表互证；技能串
 /// ≤4 可打印字符按 4CC，长串 v1 答 0 记假设档）；点形才有坐标
 /// （目标/无目标形 (0,0)——真图 POINT handler 读 X/Y、TARGET 读单位，
-/// 各取所需）；target 是受令目标单位句柄（widget 基型 v1 只解单位）
+/// 各取所需）；target 是受令目标单位句柄（widget 基型的单位臂）；目标是
+/// 破坏物时走 destructible（AttackTree——两臂互斥，304 破坏物不在实体
+/// id 空间）
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct OrderCtx {
     pub id: i32,
     pub x: f32,
     pub y: f32,
     pub target: Option<Handle>,
+    /// 目标形且目标是破坏物时的句柄（`GetOrderTargetDestructable`
+    /// 的应答；其余事件 None → 答 null）
+    pub destructible: Option<Handle>,
 }
 
 /// 商店购物事件（SELL_ITEM=271）的上下文（GetBuyingUnit/GetSellingUnit/

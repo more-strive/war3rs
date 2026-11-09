@@ -22,7 +22,11 @@
 //! - 世界侧玩家令不点火（网络命令不经 VM Issue*——需 backend 事件流，
 //!   记余量）；`GetUnitCurrentOrder` 同源只记脚本令；
 //! - 目标形/无目标形的 GetOrderPointX/Y 答 0（引擎是否回填目标位未证）；
-//! - `GetOrderTarget`（widget 基型）v1 只解单位，物品/可破坏物答 null。
+//! - `GetOrderTarget`（widget 基型）解单位与破坏物两臂（后者归
+//!   `AttackTree` 事件，见 [`super::sched::OrderCtx::destructible`]）；
+//!   物品臂仍答 null（`GetOrderTargetItem`——世界侧 smart 点物令接线后补）；
+//! - 杀树事件的 order id 按 attack 851983 记假设档（引擎是否另发独立
+//!   id 未逆向）。
 
 use crate::value::{Handle, Value};
 use crate::ExecError;
@@ -95,15 +99,27 @@ pub(crate) fn native(
         "GetIssuedOrderId" => r(Value::Int(it.sched.order_ctx().map_or(0, |c| c.id))),
         "GetOrderPointX" => r(Value::Real(it.sched.order_ctx().map_or(0.0, |c| c.x))),
         "GetOrderPointY" => r(Value::Real(it.sched.order_ctx().map_or(0.0, |c| c.y))),
-        // widget 基型：v1 只解单位（物品/可破坏物目标记余量——真图
-        // 31598 的 GetOrderTargetItem 等世界侧 smart 点物令接线后补）
-        "GetOrderTarget" | "GetOrderTargetUnit" => r(it
+        // widget 基型：单位臂优先、破坏物臂兜底（TARGET 形两种目标语义
+        // 互斥——Attack 是单位、AttackTree 是树）
+        "GetOrderTarget" => r(it
+            .sched
+            .order_ctx()
+            .and_then(|c| c.target.or(c.destructible))
+            .map_or(Value::Null, Value::Handle)),
+        // 只解单位：杀树事件此臂答 null（树不是单位）
+        "GetOrderTargetUnit" => r(it
             .sched
             .order_ctx()
             .and_then(|c| c.target)
             .map_or(Value::Null, Value::Handle)),
         "GetOrderTargetItem" => r(Value::Null),
-        "GetOrderTargetDestructable" => r(Value::Null),
+        // 杀树事件的目标树（348 客户端点树后的读面；脚本 IssueTargetOrder
+        // 带树句柄同径）。非目标形/目标是单位 → null
+        "GetOrderTargetDestructable" => r(it
+            .sched
+            .order_ctx()
+            .and_then(|c| c.destructible)
+            .map_or(Value::Null, Value::Handle)),
         "OrderId" => {
             let s = match args.first() {
                 Some(Value::Str(s)) => s.as_ref(),

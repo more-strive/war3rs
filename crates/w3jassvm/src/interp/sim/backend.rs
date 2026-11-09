@@ -178,6 +178,11 @@ pub trait SimBackend {
     fn order_attack(&mut self, _unit: u32, _target: u32) -> bool {
         false
     }
+    /// 攻击破坏物（`IssueTargetOrder(u,"attack",tree)` 的落点——目标在
+    /// 破坏物 id 空间，不走 `order_attack`）。默认 false 同零值桩
+    fn order_attack_destructible(&mut self, _unit: u32, _destructible: u32) -> bool {
+        false
+    }
     fn order_stop(&mut self, _unit: u32) -> bool {
         false
     }
