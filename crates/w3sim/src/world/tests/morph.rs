@@ -4,6 +4,7 @@
 
 use crate::entity::{Def, UnitDefinition};
 use crate::world::morph::MorphProfile;
+use crate::{Arena, Kind, SimEvent, World};
 
 use super::run;
 
@@ -163,4 +164,64 @@ fn morph_state_changes_hash() {
     // 两个世界 hp 同为 300（w2 钳位后）——差异只剩形态
     assert_eq!(w1.entity(h1).unwrap().hp, w2.entity(h2).unwrap().hp);
     assert_ne!(w1.hash(), w2.hash(), "换装必须哈希可分");
+}
+
+// ———— 幻象复制核（幻象刀，勘察 5e6e74d 切片①） ————————————
+
+/// 复制对拍：新 id、全字段镜像（位置/HP/队伍/归属/定义）、幻象标记
+/// + 寿命/吸收率落位；源施法态/冷却不继承
+#[test]
+fn create_illusion_clones_source_fields() {
+    let mut w = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let src = w.spawn(Kind::Hero, 0, Some(0), (128.0, 128.0));
+    // 源造状态：半血 + 移动目标
+    w.entities.iter_mut().find(|e| e.id == src).unwrap().hp = 300;
+    w.entities.iter_mut().find(|e| e.id == src).unwrap().goal = Some((200.0, 200.0));
+
+    let id = w.create_illusion(src, 40, 0.5).expect("源在场");
+    assert_ne!(id, src, "新 id");
+    let (e, s) = (w.entity(id).unwrap(), w.entity(src).unwrap());
+    assert!(e.illusion && !s.illusion);
+    assert_eq!(e.illus_life, Some(40));
+    assert!((e.illus_dmg_mult - 0.5).abs() < f32::EPSILON);
+    assert_eq!((e.x, e.y), (s.x, s.y), "位置同源");
+    assert_eq!(e.hp, 300, "继承源当前 HP（非满血）");
+    assert_eq!(e.team, s.team);
+    assert_eq!(e.owner, s.owner);
+    assert_eq!(e.goal, None, "施法/移动指令态不复制");
+    assert!(w.is_illusion(id) && !w.is_illusion(src));
+    assert!(w.create_illusion(999, 1, 0.0).is_none(), "源不在场 None");
+}
+
+/// 寿命消散：timers 拍递减，归零 despawn（死亡事件抑制——不发 Died）
+#[test]
+fn illusion_expires_after_lifetime() {
+    let mut w = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let src = w.spawn(Kind::Hero, 0, Some(0), (128.0, 128.0));
+    let id = w.create_illusion(src, 3, 0.0).expect("在场");
+    let _ = run(&mut w, 2);
+    assert!(w.entity(id).is_some(), "寿命未到在场");
+    assert!(w.is_illusion(id));
+    let ev = run(&mut w, 1);
+    assert!(w.entity(id).is_none(), "归零消散");
+    assert!(
+        !ev.iter()
+            .any(|e| matches!(e, SimEvent::Died { unit, .. } if *unit == id)),
+        "消散不发死亡事件（假设档记档）"
+    );
+}
+
+/// 哈希可分：幻象位/寿命/吸收率翻转改哈希（可观测状态入哈希）
+#[test]
+fn illusion_state_changes_hash() {
+    let mut w = World::empty(Arena::from_cells(64, 64, vec![1; 64 * 64]));
+    let src = w.spawn(Kind::Hero, 0, Some(0), (128.0, 128.0));
+    let h0 = w.hash();
+    let id = w.create_illusion(src, 40, 0.5).expect("在场");
+    let h1 = w.hash();
+    assert_ne!(h0, h1, "幻象出现改哈希");
+    run(&mut w, 1);
+    let h2 = w.hash();
+    assert_ne!(h1, h2, "寿命递减改哈希");
+    let _ = id;
 }

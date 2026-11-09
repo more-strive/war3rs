@@ -5,8 +5,13 @@
 
 use crate::{EntityId, PlayerId};
 
+mod combat;
+mod order;
 mod queue;
 mod spell;
+pub(crate) use combat::TYPE_MULTIPLIER;
+pub use combat::{ArmorType, AttackProfile, AttackType, CritProfile, Projectile, Windup};
+pub use order::{ApplyError, Order};
 pub use queue::QueuedIntent;
 pub use spell::*;
 
@@ -75,84 +80,6 @@ pub struct Def {
     /// （PRD——社区常数表，`Entity.crit_streak` 携带连败计数）
     pub crit: Option<CritProfile>,
 }
-
-/// 暴击画像（数据半边 136 刀 × 消费半边本刀的交点）：
-/// chance = 名义概率（0..1，PRD 档位取最近 5%）、multiplier = 伤害
-/// 乘数（>1，掷中在减免前乘进 raw——引擎口径假设档）
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct CritProfile {
-    pub chance: f32,
-    pub multiplier: f32,
-}
-
-/// 攻击类型（减免表行键；值域 = atkType1 SLK token，桥接层映射——
-/// w3objdata 侧有同值枚举 AttackKind，classify 分类位的双 crate 格局）
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AttackType {
-    Normal,
-    Piercing,
-    Siege,
-    Magic,
-    Chaos,
-    Hero,
-    Spell,
-}
-
-impl AttackType {
-    pub fn tag(self) -> u32 {
-        match self {
-            AttackType::Normal => 0,
-            AttackType::Piercing => 1,
-            AttackType::Siege => 2,
-            AttackType::Magic => 3,
-            AttackType::Chaos => 4,
-            AttackType::Hero => 5,
-            AttackType::Spell => 6,
-        }
-    }
-}
-
-/// 护甲类型（减免表列键；值域 = defType SLK token，桥接层映射）
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ArmorType {
-    Light,
-    Medium,
-    Heavy,
-    Fortified,
-    Hero,
-    Unarmored,
-    Divine,
-}
-
-impl ArmorType {
-    pub fn tag(self) -> u32 {
-        match self {
-            ArmorType::Light => 0,
-            ArmorType::Medium => 1,
-            ArmorType::Heavy => 2,
-            ArmorType::Fortified => 3,
-            ArmorType::Hero => 4,
-            ArmorType::Unarmored => 5,
-            ArmorType::Divine => 6,
-        }
-    }
-}
-
-/// 攻击×护甲乘数表（社区定案：Blizzard 官方指南 + liquipedia/wiki.gg 交叉
-/// 一致，2026-11-03）。行 = [`AttackType::tag`] 序，列 = [`ArmorType::tag`] 序。
-/// 锚点：普通克中甲 150%、穿刺克轻甲 200%、攻城克城甲 150%、魔法克重甲
-/// 200%、混沌全通（神圣仅混沌有效）。
-pub(crate) const TYPE_MULTIPLIER: [[f32; 7]; 7] = [
-    //                     Light  Medium  Heavy  Fort   Hero   Unarm  Divine
-    /* Normal   */
-    [1.00, 1.50, 1.00, 0.70, 1.00, 1.00, 0.05],
-    /* Piercing */ [2.00, 0.75, 1.00, 0.35, 0.50, 1.50, 0.05],
-    /* Siege    */ [1.00, 0.50, 1.00, 1.50, 0.50, 1.50, 0.05],
-    /* Magic    */ [1.25, 0.75, 2.00, 0.35, 0.50, 1.00, 0.05],
-    /* Chaos    */ [1.00, 1.00, 1.00, 1.00, 1.00, 1.00, 1.00],
-    /* Hero     */ [1.00, 1.00, 1.00, 0.50, 1.00, 1.00, 0.05],
-    /* Spell    */ [1.00, 1.00, 1.00, 1.00, 0.70, 1.00, 0.05],
-];
 
 /// 脚本单位的对象定义（桥接层从合并后的 objdata 转换；模拟层不依赖资产 I/O）。
 /// 伤害 = 掷骰（base.damage 为下限 = base+骰数，另见 damage_dice/sides——
@@ -231,85 +158,6 @@ impl UnitDefinition {
     }
 }
 
-/// 攻击时序画像（战斗 v1）：出手前置 + 弹道。默认 = 即时近战——与引入本
-/// 类型前的战斗行为逐位一致（内置简化图与未接线脚本单位零变化），真实时序
-/// 由桥接层从对象数据注入（[`crate::World::set_attack_profile`]）。
-///
-/// **假设而非实证**（记此处待探针地图定案）：backswing 折叠进 cooldown
-/// （v1 无取消后摇语义）；挥击中单位止步；出手失败（目标出逃/死亡）不耗冷却。
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct AttackProfile {
-    /// 出手前置（tick）：起手到伤害落地/弹道离手的延迟；0 = 即时
-    pub attack_point: u32,
-    /// 弹道速度（每 tick 位移）；None = 近战即时命中。
-    /// 非正速度按即时命中处理（防御面：坏数据不得令弹道永飞）
-    pub projectile: Option<f32>,
-    /// 出手后摇（tick，ubs1 量化）：出手后站桩窗——**新移动指令立即取消**
-    /// （war3 手感：移动令取消 backswing）；窗内自动追击被抑制。0 = 无后摇
-    pub backswing_ticks: u32,
-}
-
-impl Default for AttackProfile {
-    /// 即时近战——v0 行为
-    fn default() -> Self {
-        Self {
-            attack_point: 0,
-            projectile: None,
-            backswing_ticks: 0,
-        }
-    }
-}
-
-impl AttackProfile {
-    /// 画像属于模拟输入：时序不同必须立即产生不同哈希（同
-    /// [`UnitDefinition::hash`] 之理——两个攻击点不同的世界不能"哈希一致"）
-    pub(crate) fn hash(&self) -> u64 {
-        let mut h = 0xcbf29ce484222325u64;
-        for byte in self.attack_point.to_le_bytes() {
-            h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
-        }
-        match self.projectile {
-            None => h = (h ^ u64::from(0u8)).wrapping_mul(0x100000001b3),
-            Some(speed) => {
-                h = (h ^ u64::from(1u8)).wrapping_mul(0x100000001b3);
-                for byte in speed.to_bits().to_le_bytes() {
-                    h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
-                }
-            }
-        }
-        for byte in self.backswing_ticks.to_le_bytes() {
-            h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
-        }
-        h
-    }
-}
-
-/// 出手进行中（attack point 倒计时）。target 变更 = 重起（新指令打断旧挥击）
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Windup {
-    pub target: EntityId,
-    pub remaining: u32,
-}
-
-/// 在飞的攻击弹道。速度与伤害在**发射时快照**——对局中改画像/定义不影响
-/// 已离手的弹道（确定性：弹道命运由发射瞬间的世界唯一决定）。
-/// 攻击者死亡不召回（war3 同构）；目标死亡/被清理则消散无伤害。
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Projectile {
-    /// 全局发射序（单调递增；Vec 序 = 发射序 = 哈希序）
-    pub seq: u64,
-    pub source: EntityId,
-    pub target: EntityId,
-    pub x: f32,
-    pub y: f32,
-    /// 每 tick 位移（发射时从攻击者画像快照）
-    pub speed: f32,
-    /// 单发 raw 伤害（发射时掷骰快照；impact 时过减免）
-    pub damage: u32,
-    /// 攻击类型（发射时快照——impact 时攻击者可能已不在场）
-    pub attack_type: AttackType,
-}
-
 pub fn def(kind: Kind) -> Def {
     match kind {
         Kind::Ancient => Def {
@@ -375,149 +223,6 @@ pub fn def(kind: Kind) -> Def {
 }
 
 /// 玩家指令（模拟层用 f32；线上/录像走 w3proto::Order 的 i16 量化，由服务器换算）
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Order {
-    Move {
-        unit: EntityId,
-        x: f32,
-        y: f32,
-    },
-    Attack {
-        unit: EntityId,
-        target: EntityId,
-    },
-    Stop {
-        unit: EntityId,
-    },
-    /// 保持姿态（真人操作链 H 键）：原地站桩、仅射程内采集、永不追击
-    /// ——锚位在执行拍取当前位；可排队族（Shift+H）
-    Hold {
-        unit: EntityId,
-    },
-    /// 巡逻（真人操作链 P 键）：到目标点折返出发位，周而复始——执行拍
-    /// 取当前位为锚、目标为折返端；可排队族（Shift+P）
-    Patrol {
-        unit: EntityId,
-        x: f32,
-        y: f32,
-    },
-    /// 攻击移动（2.3 残余·玩家侧）：Move + 自动索敌姿态在 apply 内**原子**落地
-    /// ——桥侧旧两步法（apply 后单独开位）保留兼容，但录像/命令流走本变体，
-    /// 回放与实况同径（姿态不丢——desync 纪律）
-    AttackMove {
-        unit: EntityId,
-        x: f32,
-        y: f32,
-    },
-    /// 商店购物（3.4 购买链）：世界只做旁路记账（买家/商店存在 + 买家
-    /// 存活的常规闸），语义闸（金/库存/满包）在 VM `engine_buy_item`——
-    /// 世界不拥有物品/金币概念
-    BuyItem {
-        unit: EntityId,
-        shop: EntityId,
-        item: i32,
-    },
-    /// 施法（3.11a 玩家侧入口）：`target` 有值为目标施法（坐标随之由目标
-    /// 位置决定，`x`/`y` 不参与），无值为点/无目标施法。
-    ///
-    /// `level` 由下令方给出——**等级权威在 VM 技能册**，桥侧脚本路径从
-    /// `ability_level` 取；玩家路径 v1 信任客户端的自报等级（服务端只在
-    /// (ability, level) 有画像时施加限制，未注册组合按既有「缺数据不限制」
-    /// 语义），补权威面归 3.11b ById 刀。
-    Cast {
-        unit: EntityId,
-        ability: i32,
-        level: u8,
-        target: Option<EntityId>,
-        x: f32,
-        y: f32,
-    },
-    /// 用物品（真人操作链第一刀）：与 [`Order::BuyItem`] 同构的世界旁路——
-    /// **世界不拥有物品概念**，只做下令单位存在/存活与点形式界内常规闸，
-    /// 语义闸（槽位有物、物品首技能、施法五闸）在桥消费拍
-    /// `engine_use_item`。`slot` 是背包槽位 0..5；`target`/`(x, y)` 口径
-    /// 与 [`Order::Cast`] 相同
-    UseItem {
-        unit: EntityId,
-        slot: u8,
-        target: Option<EntityId>,
-        x: f32,
-        y: f32,
-    },
-    /// 以树为目标的用物品（吃树令族，G3 交互腿）：与 [`Order::UseItem`]
-    /// 同构的世界旁路——破坏物不在实体 id 空间（doo 种子序独立表，304）
-    /// 实体目标令装不下树，显式分码。树半边常规闸（id 界内 ∧ 存活）
-    /// **在世界侧**（世界拥有破坏物表——304 起），无坐标故越界闸不适用；
-    /// 槽位/物品/充能闸在桥消费拍 `engine_use_item_on_destructable`。
-    /// 可排队族（Shift 吃树连招——扁平槽 tag 11，队列语义同五族）
-    UseItemOnDestructable {
-        unit: EntityId,
-        slot: u8,
-        destructible: u32,
-    },
-    /// 拾取地面物品（真人操作链，G4 地面物品令族）：与 [`Order::UseItem`]
-    /// 同构的世界旁路——物品是 VM 域对象（建档序句柄，会话内稳定），sim
-    /// 无物品概念纪律不动，只做下令单位常规闸（存在/存活）；物品在册/
-    /// 在地面/射程闸全在桥消费拍 `engine_pickup_item`。可排队族（扁平槽
-    /// tag 12——Shift 拾取连招）
-    PickupItem {
-        unit: EntityId,
-        item: u32,
-    },
-    /// 学技能（真人操作链第二刀）：与 [`Order::BuyItem`] 同构的世界旁路——
-    /// **世界不拥有技能概念**，只做下令单位存在/存活常规闸（无坐标——
-    /// 界内闸不适用），语义闸（技能点>0、册内有此技、级<上限、英雄级
-    /// ≥习得门槛）在桥消费拍 `engine_learn_skill`
-    LearnSkill {
-        unit: EntityId,
-        ability: i32,
-    },
-    /// 聊天上行（真人聊天链）：**宿主侧事件，世界零语义**——Match 在
-    /// 生效拍拦截（记入录像命令流 + 转发 Pump::chat），不进
-    /// `world.apply` 的实义路径；本变体存在于 sim 枚举只为
-    /// RecordedOrder/命令流的类型完整。定长缓冲（63 字节 v1 上限）
-    /// 保 Copy——与 w3proto::Order::Chat 同构
-    Chat {
-        len: u8,
-        buf: [u8; 63],
-    },
-    /// Shift 排队令（ADR-0017 分刀 1）：载荷是**扁平内令**——`Order`
-    /// 禁递归内嵌（Copy/无 Box），扁平五字段超集承载可排五族
-    /// （Move/AttackMove/Attack/Cast/UseItem），语义还原在
-    /// [`QueuedIntent::into_order`]。由 wire 换算点构造（w3proto tag 10
-    /// →本变体），`apply` 剥壳入队；队列满/不可排的落穿语义见
-    /// `world::orders`
-    Queued(QueuedIntent),
-}
-
-impl Order {
-    /// 聊天令便捷读回：按 len 截断的 UTF-8（非法序列以替代字符降级）
-    pub fn chat_text(&self) -> &str {
-        match self {
-            Order::Chat { len, buf } => {
-                std::str::from_utf8(&buf[..(*len as usize).min(63)]).unwrap_or("\u{FFFD}")
-            }
-            _ => "",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ApplyError {
-    NoSuchUnit,
-    UnitDead,
-    OutOfBounds,
-    /// 施法五闸任一不过（已施法中/冷却/法力/目标不存活/超出射程）。
-    /// 刻意**不分类**：分类即泄漏（目标隐身与目标超距对客户端是同一种
-    /// 「放不出来」，与 `UnseenTarget` 的同码纪律一致）
-    CastRejected,
-    BuyRejected,
-    /// 用物品规则不满足；与 BuyRejected 分码——空槽/物品无主动/目标
-    /// 不可用对客户端是可分辨的拒绝类，且不与购买语义混淆（同码纪律：
-    /// 类内不细分，类间分码防探测）
-    UseItemRejected,
-}
-
 /// 对局事件（与 w3proto::GameEvent 同形；模拟层不量化）
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SimEvent {
