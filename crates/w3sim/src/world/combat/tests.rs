@@ -11,6 +11,7 @@ use crate::{
 /// 装备攻速侧单测（本文件已顶到 800 行上限附近）
 mod attack_speed;
 mod attack_tree;
+mod attack_tree_order;
 mod crit;
 mod illusion;
 

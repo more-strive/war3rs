@@ -365,10 +365,10 @@ pub(super) fn refresh_minimap(
             MinimapDot,
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::Px(p[0] - size * 0.5),
-                top: Val::Px(p[1] - size * 0.5),
-                width: Val::Px(size),
-                height: Val::Px(size),
+                left: Val::Percent((p[0] - size * 0.5) / MM_W * 100.0),
+                top: Val::Percent((p[1] - size * 0.5) / MM_H * 100.0),
+                width: Val::Percent(size / MM_W * 100.0),
+                height: Val::Percent(size / MM_H * 100.0),
                 ..default()
             },
             BackgroundColor(color),
@@ -384,11 +384,11 @@ pub(super) fn refresh_minimap(
             MinimapAlert,
             Node {
                 position_type: PositionType::Absolute,
-                left: Val::Px(p[0] - 7.0),
-                top: Val::Px(p[1] - 7.0),
-                width: Val::Px(14.0),
-                height: Val::Px(14.0),
-                border_radius: bevy::ui::BorderRadius::all(Val::Px(7.0)),
+                left: Val::Percent((p[0] - 7.0) / MM_W * 100.0),
+                top: Val::Percent((p[1] - 7.0) / MM_H * 100.0),
+                width: Val::Percent(14.0 / MM_W * 100.0),
+                height: Val::Percent(14.0 / MM_H * 100.0),
+                border_radius: bevy::ui::BorderRadius::all(Val::Percent(50.0)),
                 ..default()
             },
             BackgroundColor(Color::srgba(0.95, 0.20, 0.15, 0.55)),
@@ -437,10 +437,10 @@ fn update_cam_rect(
     let w = (w_world / bounds_w * MM_W).clamp(4.0, MM_W);
     let h = (h_world / bounds_h * MM_H).clamp(4.0, MM_H);
     let c = world_to_panel(bounds, s.camera.center);
-    node.left = Val::Px((c[0] - w * 0.5).clamp(0.0, MM_W - w));
-    node.top = Val::Px((c[1] - h * 0.5).clamp(0.0, MM_H - h));
-    node.width = Val::Px(w);
-    node.height = Val::Px(h);
+    node.left = Val::Percent((c[0] - w * 0.5).clamp(0.0, MM_W - w) / MM_W * 100.0);
+    node.top = Val::Percent((c[1] - h * 0.5).clamp(0.0, MM_H - h) / MM_H * 100.0);
+    node.width = Val::Percent(w / MM_W * 100.0);
+    node.height = Val::Percent(h / MM_H * 100.0);
 }
 
 #[cfg(test)]

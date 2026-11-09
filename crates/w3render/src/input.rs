@@ -223,6 +223,8 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 破坏物渲染（渲染腿窗在途），v1 无落点（HUD 提示行即反馈，
         // LearnSkill 同规）
         Order::UseItemOnDestructable { .. } => None,
+        // 攻击破坏物：当前场景尚无可供反馈标记定位的破坏物实体。
+        Order::AttackTree { .. } => None,
         // 拾取令族（G4 地面物品穷举臂）：落点=物品世界坐标——客户端
         // 地面层渲染归交互腿，v1 无落点（LearnSkill 同规）
         Order::PickupItem { .. } => None,
@@ -295,6 +297,7 @@ pub fn describe(o: &Order) -> String {
         // 槽位交换/丢弃（S6 物品拖拽穷举臂）：HUD 一行可读形态
         Order::SwapItemSlots { a, b, .. } => format!("swap slots {a}<->{b}"),
         Order::DropItem { slot, .. } => format!("drop slot {slot}"),
+        Order::AttackTree { destructible, .. } => format!("attack tree#{destructible}"),
     }
 }
 

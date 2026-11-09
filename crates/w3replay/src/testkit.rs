@@ -144,6 +144,10 @@ fn order_to_wire_plain(o: &SimOrder) -> w3proto::Order {
         },
         // 学技能（真人操作链第二刀）：纯 id 面
         SimOrder::LearnSkill { unit, ability } => w3proto::Order::LearnSkill { unit, ability },
+        // 普攻杀树令族（G2 攻击目标臂第二段）：纯 id 面直传（吃树同形）
+        SimOrder::AttackTree { unit, destructible } => {
+            w3proto::Order::AttackTree { unit, destructible }
+        }
         SimOrder::UseItemOnDestructable {
             unit,
             slot,

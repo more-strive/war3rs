@@ -1,12 +1,14 @@
 //! Shift 排队载荷（299 体量拆分刀，纯搬家零语义）：`Order::Queued`
-//! 的扁平内令——可排五族的定长超集。语义闸/还原单点在本模块，剥壳与
+//! 的扁平内令——可排族的定长超集。语义闸/还原单点在本模块，剥壳与
 //! 弹栈消费见 `world::orders`（队列语义 ADR-0017）。
 
 use crate::{EntityId, Order};
 
-/// Shift 排队载荷（扁平内令，ADR-0017 分刀 1）。字段是可排六族的（含吃树令族 tag 11，G3 交互腿）
-/// 定长超集：`tag` = w3sim [`Order`] 变体档（1/2/4/5/7），`a/b/c` 是
-/// 各族的 id 槽（target/shop 兜底，`b` 为目标哨兵 0=无），`level` 技能
+/// Shift 排队载荷（扁平内令，ADR-0017 分刀 1）。字段是可排七族的（含吃树
+/// 令族 tag 11，G3 交互腿；杀树令族 tag 17，G2 攻击目标臂第二段）定长
+/// 超集：`tag` = w3sim [`Order`] 变体档（1/2/4/5/7/11/12/13/14/17），
+/// `a/b/c` 是各族
+/// 的 id 槽（target/shop 兜底，`b` 为目标哨兵 0=无），`level` 技能
 /// 级，`(x, y)` 点坐标。构造只经 [`QueuedIntent::from_order`]（语义闸
 /// 单点），还原走 [`QueuedIntent::into_order`]
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -36,7 +38,7 @@ impl QueuedIntent {
         y: 0.0,
     };
 
-    /// 可排六族 → 扁平载荷；其余族（Stop/学技/购物/聊天）= `None`
+    /// 可排七族 → 扁平载荷；其余族（Stop/学技/购物/聊天）= `None`
     /// （调用方落穿为立即执行——排队语义见 `world::orders`）
     pub fn from_order(o: Order) -> Option<Self> {
         let (tag, unit, a, b, c, level, x, y) = match o {
@@ -95,6 +97,11 @@ impl QueuedIntent {
             // 拾取令族（G4 地面物品第七支）：纯 id 面——a=VM 句柄号（下行
             // GroundItems 同一 id 空间），无坐标
             Order::PickupItem { unit, item } => (12u8, unit, item as i32, 0, 0, 0u8, 0.0, 0.0),
+            // 普攻杀树令族（G2 攻击目标臂第二段）：纯 id 面——a=破坏物
+            // 世界 id（下行静态册同一 id 空间），无坐标
+            Order::AttackTree { unit, destructible } => {
+                (17u8, unit, destructible as i32, 0, 0, 0u8, 0.0, 0.0)
+            }
             Order::Hold { unit } => (13u8, unit, 0, 0, 0, 0u8, 0.0, 0.0),
             Order::Patrol { unit, x, y } => (14u8, unit, 0, 0, 0, 0u8, x, y),
             _ => return None,
@@ -159,6 +166,10 @@ impl QueuedIntent {
                 unit,
                 x: self.x,
                 y: self.y,
+            }),
+            17 => Some(Order::AttackTree {
+                unit,
+                destructible: self.a.max(0) as u32,
             }),
             _ => None,
         }

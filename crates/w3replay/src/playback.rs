@@ -176,6 +176,9 @@ fn to_sim_order(o: &w3proto::Order) -> w3sim::Order {
         },
         w3proto::Order::SwapItemSlots { unit, a, b } => w3sim::Order::SwapItemSlots { unit, a, b },
         w3proto::Order::DropItem { unit, slot } => w3sim::Order::DropItem { unit, slot },
+        w3proto::Order::AttackTree { unit, destructible } => {
+            w3sim::Order::AttackTree { unit, destructible }
+        }
         // 聊天（真人聊天链）：字节面直通——重放侧经 Match 同一道生效拍拦截
         w3proto::Order::Chat { len, buf } => w3sim::Order::Chat { len, buf },
         // Shift 排队（ADR-0017 分刀 1）：内码 → proto 内令 → sim 内令 →

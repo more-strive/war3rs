@@ -27,7 +27,9 @@ use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use super::hud::{FoodText, GoldText, HudBar, HudSlot, LumberText, PortraitBox, BAR_HEIGHT};
+use super::hud::{
+    FoodText, GoldText, HudBar, HudSlot, LumberText, PortraitBox, ResourceIcon, BAR_HEIGHT,
+};
 use super::minimap::{self, MinimapPanel};
 use super::tex::image_from_texture;
 mod native;
@@ -186,20 +188,15 @@ pub(crate) fn attach_console_skin(
     gold_text: Query<Entity, With<GoldText>>,
     lumber_text: Query<Entity, With<LumberText>>,
     food_text: Query<Entity, With<FoodText>>,
+    resource_icons: Query<(Entity, &ResourceIcon)>,
 ) {
     let Some(skin) = skin else { return };
     if let Some(texture) = &skin.0.header_button {
         super::header::attach_texture(&mut commands, &mut images, texture, header_buttons.iter());
     }
-    for (index, entity) in [
-        gold_text.single().ok(),
-        lumber_text.single().ok(),
-        food_text.single().ok(),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let Some(entity) = entity else { continue };
+    let _ = (gold_text, lumber_text, food_text);
+    for (entity, icon) in resource_icons.iter() {
+        let index = icon.0;
         let Some(texture) = skin.0.resource_icons.get(index).and_then(Option::as_ref) else {
             continue;
         };

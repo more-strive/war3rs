@@ -10,6 +10,7 @@
 //!
 //! HUD 文本全 ASCII（app/sync.rs 同规：默认字体无 CJK 字形）。
 
+use crate::app::layout;
 use bevy::prelude::*;
 use bevy::ui::BorderColor;
 
@@ -29,7 +30,9 @@ pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip, ItemTextProbeRes};
 // 在 `hud/resources.rs`，此处只声明与再导出
 mod inventory_layout;
 mod resources;
-pub(crate) use resources::{refresh_resources, spawn_resource_bar, FoodText, GoldText, LumberText};
+pub(crate) use resources::{
+    refresh_resources, spawn_resource_bar, FoodText, GoldText, LumberText, ResourceIcon,
+};
 
 // 技能格冷却显示（W5 收口）：遮罩 + 角标数字自主体拆出（resources 同构）
 mod cd;
@@ -161,16 +164,16 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                 bottom: Val::Px(0.0),
                 left: Val::Px(0.0),
                 width: Val::Percent(100.0),
-                height: Val::Px(BAR_HEIGHT),
+                height: layout::px_y(BAR_HEIGHT),
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::SpaceBetween,
-                column_gap: Val::Px(12.0),
+                column_gap: layout::px_x(12.0),
                 padding: UiRect {
-                    left: Val::Px(14.0),
-                    right: Val::Px(14.0),
-                    top: Val::Px(8.0),
-                    bottom: Val::Px(8.0),
+                    left: layout::px_x(14.0),
+                    right: layout::px_x(14.0),
+                    top: layout::px_y(8.0),
+                    bottom: layout::px_y(8.0),
                 },
                 border: UiRect {
                     top: Val::Px(2.0),
@@ -186,16 +189,16 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
             bar.spawn(Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::FlexStart,
-                row_gap: Val::Px(3.0),
-                width: Val::Px(220.0),
+                row_gap: layout::px_y(3.0),
+                width: layout::px_x(220.0),
                 ..default()
             })
             .with_children(|zone| {
                 zone.spawn((
                     PortraitBox,
                     Node {
-                        width: Val::Px(44.0),
-                        height: Val::Px(44.0),
+                        width: layout::px_x(44.0),
+                        height: layout::px_y(44.0),
                         border: UiRect::all(Val::Px(2.0)),
                         border_radius: BorderRadius::all(Val::Px(4.0)),
                         ..default()
@@ -261,7 +264,7 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
             // exceeds the bottom bar and overlaps the world viewport.
             bar.spawn(Node {
                 flex_direction: FlexDirection::Row,
-                column_gap: Val::Px(12.0),
+                column_gap: layout::px_x(12.0),
                 align_items: AlignItems::Center,
                 ..default()
             })
@@ -297,8 +300,8 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::FlexEnd,
                 justify_content: JustifyContent::FlexEnd,
-                width: Val::Px(150.0),
-                padding: UiRect::right(Val::Px(8.0)),
+                width: layout::px_x(150.0),
+                padding: UiRect::right(layout::px_x(8.0)),
                 ..default()
             })
             .with_children(|zone| {

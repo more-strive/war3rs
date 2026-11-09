@@ -38,8 +38,8 @@ pub(crate) struct FoodText;
 pub(crate) struct AmountText;
 
 /// 资源单元背景，用于形成原版顶部资源条的分隔区。
-#[derive(Component)]
-struct ResourceCell;
+#[derive(Component, Clone, Copy)]
+pub(crate) struct ResourceIcon(pub(crate) usize);
 
 /// 三额文本（纯函数：刷新系统与测试共用；负金如实显示——287 刀编解码
 /// 层不猜钳制的口径延续到显示层）
@@ -72,22 +72,44 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
             BorderColor::all(Color::srgba(0.66, 0.52, 0.28, 0.92)),
         ))
         .with_children(|bar| {
-            resource_cell::<GoldText>(bar, 0.26484375);
-            resource_cell::<LumberText>(bar, 0.178125);
-            resource_cell::<FoodText>(bar, 0.09140625);
+            resource_cell::<GoldText>(bar, 0.0, 0.26484375);
+            resource_cell::<LumberText>(bar, 0.0859375, 0.178125);
+            resource_cell::<FoodText>(bar, 0.17265625, 0.09140625);
         });
 }
 
 // ResourceBarFrame FDF: right-aligned amounts, room for icons and upkeep.
-fn resource_cell<T: Component + Default>(parent: &mut ChildSpawnerCommands, right: f32) {
+fn resource_cell<T: Component + Default>(
+    parent: &mut ChildSpawnerCommands,
+    icon_left: f32,
+    text_right: f32,
+) {
     parent.spawn((
-        ResourceCell,
+        ResourceIcon(if text_right > 0.2 {
+            0
+        } else if text_right > 0.15 {
+            1
+        } else {
+            2
+        }),
+        ImageNode::default(),
+        Node {
+            position_type: PositionType::Absolute,
+            left: layout::x(icon_left),
+            top: layout::y(0.003125),
+            width: layout::x(0.01640625),
+            height: layout::y(0.01640625),
+            ..default()
+        },
+    ));
+    parent.spawn((
         T::default(),
         AmountText,
         Node {
             position_type: PositionType::Absolute,
-            right: layout::x(right),
+            right: layout::x(text_right),
             top: layout::y(0.003125),
+            width: layout::x(0.075),
             height: layout::y(0.01640625),
             ..default()
         },

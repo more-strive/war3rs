@@ -83,6 +83,7 @@ impl Match {
                 SimOrder::Move { unit, .. }
                 | SimOrder::AttackMove { unit, .. }
                 | SimOrder::Attack { unit, .. }
+                | SimOrder::AttackTree { unit, .. }
                 | SimOrder::Cast { unit, .. }
                 | SimOrder::Stop { unit }
                 | SimOrder::BuyItem { unit, .. }
@@ -168,6 +169,7 @@ impl Match {
             SimOrder::Move { unit, .. }
             | SimOrder::AttackMove { unit, .. }
             | SimOrder::Attack { unit, .. }
+            | SimOrder::AttackTree { unit, .. }
             | SimOrder::Cast { unit, .. }
             | SimOrder::Stop { unit }
             | SimOrder::BuyItem { unit, .. }

@@ -37,6 +37,16 @@ pub(crate) fn y_pct(units: f32) -> f32 {
     units / CANVAS[1] * 100.0
 }
 
+/// Reference 800x600 pixels to FDF canvas units, then to viewport width.
+pub(crate) fn px_x(px: f32) -> Val {
+    x(px / 800.0 * CANVAS[0])
+}
+
+/// Reference 800x600 pixels to FDF canvas units, then to viewport height.
+pub(crate) fn px_y(px: f32) -> Val {
+    y(px / 600.0 * CANVAS[1])
+}
+
 /// FDF 角锚点 + 偏移 → 绝对定位边（锚点求解的唯一入口）。
 ///
 /// 偏移沿用 FDF 语义：`+x` 向右为正、`+y` 向上为正。所以右上、右下锚点

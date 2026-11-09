@@ -131,6 +131,11 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
         // 吃树令（G3 交互腿）：同 UseItem——order id 挂在物品上（ById
         // 面），v1 不镜像；施法若成立，五相位事件已是脚本可见面
         Order::UseItemOnDestructable { .. } => return,
+        // 杀树令（G2 攻击目标臂第二段）：目标形但目标是破坏物（非实体
+        // id 空间，304），`OrderEvent.target: Option<EntityId>` 装不下
+        // ——v1 不镜像（同上方「不镜像」先例族）；破坏物目标事件面
+        // （GetOrderTargetDestructable 解树）归 orderev 扩档余量
+        Order::AttackTree { .. } => return,
         // 拾取令（G4 地面物品）：同 UseItem——令 id 挂在物品句柄上，
         // v1 不镜像（拾取若成立，物品换手事件面归 G4 续刀记余量）
         Order::PickupItem { .. } => return,

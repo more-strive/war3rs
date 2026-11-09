@@ -143,6 +143,11 @@ pub fn order_from_wire(o: &w3proto::Order) -> SimOrder {
         },
         // 学技能（真人操作链第二刀）：纯 id 面，无量化（BuyItem 同形）
         w3proto::Order::LearnSkill { unit, ability } => SimOrder::LearnSkill { unit, ability },
+        // 普攻杀树令族（G2 攻击目标臂第二段）：纯 id 面，无量化（吃树
+        // 同形）——可攻性闸在 sim apply（order_attack_destructible 单源）
+        w3proto::Order::AttackTree { unit, destructible } => {
+            SimOrder::AttackTree { unit, destructible }
+        }
         // 吃树令族（G3 交互腿）：纯 id 面，无量化——破坏物世界 id 与下行
         // 静态册同一 id 空间；树半边闸在 sim apply（界内 ∧ 存活）
         w3proto::Order::UseItemOnDestructable {
@@ -271,6 +276,10 @@ pub fn order_to_wire(o: &SimOrder) -> w3proto::Order {
             x: quant::encode_pos(x),
             y: quant::encode_pos(y),
         },
+        // 普攻杀树令族（G2 攻击目标臂第二段）：纯 id 面往返（吃树同形）
+        SimOrder::AttackTree { unit, destructible } => {
+            w3proto::Order::AttackTree { unit, destructible }
+        }
         // 拾取令族（G4 地面物品）：纯 id 面往返（吃树同形）
         SimOrder::PickupItem { unit, item } => w3proto::Order::PickupItem { unit, item },
         // 槽位交换/丢弃（S6 物品拖拽）：纯槽位面往返（拾取同形）

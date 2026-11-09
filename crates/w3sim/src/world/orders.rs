@@ -155,6 +155,7 @@ impl World {
                 unit
             }
             Order::Attack { unit, .. }
+            | Order::AttackTree { unit, .. }
             | Order::Stop { unit }
             | Order::Cast { unit, .. }
             | Order::BuyItem { unit, .. }
@@ -223,6 +224,17 @@ impl World {
                 if ok {
                     e.goal = None;
                     e.path.clear();
+                }
+            }
+            // 普攻杀树（G2 攻击目标臂第二段）：效果单源复用
+            // `order_attack_destructible`（342 首段——kind 限/树界内∧存活
+            // 闸与互斥令断清全在那）。拒绝统一 NoSuchUnit：prepare 已保
+            // 下令单位存在且存活，false 只剩「树不可攻」（kind 限/死树/
+            // 界外），与上方 Attack 无敌目标先例同码（不可攻目标不分类
+            // 纪律）
+            Order::AttackTree { unit, destructible } => {
+                if !self.order_attack_destructible(unit, destructible) {
+                    return Err(ApplyError::NoSuchUnit);
                 }
             }
             Order::Stop { unit } => {

@@ -100,20 +100,36 @@ pub fn parse(source: &str) -> Result<Vec<Entry>> {
                     // Numeric/quoted values and anchor enums continue the current
                     // property; an identifier naming the next property ends it.
                     let continues = tokens.get(*at).is_some_and(|(next, punct)| {
-                        !punct
-                            && (next.parse::<f32>().is_ok()
-                                || matches!(
-                                    next.as_str(),
-                                    "TOPLEFT"
-                                        | "TOPRIGHT"
-                                        | "BOTTOMLEFT"
-                                        | "BOTTOMRIGHT"
-                                        | "TOP"
-                                        | "BOTTOM"
-                                        | "LEFT"
-                                        | "RIGHT"
-                                        | "CENTER"
-                                ))
+                        if *punct || values.is_empty() {
+                            return false;
+                        }
+                        // FDF properties with quoted arguments (SetPoint,
+                        // NormalText, and friends) must keep the argument in
+                        // the same entry. Without this, a quoted frame name
+                        // after the comma is mistaken for the next property.
+                        let key = values[0].as_str();
+                        let quoted_args = match key {
+                            "SetPoint" => values.len() < 6,
+                            "NormalText" | "PushedText" | "DisabledText" | "HighlightText" => {
+                                values.len() < 3
+                            }
+                            "File" | "Font" | "BackdropBackground" => values.len() < 2,
+                            _ => false,
+                        };
+                        next.parse::<f32>().is_ok()
+                            || quoted_args
+                            || matches!(
+                                next.as_str(),
+                                "TOPLEFT"
+                                    | "TOPRIGHT"
+                                    | "BOTTOMLEFT"
+                                    | "BOTTOMRIGHT"
+                                    | "TOP"
+                                    | "BOTTOM"
+                                    | "LEFT"
+                                    | "RIGHT"
+                                    | "CENTER"
+                            )
                     });
                     if continues {
                         continue;
@@ -176,6 +192,30 @@ Frame "BACKDROP" "Console" { Width 0.8, SetPoint BOTTOMLEFT, "Console", BOTTOMLE
         for s in ["Frame {", "}", "\"unfinished", "/* unfinished"] {
             assert!(parse(s).is_err(), "{s}");
         }
+    }
+
+    #[test]
+    fn quoted_set_point_arguments_stay_together() {
+        let tree = parse(
+            r#"Frame "SIMPLEFRAME" "Root" {
+                SetPoint TOPLEFT, "Child", BOTTOMRIGHT, 0.01, -0.02,
+                NormalText "Template", "KEY_MENU",
+            }"#,
+        )
+        .unwrap();
+        let children = tree[0].children.as_ref().unwrap();
+        assert!(children.iter().any(|e| e.values
+            == [
+                "SetPoint",
+                "TOPLEFT",
+                "Child",
+                "BOTTOMRIGHT",
+                "0.01",
+                "-0.02"
+            ]));
+        assert!(children
+            .iter()
+            .any(|e| e.values == ["NormalText", "Template", "KEY_MENU"]));
     }
 }
 

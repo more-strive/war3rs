@@ -87,6 +87,16 @@ pub enum Order {
         slot: u8,
         destructible: u32,
     },
+    /// 普攻杀树令族（G2 攻击目标臂第二段，A 键点树）：世界直令（Move/
+    /// Attack 同族，非旁路）——效果单源复用 [`World::order_attack_destructible`]
+    /// （342 首段：下令单位 Hero|Script 限、树界内∧存活闸全在那，效果面
+    /// 与 [`Order::Attack`] 同构——清 goal/path/hold/auto_acquire）。
+    /// 树全可见（GAMEPLAY §三语义档）无迷雾闸。可排队族（Shift 杀树
+    /// 连招——扁平槽 tag 17，队列语义同五族）
+    AttackTree {
+        unit: EntityId,
+        destructible: u32,
+    },
     /// 拾取地面物品（真人操作链，G4 地面物品令族）：与 [`Order::UseItem`]
     /// 同构的世界旁路——物品是 VM 域对象（建档序句柄，会话内稳定），sim
     /// 无物品概念纪律不动，只做下令单位常规闸（存在/存活）；物品在册/

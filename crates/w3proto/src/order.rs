@@ -61,6 +61,14 @@ pub enum Order {
         slot: u8,
         destructible: u32,
     },
+    /// 普攻杀树令族（G2 攻击目标臂第二段，A 键点树）：`destructible` =
+    /// 破坏物世界 id（下行静态册同一 id 空间——与
+    /// [`Order::UseItemOnDestructable`] 同口径）。树全可见（GAMEPLAY
+    /// §三语义档）无迷雾闸；可攻性闸（下令单位 Hero|Script 限、树界内
+    /// ∧存活）在 sim `order_attack_destructible` 单源（342 首段，apply
+    /// 分发臂复用）。可排队族（Shift 杀树连招），线编码 1+4+4=9B <
+    /// [`Order::Queued`] 缓冲 18B
+    AttackTree { unit: EntityId, destructible: u32 },
     /// 拾取地面物品（真人操作链，G4 地面物品令族）：`item` = VM 句柄号
     /// （下行 [`crate::ServerMsg::GroundItems`] 的 id 同一 id 空间——
     /// 物品是 VM 域对象〔建档序句柄，会话内稳定〕，sim 无物品概念）。
@@ -245,6 +253,12 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put(slot);
             out.put_u32(destructible);
         }
+        // 普攻杀树令族（G2 攻击目标臂第二段）：纯 id 面（吃树同形），无量化
+        Order::AttackTree { unit, destructible } => {
+            out.put(17);
+            out.put_u32(unit);
+            out.put_u32(destructible);
+        }
         // 拾取令族（G4 地面物品）：纯 id 面（VM 句柄号），无量化
         Order::PickupItem { unit, item } => {
             out.put(12);
@@ -335,6 +349,10 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
         11 => Ok(Order::UseItemOnDestructable {
             unit: c.u32()?,
             slot: c.u8()?,
+            destructible: c.u32()?,
+        }),
+        17 => Ok(Order::AttackTree {
+            unit: c.u32()?,
             destructible: c.u32()?,
         }),
         12 => Ok(Order::PickupItem {
@@ -592,6 +610,26 @@ mod tests {
         assert_eq!(buf[0], 11, "tag 11 定档");
         // 排队装载：内令 10 字节装得进 Shift 缓冲
         let wrapped = Order::queued(o).expect("吃树令应可排");
+        let inner = wrapped.queued_inner().unwrap();
+        assert_eq!(Order::decode(inner).unwrap().0, o);
+    }
+
+    /// 普攻杀树令族往返（G2 攻击目标臂第二段）：tag 17 定档 + 纯 id 面
+    /// 逐字段 + 排队装载（9B < 18B 缓冲——Shift 杀树连招可行）
+    #[test]
+    fn attack_tree_roundtrip() {
+        let o = Order::AttackTree {
+            unit: 6,
+            destructible: 1533,
+        };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 17, "tag 17 定档");
+        assert_eq!(buf.len(), 9, "1+4+4 线编码");
+        let wrapped = Order::queued(o).expect("杀树令应可排");
         let inner = wrapped.queued_inner().unwrap();
         assert_eq!(Order::decode(inner).unwrap().0, o);
     }
