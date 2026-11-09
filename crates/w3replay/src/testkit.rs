@@ -154,6 +154,10 @@ fn order_to_wire_plain(o: &SimOrder) -> w3proto::Order {
             destructible,
         },
         SimOrder::PickupItem { unit, item } => w3proto::Order::PickupItem { unit, item },
+        // 物品槽两令（328 遗漏的第二处——playback 侧 177 已覆，本 match
+        // 漏补致 workspace 红）：sim↔proto 同形直传
+        SimOrder::SwapItemSlots { unit, a, b } => w3proto::Order::SwapItemSlots { unit, a, b },
+        SimOrder::DropItem { unit, slot } => w3proto::Order::DropItem { unit, slot },
         SimOrder::Hold { unit } => w3proto::Order::Hold { unit },
         SimOrder::Patrol { unit, x, y } => w3proto::Order::Patrol {
             unit,
