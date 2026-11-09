@@ -59,6 +59,17 @@ pub(crate) fn minimap_frame(game: &Path) -> Option<w3formats::blp::Texture> {
 #[allow(dead_code)] // lib 目标含 window 特性时也见不到 mod render（console_tile 同款记档）
 pub(crate) fn console_skin(game: &Path) -> Option<w3render::app::ConsoleSkin> {
     let skin = w3render::app::ConsoleSkin::new(console_tile(game)?)?;
+    let skin = match pick(
+        game,
+        "UI\\Widgets\\Console\\Human\\human-console-buttonstates2.blp",
+    ) {
+        Some(texture) => skin.with_header_button(texture),
+        None => skin,
+    };
+    let skin = match native_pieces(game) {
+        Some(pieces) => skin.with_native_layout(pieces),
+        None => skin,
+    };
     let skin = match slot_frame(game) {
         Some(frame) => skin.with_slot_frame(frame),
         None => skin,
@@ -69,9 +80,41 @@ pub(crate) fn console_skin(game: &Path) -> Option<w3render::app::ConsoleSkin> {
     })
 }
 
+#[cfg(feature = "window")]
+fn native_pieces(game: &Path) -> Option<Vec<w3render::app::ConsolePiece>> {
+    let archives = open_cascade(game).ok()?;
+    let bytes = archives
+        .iter()
+        .rev()
+        .find_map(|a| a.read_file("UI\\FrameDef\\UI\\ConsoleUI.fdf").ok())?;
+    let source = std::str::from_utf8(&bytes).ok()?;
+    let tree = w3formats::fdf::parse(source).ok()?;
+    let layouts = w3formats::fdf::layout::console_textures(&tree).ok()?;
+    layouts
+        .into_iter()
+        .map(|layout| {
+            let index = layout.file.strip_prefix("ConsoleTexture")?;
+            let path = format!("UI\\Console\\Human\\HumanUITile{index}.blp");
+            let texture = pick(game, &path)?;
+            Some(w3render::app::ConsolePiece { layout, texture })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "window")]
+    #[test]
+    fn native_console_layout_from_real_install() {
+        let dir = game_dir().expect("native layout validation requires installation");
+        let pieces = native_pieces(&dir).expect("ConsoleUI and all four textures must load");
+        assert_eq!(pieces.len(), 9);
+        assert_eq!(pieces[0].layout.size, [0.256, 0.032]);
+        assert_eq!(pieces[5].layout.size, [0.256, 0.176]);
+        assert_eq!(pieces[8].texture.width, 64);
+    }
 
     fn game_dir() -> Option<std::path::PathBuf> {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

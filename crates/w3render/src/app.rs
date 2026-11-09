@@ -44,6 +44,7 @@ mod damage_text;
 mod fps;
 mod fx;
 mod gameover;
+mod header;
 mod hero_page;
 mod hover;
 mod hud;
@@ -442,7 +443,6 @@ pub fn run(
                 refresh_tooltip,
                 shop::refresh_shop,
                 scoreboard::refresh_scoreboard,
-                hero_page::refresh_hero_page,
                 refresh_chat,
                 refresh_chat_log,
                 refresh_minimap,
@@ -477,7 +477,6 @@ pub fn run(
                 refresh_tooltip,
                 shop::refresh_shop,
                 scoreboard::refresh_scoreboard,
-                hero_page::refresh_hero_page,
                 refresh_chat,
                 refresh_chat_log,
                 refresh_minimap,
@@ -497,6 +496,7 @@ pub fn run(
     // handle_input（同帧看到最新拖拽点）
     // 选择接线（W2a 拆分刀）：编队/左键全生命周期/F1——链外单挂，
     // 同帧晚于 handle_input（读 panel_hit）
+    app.add_systems(Update, hero_page::refresh_hero_page.after(pump_frames));
     app.add_systems(Update, handle_selection.after(handle_input));
     // FPS 读数链外单挂：无依赖无顺序约束，2D/3D 两档共用
     app.add_systems(Update, refresh_fps_title);
@@ -638,6 +638,7 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     spawn_command_bar(&mut commands);
     // 资源栏（S6-W5 客户端半边）：右上金/木/粮行——数据缺席整行隐藏
     spawn_resource_bar(&mut commands);
+    header::spawn(&mut commands);
     let t = &viewer.renderer.terrain;
     let handle = images.add(image_from_rgba(t));
     // 小地图（3.14 余量）：同一张烘焙图再挂一份小尺寸

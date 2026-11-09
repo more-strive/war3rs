@@ -18,15 +18,15 @@ use super::Viewer;
 pub(crate) struct ResourceBar;
 
 /// 金数额（金色文本）
-#[derive(Component)]
+#[derive(Component, Default)]
 pub(crate) struct GoldText;
 
 /// 木数额（木绿文本）
-#[derive(Component)]
+#[derive(Component, Default)]
 pub(crate) struct LumberText;
 
 /// 用粮/粮仓（白文本，`用/仓` 自释义）
-#[derive(Component)]
+#[derive(Component, Default)]
 pub(crate) struct FoodText;
 
 /// 三额公共标记（合并刷新查询的范围圈定——bevy 的访问检查按组件不按
@@ -34,6 +34,10 @@ pub(crate) struct FoodText;
 /// 〔实窗首帧 init 爆，单测各查各的 World 抓不到——话报刀前车〕）
 #[derive(Component)]
 pub(crate) struct AmountText;
+
+/// 资源单元背景，用于形成原版顶部资源条的分隔区。
+#[derive(Component)]
+struct ResourceCell;
 
 /// 三额文本（纯函数：刷新系统与测试共用；负金如实显示——287 刀编解码
 /// 层不猜钳制的口径延续到显示层）
@@ -54,51 +58,46 @@ pub(crate) fn spawn_resource_bar(commands: &mut Commands) {
             Visibility::Hidden,
             Node {
                 position_type: PositionType::Absolute,
-                top: Val::Px(8.0),
-                right: Val::Px(8.0),
+                top: Val::Px(0.0),
+                right: Val::Vw(0.032 / 0.8 * 100.0),
                 flex_direction: FlexDirection::Row,
-                column_gap: Val::Px(14.0),
-                padding: UiRect::all(Val::Px(6.0)),
+                width: Val::Vw(0.33828125 / 0.8 * 100.0),
+                height: Val::Vh(0.0218 / 0.6 * 100.0),
+                border: UiRect::ZERO,
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.05, 0.06, 0.08, 0.60)),
+            BackgroundColor(Color::NONE),
+            BorderColor::all(Color::srgba(0.66, 0.52, 0.28, 0.92)),
         ))
         .with_children(|bar| {
-            bar.spawn((
-                GoldText,
-                AmountText,
-                Text::new(""),
-                TextFont {
-                    font_size: FontSize::Px(15.0),
-                    ..default()
-                },
-                // 金色（原版金币数字的暖黄）
-                TextColor(Color::srgb(0.98, 0.85, 0.35)),
-            ));
-            bar.spawn((
-                LumberText,
-                AmountText,
-                Text::new(""),
-                TextFont {
-                    font_size: FontSize::Px(15.0),
-                    ..default()
-                },
-                // 木绿（原版木材数字的偏冷绿）
-                TextColor(Color::srgb(0.55, 0.85, 0.45)),
-            ));
-            bar.spawn((
-                FoodText,
-                AmountText,
-                Text::new(""),
-                TextFont {
-                    font_size: FontSize::Px(15.0),
-                    ..default()
-                },
-                TextColor(Color::srgb(0.90, 0.90, 0.88)),
-            ));
+            resource_cell::<GoldText>(bar, 0.26484375);
+            resource_cell::<LumberText>(bar, 0.178125);
+            resource_cell::<FoodText>(bar, 0.09140625);
         });
 }
 
+// ResourceBarFrame FDF: right-aligned amounts, room for icons and upkeep.
+fn resource_cell<T: Component + Default>(parent: &mut ChildSpawnerCommands, right: f32) {
+    parent.spawn((
+        ResourceCell,
+        T::default(),
+        AmountText,
+        Node {
+            position_type: PositionType::Absolute,
+            right: Val::Vw(right / 0.8 * 100.0),
+            top: Val::Vh(0.003125 / 0.6 * 100.0),
+            height: Val::Vh(0.01640625 / 0.6 * 100.0),
+            ..default()
+        },
+        Text::new(""),
+        TextFont {
+            font_size: FontSize::Vh(0.01 / 0.6 * 100.0),
+            ..default()
+        },
+        TextLayout::justify(Justify::Right),
+        TextColor(Color::WHITE),
+    ));
+}
 /// 逐帧刷新：`ClientView.resources` 在场 → 三额入文本 + 整行可见；
 /// 缺席 → 隐藏（保留节点，重连/进局零重建）。三额走**单条合并查询**
 /// （`AmountText` 圈定 + Option 标记判别归属）——同系统多条

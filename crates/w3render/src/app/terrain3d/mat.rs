@@ -61,11 +61,6 @@ pub(super) fn unlit_mat(
             GpuBlend::Blend => AlphaMode::Blend,
             GpuBlend::Add => AlphaMode::Add,
         },
-        // Transparent and additive MDX layers must not write depth.  Bevy's
-        // default is depth-write=true, which lets an early transparent quad
-        // occlude the terrain and leaves the characteristic black rectangle
-        // when the texture's discarded pixels are sampled later.
-        depth_write: matches!(mode, GpuBlend::Opaque | GpuBlend::Mask),
         ..default()
     }
 }

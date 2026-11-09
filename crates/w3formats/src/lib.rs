@@ -10,6 +10,7 @@
 
 pub mod blp;
 pub mod doo;
+pub mod fdf;
 pub mod imp;
 pub mod mmp;
 pub mod reader;

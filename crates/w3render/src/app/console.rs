@@ -30,6 +30,8 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use super::hud::{HudBar, HudSlot, PortraitBox, BAR_HEIGHT};
 use super::minimap::{self, MinimapPanel};
 use super::tex::image_from_texture;
+mod native;
+pub use native::ConsolePiece;
 
 /// Tile04 原生尺寸（[`ConsoleSkin::new`] 据此拦异形）
 const TILE_W: u32 = 64;
@@ -50,6 +52,8 @@ const FRAME_H: u32 = 64;
 /// 挂载时在客户端 [`Self::strip`] 裁剪平铺成条带——抽取在宿主，像素
 /// 加工在这层。
 pub struct ConsoleSkin {
+    header_button: Option<w3formats::blp::Texture>,
+    native: Vec<ConsolePiece>,
     tile: w3formats::blp::Texture,
     /// 技能/物品格与头像框的金边框（human-transport-slot）。可选增强件：
     /// 缺席时格子保持程序色块边框（与背板独立降级）
@@ -60,13 +64,25 @@ pub struct ConsoleSkin {
 }
 
 impl ConsoleSkin {
+    pub fn with_header_button(mut self, texture: w3formats::blp::Texture) -> Self {
+        self.header_button = Some(texture);
+        self
+    }
     /// 尺寸闸：只收原生 64×512（异形 = None，全链降级回色块）
     pub fn new(tile: w3formats::blp::Texture) -> Option<Self> {
         (tile.width == TILE_W && tile.height == TILE_H).then_some(Self {
+            header_button: None,
+            native: Vec::new(),
             tile,
             slot_frame: None,
             minimap_frame: None,
         })
+    }
+
+    /// Original FDF layers replace the synthetic tiled strip when available.
+    pub fn with_native_layout(mut self, pieces: Vec<ConsolePiece>) -> Self {
+        self.native = pieces;
+        self
     }
 
     /// 附加格子框（尺寸闸：异形忽略 = 保持无框降级，不连坐背板）
@@ -150,6 +166,7 @@ pub(crate) struct ConsoleBackdrop;
 /// 层）= 在 zone/图标兄弟（默认 0）之下、父节点底色之上——石带实心段
 /// 盖住旧底色，凹槽板镂空与火光渐变处透出底色成光；框的黑垫盖住格子旧
 /// 底色、图标叠黑垫上只露金边环。
+#[allow(clippy::too_many_arguments)] // Bevy system parameters for independently filtered UI roots.
 pub(crate) fn attach_console_skin(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -158,11 +175,26 @@ pub(crate) fn attach_console_skin(
     slots: Query<Entity, With<HudSlot>>,
     portraits: Query<Entity, With<PortraitBox>>,
     mm_panels: Query<Entity, With<MinimapPanel>>,
+    header_buttons: Query<Entity, With<super::header::HeaderButton>>,
 ) {
     let Some(skin) = skin else { return };
-    let strip = images.add(skin.0.strip());
-    for bar in &bars {
-        spawn_backdrop(&mut commands, &strip, bar);
+    if let Some(texture) = &skin.0.header_button {
+        super::header::attach_texture(&mut commands, &mut images, texture, header_buttons.iter());
+    }
+    if skin.0.native.is_empty() {
+        let strip = images.add(skin.0.strip());
+        for bar in &bars {
+            spawn_backdrop(&mut commands, &strip, bar);
+        }
+    } else {
+        native::mount(&mut commands, &mut images, &skin.0.native);
+        // The native console contains transparent openings. A full-width
+        // fallback rectangle would cover both those openings and the artwork.
+        for bar in &bars {
+            commands
+                .entity(bar)
+                .insert((BackgroundColor(Color::NONE), BorderColor::all(Color::NONE)));
+        }
     }
     if let Some(frame) = &skin.0.slot_frame {
         let frame_img = images.add(image_from_texture(frame));
@@ -172,6 +204,10 @@ pub(crate) fn attach_console_skin(
         for portrait in &portraits {
             spawn_slot_frame(&mut commands, &frame_img, portrait);
         }
+    }
+    // Native Tile01 already includes its frame; do not overlay a second ring.
+    if !skin.0.native.is_empty() {
+        return;
     }
     let Some(frame) = &skin.0.minimap_frame else {
         return;

@@ -27,6 +27,7 @@ pub(crate) use tooltip::{refresh_tooltip, spawn_tooltip, ItemTextProbeRes};
 
 // 资源栏（S6-W5 客户端半边）：自主体拆出同 tooltip 先例——面板与刷新
 // 在 `hud/resources.rs`，此处只声明与再导出
+mod inventory_layout;
 mod resources;
 pub(crate) use resources::{refresh_resources, spawn_resource_bar};
 
@@ -82,7 +83,10 @@ impl LinkNote {
 pub type LinkProbe = std::sync::Arc<dyn Fn() -> LinkNote + Send + Sync>;
 
 /// 命令栏高度（逻辑像素）——小地图锚在它上方，两处必须同源
-pub(crate) const BAR_HEIGHT: f32 = 88.0;
+/// 原版命令栏在 16:9 窗口中约占屏高的 13%；固定 88px 会把头像、资源
+/// 和两行技能格压成一条调试栏。逻辑高度留出头像/状态区与物品行，实际
+/// 屏幕缩放仍由 Bevy UI 处理。
+pub(crate) const BAR_HEIGHT: f32 = 128.0;
 
 /// 探针资源（`app::run` 在 `cfg.link` 存在时插入）
 #[derive(Resource)]
@@ -160,25 +164,30 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                 height: Val::Px(BAR_HEIGHT),
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
-                justify_content: JustifyContent::Center,
-                column_gap: Val::Px(20.0),
-                padding: UiRect::all(Val::Px(10.0)),
+                justify_content: JustifyContent::SpaceBetween,
+                column_gap: Val::Px(12.0),
+                padding: UiRect {
+                    left: Val::Px(14.0),
+                    right: Val::Px(14.0),
+                    top: Val::Px(8.0),
+                    bottom: Val::Px(8.0),
+                },
                 border: UiRect {
                     top: Val::Px(2.0),
                     ..default()
                 },
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.05, 0.06, 0.08, 0.86)),
-            BorderColor::all(Color::srgba(0.55, 0.50, 0.38, 0.85)),
+            BackgroundColor(Color::srgba(0.055, 0.045, 0.035, 0.94)),
+            BorderColor::all(Color::srgba(0.66, 0.52, 0.28, 0.92)),
         ))
         .with_children(|bar| {
             // 左区：头像框 + 身份 + HP
             bar.spawn(Node {
                 flex_direction: FlexDirection::Column,
-                align_items: AlignItems::Center,
+                align_items: AlignItems::FlexStart,
                 row_gap: Val::Px(3.0),
-                width: Val::Px(150.0),
+                width: Val::Px(220.0),
                 ..default()
             })
             .with_children(|zone| {
@@ -191,8 +200,8 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                         border_radius: BorderRadius::all(Val::Px(4.0)),
                         ..default()
                     },
-                    BorderColor::all(Color::srgb(0.78, 0.68, 0.42)),
-                    BackgroundColor(Color::srgb(0.25, 0.25, 0.28)),
+                    BorderColor::all(Color::srgb(0.82, 0.68, 0.36)),
+                    BackgroundColor(Color::srgb(0.16, 0.13, 0.10)),
                 ))
                 .with_children(|frame| {
                     frame.spawn((
@@ -248,11 +257,12 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                 ));
             });
 
-            // 中区：技能 4 格（上行）+ 物品 6 格（下行）——占位骨架，
-            // 协议有技能册/物品栏下发后逐格点亮（见模块注释）
+            // Independent groups: stacking abilities above three inventory rows
+            // exceeds the bottom bar and overlaps the world viewport.
             bar.spawn(Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(6.0),
+                flex_direction: FlexDirection::Row,
+                column_gap: Val::Px(12.0),
+                align_items: AlignItems::Center,
                 ..default()
             })
             .with_children(|slots| {
@@ -265,18 +275,30 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                     // S6-W1 键位重排：物品走小键盘（原版默认位，格序 1-6 =
                     // Numpad 7/8/4/5/1/2——假设档与 input.rs ITEM_KEYS 同表，
                     // 真机核对后两处一起改）；主键盘数字已让位编队
-                    for (i, k) in ["N7", "N8", "N4", "N5", "N1", "N2"].iter().enumerate() {
-                        slot_value(row, 30.0, k, HudKey::Item(i as u8));
-                    }
+                    row.spawn(inventory_layout::grid()).with_children(|grid| {
+                        // Game.dll 6f381bf0: column = slot & 1, row = slot >> 1.
+                        // Keep slot identities intact for clicks and cooldown queries.
+                        for (r, keys) in [["N7", "N8"], ["N4", "N5"], ["N1", "N2"]]
+                            .iter()
+                            .enumerate()
+                        {
+                            grid.spawn(inventory_layout::row()).with_children(|pair| {
+                                for (c, k) in keys.iter().enumerate() {
+                                    slot_value(pair, 38.0, k, HudKey::Item((r * 2 + c) as u8));
+                                }
+                            });
+                        }
+                    });
                 });
             });
 
-            // 右区：链路状态 + 热键提示（顶替原底部提示行）
+            // 右区只保留链路状态；操作说明属于调试信息，不占原版命令卡
             bar.spawn(Node {
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::FlexEnd,
-                row_gap: Val::Px(4.0),
-                width: Val::Px(360.0),
+                justify_content: JustifyContent::FlexEnd,
+                width: Val::Px(150.0),
+                padding: UiRect::right(Val::Px(8.0)),
                 ..default()
             })
             .with_children(|zone| {
@@ -288,14 +310,6 @@ pub(crate) fn spawn_command_bar(commands: &mut Commands) {
                         ..default()
                     },
                     TextColor(Color::srgb(0.62, 0.88, 0.62)),
-                ));
-                zone.spawn((
-                    Text::new("A attack-move   SPC stop   F follow   ESC quit"),
-                    TextFont {
-                        font_size: FontSize::Px(12.0),
-                        ..default()
-                    },
-                    TextColor(Color::srgba(0.82, 0.82, 0.76, 0.65)),
                 ));
             });
         });
@@ -331,22 +345,26 @@ fn hero_bar(parent: &mut ChildSpawnerCommands, kind: HeroBarFill, color: Color) 
 /// refresh_bar 覆写成 `4CC·lv` / `4CC`——3.14 第二件的点亮口径）。
 /// `key` 同时是点击命中的身份（[`HudSlot`]）——点格 = 按其热键布防
 fn slot_value(parent: &mut ChildSpawnerCommands, size: f32, hotkey: &str, key: HudKey) {
+    let mut node = Node {
+        width: Val::Px(size),
+        height: Val::Px(size),
+        border: UiRect::all(Val::Px(1.5)),
+        border_radius: BorderRadius::all(Val::Px(3.0)),
+        margin: UiRect::horizontal(Val::Px(2.0)),
+        justify_content: JustifyContent::Center,
+        align_items: AlignItems::Center,
+        padding: UiRect::all(Val::Px(2.0)),
+        ..default()
+    };
+    if matches!(key, HudKey::Item(_)) {
+        inventory_layout::size_slot(&mut node);
+    }
     parent
         .spawn((
             HudSlot(key),
-            Node {
-                width: Val::Px(size),
-                height: Val::Px(size),
-                border: UiRect::all(Val::Px(1.5)),
-                border_radius: BorderRadius::all(Val::Px(3.0)),
-                margin: UiRect::horizontal(Val::Px(2.0)),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                padding: UiRect::all(Val::Px(2.0)),
-                ..default()
-            },
-            BorderColor::all(Color::srgba(0.55, 0.50, 0.38, 0.7)),
-            BackgroundColor(Color::srgba(0.08, 0.09, 0.11, 0.9)),
+            node,
+            BorderColor::all(Color::srgba(0.64, 0.52, 0.32, 0.86)),
+            BackgroundColor(Color::srgba(0.12, 0.095, 0.07, 0.96)),
         ))
         .with_children(|slot| {
             // 图标层（美术链）：默认隐藏、解出后铺满格子点亮；查无保持隐藏，

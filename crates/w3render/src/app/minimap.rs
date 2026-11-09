@@ -505,11 +505,11 @@ mod tests {
     fn panel_rect_anchors_bottom_left_above_command_bar() {
         // scale 1：面板贴命令栏上方、距左缘 10
         let r = panel_rect_physical([1280.0, 720.0], 1.0);
-        let y1 = 720.0 - 88.0 - 10.0;
+        let y1 = 720.0 - 128.0 - 10.0;
         assert_eq!(r, [10.0, y1 - MM_H, 10.0 + MM_W, y1]);
         // scale 2（HiDPI）：逻辑尺寸 ×2，锚点仍正确
         let r2 = panel_rect_physical([2560.0, 1440.0], 2.0);
-        let y1_2 = 1440.0 - 196.0;
+        let y1_2 = 1440.0 - 276.0;
         assert_eq!(r2, [20.0, y1_2 - MM_H * 2.0, 20.0 + MM_W * 2.0, y1_2]);
         // 命中判定与面板内换算
         let center = [(r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5];

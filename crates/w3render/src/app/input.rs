@@ -16,9 +16,9 @@ use crate::scene::{MarkerKind, Renderer, Scene};
 use crate::selection;
 
 use super::hud::HudSlot;
-use super::minimap;
 use super::shop;
 use super::Viewer;
+use super::{marquee, minimap};
 
 // 瞄准形态/范围探针类型住在 crate 级 `input`（宿主在无 window 的 lib 构建里
 // 直拼同型别名——art.rs `HudIconProbe` 同款纪律）；此处重导出保持

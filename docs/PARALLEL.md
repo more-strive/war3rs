@@ -80,7 +80,6 @@ ea-demo）；结论带地址/伪代码与语料锁交叉后落 ADR-0015 | 🔨 �
 ea-demo，零仓库代码面） | 2026-11-08 |
 | 本窗（GPU 画面修复） | ⑧ **R8 透明层黑面片修复**：Bevy GPU 模型透明/加色层的 alpha 与深度状态修正，补真模型回归锁；避开 app/sync 伤害数字窗 | 🔨 在途 | crates/w3render/src/terrain3d/gpu.rs、相关 GPU 测试；不碰 app.rs/sync.rs/damage_text.rs | 2026-11-09 |
 
-| 本窗（Codex FDF） | ⑧ FDF 提取与语法树解析 | 🔨 在途 | crates/w3formats/src/fdf.rs、crates/w3formats/src/lib.rs、crates/w3mpq/examples/fdf_extract.rs | 2026-11-09 |
 
 
 | 本窗（ZCode·出手声窗，本会话） | ⑨ **A3d 余量·出手声消费（动作码 diff）**（AUDIO §4.6 翻案注记的数据面兑现：attack_swing_class 已落 w3audio，消费半边「EntityState 动作码变迁 → 出手音」归本刀）：实体 action 迁迁检测 + 双攻击槽选音+ sound_set 经 AnimSounds 解析（death/hit 同轨，A3d 先例）。与 console 窗（app.rs/input.rs/console/hud/hero_page）零交集 | 🔨 在途 | crates/w3render/src/app/audio.rs、crates/w3render/src/sound.rs、crates/w3render/src/app/sync.rs（advance 挂点若需）、crates/w3cli/src/art.rs（供给腿若需）；docs/AUDIO.md 随刀回写 | 2026-11-09 |
