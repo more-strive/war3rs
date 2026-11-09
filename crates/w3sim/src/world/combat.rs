@@ -19,13 +19,15 @@
 //! 按攻击者 id 序入列）。顺序：先推进在飞弹道（消费移动后的位置），再处理
 //! 本 tick 出手——本 tick 发射的弹道下一次弹道拍才开始移动。
 
-use crate::entity::{Projectile, Windup};
+use crate::entity::{Projectile, TargetRef, Windup};
 use crate::{AttackType, EntityId, SimEvent, TYPE_MULTIPLIER};
 
 use super::{dist, Act, World};
 
-/// 一笔待结算伤害（弹道到达或近战出手；raw = 掷骰后未减免值）
-type Hit = (EntityId, EntityId, u32, AttackType); // (攻击者, 目标, raw 伤害, 攻击类型)
+/// 一笔待结算伤害（弹道到达或近战出手；raw = 掷骰后未减免值）。
+/// 目标可以是破坏物（普攻杀树，G2 攻击目标臂）——攻击类型字段对树
+/// 无效（直扣口径），携带只为四元组同型
+type Hit = (EntityId, TargetRef, u32, AttackType); // (攻击者, 目标, raw 伤害, 攻击类型)
 
 /// 出手节奏除数（第一百九十二刀）：装备攻速加成 × 减速保留系数。
 ///
@@ -55,13 +57,21 @@ fn advance_projectiles(world: &mut World) -> Vec<Hit> {
     let mut arrivals = Vec::new();
     let mut i = 0;
     while i < world.projectiles.len() {
-        let tid = world.projectiles[i].target;
-        // 目标死亡或已被清理 → 消散（remove 保序：Vec 序 = 发射序 = 哈希序）
-        let Some((tx, ty)) = world
-            .entity(tid)
-            .filter(|t| t.is_alive())
-            .map(|t| (t.x, t.y))
-        else {
+        let tref = world.projectiles[i].target;
+        // 目标死亡或已被清理 → 消散（remove 保序：Vec 序 = 发射序 = 哈希序）；
+        // 树目标同语义（树被砍倒/烧毁 = 消散无伤害），位置取静态表原值
+        let tpos = match tref {
+            TargetRef::Unit(tid) => world
+                .entity(tid)
+                .filter(|t| t.is_alive())
+                .map(|t| (t.x, t.y)),
+            TargetRef::Tree(d) => world
+                .destructibles
+                .get(d as usize)
+                .filter(|t| t.alive)
+                .map(|t| (t.x, t.y)),
+        };
+        let Some((tx, ty)) = tpos else {
             world.projectiles.remove(i);
             continue;
         };
@@ -78,7 +88,7 @@ fn advance_projectiles(world: &mut World) -> Vec<Hit> {
                 (p.source, p.damage, p.attack_type)
             };
             world.projectiles.remove(i);
-            arrivals.push((sid, tid, dmg, atk));
+            arrivals.push((sid, tref, dmg, atk));
             continue;
         }
         let p = &mut world.projectiles[i];
@@ -89,35 +99,63 @@ fn advance_projectiles(world: &mut World) -> Vec<Hit> {
     arrivals
 }
 
-/// windup 起手/推进/出手。返回本 tick 的近战出手（远程已发射弹道，不入列）
+/// windup 起手/推进/出手。返回本 tick 的近战出手（远程已发射弹道，不入列）。
+/// 树目标（`Act::AttackTreeAt`，普攻杀树）走同一状态机：起手/推进/重起
+/// 语义与单位目标逐条同构，仅出手判定与结算路由分臂
 fn advance_windups(world: &mut World, acts: &[Act]) -> Vec<Hit> {
     let mut melee: Vec<Hit> = Vec::new();
     for (i, act) in acts.iter().enumerate() {
-        let Act::AttackAt(j) = *act else {
-            // 无攻击意图（目标出逃变 Follow / 死亡变 Stand / 新指令）= 取消挥击
-            world.entities[i].windup = None;
-            continue;
+        // 攻击意图的目标（单位下标或破坏物下标）；非攻击意图（目标出逃变
+        // Follow / 死亡变 Stand / 新指令）= 取消挥击
+        let unit_j = match *act {
+            Act::AttackAt(j) => Some(j),
+            Act::AttackTreeAt(_) => None,
+            _ => {
+                world.entities[i].windup = None;
+                continue;
+            }
         };
-        let (both_alive, ready, tid, cur, attack_point) = {
+        let tree_k = match *act {
+            Act::AttackTreeAt(k) => Some(k),
+            _ => None,
+        };
+        let (both_alive, ready, tref, cur, attack_point) = {
             let e = &world.entities[i];
-            let t = &world.entities[j];
             // 起手 windup ÷ 出手节奏除数（107 刀减速 + 192 刀装备攻速，
             // 动画缩放口径——与 agi 攻速的出生缩放同向复合）
             let divisor = swing_divisor(e);
-            (
-                e.is_alive() && t.is_alive(),
-                e.cooldown == 0,
-                t.id,
-                e.windup,
-                ((f64::from(e.profile.attack_point) / divisor) + 0.5) as u32,
-            )
+            let ap = ((f64::from(e.profile.attack_point) / divisor) + 0.5) as u32;
+            match (unit_j, tree_k) {
+                // 决策拍已过存活闸，此处再校一次（防御面：坏 act 不得炸世界）
+                (Some(j), _) => {
+                    let t = &world.entities[j];
+                    (
+                        e.is_alive() && t.is_alive(),
+                        e.cooldown == 0,
+                        TargetRef::Unit(t.id),
+                        e.windup,
+                        ap,
+                    )
+                }
+                (_, Some(k)) => {
+                    let tree_alive = world.destructibles.get(k).is_some_and(|d| d.alive);
+                    (
+                        e.is_alive() && tree_alive,
+                        e.cooldown == 0,
+                        TargetRef::Tree(k as u32),
+                        e.windup,
+                        ap,
+                    )
+                }
+                _ => continue,
+            }
         };
         if !both_alive || !ready {
             continue; // 冷却中不挥击（windup 与冷却互斥：出手即清 windup 设冷却）
         }
         match cur {
             // 同目标推进；目标变更（`_` 臂）= 重起，旧进度作废
-            Some(w) if w.target == tid => {
+            Some(w) if w.target == tref => {
                 if w.remaining > 0 {
                     let w = world.entities[i].windup.as_mut().expect("cur 为 Some");
                     w.remaining -= 1;
@@ -128,7 +166,7 @@ fn advance_windups(world: &mut World, acts: &[Act]) -> Vec<Hit> {
             }
             _ => {
                 world.entities[i].windup = Some(Windup {
-                    target: tid,
+                    target: tref,
                     remaining: attack_point,
                 });
                 if attack_point > 0 {
@@ -136,7 +174,11 @@ fn advance_windups(world: &mut World, acts: &[Act]) -> Vec<Hit> {
                 }
             }
         }
-        release(world, i, j, &mut melee);
+        match (unit_j, tree_k) {
+            (Some(j), _) => release(world, i, j, &mut melee),
+            (_, Some(k)) => release_tree(world, i, k, &mut melee),
+            _ => {}
+        }
     }
     melee
 }
@@ -218,14 +260,85 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
     world.entities[i].backswing = ((f64::from(profile.backswing_ticks) / divisor) + 0.5) as u32;
     // 非正弹道速度按即时命中处理（防御面：坏数据不得令弹道永飞）
     match profile.projectile.filter(|&s| s > 0.0) {
-        None => melee.push((sid, tid, raw, atk)),
+        None => melee.push((sid, TargetRef::Unit(tid), raw, atk)),
         Some(speed) => {
             let seq = world.next_projectile_seq;
             world.next_projectile_seq += 1;
             world.projectiles.push(Projectile {
                 seq,
                 source: sid,
-                target: tid,
+                target: TargetRef::Unit(tid),
+                x: ex,
+                y: ey,
+                speed,
+                damage: raw,
+                attack_type: atk,
+            });
+        }
+    }
+}
+
+/// 树目标出手（普攻杀树，G2 攻击目标臂）：判定/掷骰/冷却与单位侧同管道，
+/// 分臂点只有三处——判定读破坏物表（存活 + 距离）、**暴击 PRD 不掷**
+/// （假设档：暴击是单位对单位的暴击画像语义；掷与不掷都由世界态唯一
+/// 决定，序列确定性不变）、结算 raw 直扣（见 `apply` 树臂）
+fn release_tree(world: &mut World, i: usize, k: usize, melee: &mut Vec<Hit>) {
+    let (sid, def, profile, ex, ey, ok, dice, sides) = {
+        let e = &world.entities[i];
+        // 距离走平方比较（§5.5 无 sqrt，apply_area 半径同款）——出手时刻
+        // 攻击者位置对树（固定点）的射程判定；口径与单位侧 dist() 的
+        // sqrt 比较在边界 ulp 上可能相异，**树/单位各自决策拍与出手拍
+        // 同口径**（本函数与决策拍树分支同为平方）即无自体不一致
+        let ok = world.destructibles.get(k).is_some_and(|d| {
+            let (dx, dy) = (d.x - e.x, d.y - e.y);
+            let r = e.definition().range;
+            d.alive && dx * dx + dy * dy <= r * r
+        });
+        let (dice, sides) = e
+            .unit_definition
+            .map_or((0, 0), |d| (d.damage_dice, d.damage_sides));
+        (e.id, e.definition(), e.profile, e.x, e.y, ok, dice, sides)
+    };
+    world.entities[i].windup = None;
+    if !ok {
+        return; // 出手判定失败：树已倒/逃出射程——冷却不耗、不掷骰
+    }
+    // 出手破隐（与单位目标同语义：攻击任何目标都暴露）
+    let recloak_ticks = world.recloak_ticks;
+    let attacker = &mut world.entities[i];
+    if attacker.invisible || attacker.recloak.is_some() {
+        attacker.invisible = false;
+        attacker.recloak = Some(recloak_ticks);
+    }
+    // 掷骰（单位侧同款映射）+ 幻象缩放置走（伤害口径与目标类型无关）；
+    // 暴击 PRD 对树不掷（见函数 doc 假设档）
+    let raw = def.damage + (0..dice).map(|_| world.rng.die(sides) - 1).sum::<u32>();
+    let raw = {
+        let a = &world.entities[i];
+        if a.illusion && a.illus_dmg_mult > 0.0 {
+            ((raw as f32 * a.illus_dmg_mult) + 0.5)
+                .floor()
+                .min(u32::MAX as f32) as u32
+        } else {
+            raw
+        }
+    };
+    // 冷却/后摇与单位侧同管道（树不打折——BAT 是攻击者属性）
+    let divisor = swing_divisor(&world.entities[i]);
+    world.entities[i].cooldown = ((f64::from(def.cooldown) / divisor) + 0.5) as u32;
+    world.entities[i].backswing = ((f64::from(profile.backswing_ticks) / divisor) + 0.5) as u32;
+    // 弹道/近战分臂同单位侧；树在飞弹道追踪固定点，树倒即消散
+    let tref = TargetRef::Tree(k as u32);
+    match profile.projectile.filter(|&s| s > 0.0) {
+        None => melee.push((sid, tref, raw, world.entities[i].attack_type())),
+        Some(speed) => {
+            let seq = world.next_projectile_seq;
+            world.next_projectile_seq += 1;
+            let atk = world.entities[i].attack_type();
+            world.projectiles.push(Projectile {
+                seq,
+                source: sid,
+                target: tref,
                 x: ex,
                 y: ey,
                 speed,
@@ -237,16 +350,28 @@ fn release(world: &mut World, i: usize, j: usize, melee: &mut Vec<Hit>) {
 }
 
 /// 合并结算：pending 内的伤害同 tick 同时生效（v0 语义原样：结算量按剩余血
-/// 封顶、过量伤害不再发 Damage/Died、互杀双方都落地）；结算前先过减免
+/// 封顶、过量伤害不再发 Damage/Died、互杀双方都落地）；结算前先过减免。
+/// 树目标（普攻杀树）**raw 直扣**不走减免——假设档：破坏物无甲/类型
+/// 乘数面（`UnitDamageTarget` widget 臂 amount 直扣先例；树 hp 50 任意
+/// 英雄普攻一击即倒与 DotA 体感一致），REA/真机定案前记档；死亡迁移/
+/// 死亡集/寻路翻格全由 [`World::damage_destructible`] 单源处理，不发
+/// 单位侧 Damage/Died 事件（树倒下行由 server kill 台账随流，G3）
 fn apply(world: &mut World, pending: &[Hit], events: &mut Vec<SimEvent>) {
-    for &(sid, tid, raw, atk) in pending {
-        let Some(t) = world.entity(tid) else {
-            continue;
-        };
-        // impact 时刻取目标现甲（buff 改甲在飞行途中生效——war3 同构）
-        let (armor, armor_type) = (t.armor_value(), t.armor_type());
-        let dmg = reduce(raw, atk, armor, armor_type);
-        events.extend(world.damage_unit(sid, tid, dmg as f32));
+    for &(sid, tref, raw, atk) in pending {
+        match tref {
+            TargetRef::Tree(d) => {
+                let _ = world.damage_destructible(d, raw as f32);
+            }
+            TargetRef::Unit(tid) => {
+                let Some(t) = world.entity(tid) else {
+                    continue;
+                };
+                // impact 时刻取目标现甲（buff 改甲在飞行途中生效——war3 同构）
+                let (armor, armor_type) = (t.armor_value(), t.armor_type());
+                let dmg = reduce(raw, atk, armor, armor_type);
+                events.extend(world.damage_unit(sid, tid, dmg as f32));
+            }
+        }
     }
 }
 

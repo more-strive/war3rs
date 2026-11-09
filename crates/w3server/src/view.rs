@@ -69,11 +69,18 @@ pub(crate) fn state_of(world: &World, e: &Entity) -> EntityState {
         }
         (ActionCode::Cast, v.0, v.1)
     } else if let Some(w) = &e.windup {
-        // 起手面向攻击目标（目标可能已亡——那时风也该停了，防御性回退 KEEP）
-        let v = world
-            .entity(w.target)
-            .map(|t| (t.x - e.x, t.y - e.y))
-            .unwrap_or((f32::NAN, f32::NAN));
+        // 起手面向攻击目标（目标可能已亡——那时风也该停了，防御性回退
+        // KEEP）。树目标（普攻杀树，G2 攻击目标臂）面向破坏物表固定点
+        let v = match w.target {
+            w3sim::TargetRef::Unit(id) => world
+                .entity(id)
+                .map(|t| (t.x - e.x, t.y - e.y))
+                .unwrap_or((f32::NAN, f32::NAN)),
+            w3sim::TargetRef::Tree(d) => world
+                .destructible(d)
+                .map(|t| (t.x - e.x, t.y - e.y))
+                .unwrap_or((f32::NAN, f32::NAN)),
+        };
         (ActionCode::Attack, v.0, v.1)
     } else if let Some((gx, gy)) = e.goal {
         (ActionCode::Walk, gx - e.x, gy - e.y)

@@ -22,6 +22,7 @@ fn entity(def: Option<crate::UnitDefinition>) -> Entity {
         goal: None,
         path: Vec::new(),
         attack: None,
+        attack_destructible: None,
         auto_acquire: false,
         hold: None,
         patrol: None,

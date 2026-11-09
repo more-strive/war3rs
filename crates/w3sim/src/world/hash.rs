@@ -393,13 +393,25 @@ pub(crate) fn hash_of(world: &World) -> u64 {
                 }
             }
         }
-        // windup：待执行意图（标签 + 目标 + 剩余；None 与 (id 0, 0) 必须可区分）
+        // windup：待执行意图（标签 + 目标 + 剩余；None 与 (id 0, 0) 必须可区分）。
+        // 目标域 Unit 路径与旧 EntityId 编码逐位相同（基线零漂移）；Tree
+        // 路径附加 tag byte（弹道折叠同款口径）
         match e.windup {
             None => feed(0, &mut h),
             Some(w) => {
                 feed(1, &mut h);
-                for b in w.target.to_le_bytes() {
-                    feed(b, &mut h);
+                match w.target {
+                    crate::entity::TargetRef::Unit(t) => {
+                        for b in t.to_le_bytes() {
+                            feed(b, &mut h);
+                        }
+                    }
+                    crate::entity::TargetRef::Tree(d) => {
+                        for b in d.to_le_bytes() {
+                            feed(b, &mut h);
+                        }
+                        feed(0xFF, &mut h);
+                    }
                 }
                 for b in w.remaining.to_le_bytes() {
                     feed(b, &mut h);
@@ -454,8 +466,21 @@ pub(crate) fn hash_of(world: &World) -> u64 {
         for b in p.source.to_le_bytes() {
             feed(b, &mut h);
         }
-        for b in p.target.to_le_bytes() {
-            feed(b, &mut h);
+        // 目标域（G2 攻击目标臂）：Unit 路径与旧 EntityId 编码**逐位相同**
+        // ——既有单位弹道哈希基线零漂移；Tree 路径在 id 后附加 1 字节 tag
+        // 区分两 id 空间（TargetRef 域 doc 同款口径）
+        match p.target {
+            crate::entity::TargetRef::Unit(t) => {
+                for b in t.to_le_bytes() {
+                    feed(b, &mut h);
+                }
+            }
+            crate::entity::TargetRef::Tree(d) => {
+                for b in d.to_le_bytes() {
+                    feed(b, &mut h);
+                }
+                feed(0xFF, &mut h);
+            }
         }
         for b in p.x.to_bits().to_le_bytes() {
             feed(b, &mut h);

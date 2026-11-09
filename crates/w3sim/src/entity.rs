@@ -10,7 +10,9 @@ mod order;
 mod queue;
 mod spell;
 pub(crate) use combat::TYPE_MULTIPLIER;
-pub use combat::{ArmorType, AttackProfile, AttackType, CritProfile, Projectile, Windup};
+pub use combat::{
+    ArmorType, AttackProfile, AttackType, CritProfile, Projectile, TargetRef, Windup,
+};
 pub use order::{ApplyError, Order};
 pub use queue::QueuedIntent;
 pub use spell::*;
@@ -317,6 +319,12 @@ pub struct Entity {
     pub path: Vec<(f32, f32)>,
     /// 当前攻击目标
     pub attack: Option<EntityId>,
+    /// 当前攻击目标（破坏物侧）——普攻杀树（G2 攻击目标臂）。与 `attack`
+    /// 互斥：任一显式令（Move/Attack/Stop/Hold/Patrol/Cast 等）同时清两臂，
+    /// 宿主入口 [`crate::World::order_attack_destructible`] 设树臂时清单位臂。
+    /// 派生态（决策拍每 tick 由表重导出 Act）不入哈希；树亡由决策拍前
+    /// 存活巡检清除（与 `attack` 的 gone 分支同款）
+    pub attack_destructible: Option<u32>,
     /// 攻击移动姿态（命令族 2.3）：goal 保留 + 逐 tick 自动索敌（索敌圈 =
     /// definition().aggro）；交战中 goal 不清——目标死后恢复行军。
     /// apply 的新显式指令一律清此位；桥经 set_auto_acquire 单独开启

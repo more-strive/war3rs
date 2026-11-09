@@ -21,6 +21,8 @@
 
 use std::collections::HashMap;
 
+use crate::EntityId;
+
 /// 一个破坏物世界实体（静态属性 + 死亡位；位置/变体是 G3 渲染消费面）
 #[derive(Debug, Clone, PartialEq)]
 pub struct Destructible {
@@ -85,6 +87,50 @@ impl super::World {
                 is_tree: s.is_tree,
             });
         }
+    }
+
+    /// 宿主驱动的攻树指令（普攻杀树，G2 攻击目标臂——`order_cast` 同款
+    /// 入口形态；玩家 Order 变体/桥 VM 令族归第二段，等 playback 他窗
+    /// 收口）。受理闸：下令单位存在 ∧ 存活 ∧ **Kind 为 Hero|Script**
+    /// （Melee 小兵走 ai 自动索敌不含树、Ancient 建筑 A 树无效——假设
+    /// 档：RTS 农民砍树是 Harvest 非攻击，DotA 无此需求）∧ 树 id 界内
+    /// ∧ 存活。拒绝答 false 不改任何状态。
+    ///
+    /// 与 `attack` 互斥：设树臂即清单位臂（反向由 [`crate::Order`] 的
+    /// execute 各显式令清两臂——orders.rs）。效果面与 `Order::Attack`
+    /// 分支同款：清 goal/path/hold/auto_acquire；逼近走直线（Follow
+    /// 同款 v0 语义——**带寻路的树逼近是余量假设档**，隔墙 A 树会停在
+    /// 墙前；DotA 场景 A 树皆近树直线可达）。旧 windup 不清——combat
+    /// 拍目标变更臂自动重起（单位 Attack 分支同款）
+    pub fn order_attack_destructible(&mut self, unit: EntityId, destructible: u32) -> bool {
+        let Some(i) = self
+            .entities
+            .iter()
+            .position(|e| e.id == unit && e.is_alive())
+        else {
+            return false;
+        };
+        if !matches!(
+            self.entities[i].kind,
+            crate::Kind::Hero | crate::Kind::Script
+        ) {
+            return false;
+        }
+        if !self
+            .destructibles
+            .get(destructible as usize)
+            .is_some_and(|d| d.alive)
+        {
+            return false;
+        }
+        let e = &mut self.entities[i];
+        e.attack = None;
+        e.attack_destructible = Some(destructible);
+        e.goal = None;
+        e.path.clear();
+        e.hold = None;
+        e.auto_acquire = false;
+        true
     }
 
     /// KillDestructable 死亡迁移：hp=0/alive=false + 死亡集入册 + 末

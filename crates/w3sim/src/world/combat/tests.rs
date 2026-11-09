@@ -2,7 +2,7 @@
 //! 同 tick 合并结算、哈希覆盖、双跑确定性。
 
 use crate::arena::Arena;
-use crate::entity::{Def, Windup};
+use crate::entity::{Def, TargetRef, Windup};
 use crate::{
     ArmorType, AttackProfile, AttackType, EntityId, Order, SimEvent, UnitDefinition, World,
 };
@@ -10,6 +10,7 @@ use crate::{
 /// 攻速加成域（第一百九十二刀）：§4.1 体量门禁拆分——出手节奏的
 /// 装备攻速侧单测（本文件已顶到 800 行上限附近）
 mod attack_speed;
+mod attack_tree;
 mod crit;
 mod illusion;
 
@@ -338,7 +339,7 @@ fn hash_covers_windup_projectile_and_profile() {
     w.entity_mut(a).unwrap().windup = None;
     assert_ne!(w.hash(), base, "None 与 Some 必须可区分");
     w.entity_mut(a).unwrap().windup = Some(Windup {
-        target: b,
+        target: TargetRef::Unit(b),
         remaining: 4,
     }); // 还原
     assert_eq!(w.hash(), base);

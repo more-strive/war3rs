@@ -136,22 +136,35 @@ impl AttackProfile {
     }
 }
 
+/// 攻击目标引用——单位实体，或破坏物（普攻杀树，G2 攻击目标臂）。
+/// 破坏物不在实体 id 空间（doo 种子序独立表），显式分码与
+/// [`crate::Order::UseItemOnDestructable`] 同纪律；Copy 无 Box。
+/// 哈希折叠（hash.rs）：Unit 路径与旧 EntityId 编码**逐位相同**
+/// （既有单位弹道基线零漂移），Tree 路径在 id 后附加 1 字节 tag。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetRef {
+    Unit(EntityId),
+    /// 破坏物世界 id（静态册/死亡集同一空间）
+    Tree(u32),
+}
+
 /// 出手进行中（attack point 倒计时）。target 变更 = 重起（新指令打断旧挥击）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Windup {
-    pub target: EntityId,
+    pub target: TargetRef,
     pub remaining: u32,
 }
 
 /// 在飞的攻击弹道。速度与伤害在**发射时快照**——对局中改画像/定义不影响
 /// 已离手的弹道（确定性：弹道命运由发射瞬间的世界唯一决定）。
-/// 攻击者死亡不召回（war3 同构）；目标死亡/被清理则消散无伤害。
+/// 攻击者死亡不召回（war3 同构）；目标死亡/被清理则消散无伤害
+/// （树目标同语义：树被砍倒 = 消散）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Projectile {
     /// 全局发射序（单调递增；Vec 序 = 发射序 = 哈希序）
     pub seq: u64,
     pub source: EntityId,
-    pub target: EntityId,
+    pub target: TargetRef,
     pub x: f32,
     pub y: f32,
     /// 每 tick 位移（发射时从攻击者画像快照）

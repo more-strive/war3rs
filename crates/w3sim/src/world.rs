@@ -249,10 +249,12 @@ impl World {
         e.cast = None; // 施法态不复制（假设档：镜像瞬间的施法进度不继承）
         e.ability_cds.clear();
         // 指令态不复制（原版镜像站桩待命，勘察记档）：移动目标/寻路/
-        // 攻击目标/指令队列全清（队列属指令态——幻象不继承原队）
+        // 攻击目标/树目标（普攻杀树臂）/指令队列全清（队列属指令态——
+        // 幻象不继承原队）
         e.goal = None;
         e.path.clear();
         e.attack = None;
+        e.attack_destructible = None;
         e.order_queue.clear();
         self.next_id += 1;
         let id = e.id;
@@ -385,7 +387,19 @@ impl World {
             if !alive || casting {
                 continue;
             }
-            let Some(t) = attack else { continue };
+            let Some(t) = attack else {
+                // 树目标（普攻杀树）的亡树巡检：与单位 gone 同款——清除 +
+                // 弹队列（树倒即目标失效，单位侧 attack 走下方既有路径）
+                if let Some(d) = self.entities[idx].attack_destructible {
+                    let gone = !self.destructibles.get(d as usize).is_some_and(|t| t.alive);
+                    if gone {
+                        let id = self.entities[idx].id;
+                        self.entities[idx].attack_destructible = None;
+                        self.advance_queue(id);
+                    }
+                }
+                continue;
+            };
             let gone = !self.entity(t).is_some_and(|e| e.is_alive());
             if gone {
                 let id = self.entities[idx].id;
@@ -416,6 +430,28 @@ impl World {
                     });
                 }
                 Kind::Hero | Kind::Script => {
+                    // 普攻杀树（G2 攻击目标臂）：树目标优先于单位目标（与
+                    // attack 互斥——宿主入口/显式令保证只有一臂非空）。
+                    // 射程判定走平方比较（与出手拍 release_tree 同口径；
+                    // 树是固定点无追击竞态）。树亡已由存活巡检清除，此处
+                    // 防御再滤（None → Stand：字段不应残留，但不炸世界）
+                    if let Some(d) = e.attack_destructible {
+                        acts.push(
+                            match self.destructibles.get(d as usize).filter(|t| t.alive) {
+                                Some(t) => {
+                                    let (dx, dy) = (t.x - e.x, t.y - e.y);
+                                    let r = e.definition().range;
+                                    if dx * dx + dy * dy <= r * r {
+                                        Act::AttackTreeAt(d as usize)
+                                    } else {
+                                        Act::ApproachTree(d as usize)
+                                    }
+                                }
+                                None => Act::Stand,
+                            },
+                        );
+                        continue;
+                    }
                     // 显式 attack 指令驱动（v0 无自动反击）；无显式目标但持有
                     // attack-move 姿态 → 逐 tick 自动索敌（决策只读：不落
                     // e.attack，每 tick 重采集即"挽留"——目标出索敌圈即放行，
@@ -473,7 +509,7 @@ impl World {
                 || e.cast.is_some()
                 || e.backswing > 0 // 后摇站桩（v2）：新移动指令立即取消（apply 清零）
                 || buff::stunned(e)
-                || matches!(act, Act::AttackAt(_))
+                || matches!(act, Act::AttackAt(_) | Act::AttackTreeAt(_))
             {
                 // 挥击中（windup）/ 射程内攻击中（AttackAt）/ 眩晕（3.11c：
                 // buff 在身寸步难行）止步：出手前置期与交战中的单位不移动
@@ -499,6 +535,9 @@ impl World {
                     let t = &self.entities[j];
                     Some((t.x, t.y))
                 }
+                // 逼近树（普攻杀树）：树是固定点，dest 直取表值（同 Follow
+                // 的直线逼近——不占 goal/path 缓存，树目标与 goal 互斥）
+                Act::ApproachTree(k) => self.destructibles.get(k).map(|d| (d.x, d.y)),
                 Act::March => Some(match e.team {
                     0 => anchors::EAST_ANCIENT,
                     _ => anchors::WEST_ANCIENT,
@@ -692,9 +731,11 @@ impl World {
 /// 每个实体的行动，再统一应用——见 [`World::step`] 决策拍注释
 #[derive(Clone, Copy)]
 pub(crate) enum Act {
-    AttackAt(usize), // 目标下标
-    March,           // 朝敌方古树推进（无显式目标的小兵）
-    Follow(usize),   // 追击（攻击目标在射程外 → 朝它移动）
+    AttackAt(usize),     // 目标下标
+    AttackTreeAt(usize), // 破坏物表下标（普攻杀树，G2 攻击目标臂）
+    March,               // 朝敌方古树推进（无显式目标的小兵）
+    Follow(usize),       // 追击（攻击目标在射程外 → 朝它移动）
+    ApproachTree(usize), // 逼近树（树目标在射程外 → 朝固定点移动）
     Stand,
 }
 

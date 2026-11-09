@@ -36,7 +36,7 @@ pub(crate) use entity::TYPE_MULTIPLIER;
 pub use entity::{
     def, ApplyError, ArmorType, AttackProfile, AttackType, BuffEvent, Cast, CastPhase, CritProfile,
     Def, Entity, EquipStatBonus, Kind, Order, Projectile, QueuedIntent, SimEvent, SpellEvent,
-    SpellProfile, UnitClass, UnitDefinition, Windup, BUFF_DETECTED, CLOAK_FADE_TICKS,
+    SpellProfile, TargetRef, UnitClass, UnitDefinition, Windup, BUFF_DETECTED, CLOAK_FADE_TICKS,
 };
 pub use world::buff::{BuffEffect, BuffKind};
 pub use world::destructs::{Destructible, DestructibleSeed};

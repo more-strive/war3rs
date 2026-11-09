@@ -192,6 +192,7 @@ impl World {
                 e.goal = Some((x, y));
                 e.path.clear(); // 缓存失效，移动拍按新 goal 重算
                 e.attack = None;
+                e.attack_destructible = None;
                 e.hold = None;
                 e.patrol = None; // 新显式指令清保持位（H 窗）
                 e.auto_acquire = false; // 新显式指令取消姿态（attack-move 由桥随后单独开启）
@@ -204,6 +205,7 @@ impl World {
                 e.goal = Some((x, y));
                 e.path.clear();
                 e.attack = None;
+                e.attack_destructible = None;
                 e.hold = None; // 新显式指令清保持位（H 窗）
                 e.auto_acquire = true;
             }
@@ -215,6 +217,7 @@ impl World {
                 let ok = self.entity(target).map(|t| t.is_alive()).unwrap_or(false);
                 let e = self.entity_mut(unit).unwrap();
                 e.attack = ok.then_some(target);
+                e.attack_destructible = None;
                 e.hold = None; // 新显式指令清保持位（H 窗）
                 e.auto_acquire = false;
                 if ok {
@@ -228,6 +231,7 @@ impl World {
                 e.goal = None;
                 e.path.clear();
                 e.attack = None;
+                e.attack_destructible = None;
                 e.hold = None;
                 e.patrol = None; // 停止清保持位（H 窗——H 的反义令）
                 e.auto_acquire = false;
@@ -241,6 +245,7 @@ impl World {
                 e.goal = None;
                 e.path.clear();
                 e.attack = None;
+                e.attack_destructible = None;
                 e.auto_acquire = true;
                 e.hold = Some((e.x, e.y));
                 e.patrol = None; // H 清巡逻（互斥姿态）
@@ -254,6 +259,7 @@ impl World {
                 e.goal = Some((x, y)); // 第一段：走向目标点
                 e.path.clear();
                 e.attack = None;
+                e.attack_destructible = None;
                 e.auto_acquire = true; // 路上自动采集（attack-move 同法）
                 e.patrol = Some((e.x, e.y));
                 e.hold = None;
