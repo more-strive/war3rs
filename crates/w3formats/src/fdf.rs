@@ -24,8 +24,13 @@ pub fn resolve_inheritance_with_templates(
     let mut templates = BTreeMap::new();
     fn collect(items: &[Entry], out: &mut BTreeMap<String, Entry>) {
         for e in items {
-            if e.values.len() >= 3 && e.values[0] == "Frame" {
-                out.insert(e.values[2].clone(), e.clone());
+            let name = match e.values.first().map(String::as_str) {
+                Some("Frame") if e.values.len() >= 3 => e.values.get(2),
+                Some("String" | "Texture") => e.values.get(1),
+                _ => None,
+            };
+            if let Some(name) = name {
+                out.insert(name.clone(), e.clone());
             }
             if let Some(children) = &e.children {
                 collect(children, out);
@@ -322,6 +327,23 @@ Frame "BACKDROP" "Console" { Width 0.8, SetPoint BOTTOMLEFT, "Console", BOTTOMLE
         let children = resolved[0].children.as_ref().unwrap();
         assert!(children.iter().any(|e| e.values == ["Width", "0.3"]));
         assert!(children.iter().any(|e| e.values == ["Height", "0.4"]));
+    }
+
+    #[test]
+    fn resolves_string_template_inheritance_across_files() {
+        let base =
+            parse(r#"String "TextBase" { Font "MasterFont",0.01, FontColor 1 1 1, }"#).unwrap();
+        let concrete =
+            parse(r#"String "TextDisabled" INHERITS "TextBase" { FontColor 0.4 0.4 0.4, }"#)
+                .unwrap();
+        let resolved = resolve_inheritance_with_templates(&concrete, &[&base]);
+        let values = resolved[0].children.as_ref().unwrap();
+        assert!(values
+            .iter()
+            .any(|e| e.values == ["Font", "MasterFont", "0.01"]));
+        assert!(values
+            .iter()
+            .any(|e| e.values == ["FontColor", "0.4", "0.4", "0.4"]));
     }
 }
 
