@@ -11,20 +11,32 @@ pub struct Entry {
 /// The source tree remains lossless; this returns a merged clone. Template
 /// properties are copied first and concrete properties override by key.
 pub fn resolve_inheritance(entries: &[Entry]) -> Vec<Entry> {
+    resolve_inheritance_with_templates(entries, &[])
+}
+
+/// Resolve inheritance using templates from preceding files in effective resource order.
+/// Later template files override earlier definitions with the same frame name.
+pub fn resolve_inheritance_with_templates(
+    entries: &[Entry],
+    template_files: &[&[Entry]],
+) -> Vec<Entry> {
     use std::collections::BTreeMap;
     let mut templates = BTreeMap::new();
-    fn collect<'a>(items: &'a [Entry], out: &mut BTreeMap<String, &'a Entry>) {
+    fn collect(items: &[Entry], out: &mut BTreeMap<String, Entry>) {
         for e in items {
             if e.values.len() >= 3 && e.values[0] == "Frame" {
-                out.insert(e.values[2].clone(), e);
+                out.insert(e.values[2].clone(), e.clone());
             }
             if let Some(children) = &e.children {
                 collect(children, out);
             }
         }
     }
+    for file in template_files {
+        collect(file, &mut templates);
+    }
     collect(entries, &mut templates);
-    fn merge(e: &Entry, templates: &BTreeMap<String, &Entry>, depth: usize) -> Entry {
+    fn merge(e: &Entry, templates: &BTreeMap<String, Entry>, depth: usize) -> Entry {
         if depth > 64 {
             return e.clone();
         }
@@ -44,7 +56,7 @@ pub fn resolve_inheritance(entries: &[Entry]) -> Vec<Entry> {
         };
         let name = e.values.get(name_pos).cloned().unwrap_or_default();
         let base = templates.get(&name).map(|x| merge(x, templates, depth + 1));
-        let mut values = e.values[..pos].to_vec();
+        let values = e.values[..pos].to_vec();
         let mut children = base.and_then(|b| b.children).unwrap_or_default();
         for own in e.children.as_deref().unwrap_or(&[]) {
             let key = own.values.first().cloned().unwrap_or_default();
@@ -52,7 +64,7 @@ pub fn resolve_inheritance(entries: &[Entry]) -> Vec<Entry> {
             children.push(merge(own, templates, depth + 1));
         }
         Entry {
-            values: std::mem::take(&mut values),
+            values,
             children: Some(children),
         }
     }
@@ -298,6 +310,18 @@ Frame "BACKDROP" "Console" { Width 0.8, SetPoint BOTTOMLEFT, "Console", BOTTOMLE
             .unwrap()
             .iter()
             .any(|e| e.values == ["Width", "0.2"]));
+    }
+
+    #[test]
+    fn resolves_templates_from_effective_file_order() {
+        let base = parse(r#"Frame "SIMPLEFRAME" "Shared" { Width 0.2, Height 0.1, }"#).unwrap();
+        let patch = parse(r#"Frame "SIMPLEFRAME" "Shared" { Width 0.3, }"#).unwrap();
+        let concrete =
+            parse(r#"Frame "SIMPLEFRAME" "Concrete" INHERITS "Shared" { Height 0.4, }"#).unwrap();
+        let resolved = resolve_inheritance_with_templates(&concrete, &[&base, &patch]);
+        let children = resolved[0].children.as_ref().unwrap();
+        assert!(children.iter().any(|e| e.values == ["Width", "0.3"]));
+        assert!(children.iter().any(|e| e.values == ["Height", "0.4"]));
     }
 }
 
