@@ -122,6 +122,7 @@ pub(crate) struct EnumCtx {
     pub(crate) unit: Option<Handle>,
     pub(crate) player: Option<Handle>,
     pub(crate) item: Option<Handle>,
+    pub(crate) destructable: Option<Handle>,
 }
 
 impl Scheduler {
@@ -219,6 +220,9 @@ impl Scheduler {
         self.enum_ctx.last().and_then(|e| e.item)
     }
 
+    pub(crate) fn enum_destructable(&self) -> Option<Handle> {
+        self.enum_ctx.last().and_then(|e| e.destructable)
+    }
     pub(crate) fn enum_unit(&self) -> Option<Handle> {
         self.enum_ctx.last().and_then(|e| e.unit)
     }

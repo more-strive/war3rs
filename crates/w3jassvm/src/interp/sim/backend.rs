@@ -228,6 +228,11 @@ pub trait SimBackend {
     fn destructible_life(&mut self, _id: u32) -> Option<f32> {
         None
     }
+    /// 破坏物位置读面（G3 枚举域——EnumDestructablesInRect 的矩形
+    /// 过滤与 GetDestructableX/Y 的真值源）：None = 越界/后端无概念
+    fn destructible_pos(&mut self, _id: u32) -> Option<(f32, f32)> {
+        None
+    }
     /// 即时令四法（ADR-0017 分刀 2，#6 候选语义——**即发即忘不清队**，
     /// 假设档：REA 定案归后续）：VM `IssueInstant*` 家族专用分岔——与
     /// 非即时版同语义效果但保留单位队列（脚本即时令不打断玩家 shift

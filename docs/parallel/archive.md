@@ -1362,3 +1362,12 @@ ea-demo\q1_*.out。
 状态记号：🔨 在途 ｜ ✅ 已提交（回写后删行）｜ ⏸ 挂起（注明进度与预计恢复）
 
 | Codex FDF/UI | FDF 提取解析、原版控制台/header 接入、物品布局与执行文档 | ✅ 完成当前增量；整体 UI parity 未完成 | w3formats/fdf、w3mpq example、w3cli/art/console、w3render/app UI、docs/UI_PARITY_PLAN.md | 2026-11-09 |
+
+## 全窗停摆收尾代落（2026-11-09，346 刀窗记档）
+
+| 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
+|---|---|---|---|---|
+| 无名·树枚举窗（12:08 停笔，未登记板行） | ⑪ **G3 余量·树枚举域——EnumDestructablesInRect 全链 + GetEnumDestructable/GetDestructableX/Y 读族**：句柄升序确定性枚举 × 矩形过滤（`destructible_pos` backend 钩，世界真值源）× filter/动作回调同栈共槽（`EnumCtx.destructable`）；脚本级全链测试（矩形内外/存活过滤三态，两树一死恰 1 回调）。原窗主体完整但门禁未收即停摆——**346 收尾窗代落**：四处 lint 代补（unused `v`×3 并入 `{v:?}` 断言、doc 列表缩进）、fmt 扫面七件 + 行尾幻影十件随零号 style 刀归位 | ✅ 已落（346 代落，201 刀先例） | `w3jassvm/src/interp/{destructables.rs,sched/firing.rs,sim/backend.rs}`、`w3bridge/src/backend/sim.rs` | 2026-11-09 |
+| 子窗 model-binding | ⑧ 模型供给确定性收口：load_typed rawcode 排序，避免 HashSet 迭代顺序漂移 | ✅ 已落 b09d616（板行漏删，346 收尾刀补迁档） | `crates/w3cli/src/render3d.rs` | 2026-11-09 |
+| 本窗（GPU 画面修复） | ⑧ R8 透明层黑面片修复（Bevy GPU 模型透明/加色层 alpha 与深度状态） | ⏸ 弃刀（全窗停摆，零文件落树；terrain3d 面已空可重认——注意 window 门控暗口） | `crates/w3render/src/terrain3d/gpu.rs`（未动） | 2026-11-09 |
+| 本窗（ZCode·UI 坐标基础窗） | ③ UI_PARITY_PLAN 阶段 3：坐标与绘制基础（REA 定案 0.8×0.6 画布映射/set_point 锚点/+0x58 尺寸轴 → w3render 统一画布换算模块） | ⏸ 停摆空登记（12:12 登记板行后即停，文件面零触碰；重认先看 docs/adr/0015-ui-layout-evidence.md 与 UI_PARITY_PLAN.md） | 计划面 `w3render/src/app/layout.rs`(新) 等（未动） | 2026-11-09 |

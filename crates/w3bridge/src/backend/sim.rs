@@ -345,6 +345,10 @@ impl SimBackend for WorldBackend {
             .map(|d| if d.alive { d.hp as f32 } else { 0.0 })
     }
 
+    fn destructible_pos(&mut self, id: u32) -> Option<(f32, f32)> {
+        self.world().destructible(id).map(|d| (d.x, d.y))
+    }
+
     fn set_hero_ai(&mut self, on: bool) {
         self.hero_ai = on;
     }

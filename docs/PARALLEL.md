@@ -78,29 +78,34 @@
 | 本窗（ZCode·物品槽勘察窗，本会话） | ④+⑥ **物品槽族勘察——⚠ 阻塞定案（2026-11-07，探针件已删·铁律 7）**：勘察主体受阻于**语料缺口**——testdata/replays 两真局（NEVERMORE 49 万字节/愤怒小仙儿 3.6MB，4.3 PARSE_LOCKS 的回归锚）**本地缺席且不在分发 manifest**（5a46f10 清单五资产=地图+四 MPQ，无 w3g）。**连带影响**：w3g_driver 锁表测试现静默空转（「无语料门禁空转绿」已知坑再显形——4.3 反漂移骨干现无锚）。小样本代跑（本机安装目录 LastReplay.w3g 7.5KB/183 动作，2026-11-06 真局）结果：0x12×66 全带 0x000D0003 smart 命令、ability A2ZO×1/Usyl×1、**零物品令**、0x6B×12——不足定案，但探针方法全链验证可行（walk_actions 时间线 + item_id 族谱拆分〔0x000D_NNNN 数值 vs A/I/其他 4CC〕+ 10min 窗切分）。**移交**：① 语料窗/分发责任人把两局 replays 补进 manifest（共 4.1MB）+ fetch 拉回本机；② 语料归位后重跑本勘察（方法留档于本行：探针 ~90 行，w3replay/tests 单件零依赖，重写成本低）；③ 在此之前「物品槽族翻译」保持阻塞记档，勿凭单样本假设定案 | ⚠ 阻塞（外部：语料分发） | docs 板行（探针已删） | 2026-11-07 |
 ea-demo）；结论带地址/伪代码与语料锁交叉后落 ADR-0015 | 🔨 在途（探针中） | docs 板行+ADR-0015（探针脚本在 D:	ools
 ea-demo，零仓库代码面） | 2026-11-08 |
-| 本窗（GPU 画面修复） | ⑧ **R8 透明层黑面片修复**：Bevy GPU 模型透明/加色层的 alpha 与深度状态修正，补真模型回归锁；避开 app/sync 伤害数字窗 | 🔨 在途 | crates/w3render/src/terrain3d/gpu.rs、相关 GPU 测试；不碰 app.rs/sync.rs/damage_text.rs | 2026-11-09 |
 
 
 
-| 本窗（ZCode·出手声窗，本会话） | ⑨ **A3d 余量·出手声消费（动作码 diff）**（AUDIO §4.6 翻案注记的数据面兑现：attack_swing_class 已落 w3audio，消费半边「EntityState 动作码变迁 → 出手音」归本刀）：实体 action 迁迁检测 + 双攻击槽选音+ sound_set 经 AnimSounds 解析（death/hit 同轨，A3d 先例）。与 console 窗（app.rs/input.rs/console/hud/hero_page）零交集 | 🔨 在途 | crates/w3render/src/app/audio.rs、crates/w3render/src/sound.rs、crates/w3render/src/app/sync.rs（advance 挂点若需）、crates/w3cli/src/art.rs（供给腿若需）；docs/AUDIO.md 随刀回写 | 2026-11-09 |
+
 ## 四、当前占用下的安全起步清单
 
-> **2026-11-09 战况快照 III（345 拆分补账刀三刷；二刷已被 341–345 过期——
+> **2026-11-09 战况快照 IV（346 全窗停摆收尾刀；三刷已被停摆收尾过期——
 > 旧 2026-11-04 清单仍留档其下勿按其认领）**：
-> - **🔨 活窗面谱（进场先核归属）**：GPU 透明层（w3render/terrain3d）｜FDF 解析
->   （w3formats/fdf.rs+lib.rs）｜树枚举 EnumDestructablesInRect（jassvm
->   destructables 族）｜破物枚举+读族 widget 家族（jassvm+proto+bridge 在途）｜
->   model-binding（w3cli/render3d）。**G6 信使线收官**（329→340 六刀；余量挂档）。
-> - **巡检基线 III**：file_size 2/2 绿〔345 拆分收口 game.rs 724/art.rs 471〕｜
->   fmt 红仅枚举窗在途件｜objdata lint 债已清（4a610da）｜**HEAD 落库红：w3replay
->   playback.rs 缺 swap/drop 两臂（328 遗漏）——在途窗带修未落，w3replay/w3cli/
->   w3server 全链红至其落库（342 普攻杀树第二段的等门）**｜号位在案勘误：
->   e6159ce=335（自号 334）、4a610da=343（自号 342）——勿 rewrite。
-> - **face-blocked 余量（勿硬抢）**：普攻杀树第二段（等 playback 收口）｜施法声
->   （动作码不带技能 4CC——proto 动作码扩档跨层刀）｜警报声（缺 race 下行）｜
->   信使专 UI/F10（app 面）｜圆影贴坡（terrain3d=GPU 窗自留地）。
-> - **空闲可即开**：风摆已落（TXAN 同批）——雾方程等真机证据（ADR-0015 实拍）｜
->   ⑥ fuzz 真语料（仍阻塞于 replays 语料分发）｜⑤ 文档杂务。
+> - **🔨 活窗面谱（进场先核归属）**：**全窗停摆**（2026-11-09 12:12 最后一笔
+>   =UI 坐标窗空登记，346 收尾刀清面）——树枚举+破物读族已代落（346）｜
+>   FDF 已落（59a6a8e）｜model-binding 已落（b09d616）｜GPU R8 弃刀迁档｜
+>   **G6 信使线收官**（329→340 六刀；余量挂档）。
+> - **巡检基线 IV**：file_size 2/2 绿〔345〕｜fmt/clippy 全绿（含停摆窗 fmt
+>   扫面收口）｜**test 80/81：唯一红 = w3audio sound_table_corpus
+>   GhoulWarcry1 读出错——本机 war3.mpq 为首锚坏尾档（AUDIO §4.4「唯一真坏档」），
+>   226 刀「纯净版二换」未同步本机（testdata 不跨机），白名单按纯净档清空故本机
+>   恒红 1 条；绿判据以纯净语料机为准，归语料分发桶（同 replays 缺席）**｜
+>   w3replay testkit swap/drop 两臂 + w3server HeroPanel 四件已零号止血
+>   （31fde70 同形复发）｜号位在案勘误：e6159ce=335（自号 334）、4a610da=343
+>   （自号 342）——勿 rewrite。
+> - **face-blocked 余量（勿硬抢）**：施法声（动作码不带技能 4CC——proto 动作码
+>   扩档跨层刀）｜警报声（缺 race 下行）｜信使专 UI/F10（app 面）｜圆影贴坡
+>   （terrain3d 无主自留地）｜**普攻杀树第二段已解锁**（playback 等门随 346
+>   止血解除）。
+> - **空闲可即开**：GPU R8 透明层黑面片（原窗弃刀可重认）｜UI 坐标基础
+>   （UI_PARITY_PLAN 阶段 3——原窗空登记已清，重认先看 0015-ui-layout-evidence）｜
+>   风摆已落（TXAN 同批）——雾方程等真机证据（ADR-0015 实拍）｜⑥ fuzz 真语料
+>   （仍阻塞于 replays 语料分发）｜⑤ 文档杂务。
 
 （2026-11-04 战况：占用表清空、全部文件面释放——多窗开工最好时点。推荐波次一 3–4 窗，互不相交）
 - **⑦ 3.3 技能/buff 语义**（jassvm+bridge+w3sim 三层）：M5 关键路径头号——
@@ -125,6 +130,13 @@ ea-demo，零仓库代码面） | 2026-11-08 |
   `cargo clippy -p w3render --features window --all-targets -- -D warnings`；
   c62345f `depth_write` 落库红即此暗口裸奔实证（GPU 窗收口前主树 window
   档仍红，验证走冻结 worktree 隔离法——88fd0ce/327 同款）。
+- ⚠ **LNK1104 轮换红 = IDE rust-analyzer 抢 target**（2026-11-09 346 收尾刀
+  实证）：全量门禁 link.exe 批量 LNK1104「无法打开 exe」且**每次失败集合轮换**、
+  事后文件不存在、另见 incremental 会话锁删除 os error 5——真身是 VS Code
+  rust-analyzer（8:49 起常驻）与 cargo 抢同一 target（记忆里「对方窗口也在跑
+  cargo」的 IDE 形态；编辑落盘还会唤醒 RA 复查加剧竞态）。处置：`cargo test
+  --workspace -j 1 --no-run` 串行把链接收口（收敛即 0 错），再正常 `cargo test
+  --workspace`（执行不重链）；勿盲加 Defender 排除（本例无隔离记录，AV 非凶手）。
 
 ## 五、提交后回写清单（每刀三件事）
 
@@ -236,4 +248,3 @@ autocrlf=true 下批量 fmt 还会再触发；根治 `.gitattributes` 换行策�
 正式提案（勿擅动）。
 
 
-| 子窗 model-binding | ⑧ 模型供给确定性收口：load_typed rawcode 排序，避免 HashSet 迭代顺序漂移 | 🔨 在途 | crates/w3cli/src/render3d.rs | 2026-11-09 |

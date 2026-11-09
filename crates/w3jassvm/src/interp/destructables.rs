@@ -24,7 +24,8 @@
 //!   v1 与击杀同径（引擎 Remove=无声销毁 vs Kill=死亡事件——差异记档，
 //!   现下行只有死亡增量族）。
 
-use crate::value::Value;
+use super::sched::EnumCtx;
+use crate::value::{Handle, Value};
 use crate::ExecError;
 
 pub(crate) fn native(
@@ -77,6 +78,91 @@ pub(crate) fn native(
             }
             r(Value::Null)
         }
+        // ———— 枚举域（G3 余量·发芽 Sprout 的引擎缺口）：矩形内破坏物
+        // 逐个 filter → 动作回调（EnumItemsInRect 同构）；候选 = 句柄
+        // 升序（种子序 + 建树序——destruct_of 建档递增，枚举序确定）
+        // × 矩形过滤（xy 经 backend 钩——世界是真值源）。上下文同栈
+        // 共槽：GetFilterDestructable 过滤态 / GetEnumDestructable
+        // 动作态（GetFilterUnit|GetEnumUnit 同规假设档）。null rect/
+        // null 回调如实空转（枚举族惯例）；backend 缺席 = 无破坏物
+        // 概念，候选空集
+        "EnumDestructablesInRect" => {
+            let Some(rect) = handle(0).and_then(|rh| it.geom.rect_get(rh)) else {
+                return r(Value::Null);
+            };
+            let filter = handle(1).and_then(|b| it.sched.boolexpr(b));
+            let Some(code) = args.get(2).and_then(Value::as_code) else {
+                return r(Value::Null);
+            };
+            let mut handles: Vec<u32> = it.sim.destruct_of.keys().copied().collect();
+            handles.sort_unstable();
+            for h in handles {
+                let Some(&world_id) = it.sim.destruct_of.get(&h) else {
+                    continue;
+                };
+                let mut backend = it.sim.backend.take();
+                let pos = backend.as_mut().and_then(|b| b.destructible_pos(world_id));
+                it.sim.backend = backend;
+                let Some((x, y)) = pos else {
+                    continue; // 越界/已移除/后端无概念——不参与枚举
+                };
+                if !(x >= rect.minx && x <= rect.maxx && y >= rect.miny && y <= rect.maxy) {
+                    continue;
+                }
+                it.sched.push_enum(EnumCtx {
+                    destructable: Some(Handle(h)),
+                    ..Default::default()
+                });
+                let pass = match &filter {
+                    Some(f) => it.call_code(f, 0),
+                    None => Ok(Value::Bool(true)),
+                };
+                if matches!(pass, Ok(Value::Bool(true))) {
+                    let act = it.call_code(&code, 0);
+                    it.sched.pop_enum();
+                    if let Err(e) = act {
+                        return Some(Err(e));
+                    }
+                } else {
+                    it.sched.pop_enum();
+                    if let Err(e) = pass {
+                        return Some(Err(e));
+                    }
+                }
+            }
+            r(Value::Null)
+        }
+        "GetFilterDestructable" | "GetEnumDestructable" => r(it
+            .sched
+            .enum_destructable()
+            .map_or(Value::Null, Value::Handle)),
+        // 位置读面（枚举配套；单位半边 GetUnitX 同径——世界是真值源）
+        "GetDestructableX" | "GetDestructableY" => {
+            let v = handle(0).and_then(|h| {
+                let wid = it.sim.destruct_of.get(&h.0).copied()?;
+                let mut backend = it.sim.backend.take();
+                let pos = backend.as_mut().and_then(|b| b.destructible_pos(wid));
+                it.sim.backend = backend;
+                pos
+            });
+            r(Value::Real(match (name, v) {
+                ("GetDestructableX", Some((x, _))) => x,
+                ("GetDestructableY", Some((_, y))) => y,
+                _ => 0.0,
+            }))
+        }
+        // BJ 存活谓词（common.j 无原生版——BJ 库惯例薄封装）：
+        // 经 destructible_life 读面（>0 即活；None/死树答 false）
+        "IsDestructableAliveBJ" => {
+            let alive = handle(0).and_then(|h| {
+                let wid = it.sim.destruct_of.get(&h.0).copied()?;
+                let mut backend = it.sim.backend.take();
+                let life = backend.as_mut().and_then(|b| b.destructible_life(wid));
+                it.sim.backend = backend;
+                life
+            });
+            r(Value::Bool(alive.is_some_and(|l| l > 0.0)))
+        }
         "KillDestructable" => {
             if let Some(world_id) = handle(0).and_then(|h| it.sim.destruct_of.get(&h.0).copied()) {
                 let mut backend = it.sim.backend.take();
@@ -114,6 +200,7 @@ mod tests {
         killed: Vec<u32>,
         spawned: Vec<DestructibleSeedWire>,
         templates: std::collections::BTreeMap<[u8; 4], DestructibleTemplateWire>,
+        pos: std::collections::BTreeMap<u32, (f32, f32)>,
     }
     impl SimBackend for Stub {
         fn spawn_unit(&mut self, _owner: u8, _typeid: i32, _x: f32, _y: f32, _f: f32) -> u32 {
@@ -122,6 +209,9 @@ mod tests {
         fn advance(&mut self) {}
         fn seed_destructibles(&mut self, seeds: Vec<DestructibleSeedWire>) {
             self.seeded = seeds.len();
+            for (i, sd) in seeds.iter().enumerate() {
+                self.pos.insert(i as u32, (sd.x, sd.y));
+            }
         }
         fn kill_destructible(&mut self, id: u32) -> bool {
             self.killed.push(id);
@@ -144,6 +234,9 @@ mod tests {
         fn destructible_template(&mut self, kind: [u8; 4]) -> Option<DestructibleTemplateWire> {
             self.templates.get(&kind).copied()
         }
+        fn destructible_pos(&mut self, id: u32) -> Option<(f32, f32)> {
+            self.pos.get(&id).copied()
+        }
     }
 
     fn interp_with_stub() -> crate::Interp<'static> {
@@ -153,6 +246,7 @@ mod tests {
             killed: Vec::new(),
             spawned: Vec::new(),
             templates: std::collections::BTreeMap::new(),
+            pos: std::collections::BTreeMap::new(),
         }));
         it.inject_destructables(2);
         it
@@ -300,5 +394,95 @@ mod tests {
             ],
         );
         assert_eq!(h, Value::Null, "无世界后端诚实答 null");
+    }
+
+    /// 枚举域（G3 余量）：EnumDestructablesInRect × GetEnumDestructable ×
+    /// GetDestructableX/Y × IsDestructableAliveBJ——脚本级全链（Rect 域
+    /// + Condition boolexpr + 回调上下文），桩种子两树一死（矩形内外/
+    ///   存活过滤三态）
+    #[test]
+    fn enum_destructables_in_rect_filters_and_invokes_action() {
+        let prog = w3jass::parse(
+            r#"
+native Rect takes real minx, real miny, real maxx, real maxy returns rect
+native EnumDestructablesInRect takes rect r, boolexpr filter, code actionFunc returns nothing
+native GetFilterDestructable takes nothing returns destructable
+native GetEnumDestructable takes nothing returns destructable
+native GetDestructableX takes destructable d returns real
+native GetDestructableY takes destructable d returns real
+native IsDestructableAliveBJ takes destructable d returns boolean
+native KillDestructable takes destructable d returns nothing
+native CreateTrigger takes nothing returns trigger
+native TriggerRegisterTimerEvent takes trigger t, real timeout, boolean periodic returns event
+native Condition takes code func returns boolexpr
+globals
+integer visits = 0
+integer kills = 0
+real seen_x = -1.0
+real seen_y = -1.0
+real enum_x = -1.0
+destructable seen = null
+endglobals
+function filt takes nothing returns boolean
+    return IsDestructableAliveBJ(GetFilterDestructable())
+endfunction
+function act takes nothing returns nothing
+    set visits = visits + 1
+    set seen = GetEnumDestructable()
+    set seen_x = GetDestructableX(seen)
+    set seen_y = GetDestructableY(seen)
+    call KillDestructable(seen)
+    set kills = kills + 1
+endfunction
+function main takes nothing returns nothing
+    call EnumDestructablesInRect(Rect(0.0, 0.0, 100.0, 100.0), Condition(function filt), function act)
+endfunction
+"#,
+        )
+        .expect("语法");
+        let units: &'static [w3jass::Program] = Box::leak(Box::new(vec![prog]));
+        let mut it = crate::Interp::with_fuel(10_000);
+        it.set_sim_backend(Box::new(Stub {
+            seeded: 0,
+            killed: Vec::new(),
+            spawned: Vec::new(),
+            templates: std::collections::BTreeMap::new(),
+            pos: [
+                (0u32, (64.0, 64.0)),
+                (1u32, (200.0, 200.0)),
+                (2u32, (32.0, 48.0)),
+            ]
+            .into_iter()
+            .collect(),
+        }));
+        // 预杀 2 号（存活过滤的死者样本）；句柄 1..=3 ↔ 世界 id 0..=2
+        it.inject_destructables(3);
+        let k = Value::Handle(crate::value::Handle(3));
+        call(&mut it, "KillDestructable", std::slice::from_ref(&k));
+        it.load(units);
+        it.init_globals().expect("全局");
+        it.call("main").expect("main");
+        let visits = match it.global("visits").expect("全局") {
+            Value::Int(v) => *v,
+            v => panic!("visits 应 int：{v:?}"),
+        };
+        let kills = match it.global("kills").expect("全局") {
+            Value::Int(v) => *v,
+            v => panic!("kills 应 int：{v:?}"),
+        };
+        let sx = match it.global("seen_x").expect("全局") {
+            Value::Real(v) => *v,
+            v => panic!("seen_x 应 real：{v:?}"),
+        };
+        let sy = match it.global("seen_y").expect("全局") {
+            Value::Real(v) => *v,
+            v => panic!("seen_y 应 real：{v:?}"),
+        };
+        // 矩形 [0,100]² 内：0 号 (64,64) 活 ✓；1 号 (200,200) 界外 ✗；
+        // 2 号 (32,48) 界内但已死 ✗——恰好 1 次动作回调
+        assert_eq!(visits, 1, "矩形×存活过滤后恰访问 1 树");
+        assert_eq!(kills, 1);
+        assert_eq!(sx, 64.0, "枚举态 XY 读回");
+        assert_eq!(sy, 64.0);
     }
 }
