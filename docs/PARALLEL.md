@@ -98,6 +98,12 @@ ea-demo，零仓库代码面） | 2026-11-08 |
   ⑦ 的 `interp.rs` 壳撞，排 3.3 后；w3sim 单轨（3.8/3.7v2/3.5 的 sim 腿）与 ⑦ 错峰；
   **2.6 玩家槽位真值在 M5 关键路径上**（GetPlayerId×2818 恒 0 堵 10 人局语义，
   gamecache 泵配槽也等它的 with_local_player 透传），排 3.3 落库后。
+- ⚠ **window 门控暗口**（2026-11-09 三实证，88fd0ce 记档；ARCHITECTURE
+  §6.9 守门员）：动 w3render `window` feature 面（`app/` 全树）或改被其
+  穷举匹配的枚举（`Order` 等）的刀，默认门禁编不到该面——提交前加跑
+  `cargo clippy -p w3render --features window --all-targets -- -D warnings`；
+  c62345f `depth_write` 落库红即此暗口裸奔实证（GPU 窗收口前主树 window
+  档仍红，验证走冻结 worktree 隔离法——88fd0ce/327 同款）。
 
 ## 五、提交后回写清单（每刀三件事）
 

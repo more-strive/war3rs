@@ -400,6 +400,18 @@ CI 用 `cargo tree -p w3render` 把这条钉死。
    no-panic 契约先验成立。
 7. **命令校验模糊测试**：恶意命令流打服务器，断言拒绝且不崩。**已落地**（2026-11-04，第一百一十三刀）：w3fuzz `tests/server.rs` 双路径——wire 链（变异 `ClientMsg::Commands` 编码 → decode → `order_from_wire` → `submit_seq` → `tick`，与实况同径）+ `SimOrder` 直构（NaN/Inf/极值坐标、u32::MAX id 等敌意批，打 wire 造不出的模拟 apply 面）；契约 = no-panic 逐迭代 + 活性（敌意批后 tick 仍推进）；MULT=10 深跑绿。顺带记档：`ClientMsg::Commands` encode 侧不设批上限而 decode 拒 >64 的对称缺口（⑥ 候选缝）。
 8. **性能预算**：服务器 tick（12 玩家数百单位 + 全玩家迷雾更新 + 快照编码）< 25ms 单核；下行带宽目标 < ~64kbps/玩家（按可见单位数实测校准）。
+9. **window 门控面门禁（2026-11-09 立）**：`w3render` 的 `window` feature
+   （bevy 实时窗）**不在默认门禁视野**——`clippy`/`test --workspace` 按
+   default features 编不到 `app/` 整面（特性刻意非默认：无 GPU 环境可跑
+   纯逻辑测试，见 w3render Cargo.toml）。暗口当日三实证：c62345f
+   `StandardMaterial::depth_write` E0560 **落库红**（字段在锁定版 bevy
+   0.19.1 不存在，默认门禁编不到所以裸奔入库）、SwapItemSlots/DropItem
+   令族双 E0004（proto 变体落库而 render 穷举臂漏补）、`hud/cd.rs` unused
+   import lint 存量（同因多年不可见）——记档 88fd0ce/1a1ddd0。**守门员**：
+   动 window 门控面（`w3render/src/app/` 等）或改被其穷举匹配的枚举
+   （`Order` 等）的刀，提交前加跑 `cargo clippy -p w3render --features
+   window --all-targets -- -D warnings`；w3game/w3cli 同名 feature 面余量
+   同式（b09d616 model-loading 先例，暂按需跑不进默认链）。
 
 ---
 

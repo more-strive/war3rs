@@ -12,7 +12,11 @@
 - **确定性**（§5.5）：模拟代码禁用超越函数（clippy disallowed-methods 拒绝）、
  固定 id 序遍历、FNV-1a 逐 tick 哈希；墙钟只进报告不进模拟。
 - **CI 未启用**：门禁 = 本地 `cargo fmt --all` + `cargo clippy --workspace
-  --all-targets -- -D warnings` + `cargo test --workspace`，提交前跑全。
+  --all-targets -- -D warnings` + `cargo test --workspace`，提交前跑全；
+  动 w3render/w3game/w3cli 的 window 门控面（app/ 等 bevy 面）或被其
+  穷举匹配的枚举（Order 等）时**加跑** `cargo clippy -p w3render
+  --features window --all-targets -- -D warnings`（默认门禁编不到该面
+  ——2026-11-09 三实证，ARCHITECTURE §6.9）。
 - **并发会话提交纪律**（双窗口共享工作树）：只提交自己工作流的文件，
  对方在途刀（src + tests）绝不卷入；验收测试依赖对方在途刀时，以
  「离开谁的提交、测试会挂」判定先后——会挂的那个后提（等对方文件
