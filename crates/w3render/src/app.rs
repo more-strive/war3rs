@@ -40,6 +40,7 @@ mod aim;
 mod audio;
 mod chat;
 mod console;
+mod damage_text;
 mod fx;
 mod gameover;
 mod hover;
@@ -221,6 +222,8 @@ pub(crate) struct Viewer {
     models: Option<models::ModelRt>,
     /// 事件特效运行时（278）：无供给 = 空转（零特效，不炸）
     fx: fx::FxState,
+    /// 伤害数字运行时（S6-W5 余量）：Damage 事件瞬态表（fx 同构消费面）
+    damage: damage_text::DamageTextState,
     /// 位置插值台账（284）：20Hz→渲染率平滑——纯显示层
     interp: sync::Interp,
     /// 框选拖拽（S6-W1）：[按下点, 当前点]（物理像素）；None = 无拖拽。
@@ -351,6 +354,7 @@ pub fn run(
         cast_ranges: cfg.cast_ranges,
         models: model_rt,
         fx: fx_state,
+        damage: damage_text::DamageTextState::default(),
         interp: sync::Interp::new(1.0 / cfg.tick_rate.max(1) as f32),
         marquee: None,
         groups: Box::default(),
@@ -479,6 +483,10 @@ pub fn run(
     app.add_systems(Update, refresh_marquee_rect.after(handle_input));
     // 终局画面显隐（W6a）：view.winner 驱动——链外单挂同款约束
     app.add_systems(Update, refresh_game_over);
+    // 伤害数字 v1（S6-W5 余量）：advance 在 pump_frames 内落表，链外单挂
+    // 同帧刷新；UI 文本面 3D/2D 双档同挂（scene.entity 投影两档都对，
+    // 不同于 fx 板的 3D 缺席——那是贴图/impostor 面的事）
+    app.add_systems(Update, damage_text::refresh_damage_text.after(pump_frames));
     // 瞄准圈 + 准星光标：链外单挂（同 marquee 约束），只读布防态与光标；
     // 3D 档换贴花版（同一批 Viewer 状态），悬停圈 3D 版同款挂法
     if three_d {

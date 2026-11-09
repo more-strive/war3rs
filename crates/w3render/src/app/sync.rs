@@ -102,6 +102,7 @@ pub(super) fn pump_frames(
         renderer,
         models,
         fx,
+        damage,
         interp,
         ..
     } = &mut *viewer;
@@ -121,6 +122,9 @@ pub(super) fn pump_frames(
     }
     // 事件特效（278）：消费新到事件落瞬态表（deltas 守卫同 audio）
     super::fx::advance(fx, view);
+    // 伤害数字（S6-W5 余量）：同一条事件轨的第三消费面（fx 同位、
+    // 同款帧代数守卫——独立钟，互不掺和）
+    super::damage_text::advance(damage, view);
     // A5 听者刷新：相机中心 + 视口半宽（世界单位——scale = 每世界单位
     // 像素数，像素半宽除它即世界半宽）。所有空间声共用这一份上下文
     sound.gate.set_listener(Some(crate::sound::Listener {

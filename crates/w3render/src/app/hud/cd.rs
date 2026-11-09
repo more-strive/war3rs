@@ -9,15 +9,14 @@
 //! 总时长缺席（无注册画像，292 下行 0）只显数字不显遮罩。
 //!
 //! 物品格扫光（G5 物品 CD，310 刀）：[`CooldownItemMask`]/[`CooldownItemText`]
-//! 挂物品 6 格，数据源 [`ClientView::cooldown_items`]（服务端 join 好的
+//! 挂物品 6 格，数据源 [`w3proto::ClientView::cooldown_items`]（服务端 join 好的
 //! 槽序表——剩余/总时长口径同技能格）。
 //!
-//! 数据源 [`ClientView::cooldowns`]（整表覆盖语义：空表 = 全部结束，
-//! 遮罩/数字全隐）+ 物品格 [`ClientView::cooldown_items`]（G5）。
+//! 数据源 [`w3proto::ClientView::cooldowns`]（整表覆盖语义：空表 = 全部结束，
+//! 遮罩/数字全隐）+ 物品格 [`w3proto::ClientView::cooldown_items`]（G5）。
 
 use bevy::prelude::*;
 
-use w3proto::ClientView;
 use w3proto::TICK_RATE_HZ;
 
 use super::Viewer;
@@ -63,7 +62,7 @@ pub(crate) fn cooldown_fraction(remaining: u32, total: u32) -> Option<f32> {
     Some((remaining as f32 / total as f32).clamp(0.0, 1.0))
 }
 
-/// 逐帧刷新：panel.abilities 槽序 → 4CC → [`ClientView::cooldowns`]
+/// 逐帧刷新：panel.abilities 槽序 → 4CC → [`w3proto::ClientView::cooldowns`]
 /// 查表。槽位缺面板/空码（未学）查表必 miss → 隐藏——空态就是逐格
 /// 查无，无需额外状态
 pub(crate) fn refresh_cooldowns(
@@ -107,7 +106,7 @@ pub(crate) fn refresh_cooldowns(
     }
 }
 
-/// 逐帧刷新物品格：槽位 → [`ClientView::cooldown_items`] 线性查表
+/// 逐帧刷新物品格：槽位 → [`w3proto::ClientView::cooldown_items`] 线性查表
 /// （≤6 条）。槽缺席（空槽）查表必 miss → 隐藏
 /// 槽位 → 冷却二元组（纯函数，G5 物品 CD）：线性查 ≤6 条槽序表。
 /// `None` = 空槽/无该槽 CD——调用方隐藏
