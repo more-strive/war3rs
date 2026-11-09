@@ -41,6 +41,7 @@ mod audio;
 mod chat;
 mod console;
 mod damage_text;
+mod fps;
 mod fx;
 mod gameover;
 mod hero_page;
@@ -65,6 +66,7 @@ use aim::{refresh_aim, spawn_aim_ring};
 pub use audio::{AckEvent, SoundData, SoundHooks, SoundProbe, SoundSink, SoundState};
 use chat::{chat_input, refresh_chat, refresh_chat_log};
 pub use console::{ConsolePiece, ConsoleSkin};
+use fps::refresh_fps_title;
 use gameover::{refresh_game_over, spawn_game_over_panel};
 use hover::{refresh_hover_ring, spawn_hover_ring};
 use hud::{
@@ -341,6 +343,8 @@ pub fn run(
             )
             .expect("默认字体哨兵必在场（bevy_text default_font 特性默认开）");
     }
+    // 标题栏 FPS 计（客户端调试）：原始标题存在资源里，0.5s 节流重拼
+    app.insert_resource(fps::FpsTitle::new(cfg.title.clone()));
     app.insert_non_send(Viewer {
         frames,
         orders,
@@ -494,6 +498,8 @@ pub fn run(
     // 选择接线（W2a 拆分刀）：编队/左键全生命周期/F1——链外单挂，
     // 同帧晚于 handle_input（读 panel_hit）
     app.add_systems(Update, handle_selection.after(handle_input));
+    // FPS 读数链外单挂：无依赖无顺序约束，2D/3D 两档共用
+    app.add_systems(Update, refresh_fps_title);
     // 学技「+」角标显隐（W2a）：读 panel 余量/槽码——链外单挂同款约束
     app.add_systems(Update, hud::refresh_learn_badges.after(handle_input));
     app.add_systems(Update, refresh_marquee_rect.after(handle_input));
