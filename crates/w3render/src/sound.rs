@@ -22,7 +22,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use w3proto::EntityId;
+use w3proto::{ActionCode, EntityId};
 
 /// 单位语音事件（w3render 侧的本地枚举——宿主把它映射到 w3audio 的
 /// `SoundEvent`；两库不互相依赖，CastShape 同款纪律）
@@ -64,9 +64,22 @@ pub struct SoundData {
 /// （武器音 × 受击材质 → UnitCombatSounds）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SoundReq {
-    Ack { rawcode: u32, event: AckEvent },
-    Died { rawcode: u32 },
-    Hit { attacker: u32, target: u32 },
+    Ack {
+        rawcode: u32,
+        event: AckEvent,
+    },
+    Died {
+        rawcode: u32,
+    },
+    Hit {
+        attacker: u32,
+        target: u32,
+    },
+    /// 出手声（A3d 余量·2026-11-09）：动作码迁入 Attack 沿——AnimSounds
+    /// `<声音集>Attack1/2`（`attack_swing` 简式；类行/远程档归 §4.6 余量）
+    Swing {
+        rawcode: u32,
+    },
 }
 
 /// 宿主探针：请求 → 样本。`None` = 无声音（诚实降级——「单位 → 语音」
@@ -162,6 +175,7 @@ enum Slot {
     Ack(AckEvent),
     Died,
     Hit,
+    Swing,
 }
 
 pub struct SoundGate {
@@ -184,8 +198,18 @@ const READY_COOLDOWN_FRAMES: u64 = 120;
 const DIED_COOLDOWN_FRAMES: u64 = 30;
 /// 命中声冷却（按攻方计——同一攻方的高频出手只出代表性的一声）
 const HIT_COOLDOWN_FRAMES: u64 = 20;
+/// 出手声冷却（迁入沿已天然限频——持续 Attack 不重响；冷却防动作码
+/// 抖动〔Attack↔Stand 快速翻转〕的连发，档取 Yes 系同款 0.5s）
+const SWING_COOLDOWN_FRAMES: u64 = 30;
 /// 每帧最多出声数（新单位成群到达时只放头几个——原版通道抢占的粗近似）
 const PER_FRAME_CAP: u32 = 3;
+
+/// 出手声触发沿（A3d 余量）：前值**在册**且非 Attack、现值 Attack 才触发
+/// ——迁入沿语义（持续 Attack 不重响）；首见（无前值）不触发：连接首拍
+/// 成群已在攻的单位不算「迁入」（Ready 差分同款克制）
+pub fn entered_attack(prev: Option<ActionCode>, cur: ActionCode) -> bool {
+    matches!(cur, ActionCode::Attack) && prev.is_some_and(|p| !matches!(p, ActionCode::Attack))
+}
 /// 连点判定：同一单位第几次点击起改播 Pissed
 const PISSED_FROM_CLICK: u32 = 3;
 
@@ -267,6 +291,19 @@ impl SoundGate {
             target: target_rc.unwrap_or(0),
         };
         self.fire_req(attacker, Slot::Hit, Some(req), HIT_COOLDOWN_FRAMES, src);
+    }
+
+    /// 出手声（A3d 余量）：动作码迁入 Attack 沿（触发判定见
+    /// [`entered_attack`]——本方法只管闸与声源）。攻方无 rawcode 不播
+    /// （出手声语义主体是攻方声音集）。
+    pub fn fire_swing(&mut self, unit: EntityId, rawcode: Option<u32>, src: Option<[f32; 2]>) {
+        self.fire_req(
+            unit,
+            Slot::Swing,
+            rawcode.map(|rc| SoundReq::Swing { rawcode: rc }),
+            SWING_COOLDOWN_FRAMES,
+            src,
+        );
     }
 
     fn fire_req(
@@ -458,6 +495,39 @@ mod tests {
         }
         gate.fire(1, Some(0x1), AckEvent::Yes, None); // 冷却过后：可再播
         assert_eq!(fake.plays.load(Ordering::SeqCst), 2);
+    }
+
+    /// 出手声（A3d 余量）：迁入沿判定三态 + fire_swing 冷却闸
+    #[test]
+    fn swing_fires_on_attack_entry_with_cooldown() {
+        use w3proto::ActionCode;
+        // 触发沿：首见不触发；非攻→攻触发；持续攻不触发；攻→停→攻再触发
+        assert!(!entered_attack(None, ActionCode::Attack), "首见不算迁入");
+        assert!(entered_attack(Some(ActionCode::Walk), ActionCode::Attack));
+        assert!(!entered_attack(
+            Some(ActionCode::Attack),
+            ActionCode::Attack
+        ));
+        assert!(!entered_attack(Some(ActionCode::Attack), ActionCode::Stand));
+        assert!(entered_attack(Some(ActionCode::Stand), ActionCode::Attack));
+        // 闸：冷却内重复迁入（动作码抖动）只出一声
+        let fake = Arc::new(Fake {
+            plays: AtomicUsize::new(0),
+            probes: AtomicUsize::new(0),
+        });
+        let mut gate = SoundGate::new(Some(hooks(&fake)));
+        gate.fire_swing(1, Some(0x1), None);
+        gate.tick();
+        gate.fire_swing(1, Some(0x1), None); // 冷却内
+        assert_eq!(fake.plays.load(Ordering::SeqCst), 1);
+        for _ in 0..SWING_COOLDOWN_FRAMES {
+            gate.tick();
+        }
+        gate.fire_swing(1, Some(0x1), None); // 冷却过后
+        assert_eq!(fake.probes.load(Ordering::SeqCst), 2);
+        // 无 rawcode 不播（出手声主体是攻方声音集）
+        gate.fire_swing(2, None, None);
+        assert_eq!(fake.probes.load(Ordering::SeqCst), 2);
     }
 
     #[test]

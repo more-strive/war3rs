@@ -276,8 +276,7 @@ EAXDefs / EnvironmentSounds / MIDISounds** 十张——战斗音效的四张核�
 （31+12 行）是绝对主流、`MissileAttack1` 带数字形零存在——「近战/远程
 武器类归因」假设不成立，真实语义 = 双攻击单位按槽位选音；数据面落
 `attack_swing_class(sound_set, ranged)`（类行→裸行回退，主流路径与
-`attack_swing` 同答）+ 分布钉死 (2,1,31,12)；消费半边（动作码 diff）
-归 w3render app 面空窗另刀）。
+`attack_swing` 同答）+ 分布钉死 (2,1,31,12)；消费半边 ✅（2026-11-09 出手声刀：ActionCode 迁入 Attack 沿——首见不算/持续攻不重响，`fire_swing`+`entered_attack`（sound.rs 纯层）+sync.rs gen 拍差分+art.rs 探针臂走 `attack_swing` 简式；类行〔AncientProtector 独家〕与远程档选音、施法声仍归余量〔动作码不带技能 4CC〕）。
 
 **客户端触发可见性**（w3proto 现状，2026-11-06）：`GameEvent` 仅
 `Damage{source,target,amount}` 与 `Died{unit,killer}` 两变体——死亡声、命中声

@@ -739,6 +739,7 @@ pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
             ),
             SoundReq::Died { rawcode } => (1, rawcode, 0),
             SoundReq::Hit { attacker, target } => (2, attacker, target),
+            SoundReq::Swing { rawcode } => (3, rawcode, 0),
         };
         if let Some(hit) = cache.lock().unwrap().get(&key) {
             return hit.clone();
@@ -753,6 +754,13 @@ pub(crate) fn sound_probe(game_dir: &Path) -> w3render::sound::SoundProbe {
                 SoundReq::Died { rawcode } => {
                     let base = t.ui.get(&code_of(rawcode))?.sound_set.clone()?;
                     fetch(t.anim.death(&base)?, &t.arcs)
+                }
+                SoundReq::Swing { rawcode } => {
+                    // 出手声（A3d 余量）：attack_swing 简式（裸 Attack1/2 行
+                    // 主流）；类行（AncientProtector 独家 Melee/MissileAttack）
+                    // 与远程档选音归 AUDIO §4.6 余量（weapTp 接线后补）
+                    let base = t.ui.get(&code_of(rawcode))?.sound_set.clone()?;
+                    fetch(t.anim.attack_swing(&base)?, &t.arcs)
                 }
                 SoundReq::Hit { attacker, target } => {
                     let (atk, tgt) = (code_of(attacker), code_of(target));

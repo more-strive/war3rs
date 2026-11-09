@@ -177,6 +177,7 @@ pub(super) fn pump_frames(
         gate,
         prev_own,
         last_gen,
+        prev_action,
         ..
     } = &mut *sound;
     gate.tick();
@@ -196,6 +197,17 @@ pub(super) fn pump_frames(
                 ),
             }
         }
+        // 出手声（A3d 余量）：动作码迁入 Attack 沿（entered_attack 判定——
+        // 首见不算/持续攻不重响）。差分账整拍重建：缺席实体自然出账
+        // （复活/重生换 id 也是新账），防表涨；PER_FRAME_CAP 另管成群
+        let mut next_action = std::collections::HashMap::new();
+        for (id, e) in &viewer.view.entities {
+            if crate::sound::entered_attack(prev_action.get(id).copied(), e.action) {
+                gate.fire_swing(*id, rawcode_of(*id), pos_of(*id));
+            }
+            next_action.insert(*id, e.action);
+        }
+        *prev_action = next_action;
     }
 }
 

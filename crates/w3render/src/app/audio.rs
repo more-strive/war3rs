@@ -10,6 +10,9 @@ pub struct SoundState {
     pub(crate) gate: crate::sound::SoundGate,
     pub(crate) clicks: HashMap<w3proto::EntityId, u32>,
     pub(crate) prev_own: BTreeSet<w3proto::EntityId>,
+    /// 上一拍动作码（A3d 余量·出手声）：迁入 Attack 沿的差分基线——
+    /// 首见不算（成群连接拍不重响），缺席实体由触发侧重建清账
+    pub(crate) prev_action: HashMap<w3proto::EntityId, w3proto::ActionCode>,
     /// 上一批战斗事件所属的帧代数（keyframes + deltas；防陈旧 events 重
     /// 触发，A3d——Snapshot 只 bump keyframes，只看 deltas 会把错峰关键
     /// 帧携带的事件整拍丢掉）
@@ -22,6 +25,7 @@ impl SoundState {
             gate: crate::sound::SoundGate::new(hooks),
             clicks: HashMap::new(),
             prev_own: BTreeSet::new(),
+            prev_action: HashMap::new(),
             last_gen: 0,
         }
     }

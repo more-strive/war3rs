@@ -6,7 +6,7 @@ use w3jassvm::Interp;
 use w3objdata::UnitCatalog;
 use w3sim::World;
 
-use crate::backend::{WorldBackend, xp::DEFAULT_XP_RANGE};
+use crate::backend::{xp::DEFAULT_XP_RANGE, WorldBackend};
 use crate::{ScriptedGame, TICK_SECONDS};
 
 mod feeds;
@@ -39,6 +39,10 @@ pub struct HeroPanelRow {
     /// 恒 ≥1」抬 1）
     pub level: u8,
 }
+
+/// hero_panels 扫描中间行（341 卫生行：复杂元组 lint 收口——
+/// (slot, 世界 id, 伤害骰面区间, 护甲, 移速 ms)，字段义见 hero_panels）
+type HeroScanRow = (u8, u32, Option<(u32, u32)>, Option<f32>, Option<u32>);
 
 /// 玩家资源提取行（W5 资源下行数据链）：槽 → 四元资源。桥 → 服务器泵
 /// 的单行（HeroPanelRow 同款居所）；VM 记账面单源（引擎购买/脚本赏金/
@@ -486,7 +490,7 @@ impl<'a> ScriptedGame<'a> {
         // (slot, world_id)：id 序扫描定序（§5.5），同槽多英雄取首个
         // (slot, id, 伤害区间, 护甲, 移速)：定义活值在扫描拍一次取走
         // （装备折定义后即战斗真值——面板与 combat/减免数学同源）
-        let mut owned: Vec<(u8, u32, Option<(u32, u32)>, Option<f32>, Option<u32>)> = world
+        let mut owned: Vec<HeroScanRow> = world
             .entities
             .iter()
             .filter(|e| {
