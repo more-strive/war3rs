@@ -220,6 +220,12 @@ fn hero_panel_sends_on_change_only() {
                 // 230 刀字段：本测只锁面板「变更才发」节拍，三围零值即可
                 stats: (0, 0, 0),
                 mana_costs: vec![],
+                // 333 战斗属性四件：同上——只锁节拍，零值即可（level 面板
+                // 口径恒 ≥1，取 1 守不变量；31fde70 同形复发之补）
+                damage: (0, 0),
+                armor_deci: 0,
+                move_speed: 0,
+                level: 1,
             };
             match self.calls {
                 1 | 2 => vec![(0, ab(1))],
