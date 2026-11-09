@@ -10,3 +10,6 @@ workspace = true
 [dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 thiserror = "2"
+
+[dev-dependencies]
+w3formats = { path = "../w3formats" }

@@ -44,8 +44,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         match files.get(&path.to_ascii_lowercase()) {
             Some(bytes) => {
                 let text = String::from_utf8_lossy(bytes);
-                let tree =
-                    fdf::parse(&text).map_err(|e| format!("{path}: {e}"))?;
+                let tree = fdf::parse(&text).map_err(|e| format!("{path}: {e}"))?;
                 map.collect(path, &tree);
             }
             None => missing.push(path.clone()),
@@ -72,11 +71,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         map.unique_values().len()
     ));
     for (kind, label) in counts {
-        manifest.push_str(&format!("  {label}: {}\n", map.declarations_of(kind).count()));
+        manifest.push_str(&format!(
+            "  {label}: {}\n",
+            map.declarations_of(kind).count()
+        ));
     }
     manifest.push('\n');
     for d in &map.declarations {
-        manifest.push_str(&format!("{}\t{}\t{}\t{}\n", format!("{:?}", d.kind), d.name, d.value, d.source));
+        manifest.push_str(&format!(
+            "{:?}\t{}\t{}\t{}\n",
+            d.kind, d.name, d.value, d.source
+        ));
     }
     print!("{manifest}");
     if let Some(out) = out {

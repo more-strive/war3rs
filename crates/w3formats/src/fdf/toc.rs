@@ -77,7 +77,10 @@ impl ResourceMap {
     }
 
     /// 按种类过滤的声明子序列。
-    pub fn declarations_of(&self, kind: ResourceKind) -> impl Iterator<Item = &ResourceDeclaration> {
+    pub fn declarations_of(
+        &self,
+        kind: ResourceKind,
+    ) -> impl Iterator<Item = &ResourceDeclaration> {
         self.declarations.iter().filter(move |d| d.kind == kind)
     }
 
@@ -137,6 +140,7 @@ fn collect_property(source: &str, key: &str, e: &Entry, out: &mut Vec<ResourceDe
 }
 
 /// 追加声明，完全相同的（kind, name, value, source）去重、保留首现序。
+/// value 的反斜杠归一为正斜杠（与 [`parse`] 同口径）。
 fn push_decl(
     out: &mut Vec<ResourceDeclaration>,
     source: &str,
@@ -147,7 +151,7 @@ fn push_decl(
     let decl = ResourceDeclaration {
         kind,
         name: name.to_string(),
-        value: value.to_string(),
+        value: value.replace('\\', "/"),
         source: source.to_string(),
     };
     if !out.contains(&decl) {

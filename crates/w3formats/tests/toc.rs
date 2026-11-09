@@ -7,7 +7,10 @@
 //! 用本地 `.w3cli-out` 提取产物回锁真档语义（缺席即 eprintln 跳过）。
 use std::path::Path;
 
-use w3formats::fdf::{self, toc, ResourceKind};
+use w3formats::fdf::{
+    self,
+    toc::{self, ResourceKind},
+};
 
 fn sample_fdf() -> Vec<fdf::Entry> {
     fdf::parse(
@@ -39,9 +42,8 @@ fn collect_gathers_texture_file_font_and_include() {
     let mut map = toc::ResourceMap::default();
     map.collect("UI/FrameDef/Fixture.fdf", &tree);
     let find = |kind, name: &str, value: &str| {
-        map.declarations_of(kind).any(|d| {
-            d.name == name && d.value == value && d.source == "UI/FrameDef/Fixture.fdf"
-        })
+        map.declarations_of(kind)
+            .any(|d| d.name == name && d.value == value && d.source == "UI/FrameDef/Fixture.fdf")
     };
     // Texture 模板的 File 子属性按 Texture 计，且不再按通用 File 重复
     assert!(find(
@@ -91,7 +93,10 @@ fn toc_drives_full_resource_map() {
     assert_eq!(toc_entries.len(), 2, "重复条目去重");
     let sources = [
         ("UI/FrameDef/A.fdf", "Texture \"A\" { File \"tex/a.blp\", }"),
-        ("UI/FrameDef/B.fdf", "String \"T\" { Font \"MasterFont\",0.01, }"),
+        (
+            "UI/FrameDef/B.fdf",
+            "String \"T\" { Font \"MasterFont\",0.01, }",
+        ),
     ];
     let mut map = toc::ResourceMap::default();
     for (source, body) in sources {
@@ -100,7 +105,10 @@ fn toc_drives_full_resource_map() {
     assert_eq!(map.fdf_files, ["UI/FrameDef/A.fdf", "UI/FrameDef/B.fdf"]);
     assert_eq!(
         map.unique_values(),
-        [(ResourceKind::Texture, "tex/a.blp"), (ResourceKind::Font, "MasterFont")]
+        [
+            (ResourceKind::Texture, "tex/a.blp"),
+            (ResourceKind::Font, "MasterFont")
+        ]
     );
 }
 
@@ -129,7 +137,9 @@ fn real_corpus_toc_and_resource_walk() {
     assert!(entries.len() >= 73, "TOC 条目缩水：{}", entries.len());
     assert_eq!(entries[0], "UI/FrameDef/GlobalStrings.fdf");
     assert!(
-        entries.iter().all(|e| e.to_ascii_lowercase().ends_with(".fdf")),
+        entries
+            .iter()
+            .all(|e| e.to_ascii_lowercase().ends_with(".fdf")),
         "TOC 条目应全为 .fdf 路径"
     );
 
@@ -157,11 +167,10 @@ fn real_corpus_toc_and_resource_walk() {
         let lowered = path.to_ascii_lowercase();
         let disk = fdf_paths
             .iter()
-            .find(|p| {
-                p.to_string_lossy().replace('\\', "/").to_ascii_lowercase() == lowered
-            })
+            .find(|p| p.to_string_lossy().replace('\\', "/").to_ascii_lowercase() == lowered)
             .unwrap();
-        let text = String::from_utf8_lossy(&std::fs::read(disk).unwrap());
+        let bytes = std::fs::read(disk).unwrap();
+        let text = String::from_utf8_lossy(&bytes);
         let tree = fdf::parse(&text).unwrap_or_else(|e| panic!("{path}: {e}"));
         map.collect(path, &tree);
     }
@@ -172,7 +181,8 @@ fn real_corpus_toc_and_resource_walk() {
         "上按钮贴图模板声明应在图内"
     );
     assert!(
-        map.declarations_of(ResourceKind::Font).any(|d| d.value == "MasterFont"),
+        map.declarations_of(ResourceKind::Font)
+            .any(|d| d.value == "MasterFont"),
         "MasterFont 字体模板引用应在图内"
     );
     let unique = map.unique_values();
@@ -190,7 +200,10 @@ fn walk_fdfs(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
         let path = entry.unwrap().path();
         if path.is_dir() {
             walk_fdfs(&path, out);
-        } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("fdf")) {
+        } else if path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("fdf"))
+        {
             out.push(path);
         }
     }
