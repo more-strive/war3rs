@@ -9,6 +9,7 @@ mod assembly;
 mod authority;
 mod catalog;
 mod cooldowns;
+mod cooldowns_items;
 mod courier;
 mod dust;
 mod eattree;
