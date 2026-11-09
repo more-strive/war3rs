@@ -181,6 +181,28 @@
   运行的运行时证据）。**余量**：③ 专 UI/快捷、投递施法全链（C1O 授
   'Avul' 跑通已过、玩家施放信使技→转移的真图断言——依赖施法触发面）、
   复活链。
+  **复活链勘察定案 ✅（数据腿落刀=2026-11-09，第三百二十七刀；
+  sim 腿待认领）**：复活真身 = **AOre（Reincarnation 重生）引擎技能
+  行为**，脚本零复活动作。证据链：① 信使本命技 `A29M` 在图内导入版
+  AbilityData.slk（**listfile 被图作者删减**——mpq list 只见 14 件而
+  块表 1298 项，`mpq extract` 按名哈希可取）行 `code='AOre'`、
+  `DataA1=140`——与真图脚本 BRO 倒数基准 `BUO=140` 互证；升级档
+  `A2XL` DataA1=180 ↔ BRO `RXI` 升级判定 180 互证。② 壳链两态：
+  A29N/A2XM（code=Aspb spellbook）DataA1 内含其档重生技
+  （A29N→[A29M] 基础 / A2XM→[A2XL] 升级）——信使升级换形态时
+  UnitMakeAbilityPermanent 保壳常驻。③ 脚本侧全解（war3map.j）：
+  CIO（TriggerRegisterDeathEvent）死亡播报+全队赏金 175/150+
+  尸体挡路 BTO（SetTerrainPathable 临时开走位）；BRO（1s 周期，
+  GetTriggerEvalCount 当秒表）纯 leaderboard 倒数 UI+BQO==2 时
+  SetUnitPosition 挪尸至泉——**复活不在脚本，等引擎 AOre 到期重生**。
+  件（数据腿）：objdata `abilities/reincarnation.rs`
+  `reincarnation_delay(level)`（code==AOre 族门+DataA 槽读）+
+  `tests/reincarn_corpus.rs` 五锚（140/180/壳链/族门 None/基表牛头
+  7s 两态）+分布档（图局 AOre 族恰 5：A01Y/A1AZ/A29M/A2NG/A2XL）。
+  **sim 腿刀面（待认领，撞 w3sim entity/world 在途面须错峰）**：世界
+  死亡→重生计时（DataA1 秒×20 tick）→翻活满血满魔原地；消费面=
+  单位画像（A29M/A2XL 延迟经桥注入）+e2e（杀信使→140s 快进→信使
+  在泉位重生——物品随尸体保持）。
 
 依赖序：G0 → G1 → (G2 → G3) ∥ (G4) → G5；G6 依赖 G4。G2 与轨道⑦ 错峰
 （w3sim 核心面）；G3 与 ⑧ 错峰（w3render/MDX 面）；G4 与 ⑩ 错峰（app 交互面）。

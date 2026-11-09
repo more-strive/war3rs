@@ -30,6 +30,7 @@ use w3formats::w3o::{FieldValue, ObjKind, ObjectModification, ObjectTable};
 use crate::{resolve_base, GameData, ObjDataError, Result};
 
 mod hero_stats;
+mod reincarnation;
 pub(crate) mod spellbook;
 use hero_stats::{from_data_columns, set_value as set_hero_stat_value};
 pub use hero_stats::{HeroAttributeBonus, HeroStatLadder};
