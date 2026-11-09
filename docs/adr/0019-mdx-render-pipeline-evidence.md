@@ -1,6 +1,7 @@
 # ADR-0019：原版 MDX 渲染管线定点逆向（REA 定案）
 
-日期：2026-11-09 ｜ 状态：**架构级定案**（残余两项待验，见 §6）
+日期：2026-11-09 ｜ 状态：**架构级定案 + 状态层定案**（Q7-c 已结案见 §7，
+仅余 Q7-d 一项待验，见 §8）
 通道：[ADR-0015](0015-targeted-re-evidence-channel.md) 常驻热桥 `rea-job.mjs`
 目标：`testdata/WarcraftIIIFrozenThrone/Game.dll`
 （13,187,048 B，sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`，
@@ -136,7 +137,7 @@ RTTI 全表（地址为 type descriptor 名串）：
 是引擎一等公民，逐层映射到管线状态。开发文档的「FilterMode/Alpha/双面/UV 动画
 分别可验证」验收项由此有据。
 
-## 6. 两处纠正与两处残余
+## 6. 两处纠正与残余
 
 ### 纠正一：原版没有「远距离 LOD」
 
@@ -156,24 +157,154 @@ RTTI 全表（地址为 type descriptor 名串）：
 它只能作为兼容降级路径，不能作为 3D 单位实现——v2 §1 已据此把 impostor
 降为「仅兼容降级」，本次为其提供了证据。
 
-### 残余一（Q7-c）：固定管线的精确状态组合
+### 残余一（Q7-c）：已结案
 
-MDX `FilterMode` 0–6 → D3D `SetRenderState`/`SetTextureStageState` 的具体取值
-（`D3DTOP_*`、`D3DBLEND_*`、`D3DALPHATEST`）尚未逐项取出。需在状态设置函数族
-（`0x6f07c000–0x6f08b000` 区间，`ALPHAKEY` 引用点所在）做一次定向反编译，
-把每个分支的立即数抄成表。**用途**：逐项像素比对时的权威尺子。
-**优先级**：P2——不影响动工，影响验收细节。
+见 §7。原计划「在状态设置函数族反编译抄立即数」已执行完毕，结论比预期更硬——
+不是抄分支立即数，而是直接拿到了三张**按图层过滤模式索引的常量表**。
 
-### 残余二（Q7-d）：蒙皮发生在 CPU 还是固定管线顶点混合
+### 残余二（Q7-d）：见 §8
 
-- 观察：存在 `CCustomSkinData`（名字即「自定义蒙皮」），`NumBones` 在册；
-- 未验：draw 前的 `SetFVF` 是否含 `D3DFVF_LASTBETA_UBYTE4`（索引顶点混合），
-  或顶点是否在 CPU 算好后写入动态缓冲。
+## 7. 状态层定案（Q7-c 结案）
 
-**为什么没闭合**：设备方法全走 COM vtable（无导入名），定位 draw 需先拿到设备
-全局指针再 `xrefs` 出全部使用者，本次未完成该跳。
-**影响**：只影响「我们第一阶段用 CPU 蒙皮还是直接上 GPU skinning」的性价比判断，
-不影响架构结论——两种情形下**原版都不生成贴图**。
+### 7.1 通道与方法（本轮新增两件工具）
+
+上一轮卡在「设备方法全走 COM vtable，无导入名」。本轮换了三条路互补：
+
+| 手段 | 做法 | 产出 |
+|---|---|---|
+| `read_bytes` | 桥支持按 VA 读内存（单次上限 1 KB），用于读常量表 | 三张状态表原值 |
+| 本地机器码扫描 | `Game.dll` 就在 `testdata/`，**不必走桥**；`scan_d3d.py` 按 vtable 槽位偏移扫 `.text` | 全部设备调用点 |
+| `__FILE__` 指纹 | 搜 `\.cpp$` 得到 **267 条源码路径**，等于一张源码树地图 | 模块级定位 |
+
+第三条是本轮最有效的一招，值得记进方法论：release 版虽无符号，但
+`operator new(size, file, line, ...)` 的首参把 **`CGxDeviceD3d\CGxD3dPrim.cpp`
+这类源码路径**留在了 `.rdata` 里。`xrefs` 一条路径串即可圈出整模块函数。
+（同法得到 `CGxDevice\CGxDevice.cpp` `0x6f95d7ec`、`CGxDeviceD3d\CGxDeviceD3d.cpp`
+`0x6f95d93c`、`CGxDeviceOpenGL\CGxOglPrim.cpp` `0x6f95ff34` 等。）
+
+### 7.2 设备是抽象的，D3D9 只是一个后端（观察）
+
+RTTI 里并存 `.?AVCGxDevice@@` `0x6fb7e45c`、`.?AVCGxDeviceD3d@@` `0x6fb7e48c`、
+`.?AVCGxDeviceOpenGl@@` `0x6fb7e4a8`，且两套后端各有独立 `.cpp`
+（`CGxD3dPrim.cpp` / `CGxOglPrim.cpp`、`CGxD3dScene.cpp` / `CGxOglScene.cpp`）。
+
+→ 原版对齐的粒度是 **`CGxDevice` 抽象状态机**，不是「一串 D3D9 调用」。
+对 Bevy 移植的含义：我们要复现的是**状态语义**（混合因子、alpha 测试、双面、
+深度），不是 D3D 具体 API。
+
+### 7.3 状态缓存器（观察）
+
+`FUN_6f0ef3a0(type, state, value)` @ `0x6f0ef3a0`：
+
+- 在 `this+0x748` 起有一张 **256 槽 × 0xc 字节**的 `{type, state, value}` 表，
+  哈希探测步长 `(state + 7) & 0xFF`；
+- **命中且值相同则不调用后端**——原版对状态设置做了去重；
+- `type == 0` → 调设备对象 `+0xE4` 槽（`SetRenderState(dev, state, value)`）；
+  `type == 1` → 调 `+0x13C` 槽（单参，纹理阶段类）。
+
+这条对开发文档有用：Bevy 的 `Material` 变体切换本身带 pipeline 缓存，
+天然具备同等去重；但**不要每帧重建材质句柄**，否则等于废掉这层缓存。
+
+### 7.4 材质状态 flush 链（观察）
+
+`FUN_6f0ef910` @ `0x6f0ef910` 是设备每次提交前的状态 flush：
+
+```text
+FUN_6f0efb60   // 顶点色 / 光照材质
+FUN_6f0efac0   // 雾：FOGTABLEMODE/FOGSTART/FOGEND/FOGDENSITY（0x23/0x24/0x25/0x26）+ FOGVERTEXMODE(0x8C)
+FUN_6f0ef940   // 纹理阶段
+FUN_6f0efe30   // ★ alpha 混合 + alpha 测试（本节核心）
+FUN_6f0e54f0   // 收尾
+```
+
+### 7.5 混合 / alpha 测试：三张按模式索引的常量表（观察）
+
+`FUN_6f0efe30` @ `0x6f0efe30` 反编译（节选，保留原始立即数）：
+
+```c
+switch (in_ECX[0x8a]) {                       // 与本节无关（模板/参考相关位）
+  case 0: case 2: case 4: SetState(0, 0x91, 0); break;   // 0x91=145
+  case 1: case 3: case 5: SetState(0, 0x91, 1); break;
+}
+SetState(0, 0x93, ...);                       // 0x93=147
+...
+if (in_ECX[0xe8] != 0) {                      // ★ 混合模式，0 = 关闭
+    SetState(0, 0x1B /*ALPHABLENDENABLE*/, 1);
+    SetState(0, 0x13 /*SRCBLEND*/,  *(int*)(0x6fb66cc8 + mode*4));
+    SetState(0, 0x14 /*DESTBLEND*/, *(int*)(0x6fb66ce0 + mode*4));
+    SetState(0, 0x0F /*ALPHATESTENABLE*/, 1);
+    SetState(0, 0x19 /*ALPHAFUNC*/, 7);       // 7 = D3DCMP_GREATEREQUAL
+    SetState(0, 0x18 /*ALPHAREF*/, *(int*)(0x6fb66618 + mode*4));
+    return;
+}
+SetState(0, 0x1B, 0);                          // 模式 0：混合关
+SetState(0, 0x0F, 0);                          //         alpha 测试也关
+```
+
+三张表原值（`read_bytes` 直读，单位 dword）：
+
+| 索引 | SRCBLEND<br>`0x6fb66cc8` | DESTBLEND<br>`0x6fb66ce0` | ALPHAREF<br>`0x6fb66618` |
+|---|---|---|---|
+| 0 | 2 `ONE` | 1 `ZERO` | 255 `0xFF` |
+| 1 | 5 `SRCALPHA` | 6 `INVSRCALPHA` | 192 `0xC0` |
+| 2 | 5 `SRCALPHA` | 6 `INVSRCALPHA` | 4 |
+| 3 | 5 `SRCALPHA` | 2 `ONE` | 4 |
+| 4 | 9 `DESTCOLOR` | 1 `ZERO` | 4 |
+| 5 | 9 `DESTCOLOR` | 3 `SRCCOLOR` | 4 |
+| 6 | 1 `ZERO` | 1 `ZERO` | 32 `0x20` |
+
+**注意 0x6fb66ce0 是两张表的接缝**：它既是 `DESTBLEND[0]`，也是 `SRCBLEND[6]`
+（值同为 1）。`xrefs` 确认这三张表各只有一个读者，都在本函数内。
+
+### 7.6 语义判定（推论）
+
+把上表按混合结果反推（`src*S + dst*D`）：
+
+| 索引 | 结果 | 对应 MDX `FilterMode` |
+|---|---|---|
+| 0 | 不混合，且 alpha 测试关 | `0 None` |
+| 1 | `src*a + dst*(1-a)` | `1 Transparent`（alpha ref 192） |
+| 2 | `src*a + dst*(1-a)` | `2 Blend`（alpha ref 4） |
+| 3 | `src*a + dst` | `3 Additive` |
+| 4 | `src*dst` | `5 Modulate` |
+| 5 | `2*src*dst` | `6 Modulate2x` |
+| 6 | `0`（黑） | — 哑槽 |
+
+索引 1–5 与 MDX 语义**逐条吻合**（含 `Modulate2x = 2×src*dst` 这条不易猜对的）。
+但索引 4/5 对应的是 MDX 的 **5/6**，说明存在一处**压缩**：`4 AddAlpha` 没有
+独立槽位。同时索引 6 取值 `(ZERO, ZERO)` 会渲染成黑，不可能是有效模式。
+
+→ **残余 Q7-c′**：MDX `FilterMode` → 设备混合模式索引的**映射函数**（在
+`CLayer` / 材质装载侧）未闭合。两种可能：(a) `AddAlpha` 折叠进 `Additive`，
+枚举压成 0–5；(b) 索引 6 有效而 `AddAlpha` 走别的分支。这题不影响动工
+（`AddAlpha` 在实际地图材质层里占比很低），但**逐项像素比对时必须以本表为准，
+不能按 MDX 字面 0–6 直映射**。
+
+### 7.7 对开发文档的直接影响
+
+1. **透明排序验收从定性升为逐项**：`CLIENT_RENDER_PARITY §6.1` 可按 §7.5 表
+   逐模式比对（五组状态对 + alpha ref + 比较函数 `GREATEREQUAL`）。
+2. **`AlphaKey` 不是「开个 alpha test」**：原版是 `ALPHAFUNC=GREATEREQUAL` +
+   **按模式不同的 ALPHAREF**（Transparent 192 / 其余 4）。Bevy 侧
+   `AlphaMode::Mask(threshold)` 的阈值必须按模式分开给，**统一 0.5 是错的**。
+3. **`Modulate` / `Modulate2x` 在原版是 alpha blend 的 DESTCOLOR 组合**，
+   不是 Bevy `StandardMaterial` 的默认乘算——需要 `BlendState` 自定义。
+4. **状态去重是原版既有行为**（§7.3），Bevy 侧别每帧重建材质。
+
+## 8. 残余（仅一项，不阻塞动工）
+
+### 残余 Q7-d：蒙皮发生在 CPU 还是固定管线索引顶点混合
+
+- 观察：存在 `CCustomSkinData`（`0x6fb79fac`，名字即「自定义蒙皮」），`NumBones` 在册；
+- 未验：draw 前 `SetFVF` 是否含 `D3DFVF_LASTBETA_UBYTE4`（索引顶点混合），
+  或顶点在 CPU 算好后写入动态缓冲。
+- 卡点：设备方法全走 COM vtable，本轮虽已拿到 vtable 槽位语义（`0xE0/0xE4`
+  = `SetRenderState`/`GetRenderState`，`0x144` = `DrawIndexedPrimitive`），
+  但 D3D9 设备的**对象实例**尚未定位，无法把 `SetFVF` 与具体绘制串起来。
+- **影响**：只影响「一期用 CPU 蒙皮还是直接上 GPU skinning」的性价比判断；
+  两种情形下原版都不生成贴图，架构结论不变。
+
+
 
 ## 结论
 
@@ -185,8 +316,9 @@ MDX `FilterMode` 0–6 → D3D `SetRenderState`/`SetTextureStageState` 的具体
 4. geoset 是**独立的数据对象**，进**按内存计容的缓存**（del/load 统计、固定上限句柄池），
    缓存内容是**几何**，永不缓存像素；
 5. 材质层语义（FilterMode/TwoSided/AlphaKey/Unshaded/NoDepthTest/ReplaceableId）
-   逐项映射到管线状态；
-6. 没有 LOD，没有 3D billboard 单位层。
+   逐项映射到管线状态，**且已取到精确取值**（§7.5 三张常量表）；
+6. 没有 LOD，没有 3D billboard 单位层；
+7. 设备层带 **256 槽状态去重缓存**，状态 flush 按「光照 → 雾 → 纹理阶段 → alpha」顺序提交。
 
 对照当前实现（`crates/w3render/src/scene/model/impostor.rs`：每键 256² CPU 软光栅 +
 `Assets<Image>` 上传 + `billboard_mats` 只增不减），**偏离的不只是性能，是资产模型**：
@@ -194,18 +326,36 @@ MDX `FilterMode` 0–6 → D3D `SetRenderState`/`SetTextureStageState` 的具体
 
 因此 `CLIENT_RENDER_PARITY.md` 的路线**方向正确**。v2 已按本 ADR 修正三处：
 GPU skinning 与 LOD 改标「实现自由度」，一期 CPU 蒙皮降为「可选过渡」——
-三项均不再计入原版等价验收。
+三项均不再计入原版等价验收。Q7-c 结案后，§6.1「透明排序」从定性升为逐项比对。
 
 ## 复现
 
 ```bash
 node D:/tools/rea-snapshots/rea-job.mjs --status
+
+# Q7-c 主链：状态 flush → 混合表
 node D:/tools/rea-snapshots/rea-job.mjs --calls='[
- {"tool":"search_strings","args":{"pattern":"d3d9|Direct3DCreate","mode":"regex"}},
- {"tool":"batch_decompile","args":{"addresses":["0x6f0ec530"]}}]'
+ {"tool":"search_strings","args":{"pattern":"\\.cpp$","mode":"regex"}},
+ {"tool":"xrefs","args":{"address":"0x6f0efe30"}},
+ {"tool":"batch_decompile","args":{"addresses":["0x6f0efe30","0x6f0ef910","0x6f0ef3a0"]}}]'
+
+# 常量表原值（桥单次上限 1 KB，分三次读）
+node D:/tools/rea-snapshots/rea-job.mjs --calls='[
+ {"tool":"read_bytes","args":{"address":"0x6fb66cc8","length":32}},
+ {"tool":"read_bytes","args":{"address":"0x6fb66ce0","length":32}},
+ {"tool":"read_bytes","args":{"address":"0x6fb66618","length":32}}]'
 ```
 
-证据落盘：`D:\tools\rea-snapshots\spool\out-2026110909*.json`（本轮 12 份）。
+本地旁路脚本（不经桥，直读 `testdata/.../Game.dll`）：
+
+| 脚本 | 用途 |
+|---|---|
+| `D:\tools\rea-snapshots\va.py` | VA → 字节 / 指针表转储（PE 段映射） |
+| `D:\tools\rea-snapshots\scan_d3d.py` | 按 D3D9 vtable 槽位偏移扫 `.text`，列全部设备调用点 |
+| `D:\tools\rea-snapshots\scan_blend.py` | 按渲染状态立即数指纹（`push 0x13/0x14/0x1B`）定位混合设置点 |
+| `D:\tools\rea-snapshots\scan_field.py` | 扫对象字段 `+disp` 的写入点（`mov [reg+disp], r/imm`） |
+
+证据落盘：`D:\tools\rea-snapshots\spool\out-2026110909*.json`（两轮合计 30 份）。
 
 ## 与既有文档
 

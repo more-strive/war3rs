@@ -221,13 +221,14 @@ w3cli watch --map "testdata/DotA v6.83d.w3x" --art testdata/WarcraftIIIFrozenThr
 ## 9. 未决问题
 
 - ~~修复路线选型~~ **已定案（2026-11-09）**：原版渲染管线经 REA 定点逆向坐实
-  （D3D9 固定管线、字符串键资产注册表、geoset 几何缓存、材质共享两级），
+  （D3D9 固定管线、字符串键资产注册表、geoset 几何缓存、材质共享两级；
+  Q7-c 状态层另取到混合/alpha 测试的精确常量表），
   见 [ADR-0019](adr/0019-mdx-render-pipeline-evidence.md)；开发基线同步升为
-  [CLIENT_RENDER_PARITY.md](CLIENT_RENDER_PARITY.md) v2。**结论：impostor 的
+  [CLIENT_RENDER_PARITY.md](CLIENT_RENDER_PARITY.md) v3。**结论：impostor 的
   偏离不是参数问题——它缓存像素，原版缓存几何，键空间必然爆炸**；止血（压键
   空间/帧预算）与根治（GPU 直绘 MDX）并行，但止血不得记作路线达成。
   另修正：§3.2 的 `sync_units_3d` 1185 ms/s 中约 950 ms 是内部 `impostor_for`
-  软光栅，despawn/respawn 非主因（PARITY v2 §3）。
+  软光栅，despawn/respawn 非主因（PARITY v3 §3）。
 - 内存增长已定位到 `billboard_mats` 只增不减 + impostor 图上传播散，但两类
   各自的量级尚未分账。
 - solo 驱动 sink 满是否为真实缺陷（§6）。
