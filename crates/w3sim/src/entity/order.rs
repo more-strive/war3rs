@@ -96,6 +96,22 @@ pub enum Order {
         unit: EntityId,
         item: u32,
     },
+    /// 槽位交换（真人操作链，S6 物品拖拽）：与 [`Order::PickupItem`]
+    /// 同构的世界旁路——sim 无物品概念纪律不动，只做下令单位常规闸
+    /// （存在/存活，无坐标——界内闸不适用）；槽界内/双空 no-op 语义闸
+    /// 在桥消费拍 `engine_swap_item_slots`（拖格换位/拖空格=移动）
+    SwapItemSlots {
+        unit: EntityId,
+        a: u8,
+        b: u8,
+    },
+    /// 丢弃物品落地（真人操作链，S6 物品拖拽）：同构旁路——语义闸
+    /// （槽有物/`droppable`——SetItemDroppable 真值）在桥消费拍
+    /// `engine_drop_item`；落地坐标 = 单位当前位（VM 记账，引擎同构）
+    DropItem {
+        unit: EntityId,
+        slot: u8,
+    },
     /// 学技能（真人操作链第二刀）：与 [`Order::BuyItem`] 同构的世界旁路——
     /// **世界不拥有技能概念**，只做下令单位存在/存活常规闸（无坐标——
     /// 界内闸不适用），语义闸（技能点>0、册内有此技、级<上限、英雄级

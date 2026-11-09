@@ -134,6 +134,10 @@ pub(super) fn push(world: &mut World, o: &Order, phase: OrderEventPhase) {
         // 拾取令（G4 地面物品）：同 UseItem——令 id 挂在物品句柄上，
         // v1 不镜像（拾取若成立，物品换手事件面归 G4 续刀记余量）
         Order::PickupItem { .. } => return,
+        // 槽位交换/丢弃令（S6 物品拖拽）：同 PickupItem——令 id 挂在
+        // 物品上，v1 不镜像（拖拽是背包记账变化，无脚本可见的引擎
+        // Issue*Order 面）
+        Order::SwapItemSlots { .. } | Order::DropItem { .. } => return,
         // 学技能令（真人操作链第二刀）：学习令 id 未证（引擎内部 + 按钮
         // 不走 Issue*Order），v1 不镜像
         Order::LearnSkill { .. } => return,

@@ -80,6 +80,19 @@ pub enum Order {
     /// `Entity.patrol` 锚）。可排队族（Shift+P），线编码
     /// 1+4+2+2=9B < 缓冲 18B
     Patrol { unit: EntityId, x: i16, y: i16 },
+    /// 槽位交换（真人操作链，S6 物品拖拽·服务侧半边）：拖格换位/拖到
+    /// 空格=移动。`a`/`b` = 背包槽位 0..5，**只报槽位不报物品**（与
+    /// [`Order::UseItem`] 同口径——服务器从权威背包解析，客户端不可
+    /// 伪造）。同单位内槽位变化不动背包集合，语义闸（界内/双空 no-op）
+    /// 在 VM（engine_swap_item_slots）。线编码 1+4+1+1=7B
+    SwapItemSlots { unit: EntityId, a: u8, b: u8 },
+    /// 丢弃物品落地（真人操作链，S6 物品拖拽·服务侧半边）：拖物品格
+    /// 丢到地面。`slot` = 背包槽位 0..5（同 UseItem 口径），落地坐标 =
+    /// 单位当前位（VM 记账）。语义闸（槽有物/`droppable`——
+    /// SetItemDroppable 真值，锁定物不可手动丢）在 VM
+    /// （engine_drop_item：detach_at_unit 同径，技能码/三围整表重算）。
+    /// 线编码 1+4+1=6B
+    DropItem { unit: EntityId, slot: u8 },
     /// 学技能（真人操作链第二刀）：`ability` = 技能 4CC。无坐标/目标形式
     /// ——学习不落点。语义闸在 VM 引擎面（技能点/技能册/上限/习得等级
     /// 门槛，数据来自 AbilityCatalog 的 levels/reqLevel 列），本令只带
@@ -250,6 +263,19 @@ pub(crate) fn put_order(out: &mut Vec<u8>, o: &Order) {
             out.put_i16(x);
             out.put_i16(y);
         }
+        // 槽位交换（S6 物品拖拽）：纯槽位面，无量化
+        Order::SwapItemSlots { unit, a, b } => {
+            out.put(15);
+            out.put_u32(unit);
+            out.put(a);
+            out.put(b);
+        }
+        // 丢弃物品落地（S6 物品拖拽）：纯槽位面，无量化
+        Order::DropItem { unit, slot } => {
+            out.put(16);
+            out.put_u32(unit);
+            out.put(slot);
+        }
         Order::Chat { len, ref buf } => {
             out.put(9);
             out.put(len);
@@ -320,6 +346,15 @@ pub(crate) fn read_order(c: &mut Cur) -> Result<Order, ProtoError> {
             unit: c.u32()?,
             x: c.i16()?,
             y: c.i16()?,
+        }),
+        15 => Ok(Order::SwapItemSlots {
+            unit: c.u32()?,
+            a: c.u8()?,
+            b: c.u8()?,
+        }),
+        16 => Ok(Order::DropItem {
+            unit: c.u32()?,
+            slot: c.u8()?,
         }),
         9 => {
             let len = c.u8()?.min(63) as usize;
@@ -515,6 +550,32 @@ mod tests {
         let wrapped = Order::queued(o).expect("Patrol 应可排");
         let inner = wrapped.queued_inner().unwrap();
         assert_eq!(Order::decode(inner).unwrap().0, o);
+    }
+    #[test]
+    fn swap_item_slots_roundtrip() {
+        let o = Order::SwapItemSlots {
+            unit: 4,
+            a: 0,
+            b: 5,
+        };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 15, "tag 15 定档");
+        assert_eq!(buf.len(), 7, "1+4+1+1 线编码");
+    }
+    #[test]
+    fn drop_item_roundtrip() {
+        let o = Order::DropItem { unit: 4, slot: 3 };
+        let mut buf = Vec::new();
+        o.encode_into(&mut buf);
+        let (back, used) = Order::decode(&buf).unwrap();
+        assert_eq!(back, o);
+        assert_eq!(used, buf.len());
+        assert_eq!(buf[0], 16, "tag 16 定档");
+        assert_eq!(buf.len(), 6, "1+4+1 线编码");
     }
     #[test]
     fn use_item_on_destructable_roundtrip() {

@@ -487,6 +487,33 @@ impl<'a> crate::Interp<'a> {
         ))
     }
 
+    /// 引擎槽位交换（真人操作链 S6 物品拖拽，桥泵入口——客户端
+    /// SwapItemSlots 命令的 VM 落点）：槽界内 + 至少一槽有物 → 记账
+    /// 交换（一空 = 移动，a==b 幂等成功）。同单位内槽位变化不动背包
+    /// 集合——技能码/三围零重算（码表按 holder 过滤与槽位无关）。
+    /// 返回 false = 拒（界外/双空——客户端可分辨的拒绝类）
+    pub fn engine_swap_item_slots(
+        &mut self,
+        unit: Handle,
+        a: u8,
+        b: u8,
+    ) -> Result<bool, ExecError> {
+        Ok(self.item.swap_slots(unit, a, b))
+    }
+
+    /// 引擎丢弃物品落地（真人操作链 S6 物品拖拽，桥泵入口——客户端
+    /// DropItem 命令的 VM 落点）：槽有物 + droppable 闸
+    /// （SetItemDroppable 真值——锁定物不可手动丢）→ detach_at_unit
+    /// 同径离包：落地坐标 = 单位 VM 记账位 + 技能码/三围整表重算
+    /// （装备加成即时回收，UnitRemoveItem native 同径）。返回 false =
+    /// 拒（空槽/不可丢/界外同码）
+    pub fn engine_drop_item(&mut self, unit: Handle, slot: u8) -> Result<bool, ExecError> {
+        let Some(h) = self.item.droppable_at(unit, slot) else {
+            return Ok(false);
+        };
+        Ok(crate::interp::item::detach_at_unit(self, h))
+    }
+
     /// 英雄三围只读面（S4 数值面，面板消费）：合成值（基值 + 装备层，
     /// 与 97/202 派生链同源 [`crate::interp::hero::stats`]）。**不建档**——
     /// 未播种/非英雄答 None（不把非英雄卷进英雄册）

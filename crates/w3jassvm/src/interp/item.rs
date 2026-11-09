@@ -232,6 +232,70 @@ impl ItemTable {
             .collect()
     }
 
+    /// 槽位交换（S6 物品拖拽·服务侧半边，api.rs engine_swap_item_slots
+    /// 的表半边）：两槽界内 + 至少一槽有物 → 记账交换（一空 = 移动到
+    /// 空槽）；a==b 幂等成功（拖回原格 no-op）。**同单位内槽位变化
+    /// 不触发技能码/三围重算**——码表按 holder 过滤与槽位无关（背包
+    /// 集合未变，sync_item_abilities 的整表重算不适用）
+    pub(crate) fn swap_slots(&mut self, unit: Handle, a: u8, b: u8) -> bool {
+        if usize::from(a) >= INVENTORY_SLOTS || usize::from(b) >= INVENTORY_SLOTS {
+            return false;
+        }
+        if a == b {
+            return true;
+        }
+        let at = |s: u8| {
+            self.items
+                .iter()
+                .find(|e| e.alive && e.holder == Some(unit) && e.slot == s as usize)
+                .map(|e| e.handle)
+        };
+        match (at(a), at(b)) {
+            // 双空：无可交换（客户端可分辨的拒绝类）
+            (None, None) => false,
+            // 换位：两 entry 的 slot 记账对调
+            (Some(ha), Some(hb)) => {
+                for e in self.items.iter_mut() {
+                    if e.handle == ha {
+                        e.slot = b as usize;
+                    } else if e.handle == hb {
+                        e.slot = a as usize;
+                    }
+                }
+                true
+            }
+            // 移动：有物槽 → 空槽
+            (Some(h), None) => {
+                if let Some(e) = self.items.iter_mut().find(|e| e.handle == h) {
+                    e.slot = b as usize;
+                    return true;
+                }
+                false
+            }
+            (None, Some(h)) => {
+                if let Some(e) = self.items.iter_mut().find(|e| e.handle == h) {
+                    e.slot = a as usize;
+                    return true;
+                }
+                false
+            }
+        }
+    }
+
+    /// 槽位可丢物品句柄（S6 物品拖拽·服务侧半边，engine_drop_item 的
+    /// 闸半边）：alive ∧ 属此 holder ∧ 槽位命中 ∧ **droppable**
+    /// （SetItemDroppable 真值——锁定物答 None，不可手动丢）。空槽/
+    /// 非此 holder 的槽同答 None（同码不区分）
+    pub(crate) fn droppable_at(&self, holder: Handle, slot: u8) -> Option<Handle> {
+        if usize::from(slot) >= INVENTORY_SLOTS {
+            return None;
+        }
+        self.items
+            .iter()
+            .find(|e| e.alive && e.holder == Some(holder) && e.slot == slot as usize && e.droppable)
+            .map(|e| e.handle)
+    }
+
     /// 某句柄物品的在地面位置（G4 射程闸数据源）：alive ∧ 无主时答
     /// `(x, y)`，否则 None（不在册/已入包/已移除同答——同码不区分）
     pub(crate) fn ground_pos_of(&self, item: u32) -> Option<(f32, f32)> {
@@ -260,8 +324,9 @@ impl Default for ItemTable {
     }
 }
 
-/// 卸下物品：脱离背包并落到单位当前位置（假设档见模块注释）
-fn detach_at_unit(it: &mut super::Interp<'_>, h: Handle) -> bool {
+/// 卸下物品：脱离背包并落到单位当前位置（假设档见模块注释）。
+/// pub(crate)：引擎丢弃面（sim::api engine_drop_item）与 natives 共用
+pub(crate) fn detach_at_unit(it: &mut super::Interp<'_>, h: Handle) -> bool {
     let Some(e) = it.item.get_mut(h) else {
         return false;
     };

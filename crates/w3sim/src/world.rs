@@ -102,6 +102,12 @@ pub struct World {
     /// 拾取请求旁路（G4 地面物品）：`(单位, 物品 VM 句柄号)`——物品闸
     /// 全在桥消费拍（use_item_requests 同纪律）
     pub(crate) pickup_requests: Vec<(EntityId, u32)>,
+    /// 槽位交换请求旁路（S6 物品拖拽）：`(单位, 槽 a, 槽 b)`——槽位闸
+    /// 全在桥消费拍 engine_swap_item_slots（pickup_requests 同纪律）
+    pub(crate) swap_item_requests: Vec<(EntityId, u8, u8)>,
+    /// 丢弃物品请求旁路（S6 物品拖拽）：`(单位, 槽位)`——物品闸（有物/
+    /// droppable）全在桥消费拍 engine_drop_item（同纪律）
+    pub(crate) drop_item_requests: Vec<(EntityId, u8)>,
     /// 学技能请求旁路（真人操作链第二刀）：`(单位, 技能 4CC)`，apply
     /// 收令入队，桥泵每步 drain 走 VM engine_learn_skill（技能点/技能册
     /// /上限/习得等级四闸 + 消点 + IncUnitAbilityLevel native 同构）。

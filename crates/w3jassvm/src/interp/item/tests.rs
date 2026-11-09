@@ -665,3 +665,99 @@ endfunction",
     assert_eq!(it.item.consume_charge_at(u, 1), Some(0));
     assert!(it.item.get(plain).is_some(), "无充能物品不随扣消失");
 }
+
+/// 槽位交换（S6 物品拖拽·服务侧半边）：换位/移空/双空拒/同槽幂等/界外拒；
+/// 同单位槽位变化零码表重算（码表按 holder 过滤与槽位无关——结构性事实，
+/// 断言止于记账面）
+#[test]
+fn engine_swap_item_slots_semantics() {
+    let mut it = load(
+        "
+globals
+unit u = null
+item a = null
+item b = null
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 500.0, 600.0, 0.0)
+    set a = CreateItem('gold', 0.0, 0.0)
+    set b = CreateItem('wood', 0.0, 0.0)
+    call UnitAddItem(u, a)
+    call UnitAddItem(u, b)
+endfunction",
+    );
+    let u = it.global("u").and_then(Value::as_handle).unwrap();
+    let a = it.global("a").and_then(Value::as_handle).unwrap();
+    let b = it.global("b").and_then(Value::as_handle).unwrap();
+    let gold = i32::from_be_bytes(*b"gold");
+    let wood = i32::from_be_bytes(*b"wood");
+    // 前置：a 槽 0、b 槽 1（inventory_of 建档序 = a, b）
+    assert_eq!(it.item.inventory_of(u), vec![(0, gold, 0), (1, wood, 0)]);
+    // 换位：槽 0 ↔ 槽 1（建档序不变，槽位对调）
+    assert!(it.engine_swap_item_slots(u, 0, 1).unwrap());
+    assert_eq!(
+        it.item.inventory_of(u),
+        vec![(1, gold, 0), (0, wood, 0)],
+        "两槽记账对调"
+    );
+    // 移空：b（现槽 0）移到槽 2
+    assert!(it.engine_swap_item_slots(u, 0, 2).unwrap());
+    assert_eq!(
+        it.item.inventory_of(u),
+        vec![(1, gold, 0), (2, wood, 0)],
+        "有物槽 → 空槽 = 移动"
+    );
+    // 同槽幂等（拖回原格 no-op）
+    assert!(it.engine_swap_item_slots(u, 1, 1).unwrap());
+    assert_eq!(it.item.inventory_of(u), vec![(1, gold, 0), (2, wood, 0)]);
+    // 双空：拒（客户端可分辨的拒绝类）
+    assert!(!it.engine_swap_item_slots(u, 3, 4).unwrap());
+    // 界外：拒
+    assert!(!it.engine_swap_item_slots(u, 0, 6).unwrap());
+    assert!(!it.engine_swap_item_slots(u, 255, 0).unwrap());
+    // 记账未被拒令扰动
+    assert_eq!(it.item.inventory_of(u), vec![(1, gold, 0), (2, wood, 0)]);
+    let _ = (a, b);
+}
+
+/// 丢弃落地（S6 物品拖拽·服务侧半边）：有物落地到单位位/droppable 闸
+/// 拒/空槽拒/离包后地面表可见（拾取令族的同一 id 空间）
+#[test]
+fn engine_drop_item_semantics() {
+    let mut it = load(
+        "
+globals
+unit u = null
+item a = null
+item b = null
+endglobals
+function main takes nothing returns nothing
+    set u = CreateUnit(Player(0), 'Hpal', 500.0, 600.0, 0.0)
+    set a = CreateItem('gold', 0.0, 0.0)
+    set b = CreateItem('wood', 0.0, 0.0)
+    call UnitAddItem(u, a)
+    call UnitAddItem(u, b)
+    call SetItemDroppable(b, false)
+endfunction",
+    );
+    let u = it.global("u").and_then(Value::as_handle).unwrap();
+    let a = it.global("a").and_then(Value::as_handle).unwrap();
+    let b = it.global("b").and_then(Value::as_handle).unwrap();
+    let wood = i32::from_be_bytes(*b"wood");
+    // droppable 物丢弃：落地坐标 = 单位位（VM 记账）
+    assert!(it.engine_drop_item(u, 0).unwrap());
+    assert_eq!(it.item.inventory_of(u), vec![(1, wood, 0)], "槽 0 已空");
+    assert_eq!(
+        it.item.ground_pos_of(a.0),
+        Some((500.0, 600.0)),
+        "落到单位位"
+    );
+    // 空槽再丢：拒
+    assert!(!it.engine_drop_item(u, 0).unwrap());
+    // 锁定物（SetItemDroppable false）：拒且仍在包
+    assert!(!it.engine_drop_item(u, 1).unwrap());
+    assert_eq!(it.item.inventory_of(u), vec![(1, wood, 0)]);
+    assert!(it.item.ground_pos_of(b.0).is_none(), "未落地");
+    // 界外槽：同码拒
+    assert!(!it.engine_drop_item(u, 9).unwrap());
+}

@@ -96,6 +96,16 @@ impl ScriptedGame<'_> {
                 }
                 Ok(order)
             }
+            // 槽位交换/丢弃令族（S6 物品拖拽）：槽位是 VM 背包权威的
+            // 内部位（令只带槽位号，客户端不可伪造），权限面只验单位
+            // 世界映射存在；槽位/物品闸（界内/双空/有物/droppable）全在
+            // 执行期 engine 面（PickupItem 同分层）
+            Order::SwapItemSlots { unit, .. } | Order::DropItem { unit, .. } => {
+                self.vm
+                    .handle_of_world(unit)
+                    .ok_or(ApplyError::UseItemRejected)?;
+                Ok(order)
+            }
             _ => Ok(order),
         }
     }

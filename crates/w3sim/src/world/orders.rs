@@ -41,6 +41,20 @@ impl World {
         std::mem::take(&mut self.learn_requests)
     }
 
+    /// 取走累积的槽位交换请求（真人操作链 S6 物品拖拽；取走即清，桥泵
+    /// 每步后调）——`(单位, 槽 a, 槽 b)`；槽位闸全在桥消费拍
+    /// engine_swap_item_slots
+    pub fn drain_swap_item_requests(&mut self) -> Vec<(EntityId, u8, u8)> {
+        std::mem::take(&mut self.swap_item_requests)
+    }
+
+    /// 取走累积的丢弃请求（真人操作链 S6 物品拖拽；取走即清，桥泵每步
+    /// 后调）——`(单位, 槽位)`；物品闸（有物/droppable）全在桥消费拍
+    /// engine_drop_item
+    pub fn drain_drop_item_requests(&mut self) -> Vec<(EntityId, u8)> {
+        std::mem::take(&mut self.drop_item_requests)
+    }
+
     /// 应用一条玩家指令（存在性/存活/越界校验；**所有权校验在 w3server**）。
     ///
     /// Shift 语义（ADR-0017 分刀 1）：`Queued` 包裹先剥壳（嵌套防御性
@@ -149,6 +163,8 @@ impl World {
             | Order::Hold { unit }
             | Order::Patrol { unit, .. }
             | Order::PickupItem { unit, .. }
+            | Order::SwapItemSlots { unit, .. }
+            | Order::DropItem { unit, .. }
             | Order::LearnSkill { unit, .. } => unit,
             // 排队包裹已在剥壳循环展开（into_order 不产 Queued）——逻辑
             // 不可达；防御臂保持 no-panic 契约（None 跳过，不炸世界）
@@ -295,6 +311,18 @@ impl World {
             // 发令事件（令 id 挂在物品句柄上，v1 记余量——同 BuyItem/UseItem）
             Order::PickupItem { unit, item } => {
                 self.pickup_requests.push((unit, item));
+            }
+            // 槽位交换＝旁路入队（PickupItem 同构）：sim 无物品概念纪律
+            // 不动，槽界内/双空 no-op 闸在桥消费拍
+            // engine_swap_item_slots。不镜像发令事件（令 id 挂在物品上，
+            // v1 记余量——同 BuyItem/UseItem/PickupItem）
+            Order::SwapItemSlots { unit, a, b } => {
+                self.swap_item_requests.push((unit, a, b));
+            }
+            // 丢弃落地＝旁路入队（同构）：槽有物/droppable 闸在桥消费拍
+            // engine_drop_item（落地坐标=单位 VM 记账位）
+            Order::DropItem { unit, slot } => {
+                self.drop_item_requests.push((unit, slot));
             }
             // 聊天＝宿主侧事件：世界零语义（正常路径 Match 生效拍已拦截，
             // 此臂为直连 apply 调用方的穷举护栏）

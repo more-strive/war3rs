@@ -17,6 +17,7 @@ mod grounditems;
 mod hero;
 mod invulnerability;
 mod items;
+mod itemslots;
 mod learn;
 mod names;
 mod orderev;

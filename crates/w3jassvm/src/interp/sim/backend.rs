@@ -16,6 +16,12 @@ pub type UseItemOnDestructableWire = (u32, u8, u32);
 /// 拾取请求线型（真人操作链 G4 地面物品）：`(单位世界 id, 物品 VM 句柄
 /// 号)`——物品闸全在引擎消费拍（在地面/射程/背包）
 pub type PickupItemWire = (u32, u32);
+/// 槽位交换请求线型（真人操作链 S6 物品拖拽）：`(单位世界 id, 槽 a,
+/// 槽 b)`——槽位闸全在引擎消费拍（界内/双空）
+pub type SwapItemSlotsWire = (u32, u8, u8);
+/// 丢弃物品请求线型（真人操作链 S6 物品拖拽）：`(单位世界 id, 槽位)`
+/// ——物品闸（有物/droppable）全在引擎消费拍
+pub type DropItemWire = (u32, u8);
 
 /// 模拟后端：CreateUnit 等世界效应的落点，桥接 crate 实现。
 /// owner = 玩家槽位 0..=15（player 句柄减 PLAYER_BASE）。
@@ -357,6 +363,16 @@ pub trait SimBackend {
     /// [`PickupItemWire`]。缺席实现默认空（合成宿主无物品语义——
     /// ADR-0004 默认空转先例）
     fn drain_pickup_requests(&mut self) -> Vec<PickupItemWire> {
+        Vec::new()
+    }
+    /// 取走累积的槽位交换请求（真人操作链 S6 物品拖拽）：形态见
+    /// [`SwapItemSlotsWire`]。缺席实现默认空（同上先例）
+    fn drain_swap_item_requests(&mut self) -> Vec<SwapItemSlotsWire> {
+        Vec::new()
+    }
+    /// 取走累积的丢弃请求（真人操作链 S6 物品拖拽）：形态见
+    /// [`DropItemWire`]。缺席实现默认空（同上先例）
+    fn drain_drop_item_requests(&mut self) -> Vec<DropItemWire> {
         Vec::new()
     }
 

@@ -212,6 +212,10 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 拾取令族（G4 地面物品穷举臂）：落点=物品世界坐标——客户端
         // 地面层渲染归交互腿，v1 无落点（LearnSkill 同规）
         Order::PickupItem { .. } => None,
+        // 槽位交换/丢弃（S6 物品拖拽穷举臂）：无世界落点——背包内/脚下
+        // 操作，HUD 格面变化即反馈（LearnSkill 同规）；客户端拖拽交互
+        // 归 app 面空闲刀
+        Order::SwapItemSlots { .. } | Order::DropItem { .. } => None,
         // 保持姿态（H 键穷举臂）：无落点——原地保持，HUD 提示行即反馈
         Order::Hold { .. } => None,
         // 学技能（真人操作链第二刀）：无落点——HUD 提示行即反馈

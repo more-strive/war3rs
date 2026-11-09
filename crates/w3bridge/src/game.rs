@@ -339,6 +339,30 @@ impl<'a> ScriptedGame<'a> {
                 self.vm.engine_pickup_item(u, item)?;
             }
         }
+        // 槽位交换拍（真人操作链 S6 物品拖拽）：世界旁路的交换请求走 VM
+        // 引擎面（界内/双空闸——记账交换，同单位槽位变化零码表重算）。
+        // 拒（界外/双空）如实丢——与购买同纪律，拒因回执记余量
+        let swaps = self
+            .vm
+            .with_sim_backend(|b| b.drain_swap_item_requests())
+            .unwrap_or_default();
+        for (unit, a, b) in swaps {
+            if let Some(u) = self.vm.handle_of_world(unit) {
+                self.vm.engine_swap_item_slots(u, a, b)?;
+            }
+        }
+        // 丢弃拍（真人操作链 S6 物品拖拽）：世界旁路的丢弃请求走 VM 引擎
+        // 面（有物/droppable 闸——detach 同径离包+技能码/三围整表重算，
+        // 装备加成即时回收）。拒（空槽/锁定物）如实丢——同上纪律
+        let drops = self
+            .vm
+            .with_sim_backend(|b| b.drain_drop_item_requests())
+            .unwrap_or_default();
+        for (unit, slot) in drops {
+            if let Some(u) = self.vm.handle_of_world(unit) {
+                self.vm.engine_drop_item(u, slot)?;
+            }
+        }
         // 学技能拍（真人操作链第二刀）：世界旁路的学技请求走 VM 引擎面
         // （四闸 + 消点 + IncUnitAbilityLevel，native 同径；闸参数 levels/
         // reqLevel 由本侧目录留档带入——VM 不持有 objdata）。拒（无点/

@@ -1,4 +1,5 @@
-//! 旁路令族测试（UseItem/LearnSkill）——自 tests.rs 迁出（体量门禁刀）。
+//! 旁路令族测试（UseItem/LearnSkill/SwapItemSlots/DropItem）——自
+//! tests.rs 迁出（体量门禁刀）并随物品槽令族刀扩充。
 //! 世界只做常规闸 + 旁路入队：语义闸在桥消费拍（断言止于两形入队与
 //! 取走即清、被拒不入队）。
 
@@ -100,4 +101,52 @@ fn learn_skill_bypass_queues_and_drains_clear() {
         Err(ApplyError::NoSuchUnit)
     );
     assert!(w.drain_learn_requests().is_empty(), "被拒的令不入队");
+}
+
+/// 物品槽令族旁路入队（S6 物品拖拽·服务侧半边）：无坐标形式——常规闸
+/// （存在/存活）过了就入队；槽界内/双空（swap）与有物/droppable（drop）
+/// 语义闸在桥消费拍
+#[test]
+fn item_slot_orders_bypass_queue_and_drain_clear() {
+    let mut w = World::empty(single_lane_3v3());
+    let hero = w.spawn(Kind::Hero, 0, None, (256.0, 1024.0));
+
+    w.apply(Order::SwapItemSlots {
+        unit: hero,
+        a: 0,
+        b: 5,
+    })
+    .unwrap();
+    w.apply(Order::DropItem {
+        unit: hero,
+        slot: 2,
+    })
+    .unwrap();
+    assert_eq!(
+        w.drain_swap_item_requests(),
+        vec![(hero, 0, 5)],
+        "按 apply 序入队"
+    );
+    assert_eq!(w.drain_drop_item_requests(), vec![(hero, 2)]);
+    assert!(w.drain_swap_item_requests().is_empty(), "取走即清");
+    assert!(w.drain_drop_item_requests().is_empty(), "取走即清");
+
+    // 单位不存在同常规闸；被拒的令不入队
+    assert_eq!(
+        w.apply(Order::SwapItemSlots {
+            unit: 9999,
+            a: 0,
+            b: 1,
+        }),
+        Err(ApplyError::NoSuchUnit)
+    );
+    assert_eq!(
+        w.apply(Order::DropItem {
+            unit: 9999,
+            slot: 0,
+        }),
+        Err(ApplyError::NoSuchUnit)
+    );
+    assert!(w.drain_swap_item_requests().is_empty(), "被拒的令不入队");
+    assert!(w.drain_drop_item_requests().is_empty(), "被拒的令不入队");
 }

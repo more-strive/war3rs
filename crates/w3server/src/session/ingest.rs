@@ -89,6 +89,8 @@ impl Match {
                 | SimOrder::UseItem { unit, .. }
                 | SimOrder::UseItemOnDestructable { unit, .. }
                 | SimOrder::PickupItem { unit, .. }
+                | SimOrder::SwapItemSlots { unit, .. }
+                | SimOrder::DropItem { unit, .. }
                 | SimOrder::Hold { unit }
                 | SimOrder::Patrol { unit, .. }
                 | SimOrder::LearnSkill { unit, .. } => unit,
@@ -172,6 +174,8 @@ impl Match {
             | SimOrder::UseItem { unit, .. }
             | SimOrder::UseItemOnDestructable { unit, .. }
             | SimOrder::PickupItem { unit, .. }
+            | SimOrder::SwapItemSlots { unit, .. }
+            | SimOrder::DropItem { unit, .. }
             | SimOrder::Hold { unit }
             | SimOrder::Patrol { unit, .. }
             | SimOrder::LearnSkill { unit, .. } => unit,

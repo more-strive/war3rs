@@ -1,8 +1,12 @@
 //! [`SimBackend`] 的 w3sim 适配 impl——自 `backend.rs` 整块迁出（体量
 //! 门禁刀：一 type 一 trait 一 impl 块的 E0119 约束下按域拆块不可行，
-//! 壳留类型定义、肉即本文件）。结构体/字段与辅助域见 `backend.rs`。
+//! 壳留类型定义、肉即本文件）。结构体/字段与辅助域见 `backend.rs`；
+//! 数值装配大方法体在 [`stats`]（外移固有块——本文件逼近上限时的
+//! §4.1 职责缝）。
 
 use super::*;
+
+mod stats;
 
 impl SimBackend for WorldBackend {
     fn unit_invulnerable(&mut self, unit: u32) -> Option<bool> {
@@ -658,6 +662,15 @@ impl SimBackend for WorldBackend {
         self.world_mut().drain_pickup_requests()
     }
 
+    /// 槽位交换/丢弃请求旁路取走（真人操作链 S6 物品拖拽）：直通世界
+    fn drain_swap_item_requests(&mut self) -> Vec<w3jassvm::SwapItemSlotsWire> {
+        self.world_mut().drain_swap_item_requests()
+    }
+
+    fn drain_drop_item_requests(&mut self) -> Vec<w3jassvm::DropItemWire> {
+        self.world_mut().drain_drop_item_requests()
+    }
+
     /// 学技能请求旁路取走（真人操作链第二刀）：直通世界
     fn drain_learn_requests(&mut self) -> Vec<(u32, i32)> {
         self.world_mut().drain_learn_requests()
@@ -689,44 +702,14 @@ impl SimBackend for WorldBackend {
         self.note_ability_forgotten(world, ability);
     }
 
-    /// 随身物品授予的技能码表变化（第一百八十六/一百八十七/一百八十九/
-    /// 一百九十二刀）：按当前背包重算的**整表**求和——移速走独立位（u/s ×
-    /// TICK 量化，加法通道与减速保留系数相乘），攻速走独立位（IAS 百分比，
-    /// 出手节奏除数），四族属性走定义折入（[`w3sim::World::apply_equip_stat`]）。
-    /// 物品能力恒为 1 级（TFT：装备授予不升级），故只查 1 级槽。空表 =
-    /// 归零（卸下即失效）；无目录命中的码不计（未知技能不凭空造加成）
+    /// 随身物品授予的技能码表变化：方法体在 [`stats::WorldBackend::
+    /// apply_item_abilities`]（整表求和 + 四通道落世界）
     fn unit_item_abilities(&mut self, world: u32, abilities: &[i32]) {
-        let mut total = ItemAbilityBonus::default();
-        for code in abilities {
-            if let Some(b) = self.item_bonuses.get(code) {
-                total.speed += b.speed;
-                total.damage += b.damage;
-                total.armor += b.armor;
-                total.max_hp += b.max_hp;
-                total.max_mana += b.max_mana;
-                total.attack_speed += b.attack_speed;
-            }
-        }
-        // 攻击力净额负值（减益族）在整数域无意义——下限钳 0（原版攻击力
-        // 不为负；面板最低 1 由伤害掷骰本身保底），护甲/上限保留负值
-        let stat = w3sim::EquipStatBonus {
-            damage: total.damage.max(0.0).round() as u32,
-            armor: total.armor,
-            max_hp: total.max_hp.round() as i32,
-            max_mana: total.max_mana.round(),
-        };
-        let mut w = self.world_mut();
-        w.set_speed_bonus(world, total.speed * crate::TICK_SECONDS);
-        // 攻速（第一百九十二刀）：多件**线性叠加**（原版 IAS 加法规），
-        // 钳位（−80%/+400%）与世界侧一道在 setter 里
-        w.set_attack_speed_bonus(world, total.attack_speed);
-        w.apply_equip_stat(world, stat);
+        self.apply_item_abilities(world, abilities);
     }
 
-    /// 英雄三围变化（升级成长跟随，97 刀）：目录基值覆写为**当前**三围后
-    /// 走 `definition` 全链重算（派生位/回复/攻速单点事实源），定义换装
-    /// （当前值随差量平移见 `World::apply_hero_growth`）+ 时序画像同系数
-    /// 重缩放。返回派生读数供 VM 侧同步；目录缺席（非桥接目录单位）= None
+    /// 英雄三围变化（升级成长跟随）：方法体在 [`stats::WorldBackend::
+    /// recompute_hero_stats`]（目录覆写 → definition 全链 → 定义换装）
     fn hero_stats_changed(
         &mut self,
         world_id: u32,
@@ -735,31 +718,7 @@ impl SimBackend for WorldBackend {
         agi_v: f32,
         int_v: f32,
     ) -> Option<(f32, f32)> {
-        // 跨源查表同机器（id_lookup——spawn_unit 收口同款，316 余量·补线）
-        let mut data: UnitData = *w3objdata::id_lookup(&self.units.units, &typeid.to_be_bytes())?;
-        data.hero_str = str_v;
-        data.hero_agi = agi_v;
-        data.hero_int = int_v;
-        let mut def = definition(typeid, &data, &self.attr_bonuses);
-        def.base.true_sight = self.true_sight_of(typeid);
-        // 暴击：出生源装配后学习槽覆回（学习型刀——97 刀换装不得抹掉中途
-        // 学的暴击；与 refresh_crit 同优先级）
-        def.base.crit = self.crit_of(typeid);
-        if let Some(&(ability, level)) = self.learned_crit.get(&world_id) {
-            let idx = (level as usize).saturating_sub(1).min(3);
-            def.base.crit = self
-                .crit_profiles
-                .get(&ability)
-                .and_then(|slots| slots[idx])
-                .map(|(chance, multiplier)| w3sim::CritProfile { chance, multiplier })
-                .or(def.base.crit);
-        }
-        let profile = attack_profile_for(&data, &self.attr_bonuses);
-        let out = (def.base.max_hp as f32, def.max_mana);
-        let mut world = self.world_mut();
-        world.apply_hero_growth(world_id, def);
-        world.set_attack_profile(world_id, profile);
-        Some(out)
+        self.recompute_hero_stats(world_id, typeid, str_v, agi_v, int_v)
     }
 }
 
