@@ -332,4 +332,30 @@ mod tests {
         };
         assert_eq!(order_to_wire(&order_from_wire(&o)), o);
     }
+
+    /// 普攻杀树 wire↔sim 往返稳定（G2 攻击目标臂第二段；纯 id 面，吃树
+    /// 同形）+ 排队包裹内令往返（Shift 杀树连招线形态）
+    #[test]
+    fn attack_tree_wire_roundtrip_and_queued() {
+        let o = w3proto::Order::AttackTree {
+            unit: 6,
+            destructible: 1533,
+        };
+        assert_eq!(order_to_wire(&order_from_wire(&o)), o);
+        // 排队包裹：内令经 from_wire → from_order → Queued 还原（坏载荷
+        // 兜底不触——合法内令全链保真）
+        let wrapped = w3proto::Order::queued(o).expect("杀树令应可排");
+        match order_from_wire(&wrapped) {
+            SimOrder::Queued(intent) => {
+                assert_eq!(
+                    intent.into_order(),
+                    Some(SimOrder::AttackTree {
+                        unit: 6,
+                        destructible: 1533,
+                    })
+                );
+            }
+            other => panic!("排队包裹应还原 Queued 意图，实测 {other:?}"),
+        }
+    }
 }

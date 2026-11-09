@@ -79,7 +79,6 @@
 ea-demo）；结论带地址/伪代码与语料锁交叉后落 ADR-0015 | 🔨 在途（探针中） | docs 板行+ADR-0015（探针脚本在 D:	ools
 ea-demo，零仓库代码面） | 2026-11-08 |
 | 本窗（ZCode·相机滚轮探针窗，本会话） | ⑤ **滚轮→相机距离/俯角映射定案（ADR-0015 通道定点问题 Q6）**：w3render 现行滚轮=正交 `zoom_at`（scale 0.04–4.0，倾角恒 52°），原版=透视相机 distance/AoA 联动（拉近趋平视/拉远趋俯视）——差距三层（正交 vs 透视、固定倾角 vs 联动、自定标尺 vs 原版映射）。REA 对本机 Game.dll 1.27.0.52240（testdata 副本）定点逆向滚轮处理链：WM_MOUSEWHEEL→distance/AoA 写入→步长/限值/联动公式，结论带地址/伪代码与语料锁交叉后落 ADR；探针零仓库代码面 | 🔨 在途（探针中） | docs 板行+docs/adr/ | 2026-11-09 |
-| 本窗（ZCode·普攻杀树第二段窗，本会话） | ⑪ **GAMEPLAY G2 余量·普攻杀树第二段（342 首段 sim 腿的上行链全通）**：`w3proto::Order::AttackTree`（tag 17，9B 可排队族）+ w3sim `Order::AttackTree`（apply 分发→`order_attack_destructible` 单源复用；拒码沿 Attack 无敌目标先例=NoSuchUnit 不分类）+ QueuedIntent 第七族扩档（Shift 杀树入队）+ w3server wire 双向换算 + w3replay `to_sim_order`/testkit `order_to_wire` 两臂。**不碰**：w3render app 面（图标窗三件在途树 console/hud/resources 未提交）、客户端点树输入（余量记档）、orderev 破坏物目标事件（既有余量 orderev.rs GetOrderTargetDestructable 恒 Null 不动）。门禁加跑 window 面 clippy（Order 穷举匹配枚举暗口纪律） | 🔨 在途 | w3proto/src/order.rs、w3sim/src/entity/{order,queue}.rs、w3sim/src/world/{orders,orderev}.rs、w3server/src/wire.rs、w3replay/src/{playback,testkit}.rs + 各 crate tests | 2026-11-09 |
 
 
 

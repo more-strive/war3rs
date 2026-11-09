@@ -73,3 +73,44 @@ fn scripted_setup_is_rejected_with_host_hint() {
     r.setup = crate::model::Setup::ScriptedDota;
     assert!(matches!(r.play(), Err(ReplayError::ScriptedNeedsHost)));
 }
+
+/// 普攻杀树令族两换算臂同格锁（G2 攻击目标臂第二段；289「playback/
+/// testkit 同格复刻」纪律的重放侧形态）：`to_sim_order` 换算臂（重放
+/// 路径）与 testkit `order_to_wire` 录制臂（命令流写入路径）——纯 id
+/// 面双向保真 + 排队包裹内令全链还原
+#[test]
+fn attack_tree_conversion_arms_roundtrip() {
+    use crate::testkit::order_to_wire;
+    use w3sim::Order as SimOrder;
+
+    let proto = w3proto::Order::AttackTree {
+        unit: 6,
+        destructible: 1533,
+    };
+    // 重放路径：线上令 → sim 令（to_sim_order 单点）
+    assert_eq!(
+        super::to_sim_order(&proto),
+        SimOrder::AttackTree {
+            unit: 6,
+            destructible: 1533
+        }
+    );
+    // 录制路径：sim 令 → 线上令（testkit order_to_wire 单点）
+    let sim = SimOrder::AttackTree {
+        unit: 6,
+        destructible: 1533,
+    };
+    assert_eq!(order_to_wire(&sim), proto);
+    // 排队包裹全链：sim 内令 → wire 包裹 → 重放换算还原
+    let wrapped = w3proto::Order::queued(proto).expect("杀树令应可排");
+    assert_eq!(
+        super::to_sim_order(&wrapped),
+        SimOrder::Queued(
+            w3sim::QueuedIntent::from_order(SimOrder::AttackTree {
+                unit: 6,
+                destructible: 1533
+            })
+            .expect("杀树令应可排")
+        )
+    );
+}

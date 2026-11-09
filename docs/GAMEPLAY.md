@@ -111,9 +111,17 @@
   破坏物（units 表优先、destructables 次之、双无 false 不变；树无受伤
   /阈值事件面引擎同构不 fire）——三层测 sim 递减/死闸/堵格联动 + VM
   e2e CreateDestructable→伤害→读回→致死→死树拒；量化口径 hp i32 round
-  假设档）。**余量**：combat 攻击目标臂解树（真图 Quelling/普攻杀树——
-  sim combat 目标解析面）、区域伤害集树（apply_point 收集面按
-  destructables 圈查另刀）、widget 全家余量面；
+  假设档）。**普攻杀树全链 ✅（342 sim 腿第一段 + 347 第二段收口——上行链
+  全通）**：`World::order_attack_destructible` 世界入口 + combat 全链
+  （TargetRef{Unit,Tree} 化域/raw 直截走 damage_destructible 单源）+
+  `w3proto::Order::AttackTree`（tag 17，9B 可排队族）apply 分发单源复用 +
+  wire/playback/testkit 换算臂全通 + ingest 穷举臂；测试：attack_tree.rs
+  六锁 + attack_tree_order.rs 三锁（apply 全链/拒绝码归一 NoSuchUnit/
+  排队弹栈）+ wire 往返 + playback/testkit 同格锁。**余量**：客户端点树
+  输入（A 键点树→发送令——撞面窗已带 input.rs describe/marker 穷举臂，
+  发送路径未落）、orderev 破坏物目标事件（GetOrderTargetDestructable 恒
+  Null）、区域伤害集树（apply_point 收集面按 destructables 圈查另刀）、
+  widget 全家余量面；
   life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
 - **G3 破坏物下行 + 渲染 + 交互 ◐（下行腿 ✅ 第三百零八刀 + 交互令族腿 ✅
   第三百一十一刀 + **渲染腿 ✅ 第三百一十刀**（2026-11-08——三腿全通））**：「静态地图件一次下行（语义档：树不走

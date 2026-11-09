@@ -144,18 +144,14 @@ fn queued_attack_tree_executes_on_pop() {
         None,
         "入队不立即生效"
     );
-    // 走到首令到达 → 弹栈执行（距树 50，射程内）
+    // 走到首令到达 → 弹栈执行（距树 50，射程内）→ 出手倒树（hp 100
+    // 恰被 raw 100 一击放倒）。40 tick 余量：树倒后存活巡检下一拍即清
+    // 树臂（首段 autoclear 同款语义），故锁终态（树死+队空）不锁臂
     run(&mut w, 40);
-    let e = w.entity(a).unwrap();
-    assert_eq!(e.attack_destructible, Some(t), "首令到达后弹栈：树臂落位");
-    // 出手倒树（hp 100 恰被 raw 100 一击放倒）
-    let mut fell = false;
-    for _ in 0..30 {
-        run(&mut w, 1);
-        if !w.destructible(t).unwrap().alive {
-            fell = true;
-            break;
-        }
-    }
-    assert!(fell, "弹栈后出手，一击放倒");
+    assert!(
+        !w.destructible(t).unwrap().alive,
+        "弹栈执行后出手，一击放倒"
+    );
+    assert!(w.destruct_dead().contains(&t), "死亡集入册");
+    assert_eq!(w.queue_len(a), 0, "弹栈后队列空");
 }
