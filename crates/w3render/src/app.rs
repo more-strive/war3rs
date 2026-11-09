@@ -578,7 +578,12 @@ fn auto_shot(
     viewer.shot_done_at = Some(viewer.elapsed);
 }
 
-fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonSend<Viewer>) {
+fn setup(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    viewer: NonSend<Viewer>,
+    skin: Option<Res<console::ConsoleSkinRes>>,
+) {
     // 3D 档：Camera2d 退居 UI 像素层（boot_3d 里另起 identity 投影的
     // 2D 相机接 UI），世界渲染交给 Camera3d——此处不再挂默认 2D 相机
     if viewer.t3d_supply.is_none() {
@@ -640,8 +645,14 @@ fn setup(mut commands: Commands, mut images: ResMut<Assets<Image>>, viewer: NonS
     // 热键提示收进栏内右区（顶替原先单独的一行底部提示文本）
     spawn_command_bar(&mut commands);
     // 资源栏（S6-W5 客户端半边）：右上金/木/粮行——数据缺席整行隐藏
-    spawn_resource_bar(&mut commands);
-    header::spawn(&mut commands);
+    spawn_resource_bar(
+        &mut commands,
+        skin.as_ref().and_then(|s| s.0.resource_layout.as_ref()),
+    );
+    header::spawn(
+        &mut commands,
+        skin.as_ref().and_then(|s| s.0.header_layout.as_ref()),
+    );
     let t = &viewer.renderer.terrain;
     let handle = images.add(image_from_rgba(t));
     // 小地图（3.14 余量）：同一张烘焙图再挂一份小尺寸

@@ -1,5 +1,5 @@
 //! UpperButtonBarFrame geometry from UI/FrameDef/UI/UpperButtonBar.fdf.
-//! Panels are not implemented yet, so these labels use the FDF disabled color.
+//! Root placement remains provisional; supplied FDF geometry controls child layout.
 use bevy::prelude::*;
 
 use super::layout;
@@ -83,26 +83,54 @@ pub(super) fn refresh(
     }
 }
 
-pub(super) fn spawn(commands: &mut Commands) {
+pub(super) fn spawn(
+    commands: &mut Commands,
+    definition: Option<&w3formats::fdf::layout::HeaderBarLayout>,
+) {
+    let size = definition.map_or([0.34, 0.022], |l| l.size);
+    let button_size = definition.map_or([0.085, 0.022], |l| l.button_size);
+    let offset = definition.map_or([0.002, 0.0], |l| l.first_button_offset);
+    let fallback = [
+        "UpperButtonBarQuestsButton",
+        "UpperButtonBarMenuButton",
+        "UpperButtonBarAlliesButton",
+        "UpperButtonBarChatButton",
+    ]
+    .map(String::from);
+    let buttons = definition.map_or(fallback.as_slice(), |l| l.buttons.as_slice());
     commands
         .spawn((
             HeaderBar,
             Node {
                 position_type: PositionType::Absolute,
-                left: layout::x(0.002),
+                left: layout::x(0.0),
+                width: layout::x(size[0]),
                 top: Val::Px(0.0),
-                height: layout::y(0.022),
+                height: layout::y(size[1]),
                 ..default()
             },
         ))
         .with_children(|bar| {
-            for label in ["Quests (F9)", "Menu (F10)", "Allies (F11)", "Chat (F12)"] {
+            for (index, name) in buttons.iter().enumerate() {
+                let label = match name.as_str() {
+                    "UpperButtonBarQuestsButton" => "Quests (F9)",
+                    "UpperButtonBarMenuButton" => "Menu (F10)",
+                    "UpperButtonBarAlliesButton" => "Allies (F11)",
+                    "UpperButtonBarChatButton" => "Chat (F12)",
+                    _ => name.as_str(),
+                };
                 bar.spawn((
                     HeaderButton,
                     Interaction::None,
                     Node {
-                        width: layout::x(0.085),
-                        height: Val::Percent(100.0),
+                        width: layout::x(button_size[0]),
+                        height: layout::y(button_size[1]),
+                        margin: UiRect {
+                            left: layout::x(if index == 0 { offset[0] } else { 0.0 }),
+                            ..default()
+                        },
+                        position_type: PositionType::Relative,
+                        top: layout::y(-offset[1]),
                         flex_shrink: 0.0,
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
@@ -117,9 +145,12 @@ pub(super) fn spawn(commands: &mut Commands) {
                             font_size: FontSize::Vh(layout::y_pct(0.01)),
                             ..default()
                         },
-                        TextColor(Color::srgb(0.4, 0.4, 0.4)),
+                        TextColor(Color::WHITE),
                     ));
                 });
             }
         });
 }
+
+#[cfg(test)]
+mod tests;

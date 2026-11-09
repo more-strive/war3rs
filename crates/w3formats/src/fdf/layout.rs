@@ -36,6 +36,8 @@ pub struct HeaderBarLayout {
 pub struct ResourceCellLayout {
     pub icon_offset: [f32; 2],
     pub text_right: f32,
+    /// Positive distance down from the parent top edge.
+    pub text_top: f32,
     pub icon_file: String,
     pub text_name: String,
 }
@@ -159,7 +161,7 @@ pub fn resource_bar(entries: &[Entry]) -> Result<ResourceBarLayout> {
     ];
     let icon_template = entries
         .iter()
-        .find(|e| e.values.first().map(String::as_str) == Some("Texture"))
+        .find(|e| e.values.as_slice() == ["Texture", "ResourceBarIconTemplate"])
         .ok_or_else(|| FormatError::Invalid("ResourceBar icon template missing".into()))?;
     let icon_size = [
         number(field(icon_template, "Width")?)?,
@@ -218,6 +220,11 @@ pub fn resource_bar(entries: &[Entry]) -> Result<ResourceBarLayout> {
                 text_anchor
                     .get(1)
                     .ok_or_else(|| FormatError::Invalid("text right missing".into()))?,
+            )?,
+            text_top: -number(
+                text_anchor
+                    .get(2)
+                    .ok_or_else(|| FormatError::Invalid("text y missing".into()))?,
             )?,
             icon_file: file,
             text_name: text_name.to_owned(),

@@ -59,6 +59,15 @@ pub(crate) fn minimap_frame(game: &Path) -> Option<w3formats::blp::Texture> {
 #[allow(dead_code)] // lib 目标含 window 特性时也见不到 mod render（console_tile 同款记档）
 pub(crate) fn console_skin(game: &Path) -> Option<w3render::app::ConsoleSkin> {
     let skin = w3render::app::ConsoleSkin::new(console_tile(game)?)?;
+    let archives = open_cascade(game).ok()?;
+    let header_layout =
+        super::fdf::load_with_includes(&archives, "UI\\FrameDef\\UI\\UpperButtonBar.fdf")
+            .ok()
+            .and_then(|entries| w3formats::fdf::layout::upper_button_bar(&entries).ok());
+    let resource_layout =
+        super::fdf::load_with_includes(&archives, "UI\\FrameDef\\UI\\ResourceBar.fdf")
+            .ok()
+            .and_then(|entries| w3formats::fdf::layout::resource_bar(&entries).ok());
     let skin = match pick(
         game,
         "UI\\Widgets\\Console\\Human\\human-console-buttonstates2.blp",
@@ -71,6 +80,14 @@ pub(crate) fn console_skin(game: &Path) -> Option<w3render::app::ConsoleSkin> {
         pick(game, "UI\\Feedback\\Resources\\ResourceLumber.blp"),
         pick(game, "UI\\Feedback\\Resources\\ResourceSupply.blp"),
     ]);
+    let skin = match header_layout {
+        Some(layout) => skin.with_header_layout(layout),
+        None => skin,
+    };
+    let skin = match resource_layout {
+        Some(layout) => skin.with_resource_layout(layout),
+        None => skin,
+    };
     let skin = match native_pieces(game) {
         Some(pieces) => skin.with_native_layout(pieces),
         None => skin,
@@ -114,6 +131,28 @@ mod tests {
         assert_eq!(pieces[0].layout.size, [0.256, 0.032]);
         assert_eq!(pieces[5].layout.size, [0.256, 0.176]);
         assert_eq!(pieces[8].texture.width, 64);
+    }
+
+    #[cfg(feature = "window")]
+    #[test]
+    fn top_bar_layouts_load_from_effective_mpq() {
+        let Some(dir) = game_dir() else { return };
+        let archives = open_cascade(&dir).unwrap();
+        let header = super::super::fdf::load_with_includes(
+            &archives,
+            "UI\\FrameDef\\UI\\UpperButtonBar.fdf",
+        )
+        .unwrap();
+        let header = w3formats::fdf::layout::upper_button_bar(&header).unwrap();
+        assert_eq!(header.size, [0.34, 0.022]);
+        assert_eq!(header.buttons.len(), 4);
+        let resources =
+            super::super::fdf::load_with_includes(&archives, "UI\\FrameDef\\UI\\ResourceBar.fdf")
+                .unwrap();
+        let resources = w3formats::fdf::layout::resource_bar(&resources).unwrap();
+        assert_eq!(resources.icon_size, [0.01640625; 2]);
+        assert_eq!(resources.cells[0].text_top, 0.003125);
+        assert!(console_skin(&dir).is_some());
     }
 
     fn game_dir() -> Option<std::path::PathBuf> {

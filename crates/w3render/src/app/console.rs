@@ -64,6 +64,8 @@ pub struct ConsoleSkin {
     /// 小地图石垛框（HumanUITile01）。可选增强件：缺席时小地图保持
     /// 程序色块边框（与背板/格子框独立降级）
     minimap_frame: Option<w3formats::blp::Texture>,
+    pub(crate) header_layout: Option<w3formats::fdf::layout::HeaderBarLayout>,
+    pub(crate) resource_layout: Option<w3formats::fdf::layout::ResourceBarLayout>,
 }
 
 impl ConsoleSkin {
@@ -80,7 +82,22 @@ impl ConsoleSkin {
             tile,
             slot_frame: None,
             minimap_frame: None,
+            header_layout: None,
+            resource_layout: None,
         })
+    }
+
+    pub fn with_header_layout(mut self, layout: w3formats::fdf::layout::HeaderBarLayout) -> Self {
+        self.header_layout = Some(layout);
+        self
+    }
+
+    pub fn with_resource_layout(
+        mut self,
+        layout: w3formats::fdf::layout::ResourceBarLayout,
+    ) -> Self {
+        self.resource_layout = Some(layout);
+        self
     }
 
     pub fn with_resource_icons(mut self, icons: [Option<w3formats::blp::Texture>; 3]) -> Self {

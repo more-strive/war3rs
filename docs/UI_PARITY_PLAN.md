@@ -71,8 +71,8 @@ REA 优先复用已加载正确目标的常驻会话；本机已有 spool 驱动
 | FDF | 提取 86 个 FDF 与 1 个 TOC；语法树与 ConsoleUI 专用解析 | SetPoint/带引号多参数、同文件与显式跨文件 Frame/String/Texture 模板 INHERITS 及 WITHCHILDREN 标记已有解析 API；`w3cli` ConsoleUI 已通过 MPQ 级联递归展开 `IncludeFile` 后解析。TOC 驱动的全量资源图、其他字符串语义、精确继承覆盖规则及地图资源覆盖仍未接通，现有解析器不是完整 FDF 布局引擎 |
 | 坐标基础 | 统一换算入口 `w3render/src/app/layout.rs`（画布 x/y 换算 + 角锚点求解，画布常量与 `w3formats::fdf::layout::CANVAS` 同源）；ConsoleUI 九块、header、资源栏、物品格已迁入，散落的 `/0.8`、`/0.6` 归零 | 查明原版宽屏、DPI、根框坐标和尺寸轴；小地图外层面板、地形节点、视野框、实体标记和警报圈已使用统一画布/父面板比例换算；命令卡仍待确认原版缩放后迁移 |
 | 控制台 | 九块原版图按 FDF UV 与边缘锚点挂载 | 实窗核对开口、视口、透明混合与层级；移除不符合原版的回退拼条和替代框 |
-| Header 按钮 | 四项顺序及尺寸；人族按钮状态贴图已从 `UpperMenuButtonTexture` 按 FDF UV 接入正常/按下/悬停态，文字颜色同步；`w3formats::fdf::layout::upper_button_bar` 已锁定根框/按钮几何 | 根位置仍未由 REA/实窗确认；本地化文字、禁用业务状态及四类面板点击行为仍未接通；typed layout 尚未替换渲染层常量 |
-| 资源栏 | 三项数值、FDF 高度和文字相对锚点；`w3formats::fdf::layout::resource_bar` 已锁定三图标、文本右锚和维护费槽位 | 根位置验证；维护费真实数据与文本；最终字体；typed layout 尚未替换渲染层常量 |
+| Header 按钮 | 四项顺序及尺寸；人族按钮状态贴图已从 `UpperMenuButtonTexture` 按 FDF UV 接入正常/按下/悬停态，文字颜色同步；`w3cli` 从生效 MPQ 读取 `upper_button_bar`，经 `ConsoleSkin` 传入创建函数，驱动根框尺寸、按钮尺寸、首按钮偏移与顺序（缺资源走回退值） | 根位置仍未由 REA/实窗确认；本地化文字、禁用业务状态及四类面板点击行为仍未接通 |
+| 资源栏 | 三项数值、FDF 高度和文字相对锚点；`w3cli` 从生效 MPQ 读取 `resource_bar` 并传入节点创建，驱动栏尺寸、图标尺寸/偏移、文本右锚/纵向偏移/高度；按资源键绑定，声明重排不串值 | 根位置验证；维护费真实数据与文本；最终字体 |
 | 时间指示器 | 尚未完成原版接入 | 查素材、模型/动画与位置，绑定实际昼夜状态 |
 | 物品栏 | 两列三行；构造函数格序与步距证据 | 父框定位、原版边框、全部状态、拖拽与命中；实窗比对 |
 | 技能/命令卡 | 现有四技能骨架 | 原版完整命令卡布局、动态命令和按钮状态；替换固定像素及临时排列 |
@@ -90,3 +90,9 @@ REA 优先复用已加载正确目标的常驻会话；本机已有 spool 驱动
 开发中按改动运行相关 crate 的窗口特性测试与 `cargo check -p w3cli --features window`。提交前按仓库规范完成 `cargo fmt --all`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`；窗口代码另跑带 `window` 的检查。共享工作树仍有其他活刀时，先按协调板安排全仓门禁，不能把其他窗口的在途失败掩盖为本任务通过。
 
 最终逐项确认：原版素材路径正确；布局无猜测残留；字体和状态完整；点击区域对齐；窗口缩放无重叠/溢出；面板交互可用；同状态实窗对比完成。未满足项保留待办，不以测试数量代替一致性结论。
+
+### 2026-11-09：顶部布局对象接入窗口节点
+
+`UpperButtonBar.fdf` / `ResourceBar.fdf` → MPQ 级联/include 加载 → typed layout → `ConsoleSkin` → `setup` 节点创建链已接通。两项布局独立降级，仍保留无资源的回退值；资源文本宽度、字体、维护费与根框挂载策略尚待后续证据/数据链。
+
+验证：`w3formats` 52/52；窗口 app 测试 92/92（含改变几何/顺序后的节点验证）；`w3cli` 控制台真档 5/5；窗口构建、全仓与窗口特性 Clippy 通过。`cargo test --workspace` 因 Windows 拒绝覆盖测试可执行文件而在链接阶段失败（LNK1104），日志位于本地 `.w3cli-out/ui-layout-workspace-tests.log`；本轮未作实窗像素验收，不能记为原版一致。
