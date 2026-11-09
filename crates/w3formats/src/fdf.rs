@@ -7,6 +7,58 @@ pub struct Entry {
     pub children: Option<Vec<Entry>>,
 }
 
+/// Resolve same-file `INHERITS "Template"` declarations for layout consumers.
+/// The source tree remains lossless; this returns a merged clone. Template
+/// properties are copied first and concrete properties override by key.
+pub fn resolve_inheritance(entries: &[Entry]) -> Vec<Entry> {
+    use std::collections::BTreeMap;
+    let mut templates = BTreeMap::new();
+    fn collect<'a>(items: &'a [Entry], out: &mut BTreeMap<String, &'a Entry>) {
+        for e in items {
+            if e.values.len() >= 3 && e.values[0] == "Frame" {
+                out.insert(e.values[2].clone(), e);
+            }
+            if let Some(children) = &e.children {
+                collect(children, out);
+            }
+        }
+    }
+    collect(entries, &mut templates);
+    fn merge(e: &Entry, templates: &BTreeMap<String, &Entry>, depth: usize) -> Entry {
+        if depth > 64 {
+            return e.clone();
+        }
+        let Some(pos) = e.values.iter().position(|v| v == "INHERITS") else {
+            return Entry {
+                values: e.values.clone(),
+                children: e
+                    .children
+                    .as_ref()
+                    .map(|c| c.iter().map(|x| merge(x, templates, depth + 1)).collect()),
+            };
+        };
+        let name_pos = if e.values.get(pos + 1).map(String::as_str) == Some("WITHCHILDREN") {
+            pos + 2
+        } else {
+            pos + 1
+        };
+        let name = e.values.get(name_pos).cloned().unwrap_or_default();
+        let base = templates.get(&name).map(|x| merge(x, templates, depth + 1));
+        let mut values = e.values[..pos].to_vec();
+        let mut children = base.and_then(|b| b.children).unwrap_or_default();
+        for own in e.children.as_deref().unwrap_or(&[]) {
+            let key = own.values.first().cloned().unwrap_or_default();
+            children.retain(|old| old.values.first() != Some(&key));
+            children.push(merge(own, templates, depth + 1));
+        }
+        Entry {
+            values: std::mem::take(&mut values),
+            children: Some(children),
+        }
+    }
+    entries.iter().map(|e| merge(e, &templates, 0)).collect()
+}
+
 /// Parses quoted strings, comments, comma-terminated properties and nested blocks.
 /// This is a syntax layer: inheritance and anchor resolution belong to the UI host.
 pub fn parse(source: &str) -> Result<Vec<Entry>> {
@@ -216,6 +268,36 @@ Frame "BACKDROP" "Console" { Width 0.8, SetPoint BOTTOMLEFT, "Console", BOTTOMLE
         assert!(children
             .iter()
             .any(|e| e.values == ["NormalText", "Template", "KEY_MENU"]));
+    }
+
+    #[test]
+    fn resolves_frame_template_properties() {
+        let tree = parse(r#"Frame "SIMPLEFRAME" "Template" { Width 0.2, } Frame "SIMPLEFRAME" "Concrete" INHERITS "Template" { Height 0.1, }"#).unwrap();
+        let resolved = resolve_inheritance(&tree);
+        assert!(resolved[1]
+            .children
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|e| e.values == ["Width", "0.2"]));
+        assert!(resolved[1]
+            .children
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|e| e.values == ["Height", "0.1"]));
+    }
+
+    #[test]
+    fn resolves_with_children_inherits_marker() {
+        let tree = parse(r#"Frame "SIMPLEFRAME" "Template" { Width 0.2, } Frame "SIMPLEFRAME" "Concrete" INHERITS WITHCHILDREN "Template" { Height 0.1, }"#).unwrap();
+        let resolved = resolve_inheritance(&tree);
+        assert!(resolved[1]
+            .children
+            .as_ref()
+            .unwrap()
+            .iter()
+            .any(|e| e.values == ["Width", "0.2"]));
     }
 }
 
