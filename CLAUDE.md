@@ -35,10 +35,15 @@
  小余量」（TICK 日志读挂点燃料值），死循环几秒烧干、`ExecError(line)`
  直接点名 JASS 行号。别拿全额预算干等：4e9 在 debug 模式要烧 30+ 分钟。
 - **假设档定点逆向通道**（ADR-0015）：语义/数值假设档推不动时，优先走
-  REA 定点逆向定案——目标 `E:\MigratedData\WorkCode\CodeGame\Warcraft III Frozen Throne\Game.dll`
-  （1.27.0.5224 引擎主体；War3.exe 是壳、平台注入 dll 不碰；完整件不进
-  testdata）。结论须带证据（地址/伪代码）并与语料锁交叉后落刀；流程与
-  首批问题队列见 docs/adr/0015（1.26 语义差分纪律同 PRNG 先例）；
+  REA 定点逆向定案——目标 `testdata/WarcraftIIIFrozenThrone/Game.dll`
+  （13,187,048 B，sha256 `e04d1716…`，1.27.0.5224 引擎主体；原
+  `E:\MigratedData\…` 路径 2026-11-09 已失效；War3.exe 是壳、平台注入
+  dll 不碰；完整安装目录不作分发资产（ADR-0014）。**探针一律走
+  `D:\tools\rea-snapshots\rea-job.mjs`**——REA 每个进程新建私有
+  Ghidra 运行目录、退出即删，直连 MCP = 每个新窗口冷启动约 10 分钟；
+  常驻 spool 会话跨窗口复用，探针毫秒级（ADR-0015 成本节）。结论须带
+  证据（地址/伪代码）并与语料锁交叉后落刀；流程与首批问题队列见
+  docs/adr/0015（1.26 语义差分纪律同 PRNG 先例）；
   证据通道三岔口：尺寸/公式→REA、最终像素→实拍/像素分析、素材本体→
   MPQ 直解——OCR/量图类需求先分流，不默认量图（详见 ADR-0015 边界节）。
 - 公共 API 走 crate 根 re-export 保持路径稳定；w3render/w3game 等 client 侧

@@ -1,7 +1,9 @@
 # ADR-0015：假设档定点逆向通道（REA × Game.dll）
 
-日期：2026-11-07 ｜ 状态：通道运行中——首案 Q1 已结（2026-11-07），工具侧
-Ghidra 12.1.4 已配、分析快照热（`D:\tools\rea-demo\game126.snapshot`）
+日期：2026-11-07 ｜ 状态：通道运行中——首案 Q1 已结（2026-11-07），
+Q1b 与 UI 布局续探（2026-11-08/09）；工具侧 Ghidra 12.1.4 已配，探针统一
+走 `D:\tools\rea-snapshots\rea-job.mjs`（常驻 spool 会话，
+成本与复用纪律见文末节）
 
 ## 问题
 
@@ -181,3 +183,48 @@ dc70）各含其 decal 的 W/H 公式——逐个反编译即得选圈本体；d
 manager+0x94 指针表 +0x1d0 字节列身份待认（疑 ShadowImageHash 哈希
 表项或类型结构 0x1d0 列）。公式本体与建筑族分支仍未闭——307 建筑让
 位维持。
+
+## 成本与复用纪律（2026-11-09 实测）
+
+**结论：冷启动只按「REA 进程」付，不按「问题」付；而每个新窗口会新起一个
+进程。** 所以新窗口直连 MCP = 每次等约 10 分钟，这是工具形态而非分析难度。
+
+实测数据（本机 2026-11-09，`Game.dll` 13,187,048 B，Ghidra 12.1.4 / JDK 21）：
+
+| 环节 | 耗时 | 说明 |
+|---|---|---|
+| Headless 启动 | 2.4 s | `ghidra.log` |
+| 导入 + 全量自动分析 | **554 s** | 函数清除 185s / 栈 80s / 常量引用 65s / RTTI 41s / 其余 183s |
+| 桥就绪后的单个探针 | **0.02–1.5 s** | `batch_decompile`、`xrefs`、`search_strings`、`procedure_references` |
+
+当日 13 个探针任务合计约 5 秒；唯一的 9 分 34 秒是 `job-main`（含 `open_binary`）。
+
+**为什么无法靠工程缓存省掉（代码层证据）**：`GhidraClient` 每次启动都调
+`PrivateRuntimeRoot.create({prefix: "rea-ghidra-"})`，Windows 上走
+`WindowsPrivateRuntime.create()` 分配**随机后缀的私有运行目录**，`close()`
+再 `rm -rf` 该目录；只有 `REA_GHIDRA_STARTUP_TIMEOUT_MS` 这类超时项，
+**没有任何「复用已有工程」的开关**。正常退出即删目录，异常退出才留下
+`D:\Temp\rea-ghidra-<随机>` 残迹（不可复用）。
+
+**快照不是分析缓存**：`*.snapshot` 是证据/血缘档（`binding` / `entries` /
+`evidence_bundle` / `workflow_entries`）。反证：`game127.snapshot` 11:11 已存在，
+11:18 的 `open_binary` 仍导入 554 秒。快照的用途是复现与追溯，不是省时间。
+
+**规定动作**：探针一律走 `D:\tools\rea-snapshots\rea-job.mjs`
+（进程外常驻驱动 + spool 队列，跨窗口共享同一个热桥）：
+
+```
+node rea-job.mjs --status              # 驱动/桥是否热
+node rea-job.mjs --warm                # 冷启动（后台，约 9–10 分钟）
+node rea-job.mjs job.json              # 投任务，打印摘要+落盘路径
+node rea-job.mjs --calls='[{"tool":"xrefs","args":{"address":"0x6f381bf0"}}]'
+```
+
+跨窗口实测：新窗口对 11:18 起的会话投 `search_strings`，往返 **0.32 s**，
+证明会话复用与窗口无关；**别杀驱动进程**，杀了就重新付 554 秒。
+
+**配套纪律**：① 一个 job 里打包 `batch_decompile + xrefs + search_strings`，
+省往返；② 大输出落 `spool/out-*.json` 用 grep 定点读——单次 `ui-dimensions`
+输出曾达 695 KB，塞进上下文比分析本身更慢；③ 定点问题先写清（候选地址/
+字段/期望），#1b 三轮未闭的两轮是死路（偏移立即数扫描假阳性、把死代码
+`da00` 误判为活创建器），不是通道慢。
