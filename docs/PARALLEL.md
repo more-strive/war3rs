@@ -81,6 +81,23 @@ ea-demo，零仓库代码面） | 2026-11-08 |
 
 ## 四、当前占用下的安全起步清单
 
+> **2026-11-09 战况快照（327–333 七刀当日落库后巡检刷新；旧 2026-11-04 清单留档其下——
+> 候选已被吃空勿按其认领）**：
+> - **🔨 活窗面谱（进场先核归属）**：GPU 透明层（w3render/terrain3d）｜复活链 sim 腿
+>   （w3sim world 族+w3jassvm interp+w3bridge+w3replay/playback）｜FDF 解析
+>   （w3formats/fdf.rs+lib.rs）｜model-binding（w3cli/render3d）｜另有 HUD 布局/
+>   控制台续刀在途未上板（app/hero_page+console+hud 族 M 态）——认领前先对齐。
+> - **巡检基线（当日 14 时）**：泄漏 8/8 绿｜file_size 绿（input.rs 754 回界）｜
+>   fmt 红仅他窗在途件｜主树 window 档仍红于 c62345f depth_write（GPU 窗收口前，
+>   验证走冻结 worktree 隔离法——见上方暗口提示）。
+> - **face-blocked 高价值余量（等对应面空窗，勿硬抢）**：物品 CD 引擎记账
+>   （w3sim+VM）｜combat 攻击臂/区域伤害集树（w3sim）｜出手声/施法声消费
+>   （app 面动作码 diff）｜计分板内容（2.6 槽位真值在 interp）｜F10 菜单（app 面）｜
+>   CreateDestructable widget 全家（interp）。
+> - **空闲可即开**：⑥ fuzz 真语料（阻塞于 replays 语料分发，同物品槽勘察窗）｜
+>   w3assets 风摆/TXAN 余量（与 GPU 窗错峰）｜⑤ 文档杂务。
+
+
 （2026-11-04 战况：占用表清空、全部文件面释放——多窗开工最好时点。推荐波次一 3–4 窗，互不相交）
 - **⑦ 3.3 技能/buff 语义**（jassvm+bridge+w3sim 三层）：M5 关键路径头号——
   ability 记账（十五刀）+ 施法五相位管道（十六刀）已就绪纯消费侧，含 PRD 与
