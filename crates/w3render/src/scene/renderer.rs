@@ -339,6 +339,34 @@ impl Renderer {
                 }
             })
             .collect();
+        // 可点选破坏物（G2 客户端点树腿）：只留存活位（死树按空地处理，
+        // 不参与命中）；同 cull 口径（视野外不投、省掉 DotA 3.6k 棵树的
+        // 逐帧投影），屏幕投影与实体同式（斜视档贴地高度——树也贴地）
+        let destructibles: Vec<crate::scene::DestructibleMark> = view
+            .destructibles
+            .values()
+            .filter(|d| d.alive)
+            .filter_map(|d| {
+                let world = [f32::from(d.x), f32::from(d.y)];
+                if !cull_bounds.contains(world) {
+                    return None;
+                }
+                Some(crate::scene::DestructibleMark {
+                    id: d.id,
+                    kind: d.kind,
+                    world,
+                    screen: self.camera.project3(
+                        [
+                            world[0],
+                            world[1],
+                            heights::at(&self.heights, world[0], world[1]),
+                        ],
+                        self.viewport,
+                    ),
+                    size_px: crate::scene::DESTRUCT_PICK_SIZE * self.camera.scale,
+                })
+            })
+            .collect();
         let mut culled = 0usize;
         let mut hp_now = BTreeMap::new();
 
@@ -476,6 +504,7 @@ impl Renderer {
             heights: self.heights.clone(),
             entities,
             ground_items,
+            destructibles,
             arts,
             floats,
             markers,

@@ -117,11 +117,20 @@
   `w3proto::Order::AttackTree`（tag 17，9B 可排队族）apply 分发单源复用 +
   wire/playback/testkit 换算臂全通 + ingest 穷举臂；测试：attack_tree.rs
   六锁 + attack_tree_order.rs 三锁（apply 全链/拒绝码归一 NoSuchUnit/
-  排队弹栈）+ wire 往返 + playback/testkit 同格锁。**余量**：客户端点树
-  输入（A 键点树→发送令——撞面窗已带 input.rs describe/marker 穷举臂，
-  发送路径未落）、orderev 破坏物目标事件（GetOrderTargetDestructable 恒
-  Null）、区域伤害集树（apply_point 收集面按 destructables 圈查另刀）、
-  widget 全家余量面；
+  排队弹栈）+ wire 往返 + playback/testkit 同格锁。**客户端点树 ✅（第三百
+  四十八刀——操作面闭环：引擎能砍树但玩家点不到树）**：w3render
+  `Scene.destructibles` 可点层（ClientView 存活位投影、id 序、**不参与光栅
+  化**——3D 窗的树仍由 terrain3d 画，2D 出图像素基线零变化）+
+  `destructible_at` 命中（半体积〔`DESTRUCT_PICK_SIZE` 64wu 假设档〕+slop、
+  同点取最上层=与 `pick` 同一遮挡序）+ `input::command`/`command_for` 右键
+  树臂（优先级**敌单位 > 地面物品 > 树 > 移动**；点中友军时仍是「走过去」）
+  + `marker_point` 落点涟漪 + app 面 `MarkerKind::Attack`/YesAttack 应答音两
+  臂；多选全体受令、Shift 队列同路（AttackTree 属 9B 可排队族）。**余量**：
+  A+点树（现按 A 键布防语义走 attack-move 落点，树不是途中索敌目标——假设
+  档待真机核对）、破坏物选中环/血量显示（原版点树有选择反馈）、
+  `selcircsize` 真值（下行未带，现按兵级体积）、orderev 破坏物目标事件
+  （GetOrderTargetDestructable 恒 Null）、区域伤害集树（apply_point 收集面
+  按 destructables 圈查另刀）、widget 全家余量面；
   life 百分比口径（在册恒 100 实证）REA/真机复核待 G3 前端到端核。
 - **G3 破坏物下行 + 渲染 + 交互 ◐（下行腿 ✅ 第三百零八刀 + 交互令族腿 ✅
   第三百一十一刀 + **渲染腿 ✅ 第三百一十刀**（2026-11-08——三腿全通））**：「静态地图件一次下行（语义档：树不走

@@ -31,17 +31,26 @@ pub(crate) fn refresh_hover_3d(
         hide();
         return;
     };
-    let Some(id) = scene.pick(cursor) else {
-        hide();
-        return;
-    };
-    let Some(s) = scene.entity(id) else {
-        hide();
-        return;
+    // 单位优先；没有单位时退到可点破坏物（G2 客户端点树腿——树/门/木桶
+    // 由本模块的实例层画、没有 Sprite，但右键能砍，所以悬停要给光圈：
+    // 「看起来能点」与「点了有反应」必须是同一批格子）
+    let (world, size_px) = match scene
+        .pick(cursor)
+        .and_then(|id| scene.entity(id))
+        .map(|s| (s.world, s.size_px))
+    {
+        Some(hit) => hit,
+        None => match scene.destructible_at(cursor) {
+            Some(d) => (d.world, d.size_px),
+            None => {
+                hide();
+                return;
+            }
+        },
     };
     let inv = 1.0 / scene.camera.scale.max(1e-4);
-    let (r, y_off) = hover_geo(s.size_px, inv);
-    *xf = decal_transform(scene, [s.world[0], s.world[1] + y_off], r * 2.0, LIFT_HOVER);
+    let (r, y_off) = hover_geo(size_px, inv);
+    *xf = decal_transform(scene, [world[0], world[1] + y_off], r * 2.0, LIFT_HOVER);
     *vis = Visibility::Visible;
 }
 

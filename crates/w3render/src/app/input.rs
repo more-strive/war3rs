@@ -92,6 +92,8 @@ fn ack_order(sound: &mut super::audio::SoundState, view: &w3proto::ClientView, o
     let (unit, attack) = match order {
         Order::Move { unit, .. } | Order::Stop { unit } => (*unit, false),
         Order::Attack { unit, .. } | Order::AttackMove { unit, .. } => (*unit, true),
+        // 攻击破坏物（G2 点树腿）：与攻击单位同族应答音（YesAttack）
+        Order::AttackTree { unit, .. } => (*unit, true),
         _ => return,
     };
     if !view.units.contains(&unit) {
@@ -121,7 +123,7 @@ pub(super) fn submit(
 ) {
     if let Some(world) = scene.and_then(|sc| input::marker_point(sc, &order)) {
         let kind = match order {
-            Order::Attack { .. } => MarkerKind::Attack,
+            Order::Attack { .. } | Order::AttackTree { .. } => MarkerKind::Attack,
             _ => MarkerKind::Move,
         };
         renderer.mark(world, kind);
@@ -156,7 +158,7 @@ pub(super) fn submit_all(
     if let Some(world) = scene.and_then(|sc| batch.iter().find_map(|o| input::marker_point(sc, o)))
     {
         let kind = match batch[0] {
-            Order::Attack { .. } => MarkerKind::Attack,
+            Order::Attack { .. } | Order::AttackTree { .. } => MarkerKind::Attack,
             _ => MarkerKind::Move,
         };
         renderer.mark(world, kind);

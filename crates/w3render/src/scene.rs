@@ -70,6 +70,29 @@ pub struct GroundItem {
     pub screen: [f32; 2],
 }
 
+/// 破坏物点选直径（世界单位）。假设档：与 `Melee` 同级 64——树/门/木桶
+/// 的 `selcircsize` 列尚未随下行带出（G3 下行面只带 id/4CC/位置/血量），
+/// 先按兵级体积取，密集林道下不会互相吞点
+pub const DESTRUCT_PICK_SIZE: f32 = 64.0;
+
+/// 一个可点选的破坏物标记（G2 客户端点树腿）：[`Scene::destructibles`]
+/// 的条目——**只为命中与落点服务，不参与光栅化**（3D 地形面由
+/// `app/terrain3d` 画树，2D 出图仍不画树，故加此层不改变任何像素基线）。
+/// `id` = 下行静态册同一 id 空间 = [`w3proto::Order::AttackTree`] 的
+/// destructible 主键
+#[derive(Debug, Clone, PartialEq)]
+pub struct DestructibleMark {
+    pub id: u32,
+    /// 类型 4CC（DestructableData 行键，如 ATtr/NTtw）
+    pub kind: i32,
+    /// 世界坐标
+    pub world: [f32; 2],
+    /// 屏幕像素中心（点选判定用）
+    pub screen: [f32; 2],
+    /// 屏幕像素直径（[`DESTRUCT_PICK_SIZE`] × 相机缩放）
+    pub size_px: f32,
+}
+
 /// 一个待绘制的实体
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sprite {
@@ -162,6 +185,10 @@ pub struct Scene {
     /// 地面物品标记（G4 交互腿）：id 序（ClientView.ground_items 的
     /// BTreeMap 序——确定性纪律）。压单位层之下绘制
     pub ground_items: Vec<GroundItem>,
+    /// 可点选破坏物（G2 客户端点树腿）：id 序（ClientView.destructibles
+    /// 的 BTreeMap 序——确定性纪律），**只含存活位**（死树不可点：点上去
+    /// 按空地处理，走过去看看）。不参与光栅化（见 [`DestructibleMark`]）
+    pub destructibles: Vec<DestructibleMark>,
     /// 视野外被剔除的数量（诊断用：它应该随相机移动而变化）
     pub culled: usize,
     /// 对局结束提示（winner = 队伍号）
@@ -191,6 +218,27 @@ impl Scene {
             .min_by(|a, b| {
                 // 同点多物：屏幕 y 大者（更南=更近）优先，同 y 取 id 大
                 b.screen[1].total_cmp(&a.screen[1]).then(b.id.cmp(&a.id))
+            })
+    }
+
+    /// 破坏物点选（G2 客户端点树腿）：屏幕点命中的破坏物（最上层者）。
+    /// 命中半径 = 半个体积 + [`crate::input::PICK_SLOP`]；同点多树取「最
+    /// 上层」——与 [`Self::pick`] 同一遮挡顺序（世界 y 大者更南=后画），
+    /// 同 y 取 id 大者，保证「看见哪棵树压在上面」与「点到哪棵树」一致
+    pub fn destructible_at(&self, screen: [f32; 2]) -> Option<&DestructibleMark> {
+        self.destructibles
+            .iter()
+            .filter(|d| {
+                let dx = screen[0] - d.screen[0];
+                let dy = screen[1] - d.screen[1];
+                let r = d.size_px * 0.5 + crate::input::PICK_SLOP;
+                dx * dx + dy * dy <= r * r
+            })
+            .max_by(|a, b| {
+                b.world[1]
+                    .total_cmp(&a.world[1])
+                    .then(b.world[0].total_cmp(&a.world[0]))
+                    .then(a.id.cmp(&b.id))
             })
     }
 

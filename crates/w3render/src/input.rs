@@ -50,6 +50,17 @@ pub fn command(scene: &Scene, screen: [f32; 2], hero: Option<EntityId>) -> Optio
             return Some(Order::Attack { unit, target });
         }
     }
+    // 右键点树/门/木桶 = 攻击它（G2 客户端点树腿；原版伐木同径）。
+    // 只在**没有点中任何单位**时生效：点在友军身上仍按「走过去」，
+    // 别让一棵背景树把友军点击改写成挥树
+    if scene.pick(screen).is_none() {
+        if let Some(d) = scene.destructible_at(screen) {
+            return Some(Order::AttackTree {
+                unit,
+                destructible: d.id,
+            });
+        }
+    }
     let world = order_point(scene, screen)?;
     Some(Order::Move {
         unit,
@@ -109,6 +120,21 @@ pub fn command_for(scene: &Scene, screen: [f32; 2], units: &[EntityId]) -> Vec<O
             }
         }
         return batch;
+    }
+    // 破坏物命中（G2 客户端点树腿）：右键点树 → 全体攻击那棵树。排在
+    // 敌方单位与地面物品之后——树体积大（64 wu），抢在前面会把贴着树根
+    // 的点击吞掉；且只在**没点中任何单位**时生效（点在友军身上是「走
+    // 过去」，见 [`command`] 同款守卫）
+    if scene.pick(screen).is_none() {
+        if let Some(d) = scene.destructible_at(screen) {
+            return units
+                .iter()
+                .map(|&u| Order::AttackTree {
+                    unit: u,
+                    destructible: d.id,
+                })
+                .collect();
+        }
     }
     let Some(world) = order_point(scene, screen) else {
         return Vec::new();
@@ -223,8 +249,14 @@ pub fn marker_point(scene: &Scene, order: &Order) -> Option<[f32; 2]> {
         // 破坏物渲染（渲染腿窗在途），v1 无落点（HUD 提示行即反馈，
         // LearnSkill 同规）
         Order::UseItemOnDestructable { .. } => None,
-        // 攻击破坏物：当前场景尚无可供反馈标记定位的破坏物实体。
-        Order::AttackTree { .. } => None,
+        // 攻击破坏物（G2 客户端点树腿）：落点=树的世界坐标（场景破坏物
+        // 标记层随本刀入 Scene；树上行前那一拍树已倒则退化为无落点——
+        // 命令会换来一条拒令，不该再画涟漪）
+        Order::AttackTree { destructible, .. } => scene
+            .destructibles
+            .iter()
+            .find(|d| d.id == destructible)
+            .map(|d| d.world),
         // 拾取令族（G4 地面物品穷举臂）：落点=物品世界坐标——客户端
         // 地面层渲染归交互腿，v1 无落点（LearnSkill 同规）
         Order::PickupItem { .. } => None,

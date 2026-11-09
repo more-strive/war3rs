@@ -7,7 +7,8 @@ use crate::scene::{MarkerKind, Renderer};
 use crate::terrain::BakeOptions;
 use w3formats::w3e::{Terrain, TilePoint};
 use w3proto::{
-    ClientView, EntityKind, EntityState, GroundItemEntry, GroundItems, ServerMsg, Snapshot,
+    ClientView, Destructables, DestructibleEntry, EntityKind, EntityState, GroundItemEntry,
+    GroundItems, ServerMsg, Snapshot,
 };
 
 const VP: [f32; 2] = [1280.0, 720.0];
@@ -569,4 +570,190 @@ fn right_click_on_empty_ground_stays_plain_move() {
     let batch = command_for(&s, [far[0] + 300.0, far[1]], &[1]);
     assert_eq!(batch.len(), 1, "空地仅 Move");
     assert!(matches!(batch[0], Order::Move { .. }));
+}
+
+// ── 客户端点树（G2 余量·点树输入腿，347 之后杀树链的最后一段客户端面）──
+
+/// 带一棵树的场景变体：树落在相机中心（at_center 决定压在中心还是偏移）
+fn scene_with_tree(ents: Vec<EntityState>, alive: bool, at_center: bool) -> Scene {
+    let mut r = Renderer::new(
+        &terrain(),
+        VP,
+        BakeOptions {
+            px_per_tile: 2,
+            shading: false,
+        },
+    );
+    r.camera = Camera::new([2048.0, 2048.0], 1.0);
+    r.me = Some(0);
+    r.hero = Some(1);
+    let mut v = ClientView::new();
+    v.apply(&ServerMsg::Snapshot(Snapshot {
+        tick: 1,
+        entities: ents,
+        events: vec![],
+    }));
+    // 树 id 1533 = 真图 DotA 树族 id 段样例（下行静态册同一 id 空间）
+    v.apply(&ServerMsg::Destructables(Destructables {
+        entries: vec![DestructibleEntry {
+            id: 1533,
+            kind: i32::from_be_bytes(*b"ATtr"),
+            variation: 0,
+            x: if at_center { 2048 } else { 1848 },
+            y: 2048,
+            z: 0,
+            hp: 100,
+            alive,
+        }],
+    }));
+    r.update(&v, 0.0)
+}
+
+/// 右键点树 → `Order::AttackTree`（原版伐木同径：点哪儿砍哪儿）
+#[test]
+fn right_click_on_tree_dispatches_attack_tree() {
+    let s = scene_with_tree(vec![ent(1, EntityKind::Hero, 0, 400, 400)], true, true);
+    let o = command(&s, screen_center(), Some(1)).expect("点树应有令");
+    assert_eq!(
+        o,
+        Order::AttackTree {
+            unit: 1,
+            destructible: 1533
+        }
+    );
+}
+
+/// 树上压着敌单位 → 攻击单位优先（树不是遮挡脸：点谁打谁）
+#[test]
+fn enemy_unit_on_tree_cell_wins_over_tree() {
+    let s = scene_with_tree(
+        vec![
+            ent(1, EntityKind::Hero, 0, 400, 400),
+            ent(2, EntityKind::Hero, 3, 2048, 2048),
+        ],
+        true,
+        true,
+    );
+    let o = command(&s, screen_center(), Some(1)).expect("应有令");
+    assert_eq!(o, Order::Attack { unit: 1, target: 2 });
+}
+
+/// 树上压着**友军**（自己的兵）→ 走过去，不改写成挥树（点树守卫）
+#[test]
+fn friendly_unit_on_tree_cell_keeps_plain_move() {
+    let s = scene_with_tree(
+        vec![
+            ent(1, EntityKind::Hero, 0, 400, 400),
+            ent(3, EntityKind::Melee, 0, 2048, 2048),
+        ],
+        true,
+        true,
+    );
+    let o = command(&s, screen_center(), Some(1)).expect("应有令");
+    assert!(
+        matches!(o, Order::Move { unit: 1, .. }),
+        "友军点击应退化为移动，实测 {o:?}"
+    );
+}
+
+/// 死树不可点：同一位置按空地处理（Move）——死树在场景里本就不入表
+#[test]
+fn dead_tree_is_empty_ground() {
+    let s = scene_with_tree(vec![ent(1, EntityKind::Hero, 0, 400, 400)], false, true);
+    assert!(s.destructibles.is_empty(), "死树不入可点表");
+    assert!(s.destructible_at(screen_center()).is_none());
+    let o = command(&s, screen_center(), Some(1)).expect("应有令");
+    assert_eq!(
+        o,
+        Order::Move {
+            unit: 1,
+            x: 2048,
+            y: 2048
+        }
+    );
+}
+
+/// 多选右键点树 → 全体 AttackTree 批（与攻击单位同形，一条 TCP 带全批）
+#[test]
+fn multi_select_attacks_tree_as_a_batch() {
+    let s = scene_with_tree(vec![ent(1, EntityKind::Hero, 0, 400, 400)], true, true);
+    let batch = command_for(&s, screen_center(), &[1, 4]);
+    assert_eq!(
+        batch,
+        vec![
+            Order::AttackTree {
+                unit: 1,
+                destructible: 1533
+            },
+            Order::AttackTree {
+                unit: 4,
+                destructible: 1533
+            }
+        ]
+    );
+}
+
+/// 地面物品优先于树：物品贴树根摆放时点物品仍走拾取链（树体积大会吞点，
+/// 故树臂排最后——见 command_for 优先级注释）
+#[test]
+fn ground_item_wins_over_tree() {
+    let mut s = scene_with_tree(vec![ent(1, EntityKind::Hero, 0, 400, 400)], true, true);
+    // 手工塞一件与树同屏位的物品（等价 ClientView 两表同点到达）
+    s.ground_items.push(crate::scene::GroundItem {
+        id: 90_017,
+        code: i32::from_be_bytes(*b"rde1"),
+        world: [2048.0, 2048.0],
+        screen: screen_center(),
+    });
+    let batch = command_for(&s, screen_center(), &[1]);
+    assert_eq!(batch.len(), 2, "Move + Queued 拾取，不是单条杀树令");
+    assert_eq!(
+        batch[0],
+        Order::Move {
+            unit: 1,
+            x: 2048,
+            y: 2048
+        }
+    );
+}
+
+/// A 键（attack-move 布防）点树仍是行军姿态——**不**劫持成定点杀树
+/// （RTS 惯例：A-点击给的是布防落点，树是途中障碍不是目标令）
+#[test]
+fn attack_move_keeps_posture_on_tree_cell() {
+    let s = scene_with_tree(vec![ent(1, EntityKind::Hero, 0, 400, 400)], true, true);
+    let o = attack_move_command(&s, screen_center(), Some(1)).expect("应有令");
+    assert_eq!(
+        o,
+        Order::AttackMove {
+            unit: 1,
+            x: 2048,
+            y: 2048
+        }
+    );
+}
+
+/// 落点反馈：杀树令的涟漪落在树身上（347 之前该臂恒 None——场景里没有
+/// 破坏物实体；本刀标记层入 Scene 后补上）
+#[test]
+fn attack_tree_marker_point_is_tree_world() {
+    let s = scene_with_tree(vec![ent(1, EntityKind::Hero, 0, 400, 400)], true, false);
+    let p = marker_point(
+        &s,
+        &Order::AttackTree {
+            unit: 1,
+            destructible: 1533,
+        },
+    )
+    .expect("树在场景中应有落点");
+    assert_eq!(p, [1848.0, 2048.0]);
+    // 树上行前那拍已倒（id 不在表）：无落点，不画涟漪
+    assert!(marker_point(
+        &s,
+        &Order::AttackTree {
+            unit: 1,
+            destructible: 9_999
+        }
+    )
+    .is_none());
 }

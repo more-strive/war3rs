@@ -644,3 +644,84 @@ fn ground_items_project_hit_and_raster() {
         GROUND_ITEM
     );
 }
+
+/// 破坏物可点层（G2 客户端点树腿）：ClientView.destructibles 存活位 →
+/// Scene 投影 + `destructible_at` 命中面 + 三条纪律——死者不入表（死树
+/// 按空地处理）、视野外不投（DotA 3.6k 棵树不全量投影）、同点多树取最
+/// 上层（与 `pick` 同一遮挡序：y 大者更南，同 y 取 id 大者）。
+///
+/// **不参与光栅化**：本层只为命中/落点服务，2D 出图像素基线零变化
+/// （3D 窗的树由 `app/terrain3d` 画）
+#[test]
+fn destructibles_project_hit_and_skip_dead() {
+    use w3proto::{Destructables, DestructibleEntry};
+    let mut v = view_with(
+        1,
+        vec![ent(1, EntityKind::Hero, 0, 2048, 2080, 600)],
+        vec![],
+    );
+    let entry = |id: u32, x: i16, y: i16, alive: bool| DestructibleEntry {
+        id,
+        kind: i32::from_be_bytes(*b"ATtr"),
+        variation: 0,
+        x,
+        y,
+        z: 0,
+        hp: 50,
+        alive,
+    };
+    v.apply(&ServerMsg::Destructables(Destructables {
+        entries: vec![
+            entry(1533, 1948, 2048, true),  // 左：活树
+            entry(1534, 2148, 2048, true),  // 右：活树
+            entry(1535, 2048, 2048, false), // 死树：不入表
+            entry(1536, 9000, 9000, true),  // 视野外：cull 不投
+            entry(1537, 2048, 2300, true),  // 同点双树（叠放）
+            entry(1538, 2048, 2300, true),
+        ],
+    }));
+    let scene = renderer().update(&v, 0.0);
+
+    let ids: Vec<u32> = scene.destructibles.iter().map(|d| d.id).collect();
+    assert_eq!(ids, vec![1533, 1534, 1537, 1538], "存活位/视野内/ id 序");
+    assert!(scene
+        .destructibles
+        .iter()
+        .all(|d| d.kind == i32::from_be_bytes(*b"ATtr")));
+
+    // 命中：屏位正中必中；半径 = 体积半(64×0.625/2=20) + slop(3)
+    let left = scene.destructibles[0].clone();
+    assert_eq!(left.size_px, 64.0 * 0.625, "体积随相机缩放");
+    assert_eq!(scene.destructible_at(left.screen).map(|d| d.id), Some(1533));
+    assert_eq!(
+        scene
+            .destructible_at([left.screen[0] + 22.0, left.screen[1]])
+            .map(|d| d.id),
+        Some(1533),
+        "半体积 + slop 内仍命中"
+    );
+    assert!(
+        scene
+            .destructible_at([left.screen[0] - 40.0, left.screen[1]])
+            .is_none(),
+        "半径外不命中"
+    );
+    // 死树位置 = 空地（中心那棵已倒，左右两棵都够不着）
+    assert!(
+        scene.destructible_at([640.0, 360.0]).is_none(),
+        "死树不可点"
+    );
+
+    // 同点叠放：id 大者（后画）在最上层
+    let stacked = scene
+        .destructibles
+        .iter()
+        .find(|d| d.id == 1537)
+        .unwrap()
+        .screen;
+    assert_eq!(
+        scene.destructible_at(stacked).map(|d| d.id),
+        Some(1538),
+        "同点多树取最上层"
+    );
+}
