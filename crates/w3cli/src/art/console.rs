@@ -88,12 +88,7 @@ pub(crate) fn console_skin(game: &Path) -> Option<w3render::app::ConsoleSkin> {
 #[cfg(feature = "window")]
 fn native_pieces(game: &Path) -> Option<Vec<w3render::app::ConsolePiece>> {
     let archives = open_cascade(game).ok()?;
-    let bytes = archives
-        .iter()
-        .rev()
-        .find_map(|a| a.read_file("UI\\FrameDef\\UI\\ConsoleUI.fdf").ok())?;
-    let source = std::str::from_utf8(&bytes).ok()?;
-    let tree = w3formats::fdf::parse(source).ok()?;
+    let tree = super::fdf::load_with_includes(&archives, "UI\\FrameDef\\UI\\ConsoleUI.fdf").ok()?;
     let layouts = w3formats::fdf::layout::console_textures(&tree).ok()?;
     layouts
         .into_iter()

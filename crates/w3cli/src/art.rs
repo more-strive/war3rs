@@ -7,6 +7,8 @@ use std::path::Path;
 use w3mpq::{Archive, VirtualFileSystem as _};
 
 pub(crate) mod console;
+#[allow(dead_code)]
+pub(crate) mod fdf;
 
 /// 打开游戏 MPQ 级联（按游戏加载序，后开优先）。目录下一个 MPQ 都没有才算用法错误
 pub(crate) fn open_cascade(game: &Path) -> Result<Vec<Archive>, Box<dyn std::error::Error>> {

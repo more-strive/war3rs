@@ -68,7 +68,7 @@ REA 优先复用已加载正确目标的常驻会话；本机已有 spool 驱动
 
 | 区域 | 当前已有 | 仍需操作 |
 |---|---|---|
-| FDF | 提取 86 个 FDF 与 1 个 TOC；语法树与 ConsoleUI 专用解析 | SetPoint/带引号多参数、同文件与显式跨文件 Frame/String/Texture 模板 INHERITS 及 WITHCHILDREN 标记已有解析 API；跨文件覆盖顺序和 String 字段合并有测试。IncludeFile/TOC 运行时加载图、其他字符串语义、精确继承覆盖规则及有效地图资源覆盖仍未接通，现有解析器不是完整 FDF 布局引擎 |
+| FDF | 提取 86 个 FDF 与 1 个 TOC；语法树与 ConsoleUI 专用解析 | SetPoint/带引号多参数、同文件与显式跨文件 Frame/String/Texture 模板 INHERITS 及 WITHCHILDREN 标记已有解析 API；`w3cli` ConsoleUI 已通过 MPQ 级联递归展开 `IncludeFile` 后解析。TOC 驱动的全量资源图、其他字符串语义、精确继承覆盖规则及地图资源覆盖仍未接通，现有解析器不是完整 FDF 布局引擎 |
 | 坐标基础 | 统一换算入口 `w3render/src/app/layout.rs`（画布 x/y 换算 + 角锚点求解，画布常量与 `w3formats::fdf::layout::CANVAS` 同源）；ConsoleUI 九块、header、资源栏、物品格已迁入，散落的 `/0.8`、`/0.6` 归零 | 查明原版宽屏、DPI、根框坐标和尺寸轴；小地图外层面板、地形节点、视野框、实体标记和警报圈已使用统一画布/父面板比例换算；命令卡仍待确认原版缩放后迁移 |
 | 控制台 | 九块原版图按 FDF UV 与边缘锚点挂载 | 实窗核对开口、视口、透明混合与层级；移除不符合原版的回退拼条和替代框 |
 | Header 按钮 | 四项顺序及尺寸；人族禁用态原图 | 确认根位置；正常/按下/悬停态；本地化文字；接通四类面板 |
