@@ -1369,3 +1369,43 @@ REA 证据 ID / 原始结果 / 地址：
 - **写编排唯一性定案**：xrefs FUN_6f2f2a80 恰 1 处=槽 13 thunk 体内——**整条存档写链唯一入口=CSaveGame 虚表槽 13**（槽13→FUN_6f2f2a80 块头/载荷→FUN_6f878ec0→FUN_6f879dd0→FUN_6f878cc0）。
 - 未决：① FUN_6f878cc0 位写基元；② 上下文节点构造侧与文件句柄字段；③ FUN_6f879700/6f164310；④ 块头类型/序号取值域。
 - 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
+
+### E-0083 170 属性处理器 fnA 逐体分类——FDF 值语义最终层第一刀（部分证据，2026-11-10 第十一窗续五/共享桥 2 job + 零桥分析）
+
+（命名注记：E-0069 未决① 收口。**撞号**：原拟 E-0082，登记时存档窗 `1328357` 已落库 E-0082，按提交序让号取 E-0083。**勘误注**：E-0075 现存双条目——本窗 `2e60c7a`（运行时构造区普查，先提交）与他窗 `7f3df6f`（INHERITS 施加 AST 级产品化，后提交未让号）；按「以提交序为准」两面并存，后续引用请以提交哈希区分。）
+
+- 任务/范围：E-0069 未决①——170 条属性注册表的 106 个唯一处理器 fnA 逐体伪码全量与形状分类；E-0069 未决②观察矩阵。
+- 目标二进制及哈希复核：`Game.dll` sha256 `e04d1716…7b09d0c3a`（open_binary 回执+E: 真路径，沿 E-0055 口径）。
+- REA：`job-e82a-attr22.json` → `out-20261110141941-e82a-attr22-3p4y.json`（sha256 前 16 `215337c2f2516f0d`，22/22）；`job-e82b-attr83.json` → `out-20261110142152-e82b-attr83-pxg4.json`（84/84）。共享热桥（pid 4256，队列 0，未冷启未切换）。**过程勘误**：初判「84 址在库已覆盖」系子串假阳性（hex dump 误中）——真实空洞 84，e82b 补投；job/raw 文件名保留 e82 投递名（spool 互查纪律）。
+- 解析：`evidence/parsers/probe_e0083_attr_handlers.py` → `evidence/summaries/e0083-attr-handlers.txt`（317 行，sha256 `b15c685f…dc23ebb`，断言 10/10，双跑同哈希）。
+- 事实①（覆盖）：170 条 ↔ 106 唯一处理器（平均 1.6 条/处理器）；伪码 e82a 22 + e82b 84 = **106 全量**。
+- 事实②（**处理器公共骨架**）：`FUN_6f07f8b0`（值读取，41/106 处理器含调、共 100 次）→ 中间存储/被调 → `FUN_6f07f860`（收尾，95/106、128 次）；被调集中度 top：8b0、860、FUN_6f07f9c0/39、FUN_6f07fcf0/23、FUN_6f07fbc0/15、**FUN_6f07f950/13（=E-0052 默认工厂助手在此复用）**、Ordinal_501/10。
+- 事实③（形状分布）：multi 73、set+call 29、token-switch-set 3、thin 1。**共享处理器按 token-switch(ecx) 分派**（例 0x6f073ee0 五条目：DecorateFileNames→[param_2+0x54]=1、SetAllPoints→+0x80、TabFocusPush→+0xb4、TabFocusDefault→+0xa0、TabFocusCurrent→+0xa4，各置 1）；**存储目标恒为 param_2（帧对象）**，旗标类恒置 1。
+- 事实④（互证）：E-0069 表三 170×5 字段与 E-0073 产品化 `framedef.rs` ATTR 表逐条相等（断言）；共享处理器 top 与 E-0069 同判。
+- 事实⑤（valB 观察矩阵，E-0069 未决②只登记相关性）：valB=0 → multi×101/set+call×38/token-switch×11/thin×1；valB=1（19 条：Frame/Texture/String/Backdrop/SetPoint/FrameStyle/LayerStyle 等）→ multi×15/set+call×1/token-switch×3——valB=1 条目显著偏向块内嵌套语句形态，与「块内语句位」假设相容但不证。
+- 适用范围：106 处理器伪码全量在库（两 raw）、形状/骨架/共享分派结构、valB 相关性。**不含**：被调 setter/读取族逐体语义（值语义第二刀）、字段偏移→成员名对齐、valB/valC 定案。
+- 实现：纯取证刀，`src/` 零改动，未跑 test/build（无产品变更不涉工程验证）；断言 10/10+双跑同哈希。
+- 未决：① 值读取/收尾族 FUN_6f07f8b0/860/9c0/cf0/fbc0 逐体（值语义第二刀，此后 170 条即可全语义化）；② store 偏移↔帧对象成员对齐（E-0053 拷贝集/RTTI 布局）；③ valB/valC 定案。
+- 提交刀面：2 job + 2 raw + 探针 + 摘要 + 本条登记，共 5 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途。
+
+### E-0078 窗口创建契约层产品化（已验证，2026-11-10 第十一窗转写码线/零桥）
+
+- 目标：消费 E-0012（`FUN_6f0e7d10` 主窗创建全档、`FUN_6f0e9db0` BlizPlay 注册/创建段）+ E-0018/E-0061（wndproc 锚）+ 本窗取证线常量口径；纯写码刀，零 REA 投递。认领块（22:34）已随邻刀整文件入库，见 HEAD 认领段。
+- 实现：`crates/war3/src/window/`——`contract`（常量/双分支 `Mode`/`icon_slot` 钳位语义/公开 SDK 样式位分解）、`backend`（`WindowApi` 后端抽象 + `create_main_window`/`create_blizplay_window` 两条 E-0012 转录序列）、`recording`（记录后端，可注入失败位）、`win32`（feature="win32" 门内 windows-sys 0.59 真后端，默认档空占位）；`crates/war3/tests/window_e0078.rs` 8 项。ICON_TABLE 两槽（`WAR3.ICO`/`WAR3X.ICO`）由真档指针表 `0x6fb66a98` 直读定名。
+- 契约钉死项：主窗类 `"Warcraft III"`（style 0x20=CS_OWNDC、wndproc 锚 0x6f0e7e50、`LoadImageA` 型 1/0×0/0x40、光标 `"BlizzardCursor.cur"` 失败回退 `LoadCursorA(inst,0x7f00)` 且**回退支仍带模块实例**）；双分支（窗口化 ex 0x40000/style 0x6cf0000/CW_USEDEFAULT×4 vs 全屏 ex 0x40100/style 0x87000000/尺寸取结构 +8/+0xc）；标题两支均 `"Warcraft III"`（E-0012 伪码实参，闭合「标题未知」预期）；BlizPlay（类 style 0/hIcon 0/hbrBackground 0/`LoadCursorA(NULL,0x7f00)`/仅一次注册守卫 DAT_6fbc5dd4 语义=注册成功才置位/创建 ex 8/"Blizzard Player"/style 0x82000000/ShowWindow(1)；gamma 链属 E-0018 设备面不在本层）。
+- **样式位分解口径**：0x87000000 = WS_POPUP|WS_CLIPSIBLINGS|WS_CLIPCHILDREN + **位 0x0100_0000 不在公开 WinUser WS_ 表**——按「未命中留空不命名」纪律留空（首版测试曾误标 WS_VISIBLE=0x1000_0000，已按位值复核修正）；0x6cf0000 七位全中（=CLIPSIBLINGS|CLIPCHILDREN|WS_OVERLAPPEDWINDOW 位并）。
+- `icon_slot` 语义勘误（实现期自查）：原式 `-(uint)(p<2)&p` 是**对比较结果取负做掩码**（p<2→全 1 掩码取 p；否则 0），非对 p 取反——0xFFFFFFFF 应得槽 0；首版 `wrapping_neg(p)&p` 实现错，已修并加测试锚。
+- 验证：`./war3rs.ps1 test` **29 套件全绿 / EXIT=0**（window_e0078 8 项：注册序列/光标回退不中止/注册失败短路/图标钳位四例/BlizPlay 守卫+二次不重注册+失败守卫不置位/常量身份锚 19 项/样式分解含未命名位断言）；`cargo check -p war3 --features win32` 绿（windows-sys 0.59 真 FFI 后端编译过，四 feature：Foundation/Graphics_Gdi/System_LibraryLoader/UI_WindowsAndMessaging）。
+- 适用范围：窗口创建静态契约与调用序列（记录后端口径）；win32 后端为形状转录未经运行期窗口验证。
+- 未决：① wndproc 运行时实现（E-0018 主窗消息面/E-0061 BlizPlay 已有证据，另刀）；② `0x0100_0000` 样式位语义（非公开 WS_ 位，留开）；③ 0x6fbc56b4/56b8（BlizPlay 宽高全局）写侧与 E-0005 偏好对接；④ win32 后端运行期验证（需进程窗口环境）。
+- 提交刀面：window/ 五文件 + 测试 + Cargo.toml/Cargo.lock/lib.rs 自有增量 + 本条登记；不触 `docs/matrix.md`、不触他窗在途（framedef.rs/EVIDENCE 他窗段）。
+
+### E-0079 FDF 属性名映射产品化——154 名表 × 字典活档互证 + 字典布局勘误（2026-11-10 23:12 第十窗写码线续/零桥）
+
+- **消费**：E-0069（154 名名单 + 语料抽查锚）、E-0057（字典表 + 六槽/锚族订正）、E-0011（表布局）、E-0066/E-0073（ATTR_ENTRIES 属性静态面）、E-0016/E-0019/E-0030/E-0062（0x189 锚链/语句派发名未定案）。
+- **产品**：`framedef.rs` 第五面——`ATTR_TOKEN_NAMES[154]`（e0069 摘要第三节机械提取非手录，token 升序）+ `attr_token_name` 二分查询 + 字典常量 `ATTR_DICT_VA/STRIDE/COUNT/SLOTS`。`tests/framedef_e0079.rs` 5 档：① 字典活档互证（234 槽列值 0x101..0x1ea 严格连续 +1、154 名逐对在**列值 t+1** 全等、对照组列值 t 处匹配恰 0——位移系全表结构非巧合）② 覆盖双射（170 行全有名、154 名两两互异）③ 语料抽查锚 6（SetPoint/Width/Height/SetAllPoints/BackdropBackground/Backdrop）④ 名句法域 `^[A-Za-z][A-Za-z0-9]*$` ⑤ 位移裁决锚。
+- **字典布局定案（勘误 E-0011 + E-0057 布局口径）**：0x6f958634 实为 78 条 × 24B、每条**三**个 `{名指针@+j*8, 列值@+j*8+4}` 对（j=0..2）共 234 槽，列值域 0x101..0x1ea 严格连续 +1，**列值 = 词法 token + 1（全表均匀位移）**。E-0011「{名1,token,名2}/名2=token+1/token 每条+3」与 E-0057「存值 T=名2 的 token、名1=T−1」皆 2 槽错读（每条漏第三槽、156 名计实 234 名）；E-0057「名1=T−1」恰抵消 +1 位移，**故两档的 token 结论不受影响、布局描述失效**。
+- **四项消费侧裁决**：① 词法 **0x120=Backdrop**（字典列值 0x121 × 属性表行 23 双源）——勘误 E-0057「0x120 字典无名」，E-0062 处理器「名+'/'模板查找、名未定案」定案名=Backdrop；② 锚族 **TOPRIGHT=词法 0x1be、TOPLEFT=0x1bf**（E-0057 勘误两项记反，其余七项 BOTTOM..RIGHT=0x1b9..0x1c1 维持；阶梯侧复核留词法线）；③ E-0057 旁注 `INHERITS=0x16a/WITHCHILDREN=0x16b` 系 0x18a/0x18b 誊写误（0x16b=Font 行 165；E-0069 walk 类 0xab/0xac 合）；④ E-0057「字典名 156/154」计数系错读口径（234 名含运算符/标签，关键字名 154 维持）。
+- **验证**：冻结探针 worktree（HEAD b8405a1 + 本刀两文件；共享树 lib 被在途 E-0078 `window/contract.rs` bool.wrapping_neg 编译错打红，取数记档）：`--test framedef_e0079` **5/5**、回归 e0073 6/6 + e0065 7/7、全 workspace **147 通过 0 失败**（HEAD 基线 142 + 本刀 5）；clippy 本刀文件零告警（全仓 chunks_exact/hex 分组等既有漂移不越窗修）。
+- **未决留开**：字典列值 +1 位移成因（表内索引制 vs 词法域差一）未证；TOPRIGHT/TOPLEFT 阶梯侧复核；valB/valC 语义（沿 E-0066/E-0069 未决）；170 处理器逐体语义。
+- **提交刀面**：`crates/war3/src/framedef.rs`、`crates/war3/tests/framedef_e0079.rs`、`docs/matrix.md`（行 21）、`crates/war3/src/lib.rs`（文档行）、`docs/EVIDENCE.md`（本条）。

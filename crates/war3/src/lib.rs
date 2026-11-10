@@ -12,6 +12,7 @@
 //! `framedef`（帧定义体系静态面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发注册表）。
 
 pub mod blp;
+pub mod window;
 pub mod boot;
 pub mod fdf;
 pub mod framedef;

@@ -1,0 +1,16 @@
+//! 窗口创建契约层：Game.dll 注册类与创建序列的产品化。
+//!
+//! 证据：E-0012（创建序列全档）、E-0018（wndproc/光标回退）、E-0056/E-0061
+//! （本窗取证线的常量比对口径与 wndproc 锚）。结构：
+//! - [`contract`]：常量与样式分解（公开 SDK 值对照，同 E-0056 GL 常量口径）；
+//! - [`backend`]：`WindowApi` 后端抽象 + 两条创建序列函数（E-0012 转录）；
+//! - [`recording`]：记录后端（确定性契约断言）；
+//! - [`win32`]：feature="win32" 门内 FFI 真后端（默认档为空占位类型）。
+
+pub mod backend;
+pub mod contract;
+pub mod recording;
+pub mod win32;
+
+pub use backend::{create_blizplay_window, create_main_window, BlizPlayState, CursorName, WindowApi};
+pub use contract::{icon_slot, Mode};
