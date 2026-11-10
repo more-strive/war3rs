@@ -1,0 +1,7 @@
+{
+  "calls": [
+    { "tool": "search_bytes", "args": { "pattern": "2c8e956f" } },
+    { "tool": "search_bytes", "args": { "pattern": "7095956f" } },
+    { "tool": "search_bytes", "args": { "pattern": "108e956f" } }
+  ]
+}

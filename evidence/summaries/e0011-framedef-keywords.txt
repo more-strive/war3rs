@@ -1,0 +1,91 @@
+# E-0011 FrameDef 词法器关键字-token 表（Game.dll e04d1716…，表 0x6f958634-0x6f958e4c 附近）
+# 条目 24B {char* 名1, int token, char* 名2}，名2=token+1；token 每条 +3（中间为非表 token 类）
+# 来源：search_bytes 指针定位 + read_bytes 表区/字符串区（raw out-…e11-kwtable*.json）
+# token	名1	名2
+0x101	Literal Long	Literal Float
+0x104	<<=	>>=
+0x107	<=	>=
+0x10a	&&	||
+0x10d	--	+=
+0x110	*=	/=
+0x113	|=	^=
+0x116	>>	<<
+0x119	StringList	Texture
+0x11c	IncludeFile	Alpha
+0x11f	Anchor	UseActiveContext
+0x122	BackdropBackground	BackdropTileBackground
+0x125	BackdropCornerFile	BackdropCornerFlags
+0x128	BackdropBackgroundSize	BackdropLeftFile
+0x12b	BackdropRightFile	BackdropBottomFile
+0x12e	BackdropBlendAll	BackdropEdgeFile
+0x131	BackgroundArt	SpriteCamera
+0x134	ButtonText	ButtonPushedTextOffset
+0x137	CameraAoA	CameraFarZ
+0x13a	CameraPosition	CameraRotation
+0x13d	ChatDisplayScrollBar	ChatDisplayEditBox
+0x140	ChatDisplayBorderSize	ListButtonBorderSize
+0x143	CheckBoxCheckHighlight	CheckBoxDisabledCheckHighlight
+0x146	ControlArt	ControlStyle
+0x149	ControlPushedBackdrop	ControlDisabledBackdrop
+0x14c	ControlFocusHighlight	ControlMouseOverHighlight
+0x14f	CtrlAutoDown	CtrlAutoTrack
+0x152	CursorSprite	DecorateFileNames
+0x155	DialogOkButton	DialogCancelButton
+0x158	DoNotRegisterName	EditBorderSize
+0x15b	EditText	EditTextColor
+0x15e	EditTextFrame	EditTextHeight
+0x161	EditSetFocus	EditHighlightInitial
+0x164	File	Fog
+0x167	FogDensity	FogDepth
+0x16a	FogList	ModelName
+0x16d	FontColor	FontHeight
+0x170	FontDisabledColor	FontJustificationH
+0x173	FontJustificationOffset	FontShadowColor
+0x176	JUSTIFYTOP	JUSTIFYMIDDLE
+0x179	JUSTIFYLEFT	JUSTIFYCENTER
+0x17c	FontFlags	FontCharSpacing
+0x17f	FrameStyle	GridInsets
+0x182	HighlightColor	HighlightType
+0x185	HighlightAlphaMode	HighlightOutlineOffset
+0x188	HighlightBorderSize	HitRectInsets
+0x18b	INHERITS	WITHCHILDREN
+0x18e	LayerStyle	Light
+0x191	LightFlag	LightList
+0x194	LightAmbientColor	LightAmbientIntensity
+0x197	LightDirectionalIntensity	ListBoxItem
+0x19a	ADDBEGINNING	ListBoxBorder
+0x19d	ListBoxItemHeight	ListBoxScrollBar
+0x1a0	FocusColor	MenuItemHeight
+0x1a3	MenuFontHeight	MenuBorder
+0x1a6	MessageFrameInsets	MessageFrameStyle
+0x1a9	BOTTOMUP	TOPDOWN
+0x1ac	NAMED	PopupTitleFrame
+0x1af	PopupMenuFrame	PopupButtonInset
+0x1b2	ScrollBarIncButtonFrame	ScrollBarDecButtonArt
+0x1b5	RadioItem	MaxScroll
+0x1b8	SetAllPoints	SetPoint
+0x1bb	BOTTOMLEFT	BOTTOMRIGHT
+0x1be	TOP	TOPRIGHT
+0x1c1	LEFT	RIGHT
+0x1c4	SliderThumbButtonArt	SliderMinValue
+0x1c7	SliderStepSize	SliderInitialValue
+0x1ca	SliderLayoutVertical	SliderIsContinuous
+0x1cd	TextAreaScrollBar	TextAreaLineHeight
+0x1d0	TextAreaInset	TextAreaMaxLines
+0x1d3	StatusBarSprite	TextMode
+0x1d6	TabFocusDefault	TabFocusNext
+0x1d9	Text	TextLength
+0x1dc	ToolTip	UseTexture
+0x1df	UseBackdrop	UseHighlight
+0x1e2	ShortcutKey	DisabledTexture
+0x1e5	PushedTexture	CheckedTexture
+0x1e8	DisabledText	NormalText
+# 互证（vs E-0010 语料归纳）：
+# - 语句级 StringList/Texture/IncludeFile/INHERITS/WITHCHILDREN 均在表（0x119/0x11a/0x11c/0x18b/0x18c）；
+# - 锚点枚举 BOTTOMLEFT/BOTTOMRIGHT/TOP/TOPRIGHT/LEFT/RIGHT=0x1bb..0x1c2 与语料 SetPoint 实参一致；
+# - JUSTIFYTOP/MIDDLE/LEFT/CENTER 在表，语料另见 JUSTIFYRIGHT（ResourceBar.fdf）不在表
+#   → 超出词表的枚举成员按普通标识符处理（处理器内字符串比较），Width/Height 同理不入表；
+# - ADDBEGINNING/NAMED/BOTTOMUP/TOPDOWN（ListBox/排序语义）、Slider*/TextArea*/Menu*/Edit* 族
+#   属性名与语料属性面吻合。
+# 未决：处理器侧逐 token 语义（FrameDef.cpp 断言簇函数未逐个反编译）；Layer 容器与
+# Frame/String 嵌套元素的构造路径；token 0x1e9 之后是否还有表外类。

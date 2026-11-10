@@ -144,7 +144,17 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 适用范围：静态构建器结构与对象大小；构造函数内部未反编译。
 - 未决：24 个构造包装逐个反编译（屏幕对象初始化面）；FUN_6f090750 工厂体与就绪位 `+0x48&2` 语义；Ordinal_401 分配器语义；17/18/21/22 的实际类名（RTTI 交叉）；音频索引 -1 的 7 屏是否走不同创建路径。
 
+### E-0014 FrameDef 词法器机制与关键字-token 全表（部分证据，2026-11-10 第三窗续）
 
+- 目标：Game.dll `e04d1716…7b09d0c3a`（沿他窗 e8 冷启动后的热桥，未动 open_binary；动前快照线同 E-0008）。**命名注记**：本条 raw/job 文件名前缀 `e11` 为投递时先起名（时值 E-0011 未被占用）；登记时 E-0011/13 已被并行窗口占用，顺延为 E-0014。文件名按 spool 互查纪律不改。
+- REA：9 个 out（jobs `evidence/jobs/job-e11-*.json`）：`out-20261110042702-e11-tocdisp-idiq.json`（`34f37119…` FUN_6f066980）、`…042716-e11-parsecore-p9cu.json`（`3d736b48…` FUN_6f06ada0）、`…042734-e11-lineproc-ouci.json`（`323d98bb…` 词法器+分发器）、`…042803/042833/042924/043001/043024/043045-e11-kwtable*.json`（指针定位/表区/字符串区 6 档）。
+- 解析：表提取内联于 raw 解读；汇总 `evidence/summaries/e0011-framedef-keywords.txt`（文件名同前缀注记；79 条 ×2 名 = **158 个关键字 token 0x101-0x1e9**）。
+- 事实：**解析管线**——FUN_6f06ada0 逐行循环：Ordinal_279 检档（失败走 Ordinal_463/462 格式化 "%s: %s"）→ FUN_6f06d490 初始化读取器（0x400 缓冲）→ `FUN_6f06d6d0` = **表驱动状态机词法器**（转移表 0x6fb5fe20/0x6fb64450/0x6fb62880/0x6fb5d3c0，状态域 0xa97，token 0x6f2 为界，"Token buffer overflow" 检查，跨行续读+行计数）→ `FUN_6f0655a0` = **哈希表关键字→处理器分发**（运行时表 DAT_6fbb8a98，处理器在表项+0x18；空处理器或未命中返回 0 终止）。**关键字-token 表**（.rdata 0x6f958634 起，24B 条目 {char* 名1, token, char* 名2}，名2=token+1，token 每条 +3）：语句级 StringList/Texture/IncludeFile/INHERITS/WITHCHILDREN；锚点枚举 BOTTOMLEFT..RIGHT=0x1bb-0x1c2；JUSTIFY*、ADDBEGINNING/NAMED/BOTTOMUP/TOPDOWN、Backdrop*/Control*/Edit*/Fog*/Font*/Light*/ListBox*/Menu*/Popup*/ScrollBar*/Slider*/TextArea*/Highlight* 属性族、SetPoint/SetAllPoints、运算符与字面量类（共享词法基设）。**E-0010 "IncludeFile/INHERITS 无 xref" 闭合**：关键字经 .rdata 指针表消费，无代码直接引用。
+- 互证：表内属性名与 E-0010 语料属性面吻合（SetPoint 实参锚点名逐一对应）；语料 JUSTIFYRIGHT/Width/Height 不在表 → 词表外枚举与属性按普通标识符经处理器比较（观察，未代码级证实）。
+- 适用范围：词法层机制与词表；处理器逐 token 语义未做。
+- 未决：FrameDef.cpp 断言簇（0x6f08e670-0x6f090d60）逐函数反编译=处理器语义；词法器转移表内容提取；Layer/嵌套元素构造路径；帧型串（23 型）→类工厂映射（接 E-0013 构建器表）。
+
+## 开发窗口记录模板
 
 ```text
 任务/范围：
