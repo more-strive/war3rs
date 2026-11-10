@@ -1,0 +1,131 @@
+===== xrefs 0x6f0e74e0 ===== ["0x6f95d96c"]
+===== 0x6f0e7750 伪码 (925 chars) =====
+
+void FUN_6f0e7750(float param_1,int param_2)
+
+{
+  undefined2 uVar1;
+  int in_ECX;
+  int iVar2;
+  double dVar3;
+  undefined2 local_608 [256];
+  undefined2 auStack_408 [256];
+  undefined2 auStack_208 [256];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  if (*(int *)(in_ECX + 0x9c) != 0) {
+    if ((2.3841858e-07 <= ABS(*(float *)(in_ECX + 0xd8) - param_1)) || (param_2 != 0)) {
+      FUN_6f0e50a0(param_1,param_2);
+      rand();
+      iVar2 = 0;
+      do {
+        dVar3 = (double)((float)iVar2 / 255.0);
+        libm_sse2_pow_precise();
+        uVar1 = (undefined2)(int)((float)dVar3 * 65535.0);
+        local_608[iVar2] = uVar1;
+        auStack_408[iVar2] = uVar1;
+        auStack_208[iVar2] = uVar1;
+        iVar2 = iVar2 + 1;
+      } while (iVar2 != 0x100);
+      SetDeviceGammaRamp(*(HDC *)(in_ECX + 0x57c),local_608);
+    }
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+===== 0x6f0e9720 伪码 (172 chars) =====
+
+void FUN_6f0e9720(void)
+
+{
+  HDC hdc;
+  HWND in_ECX;
+  
+  hdc = GetDC(in_ECX);
+  SetDeviceGammaRamp(hdc,&DAT_6fbc56c8);
+  ReleaseDC(in_ECX,hdc);
+  return;
+}
+
+
+===== 0x6f0e5270 伪码 (1123 chars) =====
+
+void FUN_6f0e5270(void)
+
+{
+  int iVar1;
+  int iVar2;
+  uint uVar3;
+  int in_ECX;
+  int iVar4;
+  int iVar5;
+  int iVar6;
+  
+  if ((*(uint *)(in_ECX + 0x28) < 5) && (*(uint *)(in_ECX + 0x24) < 5)) {
+    uVar3 = *(uint *)(in_ECX + 0x30);
+    if (uVar3 == 0) {
+      uVar3 = FUN_6f0e4cc0(5);
+    }
+    iVar4 = 5;
+    iVar5 = (int)(5 % (ulonglong)uVar3);
+    if (iVar5 != 0) {
+      iVar4 = (uVar3 - iVar5) + 5;
+    }
+    FUN_6f0e5f30(iVar4);
+  }
+  iVar6 = 0;
+  *(undefined4 *)(in_ECX + 0x28) = 5;
+  iVar4 = 0;
+  iVar5 = 0;
+  do {
+    iVar1 = iVar5 + 0x14;
+    iVar4 = iVar4 + 0xc;
+    *(int *)(*(int *)(in_ECX + 0x2c) + iVar6 * 4) = iVar6;
+    iVar6 = iVar6 + 1;
+    *(undefined4 *)(iVar5 + 0x10 + *(int *)(in_ECX + 0x52c)) = 1;
+    iVar5 = *(int *)(in_ECX + 0x52c);
+    uVar3 = *(uint *)(iVar5 + -0xc + iVar1);
+    iVar2 = *(int *)(in_ECX + 0x538);
+    *(ulonglong *)(iVar2 + -0xc + iVar4) =
+         CONCAT44(~*(uint *)(iVar5 + -0x10 + iVar1),~*(uint *)(iVar5 + -0x14 + iVar1));
+    *(uint *)(iVar2 + -4 + iVar4) = ~uVar3;
+    iVar5 = iVar1;
+  } while (iVar6 != 5);
+  return;
+}
+
+
+===== 0x6f0e54f0 伪码 (769 chars) =====
+
+void FUN_6f0e54f0(void)
+
+{
+  int *piVar1;
+  int *piVar2;
+  int iVar3;
+  int iVar4;
+  int *in_ECX;
+  int iVar5;
+  
+  iVar5 = in_ECX[10];
+  while (iVar5 != 0) {
+    iVar5 = iVar5 + -1;
+    iVar3 = *(int *)(in_ECX[0xb] + iVar5 * 4);
+    piVar1 = (int *)(in_ECX[0x14b] + iVar3 * 0x14);
+    if ((*(int *)(in_ECX[0x14b] + 0x10 + iVar3 * 0x14) != 0) &&
+       (((piVar2 = (int *)(in_ECX[0x14e] + iVar3 * 0xc), *piVar1 != *piVar2 ||
+         (piVar1[1] != piVar2[1])) || (piVar1[2] != piVar2[2])))) {
+      (**(code **)(*in_ECX + 4))(iVar3);
+    }
+    iVar4 = in_ECX[0x14e];
+    *(undefined8 *)(iVar4 + iVar3 * 0xc) = *(undefined8 *)piVar1;
+    *(int *)(iVar4 + iVar3 * 0xc + 8) = piVar1[2];
+    piVar1[4] = 0;
+  }
+  in_ECX[10] = 0;
+  return;
+}
+
