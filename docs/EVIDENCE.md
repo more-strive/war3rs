@@ -785,3 +785,21 @@ REA 证据 ID / 原始结果 / 地址：
 - 未决：① 33 个每类型施加函数体（E-0027 未决）：`job-e50b` 已投，**10/33 得伪码**（地址见摘要未决 1），**23/33 未定义过程**（e50d 定界，`not_in_procedure`），属性拷贝集/WITHCHILDREN 子帧克隆语义仍开；② 34 个工厂函数（`0x6f073bc0`、`0x6f0768a0..0x6f077830`）：`job-e50c` 已投、**34/34 得伪码**，函数体语义解析与 E-0019「32 工厂↔23 包装逐对映射」仍开；③ 处理器 TS 哈希表插入点：`job-e50a` 已投（xrefs `0x6fbb8a7c/98/a0/c04/c08`），注册点判定未做，E-0027「插入不经对象直址、注册点未枚举」仍开；④ 逐表字段语义：A/B/E/F 只有物理布局与值域约束，表角色由 E-0014/E-0019 伪码访问语义推得，字段级含义未坐实；⑤ DFA（C/D/E/F）状态机推进规则未解（仅长度/值域/空行编码约束）；⑥ 装包界 `0xa97`=2711 与失败态 `0x6f2`=1778 取自伪码常量，为何取该上界、失败态为何单列未证；⑦ 上述六个运行时构造 RVA 的构造时机与写入方未取证。
 - 提交刀面：探针 + 摘要 + 4 份 job + 4 份 raw + 本条登记，共 **10 新增文件 + 本文**；不触 `src/`、不触他窗 `docs/matrix.md`。4 份 job 已按共享桥纪律投毕（桥热、队列 0、目标保持 Game.dll，未切 Storm、未冷启）。
 
+
+### E-0054 INHERITS 施加链委派边四则 + 共享尾块 + Ghidra 助记符交叉（部分证据，2026-11-10 第十一窗/零桥本地线 + 共享桥 1 job）
+
+（命名注记：本面主刀归第十窗在途文件族——probe_e0051_inherits_apply.py / e0051-apply-disasm.txt / e0052 前缀工厂映射，其 20:32:43 先上共享桥 job-e51a-calib；本窗 20:35 进场，按「以在途代码量定归属」让主面，仅登记其摘要层级边节未覆盖的增量。编号规划：E-0051=BLP 解码器（第十窗 20:32 认领）、E-0052/E-0053 预留给第十窗工厂映射与 INHERITS 主面登记，本条取 E-0054。本窗 job 前缀 e51a 与对方 e51a-calib 撞前缀，全名不同（-decode-xcheck 后缀），spool 互查不受影响。）
+
+- 目标：`Game.dll` sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（探针每次运行内置断言复核）。
+- 产物：`evidence/parsers/probe_e0054_inherits_delegates.py` → `evidence/summaries/e0054-inherits-delegates.txt`（1,213 行，sha256 `3599b785…f454d945`，双跑同哈希、无时间戳）。
+- **增量事实一（四条委派边，对方 e0051-inherits-apply.txt「三、施加链层级边」只收 call 边，以下 jne/jmp 形态均漏）**：
+  1. **BUTTON（0x6f080e30）=守卫委派包装**：`test edx,edx; je 出口; cmp ecx,edx; jne 0x6f080100`——src 非空且 dst≠src 时**委派 CONTROL 施加器全链**，零自有拷贝（13B 体）；
+  2. **RADIOGROUP（0x6f0879c0）同形守卫委派→CONTROL**（0x6f080100）；
+  3. **SIMPLETOP（0x6f08d610）同形守卫委派→FRAME**（0x6f06ea10）——SIMPLE 族挂进主族的横边；
+  4. **LISTBOX（0x6f089210）=自有拷贝后尾跳委派**：先 call SPRITE 族拷贝集（标量对 +0x1b8/+0x1bc/+0x1c0/+0x1c4、串成员×1），后 `jmp 0x6f080100` 进 CONTROL。
+- **增量事实二（共享尾块 0x6f08dcd0..0x6f08ddba）**：SIMPLECHECKBOX（0x6f08df20，call SIMPLEBUTTON 后 jmp 入）与 SIMPLESTATUSBAR（0x6f08e090，call SIMPLEFRAME 后 jmp 入）共用；SIMPLEBUTTON（0x6f08dc20）自身另 call 之×3——该块归属（SIMPLEBUTTON 体内尾段 or 独立子程序）未定。
+- 随附全 33 槽摘要表：own 段区间 / 标量拷贝对下界（`mov reg,[esi+X]→mov [edi+Y],reg` 机械提取；0x6f1205ce/0x6f120688 疑 CRT 块拷贝族搬运的范围不在内）/ 串成员数（call 0x6f0512e0 形状）/ 助手聚合（0x6f0512e0 串成员拷贝原语←15 槽、0x6f0516f0 串取值带空串回退 0x6f950d90←多槽）。
+- REA：job `evidence/jobs/job-e51a-decode-xcheck.json` → raw `evidence/raw/out-20261110123527-e51a-decode-xcheck-h1qr.json`（sha256 `17a88c6f…65a2e1610`；open_binary+game127.snapshot 热桥复用 + 3 址 inspect_native_instruction，191ms）。
+- 互证：e50d raw 23 前缀逐字节断言全过；e50b 10 伪码形态对照（TEXT 伪码偏移面 ⊇ 本表标量对——差集即块拷贝族搬运面）；**三地址 Ghidra 12.1.4 助记符与本地解码器逐条一致**（0x6f0812f0=PUSH ESI、0x6f08d610=TEST EDX,EDX、0x6f08df4d=JMP 0x6f08dcd0）。
+- 适用范围：静态结构、调用与委派形状、拷贝对下界。不含：属性逐名语义、块拷贝范围语义化、0x6f0512e0/0x6f0516f0/0x6f1205ce/0x6f120628 函数体、共享块归属、WITHCHILDREN 语法位对接（E-0027/E-0050 面）、运行时行为。
+- 提交刀面：探针+摘要+job+raw 共 4 新增文件 + 本条登记；不触 `src/`、不触 `docs/matrix.md`（INHERITS 行由主面登记刀更新）、不触第十窗任何在途文件。

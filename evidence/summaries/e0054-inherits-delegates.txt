@@ -1,0 +1,1213 @@
+# E-0054 INHERITS 施加链委派边增补 + 33 槽摘要（probe_e0054_inherits_delegates.py 确定性重生成）
+# 身份：Game.dll 长度=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# .text va=0x6f001000 ra=0x400 rsize=0x94d000；解码器=E-0049 并集（e46→e35→e34）
+# 输入：分发表 0x6fb66028 33 槽（哨 0x1bf 断言过）+ 主表 0x6f956ee8 33 型名（终哨断言过）
+# 语义提取规则（机械，无行业命名）：
+#   守卫=入口 0x20B 内 test/cmp {edx/esi, ecx/edi} 对；父槽=call/jmp 目标∈33槽；
+#   属性拷贝=mov reg,[esi+X]→mov [edi+Y],reg 指令对；串成员=call 0x6f0512e0 形状
+# 断言（探针内置，任一失配即中止）：image_base、主表终哨 {NULL,0x189}、分发表哨 0x1bf、
+#   33 槽全落 .text、e50d 23 前缀逐字节、e50d 23 复核 reason=not_in_procedure——全过
+# 交叉验证（e51a job，共享桥 Ghidra 12.1.4）：0x6f0812f0=PUSH ESI、0x6f08d610=TEST EDX,EDX、
+#   0x6f08df4d=JMP 0x6f08dcd0——三地址助记符与本地解码器一致；e50b 10 伪码形态互证（TEXT 偏移面 ⊇ 标量对）
+# 口径：标量拷贝偏移=「mov reg,[esi+X]→mov [edi+Y],reg 指令对」机械提取，是拷贝集**下界**；
+#   0x6f1205ce/0x6f120688（未命名，疑 CRT 块拷贝族）另行搬运的范围不在标量对内，见各槽清单
+
+## 全 33 槽总表（槽序=注册序；own=自有段=入口起连续指令；委派=自有段流出的槽目标跳转；拷贝=自有段标量槽对）
+
+| # | 型名 | 施加器 VA | e50b | own 段 | 父槽 call | 委派 | 标量拷贝偏移 | 串成员 | 其他调用 | CC |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | BASE | 0x6f06e990 | ok | 0x6f06e990..0x6f06ea06 | — | — | — | 0 | 0x6f0516f0×1,0x6f071cf0×1,0x6f072430×1,0x6f0739d0×1,0x6f07a990×1 | Y |
+| 1 | FRAME | 0x6f06ea10 | ok | 0x6f06ea10..0x6f06eb78 | BASE | — | +0x50,+0x54,+0x58,+0x80,+0x84,+0x88,+0x8c,+0x90,+0x94,+0x98,+0x9c | 3 | 0x6f06f6f0×1,0x6f0758c0×1,0x6f075a20×1,0x6f1205ce×1,0x6f120628×1 | Y |
+| 2 | CONTROL | 0x6f080100 | ok | 0x6f080100..0x6f08024a | SPRITE | — | — | 7 | 0x6f0516f0×7 | Y |
+| 3 | BUTTON | 0x6f080e30 | ok | 0x6f080e30..0x6f080e3d | — | jne→CONTROL | — | 0 | — | Y |
+| 4 | SPRITE | 0x6f0810c0 | ok | 0x6f0810c0..0x6f08113e | FRAME | — | +0x110,+0x114,+0x118 | 1 | 0x6f0516f0×2 | Y |
+| 5 | MESSAGE | 0x6f0812f0 | FAIL | 0x6f0812f0..0x6f08132a | FRAME | — | +0x104,+0x108,+0x10c | 0 | — | Y |
+| 6 | TEXT | 0x6f082160 | ok | 0x6f082160..0x6f08227d | FRAME | — | +0x190,+0x194,+0x1d8,+0x1dc,+0x1e0,+0x1e4,+0x1e8,+0x1ec,+0x1f0,+0x1f4,+0x1f8 | 0 | 0x6f1205ce×1,0x6f120688×1 | Y |
+| 7 | BACKDROP | 0x6f0829f0 | FAIL | 0x6f0829f0..0x6f082afc | MODEL | — | +0x110,+0x114,+0x118,+0x11c,+0x120,+0x188,+0x18c,+0x190 | 7 | — | Y |
+| 8 | TEXTBUTTON | 0x6f084280 | FAIL | 0x6f084280..0x6f0842c0 | BUTTON | — | +0x19c,+0x1a0 | 1 | — | n |
+| 9 | CHECKBOX | 0x6f084520 | FAIL | 0x6f084520..0x6f084595 | CONTROL | — | +0x190 | 2 | 0x6f0516f0×2 | Y |
+| 10 | EDITBOX | 0x6f084bf0 | FAIL | 0x6f084bf0..0x6f084cf0 | CONTROL | — | +0x190,+0x194,+0x198,+0x19c,+0x1a0,+0x1d4,+0x1d8,+0x1e8,+0x1ec | 1 | 0x6f1205ce×1,0x6f120688×1 | n |
+| 11 | SLIDER | 0x6f085b00 | ok | 0x6f085b00..0x6f085b92 | CONTROL | — | +0x1ac,+0x1b0,+0x1b4,+0x1b8,+0x1bc,+0x1c0,+0x1c4 | 2 | — | Y |
+| 12 | SCROLL | 0x6f085fc0 | FAIL | 0x6f085fc0..0x6f086006 | FRAME | — | +0x104,+0x108,+0x10c,+0x110 | 0 | — | Y |
+| 13 | SCROLLBAR | 0x6f086550 | FAIL | 0x6f086550..0x6f0865ae | SLIDER | — | — | 4 | — | Y |
+| 14 | RADIOGROUP | 0x6f0879c0 | FAIL | 0x6f0879c0..0x6f0879cd | — | jne→CONTROL | — | 0 | — | Y |
+| 15 | LISTBOXITEM | 0x6f088050 | FAIL | 0x6f088050..0x6f088092 | TEXT | — | +0x21c | 0 | — | Y |
+| 16 | LISTBOX | 0x6f089210 | FAIL | 0x6f089210..0x6f08926e | — | jmp→CONTROL | +0x1b8,+0x1bc,+0x1c0,+0x1c4 | 1 | — | Y |
+| 17 | STATUSBAR | 0x6f08a380 | FAIL | 0x6f08a380..0x6f08a3d8 | SPRITE | — | +0x11c,+0x120,+0x124,+0x128 | 1 | — | Y |
+| 18 | HIGHLIGHT | 0x6f08a890 | FAIL | 0x6f08a890..0x6f08a942 | FRAME | — | +0x104,+0x118,+0x11c,+0x120,+0x124,+0x134 | 1 | 0x6f0516f0×2 | Y |
+| 19 | MODEL | 0x6f08b050 | ok | 0x6f08b050..0x6f08b070 | FRAME | — | — | 1 | — | n |
+| 20 | DIALOG | 0x6f08b3d0 | FAIL | 0x6f08b3d0..0x6f08b41c | FRAME | — | — | 3 | — | Y |
+| 21 | MENU | 0x6f08bb30 | FAIL | 0x6f08bb30..0x6f08bba9 | CONTROL | — | +0xc,+0x190,+0x1a4,+0x1b8,+0x1bc | 0 | 0x6f075990×1 | Y |
+| 22 | POPUPMENU | 0x6f08c540 | FAIL | 0x6f08c540..0x6f08c5a4 | CONTROL | — | +0x190,+0x1c4 | 3 | — | Y |
+| 23 | CHATDISPLAY | 0x6f08ca00 | FAIL | 0x6f08ca00..0x6f08ca5e | CONTROL | — | +0x1b0,+0x1b4,+0x1b8 | 2 | — | Y |
+| 24 | TEXTAREA | 0x6f08d2e0 | FAIL | 0x6f08d2e0..0x6f08d344 | CONTROL | — | +0x1a0,+0x1a4,+0x1a8,+0x1ac,+0x1b0 | 1 | — | Y |
+| 25 | LISTBUTTON | 0x6f08d4a0 | FAIL | 0x6f08d4a0..0x6f08d4ce | CONTROL | — | +0x190,+0x194 | 0 | — | Y |
+| 26 | SIMPLETOP | 0x6f08d610 | FAIL | 0x6f08d610..0x6f08d61d | — | jne→FRAME | — | 0 | — | Y |
+| 27 | SIMPLEFRAME | 0x6f06eb80 | ok | 0x6f06eb80..0x6f06ef7f | BASE | — | +0xc | 2 | 0x6f0623c0×1,0x6f0627a0×1,0x6f0643e0×1,0x6f064590×1,0x6f070f50×1,0x6f071f70×1,0x6f075160×1,0x6f075470×1,0x6f075a20×2,0x6f1205ce×4,0x6f120628×2 | Y |
+| 28 | SIMPLEGRID | 0x6f08d790 | FAIL | 0x6f08d790..0x6f08d7ce | SIMPLEFRAME | — | +0x130,+0x134 | 0 | — | Y |
+| 29 | SIMPLEBUTTON | 0x6f08dc20 | ok | 0x6f08dc20..0x6f08dcbc | SIMPLEFRAME | — | +0x148,+0x14c | 0 | 0x6f08d9d0×3,0x6f08dcd0×3 | Y |
+| 30 | SIMPLECHECKBOX | 0x6f08df20 | FAIL | 0x6f08df20..0x6f08df55 | SIMPLEBUTTON | jmp→0x6f08dcd0 | +0x150 | 0 | — | Y |
+| 31 | SIMPLESTATUSBAR | 0x6f08e090 | FAIL | 0x6f08e090..0x6f08e0b9 | SIMPLEFRAME | jmp→0x6f08dcd0 | — | 0 | — | Y |
+| 32 | SIMPLEMESSAGEFRAME | 0x6f08e5c0 | FAIL | 0x6f08e5c0..0x6f08e640 | SIMPLEFRAME | — | +0x14c,+0x150,+0x154,+0x158,+0x15c,+0x160 | 1 | — | n |
+
+## 施加器父链（call=先父后自有拷贝；守卫跳=非空且非自才委派；尾跳=自有拷贝后再委派）
+
+- 0  BASE                   （无父槽/委派——根或独立）
+- 1  FRAME                  call→BASE
+- 2  CONTROL                call→SPRITE
+- 3  BUTTON                 jne→CONTROL
+- 4  SPRITE                 call→FRAME
+- 5  MESSAGE                call→FRAME
+- 6  TEXT                   call→FRAME
+- 7  BACKDROP               call→MODEL
+- 8  TEXTBUTTON             call→BUTTON
+- 9  CHECKBOX               call→CONTROL
+- 10 EDITBOX                call→CONTROL
+- 11 SLIDER                 call→CONTROL
+- 12 SCROLL                 call→FRAME
+- 13 SCROLLBAR              call→SLIDER
+- 14 RADIOGROUP             jne→CONTROL
+- 15 LISTBOXITEM            call→TEXT
+- 16 LISTBOX                jmp→CONTROL
+- 17 STATUSBAR              call→SPRITE
+- 18 HIGHLIGHT              call→FRAME
+- 19 MODEL                  call→FRAME
+- 20 DIALOG                 call→FRAME
+- 21 MENU                   call→CONTROL
+- 22 POPUPMENU              call→CONTROL
+- 23 CHATDISPLAY            call→CONTROL
+- 24 TEXTAREA               call→CONTROL
+- 25 LISTBUTTON             call→CONTROL
+- 26 SIMPLETOP              jne→FRAME
+- 27 SIMPLEFRAME            call→BASE
+- 28 SIMPLEGRID             call→SIMPLEFRAME
+- 29 SIMPLEBUTTON           call→SIMPLEFRAME
+- 30 SIMPLECHECKBOX         call→SIMPLEBUTTON jmp→0x6f08dcd0(共享块)
+- 31 SIMPLESTATUSBAR        call→SIMPLEFRAME jmp→0x6f08dcd0(共享块)
+- 32 SIMPLEMESSAGEFRAME     call→SIMPLEFRAME
+
+## 注：槽 3 BUTTON（0x6f080e30）拉入回卷块 0x6f080100..0x6f08024a（指令清单标「共享块」，不参与语义归因）
+## 注：槽 14 RADIOGROUP（0x6f0879c0）拉入回卷块 0x6f080100..0x6f08024a（指令清单标「共享块」，不参与语义归因）
+## 注：槽 16 LISTBOX（0x6f089210）拉入回卷块 0x6f080100..0x6f08024a（指令清单标「共享块」，不参与语义归因）
+## 注：槽 26 SIMPLETOP（0x6f08d610）拉入回卷块 0x6f06ea10..0x6f06eb78（指令清单标「共享块」，不参与语义归因）
+## 注：槽 30 SIMPLECHECKBOX（0x6f08df20）拉入回卷块 0x6f08dcd0..0x6f08ddab（指令清单标「共享块」，不参与语义归因）
+## 注：槽 31 SIMPLESTATUSBAR（0x6f08e090）拉入回卷块 0x6f08dcd0..0x6f08ddab（指令清单标「共享块」，不参与语义归因）
+
+## 23 未定义过程完整指令清单（e50d 前缀互证过）
+
+### 槽 5 MESSAGE FUN_6f0812f0（span 0x6f0812f0..0x6f08132a = 58B，18 指令，1 ret）
+  6f0812f0  56                       push     esi
+  6f0812f1  8b f2                    mov      esi, edx
+  6f0812f3  57                       push     edi
+  6f0812f4  8b f9                    mov      edi, ecx
+  6f0812f6  85 f6                    test     esi, esi
+  6f0812f8  74 2d                    je       0x6f081327
+  6f0812fa  3b fe                    cmp      edi, esi
+  6f0812fc  74 29                    je       0x6f081327
+  6f0812fe  e8 0d d7 fe ff           call     0x6f06ea10
+  6f081303  8b 86 04 01 00 00        mov      eax, [esi+0x104]
+  6f081309  89 87 04 01 00 00        mov      [edi+0x104], eax
+  6f08130f  8b 86 08 01 00 00        mov      eax, [esi+0x108]
+  6f081315  89 87 08 01 00 00        mov      [edi+0x108], eax
+  6f08131b  8b 86 0c 01 00 00        mov      eax, [esi+0x10c]
+  6f081321  89 87 0c 01 00 00        mov      [edi+0x10c], eax
+  6f081327  5f                       pop      edi
+  6f081328  5e                       pop      esi
+  6f081329  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 7 BACKDROP FUN_6f0829f0（span 0x6f0829f0..0x6f082afc = 268B，58 指令，1 ret）
+  6f0829f0  56                       push     esi
+  6f0829f1  8b f2                    mov      esi, edx
+  6f0829f3  57                       push     edi
+  6f0829f4  8b f9                    mov      edi, ecx
+  6f0829f6  85 f6                    test     esi, esi
+  6f0829f8  0f 84 fb 00 00 00        je       0x6f082af9
+  6f0829fe  3b fe                    cmp      edi, esi
+  6f082a00  0f 84 f3 00 00 00        je       0x6f082af9
+  6f082a06  e8 45 86 00 00           call     0x6f08b050
+  6f082a0b  f3 0f 6f 86 24 01 00 00  movdqu   xmm0, [esi+0x124]
+  6f082a13  8d 8f 34 01 00 00        lea      ecx, [edi+0x134]
+  6f082a19  f3 0f 7f 87 24 01 00 00  movdqu   [edi+0x124], xmm0
+  6f082a21  8b 86 10 01 00 00        mov      eax, [esi+0x110]
+  6f082a27  89 87 10 01 00 00        mov      [edi+0x110], eax
+  6f082a2d  8b 86 1c 01 00 00        mov      eax, [esi+0x11c]
+  6f082a33  89 87 1c 01 00 00        mov      [edi+0x11c], eax
+  6f082a39  8b 86 20 01 00 00        mov      eax, [esi+0x120]
+  6f082a3f  89 87 20 01 00 00        mov      [edi+0x120], eax
+  6f082a45  8b 86 18 01 00 00        mov      eax, [esi+0x118]
+  6f082a4b  89 87 18 01 00 00        mov      [edi+0x118], eax
+  6f082a51  8b 86 8c 01 00 00        mov      eax, [esi+0x18c]
+  6f082a57  89 87 8c 01 00 00        mov      [edi+0x18c], eax
+  6f082a5d  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+  6f082a63  89 87 90 01 00 00        mov      [edi+0x190], eax
+  6f082a69  8d 86 34 01 00 00        lea      eax, [esi+0x134]
+  6f082a6f  50                       push     eax
+  6f082a70  e8 6b e8 fc ff           call     0x6f0512e0
+  6f082a75  8d 86 40 01 00 00        lea      eax, [esi+0x140]
+  6f082a7b  50                       push     eax
+  6f082a7c  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]
+  6f082a82  e8 59 e8 fc ff           call     0x6f0512e0
+  6f082a87  8d 86 4c 01 00 00        lea      eax, [esi+0x14c]
+  6f082a8d  50                       push     eax
+  6f082a8e  8d 8f 4c 01 00 00        lea      ecx, [edi+0x14c]
+  6f082a94  e8 47 e8 fc ff           call     0x6f0512e0
+  6f082a99  8d 86 58 01 00 00        lea      eax, [esi+0x158]
+  6f082a9f  50                       push     eax
+  6f082aa0  8d 8f 58 01 00 00        lea      ecx, [edi+0x158]
+  6f082aa6  e8 35 e8 fc ff           call     0x6f0512e0
+  6f082aab  8d 86 64 01 00 00        lea      eax, [esi+0x164]
+  6f082ab1  50                       push     eax
+  6f082ab2  8d 8f 64 01 00 00        lea      ecx, [edi+0x164]
+  6f082ab8  e8 23 e8 fc ff           call     0x6f0512e0
+  6f082abd  8d 86 70 01 00 00        lea      eax, [esi+0x170]
+  6f082ac3  50                       push     eax
+  6f082ac4  8d 8f 70 01 00 00        lea      ecx, [edi+0x170]
+  6f082aca  e8 11 e8 fc ff           call     0x6f0512e0
+  6f082acf  8d 86 7c 01 00 00        lea      eax, [esi+0x17c]
+  6f082ad5  50                       push     eax
+  6f082ad6  8d 8f 7c 01 00 00        lea      ecx, [edi+0x17c]
+  6f082adc  e8 ff e7 fc ff           call     0x6f0512e0
+  6f082ae1  8b 86 88 01 00 00        mov      eax, [esi+0x188]
+  6f082ae7  89 87 88 01 00 00        mov      [edi+0x188], eax
+  6f082aed  8b 86 14 01 00 00        mov      eax, [esi+0x114]
+  6f082af3  89 87 14 01 00 00        mov      [edi+0x114], eax
+  6f082af9  5f                       pop      edi
+  6f082afa  5e                       pop      esi
+  6f082afb  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 8 TEXTBUTTON FUN_6f084280（span 0x6f084280..0x6f0842c0 = 64B，20 指令，1 ret）
+  6f084280  56                       push     esi
+  6f084281  8b f2                    mov      esi, edx
+  6f084283  57                       push     edi
+  6f084284  8b f9                    mov      edi, ecx
+  6f084286  85 f6                    test     esi, esi
+  6f084288  74 33                    je       0x6f0842bd
+  6f08428a  3b fe                    cmp      edi, esi
+  6f08428c  74 2f                    je       0x6f0842bd
+  6f08428e  e8 9d cb ff ff           call     0x6f080e30
+  6f084293  8b 86 9c 01 00 00        mov      eax, [esi+0x19c]
+  6f084299  8d 8f 90 01 00 00        lea      ecx, [edi+0x190]
+  6f08429f  89 87 9c 01 00 00        mov      [edi+0x19c], eax
+  6f0842a5  8b 86 a0 01 00 00        mov      eax, [esi+0x1a0]
+  6f0842ab  89 87 a0 01 00 00        mov      [edi+0x1a0], eax
+  6f0842b1  8d 86 90 01 00 00        lea      eax, [esi+0x190]
+  6f0842b7  50                       push     eax
+  6f0842b8  e8 23 d0 fc ff           call     0x6f0512e0
+  6f0842bd  5f                       pop      edi
+  6f0842be  5e                       pop      esi
+  6f0842bf  c3                       ret      
+
+### 槽 9 CHECKBOX FUN_6f084520（span 0x6f084520..0x6f084595 = 117B，38 指令，1 ret）
+  6f084520  56                       push     esi
+  6f084521  8b f2                    mov      esi, edx
+  6f084523  57                       push     edi
+  6f084524  8b f9                    mov      edi, ecx
+  6f084526  85 f6                    test     esi, esi
+  6f084528  74 68                    je       0x6f084592
+  6f08452a  3b fe                    cmp      edi, esi
+  6f08452c  74 64                    je       0x6f084592
+  6f08452e  53                       push     ebx
+  6f08452f  e8 cc bb ff ff           call     0x6f080100
+  6f084534  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+  6f08453a  8d 8e 94 01 00 00        lea      ecx, [esi+0x194]
+  6f084540  89 87 90 01 00 00        mov      [edi+0x190], eax
+  6f084546  e8 a5 d1 fc ff           call     0x6f0516f0
+  6f08454b  bb 90 0d 95 6f           mov      ebx, 0x6f950d90
+  6f084550  85 c0                    test     eax, eax
+  6f084552  8b cb                    mov      ecx, ebx
+  6f084554  0f 45 c8                 cmovne   ecx, eax
+  6f084557  80 39 00                 cmp      byte [ecx], 0x0
+  6f08455a  74 12                    je       0x6f08456e
+  6f08455c  8d 86 94 01 00 00        lea      eax, [esi+0x194]
+  6f084562  50                       push     eax
+  6f084563  8d 8f 94 01 00 00        lea      ecx, [edi+0x194]
+  6f084569  e8 72 cd fc ff           call     0x6f0512e0
+  6f08456e  81 c6 a0 01 00 00        add      esi, 0x1a0
+  6f084574  8b ce                    mov      ecx, esi
+  6f084576  e8 75 d1 fc ff           call     0x6f0516f0
+  6f08457b  85 c0                    test     eax, eax
+  6f08457d  0f 45 d8                 cmovne   ebx, eax
+  6f084580  80 3b 00                 cmp      byte [ebx], 0x0
+  6f084583  5b                       pop      ebx
+  6f084584  74 0c                    je       0x6f084592
+  6f084586  56                       push     esi
+  6f084587  8d 8f a0 01 00 00        lea      ecx, [edi+0x1a0]
+  6f08458d  e8 4e cd fc ff           call     0x6f0512e0
+  6f084592  5f                       pop      edi
+  6f084593  5e                       pop      esi
+  6f084594  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 10 EDITBOX FUN_6f084bf0（span 0x6f084bf0..0x6f084cf0 = 256B，56 指令，1 ret）
+  6f084bf0  56                       push     esi
+  6f084bf1  8b f2                    mov      esi, edx
+  6f084bf3  57                       push     edi
+  6f084bf4  8b f9                    mov      edi, ecx
+  6f084bf6  85 f6                    test     esi, esi
+  6f084bf8  0f 84 ef 00 00 00        je       0x6f084ced
+  6f084bfe  3b fe                    cmp      edi, esi
+  6f084c00  0f 84 e7 00 00 00        je       0x6f084ced
+  6f084c06  e8 f5 b4 ff ff           call     0x6f080100
+  6f084c0b  8b 87 94 01 00 00        mov      eax, [edi+0x194]
+  6f084c11  85 c0                    test     eax, eax
+  6f084c13  74 12                    je       0x6f084c27
+  6f084c15  6a 00                    push     0x0
+  6f084c17  68 fb 00 00 00           push     0xfb
+  6f084c1c  68 78 9e 95 6f           push     0x6f959e78
+  6f084c21  50                       push     eax
+  6f084c22  e8 a7 b9 09 00           call     0x6f1205ce
+  6f084c27  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+  6f084c2d  89 87 90 01 00 00        mov      [edi+0x190], eax
+  6f084c33  8b 86 94 01 00 00        mov      eax, [esi+0x194]
+  6f084c39  85 c0                    test     eax, eax
+  6f084c3b  74 12                    je       0x6f084c4f
+  6f084c3d  68 fe 00 00 00           push     0xfe
+  6f084c42  68 78 9e 95 6f           push     0x6f959e78
+  6f084c47  50                       push     eax
+  6f084c48  e8 3b ba 09 00           call     0x6f120688
+  6f084c4d  eb 02                    jmp      0x6f084c51
+  6f084c4f  33 c0                    xor      eax, eax
+  6f084c51  89 87 94 01 00 00        mov      [edi+0x194], eax
+  6f084c57  8d 8f dc 01 00 00        lea      ecx, [edi+0x1dc]
+  6f084c5d  8b 86 98 01 00 00        mov      eax, [esi+0x198]
+  6f084c63  89 87 98 01 00 00        mov      [edi+0x198], eax
+  6f084c69  8b 86 9c 01 00 00        mov      eax, [esi+0x19c]
+  6f084c6f  89 87 9c 01 00 00        mov      [edi+0x19c], eax
+  6f084c75  8b 86 a0 01 00 00        mov      eax, [esi+0x1a0]
+  6f084c7b  89 87 a0 01 00 00        mov      [edi+0x1a0], eax
+  6f084c81  f3 0f 6f 86 a4 01 00 00  movdqu   xmm0, [esi+0x1a4]
+  6f084c89  f3 0f 7f 87 a4 01 00 00  movdqu   [edi+0x1a4], xmm0
+  6f084c91  f3 0f 6f 86 b4 01 00 00  movdqu   xmm0, [esi+0x1b4]
+  6f084c99  f3 0f 7f 87 b4 01 00 00  movdqu   [edi+0x1b4], xmm0
+  6f084ca1  f3 0f 6f 86 c4 01 00 00  movdqu   xmm0, [esi+0x1c4]
+  6f084ca9  f3 0f 7f 87 c4 01 00 00  movdqu   [edi+0x1c4], xmm0
+  6f084cb1  8b 86 d4 01 00 00        mov      eax, [esi+0x1d4]
+  6f084cb7  89 87 d4 01 00 00        mov      [edi+0x1d4], eax
+  6f084cbd  8b 86 d8 01 00 00        mov      eax, [esi+0x1d8]
+  6f084cc3  89 87 d8 01 00 00        mov      [edi+0x1d8], eax
+  6f084cc9  8b 86 e8 01 00 00        mov      eax, [esi+0x1e8]
+  6f084ccf  89 87 e8 01 00 00        mov      [edi+0x1e8], eax
+  6f084cd5  8b 86 ec 01 00 00        mov      eax, [esi+0x1ec]
+  6f084cdb  89 87 ec 01 00 00        mov      [edi+0x1ec], eax
+  6f084ce1  8d 86 dc 01 00 00        lea      eax, [esi+0x1dc]
+  6f084ce7  50                       push     eax
+  6f084ce8  e8 f3 c5 fc ff           call     0x6f0512e0
+  6f084ced  5f                       pop      edi
+  6f084cee  5e                       pop      esi
+  6f084cef  c3                       ret      
+
+### 槽 12 SCROLL FUN_6f085fc0（span 0x6f085fc0..0x6f086006 = 70B，20 指令，1 ret）
+  6f085fc0  56                       push     esi
+  6f085fc1  8b f2                    mov      esi, edx
+  6f085fc3  57                       push     edi
+  6f085fc4  8b f9                    mov      edi, ecx
+  6f085fc6  85 f6                    test     esi, esi
+  6f085fc8  74 39                    je       0x6f086003
+  6f085fca  3b fe                    cmp      edi, esi
+  6f085fcc  74 35                    je       0x6f086003
+  6f085fce  e8 3d 8a fe ff           call     0x6f06ea10
+  6f085fd3  8b 86 04 01 00 00        mov      eax, [esi+0x104]
+  6f085fd9  89 87 04 01 00 00        mov      [edi+0x104], eax
+  6f085fdf  8b 86 08 01 00 00        mov      eax, [esi+0x108]
+  6f085fe5  89 87 08 01 00 00        mov      [edi+0x108], eax
+  6f085feb  8b 86 0c 01 00 00        mov      eax, [esi+0x10c]
+  6f085ff1  89 87 0c 01 00 00        mov      [edi+0x10c], eax
+  6f085ff7  8b 86 10 01 00 00        mov      eax, [esi+0x110]
+  6f085ffd  89 87 10 01 00 00        mov      [edi+0x110], eax
+  6f086003  5f                       pop      edi
+  6f086004  5e                       pop      esi
+  6f086005  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 13 SCROLLBAR FUN_6f086550（span 0x6f086550..0x6f0865ae = 94B，28 指令，1 ret）
+  6f086550  56                       push     esi
+  6f086551  8b f2                    mov      esi, edx
+  6f086553  57                       push     edi
+  6f086554  8b f9                    mov      edi, ecx
+  6f086556  85 f6                    test     esi, esi
+  6f086558  74 51                    je       0x6f0865ab
+  6f08655a  3b fe                    cmp      edi, esi
+  6f08655c  74 4d                    je       0x6f0865ab
+  6f08655e  e8 9d f5 ff ff           call     0x6f085b00
+  6f086563  8d 86 c8 01 00 00        lea      eax, [esi+0x1c8]
+  6f086569  50                       push     eax
+  6f08656a  8d 8f c8 01 00 00        lea      ecx, [edi+0x1c8]
+  6f086570  e8 6b ad fc ff           call     0x6f0512e0
+  6f086575  8d 86 d4 01 00 00        lea      eax, [esi+0x1d4]
+  6f08657b  50                       push     eax
+  6f08657c  8d 8f d4 01 00 00        lea      ecx, [edi+0x1d4]
+  6f086582  e8 59 ad fc ff           call     0x6f0512e0
+  6f086587  8d 86 e0 01 00 00        lea      eax, [esi+0x1e0]
+  6f08658d  50                       push     eax
+  6f08658e  8d 8f e0 01 00 00        lea      ecx, [edi+0x1e0]
+  6f086594  e8 47 ad fc ff           call     0x6f0512e0
+  6f086599  8d 86 ec 01 00 00        lea      eax, [esi+0x1ec]
+  6f08659f  50                       push     eax
+  6f0865a0  8d 8f ec 01 00 00        lea      ecx, [edi+0x1ec]
+  6f0865a6  e8 35 ad fc ff           call     0x6f0512e0
+  6f0865ab  5f                       pop      edi
+  6f0865ac  5e                       pop      esi
+  6f0865ad  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 14 RADIOGROUP FUN_6f0879c0（span 0x6f080100..0x6f0879cd = 30925B，98 指令，2 ret）
+  6f080100  56                       push     esi  ; 共享块
+  6f080101  57                       push     edi  ; 共享块
+  6f080102  8b fa                    mov      edi, edx  ; 共享块
+  6f080104  8b f1                    mov      esi, ecx  ; 共享块
+  6f080106  85 ff                    test     edi, edi  ; 共享块
+  6f080108  0f 84 39 01 00 00        je       0x6f080247  ; 共享块
+  6f08010e  3b f7                    cmp      esi, edi  ; 共享块
+  6f080110  0f 84 31 01 00 00        je       0x6f080247  ; 共享块
+  6f080116  53                       push     ebx  ; 共享块
+  6f080117  e8 a4 0f 00 00           call     0x6f0810c0  ; 共享块
+  6f08011c  8b 87 8c 01 00 00        mov      eax, [edi+0x18c]  ; 共享块
+  6f080122  8d 8f 1c 01 00 00        lea      ecx, [edi+0x11c]  ; 共享块
+  6f080128  89 86 8c 01 00 00        mov      [esi+0x18c], eax  ; 共享块
+  6f08012e  e8 bd 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f080133  bb 90 0d 95 6f           mov      ebx, 0x6f950d90  ; 共享块
+  6f080138  85 c0                    test     eax, eax  ; 共享块
+  6f08013a  8b cb                    mov      ecx, ebx  ; 共享块
+  6f08013c  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f08013f  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f080142  74 12                    je       0x6f080156  ; 共享块
+  6f080144  8d 87 1c 01 00 00        lea      eax, [edi+0x11c]  ; 共享块
+  6f08014a  50                       push     eax  ; 共享块
+  6f08014b  8d 8e 1c 01 00 00        lea      ecx, [esi+0x11c]  ; 共享块
+  6f080151  e8 8a 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f080156  8d 8f 28 01 00 00        lea      ecx, [edi+0x128]  ; 共享块
+  6f08015c  e8 8f 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f080161  85 c0                    test     eax, eax  ; 共享块
+  6f080163  8b cb                    mov      ecx, ebx  ; 共享块
+  6f080165  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f080168  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f08016b  74 12                    je       0x6f08017f  ; 共享块
+  6f08016d  8d 87 28 01 00 00        lea      eax, [edi+0x128]  ; 共享块
+  6f080173  50                       push     eax  ; 共享块
+  6f080174  8d 8e 28 01 00 00        lea      ecx, [esi+0x128]  ; 共享块
+  6f08017a  e8 61 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f08017f  8d 8f 34 01 00 00        lea      ecx, [edi+0x134]  ; 共享块
+  6f080185  e8 66 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f08018a  85 c0                    test     eax, eax  ; 共享块
+  6f08018c  8b cb                    mov      ecx, ebx  ; 共享块
+  6f08018e  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f080191  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f080194  74 12                    je       0x6f0801a8  ; 共享块
+  6f080196  8d 87 34 01 00 00        lea      eax, [edi+0x134]  ; 共享块
+  6f08019c  50                       push     eax  ; 共享块
+  6f08019d  8d 8e 34 01 00 00        lea      ecx, [esi+0x134]  ; 共享块
+  6f0801a3  e8 38 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f0801a8  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]  ; 共享块
+  6f0801ae  e8 3d 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f0801b3  85 c0                    test     eax, eax  ; 共享块
+  6f0801b5  8b cb                    mov      ecx, ebx  ; 共享块
+  6f0801b7  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f0801ba  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f0801bd  74 12                    je       0x6f0801d1  ; 共享块
+  6f0801bf  8d 87 40 01 00 00        lea      eax, [edi+0x140]  ; 共享块
+  6f0801c5  50                       push     eax  ; 共享块
+  6f0801c6  8d 8e 40 01 00 00        lea      ecx, [esi+0x140]  ; 共享块
+  6f0801cc  e8 0f 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f0801d1  8d 8f 4c 01 00 00        lea      ecx, [edi+0x14c]  ; 共享块
+  6f0801d7  e8 14 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f0801dc  85 c0                    test     eax, eax  ; 共享块
+  6f0801de  8b cb                    mov      ecx, ebx  ; 共享块
+  6f0801e0  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f0801e3  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f0801e6  74 12                    je       0x6f0801fa  ; 共享块
+  6f0801e8  8d 87 4c 01 00 00        lea      eax, [edi+0x14c]  ; 共享块
+  6f0801ee  50                       push     eax  ; 共享块
+  6f0801ef  8d 8e 4c 01 00 00        lea      ecx, [esi+0x14c]  ; 共享块
+  6f0801f5  e8 e6 10 fd ff           call     0x6f0512e0  ; 共享块
+  6f0801fa  8d 8f 58 01 00 00        lea      ecx, [edi+0x158]  ; 共享块
+  6f080200  e8 eb 14 fd ff           call     0x6f0516f0  ; 共享块
+  6f080205  85 c0                    test     eax, eax  ; 共享块
+  6f080207  8b cb                    mov      ecx, ebx  ; 共享块
+  6f080209  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f08020c  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f08020f  74 12                    je       0x6f080223  ; 共享块
+  6f080211  8d 87 58 01 00 00        lea      eax, [edi+0x158]  ; 共享块
+  6f080217  50                       push     eax  ; 共享块
+  6f080218  8d 8e 58 01 00 00        lea      ecx, [esi+0x158]  ; 共享块
+  6f08021e  e8 bd 10 fd ff           call     0x6f0512e0  ; 共享块
+  6f080223  81 c7 64 01 00 00        add      edi, 0x164  ; 共享块
+  6f080229  8b cf                    mov      ecx, edi  ; 共享块
+  6f08022b  e8 c0 14 fd ff           call     0x6f0516f0  ; 共享块
+  6f080230  85 c0                    test     eax, eax  ; 共享块
+  6f080232  0f 45 d8                 cmovne   ebx, eax  ; 共享块
+  6f080235  80 3b 00                 cmp      byte [ebx], 0x0  ; 共享块
+  6f080238  5b                       pop      ebx  ; 共享块
+  6f080239  74 0c                    je       0x6f080247  ; 共享块
+  6f08023b  57                       push     edi  ; 共享块
+  6f08023c  8d 8e 64 01 00 00        lea      ecx, [esi+0x164]  ; 共享块
+  6f080242  e8 99 10 fd ff           call     0x6f0512e0  ; 共享块
+  6f080247  5f                       pop      edi  ; 共享块
+  6f080248  5e                       pop      esi  ; 共享块
+  6f080249  c3                       ret        ; 共享块
+  6f0879c0  85 d2                    test     edx, edx
+  6f0879c2  74 08                    je       0x6f0879cc
+  6f0879c4  3b ca                    cmp      ecx, edx
+  6f0879c6  0f 85 34 87 ff ff        jne      0x6f080100
+  6f0879cc  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 15 LISTBOXITEM FUN_6f088050（span 0x6f088050..0x6f088092 = 66B，18 指令，1 ret）
+  6f088050  56                       push     esi
+  6f088051  8b f2                    mov      esi, edx
+  6f088053  57                       push     edi
+  6f088054  8b f9                    mov      edi, ecx
+  6f088056  85 f6                    test     esi, esi
+  6f088058  74 35                    je       0x6f08808f
+  6f08805a  3b fe                    cmp      edi, esi
+  6f08805c  74 31                    je       0x6f08808f
+  6f08805e  e8 fd a0 ff ff           call     0x6f082160
+  6f088063  8b 86 1c 02 00 00        mov      eax, [esi+0x21c]
+  6f088069  89 87 1c 02 00 00        mov      [edi+0x21c], eax
+  6f08806f  f3 0f 6f 86 fc 01 00 00  movdqu   xmm0, [esi+0x1fc]
+  6f088077  f3 0f 7f 87 fc 01 00 00  movdqu   [edi+0x1fc], xmm0
+  6f08807f  f3 0f 6f 86 0c 02 00 00  movdqu   xmm0, [esi+0x20c]
+  6f088087  f3 0f 7f 87 0c 02 00 00  movdqu   [edi+0x20c], xmm0
+  6f08808f  5f                       pop      edi
+  6f088090  5e                       pop      esi
+  6f088091  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 16 LISTBOX FUN_6f089210（span 0x6f080100..0x6f08926e = 37230B，121 指令，2 ret）
+  6f080100  56                       push     esi  ; 共享块
+  6f080101  57                       push     edi  ; 共享块
+  6f080102  8b fa                    mov      edi, edx  ; 共享块
+  6f080104  8b f1                    mov      esi, ecx  ; 共享块
+  6f080106  85 ff                    test     edi, edi  ; 共享块
+  6f080108  0f 84 39 01 00 00        je       0x6f080247  ; 共享块
+  6f08010e  3b f7                    cmp      esi, edi  ; 共享块
+  6f080110  0f 84 31 01 00 00        je       0x6f080247  ; 共享块
+  6f080116  53                       push     ebx  ; 共享块
+  6f080117  e8 a4 0f 00 00           call     0x6f0810c0  ; 共享块
+  6f08011c  8b 87 8c 01 00 00        mov      eax, [edi+0x18c]  ; 共享块
+  6f080122  8d 8f 1c 01 00 00        lea      ecx, [edi+0x11c]  ; 共享块
+  6f080128  89 86 8c 01 00 00        mov      [esi+0x18c], eax  ; 共享块
+  6f08012e  e8 bd 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f080133  bb 90 0d 95 6f           mov      ebx, 0x6f950d90  ; 共享块
+  6f080138  85 c0                    test     eax, eax  ; 共享块
+  6f08013a  8b cb                    mov      ecx, ebx  ; 共享块
+  6f08013c  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f08013f  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f080142  74 12                    je       0x6f080156  ; 共享块
+  6f080144  8d 87 1c 01 00 00        lea      eax, [edi+0x11c]  ; 共享块
+  6f08014a  50                       push     eax  ; 共享块
+  6f08014b  8d 8e 1c 01 00 00        lea      ecx, [esi+0x11c]  ; 共享块
+  6f080151  e8 8a 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f080156  8d 8f 28 01 00 00        lea      ecx, [edi+0x128]  ; 共享块
+  6f08015c  e8 8f 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f080161  85 c0                    test     eax, eax  ; 共享块
+  6f080163  8b cb                    mov      ecx, ebx  ; 共享块
+  6f080165  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f080168  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f08016b  74 12                    je       0x6f08017f  ; 共享块
+  6f08016d  8d 87 28 01 00 00        lea      eax, [edi+0x128]  ; 共享块
+  6f080173  50                       push     eax  ; 共享块
+  6f080174  8d 8e 28 01 00 00        lea      ecx, [esi+0x128]  ; 共享块
+  6f08017a  e8 61 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f08017f  8d 8f 34 01 00 00        lea      ecx, [edi+0x134]  ; 共享块
+  6f080185  e8 66 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f08018a  85 c0                    test     eax, eax  ; 共享块
+  6f08018c  8b cb                    mov      ecx, ebx  ; 共享块
+  6f08018e  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f080191  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f080194  74 12                    je       0x6f0801a8  ; 共享块
+  6f080196  8d 87 34 01 00 00        lea      eax, [edi+0x134]  ; 共享块
+  6f08019c  50                       push     eax  ; 共享块
+  6f08019d  8d 8e 34 01 00 00        lea      ecx, [esi+0x134]  ; 共享块
+  6f0801a3  e8 38 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f0801a8  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]  ; 共享块
+  6f0801ae  e8 3d 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f0801b3  85 c0                    test     eax, eax  ; 共享块
+  6f0801b5  8b cb                    mov      ecx, ebx  ; 共享块
+  6f0801b7  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f0801ba  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f0801bd  74 12                    je       0x6f0801d1  ; 共享块
+  6f0801bf  8d 87 40 01 00 00        lea      eax, [edi+0x140]  ; 共享块
+  6f0801c5  50                       push     eax  ; 共享块
+  6f0801c6  8d 8e 40 01 00 00        lea      ecx, [esi+0x140]  ; 共享块
+  6f0801cc  e8 0f 11 fd ff           call     0x6f0512e0  ; 共享块
+  6f0801d1  8d 8f 4c 01 00 00        lea      ecx, [edi+0x14c]  ; 共享块
+  6f0801d7  e8 14 15 fd ff           call     0x6f0516f0  ; 共享块
+  6f0801dc  85 c0                    test     eax, eax  ; 共享块
+  6f0801de  8b cb                    mov      ecx, ebx  ; 共享块
+  6f0801e0  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f0801e3  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f0801e6  74 12                    je       0x6f0801fa  ; 共享块
+  6f0801e8  8d 87 4c 01 00 00        lea      eax, [edi+0x14c]  ; 共享块
+  6f0801ee  50                       push     eax  ; 共享块
+  6f0801ef  8d 8e 4c 01 00 00        lea      ecx, [esi+0x14c]  ; 共享块
+  6f0801f5  e8 e6 10 fd ff           call     0x6f0512e0  ; 共享块
+  6f0801fa  8d 8f 58 01 00 00        lea      ecx, [edi+0x158]  ; 共享块
+  6f080200  e8 eb 14 fd ff           call     0x6f0516f0  ; 共享块
+  6f080205  85 c0                    test     eax, eax  ; 共享块
+  6f080207  8b cb                    mov      ecx, ebx  ; 共享块
+  6f080209  0f 45 c8                 cmovne   ecx, eax  ; 共享块
+  6f08020c  80 39 00                 cmp      byte [ecx], 0x0  ; 共享块
+  6f08020f  74 12                    je       0x6f080223  ; 共享块
+  6f080211  8d 87 58 01 00 00        lea      eax, [edi+0x158]  ; 共享块
+  6f080217  50                       push     eax  ; 共享块
+  6f080218  8d 8e 58 01 00 00        lea      ecx, [esi+0x158]  ; 共享块
+  6f08021e  e8 bd 10 fd ff           call     0x6f0512e0  ; 共享块
+  6f080223  81 c7 64 01 00 00        add      edi, 0x164  ; 共享块
+  6f080229  8b cf                    mov      ecx, edi  ; 共享块
+  6f08022b  e8 c0 14 fd ff           call     0x6f0516f0  ; 共享块
+  6f080230  85 c0                    test     eax, eax  ; 共享块
+  6f080232  0f 45 d8                 cmovne   ebx, eax  ; 共享块
+  6f080235  80 3b 00                 cmp      byte [ebx], 0x0  ; 共享块
+  6f080238  5b                       pop      ebx  ; 共享块
+  6f080239  74 0c                    je       0x6f080247  ; 共享块
+  6f08023b  57                       push     edi  ; 共享块
+  6f08023c  8d 8e 64 01 00 00        lea      ecx, [esi+0x164]  ; 共享块
+  6f080242  e8 99 10 fd ff           call     0x6f0512e0  ; 共享块
+  6f080247  5f                       pop      edi  ; 共享块
+  6f080248  5e                       pop      esi  ; 共享块
+  6f080249  c3                       ret        ; 共享块
+  6f089210  56                       push     esi
+  6f089211  8b f2                    mov      esi, edx
+  6f089213  57                       push     edi
+  6f089214  8b f9                    mov      edi, ecx
+  6f089216  85 f6                    test     esi, esi
+  6f089218  74 51                    je       0x6f08926b
+  6f08921a  3b fe                    cmp      edi, esi
+  6f08921c  74 4d                    je       0x6f08926b
+  6f08921e  8b 86 b8 01 00 00        mov      eax, [esi+0x1b8]
+  6f089224  8d 8f c8 01 00 00        lea      ecx, [edi+0x1c8]
+  6f08922a  89 87 b8 01 00 00        mov      [edi+0x1b8], eax
+  6f089230  8b 86 c0 01 00 00        mov      eax, [esi+0x1c0]
+  6f089236  89 87 c0 01 00 00        mov      [edi+0x1c0], eax
+  6f08923c  8b 86 bc 01 00 00        mov      eax, [esi+0x1bc]
+  6f089242  89 87 bc 01 00 00        mov      [edi+0x1bc], eax
+  6f089248  8b 86 c4 01 00 00        mov      eax, [esi+0x1c4]
+  6f08924e  89 87 c4 01 00 00        mov      [edi+0x1c4], eax
+  6f089254  8d 86 c8 01 00 00        lea      eax, [esi+0x1c8]
+  6f08925a  50                       push     eax
+  6f08925b  e8 80 80 fc ff           call     0x6f0512e0
+  6f089260  8b cf                    mov      ecx, edi
+  6f089262  8b d6                    mov      edx, esi
+  6f089264  5f                       pop      edi
+  6f089265  5e                       pop      esi
+  6f089266  e9 95 6e ff ff           jmp      0x6f080100
+  6f08926b  5f                       pop      edi
+  6f08926c  5e                       pop      esi
+  6f08926d  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 17 STATUSBAR FUN_6f08a380（span 0x6f08a380..0x6f08a3d8 = 88B，24 指令，1 ret）
+  6f08a380  56                       push     esi
+  6f08a381  8b f2                    mov      esi, edx
+  6f08a383  57                       push     edi
+  6f08a384  8b f9                    mov      edi, ecx
+  6f08a386  85 f6                    test     esi, esi
+  6f08a388  74 4b                    je       0x6f08a3d5
+  6f08a38a  3b fe                    cmp      edi, esi
+  6f08a38c  74 47                    je       0x6f08a3d5
+  6f08a38e  e8 2d 6d ff ff           call     0x6f0810c0
+  6f08a393  8b 86 1c 01 00 00        mov      eax, [esi+0x11c]
+  6f08a399  8d 8f 2c 01 00 00        lea      ecx, [edi+0x12c]
+  6f08a39f  89 87 1c 01 00 00        mov      [edi+0x11c], eax
+  6f08a3a5  8b 86 20 01 00 00        mov      eax, [esi+0x120]
+  6f08a3ab  89 87 20 01 00 00        mov      [edi+0x120], eax
+  6f08a3b1  8b 86 24 01 00 00        mov      eax, [esi+0x124]
+  6f08a3b7  89 87 24 01 00 00        mov      [edi+0x124], eax
+  6f08a3bd  8b 86 28 01 00 00        mov      eax, [esi+0x128]
+  6f08a3c3  89 87 28 01 00 00        mov      [edi+0x128], eax
+  6f08a3c9  8d 86 2c 01 00 00        lea      eax, [esi+0x12c]
+  6f08a3cf  50                       push     eax
+  6f08a3d0  e8 0b 6f fc ff           call     0x6f0512e0
+  6f08a3d5  5f                       pop      edi
+  6f08a3d6  5e                       pop      esi
+  6f08a3d7  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 18 HIGHLIGHT FUN_6f08a890（span 0x6f08a890..0x6f08a942 = 178B，46 指令，1 ret）
+  6f08a890  56                       push     esi
+  6f08a891  8b f2                    mov      esi, edx
+  6f08a893  57                       push     edi
+  6f08a894  8b f9                    mov      edi, ecx
+  6f08a896  85 f6                    test     esi, esi
+  6f08a898  0f 84 a1 00 00 00        je       0x6f08a93f
+  6f08a89e  3b fe                    cmp      edi, esi
+  6f08a8a0  0f 84 99 00 00 00        je       0x6f08a93f
+  6f08a8a6  53                       push     ebx
+  6f08a8a7  e8 64 41 fe ff           call     0x6f06ea10
+  6f08a8ac  8b 86 04 01 00 00        mov      eax, [esi+0x104]
+  6f08a8b2  8d 9e 28 01 00 00        lea      ebx, [esi+0x128]
+  6f08a8b8  89 87 04 01 00 00        mov      [edi+0x104], eax
+  6f08a8be  8b cb                    mov      ecx, ebx
+  6f08a8c0  f3 0f 6f 86 08 01 00 00  movdqu   xmm0, [esi+0x108]
+  6f08a8c8  f3 0f 7f 87 08 01 00 00  movdqu   [edi+0x108], xmm0
+  6f08a8d0  8b 86 18 01 00 00        mov      eax, [esi+0x118]
+  6f08a8d6  89 87 18 01 00 00        mov      [edi+0x118], eax
+  6f08a8dc  8b 86 1c 01 00 00        mov      eax, [esi+0x11c]
+  6f08a8e2  89 87 1c 01 00 00        mov      [edi+0x11c], eax
+  6f08a8e8  8b 86 20 01 00 00        mov      eax, [esi+0x120]
+  6f08a8ee  89 87 20 01 00 00        mov      [edi+0x120], eax
+  6f08a8f4  8b 86 24 01 00 00        mov      eax, [esi+0x124]
+  6f08a8fa  89 87 24 01 00 00        mov      [edi+0x124], eax
+  6f08a900  8b 86 34 01 00 00        mov      eax, [esi+0x134]
+  6f08a906  89 87 34 01 00 00        mov      [edi+0x134], eax
+  6f08a90c  e8 df 6d fc ff           call     0x6f0516f0
+  6f08a911  be 90 0d 95 6f           mov      esi, 0x6f950d90
+  6f08a916  85 c0                    test     eax, eax
+  6f08a918  8b ce                    mov      ecx, esi
+  6f08a91a  0f 45 c8                 cmovne   ecx, eax
+  6f08a91d  85 c9                    test     ecx, ecx
+  6f08a91f  74 1d                    je       0x6f08a93e
+  6f08a921  8b cb                    mov      ecx, ebx
+  6f08a923  e8 c8 6d fc ff           call     0x6f0516f0
+  6f08a928  85 c0                    test     eax, eax
+  6f08a92a  0f 45 f0                 cmovne   esi, eax
+  6f08a92d  80 3e 00                 cmp      byte [esi], 0x0
+  6f08a930  74 0c                    je       0x6f08a93e
+  6f08a932  53                       push     ebx
+  6f08a933  8d 8f 28 01 00 00        lea      ecx, [edi+0x128]
+  6f08a939  e8 a2 69 fc ff           call     0x6f0512e0
+  6f08a93e  5b                       pop      ebx
+  6f08a93f  5f                       pop      edi
+  6f08a940  5e                       pop      esi
+  6f08a941  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 20 DIALOG FUN_6f08b3d0（span 0x6f08b3d0..0x6f08b41c = 76B，24 指令，1 ret）
+  6f08b3d0  56                       push     esi
+  6f08b3d1  8b f2                    mov      esi, edx
+  6f08b3d3  57                       push     edi
+  6f08b3d4  8b f9                    mov      edi, ecx
+  6f08b3d6  85 f6                    test     esi, esi
+  6f08b3d8  74 3f                    je       0x6f08b419
+  6f08b3da  3b fe                    cmp      edi, esi
+  6f08b3dc  74 3b                    je       0x6f08b419
+  6f08b3de  e8 2d 36 fe ff           call     0x6f06ea10
+  6f08b3e3  8d 86 04 01 00 00        lea      eax, [esi+0x104]
+  6f08b3e9  50                       push     eax
+  6f08b3ea  8d 8f 04 01 00 00        lea      ecx, [edi+0x104]
+  6f08b3f0  e8 eb 5e fc ff           call     0x6f0512e0
+  6f08b3f5  8d 86 10 01 00 00        lea      eax, [esi+0x110]
+  6f08b3fb  50                       push     eax
+  6f08b3fc  8d 8f 10 01 00 00        lea      ecx, [edi+0x110]
+  6f08b402  e8 d9 5e fc ff           call     0x6f0512e0
+  6f08b407  8d 86 1c 01 00 00        lea      eax, [esi+0x11c]
+  6f08b40d  50                       push     eax
+  6f08b40e  8d 8f 1c 01 00 00        lea      ecx, [edi+0x11c]
+  6f08b414  e8 c7 5e fc ff           call     0x6f0512e0
+  6f08b419  5f                       pop      edi
+  6f08b41a  5e                       pop      esi
+  6f08b41b  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 21 MENU FUN_6f08bb30（span 0x6f08bb30..0x6f08bba9 = 121B，32 指令，1 ret）
+  6f08bb30  56                       push     esi
+  6f08bb31  8b f2                    mov      esi, edx
+  6f08bb33  57                       push     edi
+  6f08bb34  8b f9                    mov      edi, ecx
+  6f08bb36  85 f6                    test     esi, esi
+  6f08bb38  74 6c                    je       0x6f08bba6
+  6f08bb3a  3b fe                    cmp      edi, esi
+  6f08bb3c  74 68                    je       0x6f08bba6
+  6f08bb3e  e8 bd 45 ff ff           call     0x6f080100
+  6f08bb43  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+  6f08bb49  89 87 90 01 00 00        mov      [edi+0x190], eax
+  6f08bb4f  8b 86 a4 01 00 00        mov      eax, [esi+0x1a4]
+  6f08bb55  89 87 a4 01 00 00        mov      [edi+0x1a4], eax
+  6f08bb5b  f3 0f 6f 86 a8 01 00 00  movdqu   xmm0, [esi+0x1a8]
+  6f08bb63  f3 0f 7f 87 a8 01 00 00  movdqu   [edi+0x1a8], xmm0
+  6f08bb6b  8b 86 b8 01 00 00        mov      eax, [esi+0x1b8]
+  6f08bb71  89 87 b8 01 00 00        mov      [edi+0x1b8], eax
+  6f08bb77  8b 86 bc 01 00 00        mov      eax, [esi+0x1bc]
+  6f08bb7d  81 c6 94 01 00 00        add      esi, 0x194
+  6f08bb83  89 87 bc 01 00 00        mov      [edi+0x1bc], eax
+  6f08bb89  81 c7 94 01 00 00        add      edi, 0x194
+  6f08bb8f  3b fe                    cmp      edi, esi
+  6f08bb91  74 0d                    je       0x6f08bba0
+  6f08bb93  ff 76 08                 push     [esi+0x8]
+  6f08bb96  8b cf                    mov      ecx, edi
+  6f08bb98  ff 76 04                 push     [esi+0x4]
+  6f08bb9b  e8 f0 9d fe ff           call     0x6f075990
+  6f08bba0  8b 46 0c                 mov      eax, [esi+0xc]
+  6f08bba3  89 47 0c                 mov      [edi+0xc], eax
+  6f08bba6  5f                       pop      edi
+  6f08bba7  5e                       pop      esi
+  6f08bba8  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 22 POPUPMENU FUN_6f08c540（span 0x6f08c540..0x6f08c5a4 = 100B，28 指令，1 ret）
+  6f08c540  56                       push     esi
+  6f08c541  8b f2                    mov      esi, edx
+  6f08c543  57                       push     edi
+  6f08c544  8b f9                    mov      edi, ecx
+  6f08c546  85 f6                    test     esi, esi
+  6f08c548  74 57                    je       0x6f08c5a1
+  6f08c54a  3b fe                    cmp      edi, esi
+  6f08c54c  74 53                    je       0x6f08c5a1
+  6f08c54e  e8 ad 3b ff ff           call     0x6f080100
+  6f08c553  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+  6f08c559  8d 8f 94 01 00 00        lea      ecx, [edi+0x194]
+  6f08c55f  89 87 90 01 00 00        mov      [edi+0x190], eax
+  6f08c565  8d 86 94 01 00 00        lea      eax, [esi+0x194]
+  6f08c56b  50                       push     eax
+  6f08c56c  e8 6f 4d fc ff           call     0x6f0512e0
+  6f08c571  8d 86 a0 01 00 00        lea      eax, [esi+0x1a0]
+  6f08c577  50                       push     eax
+  6f08c578  8d 8f a0 01 00 00        lea      ecx, [edi+0x1a0]
+  6f08c57e  e8 5d 4d fc ff           call     0x6f0512e0
+  6f08c583  8d 86 ac 01 00 00        lea      eax, [esi+0x1ac]
+  6f08c589  50                       push     eax
+  6f08c58a  8d 8f ac 01 00 00        lea      ecx, [edi+0x1ac]
+  6f08c590  e8 4b 4d fc ff           call     0x6f0512e0
+  6f08c595  8b 86 c4 01 00 00        mov      eax, [esi+0x1c4]
+  6f08c59b  89 87 c4 01 00 00        mov      [edi+0x1c4], eax
+  6f08c5a1  5f                       pop      edi
+  6f08c5a2  5e                       pop      esi
+  6f08c5a3  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 23 CHATDISPLAY FUN_6f08ca00（span 0x6f08ca00..0x6f08ca5e = 94B，26 指令，1 ret）
+  6f08ca00  56                       push     esi
+  6f08ca01  8b f2                    mov      esi, edx
+  6f08ca03  57                       push     edi
+  6f08ca04  8b f9                    mov      edi, ecx
+  6f08ca06  85 f6                    test     esi, esi
+  6f08ca08  74 51                    je       0x6f08ca5b
+  6f08ca0a  3b fe                    cmp      edi, esi
+  6f08ca0c  74 4d                    je       0x6f08ca5b
+  6f08ca0e  e8 ed 36 ff ff           call     0x6f080100
+  6f08ca13  8d 86 90 01 00 00        lea      eax, [esi+0x190]
+  6f08ca19  50                       push     eax
+  6f08ca1a  8d 8f 90 01 00 00        lea      ecx, [edi+0x190]
+  6f08ca20  e8 bb 48 fc ff           call     0x6f0512e0
+  6f08ca25  8d 86 9c 01 00 00        lea      eax, [esi+0x19c]
+  6f08ca2b  50                       push     eax
+  6f08ca2c  8d 8f 9c 01 00 00        lea      ecx, [edi+0x19c]
+  6f08ca32  e8 a9 48 fc ff           call     0x6f0512e0
+  6f08ca37  8b 86 b8 01 00 00        mov      eax, [esi+0x1b8]
+  6f08ca3d  89 87 b8 01 00 00        mov      [edi+0x1b8], eax
+  6f08ca43  8b 86 b0 01 00 00        mov      eax, [esi+0x1b0]
+  6f08ca49  89 87 b0 01 00 00        mov      [edi+0x1b0], eax
+  6f08ca4f  8b 86 b4 01 00 00        mov      eax, [esi+0x1b4]
+  6f08ca55  89 87 b4 01 00 00        mov      [edi+0x1b4], eax
+  6f08ca5b  5f                       pop      edi
+  6f08ca5c  5e                       pop      esi
+  6f08ca5d  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 24 TEXTAREA FUN_6f08d2e0（span 0x6f08d2e0..0x6f08d344 = 100B，26 指令，1 ret）
+  6f08d2e0  56                       push     esi
+  6f08d2e1  8b f2                    mov      esi, edx
+  6f08d2e3  57                       push     edi
+  6f08d2e4  8b f9                    mov      edi, ecx
+  6f08d2e6  85 f6                    test     esi, esi
+  6f08d2e8  74 57                    je       0x6f08d341
+  6f08d2ea  3b fe                    cmp      edi, esi
+  6f08d2ec  74 53                    je       0x6f08d341
+  6f08d2ee  e8 0d 2e ff ff           call     0x6f080100
+  6f08d2f3  8d 86 90 01 00 00        lea      eax, [esi+0x190]
+  6f08d2f9  50                       push     eax
+  6f08d2fa  8d 8f 90 01 00 00        lea      ecx, [edi+0x190]
+  6f08d300  e8 db 3f fc ff           call     0x6f0512e0
+  6f08d305  8b 86 b0 01 00 00        mov      eax, [esi+0x1b0]
+  6f08d30b  89 87 b0 01 00 00        mov      [edi+0x1b0], eax
+  6f08d311  8b 86 a0 01 00 00        mov      eax, [esi+0x1a0]
+  6f08d317  89 87 a0 01 00 00        mov      [edi+0x1a0], eax
+  6f08d31d  8b 86 a4 01 00 00        mov      eax, [esi+0x1a4]
+  6f08d323  89 87 a4 01 00 00        mov      [edi+0x1a4], eax
+  6f08d329  8b 86 ac 01 00 00        mov      eax, [esi+0x1ac]
+  6f08d32f  89 87 ac 01 00 00        mov      [edi+0x1ac], eax
+  6f08d335  8b 86 a8 01 00 00        mov      eax, [esi+0x1a8]
+  6f08d33b  89 87 a8 01 00 00        mov      [edi+0x1a8], eax
+  6f08d341  5f                       pop      edi
+  6f08d342  5e                       pop      esi
+  6f08d343  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 25 LISTBUTTON FUN_6f08d4a0（span 0x6f08d4a0..0x6f08d4ce = 46B，16 指令，1 ret）
+  6f08d4a0  56                       push     esi
+  6f08d4a1  8b f2                    mov      esi, edx
+  6f08d4a3  57                       push     edi
+  6f08d4a4  8b f9                    mov      edi, ecx
+  6f08d4a6  85 f6                    test     esi, esi
+  6f08d4a8  74 21                    je       0x6f08d4cb
+  6f08d4aa  3b fe                    cmp      edi, esi
+  6f08d4ac  74 1d                    je       0x6f08d4cb
+  6f08d4ae  e8 4d 2c ff ff           call     0x6f080100
+  6f08d4b3  8b 86 94 01 00 00        mov      eax, [esi+0x194]
+  6f08d4b9  89 87 94 01 00 00        mov      [edi+0x194], eax
+  6f08d4bf  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+  6f08d4c5  89 87 90 01 00 00        mov      [edi+0x190], eax
+  6f08d4cb  5f                       pop      edi
+  6f08d4cc  5e                       pop      esi
+  6f08d4cd  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 26 SIMPLETOP FUN_6f08d610（span 0x6f06ea10..0x6f08d61d = 125965B，103 指令，2 ret）
+  6f06ea10  56                       push     esi  ; 共享块
+  6f06ea11  8b f2                    mov      esi, edx  ; 共享块
+  6f06ea13  57                       push     edi  ; 共享块
+  6f06ea14  8b f9                    mov      edi, ecx  ; 共享块
+  6f06ea16  85 f6                    test     esi, esi  ; 共享块
+  6f06ea18  0f 84 57 01 00 00        je       0x6f06eb75  ; 共享块
+  6f06ea1e  3b fe                    cmp      edi, esi  ; 共享块
+  6f06ea20  0f 84 4f 01 00 00        je       0x6f06eb75  ; 共享块
+  6f06ea26  e8 65 ff ff ff           call     0x6f06e990  ; 共享块
+  6f06ea2b  8d 46 5c                 lea      eax, [esi+0x5c]  ; 共享块
+  6f06ea2e  50                       push     eax  ; 共享块
+  6f06ea2f  8d 4f 5c                 lea      ecx, [edi+0x5c]  ; 共享块
+  6f06ea32  e8 a9 28 fe ff           call     0x6f0512e0  ; 共享块
+  6f06ea37  8b 86 80 00 00 00        mov      eax, [esi+0x80]  ; 共享块
+  6f06ea3d  8d 4f 68                 lea      ecx, [edi+0x68]  ; 共享块
+  6f06ea40  89 87 80 00 00 00        mov      [edi+0x80], eax  ; 共享块
+  6f06ea46  8b 86 84 00 00 00        mov      eax, [esi+0x84]  ; 共享块
+  6f06ea4c  89 87 84 00 00 00        mov      [edi+0x84], eax  ; 共享块
+  6f06ea52  8b 86 88 00 00 00        mov      eax, [esi+0x88]  ; 共享块
+  6f06ea58  89 87 88 00 00 00        mov      [edi+0x88], eax  ; 共享块
+  6f06ea5e  8b 46 50                 mov      eax, [esi+0x50]  ; 共享块
+  6f06ea61  89 47 50                 mov      [edi+0x50], eax  ; 共享块
+  6f06ea64  8b 46 58                 mov      eax, [esi+0x58]  ; 共享块
+  6f06ea67  89 47 58                 mov      [edi+0x58], eax  ; 共享块
+  6f06ea6a  8b 86 90 00 00 00        mov      eax, [esi+0x90]  ; 共享块
+  6f06ea70  89 87 90 00 00 00        mov      [edi+0x90], eax  ; 共享块
+  6f06ea76  8d 46 68                 lea      eax, [esi+0x68]  ; 共享块
+  6f06ea79  50                       push     eax  ; 共享块
+  6f06ea7a  e8 61 28 fe ff           call     0x6f0512e0  ; 共享块
+  6f06ea7f  8b 87 98 00 00 00        mov      eax, [edi+0x98]  ; 共享块
+  6f06ea85  85 c0                    test     eax, eax  ; 共享块
+  6f06ea87  74 0f                    je       0x6f06ea98  ; 共享块
+  6f06ea89  6a 00                    push     0x0  ; 共享块
+  6f06ea8b  6a ff                    push     -0x1  ; 共享块
+  6f06ea8d  68 70 0b 95 6f           push     0x6f950b70  ; 共享块
+  6f06ea92  50                       push     eax  ; 共享块
+  6f06ea93  e8 36 1b 0b 00           call     0x6f1205ce  ; 共享块
+  6f06ea98  83 be 98 00 00 00 00     cmp      [esi+0x98], 0x0  ; 共享块
+  6f06ea9f  74 22                    je       0x6f06eac3  ; 共享块
+  6f06eaa1  6a 00                    push     0x0  ; 共享块
+  6f06eaa3  68 32 05 00 00           push     0x532  ; 共享块
+  6f06eaa8  68 b0 6d 95 6f           push     0x6f956db0  ; 共享块
+  6f06eaad  6a 30                    push     0x30  ; 共享块
+  6f06eaaf  e8 74 1b 0b 00           call     0x6f120628  ; 共享块
+  6f06eab4  85 c0                    test     eax, eax  ; 共享块
+  6f06eab6  74 0b                    je       0x6f06eac3  ; 共享块
+  6f06eab8  8b c8                    mov      ecx, eax  ; 共享块
+  6f06eaba  e8 31 0c 00 00           call     0x6f06f6f0  ; 共享块
+  6f06eabf  8b c8                    mov      ecx, eax  ; 共享块
+  6f06eac1  eb 02                    jmp      0x6f06eac5  ; 共享块
+  6f06eac3  33 c9                    xor      ecx, ecx  ; 共享块
+  6f06eac5  89 8f 98 00 00 00        mov      [edi+0x98], ecx  ; 共享块
+  6f06eacb  85 c9                    test     ecx, ecx  ; 共享块
+  6f06eacd  74 22                    je       0x6f06eaf1  ; 共享块
+  6f06eacf  8b 86 98 00 00 00        mov      eax, [esi+0x98]  ; 共享块
+  6f06ead5  f3 0f 6f 00              movdqu   xmm0, [eax]  ; 共享块
+  6f06ead9  f3 0f 7f 01              movdqu   [ecx], xmm0  ; 共享块
+  6f06eadd  f3 0f 6f 40 10           movdqu   xmm0, [eax+0x10]  ; 共享块
+  6f06eae2  f3 0f 7f 41 10           movdqu   [ecx+0x10], xmm0  ; 共享块
+  6f06eae7  f3 0f 6f 40 20           movdqu   xmm0, [eax+0x20]  ; 共享块
+  6f06eaec  f3 0f 7f 41 20           movdqu   [ecx+0x20], xmm0  ; 共享块
+  6f06eaf1  53                       push     ebx  ; 共享块
+  6f06eaf2  8d 9e b8 00 00 00        lea      ebx, [esi+0xb8]  ; 共享块
+  6f06eaf8  8d 87 b8 00 00 00        lea      eax, [edi+0xb8]  ; 共享块
+  6f06eafe  3b c3                    cmp      eax, ebx  ; 共享块
+  6f06eb00  74 0d                    je       0x6f06eb0f  ; 共享块
+  6f06eb02  ff 73 08                 push     [ebx+0x8]  ; 共享块
+  6f06eb05  8b c8                    mov      ecx, eax  ; 共享块
+  6f06eb07  ff 73 04                 push     [ebx+0x4]  ; 共享块
+  6f06eb0a  e8 b1 6d 00 00           call     0x6f0758c0  ; 共享块
+  6f06eb0f  8b 43 0c                 mov      eax, [ebx+0xc]  ; 共享块
+  6f06eb12  8d 9e c8 00 00 00        lea      ebx, [esi+0xc8]  ; 共享块
+  6f06eb18  89 87 c4 00 00 00        mov      [edi+0xc4], eax  ; 共享块
+  6f06eb1e  8d 87 c8 00 00 00        lea      eax, [edi+0xc8]  ; 共享块
+  6f06eb24  3b c3                    cmp      eax, ebx  ; 共享块
+  6f06eb26  74 0d                    je       0x6f06eb35  ; 共享块
+  6f06eb28  ff 73 08                 push     [ebx+0x8]  ; 共享块
+  6f06eb2b  8b c8                    mov      ecx, eax  ; 共享块
+  6f06eb2d  ff 73 04                 push     [ebx+0x4]  ; 共享块
+  6f06eb30  e8 eb 6e 00 00           call     0x6f075a20  ; 共享块
+  6f06eb35  8b 43 0c                 mov      eax, [ebx+0xc]  ; 共享块
+  6f06eb38  8d 4f 74                 lea      ecx, [edi+0x74]  ; 共享块
+  6f06eb3b  89 87 d4 00 00 00        mov      [edi+0xd4], eax  ; 共享块
+  6f06eb41  8a 86 9c 00 00 00        mov      eax, [esi+0x9c]  ; 共享块
+  6f06eb47  88 87 9c 00 00 00        mov      [edi+0x9c], eax  ; 共享块
+  6f06eb4d  8b 46 54                 mov      eax, [esi+0x54]  ; 共享块
+  6f06eb50  89 47 54                 mov      [edi+0x54], eax  ; 共享块
+  6f06eb53  8b 86 8c 00 00 00        mov      eax, [esi+0x8c]  ; 共享块
+  6f06eb59  89 87 8c 00 00 00        mov      [edi+0x8c], eax  ; 共享块
+  6f06eb5f  8b 86 94 00 00 00        mov      eax, [esi+0x94]  ; 共享块
+  6f06eb65  89 87 94 00 00 00        mov      [edi+0x94], eax  ; 共享块
+  6f06eb6b  8d 46 74                 lea      eax, [esi+0x74]  ; 共享块
+  6f06eb6e  50                       push     eax  ; 共享块
+  6f06eb6f  e8 6c 27 fe ff           call     0x6f0512e0  ; 共享块
+  6f06eb74  5b                       pop      ebx  ; 共享块
+  6f06eb75  5f                       pop      edi  ; 共享块
+  6f06eb76  5e                       pop      esi  ; 共享块
+  6f06eb77  c3                       ret        ; 共享块
+  6f08d610  85 d2                    test     edx, edx
+  6f08d612  74 08                    je       0x6f08d61c
+  6f08d614  3b ca                    cmp      ecx, edx
+  6f08d616  0f 85 f4 13 fe ff        jne      0x6f06ea10
+  6f08d61c  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 28 SIMPLEGRID FUN_6f08d790（span 0x6f08d790..0x6f08d7ce = 62B，18 指令，1 ret）
+  6f08d790  56                       push     esi
+  6f08d791  8b f2                    mov      esi, edx
+  6f08d793  57                       push     edi
+  6f08d794  8b f9                    mov      edi, ecx
+  6f08d796  85 f6                    test     esi, esi
+  6f08d798  74 31                    je       0x6f08d7cb
+  6f08d79a  3b fe                    cmp      edi, esi
+  6f08d79c  74 2d                    je       0x6f08d7cb
+  6f08d79e  e8 dd 13 fe ff           call     0x6f06eb80
+  6f08d7a3  8b 86 30 01 00 00        mov      eax, [esi+0x130]
+  6f08d7a9  89 87 30 01 00 00        mov      [edi+0x130], eax
+  6f08d7af  8b 86 34 01 00 00        mov      eax, [esi+0x134]
+  6f08d7b5  89 87 34 01 00 00        mov      [edi+0x134], eax
+  6f08d7bb  f3 0f 6f 86 38 01 00 00  movdqu   xmm0, [esi+0x138]
+  6f08d7c3  f3 0f 7f 87 38 01 00 00  movdqu   [edi+0x138], xmm0
+  6f08d7cb  5f                       pop      edi
+  6f08d7cc  5e                       pop      esi
+  6f08d7cd  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 30 SIMPLECHECKBOX FUN_6f08df20（span 0x6f08dcd0..0x6f08df55 = 645B，102 指令，4 ret）
+  6f08dcd0  55                       push     ebp  ; 共享块
+  6f08dcd1  8b ec                    mov      ebp, esp  ; 共享块
+  6f08dcd3  6a ff                    push     -0x1  ; 共享块
+  6f08dcd5  68 61 3d 8b 6f           push     0x6f8b3d61  ; 共享块
+  6f08dcda  64 a1 00 00 00 00        mov      eax, fs:[0x0]  ; 共享块
+  6f08dce0  50                       push     eax  ; 共享块
+  6f08dce1  83 ec 08                 sub      esp, 0x8  ; 共享块
+  6f08dce4  53                       push     ebx  ; 共享块
+  6f08dce5  56                       push     esi  ; 共享块
+  6f08dce6  57                       push     edi  ; 共享块
+  6f08dce7  a1 74 a7 b6 6f           mov      eax, [0x6fb6a774]  ; 共享块
+  6f08dcec  33 c5                    xor      eax, ebp  ; 共享块
+  6f08dcee  50                       push     eax  ; 共享块
+  6f08dcef  8d 45 f4                 lea      eax, [ebp-0xc]  ; 共享块
+  6f08dcf2  64 a3 00 00 00 00        mov      fs:[0x0], eax  ; 共享块
+  6f08dcf8  8b fa                    mov      edi, edx  ; 共享块
+  6f08dcfa  8b f1                    mov      esi, ecx  ; 共享块
+  6f08dcfc  8b 1e                    mov      ebx, [esi]  ; 共享块
+  6f08dcfe  85 db                    test     ebx, ebx  ; 共享块
+  6f08dd00  74 1c                    je       0x6f08dd1e  ; 共享块
+  6f08dd02  83 7b 24 00              cmp      [ebx+0x24], 0x0  ; 共享块
+  6f08dd06  74 16                    je       0x6f08dd1e  ; 共享块
+  6f08dd08  8b cb                    mov      ecx, ebx  ; 共享块
+  6f08dd0a  e8 81 68 fd ff           call     0x6f064590  ; 共享块
+  6f08dd0f  6a 00                    push     0x0  ; 共享块
+  6f08dd11  6a ff                    push     -0x1  ; 共享块
+  6f08dd13  68 70 0b 95 6f           push     0x6f950b70  ; 共享块
+  6f08dd18  53                       push     ebx  ; 共享块
+  6f08dd19  e8 b0 28 09 00           call     0x6f1205ce  ; 共享块
+  6f08dd1e  85 ff                    test     edi, edi  ; 共享块
+  6f08dd20  74 71                    je       0x6f08dd93  ; 共享块
+  6f08dd22  83 7f 24 00              cmp      [edi+0x24], 0x0  ; 共享块
+  6f08dd26  74 57                    je       0x6f08dd7f  ; 共享块
+  6f08dd28  83 3e 00                 cmp      [esi], 0x0  ; 共享块
+  6f08dd2b  75 38                    jne      0x6f08dd65  ; 共享块
+  6f08dd2d  6a 00                    push     0x0  ; 共享块
+  6f08dd2f  68 3a 01 00 00           push     0x13a  ; 共享块
+  6f08dd34  68 c8 6c 95 6f           push     0x6f956cc8  ; 共享块
+  6f08dd39  6a 70                    push     0x70  ; 共享块
+  6f08dd3b  e8 e8 28 09 00           call     0x6f120628  ; 共享块
+  6f08dd40  89 45 f0                 mov      [ebp-0x10], eax  ; 共享块
+  6f08dd43  89 45 ec                 mov      [ebp-0x14], eax  ; 共享块
+  6f08dd46  c7 45 fc 00 00 00 00     mov      [ebp-0x4], 0x0  ; 共享块
+  6f08dd4d  85 c0                    test     eax, eax  ; 共享块
+  6f08dd4f  74 09                    je       0x6f08dd5a  ; 共享块
+  6f08dd51  8b c8                    mov      ecx, eax  ; 共享块
+  6f08dd53  e8 48 4a fd ff           call     0x6f0627a0  ; 共享块
+  6f08dd58  eb 02                    jmp      0x6f08dd5c  ; 共享块
+  6f08dd5a  33 c0                    xor      eax, eax  ; 共享块
+  6f08dd5c  c7 45 fc ff ff ff ff     mov      [ebp-0x4], 0xffffffff  ; 共享块
+  6f08dd63  89 06                    mov      [esi], eax  ; 共享块
+  6f08dd65  8b 0e                    mov      ecx, [esi]  ; 共享块
+  6f08dd67  57                       push     edi  ; 共享块
+  6f08dd68  e8 93 39 fe ff           call     0x6f071700  ; 共享块
+  6f08dd6d  8b 4d f4                 mov      ecx, [ebp-0xc]  ; 共享块
+  6f08dd70  64 89 0d 00 00 00 00     mov      fs:[0x0], ecx  ; 共享块
+  6f08dd77  59                       pop      ecx  ; 共享块
+  6f08dd78  5f                       pop      edi  ; 共享块
+  6f08dd79  5e                       pop      esi  ; 共享块
+  6f08dd7a  5b                       pop      ebx  ; 共享块
+  6f08dd7b  8b e5                    mov      esp, ebp  ; 共享块
+  6f08dd7d  5d                       pop      ebp  ; 共享块
+  6f08dd7e  c3                       ret        ; 共享块
+  6f08dd7f  89 3e                    mov      [esi], edi  ; 共享块
+  6f08dd81  8b 4d f4                 mov      ecx, [ebp-0xc]  ; 共享块
+  6f08dd84  64 89 0d 00 00 00 00     mov      fs:[0x0], ecx  ; 共享块
+  6f08dd8b  59                       pop      ecx  ; 共享块
+  6f08dd8c  5f                       pop      edi  ; 共享块
+  6f08dd8d  5e                       pop      esi  ; 共享块
+  6f08dd8e  5b                       pop      ebx  ; 共享块
+  6f08dd8f  8b e5                    mov      esp, ebp  ; 共享块
+  6f08dd91  5d                       pop      ebp  ; 共享块
+  6f08dd92  c3                       ret        ; 共享块
+  6f08dd93  c7 06 00 00 00 00        mov      [esi], 0x0  ; 共享块
+  6f08dd99  8b 4d f4                 mov      ecx, [ebp-0xc]  ; 共享块
+  6f08dd9c  64 89 0d 00 00 00 00     mov      fs:[0x0], ecx  ; 共享块
+  6f08dda3  59                       pop      ecx  ; 共享块
+  6f08dda4  5f                       pop      edi  ; 共享块
+  6f08dda5  5e                       pop      esi  ; 共享块
+  6f08dda6  5b                       pop      ebx  ; 共享块
+  6f08dda7  8b e5                    mov      esp, ebp  ; 共享块
+  6f08dda9  5d                       pop      ebp  ; 共享块
+  6f08ddaa  c3                       ret        ; 共享块
+  6f08df20  56                       push     esi
+  6f08df21  8b f2                    mov      esi, edx
+  6f08df23  57                       push     edi
+  6f08df24  8b f9                    mov      edi, ecx
+  6f08df26  85 f6                    test     esi, esi
+  6f08df28  74 28                    je       0x6f08df52
+  6f08df2a  3b fe                    cmp      edi, esi
+  6f08df2c  74 24                    je       0x6f08df52
+  6f08df2e  e8 ed fc ff ff           call     0x6f08dc20
+  6f08df33  8a 86 50 01 00 00        mov      eax, [esi+0x150]
+  6f08df39  8d 8f 54 01 00 00        lea      ecx, [edi+0x154]
+  6f08df3f  88 87 50 01 00 00        mov      [edi+0x150], eax
+  6f08df45  8b 96 54 01 00 00        mov      edx, [esi+0x154]
+  6f08df4b  5f                       pop      edi
+  6f08df4c  5e                       pop      esi
+  6f08df4d  e9 7e fd ff ff           jmp      0x6f08dcd0
+  6f08df52  5f                       pop      edi
+  6f08df53  5e                       pop      esi
+  6f08df54  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 31 SIMPLESTATUSBAR FUN_6f08e090（span 0x6f08dcd0..0x6f08e0b9 = 1001B，100 指令，4 ret）
+  6f08dcd0  55                       push     ebp  ; 共享块
+  6f08dcd1  8b ec                    mov      ebp, esp  ; 共享块
+  6f08dcd3  6a ff                    push     -0x1  ; 共享块
+  6f08dcd5  68 61 3d 8b 6f           push     0x6f8b3d61  ; 共享块
+  6f08dcda  64 a1 00 00 00 00        mov      eax, fs:[0x0]  ; 共享块
+  6f08dce0  50                       push     eax  ; 共享块
+  6f08dce1  83 ec 08                 sub      esp, 0x8  ; 共享块
+  6f08dce4  53                       push     ebx  ; 共享块
+  6f08dce5  56                       push     esi  ; 共享块
+  6f08dce6  57                       push     edi  ; 共享块
+  6f08dce7  a1 74 a7 b6 6f           mov      eax, [0x6fb6a774]  ; 共享块
+  6f08dcec  33 c5                    xor      eax, ebp  ; 共享块
+  6f08dcee  50                       push     eax  ; 共享块
+  6f08dcef  8d 45 f4                 lea      eax, [ebp-0xc]  ; 共享块
+  6f08dcf2  64 a3 00 00 00 00        mov      fs:[0x0], eax  ; 共享块
+  6f08dcf8  8b fa                    mov      edi, edx  ; 共享块
+  6f08dcfa  8b f1                    mov      esi, ecx  ; 共享块
+  6f08dcfc  8b 1e                    mov      ebx, [esi]  ; 共享块
+  6f08dcfe  85 db                    test     ebx, ebx  ; 共享块
+  6f08dd00  74 1c                    je       0x6f08dd1e  ; 共享块
+  6f08dd02  83 7b 24 00              cmp      [ebx+0x24], 0x0  ; 共享块
+  6f08dd06  74 16                    je       0x6f08dd1e  ; 共享块
+  6f08dd08  8b cb                    mov      ecx, ebx  ; 共享块
+  6f08dd0a  e8 81 68 fd ff           call     0x6f064590  ; 共享块
+  6f08dd0f  6a 00                    push     0x0  ; 共享块
+  6f08dd11  6a ff                    push     -0x1  ; 共享块
+  6f08dd13  68 70 0b 95 6f           push     0x6f950b70  ; 共享块
+  6f08dd18  53                       push     ebx  ; 共享块
+  6f08dd19  e8 b0 28 09 00           call     0x6f1205ce  ; 共享块
+  6f08dd1e  85 ff                    test     edi, edi  ; 共享块
+  6f08dd20  74 71                    je       0x6f08dd93  ; 共享块
+  6f08dd22  83 7f 24 00              cmp      [edi+0x24], 0x0  ; 共享块
+  6f08dd26  74 57                    je       0x6f08dd7f  ; 共享块
+  6f08dd28  83 3e 00                 cmp      [esi], 0x0  ; 共享块
+  6f08dd2b  75 38                    jne      0x6f08dd65  ; 共享块
+  6f08dd2d  6a 00                    push     0x0  ; 共享块
+  6f08dd2f  68 3a 01 00 00           push     0x13a  ; 共享块
+  6f08dd34  68 c8 6c 95 6f           push     0x6f956cc8  ; 共享块
+  6f08dd39  6a 70                    push     0x70  ; 共享块
+  6f08dd3b  e8 e8 28 09 00           call     0x6f120628  ; 共享块
+  6f08dd40  89 45 f0                 mov      [ebp-0x10], eax  ; 共享块
+  6f08dd43  89 45 ec                 mov      [ebp-0x14], eax  ; 共享块
+  6f08dd46  c7 45 fc 00 00 00 00     mov      [ebp-0x4], 0x0  ; 共享块
+  6f08dd4d  85 c0                    test     eax, eax  ; 共享块
+  6f08dd4f  74 09                    je       0x6f08dd5a  ; 共享块
+  6f08dd51  8b c8                    mov      ecx, eax  ; 共享块
+  6f08dd53  e8 48 4a fd ff           call     0x6f0627a0  ; 共享块
+  6f08dd58  eb 02                    jmp      0x6f08dd5c  ; 共享块
+  6f08dd5a  33 c0                    xor      eax, eax  ; 共享块
+  6f08dd5c  c7 45 fc ff ff ff ff     mov      [ebp-0x4], 0xffffffff  ; 共享块
+  6f08dd63  89 06                    mov      [esi], eax  ; 共享块
+  6f08dd65  8b 0e                    mov      ecx, [esi]  ; 共享块
+  6f08dd67  57                       push     edi  ; 共享块
+  6f08dd68  e8 93 39 fe ff           call     0x6f071700  ; 共享块
+  6f08dd6d  8b 4d f4                 mov      ecx, [ebp-0xc]  ; 共享块
+  6f08dd70  64 89 0d 00 00 00 00     mov      fs:[0x0], ecx  ; 共享块
+  6f08dd77  59                       pop      ecx  ; 共享块
+  6f08dd78  5f                       pop      edi  ; 共享块
+  6f08dd79  5e                       pop      esi  ; 共享块
+  6f08dd7a  5b                       pop      ebx  ; 共享块
+  6f08dd7b  8b e5                    mov      esp, ebp  ; 共享块
+  6f08dd7d  5d                       pop      ebp  ; 共享块
+  6f08dd7e  c3                       ret        ; 共享块
+  6f08dd7f  89 3e                    mov      [esi], edi  ; 共享块
+  6f08dd81  8b 4d f4                 mov      ecx, [ebp-0xc]  ; 共享块
+  6f08dd84  64 89 0d 00 00 00 00     mov      fs:[0x0], ecx  ; 共享块
+  6f08dd8b  59                       pop      ecx  ; 共享块
+  6f08dd8c  5f                       pop      edi  ; 共享块
+  6f08dd8d  5e                       pop      esi  ; 共享块
+  6f08dd8e  5b                       pop      ebx  ; 共享块
+  6f08dd8f  8b e5                    mov      esp, ebp  ; 共享块
+  6f08dd91  5d                       pop      ebp  ; 共享块
+  6f08dd92  c3                       ret        ; 共享块
+  6f08dd93  c7 06 00 00 00 00        mov      [esi], 0x0  ; 共享块
+  6f08dd99  8b 4d f4                 mov      ecx, [ebp-0xc]  ; 共享块
+  6f08dd9c  64 89 0d 00 00 00 00     mov      fs:[0x0], ecx  ; 共享块
+  6f08dda3  59                       pop      ecx  ; 共享块
+  6f08dda4  5f                       pop      edi  ; 共享块
+  6f08dda5  5e                       pop      esi  ; 共享块
+  6f08dda6  5b                       pop      ebx  ; 共享块
+  6f08dda7  8b e5                    mov      esp, ebp  ; 共享块
+  6f08dda9  5d                       pop      ebp  ; 共享块
+  6f08ddaa  c3                       ret        ; 共享块
+  6f08e090  56                       push     esi
+  6f08e091  8b f2                    mov      esi, edx
+  6f08e093  57                       push     edi
+  6f08e094  8b f9                    mov      edi, ecx
+  6f08e096  85 f6                    test     esi, esi
+  6f08e098  74 1c                    je       0x6f08e0b6
+  6f08e09a  3b fe                    cmp      edi, esi
+  6f08e09c  74 18                    je       0x6f08e0b6
+  6f08e09e  e8 dd 0a fe ff           call     0x6f06eb80
+  6f08e0a3  8b 96 30 01 00 00        mov      edx, [esi+0x130]
+  6f08e0a9  8d 8f 30 01 00 00        lea      ecx, [edi+0x130]
+  6f08e0af  5f                       pop      edi
+  6f08e0b0  5e                       pop      esi
+  6f08e0b1  e9 1a fc ff ff           jmp      0x6f08dcd0
+  6f08e0b6  5f                       pop      edi
+  6f08e0b7  5e                       pop      esi
+  6f08e0b8  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+### 槽 32 SIMPLEMESSAGEFRAME FUN_6f08e5c0（span 0x6f08e5c0..0x6f08e640 = 128B，30 指令，1 ret）
+  6f08e5c0  56                       push     esi
+  6f08e5c1  8b f2                    mov      esi, edx
+  6f08e5c3  57                       push     edi
+  6f08e5c4  8b f9                    mov      edi, ecx
+  6f08e5c6  85 f6                    test     esi, esi
+  6f08e5c8  74 73                    je       0x6f08e63d
+  6f08e5ca  3b fe                    cmp      edi, esi
+  6f08e5cc  74 6f                    je       0x6f08e63d
+  6f08e5ce  e8 ad 05 fe ff           call     0x6f06eb80
+  6f08e5d3  f3 0f 6f 86 30 01 00 00  movdqu   xmm0, [esi+0x130]
+  6f08e5db  8d 86 40 01 00 00        lea      eax, [esi+0x140]
+  6f08e5e1  50                       push     eax
+  6f08e5e2  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]
+  6f08e5e8  f3 0f 7f 87 30 01 00 00  movdqu   [edi+0x130], xmm0
+  6f08e5f0  e8 eb 2c fc ff           call     0x6f0512e0
+  6f08e5f5  8b 86 4c 01 00 00        mov      eax, [esi+0x14c]
+  6f08e5fb  89 87 4c 01 00 00        mov      [edi+0x14c], eax
+  6f08e601  8b 86 50 01 00 00        mov      eax, [esi+0x150]
+  6f08e607  89 87 50 01 00 00        mov      [edi+0x150], eax
+  6f08e60d  8b 86 54 01 00 00        mov      eax, [esi+0x154]
+  6f08e613  89 87 54 01 00 00        mov      [edi+0x154], eax
+  6f08e619  8b 86 58 01 00 00        mov      eax, [esi+0x158]
+  6f08e61f  89 87 58 01 00 00        mov      [edi+0x158], eax
+  6f08e625  8b 86 5c 01 00 00        mov      eax, [esi+0x15c]
+  6f08e62b  89 87 5c 01 00 00        mov      [edi+0x15c], eax
+  6f08e631  8b 86 60 01 00 00        mov      eax, [esi+0x160]
+  6f08e637  89 87 60 01 00 00        mov      [edi+0x160], eax
+  6f08e63d  5f                       pop      edi
+  6f08e63e  5e                       pop      esi
+  6f08e63f  c3                       ret      
+
