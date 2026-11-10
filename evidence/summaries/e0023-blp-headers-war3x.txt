@@ -1,0 +1,21 @@
+E-0023 BLP 头部抽样（probe_e0023_blp.py v1）
+war3.mpq sha256: 511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da
+sector=0x1000 hash=8192 block=5867
+
+== UI\Widgets\Glues\GlueScreen-Checkbox-Checked.blp -> MISSING
+
+== UI\Widgets\Glues\GlueScreen-Checkbox-Unchecked.blp -> MISSING
+
+== war3mapPreview.blp -> MISSING
+
+== ReplaceableTextures\TeamColor\Team00\Team00-based.blp -> MISSING
+
+== ReplaceableTextures\Cliff\Cliff0.blp -> MISSING
+
+== war3Import\placeholder.blp -> MISSING
+
+== Textures\DemonHunter.blp -> MISSING
+
+== UI\Glues\ScoreScreen\scorescreen-bracket-01.blp -> MISSING
+
+类型分布: {}

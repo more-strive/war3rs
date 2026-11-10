@@ -1,0 +1,101 @@
+===== FUN_6f7beed0 伪码 =====
+
+/* WARNING: Function: __alloca_probe replaced with injection: alloca_probe */
+
+void FUN_6f7beed0(int param_1,byte param_2,int *param_3,size_t param_4,void *param_5,int *param_6)
+
+{
+  size_t _Size;
+  uint uVar1;
+  uint uVar2;
+  int iVar3;
+  void *_Dst;
+  int iVar4;
+  int in_ECX;
+  uint uVar5;
+  bool bVar6;
+  undefined1 local_4e70 [4];
+  int local_4e6c;
+  uint local_4e68;
+  uint local_4e64;
+  undefined4 local_4e60;
+  undefined4 local_4e5c;
+  undefined4 local_4e58;
+  int local_4e4c;
+  int local_4e48;
+  uint local_4e44;
+  uint local_4e40;
+  undefined4 local_4e3c;
+  undefined4 local_4e38;
+  undefined4 local_4e34;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  uVar1 = *(uint *)(in_ECX + 0x14) >> (param_2 & 0x1f);
+  uVar5 = 1;
+  if (1 < uVar1) {
+    uVar5 = uVar1;
+  }
+  uVar2 = *(uint *)(in_ECX + 0x18) >> (param_2 & 0x1f);
+  uVar1 = 1;
+  if (1 < uVar2) {
+    uVar1 = uVar2;
+  }
+  if (param_1 == 2) {
+    *param_6 = uVar5 * 4;
+    bVar6 = *param_3 == 0;
+    if (bVar6) {
+      iVar3 = Ordinal_401(uVar1 * uVar5 * 4,"blp.cpp",0x2d1,0);
+      *param_3 = iVar3;
+    }
+    _Size = *(size_t *)(in_ECX + 0xa4);
+    if ((*(int *)(in_ECX + 0x4ac) != 0) && (*(uint *)(in_ECX + 0x4b0) < _Size + param_4)) {
+      Ordinal_403(*(int *)(in_ECX + 0x4ac),"blp.cpp",0x2da,0);
+      *(undefined4 *)(in_ECX + 0x4ac) = 0;
+    }
+    if (*(int *)(in_ECX + 0x4ac) == 0) {
+      *(size_t *)(in_ECX + 0x4b0) = _Size + param_4;
+      _Dst = (void *)Ordinal_401(_Size + param_4,"blp.cpp",0x2df,0);
+      *(void **)(in_ECX + 0x4ac) = _Dst;
+      memcpy(_Dst,(void *)(in_ECX + 0xa8),_Size);
+    }
+    iVar3 = *(int *)(in_ECX + 0x4ac);
+    memcpy((void *)(iVar3 + _Size),param_5,param_4);
+    iVar4 = Ordinal_2(local_4e70);
+    if (iVar4 == 0) {
+      local_4e6c = *param_3;
+      local_4e48 = param_4 + _Size;
+      local_4e60 = 0;
+      local_4e5c = 4;
+      local_4e58 = 0xff;
+      local_4e3c = 4;
+      local_4e34 = 0;
+      local_4e38 = 0xff;
+      local_4e68 = uVar5;
+      local_4e64 = uVar1;
+      local_4e4c = iVar3;
+      local_4e44 = uVar5;
+      local_4e40 = uVar1;
+      iVar3 = Ordinal_4(local_4e70,3);
+      if (iVar3 == 0) {
+        Ordinal_3(local_4e70);
+        FUN_6f771125();
+        return;
+      }
+      if (bVar6) {
+        Ordinal_403(*param_3,"blp.cpp",0x3bf,0);
+      }
+      Ordinal_3(local_4e70);
+      FUN_6f771125();
+      return;
+    }
+    if (bVar6) {
+      Ordinal_403(*param_3,"blp.cpp",0x3a6,0);
+    }
+  }
+  FUN_6f771125(param_5,uVar1);
+  return;
+}
+
+
+===== callers FUN_6f7beed0 ===== 0x6f7bf920

@@ -1,0 +1,25 @@
+===== FUN_6f7bf920 伪码 =====
+
+undefined4 FUN_6f7bf920(undefined4 param_1,uint param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  int iVar2;
+  
+  if (((*(int *)(in_ECX + 0x20) != 0) || (param_2 == 0)) && (param_2 < *(uint *)(in_ECX + 0x4b8))) {
+    iVar2 = *(int *)(in_ECX + 0x24 + param_2 * 4) + *(int *)(in_ECX + 0x4a4);
+    if (*(int *)(in_ECX + 0xc) != 1) {
+      uVar1 = FUN_6f7beed0(param_1,param_2,param_3,*(undefined4 *)(in_ECX + 100 + param_2 * 4),iVar2
+                           ,param_4);
+      FUN_6f155290();
+      return uVar1;
+    }
+    uVar1 = FUN_6f7bf140(param_1,param_2,param_3,iVar2,param_4);
+    return uVar1;
+  }
+  return 0;
+}
+
+
+===== callers ===== 0x6f6f0260; 0x6f7bf990
