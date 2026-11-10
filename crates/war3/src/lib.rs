@@ -8,11 +8,13 @@
 //! `loader`（War3.exe → Game.dll 动态装载链）、`gamemain`（Game.dll 唯一导出入口的结构读数）、
 //! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）、
 //! `uidref`（FDF 语料的 UI 资源引用闭包 + 归档在档性判定）、
-//! `blp`（BLP1 头布局 + JPEG 路 mip 解码）。
+//! `blp`（BLP1 头布局 + 双路 mip 解码）、
+//! `framedef`（帧定义体系三层静态面：注册表工厂 × 分配包装 × INHERITS 施加树）。
 
 pub mod blp;
 pub mod boot;
 pub mod fdf;
+pub mod framedef;
 pub mod frametype;
 pub mod gamemain;
 pub mod glue;
