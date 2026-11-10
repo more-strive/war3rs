@@ -1,0 +1,1732 @@
+# E-0046 War3.exe 外层启动序取证（probe_e0046_boot_outer.py 确定性重生成）
+# 身份：长度=514536 sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+# image_base=0x400000 EntryPoint_RVA=0x45ab 节=6 .text va=0x1000 rsize=0x5a400
+#   .text    va=0x1000 span=0x5a400 ra=0x400 rsz=0x5a400
+#   .rdata   va=0x5c000 span=0xd000 ra=0x5a800 rsz=0xd000
+#   .data    va=0x69000 span=0xde50 ra=0x67800 rsz=0x3200
+#   _RDATA   va=0x77000 span=0xa00 ra=0x6aa00 rsz=0xa00
+#   .rsrc    va=0x78000 span=0xbc00 ra=0x6b400 rsz=0xbc00
+#   .reloc   va=0x84000 span=0x5200 ra=0x77000 rsz=0x5200
+
+## ① 入口序（EntryPoint RVA 0x45ab）
+  0045ab  e8 c4 07 00 00             call     0x4d74
+  0045b0  e9 00 00 00 00             jmp      0x45b5
+  0045b5  6a 14                      push     0x14
+  0045b7  68 98 20 46 00             push     0x462098
+  0045bc  e8 6f 05 00 00             call     0x4b30
+  0045c1  33 f6                      xor      esi, esi
+  0045c3  89 75 e4                   mov      [ebp-0x1c], esi
+  0045c6  89 75 e0                   mov      [ebp-0x20], esi
+  0045c9  ff 15 04 c3 45 00          call     [0x45c304]  ; MSVCR120.dll!__crtGetShowWindowMode
+  0045cf  0f b7 d8                   movzx    ebx, eax
+  0045d2  89 75 fc                   mov      [ebp-0x4], esi
+  0045d5  64 a1 18 00 00 00          mov      eax, fs:[0x18]
+  0045db  8b 50 04                   mov      edx, [eax+0x4]
+  0045de  8b fe                      mov      edi, esi
+  0045e0  be 3c 6e 47 00             mov      esi, 0x476e3c
+  0045e5  8b ca                      mov      ecx, edx
+  0045e7  33 c0                      xor      eax, eax
+  0045e9  f0 0f b1 0e                lock cmpxchg [esi], ecx
+  0045ed  85 c0                      test     eax, eax
+  0045ef  74 0b                      je       0x45fc
+  0045f1  3b c2                      cmp      eax, edx
+  0045f3  75 f0                      jne      0x45e5
+  0045f5  33 f6                      xor      esi, esi
+  0045f7  46                         inc      esi
+  0045f8  8b fe                      mov      edi, esi
+  0045fa  eb 03                      jmp      0x45ff
+  0045fc  33 f6                      xor      esi, esi
+  0045fe  46                         inc      esi
+  0045ff  39 35 40 6e 47 00          cmp      [0x476e40], esi
+  004605  75 0a                      jne      0x4611
+  004607  6a 1f                      push     0x1f
+  004609  e8 fa 05 00 00             call     0x4c08
+  00460e  59                         pop      ecx
+  00460f  eb 3b                      jmp      0x464c
+  004611  83 3d 40 6e 47 00 00       cmp      [0x476e40], 0x0
+  004618  75 2c                      jne      0x4646
+  00461a  89 35 40 6e 47 00          mov      [0x476e40], esi
+  004620  68 70 c9 45 00             push     0x45c970
+  004625  68 60 c9 45 00             push     0x45c960
+  00462a  e8 7f 08 00 00             call     0x4eae
+  00462f  59                         pop      ecx
+  004630  59                         pop      ecx
+  004631  85 c0                      test     eax, eax
+  004633  74 17                      je       0x464c
+  004635  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  00463c  b8 ff 00 00 00             mov      eax, 0xff
+  004641  e9 1d 01 00 00             jmp      0x4763
+  004646  89 35 10 c2 46 00          mov      [0x46c210], esi
+  00464c  39 35 40 6e 47 00          cmp      [0x476e40], esi
+  004652  75 1b                      jne      0x466f
+  004654  68 5c c9 45 00             push     0x45c95c
+  004659  68 fc c7 45 00             push     0x45c7fc
+  00465e  e8 51 08 00 00             call     0x4eb4
+  004663  59                         pop      ecx
+  004664  59                         pop      ecx
+  004665  c7 05 40 6e 47 00 02 00 00 00 mov      [0x476e40], 0x2
+  00466f  85 ff                      test     edi, edi
+  004671  75 09                      jne      0x467c
+  004673  33 c0                      xor      eax, eax
+  004675  b9 3c 6e 47 00             mov      ecx, 0x476e3c
+  00467a  87 01                      xchg     [ecx], eax
+  00467c  83 3d 44 6e 47 00 00       cmp      [0x476e44], 0x0
+  004683  74 1b                      je       0x46a0
+  004685  68 44 6e 47 00             push     0x476e44
+  00468a  e8 e1 05 00 00             call     0x4c70
+  00468f  59                         pop      ecx
+  004690  85 c0                      test     eax, eax
+  004692  74 0c                      je       0x46a0
+  004694  6a 00                      push     0x0
+  004696  6a 02                      push     0x2
+  004698  6a 00                      push     0x0
+  00469a  ff 15 44 6e 47 00          call     [0x476e44]
+  0046a0  a1 38 c3 45 00             mov      eax, [0x45c338]
+  0046a5  8b 30                      mov      esi, [eax]
+  0046a7  89 75 e4                   mov      [ebp-0x1c], esi
+  0046aa  8b 7d e0                   mov      edi, [ebp-0x20]
+  0046ad  8a 0e                      mov      ecx, [esi]
+  0046af  80 f9 20                   cmp      ecx, 0x20
+  0046b2  77 3b                      ja       0x46ef
+  0046b4  84 c9                      test     ecx, ecx
+  …（其余 80 条同规则）
+  [入口线性解码 160 条，至 0x47af（ret+CC）]
+
+### 入口直接内部调用（E8，RVA 域）
+  call@0x45ab → 0x4d74
+  call@0x45bc → 0x4b30
+  call@0x4609 → 0x4c08
+  call@0x462a → 0x4eae
+  call@0x465e → 0x4eb4
+  call@0x468a → 0x4c70
+  call@0x46d5 → 0x2280
+  call@0x4725 → 0x4bfc
+  call@0x4763 → 0x4b75
+
+## 入口被调函数 0x4d74（RVA 0x4d74 起）
+  004d74  55                         push     ebp
+  004d75  8b ec                      mov      ebp, esp
+  004d77  83 ec 14                   sub      esp, 0x14
+  004d7a  83 65 f4 00                and      [ebp-0xc], 0x0
+  004d7e  83 65 f8 00                and      [ebp-0x8], 0x0
+  004d82  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  004d87  56                         push     esi
+  004d88  57                         push     edi
+  004d89  bf 4e e6 40 bb             mov      edi, 0xbb40e64e
+  004d8e  be 00 00 ff ff             mov      esi, 0xffff0000
+  004d93  3b c7                      cmp      eax, edi
+  004d95  74 0d                      je       0x4da4
+  004d97  85 c6                      test     esi, eax
+  004d99  74 09                      je       0x4da4
+  004d9b  f7 d0                      not      eax
+  004d9d  a3 bc 90 46 00             mov      [0x4690bc], eax
+  004da2  eb 66                      jmp      0x4e0a
+  004da4  8d 45 f4                   lea      eax, [ebp-0xc]
+  004da7  50                         push     eax
+  004da8  ff 15 84 c1 45 00          call     [0x45c184]  ; KERNEL32.dll!GetSystemTimeAsFileTime
+  004dae  8b 45 f8                   mov      eax, [ebp-0x8]
+  004db1  33 45 f4                   xor      eax, [ebp-0xc]
+  004db4  89 45 fc                   mov      [ebp-0x4], eax
+  004db7  ff 15 80 c1 45 00          call     [0x45c180]  ; KERNEL32.dll!GetCurrentThreadId
+  004dbd  31 45 fc                   xor      [ebp-0x4], eax
+  004dc0  ff 15 7c c1 45 00          call     [0x45c17c]  ; KERNEL32.dll!GetCurrentProcessId
+  004dc6  31 45 fc                   xor      [ebp-0x4], eax
+  004dc9  8d 45 ec                   lea      eax, [ebp-0x14]
+  004dcc  50                         push     eax
+  004dcd  ff 15 78 c1 45 00          call     [0x45c178]  ; KERNEL32.dll!QueryPerformanceCounter
+  004dd3  8b 4d f0                   mov      ecx, [ebp-0x10]
+  004dd6  8d 45 fc                   lea      eax, [ebp-0x4]
+  004dd9  33 4d ec                   xor      ecx, [ebp-0x14]
+  004ddc  33 4d fc                   xor      ecx, [ebp-0x4]
+  004ddf  33 c8                      xor      ecx, eax
+  004de1  3b cf                      cmp      ecx, edi
+  004de3  75 07                      jne      0x4dec
+  004de5  b9 4f e6 40 bb             mov      ecx, 0xbb40e64f
+  004dea  eb 10                      jmp      0x4dfc
+  004dec  85 ce                      test     esi, ecx
+  004dee  75 0c                      jne      0x4dfc
+  004df0  8b c1                      mov      eax, ecx
+  004df2  0d 11 47 00 00             or       eax, 0x4711
+  004df7  c1 e0 10                   shl      eax, 0x10
+  004dfa  0b c8                      or       ecx, eax
+  004dfc  89 0d b8 90 46 00          mov      [0x4690b8], ecx
+  004e02  f7 d1                      not      ecx
+  004e04  89 0d bc 90 46 00          mov      [0x4690bc], ecx
+  004e0a  5f                         pop      edi
+  004e0b  5e                         pop      esi
+  004e0c  8b e5                      mov      esp, ebp
+  004e0e  5d                         pop      ebp
+  004e0f  c3                         ret      
+  004e10  33 c0                      xor      eax, eax
+  004e12  c3                         ret      
+  [结束 0x4e13（ret+CC）]
+
+## 入口被调函数 0x4b30（RVA 0x4b30 起）
+  004b30  68 89 4b 40 00             push     0x404b89
+  004b35  64 ff 35 00 00 00 00       push     fs:[0x0]
+  004b3c  8b 44 24 10                mov      eax, [esp+0x10]
+  004b40  89 6c 24 10                mov      [esp+0x10], ebp
+  004b44  8d 6c 24 10                lea      ebp, [esp+0x10]
+  004b48  2b e0                      sub      esp, eax
+  004b4a  53                         push     ebx
+  004b4b  56                         push     esi
+  004b4c  57                         push     edi
+  004b4d  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  004b52  31 45 fc                   xor      [ebp-0x4], eax
+  004b55  33 c5                      xor      eax, ebp
+  004b57  50                         push     eax
+  004b58  89 65 e8                   mov      [ebp-0x18], esp
+  004b5b  ff 75 f8                   push     [ebp-0x8]
+  004b5e  8b 45 fc                   mov      eax, [ebp-0x4]
+  004b61  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004b68  89 45 f8                   mov      [ebp-0x8], eax
+  004b6b  8d 45 f0                   lea      eax, [ebp-0x10]
+  004b6e  64 a3 00 00 00 00          mov      fs:[0x0], eax
+  004b74  c3                         ret      
+  004b75  8b 4d f0                   mov      ecx, [ebp-0x10]
+  004b78  64 89 0d 00 00 00 00       mov      fs:[0x0], ecx
+  004b7f  59                         pop      ecx
+  004b80  5f                         pop      edi
+  004b81  5f                         pop      edi
+  004b82  5e                         pop      esi
+  004b83  5b                         pop      ebx
+  004b84  8b e5                      mov      esp, ebp
+  004b86  5d                         pop      ebp
+  004b87  51                         push     ecx
+  004b88  c3                         ret      
+  004b89  55                         push     ebp
+  004b8a  8b ec                      mov      ebp, esp
+  004b8c  ff 75 14                   push     [ebp+0x14]
+  004b8f  ff 75 10                   push     [ebp+0x10]
+  004b92  ff 75 0c                   push     [ebp+0xc]
+  004b95  ff 75 08                   push     [ebp+0x8]
+  004b98  68 8a 44 40 00             push     0x40448a
+  004b9d  68 b8 90 46 00             push     0x4690b8
+  004ba2  e8 25 03 00 00             call     0x4ecc
+  004ba7  83 c4 18                   add      esp, 0x18
+  004baa  5d                         pop      ebp
+  004bab  c3                         ret      
+  004bac  55                         push     ebp
+  004bad  8b ec                      mov      ebp, esp
+  004baf  8b 45 08                   mov      eax, [ebp+0x8]
+  004bb2  8b 00                      mov      eax, [eax]
+  004bb4  81 38 63 73 6d e0          cmp      [eax], 0xe06d7363
+  004bba  75 25                      jne      0x4be1
+  004bbc  83 78 10 03                cmp      [eax+0x10], 0x3
+  004bc0  75 1f                      jne      0x4be1
+  004bc2  8b 40 14                   mov      eax, [eax+0x14]
+  004bc5  3d 20 05 93 19             cmp      eax, 0x19930520
+  004bca  74 1b                      je       0x4be7
+  004bcc  3d 21 05 93 19             cmp      eax, 0x19930521
+  004bd1  74 14                      je       0x4be7
+  004bd3  3d 22 05 93 19             cmp      eax, 0x19930522
+  004bd8  74 0d                      je       0x4be7
+  004bda  3d 00 40 99 01             cmp      eax, 0x1994000
+  004bdf  74 06                      je       0x4be7
+  004be1  33 c0                      xor      eax, eax
+  004be3  5d                         pop      ebp
+  004be4  c2 04 00                   ret      0x4
+  004be7  e8 e6 02 00 00             call     0x4ed2
+  004bec  cc                         int3     
+  004bed  68 ac 4b 40 00             push     0x404bac
+  004bf2  e8 e1 02 00 00             call     0x4ed8
+  004bf7  59                         pop      ecx
+  004bf8  33 c0                      xor      eax, eax
+  004bfa  c3                         ret      
+  [结束 0x4bfb（ret+CC）]
+
+## 入口被调函数 0x4c08（RVA 0x4c08 起）
+  004c08  ff 25 08 c3 45 00          jmp      [0x45c308]  ; MSVCR120.dll!_amsg_exit
+  004c0e  33 c0                      xor      eax, eax
+  004c10  c3                         ret      
+  [结束 0x4c11（ret+CC）]
+
+## 入口被调函数 0x4eae（RVA 0x4eae 起）
+  004eae  ff 25 40 c3 45 00          jmp      [0x45c340]  ; MSVCR120.dll!_initterm_e
+  004eb4  ff 25 3c c3 45 00          jmp      [0x45c33c]  ; MSVCR120.dll!_initterm
+  004eba  ff 25 2c c3 45 00          jmp      [0x45c32c]  ; MSVCR120.dll!_crt_debugger_hook
+  004ec0  ff 25 28 c3 45 00          jmp      [0x45c328]  ; MSVCR120.dll!__crtUnhandledException
+  004ec6  ff 25 24 c3 45 00          jmp      [0x45c324]  ; MSVCR120.dll!__crtTerminateProcess
+  004ecc  ff 25 20 c3 45 00          jmp      [0x45c320]  ; MSVCR120.dll!_except_handler4_common
+  004ed2  ff 25 1c c3 45 00          jmp      [0x45c31c]  ; MSVCR120.dll!?terminate@@YAXXZ
+  004ed8  ff 25 18 c3 45 00          jmp      [0x45c318]  ; MSVCR120.dll!__crtSetUnhandledExceptionFilter
+  004ede  ff 25 14 c3 45 00          jmp      [0x45c314]  ; MSVCR120.dll!_invoke_watson
+  004ee4  ff 25 10 c3 45 00          jmp      [0x45c310]  ; MSVCR120.dll!_controlfp_s
+  004eea  ff 25 04 c1 45 00          jmp      [0x45c104]  ; KERNEL32.dll!GetCommandLineA
+  004ef0  ff 25 08 c1 45 00          jmp      [0x45c108]  ; KERNEL32.dll!GetWindowsDirectoryA
+  004ef6  ff 25 0c c1 45 00          jmp      [0x45c10c]  ; KERNEL32.dll!GetLastError
+  004efc  ff 25 10 c1 45 00          jmp      [0x45c110]  ; KERNEL32.dll!GetFileSize
+  004f02  ff 25 14 c1 45 00          jmp      [0x45c114]  ; KERNEL32.dll!WriteFile
+  004f08  ff 25 18 c1 45 00          jmp      [0x45c118]  ; KERNEL32.dll!ReadFile
+  004f0e  ff 25 1c c1 45 00          jmp      [0x45c11c]  ; KERNEL32.dll!FlushFileBuffers
+  004f14  ff 25 20 c1 45 00          jmp      [0x45c120]  ; KERNEL32.dll!SetEndOfFile
+  004f1a  ff 25 24 c1 45 00          jmp      [0x45c124]  ; KERNEL32.dll!SetFilePointer
+  004f20  ff 25 28 c1 45 00          jmp      [0x45c128]  ; KERNEL32.dll!FindClose
+  004f26  ff 25 2c c1 45 00          jmp      [0x45c12c]  ; KERNEL32.dll!GetFileTime
+  004f2c  ff 25 30 c1 45 00          jmp      [0x45c130]  ; KERNEL32.dll!SetFileTime
+  004f32  ff 25 34 c1 45 00          jmp      [0x45c134]  ; KERNEL32.dll!CloseHandle
+  004f38  ff 25 38 c1 45 00          jmp      [0x45c138]  ; KERNEL32.dll!GetModuleHandleA
+  004f3e  ff 25 3c c1 45 00          jmp      [0x45c13c]  ; KERNEL32.dll!GetDiskFreeSpaceA
+  004f44  ff 25 40 c1 45 00          jmp      [0x45c140]  ; KERNEL32.dll!CreateDirectoryA
+  004f4a  ff 25 44 c1 45 00          jmp      [0x45c144]  ; KERNEL32.dll!RemoveDirectoryA
+  004f50  ff 25 48 c1 45 00          jmp      [0x45c148]  ; KERNEL32.dll!CreateFileA
+  004f56  ff 25 4c c1 45 00          jmp      [0x45c14c]  ; KERNEL32.dll!SetFileAttributesA
+  004f5c  ff 25 50 c1 45 00          jmp      [0x45c150]  ; KERNEL32.dll!GetFileAttributesA
+  004f62  ff 25 54 c1 45 00          jmp      [0x45c154]  ; KERNEL32.dll!DeleteFileA
+  004f68  ff 25 58 c1 45 00          jmp      [0x45c158]  ; KERNEL32.dll!FindFirstFileA
+  004f6e  ff 25 5c c1 45 00          jmp      [0x45c15c]  ; KERNEL32.dll!FindNextFileA
+  004f74  ff 25 60 c1 45 00          jmp      [0x45c160]  ; KERNEL32.dll!CopyFileA
+  004f7a  ff 25 64 c1 45 00          jmp      [0x45c164]  ; KERNEL32.dll!MoveFileA
+  004f80  ff 25 68 c1 45 00          jmp      [0x45c168]  ; KERNEL32.dll!EncodePointer
+  004f86  ff 25 6c c1 45 00          jmp      [0x45c16c]  ; KERNEL32.dll!DecodePointer
+  004f8c  ff 25 70 c1 45 00          jmp      [0x45c170]  ; KERNEL32.dll!IsDebuggerPresent
+  004f92  ff 25 74 c1 45 00          jmp      [0x45c174]  ; KERNEL32.dll!IsProcessorFeaturePresent
+  004f98  ff 25 78 c1 45 00          jmp      [0x45c178]  ; KERNEL32.dll!QueryPerformanceCounter
+  004f9e  ff 25 7c c1 45 00          jmp      [0x45c17c]  ; KERNEL32.dll!GetCurrentProcessId
+  004fa4  ff 25 80 c1 45 00          jmp      [0x45c180]  ; KERNEL32.dll!GetCurrentThreadId
+  004faa  ff 25 84 c1 45 00          jmp      [0x45c184]  ; KERNEL32.dll!GetSystemTimeAsFileTime
+  004fb0  ff 25 00 c0 45 00          jmp      [0x45c000]  ; ADVAPI32.dll!RegCloseKey
+  004fb6  ff 25 08 c0 45 00          jmp      [0x45c008]  ; ADVAPI32.dll!RegCreateKeyExA
+  004fbc  ff 25 0c c0 45 00          jmp      [0x45c00c]  ; ADVAPI32.dll!RegOpenKeyExA
+  004fc2  ff 25 14 c0 45 00          jmp      [0x45c014]  ; ADVAPI32.dll!RegQueryValueExA
+  004fc8  ff 25 10 c0 45 00          jmp      [0x45c010]  ; ADVAPI32.dll!RegSetValueExA
+  004fce  cc                         int3     
+  004fcf  cc                         int3     
+  004fd0  55                         push     ebp
+  004fd1  8b ec                      mov      ebp, esp
+  004fd3  ba 01 00 00 00             mov      edx, 0x1
+  004fd8  c7 01 f8 cb 45 00          mov      [ecx], 0x45cbf8
+  004fde  39 55 0c                   cmp      [ebp+0xc], edx
+  004fe1  8b c1                      mov      eax, ecx
+  004fe3  56                         push     esi
+  004fe4  8b f2                      mov      esi, edx
+  004fe6  c7 41 0c 00 00 00 00       mov      [ecx+0xc], 0x0
+  004fed  0f 4f 75 0c                cmovg    esi, [ebp+0xc]
+  004ff1  39 55 08                   cmp      [ebp+0x8], edx
+  004ff4  89 71 04                   mov      [ecx+0x4], esi
+  004ff7  0f 47 55 08                cmova    edx, [ebp+0x8]
+  004ffb  3b d6                      cmp      edx, esi
+  004ffd  c7 41 10 00 00 00 00       mov      [ecx+0x10], 0x0
+  005004  c7 41 14 00 00 00 00       mov      [ecx+0x14], 0x0
+  00500b  0f 42 f2                   cmovb    esi, edx
+  00500e  89 71 08                   mov      [ecx+0x8], esi
+  005011  5e                         pop      esi
+  005012  5d                         pop      ebp
+  005013  c2 08 00                   ret      0x8
+  [结束 0x5016（ret+CC）]
+
+## 入口被调函数 0x4eb4（RVA 0x4eb4 起）
+  004eb4  ff 25 3c c3 45 00          jmp      [0x45c33c]  ; MSVCR120.dll!_initterm
+  004eba  ff 25 2c c3 45 00          jmp      [0x45c32c]  ; MSVCR120.dll!_crt_debugger_hook
+  004ec0  ff 25 28 c3 45 00          jmp      [0x45c328]  ; MSVCR120.dll!__crtUnhandledException
+  004ec6  ff 25 24 c3 45 00          jmp      [0x45c324]  ; MSVCR120.dll!__crtTerminateProcess
+  004ecc  ff 25 20 c3 45 00          jmp      [0x45c320]  ; MSVCR120.dll!_except_handler4_common
+  004ed2  ff 25 1c c3 45 00          jmp      [0x45c31c]  ; MSVCR120.dll!?terminate@@YAXXZ
+  004ed8  ff 25 18 c3 45 00          jmp      [0x45c318]  ; MSVCR120.dll!__crtSetUnhandledExceptionFilter
+  004ede  ff 25 14 c3 45 00          jmp      [0x45c314]  ; MSVCR120.dll!_invoke_watson
+  004ee4  ff 25 10 c3 45 00          jmp      [0x45c310]  ; MSVCR120.dll!_controlfp_s
+  004eea  ff 25 04 c1 45 00          jmp      [0x45c104]  ; KERNEL32.dll!GetCommandLineA
+  004ef0  ff 25 08 c1 45 00          jmp      [0x45c108]  ; KERNEL32.dll!GetWindowsDirectoryA
+  004ef6  ff 25 0c c1 45 00          jmp      [0x45c10c]  ; KERNEL32.dll!GetLastError
+  004efc  ff 25 10 c1 45 00          jmp      [0x45c110]  ; KERNEL32.dll!GetFileSize
+  004f02  ff 25 14 c1 45 00          jmp      [0x45c114]  ; KERNEL32.dll!WriteFile
+  004f08  ff 25 18 c1 45 00          jmp      [0x45c118]  ; KERNEL32.dll!ReadFile
+  004f0e  ff 25 1c c1 45 00          jmp      [0x45c11c]  ; KERNEL32.dll!FlushFileBuffers
+  004f14  ff 25 20 c1 45 00          jmp      [0x45c120]  ; KERNEL32.dll!SetEndOfFile
+  004f1a  ff 25 24 c1 45 00          jmp      [0x45c124]  ; KERNEL32.dll!SetFilePointer
+  004f20  ff 25 28 c1 45 00          jmp      [0x45c128]  ; KERNEL32.dll!FindClose
+  004f26  ff 25 2c c1 45 00          jmp      [0x45c12c]  ; KERNEL32.dll!GetFileTime
+  004f2c  ff 25 30 c1 45 00          jmp      [0x45c130]  ; KERNEL32.dll!SetFileTime
+  004f32  ff 25 34 c1 45 00          jmp      [0x45c134]  ; KERNEL32.dll!CloseHandle
+  004f38  ff 25 38 c1 45 00          jmp      [0x45c138]  ; KERNEL32.dll!GetModuleHandleA
+  004f3e  ff 25 3c c1 45 00          jmp      [0x45c13c]  ; KERNEL32.dll!GetDiskFreeSpaceA
+  004f44  ff 25 40 c1 45 00          jmp      [0x45c140]  ; KERNEL32.dll!CreateDirectoryA
+  004f4a  ff 25 44 c1 45 00          jmp      [0x45c144]  ; KERNEL32.dll!RemoveDirectoryA
+  004f50  ff 25 48 c1 45 00          jmp      [0x45c148]  ; KERNEL32.dll!CreateFileA
+  004f56  ff 25 4c c1 45 00          jmp      [0x45c14c]  ; KERNEL32.dll!SetFileAttributesA
+  004f5c  ff 25 50 c1 45 00          jmp      [0x45c150]  ; KERNEL32.dll!GetFileAttributesA
+  004f62  ff 25 54 c1 45 00          jmp      [0x45c154]  ; KERNEL32.dll!DeleteFileA
+  004f68  ff 25 58 c1 45 00          jmp      [0x45c158]  ; KERNEL32.dll!FindFirstFileA
+  004f6e  ff 25 5c c1 45 00          jmp      [0x45c15c]  ; KERNEL32.dll!FindNextFileA
+  004f74  ff 25 60 c1 45 00          jmp      [0x45c160]  ; KERNEL32.dll!CopyFileA
+  004f7a  ff 25 64 c1 45 00          jmp      [0x45c164]  ; KERNEL32.dll!MoveFileA
+  004f80  ff 25 68 c1 45 00          jmp      [0x45c168]  ; KERNEL32.dll!EncodePointer
+  004f86  ff 25 6c c1 45 00          jmp      [0x45c16c]  ; KERNEL32.dll!DecodePointer
+  004f8c  ff 25 70 c1 45 00          jmp      [0x45c170]  ; KERNEL32.dll!IsDebuggerPresent
+  004f92  ff 25 74 c1 45 00          jmp      [0x45c174]  ; KERNEL32.dll!IsProcessorFeaturePresent
+  004f98  ff 25 78 c1 45 00          jmp      [0x45c178]  ; KERNEL32.dll!QueryPerformanceCounter
+  004f9e  ff 25 7c c1 45 00          jmp      [0x45c17c]  ; KERNEL32.dll!GetCurrentProcessId
+  004fa4  ff 25 80 c1 45 00          jmp      [0x45c180]  ; KERNEL32.dll!GetCurrentThreadId
+  004faa  ff 25 84 c1 45 00          jmp      [0x45c184]  ; KERNEL32.dll!GetSystemTimeAsFileTime
+  004fb0  ff 25 00 c0 45 00          jmp      [0x45c000]  ; ADVAPI32.dll!RegCloseKey
+  004fb6  ff 25 08 c0 45 00          jmp      [0x45c008]  ; ADVAPI32.dll!RegCreateKeyExA
+  004fbc  ff 25 0c c0 45 00          jmp      [0x45c00c]  ; ADVAPI32.dll!RegOpenKeyExA
+  004fc2  ff 25 14 c0 45 00          jmp      [0x45c014]  ; ADVAPI32.dll!RegQueryValueExA
+  004fc8  ff 25 10 c0 45 00          jmp      [0x45c010]  ; ADVAPI32.dll!RegSetValueExA
+  004fce  cc                         int3     
+  004fcf  cc                         int3     
+  004fd0  55                         push     ebp
+  004fd1  8b ec                      mov      ebp, esp
+  004fd3  ba 01 00 00 00             mov      edx, 0x1
+  004fd8  c7 01 f8 cb 45 00          mov      [ecx], 0x45cbf8
+  004fde  39 55 0c                   cmp      [ebp+0xc], edx
+  004fe1  8b c1                      mov      eax, ecx
+  004fe3  56                         push     esi
+  004fe4  8b f2                      mov      esi, edx
+  004fe6  c7 41 0c 00 00 00 00       mov      [ecx+0xc], 0x0
+  004fed  0f 4f 75 0c                cmovg    esi, [ebp+0xc]
+  004ff1  39 55 08                   cmp      [ebp+0x8], edx
+  004ff4  89 71 04                   mov      [ecx+0x4], esi
+  004ff7  0f 47 55 08                cmova    edx, [ebp+0x8]
+  004ffb  3b d6                      cmp      edx, esi
+  004ffd  c7 41 10 00 00 00 00       mov      [ecx+0x10], 0x0
+  005004  c7 41 14 00 00 00 00       mov      [ecx+0x14], 0x0
+  00500b  0f 42 f2                   cmovb    esi, edx
+  00500e  89 71 08                   mov      [ecx+0x8], esi
+  005011  5e                         pop      esi
+  005012  5d                         pop      ebp
+  005013  c2 08 00                   ret      0x8
+  [结束 0x5016（ret+CC）]
+
+## 入口被调函数 0x4c70（RVA 0x4c70 起）
+  004c70  55                         push     ebp
+  004c71  8b ec                      mov      ebp, esp
+  004c73  6a fe                      push     -0x2
+  004c75  68 b8 20 46 00             push     0x4620b8
+  004c7a  68 89 4b 40 00             push     0x404b89
+  004c7f  64 a1 00 00 00 00          mov      eax, fs:[0x0]
+  004c85  50                         push     eax
+  004c86  83 ec 08                   sub      esp, 0x8
+  004c89  53                         push     ebx
+  004c8a  56                         push     esi
+  004c8b  57                         push     edi
+  004c8c  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  004c91  31 45 f8                   xor      [ebp-0x8], eax
+  004c94  33 c5                      xor      eax, ebp
+  004c96  50                         push     eax
+  004c97  8d 45 f0                   lea      eax, [ebp-0x10]
+  004c9a  64 a3 00 00 00 00          mov      fs:[0x0], eax
+  004ca0  89 65 e8                   mov      [ebp-0x18], esp
+  004ca3  c7 45 fc 00 00 00 00       mov      [ebp-0x4], 0x0
+  004caa  68 00 00 40 00             push     0x400000
+  004caf  e8 7c 00 00 00             call     0x4d30
+  004cb4  83 c4 04                   add      esp, 0x4
+  004cb7  85 c0                      test     eax, eax
+  004cb9  74 54                      je       0x4d0f
+  004cbb  8b 45 08                   mov      eax, [ebp+0x8]
+  004cbe  2d 00 00 40 00             sub      eax, 0x400000
+  004cc3  50                         push     eax
+  004cc4  68 00 00 40 00             push     0x400000
+  004cc9  e8 52 ff ff ff             call     0x4c20
+  004cce  83 c4 08                   add      esp, 0x8
+  004cd1  85 c0                      test     eax, eax
+  004cd3  74 3a                      je       0x4d0f
+  004cd5  8b 40 24                   mov      eax, [eax+0x24]
+  004cd8  c1 e8 1f                   shr      eax, 0x1f
+  004cdb  f7 d0                      not      eax
+  004cdd  83 e0 01                   and      eax, 0x1
+  004ce0  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004ce7  8b 4d f0                   mov      ecx, [ebp-0x10]
+  004cea  64 89 0d 00 00 00 00       mov      fs:[0x0], ecx
+  004cf1  59                         pop      ecx
+  004cf2  5f                         pop      edi
+  004cf3  5e                         pop      esi
+  004cf4  5b                         pop      ebx
+  004cf5  8b e5                      mov      esp, ebp
+  004cf7  5d                         pop      ebp
+  004cf8  c3                         ret      
+  004cf9  8b 45 ec                   mov      eax, [ebp-0x14]
+  004cfc  8b 00                      mov      eax, [eax]
+  004cfe  33 c9                      xor      ecx, ecx
+  004d00  81 38 05 00 00 c0          cmp      [eax], 0xc0000005
+  004d06  0f 94 c1                   sete     ecx
+  004d09  8b c1                      mov      eax, ecx
+  004d0b  c3                         ret      
+  004d0c  8b 65 e8                   mov      esp, [ebp-0x18]
+  004d0f  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004d16  33 c0                      xor      eax, eax
+  004d18  8b 4d f0                   mov      ecx, [ebp-0x10]
+  004d1b  64 89 0d 00 00 00 00       mov      fs:[0x0], ecx
+  004d22  59                         pop      ecx
+  004d23  5f                         pop      edi
+  004d24  5e                         pop      esi
+  004d25  5b                         pop      ebx
+  004d26  8b e5                      mov      esp, ebp
+  004d28  5d                         pop      ebp
+  004d29  c3                         ret      
+  [结束 0x4d2a（ret+CC）]
+
+## 入口被调函数 0x2280（RVA 0x2280 起）
+  002280  55                         push     ebp
+  002281  8b ec                      mov      ebp, esp
+  002283  81 ec 94 00 00 00          sub      esp, 0x94
+  002289  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  00228e  33 c5                      xor      eax, ebp
+  002290  89 45 fc                   mov      [ebp-0x4], eax
+  002293  53                         push     ebx
+  002294  56                         push     esi
+  002295  57                         push     edi
+  002296  e8 8f 20 00 00             call     0x432a
+  00229b  33 db                      xor      ebx, ebx
+  00229d  e8 5e ff ff ff             call     0x2200
+  0022a2  e8 a9 fe ff ff             call     0x2150
+  0022a7  53                         push     ebx
+  0022a8  53                         push     ebx
+  0022a9  8d 85 6c ff ff ff          lea      eax, [ebp-0x94]
+  0022af  c7 45 e8 ad 90 4e 77       mov      [ebp-0x18], 0x774e90ad
+  0022b6  50                         push     eax
+  0022b7  8d 85 70 ff ff ff          lea      eax, [ebp-0x90]
+  0022bd  c7 45 ec 4c 0d 78 5c       mov      [ebp-0x14], 0x5c780d4c
+  0022c4  50                         push     eax
+  0022c5  68 f4 c9 45 00             push     0x45c9f4  ; "blizzard.ax"
+  0022ca  c7 45 f0 f2 f3 3b d7       mov      [ebp-0x10], 0xd73bf3f2
+  0022d1  c7 45 f4 c9 d3 25 e8       mov      [ebp-0xc], 0xe825d3c9
+  0022d8  c7 45 f8 6a fc ee de       mov      [ebp-0x8], 0xdeeefc6a
+  0022df  89 9d 70 ff ff ff          mov      [ebp-0x90], ebx
+  0022e5  e8 4c 20 00 00             call     0x4336
+  0022ea  8b b5 6c ff ff ff          mov      esi, [ebp-0x94]
+  0022f0  8d 8d 74 ff ff ff          lea      ecx, [ebp-0x8c]
+  0022f6  8b bd 70 ff ff ff          mov      edi, [ebp-0x90]
+  0022fc  e8 af 04 00 00             call     0x27b0
+  002301  56                         push     esi
+  002302  57                         push     edi
+  002303  8d 8d 74 ff ff ff          lea      ecx, [ebp-0x8c]
+  002309  e8 02 03 00 00             call     0x2610
+  00230e  8d 45 d4                   lea      eax, [ebp-0x2c]
+  002311  50                         push     eax
+  002312  8d 8d 74 ff ff ff          lea      ecx, [ebp-0x8c]
+  002318  e8 b3 03 00 00             call     0x26d0
+  00231d  8b 85 70 ff ff ff          mov      eax, [ebp-0x90]
+  002323  85 c0                      test     eax, eax
+  002325  74 11                      je       0x2338
+  002327  53                         push     ebx
+  002328  68 a9 00 00 00             push     0xa9
+  00232d  68 00 ca 45 00             push     0x45ca00  ; "War3EXE.cpp"
+  002332  50                         push     eax
+  002333  e8 ec 1f 00 00             call     0x4324
+  002338  8d 4d e8                   lea      ecx, [ebp-0x18]
+  00233b  be 10 00 00 00             mov      esi, 0x10
+  002340  8d 55 d4                   lea      edx, [ebp-0x2c]
+  002343  8b 01                      mov      eax, [ecx]
+  002345  3b 02                      cmp      eax, [edx]
+  002347  75 35                      jne      0x237e
+  002349  83 c1 04                   add      ecx, 0x4
+  00234c  83 c2 04                   add      edx, 0x4
+  00234f  83 ee 04                   sub      esi, 0x4
+  002352  73 ef                      jae      0x2343
+  002354  68 f4 c9 45 00             push     0x45c9f4  ; "blizzard.ax"
+  002359  ff 15 60 c2 45 00          call     [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  00235f  8b f0                      mov      esi, eax
+  002361  85 f6                      test     esi, esi
+  002363  74 19                      je       0x237e
+  002365  68 0c ca 45 00             push     0x45ca0c  ; "DllRegisterServer"
+  00236a  56                         push     esi
+  00236b  ff 15 5c c2 45 00          call     [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  002371  85 c0                      test     eax, eax
+  002373  74 02                      je       0x2377
+  002375  ff d0                      call     eax
+  002377  56                         push     esi
+  002378  ff 15 58 c2 45 00          call     [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  00237e  68 20 ca 45 00             push     0x45ca20  ; "Game.dll"
+  002383  ff 15 60 c2 45 00          call     [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  002389  8b f0                      mov      esi, eax
+  00238b  85 f6                      test     esi, esi
+  00238d  75 15                      jne      0x23a4
+  00238f  6a 10                      push     0x10
+  002391  68 2c ca 45 00             push     0x45ca2c  ; "Error"
+  002396  68 34 ca 45 00             push     0x45ca34  ; "Couldn't open Game.dll."
+  00239b  50                         push     eax
+  00239c  ff 15 b4 c5 45 00          call     [0x45c5b4]  ; USER32.dll!MessageBoxA
+  0023a2  eb 31                      jmp      0x23d5
+  0023a4  68 4c ca 45 00             push     0x45ca4c  ; "GameMain"
+  0023a9  56                         push     esi
+  0023aa  ff 15 5c c2 45 00          call     [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  0023b0  85 c0                      test     eax, eax
+  0023b2  75 15                      jne      0x23c9
+  0023b4  6a 10                      push     0x10
+  0023b6  68 2c ca 45 00             push     0x45ca2c  ; "Error"
+  0023bb  68 58 ca 45 00             push     0x45ca58  ; "Game.dll is corrupt."
+  0023c0  50                         push     eax
+  0023c1  ff 15 b4 c5 45 00          call     [0x45c5b4]  ; USER32.dll!MessageBoxA
+  0023c7  eb 05                      jmp      0x23ce
+  0023c9  56                         push     esi
+  0023ca  ff d0                      call     eax
+  0023cc  8b d8                      mov      ebx, eax
+  0023ce  56                         push     esi
+  0023cf  ff 15 58 c2 45 00          call     [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  0023d5  8b 4d fc                   mov      ecx, [ebp-0x4]
+  0023d8  8b c3                      mov      eax, ebx
+  0023da  5f                         pop      edi
+  0023db  5e                         pop      esi
+  0023dc  33 cd                      xor      ecx, ebp
+  0023de  5b                         pop      ebx
+  0023df  e8 a6 20 00 00             call     0x448a
+  0023e4  8b e5                      mov      esp, ebp
+  0023e6  5d                         pop      ebp
+  0023e7  c2 10 00                   ret      0x10
+  0023ea  ff 25 4c c0 45 00          jmp      [0x45c04c]  ; COMCTL32.dll!InitCommonControlsEx
+  0023f0  ff 25 cc c5 45 00          jmp      [0x45c5cc]  ; WINMM.dll!timeGetTime
+  0023f6  ff 25 58 c2 45 00          jmp      [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  0023fc  ff 25 5c c2 45 00          jmp      [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  002402  ff 25 60 c2 45 00          jmp      [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  002408  ff 25 64 c2 45 00          jmp      [0x45c264]  ; KERNEL32.dll!GetModuleFileNameA
+  00240e  ff 25 68 c2 45 00          jmp      [0x45c268]  ; KERNEL32.dll!SetCurrentDirectoryA
+  002414  ff 25 b4 c5 45 00          jmp      [0x45c5b4]  ; USER32.dll!MessageBoxA
+  00241a  ff 25 54 c0 45 00          jmp      [0x45c054]  ; COMDLG32.dll!GetOpenFileNameA
+  002420  55                         push     ebp
+  002421  8b ec                      mov      ebp, esp
+  002423  8b 45 08                   mov      eax, [ebp+0x8]
+  002426  ba 04 00 00 00             mov      edx, 0x4
+  00242b  3b c2                      cmp      eax, edx
+  00242d  c7 41 08 00 00 00 00       mov      [ecx+0x8], 0x0
+  002434  c7 41 0c 00 00 00 00       mov      [ecx+0xc], 0x0
+  00243b  0f 42 c2                   cmovb    eax, edx
+  00243e  c7 41 10 00 00 00 00       mov      [ecx+0x10], 0x0
+  002445  89 01                      mov      [ecx], eax
+  002447  ba 01 00 00 00             mov      edx, 0x1
+  00244c  8b 45 0c                   mov      eax, [ebp+0xc]
+  00244f  3b c2                      cmp      eax, edx
+  002451  0f 42 c2                   cmovb    eax, edx
+  002454  89 41 04                   mov      [ecx+0x4], eax
+  002457  8b c1                      mov      eax, ecx
+  002459  5d                         pop      ebp
+  00245a  c2 08 00                   ret      0x8
+  [结束 0x245d（ret+CC）]
+
+## 入口被调函数 0x4bfc（RVA 0x4bfc 起）
+  004bfc  ff 25 00 c3 45 00          jmp      [0x45c300]  ; MSVCR120.dll!_XcptFilter
+  004c02  ff 25 04 c3 45 00          jmp      [0x45c304]  ; MSVCR120.dll!__crtGetShowWindowMode
+  004c08  ff 25 08 c3 45 00          jmp      [0x45c308]  ; MSVCR120.dll!_amsg_exit
+  004c0e  33 c0                      xor      eax, eax
+  004c10  c3                         ret      
+  [结束 0x4c11（ret+CC）]
+
+## 入口被调函数 0x4b75（RVA 0x4b75 起）
+  004b75  8b 4d f0                   mov      ecx, [ebp-0x10]
+  004b78  64 89 0d 00 00 00 00       mov      fs:[0x0], ecx
+  004b7f  59                         pop      ecx
+  004b80  5f                         pop      edi
+  004b81  5f                         pop      edi
+  004b82  5e                         pop      esi
+  004b83  5b                         pop      ebx
+  004b84  8b e5                      mov      esp, ebp
+  004b86  5d                         pop      ebp
+  004b87  51                         push     ecx
+  004b88  c3                         ret      
+  004b89  55                         push     ebp
+  004b8a  8b ec                      mov      ebp, esp
+  004b8c  ff 75 14                   push     [ebp+0x14]
+  004b8f  ff 75 10                   push     [ebp+0x10]
+  004b92  ff 75 0c                   push     [ebp+0xc]
+  004b95  ff 75 08                   push     [ebp+0x8]
+  004b98  68 8a 44 40 00             push     0x40448a
+  004b9d  68 b8 90 46 00             push     0x4690b8
+  004ba2  e8 25 03 00 00             call     0x4ecc
+  004ba7  83 c4 18                   add      esp, 0x18
+  004baa  5d                         pop      ebp
+  004bab  c3                         ret      
+  004bac  55                         push     ebp
+  004bad  8b ec                      mov      ebp, esp
+  004baf  8b 45 08                   mov      eax, [ebp+0x8]
+  004bb2  8b 00                      mov      eax, [eax]
+  004bb4  81 38 63 73 6d e0          cmp      [eax], 0xe06d7363
+  004bba  75 25                      jne      0x4be1
+  004bbc  83 78 10 03                cmp      [eax+0x10], 0x3
+  004bc0  75 1f                      jne      0x4be1
+  004bc2  8b 40 14                   mov      eax, [eax+0x14]
+  004bc5  3d 20 05 93 19             cmp      eax, 0x19930520
+  004bca  74 1b                      je       0x4be7
+  004bcc  3d 21 05 93 19             cmp      eax, 0x19930521
+  004bd1  74 14                      je       0x4be7
+  004bd3  3d 22 05 93 19             cmp      eax, 0x19930522
+  004bd8  74 0d                      je       0x4be7
+  004bda  3d 00 40 99 01             cmp      eax, 0x1994000
+  004bdf  74 06                      je       0x4be7
+  004be1  33 c0                      xor      eax, eax
+  004be3  5d                         pop      ebp
+  004be4  c2 04 00                   ret      0x4
+  004be7  e8 e6 02 00 00             call     0x4ed2
+  004bec  cc                         int3     
+  004bed  68 ac 4b 40 00             push     0x404bac
+  004bf2  e8 e1 02 00 00             call     0x4ed8
+  004bf7  59                         pop      ecx
+  004bf8  33 c0                      xor      eax, eax
+  004bfa  c3                         ret      
+  [结束 0x4bfb（ret+CC）]
+
+## ② 含 E-0034 调用点 0x46d5 的宿主函数定界
+  宿主起点=0x45ab（显式候选覆盖验证通过）
+  0x4469 前向覆盖 0x46d5？=False（ret@0x447d 先于目标）——E-0034「以 0x4469 为序」表述核验
+
+## 宿主函数全反汇编（含 0x46d5 装载桩调用）（RVA 0x45ab 起）
+  0045ab  e8 c4 07 00 00             call     0x4d74
+  0045b0  e9 00 00 00 00             jmp      0x45b5
+  0045b5  6a 14                      push     0x14
+  0045b7  68 98 20 46 00             push     0x462098
+  0045bc  e8 6f 05 00 00             call     0x4b30
+  0045c1  33 f6                      xor      esi, esi
+  0045c3  89 75 e4                   mov      [ebp-0x1c], esi
+  0045c6  89 75 e0                   mov      [ebp-0x20], esi
+  0045c9  ff 15 04 c3 45 00          call     [0x45c304]  ; MSVCR120.dll!__crtGetShowWindowMode
+  0045cf  0f b7 d8                   movzx    ebx, eax
+  0045d2  89 75 fc                   mov      [ebp-0x4], esi
+  0045d5  64 a1 18 00 00 00          mov      eax, fs:[0x18]
+  0045db  8b 50 04                   mov      edx, [eax+0x4]
+  0045de  8b fe                      mov      edi, esi
+  0045e0  be 3c 6e 47 00             mov      esi, 0x476e3c
+  0045e5  8b ca                      mov      ecx, edx
+  0045e7  33 c0                      xor      eax, eax
+  0045e9  f0 0f b1 0e                lock cmpxchg [esi], ecx
+  0045ed  85 c0                      test     eax, eax
+  0045ef  74 0b                      je       0x45fc
+  0045f1  3b c2                      cmp      eax, edx
+  0045f3  75 f0                      jne      0x45e5
+  0045f5  33 f6                      xor      esi, esi
+  0045f7  46                         inc      esi
+  0045f8  8b fe                      mov      edi, esi
+  0045fa  eb 03                      jmp      0x45ff
+  0045fc  33 f6                      xor      esi, esi
+  0045fe  46                         inc      esi
+  0045ff  39 35 40 6e 47 00          cmp      [0x476e40], esi
+  004605  75 0a                      jne      0x4611
+  004607  6a 1f                      push     0x1f
+  004609  e8 fa 05 00 00             call     0x4c08
+  00460e  59                         pop      ecx
+  00460f  eb 3b                      jmp      0x464c
+  004611  83 3d 40 6e 47 00 00       cmp      [0x476e40], 0x0
+  004618  75 2c                      jne      0x4646
+  00461a  89 35 40 6e 47 00          mov      [0x476e40], esi
+  004620  68 70 c9 45 00             push     0x45c970
+  004625  68 60 c9 45 00             push     0x45c960
+  00462a  e8 7f 08 00 00             call     0x4eae
+  00462f  59                         pop      ecx
+  004630  59                         pop      ecx
+  004631  85 c0                      test     eax, eax
+  004633  74 17                      je       0x464c
+  004635  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  00463c  b8 ff 00 00 00             mov      eax, 0xff
+  004641  e9 1d 01 00 00             jmp      0x4763
+  004646  89 35 10 c2 46 00          mov      [0x46c210], esi
+  00464c  39 35 40 6e 47 00          cmp      [0x476e40], esi
+  004652  75 1b                      jne      0x466f
+  004654  68 5c c9 45 00             push     0x45c95c
+  004659  68 fc c7 45 00             push     0x45c7fc
+  00465e  e8 51 08 00 00             call     0x4eb4
+  004663  59                         pop      ecx
+  004664  59                         pop      ecx
+  004665  c7 05 40 6e 47 00 02 00 00 00 mov      [0x476e40], 0x2
+  00466f  85 ff                      test     edi, edi
+  004671  75 09                      jne      0x467c
+  004673  33 c0                      xor      eax, eax
+  004675  b9 3c 6e 47 00             mov      ecx, 0x476e3c
+  00467a  87 01                      xchg     [ecx], eax
+  00467c  83 3d 44 6e 47 00 00       cmp      [0x476e44], 0x0
+  004683  74 1b                      je       0x46a0
+  004685  68 44 6e 47 00             push     0x476e44
+  00468a  e8 e1 05 00 00             call     0x4c70
+  00468f  59                         pop      ecx
+  004690  85 c0                      test     eax, eax
+  004692  74 0c                      je       0x46a0
+  004694  6a 00                      push     0x0
+  004696  6a 02                      push     0x2
+  004698  6a 00                      push     0x0
+  00469a  ff 15 44 6e 47 00          call     [0x476e44]
+  0046a0  a1 38 c3 45 00             mov      eax, [0x45c338]
+  0046a5  8b 30                      mov      esi, [eax]
+  0046a7  89 75 e4                   mov      [ebp-0x1c], esi
+  0046aa  8b 7d e0                   mov      edi, [ebp-0x20]
+  0046ad  8a 0e                      mov      ecx, [esi]
+  0046af  80 f9 20                   cmp      ecx, 0x20
+  0046b2  77 3b                      ja       0x46ef
+  0046b4  84 c9                      test     ecx, ecx
+  0046b6  74 04                      je       0x46bc
+  0046b8  85 ff                      test     edi, edi
+  0046ba  75 33                      jne      0x46ef
+  0046bc  8a 06                      mov      eax, [esi]
+  0046be  84 c0                      test     eax, eax
+  0046c0  74 0a                      je       0x46cc
+  0046c2  3c 20                      cmp      al, 0x20
+  0046c4  77 06                      ja       0x46cc
+  0046c6  46                         inc      esi
+  0046c7  89 75 e4                   mov      [ebp-0x1c], esi
+  0046ca  eb f0                      jmp      0x46bc
+  0046cc  53                         push     ebx
+  0046cd  56                         push     esi
+  0046ce  6a 00                      push     0x0
+  0046d0  68 00 00 40 00             push     0x400000
+  0046d5  e8 a6 db ff ff             call     0x2280   ; <<<< 目标
+  0046da  a3 14 c2 46 00             mov      [0x46c214], eax
+  0046df  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  0046e6  75 60                      jne      0x4748
+  0046e8  50                         push     eax
+  0046e9  ff 15 90 c2 45 00          call     [0x45c290]  ; MSVCR120.dll!exit
+  0046ef  80 f9 22                   cmp      ecx, 0x22
+  0046f2  75 0c                      jne      0x4700
+  0046f4  33 c0                      xor      eax, eax
+  0046f6  85 ff                      test     edi, edi
+  0046f8  0f 94 c0                   sete     eax
+  0046fb  8b f8                      mov      edi, eax
+  0046fd  89 7d e0                   mov      [ebp-0x20], edi
+  004700  0f b6 c1                   movzx    eax, ecx
+  004703  50                         push     eax
+  004704  ff 15 9c c2 45 00          call     [0x45c29c]  ; MSVCR120.dll!_ismbblead
+  00470a  59                         pop      ecx
+  00470b  85 c0                      test     eax, eax
+  00470d  74 04                      je       0x4713
+  00470f  46                         inc      esi
+  004710  89 75 e4                   mov      [ebp-0x1c], esi
+  004713  46                         inc      esi
+  004714  89 75 e4                   mov      [ebp-0x1c], esi
+  004717  eb 94                      jmp      0x46ad
+  004719  8b 4d ec                   mov      ecx, [ebp-0x14]
+  00471c  8b 01                      mov      eax, [ecx]
+  00471e  8b 00                      mov      eax, [eax]
+  004720  89 45 dc                   mov      [ebp-0x24], eax
+  004723  51                         push     ecx
+  004724  50                         push     eax
+  004725  e8 d2 04 00 00             call     0x4bfc
+  00472a  59                         pop      ecx
+  00472b  59                         pop      ecx
+  00472c  c3                         ret      
+  00472d  8b 65 e8                   mov      esp, [ebp-0x18]
+  004730  8b 45 dc                   mov      eax, [ebp-0x24]
+  004733  a3 14 c2 46 00             mov      [0x46c214], eax
+  004738  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  00473f  75 07                      jne      0x4748
+  004741  50                         push     eax
+  004742  ff 15 94 c2 45 00          call     [0x45c294]  ; MSVCR120.dll!_exit
+  004748  83 3d 10 c2 46 00 00       cmp      [0x46c210], 0x0
+  00474f  75 0b                      jne      0x475c
+  004751  ff 15 98 c2 45 00          call     [0x45c298]  ; MSVCR120.dll!_cexit
+  004757  a1 14 c2 46 00             mov      eax, [0x46c214]
+  00475c  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004763  e8 0d 04 00 00             call     0x4b75
+  004768  c3                         ret      
+  004769  b8 4d 5a 00 00             mov      eax, 0x5a4d
+  00476e  66 39 05 00 00 40 00       cmp      [0x400000], eax
+  004775  74 03                      je       0x477a
+  004777  33 c0                      xor      eax, eax
+  004779  c3                         ret      
+  00477a  8b 0d 3c 00 40 00          mov      ecx, [0x40003c]
+  004780  81 b9 00 00 40 00 50 45 00 00 cmp      [ecx+0x400000], 0x4550
+  00478a  75 eb                      jne      0x4777
+  00478c  b8 0b 01 00 00             mov      eax, 0x10b
+  004791  66 39 81 18 00 40 00       cmp      [ecx+0x400018], eax
+  004798  75 dd                      jne      0x4777
+  00479a  33 c0                      xor      eax, eax
+  00479c  83 b9 74 00 40 00 0e       cmp      [ecx+0x400074], 0xe
+  0047a3  76 09                      jbe      0x47ae
+  0047a5  39 81 e8 00 40 00          cmp      [ecx+0x4000e8], eax
+  0047ab  0f 95 c0                   setne    eax
+  0047ae  c3                         ret      
+  [结束 0x47af（ret+CC）]
+
+### 0x46d5 之后续行（到函数尾）
+  0046d5  e8 a6 db ff ff             call     0x2280
+  0046da  a3 14 c2 46 00             mov      [0x46c214], eax
+  0046df  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  0046e6  75 60                      jne      0x4748
+  0046e8  50                         push     eax
+  0046e9  ff 15 90 c2 45 00          call     [0x45c290]  ; MSVCR120.dll!exit
+  0046ef  80 f9 22                   cmp      ecx, 0x22
+  0046f2  75 0c                      jne      0x4700
+  0046f4  33 c0                      xor      eax, eax
+  0046f6  85 ff                      test     edi, edi
+  0046f8  0f 94 c0                   sete     eax
+  0046fb  8b f8                      mov      edi, eax
+  0046fd  89 7d e0                   mov      [ebp-0x20], edi
+  004700  0f b6 c1                   movzx    eax, ecx
+  004703  50                         push     eax
+  004704  ff 15 9c c2 45 00          call     [0x45c29c]  ; MSVCR120.dll!_ismbblead
+  00470a  59                         pop      ecx
+  00470b  85 c0                      test     eax, eax
+  00470d  74 04                      je       0x4713
+  00470f  46                         inc      esi
+  004710  89 75 e4                   mov      [ebp-0x1c], esi
+  004713  46                         inc      esi
+  004714  89 75 e4                   mov      [ebp-0x1c], esi
+  004717  eb 94                      jmp      0x46ad
+  004719  8b 4d ec                   mov      ecx, [ebp-0x14]
+  00471c  8b 01                      mov      eax, [ecx]
+  00471e  8b 00                      mov      eax, [eax]
+  004720  89 45 dc                   mov      [ebp-0x24], eax
+  004723  51                         push     ecx
+  004724  50                         push     eax
+  004725  e8 d2 04 00 00             call     0x4bfc
+  00472a  59                         pop      ecx
+  00472b  59                         pop      ecx
+  00472c  c3                         ret      
+  00472d  8b 65 e8                   mov      esp, [ebp-0x18]
+  004730  8b 45 dc                   mov      eax, [ebp-0x24]
+  004733  a3 14 c2 46 00             mov      [0x46c214], eax
+  004738  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  00473f  75 07                      jne      0x4748
+  004741  50                         push     eax
+  004742  ff 15 94 c2 45 00          call     [0x45c294]  ; MSVCR120.dll!_exit
+  004748  83 3d 10 c2 46 00 00       cmp      [0x46c210], 0x0
+  00474f  75 0b                      jne      0x475c
+  004751  ff 15 98 c2 45 00          call     [0x45c298]  ; MSVCR120.dll!_cexit
+  004757  a1 14 c2 46 00             mov      eax, [0x46c214]
+  00475c  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004763  e8 0d 04 00 00             call     0x4b75
+  004768  c3                         ret      
+  004769  b8 4d 5a 00 00             mov      eax, 0x5a4d
+  00476e  66 39 05 00 00 40 00       cmp      [0x400000], eax
+  004775  74 03                      je       0x477a
+  004777  33 c0                      xor      eax, eax
+  004779  c3                         ret      
+  00477a  8b 0d 3c 00 40 00          mov      ecx, [0x40003c]
+  004780  81 b9 00 00 40 00 50 45 00 00 cmp      [ecx+0x400000], 0x4550
+  00478a  75 eb                      jne      0x4777
+  00478c  b8 0b 01 00 00             mov      eax, 0x10b
+  004791  66 39 81 18 00 40 00       cmp      [ecx+0x400018], eax
+  004798  75 dd                      jne      0x4777
+  00479a  33 c0                      xor      eax, eax
+  00479c  83 b9 74 00 40 00 0e       cmp      [ecx+0x400074], 0xe
+  0047a3  76 09                      jbe      0x47ae
+  0047a5  39 81 e8 00 40 00          cmp      [ecx+0x4000e8], eax
+  0047ab  0f 95 c0                   setne    eax
+  0047ae  c3                         ret      
+  [结束 0x47af（ret+CC）]
+
+### 退出路径 0x472d 起（jmp 进入段，到首个 ret）
+  00472d  8b 65 e8                   mov      esp, [ebp-0x18]
+  004730  8b 45 dc                   mov      eax, [ebp-0x24]
+  004733  a3 14 c2 46 00             mov      [0x46c214], eax
+  004738  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  00473f  75 07                      jne      0x4748
+  004741  50                         push     eax
+  004742  ff 15 94 c2 45 00          call     [0x45c294]  ; MSVCR120.dll!_exit
+  004748  83 3d 10 c2 46 00 00       cmp      [0x46c210], 0x0
+  00474f  75 0b                      jne      0x475c
+  004751  ff 15 98 c2 45 00          call     [0x45c298]  ; MSVCR120.dll!_cexit
+  004757  a1 14 c2 46 00             mov      eax, [0x46c214]
+  00475c  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004763  e8 0d 04 00 00             call     0x4b75
+  004768  c3                         ret      
+  [结束 0x4769（首个 ret）]
+
+## ③ blizzard.ax 指纹生成链 0x27b0/0x2610/0x26d0
+## 0x27b0（侦察：立即数写 0x67452301/0xefcdab89/0xfedc…）（RVA 0x27b0 起）
+  0027b0  c7 01 00 00 00 00          mov      [ecx], 0x0
+  0027b6  c7 41 04 00 00 00 00       mov      [ecx+0x4], 0x0
+  0027bd  c7 41 08 01 23 45 67       mov      [ecx+0x8], 0x67452301
+  0027c4  c7 41 0c 89 ab cd ef       mov      [ecx+0xc], 0xefcdab89
+  0027cb  c7 41 10 fe dc ba 98       mov      [ecx+0x10], 0x98badcfe
+  0027d2  c7 41 14 76 54 32 10       mov      [ecx+0x14], 0x10325476
+  0027d9  c7 41 18 f0 e1 d2 c3       mov      [ecx+0x18], 0xc3d2e1f0
+  0027e0  c3                         ret      
+  [结束 0x27e1（ret+CC）]
+
+## 0x2610（侦察：shld/shr 3 位轮转形态）（RVA 0x2610 起）
+  002610  55                         push     ebp
+  002611  8b ec                      mov      ebp, esp
+  002613  51                         push     ecx
+  002614  8b d1                      mov      edx, ecx
+  002616  33 c9                      xor      ecx, ecx
+  002618  53                         push     ebx
+  002619  8b 5d 0c                   mov      ebx, [ebp+0xc]
+  00261c  8b c3                      mov      eax, ebx
+  00261e  56                         push     esi
+  00261f  8b 32                      mov      esi, [edx]
+  002621  0f a4 c1 03                shld     ecx, eax, 0x3
+  002625  c1 ee 03                   shr      esi, 0x3
+  002628  83 e6 3f                   and      esi, 0x3f
+  00262b  c1 e0 03                   shl      eax, 0x3
+  00262e  01 02                      add      [edx], eax
+  002630  57                         push     edi
+  002631  11 4a 04                   adc      [edx+0x4], ecx
+  002634  8b 7d 08                   mov      edi, [ebp+0x8]
+  002637  89 55 fc                   mov      [ebp-0x4], edx
+  00263a  89 75 08                   mov      [ebp+0x8], esi
+  00263d  85 f6                      test     esi, esi
+  00263f  74 38                      je       0x2679
+  002641  03 de                      add      ebx, esi
+  002643  2b fe                      sub      edi, esi
+  002645  83 fb 40                   cmp      ebx, 0x40
+  002648  72 5e                      jb       0x26a8
+  00264a  83 fe 40                   cmp      esi, 0x40
+  00264d  73 0e                      jae      0x265d
+  00264f  90                         nop      
+  002650  8a 04 3e                   mov      eax, [ediesi]
+  002653  88 44 32 1c                mov      [esiedx+0x1c], eax
+  002657  46                         inc      esi
+  002658  83 fe 40                   cmp      esi, 0x40
+  00265b  72 f3                      jb       0x2650
+  00265d  8b 4d fc                   mov      ecx, [ebp-0x4]
+  002660  83 c2 1c                   add      edx, 0x1c
+  002663  8d 49 08                   lea      ecx, [ecx+0x8]
+  002666  e8 b5 01 00 00             call     0x2820
+  00266b  8b 55 fc                   mov      edx, [ebp-0x4]
+  00266e  83 c7 40                   add      edi, 0x40
+  002671  83 eb 40                   sub      ebx, 0x40
+  002674  33 f6                      xor      esi, esi
+  002676  89 75 08                   mov      [ebp+0x8], esi
+  002679  83 fb 40                   cmp      ebx, 0x40
+  00267c  72 2a                      jb       0x26a8
+  00267e  8d 42 08                   lea      eax, [edx+0x8]
+  002681  8b f3                      mov      esi, ebx
+  002683  89 45 0c                   mov      [ebp+0xc], eax
+  002686  c1 ee 06                   shr      esi, 0x6
+  002689  8d a4 24 00 00 00 00       lea      esp, [esp+0x0]
+  002690  8b d7                      mov      edx, edi
+  002692  8b c8                      mov      ecx, eax
+  002694  e8 87 01 00 00             call     0x2820
+  002699  8b 45 0c                   mov      eax, [ebp+0xc]
+  00269c  83 c7 40                   add      edi, 0x40
+  00269f  83 eb 40                   sub      ebx, 0x40
+  0026a2  4e                         dec      esi
+  0026a3  75 eb                      jne      0x2690
+  0026a5  8b 75 08                   mov      esi, [ebp+0x8]
+  0026a8  3b f3                      cmp      esi, ebx
+  0026aa  73 10                      jae      0x26bc
+  0026ac  8b 4d fc                   mov      ecx, [ebp-0x4]
+  0026af  90                         nop      
+  0026b0  8a 04 3e                   mov      eax, [ediesi]
+  0026b3  88 44 31 1c                mov      [esiecx+0x1c], eax
+  0026b7  46                         inc      esi
+  0026b8  3b f3                      cmp      esi, ebx
+  0026ba  72 f4                      jb       0x26b0
+  0026bc  5f                         pop      edi
+  0026bd  5e                         pop      esi
+  0026be  5b                         pop      ebx
+  0026bf  8b e5                      mov      esp, ebp
+  0026c1  5d                         pop      ebp
+  0026c2  c2 08 00                   ret      0x8
+  [结束 0x26c5（ret+CC）]
+
+## 0x26d0（侦察：/GS cookie 形态 prologue）（RVA 0x26d0 起）
+  0026d0  55                         push     ebp
+  0026d1  8b ec                      mov      ebp, esp
+  0026d3  83 ec 0c                   sub      esp, 0xc
+  0026d6  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  0026db  33 c5                      xor      eax, ebp
+  0026dd  89 45 fc                   mov      [ebp-0x4], eax
+  0026e0  56                         push     esi
+  0026e1  57                         push     edi
+  0026e2  8b f9                      mov      edi, ecx
+  0026e4  8b 75 08                   mov      esi, [ebp+0x8]
+  0026e7  b9 f7 ff ff ff             mov      ecx, 0xfffffff7
+  0026ec  8b 17                      mov      edx, [edi]
+  0026ee  8b 47 04                   mov      eax, [edi+0x4]
+  0026f1  88 55 fb                   mov      [ebp-0x5], edx
+  0026f4  0f ac c2 08                shrd     edx, eax, 0x8
+  0026f8  c1 e8 08                   shr      eax, 0x8
+  0026fb  88 55 fa                   mov      [ebp-0x6], edx
+  0026fe  0f ac c2 08                shrd     edx, eax, 0x8
+  002702  c1 e8 08                   shr      eax, 0x8
+  002705  88 55 f9                   mov      [ebp-0x7], edx
+  002708  0f ac c2 08                shrd     edx, eax, 0x8
+  00270c  c1 e8 08                   shr      eax, 0x8
+  00270f  88 55 f8                   mov      [ebp-0x8], edx
+  002712  0f ac c2 08                shrd     edx, eax, 0x8
+  002716  c1 e8 08                   shr      eax, 0x8
+  002719  88 55 f7                   mov      [ebp-0x9], edx
+  00271c  0f ac c2 08                shrd     edx, eax, 0x8
+  002720  c1 e8 08                   shr      eax, 0x8
+  002723  88 55 f6                   mov      [ebp-0xa], edx
+  002726  0f ac c2 08                shrd     edx, eax, 0x8
+  00272a  c1 e8 08                   shr      eax, 0x8
+  00272d  88 55 f5                   mov      [ebp-0xb], edx
+  002730  0f ac c2 08                shrd     edx, eax, 0x8
+  002734  c1 e8 08                   shr      eax, 0x8
+  002737  8b 07                      mov      eax, [edi]
+  002739  c1 e8 03                   shr      eax, 0x3
+  00273c  2b c8                      sub      ecx, eax
+  00273e  88 55 f4                   mov      [ebp-0xc], edx
+  002741  83 e1 3f                   and      ecx, 0x3f
+  002744  41                         inc      ecx
+  002745  51                         push     ecx
+  002746  68 18 90 46 00             push     0x469018
+  00274b  8b cf                      mov      ecx, edi
+  00274d  e8 be fe ff ff             call     0x2610
+  002752  6a 08                      push     0x8
+  002754  8d 45 f4                   lea      eax, [ebp-0xc]
+  002757  8b cf                      mov      ecx, edi
+  002759  50                         push     eax
+  00275a  e8 b1 fe ff ff             call     0x2610
+  00275f  83 c7 08                   add      edi, 0x8
+  002762  8d 46 01                   lea      eax, [esi+0x1]
+  002765  ba 05 00 00 00             mov      edx, 0x5
+  00276a  8d 9b 00 00 00 00          lea      ebx, [ebx+0x0]
+  002770  8b 0f                      mov      ecx, [edi]
+  002772  8d 7f 04                   lea      edi, [edi+0x4]
+  002775  88 48 02                   mov      [eax+0x2], ecx
+  002778  8d 40 04                   lea      eax, [eax+0x4]
+  00277b  c1 e9 08                   shr      ecx, 0x8
+  00277e  88 48 fd                   mov      [eax-0x3], ecx
+  002781  c1 e9 08                   shr      ecx, 0x8
+  002784  88 48 fc                   mov      [eax-0x4], ecx
+  002787  c1 e9 08                   shr      ecx, 0x8
+  00278a  88 48 fb                   mov      [eax-0x5], ecx
+  00278d  4a                         dec      edx
+  00278e  75 e0                      jne      0x2770
+  002790  8b 4d fc                   mov      ecx, [ebp-0x4]
+  002793  5f                         pop      edi
+  002794  33 cd                      xor      ecx, ebp
+  002796  5e                         pop      esi
+  002797  e8 ee 1c 00 00             call     0x448a
+  00279c  8b e5                      mov      esp, ebp
+  00279e  5d                         pop      ebp
+  00279f  c2 04 00                   ret      0x4
+  [结束 0x27a2（ret+CC）]
+
+  SHA-1 Init 五常量（0x67452301/0xefcdab89/0x98badcfe/0x10325476/0xc3d2e1f0）在 0x27b0 立即数：['0x67452301', '0xefcdab89', '0x98badcfe', '0x10325476', '0xc3d2e1f0']
+  摘要长度判据：SHA-1=20B（对齐桩内 20 字节常量）；MD5=16B（四个字）——以常量个数为据
+
+  SHA-1 K 常量在 .text 内的 dword 命中：
+    0x5a827999：6 处 0x28ee, 0x2932, 0x2970, 0x29b1, 0x29f3, 0x2e90
+    0x6ed9eba1：6 处 0x2a48, 0x2a80, 0x2ab4, 0x2ae8, 0x2b24, 0x2ec7
+    0x8f1bbcdc：6 处 0x2b90, 0x2be0, 0x2c38, 0x2c69, 0x2cb2, 0x2f0b
+    0xca62c1d6：6 处 0x2d1b, 0x2d61, 0x2da3, 0x2ddf, 0x2dee, 0x2f44
+  K 常量四连表（K0..K3 相邻）：RVA=无（立即数内联）
+
+  0x27b0 的 E8 调用方（2 处）：0x2119, 0x22fc
+  0x2610 的 E8 调用方（4 处）：0x2125, 0x2309, 0x274d, 0x275a
+  0x26d0 的 E8 调用方（2 处）：0x212e, 0x2318
+
+## 指纹链调用方宿主 0x2100（全反汇编）（RVA 0x2100 起）
+  002100  55                         push     ebp
+  002101  8b ec                      mov      ebp, esp
+  002103  83 ec 64                   sub      esp, 0x64
+  002106  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  00210b  33 c5                      xor      eax, ebp
+  00210d  89 45 fc                   mov      [ebp-0x4], eax
+  002110  56                         push     esi
+  002111  57                         push     edi
+  002112  8b f9                      mov      edi, ecx
+  002114  8b f2                      mov      esi, edx
+  002116  8d 4d 9c                   lea      ecx, [ebp-0x64]
+  002119  e8 92 06 00 00             call     0x27b0
+  00211e  ff 75 08                   push     [ebp+0x8]
+  002121  8d 4d 9c                   lea      ecx, [ebp-0x64]
+  002124  56                         push     esi
+  002125  e8 e6 04 00 00             call     0x2610
+  00212a  57                         push     edi
+  00212b  8d 4d 9c                   lea      ecx, [ebp-0x64]
+  00212e  e8 9d 05 00 00             call     0x26d0
+  002133  8b 4d fc                   mov      ecx, [ebp-0x4]
+  002136  5f                         pop      edi
+  002137  33 cd                      xor      ecx, ebp
+  002139  5e                         pop      esi
+  00213a  e8 4b 23 00 00             call     0x448a
+  00213f  8b e5                      mov      esp, ebp
+  002141  5d                         pop      ebp
+  002142  c2 04 00                   ret      0x4
+  [结束 0x2145（ret+CC）]
+
+## 指纹链调用方宿主 0x2280（全反汇编）（RVA 0x2280 起）
+  002280  55                         push     ebp
+  002281  8b ec                      mov      ebp, esp
+  002283  81 ec 94 00 00 00          sub      esp, 0x94
+  002289  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  00228e  33 c5                      xor      eax, ebp
+  002290  89 45 fc                   mov      [ebp-0x4], eax
+  002293  53                         push     ebx
+  002294  56                         push     esi
+  002295  57                         push     edi
+  002296  e8 8f 20 00 00             call     0x432a
+  00229b  33 db                      xor      ebx, ebx
+  00229d  e8 5e ff ff ff             call     0x2200
+  0022a2  e8 a9 fe ff ff             call     0x2150
+  0022a7  53                         push     ebx
+  0022a8  53                         push     ebx
+  0022a9  8d 85 6c ff ff ff          lea      eax, [ebp-0x94]
+  0022af  c7 45 e8 ad 90 4e 77       mov      [ebp-0x18], 0x774e90ad
+  0022b6  50                         push     eax
+  0022b7  8d 85 70 ff ff ff          lea      eax, [ebp-0x90]
+  0022bd  c7 45 ec 4c 0d 78 5c       mov      [ebp-0x14], 0x5c780d4c
+  0022c4  50                         push     eax
+  0022c5  68 f4 c9 45 00             push     0x45c9f4  ; "blizzard.ax"
+  0022ca  c7 45 f0 f2 f3 3b d7       mov      [ebp-0x10], 0xd73bf3f2
+  0022d1  c7 45 f4 c9 d3 25 e8       mov      [ebp-0xc], 0xe825d3c9
+  0022d8  c7 45 f8 6a fc ee de       mov      [ebp-0x8], 0xdeeefc6a
+  0022df  89 9d 70 ff ff ff          mov      [ebp-0x90], ebx
+  0022e5  e8 4c 20 00 00             call     0x4336
+  0022ea  8b b5 6c ff ff ff          mov      esi, [ebp-0x94]
+  0022f0  8d 8d 74 ff ff ff          lea      ecx, [ebp-0x8c]
+  0022f6  8b bd 70 ff ff ff          mov      edi, [ebp-0x90]
+  0022fc  e8 af 04 00 00             call     0x27b0
+  002301  56                         push     esi
+  002302  57                         push     edi
+  002303  8d 8d 74 ff ff ff          lea      ecx, [ebp-0x8c]
+  002309  e8 02 03 00 00             call     0x2610
+  00230e  8d 45 d4                   lea      eax, [ebp-0x2c]
+  002311  50                         push     eax
+  002312  8d 8d 74 ff ff ff          lea      ecx, [ebp-0x8c]
+  002318  e8 b3 03 00 00             call     0x26d0
+  00231d  8b 85 70 ff ff ff          mov      eax, [ebp-0x90]
+  002323  85 c0                      test     eax, eax
+  002325  74 11                      je       0x2338
+  002327  53                         push     ebx
+  002328  68 a9 00 00 00             push     0xa9
+  00232d  68 00 ca 45 00             push     0x45ca00  ; "War3EXE.cpp"
+  002332  50                         push     eax
+  002333  e8 ec 1f 00 00             call     0x4324
+  002338  8d 4d e8                   lea      ecx, [ebp-0x18]
+  00233b  be 10 00 00 00             mov      esi, 0x10
+  002340  8d 55 d4                   lea      edx, [ebp-0x2c]
+  002343  8b 01                      mov      eax, [ecx]
+  002345  3b 02                      cmp      eax, [edx]
+  002347  75 35                      jne      0x237e
+  002349  83 c1 04                   add      ecx, 0x4
+  00234c  83 c2 04                   add      edx, 0x4
+  00234f  83 ee 04                   sub      esi, 0x4
+  002352  73 ef                      jae      0x2343
+  002354  68 f4 c9 45 00             push     0x45c9f4  ; "blizzard.ax"
+  002359  ff 15 60 c2 45 00          call     [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  00235f  8b f0                      mov      esi, eax
+  002361  85 f6                      test     esi, esi
+  002363  74 19                      je       0x237e
+  002365  68 0c ca 45 00             push     0x45ca0c  ; "DllRegisterServer"
+  00236a  56                         push     esi
+  00236b  ff 15 5c c2 45 00          call     [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  002371  85 c0                      test     eax, eax
+  002373  74 02                      je       0x2377
+  002375  ff d0                      call     eax
+  002377  56                         push     esi
+  002378  ff 15 58 c2 45 00          call     [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  00237e  68 20 ca 45 00             push     0x45ca20  ; "Game.dll"
+  002383  ff 15 60 c2 45 00          call     [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  002389  8b f0                      mov      esi, eax
+  00238b  85 f6                      test     esi, esi
+  00238d  75 15                      jne      0x23a4
+  00238f  6a 10                      push     0x10
+  002391  68 2c ca 45 00             push     0x45ca2c  ; "Error"
+  002396  68 34 ca 45 00             push     0x45ca34  ; "Couldn't open Game.dll."
+  00239b  50                         push     eax
+  00239c  ff 15 b4 c5 45 00          call     [0x45c5b4]  ; USER32.dll!MessageBoxA
+  0023a2  eb 31                      jmp      0x23d5
+  0023a4  68 4c ca 45 00             push     0x45ca4c  ; "GameMain"
+  0023a9  56                         push     esi
+  0023aa  ff 15 5c c2 45 00          call     [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  0023b0  85 c0                      test     eax, eax
+  0023b2  75 15                      jne      0x23c9
+  0023b4  6a 10                      push     0x10
+  0023b6  68 2c ca 45 00             push     0x45ca2c  ; "Error"
+  0023bb  68 58 ca 45 00             push     0x45ca58  ; "Game.dll is corrupt."
+  0023c0  50                         push     eax
+  0023c1  ff 15 b4 c5 45 00          call     [0x45c5b4]  ; USER32.dll!MessageBoxA
+  0023c7  eb 05                      jmp      0x23ce
+  0023c9  56                         push     esi
+  0023ca  ff d0                      call     eax
+  0023cc  8b d8                      mov      ebx, eax
+  0023ce  56                         push     esi
+  0023cf  ff 15 58 c2 45 00          call     [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  0023d5  8b 4d fc                   mov      ecx, [ebp-0x4]
+  0023d8  8b c3                      mov      eax, ebx
+  0023da  5f                         pop      edi
+  0023db  5e                         pop      esi
+  0023dc  33 cd                      xor      ecx, ebp
+  0023de  5b                         pop      ebx
+  0023df  e8 a6 20 00 00             call     0x448a
+  0023e4  8b e5                      mov      esp, ebp
+  0023e6  5d                         pop      ebp
+  0023e7  c2 10 00                   ret      0x10
+  0023ea  ff 25 4c c0 45 00          jmp      [0x45c04c]  ; COMCTL32.dll!InitCommonControlsEx
+  0023f0  ff 25 cc c5 45 00          jmp      [0x45c5cc]  ; WINMM.dll!timeGetTime
+  0023f6  ff 25 58 c2 45 00          jmp      [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  0023fc  ff 25 5c c2 45 00          jmp      [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  002402  ff 25 60 c2 45 00          jmp      [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  002408  ff 25 64 c2 45 00          jmp      [0x45c264]  ; KERNEL32.dll!GetModuleFileNameA
+  00240e  ff 25 68 c2 45 00          jmp      [0x45c268]  ; KERNEL32.dll!SetCurrentDirectoryA
+  002414  ff 25 b4 c5 45 00          jmp      [0x45c5b4]  ; USER32.dll!MessageBoxA
+  00241a  ff 25 54 c0 45 00          jmp      [0x45c054]  ; COMDLG32.dll!GetOpenFileNameA
+  002420  55                         push     ebp
+  002421  8b ec                      mov      ebp, esp
+  002423  8b 45 08                   mov      eax, [ebp+0x8]
+  002426  ba 04 00 00 00             mov      edx, 0x4
+  00242b  3b c2                      cmp      eax, edx
+  00242d  c7 41 08 00 00 00 00       mov      [ecx+0x8], 0x0
+  002434  c7 41 0c 00 00 00 00       mov      [ecx+0xc], 0x0
+  00243b  0f 42 c2                   cmovb    eax, edx
+  00243e  c7 41 10 00 00 00 00       mov      [ecx+0x10], 0x0
+  002445  89 01                      mov      [ecx], eax
+  002447  ba 01 00 00 00             mov      edx, 0x1
+  00244c  8b 45 0c                   mov      eax, [ebp+0xc]
+  00244f  3b c2                      cmp      eax, edx
+  002451  0f 42 c2                   cmovb    eax, edx
+  002454  89 41 04                   mov      [ecx+0x4], eax
+  002457  8b c1                      mov      eax, ecx
+  002459  5d                         pop      ebp
+  00245a  c2 08 00                   ret      0x8
+  [结束 0x245d（ret+CC）]
+
+## 指纹链调用方宿主 0x26d0（全反汇编）（RVA 0x26d0 起）
+  0026d0  55                         push     ebp
+  0026d1  8b ec                      mov      ebp, esp
+  0026d3  83 ec 0c                   sub      esp, 0xc
+  0026d6  a1 b8 90 46 00             mov      eax, [0x4690b8]
+  0026db  33 c5                      xor      eax, ebp
+  0026dd  89 45 fc                   mov      [ebp-0x4], eax
+  0026e0  56                         push     esi
+  0026e1  57                         push     edi
+  0026e2  8b f9                      mov      edi, ecx
+  0026e4  8b 75 08                   mov      esi, [ebp+0x8]
+  0026e7  b9 f7 ff ff ff             mov      ecx, 0xfffffff7
+  0026ec  8b 17                      mov      edx, [edi]
+  0026ee  8b 47 04                   mov      eax, [edi+0x4]
+  0026f1  88 55 fb                   mov      [ebp-0x5], edx
+  0026f4  0f ac c2 08                shrd     edx, eax, 0x8
+  0026f8  c1 e8 08                   shr      eax, 0x8
+  0026fb  88 55 fa                   mov      [ebp-0x6], edx
+  0026fe  0f ac c2 08                shrd     edx, eax, 0x8
+  002702  c1 e8 08                   shr      eax, 0x8
+  002705  88 55 f9                   mov      [ebp-0x7], edx
+  002708  0f ac c2 08                shrd     edx, eax, 0x8
+  00270c  c1 e8 08                   shr      eax, 0x8
+  00270f  88 55 f8                   mov      [ebp-0x8], edx
+  002712  0f ac c2 08                shrd     edx, eax, 0x8
+  002716  c1 e8 08                   shr      eax, 0x8
+  002719  88 55 f7                   mov      [ebp-0x9], edx
+  00271c  0f ac c2 08                shrd     edx, eax, 0x8
+  002720  c1 e8 08                   shr      eax, 0x8
+  002723  88 55 f6                   mov      [ebp-0xa], edx
+  002726  0f ac c2 08                shrd     edx, eax, 0x8
+  00272a  c1 e8 08                   shr      eax, 0x8
+  00272d  88 55 f5                   mov      [ebp-0xb], edx
+  002730  0f ac c2 08                shrd     edx, eax, 0x8
+  002734  c1 e8 08                   shr      eax, 0x8
+  002737  8b 07                      mov      eax, [edi]
+  002739  c1 e8 03                   shr      eax, 0x3
+  00273c  2b c8                      sub      ecx, eax
+  00273e  88 55 f4                   mov      [ebp-0xc], edx
+  002741  83 e1 3f                   and      ecx, 0x3f
+  002744  41                         inc      ecx
+  002745  51                         push     ecx
+  002746  68 18 90 46 00             push     0x469018
+  00274b  8b cf                      mov      ecx, edi
+  00274d  e8 be fe ff ff             call     0x2610
+  002752  6a 08                      push     0x8
+  002754  8d 45 f4                   lea      eax, [ebp-0xc]
+  002757  8b cf                      mov      ecx, edi
+  002759  50                         push     eax
+  00275a  e8 b1 fe ff ff             call     0x2610
+  00275f  83 c7 08                   add      edi, 0x8
+  002762  8d 46 01                   lea      eax, [esi+0x1]
+  002765  ba 05 00 00 00             mov      edx, 0x5
+  00276a  8d 9b 00 00 00 00          lea      ebx, [ebx+0x0]
+  002770  8b 0f                      mov      ecx, [edi]
+  002772  8d 7f 04                   lea      edi, [edi+0x4]
+  002775  88 48 02                   mov      [eax+0x2], ecx
+  002778  8d 40 04                   lea      eax, [eax+0x4]
+  00277b  c1 e9 08                   shr      ecx, 0x8
+  00277e  88 48 fd                   mov      [eax-0x3], ecx
+  002781  c1 e9 08                   shr      ecx, 0x8
+  002784  88 48 fc                   mov      [eax-0x4], ecx
+  002787  c1 e9 08                   shr      ecx, 0x8
+  00278a  88 48 fb                   mov      [eax-0x5], ecx
+  00278d  4a                         dec      edx
+  00278e  75 e0                      jne      0x2770
+  002790  8b 4d fc                   mov      ecx, [ebp-0x4]
+  002793  5f                         pop      edi
+  002794  33 cd                      xor      ecx, ebp
+  002796  5e                         pop      esi
+  002797  e8 ee 1c 00 00             call     0x448a
+  00279c  8b e5                      mov      esp, ebp
+  00279e  5d                         pop      ebp
+  00279f  c2 04 00                   ret      0x4
+  [结束 0x27a2（ret+CC）]
+
+## 指纹输入构建器 0x4336（桩 0x22e5 调用，产物→Update）（RVA 0x4336 起）
+  004336  ff 25 90 c3 45 00          jmp      [0x45c390]  ; Storm.dll!#279
+  00433c  ff 25 94 c3 45 00          jmp      [0x45c394]  ; Storm.dll!#425
+  004342  ff 25 98 c3 45 00          jmp      [0x45c398]  ; Storm.dll!#465
+  004348  ff 25 9c c3 45 00          jmp      [0x45c39c]  ; Storm.dll!#571
+  00434e  ff 25 a0 c3 45 00          jmp      [0x45c3a0]  ; Storm.dll!#572
+  004354  ff 25 a4 c3 45 00          jmp      [0x45c3a4]  ; Storm.dll!#509
+  00435a  ff 25 a8 c3 45 00          jmp      [0x45c3a8]  ; Storm.dll!#501
+  004360  ff 25 ac c3 45 00          jmp      [0x45c3ac]  ; Storm.dll!#506
+  004366  ff 25 b0 c3 45 00          jmp      [0x45c3b0]  ; Storm.dll!#578
+  00436c  ff 25 b4 c3 45 00          jmp      [0x45c3b4]  ; Storm.dll!#302
+  004372  ff 25 b8 c3 45 00          jmp      [0x45c3b8]  ; Storm.dll!#569
+  004378  ff 25 bc c3 45 00          jmp      [0x45c3bc]  ; Storm.dll!#508
+  00437e  ff 25 c0 c3 45 00          jmp      [0x45c3c0]  ; Storm.dll!#503
+  004384  83 3d 4c 6e 47 00 00       cmp      [0x476e4c], 0x0
+  00438b  74 03                      je       0x4390
+  00438d  33 c0                      xor      eax, eax
+  00438f  c3                         ret      
+  004390  56                         push     esi
+  004391  6a 04                      push     0x4
+  004393  6a 20                      push     0x20
+  004395  ff 15 f4 c2 45 00          call     [0x45c2f4]  ; MSVCR120.dll!_calloc_crt
+  00439b  59                         pop      ecx
+  00439c  59                         pop      ecx
+  00439d  8b f0                      mov      esi, eax
+  00439f  56                         push     esi
+  0043a0  ff 15 68 c1 45 00          call     [0x45c168]  ; KERNEL32.dll!EncodePointer
+  0043a6  a3 4c 6e 47 00             mov      [0x476e4c], eax
+  0043ab  a3 48 6e 47 00             mov      [0x476e48], eax
+  0043b0  85 f6                      test     esi, esi
+  0043b2  75 05                      jne      0x43b9
+  0043b4  6a 18                      push     0x18
+  0043b6  58                         pop      eax
+  0043b7  5e                         pop      esi
+  0043b8  c3                         ret      
+  0043b9  83 26 00                   and      [esi], 0x0
+  0043bc  33 c0                      xor      eax, eax
+  0043be  5e                         pop      esi
+  0043bf  c3                         ret      
+  0043c0  6a 14                      push     0x14
+  0043c2  68 78 20 46 00             push     0x462078
+  0043c7  e8 64 07 00 00             call     0x4b30
+  0043cc  83 65 dc 00                and      [ebp-0x24], 0x0
+  0043d0  ff 35 4c 6e 47 00          push     [0x476e4c]
+  0043d6  8b 35 6c c1 45 00          mov      esi, [0x45c16c]
+  0043dc  ff d6                      call     esi
+  0043de  89 45 e4                   mov      [ebp-0x1c], eax
+  0043e1  83 f8 ff                   cmp      eax, 0xff
+  0043e4  75 0c                      jne      0x43f2
+  0043e6  ff 75 08                   push     [ebp+0x8]
+  0043e9  ff 15 fc c2 45 00          call     [0x45c2fc]  ; MSVCR120.dll!_onexit
+  0043ef  59                         pop      ecx
+  0043f0  eb 65                      jmp      0x4457
+  0043f2  6a 08                      push     0x8
+  0043f4  e8 1b 07 00 00             call     0x4b14
+  0043f9  59                         pop      ecx
+  0043fa  83 65 fc 00                and      [ebp-0x4], 0x0
+  0043fe  ff 35 4c 6e 47 00          push     [0x476e4c]
+  004404  ff d6                      call     esi
+  004406  89 45 e4                   mov      [ebp-0x1c], eax
+  004409  ff 35 48 6e 47 00          push     [0x476e48]
+  00440f  ff d6                      call     esi
+  004411  89 45 e0                   mov      [ebp-0x20], eax
+  004414  8d 45 e0                   lea      eax, [ebp-0x20]
+  004417  50                         push     eax
+  004418  8d 45 e4                   lea      eax, [ebp-0x1c]
+  00441b  50                         push     eax
+  00441c  ff 75 08                   push     [ebp+0x8]
+  00441f  8b 35 68 c1 45 00          mov      esi, [0x45c168]
+  004425  ff d6                      call     esi
+  004427  50                         push     eax
+  004428  e8 f9 06 00 00             call     0x4b26
+  00442d  83 c4 0c                   add      esp, 0xc
+  004430  8b f8                      mov      edi, eax
+  004432  89 7d dc                   mov      [ebp-0x24], edi
+  004435  ff 75 e4                   push     [ebp-0x1c]
+  004438  ff d6                      call     esi
+  00443a  a3 4c 6e 47 00             mov      [0x476e4c], eax
+  00443f  ff 75 e0                   push     [ebp-0x20]
+  004442  ff d6                      call     esi
+  004444  a3 48 6e 47 00             mov      [0x476e48], eax
+  004449  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004450  e8 0b 00 00 00             call     0x4460
+  004455  8b c7                      mov      eax, edi
+  004457  e8 19 07 00 00             call     0x4b75
+  00445c  c3                         ret      
+  00445d  8b 7d dc                   mov      edi, [ebp-0x24]
+  004460  6a 08                      push     0x8
+  004462  e8 b3 06 00 00             call     0x4b1a
+  004467  59                         pop      ecx
+  004468  c3                         ret      
+  004469  55                         push     ebp
+  00446a  8b ec                      mov      ebp, esp
+  00446c  ff 75 08                   push     [ebp+0x8]
+  00446f  e8 4c ff ff ff             call     0x43c0
+  004474  f7 d8                      neg      eax
+  004476  59                         pop      ecx
+  004477  1b c0                      sbb      eax, eax
+  004479  f7 d8                      neg      eax
+  00447b  48                         dec      eax
+  00447c  5d                         pop      ebp
+  00447d  c3                         ret      
+  00447e  ff 25 8c c2 45 00          jmp      [0x45c28c]  ; MSVCR120.dll!strcpy_s
+  004484  ff 25 e4 c2 45 00          jmp      [0x45c2e4]  ; MSVCR120.dll!strrchr
+  00448a  3b 0d b8 90 46 00          cmp      ecx, [0x4690b8]
+  004490  75 02                      jne      0x4494
+  004492  f3 c3                      ret      
+  004494  e9 5a 03 00 00             jmp      0x47f3
+  004499  cc                         int3     
+  00449a  cc                         int3     
+  00449b  cc                         int3     
+  00449c  cc                         int3     
+  00449d  cc                         int3     
+  00449e  cc                         int3     
+  00449f  cc                         int3     
+  0044a0  b8 4d 5a 00 00             mov      eax, 0x5a4d
+  0044a5  66 39 05 00 00 40 00       cmp      [0x400000], eax
+  0044ac  74 04                      je       0x44b2
+  0044ae  33 c0                      xor      eax, eax
+  0044b0  eb 34                      jmp      0x44e6
+  0044b2  8b 0d 3c 00 40 00          mov      ecx, [0x40003c]
+  0044b8  81 b9 00 00 40 00 50 45 00 00 cmp      [ecx+0x400000], 0x4550
+  0044c2  75 ea                      jne      0x44ae
+  0044c4  b8 0b 01 00 00             mov      eax, 0x10b
+  0044c9  66 39 81 18 00 40 00       cmp      [ecx+0x400018], eax
+  0044d0  75 dc                      jne      0x44ae
+  0044d2  33 c0                      xor      eax, eax
+  0044d4  83 b9 74 00 40 00 0e       cmp      [ecx+0x400074], 0xe
+  0044db  76 09                      jbe      0x44e6
+  0044dd  39 81 e8 00 40 00          cmp      [ecx+0x4000e8], eax
+  0044e3  0f 95 c0                   setne    eax
+  0044e6  6a 02                      push     0x2
+  0044e8  a3 18 c2 46 00             mov      [0x46c218], eax
+  0044ed  ff 15 48 c3 45 00          call     [0x45c348]  ; MSVCR120.dll!__set_app_type
+  0044f3  59                         pop      ecx
+  0044f4  6a ff                      push     -0x1
+  0044f6  ff 15 68 c1 45 00          call     [0x45c168]  ; KERNEL32.dll!EncodePointer
+  0044fc  8b 0d 34 c3 45 00          mov      ecx, [0x45c334]
+  004502  a3 48 6e 47 00             mov      [0x476e48], eax
+  004507  a3 4c 6e 47 00             mov      [0x476e4c], eax
+  00450c  a1 5c c5 46 00             mov      eax, [0x46c55c]
+  004511  89 01                      mov      [ecx], eax
+  004513  8b 0d 30 c3 45 00          mov      ecx, [0x45c330]
+  004519  a1 50 c5 46 00             mov      eax, [0x46c550]
+  00451e  89 01                      mov      [ecx], eax
+  004520  e8 f5 08 00 00             call     0x4e1a
+  004525  e8 e4 06 00 00             call     0x4c0e
+  00452a  83 3d c0 90 46 00 00       cmp      [0x4690c0], 0x0
+  004531  75 0c                      jne      0x453f
+  004533  68 10 4e 40 00             push     0x404e10
+  004538  ff 15 44 c3 45 00          call     [0x45c344]  ; MSVCR120.dll!__setusermatherr
+  00453e  59                         pop      ecx
+  00453f  e8 3c 09 00 00             call     0x4e80
+  004544  83 3d c4 90 46 00 ff       cmp      [0x4690c4], 0xff
+  00454b  75 09                      jne      0x4556
+  00454d  6a ff                      push     -0x1
+  00454f  ff 15 a0 c2 45 00          call     [0x45c2a0]  ; MSVCR120.dll!_configthreadlocale
+  004555  59                         pop      ecx
+  004556  33 c0                      xor      eax, eax
+  004558  c3                         ret      
+  004559  68 3a 4e 40 00             push     0x404e3a
+  00455e  e8 06 ff ff ff             call     0x4469
+  004563  a1 58 c5 46 00             mov      eax, [0x46c558]
+  004568  c7 04 24 2c c2 46 00       mov      [esp], 0x46c22c
+  00456f  ff 35 54 c5 46 00          push     [0x46c554]
+  004575  a3 2c c2 46 00             mov      [0x46c22c], eax
+  00457a  68 24 c2 46 00             push     0x46c224
+  00457f  68 20 c2 46 00             push     0x46c220
+  004584  68 1c c2 46 00             push     0x46c21c
+  004589  ff 15 0c c3 45 00          call     [0x45c30c]  ; MSVCR120.dll!__getmainargs
+  00458f  83 c4 14                   add      esp, 0x14
+  004592  a3 28 c2 46 00             mov      [0x46c228], eax
+  004597  85 c0                      test     eax, eax
+  004599  79 08                      jns      0x45a3
+  00459b  6a 08                      push     0x8
+  00459d  e8 66 06 00 00             call     0x4c08
+  0045a2  59                         pop      ecx
+  0045a3  c3                         ret      
+  0045a4  64 a1 18 00 00 00          mov      eax, fs:[0x18]
+  0045aa  c3                         ret      
+  0045ab  e8 c4 07 00 00             call     0x4d74
+  0045b0  e9 00 00 00 00             jmp      0x45b5
+  0045b5  6a 14                      push     0x14
+  0045b7  68 98 20 46 00             push     0x462098
+  0045bc  e8 6f 05 00 00             call     0x4b30
+  0045c1  33 f6                      xor      esi, esi
+  0045c3  89 75 e4                   mov      [ebp-0x1c], esi
+  0045c6  89 75 e0                   mov      [ebp-0x20], esi
+  0045c9  ff 15 04 c3 45 00          call     [0x45c304]  ; MSVCR120.dll!__crtGetShowWindowMode
+  0045cf  0f b7 d8                   movzx    ebx, eax
+  0045d2  89 75 fc                   mov      [ebp-0x4], esi
+  0045d5  64 a1 18 00 00 00          mov      eax, fs:[0x18]
+  0045db  8b 50 04                   mov      edx, [eax+0x4]
+  0045de  8b fe                      mov      edi, esi
+  0045e0  be 3c 6e 47 00             mov      esi, 0x476e3c
+  0045e5  8b ca                      mov      ecx, edx
+  0045e7  33 c0                      xor      eax, eax
+  0045e9  f0 0f b1 0e                lock cmpxchg [esi], ecx
+  0045ed  85 c0                      test     eax, eax
+  0045ef  74 0b                      je       0x45fc
+  0045f1  3b c2                      cmp      eax, edx
+  0045f3  75 f0                      jne      0x45e5
+  0045f5  33 f6                      xor      esi, esi
+  0045f7  46                         inc      esi
+  0045f8  8b fe                      mov      edi, esi
+  0045fa  eb 03                      jmp      0x45ff
+  0045fc  33 f6                      xor      esi, esi
+  0045fe  46                         inc      esi
+  0045ff  39 35 40 6e 47 00          cmp      [0x476e40], esi
+  004605  75 0a                      jne      0x4611
+  004607  6a 1f                      push     0x1f
+  004609  e8 fa 05 00 00             call     0x4c08
+  00460e  59                         pop      ecx
+  00460f  eb 3b                      jmp      0x464c
+  004611  83 3d 40 6e 47 00 00       cmp      [0x476e40], 0x0
+  004618  75 2c                      jne      0x4646
+  00461a  89 35 40 6e 47 00          mov      [0x476e40], esi
+  004620  68 70 c9 45 00             push     0x45c970
+  004625  68 60 c9 45 00             push     0x45c960
+  00462a  e8 7f 08 00 00             call     0x4eae
+  00462f  59                         pop      ecx
+  004630  59                         pop      ecx
+  004631  85 c0                      test     eax, eax
+  004633  74 17                      je       0x464c
+  004635  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  00463c  b8 ff 00 00 00             mov      eax, 0xff
+  004641  e9 1d 01 00 00             jmp      0x4763
+  004646  89 35 10 c2 46 00          mov      [0x46c210], esi
+  00464c  39 35 40 6e 47 00          cmp      [0x476e40], esi
+  004652  75 1b                      jne      0x466f
+  004654  68 5c c9 45 00             push     0x45c95c
+  004659  68 fc c7 45 00             push     0x45c7fc
+  00465e  e8 51 08 00 00             call     0x4eb4
+  004663  59                         pop      ecx
+  004664  59                         pop      ecx
+  004665  c7 05 40 6e 47 00 02 00 00 00 mov      [0x476e40], 0x2
+  00466f  85 ff                      test     edi, edi
+  004671  75 09                      jne      0x467c
+  004673  33 c0                      xor      eax, eax
+  004675  b9 3c 6e 47 00             mov      ecx, 0x476e3c
+  00467a  87 01                      xchg     [ecx], eax
+  00467c  83 3d 44 6e 47 00 00       cmp      [0x476e44], 0x0
+  004683  74 1b                      je       0x46a0
+  004685  68 44 6e 47 00             push     0x476e44
+  00468a  e8 e1 05 00 00             call     0x4c70
+  00468f  59                         pop      ecx
+  004690  85 c0                      test     eax, eax
+  004692  74 0c                      je       0x46a0
+  004694  6a 00                      push     0x0
+  004696  6a 02                      push     0x2
+  004698  6a 00                      push     0x0
+  00469a  ff 15 44 6e 47 00          call     [0x476e44]
+  0046a0  a1 38 c3 45 00             mov      eax, [0x45c338]
+  0046a5  8b 30                      mov      esi, [eax]
+  0046a7  89 75 e4                   mov      [ebp-0x1c], esi
+  0046aa  8b 7d e0                   mov      edi, [ebp-0x20]
+  0046ad  8a 0e                      mov      ecx, [esi]
+  0046af  80 f9 20                   cmp      ecx, 0x20
+  0046b2  77 3b                      ja       0x46ef
+  0046b4  84 c9                      test     ecx, ecx
+  0046b6  74 04                      je       0x46bc
+  0046b8  85 ff                      test     edi, edi
+  0046ba  75 33                      jne      0x46ef
+  0046bc  8a 06                      mov      eax, [esi]
+  0046be  84 c0                      test     eax, eax
+  0046c0  74 0a                      je       0x46cc
+  0046c2  3c 20                      cmp      al, 0x20
+  0046c4  77 06                      ja       0x46cc
+  0046c6  46                         inc      esi
+  0046c7  89 75 e4                   mov      [ebp-0x1c], esi
+  0046ca  eb f0                      jmp      0x46bc
+  0046cc  53                         push     ebx
+  0046cd  56                         push     esi
+  0046ce  6a 00                      push     0x0
+  0046d0  68 00 00 40 00             push     0x400000
+  0046d5  e8 a6 db ff ff             call     0x2280
+  0046da  a3 14 c2 46 00             mov      [0x46c214], eax
+  0046df  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  0046e6  75 60                      jne      0x4748
+  0046e8  50                         push     eax
+  0046e9  ff 15 90 c2 45 00          call     [0x45c290]  ; MSVCR120.dll!exit
+  0046ef  80 f9 22                   cmp      ecx, 0x22
+  0046f2  75 0c                      jne      0x4700
+  0046f4  33 c0                      xor      eax, eax
+  0046f6  85 ff                      test     edi, edi
+  0046f8  0f 94 c0                   sete     eax
+  0046fb  8b f8                      mov      edi, eax
+  0046fd  89 7d e0                   mov      [ebp-0x20], edi
+  004700  0f b6 c1                   movzx    eax, ecx
+  004703  50                         push     eax
+  004704  ff 15 9c c2 45 00          call     [0x45c29c]  ; MSVCR120.dll!_ismbblead
+  00470a  59                         pop      ecx
+  00470b  85 c0                      test     eax, eax
+  00470d  74 04                      je       0x4713
+  00470f  46                         inc      esi
+  004710  89 75 e4                   mov      [ebp-0x1c], esi
+  004713  46                         inc      esi
+  004714  89 75 e4                   mov      [ebp-0x1c], esi
+  004717  eb 94                      jmp      0x46ad
+  004719  8b 4d ec                   mov      ecx, [ebp-0x14]
+  00471c  8b 01                      mov      eax, [ecx]
+  00471e  8b 00                      mov      eax, [eax]
+  004720  89 45 dc                   mov      [ebp-0x24], eax
+  004723  51                         push     ecx
+  004724  50                         push     eax
+  004725  e8 d2 04 00 00             call     0x4bfc
+  00472a  59                         pop      ecx
+  00472b  59                         pop      ecx
+  00472c  c3                         ret      
+  00472d  8b 65 e8                   mov      esp, [ebp-0x18]
+  004730  8b 45 dc                   mov      eax, [ebp-0x24]
+  004733  a3 14 c2 46 00             mov      [0x46c214], eax
+  004738  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  00473f  75 07                      jne      0x4748
+  004741  50                         push     eax
+  004742  ff 15 94 c2 45 00          call     [0x45c294]  ; MSVCR120.dll!_exit
+  004748  83 3d 10 c2 46 00 00       cmp      [0x46c210], 0x0
+  00474f  75 0b                      jne      0x475c
+  004751  ff 15 98 c2 45 00          call     [0x45c298]  ; MSVCR120.dll!_cexit
+  004757  a1 14 c2 46 00             mov      eax, [0x46c214]
+  00475c  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004763  e8 0d 04 00 00             call     0x4b75
+  004768  c3                         ret      
+  004769  b8 4d 5a 00 00             mov      eax, 0x5a4d
+  00476e  66 39 05 00 00 40 00       cmp      [0x400000], eax
+  004775  74 03                      je       0x477a
+  004777  33 c0                      xor      eax, eax
+  004779  c3                         ret      
+  00477a  8b 0d 3c 00 40 00          mov      ecx, [0x40003c]
+  004780  81 b9 00 00 40 00 50 45 00 00 cmp      [ecx+0x400000], 0x4550
+  00478a  75 eb                      jne      0x4777
+  00478c  b8 0b 01 00 00             mov      eax, 0x10b
+  004791  66 39 81 18 00 40 00       cmp      [ecx+0x400018], eax
+  004798  75 dd                      jne      0x4777
+  00479a  33 c0                      xor      eax, eax
+  00479c  83 b9 74 00 40 00 0e       cmp      [ecx+0x400074], 0xe
+  0047a3  76 09                      jbe      0x47ae
+  0047a5  39 81 e8 00 40 00          cmp      [ecx+0x4000e8], eax
+  0047ab  0f 95 c0                   setne    eax
+  0047ae  c3                         ret      
+  [结束 0x47af（ret+CC）]
+
+## ④ 全局 VA 0x46c214（RVA 0x6c214）引用普查
+  .data 文件后备止于 RVA 0x6c200；RVA 0x6c214 有文件后备=False
+  命中 3 处：已分类 3，未分类 0
+  引用 0x46da（形态 opcode a3）宿主=0x45ab（显式候选覆盖验证通过）
+  引用 0x4733（形态 opcode a3）宿主=0x472d（ret后边界候选覆盖验证通过）
+  引用 0x4757（形态 opcode a1）宿主=0x472d（ret后边界候选覆盖验证通过）
+
+### 引用宿主窗口 0x46da（宿主 0x45ab）
+  0046cd  56                         push     esi
+  0046ce  6a 00                      push     0x0
+  0046d0  68 00 00 40 00             push     0x400000
+  0046d5  e8 a6 db ff ff             call     0x2280
+  0046da  a3 14 c2 46 00             mov      [0x46c214], eax   ; <<<< 引用
+  0046df  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  0046e6  75 60                      jne      0x4748
+  0046e8  50                         push     eax
+  0046e9  ff 15 90 c2 45 00          call     [0x45c290]  ; MSVCR120.dll!exit
+  0046ef  80 f9 22                   cmp      ecx, 0x22
+  [宿主 160 条，至 0x47af]
+
+### 引用宿主窗口 0x4733（宿主 0x472d）
+  00472d  8b 65 e8                   mov      esp, [ebp-0x18]
+  004730  8b 45 dc                   mov      eax, [ebp-0x24]
+  004733  a3 14 c2 46 00             mov      [0x46c214], eax   ; <<<< 引用
+  004738  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  00473f  75 07                      jne      0x4748
+  004741  50                         push     eax
+  004742  ff 15 94 c2 45 00          call     [0x45c294]  ; MSVCR120.dll!_exit
+  004748  83 3d 10 c2 46 00 00       cmp      [0x46c210], 0x0
+  00474f  75 0b                      jne      0x475c
+  004751  ff 15 98 c2 45 00          call     [0x45c298]  ; MSVCR120.dll!_cexit
+  [宿主 31 条，至 0x47af]
+
+### 引用宿主窗口 0x4757（宿主 0x472d）
+  004742  ff 15 94 c2 45 00          call     [0x45c294]  ; MSVCR120.dll!_exit
+  004748  83 3d 10 c2 46 00 00       cmp      [0x46c210], 0x0
+  00474f  75 0b                      jne      0x475c
+  004751  ff 15 98 c2 45 00          call     [0x45c298]  ; MSVCR120.dll!_cexit
+  004757  a1 14 c2 46 00             mov      eax, [0x46c214]   ; <<<< 引用
+  00475c  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004763  e8 0d 04 00 00             call     0x4b75
+  004768  c3                         ret      
+  004769  b8 4d 5a 00 00             mov      eax, 0x5a4d
+  00476e  66 39 05 00 00 40 00       cmp      [0x400000], eax
+  [宿主 31 条，至 0x47af]
+
+## ⑤ 自校验
+  E-0034 桩复验：0x2280 前向覆盖 0x23ca（call eax）=True（覆盖）
+  桩内 [ebp-x],imm32 常量写入 5 处（0x22af, 0x22bd, 0x22ca, 0x22d1, 0x22d8）→ 提取 20 字节：ad 90 4e 77 4c 0d 78 5c f2 f3 3b d7 c9 d3 25 e8 6a fc ee de
+  与 E-0034 登记值一致=True（登记值 ad 90 4e 77 4c 0d 78 5c f2 f3 3b d7 c9 d3 25 e8 6a fc ee de）
+  与 E-0034 登记值逐字节一致=True（登记序=写入序 0x22af→0x22d8=内存升序）
+  桩内全部 cmp 指令 3 处（0x2343 比较循环为指针间接 [ecx] vs [edx]）：
+    0x2345  cmp eax, [edx]
+    0x242b  cmp eax, edx
+    0x244f  cmp eax, edx
+  真档校验：blizzard.ax len=606208 sha256=a52741551312d81198d713e75e08740b115e5a74988dcec4dafd931d0841ece5
+    sha1(blizzard.ax)=ad904e774c0d785cf2f33bd7c9d325e86afceede
+    摘要==桩常量 20 字节（内存序）=True；前 16 字节（比较循环覆盖域）=True
+  本探针解码异常未吞：verify/宿主失败原因均随行输出
+
