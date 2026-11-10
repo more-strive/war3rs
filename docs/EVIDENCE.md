@@ -1098,3 +1098,19 @@ REA 证据 ID / 原始结果 / 地址：
 - 互证："CDataStoreChunked.cpp" 与 E-0017 CDataStore 同族；回收器 (8,8)/(0x10,0x10) 双实例互证；OsTcp 与 ws2_32 导入面（E-0003/4）相容；表叠放形态循 E-0031「布局以构造写入点为准」。
 - 未决：① FUN_6f78be70/6f78b430/6f78b260 三件块访存内部；② 0x6facca50 未定义过程（可循 E-0054 字节定界）；③ ChunkHeader 字段与**存档写侧入口**；④ OsTcp 七件链（网络线后置）；⑤ 主表槽 4-14 逐件语义名（体在 raw 已归类）。
 - 提交刀面：2 job + 2 raw + 1 摘要 + 本条登记（认领段升级）；不触 `src/`、不触 matrix.md、不触他窗在途。
+
+### E-0069 FrameDef 关键字串全集枚举 + 带名属性→处理器→型位全表（部分证据，2026-11-10 第十三窗续三/零桥本地线）
+
+（命名注记：登记时 E-0067（NetGameStore）/E-0068（消息分发被调簇）已被认领在途，本刀取 E-0069。）
+
+- 目标：`Game.dll` sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（探针内置断言复核）。**零桥**：消费已落库 E-0057（DFA 表/step/ladder，其探针无主守卫故以「前缀 exec」切割复用至语料段前）+ E-0066（静态注册表 170 条）。闭合 E-0066 未决④。
+- 解析：`evidence/parsers/probe_e0069_named_attr_map.py` v1 → `evidence/summaries/e0069-named-attr-map.txt`（14,373B，sha256 `f7165d4a…`，双跑同哈希）。
+- 事实①（**关键字串全集**）：DFA trie DFS 枚举（起点 0、可打印 ASCII、双数组直转转移）——接受串 1,973；阶梯 token 235 个；**关键字 token↔串完美双射**（多名 token=无，除数值/标识符类）；数值/标识符类 0x100/0x101 各 10 串、**0x1ea=1,693 串=全部关键字前缀**（标识符机制：最长匹配取全关键字，非关键字词落单 token 0x1ea——E-0057 类 0x10b"语料最大类"实证其串集构成）。
+- 事实②（字典交叉）：枚举∩字典 154/154、字典名全落枚举名集、仅字典有=无——E-0057 字典口径三角再证。
+- 事实③（**带名属性注册全表**，E-0066 未决④收口）：170/170 条全部得名（无名=零）：SetPoint=0x1b8、Width=0x1e0/Height=0x180（同处理器 0x6f074010）、SetAllPoints/TabFocus 族=0x6f073ee0、**0x120=Backdrop**（E-0057 记"名未定案"、E-0062 误标"String 变体"——双勘误）、**0x189=ID**（E-0016"终哨"名的真身，默认工厂兼任其处理器）、SIMPLEFRAME(bit 27) 有独立属性族（0x6f074cxx 处理器带与 FRAME 族平行）、CONTROL 族 ControlArt/Style/Backdrop 五连（0x145-0x14a）、嵌套语句 Frame/Texture/String/Backdrop/Layer 作块内属性注册实证。
+- 事实④（**bit==型注册序定案**）：31 个 bit 值恰=型注册序 0..32（缺 3=BUTTON、26=SIMPLETOP——E-0053 两守卫尾派发槽无自有属性，三方交叉自洽）；bit==32 六条=SIMPLEMESSAGEFRAME 型位超 32 位宽经 shl 别名位 0（沿 E-0066 未决③）。
+- 事实⑤（语料抽查 walk 复核）：SetPoint/Width/Height/SetAllPoints/JUSTIFYRIGHT(0x17a)/BackdropBackground(0x121)/INHERITS(0x18a)/WITHCHILDREN(0x18b)/Anchor(0x11e) 逐词命中。
+- 互证：E-0057（表/阶梯/字典/语句 token 定案）、E-0066（静态表/行布局）、E-0053（层级树+尾派发槽）、E-0062（处理器地址族）、E-0016/E-0030（0x189 勘误链）。
+- 适用范围：静态串集/名映射/注册表联表事实；不含 170 处理器逐体语义（值语义最终层，fnA 族 0x6f073b30-0x6f08e5c0 留后刀）、运行时行为。
+- 未决：① 170 处理器 fnA 逐体（消费侧可按名先行映射）；② valB∈{0,1}（疑块内语句位）与 valC 语义；③ bit==32 别名注册语义；④ 数值类 10 串集与类 0/1/2 的 base 差异（沿 E-0057 未决）。
+- 提交刀面：探针 + 摘要 + 本条登记共 2 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不投共享桥、不触他窗在途（E-0067/E-0068 认领面）。
