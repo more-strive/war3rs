@@ -11,7 +11,7 @@
     档案链头 0x150494bc 派生、268→0xff 判定→21610 关闭→266 重开、错误 0x3ee
   * 0x20af0 档案链表插入：按有符号 [node+0x118] 降序，哨兵 0x150494b8，
     链头 [0x150494bc]；查档 0x1f850 自链头沿 +0x4 走
-  * Game.dll 0x20e20 开档参数：War3/War3X(idx 0/1)、idx 2 为 NULL 槽（空名静默失败）、
+  * Game.dll 0x20e20 开档参数：War3/War3X(idx 0/1)、idx 2 为 NULL 槽（循环跳过）、
     War3XLocal(idx 3)、War3Patch(idx 8, flags 6)；(teen) 命中后 253 关闭，
     tx.mpq/t.mpq 经 293 以 idx 0x12/0x13、flags 6 重开；仅 idx 0 失败致命
 
@@ -340,11 +340,17 @@ def main():
     check(not any(x[1] == "??" for x in dgate.values()), "0x20e20 无未解码字节")
     for va, mnem, args in (
             (0x20E70, "mov", "ecx, [esi*4+0x6fb59000]"),
+            (0x20E77, "test", "ecx, ecx"),
+            (0x20E79, "je", "0x20e98"),
             (0x20E83, "push", "0x2"),
             (0x20E85, "push", "esi"),
             (0x20E86, "push", "ecx"),
             (0x20E87, "call", "0x1205f8"),
+            (0x20E90, "test", "esi, esi"),
+            (0x20E92, "jcc32", "0x20f51"),
             (0x20EA0, "mov", "ecx, [esi*4+0x6fb59008]"),
+            (0x20EA7, "test", "ecx, ecx"),
+            (0x20EA9, "je", "0x20ebf"),
             (0x20EB3, "push", "0x2"),
             (0x20EB5, "lea", "eax, [esi+0x2]"),
             (0x20EBA, "call", "0x1205f8"),
@@ -365,9 +371,9 @@ def main():
             (0x20F51, "mov", "ecx, 0x3"),
             (0x20F56, "call", "0x277c0")):
         must(dgate, va, mnem, args)
-    emit("  # #266(name, idx, flags, &slot)：前两档 idx=0/1、flags=2；")
-    emit("  # 第二档 idx=2 为 NULL 槽、idx=3=War3XLocal.mpq、flags=2；")
-    emit("  # War3Patch idx=8、flags=6。")
+    emit("  # #266(name, idx, flags, &slot)：第一表 idx=0/1、flags=2；")
+    emit("  # 两循环均先 test ecx,ecx; je 跳过 NULL 槽，故第二表 idx=2 不调 #266，")
+    emit("  # 实际开 idx=3=War3XLocal.mpq（flags=2）；War3Patch idx=8、flags=6。")
     emit("  # #267(\"(teen)\",&out) 命中 → #253(out) 关闭 → 循环 idx 0x12/0x13、flags=6 走 #293。")
     emit("  # 仅第一档 idx=0 的 #266 返回 0 才致命（0x277c0(3)），其余失败静默。")
     site_counts = {}
@@ -380,8 +386,6 @@ def main():
     # 仅 idx=0 失败致命：判断点在第一档循环
     must(dgate, 0x20E8C, "test", "eax, eax")
     must(dgate, 0x20E8E, "jne", "0x20e98")
-    must(dgate, 0x20E90, "test", "esi, esi")
-    must(dgate, 0x20E92, "jcc32", "0x20f51")
     emit()
 
     emit("## Game.dll 开档表内容（VA + 字符串）")
@@ -416,8 +420,8 @@ def main():
     emit()
 
     emit("## 覆盖方向（由上述字节事实直接得出，不外推）")
-    emit("  1. 266 把 arg2 存 [archive+0x118]；Game.dll 传 idx=0/1/2/3/8")
-    emit("     （idx2 因空名不入链），293 重开传 idx=0x12/0x13（arg3）。")
+    emit("  1. 266 把 arg2 存 [archive+0x118]；Game.dll 传 idx=0/1/3/8")
+    emit("     （idx2 为 NULL 槽被循环跳过），293 重开传 idx=0x12/0x13（arg3）。")
     emit("  2. 0x20af0 按有符号 [node+0x118] 降序插入；查档 0x1f850 自链头顺序尝试。")
     emit("  3. 故 (teen) 命中时：tx.mpq(0x13) → t.mpq(0x12) → War3Patch.mpq(8) →")
     emit("     War3XLocal(3) → War3X(1) → War3(0)。")

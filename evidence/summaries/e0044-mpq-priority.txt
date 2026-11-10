@@ -332,9 +332,9 @@
   # 查找自链头 0x150494bc 起、沿 [node+4] 依次尝试，故键值降序=查找优先序。
 
 ## Game.dll 0x20e20 开档参数普查
-  # #266(name, idx, flags, &slot)：前两档 idx=0/1、flags=2；
-  # 第二档 idx=2 为 NULL 槽、idx=3=War3XLocal.mpq、flags=2；
-  # War3Patch idx=8、flags=6。
+  # #266(name, idx, flags, &slot)：第一表 idx=0/1、flags=2；
+  # 两循环均先 test ecx,ecx; je 跳过 NULL 槽，故第二表 idx=2 不调 #266，
+  # 实际开 idx=3=War3XLocal.mpq（flags=2）；War3Patch idx=8、flags=6。
   # #267("(teen)",&out) 命中 → #253(out) 关闭 → 循环 idx 0x12/0x13、flags=6 走 #293。
   # 仅第一档 idx=0 的 #266 返回 0 才致命（0x277c0(3)），其余失败静默。
 
@@ -353,8 +353,8 @@
   # War3XLocal.mpq(idx3)；War3_low/_med 等指针存在于 0x6fb59010.. 但本闸不读。
 
 ## 覆盖方向（由上述字节事实直接得出，不外推）
-  1. 266 把 arg2 存 [archive+0x118]；Game.dll 传 idx=0/1/2/3/8
-     （idx2 因空名不入链），293 重开传 idx=0x12/0x13（arg3）。
+  1. 266 把 arg2 存 [archive+0x118]；Game.dll 传 idx=0/1/3/8
+     （idx2 为 NULL 槽被循环跳过），293 重开传 idx=0x12/0x13（arg3）。
   2. 0x20af0 按有符号 [node+0x118] 降序插入；查档 0x1f850 自链头顺序尝试。
   3. 故 (teen) 命中时：tx.mpq(0x13) → t.mpq(0x12) → War3Patch.mpq(8) →
      War3XLocal(3) → War3X(1) → War3(0)。
@@ -368,4 +368,4 @@
   3. 0x1f850 内部查找/路径拼接算法（前缀 +0x154、+0x258 状态）未逐支解。
   4. MPQ 内容实际读取时的覆盖结果未运行验证；本探针只证表序与调用参数。
 
-# 断言 193/193 通过
+# 断言 197/197 通过
