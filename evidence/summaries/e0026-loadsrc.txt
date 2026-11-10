@@ -1,0 +1,140 @@
+E-0026 装载源/PROFILE 系统伪代码（parse_e26c_loadsrc.py v1）
+源: ../raw/out-20261110061047-e26a-loadsrc-4biz.json + ../raw/out-20261110061121-e26b-src2-qexh.json
+
+== 0x6f18b1d0 == ev ev_9505be28e85ee61484fb058de1a7b1919e6eb5f5f4ad55d522891e57c5ad35e2
+
+void FUN_6f18b1d0(void)
+
+{
+  FUN_6f1899f0();
+  return;
+}
+
+
+
+== 0x6f18afb0 == ev ev_c6954b7e7b348e597bd780b14807ef0196beee2db436891e206a06e7cc429760
+
+undefined4
+FUN_6f18afb0(undefined4 param_1,undefined1 *param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  int iVar1;
+  
+  *param_2 = 0;
+  iVar1 = FUN_6f1897b0(param_1,param_4);
+  if (iVar1 == 0) {
+    return 0;
+  }
+  Ordinal_501(param_2,iVar1,param_3);
+  return 1;
+}
+
+
+
+== 0x6f18ae80 == ev ev_bf98d1589869b669d388c8095c3a71cc35b5894a6750a332c495c695854cfe97
+
+void FUN_6f18ae80(void)
+
+{
+  undefined4 *puVar1;
+  undefined4 *puVar2;
+  
+  puVar2 = (undefined4 *)Ordinal_401(0x3c,"HPROFILE",0xfffffffe,0);
+  if (puVar2 != (undefined4 *)0x0) {
+    puVar2[1] = 0;
+    *puVar2 = ProfileInternal::PROFILE::vftable;
+    FUN_6f187ad0();
+    puVar2[2] = TAllocatorHashTable<ProfileInternal::SECTION,HASHKEY_CONSTSTRI,128>::vftable;
+    puVar1 = puVar2 + 0xd;
+    *puVar1 = 0;
+    puVar2[0xe] = 0;
+    *puVar1 = puVar1;
+    puVar2[0xc] = 0;
+    puVar2[0xe] = ~(uint)puVar1;
+    FUN_6f04f1c0();
+    return;
+  }
+  FUN_6f04f1c0();
+  return;
+}
+
+
+
+== 0x6f1899f0 == ev ev_a3605a60a934fd0d59462327a616c7b90eeadcbf17546b2c14e9150f2b21a471
+
+void FUN_6f1899f0(int param_1)
+
+{
+  char *pcVar1;
+  int iVar2;
+  char *pcVar3;
+  undefined4 local_114;
+  undefined4 local_110;
+  char local_10c [260];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  Ordinal_501(local_10c);
+  iVar2 = Ordinal_506(local_10c);
+  pcVar3 = local_10c + iVar2 + -1;
+  if (local_10c <= pcVar3) {
+    iVar2 = _ismbcspace((int)*pcVar3);
+    while (iVar2 != 0) {
+      pcVar1 = pcVar3 + -1;
+      pcVar3 = pcVar3 + -1;
+      iVar2 = _ismbcspace((int)*pcVar1);
+    }
+    pcVar3[1] = '\0';
+  }
+  local_114 = 0;
+  local_110 = 0;
+  if (param_1 == 0) {
+    iVar2 = FUN_6f048c10(&local_114,1);
+  }
+  else {
+    iVar2 = Ordinal_281(0,local_10c,&local_110,&local_114,1,1,0);
+  }
+  if (iVar2 == 0) {
+    FUN_6f771125();
+    return;
+  }
+  FUN_6f1897f0(local_114);
+  if (param_1 == 0) {
+    FUN_6f049800();
+  }
+  else {
+    Ordinal_280(local_110);
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+
+== 0x6f1897b0 == ev ev_6235854f51f9bfdf433456bd89baae37d9904d5fc851be29f0e555fafd4b8abb
+
+undefined4 FUN_6f1897b0(undefined4 param_1,uint param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  
+  iVar1 = FUN_6f1891f0(param_1);
+  uVar2 = 0;
+  if (param_2 != 0) {
+    do {
+      if (iVar1 == 0) {
+        return 0;
+      }
+      iVar1 = *(int *)(iVar1 + 0x1c);
+      uVar2 = uVar2 + 1;
+    } while (uVar2 < param_2);
+  }
+  if (iVar1 == 0) {
+    return 0;
+  }
+  return *(undefined4 *)(iVar1 + 0x18);
+}
+
+
+
