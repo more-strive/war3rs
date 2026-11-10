@@ -513,7 +513,7 @@ REA 证据 ID / 原始结果 / 地址：
 
 **认领（2026-11-10 14:47，第五窗/本地实现线）：E-0032 偏好读写路径语义**——闭合 E-0005/E-0009/E-0028 三项未决（名称↔id 代码级证实、f0=1 字符串型读取路径、注册表写侧路径）。刀面：`crates/war3/src/prefs.rs` + `crates/war3/tests/prefs_e0032.rs` + 本条登记；不触 `src/fdf`、`src/mpq`、`src/rtti`（他窗刀面）。桥前缀 `e32`，目标保持 Game.dll/game127.snapshot 不切。验收输入/预期：① 表基址 0x6f950dd0 的 data xref 集合定案（读/写/构造侧函数清单，多一个少一个均须核归属）；② 读侧 `FUN_6f023ed0` 伪码显示注册表值名取自表项 p2 链（非独立名数组），且 f0 分支决定字符串/数值取值路径；③ 写侧函数定位并给出与读侧共用同表的证据；④ 未闭合项如实留开，不得以推断补齐。
 
-**认领（2026-11-10，第五窗/取证线）：E-0037 安装根来源（Game.dll）+ E-0038 MPQ 266/293 覆盖优先级与 Storm 304 hive/根（Storm.dll）**——job 已备：`evidence/jobs/job-e37-installroot.json`、`job-e38-mpq-priority.json`；共享桥当前冷（驱动未运行、队列 3 项他窗任务），按 AGENTS 不冷启、不提交，待桥热且目标空闲后按 job 投递。验收输入/预期：① `FUN_6f021080`/`FUN_6f0475b0` 伪码与 callees 给出安装根来源（注册表值名/API/回退序）；② Storm 266/293 伪码给出 mode=2/6 的覆盖方向与返回码语义；③ Storm 304 内部走线与 `Software\Blizzard Entertainment\`/`Software\Battle.net\` xref 给出 hive 与根前缀。刀面仅 `evidence/jobs/job-e37-*`、`job-e38-*` 与后续证据登记，不触他窗源码。
+**认领（2026-11-10，第五窗/取证线）：E-0037 安装根来源（Game.dll）+ E-0038 MPQ 266/293 覆盖优先级与 Storm 304 hive/根（Storm.dll）**——job 已备：`evidence/jobs/job-e37-installroot.json`、`job-e38-mpq-priority.json`；共享桥当前冷（驱动未运行、队列 3 项他窗任务），按 AGENTS 不冷启、不提交，待桥热且目标空闲后按 job 投递。验收输入/预期：① `FUN_6f021080`/`FUN_6f0475b0` 伪码与 callees 给出安装根来源（注册表值名/API/回退序）；② Storm 266/293 伪码给出 mode=2/6 的覆盖方向与返回码语义；③ Storm 304 内部走线与 `Software\Blizzard Entertainment\`/`Software\Battle.net\` xref 给出 hive 与根前缀。刀面仅 `evidence/jobs/job-e37-*`、`job-e38-*` 与后续证据登记，不触他窗源码。**进展（本窗零桥）**：③ 已由 E-0038 本地闭合（hive/根/各 flags 位与 Game.dll 调用点普查）；① 的 Game.dll 侧读数面已由 E-0037 附件锚定；② 与 `job-e37-installroot.json` 仍待桥。
 
 ### E-0037 启动壳自注册安装根 InstallPath/GamePath（部分闭合，2026-11-10 第五窗/取证线，零桥）
 
@@ -529,6 +529,20 @@ REA 证据 ID / 原始结果 / 地址：
 - **Game.dll 读数面零桥旁证**（附件 `probe_e0037_gamedll_read.py` → `e0037-gamedll-readpath.txt`）：`0x475b0` 为 6 指令桩，以 ecx→arg1、`0x6fbb8328`→arg2、`0x104`→arg3 调 `Storm!#474` 后返回该全局；Storm#474 前段先写 `[ebp+0xc]=0`，证 **arg2 为 dest**、arg3 参与边界判断。arg1 为命令行选项号（E-0039 已定 `0x475b0=Storm!474` 取值包装；本探针只证实参位置）。`0x21080` 把 ecx 存入 `0x6fbb7ff8`，再调 `0x497d0` 与 `Storm!#263(0|3)`。`0x475b0` 调用点 4 处（含 `0x20e5a`，E-0003 的 MPQ 装载函数内），`0x21080` 3 处。`0x6fbb8328` 无文件后备（加载时零填充），`0x6fbb7ff8` 有初值。**不据此断言注册表读取或安装根来源**。
 - 适用范围：安装根的**写入方与值构造**（启动壳，静态）。**不含** Game.dll 的读取路径、Storm 570 的 API 身份、425 第三实参 `0x4` 的语义。
 - 未决：① Storm `#570` 仅序号导出，API 名未证（只证 `ecx=buf`/`dl=char`/返回指针）；② 425 第三实参 `0x4` 的类型/长度/标志未逐参证实；③ Game.dll 运行时读取 InstallPath 的路径仍待 `job-e37-installroot.json`（REA，桥冷未投递；本地已定位 `0x475b0(4)=-datadir`/`0x21080` 两桩；缺省时 `Storm!474(4)` 如何回落到安装根仍未证，与 E-0039 未决⑥同指）；④ 未覆盖 `GetModuleFileNameA` 失败/截断与路径规范化。
+
+### E-0038 Storm 注册表配置面 303/304 + 四个助手 + 八个包装 + Game.dll 调用点普查（部分闭合，2026-11-10 第五窗/取证线，零桥）
+
+- 目标：`Storm.dll` sha256 `f8f519cf…7d408e63eb`（334,312B，image_base `0x15000000`）；`Game.dll` sha256 `e04d1716…7b09d0c3a`（13,187,048B，image_base `0x6f000000`）。本条**零桥**：本地 PE + 复用 E-0034 长度精确解码器（本窗增补 SIB 渲染、`setcc/cmovcc/movzx/movsx` 与多出口 `decode_linear`；重跑 E-0034 摘要 `git diff` 为空）。
+- 产物：`evidence/parsers/probe_e0038_storm_registry.py` → `evidence/summaries/e0038-storm-registry.txt`（确定性重生成，**284 项机器断言全过**，exit 0）。
+- **导出对 303/304**：303=读（`0x35860`，入口检查 arg2/arg3 非空、arg1∈1..10、10 项跳转表 VA `0x15035998`）；304=写（`0x359c0`，入口 `test esi,esi` → arg2 非空、arg1∈1..10、跳转表 VA `0x15035b48`）。304 的 case→全局：`1→0x15057708`、`2→0x1505770c`（二次幂检查）、`3→0x15057704`、`4→0x15057710`、`5→0x15057714`、`6→0x15057724/28`（要求 type 8，存两 dword）、`7→0x15057718`、`8→失败`、`9→0x1505771c`、`10→0x15057720`（9/10 为 `[esi]!=0` 布尔化）。303 读取同组全局，写入 arg2 缓冲并回填 arg3 大小；case 6/8 要求大小 ≥8，case 8 先调 `0x20a20` 再取两 dword。
+- **四个内部助手**（完整指令面在摘要，按 flags 位走线）：`0x35b70` 删值（ecx=键, edx=值名, stack=flags）、`0x35cd0` 删键（ecx=键, edx=flags）、`0x35e20` 读（ecx=键, edx=值名；stack=flags, lpType, lpData, cbData, lpcbData；默认错误 `0x3f3`；HKCU 失败后按 bit0 回落 HKLM）、`0x35fd0` 写（stack=flags, type, data, size；`RegCreateKeyExA` samDesired `0x20006`；bit3 后置 `RegFlushKey`；成功返回 `[esi+1]=1`）。
+- **flags 位语义（指令级）**：bit0 `0x1`=跳过 HKLM 回落；bit1 `0x2`=根前缀 `Software\Battle.net\`（否则 `Software\Blizzard Entertainment\`，两串在 `0x15043e64`/`0x15043e7c`）；bit2 `0x4`=HKLM `0x80000002` 优先于 HKCU `0x80000001`；bit3 `0x8`=`RegFlushKey`（仅写助手测）；bit4 `0x10`=键为完整路径（跳过前缀拼接）；bit7 `0x80`=仅包装 424 把类型从 REG_BINARY(3) 改 REG_MULTI_SZ(7)。
+- **八个包装（ret 立即数/实参/助手）**：421=`0x18`/6/读、422=`0x14`/5/读、423=`0x10`/4/读（REG_SZ 走 `strtoul`，REG_DWORD 原样）、424=`0x14`/5/写（type=`((flags&0x80)|0x60)>>5`，NULL 数据用空串 `0x15041612`）、425=`0x10`/4/写串（`strlen+1`，type 1）、426=`0x10`/4/写 DWORD（type 4, size 4）、428=`0xc`/3/删值、584=`0x8`/2/删键（空键拒绝）。flags 在 421–426/428 为第 3 实参、在 584 为第 2 实参。
+- **Game.dll 调用点普查（FF25 thunk + E8 + 块内 XOR/MOV 常量跟踪）**：八个 thunk 全部定位（如 #423 `0x12061c`、#421 `0x819100`、#584 `0x8191ba`），调用点计数 421/422/423/424/425/426/428/584 = 3/13/13/2/12/4/1/1。常量 flags 集合 `{0,2,0x80,0x82}`，**无任何常量带 bit3(flush) 或 bit4(全路径)**；全部 #423（含 Prefs）常量 flags=0 → HKCU `Software\Blizzard Entertainment\`、写失败才读 HKLM。Battle.net 面：#422/#425 `Download|LastUpgradeFile` flags 2、#424 `Patch|Patches` flags `0x82`（REG_MULTI_SZ 写）、#584 `Patch` flags 2；补丁数据 `SrcData*`/`DstData*` 走 #425 flags 2。两处 flags 由 `edx` 传入（`0x6ffed0`、`0x70011d`），本探针如实标未定，不按 0 计。
+- **负证据**：`InstallPath`/`GamePath` 在 `Game.dll`/`Storm.dll` 各 0 处、`War3.exe` 各 1 处；`Game.dll` 与 `War3.exe` 均**不按序号导入** Storm 303/304（引擎侧不按名读安装根，写入方见 E-0037）；`Game.dll` 导入全部八个包装，`War3.exe` 导入 421/425。
+- 验证：唯一验证为 `python evidence/parsers/probe_e0038_storm_registry.py` exit 0、284/284 断言通过；本刀仅解析器/摘要/登记（另含共用解码器增补），无产品源码变更，未运行 test/build，不宣称工程验证通过。
+- 适用范围：Storm 注册表配置面的**静态字节结构**、包装实参序、flags 位语义，以及 Game.dll 的**调用点与常量实参**。不含任何运行期注册表结果、键/值业务含义、缓存交互。
+- 未决：① **MPQ 266/293 覆盖优先级**（本条认领的另一半）仍未取证——需共享 REA 桥与 `job-e38-mpq-priority.json`，桥冷未提交、未冷启；② `0x20a20`（303 case 8 所用）与 `0x3ab50`（strlen）语义仅按调用形状记录；③ 两处 `edx` flags 的真实取值需按路径追踪；④ bit7 `REG_MULTI_SZ` 的消费方（`Patches` 值格式）未解。注：E-0039 行内「E-0038 仍在他窗认领中」为其登记时点状态，本条已由第五窗取证线登记，MPQ 半仍开。
 
 ### E-0039 `GameMain` 门控体 `0x27fb0` 全解 + Storm 命令行选项族（已验证，2026-11-10 第六窗本地实现线，零桥）
 

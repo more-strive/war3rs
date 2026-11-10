@@ -22,6 +22,7 @@ INTENTIONAL_STRINGS = ("Game.dll", "GameMain", "Couldn't open Game.dll.",
                        "Game.dll is corrupt.")
 
 REGS = ["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"]
+BYTE_REGS = ["al", "cl", "dl", "bl", "ah", "ch", "dh", "bh"]
 
 
 def modrm_parts(b, i):
@@ -58,7 +59,23 @@ class Undecodable(Exception):
     pass
 
 
-def render_mem(mod, rm, disp):
+def render_mem(mod, rm, disp, sib=None):
+    if rm == 4 and sib is not None:
+        scale = 1 << (sib >> 6)
+        index = (sib >> 3) & 7
+        base = sib & 7
+        parts = []
+        if mod == 0 and base == 5:
+            if index != 4:
+                parts.append(REGS[index] + ("*%d" % scale if scale != 1 else ""))
+            parts.append("0x%x" % (disp & 0xFFFFFFFF))
+        else:
+            parts.append(REGS[base])
+            if index != 4:
+                parts.append(REGS[index] + ("*%d" % scale if scale != 1 else ""))
+            if disp:
+                parts.append(("0x%x" % disp) if disp > 0 else ("-0x%x" % -disp))
+        return "[%s]" % ("+".join(parts))
     if mod == 0 and rm == 5:
         return "[0x%x]" % (disp & 0xFFFFFFFF)
     if rm == 4:
@@ -102,7 +119,12 @@ def decode_one(b, i, va):
         n, mod, rm, reg = modrm_len(b, i + 1)
         total = 1 + n
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
-        target = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        target = REGS[rm] if mod == 3 else render_mem(
+            mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
+        if reg == 0:
+            return total, "inc", target
+        if reg == 1:
+            return total, "dec", target
         if reg == 2:
             return total, "call", target
         if reg == 4:
@@ -110,24 +132,70 @@ def decode_one(b, i, va):
         if reg == 6:
             return total, "push", target
         raise Undecodable("FF /%d 未覆盖" % reg)
+    if op == 0x8F:
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = REGS[rm] if mod == 3 else render_mem(
+            mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
+        return 1 + n, "pop", operand
+    if op == 0xC9:
+        return 1, "leave", ""
+    if 0x40 <= op <= 0x4F:
+        return 1, ("inc" if op < 0x48 else "dec"), REGS[op & 7]
+    if op in (0x05, 0x0D, 0x15, 0x1D, 0x25, 0x2D, 0x35, 0x3D):
+        imm = struct.unpack_from("<I", b, i + 1)[0]
+        mnem = {0x05: "add", 0x0D: "or", 0x15: "adc", 0x1D: "sbb",
+                0x25: "and", 0x2D: "sub", 0x35: "xor", 0x3D: "cmp"}[op]
+        return 5, mnem, "eax, 0x%x" % imm
+    if op == 0xF6:
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = BYTE_REGS[rm] if mod == 3 else render_mem(
+            mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
+        if reg == 0:
+            imm = b[i + 1 + n]
+            return 1 + n + 1, "test", "%s, 0x%x" % (operand, imm)
+        if reg == 2:
+            return 1 + n, "not", operand
+        if reg == 3:
+            return 1 + n, "neg", operand
+        raise Undecodable("F6 /%d 未覆盖" % reg)
+    if op == 0xFE:
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        mnem = {0: "inc", 1: "dec"}.get(reg)
+        if mnem is None:
+            raise Undecodable("FE /%d" % reg)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
+        return 1 + n, mnem, operand
+    if op in (0xC0, 0xC1, 0xD0, 0xD1, 0xD2, 0xD3):
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        shift = ["rol", "ror", "rcl", "rcr", "shl", "shr", "shl", "sar"][reg]
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        dst = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
+        extra = 1 if op in (0xC0, 0xC1) else 0
+        count = "0x%x" % b[i + 1 + n] if extra else (
+            "1" if op in (0xD0, 0xD1) else "cl")
+        return 1 + n + extra, shift, "%s, %s" % (dst, count)
     if op in (0x3B, 0x39):
         n, mod, rm, reg = modrm_len(b, i + 1)
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
-        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
         left, right = (REGS[reg], operand) if op == 0x3B else (operand, REGS[reg])
         return 1 + n, "cmp", "%s, %s" % (left, right)
     if op == 0x1B:
         n, mod, rm, reg = modrm_len(b, i + 1)
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
-        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
         return 1 + n, "sbb", "%s, %s" % (REGS[reg], operand)
     if op == 0xF7:
         n, mod, rm, reg = modrm_len(b, i + 1)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = REGS[rm] if mod == 3 else render_mem(
+            mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
         if reg == 0:
             imm = struct.unpack_from("<I", b, i + 1 + n)[0]
-            return 1 + n + 4, "test", "imm32 0x%x" % imm
-        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
-        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+            return 1 + n + 4, "test", "%s, 0x%x" % (operand, imm)
         if reg == 2:
             return 1 + n, "not", operand
         if reg == 3:
@@ -140,7 +208,7 @@ def decode_one(b, i, va):
         mnem = {0: "add", 1: "or", 4: "and", 5: "sub", 6: "xor", 7: "cmp"}.get(reg)
         if mnem is None:
             raise Undecodable("%02x /%d" % (op, reg))
-        dst = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        dst = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
         if op == 0x80:
             dst = ("%s, 0x%x" % (REGS[rm], imm)) if mod == 3 else \
                   ("byte %s, 0x%x" % (dst, imm))
@@ -161,19 +229,19 @@ def decode_one(b, i, va):
         sz = 4 if op == 0xC7 else 1
         imm = struct.unpack_from("<I", b, i + 1 + n)[0] & (0xFFFFFFFF if sz == 4 else 0xFF)
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
-        dst = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        dst = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
         return 1 + n + sz, "mov", "%s, 0x%x" % (dst, imm)
     if op == 0x8D:
         n, mod, rm, reg = modrm_len(b, i + 1)
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
-        return 1 + n, "lea", "%s, %s" % (REGS[reg], render_mem(mod2, rm2, disp2))
-    if op in (0x8B, 0x89, 0x85, 0x84, 0x3B, 0x2B, 0x03, 0x33, 0x88, 0x8A, 0x31):
+        return 1 + n, "lea", "%s, %s" % (REGS[reg], render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None))
+    if op in (0x8B, 0x89, 0x85, 0x84, 0x3B, 0x2B, 0x03, 0x23, 0x33, 0x88, 0x8A, 0x31):
         n, mod, rm, reg = modrm_len(b, i + 1)
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
         mnem = {0x8B: "mov", 0x89: "mov", 0x85: "test", 0x84: "test",
-                0x3B: "cmp", 0x2B: "sub", 0x03: "add", 0x33: "xor",
+                0x3B: "cmp", 0x2B: "sub", 0x03: "add", 0x23: "and", 0x33: "xor",
                 0x31: "xor", 0x88: "mov", 0x8A: "mov"}[op]
-        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
         if op in (0x89, 0x88):
             return 1 + n, mnem, "%s, %s" % (operand, REGS[reg])
         return 1 + n, mnem, "%s, %s" % (REGS[reg], operand)
@@ -199,12 +267,33 @@ def decode_one(b, i, va):
         if 0x80 <= op2 <= 0x8F:
             rel = struct.unpack_from("<i", b, i + 2)[0]
             return 6, "jcc32", "0x%x" % (va + 6 + rel)
+        if 0x90 <= op2 <= 0x9F:
+            n, mod, rm, reg = modrm_len(b, i + 2)
+            names = ["o", "no", "b", "ae", "e", "ne", "be", "a",
+                     "s", "ns", "p", "np", "l", "ge", "le", "g"]
+            _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 2)
+            dst = REGS[rm] if mod == 3 else render_mem(
+                mod2, rm2, disp2, b[i + 3] if mod2 != 3 and rm2 == 4 else None)
+            return 2 + n, "set" + names[op2 - 0x90], dst
+        if 0x40 <= op2 <= 0x4F:
+            n, mod, rm, reg = modrm_len(b, i + 2)
+            names = ["o", "no", "b", "ae", "e", "ne", "be", "a",
+                     "s", "ns", "p", "np", "l", "ge", "le", "g"]
+            _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 2)
+            src = REGS[rm] if mod == 3 else render_mem(
+                mod2, rm2, disp2, b[i + 3] if mod2 != 3 and rm2 == 4 else None)
+            return 2 + n, "cmov" + names[op2 - 0x40], "%s, %s" % (REGS[reg], src)
         if op2 == 0x1F:
             n, mod, rm, reg = modrm_len(b, i + 2)
             return 2 + n, "nop", ""
         if op2 in (0xB6, 0xB7, 0xBE, 0xBF):
             n, mod, rm, reg = modrm_len(b, i + 2)
-            return 2 + n, "movzx/movsx", ""
+            _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 2)
+            src = REGS[rm] if mod == 3 else render_mem(
+                mod2, rm2, disp2, b[i + 3] if mod2 != 3 and rm2 == 4 else None)
+            kind = "movzx" if op2 in (0xB6, 0xB7) else "movsx"
+            width = "byte" if op2 in (0xB6, 0xBE) else "word"
+            return 2 + n, kind, "%s, %s %s" % (REGS[reg], width, src)
         raise Undecodable("0F %02x" % op2)
     raise Undecodable("opcode %02x" % op)
 
@@ -222,6 +311,23 @@ def decode_function(blob, base_rva, start_rva, limit=0x400):
             return out, base_rva + i
         if i > len(blob) or len(out) > limit:
             raise Undecodable("解码未在 %d 条内闭合" % limit)
+
+
+def decode_linear(blob, base_rva, start_rva, stop_va=None, limit=0x800):
+    """线性解码多出口函数体：遇 ret 且下一字节为 0xCC 填充即停，或到达 stop_va 即停。"""
+    out = []
+    i = start_rva - base_rva
+    while True:
+        va = base_rva + i
+        if stop_va is not None and va == stop_va:
+            return out, va
+        n, mnem, args = decode_one(blob, i, va)
+        out.append((va, blob[i:i + n].hex(" "), mnem, args))
+        i += n
+        if mnem == "ret" and (i >= len(blob) or blob[i] == 0xCC):
+            return out, base_rva + i
+        if i > len(blob) or len(out) > limit:
+            raise Undecodable("线性解码未在 %d 条内闭合" % limit)
 
 
 def main():

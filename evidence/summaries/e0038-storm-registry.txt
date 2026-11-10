@@ -1,0 +1,1247 @@
+# E-0038 附件：Storm 注册表配置面本地字节事实（probe_e0038_storm_registry.py）
+# Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（334312B）image_base=0x15000000
+# Game.dll  sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（13187048B）image_base=0x6f000000
+# 口径：线性/CFG 解码 + 跳转表 + E8/FF25 扫描；不是反编译，不含业务语义推断。
+
+## Storm.dll 目标导出
+  #303  RVA=0x035860 VA=0x15035860
+  #304  RVA=0x0359c0 VA=0x150359c0
+  #421  RVA=0x036480 VA=0x15036480
+  #422  RVA=0x0364d0 VA=0x150364d0
+  #423  RVA=0x036570 VA=0x15036570
+  #424  RVA=0x036640 VA=0x15036640
+  #425  RVA=0x0366a0 VA=0x150366a0
+  #426  RVA=0x036700 VA=0x15036700
+  #428  RVA=0x036130 VA=0x15036130
+  #465  RVA=0x01d770 VA=0x1501d770
+  #501  RVA=0x03a6c0 VA=0x1503a6c0
+  #503  RVA=0x03ac60 VA=0x1503ac60
+  #584  RVA=0x036100 VA=0x15036100
+
+## Storm.dll 的 ADVAPI32 Reg*/MSVC 槽（按 IAT 地址）
+  0x15041000 ADVAPI32.dll!RegQueryInfoKeyA
+  0x15041004 ADVAPI32.dll!RegQueryValueExA
+  0x15041008 ADVAPI32.dll!RegSetValueExA
+  0x1504100c ADVAPI32.dll!RegOpenKeyExA
+  0x15041010 ADVAPI32.dll!RegFlushKey
+  0x15041014 ADVAPI32.dll!RegEnumKeyExA
+  0x15041018 ADVAPI32.dll!RegDeleteValueA
+  0x1504101c ADVAPI32.dll!RegDeleteKeyA
+  0x15041020 ADVAPI32.dll!RegCreateKeyExA
+  0x15041024 ADVAPI32.dll!RegCloseKey
+  0x150412b4 MSVCR120.dll!strtoul
+  0x150413e8 USER32.dll!RegisterClassA
+
+## Storm.dll 根前缀字符串
+  0x15043e64 'Software\\Battle.net\\'
+  0x15043e7c 'Software\\Blizzard Entertainment\\'
+  0x15041612 ''
+
+## Storm#304（setter）分发与 case
+### 入口（止于跳转表间接 jmp）
+  0359c0  55                       push ebp
+  0359c1  8b ec                    mov ebp, esp
+  0359c3  56                       push esi
+  0359c4  8b 75 0c                 mov esi, [ebp+0xc]
+  0359c7  6a 57                    push 0x57
+  0359c9  e8 a2 7d fe ff           call 0x1d770
+  0359ce  85 f6                    test esi, esi
+  0359d0  0f 84 69 01 00 00        jcc32 0x35b3f
+  0359d6  8b 45 08                 mov eax, [ebp+0x8]
+  0359d9  48                       dec eax
+  0359da  83 f8 09                 cmp eax, 0x9
+  0359dd  0f 87 5c 01 00 00        jcc32 0x35b3f
+  0359e3  ff 24 85 48 5b 03 15     jmp [eax*4+0x15035b48]
+
+### 跳转表 VA 0x15035b48 → 0x150359ea, 0x15035a0c, 0x15035a4b, 0x15035a6d, 0x15035a8f, 0x15035ab1, 0x15035adb, 0x15035b3f, 0x15035af9, 0x15035b1c
+
+### 304 case 1（RVA 0x359ea）
+  0359ea  83 7d 10 04              cmp [ebp+0x10], 0x4
+  0359ee  0f 85 4b 01 00 00        jcc32 0x35b3f
+  0359f4  8b 06                    mov eax, [esi]
+  0359f6  6a 00                    push 0x0
+  0359f8  a3 08 77 05 15           mov [0x15057708], eax
+  0359fd  e8 6e 7d fe ff           call 0x1d770
+  035a02  b8 01 00 00 00           mov eax, 0x1
+  035a07  5e                       pop esi
+  035a08  5d                       pop ebp
+  035a09  c2 0c 00                 ret 0xc
+
+### 304 case 2（RVA 0x35a0c）
+  035a0c  83 7d 10 04              cmp [ebp+0x10], 0x4
+  035a10  0f 85 29 01 00 00        jcc32 0x35b3f
+  035a16  8b 16                    mov edx, [esi]
+  035a18  85 d2                    test edx, edx
+  035a1a  0f 84 1f 01 00 00        jcc32 0x35b3f
+  035a20  8d 4a ff                 lea ecx, [edx-0x1]
+  035a23  33 ca                    xor ecx, edx
+  035a25  8d 04 55 ff ff ff ff     lea eax, [edx*2+0xffffffff]
+  035a2c  3b c8                    cmp ecx, eax
+  035a2e  0f 85 0b 01 00 00        jcc32 0x35b3f
+  035a34  6a 00                    push 0x0
+  035a36  89 15 0c 77 05 15        mov [0x1505770c], edx
+  035a3c  e8 2f 7d fe ff           call 0x1d770
+  035a41  b8 01 00 00 00           mov eax, 0x1
+  035a46  5e                       pop esi
+  035a47  5d                       pop ebp
+  035a48  c2 0c 00                 ret 0xc
+
+### 304 case 3（RVA 0x35a4b）
+  035a4b  83 7d 10 04              cmp [ebp+0x10], 0x4
+  035a4f  0f 85 ea 00 00 00        jcc32 0x35b3f
+  035a55  8b 06                    mov eax, [esi]
+  035a57  6a 00                    push 0x0
+  035a59  a3 04 77 05 15           mov [0x15057704], eax
+  035a5e  e8 0d 7d fe ff           call 0x1d770
+  035a63  b8 01 00 00 00           mov eax, 0x1
+  035a68  5e                       pop esi
+  035a69  5d                       pop ebp
+  035a6a  c2 0c 00                 ret 0xc
+
+### 304 case 4（RVA 0x35a6d）
+  035a6d  83 7d 10 04              cmp [ebp+0x10], 0x4
+  035a71  0f 85 c8 00 00 00        jcc32 0x35b3f
+  035a77  8b 06                    mov eax, [esi]
+  035a79  6a 00                    push 0x0
+  035a7b  a3 10 77 05 15           mov [0x15057710], eax
+  035a80  e8 eb 7c fe ff           call 0x1d770
+  035a85  b8 01 00 00 00           mov eax, 0x1
+  035a8a  5e                       pop esi
+  035a8b  5d                       pop ebp
+  035a8c  c2 0c 00                 ret 0xc
+
+### 304 case 5（RVA 0x35a8f）
+  035a8f  83 7d 10 04              cmp [ebp+0x10], 0x4
+  035a93  0f 85 a6 00 00 00        jcc32 0x35b3f
+  035a99  8b 06                    mov eax, [esi]
+  035a9b  6a 00                    push 0x0
+  035a9d  a3 14 77 05 15           mov [0x15057714], eax
+  035aa2  e8 c9 7c fe ff           call 0x1d770
+  035aa7  b8 01 00 00 00           mov eax, 0x1
+  035aac  5e                       pop esi
+  035aad  5d                       pop ebp
+  035aae  c2 0c 00                 ret 0xc
+
+### 304 case 6（RVA 0x35ab1）
+  035ab1  83 7d 10 08              cmp [ebp+0x10], 0x8
+  035ab5  0f 85 84 00 00 00        jcc32 0x35b3f
+  035abb  8b 06                    mov eax, [esi]
+  035abd  a3 24 77 05 15           mov [0x15057724], eax
+  035ac2  8b 46 04                 mov eax, [esi+0x4]
+  035ac5  6a 00                    push 0x0
+  035ac7  a3 28 77 05 15           mov [0x15057728], eax
+  035acc  e8 9f 7c fe ff           call 0x1d770
+  035ad1  b8 01 00 00 00           mov eax, 0x1
+  035ad6  5e                       pop esi
+  035ad7  5d                       pop ebp
+  035ad8  c2 0c 00                 ret 0xc
+
+### 304 case 7（RVA 0x35adb）
+  035adb  83 7d 10 04              cmp [ebp+0x10], 0x4
+  035adf  75 5e                    jne 0x35b3f
+  035ae1  8b 06                    mov eax, [esi]
+  035ae3  6a 00                    push 0x0
+  035ae5  a3 18 77 05 15           mov [0x15057718], eax
+  035aea  e8 81 7c fe ff           call 0x1d770
+  035aef  b8 01 00 00 00           mov eax, 0x1
+  035af4  5e                       pop esi
+  035af5  5d                       pop ebp
+  035af6  c2 0c 00                 ret 0xc
+
+### 304 case 8（RVA 0x35b3f）
+  035b3f  33 c0                    xor eax, eax
+  035b41  5e                       pop esi
+  035b42  5d                       pop ebp
+  035b43  c2 0c 00                 ret 0xc
+
+### 304 case 9（RVA 0x35af9）
+  035af9  33 c0                    xor eax, eax
+  035afb  83 7d 10 04              cmp [ebp+0x10], 0x4
+  035aff  75 40                    jne 0x35b41
+  035b01  39 06                    cmp [esi], eax
+  035b03  6a 00                    push 0x0
+  035b05  0f 95 c0                 setne eax
+  035b08  a3 1c 77 05 15           mov [0x1505771c], eax
+  035b0d  e8 5e 7c fe ff           call 0x1d770
+  035b12  b8 01 00 00 00           mov eax, 0x1
+  035b17  5e                       pop esi
+  035b18  5d                       pop ebp
+  035b19  c2 0c 00                 ret 0xc
+
+### 304 case 10（RVA 0x35b1c）
+  035b1c  33 c0                    xor eax, eax
+  035b1e  83 7d 10 04              cmp [ebp+0x10], 0x4
+  035b22  75 1d                    jne 0x35b41
+  035b24  39 06                    cmp [esi], eax
+  035b26  6a 00                    push 0x0
+  035b28  0f 95 c0                 setne eax
+  035b2b  a3 20 77 05 15           mov [0x15057720], eax
+  035b30  e8 3b 7c fe ff           call 0x1d770
+  035b35  b8 01 00 00 00           mov eax, 0x1
+  035b3a  5e                       pop esi
+  035b3b  5d                       pop ebp
+  035b3c  c2 0c 00                 ret 0xc
+
+
+## Storm#303（getter）分发与 case
+### 入口（止于跳转表间接 jmp）
+  035860  55                       push ebp
+  035861  8b ec                    mov ebp, esp
+  035863  56                       push esi
+  035864  8b 75 10                 mov esi, [ebp+0x10]
+  035867  8b c6                    mov eax, esi
+  035869  57                       push edi
+  03586a  8b 7d 0c                 mov edi, [ebp+0xc]
+  03586d  8b cf                    mov ecx, edi
+  03586f  f7 d9                    neg ecx
+  035871  6a 57                    push 0x57
+  035873  1b c9                    sbb ecx, ecx
+  035875  f7 d8                    neg eax
+  035877  1b c0                    sbb eax, eax
+  035879  85 c8                    test ecx, eax
+  03587b  75 0d                    jne 0x3588a
+  03587d  e8 ee 7e fe ff           call 0x1d770
+  035882  5f                       pop edi
+  035883  33 c0                    xor eax, eax
+  035885  5e                       pop esi
+  035886  5d                       pop ebp
+  035887  c2 0c 00                 ret 0xc
+  03588a  e8 e1 7e fe ff           call 0x1d770
+  03588f  8b 45 08                 mov eax, [ebp+0x8]
+  035892  48                       dec eax
+  035893  83 f8 09                 cmp eax, 0x9
+  035896  77 ea                    ja 0x35882
+  035898  ff 24 85 98 59 03 15     jmp [eax*4+0x15035998]
+
+### 跳转表 VA 0x15035998 → 0x1503589f, 0x150358ae, 0x150358bd, 0x150358cc, 0x150358db, 0x150358ea, 0x15035916, 0x15035926, 0x1503595d, 0x1503596d
+
+### 303 case 1（RVA 0x3589f）
+  03589f  83 3e 04                 cmp [esi], 0x4
+  0358a2  72 de                    jb 0x35882
+  0358a4  a1 08 77 05 15           mov eax, [0x15057708]
+  0358a9  e9 cd 00 00 00           jmp 0x3597b
+
+### 303 case 2（RVA 0x358ae）
+  0358ae  83 3e 04                 cmp [esi], 0x4
+  0358b1  72 cf                    jb 0x35882
+  0358b3  a1 0c 77 05 15           mov eax, [0x1505770c]
+  0358b8  e9 be 00 00 00           jmp 0x3597b
+
+### 303 case 3（RVA 0x358bd）
+  0358bd  83 3e 04                 cmp [esi], 0x4
+  0358c0  72 c0                    jb 0x35882
+  0358c2  a1 04 77 05 15           mov eax, [0x15057704]
+  0358c7  e9 af 00 00 00           jmp 0x3597b
+
+### 303 case 4（RVA 0x358cc）
+  0358cc  83 3e 04                 cmp [esi], 0x4
+  0358cf  72 b1                    jb 0x35882
+  0358d1  a1 10 77 05 15           mov eax, [0x15057710]
+  0358d6  e9 a0 00 00 00           jmp 0x3597b
+
+### 303 case 5（RVA 0x358db）
+  0358db  83 3e 04                 cmp [esi], 0x4
+  0358de  72 a2                    jb 0x35882
+  0358e0  a1 14 77 05 15           mov eax, [0x15057714]
+  0358e5  e9 91 00 00 00           jmp 0x3597b
+
+### 303 case 6（RVA 0x358ea）
+  0358ea  83 3e 08                 cmp [esi], 0x8
+  0358ed  72 93                    jb 0x35882
+  0358ef  a1 24 77 05 15           mov eax, [0x15057724]
+  0358f4  89 07                    mov [edi], eax
+  0358f6  a1 28 77 05 15           mov eax, [0x15057728]
+  0358fb  89 47 04                 mov [edi+0x4], eax
+  0358fe  6a 00                    push 0x0
+  035900  c7 06 08 00 00 00        mov [esi], 0x8
+  035906  e8 65 7e fe ff           call 0x1d770
+  03590b  5f                       pop edi
+  03590c  b8 01 00 00 00           mov eax, 0x1
+  035911  5e                       pop esi
+  035912  5d                       pop ebp
+  035913  c2 0c 00                 ret 0xc
+
+### 303 case 7（RVA 0x35916）
+  035916  83 3e 04                 cmp [esi], 0x4
+  035919  0f 82 63 ff ff ff        jcc32 0x35882
+  03591f  a1 18 77 05 15           mov eax, [0x15057718]
+  035924  eb 55                    jmp 0x3597b
+
+### 303 case 8（RVA 0x35926）
+  035926  83 3e 08                 cmp [esi], 0x8
+  035929  0f 82 53 ff ff ff        jcc32 0x35882
+  03592f  8d 55 10                 lea edx, [ebp+0x10]
+  035932  8d 4d 0c                 lea ecx, [ebp+0xc]
+  035935  e8 e6 b0 fe ff           call 0x20a20
+  03593a  8b 45 0c                 mov eax, [ebp+0xc]
+  03593d  89 07                    mov [edi], eax
+  03593f  8b 45 10                 mov eax, [ebp+0x10]
+  035942  89 47 04                 mov [edi+0x4], eax
+  035945  6a 00                    push 0x0
+  035947  c7 06 08 00 00 00        mov [esi], 0x8
+  03594d  e8 1e 7e fe ff           call 0x1d770
+  035952  5f                       pop edi
+  035953  b8 01 00 00 00           mov eax, 0x1
+  035958  5e                       pop esi
+  035959  5d                       pop ebp
+  03595a  c2 0c 00                 ret 0xc
+
+### 303 case 9（RVA 0x3595d）
+  03595d  83 3e 04                 cmp [esi], 0x4
+  035960  0f 82 1c ff ff ff        jcc32 0x35882
+  035966  a1 1c 77 05 15           mov eax, [0x1505771c]
+  03596b  eb 0e                    jmp 0x3597b
+
+### 303 case 10（RVA 0x3596d）
+  03596d  83 3e 04                 cmp [esi], 0x4
+  035970  0f 82 0c ff ff ff        jcc32 0x35882
+  035976  a1 20 77 05 15           mov eax, [0x15057720]
+  03597b  89 07                    mov [edi], eax
+  03597d  6a 00                    push 0x0
+  03597f  c7 06 04 00 00 00        mov [esi], 0x4
+  035985  e8 e6 7d fe ff           call 0x1d770
+  03598a  5f                       pop edi
+  03598b  b8 01 00 00 00           mov eax, 0x1
+  035990  5e                       pop esi
+  035991  5d                       pop ebp
+  035992  c2 0c 00                 ret 0xc
+
+### 303 共享尾（RVA 0x3597b，case 1–5/7/9 落点）
+  03597b  89 07                    mov [edi], eax
+  03597d  6a 00                    push 0x0
+  03597f  c7 06 04 00 00 00        mov [esi], 0x4
+  035985  e8 e6 7d fe ff           call 0x1d770
+  03598a  5f                       pop edi
+  03598b  b8 01 00 00 00           mov eax, 0x1
+  035990  5e                       pop esi
+  035991  5d                       pop ebp
+  035992  c2 0c 00                 ret 0xc
+
+
+## 内部助手
+### 0x35b70 删除值（ecx=key, edx=value, stack=flags）（RVA 0x35b70..0x35cd0）
+  035b70  55                       push ebp                       
+  035b71  8b ec                    mov ebp, esp                   
+  035b73  81 ec 14 01 00 00        sub imm32 0x114                
+  035b79  a1 00 97 04 15           mov eax, [0x15049700]          
+  035b7e  33 c5                    xor eax, ebp                   
+  035b80  89 45 fc                 mov [ebp-0x4], eax             
+  035b83  53                       push ebx                       
+  035b84  8b 5d 08                 mov ebx, [ebp+0x8]             
+  035b87  89 95 f0 fe ff ff        mov [ebp-0x110], edx           
+  035b8d  c7 85 ec fe ff ff 00 00 00 00 mov [ebp-0x114], 0x0           
+  035b97  c6 85 f8 fe ff ff 00     mov [ebp-0x108], 0x0           
+  035b9e  56                       push esi                       
+  035b9f  8b f1                    mov esi, ecx                   
+  035ba1  57                       push edi                       
+  035ba2  f6 c3 10                 test bl, 0x10                  
+  035ba5  75 22                    jne 0x35bc9                    
+  035ba7  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035bad  68 04 01 00 00           push 0x104                     
+  035bb2  f6 c3 02                 test bl, 0x2                   
+  035bb5  74 07                    je 0x35bbe                     
+  035bb7  68 64 3e 04 15           push 0x15043e64                'Software\\Battle.net\\'
+  035bbc  eb 05                    jmp 0x35bc3                    local 0x35bc3
+  035bbe  68 7c 3e 04 15           push 0x15043e7c                'Software\\Blizzard Entertainment\\'
+  035bc3  50                       push eax                       
+  035bc4  e8 f7 4a 00 00           call 0x3a6c0                   → Storm#501
+  035bc9  68 04 01 00 00           push 0x104                     
+  035bce  56                       push esi                       
+  035bcf  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035bd5  50                       push eax                       
+  035bd6  e8 85 50 00 00           call 0x3ac60                   → Storm#503
+  035bdb  a1 0c 10 04 15           mov eax, [0x1504100c]          
+  035be0  33 ff                    xor edi, edi                   
+  035be2  f6 c3 04                 test bl, 0x4                   
+  035be5  75 54                    jne 0x35c3b                    
+  035be7  8d 8d f4 fe ff ff        lea ecx, [ebp-0x10c]           
+  035bed  51                       push ecx                       
+  035bee  68 19 00 02 00           push 0x20019                   
+  035bf3  57                       push edi                       
+  035bf4  8d 8d f8 fe ff ff        lea ecx, [ebp-0x108]           
+  035bfa  51                       push ecx                       
+  035bfb  68 01 00 00 80           push 0x80000001                
+  035c00  ff d0                    call eax                       
+  035c02  8b f8                    mov edi, eax                   
+  035c04  85 ff                    test edi, edi                  
+  035c06  75 2e                    jne 0x35c36                    
+  035c08  ff b5 f0 fe ff ff        push [ebp-0x110]               
+  035c0e  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035c14  ff 15 18 10 04 15        call [0x15041018]              ADVAPI32.dll!RegDeleteValueA
+  035c1a  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035c20  8b f8                    mov edi, eax                   
+  035c22  ff 15 24 10 04 15        call [0x15041024]              ADVAPI32.dll!RegCloseKey
+  035c28  85 ff                    test edi, edi                  
+  035c2a  75 0a                    jne 0x35c36                    
+  035c2c  c7 85 ec fe ff ff 01 00 00 00 mov [ebp-0x114], 0x1           
+  035c36  a1 0c 10 04 15           mov eax, [0x1504100c]          
+  035c3b  33 f6                    xor esi, esi                   
+  035c3d  f6 c3 01                 test bl, 0x1                   
+  035c40  75 45                    jne 0x35c87                    
+  035c42  8d 8d f4 fe ff ff        lea ecx, [ebp-0x10c]           
+  035c48  51                       push ecx                       
+  035c49  68 19 00 02 00           push 0x20019                   
+  035c4e  56                       push esi                       
+  035c4f  8d 8d f8 fe ff ff        lea ecx, [ebp-0x108]           
+  035c55  51                       push ecx                       
+  035c56  68 02 00 00 80           push 0x80000002                
+  035c5b  ff d0                    call eax                       
+  035c5d  8b f0                    mov esi, eax                   
+  035c5f  85 f6                    test esi, esi                  
+  035c61  75 24                    jne 0x35c87                    
+  035c63  ff b5 f0 fe ff ff        push [ebp-0x110]               
+  035c69  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035c6f  ff 15 18 10 04 15        call [0x15041018]              ADVAPI32.dll!RegDeleteValueA
+  035c75  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035c7b  8b f0                    mov esi, eax                   
+  035c7d  ff 15 24 10 04 15        call [0x15041024]              ADVAPI32.dll!RegCloseKey
+  035c83  85 f6                    test esi, esi                  
+  035c85  74 09                    je 0x35c90                     
+  035c87  83 bd ec fe ff ff 00     cmp [ebp-0x114], 0x0           
+  035c8e  74 18                    je 0x35ca8                     
+  035c90  5f                       pop edi                        
+  035c91  5e                       pop esi                        
+  035c92  b8 01 00 00 00           mov eax, 0x1                   
+  035c97  5b                       pop ebx                        
+  035c98  8b 4d fc                 mov ecx, [ebp-0x4]             
+  035c9b  33 cd                    xor ecx, ebp                   
+  035c9d  e8 46 92 00 00           call 0x3eee8                   local 0x3eee8
+  035ca2  8b e5                    mov esp, ebp                   
+  035ca4  5d                       pop ebp                        
+  035ca5  c2 04 00                 ret 0x4                        
+  035ca8  85 ff                    test edi, edi                  
+  035caa  0f 45 f7                 cmovne esi, edi                
+  035cad  56                       push esi                       
+  035cae  ff 15 b0 11 04 15        call [0x150411b0]              KERNEL32.dll!SetLastError
+  035cb4  8b 4d fc                 mov ecx, [ebp-0x4]             
+  035cb7  33 c0                    xor eax, eax                   
+  035cb9  5f                       pop edi                        
+  035cba  5e                       pop esi                        
+  035cbb  33 cd                    xor ecx, ebp                   
+  035cbd  5b                       pop ebx                        
+  035cbe  e8 25 92 00 00           call 0x3eee8                   local 0x3eee8
+  035cc3  8b e5                    mov esp, ebp                   
+  035cc5  5d                       pop ebp                        
+  035cc6  c2 04 00                 ret 0x4                        
+  # 103 条指令，1 个入口块
+
+### 0x35cd0 删除键（ecx=key, edx=flags）（RVA 0x35cd0..0x35e20）
+  035cd0  55                       push ebp                       
+  035cd1  8b ec                    mov ebp, esp                   
+  035cd3  81 ec 10 01 00 00        sub imm32 0x110                
+  035cd9  a1 00 97 04 15           mov eax, [0x15049700]          
+  035cde  33 c5                    xor eax, ebp                   
+  035ce0  89 45 fc                 mov [ebp-0x4], eax             
+  035ce3  53                       push ebx                       
+  035ce4  56                       push esi                       
+  035ce5  8b da                    mov ebx, edx                   
+  035ce7  c7 85 f0 fe ff ff 00 00 00 00 mov [ebp-0x110], 0x0           
+  035cf1  c6 85 f8 fe ff ff 00     mov [ebp-0x108], 0x0           
+  035cf8  8b f1                    mov esi, ecx                   
+  035cfa  57                       push edi                       
+  035cfb  f6 c3 10                 test bl, 0x10                  
+  035cfe  75 22                    jne 0x35d22                    
+  035d00  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035d06  68 04 01 00 00           push 0x104                     
+  035d0b  f6 c3 02                 test bl, 0x2                   
+  035d0e  74 07                    je 0x35d17                     
+  035d10  68 64 3e 04 15           push 0x15043e64                'Software\\Battle.net\\'
+  035d15  eb 05                    jmp 0x35d1c                    local 0x35d1c
+  035d17  68 7c 3e 04 15           push 0x15043e7c                'Software\\Blizzard Entertainment\\'
+  035d1c  50                       push eax                       
+  035d1d  e8 9e 49 00 00           call 0x3a6c0                   → Storm#501
+  035d22  68 04 01 00 00           push 0x104                     
+  035d27  56                       push esi                       
+  035d28  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035d2e  50                       push eax                       
+  035d2f  e8 2c 4f 00 00           call 0x3ac60                   → Storm#503
+  035d34  a1 0c 10 04 15           mov eax, [0x1504100c]          
+  035d39  33 ff                    xor edi, edi                   
+  035d3b  f6 c3 04                 test bl, 0x4                   
+  035d3e  75 4f                    jne 0x35d8f                    
+  035d40  8d 8d f4 fe ff ff        lea ecx, [ebp-0x10c]           
+  035d46  51                       push ecx                       
+  035d47  68 19 00 02 00           push 0x20019                   
+  035d4c  57                       push edi                       
+  035d4d  57                       push edi                       
+  035d4e  68 01 00 00 80           push 0x80000001                
+  035d53  ff d0                    call eax                       
+  035d55  8b f8                    mov edi, eax                   
+  035d57  85 ff                    test edi, edi                  
+  035d59  75 2f                    jne 0x35d8a                    
+  035d5b  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035d61  50                       push eax                       
+  035d62  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035d68  ff 15 1c 10 04 15        call [0x1504101c]              ADVAPI32.dll!RegDeleteKeyA
+  035d6e  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035d74  8b f8                    mov edi, eax                   
+  035d76  ff 15 24 10 04 15        call [0x15041024]              ADVAPI32.dll!RegCloseKey
+  035d7c  85 ff                    test edi, edi                  
+  035d7e  75 0a                    jne 0x35d8a                    
+  035d80  c7 85 f0 fe ff ff 01 00 00 00 mov [ebp-0x110], 0x1           
+  035d8a  a1 0c 10 04 15           mov eax, [0x1504100c]          
+  035d8f  33 f6                    xor esi, esi                   
+  035d91  f6 c3 01                 test bl, 0x1                   
+  035d94  75 40                    jne 0x35dd6                    
+  035d96  8d 8d f4 fe ff ff        lea ecx, [ebp-0x10c]           
+  035d9c  51                       push ecx                       
+  035d9d  68 19 00 02 00           push 0x20019                   
+  035da2  56                       push esi                       
+  035da3  56                       push esi                       
+  035da4  68 02 00 00 80           push 0x80000002                
+  035da9  ff d0                    call eax                       
+  035dab  8b f0                    mov esi, eax                   
+  035dad  85 f6                    test esi, esi                  
+  035daf  75 25                    jne 0x35dd6                    
+  035db1  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035db7  50                       push eax                       
+  035db8  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035dbe  ff 15 1c 10 04 15        call [0x1504101c]              ADVAPI32.dll!RegDeleteKeyA
+  035dc4  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035dca  8b f0                    mov esi, eax                   
+  035dcc  ff 15 24 10 04 15        call [0x15041024]              ADVAPI32.dll!RegCloseKey
+  035dd2  85 f6                    test esi, esi                  
+  035dd4  74 09                    je 0x35ddf                     
+  035dd6  83 bd f0 fe ff ff 00     cmp [ebp-0x110], 0x0           
+  035ddd  74 16                    je 0x35df5                     
+  035ddf  5f                       pop edi                        
+  035de0  5e                       pop esi                        
+  035de1  b8 01 00 00 00           mov eax, 0x1                   
+  035de6  5b                       pop ebx                        
+  035de7  8b 4d fc                 mov ecx, [ebp-0x4]             
+  035dea  33 cd                    xor ecx, ebp                   
+  035dec  e8 f7 90 00 00           call 0x3eee8                   local 0x3eee8
+  035df1  8b e5                    mov esp, ebp                   
+  035df3  5d                       pop ebp                        
+  035df4  c3                       ret                            
+  035df5  85 ff                    test edi, edi                  
+  035df7  0f 45 f7                 cmovne esi, edi                
+  035dfa  56                       push esi                       
+  035dfb  ff 15 b0 11 04 15        call [0x150411b0]              KERNEL32.dll!SetLastError
+  035e01  8b 4d fc                 mov ecx, [ebp-0x4]             
+  035e04  33 c0                    xor eax, eax                   
+  035e06  5f                       pop edi                        
+  035e07  5e                       pop esi                        
+  035e08  33 cd                    xor ecx, ebp                   
+  035e0a  5b                       pop ebx                        
+  035e0b  e8 d8 90 00 00           call 0x3eee8                   local 0x3eee8
+  035e10  8b e5                    mov esp, ebp                   
+  035e12  5d                       pop ebp                        
+  035e13  c3                       ret                            
+  # 102 条指令，1 个入口块
+
+### 0x35e20 读（ecx=key, edx=value, flags, lpType, lpData, cbData, lpcbData）（RVA 0x35e20..0x35fd0）
+  035e20  55                       push ebp                       
+  035e21  8b ec                    mov ebp, esp                   
+  035e23  81 ec 1c 01 00 00        sub imm32 0x11c                
+  035e29  a1 00 97 04 15           mov eax, [0x15049700]          
+  035e2e  33 c5                    xor eax, ebp                   
+  035e30  89 45 fc                 mov [ebp-0x4], eax             
+  035e33  8b 45 0c                 mov eax, [ebp+0xc]             
+  035e36  53                       push ebx                       
+  035e37  8b 5d 08                 mov ebx, [ebp+0x8]             
+  035e3a  89 8d f0 fe ff ff        mov [ebp-0x110], ecx           
+  035e40  8b 4d 10                 mov ecx, [ebp+0x10]            
+  035e43  89 95 e8 fe ff ff        mov [ebp-0x118], edx           
+  035e49  89 85 e4 fe ff ff        mov [ebp-0x11c], eax           
+  035e4f  89 8d ec fe ff ff        mov [ebp-0x114], ecx           
+  035e55  c6 85 f8 fe ff ff 00     mov [ebp-0x108], 0x0           
+  035e5c  56                       push esi                       
+  035e5d  be f3 03 00 00           mov esi, 0x3f3                 
+  035e62  57                       push edi                       
+  035e63  8b 7d 18                 mov edi, [ebp+0x18]            
+  035e66  89 bd f4 fe ff ff        mov [ebp-0x10c], edi           
+  035e6c  c7 07 00 00 00 00        mov [edi], 0x0                 
+  035e72  c7 00 04 00 00 00        mov [eax], 0x4                 
+  035e78  f6 c3 10                 test bl, 0x10                  
+  035e7b  75 22                    jne 0x35e9f                    
+  035e7d  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035e83  68 04 01 00 00           push 0x104                     
+  035e88  f6 c3 02                 test bl, 0x2                   
+  035e8b  74 07                    je 0x35e94                     
+  035e8d  68 64 3e 04 15           push 0x15043e64                'Software\\Battle.net\\'
+  035e92  eb 05                    jmp 0x35e99                    local 0x35e99
+  035e94  68 7c 3e 04 15           push 0x15043e7c                'Software\\Blizzard Entertainment\\'
+  035e99  50                       push eax                       
+  035e9a  e8 21 48 00 00           call 0x3a6c0                   → Storm#501
+  035e9f  68 04 01 00 00           push 0x104                     
+  035ea4  ff b5 f0 fe ff ff        push [ebp-0x110]               
+  035eaa  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  035eb0  50                       push eax                       
+  035eb1  e8 aa 4d 00 00           call 0x3ac60                   → Storm#503
+  035eb6  a1 0c 10 04 15           mov eax, [0x1504100c]          
+  035ebb  f6 c3 04                 test bl, 0x4                   
+  035ebe  75 71                    jne 0x35f31                    
+  035ec0  8d 8d f0 fe ff ff        lea ecx, [ebp-0x110]           
+  035ec6  51                       push ecx                       
+  035ec7  68 19 00 02 00           push 0x20019                   
+  035ecc  6a 00                    push 0x0                       
+  035ece  8d 8d f8 fe ff ff        lea ecx, [ebp-0x108]           
+  035ed4  51                       push ecx                       
+  035ed5  68 01 00 00 80           push 0x80000001                
+  035eda  ff d0                    call eax                       
+  035edc  8b f8                    mov edi, eax                   
+  035ede  85 ff                    test edi, edi                  
+  035ee0  74 04                    je 0x35ee6                     
+  035ee2  8b f0                    mov esi, eax                   
+  035ee4  eb 3c                    jmp 0x35f22                    local 0x35f22
+  035ee6  8b 85 f4 fe ff ff        mov eax, [ebp-0x10c]           
+  035eec  8b 4d 14                 mov ecx, [ebp+0x14]            
+  035eef  50                       push eax                       
+  035ef0  ff b5 ec fe ff ff        push [ebp-0x114]               
+  035ef6  89 08                    mov [eax], ecx                 
+  035ef8  ff b5 e4 fe ff ff        push [ebp-0x11c]               
+  035efe  6a 00                    push 0x0                       
+  035f00  ff b5 e8 fe ff ff        push [ebp-0x118]               
+  035f06  ff b5 f0 fe ff ff        push [ebp-0x110]               
+  035f0c  ff 15 04 10 04 15        call [0x15041004]              ADVAPI32.dll!RegQueryValueExA
+  035f12  ff b5 f0 fe ff ff        push [ebp-0x110]               
+  035f18  8b f8                    mov edi, eax                   
+  035f1a  ff 15 24 10 04 15        call [0x15041024]              ADVAPI32.dll!RegCloseKey
+  035f20  8b f7                    mov esi, edi                   
+  035f22  85 ff                    test edi, edi                  
+  035f24  74 69                    je 0x35f8f                     
+  035f26  8b bd f4 fe ff ff        mov edi, [ebp-0x10c]           
+  035f2c  a1 0c 10 04 15           mov eax, [0x1504100c]          
+  035f31  f6 c3 01                 test bl, 0x1                   
+  035f34  75 55                    jne 0x35f8b                    
+  035f36  8d 8d f4 fe ff ff        lea ecx, [ebp-0x10c]           
+  035f3c  51                       push ecx                       
+  035f3d  68 19 00 02 00           push 0x20019                   
+  035f42  6a 00                    push 0x0                       
+  035f44  8d 8d f8 fe ff ff        lea ecx, [ebp-0x108]           
+  035f4a  51                       push ecx                       
+  035f4b  68 02 00 00 80           push 0x80000002                
+  035f50  ff d0                    call eax                       
+  035f52  8b f0                    mov esi, eax                   
+  035f54  85 f6                    test esi, esi                  
+  035f56  75 4f                    jne 0x35fa7                    
+  035f58  8b 45 14                 mov eax, [ebp+0x14]            
+  035f5b  57                       push edi                       
+  035f5c  ff b5 ec fe ff ff        push [ebp-0x114]               
+  035f62  89 07                    mov [edi], eax                 
+  035f64  ff b5 e4 fe ff ff        push [ebp-0x11c]               
+  035f6a  56                       push esi                       
+  035f6b  ff b5 e8 fe ff ff        push [ebp-0x118]               
+  035f71  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035f77  ff 15 04 10 04 15        call [0x15041004]              ADVAPI32.dll!RegQueryValueExA
+  035f7d  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  035f83  8b f0                    mov esi, eax                   
+  035f85  ff 15 24 10 04 15        call [0x15041024]              ADVAPI32.dll!RegCloseKey
+  035f8b  85 f6                    test esi, esi                  
+  035f8d  75 18                    jne 0x35fa7                    
+  035f8f  5f                       pop edi                        
+  035f90  5e                       pop esi                        
+  035f91  b8 01 00 00 00           mov eax, 0x1                   
+  035f96  5b                       pop ebx                        
+  035f97  8b 4d fc                 mov ecx, [ebp-0x4]             
+  035f9a  33 cd                    xor ecx, ebp                   
+  035f9c  e8 47 8f 00 00           call 0x3eee8                   local 0x3eee8
+  035fa1  8b e5                    mov esp, ebp                   
+  035fa3  5d                       pop ebp                        
+  035fa4  c2 14 00                 ret 0x14                       
+  035fa7  56                       push esi                       
+  035fa8  ff 15 b0 11 04 15        call [0x150411b0]              KERNEL32.dll!SetLastError
+  035fae  8b 4d fc                 mov ecx, [ebp-0x4]             
+  035fb1  33 c0                    xor eax, eax                   
+  035fb3  5f                       pop edi                        
+  035fb4  5e                       pop esi                        
+  035fb5  33 cd                    xor ecx, ebp                   
+  035fb7  5b                       pop ebx                        
+  035fb8  e8 2b 8f 00 00           call 0x3eee8                   local 0x3eee8
+  035fbd  8b e5                    mov esp, ebp                   
+  035fbf  5d                       pop ebp                        
+  035fc0  c2 14 00                 ret 0x14                       
+  # 121 条指令，1 个入口块
+
+### 0x35fd0 写（ecx=key, edx=value, flags, type, data, size）（RVA 0x35fd0..0x36100）
+  035fd0  55                       push ebp                       
+  035fd1  8b ec                    mov ebp, esp                   
+  035fd3  81 ec 14 01 00 00        sub imm32 0x114                
+  035fd9  a1 00 97 04 15           mov eax, [0x15049700]          
+  035fde  33 c5                    xor eax, ebp                   
+  035fe0  89 45 fc                 mov [ebp-0x4], eax             
+  035fe3  8b 45 10                 mov eax, [ebp+0x10]            
+  035fe6  53                       push ebx                       
+  035fe7  8b 5d 08                 mov ebx, [ebp+0x8]             
+  035fea  89 85 f0 fe ff ff        mov [ebp-0x110], eax           
+  035ff0  c6 85 f8 fe ff ff 00     mov [ebp-0x108], 0x0           
+  035ff7  56                       push esi                       
+  035ff8  8b f1                    mov esi, ecx                   
+  035ffa  57                       push edi                       
+  035ffb  8b fa                    mov edi, edx                   
+  035ffd  f6 c3 10                 test bl, 0x10                  
+  036000  75 22                    jne 0x36024                    
+  036002  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  036008  68 04 01 00 00           push 0x104                     
+  03600d  f6 c3 02                 test bl, 0x2                   
+  036010  74 07                    je 0x36019                     
+  036012  68 64 3e 04 15           push 0x15043e64                'Software\\Battle.net\\'
+  036017  eb 05                    jmp 0x3601e                    local 0x3601e
+  036019  68 7c 3e 04 15           push 0x15043e7c                'Software\\Blizzard Entertainment\\'
+  03601e  50                       push eax                       
+  03601f  e8 9c 46 00 00           call 0x3a6c0                   → Storm#501
+  036024  68 04 01 00 00           push 0x104                     
+  036029  56                       push esi                       
+  03602a  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  036030  50                       push eax                       
+  036031  e8 2a 4c 00 00           call 0x3ac60                   → Storm#503
+  036036  8d 85 ec fe ff ff        lea eax, [ebp-0x114]           
+  03603c  f6 c3 04                 test bl, 0x4                   
+  03603f  50                       push eax                       
+  036040  8d 85 f4 fe ff ff        lea eax, [ebp-0x10c]           
+  036046  50                       push eax                       
+  036047  6a 00                    push 0x0                       
+  036049  68 06 00 02 00           push 0x20006                   
+  03604e  6a 00                    push 0x0                       
+  036050  6a 00                    push 0x0                       
+  036052  6a 00                    push 0x0                       
+  036054  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  03605a  50                       push eax                       
+  03605b  b8 00 00 00 00           mov eax, 0x0                   
+  036060  0f 95 c0                 setne eax                      
+  036063  05 01 00 00 80           add eax, 0x80000001            
+  036068  50                       push eax                       
+  036069  ff 15 20 10 04 15        call [0x15041020]              ADVAPI32.dll!RegCreateKeyExA
+  03606f  8b f0                    mov esi, eax                   
+  036071  85 f6                    test esi, esi                  
+  036073  75 69                    jne 0x360de                    
+  036075  ff 75 14                 push [ebp+0x14]                
+  036078  ff b5 f0 fe ff ff        push [ebp-0x110]               
+  03607e  ff 75 0c                 push [ebp+0xc]                 
+  036081  50                       push eax                       
+  036082  57                       push edi                       
+  036083  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  036089  ff 15 08 10 04 15        call [0x15041008]              ADVAPI32.dll!RegSetValueExA
+  03608f  8b 3d 24 10 04 15        mov edi, [0x15041024]          
+  036095  8b f0                    mov esi, eax                   
+  036097  85 f6                    test esi, esi                  
+  036099  75 3b                    jne 0x360d6                    
+  03609b  f6 c3 08                 test bl, 0x8                   
+  03609e  74 12                    je 0x360b2                     
+  0360a0  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  0360a6  ff 15 10 10 04 15        call [0x15041010]              ADVAPI32.dll!RegFlushKey
+  0360ac  8b f0                    mov esi, eax                   
+  0360ae  85 f6                    test esi, esi                  
+  0360b0  75 24                    jne 0x360d6                    
+  0360b2  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  0360b8  ff d7                    call edi                       
+  0360ba  8b f0                    mov esi, eax                   
+  0360bc  85 f6                    test esi, esi                  
+  0360be  75 16                    jne 0x360d6                    
+  0360c0  5f                       pop edi                        
+  0360c1  8d 46 01                 lea eax, [esi+0x1]             
+  0360c4  5e                       pop esi                        
+  0360c5  5b                       pop ebx                        
+  0360c6  8b 4d fc                 mov ecx, [ebp-0x4]             
+  0360c9  33 cd                    xor ecx, ebp                   
+  0360cb  e8 18 8e 00 00           call 0x3eee8                   local 0x3eee8
+  0360d0  8b e5                    mov esp, ebp                   
+  0360d2  5d                       pop ebp                        
+  0360d3  c2 10 00                 ret 0x10                       
+  0360d6  ff b5 f4 fe ff ff        push [ebp-0x10c]               
+  0360dc  ff d7                    call edi                       
+  0360de  56                       push esi                       
+  0360df  ff 15 b0 11 04 15        call [0x150411b0]              KERNEL32.dll!SetLastError
+  0360e5  8b 4d fc                 mov ecx, [ebp-0x4]             
+  0360e8  33 c0                    xor eax, eax                   
+  0360ea  5f                       pop edi                        
+  0360eb  5e                       pop esi                        
+  0360ec  33 cd                    xor ecx, ebp                   
+  0360ee  5b                       pop ebx                        
+  0360ef  e8 f4 8d 00 00           call 0x3eee8                   local 0x3eee8
+  0360f4  8b e5                    mov esp, ebp                   
+  0360f6  5d                       pop ebp                        
+  0360f7  c2 10 00                 ret 0x10                       
+  # 98 条指令，1 个入口块
+
+
+## 包装 421–426 / 428 / 584
+### Storm#421（ret 0x18，6 实参）（RVA 0x36480..0x364d0）
+  036480  55                       push ebp                       
+  036481  8b ec                    mov ebp, esp                   
+  036483  8b 55 0c                 mov edx, [ebp+0xc]             
+  036486  56                       push esi                       
+  036487  8b 75 08                 mov esi, [ebp+0x8]             
+  03648a  0f be 02                 movsx eax, byte [edx]          
+  03648d  0f be 0e                 movsx ecx, byte [esi]          
+  036490  f7 d9                    neg ecx                        
+  036492  1b c9                    sbb ecx, ecx                   
+  036494  f7 d8                    neg eax                        
+  036496  1b c0                    sbb eax, eax                   
+  036498  85 c8                    test ecx, eax                  
+  03649a  75 0e                    jne 0x364aa                    
+  03649c  6a 57                    push 0x57                      
+  03649e  e8 cd 72 fe ff           call 0x1d770                   → Storm#465
+  0364a3  33 c0                    xor eax, eax                   
+  0364a5  5e                       pop esi                        
+  0364a6  5d                       pop ebp                        
+  0364a7  c2 18 00                 ret 0x18                       
+  0364aa  8b 45 1c                 mov eax, [ebp+0x1c]            
+  0364ad  8d 4d 08                 lea ecx, [ebp+0x8]             
+  0364b0  85 c0                    test eax, eax                  
+  0364b2  0f 45 c8                 cmovne ecx, eax                
+  0364b5  8d 45 0c                 lea eax, [ebp+0xc]             
+  0364b8  51                       push ecx                       
+  0364b9  ff 75 18                 push [ebp+0x18]                
+  0364bc  8b ce                    mov ecx, esi                   
+  0364be  ff 75 14                 push [ebp+0x14]                
+  0364c1  50                       push eax                       
+  0364c2  ff 75 10                 push [ebp+0x10]                
+  0364c5  e8 56 f9 ff ff           call 0x35e20                   local 0x35e20
+  0364ca  5e                       pop esi                        
+  0364cb  5d                       pop ebp                        
+  0364cc  c2 18 00                 ret 0x18                       
+  # 34 条指令，1 个入口块
+
+### Storm#422（ret 0x14，5 实参）（RVA 0x364d0..0x36570）
+  0364d0  55                       push ebp                       
+  0364d1  8b ec                    mov ebp, esp                   
+  0364d3  8b 55 0c                 mov edx, [ebp+0xc]             
+  0364d6  53                       push ebx                       
+  0364d7  8b 5d 08                 mov ebx, [ebp+0x8]             
+  0364da  56                       push esi                       
+  0364db  0f be 02                 movsx eax, byte [edx]          
+  0364de  8b 75 14                 mov esi, [ebp+0x14]            
+  0364e1  0f be 0b                 movsx ecx, byte [ebx]          
+  0364e4  f7 d9                    neg ecx                        
+  0364e6  57                       push edi                       
+  0364e7  8b 7d 18                 mov edi, [ebp+0x18]            
+  0364ea  1b c9                    sbb ecx, ecx                   
+  0364ec  f7 d8                    neg eax                        
+  0364ee  1b c0                    sbb eax, eax                   
+  0364f0  23 c8                    and ecx, eax                   
+  0364f2  8b c6                    mov eax, esi                   
+  0364f4  f7 d8                    neg eax                        
+  0364f6  1b c0                    sbb eax, eax                   
+  0364f8  23 c8                    and ecx, eax                   
+  0364fa  8b c7                    mov eax, edi                   
+  0364fc  f7 d8                    neg eax                        
+  0364fe  1b c0                    sbb eax, eax                   
+  036500  85 c8                    test ecx, eax                  
+  036502  75 10                    jne 0x36514                    
+  036504  6a 57                    push 0x57                      
+  036506  e8 65 72 fe ff           call 0x1d770                   → Storm#465
+  03650b  5f                       pop edi                        
+  03650c  5e                       pop esi                        
+  03650d  33 c0                    xor eax, eax                   
+  03650f  5b                       pop ebx                        
+  036510  5d                       pop ebp                        
+  036511  c2 14 00                 ret 0x14                       
+  036514  8d 45 0c                 lea eax, [ebp+0xc]             
+  036517  8b cb                    mov ecx, ebx                   
+  036519  50                       push eax                       
+  03651a  57                       push edi                       
+  03651b  56                       push esi                       
+  03651c  8d 45 08                 lea eax, [ebp+0x8]             
+  03651f  50                       push eax                       
+  036520  ff 75 10                 push [ebp+0x10]                
+  036523  e8 f8 f8 ff ff           call 0x35e20                   local 0x35e20
+  036528  85 c0                    test eax, eax                  
+  03652a  74 df                    je 0x3650b                     
+  03652c  8b 45 08                 mov eax, [ebp+0x8]             
+  03652f  48                       dec eax                        
+  036530  74 22                    je 0x36554                     
+  036532  83 e8 03                 sub eax, 0x3                   
+  036535  75 2c                    jne 0x36563                    
+  036537  ff 36                    push [esi]                     
+  036539  68 a0 3e 04 15           push 0x15043ea0                '%u'
+  03653e  57                       push edi                       
+  03653f  56                       push esi                       
+  036540  e8 eb 48 00 00           call 0x3ae30                   → Storm#578
+  036545  83 c4 10                 add esp, 0x10                  
+  036548  b8 01 00 00 00           mov eax, 0x1                   
+  03654d  5f                       pop edi                        
+  03654e  5e                       pop esi                        
+  03654f  5b                       pop ebx                        
+  036550  5d                       pop ebp                        
+  036551  c2 14 00                 ret 0x14                       
+  036554  8b 4d 0c                 mov ecx, [ebp+0xc]             
+  036557  8d 47 ff                 lea eax, [edi-0x1]             
+  03655a  3b c1                    cmp eax, ecx                   
+  03655c  0f 42 c8                 cmovb ecx, eax                 
+  03655f  c6 04 31 00              mov [ecx+esi], 0x0             
+  036563  5f                       pop edi                        
+  036564  5e                       pop esi                        
+  036565  b8 01 00 00 00           mov eax, 0x1                   
+  03656a  5b                       pop ebx                        
+  03656b  5d                       pop ebp                        
+  03656c  c2 14 00                 ret 0x14                       
+  # 72 条指令，1 个入口块
+
+### Storm#423（ret 0x10，4 实参）（RVA 0x36570..0x36640）
+  036570  55                       push ebp                       
+  036571  8b ec                    mov ebp, esp                   
+  036573  81 ec 0c 01 00 00        sub imm32 0x10c                
+  036579  a1 00 97 04 15           mov eax, [0x15049700]          
+  03657e  33 c5                    xor eax, ebp                   
+  036580  89 45 fc                 mov [ebp-0x4], eax             
+  036583  8b 55 0c                 mov edx, [ebp+0xc]             
+  036586  56                       push esi                       
+  036587  8b 75 14                 mov esi, [ebp+0x14]            
+  03658a  57                       push edi                       
+  03658b  8b 7d 08                 mov edi, [ebp+0x8]             
+  03658e  0f be 0a                 movsx ecx, byte [edx]          
+  036591  f7 d9                    neg ecx                        
+  036593  0f be 07                 movsx eax, byte [edi]          
+  036596  1b c9                    sbb ecx, ecx                   
+  036598  f7 d8                    neg eax                        
+  03659a  1b c0                    sbb eax, eax                   
+  03659c  23 c8                    and ecx, eax                   
+  03659e  8b c6                    mov eax, esi                   
+  0365a0  f7 d8                    neg eax                        
+  0365a2  1b c0                    sbb eax, eax                   
+  0365a4  85 c8                    test ecx, eax                  
+  0365a6  75 1b                    jne 0x365c3                    
+  0365a8  6a 57                    push 0x57                      
+  0365aa  e8 c1 71 fe ff           call 0x1d770                   → Storm#465
+  0365af  5f                       pop edi                        
+  0365b0  33 c0                    xor eax, eax                   
+  0365b2  5e                       pop esi                        
+  0365b3  8b 4d fc                 mov ecx, [ebp-0x4]             
+  0365b6  33 cd                    xor ecx, ebp                   
+  0365b8  e8 2b 89 00 00           call 0x3eee8                   local 0x3eee8
+  0365bd  8b e5                    mov esp, ebp                   
+  0365bf  5d                       pop ebp                        
+  0365c0  c2 10 00                 ret 0x10                       
+  0365c3  8d 85 f4 fe ff ff        lea eax, [ebp-0x10c]           
+  0365c9  c6 85 fc fe ff ff 00     mov [ebp-0x104], 0x0           
+  0365d0  50                       push eax                       
+  0365d1  68 00 01 00 00           push 0x100                     
+  0365d6  8d 85 fc fe ff ff        lea eax, [ebp-0x104]           
+  0365dc  8b cf                    mov ecx, edi                   
+  0365de  50                       push eax                       
+  0365df  8d 85 f8 fe ff ff        lea eax, [ebp-0x108]           
+  0365e5  50                       push eax                       
+  0365e6  ff 75 10                 push [ebp+0x10]                
+  0365e9  e8 32 f8 ff ff           call 0x35e20                   local 0x35e20
+  0365ee  85 c0                    test eax, eax                  
+  0365f0  74 bd                    je 0x365af                     
+  0365f2  8b 85 f8 fe ff ff        mov eax, [ebp-0x108]           
+  0365f8  48                       dec eax                        
+  0365f9  74 0d                    je 0x36608                     
+  0365fb  83 e8 03                 sub eax, 0x3                   
+  0365fe  75 1e                    jne 0x3661e                    
+  036600  8b 85 fc fe ff ff        mov eax, [ebp-0x104]           
+  036606  eb 14                    jmp 0x3661c                    local 0x3661c
+  036608  6a 00                    push 0x0                       
+  03660a  8d 85 fc fe ff ff        lea eax, [ebp-0x104]           
+  036610  6a 00                    push 0x0                       
+  036612  50                       push eax                       
+  036613  ff 15 b4 12 04 15        call [0x150412b4]              MSVCR120.dll!strtoul
+  036619  83 c4 0c                 add esp, 0xc                   
+  03661c  89 06                    mov [esi], eax                 
+  03661e  8b 4d fc                 mov ecx, [ebp-0x4]             
+  036621  b8 01 00 00 00           mov eax, 0x1                   
+  036626  5f                       pop edi                        
+  036627  33 cd                    xor ecx, ebp                   
+  036629  5e                       pop esi                        
+  03662a  e8 b9 88 00 00           call 0x3eee8                   local 0x3eee8
+  03662f  8b e5                    mov esp, ebp                   
+  036631  5d                       pop ebp                        
+  036632  c2 10 00                 ret 0x10                       
+  # 70 条指令，1 个入口块
+
+### Storm#424（ret 0x14，5 实参）（RVA 0x36640..0x366a0）
+  036640  55                       push ebp                       
+  036641  8b ec                    mov ebp, esp                   
+  036643  8b 55 0c                 mov edx, [ebp+0xc]             
+  036646  57                       push edi                       
+  036647  8b 7d 08                 mov edi, [ebp+0x8]             
+  03664a  0f be 02                 movsx eax, byte [edx]          
+  03664d  0f be 0f                 movsx ecx, byte [edi]          
+  036650  f7 d9                    neg ecx                        
+  036652  1b c9                    sbb ecx, ecx                   
+  036654  f7 d8                    neg eax                        
+  036656  1b c0                    sbb eax, eax                   
+  036658  85 c8                    test ecx, eax                  
+  03665a  75 0e                    jne 0x3666a                    
+  03665c  6a 57                    push 0x57                      
+  03665e  e8 0d 71 fe ff           call 0x1d770                   → Storm#465
+  036663  33 c0                    xor eax, eax                   
+  036665  5f                       pop edi                        
+  036666  5d                       pop ebp                        
+  036667  c2 14 00                 ret 0x14                       
+  03666a  8b 45 14                 mov eax, [ebp+0x14]            
+  03666d  8b cf                    mov ecx, edi                   
+  03666f  56                       push esi                       
+  036670  ff 75 18                 push [ebp+0x18]                
+  036673  85 c0                    test eax, eax                  
+  036675  be 12 16 04 15           mov esi, 0x15041612            
+  03667a  0f 45 f0                 cmovne esi, eax                
+  03667d  56                       push esi                       
+  03667e  8b 75 10                 mov esi, [ebp+0x10]            
+  036681  8b c6                    mov eax, esi                   
+  036683  25 80 00 00 00           and eax, 0x80                  
+  036688  83 c8 60                 or eax, 0x60                   
+  03668b  c1 e8 05                 shr eax, 0x5                   
+  03668e  50                       push eax                       
+  03668f  56                       push esi                       
+  036690  e8 3b f9 ff ff           call 0x35fd0                   local 0x35fd0
+  036695  5e                       pop esi                        
+  036696  5f                       pop edi                        
+  036697  5d                       pop ebp                        
+  036698  c2 14 00                 ret 0x14                       
+  # 39 条指令，1 个入口块
+
+### Storm#425（ret 0x10，4 实参）（RVA 0x366a0..0x36700）
+  0366a0  55                       push ebp                       
+  0366a1  8b ec                    mov ebp, esp                   
+  0366a3  53                       push ebx                       
+  0366a4  8b 5d 0c                 mov ebx, [ebp+0xc]             
+  0366a7  56                       push esi                       
+  0366a8  8b 75 14                 mov esi, [ebp+0x14]            
+  0366ab  57                       push edi                       
+  0366ac  8b 7d 08                 mov edi, [ebp+0x8]             
+  0366af  0f be 03                 movsx eax, byte [ebx]          
+  0366b2  0f be 0f                 movsx ecx, byte [edi]          
+  0366b5  f7 d9                    neg ecx                        
+  0366b7  1b c9                    sbb ecx, ecx                   
+  0366b9  f7 d8                    neg eax                        
+  0366bb  1b c0                    sbb eax, eax                   
+  0366bd  23 c8                    and ecx, eax                   
+  0366bf  8b c6                    mov eax, esi                   
+  0366c1  f7 d8                    neg eax                        
+  0366c3  1b c0                    sbb eax, eax                   
+  0366c5  85 c8                    test ecx, eax                  
+  0366c7  75 10                    jne 0x366d9                    
+  0366c9  6a 57                    push 0x57                      
+  0366cb  e8 a0 70 fe ff           call 0x1d770                   → Storm#465
+  0366d0  5f                       pop edi                        
+  0366d1  5e                       pop esi                        
+  0366d2  33 c0                    xor eax, eax                   
+  0366d4  5b                       pop ebx                        
+  0366d5  5d                       pop ebp                        
+  0366d6  c2 10 00                 ret 0x10                       
+  0366d9  56                       push esi                       
+  0366da  e8 71 44 00 00           call 0x3ab50                   → Storm#506
+  0366df  40                       inc eax                        
+  0366e0  8b d3                    mov edx, ebx                   
+  0366e2  50                       push eax                       
+  0366e3  56                       push esi                       
+  0366e4  6a 01                    push 0x1                       
+  0366e6  ff 75 10                 push [ebp+0x10]                
+  0366e9  8b cf                    mov ecx, edi                   
+  0366eb  e8 e0 f8 ff ff           call 0x35fd0                   local 0x35fd0
+  0366f0  5f                       pop edi                        
+  0366f1  5e                       pop esi                        
+  0366f2  5b                       pop ebx                        
+  0366f3  5d                       pop ebp                        
+  0366f4  c2 10 00                 ret 0x10                       
+  # 43 条指令，1 个入口块
+
+### Storm#426（ret 0x10，4 实参）（RVA 0x36700..0x36760）
+  036700  55                       push ebp                       
+  036701  8b ec                    mov ebp, esp                   
+  036703  8b 55 0c                 mov edx, [ebp+0xc]             
+  036706  56                       push esi                       
+  036707  8b 75 08                 mov esi, [ebp+0x8]             
+  03670a  0f be 02                 movsx eax, byte [edx]          
+  03670d  0f be 0e                 movsx ecx, byte [esi]          
+  036710  f7 d9                    neg ecx                        
+  036712  1b c9                    sbb ecx, ecx                   
+  036714  f7 d8                    neg eax                        
+  036716  1b c0                    sbb eax, eax                   
+  036718  85 c8                    test ecx, eax                  
+  03671a  75 0e                    jne 0x3672a                    
+  03671c  6a 57                    push 0x57                      
+  03671e  e8 4d 70 fe ff           call 0x1d770                   → Storm#465
+  036723  33 c0                    xor eax, eax                   
+  036725  5e                       pop esi                        
+  036726  5d                       pop ebp                        
+  036727  c2 10 00                 ret 0x10                       
+  03672a  6a 04                    push 0x4                       
+  03672c  8d 45 14                 lea eax, [ebp+0x14]            
+  03672f  8b ce                    mov ecx, esi                   
+  036731  50                       push eax                       
+  036732  6a 04                    push 0x4                       
+  036734  ff 75 10                 push [ebp+0x10]                
+  036737  e8 94 f8 ff ff           call 0x35fd0                   local 0x35fd0
+  03673c  5e                       pop esi                        
+  03673d  5d                       pop ebp                        
+  03673e  c2 10 00                 ret 0x10                       
+  # 29 条指令，1 个入口块
+
+### Storm#428（ret 0xc，3 实参）（RVA 0x36130..0x36190）
+  036130  55                       push ebp                       
+  036131  8b ec                    mov ebp, esp                   
+  036133  8b 55 0c                 mov edx, [ebp+0xc]             
+  036136  56                       push esi                       
+  036137  8b 75 08                 mov esi, [ebp+0x8]             
+  03613a  0f be 02                 movsx eax, byte [edx]          
+  03613d  0f be 0e                 movsx ecx, byte [esi]          
+  036140  f7 d9                    neg ecx                        
+  036142  1b c9                    sbb ecx, ecx                   
+  036144  f7 d8                    neg eax                        
+  036146  1b c0                    sbb eax, eax                   
+  036148  85 c8                    test ecx, eax                  
+  03614a  75 0e                    jne 0x3615a                    
+  03614c  6a 57                    push 0x57                      
+  03614e  e8 1d 76 fe ff           call 0x1d770                   → Storm#465
+  036153  33 c0                    xor eax, eax                   
+  036155  5e                       pop esi                        
+  036156  5d                       pop ebp                        
+  036157  c2 0c 00                 ret 0xc                        
+  03615a  ff 75 10                 push [ebp+0x10]                
+  03615d  8b ce                    mov ecx, esi                   
+  03615f  e8 0c fa ff ff           call 0x35b70                   local 0x35b70
+  036164  5e                       pop esi                        
+  036165  5d                       pop ebp                        
+  036166  c2 0c 00                 ret 0xc                        
+  # 25 条指令，1 个入口块
+
+### Storm#584（ret 0x8，2 实参）（RVA 0x36100..0x36130）
+  036100  55                       push ebp                       
+  036101  8b ec                    mov ebp, esp                   
+  036103  8b 4d 08                 mov ecx, [ebp+0x8]             
+  036106  80 39 00                 cmp byte [ecx], 0x0            
+  036109  75 0d                    jne 0x36118                    
+  03610b  6a 57                    push 0x57                      
+  03610d  e8 5e 76 fe ff           call 0x1d770                   → Storm#465
+  036112  33 c0                    xor eax, eax                   
+  036114  5d                       pop ebp                        
+  036115  c2 08 00                 ret 0x8                        
+  036118  8b 55 0c                 mov edx, [ebp+0xc]             
+  03611b  e8 b0 fb ff ff           call 0x35cd0                   local 0x35cd0
+  036120  5d                       pop ebp                        
+  036121  c2 08 00                 ret 0x8                        
+  # 14 条指令，1 个入口块
+
+
+## 错误码记录器 0x1d770 与字符串助手
+### 0x1d770 记录错误码（RVA 0x1d770..0x1d780）
+  01d770  55                       push ebp                       
+  01d771  8b ec                    mov ebp, esp                   
+  01d773  8b 45 08                 mov eax, [ebp+0x8]             
+  01d776  a3 dc bf 04 15           mov [0x1504bfdc], eax          
+  01d77b  89 45 08                 mov [ebp+0x8], eax             
+  01d77e  5d                       pop ebp                        
+  01d77f  ff 25 b0 11 04 15        jmp [0x150411b0]               KERNEL32.dll!SetLastError
+  # 7 条指令，1 个入口块
+
+### 0x3a6c0 字符串复制（RVA 0x3a6c0..0x3a6e8）
+  03a6c0  55                       push ebp                       
+  03a6c1  8b ec                    mov ebp, esp                   
+  03a6c3  8b 55 08                 mov edx, [ebp+0x8]             
+  03a6c6  8b ca                    mov ecx, edx                   
+  03a6c8  f7 d9                    neg ecx                        
+  03a6ca  53                       push ebx                       
+  03a6cb  8b 5d 0c                 mov ebx, [ebp+0xc]             
+  03a6ce  1b c9                    sbb ecx, ecx                   
+  03a6d0  8b c3                    mov eax, ebx                   
+  03a6d2  f7 d8                    neg eax                        
+  03a6d4  1b c0                    sbb eax, eax                   
+  03a6d6  85 c8                    test ecx, eax                  
+  03a6d8  75 0e                    jne 0x3a6e8                    
+  03a6da  6a 57                    push 0x57                      
+  03a6dc  e8 8f 30 fe ff           call 0x1d770                   → Storm#465
+  03a6e1  33 c0                    xor eax, eax                   
+  03a6e3  5b                       pop ebx                        
+  03a6e4  5d                       pop ebp                        
+  03a6e5  c2 0c 00                 ret 0xc                        
+  # 19 条指令，1 个入口块
+
+### 0x3ac60 字符串追加（RVA 0x3ac60..0x3ac88）
+  03ac60  55                       push ebp                       
+  03ac61  8b ec                    mov ebp, esp                   
+  03ac63  8b 55 08                 mov edx, [ebp+0x8]             
+  03ac66  8b ca                    mov ecx, edx                   
+  03ac68  f7 d9                    neg ecx                        
+  03ac6a  53                       push ebx                       
+  03ac6b  8b 5d 0c                 mov ebx, [ebp+0xc]             
+  03ac6e  1b c9                    sbb ecx, ecx                   
+  03ac70  8b c3                    mov eax, ebx                   
+  03ac72  f7 d8                    neg eax                        
+  03ac74  1b c0                    sbb eax, eax                   
+  03ac76  85 c8                    test ecx, eax                  
+  03ac78  75 0e                    jne 0x3ac88                    
+  03ac7a  6a 57                    push 0x57                      
+  03ac7c  e8 ef 2a fe ff           call 0x1d770                   → Storm#465
+  03ac81  33 c0                    xor eax, eax                   
+  03ac83  5b                       pop ebx                        
+  03ac84  5d                       pop ebp                        
+  03ac85  c2 0c 00                 ret 0xc                        
+  # 19 条指令，1 个入口块
+
+
+## Game.dll 调用点普查（FF25 thunk + E8 调用 + 常量跟踪）
+  Storm#421 thunk RVA=0x819100
+  Storm#422 thunk RVA=0x120640
+  Storm#423 thunk RVA=0x12061c
+  Storm#424 thunk RVA=0x819172
+  Storm#425 thunk RVA=0x120646
+  Storm#426 thunk RVA=0x12064c
+  Storm#428 thunk RVA=0x81919c
+  Storm#584 thunk RVA=0x8191ba
+
+  #421 call RVA=0x155077  flags=0x0       key='Internal'                       name='CpuTicksPerSecond'
+  #421 call RVA=0x2f08f6  flags=0x80      key='edi'                            name='ebx'
+  #421 call RVA=0x2f0935  flags=0x80      key='edi'                            name='ebx'
+  #422 call RVA=0x23d4e   flags=0x0       key='eax'                            name='[esi+0x6f950dc8]'
+  #422 call RVA=0x24cb8   flags=0x0       key='eax'                            name='[ebx+0x6f950dc8]'
+  #422 call RVA=0x274e3   flags=0x0       key='edx'                            name='eax'
+  #422 call RVA=0x2051c8  flags=0x0       key='eax'                            name='eax'
+  #422 call RVA=0x2052b4  flags=0x0       key='eax'                            name='eax'
+  #422 call RVA=0x212725  flags=0x0       key='eax'                            name='eax'
+  #422 call RVA=0x21280e  flags=0x0       key='eax'                            name='eax'
+  #422 call RVA=0x2128ff  flags=0x0       key='eax'                            name='eax'
+  #422 call RVA=0x2129bf  flags=0x0       key='eax'                            name='eax'
+  #422 call RVA=0x6ffed0  flags=edx(未定)   key='WorldEdit'                      name='ecx'
+  #422 call RVA=0x6fff0d  flags=0x0       key='WorldEdit'                      name='[esi+0x6fa53960]'
+  #422 call RVA=0x70305a  flags=0x0       key='WorldEdit'                      name='ecx'
+  #422 call RVA=0x7ae6ce  flags=0x2       key='Download'                       name='LastUpgradeFile'
+  #423 call RVA=0x20e38   flags=0x0       key='Warcraft III'                   name='Allow Local Files'
+  #423 call RVA=0x23d7a   flags=0x0       key='eax'                            name='[esi+0x6f950dc8]'
+  #423 call RVA=0x24cf9   flags=0x0       key='eax'                            name='[ebx+0x6f950dc8]'
+  #423 call RVA=0x27e47   flags=0x0       key='Warcraft III'                   name='Gfx Fullscreen'
+  #423 call RVA=0x27e8b   flags=0x0       key='Warcraft III'                   name='Gfx SwTNL'
+  #423 call RVA=0x27ebc   flags=0x0       key='Warcraft III'                   name='Gfx OpenGL'
+  #423 call RVA=0xea2ed   flags=0x0       key='Warcraft III'                   name='Gfx NoFog'
+  #423 call RVA=0xeefed   flags=0x0       key='Warcraft III'                   name='Gfx NoFog'
+  #423 call RVA=0xf01be   flags=0x0       key='Warcraft III'                   name='Gfx EnablePixelFog'
+  #423 call RVA=0x6ffe4e  flags=0x0       key='WorldEdit'                      name='[esi+0x6fa53960]'
+  #423 call RVA=0x6ffe9e  flags=0x0       key='WorldEdit'                      name='[esi+0x6fa53960]'
+  #423 call RVA=0x6fff56  flags=0x0       key='WorldEdit\\Trigger Display Colors' name='ebx'
+  #423 call RVA=0x70002c  flags=0x0       key='Warcraft III\\Video'            name='eax'
+  #424 call RVA=0x2e30b6  flags=0x80      key='[ebp+0x8]'                      name='[ebp+0xc]'
+  #424 call RVA=0x7bc953  flags=0x82      key='Patch'                          name='Patches'
+  #425 call RVA=0x2562b   flags=0x0       key='eax'                            name='[ebx+0x6f950dc8]'
+  #425 call RVA=0x70011d  flags=edx(未定)   key='WorldEdit'                      name='ecx'
+  #425 call RVA=0x70019d  flags=0x0       key='WorldEdit'                      name='[esi+0x6fa53960]'
+  #425 call RVA=0x70321d  flags=0x0       key='WorldEdit'                      name='[esi+0x14]'
+  #425 call RVA=0x7ae705  flags=0x2       key='Download'                       name='LastUpgradeFile'
+  #425 call RVA=0x7bc965  flags=0x2       key='Patch'                          name='Launcher'
+  #425 call RVA=0x7bc977  flags=0x2       key='Patch'                          name='SrcData'
+  #425 call RVA=0x7bc98f  flags=0x2       key='Patch'                          name='DstData'
+  #425 call RVA=0x7bc9a6  flags=0x2       key='Patch'                          name='SrcData2'
+  #425 call RVA=0x7bc9be  flags=0x2       key='Patch'                          name='DstData2'
+  #425 call RVA=0x7bc9d5  flags=0x2       key='Patch'                          name='SrcData3'
+  #425 call RVA=0x7bc9ed  flags=0x2       key='Patch'                          name='DstData3'
+  #426 call RVA=0x2568a   flags=0x0       key='eax'                            name='[ebx+0x6f950dc8]'
+  #426 call RVA=0x7000c4  flags=0x0       key='WorldEdit'                      name='[esi+0x6fa53960]'
+  #426 call RVA=0x7000fd  flags=0x0       key='WorldEdit'                      name='[esi+0x6fa53960]'
+  #426 call RVA=0x7001fa  flags=0x0       key='WorldEdit\\Trigger Display Colors' name='ebx'
+  #428 call RVA=0x700075  flags=0x0       key='WorldEdit'                      name='[eax+0x6fa53960]'
+  #584 call RVA=0x7bc934  flags=0x2       key='Patch'                          name='—'
+
+
+## 常量 flags 集合（符号位跳过）
+  0x0, 0x2, 0x80, 0x82
+
+## 钉死调用点
+  0x20e38   #423 flags=0x0   key='Warcraft III' name='Allow Local Files'
+  0x7ae6ce  #422 flags=0x2   key='Download'   name='LastUpgradeFile'
+  0x7bc953  #424 flags=0x82  key='Patch'      name='Patches'
+  0x7bc934  #584 flags=0x2   key='Patch'      name='—'
+  0x155077  #421 flags=0x0   key='Internal'   name='CpuTicksPerSecond'
+
+## 负证据：安装根字符串与 303/304 导入面
+  Game.dll  InstallPath=0 GamePath=0 Warcraft III=19
+  Storm.dll InstallPath=0 GamePath=0 Warcraft III=0
+  War3.exe  InstallPath=1 GamePath=1 Warcraft III=1
+
+## 未闭合：MPQ 266/293 覆盖优先级
+  * 需共享 REA 桥（job-e38-mpq-priority.json）；本窗口桥冷，未提交、未冷启动。
+  * 本附件不含 MPQ 优先级任何结论。
+
+## 断言汇总：284 项，失败 0 项
