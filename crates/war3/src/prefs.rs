@@ -7,16 +7,25 @@
 //! - **E-0032**：表基址与字段偏移代码级定案（`0x6f950dc8` 起 79×16，
 //!   `{char* 名称; int 子键索引; int 值类型; char* 默认值}`），名称由**数组直索引**
 //!   而非链式假设；读侧数值/字符串双路、写侧选择器哨兵、注册表键构造全部落代码。
+//! - **E-0036**：79 项表编入 [`ENTRY_DATA`] + 运行时缓存/装载/保存（注册表后端注入），
+//!   编入副本与真档逐项一致、值类型/选择器/写侧物化由证据测试锚定。
 //!
 //! 勘误（E-0032 对 E-0009/E-0028 的订正）：旧实现按 `0x6f950dd0` 取基址，
 //! 名称靠「前项第 3 字段」链式补偿才凑对，子键索引整体错位一项（Video 组被记成
 //! 22 项，实为 23 项；末项 `chatsupport` 实属 `\Misc`，非「被 `\Video` 常量占用」）。
 //!
-//! 仍未取证、故不实现：缓存桶结构（`this+0x44`/`this+0x4c` 数值桶、
+//! 未取证、故不复现的部分：缓存桶结构（`this+0x44`/`this+0x4c` 数值桶、
 //! `this+0x1c`/`this+0x24` 字符串桶的节点布局与扩容算法）、`FUN_6f023cc0` 的用途
-//! （读后丢弃）、序号族 421–426/501–503 的导出归属。
+//! （读后丢弃）、序号族 421–426/501–503 的导出归属。本模块的运行时缓存只实现
+//! **接口级可观察行为**（命中/未命中取默认并回存、数值与字符串两套缓存分离），
+//! 不冒充桶布局等价。
+//!
+//! 运行时（PROJECT.md「成品资产策略」：成品不读 Game.dll）：79 项表以
+//! [`ENTRY_DATA`] 编入二进制；注册表访问经 [`RegistryStore`] 由调用方注入。
+//! hive 与 `Software\Blizzard Entertainment\` 根前缀尚未取证，本模块不猜。
 
 use crate::pe::PeImage;
+use std::collections::HashMap;
 
 /// 表基址 RVA（E-0032 代码级：`{name, subkey, kind, default}`，= VA 0x6f950dc8）。
 pub const TABLE_RVA: u32 = 0x0095_0dc8;
@@ -438,4 +447,288 @@ fn scan_blob<'a>(image: &PeImage<'a>) -> Result<(Vec<(u32, &'a str)>, u32), Pref
         rva = (rva + end as u32 + 1 + 3) & !3;
     }
     Err(PrefsError::BlobScanOverflow)
+}
+
+/// 编入二进制的表项（运行时不再读 Game.dll，PROJECT.md「成品资产策略」）。
+///
+/// 字段与 E-0032 的四字段一一对应；`ENTRY_DATA` 由证据测试逐项对真档校验。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StaticEntry {
+    /// 注册表值名（表项第 0 字段）。
+    pub name: &'static str,
+    /// 子键归属（表项第 1 字段，已映射为枚举）。
+    pub subkey: SubKey,
+    /// 值类型（表项第 2 字段）。
+    pub kind: ValueKind,
+    /// 默认值串（表项第 3 字段；字符串型为空串）。
+    pub default: &'static str,
+}
+
+impl StaticEntry {
+    /// 注册表子键路径（`"Warcraft III" + 子键名`）。
+    pub fn registry_key(&self) -> String {
+        self.subkey.registry_key()
+    }
+
+    /// 整型默认值（`atol` 语义，E-0005）。
+    pub fn default_int(&self) -> i64 {
+        atol(self.default)
+    }
+
+    /// 字符串型默认值（整串）。
+    pub fn default_text(&self) -> &'static str {
+        self.default
+    }
+}
+
+/// 79 项静态偏好表（顺序即偏好域 id；值与 Game.dll `0x6f950dc8` 表逐项一致）。
+pub const ENTRY_DATA: [StaticEntry; ENTRY_COUNT] = [
+    StaticEntry { name: "reswidth", subkey: SubKey::Video, kind: ValueKind::Int, default: "800" },
+    StaticEntry { name: "resheight", subkey: SubKey::Video, kind: ValueKind::Int, default: "600" },
+    StaticEntry { name: "colordepth", subkey: SubKey::Video, kind: ValueKind::Int, default: "16" },
+    StaticEntry { name: "adapter", subkey: SubKey::Video, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "refreshrate", subkey: SubKey::Video, kind: ValueKind::Int, default: "75" },
+    StaticEntry { name: "gamma", subkey: SubKey::Video, kind: ValueKind::Int, default: "30" },
+    StaticEntry { name: "modeldetail", subkey: SubKey::Video, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "animquality", subkey: SubKey::Video, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "texquality", subkey: SubKey::Video, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "miplevel", subkey: SubKey::Video, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "texcolordepth", subkey: SubKey::Video, kind: ValueKind::Int, default: "16" },
+    StaticEntry { name: "particles", subkey: SubKey::Video, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "lights", subkey: SubKey::Video, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "lockfb", subkey: SubKey::Video, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "unitshadows", subkey: SubKey::Video, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "occlusion", subkey: SubKey::Video, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "cinematicoverrides", subkey: SubKey::Video, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "cinematicrefresh", subkey: SubKey::Video, kind: ValueKind::Int, default: "75" },
+    StaticEntry { name: "cinematicbpp", subkey: SubKey::Video, kind: ValueKind::Int, default: "32" },
+    StaticEntry { name: "cinematicwidth", subkey: SubKey::Video, kind: ValueKind::Int, default: "800" },
+    StaticEntry { name: "cinematicheight", subkey: SubKey::Video, kind: ValueKind::Int, default: "600" },
+    StaticEntry { name: "spellfilter", subkey: SubKey::Video, kind: ValueKind::Int, default: "2" },
+    StaticEntry { name: "maxfps", subkey: SubKey::Video, kind: ValueKind::Int, default: "200" },
+    StaticEntry { name: "provider", subkey: SubKey::Sound, kind: ValueKind::Int, default: "2" },
+    StaticEntry { name: "positional", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "environmental", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "music", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "musicvolume", subkey: SubKey::Sound, kind: ValueKind::Int, default: "40" },
+    StaticEntry { name: "sfx", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "sfxvolume", subkey: SubKey::Sound, kind: ValueKind::Int, default: "100" },
+    StaticEntry { name: "ambient", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "movement", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "unit", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "subtitles", subkey: SubKey::Sound, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "nomidi", subkey: SubKey::Sound, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "softwaremidi", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "nosoundwarn", subkey: SubKey::Sound, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "donotusewaveout", subkey: SubKey::Sound, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "gamespeed", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "3" },
+    StaticEntry { name: "mousescroll", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "50" },
+    StaticEntry { name: "mousescrolldisable", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "keyscroll", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "50" },
+    StaticEntry { name: "tooltips", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "healthbars", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "formations", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "formationtoggle", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "herobar", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "netgameport", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "6112" },
+    StaticEntry { name: "inputsprocket", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "ammtype", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "ammstyles", subkey: SubKey::Gameplay, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "ammmapprefs", subkey: SubKey::Gameplay, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "ammmaphashes", subkey: SubKey::Gameplay, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "ammrace", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "32" },
+    StaticEntry { name: "customfilter", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "custommask", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "allyFilter", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "creepFilter", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "terrainFilter", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "subgrouporder", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "multiboardon", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "1" },
+    StaticEntry { name: "customkeys", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "schedrace", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "32" },
+    StaticEntry { name: "autosaveReplay", subkey: SubKey::Gameplay, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "userbnet", subkey: SubKey::String, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "userlocal", subkey: SubKey::String, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "skirmish_V0", subkey: SubKey::Map, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "skirmish_V1", subkey: SubKey::Map, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "lan_V0", subkey: SubKey::Map, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "lan_V1", subkey: SubKey::Map, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "battlenet_V0", subkey: SubKey::Map, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "battlenet_V1", subkey: SubKey::Map, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "seenintromovie", subkey: SubKey::Misc, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "campaignprofile", subkey: SubKey::Misc, kind: ValueKind::Text, default: "" },
+    StaticEntry { name: "clickedtourn", subkey: SubKey::Misc, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "clickedclan", subkey: SubKey::Misc, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "clickedladder", subkey: SubKey::Misc, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "clickedad", subkey: SubKey::Misc, kind: ValueKind::Int, default: "0" },
+    StaticEntry { name: "chatsupport", subkey: SubKey::Misc, kind: ValueKind::Int, default: "0" },
+];
+
+/// 按偏好 id 取编入表项（域 `0..=0x4e`；越界 `None`）。
+pub fn static_entry(id: u32) -> Option<&'static StaticEntry> {
+    ENTRY_DATA.get(id as usize)
+}
+
+/// 注册表后端（hive 与根前缀未取证，由调用方注入，见 E-0032/E-0033 未决）。
+///
+/// 键为 `"Warcraft III" + 子键名`（E-0032 `Ordinal_501`/`Ordinal_503` 构造形状），
+/// 值名为表项名称。整型宽度按注册表 DWORD（32 位）。
+pub trait RegistryStore {
+    /// 读 DWORD（`Ordinal_423` 形状）；值不存在或读取失败返回 `None`。
+    fn read_int(&mut self, key: &str, value: &str) -> Option<i32>;
+    /// 读字符串（`Ordinal_422` 形状，容量 `0x1000`）；失败返回 `None`。
+    fn read_text(&mut self, key: &str, value: &str) -> Option<String>;
+    /// 写 DWORD（`Ordinal_426` 形状）。
+    fn write_int(&mut self, key: &str, value: &str, data: i32) -> bool;
+    /// 写字符串（`Ordinal_425` 形状）。
+    fn write_text(&mut self, key: &str, value: &str, data: &str) -> bool;
+}
+
+/// 运行时装载/保存的失败原因。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeError {
+    /// 形参 > `0x50`：E-0032 写侧未见上界校验，行为未取证，不猜。
+    UnsupportedSelector(u32),
+}
+
+/// 偏好运行时缓存（接口级行为，非桶布局等价）。
+///
+/// E-0032：数值与字符串是两套独立缓存，写入函数只按 id 域校验、不看值类型；
+/// 读未命中时数值项取 `atol(默认值)`、字符串项取默认值串（**不查注册表**），
+/// 并立即回存。注册表只经 [`RuntimePreferences::load_from_registry`] 进入缓存。
+#[derive(Debug, Default)]
+pub struct RuntimePreferences {
+    ints: HashMap<u32, i32>,
+    texts: HashMap<u32, String>,
+}
+
+impl RuntimePreferences {
+    /// 空缓存（原始构造后、首次读取前）。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 读整型（`FUN_6f023ed0`）：越界返回 0；未命中以 `atol(默认值)` 回存。
+    pub fn read_int(&mut self, id: u32) -> i32 {
+        if id > MAX_ID {
+            return 0;
+        }
+        if let Some(&value) = self.ints.get(&id) {
+            return value;
+        }
+        let value = ENTRY_DATA[id as usize].default_int() as i32;
+        self.ints.insert(id, value);
+        value
+    }
+
+    /// 读字符串（`FUN_6f023e60`）：越界返回 `None`；未命中取默认值串并回存。
+    ///
+    /// 未命中路径**不查注册表**（E-0032：字符串型注册表装载只在装载入口）。
+    pub fn read_text(&mut self, id: u32) -> Option<String> {
+        if id > MAX_ID {
+            return None;
+        }
+        if let Some(text) = self.texts.get(&id) {
+            return Some(text.clone());
+        }
+        let text = ENTRY_DATA[id as usize].default_text().to_string();
+        self.texts.insert(id, text.clone());
+        Some(text)
+    }
+
+    /// 写整型缓存（`FUN_6f025a70`）：越界返回 false；不校验值类型。
+    pub fn write_int(&mut self, id: u32, value: i32) -> bool {
+        if id > MAX_ID {
+            return false;
+        }
+        self.ints.insert(id, value);
+        true
+    }
+
+    /// 写字符串缓存（`FUN_6f025930`）：越界或 `None` 源返回 false。
+    pub fn write_text(&mut self, id: u32, value: Option<&str>) -> bool {
+        let Some(value) = value else {
+            return false;
+        };
+        if id > MAX_ID {
+            return false;
+        }
+        self.texts.insert(id, value.to_string());
+        true
+    }
+
+    /// 已缓存的整型值（测试/诊断用；`None` = 尚未命中）。
+    pub fn cached_int(&self, id: u32) -> Option<i32> {
+        self.ints.get(&id).copied()
+    }
+
+    /// 已缓存的字符串值（测试/诊断用）。
+    pub fn cached_text(&self, id: u32) -> Option<&str> {
+        self.texts.get(&id).map(String::as_str)
+    }
+
+    /// 注册表装载（`FUN_6f024bf0`）：按值类型读对应注册表值，成功才回存。
+    ///
+    /// `0x4f` 无操作、`0x50` 全量、其余单 id；> `0x50` 返回错误（E-0032 留开）。
+    /// 读取失败不回存，保持缓存原状——默认值只在读缓存时物化。
+    pub fn load_from_registry<S: RegistryStore>(
+        &mut self,
+        store: &mut S,
+        selector: Selector,
+    ) -> Result<(), RuntimeError> {
+        for id in selector_ids(selector)? {
+            let entry = &ENTRY_DATA[id as usize];
+            let key = entry.registry_key();
+            match entry.kind {
+                ValueKind::Int => {
+                    if let Some(value) = store.read_int(&key, entry.name) {
+                        self.ints.insert(id, value);
+                    }
+                }
+                ValueKind::Text => {
+                    if let Some(text) = store.read_text(&key, entry.name) {
+                        self.texts.insert(id, text);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// 注册表保存（`FUN_6f025550`）：先读缓存（未命中即物化默认值）再写。
+    ///
+    /// 原始写侧不消费写入返回值，本实现同样只返回选择器错误。
+    pub fn save_to_registry<S: RegistryStore>(
+        &mut self,
+        store: &mut S,
+        selector: Selector,
+    ) -> Result<(), RuntimeError> {
+        for id in selector_ids(selector)? {
+            let entry = &ENTRY_DATA[id as usize];
+            let key = entry.registry_key();
+            match entry.kind {
+                ValueKind::Int => {
+                    let value = self.read_int(id);
+                    let _ = store.write_int(&key, entry.name, value);
+                }
+                ValueKind::Text => {
+                    let Some(text) = self.read_text(id) else {
+                        continue;
+                    };
+                    let _ = store.write_text(&key, entry.name, &text);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// 选择器 → id 序列；`> 0x50` 为未取证形参，显式报错。
+fn selector_ids(selector: Selector) -> Result<Vec<u32>, RuntimeError> {
+    match selector {
+        Selector::None => Ok(Vec::new()),
+        Selector::All => Ok((0..=MAX_ID).collect()),
+        Selector::One(id) => Ok(vec![id]),
+        Selector::OutOfRange(param) => Err(RuntimeError::UnsupportedSelector(param)),
+    }
 }
