@@ -1,0 +1,19 @@
+{
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f879dd0",
+          "0x6f887830"
+        ]
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f2f2a80"
+      }
+    }
+  ]
+}
