@@ -1147,3 +1147,17 @@ REA 证据 ID / 原始结果 / 地址：
 - 实现：纯取证刀，`src/` 零改动，未跑 test/build（无产品变更不涉工程验证）；探针断言 253/253+双跑同哈希为验证结果。
 - 未决：① 0x6fbb8ad0/0x6fbb8be8/0x6fbb8c14/0x6fbb9050/0x6fbb9078 族构造器逐体（E-0050 未决⑦ 余量，沿本刀同法可闭）；② 空档关键字语料零出现者消费面；③ 0x6fbb8c00 float 桩常量（0x6f950d8c/0x6fb59908）与消费方。
 - 提交刀面：探针 + 摘要 + 本条登记，共 2 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途（e0064 收尾/e0067 后续/e0070 family_overrides/blp 面）。
+
+**认领（2026-11-10 22:12，第十一窗续四/零桥本地线 + 共享桥 1 job）：E-0072 输入链收尾——FUN_6f152070 字符插入器体 + FUN_6f14d190 TAB 焦点链全解 + 双门函数**——① FUN_6f152070（E-0068 定性「字符插入器」的函数体：edx=缓冲对象/ecx=字符码，缓冲对象的插入语义/满判/光标行为）；② FUN_6f14d190（134 指令 TAB 焦点链全解：E-0068 修饰键探针三调用的消费逻辑+焦点遍历序）；③ FUN_6f14b050（10 指令焦点查询门）；④ FUN_6f149a20（type-0xa 使能门）。刀面：`evidence/parsers/probe_e0072_input_tail.py` + `evidence/summaries/e0072-input-tail.txt` + 共享桥 1 轻量交叉 job + 本条登记；纯取证不触 `src/`，不触他窗在途（E-0069/0070/0071 FDF 词法线、framedef/lib.rs）。验收：每体定界至 ret+CC 或显式失败；虚调用形状标注槽位不猜归属；摘要确定性双跑同哈希。
+
+### E-0072 输入链收尾：字符类别验证器（勘误 E-0068）+ TAB 焦点遍历 + 双门（部分证据，2026-11-10 第十一窗续四/零桥本地线 + 共享桥 1 job）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针内置断言复核）。
+- 产物：`evidence/parsers/probe_e0072_input_tail.py` → `evidence/summaries/e0072-input-tail.txt`（215 行，sha256 `445fb1eb…b2b628a`，双跑同哈希）；job `evidence/jobs/job-e72a-input-xcheck.json` → raw `evidence/raw/out-20261110135659-e72a-input-xcheck-qy9c.json`。
+- **勘误 E-0068**：FUN_6f152070 **不是字符插入器、this+0x38/+0x88 不是缓冲对象**——实测体（41 指令）：**字符类别验证器** `validator(允许类掩码 dl, 字符 ch)`：ch<0x20 直返 1（控制字符静默放行）；掩码位 bit1=字母(a-z/A-Z)、bit2=数字(0-9)、bit4=+(0x2b)/-(0x2d)、bit8=.(0x2e)、bit0x10=空格、bit0x20=_(0x5f)、bit0x40=≥0x7f——命中允许类返 1（放行），否则返 0（E-0061 分发器对 0 触发 MessageBeep）；**type-4 的 +0x38 与 type-0xa 的 +0x88=允许类掩码字段**。真正的字符写入面在本刀仍未见（疑在验证通过后的虚调用/E-0061 未尽路径，留未决）。
+- 事实②（TAB 焦点链 FUN_6f14d190 全解，134 指令）：门 `[this+0x60]!=0`；FUN_6f149750 取当前对象（+0x30=tab 序缓存，未取到置 -1）；随后**遍历窗口注册表 this+0x18 计数**（与 E-0068 hwnd 解析器同源表）逐对象比较取序——焦点遍历序=注册表线性序。
+- 事实③（FUN_6f14b050 焦点查询门）：`return (this+0x4) == FUN_6f14d670(2)`——「当前活跃对象」判定（d670=当前态取值器，sel=2）。
+- 事实④（FUN_6f149a20 type-0xa 使能门）：`SendMessageA(this+0x14 hwnd, 0x110f, 0, 0)`——**自定义消息 0x110f**（>WM_USER 0x400，应用自定义；hwnd 字段=+0x14），LRESULT 即使能态。
+- 互证：桥 job e72a 两址伪码——验证器含 0x61/0x41/0x30/0x2e/0x5f 类别边界锚点全中；E-0061 分发器 MessageBeep 路径与验证器返 0 语义对合。
+- 适用范围：静态结构。不含：字符实际写入面、FUN_6f14d670/FUN_6f149750 体、0x110f 消息的接收方 wndproc 路由、掩码字段写侧（FDF 属性对接疑，未证）、运行时。
+- 提交刀面：探针+摘要+job+raw 4 新增文件 + 认领块 + 本条登记；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途（e0071 词法运行时暂存件已 restore --staged 归还工作树）。

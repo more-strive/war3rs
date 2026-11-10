@@ -1,0 +1,215 @@
+# E-0072 输入链收尾（probe_e0072_input_tail.py 确定性重生成）
+# 身份：Game.dll 长度=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 解码链：E-0049 并集 + E-0056 SSE + E-0061 裸 0F（import 生效）
+
+## ① FUN_6f152070 字符插入器
+
+### 0x6f152070（span 0x6f152070..0x6f1520d7 = 103B，41 指令，2 ret）
+  6f152070  83 f9 20                 cmp      ecx, 0x20
+  6f152073  73 06                    jae      0x6f15207b
+  6f152075  b8 01 00 00 00           mov      eax, 0x1
+  6f15207a  c3                       ret      
+  6f15207b  f6 c2 01                 test     dl, 0x1
+  6f15207e  74 10                    je       0x6f152090
+  6f152080  8d 41 9f                 lea      eax, [ecx-0x61]
+  6f152083  83 f8 19                 cmp      eax, 0x19
+  6f152086  76 ed                    jbe      0x6f152075
+  6f152088  8d 41 bf                 lea      eax, [ecx-0x41]
+  6f15208b  83 f8 19                 cmp      eax, 0x19
+  6f15208e  76 e5                    jbe      0x6f152075
+  6f152090  f6 c2 02                 test     dl, 0x2
+  6f152093  74 08                    je       0x6f15209d
+  6f152095  8d 41 d0                 lea      eax, [ecx-0x30]
+  6f152098  83 f8 09                 cmp      eax, 0x9
+  6f15209b  76 d8                    jbe      0x6f152075
+  6f15209d  f6 c2 04                 test     dl, 0x4
+  6f1520a0  74 0a                    je       0x6f1520ac
+  6f1520a2  83 f9 2b                 cmp      ecx, 0x2b
+  6f1520a5  74 ce                    je       0x6f152075
+  6f1520a7  83 f9 2d                 cmp      ecx, 0x2d
+  6f1520aa  74 c9                    je       0x6f152075
+  6f1520ac  f6 c2 08                 test     dl, 0x8
+  6f1520af  74 05                    je       0x6f1520b6
+  6f1520b1  83 f9 2e                 cmp      ecx, 0x2e
+  6f1520b4  74 bf                    je       0x6f152075
+  6f1520b6  f6 c2 10                 test     dl, 0x10
+  6f1520b9  74 05                    je       0x6f1520c0
+  6f1520bb  83 f9 20                 cmp      ecx, 0x20
+  6f1520be  74 b5                    je       0x6f152075
+  6f1520c0  f6 c2 20                 test     dl, 0x20
+  6f1520c3  74 05                    je       0x6f1520ca
+  6f1520c5  83 f9 5f                 cmp      ecx, 0x5f
+  6f1520c8  74 ab                    je       0x6f152075
+  6f1520ca  f6 c2 40                 test     dl, 0x40
+  6f1520cd  74 05                    je       0x6f1520d4
+  6f1520cf  83 f9 7f                 cmp      ecx, 0x7f
+  6f1520d2  72 a1                    jb       0x6f152075
+  6f1520d4  33 c0                    xor      eax, eax
+  6f1520d6  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+## ② FUN_6f14d190 TAB 焦点链
+
+### 0x6f14d190（span 0x6f14d190..0x6f14d2fd = 365B，134 指令，3 ret）
+  6f14d190  55                       push     ebp
+  6f14d191  8b ec                    mov      ebp, esp
+  6f14d193  83 ec 24                 sub      esp, 0x24
+  6f14d196  57                       push     edi
+  6f14d197  8b f9                    mov      edi, ecx
+  6f14d199  83 7f 60 00              cmp      [edi+0x60], 0x0
+  6f14d19d  75 09                    jne      0x6f14d1a8
+  6f14d19f  33 c0                    xor      eax, eax
+  6f14d1a1  5f                       pop      edi
+  6f14d1a2  8b e5                    mov      esp, ebp
+  6f14d1a4  5d                       pop      ebp
+  6f14d1a5  c2 04 00                 ret      0x4
+  6f14d1a8  c7 45 f0 ff ff ff ff     mov      [ebp-0x10], 0xffffffff
+  6f14d1af  e8 9c c5 ff ff           call     0x6f149750
+  6f14d1b4  85 c0                    test     eax, eax
+  6f14d1b6  74 06                    je       0x6f14d1be
+  6f14d1b8  8b 40 30                 mov      eax, [eax+0x30]
+  6f14d1bb  89 45 f0                 mov      [ebp-0x10], eax
+  6f14d1be  53                       push     ebx
+  6f14d1bf  8b 5f 18                 mov      ebx, [edi+0x18]
+  6f14d1c2  33 c9                    xor      ecx, ecx
+  6f14d1c4  56                       push     esi
+  6f14d1c5  83 ce ff                 or       esi, 0xff
+  6f14d1c8  89 4d f8                 mov      [ebp-0x8], ecx
+  6f14d1cb  0b c6                    or       eax, esi
+  6f14d1cd  89 4d dc                 mov      [ebp-0x24], ecx
+  6f14d1d0  89 45 ec                 mov      [ebp-0x14], eax
+  6f14d1d3  33 d2                    xor      edx, edx
+  6f14d1d5  0b c6                    or       eax, esi
+  6f14d1d7  89 55 e0                 mov      [ebp-0x20], edx
+  6f14d1da  89 45 e8                 mov      [ebp-0x18], eax
+  6f14d1dd  33 c0                    xor      eax, eax
+  6f14d1df  89 75 f4                 mov      [ebp-0xc], esi
+  6f14d1e2  89 5d fc                 mov      [ebp-0x4], ebx
+  6f14d1e5  89 45 e4                 mov      [ebp-0x1c], eax
+  6f14d1e8  85 db                    test     ebx, ebx
+  6f14d1ea  0f 8e d6 00 00 00        jle      0x6f14d2c6
+  6f14d1f0  8b d3                    mov      edx, ebx
+  6f14d1f2  8d 1c 85 00 00 00 00     lea      ebx, [eax*4+0x0]
+  6f14d1f9  8b 47 1c                 mov      eax, [edi+0x1c]
+  6f14d1fc  8b 34 03                 mov      esi, [eaxebx]
+  6f14d1ff  85 f6                    test     esi, esi
+  6f14d201  0f 84 a9 00 00 00        je       0x6f14d2b0
+  6f14d207  8b 76 30                 mov      esi, [esi+0x30]
+  6f14d20a  83 fe ff                 cmp      esi, 0xff
+  6f14d20d  0f 84 9d 00 00 00        je       0x6f14d2b0
+  6f14d213  8b 0c 03                 mov      ecx, [eaxebx]
+  6f14d216  e8 c5 dd ff ff           call     0x6f14afe0
+  6f14d21b  85 c0                    test     eax, eax
+  6f14d21d  0f 84 87 00 00 00        je       0x6f14d2aa
+  6f14d223  8b 4f 1c                 mov      ecx, [edi+0x1c]
+  6f14d226  8b 0c 19                 mov      ecx, [ebxecx]
+  6f14d229  e8 72 df ff ff           call     0x6f14b1a0
+  6f14d22e  85 c0                    test     eax, eax
+  6f14d230  74 70                    je       0x6f14d2a2
+  6f14d232  8b 55 ec                 mov      edx, [ebp-0x14]
+  6f14d235  83 fa ff                 cmp      edx, 0xff
+  6f14d238  74 04                    je       0x6f14d23e
+  6f14d23a  3b f2                    cmp      esi, edx
+  6f14d23c  7d 0c                    jge      0x6f14d24a
+  6f14d23e  8b 47 1c                 mov      eax, [edi+0x1c]
+  6f14d241  89 75 ec                 mov      [ebp-0x14], esi
+  6f14d244  8b 04 03                 mov      eax, [eaxebx]
+  6f14d247  89 45 e0                 mov      [ebp-0x20], eax
+  6f14d24a  8b 55 e8                 mov      edx, [ebp-0x18]
+  6f14d24d  83 fa ff                 cmp      edx, 0xff
+  6f14d250  74 04                    je       0x6f14d256
+  6f14d252  3b f2                    cmp      esi, edx
+  6f14d254  7e 0c                    jle      0x6f14d262
+  6f14d256  8b 47 1c                 mov      eax, [edi+0x1c]
+  6f14d259  89 75 e8                 mov      [ebp-0x18], esi
+  6f14d25c  8b 04 03                 mov      eax, [eaxebx]
+  6f14d25f  89 45 dc                 mov      [ebp-0x24], eax
+  6f14d262  83 7d 08 00              cmp      [ebp+0x8], 0x0
+  6f14d266  74 1b                    je       0x6f14d283
+  6f14d268  3b 75 f0                 cmp      esi, [ebp-0x10]
+  6f14d26b  7d 3d                    jge      0x6f14d2aa
+  6f14d26d  8b 55 fc                 mov      edx, [ebp-0x4]
+  6f14d270  3b 75 f4                 cmp      esi, [ebp-0xc]
+  6f14d273  7e 30                    jle      0x6f14d2a5
+  6f14d275  8b 47 1c                 mov      eax, [edi+0x1c]
+  6f14d278  89 75 f4                 mov      [ebp-0xc], esi
+  6f14d27b  8b 0c 03                 mov      ecx, [eaxebx]
+  6f14d27e  89 4d f8                 mov      [ebp-0x8], ecx
+  6f14d281  eb 2d                    jmp      0x6f14d2b0
+  6f14d283  3b 75 f0                 cmp      esi, [ebp-0x10]
+  6f14d286  7e 22                    jle      0x6f14d2aa
+  6f14d288  8b 4d f4                 mov      ecx, [ebp-0xc]
+  6f14d28b  83 f9 ff                 cmp      ecx, 0xff
+  6f14d28e  74 04                    je       0x6f14d294
+  6f14d290  3b f1                    cmp      esi, ecx
+  6f14d292  7d 16                    jge      0x6f14d2aa
+  6f14d294  8b 47 1c                 mov      eax, [edi+0x1c]
+  6f14d297  89 75 f4                 mov      [ebp-0xc], esi
+  6f14d29a  8b 0c 03                 mov      ecx, [eaxebx]
+  6f14d29d  89 4d f8                 mov      [ebp-0x8], ecx
+  6f14d2a0  eb 0b                    jmp      0x6f14d2ad
+  6f14d2a2  8b 55 fc                 mov      edx, [ebp-0x4]
+  6f14d2a5  8b 4d f8                 mov      ecx, [ebp-0x8]
+  6f14d2a8  eb 06                    jmp      0x6f14d2b0
+  6f14d2aa  8b 4d f8                 mov      ecx, [ebp-0x8]
+  6f14d2ad  8b 55 fc                 mov      edx, [ebp-0x4]
+  6f14d2b0  8b 45 e4                 mov      eax, [ebp-0x1c]
+  6f14d2b3  40                       inc      eax
+  6f14d2b4  89 45 e4                 mov      [ebp-0x1c], eax
+  6f14d2b7  3b c2                    cmp      eax, edx
+  6f14d2b9  0f 8c 33 ff ff ff        jl       0x6f14d1f2
+  6f14d2bf  85 c9                    test     ecx, ecx
+  6f14d2c1  75 1c                    jne      0x6f14d2df
+  6f14d2c3  8b 55 e0                 mov      edx, [ebp-0x20]
+  6f14d2c6  83 7d 08 00              cmp      [ebp+0x8], 0x0
+  6f14d2ca  8b ca                    mov      ecx, edx
+  6f14d2cc  0f 45 4d dc              cmovne   ecx, [ebp-0x24]
+  6f14d2d0  85 c9                    test     ecx, ecx
+  6f14d2d2  75 0b                    jne      0x6f14d2df
+  6f14d2d4  5e                       pop      esi
+  6f14d2d5  5b                       pop      ebx
+  6f14d2d6  33 c0                    xor      eax, eax
+  6f14d2d8  5f                       pop      edi
+  6f14d2d9  8b e5                    mov      esp, ebp
+  6f14d2db  5d                       pop      ebp
+  6f14d2dc  c2 04 00                 ret      0x4
+  6f14d2df  6a 01                    push     0x1
+  6f14d2e1  ff 71 14                 push     [ecx+0x14]
+  6f14d2e4  6a 28                    push     0x28
+  6f14d2e6  ff 77 04                 push     [edi+0x4]
+  6f14d2e9  ff 15 5c e8 94 6f        call     [0x6f94e85c]  ; USER32!PostMessageA
+  6f14d2ef  5e                       pop      esi
+  6f14d2f0  5b                       pop      ebx
+  6f14d2f1  b8 01 00 00 00           mov      eax, 0x1
+  6f14d2f6  5f                       pop      edi
+  6f14d2f7  8b e5                    mov      esp, ebp
+  6f14d2f9  5d                       pop      ebp
+  6f14d2fa  c2 04 00                 ret      0x4
+  ; ret 后 CC 填充=函数尾证据
+
+## ③ FUN_6f14b050 焦点查询门
+
+### 0x6f14b050（span 0x6f14b050..0x6f14b069 = 25B，10 指令，1 ret）
+  6f14b050  56                       push     esi
+  6f14b051  8b 71 04                 mov      esi, [ecx+0x4]
+  6f14b054  b9 02 00 00 00           mov      ecx, 0x2
+  6f14b059  e8 12 26 00 00           call     0x6f14d670
+  6f14b05e  33 c9                    xor      ecx, ecx
+  6f14b060  3b f0                    cmp      esi, eax
+  6f14b062  5e                       pop      esi
+  6f14b063  0f 94 c1                 sete     ecx
+  6f14b066  8b c1                    mov      eax, ecx
+  6f14b068  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+## ④ FUN_6f149a20 type-0xa 使能门
+
+### 0x6f149a20（span 0x6f149a20..0x6f149a33 = 19B，6 指令，1 ret）
+  6f149a20  6a 00                    push     0x0
+  6f149a22  6a 00                    push     0x0
+  6f149a24  68 0f 11 00 00           push     0x110f
+  6f149a29  ff 71 14                 push     [ecx+0x14]
+  6f149a2c  ff 15 88 e8 94 6f        call     [0x6f94e888]  ; USER32!SendMessageA
+  6f149a32  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
