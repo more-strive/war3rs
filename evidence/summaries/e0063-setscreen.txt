@@ -1,0 +1,74 @@
+# E-0063 SetScreen 20 调用方触发场景（摘要自足版）
+
+日期：2026-11-10（第十二窗续四/共享桥+零桥）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`。
+收口 E-0008 未决「20 调用方触发场景逐处取证」（EVIDENCE 深挖顺序第 4 项）。
+
+## 0. 投递与产物
+
+| job | raw（evidence/raw/） | 内容 |
+|---|---|---|
+| job-e63a-xrefs.json | out-20261110132934-e63a-xrefs-exzx.json（sha256 `66b38b71…`） | xrefs FUN_6f2e6520 = **恰 20 处**（与 E-0008 计数精确一致） |
+| job-e63b-callers.json | out-20261110133007-e63b-callers-0ehz.json（`619eee64…`） | 20 调用点批量反编译 **20/20**（resolve 出 20 个宿主函数，伪码全文在 raw） |
+| （零桥） | probe_e0063_setscreen_callers.py → e0063-callsites.txt | 20 调用点汇编面（断言 22/22，EDX/ECX 装载提取） |
+
+## 1. 调用约定定案（本刀方法学副产品）
+
+`SetScreen = FUN_6f2e6520(ECX=屏枚举, EDX=辅助参)`——**ECX 是屏枚举而非 this**
+（Ghidra 伪码两参全丢；this/单例由函数体内 `FUN_6f2c0920` 自取，E-0008「取单例」
+表述即此）。规范装载形态：`xor edx,edx`（辅助=0）+ `lea ecx,[edx+K]`（枚举=K）
+或 `mov ecx,[esi+0xNNN]`（枚举=处理器对象字段）。**前窗教训再证：Ghidra
+寄存器参丢失时结论必须汇编面复核**——首轮以「最近 imm」提取误取 handler
+返回值 `mov eax,1`（10 处假 0x1）。
+
+## 2. 六常量调用方（触发场景定案）
+
+| 调用点（宿主） | 枚举 | 屏（E-0008/E-0020 表） | 触发场景（伪码语境） |
+|---|---|---|---|
+| 0x6f029715/FUN_6f029710 | **2** | MainMenuFrame | 启动序：薄函数链（SetScreen→FUN_6f1ce5d0→FUN_6f632240→thunk 6f335e90→FUN_6f18cd10）——引擎初始化后首屏切主菜单 |
+| 0x6f1c2baf/FUN_6f1c2a90 | **0xc** | ScoreScreenFrame | 存档校验/装载流程尾（FUN_6f34f3a0 取对象→0x18 虚调→FUN_6f1c3330/6f1c3360→FUN_6f34f2c0(…,1,1) 后）切结算屏 |
+| 0x6f391f85/FUN_6f391f50 | **0xc** | ScoreScreenFrame | 对局结束侧（0x6f391 区）切结算屏 |
+| 0x6f284a1b/FUN_6f2848d0 | **1** | Loading | 载入流（0x6f284 区，含 0x104 路径缓冲/0x324 校验） |
+| 0x6f285050/FUN_6f284f90 | **1** | Loading | 载入流姊妹点 |
+| 0x6f2d30d1/FUN_6f2d30c0 | **2** | MainMenuFrame | 返回主菜单（126B 小函数） |
+
+## 3. 十四变量调用方（数据驱动切换定案）
+
+ECX 取自**事件处理器对象字段**：`[esi+0x174]`×4、`[esi+0x168]`×2、
+`[esi+0x178]`、`[esi+0x17c]`、`[esi+0x180]`、`[esi+0x1b4]`、`[esi+0x270]`、
+`[esi+0x2c0]`、`[edi+0x250]`。宿主集中在 **0x6f2d0db0-0x6f2d30e0 的
+switch(param_1+8) 事件分派器簇**（13 处）+ FUN_6f296850/FUN_6f2aed50/
+FUN_6f2e2790/FUN_6f2e4170。
+
+**模型定案**：glue 事件处理器对象在构造时携带目标屏枚举字段；命中事件分支后
+`or [0x6fb662e8],1`（**切屏挂起全局标志**，簇内共享习语）→
+`SetScreen(字段枚举, 0)`——**屏间跳转表是数据（对象字段）驱动而非每点硬编码**。
+簇内伴生习语：`FUN_6f09cca0(1,0,0)`（焦点移交，E-0061 定案）、`FUN_6f2c0310(1)`、
+`FUN_6f0aedf0()`（INI 探询，疑 QuickStart/跳过检测——未证）。
+
+## 4. 互证
+
+- xrefs 计数 20 == E-0008 记载；六常量目标屏（0/1/2/0xc）全部落在 E-0008/E-0020
+  枚举表内且语义自洽（启动→主菜单、终局→结算、载入→Loading、返回→主菜单）。
+- 0x6fb662e8 标志与 E-0008「切屏中态」状态机衔接；簇内 switch(param_1+8) 形态
+  与 E-0059 槽 14-24 事件族（尾跳族）相邻互补（他们=虚表槽语义，本刀=调用方）。
+- 焦点移交 FUN_6f09cca0 出现于切屏簇 = E-0061 键盘焦点模型的消费实证。
+- FUN_6f2c0920 单例与 matrix.md/E-0002「CGlueMgr 单例 DAT_6fbe5384」一致。
+
+## 5. 适用范围与未决
+
+已证：20 调用点全数定位与调用约定；6 常量触发场景；14 变量点=数据驱动模型
+与字段偏移面；切屏挂起标志 0x6fb662e8。不含：处理器对象的构造侧（字段从
+何处初始化——FDF 数据/代码默认，未证）与 EDX 辅助参语义。
+
+未决：① 14 变量点的逐屏枚举值（须处理器对象构造侧或运行期；字段偏移已录）；
+② EDX 辅助参语义（恒 0 观测，SetScreen 体内分支未对拍）；③
+`FUN_6f0aedf0` INI 探询键名；④ 0x6fb662e8 其余位（|=1 之外的位面）与消费方；
+⑤ FUN_6f296850（2277B）/FUN_6f2e2790/FUN_6f2e4170 的类归属（疑 glue 处理器
+虚表槽，接 E-0059 槽 14-24 未决①）。
+
+## 6. 复现
+
+`node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e63a-xrefs.json`（xrefs）
+→ `… job-e63b-callers.json`（批量）；调用点汇编面
+`python evidence/parsers/probe_e0063_setscreen_callers.py > evidence/summaries/e0063-callsites.txt`。

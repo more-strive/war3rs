@@ -1,0 +1,945 @@
+# E-0063 附：SetScreen 20 调用点汇编面（零桥）
+# probe_e0063_setscreen_callers.py v1，确定性重生成，无时间戳。
+
+## FUN_6f029710 @ 6f029715（调用点）
+  0296b5  dec      edx
+  0296b6  add      al, 0x85
+  0296b8  leave    
+  0296b9  jg       0x6f0296bf
+  0296bb  not      ecx
+  0296bd  jmp      0x6f0296c6
+  0296bf  mov      eax, edx
+  0296c1  sub      eax, [esi+0x4]
+  0296c4  add      ecx, eax
+  0296c6  mov      [ecx], esi
+  0296c8  mov      ecx, [edx]
+  0296ca  mov      eax, [edx+0x4]
+  0296cd  mov      [ecx+0x4], eax
+  0296d0  mov      [edx], 0x0
+  0296d6  mov      [edx+0x4], 0x0
+  0296dd  pop      esi
+  0296de  pop      ebp
+  0296df  ret      0x4
+  0296e2  int3     
+  0296e3  int3     
+  0296e4  int3     
+  0296e5  int3     
+  0296e6  int3     
+  0296e7  int3     
+  0296e8  int3     
+  0296e9  int3     
+  0296ea  int3     
+  0296eb  int3     
+  0296ec  int3     
+  0296ed  int3     
+  0296ee  int3     
+  0296ef  int3     
+  0296f0  call     0x6f1ce200
+  0296f5  call     0x6f35a110
+  0296fa  call     0x6f6321d0
+  0296ff  call     0x6f2b2d60
+  029704  xor      ecx, ecx
+  029706  jmp      0x6f33d380
+  02970b  int3     
+  02970c  int3     
+  02970d  int3     
+  02970e  int3     
+  02970f  int3     
+  029710  xor      edx, edx
+  029712  lea      ecx, [edx+0x2]
+  029715  call     0x6f2e6520  ; <-- call SetScreen
+  02971a  call     0x6f1ce5d0
+  02971f  call     0x6f632240
+  029724  call     0x6f35a170
+  029729  jmp      0x6f18cd10
+  -- EDX（屏枚举）最后写入：xor edx,edx @029710 = 0x0
+  -- ECX（屏枚举）来源：ecx, [edx+0x2] = 0x2
+
+## FUN_6f1c2a90 @ 6f1c2baf（调用点）
+  1c2b4f  add      [eax], al
+  1c2b51  add      eax, ch
+  1c2b53  pop      ecx
+  1c2b54  mov      ebx, 0x78b0012
+  1c2b59  mov      ecx, edi
+  1c2b5b  push     0x1
+  1c2b5d  call     [eax+0x18]
+  1c2b60  movzx    eax, [esi+0x28]
+  1c2b64  mov      ecx, esi
+  1c2b66  push     eax
+  1c2b67  call     0x6f1c3330
+  1c2b6c  push     0x0
+  1c2b6e  mov      ecx, eax
+  1c2b70  call     0x6f1c3360
+  1c2b75  push     0x1
+  1c2b77  push     0x1
+  1c2b79  push     0x0
+  1c2b7b  push     eax
+  1c2b7c  mov      ecx, edi
+  1c2b7e  call     0x6f34f2c0
+  1c2b83  pop      edi
+  1c2b84  xor      eax, eax
+  1c2b86  pop      esi
+  1c2b87  mov      ecx, [ebp-0x4]
+  1c2b8a  xor      ecx, ebp
+  1c2b8c  call     0x6f771125
+  1c2b91  mov      esp, ebp
+  1c2b93  pop      ebp
+  1c2b94  ret      
+  1c2b95  pop      edi
+  1c2b96  mov      eax, 0x1
+  1c2b9b  pop      esi
+  1c2b9c  mov      ecx, [ebp-0x4]
+  1c2b9f  xor      ecx, ebp
+  1c2ba1  call     0x6f771125
+  1c2ba6  mov      esp, ebp
+  1c2ba8  pop      ebp
+  1c2ba9  ret      
+  1c2baa  xor      edx, edx
+  1c2bac  lea      ecx, [edx+0xc]
+  1c2baf  call     0x6f2e6520  ; <-- call SetScreen
+  1c2bb4  push     0x0
+  1c2bb6  call     0x6f2c0920  ; CGlueMgr 单例
+  1c2bbb  mov      ecx, eax
+  1c2bbd  call     0x6f0ca020
+  1c2bc2  mov      ecx, eax
+  1c2bc4  mov      edx, [eax]
+  1c2bc6  call     [edx+0xd4]
+  -- 窗口内见单例取用 FUN_6f2c0920
+  -- EDX（屏枚举）最后写入：xor edx,edx @1c2baa = 0x0
+  -- ECX（屏枚举）来源：ecx, [edx+0xc] = 0xc
+
+## FUN_6f2848d0 @ 6f284a1b（调用点）
+  2849bb  call     0x6f1ce0f0
+  2849c0  test     eax, eax
+  2849c2  je       0x6f284aae
+  2849c8  movdqu   xmm0, [ebx+0x438]
+  2849d0  mov      eax, [ebx+0x448]
+  2849d6  mov      ecx, ebx
+  2849d8  mov      [ebp-0x8], eax
+  2849db  movdqu   [ebp-0x18], xmm0
+  2849e0  call     0x6f2f20e0
+  2849e5  push     eax
+  2849e6  push     0x0
+  2849e8  lea      edx, [ebp-0x18]
+  2849eb  mov      ecx, edi
+  2849ed  call     0x6f1ce170
+  2849f2  test     eax, eax
+  2849f4  je       0x6f284aae
+  2849fa  mov      ecx, [ebp-0x17c]
+  284a00  push     edi
+  284a01  mov      ecx, [ecx+0x30]
+  284a04  add      ecx, 0x24
+  284a07  call     0x6f051310
+  284a0c  xor      edx, edx
+  284a0e  lea      ecx, [edx+0x4]
+  284a11  call     0x6f2e9790
+  284a16  xor      edx, edx
+  284a18  lea      ecx, [edx+0x1]
+  284a1b  call     0x6f2e6520  ; <-- call SetScreen
+  284a20  mov      eax, [ebp-0x88]
+  284a26  lea      edx, [ebp-0x68]
+  284a29  and      eax, 0x80000
+  284a2e  mov      ecx, ebx
+  284a30  push     eax
+  284a31  call     0x6f1c5bb0
+  -- EDX（屏枚举）最后写入：xor edx,edx @284a16 = 0x0
+  -- ECX（屏枚举）来源：ecx, [edx+0x1] = 0x1
+
+## FUN_6f284f90 @ 6f285050（调用点）
+  284ff0  ??       
+  284ff1  call     0x6f281680
+  284ff6  push     [edi+0x10]
+  284ff9  mov      edx, 0x6f2851a0
+  284ffe  mov      ecx, 0x40090079
+  285003  call     0x6f30f9a0
+  285008  push     [edi+0x10]
+  28500b  mov      edx, 0x6f284f90
+  285010  mov      ecx, 0x4009007e
+  285015  call     0x6f30f9a0
+  28501a  cmp      [edi+0x10], 0x0
+  28501e  jne      0x6f285060
+  285020  mov      ecx, ebx
+  285022  call     0x6f280690
+  285027  xor      edx, edx
+  285029  test     eax, eax
+  28502b  jne      0x6f285041
+  28502d  push     [edi+0x10]
+  285030  lea      ecx, [edx+0x7]
+  285033  call     0x6f30e9c0
+  285038  pop      edi
+  285039  pop      esi
+  28503a  mov      eax, 0x1
+  28503f  pop      ebx
+  285040  ret      
+  285041  mov      ecx, 0x4
+  285046  call     0x6f2e9790
+  28504b  xor      edx, edx
+  28504d  lea      ecx, [edx+0x1]
+  285050  call     0x6f2e6520  ; <-- call SetScreen
+  285055  mov      ecx, [0x6fbe4238]
+  28505b  call     0x6f1c7fe0
+  285060  push     [edi+0x10]
+  285063  mov      edx, 0x6f284b10
+  -- EDX（屏枚举）最后写入：xor edx,edx @28504b = 0x0
+  -- ECX（屏枚举）来源：ecx, [edx+0x1] = 0x1
+
+## FUN_6f296850 @ 6f29698b（调用点）
+  29692b  ??       
+  29692c  call     0x6f02a2f0
+  296931  push     0x14
+  296933  push     esi
+  296934  push     ecx
+  296935  ??       
+  296936  pop      ebp
+  296937  or       ebx, dh
+  296939  ??       
+  29693a  adc      [ebp+0x8], al
+  29693d  lea      ecx, [esi+0x1a0]
+  296943  ??       
+  296944  ??       
+  296945  adc      [esp], eax
+  296948  push     [esi+0x17c]
+  29694e  call     0x6f3222b0
+  296953  mov      eax, 0x1
+  296958  pop      esi
+  296959  pop      ebp
+  29695a  ret      0x4
+  29695d  mov      ecx, [esi+0x17c]
+  296963  mov      eax, [ecx]
+  296965  call     [eax+0xd0]
+  29696b  mov      ecx, esi
+  29696d  call     0x6f28c700
+  296972  mov      eax, 0x1
+  296977  pop      esi
+  296978  pop      ebp
+  296979  ret      0x4
+  29697c  or       [0x6fb662e8], 0x1
+  296983  xor      edx, edx
+  296985  mov      ecx, [esi+0x180]
+  29698b  call     0x6f2e6520  ; <-- call SetScreen
+  296990  mov      eax, 0x1
+  296995  pop      esi
+  296996  pop      ebp
+  296997  ret      0x4
+  29699a  mov      ecx, [esi+0x29c]
+  2969a0  push     0x1
+  2969a2  mov      eax, [ecx]
+  -- EDX（屏枚举）最后写入：xor edx,edx @296983 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x180] = （变量）
+
+## FUN_6f2aed50 @ 6f2aeda7（调用点）
+  2aed47  int3     
+  2aed48  int3     
+  2aed49  int3     
+  2aed4a  int3     
+  2aed4b  int3     
+  2aed4c  int3     
+  2aed4d  int3     
+  2aed4e  int3     
+  2aed4f  int3     
+  2aed50  push     ebp
+  2aed51  mov      ebp, esp
+  2aed53  sub      esp, 0xc
+  2aed56  push     esi
+  2aed57  mov      esi, ecx
+  2aed59  cmp      [esi+0x168], 0xb
+  2aed60  je       0x6f2aed9f
+  2aed62  push     0x0
+  2aed64  push     0x0
+  2aed66  push     0x0
+  2aed68  push     0x2
+  2aed6a  lea      edx, [ebp-0xc]
+  2aed6d  mov      [ebp-0xc], 0x3
+  2aed74  xor      ecx, ecx
+  2aed76  mov      [ebp-0x8], 0x4
+  2aed7d  call     0x6f2e9660
+  2aed82  push     0x0
+  2aed84  push     0x0
+  2aed86  push     0x1
+  2aed88  ??       
+  2aed89  ??       
+  2aed8a  mov      [ebp-0x4], 0x2
+  2aed91  push     0x1
+  2aed93  lea      edx, [ebp-0x4]
+  2aed96  xor      ecx, ecx
+  2aed98  call     0x6f2e9660
+  2aed9d  ??       
+  2aed9e  ??       
+  2aed9f  mov      ecx, [esi+0x168]
+  2aeda5  xor      edx, edx
+  2aeda7  call     0x6f2e6520  ; <-- call SetScreen
+  2aedac  pop      esi
+  2aedad  mov      esp, ebp
+  2aedaf  pop      ebp
+  2aedb0  ret      
+  2aedb1  int3     
+  2aedb2  int3     
+  2aedb3  int3     
+  2aedb4  int3     
+  2aedb5  int3     
+  2aedb6  int3     
+  2aedb7  int3     
+  2aedb8  int3     
+  2aedb9  int3     
+  2aedba  int3     
+  2aedbb  int3     
+  2aedbc  int3     
+  2aedbd  int3     
+  2aedbe  int3     
+  -- EDX（屏枚举）最后写入：xor edx,edx @2aeda5 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x168] = （变量）
+
+## FUN_6f2d0db0 @ 6f2d0ff4（调用点）
+  2d0f94  add      eax, ch
+  2d0f96  push     esi
+  2d0f97  ??       
+  2d0f98  ??       
+  2d0f99  inc      [ebp-0x7ff28b40]
+  2d0f9f  cmp      [eax], al
+  2d0fa1  je       0x6f2d0fab
+  2d0fa3  mov      ecx, [esi+0x1fc]
+  2d0fa9  jmp      0x6f2d0fb1
+  2d0fab  mov      ecx, [esi+0x1f8]
+  2d0fb1  push     0x0
+  2d0fb3  push     0x0
+  2d0fb5  push     0x1
+  2d0fb7  call     0x6f09cca0
+  2d0fbc  mov      eax, 0x1
+  2d0fc1  pop      esi
+  2d0fc2  pop      ebp
+  2d0fc3  ret      0x4
+  2d0fc6  mov      ecx, [esi+0x1d4]
+  2d0fcc  mov      eax, [ecx]
+  2d0fce  call     [eax+0xd0]
+  2d0fd4  mov      ecx, esi
+  2d0fd6  call     0x6f2aeeb0
+  2d0fdb  mov      eax, 0x1
+  2d0fe0  pop      esi
+  2d0fe1  pop      ebp
+  2d0fe2  ret      0x4
+  2d0fe5  or       [0x6fb662e8], 0x1
+  2d0fec  xor      edx, edx
+  2d0fee  mov      ecx, [esi+0x168]
+  2d0ff4  call     0x6f2e6520  ; <-- call SetScreen
+  2d0ff9  mov      eax, 0x1
+  2d0ffe  pop      esi
+  2d0fff  pop      ebp
+  2d1000  ret      0x4
+  2d1003  nop      
+  2d1004  int3     
+  2d1005  or       eax, 0xdd86f2d
+  2d100a  sub      eax, 0x2d0dfc6f
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d0fec = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x168] = （变量）
+
+## FUN_6f2d19e0 @ 6f2d1a85（调用点）
+  2d1a25  call     0x6f3222b0
+  2d1a2a  mov      eax, 0x1
+  2d1a2f  pop      esi
+  2d1a30  pop      ebp
+  2d1a31  ret      0x4
+  2d1a34  or       [0x6fb662e8], 0x1
+  2d1a3b  mov      ecx, [esi+0x32c]
+  2d1a41  push     0x0
+  2d1a43  push     0x0
+  2d1a45  push     0x1
+  2d1a47  cmp      [ecx+0x1f0], 0x0
+  2d1a4e  jne      0x6f2d1a56
+  2d1a50  mov      ecx, [esi+0x370]
+  2d1a56  call     0x6f09cca0
+  2d1a5b  mov      eax, 0x1
+  2d1a60  pop      esi
+  2d1a61  pop      ebp
+  2d1a62  ret      0x4
+  2d1a65  mov      ecx, esi
+  2d1a67  call     0x6f2af050
+  2d1a6c  mov      eax, 0x1
+  2d1a71  pop      esi
+  2d1a72  pop      ebp
+  2d1a73  ret      0x4
+  2d1a76  or       [0x6fb662e8], 0x1
+  2d1a7d  xor      edx, edx
+  2d1a7f  mov      ecx, [esi+0x1b4]
+  2d1a85  call     0x6f2e6520  ; <-- call SetScreen
+  2d1a8a  mov      eax, 0x1
+  2d1a8f  pop      esi
+  2d1a90  pop      ebp
+  2d1a91  ret      0x4
+  2d1a94  mov      ecx, esi
+  2d1a96  call     0x6f2d9fd0
+  2d1a9b  pop      esi
+  2d1a9c  pop      ebp
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d1a7d = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x1b4] = （变量）
+
+## FUN_6f2d1d80 @ 6f2d1e25（调用点）
+  2d1dc5  call     0x6f3222b0
+  2d1dca  mov      eax, 0x1
+  2d1dcf  pop      esi
+  2d1dd0  pop      ebp
+  2d1dd1  ret      0x4
+  2d1dd4  or       [0x6fb662e8], 0x1
+  2d1ddb  mov      ecx, [esi+0x2ec]
+  2d1de1  push     0x0
+  2d1de3  push     0x0
+  2d1de5  push     0x1
+  2d1de7  cmp      [ecx+0x1f0], 0x0
+  2d1dee  jne      0x6f2d1df6
+  2d1df0  mov      ecx, [esi+0x314]
+  2d1df6  call     0x6f09cca0
+  2d1dfb  mov      eax, 0x1
+  2d1e00  pop      esi
+  2d1e01  pop      ebp
+  2d1e02  ret      0x4
+  2d1e05  mov      ecx, esi
+  2d1e07  call     0x6f2af0b0
+  2d1e0c  mov      eax, 0x1
+  2d1e11  pop      esi
+  2d1e12  pop      ebp
+  2d1e13  ret      0x4
+  2d1e16  or       [0x6fb662e8], 0x1
+  2d1e1d  xor      edx, edx
+  2d1e1f  mov      ecx, [esi+0x174]
+  2d1e25  call     0x6f2e6520  ; <-- call SetScreen
+  2d1e2a  mov      eax, 0x1
+  2d1e2f  pop      esi
+  2d1e30  pop      ebp
+  2d1e31  ret      0x4
+  2d1e34  mov      ecx, esi
+  2d1e36  call     0x6f2cce40
+  2d1e3b  pop      esi
+  2d1e3c  pop      ebp
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d1e1d = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x174] = （变量）
+
+## FUN_6f2d1f40 @ 6f2d208d（调用点）
+  2d202d  js       0x6f2d2030
+  2d202f  add      [eax], al
+  2d2031  call     0x6f3222b0
+  2d2036  mov      eax, 0x1
+  2d203b  pop      esi
+  2d203c  pop      ebp
+  2d203d  ret      0x4
+  2d2040  or       [0x6fb662e8], 0x1
+  2d2047  mov      ecx, [esi+0x1e0]
+  2d204d  call     0x6f29b820
+  2d2052  mov      ecx, [esi+0x1e0]
+  2d2058  push     0x0
+  2d205a  push     0x0
+  2d205c  push     0x1
+  2d205e  call     0x6f09cca0
+  2d2063  mov      eax, 0x1
+  2d2068  pop      esi
+  2d2069  pop      ebp
+  2d206a  ret      0x4
+  2d206d  mov      ecx, esi
+  2d206f  call     0x6f2af0e0
+  2d2074  mov      eax, 0x1
+  2d2079  pop      esi
+  2d207a  pop      ebp
+  2d207b  ret      0x4
+  2d207e  or       [0x6fb662e8], 0x1
+  2d2085  xor      edx, edx
+  2d2087  mov      ecx, [esi+0x174]
+  2d208d  call     0x6f2e6520  ; <-- call SetScreen
+  2d2092  mov      eax, 0x1
+  2d2097  pop      esi
+  2d2098  pop      ebp
+  2d2099  ret      0x4
+  2d209c  push     0x8
+  2d209e  mov      ecx, esi
+  2d20a0  call     0x6f2e42f0
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d2085 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x174] = （变量）
+
+## FUN_6f2d2140 @ 6f2d220e（调用点）
+  2d21ae  inc      [ebp-0x7fdf8b40]
+  2d21b4  cmp      [eax], al
+  2d21b6  je       0x6f2d21d3
+  2d21b8  mov      ecx, [esi+0x1f0]
+  2d21be  push     0x0
+  2d21c0  push     0x0
+  2d21c2  push     0x1
+  2d21c4  call     0x6f09cca0
+  2d21c9  mov      eax, 0x1
+  2d21ce  pop      esi
+  2d21cf  pop      ebp
+  2d21d0  ret      0x4
+  2d21d3  mov      ecx, [esi+0x1c4]
+  2d21d9  push     0x0
+  2d21db  push     0x0
+  2d21dd  push     0x1
+  2d21df  call     0x6f09cca0
+  2d21e4  mov      eax, 0x1
+  2d21e9  pop      esi
+  2d21ea  pop      ebp
+  2d21eb  ret      0x4
+  2d21ee  mov      ecx, esi
+  2d21f0  call     0x6f2af110
+  2d21f5  mov      eax, 0x1
+  2d21fa  pop      esi
+  2d21fb  pop      ebp
+  2d21fc  ret      0x4
+  2d21ff  or       [0x6fb662e8], 0x1
+  2d2206  xor      edx, edx
+  2d2208  mov      ecx, [esi+0x17c]
+  2d220e  call     0x6f2e6520  ; <-- call SetScreen
+  2d2213  mov      eax, 0x1
+  2d2218  pop      esi
+  2d2219  pop      ebp
+  2d221a  ret      0x4
+  2d221d  mov      ecx, esi
+  2d221f  call     0x6f2d63f0
+  2d2224  pop      esi
+  2d2225  pop      ebp
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d2206 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x17c] = （变量）
+
+## FUN_6f2d22f0 @ 6f2d23a1（调用点）
+  2d2341  ret      0x4
+  2d2344  or       [0x6fb662e8], 0x1
+  2d234b  mov      edx, 0x200
+  2d2350  mov      ecx, esi
+  2d2352  call     0x6f09c700
+  2d2357  mov      ecx, [esi+0x1c0]
+  2d235d  push     0x0
+  2d235f  push     0x0
+  2d2361  push     0x1
+  2d2363  cmp      [ecx+0x1f0], 0x0
+  2d236a  jne      0x6f2d2372
+  2d236c  mov      ecx, [esi+0x1d0]
+  2d2372  call     0x6f09cca0
+  2d2377  mov      eax, 0x1
+  2d237c  pop      esi
+  2d237d  pop      ebp
+  2d237e  ret      0x4
+  2d2381  mov      ecx, esi
+  2d2383  call     0x6f2af140
+  2d2388  mov      eax, 0x1
+  2d238d  pop      esi
+  2d238e  pop      ebp
+  2d238f  ret      0x4
+  2d2392  or       [0x6fb662e8], 0x1
+  2d2399  xor      edx, edx
+  2d239b  mov      ecx, [esi+0x178]
+  2d23a1  call     0x6f2e6520  ; <-- call SetScreen
+  2d23a6  mov      eax, 0x1
+  2d23ab  pop      esi
+  2d23ac  pop      ebp
+  2d23ad  ret      0x4
+  2d23b0  mov      ecx, esi
+  2d23b2  call     0x6f2cd2e0
+  2d23b7  pop      esi
+  2d23b8  pop      ebp
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d2399 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x178] = （变量）
+
+## FUN_6f2d2410 @ 6f2d25ca（调用点）
+  2d256a  add      al, 0x0
+  2d256c  mov      ecx, edi
+  2d256e  call     0x6f2b46c0
+  2d2573  cmp      [edi+0x250], 0xf
+  2d257a  jne      0x6f2d25bd
+  2d257c  mov      ecx, [edi+0x4a0]
+  2d2582  push     esi
+  2d2583  push     0x6f9809cc
+  2d2588  push     0x6f950b94
+  2d258d  call     0x6f2e2fc0
+  2d2592  call     0x6f2c07c0
+  2d2597  push     [edi+0x4a0]
+  2d259d  mov      esi, eax
+  2d259f  mov      ecx, esi
+  2d25a1  call     0x6f2e64c0
+  2d25a6  push     0x6f9852c0
+  2d25ab  mov      ecx, esi
+  2d25ad  mov      [edi+0x4a0], 0x0
+  2d25b7  call     0x6f2b44a0
+  2d25bc  pop      esi
+  2d25bd  mov      ecx, [edi+0x250]
+  2d25c3  cmp      ecx, 0x1
+  2d25c6  je       0x6f2d25cf
+  2d25c8  xor      edx, edx
+  2d25ca  call     0x6f2e6520  ; <-- call SetScreen
+  2d25cf  xor      ecx, ecx
+  2d25d1  call     0x6f30ecd0
+  2d25d6  mov      eax, 0x1
+  2d25db  pop      edi
+  2d25dc  pop      ebp
+  2d25dd  ret      0x4
+  2d25e0  push     0x4
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d25c8 = 0x0
+  -- ECX（屏枚举）来源：ecx, [edi+0x250] = （变量）
+
+## FUN_6f2d2a80 @ 6f2d2aab（调用点）
+  2d2a4b  ??       
+  2d2a4c  ??       
+  2d2a4d  sub      [0x2d29ce6f], ebp
+  2d2a53  ??       
+  2d2a54  ??       
+  2d2a55  sub      [0x2d2a186f], ebp
+  2d2a5b  ??       
+  2d2a5c  sub      [edx], ch
+  2d2a5e  sub      eax, 0x2d2a386f
+  2d2a63  ??       
+  2d2a64  add      [eax], al
+  2d2a66  add      [eax], al
+  2d2a68  add      [ecx], al
+  2d2a6a  add      [ecx], eax
+  2d2a6c  add      [ecx], eax
+  2d2a6e  add      al, [ebx]
+  2d2a70  add      al, 0x5
+  2d2a72  ??       
+  2d2a73  int3     
+  2d2a74  int3     
+  2d2a75  int3     
+  2d2a76  int3     
+  2d2a77  int3     
+  2d2a78  int3     
+  2d2a79  int3     
+  2d2a7a  int3     
+  2d2a7b  int3     
+  2d2a7c  int3     
+  2d2a7d  int3     
+  2d2a7e  int3     
+  2d2a7f  int3     
+  2d2a80  push     ebp
+  2d2a81  mov      ebp, esp
+  2d2a83  push     esi
+  2d2a84  mov      esi, ecx
+  2d2a86  mov      ecx, [ebp+0x8]
+  2d2a89  mov      eax, [ecx+0x8]
+  2d2a8c  cmp      eax, 0x1c
+  2d2a8f  ja       0x6f2d2e40
+  2d2a95  jmp      [eax*4+0x6f2d2e4c]
+  2d2a9c  or       [0x6fb662e8], 0x1
+  2d2aa3  xor      edx, edx
+  2d2aa5  mov      ecx, [esi+0x2c0]
+  2d2aab  call     0x6f2e6520  ; <-- call SetScreen
+  2d2ab0  mov      eax, 0x1
+  2d2ab5  pop      esi
+  2d2ab6  pop      ebp
+  2d2ab7  ret      0x4
+  2d2aba  mov      ecx, esi
+  2d2abc  call     0x6f2d94a0
+  2d2ac1  mov      eax, 0x1
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d2aa3 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x2c0] = （变量）
+
+## FUN_6f2d2ec0 @ 6f2d3009（调用点）
+  2d2fa9  and      al, 0x56
+  2d2fab  jmp      0x6f2d2f55
+  2d2fad  or       [0x6fb662e8], 0x1
+  2d2fb4  mov      ecx, [esi+0x2e0]
+  2d2fba  call     0x6f29b820
+  2d2fbf  mov      ecx, [esi+0x2e0]
+  2d2fc5  push     0x0
+  2d2fc7  push     0x0
+  2d2fc9  push     0x1
+  2d2fcb  call     0x6f09cca0
+  2d2fd0  mov      eax, 0x1
+  2d2fd5  pop      esi
+  2d2fd6  pop      ebp
+  2d2fd7  ret      0x4
+  2d2fda  mov      eax, [esi]
+  2d2fdc  mov      ecx, esi
+  2d2fde  call     [eax+0xd0]
+  2d2fe4  mov      ecx, esi
+  2d2fe6  call     0x6f2af1c0
+  2d2feb  mov      eax, 0x1
+  2d2ff0  pop      esi
+  2d2ff1  pop      ebp
+  2d2ff2  ret      0x4
+  2d2ff5  or       [0x6fb662e8], 0x1
+  2d2ffc  mov      ecx, [esi+0x270]
+  2d3002  cmp      ecx, 0x1
+  2d3005  je       0x6f2d300e
+  2d3007  xor      edx, edx
+  2d3009  call     0x6f2e6520  ; <-- call SetScreen
+  2d300e  xor      ecx, ecx
+  2d3010  call     0x6f30ecd0
+  2d3015  mov      eax, 0x1
+  2d301a  pop      esi
+  2d301b  pop      ebp
+  2d301c  ret      0x4
+  2d301f  mov      ecx, esi
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d3007 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x270] = （变量）
+
+## FUN_6f2d30c0 @ 6f2d30d1（调用点）
+  2d3071  pop      ebp
+  2d3072  ret      0x4
+  2d3075  lea      ecx, [ecx+0x0]
+  2d3078  ??       
+  2d3079  ??       
+  2d307a  sub      eax, 0x2d2fad6f
+  2d307f  ??       
+  2d3080  mov      [edi], ebp
+  2d3082  sub      eax, 0x2d2ff56f
+  2d3087  ??       
+  2d3088  adc      [edi], ch
+  2d308a  sub      eax, 0x2d2efd6f
+  2d308f  ??       
+  2d3090  push     0x2f
+  2d3092  sub      eax, 0x2d2edc6f
+  2d3097  ??       
+  2d3098  ??       
+  2d3099  xor      [0x2d301f6f], ch
+  2d309f  ??       
+  2d30a0  sub      esi, [eax]
+  2d30a2  sub      eax, 0x2d30436f
+  2d30a7  ??       
+  2d30a8  dec      edi
+  2d30a9  xor      [0x2d305b6f], ch
+  2d30af  ??       
+  2d30b0  push     0xcc6f2d30
+  2d30b5  int3     
+  2d30b6  int3     
+  2d30b7  int3     
+  2d30b8  int3     
+  2d30b9  int3     
+  2d30ba  int3     
+  2d30bb  int3     
+  2d30bc  int3     
+  2d30bd  int3     
+  2d30be  int3     
+  2d30bf  int3     
+  2d30c0  push     ebp
+  2d30c1  mov      ebp, esp
+  2d30c3  mov      eax, [ebp+0x8]
+  2d30c6  cmp      [eax+0x8], 0x1
+  2d30ca  jne      0x6f2d30d6
+  2d30cc  xor      edx, edx
+  2d30ce  lea      ecx, [edx+0x2]
+  2d30d1  call     0x6f2e6520  ; <-- call SetScreen
+  2d30d6  mov      eax, 0x1
+  2d30db  pop      ebp
+  2d30dc  ret      0x4
+  2d30df  int3     
+  2d30e0  push     ebp
+  2d30e1  mov      ebp, esp
+  2d30e3  mov      eax, [ebp+0x8]
+  2d30e6  push     esi
+  2d30e7  mov      esi, ecx
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d30cc = 0x0
+  -- ECX（屏枚举）来源：ecx, [edx+0x2] = 0x2
+
+## FUN_6f2d30e0 @ 6f2d3185（调用点）
+  2d3125  call     0x6f3222b0
+  2d312a  mov      eax, 0x1
+  2d312f  pop      esi
+  2d3130  pop      ebp
+  2d3131  ret      0x4
+  2d3134  or       [0x6fb662e8], 0x1
+  2d313b  mov      ecx, [esi+0x2ec]
+  2d3141  push     0x0
+  2d3143  push     0x0
+  2d3145  push     0x1
+  2d3147  cmp      [ecx+0x1f0], 0x0
+  2d314e  jne      0x6f2d3156
+  2d3150  mov      ecx, [esi+0x300]
+  2d3156  call     0x6f09cca0
+  2d315b  mov      eax, 0x1
+  2d3160  pop      esi
+  2d3161  pop      ebp
+  2d3162  ret      0x4
+  2d3165  mov      ecx, esi
+  2d3167  call     0x6f2af1f0
+  2d316c  mov      eax, 0x1
+  2d3171  pop      esi
+  2d3172  pop      ebp
+  2d3173  ret      0x4
+  2d3176  or       [0x6fb662e8], 0x1
+  2d317d  xor      edx, edx
+  2d317f  mov      ecx, [esi+0x174]
+  2d3185  call     0x6f2e6520  ; <-- call SetScreen
+  2d318a  mov      eax, 0x1
+  2d318f  pop      esi
+  2d3190  pop      ebp
+  2d3191  ret      0x4
+  2d3194  mov      ecx, esi
+  2d3196  call     0x6f2cd490
+  2d319b  pop      esi
+  2d319c  pop      ebp
+  -- EDX（屏枚举）最后写入：xor edx,edx @2d317d = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x174] = （变量）
+
+## FUN_6f2e2790 @ 6f2e27f9（调用点）
+  2e2799  nop      
+  2e279a  mov      si, 0x6f
+  2e279c  adc      [edi], ecx
+  2e279e  test     [edx-0x18000000], ebp
+  2e27a4  ??       
+  2e27a5  ??       
+  2e27a6  ??       
+  2e27a7  push     [ebx]
+  2e27a9  leave    
+  2e27aa  call     0x6f76ecd0
+  2e27af  or       [0x6fb662e8], 0x1
+  2e27b6  call     0x6f12a660
+  2e27bb  call     0x6f1972f0
+  2e27c0  call     0x6f2dea40
+  2e27c5  xor      eax, eax
+  2e27c7  cmp      [0x6fb69028], 0x7
+  2e27ce  setne    eax
+  2e27d1  push     eax
+  2e27d2  call     0x6f2c0920  ; CGlueMgr 单例
+  2e27d7  mov      ecx, eax
+  2e27d9  call     0x6f2c2d10
+  2e27de  call     0x6f2c0920  ; CGlueMgr 单例
+  2e27e3  call     0x6f2c0920  ; CGlueMgr 单例
+  2e27e8  mov      ecx, [0x6fb69028]
+  2e27ee  xor      edx, edx
+  2e27f0  cmp      ecx, [eax+0x180]
+  2e27f6  sete     edx
+  2e27f9  call     0x6f2e6520  ; <-- call SetScreen
+  2e27fe  push     0x0
+  2e2800  call     0x6f2c0920  ; CGlueMgr 单例
+  2e2805  mov      ecx, eax
+  2e2807  call     0x6f0ca020
+  2e280c  mov      ecx, eax
+  2e280e  mov      edx, [eax]
+  2e2810  call     [edx+0xd4]
+  -- 窗口内见单例取用 FUN_6f2c0920
+  -- EDX（屏枚举）最后写入：xor edx,edx @2e27ee = 0x0
+
+## FUN_6f2e4170 @ 6f2e41b1（调用点）
+  2e4151  and      al, 0x56
+  2e4153  lea      ecx, [esi+0x1fc]
+  2e4159  call     0x6f3225f0
+  2e415e  pop      esi
+  2e415f  pop      ebp
+  2e4160  ret      0x4
+  2e4163  int3     
+  2e4164  int3     
+  2e4165  int3     
+  2e4166  int3     
+  2e4167  int3     
+  2e4168  int3     
+  2e4169  int3     
+  2e416a  int3     
+  2e416b  int3     
+  2e416c  int3     
+  2e416d  int3     
+  2e416e  int3     
+  2e416f  int3     
+  2e4170  push     ebp
+  2e4171  mov      ebp, esp
+  2e4173  push     esi
+  2e4174  mov      esi, ecx
+  2e4176  call     0x6f2c09e0
+  2e417b  mov      eax, [ebp+0x8]
+  2e417e  lea      ecx, [esi+0x168]
+  2e4184  mov      [0x6fbe5388], 0x0
+  2e418b  push     0x0
+  2e418d  mov      [esi+0x174], eax
+  2e4193  call     0x6f7c0c20
+  2e4198  mov      ecx, esi
+  2e419a  call     0x6f09dd80
+  2e419f  or       [0x6fb662e8], 0xffff
+  2e41a9  xor      edx, edx
+  2e41ab  mov      ecx, [esi+0x174]
+  2e41b1  call     0x6f2e6520  ; <-- call SetScreen
+  2e41b6  pop      esi
+  2e41b7  pop      ebp
+  2e41b8  ret      0x4
+  2e41bb  int3     
+  2e41bc  int3     
+  2e41bd  int3     
+  2e41be  int3     
+  2e41bf  int3     
+  2e41c0  push     ebp
+  2e41c1  mov      ebp, esp
+  2e41c3  push     esi
+  2e41c4  mov      esi, ecx
+  2e41c6  xor      ecx, ecx
+  2e41c8  call     0x6f76ecd0
+  -- EDX（屏枚举）最后写入：xor edx,edx @2e41a9 = 0x0
+  -- ECX（屏枚举）来源：ecx, [esi+0x174] = （变量）
+
+## FUN_6f391f50 @ 6f391f85（调用点）
+  391f25  int3     
+  391f26  int3     
+  391f27  int3     
+  391f28  int3     
+  391f29  int3     
+  391f2a  int3     
+  391f2b  int3     
+  391f2c  int3     
+  391f2d  int3     
+  391f2e  int3     
+  391f2f  int3     
+  391f30  push     esi
+  391f31  push     0x2
+  391f33  mov      esi, ecx
+  391f35  call     0x6f3b1b10
+  391f3a  mov      ecx, [esi+0x20]
+  391f3d  push     0x2
+  391f3f  call     0x6f3b23a0
+  391f44  pop      esi
+  391f45  ret      
+  391f46  int3     
+  391f47  int3     
+  391f48  int3     
+  391f49  int3     
+  391f4a  int3     
+  391f4b  int3     
+  391f4c  int3     
+  391f4d  int3     
+  391f4e  int3     
+  391f4f  int3     
+  391f50  push     esi
+  391f51  mov      esi, ecx
+  391f53  mov      ecx, 0x40090081
+  391f58  push     0x0
+  391f5a  mov      edx, esi
+  391f5c  call     0x6f30fa20
+  391f61  push     0x0
+  391f63  call     0x6f2c0920  ; CGlueMgr 单例
+  391f68  mov      ecx, eax
+  391f6a  call     0x6f0ca020
+  391f6f  mov      ecx, eax
+  391f71  mov      edx, [eax]
+  391f73  call     [edx+0xd4]
+  391f79  cmp      [esi+0x10], 0x0
+  391f7d  pop      esi
+  391f7e  je       0x6f391f96
+  391f80  xor      edx, edx
+  391f82  lea      ecx, [edx+0xc]
+  391f85  call     0x6f2e6520  ; <-- call SetScreen
+  391f8a  call     0x6f2c10f0
+  391f8f  mov      ecx, eax
+  391f91  jmp      0x6f2b31b0
+  391f96  jmp      0x6f2e2790
+  391f9b  int3     
+  391f9c  int3     
+  -- 窗口内见单例取用 FUN_6f2c0920
+  -- EDX（屏枚举）最后写入：xor edx,edx @391f80 = 0x0
+  -- ECX（屏枚举）来源：ecx, [edx+0xc] = 0xc
+
+## ECX（屏枚举）汇总（调用约定：ECX=枚举，EDX=辅助，this 由体内单例取用）
+  FUN_6f029710   6f029715  屏枚举=0x2
+  FUN_6f1c2a90   6f1c2baf  屏枚举=0xc
+  FUN_6f2848d0   6f284a1b  屏枚举=0x1
+  FUN_6f284f90   6f285050  屏枚举=0x1
+  FUN_6f296850   6f29698b  屏枚举=（寄存器/内存）
+  FUN_6f2aed50   6f2aeda7  屏枚举=（寄存器/内存）
+  FUN_6f2d0db0   6f2d0ff4  屏枚举=（寄存器/内存）
+  FUN_6f2d19e0   6f2d1a85  屏枚举=（寄存器/内存）
+  FUN_6f2d1d80   6f2d1e25  屏枚举=（寄存器/内存）
+  FUN_6f2d1f40   6f2d208d  屏枚举=（寄存器/内存）
+  FUN_6f2d2140   6f2d220e  屏枚举=（寄存器/内存）
+  FUN_6f2d22f0   6f2d23a1  屏枚举=（寄存器/内存）
+  FUN_6f2d2410   6f2d25ca  屏枚举=（寄存器/内存）
+  FUN_6f2d2a80   6f2d2aab  屏枚举=（寄存器/内存）
+  FUN_6f2d2ec0   6f2d3009  屏枚举=（寄存器/内存）
+  FUN_6f2d30c0   6f2d30d1  屏枚举=0x2
+  FUN_6f2d30e0   6f2d3185  屏枚举=（寄存器/内存）
+  FUN_6f2e2790   6f2e27f9  屏枚举=（寄存器/内存）
+  FUN_6f2e4170   6f2e41b1  屏枚举=（寄存器/内存）
+  FUN_6f391f50   6f391f85  屏枚举=0xc
+  共 6/20 处有立即数装载
+
+## 复现
+  python evidence/parsers/probe_e0063_setscreen_callers.py > evidence/summaries/e0063-callsites.txt
+
+# 断言 22/22 全部通过
