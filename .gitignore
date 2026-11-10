@@ -12,7 +12,8 @@
 
 # 工作区记忆/会话数据（本地保留，不入库）
 /.workbuddy/
-/.zcode/*.png
+/.zcode/*
+!/.zcode/plans/*.png
 
 # 对局录像（工具产物；测试与 CI 也不入库）
 *.w3r
@@ -28,4 +29,5 @@
 __pycache__/
 
 # zcode 会话产物（本地保留，不入库）
-/.zcode/
+/.zcode/*
+!/.zcode/plans/
