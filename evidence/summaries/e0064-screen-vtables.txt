@@ -1,0 +1,214 @@
+E-0064 探针摘要（probe_e0064_screen_vtables.py v3，零桥本地提取）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== 屏 vtable 主表定案（ctor 内全部 C7 imm 候选 → 各自 RTTI 类名；主表=类名与 E-0020 类归属匹配者）==
+ 0 Title                    CTitle                       vtable 0x6f983414（57 槽，RTTI .?AVCTitle@@）
+     · 内嵌/次表 0x6f9834fc @disp['0xb4'] 9 槽 RTTI=?
+ 1 Loading                  CLoading                     vtable 0x6f9836d0（57 槽，RTTI .?AVCLoading@@）
+     · 内嵌/次表 0x6f9837b8 @disp['0xb4'] 9 槽 RTTI=.?AVCBattleNetConnectDialog@@
+ 2 MainMenuFrame            CMainMenu                    vtable 0x6f983c90（57 槽，RTTI .?AVCMainMenu@@）
+     · 内嵌/次表 0x6f983d78 @disp['0xb4'] 9 槽 RTTI=?
+ 3 OptionsMenu              COptionsMenu                 vtable 0x6f9792ac（57 槽，RTTI .?AVCOptionsMenu@@）
+     · 内嵌/次表 0x6f979394 @disp['0xb4'] 9 槽 RTTI=?
+ 4 SinglePlayerMenu         CSinglePlayerMenu            vtable 0x6f983df4（57 槽，RTTI .?AVCSinglePlayerMenu@@）
+     · 内嵌/次表 0x6f983edc @disp['0xb4'] 9 槽 RTTI=?
+ 5 Skirmish                 CSkirmish                    vtable 0x6f9843a4（57 槽，RTTI .?AVCSkirmish@@）
+     · 内嵌/次表 0x6f98448c @disp['0xb4'] 9 槽 RTTI=?
+ 6 CustomCampaignMenu       CCustomCampaignMenu          vtable 0x6f9840d4（57 槽，RTTI .?AVCCustomCampaignMenu@@）
+     · 内嵌/次表 0x6f980230 @disp['0x0'] 2 槽 RTTI=.?AVCBattleNetCustomJoinPanel@@
+     · 内嵌/次表 0x6f9841bc @disp['0xb4'] 9 槽 RTTI=?
+ 7 CampaignMenu             CCampaignMenu                vtable 0x6f982ca0（57 槽，RTTI .?AVCCampaignMenu@@）
+     · 内嵌/次表 0x6f982d88 @disp['0xb4'] 9 槽 RTTI=?
+ 8 LocalMultiplayerJoin     CLocalMultiplayerJoin        vtable 0x6f98450c（57 槽，RTTI .?AVCLocalMultiplayerJoin@@）
+     · 内嵌/次表 0x6f9845f4 @disp['0xb4'] 9 槽 RTTI=?
+     · 内嵌/次表 0x6f9847e0 @disp['0x0'] 57 槽 RTTI=.?AVCLocalMultiplayerLoad@@
+     · 内嵌/次表 0x6f9848c8 @disp['0xb4'] 9 槽 RTTI=?
+ 9 LocalMultiplayerCreate   CLocalMultiplayerCreate      vtable 0x6f984674（57 槽，RTTI .?AVCLocalMultiplayerCreate@@）
+     · 内嵌/次表 0x6f98475c @disp['0xb4'] 9 槽 RTTI=?
+10 LocalMultiplayerLoad     CLocalMultiplayerLoad        vtable 0x6f9847e0（57 槽，RTTI .?AVCLocalMultiplayerLoad@@）
+     · 内嵌/次表 0x6f9848c8 @disp['0xb4'] 9 槽 RTTI=?
+11 GameChatroom             CGameChatroom                vtable 0x6f982f7c（57 槽，RTTI .?AVCGameChatroom@@）
+     · 内嵌/次表 0x6f983064 @disp['0xb4'] 9 槽 RTTI=?
+     · 内嵌/次表 0x6f984500 @disp['0x0'] 2 槽 RTTI=.?AVCLocalMultiplayerJoin@@
+12 ScoreScreenFrame         CScoreScreen                 vtable 0x6f984aac（57 槽，RTTI .?AVCScoreScreen@@）
+     · 内嵌/次表 0x6f984b94 @disp['0xb4'] 9 槽 RTTI=.?AVCModelCinematic@@
+13 ViewReplayScreen         CViewReplayScreen            vtable 0x6f983f58（57 槽，RTTI .?AVCViewReplayScreen@@）
+     · 内嵌/次表 0x6f984040 @disp['0xb4'] 9 槽 RTTI=?
+14 LoadSavedGameScreen      CLoadSavedGameScreen         vtable 0x6f98423c（57 槽，RTTI .?AVCLoadSavedGameScreen@@）
+     · 内嵌/次表 0x6f9836d0 @disp['0x0'] 57 槽 RTTI=.?AVCLoading@@
+     · 内嵌/次表 0x6f9837b8 @disp['0xb4'] 9 槽 RTTI=.?AVCBattleNetConnectDialog@@
+     · 内嵌/次表 0x6f984324 @disp['0xb4'] 9 槽 RTTI=?
+15 BattleNetMainFrame       CBattleNetMain               vtable 0x6f9809e4（57 槽，RTTI .?AVCBattleNetMain@@）
+     · 内嵌/次表 0x6f980acc @disp['0xb4'] 9 槽 RTTI=?
+16 BattleNetChatroom        CBattleNetChatroom           vtable 0x6f97d1a0（57 槽，RTTI .?AVCBattleNetChatroom@@）
+     · 内嵌/次表 0x6f97d288 @disp['0xb4'] 9 槽 RTTI=?
+17 QuickReplayDialog        CQuickReplayDialog           vtable 0x6f983a60（59 槽，RTTI .?AVCQuickReplayDialog@@）
+     · 内嵌/次表 0x6f983b50 @disp['0xb4'] 9 槽 RTTI=.?AVCQuickReplayConfirmDialog@@
+     · 内嵌/次表 0x6f98494c @disp['0x0'] 57 槽 RTTI=.?AVCSaveReplayPanel@@
+     · 内嵌/次表 0x6f984a34 @disp['0xb4'] 9 槽 RTTI=?
+     · 内嵌/次表 0x6f984aac @disp['0x0'] 57 槽 RTTI=.?AVCScoreScreen@@
+18 QuickReplayConfirmDialog CQuickReplayConfirmDialog    vtable 0x6f983b78（59 槽，RTTI .?AVCQuickReplayConfirmDialog@@）
+     · 内嵌/次表 0x6f983a60 @disp['0x0'] 59 槽 RTTI=.?AVCQuickReplayDialog@@
+     · 内嵌/次表 0x6f983b50 @disp['0xb4'] 9 槽 RTTI=.?AVCQuickReplayConfirmDialog@@
+     · 内嵌/次表 0x6f983c68 @disp['0xb4'] 9 槽 RTTI=.?AVCMainMenu@@
+     · 内嵌/次表 0x6f98494c @disp['0x0'] 57 槽 RTTI=.?AVCSaveReplayPanel@@
+19 TeamSetup                CTeamSetup                   vtable 0x6f979e74（57 槽，RTTI .?AVCTeamSetup@@）
+     · 内嵌/次表 0x6f979f5c @disp['0xb4'] 9 槽 RTTI=?
+     · 内嵌/次表 0x6f979fbc @disp['0x0'] 68 槽 RTTI=.?AVCTimerTextFrame@@
+     · 内嵌/次表 0x6f97a0d0 @disp['0xb4'] 9 槽 RTTI=?
+20 PlayerSlot               CPlayerSlot                  vtable 0x6f979b94（57 槽，RTTI .?AVCPlayerSlot@@）
+     · 内嵌/次表 0x6f977278 @disp['0x0'] 69 槽 RTTI=.?AVCSlashChatBox@@
+     · 内嵌/次表 0x6f977390 @disp['0xb4'] 9 槽 RTTI=.?AVCGlueToolTipWar3@@
+     · 内嵌/次表 0x6f979c7c @disp['0xb4'] 9 槽 RTTI=?
+21 TeamColorMenu            CTeamColorMenu               vtable 0x6f97989c（95 槽，RTTI .?AVCTeamColorMenu@@）
+     · 内嵌/次表 0x6f979a1c @disp['0xb4'] 9 槽 RTTI=.?AVCTeamColorItem@@
+     · 内嵌/次表 0x6f979e74 @disp['0x0'] 57 槽 RTTI=.?AVCTeamSetup@@
+     · 内嵌/次表 0x6f979f5c @disp['0xb4'] 9 槽 RTTI=?
+22 LoadingPlayerSlot        CLoadingPlayerSlot           vtable 0x6f983570（57 槽，RTTI .?AVCLoadingPlayerSlot@@）
+     · 内嵌/次表 0x6f983658 @disp['0xb4'] 9 槽 RTTI=?
+     · 内嵌/次表 0x6f984674 @disp['0x0'] 57 槽 RTTI=.?AVCLocalMultiplayerCreate@@
+     · 内嵌/次表 0x6f98475c @disp['0xb4'] 9 槽 RTTI=?
+23 MinimapImage             CMinimapImage                vtable 0x6f9832a8（59 槽，RTTI .?AVCMinimapImage@@）
+     · 内嵌/次表 0x6f983398 @disp['0xb4'] 9 槽 RTTI=?
+
+== ???????? ==
+  槽数分布: {57: 20, 59: 3, 95: 1}（CGlueMgr=57 对照）
+  57 槽族(20 屏): Title, Loading, MainMenuFrame, OptionsMenu, SinglePlayerMenu, Skirmish, CustomCampaignMenu, CampaignMenu, LocalMultiplayerJoin, LocalMultiplayerCreate, LocalMultiplayerLoad, GameChatroom, ScoreScreenFrame, ViewReplayScreen, LoadSavedGameScreen, BattleNetMainFrame, BattleNetChatroom, TeamSetup, PlayerSlot, LoadingPlayerSlot
+  59 槽族(3 屏): QuickReplayDialog, QuickReplayConfirmDialog, MinimapImage
+  95 槽族(1 屏): TeamColorMenu
+
+== 57 槽族同位对表（逐槽多数票=族基线；偏差=逐屏覆写面）==
+ 0 Title                    覆写 1 处:27:0x6f2d7290
+ 1 Loading                  覆写 8 处:1:0x6f2ae0c0 3:0x6f2d1f00 11:0x6f2d82e0 14:0x6f2d7b40 20:0x6f2d6bf0 21:0x6f2d77b0 27:0x6f2d7170 55:0x6f2bd430
+ 2 MainMenuFrame            覆写 6 处:1:0x6f2ae300 3:0x6f2d2410 21:0x6f2d78a0 27:0x6f2d7230 30:0x6f2d7c70 55:0x6f2be270
+ 3 OptionsMenu              覆写 7 处:1:0x6f28af10 3:0x6f296850 11:0x6f298040 21:0x6f297900 27:0x6f297540 30:0x6f297b70 55:0x6f2902c0
+ 4 SinglePlayerMenu         覆写 5 处:1:0x6f2ae510 3:0x6f2d2a80 21:0x6f2d79c0 30:0x6f2d7c90 55:0x6f2bf6c0
+ 5 Skirmish                 覆写 6 处:1:0x6f2ae540 3:0x6f2d2ec0 11:0x6f2d8500 21:0x6f2d7a00 30:0x6f2d7ca0 55:0x6f2bfcd0
+ 6 CustomCampaignMenu       覆写 6 处:1:0x6f2ade10 3:0x6f2d19e0 21:0x6f2d7700 27:0x6f2d7140 30:0x6f2d7c10 55:0x6f2bca60
+ 7 CampaignMenu             覆写 6 处:1:0x6f2add80 3:0x6f2d1770 21:0x6f2d7660 27:0x6f2d7130 30:0x6f2d7c00 55:0x6f2bc760
+ 8 LocalMultiplayerJoin     覆写 6 处:1:0x6f2ae240 3:0x6f2d2140 21:0x6f2d7820 27:0x6f2d71d0 30:0x6f2d7c50 55:0x6f2bdd90
+ 9 LocalMultiplayerCreate   覆写 5 处:1:0x6f2ae1a0 3:0x6f2d1f40 21:0x6f2d77e0 30:0x6f2d7c40 55:0x6f2bda90
+10 LocalMultiplayerLoad     覆写 5 处:1:0x6f2ae2d0 3:0x6f2d22f0 21:0x6f2d7860 30:0x6f2d7c60 55:0x6f2be0e0
+11 GameChatroom             覆写 6 处:1:0x6f2adf10 3:0x6f2d1b70 21:0x6f2d7740 27:0x6f2d7160 30:0x6f2d7c20 55:0x6f2bcd60
+12 ScoreScreenFrame         覆写 4 处:1:0x6f2ae4e0 3:0x6f2d2950 21:0x6f2d7970 55:0x6f2bed30
+13 ViewReplayScreen         覆写 5 处:1:0x6f2ae5a0 3:0x6f2d30e0 21:0x6f2d7a40 30:0x6f2d7cb0 55:0x6f2bffd0
+14 LoadSavedGameScreen      覆写 5 处:1:0x6f2ae030 3:0x6f2d1d80 21:0x6f2d7770 30:0x6f2d7c30 55:0x6f2bd290
+15 BattleNetMainFrame       覆写 6 处:1:0x6f2adb10 3:0x6f2d0db0 21:0x6f2d7580 27:0x6f2d6fc0 30:0x6f2d7be0 55:0x6f2b9d60
+16 BattleNetChatroom        覆写 5 处:1:0x6f2ad750 3:0x6f2d0270 27:0x6f2d6e00 30:0x6f2d7b60 55:0x6f2b85a0
+19 TeamSetup                覆写 4 处:1:0x6f28b030 3:0x6f296bb0 27:0x6f2975a0 55:0x6f2910c0
+20 PlayerSlot               覆写 4 处:1:0x6f28af40 3:0x6f296ae0 27:0x6f297560 55:0x6f290c90
+22 LoadingPlayerSlot        覆写 3 处:1:0x6f2ae170 3:0x6f09b470 55:0x6f2bda00
+
+== 族基线 vs CGlueMgr（57 槽对照，glue 自覆写应浮出）==
+  偏差 7 处: 1:glue=0x6f2adf70/族基线=0x6f2ae570 3:glue=0x6f09b470/族基线=0x6f2d30c0 11:glue=0x6f2d8110/族基线=0x6f0a2300 12:glue=0x6f2d7e50/族基线=0x6f09bac0 27:glue=0x6f0ca340/族基线=0x6f0a1f40 28:glue=0x6f0ca310/族基线=0x6f09b7c0 29:glue=0x6f0ca330/族基线=0x6f09b890
+
+== 非 57 槽族（接口族分离，不做跨族同位比较）==
+17 QuickReplayDialog        59 槽 vtable=0x6f983a60 表尾=0x6fa815b8 族内=['QuickReplayDialog', 'QuickReplayConfirmDialog', 'MinimapImage']
+18 QuickReplayConfirmDialog 59 槽 vtable=0x6f983b78 表尾=0x6fa8162c 族内=['QuickReplayDialog', 'QuickReplayConfirmDialog', 'MinimapImage']
+21 TeamColorMenu            95 槽 vtable=0x6f97989c 表尾=0x6fa7fafc 族内=['TeamColorMenu']
+23 MinimapImage             59 槽 vtable=0x6f9832a8 表尾=0x6fa80ca8 族内=['QuickReplayDialog', 'QuickReplayConfirmDialog', 'MinimapImage']
+
+== 57 槽族覆写地址去重池（投桥候选；带=地址前缀）==
+  0x6f09b470  band=0x6f09  LoadingPlayerSlot
+  0x6f28af10  band=0x6f28  OptionsMenu
+  0x6f28af40  band=0x6f28  PlayerSlot
+  0x6f28b030  band=0x6f28  TeamSetup
+  0x6f2902c0  band=0x6f29  OptionsMenu
+  0x6f290c90  band=0x6f29  PlayerSlot
+  0x6f2910c0  band=0x6f29  TeamSetup
+  0x6f296850  band=0x6f29  OptionsMenu
+  0x6f296ae0  band=0x6f29  PlayerSlot
+  0x6f296bb0  band=0x6f29  TeamSetup
+  0x6f297540  band=0x6f29  OptionsMenu
+  0x6f297560  band=0x6f29  PlayerSlot
+  0x6f2975a0  band=0x6f29  TeamSetup
+  0x6f297900  band=0x6f29  OptionsMenu
+  0x6f297b70  band=0x6f29  OptionsMenu
+  0x6f298040  band=0x6f29  OptionsMenu
+  0x6f2ad750  band=0x6f2a  BattleNetChatroom
+  0x6f2adb10  band=0x6f2a  BattleNetMainFrame
+  0x6f2add80  band=0x6f2a  CampaignMenu
+  0x6f2ade10  band=0x6f2a  CustomCampaignMenu
+  0x6f2adf10  band=0x6f2a  GameChatroom
+  0x6f2ae030  band=0x6f2a  LoadSavedGameScreen
+  0x6f2ae0c0  band=0x6f2a  Loading
+  0x6f2ae170  band=0x6f2a  LoadingPlayerSlot
+  0x6f2ae1a0  band=0x6f2a  LocalMultiplayerCreate
+  0x6f2ae240  band=0x6f2a  LocalMultiplayerJoin
+  0x6f2ae2d0  band=0x6f2a  LocalMultiplayerLoad
+  0x6f2ae300  band=0x6f2a  MainMenuFrame
+  0x6f2ae4e0  band=0x6f2a  ScoreScreenFrame
+  0x6f2ae510  band=0x6f2a  SinglePlayerMenu
+  0x6f2ae540  band=0x6f2a  Skirmish
+  0x6f2ae5a0  band=0x6f2a  ViewReplayScreen
+  0x6f2b85a0  band=0x6f2b  BattleNetChatroom
+  0x6f2b9d60  band=0x6f2b  BattleNetMainFrame
+  0x6f2bc760  band=0x6f2b  CampaignMenu
+  0x6f2bca60  band=0x6f2b  CustomCampaignMenu
+  0x6f2bcd60  band=0x6f2b  GameChatroom
+  0x6f2bd290  band=0x6f2b  LoadSavedGameScreen
+  0x6f2bd430  band=0x6f2b  Loading
+  0x6f2bda00  band=0x6f2b  LoadingPlayerSlot
+  0x6f2bda90  band=0x6f2b  LocalMultiplayerCreate
+  0x6f2bdd90  band=0x6f2b  LocalMultiplayerJoin
+  0x6f2be0e0  band=0x6f2b  LocalMultiplayerLoad
+  0x6f2be270  band=0x6f2b  MainMenuFrame
+  0x6f2bed30  band=0x6f2b  ScoreScreenFrame
+  0x6f2bf6c0  band=0x6f2b  SinglePlayerMenu
+  0x6f2bfcd0  band=0x6f2b  Skirmish
+  0x6f2bffd0  band=0x6f2b  ViewReplayScreen
+  0x6f2d0270  band=0x6f2d  BattleNetChatroom
+  0x6f2d0db0  band=0x6f2d  BattleNetMainFrame
+  0x6f2d1770  band=0x6f2d  CampaignMenu
+  0x6f2d19e0  band=0x6f2d  CustomCampaignMenu
+  0x6f2d1b70  band=0x6f2d  GameChatroom
+  0x6f2d1d80  band=0x6f2d  LoadSavedGameScreen
+  0x6f2d1f00  band=0x6f2d  Loading
+  0x6f2d1f40  band=0x6f2d  LocalMultiplayerCreate
+  0x6f2d2140  band=0x6f2d  LocalMultiplayerJoin
+  0x6f2d22f0  band=0x6f2d  LocalMultiplayerLoad
+  0x6f2d2410  band=0x6f2d  MainMenuFrame
+  0x6f2d2950  band=0x6f2d  ScoreScreenFrame
+  0x6f2d2a80  band=0x6f2d  SinglePlayerMenu
+  0x6f2d2ec0  band=0x6f2d  Skirmish
+  0x6f2d30e0  band=0x6f2d  ViewReplayScreen
+  0x6f2d6bf0  band=0x6f2d  Loading
+  0x6f2d6e00  band=0x6f2d  BattleNetChatroom
+  0x6f2d6fc0  band=0x6f2d  BattleNetMainFrame
+  0x6f2d7130  band=0x6f2d  CampaignMenu
+  0x6f2d7140  band=0x6f2d  CustomCampaignMenu
+  0x6f2d7160  band=0x6f2d  GameChatroom
+  0x6f2d7170  band=0x6f2d  Loading
+  0x6f2d71d0  band=0x6f2d  LocalMultiplayerJoin
+  0x6f2d7230  band=0x6f2d  MainMenuFrame
+  0x6f2d7290  band=0x6f2d  Title
+  0x6f2d7580  band=0x6f2d  BattleNetMainFrame
+  0x6f2d7660  band=0x6f2d  CampaignMenu
+  0x6f2d7700  band=0x6f2d  CustomCampaignMenu
+  0x6f2d7740  band=0x6f2d  GameChatroom
+  0x6f2d7770  band=0x6f2d  LoadSavedGameScreen
+  0x6f2d77b0  band=0x6f2d  Loading
+  0x6f2d77e0  band=0x6f2d  LocalMultiplayerCreate
+  0x6f2d7820  band=0x6f2d  LocalMultiplayerJoin
+  0x6f2d7860  band=0x6f2d  LocalMultiplayerLoad
+  0x6f2d78a0  band=0x6f2d  MainMenuFrame
+  0x6f2d7970  band=0x6f2d  ScoreScreenFrame
+  0x6f2d79c0  band=0x6f2d  SinglePlayerMenu
+  0x6f2d7a00  band=0x6f2d  Skirmish
+  0x6f2d7a40  band=0x6f2d  ViewReplayScreen
+  0x6f2d7b40  band=0x6f2d  Loading
+  0x6f2d7b60  band=0x6f2d  BattleNetChatroom
+  0x6f2d7be0  band=0x6f2d  BattleNetMainFrame
+  0x6f2d7c00  band=0x6f2d  CampaignMenu
+  0x6f2d7c10  band=0x6f2d  CustomCampaignMenu
+  0x6f2d7c20  band=0x6f2d  GameChatroom
+  0x6f2d7c30  band=0x6f2d  LoadSavedGameScreen
+  0x6f2d7c40  band=0x6f2d  LocalMultiplayerCreate
+  0x6f2d7c50  band=0x6f2d  LocalMultiplayerJoin
+  0x6f2d7c60  band=0x6f2d  LocalMultiplayerLoad
+  0x6f2d7c70  band=0x6f2d  MainMenuFrame
+  0x6f2d7c90  band=0x6f2d  SinglePlayerMenu
+  0x6f2d7ca0  band=0x6f2d  Skirmish
+  0x6f2d7cb0  band=0x6f2d  ViewReplayScreen
+  0x6f2d82e0  band=0x6f2d  Loading
+  0x6f2d8500  band=0x6f2d  Skirmish

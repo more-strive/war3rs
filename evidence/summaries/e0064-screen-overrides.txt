@@ -1,0 +1,90 @@
+E-0064 摘要：24 屏 vtable 逐屏覆写面语义（消费 e64a/e64b 两份 raw，102/102 全得伪码）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+结构表: e0064-screen-vtables.txt（主表 RTTI 定案/接口族/同位对表/内嵌成员组成）
+
+== 槽角色定案（覆写面按 E-0059 槽号归位；消费侧实锤）==
+
+槽1  逐类标量析构：三类形态——薄壳（调本类基析构 FUN_6f2abxx/6f289xx + Ordinal_403 delete）；
+     带清理（Loading：释放 this+0x1d8（tag s__E_ 节点）与 this+0x1c4（CLoadingPlayerSlot* 数组，
+     RTTI 串 s__PAVCLoadingPlayerSlot___）→ CLoading 持有玩家槽位数组；TeamSetup：释放
+     this+0x180（s___AUTEAM_HEADER___）与 this+0x170（CPlayerSlot* 数组）→ 队伍表=头+槽数组）；
+     注销型（BattleNet 族：FUN_6f31c250/6f7c0820/6f7c02e0 计时器/观察者注销 + Cookie 序）。
+槽3  **事件分发器**（switch(*(param+8)) 事件号 0..0xd → 逐屏处理器表）：
+     每屏一张处理器表（本摘要逐屏节录）；MainMenu 分支含 "Battle.net Gateways"/bnserver-WAR3.ini
+     realm 回退链（E-0015 构造面一致）；CampaignMenu case1 复用 FUN_6f214220/6f209810 战役装载；
+     Skirmish case1 走 _DAT_6fb662e8|=1 + FUN_6f09cca0(1,0,0) 退场序。
+     【E-0059 vt3 基线 0x6f09b470=转发 this+0x20 对象其表+0xc——即本槽在无覆写时委托链】
+槽11 渲染前覆写（转发基类 FUN_6f0a2300 前）：Loading 门 this+0x1e4==0 → FUN_6f30f170 预载 +
+     FUN_6f2e7960；Skirmish：this+0x16c 非空 → GetTickCount 距 this+0x168 ≥300ms 才
+     FUN_6f2c3160+FUN_6f0bd6b0（入场节流）；OptionsMenu：基类返回 0 后 FUN_6f771125，
+     否则按 this+0x168 状态机（1→CGlueMgr 单例 FUN_6f2c0920 判定+FUN_6f2ee490；2→偏好读
+     FUN_6f023e00 + 声卡/驱动判定 FUN_6f339d80 族 + FUN_6f090b00(0x200) 弹窗 + FUN_6f29e8f0）。
+槽14/20（Loading/LoadSavedGame 共用对）：门 this+0x168==1 → FUN_6f2cdba0（取消装载路），
+     槽14 否则转发 FUN_6f09ba20（尾跳族①）。
+槽21 **取消/返回事件**：形状统一 `if(param+0x10==0x200){FUN_6f33b500(); <逐屏返回>; return 1}`
+     ——FUN_6f33b500=点击音（E-0029 音频槽表族）；逐屏返回目标=FUN_6f2e4xx0(N) 切屏族：
+     MainMenu N=3/4、SinglePlayer 2、LMCreate 8、LMJoin 2、LMLoad 8、ViewReplay 4、
+     LoadSaved/CustomCampaign 4；Loading 特例 0x201 且门 this+0x168==1；MainMenu 分支多路
+     （0x5d8 realm 态→FUN_6f2ce350 relaunch；0x4b4/0x4b8 数组尾值分流FUN_6f2dabd0/FUN_6f2cc8f0/
+     FUN_6f057820）；ScoreScreen 兼 0x200/0x201 且门=子帧 0xb0 位可见族。
+槽27 屏幕拆除尾：FUN_6f0a1f40 基拆 + 逐屏清理——Loading 最重（DAT_6fbe5380=0、FUN_6f76f250
+     音频停、FUN_6f1ef730、FUN_6f7c0420、FUN_6f2efab0、FUN_6f30fa20(槽位数组)、FUN_6f09dd80、
+     虚调槽7(0)、FUN_6f76d9f0——【精化 E-0059：槽27 的族基线 0x6f0a1f40 才是 CFrame 层基拆；
+     CGlueMgr 的 0x6f0ca340（声音句柄组释放）是管理器专有 CScreenFrame 层，屏幕族不携带】；
+     Title=FUN_6f056e00(0x40060064)/(0x400500c8) 注销构造期注册的两事件对（E-0015 魔法常对消费侧）；
+     BattleNetChatroom 卸 this+0x1d8 对象（+0xd8(1) 卸载槽调用——E-0059 工厂链同槽）；CampaignMenu 空体。
+槽30 入场 thunk：主流形状 `FUN_6f2e9660(2,0,this,<id>); FUN_6f2e9660(2,1,0,0)`——第四参逐屏
+     {OptionsMenu 0x15、CustomCampaign 8、LoadSaved 8、LMCreate 9、LMJoin 0xc、LMLoad 6、
+     Skirmish 2、GameChatroom 0xf、ViewReplay 9}（入场提示/帮助资源索引面）；MainMenu 特化
+     （FUN_6f2c4c30()→this+0x5d0 后 FUN_6f2e3a50）；SinglePlayer 走战役进度判定 FUN_6f214220+
+     FUN_6f20d830 分流 FUN_6f2ec620/6f2ec6b0；BattleNetMain/MainFrame 走 TOS/音乐面。
+槽55 **FDF 装载槽（E-0059 工厂链消费面实锤）**：公共头 FUN_6f09c700() + this+0x10|=2、this+0xc|=2
+     + 按钮名查找族把 FrameDef 子帧句柄写进 this+0x1xx..0x3xx 逐屏字段 + 子屏递归工厂
+     FUN_6f0909c0(0,0,0) + FUN_6f0bd750(obj+0xb4,1) 边框装配 + FUN_6f29aa70(id,this,1)/
+     FUN_6f29a980(0,this,1) 事件注册。返回 1 成功 / 0 失败（工厂链槽54 卸载路）。
+     BattleNetChatroom 槽55=极薄（仅置位返回 1——FDF 全部子帧由别处建）。
+
+== 逐屏 FrameDef 名→对象字段映射锚（槽55 体实锚，P1 页实现直供）==
+
+Title          无槽55 覆写（用 CFrame 基线 return 1——**无 FDF 装载**，纯代码屏；仅覆写槽27）
+MainMenu       FUN_6f2be270(7,151B)：SinglePlayerButton/BattleNetButton/OptionsButton/
+               CreditsButton/ExitButton/LocalAreaNetworkButton/MainMenuLogo/RealmSelectOK/
+               RealmSelectCancelButton；含 FUN_6f029ab0() 与版本资源串 "14:40:13"/"Feb 11 2016"
+               （构建时间戳面，E-0001 版本资源互证通道）
+OptionsMenu    FUN_6f2902c0(8,850B)：Gameplay/Video/Sound/OK/CancelButton（FUN_6f2922d0(name,idx)）
+SinglePlayer   FUN_6f2bf6c0(7,946B)：Campaign/Skirmish/LoadSaved/ViewReplay/CustomCampaign/
+               SelectProfile/AddProfile/DeleteProfile/CancelButton
+Skirmish       FUN_6f2bfcd0：PlayGame/Cancel/MapInfo/AdvancedOptionsButton
+CustomCampaign FUN_6f2bca60：OK/CancelButton
+CampaignMenu   FUN_6f2bc760(2,803B)：BackButton/MainMenuLogo + FUN_6f209810/6f214220 战役面
+LMJoin         FUN_6f2bdd90：Create/Join/Load/CancelButton
+LMCreate       FUN_6f2bda90：Play(推定)/MapInfo/AdvancedOptions/CancelButton + FUN_6f0ab340(4,this)
+LMLoad         FUN_6f2be0e0：OK/CancelButton
+GameChatroom   FUN_6f2bcd60(4,820B)：Cancel/StartGameButton + FUN_6f30f560()→this[0x5a]
+ScoreScreen    FUN_6f2bed30(11,890B)：「ScoreScreenTabButton%d」「ScoreScreen4ColumnButton%d」
+               「ScoreScreen5ColumnButton%d」Ordinal_578 批名查找 + FUN_6f09cca0/6f09cd10 焦点/音频
+ViewReplay     FUN_6f2bffd0：OK/CancelButton
+LoadSaved      FUN_6f2bd290：OK/CancelButton（+内嵌 CLoading 复用）
+BattleNetMain  FUN_6f2b9d60(12,102B)：TOS/NewAccount/ChangePassword/ChangeEmail/Logon/Agree/
+               Disagree/OK/CancelButton——**原版客户端联网表面账号/条款面板实锚**
+               （FUN_6f2c3590(name,id) + FUN_6f2c07c0 网络态）
+BattleNetChatroom FUN_6f2b85a0：薄体（置位返回）
+TeamSetup      FUN_6f2910c0：薄壳 FUN_6f29a860()+return 1
+PlayerSlot     FUN_6f290c90：FUN_6f09ef40×10 建十子帧（+0x19c..0x1c0 连续字段）+FUN_6f29d7f0
+LoadingPlayerSlot FUN_6f2bda00：四子帧（+0x174/+0x168/+0x16c/+0x170）+ 虚调 +0xd0 后返 1
+TeamColorMenu  （95 槽族，非本批；覆写面见结构表——0x6f28/0x6f29 带另投）
+
+== 内嵌成员组成（ctor C7 直扫副产品，全 RTTI 定名）==
+
+CLoadingPlayerSlot∈CLoading（+0x1c4 数组）；CQuickReplayDialog 内嵌 CSaveReplayPanel+CScoreScreen；
+CLocalMultiplayerLoad∈CLocalMultiplayerJoin；CLoading∈CLoadSavedGameScreen；CSlashChatBox+
+CGlueToolTipWar3∈CPlayerSlot；CTimerTextFrame∈CTeamSetup；CTeamSetup+CTeamColorItem∈CTeamColorMenu；
+CModelCinematic∈CScoreScreen（E-0004 呼应）；CLocalMultiplayerCreate∈CLoadingPlayerSlot；
+CBattleNetCustomJoinPanel∈CCustomCampaignMenu；9 槽 @+0xb4 次表族=各屏多基次表（RTTI 多为无 COL）。
+
+== 未决 ==
+① 槽3 事件号语义名（0..0xd 逐号定名需 E-0061 消息分发链消费侧）；② FUN_6f2e9660 入场资源族
+本体与 id→资源映射；③ 槽55 逐屏字段↔FDF 帧名全量对表（本摘要录名与字段区间，逐字段对齐留
+FDF AST 侧窗）；④ 59/95 槽族（QuickReplay 对/MinimapImage/TeamColorMenu）覆写面未投桥；
+⑤ CLoading 槽55 6,057B 大体（FUN_6f12a660/6f154da0 预载链）细读；⑥ FUN_6f2922d0/6f2c3xxx
+按钮查找族本体（FDF 帧名→子帧句柄查找机制）；⑦ MainMenu "Feb 11 2016" 串的装载与显示面。
