@@ -1,0 +1,256 @@
+===== 模式表 DAT_6fb66aa0 (24 行 × {w,h,bpp,freq} u32) =====
+  [ 0] w=800 h=600 bpp=32 freq=75
+  [ 1] w=800 h=600 bpp=32 freq=70
+  [ 2] w=800 h=600 bpp=32 freq=60
+  [ 3] w=800 h=600 bpp=32 freq=0
+  [ 4] w=800 h=600 bpp=24 freq=75
+  [ 5] w=800 h=600 bpp=24 freq=70
+  [ 6] w=800 h=600 bpp=24 freq=60
+  [ 7] w=800 h=600 bpp=24 freq=0
+  [ 8] w=640 h=480 bpp=32 freq=75
+  [ 9] w=640 h=480 bpp=32 freq=70
+  [10] w=640 h=480 bpp=32 freq=60
+  [11] w=640 h=480 bpp=32 freq=0
+  [12] w=640 h=480 bpp=24 freq=75
+  [13] w=640 h=480 bpp=24 freq=70
+  [14] w=640 h=480 bpp=24 freq=60
+  [15] w=640 h=480 bpp=24 freq=0
+  [16] w=800 h=600 bpp=16 freq=75
+  [17] w=800 h=600 bpp=16 freq=70
+  [18] w=800 h=600 bpp=16 freq=60
+  [19] w=800 h=600 bpp=16 freq=0
+  [20] w=640 h=480 bpp=16 freq=75
+  [21] w=640 h=480 bpp=16 freq=70
+  [22] w=640 h=480 bpp=16 freq=60
+  [23] w=640 h=480 bpp=16 freq=0
+===== 0x6f0e78b0 伪码 (482 chars) =====
+
+undefined4 FUN_6f0e78b0(void)
+
+{
+  HDC pHVar1;
+  HGLRC pHVar2;
+  int in_ECX;
+  
+  pHVar1 = GetDC(*(HWND *)(in_ECX + 0x578));
+  *(HDC *)(in_ECX + 0x57c) = pHVar1;
+  if (pHVar1 != (HDC)0x0) {
+    pHVar2 = (HGLRC)FUN_6f0ebe20();
+    *(HGLRC *)(in_ECX + 0x580) = pHVar2;
+    if (pHVar2 != (HGLRC)0x0) {
+      wglMakeCurrent(*(HDC *)(in_ECX + 0x57c),pHVar2);
+      FUN_6f0ebb40();
+      FUN_6f0ea500();
+      return 1;
+    }
+  }
+  FUN_6f0e7910();
+  return 0;
+}
+
+
+===== 0x6f0e74e0 伪码 (1065 chars) =====
+
+undefined4
+FUN_6f0e74e0(undefined4 param_1,int param_2,undefined4 param_3,int param_4,undefined4 param_5)
+
+{
+  HWND hWnd;
+  int iVar1;
+  int *in_ECX;
+  uint uVar2;
+  
+  FUN_6f0e4f10(param_1,param_2,param_3,param_4,param_5);
+  DAT_6fbc546c = 1;
+  hWnd = (HWND)FUN_6f0e7d10(param_5);
+  in_ECX[0x15e] = (int)hWnd;
+  if (hWnd != (HWND)0x0) {
+    if (param_2 == 0) {
+      if (param_4 == 0) {
+        ShowWindow(hWnd,1);
+      }
+    }
+    else {
+      FUN_6f0e7980(in_ECX + 0x25);
+    }
+    iVar1 = FUN_6f0e78b0();
+    if (iVar1 != 0) {
+      GetDeviceGammaRamp((HDC)in_ECX[0x15f],in_ECX + 0x161);
+      uVar2 = 2;
+      if (DAT_6fbc5e04 < 2) {
+        uVar2 = DAT_6fbc5e04;
+      }
+      in_ECX[0x2b] = uVar2;
+      in_ECX[0x2c] = 1;
+      in_ECX[0x2d] = 1;
+      in_ECX[0x2e] = 0x200;
+      in_ECX[0x2f] = 0;
+      in_ECX[0x30] = 1;
+      DAT_6fbc5450 = param_1;
+      DAT_6fbc546c = 0;
+      SetFocus((HWND)in_ECX[0x15e]);
+      return 1;
+    }
+  }
+  (**(code **)(*in_ECX + 0x10))();
+  DAT_6fbc546c = 0;
+  return 0;
+}
+
+
+===== 0x6f0ebda0 伪码 (749 chars) =====
+
+undefined4 FUN_6f0ebda0(void)
+
+{
+  char *pcVar1;
+  char cVar2;
+  char *pcVar3;
+  int iVar4;
+  char *in_ECX;
+  
+  pcVar3 = (char *)glGetString(0x1f03);
+  do {
+    cVar2 = *in_ECX;
+    in_ECX = in_ECX + 1;
+  } while (cVar2 != '\0');
+  cVar2 = *pcVar3;
+  while( true ) {
+    if (cVar2 == '\0') {
+      return 0;
+    }
+    iVar4 = Ordinal_509(pcVar3);
+    if (iVar4 == 0) break;
+    cVar2 = *pcVar3;
+    while (cVar2 != '\0') {
+      if (cVar2 == ' ') goto LAB_6f0ebde7;
+      pcVar1 = pcVar3 + 1;
+      pcVar3 = pcVar3 + 1;
+      cVar2 = *pcVar1;
+    }
+    cVar2 = *pcVar3;
+    while (cVar2 == ' ') {
+LAB_6f0ebde7:
+      pcVar3 = pcVar3 + 1;
+      cVar2 = *pcVar3;
+    }
+    cVar2 = *pcVar3;
+  }
+  return 1;
+}
+
+
+===== 0x6f0e9db0 汇编 =====
+0x6f0e9db0: PUSH EBP
+0x6f0e9db1: MOV EBP, ESP
+0x6f0e9db3: SUB ESP, 0x62c
+0x6f0e9db9: MOV EAX, [0x6fb6a774]
+0x6f0e9dbe: XOR EAX, EBP
+0x6f0e9dc0: MOV dword ptr [EBP + -0x4], EAX
+0x6f0e9dc3: PUSH ESI
+0x6f0e9dc4: PUSH EDI
+0x6f0e9dc5: PUSH 0x0
+0x6f0e9dc7: MOV ESI, EDX
+0x6f0e9dc9: MOV EDI, ECX
+0x6f0e9dcb: CALL dword ptr [0x6f94e870]
+0x6f0e9dd1: MOV EDX, ESI
+0x6f0e9dd3: MOV CL, 0x1
+0x6f0e9dd5: CALL 0x6f0e8d40
+0x6f0e9dda: PUSH 0x0
+0x6f0e9ddc: CALL dword ptr [0x6f94eb48]
+0x6f0e9de2: PUSH 0x7f00
+0x6f0e9de7: PUSH 0x0
+0x6f0e9de9: MOV dword ptr [EBP + 0xfffff9d4], 0x0
+0x6f0e9df3: MOV dword ptr [EBP + 0xfffff9d8], 0x6f0ea020
+0x6f0e9dfd: MOV dword ptr [EBP + 0xfffff9dc], 0x0
+0x6f0e9e07: MOV dword ptr [EBP + 0xfffff9e0], 0x0
+0x6f0e9e11: MOV dword ptr [EBP + 0xfffff9e4], EDI
+0x6f0e9e17: MOV dword ptr [EBP + 0xfffff9e8], 0x0
+0x6f0e9e21: MOV dword ptr [EBP + 0xfffff9f0], 0x0
+0x6f0e9e2b: CALL dword ptr [0x6f94e83c]
+0x6f0e9e31: CMP dword ptr [0x6fbc5dd4], 0x0
+0x6f0e9e38: MOV dword ptr [EBP + 0xfffff9ec], EAX
+0x6f0e9e3e: MOV dword ptr [EBP + 0xfffff9f4], 0x0
+0x6f0e9e48: MOV dword ptr [EBP + 0xfffff9f8], 0x6f95f9b8
+0x6f0e9e52: JNZ 0x6f0e9e78
+0x6f0e9e54: LEA EAX, [EBP + 0xfffff9d4]
+0x6f0e9e5a: PUSH EAX
+0x6f0e9e5b: CALL dword ptr [0x6f94e860]
+0x6f0e9e61: TEST AX, AX
+0x6f0e9e64: JNZ 0x6f0e9e78
+0x6f0e9e66: POP EDI
+0x6f0e9e67: XOR EAX, EAX
+0x6f0e9e69: POP ESI
+0x6f0e9e6a: MOV ECX, dword ptr [EBP + -0x4]
+0x6f0e9e6d: XOR ECX, EBP
+0x6f0e9e6f: CALL 0x6f771125
+0x6f0e9e74: MOV ESP, EBP
+0x6f0e9e76: POP EBP
+0x6f0e9e77: RET
+0x6f0e9e78: PUSH 0x0
+0x6f0e9e7a: PUSH EDI
+0x6f0e9e7b: PUSH 0x0
+0x6f0e9e7d: PUSH 0x0
+0x6f0e9e7f: PUSH dword ptr [0x6fbc56b8]
+0x6f0e9e85: MOV dword ptr [0x6fbc5dd4], 0x1
+0x6f0e9e8f: PUSH dword ptr [0x6fbc56b4]
+0x6f0e9e95: PUSH 0x0
+0x6f0e9e97: PUSH 0x0
+0x6f0e9e99: PUSH 0x82000000
+0x6f0e9e9e: PUSH 0x6f95f9c4
+0x6f0e9ea3: PUSH 0x6f95f9b8
+0x6f0e9ea8: PUSH 0x8
+0x6f0e9eaa: CALL dword ptr [0x6f94e80c]
+0x6f0e9eb0: PUSH 0x1
+0x6f0e9eb2: PUSH EAX
+0x6f0e9eb3: MOV [0x6fbc54a4], EAX
+0x6f0e9eb8: CALL dword ptr [0x6f94e814]
+0x6f0e9ebe: PUSH dword ptr [0x6fbc54a4]
+0x6f0e9ec4: MOV dword ptr [0x6fb66c20], 0xffffffff
+0x6f0e9ece: MOV dword ptr [0x6fb66c24], 0xffffffff
+0x6f0e9ed8: MOV dword ptr [0x6fbc547c], 0x0
+0x6f0e9ee2: CALL dword ptr [0x6f94e820]
+0x6f0e9ee8: MOV EDI, EAX
+0x6f0e9eea: PUSH 0x6fbc56c8
+0x6f0e9eef: PUSH EDI
+0x6f0e9ef0: CALL dword ptr [0x6f94e08c]
+0x6f0e9ef6: TEST EAX, EAX
+0x6f0e9ef8: JZ 0x6f0e9f71
+0x6f0e9efa: XOR ESI, ESI
+0x6f0e9efc: LEA ESP, [ESP]
+0x6f0e9f00: MOVD XMM0, ESI
+0x6f0e9f04: MOV EAX, ESI
+0x6f0e9f06: CVTDQ2PD XMM0, XMM0
+0x6f0e9f0a: SHR EAX, 0x1f
+0x6f0e9f0d: MOVSD XMM1, qword ptr [0x6f95f9d8]
+0x6f0e9f15: ADDSD XMM0, qword ptr [EAX*0x8 + 0x6f9517c0]
+0x6f0e9f1e: CVTPD2PS XMM0, XMM0
+0x6f0e9f22: DIVSS XMM0, dword ptr [0x6f956ab0]
+0x6f0e9f2a: CVTPS2PD XMM0, XMM0
+0x6f0e9f2d: CALL 0x6f771f98
+0x6f0e9f32: CVTSD2SS XMM0, XMM0
+0x6f0e9f36: MULSS XMM0, dword ptr [0x6f95d874]
+0x6f0e9f3e: CVTTSS2SI EAX, XMM0
+0x6f0e9f42: MOV word ptr [EBP + ESI*0x2 + 0xfffff9fc], AX
+0x6f0e9f4a: MOV word ptr [EBP + ESI*0x2 + 0xfffffbfc], AX
+0x6f0e9f52: MOV word ptr [EBP + ESI*0x2 + 0xfffffdfc], AX
+0x6f0e9f5a: INC ESI
+0x6f0e9f5b: CMP ESI, 0x100
+0x6f0e9f61: JNZ 0x6f0e9f00
+0x6f0e9f63: LEA EAX, [EBP + 0xfffff9fc]
+0x6f0e9f69: PUSH EAX
+0x6f0e9f6a: PUSH EDI
+0x6f0e9f6b: CALL dword ptr [0x6f94e0c4]
+0x6f0e9f71: PUSH EDI
+0x6f0e9f72: PUSH dword ptr [0x6fbc54a4]
+0x6f0e9f78: CALL dword ptr [0x6f94e824]
+0x6f0e9f7e: MOV ECX, dword ptr [EBP + -0x4]
+0x6f0e9f81: MOV EAX, 0x1
+0x6f0e9f86: POP EDI
+0x6f0e9f87: XOR ECX, EBP
+0x6f0e9f89: POP ESI
+0x6f0e9f8a: CALL 0x6f771125
+0x6f0e9f8f: MOV ESP, EBP
+0x6f0e9f91: POP EBP
+0x6f0e9f92: RET
+===== callers 0x6f0e94f0 ===== 0x6f0e3210

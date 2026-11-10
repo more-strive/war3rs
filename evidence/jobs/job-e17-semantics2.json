@@ -1,0 +1,10 @@
+{
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6fb66aa0", "length": 384 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e78b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e74e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ebda0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0e9db0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e94f0" } }
+  ]
+}
