@@ -337,6 +337,13 @@
   # 实际开 idx=3=War3XLocal.mpq（flags=2）；War3Patch idx=8、flags=6。
   # #267("(teen)",&out) 命中 → #253(out) 关闭 → 循环 idx 0x12/0x13、flags=6 走 #293。
   # 仅第一档 idx=0 的 #266 返回 0 才致命（0x277c0(3)），其余失败静默。
+  # 前段实参流（字节级）：#423("Warcraft III","Allow Local Files",0,&[ebp-4])
+  # → test eax / cmp [ebp-4],ebx / setne bl → ecx=bl → 0x21080（bool 经 ECX 传入）；
+  # 再 cmp [ebp-4],0 → 命中才 mov ecx,4 → 0x475b0（-datadir 槽 4）→ 非空 → #270。
+
+## Game.dll 0x21080 / 0x475b0 桩（REA 伪码缺参，以字节定实参）
+  # 0x21080: DAT_6fbb7ff8=ECX; 0x497d0(); Storm#263(-(DAT!=0)&3)。
+  # 0x475b0: 压栈 0x104、&DAT_6fbb8328、ECX(=选项号 4) → Storm#474；返回 &DAT_6fbb8328。
 
 ## Game.dll 开档表内容（VA + 字符串）
   [0x6fb59000] = 0x6f950ae8 'War3.mpq'
@@ -368,4 +375,4 @@
   3. 0x1f850 内部查找/路径拼接算法（前缀 +0x154、+0x258 状态）未逐支解。
   4. MPQ 内容实际读取时的覆盖结果未运行验证；本探针只证表序与调用参数。
 
-# 断言 197/197 通过
+# 断言 231/231 通过

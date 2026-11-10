@@ -339,6 +339,23 @@ def main():
     dgate = p.cfg(gblob, gv, GAME_OPEN_GATE, 0x20F62)
     check(not any(x[1] == "??" for x in dgate.values()), "0x20e20 无未解码字节")
     for va, mnem, args in (
+            (0x20E2E, "push", "0x6f950b80"),
+            (0x20E33, "push", "0x6f950b94"),
+            (0x20E38, "call", "0x12061c"),
+            (0x20E3D, "test", "eax, eax"),
+            (0x20E3F, "je", "0x20e47"),
+            (0x20E41, "cmp", "[ebp-0x4], ebx"),
+            (0x20E44, "setne", "ebx"),
+            (0x20E47, "mov", "ecx, ebx"),
+            (0x20E49, "call", "0x21080"),
+            (0x20E4E, "cmp", "[ebp-0x4], 0x0"),
+            (0x20E53, "je", "0x20e6a"),
+            (0x20E55, "mov", "ecx, 0x4"),
+            (0x20E5A, "call", "0x475b0"),
+            (0x20E5F, "cmp", "byte [eax], 0x0"),
+            (0x20E62, "je", "0x20e6a"),
+            (0x20E64, "push", "eax"),
+            (0x20E65, "call", "0x120616"),
             (0x20E70, "mov", "ecx, [esi*4+0x6fb59000]"),
             (0x20E77, "test", "ecx, ecx"),
             (0x20E79, "je", "0x20e98"),
@@ -386,6 +403,37 @@ def main():
     # 仅 idx=0 失败致命：判断点在第一档循环
     must(dgate, 0x20E8C, "test", "eax, eax")
     must(dgate, 0x20E8E, "jne", "0x20e98")
+    check(p.cstr(game, 0x6F950B80) == "Allow Local Files", "0x6f950b80 文本")
+    check(p.cstr(game, 0x6F950B94) == "Warcraft III", "0x6f950b94 文本")
+    emit("  # 前段实参流（字节级）：#423(\"Warcraft III\",\"Allow Local Files\",0,&[ebp-4])")
+    emit("  # → test eax / cmp [ebp-4],ebx / setne bl → ecx=bl → 0x21080（bool 经 ECX 传入）；")
+    emit("  # 再 cmp [ebp-4],0 → 命中才 mov ecx,4 → 0x475b0（-datadir 槽 4）→ 非空 → #270。")
+    emit()
+
+    emit("## Game.dll 0x21080 / 0x475b0 桩（REA 伪码缺参，以字节定实参）")
+    dset = p.cfg(gblob, gv, 0x21080, 0x210A0)
+    for va, mnem, args in (
+            (0x21080, "mov", "[0x6fbb7ff8], ecx"),
+            (0x21086, "call", "0x497d0"),
+            (0x2108B, "mov", "eax, [0x6fbb7ff8]"),
+            (0x21090, "neg", "eax"),
+            (0x21092, "sbb", "eax, eax"),
+            (0x21094, "and", "eax, 0x3"),
+            (0x21097, "push", "eax"),
+            (0x21098, "call", "0x1205ec"),
+            (0x2109D, "ret", "")):
+        must(dset, va, mnem, args)
+    dcopy = p.cfg(gblob, gv, 0x475B0, 0x475C6)
+    for va, mnem, args in (
+            (0x475B0, "push", "0x104"),
+            (0x475B5, "push", "0x6fbb8328"),
+            (0x475BA, "push", "ecx"),
+            (0x475BB, "call", "0x1206ee"),
+            (0x475C0, "mov", "eax, 0x6fbb8328"),
+            (0x475C5, "ret", "")):
+        must(dcopy, va, mnem, args)
+    emit("  # 0x21080: DAT_6fbb7ff8=ECX; 0x497d0(); Storm#263(-(DAT!=0)&3)。")
+    emit("  # 0x475b0: 压栈 0x104、&DAT_6fbb8328、ECX(=选项号 4) → Storm#474；返回 &DAT_6fbb8328。")
     emit()
 
     emit("## Game.dll 开档表内容（VA + 字符串）")
