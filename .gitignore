@@ -26,3 +26,6 @@
 /.board*.txt
 /.row*.txt
 __pycache__/
+
+# zcode 会话产物（本地保留，不入库）
+/.zcode/
