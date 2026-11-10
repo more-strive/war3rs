@@ -629,3 +629,18 @@ REA 证据 ID / 原始结果 / 地址：
 - 验证：`./war3rs.ps1 test` 全绿（本窗 3 单测 + 语料锚 1；全库 60+ 项），release build 绿。
 - 适用范围：结构层校验（语料等价）；不构成施加算法实现。
 - 未决：33 个每类型施加函数体（属性拷贝集/WITHCHILDREN 子帧克隆——WC 语义的产品化待此）；+0x48 位掩码初始化规则；处理器表插入点枚举。
+
+### E-0044 MPQ 开档面 266/268/293 + 档案表插入序 + Game.dll 开档参数普查（已验证，2026-11-10 第五窗/取证线，零桥）
+
+- 目标：`Storm.dll` sha256 `f8f519cf…7d408e63eb`（334,312B，image_base `0x15000000`）；`Game.dll` sha256 `e04d1716…7b09d0c3a`（13,187,048B，image_base `0x6f000000`）。本条为 E-0038 未决①（MPQ 266/293 覆盖优先级）的零桥收口：本地 PE + 长度精确线性解码，未投共享 REA、未切分析目标（`job-e38-mpq-priority.json`/`job-e37-installroot.json` 仍挂队未提交）。
+- 产物：`evidence/parsers/probe_e0044_mpq_priority.py` → `evidence/summaries/e0044-mpq-priority.txt`（确定性重生成、无时间戳，sha256 `48133dfc…d6f397c8`，连续两次运行同哈希）；**193/193 项机器断言全过，exit 0**。共用解码器本窗补 `0x69/0x6B`(imul)、`0xA8/0xA9`(test al/eax)、`0xF3 0F 6F/7F`(movdqu)、`0xF7 /4../7`(mul/imul/div/idiv)；重跑 E-0034 摘要 `git diff` 为空。
+- **Storm!266 开档（`0x22820`，4 参 / 全部 `ret 0x10`）**：入口清 `*out` 并经 `movsx/neg/sbb/and` 验 name 非空，失败 `SetLastError(0x57)` 返回 0；`EnterCriticalSection(0x1504c2fc)`；`CreateFileA(name, 0x80000000, 1, NULL, 3, 0, 0)`；`0x25c` 档案对象，路径拷贝上限 `0x104`；`+0x10c`=文件句柄、`+0x118`=arg2（插入序键）、`+0x110`/`+0x114` 由 flags 位与查找结果派生；flags bit0=1 且查找结果 0 → 错误 `0xf` 返回；末尾调 `0x20af0` 并入链，返回值即 `0x20af0` 结果（成功 1 / 头解析失败 0）。
+- **Storm!268 查/建档（`0x22d20`，4 参 / `ret 0x10`）**：返回码 **0 失败 / 2 文件或对象已就绪 / 1 新建嵌套档案**；先 `0x1f850` 查表并 `cmp eax,0x2`；失败分支经 `0x20600` 池分配；嵌套分支置 `+0x110=0xffffffff`、`+0x118`=查表结果、`+0x144=1`、`+0x14c=0`，并 `inc [parent+0x148]`。
+- **Storm!293 重开（`0x22ae0`，5 参 / 全部 `ret 0x14`）**：mode 由全局 `0x1504c44c` 的 bit0/bit1 与档案链头 `[0x150494bc]` 派生；调 268 → `cmp [esi+0x110],0xff` → `0x21610` 关闭 → 重算 mode → `0x1f030` → `0x22820` 重开（`266(name=edi, arg2=[ebp+0x10], arg3=[ebp+0x14], out=[ebp+0x18])`）；嵌套路径测 `[+0xc]&0x1ff00`，冲突错误码 `0x3ee`，`0x25c` 对象、`+0x118=[ebp+0x10]`、`+0x14c=parent`，`0x20af0` 入链后返回 1；失败返回 0。
+- **档案链插入序（`0x20af0`）**：自链头 `[0x150494bc]` 起，沿 `[edi+4]` 找首个 `[node+0x118] <= 新键`（`cmp`+`jle` 停），在哨兵 `0x150494b8`/该节点之后做双向链拼接（`[node]`/`[node+4]`），故**链表按键值降序，等键新节点排在旧节点之前**；`0x1f850` 查档同样自链头沿 `[node+4]` 依次尝试 → 键值降序即查找优先序。另有负证据：`0x20af0` 读头 `0x1000` 字节并校验 `MPQ\x1a`，失败走 `0x1e480` + 错误 `0x8510006c`。
+- **Game.dll 归档闸 `0x20e20` 开档参数普查**：第一表 `0x6fb59000`=`[War3.mpq, War3X.mpq]` → `#266(name, idx 0/1, flags 2, &slot)`；第二表 `0x6fb59008`=`[NULL, War3XLocal.mpq]` → 循环 idx=2/3（`lea eax,[esi+2]`），**idx2 空名触发 `0x57` 静默失败、实际只开 idx3=War3XLocal.mpq（flags 2）**；`War3Patch.mpq` idx=8、flags=6；`#266` 调用点共 3 处（两循环各 1 + Patch 1），**仅第一表 idx=0 失败致命**（`0x277c0(3)`），其余静默。`#267("(teen)",&out)` 命中 → `#253(out)` 关闭 → 对 `t.mpq/tx.mpq` 以 idx 0x12/0x13、flags 6 走 `#293`（5 参：0, name, idx, 6, &slot），`#293` 调用点 1 处。
+- **覆盖方向（由上述字节事实直接得出，不外推）**：`(teen)` 命中时 `tx.mpq(0x13) → t.mpq(0x12) → War3Patch.mpq(8) → War3XLocal(3) → War3X(1) → War3(0)`；未命中时 `War3Patch.mpq(8)` 先于三个已开基础档。注：idx2 无有效档案，不在链上。
+- **勘误（对 E-0039 归档闸行的修正）**：E-0039 记「`0x6fb59000`/`0x6fb59008`（各 2 项）」易被读成两表各开 2 档；实测第二表 idx2 槽为 **NULL**，Game.dll 虽以空名调用 `#266` 但失败静默，故本闸实际只开 **War3/War3X/War3XLocal** 三档基础档案。`War3_low.mpq`/`War3X_low`/`War3_med`/`War3X_med` 指针确实存在于 `0x6fb59010..`，但 `0x20e20` 不读这些槽，不得据表内容外推为已开档。
+- 验证：唯一验证为 `python evidence/parsers/probe_e0044_mpq_priority.py` exit 0、193/193 断言通过，摘要两次重生成 sha256 一致；本刀仅解析器/摘要/登记（另含共用解码器增补），无产品源码变更，未运行 test/build，不宣称工程验证通过。
+- 适用范围：Storm 开档/重开 API 的**静态字节结构**、档案链插入与查找顺序、Game.dll 归档闸的**静态开档实参**。不含 `0x1f850` 内部路径匹配算法，不含 flags 位的语义命名，不含运行期实际读取覆盖结果。
+- 未决：① flags bit1/2/4 的语义命名未证，仅记录取值与分支；② `+0x118` 在 293/268 嵌套路径上的二次含义（266 中为插入序键，268 嵌套置查表结果）未统一，须单点取证；③ `0x1f850` 内部查找/路径拼接（前缀、`+0x154`、`+0x258` 状态）未逐支解；④ MPQ 内容读取时的**实际覆盖结果**未运行期验证，本条只证链序与开档参数。REA 侧 `job-e38-mpq-priority.json`/`job-e37-installroot.json` 仍待桥暖后提交，作为独立第二证据源。

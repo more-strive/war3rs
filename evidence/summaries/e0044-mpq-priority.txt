@@ -1,0 +1,371 @@
+# E-0044 Storm 开档面 266/268/293 + 档案表插入序 + Game.dll 参数普查（零桥）
+# probe_e0044_mpq_priority.py v1，确定性重生成，无时间戳。
+
+## 身份
+  Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb 334312B image_base=0x15000000
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 13187048B image_base=0x6f000000
+
+## Storm 导出锚（序号→RVA，仅序号导出）
+  #266 RVA=0x22820 name=None
+  #268 RVA=0x22d20 name=None
+  #293 RVA=0x22ae0 name=None
+
+## Storm!266 开档（0x22820..0x22880 入口段断言）
+  # name==NULL 或 *name==0 → SetLastError(0x57) → 返回 0。
+  # arg2 存 [archive+0x118]（插入序键，见 0x20af0）。
+  # flags bit0=1 且查找结果==0 → 0xf 失败返回。
+  # CreateFileA(name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, 0)。
+  # 066 返回 0x20af0 的结果（成功 1 / 头解析失败 0）。
+### 266 入口段（0x22820..0x22930）
+  022820  55                   push ebp                              
+  022821  8b ec                mov ebp, esp                          
+  022823  81 ec 10 01 00 00    sub imm32 0x110                       
+  022829  a1 00 97 04 15       mov eax, [0x15049700]                 
+  02282e  33 c5                xor eax, ebp                          
+  022830  89 45 fc             mov [ebp-0x4], eax                    
+  022833  8b 45 14             mov eax, [ebp+0x14]                   
+  022836  83 ca ff             or edx, 0xff                          
+  022839  89 85 f0 fe ff ff    mov [ebp-0x110], eax                  
+  02283f  56                   push esi                              
+  022840  8b 75 08             mov esi, [ebp+0x8]                    
+  022843  85 c0                test eax, eax                         
+  022845  75 04                jne 0x2284b                           
+  022847  33 d2                xor edx, edx                          
+  022849  eb 06                jmp 0x22851                             ; RVA 0x22851
+  02284b  c7 00 00 00 00 00    mov [eax], 0x0                        
+  022851  0f be 06             movsx eax, byte [esi]                 
+  022854  8b ce                mov ecx, esi                          
+  022856  f7 d9                neg ecx                               
+  022858  1b c9                sbb ecx, ecx                          
+  02285a  f7 d8                neg eax                               
+  02285c  1b c0                sbb eax, eax                          
+  02285e  23 c8                and ecx, eax                          
+  022860  85 ca                test ecx, edx                         
+  022862  75 1a                jne 0x2287e                           
+  022864  6a 57                push 0x57                             
+  022866  e8 05 af ff ff       call 0x1d770                            ; RVA 0x1d770
+  02286b  33 c0                xor eax, eax                          
+  02286d  5e                   pop esi                               
+  02286e  8b 4d fc             mov ecx, [ebp-0x4]                    
+  022871  33 cd                xor ecx, ebp                          
+  022873  e8 70 c6 01 00       call 0x3eee8                            ; RVA 0x3eee8
+  022878  8b e5                mov esp, ebp                          
+  02287a  5d                   pop ebp                               
+  02287b  c2 10 00             ret 0x10                              
+  02287e  68 fc c2 04 15       push 0x1504c2fc                       
+  022883  ff 15 20 11 04 15    call [0x15041120]                       ; KERNEL32.dll!EnterCriticalSection
+  022889  83 3d 58 c4 04 15 00 cmp [0x1504c458], 0x0                 
+  022890  75 0a                jne 0x2289c                           
+  022892  b9 01 00 10 00       mov ecx, 0x100001                     
+  022897  e8 44 d2 ff ff       call 0x1fae0                            ; RVA 0x1fae0
+  02289c  57                   push edi                              
+  02289d  68 04 01 00 00       push 0x104                            
+  0228a2  56                   push esi                              
+  0228a3  8d 85 f8 fe ff ff    lea eax, [ebp-0x108]                  
+  0228a9  50                   push eax                              
+  0228aa  e8 11 7e 01 00       call 0x3a6c0                            ; RVA 0x3a6c0
+  0228af  8d 85 f8 fe ff ff    lea eax, [ebp-0x108]                  
+  0228b5  c6 45 fb 00          mov [ebp-0x5], 0x0                    
+  0228b9  50                   push eax                              
+  0228ba  ff 15 c4 11 04 15    call [0x150411c4]                       ; KERNEL32.dll!GetFileAttributesA
+  0228c0  c1 e8 04             shr eax, 0x4                          
+  0228c3  f7 d0                not eax                               
+  0228c5  a8 01                test al, 0x1                          
+  0228c7  75 4b                jne 0x22914                           
+  0228c9  80 3e 5c             cmp byte [esi], 0x5c                  
+  0228cc  74 34                je 0x22902                            
+  0228ce  8b 3d bc 12 04 15    mov edi, [0x150412bc]                 
+  0228d4  68 b0 37 04 15       push 0x150437b0                       
+  0228d9  56                   push esi                              
+  0228da  ff d7                call edi                              
+  0228dc  83 c4 08             add esp, 0x8                          
+  0228df  85 c0                test eax, eax                         
+  0228e1  75 1f                jne 0x22902                           
+  0228e3  68 b4 37 04 15       push 0x150437b4                       
+  0228e8  56                   push esi                              
+  0228e9  ff d7                call edi                              
+  0228eb  83 c4 08             add esp, 0x8                          
+  0228ee  85 c0                test eax, eax                         
+  0228f0  75 10                jne 0x22902                           
+  0228f2  50                   push eax                              
+  0228f3  8d 95 f8 fe ff ff    lea edx, [ebp-0x108]                  
+  0228f9  8b ce                mov ecx, esi                          
+  0228fb  e8 f0 c9 ff ff       call 0x1f2f0                            ; RVA 0x1f2f0
+  022900  eb 12                jmp 0x22914                             ; RVA 0x22914
+  022902  68 04 01 00 00       push 0x104                            
+  022907  56                   push esi                              
+  022908  8d 85 f8 fe ff ff    lea eax, [ebp-0x108]                  
+  02290e  50                   push eax                              
+  02290f  e8 ac 7d 01 00       call 0x3a6c0                            ; RVA 0x3a6c0
+  022914  53                   push ebx                              
+  022915  8d 8d f8 fe ff ff    lea ecx, [ebp-0x108]                  
+  02291b  e8 a0 c7 ff ff       call 0x1f0c0                            ; RVA 0x1f0c0
+  022920  8b 5d 10             mov ebx, [ebp+0x10]                   
+  022923  8b f8                mov edi, eax                          
+  022925  f6 c3 01             test bl, 0x1                          
+  022928  74 2b                je 0x22955                            
+  02292a  85 ff                test edi, edi                         
+  02292c  75 27                jne 0x22955                           
+  02292e  6a 0f                push 0xf                              
+  022930  e8 3b ae ff ff       call 0x1d770                            ; RVA 0x1d770
+
+## Storm!268 查/建档（0x22d20..0x2306a）
+  # 返回码：0 失败 / 2 文件或对象已就绪 / 1 新建嵌套档案。
+  # 嵌套分支置 [archive+0x110]=0xffffffff、[archive+0x118]=查表结果。
+## Storm!293 重开（0x22ae0..0x22d1b）
+  # 293 重开参数序：266(name=edi, arg2=[ebp+0x10], arg3=[ebp+0x14], out=[ebp+0x18])。
+### 293 全量（0x22ae0..0x22d1b）
+  022ae0  55                   push ebp                              
+  022ae1  8b ec                mov ebp, esp                          
+  022ae3  81 ec 10 01 00 00    sub imm32 0x110                       
+  022ae9  a1 00 97 04 15       mov eax, [0x15049700]                 
+  022aee  33 c5                xor eax, ebp                          
+  022af0  89 45 fc             mov [ebp-0x4], eax                    
+  022af3  8b 0d 4c c4 04 15    mov ecx, [0x1504c44c]                 
+  022af9  33 c0                xor eax, eax                          
+  022afb  f6 c1 01             test cl, 0x1                          
+  022afe  ba 01 00 00 00       mov edx, 0x1                          
+  022b03  53                   push ebx                              
+  022b04  8b 5d 18             mov ebx, [ebp+0x18]                   
+  022b07  0f 45 c2             cmovne eax, edx                       
+  022b0a  89 9d f4 fe ff ff    mov [ebp-0x10c], ebx                  
+  022b10  57                   push edi                              
+  022b11  8b 7d 0c             mov edi, [ebp+0xc]                    
+  022b14  f6 c1 02             test cl, 0x2                          
+  022b17  74 03                je 0x22b1c                            
+  022b19  83 c8 02             or eax, 0x2                           
+  022b1c  8b 15 bc 94 04 15    mov edx, [0x150494bc]                 
+  022b22  85 d2                test edx, edx                         
+  022b24  7e 02                jle 0x22b28                           
+  022b26  75 07                jne 0x22b2f                           
+  022b28  85 c9                test ecx, ecx                         
+  022b2a  75 03                jne 0x22b2f                           
+  022b2c  83 c8 01             or eax, 0x1                           
+  022b2f  8d 8d f0 fe ff ff    lea ecx, [ebp-0x110]                  
+  022b35  51                   push ecx                              
+  022b36  50                   push eax                              
+  022b37  57                   push edi                              
+  022b38  ff 75 08             push [ebp+0x8]                        
+  022b3b  e8 e0 01 00 00       call 0x22d20                            ; RVA 0x22d20
+  022b40  85 c0                test eax, eax                         
+  022b42  75 12                jne 0x22b56                           
+  022b44  5f                   pop edi                               
+  022b45  5b                   pop ebx                               
+  022b46  8b 4d fc             mov ecx, [ebp-0x4]                    
+  022b49  33 cd                xor ecx, ebp                          
+  022b4b  e8 98 c3 01 00       call 0x3eee8                            ; RVA 0x3eee8
+  022b50  8b e5                mov esp, ebp                          
+  022b52  5d                   pop ebp                               
+  022b53  c2 14 00             ret 0x14                              
+  022b56  56                   push esi                              
+  022b57  68 fc c2 04 15       push 0x1504c2fc                       
+  022b5c  ff 15 20 11 04 15    call [0x15041120]                       ; KERNEL32.dll!EnterCriticalSection
+  022b62  8b b5 f0 fe ff ff    mov esi, [ebp-0x110]                  
+  022b68  83 be 10 01 00 00 ff cmp [esi+0x110], 0xff                 
+  022b6f  74 6a                je 0x22bdb                            
+  022b71  56                   push esi                              
+  022b72  e8 99 ea ff ff       call 0x21610                            ; RVA 0x21610
+  022b77  68 fc c2 04 15       push 0x1504c2fc                       
+  022b7c  ff 15 24 11 04 15    call [0x15041124]                       ; KERNEL32.dll!LeaveCriticalSection
+  022b82  a1 4c c4 04 15       mov eax, [0x1504c44c]                 
+  022b87  33 d2                xor edx, edx                          
+  022b89  a8 01                test al, 0x1                          
+  022b8b  b9 01 00 00 00       mov ecx, 0x1                          
+  022b90  0f 45 d1             cmovne edx, ecx                       
+  022b93  a8 02                test al, 0x2                          
+  022b95  74 03                je 0x22b9a                            
+  022b97  83 ca 02             or edx, 0x2                           
+  022b9a  8b 0d bc 94 04 15    mov ecx, [0x150494bc]                 
+  022ba0  85 c9                test ecx, ecx                         
+  022ba2  7e 02                jle 0x22ba6                           
+  022ba4  75 07                jne 0x22bad                           
+  022ba6  85 c0                test eax, eax                         
+  022ba8  75 03                jne 0x22bad                           
+  022baa  83 ca 01             or edx, 0x1                           
+  022bad  8d 85 f8 fe ff ff    lea eax, [ebp-0x108]                  
+  022bb3  8b cf                mov ecx, edi                          
+  022bb5  50                   push eax                              
+  022bb6  e8 75 c4 ff ff       call 0x1f030                            ; RVA 0x1f030
+  022bbb  53                   push ebx                              
+  022bbc  ff 75 14             push [ebp+0x14]                       
+  022bbf  ff 75 10             push [ebp+0x10]                       
+  022bc2  57                   push edi                              
+  022bc3  e8 58 fc ff ff       call 0x22820                            ; RVA 0x22820
+  022bc8  5e                   pop esi                               
+  022bc9  5f                   pop edi                               
+  022bca  5b                   pop ebx                               
+  022bcb  8b 4d fc             mov ecx, [ebp-0x4]                    
+  022bce  33 cd                xor ecx, ebp                          
+  022bd0  e8 13 c3 01 00       call 0x3eee8                            ; RVA 0x3eee8
+  022bd5  8b e5                mov esp, ebp                          
+  022bd7  5d                   pop ebp                               
+  022bd8  c2 14 00             ret 0x14                              
+  022bdb  8b 86 18 01 00 00    mov eax, [esi+0x118]                  
+  022be1  f7 40 0c 00 ff 01 00 test [eax+0xc], 0x1ff00               
+  022be8  0f 85 00 01 00 00    jcc32 0x22cee                         
+  022bee  6a 08                push 0x8                              
+  022bf0  6a fe                push -0x2                             
+  022bf2  68 bc b5 04 15       push 0x1504b5bc                       
+  022bf7  68 5c 02 00 00       push 0x25c                            
+  022bfc  e8 2f 8c 00 00       call 0x2b830                            ; RVA 0x2b830
+  022c01  8b d8                mov ebx, eax                          
+  022c03  85 db                test ebx, ebx                         
+  022c05  74 0f                je 0x22c16                            
+  022c07  c7 03 00 00 00 00    mov [ebx], 0x0                        
+  022c0d  c7 43 04 00 00 00 00 mov [ebx+0x4], 0x0                    
+  022c14  eb 02                jmp 0x22c18                             ; RVA 0x22c18
+  022c16  33 db                xor ebx, ebx                          
+  022c18  68 04 01 00 00       push 0x104                            
+  022c1d  57                   push edi                              
+  022c1e  8d 43 08             lea eax, [ebx+0x8]                    
+  022c21  50                   push eax                              
+  022c22  e8 99 7a 01 00       call 0x3a6c0                            ; RVA 0x3a6c0
+  022c27  8b 86 14 01 00 00    mov eax, [esi+0x114]                  
+  022c2d  6a 00                push 0x0                              
+  022c2f  68 aa 11 00 00       push 0x11aa                           
+  022c34  68 88 37 04 15       push 0x15043788                       
+  022c39  8b 80 0c 01 00 00    mov eax, [eax+0x10c]                  
+  022c3f  89 83 0c 01 00 00    mov [ebx+0x10c], eax                  
+  022c45  8b 86 14 01 00 00    mov eax, [esi+0x114]                  
+  022c4b  6a 20                push 0x20                             
+  022c4d  8b 80 10 01 00 00    mov eax, [eax+0x110]                  
+  022c53  89 83 10 01 00 00    mov [ebx+0x110], eax                  
+  022c59  8b 45 14             mov eax, [ebp+0x14]                   
+  022c5c  c1 e8 02             shr eax, 0x2                          
+  022c5f  83 e0 01             and eax, 0x1                          
+  022c62  c7 83 58 02 00 00 00 00 00 00 mov [ebx+0x258], 0x0                  
+  022c6c  89 83 14 01 00 00    mov [ebx+0x114], eax                  
+  022c72  8b 45 10             mov eax, [ebp+0x10]                   
+  022c75  89 83 18 01 00 00    mov [ebx+0x118], eax                  
+  022c7b  c7 83 48 01 00 00 01 00 00 00 mov [ebx+0x148], 0x1                  
+  022c85  89 b3 4c 01 00 00    mov [ebx+0x14c], esi                  
+  022c8b  e8 a0 8b 00 00       call 0x2b830                            ; RVA 0x2b830
+  022c90  ff b5 f4 fe ff ff    push [ebp-0x10c]                      
+  022c96  8b 55 14             mov edx, [ebp+0x14]                   
+  022c99  8b cb                mov ecx, ebx                          
+  022c9b  ff b3 10 01 00 00    push [ebx+0x110]                      
+  022ca1  89 83 38 01 00 00    mov [ebx+0x138], eax                  
+  022ca7  8b 86 18 01 00 00    mov eax, [esi+0x118]                  
+  022cad  8b 00                mov eax, [eax]                        
+  022caf  89 83 30 01 00 00    mov [ebx+0x130], eax                  
+  022cb5  8b 86 18 01 00 00    mov eax, [esi+0x118]                  
+  022cbb  8b 70 08             mov esi, [eax+0x8]                    
+  022cbe  03 30                add esi, [eax]                        
+  022cc0  89 b3 34 01 00 00    mov [ebx+0x134], esi                  
+  022cc6  e8 25 de ff ff       call 0x20af0                            ; RVA 0x20af0
+  022ccb  68 fc c2 04 15       push 0x1504c2fc                       
+  022cd0  ff 15 24 11 04 15    call [0x15041124]                       ; KERNEL32.dll!LeaveCriticalSection
+  022cd6  5e                   pop esi                               
+  022cd7  5f                   pop edi                               
+  022cd8  b8 01 00 00 00       mov eax, 0x1                          
+  022cdd  5b                   pop ebx                               
+  022cde  8b 4d fc             mov ecx, [ebp-0x4]                    
+  022ce1  33 cd                xor ecx, ebp                          
+  022ce3  e8 00 c2 01 00       call 0x3eee8                            ; RVA 0x3eee8
+  022ce8  8b e5                mov esp, ebp                          
+  022cea  5d                   pop ebp                               
+  022ceb  c2 14 00             ret 0x14                              
+  022cee  56                   push esi                              
+  022cef  e8 1c e9 ff ff       call 0x21610                            ; RVA 0x21610
+  022cf4  68 ee 03 00 00       push 0x3ee                            
+  022cf9  e8 72 aa ff ff       call 0x1d770                            ; RVA 0x1d770
+  022cfe  68 fc c2 04 15       push 0x1504c2fc                       
+  022d03  ff 15 24 11 04 15    call [0x15041124]                       ; KERNEL32.dll!LeaveCriticalSection
+  022d09  8b 4d fc             mov ecx, [ebp-0x4]                    
+  022d0c  33 c0                xor eax, eax                          
+  022d0e  5e                   pop esi                               
+  022d0f  5f                   pop edi                               
+  022d10  33 cd                xor ecx, ebp                          
+  022d12  5b                   pop ebx                               
+  022d13  e8 d0 c1 01 00       call 0x3eee8                            ; RVA 0x3eee8
+  022d18  8b e5                mov esp, ebp                          
+  022d1a  5d                   pop ebp                               
+  022d1b  c2 14 00             ret 0x14                              
+
+## Storm!0x20af0 档案链表插入（按 [node+0x118] 降序）
+  # 自 [0x150494bc] 起，边 [edi+0x118] <= 新键 即停；在哨兵 0x150494b8
+  # 或该节点之后做双向链拼接，故链表按键值降序，等键新节点排在旧节点之前。
+  # 成功返回 1，头解析/插入失败返回 0。
+  # 头部读取 0x1000 字节并校验 'MPQ\x1a'，失败走 0x1e480 + 0x8510006c。
+### 0x20af0 插入段（0x20d7a..0x20deb）
+  020d7a  8b 3d bc 94 04 15    mov edi, [0x150494bc]                 
+  020d80  85 ff                test edi, edi                         
+  020d82  7e 1f                jle 0x20da3                           
+  020d84  8b 86 18 01 00 00    mov eax, [esi+0x118]                  
+  020d8a  8d 9b 00 00 00 00    lea ebx, [ebx]                        
+  020d90  39 87 18 01 00 00    cmp [edi+0x118], eax                  
+  020d96  7e 0d                jle 0x20da5                           
+  020d98  8b 7f 04             mov edi, [edi+0x4]                    
+  020d9b  85 ff                test edi, edi                         
+  020d9d  7e 04                jle 0x20da3                           
+  020d9f  75 ef                jne 0x20d90                           
+  020da1  eb 02                jmp 0x20da5                             ; RVA 0x20da5
+  020da3  33 ff                xor edi, edi                          
+  020da5  8b 16                mov edx, [esi]                        
+  020da7  85 d2                test edx, edx                         
+  020da9  74 29                je 0x20dd4                            
+  020dab  8b 4e 04             mov ecx, [esi+0x4]                    
+  020dae  85 c9                test ecx, ecx                         
+  020db0  7f 04                jg 0x20db6                            
+  020db2  f7 d1                not ecx                               
+  020db4  eb 07                jmp 0x20dbd                             ; RVA 0x20dbd
+  020db6  8b c6                mov eax, esi                          
+  020db8  2b 42 04             sub eax, [edx+0x4]                    
+  020dbb  03 c8                add ecx, eax                          
+  020dbd  89 11                mov [ecx], edx                        
+  020dbf  8b 0e                mov ecx, [esi]                        
+  020dc1  8b 46 04             mov eax, [esi+0x4]                    
+  020dc4  89 41 04             mov [ecx+0x4], eax                    
+  020dc7  c7 06 00 00 00 00    mov [esi], 0x0                        
+  020dcd  c7 46 04 00 00 00 00 mov [esi+0x4], 0x0                    
+  020dd4  85 ff                test edi, edi                         
+  020dd6  ba b8 94 04 15       mov edx, 0x150494b8                   
+  020ddb  0f 45 d7             cmovne edx, edi                       
+  020dde  8b 0a                mov ecx, [edx]                        
+  020de0  89 0e                mov [esi], ecx                        
+  020de2  8b 41 04             mov eax, [ecx+0x4]                    
+  020de5  89 46 04             mov [esi+0x4], eax                    
+  020de8  89 71 04             mov [ecx+0x4], esi                    
+  020deb  89 32                mov [edx], esi                        
+
+## Storm!0x1f850 查档起点
+  # 查找自链头 0x150494bc 起、沿 [node+4] 依次尝试，故键值降序=查找优先序。
+
+## Game.dll 0x20e20 开档参数普查
+  # #266(name, idx, flags, &slot)：前两档 idx=0/1、flags=2；
+  # 第二档 idx=2 为 NULL 槽、idx=3=War3XLocal.mpq、flags=2；
+  # War3Patch idx=8、flags=6。
+  # #267("(teen)",&out) 命中 → #253(out) 关闭 → 循环 idx 0x12/0x13、flags=6 走 #293。
+  # 仅第一档 idx=0 的 #266 返回 0 才致命（0x277c0(3)），其余失败静默。
+
+## Game.dll 开档表内容（VA + 字符串）
+  [0x6fb59000] = 0x6f950ae8 'War3.mpq'
+  [0x6fb59004] = 0x6f950af4 'War3X.mpq'
+  [0x6fb59008] = 0x0 None
+  [0x6fb5900c] = 0x6f950b00 'War3XLocal.mpq'
+  [0x6fb59028] = 0x6f950b50 't.mpq'
+  [0x6fb5902c] = 0x6f950b58 'tx.mpq'
+  [0x6fb59030] = 0x6fbb7fe0（槽缓冲指针）
+  [0x6fb59034] = 0x6fbb7fe4（槽缓冲指针）
+  [0x6fb59038] = 0x6fbb7fe8（槽缓冲指针）
+  [0x6fb5903c] = 0x6fbb7fec（槽缓冲指针）
+  # 勘误：开档表第二档 0x6fb59008 的 idx2 槽为 NULL，本闸只开
+  # War3XLocal.mpq(idx3)；War3_low/_med 等指针存在于 0x6fb59010.. 但本闸不读。
+
+## 覆盖方向（由上述字节事实直接得出，不外推）
+  1. 266 把 arg2 存 [archive+0x118]；Game.dll 传 idx=0/1/2/3/8
+     （idx2 因空名不入链），293 重开传 idx=0x12/0x13（arg3）。
+  2. 0x20af0 按有符号 [node+0x118] 降序插入；查档 0x1f850 自链头顺序尝试。
+  3. 故 (teen) 命中时：tx.mpq(0x13) → t.mpq(0x12) → War3Patch.mpq(8) →
+     War3XLocal(3) → War3X(1) → War3(0)。
+  4. (teen) 未命中时：War3Patch.mpq(8) 先于三个已开基础档。
+  5. 等键新档案排在旧档案之前（cmp 用 jle 停，新节点插在旧节点前）。
+
+## 未闭合
+  1. flags 各位（1/2/4）的语义命名未证；仅记录取值与分支。
+  2. 293 嵌套分支 [archive+0x118] 的二次含义（266 侧为序键，268/293 嵌套侧
+     由查表 0x1f850 出参写入）未统一，须单独取证。
+  3. 0x1f850 内部查找/路径拼接算法（前缀 +0x154、+0x258 状态）未逐支解。
+  4. MPQ 内容实际读取时的覆盖结果未运行验证；本探针只证表序与调用参数。
+
+# 断言 193/193 通过

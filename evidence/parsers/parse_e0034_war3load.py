@@ -101,6 +101,16 @@ def decode_one(b, i, va):
     if op == 0x6A:
         imm = b[i + 1]
         return 2, "push", ("0x%x" % imm) if imm < 0x80 else "-0x%x" % (256 - imm)
+    if op in (0x69, 0x6B):
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = REGS[rm] if mod == 3 else render_mem(
+            mod2, rm2, disp2, b[i + 2] if mod2 != 3 and rm2 == 4 else None)
+        if op == 0x6B:
+            imm = b[i + 1 + n]
+            return 2 + n, "imul", "%s, %s, 0x%x" % (REGS[reg], operand, imm)
+        imm = struct.unpack_from("<I", b, i + 1 + n)[0]
+        return 5 + n, "imul", "%s, %s, 0x%x" % (REGS[reg], operand, imm)
     if op == 0xE8:
         rel = struct.unpack_from("<i", b, i + 1)[0]
         return 5, "call", "0x%x" % (va + 5 + rel)
@@ -200,6 +210,8 @@ def decode_one(b, i, va):
             return 1 + n, "not", operand
         if reg == 3:
             return 1 + n, "neg", operand
+        if reg in (4, 5, 6, 7):
+            return 1 + n, {4: "mul", 5: "imul", 6: "div", 7: "idiv"}[reg], operand
         raise Undecodable("F7 /%d 未覆盖" % reg)
     if op in (0x80, 0x83):
         n, mod, rm, reg = modrm_len(b, i + 1)
@@ -254,6 +266,17 @@ def decode_one(b, i, va):
     if op in (0xA1, 0xA3):
         va2 = struct.unpack_from("<I", b, i + 1)[0]
         return 5, "mov", ("eax, [0x%x]" if op == 0xA1 else "[0x%x], eax") % va2
+    if op == 0xA8:
+        return 2, "test", "al, 0x%x" % b[i + 1]
+    if op == 0xA9:
+        return 5, "test", "eax, 0x%x" % struct.unpack_from("<I", b, i + 1)[0]
+    if op == 0xF3 and b[i + 1] == 0x0F and b[i + 2] in (0x6F, 0x7F):
+        n, mod, rm, reg = modrm_len(b, i + 3)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 3)
+        mem = render_mem(mod2, rm2, disp2, b[i + 5] if mod2 != 3 and rm2 == 4 else None)
+        if b[i + 2] == 0x6F:
+            return 3 + n, "movdqu", "xmm%d, %s" % (reg, mem)
+        return 3 + n, "movdqu", "%s, xmm%d" % (mem, reg)
     if op == 0xC3:
         return 1, "ret", ""
     if op == 0xC2:
