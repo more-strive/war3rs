@@ -15,7 +15,7 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 | 归档装载序 | FUN_6f020e20：War3.mpq/War3X.mpq/War3XLocal.mpq 表驱动 + War3Patch.mpq(pri 8, flags 6) + (teen) 分支 | E-0003 | 部分证据 | 序号语义已由 E-0006 补证（266/267/270/289/293/423/503/507）；med/low 质量档触发条件；"(teen)" 本档未命中（E-0006），分支不走 |
 | MPQ 双表解密与文件抽取 | Storm.dll crypt 链 FUN_1501fae0/fa60/f500 + 查找 FUN_15020940 + block 扇区/压缩标记分发（0x02=zlib 1.1.3）+ 文件密钥/扇区加密（FUN_15022d20 序号 268：strrchr 基名 HashString(type3)、0x20000 调整、表 key−1/扇区 key+序号）；FrameDef.toc 与 63 FDF 全量抽取已验 | E-0006/7 | 已验证 | 0x01/0x08/0x40/0x80 压缩槽；explode 转录；多扇区 +4 表长离群 32 条；0x200 位语义名 |
 | FrameDef 资源面 | FrameDef.toc 63 名单 + 3 模板档闭包（66 档全量；文法缺口 0、模板未闭合 0；帧型 23/属性 1179/INHERITS 164 全闭合）；装载链 FUN_6f0280e0→FUN_6f090b70→FUN_6f066590 定位；解析管线 FUN_6f06ada0→词法器 FUN_6f06d6d0（状态机表）→哈希分发 FUN_6f0655a0 + **关键字-token 全表 158 名 0x101-0x1e9**（.rdata 0x6f958634） | E-0007/10/14/16/19/23 | 部分证据 | 值语义（1179 属性逐名）与三层工厂逐对映射（注册链已闭 E-0019；断言簇伪代码入库）；INHERITS 应用算法；GLUE 变体注册路径 |
-| FDF 结构解析器（Rust） | fdf::{lexer,parse}：行纪律值规则（1031 处实证）+ 引号感知词法（zh-CN 尾巴口径）；66 档全量 0 错 + E-0010 计数锚全中（281 顶层帧/861 条目/305-164-0 模板闭包） | E-0023 | 已验证 | 与原版全等价（处理器注册表/词法转移表）；值语义解释 |
+| FDF 结构解析器（Rust） | fdf::{lexer,parse}：行纪律值规则（1031 处实证）+ 引号感知词法（zh-CN 尾巴口径）；66 档全量 0 错 + E-0010 计数锚全中（281 顶层帧/861 条目/305-164-0 模板闭包） | E-0023/24 | 已验证 | 与原版全等价（处理器注册表/词法转移表）；值语义解释；INHERITS 施加算法（约束三则已锚：同类/仅 Frame 用 WC/1278-388 分布） |
 | 版本门控 | FUN_6f029960：Ordinal_289 轮询 + FixedString/CDataSt 比对 | E-0003 | 部分证据 | 门控失败的用户可见行为 |
 | 资料片 relaunch | FUN_6f2ce350：DAT_6fb592f0→"Warcraft III.exe"/"Frozen Throne.exe"；六档 MPQ 名 | E-0003 | 部分证据 | 触发条件与用户可见流程 |
 | 设置系统（注册表持久化） | CPreferencesWar3（单例 FUN_6f023e00/DAT_6fbb8080，读取器 FUN_6f023ed0，域 0..0x4e 共 79 项，默认表+blob；子键 \Sound \Gameplay \String \Misc \Map；reswidth=800 等默认已证） | E-0005 | 部分证据 | 79 项全清单；写侧路径 |

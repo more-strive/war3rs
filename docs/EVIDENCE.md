@@ -298,5 +298,16 @@ REA 证据 ID / 原始结果 / 地址：
 - 验证：`crates/war3/tests/fdf_e0010.rs`——66 档全量解析 0 错 + E-0010 计数锚全中：IncludeFile 57、StringList 3 档/条目 861、顶层 Texture 7/String 17/Frame 281（=128+模板档 153）、帧型 23 型逐型 ≥ 语料直方图（TEXT 616…SIMPLECHECKBOX 1）、模板闭包 定义 305/引用 164/未闭合 0；DialogWar3 实文抽样锚。`./war3rs.ps1 test` 全绿（17 项）、`build` release 绿。
 - 适用范围：结构层解析（语料等价）；与 Game.dll 原解析器的全等价待处理器注册表/词法转移表取证。
 - 未决：值语义（1179 属性逐名）；处理器注册表（语句边界在原版由处理器存在性决定，本实现以行纪律等价之）；INHERITS 应用算法；GLUE 变体注册路径。
+### E-0024 INHERITS 语料约束三则（AST 精确测定，已验证，2026-11-10 第三窗续五）
+
+- 目标：E-0010/0023 语料 AST（66 档），纯本地测定，无新 REA。
+- 事实（`crates/war3/tests/fdf_inherits_e0024.rs` 全量断言，零违例）：
+  ①**同类继承**——宿主声明形态与目标模板声明形态一致（Frame←Frame 模板、String←String、Texture←Texture），1278 处引用全量零跨类；
+  ②**WITHCHILDREN 仅 Frame 宿主**（388/1278）；
+  ③宿主分布 Frame 1211 / String 55 / Texture 12；引用总次数 1278（E-0010 的 164 为去重名数）；模板定义面 305 名（前向引用合法——跨文件先用后定义，两遍解析测定）。
+- 适用范围：语料约束（war3.mpq zh-CN 1.27 基准）；原版施加算法（属性拷贝集/子帧克隆语义/WITHCHILDREN 差异）仍未取证。
+- 过程注记：本轮曾投 REA job 取 Game.dll INHERITS 施加器（job-e24-inherits.json），撞并行窗口 Storm.dll 会话（桥冷被其占用），产出错靶作废未入库；Game.dll 侧证据待桥空后重投。
+- 未决：INHERITS 施加算法 REA（FUN_6f07f6a0 注册 API/FUN_6f06aef0·6f06b030 模板查找）；WC 的子帧克隆语义；跨类继承在原版是否被拒绝（语料零例不能证禁止）。
+
 
 当前待办（2026-11-10 E-0021 后）：E-0001/2/3/4/5/8/9/10/13/14/15/17/19/21 部分证据、E-0016 帧型注册表已闭、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）；E-0017 已闭合 CFrame 基类构造与 INI/CBattleNetGateways 装载链（Ordinal_421 注册表新序号）；E-0019 已闭合 FDF 帧创建管线（注册初始化/走查/断言簇分类）；E-0020 已闭合 24 屏构造包装类归属定案；E-0021 已闭合 CLayer 基类（E-0017 未决 FUN_6f097050）+AUGATEWAY 解析器（VER/ZONE/ENU/struct AUGATEWAY）+bnserver 在档 explode/realms 档内无（17/18/21/22 修正、#23 层级精确化）与构造基类三分族。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0019 管线；32 工厂↔23 包装逐对映射）→ 构造基族取证（FUN_6f0abdc0 对话框基类/FUN_6f288a90 第三族/尾组四函数/E-0017 未决 FUN_6f097050 更深基类与 INI 解析器体）→ CMainMenu this[0x128] 子对象与 ScoreScreen 11 面 → SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面+E-0012 结构面已锚（主窗/BlizPlay/像素格式/GL 上下文/显示切换/present 六函数伪码在案）；渲染 E-0018 已闭合语义面（wndproc/总装/GL 扩展面极小=LockArrays+Multitexture/模式表 24 行/gamma 公式）；渲染 E-0022 已闭合收尾刀（GL 初始状态重放全景=this 结构即状态模型层镜像原型/设备释放恢复原始 ramp/引擎初始化入口 FUN_6f0e3210/总装为虚表间接调用）；G1 静态面主体闭合，E-0022 第二轮已清尾巴（虚表槽 0x6f95d96c/偏好 gamma 消费方 FUN_6f0e7750 确认/视口栈初始化与脏检查），**G1 静态面全部闭合**；渲染线 ADR 按 G4 门槛待 G2（FDF 首屏契约）闭合后立，S0 契约随后；渲染窗下一步可转 G3 前置取证（BLP 格式/ijl15 Ordinal_2/3/4 语义，E-0011 未决，与 FDF 线不冲突）。先取证，后实现。
