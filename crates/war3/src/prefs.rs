@@ -1,36 +1,61 @@
-//! CPreferencesWar3 静态偏好表（Game.dll `.rdata`）。
+//! CPreferencesWar3 偏好表与读写契约（Game.dll `.rdata` / 静态代码面）。
 //!
-//! 证据：E-0005（读取器 `FUN_6f023ed0`：域 `0..0x4e`=79 项、未命中以 `atol(默认值串)`
-//! 取值后回存、176 处调用点）、E-0009（表布局 79×16、字段语义修正、子键数组、blob 形状、
-//! 名称链"顺序假设+锚点验证"）、E-0028（本实现 + 真档回归双实现对照）。
+//! 证据链：
+//! - E-0005：读取器 `FUN_6f023ed0` 域 `0..0x4e`（79 项）、未命中以 `atol(默认值串)` 取值后回存。
+//! - E-0009：表区与串池形状（79×16、子键指针数组、blob 布局）。
+//! - E-0028：本实现 + 真档回归双实现对照。
+//! - **E-0032**：表基址与字段偏移代码级定案（`0x6f950dc8` 起 79×16，
+//!   `{char* 名称; int 子键索引; int 值类型; char* 默认值}`），名称由**数组直索引**
+//!   而非链式假设；读侧数值/字符串双路、写侧选择器哨兵、注册表键构造全部落代码。
 //!
-//! 只做**静态表读取**：名称、默认值串、注册表子键索引、字段原值。
-//! 未取证面一律不实现——偏好写入路径、子键索引的代码级消费方、字段 0 语义
-//! （E-0009 未决 1/2/6）保持开放，不在此处猜测，也不臆造缺省行为。
+//! 勘误（E-0032 对 E-0009/E-0028 的订正）：旧实现按 `0x6f950dd0` 取基址，
+//! 名称靠「前项第 3 字段」链式补偿才凑对，子键索引整体错位一项（Video 组被记成
+//! 22 项，实为 23 项；末项 `chatsupport` 实属 `\Misc`，非「被 `\Video` 常量占用」）。
+//!
+//! 仍未取证、故不实现：缓存桶结构（`this+0x44`/`this+0x4c` 数值桶、
+//! `this+0x1c`/`this+0x24` 字符串桶的节点布局与扩容算法）、`FUN_6f023cc0` 的用途
+//! （读后丢弃）、序号族 421–426/501–503 的导出归属。
 
 use crate::pe::PeImage;
 
-/// 表区 RVA（E-0005 定案；= VA 0x6f950dd0）。
-pub const TABLE_RVA: u32 = 0x0095_0dd0;
-/// 表项数：偏好域 `0..0x4e`（E-0005）。
+/// 表基址 RVA（E-0032 代码级：`{name, subkey, kind, default}`，= VA 0x6f950dc8）。
+pub const TABLE_RVA: u32 = 0x0095_0dc8;
+/// 表项数：偏好域 `0..0x4e`（E-0005 读侧边界 + E-0032 写侧 0x50 全量循环上界）。
 pub const ENTRY_COUNT: usize = 79;
-/// 表项字节数（E-0005/E-0009：4 个 dword）。
+/// 表项字节数（4 个 dword，E-0009/E-0032）。
 pub const ENTRY_SIZE: usize = 16;
-/// 名称/默认值串池 RVA（= 表区终点，E-0009）。
+/// 最大合法 id（读侧 `0x4e < id` 即失败，E-0005/E-0032）。
+pub const MAX_ID: u32 = 0x4e;
+/// 写侧哨兵：无操作（`FUN_6f025550` 立即返回，E-0032）。
+pub const SELECTOR_NONE: u32 = 0x4f;
+/// 写侧哨兵：全量（循环 `0..0x4e`，E-0032 `FUN_6f025550`/`FUN_6f024bf0`）。
+pub const SELECTOR_ALL: u32 = 0x50;
+
+/// 字段偏移（E-0032 三处独立解引用同一基址）。
+pub const OFF_NAME: u32 = 0;
+pub const OFF_SUBKEY: u32 = 4;
+pub const OFF_KIND: u32 = 8;
+pub const OFF_DEFAULT: u32 = 12;
+
+/// 名称/默认值串池 RVA（= `\Sound` 串起点，E-0009）。
 pub const BLOB_RVA: u32 = 0x0095_12c0;
 /// 子键指针数组 RVA（6 项 + NULL，E-0009）。
 pub const SUBKEY_ARRAY_RVA: u32 = 0x0095_0dac;
 /// 子键数（`\Video \Sound \Gameplay \String \Misc \Map`）。
 pub const SUBKEY_COUNT: usize = 6;
-/// 空串常量 VA（8 字节全零；f0=1 各项默认值指向此，E-0009）。
+/// 空串常量 VA（8 字节全零；字符串型默认值指向此，E-0009/E-0032）。
 pub const EMPTY_STRING_VA: u32 = 0x6f95_0d90;
+/// 注册表根键（`Ordinal_501(buf,"Warcraft III",0x104)`，E-0005/E-0032）。
+pub const KEY_ROOT: &str = "Warcraft III";
+/// 写侧字符串缓冲上限（读串 `0x1000`，写串同值，E-0032）。
+pub const STRING_MAX: u32 = 0x1000;
 
 /// 串池扫描窗口上限（实际以字符串样式终止点为界，E-0009）。
 const BLOB_SCAN_WINDOW: u32 = 0x1000;
 /// 单串读取上限（防越界）。
 const CSTR_MAX: usize = 96;
 
-/// 注册表子键族（索引即表项第 4 字段 f3，E-0009 结构证据）。
+/// 注册表子键族（索引即表项第 2 字段，E-0009 结构证据 + E-0032 直索引）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SubKey {
     Video,
@@ -42,7 +67,7 @@ pub enum SubKey {
 }
 
 impl SubKey {
-    /// 子键索引（f3）→ 子键；越界返回 `None`。
+    /// 子键索引 → 子键；越界返回 `None`。
     pub fn from_index(index: i32) -> Option<Self> {
         match index {
             0 => Some(Self::Video),
@@ -55,7 +80,7 @@ impl SubKey {
         }
     }
 
-    /// 注册表子键名（含前导反斜杠，与 `.rdata` 串一致）。
+    /// 子键名（含前导反斜杠，与 `.rdata` 串一致）。
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Video => "\\Video",
@@ -66,23 +91,128 @@ impl SubKey {
             Self::Map => "\\Map",
         }
     }
+
+    /// 注册表子键路径（`"Warcraft III" + 子键`，E-0032 `Ordinal_501`/`Ordinal_503` 形状）。
+    pub fn registry_key(self) -> String {
+        let mut key = String::with_capacity(KEY_ROOT.len() + self.as_str().len());
+        key.push_str(KEY_ROOT);
+        key.push_str(self.as_str());
+        key
+    }
 }
 
-/// 一个偏好表项（字段名按 E-0009 的 f0/f3 原值保留，语义未证不臆造）。
+/// 值类型（表项第 3 字段 f0）。E-0032 代码级证据：
+/// 构造器按 0/1 计数分配两套缓存（`this+0x44` 数值 / `this+0x1c` 字符串），
+/// 读、写、应用分发全部按该字段二选一。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ValueKind {
+    /// 0：整型，读取走 `atol(默认值串)`，应用走 `FUN_6f023310` 的 switch。
+    Int,
+    /// 1：字符串型，读取取默认值串整串，应用为 `FUN_6f023300`（恒 0，无动作）。
+    Text,
+}
+
+impl ValueKind {
+    /// 表项原值 → 值类型；0/1 之外为未取证取值。
+    pub fn from_flag(flag: i32) -> Option<Self> {
+        match flag {
+            0 => Some(Self::Int),
+            1 => Some(Self::Text),
+            _ => None,
+        }
+    }
+
+    /// 值类型 → 表项原值。
+    pub fn flag(self) -> i32 {
+        match self {
+            Self::Int => 0,
+            Self::Text => 1,
+        }
+    }
+
+    /// 读取后是否有应用动作。`FUN_6f023310`（整型）按 id 分发消费方，
+    /// `FUN_6f023300`（字符串型）恒返回 0——故字符串型无应用动作（E-0032）。
+    pub fn has_apply_action(self) -> bool {
+        matches!(self, Self::Int)
+    }
+}
+
+/// 写侧/装载侧形参语义（E-0032 `FUN_6f025550` / `FUN_6f024bf0`）：
+/// `0x4f` 立即返回、`0x50` 遍历全部 id、其余按单 id 处理。
+/// 单 id 分支在写侧未见上界校验，越界值属未取证行为，显式建模为 `OutOfRange`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Selector {
+    /// `0x4f`：无操作。
+    None,
+    /// `0x50`：全部 79 项。
+    All,
+    /// 单个偏好 id（`0..=0x4e`）。
+    One(u32),
+    /// 以上之外的形参（未取证，不作猜测处理）。
+    OutOfRange(u32),
+}
+
+impl Selector {
+    /// 形参 → 选择器。
+    pub fn from_param(param: u32) -> Self {
+        if param == SELECTOR_NONE {
+            Self::None
+        } else if param == SELECTOR_ALL {
+            Self::All
+        } else if param <= MAX_ID {
+            Self::One(param)
+        } else {
+            Self::OutOfRange(param)
+        }
+    }
+
+    /// 展开为要处理的 id 序列（`None` 为空，`All` 为 0..=0x4e）。
+    pub fn ids(self) -> Vec<u32> {
+        match self {
+            Self::None | Self::OutOfRange(_) => Vec::new(),
+            Self::All => (0..=MAX_ID).collect(),
+            Self::One(id) => vec![id],
+        }
+    }
+}
+
+/// 一个偏好表项（字段语义已由 E-0032 代码级证实，不再以 f0/f3 占位命名）。
 #[derive(Debug, Clone, Copy)]
 pub struct PrefEntry<'a> {
     /// 表项序号（= 偏好域 id，0..78）。
     pub index: usize,
-    /// 名称串。
+    /// 名称串（注册表值名，直索引数组）。
     pub name: &'a str,
-    /// 默认值串（f0=1 各项为空串）。
+    /// 默认值串（字符串型为空串常量）。
     pub default_value: &'a str,
-    /// 表项第 4 字段（子键索引；末项被 `"\Video"` 常量占用，故为 `None`）。
-    pub field3: i32,
-    /// 表项第 1 字段（取值 0/1，语义未证——不作布尔解释）。
-    pub field0: i32,
-    /// 子键归属（由 field3 映射；越界为 `None`）。
+    /// 值类型（表项第 3 字段）。
+    pub kind: ValueKind,
+    /// 子键索引原值（表项第 2 字段）。
+    pub subkey_index: i32,
+    /// 子键归属（由子键索引映射；越界为 `None`）。
     pub subkey: Option<SubKey>,
+}
+
+impl PrefEntry<'_> {
+    /// 注册表值名——即表项名称（E-0032：`Ordinal_423/422/426/425` 第二实参直索引名称数组）。
+    pub fn registry_value_name(&self) -> &str {
+        self.name
+    }
+
+    /// 注册表子键路径；子键索引越界时为 `None`（不猜归属）。
+    pub fn registry_key(&self) -> Option<String> {
+        self.subkey.map(SubKey::registry_key)
+    }
+
+    /// 整型默认值（`atol` 语义）。字符串型项调用此方法无意义，须先判 `kind`。
+    pub fn default_int(&self) -> i64 {
+        atol(self.default_value)
+    }
+
+    /// 字符串型默认值（整串，不经过 `atol`）。
+    pub fn default_text(&self) -> &str {
+        self.default_value
+    }
 }
 
 /// 串池形状（供证据测试比对，非运行时行为）。
@@ -109,12 +239,14 @@ pub enum PrefsError {
     BlobBroken(u32),
     /// 串池扫描越过窗口上限（无终止点）。
     BlobScanOverflow,
-    /// 名称链第 i 环未落在串池串起点或非严格递增。
-    NameChainBroken(usize),
-    /// 默认值指针既非串池串起点也非空串常量。
-    DefaultValueBroken(usize),
+    /// 第 i 项名称指针未落在串池串起点上（E-0032 直索引结构破裂）。
+    NameNotInBlob(usize),
     /// 名称重复或为空。
     BadName(usize),
+    /// 第 i 项默认值指针既非串池串起点也非空串常量。
+    DefaultValueBroken(usize),
+    /// 第 i 项值类型字段不是 0/1。
+    KindUnknown(usize),
 }
 
 /// C `atol` 语义（E-0005：读者以 atol 取默认值）。
@@ -161,14 +293,14 @@ pub struct PreferencesTable<'a> {
 impl<'a> PreferencesTable<'a> {
     /// 从 Game.dll 映像解析偏好表。
     ///
-    /// 名称链规则（E-0009 §"顺序假设+锚点验证"）：`name_0` = 串池中子键族之后的
-    /// 第一串；`name_{i+1}` = 第 i 项第 3 字段所指串。该规则为**结构证据**，
-    /// 未被代码级证实（E-0009 未决 2）——本实现如实沿用，并在解析期做落地校验。
+    /// 结构（E-0032 代码级）：`TABLE_RVA` 起 79 个 16 字节项
+    /// `{char* 名称; int 子键索引; int 值类型; char* 默认值}`；名称逐个直索引，
+    /// 与读侧 `(&PTR_s_reswidth_6f950dc8)[id*4]` 一致，不再依赖链式假设。
     pub fn parse(image: &PeImage<'a>) -> Result<Self, PrefsError> {
         let (blob, blob_end_rva) = scan_blob(image)?;
         let starts: Vec<u32> = blob.iter().map(|(rva, _)| *rva).collect();
 
-        // 子键指针数组：6 项 + NULL；元素 0 指向表尾内嵌 "\Video" 常量（不在串池内）。
+        // 子键指针数组：6 项 + NULL；元素 0 指向表尾内联 "\Video" 常量（不在串池内）。
         let mut subkey_rvas = Vec::with_capacity(SUBKEY_COUNT);
         for k in 0..SUBKEY_COUNT {
             let ptr = image
@@ -184,46 +316,32 @@ impl<'a> PreferencesTable<'a> {
                 return Err(PrefsError::SubkeyNotInBlob);
             }
         }
-        let last_subkey = *subkey_rvas.iter().max().unwrap();
-        let name0_rva = starts
-            .iter()
-            .copied()
-            .find(|&rva| rva > last_subkey)
-            .ok_or(PrefsError::NameChainBroken(0))?;
-
-        // 79×16 表项：{i32 f0, u32 p1 默认值串, u32 p2 下一项名串, i32 f3 子键索引}。
-        let mut raw = [(0i32, 0u32, 0u32, 0i32); ENTRY_COUNT];
-        for (i, slot) in raw.iter_mut().enumerate() {
-            let base = TABLE_RVA + (i * ENTRY_SIZE) as u32;
-            *slot = (
-                image.read_i32(base).ok_or(PrefsError::EntryOutOfRange(i))?,
-                image.read_u32(base + 4).ok_or(PrefsError::EntryOutOfRange(i))?,
-                image.read_u32(base + 8).ok_or(PrefsError::EntryOutOfRange(i))?,
-                image.read_i32(base + 12).ok_or(PrefsError::EntryOutOfRange(i))?,
-            );
-        }
 
         let mut entries = Vec::with_capacity(ENTRY_COUNT);
-        let mut name_rvas = Vec::with_capacity(ENTRY_COUNT);
         for i in 0..ENTRY_COUNT {
-            let name_rva = if i == 0 {
-                name0_rva
-            } else {
-                let ptr = raw[i - 1].2;
-                let rva = image.va_to_rva(ptr).ok_or(PrefsError::NameChainBroken(i))?;
-                if !starts.contains(&rva) {
-                    return Err(PrefsError::NameChainBroken(i));
-                }
-                if name_rvas[i - 1] >= rva {
-                    return Err(PrefsError::NameChainBroken(i));
-                }
-                rva
-            };
-            name_rvas.push(name_rva);
+            let base = TABLE_RVA + (i * ENTRY_SIZE) as u32;
+            let name_ptr = image
+                .read_u32(base + OFF_NAME)
+                .ok_or(PrefsError::EntryOutOfRange(i))?;
+            let subkey_index = image
+                .read_i32(base + OFF_SUBKEY)
+                .ok_or(PrefsError::EntryOutOfRange(i))?;
+            let kind_flag = image
+                .read_i32(base + OFF_KIND)
+                .ok_or(PrefsError::EntryOutOfRange(i))?;
+            let default_ptr = image
+                .read_u32(base + OFF_DEFAULT)
+                .ok_or(PrefsError::EntryOutOfRange(i))?;
 
+            let name_rva = image
+                .va_to_rva(name_ptr)
+                .ok_or(PrefsError::NameNotInBlob(i))?;
+            if !starts.contains(&name_rva) {
+                return Err(PrefsError::NameNotInBlob(i));
+            }
             let name = image
                 .cstr(name_rva, CSTR_MAX)
-                .ok_or(PrefsError::NameChainBroken(i))?;
+                .ok_or(PrefsError::NameNotInBlob(i))?;
             if name.is_empty() {
                 return Err(PrefsError::BadName(i));
             }
@@ -231,7 +349,8 @@ impl<'a> PreferencesTable<'a> {
                 return Err(PrefsError::BadName(i));
             }
 
-            let (field0, default_ptr, _, field3) = raw[i];
+            let kind = ValueKind::from_flag(kind_flag).ok_or(PrefsError::KindUnknown(i))?;
+
             let default_rva = image
                 .va_to_rva(default_ptr)
                 .ok_or(PrefsError::DefaultValueBroken(i))?;
@@ -249,9 +368,9 @@ impl<'a> PreferencesTable<'a> {
                 index: i,
                 name,
                 default_value,
-                field3,
-                field0,
-                subkey: SubKey::from_index(field3),
+                kind,
+                subkey_index,
+                subkey: SubKey::from_index(subkey_index),
             });
         }
 
@@ -275,6 +394,14 @@ impl<'a> PreferencesTable<'a> {
         self.shape
     }
 
+    /// 按 id 取表项（读侧域 `0..=0x4e`；越界 `None`，与 `FUN_6f023ed0` 一致）。
+    pub fn by_id(&self, id: u32) -> Option<&PrefEntry<'a>> {
+        if id > MAX_ID {
+            return None;
+        }
+        self.entries.get(id as usize)
+    }
+
     /// 按名取表项。
     pub fn get(&self, name: &str) -> Option<&PrefEntry<'a>> {
         self.entries.iter().find(|e| e.name == name)
@@ -282,10 +409,9 @@ impl<'a> PreferencesTable<'a> {
 
     /// 按名取数值默认值（走 E-0005 的 `atol` 读取路径）。
     ///
-    /// 仅覆盖数值型偏好；字符串型（f0=1）的读取路径未取证，调用方须自行判断，
-    /// 此处不做隐式区分——空串按 `atol` 语义得 0，可能是错值，故由调用方按需校验。
+    /// 仅对整型项有意义；字符串型项须用 [`PrefEntry::default_text`]。
     pub fn default_of(&self, name: &str) -> Option<i64> {
-        self.get(name).map(|e| atol(e.default_value))
+        self.get(name).map(PrefEntry::default_int)
     }
 }
 
@@ -295,7 +421,9 @@ fn scan_blob<'a>(image: &PeImage<'a>) -> Result<(Vec<(u32, &'a str)>, u32), Pref
     let mut rva = BLOB_RVA;
     let limit = BLOB_RVA + BLOB_SCAN_WINDOW;
     while rva < limit {
-        let window = image.read(rva, CSTR_MAX).ok_or(PrefsError::BlobBroken(rva))?;
+        let window = image
+            .read(rva, CSTR_MAX)
+            .ok_or(PrefsError::BlobBroken(rva))?;
         let end = window
             .iter()
             .position(|&b| b == 0)

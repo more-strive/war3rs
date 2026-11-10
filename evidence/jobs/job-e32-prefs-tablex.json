@@ -1,0 +1,9 @@
+{
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f950dd0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f950dac" } },
+    { "tool": "xrefs", "args": { "address": "0x6f950d90" } },
+    { "tool": "procedure_pseudo_code", "args": { "address": "0x6f023ed0" } },
+    { "tool": "procedure_callees", "args": { "address": "0x6f023ed0" } }
+  ]
+}

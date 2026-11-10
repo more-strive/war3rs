@@ -19,7 +19,7 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 | FDF 结构解析器（Rust） | fdf::{lexer,parse}：行纪律值规则（1031 处实证）+ 引号感知词法（zh-CN 尾巴口径）；66 档全量 0 错 + E-0010 计数锚全中（281 顶层帧/861 条目/305-164-0 模板闭包） | E-0023/24 | 已验证 | 与原版全等价（处理器注册表/词法转移表）；值语义解释；INHERITS 施加逐类型函数体（施加链已闭 E-0027：类型位硬拒+0x6fb66028 表 33 槽；约束三则 E-0024 锚定） |
 | 版本门控 | FUN_6f029960：Ordinal_289 轮询 + FixedString/CDataSt 比对 | E-0003 | 部分证据 | 门控失败的用户可见行为 |
 | 资料片 relaunch | FUN_6f2ce350：DAT_6fb592f0→"Warcraft III.exe"/"Frozen Throne.exe"；六档 MPQ 名 | E-0003 | 部分证据 | 触发条件与用户可见流程 |
-| 设置系统（注册表持久化） | CPreferencesWar3（单例 FUN_6f023e00/DAT_6fbb8080，读取器 FUN_6f023ed0，域 0..0x4e 共 79 项，默认表+blob；子键 \Sound \Gameplay \String \Misc \Map；reswidth=800 等默认已证） | E-0005/9/28 | 实现待验 | 静态表已产品化（E-0028：79 项名称/默认值/子键真档回归）；写侧路径、f3 子键索引与 f0 语义代码级证实、字符串型偏好（f0=1 共 12 项）读取路径未证 |
+| 设置系统（注册表持久化） | CPreferencesWar3（单例 FUN_6f023e00/DAT_6fbb8080，读取器 FUN_6f023ed0，域 0..0x4e 共 79 项，默认表+blob；子键 \Sound \Gameplay \String \Misc \Map；reswidth=800 等默认已证；**表 0x6f950dc8 79×16 `{名,子键,值类型,默认值}`，读/装载/写/应用四链 FUN_6f023ed0/e60、FUN_6f024bf0/25550、FUN_6f023240/3310；写侧哨兵 0x4f/0x50，全量保存入口 FUN_6f029280**） | E-0005/9/28/32 | 契约闭合 | 运行时缓存桶布局与扩容、序号族 421–426/501–503 导出归属、FUN_6f023cc0 用途、应用分发逐 id 语义、字符串型应用恒 0 的权威解释未证；缓存状态机与注册表 IO 尚未实现 |
 | Battle.net 广告面 | CAdManager.cpp（0x6f2cf9b0：广告下载/展示/URL 流） | E-0004b | 待取证 | 全部（联网表面） |
 | 3D 菜单背景 | CModelCinematic（CGlueMgr 入场包装挂载）；渲染覆写 0x6f2d8110 | E-0004/4b | 部分证据 | 模型与相机契约 |
 

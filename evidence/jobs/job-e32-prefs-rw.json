@@ -1,0 +1,11 @@
+{
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f023e60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f025a70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f025930" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f023310" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "FUN_6f023300" } },
+    { "tool": "xrefs", "args": { "address": "0x6f025550" } },
+    { "tool": "xrefs", "args": { "address": "0x6f023240" } }
+  ]
+}
