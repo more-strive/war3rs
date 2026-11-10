@@ -1,0 +1,171 @@
+===== 0x6f6f0260 伪码 (4977 chars) =====
+
+void FUN_6f6f0260(uint *param_1,int param_2)
+
+{
+  uint *puVar1;
+  uint uVar2;
+  uint *puVar3;
+  uint *puVar4;
+  int iVar5;
+  int iVar6;
+  undefined1 *puVar7;
+  undefined1 *puVar8;
+  int in_ECX;
+  uint *in_EDX;
+  undefined1 *puVar9;
+  bool bVar10;
+  bool bVar11;
+  undefined1 local_648 [4];
+  int local_644;
+  uint local_640;
+  undefined1 *local_63c;
+  uint *local_638;
+  uint *local_634;
+  uint *local_61c;
+  uint local_618;
+  undefined4 local_58;
+  undefined4 local_54;
+  ushort local_44;
+  ushort local_42;
+  char local_40;
+  byte local_3f;
+  undefined4 local_3c;
+  undefined4 local_1c;
+  undefined4 local_18;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f931763;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_634 = param_1;
+  local_638 = in_EDX;
+  iVar5 = Ordinal_506(&DAT_6f95ad5c,local_14);
+  iVar6 = Ordinal_506();
+  if (iVar6 < iVar5) {
+    bVar10 = false;
+  }
+  else {
+    iVar5 = Ordinal_509((in_ECX - iVar5) + iVar6,&DAT_6f95ad5c,0x7fffffff);
+    bVar10 = iVar5 == 0;
+  }
+  local_640 = Ordinal_506(&DAT_6f95ad64);
+  iVar5 = Ordinal_506();
+  if (iVar5 < (int)local_640) {
+    bVar11 = false;
+  }
+  else {
+    iVar5 = Ordinal_509((in_ECX - local_640) + iVar5,&DAT_6f95ad64,0x7fffffff);
+    bVar11 = iVar5 == 0;
+  }
+  if (bVar10) {
+    local_58 = 0;
+    local_54 = 0;
+    local_3c = 0;
+    local_1c = 0;
+    local_18 = 0;
+    local_8 = 0;
+    iVar5 = FUN_6f055090(in_ECX);
+    if ((iVar5 != 0) && (iVar5 = FUN_6f054f60(0), iVar5 != 0)) {
+      *local_638 = (uint)local_44;
+      *local_634 = (uint)local_42;
+      if (local_40 == '\x18') {
+        FUN_6f0549c0(0);
+      }
+      local_640 = local_3f >> 5 & 1;
+      local_634 = (uint *)(uint)local_44;
+      local_63c = (undefined1 *)(uint)local_42;
+      puVar7 = (undefined1 *)FUN_6f054ed0();
+      FUN_6f0e05d0((int)(uint)local_42 * (int)local_634);
+      puVar9 = (undefined1 *)0x0;
+      if (local_63c != (undefined1 *)0x0) {
+        do {
+          local_638 = (uint *)0x0;
+          if (local_634 != (uint *)0x0) {
+            do {
+              puVar8 = puVar9;
+              if (local_640 == 0) {
+                puVar8 = local_63c + (-1 - (int)puVar9);
+              }
+              iVar5 = (int)((int)puVar8 * (int)local_634 + (int)local_638) * 4;
+              *(undefined1 *)(*(int *)(param_2 + 8) + 2 + iVar5) = puVar7[2];
+              *(undefined1 *)(*(int *)(param_2 + 8) + 1 + iVar5) = puVar7[1];
+              *(undefined1 *)(iVar5 + *(int *)(param_2 + 8)) = *puVar7;
+              puVar8 = puVar7 + 3;
+              puVar7 = puVar7 + 4;
+              *(undefined1 *)(*(int *)(param_2 + 8) + 3 + iVar5) = *puVar8;
+              local_638 = (uint *)((int)local_638 + 1);
+            } while (local_638 < local_634);
+          }
+          puVar9 = puVar9 + 1;
+        } while (puVar9 < local_63c);
+      }
+    }
+    local_8 = 0xffffffff;
+    FUN_6f054aa0();
+  }
+  else if (bVar11) {
+    FUN_6f191ca0();
+    local_8 = 1;
+    iVar5 = FUN_6f7bfa50(in_ECX,1);
+    if (iVar5 != 0) {
+      local_63c = (undefined1 *)0x0;
+      *local_638 = (uint)local_61c;
+      *local_634 = local_618;
+      iVar5 = FUN_6f7bf920(2,0,&local_63c,local_648);
+      puVar7 = local_63c;
+      if (iVar5 != 0) {
+        local_638 = local_61c;
+        local_640 = local_618;
+        FUN_6f0e05d0(local_618 * (int)local_61c);
+        if (local_618 != 0) {
+          local_634 = (uint *)0x0;
+          local_644 = (int)local_638 * 4;
+          uVar2 = local_618;
+          puVar3 = local_638;
+          puVar4 = local_634;
+          do {
+            for (; puVar3 != (uint *)0x0; puVar3 = (uint *)((int)puVar3 + -1)) {
+              puVar1 = puVar4 + 1;
+              *(undefined1 *)(*(int *)(param_2 + 8) + -2 + (int)puVar1) = puVar7[2];
+              *(undefined1 *)(*(int *)(param_2 + 8) + -3 + (int)puVar1) = puVar7[1];
+              *(undefined1 *)((int)puVar4 + *(int *)(param_2 + 8)) = *puVar7;
+              puVar9 = puVar7 + 3;
+              puVar7 = puVar7 + 4;
+              *(undefined1 *)(*(int *)(param_2 + 8) + -1 + (int)puVar1) = *puVar9;
+              uVar2 = local_640;
+              puVar4 = puVar1;
+            }
+            local_634 = local_634 + (int)local_638;
+            local_640 = uVar2 - 1;
+            uVar2 = local_640;
+            puVar3 = local_638;
+            puVar4 = local_634;
+          } while (local_640 != 0);
+        }
+        Ordinal_403(local_63c,
+                    "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\WorldEdit/TextureUtilities.cpp"
+                    ,0x2b3,0);
+        FUN_6f7bfc10(0);
+        FUN_6f7bee00();
+      }
+    }
+    local_8 = 0xffffffff;
+    FUN_6f7bee00();
+  }
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+
+
+===== LUT 6f95fa20(48B) [wrap/filter/内部格式表带] =====
+['0x2600', '0x2601', '0x2701', '0x2703', '0x2600', '0x2601', '0x2601', '0x2601', '0x8058', '0x8056', '0x8057', '0x8050']
+===== bytes 0x6fa53854 =====
+2e746761002e626c700000002047a56f2c47a56f000000433c47a56f5c47a56f7047a56f8c48a56f9448a56fbc48a56fc448a56fe848a56ff448a56f0c49a56f
+ascii: .tga..blp... G.o,G.o...C<G.o\G.opG.o.H.o.H.o.H.o.H.o.H.o.H.o.I.o

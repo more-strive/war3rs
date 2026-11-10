@@ -1,0 +1,238 @@
+===== 0x6f0eb600 伪码 (4948 chars) =====
+
+void FUN_6f0eb600(int *param_1)
+
+{
+  byte *pbVar1;
+  int iVar2;
+  bool bVar3;
+  int *piVar4;
+  undefined4 uVar5;
+  uint uVar6;
+  uint uVar7;
+  byte bVar8;
+  int in_ECX;
+  int iVar9;
+  uint uVar10;
+  undefined4 uVar11;
+  int iVar12;
+  undefined1 local_28 [4];
+  uint local_24;
+  int local_20;
+  int local_1c;
+  uint local_18;
+  uint local_14;
+  uint local_10;
+  uint local_c;
+  int local_8;
+  
+  piVar4 = param_1;
+  *(undefined4 *)(in_ECX + 0x55c) = 1;
+  if (*param_1 != 0) {
+    if ((*(int *)(in_ECX + 0xdc) == 0) || (bVar3 = true, *(uint *)(in_ECX + 0xa4) < 0x11)) {
+      bVar3 = false;
+    }
+    iVar2 = param_1[0xc];
+    uVar10 = param_1[5];
+    uVar7 = param_1[6];
+    local_c = uVar10;
+    local_8 = in_ECX;
+    if (iVar2 == 0) {
+      glGenTextures(1,param_1 + 0xc);
+    }
+    glBindTexture(0xde1,param_1[0xc]);
+    glTexParameteri(0xde1,0x2800,*(undefined4 *)(&DAT_6f95fa30 + (param_1[8] & 3U) * 4));
+    glTexParameteri(0xde1,0x2801,*(undefined4 *)(&DAT_6f95fa20 + (param_1[8] & 3U) * 4));
+    if (DAT_6fbc5e94 == 0) {
+      glTexParameteri(0xde1,0x2802,(param_1[8] & 4U | 0xa400) >> 2);
+      glTexParameteri(0xde1,0x2803,(param_1[8] & 8U | 0x14800) >> 3);
+    }
+    else {
+      uVar11 = 0x812f;
+      uVar5 = 0x812f;
+      if ((*(byte *)(param_1 + 8) & 4) != 0) {
+        uVar5 = 0x2901;
+      }
+      glTexParameteri(0xde1,0x2802,uVar5);
+      if ((*(byte *)(param_1 + 8) & 8) != 0) {
+        uVar11 = 0x2901;
+      }
+      glTexParameteri(0xde1,0x2803,uVar11);
+    }
+    uVar6 = param_1[8] & 3;
+    if (((uVar6 == 0) || (uVar6 == 1)) && ((param_1[8] & 0x10U) == 0)) {
+      local_14 = 1;
+      local_10 = 0;
+      param_1 = (int *)uVar7;
+    }
+    else {
+      local_14 = 1;
+      uVar6 = param_1[6];
+      if ((uint)param_1[6] < (uint)param_1[5]) {
+        uVar6 = param_1[5];
+      }
+      for (; uVar6 != 1; uVar6 = uVar6 >> 1) {
+        local_14 = local_14 + 1;
+      }
+      local_10 = local_14 - 1;
+      if (*(uint *)(local_8 + 0xd4) < local_14 - 1) {
+        local_10 = *(uint *)(local_8 + 0xd4);
+      }
+      uVar10 = uVar10 >> ((byte)local_10 & 0x1f);
+      uVar7 = uVar7 >> ((byte)local_10 & 0x1f);
+      pbVar1 = (byte *)(param_1 + 8);
+      param_1 = (int *)uVar7;
+      local_c = uVar10;
+      if ((*pbVar1 & 0x10) != 0) {
+        local_14 = local_10 + 1;
+      }
+    }
+    (*(code *)piVar4[10])(piVar4[6],0,piVar4[9],&local_18,local_28);
+    local_24 = (int)param_1 * uVar10 * 4;
+    if (*(uint *)(local_8 + 0xbf8) < local_24) {
+      if (*(int *)(local_8 + 0xbf4) != 0) {
+        Ordinal_403(*(int *)(local_8 + 0xbf4),"CGxDeviceOpenGL\\CGxOglTexture.cpp",0x151,0);
+      }
+      *(uint *)(local_8 + 0xbf8) = local_24;
+      uVar5 = Ordinal_401(local_24,"CGxDeviceOpenGL\\CGxOglTexture.cpp",0x153,0);
+      *(undefined4 *)(local_8 + 0xbf4) = uVar5;
+    }
+    local_24 = *(undefined4 *)(local_8 + 0xbf4);
+    if (local_10 != local_14) {
+      local_1c = 0;
+      do {
+        (*(code *)piVar4[10])(param_1,local_10,piVar4[9],&local_18,local_28);
+        if ((*(byte *)(piVar4 + 8) & 0x20) == 0) {
+          local_20 = 0;
+        }
+        else {
+          local_20 = piVar4[7];
+        }
+        FUN_6f0eb9b0(local_18,uVar10,param_1,local_24);
+        if (local_20 == 0) {
+          uVar7 = local_18 >> 2;
+        }
+        else {
+          uVar7 = local_18 >> 1;
+        }
+        glPixelStorei(0xcf2,uVar7);
+        if (iVar2 == 0) {
+          uVar5 = *(undefined4 *)(&DAT_6f95fa40 + piVar4[7] * 4);
+          if ((bVar3) && (local_20 == 0)) {
+            uVar5 = 0x1908;
+          }
+          glTexImage2D(0xde1,local_1c,uVar5,uVar10,param_1,0,0x1908,0x1401,local_24);
+          local_c = uVar10;
+        }
+        else {
+          bVar8 = (byte)local_10;
+          uVar7 = (piVar4[3] >> (bVar8 & 0x1f)) + 1;
+          iVar12 = piVar4[1] >> (bVar8 & 0x1f);
+          uVar6 = (piVar4[4] >> (bVar8 & 0x1f)) + 1;
+          iVar9 = piVar4[2] >> (bVar8 & 0x1f);
+          uVar10 = (uint)param_1;
+          if ((int)uVar7 < (int)param_1) {
+            uVar10 = uVar7;
+          }
+          uVar7 = local_c;
+          if ((int)uVar6 < (int)local_c) {
+            uVar7 = uVar6;
+          }
+          glTexSubImage2D(0xde1,local_1c,iVar9,iVar12,uVar7 - iVar9,uVar10 - iVar12,0x1908,0x1401,
+                          local_24);
+        }
+        uVar10 = local_c >> 1;
+        param_1 = (int *)((uint)param_1 >> 1);
+        if (uVar10 == 0) {
+          uVar10 = 1;
+        }
+        if (param_1 == (int *)0x0) {
+          param_1 = (int *)0x1;
+        }
+        local_1c = local_1c + 1;
+        local_10 = local_10 + 1;
+        local_c = uVar10;
+      } while (local_10 != local_14);
+    }
+    (*(code *)piVar4[10])(piVar4[6],0,piVar4[9],&local_18,local_28);
+    in_ECX = local_8;
+  }
+  *(undefined4 *)(in_ECX + 0x55c) = 0;
+  FUN_6f0e5580(piVar4);
+  return;
+}
+
+
+===== 0x6f1957a0 伪码 (741 chars) =====
+
+uint FUN_6f1957a0(undefined4 *param_1,undefined4 *param_2,undefined4 *param_3,uint *param_4)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  int iVar3;
+  int in_ECX;
+  uint local_c;
+  undefined4 local_8;
+  
+  local_c = 0;
+  if (param_4 != (uint *)0x0) {
+    *param_4 = (uint)(*(int *)(in_ECX + 0x10) == 0);
+  }
+  if (param_3 != (undefined4 *)0x0) {
+    *param_3 = 0;
+  }
+  uVar1 = *(undefined4 *)(in_ECX + 0x14);
+  uVar2 = *(undefined4 *)(in_ECX + 0x18);
+  local_8 = 0;
+  FUN_6f196d20(&local_8);
+  if (param_1 != (undefined4 *)0x0) {
+    *param_1 = uVar1;
+  }
+  if (param_2 != (undefined4 *)0x0) {
+    *param_2 = uVar2;
+  }
+  iVar3 = FUN_6f7bf990(2,&local_c,local_8);
+  return -(uint)(iVar3 != 0) & local_c;
+}
+
+
+===== 0x6f6f0640 伪码 (845 chars) =====
+
+void FUN_6f6f0640(undefined4 param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined *puVar3;
+  char local_10c [260];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  Ordinal_501(local_10c);
+  iVar1 = Ordinal_506(local_10c);
+  iVar1 = iVar1 + -1;
+  if (-1 < iVar1) {
+    while (local_10c[iVar1] != '.') {
+      if ((local_10c[iVar1] == '\\') || (iVar1 = iVar1 + -1, iVar1 < 0)) goto LAB_6f6f06ae;
+    }
+    local_10c[iVar1] = '\0';
+  }
+LAB_6f6f06ae:
+  iVar1 = Ordinal_506(local_10c);
+  puVar3 = &DAT_6fa53854;
+  do {
+    Ordinal_501(local_10c + iVar1,puVar3,0x7fffffff);
+    iVar2 = FUN_6f6f0260(param_1,param_2);
+    if (iVar2 != 0) {
+      FUN_6f771125();
+      return;
+    }
+    puVar3 = puVar3 + 5;
+  } while ((int)puVar3 < 0x6fa5385e);
+  FUN_6f771125();
+  return;
+}
+
+
+===== info 0x6f6f0640 ===== {"name": "FUN_6f6f0640", "symbol": {"primary": true, "dynamic": false, "external": false, "type": "function", "source": "default"}, "entrypoint": "0x6f6f0640", "basicblock_count": 12, "length": 227, "signature": "undefined FUN_6f6f0640()", "locals": [{"description": "undefined local_10c @ Stack[-0x1
