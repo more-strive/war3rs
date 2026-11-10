@@ -154,7 +154,19 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 适用范围：词法层机制与词表；处理器逐 token 语义未做。
 - 未决：FrameDef.cpp 断言簇（0x6f08e670-0x6f090d60）逐函数反编译=处理器语义；词法器转移表内容提取；Layer/嵌套元素构造路径；帧型串（23 型）→类工厂映射（接 E-0013 构建器表）。
 
-## 开发窗口记录模板
+### E-0015 启动三屏构造函数：CTitle/CLoading/CMainMenu（部分证据，2026-11-10 第二窗 REA 桥线续）
+
+（命名注记：本条 raw/job/summary 文件名前缀 `e14` 为投递时先起名（时值 E-0014 未被占用）；登记时 E-0014 已被第三窗占用，顺延为 E-0015。文件名按 spool 互查纪律不改。）
+
+- 目标：同 E-0008（Game.dll `e04d1716…7b09d0c3a`；game127.snapshot 热桥）。
+- REA：`evidence/raw/out-20261110043614-e14a-ctors-p4k2.json`（sha256 `62cc22d8…`）；job `evidence/jobs/job-e14a-ctors.json`。
+- 解析：`evidence/parsers/parse_e14b_ctors.py` v1 → `evidence/summaries/e0014-ctors.txt`（三构造伪代码全文）。
+- 事实：**通用构造模式（三屏一致）**——`FUN_6f0a0b80(this,0,0)`=glue 屏基类构造；**双 vtable 布局** `*this=CXxx::vftable` 且 `this[0x2d]`(=+0xb4)=同 vftable（与 E-0004b 副表 this+0xb4 精确吻合，Ghidra 已知 CTitle/CLoading/CMainMenu 类）。**CTitle（FUN_6f2a8ca0）**：`FUN_6f0bd750(this+0x2d,1)`；虚调用槽2（*this+8）传魔法常对 `0x40060064`/`0x400500c8`（位模式≈float 2.09/2.08，语义未证）；`FUN_6f0bd8a0(4,this+0x2d,4,0,0,1)`、`FUN_6f0bd960/7c0(0x3f000000)`(=float 0.5)；**`FUN_6f0aa130("Warcraft III")`=窗口标题注册**。**CLoading（FUN_6f2a7ac0）**：`this[0x5a]=3`；`FUN_6f7c0290`；0x6f-0x7c 区字段清零。**CMainMenu（FUN_6f2a7e20，0x704B）**：`FUN_6f318130`×2 与 `FUN_6f7c0690`（cookie 序 1/2/4，疑日志/追踪面）；`FUN_6f0998e0`；**内嵌子对象 `Ordinal_401(0x28,"…Glue/CMainMenu.cpp",0x15d)`→`FUN_6f2a67c0` 存 this[0x128]**；**联网表面直接证据**——`FUN_6f2f08a0("Warcraft III","Battle.net Gateways")` 注册表查询→失败则 `FUN_6f2f0810("BattleNet\bnserver-WAR3.ini",0)`，随后 `FUN_6f2f0810("realms.ini",1)`（realm 服务器列表装载，PROJECT.md"联网入口须取证"首锚）；0x83-0x180 区大面积字段清零。
+- 互证：PDB 源路径 `War3\Source\Glue/CMainMenu.cpp` 与 E-0002/E-0013 glue 归属一致；窗口标题 "Warcraft III" 与 E-0001 War3.exe 版本资源 ProductName 一致。
+- 适用范围：静态构造序与初始化面；被调函数语义未展开。
+- 未决：FUN_6f0a0b80 基类构造体；魔法常对 0x40060064/0x400500c8 语义；FUN_6f2f0810 INI 装载器体与 bnserver-WAR3.ini/realms.ini 解析字段；this[0x128] 子对象（0x28B，FUN_6f2a67c0）语义；FUN_6f318130 日志面；CLoading this[0x5a]=3 语义。
+
+
 
 ```text
 任务/范围：
@@ -166,4 +178,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 E-0013 后）：E-0001/2/3/4/5/8/9/10/13 部分证据、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 完整文法取证（Game.dll FrameDef 解析器定位 + 63 文件语法归纳，配 E-0008 屏幕名 + E-0013 类归属逐一锚定）→ 24 个构造包装逐屏反编译（屏幕初始化面）→ SetScreen 20 调用方触发场景 → StandardTemplates.fdf 等被包含模板装载路径 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面已锚定）。先取证，后实现。
+当前待办（2026-11-10 E-0015 后）：E-0001/2/3/4/5/8/9/10/13/14/15 部分证据、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0014 词表；帧型 23→类工厂映射接 E-0013）→ 其余 21 个构造包装逐屏反编译 → CMainMenu 构造未决（FUN_6f0a0b80 基类体/INI 装载器 FUN_6f2f0810/魔法常对）→ SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面已锚定）。先取证，后实现。

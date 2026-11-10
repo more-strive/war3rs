@@ -1,0 +1,173 @@
+E-0014 启动三屏构造函数（parse_e14b_ctors.py v1）
+源: ../raw/out-20261110043614-e14a-ctors-p4k2.json
+
+通用模式（三屏一致）: FUN_6f0a0b80(this,0,0)=基类构造; *this 与 this[0x2d](+0xb4) 双 vtable（与 E-0004b 副表位置吻合）;
+
+== CTitle 构造 FUN_6f2a8ca0（0x168B 对象） == ev ev_ad5e424444b4987c0924979dc9fb900b5ab72b5988e46f989c3f3ce711199c24
+
+void FUN_6f2a8ca0(int *param_1)
+
+{
+  undefined4 *in_ECX;
+  int *piVar1;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0ee8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CTitle::vftable;
+  in_ECX[0x2d] = CTitle::vftable;
+  if (param_1 == (int *)0x0) {
+    piVar1 = (int *)0x0;
+  }
+  else {
+    piVar1 = param_1 + 0x2d;
+  }
+  FUN_6f0bd750(piVar1,1);
+  (**(code **)(*param_1 + 8))(0x40060064,1);
+  (**(code **)(*param_1 + 8))(0x400500c8,1);
+  FUN_6f0a9560(0);
+  FUN_6f0bd8a0(4,in_ECX + 0x2d,4,0,0,1);
+  FUN_6f0bd960(0x3f000000);
+  FUN_6f0bd7c0(0x3f000000);
+  FUN_6f0a9fc0(1);
+  FUN_6f0aa2b0(1);
+  FUN_6f0aa130("Warcraft III");
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== CLoading 构造 FUN_6f2a7ac0（0x1f8B 对象） == ev ev_0d45574c7f5c5f55c6297108ee74a4b8578305d66571b97752b3a6ad7512997e
+
+void FUN_6f2a7ac0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d09b8;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CLoading::vftable;
+  in_ECX[0x2d] = CLoading::vftable;
+  in_ECX[0x5a] = 3;
+  FUN_6f7c0290(uVar1);
+  in_ECX[0x6f] = 0;
+  in_ECX[0x70] = 0;
+  in_ECX[0x71] = 0;
+  in_ECX[0x72] = 0;
+  in_ECX[0x73] = 0;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  in_ECX[0x76] = 0;
+  in_ECX[0x77] = 0;
+  in_ECX[0x79] = 0;
+  in_ECX[0x7c] = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== CMainMenu 构造 FUN_6f2a7e20（0x704B 对象） == ev ev_90d20ab7f68558cebb6ea1364eb106604142744479e1b58fdcb32e3094b3e93b
+
+void FUN_6f2a7e20(undefined4 param_1)
+
+{
+  char cVar1;
+  uint uVar2;
+  int iVar3;
+  undefined4 uVar4;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0bd2;
+  local_10 = ExceptionList;
+  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CMainMenu::vftable;
+  in_ECX[0x2d] = CMainMenu::vftable;
+  FUN_6f318130(uVar2);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  FUN_6f7c0290();
+  in_ECX[0x83] = 0;
+  local_8._0_1_ = 4;
+  FUN_6f7c0690();
+  in_ECX[0x87] = 0;
+  in_ECX[0x88] = 0;
+  in_ECX[0x89] = 0;
+  in_ECX[0x8a] = 0;
+  in_ECX[0x8b] = 0;
+  in_ECX[0x8c] = 0;
+  in_ECX[0x8d] = 0;
+  in_ECX[0x8e] = 0;
+  in_ECX[0x8f] = 0;
+  in_ECX[0x90] = 0;
+  in_ECX[0x91] = 0;
+  in_ECX[0x92] = 0;
+  in_ECX[0x93] = 0;
+  in_ECX[0x129] = 1;
+  in_ECX[0x12a] = 0;
+  in_ECX[299] = 0;
+  in_ECX[300] = 0;
+  in_ECX[0x12d] = 0;
+  in_ECX[0x12e] = 0;
+  in_ECX[0x12f] = 0;
+  in_ECX[0x131] = 0;
+  in_ECX[0x174] = 0;
+  in_ECX[0x176] = 0;
+  in_ECX[0x178] = 0;
+  in_ECX[0x179] = 0;
+  in_ECX[0x17a] = 0;
+  in_ECX[0x17b] = 0;
+  in_ECX[0x17e] = 0;
+  in_ECX[0x17f] = 0;
+  *(undefined1 *)(in_ECX + 0x180) = 0;
+  local_8 = CONCAT31(local_8._1_3_,0x13);
+  in_ECX[0xd6] = 0;
+  in_ECX[0xd7] = 0;
+  in_ECX[0xd8] = 0;
+  in_ECX[0xda] = 0;
+  in_ECX[0xdb] = 0;
+  FUN_6f0998e0();
+  iVar3 = Ordinal_401(0x28,
+                      "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CMainMenu.cpp"
+                      ,0x15d,0);
+  if (iVar3 == 0) {
+    uVar4 = 0;
+  }
+  else {
+    uVar4 = FUN_6f2a67c0();
+  }
+  in_ECX[0x128] = uVar4;
+  cVar1 = FUN_6f2f08a0("Warcraft III","Battle.net Gateways");
+  if (cVar1 == '\0') {
+    FUN_6f2f0810("BattleNet\\bnserver-WAR3.ini",0);
+  }
+  FUN_6f2f0810("realms.ini",1);
+  ExceptionList = local_10;
+  return;
+}
+
+
