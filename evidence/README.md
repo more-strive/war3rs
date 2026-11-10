@@ -17,16 +17,17 @@
 
 ## 制度
 
-1. **登记即入库**：新证据登记进 `docs/EVIDENCE.md` 时，其原始输出、job
-   定义、解析脚本、摘要必须已复制进本目录对应子目录；EVIDENCE 条目引用
+1. **仓库是唯一产地**：解析脚本、job 定义、摘要**直接在本目录创作与编辑**
+   （`parsers/`、`jobs/`、`summaries/`），不设任何仓外暂存区；REA 原始输出
+   由探针产生后从活队列复制进 `raw/`。登记进 `docs/EVIDENCE.md` 时引用
    仓库相对路径（如 `evidence/raw/out-20261110015409-job-tii1.json`）。
 2. **禁止提交**：原版二进制、游戏资产（MPQ 内容、贴图、模型、音频档）。
    raw 输出中的分析性摘录（伪代码/字符串清单/结构十六进制）不属于资产本体。
 3. **文件名不改**：raw 输出保留探针工作区原文件名（含时间戳），保证与
    `spool/` 活队列可互查；同内容重跑产生的新 out 是新文件，不覆盖旧的。
-4. **本机活队列不是仓库**：`D:/tools/rea-snapshots/` 仍是运行态队列
-   （含 `driver.pid`、`spool/done/` 流转档，不入库）。跨机重建工作区：
-   复制 `tools/` 下三个文件到目标机某目录，按其 README 冷启动即可；
+4. **本机活队列不是仓库**：`D:/tools/rea-snapshots/` 仅是运行态队列
+   （含 `driver.pid`、`spool/done/` 流转档，不入库）。跨机重建队列：复制
+   `tools/` 下三个文件到目标机某目录，按其 README 冷启动即可；
    `snapshots/game127.snapshot` 是 Game.dll 分析血缘档，随仓库分发。
 5. **读取纪律**：大 out 文件用脚本定点提取（见 `parsers/`），不整份贴进
    上下文；解析 `content[].text` 中的 JSON 与 `normalized_result`。
