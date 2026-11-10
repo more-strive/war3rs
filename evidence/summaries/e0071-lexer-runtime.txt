@@ -1,0 +1,276 @@
+# E-0071 词法器运行时起点表/位图零写入定案 + trie 关键字全集独立复核
+# probe_e0068_lexer_inventory.py 确定性重生成（无时间戳；UTF-8/LF）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 输入：E-0050 表物理面 + E-0011 字典 + e11 伪码阶梯；零桥
+
+# 断言：253/253 通过
+
+## 二、trie 关键字全集独立复核（与 E-0069 同法互证 + 增补 6 算符空档；231 token×1 串）
+
+全 DFA 语义（含 default 链转移）BFS 至全部 1779 可达状态；接受态按阶梯映射 token。
+**231 个关键字 token 与串 1:1**（含 20 个双字符算符——字典仅载 14，`==`/`!=`/`++`/
+`-=`/`&=`/`%=` 6 个无显示名）；**0x120=Backdrop（E-0057 未决③定名**，语句级
+背景块关键字，与 E-0062 处理器 名+'/'模板查找 语义相容）；字典 154 关键字名全部
+同 token 命中（含 14 个在册双字符算符名）；**字典外共 77 = 71 词法关键字 + 6 算符**
+（E-0057 登记的「41 名」为其语料可见子集，勘误增补；
+语料零出现者 30，含 Backdrop、AlphaMode、Camera、JUSTIFYBOTTOM 等）。
+
+| token | 关键字 | 字典 |
+|---|---|---|
+| 0x103 | <<= | 在 |
+| 0x104 | >>= | 在 |
+| 0x105 | == | **空档** |
+| 0x106 | <= | 在 |
+| 0x107 | >= | 在 |
+| 0x108 | != | **空档** |
+| 0x109 | && | 在 |
+| 0x10a | || | 在 |
+| 0x10b | ++ | **空档** |
+| 0x10c | -- | 在 |
+| 0x10d | += | 在 |
+| 0x10e | -= | **空档** |
+| 0x10f | *= | 在 |
+| 0x110 | /= | 在 |
+| 0x111 | &= | **空档** |
+| 0x112 | |= | 在 |
+| 0x113 | ^= | 在 |
+| 0x114 | %= | **空档** |
+| 0x115 | >> | 在 |
+| 0x116 | << | 在 |
+| 0x117 | Frame | **空档** |
+| 0x118 | StringList | 在 |
+| 0x119 | Texture | 在 |
+| 0x11a | String | **空档** |
+| 0x11b | IncludeFile | 在 |
+| 0x11c | Alpha | 在 |
+| 0x11d | AlphaMode | **空档** |
+| 0x11e | Anchor | 在 |
+| 0x11f | UseActiveContext | 在 |
+| 0x120 | Backdrop | **空档** |
+| 0x121 | BackdropBackground | 在 |
+| 0x122 | BackdropTileBackground | 在 |
+| 0x123 | BackdropBackgroundInsets | **空档** |
+| 0x124 | BackdropCornerFile | 在 |
+| 0x125 | BackdropCornerFlags | 在 |
+| 0x126 | BackdropCornerSize | **空档** |
+| 0x127 | BackdropBackgroundSize | 在 |
+| 0x128 | BackdropLeftFile | 在 |
+| 0x129 | BackdropTopFile | **空档** |
+| 0x12a | BackdropRightFile | 在 |
+| 0x12b | BackdropBottomFile | 在 |
+| 0x12c | BackdropHalfSides | **空档** |
+| 0x12d | BackdropBlendAll | 在 |
+| 0x12e | BackdropEdgeFile | 在 |
+| 0x12f | BackdropMirrored | **空档** |
+| 0x130 | BackgroundArt | 在 |
+| 0x131 | SpriteCamera | 在 |
+| 0x132 | SpriteScale | **空档** |
+| 0x133 | ButtonText | 在 |
+| 0x134 | ButtonPushedTextOffset | 在 |
+| 0x135 | Camera | **空档** |
+| 0x136 | CameraAoA | 在 |
+| 0x137 | CameraFarZ | 在 |
+| 0x138 | CameraFieldOfView | **空档** |
+| 0x139 | CameraPosition | 在 |
+| 0x13a | CameraRotation | 在 |
+| 0x13b | CameraTarget | **空档** |
+| 0x13c | ChatDisplayScrollBar | 在 |
+| 0x13d | ChatDisplayEditBox | 在 |
+| 0x13e | ChatDisplayLineHeight | **空档** |
+| 0x13f | ChatDisplayBorderSize | 在 |
+| 0x140 | ListButtonBorderSize | 在 |
+| 0x141 | Checked | **空档** |
+| 0x142 | CheckBoxCheckHighlight | 在 |
+| 0x143 | CheckBoxDisabledCheckHighlight | 在 |
+| 0x144 | Color | **空档** |
+| 0x145 | ControlArt | 在 |
+| 0x146 | ControlStyle | 在 |
+| 0x147 | ControlBackdrop | **空档** |
+| 0x148 | ControlPushedBackdrop | 在 |
+| 0x149 | ControlDisabledBackdrop | 在 |
+| 0x14a | ControlDisabledPushedBackdrop | **空档** |
+| 0x14b | ControlFocusHighlight | 在 |
+| 0x14c | ControlMouseOverHighlight | 在 |
+| 0x14d | ControlShortcutKey | **空档** |
+| 0x14e | CtrlAutoDown | 在 |
+| 0x14f | CtrlAutoTrack | 在 |
+| 0x150 | CtrlClickOnMouseDown | **空档** |
+| 0x151 | CursorSprite | 在 |
+| 0x152 | DecorateFileNames | 在 |
+| 0x153 | DialogBackdrop | **空档** |
+| 0x154 | DialogOkButton | 在 |
+| 0x155 | DialogCancelButton | 在 |
+| 0x156 | Dimensions | **空档** |
+| 0x157 | DoNotRegisterName | 在 |
+| 0x158 | EditBorderSize | 在 |
+| 0x159 | EditCursorColor | **空档** |
+| 0x15a | EditText | 在 |
+| 0x15b | EditTextColor | 在 |
+| 0x15c | EditTextOffset | **空档** |
+| 0x15d | EditTextFrame | 在 |
+| 0x15e | EditTextHeight | 在 |
+| 0x15f | EditMaxChars | **空档** |
+| 0x160 | EditSetFocus | 在 |
+| 0x161 | EditHighlightInitial | 在 |
+| 0x162 | EditHighlightColor | **空档** |
+| 0x163 | File | 在 |
+| 0x164 | Fog | 在 |
+| 0x165 | FogColor | **空档** |
+| 0x166 | FogDensity | 在 |
+| 0x167 | FogDepth | 在 |
+| 0x168 | FogFlag | **空档** |
+| 0x169 | FogList | 在 |
+| 0x16a | ModelName | 在 |
+| 0x16b | Font | **空档** |
+| 0x16c | FontColor | 在 |
+| 0x16d | FontHeight | 在 |
+| 0x16e | FontHighlightColor | **空档** |
+| 0x16f | FontDisabledColor | 在 |
+| 0x170 | FontJustificationH | 在 |
+| 0x171 | FontJustificationV | **空档** |
+| 0x172 | FontJustificationOffset | 在 |
+| 0x173 | FontShadowColor | 在 |
+| 0x174 | FontShadowOffset | **空档** |
+| 0x175 | JUSTIFYTOP | 在 |
+| 0x176 | JUSTIFYMIDDLE | 在 |
+| 0x177 | JUSTIFYBOTTOM | **空档** |
+| 0x178 | JUSTIFYLEFT | 在 |
+| 0x179 | JUSTIFYCENTER | 在 |
+| 0x17a | JUSTIFYRIGHT | **空档** |
+| 0x17b | FontFlags | 在 |
+| 0x17c | FontCharSpacing | 在 |
+| 0x17d | FrameFont | **空档** |
+| 0x17e | FrameStyle | 在 |
+| 0x17f | GridInsets | 在 |
+| 0x180 | Height | **空档** |
+| 0x181 | HighlightColor | 在 |
+| 0x182 | HighlightType | 在 |
+| 0x183 | HighlightAlphaFile | **空档** |
+| 0x184 | HighlightAlphaMode | 在 |
+| 0x185 | HighlightOutlineOffset | 在 |
+| 0x186 | HighlightZPos | **空档** |
+| 0x187 | HighlightBorderSize | 在 |
+| 0x188 | HitRectInsets | 在 |
+| 0x189 | ID | **空档** |
+| 0x18a | INHERITS | 在 |
+| 0x18b | WITHCHILDREN | 在 |
+| 0x18c | Layer | **空档** |
+| 0x18d | LayerStyle | 在 |
+| 0x18e | Light | 在 |
+| 0x18f | LightDirection | **空档** |
+| 0x190 | LightFlag | 在 |
+| 0x191 | LightList | 在 |
+| 0x192 | LightPosition | **空档** |
+| 0x193 | LightAmbientColor | 在 |
+| 0x194 | LightAmbientIntensity | 在 |
+| 0x195 | LightDirectionalColor | **空档** |
+| 0x196 | LightDirectionalIntensity | 在 |
+| 0x197 | ListBoxItem | 在 |
+| 0x198 | ADDEND | **空档** |
+| 0x199 | ADDBEGINNING | 在 |
+| 0x19a | ListBoxBorder | 在 |
+| 0x19b | ListBoxStyle | **空档** |
+| 0x19c | ListBoxItemHeight | 在 |
+| 0x19d | ListBoxScrollBar | 在 |
+| 0x19e | SelectedColor | **空档** |
+| 0x19f | FocusColor | 在 |
+| 0x1a0 | MenuItemHeight | 在 |
+| 0x1a1 | MenuTextHighlightColor | **空档** |
+| 0x1a2 | MenuFontHeight | 在 |
+| 0x1a3 | MenuBorder | 在 |
+| 0x1a4 | MenuItem | **空档** |
+| 0x1a5 | MessageFrameInsets | 在 |
+| 0x1a6 | MessageFrameStyle | 在 |
+| 0x1a7 | MessageFrameGap | **空档** |
+| 0x1a8 | BOTTOMUP | 在 |
+| 0x1a9 | TOPDOWN | 在 |
+| 0x1aa | NOWRAP | **空档** |
+| 0x1ab | NAMED | 在 |
+| 0x1ac | PopupTitleFrame | 在 |
+| 0x1ad | PopupArrowFrame | **空档** |
+| 0x1ae | PopupMenuFrame | 在 |
+| 0x1af | PopupButtonInset | 在 |
+| 0x1b0 | ScrollBarIncButtonArt | **空档** |
+| 0x1b1 | ScrollBarIncButtonFrame | 在 |
+| 0x1b2 | ScrollBarDecButtonArt | 在 |
+| 0x1b3 | ScrollBarDecButtonFrame | **空档** |
+| 0x1b4 | RadioItem | 在 |
+| 0x1b5 | MaxScroll | 在 |
+| 0x1b6 | MinScroll | **空档** |
+| 0x1b7 | SetAllPoints | 在 |
+| 0x1b8 | SetPoint | 在 |
+| 0x1b9 | BOTTOM | **空档** |
+| 0x1ba | BOTTOMLEFT | 在 |
+| 0x1bb | BOTTOMRIGHT | 在 |
+| 0x1bc | CENTER | **空档** |
+| 0x1bd | TOP | 在 |
+| 0x1be | TOPRIGHT | 在 |
+| 0x1bf | TOPLEFT | **空档** |
+| 0x1c0 | LEFT | 在 |
+| 0x1c1 | RIGHT | 在 |
+| 0x1c2 | SliderBackdropFrame | **空档** |
+| 0x1c3 | SliderThumbButtonArt | 在 |
+| 0x1c4 | SliderMinValue | 在 |
+| 0x1c5 | SliderMaxValue | **空档** |
+| 0x1c6 | SliderStepSize | 在 |
+| 0x1c7 | SliderInitialValue | 在 |
+| 0x1c8 | SliderLayoutHorizontal | **空档** |
+| 0x1c9 | SliderLayoutVertical | 在 |
+| 0x1ca | SliderIsContinuous | 在 |
+| 0x1cb | SliderThumbButtonFrame | **空档** |
+| 0x1cc | TextAreaScrollBar | 在 |
+| 0x1cd | TextAreaLineHeight | 在 |
+| 0x1ce | TextAreaLineGap | **空档** |
+| 0x1cf | TextAreaInset | 在 |
+| 0x1d0 | TextAreaMaxLines | 在 |
+| 0x1d1 | Values | **空档** |
+| 0x1d2 | StatusBarSprite | 在 |
+| 0x1d3 | TextMode | 在 |
+| 0x1d4 | TabFocusPush | **空档** |
+| 0x1d5 | TabFocusDefault | 在 |
+| 0x1d6 | TabFocusNext | 在 |
+| 0x1d7 | TabFocusCurrent | **空档** |
+| 0x1d8 | Text | 在 |
+| 0x1d9 | TextLength | 在 |
+| 0x1da | TexCoord | **空档** |
+| 0x1db | ToolTip | 在 |
+| 0x1dc | UseTexture | 在 |
+| 0x1dd | UseString | **空档** |
+| 0x1de | UseBackdrop | 在 |
+| 0x1df | UseHighlight | 在 |
+| 0x1e0 | Width | **空档** |
+| 0x1e1 | ShortcutKey | 在 |
+| 0x1e2 | DisabledTexture | 在 |
+| 0x1e3 | NormalTexture | **空档** |
+| 0x1e4 | PushedTexture | 在 |
+| 0x1e5 | CheckedTexture | 在 |
+| 0x1e6 | BarTexture | **空档** |
+| 0x1e7 | DisabledText | 在 |
+| 0x1e8 | NormalText | 在 |
+| 0x1e9 | HighlightText | **空档** |
+
+单字符算符类（0x1d..0x37，token=字符自身）：24 个：! % & ( ) * + , - . / : ; < = > ? [ ] ^ { | } ~
+
+## 一、运行时起点表/位图零写入定案（E-0057 未决①②闭合、E-0050 未决⑦部分收口）【主面】
+
+- `.data` 文件后备止于 RVA 0xbb8000；0xbb8c04/0xbb8c08 在零填充区（无文件后备）。
+- 全 `.text` 绝对引用扫描：**0x6fbb8c08 恰 1 处引用=词法器读点 0x6f06d74d；
+  0x6fbb8c04 恰 1 处=死代码读点 0x6f06d8af——两者皆无写入方**。
+- CRT 初始化桩族夹缝分析：0x6f002880 桩（movss 链）仅写 [0x6fbb8c00] 4 字节 float
+  （除数取自 0x6fb59908 常量，A 池前 8B）；0x6f0028a0 桩构造 0x6fbb8c14 起的对象
+  （构造器 0x6f04d0a0：min(4,arg1)/min(1,arg2) 双参夹紧，写偏移全为 [ecx]+0..0x10 非负）
+  ——**0xbb8c04..0xbb8c13 十六字节夹缝（位图+起点表）零写入方 → 加载器零填充**。
+- 结论：**起点表两槽恒 0 → 词法器起始状态恒为根态 0**（E-0057「起点恒 0」由 66 档
+  行为反证升级为字节级定案）；**接受位图恒零**（与 E-0057 max(A)<0x200 死代码结论互证：
+  双重不可达——走查先被 iVar3=-1 跳过，即便执行位图也无标记位）。
+- 邻侧对象构造族（同 E-0062 的 0x6f0027e0 桩形态）：0x6fbb81b0(0x20,0x400)、
+  0x6fbb8ad0(0x1c,0x100)、0x6fbb8be8(0x20,0x100)、0x6fbb8c14(0x10,0xdac)、
+  0x6fbb9050、0x6fbb9078 等的构造器逐体语义未展开（未决）。
+
+## 未决
+
+1. 运行时区其余对象（0x6fbb8ad0/0x6fbb8be8/0x6fbb8c14/0x6fbb9050/0x6fbb9078 族）
+   构造器逐体语义与成员布局；0x6fbb8a98/8aa0 处理器表与帧型注册表的运行时写侧
+   （E-0062 已闭 0x6fbb8a7c 插入链；其余沿同法可闭）。
+2. 71 空档关键字中语料零出现 30 名的消费面（Backdrop 语句在何档被用/或仅引擎内建）。
+3. 0x6fbb8c00 float 桩的语义（0x6f950d8c/0x6fb59908 两常量值与消费方）。
