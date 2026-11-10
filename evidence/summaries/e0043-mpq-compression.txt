@@ -1,0 +1,177 @@
+[storm] image_base=0x15000000 .text=0x1000..0x40c00
+[table] 地址 0x42190..0x421b7 共 5 对 {mask,func}（FUN_15015bf0 逆向消费：高地址先跑）
+  pair0 mask_slot=0x42190 mask=0x40(未取证) func_slot=0x42194 func=0x15014850 rva=0x14850 [text]
+  pair1 mask_slot=0x42198 mask=0x80(未取证) func_slot=0x4219c func=0x150148d0 rva=0x148d0 [text]
+  pair2 mask_slot=0x421a0 mask=0x01(未取证) func_slot=0x421a4 func=0x15014980 rva=0x14980 [text]
+  pair3 mask_slot=0x421a8 mask=0x02(zlib) func_slot=0x421ac func=0x150147d0 rva=0x147d0 [text]
+  pair4 mask_slot=0x421b0 mask=0x08(pkware-explode) func_slot=0x421b4 func=0x15014700 rva=0x14700 [text]
+[table] mask 集合 = ['0x01', '0x02', '0x08', '0x40', '0x80']；与 {0x01,0x02,0x08,0x40,0x80} 相等 = True
+[dispatch] 合法性判定 (marker & 0x34) != 0 → 失败返回 0（0x34 = 0x04|0x10|0x20 三位非法）
+[dispatch] 方法数 = popcount(marker & 0xcb)（0xcb = 0x80|0x40|0x08|0x02|0x01）
+
+[disasm] Storm.dll .text RVA 0x1000，长度 0x3fc00（长度精确线性解码，遇未知操作码即停）
+  -- FUN_15014850（mask 0x40 槽）
+     解码 13 条，收于 RVA 0x1486c
+     0x14850  55                       push     ebp
+     0x14851  8b ec                    mov      ebp, esp
+     0x14853  56                       push     esi
+     0x14854  6a 01                    push     0x1
+     0x14856  ff 75 0c                 push     [ebp+0xc]
+     0x14859  8b f2                    mov      esi, edx
+     0x1485b  ff 75 08                 push     [ebp+0x8]
+     0x1485e  8b 16                    mov      edx, [esi]
+     0x14860  e8 bb 0f 00 00           call     0x15820
+     0x14865  89 06                    mov      [esi], eax
+     0x14867  5e                       pop      esi
+     0x14868  5d                       pop      ebp
+     0x14869  c2 0c 00                 ret      0xc
+  -- FUN_150148d0（mask 0x80 槽）
+     解码 13 条，收于 RVA 0x148ec
+     0x148d0  55                       push     ebp
+     0x148d1  8b ec                    mov      ebp, esp
+     0x148d3  56                       push     esi
+     0x148d4  6a 02                    push     0x2
+     0x148d6  ff 75 0c                 push     [ebp+0xc]
+     0x148d9  8b f2                    mov      esi, edx
+     0x148db  ff 75 08                 push     [ebp+0x8]
+     0x148de  8b 16                    mov      edx, [esi]
+     0x148e0  e8 3b 0f 00 00           call     0x15820
+     0x148e5  89 06                    mov      [esi], eax
+     0x148e7  5e                       pop      esi
+     0x148e8  5d                       pop      ebp
+     0x148e9  c2 0c 00                 ret      0xc
+  -- FUN_15014980（mask 0x01 槽）
+     解码 44 条，收于 RVA 0x14a13
+     0x14980  55                       push     ebp
+     0x14981  8b ec                    mov      ebp, esp
+     0x14983  b8 84 3a 00 00           mov      eax, 0x3a84
+     0x14988  e8 73 a5 02 00           call     0x3ef00
+     0x1498d  a1 00 97 04 15           mov      eax, [0x15049700]
+     0x14992  33 c5                    xor      eax, ebp
+     0x14994  89 45 fc                 mov      [ebp-0x4], eax
+     0x14997  53                       push     ebx
+     0x14998  56                       push     esi
+     0x14999  8b 75 08                 mov      esi, [ebp+0x8]
+     …（中段 30 条略）…
+     0x14a08  e8 db a4 02 00           call     0x3eee8
+     0x14a0d  8b e5                    mov      esp, ebp
+     0x14a0f  5d                       pop      ebp
+     0x14a10  c2 0c 00                 ret      0xc
+  -- FUN_15015820（0x40/0x80 共同被调）
+     线性解码未闭合（另有前缀未覆盖，停点见下方探测）；不猜后续字节
+  -- FUN_15015820 前缀停点探测
+     连续解出 29 条后停于 0x15873（opcode 66），该处字节 66 89 06 83 ef 02 41 89
+[scan] war3.mpq blocks=10709 sector=0x1000 listfile=ok names=10682
+    flags&0xff00=0x0000 blocks=4185
+    flags&0xff00=0x0200 blocks=6524
+    marker marker 0x02 (zlib) = 6368
+    marker marker 0x08 (pkware-explode) = 30
+    single-unit-marker marker 0x02 (zlib) = 34
+    状态 stored = 4252
+    marker marker 0x02 样本 6368 例，前 8 例：
+      block#17 flags=0x80000200 disk=2201 real=9299 Abilities\Spells\Demon\DarkConversion\ZombifyTarget.mdx
+      block#18 flags=0x80000200 disk=2708 real=10464 Abilities\Spells\Demon\DarkPortal\DarkPortalTarget.mdx
+      block#20 flags=0x80000200 disk=2898 real=8000 Abilities\Spells\Demon\DemonBoltImpact\DemonBoltImpact.mdx
+      block#21 flags=0x80000200 disk=58900 real=176444 Abilities\Spells\Demon\RainOfFire\RainOfFireLoop1.wav
+      block#22 flags=0x80000200 disk=4712 real=11526 Abilities\Spells\Demon\RainOfFire\RainOfFireTarget.mdx
+      block#23 flags=0x80000200 disk=44002 real=132344 Abilities\Spells\Demon\RainOfFire\RainOfFireTarget1.wav
+      block#24 flags=0x80000200 disk=43142 real=132344 Abilities\Spells\Demon\RainOfFire\RainOfFireTarget2.wav
+      block#25 flags=0x80000200 disk=42985 real=132344 Abilities\Spells\Demon\RainOfFire\RainOfFireTarget3.wav
+    marker marker 0x08 样本 30 例，前 8 例：
+      block#1 flags=0x80030200 disk=1017 real=3026 (Mac)BNetMenu.html
+      block#2 flags=0x80030200 disk=3338 real=6705 (Mac)BNetTroubleshooting.html
+      block#3 flags=0x80030200 disk=819 real=1141 (Mac)Foreword.html
+      block#4 flags=0x80030200 disk=2472 real=6893 (Mac)InGame.html
+      block#5 flags=0x80030200 disk=2069 real=4958 (Mac)InstallUninstall.html
+      block#6 flags=0x80030200 disk=2600 real=5291 (Mac)LAN.html
+      block#7 flags=0x80030200 disk=2257 real=4855 (Mac)LockCrashDrivers.html
+      block#8 flags=0x80030200 disk=1389 real=3267 (Mac)Patches.html
+    single-unit-marker marker 0x02 样本 34 例，前 8 例：
+      block#10638 flags=0x81000200 disk=935 real=2918 (PC)BNetMenu.html
+      block#10640 flags=0x81000200 disk=674 real=954 (PC)Foreword.html
+      block#10645 flags=0x81000200 disk=1577 real=3509 (PC)Patches.html
+      block#10646 flags=0x81000200 disk=1095 real=2155 (PC)PatchUninstall.html
+      block#10647 flags=0x81000200 disk=1457 real=3607 (PC)Start.html
+      block#10652 flags=0x81000200 disk=769 real=1233 Addendum.html
+      block#10653 flags=0x81000200 disk=238 real=303 cb_center.html
+      block#10654 flags=0x81000200 disk=237 real=301 cb_left.html
+[scan] War3x.mpq blocks=5867 sector=0x1000 listfile=ok names=5841
+    flags&0xff00=0x0000 blocks=3200
+    flags&0xff00=0x0200 blocks=2667
+    marker marker 0x02 (zlib) = 2612
+    marker marker 0x08 (pkware-explode) = 3
+    single-unit-marker marker 0x02 (zlib) = 24
+    状态 empty = 1
+    状态 stored = 3203
+    marker marker 0x02 样本 2612 例，前 8 例：
+      block#2 flags=0x80000200 disk=4985 real=14736 Abilities\Spells\Human\AerialShackles\AerialShacklesTarget.mdx
+      block#4 flags=0x80000200 disk=48005 real=142598 Abilities\Spells\Human\AerialShackles\MagicLariatLoop1.wav
+      block#5 flags=0x80000200 disk=34911 real=106618 Abilities\Spells\Human\Banish\BanishCaster.wav
+      block#6 flags=0x80000200 disk=26810 real=76026 Abilities\Spells\Human\Banish\BanishLoop1.wav
+      block#7 flags=0x80000200 disk=2186 real=5515 Abilities\Spells\Human\Banish\BanishTarget.mdx
+      block#9 flags=0x80000200 disk=426 real=2006 Abilities\Spells\Human\CloudOfFog\CloudOfFog.mdx
+      block#10 flags=0x80000200 disk=31446 real=89978 Abilities\Spells\Human\CloudOfFog\CloudOfFogLoop1.wav
+      block#11 flags=0x80000200 disk=31207 real=90232 Abilities\Spells\Human\ControlMagic\ControlMagic.wav
+    marker marker 0x08 样本 3 例，前 8 例：
+      block#315 flags=0x80030200 disk=120801 real=229376 BNUpdate.exe
+      block#1264 flags=0x80030200 disk=149752 real=274432 Frozen Throne.exe
+      block#5631 flags=0x80030200 disk=153136 real=274432 Warcraft III.exe
+    single-unit-marker marker 0x02 样本 24 例，前 8 例：
+      block#5793 flags=0x81000200 disk=898 real=3606 (PC)BNetMenu.html
+      block#5795 flags=0x81000200 disk=402 real=841 (PC)BSpacer.html
+      block#5796 flags=0x81000200 disk=742 real=1113 (PC)Foreword.html
+      block#5797 flags=0x81000200 disk=432 real=1550 (PC)Index.html
+      block#5801 flags=0x81000200 disk=247 real=325 (PC)LBorder.html
+      block#5803 flags=0x81000200 disk=639 real=1639 (PC)Nav.html
+      block#5805 flags=0x81000200 disk=1615 real=3597 (PC)Patches.html
+      block#5806 flags=0x81000200 disk=248 real=326 (PC)RBorder.html
+[scan] War3xLocal.mpq blocks=1135 sector=0x1000 listfile=ok names=1133
+    flags&0xff00=0x0000 blocks=41
+    flags&0xff00=0x0200 blocks=1094
+    marker marker 0x02 (zlib) = 3
+    marker marker 0x08 (pkware-explode) = 753
+    状态 stored = 379
+    marker marker 0x02 样本 3 例，前 8 例：
+      block#1131 flags=0x80030200 disk=1281 real=3879 UI\MacHelpStrings.txt
+      block#1132 flags=0x80030200 disk=801 real=1951 UI\MacStrings.txt
+      block#1133 flags=0x80000200 disk=6605 real=50847 (无名)
+    marker marker 0x08 样本 753 例，前 8 例：
+      block#0 flags=0x80000200 disk=1906 real=12076 Custom_V0\Scripts\HumanMelee.pld
+      block#1 flags=0x80000200 disk=2534 real=14975 Custom_V0\Scripts\NightElfMelee.pld
+      block#2 flags=0x80000200 disk=1457 real=8632 Custom_V0\Scripts\OrcMelee.pld
+      block#3 flags=0x80000200 disk=1947 real=10965 Custom_V0\Scripts\UndeadMelee.pld
+      block#4 flags=0x80000200 disk=2003 real=5851 Custom_V0\UI\Framedef\InfoPanelStrings.fdf
+      block#5 flags=0x80000200 disk=4174 real=11328 Custom_V0\Units\CampaignUnitStrings.txt
+      block#6 flags=0x80000200 disk=3514 real=7512 Custom_V0\Units\HumanUnitStrings.txt
+      block#7 flags=0x80000200 disk=1276 real=4199 Custom_V0\Units\HumanUpgradeStrings.txt
+[scan] War3Patch.mpq blocks=770 sector=0x1000 listfile=ok names=768
+    flags&0xff00=0x0000 blocks=56
+    flags&0xff00=0x0200 blocks=714
+    marker marker 0x02 (zlib) = 709
+    状态 stored = 61
+    marker marker 0x02 样本 709 例，前 8 例：
+      block#0 flags=0x80000200 disk=8309 real=19863 Abilities\Spells\NightElf\shadowstrike\shadowstrike.mdx
+      block#1 flags=0x80000200 disk=62167 real=71800 Abilities\Spells\Other\AcidBomb\AlchemistAcidBurnMissileDeath1.wav
+      block#2 flags=0x80000200 disk=733 real=3010 Abilities\Spells\Other\AcidBomb\BottleImpact.mdx
+      block#3 flags=0x80000200 disk=3371 real=9519 Abilities\Spells\Other\AcidBomb\BottleMissile.mdx
+      block#4 flags=0x80000200 disk=578 real=1948 Abilities\Spells\Other\BrakeLights\BrakeLights.mdx
+      block#5 flags=0x80000200 disk=3262 real=10532 Abilities\Spells\Other\Doom\DoomDeath.mdx
+      block#6 flags=0x80000200 disk=1685 real=6185 Abilities\Spells\Other\HealingSpray\HealBottleMissile.mdx
+      block#7 flags=0x80000200 disk=26959 real=34936 Abilities\Spells\Other\HealingSpray\HealingSprayBirth1.wav
+[scan] 四档合计：
+    empty = 1
+    marker_0x02 = 9692
+    marker_0x08 = 786
+    single-unit-marker_0x02 = 58
+    stored = 7895
+[scan] 语料出现过的标记集合 = ['0x02', '0x08']（合法集合 ['0x01', '0x02', '0x08', '0x40', '0x80']）
+[scan] 非法位（marker & 0x34）出现 = 0 例
+
+[corpus] 容器清点：安装内真 MPQ 4 个（magic 均在档首）；Movies/ 下 9 个 *.mpq 实为 RIFF/AVI 裸流（首 4 字节 'RIFF'、无 MPQ magic）；Maps/ 0 文件。故 [scan] 的四档即全部容器，无遗漏的第 5 个档。
+[slots] 目标槽零样本判定：
+    mask 0x01（未取证）= 0 例
+    mask 0x40（未取证）= 0 例
+    mask 0x80（未取证）= 0 例
+[slots] 链式（marker 多位置位）= 0 例；非 0x02/0x08 标记 = 0 种
+[slots] 结论：三个目标槽合计 0 例。三个槽在语料中**无真档样本**，解码器无法做真档验证，故不实现；产品侧保持显式报错。
+[gap] 顺带查出的产品缺口（有真样本、可验证）：0x01000000 单块单元 58 例现走扇区表路径必失败；0x04000000 SECTOR_CRC 的扇区表为 4*(n+2) 字节（多一个全档 CRC dword）。
