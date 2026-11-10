@@ -59,6 +59,18 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 适用范围：结构面；屏幕枚举值与切换调用链未闭合。
 - 未决：vtable 六槽反编译失败（Ghidra 疑无函数定义，需 procedure_address 预解析后重试）；`this[0x60]=0x11` 语义（17 个屏幕？）；五构造尾函数与 116 屏幕类的对应关系；屏幕枚举→类的映射表位置。
 
+### E-0004b CGlueMgr 真 vtable 与覆写面（部分证据，2026-11-10 第二轮）
+
+- REA：`evidence/raw/out-20261110024036-p0-vtable5-4dph.json`（构造函数汇编）、`out-20261110024135-p0-vtable6-uqa3.json`（真表槽位）、`out-20261110024248-p0-vtable7-tcqn.json`（覆写反编译）、`out-20261110024421-p0-screenenum-59y9.json`；job 在 `evidence/jobs/job-p0-vtable{5,6,7}.json`、`job-p0-screenenum.json`。摘要 `evidence/summaries/e0004-{gluemgr-ctor-asm,gluemgr-vtable-real,gluemgr-overrides,screenenum}.txt`。
+- 事实：**真主 vtable=0x6f97c3f8**（构造汇编 `MOV [ESI],0x6f97c3f8` 实证；40+ 代码槽，多数为基类方法）、**副 vtable=0x6f97c4e0**（this+0xb4；基类调用 FUN_6f0c9bf0）；首轮误读的 0x6fa6xxxx 系 .rdata 非代码（resolve_containing_procedure 证 not_in_procedure）。glue 段覆写：vt1=标量析构（0x6f2adf70）、**vt11=渲染覆写 0x6f2d8110**（走 DAT_6fbe559c 的 3D 背景渲染分支后转发基类）、vt12=thunk。副表邻接暴露 **CAdManager.cpp**（0x6f2cf9b0：Battle.net 广告下载/展示/URL 流，断言 0x22a，Ordinal_507 URL 处理）——原版客户端联网表面证据。构造尾 FUN_6f2a1f40 实为偏好装配（见 E-0005）。"GlueScreenLoop" 字符串 xref 全落 0x6f97b9xx 数据区（屏幕/帧描述符表嫌疑）。
+- 未决：0x6f97b9xx 描述符表结构与屏幕枚举映射；主表 40 槽逐槽语义。
+
+### E-0005 偏好系统 CPreferencesWar3（部分证据，2026-11-10）
+
+- REA：`evidence/raw/out-20261110024513-p0-prefs-ahsp.json`、`out-20261110024730-p0-prefs2-k5dz.json`；job `job-p0-prefs{,2}.json`；摘要 `evidence/summaries/e0005-prefs-blob.txt`。
+- 事实：**FUN_6f023e00=CPreferencesWar3 单例懒初始化**（实例全局 DAT_6fbb8080，构造 FUN_6f022950，断言 `CPreferencesWar3.cpp:0xe1`——新类源文件）。**FUN_6f023ed0(id,&out)=偏好读取器**：域 **0..0x4e（79 项）**；先查 hash 缓存（this+0x44/0x4c），未命中 `atol(表[param_1] 字符串)` 取默认后 FUN_6f025a70 回存；**176 处调用点**=设置消费图。CGlueMgr 构造尾 FUN_6f2a1f40 读 0x4e 号偏好装配首屏相关系统。blob（0x6f9512c0 起）实证注册表子键族 `\Sound \Gameplay \String \Misc \Map` 与默认对：**reswidth=800、resheight=600、colordepth=16、refreshrate=75、gamma=30**，另有 modeldetail/animquality/texquality/miplevel/adapter 名（值待定位）。.rdata 区 VA−0x6f000000=文件偏移换算经字符串直读验证有效。
+- 未决：79 项全清单逐项提取（表基址 0x6f950dd0/dd4 二者之一与 16 字节槽内双指针指向关系未定，本地直解尝试因首槽非指针而失败——需按 blob 逆推或再探）；atol 语义对字符串型偏好的适用性；设置写入路径（注册表写侧）未取证。
+
 ## 开发窗口记录模板
 
 ```text

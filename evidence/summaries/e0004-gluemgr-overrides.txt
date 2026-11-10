@@ -1,0 +1,200 @@
+================ 0x6f2adf70 ================
+
+void FUN_6f2adf70(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f0c9d20();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+
+
+================ 0x6f2d8110 ================
+
+void FUN_6f2d8110(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int in_ECX;
+  undefined4 local_1c;
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  if (*(int *)(in_ECX + 400) != 0) {
+    FUN_6f0a3300();
+    iVar1 = FUN_6f185810();
+    if (iVar1 == 0) {
+      local_1c = 0;
+      local_18 = 0;
+      local_14 = 0;
+      local_10 = 0;
+      local_c = 0;
+      local_8 = 0x3f800000;
+      FUN_6f76f960(param_1);
+      if (DAT_6fbe559c == 0) goto LAB_6f2d82ac;
+      local_1c = 0;
+      local_18 = 0;
+      local_14 = 0;
+      FUN_6f18ec20(&local_1c,0);
+      local_1c = 0;
+      local_18 = 0;
+      local_14 = 0;
+      FUN_6f18ec20(&local_1c,0);
+      local_1c = 0;
+      local_18 = 0;
+      local_14 = 0;
+      FUN_6f33d280();
+    }
+    else {
+      FUN_6f76f9b0(param_1);
+      if (DAT_6fbe559c != 0) {
+        local_10 = 0;
+        local_c = 0;
+        local_8 = 0;
+        local_1c = 0;
+        local_18 = 0;
+        local_14 = 0;
+        FUN_6f18ea90(&local_10);
+        FUN_6f18ea90(&local_1c);
+        FUN_6f18ec20(&local_10,0);
+        FUN_6f18ec20(&local_1c,0);
+        FUN_6f33d280();
+      }
+      FUN_6f04f1a0();
+    }
+  }
+  if (DAT_6fbe559c != 0) {
+    FUN_6f878580(param_1);
+  }
+LAB_6f2d82ac:
+  FUN_6f0ca3c0(param_1,param_2,param_3);
+  return;
+}
+
+
+
+================ 0x6f2d7e50 ================
+
+void thunk_FUN_6f7668d0(void)
+
+{
+  FUN_6f766840();
+  FUN_6f76b420();
+  return;
+}
+
+
+
+================ 0x6f2acf98 ================
+
+void FUN_6f2acf98(void)
+
+{
+  FUN_6f2adf70();
+  return;
+}
+
+
+
+================ 0x6f2cf9b0 ================
+
+undefined4 FUN_6f2cf9b0(int param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int in_ECX;
+  
+  iVar2 = *(int *)(param_1 + 8);
+  if (iVar2 == 0) {
+    iVar2 = FUN_6f7917c0(0,in_ECX + 0x14,param_1 + 0x28);
+    if (iVar2 == 1) {
+      *(undefined4 *)(in_ECX + 0x2c) = 1;
+      *(undefined4 *)(in_ECX + 0x1c) = *(undefined4 *)(param_1 + 0x1c);
+      FUN_6f0520f0("CAdManager: (INFO): Downloading ad [%s] from Battle.net.\n");
+      return 1;
+    }
+    FUN_6f0520f0("CAdManager: (ERROR): Error %d downloading ad [%s] from Battle.net.\n",iVar2,
+                 param_1 + 0x30);
+  }
+  else if (iVar2 == 1) {
+    if (*(int *)(in_ECX + 0x2c) == 0) {
+      FUN_6f0520f0("CAdManager: (INFO): Battle.net sent us ad [%s] when we weren\'t waiting for one.\n"
+                   ,param_1 + 0x20);
+      return 1;
+    }
+    if (*(int *)(param_1 + 0x18) == *(int *)(in_ECX + 0x14)) {
+      if (*(int *)(param_1 + 0x1c) == 1) {
+        FUN_6f0520f0("CAdManager: (INFO): Now displaying ad [%s].\n");
+        iVar2 = *(int *)(in_ECX + 0x20);
+        if (iVar2 != 0) {
+          thunk_FUN_6f2b6fb0();
+          Ordinal_403(iVar2,"delete",0xffffffff,0);
+        }
+        iVar2 = Ordinal_401(0x28,&DAT_6f952094,0xffffffff,0);
+        if (iVar2 == 0) {
+          uVar1 = 0;
+        }
+        else {
+          uVar1 = FUN_6f2a8ff0(*(undefined4 *)(param_1 + 0x128),*(undefined4 *)(param_1 + 300));
+        }
+        *(undefined4 *)(in_ECX + 0x20) = uVar1;
+        *(undefined4 *)(in_ECX + 0x18) = *(undefined4 *)(in_ECX + 0x1c);
+        *(undefined4 *)(in_ECX + 0x1c) = 0;
+        *(undefined4 *)(in_ECX + 0x10) = *(undefined4 *)(in_ECX + 0x14);
+        *(undefined4 *)(in_ECX + 0x14) = 0;
+        FUN_6f30d990();
+        FUN_6f791720();
+        *(undefined4 *)(in_ECX + 0x2c) = 0;
+        return 1;
+      }
+      FUN_6f0520f0("CAdManager: (INFO): Battle.net gave error %d when sending ad [%s] to us.\n",
+                   *(int *)(param_1 + 0x1c),param_1 + 0x20);
+      *(undefined4 *)(in_ECX + 0x2c) = 0;
+      return 1;
+    }
+  }
+  else if (iVar2 == 2) {
+    if (*(int *)(in_ECX + 0x30) != 0) {
+      uVar1 = Ordinal_507(param_1 + 0x1c,
+                          "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CAdManager.cpp"
+                          ,0x22a);
+      *(undefined4 *)(in_ECX + 0x24) = uVar1;
+      FUN_6f0520f0("CAdManager: (INFO): Battle.net has sent an ad\'s URL [%s] to us.\n",uVar1);
+      *(undefined4 *)(in_ECX + 0x30) = 0;
+      *(undefined4 *)(in_ECX + 0x34) = 1;
+      return 1;
+    }
+    FUN_6f0520f0("CAdManager: (INFO): Battle.net sent us a URL [%s] when we weren\'t waiting for one.\n"
+                 ,param_1 + 0x1c);
+    return 1;
+  }
+  return 1;
+}
+
+
+
+================ 0x6f2ad600 ================
+
+void FUN_6f2ad600(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f2aa550();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+
+

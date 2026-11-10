@@ -1,0 +1,17 @@
+E-0005 偏好系统 blob 证据（0x6f9512c0 起 384B 原始字节中的字符串序列）
+=================================================================
+
+注册表子键族（偏好分组）：'\Sound'、'\Gameplay'、'\String'、'\Misc'、'\Map'
+
+名值默认对（blob 内 "name\0value\0" 序列直读）：
+  reswidth = 800
+  resheight = 600
+  colordepth = 16
+  adapter = （值待定位）
+  refreshrate = 75
+  gamma = 30
+  modeldetail / animquality / texquality / miplevel = （值待定位）
+
+来源：evidence/raw/out-20261110024730-p0-prefs2-k5dz.json（read_bytes 0x6f9512c0/384B）
+说明：完整 79 项表的结构化提取未完成（表基址/槽布局未决），本文件仅登记
+已确证的 blob 字符串事实。

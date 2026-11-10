@@ -1,0 +1,5 @@
+{"calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f2a78c0"}},
+  {"tool": "find_xrefs_to_name", "args": {"name": "CGlueMgr::vftable"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6fa70298"}}
+]}

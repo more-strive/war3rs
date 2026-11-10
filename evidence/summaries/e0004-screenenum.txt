@@ -1,0 +1,72 @@
+================ 0x6f023e00 ================
+
+void FUN_6f023e00(void)
+
+{
+  int iVar1;
+  
+  if (DAT_6fbb8080 == 0) {
+    iVar1 = Ordinal_401(0x50,"CPreferencesWar3.cpp",0xe1,0);
+    if (iVar1 != 0) {
+      DAT_6fbb8080 = FUN_6f022950();
+      return;
+    }
+    DAT_6fbb8080 = 0;
+  }
+  return;
+}
+
+
+
+================ 0x6f023ed0 ================
+
+undefined4 FUN_6f023ed0(uint param_1,uint *param_2)
+
+{
+  int *piVar1;
+  uint *puVar2;
+  uint uVar3;
+  int in_ECX;
+  
+  if (0x4e < (int)param_1) {
+    return 0;
+  }
+  if (*(uint *)(in_ECX + 0x4c) != 0xffffffff) {
+    piVar1 = (int *)(*(int *)(in_ECX + 0x44) + (*(uint *)(in_ECX + 0x4c) & param_1) * 0xc);
+    for (puVar2 = (uint *)piVar1[2]; 0 < (int)puVar2; puVar2 = *(uint **)(*piVar1 + 4 + (int)puVar2)
+        ) {
+      if (*puVar2 == param_1) {
+        *param_2 = puVar2[6];
+        return 1;
+      }
+    }
+  }
+  uVar3 = atol((&PTR_DAT_6f950dd4)[param_1 * 4]);
+  FUN_6f025a70(param_1,uVar3);
+  *param_2 = uVar3;
+  return 1;
+}
+
+
+
+================ 0x6f2a1f40 ================
+
+void FUN_6f2a1f40(void)
+
+{
+  int iVar1;
+  undefined4 in_EDX;
+  undefined1 local_8 [4];
+  
+  FUN_6f023e00();
+  FUN_6f023ed0(0x4e,local_8);
+  iVar1 = FUN_6f2a1ee0(in_EDX);
+  if (iVar1 == 0) {
+    FUN_6f324ad0();
+    Ordinal_501();
+  }
+  return;
+}
+
+
+

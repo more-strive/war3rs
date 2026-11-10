@@ -5,7 +5,7 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 已验证。本文件是「取证目录，不是可删减的完成定义」的落地清单——发现新
 分支即加行，不允许删行宣称完成。
 
-## 1. 启动链
+## 1. 启动链与全局系统
 
 | 行为 | 原版锚点 | 证据 | 状态 | 未决 |
 |---|---|---|---|---|
@@ -15,6 +15,9 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 | 归档装载序 | FUN_6f020e20：War3.mpq/War3X.mpq/War3XLocal.mpq 表驱动 + War3Patch.mpq(pri 8, flags 6) + (teen) 分支 | E-0003 | 部分证据 | Storm 序号语义；med/low 质量档触发条件 |
 | 版本门控 | FUN_6f029960：Ordinal_289 轮询 + FixedString/CDataSt 比对 | E-0003 | 部分证据 | 门控失败的用户可见行为 |
 | 资料片 relaunch | FUN_6f2ce350：DAT_6fb592f0→"Warcraft III.exe"/"Frozen Throne.exe"；六档 MPQ 名 | E-0003 | 部分证据 | 触发条件与用户可见流程 |
+| 设置系统（注册表持久化） | CPreferencesWar3（单例 FUN_6f023e00/DAT_6fbb8080，读取器 FUN_6f023ed0，域 0..0x4e 共 79 项，默认表+blob；子键 \Sound \Gameplay \String \Misc \Map；reswidth=800 等默认已证） | E-0005 | 部分证据 | 79 项全清单；写侧路径 |
+| Battle.net 广告面 | CAdManager.cpp（0x6f2cf9b0：广告下载/展示/URL 流） | E-0004b | 待取证 | 全部（联网表面） |
+| 3D 菜单背景 | CModelCinematic（CGlueMgr 入场包装挂载）；渲染覆写 0x6f2d8110 | E-0004/4b | 部分证据 | 模型与相机契约 |
 
 ## 2. 主菜单族（glue 子系统）
 
