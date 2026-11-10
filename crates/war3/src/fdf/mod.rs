@@ -18,6 +18,7 @@
 //! ```
 
 pub mod lexer;
+pub mod registry;
 
 use lexer::Token;
 
