@@ -202,4 +202,16 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 E-0015 后）：E-0001/2/3/4/5/8/9/10/13/14/15 部分证据、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0014 词表；帧型 23→类工厂映射接 E-0013）→ 其余 21 个构造包装逐屏反编译 → CMainMenu 构造未决（FUN_6f0a0b80 基类体/INI 装载器 FUN_6f2f0810/魔法常对）→ SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面+E-0012 结构面已锚（主窗/BlizPlay/像素格式/GL 上下文/显示切换/present 六函数伪码在案）；渲染下一刀 E-0017：wndproc/绘制调度/gamma 表/上游启动链）。先取证，后实现。
+### E-0017 CFrame 基类构造 + INI 装载链 + CBattleNetGateways（部分证据，2026-11-10 第二窗 REA 桥线续二）
+
+（命名注记：本条 raw/job/summary 文件名前缀 `e16` 为投递时先起名；登记时 E-0016 已被第三窗占用，顺延为 E-0017。渲染窗待办曾预告 E-0017 为其下一刀，按"先落条目得号"惯例本条占用，渲染下刀请顺延。）
+
+- 目标：同 E-0008（Game.dll `e04d1716…7b09d0c3a`；game127.snapshot 热桥）。
+- REA：`evidence/raw/out-20261110043938-e16a-base-ini-h2ff.json`（sha256 `f4297861…`）；job `evidence/jobs/job-e16a-base-ini.json`。
+- 解析：`evidence/parsers/parse_e16b_base_ini.py` v1 → `evidence/summaries/e0016-base-ini.txt`。
+- 事实：**FUN_6f0a0b80 = CFrame 构造（24 屏共同基类，E-0015 未决闭合）**——先调 `FUN_6f097050`（更深基类）再设 `CFrame::vftable` 双表（+0 与 +0xb4）；0x47-0x59 字段清零；**0x52/0x55 处两个侵入式双向链表头**（`*p=p; next=~(uint)p` 自指+掩码哨兵形态）=FrameDef 帧树子节点容器嫌疑；`this[8]` 非零时经 `FUN_6f0a26b0(*(this[8]+0x114))` 挂接父帧侧。**FUN_6f2f0810 = INI 装载薄包装**：`FUN_6f18ae80()` 取文件系统全局→`FUN_6f18b1d0(param_2&0xff)` 打开（**param_2=装载源标志**：bnserver-WAR3.ini 用 0、realms.ini 用 1）→`FUN_6f2f0560` 真解析→`FUN_6f04f1a0` 清理；INI 路径实参经寄存器传递（Ghidra 显示丢失，语义从 E-0015 调用点闭合）。**FUN_6f2f08a0 = CBattleNetGateways 注册表装载器**（分配锚 `…Glue/CBattleNetGateways.cpp:0xb8`，类清单新增确认）：**`Ordinal_421(键, 值名, 0x80, …, &size)`=注册表值枚举/读取族新序号**（E-0006 序号表扩展；与已证 423 相邻）；值数据经 **CDataStore**（`engine\source\base\CDataStore.h:0x10a`，引擎 base 层非 glue）+ `INTSTR<unsigned_long>`/`INTSTR02<unsigned_int>` 模板族解析；含 `值 ≥ 0x3e9`(1001) 门控比较（版本语义未证）。
+- 互证：CFrame 为 E-0015 三构造首调用（覆写序 CFrame→CTitle/CLoading/CMainMenu vtable）；CBattleNetGateways.cpp 属 glue 子系统（E-0002 归属面）。
+- 适用范围：静态构造序与调用链；链表操作/解析器内部未展开。
+- 未决：FUN_6f097050 更深基类体（CFrame 之上还有几层）；0x52/0x55 链表消费方（帧树装配处，接 E-0016 帧型工厂注册表）；Ordinal_421 逐参数语义（枚举 vs 查询）；CDataStore 解析格式与 0x3e9 门控语义；FUN_6f2f0560 INI 解析器体与 bnserver/realms 字段清单。
+
+当前待办（2026-11-10 E-0017 后）：E-0001/2/3/4/5/8/9/10/13/14/15/17 部分证据、E-0016 帧型注册表已闭、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）；E-0017 已闭合 CFrame 基类构造与 INI/CBattleNetGateways 装载链（Ordinal_421 注册表新序号）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0014 词表；帧型 23→类工厂映射接 E-0013）→ 其余 21 个构造包装逐屏反编译 → E-0017 未决（FUN_6f097050 更深基类/FUN_6f2f0560 INI 解析器体/0x3e9 门控/魔法常对）→ SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面+E-0012 结构面已锚（主窗/BlizPlay/像素格式/GL 上下文/显示切换/present 六函数伪码在案）；渲染下一刀 E-0018（顺延）：wndproc/绘制调度/gamma 表/上游启动链）。先取证，后实现。
