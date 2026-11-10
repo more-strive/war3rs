@@ -1,34 +1,14 @@
+# 2026-11-10 重新立项（docs/PROJECT.md）：目标=完整还原本地原版 war3.exe。
+# 旧 18 个 crate 已整体删除（git 历史可回溯），不作为基准；新 crate 的行为
+# 代码必须先有证据契约（docs/EVIDENCE.md）。旧确定性 lints/clippy.toml 属
+# 旧架构约束，未经验证不继承。
 [workspace]
 resolver = "2"
-members = [
-    "crates/w3mpq",
-    "crates/w3formats",
-    "crates/w3assets",
-    "crates/w3audio",
-    "crates/w3map",
-    "crates/w3objdata",
-    "crates/w3proto",
-    "crates/w3sim",
-    "crates/w3server",
-    "crates/w3replay",
-    "crates/w3net",
-    "crates/w3render",
-    "crates/w3game",
-    "crates/w3jass",
-    "crates/w3jassvm",
-    "crates/w3bridge",
-    "crates/w3cli",
-    "crates/w3fuzz",
-]
+members = ["crates/war3"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-
-# 确定性纪律的机器执行点（各 crate 用 `[lints] workspace = true` 继承）。
-# `disallowed_methods` 的清单在 clippy.toml：模拟层禁一切超越函数。
-[workspace.lints.clippy]
-disallowed_methods = "deny"
 
 [profile.release]
 debug = 1 # 保留符号便于性能分析

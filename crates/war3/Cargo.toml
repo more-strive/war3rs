@@ -1,0 +1,5 @@
+[package]
+name = "war3"
+version.workspace = true
+edition.workspace = true
+description = "war3.exe 完整还原——P0 骨架，行为代码须先有证据契约（docs/EVIDENCE.md）"
