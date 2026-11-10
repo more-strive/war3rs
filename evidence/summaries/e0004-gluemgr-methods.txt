@@ -1,0 +1,127 @@
+================ 0x6f1454a0 ================
+
+undefined4 FUN_6f1454a0(void)
+
+{
+  float *in_ECX;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  if (((((DAT_6fbda974 & 1) == 0) || (*in_ECX != (float)DAT_6fbda938)) ||
+      (in_ECX[1] != DAT_6fbda938._4_4_)) || (in_ECX[2] != DAT_6fbda940)) {
+    DAT_6fbda938 = *(undefined8 *)in_ECX;
+    DAT_6fbda974 = DAT_6fbda974 | 1;
+    DAT_6fbda940 = in_ECX[2];
+    if (DAT_6fbda95c == 0) {
+      return 0;
+    }
+    FUN_6f1416a0();
+    _AIL_set_3D_position_16(DAT_6fbda95c,local_10,local_c,local_8);
+  }
+  return 1;
+}
+
+
+
+================ 0x6f33d2e0 ================
+
+void FUN_6f33d2e0(void)
+
+{
+  int *piVar1;
+  uint *puVar2;
+  uint in_ECX;
+  uint in_EDX;
+  
+  if (DAT_6fbe5f74 != 0xffffffff) {
+    piVar1 = (int *)(DAT_6fbe5f6c + (DAT_6fbe5f74 & in_ECX) * 0xc);
+    for (puVar2 = (uint *)piVar1[2]; 0 < (int)puVar2; puVar2 = *(uint **)(*piVar1 + 4 + (int)puVar2)
+        ) {
+      if (*puVar2 == in_ECX) goto LAB_6f33d326;
+    }
+  }
+  puVar2 = (uint *)FUN_6f32d830(in_ECX,0,0);
+  *puVar2 = in_ECX;
+  puVar2[6] = in_ECX;
+LAB_6f33d326:
+  puVar2[7] = in_EDX;
+  return;
+}
+
+
+
+================ 0x6f2dea40 ================
+
+void FUN_6f2dea40(void)
+
+{
+  DAT_6fbe5370 = 0;
+  DAT_6fbe5374 = 0;
+  FUN_6f2de9c0();
+  return;
+}
+
+
+
+================ 0x6f2a1f40 ================
+
+void FUN_6f2a1f40(void)
+
+{
+  int iVar1;
+  undefined4 in_EDX;
+  undefined1 local_8 [4];
+  
+  FUN_6f023e00();
+  FUN_6f023ed0(0x4e,local_8);
+  iVar1 = FUN_6f2a1ee0(in_EDX);
+  if (iVar1 == 0) {
+    FUN_6f324ad0();
+    Ordinal_501();
+  }
+  return;
+}
+
+
+
+================ 0x6f2e50d0 ================
+
+void FUN_6f2e50d0(void)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  
+  if (DAT_6fbe55a0 != 0) {
+    FUN_6f04f1a0();
+    DAT_6fbe55a0 = 0;
+  }
+  uVar1 = FUN_6f324ad0();
+  iVar2 = Ordinal_509(uVar1);
+  if (iVar2 != 0) {
+    DAT_6fbe55a0 = FUN_6f17f870(0x3c23d70a);
+  }
+  return;
+}
+
+
+
+================ ? ================
+(none)
+
+================ ? ================
+(none)
+
+================ ? ================
+(none)
+
+================ ? ================
+(none)
+
+================ ? ================
+(none)
+
+================ ? ================
+(none)
+

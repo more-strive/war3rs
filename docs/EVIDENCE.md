@@ -50,6 +50,15 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 推断边界：**只登记调用序与实参，不断言优先级数值的覆盖语义**（Storm 序号函数语义未证）。
 - 未决：Storm.dll 序号→语义映射（266/267/270/289/293/423/503…）需 Storm.dll 专项取证；"(teen)" 分支语义；DAT_6fbb7fe0 数组含义；本地目录覆盖规则。
 
+### E-0004 CGlueMgr 屏幕管理器结构（部分证据，2026-11-10）
+
+- 目标：同 E-0002（Game.dll `e04d1716…`）。
+- REA：`evidence/raw/out-20261110023206-p0-gluemgr-hsfm.json`（`a6da35d6…`）、`out-20261110023313-p0-gluemgr2-z6lr.json`（`baf44d32…`）、`out-20261110023420-p0-gluemgr3-5fl4.json`（`4fcea290…`）、`out-20261110023542-p0-gluemgr4-txbb.json`（`bba6fe53…`）；job 在 `evidence/jobs/job-p0-gluemgr{,2,3,4}.json`。
+- 解析：摘要 `evidence/summaries/e0004-{gluemgr-funcs,gluemgr-ctor,gluemgr-methods,gluemgr-vtable}.txt`。
+- 事实：**FUN_6f2c0920=CGlueMgr 单例访问器**（懒初始化全局 `DAT_6fbe5384`；副全局 `DAT_6fbe559c`）；FUN_6f2a78c0=**构造函数**（Ghidra 已标注 `CGlueMgr::vftable`；初值 `this[0x60]=0x11`、`this[0x68]=0x11`；构造尾调用 FUN_6f1454a0（音频 3D 听位更新）/FUN_6f33d2e0（hash 注册）/FUN_6f2dea40（状态复位）/FUN_6f2a1f40（0x4e 屏装配）/FUN_6f2e50d0 五子系统面）；FUN_6f2c2d10=**glue sprite 层初始化**（三层命名 `"GlueSpriteLayer{Background,TopLeft,TopRight}_V%d"`，V%d=DAT_6fb592f0 ROC/TFT 标志，存 this+0x190/0x194/0x198，断言行 0x2ac/0x2d8/0x2e5）；FUN_6f2b2d60=关停（断言 0x241）；FUN_6f2e7a00=屏幕/模型入场包装（懒建 `this[0x1a8]`，实为 **CModelCinematic**——FUN_6f2a81b0 构造函数，`CModelCinematic::vftable` 已标注；边距常量 0x3df33333/0xbdf33333≈±0.1176）。屏幕切换字符串面（SetScreen/PushScreen 等模式）**零命中**——状态机为数值枚举驱动。主 vtable 六槽=0x6fa70298/0x6fa6eaa0/0x6fa6e7d4/0x6fa6b024/0x6fa6afb8/0x6fa6eae4。
+- 适用范围：结构面；屏幕枚举值与切换调用链未闭合。
+- 未决：vtable 六槽反编译失败（Ghidra 疑无函数定义，需 procedure_address 预解析后重试）；`this[0x60]=0x11` 语义（17 个屏幕？）；五构造尾函数与 116 屏幕类的对应关系；屏幕枚举→类的映射表位置。
+
 ## 开发窗口记录模板
 
 ```text
@@ -62,4 +71,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 首轮后）：E-0001/2/3 已立首轮证据（均部分证据），矩阵初版见 `docs/matrix.md`。深挖顺序：Storm.dll 序号语义（E-0003 阻塞项）→ War3.exe→Game.dll 动态加载链（需反汇编能力）→ CGlueMgr 屏幕状态机 → MPQ 内 UI\FrameDef\FrameDef.toc 资源解析。先取证，后实现。
+当前待办（2026-11-10 首轮后）：E-0001/2/3/4 已立首轮证据（均部分证据），矩阵见 `docs/matrix.md`。深挖顺序：CGlueMgr vtable 六槽（procedure_address 预解析后重试）与屏幕枚举映射 → Storm.dll 序号语义（E-0003 阻塞项，Game.dll 收口后一次性切桥）→ War3.exe→Game.dll 动态加载链（需反汇编能力）→ MPQ 内 UI\FrameDef\FrameDef.toc 资源解析。先取证，后实现。

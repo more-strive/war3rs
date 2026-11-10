@@ -1,0 +1,7 @@
+{"calls": [
+  {"tool": "xrefs", "args": {"address": "0x6fb89eec"}},
+  {"tool": "xrefs", "args": {"address": "0x6fb8a5e8"}},
+  {"tool": "xrefs", "args": {"address": "0x6f984cd0"}},
+  {"tool": "search_strings", "args": {"pattern": "SetScreen|PushScreen|PopScreen|SwitchScreen|ScreenChange|GotoScreen|EnterScreen|LeaveScreen", "mode": "regex", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": "MainMenuGlue|GlueScreenName|ScreenNames|screenName", "mode": "regex", "case_sensitive": false}}
+]}

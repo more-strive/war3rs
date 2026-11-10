@@ -1,0 +1,5 @@
+{"calls": [
+  {"tool": "search_procedures", "args": {"pattern": "Glue", "case_sensitive": true}},
+  {"tool": "search_procedures", "args": {"pattern": "MainMenu", "case_sensitive": true}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f1454a0", "0x6f33d2e0", "0x6f2dea40", "0x6f2a1f40", "0x6f2e50d0", "0x6fa70298", "0x6fa6eaa0", "0x6fa6e7d4", "0x6fa6b024", "0x6fa6afb8", "0x6fa6eae4"]}}
+]}

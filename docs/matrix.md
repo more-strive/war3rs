@@ -23,7 +23,7 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 
 | 页面/屏幕 | 原版类（RTTI） | 证据 | 状态 | 未决 |
 |---|---|---|---|---|
-| 屏幕管理器 | CGlueMgr（CGlueMgr.cpp） | E-0002 | 部分证据 | 状态机调用链、屏幕枚举值 |
+| 屏幕管理器 | CGlueMgr（CGlueMgr.cpp；单例 DAT_6fbe5384/FUN_6f2c0920，构造 FUN_6f2a78c0 初值 0x11，三层 GlueSpriteLayer*_V%d，入场包装挂 CModelCinematic） | E-0002/4 | 部分证据 | vtable 六方法语义；屏幕枚举值；屏幕→类映射表 |
 | 主菜单 | CMainMenu（CMainMenu.cpp；CANCEL_EVENT 枚举；4 函数已反编译） | E-0002 | 部分证据 | 方法语义；布局/输入 |
 | 单人菜单 | CSinglePlayerMenu | E-0002 | 待取证 | 全部 |
 | 战役菜单 | CCampaignMenu；CCustomCampaignMenu | E-0002 | 待取证 | 全部 |

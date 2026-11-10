@@ -1,0 +1,139 @@
+================ 0x6f2a78c0 ================
+
+void FUN_6f2a78c0(void)
+
+{
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d093b;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_6f0c9bf0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8 = 0;
+  *in_ECX = CGlueMgr::vftable;
+  in_ECX[0x2d] = CGlueMgr::vftable;
+  in_ECX[0x60] = 0x11;
+  in_ECX[0x61] = 0;
+  in_ECX[0x62] = 0;
+  in_ECX[0x67] = 0;
+  in_ECX[0x68] = 0x11;
+  in_ECX[0x6a] = 0;
+  FUN_6f090bc0();
+  FUN_6f2c2720();
+  in_ECX[100] = 0;
+  in_ECX[0x65] = 0;
+  in_ECX[0x66] = 0;
+  FUN_6f2c2d10(DAT_6fbe55a8 == '\0');
+  FUN_6f090bd0();
+  FUN_6f1454a0();
+  FUN_6f33d2e0();
+  FUN_6f2dea40();
+  FUN_6f2a1f40();
+  FUN_6f2e50d0();
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+
+
+================ 0x6f2a81b0 ================
+
+void FUN_6f2a81b0(undefined4 param_1)
+
+{
+  undefined4 *puVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0c06;
+  local_10 = ExceptionList;
+  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a2c20(param_1,0,0);
+  *in_ECX = CModelCinematic::vftable;
+  puVar1 = in_ECX + 0xf9;
+  in_ECX[0x2d] = CModelCinematic::vftable;
+  in_ECX[0x6c] = 0;
+  in_ECX[0x6d] = 0;
+  in_ECX[0x6e] = 0;
+  in_ECX[0x6f] = 0;
+  in_ECX[0x70] = 0;
+  in_ECX[0x71] = 0;
+  in_ECX[0x72] = 0;
+  in_ECX[0x73] = 0;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  *puVar1 = 0;
+  in_ECX[0xfa] = 0;
+  *puVar1 = puVar1;
+  in_ECX[0xf8] = 0;
+  in_ECX[0xfa] = ~(uint)puVar1;
+  local_8 = 1;
+  *(undefined1 *)(in_ECX + 0x76) = 0;
+  *(undefined1 *)(in_ECX + 0xb7) = 0;
+  uVar3 = FUN_6f8784f0(uVar2);
+  in_ECX[0x74] = uVar3;
+  in_ECX[3] = in_ECX[3] | in_ECX[4] | 2;
+  in_ECX[3] = in_ECX[3] | in_ECX[4] | 1;
+  ExceptionList = local_10;
+  return;
+}
+
+
+================ 0x6f2ee020 ================
+
+void FUN_6f2ee020(int param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  DWORD DVar2;
+  int in_ECX;
+  undefined1 local_210 [260];
+  char local_10c [260];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  *(undefined4 *)(in_ECX + 0x1bc) = 0;
+  if ((param_1 == 0) || (iVar1 = FUN_6f2b07b0(param_1), iVar1 == 0)) {
+    FUN_6f771125();
+    return;
+  }
+  FUN_6f154050(0x104);
+  iVar1 = Ordinal_506(local_10c);
+  iVar1 = iVar1 + -1;
+  if (-1 < iVar1) {
+    while (local_10c[iVar1] != '.') {
+      if ((local_10c[iVar1] == '\\') || (iVar1 = iVar1 + -1, iVar1 < 0)) goto LAB_6f2ee0ae;
+    }
+    local_10c[iVar1] = '\0';
+  }
+LAB_6f2ee0ae:
+  Ordinal_578(local_210,0x104,&DAT_6f952d1c,local_10c,"PrefetchList");
+  iVar1 = FUN_6f02a650();
+  if (iVar1 != 0) {
+    FUN_6f02a100(in_ECX);
+  }
+  Ordinal_578((undefined1 *)(in_ECX + 0x1d8),0x104,&DAT_6f952d1c,local_10c,"Sounds");
+  iVar1 = FUN_6f02a650();
+  if (iVar1 == 0) {
+    *(undefined1 *)(in_ECX + 0x1d8) = 0;
+  }
+  Ordinal_501(in_ECX + 0x2dc,param_1,0x104);
+  *(undefined4 *)(in_ECX + 0x1cc) = param_2;
+  DVar2 = GetTickCount();
+  *(DWORD *)(in_ECX + 0x1b4) = DVar2;
+  *(DWORD *)(in_ECX + 0x1b0) = DVar2;
+  FUN_6f771125();
+  return;
+}
+
+
