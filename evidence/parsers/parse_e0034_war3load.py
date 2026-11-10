@@ -110,6 +110,29 @@ def decode_one(b, i, va):
         if reg == 6:
             return total, "push", target
         raise Undecodable("FF /%d 未覆盖" % reg)
+    if op in (0x3B, 0x39):
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        left, right = (REGS[reg], operand) if op == 0x3B else (operand, REGS[reg])
+        return 1 + n, "cmp", "%s, %s" % (left, right)
+    if op == 0x1B:
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        return 1 + n, "sbb", "%s, %s" % (REGS[reg], operand)
+    if op == 0xF7:
+        n, mod, rm, reg = modrm_len(b, i + 1)
+        if reg == 0:
+            imm = struct.unpack_from("<I", b, i + 1 + n)[0]
+            return 1 + n + 4, "test", "imm32 0x%x" % imm
+        _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
+        operand = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
+        if reg == 2:
+            return 1 + n, "not", operand
+        if reg == 3:
+            return 1 + n, "neg", operand
+        raise Undecodable("F7 /%d 未覆盖" % reg)
     if op in (0x80, 0x83):
         n, mod, rm, reg = modrm_len(b, i + 1)
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)

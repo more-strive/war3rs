@@ -1,0 +1,86 @@
+# E-0037 附件：Game.dll 安装根读数面本地字节事实（probe_e0037_gamedll_read.py）
+# 目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（13187048B）image_base=0x6f000000 .text va=0x1000 rsize=0x94d000
+# 口径：线性解码 + 槽解析；不是反编译，不含语义推断。
+
+## Game.dll 0x475b0：Storm#474 包装桩
+### 0x475b0 Storm#474 包装桩（RVA 0x475b0）
+  0475b0  68 04 01 00 00           push 0x104              
+  0475b5  68 28 83 bb 6f           push 0x6fbb8328         
+  0475ba  51                       push ecx                
+  0475bb  e8 2e 91 0d 00           call 0x1206ee             ; thunk->Storm.dll!#474
+  0475c0  b8 28 83 bb 6f           mov eax, 0x6fbb8328     
+  0475c5  c3                       ret                     
+  # 共 6 条，止于 0x475c5 ret
+
+## Game.dll 0x21080：全局设置桩
+### 0x21080 全局设置桩（RVA 0x21080）
+  021080  89 0d f8 7f bb 6f        mov [0x6fbb7ff8], ecx   
+  021086  e8 45 87 02 00           call 0x497d0              ; RVA 0x497d0
+  02108b  a1 f8 7f bb 6f           mov eax, [0x6fbb7ff8]   
+  021090  f7 d8                    neg eax                 
+  021092  1b c0                    sbb eax, eax            
+  021094  83 e0 03                 and eax, 0x3            
+  021097  50                       push eax                
+  021098  e8 4f f5 0f 00           call 0x1205ec             ; thunk->Storm.dll!#263
+  02109d  c3                       ret                     
+  # 共 9 条，止于 0x2109d ret
+
+## 调用点（E8 扫描，仅列地址）
+  call 0x475b0：4 处 → RVA 0x20e5a, RVA 0x27dd9, RVA 0x27dfc, RVA 0x294a8
+  call 0x21080：3 处 → RVA 0x20e49, RVA 0x1fbbb4, RVA 0x1fbbcb
+  # 0x20e5a 位于 E-0003 已取伪码的 MPQ 装载函数 0x20e20 内。
+
+## Storm#474（0x11ee0）：包装桩的被调实现前段
+# 用途：用它对 [ebp+8]/[ebp+0xc]/[ebp+0x10] 的访问，核对 Game.dll 桩的实参序。
+### Storm#474 0x11ee0（RVA 0x11ee0）
+  011ee0  55                       push ebp                
+  011ee1  8b ec                    mov ebp, esp            
+  011ee3  56                       push esi                
+  011ee4  8b 75 0c                 mov esi, [ebp+0xc]      
+  011ee7  83 c9 ff                 or ecx, 0xff            
+  011eea  85 f6                    test esi, esi           
+  011eec  75 04                    jne 0x11ef2             
+  011eee  33 c9                    xor ecx, ecx            
+  011ef0  eb 03                    jmp 0x11ef5               ; RVA 0x11ef5
+  011ef2  c6 06 00                 mov [esi], 0x0          
+  011ef5  8b 45 10                 mov eax, [ebp+0x10]     
+  011ef8  f7 d8                    neg eax                 
+  011efa  1b c0                    sbb eax, eax            
+  011efc  85 c1                    test eax, ecx           
+  011efe  75 0e                    jne 0x11f0e             
+  011f00  6a 57                    push 0x57               
+  011f02  e8 69 b8 00 00           call 0x1d770              ; RVA 0x1d770
+  011f07  33 c0                    xor eax, eax            
+  011f09  5e                       pop esi                 
+  011f0a  5d                       pop ebp                 
+  011f0b  c2 0c 00                 ret 0xc                 
+  # 共 21 条，止于 0x11f0d ret
+
+## Storm#263（0x22220）：单实参写全局
+### Storm#263 0x22220（RVA 0x22220）
+  022220  55                       push ebp                
+  022221  8b ec                    mov ebp, esp            
+  022223  8b 45 08                 mov eax, [ebp+0x8]      
+  022226  a3 4c c4 04 15           mov [0x1504c44c], eax   
+  02222b  b8 01 00 00 00           mov eax, 0x1            
+  022230  5d                       pop ebp                 
+  022231  c2 04 00                 ret 0x4                 
+  # 共 7 条，止于 0x22233 ret
+
+## 两个目标全局的文件后备
+  0x6fbb8328 RVA=0xbb8328 → 无文件后备（.data 未初始化尾部，加载时零填充）
+  0x6fbb7ff8 RVA=0xbb7ff8 → 有文件后备
+
+## 字节事实可读结论（不外推）
+  * 0x475b0 以 ecx→arg1、0x6fbb8328→arg2、0x104→arg3 调 Storm#474，并返回 0x6fbb8328。
+  * Storm#474 前段先把 [ebp+0xc] 写 0，故 arg2 是 dest；arg3 参与边界判断。
+  * arg1(ecx) 的选项号语义见 E-0039（`0x475b0=Storm!474` 取值包装）；本探针只证位置。
+  * 0x21080 把 ecx 存入全局 0x6fbb7ff8，随后调 0x497d0 与 Storm#263(0 或 3)。
+  * 0x6fbb8328 无文件后备（零填充缓冲）；0x6fbb7ff8 有初值。
+
+## 未闭合（留给 REA job-e37-installroot.json）
+  1. arg1(ecx) 的语义已由 E-0039 定为选项号；本探针不独立复证选项表。
+  2. 0x20e20 调用 0x475b0 前的 ecx 现场未证；其 callers 需伪码。
+  3. Storm#474/263 的上游 API 名与语义未证（均仅序号导出）。
+  4. 因此不得据此实现「Game.dll 从注册表读 InstallPath」或任何回退序。
+
