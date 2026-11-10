@@ -1,0 +1,9 @@
+E-0019 realms/bnserver 抽取（probe_e19c_realms.py v1）
+war3.mpq sha256: 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+
+== 'BattleNet\\bnserver-WAR3.ini' -> MISSING
+   err: MARKER_0x8
+== 'realms.ini' -> MISSING
+   err: MISSING
+== 'BNServer\\BNServer.ini' -> MISSING
+   err: MISSING
