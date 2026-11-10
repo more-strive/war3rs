@@ -369,7 +369,7 @@ REA 证据 ID / 原始结果 / 地址：
 - 互证（本刀主要判据）：Rust 实现与 `probe_e0009_prefs.py` v1 为**两份独立实现**，在 79 名称 / 99 串 / 0x44c / 52 八对齐 / f3 直方图 / 六锚 / 去重数 七项上完全一致——E-0009 的单探针结论获产品代码侧独立复现。
 - 适用范围：静态表读取（名称、默认值串、子键索引、字段原值）。**不构成名称↔id 映射的代码级证实**：E-0009 未决 2（p2/f3 消费方代码）仍开放；两份实现同规则只排除转录错误，不排除同源假设错误。
 - 未决：名称链代码级证实（p2 消费方 = 注册表读路径）；**字符串型偏好读取路径**——f0=1 共 12 项，`default_of` 对空串走 atol 得 0，是否原版行为未知，调用方须按 `field0` 自行判别（本实现不作隐式区分）；写侧路径；f0 语义；末项槽位被 `"\Video"` 常量占用的成因（沿 E-0009）。
-- 工具注记（非本刀范围，报备待认领）：`./war3rs.ps1 test` 在 PowerShell 5.1 下冷编译即中止——脚本 `$ErrorActionPreference='Stop'` 把 cargo 的 stderr（"Compiling …"）当终止错误。本轮以脚本第 11 行同一条命令 `cargo test --workspace` 取输出，`war3rs.ps1` 包装问题未修（避免跨窗改共享脚本）。
+- 工具注记（**2026-11-10 已修**，第七窗零桥线，见 E-0041 提交说明）：`./war3rs.ps1 test` 曾在 PowerShell 5.1 下冷编译即中止——脚本 `$ErrorActionPreference='Stop'` 把 cargo 的 stderr（"Compiling …"）当终止错误，本轮只能以 `cargo test --workspace` 替代取输出。修法：原生调用期间置 `'Continue'` 并先解析 `cargo` 路径（缺失则退出 127），成败一律由 `$LASTEXITCODE` 判定——不吞错、不改退出码。修后实测：`test` 全量跑到 `ok` 且 `EXIT=0`；`package` 仍拒绝出包且 `PACKAGE_EXIT=1`。
 
 ### E-0029 CGlueMgr 屏幕描述符表 + GlueScreen 音频槽表产品化（实现待验→已验证，2026-11-10 第五窗本地实现线，无 REA）
 
