@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x15022ef9" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x15022ef9" }
+    }
+  ]
+}

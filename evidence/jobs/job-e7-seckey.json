@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "FUN_1501fbe0" }
+    }
+  ]
+}

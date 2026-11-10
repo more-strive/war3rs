@@ -83,6 +83,17 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 验证：`./war3rs.ps1 test` 全绿（7 项）——真档双表解密锚（10684 槽/0 越界/首条目值）、FrameDef.toc 定位（slot 0x1fac/block#7156）、抽取 2355B sha256 `e2152861…4519b16e` 与探针一致、"(teen)" 未命中；`./war3rs.ps1 build` release 绿。
 - 未决：0x01/0x80/0x40 压缩槽；explode 静态树转录（raw 已存）；toupper 非 ASCII 域；多扇区+0x10000 加密路径产品实现（32 个 +4 表长离群条目原因）；"(attributes)" 消费方。
 
+### E-0007 MPQ 文件密钥/扇区加密与 FrameDef FDF 语料面（部分证据，2026-11-10 第二窗）
+
+- 目标：同 E-0006（Storm.dll `f8f519cf…` + war3.mpq `0516a94a…`）。动前复核一致（快照重开时 open_binary 校验）。
+- REA：`evidence/raw/out-20261110035132-e7-filekey-tpi1.json`（`b4a2e01a…` 快照重开+HashString 调用方）、`out-20261110035246-e7-filekey2-djj1.json`（`8616b08c…` FUN_15022d20=序号 268 反编译）、`out-20261110035343-e7-filekey3-v129.json`（`4b573b62…` FUN_1503a610 strrchr 汇编）、`out-20261110035616-e7-seckey-46zb.json`（`03137bf7…` FUN_1501fbe0 扇区解密汇编）、`out-20261110040145-e7-close-vpdv.json`（`1f241cf8…` 收口）；job `evidence/jobs/job-e7-*.json`。快照刷新 `storm127.snapshot`（`ee88d643…`，415,283B，61 证据记录）。
+- 解析：`evidence/parsers/probe_e0007_fdf.py` v1 → `evidence/summaries/e0007-fdf-corpus.txt`。
+- 事实：**文件密钥规则**——`base=名中最后一个':'后再最后一个'\'后`（FUN_1503a610 strrchr 语义，汇编 CMOVZ 钉死）；`key=HashString(base,3)`；flags&0x20000 时 `key=((offset−archive_pos)+key)^real_size`（FUN_15022d20/序号 268）；文件记录 +0x11c 存 key；扇区数 `n=ceil(real/sector)`（SFile.cpp:0x122e）。**扇区加密**（flags&0x10000）：表区 `decrypt(表, key−1)`、逐扇区 `decrypt(数据, key+扇区号)`（初值 pos/sector）、长 `&~3`，先解密后标记分发（FUN_1501fbe0 汇编 0x1501fc8a/0x1501fe93/0x1501fe0f）。**FDF 语料**：63/63 全量抽取（flags 全 0x80030200，总实长 437,595B，逐文件 sha256 在摘要）；三 Strings 文件 UTF-8 BOM+StringList 中文本地化；Glue 族文本 FDF（IncludeFile/Frame/属性语法摘录在案）；StandardTemplates.fdf 被 IncludeFile 引用而不在 .toc 名单。
+- 适用范围：war3.mpq 基准档语料 + Storm.dll 静态算法；FDF 语法仅为首批观察，完整文法待 Game.dll 解析器取证。
+- 实现：`mpq::Archive::read_file` 补 0x10000（表 key−1/扇区 key+序号）与 0x20000 密钥调整路径 + `base_name`（strrchr 语义）；测试 `crates/war3/tests/mpq_e0007.rs`（63 文件全量总长 437,595 + 三型抽样锚）。
+- 验证：`./war3rs.ps1 test` 全绿（9 项）；`build` release 绿。
+- 未决：FDF 完整文法与 Game.dll 解析器（FrameDef 读取函数未定位）；StandardTemplates.fdf 等被包含模板的装载路径；0x20000 位语义名（StormLib 惯例 fix-key，本仓按行为记录）；多扇区 +4 表长离群 32 条（非 FDF 面）。
+
 ## 开发窗口记录模板
 
 ```text
@@ -95,4 +106,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 E-0006 后）：E-0001/2/3/4/5 部分证据、E-0006 已实现并真档验证（mpq::crypt/双表/FrameDef.toc 抽取）。Storm.dll 桥已收口留档 `evidence/snapshots/storm127.snapshot`；Game.dll 复盘用 `game127.snapshot`。深挖顺序：FrameDef.toc 的 63 个 FDF 逐页解析（矩阵 §2 逐页取证的数据源已通）→ CGlueMgr vtable 六槽与屏幕枚举映射 → War3.exe→Game.dll 动态加载链 → (attributes)/补丁链消费方。先取证，后实现。
+当前待办（2026-11-10 E-0007 后）：E-0001/2/3/4/5 部分证据；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 完整文法取证（Game.dll FrameDef 解析器定位 + 63 文件语法归纳）→ StandardTemplates.fdf 等被包含模板装载路径 → CGlueMgr vtable 六槽与屏幕枚举映射 → War3.exe→Game.dll 动态加载链。先取证，后实现。

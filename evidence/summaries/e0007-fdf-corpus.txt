@@ -1,0 +1,93 @@
+# E-0007 FrameDef FDF 语料面（war3.mpq 0516a94a…，63 名单全量抽取）
+# 生成: evidence/parsers/probe_e0007_fdf.py v1；规则证据 E-0006+E-0007（文件密钥/扇区加密）
+# 抽取成功 63/63；flags 分布 {'0x80030200': 63}；总实长 437595 B
+#
+# 一、文件密钥与扇区加密证据（Storm.dll f8f519cf…，raw out-…e7-filekey{,2,3}/e7-seckey-*.json）
+#   FUN_15022d20（**序号 268**，开文件并建文件记录）：
+#     base = 名中最后一个 ':' 之后、再最后一个 '\' 之后——FUN_1503a610 为 strrchr 语义
+#           （汇编 CMOVZ 保留最后命中，0x1503a635）；
+#     key  = HashString(base, 3)（0x15022ef9 调用）；
+#     若 block.flags & 0x20000：key = ((block.offset − archive_pos) + key) ^ real_size
+#           （archive_pos = 归档记录+0x130 = "MPQ\x1a" 档内偏移；war3.mpq=0）；
+#     文件记录 +0x47*4=0x11c 存 key；+0x46*4=0x118 存 block 指针；
+#     扇区数 n = ceil(real/sector)（SFile.cpp:0x122e，(real−1+sector)/sector）。
+#   FUN_1501fbe0 汇编（0x1501fc8a/0x1501fe93）：
+#     表解密：decrypt(表区[0..4n+4), key−1)；
+#     扇区解密：decrypt(扇区数据, key + 扇区号)，扇区号初值 = pos/sector（0x1501fe0f），
+#               长度 = 盘上扇区长 & ~3；解密先于压缩标记分发。
+#   验证：DateStrings.fdf（block#7155）表解密 = [8, 0x15b]；扇区 key+0 解出首字节 0x02
+#         + zlib 头 0x2891（CM=8、%31==0）；63 文件全量闭合。
+#
+# 二、FDF 格式首批事实（原始文件解析，正文为分析性摘录）
+#   文本格式；Glue 族以 "// -- INCLUDE FILES / LOCAL TEMPLATES / FRAMES" 三段注释开头；
+#   IncludeFile "UI\FrameDef\Glue\StandardTemplates.fdf", 指令；
+#   Frame "DIALOG" "DialogWar3" { Height 0.2, Width 0.35, DialogBackdrop "…", 嵌套 Frame "BACKDROP" … };
+#   GlobalStrings/NetworkStrings/DateStrings 为 UTF-8 BOM + /* 块注释 + StringList { 标识符 "中文值", … }
+#   ——本语料为中文本地化资源（"接受" 等）；字符串标识符唯一且不得在 .fdf StringList 重声明（文件头注释自述）。
+#   StandardTemplates.fdf 被 IncludeFile 引用但不在 FrameDef.toc 名单内（依赖声明面，后续取证）。
+#
+# 三、逐文件表（name/block/flags/real/sha256 前 12/首行）
+# name\tblock\tflags\treal\tsha256(前12)\t首行
+UI\FrameDef\GlobalStrings.fdf	7157	0x80030200	47867	2b586ca9b8c2	<U+FEFF>/*
+UI\FrameDef\NetworkStrings.fdf	7200	0x80030200	12462	27b56b07aaa0	<U+FEFF>/*
+UI\FrameDef\DateStrings.fdf	7155	0x80030200	861	8763854008e4	<U+FEFF>/*
+UI\FrameDef\Glue\DialogWar3.fdf	7179	0x80030200	3166	b036b6b6ec2e	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\MapInfoPane.fdf	7188	0x80030200	4448	d05e98bc50ab	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\AdvancedOptionsDisplay.fdf	7158	0x80030200	4253	f4f68a31f52a	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\AdvancedOptionsPane.fdf	7159	0x80030200	5853	6e33c607903f	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\ListBoxWar3.fdf	7181	0x80030200	651	8f4533bbc3cc	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\MapListBox.fdf	7189	0x80030200	604	57115224ac34	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\DecoratedMapListBox.fdf	7178	0x80030200	617	aa474d6ec825	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\MapPreferenceBox.fdf	7190	0x80030200	634	641d340cdd23	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\CheckListBox.fdf	7177	0x80030200	617	322f310dba0b	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\MainMenu.fdf	7187	0x80030200	20014	6142ee8f6a10	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\Loading.fdf	7182	0x80030200	4114	bd3d037d8982	// -- LOCALIZABLE TEXT -----------------
+UI\FrameDef\Glue\LoadSavedGameScreen.fdf	7183	0x80030200	2535	3e0cfdc7a808	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\OptionsMenu.fdf	7192	0x80030200	24700	d579a72c1d08	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\SinglePlayerMenu.fdf	7195	0x80030200	9482	be0b47d014bc	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\ViewReplayScreen.fdf	7199	0x80030200	3195	6bec0f4958f3	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\CampaignMenu.fdf	7176	0x80030200	16778	44c78b4e00bd	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\TeamSetup.fdf	7198	0x80030200	443	8ab42f846c0a	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\PlayerSlot.fdf	7193	0x80030200	7919	95b6a9887a8e	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\Skirmish.fdf	7196	0x80030200	5077	5065a84925aa	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\ScoreScreen.fdf	7194	0x80030200	15715	242a67db08cb	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\LocalMultiplayerJoin.fdf	7185	0x80030200	6196	748480649890	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\LocalMultiplayerCreate.fdf	7184	0x80030200	6443	bda5d5e61571	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\LocalMultiplayerLoad.fdf	7186	0x80030200	2533	353991deacf8	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\GameChatroom.fdf	7180	0x80030200	3515	5f4a7d5626f5	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetMain.fdf	7168	0x80030200	14273	2664b95b5941	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetNewsBox.fdf	7169	0x80030200	483	04e083c2b104	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetUserListBox.fdf	7175	0x80030200	520	b5c0569bc79b	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetChatPanel.fdf	7161	0x80030200	28768	f5a7d7455119	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetChatActionMenu.fdf	7160	0x80030200	1261	6ec49b118ac3	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetStandardPanel.fdf	7171	0x80030200	7360	e7b5ba7bbd32	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetTeamPanel.fdf	7173	0x80030200	18717	0f6d73623e78	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetTeamInvitation.fdf	7172	0x80030200	4544	21fa88c1e37e	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetProfilePanel.fdf	7170	0x80030200	18658	6e685a03a66a	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetCustomJoinPanel.fdf	7164	0x80030200	6655	7a5b6a8aca4c	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetCustomCreatePanel.fdf	7163	0x80030200	7631	baf6217bdedc	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetCustomLoadPanel.fdf	7165	0x80030200	3380	4d71aa6702a2	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetChatroom.fdf	7162	0x80030200	360	c94a73f1821e	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetFriendsListBox.fdf	7166	0x80030200	525	a75ec3248908	// -- INCLUDE FILES --------------------
+UI\FrameDef\Glue\BattleNetFriendsPane.fdf	7167	0x80030200	1218	6da7291411c6	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\ConsoleUI.fdf	7205	0x80030200	1963	76a3208eef2c	
+UI\FrameDef\UI\AllianceSlot.fdf	7202	0x80030200	3005	3026a4011dbd	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\AllianceDialog.fdf	7201	0x80030200	3863	20d9b1b3b594	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\ChatDialog.fdf	7203	0x80030200	5912	7a77dcd6d05d	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\LogDialog.fdf	7217	0x80030200	2496	b96b5dc2c240	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\EscMenuMainPanel.fdf	7206	0x80030200	12135	867070f699d3	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\EscMenuOptionsPanel.fdf	7207	0x80030200	24663	6da880ce5cff	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\EscMenuSaveGamePanel.fdf	7208	0x80030200	8028	17f03b83046a	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\GameResultDialog.fdf	7210	0x80030200	2055	82e91d7f3346	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\UpperButtonBar.fdf	7226	0x80030200	2916	f185b4f4dc4d	
+UI\FrameDef\UI\ResourceBar.fdf	7220	0x80030200	1584	88a62703a9a8	
+UI\FrameDef\UI\SimpleInfoPanel.fdf	7222	0x80030200	15508	f0445e89b1dc	
+UI\FrameDef\UI\SuspendDialog.fdf	7223	0x80030200	2346	6281a2cdcc8d	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\UnresponsiveDialog.fdf	7225	0x80030200	1400	0226f0f4fc71	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\ReplayPanel.fdf	7219	0x80030200	4423	12f87526a92a	
+UI\FrameDef\UI\QuestDialog.fdf	7218	0x80030200	12104	525d9274ac8a	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\TimerDialog.fdf	7224	0x80030200	1370	9f86a806ca4f	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\Leaderboard.fdf	7216	0x80030200	1386	2bce09f9b4af	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\CinematicPanel.fdf	7204	0x80030200	3237	9b3340d55e0c	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\ScriptDialog.fdf	7221	0x80030200	1287	b1d503362156	// -- INCLUDE FILES --------------------
+UI\FrameDef\UI\GameSaveSplashDialog.fdf	7211	0x80030200	869	bfc61dd205cf	// -- INCLUDE FILES --------------------

@@ -123,6 +123,9 @@ pub struct Archive {
     pub header: HeaderV0,
     pub hash_table: Vec<HashEntry>,
     pub block_table: Vec<BlockEntry>,
+    /// "MPQ\x1a" 的档内偏移（FUN_15020af0 扫描结果；文件密钥调整用它）。
+    /// 当前仅支持档首即 magic 的基准档形态（war3.mpq），恒 0。
+    archive_pos: u32,
     file: std::fs::File,
 }
 
@@ -149,7 +152,7 @@ impl Archive {
         file.read_exact(&mut bbuf)?;
         let block_table = parse_block_table(&mut bbuf, &crypt);
 
-        Ok(Self { header, hash_table, block_table, file })
+        Ok(Self { header, hash_table, block_table, archive_pos: 0, file })
     }
 
     /// 扇区尺寸（FUN_15020af0：0x200 << (shift&0x1f)）。
@@ -183,10 +186,11 @@ impl Archive {
         }
     }
 
-    /// 抽取整个文件（FUN_1501fbe0 的 0x200-标记分发路径转录）。
+    /// 抽取整个文件（FUN_1501fbe0 + E-0007 文件密钥/扇区加密路径转录）。
     ///
-    /// 支持面（证据闭合）：非压缩直读；0x200 族扇区表 + 逐扇区
-    /// stored/标记 0x02（zlib 1.1.3）。0x10000 扇区密钥、0x100 explode、
+    /// 支持面（证据闭合）：非压缩直读；0x200 族扇区表 + 逐扇区 stored/标记 0x02
+    /// （zlib 1.1.3）；0x10000 扇区密钥（表 key−1、扇区 key+序号，E-0007）；
+    /// 0x20000 密钥调整（(offset−archive_pos+key)^real_size）。0x100 explode、
     /// 标记 0x01/0x08/0x40/0x80 等未取证路径显式报错，不猜测。
     pub fn read_file(&mut self, crypt: &CryptTable, name: &[u8]) -> std::io::Result<Vec<u8>> {
         use std::io::{Read, Seek, SeekFrom};
@@ -197,16 +201,7 @@ impl Archive {
         if !block.exists() {
             return Err(std::io::Error::other("block 条目无存在位"));
         }
-        if block.flags & 0x1_0000 != 0 {
-            return Err(std::io::Error::other("0x10000 扇区密钥加密路径未取证"));
-        }
         let sector = self.sector_size() as usize;
-        if block.real_size as usize > sector && block.compression() != 0x200 {
-            return Err(std::io::Error::other(format!(
-                "多扇区仅支持 0x200 标记族，实遇 flags={:#x}",
-                block.flags
-            )));
-        }
         if block.compression() == 0 {
             // 非压缩：数据在 offset 处，长 real_size（FUN_15020830 直读路径）。
             let mut out = vec![0u8; block.real_size as usize];
@@ -215,21 +210,40 @@ impl Archive {
             return Ok(out);
         }
         // 0x200 族：盘上布局 = 扇区偏移表 (n+1)*4B + 各扇区数据（FUN_1501fbe0）。
-        let n = (block.real_size as usize + sector - 1) / sector;
+        let n = (block.real_size as usize + sector - 1) / sector; // FUN_15022d20 SFile.cpp:0x122e
         let mut raw = vec![0u8; block.disk_size as usize];
         self.file.seek(SeekFrom::Start(block.offset as u64))?;
         self.file.read_exact(&mut raw)?;
-        let table: Vec<u32> = raw
-            .chunks_exact(4)
-            .take(n + 1)
-            .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
-            .collect();
+        // E-0007：文件密钥 = HashString(基名,3)；0x20000 位时 (offset−archive_pos+key)^real_size。
+        let mut key = crypt.hash_string(base_name(name), 3);
+        if block.flags & 0x2_0000 != 0 {
+            key = block
+                .offset
+                .wrapping_sub(self.archive_pos)
+                .wrapping_add(key)
+                ^ block.real_size;
+        }
+        let tbl_len = 4 * (n + 1);
+        let table: Vec<u32> = {
+            let region = &mut raw[..tbl_len];
+            if block.flags & 0x1_0000 != 0 {
+                crypt.decrypt(region, key.wrapping_sub(1)); // 表区整块 key−1
+            }
+            region
+                .chunks_exact(4)
+                .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
+                .collect()
+        };
         let mut out = Vec::with_capacity(block.real_size as usize);
         for k in 0..n {
             let start = table[k] as usize;
             let end = table[k + 1] as usize;
-            if end < start || end > raw.len() {
+            if end <= start || end > raw.len() {
                 return Err(std::io::Error::other("扇区表边界越界"));
+            }
+            let mut data = raw[start..end].to_vec();
+            if block.flags & 0x1_0000 != 0 {
+                crypt.decrypt(&mut data, key.wrapping_add(k as u32)); // 扇区 key+序号，长 &~3
             }
             let mut real = sector;
             if k == n - 1 {
@@ -238,9 +252,8 @@ impl Archive {
                     real = tail;
                 }
             }
-            let data = &raw[start..end];
             if data.len() == real {
-                out.extend_from_slice(data); // 不可压缩扇区原样存储（FUN_15015bf0 等长 memcpy）
+                out.extend_from_slice(&data); // 不可压缩扇区原样存储（FUN_15015bf0 等长 memcpy）
                 continue;
             }
             // FUN_15015bf0：首字节为方法标记。
@@ -253,8 +266,8 @@ impl Archive {
                     "压缩标记 {marker:#x} 槽未取证（仅 0x02=zlib 已闭合）"
                 )));
             }
-            let dec = inflate::zlib_decompress(&data[1..], real)
-                .map_err(std::io::Error::other)?;
+            let dec =
+                inflate::zlib_decompress(&data[1..], real).map_err(std::io::Error::other)?;
             out.extend_from_slice(&dec);
         }
         if out.len() != block.real_size as usize {
@@ -266,4 +279,17 @@ impl Archive {
         }
         Ok(out)
     }
+}
+
+/// 基名提取（FUN_15022d20 + FUN_1503a610 strrchr 语义，E-0007）：
+/// 最后一个 ':' 之后、再最后一个 '\' 之后。
+fn base_name(name: &[u8]) -> &[u8] {
+    let mut p = name;
+    if let Some(i) = p.iter().rposition(|&b| b == b':') {
+        p = &p[i + 1..];
+    }
+    if let Some(i) = p.iter().rposition(|&b| b == b'\\') {
+        p = &p[i + 1..];
+    }
+    p
 }

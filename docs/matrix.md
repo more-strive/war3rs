@@ -13,7 +13,8 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 | 壳→引擎交接 | Game.dll 不在静态导入表；KERNEL32 有 LoadLibraryA/GetProcAddress | E-0001 | 部分证据 | 需 War3.exe 反汇编（本机暂无 objdump） |
 | 注册表 Allow Local Files | `Ordinal_423("Warcraft III","Allow Local Files")` @FUN_6f020e20 | E-0003 | 部分证据 | 本地目录覆盖规则 |
 | 归档装载序 | FUN_6f020e20：War3.mpq/War3X.mpq/War3XLocal.mpq 表驱动 + War3Patch.mpq(pri 8, flags 6) + (teen) 分支 | E-0003 | 部分证据 | 序号语义已由 E-0006 补证（266/267/270/289/293/423/503/507）；med/low 质量档触发条件；"(teen)" 本档未命中（E-0006），分支不走 |
-| MPQ 双表解密与文件抽取 | Storm.dll crypt 链 FUN_1501fae0/fa60/f500 + 查找 FUN_15020940 + block 扇区/压缩标记分发（0x02=zlib 1.1.3，FUN_15016030）；FrameDef.toc=block#7156 抽取 2355B 已验 | E-0006 | 已验证 | 0x01/0x08/0x40/0x80 压缩槽；0x10000 扇区密钥；explode 转录；多扇区 +4 表长离群 32 条 |
+| MPQ 双表解密与文件抽取 | Storm.dll crypt 链 FUN_1501fae0/fa60/f500 + 查找 FUN_15020940 + block 扇区/压缩标记分发（0x02=zlib 1.1.3）+ 文件密钥/扇区加密（FUN_15022d20 序号 268：strrchr 基名 HashString(type3)、0x20000 调整、表 key−1/扇区 key+序号）；FrameDef.toc 与 63 FDF 全量抽取已验 | E-0006/7 | 已验证 | 0x01/0x08/0x40/0x80 压缩槽；explode 转录；多扇区 +4 表长离群 32 条；0x200 位语义名 |
+| FrameDef 资源面 | FrameDef.toc 63 名单（sha256 e2152861…）；三 Strings=中文本地化 StringList；Glue 族文本 FDF（IncludeFile/Frame/属性语法首批摘录） | E-0007 | 部分证据 | FDF 完整文法（需 Game.dll 解析器取证）；StandardTemplates.fdf 等被包含模板装载路径 |
 | 版本门控 | FUN_6f029960：Ordinal_289 轮询 + FixedString/CDataSt 比对 | E-0003 | 部分证据 | 门控失败的用户可见行为 |
 | 资料片 relaunch | FUN_6f2ce350：DAT_6fb592f0→"Warcraft III.exe"/"Frozen Throne.exe"；六档 MPQ 名 | E-0003 | 部分证据 | 触发条件与用户可见流程 |
 | 设置系统（注册表持久化） | CPreferencesWar3（单例 FUN_6f023e00/DAT_6fbb8080，读取器 FUN_6f023ed0，域 0..0x4e 共 79 项，默认表+blob；子键 \Sound \Gameplay \String \Misc \Map；reswidth=800 等默认已证） | E-0005 | 部分证据 | 79 项全清单；写侧路径 |

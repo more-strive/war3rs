@@ -1,0 +1,38 @@
+{
+ "started": "2026-11-10T04:01:45.539Z",
+ "results": [
+  {
+   "call": {
+    "tool": "close_binary",
+    "args": {
+     "snapshot_path": "D:/code/GameCode/war3rs/evidence/snapshots/storm127.snapshot",
+     "overwrite": true
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"result\":{\"path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\evidence\\\\snapshots\\\\storm127.snapshot\",\"bytes\":415283,\"primitive_entries\":1,\"workflow_entries\":2,\"evidence_records\":61}}"
+     }
+    ],
+    "structuredContent": {
+     "result": {
+      "path": "D:\\code\\GameCode\\war3rs\\evidence\\snapshots\\storm127.snapshot",
+      "bytes": 415283,
+      "primitive_entries": 1,
+      "workflow_entries": 2,
+      "evidence_records": 61
+     }
+    }
+   }
+  }
+ ],
+ "finished": "2026-11-10T04:01:45.958Z"
+}
