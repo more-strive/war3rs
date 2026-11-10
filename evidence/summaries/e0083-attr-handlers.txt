@@ -1,0 +1,316 @@
+# E-0083 170 属性处理器 fnA 逐体分类——FDF 值语义最终层第一刀
+# probe_e0082_attr_handlers.py 确定性重生成（无时间戳；UTF-8/LF）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 输入：E-0069 表三 + E-0073 产品化表互证 + job-e82a(22 址)/e82b(84 址) 双桥投
+
+# 断言：10/10 通过
+
+## 一、覆盖与形状分布
+
+- 170 条注册表 ↔ 106 唯一处理器（平均 1.6 条/处理器）；伪码 e82a 22 + e82b 84 双桥投 = 106 全量。
+- **处理器公共骨架**：FUN_6f07f8b0（100/106，值读取）→ 中间存储/被调 → FUN_6f07f860（95/106，
+  收尾）；被调集中度（含调处理器数/调用次数）：8b0 41/100、860 95/128、
+  FUN_6f07f9c0/39、FUN_6f07fcf0/23、FUN_6f07fbc0/15、FUN_6f07f950/13（E-0052 默认工厂助手）、
+  Ordinal_501/10。
+- **共享处理器按 token-switch(ecx) 分派**（如 0x6f073ee0 五条目：DecorateFileNames→+0x54、
+  SetAllPoints→+0x80、TabFocusPush→+0xb4、TabFocusDefault→+0xa0、TabFocusCurrent→+0xa4 各置 1）；
+  存储目标为 **param_2（帧对象）**，旗标类恒置 1。
+- 形状分布：multi 73、set+call 29、thin 1、token-switch-set 3。
+- 共享处理器 top：0x6f0837d0×7 0x6f074130×5 0x6f073ee0×5 0x6f080ac0×4 0x6f081a60×4 0x6f083700×4 0x6f085930×4 0x6f0864c0×4
+
+## 二、逐处理器分类表（106 行）
+
+| fnA | 形状 | 要点 | 承载条目数 |
+|---|---|---|---|
+| 0x6f073b30 | multi | 调 FUN_6f071bd0,FUN_6f073b30,FUN_6f；0 存；185B | 2 |
+| 0x6f073b60 | set+call | 存 [0x38,0x4c] ×2 + 调 FUN_6f073b60 | 2 |
+| 0x6f073bc0 | set+call | 存 [0x28] ×1 + 调 FUN_6f073bc0,FUN_6f07f95 | 1 |
+| 0x6f073c20 | set+call | 存 [0x98] ×1 + 调 FUN_6f071be0,FUN_6f073c2 | 1 |
+| 0x6f073ee0 | token-switch-set | 存 [0x54,0x80,0xa0,0xa4,0xb4] ×5（token 分派） | 5 |
+| 0x6f074010 | multi | 调 FUN_6f074010,FUN_6f075d00,FUN_6f；0 存；368B | 2 |
+| 0x6f0740b0 | multi | 调 FUN_6f0740b0,FUN_6f075b30,FUN_6f；0 存；362B | 1 |
+| 0x6f074130 | token-switch-set | 存 [0x58,0x90] ×2（token 分派） | 5 |
+| 0x6f074280 | multi | 调 FUN_6f0516f0,FUN_6f071d90,FUN_6f；0 存；2860B | 1 |
+| 0x6f074540 | multi | 调 FUN_6f071e20,FUN_6f074540,FUN_6f；0 存；185B | 2 |
+| 0x6f074570 | multi | 调 FUN_6f074570,FUN_6f07c2b0；0 存；134B | 2 |
+| 0x6f074590 | multi | 调 FUN_6f0727e0,FUN_6f074590,FUN_6f；0 存；611B | 1 |
+| 0x6f0746b0 | set+call | 存 [0xbc,0xc4] ×2 + 调 FUN_6f0746b0,FUN_6f0751f | 1 |
+| 0x6f074ad0 | multi | 调 FUN_6f071e80,FUN_6f0729c0,FUN_6f；0 存；1081B | 1 |
+| 0x6f074c20 | set+call | 存 [0x50,0x54] ×2 + 调 FUN_6f074c20 | 2 |
+| 0x6f074c80 | multi | 调 FUN_6f074c80,FUN_6f075d20,FUN_6f；0 存；300B | 2 |
+| 0x6f074d00 | multi | 调 FUN_6f074d00,FUN_6f075e40,FUN_6f；0 存；369B | 1 |
+| 0x6f074d90 | multi | 调 FUN_6f074d90,FUN_6f075b50,FUN_6f；0 存；362B | 1 |
+| 0x6f074e10 | multi | 调 FUN_6f074e10,FUN_6f07c640；0 存；115B | 1 |
+| 0x6f074e30 | multi | 调 FUN_6f071ec0,FUN_6f0729c0,FUN_6f；0 存；1081B | 1 |
+| 0x6f074f80 | multi | 调 FUN_6f071f10,FUN_6f074f80,FUN_6f；0 存；185B | 2 |
+| 0x6f074fb0 | multi | 调 FUN_6f071bd0,FUN_6f074fb0,FUN_6f；0 存；452B | 1 |
+| 0x6f075030 | multi | 调 FUN_6f075030,FUN_6f075d40,FUN_6f；0 存；156B | 1 |
+| 0x6f080a80 | multi | 调 FUN_6f07f9c0,FUN_6f080a80,FUN_6f；0 存；155B | 1 |
+| 0x6f080ac0 | multi | 调 FUN_6f07f9c0,FUN_6f080ac0,FUN_6f；0 存；423B | 4 |
+| 0x6f080b50 | multi | 调 FUN_6f07f9c0,FUN_6f080b50,FUN_6f；0 存；265B | 2 |
+| 0x6f080bb0 | set+call | 存 [0x188] ×1 + 调 FUN_6f07f9c0,FUN_6f080bb | 1 |
+| 0x6f080c30 | set+call | 存 [0x18c] ×1 + 调 FUN_6f07f9c0,FUN_6f0804b | 1 |
+| 0x6f080f90 | multi | 调 FUN_6f07f9c0,FUN_6f080f60,FUN_6f；0 存；155B | 1 |
+| 0x6f080fe0 | set+call | 存 [0x114] ×1 + 调 FUN_6f07f950,FUN_6f080fe | 1 |
+| 0x6f081040 | set+call | 存 [0x110,0x118] ×2 + 调 FUN_6f07f8b0,FUN_6f08104 | 1 |
+| 0x6f081380 | multi | 调 FUN_6f07f8b0,FUN_6f081380,FUN_6f；0 存；230B | 1 |
+| 0x6f0813e0 | multi | 调 FUN_6f07fbc0,FUN_6f07fcf0,FUN_6f；0 存；477B | 1 |
+| 0x6f081a60 | multi | 调 FUN_6f07f8b0,FUN_6f07fcf0,FUN_6f；0 存；1454B | 4 |
+| 0x6f081c30 | set+call | 存 [0x1ec] ×1 + 调 FUN_6f07f9c0,FUN_6f08192 | 1 |
+| 0x6f081c90 | set+call | 存 [0x1f0] ×1 + 调 FUN_6f07f8b0,FUN_6f081c9 | 2 |
+| 0x6f081d30 | multi | 调 FUN_6f07fbc0,FUN_6f07fcf0,FUN_6f；0 存；800B | 1 |
+| 0x6f081de0 | multi | 调 FUN_6f07fbc0,FUN_6f07fcf0,FUN_6f；0 存；800B | 1 |
+| 0x6f081e90 | multi | 调 FUN_6f07f8b0,FUN_6f081e90,FUN_6f；0 存；518B | 2 |
+| 0x6f081f50 | multi | 调 FUN_6f07f9c0,FUN_6f081f50,FUN_6f；0 存；155B | 1 |
+| 0x6f083540 | multi | 调 FUN_6f07f8b0,FUN_6f083540,FUN_6f；0 存；431B | 1 |
+| 0x6f0835f0 | multi | 调 FUN_6f07f8b0,FUN_6f0835f0,FUN_6f；0 存；230B | 1 |
+| 0x6f083650 | set+call | 存 [0x114] ×1 + 调 FUN_6f07f9c0,FUN_6f082e9 | 1 |
+| 0x6f0836a0 | multi | 调 FUN_6f07f8b0,FUN_6f0836a0,FUN_6f；0 存；230B | 1 |
+| 0x6f083700 | token-switch-set | 存 [0x118,0x188,0x18c] ×3（token 分派） | 4 |
+| 0x6f0837d0 | multi | 调 FUN_6f07f9c0,FUN_6f0837d0,FUN_6f；0 存；598B | 7 |
+| 0x6f0841a0 | multi | 调 FUN_6f051310,FUN_6f07f9c0,FUN_6f；0 存；189B | 1 |
+| 0x6f0841f0 | multi | 调 FUN_6f07f8b0,FUN_6f0841f0,FUN_6f；0 存；456B | 1 |
+| 0x6f0847b0 | thin | →FUN_6f0847b0 | 1 |
+| 0x6f0847f0 | multi | 调 FUN_6f07f9c0,FUN_6f0847f0,FUN_6f；0 存；344B | 2 |
+| 0x6f084f50 | set+call | 存 [0x1e8,0x1ec] ×2 + 调 FUN_6f084f50 | 2 |
+| 0x6f084fb0 | multi | 调 FUN_6f07f8b0,FUN_6f07fcf0,FUN_6f；0 存；1357B | 3 |
+| 0x6f0851e0 | multi | 调 FUN_6f07f8b0,FUN_6f0851e0,FUN_6f；0 存；362B | 2 |
+| 0x6f085270 | multi | 调 FUN_6f07f950,FUN_6f085270,FUN_6f；0 存；155B | 1 |
+| 0x6f0852b0 | multi | 调 FUN_6f07f9c0,FUN_6f0852b0,FUN_6f；0 存；155B | 1 |
+| 0x6f0852f0 | multi | 调 FUN_6f07f9c0,FUN_6f0852f0,FUN_6f；0 存；155B | 1 |
+| 0x6f085330 | multi | 调 FUN_6f07f8b0,FUN_6f085330,FUN_6f；0 存；297B | 1 |
+| 0x6f085890 | set+call | 存 [0x1c0,0x1c4] ×3 + 调 FUN_6f085890 | 3 |
+| 0x6f085930 | multi | 调 FUN_6f07f8b0,FUN_6f085930,FUN_6f；0 存；508B | 4 |
+| 0x6f085a30 | multi | 调 FUN_6f07f9c0,FUN_6f085a30,FUN_6f；0 存；485B | 2 |
+| 0x6f085e80 | multi | 调 FUN_6f07f8b0,FUN_6f085e80,FUN_6f；0 存；442B | 2 |
+| 0x6f0864c0 | multi | 调 FUN_6f07f9c0,FUN_6f0864c0,FUN_6f；0 存；423B | 4 |
+| 0x6f087a20 | multi | 调 FUN_6f07f9c0,FUN_6f07fbc0,FUN_6f；0 存；765B | 1 |
+| 0x6f0880f0 | multi | 调 FUN_6f087fa0,FUN_6f0880f0,FUN_6f；0 存；546B | 2 |
+| 0x6f089810 | multi | 调 FUN_6f07f8b0,FUN_6f089810,FUN_6f；0 存；230B | 1 |
+| 0x6f089870 | multi | 调 FUN_6f07f9c0,FUN_6f07fbc0,FUN_6f；0 存；1503B | 1 |
+| 0x6f0899a0 | multi | 调 FUN_6f07f8b0,FUN_6f0899a0,FUN_6f；0 存；230B | 1 |
+| 0x6f089a00 | multi | 调 FUN_6f07f9c0,FUN_6f089a00,FUN_6f；0 存；155B | 1 |
+| 0x6f089a40 | set+call | 存 [0x1bc] ×1 + 调 FUN_6f07f9c0,FUN_6f088c9 | 1 |
+| 0x6f08a250 | multi | 调 FUN_6f07f9c0,FUN_6f08a250,FUN_6f；0 存；155B | 1 |
+| 0x6f08a290 | multi | 调 FUN_6f07f9c0,FUN_6f08a1e0,FUN_6f；0 存；467B | 1 |
+| 0x6f08a300 | multi | 调 FUN_6f07f8b0,FUN_6f08a300,FUN_6f；0 存；297B | 1 |
+| 0x6f08aa40 | multi | 调 FUN_6f07f9c0,FUN_6f08aa40,FUN_6f；0 存；371B | 1 |
+| 0x6f08aae0 | multi | 调 FUN_6f07f9c0,FUN_6f08a6e0,FUN_6f；0 存；236B | 1 |
+| 0x6f08ab40 | multi | 调 FUN_6f07f950,FUN_6f08ab40,FUN_6f；0 存；217B | 1 |
+| 0x6f08ab90 | multi | 调 FUN_6f07f8b0,FUN_6f07fcf0,FUN_6f；0 存；824B | 1 |
+| 0x6f08ac50 | multi | 调 FUN_6f07f8b0,FUN_6f08ac50,FUN_6f；0 存；230B | 1 |
+| 0x6f08acb0 | multi | 调 FUN_6f07f9c0,FUN_6f08a7a0,FUN_6f；0 存；208B | 1 |
+| 0x6f08ad10 | multi | 调 FUN_6f07f8b0,FUN_6f08ad10,FUN_6f；0 存；230B | 1 |
+| 0x6f08b0c0 | multi | 调 FUN_6f07f9c0,FUN_6f08b0c0,FUN_6f；0 存；371B | 1 |
+| 0x6f08b690 | multi | 调 FUN_6f07f9c0,FUN_6f08b690,FUN_6f；0 存；327B | 3 |
+| 0x6f08bcf0 | multi | 调 FUN_6f07f8b0,FUN_6f08bcf0,FUN_6f；0 存；374B | 3 |
+| 0x6f08bd80 | multi | 调 FUN_6f07f950,FUN_6f07f9c0,FUN_6f；0 存；604B | 1 |
+| 0x6f08be70 | multi | 调 FUN_6f07f8b0,FUN_6f07fcf0,FUN_6f；0 存；577B | 1 |
+| 0x6f08c690 | multi | 调 FUN_6f07f8b0,FUN_6f08c690,FUN_6f；0 存；230B | 1 |
+| 0x6f08c6f0 | multi | 调 FUN_6f07f9c0,FUN_6f08c6f0,FUN_6f；0 存；327B | 3 |
+| 0x6f08cca0 | multi | 调 FUN_6f07f8b0,FUN_6f08cca0,FUN_6f；0 存；362B | 2 |
+| 0x6f08cd30 | multi | 调 FUN_6f07f9c0,FUN_6f08cd30,FUN_6f；0 存；344B | 2 |
+| 0x6f08d0c0 | multi | 调 FUN_6f07f8b0,FUN_6f08d0c0,FUN_6f；0 存；487B | 3 |
+| 0x6f08d170 | multi | 调 FUN_6f07f9c0,FUN_6f08d170,FUN_6f；0 存；261B | 1 |
+| 0x6f08d1d0 | multi | 调 FUN_6f07f950,FUN_6f08d1d0,FUN_6f；0 存；265B | 1 |
+| 0x6f08d510 | multi | 调 FUN_6f07f8b0,FUN_6f08d510,FUN_6f；0 存；278B | 1 |
+| 0x6f08d6d0 | set+call | 存 [0x130,0x134] ×2 + 调 FUN_6f07f950,FUN_6f08d6d | 1 |
+| 0x6f08d720 | set+call | 存 [0x138,0x13c,0x140,0x144] ×4 + 调 FUN_6f07f8b0,FUN_6f08d72 | 1 |
+| 0x6f08dab0 | set+call | 存 [0x13c,0x140,0x144] ×3 + 调 FUN_6f07e000,FUN_6f07fbc | 3 |
+| 0x6f08db40 | set+call | 存 [0x130,0x134,0x138] ×3 + 调 FUN_6f07e240,FUN_6f08db4 | 3 |
+| 0x6f08dbb0 | set+call | 存 [0x148,0x14c] ×2 + 调 FUN_6f07f8b0,FUN_6f08dbb | 1 |
+| 0x6f08dea0 | set+call | 存 [0x150] ×1 + 调 FUN_6f08dea0 | 1 |
+| 0x6f08dee0 | set+call | 存 [0x154] ×1 + 调 FUN_6f07e240,FUN_6f08dee | 1 |
+| 0x6f08e050 | set+call | 存 [0x130] ×1 + 调 FUN_6f07e240,FUN_6f08e05 | 1 |
+| 0x6f08e260 | set+call | 存 [0x14c] ×1 + 调 FUN_6f051310,FUN_6f07f8b | 1 |
+| 0x6f08e2f0 | set+call | 存 [0x130,0x134,0x138,0x13c] ×4 + 调 FUN_6f07f8b0,FUN_6f08e2f | 1 |
+| 0x6f08e360 | set+call | 存 [0x160] ×4 + 调 FUN_6f07fbc0,FUN_6f07fcf | 1 |
+| 0x6f08e400 | set+call | 存 [0x154] ×1 + 调 FUN_6f07f8b0,FUN_6f07fcf | 1 |
+| 0x6f08e510 | set+call | 存 [0x158,0x15c] ×2 + 调 FUN_6f07f8b0,FUN_6f08e51 | 1 |
+| 0x6f08e580 | set+call | 存 [0x150] ×1 + 调 FUN_6f07f950,FUN_6f08e58 | 1 |
+
+## 三、170 条联表（bit/token/名/fnA/valB/valC/形状）
+
+| # | 型 | token | 名 | fnA | valB | valC | 形状 |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 | 0x189 | ID | 0x6f073bc0 | 0 | 0 | set+call |
+| 1 | 0 | 0x157 | DoNotRegisterName | 0x6f073b60 | 0 | 0 | set+call |
+| 2 | 0 | 0x11f | UseActiveContext | 0x6f073b60 | 0 | 0 | set+call |
+| 3 | 1 | 0x117 | Frame | 0x6f074570 | 1 | 0 | multi |
+| 4 | 1 | 0x135 | Camera | 0x6f073c20 | 0 | 0 | set+call |
+| 5 | 1 | 0x11c | Alpha | 0x6f0740b0 | 0 | 0 | multi |
+| 6 | 1 | 0x169 | FogList | 0x6f074280 | 0 | 0 | multi |
+| 7 | 1 | 0x1b8 | SetPoint | 0x6f074ad0 | 1 | 0 | multi |
+| 8 | 1 | 0x1e0 | Width | 0x6f074010 | 0 | 0 | multi |
+| 9 | 1 | 0x180 | Height | 0x6f074010 | 0 | 0 | multi |
+| 10 | 1 | 0x191 | LightList | 0x6f0746b0 | 0 | 0 | set+call |
+| 11 | 1 | 0x17d | FrameFont | 0x6f074590 | 0 | 0 | multi |
+| 12 | 1 | 0x17e | FrameStyle | 0x6f074130 | 1 | 0 | token-switch-set |
+| 13 | 1 | 0x151 | CursorSprite | 0x6f074130 | 0 | 0 | token-switch-set |
+| 14 | 1 | 0x1db | ToolTip | 0x6f074130 | 0 | 0 | token-switch-set |
+| 15 | 1 | 0x18d | LayerStyle | 0x6f074130 | 1 | 0 | token-switch-set |
+| 16 | 1 | 0x1d6 | TabFocusNext | 0x6f074130 | 0 | 0 | token-switch-set |
+| 17 | 1 | 0x1b7 | SetAllPoints | 0x6f073ee0 | 0 | 0 | token-switch-set |
+| 18 | 1 | 0x1d5 | TabFocusDefault | 0x6f073ee0 | 0 | 0 | token-switch-set |
+| 19 | 1 | 0x1d7 | TabFocusCurrent | 0x6f073ee0 | 0 | 0 | token-switch-set |
+| 20 | 1 | 0x152 | DecorateFileNames | 0x6f073ee0 | 0 | 0 | token-switch-set |
+| 21 | 1 | 0x119 | Texture | 0x6f074f80 | 1 | 0 | multi |
+| 22 | 1 | 0x11a | String | 0x6f074540 | 1 | 0 | multi |
+| 23 | 1 | 0x120 | Backdrop | 0x6f073b30 | 1 | 0 | multi |
+| 24 | 1 | 0x1d4 | TabFocusPush | 0x6f073ee0 | 1 | 0 | token-switch-set |
+| 25 | 27 | 0x117 | Frame | 0x6f074570 | 1 | 0 | multi |
+| 26 | 27 | 0x11c | Alpha | 0x6f074d90 | 0 | 0 | multi |
+| 27 | 27 | 0x1b8 | SetPoint | 0x6f074e30 | 1 | 0 | multi |
+| 28 | 27 | 0x1e0 | Width | 0x6f074c80 | 0 | 0 | multi |
+| 29 | 27 | 0x180 | Height | 0x6f074c80 | 0 | 0 | multi |
+| 30 | 27 | 0x188 | HitRectInsets | 0x6f074d00 | 0 | 0 | multi |
+| 31 | 27 | 0x1b7 | SetAllPoints | 0x6f074c20 | 0 | 0 | set+call |
+| 32 | 27 | 0x152 | DecorateFileNames | 0x6f074c20 | 0 | 0 | set+call |
+| 33 | 27 | 0x119 | Texture | 0x6f074f80 | 1 | 0 | multi |
+| 34 | 27 | 0x11a | String | 0x6f074540 | 1 | 0 | multi |
+| 35 | 27 | 0x120 | Backdrop | 0x6f073b30 | 1 | 0 | multi |
+| 36 | 27 | 0x1de | UseBackdrop | 0x6f074fb0 | 0 | 0 | multi |
+| 37 | 27 | 0x1df | UseHighlight | 0x6f075030 | 0 | 0 | multi |
+| 38 | 27 | 0x18c | Layer | 0x6f074e10 | 1 | 0 | multi |
+| 39 | 2 | 0x145 | ControlArt | 0x6f080a80 | 0 | 0 | multi |
+| 40 | 2 | 0x146 | ControlStyle | 0x6f080c30 | 1 | 0 | set+call |
+| 41 | 2 | 0x147 | ControlBackdrop | 0x6f080ac0 | 0 | 0 | multi |
+| 42 | 2 | 0x148 | ControlPushedBackdrop | 0x6f080ac0 | 0 | 0 | multi |
+| 43 | 2 | 0x149 | ControlDisabledBackdrop | 0x6f080ac0 | 0 | 0 | multi |
+| 44 | 2 | 0x14a | ControlDisabledPushedBackdrop | 0x6f080ac0 | 0 | 0 | multi |
+| 45 | 2 | 0x14b | ControlFocusHighlight | 0x6f080b50 | 0 | 0 | multi |
+| 46 | 2 | 0x14c | ControlMouseOverHighlight | 0x6f080b50 | 0 | 0 | multi |
+| 47 | 2 | 0x14d | ControlShortcutKey | 0x6f080bb0 | 0 | 0 | set+call |
+| 48 | 4 | 0x130 | BackgroundArt | 0x6f080f90 | 0 | 0 | multi |
+| 49 | 4 | 0x132 | SpriteScale | 0x6f081040 | 0 | 0 | set+call |
+| 50 | 4 | 0x131 | SpriteCamera | 0x6f080fe0 | 0 | 0 | set+call |
+| 51 | 8 | 0x133 | ButtonText | 0x6f0841a0 | 0 | 0 | multi |
+| 52 | 8 | 0x134 | ButtonPushedTextOffset | 0x6f0841f0 | 0 | 0 | multi |
+| 53 | 6 | 0x16c | FontColor | 0x6f081a60 | 0 | 0 | multi |
+| 54 | 6 | 0x16e | FontHighlightColor | 0x6f081a60 | 0 | 0 | multi |
+| 55 | 6 | 0x16f | FontDisabledColor | 0x6f081a60 | 0 | 0 | multi |
+| 56 | 6 | 0x173 | FontShadowColor | 0x6f081a60 | 0 | 0 | multi |
+| 57 | 6 | 0x17c | FontCharSpacing | 0x6f081c90 | 0 | 0 | set+call |
+| 58 | 6 | 0x16d | FontHeight | 0x6f081c90 | 0 | 0 | set+call |
+| 59 | 6 | 0x172 | FontJustificationOffset | 0x6f081e90 | 0 | 0 | multi |
+| 60 | 6 | 0x174 | FontShadowOffset | 0x6f081e90 | 0 | 0 | multi |
+| 61 | 6 | 0x170 | FontJustificationH | 0x6f081d30 | 0 | 0 | multi |
+| 62 | 6 | 0x171 | FontJustificationV | 0x6f081de0 | 0 | 0 | multi |
+| 63 | 6 | 0x17b | FontFlags | 0x6f081c30 | 0 | 0 | set+call |
+| 64 | 6 | 0x1d8 | Text | 0x6f081f50 | 0 | 0 | multi |
+| 65 | 23 | 0x13c | ChatDisplayScrollBar | 0x6f08cd30 | 0 | 0 | multi |
+| 66 | 23 | 0x13d | ChatDisplayEditBox | 0x6f08cd30 | 0 | 0 | multi |
+| 67 | 23 | 0x13e | ChatDisplayLineHeight | 0x6f08cca0 | 0 | 0 | multi |
+| 68 | 23 | 0x13f | ChatDisplayBorderSize | 0x6f08cca0 | 0 | 0 | multi |
+| 69 | 24 | 0x1cc | TextAreaScrollBar | 0x6f08d170 | 0 | 0 | multi |
+| 70 | 24 | 0x1cd | TextAreaLineHeight | 0x6f08d0c0 | 0 | 0 | multi |
+| 71 | 24 | 0x1ce | TextAreaLineGap | 0x6f08d0c0 | 0 | 0 | multi |
+| 72 | 24 | 0x1cf | TextAreaInset | 0x6f08d0c0 | 0 | 0 | multi |
+| 73 | 24 | 0x1d0 | TextAreaMaxLines | 0x6f08d1d0 | 0 | 0 | multi |
+| 74 | 25 | 0x140 | ListButtonBorderSize | 0x6f08d510 | 0 | 0 | multi |
+| 75 | 9 | 0x141 | Checked | 0x6f0847b0 | 0 | 0 | thin |
+| 76 | 9 | 0x142 | CheckBoxCheckHighlight | 0x6f0847f0 | 0 | 0 | multi |
+| 77 | 9 | 0x143 | CheckBoxDisabledCheckHighlight | 0x6f0847f0 | 0 | 0 | multi |
+| 78 | 10 | 0x158 | EditBorderSize | 0x6f0851e0 | 0 | 0 | multi |
+| 79 | 10 | 0x15e | EditTextHeight | 0x6f0851e0 | 0 | 0 | multi |
+| 80 | 10 | 0x15b | EditTextColor | 0x6f084fb0 | 0 | 0 | multi |
+| 81 | 10 | 0x159 | EditCursorColor | 0x6f084fb0 | 0 | 0 | multi |
+| 82 | 10 | 0x162 | EditHighlightColor | 0x6f084fb0 | 0 | 0 | multi |
+| 83 | 10 | 0x160 | EditSetFocus | 0x6f084f50 | 0 | 0 | set+call |
+| 84 | 10 | 0x161 | EditHighlightInitial | 0x6f084f50 | 0 | 0 | set+call |
+| 85 | 10 | 0x15c | EditTextOffset | 0x6f085330 | 0 | 0 | multi |
+| 86 | 10 | 0x15d | EditTextFrame | 0x6f0852f0 | 0 | 0 | multi |
+| 87 | 10 | 0x15f | EditMaxChars | 0x6f085270 | 0 | 0 | multi |
+| 88 | 10 | 0x15a | EditText | 0x6f0852b0 | 0 | 0 | multi |
+| 89 | 7 | 0x121 | BackdropBackground | 0x6f0837d0 | 0 | 0 | multi |
+| 90 | 7 | 0x124 | BackdropCornerFile | 0x6f0837d0 | 0 | 0 | multi |
+| 91 | 7 | 0x128 | BackdropLeftFile | 0x6f0837d0 | 0 | 0 | multi |
+| 92 | 7 | 0x129 | BackdropTopFile | 0x6f0837d0 | 0 | 0 | multi |
+| 93 | 7 | 0x12a | BackdropRightFile | 0x6f0837d0 | 0 | 0 | multi |
+| 94 | 7 | 0x12b | BackdropBottomFile | 0x6f0837d0 | 0 | 0 | multi |
+| 95 | 7 | 0x12e | BackdropEdgeFile | 0x6f0837d0 | 0 | 0 | multi |
+| 96 | 7 | 0x122 | BackdropTileBackground | 0x6f083700 | 0 | 0 | token-switch-set |
+| 97 | 7 | 0x123 | BackdropBackgroundInsets | 0x6f083540 | 0 | 0 | multi |
+| 98 | 7 | 0x12c | BackdropHalfSides | 0x6f083700 | 0 | 0 | token-switch-set |
+| 99 | 7 | 0x12d | BackdropBlendAll | 0x6f083700 | 0 | 0 | token-switch-set |
+| 100 | 7 | 0x12f | BackdropMirrored | 0x6f083700 | 0 | 0 | token-switch-set |
+| 101 | 7 | 0x125 | BackdropCornerFlags | 0x6f083650 | 0 | 0 | set+call |
+| 102 | 7 | 0x126 | BackdropCornerSize | 0x6f0836a0 | 0 | 0 | multi |
+| 103 | 7 | 0x127 | BackdropBackgroundSize | 0x6f0835f0 | 0 | 0 | multi |
+| 104 | 5 | 0x1a6 | MessageFrameStyle | 0x6f0813e0 | 1 | 0 | multi |
+| 105 | 5 | 0x1a7 | MessageFrameGap | 0x6f081380 | 0 | 0 | multi |
+| 106 | 11 | 0x1c4 | SliderMinValue | 0x6f085930 | 0 | 0 | multi |
+| 107 | 11 | 0x1c5 | SliderMaxValue | 0x6f085930 | 0 | 0 | multi |
+| 108 | 11 | 0x1c6 | SliderStepSize | 0x6f085930 | 0 | 0 | multi |
+| 109 | 11 | 0x1c7 | SliderInitialValue | 0x6f085930 | 0 | 0 | multi |
+| 110 | 11 | 0x1c8 | SliderLayoutHorizontal | 0x6f085890 | 0 | 0 | set+call |
+| 111 | 11 | 0x1c9 | SliderLayoutVertical | 0x6f085890 | 0 | 0 | set+call |
+| 112 | 11 | 0x1ca | SliderIsContinuous | 0x6f085890 | 0 | 0 | set+call |
+| 113 | 11 | 0x1cb | SliderThumbButtonFrame | 0x6f085a30 | 0 | 0 | multi |
+| 114 | 11 | 0x1c3 | SliderThumbButtonArt | 0x6f085a30 | 0 | 0 | multi |
+| 115 | 12 | 0x1b5 | MaxScroll | 0x6f085e80 | 0 | 0 | multi |
+| 116 | 12 | 0x1b6 | MinScroll | 0x6f085e80 | 0 | 0 | multi |
+| 117 | 13 | 0x1b0 | ScrollBarIncButtonArt | 0x6f0864c0 | 0 | 0 | multi |
+| 118 | 13 | 0x1b1 | ScrollBarIncButtonFrame | 0x6f0864c0 | 0 | 0 | multi |
+| 119 | 13 | 0x1b2 | ScrollBarDecButtonArt | 0x6f0864c0 | 0 | 0 | multi |
+| 120 | 13 | 0x1b3 | ScrollBarDecButtonFrame | 0x6f0864c0 | 0 | 0 | multi |
+| 121 | 14 | 0x1b4 | RadioItem | 0x6f087a20 | 1 | 0 | multi |
+| 122 | 15 | 0x19e | SelectedColor | 0x6f0880f0 | 0 | 0 | multi |
+| 123 | 15 | 0x19f | FocusColor | 0x6f0880f0 | 0 | 0 | multi |
+| 124 | 16 | 0x197 | ListBoxItem | 0x6f089870 | 1 | 0 | multi |
+| 125 | 16 | 0x19a | ListBoxBorder | 0x6f089810 | 0 | 0 | multi |
+| 126 | 16 | 0x19b | ListBoxStyle | 0x6f089a40 | 0 | 0 | set+call |
+| 127 | 16 | 0x19c | ListBoxItemHeight | 0x6f0899a0 | 0 | 0 | multi |
+| 128 | 16 | 0x19d | ListBoxScrollBar | 0x6f089a00 | 0 | 0 | multi |
+| 129 | 17 | 0x1d1 | Values | 0x6f08a300 | 0 | 0 | multi |
+| 130 | 17 | 0x1d2 | StatusBarSprite | 0x6f08a250 | 0 | 0 | multi |
+| 131 | 17 | 0x1d3 | TextMode | 0x6f08a290 | 0 | 0 | multi |
+| 132 | 19 | 0x130 | BackgroundArt | 0x6f08b0c0 | 0 | 0 | multi |
+| 133 | 18 | 0x181 | HighlightColor | 0x6f08ab90 | 0 | 0 | multi |
+| 134 | 18 | 0x182 | HighlightType | 0x6f08acb0 | 0 | 0 | multi |
+| 135 | 18 | 0x183 | HighlightAlphaFile | 0x6f08aa40 | 0 | 0 | multi |
+| 136 | 18 | 0x184 | HighlightAlphaMode | 0x6f08aae0 | 0 | 0 | multi |
+| 137 | 18 | 0x185 | HighlightOutlineOffset | 0x6f08ac50 | 0 | 0 | multi |
+| 138 | 18 | 0x186 | HighlightZPos | 0x6f08ad10 | 0 | 0 | multi |
+| 139 | 18 | 0x187 | HighlightBorderSize | 0x6f08ab40 | 0 | 0 | multi |
+| 140 | 20 | 0x153 | DialogBackdrop | 0x6f08b690 | 0 | 0 | multi |
+| 141 | 20 | 0x154 | DialogOkButton | 0x6f08b690 | 0 | 0 | multi |
+| 142 | 20 | 0x155 | DialogCancelButton | 0x6f08b690 | 0 | 0 | multi |
+| 143 | 21 | 0x1a0 | MenuItemHeight | 0x6f08bcf0 | 0 | 0 | multi |
+| 144 | 21 | 0x1a2 | MenuFontHeight | 0x6f08bcf0 | 0 | 0 | multi |
+| 145 | 21 | 0x1a3 | MenuBorder | 0x6f08bcf0 | 0 | 0 | multi |
+| 146 | 21 | 0x1a4 | MenuItem | 0x6f08bd80 | 1 | 0 | multi |
+| 147 | 21 | 0x1a1 | MenuTextHighlightColor | 0x6f08be70 | 0 | 0 | multi |
+| 148 | 22 | 0x1ac | PopupTitleFrame | 0x6f08c6f0 | 0 | 0 | multi |
+| 149 | 22 | 0x1ad | PopupArrowFrame | 0x6f08c6f0 | 0 | 0 | multi |
+| 150 | 22 | 0x1ae | PopupMenuFrame | 0x6f08c6f0 | 0 | 0 | multi |
+| 151 | 22 | 0x1af | PopupButtonInset | 0x6f08c690 | 0 | 0 | multi |
+| 152 | 28 | 0x156 | Dimensions | 0x6f08d6d0 | 0 | 0 | set+call |
+| 153 | 28 | 0x17f | GridInsets | 0x6f08d720 | 0 | 0 | set+call |
+| 154 | 29 | 0x1e2 | DisabledTexture | 0x6f08db40 | 0 | 0 | set+call |
+| 155 | 29 | 0x1e3 | NormalTexture | 0x6f08db40 | 0 | 0 | set+call |
+| 156 | 29 | 0x1e4 | PushedTexture | 0x6f08db40 | 0 | 0 | set+call |
+| 157 | 29 | 0x1e7 | DisabledText | 0x6f08dab0 | 0 | 0 | set+call |
+| 158 | 29 | 0x1e8 | NormalText | 0x6f08dab0 | 0 | 0 | set+call |
+| 159 | 29 | 0x1e9 | HighlightText | 0x6f08dab0 | 0 | 0 | set+call |
+| 160 | 29 | 0x134 | ButtonPushedTextOffset | 0x6f08dbb0 | 0 | 0 | set+call |
+| 161 | 30 | 0x141 | Checked | 0x6f08dea0 | 0 | 0 | set+call |
+| 162 | 30 | 0x1e5 | CheckedTexture | 0x6f08dee0 | 0 | 0 | set+call |
+| 163 | 31 | 0x1e6 | BarTexture | 0x6f08e050 | 0 | 0 | set+call |
+| 164 | 32 | 0x1a5 | MessageFrameInsets | 0x6f08e2f0 | 0 | 0 | set+call |
+| 165 | 32 | 0x16b | Font | 0x6f08e260 | 0 | 0 | set+call |
+| 166 | 32 | 0x1d9 | TextLength | 0x6f08e580 | 0 | 0 | set+call |
+| 167 | 32 | 0x173 | FontShadowColor | 0x6f08e400 | 0 | 0 | set+call |
+| 168 | 32 | 0x174 | FontShadowOffset | 0x6f08e510 | 0 | 0 | set+call |
+| 169 | 32 | 0x170 | FontJustificationH | 0x6f08e360 | 0 | 0 | set+call |
+
+## 四、valB 观察矩阵（E-0069 未决②，只登记相关性不解释）
+
+- valB=0：multi×101 set+call×38 thin×1 token-switch-set×11
+- valB=1：multi×15 set+call×1 token-switch-set×3
+
+## 未决
+
+1. thin/multi 处理器的被调函数体（setter 族/串查找族）逐体语义——值语义第二刀。
+2. store 类的字段含义（偏移→帧对象成员名）需与 E-0053 施加拷贝集/RTTI 类布局对齐。
+3. valB/valC 语义（块内语句位假设未证）。
