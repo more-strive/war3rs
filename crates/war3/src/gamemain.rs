@@ -75,7 +75,7 @@ impl From<PeError> for EntryError {
 }
 
 /// `.text` 的（起始 RVA, 内容）与所在节基址。
-fn text_span<'a>(image: &PeImage<'a>) -> Result<(&'a [u8], u32), EntryError> {
+pub(crate) fn text_span<'a>(image: &PeImage<'a>) -> Result<(&'a [u8], u32), EntryError> {
     let section = image
         .sections()
         .iter()
@@ -112,7 +112,7 @@ fn modrm_len(b: &[u8], i: usize) -> Option<(usize, u8, u8, u8)> {
 }
 
 /// 单条指令的字节数。只覆盖本函数实际出现的形态；其余返回 `None`（调用方报错）。
-fn insn_len(b: &[u8], start: usize) -> Option<usize> {
+pub(crate) fn insn_len(b: &[u8], start: usize) -> Option<usize> {
     let mut i = start;
     let mut opsize16 = false;
     loop {
@@ -200,7 +200,7 @@ fn insn_len(b: &[u8], start: usize) -> Option<usize> {
 }
 
 /// 若 `rva` 处是 `FF 25 <slot>` 形态的导入桩，返回该桩指向的 `dll!符号`。
-fn thunk_symbol(image: &PeImage<'_>, rva: u32) -> Result<Option<String>, EntryError> {
+pub(crate) fn thunk_symbol(image: &PeImage<'_>, rva: u32) -> Result<Option<String>, EntryError> {
     let Some(head) = image.read(rva, 6) else {
         return Ok(None);
     };

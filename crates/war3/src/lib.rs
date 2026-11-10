@@ -5,8 +5,10 @@
 //! `imports`（序号导入→提供方导出归属）、`prefs`（CPreferencesWar3 静态偏好表）、
 //! `glue`（CGlueMgr 屏幕/音频静态表）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
 //! `rtti`（MSVC RTTI/vtable 静态读取）、`storm`（Storm.dll 序号语义表）、
-//! `loader`（War3.exe → Game.dll 动态装载链）、`gamemain`（Game.dll 唯一导出入口的结构读数）。
+//! `loader`（War3.exe → Game.dll 动态装载链）、`gamemain`（Game.dll 唯一导出入口的结构读数）、
+//! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）。
 
+pub mod boot;
 pub mod fdf;
 pub mod frametype;
 pub mod gamemain;

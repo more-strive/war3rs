@@ -10,7 +10,7 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::gamemain::{
-    self, Entry, CallSite, GAME_TAG, GAMEMAIN_BYTES, GAMEMAIN_RVA, START_TICK_VA, TAG_SLOTS,
+    self, Entry, CallSite, GAME_TAG, GAMEMAIN_BYTES, START_TICK_VA, TAG_SLOTS,
     TAG_TABLE_VA,
 };
 use war3::pe::PeImage;
