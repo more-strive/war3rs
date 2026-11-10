@@ -1,0 +1,71 @@
+# E-0067 NetGameStore 存储层：CDataStoreChunked 全 API 面定案（摘要自足版）
+
+日期：2026-11-10（第十二窗续五/共享桥线）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`。
+收口 E-0061 未决③（NetGameStore 的 ChunkHeader/读写面与基构链）。
+
+## 0. 投递
+
+| job | raw（evidence/raw/） | 内容 |
+|---|---|---|
+| job-e67a-netstore.json | out-20261110134413-e67a-netstore-pz95.json（sha256 `187abd3c…`） | 构造三件 3/3 伪码 |
+| job-e67b-slots.json | out-20261110134636-e67b-slots-06lm.json（`078e822f…`） | 两虚表全槽 + thunk 目标 22 址 **21/21**（0x6facca50 未定义过程失败 1） |
+
+另含本地零桥直读：构造汇编面定位两虚表基址（0x6fa5d148/0x6fa5d130，`mov [edi],imm` 形态）。
+
+## 1. 类链与构造（E-0061 未决③闭合）
+
+```
+CDataRecycler (FUN_6f78a330(8,8))          ← 子件（NetGameStore@+0xe8 ChunkHeader 版）
+CDataStoreChunked (FUN_6f78ac60, "CDataStoreChunked.cpp")
+  ├ 深基字段 {+4..+0x14, +0x14=−1}
+  ├ +0x18 CDataRecycler(0x10,0x10) → 覆写 TExtraInstanceRecycler<Chunk>::vftable=0x6fa5d130
+  ├ +0x30=−1 / +0x34=0 / +0x38=容量(param_1) / +0x44..+0x4c=0
+  ├ +0x50/+0x54 侵入式链表头 {self,~self}（块链）
+  └ 双分配：Ordinal_401(param_1,…,0x1d2,0) + Ordinal_401(param_1*2,…,0x1d5,8)
+     —— 1× 与 2× chunk 容量双缓冲
+  ↑ NetGameStore (FUN_6f2f1980，E-0061)：+0xe8 再挂 TInstanceRecycler<ChunkHeader>(8,8)
+  ↑ CSaveGame (FUN_6f1bb0f0，E-0061)：3×RCString
+```
+
+- **FUN_6f78a330 = CDataRecycler 构造**：{vftable, [1]=max(p2,1), [2]=min(p1,p2), [3]=0}——min/max 参数化对象池。
+- **FUN_6f878cb0 = 纯 thunk → FUN_6f161340**；**FUN_6f161340 = W32\OsTcp.cpp 网络栈初始化**（`Ordinal_401(0x634,"W32\\OsTcp.cpp",0x778,0)` 1588B + 七件链 FUN_6f161210/6f157790/6f163220/6f1680d0/6f161b70/6f1668d0 + DAT_6fbe3520 全局锚）——**NetGameStore 构造即拉起 TCP 传输栈，「存档=网络共用存储层」从命名升级为构造链实证**。
+
+## 2. 虚表布局（本地直读定案）
+
+两表**相邻叠放**：0x6fa5d130 起 6 槽（TExtraInstanceRecycler<Chunk> 子件表
+{78afe0, 78b1e0→thunk 78a400, 78a3c0, 78a670, 78a470, acca50(未定义)}），紧接
+0x6fa5d148 主表 15 槽（止于 0x74614443="CDAt" 串界）。
+
+## 3. 分块存储模型（主表槽语义）
+
+字段（构造+slot 体交叉定案）：`+0x38 chunk 容量 | +0x40 块缓冲 | +0x44 位置 |
++0x48 当前块序 | +0x4c 当前块 | +0x50/+0x54 块链头 | +0x10 总长上限`。
+
+| 槽 | 地址 | 语义 |
+|---|---|---|
+| 2 | 0x6f78b7a0 | **分块 Seek**：位置越块→FUN_6f78b430 算块序→相邻块 memcpy 进双窗（+0 与 +0x38 两窗）/FUN_6f78be70 装载/远块 memset 清窗→更新 {+0x4c,+0x48,+0x44}；+0x34&1 时通知（FUN_6f78b670） |
+| 3 | 0x6f78b8c0 | **读写核**（3089B）：同 Seek 形 + FUN_6f78b260 块数据访存器 + `位置+容量 < +0x10` 增窗门——**双块滑动窗口读写** |
+| 0/1 | 0x6f78ba90/0x6f78b770 | 三参对（析构/释放族，与回收器槽 6/7 同址——基类共享槽） |
+| 4-14 | — | 小件族（48-628B：单参/零参——长度/位置 getter、Flush、窗口失效通知等；体在 raw 逐件可查） |
+| 回收器 2 | 0x6f78a3c0 | **allocate(size, tag)**：Ordinal_401 直分配 |
+| 回收器 3/4/5 | 0x6f78a670/0x6f78a470/acca50 | 释放/归还/reset 族（acca50 未定义过程） |
+
+## 4. 互证
+
+- "CDataStoreChunked.cpp" 编译单元名与 E-0017 CDataStore（`engine\source\base\CDataStore.h`）同族——分块变体坐实。
+- TExtraInstanceRecycler/TInstanceRecycler/CDataRecycler 与 Blizzard 模板命名族（E-0026/E-0055）一致；CDataRecycler 参数 (8,8)/(0x10,0x10) 双实例互证 min/max 语义。
+- OsTcp 栈锚（W32\OsTcp.cpp）与 E-0003/E-0004 网络面（ws2_32 导入族）相容。
+- vtable 相邻叠放形态与 E-0031「COL.offset ≠ 对象布局」教训一致（表布局以构造写入点为准）。
+
+## 5. 适用范围与未决
+
+已证：类链四层、构造参数、双缓冲分配、两虚表全槽地址、分块 Seek/读写核模型、
+回收器 allocate、网络栈拉起。不含运行期 I/O 与块内容格式。
+
+未决：① FUN_6f78be70（块装载）/FUN_6f78b430（块序计算）/FUN_6f78b260（块访存）三件内部；② 0x6facca50（回收器槽 5，未定义过程——字节级定界可循 E-0054 配方）；③ ChunkHeader 字段格式与**写侧路径**（CSaveGame 的存档写入入口未定位）；④ OsTcp 七件链语义（网络线后置）；⑤ 槽 4-14 小件逐件语义名（体在 raw，本刀只归类）。
+
+## 6. 复现
+
+`node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e67a-netstore.json` /
+`… job-e67b-slots.json`；虚表基址本地直读（`mov [edi],imm` 扫构造头，同 E-0058 配方）。
