@@ -1,0 +1,49 @@
+# E-0081 会话层终局：Game.dll 静态链接 zlib 1.1.4（摘要自足版）
+
+日期：2026-11-10（第十二窗续九/共享桥线）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`。
+收口 E-0080 未决①④（会话初始化内部与 zlib 逐态对应）。
+
+## 0. 投递
+
+job `evidence/jobs/job-e81a-bitwrite.json` → raw `evidence/raw/out-20261110141510-e81a-bitwrite-5qqp.json`（sha256 `261e0fd386819087ad6249a58ab8ca629c666699d27d40f4a7fcd59a69fd7a5a`）6 址 **6/6 伪码**。
+
+## 1. 终局定案：zlib 1.1.4
+
+| 函数 | zlib 对应（形态级全签名命中） |
+|---|---|
+| FUN_6f886cb0(p1..p6) | **deflateInit2_(strm, level=EDX 默认 6=Z_DEFAULT_COMPRESSION, method: p1==8=Z_DEFLATED, windowBits: p2∈9..15（E-0076 会话传 0xf=15）, memLevel: p3∈1..9（传 8）, strategy: p4<3（传 0=Z_DEFAULT_STRATEGY), version=p5, stream_size=p6)**。版本门 `*p5 != *PTR_s_1_1_4_6fb78278`——**ZLIB_VERSION="1.1.4" 实锚**；状态分配 0x16b8B；`1<<windowBits` 窗表；错误码 0xfffffffa=-6=Z_VERSION_ERROR |
+| FUN_6f887530(strm,ver,size) | **inflateInit2_(strm, windowBits=EDX∈8..15, version, 0x38)**：状态 0x18B + `FUN_6f889fb0(1<<windowBits)` 窗分配 |
+| FUN_6f886530 | inflate 状态重置：从 **DAT_6fa69040 起的 0xc 间隔 4×u16 状态表**（zlib inflate_mode/枚举表）读四初值 + 窗清零 + 态=2（Z_SYNC? 头态） |
+| FUN_6f887f10 | z_stream 内部挂接（+0xb10/+0xb1c/+0xb28 三缓冲域 + 0x16b0 清零 + +0x16ac=8） |
+| FUN_6f878ec0 | thunk → **FUN_6f879dd0**（位写本体，仍一层，未决） |
+| FUN_6f2f1fc0 | 双 FUN_6f887830 查询（块头校验源——会话层计数/时钟族嫌疑，体未开） |
+
+**E-0080 口径落位**：会话层三态 0x2a/0x71/0x29a、三槽派发表 PTR_FUN_6fa69048、
+"stream_error"/"buffer_error" 串全部归位为 zlib 内部机制；**存档=deflate 压缩流
++ 8B 块头 + 位寻址写出**（块/载荷经 FUN_6f879dd0 位写落盘）。
+
+**实现侧重大简化**：codec 本体可用 zlib 1.1.4 公开源码转写对拍，
+无需继续 REA 逐函数取证；仅余封装层差异点（块头语义/位游标/校验源）。
+
+## 2. 互证
+
+- PTR_s_1_1_4_6fb78278 与 E-0076/E-0080 会话注入串同一地址——"1.1.4" 三案归一。
+- 0x6fa69040/0x6fa69048 与 E-0080 三槽派发表同区（0x6fa69xxx=zlib 静态数据区）。
+- 错误码族 {-6 版本错, -2 流错(Z_STREAM_ERROR=0xfffffffe), -5 缓冲错(Z_BUF_ERROR=0xfffffffb)}
+  与 zlib 返回码数值一致。
+- 0x38=56=zlib 1.1.x z_stream 结构尺寸（z_off_t=long 4B 版本布局吻合 i386）。
+
+## 3. 适用范围与未决
+
+已证：会话层=zlib 1.1.4 静态链接（deflateInit2/inflateInit2 全签名+版本串实锚+错误码+结构尺寸四线）。
+不含：zlib 内部逐函数（公开源码域）与运行期对拍。
+
+未决：① FUN_6f879dd0（位写本体——块头/载荷如何按位入 deflate 流）；
+② FUN_6f887830（校验源）与 8B 块头四字段业务名；③ 落盘调用链（deflate 输出
+→WriteFile/Storm 写档）；④ 压缩参数选用（E-0076 会话①传 windowBits=15
+是否恒定）；⑤ zlib 与 0x6fa69040 表的逐项对拍（转写期校验点）。
+
+## 4. 复现
+
+`node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e81a-bitwrite.json`。
