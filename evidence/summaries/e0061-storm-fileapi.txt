@@ -1,0 +1,192 @@
+# E-0061 附：Storm 281/280 内部体（零桥）
+# probe_e0061_storm_fileapi.py v1，确定性重生成，无时间戳。
+
+  身份 OK；.text rva=0x1000+0x3fc00；导入 IAT 261 项
+## 281 内部体 @ RVA 0x226b0
+  cfg 窗 0x226b0..0x227f0，指令 108
+  0226b0  55                 push     ebp
+  0226b1  8b ec              mov      ebp, esp
+  0226b3  8b 4d 0c           mov      ecx, [ebp+0xc]
+  0226b6  8b c1              mov      eax, ecx
+  0226b8  f7 d8              neg      eax
+  0226ba  53                 push     ebx
+  0226bb  8b 5d 10           mov      ebx, [ebp+0x10]
+  0226be  1b c0              sbb      eax, eax
+  0226c0  85 db              test     ebx, ebx
+  0226c2  0f 84 13 01 00 00  je       0x150227db
+  0226c8  c7 03 00 00 00 00  mov      [ebx], 0x0
+  0226ce  85 c0              test     eax, eax
+  0226d0  0f 84 05 01 00 00  je       0x150227db
+  0226d6  56                 push     esi
+  0226d7  57                 push     edi
+  0226d8  8b 7d 14           mov      edi, [ebp+0x14]
+  0226db  85 ff              test     edi, edi
+  0226dd  74 06              je       0x150226e5
+  0226df  c7 07 00 00 00 00  mov      [edi], 0x0
+  0226e5  8d 45 0c           lea      eax, [ebp+0xc]
+  0226e8  c7 45 0c 00 00 00 00 mov      [ebp+0xc], 0x0
+  0226ef  50                 push     eax
+  0226f0  ff 75 1c           push     [ebp+0x1c]
+  0226f3  51                 push     ecx
+  0226f4  ff 75 08           push     [ebp+0x8]
+  0226f7  e8 24 06 00 00     call     0x15022d20
+  0226fc  8b 75 0c           mov      esi, [ebp+0xc]
+  0226ff  85 c0              test     eax, eax
+  022701  0f 84 a0 00 00 00  je       0x150227a7
+  022707  68 fc c2 04 15     push     0x1504c2fc
+  02270c  ff 15 20 11 04 15  call     [0x15041120]  ; IAT→EnterCriticalSection
+  022712  83 be 10 01 00 00 ff cmp      [esi+0x110], 0xff
+  022719  68 fc c2 04 15     push     0x1504c2fc
+  02271e  74 1b              je       0x1502273b
+  022720  ff 15 24 11 04 15  call     [0x15041124]  ; IAT→LeaveCriticalSection
+  022726  6a 00              push     0x0
+  022728  ff b6 10 01 00 00  push     [esi+0x110]
+  02272e  ff 15 5c 11 04 15  call     [0x1504115c]  ; IAT→GetFileSize
+  022734  8b d8              mov      ebx, eax
+  022736  89 5d 0c           mov      [ebp+0xc], ebx
+  022739  eb 12              jmp      0x1502274d
+  02273b  8b 86 18 01 00 00  mov      eax, [esi+0x118]
+  022741  8b 58 08           mov      ebx, [eax+0x8]
+  022744  89 5d 0c           mov      [ebp+0xc], ebx
+  022747  ff 15 24 11 04 15  call     [0x15041124]  ; IAT→LeaveCriticalSection
+  02274d  8b 45 18           mov      eax, [ebp+0x18]
+  022750  6a 00              push     0x0
+  022752  68 e8 0f 00 00     push     0xfe8
+  022757  68 88 37 04 15     push     0x15043788
+  02275c  03 c3              add      eax, ebx
+  02275e  50                 push     eax
+  02275f  e8 cc 90 00 00     call     0x1502b830
+  022764  6a 00              push     0x0
+  022766  ff 75 24           push     [ebp+0x24]
+  022769  8b d8              mov      ebx, eax
+  02276b  ff 75 20           push     [ebp+0x20]
+  02276e  6a 00              push     0x0
+  022770  ff 75 0c           push     [ebp+0xc]
+  022773  53                 push     ebx
+  022774  56                 push     esi
+  022775  e8 e6 0a 00 00     call     0x15023260
+  02277a  85 c0              test     eax, eax
+  02277c  74 41              je       0x150227bf
+  02277e  8b 45 18           mov      eax, [ebp+0x18]
+  022781  85 c0              test     eax, eax
+  022783  74 11              je       0x15022796
+  022785  50                 push     eax
+  022786  8b 45 0c           mov      eax, [ebp+0xc]
+  022789  03 c3              add      eax, ebx
+  02278b  6a 00              push     0x0
+  02278d  50                 push     eax
+  02278e  e8 41 c4 01 00     call     0x1503ebd4
+  022793  83 c4 0c           add      esp, 0xc
+  022796  8b 45 10           mov      eax, [ebp+0x10]
+  022799  89 18              mov      [eax], ebx
+  02279b  85 ff              test     edi, edi
+  02279d  74 38              je       0x150227d7
+  02279f  8b 45 0c           mov      eax, [ebp+0xc]
+  0227a2  89 07              mov      [edi], eax
+  0227a4  8b 5d 10           mov      ebx, [ebp+0x10]
+  0227a7  85 f6              test     esi, esi
+  0227a9  74 06              je       0x150227b1
+  0227ab  56                 push     esi
+  0227ac  e8 5f ee ff ff     call     0x15021610
+  0227b1  33 c0              xor      eax, eax
+  0227b3  39 03              cmp      [ebx], eax
+  0227b5  5f                 pop      edi
+  0227b6  5e                 pop      esi
+  0227b7  0f 95 c0           setne    eax
+  0227ba  5b                 pop      ebx
+  0227bb  5d                 pop      ebp
+  0227bc  c2 20 00           ret      0x20
+  0227bf  85 db              test     ebx, ebx
+  0227c1  74 e1              je       0x150227a4
+  0227c3  6a 00              push     0x0
+  0227c5  68 fe 0f 00 00     push     0xffe
+  0227ca  68 88 37 04 15     push     0x15043788
+  0227cf  53                 push     ebx
+  0227d0  e8 6b 96 00 00     call     0x1502be40
+  0227d5  eb cd              jmp      0x150227a4
+  0227d7  8b d8              mov      ebx, eax
+  0227d9  eb cc              jmp      0x150227a7
+  0227db  6a 57              push     0x57
+  0227dd  e8 8e af ff ff     call     0x1501d770
+  0227e2  33 c0              xor      eax, eax
+  0227e4  5b                 pop      ebx
+  0227e5  5d                 pop      ebp
+  0227e6  c2 20 00           ret      0x20
+  -- 调用面：0x1501d770×1 0x15021610×1 0x15022d20×1 0x15023260×1 0x1502b830×1 0x1502be40×1 0x1503ebd4×1 [0x15041120]×1 [0x15041124]×2 [0x1504115c]×1
+
+## 280 内部体 @ RVA 0x2be40
+  cfg 窗 0x2be40..0x2bf10，指令 66
+  02be40  55                 push     ebp
+  02be41  8b ec              mov      ebp, esp
+  02be43  83 3d 7c 6f 05 15 00 cmp      [0x15056f7c], 0x0
+  02be4a  75 30              jne      0x1502be7c
+  02be4c  68 7d 00 10 85     push     0x8510007d
+  02be51  e8 1a 19 ff ff     call     0x1501d770
+  02be56  83 3d 88 73 05 15 00 cmp      [0x15057388], 0x0
+  02be5d  74 17              je       0x1502be76
+  02be5f  6a 01              push     0x1
+  02be61  6a 01              push     0x1
+  02be63  6a 00              push     0x0
+  02be65  6a ff              push     -0x1
+  02be67  68 80 3c 04 15     push     0x15043c80
+  02be6c  68 7d 00 10 85     push     0x8510007d
+  02be71  e8 1a 09 ff ff     call     0x1501c790
+  02be76  33 c0              xor      eax, eax
+  02be78  5d                 pop      ebp
+  02be79  c2 10 00           ret      0x10
+  02be7c  53                 push     ebx
+  02be7d  ff 75 10           push     [ebp+0x10]
+  02be80  8b 5d 08           mov      ebx, [ebp+0x8]
+  02be83  ba 01 00 00 00     mov      edx, 0x1
+  02be88  ff 75 0c           push     [ebp+0xc]
+  02be8b  8b cb              mov      ecx, ebx
+  02be8d  e8 9e e9 ff ff     call     0x1502a830
+  02be92  85 c0              test     eax, eax
+  02be94  75 05              jne      0x1502be9b
+  02be96  5b                 pop      ebx
+  02be97  5d                 pop      ebp
+  02be98  c2 10 00           ret      0x10
+  02be9b  56                 push     esi
+  02be9c  57                 push     edi
+  02be9d  85 db              test     ebx, ebx
+  02be9f  75 04              jne      0x1502bea5
+  02bea1  33 ff              xor      edi, edi
+  02bea3  eb 0c              jmp      0x1502beb1
+  02bea5  f6 43 fb 08        test     [ebx-0x5], 0x8
+  02bea9  8d 7b f8           lea      edi, [ebx-0x8]
+  02beac  74 03              je       0x1502beb1
+  02beae  8b 7f fc           mov      edi, [edi-0x4]
+  02beb1  0f b7 77 04        movzx    esi, [edi+0x4]
+  02beb5  c1 e6 10           shl      esi, 0x10
+  02beb8  8b 46 08           mov      eax, [esi+0x8]
+  02bebb  8d 04 40           lea      eax, [eax*2eax]
+  02bebe  8d 04 c5 70 57 05 15 lea      eax, [eax*8+0x15055770]
+  02bec5  50                 push     eax
+  02bec6  ff 15 20 11 04 15  call     [0x15041120]  ; IAT→EnterCriticalSection
+  02becc  8b 46 08           mov      eax, [esi+0x8]
+  02becf  8b d3              mov      edx, ebx
+  02bed1  57                 push     edi
+  02bed2  8b ce              mov      ecx, esi
+  02bed4  89 45 10           mov      [ebp+0x10], eax
+  02bed7  e8 14 f6 ff ff     call     0x1502b4f0
+  02bedc  8b 45 10           mov      eax, [ebp+0x10]
+  02bedf  5f                 pop      edi
+  02bee0  5e                 pop      esi
+  02bee1  83 f8 ff           cmp      eax, 0xff
+  02bee4  74 11              je       0x1502bef7
+  02bee6  8d 0c 40           lea      ecx, [eax*2eax]
+  02bee9  8d 0c cd 70 57 05 15 lea      ecx, [ecx*8+0x15055770]
+  02bef0  51                 push     ecx
+  02bef1  ff 15 24 11 04 15  call     [0x15041124]  ; IAT→LeaveCriticalSection
+  02bef7  b8 01 00 00 00     mov      eax, 0x1
+  02befc  5b                 pop      ebx
+  02befd  5d                 pop      ebp
+  02befe  c2 10 00           ret      0x10
+  -- 调用面：0x1501c790×1 0x1501d770×1 0x1502a830×1 0x1502b4f0×1 [0x15041120]×1 [0x15041124]×1
+
+  0x15043788 串 = 'SFile.cpp'（9B）
+
+## 复现
+  python evidence/parsers/probe_e0061_storm_fileapi.py > evidence/summaries/e0061-storm-fileapi.txt
+
+# 断言 4/4 全部通过

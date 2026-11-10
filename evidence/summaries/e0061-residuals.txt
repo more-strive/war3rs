@@ -1,0 +1,75 @@
+# E-0061 构造基族/PROFILE/FileCache 残余收口（摘要自足版，桥批 17 函数）
+
+日期：2026-11-10（第十二窗续三）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`。
+job `evidence/jobs/job-e61a-residuals.json` → raw
+`evidence/raw/out-20261110131741-e61a-residuals-2k8x.json`
+（sha256 `048629000bff6dee16f4bb039e7787…`）批量反编译 **17/17 全得伪码**
+（伪码全文在 raw `results[0].normalized_result.items`）。Storm 侧另见
+`e0061-storm-fileapi.txt`（281/280 内部体，零桥）。
+
+本刀收口：E-0055 未决②③、E-0060 未决②③、E-0058 未决①。
+
+## 1. CControl 尾三件（E-0055 未决②前半）
+
+| 函数 | 定案 |
+|---|---|
+| FUN_6f0be2d0(n) | **标志域 A 设置器**：`this[0x75] |= this[0x76] \| n`（+0x1d4 汇入 +0x1d8 掩码与实参），值变化时虚调 `vtable+0xf0`（通知槽；Ghidra 标 jumptable 不可恢复——间接跳转目标集未枚举） |
+| FUN_6f0be300(n) | **标志域 B 设置器**同形：`this[0x73] |= this[0x74] \| n`（+0x1cc/+0x1d0），变化虚调 `vtable+0xf4` |
+| FUN_6f0a1290(n) | 第三合并器：`this+0x124 |= *(this+0x128) \| n`（无通知） |
+
+即 CControl 有**两个带变更通知的标志子域**（+0x1cc/+0x1d4，各配掩码位域与
++0xf0/+0xf4 虚通知槽）+ 一个静默合并域（+0x124，CFrame 层）。
+
+## 2. CDialog 面（E-0055 未决②后半）
+
+- **FUN_6f0bcca0 = 子件数组激活**：遍历 this+4 计数 × this+8 起指针槽，逐非空项虚调 `+0xc`（判定）→ 命中 `FUN_6f0bdd20` → `FUN_6f0ca5b0` → 槽清零。
+- **FUN_6f0ca670(a,b) = CFramePointRelative 分配器**：`FUN_6f04d150(0,"CFramePointRelative",-2)` 池分配 {vtable, ECX, EDX, a, b} 五字段——**帧相对坐标锚点对象**；FUN_6f0bd750（E-0055 在档）对 +8/+0x28 各挂一个 = CDialog+0xb4 对象双锚点。
+- **FUN_6f0bd520(id,flags) = CLayoutFrame::FRAMENODE 注册**：查 this+0x40 链 `[+0xc]==id` 命中→flags 并入 `[+0x10]`；未命中→池分配 `CLayoutFrame::FRAMENODE` {vtable,…,id@+0xc,flags@+0x10} 头插 this+0x3c——**按 id 去重的布局帧节点聚合表**。
+- FUN_6f0bd630(param)：条件（param≠0 且虚调 `*this+4` 返 0，或无条件）把节点插入**第二全局环 PTR_LOOP_6fb6641c**（与 KEYBOARDFOCUSCONTEXT 环 0x6fb66340 并列的新环；节点定位经 DAT_6fb66418+ecx 变基）。
+
+## 3. KEYBOARDFOCUSCONTEXT 内部五件（E-0055 未决③）
+
+- **FUN_6f098890 = TABFOCUSNODE 链清空**：沿 this+8 逐节点摘链+403；节点 tag `s___AUTABFOCUSNODE___`——**新类型 TABFOCUSNODE**。
+- **FUN_6f09a670(id,hash) = TAB 焦点双索引插入**：mask=this+0x24（-1 先走 FUN_6f09af90 扩容/建表）；桶=this+0x1c+（hash&mask)×0xc 摘插 + **id 直索引**（this+4 基址+id 与 this+8 头插）——**哈希桶链 + id 数组双索引**（FUN_6f09c170 的 param_1 链装即此）。
+- **FUN_6f09a5a0(mode) = 遍历器**：this+6 桶数 ×0xc 项；mode==0 对每节点虚调 vtable[0]，否则摘 id 链——焦点上下文激活/收回的双态遍历。
+- **FUN_6f09c8c0 = TAB 序号重排**：沿 id 链 `[node+0xc]=1,2,3…` 递增——**Tab 键序号分配**。
+- **FUN_6f09cca0(a,b,cand) = 焦点移交**：卫兵 DAT_6fbb9d9c；旧焦点（全局 DAT_6fbb9d98）虚调 `+0xb0`（失焦）；cand 虚调 `+0xac(b, cand)` 试接，成功则 DAT_6fbb9d98=cand——**全局单焦点槽**。
+
+## 4. CSaveGame/RCString（E-0060 未决②）
+
+- **FUN_6f2f1980 = NetGameStore 构造**（CSaveGame 的直接基类，Ghidra vftable）：`FUN_6f78ac60(param_1)` 更深基类 → NetGameStore::vftable → `FUN_6f78a330(8,8)` → +0xe8 挂 **`TInstanceRecycler<NetGameStore::ChunkHeader>`** → +0x6c=param_2 → `FUN_6f878cb0` → +0x100 起清零。**新类：NetGameStore（存档/网络共用块存储层）+ TInstanceRecycler 模板**。CSaveGame : NetGameStore 定案。
+- **FUN_6f051310 = RCString::assign**：param==0 → 挂静态空串 `PTR_vftable_6fb5984c` 并 DAT_6fb59850 计数++；否则 `FUN_6f051620`/`FUN_6f0510b0(串)` intern → 节点引用计数 +1；旧值一律虚调 `+8` 释放。**RCString=引用计数 intern 字符串定案**（全局空串/计数器在 0x6fb5984c/0x6fb59850）。
+
+## 5. ScoreScreen 泛型槽三元组（E-0060 未决③④）
+
+- **FUN_6f2dfd80(n) = PlayerScoreData 数组重分配**：截断段逐槽释放四指针（+0x44/+0x50/+0x5c/+0x68）+ `FUN_6f2a9250`（拷贝构造）+ `FUN_6f050a40`；随后 Ordinal_405/401 主块（tag **`s___AUPlayerScoreData___`**——**108B 槽类型名定案：struct PlayerScoreData**）。
+- **FUN_6f2a9390 = PlayerScoreData 槽构造**：12×u32 清零 + **RCString@+0x30**（玩家名嫌疑）+ **四个 int 数组 {cap,used,ptr}（容量 4/5/6/6）@+0x40/+0x4c/+0x58/+0x64**（FUN_6f0e5c60 分配）。**E-0060 未决④坐实：12 槽=12 玩家行**（RTTI 名+ScoreScreen 语境）。
+- FUN_6f2a9a30 = 全清（同四指针 403 + 主块 403）。
+
+槽布局（0x6c=27 u32）：`[0..0xb] 计数簇 | [0xc..0xe] RCString | [0xf..0x3f] 保留 | [0x40..0x6b] 4×int 数组`。
+
+## 6. 互证
+
+- TABFOCUSNODE/KEYBOARDFOCUSCONTEXT/FRAMENODE/CFramePointRelative/LAYERNODE/KEYVALUE 六种具名池节点全数出场——FUN_6f04d150（CDataAllocator，E-0055）为统一池源。
+- 双全局环（0x6fb66340 焦点上下文/0x6fb6641c 第二环）+ 单焦点槽 DAT_6fbb9d98 与 FUN_6f0998e0「+0xb0|=0x10+装上下文」构成完整键盘焦点模型。
+- NetGameStore 基类坐实 CSaveGame 归属：LocalMultiplayerLoad（读档屏）携网络存储族对象与 E-0020 语境一致。
+- Ordinal_405/401/403 使用面 +3（槽重分配/释放），与 E-0060 模板形状一致。
+
+## 7. 适用范围与未决
+
+已证：17 函数静态结构；CControl 双标志域；CDialog 锚点/布局节点注册；键盘焦点
+全模型（双环+双索引+Tab 序号+单焦点槽）；NetGameStore/RCString 语义；
+PlayerScoreData 布局。不含运行时流转。
+
+未决：① vtable+0xf0/+0xf4 通知槽的目标集（jumptable 不可恢复，须 REA 重译
+或跳表数据直读）；② FUN_6f09af90（哈希扩容）与 FUN_6f2a9250（槽拷贝构
+造）、FUN_6f0e5c60（int 数组分配）、FUN_6f050a40 体；③ NetGameStore 的
+ChunkHeader/读写面（FUN_6f78a330/6f878cb0/6f78ac60）与存档块格式；
+④ RCString intern 表（FUN_6f051620/6f0510b0）；⑤ PlayerScoreData 四数组
+语义（4/5/6/6 容量对 什么 计数）；⑥ 第二全局环 0x6fb6641c 的消费方。
+
+## 8. 复现
+
+`node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e61a-residuals.json`；
+Storm 侧 `python evidence/parsers/probe_e0061_storm_fileapi.py > evidence/summaries/e0061-storm-fileapi.txt`（断言 4/4，双跑同 sha `994f9191…`）。
