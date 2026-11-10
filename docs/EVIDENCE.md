@@ -224,4 +224,28 @@ REA 证据 ID / 原始结果 / 地址：
 - 适用范围：管线结构与注册链；逐 token 处理器语义仍未做。
 - 未决：处理器注册函数族（token→处理器挂接）；32 工厂↔23 包装↔构造族三层逐对映射；INHERITS 应用算法（含 WITHCHILDREN 差异）；GLUE 变体注册路径；默认工厂语义；0x8fc 离群对象身份。
 
-当前待办（2026-11-10 E-0017 后）：E-0001/2/3/4/5/8/9/10/13/14/15/17 部分证据、E-0016 帧型注册表已闭、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）；E-0017 已闭合 CFrame 基类构造与 INI/CBattleNetGateways 装载链（Ordinal_421 注册表新序号）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0014 词表；帧型 23→类工厂映射接 E-0013）→ 其余 21 个构造包装逐屏反编译 → E-0017 未决（FUN_6f097050 更深基类/FUN_6f2f0560 INI 解析器体/0x3e9 门控/魔法常对）→ SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面+E-0012 结构面已锚（主窗/BlizPlay/像素格式/GL 上下文/显示切换/present 六函数伪码在案）；渲染下一刀 E-0018（顺延）：wndproc/绘制调度/gamma 表/上游启动链）。先取证，后实现。
+### E-0020 24 屏构造包装全表：类归属定案与构造基类分族（部分证据，2026-11-10 第四窗）
+
+（命名注记：raw/job/parsers/summaries 文件名前缀 `e16` 为投递时先起名；登记时 E-0016/E-0017/E-0019 已被并行窗口占用（E-0019 为 FDF 管线）、E-0018 为渲染窗顺延预告号（避免连让），本条顺延为 E-0020。文件名按 spool 互查纪律不改。）
+
+- 目标：同 E-0008（Game.dll `e04d1716…7b09d0c3a`；动前 sha256sum 复核一致；game127.snapshot 热桥，未动 open_binary）。
+- REA：`evidence/raw/out-20261110043827-e16-ctors-6wyu.json`（sha256 `933b0ed7…d60daa2b5`；24 × procedure_pseudo_code 全部 ok，每记录 subject 摘要钉 Game.dll 摘要）；job `evidence/jobs/job-e16-ctors.json`（地址全表取自 E-0013 摘要，结果行序即枚举序）。
+- 解析：`evidence/parsers/parse_e0016_ctors.py` v1 → `evidence/summaries/e0016-ctors.txt`（头部判读表 + 24 段伪代码全文）。
+- 事实：**24/24 构造包装反编译成功，每包装直写本类双 vtable**（`*this` 与 `this[0x2d]`/+0xb4 同类双槽，与 E-0004b/E-0015 布局一致；Ghidra 已知类全覆盖，无未解析槽；屏幕基类 FUN_6f0a0b80=E-0017 定名 CFrame）。**闭合 E-0013 未决「17/18/21/22 实际类名」**：17=CQuickReplayDialog、18=CQuickReplayConfirmDialog、21=CTeamColorMenu、22=CLoadingPlayerSlot——各有独立 vftable；E-0013 的 .h 锚仅为分配点编译单元，类名以本表为准。**#23 层级精确化**：包装列 FUN_6f0a2c20 实为 **CSpriteFrame 基类构造**（三实参透传 FUN_6f0a0b80——工厂实参直达 CFrame 层；主/副槽同写 CSpriteFrame::vftable；+0x67=0x3f800000(1.0f)/+0x6a=0x3f000000(0.5f)/+0x6b=1 初值，+0x5a..0x5f 清零），CMinimapImage::vftable 派生覆写在构建器 FUN_6f2a4400 内联段（E-0013 观察成立，层级注记修正）。**构造基类分三族**：屏幕族（枚举 0-16、19、20、22）`FUN_6f0a0b80(this,0,0)`（CFrame）；对话框族（17/18）`FUN_6f0abdc0(this,0,0)`+0x5b..0x60 清零（体未取证）；第三族（21 TeamColorMenu）FUN_6f288a90（体未取证）。**公共尾组** {FUN_6f0998e0, FUN_6f318130, FUN_6f7c0290, FUN_6f7c0690}（E-0015 疑日志/追踪面）分布于枚举 2-16 十五屏：10 屏全四件，8/10/13/14 缺 FUN_6f7c0290，16 缺 FUN_6f0998e0/FUN_6f7c0690；19/20/22 无尾组（仅基类+vtable）；0/1 启动屏走独立面（E-0015 已详）。**屏特异面**：CampaignMenu（FUN_6f2a74f0）`Ordinal_578(buf,0x104,"%s_V%d","CampaignFile",DAT_6fb592f0)`=版本化战役档名格式化（0x104=MAX_PATH；DAT_6fb592f0=ROC/TFT 标志）+FUN_6f324ad0 音频查找（对 E-0008 描述符音频索引）+FUN_6f18ae80/6f18b1d0（E-0017 已证=文件系统全局/打开）+FUN_6f771125；ScoreScreen（FUN_6f2a8440）11 调用面（FUN_6f060920/6f0b50e0/6f2df630/6f2df7e0/6f2e02c0/6f2e0440/6f2e54e0）；Ordinal_401 内嵌子对象两处（MainMenu this[0x128]=FUN_6f2a67c0 0x28B；LocalMultiplayerLoad FUN_6f1bb0f0）；CustomCampaignMenu 附 FUN_6f2a57f0。
+- 互证：枚举 0/1/2 与 E-0015 三屏独立反编译复现一致（Title "Warcraft III" 窗口标题注册、MainMenu bnserver-WAR3.ini/realms.ini 面、调用集全同）；E-0013 全表地址/对象大小逐行对齐；FUN_6f324ad0 与 E-0008 音频表一致；CampaignMenu 的 FUN_6f18ae80/6f18b1d0 与 E-0017 INI 链两端互证。
+- 适用范围：静态构造序、类归属与调用面清单；被调函数语义未展开。
+- 未决：FUN_6f0abdc0 对话框基类与 FUN_6f288a90 第三族构造体；尾组四函数语义；ScoreScreen 11 面逐个；CampaignMenu 战役档名消费方；CMainMenu this[0x128] 子对象语义（接 E-0015 未决）；#19-#23 音频索引 -1 五屏创建路径差异（对 E-0013 未决）。
+
+## 开发窗口记录模板
+
+```text
+任务/范围：
+目标二进制及哈希复核：
+REA 证据 ID / 原始结果 / 地址：
+解析证据 ID / 源资源 / 字段：
+原版契约及验证输入/预期：
+未决项与阻塞：
+实现与验证结果：
+```
+
+当前待办（2026-11-10 E-0020 后）：E-0001/2/3/4/5/8/9/10/13/14/15/17/19 部分证据、E-0016 帧型注册表已闭、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）；E-0017 已闭合 CFrame 基类构造与 INI/CBattleNetGateways 装载链（Ordinal_421 注册表新序号）；E-0019 已闭合 FDF 帧创建管线（注册初始化/走查/断言簇分类）；E-0020 已闭合 24 屏构造包装类归属定案（17/18/21/22 修正、#23 层级精确化）与构造基类三分族。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0019 管线；32 工厂↔23 包装逐对映射）→ 构造基族取证（FUN_6f0abdc0 对话框基类/FUN_6f288a90 第三族/尾组四函数/E-0017 未决 FUN_6f097050 更深基类与 INI 解析器体）→ CMainMenu this[0x128] 子对象与 ScoreScreen 11 面 → SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面+E-0012 结构面已锚（主窗/BlizPlay/像素格式/GL 上下文/显示切换/present 六函数伪码在案）；渲染下一刀 E-0018（顺延）：wndproc/绘制调度/gamma 表/上游启动链）。先取证，后实现。

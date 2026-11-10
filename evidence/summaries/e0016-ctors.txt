@@ -1,0 +1,1223 @@
+E-0020 24 屏构造包装判读表（parse_e0016_ctors.py v1，文件名前缀注记见头）
+源: ../raw/out-20261110043827-e16-ctors-6wyu.json
+
+0  Title                    FUN_6f2a8ca0 0x168
+    ev=ev_ad5e424444b4987 subject=e04d1716603c
+    vtable: CTitle
+    Ordinal: -
+    calls(9): FUN_6f0a0b80 FUN_6f0a9560 FUN_6f0a9fc0 FUN_6f0aa130 FUN_6f0aa2b0 FUN_6f0bd750 FUN_6f0bd7c0 FUN_6f0bd8a0 FUN_6f0bd960
+    strings: Warcraft III
+
+1  Loading                  FUN_6f2a7ac0 0x1f8
+    ev=ev_0d45574c7f5c5f5 subject=e04d1716603c
+    vtable: CLoading
+    Ordinal: -
+    calls(2): FUN_6f0a0b80 FUN_6f7c0290
+
+2  MainMenuFrame            FUN_6f2a7e20 0x704
+    ev=ev_90d20ab7f68558c subject=e04d1716603c
+    vtable: CMainMenu
+    Ordinal: Ordinal_401
+    calls(8): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f2a67c0 FUN_6f2f0810 FUN_6f2f08a0 FUN_6f318130 FUN_6f7c0290 FUN_6f7c0690
+    strings: Warcraft III | Battle.net Gateways | BattleNet\\bnserver-WAR3.ini | realms.ini
+
+3  OptionsMenu              FUN_6f288df0 0x2ac
+    ev=ev_e597130af56c72c subject=e04d1716603c
+    vtable: COptionsMenu
+    Ordinal: -
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0290 FUN_6f7c0690
+
+4  SinglePlayerMenu         FUN_6f2a8a50 0x2d4
+    ev=ev_4938bdf02865299 subject=e04d1716603c
+    vtable: CSinglePlayerMenu
+    Ordinal: -
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0290 FUN_6f7c0690
+
+5  Skirmish                 FUN_6f2a8bd0 0x444
+    ev=ev_8d33d755af5dcb9 subject=e04d1716603c
+    vtable: CSkirmish
+    Ordinal: -
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0290 FUN_6f7c0690
+
+6  CustomCampaignMenu       FUN_6f2a7660 0x374
+    ev=ev_a12b129c566b80b subject=e04d1716603c
+    vtable: CCustomCampaignMenu
+    Ordinal: -
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f2a57f0 FUN_6f318130 FUN_6f7c0690
+
+7  CampaignMenu             FUN_6f2a74f0 0x410
+    ev=ev_4e979150c4bf282 subject=e04d1716603c
+    vtable: CCampaignMenu
+    Ordinal: Ordinal_578
+    calls(9): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f18ae80 FUN_6f18b1d0 FUN_6f318130 FUN_6f324ad0 FUN_6f771125 FUN_6f7c0290 FUN_6f7c0690
+    strings: %s_V%d | CampaignFile
+
+8  LocalMultiplayerJoin     FUN_6f2a7ca0 0x1f8
+    ev=ev_51738a77347edaf subject=e04d1716603c
+    vtable: CLocalMultiplayerJoin
+    Ordinal: -
+    calls(4): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0690
+
+9  LocalMultiplayerCreate   FUN_6f2a7be0 0x214
+    ev=ev_464c6e359deefd9 subject=e04d1716603c
+    vtable: CLocalMultiplayerCreate
+    Ordinal: -
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0290 FUN_6f7c0690
+
+10 LocalMultiplayerLoad     FUN_6f2a7d40 0x1d4
+    ev=ev_785683356d406bf subject=e04d1716603c
+    vtable: CLocalMultiplayerLoad
+    Ordinal: Ordinal_401
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f1bb0f0 FUN_6f318130 FUN_6f7c0690
+
+11 GameChatroom             FUN_6f2a77d0 0x220
+    ev=ev_06a536bd8993c02 subject=e04d1716603c
+    vtable: CGameChatroom
+    Ordinal: -
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0290 FUN_6f7c0690
+
+12 ScoreScreenFrame         FUN_6f2a8440 0x290
+    ev=ev_bd941c56cf55498 subject=e04d1716603c
+    vtable: CScoreScreen
+    Ordinal: -
+    calls(11): FUN_6f060920 FUN_6f0998e0 FUN_6f0a0b80 FUN_6f0b50e0 FUN_6f2df630 FUN_6f2df7e0 FUN_6f2e02c0 FUN_6f2e0440 FUN_6f2e54e0 FUN_6f7c0290 FUN_6f7c0690
+
+13 ViewReplayScreen         FUN_6f2a8dc0 0x304
+    ev=ev_d64393046f296d9 subject=e04d1716603c
+    vtable: CViewReplayScreen
+    Ordinal: -
+    calls(4): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0690
+
+14 LoadSavedGameScreen      FUN_6f2a7a30 0x318
+    ev=ev_4ec2d3f0f3d717f subject=e04d1716603c
+    vtable: CLoadSavedGameScreen
+    Ordinal: -
+    calls(4): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0690
+
+15 BattleNetMainFrame       FUN_6f2a6cc0 0x2a8
+    ev=ev_cc79f77318595e3 subject=e04d1716603c
+    vtable: CBattleNetMain
+    Ordinal: -
+    calls(5): FUN_6f0998e0 FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0290 FUN_6f7c0690
+
+16 BattleNetChatroom        FUN_6f2a60f0 0x1e8
+    ev=ev_42b699b765a6452 subject=e04d1716603c
+    vtable: CBattleNetChatroom
+    Ordinal: -
+    calls(3): FUN_6f0a0b80 FUN_6f318130 FUN_6f7c0290
+
+17 QuickReplayDialog        FUN_6f2a8390 0x184
+    ev=ev_fb5b996266bf567 subject=e04d1716603c
+    vtable: CQuickReplayDialog
+    Ordinal: -
+    calls(1): FUN_6f0abdc0
+
+18 QuickReplayConfirmDialog FUN_6f2a8320 0x188
+    ev=ev_273fced0ba8cc42 subject=e04d1716603c
+    vtable: CQuickReplayConfirmDialog
+    Ordinal: -
+    calls(1): FUN_6f0abdc0
+
+19 TeamSetup                FUN_6f2890a0 0x194
+    ev=ev_7d10dfc4b73129e subject=e04d1716603c
+    vtable: CTeamSetup
+    Ordinal: -
+    calls(1): FUN_6f0a0b80
+
+20 PlayerSlot               FUN_6f288f00 0x1cc
+    ev=ev_579195f3fc17ee7 subject=e04d1716603c
+    vtable: CPlayerSlot
+    Ordinal: -
+    calls(1): FUN_6f0a0b80
+
+21 TeamColorMenu            FUN_6f289070 0x240
+    ev=ev_44d1c304198fe8f subject=e04d1716603c
+    vtable: CTeamColorMenu
+    Ordinal: -
+    calls(1): FUN_6f288a90
+
+22 LoadingPlayerSlot        FUN_6f2a7bb0 0x17c
+    ev=ev_595f4e3a95e7596 subject=e04d1716603c
+    vtable: CLoadingPlayerSlot
+    Ordinal: -
+    calls(1): FUN_6f0a0b80
+
+23 MinimapImage             FUN_6f0a2c20 0x1b0
+    ev=ev_12f37f505becfa2 subject=e04d1716603c
+    vtable: CSpriteFrame
+    Ordinal: -
+    calls(2): FUN_6f0a0b80 FUN_6f0ca900
+
+
+===== 以下为伪代码全文 =====
+
+== 枚举0 Title 构造包装 FUN_6f2a8ca0（CTitle，对象0x168）==
+
+void FUN_6f2a8ca0(int *param_1)
+
+{
+  undefined4 *in_ECX;
+  int *piVar1;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0ee8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CTitle::vftable;
+  in_ECX[0x2d] = CTitle::vftable;
+  if (param_1 == (int *)0x0) {
+    piVar1 = (int *)0x0;
+  }
+  else {
+    piVar1 = param_1 + 0x2d;
+  }
+  FUN_6f0bd750(piVar1,1);
+  (**(code **)(*param_1 + 8))(0x40060064,1);
+  (**(code **)(*param_1 + 8))(0x400500c8,1);
+  FUN_6f0a9560(0);
+  FUN_6f0bd8a0(4,in_ECX + 0x2d,4,0,0,1);
+  FUN_6f0bd960(0x3f000000);
+  FUN_6f0bd7c0(0x3f000000);
+  FUN_6f0a9fc0(1);
+  FUN_6f0aa2b0(1);
+  FUN_6f0aa130("Warcraft III");
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举1 Loading 构造包装 FUN_6f2a7ac0（CLoading，对象0x1f8）==
+
+void FUN_6f2a7ac0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d09b8;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CLoading::vftable;
+  in_ECX[0x2d] = CLoading::vftable;
+  in_ECX[0x5a] = 3;
+  FUN_6f7c0290(uVar1);
+  in_ECX[0x6f] = 0;
+  in_ECX[0x70] = 0;
+  in_ECX[0x71] = 0;
+  in_ECX[0x72] = 0;
+  in_ECX[0x73] = 0;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  in_ECX[0x76] = 0;
+  in_ECX[0x77] = 0;
+  in_ECX[0x79] = 0;
+  in_ECX[0x7c] = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举2 MainMenuFrame 构造包装 FUN_6f2a7e20（CMainMenu，对象0x704）==
+
+void FUN_6f2a7e20(undefined4 param_1)
+
+{
+  char cVar1;
+  uint uVar2;
+  int iVar3;
+  undefined4 uVar4;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0bd2;
+  local_10 = ExceptionList;
+  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CMainMenu::vftable;
+  in_ECX[0x2d] = CMainMenu::vftable;
+  FUN_6f318130(uVar2);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  FUN_6f7c0290();
+  in_ECX[0x83] = 0;
+  local_8._0_1_ = 4;
+  FUN_6f7c0690();
+  in_ECX[0x87] = 0;
+  in_ECX[0x88] = 0;
+  in_ECX[0x89] = 0;
+  in_ECX[0x8a] = 0;
+  in_ECX[0x8b] = 0;
+  in_ECX[0x8c] = 0;
+  in_ECX[0x8d] = 0;
+  in_ECX[0x8e] = 0;
+  in_ECX[0x8f] = 0;
+  in_ECX[0x90] = 0;
+  in_ECX[0x91] = 0;
+  in_ECX[0x92] = 0;
+  in_ECX[0x93] = 0;
+  in_ECX[0x129] = 1;
+  in_ECX[0x12a] = 0;
+  in_ECX[299] = 0;
+  in_ECX[300] = 0;
+  in_ECX[0x12d] = 0;
+  in_ECX[0x12e] = 0;
+  in_ECX[0x12f] = 0;
+  in_ECX[0x131] = 0;
+  in_ECX[0x174] = 0;
+  in_ECX[0x176] = 0;
+  in_ECX[0x178] = 0;
+  in_ECX[0x179] = 0;
+  in_ECX[0x17a] = 0;
+  in_ECX[0x17b] = 0;
+  in_ECX[0x17e] = 0;
+  in_ECX[0x17f] = 0;
+  *(undefined1 *)(in_ECX + 0x180) = 0;
+  local_8 = CONCAT31(local_8._1_3_,0x13);
+  in_ECX[0xd6] = 0;
+  in_ECX[0xd7] = 0;
+  in_ECX[0xd8] = 0;
+  in_ECX[0xda] = 0;
+  in_ECX[0xdb] = 0;
+  FUN_6f0998e0();
+  iVar3 = Ordinal_401(0x28,
+                      "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CMainMenu.cpp"
+                      ,0x15d,0);
+  if (iVar3 == 0) {
+    uVar4 = 0;
+  }
+  else {
+    uVar4 = FUN_6f2a67c0();
+  }
+  in_ECX[0x128] = uVar4;
+  cVar1 = FUN_6f2f08a0("Warcraft III","Battle.net Gateways");
+  if (cVar1 == '\0') {
+    FUN_6f2f0810("BattleNet\\bnserver-WAR3.ini",0);
+  }
+  FUN_6f2f0810("realms.ini",1);
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举3 OptionsMenu 构造包装 FUN_6f288df0（COptionsMenu，对象0x2ac）==
+
+void FUN_6f288df0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cf3c0;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = COptionsMenu::vftable;
+  in_ECX[0x2d] = COptionsMenu::vftable;
+  in_ECX[0x5a] = 0;
+  in_ECX[0x5b] = 3;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f7c0290();
+  local_8._0_1_ = 2;
+  FUN_6f318130();
+  in_ECX[0x79] = 0;
+  in_ECX[0x7a] = 0;
+  in_ECX[0x7b] = 0;
+  in_ECX[0x97] = 0;
+  in_ECX[0x98] = 0;
+  in_ECX[0x99] = 0;
+  in_ECX[0x9a] = 0;
+  local_8 = CONCAT31(local_8._1_3_,4);
+  in_ECX[0xa9] = 0;
+  in_ECX[0xaa] = 0;
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举4 SinglePlayerMenu 构造包装 FUN_6f2a8a50（CSinglePlayerMenu，对象0x2d4）==
+
+void FUN_6f2a8a50(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0e68;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CSinglePlayerMenu::vftable;
+  in_ECX[0x2d] = CSinglePlayerMenu::vftable;
+  FUN_6f318130(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  FUN_6f318130();
+  local_8._0_1_ = 3;
+  FUN_6f7c0290();
+  local_8._0_1_ = 4;
+  FUN_6f7c0290();
+  local_8._0_1_ = 5;
+  FUN_6f7c0690();
+  in_ECX[0x9e] = 0;
+  in_ECX[0x9f] = 0;
+  in_ECX[0xa0] = 0;
+  in_ECX[0xa1] = 0;
+  in_ECX[0xa2] = 0;
+  in_ECX[0xa3] = 0;
+  in_ECX[0xa4] = 0;
+  in_ECX[0xa5] = 0;
+  in_ECX[0xa6] = 0;
+  in_ECX[0xa7] = 0;
+  in_ECX[0xa8] = 0;
+  in_ECX[0xa9] = 0;
+  in_ECX[0xaa] = 0;
+  in_ECX[0xab] = 0;
+  in_ECX[0xac] = 0;
+  in_ECX[0xad] = 0;
+  in_ECX[0xae] = 0;
+  in_ECX[0xaf] = 0;
+  local_8 = CONCAT31(local_8._1_3_,0x18);
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举5 Skirmish 构造包装 FUN_6f2a8bd0（CSkirmish，对象0x444）==
+
+void FUN_6f2a8bd0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0ec2;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CSkirmish::vftable;
+  in_ECX[0x2d] = CSkirmish::vftable;
+  in_ECX[0x5a] = 0;
+  FUN_6f318130(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f7c0290();
+  local_8._0_1_ = 2;
+  FUN_6f7c0690();
+  local_8 = CONCAT31(local_8._1_3_,3);
+  in_ECX[0x10e] = 0;
+  in_ECX[0x10f] = 0;
+  in_ECX[0x110] = 0;
+  FUN_6f0998e0();
+  *(undefined1 *)(in_ECX + 0x5b) = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举6 CustomCampaignMenu 构造包装 FUN_6f2a7660（CCustomCampaignMenu，对象0x374）==
+
+void FUN_6f2a7660(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d08b2;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CCustomCampaignMenu::vftable;
+  in_ECX[0x2d] = CCustomCampaignMenu::vftable;
+  FUN_6f2a57f0(uVar1);
+  local_8._0_1_ = 1;
+  in_ECX[100] = 0;
+  in_ECX[0x65] = 0;
+  in_ECX[0x66] = 0;
+  in_ECX[0x67] = 0;
+  in_ECX[0x68] = 0;
+  in_ECX[0x69] = 0;
+  FUN_6f7c0690();
+  local_8._0_1_ = 2;
+  FUN_6f318130();
+  local_8 = CONCAT31(local_8._1_3_,3);
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举7 CampaignMenu 构造包装 FUN_6f2a74f0（CCampaignMenu，对象0x410）==
+
+void FUN_6f2a74f0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 uVar2;
+  undefined4 *in_ECX;
+  undefined1 local_118 [260];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0853;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_14 = uVar1;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CCampaignMenu::vftable;
+  in_ECX[0x2d] = CCampaignMenu::vftable;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  FUN_6f318130();
+  local_8._0_1_ = 3;
+  FUN_6f318130();
+  local_8._0_1_ = 4;
+  FUN_6f318130();
+  local_8._0_1_ = 5;
+  FUN_6f7c0290();
+  in_ECX[0xf5] = 0;
+  in_ECX[0x100] = 0;
+  local_8 = CONCAT31(local_8._1_3_,8);
+  FUN_6f0998e0();
+  uVar2 = FUN_6f18ae80();
+  in_ECX[0x102] = uVar2;
+  Ordinal_578(local_118,0x104,"%s_V%d","CampaignFile",DAT_6fb592f0);
+  uVar2 = 0;
+  FUN_6f324ad0(0);
+  FUN_6f18b1d0(uVar2);
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+
+
+
+== 枚举8 LocalMultiplayerJoin 构造包装 FUN_6f2a7ca0（CLocalMultiplayerJoin，对象0x1f8）==
+
+void FUN_6f2a7ca0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0a54;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CLocalMultiplayerJoin::vftable;
+  in_ECX[0x2d] = CLocalMultiplayerJoin::vftable;
+  in_ECX[0x5a] = 0;
+  in_ECX[0x5b] = 0;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8 = CONCAT31(local_8._1_3_,2);
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举9 LocalMultiplayerCreate 构造包装 FUN_6f2a7be0（CLocalMultiplayerCreate，对象0x214）==
+
+void FUN_6f2a7be0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0a12;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CLocalMultiplayerCreate::vftable;
+  in_ECX[0x2d] = CLocalMultiplayerCreate::vftable;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  FUN_6f7c0290();
+  local_8 = CONCAT31(local_8._1_3_,3);
+  in_ECX[0x82] = 0;
+  in_ECX[0x83] = 0;
+  in_ECX[0x84] = 0;
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举10 LocalMultiplayerLoad 构造包装 FUN_6f2a7d40（CLocalMultiplayerLoad，对象0x1d4）==
+
+void FUN_6f2a7d40(undefined4 param_1)
+
+{
+  uint uVar1;
+  int iVar2;
+  undefined4 uVar3;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0aa5;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CLocalMultiplayerLoad::vftable;
+  in_ECX[0x2d] = CLocalMultiplayerLoad::vftable;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  FUN_6f0998e0();
+  iVar2 = Ordinal_401(0x44c,
+                      "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CLocalMultiplayerLoad.cpp"
+                      ,0x2f,0);
+  local_8 = CONCAT31(local_8._1_3_,3);
+  if (iVar2 != 0) {
+    uVar3 = FUN_6f1bb0f0();
+    in_ECX[0x5a] = uVar3;
+    ExceptionList = local_10;
+    return;
+  }
+  in_ECX[0x5a] = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举11 GameChatroom 构造包装 FUN_6f2a77d0（CGameChatroom，对象0x220）==
+
+void FUN_6f2a77d0(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0910;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,param_2,param_3);
+  local_8 = 0;
+  *in_ECX = CGameChatroom::vftable;
+  in_ECX[0x2d] = CGameChatroom::vftable;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  in_ECX[0x6f] = 0;
+  FUN_6f7c0290();
+  local_8._0_1_ = 3;
+  FUN_6f7c0290();
+  local_8 = CONCAT31(local_8._1_3_,4);
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举12 ScoreScreenFrame 构造包装 FUN_6f2a8440（CScoreScreen，对象0x290）==
+
+void FUN_6f2a8440(int param_1)
+
+{
+  int *piVar1;
+  uint uVar2;
+  undefined4 *puVar3;
+  undefined4 *in_ECX;
+  int iVar4;
+  int iVar5;
+  int local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0cee;
+  local_10 = ExceptionList;
+  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CScoreScreen::vftable;
+  in_ECX[0x2d] = CScoreScreen::vftable;
+  FUN_6f7c0290(uVar2);
+  in_ECX[0x61] = 1;
+  in_ECX[0x62] = 0;
+  in_ECX[99] = 1;
+  in_ECX[100] = 0;
+  in_ECX[0x65] = 0;
+  in_ECX[0x66] = 0;
+  in_ECX[0x67] = 0;
+  in_ECX[0x68] = 0;
+  in_ECX[0x69] = 0;
+  in_ECX[0x6a] = 0;
+  in_ECX[0x6b] = 0;
+  in_ECX[0x6c] = 0;
+  in_ECX[0x6d] = 4;
+  in_ECX[0x72] = 5;
+  in_ECX[0x78] = 4;
+  in_ECX[0x7d] = 0;
+  in_ECX[0x7e] = 0;
+  in_ECX[0x7f] = 0;
+  in_ECX[0x80] = 0;
+  in_ECX[0x81] = 0;
+  in_ECX[0x82] = 0;
+  in_ECX[0x83] = 0;
+  in_ECX[0x84] = 0;
+  in_ECX[0x85] = 0;
+  in_ECX[0x86] = 0;
+  in_ECX[0x87] = 0;
+  in_ECX[0x88] = 0;
+  in_ECX[0x89] = 0;
+  in_ECX[0x8a] = 0;
+  in_ECX[0x8b] = 0;
+  in_ECX[0x8c] = 0;
+  in_ECX[0x8d] = 0;
+  in_ECX[0x8e] = 0;
+  in_ECX[0x8f] = 0;
+  in_ECX[0x90] = 0;
+  in_ECX[0x91] = 0;
+  in_ECX[0x92] = 0;
+  in_ECX[0x93] = 0;
+  in_ECX[0x94] = 0;
+  in_ECX[0x95] = 0;
+  in_ECX[0x96] = 0;
+  in_ECX[0x97] = 0;
+  in_ECX[0x98] = 0;
+  in_ECX[0x99] = 0;
+  in_ECX[0x9a] = 0;
+  local_8._0_1_ = 0xc;
+  FUN_6f7c0690();
+  local_8 = CONCAT31(local_8._1_3_,0xd);
+  if (in_ECX[0x65] != 5) {
+    FUN_6f060920(5);
+    in_ECX[0x65] = 5;
+  }
+  FUN_6f2e54e0(0xc);
+  if (in_ECX[0x6b] != 0xc) {
+    FUN_6f2e0440(0xc);
+    uVar2 = in_ECX[0x6b];
+    if (uVar2 < 0xc) {
+      iVar4 = uVar2 * 0xc;
+      iVar5 = 0xc - uVar2;
+      do {
+        puVar3 = (undefined4 *)(in_ECX[0x6c] + iVar4);
+        if (puVar3 != (undefined4 *)0x0) {
+          *puVar3 = 0;
+          puVar3[1] = 0;
+          puVar3[2] = 0;
+        }
+        iVar4 = iVar4 + 0xc;
+        iVar5 = iVar5 + -1;
+      } while (iVar5 != 0);
+    }
+    in_ECX[0x6b] = 0xc;
+  }
+  if (in_ECX[0x82] != 0xc) {
+    FUN_6f2df7e0(0xc);
+    in_ECX[0x82] = 0xc;
+  }
+  if (in_ECX[0x7f] != 0xc) {
+    FUN_6f0b50e0(0xc);
+    in_ECX[0x7f] = 0xc;
+  }
+  if (in_ECX[0x82] != 0xc) {
+    FUN_6f2df7e0(0xc);
+    in_ECX[0x82] = 0xc;
+  }
+  if (in_ECX[0x85] != 0xc) {
+    FUN_6f2df630(0xc);
+    in_ECX[0x85] = 0xc;
+  }
+  if (in_ECX[0x88] != 0xc) {
+    FUN_6f2df630(0xc);
+    in_ECX[0x88] = 0xc;
+  }
+  if (in_ECX[0x8b] != 0xc) {
+    FUN_6f0b50e0(0xc);
+    in_ECX[0x8b] = 0xc;
+  }
+  if (in_ECX[0x8e] != 0xc) {
+    FUN_6f2e02c0(0xc);
+    uVar2 = in_ECX[0x8e];
+    if (uVar2 < 0xc) {
+      iVar4 = uVar2 * 0xc;
+      iVar5 = 0xc - uVar2;
+      do {
+        puVar3 = (undefined4 *)(in_ECX[0x8f] + iVar4);
+        if (puVar3 != (undefined4 *)0x0) {
+          *puVar3 = 0;
+          puVar3[1] = 0;
+          puVar3[2] = 0;
+        }
+        iVar4 = iVar4 + 0xc;
+        iVar5 = iVar5 + -1;
+      } while (iVar5 != 0);
+    }
+    in_ECX[0x8e] = 0xc;
+  }
+  if (in_ECX[0x91] != 0xc) {
+    FUN_6f2e0440(0xc);
+    uVar2 = in_ECX[0x91];
+    if (uVar2 < 0xc) {
+      iVar4 = uVar2 * 0xc;
+      iVar5 = 0xc - uVar2;
+      do {
+        puVar3 = (undefined4 *)(in_ECX[0x92] + iVar4);
+        if (puVar3 != (undefined4 *)0x0) {
+          *puVar3 = 0;
+          puVar3[1] = 0;
+          puVar3[2] = 0;
+        }
+        iVar4 = iVar4 + 0xc;
+        iVar5 = iVar5 + -1;
+      } while (iVar5 != 0);
+    }
+    in_ECX[0x91] = 0xc;
+  }
+  iVar4 = 0;
+  param_1 = 0;
+  local_14 = 0;
+  *(undefined4 *)in_ECX[0x66] = 3;
+  *(undefined4 *)(in_ECX[0x66] + 4) = 4;
+  *(undefined4 *)(in_ECX[0x66] + 8) = 0;
+  *(undefined4 *)(in_ECX[0x66] + 0xc) = 0;
+  do {
+    iVar5 = in_ECX[0x69] + local_14;
+    *(undefined4 *)(iVar5 + 4) = 1;
+    *(int *)(iVar5 + 0x10) = param_1 + 1;
+    *(undefined4 *)(iVar5 + 0xc) = 0;
+    *(undefined4 *)(iVar5 + 0x14) = 0;
+    *(undefined4 *)(iVar5 + 0x18) = 0;
+    *(undefined4 *)(iVar5 + 0x1c) = 0;
+    *(undefined4 *)(iVar5 + 0x20) = 0;
+    *(undefined4 *)(iVar5 + 0x24) = 0;
+    *(undefined4 *)(iVar5 + 0x28) = 0;
+    iVar5 = in_ECX[0x8f];
+    if (*(int *)(iVar5 + iVar4 + 4) != 3) {
+      FUN_6f2df630(3);
+      *(undefined4 *)(iVar5 + iVar4 + 4) = 3;
+    }
+    iVar5 = in_ECX[0x92];
+    if (*(int *)(iVar5 + iVar4 + 4) != 3) {
+      FUN_6f0b50e0(3);
+      *(undefined4 *)(iVar5 + iVar4 + 4) = 3;
+    }
+    *(undefined4 *)(in_ECX[0x80] + param_1 * 4) = 0;
+    *(undefined4 *)(in_ECX[0x83] + param_1 * 4) = 0;
+    *(undefined4 *)(in_ECX[0x86] + param_1 * 4) = 0;
+    *(undefined4 *)(in_ECX[0x89] + param_1 * 4) = 0;
+    *(undefined4 *)(in_ECX[0x8c] + param_1 * 4) = 0;
+    **(undefined4 **)(iVar4 + 8 + in_ECX[0x8f]) = 0;
+    *(undefined4 *)(*(int *)(iVar4 + 8 + in_ECX[0x8f]) + 4) = 0;
+    *(undefined4 *)(*(int *)(iVar4 + 8 + in_ECX[0x8f]) + 8) = 0;
+    **(undefined4 **)(iVar4 + 8 + in_ECX[0x92]) = 0;
+    *(undefined4 *)(*(int *)(iVar4 + 8 + in_ECX[0x92]) + 4) = 0;
+    *(undefined4 *)(*(int *)(iVar4 + 8 + in_ECX[0x92]) + 8) = 0;
+    iVar5 = in_ECX[0x6c];
+    if (*(int *)(iVar5 + iVar4 + 4) != 5) {
+      FUN_6f0b50e0(5);
+      *(undefined4 *)(iVar5 + iVar4 + 4) = 5;
+    }
+    local_14 = local_14 + 0x6c;
+    **(undefined4 **)(in_ECX[0x6c] + 8 + iVar4) = 0;
+    *(undefined4 *)(*(int *)(in_ECX[0x6c] + 8 + iVar4) + 4) = 0;
+    *(undefined4 *)(*(int *)(in_ECX[0x6c] + 8 + iVar4) + 8) = 0;
+    *(undefined4 *)(*(int *)(in_ECX[0x6c] + 8 + iVar4) + 0xc) = 0;
+    piVar1 = (int *)(in_ECX[0x6c] + 8 + iVar4);
+    iVar4 = iVar4 + 0xc;
+    *(undefined4 *)(*piVar1 + 0x10) = 0;
+    param_1 = param_1 + 1;
+  } while (local_14 < 0x510);
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举13 ViewReplayScreen 构造包装 FUN_6f2a8dc0（CViewReplayScreen，对象0x304）==
+
+void FUN_6f2a8dc0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0f34;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CViewReplayScreen::vftable;
+  in_ECX[0x2d] = CViewReplayScreen::vftable;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8 = CONCAT31(local_8._1_3_,2);
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举14 LoadSavedGameScreen 构造包装 FUN_6f2a7a30（CLoadSavedGameScreen，对象0x318）==
+
+void FUN_6f2a7a30(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0994;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CLoadSavedGameScreen::vftable;
+  in_ECX[0x2d] = CLoadSavedGameScreen::vftable;
+  FUN_6f7c0690(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8 = CONCAT31(local_8._1_3_,2);
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举15 BattleNetMainFrame 构造包装 FUN_6f2a6cc0（CBattleNetMain，对象0x2a8）==
+
+void FUN_6f2a6cc0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0542;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CBattleNetMain::vftable;
+  in_ECX[0x2d] = CBattleNetMain::vftable;
+  FUN_6f7c0290(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  in_ECX[0x76] = 0;
+  in_ECX[0x77] = 0;
+  in_ECX[0x78] = 0;
+  in_ECX[0x79] = 0;
+  in_ECX[0x7a] = 0;
+  FUN_6f7c0690();
+  local_8 = CONCAT31(local_8._1_3_,3);
+  in_ECX[0xa8] = 0;
+  in_ECX[0xa9] = 0;
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举16 BattleNetChatroom 构造包装 FUN_6f2a60f0（CBattleNetChatroom，对象0x1e8）==
+
+void FUN_6f2a60f0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0216;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CBattleNetChatroom::vftable;
+  in_ECX[0x2d] = CBattleNetChatroom::vftable;
+  FUN_6f7c0290(uVar1);
+  local_8 = CONCAT31(local_8._1_3_,1);
+  FUN_6f318130();
+  in_ECX[0x73] = 0;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  in_ECX[0x76] = 0;
+  in_ECX[0x77] = 0;
+  in_ECX[0x78] = 0;
+  in_ECX[0x79] = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== 枚举17 QuickReplayDialog 构造包装 FUN_6f2a8390（CMainMenu锚，对象0x184）==
+
+void FUN_6f2a8390(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0abdc0(param_1,0,0);
+  *in_ECX = CQuickReplayDialog::vftable;
+  in_ECX[0x2d] = CQuickReplayDialog::vftable;
+  in_ECX[0x5b] = 0;
+  in_ECX[0x5c] = 0;
+  in_ECX[0x5d] = 0;
+  in_ECX[0x5e] = 0;
+  in_ECX[0x5f] = 0;
+  in_ECX[0x60] = 0;
+  return;
+}
+
+
+
+== 枚举18 QuickReplayConfirmDialog 构造包装 FUN_6f2a8320（CMainMenu锚，对象0x188）==
+
+void FUN_6f2a8320(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0abdc0(param_1,0,0);
+  *in_ECX = CQuickReplayConfirmDialog::vftable;
+  in_ECX[0x2d] = CQuickReplayConfirmDialog::vftable;
+  in_ECX[0x5b] = 0;
+  in_ECX[0x5c] = 0;
+  in_ECX[0x5d] = 0;
+  in_ECX[0x5e] = 0;
+  in_ECX[0x5f] = 0;
+  in_ECX[0x60] = 0;
+  in_ECX[0x61] = 0;
+  return;
+}
+
+
+
+== 枚举19 TeamSetup 构造包装 FUN_6f2890a0（CTeamSetup，对象0x194）==
+
+void FUN_6f2890a0(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0a0b80(param_1,param_2,param_3);
+  *in_ECX = CTeamSetup::vftable;
+  in_ECX[0x2d] = CTeamSetup::vftable;
+  in_ECX[0x5a] = 0;
+  in_ECX[0x5b] = 0;
+  in_ECX[0x5c] = 0;
+  in_ECX[0x5d] = 0;
+  in_ECX[0x5e] = 0;
+  in_ECX[0x5f] = 0;
+  in_ECX[0x60] = 0;
+  in_ECX[0x61] = 0;
+  in_ECX[0x62] = 0;
+  in_ECX[99] = 0;
+  in_ECX[100] = 1;
+  return;
+}
+
+
+
+== 枚举20 PlayerSlot 构造包装 FUN_6f288f00（CPlayerSlot，对象0x1cc）==
+
+void FUN_6f288f00(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0a0b80(param_1,param_2,param_3);
+  *in_ECX = CPlayerSlot::vftable;
+  in_ECX[0x2d] = CPlayerSlot::vftable;
+  in_ECX[0x5a] = 0;
+  in_ECX[0x5b] = 0;
+  in_ECX[0x5c] = 0;
+  in_ECX[0x61] = 0;
+  in_ECX[0x62] = 0x20;
+  in_ECX[99] = 0;
+  in_ECX[100] = 0;
+  in_ECX[0x65] = 100;
+  in_ECX[0x66] = 0xff;
+  in_ECX[0x71] = 0;
+  in_ECX[0x72] = 0xffffffff;
+  *(undefined1 *)(in_ECX + 0x5d) = 0;
+  return;
+}
+
+
+
+== 枚举21 TeamColorMenu 构造包装 FUN_6f289070（CPlayerSlot锚，对象0x240）==
+
+void FUN_6f289070(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f288a90(param_1,0,0x2422);
+  *in_ECX = CTeamColorMenu::vftable;
+  in_ECX[0x2d] = CTeamColorMenu::vftable;
+  return;
+}
+
+
+
+== 枚举22 LoadingPlayerSlot 构造包装 FUN_6f2a7bb0（CLoading锚，对象0x17c）==
+
+void FUN_6f2a7bb0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0a0b80(param_1,0,0);
+  *in_ECX = CLoadingPlayerSlot::vftable;
+  in_ECX[0x2d] = CLoadingPlayerSlot::vftable;
+  return;
+}
+
+
+
+== 枚举23 MinimapImage 构造包装 FUN_6f0a2c20（CMinimapImage，对象0x1b0）==
+
+void FUN_6f0a2c20(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b4c66;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,param_2,param_3);
+  *in_ECX = CSpriteFrame::vftable;
+  in_ECX[0x2d] = CSpriteFrame::vftable;
+  in_ECX[0x5a] = 0;
+  in_ECX[0x5b] = 0;
+  in_ECX[0x5c] = 0;
+  in_ECX[0x5d] = 0;
+  in_ECX[0x5e] = 0;
+  in_ECX[0x5f] = 0;
+  local_8 = 1;
+  FUN_6f0ca900(0);
+  in_ECX[0x67] = 0x3f800000;
+  in_ECX[0x68] = 0;
+  in_ECX[0x69] = 0;
+  in_ECX[0x6a] = 0x3f000000;
+  in_ECX[0x6b] = 1;
+  ExceptionList = local_10;
+  return;
+}
+
+
