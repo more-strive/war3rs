@@ -1,0 +1,81 @@
+E-0070 摘要：非 57 槽族覆写语义 + 槽55 公共助手族（消费 e70a/e70b 两份 raw，95/95 全得伪码）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+结构表: e0070-family-overrides.txt（四表覆写/扩展位，探针双跑同哈希 496dee62…dc86cc7）
+
+== 槽55 公共助手族（FDF→运行时帧树机制闭环）==
+
+FUN_6f09ef40 子帧创建原语 = `FUN_6f09f000(0,&local)` → 返回结果 +0x18 —— FDF 子帧**顺序消费迭代器**
+    （步进器 FUN_6f09f000 体未取证；所有槽55 体按 FDF 声明序逐次调用本函数取子帧对象）。
+FUN_6f09c700 槽55 公共头 = 名字哈希桶表（DAT_6fbb9dc0 基址/DAT_6fbb9dc8 掩码，桶项 0xC 字节
+    {…,…,链}）查找/建项后 `node[6]=this`——**FDF 定义节点→屏幕持有者登记**（键=名哈希，EDX 传参）。
+按钮查找族 FUN_6f2922d0 + FUN_6f2c3590/3680/3740/3780/3800/3840/38c0/3900/3940（逐屏一对一同形）
+    = 统一三步形：`frame=FUN_6f09ef40()` + （多数带）`FUN_6f7c0920(frame)`（音频/点击音挂接，
+    E-0029 槽表族）+ `FUN_6f0bf020(事件号,this,1)`（事件接线）。MainMenu 变体多一步
+    `(frame_vt+0x10c)(param_3)`（事件参数注入）。**调用侧传入的帧名字符串在可见体内不被消费**
+    （Ghidra 丢 usercall 实参；两假设如实登记：经寄存器透传给步进器做按名断言 / 纯编译期文档）。
+    事件号实锚：多数槽55 体以 `FUN_6f2c3xxx("Name",k)` 的 k=按钮事件号传 FUN_6f0bf020。
+FUN_6f29aa70/FUN_6f29a980 事件注册对 = `this_vt+8（=E-0059 槽2 CObserver 注册）(6|8, id, cookie)`
+    ——**事件号 6 与 8** 为槽55 标准注册对（槽3 分发器 case 6/7/8 族的注册侧对偶；逐号定名沿 E-0068）。
+FUN_6f0bd750 装配 = FUN_6f0bcca0（子件去活，E-0061 残窗已登）+ FUN_6f0ca670(0,0)×2 → this+8/this+0x28
+    （**CFramePointRelative 锚点对**，E-0061 残窗定名互证）+ FUN_6f0bd520(this,0xf) + 可选 FUN_6f0bd630(0)。
+FUN_6f0bd8a0 = 槽位化装配：读 `this+8+param_1*4` 槽数组项 → 其 vt+0xc 状态 → FUN_6f0bdd20/6f0ca5b0 →
+    FUN_6f0ca670(p4,p5) 回写同槽 → 0xf 标脏 → 可选 6f0bd630。FUN_6f0bd960 = this+0x58 单字段置 + 标脏。
+
+== QuickReplay 对（59 槽 CDialog 族）==
+
+覆写仅 4 处共享：槽1 各自薄析构、槽3=FUN_6f0ac020（事件号 **0x40120064/0x40120065** 二分支→
+FUN_6f0abfc0/FUN_6f0abf80——魔法常对族 0x40060064/0x400500c8（E-0015 Title）同高字形态，
+**事件号编码=0x40XX00YY 页/号观象登记**，逐字段语义未证）、槽27=FUN_6f0ac050（FUN_6f0ca010 门 +
+FUN_6f0ca0f0(3-(this+0xa8==0x2ee),1)——0x2ee=E-0055 CDialog 选槽比较字再现 + FUN_6f0c9b40 + 基拆）；
+扩展 57/58=空体对（CDialog 族预留位）。槽55：Dialog 七子帧 FUN_6f09ef40 连建 + FUN_6f0ac110/160/320
+对话框装配（Confirm 变体含 FUN_6f0be360(0x20) 状态位对）。
+
+== MinimapImage（59 槽 CSpriteFrame 族）==
+
+覆写 10 处全落 0x6f0a3xxx 带（CSpriteFrame 层）：槽10=FUN_6f0a35b0（先 E-0059 槽10 命中区判定，
+再 this+0x1ac 门 → FUN_6f0a19d0 双点换算 + FUN_6f0cb000——**小地图坐标→世界坐标换算族**）；
+槽11=FUN_6f0a3680（渲染前：this+0x1a4 门钳制 alpha∈[0,this+0x1a8] → 基类 FUN_6f0a2300 →
+FUN_6f0a2780/1970/6f0cab90 → **遍历 this+0x174 计数/this+0x178 数组逐 sprite FUN_6f0caa90 重绘**）；
+槽12=FUN_6f0a3590（FUN_6f0cb480+thunk 6f139800）；槽27=FUN_6f0a3540（thunk 6f0cab90 +
+遍历 sprite 数组 FUN_6f04f1a0 释放 + 基拆）；槽41=FUN_6f0a3500（遍历 sprite 数组 FUN_6f18ed90
+（this+0xac 参数）——可见性/裁剪族）；槽52/53=FUN_6f0a3430/3ba0（遍历 sprite 数组
+FUN_6f185450 后转 E-0059 槽52 显/槽53 隐——**sprite 批量显隐**）；槽55=return 1（无 FDF）；
+扩展 57=FUN_6f0a3750（FUN_6f0bd630(0) 薄壳）、58=FUN_6f0a38c0（FUN_6f1850d0/6f18e390+
+PTR_FUN_6fb662ec 回调表调用+FUN_6f0a3880(this+0x19c)+FUN_6f0a3a10——**minimap 绘制回调面**）。
+析构槽1 释放 this+0x178（s__PAUHSPRITEBASE___——**HSPRITEBASE 数组定名**）。
+
+== TeamColorMenu（95 槽 CListBoxWar3 族——glue 控件最大接口面）==
+
+覆写 26+扩展 38 位。核心结构：列表节点池 s___AUCListBoxWar3Node___（+0x1e8 头/链 +4 下项；
++0x1ec 计数→+0x1f0 行数缓存）+ 数据节点 CListBoxDataWar3（Ordinal_401(0x48,
+"D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\Glue\CListBoxWar3.cpp",0x11c)+vftable+
+Ordinal_501(串,0x40) 拷贝——**新 PDB 源路径锚 ×2**（另 CPlayerSlot.cpp:0x397 槽74）。
+接口分组（按行为定性）：
+- 选择面：槽82=FUN_6f291c20 惰性行号反查（+0x1f8 选中缓存/+0x1fc 重算标志）、槽83=FUN_6f29ced0
+  SelectRow(param_1,notify)（写选中+可选 FUN_6f28ddb0 通知）、槽93=FUN_6f29ac10 DeleteRow（选中
+  修正+计数减）、槽92=FUN_6f2a0fa0 SetItemText（Ordinal_501(item+8,text,0x40)）；
+- 命中面：槽84=FUN_6f291470 逐项（+0xb0 可见位族）FUN_6f0bd460 点包含判定→行号/−1、
+  槽69/70=FUN_6f296eb0/6f296f30 按项 id（+0x224 计数/+0x228 id 数组）反查行+FUN_6f28dd10/dd60 定位；
+- 布局面：槽71/72=FUN_6f28e690/6f28df10（背景矩形(槽位 +0xb4 其表+0x10 取)→行宽高差分→
+  FUN_6f0bd7c0/8a0 逐项 SetPos（this[0x80..0x85] 行距/边距 float 族：0x3c03126f=0.0084、
+  0x3c54fdf4=0.0126 观象）、滚动判定 FUN_6f7712e0/6f28dd10）；
+- 数据面：槽85-90=InsertItem/SetItemData（+0x158/+0x160 虚槽转发与 HSPRITEBASE/回调安装
+  FUN_6f2a0e80/0f00）、槽75-81=字段存取（+0x200..0x234 四参组/+0x230/+0x234 float）；
+- 事件面：槽3=FUN_6f296b80（FUN_6f0be360(1) 键盘激活门→FUN_6f296640 分发）、槽14/15=
+  FUN_6f297a70/bedf0（鼠标按下/释放：FUN_6f0bd460 点判+选中切换+0xec 虚调）、槽19=FUN_6f297b00
+  （滚轮：±FUN_6f0ab3b0 行距滚动）、槽21=FUN_6f297930（取消→FUN_6f292270）、槽34/35=
+  FUN_6f0beac0/beb10（上/下移动：选中步进+0x40090066 事件注册检查）、槽38=FUN_6f0beec0 thunk
+  FUN_6f0be430（0x4009006a）、槽42=FUN_6f0bef40（激活项变化→FUN_6f0be4b0）；
+- 槽55=FUN_6f290fb0：FUN_6f09ef40 建 0x200 子帧+FUN_6f0bf320(0x200)+FUN_6f0bf290(5,this,1)
+  事件注册+行距 float 族初值；槽57/61=FUN_6f0befb0/6f0bf010（虚调 +0x108——刷新族）；
+  槽63=FUN_6f0bf210（**DAT_6f95cbc4 起字符串表遍历 FUN_6f18e490，含 "Hilighted"**——
+  高亮贴图名表锚）；槽65=FUN_6f0be850（CControl.cpp:0x31d 0x2a4B 节点懒建+FUN_6f0a66a0(this,0,0x2616)
+  +FUN_6f0a6ea0(0x3b83126f)——0x2616 资源号/负 float 观象）；槽66=FUN_6f0bf4f0（0x10/0x40/0x20
+  三态步进+选中项 +0xd8(1) 卸载——键盘导航主循环）。
+
+== 未决 ==
+① FUN_6f09f000 步进器体（FDF 顺序消费的取帧规则：名字断言 or 纯序）；② 事件号 6/8 与
+0x40XX00YY 编码逐字段语义（E-0068 消息面接力）；③ FUN_6f7c0920 音频挂接体；④ FUN_6f0bf020
+事件接线体（事件号→处理器绑定机制）；⑤ CListBoxWar3 槽67/68/73/76-78 剩余位与
+FUN_6f0be360/380 状态位谓词族；⑥ HSPRITEBASE/sprite 带 FUN_6f18xxxx 族；⑦ MinimapImage
+扩展 58 的 PTR_FUN_6fb662ec 回调表归属。
