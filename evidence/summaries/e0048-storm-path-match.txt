@@ -1,0 +1,581 @@
+# E-0048 Storm!0x1f850 内部路径匹配算法逐支解（零桥）
+# probe_e0048_storm_path_match.py v1，确定性重生成，无时间戳。
+
+## 身份
+  Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb 334312B
+  image_base=0x15000000 sections=.text@rva0x1000+0x3fc00(raw0x400), .rdata@rva0x41000+0x7a00(raw0x40000), .data@rva0x49000+0x101cc(raw0x47a00), .rsrc@rva0x5a000+0x2800(raw0x4a600), .reloc@rva0x5d000+0x3400(raw0x4ce00)
+  83 /r ib 立即数为符号扩展：摘要中 cmp ...,0xff 一律按 0xFFFFFFFF 读。
+
+## 导出锚（序号→RVA）
+  #288  RVA=0x22250
+  #289  RVA=0x222E0
+  #268  RVA=0x22D20
+  #266  RVA=0x22820
+  #293  RVA=0x22AE0
+  #570  RVA=0x3A610
+  #501  RVA=0x3A6C0
+  #503  RVA=0x3AC60
+  #465  RVA=0x1D770
+  #401  RVA=0x2B830
+  #507  RVA=0x3A810
+  内部函数（无序号导出）：0x1f850 / 0x20940 / 0x1fa60 / 0x1f030 / 0x1f2f0 / 0x1fae0 / 0x20600 / 0x20af0
+
+## 0x1f850 全 CFG（0x1f850..0x1fa57，164 块）
+01f850                             push ebp
+01f851                             mov ebp, esp
+01f853                             sub imm32 0x220
+01f859                             mov eax, [0x15049700]
+01f85e                             xor eax, ebp
+01f860                             mov [ebp-0x4], eax
+01f863                             mov eax, [ebp+0x10]
+01f866                             push ebx
+01f867                             mov ebx, [ebp+0xc]
+01f86a                             mov [ebp-0x210], edx
+01f870                             mov [ebp-0x214], ebx
+01f876                             mov [ebp-0x21c], eax
+01f87c                             push esi
+01f87d                             mov esi, [ebp+0x14]
+01f880                             mov [ebp-0x218], esi
+01f886                             push edi
+01f887                             test ebx, ebx
+01f889                             je 0x1501f891
+01f88b                             mov [ebx], 0x0
+01f891                             test eax, eax
+01f893                             je 0x1501f89b
+01f895                             mov [eax], 0x0
+01f89b                             mov esi, [0x150494bc]
+01f8a1                             xor eax, eax
+01f8a3                             test ecx, ecx
+01f8a5                             cmovne eax, ecx
+01f8a8                             xor ecx, ecx
+01f8aa                             test esi, esi
+01f8ac                             mov [ebp-0x220], eax
+01f8b2                             cmovle esi, ecx
+01f8b5                             mov ecx, [ebp+0x8]
+01f8b8                             test eax, eax
+01f8ba                             je 0x1501f8c4
+01f8bc                             cmp esi, eax
+01f8be                             jcc32 0x1501f99a
+01f8c4                             test esi, esi
+01f8c6                             je 0x1501f8d5
+01f8c8                             cmp [esi+0x258], 0x0
+01f8cf                             jcc32 0x1501f99a
+01f8d5                             mov ebx, esi
+01f8d7                             test esi, esi
+01f8d9                             je 0x1501f8e6
+01f8db                             mov eax, [esi+0x150]
+01f8e1                             test eax, eax
+01f8e3                             cmovne ebx, eax
+01f8e6                             mov edi, edx
+01f8e8                             test esi, esi
+01f8ea                             je 0x1501f941
+01f8ec                             cmp byte [esi+0x154], 0x0
+01f8f3                             lea eax, [esi+0x154]
+01f8f9                             je 0x1501f941
+01f8fb                             push 0x104
+01f900                             push eax
+01f901                             lea eax, [ebp-0x108]
+01f907                             push eax
+01f908                             call 0x1503a6c0
+01f90d                             push 0x104
+01f912                             lea edi, [ebp-0x108]
+01f918                             add edi, eax
+01f91a                             push 0x150437a4
+01f91f                             push edi
+01f920                             call 0x1503a6c0
+01f925                             push 0x104
+01f92a                             push [ebp-0x210]
+01f930                             add edi, eax
+01f932                             push edi
+01f933                             call 0x1503a6c0
+01f938                             mov ecx, [ebp+0x8]
+01f93b                             lea edi, [ebp-0x108]
+01f941                             test cl, 0x3
+01f944                             je 0x1501f967
+01f946                             test ebx, ebx
+01f948                             je 0x1501f953
+01f94a                             cmp [ebx+0x114], 0x0
+01f951                             jne 0x1501f967
+01f953                             lea eax, [ebp-0x20c]
+01f959                             mov edx, ecx
+01f95b                             push eax
+01f95c                             mov ecx, edi
+01f95e                             call 0x1501f030
+01f963                             test eax, eax
+01f965                             jne 0x1501f9c7
+01f967                             test esi, esi
+01f969                             je 0x1501f9ab
+01f96b                             movzx eax, byte [0x1504c2f2]
+01f972                             mov edx, edi
+01f974                             push eax
+01f975                             movzx eax, word [0x1504c2f0]
+01f97c                             mov ecx, ebx
+01f97e                             push eax
+01f97f                             call 0x15020940
+01f984                             mov ecx, eax
+01f986                             cmp ecx, 0xff
+01f989                             jne 0x1501f9fb
+01f98b                             mov eax, [ebp-0x220]
+01f991                             mov ecx, [ebp+0x8]
+01f994                             mov edx, [ebp-0x210]
+01f99a                             test esi, esi
+01f99c                             je 0x1501f9ab
+01f99e                             mov esi, [esi+0x4]
+01f9a1                             test esi, esi
+01f9a3                             jle 0x1501f9ab
+01f9a5                             jcc32 0x1501f8b8
+01f9ab                             push 0x2
+01f9ad                             call 0x1501d770
+01f9b2                             pop edi
+01f9b3                             pop esi
+01f9b4                             xor eax, eax
+01f9b6                             pop ebx
+01f9b7                             mov ecx, [ebp-0x4]
+01f9ba                             xor ecx, ebp
+01f9bc                             call 0x1503eee8
+01f9c1                             mov esp, ebp
+01f9c3                             pop ebp
+01f9c4                             ret 0x10
+01f9c7                             mov eax, [ebp-0x218]
+01f9cd                             test eax, eax
+01f9cf                             je 0x1501f9e3
+01f9d1                             push 0x104
+01f9d6                             lea ecx, [ebp-0x20c]
+01f9dc                             push ecx
+01f9dd                             push eax
+01f9de                             call 0x1503a6c0
+01f9e3                             pop edi
+01f9e4                             pop esi
+01f9e5                             mov eax, 0x2
+01f9ea                             pop ebx
+01f9eb                             mov ecx, [ebp-0x4]
+01f9ee                             xor ecx, ebp
+01f9f0                             call 0x1503eee8
+01f9f5                             mov esp, ebp
+01f9f7                             pop ebp
+01f9f8                             ret 0x10
+01f9fb                             mov eax, [ebx+0x140]
+01fa01                             add ecx, ecx
+01fa03                             imul eax, [eax+ecx*8+0xc], 0x2c
+01fa08                             add eax, [ebx+0x13c]
+01fa0e                             mov ecx, [eax+0xc]
+01fa11                             test ecx, ecx
+01fa13                             js 0x1501fa1c
+01fa15                             push 0x3ee
+01fa1a                             jmp 0x1501f9ad
+01fa1c                             test [ebp+0x8], 0x4
+01fa20                             je 0x1501fa2a
+01fa22                             test ecx, 0x1ff00
+01fa28                             jne 0x1501fa15
+01fa2a                             mov ecx, [ebp-0x214]
+01fa30                             test ecx, ecx
+01fa32                             je 0x1501fa36
+01fa34                             mov [ecx], ebx
+01fa36                             mov ecx, [ebp-0x21c]
+01fa3c                             test ecx, ecx
+01fa3e                             je 0x1501fa42
+01fa40                             mov [ecx], eax
+01fa42                             mov ecx, [ebp-0x4]
+01fa45                             mov eax, 0x1
+01fa4a                             pop edi
+01fa4b                             pop esi
+01fa4c                             xor ecx, ebp
+01fa4e                             pop ebx
+01fa4f                             call 0x1503eee8
+01fa54                             mov esp, ebp
+01fa56                             pop ebp
+01fa57                             ret 0x10
+
+### 断言批 A：签名/出口
+  usercall：ECX=起始档案节点（0=链头起）、EDX=待查名；
+  栈参 +8=flags、+0xc=&archive 出、+0x10=&blockentry 出、+0x14=&path 出(0x104)。
+  三出口 ret 0x10：0x1f9c4(ret2 前)、0x1f9f8(ret2)、0x1fa57(ret1)；
+  ret0 经 0x1f9b4 xor eax,eax。返回值：0=未命中、1=MPQ 命中、2=本地盘命中。
+
+### 断言批 B：链遍历
+  头 [0x150494bc]，cmovle 有符号卫（≤0 当 NULL）。
+  ECX 实参一次性读入 [ebp-0x220]；循环头 0x1f8b8：ECX!=0 时沿链
+  跳过到 esi==ECX 的节点为止（cmp/jne 推进），即「自指定档案起查」。
+  0x1f8c8 cmp [esi+0x258],0 / 0f 8f(jg)：节点 +0x258 有符号 >0 → 整节点跳过。
+  0x1f8d5 ebx=esi；esi->+0x150 非零则 ebx=esi->+0x150（volume 间接）。
+  推进 0x1f99e esi=[esi+4]，0x1f9a3 jle（有符号 ≤0）终止。
+
+### 断言批 C：+0x154 前缀拼接（内联串）
+  esi->+0x154 首字节非 0 才拼接：SStrCopy(#501) 三连——
+  local[-0x108]=&node->+0x154（内联串头）；尾接 0x437a4="\"；再接 EDX 名。
+  三次调用上限均 0x104；#501 返回已拷长度（0x1f918/0x1f930 add edi,eax 推进）。
+  拼接结果 edi=&local[-0x108]；无前缀时 edi=EDX 原名（0x1f8e6 mov edi,edx）。
+
+### 断言批 D：本地盘回退门（ret 2 源）
+  门序：cl=flags 低字节；flags&3==0 → 跳过；ebx(volume) 非空且
+  [ebx+0x114]!=0 → 跳过；否则 0x1f030(ecx=edi 路径, edx=flags, 栈=local[-0x20c])。
+  非零返回 → *argD=local（#501 拷贝, 0x104）→ return 2（0x1f9e5 eax=2）。
+
+## 0x1f030 本地盘存在性检查（0x1f030..0x1f0bc）
+01f030                             push ebp
+01f031                             mov ebp, esp
+01f033                             push ebx
+01f034                             mov ebx, edx
+01f036                             xor eax, eax
+01f038                             push esi
+01f039                             mov esi, ecx
+01f03b                             test bl, 0x3
+01f03e                             je 0x1501f0b9
+01f040                             push edi
+01f041                             mov edi, [ebp+0x8]
+01f044                             test bl, 0x2
+01f047                             je 0x1501f063
+01f049                             push 0x1
+01f04b                             mov edx, edi
+01f04d                             call 0x1501f2f0
+01f052                             push edi
+01f053                             call [0x150411c4]
+01f059                             shr eax, 0x4
+01f05c                             not eax
+01f05e                             and eax, 0x1
+01f061                             jne 0x1501f0b8
+01f063                             test bl, 0x1
+01f066                             je 0x1501f0b8
+01f068                             cmp byte [esi], 0x5c
+01f06b                             je 0x1501f09d
+01f06d                             mov ebx, [0x150412bc]
+01f073                             push 0x150437b0
+01f078                             push esi
+01f079                             call ebx
+01f07b                             add esp, 0x8
+01f07e                             test eax, eax
+01f080                             jne 0x1501f09d
+01f082                             push 0x150437b4
+01f087                             push esi
+01f088                             call ebx
+01f08a                             add esp, 0x8
+01f08d                             test eax, eax
+01f08f                             jne 0x1501f09d
+01f091                             push eax
+01f092                             mov edx, edi
+01f094                             mov ecx, esi
+01f096                             call 0x1501f2f0
+01f09b                             jmp 0x1501f0a9
+01f09d                             push 0x104
+01f0a2                             push esi
+01f0a3                             push edi
+01f0a4                             call 0x1503a6c0
+01f0a9                             push edi
+01f0aa                             call [0x150411c4]
+01f0b0                             shr eax, 0x4
+01f0b3                             not eax
+01f0b5                             and eax, 0x1
+01f0b8                             pop edi
+01f0b9                             pop esi
+01f0ba                             pop ebx
+01f0bb                             pop ebp
+01f0bc                             ret 0x4
+
+### 断言批 E：0x1f030 语义
+  usercall(ecx=待检路径, edx=flags, 栈+8=出参 0x104)，ret 0x4。
+  flags&3==0 → 直接 return 0（不做本地检查）。
+  flags&2：0x1f2f0(路径, 出参, mode=1)——gamedir+basename（strrchr '\' 之后）。
+  flags&1：路径首字节=='\\' 或 strstr(":\\") 或 strstr("\\\\") 命中 →
+    原样 #501 拷贝；否则 0x1f2f0(mode=0)——gamedir+整相对名。
+  两条合成路之后都 GetFileAttributesA(出参) 归一化：
+    shr 4 / not / and 1 ≡ 存在且非目录（属性 0x10=目录 → 0）。
+  返回 1=本地盘命中（出参=规范化路径），0=未命中。
+
+## 0x1f2f0 gamedir 相对路径合成（0x1f2f0..0x1f3a5）
+
+### 断言批 F：0x1f2f0 语义
+  usercall(ecx=名, edx=出参, 栈+8=mode)，ret 0x4。
+  懒初始化 [0x1504c330]：GetModuleHandleA(NULL)→GetModuleFileNameA(..,0x104)
+  → strrchr(#570,'\\') 截文件名 → #503 追加 "\"（0x437a4）。
+  mode!=0：先 strrchr(名,'\\') 取 basename（esi=分隔符后）。
+  wsprintfA(local[-0x108], "%s%s", gamedir, 名)；再 _fullpath(出参, local, 0x104)
+  ——出参是规范化绝对路径，不截断于 gamedir 之外。
+
+## 0x20940 MPQ hash 表探查（0x20940..0x20a1e）
+020940                             push ebp
+020941                             mov ebp, esp
+020943                             sub esp, 0x14
+020946                             push ebx
+020947                             push esi
+020948                             mov esi, edx
+02094a                             mov ebx, ecx
+02094c                             push edi
+02094d                             xor edx, edx
+02094f                             mov ecx, esi
+020951                             call 0x1501fa60
+020956                             mov edx, 0x1
+02095b                             mov ecx, esi
+02095d                             mov edi, eax
+02095f                             call 0x1501fa60
+020964                             mov edx, 0x2
+020969                             mov [ebp-0x8], eax
+02096c                             mov ecx, esi
+02096e                             call 0x1501fa60
+020973                             mov ecx, [ebx+0x138]
+020979                             mov edx, [ebx+0x140]
+02097f                             mov [ebp-0xc], eax
+020982                             mov [ebp-0x4], edx
+020985                             mov eax, [ecx+0x18]
+020988                             dec eax
+020989                             mov ecx, eax
+02098b                             mov [ebp-0x10], eax
+02098e                             and ecx, edi
+020990                             or edi, 0xff
+020993                             mov eax, ecx
+020995                             mov [ebp-0x14], ecx
+020998                             shl eax, 0x4
+02099b                             add eax, edx
+02099d                             cmp [eax+0xc], 0xff
+0209a1                             je 0x15020a09
+0209a3                             mov ebx, [ebp+0xc]
+0209a6                             ?? <opcode 66>
+020a09                             mov eax, edi
+020a0b                             pop edi
+020a0c                             pop esi
+020a0d                             pop ebx
+020a0e                             mov esp, ebp
+020a10                             pop ebp
+020a11                             ret 0x8
+
+### 手解循环体（decode_one 不覆盖 66 前缀；83 imm8 按符号扩展读）
+  0209a6: 66 8b 75 08 8d 9b 00 00 00 00 8b 55 f8 39 10 8b 55 fc 75 39 8b 55 f4 39 50 04 8b 55 fc 75 2e 83 78 0c fe 74 28 0f b7 50 08 66 3b d6 75 05 38 58 0a 74 3b 66 85 d2 74 05 66 3b d6 75 0d 8a 40 0a 84 c0 74 04 3a c3 75 02 8b f9 8b 55 fc 41 23 4d f0 3b 4d ec 74 0d 8b c1 c1 e0 04 03 c2 83 78 0c ff 75 a7 8b c7 5f 5e 5b 8b e5 5d c2 08 00
+  020a14: 5f 5e 8b c1 5b 8b e5 5d c2 08 00   ; pop edi/esi, mov eax,ecx(索引), pop ebx, leave, ret 8
+
+### 断言批 G：0x20940 语义
+  usercall(ecx=archive, edx=名, 栈+8=locale word, +0xc=platform byte)，ret 8。
+  三路 0x1fa60：type0→探查索引（&容量-1）、type1→对 entry+0、type2→对 entry+4。
+  表：hdr=[arch+0x138]，容量=[hdr+0x18]（2 的幂，dec 得掩码）；
+  入口数组=[arch+0x140]，步进 16B（=4 dword，与 0x1f850 idx*2*8 等价）。
+  探查环：entry+0xC==0xFFFFFFFF(83 imm8 符号扩展, 摘要写 0xff) → 空 → 退出；
+  命中序（严格）：entry+0==hash1 且 entry+4==hash2 且
+    word[entry+8]==locale 且 byte[entry+0xa]==platform → 0x20a14 返回当前索引。
+  宽限链：locale 不匹配时若 entry locale==0 或 ==locale，且
+    entry platform==0 或 ==platform → edi=ecx（候选，后被者覆盖前者）；
+  entry+0xC==0xFFFFFFFE（0xfe 符号扩展）=删除槽，继续探查不参与匹配。
+  环满（回到起点索引 [ebp-0x14]）或遇空槽 → 返回 edi：
+  0xFFFFFFFF=未命中（种子 or edi,0xff 符号扩展），或最后一个宽限候选索引。
+  调用点 0x1f850 以 cmp ecx,0xff（同符号扩展=比 0xFFFFFFFF）判定未命中。
+
+## 0x1fa60 MPQ HashString（0x1fa60..0x1fac1）
+01fa60                             push ebp
+01fa61                             mov ebp, esp
+01fa63                             push ecx
+01fa64                             push ebx
+01fa65                             push esi
+01fa66                             push edi
+01fa67                             mov edi, ecx
+01fa69                             mov [ebp-0x4], edx
+01fa6c                             mov esi, 0x7fed7fed
+01fa71                             mov ebx, 0xeeeeeeee
+01fa76                             test edi, edi
+01fa78                             je 0x1501fab9
+01fa7a                             lea ebx, [ebx]
+01fa80                             mov eax, [edi]
+01fa82                             test eax, eax
+01fa84                             je 0x1501fab9
+01fa86                             movsx eax, byte eax
+01fa89                             push eax
+01fa8a                             call [0x15041294]
+01fa90                             mov ecx, [ebp-0x4]
+01fa93                             add esi, ebx
+01fa95                             movzx edx, byte eax
+01fa98                             add esp, 0x4
+01fa9b                             mov eax, [0x1504c458]
+01faa0                             shl ecx, 0x8
+01faa3                             add ecx, edx
+01faa5                             xor esi, [eax+ecx*4]
+01faa8                             mov eax, ebx
+01faaa                             shl eax, 0x5
+01faad                             add eax, edx
+01faaf                             add eax, ebx
+01fab1                             lea ebx, [esi+0x3]
+01fab4                             add ebx, eax
+01fab6                             inc edi
+01fab7                             jne 0x1501fa80
+01fab9                             pop edi
+01faba                             mov eax, esi
+01fabc                             pop esi
+01fabd                             pop ebx
+01fabe                             mov esp, ebp
+01fac0                             pop ebp
+01fac1                             ret 
+
+### 断言批 H：HashString
+  usercall(ecx=串, edx=type)→eax。种子 0x7FED7FED/0xEEEEEEEE；
+  逐字符 MSVCR120!toupper 折叠后查 crypt 表 [0x1504c458][(type<<8)|upper]。
+  负证据：循环体（0x1fa80..0x1fab7）无 '/'(0x2f)/'\\'(0x5c) 折处理——
+  匹配折叠仅大小写；分隔符归一不发生在此层（调用方须先统一为 '\\'）。
+  表惰性初始化：各入口 cmp [0x1504c458],0 / mov ecx,0x100001 / call 0x1fae0。
+
+### 断言批 I：ret1 路径（MPQ 命中→block 表项）
+  01fa03: 6b 44 c8 0c 2c 03 83 3c 01 00 00   ; imul eax,[entries+idx*8+0xc],0x2c ; add eax,[ebx+0x13c]
+  01fa1c: f6 45 08 04 74 08 f7 c1 00 ff 01 00 75 eb   ; test byte[ebp+8],4 ; je ; test ecx,0x1ff00 ; jne
+  0x1f9fb：entries=[ebx+0x140]；handle(=0x20940 返回索引)×2 再 ×8 寻址
+  = 索引×16 步进；entry+0xC(=blockidx) ×0x2C(=44B block 表项) + [ebx+0x13c]
+  = block 表项指针。entry->+0xC(flags)：bit31 置位跳过全部检查；
+  否则 flags 实参 bit2 置位且 blockflags&0x1FF00 非零 → SetLastError(0x3ee)
+  → return 0。通过则 *argB=ebx(volume)、*argC=block 表项 → return 1。
+
+### 断言批 J：ret0 路径
+  未命中（链空/环尽）→ push 2 → #465 SetLastError(2) → return 0；
+  blockflags 拒收 → push 0x3ee → 同出口 → return 0。出参保持入栈前置零。
+
+## 调用方三点
+### Storm!268(0x22d20) 调用点 0x22db6
+022d83  83 3d 58 c4 04 15 00 cmp [0x1504c458], 0x0
+022d8a  75 0a                jne 0x15022d96
+022d8c  b9 01 00 10 00       mov ecx, 0x100001
+022d91  e8 4a cd ff ff       call 0x1501fae0
+022d96  8b 4d 08             mov ecx, [ebp+0x8]
+022d99  8d 85 f8 fe ff ff    lea eax, [ebp-0x108]
+022d9f  53                   push ebx
+022da0  50                   push eax
+022da1  8d 85 f4 fe ff ff    lea eax, [ebp-0x10c]
+022da7  8b d7                mov edx, edi
+022da9  50                   push eax
+022daa  8d 85 f0 fe ff ff    lea eax, [ebp-0x110]
+022db0  33 db                xor ebx, ebx
+022db2  50                   push eax
+022db3  ff 75 10             push [ebp+0x10]
+022db6  e8 95 ca ff ff       call 0x1501f850
+022dbb  85 c0                test eax, eax
+022dbd  0f 84 6f 02 00 00    jcc32 0x15023032
+022dc3  83 f8 02             cmp eax, 0x2
+022dc6  0f 85 a7 00 00 00    jcc32 0x15022e73
+022dcc  53                   push ebx
+022dcd  68 00 00 00 08       push 0x8000000
+022dd2  6a 03                push 0x3
+022dd4  53                   push ebx
+022dd5  6a 01                push 0x1
+  实参：ECX=[ebp+0x8]（268 第一参）、EDX=edi=[ebp+0xc]（268 名）、
+  flags=[ebp+0x10]（268 第三参透传）、出参 &[-0x110]/&[-0x10c]/&[-0x108]。
+  共 5 push（含 ebx），callee ret 0x10 只清 16B——第 5 槽残迹由 ebp 帧吸收。
+  分支：eax==0 → 0x23032（LeaveCS/回调/ret ebx）；eax!=2 → 0x22e73；
+  eax==2 → 落 0x22dcc：CreateFileA(&[-0x108](规范化路径), GENERIC_READ,
+  FILE_SHARE_READ, NULL, OPEN_EXISTING, 0x8000000, NULL)。
+  0x22e73（eax==1，MPQ 命中）：flags&4 → CreateFileA(archive->obj+8) 重开
+  父档案文件 + SetFilePointer(句柄, [blockentry+0](数据偏移), 0, 0)，*a4=句柄，
+  返回（句柄!=INVALID）；flags&4==0 → 0x22ed0 strrchr(':')/'\\' 取 basename →
+  hash(basename,type=3) → 0x22efe 起（嵌套挂载段，属 268 收口刀，本条不展开）。
+
+### Storm!288(0x22250) 存在性查询（ret 0x4）
+022250                             push ebp
+022251                             mov ebp, esp
+022253                             mov eax, [0x1504c44c]
+022258                             mov ecx, 0x1
+02225d                             push esi
+02225e                             xor esi, esi
+022260                             test al, 0x1
+022262                             push edi
+022263                             cmovne esi, ecx
+022266                             test al, 0x2
+022268                             je 0x1502226d
+02226a                             or esi, 0x2
+02226d                             mov ecx, [0x150494bc]
+022273                             test ecx, ecx
+022275                             jle 0x15022279
+022277                             jne 0x15022280
+022279                             test eax, eax
+02227b                             jne 0x15022280
+02227d                             or esi, 0x1
+022280                             mov edi, [ebp+0x8]
+022283                             cmp byte [edi], 0x0
+022286                             jne 0x15022297
+022288                             push 0x57
+02228a                             call 0x1501d770
+02228f                             pop edi
+022290                             xor eax, eax
+022292                             pop esi
+022293                             pop ebp
+022294                             ret 0x4
+022297                             push 0x1504c2fc
+02229c                             call [0x15041120]
+0222a2                             cmp [0x1504c458], 0x0
+0222a9                             jne 0x150222b5
+0222ab                             mov ecx, 0x100001
+0222b0                             call 0x1501fae0
+0222b5                             push 0x0
+0222b7                             push 0x0
+0222b9                             push 0x0
+0222bb                             push esi
+0222bc                             mov edx, edi
+0222be                             xor ecx, ecx
+0222c0                             call 0x1501f850
+0222c5                             push 0x1504c2fc
+0222ca                             mov esi, eax
+0222cc                             call [0x15041124]
+0222d2                             pop edi
+0222d3                             mov eax, esi
+0222d5                             pop esi
+0222d6                             pop ebp
+0222d7                             ret 0x4
+  flags 派生：esi=[0x1504c44c] bit0/bit1；链头 [0x150494bc]<=0 且模式==0 →
+  强置 bit0（无档案时仍允许本地盘回退）。名空 → #465(0x57) → ret 0。
+  调用：ECX=0（自链头）、EDX=名、出参三 NULL、flags=esi → ret eax。
+
+### Storm!289(0x222e0) 查询变体（ret 0xc）
+0222e0                             push ebp
+0222e1                             mov ebp, esp
+0222e3                             push esi
+0222e4                             mov esi, [ebp+0xc]
+0222e7                             cmp byte [esi], 0x0
+0222ea                             jne 0x150222fa
+0222ec                             push 0x57
+0222ee                             call 0x1501d770
+0222f3                             xor eax, eax
+0222f5                             pop esi
+0222f6                             pop ebp
+0222f7                             ret 0xc
+0222fa                             push 0x1504c2fc
+0222ff                             call [0x15041120]
+022305                             cmp [0x1504c458], 0x0
+02230c                             jne 0x15022318
+02230e                             mov ecx, 0x100001
+022313                             call 0x1501fae0
+022318                             mov ecx, [ebp+0x8]
+02231b                             mov edx, esi
+02231d                             push 0x0
+02231f                             push 0x0
+022321                             push 0x0
+022323                             push [ebp+0x10]
+022326                             call 0x1501f850
+02232b                             push 0x1504c2fc
+022330                             mov esi, eax
+022332                             call [0x15041124]
+022338                             mov eax, esi
+02233a                             pop esi
+02233b                             pop ebp
+02233c                             ret 0xc
+  参 (a1=起始档案, a2=名, a3=flags)：ECX=a1、EDX=a2、出参三 NULL、flags=a3。
+
+## 全局面与字段写方观察（记 RVA+字节，不命名语义）
+  [0x1504c2f0](word 缺省 locale) 读：0x1f978(0x1f850)、0x22642(movzx+ret getter)；
+  写：0x238c8 66 a3 = mov [..], ax（0x238c0 区 setter）。
+  [0x1504c2f2](byte 缺省 platform) 读：0x1f96b；写：0x238d7 a2 = mov [..], al。
+  [0x1504c2f4]/[0x1504c2f8] 写：0x23695 区 8b 45 08 / a3 / 8b 45 0c / a3 /
+  5d c2 08 00（双槽 setter）；读：268 出口 0x23041..0x23052（call ecx(edi,slot)。
+  0x1f850 消费序：push byte[0x1504c2f2] 先、push word[0x1504c2f0] 后 →
+  栈槽 +8=locale word、+0xc=platform byte。
+
+  字段写方（raw）：
+    +0x154：0x2015d 89 be = mov [esi+0x154],edi；0x20221/0x202fc/0x203a6
+      01 /r = add dword [reg+0x154]。与 0x1f850 的内联串读法矛盾 → 未决。
+    +0x150：imm 写 0x20163 c7 86 ..02 / 0x2301c c7 86 ..01；指针写 0x23147
+      89 b7。tagged-union 疑似 → 未决。
+    +0x114：0x20645 c7 86 14 01 00 00 00000000（清零，池初始化段）；
+      0x22a1f/0x22c6e/0x22fa1 89 /r = mov [reg+0x114],eax。
+    +0x258：0x22a57/0x22c62/0x2314b c7 = mov [reg+0x258],0（清零）；
+      0x22207 01 81 = add [ecx+0x258],eax（eax=lea eax,[eax*2-1]，0x22202）。
+
+## 未决
+  1. +0x150 立即数(1/2)与指针写并存——tagged union 语义与各分支归属未证。
+  2. +0x154 的指针式写入（0x2015d）/add 三处与 0x1f850 内联串读法矛盾，
+     是否两种对象布局共用偏移未证。
+  3. +0x114/+0x258 各写方的业务含义（何时置何值）未逐点证。
+  4. 268 在 ret0/1/2 三分支之后的全部分支体（0x22df0..0x22e73、0x22efe 起）
+     属 268 收口刀（E-0044 后续），本条只到分支入口字节。
+  5. 0x1504c2f4/f8 回调对的调用约定与全部消费方未普查。
+  6. crypt 表构造 0x1fae0（ecx=0x100001）内部未解（E-0006 已转录算法，
+     本条不重复）。
+
+# 断言 93/93 通过
