@@ -1,0 +1,44 @@
+# 页面/行为矩阵（P0 取证目录）
+
+PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须挂证据 ID
+（`docs/EVIDENCE.md`）；状态只能为 待取证 / 部分证据 / 契约闭合 / 实现待验 /
+已验证。本文件是「取证目录，不是可删减的完成定义」的落地清单——发现新
+分支即加行，不允许删行宣称完成。
+
+## 1. 启动链
+
+| 行为 | 原版锚点 | 证据 | 状态 | 未决 |
+|---|---|---|---|---|
+| 进程启动（壳） | War3.exe 1.27.0.52240 en-US；i386；导入 14 DLL/497 | E-0001 | 部分证据 | LoadLibraryA 调用点；Game.dll 动态加载序 |
+| 壳→引擎交接 | Game.dll 不在静态导入表；KERNEL32 有 LoadLibraryA/GetProcAddress | E-0001 | 部分证据 | 需 War3.exe 反汇编（本机暂无 objdump） |
+| 注册表 Allow Local Files | `Ordinal_423("Warcraft III","Allow Local Files")` @FUN_6f020e20 | E-0003 | 部分证据 | 本地目录覆盖规则 |
+| 归档装载序 | FUN_6f020e20：War3.mpq/War3X.mpq/War3XLocal.mpq 表驱动 + War3Patch.mpq(pri 8, flags 6) + (teen) 分支 | E-0003 | 部分证据 | Storm 序号语义；med/low 质量档触发条件 |
+| 版本门控 | FUN_6f029960：Ordinal_289 轮询 + FixedString/CDataSt 比对 | E-0003 | 部分证据 | 门控失败的用户可见行为 |
+| 资料片 relaunch | FUN_6f2ce350：DAT_6fb592f0→"Warcraft III.exe"/"Frozen Throne.exe"；六档 MPQ 名 | E-0003 | 部分证据 | 触发条件与用户可见流程 |
+
+## 2. 主菜单族（glue 子系统）
+
+屏幕类清单来自 RTTI（E-0002，116 类全录 `evidence/summaries/e0002-rtti-all-classes.txt`）。
+逐页的布局/命中/焦点/输入/音效全部待 FrameDef 资源解析（UI\FrameDef\FrameDef.toc）。
+
+| 页面/屏幕 | 原版类（RTTI） | 证据 | 状态 | 未决 |
+|---|---|---|---|---|
+| 屏幕管理器 | CGlueMgr（CGlueMgr.cpp） | E-0002 | 部分证据 | 状态机调用链、屏幕枚举值 |
+| 主菜单 | CMainMenu（CMainMenu.cpp；CANCEL_EVENT 枚举；4 函数已反编译） | E-0002 | 部分证据 | 方法语义；布局/输入 |
+| 单人菜单 | CSinglePlayerMenu | E-0002 | 待取证 | 全部 |
+| 战役菜单 | CCampaignMenu；CCustomCampaignMenu | E-0002 | 待取证 | 全部 |
+| 选项菜单 | COptionsMenu；CEscMenu（+Main/Options/SaveGame Panel）；COptionsConfirmDialog | E-0002 | 待取证 | 全部 |
+| 载入/保存屏 | CLoadSavedGameScreen；CGameSaveSplashDialog | E-0002 | 待取证 | 全部 |
+| 录像屏 | CViewReplayScreen；CQuickReplayDialog；CQuickReplayConfirmDialog | E-0002 | 待取证 | 全部 |
+| 结算屏 | CScoreScreen（CScoreScreen.cpp；UI\Glues\ScoreScreen\*） | E-0002 | 待取证 | 全部 |
+| Battle.net 面 | CBattleNet{Connect,ClanInvite,CustomFilter,Help,IconSelect,Patch,TeamInvite}Dialog；CBattleNetChatActionMenu；CBattleNetGlueData | E-0002 | 待取证 | 全部（原版联网入口须取证） |
+| 网上对战房间 | CNetGlueGameSetup；CNetGlueTeamGameSetup（+14 事件类） | E-0002 | 待取证 | 全部 |
+| 队伍颜色菜单 | CTeamColorMenu | E-0002 | 待取证 | 全部 |
+| 游戏结束菜单 | CGameOverMenu；CGameResultDialog | E-0002 | 待取证 | 全部 |
+| 通用对话框 | CDialog/CDialogWar3/CScriptDialog(War3)/CQuest/CChat/CLog/CSuspend/CUnresponsive/CAlliance | E-0002 | 待取证 | 全部 |
+| glue 控件族 | CGlue{Button,CheckBox,EditBox,PopupMenu,TextButton,ToolTip}War3；CSimpleGlueFrame；CScreenFrame；GlueScreen-Checkbox-*.blp | E-0002 | 待取证 | 控件契约逐个取证 |
+
+## 3. 对局内（P2 范围，占位）
+
+对局 HUD/操作/镜头/音画的矩阵行在 P0 主菜单链收口后建立，届时按同一格式
+从 REA 与资源解析立行。

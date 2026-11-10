@@ -21,6 +21,35 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 状态只能为待取证、部分证据、契约闭合、实现待验、已验证。不能用推断补齐缺失信息。
 
+## 证据登记
+
+### E-0001 War3.exe 身份与静态加载面（部分证据，2026-11-10）
+
+- 目标：`War3.exe` sha256 `487622df…2c7ee5e0f2`（动前复核一致）。
+- REA：`evidence/raw/out-20261110015409-job-tii1.json`（sha256 `d4b85933499f3092…`；inspect_pe_imports + inspect_pe_resources，覆盖 complete）。
+- 解析：`evidence/parsers/parse_war3_pe.py` v1 → `evidence/summaries/e0001-war3pe-summary.txt`。
+- 事实：i386 32 位 PE；imphash `1f833804337eed04694e1525184a48b2`；导入 14 DLL / 497 函数（Storm.dll 51 序号、mss32.dll 110、MSVCR120 55、KERNEL32 111 含 LoadLibraryA/GetProcAddress/FreeLibrary/CreateProcessA）。**Game.dll 不在静态导入表**。版本资源（文件偏移 485512/1020B/sha256 `0f907d7e…`）：ProductName=Warcraft III，ProductVersion=**1.27.0.52240 (f7ba2a3)**，FileVersion="1, 27, 0, 52240"，语言 1033 en-US，OriginalFilename=Warcraft III.exe。
+- 同目录互异二进制：Warcraft III.exe `a620fa5b…`、Frozen Throne.exe `56798cfd…`、World Editor.exe `42bb9c62…`、WorldEdit.exe `811130e6…`；第三方存在 dz_w3_plugin.dll `c790ab9c…`/version.dll/ijl15.dll，**version.dll 不在 War3.exe 静态导入面**。
+- 适用范围：仅静态 PE 面，不含运行时行为。
+- 未决：LoadLibraryA 调用点与 Game.dll 动态加载序（本机无 GNU objdump，War3.exe 反汇编未做）；dz_w3_plugin/version.dll 是否被运行时加载；其余四个 exe 的角色与版本资源。
+
+### E-0002 主菜单子系统与页面类清单（部分证据，2026-11-10）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（热桥探针前复核一致）。
+- REA：`evidence/raw/out-20261110020555-p0-strings-m33s.json`（`0d2a7f80…`）、`out-20261110020759-p0-glue-8l20.json`（`d6dc5b18…`）、`out-20261110020848-p0-decompile-0v8q.json`（`7d70de64…`）；job 定义在 `evidence/jobs/job-p0-{strings,glue,decompile}.json`。
+- 解析：`evidence/parsers/parse_rea_strings.py` v1 → `evidence/summaries/e0002-{strings-summary,rtti-all-classes,glue-strings,mainmenu-funcs}.txt`。
+- 事实：RTTI 全量 5374 类型；Glue/Menu/Screen/Dialog 命中 **116 类**（屏幕：CMainMenu/CSinglePlayerMenu/CCampaignMenu/CCustomCampaignMenu/COptionsMenu/CEscMenu(+3 Panel)/CGameOverMenu/CTeamColorMenu/CLoadSavedGameScreen/CViewReplayScreen/CScoreScreen；Battle.net 对话框族 7+；CNetGlue{GameSetup,TeamGameSetup}+事件族；CGlueMgr 与 CGlue*War3 控件族；对话框族 CDialog/CScriptDialog(War3)/CQuest/CChat/CLog/CSuspend/CUnresponsive/CQuickReplay/CGameSaveSplash/CAlliance/COptionsConfirm/CGameResult；CMainMenu::CANCEL_EVENT 枚举）。PDB 路径证实 glue 子系统（`…warcraft3-repository\war3\source\glue\{CMainMenu,CGlueMgr,CScoreScreen}.cpp`，BuildServer 构建）。CMainMenu.cpp 断言锚点 0x6f985270 被 ≥10 处引用（0x6f2a801b/0x6f2b24b0/0x6f2ceefb/0x6f2f1258…），已反编译 FUN_6f2a3060/FUN_6f2b2480/FUN_6f2cee20/FUN_6f2f1190。UI 资源名证据：GlueScreenLoop/GlueScreenBnetLoop/GlueScreenClick、`UI\Widgets\Glues\GlueScreen-Checkbox-*.blp`、`UI\Glues\ScoreScreen\*`。
+- 适用范围：类清单与源文件级归属；无方法级语义标注。
+- 未决：CGlueMgr 屏幕状态机调用链与屏幕枚举值；每页 FrameDef/FDF 布局、命中、焦点（依赖资源解析取证）；FUN_6f2ce350 的 relaunch 分支触发条件。
+
+### E-0003 资源归档装载序（部分证据，2026-11-10）
+
+- 目标：同 E-0002（Game.dll）+ 安装目录文件系统。
+- REA/解析：同 E-0002 前两个 out + `evidence/summaries/e0003-mpq-loader-pseudo.txt`。
+- 事实：归档名四元组字符串表 0x6f950ae8 起（War3.mpq/War3X.mpq/War3XLocal.mpq/War3Patch.mpq；两张引用表 0x6fb59000/0x6fb592d0）。**FUN_6f020e20=引导装载器**：`Ordinal_423("Warcraft III","Allow Local Files")` 注册表开关→成立则 `Ordinal_270(本地目录)`；表循环 `Ordinal_266(名, i, 2, &DAT_6fbb7fe0+i)`（i=0..1）与第二循环 `Ordinal_266(表2[i], i+2, 2,…)`；随后 `Ordinal_266("War3Patch.mpq", 8, 6, &DAT_6fbb7ff0)`；"(teen)" 偏好（Ordinal_267）成立则 Ordinal_253+逆序 `Ordinal_293(0,h,i+0x11,6,…)`。FUN_6f029960：另一表 `Ordinal_289(0,名,2,…)` 轮询+FixedString/CDataSt 版本比对（写 0x6fbb80e0）→版本门控。FUN_6f2ce350：DAT_6fb592f0∈{0,1}→"Warcraft III.exe"/"Frozen Throne.exe" relaunch 面；War3{,Patch}{,_med,_low}.mpq 六名传入 FUN_6f794870，返回 5/0x26/0x27 错误分支（FUN_6f090b00(0x200)）。安装目录实存 war3.mpq/War3x.mpq/War3xLocal.mpq/War3Patch.mpq（无 med/low 档）。
+- 推断边界：**只登记调用序与实参，不断言优先级数值的覆盖语义**（Storm 序号函数语义未证）。
+- 未决：Storm.dll 序号→语义映射（266/267/270/289/293/423/503…）需 Storm.dll 专项取证；"(teen)" 分支语义；DAT_6fbb7fe0 数组含义；本地目录覆盖规则。
+
 ## 开发窗口记录模板
 
 ```text
@@ -33,4 +62,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办：启动壳加载链；Game.dll 主菜单状态机及页面全清单；资源装载覆盖顺序；主菜单 UI 定义/布局/命中/焦点/输入/音效。先取证，后实现。
+当前待办（2026-11-10 首轮后）：E-0001/2/3 已立首轮证据（均部分证据），矩阵初版见 `docs/matrix.md`。深挖顺序：Storm.dll 序号语义（E-0003 阻塞项）→ War3.exe→Game.dll 动态加载链（需反汇编能力）→ CGlueMgr 屏幕状态机 → MPQ 内 UI\FrameDef\FrameDef.toc 资源解析。先取证，后实现。
