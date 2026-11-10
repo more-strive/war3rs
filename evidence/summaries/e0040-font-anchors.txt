@@ -1,0 +1,78 @@
+E-0040 font static anchors, parser v1
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+Scope: ASCII strings and exact VA byte occurrences in executable code section.
+References are NOT decoded instructions or proven xrefs/callers.
+{"va": "0x6f951c8c", "file_offset": 9769100, "string": "FontTexture", "candidate_va_bytes": ["0x6f028320"]}
+{"va": "0x6f958228", "file_offset": 9795112, "string": "(%s//%d) Error, font name needed!", "candidate_va_bytes": ["0x6f07ba5f", "0x6f08e2aa"]}
+{"va": "0x6f959394", "file_offset": 9799572, "string": "FontColor", "candidate_va_bytes": []}
+{"va": "0x6f9593a0", "file_offset": 9799584, "string": "FontHeight", "candidate_va_bytes": []}
+{"va": "0x6f9593ac", "file_offset": 9799596, "string": "FontHighlightColor", "candidate_va_bytes": []}
+{"va": "0x6f9593c0", "file_offset": 9799616, "string": "FontDisabledColor", "candidate_va_bytes": []}
+{"va": "0x6f9593d4", "file_offset": 9799636, "string": "FontJustificationH", "candidate_va_bytes": []}
+{"va": "0x6f9593e8", "file_offset": 9799656, "string": "FontJustificationV", "candidate_va_bytes": []}
+{"va": "0x6f9593fc", "file_offset": 9799676, "string": "FontJustificationOffset", "candidate_va_bytes": []}
+{"va": "0x6f959414", "file_offset": 9799700, "string": "FontShadowColor", "candidate_va_bytes": []}
+{"va": "0x6f959424", "file_offset": 9799716, "string": "FontShadowOffset", "candidate_va_bytes": []}
+{"va": "0x6f959490", "file_offset": 9799824, "string": "FontFlags", "candidate_va_bytes": []}
+{"va": "0x6f95949c", "file_offset": 9799836, "string": "FontCharSpacing", "candidate_va_bytes": []}
+{"va": "0x6f9594ac", "file_offset": 9799852, "string": "FrameFont", "candidate_va_bytes": []}
+{"va": "0x6f9596f0", "file_offset": 9800432, "string": "MenuFontHeight", "candidate_va_bytes": []}
+{"va": "0x6f95a2af", "file_offset": 9803439, "string": "o(%s//%d) Error, couldn't find fontstring!", "candidate_va_bytes": []}
+{"va": "0x6f95d410", "file_offset": 9816080, "string": "FRIZQT__.TTF", "candidate_va_bytes": ["0x6f0ca25e", "0x6f175ebc"]}
+{"va": "0x6f95d503", "file_offset": 9816323, "string": "oGxuFont.cpp", "candidate_va_bytes": []}
+{"va": "0x6f95d5ef", "file_offset": 9816559, "string": ";d:\\buildserver\\3\\work-git\\warcraft3-repository\\engine\\source\\gxu\\IGxuFont.h", "candidate_va_bytes": []}
+{"va": "0x6f95d6c3", "file_offset": 9816771, "string": "?GxuFontUtil.cpp", "candidate_va_bytes": []}
+{"va": "0x6f95d714", "file_offset": 9816852, "string": "IGxuFontGlyph.cpp", "candidate_va_bytes": ["0x6f0e2b2f", "0x6f0e2bd4"]}
+{"va": "0x6f962d94", "file_offset": 9838996, "string": "fonts\\", "candidate_va_bytes": ["0x6f153ff3"]}
+{"va": "0x6f962d9c", "file_offset": 9839004, "string": "Fonts", "candidate_va_bytes": ["0x6f153e15"]}
+{"va": "0x6f964608", "file_offset": 9845256, "string": "HTEXTFONT", "candidate_va_bytes": ["0x6f17f903", "0x6f17f9e3"]}
+{"va": "0x6f9749e0", "file_offset": 9911776, "string": "TextTagFont", "candidate_va_bytes": ["0x6f262cf7", "0x6f766c20"]}
+{"va": "0x6f97756c", "file_offset": 9922924, "string": "MasterFont", "candidate_va_bytes": ["0x6f28898f", "0x6f29288b", "0x6f292dcc", "0x6f292f47", "0x6f293041", "0x6f29314e", "0x6f293589", "0x6f293647", "0x6f29374a", "0x6f293abe", "0x6f293ba3", "0x6f293fa7", "0x6f2941dc", "0x6f2944b7", "0x6f294592", "0x6f294b31", "0x6f294c0c", "0x6f294d1c", "0x6f29961c", "0x6f29965e", "0x6f299ba6", "0x6f2a1f6f", "0x6f2b5443", "0x6f2b549c", "0x6f2b5525", "0x6f2b557f", "0x6f2b5608", "0x6f2b5662", "0x6f2b56db", "0x6f2b5731", "0x6f2b5f03", "0x6f2b5f6a", "0x6f2b61e6", "0x6f2b624a", "0x6f2b64b6", "0x6f2b650c", "0x6f2c445f", "0x6f2ddf25", "0x6f2e4f3d", "0x6f2e4f8e", "0x6f2e50f5", "0x6f2e6a00", "0x6f2e6c64", "0x6f2e6eb0", "0x6f2e7dcd", "0x6f2e9e00", "0x6f3812a9", "0x6f38429d", "0x6f384912", "0x6f3849de", "0x6f384bd4", "0x6f384e03", "0x6f385077", "0x6f385143", "0x6f385214", "0x6f39059e", "0x6f397e91", "0x6f397f44", "0x6f39cce3", "0x6f39ce22", "0x6f3bbaf0", "0x6f3bbc2d", "0x6f3bf6ab"]}
+{"va": "0x6f979628", "file_offset": 9931304, "string": "ChatFontEnabled", "candidate_va_bytes": ["0x6f29063d"]}
+{"va": "0x6f979638", "file_offset": 9931320, "string": "ChatFonts", "candidate_va_bytes": ["0x6f290642"]}
+{"va": "0x6f97b4b8", "file_offset": 9939128, "string": "FontHeights", "candidate_va_bytes": []}
+{"va": "0x6f97b4c4", "file_offset": 9939140, "string": "ChatFontCount", "candidate_va_bytes": []}
+{"va": "0x6f97b4d4", "file_offset": 9939156, "string": "ChatFont", "candidate_va_bytes": ["0x6f37f4d8"]}
+{"va": "0x6f97b4e0", "file_offset": 9939168, "string": "ChatFontDisplayName", "candidate_va_bytes": []}
+{"va": "0x6f987fe4", "file_offset": 9991140, "string": "font\\font.gid", "candidate_va_bytes": ["0x6f3133b1"]}
+{"va": "0x6f987ff4", "file_offset": 9991156, "string": "font\\font.exp", "candidate_va_bytes": ["0x6f3133d0"]}
+{"va": "0x6f988004", "file_offset": 9991172, "string": "font\\font.clh", "candidate_va_bytes": ["0x6f313410"]}
+{"va": "0x6f988014", "file_offset": 9991188, "string": "font\\font.ccd", "candidate_va_bytes": ["0x6f313424"]}
+{"va": "0x6f98c5b8", "file_offset": 10009016, "string": "MessageFont", "candidate_va_bytes": ["0x6f34af91", "0x6f34b090", "0x6f34b19c"]}
+{"va": "0x6f98f2cc", "file_offset": 10020556, "string": "InfoPanelTextFont", "candidate_va_bytes": ["0x6f37ea63"]}
+{"va": "0x6fa5ec6c", "file_offset": 10870892, "string": "CIDFontName", "candidate_va_bytes": []}
+{"va": "0x6fa5ec78", "file_offset": 10870904, "string": "CIDFontVersion", "candidate_va_bytes": []}
+{"va": "0x6fa5ec88", "file_offset": 10870920, "string": "CIDFontType", "candidate_va_bytes": []}
+{"va": "0x6fa5ed64", "file_offset": 10871140, "string": "FontType", "candidate_va_bytes": []}
+{"va": "0x6fa5ee98", "file_offset": 10871448, "string": "FontBBox", "candidate_va_bytes": []}
+{"va": "0x6fa5eeac", "file_offset": 10871468, "string": "FontMatrix", "candidate_va_bytes": []}
+{"va": "0x6fa5eec0", "file_offset": 10871488, "string": "%!PS-Adobe-3.0 Resource-CIDFont", "candidate_va_bytes": ["0x6f7caa16"]}
+{"va": "0x6fa5eeec", "file_offset": 10871532, "string": "%ADOBeginFontDict", "candidate_va_bytes": ["0x6f7caebf"]}
+{"va": "0x6fa63474", "file_offset": 10889332, "string": "FontName", "candidate_va_bytes": []}
+{"va": "0x6fa634fc", "file_offset": 10889468, "string": "%!PS-AdobeFont-1", "candidate_va_bytes": ["0x6f7d826f"]}
+{"va": "0x6fa63510", "file_offset": 10889488, "string": "%!FontType", "candidate_va_bytes": ["0x6f7d8286"]}
+{"va": "0x6fa63548", "file_offset": 10889544, "string": "FontDirectory", "candidate_va_bytes": ["0x6f7d8aaf"]}
+{"va": "0x6fa63560", "file_offset": 10889568, "string": "FontInfo", "candidate_va_bytes": ["0x6f7d8b72"]}
+{"va": "0x6fa63594", "file_offset": 10889620, "string": "winfonts", "candidate_va_bytes": []}
+{"va": "0x6fb57eb0", "file_offset": 11891376, "string": "CreateFontA", "candidate_va_bytes": []}
+{"va": "0x6fb7bc04", "file_offset": 12035076, "string": ".?AUFONTSTRINGHASHNODE@@", "candidate_va_bytes": ["0x6f0685f0", "0x6f068d12", "0x6f06a683", "0x6f078acb"]}
+{"va": "0x6fb7bd88", "file_offset": 12035464, "string": ".?AV?$TSExplicitList@UFONTSTRINGHASHNODE@@$0?CCCCCCCD@@@", "candidate_va_bytes": ["0x6f062f8e", "0x6f069ea1", "0x6f07e6b2", "0x6f07e6cf", "0x6f07e76c"]}
+{"va": "0x6fb7bf88", "file_offset": 12035976, "string": ".?AV?$TSHashTable@UFONTSTRINGHASHNODE@@VHASHKEY_STR@@@@", "candidate_va_bytes": []}
+{"va": "0x6fb7c280", "file_offset": 12036736, "string": ".?AUFONTSTRINGHASHNODELISTNODE@@", "candidate_va_bytes": ["0x6f06ee34", "0x6f06fd6c", "0x6f06fe4c", "0x6f0705a4", "0x6f0718d2", "0x6f07220f", "0x6f073371", "0x6f075177", "0x6f075192", "0x6f0751d0"]}
+{"va": "0x6fb7d848", "file_offset": 12042312, "string": ".?AVCSimpleFontString@@", "candidate_va_bytes": []}
+{"va": "0x6fb7d938", "file_offset": 12042552, "string": ".?AUSIMPLEFONTSTRINGREGHASH@@", "candidate_va_bytes": ["0x6f0c5c7b", "0x6f0c6e20", "0x6f0c6f63", "0x6f0c7da4"]}
+{"va": "0x6fb7da18", "file_offset": 12042776, "string": ".?AV?$TSExplicitList@USIMPLEFONTSTRINGREGHASH@@$0?CCCCCCCD@@@", "candidate_va_bytes": ["0x6f0c48ae", "0x6f0c7801", "0x6f0c84d2", "0x6f0c84ef", "0x6f0c858c"]}
+{"va": "0x6fb7db30", "file_offset": 12043056, "string": ".?AV?$TSHashTable@USIMPLEFONTSTRINGREGHASH@@VHASHKEY_STR@@@@", "candidate_va_bytes": []}
+{"va": "0x6fb7dda0", "file_offset": 12043680, "string": ".?AUBATCHEDRENDERFONTDESC@@", "candidate_va_bytes": ["0x6f0ce9b6", "0x6f0cfab0", "0x6f0cfac9", "0x6f0cfbb3", "0x6f0cffc4", "0x6f0d7025", "0x6f0d7465", "0x6f0d842b", "0x6f0da31f"]}
+{"va": "0x6fb7de18", "file_offset": 12043800, "string": ".?AUCGxFont@@", "candidate_va_bytes": ["0x6f0ce557", "0x6f0ce957", "0x6f0cec02", "0x6f0cecae", "0x6f0cee26", "0x6f0cf466", "0x6f0d0073"]}
+{"va": "0x6fb7de70", "file_offset": 12043888, "string": ".?AV?$TSExplicitList@UBATCHEDRENDERFONTDESC@@$0?CCCCCCCD@@@", "candidate_va_bytes": ["0x6f0cdc1e", "0x6f0cff81", "0x6f0de472", "0x6f0de48f", "0x6f0de52c"]}
+{"va": "0x6fb7deb8", "file_offset": 12043960, "string": ".?AV?$TSHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@@@", "candidate_va_bytes": []}
+{"va": "0x6fb7df00", "file_offset": 12044032, "string": ".?AV?$TAllocatorHashTable@UBATCHEDRENDERFONTDESC@@VHASHKEY_NONE@@$0GA@@@", "candidate_va_bytes": []}
+{"va": "0x6fb8168c", "file_offset": 12058252, "string": ".?AUFONTHASHOBJ@@", "candidate_va_bytes": ["0x6f17e96b", "0x6f17ede4", "0x6f17ee13", "0x6f17f1f4"]}
+{"va": "0x6fb816a8", "file_offset": 12058280, "string": ".?AV?$TSExplicitList@UFONTHASHOBJ@@$0?CCCCCCCD@@@", "candidate_va_bytes": ["0x6f17e2de", "0x6f17f071", "0x6f17f3f2", "0x6f17f40f", "0x6f17f4ac"]}
+{"va": "0x6fb816e4", "file_offset": 12058340, "string": ".?AV?$TSHashObject@UFONTHASHOBJ@@VHASHKEY_STR@@@@", "candidate_va_bytes": []}
+{"va": "0x6fb81720", "file_offset": 12058400, "string": ".?AV?$TSHashTable@UFONTHASHOBJ@@VHASHKEY_STR@@@@", "candidate_va_bytes": []}
+{"va": "0x6fb8d56c", "file_offset": 12107116, "string": ".?AUCCachedFont@CGameUI@@", "candidate_va_bytes": ["0x6f34e5eb", "0x6f3506e4", "0x6f350783", "0x6f3511a4"]}
+{"va": "0x6fb8d5d8", "file_offset": 12107224, "string": ".?AV?$TSExplicitList@UCCachedFont@CGameUI@@$0?CCCCCCCD@@@", "candidate_va_bytes": ["0x6f34ba8e", "0x6f350f41", "0x6f354ce2", "0x6f354cff", "0x6f354d9c"]}
+{"va": "0x6fb8d6c8", "file_offset": 12107464, "string": ".?AV?$TSHashObject@UCCachedFont@CGameUI@@VHASHKEY_STR@@@@", "candidate_va_bytes": []}
+{"va": "0x6fb8d710", "file_offset": 12107536, "string": ".?AV?$TSHashTable@UCCachedFont@CGameUI@@VHASHKEY_STR@@@@", "candidate_va_bytes": []}
