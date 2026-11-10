@@ -1,0 +1,11 @@
+{
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0282bc" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f08e69f" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f090dd9" } },
+    {
+      "tool": "search_procedures",
+      "args": { "pattern": "FUN_6f08", "mode": "literal" }
+    }
+  ]
+}

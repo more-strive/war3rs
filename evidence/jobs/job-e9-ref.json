@@ -1,0 +1,6 @@
+{
+  "calls": [
+    { "tool": "inspect_native_instruction", "args": { "address": "0x6f0282bc" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "FUN_6f0280e0" } }
+  ]
+}

@@ -1,0 +1,160 @@
+E-0009 偏好表 79 项全量解析摘要（本地解析 Game.dll，无 REA 依赖）
+==============================================================================
+
+[头部：解析器与目标身份]
+解析器: evidence/parsers/probe_e0009_prefs.py v1（2026-11-10）
+目标: testdata/WarcraftIIIFrozenThrone/Game.dll（13187048 字节）
+SHA-256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（动前复核一致）
+PE: i386 32 位（machine 0x14c, optmagic 0x10b），image base 0x6f000000，6 段；两目标区均落 .rdata
+
+[换算规则]
+RVA→文件偏移按 PE 段表逐段换算：off = rva − Sec.VirtualAddress + Sec.PointerToRawData
+（.rdata VA 0x94e000 / raw 0x94d400 / delta 0xc00）
+  表 0x950dd0 → 文件偏移 0x9501d0；blob 0x9512c0 → 0x9506c0
+  注意：本区 VA−0x6f000000 ≠ 文件偏移（差 0xc00），E-0005 首轮"直读有效"记载仅在其自身未决项纠正意义上成立
+
+[结构事实（含对 E-0005 表布局记载的修正，均为本地字节证据）]
+表: RVA 0x950dd0，79 项 × 16 字节，区域 [0x950dd0, 0x9512c0)（0x4f0 字节，恰填至 blob 起点）
+每项 4 个 dword {int f0, char* p1(字段2), char* p2(字段3), int f3(字段4)}：
+  f0(+0): 0/1。1 共 12 项，其 p1 全部指向空串常量 0x6f950d90（完全相关）；语义（疑字符串型偏好标记）未代码级证实
+  p1(+4): 默认值串指针（E-0005 已证读者 atol 之）。79 项全部有效：指向 15 个去重值串或空串常量
+  p2(+8): 指向下一项（i+1）的名称串，并非 E-0005 记载的"值串+4"——仅当值串恰 3 字符时 p2==p1+4 巧合成立；去重项（如 #6 modeldetail）p2−p1=0x2c 即反例
+  f3(+12): 0..5 子键索引（非 E-0005 记载的常数 0）。结构证据：RVA 0x950dac 起指针数组 {
+      [0] 0x6f9512b8 -> '\\Video' @ 0x9512b8  <- 元素0指向表尾内嵌串
+      [1] 0x6f9512c0 -> '\\Sound' @ 0x9512c0
+      [2] 0x6f9512c8 -> '\\Gameplay' @ 0x9512c8
+      [3] 0x6f9512d4 -> '\\String' @ 0x9512d4
+      [4] 0x6f9512dc -> '\\Misc' @ 0x9512dc
+      [5] 0x6f9512e4 -> '\\Map' @ 0x9512e4
+      [6] NULL
+  }；f3 取值直方图 0:22, 1:15, 2:26, 3:2, 4:7, 5:6, 28517:1，分组语义（0=Video 1=Sound 2=Gameplay 3=String 4=Misc 5=Map）与各项内容完全吻合——属结构吻合，未代码级证实
+blob: [0x9512c0, 0x95170c) 共 0x44c 字节，99 串 = 5 子键 + 79 名称 + 15 个值串
+  对齐为 4 字节对齐（E-0005 记"八对齐"有误：如 '\String'@0x9512d4 非 8 对齐；实际 52/99 串恰 8 对齐）
+  值串高度去重：79 项默认值仅 15 个不同串（另 12 项用空串常量）；名称串不去重按序排列
+  blob 终止：RVA 0x95170c 处为非字符串字节 20b3a66f1046026f；其后为指针数据（0x6fa6b320/0x6f024610/0x6f024650…）
+任务书给定 blob 上界（"表区域起点 0x950dd0 之前"）几何不可达：blob 起点 0x9512c0 = 表区终点（表 79×16 恰填 [0x950dd0,0x9512c0)），实际以字符串样式终止点为界，差异如实登记
+
+[blob↔表对应关系证据状态] 顺序假设+锚点验证（结构性强化，未代码级证实）
+假设: name_0 = blob 中子键族之后第一串；name_{i+1} = cstr(p2_i)（i=0..77）
+验证结果:
+  1) 六锚复现: 全部一致
+  2) p2 链 78 个指针全部精确落在 blob 串起点: True
+  3) p2 链严格单调递增: True；名称链地址顺序与 blob 物理顺序一致: True
+  4) 值串原位（物理紧跟名串后 4 对齐）15 项，去重引用 64 项，与串池布局自洽
+  5) 79 名称全部可读且无重复: True
+未证: p2 字段消费方代码（名称使用/注册表写侧）未反编译，name_{i+1} 语义无法从代码面钉死——故只标"顺序假设+锚点验证"，不宣称已证
+
+[锚点复现明细（E-0005 已证六对）]
+  # 0 reswidth = '800'（期望 '800'）一致
+  # 1 resheight = '600'（期望 '600'）一致
+  # 2 colordepth = '16'（期望 '16'）一致
+  # 3 adapter = '0'（期望 '0'）一致
+  # 4 refreshrate = '75'（期望 '75'）一致
+  # 5 gamma = '30'（期望 '30'）一致
+
+[正文：79 项逐项]（i | 名称 | 默认值串(字段2) | 字段3指向 | f0 | f3/子键）
+------------------------------------------------------------------------------
+  0 | reswidth           | '800'    | 'resheight'(下一项名)          | f0=0 | 0=Video
+  1 | resheight          | '600'    | 'colordepth'(下一项名)         | f0=0 | 0=Video
+  2 | colordepth         | '16'     | 'adapter'(下一项名)            | f0=0 | 0=Video
+  3 | adapter            | '0'      | 'refreshrate'(下一项名)        | f0=0 | 0=Video
+  4 | refreshrate        | '75'     | 'gamma'(下一项名)              | f0=0 | 0=Video
+  5 | gamma              | '30'     | 'modeldetail'(下一项名)        | f0=0 | 0=Video
+  6 | modeldetail        | '0'      | 'animquality'(下一项名)        | f0=0 | 0=Video
+  7 | animquality        | '1'      | 'texquality'(下一项名)         | f0=0 | 0=Video
+  8 | texquality         | '1'      | 'miplevel'(下一项名)           | f0=0 | 0=Video
+  9 | miplevel           | '0'      | 'texcolordepth'(下一项名)      | f0=0 | 0=Video
+ 10 | texcolordepth      | '16'     | 'particles'(下一项名)          | f0=0 | 0=Video
+ 11 | particles          | '1'      | 'lights'(下一项名)             | f0=0 | 0=Video
+ 12 | lights             | '1'      | 'lockfb'(下一项名)             | f0=0 | 0=Video
+ 13 | lockfb             | '1'      | 'unitshadows'(下一项名)        | f0=0 | 0=Video
+ 14 | unitshadows        | '1'      | 'occlusion'(下一项名)          | f0=0 | 0=Video
+ 15 | occlusion          | '1'      | 'cinematicoverrides'(下一项名) | f0=0 | 0=Video
+ 16 | cinematicoverrides | '0'      | 'cinematicrefresh'(下一项名)   | f0=0 | 0=Video
+ 17 | cinematicrefresh   | '75'     | 'cinematicbpp'(下一项名)       | f0=0 | 0=Video
+ 18 | cinematicbpp       | '32'     | 'cinematicwidth'(下一项名)     | f0=0 | 0=Video
+ 19 | cinematicwidth     | '800'    | 'cinematicheight'(下一项名)    | f0=0 | 0=Video
+ 20 | cinematicheight    | '600'    | 'spellfilter'(下一项名)        | f0=0 | 0=Video
+ 21 | spellfilter        | '2'      | 'maxfps'(下一项名)             | f0=0 | 0=Video
+ 22 | maxfps             | '200'    | 'provider'(下一项名)           | f0=0 | 1=Sound
+ 23 | provider           | '2'      | 'positional'(下一项名)         | f0=0 | 1=Sound
+ 24 | positional         | '1'      | 'environmental'(下一项名)      | f0=0 | 1=Sound
+ 25 | environmental      | '1'      | 'music'(下一项名)              | f0=0 | 1=Sound
+ 26 | music              | '1'      | 'musicvolume'(下一项名)        | f0=0 | 1=Sound
+ 27 | musicvolume        | '40'     | 'sfx'(下一项名)                | f0=0 | 1=Sound
+ 28 | sfx                | '1'      | 'sfxvolume'(下一项名)          | f0=0 | 1=Sound
+ 29 | sfxvolume          | '100'    | 'ambient'(下一项名)            | f0=0 | 1=Sound
+ 30 | ambient            | '1'      | 'movement'(下一项名)           | f0=0 | 1=Sound
+ 31 | movement           | '1'      | 'unit'(下一项名)               | f0=0 | 1=Sound
+ 32 | unit               | '1'      | 'subtitles'(下一项名)          | f0=0 | 1=Sound
+ 33 | subtitles          | '0'      | 'nomidi'(下一项名)             | f0=0 | 1=Sound
+ 34 | nomidi             | '0'      | 'softwaremidi'(下一项名)       | f0=0 | 1=Sound
+ 35 | softwaremidi       | '1'      | 'nosoundwarn'(下一项名)        | f0=0 | 1=Sound
+ 36 | nosoundwarn        | '1'      | 'donotusewaveout'(下一项名)    | f0=0 | 1=Sound
+ 37 | donotusewaveout    | '0'      | 'gamespeed'(下一项名)          | f0=0 | 2=Gameplay
+ 38 | gamespeed          | '3'      | 'mousescroll'(下一项名)        | f0=0 | 2=Gameplay
+ 39 | mousescroll        | '50'     | 'mousescrolldisable'(下一项名) | f0=0 | 2=Gameplay
+ 40 | mousescrolldisable | '0'      | 'keyscroll'(下一项名)          | f0=0 | 2=Gameplay
+ 41 | keyscroll          | '50'     | 'tooltips'(下一项名)           | f0=0 | 2=Gameplay
+ 42 | tooltips           | '1'      | 'healthbars'(下一项名)         | f0=0 | 2=Gameplay
+ 43 | healthbars         | '0'      | 'formations'(下一项名)         | f0=0 | 2=Gameplay
+ 44 | formations         | '1'      | 'formationtoggle'(下一项名)    | f0=0 | 2=Gameplay
+ 45 | formationtoggle    | '1'      | 'herobar'(下一项名)            | f0=0 | 2=Gameplay
+ 46 | herobar            | '1'      | 'netgameport'(下一项名)        | f0=0 | 2=Gameplay
+ 47 | netgameport        | '6112'   | 'inputsprocket'(下一项名)      | f0=0 | 2=Gameplay
+ 48 | inputsprocket      | '0'      | 'ammtype'(下一项名)            | f0=0 | 2=Gameplay
+ 49 | ammtype            | '0'      | 'ammstyles'(下一项名)          | f0=0 | 2=Gameplay
+ 50 | ammstyles          | ''       | 'ammmapprefs'(下一项名)        | f0=1 | 2=Gameplay
+ 51 | ammmapprefs        | ''       | 'ammmaphashes'(下一项名)       | f0=1 | 2=Gameplay
+ 52 | ammmaphashes       | ''       | 'ammrace'(下一项名)            | f0=1 | 2=Gameplay
+ 53 | ammrace            | '32'     | 'customfilter'(下一项名)       | f0=0 | 2=Gameplay
+ 54 | customfilter       | '0'      | 'custommask'(下一项名)         | f0=0 | 2=Gameplay
+ 55 | custommask         | '0'      | 'allyFilter'(下一项名)         | f0=0 | 2=Gameplay
+ 56 | allyFilter         | '1'      | 'creepFilter'(下一项名)        | f0=0 | 2=Gameplay
+ 57 | creepFilter        | '1'      | 'terrainFilter'(下一项名)      | f0=0 | 2=Gameplay
+ 58 | terrainFilter      | '1'      | 'subgrouporder'(下一项名)      | f0=0 | 2=Gameplay
+ 59 | subgrouporder      | '0'      | 'multiboardon'(下一项名)       | f0=0 | 2=Gameplay
+ 60 | multiboardon       | '1'      | 'customkeys'(下一项名)         | f0=0 | 2=Gameplay
+ 61 | customkeys         | '0'      | 'schedrace'(下一项名)          | f0=0 | 2=Gameplay
+ 62 | schedrace          | '32'     | 'autosaveReplay'(下一项名)     | f0=0 | 2=Gameplay
+ 63 | autosaveReplay     | '0'      | 'userbnet'(下一项名)           | f0=0 | 3=String
+ 64 | userbnet           | ''       | 'userlocal'(下一项名)          | f0=1 | 3=String
+ 65 | userlocal          | ''       | 'skirmish_V0'(下一项名)        | f0=1 | 5=Map
+ 66 | skirmish_V0        | ''       | 'skirmish_V1'(下一项名)        | f0=1 | 5=Map
+ 67 | skirmish_V1        | ''       | 'lan_V0'(下一项名)             | f0=1 | 5=Map
+ 68 | lan_V0             | ''       | 'lan_V1'(下一项名)             | f0=1 | 5=Map
+ 69 | lan_V1             | ''       | 'battlenet_V0'(下一项名)       | f0=1 | 5=Map
+ 70 | battlenet_V0       | ''       | 'battlenet_V1'(下一项名)       | f0=1 | 5=Map
+ 71 | battlenet_V1       | ''       | 'seenintromovie'(下一项名)     | f0=1 | 4=Misc
+ 72 | seenintromovie     | '0'      | 'campaignprofile'(下一项名)    | f0=0 | 4=Misc
+ 73 | campaignprofile    | ''       | 'clickedtourn'(下一项名)       | f0=1 | 4=Misc
+ 74 | clickedtourn       | '0'      | 'clickedclan'(下一项名)        | f0=0 | 4=Misc
+ 75 | clickedclan        | '0'      | 'clickedladder'(下一项名)      | f0=0 | 4=Misc
+ 76 | clickedladder      | '0'      | 'clickedad'(下一项名)          | f0=0 | 4=Misc
+ 77 | clickedad          | '0'      | 'chatsupport'(下一项名)        | f0=0 | 4=Misc
+ 78 | chatsupport        | '0'      | <非指针 字节 5c566964="\Vid">   | f0=0 | 656f0000=槽位被"\Video"常量占用
+------------------------------------------------------------------------------
+
+[离群项]
+f0=1（默认空串，p1->0x950d90）共 12 项: #50 ammstyles, #51 ammmapprefs, #52 ammmaphashes, #64 userbnet, #65 userlocal, #66 skirmish_V0, #67 skirmish_V1, #68 lan_V0, #69 lan_V1, #70 battlenet_V0, #71 battlenet_V1, #73 campaignprofile
+f3≠0 共 57 项（按子键索引分组，属结构事实非异常）: 1(Sound): #22–#36（15 项）; 2(Gameplay): #37–#62（26 项）; 3(String): #63–#64（2 项）; 4(Misc): #71–#77（7 项）; 5(Map): #65–#70（6 项）; 28517(?): #78–#78（1 项）；f3=0(Video) 共 22 项
+p1 越界/异常: 无（全部落 blob 值串起点或空串常量）
+p2 越界/异常(i=0..77): 无
+空默认值串: 12 项（即 f0=1 各项，p1 指向 0x950d90 的 8 字节全零空串常量）
+末项(#78)尾 8 字节: b'\\Video\x00\x00' = "\Video\0\0"——子键数组元素[0]所指的 8 字节串常量恰好打包在表区最后 8 字节（与第 78 项 p2/f3 槽位重叠）；该现象与本项 f0/p1 有效值并存，成因（编译器常量池打包/C 源声明边界）未证
+全档 b'\Video\0' 出现 2 处: 文件偏移 0x9506b8(RVA 0x9512b8, .rdata), 文件偏移 0xa565f8(RVA 0xa571f8, .rdata)（第二处位于 "Warcraft III" 注册表键名邻近的通用字符串池）
+0x950d90 常量内容: 8 字节全零（空串），位于浮点/零常量池（邻近 0x40490fdb=pi 等）——E-0005 未决项"0x6f950d90 常量内容"就此以本地证据闭合
+
+[未决项]
+1) p2 字段（下一项名称指针）的消费方代码未取证——blob↔表对应关系维持"顺序假设+锚点验证"，
+   需 REA 反编译名称使用/注册表写侧路径后方可升级为已证
+2) f0=1 的语义（字符串型偏好标记？）与 f3→子键数组 0 基索引均为结构吻合，未代码级证实
+3) 第 78 项尾 8 字节内嵌 "\Video\0\0" 的成因（编译器打包 vs C 源表声明边界）未证；
+   表区精确 C 级声明（是否 79 整项）以读者域 0..0x4e（E-0005）+ 本探针逐项有效为据
+4) 任务书给定 blob 上界（表区起点之前）几何不可达（blob 起点即表区终点），本摘要以
+   字符串样式终止点 0x95170c 为界；如需更严上界需 REA xref 佐证
+5) 值串/名称串去重由链接器串池合并造成——"name\0value\0 交错"仅对 15 个原位对字面成立，去重项在 blob 中留空洞
+6) 偏好写入路径（注册表写侧）、字段3在写侧的用途仍未取证（沿 E-0005 未决）
+
+[验证结论]
+解析 79 项全部成功；六锚复现: 全部一致；p2 链落点/单调/顺序: True/True/True；p1 有效性: True；名称唯一: True

@@ -1,0 +1,33 @@
+E-0008c 屏幕描述符表 @0x6fb69040（probe_e8d_screentitles.py v1）
+源: ../raw/out-20261110041626-e8c-screentable-rd3q.json
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+枚举 | 标题串VA     | 标题(FrameDef名)       | 构建函数   | 音频索引
+----------------------------------------------------------------------------------------
+  0  | 0x6f97c1e0 | Title                  | 0x6f2a4630 | 0
+  1  | 0x6f97c1e8 | Loading                | 0x6f2a2ed0 | 1
+  2  | 0x6f97c1f0 | MainMenuFrame          | 0x6f2a45b0 | 2
+  3  | 0x6f97c200 | OptionsMenu            | 0x6f2a2d50 | 3
+  4  | 0x6f97c20c | SinglePlayerMenu       | 0x6f2a3260 | 4
+  5  | 0x6f97c220 | Skirmish               | 0x6f2a3160 | 5
+  6  | 0x6f97c22c | CustomCampaignMenu     | 0x6f2a28c0 | 6
+  7  | 0x6f97c240 | CampaignMenu           | 0x6f2a3e00 | 7
+  8  | 0x6f97c250 | LocalMultiplayerJoin   | 0x6f2a35e0 | 8
+  9  | 0x6f97c268 | LocalMultiplayerCreate | 0x6f2a3a60 | 9
+ 10  | 0x6f97c280 | LocalMultiplayerLoad   | 0x6f2a3c70 | 10
+ 11  | 0x6f97c298 | GameChatroom           | 0x6f2a29c0 | 11
+ 12  | 0x6f97c2a8 | ScoreScreenFrame       | 0x6f2a39e0 | 12
+ 13  | 0x6f97c2bc | ViewReplayScreen       | 0x6f2a3760 | 13
+ 14  | 0x6f97c2d0 | LoadSavedGameScreen    | 0x6f2a2bd0 | 14
+ 15  | 0x6f97c2e4 | BattleNetMainFrame     | 0x6f2a4730 | 15
+ 16  | 0x6f97c2f8 | BattleNetChatroom      | 0x6f2a3bf0 | 16
+ 17  | 0x6f97c30c | QuickReplayDialog      | 0x6f2a33e0 | -1
+ 18  | 0x6f97c320 | QuickReplayConfirmDialog | 0x6f2a3660 | -1
+ 19  | 0x6f97ba50 | TeamSetup              | 0x6f2a4520 | -1
+ 20  | 0x6f979f80 | PlayerSlot             | 0x6f2a3ae0 | -1
+ 21  | 0x6f979d28 | TeamColorMenu          | 0x6f2a3360 | -1
+ 22  | 0x6f97c33c | LoadingPlayerSlot      | 0x6f2a2840 | -1
+ 23  | 0x6f97c350 | MinimapImage           | 0x6f2a4400 | -1
+
+FUN_6f2e6520 (SetScreen) xrefs: 20 处
+  0x6f029715 0x6f1c2baf 0x6f284a1b 0x6f285050 0x6f29698b 0x6f2aeda7 0x6f2d0ff4 0x6f2d1a85 0x6f2d1e25 0x6f2d208d 0x6f2d220e 0x6f2d23a1 0x6f2d25ca 0x6f2d2aab 0x6f2d3009 0x6f2d30d1 0x6f2d3185 0x6f2e27f9 0x6f2e41b1 0x6f391f85

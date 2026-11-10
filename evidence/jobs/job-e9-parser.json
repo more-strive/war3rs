@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "INHERITS|WITHCHILDREN|IncludeFile|StringList|FrameDef|\\.fdf",
+        "mode": "regex"
+      }
+    }
+  ]
+}
