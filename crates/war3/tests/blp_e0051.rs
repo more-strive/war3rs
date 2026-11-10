@@ -209,9 +209,9 @@ fn jpeg_stream_concat_shape() {
     println!("Vines1 流尾 4B: {}", hex(&stream[stream.len() - 4..]));
 }
 
-/// 调色板路（type==1）显式报错并携带实测样本事实——主档实测 war3 1015 / War3x 353 例
-/// （E-0051 勘误 E-0045「主档无实例」；FUN_6f7bf140 静态证据在案，实现留下一刀），
-/// 以最小合成头验证控制流。
+/// 调色板路（type==1）进 JPEG 解码器须显式报错、携带实测样本事实并指路
+/// 调色板解码器（decode_palette_mip，E-0057）——主档实测 war3 1015 / War3x 353 例
+/// （E-0051 勘误 E-0045「主档无实例」），以最小合成头验证控制流。
 #[test]
 fn palette_type_reports_measured_fact() {
     let mut buf = vec![0u8; 0x49C];
@@ -220,7 +220,7 @@ fn palette_type_reports_measured_fact() {
     buf[0x18..0x1C].copy_from_slice(&1u32.to_le_bytes());
     let err = decode_jpeg_mip(&buf, 0).unwrap_err();
     let msg = err.to_string();
-    assert!(msg.contains("FUN_6f7bf140"), "{msg}");
+    assert!(msg.contains("decode_palette_mip"), "{msg}");
     assert!(msg.contains("1015") && msg.contains("353"), "{msg}");
 }
 
@@ -228,6 +228,11 @@ fn channel_kind(pixels: &war3::blp::Pixels) -> &'static str {
     match pixels {
         war3::blp::Pixels::Bgra(_) => "Bgra(3 分量+0xFF)",
         war3::blp::Pixels::FourChannel(_) => "FourChannel(4 分量，语义未证)",
+        war3::blp::Pixels::U16(f, _) => match f {
+            war3::blp::U16Format::Rgb555 => "U16(Rgb555)",
+            war3::blp::U16Format::Argb4444 => "U16(Argb4444)",
+            war3::blp::U16Format::Rgb565 => "U16(Rgb565)",
+        },
     }
 }
 
