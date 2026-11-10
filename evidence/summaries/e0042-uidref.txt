@@ -1,0 +1,281 @@
+# E-0042 UI 资源引用闭包（FDF 66 档 = FrameDef.toc 63 + 模板档 3；零桥本地解析）
+# 生成: evidence/parsers/probe_e0042_uidref.py v3；确定性重生成、无时间戳
+# 口径: 剥 /* */ 与 // 注释（引号感知）后按「行首键 + 首个引号值」；路径类=含反斜杠；名字类=不含反斜杠（不当路径探档）
+# 键集合: IncludeFile BackgroundArt BackdropBackground BackdropBottomFile BackdropCornerFile BackdropEdgeFile BackdropLeftFile BackdropRightFile BackdropTopFile HighlightAlphaFile File FrameFont Font
+[summary]
+docs 66
+files_with_comments 64
+files_with_refs 63
+refs_total 559
+path_refs 292 unique 119
+name_refs 124 unique 56
+font_refs 86 unique 3
+include_refs 57 unique 3
+unclassified 0
+[keys]
+# key	occ	path	name
+IncludeFile	57	0	0
+BackgroundArt	15	15	0
+BackdropBackground	200	147	53
+BackdropBottomFile	4	4	0
+BackdropCornerFile	4	4	0
+BackdropEdgeFile	117	82	35
+BackdropLeftFile	4	4	0
+BackdropRightFile	4	4	0
+BackdropTopFile	4	4	0
+HighlightAlphaFile	36	28	8
+File	28	0	28
+FrameFont	77	0	0
+Font	9	0	0
+[presence]
+# state	archive	path	variant
+variant	war3.mpq	UI\Glues\BattleNet\BattleNetTeamLevelBar\BattleNetTeamLevelBar.mdl	UI\Glues\BattleNet\BattleNetTeamLevelBar\BattleNetTeamLevelBar.mdx
+variant	war3.mpq	UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdl	UI\Glues\BattleNet\BattlenetChatGlue\CenterPanel.mdx
+variant	war3.mpq	UI\Glues\BattleNet\BattlenetLoginGlue\BattlenetLoginGlue.mdl	UI\Glues\BattleNet\BattlenetLoginGlue\BattlenetLoginGlue.mdx
+variant	war3.mpq	UI\Glues\BattleNet\BattlenetProfileLevelBar\BattlenetProfileLevelBar.mdl	UI\Glues\BattleNet\BattlenetProfileLevelBar\BattlenetProfileLevelBar.mdx
+variant	war3.mpq	UI\Glues\BattleNet\BattlenetWorking\BattlenetWorking.mdl	UI\Glues\BattleNet\BattlenetWorking\BattlenetWorking.mdx
+variant	war3.mpq	UI\Glues\BattleNet\ProgressBar\BattlenetProgressBar.mdl	UI\Glues\BattleNet\ProgressBar\BattlenetProgressBar.mdx
+variant	war3.mpq	UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdl	UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx
+variant	war3.mpq	UI\Glues\ScoreScreen\ScoreScreen-Background\ScoreScreen-Background.mdl	UI\Glues\ScoreScreen\ScoreScreen-Background\ScoreScreen-Background.mdx
+variant	war3.mpq	UI\Glues\ScoreScreen\ScoreScreen-Tabs\ScoreScreen-Tabs.mdl	UI\Glues\ScoreScreen\ScoreScreen-Tabs\ScoreScreen-Tabs.mdx
+variant	war3.mpq	UI\Glues\ScoreScreen\ScoreScreen-TopBar\ScoreScreen-TopBar.mdl	UI\Glues\ScoreScreen\ScoreScreen-TopBar\ScoreScreen-TopBar.mdx
+exact	war3.mpq	UI\Glues\ScoreScreen\scorescreen-buttonbackground.blp	-
+exact	war3.mpq	UI\Glues\ScoreScreen\scorescreen-tab-hilight.blp	-
+variant	war3.mpq	UI\Glues\SinglePlayer\Campaign-Fade\Campaign-Fade.mdl	UI\Glues\SinglePlayer\Campaign-Fade\Campaign-Fade.mdx
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-button01-highlight-mouse.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-dialoguebox-background.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-dialoguebox-border.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-inputbox-back.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-inputbox-border.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-customteam-disabled.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-customteam-down.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-customteam-up.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-ladder-disabled.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-ladder-down.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-ladder-up.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-options-disabled.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-options-down.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-options-up.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-usermadegame-disabled.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-usermadegame-down.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-mainmenu-usermadegame-up.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-profileportrait-cover.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-refresh-disabled.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-refresh-down.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-refresh-up.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-slider-bar3.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-tab-down.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-tab-up.blp	-
+exact	war3.mpq	UI\Widgets\BattleNet\bnet-userlist-back.blp	-
+missing	-	UI\Widgets\ButtonBackGround.blp	-
+missing	-	UI\Widgets\ButtonBottom.blp	-
+missing	-	UI\Widgets\ButtonCorners.blp	-
+missing	-	UI\Widgets\ButtonLeft.blp	-
+missing	-	UI\Widgets\ButtonRight.blp	-
+missing	-	UI\Widgets\ButtonTop.blp	-
+exact	war3.mpq	UI\Widgets\EscMenu\Human\blank-background.blp	-
+missing	-	UI\Widgets\Glues\GlueScreen-Button-BorderShort.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button-KeyboardHighlight.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BackdropBackground-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BackdropBackground.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BackdropBorder-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BackdropBorder-DisabledDown.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BackdropBorder-Down.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BackdropBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-Border.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BorderSingle.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BorderedBackdropBorder-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BorderedBackdropBorder-DisabledDown.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BorderedBackdropBorder-Down.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-BorderedBackdropBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-LargeBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-LargeBorderSingle.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-SmallBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-SmallBorderSingle.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button1-TinyBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button2-BackdropBorder-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button2-BackdropBorder-Down.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Button2-BackdropBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackground-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackground-Down.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackground.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackgroundArrow-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackgroundArrow-Down.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackgroundArrow.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackgroundCamera-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackgroundCamera-Down.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBackgroundCamera.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBorder-Disabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBorder-DisabledDown.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBorder-Down.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-BackdropBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-CampaignButton-KeyboardHighlight.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Checkbox-Background.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Checkbox-BackgroundDisabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Checkbox-BackgroundPressed.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Checkbox-Check.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Checkbox-CheckDisabled.blp	-
+missing	-	UI\Widgets\Glues\GlueScreen-PlayerButton-BorderRight.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-PullDown-Arrow.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Pulldown-Arrow.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-RadioButton-Background.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-RadioButton-BackgroundPressed.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-RadioButton-Button.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-RadioButton-ButtonDisabled.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Scrollbar-BackdropBackground.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Scrollbar-BackdropBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Scrollbar-DownArrow.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Scrollbar-UpArrow.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Slider-BackdropBackground.blp	-
+exact	war3.mpq	UI\Widgets\Glues\GlueScreen-Slider-BackdropBorder.blp	-
+exact	war3.mpq	UI\Widgets\Glues\Loading-NameBackground.blp	-
+exact	war3.mpq	UI\Widgets\Glues\SinglePlayerSkirmish-MinimapCover3.blp	-
+exact	war3.mpq	UI\Widgets\Glues\SinglePlayerSkirmish-ScrollBarKnob.blp	-
+exact	war3.mpq	UI\Widgets\Glues\SinglePlayerSkirmish-ScrollBarKnobDisabled.blp	-
+missing	-	UI\Widgets\HeavyBorderBackGround.blp	-
+missing	-	UI\Widgets\HeavyBorderBottom.blp	-
+missing	-	UI\Widgets\HeavyBorderCorners.blp	-
+missing	-	UI\Widgets\HeavyBorderLeft.blp	-
+missing	-	UI\Widgets\HeavyBorderRight.blp	-
+missing	-	UI\Widgets\HeavyBorderTop.blp	-
+missing	-	UI\Widgets\LightBorderBackGround.blp	-
+missing	-	UI\Widgets\LightBorderBottom.blp	-
+missing	-	UI\Widgets\LightBorderCorners.blp	-
+missing	-	UI\Widgets\LightBorderLeft.blp	-
+missing	-	UI\Widgets\LightBorderRight.blp	-
+missing	-	UI\Widgets\LightBorderTop.blp	-
+exact	war3.mpq	UI\widgets\BattleNet\bnet-tooltip-background.blp	-
+exact	war3.mpq	UI\widgets\BattleNet\bnet-tooltip-border.blp	-
+exact	war3.mpq	ui\widgets\battlenet\chaticons\bnet-blizzard.blp	-
+exact	war3.mpq	ui\widgets\glues\icon-file-melee.blp	-
+[names]
+# key	name
+name	AllianceGold
+name	AllianceLumber
+name	BuildQueueBackdrop
+name	CinematicBorder
+name	ConsoleTexture01
+name	ConsoleTexture02
+name	ConsoleTexture03
+name	ConsoleTexture04
+name	EscMenuBackground
+name	EscMenuBlankBackground
+name	EscMenuBorder
+name	EscMenuButtonBackground
+name	EscMenuButtonBorder
+name	EscMenuButtonDisabledBackground
+name	EscMenuButtonDisabledBorder
+name	EscMenuButtonDisabledPushedBackground
+name	EscMenuButtonDisabledPushedBorder
+name	EscMenuButtonMouseOverHighlight
+name	EscMenuButtonPushedBackground
+name	EscMenuButtonPushedBorder
+name	EscMenuCheckBoxBackground
+name	EscMenuCheckBoxCheckHighlight
+name	EscMenuCheckBoxPushedBackground
+name	EscMenuDisabledCheckBoxBackground
+name	EscMenuDisabledCheckHighlight
+name	EscMenuDisabledRadioButtonSelectedHighlight
+name	EscMenuEditBoxBackground
+name	EscMenuEditBoxBorder
+name	EscMenuPopupMenuArrow
+name	EscMenuRadioButtonBackground
+name	EscMenuRadioButtonDisabledBackground
+name	EscMenuRadioButtonPushedBackground
+name	EscMenuRadioButtonSelectedHighlight
+name	EscMenuSliderBackground
+name	EscMenuSliderBorder
+name	EscMenuSliderDisabledBorder
+name	EscMenuSliderDisabledThumbButton
+name	EscMenuSliderThumbButton
+name	GoldIcon
+name	HeroStrengthIcon
+name	InfoPanelIconFood
+name	InfoPanelIconGold
+name	LumberIcon
+name	QuestDialogButtonMouseOverHighlight
+name	QuestDialogCompletedBackground
+name	QuestDialogCompletedBorder
+name	QuestDialogCompletedMouseOverHighlight
+name	QuestDialogFailedBackground
+name	QuestDialogFailedBorder
+name	QuestDialogFailedMouseOverHighlight
+name	QuestDialogNormalBackground
+name	QuestDialogNormalBorder
+name	ReplayPanelBackdrop
+name	SimpleBuildTimeIndicatorBorder
+name	SupplyIcon
+name	UpperMenuButtonTexture
+[fonts]
+EscMenuTextFont
+InfoPanelTextFont
+MasterFont
+[includes]
+UI\FrameDef\Glue\BattleNetTemplates.fdf
+UI\FrameDef\Glue\StandardTemplates.fdf
+UI\FrameDef\UI\EscMenuTemplates.fdf
+[per-file]
+# fdf	referenced_keys
+UI\FrameDef\Glue\AdvancedOptionsDisplay.fdf	1
+UI\FrameDef\Glue\AdvancedOptionsPane.fdf	5
+UI\FrameDef\Glue\BattleNetChatActionMenu.fdf	4
+UI\FrameDef\Glue\BattleNetChatPanel.fdf	25
+UI\FrameDef\Glue\BattleNetChatroom.fdf	1
+UI\FrameDef\Glue\BattleNetCustomCreatePanel.fdf	4
+UI\FrameDef\Glue\BattleNetCustomJoinPanel.fdf	1
+UI\FrameDef\Glue\BattleNetCustomLoadPanel.fdf	1
+UI\FrameDef\Glue\BattleNetFriendsListBox.fdf	1
+UI\FrameDef\Glue\BattleNetFriendsPane.fdf	1
+UI\FrameDef\Glue\BattleNetMain.fdf	2
+UI\FrameDef\Glue\BattleNetNewsBox.fdf	1
+UI\FrameDef\Glue\BattleNetProfilePanel.fdf	13
+UI\FrameDef\Glue\BattleNetStandardPanel.fdf	4
+UI\FrameDef\Glue\BattleNetTeamInvitation.fdf	5
+UI\FrameDef\Glue\BattleNetTeamPanel.fdf	23
+UI\FrameDef\Glue\BattleNetTemplates.fdf	62
+UI\FrameDef\Glue\BattleNetUserListBox.fdf	1
+UI\FrameDef\Glue\CampaignMenu.fdf	7
+UI\FrameDef\Glue\CheckListBox.fdf	1
+UI\FrameDef\Glue\DecoratedMapListBox.fdf	1
+UI\FrameDef\Glue\DialogWar3.fdf	4
+UI\FrameDef\Glue\GameChatroom.fdf	2
+UI\FrameDef\Glue\ListBoxWar3.fdf	1
+UI\FrameDef\Glue\LoadSavedGameScreen.fdf	1
+UI\FrameDef\Glue\Loading.fdf	3
+UI\FrameDef\Glue\LocalMultiplayerCreate.fdf	4
+UI\FrameDef\Glue\LocalMultiplayerJoin.fdf	1
+UI\FrameDef\Glue\LocalMultiplayerLoad.fdf	1
+UI\FrameDef\Glue\MainMenu.fdf	28
+UI\FrameDef\Glue\MapInfoPane.fdf	5
+UI\FrameDef\Glue\MapListBox.fdf	1
+UI\FrameDef\Glue\MapPreferenceBox.fdf	1
+UI\FrameDef\Glue\OptionsMenu.fdf	4
+UI\FrameDef\Glue\PlayerSlot.fdf	18
+UI\FrameDef\Glue\ScoreScreen.fdf	20
+UI\FrameDef\Glue\SinglePlayerMenu.fdf	7
+UI\FrameDef\Glue\Skirmish.fdf	2
+UI\FrameDef\Glue\StandardTemplates.fdf	128
+UI\FrameDef\Glue\TeamSetup.fdf	1
+UI\FrameDef\Glue\ViewReplayScreen.fdf	1
+UI\FrameDef\UI\AllianceDialog.fdf	3
+UI\FrameDef\UI\AllianceSlot.fdf	4
+UI\FrameDef\UI\ChatDialog.fdf	6
+UI\FrameDef\UI\CinematicPanel.fdf	8
+UI\FrameDef\UI\ConsoleUI.fdf	9
+UI\FrameDef\UI\EscMenuMainPanel.fdf	4
+UI\FrameDef\UI\EscMenuOptionsPanel.fdf	2
+UI\FrameDef\UI\EscMenuSaveGamePanel.fdf	2
+UI\FrameDef\UI\EscMenuTemplates.fdf	41
+UI\FrameDef\UI\GameResultDialog.fdf	3
+UI\FrameDef\UI\GameSaveSplashDialog.fdf	3
+UI\FrameDef\UI\Leaderboard.fdf	4
+UI\FrameDef\UI\LogDialog.fdf	6
+UI\FrameDef\UI\QuestDialog.fdf	23
+UI\FrameDef\UI\ReplayPanel.fdf	6
+UI\FrameDef\UI\ResourceBar.fdf	5
+UI\FrameDef\UI\ScriptDialog.fdf	3
+UI\FrameDef\UI\SimpleInfoPanel.fdf	15
+UI\FrameDef\UI\SuspendDialog.fdf	4
+UI\FrameDef\UI\TimerDialog.fdf	3
+UI\FrameDef\UI\UnresponsiveDialog.fdf	3
+UI\FrameDef\UI\UpperButtonBar.fdf	5

@@ -515,6 +515,8 @@ REA 证据 ID / 原始结果 / 地址：
 
 **认领（2026-11-10，第五窗/取证线）：E-0037 安装根来源（Game.dll）+ E-0038 MPQ 266/293 覆盖优先级与 Storm 304 hive/根（Storm.dll）**——job 已备：`evidence/jobs/job-e37-installroot.json`、`job-e38-mpq-priority.json`；共享桥当前冷（驱动未运行、队列 3 项他窗任务），按 AGENTS 不冷启、不提交，待桥热且目标空闲后按 job 投递。验收输入/预期：① `FUN_6f021080`/`FUN_6f0475b0` 伪码与 callees 给出安装根来源（注册表值名/API/回退序）；② Storm 266/293 伪码给出 mode=2/6 的覆盖方向与返回码语义；③ Storm 304 内部走线与 `Software\Blizzard Entertainment\`/`Software\Battle.net\` xref 给出 hive 与根前缀。刀面仅 `evidence/jobs/job-e37-*`、`job-e38-*` 与后续证据登记，不触他窗源码。**进展（本窗零桥）**：③ 已由 E-0038 本地闭合（hive/根/各 flags 位与 Game.dll 调用点普查）；① 的 Game.dll 侧读数面已由 E-0037 附件锚定；② 与 `job-e37-installroot.json` 仍待桥。
 
+**认领（2026-11-10 16:00，第七窗/零桥本地实现线）：E-0042 UI 资源引用闭包**（原拟 E-0041，因他窗 `fdf_registry_e0041` 已在途占用，本条让号取 E-0042）——把 66 档 FDF 语料里的静态引用（贴图/模型/字体名/IncludeFile）抽成清单，并对**路径类**引用逐项做四档在档性判定；**名字类**引用原样留开（解析表不在 FDF 内）。刀面：`crates/war3/src/uidref.rs` + `crates/war3/tests/uidref_e0042.rs` + `evidence/parsers/probe_e0042_uidref.py` + `evidence/summaries/e0042-uidref.txt` + 本条登记 + `docs/matrix.md` 一行；不触 `src/prefs`、`src/boot`、`src/mpq`、`src/fdf` 源码（只读 `fdf` 的 AST），不投共享桥（零桥）。验收输入/预期：① 66 档逐档抽取 13 个实测引用键 + `IncludeFile`，键集合之外的键不收；② 路径类对 `war3.mpq`/`War3x.mpq`/`War3xLocal.mpq`/`War3Patch.mpq` 按覆盖序探档，**缺失项给全名单**而非只给计数；③ `.mdl` 引用与档内同名 `.mdx` 并存只作现象记录，**不在代码里假设原版做扩展名替换**（未决①）；④ 名字类引用不得当路径探档，`Unclassified` 计数须为 0 或如实登记。
+
 ### E-0037 启动壳自注册安装根 InstallPath/GamePath（部分闭合，2026-11-10 第五窗/取证线，零桥）
 
 - 目标：`War3.exe` sha256 `487622df…2c7ee5e0f2`（514,536B）image_base `0x400000`，EntryPoint RVA `0x45ab`。本条**零桥**，本地 PE + 长度精确线性解码。
@@ -602,3 +604,19 @@ REA 证据 ID / 原始结果 / 地址：
 - 本窗资源探针已用局部子类按该证据初始化 buf；本地化两份文本 NUL 数归零。旧字体候选哈希作废，新候选为 FRIZQT `8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c` / dfst `da03874db48b05256fe961f56783f388bd37617eaf1791981fcfb3bbcd73aafb`；完整内容正确性仍待独立读取验证。
 
 - E-0040 修复验证补记：产品 `explode.rs` 已按原版入口修复 buf 初始化；新增首个字面字节回归（payload `[0,4,0x82,0,0]` 应返回 `A`，依据入口赋值与读符号原始伪码）。`cargo check -p war3` 通过。`./war3rs.ps1 test` 实际执行：新增回归通过，但共享树他窗 `uidref::tests::nested_and_layer_bodies_are_walked` 因 FDF ParseError 失败（14通过/1失败），因此不宣称全套通过、不修改他窗文件。首轮回归类型误写 Option，已改为 read_sym 实际返回类型 Result 并重跑。后续需待他窗修复后复验完整测试。
+
+> 上条所述 `uidref::tests::nested_and_layer_bodies_are_walked` 的 ParseError 已由第七窗修复（测试构造串缺 `Frame "KIND" "NAME"` 的 kind 实参，属测试用例自身的语料形态错误，非解析器缺陷）；修复后该用例与全量套件见 E-0042 验证行。
+
+### E-0042 UI 资源引用闭包：66 档 FDF 静态引用与四档在档性（已验证，2026-11-10 第七窗/零桥本地实现线）
+
+- 目标：`war3.mpq` sha256 `0516a94a…2c74799c`（451,831,950B）内 `UI\FrameDef\FrameDef.toc` 63 名单 + 3 模板档 = 66 档 FDF；覆盖序 `war3.mpq`→`War3x.mpq`→`War3xLocal.mpq`→`War3Patch.mpq`（E-0003）。本条**零桥**：未投共享队列、未切分析目标。
+- 解析：`evidence/parsers/probe_e0042_uidref.py` v3（引号感知剥 `/* */` 与 `//`）→ `evidence/summaries/e0042-uidref.txt`（确定性重生成、无时间戳）。第二实现是 Rust `fdf` AST 抽取（`crates/war3/src/uidref.rs`）；两侧在**逐条清单**上互证（同源 559 行全等），不是只对计数。
+- 键集合（语料实测 13 键，不外扩）：IncludeFile 57、BackgroundArt 15、BackdropBackground 200、BackdropEdgeFile 117、Backdrop{Top,Bottom,Left,Right,Corner}File 各 4、HighlightAlphaFile 36、File 28、FrameFont 77、Font 9 —— 合计 **559** 条，覆盖 63/66 档（另 3 档无任何被抽键）。
+- 形态分布：**路径 292**（贴图 277 + 模型 15）、**裸名 124**（唯一贴图名 56 个：`ConsoleTexture01`/`EscMenuBackground`/`EscMenuBorder` 等）、**字体名 86**（仅 3 个符号 `MasterFont`/`InfoPanelTextFont`/`EscMenuTextFont`）、**Include 57**（仅 3 个目标档 = 3 个模板 FDF）。`Unclassified` = 0。
+- **在档性（119 个唯一路径）**：原名命中 **88**；仅 `.mdx` 候选命中 **11**（11/11 是 `.mdl` 引用，全在 `war3.mpq`）；四档全缺 **20**。缺失名单逐条入测试常量：`UI\Widgets\{Heavy,Light}Border{BackGround,Top,Bottom,Left,Right,Corners}.blp`、`UI\Widgets\Button{BackGround,Top,Bottom,Left,Right,Corners}.blp`、`UI\Widgets\Glues\GlueScreen-Button-BorderShort.blp`、`UI\Widgets\Glues\GlueScreen-PlayerButton-BorderRight.blp`。这 20 项是**路径类真缺**：MPQ 名哈希大小写不敏感，四档逐一哈希查找均未命中，`.tga` 变体亦不存在。
+- **双实现互证抓到两处探针缺陷（方法沉淀）**：v1 只跳 `//`，把 `/* … */` 内整段被注掉的按钮定义算进清单（585）；v2 补块注释却未处理「`//` 行注释里出现 `/*`」，误开块注释吞掉后续真代码（554）；v3 两类注释同趟状态机后 **559**，与 AST 侧逐条相等。**585/554 两个中间数不是语料事实，不得引用**；这也说明「两实现互证」必须比到清单级，只比计数会漏。
+- 首屏锚（G2 资源侧最小输入集）：`UI\FrameDef\Glue\MainMenu.fdf` 28 条（BackdropBackground 7 / BackdropEdgeFile 7 / BackgroundArt 2 / FrameFont 11 / IncludeFile 1），路径类**零缺失**（2 个模型走 `.mdx` 候选）。
+- 落地实现：`crates/war3/src/uidref.rs` —— `RefKey`（13 键 + `from_name`/`as_str`）、`RefKind`（`Include`/`ModelPath`/`TexturePath`/`TextureName`/`FontName`/`Unclassified`）、`Ref{source,key,value,kind}`、`is_path`、`collect`（走 Frame/Element/Layer 全层 + `IncludeFile`；`StringList` 不入引用）、`model_extension_variant`（只生成候选名）、`presence(&[Archive], &CryptTable, path)`（只查哈希表、不解压）。`lib.rs` 增 `pub mod uidref;` 一行。
+- 验证：**冻结 worktree**（`git worktree add --detach`，基 `617cafc` + 本刀 3 文件，独立 `target`）跑 `./war3rs.ps1 test` → **19 个测试二进制 / 99 项全绿，EXIT=0**（本刀新增 10 项：`tests/uidref_e0042.rs` 6 项 + 模块单测 4 项；基座 89）。主工作树当时被他窗 `fdf_registry_e0041` 半刀阻塞（其用例断言失败），故按 `docs/COLLABORATION.md`「提交态验证存疑 → 冻结 worktree」取数；`testdata` 以目录联接挂入、用毕仅删联接（语料本体复验完好）。`./war3rs.ps1 build` 未单独跑（本条为只读解析，改动仅新增模块；release 构建由后续提交统一覆盖）。
+- 适用范围：**静态引用抽取与在档性判定**。不含引用语义（值→对象/坐标/绘制序/层级）、不含名字类解析表、不含运行时装载路径与覆盖优先级。
+- 未决：① `.mdl` 与档内同名 `.mdx` 并存是否等于原版装载时的扩展名替换（须模型装载路径 REA）；本条只记现象，`model_extension_variant` 不冒充规则；② 56 个裸贴图名与 3 个字体名 → 实际档的映射表位置未证（字体侧接 E-0040 线）；③ 20 个缺失路径是否原版数据自身悬空（MPQ listfile 不全，无法反证「档内另有未列名文件」，但逐名哈希查找已覆盖该名本身）；④ `File` 键在 1.27 语料 28/28 全为裸名，是否存在带路径形态须看后续档/补丁。

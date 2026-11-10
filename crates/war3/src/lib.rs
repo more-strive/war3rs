@@ -6,7 +6,8 @@
 //! `glue`（CGlueMgr 屏幕/音频静态表）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
 //! `rtti`（MSVC RTTI/vtable 静态读取）、`storm`（Storm.dll 序号语义表）、
 //! `loader`（War3.exe → Game.dll 动态装载链）、`gamemain`（Game.dll 唯一导出入口的结构读数）、
-//! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）。
+//! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）、
+//! `uidref`（FDF 语料的 UI 资源引用闭包 + 归档在档性判定）。
 
 pub mod boot;
 pub mod fdf;
@@ -20,3 +21,4 @@ pub mod pe;
 pub mod prefs;
 pub mod rtti;
 pub mod storm;
+pub mod uidref;
