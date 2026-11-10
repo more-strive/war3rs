@@ -1,0 +1,274 @@
+# E-0055 构造基族 + PROFILE/FileCache 子系统面：32 函数批量反编译定案（摘要自足版）
+
+日期：2026-11-10（并行开发窗·本会话；**命名注记**：raw 文件名前缀 e52 为投递时先起名，登记时 e0052 已被工厂映射窗文件面占用、e0051/e0053/e0054 亦有三窗在途，顺延取 E-0055；job/摘要已随号改名，raw 按 spool 互查纪律不改名）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`
+（13,187,048B，image_base 0x6f000000；每份 raw 的 subject 均含同哈希断言）。
+
+本刀 = EVIDENCE.md 深挖顺序第 2 项「构造基族取证」，收口 E-0020 未决
+（FUN_6f0abdc0/FUN_6f288a90/尾组四函数）与 E-0026 未决（FUN_6f1897f0
+解析主体/FUN_6f048c10/FUN_6f049800 句柄族/FUN_6f1891f0 键查找底座）。
+
+## 0. 投递与产物
+
+| job | raw（evidence/raw/） | sha256 | 内容 |
+|---|---|---|---|
+| job-e55a-basefam.json | out-20261110123028-e52a-basefam-xlru.json（153,113B） | 26882a59…a6b532734 | open_binary（E: 真路径+game127.snapshot）+ 批量反编译 10 址（10/10）+ procedure_info 10 次 |
+| job-e55b-basefam2.json | out-20261110123418-e52b-basefam2-z48m.json（53,056B） | 31276b04…0d02fb37 | 批量反编译 19 址（19/19） |
+| job-e55c-basefam3.json | out-20261110123642-e52c-basefam3-md11.json（21,932B） | 9e3bccb0…eb7328a1a | 批量反编译 3 址（3/3） |
+
+共享热桥（driver.pid 4256，目标保持 Game.dll，未冷启未切换）；本刀另含
+本地零桥直读 2 处（§5，同 E-0028/E-0050 纪律）。伪码全文在上述 raw
+（results[].result.content[0].text → normalized_result.items[].pseudocode），
+本摘要只摘结论依赖段。
+
+## 1. 构造基族层级链定案（E-0020「三分族」类名全部落地）
+
+Ghidra vftable 符号直接给出类名，四段链全部钉死（每链均「基类 ctor 调用
++ 双槽 vtable 写入」同形，this+0 与 this+0xb4 两槽同写，与 E-0004b/E-0020
+双槽布局一致）：
+
+```
+CFrame (FUN_6f0a0b80，E-0020 屏幕族基类)
+├─ CDialog     (FUN_6f0abdc0) ← 对话框族（屏 17/18 包装调用，E-0020）
+├─ CModelFrame (FUN_6f0a3de0)
+│   └─ CBackdropFrame (FUN_6f0a4700) ← CDialog +0x168 的 476B(0x1dc) 子对象
+└─ CSpriteFrame (FUN_6f0a2c20，E-0020 #23 已定名)
+    └─ CControl (FUN_6f0bddc0)
+        └─ CListBoxWar3 (FUN_6f288a90) ← 第三族（屏 21 CTeamColorMenu 包装调用）
+```
+
+即：**对话框族与第三族不是兄弟而是两支——CDialog 直挂 CFrame；CListBoxWar3
+走 CSpriteFrame→CControl 深链**。CTeamColorMenu 是列表框型菜单（屏 21 挂
+CListBoxWar3），CQuickReplayDialog/CQuickReplayConfirmDialog（17/18）挂 CDialog。
+
+### 1.1 FUN_6f0abdc0 = CDialog 构造（伪码摘录）
+
+```
+FUN_6f0a0b80(param_1,param_2,param_3);        // CFrame 基构
+*in_ECX = CDialog::vftable;  in_ECX[0x2d] = CDialog::vftable;   // 双槽
+in_ECX[4] |= 2;  in_ECX[3] |= 2;               // +0x10/+0xc 标志位
+iVar2 = Ordinal_401(0x1dc,"CDialog.cpp",0x10,0,…);   // 476B 子对象分配
+if (iVar2 != 0) uVar3 = FUN_6f0a4700(in_ECX,0,0);    // = CBackdropFrame 构造
+in_ECX[0x5a] = uVar3;                          // 挂 +0x168
+FUN_6f0bd750(in_ECX + 0x2d, 1);                // this+0xb4 面初始化
+if (FUN_6f0ca010() != 0) {                     // 全局开关 DAT_6fbba11c
+    FUN_6f0ca0f0(3 - (in_ECX[0x2a] == 0x2ee), 1);   // 声音槽获取（§1.2）
+    FUN_6f0c9a30(in_ECX);                      // CLayer 节点追加（§1.2）
+}
+```
+
+分配签名口径与本刀另两处互证：`Ordinal_401(size, 文件名, 行号, flags[,cookie])`
+——Profile.cpp 0x7b（FUN_6f1888a0）、FileCache.cpp 0x284（FUN_6f048c10）、
+CDialog.cpp 0x10、CScreenFrame.cpp 0xa3（FUN_6f0ca0f0, 0x174B）。
+
+### 1.2 CDialog 尾三件语义
+
+- **FUN_6f0ca010 = 全局开关 getter**：`return DAT_6fbba11c;`（4 字节整函数）。
+- **FUN_6f0ca0f0(slot,flag) = 声音槽获取**：`Ordinal_401(0x174,"CScreenFrame.cpp",
+  0xa3,…)` 分配 0x174B → `FUN_6f0c98a0(this, DAT_6f95d420[slot])` 初始化 →
+  引用计数 +1（+4），旧槽引用计数 −1 到 0 走 vtable[0] 析构 → 存
+  `this+0x170+slot*4` → 再 `FUN_6f0bd750(this+0xb4,1)`。**槽参数 2 或 3**
+  （CDialog 传 `3 - (this+0xa8==0x2ee)`）。DAT_6f95d420 本地直读见 §5.2。
+- **FUN_6f0c9a30(param) = CLayer::LAYERNODE 追加**：`FUN_6f04d150(1,
+  s___AULAYERNODE_CLayer___, -2)` 池分配具名节点 → this+0x16c 侵入式链表
+  头插/查重（`*(int*)(node+0xc)==param_1` 命中即返回）→ 引用计数同形 →
+  `FUN_6f09d2b0(this,0,1)`。分配类型字符串 `??_AULAYERNODE@CLayer@@` 形。
+
+### 1.3 FUN_6f288a90 = CListBoxWar3 构造（伪码摘录）
+
+```
+FUN_6f0bddc0(param_1,param_2,param_3);         // CControl 基构（→CSpriteFrame→CFrame）
+*in_ECX = CListBoxWar3::vftable;  in_ECX[0x2d] = CListBoxWar3::vftable;
+puVar1 = in_ECX + 0x7a;                        // +0x1e8 侵入式链表头
+*puVar1 = puVar1;  in_ECX[0x7b] = ~(uint)puVar1;   // {self, ~self} 编码（E-0017 形态）
+in_ECX[0x79..0x83] = 0;  in_ECX[0x7e] = 0xffffffff;  // -1（无选中）
+in_ECX[0x8c] = 0x3ca3d70a;                     // 0.02f
+in_ECX[0x80..0x83] = 0x3c570a3d;               // 0.0125f ×4
+```
+
+FUN_6f0bddc0（CControl）：CSpriteFrame 基构 → 双槽 CControl vtable →
++0x1b0..+0x1dc 清零（0x6c..0x77）、local_8=7、+0x1e0=1 →
+FUN_6f0be2d0(1)/FUN_6f0be300(0)/FUN_6f0a1290(2) 三件（体未取证，未决）。
+
+FUN_6f0a4700（CBackdropFrame）：FUN_6f0a3de0（CModelFrame：CFrame 基构 +
+双槽 CModelFrame vtable + +0x168..+0x170 清零）→ 双槽 CBackdropFrame vtable
+→ +0x1b8=0x3ccccccd（0.025f）→ +0x1b0..+0x1dc 清零 → 标志位 |=0x20 再 |=2
+（双槽同写）→ +0x178..+0x190 清零。**对话背景是模型帧**（与 matrix.md
+「3D 菜单背景 CModelCinematic」面相邻，消费关系未证）。
+
+## 2. 尾组四函数翻案（E-0015「疑日志/追踪面」不成立）
+
+E-0015 疑「日志/追踪」——本刀四体全解，实为**淡入计时器 + 事件计时器 +
+键盘焦点上下文 + 通知位**：
+
+| 函数 | 定案 | 关键伪码 |
+|---|---|---|
+| FUN_6f0998e0 | 标志位+键盘焦点安装 | `*(this+0xb0) |= 0x10; FUN_6f09c170(0,0);` |
+| FUN_6f318130 | **CFadeTimer 构造** | `FUN_6f055c90(…); *in_ECX=CFadeTimer::vftable; FUN_6f7c0290(); …[0xc]=0x3c23d70a(0.01f), [0xd]=2, …` |
+| FUN_6f7c0290 | **CEventTimer 构造**（CFadeTimer 内嵌调用） | `in_ECX[1]=0; *in_ECX=CEventTimer::vftable; in_ECX[5]=0;` |
+| FUN_6f7c0690 | 侵入式链表节点/头初始化（无 vtable） | `*puVar1=puVar1; in_ECX[2]=~(uint)puVar1; *in_ECX=0;`（{next,prev~} 形态） |
+
+FUN_6f055c90 = **CObserver 构造**（CFadeTimer 的父类；观察者模式基座）。
+FUN_6f09c170（2547B，摘录）：`Ordinal_401(0x40, s___AUKEYBOARDFOCUSCONTEXT___,
+-2, 8)` 分配 **KEYBOARDFOCUSCONTEXT**（0x40B）→ 挂全局环 PTR_LOOP_6fb66340 →
+param_1 给定时把焦点矩形链换装 → `FUN_6f098890()` → param_2 走查
+`FUN_6f09a670`/`FUN_6f09a5a0(0)`/`FUN_6f09c8c0()` → `DAT_6fbb9d98` 卫兵与
+`FUN_6f09cca0(0,0,0)` 清理。**屏 2-16 十五屏共有的尾组 = 装焦点上下文 +
+建淡入/事件计时器**，与 E-0029 音频槽无冲突。
+
+## 3. PROFILE 解析主体 FUN_6f1897f0（E-0026 未决闭合）
+
+体 2687B。四段结构：
+
+1. **取缓冲节点**：`FUN_6f1888a0()`（=Profile.cpp 池分配，`Ordinal_401(
+   max(4,cap)+0x14,"Profile.cpp",0x7b,0)`，节点 {+0 next,+4 prev~,+0xc 容量,
+   +0x10 长度,+0x14 数据[]}）→ `memcpy(节点+0x14, 文件内容, param_1)` →
+   `节点+0x14+param_1 = 0` NUL 终止 → `节点[4]=节点[3]`。
+2. **链表搬家**：从原链摘除（补码/相对偏移双形解码，E-0017 TLinkedList
+   同族）→ 头插 `this+0x34` 环。
+3. **UTF-8 BOM 跳过**：`if (len>2 && b[0]==0xEF && b[1]==0xBB && b[2]==0xBF)
+   p += 3;`（-0x11/-0x45/-0x41 即 EF BB BF）。
+4. **六态状态机**（逐字符，EOF 出口补末对）：
+   - 态0（行首/空白）：`Ordinal_571()` 命中则跳过；`Ordinal_508(p, "//", 2)==0`
+     → 态1（**注释行**）；`*p=='['` → 态2（节）；否则 → 态4 记键起点 local_8。
+   - 态1/3（注释尾/节尾）：`Ordinal_571()` 命中 → 态0。
+   - 态2（节名内）：`*p==']'` → `*p=0` 终止节名 → 态3。
+   - 态4（键名内）：`*p=='='` → `*p=0`，local_c=p+1 记值起点 → 态5。
+   - 态5（值内）：`Ordinal_571()` 命中 → `*p=0`，`FUN_6f18bde0(键,值)` → 态0。
+   EOF 时若处态5 补发末对。
+
+**节名指针走 EDX 寄存器**（Ghidra 未显式示局部；由 FUN_6f189b20 的
+in_EDX 消费反推闭合，§3.1）。
+
+### 3.1 值语法与两级哈希插入（本刀最重的结构定案）
+
+FUN_6f18bde0(键, 值)：**逗号分隔 + 双引号感知**——值串按 `,` 切分，引号
+包裹段可含逗号且剥引号；逐 token 调
+`FUN_6f189b20(EDX=节名, param_1=键名, param_3=替换标志, param_4=token)`：
+
+```
+iVar2 = FUN_6f18b590(in_EDX);            // 节表（PROFILE 上）查/建 SECTION
+if (iVar2 == 0) { uVar3 = FUN_6f1888f0(param_4/intern); uVar4 = Ordinal_590(uVar3);
+                  puVar5 = FUN_6f18a450(uVar4,0,0); *puVar5=uVar4; puVar5[5]=uVar3; }
+puVar5 = FUN_6f18b500(param_1);          // 节内键表查/建（in_ECX=SECTION）
+if (puVar5 == 0) { … FUN_6f18a3b0(…) 同形插入 … }
+if (param_3 != 0) { … 沿 [7] 链清旧值（FUN_6f189030/6f188340/6f04d1f0）… }
+… 沿 [7] 走到值链尾，追加节点：
+puVar6 = FUN_6f04d150(1, s___AUKEYVALUE_ProfileInternal___, -2);   // KEYVALUE 池节点
+puVar6[6] = FUN_6f1888f0(param_4);       // +0x18 = intern 后的值串
+```
+
+即 **PROFILE = SECTION 哈希表（128 桶，E-0026）→ 节内 KEY 哈希 → KEYVALUE
+链表（一键多值，逗号切分）**。节点具名字符串 `??_AUKEYVALUE@ProfileInternal@@`
+把命名空间归属钉死到 ProfileInternal。
+
+### 3.2 查找底座（E-0026 未决闭合）
+
+- FUN_6f1891f0 = 薄包装：`if (FUN_6f18b590(in_EDX)) return FUN_6f18b500(); return 0;`
+  ——先节后键两跳。
+- FUN_6f18b590 / FUN_6f18b500：**同形 TAllocatorHashTable 查找**（伪码逐字
+  相同，接收者不同——前者接收者=PROFILE（节表），后者=SECTION（键表））：
+  `mask=this+0x24（-1=未初始化即拒绝）；Ordinal_590(名) 哈希；桶=this+0x1c
+  表 +8+(hash&mask)*0xc；沿 +4 补码链走；命中判 `*p==hash && (p[5]==名 ||
+  Ordinal_509(p[5],名,0x7fffffff)==0)`。节点 {+0 hash, +4 next~, +0x14 名}。
+- 同形实例现共 6 处：FUN_6f18b590/500（PROFILE）、FUN_6f04c1d0/6f04c0d0
+  （FileCache）、E-0027 处理器表（TSHashTable 变体）——**模板族定案**。
+
+## 4. 装载域句柄族 = FileCache（E-0026「内部句柄族」定名）
+
+- **FUN_6f048c10(&len, mode) = FileCache 打开**：
+  `FUN_6f1577e0()`（EnterCriticalSection）/`FUN_6f158440()`（Leave——
+  两函数体即一句 Critical Section 进出，Ghidra 判 LPCRITICAL_SECTION）；
+  `FUN_6f04c1d0(名)` 哈希查缓存项 → 未命中或 `DAT_6fbb8430==0` 走
+  `Ordinal_279`（错误路径，E-0014 已知 279=检档）返回 0；
+  `FUN_6f04a770()`（缓存单例 + `+0x34` 引用计数 +1）/`FUN_6f04a920()`（−1）；
+  mode≠0 且 `DAT_6fbb84e8` 时走借用：`FUN_6f04c0d0()` 查/`FUN_6f04bd10()`
+  建（intern+Ordinal_590+FUN_6f04b3b0 建节点），`*(node+0x18)=1`；
+  否则 **拷贝路径**：`Ordinal_401(项[0x1c]+1,"FileCache.cpp",0x284,0)` 分配
+  + `memcpy(dst, 项[0x18], 项[0x1c]+1)`（缓存条目 {+0x18 数据,+0x1c 长度}）；
+  `*param_1 = 项[0x1c]` 回传长度；mode≠0 再把 `项[0x18]` 所有权转出置 0。
+  **编译单元定名 FileCache.cpp——E-0026「内部句柄族」实为 Game.dll 侧文件
+  缓存**，bnserver 装载走缓存拷贝/借用。
+- **FUN_6f049800 = 关闭**：`if (DAT_6fbb8430 != 0 && buf==0) { Ordinal_403();
+  return 1; } return Ordinal_280();`——缓存拷贝缓冲走 403（释放），否则
+  **Ordinal_280 = Storm 侧文件句柄关闭**（从 Game.dll 调用形状钉死 280 与
+  281 成对：281 开/280 关，E-0026 未决半闭合；参数语义仍归 Storm 侧刀）。
+
+## 5. 本地零桥直读（同 E-0028/E-0050 纪律，PE 段表换算）
+
+### 5.1 DAT_6f964a00（INI 注释集）
+
+.rdata 文件偏移 0x963e00 处 4 字节 `2f 2f 00 00` = **"//"**，紧邻 `%s=`。
+即态0 的 `Ordinal_508(p, "//", 2)` 是注释前缀匹配（strncmp 形），bnserver
+族 INI 注释语法 `//` 定案（与 E-0021 bnserver 语料注释行互证口径）。
+
+### 5.2 DAT_6f95d420（FUN_6f0ca0f0 声音槽参表）
+
+6 u32 = `{0x251c(9500), 0x2422(9250), 0x2ee(750), 0x1f4(500), 0, 0}`，
+邻接 1.0f×2。非指针表。**0x2422 恰为第三族 ctor 第三实参**（E-0016
+`FUN_6f288a90(param_1,0,0x2422)`，本刀证该值沿 CControl→CSpriteFrame→CFrame
+下沉）；**0x2ee 恰为 CDialog 比较字**（`3-(this+0xa8==0x2ee)` 选槽 2/3）。
+同族数值互联成立，语义（ID/时长/音频参数）未证。
+
+### 5.3 浮点常量表
+
+0x3ca3d70a=0.02f（CListBoxWar3 +0x230）；0x3c570a3d=0.0125f（+0x200..+0x20c
+×4）；0x3c23d70a=0.01f（CFadeTimer +0x30）；0x3ccccccd=0.025f
+（CBackdropFrame +0x1b8）。
+
+## 6. 新序号形状（Game.dll 调用侧；本体在 Storm，未取证）
+
+| 序号 | 调用形状 | 归类 |
+|---|---|---|
+| 508 | `(str, "//", 2)` 返 0 即命中 | strncmp 族（注释前缀匹配用） |
+| 509 | `(a, b, 0x7fffffff)` 返 0 即相等 | strncmp/strnicmp 族（哈希命中复核） |
+| 571 | `()` 单参单字符判定，命中跳空白/行 | isspace 或 newline-only（**二读未决**，见 §8-2） |
+| 280/281 | 281 六参开/280 单参关 | Storm 文件系统开/关对（E-0026 续证） |
+| 590 | 字符串→哈希 | E-0026/27 已知，本刀 +3 处实例 |
+| 401/403 | 分配/释放 | E-0017 已知，本刀补 4 处编译单元/行号 |
+
+## 7. 互证
+
+- E-0020 三分族：对话框族/第三族类名与调用链逐环命中（FUN_6f0abdc0←17/18
+  包装、FUN_6f288a90←21 包装，e0016-ctors.txt 三调用点在档）；#23
+  CSpriteFrame 链向下延伸闭合。
+- E-0026：装载域双分支消费端全解（281/280/内部句柄/解析主体/键查找五项
+  未决中四项闭合，仅 281 逐参归 Storm 侧）；PROFILE 节哈希（128 桶/CONSTSTRI）
+  与本刀键表/KEYVALUE 链结构吻合。
+- E-0015：尾组四函数「疑日志/追踪」**翻案**为计时器+焦点上下文；其
+  「分布于屏 2-16」的分布面不受影响。
+- E-0021/E-0025：bnserver INI `//` 注释、逗号多值、引号包裹与已解出的
+  VER/ZONE/ENU 实体语法面相容（未逐行回放对拍，口径级互证）。
+- 池分配器 FUN_6f04d150（CDataAllocator.cpp）：KEYVALUE/LAYERNODE/
+  KEYBOARDFOCUSCONTEXT 三种具名节点同走此池，`Ordinal_401(count*size+4,
+  名, 行, 0)` + 空闲链 + 可选 memset——与 Ordinal_401 家族口径一致。
+
+## 8. 适用范围与未决
+
+已证：32 函数静态结构与调用序；构造基族四链类名/层级/字段初值；尾组
+语义；PROFILE 文法（BOM/注释/节/键/值/逗号多值/引号）与双层哈希+KEYVALUE
+链结构；FileCache 开关/借用/拷贝两路；6 处哈希模板同形；2 处本地表值。
+不含运行时行为（消息循环/焦点流转/声音播放/淡入推进）。
+
+未决：
+1. Ordinal_571（isspace vs newline-only）与 Ordinal_508/509/280/281 逐参
+   语义——本体在 Storm.dll，须 Storm 侧刀（storm127.snapshot 在库）。
+2. 状态机空白处理二读：若 571=isspace，则值在首个空白截断（"key = a b"
+   值="a"）且行中注释会截断；若 newline-only 则值=整行。两种读法对
+   FUN_6f18bde0 的输入形状不同，**实现侧暂不得二选一**，等 Storm 侧 571
+   定案。
+3. CControl 三尾件 FUN_6f0be2d0/6f0be300/6f0a1290 与 CDialog 面三件
+   FUN_6f0bcca0/6f0ca670/6f0bd520/6f0bd630 体未取证（下一层）。
+4. KEYBOARDFOCUSCONTEXT 内部（FUN_6f098890/6f09a670/6f09a5a0/6f09c8c0/
+   6f09cca0）与 PTR_LOOP_6fb66340 环的消费面。
+5. DAT_6f95d420 数值语义（§5.2）与 this+0xa8 的写入方。
+6. FUN_6f09c170 中 param_1 焦点矩形链的来源（屏幕包装侧）。
+7. PROFILE 持久化写侧（E-0026 未决沿袭，无地址锚）。
+
+## 9. 复现
+
+- 桥投递：`node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e52{a,b,c}*.json`
+  （配方在库可重投；e52a 含 open_binary 用 E: 真路径 + game127.snapshot）。
+- 本地直读：§5 三处按 evidence/parsers/probe_e0050_fdf_tables.py 同款
+  PE 段表换算（.text 0x1000/0x94ce9a、.rdata 0x94e000/0x20a25a、.data
+  0xb59000/0xa163c，与 E-0028/E-0035/E-0050 断言一致）。
