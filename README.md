@@ -9,9 +9,9 @@
 日常只保留三个入口（PowerShell）：
 
 ```powershell
-./project.ps1 test
-./project.ps1 build
-./project.ps1 package
+./war3rs.ps1 test
+./war3rs.ps1 build
+./war3rs.ps1 package
 ```
 
 测试与编译只针对新工程 crate（当前仅 war3 骨架），不能代表原版一致性验收。当前尚无经重新核验的独立游戏入口，因此打包明确拒绝生成冒充成品的安装包。
