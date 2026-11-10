@@ -110,15 +110,20 @@ def decode_one(b, i, va):
         if reg == 6:
             return total, "push", target
         raise Undecodable("FF /%d 未覆盖" % reg)
-    if op == 0x83:
+    if op in (0x80, 0x83):
         n, mod, rm, reg = modrm_len(b, i + 1)
         _n, mod2, reg2, rm2, disp2 = modrm_parts(b, i + 1)
         imm = b[i + 1 + n]
         mnem = {0: "add", 1: "or", 4: "and", 5: "sub", 6: "xor", 7: "cmp"}.get(reg)
         if mnem is None:
-            raise Undecodable("83 /%d" % reg)
+            raise Undecodable("%02x /%d" % (op, reg))
         dst = REGS[rm] if mod == 3 else render_mem(mod2, rm2, disp2)
-        return 1 + n + 1, mnem, "%s, 0x%x" % (dst, imm)
+        if op == 0x80:
+            dst = ("%s, 0x%x" % (REGS[rm], imm)) if mod == 3 else \
+                  ("byte %s, 0x%x" % (dst, imm))
+        else:
+            dst = "%s, 0x%x" % (dst, imm)
+        return 1 + n + 1, mnem, dst
     if op == 0x81:
         n, mod, rm, reg = modrm_len(b, i + 1)
         imm = struct.unpack_from("<I", b, i + 1 + n)[0]
@@ -149,6 +154,9 @@ def decode_one(b, i, va):
         if op in (0x89, 0x88):
             return 1 + n, mnem, "%s, %s" % (operand, REGS[reg])
         return 1 + n, mnem, "%s, %s" % (REGS[reg], operand)
+    if 0xB0 <= op <= 0xB7:
+        byte_regs = ["al", "cl", "dl", "bl", "ah", "ch", "dh", "bh"]
+        return 2, "mov", "%s, 0x%x" % (byte_regs[op - 0xB0], b[i + 1])
     if 0xB8 <= op <= 0xBF:
         imm = struct.unpack_from("<I", b, i + 1)[0]
         return 5, "mov", "%s, 0x%x" % (REGS[op - 0xB8], imm)

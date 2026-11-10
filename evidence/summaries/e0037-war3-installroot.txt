@@ -1,0 +1,119 @@
+# E-0037 War3.exe 启动自注册安装根（probe_e0037_installroot.py 确定性重生成）
+# 目标 War3.exe sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2（514536B）image_base=0x400000 节=6
+# AddressOfEntryPoint RVA=0x45ab VA=0x4045ab；.text va=0x1000 rsize=0x5a400
+# 方法：本地 PE + 线性解码（parse_e0034 解码器）；无 REA、无视觉推断。
+
+## 关键 IAT 槽（War3.exe 导入表）
+  0x0045c264 → KERNEL32.dll!GetModuleFileNameA
+  0x0045c28c → MSVCR120.dll!strcpy_s
+  0x0045c38c → Storm.dll!#570
+  0x0045c394 → Storm.dll!#425
+
+## 自有跳板（FF 25 <abs32>）
+  RVA 0x4330: ff 25 8c c3 45 00 → IAT 0x45c38c (Storm.dll!#570)
+  RVA 0x433c: ff 25 94 c3 45 00 → IAT 0x45c394 (Storm.dll!#425)
+
+## Storm.dll 目标序号导出（仅序号，无具名）
+  序号 570 rva=0x03a610 va=0x1503a610 name=<仅序号>
+  序号 425 rva=0x0366a0 va=0x150366a0 name=<仅序号>
+
+## War3.exe 字符串常量（NUL 结尾完整串；相邻前一字节非 NUL 时单列）
+  'InstallPath' file=0x5b1d8 RVA=0x5c9d8 VA=0x45c9d8 (.rdata) 完整串
+  'GamePath'    file=0x5b1cc RVA=0x5c9cc VA=0x45c9cc (.rdata) 完整串，前一字节=0x40（紧邻上一常量）
+  'Warcraft III' file=0x5b1e4 RVA=0x5c9e4 VA=0x45c9e4 (.rdata) 完整串
+
+## 跨二进制字符串核对（文件偏移计数）
+  # InstallPath/GamePath 只出现在启动壳；两个 DLL 均无，故路径写入方只有 War3.exe。
+  War3.exe   InstallPath=1  GamePath=1  Warcraft III=1  Software\\Blizzard Entertainment=0  Software\\Battle.net=0
+  Game.dll   InstallPath=0  GamePath=0  Warcraft III=19  Software\\Blizzard Entertainment=0  Software\\Battle.net=0
+  Storm.dll  InstallPath=0  GamePath=0  Warcraft III=0  Software\\Blizzard Entertainment=1  Software\\Battle.net=1
+
+### 0x2150 入口→首个 ret（空路径早退分支）（RVA 0x2150..）
+  002150  55                       push ebp              
+  002151  8b ec                    mov ebp, esp          
+  002153  81 ec 34 0c 00 00        sub imm32 0xc34       
+  002159  a1 b8 90 46 00           mov eax, [0x4690b8]   
+  00215e  33 c5                    xor eax, ebp          
+  002160  89 45 fc                 mov [ebp-0x4], eax    
+  002163  ba 18 06 00 00           mov edx, 0x618        
+  002168  8d 8d cc f3 ff ff        lea ecx, [ebp-0xc34]  
+  00216e  e8 4d 0f 00 00           call 0x30c0             ; helper 0x30c0 (GetModuleFileNameA 包装)
+  002173  8d 85 cc f3 ff ff        lea eax, [ebp-0xc34]  
+  002179  50                       push eax              
+  00217a  8d 85 e4 f9 ff ff        lea eax, [ebp-0x61c]  
+  002180  68 18 06 00 00           push 0x618            
+  002185  50                       push eax              
+  002186  ff 15 8c c2 45 00        call [0x45c28c]         ; MSVCR120.dll!strcpy_s
+  00218c  83 c4 0c                 add esp, 0xc          
+  00218f  80 bd e4 f9 ff ff 00     cmp byte [ebp-0x61c], 0x0
+  002196  75 10                    jne 0x21a8            
+  002198  33 c0                    xor eax, eax          
+  00219a  8b 4d fc                 mov ecx, [ebp-0x4]    
+  00219d  33 cd                    xor ecx, ebp          
+  00219f  e8 e6 22 00 00           call 0x448a             ; cookie-check 形态（cmp ecx,[__security_cookie]）
+  0021a4  8b e5                    mov esp, ebp          
+  0021a6  5d                       pop ebp               
+  0021a7  c3                       ret                   
+  # 共 25 条，止于 0x21a7 ret
+
+### 0x21a8 正常路径（写入 InstallPath/GamePath）（RVA 0x21a8..）
+  0021a8  b2 5c                    mov dl, 0x5c          
+  0021aa  8d 8d e4 f9 ff ff        lea ecx, [ebp-0x61c]  
+  0021b0  e8 7b 21 00 00           call 0x4330             ; thunk->Storm.dll!#570
+  0021b5  85 c0                    test eax, eax         
+  0021b7  74 df                    je 0x2198             
+  0021b9  c6 40 01 00              mov [eax+0x1], 0x0    
+  0021bd  8d 85 e4 f9 ff ff        lea eax, [ebp-0x61c]  
+  0021c3  50                       push eax              
+  0021c4  6a 04                    push 0x4              
+  0021c6  68 d8 c9 45 00           push 0x45c9d8           ; 'InstallPath'
+  0021cb  68 e4 c9 45 00           push 0x45c9e4           ; 'Warcraft III'
+  0021d0  e8 67 21 00 00           call 0x433c             ; thunk->Storm.dll!#425
+  0021d5  8d 85 cc f3 ff ff        lea eax, [ebp-0xc34]  
+  0021db  50                       push eax              
+  0021dc  6a 04                    push 0x4              
+  0021de  68 cc c9 45 00           push 0x45c9cc           ; 'GamePath'
+  0021e3  68 e4 c9 45 00           push 0x45c9e4           ; 'Warcraft III'
+  0021e8  e8 4f 21 00 00           call 0x433c             ; thunk->Storm.dll!#425
+  0021ed  8b 4d fc                 mov ecx, [ebp-0x4]    
+  0021f0  33 cd                    xor ecx, ebp          
+  0021f2  e8 93 22 00 00           call 0x448a             ; cookie-check 形态（cmp ecx,[__security_cookie]）
+  0021f7  8b e5                    mov esp, ebp          
+  0021f9  5d                       pop ebp               
+  0021fa  c3                       ret                   
+  # 共 24 条，止于 0x21fa ret
+
+### GetModuleFileNameA 包装 0x30c0（RVA 0x30c0..）
+  0030c0  52                       push edx              
+  0030c1  51                       push ecx              
+  0030c2  6a 00                    push 0x0              
+  0030c4  ff 15 64 c2 45 00        call [0x45c264]         ; KERNEL32.dll!GetModuleFileNameA
+  0030ca  c3                       ret                   
+  # 共 5 条，止于 0x30ca ret
+
+## 启动顺序（同一启动函数内）
+  call 0x2150 @RVA 0x22a2（所属函数序 RVA 0x2280）
+  push "Game.dll" @RVA 0x237e；紧随 call [0x45c260]=KERNEL32.dll!LoadLibraryA @RVA 0x2383
+  # 0x22a2 的 call 0x2150 先于 Game.dll 载入点 0x2383：
+  # 启动壳在加载 Game.dll 之前完成 InstallPath/GamePath 写入。
+
+## 指令事实（逐条可回溯上方反汇编）
+  * 0x2150 栈帧 0xc34；[ebp-0xc34] 为模块路径缓冲（0x618 字节）
+  * call 0x30c0 的包装体为 push edx; push ecx; push 0; call [GetModuleFileNameA]; ret
+    → GetModuleFileNameA(hModule=NULL, lpFilename=ecx, nSize=edx)，ANSI 路径
+  * call [strcpy_s] 形参为 (dest=[ebp-0x61c], size=0x618, src=[ebp-0xc34])
+  * cmp byte [ebp-0x61c],0 / jne 0x21a8：空串走早退，返回 0，不写注册表
+  * call Storm#570 前的现场：ecx=[ebp-0x61c]，dl=0x5c('\\')；返回值判空
+    - 返回空（未找到反斜杠）时 je 0x2198，返回 0，同样不写
+  * 非空时 mov byte [eax+1],0：保留最后一个反斜杠、截断其后内容
+  * 两次 call Storm#425 的压栈序均为：数据指针、0x4、值名、键 "Warcraft III"
+    - InstallPath ← 截断后的模块目录（含尾反斜杠）
+    - GamePath    ← [ebp-0xc34] 完整模块路径
+  * 两分支均以 __security_check_cookie 形态收尾（cmp ecx,[0x4690b8]）
+
+## 未决项（不以下列猜测推进实现）
+  1. Storm#570 为仅序号导出，上游 API 名称未证；只确证 ecx=buf/dl=char/返回指针。
+  2. Storm#425 第三实参 0x4 的语义（类型/长度/标志）未逐参证实；E-0033 只定族为写字符串。
+  3. Game.dll 运行时是否/如何读取 InstallPath，仍待 REA（job-e37-installroot.json）闭合。
+  4. 本探针不覆盖 GetModuleFileNameA 失败/截断行为，也不推断路径规范化。
+

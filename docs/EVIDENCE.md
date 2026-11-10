@@ -514,3 +514,17 @@ REA 证据 ID / 原始结果 / 地址：
 **认领（2026-11-10 14:47，第五窗/本地实现线）：E-0032 偏好读写路径语义**——闭合 E-0005/E-0009/E-0028 三项未决（名称↔id 代码级证实、f0=1 字符串型读取路径、注册表写侧路径）。刀面：`crates/war3/src/prefs.rs` + `crates/war3/tests/prefs_e0032.rs` + 本条登记；不触 `src/fdf`、`src/mpq`、`src/rtti`（他窗刀面）。桥前缀 `e32`，目标保持 Game.dll/game127.snapshot 不切。验收输入/预期：① 表基址 0x6f950dd0 的 data xref 集合定案（读/写/构造侧函数清单，多一个少一个均须核归属）；② 读侧 `FUN_6f023ed0` 伪码显示注册表值名取自表项 p2 链（非独立名数组），且 f0 分支决定字符串/数值取值路径；③ 写侧函数定位并给出与读侧共用同表的证据；④ 未闭合项如实留开，不得以推断补齐。
 
 **认领（2026-11-10，第五窗/取证线）：E-0037 安装根来源（Game.dll）+ E-0038 MPQ 266/293 覆盖优先级与 Storm 304 hive/根（Storm.dll）**——job 已备：`evidence/jobs/job-e37-installroot.json`、`job-e38-mpq-priority.json`；共享桥当前冷（驱动未运行、队列 3 项他窗任务），按 AGENTS 不冷启、不提交，待桥热且目标空闲后按 job 投递。验收输入/预期：① `FUN_6f021080`/`FUN_6f0475b0` 伪码与 callees 给出安装根来源（注册表值名/API/回退序）；② Storm 266/293 伪码给出 mode=2/6 的覆盖方向与返回码语义；③ Storm 304 内部走线与 `Software\Blizzard Entertainment\`/`Software\Battle.net\` xref 给出 hive 与根前缀。刀面仅 `evidence/jobs/job-e37-*`、`job-e38-*` 与后续证据登记，不触他窗源码。
+
+### E-0037 启动壳自注册安装根 InstallPath/GamePath（部分闭合，2026-11-10 第五窗/取证线，零桥）
+
+- 目标：`War3.exe` sha256 `487622df…2c7ee5e0f2`（514,536B）image_base `0x400000`，EntryPoint RVA `0x45ab`。本条**零桥**，本地 PE + 长度精确线性解码。
+- 产物：`evidence/parsers/probe_e0037_installroot.py` → `evidence/summaries/e0037-war3-installroot.txt`（确定性重生成）。解码器复用 E-0034，增量补 `0x80` 组 1 imm8 与 `0xB0..=0xB7 mov r8,imm8`；重跑 E-0034 输出字节不变（`git diff` 空）。
+- **函数 `0x2150` 两分支**（完整反汇编在摘要）：
+  1. `0x30c0` 包装 `push edx; push ecx; push 0; call [GetModuleFileNameA]; ret` → 取 `GetModuleFileNameA(NULL, [ebp-0xc34], 0x618)`（ANSI 完整模块路径）。
+  2. `strcpy_s([ebp-0x61c], 0x618, [ebp-0xc34])`；首字节为 0 → `xor eax,eax` 返回，不写。
+  3. 非空 → `Storm!#570`（`ecx=[ebp-0x61c]`，`dl=0x5c`）找最后反斜杠；返回空 → `je 0x2198` 返回 0；非空 → `mov byte [eax+1],0`（保留尾反斜杠、截断文件名为目录）。
+  4. 连续两次 `Storm!#425`，压栈序均为 **数据指针、`0x4`、值名、键 `"Warcraft III"`**：`InstallPath` ← 截断后的目录（`[ebp-0x61c]`）；`GamePath` ← 完整模块路径（`[ebp-0xc34]`）。两分支均以 MSVC `__security_check_cookie` 形态收尾。
+- **写入先于 Game.dll 装载**：`0x2150` 唯一调用点 `0x22a2`，位于 E-0034 已闭合的启动桩 `0x2280` 内；同函数 `LoadLibraryA("Game.dll")` 在 `0x2383` 之后（E-0034 摘要逐条可核）。故启动壳在加载引擎前自注册安装根。
+- **字符串归属**：`InstallPath`/`GamePath` 仅在 `War3.exe` 各 1 处（`0x45c9d8`/`0x45c9cc`），`Game.dll` 与 `Storm.dll` 均 0 处；`"Warcraft III"`（`0x45c9e4`）在 `War3.exe` 1 处、`Game.dll` 19 处、`Storm.dll` 0 处；Storm 独有注册表根 `Software\Blizzard Entertainment\` 与 `Software\Battle.net\` 各 1 处。与 E-0032/E-0033 的「Storm 425 = 写串、根在 Storm」一致，并提供 425 调用形状的第三方交叉印证。
+- 适用范围：安装根的**写入方与值构造**（启动壳，静态）。**不含** Game.dll 的读取路径、Storm 570 的 API 身份、425 第三实参 `0x4` 的语义。
+- 未决：① Storm `#570` 仅序号导出，API 名未证（只证 `ecx=buf`/`dl=char`/返回指针）；② 425 第三实参 `0x4` 的类型/长度/标志未逐参证实；③ Game.dll 运行时读取 InstallPath 的路径仍待 `job-e37-installroot.json`（REA，桥冷未投递）；④ 未覆盖 `GetModuleFileNameA` 失败/截断与路径规范化。
