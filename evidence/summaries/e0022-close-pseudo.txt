@@ -1,0 +1,191 @@
+===== 0x6f0ea500 伪码 (4153 chars) =====
+
+void FUN_6f0ea500(void)
+
+{
+  int iVar1;
+  int in_ECX;
+  byte *pbVar2;
+  code *pcVar3;
+  float fVar4;
+  double dVar5;
+  float fVar6;
+  float fVar7;
+  int local_80;
+  undefined4 *local_7c;
+  int local_78;
+  float local_68;
+  float fStack_64;
+  float fStack_60;
+  float fStack_5c;
+  float local_58;
+  float local_54;
+  float local_50;
+  float local_4c;
+  undefined4 local_48;
+  undefined4 uStack_44;
+  undefined4 uStack_40;
+  undefined4 uStack_3c;
+  undefined1 local_38 [52];
+  
+  local_58 = (float)*(byte *)(in_ECX + 0x502) * 0.003921569;
+  local_54 = (float)*(byte *)(in_ECX + 0x501) * 0.003921569;
+  local_50 = (float)*(byte *)(in_ECX + 0x500) * 0.003921569;
+  local_4c = (float)*(byte *)(in_ECX + 0x503) * 0.003921569;
+  local_48 = 0;
+  uStack_44 = 0;
+  uStack_40 = 0;
+  uStack_3c = 0x437f0000;
+  FUN_6f0f0f30(in_ECX + 0x13c);
+  glLightModelfv(0xb53,&local_48);
+  local_78 = 8;
+  local_7c = (undefined4 *)(in_ECX + 0x4c8);
+  local_80 = 0x4000;
+  pbVar2 = (byte *)(in_ECX + 0x3bd);
+  do {
+    local_68 = 0.0;
+    fStack_64 = 0.0;
+    fStack_60 = 0.0;
+    fStack_5c = 0.0;
+    glLightfv(local_80,0x1202,&local_48);
+    if (*(int *)(pbVar2 + -0x11) == 0) {
+      fVar4 = -*(float *)(pbVar2 + -9);
+      fVar6 = -*(float *)(pbVar2 + -0xd);
+      fVar7 = -*(float *)(pbVar2 + -5);
+      dVar5 = (double)(fVar4 * fVar4 + fVar6 * fVar6 + fVar7 * fVar7 + 0.0);
+      libm_sse2_sqrt_precise();
+      fStack_5c = 1.0 / (float)dVar5;
+      local_68 = fVar6 * fStack_5c;
+      fStack_64 = fVar4 * fStack_5c;
+      fStack_60 = fVar7 * fStack_5c;
+      fStack_5c = fStack_5c * 0.0;
+    }
+    else {
+      local_68 = *(float *)(pbVar2 + -0xd);
+      fStack_64 = *(float *)(pbVar2 + -9);
+      fStack_60 = *(float *)(pbVar2 + -5);
+      fStack_5c = 1.0;
+    }
+    glLightfv(local_80,0x1203,&local_68);
+    if (*(int *)(pbVar2 + -0x15) == 0) {
+      glDisable(local_80);
+    }
+    else {
+      glEnable(local_80);
+    }
+    fStack_5c = *(float *)(pbVar2 + 7) * 0.003921569;
+    local_68 = (float)pbVar2[1] * fStack_5c;
+    fStack_64 = (float)*pbVar2 * fStack_5c;
+    fStack_60 = (float)pbVar2[-1] * fStack_5c;
+    fStack_5c = (float)pbVar2[2] * fStack_5c;
+    glLightfv(local_80,0x1200,&local_68);
+    fStack_5c = *(float *)(pbVar2 + 0xb) * 0.003921569;
+    local_68 = (float)pbVar2[5] * fStack_5c;
+    fStack_64 = (float)pbVar2[4] * fStack_5c;
+    fStack_60 = (float)pbVar2[3] * fStack_5c;
+    fStack_5c = (float)pbVar2[6] * fStack_5c;
+    glLightfv(local_80,0x1201,&local_68);
+    *local_7c = 1;
+    glLightf(local_80,0x1208,*(undefined4 *)(in_ECX + 0x4e8));
+    glLightf(local_80,0x1209,*(undefined4 *)(in_ECX + 0x4ec));
+    pbVar2 = pbVar2 + 0x24;
+    local_7c = local_7c + 1;
+    local_80 = local_80 + 1;
+    local_78 = local_78 + -1;
+  } while (local_78 != 0);
+  FUN_6f1aa2b0(in_ECX + 0x13c);
+  FUN_6f0f0f30(local_38);
+  *(undefined4 *)(in_ECX + 0xbe0) = 0;
+  glFogi(0xb65,*(undefined4 *)(&DAT_6fb66c60 + *(int *)(in_ECX + 0x4f0) * 4));
+  glFogf(0xb63,*(undefined4 *)(in_ECX + 0x4f4));
+  glFogf(0xb64,*(undefined4 *)(in_ECX + 0x4f8));
+  glFogf(0xb62,*(undefined4 *)(in_ECX + 0x4fc));
+  glFogfv(0xb66,&local_58);
+  iVar1 = FUN_6f0ea2a0(0);
+  pcVar3 = glEnable_exref;
+  if (iVar1 == 0) {
+    glDisable(0xb50);
+    pcVar3 = glEnable_exref;
+  }
+  else {
+    glEnable(0xb50);
+  }
+  FUN_6f0ea2a0(1);
+  iVar1 = FUN_6f0ea2d0();
+  if (iVar1 == 0) {
+    glDisable(0xb60);
+  }
+  else {
+    (*pcVar3)();
+  }
+  iVar1 = FUN_6f0ea2a0(2);
+  glDepthFunc((-(uint)(iVar1 != 0) & 0xfffffffc) + 0x207);
+  glDepthMask(*(undefined1 *)(in_ECX + 0x574));
+  iVar1 = FUN_6f0ea2a0(4);
+  if (iVar1 == 0) {
+    glDisable(0xb44);
+  }
+  else {
+    (*pcVar3)();
+  }
+  iVar1 = FUN_6f0ea2a0(5);
+  glDrawBuffer((iVar1 != 0) + 0x404);
+  (*pcVar3)(0xb71);
+  glEnableClientState(0x8074);
+  glTexGeni(0x2000,0x2500,0x2402);
+  glTexGeni(0x2001,0x2500,0x2402);
+  glEnable(0xb57);
+  glColorMaterial(0x408,0x1602);
+  glEnable(0xc11);
+  glEnable(0x8037);
+  *(undefined4 *)(in_ECX + 0x520) = 1;
+  FUN_6f0e5270();
+  FUN_6f0e54f0();
+  FUN_6f0f0a90();
+  return;
+}
+
+
+===== 0x6f0e7910 伪码 (455 chars) =====
+
+void FUN_6f0e7910(void)
+
+{
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x580) != 0) {
+    FUN_6f0eb580();
+    FUN_6f0ebe10();
+    FUN_6f0ebe90();
+    *(undefined4 *)(in_ECX + 0x580) = 0;
+  }
+  if (*(HDC *)(in_ECX + 0x57c) != (HDC)0x0) {
+    SetDeviceGammaRamp(*(HDC *)(in_ECX + 0x57c),(LPVOID)(in_ECX + 0x584));
+    ReleaseDC(*(HWND *)(in_ECX + 0x578),*(HDC *)(in_ECX + 0x57c));
+    *(undefined4 *)(in_ECX + 0x57c) = 0;
+  }
+  return;
+}
+
+
+===== 0x6f0e3210 伪码 (335 chars) =====
+
+undefined4 FUN_6f0e3210(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  
+  iVar1 = Ordinal_289(0);
+  if (iVar1 == 0) {
+    return 0;
+  }
+  FUN_6f0e3160();
+  FUN_6f0e3360(param_1,param_2,param_3);
+  FUN_6f0e94f0(param_1,param_2,param_3);
+  FUN_6f0e3050();
+  FUN_6f155290();
+  return 1;
+}
+
+
+===== callers 0x6f0e74e0 ===== 
