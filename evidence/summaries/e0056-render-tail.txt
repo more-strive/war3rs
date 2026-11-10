@@ -1,0 +1,274 @@
+# E-0056 G1 渲染初始化链收尾（probe_e0056_render_tail.py 确定性重生成）
+# 身份：Game.dll 长度=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# .text va=0x6f001000 rsize=0x94d000；解码器=E-0049 并集（e46）；decode_function=E-0054 模块复用
+
+## ①③ 四体定界
+
+| 入口 | 跨度 | 指令 | ret | 直接调用 | CC | 未解码 |
+|---|---|---|---|---|---|---|
+| 0x6f0e50a0 | 0x6f0e50a0..0x6f0e50b4 (20B) | 6 | 1 | — | Y | 0 |
+| 0x6f0e3160 | 0x6f0e3160..0x6f0e3172 (18B) | 5 | 0 | 0x6f0e2e90 | Y | 0 |
+| 0x6f0e3050 | 0x6f0e2e90..0x6f0e30f9 (617B) | 110 | 2 | 0x6f155290,0x6f0e3790,0x6f0e3180,0x6f771125,0x6f0e3360,0x6f771125,0x6f155860 | Y | 0 |
+| 0x6f155290 | 0x6f155290..0x6f1552aa (26B) | 6 | 1 | — | Y | 0 |
+
+### FUN_6f0e50a0
+  6f0e50a0  55                       push     ebp
+  6f0e50a1  8b ec                    mov      ebp, esp
+  6f0e50a3  f3 0f 10 45 08           movss    xmm0, [ebp+0x8]
+  6f0e50a8  f3 0f 11 81 d8 00 00 00  movss    [ecx+0xd8], xmm0
+  6f0e50b0  5d                       pop      ebp
+  6f0e50b1  c2 08 00                 ret      0x8
+  ; ret 后 CC 填充=函数尾证据
+
+### FUN_6f0e3160
+  6f0e3160  33 c9                    xor      ecx, ecx
+  6f0e3162  e8 29 fd ff ff           call     0x6f0e2e90
+  6f0e3167  8b 0d 20 54 bc 6f        mov      ecx, [0x6fbc5420]
+  6f0e316d  8b 01                    mov      eax, [ecx]
+  6f0e316f  ff 60 10                 jmp      [eax+0x10]
+  ; ret 后 CC 填充=函数尾证据
+
+### FUN_6f0e3050
+  6f0e2e90  55                       push     ebp
+  6f0e2e91  8b ec                    mov      ebp, esp
+  6f0e2e93  83 ec 1c                 sub      esp, 0x1c
+  6f0e2e96  a1 74 a7 b6 6f           mov      eax, [0x6fb6a774]
+  6f0e2e9b  33 c5                    xor      eax, ebp
+  6f0e2e9d  89 45 fc                 mov      [ebp-0x4], eax
+  6f0e2ea0  8b 15 44 54 bc 6f        mov      edx, [0x6fbc5444]
+  6f0e2ea6  56                       push     esi
+  6f0e2ea7  8b f1                    mov      esi, ecx
+  6f0e2ea9  85 d2                    test     edx, edx
+  6f0e2eab  75 14                    jne      0x6f0e2ec1
+  6f0e2ead  e8 ce 02 00 00           call     0x6f0e3180
+  6f0e2eb2  33 d2                    xor      edx, edx
+  6f0e2eb4  83 f8 ff                 cmp      eax, 0xff
+  6f0e2eb7  0f 95 c2                 setne    edx
+  6f0e2eba  42                       inc      edx
+  6f0e2ebb  89 15 44 54 bc 6f        mov      [0x6fbc5444], edx
+  6f0e2ec1  83 fa 01                 cmp      edx, 0x1
+  6f0e2ec4  74 6f                    je       0x6f0e2f35
+  6f0e2ec6  85 f6                    test     esi, esi
+  6f0e2ec8  75 16                    jne      0x6f0e2ee0
+  6f0e2eca  56                       push     esi
+  6f0e2ecb  ff 15 fc e7 94 6f        call     [0x6f94e7fc]  ; USER32!ClipCursor
+  6f0e2ed1  5e                       pop      esi
+  6f0e2ed2  8b 4d fc                 mov      ecx, [ebp-0x4]
+  6f0e2ed5  33 cd                    xor      ecx, ebp
+  6f0e2ed7  e8 49 e2 68 00           call     0x6f771125
+  6f0e2edc  8b e5                    mov      esp, ebp
+  6f0e2ede  5d                       pop      ebp
+  6f0e2edf  c3                       ret      
+  6f0e2ee0  83 3d 20 54 bc 6f 00     cmp      [0x6fbc5420], 0x0
+  6f0e2ee7  74 4c                    je       0x6f0e2f35
+  6f0e2ee9  e8 72 04 00 00           call     0x6f0e3360
+  6f0e2eee  85 c0                    test     eax, eax
+  6f0e2ef0  74 43                    je       0x6f0e2f35
+  6f0e2ef2  8d 4d ec                 lea      ecx, [ebp-0x14]
+  6f0e2ef5  51                       push     ecx
+  6f0e2ef6  50                       push     eax
+  6f0e2ef7  ff 15 f0 e7 94 6f        call     [0x6f94e7f0]  ; USER32!GetWindowRect
+  6f0e2efd  83 45 ec 02              add      [ebp-0x14], 0x2
+  6f0e2f01  8d 45 ec                 lea      eax, [ebp-0x14]
+  6f0e2f04  83 45 f0 02              add      [ebp-0x10], 0x2
+  6f0e2f08  83 6d f4 02              sub      [ebp-0xc], 0x2
+  6f0e2f0c  83 6d f8 02              sub      [ebp-0x8], 0x2
+  6f0e2f10  50                       push     eax
+  6f0e2f11  ff 15 fc e7 94 6f        call     [0x6f94e7fc]  ; USER32!ClipCursor
+  6f0e2f17  85 c0                    test     eax, eax
+  6f0e2f19  75 1a                    jne      0x6f0e2f35
+  6f0e2f1b  8d 45 e4                 lea      eax, [ebp-0x1c]
+  6f0e2f1e  50                       push     eax
+  6f0e2f1f  ff 15 f8 e7 94 6f        call     [0x6f94e7f8]  ; USER32!GetCursorPos
+  6f0e2f25  85 c0                    test     eax, eax
+  6f0e2f27  74 0c                    je       0x6f0e2f35
+  6f0e2f29  ff 75 e8                 push     [ebp-0x18]
+  6f0e2f2c  ff 75 e4                 push     [ebp-0x1c]
+  6f0e2f2f  ff 15 f4 e7 94 6f        call     [0x6f94e7f4]  ; USER32!SetCursorPos
+  6f0e2f35  8b 4d fc                 mov      ecx, [ebp-0x4]
+  6f0e2f38  33 cd                    xor      ecx, ebp
+  6f0e2f3a  5e                       pop      esi
+  6f0e2f3b  e8 e5 e1 68 00           call     0x6f771125
+  6f0e2f40  8b e5                    mov      esp, ebp
+  6f0e2f42  5d                       pop      ebp
+  6f0e2f43  c3                       ret      
+  6f0e3050  a1 c4 65 b6 6f           mov      eax, [0x6fb665c4]
+  6f0e3055  6a 00                    push     0x0
+  6f0e3057  6a 00                    push     0x0
+  6f0e3059  ff 35 38 54 bc 6f        push     [0x6fbc5438]
+  6f0e305f  83 f8 ff                 cmp      eax, 0xff
+  6f0e3062  75 15                    jne      0x6f0e3079
+  6f0e3064  8b 0d 20 54 bc 6f        mov      ecx, [0x6fbc5420]
+  6f0e306a  6a 00                    push     0x0
+  6f0e306c  ff 35 34 54 bc 6f        push     [0x6fbc5434]
+  6f0e3072  8b 01                    mov      eax, [ecx]
+  6f0e3074  ff 50 0c                 call     [eax+0xc]
+  6f0e3077  eb 61                    jmp      0x6f0e30da
+  6f0e3079  8d 0c 40                 lea      ecx, [eax*2eax]
+  6f0e307c  a1 2c 54 bc 6f           mov      eax, [0x6fbc542c]
+  6f0e3081  8d 04 c8                 lea      eax, [ecx*8eax]
+  6f0e3084  8b 0d 20 54 bc 6f        mov      ecx, [0x6fbc5420]
+  6f0e308a  50                       push     eax
+  6f0e308b  ff 35 34 54 bc 6f        push     [0x6fbc5434]
+  6f0e3091  8b 11                    mov      edx, [ecx]
+  6f0e3093  ff 52 0c                 call     [edx+0xc]
+  6f0e3096  85 c0                    test     eax, eax
+  6f0e3098  75 40                    jne      0x6f0e30da
+  6f0e309a  8d 9b 00 00 00 00        lea      ebx, [ebx+0x0]
+  6f0e30a0  b9 f4 01 00 00           mov      ecx, 0x1f4
+  6f0e30a5  e8 b6 27 07 00           call     0x6f155860
+  6f0e30aa  a1 c4 65 b6 6f           mov      eax, [0x6fb665c4]
+  6f0e30af  6a 00                    push     0x0
+  6f0e30b1  6a 00                    push     0x0
+  6f0e30b3  ff 35 38 54 bc 6f        push     [0x6fbc5438]
+  6f0e30b9  8d 0c 40                 lea      ecx, [eax*2eax]
+  6f0e30bc  a1 2c 54 bc 6f           mov      eax, [0x6fbc542c]
+  6f0e30c1  8d 04 c8                 lea      eax, [ecx*8eax]
+  6f0e30c4  8b 0d 20 54 bc 6f        mov      ecx, [0x6fbc5420]
+  6f0e30ca  50                       push     eax
+  6f0e30cb  ff 35 34 54 bc 6f        push     [0x6fbc5434]
+  6f0e30d1  8b 11                    mov      edx, [ecx]
+  6f0e30d3  ff 52 0c                 call     [edx+0xc]
+  6f0e30d6  85 c0                    test     eax, eax
+  6f0e30d8  74 c6                    je       0x6f0e30a0
+  6f0e30da  33 c9                    xor      ecx, ecx
+  6f0e30dc  e8 af 21 07 00           call     0x6f155290
+  6f0e30e1  51                       push     ecx
+  6f0e30e2  8b c4                    mov      eax, esp
+  6f0e30e4  c7 00 00 00 00 ff        mov      [eax], 0xff000000
+  6f0e30ea  e8 a1 06 00 00           call     0x6f0e3790
+  6f0e30ef  b9 01 00 00 00           mov      ecx, 0x1
+  6f0e30f4  e9 97 fd ff ff           jmp      0x6f0e2e90
+  ; ret 后 CC 填充=函数尾证据
+
+### FUN_6f155290
+  6f155290  ff 15 f4 e3 94 6f        call     [0x6f94e3f4]  ; MSVCR120!_clearfp
+  6f155296  68 ff ff 0f 00           push     0xfffff
+  6f15529b  68 1f 00 09 00           push     0x9001f
+  6f1552a0  ff 15 f0 e3 94 6f        call     [0x6f94e3f0]  ; MSVCR120!_control87
+  6f1552a6  83 c4 08                 add      esp, 0x8
+  6f1552a9  c3                       ret      
+  ; ret 后 CC 填充=函数尾证据
+
+## ② FUN_6f0e7750 调用方（E8 直调扫描：0 处——零直调）
+
+零 E8 直调 + ⑤ 节证明 0x6f0e7750 即 vtable 0x6f95d960 槽 7：param_1 由虚调方
+（call [reg+0x1c] 形态）装载——静态间接调用点扫描噪声大，换算源留未决。
+
+
+## ④ GetMessageA/PeekMessageA/DispatchMessageA 调用点（IAT 槽 FF15/FF25 扫描）
+
+### GetMessageA IAT 槽 0x6f94e850
+  call 0x6f148989 宿主 0x6f148960（候选1 覆盖验证通过）
+  jmp 0x6f772e5a 宿主 ?（候选尽）
+
+### DispatchMessageA IAT 槽 0x6f94e858
+  call 0x6f1533e3 宿主 ?（候选尽）
+  jmp 0x6f772e66 宿主 ?（候选尽）
+
+### PeekMessageA IAT 槽 0x6f94e884
+  call 0x6f148975 宿主 0x6f148960（候选1 覆盖验证通过）
+  jmp 0x6f772ea8 宿主 ?（候选尽）
+
+### 消息循环宿主 FUN_6f148960（PeekMessageA+GetMessageA 双泵，28 指令）
+  6f148960  55                       push     ebp
+  6f148961  8b ec                    mov      ebp, esp
+  6f148963  83 ec 1c                 sub      esp, 0x1c
+  6f148966  8d 45 e4                 lea      eax, [ebp-0x1c]
+  6f148969  56                       push     esi
+  6f14896a  6a 00                    push     0x0
+  6f14896c  6a 00                    push     0x0
+  6f14896e  6a 00                    push     0x0
+  6f148970  6a 00                    push     0x0
+  6f148972  50                       push     eax
+  6f148973  8b f1                    mov      esi, ecx
+  6f148975  ff 15 84 e8 94 6f        call     [0x6f94e884]  ; USER32!PeekMessageA
+  6f14897b  85 c0                    test     eax, eax
+  6f14897d  74 1b                    je       0x6f14899a
+  6f14897f  6a 00                    push     0x0
+  6f148981  6a 00                    push     0x0
+  6f148983  6a 00                    push     0x0
+  6f148985  8d 45 e4                 lea      eax, [ebp-0x1c]
+  6f148988  50                       push     eax
+  6f148989  ff 15 50 e8 94 6f        call     [0x6f94e850]  ; USER32!GetMessageA
+  6f14898f  8d 45 e4                 lea      eax, [ebp-0x1c]
+  6f148992  8b ce                    mov      ecx, esi
+  6f148994  50                       push     eax
+  6f148995  e8 b6 59 00 00           call     0x6f14e350
+  6f14899a  5e                       pop      esi
+  6f14899b  8b e5                    mov      esp, ebp
+  6f14899d  5d                       pop      ebp
+  6f14899e  c3                       ret      
+
+### DispatchMessageA 站点 0x6f1533e3 上下文（宿主定界候选尽；前邻同参调用=TranslateMessageA@0x6f94e854）
+  字节回看 0x30：d3 85 c0 0f 84 85 00 00 00 8d 4d e0 e8 3c a7 ff ff 85 c0 75 4b a1 7c ab bd 6f 3b 05 78 ab bd 6f 75 3e 8d 45 e0 50 ff 15 54 e8 94 6f 8d 45 e0 50 ff 15 58 e8 94 6f
+  泵形态：lea eax,[ebp-0x20]; push eax; call [TranslateMessageA]; lea eax,[ebp-0x20]; push eax; call [DispatchMessageA]
+
+
+## ⑤ vtable 槽 0x6f95d96c 整表与 RTTI 归属
+
+表头 0x6f95d960（含 [头-4]=0x6fa708f8），45 槽，槽 0x6f95d96c 为第 3 槽
+COL@0x6fa708f8：signature=0x0（x86=0）offset=0x0 cdOffset=0x0 TD_RVA=0x6fb7e4a0 CHD_RVA=0x6fa7090c
+TypeDescriptor@0x6fb7e4a0 → 类名 = .?AVCGxDeviceOpenGl@@
+  槽0   0x6f0eb600
+  槽1   0x6f0ea310
+  槽2   0x6f0e88d0
+  槽3   0x6f0e74e0  ← 0x6f95d96c（FUN_6f0e74e0 设备总装所在槽）
+  槽4   0x6f0e7600
+  槽5   0x6f0e7670
+  槽6   0x6f0e7650
+  槽7   0x6f0e7750
+  槽8   0x6f0e7880
+  槽9   0x6f0e78a0
+  槽10  0x6f0e50d0
+  槽11  0x6f0e5010
+  槽12  0x6f0f0a70
+  槽13  0x6f0e7440
+  槽14  0x6f0f0a30
+  槽15  0x6f0e66f0
+  槽16  0x6f0f0bf0
+  槽17  0x6f0f0cc0
+  槽18  0x6f0f11d0
+  槽19  0x6f0f1100
+  槽20  0x6f0f11b0
+  槽21  0x6f0f12c0
+  槽22  0x6f0e70e0
+  槽23  0x6f0f1150
+  槽24  0x6f0e7050
+  槽25  0x6f0e7030
+  槽26  0x6f0f17a0
+  槽27  0x6f0f18d0
+  槽28  0x6f0f1750
+  槽29  0x6f0f1a30
+  槽30  0x6f0f1b60
+  槽31  0x6f0f1910
+  槽32  0x6f0f1a40
+  槽33  0x6f0e5690
+  槽34  0x6f0e5660
+  槽35  0x6f0e5760
+  槽36  0x6f0e5140
+  槽37  0x6f0e57e0
+  槽38  0x6f0e5840
+  槽39  0x6f0e5970
+  槽40  0x6f0e5990
+  槽41  0x6f0e5980
+  槽42  0x6f0ebab0
+  槽43  0x6f0ebb00
+  槽44  0x6f0e8970
+
+## ⑥ E-0022 生僻 GL 原值 × 公开 gl.h 值表
+
+- 0xb50 → GL_LIGHTING
+- 0xb60 → GL_FOG
+- 0xb57 → GL_COLOR_MATERIAL
+- 0xb71 → GL_DEPTH_TEST
+- 0xc11 → GL_SCISSOR_TEST
+- 0x8037 → GL_POLYGON_OFFSET_FILL
+- 0x404 → GL_FRONT
+- 0x405 → GL_BACK
+
+### 勘误候选：E-0022 雾参数标签 × gl.h 对照
+- 0xb62：E-0022 标 END；gl.h 为 GL_FOG_DENSITY
+- 0xb63：E-0022 标 DENSITY；gl.h 为 GL_FOG_START
+- 0xb64：E-0022 标 START；gl.h 为 GL_FOG_END
+

@@ -913,3 +913,18 @@ REA 证据 ID / 原始结果 / 地址：
 - 未决：① param_1 调用方来源（0x6f6f0260/0x6f7bf990 体未取证；值域与逐文件布局行为均与 @0x14 吻合——实现以 @0x14 为输入，此假设已登记）；② (5,8) 17 例 α 平面消费张力；③ 全零调色板 25 例成因；④ 调色板第 4 字节语义；⑤ JPEG 路 param_1（ijl15 输出类型）与 @0x14 的对应（沿 E-0051 未决）；⑥ mip 数上限 +0x4b8 运行时字段（沿 E-0051）。
 - 提交刀面：`crates/war3/src/blp/mod.rs` + `crates/war3/tests/blp_e0057.rs` + `crates/war3/tests/blp_e0051.rs`（两处同步）+ 本条登记 + `docs/matrix.md` 行更新；不触 `src/mpq`、`src/fdf`、`src/prefs`、`src/boot`、`src/uidref`、`src/lib.rs`（无新模块声明）、`Cargo.toml`/`Cargo.lock`（无新依赖），不投共享桥（零桥），不触他窗在途（e0056 前缀渲染窗、probe_e0051_inherits 族）。
 - 边界注记（如实登记）：E-0051 提交（5422584）以整档暂存 EVIDENCE.md 时，将第十一窗续 20:52 落树的 E-0056 认领块（1 行）一并带入 HEAD——共享文件整档暂存的已知边界；内容为该窗自身认领文本、无损事实，其条目落库时自然归位，不改写历史。
+
+### E-0056 G1 渲染初始化链收尾：gamma 存值器/初始化三环节/消息泵/CGxDeviceOpenGl 虚表/GL 常量勘误（部分证据，2026-11-10 第十一窗续/零桥本地线 + 共享桥 1 job）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针内置断言复核）。
+- 产物：`evidence/parsers/probe_e0056_render_tail.py` → `evidence/summaries/e0056-render-tail.txt`（274 行，sha256 `4579dbae…cedb0e3`，双跑同哈希）；job `evidence/jobs/job-e56a-render-xcheck.json` → raw `evidence/raw/out-20261110130237-e56a-render-xcheck-xikh.json`（sha256 `44ef2c31…90a73332`，161ms 热桥）。
+- **本刀解码器扩展（全收本探针）**：SSE 前缀族 f3/f2/66+0F（movss/movsd/movaps/cvt/标量算术 20 形态，长度=3+modrm）——收口 E-0052 未决⑦并集缺口在本面的卡点；进程内 monkey-patch 不改共用文件。
+- 事实①（闭合 E-0022 未决「FUN_6f0e50a0 体」）：`movss xmm0,[ebp+8]; movss [ecx+0xd8],xmm0; ret 0x8`——**this+0xd8=gamma 浮点缓存字段**（与 FUN_6f0e7750 的 `|this+0xd8−param_1|<FLT_EPSILON` 门控对合）；栈单 float 参。桥侧 xrefs 三引用：0x6f0e77ba（7750 体内存值点，E-0022 伪码互证）+ **0x6f0ec12c（第二调用点，落 E-0012 未决 GL 扩展面 FUN_6f0ebb40 邻域）** + **0x6f95d754（第二虚表槽，主表 0x6f95d960 之外的多表面事实）**。
+- 事实②（E-0022 未决「param_1 换算源」收窄）：E8 直调 **0 处**——0x6f0e7750 仅以虚表槽 7 被引用（桥 xrefs 单引用 0x6f95d97c=槽 7 互证）；换算源在虚调方（call [reg+0x1c] 形态），静态定位噪声大留未决。
+- 事实③（E-0022 未决「初始化链三环节」）：FUN_6f0e3160（18B）=`xor ecx,ecx; call 0x6f0e2e90; 单例 DAT_6fbc5420 虚调 vt+0x10`；**FUN_6f0e3050 真身=0x6f0e2e90**（E-0022 的 0x6f0e3050 为 Ghidra 块标签）：/GS cookie 帧 0x6f0e2e90..0x6f0e30f9（110 指令）、DAT_6fbc5444 状态字（0→经 FUN_6f0e3180 返回值≠0xff 判定写 1/2）、ecx==0 分支 **ClipCursor(0)**（USER32）；**FUN_6f155290=FPU 控制字设置**：`_clearfp(); _control87(0x9001f, 0xfffff)`（MSVCR120 IAT）。
+- 事实④（闭合 E-0022 未决「消息循环拥有者」）：**FUN_6f148960（28 指令）=引擎消息泵**：`PeekMessageA(msg,0,0,0,PM_NOREMOVE)` 探询→命中则 `GetMessageA(msg,0,0,0)` 取出→thiscall 转发 **FUN_6f14e350（引擎内分发器，非 USER32 Dispatch）**；另 DispatchMessageA@0x6f1533e3=**第二泵**（前邻同参 TranslateMessageA@0x6f94e854——经典泵形态；宿主定界候选尽，疑载入/过场期，与 0x6f148960 相距 0xA883）。
+- 事实⑤（闭合 E-0022 未决「0x6f95d96c 虚表整表与归属」）：表头 **0x6f95d960、45 槽、RTTI 归属 `.?AVCGxDeviceOpenGl@@`**（COL@0x6fa708f8 sig=0/offset=0/cdOffset=0 + TD 名串字节证据）；槽 3=0x6f0e74e0 设备总装（E-0022 单一数据引用互证）、槽 7=0x6f0e7750 gamma 设置。**勘误候选：本档 COL 的 TD/CHD 字段为 VA 形态（image_base+RVA），与 E-0004「存 RVA」记载相反——以本档字节为准，E-0004 案例建议复核**。
+- 事实⑥（闭合 E-0022 未决「GL 生僻常量」，公开 gl.h 值表比对）：0xb50=GL_LIGHTING、0xb60=GL_FOG、0xb57=GL_COLOR_MATERIAL、0xb71=GL_DEPTH_TEST、0xc11=GL_SCISSOR_TEST、0x8037=GL_POLYGON_OFFSET_FILL、0x404=GL_FRONT、0x405=GL_BACK（8/8 命中）。**勘误 E-0022 雾参数标签三位轮换**：E-0022 标「0xb63 DENSITY/0xb64 START/0xb62 END」，gl.h 为 0xb62=GL_FOG_DENSITY、0xb63=GL_FOG_START、0xb64=GL_FOG_END——E-0022 的 this+0x4f4/+0x4f8/+0x4fc↔参数对应关系须按此重读。
+- 互证：桥 job e56a（procedure_info 名/入口一致；xrefs 两址与①②对合）；E-0022 在库伪码与 0x6f0e77ba 调用点对合；PeekMessageA/GetMessageA/TranslateMessageA/DispatchMessageA IAT 槽名按 Pe.imports 解析非硬编码。
+- 适用范围：静态结构与调用形状。不含：0x6f0ec12c 宿主体、0x6f95d754 第二虚表整表、FUN_6f14e350 分发器体、第二泵宿主、gamma 偏好值→param_1 数值映射、FUN_6f0e3180 体、运行时。
+- 提交刀面：探针+摘要+job+raw 4 新增文件 + 认领块（已先被邻刀整文件卷入 HEAD，见 E-0051/E-0053 提交）+ 本条登记；不触 `src/`、不触 `docs/matrix.md`、不触第十窗在途（BLP 双文件暂存面/E-0057 登记在途）。
