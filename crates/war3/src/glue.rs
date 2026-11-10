@@ -1,0 +1,203 @@
+//! CGlueMgr 静态屏幕表：屏幕描述符表 + GlueScreen 音频槽表（Game.dll 静态数据）。
+//!
+//! 证据：E-0008（描述符表 `0x6fb69040` = 24 项 ×12B `{标题串VA, 构建函数VA, 音频索引}`；
+//! 音频槽表 `0x6f97b980` = 17 对 `{音乐名, 背景循环帧名}`，经描述符 +8 索引；音频 -1 的
+//! 17..23 为对话框/子屏；名字按 `"%s_V%d"` 拼 `DAT_6fb592f0` 后查表）、
+//! E-0020（24 屏构造包装与类归属）、E-0029（本实现 + 真档回归）。
+//!
+//! 只做**静态表读取**：屏枚举 → 标题/构建函数/音频槽，以及版本化命名格式化。
+//! 未取证面不实现：`SetScreen`（FUN_6f2e6520）状态机与屏幕切换副作用、构建函数被调语义、
+//! 音乐/循环帧的查找与播放（FUN_6f324ad0/6f33b540/6f2afb60）、屏幕对象构造——均在 E-0008
+//! 未决项内，此处不臆造行为。
+
+use crate::pe::PeImage;
+
+/// 屏幕描述符表 VA（E-0008：24 项 × 12B）。
+pub const DESCRIPTOR_TABLE_VA: u32 = 0x6fb6_9040;
+/// 描述符项数（枚举 0..23，E-0008）。
+pub const DESCRIPTOR_COUNT: usize = 24;
+/// 描述符项字节数（`{u32 标题串VA, u32 构建函数VA, i32 音频索引}`）。
+pub const DESCRIPTOR_SIZE: usize = 12;
+/// GlueScreen 音频槽表 VA（17 对 × 8B，E-0008）。
+pub const AUDIO_TABLE_VA: u32 = 0x6f97_b980;
+/// 音频槽数（对应主屏枚举 0..0x10，E-0008）。
+pub const AUDIO_SLOT_COUNT: usize = 17;
+/// 无音频槽标记（对话框/子屏 17..23，E-0008）。
+pub const NO_AUDIO: i32 = -1;
+
+/// 单串读取上限（防越界；屏名/音乐名均远短于此）。
+const CSTR_MAX: usize = 64;
+
+/// 一屏的静态描述（枚举 → 标题 / 构建函数 / 音频槽）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScreenDescriptor<'a> {
+    /// 屏幕枚举（表内物理序号，0..23）。
+    pub index: usize,
+    /// 标题串（= FrameDef 名，E-0008）。
+    pub title: &'a str,
+    /// 构建函数 VA（E-0020 构造包装族）。
+    pub builder_va: u32,
+    /// 音频槽索引；`NO_AUDIO`(-1) 表示无音频（对话框/子屏）。
+    pub audio_slot: i32,
+}
+
+/// 一组音频槽（音乐名 + 背景循环帧名）。
+///
+/// `None` = 原版表内指针为 NULL（如槽 0 的音乐），`Some("")` = 指向空串常量
+/// （`0x6f950d90`）。两者在数据层不同，但**语义差异未经代码级证实**（E-0008 未决），
+/// 故如实区分保留，不合并成"无音乐"。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AudioSlot<'a> {
+    pub music: Option<&'a str>,
+    pub loop_frame: Option<&'a str>,
+}
+
+impl<'a> AudioSlot<'a> {
+    pub fn new(music: Option<&'a str>, loop_frame: Option<&'a str>) -> Self {
+        Self { music, loop_frame }
+    }
+}
+
+/// 解析失败原因。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GlueError {
+    /// 描述符表不在文件映射内。
+    DescriptorTableOutOfRange,
+    /// 第 i 项读不出。
+    DescriptorOutOfRange(usize),
+    /// 第 i 项标题串读不出。
+    TitleBroken(usize),
+    /// 音频槽表读不出。
+    AudioTableOutOfRange,
+    /// 第 slot 槽的第 field 个指针（0=音乐 1=循环帧）指向不可读串。
+    AudioStringBroken(usize, usize),
+}
+
+/// 24 屏静态表（描述符 + 音频槽）。
+#[derive(Debug)]
+pub struct Screens<'a> {
+    descriptors: Vec<ScreenDescriptor<'a>>,
+    audio: Vec<AudioSlot<'a>>,
+}
+
+impl<'a> Screens<'a> {
+    /// 从 Game.dll 映像解析两张静态表。
+    pub fn parse(image: &PeImage<'a>) -> Result<Self, GlueError> {
+        let table_rva = image
+            .va_to_rva(DESCRIPTOR_TABLE_VA)
+            .ok_or(GlueError::DescriptorTableOutOfRange)?;
+        if image.rva_to_offset(table_rva).is_none() {
+            return Err(GlueError::DescriptorTableOutOfRange);
+        }
+
+        let mut descriptors = Vec::with_capacity(DESCRIPTOR_COUNT);
+        for i in 0..DESCRIPTOR_COUNT {
+            let base = table_rva + (i * DESCRIPTOR_SIZE) as u32;
+            let title_va = image
+                .read_u32(base)
+                .ok_or(GlueError::DescriptorOutOfRange(i))?;
+            let builder_va = image
+                .read_u32(base + 4)
+                .ok_or(GlueError::DescriptorOutOfRange(i))?;
+            let audio_slot = image
+                .read_i32(base + 8)
+                .ok_or(GlueError::DescriptorOutOfRange(i))?;
+            let title_rva = image
+                .va_to_rva(title_va)
+                .ok_or(GlueError::TitleBroken(i))?;
+            let title = image.cstr(title_rva, CSTR_MAX).ok_or(GlueError::TitleBroken(i))?;
+            descriptors.push(ScreenDescriptor {
+                index: i,
+                title,
+                builder_va,
+                audio_slot,
+            });
+        }
+
+        let audio_rva = image
+            .va_to_rva(AUDIO_TABLE_VA)
+            .ok_or(GlueError::AudioTableOutOfRange)?;
+        let mut audio = Vec::with_capacity(AUDIO_SLOT_COUNT);
+        for slot in 0..AUDIO_SLOT_COUNT {
+            let base = audio_rva + (slot * 8) as u32;
+            let music = image
+                .read_u32(base)
+                .ok_or(GlueError::AudioTableOutOfRange)?;
+            let frame = image
+                .read_u32(base + 4)
+                .ok_or(GlueError::AudioTableOutOfRange)?;
+            audio.push(AudioSlot {
+                music: read_optional_str(image, music, slot, 0)?,
+                loop_frame: read_optional_str(image, frame, slot, 1)?,
+            });
+        }
+
+        Ok(Self {
+            descriptors,
+            audio,
+        })
+    }
+
+    /// 24 项描述符（枚举顺序）。
+    pub fn descriptors(&self) -> &[ScreenDescriptor<'a>] {
+        &self.descriptors
+    }
+
+    /// 17 个音频槽。
+    pub fn audio_slots(&self) -> &[AudioSlot<'a>] {
+        &self.audio
+    }
+
+    /// 按枚举取描述符。
+    pub fn descriptor(&self, index: usize) -> Option<&ScreenDescriptor<'a>> {
+        self.descriptors.get(index)
+    }
+
+    /// 按标题（FrameDef 名）取描述符——原版按名查屏幕的静态侧对应（E-0008）。
+    pub fn descriptor_by_title(&self, title: &str) -> Option<&ScreenDescriptor<'a>> {
+        self.descriptors.iter().find(|d| d.title == title)
+    }
+
+    /// 主屏数（有音频槽的枚举数 = 0..0x10 共 17 个，E-0008）。
+    pub fn main_screen_count(&self) -> usize {
+        self.descriptors
+            .iter()
+            .filter(|d| d.audio_slot != NO_AUDIO)
+            .count()
+    }
+
+    /// 屏枚举 → 音频槽（`NO_AUDIO`、越界、槽位越界均返回 `None`）。
+    pub fn audio_for(&self, index: usize) -> Option<&AudioSlot<'a>> {
+        let slot = self.descriptor(index)?.audio_slot;
+        if slot < 0 {
+            return None;
+        }
+        self.audio.get(slot as usize)
+    }
+}
+
+/// `"%s_V%d"` 版本化命名（E-0008 音频名拼装 / E-0020 `CampaignFile_V%d` 同源格式）。
+///
+/// `version` 即 `DAT_6fb592f0` 原值，原样透传；ROC/TFT 到具体数值的映射未单独取证，
+/// 故不在此处替调用方解释。
+pub fn versioned_name(base: &str, version: u32) -> String {
+    format!("{base}_V{version}")
+}
+
+fn read_optional_str<'a>(
+    image: &PeImage<'a>,
+    va: u32,
+    slot: usize,
+    field: usize,
+) -> Result<Option<&'a str>, GlueError> {
+    if va == 0 {
+        return Ok(None);
+    }
+    let rva = image
+        .va_to_rva(va)
+        .ok_or(GlueError::AudioStringBroken(slot, field))?;
+    image
+        .cstr(rva, CSTR_MAX)
+        .map(Some)
+        .ok_or(GlueError::AudioStringBroken(slot, field))
+}
