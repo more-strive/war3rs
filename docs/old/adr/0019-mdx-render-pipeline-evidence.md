@@ -1,5 +1,11 @@
 # ADR-0019：原版 MDX 渲染管线定点逆向（REA 定案）
 
+> **2026-11-10 证据复核**：见 [ADR-0021](0021-client-contract-revalidation.md)。
+> 设备状态缓存、混合/alpha test 与三表数值复核通过；MDX→设备模式映射仍未闭合。
+> 本文「没有 shader/LOD」「不存在 billboard」等由字符串未命中推出的绝对结论
+> 证据不足，改列未决；设备表不能直接作为 MDX 枚举表。当前重写范围与验收
+> 以 ADR-0020 / CLIENT_REWRITE 为准，不能据本档禁止 GPU 蒙皮等实现选型。
+
 日期：2026-11-09 ｜ 状态：**架构级定案 + 状态层定案**（Q7-c 已结案见 §7，
 仅余 Q7-d 一项待验，见 §8）
 通道：[ADR-0015](0015-targeted-re-evidence-channel.md) 常驻热桥 `rea-job.mjs`

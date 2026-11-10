@@ -1,7 +1,12 @@
 # war3rs
 
-用 Rust 重构的 Warcraft III：**服务端权威架构**（根治开图）、北极星目标是完整可玩
-**War3 版 DotA（DotA1 6.83d）**、客户端表现层基于 Bevy。
+用 Rust 重构 Warcraft III 经典客户端，客户端表现层基于 Bevy。
+
+**当前主线（2026-11-10 用户定案）：完整客户端分阶段重写，编辑器后置，服务端后置。**
+优先通过 REA 复核原版资源与渲染链路，解决贴图不符和低帧率；再完成菜单、
+操作、单机遭遇战、自定义地图、战役、存档与录像。完整阶段与验收见
+[客户端重写路线](docs/CLIENT_REWRITE.md) 与 [ADR-0020](docs/adr/0020-client-first-rewrite.md)。
+DotA 6.83d 保留为回归/压力地图。下文 M0–M6 为既有引擎成果，不代表客户端已还原。
 
 架构设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，已定决策见 [docs/adr/](docs/adr/)。
 

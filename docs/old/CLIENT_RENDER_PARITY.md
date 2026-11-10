@@ -2,6 +2,13 @@
 
 日期：2026-11-09（v3，刀序版）
 状态：开发基线，作为 `CLIENT_LAG_INVESTIGATION.md` 的根治方案
+
+> **2026-11-10 复核说明**：完整客户端主线与验收以
+> [CLIENT_REWRITE.md](CLIENT_REWRITE.md) / [ADR-0020](adr/0020-client-first-rewrite.md)
+> 为准。下文 v3 的刀序保留作历史实现建议，不能当作已闭合的原版契约。
+> 尤其「无字符串命中→不存在 shader/LOD」「设备表索引=MDX 枚举」尚缺充分证据；
+> Q7-c′ 映射未闭合前，不能把各 MDX 模式取值当成已定案。
+> CPU 蒙皮的 1–2 ms 与改造后 60 FPS 是待测目标，GPU 蒙皮可按测量重新选型。
 证据基线：[ADR-0019](adr/0019-mdx-render-pipeline-evidence.md)（REA × Game.dll 1.27.0.5224，
 架构级 + 状态层均已定案）
 目标：客户端单位、地形、贴图和动画采用与 Warcraft III 同类的实时模型渲染路径，
@@ -138,11 +145,11 @@ v1 §2 称「当前卡顿的直接来源是……`sync_units_3d` 每帧销毁和
 新增 `w3render/src/app/mdx_gpu/material.rs`。本版有精确目标，
 取值来自 ADR-0019 §7.5（**逐项比对基准，不是近似**）：
 
-| FilterMode | Bevy 材质配置 |
+| FilterMode | 候选语义与实现约束（须先复核 MDX→设备索引） |
 |---|---|
 | `0 None` | 不透明，`alpha_mode = Opaque`，无 alpha test |
-| `1 Transparent` | `Blend`；`alpha_mode = Mask(192/255)` |
-| `2 Blend` | `Blend`；`alpha_mode = Mask(4/255)` |
+| `1 Transparent` | 若映射到设备槽 1：SrcAlpha/InvSrcAlpha 混合，同时 alpha test >=192/255；单独 Mask 不能表达两者 |
+| `2 Blend` | 若映射到设备槽 2：SrcAlpha/InvSrcAlpha 混合，同时 alpha test >=4/255；不能以 Mask 替代 Blend |
 | `3 Additive` | `BlendState::Add`（src=SrcAlpha, dst=One） |
 | `5 Modulate` | `BlendState { src: Dst, dst: Zero }` |
 | `6 Modulate2x` | `BlendState { src: Dst, dst: Src }` |
@@ -199,7 +206,7 @@ Q7-c 已结案（ADR-0019 §7），§4.3 与 §6.1 直接可用。**不占工期
 ### 刀 3：五个材质语义
 
 - `FilterMode`（§4.3 表）/ `TwoSided` / `Unshaded` / `NoDepthTest` / `ReplaceableId`；
-- `NoDepthTest` 在 Bevy 无直接对应，用 `depth_bias` 或自定义 pipeline key；
+- `NoDepthTest` 必须通过自定义深度状态表达；`depth_bias` 只改变深度值，不能代替关闭深度测试；
 - **粒子 / 飘带不重写**：R5 已落「3286/3286 解析零失败、粒子上画」，接管道即可；
 - 验收：探针地图逐动作、逐方向、逐材质层比对原版截图/录制帧；
   §6.1「透明排序」按 §4.3 表逐项过。

@@ -75,6 +75,7 @@
 
 | 窗口 | 轨道/刀 | 状态 | 占用文件面 | 起 |
 |---|---|---|---|---|
+| 本窗（Codex·客户端重写基线） | ⑤ 完整客户端优先，编辑器/服务端后置。进度：范围、阶段/退出条件与代码审计已写；REA 首批复核完成，设备状态缓存/混合测试与 U/V 寻址有新证据，CLayer/MainMenu 入口已定位；fmt/双档 clippy 通过。未提交原因：workspace test 被 sound_table_corpus 的 GhoulWarcry1.wav ADPCM 读取失败挡住，未改源码绕过。下一步：沿 ADR-0021 的层虚表/纹理状态写入继续闭合 MDX 映射，采集画面/性能基线后做 GPU 纵向链 | ⏸ 挂起（文档待提交，C0 待续） | AGENTS.md/CLAUDE.md、ARCHITECTURE.md、README.md、docs/ROADMAP.md、docs/CLIENT_REWRITE.md(新)、docs/adr/0020-client-first-rewrite.md(新)、docs/adr/0021-client-contract-revalidation.md(新)、docs/adr/0019 与 CLIENT_RENDER_PARITY 复核注；探针在 D:/tools/rea-snapshots，热桥保留 | 2026-11-10 |
 | 本窗（ZCode·物品槽勘察窗，本会话） | ④+⑥ **物品槽族勘察——⚠ 阻塞定案（2026-11-07，探针件已删·铁律 7）**：勘察主体受阻于**语料缺口**——testdata/replays 两真局（NEVERMORE 49 万字节/愤怒小仙儿 3.6MB，4.3 PARSE_LOCKS 的回归锚）**本地缺席且不在分发 manifest**（5a46f10 清单五资产=地图+四 MPQ，无 w3g）。**连带影响**：w3g_driver 锁表测试现静默空转（「无语料门禁空转绿」已知坑再显形——4.3 反漂移骨干现无锚）。小样本代跑（本机安装目录 LastReplay.w3g 7.5KB/183 动作，2026-11-06 真局）结果：0x12×66 全带 0x000D0003 smart 命令、ability A2ZO×1/Usyl×1、**零物品令**、0x6B×12——不足定案，但探针方法全链验证可行（walk_actions 时间线 + item_id 族谱拆分〔0x000D_NNNN 数值 vs A/I/其他 4CC〕+ 10min 窗切分）。**移交**：① 语料窗/分发责任人把两局 replays 补进 manifest（共 4.1MB）+ fetch 拉回本机；② 语料归位后重跑本勘察（方法留档于本行：探针 ~90 行，w3replay/tests 单件零依赖，重写成本低）；③ 在此之前「物品槽族翻译」保持阻塞记档，勿凭单样本假设定案 | ⚠ 阻塞（外部：语料分发） | docs 板行（探针已删） | 2026-11-07 |
 ea-demo）；结论带地址/伪代码与语料锁交叉后落 ADR-0015 | 🔨 在途（探针中） | docs 板行+ADR-0015（探针脚本在 D:	ools
 ea-demo，零仓库代码面） | 2026-11-08 |
