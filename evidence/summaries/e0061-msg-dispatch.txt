@@ -1,0 +1,400 @@
+# E-0061 引擎消息分发链（probe_e0061_msg_dispatch.py 确定性重生成）
+# 身份：Game.dll 长度=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 解码器=E-0049 并集 + E-0056 SSE 扩展（import 生效）；WinUser 消息值仅作公开比对
+
+## ① FUN_6f14e350 分发器（泵 0x6f148960 thiscall 转发目标）
+
+### ① FUN_6f14e350（span 0x6f14e350..0x6f14e4a3 = 339B，115 指令，4 ret）
+  6f14e350  55                       push     ebp
+  6f14e351  8b ec                    mov      ebp, esp
+  6f14e353  56                       push     esi
+  6f14e354  8b 75 08                 mov      esi, [ebp+0x8]
+  6f14e357  57                       push     edi
+  6f14e358  8b f9                    mov      edi, ecx
+  6f14e35a  83 7e 08 1b              cmp      [esi+0x8], 0x1b
+  6f14e35e  75 36                    jne      0x6f14e396
+  6f14e360  81 7e 04 00 01 00 00     cmp      [esi+0x4], 0x100  ; WM_KEYDOWN
+  6f14e367  75 2d                    jne      0x6f14e396
+  6f14e369  ff 36                    push     [esi]
+  6f14e36b  e8 a0 b3 ff ff           call     0x6f149710
+  6f14e370  85 c0                    test     eax, eax
+  6f14e372  74 22                    je       0x6f14e396
+  6f14e374  83 78 10 04              cmp      [eax+0x10], 0x4
+  6f14e378  75 1c                    jne      0x6f14e396
+  6f14e37a  6a f0                    push     -0x10
+  6f14e37c  ff 70 14                 push     [eax+0x14]
+  6f14e37f  ff 15 34 e8 94 6f        call     [0x6f94e834]  ; USER32!GetWindowLongA
+  6f14e385  a8 04                    test     al, 0x4
+  6f14e387  74 0d                    je       0x6f14e396
+  6f14e389  8b cf                    mov      ecx, edi
+  6f14e38b  e8 30 d4 ff ff           call     0x6f14b7c0
+  6f14e390  5f                       pop      edi
+  6f14e391  5e                       pop      esi
+  6f14e392  5d                       pop      ebp
+  6f14e393  c2 04 00                 ret      0x4
+  6f14e396  81 7e 04 02 01 00 00     cmp      [esi+0x4], 0x102  ; WM_CHAR
+  6f14e39d  75 4b                    jne      0x6f14e3ea
+  6f14e39f  ff 36                    push     [esi]
+  6f14e3a1  8b cf                    mov      ecx, edi
+  6f14e3a3  e8 68 b3 ff ff           call     0x6f149710
+  6f14e3a8  8b d0                    mov      edx, eax
+  6f14e3aa  85 d2                    test     edx, edx
+  6f14e3ac  74 3c                    je       0x6f14e3ea
+  6f14e3ae  8b 42 10                 mov      eax, [edx+0x10]
+  6f14e3b1  8a 4e 08                 mov      ecx, [esi+0x8]
+  6f14e3b4  83 f8 04                 cmp      eax, 0x4
+  6f14e3b7  75 0d                    jne      0x6f14e3c6
+  6f14e3b9  0f be c9                 movsx    ecx, byte ecx
+  6f14e3bc  51                       push     ecx
+  6f14e3bd  8b ca                    mov      ecx, edx
+  6f14e3bf  e8 ac cb ff ff           call     0x6f14af70
+  6f14e3c4  eb 10                    jmp      0x6f14e3d6
+  6f14e3c6  83 f8 0a                 cmp      eax, 0xa  ; WM_ENABLE
+  6f14e3c9  75 1f                    jne      0x6f14e3ea
+  6f14e3cb  0f be c1                 movsx    eax, byte ecx
+  6f14e3ce  8b ca                    mov      ecx, edx
+  6f14e3d0  50                       push     eax
+  6f14e3d1  e8 ca cb ff ff           call     0x6f14afa0
+  6f14e3d6  85 c0                    test     eax, eax
+  6f14e3d8  75 10                    jne      0x6f14e3ea
+  6f14e3da  e8 91 ef ff ff           call     0x6f14d370
+  6f14e3df  5f                       pop      edi
+  6f14e3e0  b8 01 00 00 00           mov      eax, 0x1
+  6f14e3e5  5e                       pop      esi
+  6f14e3e6  5d                       pop      ebp
+  6f14e3e7  c2 04 00                 ret      0x4
+  6f14e3ea  83 7e 08 0d              cmp      [esi+0x8], 0xd
+  6f14e3ee  75 42                    jne      0x6f14e432
+  6f14e3f0  81 7e 04 00 01 00 00     cmp      [esi+0x4], 0x100  ; WM_KEYDOWN
+  6f14e3f7  75 39                    jne      0x6f14e432
+  6f14e3f9  ff 36                    push     [esi]
+  6f14e3fb  8b cf                    mov      ecx, edi
+  6f14e3fd  e8 0e b3 ff ff           call     0x6f149710
+  6f14e402  8b d0                    mov      edx, eax
+  6f14e404  85 d2                    test     edx, edx
+  6f14e406  74 2a                    je       0x6f14e432
+  6f14e408  f6 42 04 40              test     [edx+0x4], 0x40
+  6f14e40c  75 24                    jne      0x6f14e432
+  6f14e40e  8b 4a 10                 mov      ecx, [edx+0x10]
+  6f14e411  83 c1 fa                 add      ecx, 0xfa
+  6f14e414  83 f9 0e                 cmp      ecx, 0xe
+  6f14e417  77 19                    ja       0x6f14e432
+  6f14e419  0f b6 81 ac e4 14 6f     movzx    eax, [ecx+0x6f14e4ac]
+  6f14e420  ff 24 85 a4 e4 14 6f     jmp      [eax*4+0x6f14e4a4]
+  6f14e432  8b cf                    mov      ecx, edi
+  6f14e434  e8 17 cc ff ff           call     0x6f14b050
+  6f14e439  85 c0                    test     eax, eax
+  6f14e43b  74 56                    je       0x6f14e493
+  6f14e43d  83 7e 08 09              cmp      [esi+0x8], 0x9
+  6f14e441  75 50                    jne      0x6f14e493
+  6f14e443  81 7e 04 00 01 00 00     cmp      [esi+0x4], 0x100  ; WM_KEYDOWN
+  6f14e44a  75 47                    jne      0x6f14e493
+  6f14e44c  33 c9                    xor      ecx, ecx
+  6f14e44e  e8 5d f4 ff ff           call     0x6f14d8b0
+  6f14e453  85 c0                    test     eax, eax
+  6f14e455  74 16                    je       0x6f14e46d
+  6f14e457  8b cf                    mov      ecx, edi
+  6f14e459  e8 42 d8 ff ff           call     0x6f14bca0
+  6f14e45e  85 c0                    test     eax, eax
+  6f14e460  74 31                    je       0x6f14e493
+  6f14e462  5f                       pop      edi
+  6f14e463  b8 01 00 00 00           mov      eax, 0x1
+  6f14e468  5e                       pop      esi
+  6f14e469  5d                       pop      ebp
+  6f14e46a  c2 04 00                 ret      0x4
+  6f14e46d  b9 02 00 00 00           mov      ecx, 0x2
+  6f14e472  e8 39 f4 ff ff           call     0x6f14d8b0
+  6f14e477  85 c0                    test     eax, eax
+  6f14e479  75 18                    jne      0x6f14e493
+  6f14e47b  8d 48 01                 lea      ecx, [eax+0x1]
+  6f14e47e  e8 2d f4 ff ff           call     0x6f14d8b0
+  6f14e483  50                       push     eax
+  6f14e484  8b cf                    mov      ecx, edi
+  6f14e486  e8 05 ed ff ff           call     0x6f14d190
+  6f14e48b  85 c0                    test     eax, eax
+  6f14e48d  0f 85 4c ff ff ff        jne      0x6f14e3df
+  6f14e493  56                       push     esi
+  6f14e494  ff 77 04                 push     [edi+0x4]
+  6f14e497  ff 15 c8 e7 94 6f        call     [0x6f94e7c8]  ; USER32!IsDialogMessageA
+  6f14e49d  5f                       pop      edi
+  6f14e49e  5e                       pop      esi
+  6f14e49f  5d                       pop      ebp
+  6f14e4a0  c2 04 00                 ret      0x4
+
+被调面：0x6f149710×3, 0x6f14af70×1, 0x6f14afa0×1, 0x6f14b050×1, 0x6f14b7c0×1, 0x6f14bca0×1, 0x6f14d190×1, 0x6f14d370×1, 0x6f14d8b0×3
+- 0x6f149710（33 指令）头部：push ebp ; mov ebp, esp ; push ebx ; push esi
+- 0x6f14af70（12 指令）头部：push ebp ; mov ebp, esp ; cmp [ecx+0x34], 0x0 ; jne 0x6f14af82
+- 0x6f14afa0（19 指令）头部：push ebp ; mov ebp, esp ; push esi ; mov esi, ecx
+- 0x6f14b050（10 指令）头部：push esi ; mov esi, [ecx+0x4] ; mov ecx, 0x2 ; call 0x6f14d670
+- 0x6f14b7c0（23 指令）头部：push esi ; mov esi, ecx ; mov ecx, [esi+0x24] ; test ecx, ecx
+- 0x6f14bca0（63 指令）头部：push esi ; push edi ; mov edi, [ecx+0x18] ; xor edx, edx
+- 0x6f14d190（134 指令）头部：push ebp ; mov ebp, esp ; sub esp, 0x24 ; push edi
+- 0x6f14d370（3 指令）头部：push 0x0 ; call [0x6f94e758] ; ret 
+- 0x6f14d8b0（20 指令）头部：sub ecx, 0x0 ; je 0x6f14d8cc ; dec ecx ; je 0x6f14d8c5
+
+## ② 第二泵宿主重攻（DispatchMessageA@0x6f1533e3，回扫 0x600）
+
+- 候选 0x6f15336e（ret 边界 C2）→ 覆盖
+- 候选 0x6f153346（ret 边界 C2）→ ret@0x6f15336b 先于目标
+- 候选 0x6f1532ea（ret 边界 C2）→ Undecodable@0x6f1532f7: opcode 0x6e @0x6f1532f7: opcode 6e
+- 候选 0x6f1532b0（CC 填充后）→ ret@0x6f153343 先于目标
+- 候选 0x6f1532b0（55 8b ec）→ ret@0x6f153343 先于目标
+- 候选 0x6f1532ab（ret 边界 C3）→ ret@0x6f153343 先于目标
+- 候选 0x6f1532a2（ret 边界 C3）→ ret@0x6f1532aa 先于目标
+- 候选 0x6f153280（CC 填充后）→ ret@0x6f1532a1 先于目标
+- 候选 0x6f15327c（ret 边界 C3）→ ret@0x6f1532a1 先于目标
+- 候选 0x6f153260（CC 填充后）→ ret@0x6f15327b 先于目标
+- 候选 0x6f15325e（ret 边界 C3）→ ret@0x6f15327b 先于目标
+- 候选 0x6f153222（ret 边界 C3）→ ret@0x6f15325d 先于目标
+- 候选 0x6f153210（CC 填充后）→ ret@0x6f153221 先于目标
+- 候选 0x6f153062（ret 边界 C3）→ Undecodable@0x6f15306b: opcode 0x6f @0x6f15306b: opcode 6f
+- 候选 0x6f153059（ret 边界 C3）→ ret@0x6f153061 先于目标
+- 候选 0x6f15304d（ret 边界 C3）→ ret@0x6f153058 先于目标
+- 候选 0x6f153041（ret 边界 C3）→ ret@0x6f15304c 先于目标
+- 候选 0x6f153035（ret 边界 C3）→ ret@0x6f153040 先于目标
+- 候选 0x6f153029（ret 边界 C3）→ ret@0x6f153034 先于目标
+- 候选 0x6f15301d（ret 边界 C3）→ ret@0x6f153028 先于目标
+- 候选 0x6f153011（ret 边界 C3）→ ret@0x6f15301c 先于目标
+- 候选 0x6f153005（ret 边界 C3）→ ret@0x6f153010 先于目标
+- 候选 0x6f152ff9（ret 边界 C3）→ ret@0x6f153004 先于目标
+- 候选 0x6f152fed（ret 边界 C3）→ ret@0x6f152ff8 先于目标
+- 候选 0x6f152fe1（ret 边界 C3）→ ret@0x6f152fec 先于目标
+- 候选 0x6f152fd5（ret 边界 C3）→ ret@0x6f152fe0 先于目标
+- 候选 0x6f152fc9（ret 边界 C3）→ ret@0x6f152fd4 先于目标
+- 候选 0x6f152fbd（ret 边界 C3）→ ret@0x6f152fc8 先于目标
+- 候选 0x6f152fb1（ret 边界 C3）→ ret@0x6f152fbc 先于目标
+- 候选 0x6f152fa5（ret 边界 C3）→ ret@0x6f152fb0 先于目标
+- 候选 0x6f152f99（ret 边界 C3）→ ret@0x6f152fa4 先于目标
+- 候选 0x6f152f8d（ret 边界 C3）→ ret@0x6f152f98 先于目标
+- 候选 0x6f152f81（ret 边界 C3）→ ret@0x6f152f8c 先于目标
+- 候选 0x6f152f75（ret 边界 C3）→ ret@0x6f152f80 先于目标
+- 候选 0x6f152f69（ret 边界 C3）→ ret@0x6f152f74 先于目标
+- 候选 0x6f152f5d（ret 边界 C3）→ ret@0x6f152f68 先于目标
+- 候选 0x6f152f51（ret 边界 C3）→ ret@0x6f152f5c 先于目标
+- 候选 0x6f152f45（ret 边界 C3）→ ret@0x6f152f50 先于目标
+- 候选 0x6f152f39（ret 边界 C3）→ ret@0x6f152f44 先于目标
+- 候选 0x6f152f2d（ret 边界 C3）→ ret@0x6f152f38 先于目标
+- 候选 0x6f152f21（ret 边界 C3）→ ret@0x6f152f2c 先于目标
+- 候选 0x6f152f15（ret 边界 C3）→ ret@0x6f152f20 先于目标
+- 候选 0x6f152f09（ret 边界 C3）→ ret@0x6f152f14 先于目标
+- 候选 0x6f152efd（ret 边界 C3）→ ret@0x6f152f08 先于目标
+- 候选 0x6f152ef1（ret 边界 C3）→ ret@0x6f152efc 先于目标
+- 候选 0x6f152ee5（ret 边界 C3）→ ret@0x6f152ef0 先于目标
+- 候选 0x6f152ed9（ret 边界 C3）→ ret@0x6f152ee4 先于目标
+- 候选 0x6f152ecd（ret 边界 C3）→ ret@0x6f152ed8 先于目标
+- 候选 0x6f152ec1（ret 边界 C3）→ ret@0x6f152ecc 先于目标
+- 候选 0x6f152eb5（ret 边界 C3）→ ret@0x6f152ec0 先于目标
+- 候选 0x6f152ea9（ret 边界 C3）→ ret@0x6f152eb4 先于目标
+- 候选 0x6f152e9d（ret 边界 C3）→ ret@0x6f152ea8 先于目标
+- 候选 0x6f152e91（ret 边界 C3）→ ret@0x6f152e9c 先于目标
+- 候选 0x6f152e85（ret 边界 C3）→ ret@0x6f152e90 先于目标
+- 候选 0x6f152e79（ret 边界 C3）→ ret@0x6f152e84 先于目标
+- 候选 0x6f152e6d（ret 边界 C3）→ ret@0x6f152e78 先于目标
+- 候选 0x6f152e61（ret 边界 C3）→ ret@0x6f152e6c 先于目标
+- 候选 0x6f152e55（ret 边界 C3）→ ret@0x6f152e60 先于目标
+- 候选 0x6f152e49（ret 边界 C3）→ ret@0x6f152e54 先于目标
+- 候选 0x6f152e3d（ret 边界 C3）→ ret@0x6f152e48 先于目标
+- 候选 0x6f152e31（ret 边界 C3）→ ret@0x6f152e3c 先于目标
+- 候选 0x6f152e25（ret 边界 C3）→ ret@0x6f152e30 先于目标
+- 候选 0x6f152e19（ret 边界 C3）→ ret@0x6f152e24 先于目标
+- 候选 0x6f152df0（ret 边界 C3）→ ret@0x6f152e18 先于目标
+
+### ②宿主 FUN_6f15336e（span 0x6f15336e..0x6f15347e = 272B，91 指令，3 ret）
+  6f15336e  8b 35 84 e8 94 6f        mov      esi, [0x6f94e884]
+  6f153374  8d 45 e0                 lea      eax, [ebp-0x20]
+  6f153377  53                       push     ebx
+  6f153378  6a 00                    push     0x0
+  6f15337a  6a 00                    push     0x0
+  6f15337c  6a 00                    push     0x0
+  6f15337e  6a 00                    push     0x0
+  6f153380  50                       push     eax
+  6f153381  ff d6                    call     esi
+  6f153383  8b 0d 7c ab bd 6f        mov      ecx, [0x6fbdab7c]
+  6f153389  8b d0                    mov      edx, eax
+  6f15338b  3b 0d 78 ab bd 6f        cmp      ecx, [0x6fbdab78]
+  6f153391  0f 85 7c 00 00 00        jne      0x6f153413
+  6f153397  8b 1d 50 e8 94 6f        mov      ebx, [0x6f94e850]
+  6f15339d  8d 49 00                 lea      ecx, [ecx+0x0]
+  6f1533a0  85 d2                    test     edx, edx
+  6f1533a2  0f 84 ad 00 00 00        je       0x6f153455
+  6f1533a8  6a 00                    push     0x0
+  6f1533aa  6a 00                    push     0x0
+  6f1533ac  6a 00                    push     0x0
+  6f1533ae  8d 45 e0                 lea      eax, [ebp-0x20]
+  6f1533b1  50                       push     eax
+  6f1533b2  ff d3                    call     ebx
+  6f1533b4  85 c0                    test     eax, eax
+  6f1533b6  0f 84 85 00 00 00        je       0x6f153441
+  6f1533bc  8d 4d e0                 lea      ecx, [ebp-0x20]
+  6f1533bf  e8 3c a7 ff ff           call     0x6f14db00
+  6f1533c4  85 c0                    test     eax, eax
+  6f1533c6  75 4b                    jne      0x6f153413
+  6f1533c8  a1 7c ab bd 6f           mov      eax, [0x6fbdab7c]
+  6f1533cd  3b 05 78 ab bd 6f        cmp      eax, [0x6fbdab78]
+  6f1533d3  75 3e                    jne      0x6f153413
+  6f1533d5  8d 45 e0                 lea      eax, [ebp-0x20]
+  6f1533d8  50                       push     eax
+  6f1533d9  ff 15 54 e8 94 6f        call     [0x6f94e854]  ; USER32!TranslateMessage
+  6f1533df  8d 45 e0                 lea      eax, [ebp-0x20]
+  6f1533e2  50                       push     eax
+  6f1533e3  ff 15 58 e8 94 6f        call     [0x6f94e858]  ; USER32!DispatchMessageA
+  6f1533e9  a1 7c ab bd 6f           mov      eax, [0x6fbdab7c]
+  6f1533ee  3b 05 78 ab bd 6f        cmp      eax, [0x6fbdab78]
+  6f1533f4  75 1d                    jne      0x6f153413
+  6f1533f6  6a 00                    push     0x0
+  6f1533f8  6a 00                    push     0x0
+  6f1533fa  6a 00                    push     0x0
+  6f1533fc  6a 00                    push     0x0
+  6f1533fe  8d 45 e0                 lea      eax, [ebp-0x20]
+  6f153401  50                       push     eax
+  6f153402  ff d6                    call     esi
+  6f153404  8b d0                    mov      edx, eax
+  6f153406  a1 7c ab bd 6f           mov      eax, [0x6fbdab7c]
+  6f15340b  3b 05 78 ab bd 6f        cmp      eax, [0x6fbdab78]
+  6f153411  74 8d                    je       0x6f1533a0
+  6f153413  8b 55 f0                 mov      edx, [ebp-0x10]
+  6f153416  b9 03 00 00 00           mov      ecx, 0x3
+  6f15341b  e8 b0 02 00 00           call     0x6f1536d0
+  6f153420  ff 75 10                 push     [ebp+0x10]
+  6f153423  8b 55 fc                 mov      edx, [ebp-0x4]
+  6f153426  8b cf                    mov      ecx, edi
+  6f153428  ff 75 0c                 push     [ebp+0xc]
+  6f15342b  ff 75 08                 push     [ebp+0x8]
+  6f15342e  e8 6d 01 00 00           call     0x6f1535a0
+  6f153433  5b                       pop      ebx
+  6f153434  5f                       pop      edi
+  6f153435  b8 01 00 00 00           mov      eax, 0x1
+  6f15343a  5e                       pop      esi
+  6f15343b  8b e5                    mov      esp, ebp
+  6f15343d  5d                       pop      ebp
+  6f15343e  c2 0c 00                 ret      0xc
+  6f153441  5b                       pop      ebx
+  6f153442  c7 07 0e 00 00 00        mov      [edi], 0xe
+  6f153448  b8 01 00 00 00           mov      eax, 0x1
+  6f15344d  5f                       pop      edi
+  6f15344e  5e                       pop      esi
+  6f15344f  8b e5                    mov      esp, ebp
+  6f153451  5d                       pop      ebp
+  6f153452  c2 0c 00                 ret      0xc
+  6f153455  83 3d ec 73 b6 6f 00     cmp      [0x6fb673ec], 0x0
+  6f15345c  75 15                    jne      0x6f153473
+  6f15345e  e8 0d 24 00 00           call     0x6f155870
+  6f153463  85 c0                    test     eax, eax
+  6f153465  74 0c                    je       0x6f153473
+  6f153467  e8 74 1e 00 00           call     0x6f1552e0
+  6f15346c  8b c8                    mov      ecx, eax
+  6f15346e  e8 ed 23 00 00           call     0x6f155860
+  6f153473  5b                       pop      ebx
+  6f153474  5f                       pop      edi
+  6f153475  33 c0                    xor      eax, eax
+  6f153477  5e                       pop      esi
+  6f153478  8b e5                    mov      esp, ebp
+  6f15347a  5d                       pop      ebp
+  6f15347b  c2 0c 00                 ret      0xc
+
+
+## ③ FUN_6f0ea020 BlizPlay wndproc（E-0018 未决）
+
+### ③ FUN_6f0ea020（span 0x6f0ea020..0x6f0ea24b = 555B，99 指令，5 ret）
+  6f0ea020  55                       push     ebp
+  6f0ea021  8b ec                    mov      ebp, esp
+  6f0ea023  83 ec 44                 sub      esp, 0x44
+  6f0ea026  a1 74 a7 b6 6f           mov      eax, [0x6fb6a774]
+  6f0ea02b  33 c5                    xor      eax, ebp
+  6f0ea02d  89 45 fc                 mov      [ebp-0x4], eax
+  6f0ea030  8b 4d 0c                 mov      ecx, [ebp+0xc]
+  6f0ea033  56                       push     esi
+  6f0ea034  8b 75 08                 mov      esi, [ebp+0x8]
+  6f0ea037  81 f9 00 01 00 00        cmp      ecx, 0x100  ; WM_KEYDOWN
+  6f0ea03d  0f 87 5a 01 00 00        ja       0x6f0ea19d
+  6f0ea043  0f 84 1a 01 00 00        je       0x6f0ea163
+  6f0ea049  8d 41 ff                 lea      eax, [ecx-0x1]
+  6f0ea04c  83 f8 1b                 cmp      eax, 0x1b
+  6f0ea04f  0f 87 bd 01 00 00        ja       0x6f0ea212
+  6f0ea055  0f b6 80 60 a2 0e 6f     movzx    eax, [eax+0x6f0ea260]
+  6f0ea05c  ff 24 85 4c a2 0e 6f     jmp      [eax*4+0x6f0ea24c]
+  6f0ea163  8b 45 10                 mov      eax, [ebp+0x10]
+  6f0ea166  83 f8 0d                 cmp      eax, 0xd
+  6f0ea169  74 0a                    je       0x6f0ea175
+  6f0ea16b  83 f8 1b                 cmp      eax, 0x1b
+  6f0ea16e  74 05                    je       0x6f0ea175
+  6f0ea170  83 f8 20                 cmp      eax, 0x20  ; WM_SETCURSOR
+  6f0ea173  75 15                    jne      0x6f0ea18a
+  6f0ea175  8b ce                    mov      ecx, esi
+  6f0ea177  e8 14 fb ff ff           call     0x6f0e9c90
+  6f0ea17c  8b ce                    mov      ecx, esi
+  6f0ea17e  e8 9d f5 ff ff           call     0x6f0e9720
+  6f0ea183  56                       push     esi
+  6f0ea184  ff 15 10 e8 94 6f        call     [0x6f94e810]  ; USER32!DestroyWindow
+  6f0ea18a  33 c0                    xor      eax, eax
+  6f0ea18c  5e                       pop      esi
+  6f0ea18d  8b 4d fc                 mov      ecx, [ebp-0x4]
+  6f0ea190  33 cd                    xor      ecx, ebp
+  6f0ea192  e8 8e 6f 68 00           call     0x6f771125
+  6f0ea197  8b e5                    mov      esp, ebp
+  6f0ea199  5d                       pop      ebp
+  6f0ea19a  c2 10 00                 ret      0x10
+  6f0ea19d  81 f9 02 02 00 00        cmp      ecx, 0x202  ; WM_LBUTTONUP
+  6f0ea1a3  77 59                    ja       0x6f0ea1fe
+  6f0ea1a5  74 ce                    je       0x6f0ea175
+  6f0ea1a7  8b c1                    mov      eax, ecx
+  6f0ea1a9  2d 12 01 00 00           sub      eax, 0x112
+  6f0ea1ae  74 32                    je       0x6f0ea1e2
+  6f0ea1b0  48                       dec      eax
+  6f0ea1b1  75 5f                    jne      0x6f0ea212
+  6f0ea1b3  39 05 7c 54 bc 6f        cmp      [0x6fbc547c], eax
+  6f0ea1b9  75 cf                    jne      0x6f0ea18a
+  6f0ea1bb  8b ce                    mov      ecx, esi
+  6f0ea1bd  e8 be f5 ff ff           call     0x6f0e9780
+  6f0ea1c2  6a 00                    push     0x0
+  6f0ea1c4  6a 64                    push     0x64
+  6f0ea1c6  6a 00                    push     0x0
+  6f0ea1c8  56                       push     esi
+  6f0ea1c9  ff 15 64 e8 94 6f        call     [0x6f94e864]  ; USER32!SetTimer
+  6f0ea1cf  33 c0                    xor      eax, eax
+  6f0ea1d1  5e                       pop      esi
+  6f0ea1d2  8b 4d fc                 mov      ecx, [ebp-0x4]
+  6f0ea1d5  33 cd                    xor      ecx, ebp
+  6f0ea1d7  e8 49 6f 68 00           call     0x6f771125
+  6f0ea1dc  8b e5                    mov      esp, ebp
+  6f0ea1de  5d                       pop      ebp
+  6f0ea1df  c2 10 00                 ret      0x10
+  6f0ea1e2  81 7d 10 60 f0 00 00     cmp      [ebp+0x10], 0xf060
+  6f0ea1e9  74 8a                    je       0x6f0ea175
+  6f0ea1eb  33 c0                    xor      eax, eax
+  6f0ea1ed  5e                       pop      esi
+  6f0ea1ee  8b 4d fc                 mov      ecx, [ebp-0x4]
+  6f0ea1f1  33 cd                    xor      ecx, ebp
+  6f0ea1f3  e8 2d 6f 68 00           call     0x6f771125
+  6f0ea1f8  8b e5                    mov      esp, ebp
+  6f0ea1fa  5d                       pop      ebp
+  6f0ea1fb  c2 10 00                 ret      0x10
+  6f0ea1fe  81 f9 05 02 00 00        cmp      ecx, 0x205  ; WM_RBUTTONUP
+  6f0ea204  0f 84 6b ff ff ff        je       0x6f0ea175
+  6f0ea20a  81 f9 01 80 00 00        cmp      ecx, 0x8001
+  6f0ea210  74 1f                    je       0x6f0ea231
+  6f0ea212  ff 75 14                 push     [ebp+0x14]
+  6f0ea215  ff 75 10                 push     [ebp+0x10]
+  6f0ea218  51                       push     ecx
+  6f0ea219  56                       push     esi
+  6f0ea21a  ff 15 00 e8 94 6f        call     [0x6f94e800]  ; USER32!DefWindowProcA
+  6f0ea220  5e                       pop      esi
+  6f0ea221  8b 4d fc                 mov      ecx, [ebp-0x4]
+  6f0ea224  33 cd                    xor      ecx, ebp
+  6f0ea226  e8 fa 6e 68 00           call     0x6f771125
+  6f0ea22b  8b e5                    mov      esp, ebp
+  6f0ea22d  5d                       pop      ebp
+  6f0ea22e  c2 10 00                 ret      0x10
+  6f0ea231  8b ce                    mov      ecx, esi
+  6f0ea233  e8 78 f6 ff ff           call     0x6f0e98b0
+  6f0ea238  8b 4d fc                 mov      ecx, [ebp-0x4]
+  6f0ea23b  33 c0                    xor      eax, eax
+  6f0ea23d  33 cd                    xor      ecx, ebp
+  6f0ea23f  5e                       pop      esi
+  6f0ea240  e8 e0 6e 68 00           call     0x6f771125
+  6f0ea245  8b e5                    mov      esp, ebp
+  6f0ea247  5d                       pop      ebp
+  6f0ea248  c2 10 00                 ret      0x10
+
+消息号命中（公开 WinUser 对照）：0x00000100→WM_KEYDOWN, 0x00000020→WM_SETCURSOR, 0x00000202→WM_LBUTTONUP, 0x00000205→WM_RBUTTONUP
+

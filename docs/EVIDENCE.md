@@ -1015,3 +1015,18 @@ REA 证据 ID / 原始结果 / 地址：
 - 提交刀面：探针 + 摘要 + 本条登记，共 2 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途（e0061 双认领面/e0059 已落库面/blp 面/e0062 产品化认领）。
 
 **认领（2026-11-10 21:34，第十二窗续四/共享桥线）：E-0063 SetScreen 20 调用方触发场景**——EVIDENCE 深挖顺序第 4 项（E-0008 未决收口；E-0059 已落库，CGlueMgr 面不再在途）：xrefs 定位 FUN_6f2e6520 全部调用方 → 批量反编译 → 逐调用方给出触发场景（用户动作/游戏状态→屏枚举实参）。刀面：jobs/raw/summaries e0063-* + 本条；不触 `src/`、不触 matrix.md（E-0059 窗刚改过屏幕管理器行）、不触他窗在途（e0061_msg_dispatch/e0057_lexer_dfa/framedef 写码窗）。
+
+**认领（2026-11-10 21:20，第十一窗续二/零桥本地线 + 共享桥 1 job）：E-0061 引擎消息分发链——FUN_6f14e350 分发器体 + 第二泵宿主定界 + BlizPlay wndproc 收口**——① FUN_6f14e350（E-0056 新开未决：泵 0x6f148960 的 thiscall 分发目标，引擎内路由）；② DispatchMessageA@0x6f1533e3 第二泵宿主（E-0056 候选尽未决：扩大回扫窗口至 0x600 + SSE 解码器重攻）；③ FUN_6f0ea020 BlizPlay wndproc 体（E-0018 遗留未决，E-0012 未决列表同名项）。刀面：`evidence/parsers/probe_e0061_msg_dispatch.py` + `evidence/summaries/e0061-msg-dispatch.txt` + 共享桥 1 轻量交叉 job + 本条登记；纯取证不触 `src/`，不触第十三窗（e0059 vtable 面）、第十二窗（E-0060 gluefaces 面）、第十窗（BLP 收尾面）。验收：三目标各定界至 ret+CC 或显式失败原因；分发器被调面逐 call 归类；wndproc 按消息号 switch 全表化（消息号按 WinUser 公开值对照，命中标高置信）；摘要确定性双跑同哈希。
+
+### E-0061 引擎消息分发链：UI 键路由分发器/第二经典泵/BlizPlay wndproc（部分证据，2026-11-10 第十一窗续二/零桥本地线 + 共享桥 1 job）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针内置断言复核）。
+- 产物：`evidence/parsers/probe_e0061_msg_dispatch.py` → `evidence/summaries/e0061-msg-dispatch.txt`（400 行，sha256 `3282db63…2a9bf4`，双跑同哈希）；job `evidence/jobs/job-e61a-msg-xcheck.json` → raw `evidence/raw/out-20261110133030-e61a-msg-xcheck-9u2f.json`（sha256 `26a97605…e183bc1d`）。
+- **本刀解码器扩展（原并集优先、失败才兜底，不偷已解形态）**：裸 0F 双字节 SSE/MMX 形态（0x10/11/28/29/2A/2C/2D/5A/5B/58-5F/D6/EF/12/13/16/17，命名「0F_op2」诚实标签、长度=2+modrm）——第二泵宿主卡点 0F 5B（cvtdq2ps 家族）由此收口；**宿主边界扫描补 C2（ret imm16）与 CC 填充两类哨兵**（E-0046 原版只扫 C3——0x6f153343 的 C2 即其漏点实证）。
+- 事实①（闭合 E-0056 未决「FUN_6f14e350 体」）：**UI 键盘路由分发器**（115 指令，thiscall this+MSG*）：MSG 布局 [esi+4]=message/[esi+8]=wParam/[esi]=hwnd；三分支——ESC(0x1b)+WM_KEYDOWN：hwnd→窗口对象（**FUN_6f149710=hwnd 解析器**）type==4 时 GetWindowLongA(GWL_ID,-0x10)&4 测试→FUN_6f14b7c0；WM_CHAR(0x102)：type==4→**FUN_6f14af70(对象,字符)**、type==0xa→FUN_6f14afa0，返回 0 时 **FUN_6f14d370=MessageBeep(0)**（无效输入哔声）；VK_RETURN(0xd)+WM_KEYDOWN：[edx+4] 位 0x40 门控 + **跳表 0x6f14e4a4**（索引字节表 0x6f14e4ac，[edx+0x10]+0xfa∈[0,0xe] 15 路）；另有 TAB(0x9)+WM_KEYDOWN 焦点链（FUN_6f14d8b0 三态查询/6f14bca0/6f14d190）；**默认尾=IsDialogMessageA(hwnd, msg)**。
+- 事实②（闭合 E-0056 未决「第二泵宿主」）：**泵循环体 0x6f15336e..0x6f15347e（91 指令）=经典泵**：Peek(PM_NOREMOVE 探询)→**退出对检查 [0x6fbdab7c]≠[0x6fbdab78]**（每步后复查）→GetMessageA（0=WM_QUIT 出口）→**FUN_6f14db00(msg) 引擎预滤**→TranslateMessage→DispatchMessageA→循环回 0x6f15336e。0x6f15336e 为跳入式循环头（ebp 帧属外框；0x6f153344..0x6f15336d 为上一函数干净收尾 `ret 0xc`）；外框入口未定界（0x6f152f00-0x6f153300 区线性解码为 0xC 间隔 ret 级联，疑数据/跳表区）。
+- 事实③（闭合 E-0018 未决「FUN_6f0ea020 BlizPlay wndproc」）：/GS 帧 wndproc（99 指令，ret 0x10）：消息≤0x100 走**跳表 0x6f0ea24c**（索引字节表 0x6f0ea260，msg-1≤0x1b 共 28 路）；**WM_KEYDOWN 且 wParam∈{VK_RETURN(0xd), VK_ESCAPE(0x1b), VK_SPACE(0x20)}→FUN_6f0e9c90+FUN_6f0e9720（E-0022 已证=BlizPlay 退出 gamma 恢复）+DestroyWindow**——「按键跳过启动片头」输入面定案；WM_LBUTTONUP(0x202)/WM_RBUTTONUP(0x205) 同销毁路；WM_SYSCOMMAND(0x112)/WM_TIMER(0x113) 走 [0x6fbc547c] 门控分支；默认 DefWindowProcA。
+- 互证：桥 job e61a 两址伪码（72/94 行）锚点全中——分发器含 0x1b/0x100/0x102/IsDialogMessage/GetWindowLong、wndproc 含 0x1b/0x100/DestroyWindow；槽名全按 Pe.imports 解析（MessageBeep/IsDialogMessageA/TranslateMessage/DispatchMessageA/GetWindowLongA/DestroyWindow）；E-0022 FUN_6f0e9720 与③调用点对合。
+- 适用范围：静态结构与调用形状。不含：FUN_6f149710/6f14af70/6f14afa0/6f14b7c0/6f14d190/6f14d8b0/6f14db00 函数体、跳表 0x6f14e4a4 与 0x6f0ea24c 逐路语义、外框入口、[0x6fbdab7c/78] 退出对写侧、运行时。
+- 未决：适用范围排除项 + 两外窗间 E-0057 双号占用（BLP 调色板 vs FrameDef 词法 DFA）按惯例由后到刀勘误，本刀不触。
+- 提交刀面：探针+摘要+job+raw 4 新增文件 + 认领块 + 本条登记；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途（lib.rs/EVIDENCE.md 他窗工作树改动零卷入）。
