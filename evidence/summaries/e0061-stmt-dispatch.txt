@@ -1,0 +1,97 @@
+# E-0061：FDF 语句派发层定案——处理器 TS 哈希表全链
+# 目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 解码器：E-0034(含 E-0044 增补) → E-0035 → E-0049 并集（复用 probe_e0051.Probe）
+
+## 一、CRT 初始化桩（0x6f0027e0，Ghidra not_in_procedure，本地定界）
+  6f0027e0  b9 7c 8a bb 6f     mov   ecx, 0x6fbb8a7c
+  6f0027e5  e8 46 f4 05 00     call  0x6f061c30
+  6f0027ea  68 10 33 94 6f     push  0x6f943310
+  6f0027ef  e8 2b ea 76 00     call  0x6f77121f
+  6f0027f4  59                 pop   ecx
+  ⇒ 表对象=0x6fbb8a7c；FUN_6f061c30=构造（空表 12 桶，job-1s7t raw 伪码）；
+  ⇒ FUN_6f943310=析构（atexit 注册，E-0027 已知）。
+
+## 二、唯一插入点：FUN_6f067d10 注册循环
+  6f067d10  56                       push  esi
+  6f067d11  57                       push  edi
+  6f067d12  33 f6                    xor   esi, esi
+  6f067d14  eb 0a                    jmp   0x6f067d20
+  6f067d16  8d a4 24 00 00 00 00     lea   esp, [esp+0x0]
+  6f067d1d  8d 49 00                 lea   ecx, [ecx+0x0]
+  6f067d20  8b be 90 66 95 6f        mov   edi, [esi+0x6f956690]
+  6f067d26  b9 7c 8a bb 6f           mov   ecx, 0x6fbb8a7c
+  6f067d2b  6a 00                    push  0x0
+  6f067d2d  6a 00                    push  0x0
+  6f067d2f  57                       push  edi
+  6f067d30  e8 1b 16 00 00           call  0x6f069350
+  6f067d35  89 38                    mov   [eax], edi
+  6f067d37  8b 8e 94 66 95 6f        mov   ecx, [esi+0x6f956694]
+  6f067d3d  83 c6 08                 add   esi, 0x8
+  6f067d40  89 48 18                 mov   [eax+0x18], ecx
+  6f067d43  83 fe 30                 cmp   esi, 0x30
+  6f067d46  72 d8                    jb    0x6f067d20
+  6f067d48  6a 21                    push  0x21
+  6f067d4a  b9 84 89 bb 6f           mov   ecx, 0x6fbb8984
+  6f067d4f  e8 fc 44 00 00           call  0x6f06c250
+  6f067d54  5f                       pop   edi
+  ⇒ 静态表 0x6f956690 起 6 条 8B 记录 {token, 处理器}；逐条 GetOrAdd(key)：
+     node+0=key、node+0x18=处理器（E-0014「处理器在表项+0x18」代码级闭合）。
+     尾段 push 0x21; ecx=0x6fbb8984; call 0x6f06c250 —— 帧型注册表对象预备 33 槽。
+
+### 静态表全量（0x6f956690 ×6，档内直读）
+| # | key(token) | 处理器 | 体语义（按伪码，job-e57a/fvjo raw） |
+|---|---|---|---|
+| 0 | 0x118 | 0x6f060bd0 | String 语句（直体 0x6f060bd0：FUN_6f07f860('{') 读块至 '}'；"Error, string \"%s\" has no value!"；Ordinal_507 strdup(stpl.h:0xac3)；FUN_6f06b030 按名查串模板（E-0027）） |
+| 1 | 0x117 | 0x6f060e30 | Frame 语句（薄包装 0x6f060e30 → FUN_6f07c2b0：Ordinal_590 intern 类型名 → FUN_6f07a990 帧型工厂派发（0x6f956ee8 33 槽+派生表兜底，E-0053）→ FUN_6f07ac70 默认工厂 → 继续块体） |
+| 2 | 0x119 | 0x6f060e50 | StringList 语句（0x6f060e50 → FUN_6f07c990：读 0x102 串字面量链，名长 >0x3e 报错） |
+| 3 | 0x11a | 0x6f060e60 | Texture 语句（0x6f060e60 → FUN_6f07b770，同形） |
+| 4 | 0x120 | 0x6f060e70 | String 变体/模板路径（0x6f060e70 → FUN_6f07b2c0：名+0x2f('/') 拼接 → FUN_6f07dca0 查找） |
+| 5 | 0x11b | 0x6f060e80 | IncludeFile 语句（直体 0x6f060e80：FUN_6f06af70 查重 → FUN_6f06a360 → 递归 FUN_6f06ada0 解析被含档 + STRINGHASHNODE 256 桶表） |
+
+  表尾邻接（+0x30 起）：0x6fa6d4b4 / 0x6f031fb0 / 0x6f0652f0 —— 第二值=E-0008 CGlueMgr 主 vtable 槽 0（锚定表界 6×8B）。
+
+## 三、分发器与解析主循环调用点
+  FUN_6f0655a0（E-0014 raw out-…e11-lineproc 复读）：
+    key=in_ECX；buckets=[DAT_6fbb8a98]（对象+0x1c）、mask=DAT_6fbb8aa0（对象+0x24）；
+    桶链 0xc 步长（+8 首节点、+4 next）；node+0==key 命中 → node+0x18 处理器(param_2,param_3)；
+    空处理器或未命中 → return 0（解析终止，E-0014 已知）。
+  6f06ae75  e8 56 28 00 00           call  0x6f06d6d0
+  6f06ae7a  85 c0                    test  eax, eax
+  6f06ae7c  74 25                    je    0x6f06aea3
+  6f06ae7e  8b ff                    mov   edi, edi
+  6f06ae80  56                       push  esi
+  6f06ae81  53                       push  ebx
+  6f06ae82  57                       push  edi
+  6f06ae83  8d 95 a4 fd ff ff        lea   edx, [ebp-0x25c]
+  6f06ae89  8b c8                    mov   ecx, eax
+  6f06ae8b  e8 10 a7 ff ff           call  0x6f0655a0
+  6f06ae90  85 c0                    test  eax, eax
+  ⇒ 派发键=词法器 FUN_6f06d6d0 的原始返回 token（mov ecx,eax）；
+  ⇒ reader 上下文初始化常量 0x6f9567d8（首 4 指针 0x6f06d440/0x6f06d400/0x6f06d470/0x6f06d3e0+0x6f066480）。
+
+## 四、勘误 E-0053 事实⑨ + 对象身份闭合
+  0x6f06d8ad（FUN_6f06d6d0 词法器内）imul esi,eax,0xdf; add esi,0x6fbb8c04 ——
+  伪码行 `(&DAT_6fb6601c)[t&7] & (&DAT_6fbb8c04)[(t>>3)+state*0xdf]`（E-0014 raw 643 行体第 115 行）
+  ⇒ **0x6fbb8c04=DFA 接受位矩阵（每态一行 0xdf=223B=1778 token 位图，与表 G 掩码 0x6fb6601c 配套）——读侧**；
+    E-0053「写侧候选」记载作废；矩阵构造侧归 DFA 表面（lexer_dfa 在途窗）。
+  0x6f06d74a ⇒ 0x6fbb8c08=初始态选择表（[prev==换行 + 续行标志] 索引）——读侧。
+  0x6fbb8984+0x2c==0x6fbb89b0（桶数组）、+0x34==0x6fbb89b8（掩码）——E-0053 FUN_6f07a990
+  兜底表两全局即本对象成员：**0x6fbb8984=帧型注册表对象**（本刀以 0x21=33 预备）。
+
+## 五、关键字表复读（0x6f958634，名↔token 行内指派张力）
+  直接档内读（24B 条目 {名1*, token, 名2*}，token 每行 +3）：
+    0x101  'Literal Long'           'Literal Float'         
+    0x104  '<<='                    '>>='                   
+    0x107  '<='                     '>='                    
+    0x10a  '&&'                     '||'                    
+    0x10d  '--'                     '+='                    
+    0x110  '*='                     '/='                    
+    0x113  '|='                     '^='                    
+    0x116  '>>'                     '<<'                    
+    0x119  'StringList'             'Texture'               
+    0x11c  'IncludeFile'            'Alpha'                 
+  张力（如实登记，token 名定案归 lexer_dfa 窗的 DFA 接受表提取）：
+    表内 StringList=0x119、Texture=0x11a 与注册键一致；但 IncludeFile=0x11c、UseActiveContext=0x120
+    而注册键 0x120 的处理器体=IncludeFile 形（递归解析）——行内名↔token 指派疑存在行间错位；
+    `Frame`/`String`/`Layer` 名不在关键字表（全 79 行检索）——语句头如何获得 0x117/0x118/0x11b token 未证。
+
