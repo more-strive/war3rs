@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "^(TEXT|BACKDROP|FRAME|DIALOG|CONTROL|POPUPMENU|SIMPLEFRAME|GLUETEXTBUTTON|BUTTON|SIMPLEBUTTON|HIGHLIGHT|GLUEBUTTON|TEXTBUTTON|MENU|EDITBOX|SCROLLBAR|SPRITE|SLIDER|TEXTAREA)$",
+        "mode": "regex"
+      }
+    }
+  ]
+}

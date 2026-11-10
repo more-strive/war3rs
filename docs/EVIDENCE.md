@@ -166,7 +166,15 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 适用范围：静态构造序与初始化面；被调函数语义未展开。
 - 未决：FUN_6f0a0b80 基类构造体；魔法常对 0x40060064/0x400500c8 语义；FUN_6f2f0810 INI 装载器体与 bnserver-WAR3.ini/realms.ini 解析字段；this[0x128] 子对象（0x28B，FUN_6f2a67c0）语义；FUN_6f318130 日志面；CLoading this[0x5a]=3 语义。
 
+### E-0016 帧类型→工厂注册表全表（32 型）与断言簇 93 函数入库（部分证据，2026-11-10 第三窗续二）
 
+- 目标：Game.dll `e04d1716…7b09d0c3a`（热桥纯查询）。**命名注记**：raw/job/目录前缀 `e15`（投递时先起名）；登记时 E-0015 已被并行窗口占用，顺延为 E-0016（E-0012 为渲染窗书面预留，避开）。
+- REA：`out-20261110043548-e15-handlers-rx9s.json`（**decompile_all** 0x6f08e670-0x6f090e00，93 函数伪代码全文入库 `evidence/summaries/e0015-framedef-handlers/`，provider Ghidra 12.1.4、profile digest 36728bee…）、`e15-frametypes-dq6w.json`（类型串定位）、`e15-typetable{,2,3}-*.json` + `e15-tail-92nv.json`（注册表区/串池读取）；jobs `job-e15-*.json`。
+- 解析：`evidence/summaries/e0015-frametype-registry.txt`（32 条全表）。
+- 事实：**帧类型→工厂注册表**（.rdata 0x6f956ee8-0x6f956fe8，32 条 8B {char* 类型串, 工厂}；终哨 {0,0x189}@0x6f956ff0、默认 {0x6f073bc0,0}@0x6f956ff8）：BASE/FRAME/CONTROL/BUTTON/SPRITE/MESSAGE/TEXT/BACKDROP/TEXTBUTTON/CHECKBOX/EDITBOX/SLIDER/SCROLL/SCROLLBAR/RADIOGROUP/LISTBOXITEM/LISTBOX/STATUSBAR/HIGHLIGHT/MODEL/DIALOG/MENU/POPUPMENU/CHATDISPLAY/TEXTAREA/LISTBUTTON/SIMPLETOP/SIMPLEFRAME/SIMPLEGRID/SIMPLEBUTTON/SIMPLECHECKBOX/SIMPLESTATUSBAR/SIMPLEMESSAGEFRAME → 工厂 0x6f076820-0x6f077830。类型串三池：通用池 0x6f957d38 起、GLUE 控件池 0x6f951848（含 TEXT@0x6f9518f4）、散点 SCROLL@0x6f956ba8。**断言簇 93 函数=工厂包装形态**（`Ordinal_401(size,"FrameDef.cpp",行)` 分配→构造，例 FUN_6f08e670→FUN_6f0aaac0）。**两层工厂体系**：屏幕级（E-0008/E-0013 描述符+构建器）与帧级（本表）；GLUE 前缀 7 变体（GLUETEXTBUTTON 等，0x6f951848 池）不在本表。
+- 互证：语料 23 帧型（E-0010）全部命中本表，本表 32 型为注册面全集；FUN_6f090bd0（断言簇尾）= 按名批量建帧/Ordinal_590 intern（与 E-0014 分发面衔接）。
+- 适用范围：注册表数据与簇形态；表工厂↔断言簇逐对关系未反编译。
+- 未决：32 工厂与 93 包装逐对映射与构造体语义；GLUE 变体注册路径；默认工厂 0x6f073bc0 语义；处理器（FrameDef.cpp 语义函数）与 E-0014 词表 token 的对接——Rust FDF 解析器契约的最后一层。
 
 ```text
 任务/范围：

@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {
+      "tool": "decompile_all",
+      "args": {
+        "output_directory": "D:/code/GameCode/war3rs/evidence/summaries/e0015-framedef-handlers",
+        "address_start": "0x6f08e670",
+        "address_end": "0x6f090e00",
+        "layout": "address"
+      }
+    }
+  ]
+}
