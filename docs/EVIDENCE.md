@@ -72,6 +72,17 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 第二轮收口（`out-20261110025903-p0-close2-77i1.json`）：**表布局定案**——基址 0x6f950dd0，每项 16 字节 `{int 0, char* 默认值串, char* (值串+4), int 0}`；代码索引即第 2 字段、`atol` 之（"800"→800 已验）。blob 为 name\0…value\0 八对齐交错串。已证默认对：reswidth=800、resheight=600、colordepth=16、**adapter=0**、refreshrate=75、gamma=30，modeldetail 起待续。另证 0x6f97b980 起 = **GlueScreen 引用表**（稠密 {0x6f950d90/0x6f97c114, 0x6f97c120=“GlueScreenLoop”} 对，帧/循环注册表）。
 - 未决：79 项全清单逐项提取（需按 A 指针逐项读值，本地文件偏移与 VA 有 delta 不可直读）；`char*(值串+4)` 字段语义；0x6f950d90/0x6f97c114 两常量内容；设置写入路径（注册表写侧）未取证。
 
+### E-0006 Storm.dll 序号语义与 MPQ 双表解密（部分证据，2026-11-10）
+
+- 目标：`Storm.dll` sha256 `f8f519cf…7d408e63eb`（334,312B；动前复核一致）+ war3.mpq 基准档（同 E-0003 切片）。
+- REA：17 个 out 入 `evidence/raw/`（jobs 在 `evidence/jobs/job-e6-*.json`；关键档：`out-20261110031302-e6-exports-7ayu.json` sha256 `be5eaab0…` 导出序号表+导入面、`out-20261110031551-e6-ordinals-3ili.json` `c18fca84…` 9 序号反编译、`out-20261110032050-e6-crypt3-ldxk.json` `79437d5a…` crypt 原语**汇编**、`out-20261110032736-e6-rawread-urno.json` `2dbe5524…` 扇区读取/解压分发、`out-20261110033229-e6-zlib-9496.json` `2a3e78b4…` zlib 1.1.3 实证）。桥血缘档 `evidence/snapshots/storm127.snapshot`（6b1aa212…，371,387B，55 证据记录）。
+- 解析：`evidence/parsers/parse_storm_exports.py` v1 → `evidence/summaries/e0006-storm-ordinals.txt`；`evidence/parsers/probe_e0006_decrypt.py` v1（本地解密验证探针）；总摘要 `evidence/summaries/e0006-mpq-war3-tables.txt`（六节）。
+- 事实：**双表解密例程全链闭合**——crypt 表 FUN_1501fae0(0x100001)（0x500 u32/5×256）；HashString FUN_1501fa60（seed 0x7fed7fed/0xeeeeeeee，toupper，表行 type*0x100+ch）；Decrypt FUN_1501f500（ch=0xeeeeeeee，`d^=ch+key`，`ch=ch*33+3+d`，**key=(key>>11)|((~key<<21)+0x11111111)** 汇编钉死 NOT 在 SHL 前）；装载 FUN_15020af0（键 "(hash table)"/"(block table)" type3，读 hash_size<<4/block_count<<4 解密）；查找 FUN_15020940（n0&mask 线性探测，entry{+0,+4,+8 locale,+0xc block_idx}）。block 条目 +0 偏移/+4 盘上长/+8 实长/+0xc flags（0x100=explode、0x200=标记分发、0x10000 扇区密钥、0x1ff00 补丁族）；标记分发 FUN_15015bf0 表 0x150421b0：0x02=**zlib 1.1.3 inflate**、0x08=PKWARE explode（FUN_15001ae0）。**序号语义**：253=关归档、266=开归档(name,priority,flags,&h)、267=按名开文件(作用域全局计算)、270=设 base path、289=按名开文件(h,name,scope)、293=按优先级重开归档(补丁链)、423=注册表读值(REG_SZ→strtoul/REG_DWORD)、503=strncat、507=分配器 strdup。**双表解密验证**（探针转录即证）：hash 非空 10684/16384、block 偏移越界 0/10709、block#0={0x20,0x7e9654,0xe33b,0x30200}。**UI\FrameDef\FrameDef.toc 定位**：slot 0x1fac→block#7156{offset 0x1209ea4c, 盘上 524B, 实长 2355B, flags 0x80000200}，扇区表 [8,0x20c]，标记 0x02，zlib 头 0x4889 合法。"(teen)" 在本档**未命中**（E-0003 分支语义反向锚定）。
+- 适用范围：静态算法与档格式事实；不含运行时行为（装载顺序仍见 E-0003）。
+- 实现：`crates/war3/src/mpq/{mod,crypt,inflate}.rs`——`CryptTable`（初始化/HashString/Decrypt 转录）、双表解析（`parse_hash_table`/`parse_block_table`）、`Archive::{open,find,read_file}`（FUN_15020940/FUN_1501fbe0 转录，仅实现已取证路径：非压缩直读 + 0x200 族标记 0x02=zlib；未取证槽显式报错）。测试 `crates/war3/tests/mpq_e0006.rs` + `mpq::crypt` 单测（密钥 0xc3af3770/0xec83b3a3）。
+- 验证：`./war3rs.ps1 test` 全绿（7 项）——真档双表解密锚（10684 槽/0 越界/首条目值）、FrameDef.toc 定位（slot 0x1fac/block#7156）、抽取 2355B sha256 `e2152861…4519b16e` 与探针一致、"(teen)" 未命中；`./war3rs.ps1 build` release 绿。
+- 未决：0x01/0x80/0x40 压缩槽；explode 静态树转录（raw 已存）；toupper 非 ASCII 域；多扇区+0x10000 加密路径产品实现（32 个 +4 表长离群条目原因）；"(attributes)" 消费方。
+
 ## 开发窗口记录模板
 
 ```text
@@ -84,4 +95,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 首轮后）：E-0001/2/3/4 已立首轮证据（均部分证据），矩阵见 `docs/matrix.md`。深挖顺序：CGlueMgr vtable 六槽（procedure_address 预解析后重试）与屏幕枚举映射 → Storm.dll 序号语义（E-0003 阻塞项，Game.dll 收口后一次性切桥）→ War3.exe→Game.dll 动态加载链（需反汇编能力）→ MPQ 内 UI\FrameDef\FrameDef.toc 资源解析。先取证，后实现。
+当前待办（2026-11-10 E-0006 后）：E-0001/2/3/4/5 部分证据、E-0006 已实现并真档验证（mpq::crypt/双表/FrameDef.toc 抽取）。Storm.dll 桥已收口留档 `evidence/snapshots/storm127.snapshot`；Game.dll 复盘用 `game127.snapshot`。深挖顺序：FrameDef.toc 的 63 个 FDF 逐页解析（矩阵 §2 逐页取证的数据源已通）→ CGlueMgr vtable 六槽与屏幕枚举映射 → War3.exe→Game.dll 动态加载链 → (attributes)/补丁链消费方。先取证，后实现。

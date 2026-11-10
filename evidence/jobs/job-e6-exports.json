@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "tool": "inspect_native_exports",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+        "detail": "complete"
+      }
+    },
+    {
+      "tool": "inspect_pe_imports",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll"
+      }
+    }
+  ]
+}

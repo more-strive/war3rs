@@ -1,0 +1,269 @@
+//! MPQ 归档解析（P0 产品切片：E-0003 头 → E-0006 双表/定位/抽取）。
+//!
+//! 证据锚：docs/EVIDENCE.md E-0003（装载序）、E-0006（Storm.dll crypt 链与双表）。
+//! 基准档：testdata/WarcraftIIIFrozenThrone/war3.mpq
+//! sha256 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c（451,831,950 B）。
+//! 摘要 `evidence/summaries/e0006-mpq-war3-tables.txt`。
+
+pub mod crypt;
+pub mod inflate;
+
+pub use crypt::{CryptTable, TableKey};
+
+/// MPQ v0 头（UserData 之后/档首）：字段序为格式事实，不得增删重排。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeaderV0 {
+    pub header_size: u32,
+    pub archive_size: u32,
+    pub format_version: u16,
+    pub block_size_shift: u16,
+    pub hash_table_pos: u32,
+    pub block_table_pos: u32,
+    pub hash_size: u32,
+    pub block_count: u32,
+}
+
+/// 档首 magic："MPQ\x1a"。
+pub const MAGIC: [u8; 4] = *b"MPQ\x1a";
+
+/// 从档首字节解析 v0 头。buf 须 ≥ 32 字节；magic 不符返回 None。
+pub fn parse_header_v0(buf: &[u8]) -> Option<HeaderV0> {
+    if buf.len() < 32 || buf[..4] != MAGIC {
+        return None;
+    }
+    let u16at = |o: usize| u16::from_le_bytes([buf[o], buf[o + 1]]);
+    fn u32at(buf: &[u8], o: usize) -> Option<u32> {
+        Some(u32::from_le_bytes(buf.get(o..o + 4)?.try_into().ok()?))
+    }
+    Some(HeaderV0 {
+        header_size: u32at(buf, 4)?,
+        archive_size: u32at(buf, 8)?,
+        format_version: u16at(12),
+        block_size_shift: u16at(14),
+        hash_table_pos: u32at(buf, 16)?,
+        block_table_pos: u32at(buf, 20)?,
+        hash_size: u32at(buf, 24)?,
+        block_count: u32at(buf, 28)?,
+    })
+}
+
+/// hash 表条目（盘上 16B；FUN_15020940 逐字段实证）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HashEntry {
+    pub name1: u32,
+    pub name2: u32,
+    /// +8：低 16 位 locale，+10 平台字节（FUN_15020940 以 short/char 分取）。
+    pub locale_platform: u32,
+    /// +0xc：block 表索引；0xffffffff=空位、0xfffffffe=已删。
+    pub block_index: u32,
+}
+
+/// block 表条目（盘上 16B；FUN_1501fbe0/FUN_15020080 字段语义实证，E-0006 §三）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlockEntry {
+    /// +0：档内相对偏移；flags&0xff00 压缩族时此处为扇区偏移表。
+    pub offset: u32,
+    /// +4：盘上总长（含扇区表）。
+    pub disk_size: u32,
+    /// +8：实长（读取上界；末扇区实长 = real & (sector-1)）。
+    pub real_size: u32,
+    /// +0xc：0x80000000 存在位；0xff00 压缩族（0x100 explode/0x200 标记分发）；
+    /// 0x10000 扇区密钥加密；0x1ff00 补丁族掩码。
+    pub flags: u32,
+}
+
+impl BlockEntry {
+    /// FUN_1501f850：存在位（符号位）。
+    pub fn exists(&self) -> bool {
+        (self.flags & 0x8000_0000) != 0
+    }
+
+    /// FUN_1501fbe0：压缩族（0xff00）。
+    pub fn compression(&self) -> u32 {
+        self.flags & 0xff00
+    }
+}
+
+/// hash 表条目空位/已删哨兵（FUN_15020940）。
+pub const HASH_ENTRY_FREE: u32 = 0xffff_ffff;
+pub const HASH_ENTRY_DELETED: u32 = 0xffff_fffe;
+
+/// 解密并解析 hash 表（FUN_15020af0：读 hash_size*16B，键 "(hash table)"@type3）。
+///
+/// buf 长度须为 16 的倍数；解密按 u32 就地进行。
+pub fn parse_hash_table(buf: &mut [u8], crypt: &CryptTable) -> Vec<HashEntry> {
+    let key = crypt.table_key(TableKey::Hash);
+    crypt.decrypt(buf, key);
+    buf.chunks_exact(16)
+        .map(|c| HashEntry {
+            name1: u32::from_le_bytes(c[0..4].try_into().unwrap()),
+            name2: u32::from_le_bytes(c[4..8].try_into().unwrap()),
+            locale_platform: u32::from_le_bytes(c[8..12].try_into().unwrap()),
+            block_index: u32::from_le_bytes(c[12..16].try_into().unwrap()),
+        })
+        .collect()
+}
+
+/// 解密并解析 block 表（FUN_15020af0：读 block_count*16B，键 "(block table)"@type3）。
+pub fn parse_block_table(buf: &mut [u8], crypt: &CryptTable) -> Vec<BlockEntry> {
+    let key = crypt.table_key(TableKey::Block);
+    crypt.decrypt(buf, key);
+    buf.chunks_exact(16)
+        .map(|c| BlockEntry {
+            offset: u32::from_le_bytes(c[0..4].try_into().unwrap()),
+            disk_size: u32::from_le_bytes(c[4..8].try_into().unwrap()),
+            real_size: u32::from_le_bytes(c[8..12].try_into().unwrap()),
+            flags: u32::from_le_bytes(c[12..16].try_into().unwrap()),
+        })
+        .collect()
+}
+
+/// 打开的 MPQ 归档：v0 头 + 已解密双表。
+pub struct Archive {
+    pub header: HeaderV0,
+    pub hash_table: Vec<HashEntry>,
+    pub block_table: Vec<BlockEntry>,
+    file: std::fs::File,
+}
+
+impl Archive {
+    /// 打开归档：档首 v0 头 + 双表读取解密（FUN_15020af0 转录；档首即 magic 的
+    /// 基准档路径——War3.mpq 无 UserData 前缀，E-0006 §四实测）。
+    pub fn open(path: &std::path::Path) -> std::io::Result<Self> {
+        use std::io::{Read, Seek, SeekFrom};
+        let mut file = std::fs::File::open(path)?;
+        let mut head = [0u8; 32];
+        file.seek(SeekFrom::Start(0))?;
+        file.read_exact(&mut head)?;
+        let header =
+            parse_header_v0(&head).ok_or_else(|| std::io::Error::other("MPQ magic/头解析失败"))?;
+        let crypt = CryptTable::new();
+
+        let mut hbuf = vec![0u8; header.hash_size as usize * 16];
+        file.seek(SeekFrom::Start(header.hash_table_pos as u64))?;
+        file.read_exact(&mut hbuf)?;
+        let hash_table = parse_hash_table(&mut hbuf, &crypt);
+
+        let mut bbuf = vec![0u8; header.block_count as usize * 16];
+        file.seek(SeekFrom::Start(header.block_table_pos as u64))?;
+        file.read_exact(&mut bbuf)?;
+        let block_table = parse_block_table(&mut bbuf, &crypt);
+
+        Ok(Self { header, hash_table, block_table, file })
+    }
+
+    /// 扇区尺寸（FUN_15020af0：0x200 << (shift&0x1f)）。
+    pub fn sector_size(&self) -> u32 {
+        0x200u32 << (self.header.block_size_shift & 0x1f)
+    }
+
+    /// 按名查找（FUN_15020940，locale/平台中性）。
+    ///
+    /// `idx = HashString(name,0) & (hash_size-1)` 线性探测；命中要求
+    /// name1/name2 全等且非已删；空位终止。返回 (slot, block 序号)。
+    pub fn find(&self, crypt: &CryptTable, name: &[u8]) -> Option<(usize, u32)> {
+        let n0 = crypt.hash_string(name, 0);
+        let n1 = crypt.hash_string(name, 1);
+        let n2 = crypt.hash_string(name, 2);
+        let mask = self.header.hash_size - 1;
+        let start = (n0 & mask) as usize;
+        let mut idx = start;
+        loop {
+            let e = self.hash_table[idx];
+            if e.block_index == HASH_ENTRY_FREE {
+                return None;
+            }
+            if e.name1 == n1 && e.name2 == n2 && e.block_index != HASH_ENTRY_DELETED {
+                return Some((idx, e.block_index));
+            }
+            idx = (idx + 1) & mask as usize;
+            if idx == start {
+                return None;
+            }
+        }
+    }
+
+    /// 抽取整个文件（FUN_1501fbe0 的 0x200-标记分发路径转录）。
+    ///
+    /// 支持面（证据闭合）：非压缩直读；0x200 族扇区表 + 逐扇区
+    /// stored/标记 0x02（zlib 1.1.3）。0x10000 扇区密钥、0x100 explode、
+    /// 标记 0x01/0x08/0x40/0x80 等未取证路径显式报错，不猜测。
+    pub fn read_file(&mut self, crypt: &CryptTable, name: &[u8]) -> std::io::Result<Vec<u8>> {
+        use std::io::{Read, Seek, SeekFrom};
+        let (_, bi) = self
+            .find(crypt, name)
+            .ok_or_else(|| std::io::Error::other(format!("文件未命中: {}", String::from_utf8_lossy(name))))?;
+        let block = self.block_table[bi as usize];
+        if !block.exists() {
+            return Err(std::io::Error::other("block 条目无存在位"));
+        }
+        if block.flags & 0x1_0000 != 0 {
+            return Err(std::io::Error::other("0x10000 扇区密钥加密路径未取证"));
+        }
+        let sector = self.sector_size() as usize;
+        if block.real_size as usize > sector && block.compression() != 0x200 {
+            return Err(std::io::Error::other(format!(
+                "多扇区仅支持 0x200 标记族，实遇 flags={:#x}",
+                block.flags
+            )));
+        }
+        if block.compression() == 0 {
+            // 非压缩：数据在 offset 处，长 real_size（FUN_15020830 直读路径）。
+            let mut out = vec![0u8; block.real_size as usize];
+            self.file.seek(SeekFrom::Start(block.offset as u64))?;
+            self.file.read_exact(&mut out)?;
+            return Ok(out);
+        }
+        // 0x200 族：盘上布局 = 扇区偏移表 (n+1)*4B + 各扇区数据（FUN_1501fbe0）。
+        let n = (block.real_size as usize + sector - 1) / sector;
+        let mut raw = vec![0u8; block.disk_size as usize];
+        self.file.seek(SeekFrom::Start(block.offset as u64))?;
+        self.file.read_exact(&mut raw)?;
+        let table: Vec<u32> = raw
+            .chunks_exact(4)
+            .take(n + 1)
+            .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
+            .collect();
+        let mut out = Vec::with_capacity(block.real_size as usize);
+        for k in 0..n {
+            let start = table[k] as usize;
+            let end = table[k + 1] as usize;
+            if end < start || end > raw.len() {
+                return Err(std::io::Error::other("扇区表边界越界"));
+            }
+            let mut real = sector;
+            if k == n - 1 {
+                let tail = block.real_size as usize & (sector - 1);
+                if tail != 0 {
+                    real = tail;
+                }
+            }
+            let data = &raw[start..end];
+            if data.len() == real {
+                out.extend_from_slice(data); // 不可压缩扇区原样存储（FUN_15015bf0 等长 memcpy）
+                continue;
+            }
+            // FUN_15015bf0：首字节为方法标记。
+            let marker = *data.first().ok_or_else(|| std::io::Error::other("空扇区"))?;
+            if marker & 0x34 != 0 {
+                return Err(std::io::Error::other(format!("非法压缩标记 {marker:#x}")));
+            }
+            if marker != 0x02 {
+                return Err(std::io::Error::other(format!(
+                    "压缩标记 {marker:#x} 槽未取证（仅 0x02=zlib 已闭合）"
+                )));
+            }
+            let dec = inflate::zlib_decompress(&data[1..], real)
+                .map_err(std::io::Error::other)?;
+            out.extend_from_slice(&dec);
+        }
+        if out.len() != block.real_size as usize {
+            return Err(std::io::Error::other(format!(
+                "抽取长度 {} ≠ 实长 {}",
+                out.len(),
+                block.real_size
+            )));
+        }
+        Ok(out)
+    }
+}

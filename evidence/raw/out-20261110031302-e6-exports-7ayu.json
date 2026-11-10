@@ -1,0 +1,5163 @@
+{
+ "started": "2026-11-10T03:13:05.662Z",
+ "results": [
+  {
+   "call": {
+    "tool": "inspect_native_exports",
+    "args": {
+     "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+     "detail": "complete"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_f0614a58c132674bfddfd626a0e9d29695baeb6f9ffb01972a287859bb95468a\",\"subject\":{\"name\":\"Storm.dll\",\"digest\":{\"sha256\":\"f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb\"},\"local_path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\",\"format\":\"pe\",\"architecture\":null},\"provider\":{\"id\":\"rea-native-exports\",\"name\":\"REA PE/ELF export table reader\",\"version\":\"1\"},\"analysis_profile\":null,\"predicate_type\":\"rea.analysis\",\"operation\":\"inspect_native_exports\",\"parameters\":{\"path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\",\"max_file_bytes\":268435456},\"raw_result\":null,\"normalized_result\":{\"artifact\":{\"path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\",\"sha256\":\"f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb\",\"bytes\":334312},\"format\":\"pe\",\"architecture\":\"386\",\"bits\":32,\"export_directory\":{\"rva\":286144,\"size\":5450,\"dll_name\":\"Storm.dll\",\"ordinal_base\":101,\"timestamp\":1455230516},\"exports\":[{\"name\":null,\"ordinal\":101,\"address\":\"0x15031b90\",\"forwarder\":null},{\"name\":null,\"ordinal\":102,\"address\":\"0x15031ef0\",\"forwarder\":null},{\"name\":null,\"ordinal\":103,\"address\":\"0x150321d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":104,\"address\":\"0x15032330\",\"forwarder\":null},{\"name\":null,\"ordinal\":105,\"address\":\"0x15032550\",\"forwarder\":null},{\"name\":null,\"ordinal\":106,\"address\":\"0x15032090\",\"forwarder\":null},{\"name\":null,\"ordinal\":107,\"address\":\"0x15032660\",\"forwarder\":null},{\"name\":null,\"ordinal\":108,\"address\":\"0x150327f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":109,\"address\":\"0x150328f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":110,\"address\":\"0x15032a00\",\"forwarder\":null},{\"name\":null,\"ordinal\":111,\"address\":\"0x15032b20\",\"forwarder\":null},{\"name\":null,\"ordinal\":112,\"address\":\"0x15032c40\",\"forwarder\":null},{\"name\":null,\"ordinal\":113,\"address\":\"0x15032d20\",\"forwarder\":null},{\"name\":null,\"ordinal\":114,\"address\":\"0x15032de0\",\"forwarder\":null},{\"name\":null,\"ordinal\":115,\"address\":\"0x15032e80\",\"forwarder\":null},{\"name\":null,\"ordinal\":116,\"address\":\"0x15032f40\",\"forwarder\":null},{\"name\":null,\"ordinal\":117,\"address\":\"0x15032ff0\",\"forwarder\":null},{\"name\":null,\"ordinal\":118,\"address\":\"0x150331f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":119,\"address\":\"0x15033670\",\"forwarder\":null},{\"name\":null,\"ordinal\":120,\"address\":\"0x15033870\",\"forwarder\":null},{\"name\":null,\"ordinal\":121,\"address\":\"0x15034030\",\"forwarder\":null},{\"name\":null,\"ordinal\":122,\"address\":\"0x150342a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":123,\"address\":\"0x150348b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":124,\"address\":\"0x15034a10\",\"forwarder\":null},{\"name\":null,\"ordinal\":125,\"address\":\"0x15034a60\",\"forwarder\":null},{\"name\":null,\"ordinal\":126,\"address\":\"0x15034b10\",\"forwarder\":null},{\"name\":null,\"ordinal\":127,\"address\":\"0x15034d50\",\"forwarder\":null},{\"name\":null,\"ordinal\":128,\"address\":\"0x15034fd0\",\"forwarder\":null},{\"name\":null,\"ordinal\":129,\"address\":\"0x15035110\",\"forwarder\":null},{\"name\":null,\"ordinal\":130,\"address\":\"0x15035140\",\"forwarder\":null},{\"name\":null,\"ordinal\":131,\"address\":\"0x15035230\",\"forwarder\":null},{\"name\":\"??0CDebugSCritSect@@QAE@XZ\",\"ordinal\":132,\"address\":\"0x15027e40\",\"forwarder\":null},{\"name\":null,\"ordinal\":133,\"address\":\"0x15032420\",\"forwarder\":null},{\"name\":null,\"ordinal\":134,\"address\":\"0x15034e90\",\"forwarder\":null},{\"name\":null,\"ordinal\":135,\"address\":\"0x15034c10\",\"forwarder\":null},{\"name\":null,\"ordinal\":136,\"address\":\"0x15033df0\",\"forwarder\":null},{\"name\":null,\"ordinal\":137,\"address\":\"0x15031ff0\",\"forwarder\":null},{\"name\":null,\"ordinal\":138,\"address\":\"0x15031bc0\",\"forwarder\":null},{\"name\":null,\"ordinal\":139,\"address\":\"0x15034910\",\"forwarder\":null},{\"name\":null,\"ordinal\":140,\"address\":\"0x15031af0\",\"forwarder\":null},{\"name\":\"??0CDebugSRWLock@@QAE@XZ\",\"ordinal\":141,\"address\":\"0x15027e90\",\"forwarder\":null},{\"name\":\"??0CSRWLock@@QAE@XZ\",\"ordinal\":142,\"address\":\"0x15027f20\",\"forwarder\":null},{\"name\":\"??0SCritSect@@QAE@XZ\",\"ordinal\":143,\"address\":\"0x15027f70\",\"forwarder\":null},{\"name\":\"??0SEvent@@QAE@HH@Z\",\"ordinal\":144,\"address\":\"0x15027f80\",\"forwarder\":null},{\"name\":\"??0SSyncObject@@QAE@XZ\",\"ordinal\":145,\"address\":\"0x15027fb0\",\"forwarder\":null},{\"name\":\"??1CDebugSCritSect@@QAE@XZ\",\"ordinal\":146,\"address\":\"0x15027fc0\",\"forwarder\":null},{\"name\":\"??1CDebugSRWLock@@QAE@XZ\",\"ordinal\":147,\"address\":\"0x15028010\",\"forwarder\":null},{\"name\":\"??1CSRWLock@@QAE@XZ\",\"ordinal\":148,\"address\":\"0x15028070\",\"forwarder\":null},{\"name\":\"??1SCritSect@@QAE@XZ\",\"ordinal\":149,\"address\":\"0x150280e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":150,\"address\":\"0x15022650\",\"forwarder\":null},{\"name\":null,\"ordinal\":151,\"address\":\"0x150221e0\",\"forwarder\":null},{\"name\":\"??1SSyncObject@@QAE@XZ\",\"ordinal\":152,\"address\":\"0x150280f0\",\"forwarder\":null},{\"name\":\"?Close@SFile@@SGKPAV1@@Z\",\"ordinal\":153,\"address\":\"0x150240d0\",\"forwarder\":null},{\"name\":\"?Create@SThread@@SIHP6GIPAX@Z0AAV1@PAD@Z\",\"ordinal\":154,\"address\":\"0x15028110\",\"forwarder\":null},{\"name\":\"?CreateOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z\",\"ordinal\":155,\"address\":\"0x15024150\",\"forwarder\":null},{\"name\":\"?DestroyOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z\",\"ordinal\":156,\"address\":\"0x15024220\",\"forwarder\":null},{\"name\":\"?EnableHash@SFile@@SGX_N@Z\",\"ordinal\":157,\"address\":\"0x150244b0\",\"forwarder\":null},{\"name\":\"?Enter@CDebugSCritSect@@QAEXPBDK@Z\",\"ordinal\":158,\"address\":\"0x150282a0\",\"forwarder\":null},{\"name\":\"?Enter@CDebugSRWLock@@QAEXHPBDK@Z\",\"ordinal\":159,\"address\":\"0x15028300\",\"forwarder\":null},{\"name\":\"?Enter@CSRWLock@@QAEXH@Z\",\"ordinal\":160,\"address\":\"0x150283f0\",\"forwarder\":null},{\"name\":\"?Enter@SCritSect@@QAEXXZ\",\"ordinal\":161,\"address\":\"0x15028400\",\"forwarder\":null},{\"name\":\"?FileExists@SFile@@SGHPBD@Z\",\"ordinal\":162,\"address\":\"0x150244d0\",\"forwarder\":null},{\"name\":\"?GetActualFileName@SFile@@SGHPAV1@PADK@Z\",\"ordinal\":163,\"address\":\"0x150246f0\",\"forwarder\":null},{\"name\":\"?GetBasePath@SFile@@SGHPADK@Z\",\"ordinal\":164,\"address\":\"0x15024730\",\"forwarder\":null},{\"name\":\"?GetFileSize@SFile@@SGKPAV1@PAK@Z\",\"ordinal\":165,\"address\":\"0x15024750\",\"forwarder\":null},{\"name\":\"?Leave@CDebugSCritSect@@QAEXPBDK@Z\",\"ordinal\":166,\"address\":\"0x15028f40\",\"forwarder\":null},{\"name\":\"?Leave@CDebugSRWLock@@QAEXHPBDK@Z\",\"ordinal\":167,\"address\":\"0x15028fa0\",\"forwarder\":null},{\"name\":\"?Leave@CSRWLock@@QAEXH@Z\",\"ordinal\":168,\"address\":\"0x15029050\",\"forwarder\":null},{\"name\":\"?Leave@SCritSect@@QAEXXZ\",\"ordinal\":169,\"address\":\"0x150290a0\",\"forwarder\":null},{\"name\":\"?Load@SFile@@SGKPAVSArchive@@PBDPAPAXPAKKKPAUSOVERLAPPED@@@Z\",\"ordinal\":170,\"address\":\"0x15024c70\",\"forwarder\":null},{\"name\":\"?LoadFile@SFile@@SGKPBDPAPAXPAKKPAUSOVERLAPPED@@@Z\",\"ordinal\":171,\"address\":\"0x15024d30\",\"forwarder\":null},{\"name\":\"?Open@SFile@@SGKPBDPAPAV1@@Z\",\"ordinal\":172,\"address\":\"0x15025170\",\"forwarder\":null},{\"name\":\"?PollOverlapped@SFile@@SGHPAUSOVERLAPPED@@@Z\",\"ordinal\":173,\"address\":\"0x15025840\",\"forwarder\":null},{\"name\":\"?Read@SFile@@SGKPAV1@PAXKPAKPAUSOVERLAPPED@@PAU_TASYNCPARAMBLOCK@@@Z\",\"ordinal\":174,\"address\":\"0x150259d0\",\"forwarder\":null},{\"name\":\"?Reset@SEvent@@QAEHXZ\",\"ordinal\":175,\"address\":\"0x150290e0\",\"forwarder\":null},{\"name\":\"?ResetOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z\",\"ordinal\":176,\"address\":\"0x15025d70\",\"forwarder\":null},{\"name\":\"?SCreateThread@@YIPAXP6GIPAX@Z0PAI0PAD@Z\",\"ordinal\":177,\"address\":\"0x1503bf30\",\"forwarder\":null},{\"name\":\"?SErrSetBlizzardErrorFunction@@YIXP6IXPADH000HH@Z@Z\",\"ordinal\":178,\"address\":\"0x1501c330\",\"forwarder\":null},{\"name\":\"?SGetCurrentThreadId@@YIKXZ\",\"ordinal\":179,\"address\":\"0x1503bf50\",\"forwarder\":null},{\"name\":\"?SGetCurrentThreadPriority@@YIHXZ\",\"ordinal\":180,\"address\":\"0x1503bf60\",\"forwarder\":null},{\"name\":\"?SInterlockedCompareExchange@@YI_JPA_JAB_J1@Z\",\"ordinal\":181,\"address\":\"0x15027da0\",\"forwarder\":null},{\"name\":\"?SInterlockedCompareExchangePointer@@YIPAXPAPAXPAX1@Z\",\"ordinal\":182,\"address\":\"0x15027dc0\",\"forwarder\":null},{\"name\":\"?SInterlockedDecrement@@YIJPAJ@Z\",\"ordinal\":183,\"address\":\"0x15027de0\",\"forwarder\":null},{\"name\":\"?SInterlockedExchange@@YIJPAJJ@Z\",\"ordinal\":184,\"address\":\"0x15027df0\",\"forwarder\":null},{\"name\":\"?SInterlockedExchange@@YI_JPA_JAB_J@Z\",\"ordinal\":185,\"address\":\"0x15027e00\",\"forwarder\":null},{\"name\":\"?SInterlockedIncrement@@YIJPAJ@Z\",\"ordinal\":186,\"address\":\"0x15027e20\",\"forwarder\":null},{\"name\":\"?SInterlockedRead@@YI_JPB_J@Z\",\"ordinal\":187,\"address\":\"0x15027e30\",\"forwarder\":null},{\"name\":\"?SSetCurrentThreadPriority@@YIXH@Z\",\"ordinal\":188,\"address\":\"0x1503bf70\",\"forwarder\":null},{\"name\":\"?Set@SEvent@@QAEHXZ\",\"ordinal\":189,\"address\":\"0x15029250\",\"forwarder\":null},{\"name\":\"?SetBasePath@SFile@@SGHPBD@Z\",\"ordinal\":190,\"address\":\"0x15025d90\",\"forwarder\":null},{\"name\":\"?SetFilePointer@SFile@@SGKPAV1@JPAJK@Z\",\"ordinal\":191,\"address\":\"0x15025ef0\",\"forwarder\":null},{\"name\":\"?Unload@SFile@@SGHPAX@Z\",\"ordinal\":192,\"address\":\"0x15026120\",\"forwarder\":null},{\"name\":\"?Wait@SSyncObject@@QAEKK@Z\",\"ordinal\":193,\"address\":\"0x15029260\",\"forwarder\":null},{\"name\":\"?WaitMultiplePtr@@YIKIQAPAVSSyncObject@@HK@Z\",\"ordinal\":194,\"address\":\"0x15029280\",\"forwarder\":null},{\"name\":\"?WaitOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z\",\"ordinal\":195,\"address\":\"0x15026140\",\"forwarder\":null},{\"name\":null,\"ordinal\":201,\"address\":\"0x15018c90\",\"forwarder\":null},{\"name\":null,\"ordinal\":202,\"address\":\"0x15018e90\",\"forwarder\":null},{\"name\":null,\"ordinal\":203,\"address\":\"0x15018f00\",\"forwarder\":null},{\"name\":null,\"ordinal\":204,\"address\":\"0x15018f80\",\"forwarder\":null},{\"name\":null,\"ordinal\":205,\"address\":\"0x15018fc0\",\"forwarder\":null},{\"name\":null,\"ordinal\":206,\"address\":\"0x15019040\",\"forwarder\":null},{\"name\":null,\"ordinal\":208,\"address\":\"0x150191f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":209,\"address\":\"0x150192e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":210,\"address\":\"0x15019340\",\"forwarder\":null},{\"name\":null,\"ordinal\":211,\"address\":\"0x15019540\",\"forwarder\":null},{\"name\":null,\"ordinal\":212,\"address\":\"0x15019580\",\"forwarder\":null},{\"name\":null,\"ordinal\":213,\"address\":\"0x150195b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":214,\"address\":\"0x15019640\",\"forwarder\":null},{\"name\":null,\"ordinal\":215,\"address\":\"0x15019990\",\"forwarder\":null},{\"name\":null,\"ordinal\":216,\"address\":\"0x15019a00\",\"forwarder\":null},{\"name\":null,\"ordinal\":217,\"address\":\"0x15019ba0\",\"forwarder\":null},{\"name\":null,\"ordinal\":218,\"address\":\"0x15019cd0\",\"forwarder\":null},{\"name\":null,\"ordinal\":219,\"address\":\"0x15019d80\",\"forwarder\":null},{\"name\":null,\"ordinal\":220,\"address\":\"0x15019e30\",\"forwarder\":null},{\"name\":null,\"ordinal\":221,\"address\":\"0x15018d80\",\"forwarder\":null},{\"name\":null,\"ordinal\":222,\"address\":\"0x150196c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":223,\"address\":\"0x15019cb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":251,\"address\":\"0x15020ea0\",\"forwarder\":null},{\"name\":null,\"ordinal\":252,\"address\":\"0x15021540\",\"forwarder\":null},{\"name\":null,\"ordinal\":253,\"address\":\"0x15021610\",\"forwarder\":null},{\"name\":null,\"ordinal\":254,\"address\":\"0x150216a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":255,\"address\":\"0x150216d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":256,\"address\":\"0x15021bd0\",\"forwarder\":null},{\"name\":null,\"ordinal\":257,\"address\":\"0x15021cc0\",\"forwarder\":null},{\"name\":null,\"ordinal\":258,\"address\":\"0x15021d90\",\"forwarder\":null},{\"name\":null,\"ordinal\":259,\"address\":\"0x15021e20\",\"forwarder\":null},{\"name\":null,\"ordinal\":260,\"address\":\"0x15021ee0\",\"forwarder\":null},{\"name\":null,\"ordinal\":261,\"address\":\"0x15021f10\",\"forwarder\":null},{\"name\":null,\"ordinal\":262,\"address\":\"0x15021fb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":263,\"address\":\"0x15022220\",\"forwarder\":null},{\"name\":null,\"ordinal\":264,\"address\":\"0x150224e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":265,\"address\":\"0x150225e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":266,\"address\":\"0x15022820\",\"forwarder\":null},{\"name\":null,\"ordinal\":267,\"address\":\"0x15022a90\",\"forwarder\":null},{\"name\":null,\"ordinal\":268,\"address\":\"0x15022d20\",\"forwarder\":null},{\"name\":null,\"ordinal\":269,\"address\":\"0x15023240\",\"forwarder\":null},{\"name\":null,\"ordinal\":270,\"address\":\"0x150236c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":271,\"address\":\"0x150237b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":272,\"address\":\"0x150238c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":273,\"address\":\"0x15022460\",\"forwarder\":null},{\"name\":null,\"ordinal\":274,\"address\":\"0x150238a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":275,\"address\":\"0x15022410\",\"forwarder\":null},{\"name\":null,\"ordinal\":276,\"address\":\"0x15022410\",\"forwarder\":null},{\"name\":null,\"ordinal\":277,\"address\":\"0x150223a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":278,\"address\":\"0x150238d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":279,\"address\":\"0x15022660\",\"forwarder\":null},{\"name\":null,\"ordinal\":280,\"address\":\"0x150238e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":281,\"address\":\"0x150227f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":282,\"address\":\"0x15023200\",\"forwarder\":null},{\"name\":null,\"ordinal\":283,\"address\":\"0x150214e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":284,\"address\":\"0x150236b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":285,\"address\":\"0x15023780\",\"forwarder\":null},{\"name\":null,\"ordinal\":286,\"address\":\"0x15022240\",\"forwarder\":null},{\"name\":null,\"ordinal\":287,\"address\":\"0x15023670\",\"forwarder\":null},{\"name\":null,\"ordinal\":288,\"address\":\"0x15022250\",\"forwarder\":null},{\"name\":null,\"ordinal\":289,\"address\":\"0x150222e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":290,\"address\":\"0x15021510\",\"forwarder\":null},{\"name\":null,\"ordinal\":291,\"address\":\"0x15023260\",\"forwarder\":null},{\"name\":null,\"ordinal\":292,\"address\":\"0x150226b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":293,\"address\":\"0x15022ae0\",\"forwarder\":null},{\"name\":null,\"ordinal\":294,\"address\":\"0x15022640\",\"forwarder\":null},{\"name\":null,\"ordinal\":295,\"address\":\"0x15023690\",\"forwarder\":null},{\"name\":null,\"ordinal\":296,\"address\":\"0x15022530\",\"forwarder\":null},{\"name\":null,\"ordinal\":297,\"address\":\"0x15022340\",\"forwarder\":null},{\"name\":null,\"ordinal\":298,\"address\":\"0x15022650\",\"forwarder\":null},{\"name\":null,\"ordinal\":299,\"address\":\"0x15021350\",\"forwarder\":null},{\"name\":null,\"ordinal\":300,\"address\":\"0x15023070\",\"forwarder\":null},{\"name\":null,\"ordinal\":301,\"address\":\"0x1503c0c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":302,\"address\":\"0x1503c110\",\"forwarder\":null},{\"name\":null,\"ordinal\":303,\"address\":\"0x15035860\",\"forwarder\":null},{\"name\":null,\"ordinal\":304,\"address\":\"0x150359c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":312,\"address\":\"0x1500eb30\",\"forwarder\":null},{\"name\":null,\"ordinal\":313,\"address\":\"0x1500edc0\",\"forwarder\":null},{\"name\":null,\"ordinal\":314,\"address\":\"0x1500ef50\",\"forwarder\":null},{\"name\":null,\"ordinal\":315,\"address\":\"0x1500f110\",\"forwarder\":null},{\"name\":null,\"ordinal\":321,\"address\":\"0x15011020\",\"forwarder\":null},{\"name\":null,\"ordinal\":323,\"address\":\"0x15011120\",\"forwarder\":null},{\"name\":null,\"ordinal\":324,\"address\":\"0x15011240\",\"forwarder\":null},{\"name\":null,\"ordinal\":325,\"address\":\"0x15010d90\",\"forwarder\":null},{\"name\":null,\"ordinal\":326,\"address\":\"0x15011260\",\"forwarder\":null},{\"name\":null,\"ordinal\":331,\"address\":\"0x15013b10\",\"forwarder\":null},{\"name\":null,\"ordinal\":332,\"address\":\"0x15014110\",\"forwarder\":null},{\"name\":null,\"ordinal\":334,\"address\":\"0x150141e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":335,\"address\":\"0x15014530\",\"forwarder\":null},{\"name\":null,\"ordinal\":341,\"address\":\"0x1501a0e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":342,\"address\":\"0x1501a780\",\"forwarder\":null},{\"name\":null,\"ordinal\":343,\"address\":\"0x1501aa30\",\"forwarder\":null},{\"name\":null,\"ordinal\":344,\"address\":\"0x1501aaf0\",\"forwarder\":null},{\"name\":null,\"ordinal\":345,\"address\":\"0x1501ac20\",\"forwarder\":null},{\"name\":null,\"ordinal\":346,\"address\":\"0x1501acb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":347,\"address\":\"0x1501acd0\",\"forwarder\":null},{\"name\":null,\"ordinal\":348,\"address\":\"0x1501ad50\",\"forwarder\":null},{\"name\":null,\"ordinal\":349,\"address\":\"0x1501ae10\",\"forwarder\":null},{\"name\":null,\"ordinal\":350,\"address\":\"0x1501ae60\",\"forwarder\":null},{\"name\":null,\"ordinal\":351,\"address\":\"0x1501b010\",\"forwarder\":null},{\"name\":null,\"ordinal\":352,\"address\":\"0x1501b090\",\"forwarder\":null},{\"name\":null,\"ordinal\":353,\"address\":\"0x1501b230\",\"forwarder\":null},{\"name\":null,\"ordinal\":354,\"address\":\"0x1501b250\",\"forwarder\":null},{\"name\":null,\"ordinal\":355,\"address\":\"0x1501b300\",\"forwarder\":null},{\"name\":null,\"ordinal\":356,\"address\":\"0x1501b390\",\"forwarder\":null},{\"name\":null,\"ordinal\":357,\"address\":\"0x1501b490\",\"forwarder\":null},{\"name\":null,\"ordinal\":358,\"address\":\"0x1501b560\",\"forwarder\":null},{\"name\":null,\"ordinal\":359,\"address\":\"0x1501b7b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":372,\"address\":\"0x1501dbf0\",\"forwarder\":null},{\"name\":null,\"ordinal\":373,\"address\":\"0x1501ded0\",\"forwarder\":null},{\"name\":null,\"ordinal\":374,\"address\":\"0x1501e2e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":375,\"address\":\"0x1501e390\",\"forwarder\":null},{\"name\":null,\"ordinal\":376,\"address\":\"0x1501ddf0\",\"forwarder\":null},{\"name\":null,\"ordinal\":377,\"address\":\"0x1501de60\",\"forwarder\":null},{\"name\":null,\"ordinal\":378,\"address\":\"0x1501da80\",\"forwarder\":null},{\"name\":null,\"ordinal\":381,\"address\":\"0x150263a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":382,\"address\":\"0x150264e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":383,\"address\":\"0x15026600\",\"forwarder\":null},{\"name\":null,\"ordinal\":385,\"address\":\"0x150267a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":386,\"address\":\"0x15026c20\",\"forwarder\":null},{\"name\":null,\"ordinal\":387,\"address\":\"0x150271b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":388,\"address\":\"0x15027300\",\"forwarder\":null},{\"name\":null,\"ordinal\":389,\"address\":\"0x150273a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":390,\"address\":\"0x150273e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":391,\"address\":\"0x15027500\",\"forwarder\":null},{\"name\":null,\"ordinal\":392,\"address\":\"0x15027430\",\"forwarder\":null},{\"name\":null,\"ordinal\":393,\"address\":\"0x15026b80\",\"forwarder\":null},{\"name\":null,\"ordinal\":399,\"address\":\"0x1503c120\",\"forwarder\":null},{\"name\":null,\"ordinal\":401,\"address\":\"0x1502b830\",\"forwarder\":null},{\"name\":null,\"ordinal\":403,\"address\":\"0x1502be40\",\"forwarder\":null},{\"name\":null,\"ordinal\":404,\"address\":\"0x1502c000\",\"forwarder\":null},{\"name\":null,\"ordinal\":405,\"address\":\"0x1502c8b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":406,\"address\":\"0x1502bf10\",\"forwarder\":null},{\"name\":null,\"ordinal\":412,\"address\":\"0x1502cbe0\",\"forwarder\":null},{\"name\":null,\"ordinal\":413,\"address\":\"0x1502cd30\",\"forwarder\":null},{\"name\":null,\"ordinal\":414,\"address\":\"0x1502cef0\",\"forwarder\":null},{\"name\":null,\"ordinal\":415,\"address\":\"0x1502cf40\",\"forwarder\":null},{\"name\":null,\"ordinal\":416,\"address\":\"0x1502cf90\",\"forwarder\":null},{\"name\":null,\"ordinal\":417,\"address\":\"0x1502cfe0\",\"forwarder\":null},{\"name\":null,\"ordinal\":418,\"address\":\"0x1502ce50\",\"forwarder\":null},{\"name\":null,\"ordinal\":419,\"address\":\"0x1502cea0\",\"forwarder\":null},{\"name\":null,\"ordinal\":420,\"address\":\"0x1502d030\",\"forwarder\":null},{\"name\":null,\"ordinal\":421,\"address\":\"0x15036480\",\"forwarder\":null},{\"name\":null,\"ordinal\":422,\"address\":\"0x150364d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":423,\"address\":\"0x15036570\",\"forwarder\":null},{\"name\":null,\"ordinal\":424,\"address\":\"0x15036640\",\"forwarder\":null},{\"name\":null,\"ordinal\":425,\"address\":\"0x150366a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":426,\"address\":\"0x15036700\",\"forwarder\":null},{\"name\":null,\"ordinal\":427,\"address\":\"0x150362f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":428,\"address\":\"0x15036130\",\"forwarder\":null},{\"name\":null,\"ordinal\":429,\"address\":\"0x15036170\",\"forwarder\":null},{\"name\":null,\"ordinal\":430,\"address\":\"0x15036350\",\"forwarder\":null},{\"name\":null,\"ordinal\":431,\"address\":\"0x1503c770\",\"forwarder\":null},{\"name\":null,\"ordinal\":432,\"address\":\"0x1503c7a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":433,\"address\":\"0x1503cce0\",\"forwarder\":null},{\"name\":null,\"ordinal\":434,\"address\":\"0x1503cea0\",\"forwarder\":null},{\"name\":null,\"ordinal\":436,\"address\":\"0x1503cfb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":437,\"address\":\"0x1503d030\",\"forwarder\":null},{\"name\":null,\"ordinal\":438,\"address\":\"0x1503d2f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":439,\"address\":\"0x1503d530\",\"forwarder\":null},{\"name\":null,\"ordinal\":440,\"address\":\"0x1503d590\",\"forwarder\":null},{\"name\":null,\"ordinal\":441,\"address\":\"0x1503d690\",\"forwarder\":null},{\"name\":null,\"ordinal\":442,\"address\":\"0x1503d3d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":443,\"address\":\"0x1503c7e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":444,\"address\":\"0x1503cdf0\",\"forwarder\":null},{\"name\":null,\"ordinal\":445,\"address\":\"0x1503cc80\",\"forwarder\":null},{\"name\":null,\"ordinal\":446,\"address\":\"0x1503cd90\",\"forwarder\":null},{\"name\":null,\"ordinal\":447,\"address\":\"0x1503d460\",\"forwarder\":null},{\"name\":null,\"ordinal\":460,\"address\":\"0x1501d760\",\"forwarder\":null},{\"name\":null,\"ordinal\":461,\"address\":\"0x1501c790\",\"forwarder\":null},{\"name\":null,\"ordinal\":462,\"address\":\"0x1501d320\",\"forwarder\":null},{\"name\":null,\"ordinal\":463,\"address\":\"0x1501d410\",\"forwarder\":null},{\"name\":null,\"ordinal\":464,\"address\":\"0x1501d5c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":465,\"address\":\"0x1501d770\",\"forwarder\":null},{\"name\":null,\"ordinal\":466,\"address\":\"0x1501d640\",\"forwarder\":null},{\"name\":null,\"ordinal\":467,\"address\":\"0x1501d740\",\"forwarder\":null},{\"name\":null,\"ordinal\":468,\"address\":\"0x1501d850\",\"forwarder\":null},{\"name\":null,\"ordinal\":469,\"address\":\"0x1501d4b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":470,\"address\":\"0x1501d860\",\"forwarder\":null},{\"name\":null,\"ordinal\":471,\"address\":\"0x1501d160\",\"forwarder\":null},{\"name\":null,\"ordinal\":472,\"address\":\"0x15011e70\",\"forwarder\":null},{\"name\":null,\"ordinal\":473,\"address\":\"0x15011e90\",\"forwarder\":null},{\"name\":null,\"ordinal\":474,\"address\":\"0x15011ee0\",\"forwarder\":null},{\"name\":null,\"ordinal\":475,\"address\":\"0x15012010\",\"forwarder\":null},{\"name\":null,\"ordinal\":476,\"address\":\"0x15012120\",\"forwarder\":null},{\"name\":null,\"ordinal\":477,\"address\":\"0x15012350\",\"forwarder\":null},{\"name\":null,\"ordinal\":478,\"address\":\"0x15011d90\",\"forwarder\":null},{\"name\":null,\"ordinal\":479,\"address\":\"0x15012100\",\"forwarder\":null},{\"name\":null,\"ordinal\":480,\"address\":\"0x15011f70\",\"forwarder\":null},{\"name\":null,\"ordinal\":481,\"address\":\"0x1502bb20\",\"forwarder\":null},{\"name\":null,\"ordinal\":482,\"address\":\"0x1502bd10\",\"forwarder\":null},{\"name\":null,\"ordinal\":483,\"address\":\"0x1502bf40\",\"forwarder\":null},{\"name\":null,\"ordinal\":484,\"address\":\"0x1502bf90\",\"forwarder\":null},{\"name\":null,\"ordinal\":485,\"address\":\"0x1502c0a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":486,\"address\":\"0x1502c180\",\"forwarder\":null},{\"name\":null,\"ordinal\":487,\"address\":\"0x1502c300\",\"forwarder\":null},{\"name\":null,\"ordinal\":488,\"address\":\"0x1502c3a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":489,\"address\":\"0x1502c5e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":490,\"address\":\"0x1502c6d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":491,\"address\":\"0x1502c520\",\"forwarder\":null},{\"name\":null,\"ordinal\":496,\"address\":\"0x1502c980\",\"forwarder\":null},{\"name\":null,\"ordinal\":497,\"address\":\"0x1502b9e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":498,\"address\":\"0x15022650\",\"forwarder\":null},{\"name\":null,\"ordinal\":501,\"address\":\"0x1503a6c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":502,\"address\":\"0x1503a9e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":503,\"address\":\"0x1503ac60\",\"forwarder\":null},{\"name\":null,\"ordinal\":504,\"address\":\"0x1503b6f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":506,\"address\":\"0x1503ab50\",\"forwarder\":null},{\"name\":null,\"ordinal\":507,\"address\":\"0x1503a810\",\"forwarder\":null},{\"name\":null,\"ordinal\":508,\"address\":\"0x1503a640\",\"forwarder\":null},{\"name\":null,\"ordinal\":509,\"address\":\"0x1503a680\",\"forwarder\":null},{\"name\":null,\"ordinal\":510,\"address\":\"0x1503b890\",\"forwarder\":null},{\"name\":null,\"ordinal\":511,\"address\":\"0x1502cbb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":512,\"address\":\"0x1502d0d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":513,\"address\":\"0x1502d110\",\"forwarder\":null},{\"name\":null,\"ordinal\":514,\"address\":\"0x1502d150\",\"forwarder\":null},{\"name\":null,\"ordinal\":515,\"address\":\"0x1502d190\",\"forwarder\":null},{\"name\":null,\"ordinal\":516,\"address\":\"0x1502ce30\",\"forwarder\":null},{\"name\":null,\"ordinal\":517,\"address\":\"0x1502d080\",\"forwarder\":null},{\"name\":null,\"ordinal\":518,\"address\":\"0x1502cdb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":519,\"address\":\"0x1502d1d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":521,\"address\":\"0x15039050\",\"forwarder\":null},{\"name\":null,\"ordinal\":523,\"address\":\"0x15039200\",\"forwarder\":null},{\"name\":null,\"ordinal\":524,\"address\":\"0x15039290\",\"forwarder\":null},{\"name\":null,\"ordinal\":525,\"address\":\"0x15039340\",\"forwarder\":null},{\"name\":null,\"ordinal\":527,\"address\":\"0x150393d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":528,\"address\":\"0x150396d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":529,\"address\":\"0x150397e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":530,\"address\":\"0x15039590\",\"forwarder\":null},{\"name\":null,\"ordinal\":531,\"address\":\"0x150398d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":532,\"address\":\"0x150399b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":533,\"address\":\"0x15039af0\",\"forwarder\":null},{\"name\":null,\"ordinal\":534,\"address\":\"0x150390e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":535,\"address\":\"0x150395e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":536,\"address\":\"0x15039740\",\"forwarder\":null},{\"name\":null,\"ordinal\":537,\"address\":\"0x15039480\",\"forwarder\":null},{\"name\":null,\"ordinal\":538,\"address\":\"0x15039830\",\"forwarder\":null},{\"name\":null,\"ordinal\":539,\"address\":\"0x15039900\",\"forwarder\":null},{\"name\":null,\"ordinal\":540,\"address\":\"0x15039a20\",\"forwarder\":null},{\"name\":null,\"ordinal\":541,\"address\":\"0x150298e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":542,\"address\":\"0x15029930\",\"forwarder\":null},{\"name\":null,\"ordinal\":543,\"address\":\"0x1502a1e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":544,\"address\":\"0x15029ba0\",\"forwarder\":null},{\"name\":null,\"ordinal\":545,\"address\":\"0x15029eb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":546,\"address\":\"0x15029ef0\",\"forwarder\":null},{\"name\":null,\"ordinal\":547,\"address\":\"0x1502a000\",\"forwarder\":null},{\"name\":null,\"ordinal\":548,\"address\":\"0x1502a330\",\"forwarder\":null},{\"name\":null,\"ordinal\":549,\"address\":\"0x1502a0e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":550,\"address\":\"0x1502a190\",\"forwarder\":null},{\"name\":null,\"ordinal\":551,\"address\":\"0x15016120\",\"forwarder\":null},{\"name\":null,\"ordinal\":552,\"address\":\"0x15016310\",\"forwarder\":null},{\"name\":null,\"ordinal\":553,\"address\":\"0x1502a220\",\"forwarder\":null},{\"name\":null,\"ordinal\":554,\"address\":\"0x1501d920\",\"forwarder\":null},{\"name\":null,\"ordinal\":555,\"address\":\"0x1501d920\",\"forwarder\":null},{\"name\":null,\"ordinal\":556,\"address\":\"0x1501d920\",\"forwarder\":null},{\"name\":null,\"ordinal\":557,\"address\":\"0x1501d430\",\"forwarder\":null},{\"name\":null,\"ordinal\":558,\"address\":\"0x1501d920\",\"forwarder\":null},{\"name\":null,\"ordinal\":559,\"address\":\"0x15022650\",\"forwarder\":null},{\"name\":null,\"ordinal\":560,\"address\":\"0x15022650\",\"forwarder\":null},{\"name\":null,\"ordinal\":561,\"address\":\"0x1501c6c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":562,\"address\":\"0x1501d100\",\"forwarder\":null},{\"name\":null,\"ordinal\":563,\"address\":\"0x1501d420\",\"forwarder\":null},{\"name\":null,\"ordinal\":564,\"address\":\"0x1501d440\",\"forwarder\":null},{\"name\":null,\"ordinal\":565,\"address\":\"0x1501d7f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":566,\"address\":\"0x1501c560\",\"forwarder\":null},{\"name\":null,\"ordinal\":567,\"address\":\"0x1501c550\",\"forwarder\":null},{\"name\":null,\"ordinal\":568,\"address\":\"0x1501d790\",\"forwarder\":null},{\"name\":null,\"ordinal\":569,\"address\":\"0x1503a5e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":570,\"address\":\"0x1503a610\",\"forwarder\":null},{\"name\":null,\"ordinal\":571,\"address\":\"0x1503a5e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":572,\"address\":\"0x1503a610\",\"forwarder\":null},{\"name\":null,\"ordinal\":573,\"address\":\"0x1503af90\",\"forwarder\":null},{\"name\":null,\"ordinal\":574,\"address\":\"0x1503b220\",\"forwarder\":null},{\"name\":null,\"ordinal\":575,\"address\":\"0x1503b620\",\"forwarder\":null},{\"name\":null,\"ordinal\":576,\"address\":\"0x1503b690\",\"forwarder\":null},{\"name\":null,\"ordinal\":577,\"address\":\"0x1503b4c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":578,\"address\":\"0x1503ae30\",\"forwarder\":null},{\"name\":null,\"ordinal\":579,\"address\":\"0x1503ac40\",\"forwarder\":null},{\"name\":null,\"ordinal\":580,\"address\":\"0x1503a860\",\"forwarder\":null},{\"name\":null,\"ordinal\":581,\"address\":\"0x1503b8b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":582,\"address\":\"0x1502d0a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":583,\"address\":\"0x1502cdc0\",\"forwarder\":null},{\"name\":null,\"ordinal\":584,\"address\":\"0x15036100\",\"forwarder\":null},{\"name\":null,\"ordinal\":585,\"address\":\"0x1502a130\",\"forwarder\":null},{\"name\":null,\"ordinal\":586,\"address\":\"0x15029f80\",\"forwarder\":null},{\"name\":null,\"ordinal\":587,\"address\":\"0x15029ff0\",\"forwarder\":null},{\"name\":null,\"ordinal\":588,\"address\":\"0x1503ae70\",\"forwarder\":null},{\"name\":null,\"ordinal\":589,\"address\":\"0x1503af00\",\"forwarder\":null},{\"name\":null,\"ordinal\":590,\"address\":\"0x1503aad0\",\"forwarder\":null},{\"name\":null,\"ordinal\":591,\"address\":\"0x1503b8f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":592,\"address\":\"0x1503a0e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":593,\"address\":\"0x15009a90\",\"forwarder\":null},{\"name\":null,\"ordinal\":594,\"address\":\"0x15009c40\",\"forwarder\":null},{\"name\":null,\"ordinal\":595,\"address\":\"0x15007e40\",\"forwarder\":null},{\"name\":null,\"ordinal\":596,\"address\":\"0x1503ae70\",\"forwarder\":null},{\"name\":null,\"ordinal\":597,\"address\":\"0x1503af00\",\"forwarder\":null},{\"name\":null,\"ordinal\":598,\"address\":\"0x1503ac00\",\"forwarder\":null},{\"name\":null,\"ordinal\":601,\"address\":\"0x1500df20\",\"forwarder\":null},{\"name\":null,\"ordinal\":602,\"address\":\"0x1500df40\",\"forwarder\":null},{\"name\":null,\"ordinal\":603,\"address\":\"0x1500dfb0\",\"forwarder\":null},{\"name\":null,\"ordinal\":604,\"address\":\"0x1500dfd0\",\"forwarder\":null},{\"name\":null,\"ordinal\":605,\"address\":\"0x1500e000\",\"forwarder\":null},{\"name\":null,\"ordinal\":606,\"address\":\"0x1500e020\",\"forwarder\":null},{\"name\":null,\"ordinal\":607,\"address\":\"0x1500e080\",\"forwarder\":null},{\"name\":null,\"ordinal\":608,\"address\":\"0x1500e0c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":609,\"address\":\"0x1500e0e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":610,\"address\":\"0x1500e100\",\"forwarder\":null},{\"name\":null,\"ordinal\":611,\"address\":\"0x1500e120\",\"forwarder\":null},{\"name\":null,\"ordinal\":612,\"address\":\"0x1500e170\",\"forwarder\":null},{\"name\":null,\"ordinal\":613,\"address\":\"0x1500e190\",\"forwarder\":null},{\"name\":null,\"ordinal\":614,\"address\":\"0x1500e1b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":615,\"address\":\"0x1500e1d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":616,\"address\":\"0x1500e1f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":617,\"address\":\"0x1500e230\",\"forwarder\":null},{\"name\":null,\"ordinal\":618,\"address\":\"0x1500e270\",\"forwarder\":null},{\"name\":null,\"ordinal\":619,\"address\":\"0x1500e2b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":620,\"address\":\"0x1500e2d0\",\"forwarder\":null},{\"name\":null,\"ordinal\":621,\"address\":\"0x1500e2f0\",\"forwarder\":null},{\"name\":null,\"ordinal\":622,\"address\":\"0x1500e330\",\"forwarder\":null},{\"name\":null,\"ordinal\":623,\"address\":\"0x1500e350\",\"forwarder\":null},{\"name\":null,\"ordinal\":624,\"address\":\"0x1500e3a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":625,\"address\":\"0x1500e3e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":626,\"address\":\"0x1500e400\",\"forwarder\":null},{\"name\":null,\"ordinal\":627,\"address\":\"0x1500e420\",\"forwarder\":null},{\"name\":null,\"ordinal\":628,\"address\":\"0x1500e440\",\"forwarder\":null},{\"name\":null,\"ordinal\":629,\"address\":\"0x1500e460\",\"forwarder\":null},{\"name\":null,\"ordinal\":630,\"address\":\"0x1500e480\",\"forwarder\":null},{\"name\":null,\"ordinal\":631,\"address\":\"0x1500e4a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":632,\"address\":\"0x1500e510\",\"forwarder\":null},{\"name\":null,\"ordinal\":633,\"address\":\"0x1500e560\",\"forwarder\":null},{\"name\":null,\"ordinal\":634,\"address\":\"0x1500e580\",\"forwarder\":null},{\"name\":null,\"ordinal\":635,\"address\":\"0x1500e5a0\",\"forwarder\":null},{\"name\":null,\"ordinal\":636,\"address\":\"0x1500e5c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":637,\"address\":\"0x1500e5e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":638,\"address\":\"0x1500e630\",\"forwarder\":null},{\"name\":null,\"ordinal\":639,\"address\":\"0x1500e680\",\"forwarder\":null},{\"name\":null,\"ordinal\":640,\"address\":\"0x1500e6c0\",\"forwarder\":null},{\"name\":null,\"ordinal\":641,\"address\":\"0x1500e710\",\"forwarder\":null},{\"name\":null,\"ordinal\":642,\"address\":\"0x1500e740\",\"forwarder\":null},{\"name\":null,\"ordinal\":643,\"address\":\"0x1500e770\",\"forwarder\":null},{\"name\":null,\"ordinal\":644,\"address\":\"0x1500e7e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":645,\"address\":\"0x1500e850\",\"forwarder\":null},{\"name\":null,\"ordinal\":646,\"address\":\"0x1500e8b0\",\"forwarder\":null},{\"name\":null,\"ordinal\":647,\"address\":\"0x1500e8e0\",\"forwarder\":null},{\"name\":null,\"ordinal\":648,\"address\":\"0x15039de0\",\"forwarder\":null},{\"name\":null,\"ordinal\":649,\"address\":\"0x15039e60\",\"forwarder\":null},{\"name\":null,\"ordinal\":650,\"address\":\"0x1503a030\",\"forwarder\":null},{\"name\":null,\"ordinal\":651,\"address\":\"0x15039ec0\",\"forwarder\":null},{\"name\":null,\"ordinal\":652,\"address\":\"0x15039be0\",\"forwarder\":null},{\"name\":null,\"ordinal\":653,\"address\":\"0x1503a020\",\"forwarder\":null},{\"name\":null,\"ordinal\":654,\"address\":\"0x1500df60\",\"forwarder\":null},{\"name\":null,\"ordinal\":901,\"address\":\"0x1503db30\",\"forwarder\":null},{\"name\":null,\"ordinal\":902,\"address\":\"0x1503d980\",\"forwarder\":null},{\"name\":null,\"ordinal\":903,\"address\":\"0x1503ddd0\",\"forwarder\":null},{\"name\":null,\"ordinal\":904,\"address\":\"0x1503dc30\",\"forwarder\":null},{\"name\":null,\"ordinal\":905,\"address\":\"0x1503df60\",\"forwarder\":null},{\"name\":null,\"ordinal\":906,\"address\":\"0x1503e060\",\"forwarder\":null},{\"name\":null,\"ordinal\":907,\"address\":\"0x1503df30\",\"forwarder\":null},{\"name\":null,\"ordinal\":908,\"address\":\"0x1503df00\",\"forwarder\":null},{\"name\":null,\"ordinal\":909,\"address\":\"0x1503d960\",\"forwarder\":null},{\"name\":null,\"ordinal\":910,\"address\":\"0x1503d940\",\"forwarder\":null},{\"name\":null,\"ordinal\":911,\"address\":\"0x1503d920\",\"forwarder\":null},{\"name\":null,\"ordinal\":912,\"address\":\"0x1503dee0\",\"forwarder\":null},{\"name\":null,\"ordinal\":913,\"address\":\"0x1503d900\",\"forwarder\":null},{\"name\":null,\"ordinal\":914,\"address\":\"0x1503d8e0\",\"forwarder\":null}],\"coverage\":{\"status\":\"complete\",\"reason\":null,\"examined_entries\":814,\"exports\":460},\"issues\":[],\"limitations\":[\"Rows reproduce the PE export directory; they do not establish that an export is reachable, safe to call or loaded at runtime.\",\"Forwarded exports resolve in another DLL, which is not opened; ordinal-only exports have no name in this image.\"]},\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"Rows reproduce the PE export directory; they do not establish that an export is reachable, safe to call or loaded at runtime.\",\"Forwarded exports resolve in another DLL, which is not opened; ordinal-only exports have no name in this image.\"],\"relationship_coverage\":null,\"locations\":[{\"kind\":\"artifact-path\",\"path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\"}],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_f0614a58c132674bfddfd626a0e9d29695baeb6f9ffb01972a287859bb95468a",
+     "subject": {
+      "name": "Storm.dll",
+      "digest": {
+       "sha256": "f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb"
+      },
+      "local_path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+      "format": "pe",
+      "architecture": null
+     },
+     "provider": {
+      "id": "rea-native-exports",
+      "name": "REA PE/ELF export table reader",
+      "version": "1"
+     },
+     "analysis_profile": null,
+     "predicate_type": "rea.analysis",
+     "operation": "inspect_native_exports",
+     "parameters": {
+      "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+      "max_file_bytes": 268435456
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "artifact": {
+       "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+       "sha256": "f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb",
+       "bytes": 334312
+      },
+      "format": "pe",
+      "architecture": "386",
+      "bits": 32,
+      "export_directory": {
+       "rva": 286144,
+       "size": 5450,
+       "dll_name": "Storm.dll",
+       "ordinal_base": 101,
+       "timestamp": 1455230516
+      },
+      "exports": [
+       {
+        "name": null,
+        "ordinal": 101,
+        "address": "0x15031b90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 102,
+        "address": "0x15031ef0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 103,
+        "address": "0x150321d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 104,
+        "address": "0x15032330",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 105,
+        "address": "0x15032550",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 106,
+        "address": "0x15032090",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 107,
+        "address": "0x15032660",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 108,
+        "address": "0x150327f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 109,
+        "address": "0x150328f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 110,
+        "address": "0x15032a00",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 111,
+        "address": "0x15032b20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 112,
+        "address": "0x15032c40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 113,
+        "address": "0x15032d20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 114,
+        "address": "0x15032de0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 115,
+        "address": "0x15032e80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 116,
+        "address": "0x15032f40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 117,
+        "address": "0x15032ff0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 118,
+        "address": "0x150331f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 119,
+        "address": "0x15033670",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 120,
+        "address": "0x15033870",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 121,
+        "address": "0x15034030",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 122,
+        "address": "0x150342a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 123,
+        "address": "0x150348b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 124,
+        "address": "0x15034a10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 125,
+        "address": "0x15034a60",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 126,
+        "address": "0x15034b10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 127,
+        "address": "0x15034d50",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 128,
+        "address": "0x15034fd0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 129,
+        "address": "0x15035110",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 130,
+        "address": "0x15035140",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 131,
+        "address": "0x15035230",
+        "forwarder": null
+       },
+       {
+        "name": "??0CDebugSCritSect@@QAE@XZ",
+        "ordinal": 132,
+        "address": "0x15027e40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 133,
+        "address": "0x15032420",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 134,
+        "address": "0x15034e90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 135,
+        "address": "0x15034c10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 136,
+        "address": "0x15033df0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 137,
+        "address": "0x15031ff0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 138,
+        "address": "0x15031bc0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 139,
+        "address": "0x15034910",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 140,
+        "address": "0x15031af0",
+        "forwarder": null
+       },
+       {
+        "name": "??0CDebugSRWLock@@QAE@XZ",
+        "ordinal": 141,
+        "address": "0x15027e90",
+        "forwarder": null
+       },
+       {
+        "name": "??0CSRWLock@@QAE@XZ",
+        "ordinal": 142,
+        "address": "0x15027f20",
+        "forwarder": null
+       },
+       {
+        "name": "??0SCritSect@@QAE@XZ",
+        "ordinal": 143,
+        "address": "0x15027f70",
+        "forwarder": null
+       },
+       {
+        "name": "??0SEvent@@QAE@HH@Z",
+        "ordinal": 144,
+        "address": "0x15027f80",
+        "forwarder": null
+       },
+       {
+        "name": "??0SSyncObject@@QAE@XZ",
+        "ordinal": 145,
+        "address": "0x15027fb0",
+        "forwarder": null
+       },
+       {
+        "name": "??1CDebugSCritSect@@QAE@XZ",
+        "ordinal": 146,
+        "address": "0x15027fc0",
+        "forwarder": null
+       },
+       {
+        "name": "??1CDebugSRWLock@@QAE@XZ",
+        "ordinal": 147,
+        "address": "0x15028010",
+        "forwarder": null
+       },
+       {
+        "name": "??1CSRWLock@@QAE@XZ",
+        "ordinal": 148,
+        "address": "0x15028070",
+        "forwarder": null
+       },
+       {
+        "name": "??1SCritSect@@QAE@XZ",
+        "ordinal": 149,
+        "address": "0x150280e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 150,
+        "address": "0x15022650",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 151,
+        "address": "0x150221e0",
+        "forwarder": null
+       },
+       {
+        "name": "??1SSyncObject@@QAE@XZ",
+        "ordinal": 152,
+        "address": "0x150280f0",
+        "forwarder": null
+       },
+       {
+        "name": "?Close@SFile@@SGKPAV1@@Z",
+        "ordinal": 153,
+        "address": "0x150240d0",
+        "forwarder": null
+       },
+       {
+        "name": "?Create@SThread@@SIHP6GIPAX@Z0AAV1@PAD@Z",
+        "ordinal": 154,
+        "address": "0x15028110",
+        "forwarder": null
+       },
+       {
+        "name": "?CreateOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z",
+        "ordinal": 155,
+        "address": "0x15024150",
+        "forwarder": null
+       },
+       {
+        "name": "?DestroyOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z",
+        "ordinal": 156,
+        "address": "0x15024220",
+        "forwarder": null
+       },
+       {
+        "name": "?EnableHash@SFile@@SGX_N@Z",
+        "ordinal": 157,
+        "address": "0x150244b0",
+        "forwarder": null
+       },
+       {
+        "name": "?Enter@CDebugSCritSect@@QAEXPBDK@Z",
+        "ordinal": 158,
+        "address": "0x150282a0",
+        "forwarder": null
+       },
+       {
+        "name": "?Enter@CDebugSRWLock@@QAEXHPBDK@Z",
+        "ordinal": 159,
+        "address": "0x15028300",
+        "forwarder": null
+       },
+       {
+        "name": "?Enter@CSRWLock@@QAEXH@Z",
+        "ordinal": 160,
+        "address": "0x150283f0",
+        "forwarder": null
+       },
+       {
+        "name": "?Enter@SCritSect@@QAEXXZ",
+        "ordinal": 161,
+        "address": "0x15028400",
+        "forwarder": null
+       },
+       {
+        "name": "?FileExists@SFile@@SGHPBD@Z",
+        "ordinal": 162,
+        "address": "0x150244d0",
+        "forwarder": null
+       },
+       {
+        "name": "?GetActualFileName@SFile@@SGHPAV1@PADK@Z",
+        "ordinal": 163,
+        "address": "0x150246f0",
+        "forwarder": null
+       },
+       {
+        "name": "?GetBasePath@SFile@@SGHPADK@Z",
+        "ordinal": 164,
+        "address": "0x15024730",
+        "forwarder": null
+       },
+       {
+        "name": "?GetFileSize@SFile@@SGKPAV1@PAK@Z",
+        "ordinal": 165,
+        "address": "0x15024750",
+        "forwarder": null
+       },
+       {
+        "name": "?Leave@CDebugSCritSect@@QAEXPBDK@Z",
+        "ordinal": 166,
+        "address": "0x15028f40",
+        "forwarder": null
+       },
+       {
+        "name": "?Leave@CDebugSRWLock@@QAEXHPBDK@Z",
+        "ordinal": 167,
+        "address": "0x15028fa0",
+        "forwarder": null
+       },
+       {
+        "name": "?Leave@CSRWLock@@QAEXH@Z",
+        "ordinal": 168,
+        "address": "0x15029050",
+        "forwarder": null
+       },
+       {
+        "name": "?Leave@SCritSect@@QAEXXZ",
+        "ordinal": 169,
+        "address": "0x150290a0",
+        "forwarder": null
+       },
+       {
+        "name": "?Load@SFile@@SGKPAVSArchive@@PBDPAPAXPAKKKPAUSOVERLAPPED@@@Z",
+        "ordinal": 170,
+        "address": "0x15024c70",
+        "forwarder": null
+       },
+       {
+        "name": "?LoadFile@SFile@@SGKPBDPAPAXPAKKPAUSOVERLAPPED@@@Z",
+        "ordinal": 171,
+        "address": "0x15024d30",
+        "forwarder": null
+       },
+       {
+        "name": "?Open@SFile@@SGKPBDPAPAV1@@Z",
+        "ordinal": 172,
+        "address": "0x15025170",
+        "forwarder": null
+       },
+       {
+        "name": "?PollOverlapped@SFile@@SGHPAUSOVERLAPPED@@@Z",
+        "ordinal": 173,
+        "address": "0x15025840",
+        "forwarder": null
+       },
+       {
+        "name": "?Read@SFile@@SGKPAV1@PAXKPAKPAUSOVERLAPPED@@PAU_TASYNCPARAMBLOCK@@@Z",
+        "ordinal": 174,
+        "address": "0x150259d0",
+        "forwarder": null
+       },
+       {
+        "name": "?Reset@SEvent@@QAEHXZ",
+        "ordinal": 175,
+        "address": "0x150290e0",
+        "forwarder": null
+       },
+       {
+        "name": "?ResetOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z",
+        "ordinal": 176,
+        "address": "0x15025d70",
+        "forwarder": null
+       },
+       {
+        "name": "?SCreateThread@@YIPAXP6GIPAX@Z0PAI0PAD@Z",
+        "ordinal": 177,
+        "address": "0x1503bf30",
+        "forwarder": null
+       },
+       {
+        "name": "?SErrSetBlizzardErrorFunction@@YIXP6IXPADH000HH@Z@Z",
+        "ordinal": 178,
+        "address": "0x1501c330",
+        "forwarder": null
+       },
+       {
+        "name": "?SGetCurrentThreadId@@YIKXZ",
+        "ordinal": 179,
+        "address": "0x1503bf50",
+        "forwarder": null
+       },
+       {
+        "name": "?SGetCurrentThreadPriority@@YIHXZ",
+        "ordinal": 180,
+        "address": "0x1503bf60",
+        "forwarder": null
+       },
+       {
+        "name": "?SInterlockedCompareExchange@@YI_JPA_JAB_J1@Z",
+        "ordinal": 181,
+        "address": "0x15027da0",
+        "forwarder": null
+       },
+       {
+        "name": "?SInterlockedCompareExchangePointer@@YIPAXPAPAXPAX1@Z",
+        "ordinal": 182,
+        "address": "0x15027dc0",
+        "forwarder": null
+       },
+       {
+        "name": "?SInterlockedDecrement@@YIJPAJ@Z",
+        "ordinal": 183,
+        "address": "0x15027de0",
+        "forwarder": null
+       },
+       {
+        "name": "?SInterlockedExchange@@YIJPAJJ@Z",
+        "ordinal": 184,
+        "address": "0x15027df0",
+        "forwarder": null
+       },
+       {
+        "name": "?SInterlockedExchange@@YI_JPA_JAB_J@Z",
+        "ordinal": 185,
+        "address": "0x15027e00",
+        "forwarder": null
+       },
+       {
+        "name": "?SInterlockedIncrement@@YIJPAJ@Z",
+        "ordinal": 186,
+        "address": "0x15027e20",
+        "forwarder": null
+       },
+       {
+        "name": "?SInterlockedRead@@YI_JPB_J@Z",
+        "ordinal": 187,
+        "address": "0x15027e30",
+        "forwarder": null
+       },
+       {
+        "name": "?SSetCurrentThreadPriority@@YIXH@Z",
+        "ordinal": 188,
+        "address": "0x1503bf70",
+        "forwarder": null
+       },
+       {
+        "name": "?Set@SEvent@@QAEHXZ",
+        "ordinal": 189,
+        "address": "0x15029250",
+        "forwarder": null
+       },
+       {
+        "name": "?SetBasePath@SFile@@SGHPBD@Z",
+        "ordinal": 190,
+        "address": "0x15025d90",
+        "forwarder": null
+       },
+       {
+        "name": "?SetFilePointer@SFile@@SGKPAV1@JPAJK@Z",
+        "ordinal": 191,
+        "address": "0x15025ef0",
+        "forwarder": null
+       },
+       {
+        "name": "?Unload@SFile@@SGHPAX@Z",
+        "ordinal": 192,
+        "address": "0x15026120",
+        "forwarder": null
+       },
+       {
+        "name": "?Wait@SSyncObject@@QAEKK@Z",
+        "ordinal": 193,
+        "address": "0x15029260",
+        "forwarder": null
+       },
+       {
+        "name": "?WaitMultiplePtr@@YIKIQAPAVSSyncObject@@HK@Z",
+        "ordinal": 194,
+        "address": "0x15029280",
+        "forwarder": null
+       },
+       {
+        "name": "?WaitOverlapped@SFile@@SGXPAUSOVERLAPPED@@@Z",
+        "ordinal": 195,
+        "address": "0x15026140",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 201,
+        "address": "0x15018c90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 202,
+        "address": "0x15018e90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 203,
+        "address": "0x15018f00",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 204,
+        "address": "0x15018f80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 205,
+        "address": "0x15018fc0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 206,
+        "address": "0x15019040",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 208,
+        "address": "0x150191f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 209,
+        "address": "0x150192e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 210,
+        "address": "0x15019340",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 211,
+        "address": "0x15019540",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 212,
+        "address": "0x15019580",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 213,
+        "address": "0x150195b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 214,
+        "address": "0x15019640",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 215,
+        "address": "0x15019990",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 216,
+        "address": "0x15019a00",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 217,
+        "address": "0x15019ba0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 218,
+        "address": "0x15019cd0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 219,
+        "address": "0x15019d80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 220,
+        "address": "0x15019e30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 221,
+        "address": "0x15018d80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 222,
+        "address": "0x150196c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 223,
+        "address": "0x15019cb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 251,
+        "address": "0x15020ea0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 252,
+        "address": "0x15021540",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 253,
+        "address": "0x15021610",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 254,
+        "address": "0x150216a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 255,
+        "address": "0x150216d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 256,
+        "address": "0x15021bd0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 257,
+        "address": "0x15021cc0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 258,
+        "address": "0x15021d90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 259,
+        "address": "0x15021e20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 260,
+        "address": "0x15021ee0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 261,
+        "address": "0x15021f10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 262,
+        "address": "0x15021fb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 263,
+        "address": "0x15022220",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 264,
+        "address": "0x150224e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 265,
+        "address": "0x150225e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 266,
+        "address": "0x15022820",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 267,
+        "address": "0x15022a90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 268,
+        "address": "0x15022d20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 269,
+        "address": "0x15023240",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 270,
+        "address": "0x150236c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 271,
+        "address": "0x150237b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 272,
+        "address": "0x150238c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 273,
+        "address": "0x15022460",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 274,
+        "address": "0x150238a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 275,
+        "address": "0x15022410",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 276,
+        "address": "0x15022410",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 277,
+        "address": "0x150223a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 278,
+        "address": "0x150238d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 279,
+        "address": "0x15022660",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 280,
+        "address": "0x150238e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 281,
+        "address": "0x150227f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 282,
+        "address": "0x15023200",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 283,
+        "address": "0x150214e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 284,
+        "address": "0x150236b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 285,
+        "address": "0x15023780",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 286,
+        "address": "0x15022240",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 287,
+        "address": "0x15023670",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 288,
+        "address": "0x15022250",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 289,
+        "address": "0x150222e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 290,
+        "address": "0x15021510",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 291,
+        "address": "0x15023260",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 292,
+        "address": "0x150226b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 293,
+        "address": "0x15022ae0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 294,
+        "address": "0x15022640",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 295,
+        "address": "0x15023690",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 296,
+        "address": "0x15022530",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 297,
+        "address": "0x15022340",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 298,
+        "address": "0x15022650",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 299,
+        "address": "0x15021350",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 300,
+        "address": "0x15023070",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 301,
+        "address": "0x1503c0c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 302,
+        "address": "0x1503c110",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 303,
+        "address": "0x15035860",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 304,
+        "address": "0x150359c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 312,
+        "address": "0x1500eb30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 313,
+        "address": "0x1500edc0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 314,
+        "address": "0x1500ef50",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 315,
+        "address": "0x1500f110",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 321,
+        "address": "0x15011020",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 323,
+        "address": "0x15011120",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 324,
+        "address": "0x15011240",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 325,
+        "address": "0x15010d90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 326,
+        "address": "0x15011260",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 331,
+        "address": "0x15013b10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 332,
+        "address": "0x15014110",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 334,
+        "address": "0x150141e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 335,
+        "address": "0x15014530",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 341,
+        "address": "0x1501a0e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 342,
+        "address": "0x1501a780",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 343,
+        "address": "0x1501aa30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 344,
+        "address": "0x1501aaf0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 345,
+        "address": "0x1501ac20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 346,
+        "address": "0x1501acb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 347,
+        "address": "0x1501acd0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 348,
+        "address": "0x1501ad50",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 349,
+        "address": "0x1501ae10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 350,
+        "address": "0x1501ae60",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 351,
+        "address": "0x1501b010",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 352,
+        "address": "0x1501b090",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 353,
+        "address": "0x1501b230",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 354,
+        "address": "0x1501b250",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 355,
+        "address": "0x1501b300",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 356,
+        "address": "0x1501b390",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 357,
+        "address": "0x1501b490",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 358,
+        "address": "0x1501b560",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 359,
+        "address": "0x1501b7b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 372,
+        "address": "0x1501dbf0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 373,
+        "address": "0x1501ded0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 374,
+        "address": "0x1501e2e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 375,
+        "address": "0x1501e390",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 376,
+        "address": "0x1501ddf0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 377,
+        "address": "0x1501de60",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 378,
+        "address": "0x1501da80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 381,
+        "address": "0x150263a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 382,
+        "address": "0x150264e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 383,
+        "address": "0x15026600",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 385,
+        "address": "0x150267a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 386,
+        "address": "0x15026c20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 387,
+        "address": "0x150271b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 388,
+        "address": "0x15027300",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 389,
+        "address": "0x150273a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 390,
+        "address": "0x150273e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 391,
+        "address": "0x15027500",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 392,
+        "address": "0x15027430",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 393,
+        "address": "0x15026b80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 399,
+        "address": "0x1503c120",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 401,
+        "address": "0x1502b830",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 403,
+        "address": "0x1502be40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 404,
+        "address": "0x1502c000",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 405,
+        "address": "0x1502c8b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 406,
+        "address": "0x1502bf10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 412,
+        "address": "0x1502cbe0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 413,
+        "address": "0x1502cd30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 414,
+        "address": "0x1502cef0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 415,
+        "address": "0x1502cf40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 416,
+        "address": "0x1502cf90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 417,
+        "address": "0x1502cfe0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 418,
+        "address": "0x1502ce50",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 419,
+        "address": "0x1502cea0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 420,
+        "address": "0x1502d030",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 421,
+        "address": "0x15036480",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 422,
+        "address": "0x150364d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 423,
+        "address": "0x15036570",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 424,
+        "address": "0x15036640",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 425,
+        "address": "0x150366a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 426,
+        "address": "0x15036700",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 427,
+        "address": "0x150362f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 428,
+        "address": "0x15036130",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 429,
+        "address": "0x15036170",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 430,
+        "address": "0x15036350",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 431,
+        "address": "0x1503c770",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 432,
+        "address": "0x1503c7a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 433,
+        "address": "0x1503cce0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 434,
+        "address": "0x1503cea0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 436,
+        "address": "0x1503cfb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 437,
+        "address": "0x1503d030",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 438,
+        "address": "0x1503d2f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 439,
+        "address": "0x1503d530",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 440,
+        "address": "0x1503d590",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 441,
+        "address": "0x1503d690",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 442,
+        "address": "0x1503d3d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 443,
+        "address": "0x1503c7e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 444,
+        "address": "0x1503cdf0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 445,
+        "address": "0x1503cc80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 446,
+        "address": "0x1503cd90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 447,
+        "address": "0x1503d460",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 460,
+        "address": "0x1501d760",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 461,
+        "address": "0x1501c790",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 462,
+        "address": "0x1501d320",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 463,
+        "address": "0x1501d410",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 464,
+        "address": "0x1501d5c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 465,
+        "address": "0x1501d770",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 466,
+        "address": "0x1501d640",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 467,
+        "address": "0x1501d740",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 468,
+        "address": "0x1501d850",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 469,
+        "address": "0x1501d4b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 470,
+        "address": "0x1501d860",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 471,
+        "address": "0x1501d160",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 472,
+        "address": "0x15011e70",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 473,
+        "address": "0x15011e90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 474,
+        "address": "0x15011ee0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 475,
+        "address": "0x15012010",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 476,
+        "address": "0x15012120",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 477,
+        "address": "0x15012350",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 478,
+        "address": "0x15011d90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 479,
+        "address": "0x15012100",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 480,
+        "address": "0x15011f70",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 481,
+        "address": "0x1502bb20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 482,
+        "address": "0x1502bd10",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 483,
+        "address": "0x1502bf40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 484,
+        "address": "0x1502bf90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 485,
+        "address": "0x1502c0a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 486,
+        "address": "0x1502c180",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 487,
+        "address": "0x1502c300",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 488,
+        "address": "0x1502c3a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 489,
+        "address": "0x1502c5e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 490,
+        "address": "0x1502c6d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 491,
+        "address": "0x1502c520",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 496,
+        "address": "0x1502c980",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 497,
+        "address": "0x1502b9e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 498,
+        "address": "0x15022650",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 501,
+        "address": "0x1503a6c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 502,
+        "address": "0x1503a9e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 503,
+        "address": "0x1503ac60",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 504,
+        "address": "0x1503b6f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 506,
+        "address": "0x1503ab50",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 507,
+        "address": "0x1503a810",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 508,
+        "address": "0x1503a640",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 509,
+        "address": "0x1503a680",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 510,
+        "address": "0x1503b890",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 511,
+        "address": "0x1502cbb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 512,
+        "address": "0x1502d0d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 513,
+        "address": "0x1502d110",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 514,
+        "address": "0x1502d150",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 515,
+        "address": "0x1502d190",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 516,
+        "address": "0x1502ce30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 517,
+        "address": "0x1502d080",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 518,
+        "address": "0x1502cdb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 519,
+        "address": "0x1502d1d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 521,
+        "address": "0x15039050",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 523,
+        "address": "0x15039200",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 524,
+        "address": "0x15039290",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 525,
+        "address": "0x15039340",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 527,
+        "address": "0x150393d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 528,
+        "address": "0x150396d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 529,
+        "address": "0x150397e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 530,
+        "address": "0x15039590",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 531,
+        "address": "0x150398d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 532,
+        "address": "0x150399b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 533,
+        "address": "0x15039af0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 534,
+        "address": "0x150390e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 535,
+        "address": "0x150395e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 536,
+        "address": "0x15039740",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 537,
+        "address": "0x15039480",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 538,
+        "address": "0x15039830",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 539,
+        "address": "0x15039900",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 540,
+        "address": "0x15039a20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 541,
+        "address": "0x150298e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 542,
+        "address": "0x15029930",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 543,
+        "address": "0x1502a1e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 544,
+        "address": "0x15029ba0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 545,
+        "address": "0x15029eb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 546,
+        "address": "0x15029ef0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 547,
+        "address": "0x1502a000",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 548,
+        "address": "0x1502a330",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 549,
+        "address": "0x1502a0e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 550,
+        "address": "0x1502a190",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 551,
+        "address": "0x15016120",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 552,
+        "address": "0x15016310",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 553,
+        "address": "0x1502a220",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 554,
+        "address": "0x1501d920",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 555,
+        "address": "0x1501d920",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 556,
+        "address": "0x1501d920",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 557,
+        "address": "0x1501d430",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 558,
+        "address": "0x1501d920",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 559,
+        "address": "0x15022650",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 560,
+        "address": "0x15022650",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 561,
+        "address": "0x1501c6c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 562,
+        "address": "0x1501d100",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 563,
+        "address": "0x1501d420",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 564,
+        "address": "0x1501d440",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 565,
+        "address": "0x1501d7f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 566,
+        "address": "0x1501c560",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 567,
+        "address": "0x1501c550",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 568,
+        "address": "0x1501d790",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 569,
+        "address": "0x1503a5e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 570,
+        "address": "0x1503a610",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 571,
+        "address": "0x1503a5e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 572,
+        "address": "0x1503a610",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 573,
+        "address": "0x1503af90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 574,
+        "address": "0x1503b220",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 575,
+        "address": "0x1503b620",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 576,
+        "address": "0x1503b690",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 577,
+        "address": "0x1503b4c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 578,
+        "address": "0x1503ae30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 579,
+        "address": "0x1503ac40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 580,
+        "address": "0x1503a860",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 581,
+        "address": "0x1503b8b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 582,
+        "address": "0x1502d0a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 583,
+        "address": "0x1502cdc0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 584,
+        "address": "0x15036100",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 585,
+        "address": "0x1502a130",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 586,
+        "address": "0x15029f80",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 587,
+        "address": "0x15029ff0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 588,
+        "address": "0x1503ae70",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 589,
+        "address": "0x1503af00",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 590,
+        "address": "0x1503aad0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 591,
+        "address": "0x1503b8f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 592,
+        "address": "0x1503a0e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 593,
+        "address": "0x15009a90",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 594,
+        "address": "0x15009c40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 595,
+        "address": "0x15007e40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 596,
+        "address": "0x1503ae70",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 597,
+        "address": "0x1503af00",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 598,
+        "address": "0x1503ac00",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 601,
+        "address": "0x1500df20",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 602,
+        "address": "0x1500df40",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 603,
+        "address": "0x1500dfb0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 604,
+        "address": "0x1500dfd0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 605,
+        "address": "0x1500e000",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 606,
+        "address": "0x1500e020",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 607,
+        "address": "0x1500e080",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 608,
+        "address": "0x1500e0c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 609,
+        "address": "0x1500e0e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 610,
+        "address": "0x1500e100",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 611,
+        "address": "0x1500e120",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 612,
+        "address": "0x1500e170",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 613,
+        "address": "0x1500e190",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 614,
+        "address": "0x1500e1b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 615,
+        "address": "0x1500e1d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 616,
+        "address": "0x1500e1f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 617,
+        "address": "0x1500e230",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 618,
+        "address": "0x1500e270",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 619,
+        "address": "0x1500e2b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 620,
+        "address": "0x1500e2d0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 621,
+        "address": "0x1500e2f0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 622,
+        "address": "0x1500e330",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 623,
+        "address": "0x1500e350",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 624,
+        "address": "0x1500e3a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 625,
+        "address": "0x1500e3e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 626,
+        "address": "0x1500e400",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 627,
+        "address": "0x1500e420",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 628,
+        "address": "0x1500e440",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 629,
+        "address": "0x1500e460",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 630,
+        "address": "0x1500e480",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 631,
+        "address": "0x1500e4a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 632,
+        "address": "0x1500e510",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 633,
+        "address": "0x1500e560",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 634,
+        "address": "0x1500e580",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 635,
+        "address": "0x1500e5a0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 636,
+        "address": "0x1500e5c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 637,
+        "address": "0x1500e5e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 638,
+        "address": "0x1500e630",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 639,
+        "address": "0x1500e680",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 640,
+        "address": "0x1500e6c0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 641,
+        "address": "0x1500e710",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 642,
+        "address": "0x1500e740",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 643,
+        "address": "0x1500e770",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 644,
+        "address": "0x1500e7e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 645,
+        "address": "0x1500e850",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 646,
+        "address": "0x1500e8b0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 647,
+        "address": "0x1500e8e0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 648,
+        "address": "0x15039de0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 649,
+        "address": "0x15039e60",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 650,
+        "address": "0x1503a030",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 651,
+        "address": "0x15039ec0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 652,
+        "address": "0x15039be0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 653,
+        "address": "0x1503a020",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 654,
+        "address": "0x1500df60",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 901,
+        "address": "0x1503db30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 902,
+        "address": "0x1503d980",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 903,
+        "address": "0x1503ddd0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 904,
+        "address": "0x1503dc30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 905,
+        "address": "0x1503df60",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 906,
+        "address": "0x1503e060",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 907,
+        "address": "0x1503df30",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 908,
+        "address": "0x1503df00",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 909,
+        "address": "0x1503d960",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 910,
+        "address": "0x1503d940",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 911,
+        "address": "0x1503d920",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 912,
+        "address": "0x1503dee0",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 913,
+        "address": "0x1503d900",
+        "forwarder": null
+       },
+       {
+        "name": null,
+        "ordinal": 914,
+        "address": "0x1503d8e0",
+        "forwarder": null
+       }
+      ],
+      "coverage": {
+       "status": "complete",
+       "reason": null,
+       "examined_entries": 814,
+       "exports": 460
+      },
+      "issues": [],
+      "limitations": [
+       "Rows reproduce the PE export directory; they do not establish that an export is reachable, safe to call or loaded at runtime.",
+       "Forwarded exports resolve in another DLL, which is not opened; ordinal-only exports have no name in this image."
+      ]
+     },
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "Rows reproduce the PE export directory; they do not establish that an export is reachable, safe to call or loaded at runtime.",
+      "Forwarded exports resolve in another DLL, which is not opened; ordinal-only exports have no name in this image."
+     ],
+     "relationship_coverage": null,
+     "locations": [
+      {
+       "kind": "artifact-path",
+       "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll"
+      }
+     ],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "inspect_pe_imports",
+    "args": {
+     "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_a082dc1c02c7aebfc66ab47840d3f93c000ba684c34d7cfb078ed9f1b3e7e0ac\",\"subject\":{\"name\":\"Storm.dll\",\"digest\":{\"sha256\":\"f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb\"},\"local_path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"rea-pe-imports\",\"name\":\"REA PE import parser\",\"version\":\"1\"},\"analysis_profile\":null,\"predicate_type\":\"rea.analysis\",\"operation\":\"inspect_pe_imports\",\"parameters\":{\"path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\",\"max_file_bytes\":67108864,\"max_dlls\":256,\"max_functions\":8192},\"raw_result\":null,\"normalized_result\":{\"artifact\":{\"path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\",\"sha256\":\"f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb\",\"bytes\":334312},\"format\":\"pe32\",\"machine\":332,\"bits\":32,\"architecture\":\"386\",\"import_directory\":{\"rva\":291596,\"size\":160,\"locations\":[{\"offset\":287500,\"bytes\":160}]},\"delay_import_directory\":null,\"imports\":[{\"index\":0,\"name\":\"MSVCR120.dll\",\"name_rva\":293228,\"original_first_thunk_rva\":292280,\"first_thunk_rva\":266764,\"time_date_stamp\":0,\"forwarder_chain\":0,\"location\":{\"offset\":287500,\"bytes\":20},\"functions\":[{\"hint\":1770,\"name\":\"memset\",\"ordinal\":null,\"ilt_rva\":292280,\"iat_rva\":266764,\"thunk_hex\":\"477dc\"},{\"hint\":631,\"name\":\"_except1\",\"ordinal\":null,\"ilt_rva\":292284,\"iat_rva\":266768,\"thunk_hex\":\"47a90\"},{\"hint\":781,\"name\":\"_initterm_e\",\"ordinal\":null,\"ilt_rva\":292288,\"iat_rva\":266772,\"thunk_hex\":\"47a82\"},{\"hint\":780,\"name\":\"_initterm\",\"ordinal\":null,\"ilt_rva\":292292,\"iat_rva\":266776,\"thunk_hex\":\"47a76\"},{\"hint\":933,\"name\":\"_malloc_crt\",\"ordinal\":null,\"ilt_rva\":292296,\"iat_rva\":266780,\"thunk_hex\":\"47a68\"},{\"hint\":1667,\"name\":\"free\",\"ordinal\":null,\"ilt_rva\":292300,\"iat_rva\":266784,\"thunk_hex\":\"47a60\"},{\"hint\":535,\"name\":\"_amsg_exit\",\"ordinal\":null,\"ilt_rva\":292304,\"iat_rva\":266788,\"thunk_hex\":\"47a52\"},{\"hint\":367,\"name\":\"__CppXcptFilter\",\"ordinal\":null,\"ilt_rva\":292308,\"iat_rva\":266792,\"thunk_hex\":\"47a40\"},{\"hint\":634,\"name\":\"_except_handler4_common\",\"ordinal\":null,\"ilt_rva\":292312,\"iat_rva\":266796,\"thunk_hex\":\"47a26\"},{\"hint\":111,\"name\":\"??1type_info@@UAE@XZ\",\"ordinal\":null,\"ilt_rva\":292316,\"iat_rva\":266800,\"thunk_hex\":\"47a0e\"},{\"hint\":309,\"name\":\"?terminate@@YAXXZ\",\"ordinal\":null,\"ilt_rva\":292320,\"iat_rva\":266804,\"thunk_hex\":\"479fa\"},{\"hint\":427,\"name\":\"__crtTerminateProcess\",\"ordinal\":null,\"ilt_rva\":292324,\"iat_rva\":266808,\"thunk_hex\":\"479e2\"},{\"hint\":428,\"name\":\"__crtUnhandledException\",\"ordinal\":null,\"ilt_rva\":292328,\"iat_rva\":266812,\"thunk_hex\":\"479c8\"},{\"hint\":592,\"name\":\"_crt_debugger_hook\",\"ordinal\":null,\"ilt_rva\":292332,\"iat_rva\":266816,\"thunk_hex\":\"479b2\"},{\"hint\":1082,\"name\":\"_onexit\",\"ordinal\":null,\"ilt_rva\":292336,\"iat_rva\":266820,\"thunk_hex\":\"479a8\"},{\"hint\":430,\"name\":\"__dllonexit\",\"ordinal\":null,\"ilt_rva\":292340,\"iat_rva\":266824,\"thunk_hex\":\"4799a\"},{\"hint\":558,\"name\":\"_calloc_crt\",\"ordinal\":null,\"ilt_rva\":292344,\"iat_rva\":266828,\"thunk_hex\":\"4798c\"},{\"hint\":1284,\"name\":\"_unlock\",\"ordinal\":null,\"ilt_rva\":292348,\"iat_rva\":266832,\"thunk_hex\":\"47982\"},{\"hint\":916,\"name\":\"_lock\",\"ordinal\":null,\"ilt_rva\":292352,\"iat_rva\":266836,\"thunk_hex\":\"4797a\"},{\"hint\":1634,\"name\":\"ferror\",\"ordinal\":null,\"ilt_rva\":292356,\"iat_rva\":266840,\"thunk_hex\":\"47962\"},{\"hint\":1206,\"name\":\"_strlwr\",\"ordinal\":null,\"ilt_rva\":292360,\"iat_rva\":266844,\"thunk_hex\":\"47958\"},{\"hint\":1153,\"name\":\"_snprintf\",\"ordinal\":null,\"ilt_rva\":292364,\"iat_rva\":266848,\"thunk_hex\":\"4794c\"},{\"hint\":1839,\"name\":\"strchr\",\"ordinal\":null,\"ilt_rva\":292368,\"iat_rva\":266852,\"thunk_hex\":\"47942\"},{\"hint\":1699,\"name\":\"isdigit\",\"ordinal\":null,\"ilt_rva\":292372,\"iat_rva\":266856,\"thunk_hex\":\"47938\"},{\"hint\":1906,\"name\":\"vsprintf\",\"ordinal\":null,\"ilt_rva\":292376,\"iat_rva\":266860,\"thunk_hex\":\"4792c\"},{\"hint\":700,\"name\":\"_fstat64i32\",\"ordinal\":null,\"ilt_rva\":292380,\"iat_rva\":266864,\"thunk_hex\":\"4791e\"},{\"hint\":1675,\"name\":\"ftell\",\"ordinal\":null,\"ilt_rva\":292384,\"iat_rva\":266868,\"thunk_hex\":\"47916\"},{\"hint\":1673,\"name\":\"fseek\",\"ordinal\":null,\"ilt_rva\":292388,\"iat_rva\":266872,\"thunk_hex\":\"4790e\"},{\"hint\":1665,\"name\":\"fread\",\"ordinal\":null,\"ilt_rva\":292392,\"iat_rva\":266876,\"thunk_hex\":\"47906\"},{\"hint\":1657,\"name\":\"fopen\",\"ordinal\":null,\"ilt_rva\":292396,\"iat_rva\":266880,\"thunk_hex\":\"478fe\"},{\"hint\":661,\"name\":\"_fileno\",\"ordinal\":null,\"ilt_rva\":292400,\"iat_rva\":266884,\"thunk_hex\":\"478f4\"},{\"hint\":1623,\"name\":\"fclose\",\"ordinal\":null,\"ilt_rva\":292404,\"iat_rva\":266888,\"thunk_hex\":\"478ea\"},{\"hint\":709,\"name\":\"_fullpath\",\"ordinal\":null,\"ilt_rva\":292408,\"iat_rva\":266892,\"thunk_hex\":\"478de\"},{\"hint\":1768,\"name\":\"memmove\",\"ordinal\":null,\"ilt_rva\":292412,\"iat_rva\":266896,\"thunk_hex\":\"478d4\"},{\"hint\":1885,\"name\":\"toupper\",\"ordinal\":null,\"ilt_rva\":292416,\"iat_rva\":266900,\"thunk_hex\":\"478ca\"},{\"hint\":1321,\"name\":\"_vsnprintf\",\"ordinal\":null,\"ilt_rva\":292420,\"iat_rva\":266904,\"thunk_hex\":\"478bc\"},{\"hint\":1855,\"name\":\"strpbrk\",\"ordinal\":null,\"ilt_rva\":292424,\"iat_rva\":266908,\"thunk_hex\":\"478b2\"},{\"hint\":1826,\"name\":\"setlocale\",\"ordinal\":null,\"ilt_rva\":292428,\"iat_rva\":266912,\"thunk_hex\":\"478a6\"},{\"hint\":1949,\"name\":\"wcstombs\",\"ordinal\":null,\"ilt_rva\":292432,\"iat_rva\":266916,\"thunk_hex\":\"4789a\"},{\"hint\":1192,\"name\":\"_stat64i32\",\"ordinal\":null,\"ilt_rva\":292436,\"iat_rva\":266920,\"thunk_hex\":\"4788c\"},{\"hint\":1236,\"name\":\"_strupr\",\"ordinal\":null,\"ilt_rva\":292440,\"iat_rva\":266924,\"thunk_hex\":\"47882\"},{\"hint\":1097,\"name\":\"_purecall\",\"ordinal\":null,\"ilt_rva\":292444,\"iat_rva\":266928,\"thunk_hex\":\"47876\"},{\"hint\":1867,\"name\":\"strtoul\",\"ordinal\":null,\"ilt_rva\":292448,\"iat_rva\":266932,\"thunk_hex\":\"4786c\"},{\"hint\":1864,\"name\":\"strtol\",\"ordinal\":null,\"ilt_rva\":292452,\"iat_rva\":266936,\"thunk_hex\":\"47862\"},{\"hint\":1858,\"name\":\"strstr\",\"ordinal\":null,\"ilt_rva\":292456,\"iat_rva\":266940,\"thunk_hex\":\"47858\"},{\"hint\":1212,\"name\":\"_strnicmp\",\"ordinal\":null,\"ilt_rva\":292460,\"iat_rva\":266944,\"thunk_hex\":\"4784c\"},{\"hint\":1851,\"name\":\"strncmp\",\"ordinal\":null,\"ilt_rva\":292464,\"iat_rva\":266948,\"thunk_hex\":\"47842\"},{\"hint\":1202,\"name\":\"_stricmp\",\"ordinal\":null,\"ilt_rva\":292468,\"iat_rva\":266952,\"thunk_hex\":\"47836\"},{\"hint\":1766,\"name\":\"memcpy\",\"ordinal\":null,\"ilt_rva\":292472,\"iat_rva\":266956,\"thunk_hex\":\"4782c\"},{\"hint\":372,\"name\":\"__CxxFrameHandler3\",\"ordinal\":null,\"ilt_rva\":292476,\"iat_rva\":266960,\"thunk_hex\":\"47816\"},{\"hint\":1831,\"name\":\"sprintf\",\"ordinal\":null,\"ilt_rva\":292480,\"iat_rva\":266964,\"thunk_hex\":\"4780c\"},{\"hint\":1796,\"name\":\"qsort\",\"ordinal\":null,\"ilt_rva\":292484,\"iat_rva\":266968,\"thunk_hex\":\"47804\"},{\"hint\":1856,\"name\":\"strrchr\",\"ordinal\":null,\"ilt_rva\":292488,\"iat_rva\":266972,\"thunk_hex\":\"477fa\"},{\"hint\":1852,\"name\":\"strncpy\",\"ordinal\":null,\"ilt_rva\":292492,\"iat_rva\":266976,\"thunk_hex\":\"477f0\"},{\"hint\":1703,\"name\":\"isprint\",\"ordinal\":null,\"ilt_rva\":292496,\"iat_rva\":266980,\"thunk_hex\":\"477e6\"},{\"hint\":396,\"name\":\"__clean_type_info_names_internal\",\"ordinal\":null,\"ilt_rva\":292500,\"iat_rva\":266984,\"thunk_hex\":\"47a9c\"},{\"hint\":1534,\"name\":\"calloc\",\"ordinal\":null,\"ilt_rva\":292504,\"iat_rva\":266988,\"thunk_hex\":\"488bc\"}]},{\"index\":1,\"name\":\"VERSION.dll\",\"name_rva\":293634,\"original_first_thunk_rva\":292812,\"first_thunk_rva\":267296,\"time_date_stamp\":0,\"forwarder_chain\":0,\"location\":{\"offset\":287520,\"bytes\":20},\"functions\":[{\"hint\":0,\"name\":\"GetFileVersionInfoA\",\"ordinal\":null,\"ilt_rva\":292812,\"iat_rva\":267296,\"thunk_hex\":\"47ada\"},{\"hint\":3,\"name\":\"GetFileVersionInfoSizeA\",\"ordinal\":null,\"ilt_rva\":292816,\"iat_rva\":267300,\"thunk_hex\":\"47ac0\"},{\"hint\":13,\"name\":\"VerQueryValueA\",\"ordinal\":null,\"ilt_rva\":292820,\"iat_rva\":267304,\"thunk_hex\":\"47af0\"}]},{\"index\":2,\"name\":\"KERNEL32.dll\",\"name_rva\":295214,\"original_first_thunk_rva\":291932,\"first_thunk_rva\":266416,\"time_date_stamp\":0,\"forwarder_chain\":0,\"location\":{\"offset\":287540,\"bytes\":20},\"functions\":[{\"hint\":768,\"name\":\"IsDebuggerPresent\",\"ordinal\":null,\"ilt_rva\":291932,\"iat_rva\":266416,\"thunk_hex\":\"480ca\"},{\"hint\":202,\"name\":\"DecodePointer\",\"ordinal\":null,\"ilt_rva\":291936,\"iat_rva\":266420,\"thunk_hex\":\"480ba\"},{\"hint\":234,\"name\":\"EncodePointer\",\"ordinal\":null,\"ilt_rva\":291940,\"iat_rva\":266424,\"thunk_hex\":\"480aa\"},{\"hint\":1043,\"name\":\"ResumeThread\",\"ordinal\":null,\"ilt_rva\":291944,\"iat_rva\":266428,\"thunk_hex\":\"4809a\"},{\"hint\":654,\"name\":\"GetThreadPriority\",\"ordinal\":null,\"ilt_rva\":291948,\"iat_rva\":266432,\"thunk_hex\":\"48086\"},{\"hint\":1267,\"name\":\"VirtualUnlock\",\"ordinal\":null,\"ilt_rva\":291952,\"iat_rva\":266436,\"thunk_hex\":\"48076\"},{\"hint\":1262,\"name\":\"VirtualLock\",\"ordinal\":null,\"ilt_rva\":291956,\"iat_rva\":266440,\"thunk_hex\":\"48068\"},{\"hint\":164,\"name\":\"CreateProcessA\",\"ordinal\":null,\"ilt_rva\":291960,\"iat_rva\":266444,\"thunk_hex\":\"48056\"},{\"hint\":1213,\"name\":\"SystemTimeToFileTime\",\"ordinal\":null,\"ilt_rva\":291964,\"iat_rva\":266448,\"thunk_hex\":\"4803e\"},{\"hint\":631,\"name\":\"GetSystemTime\",\"ordinal\":null,\"ilt_rva\":291968,\"iat_rva\":266452,\"thunk_hex\":\"4802e\"},{\"hint\":343,\"name\":\"FlushFileBuffers\",\"ordinal\":null,\"ilt_rva\":291972,\"iat_rva\":266456,\"thunk_hex\":\"4801a\"},{\"hint\":1260,\"name\":\"VirtualFree\",\"ordinal\":null,\"ilt_rva\":291976,\"iat_rva\":266460,\"thunk_hex\":\"4800c\"},{\"hint\":1257,\"name\":\"VirtualAlloc\",\"ordinal\":null,\"ilt_rva\":291980,\"iat_rva\":266464,\"thunk_hex\":\"47ffc\"},{\"hint\":935,\"name\":\"QueryPerformanceCounter\",\"ordinal\":null,\"ilt_rva\":291984,\"iat_rva\":266468,\"thunk_hex\":\"480fa\"},{\"hint\":633,\"name\":\"GetSystemTimeAsFileTime\",\"ordinal\":null,\"ilt_rva\":291988,\"iat_rva\":266472,\"thunk_hex\":\"48114\"},{\"hint\":772,\"name\":\"IsProcessorFeaturePresent\",\"ordinal\":null,\"ilt_rva\":291992,\"iat_rva\":266476,\"thunk_hex\":\"480de\"},{\"hint\":751,\"name\":\"InterlockedIncrement\",\"ordinal\":null,\"ilt_rva\":291996,\"iat_rva\":266480,\"thunk_hex\":\"47b0e\"},{\"hint\":747,\"name\":\"InterlockedDecrement\",\"ordinal\":null,\"ilt_rva\":292000,\"iat_rva\":266484,\"thunk_hex\":\"47b26\"},{\"hint\":354,\"name\":\"FreeLibrary\",\"ordinal\":null,\"ilt_rva\":292004,\"iat_rva\":266488,\"thunk_hex\":\"47b3e\"},{\"hint\":581,\"name\":\"GetProcAddress\",\"ordinal\":null,\"ilt_rva\":292008,\"iat_rva\":266492,\"thunk_hex\":\"47b4c\"},{\"hint\":1265,\"name\":\"VirtualQuery\",\"ordinal\":null,\"ilt_rva\":292012,\"iat_rva\":266496,\"thunk_hex\":\"47b5e\"},{\"hint\":448,\"name\":\"GetCurrentProcess\",\"ordinal\":null,\"ilt_rva\":292016,\"iat_rva\":266500,\"thunk_hex\":\"47b6e\"},{\"hint\":449,\"name\":\"GetCurrentProcessId\",\"ordinal\":null,\"ilt_rva\":292020,\"iat_rva\":266504,\"thunk_hex\":\"47b82\"},{\"hint\":181,\"name\":\"CreateThread\",\"ordinal\":null,\"ilt_rva\":292024,\"iat_rva\":266508,\"thunk_hex\":\"47b98\"},{\"hint\":452,\"name\":\"GetCurrentThread\",\"ordinal\":null,\"ilt_rva\":292028,\"iat_rva\":266512,\"thunk_hex\":\"47ba8\"},{\"hint\":453,\"name\":\"GetCurrentThreadId\",\"ordinal\":null,\"ilt_rva\":292032,\"iat_rva\":266516,\"thunk_hex\":\"47bbc\"},{\"hint\":514,\"name\":\"GetLastError\",\"ordinal\":null,\"ilt_rva\":292036,\"iat_rva\":266520,\"thunk_hex\":\"47bd2\"},{\"hint\":738,\"name\":\"InitializeCriticalSection\",\"ordinal\":null,\"ilt_rva\":292040,\"iat_rva\":266524,\"thunk_hex\":\"47be2\"},{\"hint\":238,\"name\":\"EnterCriticalSection\",\"ordinal\":null,\"ilt_rva\":292044,\"iat_rva\":266528,\"thunk_hex\":\"47bfe\"},{\"hint\":825,\"name\":\"LeaveCriticalSection\",\"ordinal\":null,\"ilt_rva\":292048,\"iat_rva\":266532,\"thunk_hex\":\"47c16\"},{\"hint\":209,\"name\":\"DeleteCriticalSection\",\"ordinal\":null,\"ilt_rva\":292052,\"iat_rva\":266536,\"thunk_hex\":\"47c2e\"},{\"hint\":1273,\"name\":\"WaitForSingleObject\",\"ordinal\":null,\"ilt_rva\":292056,\"iat_rva\":266540,\"thunk_hex\":\"47c46\"},{\"hint\":82,\"name\":\"CloseHandle\",\"ordinal\":null,\"ilt_rva\":292060,\"iat_rva\":266544,\"thunk_hex\":\"47c5c\"},{\"hint\":515,\"name\":\"GetLocalTime\",\"ordinal\":null,\"ilt_rva\":292064,\"iat_rva\":266548,\"thunk_hex\":\"47c6a\"},{\"hint\":1354,\"name\":\"lstrcpynA\",\"ordinal\":null,\"ilt_rva\":292068,\"iat_rva\":266552,\"thunk_hex\":\"47c7a\"},{\"hint\":828,\"name\":\"LoadLibraryA\",\"ordinal\":null,\"ilt_rva\":292072,\"iat_rva\":266556,\"thunk_hex\":\"47c86\"},{\"hint\":531,\"name\":\"GetModuleFileNameA\",\"ordinal\":null,\"ilt_rva\":292076,\"iat_rva\":266560,\"thunk_hex\":\"47c96\"},{\"hint\":533,\"name\":\"GetModuleHandleA\",\"ordinal\":null,\"ilt_rva\":292080,\"iat_rva\":266564,\"thunk_hex\":\"47cac\"},{\"hint\":759,\"name\":\"IsBadReadPtr\",\"ordinal\":null,\"ilt_rva\":292084,\"iat_rva\":266568,\"thunk_hex\":\"47cc0\"},{\"hint\":762,\"name\":\"IsBadWritePtr\",\"ordinal\":null,\"ilt_rva\":292088,\"iat_rva\":266572,\"thunk_hex\":\"47cd0\"},{\"hint\":396,\"name\":\"GetComputerNameA\",\"ordinal\":null,\"ilt_rva\":292092,\"iat_rva\":266576,\"thunk_hex\":\"47ce0\"},{\"hint\":1317,\"name\":\"WriteFile\",\"ordinal\":null,\"ilt_rva\":292096,\"iat_rva\":266580,\"thunk_hex\":\"47cf4\"},{\"hint\":136,\"name\":\"CreateFileA\",\"ordinal\":null,\"ilt_rva\":292100,\"iat_rva\":266584,\"thunk_hex\":\"47d00\"},{\"hint\":496,\"name\":\"GetFileSize\",\"ordinal\":null,\"ilt_rva\":292104,\"iat_rva\":266588,\"thunk_hex\":\"47d0e\"},{\"hint\":960,\"name\":\"ReadFile\",\"ordinal\":null,\"ilt_rva\":292108,\"iat_rva\":266592,\"thunk_hex\":\"47d1c\"},{\"hint\":390,\"name\":\"GetCommandLineA\",\"ordinal\":null,\"ilt_rva\":292112,\"iat_rva\":266596,\"thunk_hex\":\"47d28\"},{\"hint\":302,\"name\":\"FindClose\",\"ordinal\":null,\"ilt_rva\":292116,\"iat_rva\":266600,\"thunk_hex\":\"47d3a\"},{\"hint\":306,\"name\":\"FindFirstFileA\",\"ordinal\":null,\"ilt_rva\":292120,\"iat_rva\":266604,\"thunk_hex\":\"47d46\"},{\"hint\":323,\"name\":\"FindNextFileA\",\"ordinal\":null,\"ilt_rva\":292124,\"iat_rva\":266608,\"thunk_hex\":\"47d58\"},{\"hint\":852,\"name\":\"LockResource\",\"ordinal\":null,\"ilt_rva\":292128,\"iat_rva\":266612,\"thunk_hex\":\"47d68\"},{\"hint\":833,\"name\":\"LoadResource\",\"ordinal\":null,\"ilt_rva\":292132,\"iat_rva\":266616,\"thunk_hex\":\"47d78\"},{\"hint\":870,\"name\":\"MulDiv\",\"ordinal\":null,\"ilt_rva\":292136,\"iat_rva\":266620,\"thunk_hex\":\"47d88\"},{\"hint\":659,\"name\":\"GetTickCount\",\"ordinal\":null,\"ilt_rva\":292140,\"iat_rva\":266624,\"thunk_hex\":\"47d92\"},{\"hint\":331,\"name\":\"FindResourceA\",\"ordinal\":null,\"ilt_rva\":292144,\"iat_rva\":266628,\"thunk_hex\":\"47da2\"},{\"hint\":357,\"name\":\"FreeResource\",\"ordinal\":null,\"ilt_rva\":292148,\"iat_rva\":266632,\"thunk_hex\":\"47db2\"},{\"hint\":1201,\"name\":\"SizeofResource\",\"ordinal\":null,\"ilt_rva\":292152,\"iat_rva\":266636,\"thunk_hex\":\"47dc2\"},{\"hint\":674,\"name\":\"GetVersion\",\"ordinal\":null,\"ilt_rva\":292156,\"iat_rva\":266640,\"thunk_hex\":\"47dd4\"},{\"hint\":715,\"name\":\"HeapAlloc\",\"ordinal\":null,\"ilt_rva\":292160,\"iat_rva\":266644,\"thunk_hex\":\"47de2\"},{\"hint\":719,\"name\":\"HeapFree\",\"ordinal\":null,\"ilt_rva\":292164,\"iat_rva\":266648,\"thunk_hex\":\"47dee\"},{\"hint\":586,\"name\":\"GetProcessHeap\",\"ordinal\":null,\"ilt_rva\":292168,\"iat_rva\":266652,\"thunk_hex\":\"47dfa\"},{\"hint\":281,\"name\":\"ExitProcess\",\"ordinal\":null,\"ilt_rva\":292172,\"iat_rva\":266656,\"thunk_hex\":\"47e0c\"},{\"hint\":1216,\"name\":\"TerminateProcess\",\"ordinal\":null,\"ilt_rva\":292176,\"iat_rva\":266660,\"thunk_hex\":\"47e1a\"},{\"hint\":479,\"name\":\"GetExitCodeProcess\",\"ordinal\":null,\"ilt_rva\":292180,\"iat_rva\":266664,\"thunk_hex\":\"47e2e\"},{\"hint\":1189,\"name\":\"SetUnhandledExceptionFilter\",\"ordinal\":null,\"ilt_rva\":292184,\"iat_rva\":266668,\"thunk_hex\":\"47e44\"},{\"hint\":1139,\"name\":\"SetLastError\",\"ordinal\":null,\"ilt_rva\":292188,\"iat_rva\":266672,\"thunk_hex\":\"47e62\"},{\"hint\":1126,\"name\":\"SetFilePointer\",\"ordinal\":null,\"ilt_rva\":292192,\"iat_rva\":266676,\"thunk_hex\":\"47e72\"},{\"hint\":349,\"name\":\"FormatMessageA\",\"ordinal\":null,\"ilt_rva\":292196,\"iat_rva\":266680,\"thunk_hex\":\"47e84\"},{\"hint\":905,\"name\":\"OutputDebugStringA\",\"ordinal\":null,\"ilt_rva\":292200,\"iat_rva\":266684,\"thunk_hex\":\"47e96\"},{\"hint\":124,\"name\":\"CreateDirectoryA\",\"ordinal\":null,\"ilt_rva\":292204,\"iat_rva\":266688,\"thunk_hex\":\"47eac\"},{\"hint\":485,\"name\":\"GetFileAttributesA\",\"ordinal\":null,\"ilt_rva\":292208,\"iat_rva\":266692,\"thunk_hex\":\"47ec0\"},{\"hint\":211,\"name\":\"DeleteFileA\",\"ordinal\":null,\"ilt_rva\":292212,\"iat_rva\":266696,\"thunk_hex\":\"47ed6\"},{\"hint\":1177,\"name\":\"SetThreadPriority\",\"ordinal\":null,\"ilt_rva\":292216,\"iat_rva\":266700,\"thunk_hex\":\"47ee4\"},{\"hint\":1113,\"name\":\"SetEvent\",\"ordinal\":null,\"ilt_rva\":292220,\"iat_rva\":266704,\"thunk_hex\":\"47ef8\"},{\"hint\":855,\"name\":\"MapViewOfFile\",\"ordinal\":null,\"ilt_rva\":292224,\"iat_rva\":266708,\"thunk_hex\":\"47f04\"},{\"hint\":1238,\"name\":\"UnmapViewOfFile\",\"ordinal\":null,\"ilt_rva\":292228,\"iat_rva\":266712,\"thunk_hex\":\"47f14\"},{\"hint\":130,\"name\":\"CreateEventA\",\"ordinal\":null,\"ilt_rva\":292232,\"iat_rva\":266716,\"thunk_hex\":\"47f26\"},{\"hint\":137,\"name\":\"CreateFileMappingA\",\"ordinal\":null,\"ilt_rva\":292236,\"iat_rva\":266720,\"thunk_hex\":\"47f36\"},{\"hint\":466,\"name\":\"GetDriveTypeA\",\"ordinal\":null,\"ilt_rva\":292240,\"iat_rva\":266724,\"thunk_hex\":\"47f4c\"},{\"hint\":460,\"name\":\"GetDiskFreeSpaceA\",\"ordinal\":null,\"ilt_rva\":292244,\"iat_rva\":266728,\"thunk_hex\":\"47f5c\"},{\"hint\":677,\"name\":\"GetVolumeInformationA\",\"ordinal\":null,\"ilt_rva\":292248,\"iat_rva\":266732,\"thunk_hex\":\"47f70\"},{\"hint\":748,\"name\":\"InterlockedExchange\",\"ordinal\":null,\"ilt_rva\":292252,\"iat_rva\":266736,\"thunk_hex\":\"47f88\"},{\"hint\":745,\"name\":\"InterlockedCompareExchange\",\"ordinal\":null,\"ilt_rva\":292256,\"iat_rva\":266740,\"thunk_hex\":\"47f9e\"},{\"hint\":1039,\"name\":\"ResetEvent\",\"ordinal\":null,\"ilt_rva\":292260,\"iat_rva\":266744,\"thunk_hex\":\"47fbc\"},{\"hint\":1271,\"name\":\"WaitForMultipleObjects\",\"ordinal\":null,\"ilt_rva\":292264,\"iat_rva\":266748,\"thunk_hex\":\"47fca\"},{\"hint\":1202,\"name\":\"Sleep\",\"ordinal\":null,\"ilt_rva\":292268,\"iat_rva\":266752,\"thunk_hex\":\"47fe4\"},{\"hint\":627,\"name\":\"GetSystemInfo\",\"ordinal\":null,\"ilt_rva\":292272,\"iat_rva\":266756,\"thunk_hex\":\"47fec\"}]},{\"index\":3,\"name\":\"USER32.dll\",\"name_rva\":296412,\"original_first_thunk_rva\":292512,\"first_thunk_rva\":266996,\"time_date_stamp\":0,\"forwarder_chain\":0,\"location\":{\"offset\":287560,\"bytes\":20},\"functions\":[{\"hint\":276,\"name\":\"GetClientRect\",\"ordinal\":null,\"ilt_rva\":292512,\"iat_rva\":266996,\"thunk_hex\":\"483ae\"},{\"hint\":412,\"name\":\"GetWindowRect\",\"ordinal\":null,\"ilt_rva\":292516,\"iat_rva\":267000,\"thunk_hex\":\"483be\"},{\"hint\":3,\"name\":\"AdjustWindowRectEx\",\"ordinal\":null,\"ilt_rva\":292520,\"iat_rva\":267004,\"thunk_hex\":\"483ce\"},{\"hint\":730,\"name\":\"ShowCursor\",\"ordinal\":null,\"ilt_rva\":292524,\"iat_rva\":267008,\"thunk_hex\":\"483e4\"},{\"hint\":648,\"name\":\"SetCursor\",\"ordinal\":null,\"ilt_rva\":292528,\"iat_rva\":267012,\"thunk_hex\":\"483f2\"},{\"hint\":288,\"name\":\"GetCursorPos\",\"ordinal\":null,\"ilt_rva\":292532,\"iat_rva\":267016,\"thunk_hex\":\"483fe\"},{\"hint\":71,\"name\":\"ClientToScreen\",\"ordinal\":null,\"ilt_rva\":292536,\"iat_rva\":267020,\"thunk_hex\":\"4840e\"},{\"hint\":621,\"name\":\"ScreenToClient\",\"ordinal\":null,\"ilt_rva\":292540,\"iat_rva\":267024,\"thunk_hex\":\"48420\"},{\"hint\":196,\"name\":\"DrawFocusRect\",\"ordinal\":null,\"ilt_rva\":292544,\"iat_rva\":267028,\"thunk_hex\":\"48432\"},{\"hint\":445,\"name\":\"IntersectRect\",\"ordinal\":null,\"ilt_rva\":292548,\"iat_rva\":267032,\"thunk_hex\":\"48442\"},{\"hint\":405,\"name\":\"GetWindowLongA\",\"ordinal\":null,\"ilt_rva\":292552,\"iat_rva\":267036,\"thunk_hex\":\"48452\"},{\"hint\":707,\"name\":\"SetWindowLongA\",\"ordinal\":null,\"ilt_rva\":292556,\"iat_rva\":267040,\"thunk_hex\":\"48464\"},{\"hint\":271,\"name\":\"GetClassLongA\",\"ordinal\":null,\"ilt_rva\":292560,\"iat_rva\":267044,\"thunk_hex\":\"48476\"},{\"hint\":643,\"name\":\"SetClassLongA\",\"ordinal\":null,\"ilt_rva\":292564,\"iat_rva\":267048,\"thunk_hex\":\"48486\"},{\"hint\":291,\"name\":\"GetDesktopWindow\",\"ordinal\":null,\"ilt_rva\":292568,\"iat_rva\":267052,\"thunk_hex\":\"48496\"},{\"hint\":356,\"name\":\"GetParent\",\"ordinal\":null,\"ilt_rva\":292572,\"iat_rva\":267056,\"thunk_hex\":\"484aa\"},{\"hint\":248,\"name\":\"FindWindowExA\",\"ordinal\":null,\"ilt_rva\":292576,\"iat_rva\":267060,\"thunk_hex\":\"484b6\"},{\"hint\":273,\"name\":\"GetClassNameA\",\"ordinal\":null,\"ilt_rva\":292580,\"iat_rva\":267064,\"thunk_hex\":\"484c6\"},{\"hint\":389,\"name\":\"GetTopWindow\",\"ordinal\":null,\"ilt_rva\":292584,\"iat_rva\":267068,\"thunk_hex\":\"484d6\"},{\"hint\":420,\"name\":\"GetWindowThreadProcessId\",\"ordinal\":null,\"ilt_rva\":292588,\"iat_rva\":267072,\"thunk_hex\":\"484e6\"},{\"hint\":398,\"name\":\"GetWindow\",\"ordinal\":null,\"ilt_rva\":292592,\"iat_rva\":267076,\"thunk_hex\":\"48502\"},{\"hint\":488,\"name\":\"LoadCursorA\",\"ordinal\":null,\"ilt_rva\":292596,\"iat_rva\":267080,\"thunk_hex\":\"4850e\"},{\"hint\":460,\"name\":\"IsDialogMessageA\",\"ordinal\":null,\"ilt_rva\":292600,\"iat_rva\":267084,\"thunk_hex\":\"4851c\"},{\"hint\":382,\"name\":\"GetSystemMetrics\",\"ordinal\":null,\"ilt_rva\":292604,\"iat_rva\":267088,\"thunk_hex\":\"48530\"},{\"hint\":301,\"name\":\"GetForegroundWindow\",\"ordinal\":null,\"ilt_rva\":292608,\"iat_rva\":267092,\"thunk_hex\":\"48544\"},{\"hint\":526,\"name\":\"MessageBoxA\",\"ordinal\":null,\"ilt_rva\":292612,\"iat_rva\":267096,\"thunk_hex\":\"4855a\"},{\"hint\":90,\"name\":\"CreateCursor\",\"ordinal\":null,\"ilt_rva\":292616,\"iat_rva\":267100,\"thunk_hex\":\"48568\"},{\"hint\":162,\"name\":\"DestroyCursor\",\"ordinal\":null,\"ilt_rva\":292620,\"iat_rva\":267104,\"thunk_hex\":\"48578\"},{\"hint\":492,\"name\":\"LoadIconA\",\"ordinal\":null,\"ilt_rva\":292624,\"iat_rva\":267108,\"thunk_hex\":\"48588\"},{\"hint\":345,\"name\":\"GetMessageA\",\"ordinal\":null,\"ilt_rva\":292628,\"iat_rva\":267112,\"thunk_hex\":\"48594\"},{\"hint\":655,\"name\":\"SetDlgItemTextA\",\"ordinal\":null,\"ilt_rva\":292632,\"iat_rva\":267116,\"thunk_hex\":\"485a2\"},{\"hint\":297,\"name\":\"GetDlgItemTextA\",\"ordinal\":null,\"ilt_rva\":292636,\"iat_rva\":267120,\"thunk_hex\":\"485b4\"},{\"hint\":626,\"name\":\"SendDlgItemMessageA\",\"ordinal\":null,\"ilt_rva\":292640,\"iat_rva\":267124,\"thunk_hex\":\"485c6\"},{\"hint\":416,\"name\":\"GetWindowTextA\",\"ordinal\":null,\"ilt_rva\":292644,\"iat_rva\":267128,\"thunk_hex\":\"48384\"},{\"hint\":616,\"name\":\"RemovePropA\",\"ordinal\":null,\"ilt_rva\":292648,\"iat_rva\":267132,\"thunk_hex\":\"48376\"},{\"hint\":362,\"name\":\"GetPropA\",\"ordinal\":null,\"ilt_rva\":292652,\"iat_rva\":267136,\"thunk_hex\":\"4836a\"},{\"hint\":684,\"name\":\"SetPropA\",\"ordinal\":null,\"ilt_rva\":292656,\"iat_rva\":267140,\"thunk_hex\":\"4835e\"},{\"hint\":446,\"name\":\"InvalidateRect\",\"ordinal\":null,\"ilt_rva\":292660,\"iat_rva\":267144,\"thunk_hex\":\"4834c\"},{\"hint\":392,\"name\":\"GetUpdateRgn\",\"ordinal\":null,\"ilt_rva\":292664,\"iat_rva\":267148,\"thunk_hex\":\"4833c\"},{\"hint\":220,\"name\":\"EndPaint\",\"ordinal\":null,\"ilt_rva\":292668,\"iat_rva\":267152,\"thunk_hex\":\"48330\"},{\"hint\":14,\"name\":\"BeginPaint\",\"ordinal\":null,\"ilt_rva\":292672,\"iat_rva\":267156,\"thunk_hex\":\"48322\"},{\"hint\":613,\"name\":\"ReleaseDC\",\"ordinal\":null,\"ilt_rva\":292676,\"iat_rva\":267160,\"thunk_hex\":\"48316\"},{\"hint\":289,\"name\":\"GetDC\",\"ordinal\":null,\"ilt_rva\":292680,\"iat_rva\":267164,\"thunk_hex\":\"4830e\"},{\"hint\":639,\"name\":\"SetActiveWindow\",\"ordinal\":null,\"ilt_rva\":292684,\"iat_rva\":267168,\"thunk_hex\":\"482fc\"},{\"hint\":205,\"name\":\"DrawTextA\",\"ordinal\":null,\"ilt_rva\":292688,\"iat_rva\":267172,\"thunk_hex\":\"482f0\"},{\"hint\":476,\"name\":\"IsWindowEnabled\",\"ordinal\":null,\"ilt_rva\":292692,\"iat_rva\":267176,\"thunk_hex\":\"482de\"},{\"hint\":216,\"name\":\"EnableWindow\",\"ordinal\":null,\"ilt_rva\":292696,\"iat_rva\":267180,\"thunk_hex\":\"482ce\"},{\"hint\":300,\"name\":\"GetFocus\",\"ordinal\":null,\"ilt_rva\":292700,\"iat_rva\":267184,\"thunk_hex\":\"482c2\"},{\"hint\":256,\"name\":\"GetActiveWindow\",\"ordinal\":null,\"ilt_rva\":292704,\"iat_rva\":267188,\"thunk_hex\":\"482b0\"},{\"hint\":658,\"name\":\"SetFocus\",\"ordinal\":null,\"ilt_rva\":292708,\"iat_rva\":267192,\"thunk_hex\":\"482a4\"},{\"hint\":148,\"name\":\"DefDlgProcA\",\"ordinal\":null,\"ilt_rva\":292712,\"iat_rva\":267196,\"thunk_hex\":\"48296\"},{\"hint\":294,\"name\":\"GetDlgCtrlID\",\"ordinal\":null,\"ilt_rva\":292716,\"iat_rva\":267200,\"thunk_hex\":\"48286\"},{\"hint\":295,\"name\":\"GetDlgItem\",\"ordinal\":null,\"ilt_rva\":292720,\"iat_rva\":267204,\"thunk_hex\":\"48278\"},{\"hint\":218,\"name\":\"EndDialog\",\"ordinal\":null,\"ilt_rva\":292724,\"iat_rva\":267208,\"thunk_hex\":\"4826c\"},{\"hint\":465,\"name\":\"IsIconic\",\"ordinal\":null,\"ilt_rva\":292728,\"iat_rva\":267212,\"thunk_hex\":\"48260\"},{\"hint\":480,\"name\":\"IsWindowVisible\",\"ordinal\":null,\"ilt_rva\":292732,\"iat_rva\":267216,\"thunk_hex\":\"4824e\"},{\"hint\":735,\"name\":\"ShowWindow\",\"ordinal\":null,\"ilt_rva\":292736,\"iat_rva\":267220,\"thunk_hex\":\"48240\"},{\"hint\":166,\"name\":\"DestroyWindow\",\"ordinal\":null,\"ilt_rva\":292740,\"iat_rva\":267224,\"thunk_hex\":\"48230\"},{\"hint\":475,\"name\":\"IsWindow\",\"ordinal\":null,\"ilt_rva\":292744,\"iat_rva\":267228,\"thunk_hex\":\"48224\"},{\"hint\":109,\"name\":\"CreateWindowExA\",\"ordinal\":null,\"ilt_rva\":292748,\"iat_rva\":267232,\"thunk_hex\":\"48212\"},{\"hint\":267,\"name\":\"GetClassInfoA\",\"ordinal\":null,\"ilt_rva\":292752,\"iat_rva\":267236,\"thunk_hex\":\"48202\"},{\"hint\":587,\"name\":\"RegisterClassA\",\"ordinal\":null,\"ilt_rva\":292756,\"iat_rva\":267240,\"thunk_hex\":\"481f0\"},{\"hint\":29,\"name\":\"CallWindowProcA\",\"ordinal\":null,\"ilt_rva\":292760,\"iat_rva\":267244,\"thunk_hex\":\"481de\"},{\"hint\":567,\"name\":\"PostQuitMessage\",\"ordinal\":null,\"ilt_rva\":292764,\"iat_rva\":267248,\"thunk_hex\":\"481cc\"},{\"hint\":155,\"name\":\"DefWindowProcA\",\"ordinal\":null,\"ilt_rva\":292768,\"iat_rva\":267252,\"thunk_hex\":\"481ba\"},{\"hint\":565,\"name\":\"PostMessageA\",\"ordinal\":null,\"ilt_rva\":292772,\"iat_rva\":267256,\"thunk_hex\":\"481aa\"},{\"hint\":631,\"name\":\"SendMessageA\",\"ordinal\":null,\"ilt_rva\":292776,\"iat_rva\":267260,\"thunk_hex\":\"4819a\"},{\"hint\":562,\"name\":\"PeekMessageA\",\"ordinal\":null,\"ilt_rva\":292780,\"iat_rva\":267264,\"thunk_hex\":\"4818a\"},{\"hint\":174,\"name\":\"DispatchMessageA\",\"ordinal\":null,\"ilt_rva\":292784,\"iat_rva\":267268,\"thunk_hex\":\"48176\"},{\"hint\":764,\"name\":\"TranslateMessage\",\"ordinal\":null,\"ilt_rva\":292788,\"iat_rva\":267272,\"thunk_hex\":\"48162\"},{\"hint\":195,\"name\":\"DrawEdge\",\"ordinal\":null,\"ilt_rva\":292792,\"iat_rva\":267276,\"thunk_hex\":\"48156\"},{\"hint\":505,\"name\":\"LoadStringA\",\"ordinal\":null,\"ilt_rva\":292796,\"iat_rva\":267280,\"thunk_hex\":\"48148\"},{\"hint\":818,\"name\":\"wsprintfA\",\"ordinal\":null,\"ilt_rva\":292800,\"iat_rva\":267284,\"thunk_hex\":\"4813c\"},{\"hint\":417,\"name\":\"GetWindowTextLengthA\",\"ordinal\":null,\"ilt_rva\":292804,\"iat_rva\":267288,\"thunk_hex\":\"48396\"}]},{\"index\":4,\"name\":\"GDI32.dll\",\"name_rva\":296904,\"original_first_thunk_rva\":291812,\"first_thunk_rva\":266296,\"time_date_stamp\":0,\"forwarder_chain\":0,\"location\":{\"offset\":287580,\"bytes\":20},\"functions\":[{\"hint\":639,\"name\":\"SetBkMode\",\"ordinal\":null,\"ilt_rva\":291812,\"iat_rva\":266296,\"thunk_hex\":\"486d6\"},{\"hint\":678,\"name\":\"SetTextColor\",\"ordinal\":null,\"ilt_rva\":291816,\"iat_rva\":266300,\"thunk_hex\":\"486e2\"},{\"hint\":676,\"name\":\"SetTextAlign\",\"ordinal\":null,\"ilt_rva\":291820,\"iat_rva\":266304,\"thunk_hex\":\"486f2\"},{\"hint\":549,\"name\":\"GetTextMetricsA\",\"ordinal\":null,\"ilt_rva\":291824,\"iat_rva\":266308,\"thunk_hex\":\"48702\"},{\"hint\":373,\"name\":\"GdiFlush\",\"ordinal\":null,\"ilt_rva\":291828,\"iat_rva\":266312,\"thunk_hex\":\"48714\"},{\"hint\":73,\"name\":\"CreatePalette\",\"ordinal\":null,\"ilt_rva\":291832,\"iat_rva\":266316,\"thunk_hex\":\"48720\"},{\"hint\":459,\"name\":\"GetDeviceCaps\",\"ordinal\":null,\"ilt_rva\":291836,\"iat_rva\":266320,\"thunk_hex\":\"48730\"},{\"hint\":530,\"name\":\"GetSystemPaletteEntries\",\"ordinal\":null,\"ilt_rva\":291840,\"iat_rva\":266324,\"thunk_hex\":\"48740\"},{\"hint\":604,\"name\":\"RealizePalette\",\"ordinal\":null,\"ilt_rva\":291844,\"iat_rva\":266328,\"thunk_hex\":\"4875a\"},{\"hint\":632,\"name\":\"SelectPalette\",\"ordinal\":null,\"ilt_rva\":291848,\"iat_rva\":266332,\"thunk_hex\":\"4876c\"},{\"hint\":666,\"name\":\"SetPaletteEntries\",\"ordinal\":null,\"ilt_rva\":291852,\"iat_rva\":266336,\"thunk_hex\":\"4877c\"},{\"hint\":54,\"name\":\"CreateDIBitmap\",\"ordinal\":null,\"ilt_rva\":291856,\"iat_rva\":266340,\"thunk_hex\":\"48790\"},{\"hint\":458,\"name\":\"GetDIBits\",\"ordinal\":null,\"ilt_rva\":291860,\"iat_rva\":266344,\"thunk_hex\":\"487a2\"},{\"hint\":607,\"name\":\"Rectangle\",\"ordinal\":null,\"ilt_rva\":291864,\"iat_rva\":266348,\"thunk_hex\":\"487ae\"},{\"hint\":311,\"name\":\"ExtTextOutA\",\"ordinal\":null,\"ilt_rva\":291868,\"iat_rva\":266352,\"thunk_hex\":\"487ba\"},{\"hint\":638,\"name\":\"SetBkColor\",\"ordinal\":null,\"ilt_rva\":291872,\"iat_rva\":266356,\"thunk_hex\":\"486c8\"},{\"hint\":631,\"name\":\"SelectObject\",\"ordinal\":null,\"ilt_rva\":291876,\"iat_rva\":266360,\"thunk_hex\":\"486b8\"},{\"hint\":605,\"name\":\"RectInRegion\",\"ordinal\":null,\"ilt_rva\":291880,\"iat_rva\":266364,\"thunk_hex\":\"486a8\"},{\"hint\":541,\"name\":\"GetTextExtentPoint32A\",\"ordinal\":null,\"ilt_rva\":291884,\"iat_rva\":266368,\"thunk_hex\":\"48690\"},{\"hint\":525,\"name\":\"GetStockObject\",\"ordinal\":null,\"ilt_rva\":291888,\"iat_rva\":266372,\"thunk_hex\":\"4867e\"},{\"hint\":522,\"name\":\"GetRegionData\",\"ordinal\":null,\"ilt_rva\":291892,\"iat_rva\":266376,\"thunk_hex\":\"4866e\"},{\"hint\":452,\"name\":\"GetCurrentObject\",\"ordinal\":null,\"ilt_rva\":291896,\"iat_rva\":266380,\"thunk_hex\":\"4865a\"},{\"hint\":433,\"name\":\"GetCharABCWidthsA\",\"ordinal\":null,\"ilt_rva\":291900,\"iat_rva\":266384,\"thunk_hex\":\"48646\"},{\"hint\":230,\"name\":\"DeleteObject\",\"ordinal\":null,\"ilt_rva\":291904,\"iat_rva\":266388,\"thunk_hex\":\"48636\"},{\"hint\":227,\"name\":\"DeleteDC\",\"ordinal\":null,\"ilt_rva\":291908,\"iat_rva\":266392,\"thunk_hex\":\"4862a\"},{\"hint\":48,\"name\":\"CreateCompatibleDC\",\"ordinal\":null,\"ilt_rva\":291912,\"iat_rva\":266396,\"thunk_hex\":\"485f6\"},{\"hint\":60,\"name\":\"CreateFontA\",\"ordinal\":null,\"ilt_rva\":291916,\"iat_rva\":266400,\"thunk_hex\":\"4860c\"},{\"hint\":79,\"name\":\"CreateRectRgn\",\"ordinal\":null,\"ilt_rva\":291920,\"iat_rva\":266404,\"thunk_hex\":\"4861a\"},{\"hint\":34,\"name\":\"CombineRgn\",\"ordinal\":null,\"ilt_rva\":291924,\"iat_rva\":266408,\"thunk_hex\":\"485e8\"}]},{\"index\":5,\"name\":\"COMDLG32.dll\",\"name_rva\":296934,\"original_first_thunk_rva\":291804,\"first_thunk_rva\":266288,\"time_date_stamp\":0,\"forwarder_chain\":0,\"location\":{\"offset\":287600,\"bytes\":20},\"functions\":[{\"hint\":13,\"name\":\"GetSaveFileNameA\",\"ordinal\":null,\"ilt_rva\":291804,\"iat_rva\":266288,\"thunk_hex\":\"487d2\"}]},{\"index\":6,\"name\":\"ADVAPI32.dll\",\"name_rva\":297134,\"original_first_thunk_rva\":291756,\"first_thunk_rva\":266240,\"time_date_stamp\":0,\"forwarder_chain\":0,\"location\":{\"offset\":287620,\"bytes\":20},\"functions\":[{\"hint\":615,\"name\":\"RegQueryInfoKeyA\",\"ordinal\":null,\"ilt_rva\":291756,\"iat_rva\":266240,\"thunk_hex\":\"48874\"},{\"hint\":621,\"name\":\"RegQueryValueExA\",\"ordinal\":null,\"ilt_rva\":291760,\"iat_rva\":266244,\"thunk_hex\":\"48888\"},{\"hint\":637,\"name\":\"RegSetValueExA\",\"ordinal\":null,\"ilt_rva\":291764,\"iat_rva\":266248,\"thunk_hex\":\"4889c\"},{\"hint\":608,\"name\":\"RegOpenKeyExA\",\"ordinal\":null,\"ilt_rva\":291768,\"iat_rva\":266252,\"thunk_hex\":\"48864\"},{\"hint\":595,\"name\":\"RegFlushKey\",\"ordinal\":null,\"ilt_rva\":291772,\"iat_rva\":266256,\"thunk_hex\":\"48856\"},{\"hint\":590,\"name\":\"RegEnumKeyExA\",\"ordinal\":null,\"ilt_rva\":291776,\"iat_rva\":266260,\"thunk_hex\":\"48846\"},{\"hint\":583,\"name\":\"RegDeleteValueA\",\"ordinal\":null,\"ilt_rva\":291780,\"iat_rva\":266264,\"thunk_hex\":\"48834\"},{\"hint\":573,\"name\":\"RegDeleteKeyA\",\"ordinal\":null,\"ilt_rva\":291784,\"iat_rva\":266268,\"thunk_hex\":\"48824\"},{\"hint\":568,\"name\":\"RegCreateKeyExA\",\"ordinal\":null,\"ilt_rva\":291788,\"iat_rva\":266272,\"thunk_hex\":\"48812\"},{\"hint\":560,\"name\":\"RegCloseKey\",\"ordinal\":null,\"ilt_rva\":291792,\"iat_rva\":266276,\"thunk_hex\":\"48804\"},{\"hint\":356,\"name\":\"GetUserNameA\",\"ordinal\":null,\"ilt_rva\":291796,\"iat_rva\":266280,\"thunk_hex\":\"487f4\"}]}],\"delay_imports\":[],\"imphash\":{\"algorithm\":\"pefile\",\"md5\":\"c112ec14a83d8ea7a2c4de5e56f8d8af\",\"reason\":null},\"coverage\":{\"status\":\"complete\",\"reason\":null,\"examined_dlls\":7,\"imports\":261,\"delay_imports\":0},\"issues\":[],\"limitations\":[\"Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.\",\"Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved.\"]},\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.\",\"Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved.\"],\"relationship_coverage\":null,\"locations\":[{\"kind\":\"artifact-path\",\"path\":\"D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll\"},{\"kind\":\"file-offset-range\",\"start\":287500,\"end\":287660}],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_a082dc1c02c7aebfc66ab47840d3f93c000ba684c34d7cfb078ed9f1b3e7e0ac",
+     "subject": {
+      "name": "Storm.dll",
+      "digest": {
+       "sha256": "f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb"
+      },
+      "local_path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "rea-pe-imports",
+      "name": "REA PE import parser",
+      "version": "1"
+     },
+     "analysis_profile": null,
+     "predicate_type": "rea.analysis",
+     "operation": "inspect_pe_imports",
+     "parameters": {
+      "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+      "max_file_bytes": 67108864,
+      "max_dlls": 256,
+      "max_functions": 8192
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "artifact": {
+       "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+       "sha256": "f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb",
+       "bytes": 334312
+      },
+      "format": "pe32",
+      "machine": 332,
+      "bits": 32,
+      "architecture": "386",
+      "import_directory": {
+       "rva": 291596,
+       "size": 160,
+       "locations": [
+        {
+         "offset": 287500,
+         "bytes": 160
+        }
+       ]
+      },
+      "delay_import_directory": null,
+      "imports": [
+       {
+        "index": 0,
+        "name": "MSVCR120.dll",
+        "name_rva": 293228,
+        "original_first_thunk_rva": 292280,
+        "first_thunk_rva": 266764,
+        "time_date_stamp": 0,
+        "forwarder_chain": 0,
+        "location": {
+         "offset": 287500,
+         "bytes": 20
+        },
+        "functions": [
+         {
+          "hint": 1770,
+          "name": "memset",
+          "ordinal": null,
+          "ilt_rva": 292280,
+          "iat_rva": 266764,
+          "thunk_hex": "477dc"
+         },
+         {
+          "hint": 631,
+          "name": "_except1",
+          "ordinal": null,
+          "ilt_rva": 292284,
+          "iat_rva": 266768,
+          "thunk_hex": "47a90"
+         },
+         {
+          "hint": 781,
+          "name": "_initterm_e",
+          "ordinal": null,
+          "ilt_rva": 292288,
+          "iat_rva": 266772,
+          "thunk_hex": "47a82"
+         },
+         {
+          "hint": 780,
+          "name": "_initterm",
+          "ordinal": null,
+          "ilt_rva": 292292,
+          "iat_rva": 266776,
+          "thunk_hex": "47a76"
+         },
+         {
+          "hint": 933,
+          "name": "_malloc_crt",
+          "ordinal": null,
+          "ilt_rva": 292296,
+          "iat_rva": 266780,
+          "thunk_hex": "47a68"
+         },
+         {
+          "hint": 1667,
+          "name": "free",
+          "ordinal": null,
+          "ilt_rva": 292300,
+          "iat_rva": 266784,
+          "thunk_hex": "47a60"
+         },
+         {
+          "hint": 535,
+          "name": "_amsg_exit",
+          "ordinal": null,
+          "ilt_rva": 292304,
+          "iat_rva": 266788,
+          "thunk_hex": "47a52"
+         },
+         {
+          "hint": 367,
+          "name": "__CppXcptFilter",
+          "ordinal": null,
+          "ilt_rva": 292308,
+          "iat_rva": 266792,
+          "thunk_hex": "47a40"
+         },
+         {
+          "hint": 634,
+          "name": "_except_handler4_common",
+          "ordinal": null,
+          "ilt_rva": 292312,
+          "iat_rva": 266796,
+          "thunk_hex": "47a26"
+         },
+         {
+          "hint": 111,
+          "name": "??1type_info@@UAE@XZ",
+          "ordinal": null,
+          "ilt_rva": 292316,
+          "iat_rva": 266800,
+          "thunk_hex": "47a0e"
+         },
+         {
+          "hint": 309,
+          "name": "?terminate@@YAXXZ",
+          "ordinal": null,
+          "ilt_rva": 292320,
+          "iat_rva": 266804,
+          "thunk_hex": "479fa"
+         },
+         {
+          "hint": 427,
+          "name": "__crtTerminateProcess",
+          "ordinal": null,
+          "ilt_rva": 292324,
+          "iat_rva": 266808,
+          "thunk_hex": "479e2"
+         },
+         {
+          "hint": 428,
+          "name": "__crtUnhandledException",
+          "ordinal": null,
+          "ilt_rva": 292328,
+          "iat_rva": 266812,
+          "thunk_hex": "479c8"
+         },
+         {
+          "hint": 592,
+          "name": "_crt_debugger_hook",
+          "ordinal": null,
+          "ilt_rva": 292332,
+          "iat_rva": 266816,
+          "thunk_hex": "479b2"
+         },
+         {
+          "hint": 1082,
+          "name": "_onexit",
+          "ordinal": null,
+          "ilt_rva": 292336,
+          "iat_rva": 266820,
+          "thunk_hex": "479a8"
+         },
+         {
+          "hint": 430,
+          "name": "__dllonexit",
+          "ordinal": null,
+          "ilt_rva": 292340,
+          "iat_rva": 266824,
+          "thunk_hex": "4799a"
+         },
+         {
+          "hint": 558,
+          "name": "_calloc_crt",
+          "ordinal": null,
+          "ilt_rva": 292344,
+          "iat_rva": 266828,
+          "thunk_hex": "4798c"
+         },
+         {
+          "hint": 1284,
+          "name": "_unlock",
+          "ordinal": null,
+          "ilt_rva": 292348,
+          "iat_rva": 266832,
+          "thunk_hex": "47982"
+         },
+         {
+          "hint": 916,
+          "name": "_lock",
+          "ordinal": null,
+          "ilt_rva": 292352,
+          "iat_rva": 266836,
+          "thunk_hex": "4797a"
+         },
+         {
+          "hint": 1634,
+          "name": "ferror",
+          "ordinal": null,
+          "ilt_rva": 292356,
+          "iat_rva": 266840,
+          "thunk_hex": "47962"
+         },
+         {
+          "hint": 1206,
+          "name": "_strlwr",
+          "ordinal": null,
+          "ilt_rva": 292360,
+          "iat_rva": 266844,
+          "thunk_hex": "47958"
+         },
+         {
+          "hint": 1153,
+          "name": "_snprintf",
+          "ordinal": null,
+          "ilt_rva": 292364,
+          "iat_rva": 266848,
+          "thunk_hex": "4794c"
+         },
+         {
+          "hint": 1839,
+          "name": "strchr",
+          "ordinal": null,
+          "ilt_rva": 292368,
+          "iat_rva": 266852,
+          "thunk_hex": "47942"
+         },
+         {
+          "hint": 1699,
+          "name": "isdigit",
+          "ordinal": null,
+          "ilt_rva": 292372,
+          "iat_rva": 266856,
+          "thunk_hex": "47938"
+         },
+         {
+          "hint": 1906,
+          "name": "vsprintf",
+          "ordinal": null,
+          "ilt_rva": 292376,
+          "iat_rva": 266860,
+          "thunk_hex": "4792c"
+         },
+         {
+          "hint": 700,
+          "name": "_fstat64i32",
+          "ordinal": null,
+          "ilt_rva": 292380,
+          "iat_rva": 266864,
+          "thunk_hex": "4791e"
+         },
+         {
+          "hint": 1675,
+          "name": "ftell",
+          "ordinal": null,
+          "ilt_rva": 292384,
+          "iat_rva": 266868,
+          "thunk_hex": "47916"
+         },
+         {
+          "hint": 1673,
+          "name": "fseek",
+          "ordinal": null,
+          "ilt_rva": 292388,
+          "iat_rva": 266872,
+          "thunk_hex": "4790e"
+         },
+         {
+          "hint": 1665,
+          "name": "fread",
+          "ordinal": null,
+          "ilt_rva": 292392,
+          "iat_rva": 266876,
+          "thunk_hex": "47906"
+         },
+         {
+          "hint": 1657,
+          "name": "fopen",
+          "ordinal": null,
+          "ilt_rva": 292396,
+          "iat_rva": 266880,
+          "thunk_hex": "478fe"
+         },
+         {
+          "hint": 661,
+          "name": "_fileno",
+          "ordinal": null,
+          "ilt_rva": 292400,
+          "iat_rva": 266884,
+          "thunk_hex": "478f4"
+         },
+         {
+          "hint": 1623,
+          "name": "fclose",
+          "ordinal": null,
+          "ilt_rva": 292404,
+          "iat_rva": 266888,
+          "thunk_hex": "478ea"
+         },
+         {
+          "hint": 709,
+          "name": "_fullpath",
+          "ordinal": null,
+          "ilt_rva": 292408,
+          "iat_rva": 266892,
+          "thunk_hex": "478de"
+         },
+         {
+          "hint": 1768,
+          "name": "memmove",
+          "ordinal": null,
+          "ilt_rva": 292412,
+          "iat_rva": 266896,
+          "thunk_hex": "478d4"
+         },
+         {
+          "hint": 1885,
+          "name": "toupper",
+          "ordinal": null,
+          "ilt_rva": 292416,
+          "iat_rva": 266900,
+          "thunk_hex": "478ca"
+         },
+         {
+          "hint": 1321,
+          "name": "_vsnprintf",
+          "ordinal": null,
+          "ilt_rva": 292420,
+          "iat_rva": 266904,
+          "thunk_hex": "478bc"
+         },
+         {
+          "hint": 1855,
+          "name": "strpbrk",
+          "ordinal": null,
+          "ilt_rva": 292424,
+          "iat_rva": 266908,
+          "thunk_hex": "478b2"
+         },
+         {
+          "hint": 1826,
+          "name": "setlocale",
+          "ordinal": null,
+          "ilt_rva": 292428,
+          "iat_rva": 266912,
+          "thunk_hex": "478a6"
+         },
+         {
+          "hint": 1949,
+          "name": "wcstombs",
+          "ordinal": null,
+          "ilt_rva": 292432,
+          "iat_rva": 266916,
+          "thunk_hex": "4789a"
+         },
+         {
+          "hint": 1192,
+          "name": "_stat64i32",
+          "ordinal": null,
+          "ilt_rva": 292436,
+          "iat_rva": 266920,
+          "thunk_hex": "4788c"
+         },
+         {
+          "hint": 1236,
+          "name": "_strupr",
+          "ordinal": null,
+          "ilt_rva": 292440,
+          "iat_rva": 266924,
+          "thunk_hex": "47882"
+         },
+         {
+          "hint": 1097,
+          "name": "_purecall",
+          "ordinal": null,
+          "ilt_rva": 292444,
+          "iat_rva": 266928,
+          "thunk_hex": "47876"
+         },
+         {
+          "hint": 1867,
+          "name": "strtoul",
+          "ordinal": null,
+          "ilt_rva": 292448,
+          "iat_rva": 266932,
+          "thunk_hex": "4786c"
+         },
+         {
+          "hint": 1864,
+          "name": "strtol",
+          "ordinal": null,
+          "ilt_rva": 292452,
+          "iat_rva": 266936,
+          "thunk_hex": "47862"
+         },
+         {
+          "hint": 1858,
+          "name": "strstr",
+          "ordinal": null,
+          "ilt_rva": 292456,
+          "iat_rva": 266940,
+          "thunk_hex": "47858"
+         },
+         {
+          "hint": 1212,
+          "name": "_strnicmp",
+          "ordinal": null,
+          "ilt_rva": 292460,
+          "iat_rva": 266944,
+          "thunk_hex": "4784c"
+         },
+         {
+          "hint": 1851,
+          "name": "strncmp",
+          "ordinal": null,
+          "ilt_rva": 292464,
+          "iat_rva": 266948,
+          "thunk_hex": "47842"
+         },
+         {
+          "hint": 1202,
+          "name": "_stricmp",
+          "ordinal": null,
+          "ilt_rva": 292468,
+          "iat_rva": 266952,
+          "thunk_hex": "47836"
+         },
+         {
+          "hint": 1766,
+          "name": "memcpy",
+          "ordinal": null,
+          "ilt_rva": 292472,
+          "iat_rva": 266956,
+          "thunk_hex": "4782c"
+         },
+         {
+          "hint": 372,
+          "name": "__CxxFrameHandler3",
+          "ordinal": null,
+          "ilt_rva": 292476,
+          "iat_rva": 266960,
+          "thunk_hex": "47816"
+         },
+         {
+          "hint": 1831,
+          "name": "sprintf",
+          "ordinal": null,
+          "ilt_rva": 292480,
+          "iat_rva": 266964,
+          "thunk_hex": "4780c"
+         },
+         {
+          "hint": 1796,
+          "name": "qsort",
+          "ordinal": null,
+          "ilt_rva": 292484,
+          "iat_rva": 266968,
+          "thunk_hex": "47804"
+         },
+         {
+          "hint": 1856,
+          "name": "strrchr",
+          "ordinal": null,
+          "ilt_rva": 292488,
+          "iat_rva": 266972,
+          "thunk_hex": "477fa"
+         },
+         {
+          "hint": 1852,
+          "name": "strncpy",
+          "ordinal": null,
+          "ilt_rva": 292492,
+          "iat_rva": 266976,
+          "thunk_hex": "477f0"
+         },
+         {
+          "hint": 1703,
+          "name": "isprint",
+          "ordinal": null,
+          "ilt_rva": 292496,
+          "iat_rva": 266980,
+          "thunk_hex": "477e6"
+         },
+         {
+          "hint": 396,
+          "name": "__clean_type_info_names_internal",
+          "ordinal": null,
+          "ilt_rva": 292500,
+          "iat_rva": 266984,
+          "thunk_hex": "47a9c"
+         },
+         {
+          "hint": 1534,
+          "name": "calloc",
+          "ordinal": null,
+          "ilt_rva": 292504,
+          "iat_rva": 266988,
+          "thunk_hex": "488bc"
+         }
+        ]
+       },
+       {
+        "index": 1,
+        "name": "VERSION.dll",
+        "name_rva": 293634,
+        "original_first_thunk_rva": 292812,
+        "first_thunk_rva": 267296,
+        "time_date_stamp": 0,
+        "forwarder_chain": 0,
+        "location": {
+         "offset": 287520,
+         "bytes": 20
+        },
+        "functions": [
+         {
+          "hint": 0,
+          "name": "GetFileVersionInfoA",
+          "ordinal": null,
+          "ilt_rva": 292812,
+          "iat_rva": 267296,
+          "thunk_hex": "47ada"
+         },
+         {
+          "hint": 3,
+          "name": "GetFileVersionInfoSizeA",
+          "ordinal": null,
+          "ilt_rva": 292816,
+          "iat_rva": 267300,
+          "thunk_hex": "47ac0"
+         },
+         {
+          "hint": 13,
+          "name": "VerQueryValueA",
+          "ordinal": null,
+          "ilt_rva": 292820,
+          "iat_rva": 267304,
+          "thunk_hex": "47af0"
+         }
+        ]
+       },
+       {
+        "index": 2,
+        "name": "KERNEL32.dll",
+        "name_rva": 295214,
+        "original_first_thunk_rva": 291932,
+        "first_thunk_rva": 266416,
+        "time_date_stamp": 0,
+        "forwarder_chain": 0,
+        "location": {
+         "offset": 287540,
+         "bytes": 20
+        },
+        "functions": [
+         {
+          "hint": 768,
+          "name": "IsDebuggerPresent",
+          "ordinal": null,
+          "ilt_rva": 291932,
+          "iat_rva": 266416,
+          "thunk_hex": "480ca"
+         },
+         {
+          "hint": 202,
+          "name": "DecodePointer",
+          "ordinal": null,
+          "ilt_rva": 291936,
+          "iat_rva": 266420,
+          "thunk_hex": "480ba"
+         },
+         {
+          "hint": 234,
+          "name": "EncodePointer",
+          "ordinal": null,
+          "ilt_rva": 291940,
+          "iat_rva": 266424,
+          "thunk_hex": "480aa"
+         },
+         {
+          "hint": 1043,
+          "name": "ResumeThread",
+          "ordinal": null,
+          "ilt_rva": 291944,
+          "iat_rva": 266428,
+          "thunk_hex": "4809a"
+         },
+         {
+          "hint": 654,
+          "name": "GetThreadPriority",
+          "ordinal": null,
+          "ilt_rva": 291948,
+          "iat_rva": 266432,
+          "thunk_hex": "48086"
+         },
+         {
+          "hint": 1267,
+          "name": "VirtualUnlock",
+          "ordinal": null,
+          "ilt_rva": 291952,
+          "iat_rva": 266436,
+          "thunk_hex": "48076"
+         },
+         {
+          "hint": 1262,
+          "name": "VirtualLock",
+          "ordinal": null,
+          "ilt_rva": 291956,
+          "iat_rva": 266440,
+          "thunk_hex": "48068"
+         },
+         {
+          "hint": 164,
+          "name": "CreateProcessA",
+          "ordinal": null,
+          "ilt_rva": 291960,
+          "iat_rva": 266444,
+          "thunk_hex": "48056"
+         },
+         {
+          "hint": 1213,
+          "name": "SystemTimeToFileTime",
+          "ordinal": null,
+          "ilt_rva": 291964,
+          "iat_rva": 266448,
+          "thunk_hex": "4803e"
+         },
+         {
+          "hint": 631,
+          "name": "GetSystemTime",
+          "ordinal": null,
+          "ilt_rva": 291968,
+          "iat_rva": 266452,
+          "thunk_hex": "4802e"
+         },
+         {
+          "hint": 343,
+          "name": "FlushFileBuffers",
+          "ordinal": null,
+          "ilt_rva": 291972,
+          "iat_rva": 266456,
+          "thunk_hex": "4801a"
+         },
+         {
+          "hint": 1260,
+          "name": "VirtualFree",
+          "ordinal": null,
+          "ilt_rva": 291976,
+          "iat_rva": 266460,
+          "thunk_hex": "4800c"
+         },
+         {
+          "hint": 1257,
+          "name": "VirtualAlloc",
+          "ordinal": null,
+          "ilt_rva": 291980,
+          "iat_rva": 266464,
+          "thunk_hex": "47ffc"
+         },
+         {
+          "hint": 935,
+          "name": "QueryPerformanceCounter",
+          "ordinal": null,
+          "ilt_rva": 291984,
+          "iat_rva": 266468,
+          "thunk_hex": "480fa"
+         },
+         {
+          "hint": 633,
+          "name": "GetSystemTimeAsFileTime",
+          "ordinal": null,
+          "ilt_rva": 291988,
+          "iat_rva": 266472,
+          "thunk_hex": "48114"
+         },
+         {
+          "hint": 772,
+          "name": "IsProcessorFeaturePresent",
+          "ordinal": null,
+          "ilt_rva": 291992,
+          "iat_rva": 266476,
+          "thunk_hex": "480de"
+         },
+         {
+          "hint": 751,
+          "name": "InterlockedIncrement",
+          "ordinal": null,
+          "ilt_rva": 291996,
+          "iat_rva": 266480,
+          "thunk_hex": "47b0e"
+         },
+         {
+          "hint": 747,
+          "name": "InterlockedDecrement",
+          "ordinal": null,
+          "ilt_rva": 292000,
+          "iat_rva": 266484,
+          "thunk_hex": "47b26"
+         },
+         {
+          "hint": 354,
+          "name": "FreeLibrary",
+          "ordinal": null,
+          "ilt_rva": 292004,
+          "iat_rva": 266488,
+          "thunk_hex": "47b3e"
+         },
+         {
+          "hint": 581,
+          "name": "GetProcAddress",
+          "ordinal": null,
+          "ilt_rva": 292008,
+          "iat_rva": 266492,
+          "thunk_hex": "47b4c"
+         },
+         {
+          "hint": 1265,
+          "name": "VirtualQuery",
+          "ordinal": null,
+          "ilt_rva": 292012,
+          "iat_rva": 266496,
+          "thunk_hex": "47b5e"
+         },
+         {
+          "hint": 448,
+          "name": "GetCurrentProcess",
+          "ordinal": null,
+          "ilt_rva": 292016,
+          "iat_rva": 266500,
+          "thunk_hex": "47b6e"
+         },
+         {
+          "hint": 449,
+          "name": "GetCurrentProcessId",
+          "ordinal": null,
+          "ilt_rva": 292020,
+          "iat_rva": 266504,
+          "thunk_hex": "47b82"
+         },
+         {
+          "hint": 181,
+          "name": "CreateThread",
+          "ordinal": null,
+          "ilt_rva": 292024,
+          "iat_rva": 266508,
+          "thunk_hex": "47b98"
+         },
+         {
+          "hint": 452,
+          "name": "GetCurrentThread",
+          "ordinal": null,
+          "ilt_rva": 292028,
+          "iat_rva": 266512,
+          "thunk_hex": "47ba8"
+         },
+         {
+          "hint": 453,
+          "name": "GetCurrentThreadId",
+          "ordinal": null,
+          "ilt_rva": 292032,
+          "iat_rva": 266516,
+          "thunk_hex": "47bbc"
+         },
+         {
+          "hint": 514,
+          "name": "GetLastError",
+          "ordinal": null,
+          "ilt_rva": 292036,
+          "iat_rva": 266520,
+          "thunk_hex": "47bd2"
+         },
+         {
+          "hint": 738,
+          "name": "InitializeCriticalSection",
+          "ordinal": null,
+          "ilt_rva": 292040,
+          "iat_rva": 266524,
+          "thunk_hex": "47be2"
+         },
+         {
+          "hint": 238,
+          "name": "EnterCriticalSection",
+          "ordinal": null,
+          "ilt_rva": 292044,
+          "iat_rva": 266528,
+          "thunk_hex": "47bfe"
+         },
+         {
+          "hint": 825,
+          "name": "LeaveCriticalSection",
+          "ordinal": null,
+          "ilt_rva": 292048,
+          "iat_rva": 266532,
+          "thunk_hex": "47c16"
+         },
+         {
+          "hint": 209,
+          "name": "DeleteCriticalSection",
+          "ordinal": null,
+          "ilt_rva": 292052,
+          "iat_rva": 266536,
+          "thunk_hex": "47c2e"
+         },
+         {
+          "hint": 1273,
+          "name": "WaitForSingleObject",
+          "ordinal": null,
+          "ilt_rva": 292056,
+          "iat_rva": 266540,
+          "thunk_hex": "47c46"
+         },
+         {
+          "hint": 82,
+          "name": "CloseHandle",
+          "ordinal": null,
+          "ilt_rva": 292060,
+          "iat_rva": 266544,
+          "thunk_hex": "47c5c"
+         },
+         {
+          "hint": 515,
+          "name": "GetLocalTime",
+          "ordinal": null,
+          "ilt_rva": 292064,
+          "iat_rva": 266548,
+          "thunk_hex": "47c6a"
+         },
+         {
+          "hint": 1354,
+          "name": "lstrcpynA",
+          "ordinal": null,
+          "ilt_rva": 292068,
+          "iat_rva": 266552,
+          "thunk_hex": "47c7a"
+         },
+         {
+          "hint": 828,
+          "name": "LoadLibraryA",
+          "ordinal": null,
+          "ilt_rva": 292072,
+          "iat_rva": 266556,
+          "thunk_hex": "47c86"
+         },
+         {
+          "hint": 531,
+          "name": "GetModuleFileNameA",
+          "ordinal": null,
+          "ilt_rva": 292076,
+          "iat_rva": 266560,
+          "thunk_hex": "47c96"
+         },
+         {
+          "hint": 533,
+          "name": "GetModuleHandleA",
+          "ordinal": null,
+          "ilt_rva": 292080,
+          "iat_rva": 266564,
+          "thunk_hex": "47cac"
+         },
+         {
+          "hint": 759,
+          "name": "IsBadReadPtr",
+          "ordinal": null,
+          "ilt_rva": 292084,
+          "iat_rva": 266568,
+          "thunk_hex": "47cc0"
+         },
+         {
+          "hint": 762,
+          "name": "IsBadWritePtr",
+          "ordinal": null,
+          "ilt_rva": 292088,
+          "iat_rva": 266572,
+          "thunk_hex": "47cd0"
+         },
+         {
+          "hint": 396,
+          "name": "GetComputerNameA",
+          "ordinal": null,
+          "ilt_rva": 292092,
+          "iat_rva": 266576,
+          "thunk_hex": "47ce0"
+         },
+         {
+          "hint": 1317,
+          "name": "WriteFile",
+          "ordinal": null,
+          "ilt_rva": 292096,
+          "iat_rva": 266580,
+          "thunk_hex": "47cf4"
+         },
+         {
+          "hint": 136,
+          "name": "CreateFileA",
+          "ordinal": null,
+          "ilt_rva": 292100,
+          "iat_rva": 266584,
+          "thunk_hex": "47d00"
+         },
+         {
+          "hint": 496,
+          "name": "GetFileSize",
+          "ordinal": null,
+          "ilt_rva": 292104,
+          "iat_rva": 266588,
+          "thunk_hex": "47d0e"
+         },
+         {
+          "hint": 960,
+          "name": "ReadFile",
+          "ordinal": null,
+          "ilt_rva": 292108,
+          "iat_rva": 266592,
+          "thunk_hex": "47d1c"
+         },
+         {
+          "hint": 390,
+          "name": "GetCommandLineA",
+          "ordinal": null,
+          "ilt_rva": 292112,
+          "iat_rva": 266596,
+          "thunk_hex": "47d28"
+         },
+         {
+          "hint": 302,
+          "name": "FindClose",
+          "ordinal": null,
+          "ilt_rva": 292116,
+          "iat_rva": 266600,
+          "thunk_hex": "47d3a"
+         },
+         {
+          "hint": 306,
+          "name": "FindFirstFileA",
+          "ordinal": null,
+          "ilt_rva": 292120,
+          "iat_rva": 266604,
+          "thunk_hex": "47d46"
+         },
+         {
+          "hint": 323,
+          "name": "FindNextFileA",
+          "ordinal": null,
+          "ilt_rva": 292124,
+          "iat_rva": 266608,
+          "thunk_hex": "47d58"
+         },
+         {
+          "hint": 852,
+          "name": "LockResource",
+          "ordinal": null,
+          "ilt_rva": 292128,
+          "iat_rva": 266612,
+          "thunk_hex": "47d68"
+         },
+         {
+          "hint": 833,
+          "name": "LoadResource",
+          "ordinal": null,
+          "ilt_rva": 292132,
+          "iat_rva": 266616,
+          "thunk_hex": "47d78"
+         },
+         {
+          "hint": 870,
+          "name": "MulDiv",
+          "ordinal": null,
+          "ilt_rva": 292136,
+          "iat_rva": 266620,
+          "thunk_hex": "47d88"
+         },
+         {
+          "hint": 659,
+          "name": "GetTickCount",
+          "ordinal": null,
+          "ilt_rva": 292140,
+          "iat_rva": 266624,
+          "thunk_hex": "47d92"
+         },
+         {
+          "hint": 331,
+          "name": "FindResourceA",
+          "ordinal": null,
+          "ilt_rva": 292144,
+          "iat_rva": 266628,
+          "thunk_hex": "47da2"
+         },
+         {
+          "hint": 357,
+          "name": "FreeResource",
+          "ordinal": null,
+          "ilt_rva": 292148,
+          "iat_rva": 266632,
+          "thunk_hex": "47db2"
+         },
+         {
+          "hint": 1201,
+          "name": "SizeofResource",
+          "ordinal": null,
+          "ilt_rva": 292152,
+          "iat_rva": 266636,
+          "thunk_hex": "47dc2"
+         },
+         {
+          "hint": 674,
+          "name": "GetVersion",
+          "ordinal": null,
+          "ilt_rva": 292156,
+          "iat_rva": 266640,
+          "thunk_hex": "47dd4"
+         },
+         {
+          "hint": 715,
+          "name": "HeapAlloc",
+          "ordinal": null,
+          "ilt_rva": 292160,
+          "iat_rva": 266644,
+          "thunk_hex": "47de2"
+         },
+         {
+          "hint": 719,
+          "name": "HeapFree",
+          "ordinal": null,
+          "ilt_rva": 292164,
+          "iat_rva": 266648,
+          "thunk_hex": "47dee"
+         },
+         {
+          "hint": 586,
+          "name": "GetProcessHeap",
+          "ordinal": null,
+          "ilt_rva": 292168,
+          "iat_rva": 266652,
+          "thunk_hex": "47dfa"
+         },
+         {
+          "hint": 281,
+          "name": "ExitProcess",
+          "ordinal": null,
+          "ilt_rva": 292172,
+          "iat_rva": 266656,
+          "thunk_hex": "47e0c"
+         },
+         {
+          "hint": 1216,
+          "name": "TerminateProcess",
+          "ordinal": null,
+          "ilt_rva": 292176,
+          "iat_rva": 266660,
+          "thunk_hex": "47e1a"
+         },
+         {
+          "hint": 479,
+          "name": "GetExitCodeProcess",
+          "ordinal": null,
+          "ilt_rva": 292180,
+          "iat_rva": 266664,
+          "thunk_hex": "47e2e"
+         },
+         {
+          "hint": 1189,
+          "name": "SetUnhandledExceptionFilter",
+          "ordinal": null,
+          "ilt_rva": 292184,
+          "iat_rva": 266668,
+          "thunk_hex": "47e44"
+         },
+         {
+          "hint": 1139,
+          "name": "SetLastError",
+          "ordinal": null,
+          "ilt_rva": 292188,
+          "iat_rva": 266672,
+          "thunk_hex": "47e62"
+         },
+         {
+          "hint": 1126,
+          "name": "SetFilePointer",
+          "ordinal": null,
+          "ilt_rva": 292192,
+          "iat_rva": 266676,
+          "thunk_hex": "47e72"
+         },
+         {
+          "hint": 349,
+          "name": "FormatMessageA",
+          "ordinal": null,
+          "ilt_rva": 292196,
+          "iat_rva": 266680,
+          "thunk_hex": "47e84"
+         },
+         {
+          "hint": 905,
+          "name": "OutputDebugStringA",
+          "ordinal": null,
+          "ilt_rva": 292200,
+          "iat_rva": 266684,
+          "thunk_hex": "47e96"
+         },
+         {
+          "hint": 124,
+          "name": "CreateDirectoryA",
+          "ordinal": null,
+          "ilt_rva": 292204,
+          "iat_rva": 266688,
+          "thunk_hex": "47eac"
+         },
+         {
+          "hint": 485,
+          "name": "GetFileAttributesA",
+          "ordinal": null,
+          "ilt_rva": 292208,
+          "iat_rva": 266692,
+          "thunk_hex": "47ec0"
+         },
+         {
+          "hint": 211,
+          "name": "DeleteFileA",
+          "ordinal": null,
+          "ilt_rva": 292212,
+          "iat_rva": 266696,
+          "thunk_hex": "47ed6"
+         },
+         {
+          "hint": 1177,
+          "name": "SetThreadPriority",
+          "ordinal": null,
+          "ilt_rva": 292216,
+          "iat_rva": 266700,
+          "thunk_hex": "47ee4"
+         },
+         {
+          "hint": 1113,
+          "name": "SetEvent",
+          "ordinal": null,
+          "ilt_rva": 292220,
+          "iat_rva": 266704,
+          "thunk_hex": "47ef8"
+         },
+         {
+          "hint": 855,
+          "name": "MapViewOfFile",
+          "ordinal": null,
+          "ilt_rva": 292224,
+          "iat_rva": 266708,
+          "thunk_hex": "47f04"
+         },
+         {
+          "hint": 1238,
+          "name": "UnmapViewOfFile",
+          "ordinal": null,
+          "ilt_rva": 292228,
+          "iat_rva": 266712,
+          "thunk_hex": "47f14"
+         },
+         {
+          "hint": 130,
+          "name": "CreateEventA",
+          "ordinal": null,
+          "ilt_rva": 292232,
+          "iat_rva": 266716,
+          "thunk_hex": "47f26"
+         },
+         {
+          "hint": 137,
+          "name": "CreateFileMappingA",
+          "ordinal": null,
+          "ilt_rva": 292236,
+          "iat_rva": 266720,
+          "thunk_hex": "47f36"
+         },
+         {
+          "hint": 466,
+          "name": "GetDriveTypeA",
+          "ordinal": null,
+          "ilt_rva": 292240,
+          "iat_rva": 266724,
+          "thunk_hex": "47f4c"
+         },
+         {
+          "hint": 460,
+          "name": "GetDiskFreeSpaceA",
+          "ordinal": null,
+          "ilt_rva": 292244,
+          "iat_rva": 266728,
+          "thunk_hex": "47f5c"
+         },
+         {
+          "hint": 677,
+          "name": "GetVolumeInformationA",
+          "ordinal": null,
+          "ilt_rva": 292248,
+          "iat_rva": 266732,
+          "thunk_hex": "47f70"
+         },
+         {
+          "hint": 748,
+          "name": "InterlockedExchange",
+          "ordinal": null,
+          "ilt_rva": 292252,
+          "iat_rva": 266736,
+          "thunk_hex": "47f88"
+         },
+         {
+          "hint": 745,
+          "name": "InterlockedCompareExchange",
+          "ordinal": null,
+          "ilt_rva": 292256,
+          "iat_rva": 266740,
+          "thunk_hex": "47f9e"
+         },
+         {
+          "hint": 1039,
+          "name": "ResetEvent",
+          "ordinal": null,
+          "ilt_rva": 292260,
+          "iat_rva": 266744,
+          "thunk_hex": "47fbc"
+         },
+         {
+          "hint": 1271,
+          "name": "WaitForMultipleObjects",
+          "ordinal": null,
+          "ilt_rva": 292264,
+          "iat_rva": 266748,
+          "thunk_hex": "47fca"
+         },
+         {
+          "hint": 1202,
+          "name": "Sleep",
+          "ordinal": null,
+          "ilt_rva": 292268,
+          "iat_rva": 266752,
+          "thunk_hex": "47fe4"
+         },
+         {
+          "hint": 627,
+          "name": "GetSystemInfo",
+          "ordinal": null,
+          "ilt_rva": 292272,
+          "iat_rva": 266756,
+          "thunk_hex": "47fec"
+         }
+        ]
+       },
+       {
+        "index": 3,
+        "name": "USER32.dll",
+        "name_rva": 296412,
+        "original_first_thunk_rva": 292512,
+        "first_thunk_rva": 266996,
+        "time_date_stamp": 0,
+        "forwarder_chain": 0,
+        "location": {
+         "offset": 287560,
+         "bytes": 20
+        },
+        "functions": [
+         {
+          "hint": 276,
+          "name": "GetClientRect",
+          "ordinal": null,
+          "ilt_rva": 292512,
+          "iat_rva": 266996,
+          "thunk_hex": "483ae"
+         },
+         {
+          "hint": 412,
+          "name": "GetWindowRect",
+          "ordinal": null,
+          "ilt_rva": 292516,
+          "iat_rva": 267000,
+          "thunk_hex": "483be"
+         },
+         {
+          "hint": 3,
+          "name": "AdjustWindowRectEx",
+          "ordinal": null,
+          "ilt_rva": 292520,
+          "iat_rva": 267004,
+          "thunk_hex": "483ce"
+         },
+         {
+          "hint": 730,
+          "name": "ShowCursor",
+          "ordinal": null,
+          "ilt_rva": 292524,
+          "iat_rva": 267008,
+          "thunk_hex": "483e4"
+         },
+         {
+          "hint": 648,
+          "name": "SetCursor",
+          "ordinal": null,
+          "ilt_rva": 292528,
+          "iat_rva": 267012,
+          "thunk_hex": "483f2"
+         },
+         {
+          "hint": 288,
+          "name": "GetCursorPos",
+          "ordinal": null,
+          "ilt_rva": 292532,
+          "iat_rva": 267016,
+          "thunk_hex": "483fe"
+         },
+         {
+          "hint": 71,
+          "name": "ClientToScreen",
+          "ordinal": null,
+          "ilt_rva": 292536,
+          "iat_rva": 267020,
+          "thunk_hex": "4840e"
+         },
+         {
+          "hint": 621,
+          "name": "ScreenToClient",
+          "ordinal": null,
+          "ilt_rva": 292540,
+          "iat_rva": 267024,
+          "thunk_hex": "48420"
+         },
+         {
+          "hint": 196,
+          "name": "DrawFocusRect",
+          "ordinal": null,
+          "ilt_rva": 292544,
+          "iat_rva": 267028,
+          "thunk_hex": "48432"
+         },
+         {
+          "hint": 445,
+          "name": "IntersectRect",
+          "ordinal": null,
+          "ilt_rva": 292548,
+          "iat_rva": 267032,
+          "thunk_hex": "48442"
+         },
+         {
+          "hint": 405,
+          "name": "GetWindowLongA",
+          "ordinal": null,
+          "ilt_rva": 292552,
+          "iat_rva": 267036,
+          "thunk_hex": "48452"
+         },
+         {
+          "hint": 707,
+          "name": "SetWindowLongA",
+          "ordinal": null,
+          "ilt_rva": 292556,
+          "iat_rva": 267040,
+          "thunk_hex": "48464"
+         },
+         {
+          "hint": 271,
+          "name": "GetClassLongA",
+          "ordinal": null,
+          "ilt_rva": 292560,
+          "iat_rva": 267044,
+          "thunk_hex": "48476"
+         },
+         {
+          "hint": 643,
+          "name": "SetClassLongA",
+          "ordinal": null,
+          "ilt_rva": 292564,
+          "iat_rva": 267048,
+          "thunk_hex": "48486"
+         },
+         {
+          "hint": 291,
+          "name": "GetDesktopWindow",
+          "ordinal": null,
+          "ilt_rva": 292568,
+          "iat_rva": 267052,
+          "thunk_hex": "48496"
+         },
+         {
+          "hint": 356,
+          "name": "GetParent",
+          "ordinal": null,
+          "ilt_rva": 292572,
+          "iat_rva": 267056,
+          "thunk_hex": "484aa"
+         },
+         {
+          "hint": 248,
+          "name": "FindWindowExA",
+          "ordinal": null,
+          "ilt_rva": 292576,
+          "iat_rva": 267060,
+          "thunk_hex": "484b6"
+         },
+         {
+          "hint": 273,
+          "name": "GetClassNameA",
+          "ordinal": null,
+          "ilt_rva": 292580,
+          "iat_rva": 267064,
+          "thunk_hex": "484c6"
+         },
+         {
+          "hint": 389,
+          "name": "GetTopWindow",
+          "ordinal": null,
+          "ilt_rva": 292584,
+          "iat_rva": 267068,
+          "thunk_hex": "484d6"
+         },
+         {
+          "hint": 420,
+          "name": "GetWindowThreadProcessId",
+          "ordinal": null,
+          "ilt_rva": 292588,
+          "iat_rva": 267072,
+          "thunk_hex": "484e6"
+         },
+         {
+          "hint": 398,
+          "name": "GetWindow",
+          "ordinal": null,
+          "ilt_rva": 292592,
+          "iat_rva": 267076,
+          "thunk_hex": "48502"
+         },
+         {
+          "hint": 488,
+          "name": "LoadCursorA",
+          "ordinal": null,
+          "ilt_rva": 292596,
+          "iat_rva": 267080,
+          "thunk_hex": "4850e"
+         },
+         {
+          "hint": 460,
+          "name": "IsDialogMessageA",
+          "ordinal": null,
+          "ilt_rva": 292600,
+          "iat_rva": 267084,
+          "thunk_hex": "4851c"
+         },
+         {
+          "hint": 382,
+          "name": "GetSystemMetrics",
+          "ordinal": null,
+          "ilt_rva": 292604,
+          "iat_rva": 267088,
+          "thunk_hex": "48530"
+         },
+         {
+          "hint": 301,
+          "name": "GetForegroundWindow",
+          "ordinal": null,
+          "ilt_rva": 292608,
+          "iat_rva": 267092,
+          "thunk_hex": "48544"
+         },
+         {
+          "hint": 526,
+          "name": "MessageBoxA",
+          "ordinal": null,
+          "ilt_rva": 292612,
+          "iat_rva": 267096,
+          "thunk_hex": "4855a"
+         },
+         {
+          "hint": 90,
+          "name": "CreateCursor",
+          "ordinal": null,
+          "ilt_rva": 292616,
+          "iat_rva": 267100,
+          "thunk_hex": "48568"
+         },
+         {
+          "hint": 162,
+          "name": "DestroyCursor",
+          "ordinal": null,
+          "ilt_rva": 292620,
+          "iat_rva": 267104,
+          "thunk_hex": "48578"
+         },
+         {
+          "hint": 492,
+          "name": "LoadIconA",
+          "ordinal": null,
+          "ilt_rva": 292624,
+          "iat_rva": 267108,
+          "thunk_hex": "48588"
+         },
+         {
+          "hint": 345,
+          "name": "GetMessageA",
+          "ordinal": null,
+          "ilt_rva": 292628,
+          "iat_rva": 267112,
+          "thunk_hex": "48594"
+         },
+         {
+          "hint": 655,
+          "name": "SetDlgItemTextA",
+          "ordinal": null,
+          "ilt_rva": 292632,
+          "iat_rva": 267116,
+          "thunk_hex": "485a2"
+         },
+         {
+          "hint": 297,
+          "name": "GetDlgItemTextA",
+          "ordinal": null,
+          "ilt_rva": 292636,
+          "iat_rva": 267120,
+          "thunk_hex": "485b4"
+         },
+         {
+          "hint": 626,
+          "name": "SendDlgItemMessageA",
+          "ordinal": null,
+          "ilt_rva": 292640,
+          "iat_rva": 267124,
+          "thunk_hex": "485c6"
+         },
+         {
+          "hint": 416,
+          "name": "GetWindowTextA",
+          "ordinal": null,
+          "ilt_rva": 292644,
+          "iat_rva": 267128,
+          "thunk_hex": "48384"
+         },
+         {
+          "hint": 616,
+          "name": "RemovePropA",
+          "ordinal": null,
+          "ilt_rva": 292648,
+          "iat_rva": 267132,
+          "thunk_hex": "48376"
+         },
+         {
+          "hint": 362,
+          "name": "GetPropA",
+          "ordinal": null,
+          "ilt_rva": 292652,
+          "iat_rva": 267136,
+          "thunk_hex": "4836a"
+         },
+         {
+          "hint": 684,
+          "name": "SetPropA",
+          "ordinal": null,
+          "ilt_rva": 292656,
+          "iat_rva": 267140,
+          "thunk_hex": "4835e"
+         },
+         {
+          "hint": 446,
+          "name": "InvalidateRect",
+          "ordinal": null,
+          "ilt_rva": 292660,
+          "iat_rva": 267144,
+          "thunk_hex": "4834c"
+         },
+         {
+          "hint": 392,
+          "name": "GetUpdateRgn",
+          "ordinal": null,
+          "ilt_rva": 292664,
+          "iat_rva": 267148,
+          "thunk_hex": "4833c"
+         },
+         {
+          "hint": 220,
+          "name": "EndPaint",
+          "ordinal": null,
+          "ilt_rva": 292668,
+          "iat_rva": 267152,
+          "thunk_hex": "48330"
+         },
+         {
+          "hint": 14,
+          "name": "BeginPaint",
+          "ordinal": null,
+          "ilt_rva": 292672,
+          "iat_rva": 267156,
+          "thunk_hex": "48322"
+         },
+         {
+          "hint": 613,
+          "name": "ReleaseDC",
+          "ordinal": null,
+          "ilt_rva": 292676,
+          "iat_rva": 267160,
+          "thunk_hex": "48316"
+         },
+         {
+          "hint": 289,
+          "name": "GetDC",
+          "ordinal": null,
+          "ilt_rva": 292680,
+          "iat_rva": 267164,
+          "thunk_hex": "4830e"
+         },
+         {
+          "hint": 639,
+          "name": "SetActiveWindow",
+          "ordinal": null,
+          "ilt_rva": 292684,
+          "iat_rva": 267168,
+          "thunk_hex": "482fc"
+         },
+         {
+          "hint": 205,
+          "name": "DrawTextA",
+          "ordinal": null,
+          "ilt_rva": 292688,
+          "iat_rva": 267172,
+          "thunk_hex": "482f0"
+         },
+         {
+          "hint": 476,
+          "name": "IsWindowEnabled",
+          "ordinal": null,
+          "ilt_rva": 292692,
+          "iat_rva": 267176,
+          "thunk_hex": "482de"
+         },
+         {
+          "hint": 216,
+          "name": "EnableWindow",
+          "ordinal": null,
+          "ilt_rva": 292696,
+          "iat_rva": 267180,
+          "thunk_hex": "482ce"
+         },
+         {
+          "hint": 300,
+          "name": "GetFocus",
+          "ordinal": null,
+          "ilt_rva": 292700,
+          "iat_rva": 267184,
+          "thunk_hex": "482c2"
+         },
+         {
+          "hint": 256,
+          "name": "GetActiveWindow",
+          "ordinal": null,
+          "ilt_rva": 292704,
+          "iat_rva": 267188,
+          "thunk_hex": "482b0"
+         },
+         {
+          "hint": 658,
+          "name": "SetFocus",
+          "ordinal": null,
+          "ilt_rva": 292708,
+          "iat_rva": 267192,
+          "thunk_hex": "482a4"
+         },
+         {
+          "hint": 148,
+          "name": "DefDlgProcA",
+          "ordinal": null,
+          "ilt_rva": 292712,
+          "iat_rva": 267196,
+          "thunk_hex": "48296"
+         },
+         {
+          "hint": 294,
+          "name": "GetDlgCtrlID",
+          "ordinal": null,
+          "ilt_rva": 292716,
+          "iat_rva": 267200,
+          "thunk_hex": "48286"
+         },
+         {
+          "hint": 295,
+          "name": "GetDlgItem",
+          "ordinal": null,
+          "ilt_rva": 292720,
+          "iat_rva": 267204,
+          "thunk_hex": "48278"
+         },
+         {
+          "hint": 218,
+          "name": "EndDialog",
+          "ordinal": null,
+          "ilt_rva": 292724,
+          "iat_rva": 267208,
+          "thunk_hex": "4826c"
+         },
+         {
+          "hint": 465,
+          "name": "IsIconic",
+          "ordinal": null,
+          "ilt_rva": 292728,
+          "iat_rva": 267212,
+          "thunk_hex": "48260"
+         },
+         {
+          "hint": 480,
+          "name": "IsWindowVisible",
+          "ordinal": null,
+          "ilt_rva": 292732,
+          "iat_rva": 267216,
+          "thunk_hex": "4824e"
+         },
+         {
+          "hint": 735,
+          "name": "ShowWindow",
+          "ordinal": null,
+          "ilt_rva": 292736,
+          "iat_rva": 267220,
+          "thunk_hex": "48240"
+         },
+         {
+          "hint": 166,
+          "name": "DestroyWindow",
+          "ordinal": null,
+          "ilt_rva": 292740,
+          "iat_rva": 267224,
+          "thunk_hex": "48230"
+         },
+         {
+          "hint": 475,
+          "name": "IsWindow",
+          "ordinal": null,
+          "ilt_rva": 292744,
+          "iat_rva": 267228,
+          "thunk_hex": "48224"
+         },
+         {
+          "hint": 109,
+          "name": "CreateWindowExA",
+          "ordinal": null,
+          "ilt_rva": 292748,
+          "iat_rva": 267232,
+          "thunk_hex": "48212"
+         },
+         {
+          "hint": 267,
+          "name": "GetClassInfoA",
+          "ordinal": null,
+          "ilt_rva": 292752,
+          "iat_rva": 267236,
+          "thunk_hex": "48202"
+         },
+         {
+          "hint": 587,
+          "name": "RegisterClassA",
+          "ordinal": null,
+          "ilt_rva": 292756,
+          "iat_rva": 267240,
+          "thunk_hex": "481f0"
+         },
+         {
+          "hint": 29,
+          "name": "CallWindowProcA",
+          "ordinal": null,
+          "ilt_rva": 292760,
+          "iat_rva": 267244,
+          "thunk_hex": "481de"
+         },
+         {
+          "hint": 567,
+          "name": "PostQuitMessage",
+          "ordinal": null,
+          "ilt_rva": 292764,
+          "iat_rva": 267248,
+          "thunk_hex": "481cc"
+         },
+         {
+          "hint": 155,
+          "name": "DefWindowProcA",
+          "ordinal": null,
+          "ilt_rva": 292768,
+          "iat_rva": 267252,
+          "thunk_hex": "481ba"
+         },
+         {
+          "hint": 565,
+          "name": "PostMessageA",
+          "ordinal": null,
+          "ilt_rva": 292772,
+          "iat_rva": 267256,
+          "thunk_hex": "481aa"
+         },
+         {
+          "hint": 631,
+          "name": "SendMessageA",
+          "ordinal": null,
+          "ilt_rva": 292776,
+          "iat_rva": 267260,
+          "thunk_hex": "4819a"
+         },
+         {
+          "hint": 562,
+          "name": "PeekMessageA",
+          "ordinal": null,
+          "ilt_rva": 292780,
+          "iat_rva": 267264,
+          "thunk_hex": "4818a"
+         },
+         {
+          "hint": 174,
+          "name": "DispatchMessageA",
+          "ordinal": null,
+          "ilt_rva": 292784,
+          "iat_rva": 267268,
+          "thunk_hex": "48176"
+         },
+         {
+          "hint": 764,
+          "name": "TranslateMessage",
+          "ordinal": null,
+          "ilt_rva": 292788,
+          "iat_rva": 267272,
+          "thunk_hex": "48162"
+         },
+         {
+          "hint": 195,
+          "name": "DrawEdge",
+          "ordinal": null,
+          "ilt_rva": 292792,
+          "iat_rva": 267276,
+          "thunk_hex": "48156"
+         },
+         {
+          "hint": 505,
+          "name": "LoadStringA",
+          "ordinal": null,
+          "ilt_rva": 292796,
+          "iat_rva": 267280,
+          "thunk_hex": "48148"
+         },
+         {
+          "hint": 818,
+          "name": "wsprintfA",
+          "ordinal": null,
+          "ilt_rva": 292800,
+          "iat_rva": 267284,
+          "thunk_hex": "4813c"
+         },
+         {
+          "hint": 417,
+          "name": "GetWindowTextLengthA",
+          "ordinal": null,
+          "ilt_rva": 292804,
+          "iat_rva": 267288,
+          "thunk_hex": "48396"
+         }
+        ]
+       },
+       {
+        "index": 4,
+        "name": "GDI32.dll",
+        "name_rva": 296904,
+        "original_first_thunk_rva": 291812,
+        "first_thunk_rva": 266296,
+        "time_date_stamp": 0,
+        "forwarder_chain": 0,
+        "location": {
+         "offset": 287580,
+         "bytes": 20
+        },
+        "functions": [
+         {
+          "hint": 639,
+          "name": "SetBkMode",
+          "ordinal": null,
+          "ilt_rva": 291812,
+          "iat_rva": 266296,
+          "thunk_hex": "486d6"
+         },
+         {
+          "hint": 678,
+          "name": "SetTextColor",
+          "ordinal": null,
+          "ilt_rva": 291816,
+          "iat_rva": 266300,
+          "thunk_hex": "486e2"
+         },
+         {
+          "hint": 676,
+          "name": "SetTextAlign",
+          "ordinal": null,
+          "ilt_rva": 291820,
+          "iat_rva": 266304,
+          "thunk_hex": "486f2"
+         },
+         {
+          "hint": 549,
+          "name": "GetTextMetricsA",
+          "ordinal": null,
+          "ilt_rva": 291824,
+          "iat_rva": 266308,
+          "thunk_hex": "48702"
+         },
+         {
+          "hint": 373,
+          "name": "GdiFlush",
+          "ordinal": null,
+          "ilt_rva": 291828,
+          "iat_rva": 266312,
+          "thunk_hex": "48714"
+         },
+         {
+          "hint": 73,
+          "name": "CreatePalette",
+          "ordinal": null,
+          "ilt_rva": 291832,
+          "iat_rva": 266316,
+          "thunk_hex": "48720"
+         },
+         {
+          "hint": 459,
+          "name": "GetDeviceCaps",
+          "ordinal": null,
+          "ilt_rva": 291836,
+          "iat_rva": 266320,
+          "thunk_hex": "48730"
+         },
+         {
+          "hint": 530,
+          "name": "GetSystemPaletteEntries",
+          "ordinal": null,
+          "ilt_rva": 291840,
+          "iat_rva": 266324,
+          "thunk_hex": "48740"
+         },
+         {
+          "hint": 604,
+          "name": "RealizePalette",
+          "ordinal": null,
+          "ilt_rva": 291844,
+          "iat_rva": 266328,
+          "thunk_hex": "4875a"
+         },
+         {
+          "hint": 632,
+          "name": "SelectPalette",
+          "ordinal": null,
+          "ilt_rva": 291848,
+          "iat_rva": 266332,
+          "thunk_hex": "4876c"
+         },
+         {
+          "hint": 666,
+          "name": "SetPaletteEntries",
+          "ordinal": null,
+          "ilt_rva": 291852,
+          "iat_rva": 266336,
+          "thunk_hex": "4877c"
+         },
+         {
+          "hint": 54,
+          "name": "CreateDIBitmap",
+          "ordinal": null,
+          "ilt_rva": 291856,
+          "iat_rva": 266340,
+          "thunk_hex": "48790"
+         },
+         {
+          "hint": 458,
+          "name": "GetDIBits",
+          "ordinal": null,
+          "ilt_rva": 291860,
+          "iat_rva": 266344,
+          "thunk_hex": "487a2"
+         },
+         {
+          "hint": 607,
+          "name": "Rectangle",
+          "ordinal": null,
+          "ilt_rva": 291864,
+          "iat_rva": 266348,
+          "thunk_hex": "487ae"
+         },
+         {
+          "hint": 311,
+          "name": "ExtTextOutA",
+          "ordinal": null,
+          "ilt_rva": 291868,
+          "iat_rva": 266352,
+          "thunk_hex": "487ba"
+         },
+         {
+          "hint": 638,
+          "name": "SetBkColor",
+          "ordinal": null,
+          "ilt_rva": 291872,
+          "iat_rva": 266356,
+          "thunk_hex": "486c8"
+         },
+         {
+          "hint": 631,
+          "name": "SelectObject",
+          "ordinal": null,
+          "ilt_rva": 291876,
+          "iat_rva": 266360,
+          "thunk_hex": "486b8"
+         },
+         {
+          "hint": 605,
+          "name": "RectInRegion",
+          "ordinal": null,
+          "ilt_rva": 291880,
+          "iat_rva": 266364,
+          "thunk_hex": "486a8"
+         },
+         {
+          "hint": 541,
+          "name": "GetTextExtentPoint32A",
+          "ordinal": null,
+          "ilt_rva": 291884,
+          "iat_rva": 266368,
+          "thunk_hex": "48690"
+         },
+         {
+          "hint": 525,
+          "name": "GetStockObject",
+          "ordinal": null,
+          "ilt_rva": 291888,
+          "iat_rva": 266372,
+          "thunk_hex": "4867e"
+         },
+         {
+          "hint": 522,
+          "name": "GetRegionData",
+          "ordinal": null,
+          "ilt_rva": 291892,
+          "iat_rva": 266376,
+          "thunk_hex": "4866e"
+         },
+         {
+          "hint": 452,
+          "name": "GetCurrentObject",
+          "ordinal": null,
+          "ilt_rva": 291896,
+          "iat_rva": 266380,
+          "thunk_hex": "4865a"
+         },
+         {
+          "hint": 433,
+          "name": "GetCharABCWidthsA",
+          "ordinal": null,
+          "ilt_rva": 291900,
+          "iat_rva": 266384,
+          "thunk_hex": "48646"
+         },
+         {
+          "hint": 230,
+          "name": "DeleteObject",
+          "ordinal": null,
+          "ilt_rva": 291904,
+          "iat_rva": 266388,
+          "thunk_hex": "48636"
+         },
+         {
+          "hint": 227,
+          "name": "DeleteDC",
+          "ordinal": null,
+          "ilt_rva": 291908,
+          "iat_rva": 266392,
+          "thunk_hex": "4862a"
+         },
+         {
+          "hint": 48,
+          "name": "CreateCompatibleDC",
+          "ordinal": null,
+          "ilt_rva": 291912,
+          "iat_rva": 266396,
+          "thunk_hex": "485f6"
+         },
+         {
+          "hint": 60,
+          "name": "CreateFontA",
+          "ordinal": null,
+          "ilt_rva": 291916,
+          "iat_rva": 266400,
+          "thunk_hex": "4860c"
+         },
+         {
+          "hint": 79,
+          "name": "CreateRectRgn",
+          "ordinal": null,
+          "ilt_rva": 291920,
+          "iat_rva": 266404,
+          "thunk_hex": "4861a"
+         },
+         {
+          "hint": 34,
+          "name": "CombineRgn",
+          "ordinal": null,
+          "ilt_rva": 291924,
+          "iat_rva": 266408,
+          "thunk_hex": "485e8"
+         }
+        ]
+       },
+       {
+        "index": 5,
+        "name": "COMDLG32.dll",
+        "name_rva": 296934,
+        "original_first_thunk_rva": 291804,
+        "first_thunk_rva": 266288,
+        "time_date_stamp": 0,
+        "forwarder_chain": 0,
+        "location": {
+         "offset": 287600,
+         "bytes": 20
+        },
+        "functions": [
+         {
+          "hint": 13,
+          "name": "GetSaveFileNameA",
+          "ordinal": null,
+          "ilt_rva": 291804,
+          "iat_rva": 266288,
+          "thunk_hex": "487d2"
+         }
+        ]
+       },
+       {
+        "index": 6,
+        "name": "ADVAPI32.dll",
+        "name_rva": 297134,
+        "original_first_thunk_rva": 291756,
+        "first_thunk_rva": 266240,
+        "time_date_stamp": 0,
+        "forwarder_chain": 0,
+        "location": {
+         "offset": 287620,
+         "bytes": 20
+        },
+        "functions": [
+         {
+          "hint": 615,
+          "name": "RegQueryInfoKeyA",
+          "ordinal": null,
+          "ilt_rva": 291756,
+          "iat_rva": 266240,
+          "thunk_hex": "48874"
+         },
+         {
+          "hint": 621,
+          "name": "RegQueryValueExA",
+          "ordinal": null,
+          "ilt_rva": 291760,
+          "iat_rva": 266244,
+          "thunk_hex": "48888"
+         },
+         {
+          "hint": 637,
+          "name": "RegSetValueExA",
+          "ordinal": null,
+          "ilt_rva": 291764,
+          "iat_rva": 266248,
+          "thunk_hex": "4889c"
+         },
+         {
+          "hint": 608,
+          "name": "RegOpenKeyExA",
+          "ordinal": null,
+          "ilt_rva": 291768,
+          "iat_rva": 266252,
+          "thunk_hex": "48864"
+         },
+         {
+          "hint": 595,
+          "name": "RegFlushKey",
+          "ordinal": null,
+          "ilt_rva": 291772,
+          "iat_rva": 266256,
+          "thunk_hex": "48856"
+         },
+         {
+          "hint": 590,
+          "name": "RegEnumKeyExA",
+          "ordinal": null,
+          "ilt_rva": 291776,
+          "iat_rva": 266260,
+          "thunk_hex": "48846"
+         },
+         {
+          "hint": 583,
+          "name": "RegDeleteValueA",
+          "ordinal": null,
+          "ilt_rva": 291780,
+          "iat_rva": 266264,
+          "thunk_hex": "48834"
+         },
+         {
+          "hint": 573,
+          "name": "RegDeleteKeyA",
+          "ordinal": null,
+          "ilt_rva": 291784,
+          "iat_rva": 266268,
+          "thunk_hex": "48824"
+         },
+         {
+          "hint": 568,
+          "name": "RegCreateKeyExA",
+          "ordinal": null,
+          "ilt_rva": 291788,
+          "iat_rva": 266272,
+          "thunk_hex": "48812"
+         },
+         {
+          "hint": 560,
+          "name": "RegCloseKey",
+          "ordinal": null,
+          "ilt_rva": 291792,
+          "iat_rva": 266276,
+          "thunk_hex": "48804"
+         },
+         {
+          "hint": 356,
+          "name": "GetUserNameA",
+          "ordinal": null,
+          "ilt_rva": 291796,
+          "iat_rva": 266280,
+          "thunk_hex": "487f4"
+         }
+        ]
+       }
+      ],
+      "delay_imports": [],
+      "imphash": {
+       "algorithm": "pefile",
+       "md5": "c112ec14a83d8ea7a2c4de5e56f8d8af",
+       "reason": null
+      },
+      "coverage": {
+       "status": "complete",
+       "reason": null,
+       "examined_dlls": 7,
+       "imports": 261,
+       "delay_imports": 0
+      },
+      "issues": [],
+      "limitations": [
+       "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.",
+       "Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+      ]
+     },
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "Rows reproduce the PE import and delay-load directories; they do not establish that an import is bound, forwarded or reachable at runtime.",
+      "Bound import snapshots, the import address table as loaded, and export-forward resolution in another DLL remain unobserved."
+     ],
+     "relationship_coverage": null,
+     "locations": [
+      {
+       "kind": "artifact-path",
+       "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll"
+      },
+      {
+       "kind": "file-offset-range",
+       "start": 287500,
+       "end": 287660
+      }
+     ],
+     "evidence_links": []
+    }
+   }
+  }
+ ],
+ "finished": "2026-11-10T03:13:05.698Z"
+}

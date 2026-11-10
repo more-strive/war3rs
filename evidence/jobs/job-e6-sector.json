@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_150203c0" }
+    },
+    {
+      "tool": "procedure_callees",
+      "args": { "procedure": "FUN_150203c0" }
+    }
+  ]
+}

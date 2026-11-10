@@ -1,0 +1,28 @@
+{
+  "calls": [
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15042188", "length": 64 }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15014700" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_150147d0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15001d60" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15001f10" }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15049d60", "length": 512 }
+    }
+  ]
+}

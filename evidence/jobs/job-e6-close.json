@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {
+      "tool": "close_binary",
+      "args": {
+        "snapshot_path": "D:/code/GameCode/war3rs/evidence/snapshots/storm127.snapshot"
+      }
+    }
+  ]
+}

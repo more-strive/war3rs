@@ -1,0 +1,24 @@
+{
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "FUN_1501f500" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "FUN_1501fa60" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15020940" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15020830" }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x150437a4", "length": 8 }
+    }
+  ]
+}

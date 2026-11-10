@@ -1,0 +1,24 @@
+{
+  "calls": [
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x150438d8" }
+    },
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x150438e8" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_1501fae0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15020af0" }
+    },
+    {
+      "tool": "procedure_callees",
+      "args": { "procedure": "FUN_15020af0" }
+    }
+  ]
+}

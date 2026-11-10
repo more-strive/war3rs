@@ -1,0 +1,44 @@
+{
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_150018f0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15002020" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15001c60" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "FUN_15002060" }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15049b90", "length": 64 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15049bd0", "length": 128 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15049c10", "length": 16 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15049c20", "length": 32 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15049c40", "length": 48 }
+    },
+    {
+      "tool": "read_bytes",
+      "args": { "address": "0x15049c60", "length": 256 }
+    }
+  ]
+}

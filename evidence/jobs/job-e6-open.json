@@ -1,0 +1,15 @@
+{
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+        "provider_id": "ghidra"
+      }
+    },
+    {
+      "tool": "binary_overview",
+      "args": {}
+    }
+  ]
+}

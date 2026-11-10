@@ -1,0 +1,27 @@
+{
+  "calls": [
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x15021610",
+          "0x15022820",
+          "0x15022a90",
+          "0x150236c0",
+          "0x150222e0",
+          "0x15022ae0",
+          "0x15036570",
+          "0x1503ac60",
+          "0x1503a810"
+        ]
+      }
+    },
+    {
+      "tool": "search_strings",
+      "args": {
+        "pattern": "hash table|block table|listfile|attributes|starcraft|MPQ",
+        "mode": "regex"
+      }
+    }
+  ]
+}
