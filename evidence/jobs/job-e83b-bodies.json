@@ -1,0 +1,62 @@
+{
+ "_comment": "E-0083b dialog family: batch decompile all 50 resolved ctor/factory bodies (from e83a resolve)",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f1fdca0",
+     "0x6f1fdd20",
+     "0x6f1fdea0",
+     "0x6f1fdec0",
+     "0x6f1fdee0",
+     "0x6f1fdf20",
+     "0x6f1fdf80",
+     "0x6f1ffd80",
+     "0x6f2001e0",
+     "0x6f200e00",
+     "0x6f200f20",
+     "0x6f200fd0",
+     "0x6f2011d0",
+     "0x6f201230",
+     "0x6f201580",
+     "0x6f205730",
+     "0x6f208e80",
+     "0x6f2108b0",
+     "0x6f2109f0",
+     "0x6f252400",
+     "0x6f252560",
+     "0x6f254330",
+     "0x6f2543b0",
+     "0x6f2543f0",
+     "0x6f254b10",
+     "0x6f254c30",
+     "0x6f254cc0",
+     "0x6f254d10",
+     "0x6f254dc0",
+     "0x6f25a310",
+     "0x6f25a400",
+     "0x6f25ae30",
+     "0x6f25af10",
+     "0x6f28fcf0",
+     "0x6f2fa030",
+     "0x6f2fa110",
+     "0x6f37f280",
+     "0x6f37f380",
+     "0x6f37f790",
+     "0x6f37f7c0",
+     "0x6f380880",
+     "0x6f380910",
+     "0x6f3820d0",
+     "0x6f384360",
+     "0x6f384390",
+     "0x6f3843e0",
+     "0x6f3852a0",
+     "0x6f3852d0",
+     "0x6f386540",
+     "0x6f3887d0"
+    ]
+   }
+  }
+ ]
+}

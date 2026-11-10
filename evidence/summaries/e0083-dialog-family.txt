@@ -1,0 +1,202 @@
+E-0083 探针摘要（probe_e0083_dialog_family.py v1，零桥本地提取）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== 1. 核心对话框族 RTTI 反向链（类名串->TD->COL->vtable） ==
+CScriptDialogWar3          .?AV TD 0x6fb838a8 -> COL 0x6fa77158 off=0x0 vt 0x6f970eb8（32 槽） text_refs=0x6f201290 0x6f20575b 0x6f208eab
+CDialogButton              .?AV TD 0x6fb8388c -> COL 0x6fa77100 off=0x0 vt 0x6f970e2c（30 槽） text_refs=0x6f200243
+CTimerDialogWar3           .?AV TD 0x6fb8396c -> COL 0x6fa77d08 off=0x0 vt 0x6f971200（31 槽） text_refs=0x6f2015e0
+CDialogEvent               .?AV TD 0x6fb7d214 -> COL 0x6fa6f0f4 off=0x0 vt 0x6f95b834（2 槽） text_refs=0x6f0abec9
+CScriptDialogClickEvent    .?AV TD 0x6fb8487c -> COL 0x6fa77934 off=0x0 vt 0x6f970f3c（2 槽） text_refs=0x6f20120c 0x6f2108e6 0x6f210a34
+CDialogButtonEventReg      .?AV TD 0x6fb871ec -> COL 0x6fa7c2f4 off=0x0 vt 0x6f973864（30 槽） text_refs=0x6f254cef 0x6f25a368 0x6f25ae81
+CDialogEventReg            .?AV TD 0x6fb8723c -> COL 0x6fa7c4f8 off=0x0 vt 0x6f973964（30 槽） text_refs=0x6f254def 0x6f25a458 0x6f25af61
+CDialogButtonClickEventData .?AV TD 0x6fb87210 -> COL 0x6fa7c3f8 off=0x0 vt 0x6f9738f0（24 槽） text_refs=0x6f254c89
+CDialogClickEventData      .?AV TD 0x6fb8725c -> COL 0x6fa7c5fc off=0x0 vt 0x6f9739f0（24 槽） text_refs=0x6f254d69
+CNetCommandDialogClick     .?AV TD 0x6fb86e68 -> COL 0x6fa7b28c off=0x0 vt 0x6f9732c4（2 槽） text_refs=0x6f24fda6 0x6f2525b1 0x6f2fa155
+CNetCommandDialogButtonClick .?AV TD 0x6fb86e3c -> COL 0x6fa7b234 off=0x0 vt 0x6f9732b8（2 槽） text_refs=0x6f24fd56 0x6f252451 0x6f2fa075
+CQuest                     .?AV TD 0x6fb836ec -> COL 0x6fa76bf0 off=0x0 vt 0x6f9703c0（30 槽） text_refs=0x6f200e60
+CQuestItem                 .?AV TD 0x6fb836b0 -> COL 0x6fa769ec off=0x0 vt 0x6f9702a8（30 槽） text_refs=0x6f200f80
+CQuestManager              .?AV TD 0x6fb83704 -> COL 0x6fa76cf0 off=0x0 vt 0x6f97044c（30 槽） text_refs=0x6f201031
+CQuestNode                 .?AU TD 0x6fb834e4 -> 无 COL（TD 无 COL 引用：非多态根/仅被嵌套引用） text_refs=-
+CAlliances                 .?AV TD 0x6fb8359c -> COL 0x6fa7630c off=0x0 vt 0x6f96fea4（30 槽） text_refs=0x6f1ffdde
+CAllianceEventReg          .?AV TD 0x6fb8718c -> COL 0x6fa7bd9c off=0x0 vt 0x6f97369c（32 槽） text_refs=0x6f254b46
+CSuspendDialog             .?AV TD 0x6fb8ec04 -> COL 0x6fa89570 off=0x0 vt 0x6f994314（59 槽） text_refs=0x6f384374 0x6f384380
+CSuspendDialog             .?AV TD 0x6fb8ec04 -> COL 0x6fa895d0 off=0xb4 vt 0x6f994404（9 槽） text_refs=0x6f384374 0x6f384380
+CSuspendIndicator          .?AV TD 0x6fb8e34c -> COL 0x6fa87cdc off=0x0 vt 0x6f9944bc（11 槽） text_refs=0x6f38439a
+CUnresponsiveDialog        .?AV TD 0x6fb8ec58 -> COL 0x6fa896a4 off=0x0 vt 0x6f994a90（59 槽） text_refs=0x6f3852b4 0x6f3852c0
+CUnresponsiveDialog        .?AV TD 0x6fb8ec58 -> COL 0x6fa89704 off=0xb4 vt 0x6f994b80（9 槽） text_refs=0x6f3852b4 0x6f3852c0
+CUnresponsiveIndicator     .?AV TD 0x6fb8e36c -> COL 0x6fa87d30 off=0x0 vt 0x6f994be0（11 槽） text_refs=0x6f3852da
+CSuspendPlayerSlot         .?AV TD 0x6fb8ebe0 -> COL 0x6fa89500 off=0x0 vt 0x6f994204（57 槽） text_refs=0x6f3843f6 0x6f384402 0x6f3887d2 0x6f3887dc
+CSuspendPlayerSlot         .?AV TD 0x6fb8ebe0 -> COL 0x6fa8955c off=0xb4 vt 0x6f9942ec（9 槽） text_refs=0x6f3843f6 0x6f384402 0x6f3887d2 0x6f3887dc
+CGameOverMenu              .?AV TD 0x6fb8e330 -> COL 0x6fa87c88 off=0x0 vt 0x6f990d20（11 槽） text_refs=0x6f3808c5
+CGameResultDialog          .?AV TD 0x6fb8e740 -> COL 0x6fa887d0 off=0x0 vt 0x6f990c08（59 槽） text_refs=0x6f380924 0x6f380930
+CGameResultDialog          .?AV TD 0x6fb8e740 -> COL 0x6fa88830 off=0xb4 vt 0x6f990cf8（9 槽） text_refs=0x6f380924 0x6f380930
+CChatDialog                .?AV TD 0x6fb8e5ac -> COL 0x6fa8838c off=0x0 vt 0x6f98f864（57 槽） text_refs=0x6f37f2b9 0x6f37f2c3
+CChatDialog                .?AV TD 0x6fb8e5ac -> COL 0x6fa883e8 off=0xb4 vt 0x6f98f94c（9 槽） text_refs=0x6f37f2b9 0x6f37f2c3
+CLogDialog                 .?AV TD 0x6fb8e5c8 -> COL 0x6fa883fc off=0x0 vt 0x6f98fa34（59 槽） text_refs=0x6f3820e4 0x6f3820f0
+CLogDialog                 .?AV TD 0x6fb8e5c8 -> COL 0x6fa88458 off=0xb4 vt 0x6f98fb24（9 槽） text_refs=0x6f3820e4 0x6f3820f0
+CChatEditBar               .?AV TD 0x6fb8e424 -> COL 0x6fa87f80 off=0x0 vt 0x6f98fcbc（62 槽） text_refs=0x6f37f3d1 0x6f37f3d7 0x6f38656b 0x6f386575
+CChatEditBar               .?AV TD 0x6fb8e424 -> COL 0x6fa87fe4 off=0xb4 vt 0x6f98fdb8（9 槽） text_refs=0x6f37f3d1 0x6f37f3d7 0x6f38656b 0x6f386575
+CChatEditBox               .?AV TD 0x6fb8e5e4 -> COL 0x6fa8846c off=0x0 vt 0x6f98fb7c（69 槽） text_refs=0x6f37f7a6 0x6f37f7b2
+CChatEditBox               .?AV TD 0x6fb8e5e4 -> COL 0x6fa884d8 off=0xb4 vt 0x6f98fc94（9 槽） text_refs=0x6f37f7a6 0x6f37f7b2
+CChatMode                  .?AV TD 0x6fb8e300 -> COL 0x6fa87be0 off=0x0 vt 0x6f98fb4c（11 槽） text_refs=0x6f37f7f8
+
+== 2. InstanceGenerator/TInstanceAllocator 包装对（E-0052 两层体系同款） ==
+InstanceGenerator@V<CDialogButton> vt 0x6f970e1c（3 槽） COL 0x6fa777e4 off=0x0 text_refs=0x6f006949 0x6f1fdd35
+TInstanceAllocator@V<CDialogButton> TD 0x6fb847d8 无 COL
+InstanceGenerator@V<CScriptDialogWar3> vt 0x6f970ea8（3 槽） COL 0x6fa7788c off=0x0 text_refs=0x6f006c49 0x6f1fdf35
+TInstanceAllocator@V<CScriptDialogWar3> TD 0x6fb84844 无 COL
+InstanceGenerator@V<CTimerDialogWar3> vt 0x6f9711f0（3 槽） COL 0x6fa77d60 off=0x0 text_refs=0x6f006cd9 0x6f1fdf95
+TInstanceAllocator@V<CTimerDialogWar3> TD 0x6fb84ad4 无 COL
+InstanceGenerator@V<CQuest> vt 0x6f9703b0（3 槽） COL 0x6fa76c48 off=0x0 text_refs=0x6f006be9 0x6f1fdeb5
+TInstanceAllocator@V<CQuest> TD 0x6fb842f0 无 COL
+InstanceGenerator@V<CQuestItem> vt 0x6f970298（3 槽） COL 0x6fa76a44 off=0x0 text_refs=0x6f006b89 0x6f1fded5
+TInstanceAllocator@V<CQuestItem> TD 0x6fb84220 无 COL
+InstanceGenerator@V<CQuestManager> vt 0x6f97043c（3 槽） COL 0x6fa76d48 off=0x0 text_refs=0x6f006bb9 0x6f1fdef5
+TInstanceAllocator@V<CQuestManager> TD 0x6fb84354 无 COL
+InstanceGenerator@V<CAlliances> vt 0x6f96fe94（3 槽） COL 0x6fa76404 off=0x0 text_refs=0x6f0068bc 0x6f1fdcb8
+TInstanceAllocator@V<CAlliances> TD 0x6fb83fbc 无 COL
+InstanceGenerator@V<CAllianceEventReg> vt 0x6f97368c（3 槽） COL 0x6fa7be04 off=0x0 text_refs=0x6f007ab9 0x6f254345
+TInstanceAllocator@V<CAllianceEventReg> TD 0x6fb876f8 无 COL
+InstanceGenerator@V<CDialogButtonEventReg> vt 0x6f973854（3 槽） COL 0x6fa7c350 off=0x0 text_refs=0x6f007b79 0x6f2543c5
+TInstanceAllocator@V<CDialogButtonEventReg> TD 0x6fb87848 无 COL
+InstanceGenerator@V<CDialogEventReg> vt 0x6f973954（3 槽） COL 0x6fa7c554 off=0x0 text_refs=0x6f007bd9 0x6f254405
+TInstanceAllocator@V<CDialogEventReg> TD 0x6fb8794c 无 COL
+
+== 3. E-0012 锚 0x6f97c508 六指针表直读复核 ==
+  slot[0] 0x6f031fb0 (.text)
+  slot[1] 0x6f2ad600 (.text)
+  slot[2] 0x6f056af0 (.text)
+  slot[3] 0x6f2cf9b0 (.text)
+  slot[4] 0x6f0562e0 (.text)
+  slot[5] 0x6f056300 (.text)
+  表尾 0x6f97c520 串 = 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CDialogWar3.h'
+  vt-4 处 dword = 0x6fa801a0
+  -> COL 解析: sig=0x0 off=0x0 pTD=0x6fb89f04 类名='.?AVCAdManager@@' （有效 COL：0x6f97c508 实为带 RTTI 的 vtable）
+
+== 4. CDialogWar3.cpp PDB 串 0x6f978170 引用扫描（构造入口锚） ==
+  .text 引用点 = 0x6f28fe78
+
+== 5. 桥步 e83a：vtable 写入点归属（60 found / 13 not_in_procedure） ==
+  ref 0x6f1fdcb8 -> 0x6f1fdca0
+  ref 0x6f1fdd35 -> 0x6f1fdd20
+  ref 0x6f1fdeb5 -> 0x6f1fdea0
+  ref 0x6f1fded5 -> 0x6f1fdec0
+  ref 0x6f1fdef5 -> 0x6f1fdee0
+  ref 0x6f1fdf35 -> 0x6f1fdf20
+  ref 0x6f1fdf95 -> 0x6f1fdf80
+  ref 0x6f1ffdde -> 0x6f1ffd80
+  ref 0x6f200243 -> 0x6f2001e0
+  ref 0x6f200e60 -> 0x6f200e00
+  ref 0x6f200f80 -> 0x6f200f20
+  ref 0x6f201031 -> 0x6f200fd0
+  ref 0x6f20120c -> 0x6f2011d0
+  ref 0x6f201290 -> 0x6f201230
+  ref 0x6f2015e0 -> 0x6f201580
+  ref 0x6f20575b -> 0x6f205730
+  ref 0x6f208eab -> 0x6f208e80
+  ref 0x6f2108e6 -> 0x6f2108b0
+  ref 0x6f210a34 -> 0x6f2109f0
+  ref 0x6f252451 -> 0x6f252400
+  ref 0x6f2525b1 -> 0x6f252560
+  ref 0x6f254345 -> 0x6f254330
+  ref 0x6f2543c5 -> 0x6f2543b0
+  ref 0x6f254405 -> 0x6f2543f0
+  ref 0x6f254b46 -> 0x6f254b10
+  ref 0x6f254c89 -> 0x6f254c30
+  ref 0x6f254cef -> 0x6f254cc0
+  ref 0x6f254d69 -> 0x6f254d10
+  ref 0x6f254def -> 0x6f254dc0
+  ref 0x6f25a368 -> 0x6f25a310
+  ref 0x6f25a458 -> 0x6f25a400
+  ref 0x6f25ae81 -> 0x6f25ae30
+  ref 0x6f25af61 -> 0x6f25af10
+  ref 0x6f28fe78 -> 0x6f28fcf0
+  ref 0x6f2fa075 -> 0x6f2fa030
+  ref 0x6f2fa155 -> 0x6f2fa110
+  ref 0x6f37f2b9 -> 0x6f37f280
+  ref 0x6f37f2c3 -> 0x6f37f280
+  ref 0x6f37f3d1 -> 0x6f37f380
+  ref 0x6f37f3d7 -> 0x6f37f380
+  ref 0x6f37f7a6 -> 0x6f37f790
+  ref 0x6f37f7b2 -> 0x6f37f790
+  ref 0x6f37f7f8 -> 0x6f37f7c0
+  ref 0x6f3808c5 -> 0x6f380880
+  ref 0x6f380924 -> 0x6f380910
+  ref 0x6f380930 -> 0x6f380910
+  ref 0x6f3820e4 -> 0x6f3820d0
+  ref 0x6f3820f0 -> 0x6f3820d0
+  ref 0x6f384374 -> 0x6f384360
+  ref 0x6f384380 -> 0x6f384360
+  ref 0x6f38439a -> 0x6f384390
+  ref 0x6f3843f6 -> 0x6f3843e0
+  ref 0x6f384402 -> 0x6f3843e0
+  ref 0x6f3852b4 -> 0x6f3852a0
+  ref 0x6f3852c0 -> 0x6f3852a0
+  ref 0x6f3852da -> 0x6f3852d0
+  ref 0x6f38656b -> 0x6f386540
+  ref 0x6f386575 -> 0x6f386540
+  ref 0x6f3887d2 -> 0x6f3887d0
+  ref 0x6f3887dc -> 0x6f3887d0
+  not_in_procedure（Ghidra 无函数定义带）: 0x6f0068bc 0x6f006949 0x6f006b89 0x6f006bb9 0x6f006be9 0x6f006c49 0x6f006cd9 0x6f007ab9 0x6f007b79 0x6f007bd9 0x6f0abec9 0x6f24fd56 0x6f24fda6
+
+== 6. 桥步 e83b：50 函数伪码关键行（分配断言/基类构造/断言文件串） ==
+  归属函数         | vtable 符号写入（含基类/内嵌） | 关键调用 | Ordinal_401 分配断言
+  0x6f1fdca0 | - | FUN_6f04d0a0 | -
+  0x6f1fdd20 | - | FUN_6f04d0a0 | -
+  0x6f1fdea0 | - | FUN_6f04d0a0 | -
+  0x6f1fdec0 | - | FUN_6f04d0a0 | -
+  0x6f1fdee0 | - | FUN_6f04d0a0 | -
+  0x6f1fdf20 | - | FUN_6f04d0a0 | -
+  0x6f1fdf80 | - | FUN_6f04d0a0 | -
+  0x6f1ffd80 | CAgent CAlliances Integer（内嵌偏移 +0x24=Integer） | FUN_6f055c90 FUN_6f771ab4 | -
+  0x6f2001e0 | CAgent CDialogButton RCString（内嵌偏移 +0x24=RCString） | FUN_6f051310 FUN_6f055c90 | -
+  0x6f200e00 | CAgent CQuest RCString（内嵌偏移 +0x40=RCString; +0x4c=RCString; +0x34=RCString） | FUN_6f051310 FUN_6f055c90 | -
+  0x6f200f20 | CAgent CQuestItem RCString（内嵌偏移 +0x28=RCString） | FUN_6f051310 FUN_6f055c90 | -
+  0x6f200fd0 | CAgent CQuestManager | FUN_6f055c90 | -
+  0x6f2011d0 | CScriptDialogClickEvent | - | -
+  0x6f201230 | CAgent CScriptDialogWar3 | FUN_6f055c90 | -
+  0x6f201580 | CAgent CTimerDialogWar3 | FUN_6f055c90 | -
+  0x6f205730 | CAgent CScriptDialogWar3 | FUN_6f055de0 FUN_6f202920 | -
+  0x6f208e80 | CAgent CScriptDialogWar3 | FUN_6f055de0 FUN_6f202920 | -
+  0x6f2108b0 | CScriptDialogClickEvent | FUN_6f02fbf0 FUN_6f214bd0 FUN_6f214cd0 | -
+  0x6f2109f0 | CScriptDialogClickEvent | FUN_6f02fbf0 FUN_6f214bd0 FUN_6f214cd0 | -
+  0x6f252400 | - | FUN_6f037350 FUN_6f24dc70 | -
+  0x6f252560 | - | FUN_6f037350 FUN_6f24dde0 | -
+  0x6f254330 | - | FUN_6f04d0a0 | -
+  0x6f2543b0 | - | FUN_6f04d0a0 | -
+  0x6f2543f0 | - | FUN_6f04d0a0 | -
+  0x6f254b10 | CAllianceEventReg CVariableEventReg FloatMini（内嵌偏移 +0x38=FloatMini） | FUN_6f254e10 | -
+  0x6f254c30 | CAgent CDialogButtonClickEventData | FUN_6f055c90 | -
+  0x6f254cc0 | CDialogButtonEventReg | FUN_6f254e10 | -
+  0x6f254d10 | CAgent CDialogClickEventData | FUN_6f055c90 | -
+  0x6f254dc0 | CDialogEventReg | FUN_6f254e10 | -
+  0x6f25a310 | CDialogButtonEventReg | FUN_6f04d150 FUN_6f254e10 FUN_6f25bf70 | -
+  0x6f25a400 | CDialogEventReg | FUN_6f04d150 FUN_6f254e10 FUN_6f25bf90 | -
+  0x6f25ae30 | CDialogButtonEventReg | FUN_6f04d150 FUN_6f254e10 | -
+  0x6f25af10 | CDialogEventReg | FUN_6f04d150 FUN_6f254e10 | -
+  0x6f28fcf0 | - | FUN_6f09ef40 FUN_6f0a66a0 FUN_6f0a6e40 FUN_6f0a6e70 FUN_6f0bd750 FUN_6f0bd8a0 FUN_6f0bf020 FUN_6f0c9a30 FUN_6f0ca010 FUN_6f0ca0f0 | -
+  0x6f2fa030 | - | FUN_6f2fcdd0 FUN_6f310e40 FUN_6f3137f0 | -
+  0x6f2fa110 | - | FUN_6f2fce10 FUN_6f310e40 FUN_6f313830 | -
+  0x6f37f280 | CChatDialog（内嵌偏移 +0xb4=CChatDialog） | FUN_6f039860 FUN_6f0a0b80 FUN_6f1c3330 FUN_6f23de10 | -
+  0x6f37f380 | CChatEditBar | FUN_6f02a2f0 FUN_6f09ce60 FUN_6f0a4700 FUN_6f0a62a0 FUN_6f0a9390 FUN_6f0a93e0 FUN_6f0a9560 FUN_6f0aa210 FUN_6f0aa2b0 FUN_6f0ae8a0 | -
+  0x6f37f790 | CChatEditBox（内嵌偏移 +0xb4=CChatEditBox） | FUN_6f288fa0 | -
+  0x6f37f7c0 | CChatMode | FUN_6f055c90 FUN_6f0909c0 FUN_6f0bd8a0 FUN_6f30e910 | -
+  0x6f380880 | CGameOverMenu | FUN_6f055c90 FUN_6f0909c0 FUN_6f0ac090 FUN_6f0ac0d0 | -
+  0x6f380910 | CGameResultDialog（内嵌偏移 +0xb4=CGameResultDialog） | FUN_6f0abdc0 | -
+  0x6f3820d0 | CLogDialog（内嵌偏移 +0xb4=CLogDialog） | FUN_6f0a0b80 | -
+  0x6f384360 | CSuspendDialog（内嵌偏移 +0xb4=CSuspendDialog） | FUN_6f0abdc0 | -
+  0x6f384390 | CSuspendIndicator | FUN_6f055c90 | -
+  0x6f3843e0 | CSuspendPlayerSlot（内嵌偏移 +0xb4=CSuspendPlayerSlot） | FUN_6f0a0b80 | -
+  0x6f3852a0 | CUnresponsiveDialog（内嵌偏移 +0xb4=CUnresponsiveDialog） | FUN_6f0abdc0 | -
+  0x6f3852d0 | CUnresponsiveIndicator | FUN_6f055c90 | -
+  0x6f386540 | CChatEditBar（内嵌偏移 +0xb4=CChatEditBar） | FUN_6f0a0f00 | -
+  0x6f3887d0 | CSuspendPlayerSlot（内嵌偏移 +0xb4=CSuspendPlayerSlot） | FUN_6f0a0f00 | -
+
+== 6b. 基类层补充定位（e83b 伪码符号链暴露的宿主族） ==
+CAgent               .?AV TD 0x6fb79e9c -> COL 0x6fa6afd4 off=0x0 vt 0x6f950bd0（24 槽） text_refs=（1366 处引用点——基类巨型引用面，全列无摘录价值）
+CVariableEventReg    .?AV TD 0x6fb8712c -> COL 0x6fa7ba84 off=0x0 vt 0x6f9734e8（31 槽） text_refs=0x6f254b1a 0x6f254ee0 0x6f254f70 0x6f254ffa 0x6f25503a 0x6f2553ca 0x6f2556ba 0x6f25a948 0x6f25ac18 0x6f25b18f 0x6f25b22f 0x6f25b66f 0x6f25ba2f
+RCString             .?AV TD 0x6fb7b514 -> COL 0x6fa6cd20 off=0x0 vt 0x6f952f7c（2 槽） text_refs=（237 处引用点——基类巨型引用面，全列无摘录价值）
+Integer              .?AV TD 0x6fb83cd4 -> COL 0x6fa75f88 off=0x0 vt 0x6f96fd88（6 槽） text_refs=0x6f1ffe01 0x6f20045c 0x6f20048f 0x6f201e49 0x6f262b6e 0x6f2776d6 0x6f277707 0x6f5097f6 0x6f50981b
+FloatMini            .?AV TD 0x6fb833a8 -> COL 0x6fa75e04 off=0x0 vt 0x6f96fd80（1 槽） text_refs=（995 处引用点——基类巨型引用面，全列无摘录价值）
+
+== 7. 断言汇总 ==
