@@ -317,3 +317,51 @@ fn storm_registry_wrappers() {
     assert_eq!(hits.len(), 21, "Reg* 槽引用命中数不符");
     assert!(hits.iter().all(|h| !h.tail_jump), "本档 Reg* 引用应全为 call 型");
 }
+
+/// Storm 序号语义表与二进制一致，且形状分类与 E-0032 的实参形状对齐。
+#[test]
+fn storm_ordinal_table_matches_binary() {
+    let storm_data = load("Storm.dll");
+    let storm = PeImage::parse(&storm_data).expect("PE 头解析失败");
+    assert!(
+        war3::storm::verify_against(&storm).expect("导出表解析失败").is_empty(),
+        "序号表的 RVA 与 Storm.dll 导出表不符"
+    );
+
+    assert_eq!(war3::storm::PROVIDER, "Storm.dll");
+    assert_eq!(war3::storm::lookup(421).map(|e| e.role), Some(war3::storm::StormRole::RegEnumerate));
+    assert_eq!(
+        war3::storm::lookup(422).map(|e| e.role),
+        Some(war3::storm::StormRole::RegReadString { cap: 0x1000 })
+    );
+    assert_eq!(war3::storm::lookup(423).map(|e| e.role), Some(war3::storm::StormRole::RegReadInt));
+    assert_eq!(
+        war3::storm::lookup(424).map(|e| e.role),
+        Some(war3::storm::StormRole::Unknown),
+        "424 无形状证据，必须留 Unknown 而不是猜"
+    );
+    assert_eq!(
+        war3::storm::lookup(425).map(|e| e.role),
+        Some(war3::storm::StormRole::RegWriteString)
+    );
+    assert_eq!(war3::storm::lookup(426).map(|e| e.role), Some(war3::storm::StormRole::RegWriteInt));
+    assert_eq!(war3::storm::lookup(503).map(|e| e.role), Some(war3::storm::StormRole::StrConcat));
+    assert_eq!(war3::storm::lookup(507).map(|e| e.role), Some(war3::storm::StormRole::StrDup));
+    assert_eq!(war3::storm::lookup(578).map(|e| e.role), Some(war3::storm::StormRole::StrFormat));
+
+    // 注册表族 5 项（421/422/423/425/426），且 424 不在其中。
+    let reg: Vec<u32> = war3::storm::registry_entries().map(|e| e.ordinal).collect();
+    assert_eq!(reg, [421, 422, 423, 425, 426]);
+
+    // 表内每个序号都必须是 Game.dll 真实用到的序号导入（否则表是凭空写的）。
+    let game_data = load("Game.dll");
+    let game = PeImage::parse(&game_data).expect("PE 头解析失败");
+    let imported = imported_ordinals(&game, "Storm.dll").expect("序号集合解析失败");
+    for entry in war3::storm::PREFERENCES_ORDINALS {
+        assert!(
+            imported.contains(&(entry.ordinal as u16)),
+            "序号 {} 未被 Game.dll 导入",
+            entry.ordinal
+        );
+    }
+}
