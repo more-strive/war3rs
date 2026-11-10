@@ -1,0 +1,311 @@
+{
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "provider_id": "ghidra",
+        "snapshot_path": "D:/code/GameCode/war3rs/evidence/snapshots/game127.snapshot"
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f0812f0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f0812f0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f0829f0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f0829f0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f084280"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f084280",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f084520"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f084520",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f084bf0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f084bf0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f085fc0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f085fc0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f086550"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f086550",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f0879c0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f0879c0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f088050"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f088050",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f089210"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f089210",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08a380"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08a380",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08a890"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08a890",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08b3d0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08b3d0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08bb30"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08bb30",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08c540"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08c540",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08ca00"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08ca00",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08d2e0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08d2e0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08d4a0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08d4a0",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08d610"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08d610",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08d790"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08d790",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08df20"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08df20",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08e090"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08e090",
+        "length": 16
+      }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": {
+        "address": "0x6f08e5c0"
+      }
+    },
+    {
+      "tool": "read_bytes",
+      "args": {
+        "address": "0x6f08e5c0",
+        "length": 16
+      }
+    }
+  ]
+}
