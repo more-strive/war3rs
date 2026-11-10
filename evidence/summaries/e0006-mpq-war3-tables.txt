@@ -1,0 +1,5 @@
+war3.mpq 双表实测锚（本地寻读；sha256 0516a94a…, 451831950B）
+hash_table_pos=0x1ae7cb3e hash_size=16384 block_table_pos=0x1aebcb3e block_count=10709 shift=3
+hash 表前 32B: e24ca3a4dda5be812e85f2e2db9a52e5171e118ac37a15763578bea8d85d67ea
+block 表前 32B: ab67483df54576ca1cb2b4f8d8b78678bbcc3e4de66b6ddc353d234f17bb363d
+判定：表区字节高熵无平铺零 ⇒ 与 MPQ 惯例一致呈加密态；解密算法实现前不得假设表内容。
