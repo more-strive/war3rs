@@ -27,6 +27,8 @@ pub fn parse_header_v0(buf: &[u8]) -> Option<HeaderV0> {
         return None;
     }
     let u16at = |o: usize| u16::from_le_bytes([buf[o], buf[o + 1]]);
+    // 具名内部 fn 而非闭包：闭包体内的 `?` 只能从闭包自身返回，返回类型不继承外层函数，
+    // 闭包写法须显式标注 `-> Option<u32>` 才合法；下方 6 个字段调用共用，具名 fn 最直白。
     fn u32at(buf: &[u8], o: usize) -> Option<u32> {
         Some(u32::from_le_bytes(buf.get(o..o + 4)?.try_into().ok()?))
     }
