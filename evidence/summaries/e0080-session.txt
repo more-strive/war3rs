@@ -1,0 +1,64 @@
+# E-0080 0x6f886xxx 会话层：压缩位流存档格式定案（摘要自足版）
+
+日期：2026-11-10（第十二窗续八/共享桥线）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`。
+收口 E-0076 未决①（ChunkHeader 字段与磁盘格式落点）。
+
+## 0. 投递
+
+job `evidence/jobs/job-e80a-session.json` → raw `evidence/raw/out-20261110141015-e80a-session-aklk.json`
+（sha256 `a651b3f0…`）5 址 **5/5 伪码**。
+
+## 1. 五件定案
+
+| 函数 | 定案 |
+|---|---|
+| FUN_6f886ec0(ver,0x38) | 薄壳 → `FUN_6f886cb0(8,0xf,8,0,ver,0x38)` 六参初始化（"1.1.4" 版本头注入点） |
+| FUN_6f887640(0x38) | 薄壳 → FUN_6f887530(EDX,0x38)（会话②初始化） |
+| **FUN_6f8867e0** | **压缩流步进状态机**：流态 `0x2a→0x71→0x29a` 迁移；错误串 `PTR_s_stream_error_6fb7828c`/`PTR_s_buffer_error_6fb78298`；**三槽函数表 `PTR_FUN_6fa69048[流态*3]`** 派发（返回 0/2/3 → 0x29a 终态）——zlib 形态包装（inflate/deflate 会话） |
+| FUN_6f886fb0 | 会话复位（态回 0x2a/0x71、计数清零、FUN_6f887f10/6f886530 收尾对） |
+| **FUN_6f2f2a80** | **块写入器**（见 §2） |
+
+## 2. 块写入器与位流格式（ChunkHeader 定案）
+
+```
+FUN_6f2f2a80(src, seq):
+  FUN_6f2f2da0(); FUN_6f78a4a0(&buf,&len,0,0);        // 回收器取会话缓冲
+  if (len < 8) buf = 回收器分配(8)                      // vtable[3]（E-0067 回收器槽）
+  buf[0..1]  = { u16 = src[6]（源 +0xC 槽）, u16 = seq }
+  buf[2..3]  = 0                                        // u32 零
+  buf[4] = (FUN_6f2f1fc0()  >> 16) ^ 同值               // u16 校验 1
+  buf[5] = (FUN_6f2f1fc0()  >> 16) ^ 同值               // u16 校验 2
+  FUN_6f878ec0(this+0x210, this+0x214, 8, 0, buf);      // ★按位地址写 8B 头
+  this+0x210 += 8; this+0x214 += (0xfffffff7 < 旧值);    // 位游标+进位（64 位位址）
+  FUN_6f878ec0(位址, 进位, src[6]长度, 1, src);           // 载荷同写
+  （位游标继续推进——截断段在 raw）
+```
+
+**存档格式定案：位寻址输出流（+0x210/+0x214 = 位址 64 位）+ 8 字节块头
+{u16 类型, u16 序号, u32 0, u16 校验×2} + 载荷；会话层为 zlib 形态压缩流
+（状态机 0x2a/0x71/0x29a + 双错误串 + 三槽派发表）**。"1.1.4" 为会话初始化
+版本参（E-0076 在档），非磁盘魔数。
+
+## 3. 互证
+
+- FUN_6f78a4a0/vtable[3] 分配 = E-0067 回收器族（CDataRecycler 池）。
+- FUN_6f878ec0 与 E-0067 FUN_6f878cb0（thunk 族）同 0x6f878xxx 会话层区。
+- 槽 14（E-0076）三对字段回拷（+0x210/+0x214 在列）= **位游标回退**——本刀
+  位址语义反哺 E-0076 未决⑤。
+- 状态机/错误串形态与 zlib 公开源码的 stream state 惯用法一致（引用形态级，
+  未逐态对拍——记未决）。
+
+## 4. 适用范围与未决
+
+已证：会话层五件语义、压缩流状态机形态、块头 8B 布局、位寻址写出游标。
+不含：磁盘魔数/文件级布局（会话缓冲落盘路径未追）、zlib 逐态对应。
+
+未决：① FUN_6f878ec0（位写本体）/FUN_6f886cb0/FUN_6f887530 三件内部；
+② FUN_6f2f1fc0（双校验源——时间戳/种子嫌疑）；③ 磁盘落盘调用链（会话缓冲
+→WriteFile/Storm 写档）；④ zlib 逐态对应与压缩参数（windowBits/level）；
+⑤ 0x29a=666 终态后的收尾布局。
+
+## 5. 复现
+
+`node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e80a-session.json`。
