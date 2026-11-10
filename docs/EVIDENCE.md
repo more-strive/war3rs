@@ -530,7 +530,7 @@ REA 证据 ID / 原始结果 / 地址：
 - **字符串归属**：`InstallPath`/`GamePath` 仅在 `War3.exe` 各 1 处（`0x45c9d8`/`0x45c9cc`），`Game.dll` 与 `Storm.dll` 均 0 处；`"Warcraft III"`（`0x45c9e4`）在 `War3.exe` 1 处、`Game.dll` 19 处、`Storm.dll` 0 处；Storm 独有注册表根 `Software\Blizzard Entertainment\` 与 `Software\Battle.net\` 各 1 处。与 E-0032/E-0033 的「Storm 425 = 写串、根在 Storm」一致，并提供 425 调用形状的第三方交叉印证。
 - **Game.dll 读数面零桥旁证**（附件 `probe_e0037_gamedll_read.py` → `e0037-gamedll-readpath.txt`）：`0x475b0` 为 6 指令桩，以 ecx→arg1、`0x6fbb8328`→arg2、`0x104`→arg3 调 `Storm!#474` 后返回该全局；Storm#474 前段先写 `[ebp+0xc]=0`，证 **arg2 为 dest**、arg3 参与边界判断。arg1 为命令行选项号（E-0039 已定 `0x475b0=Storm!474` 取值包装；本探针只证实参位置）。`0x21080` 把 ecx 存入 `0x6fbb7ff8`，再调 `0x497d0` 与 `Storm!#263(0|3)`。`0x475b0` 调用点 4 处（含 `0x20e5a`，E-0003 的 MPQ 装载函数内），`0x21080` 3 处。`0x6fbb8328` 无文件后备（加载时零填充），`0x6fbb7ff8` 有初值。**不据此断言注册表读取或安装根来源**。
 - 适用范围：安装根的**写入方与值构造**（启动壳，静态）。**不含** Game.dll 的读取路径、Storm 570 的 API 身份、425 第三实参 `0x4` 的语义。
-- 未决：① Storm `#570` 仅序号导出，API 名未证（只证 `ecx=buf`/`dl=char`/返回指针）；② 425 第三实参 `0x4` 的类型/长度/标志未逐参证实；③ Game.dll 运行时读取 InstallPath 的路径仍待 `job-e37-installroot.json`（REA，桥冷未投递；本地已定位 `0x475b0(4)=-datadir`/`0x21080` 两桩；缺省时 `Storm!474(4)` 如何回落到安装根仍未证，与 E-0039 未决⑥同指）；④ 未覆盖 `GetModuleFileNameA` 失败/截断与路径规范化。
+- 未决：① Storm `#570` 仅序号导出，API 名未证（只证 `ecx=buf`/`dl=char`/返回指针）；② 425 第三实参 `0x4` 的类型/长度/标志未逐参证实；③ Game.dll 运行时读取 InstallPath 的路径：`job-e37-installroot.json` 已投热桥（raw `out-20261110082416-e37-installroot-a73w.json`），伪码+字节确认 `0x475b0(4)=-datadir`（Storm#474 取值包装）与 `0x21080(bool)` 实参链（详见 E-0044「REA 互证」）；**缺省时 `Storm!474(4)` 如何回落到安装根仍未证**，与 E-0039 未决⑥同指；④ 未覆盖 `GetModuleFileNameA` 失败/截断与路径规范化。
 
 ### E-0038 Storm 注册表配置面 303/304 + 四个助手 + 八个包装 + Game.dll 调用点普查（部分闭合，2026-11-10 第五窗/取证线，零桥）
 
@@ -544,7 +544,7 @@ REA 证据 ID / 原始结果 / 地址：
 - **负证据**：`InstallPath`/`GamePath` 在 `Game.dll`/`Storm.dll` 各 0 处、`War3.exe` 各 1 处；`Game.dll` 与 `War3.exe` 均**不按序号导入** Storm 303/304（引擎侧不按名读安装根，写入方见 E-0037）；`Game.dll` 导入全部八个包装，`War3.exe` 导入 421/425。
 - 验证：唯一验证为 `python evidence/parsers/probe_e0038_storm_registry.py` exit 0、284/284 断言通过；本刀仅解析器/摘要/登记（另含共用解码器增补），无产品源码变更，未运行 test/build，不宣称工程验证通过。
 - 适用范围：Storm 注册表配置面的**静态字节结构**、包装实参序、flags 位语义，以及 Game.dll 的**调用点与常量实参**。不含任何运行期注册表结果、键/值业务含义、缓存交互。
-- 未决：① **MPQ 266/293 覆盖优先级**（本条认领的另一半）仍未取证——需共享 REA 桥与 `job-e38-mpq-priority.json`，桥冷未提交、未冷启；② `0x20a20`（303 case 8 所用）与 `0x3ab50`（strlen）语义仅按调用形状记录；③ 两处 `edx` flags 的真实取值需按路径追踪；④ bit7 `REG_MULTI_SZ` 的消费方（`Patches` 值格式）未解。注：E-0039 行内「E-0038 仍在他窗认领中」为其登记时点状态，本条已由第五窗取证线登记，MPQ 半仍开。
+- 未决：① **MPQ 266/293 覆盖优先级**（本条认领的另一半）**已由 E-0044 收口**（字节面 266/268/293 + 档案链插入序 + Game.dll 开档参数；Storm 侧 REA job 仍待目标切换）；② `0x20a20`（303 case 8 所用）与 `0x3ab50`（strlen）语义仅按调用形状记录；③ 两处 `edx` flags 的真实取值需按路径追踪；④ bit7 `REG_MULTI_SZ` 的消费方（`Patches` 值格式）未解。注：E-0039 行内「E-0038 仍在他窗认领中」为其登记时点状态，本条已由第五窗取证线登记，MPQ 半仍开。
 
 ### E-0039 `GameMain` 门控体 `0x27fb0` 全解 + Storm 命令行选项族（已验证，2026-11-10 第六窗本地实现线，零桥）
 
