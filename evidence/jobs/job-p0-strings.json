@@ -1,0 +1,5 @@
+{"calls": [
+  {"tool": "search_strings", "args": {"pattern": "war3x?\\.mpq|War3Patch\\.mpq|war3xlocal", "mode": "regex", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": "FrameDef|\\.fdf|\\.toc", "mode": "regex", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": "MainMenu", "case_sensitive": false}}
+]}

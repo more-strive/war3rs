@@ -1,0 +1,19 @@
+{
+  "calls": [
+    {
+      "args": {
+        "addresses": [
+          "0x6f097050"
+        ]
+      },
+      "tool": "batch_decompile"
+    },
+    {
+      "args": {
+        "direction": "outgoing",
+        "procedure": "0x6f097050"
+      },
+      "tool": "procedure_references"
+    }
+  ]
+}

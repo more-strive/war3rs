@@ -1,0 +1,3 @@
+{"calls": [
+  {"tool": "inspect_with_objdump", "args": {"path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/War3.exe", "operation": "disassemble"}}
+]}

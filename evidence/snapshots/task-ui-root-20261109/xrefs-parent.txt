@@ -1,0 +1,196 @@
+########## spool/out-job-ui-xrefs-1109.json ##########
+===== xrefs {"address":"0x6f98b638"} :: keys=0 =====
+{"evidence_id":"ev_f791b78c8a20492d3c2af650e16fd59ad535a613719473c688c6dd27e59ebe92","subject":{"name":"Game.dll","digest":{"sha256":"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"},"local_path":"D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll","format":"pe","architecture":"x86"},"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"analysis_profile":{"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"parameters":{"target_kind":"executable","target_format":"pe","executable_role":"shared-library","managed":false,"native_aot_metadat
+
+===== xrefs {"address":"0x6f9900f0"} :: keys=0,1,2,3,4,5,6,7,8,9 =====
+{"evidence_id":"ev_e5053787629454303ee79b2e69197d2119e486dcd3afb89dc1b6ad0cb4bf6a8d","subject":{"name":"Game.dll","digest":{"sha256":"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"},"local_path":"D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll","format":"pe","architecture":"x86"},"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"analysis_profile":{"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"parameters":{"target_kind":"executable","target_format":"pe","executable_role":"shared-library","managed":false,"native_aot_metadat
+
+===== xrefs {"address":"0x6f992580"} :: keys=0 =====
+{"evidence_id":"ev_8d112b4e8b673e8f2f2e58a035a04364b4eb22ec544ee52a534f048fecf1ee52","subject":{"name":"Game.dll","digest":{"sha256":"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"},"local_path":"D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll","format":"pe","architecture":"x86"},"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"analysis_profile":{"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"parameters":{"target_kind":"executable","target_format":"pe","executable_role":"shared-library","managed":false,"native_aot_metadat
+
+===== xrefs {"address":"0x6f992c08"} :: keys=0,1,2,3 =====
+{"evidence_id":"ev_9fb870c523951fba82ad046649f9e688639e052318c3bd7c21f5b4c066452bfb","subject":{"name":"Game.dll","digest":{"sha256":"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"},"local_path":"D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll","format":"pe","architecture":"x86"},"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"analysis_profile":{"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"parameters":{"target_kind":"executable","target_format":"pe","executable_role":"shared-library","managed":false,"native_aot_metadat
+
+===== xrefs {"address":"0x6f990194"} :: keys=0 =====
+{"evidence_id":"ev_27a4dc78c98714041b5448f078b3e375a28721789e200027e807db83f03d873f","subject":{"name":"Game.dll","digest":{"sha256":"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"},"local_path":"D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll","format":"pe","architecture":"x86"},"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"analysis_profile":{"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"parameters":{"target_kind":"executable","target_format":"pe","executable_role":"shared-library","managed":false,"native_aot_metadat
+
+########## spool/out-job-ui-inventory-parent-1109.json ##########
+===== batch_decompile {"addresses":["0x6f381130","0x6f0ca670"]} :: 0x6f381130 FUN_6f380f40 =====
+void FUN_6f380f40(undefined4 param_1)
+
+{
+  int *piVar1;
+  undefined4 uVar2;
+  undefined4 *in_ECX;
+  float10 fVar3;
+  float fVar4;
+  undefined4 uVar5;
+  undefined4 local_b4;
+  undefined4 uStack_b0;
+  undefined4 uStack_ac;
+  undefined4 uStack_a8;
+  undefined4 local_a0;
+  float local_9c;
+  float local_98;
+  undefined1 local_94 [128];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  int local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8dd68e;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0b8c00(param_1);
+  local_8 = 0;
+  *in_ECX = CInfoBar::vftable;
+  in_ECX[0x49] = 1;
+  in_ECX[0x4a] = 7;
+  in_ECX[0x4b] = 0;
+  FUN_6f0bd8a0(6,param_1,6,0x3e9e6666,0,1);
+  FUN_6f0bd960(0x3e40a3d7);
+  FUN_6f0bd7c0(0x3de9999a);
+  uVar2 = FUN_6f090a60(0);
+  in_ECX[0x4c] = uVar2;
+  uVar2 = FUN_6f090a60(1);
+  in_ECX[0x4d] = uVar2;
+  uVar2 = FUN_6f090a60(2);
+  in_ECX[0x4e] = uVar2;
+  uVar2 = FUN_6f090a60(3);
+  in_ECX[0x50] = uVar2;
+  uVar2 = FUN_6f090a60(4);
+  in_ECX[0x51] = uVar2;
+  local_9c = (float)Ordinal_401(0x134,
+                                "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\UI/CInfoBar.cpp"
+                                ,0x4d,0);
+  local_8._0_1_ = 1;
+  local_98 = local_9c;
+  if (local_9c == 0.0) {
+    uVar2 = 0;
+  }
+  else {
+    uVar2 = FUN_6f381530(in_ECX);
+  }
+  piVar1 = (int *)in_ECX[0x4c];
+  in_ECX[0x4f] = uVar2;
+  local_8._0_1_ = 0;
+  piVar1[0x24] = 0;
+  (**(code **)(*piVar1 + 100))();
+  piVar1 = (int *)in_ECX[0x4d];
+  piVar1[0x24] = 0;
+  (**(code **)(*piVar1 + 100))();
+  piVar1 = (int *)in_ECX[0x4e];
+  piVar1[0x24] = 0;
+  (**(code **)(*piVar1 + 100))();
+  piVar1 = (int *)in_ECX[0x50];
+  piVar1[0x24] = 0;
+  (**(code **)(*piVar1 + 100))();
+  piVar1 = (int *)in_ECX[0x51];
+  piVar1[0x24] = 0;
+  (**(code **)(*piVar1 + 100))();
+  piVar1 = (int *)in_ECX[0x4f];
+  piVar1[0x24] = 0;
+  (**(code **)(*piVar1 + 100))();
+  local_9c = (float)Ordinal_401(0x148,
+                                "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\UI/CInfoBar.cpp"
+                                ,0x56,0);
+  local_8._0_1_ = 2;
+  local_98 = local_9c;
+  if (local_9c == 0.0) {
+    uVar2 = 0;
+  }
+  else {
+    uVar2 = FUN_6f381bf0(in_ECX);
+  }
+  in_ECX[0x52] = uVar2;
+  local_9c = (float)Ordinal_401(0x124,
+                                "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\UI/CInfoBar.cpp"
+                                ,0x58,0);
+  local_8._0_1_ = 3;
+  if (local_9c == 0.0) {
+    uVar2 = 0;
+    local_98 = local_9c;
+  }
+  else {
+    local_98 = local_9c;
+    uVar2 = FUN_6f0b8c00(in_ECX);
+  }
+  local_8._0_1_ = 0;
+  in_ECX[0x53] = uVar2;
+  FUN_6f0bd960(0x3e03126f);
+  FUN_6f0bd7c0(0x3e333333);
+  FUN_6f0bd830(8,0x3f19999a,0,1);
+  local_9c = (float)Ordinal_401(0xe8,
+                                "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\UI/CInfoBar.cpp"
+                                ,0x5c,0);
+  local_8._0_1_ = 4;
+  local_98 = local_9c;
+  if (local_9c != 0.0) {
+    FUN_6f0bfbd0(in_ECX[0x53],2,1);
+  }
+  local_8._0_1_ = 0;
+  FUN_6f0bd750(in_ECX[0x53],1);
+  uVar5 = 0;
+  uVar2 = FUN_6f324ad0(0);
+  FUN_6f0c11e0(uVar2,uVar5);
+  local_b4 = 0x3ea20000;
+  uStack_b0 = 0;
+  uStack_ac = 0x3f800000;
+  uStack_a8 = 0x3f800000;
+  FUN_6f0c0ef0(&local_b4);
+  local_9c = (float)Ordinal_401(0xc4,
+                                "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\UI/CInfoBar.cpp"
+                                ,99,0);
+  local_8._0_1_ = 5;
+  local_98 = local_9c;
+  if (local_9c == 0.0) {
+    uVar2 = 0;
+  }
+  else {
+    uVar2 = FUN_6f0bfb10(in_ECX,2,0);
+  }
+  in_ECX[0x54] = uVar2;
+  local_8 = (uint)local_8._1_3_ << 8;
+  fVar3 = (float10)FUN_6f02a2f0(0);
+  uVar5 = 0;
+  fVar4 = (float)fVar3;
+  local_98 = fVar4;
+  uVar2 = FUN_6f324ad0(fVar4,0);
+  FUN_6f0c0b40(uVar2,fVar4,uVar5);
+  local_98 = -NAN;
+  FUN_6f0bfa30(&local_98);
+  FUN_6f0bd8a0(0,in_ECX,2,0x3c800000,0x3c87ae14,1);
+  FUN_6f0bd7c0(0x3c3851ec);
+  FUN_6f0bd960(0x3d9d70a4);
+  local_a0 = 0x3a83126f;
+  local_9c = -0.001;
+  local_98 = -9.9035203e+27;
+  FUN_6f0bffc0(&local_98,&local_a0);
+  FUN_6f090b00(0x80);
+  FUN_6f0c1020(local_94);
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+
+===== batch_decompile {"addresses":["0x6f381130","0x6f0ca670"]} :: 0x6f0ca670 FUN_6f0ca670 =====
+void FUN_6f0ca670(undefined4 param_1,undefined4 param_2)
+
+{
+  undefined4 *puVar1;
+  undefined4 in_ECX;
+  undefined4 in_EDX;
+  
+  puVar1 = (undefined4 *)FUN_6f04d150(0,s___AVCFramePointRelative___6fb7cc9c,0xfffffffe);
+  if (puVar1 != (undefined4 *)0x0) {
+    *puVar1 = CFramePointRelative::vftable;
+    puVar1[1] = in_ECX;
+    puVar1[2] = in_EDX;
+    puVar1[3] = param_1;
+    puVar1[4] = param_2;
+  }
+  return;
+}
+

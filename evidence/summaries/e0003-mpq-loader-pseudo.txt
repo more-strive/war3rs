@@ -1,0 +1,230 @@
+========== 0x6f020e20 ==========
+
+undefined4 FUN_6f020e20(void)
+
+{
+  char *pcVar1;
+  int iVar2;
+  int iVar3;
+  int iVar4;
+  undefined4 uVar5;
+  undefined4 *puVar6;
+  undefined4 local_10;
+  int local_c;
+  int local_8;
+  
+  Ordinal_423("Warcraft III","Allow Local Files",0,&local_8);
+  FUN_6f021080();
+  if ((local_8 != 0) && (pcVar1 = (char *)FUN_6f0475b0(), *pcVar1 != '\0')) {
+    Ordinal_270(pcVar1);
+  }
+  iVar3 = 0;
+  while ((((&PTR_s_War3_mpq_6fb59000)[iVar3] == (undefined *)0x0 ||
+          (iVar2 = Ordinal_266((&PTR_s_War3_mpq_6fb59000)[iVar3],iVar3,2,&DAT_6fbb7fe0 + iVar3),
+          iVar2 != 0)) || (iVar3 != 0))) {
+    iVar3 = iVar3 + 1;
+    if (1 < iVar3) {
+      iVar3 = 0;
+      do {
+        if ((&DAT_6fb59008)[iVar3] != 0) {
+          Ordinal_266((&DAT_6fb59008)[iVar3],iVar3 + 2,2,&DAT_6fbb7fe8 + iVar3);
+        }
+        iVar3 = iVar3 + 1;
+      } while (iVar3 < 2);
+      Ordinal_266("War3Patch.mpq",8,6,&DAT_6fbb7ff0);
+      local_c = 0;
+      Ordinal_267("(teen)",&local_c);
+      if (local_c != 0) {
+        Ordinal_253(local_c);
+        iVar3 = 2;
+        do {
+          iVar2 = *(int *)(iVar3 * 4 + 0x6fb59024);
+          iVar4 = iVar3 + -1;
+          if (iVar2 != 0) {
+            Ordinal_293(0,iVar2,iVar3 + 0x11,6,&DAT_6fbb8008 + iVar4);
+          }
+          iVar3 = iVar4;
+        } while (iVar4 != 0);
+      }
+      puVar6 = &local_10;
+      local_10 = 2;
+      uVar5 = 6;
+      FUN_6f023e00(6,puVar6);
+      FUN_6f023ed0(uVar5,puVar6);
+      FUN_6f021140();
+      return 1;
+    }
+  }
+  FUN_6f0277c0();
+  return 0;
+}
+
+
+
+========== 0x6f029960 ==========
+
+void FUN_6f029960(void)
+
+{
+  bool bVar1;
+  uint uVar2;
+  int iVar3;
+  uint uVar4;
+  uint uVar5;
+  uint uVar6;
+  int iVar7;
+  undefined1 local_7c [4];
+  undefined1 local_78 [4];
+  int local_74;
+  undefined4 local_70;
+  uint local_6c;
+  int local_68;
+  uint local_64;
+  undefined1 local_60;
+  undefined1 local_20 [12];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8af818;
+  local_10 = ExceptionList;
+  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_70 = 0;
+  local_6c = 0;
+  local_68 = 0;
+  local_8 = 0;
+  local_60 = 0;
+  local_14 = uVar2;
+  FUN_6f313340(local_7c);
+  uVar6 = 0;
+  iVar7 = 0;
+  local_64 = local_6c;
+  uVar5 = 0;
+  do {
+    iVar3 = Ordinal_289(0,(&PTR_s_War3_mpq_6fb592d0)[uVar6],2,uVar2);
+    if ((iVar3 != 0) && (uVar6 < local_64)) {
+      FUN_6f0545c0(local_78,local_20);
+      bVar1 = false;
+      uVar4 = 0;
+      do {
+        if (bVar1) goto LAB_6f029a2a;
+        if (((&DAT_6fb592d8)[iVar7 + uVar4] != 0) && (local_74 == (&DAT_6fb592d8)[iVar7 + uVar4])) {
+          bVar1 = true;
+        }
+        uVar4 = uVar4 + 1;
+      } while (uVar4 < 3);
+      if (bVar1) {
+LAB_6f029a2a:
+        (&DAT_6fbb80e0)[uVar6] = (uint)((uint)(&DAT_6fb592c8)[uVar6] <= local_64);
+      }
+    }
+    uVar5 = uVar5 + 0x20;
+    uVar6 = uVar6 + 1;
+    iVar7 = iVar7 + 3;
+    if (0x3f < uVar5) {
+      if (local_68 != 0) {
+        Ordinal_403(local_68,s___AU__FixedString_D_0CA__CDataSt_6fb7a228,0xfffffffe,0);
+      }
+      ExceptionList = local_10;
+      FUN_6f771125();
+      return;
+    }
+  } while( true );
+}
+
+
+
+========== 0x6f2ce350 ==========
+
+void FUN_6f2ce350(void)
+
+{
+  int iVar1;
+  int iVar2;
+  int in_ECX;
+  undefined1 *puVar3;
+  char *pcVar4;
+  char *pcVar5;
+  char *pcVar6;
+  char *pcVar7;
+  char *pcVar8;
+  char *pcVar9;
+  undefined1 local_10c [260];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  FUN_6f30fa20(0);
+  FUN_6f30fa20(0);
+  iVar1 = *(int *)(*(int *)(in_ECX + 0x5f8) + 0x16c);
+  if (iVar1 == 1) {
+    FUN_6f30d990();
+    FUN_6f790430();
+  }
+  else if (iVar1 == 2) {
+    FUN_6f153f60();
+    if (DAT_6fb592f0 == 0) {
+      pcVar8 = "Warcraft III.exe";
+LAB_6f2ce41e:
+      Ordinal_503(local_10c,pcVar8,0x104);
+    }
+    else if (DAT_6fb592f0 == 1) {
+      pcVar8 = "Frozen Throne.exe";
+      goto LAB_6f2ce41e;
+    }
+    pcVar9 = "War3Patch_low.mpq";
+    pcVar7 = "War3_low.mpq";
+    pcVar6 = "War3Patch_med.mpq";
+    pcVar5 = "War3_med.mpq";
+    pcVar4 = "War3Patch.mpq";
+    pcVar8 = "War3.mpq";
+    puVar3 = local_10c;
+    FUN_6f30d990(puVar3,"War3.mpq","War3Patch.mpq","War3_med.mpq","War3Patch_med.mpq","War3_low.mpq"
+                 ,"War3Patch_low.mpq");
+    iVar2 = FUN_6f794870(puVar3,pcVar8,pcVar4,pcVar5,pcVar6,pcVar7,pcVar9);
+    if (iVar2 == 5) {
+      FUN_6f090b00(0x200);
+    }
+    else {
+      if (iVar2 == 0x26) {
+        FUN_6f057820();
+        goto LAB_6f2ce537;
+      }
+      if (iVar2 == 0x27) {
+        FUN_6f090b00(0x200);
+      }
+      else {
+        FUN_6f090b00(0x200);
+      }
+    }
+  }
+  else if (iVar1 == 3) {
+    iVar2 = *(int *)(*(int *)(in_ECX + 0x5f8) + 0x170);
+    if (iVar2 == 0x33) {
+      FUN_6f090b00(0x200);
+    }
+    else if (iVar2 == 0x35) {
+      FUN_6f090b00(0x200);
+    }
+    else {
+      FUN_6f090b00(0x200);
+    }
+  }
+  FUN_6f30d6f0();
+  (**(code **)(**(int **)(in_ECX + 0x5f8) + 0xd0))();
+  (**(code **)(**(int **)(in_ECX + 0x5f8) + 0xd8))(1);
+  (**(code **)(**(int **)(in_ECX + 0x5f4) + 0xd0))();
+  (**(code **)(**(int **)(in_ECX + 0x5f4) + 0xd8))(1);
+  FUN_6f2b46c0();
+  *(undefined4 *)(in_ECX + 0x5d8) = 0;
+  if (iVar1 != 1) {
+    FUN_6f29e8f0(0,0,0,4,1);
+  }
+LAB_6f2ce537:
+  FUN_6f771125();
+  return;
+}
+
+
+

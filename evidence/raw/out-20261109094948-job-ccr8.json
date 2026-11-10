@@ -1,0 +1,29 @@
+{
+ "started": "2026-11-09T09:49:50.571Z",
+ "results": [
+  {
+   "call": {
+    "tool": "analyze_function",
+    "args": {
+     "address": "0x6f0e838f"
+    }
+   },
+   "result": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"error\":{\"code\":\"invalid_request\",\"category\":\"invalid_input\",\"message\":\"The arguments for MCP tool analyze_function do not match its advertised input schema.\",\"retryable\":false,\"remediation\":{\"action\":\"Read the declared input schema or CLI usage for analyze_function; if using MCP and the catalog may be stale, call tools/list. Correct the listed fields, then retry. Do not repeat the unchanged call.\"},\"recovery\":{\"kind\":\"inspect_input_contract\",\"operation\":\"analyze_function\"},\"details\":{\"operation\":\"analyze_function\",\"issues\":[{\"path\":[],\"reason\":\"invalid_value\",\"message\":\"procedure: Invalid input: expected string, received undefined, Unrecognized key: \\\"address\\\"\"}]}}}"
+     }
+    ],
+    "isError": true,
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    }
+   }
+  }
+ ],
+ "finished": "2026-11-09T09:49:50.574Z"
+}

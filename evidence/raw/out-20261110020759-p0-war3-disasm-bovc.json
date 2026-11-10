@@ -1,0 +1,30 @@
+{
+ "started": "2026-11-10T02:07:59.401Z",
+ "results": [
+  {
+   "call": {
+    "tool": "inspect_with_objdump",
+    "args": {
+     "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/War3.exe",
+     "operation": "disassemble"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"error\":{\"code\":\"capability_unavailable\",\"category\":\"unsupported_provider\",\"message\":\"Could not launch the selected objdump executable \\\"objdump\\\" (ERR_REA_WINDOWS_NATIVE).\",\"retryable\":false,\"remediation\":{\"action\":\"Set REA_OBJDUMP_COMMAND to an installed executable GNU objdump command, or make that command available on PATH. Check execute permission on the command and search permission on its parent directories before retrying.\"},\"details\":{\"provider_id\":\"objdump\",\"operation\":\"inspect_with_objdump\",\"reason\":\"Unable to run configured command (ERR_REA_WINDOWS_NATIVE)\",\"diagnostics\":{\"boundary\":\"provider-launch\",\"command\":\"objdump\",\"system_code\":\"ERR_REA_WINDOWS_NATIVE\"}}}}"
+     }
+    ],
+    "isError": true
+   }
+  }
+ ],
+ "finished": "2026-11-10T02:07:59.425Z"
+}

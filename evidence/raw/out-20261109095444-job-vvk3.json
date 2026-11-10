@@ -1,0 +1,43 @@
+{
+ "started": "2026-11-09T09:54:46.444Z",
+ "results": [
+  {
+   "call": {
+    "tool": "disassemble",
+    "args": {
+     "address": "0x6f0efe30",
+     "count": 10
+    }
+   },
+   "result": {
+    "code": -32602,
+    "message": "The requested MCP tool is not advertised by this REA server. Call tools/list, select an advertised tool, and retry; do not repeat the unknown tool name."
+   }
+  },
+  {
+   "call": {
+    "tool": "get_instructions",
+    "args": {
+     "address": "0x6f0efe30"
+    }
+   },
+   "result": {
+    "code": -32602,
+    "message": "The requested MCP tool is not advertised by this REA server. Call tools/list, select an advertised tool, and retry; do not repeat the unknown tool name."
+   }
+  },
+  {
+   "call": {
+    "tool": "decompile_function",
+    "args": {
+     "address": "0x6f0efe30"
+    }
+   },
+   "result": {
+    "code": -32602,
+    "message": "The requested MCP tool is not advertised by this REA server. Call tools/list, select an advertised tool, and retry; do not repeat the unknown tool name."
+   }
+  }
+ ],
+ "finished": "2026-11-09T09:54:46.450Z"
+}

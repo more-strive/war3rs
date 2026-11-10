@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6fa65278"
+      }
+    },
+    {
+      "tool": "xrefs",
+      "args": {
+        "address": "0x6f95a6d8"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f0efe30",
+        "direction": "incoming"
+      }
+    }
+  ]
+}

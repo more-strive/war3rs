@@ -1,0 +1,37 @@
+===== decompile 0x6f3852f0 FUN_6f3852f0 =====
+void FUN_6f3852f0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8de1b6;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0b8c00(param_1);
+  local_8 = 0;
+  FUN_6f055c90(uVar1);
+  local_8 = CONCAT31(local_8._1_3_,1);
+  *in_ECX = CUpperButtonBar::vftable;
+  in_ECX[0x49] = CUpperButtonBar::vftable;
+  in_ECX[0x4f] = 0;
+  in_ECX[0x50] = 0;
+  FUN_6f7c0290();
+  in_ECX[0x59] = 1;
+  in_ECX[0x5a] = 0;
+  in_ECX[0x5b] = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+===== {"address":"0x6f348db0"} =====
+{"evidence_id":"ev_6231fa37c83a95f643450d4281e81f8356a06b81c5c99fee4e3bc26137654648","subject":{"name":"Game.dll","digest":{"sha256":"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"},"local_path":"D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll","format":"pe","architecture":"x86"},"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"analysis_profile":{"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"parameters":{"target_kind":"executable","target_format":"pe","executable_role":"shared-library","managed":false,"native_aot_metadata":{"contract_revision":"rtr-9.1-x64-pe-read-only-v7","source_bytes":134217728,"work_units":67108864,"working_memory_bytes":67108864,"report_bytes":4194304},"architecture":"x86","available_architectures":["x86"],"import_mode":"ephemeral-source-immutable","pdb_observations":"program-info-v5","annotation_policy":"atomic-function-entry-metadata-v1","load_image_observations":"source-mappings-entry-context-v2","function_body_evidence":"complete-inclusive-ranges-v1","function_references":"complete-body-and-entry-reference-manager-v2","call_relationship_coverage":"function-body-call-coverage-v5","function_dossier_coverage":"observed-facets-and-call-relationships-v1","string_inventory_evidence":"defined-data-coverage-v1","location_resolution":"explicit-address-exact-entry-symbol-first-v3","procedure_file_offset_resolution":"address-first-unique-target-source-mapping-v2","instruction_flow_evidenc
+
+===== {"address":"0x6f348090"} =====
+{"evidence_id":"ev_663e86346fbda8ecd2555ba9fce76b620a6c6c10de1453e8b80e1611f67f908b","subject":{"name":"Game.dll","digest":{"sha256":"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"},"local_path":"D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll","format":"pe","architecture":"x86"},"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"analysis_profile":{"provider":{"id":"ghidra","name":"Ghidra","version":"12.1.4"},"parameters":{"target_kind":"executable","target_format":"pe","executable_role":"shared-library","managed":false,"native_aot_metadata":{"contract_revision":"rtr-9.1-x64-pe-read-only-v7","source_bytes":134217728,"work_units":67108864,"working_memory_bytes":67108864,"report_bytes":4194304},"architecture":"x86","available_architectures":["x86"],"import_mode":"ephemeral-source-immutable","pdb_observations":"program-info-v5","annotation_policy":"atomic-function-entry-metadata-v1","load_image_observations":"source-mappings-entry-context-v2","function_body_evidence":"complete-inclusive-ranges-v1","function_references":"complete-body-and-entry-reference-manager-v2","call_relationship_coverage":"function-body-call-coverage-v5","function_dossier_coverage":"observed-facets-and-call-relationships-v1","string_inventory_evidence":"defined-data-coverage-v1","location_resolution":"explicit-address-exact-entry-symbol-first-v3","procedure_file_offset_resolution":"address-first-unique-target-source-mapping-v2","instruction_flow_evidenc
+

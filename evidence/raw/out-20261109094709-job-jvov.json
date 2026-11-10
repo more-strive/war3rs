@@ -1,0 +1,16 @@
+{
+ "started": "2026-11-09T09:47:11.595Z",
+ "results": [
+  {
+   "call": {
+    "tool": "__list_tools",
+    "args": {}
+   },
+   "result": {
+    "code": -32602,
+    "message": "The requested MCP tool is not advertised by this REA server. Call tools/list, select an advertised tool, and retry; do not repeat the unknown tool name."
+   }
+  }
+ ],
+ "finished": "2026-11-09T09:47:11.598Z"
+}

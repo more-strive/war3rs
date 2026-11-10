@@ -1,0 +1,7 @@
+{"calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f950ae8"}},
+  {"tool": "xrefs", "args": {"address": "0x6f9838f8"}},
+  {"tool": "xrefs", "args": {"address": "0x6f985270"}},
+  {"tool": "search_strings", "args": {"pattern": "\\.\\?A[VU]", "mode": "regex"}},
+  {"tool": "search_strings", "args": {"pattern": "Glue", "case_sensitive": true}}
+]}
