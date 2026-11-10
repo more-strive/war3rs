@@ -94,6 +94,24 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 验证：`./war3rs.ps1 test` 全绿（9 项）；`build` release 绿。
 - 未决：FDF 完整文法与 Game.dll 解析器（FrameDef 读取函数未定位）；StandardTemplates.fdf 等被包含模板的装载路径；0x20000 位语义名（StormLib 惯例 fix-key，本仓按行为记录）；多扇区 +4 表长离群 32 条（非 FDF 面）。
 
+### E-0008 CGlueMgr 屏幕切换状态机与 24 屏枚举映射（部分证据，2026-11-10 第二窗 REA 桥线）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（动桥前本地复核一致；桥血缘 `game127.snapshot`）。
+- REA：`evidence/raw/out-20261110040159-e8-screenenum-sigh.json`（sha256 `e93a0b75…`）、`out-20261110041435-e8b-consumer-b5yu.json`（`0e6e725d…`）、`out-20261110041626-e8c-screentable-rd3q.json`（`b2709ce7…`）；job `evidence/jobs/job-e8-{screenenum,b-consumer→e8b, screentable→e8c}`（文件名 `job-e8-screenenum.json`/`job-e8b-consumer.json`/`job-e8c-screentable.json`）。
+- 解析：`evidence/parsers/parse_e8_screenenum.py`、`parse_e8b_consumer.py` v1；`probe_e8d_screentitles.py` v1（标题串按 PE 段表本地换算解码，锚点自检 GlueMusic@0x6f97c114/TeamSetup@0x6f97ba50 通过，不占桥）→ `evidence/summaries/e0008-screenenum.txt`、`e0008b-consumer.txt`、`e0008c-screentable.txt`。
+- 事实：**FUN_6f2e6520 = CGlueMgr 屏幕切换核心**（体 0x6f2e6520-0x6f2e6755，566B；取单例 FUN_6f2c0920；`this[0x60]`=当前主屏枚举、`this[0x61]`=当前屏幕对象；切屏中态/构造初值/失败态均置 **0x11=无屏哨兵**——闭合 E-0004 未决"0x11 语义"，非"17 个屏幕"）；旧屏经其 vtable+0xd8(1) 卸载；FrameDef 缺失走 `Ordinal_578("Error, framedef for \"%s\" not found!")`；特殊分支：**枚举 7=CampaignMenu** 且 ROC（DAT_6fb592f0=0）时额外调 FUN_6f214220/6f209810/6f215210；**枚举 0xc=ScoreScreenFrame** 跳过 FUN_6f3392c0/FUN_6f2c2720。**屏幕描述符表 0x6fb69040**：24 项 × 12B `{标题串VA, 构建函数VA, 音频索引int}`；主屏枚举 0..0x10（17 个，音频槽 0..0x10）：0=Title、1=Loading、2=MainMenuFrame、3=OptionsMenu、4=SinglePlayerMenu、5=Skirmish、6=CustomCampaignMenu、7=CampaignMenu、8=LocalMultiplayerJoin、9=LocalMultiplayerCreate、10=LocalMultiplayerLoad、11=GameChatroom、12=ScoreScreenFrame、13=ViewReplayScreen、14=LoadSavedGameScreen、15=BattleNetMainFrame、16=BattleNetChatroom；17..23（音频=-1）对话框/子屏：17=QuickReplayDialog、18=QuickReplayConfirmDialog、19=TeamSetup、20=PlayerSlot、21=TeamColorMenu、22=LoadingPlayerSlot、23=MinimapImage（与 E-0002 RTTI 类清单互证；推进 E-0002 未决"屏幕枚举值"）。**音频槽表 0x6f97b980**：17 对 `{音乐名char*, 背景循环帧名char*}`，经描述符+8 索引，名字按 `"%s_V%d"` 拼 DAT_6fb592f0（ROC/TFT）版本化后经 FUN_6f324ad0 查找；A∈{""（0x6f950d90 空串常量）, "GlueMusic", "ChatMusic"@0x6f97c148}、B∈{"", "GlueScreenLoop"@0x6f97c120, "GlueScreenBnetLoop"@0x6f97c154}；音乐非空走 FUN_6f33b540，循环帧非空走 FUN_6f2afb60；0x6f950d90 头 8 字节全零（空串）后随 π/128.0/0.9/0.5/0.25 常量池。**主 vtable 0x6f97c3f8 全 42 槽值**（`e0008-screenenum.txt`）：槽0=0x6f031fb0 标量删除析构 shim（`(**(this_vt+4))(1)`）；槽1/11/12 与 E-0004b 已证锚点逐槽一致。内联 FDF 帧名池 0x6f97ba08+（BattleNetIconSelectBox/BattleNetShieldGame/BattleNetFriendsListBox/CHAT_ACTION_WHISPER 等）。**SetScreen 调用方 xref 20 处**（0x6f029715…0x6f391f85，全表入 `e0008c-screentable.txt`）。
+- 适用范围：静态结构、表数据与切换调用序；构建函数族未反编译。
+- 未决：24 个构建函数（0x6f2a2xxx-0x6f2a4xxx 族）逐屏语义与 116 类对应；FUN_6f0909c0 工厂实参（Ghidra 寄存器传参显示归零）；20 调用方触发场景逐处取证；主 vtable 其余槽位语义；0x6f97c168 起截断字符串区；0x6f950d90 浮点组消费方。
+
+### E-0009 CPreferencesWar3 偏好表 79 项全清单（部分证据，2026-11-10 第二窗本地解析线，无 REA）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（动前复核一致）。纯本地解析，无 REA job；依 E-0005 表布局定案 + PE 段表换算。
+- 解析：`evidence/parsers/probe_e0009_prefs.py` v1（python -I）→ `evidence/summaries/e0009-prefs-table.txt`。
+- 事实：**79/79 项全清单**（闭合 E-0005 未决"79 项全清单"），名称全部可读无重复；E-0005 六锚（reswidth=800…gamma=30）全部复现一致。**对 E-0005 布局记载三点字节级修正**：① 字段4(+12)并非常数 0，而是 **0..5 注册表子键索引**——RVA 0x950dac 起指针数组 `{\Video @0x9512b8, \Sound, \Gameplay, \String, \Misc, \Map, NULL}`，f3 直方图 0:22/1:15/2:26/3:2/4:7/5:6 与分组内容吻合（结构吻合，未代码级证实）；② 字段3(+8)并非"值串+4"，而是**指向下一项名称串**（仅值串恰 3 字符时 p2==p1+4 巧合；#6 modeldetail p2−p1=0x2c 为反例）；③ blob 为 **4 字节对齐**非"八对齐"。f0(+0)=1 共 12 项且 p1 全指向 0x6f950d90 空串常量（疑字符串型偏好标记，未证）；值串高度去重（79 项仅 15 个不同值串+空串）；blob [0x9512c0,0x95170c) 共 99 串=5 子键+79 名+15 值。**.rdata 区 RVA→文件偏移必须逐段换算**（delta 0xc00），全档 VA−base 直读在本区不成立（修正 E-0005 首轮"直读有效"记载的适用范围）。
+- 互证：0x6f950d90=空串常量与 E-0008 音频表 A 项一致；0x950dac 子键指针数组即 E-0008 read_bytes(0x6f950d90) 所见指针串。
+- 适用范围：静态表数据；blob↔表对应关系为"顺序假设+锚点验证"（p2 链 78/78 精确落串起点且严格单调），未代码级证实。
+- 未决：f0 语义；p2/子键索引消费方代码；名称串消费方与注册表写侧；#78 尾 8 字节内嵌 "\Video\0\0" 成因。
+
 ### E-0010 FDF 文法语料闭包与 Game.dll FrameDef 解析器定位（部分证据，2026-11-10 第三窗）
 
 - 目标：war3.mpq `0516a94a…`（语料）+ Game.dll `e04d1716…7b09d0c3a`（动前快照线同 E-0008）。
@@ -115,7 +133,18 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 适用范围：仅静态导入面与版本资源；运行时调用行为未证。
 - 未决：动态加载 D3D/GL 扩展路径未排除（KERNEL32 LoadLibraryA/W+GetProcAddress+FreeLibrary 均在面，需字符串扫+调用点取证）；wglCreateContext/ChoosePixelFormat/CreateWindowExA/ChangeDisplaySettingsA 调用点定位与反编译（G1 下一刀 E-0012）；ijl15 三导入语义与 BLP 解码关系；glGetString/wglGetProcAddress 的 GL 版本/扩展查询面；ws2_32/wininet 面（后置）。
 
-## 开发窗口记录模板
+### E-0013 24 屏构建器薄壳：类归属/对象大小/构造包装全表（部分证据，2026-11-10 第二窗 REA 桥线）
+
+（命名注记：本条 raw/job/summary 文件名前缀 `e11` 为投递时先起名——时值 E-0011 尚未被渲染窗占用、E-0012 已被其书面计划（E-0011 条目"G1 下一刀"）；条目顺延为 E-0013。文件名按 spool 互查纪律不改。）
+
+- 目标：同 E-0008（Game.dll `e04d1716…7b09d0c3a`；桥血缘 game127.snapshot）。
+- REA：`evidence/raw/out-20261110042642-e11a-builders-3emx.json`（sha256 `f3b308f2…`）、`out-20261110042724-e11b-builders-np97.json`（`ff3629b9…`）；job `evidence/jobs/job-e11a-builders.json`、`job-e11b-builders.json`。
+- 解析：`evidence/parsers/probe_e11c_builders.py` v1 → `evidence/summaries/e0011-builders.txt`（24/24 行全提取，锚自检 Title=CTitle/0x168/FUN_6f2a8ca0 通过）。
+- 事实：**24 个屏幕构建器全是薄壳工厂**（体 122-125B）：`Ordinal_401(字节数, "…\glue\CXxx.h", 行号)` 分配（Storm/公共分配器序号 401，`new(size,__FILE__,__LINE__)` 形态）→ 成功即调构造包装。**`.h` 锚=分配点源文件归属（编译单元），非严格类名**（见例外行）。**屏幕工厂链**：SetScreen→FUN_6f0909c0（查全局对象 `+0x48 & 2` 就绪位，未就绪返回 0→走 framedef not found 错误路径）→FUN_6f090750(参数含描述符表构建器指针)。全表（枚举|FrameDef 名|类/源锚|大小|构造包装）：0 Title=CTitle 0x168 FUN_6f2a8ca0；1 Loading=CLoading 0x1f8 FUN_6f2a7ac0；2 MainMenuFrame=CMainMenu 0x704 FUN_6f2a7e20；3 OptionsMenu=COptionsMenu 0x2ac FUN_6f288df0；4 SinglePlayerMenu=CSinglePlayerMenu 0x2d4 FUN_6f2a8a50；5 Skirmish=CSkirmish 0x444 FUN_6f2a8bd0；6 CustomCampaignMenu=CCustomCampaignMenu 0x374 FUN_6f2a7660；7 CampaignMenu=CCampaignMenu 0x410 FUN_6f2a74f0；8 LocalMultiplayerJoin=CLocalMultiplayerJoin 0x1f8 FUN_6f2a7ca0；9 LocalMultiplayerCreate=CLocalMultiplayerCreate 0x214 FUN_6f2a7be0；10 LocalMultiplayerLoad=CLocalMultiplayerLoad 0x1d4 FUN_6f2a7d40；11 GameChatroom=CGameChatroom 0x220 FUN_6f2a77d0（构造带额外实参）；12 ScoreScreenFrame=CScoreScreen 0x290 FUN_6f2a8440；13 ViewReplayScreen=CViewReplayScreen 0x304 FUN_6f2a8dc0；14 LoadSavedGameScreen=CLoadSavedGameScreen 0x318 FUN_6f2a7a30；15 BattleNetMainFrame=CBattleNetMain 0x2a8 FUN_6f2a6cc0；16 BattleNetChatroom=CBattleNetChatroom 0x1e8 FUN_6f2a60f0；17/18 QuickReplay{,Confirm}Dialog=**CMainMenu 锚** 0x184/0x188（对话框对象由 CMainMenu.cpp 创建，非 0x704 主菜单本体）；19 TeamSetup=CTeamSetup 0x194 FUN_6f2890a0；20 PlayerSlot=CPlayerSlot 0x1cc FUN_6f288f00；21 TeamColorMenu=**CPlayerSlot 锚** 0x240（同型例外）；22 LoadingPlayerSlot=**CLoading 锚** 0x17c；23 MinimapImage=CMinimapImage 0x1b0 **inline 构造**（FUN_6f0a2c20 后直写 `CMinimapImage::vftable`，Ghidra 已知类）。PDB 源路径族扩展：CTitle.h/CLoading.h/CMainMenu.h/CGameChatroom.h/CPlayerSlot.h/CTeamSetup.h/CMinimapImage.h 等（补 E-0002 的 glue 子系统文件清单）。
+- 适用范围：静态构建器结构与对象大小；构造函数内部未反编译。
+- 未决：24 个构造包装逐个反编译（屏幕对象初始化面）；FUN_6f090750 工厂体与就绪位 `+0x48&2` 语义；Ordinal_401 分配器语义；17/18/21/22 的实际类名（RTTI 交叉）；音频索引 -1 的 7 屏是否走不同创建路径。
+
+
 
 ```text
 任务/范围：
@@ -127,4 +156,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 E-0008/9/10 后）：E-0001/2/3/4/5/8/9/10 部分证据；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机（vtable 42 槽值在案，逐槽语义未决）；E-0010 FDF 文法/解析器定位见其条目。两桥快照均在库（game127/storm127）。深挖顺序：FDF 完整文法取证（Game.dll FrameDef 解析器定位 + 63 文件语法归纳，配 E-0008 屏幕名逐一锚定）→ 24 个屏幕构建函数族 0x6f2a2xxx 逐屏取证 → SetScreen 20 调用方触发场景 → StandardTemplates.fdf 等被包含模板装载路径 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面已锚定）。先取证，后实现。
+当前待办（2026-11-10 E-0013 后）：E-0001/2/3/4/5/8/9/10/13 部分证据、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 完整文法取证（Game.dll FrameDef 解析器定位 + 63 文件语法归纳，配 E-0008 屏幕名 + E-0013 类归属逐一锚定）→ 24 个构造包装逐屏反编译（屏幕初始化面）→ SetScreen 20 调用方触发场景 → StandardTemplates.fdf 等被包含模板装载路径 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面已锚定）。先取证，后实现。

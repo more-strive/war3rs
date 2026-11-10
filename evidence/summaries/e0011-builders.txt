@@ -1,0 +1,29 @@
+E-0011 屏幕构建器薄壳映射（probe_e11c_builders.py v1）
+源: ../raw/out-20261110042642-e11a-builders-3emx.json + ../raw/out-20261110042724-e11b-builders-np97.json
+
+枚举 | FrameDef名 | 构建器   | 类名(.h锚) | 对象大小 | 构造包装 | 断言行
+------------------------------------------------------------------------------------------------
+  0  | Title                    | 0x6f2a4630 | CTitle     | 0x168 B | FUN_6f2a8ca0 | 0x1a
+  1  | Loading                  | 0x6f2a2ed0 | CLoading   | 0x1f8 B | FUN_6f2a7ac0 | 0x9a
+  2  | MainMenuFrame            | 0x6f2a45b0 | CMainMenu  | 0x704 B | FUN_6f2a7e20 | 0x17e
+  3  | OptionsMenu              | 0x6f2a2d50 | COptionsMenu | 0x2ac B | FUN_6f288df0 | 0xf0
+  4  | SinglePlayerMenu         | 0x6f2a3260 | CSinglePlayerMenu | 0x2d4 B | FUN_6f2a8a50 | 0x8c
+  5  | Skirmish                 | 0x6f2a3160 | CSkirmish  | 0x444 B | FUN_6f2a8bd0 | 0x7c
+  6  | CustomCampaignMenu       | 0x6f2a28c0 | CCustomCampaignMenu | 0x374 B | FUN_6f2a7660 | 0x6e
+  7  | CampaignMenu             | 0x6f2a3e00 | CCampaignMenu | 0x410 B | FUN_6f2a74f0 | 0xac
+  8  | LocalMultiplayerJoin     | 0x6f2a35e0 | CLocalMultiplayerJoin | 0x1f8 B | FUN_6f2a7ca0 | 0x95
+  9  | LocalMultiplayerCreate   | 0x6f2a3a60 | CLocalMultiplayerCreate | 0x214 B | FUN_6f2a7be0 | 0x74
+ 10  | LocalMultiplayerLoad     | 0x6f2a3c70 | CLocalMultiplayerLoad | 0x1d4 B | FUN_6f2a7d40 | 0x5a
+ 11  | GameChatroom             | 0x6f2a29c0 | CGameChatroom | 0x220 B | FUN_6f2a77d0 | 0x76
+ 12  | ScoreScreenFrame         | 0x6f2a39e0 | CScoreScreen | 0x290 B | FUN_6f2a8440 | 0x141
+ 13  | ViewReplayScreen         | 0x6f2a3760 | CViewReplayScreen | 0x304 B | FUN_6f2a8dc0 | 0x59
+ 14  | LoadSavedGameScreen      | 0x6f2a2bd0 | CLoadSavedGameScreen | 0x318 B | FUN_6f2a7a30 | 0x59
+ 15  | BattleNetMainFrame       | 0x6f2a4730 | CBattleNetMain | 0x2a8 B | FUN_6f2a6cc0 | 0xd7
+ 16  | BattleNetChatroom        | 0x6f2a3bf0 | CBattleNetChatroom | 0x1e8 B | FUN_6f2a60f0 | 0x79
+ 17  | QuickReplayDialog        | 0x6f2a33e0 | CMainMenu  | 0x184 B | FUN_6f2a8390 | 0x72
+ 18  | QuickReplayConfirmDialog | 0x6f2a3660 | CMainMenu  | 0x188 B | FUN_6f2a8320 | 0x8f
+ 19  | TeamSetup                | 0x6f2a4520 | CTeamSetup | 0x194 B | FUN_6f2890a0 | 0x6b
+ 20  | PlayerSlot               | 0x6f2a3ae0 | CPlayerSlot | 0x1cc B | FUN_6f288f00 | 0xee
+ 21  | TeamColorMenu            | 0x6f2a3360 | CPlayerSlot | 0x240 B | FUN_6f289070 | 0x51
+ 22  | LoadingPlayerSlot        | 0x6f2a2840 | CLoading   | 0x17c B | FUN_6f2a7bb0 | 0x31
+ 23  | MinimapImage             | 0x6f2a4400 | CMinimapImage | 0x1b0 B | FUN_6f0a2c20 | 0x1d
