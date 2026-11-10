@@ -1,0 +1,259 @@
+# E-0052 帧工厂族两层体系：注册表工厂 × 断言簇包装 × 构造族 RTTI 三层映射
+# probe_e0052_factory_mapping.py 确定性重生成（无时间戳；UTF-8/LF）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 输入：e50c raw（34/34）+ E-0015 主表 + E-0016 断言簇 93 体 + E-0002 RTTI 普查；零桥
+
+# 断言：93/93 通过
+
+## 一、注册表工厂层（IFDFile.cpp；33 型注册序）
+
+形态：`Ordinal_401(size,"IFDFile.cpp",line,...)` 分配 → 调构造（Ghidra 丢 thiscall
+ECX 实参；括号内字面=可见判别实参）。行号集合=={0x155..0x1b5 步进 3} 恰 33 值
+（一型一行）；注册序与源码行序倒挂对（注册序在前者行号大于后者）：
+  SPRITE(359) > MESSAGE(356)
+  MESSAGE(356) > TEXT(353)
+  LISTBOX(392) > STATUSBAR(389)
+
+| 槽 | 类型 | 工厂 | IFD 尺寸 | IFDFile.cpp 行 | 构造目标(判别实参) |
+|---|---|---|---|---|---|
+| 0 | BASE | 0x6f0775a0 | 0x50 | 341 | FUN_6f06f570(0) |
+| 1 | FRAME | 0x6f077620 | 0x104 | 344 | FUN_6f06f750(1) |
+| 2 | CONTROL | 0x6f0776a0 | 0x190 | 347 | FUN_6f07fe00(2) |
+| 3 | BUTTON | 0x6f077720 | 0x190 | 350 | FUN_6f07fe00(3) |
+| 4 | SPRITE | 0x6f076820 | 0x11c | 359 | FUN_6f080e50(4) |
+| 5 | MESSAGE | 0x6f077830 | 0x110 | 356 | FUN_6f081200(5) |
+| 6 | TEXT | 0x6f0777b0 | 0x1fc | 353 | FUN_6f081530(6) |
+| 7 | BACKDROP | 0x6f0768a0 | 0x194 | 362 | FUN_6f082490(7) |
+| 8 | TEXTBUTTON | 0x6f076920 | 0x1a8 | 365 | FUN_6f083ed0(8) |
+| 9 | CHECKBOX | 0x6f0769a0 | 0x1b4 | 368 | FUN_6f084340(9) |
+| 10 | EDITBOX | 0x6f076a20 | 0x1f4 | 371 | FUN_6f0848f0(10) |
+| 11 | SLIDER | 0x6f076aa0 | 0x1c8 | 374 | FUN_6f085530(0xb) |
+| 12 | SCROLL | 0x6f076b20 | 0x118 | 377 | FUN_6f085e10(0xc) |
+| 13 | SCROLLBAR | 0x6f076ba0 | 0x200 | 380 | FUN_6f086110(0xd) |
+| 14 | RADIOGROUP | 0x6f076c20 | 0x1b8 | 383 | FUN_6f086930(0xe) |
+| 15 | LISTBOXITEM | 0x6f076ca0 | 0x220 | 386 | FUN_6f087ee0(0xf) |
+| 16 | LISTBOX | 0x6f076da0 | 0x1d8 | 392 | FUN_6f088380(0x10) |
+| 17 | STATUSBAR | 0x6f076d20 | 0x138 | 389 | FUN_6f089ff0(0x11) |
+| 18 | HIGHLIGHT | 0x6f076e20 | 0x138 | 395 | FUN_6f08a540(0x12) |
+| 19 | MODEL | 0x6f076ea0 | 0x110 | 398 | FUN_6f08af40(0x13) |
+| 20 | DIALOG | 0x6f076f20 | 0x134 | 401 | FUN_6f08b1a0(0x14) |
+| 21 | MENU | 0x6f076fa0 | 0x1c0 | 404 | FUN_6f08b7d0(0x15) |
+| 22 | POPUPMENU | 0x6f077020 | 0x1c8 | 407 | FUN_6f08c150(0x16) |
+| 23 | CHATDISPLAY | 0x6f0770a0 | 0x1bc | 410 | FUN_6f08c810(0x17) |
+| 24 | TEXTAREA | 0x6f077120 | 0x1b4 | 413 | FUN_6f08ce40(0x18) |
+| 25 | LISTBUTTON | 0x6f0771a0 | 0x198 | 416 | FUN_6f08d420(0x19) |
+| 26 | SIMPLETOP | 0x6f077220 | 0x104 | 419 | FUN_6f08d5a0(0x1a) |
+| 27 | SIMPLEFRAME | 0x6f0772a0 | 0x130 | 422 | FUN_6f06fbf0(0x1b) |
+| 28 | SIMPLEGRID | 0x6f077320 | 0x148 | 425 | FUN_6f08d630(0x1c) |
+| 29 | SIMPLEBUTTON | 0x6f0773a0 | 0x150 | 428 | FUN_6f08d7e0(0x1d) |
+| 30 | SIMPLECHECKBOX | 0x6f077420 | 0x158 | 431 | FUN_6f08ddb0(0x1e) |
+| 31 | SIMPLESTATUSBAR | 0x6f0774a0 | 0x134 | 434 | FUN_6f08df70(0x1f) |
+| 32 | SIMPLEMESSAGEFRAME | 0x6f077520 | 0x164 | 437 | FUN_6f08e0d0(0x20) |
+
+默认工厂 0x6f073bc0（默认槽 0x6f956ff8）伪码（e50c 原文转录）：
+
+
+    /* WARNING: Removing unreachable block (ram,0x6f073bf5) */
+
+    undefined4 FUN_6f073bc0(undefined4 param_1,int param_2)
+
+    {
+      undefined4 uVar1;
+      int in_ECX;
+
+      uVar1 = FUN_6f07f950();
+      FUN_6f07f860(0x2c);
+      if (in_ECX == 0x189) {
+        *(undefined4 *)(param_2 + 0x28) = uVar1;
+      }
+      return 0xff;
+    }
+
+
+## 二、断言簇分配包装层（FrameDef.cpp；重推导 25 个，E-0019 登记表勘误 23→25）
+
+E-0019「23 个分配包装」为少计：本刀在 E-0016 的 93 体语料重推导得 **25**，
+E-0019 表逐行被覆盖，另有两行同形真包装未登记——行 72（0x1f4→FUN_6f0b12e0）
+与行 99（0x16c→FUN_6f0abdc0，包装 0x6f08ef00，伪码逐行复核同形）。
+
+| 包装 | FrameDef.cpp 行 | 尺寸 | 构造目标 | 备注 |
+|---|---|---|---|---|
+| 0x6f08e670 | 48 | 0x1e4 | 0x6f0aaac0 |  |
+| 0x6f08e700 | 51 | 0x1dc | 0x6f0a4700 |  |
+| 0x6f08e7a0 | 57 | 0x1ec | 0x6f0ac180 |  |
+| 0x6f08e8c0 | 63 | 0x1fc | 0x6f0aae90 |  |
+| 0x6f08e950 | 66 | 0x180 | 0x6f0a3c20 |  |
+| 0x6f08e9e0 | 69 | 0x210 | 0x6f0ab630 |  |
+| 0x6f08ea70 | 72 | 0x1f4 | 0x6f0b12e0 | **E-0019 勘误新增** |
+| 0x6f08eb00 | 75 | 0x250 | 0x6f0ac870 |  |
+| 0x6f08eb90 | 78 | 0x204 | 0x6f0acdf0 |  |
+| 0x6f08ec20 | 81 | 0x1c4 | 0x6f0aa500 |  |
+| 0x6f08ecb0 | 84 | 0x1b0 | 0x6f0a2c20 |  |
+| 0x6f08ed40 | 87 | 0x1b4 | 0x6f0a71b0 |  |
+| 0x6f08ede0 | 93 | 0x178 | 0x6f0a3de0 |  |
+| 0x6f08ef00 | 99 | 0x16c | 0x6f0abdc0 | **E-0019 勘误新增** |
+| 0x6f08ef90 | 102 | 0x210 | 0x6f0b2dc0 |  |
+| 0x6f08f020 | 105 | 0x1f8 | 0x6f0b37d0 |  |
+| 0x6f08f0b0 | 108 | 0x224 | 0x6f0b4350 |  |
+| 0x6f08f140 | 111 | 0x234 | 0x6f0b56e0 |  |
+| 0x6f08f1d0 | 114 | 0x1fc | 0x6f0b24e0 |  |
+| 0x6f08f260 | 117 | 0x8fc | 0x6f0b6a00 |  |
+| 0x6f08f2f0 | 121 | 0x124 | 0x6f0b8c00 |  |
+| 0x6f08f370 | 124 | 0x15c | 0x6f0ba4d0 |  |
+| 0x6f08f3f0 | 127 | 0x168 | 0x6f0bb2a0 |  |
+| 0x6f08f470 | 130 | 0x170 | 0x6f0bbd20 |  |
+| 0x6f08f4f0 | 133 | 0x138 | 0x6f0bbfa0 |  |
+
+行号序列 48..133 步进 3 但有缺口（54/60/90 无分配体）——缺口行为非分配语句，未取证。
+
+## 三、构造族 → vtable → RTTI 类名（本地字节链验证，非语义解释）
+
+扫描构造入口前 0x100B 的 dword 候选，按 dword(vt-4)→COL(sig==0)→TD(+8 .?A*) 验证；
+多命中=多继承/多基构造形态，按字节序登记（首个=主基嫌疑，未证）。
+
+| 构造 | FrameDef.cpp 行 | 对象尺寸 | vtable | RTTI 类名 |
+|---|---|---|---|---|
+| 0x6f0aaac0 | 48 | 0x1e4 | 0x6f95b318 | .?AVCButtonFrame@@ |
+| 0x6f0aaac0 | 48 | 0x1e4 | 0x6f95b42c | .?AVCButtonFrame@@ |
+| 0x6f0a4700 | 51 | 0x1dc | 0x6f95ac3c | .?AVCBackdropFrame@@ |
+| 0x6f0a4700 | 51 | 0x1dc | 0x6f95ad38 | .?AVCBackdropFrame@@ |
+| 0x6f0ac180 | 57 | 0x1ec | 0x6f95b884 | .?AVCCheckBox@@ |
+| 0x6f0ac180 | 57 | 0x1ec | 0x6f95b998 | .?AVCCheckBox@@ |
+| 0x6f0ac180 | 57 | 0x1ec | 0x6f95b9c0 | .?AVCCheckBoxChangeEvent@@ |
+| 0x6f0ac180 | 57 | 0x1ec | 0x6f95214c | .?AVTRefCnt@@ |
+| 0x6f0aae90 | 63 | 0x1fc | 0x6f95b468 | .?AVCSlider@@ |
+| 0x6f0aae90 | 63 | 0x1fc | 0x6f95b584 | .?AVCSlider@@ |
+| 0x6f0a3c20 | 66 | 0x180 | 0x6f95a9d4 | .?AVCScrollFrame@@ |
+| 0x6f0a3c20 | 66 | 0x180 | 0x6f95aabc | .?AVCScrollFrame@@ |
+| 0x6f0ab630 | 69 | 0x210 | 0x6f95b5c8 | .?AVCScrollBar@@ |
+| 0x6f0ab630 | 69 | 0x210 | 0x6f95b6e4 | .?AVCScrollBar@@ |
+| 0x6f0b12e0 | 72 | 0x1f4 | 0x6f95be24 | .?AVCRadioGroup@@ |
+| 0x6f0b12e0 | 72 | 0x1f4 | 0x6f95bf38 | .?AVCRadioGroup@@ |
+| 0x6f0ac870 | 75 | 0x250 | 0x6f95b9dc | .?AVCListBoxItem@@ |
+| 0x6f0ac870 | 75 | 0x250 | 0x6f95baf4 | .?AVCListBoxItem@@ |
+| 0x6f0ac870 | 75 | 0x250 | 0x6f95bb28 | .?AVCListBoxItemDoubleClickEvent@@ |
+| 0x6f0ac870 | 75 | 0x250 | 0x6f95bb1c | .?AVCListBoxItemSelectedEvent@@ |
+| 0x6f0acdf0 | 78 | 0x204 | 0x6f95bb40 | .?AVCListBox@@ |
+| 0x6f0acdf0 | 78 | 0x204 | 0x6f95bc54 | .?AVCListBox@@ |
+| 0x6f0aa500 | 81 | 0x1c4 | 0x6f95b1b0 | .?AVCStatusBar@@ |
+| 0x6f0aa500 | 81 | 0x1c4 | 0x6f95b2b8 | .?AVCStatusBar@@ |
+| 0x6f0a2c20 | 84 | 0x1b0 | 0x6f95a8a4 | .?AVCSpriteFrame@@ |
+| 0x6f0a2c20 | 84 | 0x1b0 | 0x6f95a994 | .?AVCSpriteFrame@@ |
+| 0x6f0a71b0 | 87 | 0x1b4 | 0x6f95af28 | .?AVCMessageFrame@@ |
+| 0x6f0a71b0 | 87 | 0x1b4 | 0x6f95b010 | .?AVCMessageFrame@@ |
+| 0x6f0a3de0 | 93 | 0x178 | 0x6f95aae4 | .?AVCModelFrame@@ |
+| 0x6f0a3de0 | 93 | 0x178 | 0x6f95abe0 | .?AVCModelFrame@@ |
+| 0x6f0abdc0 | 99 | 0x16c | 0x6f95b71c | .?AVCDialog@@ |
+| 0x6f0abdc0 | 99 | 0x16c | 0x6f95b80c | .?AVCDialog@@ |
+| 0x6f0b2dc0 | 102 | 0x210 | 0x6f95c204 | .?AVCMenu@@ |
+| 0x6f0b2dc0 | 102 | 0x210 | 0x6f95c318 | .?AVCMenu@@ |
+| 0x6f0b2dc0 | 102 | 0x210 | 0x6f95c340 | .?AVCMenuSelectionChangedEvent@@ |
+| 0x6f0b37d0 | 105 | 0x1f8 | 0x6f95c358 | .?AVCPopupMenu@@ |
+| 0x6f0b37d0 | 105 | 0x1f8 | 0x6f95c46c | .?AVCPopupMenu@@ |
+| 0x6f0b4350 | 108 | 0x224 | 0x6f95c4ac | .?AVCChatDisplay@@ |
+| 0x6f0b4350 | 108 | 0x224 | 0x6f95c5c0 | .?AVCChatDisplay@@ |
+| 0x6f0b56e0 | 111 | 0x234 | 0x6f95c610 | .?AVCTextArea@@ |
+| 0x6f0b56e0 | 111 | 0x234 | 0x6f95c724 | .?AVCTextArea@@ |
+| 0x6f0b24e0 | 114 | 0x1fc | 0x6f95c0b4 | .?AVCListButton@@ |
+| 0x6f0b24e0 | 114 | 0x1fc | 0x6f95c1c8 | .?AVCListButton@@ |
+| 0x6f0b24e0 | 114 | 0x1fc | 0x6f95c1f0 | .?AVCListButtonValueChangedEvent@@ |
+| 0x6f0b6a00 | 117 | 0x8fc | 0x6f95c768 | .?AVCSimpleTop@@ |
+| 0x6f0b6a00 | 117 | 0x8fc | 0x6f95c850 | .?AVCSimpleTop@@ |
+| 0x6f0b8c00 | 121 | 0x124 | 0x6f95c8a4 | .?AVCSimpleFrame@@ |
+| 0x6f0ba4d0 | 124 | 0x15c | 0x6f95c928 | .?AVCSimpleGrid@@ |
+| 0x6f0bb2a0 | 127 | 0x168 | 0x6f95c9a4 | .?AVCSimpleButton@@ |
+| 0x6f0bbd20 | 130 | 0x170 | 0x6f95ca30 | .?AVCSimpleCheckbox@@ |
+| 0x6f0bbfa0 | 133 | 0x138 | 0x6f95cabc | .?AVCSimpleStatusBar@@ |
+
+构造入口 0x100B 线性解码健康检查（旁证；E-0049 并集不含 SSE，f3/66/f2+0f 前缀族
+按已知边界记录不判失败）：
+  0x6f0aaac0（行 48）: ok
+  0x6f0a4700（行 51）: ok
+  0x6f0ac180（行 57）: ok
+  0x6f0aae90（行 63）: ok
+  0x6f0a3c20（行 66）: sse@+0x14(op f3 0f)
+  0x6f0ab630（行 69）: ok
+  0x6f0b12e0（行 72）: ok
+  0x6f0ac870（行 75）: ok
+  0x6f0acdf0（行 78）: ok
+  0x6f0aa500（行 81）: ok
+  0x6f0a2c20（行 84）: ok
+  0x6f0a71b0（行 87）: ok
+  0x6f0a3de0（行 93）: ok
+  0x6f0abdc0（行 99）: ok
+  0x6f0b2dc0（行 102）: ok
+  0x6f0b37d0（行 105）: ok
+  0x6f0b4350（行 108）: ok
+  0x6f0b56e0（行 111）: ok
+  0x6f0b24e0（行 114）: ok
+  0x6f0b6a00（行 117）: ok
+  0x6f0b8c00（行 121）: ok
+  0x6f0ba4d0（行 124）: ok
+  0x6f0bb2a0（行 127）: ok
+  0x6f0bbd20（行 130）: ok
+  0x6f0bbfa0（行 133）: ok
+
+## 四、两层体系结论（仅登记可核事实）
+
+1. 注册表工厂层创建 **IFD（帧定义）对象**（IFDFile.cpp，尺寸 0x50-0x220），构造目标
+   在 0x6f06f-0x6f08e 带；断言簇包装层创建 **运行时帧对象**（FrameDef.cpp，尺寸
+   0x124-0x8fc），构造目标在 0x6f0a2-0x6f0bb 带——两层构造带不相交，e50c 伪码中
+   33 工厂无一调用 0x6f08e670-0x6f090e00 断言簇地址（可直接由本表核验）。
+2. 分配包装实为 **25 个**（E-0019 勘误 23→25，行 72/99 补登）。
+3. IFDFile.cpp 行号集合=={0x155..0x1b5 步进 3}（一型一行）；注册序与源码行序在
+   3 处相邻倒挂（见一节），注册表不是按源码行序机械生成的。
+4. **类型 id 线索贯穿三表**：33 工厂传给 IFD 构造的字面实参逐一等于注册槽位 id
+   （0..32，断言核过）——注册表（E-0015 主表）、IFD 构造实参、INHERITS 施加
+   分发表（E-0026/E-0050 槽序=注册序）共用同一 id 空间。
+5. 默认工厂 0x6f073bc0：调 FUN_6f07f950/FUN_6f07f860(0x2c) 后比较 in_ECX==0x189——
+   0x189 正是 E-0015 终哨槽值；命中则把返回对象写 [param_2+0x28]，恒返 0xff。
+   （Ghidra 丢失寄存器实参，语义解释留未决；字节事实以伪码为准。）
+6. **25 包装主 vtable 类名 ↔ 注册表 25 型命名层一一对应**（剥 C 前缀 + Frame 后缀
+   容忍；类侧零剩余无主，型侧恰余 8 型）：
+
+| FrameDef.cpp 行 | RTTI 类 | 注册类型 | 对象尺寸 |
+|---|---|---|---|
+| 48 | CButtonFrame | BUTTON | 0x1e4 |
+| 51 | CBackdropFrame | BACKDROP | 0x1dc |
+| 57 | CCheckBox | CHECKBOX | 0x1ec |
+| 63 | CSlider | SLIDER | 0x1fc |
+| 66 | CScrollFrame | SCROLL | 0x180 |
+| 69 | CScrollBar | SCROLLBAR | 0x210 |
+| 72 | CRadioGroup | RADIOGROUP | 0x1f4 |
+| 75 | CListBoxItem | LISTBOXITEM | 0x250 |
+| 78 | CListBox | LISTBOX | 0x204 |
+| 81 | CStatusBar | STATUSBAR | 0x1c4 |
+| 84 | CSpriteFrame | SPRITE | 0x1b0 |
+| 87 | CMessageFrame | MESSAGE | 0x1b4 |
+| 93 | CModelFrame | MODEL | 0x178 |
+| 99 | CDialog | DIALOG | 0x16c |
+| 102 | CMenu | MENU | 0x210 |
+| 105 | CPopupMenu | POPUPMENU | 0x1f8 |
+| 108 | CChatDisplay | CHATDISPLAY | 0x224 |
+| 111 | CTextArea | TEXTAREA | 0x234 |
+| 114 | CListButton | LISTBUTTON | 0x1fc |
+| 117 | CSimpleTop | SIMPLETOP | 0x8fc |
+| 121 | CSimpleFrame | SIMPLEFRAME | 0x124 |
+| 124 | CSimpleGrid | SIMPLEGRID | 0x15c |
+| 127 | CSimpleButton | SIMPLEBUTTON | 0x168 |
+| 130 | CSimpleCheckbox | SIMPLECHECKBOX | 0x170 |
+| 133 | CSimpleStatusBar | SIMPLESTATUSBAR | 0x138 |
+
+   无包装对应的 8 型：BASE, CONTROL, EDITBOX, FRAME, HIGHLIGHT, SIMPLEMESSAGEFRAME, TEXT, TEXTBUTTON。
+   E-0019 未决「行 117 尺寸 0x8fc 离群对象身份」就此闭合：**CSimpleTop**。
+7. 构造前段次级 vtable 命中（内嵌成员对象，字节序非首命中）：CheckBox 行 57 含
+   CheckBoxChangeEvent+TRefCnt；行 75 含 ListBoxItemDoubleClick/SelectedEvent；
+   行 102 含 MenuSelectionChangedEvent；行 114 含 ListButtonValueChangedEvent。
+
+## 未决
+
+1. IFD 构造目标函数体（0x6f06f/0x6f08 带）语义——多址落 E-0051 刀面带内，让路不越界；
+   IFD 对象的 vtable/虚方法（疑含「按定义实例化运行时帧」的桥）未取证。
+2. 33 型（IFD 层）↔ 25 包装（运行时层）的类型对齐是**命名层双射**（第四节 6），
+   桥接调用链（IFD 虚方法→包装）未取证，不得据此宣称运行时创建路径闭合。
+3. 无包装 8 型（BASE/CONTROL/EDITBOX/FRAME/HIGHLIGHT/SIMPLEMESSAGEFRAME/TEXT/
+   TEXTBUTTON）的运行时对象创建路径未证——RTTI 普查在档的 CTextFrame/CEditBox/
+   CTextButtonFrame/CFrame/CSimpleMessageFrameLine 等类不在 25 包装构造目标内。
+4. 默认工厂 FUN_6f07f950/FUN_6f07f860 两助手体；0x189 比较的完整语义。
+5. FrameDef.cpp 行 54/60/90（步进缺口）所在语句非分配体，未取证。
+6. 每构造多 vtable 命中的存储偏移未提取；「首命中=主基」是登记假设未证。
