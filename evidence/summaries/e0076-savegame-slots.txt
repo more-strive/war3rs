@@ -1,0 +1,77 @@
+# E-0076 CSaveGame 虚表全槽与读写会话对（摘要自足版）
+
+日期：2026-11-10（第十二窗续七/零桥本地+轻桥）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`。
+收口 E-0067 未决③（ChunkHeader 字段与存档写侧入口）——写侧入口定位到
+虚表槽 11/12 会话开启对；块格式落至「0x38 会话头 + 版本串 "1.1.4"」层。
+
+## 0. 投递
+
+零桥：CSaveGame 构造（FUN_6f1bb0f0）头扫 `mov [reg],0x6f9…` 得主虚表
+**0x6f965c60**（另三处 RCString::vftable=0x6f952f7c 写入与 E-0061 三成员互证）；
+30 槽直读。轻桥：job `evidence/jobs/job-e76a-savegame-slots.json` → raw
+`evidence/raw/out-20261110140115-e76a-savegame-slots-vbak.json`（sha256
+`19feae82…`）CSaveGame 特有槽 18 址 **18/18 伪码**。
+
+## 1. 虚表结构（30 槽直读）
+
+- 槽 0-3 = 0x6f78ba90/78b770/78b7a0/78b8c0 ——**与 CDataStoreChunked 主表槽
+  0-3 逐址相同**（E-0067 互证：继承链槽位衔接零覆写）。
+- 槽 7-10 = 78bd60/78b3e0/78b730/78b3d0 ——同 CDataStoreChunked 槽 7-10（小件族）。
+- 槽 16/20/25 = 0x6fa75168/0x6fa751b0/0x6fa751f8 ——**非代码条目**（等距 0x48
+  间隔，疑 COL/二级表穿插标记；表在 30 槽内未到串界，语义未证记档）。
+- 其余 23 槽为 CSaveGame/NetGameStore 特有（本刀 18 址批译 + thunk 3 址）。
+
+## 2. 读写会话对（写侧入口定案）
+
+```
+槽11 FUN_6f2f1db0(a,b,c,d)——会话①开启：
+  lazy: this+0x70=1; memset(this+0x78,0,0x38);          // 0x38 会话头
+        this+0x98=FUN_6f2f3590; this+0x9c=&LAB_6f2f35b0; // 回调对
+        FUN_6f886ec0("1.1.4",0x38);                       // ★版本串 "1.1.4"
+  填 {+0x78=c, +0x7c=d, +0x84=a, +0x80=0, +0x88=b, +0x8c=0}
+  FUN_6f8867e0()…FUN_6f886fb0() 括号内取结果
+槽12 FUN_6f2f33c0(a,b,c,d)——会话②开启：同形（+0x74 懒旗、+0xb0 头、
+  FUN_6f887640(0x38)）——读/写两会话分离
+槽13 FUN_6f2f2050 = thunk → FUN_6f2f2a80（提交/执行嫌疑）
+槽14 FUN_6f2f2060 = 三对字段回拷（+0x21c←+0x210、+0x220←+0x214、
+  +0x218←+0x20c）——写会话状态回退/双缓冲对拷
+```
+
+**写侧入口定案：CSaveGame 写路径经虚表槽 11/12（会话开启）→ 槽 13（thunk
+执行）→ 0x6f886xxx 会话层（FUN_6f886ec0 带版本头 "1.1.4"）**。ChunkHeader
+细节下沉至会话层（未证）。
+
+## 3. 其余槽归类（体在 raw）
+
+- 槽15 FUN_6f22fb40（4962B）：**联机 GameSetup 槽位/哈希注册族**——
+  `Ordinal_401(…+0x1c, s___AUGameHashTableRealReg___/IntegerReg…, …|8)`、
+  `s___AUSLOT_GAMESETUP_WAR3_000{1,2,3}_Net…` 三槽型、`Ordinal_578("Played %s\n")`。
+  CSaveGame 虚表承载联机对局设置序列化（与 E-0067「网络共用」一致）。
+- 槽 4/5、17-19、21-24、26-29（0x6f1bxxxx/0x6f1cxxxx/0x6f21xxxx/0x6f22xxxx 区）：
+  存档界面动作族（0x6f1c 区多与 E-0063 的 FUN_6f1c2a90 载入流同区）——逐件
+  语义名未定（体在 raw，本刀只归类）。
+
+## 4. 互证
+
+- 槽 0-3 与 E-0067 主表逐址相同——四层继承链（CDataRecycler→CDataStoreChunked→
+  NetGameStore→CSaveGame）虚表衔接零覆写实证。
+- 三处 0x6f952f7c = RCString::vftable 与 E-0061 三成员（+0x40c/418/424）互证。
+- "1.1.4" 版本头 + 0x38 会话 + 回调对 = 版本化会话协议形；0x6f886xxx 会话层
+  与 E-0067 OsTcp 拉起（FUN_6f161340 同为 0x6f16/0x6f88 网络区）相容。
+- GameSetup 槽位族与 E-0063 SetScreen 载入流（FUN_6f1c2a90→0xc 结算）同区互证。
+
+## 5. 适用范围与未决
+
+已证：CSaveGame 主虚表 30 槽地址与结构、读写会话对（版本 "1.1.4"/0x38 头/
+回调对）、写侧入口链、GameSetup 注册族归属。不含会话层内部与磁盘格式。
+
+未决：① 0x6f886xxx 会话层（FUN_6f886ec0/6f887640/6f8867e0/6f886fb0/FUN_6f2f2a80）
+——**ChunkHeader 字段与磁盘写格式的最终落点**；② 槽 16/20/25 非代码条目语义；
+③ 槽 4/5、17-29 逐件语义名；④ FUN_6f2f3590/LAB_6f2f35b0 回调对语义；
+⑤ 槽 14 字段对（+0x210..+0x220）业务含义。
+
+## 6. 复现
+
+零桥：构造头 vtable 扫描 + 30 槽直读（E-0058/E-0067 配方）；
+桥：`node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e76a-savegame-slots.json`。

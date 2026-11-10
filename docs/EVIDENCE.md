@@ -1202,3 +1202,13 @@ REA 证据 ID / 原始结果 / 地址：
 - 验证：`cargo test -p war3 --test framedef_e0073` 6/6；全套 `./war3rs.ps1` **135 通过 0 失败**（前基线 129 + 本刀 6）。
 - 未决留开：全局兜底表 DAT_6fbb906c/9074 填充方、数组2/3 消费方与语义（valB 疑块内语句位沿 E-0069 未决②）、bit==32 别名注册语义（沿 E-0066 未决③）、FUN_6f078700 前置检查与 FUN_6f07b040 GetOrAdd 体、Frame 语句处理器栈副本（0x101 dword）消费方、170 处理器逐体语义与名映射产品化（E-0069 名单在案未入产品）。
 - 提交刀面：framedef.rs + framedef_e0073.rs + lib.rs 一行 + matrix.md 一行 + 认领块/本条登记；零桥不投；不触他窗在途（E-0070 family_overrides、E-0071 lexer_runtime、E-0072 输入链）。
+
+### E-0076 CSaveGame 虚表全槽与读写会话对——写侧入口定位（部分证据，2026-11-10 第十二窗续七/零桥本地+轻桥）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`。收口 E-0067 未决③（写侧入口定位）。零桥（构造头 vtable 扫描=**主虚表 0x6f965c60** + 30 槽直读；另三处 0x6f952f7c=RCString::vftable 与 E-0061 三成员互证）+ 轻桥 1 job（raw `out-20261110140115-e76a-savegame-slots-vbak.json`，`19feae82…`，特有槽 18 址 **18/18** 伪码）。摘要 `e0076-savegame-slots.txt`（自足版）。
+- **虚表结构**：槽 0-3 与 **CDataStoreChunked 主表槽 0-3 逐址相同**（E-0067 四层继承链零覆写实证）；槽 16/20/25 = 0x6fa75xxx **非代码条目**（等距 0x48，疑 COL/二级表穿插，记档未证）；余 23 槽 CSaveGame 特有。
+- **读写会话对（写侧入口定案）**：槽11 FUN_6f2f1db0 / 槽12 FUN_6f2f33c0 = **读/写两会话开启对**——lazy `memset(会话头,0,0x38)` + 回调对 {FUN_6f2f3590, LAB_6f2f35b0} + **`FUN_6f886ec0("1.1.4",0x38)` 版本头**；槽13 = thunk→FUN_6f2f2a80（执行）；槽14 = 三对字段回拷（+0x21c/220/218←+0x210/214/20c，写会话回退嫌疑）。**ChunkHeader 细节下沉 0x6f886xxx 会话层（未证）**。
+- 槽15 FUN_6f22fb40（4962B）= **联机 GameSetup 槽位/哈希注册族**（`s___AUGameHashTable{Real,Integer}Reg___`、`s___AUSLOT_GAMESETUP_WAR3_000{1,2,3}_Net___`、`Ordinal_578("Played %s
+")`）——CSaveGame 虚表承载联机对局设置序列化，与 E-0067「网络共用」一致。
+- 未决：① 0x6f886xxx 会话层五件（ChunkHeader/磁盘格式最终落点）；② 槽 16/20/25 条目语义；③ 槽 4/5、17-29 逐件语义名；④ 回调对语义；⑤ 槽 14 字段对业务含义。
+- 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
