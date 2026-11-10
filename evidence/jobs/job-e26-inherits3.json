@@ -1,0 +1,7 @@
+{
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6fbb8a80" } },
+    { "tool": "xrefs", "args": { "address": "0x6f06aef0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f06b030" } }
+  ]
+}

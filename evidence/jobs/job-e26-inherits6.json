@@ -1,0 +1,5 @@
+{
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6fb66028", "length": 136 } }
+  ]
+}
