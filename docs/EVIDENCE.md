@@ -69,7 +69,8 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 - REA：`evidence/raw/out-20261110024513-p0-prefs-ahsp.json`、`out-20261110024730-p0-prefs2-k5dz.json`；job `job-p0-prefs{,2}.json`；摘要 `evidence/summaries/e0005-prefs-blob.txt`。
 - 事实：**FUN_6f023e00=CPreferencesWar3 单例懒初始化**（实例全局 DAT_6fbb8080，构造 FUN_6f022950，断言 `CPreferencesWar3.cpp:0xe1`——新类源文件）。**FUN_6f023ed0(id,&out)=偏好读取器**：域 **0..0x4e（79 项）**；先查 hash 缓存（this+0x44/0x4c），未命中 `atol(表[param_1] 字符串)` 取默认后 FUN_6f025a70 回存；**176 处调用点**=设置消费图。CGlueMgr 构造尾 FUN_6f2a1f40 读 0x4e 号偏好装配首屏相关系统。blob（0x6f9512c0 起）实证注册表子键族 `\Sound \Gameplay \String \Misc \Map` 与默认对：**reswidth=800、resheight=600、colordepth=16、refreshrate=75、gamma=30**，另有 modeldetail/animquality/texquality/miplevel/adapter 名（值待定位）。.rdata 区 VA−0x6f000000=文件偏移换算经字符串直读验证有效。
-- 未决：79 项全清单逐项提取（表基址 0x6f950dd0/dd4 二者之一与 16 字节槽内双指针指向关系未定，本地直解尝试因首槽非指针而失败——需按 blob 逆推或再探）；atol 语义对字符串型偏好的适用性；设置写入路径（注册表写侧）未取证。
+- 第二轮收口（`out-20261110025903-p0-close2-77i1.json`）：**表布局定案**——基址 0x6f950dd0，每项 16 字节 `{int 0, char* 默认值串, char* (值串+4), int 0}`；代码索引即第 2 字段、`atol` 之（"800"→800 已验）。blob 为 name\0…value\0 八对齐交错串。已证默认对：reswidth=800、resheight=600、colordepth=16、**adapter=0**、refreshrate=75、gamma=30，modeldetail 起待续。另证 0x6f97b980 起 = **GlueScreen 引用表**（稠密 {0x6f950d90/0x6f97c114, 0x6f97c120=“GlueScreenLoop”} 对，帧/循环注册表）。
+- 未决：79 项全清单逐项提取（需按 A 指针逐项读值，本地文件偏移与 VA 有 delta 不可直读）；`char*(值串+4)` 字段语义；0x6f950d90/0x6f97c114 两常量内容；设置写入路径（注册表写侧）未取证。
 
 ## 开发窗口记录模板
 

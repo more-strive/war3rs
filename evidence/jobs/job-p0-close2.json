@@ -1,0 +1,4 @@
+{"calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f9512f0", "length": 96}},
+  {"tool": "read_bytes", "args": {"address": "0x6f97b980", "length": 320}}
+]}
