@@ -1,0 +1,436 @@
+# E-0035 Game.dll `GameMain` 入口语义（零桥，纯本地解码）
+
+目标：Game.dll  13187048 字节
+段表（名 / VA / virtual_size / raw_pointer / raw_size）：
+  .text    0x00001000 0x094d000 0x00000400 0x094d000
+  .rdata   0x0094e000 0x020a400 0x0094d400 0x020a400
+  .data    0x00b59000 0x00a163c 0x00b57800 0x005f000  ← 尾部 0x4263c 字节无文件后备
+  _RDATA   0x00bfb000 0x0000a00 0x00bb6800 0x0000a00
+  .rsrc    0x00bfc000 0x0000800 0x00bb7200 0x0000800
+  .reloc   0x00bfd000 0x00da600 0x00bb7a00 0x00da600
+
+## GameMain 反汇编（RVA 0x297d0..0x2986b，42 条；终止：填充）
+  0297d0  55                           push    ebp
+  0297d1  8b ec                        mov     ebp, esp
+  0297d3  81 ec 08 01 00 00            sub     esp, 0x108
+  0297d9  a1 74 a7 b6 6f               mov     eax, [0x6fb6a774]
+  0297de  33 c5                        xor     eax, ebp
+  0297e0  89 45 fc                     mov     [ebp-0x4], eax
+  0297e3  56                           push    esi
+  0297e4  8b 75 08                     mov     esi, [ebp+0x8]
+  0297e7  e8 f4 26 00 00               call    0x2bee0
+  0297ec  e8 3f b5 12 00               call    0x154d30  ; → KERNEL32.dll!GetTickCount
+  0297f1  8b c8                        mov     ecx, eax
+  0297f3  e8 48 b1 12 00               call    0x154940
+  0297f8  8b d6                        mov     edx, esi
+  0297fa  b9 65 6d 61 67               mov     ecx, 0x67616d65
+  0297ff  e8 2c ae 12 00               call    0x154630
+  029804  ba 04 01 00 00               mov     edx, 0x104
+  029809  8d 8d f8 fe ff ff            lea     ecx, [ebp-0x108]
+  02980f  e8 4c a7 12 00               call    0x153f60
+  029814  68 04 01 00 00               push    0x104
+  029819  68 28 1e 95 6f               push    0x6f951e28  ; "Logs"
+  02981e  8d 85 f8 fe ff ff            lea     eax, [ebp-0x108]
+  029824  50                           push    eax
+  029825  e8 10 6e 0f 00               call    0x12063a  ; → Storm.dll!503
+  02982a  8d 85 f8 fe ff ff            lea     eax, [ebp-0x108]
+  029830  50                           push    eax
+  029831  e8 8e 6e 0f 00               call    0x1206c4  ; → Storm.dll!585
+  029836  e8 05 e5 ff ff               call    0x27d40
+  02983b  e8 70 e7 ff ff               call    0x27fb0
+  029840  5e                           pop     esi
+  029841  85 c0                        test    eax, eax
+  029843  74 14                        je      0x29859
+  029845  e8 f6 d9 02 00               call    0x57240
+  02984a  e8 11 de ff ff               call    0x27660
+  02984f  b9 65 6d 61 67               mov     ecx, 0x67616d65
+  029854  e8 d7 a5 12 00               call    0x153e30
+  029859  8b 4d fc                     mov     ecx, [ebp-0x4]
+  02985c  33 c0                        xor     eax, eax
+  02985e  33 cd                        xor     ecx, ebp
+  029860  e8 c0 78 74 00               call    0x771125
+  029865  8b e5                        mov     esp, ebp
+  029867  5d                           pop     ebp
+  029868  c2 04 00                     ret     0x4
+
+签名：`ret 0x4` → 1 个栈参数（4 字节/个）；序 `55 8b ec 81 ec 08 01 00`
+
+## 调用序（13 处直接 call）
+   1. 0297e7 → 0x2bee0   内部函数
+   2. 0297ec → 0x154d30   导入桩 KERNEL32.dll!GetTickCount
+   3. 0297f3 → 0x154940   内部函数
+   4. 0297ff → 0x154630   内部函数
+   5. 02980f → 0x153f60   内部函数
+   6. 029825 → 0x12063a   导入桩 Storm.dll!503
+   7. 029831 → 0x1206c4   导入桩 Storm.dll!585
+   8. 029836 → 0x27d40   内部函数
+   9. 02983b → 0x27fb0   内部函数
+  10. 029845 → 0x57240   内部函数
+  11. 02984a → 0x27660   内部函数
+  12. 029854 → 0x153e30   内部函数
+  13. 029860 → 0x771125   内部函数
+
+## 负证据：GameMain 体内是否引用 USER32 导入槽
+  USER32 槽共 104 个（示例 0x94e758, 0x94e75c, 0x94e760）
+  体内立即数命中 USER32 槽：无
+  → 无 `GetMessage`/`DispatchMessage`/`RegisterClass` 类引用，「GameMain 是消息循环或 WndProc」不成立（负证据，可判定）。
+
+## 关键被调方
+
+### 0x2bee0  进程 DACL 加固（大栈帧 0x220）
+  02bee0  55                         push    ebp
+  02bee1  8b ec                      mov     ebp, esp
+  02bee3  81 ec 20 02 00 00          sub     esp, 0x220
+  02bee9  a1 74 a7 b6 6f             mov     eax, [0x6fb6a774]
+  02beee  33 c5                      xor     eax, ebp
+  02bef0  89 45 fc                   mov     [ebp-0x4], eax
+  02bef3  53                         push    ebx
+  02bef4  56                         push    esi
+  02bef5  57                         push    edi
+  02bef6  c7 85 f4 fd ff ff 00 00 00 00 mov     [ebp-0x20c], 0x0
+  02bf00  66 c7 85 f8 fd ff ff 00 01 mov     [ebp-0x208], 0x100
+  02bf09  ff 15 6c e1 94 6f          call    [0x6f94e16c]  ; KERNEL32.dll!GetCurrentProcess
+  02bf0f  68 a8 20 95 6f             push    0x6f9520a8  ; "advapi32.dll"
+  02bf14  8b d8                      mov     ebx, eax
+  02bf16  c7 85 f0 fd ff ff 00 00 00 00 mov     [ebp-0x210], 0x0
+  02bf20  33 ff                      xor     edi, edi
+  02bf22  ff 15 70 e1 94 6f          call    [0x6f94e170]  ; KERNEL32.dll!LoadLibraryA
+  02bf28  8b f0                      mov     esi, eax
+  02bf2a  85 f6                      test    esi, esi
+  02bf2c  0f 84 e5 00 00 00          je      0x2c017
+  02bf32  68 b8 20 95 6f             push    0x6f9520b8  ; "AllocateAndInitializeSid"
+  02bf37  8b d6                      mov     edx, esi
+  02bf39  8d 8d e0 fd ff ff          lea     ecx, [ebp-0x220]
+  02bf3f  e8 6c ff ff ff             call    0x2beb0
+  02bf44  85 c0                      test    eax, eax
+  02bf46  0f 84 c4 00 00 00          je      0x2c010
+  02bf4c  68 d4 20 95 6f             push    0x6f9520d4  ; "InitializeAcl"
+  02bf51  8b d6                      mov     edx, esi
+  02bf53  8d 8d e8 fd ff ff          lea     ecx, [ebp-0x218]
+  02bf59  e8 52 ff ff ff             call    0x2beb0
+  02bf5e  85 c0                      test    eax, eax
+  02bf60  0f 84 aa 00 00 00          je      0x2c010
+  02bf66  68 e4 20 95 6f             push    0x6f9520e4  ; "AddAccessDeniedAce"
+  02bf6b  8b d6                      mov     edx, esi
+  02bf6d  8d 8d ec fd ff ff          lea     ecx, [ebp-0x214]
+  02bf73  e8 38 ff ff ff             call    0x2beb0
+  02bf78  85 c0                      test    eax, eax
+  02bf7a  0f 84 90 00 00 00          je      0x2c010
+  02bf80  68 f8 20 95 6f             push    0x6f9520f8  ; "SetSecurityInfo"
+  02bf85  8b d6                      mov     edx, esi
+  02bf87  8d 8d e4 fd ff ff          lea     ecx, [ebp-0x21c]
+  02bf8d  e8 1e ff ff ff             call    0x2beb0
+  02bf92  85 c0                      test    eax, eax
+  02bf94  74 7a                      je      0x2c010
+  02bf96  8d 85 f0 fd ff ff          lea     eax, [ebp-0x210]
+  02bf9c  50                         push    eax
+  02bf9d  57                         push    edi
+  02bf9e  57                         push    edi
+  02bf9f  57                         push    edi
+  02bfa0  57                         push    edi
+  02bfa1  57                         push    edi
+  02bfa2  57                         push    edi
+  02bfa3  57                         push    edi
+  02bfa4  57                         push    edi
+  02bfa5  6a 01                      push    0x1
+  02bfa7  8d 85 f4 fd ff ff          lea     eax, [ebp-0x20c]
+  02bfad  50                         push    eax
+  02bfae  ff 95 e0 fd ff ff          call    [ebp-0x220]
+  02bfb4  85 c0                      test    eax, eax
+  02bfb6  74 58                      je      0x2c010
+  02bfb8  6a 02                      push    0x2
+  02bfba  68 00 02 00 00             push    0x200
+  02bfbf  8d 85 fc fd ff ff          lea     eax, [ebp-0x204]
+  02bfc5  50                         push    eax
+  02bfc6  ff 95 e8 fd ff ff          call    [ebp-0x218]
+  02bfcc  85 c0                      test    eax, eax
+  02bfce  74 40                      je      0x2c010
+  02bfd0  ff b5 f0 fd ff ff          push    [ebp-0x210]
+  02bfd6  8d 85 fc fd ff ff          lea     eax, [ebp-0x204]
+  02bfdc  68 fe ff 1f f0             push    0xf01ffffe
+  02bfe1  6a 02                      push    0x2
+  02bfe3  50                         push    eax
+  02bfe4  ff 95 ec fd ff ff          call    [ebp-0x214]
+  02bfea  85 c0                      test    eax, eax
+  02bfec  74 22                      je      0x2c010
+  02bfee  57                         push    edi
+  02bfef  8d 85 fc fd ff ff          lea     eax, [ebp-0x204]
+  02bff5  50                         push    eax
+  02bff6  57                         push    edi
+  02bff7  57                         push    edi
+  02bff8  68 04 00 00 80             push    0x80000004
+  02bffd  6a 06                      push    0x6
+  02bfff  53                         push    ebx
+  02c000  ff 95 e4 fd ff ff          call    [ebp-0x21c]
+  02c006  85 c0                      test    eax, eax
+  02c008  b9 01 00 00 00             mov     ecx, 0x1
+  02c00d  0f 44 f9                   cmove   edi, ecx
+  02c010  56                         push    esi
+  02c011  ff 15 64 e1 94 6f          call    [0x6f94e164]  ; KERNEL32.dll!FreeLibrary
+  02c017  8b 85 f0 fd ff ff          mov     eax, [ebp-0x210]
+  02c01d  85 c0                      test    eax, eax
+  02c01f  74 07                      je      0x2c028
+
+### 0x2beb0  GetProcAddress 包装 (out_slot, hmod, name)
+  02beb0  55                         push    ebp
+  02beb1  8b ec                      mov     ebp, esp
+  02beb3  56                         push    esi
+  02beb4  ff 75 08                   push    [ebp+0x8]
+  02beb7  8b f1                      mov     esi, ecx
+  02beb9  52                         push    edx
+  02beba  ff 15 68 e1 94 6f          call    [0x6f94e168]  ; KERNEL32.dll!GetProcAddress
+  02bec0  85 c0                      test    eax, eax
+  02bec2  75 05                      jne     0x2bec9
+  02bec4  5e                         pop     esi
+  02bec5  5d                         pop     ebp
+  02bec6  c2 04 00                   ret     0x4
+  02bec9  89 06                      mov     [esi], eax
+  02becb  b8 01 00 00 00             mov     eax, 0x1
+  02bed0  5e                         pop     esi
+  02bed1  5d                         pop     ebp
+  02bed2  c2 04 00                   ret     0x4
+  …终止：填充 @ 0x2bed5
+  ret 出口 2 处：0x2bec6(ret 0x4)→eax=未写入（沿用调用方值）；0x2bed2(ret 0x4)→eax=0x1
+
+### 0x154d30  `jmp [IAT]` 桩
+  `ff 25` 导入桩 → **KERNEL32.dll!GetTickCount**
+
+### 0x154940  写全局 0x6fbdabe4
+  154940  89 0d e4 ab bd 6f          mov     [0x6fbdabe4], ecx
+  154946  c3                         ret     
+  …终止：填充 @ 0x154947
+  ret 出口 1 处：0x154946(ret )→eax=未写入（沿用调用方值）
+
+### 0x154630  标签注册
+  154630  85 c9                      test    ecx, ecx
+  154632  75 0a                      jne     0x15463e
+  154634  6a 57                      push    0x57
+  154636  e8 e7 bf fc ff             call    0x120622  ; → Storm.dll!465
+  15463b  33 c0                      xor     eax, eax
+  15463d  c3                         ret     
+  15463e  85 d2                      test    edx, edx
+  154640  74 f2                      je      0x154634
+  154642  33 c0                      xor     eax, eax
+  154644  83 3c c5 9c ab bd 6f 00    cmp     [eax*8+0x6fbdab9c], 0x0
+  15464c  74 12                      je      0x154660
+  15464e  39 0c c5 98 ab bd 6f       cmp     [eax*8+0x6fbdab98], ecx
+  154655  74 09                      je      0x154660
+  154657  40                         inc     eax
+  154658  83 f8 08                   cmp     eax, 0x8
+  15465b  72 e7                      jb      0x154644
+  15465d  33 c0                      xor     eax, eax
+  15465f  c3                         ret     
+  154660  89 0c c5 98 ab bd 6f       mov     [eax*8+0x6fbdab98], ecx
+  154667  89 14 c5 9c ab bd 6f       mov     [eax*8+0x6fbdab9c], edx
+  15466e  b8 01 00 00 00             mov     eax, 0x1
+  154673  c3                         ret     
+  …终止：填充 @ 0x154674
+  ret 出口 3 处：0x15463d(ret )→eax=0；0x15465f(ret )→eax=0；0x154673(ret )→eax=0x1
+
+### 0x153e30  标签注销
+  153e30  33 c0                      xor     eax, eax
+  153e32  39 0c c5 98 ab bd 6f       cmp     [eax*8+0x6fbdab98], ecx
+  153e39  74 07                      je      0x153e42
+  153e3b  40                         inc     eax
+  153e3c  83 f8 08                   cmp     eax, 0x8
+  153e3f  72 f1                      jb      0x153e32
+  153e41  c3                         ret     
+  153e42  c7 04 c5 98 ab bd 6f 00 00 00 00 mov     [eax*8+0x6fbdab98], 0x0
+  153e4d  c7 04 c5 9c ab bd 6f 00 00 00 00 mov     [eax*8+0x6fbdab9c], 0x0
+  153e58  c3                         ret     
+  …终止：填充 @ 0x153e59
+  ret 出口 2 处：0x153e41(ret )→eax=0；0x153e58(ret )→eax=未写入（沿用调用方值）
+
+### 0x153f60  栈上缓冲构造 (this, cap)
+  153f60  56                         push    esi
+  153f61  8b f1                      mov     esi, ecx
+  153f63  e8 e8 ff ff ff             call    0x153f50
+  153f68  8b ce                      mov     ecx, esi
+  153f6a  5e                         pop     esi
+  153f6b  e9 c0 02 00 00             jmp     0x154230
+  153f70  55                         push    ebp
+  153f71  8b ec                      mov     ebp, esp
+  153f73  c6 02 00                   mov     [edx], 0x0
+  153f76  33 c0                      xor     eax, eax
+  153f78  eb 06                      jmp     0x153f80
+  153f7a  8d 9b 00 00 00 00          lea     ebx, [ebx+0x0]
+
+### 0x27d40  错误报告器安装
+  027d40  68 08 1e 95 6f             push    0x6f951e08  ; ".ClassicErrorReporter"
+  027d45  68 20 1e 95 6f             push    0x6f951e20  ; "Windows"
+  027d4a  6a 00                      push    0x0
+  027d4c  68 94 0b 95 6f             push    0x6f950b94  ; "Warcraft III"
+  027d51  68 94 0b 95 6f             push    0x6f950b94  ; "Warcraft III"
+  027d56  ba 94 0b 95 6f             mov     edx, 0x6f950b94  ; "Warcraft III"
+  027d5b  b9 08 01 00 00             mov     ecx, 0x108
+  027d60  e8 7b 21 ff ff             call    0x19ee0
+  027d65  b9 10 a3 01 6f             mov     ecx, 0x6f01a310
+  027d6a  e9 67 89 0f 00             jmp     0x1206d6  ; → Storm.dll!?SErrSetBlizzardErrorFunction@@YIXP6IXPADH000HH@Z@Z
+  027d6f  cc                         int3    
+  027d70  55                         push    ebp
+  027d71  8b ec                      mov     ebp, esp
+  027d73  51                         push    ecx
+  027d74  53                         push    ebx
+  027d75  56                         push    esi
+  027d76  8b f1                      mov     esi, ecx
+  027d78  57                         push    edi
+  027d79  6a 04                      push    0x4
+  027d7b  89 75 fc                   mov     [ebp-0x4], esi
+  027d7e  8d 4e 14                   lea     ecx, [esi+0x14]
+  027d81  c7 46 24 03 00 00 00       mov     [esi+0x24], 0x3
+  027d88  e8 c3 15 00 00             call    0x29350
+  027d8d  33 ff                      xor     edi, edi
+  027d8f  33 db                      xor     ebx, ebx
+  027d91  8b 76 1c                   mov     esi, [esi+0x1c]
+  027d94  03 f3                      add     esi, ebx
+  027d96  83 3e 04                   cmp     [esi], 0x4
+  027d99  74 17                      je      0x27db2
+  027d9b  8b ce                      mov     ecx, esi
+  027d9d  e8 1e 18 00 00             call    0x295c0
+
+### 0x27fb0  单实例门控 + 真实初始化 + 清理
+  027fb0  b9 50 1d 95 6f             mov     ecx, 0x6f951d50  ; "Warcraft III Game Application"
+  027fb5  e8 d6 d8 12 00             call    0x155890
+  027fba  85 c0                      test    eax, eax
+  027fbc  74 0f                      je      0x27fcd
+  027fbe  e8 cd 34 00 00             call    0x2b490
+  027fc3  33 c9                      xor     ecx, ecx
+  027fc5  e8 f6 f7 ff ff             call    0x277c0
+  027fca  33 c0                      xor     eax, eax
+  027fcc  c3                         ret     
+  027fcd  b9 50 1d 95 6f             mov     ecx, 0x6f951d50  ; "Warcraft III Game Application"
+  027fd2  e8 a9 d8 12 00             call    0x155880
+  027fd7  e8 76 86 0f 00             call    0x120652  ; → Storm.dll!567
+  027fdc  68 70 1d 95 6f             push    0x6f951d70  ; "Warcraft III (build 52240)"
+  027fe1  e8 78 86 0f 00             call    0x12065e  ; → Storm.dll!565
+  027fe6  68 10 cc 00 00             push    0xcc10
+  027feb  e8 80 86 0f 00             call    0x120670  ; → Storm.dll!460
+  027ff0  68 90 90 02 6f             push    0x6f029090
+  027ff5  e8 5e 86 0f 00             call    0x120658  ; → Storm.dll!469
+  027ffa  68 f0 91 02 6f             push    0x6f0291f0
+  027fff  e8 60 86 0f 00             call    0x120664  ; → Storm.dll!568
+  028004  e8 07 d0 12 00             call    0x155010
+  028009  b9 32 00 00 00             mov     ecx, 0x32
+  02800e  e8 1d d8 12 00             call    0x155830
+  028013  e8 b8 f5 01 00             call    0x475d0
+  028018  e8 b3 fd ff ff             call    0x27dd0
+  02801d  e8 de bd ff ff             call    0x23e00
+  028022  6a 50                      push    0x50
+  028024  8b c8                      mov     ecx, eax
+  028026  e8 c5 cb ff ff             call    0x24bf0
+  02802b  e8 f0 8d ff ff             call    0x20e20
+  028030  85 c0                      test    eax, eax
+  028032  74 28                      je      0x2805c
+  028034  e8 37 14 00 00             call    0x29470
+  028039  85 c0                      test    eax, eax
+  02803b  74 1f                      je      0x2805c
+  02803d  e8 de fd ff ff             call    0x27e20
+  028042  85 c0                      test    eax, eax
+  028044  74 16                      je      0x2805c
+  028046  e8 f5 dc 14 00             call    0x175d40
+  02804b  e8 50 f2 ff ff             call    0x272a0
+  028050  85 c0                      test    eax, eax
+  028052  75 10                      jne     0x28064
+  028054  8d 48 05                   lea     ecx, [eax+0x5]
+  028057  e8 64 f7 ff ff             call    0x277c0
+  02805c  e8 ff f5 ff ff             call    0x27660
+  028061  33 c0                      xor     eax, eax
+  028063  c3                         ret     
+  028064  e8 67 70 02 00             call    0x4f0d0
+  028069  e8 d2 aa 02 00             call    0x52b40
+  02806e  b9 01 00 00 00             mov     ecx, 0x1
+  028073  e8 a8 0a 02 00             call    0x48b20
+  028078  e8 23 0d 02 00             call    0x48da0
+  02807d  b9 8c 1d 95 6f             mov     ecx, 0x6f951d8c  ; "war3mapMap.blp"
+  028082  e8 99 16 02 00             call    0x49720
+  028087  b9 9c 1d 95 6f             mov     ecx, 0x6f951d9c  ; "war3mapMap.tga"
+  02808c  e8 8f 16 02 00             call    0x49720
+  028091  33 d2                      xor     edx, edx
+  028093  8d 4a 02                   lea     ecx, [edx+0x2]
+  028096  e8 f5 f2 02 00             call    0x57390
+  02809b  6a 03                      push    0x3
+  02809d  6a 01                      push    0x1
+  02809f  68 00 77 02 6f             push    0x6f027700
+  0280a4  ba e0 80 02 6f             mov     edx, 0x6f0280e0
+  0280a9  b9 01 00 00 00             mov     ecx, 0x1
+  0280ae  e8 5d f1 02 00             call    0x57210
+  0280b3  33 d2                      xor     edx, edx
+  0280b5  b9 30 95 02 6f             mov     ecx, 0x6f029530
+  0280ba  e8 b1 fa 02 00             call    0x57b70
+  0280bf  e8 1c 7b 00 00             call    0x2fbe0
+  0280c4  e8 c7 33 00 00             call    0x2b490
+  0280c9  e8 82 0a 00 00             call    0x28b50
+  0280ce  b8 01 00 00 00             mov     eax, 0x1
+  0280d3  c3                         ret     
+  …终止：填充 @ 0x280d4
+  ret 出口 3 处：0x27fcc(ret )→eax=0；0x28063(ret )→eax=0；0x280d3(ret )→eax=0x1
+
+### 0x57240  尾跳
+  057240  e9 cb 74 00 00             jmp     0x5e710
+  …终止：填充 @ 0x57245
+
+### 0x27660  初始化调用簇
+  027660  e8 9b c7 ff ff             call    0x23e00
+  027665  e8 f6 c5 ff ff             call    0x23c60
+  02766a  e8 c1 e6 14 00             call    0x175d30
+  02766f  6a 08                      push    0x8
+  027671  6a 00                      push    0x0
+  027673  e8 fe 8f 0f 00             call    0x120676  ; → Storm.dll!496
+  027678  e8 93 7b 00 00             call    0x2f210
+  02767d  e8 5e db 15 00             call    0x1851e0
+  027682  e8 69 38 16 00             call    0x18aef0
+  027687  e8 d4 45 15 00             call    0x17bc60
+  02768c  e8 bf 81 15 00             call    0x17f850
+  027691  e8 8a fb 02 00             call    0x57220
+  027696  e8 f5 79 02 00             call    0x4f090
+  02769b  e8 30 96 ff ff             call    0x20cd0
+  0276a0  a1 cc 80 bb 6f             mov     eax, [0x6fbb80cc]
+  0276a5  85 c0                      test    eax, eax
+  0276a7  74 0f                      je      0x276b8
+  0276a9  6a 00                      push    0x0
+  0276ab  6a fe                      push    -0x2
+  0276ad  68 60 a1 b7 6f             push    0x6fb7a160  ; ".?AUCachedDisplayMode@@"
+  0276b2  50                         push    eax
+  0276b3  e8 16 8f 0f 00             call    0x1205ce  ; → Storm.dll!403
+  0276b8  8b 0d d8 80 bb 6f          mov     ecx, [0x6fbb80d8]
+  0276be  c7 05 c4 80 bb 6f 00 00 00 00 mov     [0x6fbb80c4], 0x0
+  0276c8  c7 05 c8 80 bb 6f 00 00 00 00 mov     [0x6fbb80c8], 0x0
+  0276d2  c7 05 cc 80 bb 6f 00 00 00 00 mov     [0x6fbb80cc], 0x0
+  0276dc  e8 1f ba 0b 00             call    0xe3100
+
+### 0x771125  cookie 校验
+  771125  3b 0d 74 a7 b6 6f          cmp     ecx, [0x6fb6a774]
+  77112b  75 02                      jne     0x77112f
+  77112d  f3 c3                      ret     
+  77112f  e9 2f 0b 00 00             jmp     0x771c63
+  771134  ff 25 84 e4 94 6f          jmp     [0x6f94e484]  ; MSVCR120.dll!_purecall
+  77113a  83 3d 38 a6 bf 6f 00       cmp     [0x6fbfa638], 0x0
+  771141  74 03                      je      0x771146
+  771143  33 c0                      xor     eax, eax
+  ret 出口 1 处：0x77112d(ret )→eax=未写入（沿用调用方值）
+
+## 标签表 0x6fbdab98（stride 8 = {tag:u32, handle:u32}，8 槽）
+  静态内容：**无文件后备**（RVA 0xbdab98 落在 .data 的未初始化尾部（delta 0x81b98 ≥ raw 0x5f000））→ 加载时零填充，初始为空表
+
+## 全局 0x6fbdabe4（启动时刻）
+  **无文件后备**（RVA 0xbdabe4 落在 .data 的未初始化尾部（delta 0x81be4 ≥ raw 0x5f000））→ 加载时零填充，启动时由 `GetTickCount()` 写入
+
+## 自校验
+  GameMain 指令字节数合计 155，区间宽度 155 → 覆盖精确
+  call/jmp 目标共 13，其中落在 .text 内 13
+  `ret` 出口 1 处：0x29868/ret 0x4
+  `xor eax,eax` 位置：0x2985c
+  → 唯一出口前 eax 被清零，两分支都汇到 0x2985c：**返回值恒 0**
+
+## 结论（逐条可由上面的反汇编复核）
+  1. 签名：`ret 0x4` → 1 个栈参数；全文 42 条指令、1 处 `ret`。
+  2. 返回值恒 0：唯一出口 0x29868 前置 `xor eax,eax`（0x2985c）——E-0034 里 War3.exe 把该返回值存进 `0x46C214`，**不能当进程退出码**。
+  3. 不是消息循环/窗口过程：体内 13 处 call 无一引用 USER32 槽（104 个槽零命中），也没有 `RegisterClass`/`GetMessage`/`DispatchMessage`。
+  4. 形态是「初始化 → 移交 → 收尾」的薄包装，13 处 call 里 3 处是导入桩（GetTickCount / Storm 503 / Storm 585），其余 10 处是内部函数。
+  5. 首调 0x2bee0：动态解析 advapi32 的四项（AllocateAndInitializeSid / InitializeAcl / AddAccessDeniedAce / SetSecurityInfo）并对**当前进程**设 DACL ——参数形状即 `SetSecurityInfo(hProc, 6, 0x80000004, NULL, NULL, pAcl, NULL)`。
+  6. `g_start_tick`：`GetTickCount()` 的返回值经 0x154940（`mov [0x6fbdabe4], ecx; ret`）落地 ——该全局在 .data 尾部、无文件后备，初始为 0。
+  7. 标签表 0x6fbdab98：8 槽 × 8 字节 `{tag, handle}`，注册 0x154630 线性扫 0..7（`cmp eax,8`）、空槽或同 tag 即写、返回 1；注销 0x153e30 命中即双清零。GameMain 用 4CC `0x67616d65`（= "game"）把入参 handle 注册，成功收尾时注销。
+  8. `Logs` 串的处理：`Storm!503`（E-0006 已证 strncat）拼进 0x104 栈缓冲，再交 `Storm!585`（符号未知，留白）。
+  9. `0x27d40` 安装 `".ClassicErrorReporter"` + `"Windows"` + `"Warcraft III"`，随后尾跳到 Storm 桩 0x1206d6。
+ 10. `0x27fb0` 是**单实例门控 + 真正的初始化/运行**，3 个出口的 eax 为：0x27fcc→0，0x28063→0，0x280d3→0x1 ——正好解释 GameMain 的 `test eax,eax; je`：只有「正常跑完」（eax=1）才走收尾（0x57240 + 0x27660 + 注销 tag），已运行/初始化失败两条路径返回 0 且已在内部清理。
+

@@ -50,9 +50,22 @@ class Pe:
         return struct.unpack_from("<II", self.data, self.dd + 8 * idx)
 
     def off(self, rva):
+        """RVA → 文件偏移。
+
+        `.data` 的 raw_size 可能远小于 virtual_size（Game.dll：0x5f000 vs
+        0xa163c），尾部由加载器零填充、**文件里没有对应字节**。这种情况下
+        若照段基址硬算，会读到下一段（`.reloc`）的内容并当成真数据
+        （E-0035 踩过）。故此处与 Rust 侧 `Section::offset_of` 保持一致：
+        无文件后备即抛错，不做零填充、不跨段取值。
+        """
         for name, vaddr, span, raddr, rsize in self.sections:
             if vaddr <= rva < vaddr + span:
-                return raddr + (rva - vaddr)
+                delta = rva - vaddr
+                if delta >= rsize:
+                    raise ValueError(
+                        "RVA 0x%x 落在 %s 的未初始化尾部（delta 0x%x ≥ raw 0x%x）"
+                        % (rva, name, delta, rsize))
+                return raddr + delta
         raise ValueError("RVA 0x%x 不在任何节内" % rva)
 
     def u32(self, rva):
