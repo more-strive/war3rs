@@ -1,0 +1,76 @@
+# E-0075 运行时构造区对象普查：CRT 桩全景 + 构造族 + RTTI + E-0050 六 RVA 归类
+# probe_e0075_runtime_objects.py 确定性重生成（无时间戳；UTF-8/LF）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 输入：本地字节（零桥）；方法延续 E-0071/E-0052（桩解码/RTTI 正向链）
+
+# 断言：12/12 通过
+
+## 一、CRT 初始化桩全景（0x6f002700..0x6f002b00，18 桩）
+
+形状：`push 构造实参…; mov ecx,对象; call 构造器; push 析构handler; call 0x6f77121f(atexit)`。
+
+| 桩 | 对象 | 实参 | 构造器 | vtable/RTTI |
+|---|---|---|---|---|
+| 0x6f002700 | 0x6fbb8994 |  | 0x6f061db0 |  |
+| 0x6f002720 | 0x6fbb8a44 |  | 0x6f0618e0 |  |
+| 0x6f002740 | 0x6fbb8a1c |  | 0x6f061a60 |  |
+| 0x6f002770 | 0x6fbb89bc |  | 0x6f061bb0 | 0x6fbb89bc←.?AV?$TSHashTable_P@UFRAMETYPENAME@@VHASHKEY_STR_P@@@@ 0x6fbb89e4←0x0 0x6fbb89e8←0x0 0x6fbb89ec←0x0 |
+| 0x6f0027b0 | 0x6fbb89f4 |  | 0x6f061d30 |  |
+| 0x6f0027e0 | 0x6fbb8a7c |  | 0x6f061c30 |  |
+| 0x6f002800 | 0x6fbb8aa4 |  | 0x6f0619e0 |  |
+| 0x6f002840 | 0x6fbb8ad0 | 0x100,28 | 0x6f04d0a0 |  |
+| 0x6f002860 | 0x6fbb81b0 | 0x400,32 | 0x6f04d0a0 |  |
+| 0x6f0028a0 | 0x6fbb8c14 | 0xdac,16 | 0x6f04d0a0 |  |
+| 0x6f0028c0 | 0x6fbb8ad0 | 0x100,28 | 0x6f04d0a0 |  |
+| 0x6f0028e0 | 0x6fbb8be8 | 0x100,32 | 0x6f04d0a0 |  |
+| 0x6f002900 | 0x6fbb9050,0x6fbb9078 | 0x6f9434d0 | 0x6f061b30,0x6f077a90 | 0x6fbb9050←.?AV?$TAllocatorHashTable@UFRAMETOKENHANDLERDESC@@VHASHKEY_NONE@@$0BAA@@@ |
+| 0x6f002990 | 0x6fbb8be8 | 0x100,32 | 0x6f04d0a0 |  |
+| 0x6f002a10 | 0x6fbb8be8 | 0x100,32 | 0x6f04d0a0 |  |
+| 0x6f002a30 | 0x6fbb9cd4,0x6fbb9cac,0x6fbb9d24 | 0x6f943670 | 0x6f061cb0,0x6f061cb0 | 0x6fbb9cd4←.?AV?$TAllocatorHashTable@USTRINGHASHNODE@@VHASHKEY_STR@@$0BAA@@@ 0x6fbb9cac←.?AV?$TAllocatorHashTable@USTRINGHASHNODE@@VHASHKEY_STR@@$0BAA@@@ |
+| 0x6f002a90 | 0x6fbb9cfc |  | 0x6f061960 |  |
+| 0x6f002af0 | 0x6fbb8be8 | 0x100,32 | 0x6f04d0a0 |  |
+
+## 二、构造器分族
+
+- **FUN_6f04d0a0 桶夹紧哈希族**（E-0071 已解体）：实例 0x6fbb8ad0(0x6f002840) 0x6fbb81b0(0x6f002860) 0x6fbb8c14(0x6f0028a0) 0x6fbb8ad0(0x6f0028c0) 0x6fbb8be8(0x6f0028e0) 0x6fbb8be8(0x6f002990) 0x6fbb8be8(0x6f002a10) 0x6fbb8be8(0x6f002af0)
+- **FUN_6f061xxx 哈希族**（10 员）：E-0062 的 FUN_6f061c30（0x6fbb8a7c 空表构造）同族；
+  - 0x6f0618e0 ← 0x6fbb8a44
+  - 0x6f061960 ← 0x6fbb9cfc
+  - 0x6f0619e0 ← 0x6fbb8aa4
+  - 0x6f061a60 ← 0x6fbb8a1c
+  - 0x6f061b30 ← 0x6fbb9050
+  - 0x6f061bb0 ← 0x6fbb89bc
+  - 0x6f061c30 ← 0x6fbb8a7c
+  - 0x6f061cb0 ← 0x6fbb9cd4 0x6fbb9cd4
+  - 0x6f061d30 ← 0x6fbb89f4
+  - 0x6f061db0 ← 0x6fbb8994
+- 其余：FUN_6f077a90（0x6fbb9050/9078 双对象）、FUN_6f08f770（0x6fbb9d4c）。
+
+## 三、E-0050 六 RVA 归类（E-0050 未决⑦ 收口）
+
+| RVA | 引用数 | 归类 |
+|---|---|---|
+| 0x6fbb8a7c | 5 | 对象基（处理器哈希表；构造桩 0x6f0027e0/FUN_6f061c30，插入链 E-0062） |
+| 0x6fbb8a98 | 1 | 对象成员（+0x1c，E-0014/E-0050 读侧=分发器 0x6f0655b8；写侧=运行时插入） |
+| 0x6fbb8aa0 | 1 | 对象成员（+0x24，读侧 0x6f0655a3；同族） |
+| 0x6fbb8c04 | 1 | **零填夹缝**（E-0071：接受位图，死代码） |
+| 0x6fbb8c08 | 1 | **零填夹缝**（E-0071：起点表两槽恒 0） |
+| 0x6fbb9094 | 4 | 零填全局（帧型哈希表头；无绝对写入方，节点由 FUN_6f07f6a0 注册链写入——E-0019） |
+
+六址全部位于 `.data` 文件后备（止 RVA 0xbb8000）之后的加载器零填充区——运行时区全部
+初值为零；对象状态仅经 CRT 桩构造器与注册链写入。
+
+## 四、float 桩死值（E-0071 未决③闭合）
+
+桩 0x6f002880：`[0x6fbb8c00] = [0x6f950d8c] / [0x6fb59908] = 1.0f / 6.2831855f(2π) = 0.15915494f(1/2π)`；
+全 `.text` 绝对引用恰 1 处=写点自身 → **绝对寻址无读方**（值=1/2π 弧度换算常量；计算寻址读方未扫，存疑登记）。
+
+## 未决
+
+1. FUN_6f061xxx 哈希族逐体成员布局（桶/掩码偏移面）与 0x6fbb8a98/8aa0 的插入器身份
+   （E-0014 未决「处理器注册写侧」残余；沿 E-0062 的 0x6fbb8a7c 插入链同法可闭）。
+2. 0x6fbb8994/8a1c/8a44/89bc/89f4/8aa4/9cfc/9d24/9cd4/9cac/9d4c 等其余对象身份与消费面
+   （部分属 glue/网络域，非 FDF 链；按需再取）。
+3. FUN_6f077a90/FUN_6f08f770 两特殊构造器体。
+4. 0x6fbb8be8 四桩同形重复构造（同实参 0x100,0x20、同构造器 0x6f04d0a0，字节同形）——
+   疑模板/内联静态跨编译单元的初始化重复（链并地址、保留各 TU 桩），语义未证。

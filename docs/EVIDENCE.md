@@ -1212,3 +1212,22 @@ REA 证据 ID / 原始结果 / 地址：
 ")`）——CSaveGame 虚表承载联机对局设置序列化，与 E-0067「网络共用」一致。
 - 未决：① 0x6f886xxx 会话层五件（ChunkHeader/磁盘格式最终落点）；② 槽 16/20/25 条目语义；③ 槽 4/5、17-29 逐件语义名；④ 回调对语义；⑤ 槽 14 字段对业务含义。
 - 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
+
+### E-0075 运行时构造区对象普查：CRT 桩全景 + 构造族 + RTTI 定名 + E-0050 六 RVA 归类（部分证据，2026-11-10 第十一窗续四/零桥本地线）
+
+（命名注记：E-0071 未决①③延续刀；登记时号位至 E-0074，本条取 E-0075，无撞号。）
+
+- 任务/范围：E-0050 未决⑦ 收口（六 RVA 归类）；E-0071 未决③闭合（float 桩）；运行时对象 CRT 桩全景。
+- 目标二进制及哈希复核：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针断言）。**零桥**：B9 锚定桩扫描 + 桩体字节解析 + RTTI 正向链（E-0052 方法）+ 全 `.text` 绝对引用扫描。
+- 产物：`evidence/parsers/probe_e0075_runtime_objects.py` → `evidence/summaries/e0075-runtime-objects.txt`（76 行，sha256 `6ac76aeb…e96d696`，断言 12/12，双跑同哈希）。
+- 事实①（**CRT 桩全景 18 桩**，带 0x6f002700..0x6f002b00）：形状 `push 实参…; mov ecx,对象; call 构造器; push 析构handler; call 0x6f77121f(atexit)`；全表见摘要（对象/实参/构造器/RTTI 四列）。
+- 事实②（**RTTI 定名**，桩内 vtable 存储直读链）：**0x6fbb89bc=`TSHashTable_P<FRAMETYPENAME,HASHKEY_STR_P>`**（帧型名哈希，E-0019 DAT_6fbb9094 同族；桩同时清零 +0x28/+0x2c/+0x30 三成员）、**0x6fbb9050=`TAllocatorHashTable<FRAMETOKENHANDLERDESC,HASHKEY_NONE,0x1AA>`**（token 处理器哈希——E-0062 6 槽派发、E-0066/E-0069 170 条属性注册的宿主对象族）、**0x6fbb9cd4/0x6fbb9cac=`TAllocatorHashTable<STRINGHASHNODE,HASHKEY_STR,0x1AA>`**（双串池哈希，E-0011 串 intern 同族）。0x1AA=426=桶数模板参。
+- 事实③（构造器分族）：FUN_6f04d0a0 桶夹紧族（E-0071 已解体）×8 桩（0x6fbb8ad0/81b0/8c14/8be8 族）；FUN_6f061xxx 哈希族 10 员（E-0062 的 FUN_6f061c30=0x6fbb8a7c 同族）；特殊 FUN_6f077a90（0x6fbb9050+9078 双对象桩）、FUN_6f08f770（0x6fbb9d4c）。
+- 事实④（**0x6fbb8be8 四桩同形重复构造**）：0x6f0028e0/0x2990/0x2a10/0x2af0 四桩字节同形（push 0x100,0x20；ecx=0x6fbb8be8；call 0x6f04d0a0）——疑模板/内联静态跨 TU 初始化重复（链接器并地址保留各 TU 桩），语义未证。
+- 事实⑤（E-0050 六 RVA 归类收口）：8a7c=对象基（E-0062 构造/插入链）；8a98/8aa0=对象成员（+0x1c/+0x24 读侧分发器）；8c04/8c08=零填夹缝（E-0071）；9094=零填全局（帧型哈希表头，节点由 FUN_6f07f6a0 注册链写——E-0019）。**六址全在 `.data` 文件后备（止 RVA 0xbb8000）后的零填充区，运行时区初值恒零**，状态仅经桩构造器与注册链写入。
+- 事实⑥（E-0071 未决③闭合）：float 桩 `[0x6fbb8c00] = 1.0f / 6.2831855f(2π) = 1/(2π)`；全 `.text` 绝对引用恰 1 处=写点自身 → **绝对寻址无读方**（值=弧度换算常量；计算寻址读方未扫，存疑登记）。
+- 互证：0x6f0027e0/8a7c 构造链==E-0062；FUN_6f04d0a0 体==E-0071；STRINGHASHNODE/FRAMETYPENAME/FRAMETOKENHANDLERDESC 类型名==E-0002 RTTI 普查与 E-0011/E-0014 语义链。
+- 适用范围：桩/构造器/RTTI 静态结构、六 RVA 归类、float 死值。**不含**：哈希族逐体成员布局、8a98/8aa0 插入器、其余对象消费面、运行时行为。
+- 实现：纯取证刀，`src/` 零改动，未跑 test/build（无产品变更不涉工程验证）；断言 12/12+双跑同哈希。
+- 未决：① FUN_6f061xxx 族逐体成员布局与 8a98/8aa0 插入器（E-0014 残余）；② 0x6fbb8994/8a1c/8a44/89f4/8aa4/9cfc/9d24/9d4c 等其余对象消费面（多属 glue/网络域）；③ FUN_6f077a90/6f08f770 体；④ 8be8 四桩重复构造语义。
+- 提交刀面：探针 + 摘要 + 本条登记，共 2 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途。
