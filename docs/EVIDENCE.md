@@ -1114,3 +1114,20 @@ REA 证据 ID / 原始结果 / 地址：
 - 适用范围：静态串集/名映射/注册表联表事实；不含 170 处理器逐体语义（值语义最终层，fnA 族 0x6f073b30-0x6f08e5c0 留后刀）、运行时行为。
 - 未决：① 170 处理器 fnA 逐体（消费侧可按名先行映射）；② valB∈{0,1}（疑块内语句位）与 valC 语义；③ bit==32 别名注册语义；④ 数值类 10 串集与类 0/1/2 的 base 差异（沿 E-0057 未决）。
 - 提交刀面：探针 + 摘要 + 本条登记共 2 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不投共享桥、不触他窗在途（E-0067/E-0068 认领面）。
+
+**认领（2026-11-10 21:58，第十一窗续三/零桥本地线 + 共享桥 1 job）：E-0068 消息分发被调簇逐体——E-0061 未决收口**——① FUN_6f149710（hwnd→窗口对象解析器，33 指令）；② FUN_6f14af70/6f14afa0（WM_CHAR 双类型处理器）；③ FUN_6f14b7c0（ESC 处理器）；④ FUN_6f14d190（TAB 焦点链，134 指令）+ FUN_6f14d8b0（三态查询）；⑤ FUN_6f14db00（第二泵引擎预滤）；⑥ 跳表 0x6f14e4a4（VK_RETURN 15 路）逐路目标与头形状；⑦ 跳表 0x6f0ea24c（BlizPlay msg≤0x100 28 路）逐路。刀面：`evidence/parsers/probe_e0068_dispatch_callees.py` + `evidence/summaries/e0068-dispatch-callees.txt` + 共享桥 1 轻量交叉 job + 本条登记；纯取证不触 `src/`，不触第十二窗（E-0067 NetGameStore 面）及其余在途。验收：每体定界至 ret+CC 或显式失败；跳表逐路给目标地址+头 4 指令+消息号对照；被调的虚调用形状（vt+off）标注不猜归属；摘要确定性双跑同哈希。
+
+### E-0068 消息分发被调簇逐体：hwnd 解析/字符插入/修饰键探针/预滤注册表 + 双跳表展开（部分证据，2026-11-10 第十一窗续三/零桥本地线 + 共享桥 1 job）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针内置断言复核）。
+- 产物：`evidence/parsers/probe_e0068_dispatch_callees.py` → `evidence/summaries/e0068-dispatch-callees.txt`（439 行，sha256 `27700346…ba52c5d23`，双跑同哈希）；job `evidence/jobs/job-e68a-callee-xcheck.json` → raw `evidence/raw/out-20261110135145-e68a-callee-xcheck-cm0w.json`（sha256 `cfe8ec03…`）。
+- 事实①（E-0061 未决 FUN_6f149710）：**hwnd 解析器=注册窗口数组线性扫**：`this+0x18`=窗口数、`this+0x1c`=对象数组，逐对象虚探 **vt+0x4c(hwnd)**，命中即返（未命中返 0）——窗口对象 vtable 的 hwnd 匹配虚方法槽位=+0x4c。
+- 事实②（WM_CHAR 双处理器）：type-4 **FUN_6f14af70**：`this+0x34==0（禁用）→静默返 1`；否则 `FUN_6f152070(this+0x38 缓冲对象, 字符)`；type-0xa **FUN_6f14afa0**：先过 **FUN_6f149a20(this)** 使能门（0→静默返 1）+ `this+0x84==0` 门，缓冲对象在 **+0x88**；**FUN_6f152070=字符插入器**（edx=缓冲对象、ecx=字符码，E-0061 伪码互证返回 0→MessageBeep）。
+- 事实③（ESC 处理器 FUN_6f14b7c0）：对 `this+0x24` 子对象虚调 **vt+0x8(obj, [obj+0xc], 0, 0)**，返回 0 时继续第二段（再取 +0x24 派发）——取消事件经子对象虚链上报（与 E-0002 CMainMenu CANCEL_EVENT 面相容，未直接互证）。
+- 事实④（E-0061 三态查询收口）：**FUN_6f14d8b0=修饰键探针**：sel 0/1/2→VK_CONTROL(0x11)/VK_SHIFT(0x10)/VK_MENU(0x12)，`GetKeyState(vk)&0xf000` setne——TAB 焦点链（E-0061 见 ecx=0/2/idx+1 三调用形态）的 Ctrl/Alt/Shift 判定原语。
+- 事实⑤（第二泵预滤 FUN_6f14db00，106 指令）：门 `[0x6fbda9c8]!=0`（0=直返）；遍历 `[0x6fb66fa4]` 计数与 `[0x6fbda9e4]` 指针——**运行时消息处理器注册表**（构造时机/写入方未取证）。
+- 事实⑥（跳表 0x6f14e4a4 展开）：VK_RETURN 15 型仅**两去处**——`0x6f14e427（4 型：idx 0/4/10/14=类型 −0xfa/−0xf6/−0xf0/−0xec，吞掉直接返回）` vs `0x6f14e432（11 型：续走 TAB/焦点查询链 FUN_6f14b050）`。
+- 事实⑦（跳表 0x6f0ea24c 展开）：BlizPlay wndproc msg≤0x100 共 28 路=**四专路 + DefWindowProc 兜底 23/28**：WM_CREATE→0x6f0ea0d9、WM_DESTROY→0x6f0ea118、WM_ACTIVATE/WM_ACTIVATEAPP→0x6f0ea063（[0x6fbc547c] 门控路）、WM_PAINT→0x6f0ea090（BeginPaint 族 lea+双 push+call 形状）、其余全默认。
+- 互证：桥 job e68a 两址伪码（0x6f14d8b0 含 GetKeyState/0x11、0x6f149710 含 0x4c/数组扫锚点）；E-0061 分发器清单调用点逐一对合；IAT 槽名 Pe.imports 解析。
+- 适用范围：静态结构与调用形状。不含：FUN_6f152070（字符插入器）/FUN_6f149a20（使能门）/FUN_6f14b050 函数体、vt+0x4c 实现族、[0x6fbda9c8]/[0x6fb66fa4]/[0x6fbda9e4] 注册表构造与写入方、this+0x24/0x34/0x38/0x84/0x88 字段所属类、运行时。
+- 提交刀面：探针+摘要+job+raw 4 新增文件 + 认领块 + 本条登记；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途（E-0067 NetGameStore 面等）。
