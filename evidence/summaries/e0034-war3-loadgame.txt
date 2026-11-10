@@ -1,0 +1,159 @@
+# E-0034 War3.exe 装载桩取证（parse_e0034_war3load.py 确定性重生成）
+# 目标 War3.exe image_base=0x400000 节=6 .text va=0x1000 rsize=0x5a400
+
+## 关键 IAT 槽
+  LoadLibraryA     VA=0x45c260 RVA=0x5c260
+  GetProcAddress   VA=0x45c25c RVA=0x5c25c
+  FreeLibrary      VA=0x45c258 RVA=0x5c258
+  MessageBoxA      VA=0x45c5b4 RVA=0x5c5b4
+
+## 目标字符串（.rdata，起点判定：前一字节为 00 或节首）
+  'Game.dll'                 完整串=0x5ca20(.rdata) 其余出现=0x5ca42, 0x5ca58
+  'GameMain'                 完整串=0x5ca4c(.rdata) 其余出现=无
+  "Couldn't open Game.dll."  完整串=0x5ca34(.rdata) 其余出现=无
+  'Game.dll is corrupt.'     完整串=0x5ca58(.rdata) 其余出现=无
+
+## .text 内对上述字符串的地址引用（绝对 VA 常量）
+  'Game.dll'                 引用点 RVA=0x237e push 操作码=0x68
+  'GameMain'                 引用点 RVA=0x23a4 push 操作码=0x68
+  "Couldn't open Game.dll."  引用点 RVA=0x2396 push 操作码=0x68
+  'Game.dll is corrupt.'     引用点 RVA=0x23bb push 操作码=0x68
+
+## 装载桩反汇编（RVA 0x2280..0x23ea，107 条）
+  002280  55                             push     ebp
+  002281  8b ec                          mov      ebp, esp
+  002283  81 ec 94 00 00 00              sub      imm32 0x94
+  002289  a1 b8 90 46 00                 mov      eax, [0x4690b8]
+  00228e  33 c5                          xor      eax, ebp
+  002290  89 45 fc                       mov      [ebp-0x4], eax
+  002293  53                             push     ebx
+  002294  56                             push     esi
+  002295  57                             push     edi
+  002296  e8 8f 20 00 00                 call     0x432a
+  00229b  33 db                          xor      ebx, ebx
+  00229d  e8 5e ff ff ff                 call     0x2200
+  0022a2  e8 a9 fe ff ff                 call     0x2150
+  0022a7  53                             push     ebx
+  0022a8  53                             push     ebx
+  0022a9  8d 85 6c ff ff ff              lea      eax, [ebp-0x94]
+  0022af  c7 45 e8 ad 90 4e 77           mov      [ebp-0x18], 0x774e90ad
+  0022b6  50                             push     eax
+  0022b7  8d 85 70 ff ff ff              lea      eax, [ebp-0x90]
+  0022bd  c7 45 ec 4c 0d 78 5c           mov      [ebp-0x14], 0x5c780d4c
+  0022c4  50                             push     eax
+  0022c5  68 f4 c9 45 00                 push     0x45c9f4  ; "blizzard.ax"
+  0022ca  c7 45 f0 f2 f3 3b d7           mov      [ebp-0x10], 0xd73bf3f2
+  0022d1  c7 45 f4 c9 d3 25 e8           mov      [ebp-0xc], 0xe825d3c9
+  0022d8  c7 45 f8 6a fc ee de           mov      [ebp-0x8], 0xdeeefc6a
+  0022df  89 9d 70 ff ff ff              mov      [ebp-0x90], ebx
+  0022e5  e8 4c 20 00 00                 call     0x4336
+  0022ea  8b b5 6c ff ff ff              mov      esi, [ebp-0x94]
+  0022f0  8d 8d 74 ff ff ff              lea      ecx, [ebp-0x8c]
+  0022f6  8b bd 70 ff ff ff              mov      edi, [ebp-0x90]
+  0022fc  e8 af 04 00 00                 call     0x27b0
+  002301  56                             push     esi
+  002302  57                             push     edi
+  002303  8d 8d 74 ff ff ff              lea      ecx, [ebp-0x8c]
+  002309  e8 02 03 00 00                 call     0x2610
+  00230e  8d 45 d4                       lea      eax, [ebp-0x2c]
+  002311  50                             push     eax
+  002312  8d 8d 74 ff ff ff              lea      ecx, [ebp-0x8c]
+  002318  e8 b3 03 00 00                 call     0x26d0
+  00231d  8b 85 70 ff ff ff              mov      eax, [ebp-0x90]
+  002323  85 c0                          test     eax, eax
+  002325  74 11                          je       0x2338
+  002327  53                             push     ebx
+  002328  68 a9 00 00 00                 push     0xa9
+  00232d  68 00 ca 45 00                 push     0x45ca00  ; "War3EXE.cpp"
+  002332  50                             push     eax
+  002333  e8 ec 1f 00 00                 call     0x4324
+  002338  8d 4d e8                       lea      ecx, [ebp-0x18]
+  00233b  be 10 00 00 00                 mov      esi, 0x10
+  002340  8d 55 d4                       lea      edx, [ebp-0x2c]
+  002343  8b 01                          mov      eax, [ecx]
+  002345  3b 02                          cmp      eax, [edx]
+  002347  75 35                          jne      0x237e
+  002349  83 c1 04                       add      ecx, 0x4
+  00234c  83 c2 04                       add      edx, 0x4
+  00234f  83 ee 04                       sub      esi, 0x4
+  002352  73 ef                          jae      0x2343
+  002354  68 f4 c9 45 00                 push     0x45c9f4  ; "blizzard.ax"
+  002359  ff 15 60 c2 45 00              call     [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  00235f  8b f0                          mov      esi, eax
+  002361  85 f6                          test     esi, esi
+  002363  74 19                          je       0x237e
+  002365  68 0c ca 45 00                 push     0x45ca0c  ; "DllRegisterServer"
+  00236a  56                             push     esi
+  00236b  ff 15 5c c2 45 00              call     [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  002371  85 c0                          test     eax, eax
+  002373  74 02                          je       0x2377
+  002375  ff d0                          call     eax
+  002377  56                             push     esi
+  002378  ff 15 58 c2 45 00              call     [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  00237e  68 20 ca 45 00                 push     0x45ca20  ; "Game.dll"
+  002383  ff 15 60 c2 45 00              call     [0x45c260]  ; KERNEL32.dll!LoadLibraryA
+  002389  8b f0                          mov      esi, eax
+  00238b  85 f6                          test     esi, esi
+  00238d  75 15                          jne      0x23a4
+  00238f  6a 10                          push     0x10
+  002391  68 2c ca 45 00                 push     0x45ca2c  ; "Error"
+  002396  68 34 ca 45 00                 push     0x45ca34  ; "Couldn't open Game.dll."
+  00239b  50                             push     eax
+  00239c  ff 15 b4 c5 45 00              call     [0x45c5b4]  ; USER32.dll!MessageBoxA
+  0023a2  eb 31                          jmp      0x23d5
+  0023a4  68 4c ca 45 00                 push     0x45ca4c  ; "GameMain"
+  0023a9  56                             push     esi
+  0023aa  ff 15 5c c2 45 00              call     [0x45c25c]  ; KERNEL32.dll!GetProcAddress
+  0023b0  85 c0                          test     eax, eax
+  0023b2  75 15                          jne      0x23c9
+  0023b4  6a 10                          push     0x10
+  0023b6  68 2c ca 45 00                 push     0x45ca2c  ; "Error"
+  0023bb  68 58 ca 45 00                 push     0x45ca58  ; "Game.dll is corrupt."
+  0023c0  50                             push     eax
+  0023c1  ff 15 b4 c5 45 00              call     [0x45c5b4]  ; USER32.dll!MessageBoxA
+  0023c7  eb 05                          jmp      0x23ce
+  0023c9  56                             push     esi
+  0023ca  ff d0                          call     eax
+  0023cc  8b d8                          mov      ebx, eax
+  0023ce  56                             push     esi
+  0023cf  ff 15 58 c2 45 00              call     [0x45c258]  ; KERNEL32.dll!FreeLibrary
+  0023d5  8b 4d fc                       mov      ecx, [ebp-0x4]
+  0023d8  8b c3                          mov      eax, ebx
+  0023da  5f                             pop      edi
+  0023db  5e                             pop      esi
+  0023dc  33 cd                          xor      ecx, ebp
+  0023de  5b                             pop      ebx
+  0023df  e8 a6 20 00 00                 call     0x448a
+  0023e4  8b e5                          mov      esp, ebp
+  0023e6  5d                             pop      ebp
+  0023e7  c2 10 00                       ret      0x10
+
+## 结构事实（从解码流推导：最近一次字符串 push → 其后首个槽调用）
+  "blizzard.ax"                push@0x2354   → KERNEL32.dll!LoadLibraryA @0x2359
+  "DllRegisterServer"          push@0x2365   → KERNEL32.dll!GetProcAddress @0x236b
+  "Game.dll"                   push@0x237e   → KERNEL32.dll!LoadLibraryA @0x2383
+  "Couldn't open Game.dll."    push@0x2396   → USER32.dll!MessageBoxA @0x239c
+  "GameMain"                   push@0x23a4   → KERNEL32.dll!GetProcAddress @0x23aa
+  "Game.dll is corrupt."       push@0x23bb   → USER32.dll!MessageBoxA @0x23c1
+
+## 栈上常量（20 字节指纹）
+  写入点: 0x22af, 0x22bd, 0x22ca, 0x22d1, 0x22d8
+  字节序: ad 90 4e 77 4c 0d 78 5c f2 f3 3b d7 c9 d3 25 e8 6a fc ee de
+  比较长度寄存器: 0x233b esi, 0x10
+
+## 条件/无条件跳转（目标 RVA，仅列事实）
+  0x2325  je     → 0x2338
+  0x2347  jne    → 0x237e
+  0x2352  jae    → 0x2343
+  0x2363  je     → 0x237e
+  0x2373  je     → 0x2377
+  0x238d  jne    → 0x23a4
+  0x23a2  jmp    → 0x23d5
+  0x23b2  jne    → 0x23c9
+  0x23c7  jmp    → 0x23ce
+
+## 自校验
+  指令边界数=107 覆盖=[0x2280,0x23ea) 对齐异常=无
+
+## 装载桩的调用方（E8 rel32 → 0x2280）
+  ['0x46d5']

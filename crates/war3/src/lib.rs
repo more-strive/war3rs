@@ -4,12 +4,14 @@
 //! 测试即证据检查（AGENTS.md）：`mpq`（归档）、`fdf`（UI 定义）、`pe`（PE 段表/数据目录换算）、
 //! `imports`（序号导入→提供方导出归属）、`prefs`（CPreferencesWar3 静态偏好表）、
 //! `glue`（CGlueMgr 屏幕/音频静态表）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
-//! `rtti`（MSVC RTTI/vtable 静态读取）、`storm`（Storm.dll 序号语义表）。
+//! `rtti`（MSVC RTTI/vtable 静态读取）、`storm`（Storm.dll 序号语义表）、
+//! `loader`（War3.exe → Game.dll 动态装载链）。
 
 pub mod fdf;
 pub mod frametype;
 pub mod glue;
 pub mod imports;
+pub mod loader;
 pub mod mpq;
 pub mod pe;
 pub mod prefs;

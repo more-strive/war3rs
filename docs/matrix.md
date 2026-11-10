@@ -9,8 +9,8 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 
 | 行为 | 原版锚点 | 证据 | 状态 | 未决 |
 |---|---|---|---|---|
-| 进程启动（壳） | War3.exe 1.27.0.52240 en-US；i386；导入 14 DLL/497；Game.dll 侧接口锚 `GameMain`（唯一导出，RVA 0x297d0，E-0033） | E-0001/33 | 部分证据 | LoadLibraryA 调用点；Game.dll 动态加载序 |
-| 壳→引擎交接 | Game.dll 不在静态导入表；KERNEL32 有 LoadLibraryA/GetProcAddress；Game.dll 只导出 `GameMain`（E-0033 本地 PE 面），故启动器必按名取该符号 | E-0001/33 | 部分证据 | 需 War3.exe 反汇编（本机暂无 objdump）或用 E-0033 的导入/导出读取面直接锚 `GetProcAddress` 调用点 |
+| 进程启动（壳） | War3.exe 1.27.0.52240 en-US；i386；导入 14 DLL/497；装载桩 RVA 0x2280（`ret 0x10`，唯一调用点 0x46d5），桩内序为「可选 `blizzard.ax`（指纹门控）→ LoadLibraryA("Game.dll") → GetProcAddress("GameMain") → `call eax` → FreeLibrary」，失败两文案走 MessageBoxA，返回值落 0x46C214 | E-0001/33/34 | 部分证据 | 20 字节指纹的生成算法；`0x4469` 外层函数是否为 WinMain 等价物；0x46C214 的消费方；dz_w3_plugin/version.dll 是否被运行时加载 |
+| 壳→引擎交接 | **已闭合（静态面）**：War3.exe 14 个描述符无 Game.dll；桩内 `push "Game.dll"@0x237e → call [LoadLibraryA]@0x2383 → push "GameMain"@0x23a4 → call [GetProcAddress]@0x23aa → `call eax`@0x23ca → call [FreeLibrary]@0x23cf`，每串在 `.text` 只有一处引用；Game.dll 侧只有 1 个非空导出且名即 `GameMain`（RVA 0x297d0，E-0033） | E-0001/33/34 | 已验证 | 运行期行为（`GameMain` 返回值是否作退出码、初始化顺序）未证；本条不含 |
 | 注册表 Allow Local Files | `Ordinal_423("Warcraft III","Allow Local Files")` @FUN_6f020e20 | E-0003 | 部分证据 | 本地目录覆盖规则 |
 | 归档装载序 | FUN_6f020e20：War3.mpq/War3X.mpq/War3XLocal.mpq 表驱动 + War3Patch.mpq(pri 8, flags 6) + (teen) 分支 | E-0003 | 部分证据 | 序号语义已由 E-0006 补证（266/267/270/289/293/423/503/507）；med/low 质量档触发条件；"(teen)" 本档未命中（E-0006），分支不走 |
 | MPQ 双表解密与文件抽取 | Storm.dll crypt 链 FUN_1501fae0/fa60/f500 + 查找 FUN_15020940 + block 扇区/压缩标记分发（0x02=zlib 1.1.3）+ 文件密钥/扇区加密（FUN_15022d20 序号 268：strrchr 基名 HashString(type3)、0x20000 调整、表 key−1/扇区 key+序号）；FrameDef.toc 与 63 FDF 全量抽取已验 | E-0006/7 | 已验证 | 0x01/0x08/0x40/0x80 压缩槽；explode 转录；多扇区 +4 表长离群 32 条；0x200 位语义名 |
