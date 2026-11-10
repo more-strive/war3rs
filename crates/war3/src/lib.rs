@@ -1,13 +1,15 @@
 //! war3.exe 完整还原——P0 骨架。
 //!
 //! 行为代码必须先有证据契约（docs/EVIDENCE.md）；当前实现为对原始文件/归档的解析，
-//! 测试即证据检查（AGENTS.md）：`mpq`（归档）、`fdf`（UI 定义）、`pe`（PE 段表换算）、
-//! `prefs`（CPreferencesWar3 静态偏好表）、`glue`（CGlueMgr 屏幕/音频静态表）、
-//! `frametype`（帧类型→工厂注册表 + 派生类型表）、`rtti`（MSVC RTTI/vtable 静态读取）。
+//! 测试即证据检查（AGENTS.md）：`mpq`（归档）、`fdf`（UI 定义）、`pe`（PE 段表/数据目录换算）、
+//! `imports`（序号导入→提供方导出归属）、`prefs`（CPreferencesWar3 静态偏好表）、
+//! `glue`（CGlueMgr 屏幕/音频静态表）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
+//! `rtti`（MSVC RTTI/vtable 静态读取）。
 
 pub mod fdf;
 pub mod frametype;
 pub mod glue;
+pub mod imports;
 pub mod mpq;
 pub mod pe;
 pub mod prefs;

@@ -9,8 +9,8 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 
 | 行为 | 原版锚点 | 证据 | 状态 | 未决 |
 |---|---|---|---|---|
-| 进程启动（壳） | War3.exe 1.27.0.52240 en-US；i386；导入 14 DLL/497 | E-0001 | 部分证据 | LoadLibraryA 调用点；Game.dll 动态加载序 |
-| 壳→引擎交接 | Game.dll 不在静态导入表；KERNEL32 有 LoadLibraryA/GetProcAddress | E-0001 | 部分证据 | 需 War3.exe 反汇编（本机暂无 objdump） |
+| 进程启动（壳） | War3.exe 1.27.0.52240 en-US；i386；导入 14 DLL/497；Game.dll 侧接口锚 `GameMain`（唯一导出，RVA 0x297d0，E-0033） | E-0001/33 | 部分证据 | LoadLibraryA 调用点；Game.dll 动态加载序 |
+| 壳→引擎交接 | Game.dll 不在静态导入表；KERNEL32 有 LoadLibraryA/GetProcAddress；Game.dll 只导出 `GameMain`（E-0033 本地 PE 面），故启动器必按名取该符号 | E-0001/33 | 部分证据 | 需 War3.exe 反汇编（本机暂无 objdump）或用 E-0033 的导入/导出读取面直接锚 `GetProcAddress` 调用点 |
 | 注册表 Allow Local Files | `Ordinal_423("Warcraft III","Allow Local Files")` @FUN_6f020e20 | E-0003 | 部分证据 | 本地目录覆盖规则 |
 | 归档装载序 | FUN_6f020e20：War3.mpq/War3X.mpq/War3XLocal.mpq 表驱动 + War3Patch.mpq(pri 8, flags 6) + (teen) 分支 | E-0003 | 部分证据 | 序号语义已由 E-0006 补证（266/267/270/289/293/423/503/507）；med/low 质量档触发条件；"(teen)" 本档未命中（E-0006），分支不走 |
 | MPQ 双表解密与文件抽取 | Storm.dll crypt 链 FUN_1501fae0/fa60/f500 + 查找 FUN_15020940 + block 扇区/压缩标记分发（0x02=zlib 1.1.3）+ 文件密钥/扇区加密（FUN_15022d20 序号 268：strrchr 基名 HashString(type3)、0x20000 调整、表 key−1/扇区 key+序号）；FrameDef.toc 与 63 FDF 全量抽取已验 | E-0006/7 | 已验证 | 0x01/0x08/0x40/0x80 压缩槽；explode 转录；多扇区 +4 表长离群 32 条；0x200 位语义名 |
@@ -19,7 +19,7 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 | FDF 结构解析器（Rust） | fdf::{lexer,parse}：行纪律值规则（1031 处实证）+ 引号感知词法（zh-CN 尾巴口径）；66 档全量 0 错 + E-0010 计数锚全中（281 顶层帧/861 条目/305-164-0 模板闭包） | E-0023/24 | 已验证 | 与原版全等价（处理器注册表/词法转移表）；值语义解释；INHERITS 施加逐类型函数体（施加链已闭 E-0027：类型位硬拒+0x6fb66028 表 33 槽；约束三则 E-0024 锚定） |
 | 版本门控 | FUN_6f029960：Ordinal_289 轮询 + FixedString/CDataSt 比对 | E-0003 | 部分证据 | 门控失败的用户可见行为 |
 | 资料片 relaunch | FUN_6f2ce350：DAT_6fb592f0→"Warcraft III.exe"/"Frozen Throne.exe"；六档 MPQ 名 | E-0003 | 部分证据 | 触发条件与用户可见流程 |
-| 设置系统（注册表持久化） | CPreferencesWar3（单例 FUN_6f023e00/DAT_6fbb8080，读取器 FUN_6f023ed0，域 0..0x4e 共 79 项，默认表+blob；子键 \Sound \Gameplay \String \Misc \Map；reswidth=800 等默认已证；**表 0x6f950dc8 79×16 `{名,子键,值类型,默认值}`，读/装载/写/应用四链 FUN_6f023ed0/e60、FUN_6f024bf0/25550、FUN_6f023240/3310；写侧哨兵 0x4f/0x50，全量保存入口 FUN_6f029280**） | E-0005/9/28/32 | 契约闭合 | 运行时缓存桶布局与扩容、序号族 421–426/501–503 导出归属、FUN_6f023cc0 用途、应用分发逐 id 语义、字符串型应用恒 0 的权威解释未证；缓存状态机与注册表 IO 尚未实现 |
+| 设置系统（注册表持久化） | CPreferencesWar3（单例 FUN_6f023e00/DAT_6fbb8080，读取器 FUN_6f023ed0，域 0..0x4e 共 79 项，默认表+blob；子键 \Sound \Gameplay \String \Misc \Map；reswidth=800 等默认已证；**表 0x6f950dc8 79×16 `{名,子键,值类型,默认值}`，读/装载/写/应用四链 FUN_6f023ed0/e60、FUN_6f024bf0/25550、FUN_6f023240/3310；写侧哨兵 0x4f/0x50，全量保存入口 FUN_6f029280**） | E-0005/9/28/32/33 | 契约闭合 | 运行时缓存桶布局与扩容、FUN_6f023cc0 用途、应用分发逐 id 语义、字符串型应用恒 0 的权威解释未证；缓存状态机与注册表 IO 尚未实现（**序号族导出归属已由 E-0033 闭合：421–426 为 Storm 304 之上的高层包装、501/502/503/575 为纯计算形，均仅序号导出**） |
 | Battle.net 广告面 | CAdManager.cpp（0x6f2cf9b0：广告下载/展示/URL 流） | E-0004b | 待取证 | 全部（联网表面） |
 | 3D 菜单背景 | CModelCinematic（CGlueMgr 入场包装挂载）；渲染覆写 0x6f2d8110 | E-0004/4b | 部分证据 | 模型与相机契约 |
 
