@@ -16,14 +16,14 @@
 
 | 门槛 | 内容 | 依赖 |
 |---|---|---|
-| G1 设备链证据闭合 | Game.dll 窗口创建（RegisterClass/CreateWindowExA）→ 像素格式（ChoosePixelFormat/SetPixelFormat）→ wgl 上下文（wglCreateContext/MakeCurrent）→ 显示模式（ChangeDisplaySettings*/EnumDisplaySettings*）→ 帧呈现循环的 REA 调用链 | **E-0011 已锚定导入面；调用点定位 E-0012 起** |
+| G1 设备链证据闭合 | Game.dll 窗口创建（RegisterClass/CreateWindowExA）→ 像素格式（ChoosePixelFormat/SetPixelFormat）→ wgl 上下文（wglCreateContext/MakeCurrent）→ 显示模式（ChangeDisplaySettings*/EnumDisplaySettings*）→ 帧呈现循环的 REA 调用链 | **E-0011 导入面 + E-0012 结构面（六核心函数伪码）已锚；语义细化 E-0017 起（wndproc/绘制调度/gamma 表/上游链）** |
 | G2 首屏契约闭合 | 首屏画什么、资源身份、坐标锚点全部有证据（FDF 文法 + glue 精灵层 `GlueSpriteLayer{Background,TopLeft,TopRight}`） | E-0007 语料 + E-0008/0009 在跑工作 |
 | G3 无 GPU 前置件完成 | BLP 解码、FDF 解析器、字体——全部可无头实现、真档哈希验收，不需要 wgpu 在场 | 后续证据项 |
 | G4 ADR 固化 | 「固定管线状态模型层 + wgpu 默认后端」正式立 ADR（新 regime 首条），含翻转条件 | G1+G2 落地后 |
 
 ## 队列关系
 
-现行深挖顺序（EVIDENCE.md 待办）不变：FDF 完整文法 → 被包含模板装载路径 → CGlueMgr 屏幕枚举映射 → War3.exe→Game.dll 动态加载链。**新增并行项：Game.dll GL/wgl 设备链取证（E-0011 起，本窗口认领；E-0011 已完成导入面锚定，下一步调用点定位与反编译）**，它是 wgpu 进入的卡脖子项，与 FDF 取证可不同窗口并行，不互相阻塞。
+现行深挖顺序（EVIDENCE.md 待办）不变：FDF 完整文法 → 被包含模板装载路径 → CGlueMgr 屏幕枚举映射 → War3.exe→Game.dll 动态加载链。**新增并行项：Game.dll GL/wgl 设备链取证（E-0011/0012 已完成导入面+结构面锚定，本窗口认领；下一刀 E-0017 语义细化）**，它是 wgpu 进入的卡脖子项，与 FDF 取证可不同窗口并行，不互相阻塞。
 
 ## 首批切片（每片先证据契约与验收输入/预期，后实现）
 
