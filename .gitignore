@@ -1,33 +1,15 @@
 /target
-/target_dota
-/target-fontprobe
-/target-fontprobe2
 /testdata
 *.mpq
 *.w3x
 *.w3m
-.w3cli-out/
-.probe-load
-.scannerwork
 
 # 工作区记忆/会话数据（本地保留，不入库）
 /.workbuddy/
 /.zcode/*
-!/.zcode/plans/*.png
+!/.zcode/plans/
 
-# 对局录像（工具产物；测试与 CI 也不入库）
+# 对局录像与日志（工具产物；测试与 CI 也不入库）
 *.w3r
 *.log
 /replays/
-
-# 官网演示可选底图（由 bake 从真图生成，属游戏资产衍生物，不入库）
-/site/assets/
-
-# 板面行暂存/原子插入的划伤文件（并发窗口 python 操作产物，用完即弃）
-/.board*.txt
-/.row*.txt
-__pycache__/
-
-# zcode 会话产物（本地保留，不入库）
-/.zcode/*
-!/.zcode/plans/
