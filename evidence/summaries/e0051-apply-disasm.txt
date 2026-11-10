@@ -1,0 +1,1421 @@
+============================== BASE 0x6f06e990 0x6f06e990..0x6f06ea05 ==============================
+6f06e990  53                       push     ebx
+6f06e991  8b d9                    mov      ebx, ecx
+6f06e993  85 d2                    test     edx, edx
+6f06e995  74 6d                    je       0x6f06ea04
+6f06e997  3b da                    cmp      ebx, edx
+6f06e999  74 69                    je       0x6f06ea04
+6f06e99b  83 7b 34 00              cmp      [ebx+0x34], 0x0
+6f06e99f  74 63                    je       0x6f06ea04
+6f06e9a1  56                       push     esi
+6f06e9a2  8b 72 44                 mov      esi, [edx+0x44]
+6f06e9a5  85 f6                    test     esi, esi
+6f06e9a7  7e 5a                    jle      0x6f06ea03
+6f06e9a9  57                       push     edi
+6f06e9aa  8d 9b 00 00 00 00        lea      ebx, [ebx+0x0]
+6f06e9b0  8b 4e 0c                 mov      ecx, [esi+0xc]
+6f06e9b3  83 c1 1c                 add      ecx, 0x1c
+6f06e9b6  e8 35 2d fe ff           call     0x6f0516f0
+6f06e9bb  85 c0                    test     eax, eax
+6f06e9bd  b9 90 0d 95 6f           mov      ecx, 0x6f950d90
+6f06e9c2  0f 45 c8                 cmovne   ecx, eax
+6f06e9c5  51                       push     ecx
+6f06e9c6  b9 bc 89 bb 6f           mov      ecx, 0x6fbb89bc
+6f06e9cb  e8 00 50 00 00           call     0x6f0739d0
+6f06e9d0  85 c0                    test     eax, eax
+6f06e9d2  74 27                    je       0x6f06e9fb
+6f06e9d4  8b 48 18                 mov      ecx, [eax+0x18]
+6f06e9d7  33 d2                    xor      edx, edx
+6f06e9d9  6a 00                    push     0x0
+6f06e9db  e8 b0 bf 00 00           call     0x6f07a990
+6f06e9e0  ff 76 0c                 push     [esi+0xc]
+6f06e9e3  8b f8                    mov      edi, eax
+6f06e9e5  8b cf                    mov      ecx, edi
+6f06e9e7  e8 44 3a 00 00           call     0x6f072430
+6f06e9ec  57                       push     edi
+6f06e9ed  8b cb                    mov      ecx, ebx
+6f06e9ef  c7 47 38 01 00 00 00     mov      [edi+0x38], 0x1
+6f06e9f6  e8 f5 32 00 00           call     0x6f071cf0
+6f06e9fb  8b 76 04                 mov      esi, [esi+0x4]
+6f06e9fe  85 f6                    test     esi, esi
+6f06ea00  7f ae                    jg       0x6f06e9b0
+6f06ea02  5f                       pop      edi
+6f06ea03  5e                       pop      esi
+6f06ea04  5b                       pop      ebx
+6f06ea05  c3                       ret      
+
+============================== FRAME 0x6f06ea10 0x6f06ea10..0x6f06eb77 ==============================
+6f06ea10  56                       push     esi
+6f06ea11  8b f2                    mov      esi, edx
+6f06ea13  57                       push     edi
+6f06ea14  8b f9                    mov      edi, ecx
+6f06ea16  85 f6                    test     esi, esi
+6f06ea18  0f 84 57 01 00 00        je       0x6f06eb75
+6f06ea1e  3b fe                    cmp      edi, esi
+6f06ea20  0f 84 4f 01 00 00        je       0x6f06eb75
+6f06ea26  e8 65 ff ff ff           call     0x6f06e990
+6f06ea2b  8d 46 5c                 lea      eax, [esi+0x5c]
+6f06ea2e  50                       push     eax
+6f06ea2f  8d 4f 5c                 lea      ecx, [edi+0x5c]
+6f06ea32  e8 a9 28 fe ff           call     0x6f0512e0
+6f06ea37  8b 86 80 00 00 00        mov      eax, [esi+0x80]
+6f06ea3d  8d 4f 68                 lea      ecx, [edi+0x68]
+6f06ea40  89 87 80 00 00 00        mov      [edi+0x80], eax
+6f06ea46  8b 86 84 00 00 00        mov      eax, [esi+0x84]
+6f06ea4c  89 87 84 00 00 00        mov      [edi+0x84], eax
+6f06ea52  8b 86 88 00 00 00        mov      eax, [esi+0x88]
+6f06ea58  89 87 88 00 00 00        mov      [edi+0x88], eax
+6f06ea5e  8b 46 50                 mov      eax, [esi+0x50]
+6f06ea61  89 47 50                 mov      [edi+0x50], eax
+6f06ea64  8b 46 58                 mov      eax, [esi+0x58]
+6f06ea67  89 47 58                 mov      [edi+0x58], eax
+6f06ea6a  8b 86 90 00 00 00        mov      eax, [esi+0x90]
+6f06ea70  89 87 90 00 00 00        mov      [edi+0x90], eax
+6f06ea76  8d 46 68                 lea      eax, [esi+0x68]
+6f06ea79  50                       push     eax
+6f06ea7a  e8 61 28 fe ff           call     0x6f0512e0
+6f06ea7f  8b 87 98 00 00 00        mov      eax, [edi+0x98]
+6f06ea85  85 c0                    test     eax, eax
+6f06ea87  74 0f                    je       0x6f06ea98
+6f06ea89  6a 00                    push     0x0
+6f06ea8b  6a ff                    push     -0x1
+6f06ea8d  68 70 0b 95 6f           push     0x6f950b70
+6f06ea92  50                       push     eax
+6f06ea93  e8 36 1b 0b 00           call     0x6f1205ce
+6f06ea98  83 be 98 00 00 00 00     cmp      [esi+0x98], 0x0
+6f06ea9f  74 22                    je       0x6f06eac3
+6f06eaa1  6a 00                    push     0x0
+6f06eaa3  68 32 05 00 00           push     0x532
+6f06eaa8  68 b0 6d 95 6f           push     0x6f956db0
+6f06eaad  6a 30                    push     0x30
+6f06eaaf  e8 74 1b 0b 00           call     0x6f120628
+6f06eab4  85 c0                    test     eax, eax
+6f06eab6  74 0b                    je       0x6f06eac3
+6f06eab8  8b c8                    mov      ecx, eax
+6f06eaba  e8 31 0c 00 00           call     0x6f06f6f0
+6f06eabf  8b c8                    mov      ecx, eax
+6f06eac1  eb 02                    jmp      0x6f06eac5
+6f06eac3  33 c9                    xor      ecx, ecx
+6f06eac5  89 8f 98 00 00 00        mov      [edi+0x98], ecx
+6f06eacb  85 c9                    test     ecx, ecx
+6f06eacd  74 22                    je       0x6f06eaf1
+6f06eacf  8b 86 98 00 00 00        mov      eax, [esi+0x98]
+6f06ead5  f3 0f 6f 00              movdqu   xmm0, [eax]
+6f06ead9  f3 0f 7f 01              movdqu   [ecx], xmm0
+6f06eadd  f3 0f 6f 40 10           movdqu   xmm0, [eax+0x10]
+6f06eae2  f3 0f 7f 41 10           movdqu   [ecx+0x10], xmm0
+6f06eae7  f3 0f 6f 40 20           movdqu   xmm0, [eax+0x20]
+6f06eaec  f3 0f 7f 41 20           movdqu   [ecx+0x20], xmm0
+6f06eaf1  53                       push     ebx
+6f06eaf2  8d 9e b8 00 00 00        lea      ebx, [esi+0xb8]
+6f06eaf8  8d 87 b8 00 00 00        lea      eax, [edi+0xb8]
+6f06eafe  3b c3                    cmp      eax, ebx
+6f06eb00  74 0d                    je       0x6f06eb0f
+6f06eb02  ff 73 08                 push     [ebx+0x8]
+6f06eb05  8b c8                    mov      ecx, eax
+6f06eb07  ff 73 04                 push     [ebx+0x4]
+6f06eb0a  e8 b1 6d 00 00           call     0x6f0758c0
+6f06eb0f  8b 43 0c                 mov      eax, [ebx+0xc]
+6f06eb12  8d 9e c8 00 00 00        lea      ebx, [esi+0xc8]
+6f06eb18  89 87 c4 00 00 00        mov      [edi+0xc4], eax
+6f06eb1e  8d 87 c8 00 00 00        lea      eax, [edi+0xc8]
+6f06eb24  3b c3                    cmp      eax, ebx
+6f06eb26  74 0d                    je       0x6f06eb35
+6f06eb28  ff 73 08                 push     [ebx+0x8]
+6f06eb2b  8b c8                    mov      ecx, eax
+6f06eb2d  ff 73 04                 push     [ebx+0x4]
+6f06eb30  e8 eb 6e 00 00           call     0x6f075a20
+6f06eb35  8b 43 0c                 mov      eax, [ebx+0xc]
+6f06eb38  8d 4f 74                 lea      ecx, [edi+0x74]
+6f06eb3b  89 87 d4 00 00 00        mov      [edi+0xd4], eax
+6f06eb41  8a 86 9c 00 00 00        mov      eax, [esi+0x9c]
+6f06eb47  88 87 9c 00 00 00        mov      [edi+0x9c], eax
+6f06eb4d  8b 46 54                 mov      eax, [esi+0x54]
+6f06eb50  89 47 54                 mov      [edi+0x54], eax
+6f06eb53  8b 86 8c 00 00 00        mov      eax, [esi+0x8c]
+6f06eb59  89 87 8c 00 00 00        mov      [edi+0x8c], eax
+6f06eb5f  8b 86 94 00 00 00        mov      eax, [esi+0x94]
+6f06eb65  89 87 94 00 00 00        mov      [edi+0x94], eax
+6f06eb6b  8d 46 74                 lea      eax, [esi+0x74]
+6f06eb6e  50                       push     eax
+6f06eb6f  e8 6c 27 fe ff           call     0x6f0512e0
+6f06eb74  5b                       pop      ebx
+6f06eb75  5f                       pop      edi
+6f06eb76  5e                       pop      esi
+6f06eb77  c3                       ret      
+
+============================== CONTROL 0x6f080100 0x6f080100..0x6f080249 ==============================
+6f080100  56                       push     esi
+6f080101  57                       push     edi
+6f080102  8b fa                    mov      edi, edx
+6f080104  8b f1                    mov      esi, ecx
+6f080106  85 ff                    test     edi, edi
+6f080108  0f 84 39 01 00 00        je       0x6f080247
+6f08010e  3b f7                    cmp      esi, edi
+6f080110  0f 84 31 01 00 00        je       0x6f080247
+6f080116  53                       push     ebx
+6f080117  e8 a4 0f 00 00           call     0x6f0810c0
+6f08011c  8b 87 8c 01 00 00        mov      eax, [edi+0x18c]
+6f080122  8d 8f 1c 01 00 00        lea      ecx, [edi+0x11c]
+6f080128  89 86 8c 01 00 00        mov      [esi+0x18c], eax
+6f08012e  e8 bd 15 fd ff           call     0x6f0516f0
+6f080133  bb 90 0d 95 6f           mov      ebx, 0x6f950d90
+6f080138  85 c0                    test     eax, eax
+6f08013a  8b cb                    mov      ecx, ebx
+6f08013c  0f 45 c8                 cmovne   ecx, eax
+6f08013f  80 39 00                 cmp      byte [ecx], 0x0
+6f080142  74 12                    je       0x6f080156
+6f080144  8d 87 1c 01 00 00        lea      eax, [edi+0x11c]
+6f08014a  50                       push     eax
+6f08014b  8d 8e 1c 01 00 00        lea      ecx, [esi+0x11c]
+6f080151  e8 8a 11 fd ff           call     0x6f0512e0
+6f080156  8d 8f 28 01 00 00        lea      ecx, [edi+0x128]
+6f08015c  e8 8f 15 fd ff           call     0x6f0516f0
+6f080161  85 c0                    test     eax, eax
+6f080163  8b cb                    mov      ecx, ebx
+6f080165  0f 45 c8                 cmovne   ecx, eax
+6f080168  80 39 00                 cmp      byte [ecx], 0x0
+6f08016b  74 12                    je       0x6f08017f
+6f08016d  8d 87 28 01 00 00        lea      eax, [edi+0x128]
+6f080173  50                       push     eax
+6f080174  8d 8e 28 01 00 00        lea      ecx, [esi+0x128]
+6f08017a  e8 61 11 fd ff           call     0x6f0512e0
+6f08017f  8d 8f 34 01 00 00        lea      ecx, [edi+0x134]
+6f080185  e8 66 15 fd ff           call     0x6f0516f0
+6f08018a  85 c0                    test     eax, eax
+6f08018c  8b cb                    mov      ecx, ebx
+6f08018e  0f 45 c8                 cmovne   ecx, eax
+6f080191  80 39 00                 cmp      byte [ecx], 0x0
+6f080194  74 12                    je       0x6f0801a8
+6f080196  8d 87 34 01 00 00        lea      eax, [edi+0x134]
+6f08019c  50                       push     eax
+6f08019d  8d 8e 34 01 00 00        lea      ecx, [esi+0x134]
+6f0801a3  e8 38 11 fd ff           call     0x6f0512e0
+6f0801a8  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]
+6f0801ae  e8 3d 15 fd ff           call     0x6f0516f0
+6f0801b3  85 c0                    test     eax, eax
+6f0801b5  8b cb                    mov      ecx, ebx
+6f0801b7  0f 45 c8                 cmovne   ecx, eax
+6f0801ba  80 39 00                 cmp      byte [ecx], 0x0
+6f0801bd  74 12                    je       0x6f0801d1
+6f0801bf  8d 87 40 01 00 00        lea      eax, [edi+0x140]
+6f0801c5  50                       push     eax
+6f0801c6  8d 8e 40 01 00 00        lea      ecx, [esi+0x140]
+6f0801cc  e8 0f 11 fd ff           call     0x6f0512e0
+6f0801d1  8d 8f 4c 01 00 00        lea      ecx, [edi+0x14c]
+6f0801d7  e8 14 15 fd ff           call     0x6f0516f0
+6f0801dc  85 c0                    test     eax, eax
+6f0801de  8b cb                    mov      ecx, ebx
+6f0801e0  0f 45 c8                 cmovne   ecx, eax
+6f0801e3  80 39 00                 cmp      byte [ecx], 0x0
+6f0801e6  74 12                    je       0x6f0801fa
+6f0801e8  8d 87 4c 01 00 00        lea      eax, [edi+0x14c]
+6f0801ee  50                       push     eax
+6f0801ef  8d 8e 4c 01 00 00        lea      ecx, [esi+0x14c]
+6f0801f5  e8 e6 10 fd ff           call     0x6f0512e0
+6f0801fa  8d 8f 58 01 00 00        lea      ecx, [edi+0x158]
+6f080200  e8 eb 14 fd ff           call     0x6f0516f0
+6f080205  85 c0                    test     eax, eax
+6f080207  8b cb                    mov      ecx, ebx
+6f080209  0f 45 c8                 cmovne   ecx, eax
+6f08020c  80 39 00                 cmp      byte [ecx], 0x0
+6f08020f  74 12                    je       0x6f080223
+6f080211  8d 87 58 01 00 00        lea      eax, [edi+0x158]
+6f080217  50                       push     eax
+6f080218  8d 8e 58 01 00 00        lea      ecx, [esi+0x158]
+6f08021e  e8 bd 10 fd ff           call     0x6f0512e0
+6f080223  81 c7 64 01 00 00        add      edi, 0x164
+6f080229  8b cf                    mov      ecx, edi
+6f08022b  e8 c0 14 fd ff           call     0x6f0516f0
+6f080230  85 c0                    test     eax, eax
+6f080232  0f 45 d8                 cmovne   ebx, eax
+6f080235  80 3b 00                 cmp      byte [ebx], 0x0
+6f080238  5b                       pop      ebx
+6f080239  74 0c                    je       0x6f080247
+6f08023b  57                       push     edi
+6f08023c  8d 8e 64 01 00 00        lea      ecx, [esi+0x164]
+6f080242  e8 99 10 fd ff           call     0x6f0512e0
+6f080247  5f                       pop      edi
+6f080248  5e                       pop      esi
+6f080249  c3                       ret      
+
+============================== BUTTON 0x6f080e30 0x6f080e30..0x6f080e3c ==============================
+6f080e30  85 d2                    test     edx, edx
+6f080e32  74 08                    je       0x6f080e3c
+6f080e34  3b ca                    cmp      ecx, edx
+6f080e36  0f 85 c4 f2 ff ff        jne      0x6f080100
+6f080e3c  c3                       ret      
+
+============================== SPRITE 0x6f0810c0 0x6f0810c0..0x6f08113d ==============================
+6f0810c0  56                       push     esi
+6f0810c1  8b f2                    mov      esi, edx
+6f0810c3  57                       push     edi
+6f0810c4  8b f9                    mov      edi, ecx
+6f0810c6  85 f6                    test     esi, esi
+6f0810c8  74 71                    je       0x6f08113b
+6f0810ca  3b fe                    cmp      edi, esi
+6f0810cc  74 6d                    je       0x6f08113b
+6f0810ce  53                       push     ebx
+6f0810cf  e8 3c d9 fe ff           call     0x6f06ea10
+6f0810d4  8d 8e 04 01 00 00        lea      ecx, [esi+0x104]
+6f0810da  e8 11 06 fd ff           call     0x6f0516f0
+6f0810df  bb 90 0d 95 6f           mov      ebx, 0x6f950d90
+6f0810e4  85 c0                    test     eax, eax
+6f0810e6  8b cb                    mov      ecx, ebx
+6f0810e8  0f 45 c8                 cmovne   ecx, eax
+6f0810eb  85 c9                    test     ecx, ecx
+6f0810ed  74 27                    je       0x6f081116
+6f0810ef  8d 8e 04 01 00 00        lea      ecx, [esi+0x104]
+6f0810f5  e8 f6 05 fd ff           call     0x6f0516f0
+6f0810fa  85 c0                    test     eax, eax
+6f0810fc  0f 45 d8                 cmovne   ebx, eax
+6f0810ff  80 3b 00                 cmp      byte [ebx], 0x0
+6f081102  74 12                    je       0x6f081116
+6f081104  8d 86 04 01 00 00        lea      eax, [esi+0x104]
+6f08110a  50                       push     eax
+6f08110b  8d 8f 04 01 00 00        lea      ecx, [edi+0x104]
+6f081111  e8 ca 01 fd ff           call     0x6f0512e0
+6f081116  8b 86 10 01 00 00        mov      eax, [esi+0x110]
+6f08111c  89 87 10 01 00 00        mov      [edi+0x110], eax
+6f081122  8b 86 18 01 00 00        mov      eax, [esi+0x118]
+6f081128  89 87 18 01 00 00        mov      [edi+0x118], eax
+6f08112e  8b 86 14 01 00 00        mov      eax, [esi+0x114]
+6f081134  89 87 14 01 00 00        mov      [edi+0x114], eax
+6f08113a  5b                       pop      ebx
+6f08113b  5f                       pop      edi
+6f08113c  5e                       pop      esi
+6f08113d  c3                       ret      
+
+============================== MESSAGE 0x6f0812f0 0x6f0812f0..0x6f081329 ==============================
+6f0812f0  56                       push     esi
+6f0812f1  8b f2                    mov      esi, edx
+6f0812f3  57                       push     edi
+6f0812f4  8b f9                    mov      edi, ecx
+6f0812f6  85 f6                    test     esi, esi
+6f0812f8  74 2d                    je       0x6f081327
+6f0812fa  3b fe                    cmp      edi, esi
+6f0812fc  74 29                    je       0x6f081327
+6f0812fe  e8 0d d7 fe ff           call     0x6f06ea10
+6f081303  8b 86 04 01 00 00        mov      eax, [esi+0x104]
+6f081309  89 87 04 01 00 00        mov      [edi+0x104], eax
+6f08130f  8b 86 08 01 00 00        mov      eax, [esi+0x108]
+6f081315  89 87 08 01 00 00        mov      [edi+0x108], eax
+6f08131b  8b 86 0c 01 00 00        mov      eax, [esi+0x10c]
+6f081321  89 87 0c 01 00 00        mov      [edi+0x10c], eax
+6f081327  5f                       pop      edi
+6f081328  5e                       pop      esi
+6f081329  c3                       ret      
+
+============================== TEXT 0x6f082160 0x6f082160..0x6f08227c ==============================
+6f082160  56                       push     esi
+6f082161  8b f2                    mov      esi, edx
+6f082163  57                       push     edi
+6f082164  8b f9                    mov      edi, ecx
+6f082166  85 f6                    test     esi, esi
+6f082168  0f 84 0c 01 00 00        je       0x6f08227a
+6f08216e  3b fe                    cmp      edi, esi
+6f082170  0f 84 04 01 00 00        je       0x6f08227a
+6f082176  e8 95 c8 fe ff           call     0x6f06ea10
+6f08217b  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+6f082181  89 87 90 01 00 00        mov      [edi+0x190], eax
+6f082187  8b 86 94 01 00 00        mov      eax, [esi+0x194]
+6f08218d  89 87 94 01 00 00        mov      [edi+0x194], eax
+6f082193  f3 0f 6f 86 98 01 00 00  movdqu   xmm0, [esi+0x198]
+6f08219b  f3 0f 7f 87 98 01 00 00  movdqu   [edi+0x198], xmm0
+6f0821a3  f3 0f 6f 86 a8 01 00 00  movdqu   xmm0, [esi+0x1a8]
+6f0821ab  f3 0f 7f 87 a8 01 00 00  movdqu   [edi+0x1a8], xmm0
+6f0821b3  f3 0f 6f 86 b8 01 00 00  movdqu   xmm0, [esi+0x1b8]
+6f0821bb  f3 0f 7f 87 b8 01 00 00  movdqu   [edi+0x1b8], xmm0
+6f0821c3  f3 0f 6f 86 c8 01 00 00  movdqu   xmm0, [esi+0x1c8]
+6f0821cb  f3 0f 7f 87 c8 01 00 00  movdqu   [edi+0x1c8], xmm0
+6f0821d3  8b 86 d8 01 00 00        mov      eax, [esi+0x1d8]
+6f0821d9  89 87 d8 01 00 00        mov      [edi+0x1d8], eax
+6f0821df  8b 86 dc 01 00 00        mov      eax, [esi+0x1dc]
+6f0821e5  89 87 dc 01 00 00        mov      [edi+0x1dc], eax
+6f0821eb  8b 86 f4 01 00 00        mov      eax, [esi+0x1f4]
+6f0821f1  89 87 f4 01 00 00        mov      [edi+0x1f4], eax
+6f0821f7  8b 86 f8 01 00 00        mov      eax, [esi+0x1f8]
+6f0821fd  89 87 f8 01 00 00        mov      [edi+0x1f8], eax
+6f082203  8b 86 e0 01 00 00        mov      eax, [esi+0x1e0]
+6f082209  89 87 e0 01 00 00        mov      [edi+0x1e0], eax
+6f08220f  8b 86 e4 01 00 00        mov      eax, [esi+0x1e4]
+6f082215  89 87 e4 01 00 00        mov      [edi+0x1e4], eax
+6f08221b  8b 86 ec 01 00 00        mov      eax, [esi+0x1ec]
+6f082221  89 87 ec 01 00 00        mov      [edi+0x1ec], eax
+6f082227  8b 86 f0 01 00 00        mov      eax, [esi+0x1f0]
+6f08222d  89 87 f0 01 00 00        mov      [edi+0x1f0], eax
+6f082233  8b 87 e8 01 00 00        mov      eax, [edi+0x1e8]
+6f082239  85 c0                    test     eax, eax
+6f08223b  74 12                    je       0x6f08224f
+6f08223d  6a 00                    push     0x0
+6f08223f  68 c3 01 00 00           push     0x1c3
+6f082244  68 90 9d 95 6f           push     0x6f959d90
+6f082249  50                       push     eax
+6f08224a  e8 7f e3 09 00           call     0x6f1205ce
+6f08224f  8b 86 e8 01 00 00        mov      eax, [esi+0x1e8]
+6f082255  85 c0                    test     eax, eax
+6f082257  74 19                    je       0x6f082272
+6f082259  68 c4 01 00 00           push     0x1c4
+6f08225e  68 90 9d 95 6f           push     0x6f959d90
+6f082263  50                       push     eax
+6f082264  e8 1f e4 09 00           call     0x6f120688
+6f082269  89 87 e8 01 00 00        mov      [edi+0x1e8], eax
+6f08226f  5f                       pop      edi
+6f082270  5e                       pop      esi
+6f082271  c3                       ret      
+6f082272  33 c0                    xor      eax, eax
+6f082274  89 87 e8 01 00 00        mov      [edi+0x1e8], eax
+6f08227a  5f                       pop      edi
+6f08227b  5e                       pop      esi
+6f08227c  c3                       ret      
+
+============================== BACKDROP 0x6f0829f0 0x6f0829f0..0x6f082afb ==============================
+6f0829f0  56                       push     esi
+6f0829f1  8b f2                    mov      esi, edx
+6f0829f3  57                       push     edi
+6f0829f4  8b f9                    mov      edi, ecx
+6f0829f6  85 f6                    test     esi, esi
+6f0829f8  0f 84 fb 00 00 00        je       0x6f082af9
+6f0829fe  3b fe                    cmp      edi, esi
+6f082a00  0f 84 f3 00 00 00        je       0x6f082af9
+6f082a06  e8 45 86 00 00           call     0x6f08b050
+6f082a0b  f3 0f 6f 86 24 01 00 00  movdqu   xmm0, [esi+0x124]
+6f082a13  8d 8f 34 01 00 00        lea      ecx, [edi+0x134]
+6f082a19  f3 0f 7f 87 24 01 00 00  movdqu   [edi+0x124], xmm0
+6f082a21  8b 86 10 01 00 00        mov      eax, [esi+0x110]
+6f082a27  89 87 10 01 00 00        mov      [edi+0x110], eax
+6f082a2d  8b 86 1c 01 00 00        mov      eax, [esi+0x11c]
+6f082a33  89 87 1c 01 00 00        mov      [edi+0x11c], eax
+6f082a39  8b 86 20 01 00 00        mov      eax, [esi+0x120]
+6f082a3f  89 87 20 01 00 00        mov      [edi+0x120], eax
+6f082a45  8b 86 18 01 00 00        mov      eax, [esi+0x118]
+6f082a4b  89 87 18 01 00 00        mov      [edi+0x118], eax
+6f082a51  8b 86 8c 01 00 00        mov      eax, [esi+0x18c]
+6f082a57  89 87 8c 01 00 00        mov      [edi+0x18c], eax
+6f082a5d  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+6f082a63  89 87 90 01 00 00        mov      [edi+0x190], eax
+6f082a69  8d 86 34 01 00 00        lea      eax, [esi+0x134]
+6f082a6f  50                       push     eax
+6f082a70  e8 6b e8 fc ff           call     0x6f0512e0
+6f082a75  8d 86 40 01 00 00        lea      eax, [esi+0x140]
+6f082a7b  50                       push     eax
+6f082a7c  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]
+6f082a82  e8 59 e8 fc ff           call     0x6f0512e0
+6f082a87  8d 86 4c 01 00 00        lea      eax, [esi+0x14c]
+6f082a8d  50                       push     eax
+6f082a8e  8d 8f 4c 01 00 00        lea      ecx, [edi+0x14c]
+6f082a94  e8 47 e8 fc ff           call     0x6f0512e0
+6f082a99  8d 86 58 01 00 00        lea      eax, [esi+0x158]
+6f082a9f  50                       push     eax
+6f082aa0  8d 8f 58 01 00 00        lea      ecx, [edi+0x158]
+6f082aa6  e8 35 e8 fc ff           call     0x6f0512e0
+6f082aab  8d 86 64 01 00 00        lea      eax, [esi+0x164]
+6f082ab1  50                       push     eax
+6f082ab2  8d 8f 64 01 00 00        lea      ecx, [edi+0x164]
+6f082ab8  e8 23 e8 fc ff           call     0x6f0512e0
+6f082abd  8d 86 70 01 00 00        lea      eax, [esi+0x170]
+6f082ac3  50                       push     eax
+6f082ac4  8d 8f 70 01 00 00        lea      ecx, [edi+0x170]
+6f082aca  e8 11 e8 fc ff           call     0x6f0512e0
+6f082acf  8d 86 7c 01 00 00        lea      eax, [esi+0x17c]
+6f082ad5  50                       push     eax
+6f082ad6  8d 8f 7c 01 00 00        lea      ecx, [edi+0x17c]
+6f082adc  e8 ff e7 fc ff           call     0x6f0512e0
+6f082ae1  8b 86 88 01 00 00        mov      eax, [esi+0x188]
+6f082ae7  89 87 88 01 00 00        mov      [edi+0x188], eax
+6f082aed  8b 86 14 01 00 00        mov      eax, [esi+0x114]
+6f082af3  89 87 14 01 00 00        mov      [edi+0x114], eax
+6f082af9  5f                       pop      edi
+6f082afa  5e                       pop      esi
+6f082afb  c3                       ret      
+
+============================== TEXTBUTTON 0x6f084280 0x6f084280..0x6f0842bf ==============================
+6f084280  56                       push     esi
+6f084281  8b f2                    mov      esi, edx
+6f084283  57                       push     edi
+6f084284  8b f9                    mov      edi, ecx
+6f084286  85 f6                    test     esi, esi
+6f084288  74 33                    je       0x6f0842bd
+6f08428a  3b fe                    cmp      edi, esi
+6f08428c  74 2f                    je       0x6f0842bd
+6f08428e  e8 9d cb ff ff           call     0x6f080e30
+6f084293  8b 86 9c 01 00 00        mov      eax, [esi+0x19c]
+6f084299  8d 8f 90 01 00 00        lea      ecx, [edi+0x190]
+6f08429f  89 87 9c 01 00 00        mov      [edi+0x19c], eax
+6f0842a5  8b 86 a0 01 00 00        mov      eax, [esi+0x1a0]
+6f0842ab  89 87 a0 01 00 00        mov      [edi+0x1a0], eax
+6f0842b1  8d 86 90 01 00 00        lea      eax, [esi+0x190]
+6f0842b7  50                       push     eax
+6f0842b8  e8 23 d0 fc ff           call     0x6f0512e0
+6f0842bd  5f                       pop      edi
+6f0842be  5e                       pop      esi
+6f0842bf  c3                       ret      
+
+============================== CHECKBOX 0x6f084520 0x6f084520..0x6f084594 ==============================
+6f084520  56                       push     esi
+6f084521  8b f2                    mov      esi, edx
+6f084523  57                       push     edi
+6f084524  8b f9                    mov      edi, ecx
+6f084526  85 f6                    test     esi, esi
+6f084528  74 68                    je       0x6f084592
+6f08452a  3b fe                    cmp      edi, esi
+6f08452c  74 64                    je       0x6f084592
+6f08452e  53                       push     ebx
+6f08452f  e8 cc bb ff ff           call     0x6f080100
+6f084534  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+6f08453a  8d 8e 94 01 00 00        lea      ecx, [esi+0x194]
+6f084540  89 87 90 01 00 00        mov      [edi+0x190], eax
+6f084546  e8 a5 d1 fc ff           call     0x6f0516f0
+6f08454b  bb 90 0d 95 6f           mov      ebx, 0x6f950d90
+6f084550  85 c0                    test     eax, eax
+6f084552  8b cb                    mov      ecx, ebx
+6f084554  0f 45 c8                 cmovne   ecx, eax
+6f084557  80 39 00                 cmp      byte [ecx], 0x0
+6f08455a  74 12                    je       0x6f08456e
+6f08455c  8d 86 94 01 00 00        lea      eax, [esi+0x194]
+6f084562  50                       push     eax
+6f084563  8d 8f 94 01 00 00        lea      ecx, [edi+0x194]
+6f084569  e8 72 cd fc ff           call     0x6f0512e0
+6f08456e  81 c6 a0 01 00 00        add      esi, 0x1a0
+6f084574  8b ce                    mov      ecx, esi
+6f084576  e8 75 d1 fc ff           call     0x6f0516f0
+6f08457b  85 c0                    test     eax, eax
+6f08457d  0f 45 d8                 cmovne   ebx, eax
+6f084580  80 3b 00                 cmp      byte [ebx], 0x0
+6f084583  5b                       pop      ebx
+6f084584  74 0c                    je       0x6f084592
+6f084586  56                       push     esi
+6f084587  8d 8f a0 01 00 00        lea      ecx, [edi+0x1a0]
+6f08458d  e8 4e cd fc ff           call     0x6f0512e0
+6f084592  5f                       pop      edi
+6f084593  5e                       pop      esi
+6f084594  c3                       ret      
+
+============================== EDITBOX 0x6f084bf0 0x6f084bf0..0x6f084cef ==============================
+6f084bf0  56                       push     esi
+6f084bf1  8b f2                    mov      esi, edx
+6f084bf3  57                       push     edi
+6f084bf4  8b f9                    mov      edi, ecx
+6f084bf6  85 f6                    test     esi, esi
+6f084bf8  0f 84 ef 00 00 00        je       0x6f084ced
+6f084bfe  3b fe                    cmp      edi, esi
+6f084c00  0f 84 e7 00 00 00        je       0x6f084ced
+6f084c06  e8 f5 b4 ff ff           call     0x6f080100
+6f084c0b  8b 87 94 01 00 00        mov      eax, [edi+0x194]
+6f084c11  85 c0                    test     eax, eax
+6f084c13  74 12                    je       0x6f084c27
+6f084c15  6a 00                    push     0x0
+6f084c17  68 fb 00 00 00           push     0xfb
+6f084c1c  68 78 9e 95 6f           push     0x6f959e78
+6f084c21  50                       push     eax
+6f084c22  e8 a7 b9 09 00           call     0x6f1205ce
+6f084c27  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+6f084c2d  89 87 90 01 00 00        mov      [edi+0x190], eax
+6f084c33  8b 86 94 01 00 00        mov      eax, [esi+0x194]
+6f084c39  85 c0                    test     eax, eax
+6f084c3b  74 12                    je       0x6f084c4f
+6f084c3d  68 fe 00 00 00           push     0xfe
+6f084c42  68 78 9e 95 6f           push     0x6f959e78
+6f084c47  50                       push     eax
+6f084c48  e8 3b ba 09 00           call     0x6f120688
+6f084c4d  eb 02                    jmp      0x6f084c51
+6f084c4f  33 c0                    xor      eax, eax
+6f084c51  89 87 94 01 00 00        mov      [edi+0x194], eax
+6f084c57  8d 8f dc 01 00 00        lea      ecx, [edi+0x1dc]
+6f084c5d  8b 86 98 01 00 00        mov      eax, [esi+0x198]
+6f084c63  89 87 98 01 00 00        mov      [edi+0x198], eax
+6f084c69  8b 86 9c 01 00 00        mov      eax, [esi+0x19c]
+6f084c6f  89 87 9c 01 00 00        mov      [edi+0x19c], eax
+6f084c75  8b 86 a0 01 00 00        mov      eax, [esi+0x1a0]
+6f084c7b  89 87 a0 01 00 00        mov      [edi+0x1a0], eax
+6f084c81  f3 0f 6f 86 a4 01 00 00  movdqu   xmm0, [esi+0x1a4]
+6f084c89  f3 0f 7f 87 a4 01 00 00  movdqu   [edi+0x1a4], xmm0
+6f084c91  f3 0f 6f 86 b4 01 00 00  movdqu   xmm0, [esi+0x1b4]
+6f084c99  f3 0f 7f 87 b4 01 00 00  movdqu   [edi+0x1b4], xmm0
+6f084ca1  f3 0f 6f 86 c4 01 00 00  movdqu   xmm0, [esi+0x1c4]
+6f084ca9  f3 0f 7f 87 c4 01 00 00  movdqu   [edi+0x1c4], xmm0
+6f084cb1  8b 86 d4 01 00 00        mov      eax, [esi+0x1d4]
+6f084cb7  89 87 d4 01 00 00        mov      [edi+0x1d4], eax
+6f084cbd  8b 86 d8 01 00 00        mov      eax, [esi+0x1d8]
+6f084cc3  89 87 d8 01 00 00        mov      [edi+0x1d8], eax
+6f084cc9  8b 86 e8 01 00 00        mov      eax, [esi+0x1e8]
+6f084ccf  89 87 e8 01 00 00        mov      [edi+0x1e8], eax
+6f084cd5  8b 86 ec 01 00 00        mov      eax, [esi+0x1ec]
+6f084cdb  89 87 ec 01 00 00        mov      [edi+0x1ec], eax
+6f084ce1  8d 86 dc 01 00 00        lea      eax, [esi+0x1dc]
+6f084ce7  50                       push     eax
+6f084ce8  e8 f3 c5 fc ff           call     0x6f0512e0
+6f084ced  5f                       pop      edi
+6f084cee  5e                       pop      esi
+6f084cef  c3                       ret      
+
+============================== SLIDER 0x6f085b00 0x6f085b00..0x6f085b91 ==============================
+6f085b00  56                       push     esi
+6f085b01  8b f2                    mov      esi, edx
+6f085b03  57                       push     edi
+6f085b04  8b f9                    mov      edi, ecx
+6f085b06  85 f6                    test     esi, esi
+6f085b08  0f 84 81 00 00 00        je       0x6f085b8f
+6f085b0e  3b fe                    cmp      edi, esi
+6f085b10  74 7d                    je       0x6f085b8f
+6f085b12  e8 e9 a5 ff ff           call     0x6f080100
+6f085b17  8d 86 90 01 00 00        lea      eax, [esi+0x190]
+6f085b1d  50                       push     eax
+6f085b1e  8d 8f 90 01 00 00        lea      ecx, [edi+0x190]
+6f085b24  e8 b7 b7 fc ff           call     0x6f0512e0
+6f085b29  8d 86 9c 01 00 00        lea      eax, [esi+0x19c]
+6f085b2f  50                       push     eax
+6f085b30  8d 8f 9c 01 00 00        lea      ecx, [edi+0x19c]
+6f085b36  e8 a5 b7 fc ff           call     0x6f0512e0
+6f085b3b  8b 86 ac 01 00 00        mov      eax, [esi+0x1ac]
+6f085b41  89 87 ac 01 00 00        mov      [edi+0x1ac], eax
+6f085b47  8b 86 b0 01 00 00        mov      eax, [esi+0x1b0]
+6f085b4d  89 87 b0 01 00 00        mov      [edi+0x1b0], eax
+6f085b53  8b 86 b4 01 00 00        mov      eax, [esi+0x1b4]
+6f085b59  89 87 b4 01 00 00        mov      [edi+0x1b4], eax
+6f085b5f  8b 86 b8 01 00 00        mov      eax, [esi+0x1b8]
+6f085b65  89 87 b8 01 00 00        mov      [edi+0x1b8], eax
+6f085b6b  8b 86 bc 01 00 00        mov      eax, [esi+0x1bc]
+6f085b71  89 87 bc 01 00 00        mov      [edi+0x1bc], eax
+6f085b77  8b 86 c0 01 00 00        mov      eax, [esi+0x1c0]
+6f085b7d  89 87 c0 01 00 00        mov      [edi+0x1c0], eax
+6f085b83  8b 86 c4 01 00 00        mov      eax, [esi+0x1c4]
+6f085b89  89 87 c4 01 00 00        mov      [edi+0x1c4], eax
+6f085b8f  5f                       pop      edi
+6f085b90  5e                       pop      esi
+6f085b91  c3                       ret      
+
+============================== SCROLL 0x6f085fc0 0x6f085fc0..0x6f086005 ==============================
+6f085fc0  56                       push     esi
+6f085fc1  8b f2                    mov      esi, edx
+6f085fc3  57                       push     edi
+6f085fc4  8b f9                    mov      edi, ecx
+6f085fc6  85 f6                    test     esi, esi
+6f085fc8  74 39                    je       0x6f086003
+6f085fca  3b fe                    cmp      edi, esi
+6f085fcc  74 35                    je       0x6f086003
+6f085fce  e8 3d 8a fe ff           call     0x6f06ea10
+6f085fd3  8b 86 04 01 00 00        mov      eax, [esi+0x104]
+6f085fd9  89 87 04 01 00 00        mov      [edi+0x104], eax
+6f085fdf  8b 86 08 01 00 00        mov      eax, [esi+0x108]
+6f085fe5  89 87 08 01 00 00        mov      [edi+0x108], eax
+6f085feb  8b 86 0c 01 00 00        mov      eax, [esi+0x10c]
+6f085ff1  89 87 0c 01 00 00        mov      [edi+0x10c], eax
+6f085ff7  8b 86 10 01 00 00        mov      eax, [esi+0x110]
+6f085ffd  89 87 10 01 00 00        mov      [edi+0x110], eax
+6f086003  5f                       pop      edi
+6f086004  5e                       pop      esi
+6f086005  c3                       ret      
+
+============================== SCROLLBAR 0x6f086550 0x6f086550..0x6f0865ad ==============================
+6f086550  56                       push     esi
+6f086551  8b f2                    mov      esi, edx
+6f086553  57                       push     edi
+6f086554  8b f9                    mov      edi, ecx
+6f086556  85 f6                    test     esi, esi
+6f086558  74 51                    je       0x6f0865ab
+6f08655a  3b fe                    cmp      edi, esi
+6f08655c  74 4d                    je       0x6f0865ab
+6f08655e  e8 9d f5 ff ff           call     0x6f085b00
+6f086563  8d 86 c8 01 00 00        lea      eax, [esi+0x1c8]
+6f086569  50                       push     eax
+6f08656a  8d 8f c8 01 00 00        lea      ecx, [edi+0x1c8]
+6f086570  e8 6b ad fc ff           call     0x6f0512e0
+6f086575  8d 86 d4 01 00 00        lea      eax, [esi+0x1d4]
+6f08657b  50                       push     eax
+6f08657c  8d 8f d4 01 00 00        lea      ecx, [edi+0x1d4]
+6f086582  e8 59 ad fc ff           call     0x6f0512e0
+6f086587  8d 86 e0 01 00 00        lea      eax, [esi+0x1e0]
+6f08658d  50                       push     eax
+6f08658e  8d 8f e0 01 00 00        lea      ecx, [edi+0x1e0]
+6f086594  e8 47 ad fc ff           call     0x6f0512e0
+6f086599  8d 86 ec 01 00 00        lea      eax, [esi+0x1ec]
+6f08659f  50                       push     eax
+6f0865a0  8d 8f ec 01 00 00        lea      ecx, [edi+0x1ec]
+6f0865a6  e8 35 ad fc ff           call     0x6f0512e0
+6f0865ab  5f                       pop      edi
+6f0865ac  5e                       pop      esi
+6f0865ad  c3                       ret      
+
+============================== RADIOGROUP 0x6f0879c0 0x6f0879c0..0x6f0879cc ==============================
+6f0879c0  85 d2                    test     edx, edx
+6f0879c2  74 08                    je       0x6f0879cc
+6f0879c4  3b ca                    cmp      ecx, edx
+6f0879c6  0f 85 34 87 ff ff        jne      0x6f080100
+6f0879cc  c3                       ret      
+
+============================== LISTBOXITEM 0x6f088050 0x6f088050..0x6f088091 ==============================
+6f088050  56                       push     esi
+6f088051  8b f2                    mov      esi, edx
+6f088053  57                       push     edi
+6f088054  8b f9                    mov      edi, ecx
+6f088056  85 f6                    test     esi, esi
+6f088058  74 35                    je       0x6f08808f
+6f08805a  3b fe                    cmp      edi, esi
+6f08805c  74 31                    je       0x6f08808f
+6f08805e  e8 fd a0 ff ff           call     0x6f082160
+6f088063  8b 86 1c 02 00 00        mov      eax, [esi+0x21c]
+6f088069  89 87 1c 02 00 00        mov      [edi+0x21c], eax
+6f08806f  f3 0f 6f 86 fc 01 00 00  movdqu   xmm0, [esi+0x1fc]
+6f088077  f3 0f 7f 87 fc 01 00 00  movdqu   [edi+0x1fc], xmm0
+6f08807f  f3 0f 6f 86 0c 02 00 00  movdqu   xmm0, [esi+0x20c]
+6f088087  f3 0f 7f 87 0c 02 00 00  movdqu   [edi+0x20c], xmm0
+6f08808f  5f                       pop      edi
+6f088090  5e                       pop      esi
+6f088091  c3                       ret      
+
+============================== LISTBOX 0x6f089210 0x6f089210..0x6f08926d ==============================
+6f089210  56                       push     esi
+6f089211  8b f2                    mov      esi, edx
+6f089213  57                       push     edi
+6f089214  8b f9                    mov      edi, ecx
+6f089216  85 f6                    test     esi, esi
+6f089218  74 51                    je       0x6f08926b
+6f08921a  3b fe                    cmp      edi, esi
+6f08921c  74 4d                    je       0x6f08926b
+6f08921e  8b 86 b8 01 00 00        mov      eax, [esi+0x1b8]
+6f089224  8d 8f c8 01 00 00        lea      ecx, [edi+0x1c8]
+6f08922a  89 87 b8 01 00 00        mov      [edi+0x1b8], eax
+6f089230  8b 86 c0 01 00 00        mov      eax, [esi+0x1c0]
+6f089236  89 87 c0 01 00 00        mov      [edi+0x1c0], eax
+6f08923c  8b 86 bc 01 00 00        mov      eax, [esi+0x1bc]
+6f089242  89 87 bc 01 00 00        mov      [edi+0x1bc], eax
+6f089248  8b 86 c4 01 00 00        mov      eax, [esi+0x1c4]
+6f08924e  89 87 c4 01 00 00        mov      [edi+0x1c4], eax
+6f089254  8d 86 c8 01 00 00        lea      eax, [esi+0x1c8]
+6f08925a  50                       push     eax
+6f08925b  e8 80 80 fc ff           call     0x6f0512e0
+6f089260  8b cf                    mov      ecx, edi
+6f089262  8b d6                    mov      edx, esi
+6f089264  5f                       pop      edi
+6f089265  5e                       pop      esi
+6f089266  e9 95 6e ff ff           jmp      0x6f080100
+6f08926b  5f                       pop      edi
+6f08926c  5e                       pop      esi
+6f08926d  c3                       ret      
+
+============================== STATUSBAR 0x6f08a380 0x6f08a380..0x6f08a3d7 ==============================
+6f08a380  56                       push     esi
+6f08a381  8b f2                    mov      esi, edx
+6f08a383  57                       push     edi
+6f08a384  8b f9                    mov      edi, ecx
+6f08a386  85 f6                    test     esi, esi
+6f08a388  74 4b                    je       0x6f08a3d5
+6f08a38a  3b fe                    cmp      edi, esi
+6f08a38c  74 47                    je       0x6f08a3d5
+6f08a38e  e8 2d 6d ff ff           call     0x6f0810c0
+6f08a393  8b 86 1c 01 00 00        mov      eax, [esi+0x11c]
+6f08a399  8d 8f 2c 01 00 00        lea      ecx, [edi+0x12c]
+6f08a39f  89 87 1c 01 00 00        mov      [edi+0x11c], eax
+6f08a3a5  8b 86 20 01 00 00        mov      eax, [esi+0x120]
+6f08a3ab  89 87 20 01 00 00        mov      [edi+0x120], eax
+6f08a3b1  8b 86 24 01 00 00        mov      eax, [esi+0x124]
+6f08a3b7  89 87 24 01 00 00        mov      [edi+0x124], eax
+6f08a3bd  8b 86 28 01 00 00        mov      eax, [esi+0x128]
+6f08a3c3  89 87 28 01 00 00        mov      [edi+0x128], eax
+6f08a3c9  8d 86 2c 01 00 00        lea      eax, [esi+0x12c]
+6f08a3cf  50                       push     eax
+6f08a3d0  e8 0b 6f fc ff           call     0x6f0512e0
+6f08a3d5  5f                       pop      edi
+6f08a3d6  5e                       pop      esi
+6f08a3d7  c3                       ret      
+
+============================== HIGHLIGHT 0x6f08a890 0x6f08a890..0x6f08a941 ==============================
+6f08a890  56                       push     esi
+6f08a891  8b f2                    mov      esi, edx
+6f08a893  57                       push     edi
+6f08a894  8b f9                    mov      edi, ecx
+6f08a896  85 f6                    test     esi, esi
+6f08a898  0f 84 a1 00 00 00        je       0x6f08a93f
+6f08a89e  3b fe                    cmp      edi, esi
+6f08a8a0  0f 84 99 00 00 00        je       0x6f08a93f
+6f08a8a6  53                       push     ebx
+6f08a8a7  e8 64 41 fe ff           call     0x6f06ea10
+6f08a8ac  8b 86 04 01 00 00        mov      eax, [esi+0x104]
+6f08a8b2  8d 9e 28 01 00 00        lea      ebx, [esi+0x128]
+6f08a8b8  89 87 04 01 00 00        mov      [edi+0x104], eax
+6f08a8be  8b cb                    mov      ecx, ebx
+6f08a8c0  f3 0f 6f 86 08 01 00 00  movdqu   xmm0, [esi+0x108]
+6f08a8c8  f3 0f 7f 87 08 01 00 00  movdqu   [edi+0x108], xmm0
+6f08a8d0  8b 86 18 01 00 00        mov      eax, [esi+0x118]
+6f08a8d6  89 87 18 01 00 00        mov      [edi+0x118], eax
+6f08a8dc  8b 86 1c 01 00 00        mov      eax, [esi+0x11c]
+6f08a8e2  89 87 1c 01 00 00        mov      [edi+0x11c], eax
+6f08a8e8  8b 86 20 01 00 00        mov      eax, [esi+0x120]
+6f08a8ee  89 87 20 01 00 00        mov      [edi+0x120], eax
+6f08a8f4  8b 86 24 01 00 00        mov      eax, [esi+0x124]
+6f08a8fa  89 87 24 01 00 00        mov      [edi+0x124], eax
+6f08a900  8b 86 34 01 00 00        mov      eax, [esi+0x134]
+6f08a906  89 87 34 01 00 00        mov      [edi+0x134], eax
+6f08a90c  e8 df 6d fc ff           call     0x6f0516f0
+6f08a911  be 90 0d 95 6f           mov      esi, 0x6f950d90
+6f08a916  85 c0                    test     eax, eax
+6f08a918  8b ce                    mov      ecx, esi
+6f08a91a  0f 45 c8                 cmovne   ecx, eax
+6f08a91d  85 c9                    test     ecx, ecx
+6f08a91f  74 1d                    je       0x6f08a93e
+6f08a921  8b cb                    mov      ecx, ebx
+6f08a923  e8 c8 6d fc ff           call     0x6f0516f0
+6f08a928  85 c0                    test     eax, eax
+6f08a92a  0f 45 f0                 cmovne   esi, eax
+6f08a92d  80 3e 00                 cmp      byte [esi], 0x0
+6f08a930  74 0c                    je       0x6f08a93e
+6f08a932  53                       push     ebx
+6f08a933  8d 8f 28 01 00 00        lea      ecx, [edi+0x128]
+6f08a939  e8 a2 69 fc ff           call     0x6f0512e0
+6f08a93e  5b                       pop      ebx
+6f08a93f  5f                       pop      edi
+6f08a940  5e                       pop      esi
+6f08a941  c3                       ret      
+
+============================== MODEL 0x6f08b050 0x6f08b050..0x6f08b06f ==============================
+6f08b050  56                       push     esi
+6f08b051  57                       push     edi
+6f08b052  8b f2                    mov      esi, edx
+6f08b054  8b f9                    mov      edi, ecx
+6f08b056  e8 b5 39 fe ff           call     0x6f06ea10
+6f08b05b  8d 86 04 01 00 00        lea      eax, [esi+0x104]
+6f08b061  50                       push     eax
+6f08b062  8d 8f 04 01 00 00        lea      ecx, [edi+0x104]
+6f08b068  e8 73 62 fc ff           call     0x6f0512e0
+6f08b06d  5f                       pop      edi
+6f08b06e  5e                       pop      esi
+6f08b06f  c3                       ret      
+
+============================== DIALOG 0x6f08b3d0 0x6f08b3d0..0x6f08b41b ==============================
+6f08b3d0  56                       push     esi
+6f08b3d1  8b f2                    mov      esi, edx
+6f08b3d3  57                       push     edi
+6f08b3d4  8b f9                    mov      edi, ecx
+6f08b3d6  85 f6                    test     esi, esi
+6f08b3d8  74 3f                    je       0x6f08b419
+6f08b3da  3b fe                    cmp      edi, esi
+6f08b3dc  74 3b                    je       0x6f08b419
+6f08b3de  e8 2d 36 fe ff           call     0x6f06ea10
+6f08b3e3  8d 86 04 01 00 00        lea      eax, [esi+0x104]
+6f08b3e9  50                       push     eax
+6f08b3ea  8d 8f 04 01 00 00        lea      ecx, [edi+0x104]
+6f08b3f0  e8 eb 5e fc ff           call     0x6f0512e0
+6f08b3f5  8d 86 10 01 00 00        lea      eax, [esi+0x110]
+6f08b3fb  50                       push     eax
+6f08b3fc  8d 8f 10 01 00 00        lea      ecx, [edi+0x110]
+6f08b402  e8 d9 5e fc ff           call     0x6f0512e0
+6f08b407  8d 86 1c 01 00 00        lea      eax, [esi+0x11c]
+6f08b40d  50                       push     eax
+6f08b40e  8d 8f 1c 01 00 00        lea      ecx, [edi+0x11c]
+6f08b414  e8 c7 5e fc ff           call     0x6f0512e0
+6f08b419  5f                       pop      edi
+6f08b41a  5e                       pop      esi
+6f08b41b  c3                       ret      
+
+============================== MENU 0x6f08bb30 0x6f08bb30..0x6f08bba8 ==============================
+6f08bb30  56                       push     esi
+6f08bb31  8b f2                    mov      esi, edx
+6f08bb33  57                       push     edi
+6f08bb34  8b f9                    mov      edi, ecx
+6f08bb36  85 f6                    test     esi, esi
+6f08bb38  74 6c                    je       0x6f08bba6
+6f08bb3a  3b fe                    cmp      edi, esi
+6f08bb3c  74 68                    je       0x6f08bba6
+6f08bb3e  e8 bd 45 ff ff           call     0x6f080100
+6f08bb43  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+6f08bb49  89 87 90 01 00 00        mov      [edi+0x190], eax
+6f08bb4f  8b 86 a4 01 00 00        mov      eax, [esi+0x1a4]
+6f08bb55  89 87 a4 01 00 00        mov      [edi+0x1a4], eax
+6f08bb5b  f3 0f 6f 86 a8 01 00 00  movdqu   xmm0, [esi+0x1a8]
+6f08bb63  f3 0f 7f 87 a8 01 00 00  movdqu   [edi+0x1a8], xmm0
+6f08bb6b  8b 86 b8 01 00 00        mov      eax, [esi+0x1b8]
+6f08bb71  89 87 b8 01 00 00        mov      [edi+0x1b8], eax
+6f08bb77  8b 86 bc 01 00 00        mov      eax, [esi+0x1bc]
+6f08bb7d  81 c6 94 01 00 00        add      esi, 0x194
+6f08bb83  89 87 bc 01 00 00        mov      [edi+0x1bc], eax
+6f08bb89  81 c7 94 01 00 00        add      edi, 0x194
+6f08bb8f  3b fe                    cmp      edi, esi
+6f08bb91  74 0d                    je       0x6f08bba0
+6f08bb93  ff 76 08                 push     [esi+0x8]
+6f08bb96  8b cf                    mov      ecx, edi
+6f08bb98  ff 76 04                 push     [esi+0x4]
+6f08bb9b  e8 f0 9d fe ff           call     0x6f075990
+6f08bba0  8b 46 0c                 mov      eax, [esi+0xc]
+6f08bba3  89 47 0c                 mov      [edi+0xc], eax
+6f08bba6  5f                       pop      edi
+6f08bba7  5e                       pop      esi
+6f08bba8  c3                       ret      
+
+============================== POPUPMENU 0x6f08c540 0x6f08c540..0x6f08c5a3 ==============================
+6f08c540  56                       push     esi
+6f08c541  8b f2                    mov      esi, edx
+6f08c543  57                       push     edi
+6f08c544  8b f9                    mov      edi, ecx
+6f08c546  85 f6                    test     esi, esi
+6f08c548  74 57                    je       0x6f08c5a1
+6f08c54a  3b fe                    cmp      edi, esi
+6f08c54c  74 53                    je       0x6f08c5a1
+6f08c54e  e8 ad 3b ff ff           call     0x6f080100
+6f08c553  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+6f08c559  8d 8f 94 01 00 00        lea      ecx, [edi+0x194]
+6f08c55f  89 87 90 01 00 00        mov      [edi+0x190], eax
+6f08c565  8d 86 94 01 00 00        lea      eax, [esi+0x194]
+6f08c56b  50                       push     eax
+6f08c56c  e8 6f 4d fc ff           call     0x6f0512e0
+6f08c571  8d 86 a0 01 00 00        lea      eax, [esi+0x1a0]
+6f08c577  50                       push     eax
+6f08c578  8d 8f a0 01 00 00        lea      ecx, [edi+0x1a0]
+6f08c57e  e8 5d 4d fc ff           call     0x6f0512e0
+6f08c583  8d 86 ac 01 00 00        lea      eax, [esi+0x1ac]
+6f08c589  50                       push     eax
+6f08c58a  8d 8f ac 01 00 00        lea      ecx, [edi+0x1ac]
+6f08c590  e8 4b 4d fc ff           call     0x6f0512e0
+6f08c595  8b 86 c4 01 00 00        mov      eax, [esi+0x1c4]
+6f08c59b  89 87 c4 01 00 00        mov      [edi+0x1c4], eax
+6f08c5a1  5f                       pop      edi
+6f08c5a2  5e                       pop      esi
+6f08c5a3  c3                       ret      
+
+============================== CHATDISPLAY 0x6f08ca00 0x6f08ca00..0x6f08ca5d ==============================
+6f08ca00  56                       push     esi
+6f08ca01  8b f2                    mov      esi, edx
+6f08ca03  57                       push     edi
+6f08ca04  8b f9                    mov      edi, ecx
+6f08ca06  85 f6                    test     esi, esi
+6f08ca08  74 51                    je       0x6f08ca5b
+6f08ca0a  3b fe                    cmp      edi, esi
+6f08ca0c  74 4d                    je       0x6f08ca5b
+6f08ca0e  e8 ed 36 ff ff           call     0x6f080100
+6f08ca13  8d 86 90 01 00 00        lea      eax, [esi+0x190]
+6f08ca19  50                       push     eax
+6f08ca1a  8d 8f 90 01 00 00        lea      ecx, [edi+0x190]
+6f08ca20  e8 bb 48 fc ff           call     0x6f0512e0
+6f08ca25  8d 86 9c 01 00 00        lea      eax, [esi+0x19c]
+6f08ca2b  50                       push     eax
+6f08ca2c  8d 8f 9c 01 00 00        lea      ecx, [edi+0x19c]
+6f08ca32  e8 a9 48 fc ff           call     0x6f0512e0
+6f08ca37  8b 86 b8 01 00 00        mov      eax, [esi+0x1b8]
+6f08ca3d  89 87 b8 01 00 00        mov      [edi+0x1b8], eax
+6f08ca43  8b 86 b0 01 00 00        mov      eax, [esi+0x1b0]
+6f08ca49  89 87 b0 01 00 00        mov      [edi+0x1b0], eax
+6f08ca4f  8b 86 b4 01 00 00        mov      eax, [esi+0x1b4]
+6f08ca55  89 87 b4 01 00 00        mov      [edi+0x1b4], eax
+6f08ca5b  5f                       pop      edi
+6f08ca5c  5e                       pop      esi
+6f08ca5d  c3                       ret      
+
+============================== TEXTAREA 0x6f08d2e0 0x6f08d2e0..0x6f08d343 ==============================
+6f08d2e0  56                       push     esi
+6f08d2e1  8b f2                    mov      esi, edx
+6f08d2e3  57                       push     edi
+6f08d2e4  8b f9                    mov      edi, ecx
+6f08d2e6  85 f6                    test     esi, esi
+6f08d2e8  74 57                    je       0x6f08d341
+6f08d2ea  3b fe                    cmp      edi, esi
+6f08d2ec  74 53                    je       0x6f08d341
+6f08d2ee  e8 0d 2e ff ff           call     0x6f080100
+6f08d2f3  8d 86 90 01 00 00        lea      eax, [esi+0x190]
+6f08d2f9  50                       push     eax
+6f08d2fa  8d 8f 90 01 00 00        lea      ecx, [edi+0x190]
+6f08d300  e8 db 3f fc ff           call     0x6f0512e0
+6f08d305  8b 86 b0 01 00 00        mov      eax, [esi+0x1b0]
+6f08d30b  89 87 b0 01 00 00        mov      [edi+0x1b0], eax
+6f08d311  8b 86 a0 01 00 00        mov      eax, [esi+0x1a0]
+6f08d317  89 87 a0 01 00 00        mov      [edi+0x1a0], eax
+6f08d31d  8b 86 a4 01 00 00        mov      eax, [esi+0x1a4]
+6f08d323  89 87 a4 01 00 00        mov      [edi+0x1a4], eax
+6f08d329  8b 86 ac 01 00 00        mov      eax, [esi+0x1ac]
+6f08d32f  89 87 ac 01 00 00        mov      [edi+0x1ac], eax
+6f08d335  8b 86 a8 01 00 00        mov      eax, [esi+0x1a8]
+6f08d33b  89 87 a8 01 00 00        mov      [edi+0x1a8], eax
+6f08d341  5f                       pop      edi
+6f08d342  5e                       pop      esi
+6f08d343  c3                       ret      
+
+============================== LISTBUTTON 0x6f08d4a0 0x6f08d4a0..0x6f08d4cd ==============================
+6f08d4a0  56                       push     esi
+6f08d4a1  8b f2                    mov      esi, edx
+6f08d4a3  57                       push     edi
+6f08d4a4  8b f9                    mov      edi, ecx
+6f08d4a6  85 f6                    test     esi, esi
+6f08d4a8  74 21                    je       0x6f08d4cb
+6f08d4aa  3b fe                    cmp      edi, esi
+6f08d4ac  74 1d                    je       0x6f08d4cb
+6f08d4ae  e8 4d 2c ff ff           call     0x6f080100
+6f08d4b3  8b 86 94 01 00 00        mov      eax, [esi+0x194]
+6f08d4b9  89 87 94 01 00 00        mov      [edi+0x194], eax
+6f08d4bf  8b 86 90 01 00 00        mov      eax, [esi+0x190]
+6f08d4c5  89 87 90 01 00 00        mov      [edi+0x190], eax
+6f08d4cb  5f                       pop      edi
+6f08d4cc  5e                       pop      esi
+6f08d4cd  c3                       ret      
+
+============================== SIMPLETOP 0x6f08d610 0x6f08d610..0x6f08d61c ==============================
+6f08d610  85 d2                    test     edx, edx
+6f08d612  74 08                    je       0x6f08d61c
+6f08d614  3b ca                    cmp      ecx, edx
+6f08d616  0f 85 f4 13 fe ff        jne      0x6f06ea10
+6f08d61c  c3                       ret      
+
+============================== SIMPLEFRAME 0x6f06eb80 0x6f06eb80..0x6f06edf9;0x6f06ee00..0x6f06ef7e ==============================
+6f06eb80  55                       push     ebp
+6f06eb81  8b ec                    mov      ebp, esp
+6f06eb83  6a ff                    push     -0x1
+6f06eb85  68 a2 24 8b 6f           push     0x6f8b24a2
+6f06eb8a  64 a1 00 00 00 00        mov      eax, fs:[0x0]
+6f06eb90  50                       push     eax
+6f06eb91  83 ec 28                 sub      esp, 0x28
+6f06eb94  53                       push     ebx
+6f06eb95  56                       push     esi
+6f06eb96  57                       push     edi
+6f06eb97  a1 74 a7 b6 6f           mov      eax, [0x6fb6a774]
+6f06eb9c  33 c5                    xor      eax, ebp
+6f06eb9e  50                       push     eax
+6f06eb9f  8d 45 f4                 lea      eax, [ebp-0xc]
+6f06eba2  64 a3 00 00 00 00        mov      fs:[0x0], eax
+6f06eba8  8b da                    mov      ebx, edx
+6f06ebaa  89 5d d4                 mov      [ebp-0x2c], ebx
+6f06ebad  8b f9                    mov      edi, ecx
+6f06ebaf  89 7d e4                 mov      [ebp-0x1c], edi
+6f06ebb2  85 db                    test     ebx, ebx
+6f06ebb4  0f 84 b3 03 00 00        je       0x6f06ef6d
+6f06ebba  3b fb                    cmp      edi, ebx
+6f06ebbc  0f 84 ab 03 00 00        je       0x6f06ef6d
+6f06ebc2  e8 c9 fd ff ff           call     0x6f06e990
+6f06ebc7  8b 43 50                 mov      eax, [ebx+0x50]
+6f06ebca  8d 73 78                 lea      esi, [ebx+0x78]
+6f06ebcd  89 47 50                 mov      [edi+0x50], eax
+6f06ebd0  8b 43 54                 mov      eax, [ebx+0x54]
+6f06ebd3  89 47 54                 mov      [edi+0x54], eax
+6f06ebd6  8b 43 58                 mov      eax, [ebx+0x58]
+6f06ebd9  89 47 58                 mov      [edi+0x58], eax
+6f06ebdc  8b 43 5c                 mov      eax, [ebx+0x5c]
+6f06ebdf  89 47 5c                 mov      [edi+0x5c], eax
+6f06ebe2  f3 0f 6f 43 60           movdqu   xmm0, [ebx+0x60]
+6f06ebe7  f3 0f 7f 47 60           movdqu   [edi+0x60], xmm0
+6f06ebec  8a 43 70                 mov      eax, [ebx+0x70]
+6f06ebef  88 47 70                 mov      [edi+0x70], eax
+6f06ebf2  83 c7 78                 add      edi, 0x78
+6f06ebf5  3b fe                    cmp      edi, esi
+6f06ebf7  74 0d                    je       0x6f06ec06
+6f06ebf9  ff 76 08                 push     [esi+0x8]
+6f06ebfc  8b cf                    mov      ecx, edi
+6f06ebfe  ff 76 04                 push     [esi+0x4]
+6f06ec01  e8 1a 6e 00 00           call     0x6f075a20
+6f06ec06  8b 46 0c                 mov      eax, [esi+0xc]
+6f06ec09  81 c3 90 00 00 00        add      ebx, 0x90
+6f06ec0f  8b 75 e4                 mov      esi, [ebp-0x1c]
+6f06ec12  89 47 0c                 mov      [edi+0xc], eax
+6f06ec15  81 c6 e4 00 00 00        add      esi, 0xe4
+6f06ec1b  89 5d f0                 mov      [ebp-0x10], ebx
+6f06ec1e  c7 45 e8 05 00 00 00     mov      [ebp-0x18], 0x5
+6f06ec25  8b 46 a8                 mov      eax, [esi-0x58]
+6f06ec28  33 ff                    xor      edi, edi
+6f06ec2a  89 45 ec                 mov      [ebp-0x14], eax
+6f06ec2d  85 c0                    test     eax, eax
+6f06ec2f  74 2b                    je       0x6f06ec5c
+6f06ec31  8b 46 ac                 mov      eax, [esi-0x54]
+6f06ec34  8b 1c b8                 mov      ebx, [edi*4eax]
+6f06ec37  83 7b 24 00              cmp      [ebx+0x24], 0x0
+6f06ec3b  74 16                    je       0x6f06ec53
+6f06ec3d  8b cb                    mov      ecx, ebx
+6f06ec3f  e8 4c 59 ff ff           call     0x6f064590
+6f06ec44  6a 00                    push     0x0
+6f06ec46  6a ff                    push     -0x1
+6f06ec48  68 70 0b 95 6f           push     0x6f950b70
+6f06ec4d  53                       push     ebx
+6f06ec4e  e8 7b 19 0b 00           call     0x6f1205ce
+6f06ec53  47                       inc      edi
+6f06ec54  3b 7d ec                 cmp      edi, [ebp-0x14]
+6f06ec57  72 d8                    jb       0x6f06ec31
+6f06ec59  8b 5d f0                 mov      ebx, [ebp-0x10]
+6f06ec5c  8b 46 ac                 mov      eax, [esi-0x54]
+6f06ec5f  85 c0                    test     eax, eax
+6f06ec61  74 0f                    je       0x6f06ec72
+6f06ec63  6a 00                    push     0x0
+6f06ec65  6a fe                    push     -0x2
+6f06ec67  68 58 c2 b7 6f           push     0x6fb7c258
+6f06ec6c  50                       push     eax
+6f06ec6d  e8 5c 19 0b 00           call     0x6f1205ce
+6f06ec72  8d 56 a4                 lea      edx, [esi-0x5c]
+6f06ec75  c7 46 a8 00 00 00 00     mov      [esi-0x58], 0x0
+6f06ec7c  c7 02 00 00 00 00        mov      [edx], 0x0
+6f06ec82  33 c9                    xor      ecx, ecx
+6f06ec84  c7 46 ac 00 00 00 00     mov      [esi-0x54], 0x0
+6f06ec8b  8b 43 fc                 mov      eax, [ebx-0x4]
+6f06ec8e  89 45 d8                 mov      [ebp-0x28], eax
+6f06ec91  89 4d ec                 mov      [ebp-0x14], ecx
+6f06ec94  85 c0                    test     eax, eax
+6f06ec96  0f 84 50 01 00 00        je       0x6f06edec
+6f06ec9c  8d 64 24 00              lea      esp, [esp+0x0]
+6f06eca0  8b 03                    mov      eax, [ebx]
+6f06eca2  8b 7e a8                 mov      edi, [esi-0x58]
+6f06eca5  47                       inc      edi
+6f06eca6  8b 1c 88                 mov      ebx, [ecx*4eax]
+6f06eca9  3b 3a                    cmp      edi, [edx]
+6f06ecab  76 55                    jbe      0x6f06ed02
+6f06ecad  8b 4e b0                 mov      ecx, [esi-0x50]
+6f06ecb0  85 c9                    test     ecx, ecx
+6f06ecb2  75 30                    jne      0x6f06ece4
+6f06ecb4  8b cf                    mov      ecx, edi
+6f06ecb6  83 ff 40                 cmp      edi, 0x40
+6f06ecb9  73 1d                    jae      0x6f06ecd8
+6f06ecbb  8d 47 ff                 lea      eax, [edi-0x1]
+6f06ecbe  23 c7                    and      eax, edi
+6f06ecc0  74 09                    je       0x6f06eccb
+6f06ecc2  8b c8                    mov      ecx, eax
+6f06ecc4  8d 41 ff                 lea      eax, [ecx-0x1]
+6f06ecc7  23 c1                    and      eax, ecx
+6f06ecc9  75 f7                    jne      0x6f06ecc2
+6f06eccb  83 f9 01                 cmp      ecx, 0x1
+6f06ecce  b8 01 00 00 00           mov      eax, 0x1
+6f06ecd3  0f 42 c8                 cmovb    ecx, eax
+6f06ecd6  eb 0c                    jmp      0x6f06ece4
+6f06ecd8  c7 46 b0 40 00 00 00     mov      [esi-0x50], 0x40
+6f06ecdf  b9 40 00 00 00           mov      ecx, 0x40
+6f06ece4  33 d2                    xor      edx, edx
+6f06ece6  8b c7                    mov      eax, edi
+6f06ece8  f7 f1                    div      ecx
+6f06ecea  85 d2                    test     edx, edx
+6f06ecec  74 04                    je       0x6f06ecf2
+6f06ecee  2b ca                    sub      ecx, edx
+6f06ecf0  03 f9                    add      edi, ecx
+6f06ecf2  57                       push     edi
+6f06ecf3  8d 7e a4                 lea      edi, [esi-0x5c]
+6f06ecf6  8b cf                    mov      ecx, edi
+6f06ecf8  e8 73 67 00 00           call     0x6f075470
+6f06ecfd  8b 4d ec                 mov      ecx, [ebp-0x14]
+6f06ed00  eb 03                    jmp      0x6f06ed05
+6f06ed02  8d 7e a4                 lea      edi, [esi-0x5c]
+6f06ed05  8b 56 a8                 mov      edx, [esi-0x58]
+6f06ed08  8b 7f 08                 mov      edi, [edi+0x8]
+6f06ed0b  89 55 e0                 mov      [ebp-0x20], edx
+6f06ed0e  89 7d dc                 mov      [ebp-0x24], edi
+6f06ed11  8d 42 01                 lea      eax, [edx+0x1]
+6f06ed14  89 46 a8                 mov      [esi-0x58], eax
+6f06ed17  83 7b 24 00              cmp      [ebx+0x24], 0x0
+6f06ed1b  0f 84 b5 00 00 00        je       0x6f06edd6
+6f06ed21  6a 00                    push     0x0
+6f06ed23  68 26 08 00 00           push     0x826
+6f06ed28  68 b0 6d 95 6f           push     0x6f956db0
+6f06ed2d  6a 70                    push     0x70
+6f06ed2f  e8 f4 18 0b 00           call     0x6f120628
+6f06ed34  89 45 d0                 mov      [ebp-0x30], eax
+6f06ed37  89 45 cc                 mov      [ebp-0x34], eax
+6f06ed3a  c7 45 fc 00 00 00 00     mov      [ebp-0x4], 0x0
+6f06ed41  85 c0                    test     eax, eax
+6f06ed43  74 0b                    je       0x6f06ed50
+6f06ed45  8b c8                    mov      ecx, eax
+6f06ed47  e8 54 3a ff ff           call     0x6f0627a0
+6f06ed4c  8b f8                    mov      edi, eax
+6f06ed4e  eb 02                    jmp      0x6f06ed52
+6f06ed50  33 ff                    xor      edi, edi
+6f06ed52  8b 45 e0                 mov      eax, [ebp-0x20]
+6f06ed55  8b 4d dc                 mov      ecx, [ebp-0x24]
+6f06ed58  c7 45 fc ff ff ff ff     mov      [ebp-0x4], 0xffffffff
+6f06ed5f  89 3c 81                 mov      [eax*4ecx], edi
+6f06ed62  8d 43 18                 lea      eax, [ebx+0x18]
+6f06ed65  8d 4f 18                 lea      ecx, [edi+0x18]
+6f06ed68  50                       push     eax
+6f06ed69  e8 72 25 fe ff           call     0x6f0512e0
+6f06ed6e  8b 43 24                 mov      eax, [ebx+0x24]
+6f06ed71  8d 4f 28                 lea      ecx, [edi+0x28]
+6f06ed74  89 47 24                 mov      [edi+0x24], eax
+6f06ed77  8d 43 28                 lea      eax, [ebx+0x28]
+6f06ed7a  50                       push     eax
+6f06ed7b  e8 60 25 fe ff           call     0x6f0512e0
+6f06ed80  8b 43 34                 mov      eax, [ebx+0x34]
+6f06ed83  89 47 34                 mov      [edi+0x34], eax
+6f06ed86  8b 43 38                 mov      eax, [ebx+0x38]
+6f06ed89  89 47 38                 mov      [edi+0x38], eax
+6f06ed8c  8b 43 3c                 mov      eax, [ebx+0x3c]
+6f06ed8f  89 47 3c                 mov      [edi+0x3c], eax
+6f06ed92  8b 43 40                 mov      eax, [ebx+0x40]
+6f06ed95  89 47 40                 mov      [edi+0x40], eax
+6f06ed98  f3 0f 6f 43 44           movdqu   xmm0, [ebx+0x44]
+6f06ed9d  f3 0f 7f 47 44           movdqu   [edi+0x44], xmm0
+6f06eda2  8b 43 54                 mov      eax, [ebx+0x54]
+6f06eda5  89 47 54                 mov      [edi+0x54], eax
+6f06eda8  8b 43 58                 mov      eax, [ebx+0x58]
+6f06edab  89 47 58                 mov      [edi+0x58], eax
+6f06edae  8b 43 5c                 mov      eax, [ebx+0x5c]
+6f06edb1  83 c3 60                 add      ebx, 0x60
+6f06edb4  89 47 5c                 mov      [edi+0x5c], eax
+6f06edb7  83 c7 60                 add      edi, 0x60
+6f06edba  3b fb                    cmp      edi, ebx
+6f06edbc  74 0d                    je       0x6f06edcb
+6f06edbe  ff 73 08                 push     [ebx+0x8]
+6f06edc1  8b cf                    mov      ecx, edi
+6f06edc3  ff 73 04                 push     [ebx+0x4]
+6f06edc6  e8 55 6c 00 00           call     0x6f075a20
+6f06edcb  8b 43 0c                 mov      eax, [ebx+0xc]
+6f06edce  8b 4d ec                 mov      ecx, [ebp-0x14]
+6f06edd1  89 47 0c                 mov      [edi+0xc], eax
+6f06edd4  eb 03                    jmp      0x6f06edd9
+6f06edd6  89 1c 97                 mov      [edx*4edi], ebx
+6f06edd9  8b 5d f0                 mov      ebx, [ebp-0x10]
+6f06eddc  8d 56 a4                 lea      edx, [esi-0x5c]
+6f06eddf  41                       inc      ecx
+6f06ede0  89 4d ec                 mov      [ebp-0x14], ecx
+6f06ede3  3b 4d d8                 cmp      ecx, [ebp-0x28]
+6f06ede6  0f 82 b4 fe ff ff        jb       0x6f06eca0
+6f06edec  8b 46 f8                 mov      eax, [esi-0x8]
+6f06edef  33 ff                    xor      edi, edi
+6f06edf1  89 45 d8                 mov      [ebp-0x28], eax
+6f06edf4  85 c0                    test     eax, eax
+6f06edf6  74 30                    je       0x6f06ee28
+6f06edf8  eb 06                    jmp      0x6f06ee00
+6f06ee00  8b 46 fc                 mov      eax, [esi-0x4]
+6f06ee03  8b 1c b8                 mov      ebx, [edi*4eax]
+6f06ee06  83 7b 24 00              cmp      [ebx+0x24], 0x0
+6f06ee0a  74 16                    je       0x6f06ee22
+6f06ee0c  8b cb                    mov      ecx, ebx
+6f06ee0e  e8 cd 55 ff ff           call     0x6f0643e0
+6f06ee13  6a 00                    push     0x0
+6f06ee15  6a ff                    push     -0x1
+6f06ee17  68 70 0b 95 6f           push     0x6f950b70
+6f06ee1c  53                       push     ebx
+6f06ee1d  e8 ac 17 0b 00           call     0x6f1205ce
+6f06ee22  47                       inc      edi
+6f06ee23  3b 7d d8                 cmp      edi, [ebp-0x28]
+6f06ee26  72 d8                    jb       0x6f06ee00
+6f06ee28  8b 46 fc                 mov      eax, [esi-0x4]
+6f06ee2b  85 c0                    test     eax, eax
+6f06ee2d  74 0f                    je       0x6f06ee3e
+6f06ee2f  6a 00                    push     0x0
+6f06ee31  6a fe                    push     -0x2
+6f06ee33  68 80 c2 b7 6f           push     0x6fb7c280
+6f06ee38  50                       push     eax
+6f06ee39  e8 90 17 0b 00           call     0x6f1205ce
+6f06ee3e  8b 4d f0                 mov      ecx, [ebp-0x10]
+6f06ee41  8d 56 f4                 lea      edx, [esi-0xc]
+6f06ee44  c7 02 00 00 00 00        mov      [edx], 0x0
+6f06ee4a  33 db                    xor      ebx, ebx
+6f06ee4c  c7 46 f8 00 00 00 00     mov      [esi-0x8], 0x0
+6f06ee53  c7 46 fc 00 00 00 00     mov      [esi-0x4], 0x0
+6f06ee5a  8b 41 4c                 mov      eax, [ecx+0x4c]
+6f06ee5d  89 45 dc                 mov      [ebp-0x24], eax
+6f06ee60  85 c0                    test     eax, eax
+6f06ee62  0f 84 d9 00 00 00        je       0x6f06ef41
+6f06ee68  8b 41 50                 mov      eax, [ecx+0x50]
+6f06ee6b  8b 7e f8                 mov      edi, [esi-0x8]
+6f06ee6e  47                       inc      edi
+6f06ee6f  8b 0c 98                 mov      ecx, [ebx*4eax]
+6f06ee72  89 4d ec                 mov      [ebp-0x14], ecx
+6f06ee75  3b 3a                    cmp      edi, [edx]
+6f06ee77  76 55                    jbe      0x6f06eece
+6f06ee79  8b 0e                    mov      ecx, [esi]
+6f06ee7b  85 c9                    test     ecx, ecx
+6f06ee7d  75 32                    jne      0x6f06eeb1
+6f06ee7f  8b cf                    mov      ecx, edi
+6f06ee81  83 ff 40                 cmp      edi, 0x40
+6f06ee84  73 20                    jae      0x6f06eea6
+6f06ee86  8d 47 ff                 lea      eax, [edi-0x1]
+6f06ee89  23 c7                    and      eax, edi
+6f06ee8b  74 0c                    je       0x6f06ee99
+6f06ee8d  8d 49 00                 lea      ecx, [ecx+0x0]
+6f06ee90  8b c8                    mov      ecx, eax
+6f06ee92  8d 41 ff                 lea      eax, [ecx-0x1]
+6f06ee95  23 c1                    and      eax, ecx
+6f06ee97  75 f7                    jne      0x6f06ee90
+6f06ee99  83 f9 01                 cmp      ecx, 0x1
+6f06ee9c  b8 01 00 00 00           mov      eax, 0x1
+6f06eea1  0f 42 c8                 cmovb    ecx, eax
+6f06eea4  eb 0b                    jmp      0x6f06eeb1
+6f06eea6  c7 06 40 00 00 00        mov      [esi], 0x40
+6f06eeac  b9 40 00 00 00           mov      ecx, 0x40
+6f06eeb1  33 d2                    xor      edx, edx
+6f06eeb3  8b c7                    mov      eax, edi
+6f06eeb5  f7 f1                    div      ecx
+6f06eeb7  85 d2                    test     edx, edx
+6f06eeb9  74 04                    je       0x6f06eebf
+6f06eebb  2b ca                    sub      ecx, edx
+6f06eebd  03 f9                    add      edi, ecx
+6f06eebf  57                       push     edi
+6f06eec0  8d 4e f4                 lea      ecx, [esi-0xc]
+6f06eec3  e8 98 62 00 00           call     0x6f075160
+6f06eec8  8b 4d ec                 mov      ecx, [ebp-0x14]
+6f06eecb  8d 56 f4                 lea      edx, [esi-0xc]
+6f06eece  8b 7e f8                 mov      edi, [esi-0x8]
+6f06eed1  8b 52 08                 mov      edx, [edx+0x8]
+6f06eed4  89 55 d8                 mov      [ebp-0x28], edx
+6f06eed7  8d 47 01                 lea      eax, [edi+0x1]
+6f06eeda  89 46 f8                 mov      [esi-0x8], eax
+6f06eedd  83 79 24 00              cmp      [ecx+0x24], 0x0
+6f06eee1  74 4b                    je       0x6f06ef2e
+6f06eee3  6a 00                    push     0x0
+6f06eee5  68 3a 08 00 00           push     0x83a
+6f06eeea  68 b0 6d 95 6f           push     0x6f956db0
+6f06eeef  68 90 00 00 00           push     0x90
+6f06eef4  e8 2f 17 0b 00           call     0x6f120628
+6f06eef9  89 45 cc                 mov      [ebp-0x34], eax
+6f06eefc  89 45 d0                 mov      [ebp-0x30], eax
+6f06eeff  c7 45 fc 01 00 00 00     mov      [ebp-0x4], 0x1
+6f06ef06  85 c0                    test     eax, eax
+6f06ef08  74 09                    je       0x6f06ef13
+6f06ef0a  8b c8                    mov      ecx, eax
+6f06ef0c  e8 af 34 ff ff           call     0x6f0623c0
+6f06ef11  eb 02                    jmp      0x6f06ef15
+6f06ef13  33 c0                    xor      eax, eax
+6f06ef15  8b 4d d8                 mov      ecx, [ebp-0x28]
+6f06ef18  ff 75 ec                 push     [ebp-0x14]
+6f06ef1b  c7 45 fc ff ff ff ff     mov      [ebp-0x4], 0xffffffff
+6f06ef22  89 04 b9                 mov      [edi*4ecx], eax
+6f06ef25  8b c8                    mov      ecx, eax
+6f06ef27  e8 24 20 00 00           call     0x6f070f50
+6f06ef2c  eb 03                    jmp      0x6f06ef31
+6f06ef2e  89 0c ba                 mov      [edi*4edx], ecx
+6f06ef31  8b 4d f0                 mov      ecx, [ebp-0x10]
+6f06ef34  8d 56 f4                 lea      edx, [esi-0xc]
+6f06ef37  43                       inc      ebx
+6f06ef38  3b 5d dc                 cmp      ebx, [ebp-0x24]
+6f06ef3b  0f 82 27 ff ff ff        jb       0x6f06ee68
+6f06ef41  8b 5d f0                 mov      ebx, [ebp-0x10]
+6f06ef44  83 c6 10                 add      esi, 0x10
+6f06ef47  83 c3 10                 add      ebx, 0x10
+6f06ef4a  ff 4d e8                 dec      [ebp-0x18]
+6f06ef4d  89 5d f0                 mov      [ebp-0x10], ebx
+6f06ef50  0f 85 cf fc ff ff        jne      0x6f06ec25
+6f06ef56  8b 4d e4                 mov      ecx, [ebp-0x1c]
+6f06ef59  8b 55 d4                 mov      edx, [ebp-0x2c]
+6f06ef5c  8d 89 28 01 00 00        lea      ecx, [ecx+0x128]
+6f06ef62  8b 92 28 01 00 00        mov      edx, [edx+0x128]
+6f06ef68  e8 03 30 00 00           call     0x6f071f70
+6f06ef6d  8b 4d f4                 mov      ecx, [ebp-0xc]
+6f06ef70  64 89 0d 00 00 00 00     mov      fs:[0x0], ecx
+6f06ef77  59                       pop      ecx
+6f06ef78  5f                       pop      edi
+6f06ef79  5e                       pop      esi
+6f06ef7a  5b                       pop      ebx
+6f06ef7b  8b e5                    mov      esp, ebp
+6f06ef7d  5d                       pop      ebp
+6f06ef7e  c3                       ret      
+
+============================== SIMPLEGRID 0x6f08d790 0x6f08d790..0x6f08d7cd ==============================
+6f08d790  56                       push     esi
+6f08d791  8b f2                    mov      esi, edx
+6f08d793  57                       push     edi
+6f08d794  8b f9                    mov      edi, ecx
+6f08d796  85 f6                    test     esi, esi
+6f08d798  74 31                    je       0x6f08d7cb
+6f08d79a  3b fe                    cmp      edi, esi
+6f08d79c  74 2d                    je       0x6f08d7cb
+6f08d79e  e8 dd 13 fe ff           call     0x6f06eb80
+6f08d7a3  8b 86 30 01 00 00        mov      eax, [esi+0x130]
+6f08d7a9  89 87 30 01 00 00        mov      [edi+0x130], eax
+6f08d7af  8b 86 34 01 00 00        mov      eax, [esi+0x134]
+6f08d7b5  89 87 34 01 00 00        mov      [edi+0x134], eax
+6f08d7bb  f3 0f 6f 86 38 01 00 00  movdqu   xmm0, [esi+0x138]
+6f08d7c3  f3 0f 7f 87 38 01 00 00  movdqu   [edi+0x138], xmm0
+6f08d7cb  5f                       pop      edi
+6f08d7cc  5e                       pop      esi
+6f08d7cd  c3                       ret      
+
+============================== SIMPLEBUTTON 0x6f08dc20 0x6f08dc20..0x6f08dcbb ==============================
+6f08dc20  56                       push     esi
+6f08dc21  8b f2                    mov      esi, edx
+6f08dc23  57                       push     edi
+6f08dc24  8b f9                    mov      edi, ecx
+6f08dc26  85 f6                    test     esi, esi
+6f08dc28  0f 84 8b 00 00 00        je       0x6f08dcb9
+6f08dc2e  3b fe                    cmp      edi, esi
+6f08dc30  0f 84 83 00 00 00        je       0x6f08dcb9
+6f08dc36  e8 45 0f fe ff           call     0x6f06eb80
+6f08dc3b  8b 96 30 01 00 00        mov      edx, [esi+0x130]
+6f08dc41  8d 8f 30 01 00 00        lea      ecx, [edi+0x130]
+6f08dc47  e8 84 00 00 00           call     0x6f08dcd0
+6f08dc4c  8b 96 34 01 00 00        mov      edx, [esi+0x134]
+6f08dc52  8d 8f 34 01 00 00        lea      ecx, [edi+0x134]
+6f08dc58  e8 73 00 00 00           call     0x6f08dcd0
+6f08dc5d  8b 96 38 01 00 00        mov      edx, [esi+0x138]
+6f08dc63  8d 8f 38 01 00 00        lea      ecx, [edi+0x138]
+6f08dc69  e8 62 00 00 00           call     0x6f08dcd0
+6f08dc6e  8b 96 3c 01 00 00        mov      edx, [esi+0x13c]
+6f08dc74  8d 8f 3c 01 00 00        lea      ecx, [edi+0x13c]
+6f08dc7a  e8 51 fd ff ff           call     0x6f08d9d0
+6f08dc7f  8b 96 40 01 00 00        mov      edx, [esi+0x140]
+6f08dc85  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]
+6f08dc8b  e8 40 fd ff ff           call     0x6f08d9d0
+6f08dc90  8b 96 44 01 00 00        mov      edx, [esi+0x144]
+6f08dc96  8d 8f 44 01 00 00        lea      ecx, [edi+0x144]
+6f08dc9c  e8 2f fd ff ff           call     0x6f08d9d0
+6f08dca1  8b 86 48 01 00 00        mov      eax, [esi+0x148]
+6f08dca7  89 87 48 01 00 00        mov      [edi+0x148], eax
+6f08dcad  8b 86 4c 01 00 00        mov      eax, [esi+0x14c]
+6f08dcb3  89 87 4c 01 00 00        mov      [edi+0x14c], eax
+6f08dcb9  5f                       pop      edi
+6f08dcba  5e                       pop      esi
+6f08dcbb  c3                       ret      
+
+============================== SIMPLECHECKBOX 0x6f08df20 0x6f08df20..0x6f08df54 ==============================
+6f08df20  56                       push     esi
+6f08df21  8b f2                    mov      esi, edx
+6f08df23  57                       push     edi
+6f08df24  8b f9                    mov      edi, ecx
+6f08df26  85 f6                    test     esi, esi
+6f08df28  74 28                    je       0x6f08df52
+6f08df2a  3b fe                    cmp      edi, esi
+6f08df2c  74 24                    je       0x6f08df52
+6f08df2e  e8 ed fc ff ff           call     0x6f08dc20
+6f08df33  8a 86 50 01 00 00        mov      eax, [esi+0x150]
+6f08df39  8d 8f 54 01 00 00        lea      ecx, [edi+0x154]
+6f08df3f  88 87 50 01 00 00        mov      [edi+0x150], eax
+6f08df45  8b 96 54 01 00 00        mov      edx, [esi+0x154]
+6f08df4b  5f                       pop      edi
+6f08df4c  5e                       pop      esi
+6f08df4d  e9 7e fd ff ff           jmp      0x6f08dcd0
+6f08df52  5f                       pop      edi
+6f08df53  5e                       pop      esi
+6f08df54  c3                       ret      
+
+============================== SIMPLESTATUSBAR 0x6f08e090 0x6f08e090..0x6f08e0b8 ==============================
+6f08e090  56                       push     esi
+6f08e091  8b f2                    mov      esi, edx
+6f08e093  57                       push     edi
+6f08e094  8b f9                    mov      edi, ecx
+6f08e096  85 f6                    test     esi, esi
+6f08e098  74 1c                    je       0x6f08e0b6
+6f08e09a  3b fe                    cmp      edi, esi
+6f08e09c  74 18                    je       0x6f08e0b6
+6f08e09e  e8 dd 0a fe ff           call     0x6f06eb80
+6f08e0a3  8b 96 30 01 00 00        mov      edx, [esi+0x130]
+6f08e0a9  8d 8f 30 01 00 00        lea      ecx, [edi+0x130]
+6f08e0af  5f                       pop      edi
+6f08e0b0  5e                       pop      esi
+6f08e0b1  e9 1a fc ff ff           jmp      0x6f08dcd0
+6f08e0b6  5f                       pop      edi
+6f08e0b7  5e                       pop      esi
+6f08e0b8  c3                       ret      
+
+============================== SIMPLEMESSAGEFRAME 0x6f08e5c0 0x6f08e5c0..0x6f08e644;0x6f08e650..0x6f08e656 ==============================
+6f08e5c0  56                       push     esi
+6f08e5c1  8b f2                    mov      esi, edx
+6f08e5c3  57                       push     edi
+6f08e5c4  8b f9                    mov      edi, ecx
+6f08e5c6  85 f6                    test     esi, esi
+6f08e5c8  74 73                    je       0x6f08e63d
+6f08e5ca  3b fe                    cmp      edi, esi
+6f08e5cc  74 6f                    je       0x6f08e63d
+6f08e5ce  e8 ad 05 fe ff           call     0x6f06eb80
+6f08e5d3  f3 0f 6f 86 30 01 00 00  movdqu   xmm0, [esi+0x130]
+6f08e5db  8d 86 40 01 00 00        lea      eax, [esi+0x140]
+6f08e5e1  50                       push     eax
+6f08e5e2  8d 8f 40 01 00 00        lea      ecx, [edi+0x140]
+6f08e5e8  f3 0f 7f 87 30 01 00 00  movdqu   [edi+0x130], xmm0
+6f08e5f0  e8 eb 2c fc ff           call     0x6f0512e0
+6f08e5f5  8b 86 4c 01 00 00        mov      eax, [esi+0x14c]
+6f08e5fb  89 87 4c 01 00 00        mov      [edi+0x14c], eax
+6f08e601  8b 86 50 01 00 00        mov      eax, [esi+0x150]
+6f08e607  89 87 50 01 00 00        mov      [edi+0x150], eax
+6f08e60d  8b 86 54 01 00 00        mov      eax, [esi+0x154]
+6f08e613  89 87 54 01 00 00        mov      [edi+0x154], eax
+6f08e619  8b 86 58 01 00 00        mov      eax, [esi+0x158]
+6f08e61f  89 87 58 01 00 00        mov      [edi+0x158], eax
+6f08e625  8b 86 5c 01 00 00        mov      eax, [esi+0x15c]
+6f08e62b  89 87 5c 01 00 00        mov      [edi+0x15c], eax
+6f08e631  8b 86 60 01 00 00        mov      eax, [esi+0x160]
+6f08e637  89 87 60 01 00 00        mov      [edi+0x160], eax
+6f08e63d  5f                       pop      edi
+6f08e63e  5e                       pop      esi
+6f08e63f  c3                       ret      
+6f08e640  e9 7b 0b fe ff           jmp      0x6f06f1c0
+6f08e650  52                       push     edx
+6f08e651  e8 8a 14 ff ff           call     0x6f07fae0
+6f08e656  c3                       ret      
+

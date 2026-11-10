@@ -1,0 +1,471 @@
+# E-0051：INHERITS 施加函数体 33 槽本地定界与语义提取
+# 目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 解码器：E-0034(含 E-0044 增补) → E-0035 → E-0049 并集 + 本窗 thunk/边界判定
+# 校准基准：job-e51a 10 已知体 ranges（out-20261110123243-e51a-calib-5u1g.json）
+# 上界锚：下一槽址或断言簇头 0x6f08e670（E-0016 已定义区间起点）
+
+## 一、定界校准（10 已知槽：本地算法 vs Ghidra ranges）
+BASE               0x6f06e990  ghidra=0x6f06e990..0x6f06ea05  local=0x6f06e990..0x6f06ea05  一致
+FRAME              0x6f06ea10  ghidra=0x6f06ea10..0x6f06eb77  local=0x6f06ea10..0x6f06eb77  一致
+CONTROL            0x6f080100  ghidra=0x6f080100..0x6f080249  local=0x6f080100..0x6f080249  一致
+BUTTON             0x6f080e30  ghidra=0x6f080e30..0x6f080e3c  local=0x6f080e30..0x6f080e3c  一致
+SPRITE             0x6f0810c0  ghidra=0x6f0810c0..0x6f08113d  local=0x6f0810c0..0x6f08113d  一致
+TEXT               0x6f082160  ghidra=0x6f082160..0x6f08227c  local=0x6f082160..0x6f08227c  一致
+SLIDER             0x6f085b00  ghidra=0x6f085b00..0x6f085b91  local=0x6f085b00..0x6f085b91  一致
+MODEL              0x6f08b050  ghidra=0x6f08b050..0x6f08b06f  local=0x6f08b050..0x6f08b06f  一致
+SIMPLEFRAME        0x6f06eb80  ghidra=0x6f06eb80..0x6f06edf9;0x6f06ee00..0x6f06ef7e  local=0x6f06eb80..0x6f06edf9;0x6f06ee00..0x6f06ef7e  一致
+    note: 冷块间隔 nop 0x6f06edfa..0x6f06edff
+SIMPLEBUTTON       0x6f08dc20  ghidra=0x6f08dc20..0x6f08dcbb  local=0x6f08dc20..0x6f08dcbb  一致
+
+## 二、33 槽定界与语义（含 23 个 Ghidra 未定义槽）
+### BASE               0x6f06e990  ranges=0x6f06e990..0x6f06ea05  insns=44
+  调用: sub_0x6f0516f0@0x6f06e9b6; sub_0x6f0739d0@0x6f06e9cb; sub_0x6f07a990@0x6f06e9db; sub_0x6f072430@0x6f06e9e7; sub_0x6f071cf0@0x6f06e9f6
+  互证: 伪码赋值对 0, 本地命中 0 (全中)
+
+### FRAME              0x6f06ea10  ranges=0x6f06ea10..0x6f06eb77  insns=98
+  源锚: Handlers\FrameHandlers.cpp:1330 (call@0x6f06eaaf)
+  调用: sub_0x6f06e990@0x6f06ea26; sub_0x6f0512e0@0x6f06ea32; sub_0x6f0512e0@0x6f06ea7a; Storm.dll!#403@0x6f06ea93; Storm.dll!#401@0x6f06eaaf; sub_0x6f06f6f0@0x6f06eaba; sub_0x6f0758c0@0x6f06eb0a; sub_0x6f075a20@0x6f06eb30; sub_0x6f0512e0@0x6f06eb6f
+  施加边: FRAME->BASE(call@0x6f06ea26)
+  拷贝(dword/块): 0x50→0x50, 0x54→0x54, 0x58→0x58, 0x80→0x80, 0x84→0x84, 0x88→0x88, 0x8c→0x8c, 0x90→0x90, 0x94→0x94, 0x9c→0x9c, 0xc4→0xc4, 0xd4→0xd4
+  互证: 伪码赋值对 12, 本地命中 12 (全中)
+
+### CONTROL            0x6f080100  ranges=0x6f080100..0x6f080249  insns=93
+  调用: sub_0x6f0810c0@0x6f080117; sub_0x6f0516f0@0x6f08012e; sub_0x6f0512e0@0x6f080151; sub_0x6f0516f0@0x6f08015c; sub_0x6f0512e0@0x6f08017a; sub_0x6f0516f0@0x6f080185; sub_0x6f0512e0@0x6f0801a3; sub_0x6f0516f0@0x6f0801ae; sub_0x6f0512e0@0x6f0801cc; sub_0x6f0516f0@0x6f0801d7; sub_0x6f0512e0@0x6f0801f5; sub_0x6f0516f0@0x6f080200; sub_0x6f0512e0@0x6f08021e; sub_0x6f0516f0@0x6f08022b; sub_0x6f0512e0@0x6f080242
+  施加边: CONTROL->SPRITE(call@0x6f080117)
+  拷贝(dword/块): 0x18c→0x18c
+  互证: 伪码赋值对 1, 本地命中 1 (全中)
+
+### BUTTON             0x6f080e30  ranges=0x6f080e30..0x6f080e3c  insns=5
+  施加边: BUTTON->CONTROL(tail:jne@0x6f080e36)
+  互证: 伪码赋值对 1, 本地命中 0 缺:[(396, 396)]（尾派发槽：伪码含被派发体内联，缺项属预期）
+
+### SPRITE             0x6f0810c0  ranges=0x6f0810c0..0x6f08113d  insns=38
+  调用: sub_0x6f06ea10@0x6f0810cf; sub_0x6f0516f0@0x6f0810da; sub_0x6f0516f0@0x6f0810f5; sub_0x6f0512e0@0x6f081111
+  施加边: SPRITE->FRAME(call@0x6f0810cf)
+  拷贝(dword/块): 0x110→0x110, 0x114→0x114, 0x118→0x118
+  互证: 伪码赋值对 3, 本地命中 3 (全中)
+
+### MESSAGE            0x6f0812f0  ranges=0x6f0812f0..0x6f081329  insns=18
+  调用: sub_0x6f06ea10@0x6f0812fe
+  施加边: MESSAGE->FRAME(call@0x6f0812fe)
+  拷贝(dword/块): 0x104→0x104, 0x108→0x108, 0x10c→0x10c
+
+### TEXT               0x6f082160  ranges=0x6f082160..0x6f08227c  insns=61
+  调用: sub_0x6f06ea10@0x6f082176; Storm.dll!#403@0x6f08224a; Storm.dll!#507@0x6f082264
+  施加边: TEXT->FRAME(call@0x6f082176)
+  拷贝(dword/块): 0x190→0x190, 0x194→0x194, 0x198→0x198, 0x1a8→0x1a8, 0x1b8→0x1b8, 0x1c8→0x1c8, 0x1d8→0x1d8, 0x1dc→0x1dc, 0x1e0→0x1e0, 0x1e4→0x1e4, 0x1ec→0x1ec, 0x1f0→0x1f0, 0x1f4→0x1f4, 0x1f8→0x1f8
+  互证: 伪码赋值对 14, 本地命中 14 (全中)
+
+### BACKDROP           0x6f0829f0  ranges=0x6f0829f0..0x6f082afb  insns=58
+  调用: sub_0x6f08b050@0x6f082a06; sub_0x6f0512e0@0x6f082a70; sub_0x6f0512e0@0x6f082a82; sub_0x6f0512e0@0x6f082a94; sub_0x6f0512e0@0x6f082aa6; sub_0x6f0512e0@0x6f082ab8; sub_0x6f0512e0@0x6f082aca; sub_0x6f0512e0@0x6f082adc
+  施加边: BACKDROP->MODEL(call@0x6f082a06)
+  拷贝(dword/块): 0x110→0x110, 0x114→0x114, 0x118→0x118, 0x11c→0x11c, 0x120→0x120, 0x124→0x124, 0x188→0x188, 0x18c→0x18c, 0x190→0x190
+
+### TEXTBUTTON         0x6f084280  ranges=0x6f084280..0x6f0842bf  insns=20
+  调用: sub_0x6f080e30@0x6f08428e; sub_0x6f0512e0@0x6f0842b8
+  施加边: TEXTBUTTON->BUTTON(call@0x6f08428e)
+  拷贝(dword/块): 0x19c→0x19c, 0x1a0→0x1a0
+
+### CHECKBOX           0x6f084520  ranges=0x6f084520..0x6f084594  insns=38
+  调用: sub_0x6f080100@0x6f08452f; sub_0x6f0516f0@0x6f084546; sub_0x6f0512e0@0x6f084569; sub_0x6f0516f0@0x6f084576; sub_0x6f0512e0@0x6f08458d
+  施加边: CHECKBOX->CONTROL(call@0x6f08452f)
+  拷贝(dword/块): 0x190→0x190
+
+### EDITBOX            0x6f084bf0  ranges=0x6f084bf0..0x6f084cef  insns=56
+  调用: sub_0x6f080100@0x6f084c06; Storm.dll!#403@0x6f084c22; Storm.dll!#507@0x6f084c48; sub_0x6f0512e0@0x6f084ce8
+  施加边: EDITBOX->CONTROL(call@0x6f084c06)
+  拷贝(dword/块): 0x190→0x190, 0x198→0x198, 0x19c→0x19c, 0x1a0→0x1a0, 0x1a4→0x1a4, 0x1b4→0x1b4, 0x1c4→0x1c4, 0x1d4→0x1d4, 0x1d8→0x1d8, 0x1e8→0x1e8, 0x1ec→0x1ec
+
+### SLIDER             0x6f085b00  ranges=0x6f085b00..0x6f085b91  insns=34
+  调用: sub_0x6f080100@0x6f085b12; sub_0x6f0512e0@0x6f085b24; sub_0x6f0512e0@0x6f085b36
+  施加边: SLIDER->CONTROL(call@0x6f085b12)
+  拷贝(dword/块): 0x1ac→0x1ac, 0x1b0→0x1b0, 0x1b4→0x1b4, 0x1b8→0x1b8, 0x1bc→0x1bc, 0x1c0→0x1c0, 0x1c4→0x1c4
+  互证: 伪码赋值对 7, 本地命中 7 (全中)
+
+### SCROLL             0x6f085fc0  ranges=0x6f085fc0..0x6f086005  insns=20
+  调用: sub_0x6f06ea10@0x6f085fce
+  施加边: SCROLL->FRAME(call@0x6f085fce)
+  拷贝(dword/块): 0x104→0x104, 0x108→0x108, 0x10c→0x10c, 0x110→0x110
+
+### SCROLLBAR          0x6f086550  ranges=0x6f086550..0x6f0865ad  insns=28
+  调用: sub_0x6f085b00@0x6f08655e; sub_0x6f0512e0@0x6f086570; sub_0x6f0512e0@0x6f086582; sub_0x6f0512e0@0x6f086594; sub_0x6f0512e0@0x6f0865a6
+  施加边: SCROLLBAR->SLIDER(call@0x6f08655e)
+
+### RADIOGROUP         0x6f0879c0  ranges=0x6f0879c0..0x6f0879cc  insns=5
+  施加边: RADIOGROUP->CONTROL(tail:jne@0x6f0879c6)
+
+### LISTBOXITEM        0x6f088050  ranges=0x6f088050..0x6f088091  insns=18
+  调用: sub_0x6f082160@0x6f08805e
+  施加边: LISTBOXITEM->TEXT(call@0x6f08805e)
+  拷贝(dword/块): 0x1fc→0x1fc, 0x20c→0x20c, 0x21c→0x21c
+
+### LISTBOX            0x6f089210  ranges=0x6f089210..0x6f08926d  insns=28
+  调用: sub_0x6f0512e0@0x6f08925b
+  施加边: LISTBOX->CONTROL(tail:jmp@0x6f089266)
+  拷贝(dword/块): 0x1b8→0x1b8, 0x1bc→0x1bc, 0x1c0→0x1c0, 0x1c4→0x1c4
+
+### STATUSBAR          0x6f08a380  ranges=0x6f08a380..0x6f08a3d7  insns=24
+  调用: sub_0x6f0810c0@0x6f08a38e; sub_0x6f0512e0@0x6f08a3d0
+  施加边: STATUSBAR->SPRITE(call@0x6f08a38e)
+  拷贝(dword/块): 0x11c→0x11c, 0x120→0x120, 0x124→0x124, 0x128→0x128
+
+### HIGHLIGHT          0x6f08a890  ranges=0x6f08a890..0x6f08a941  insns=46
+  调用: sub_0x6f06ea10@0x6f08a8a7; sub_0x6f0516f0@0x6f08a90c; sub_0x6f0516f0@0x6f08a923; sub_0x6f0512e0@0x6f08a939
+  施加边: HIGHLIGHT->FRAME(call@0x6f08a8a7)
+  拷贝(dword/块): 0x104→0x104, 0x108→0x108, 0x118→0x118, 0x11c→0x11c, 0x120→0x120, 0x124→0x124, 0x134→0x134
+
+### MODEL              0x6f08b050  ranges=0x6f08b050..0x6f08b06f  insns=12
+  调用: sub_0x6f06ea10@0x6f08b056; sub_0x6f0512e0@0x6f08b068
+  施加边: MODEL->FRAME(call@0x6f08b056)
+  互证: 伪码赋值对 0, 本地命中 0 (全中)
+
+### DIALOG             0x6f08b3d0  ranges=0x6f08b3d0..0x6f08b41b  insns=24
+  调用: sub_0x6f06ea10@0x6f08b3de; sub_0x6f0512e0@0x6f08b3f0; sub_0x6f0512e0@0x6f08b402; sub_0x6f0512e0@0x6f08b414
+  施加边: DIALOG->FRAME(call@0x6f08b3de)
+
+### MENU               0x6f08bb30  ranges=0x6f08bb30..0x6f08bba8  insns=32
+  调用: sub_0x6f080100@0x6f08bb3e; sub_0x6f075990@0x6f08bb9b
+  施加边: MENU->CONTROL(call@0x6f08bb3e)
+  拷贝(dword/块): 0x190→0x190, 0x1a0→0x1a0, 0x1a4→0x1a4, 0x1a8→0x1a8, 0x1b8→0x1b8, 0x1bc→0x1bc
+
+### POPUPMENU          0x6f08c540  ranges=0x6f08c540..0x6f08c5a3  insns=28
+  调用: sub_0x6f080100@0x6f08c54e; sub_0x6f0512e0@0x6f08c56c; sub_0x6f0512e0@0x6f08c57e; sub_0x6f0512e0@0x6f08c590
+  施加边: POPUPMENU->CONTROL(call@0x6f08c54e)
+  拷贝(dword/块): 0x190→0x190, 0x1c4→0x1c4
+
+### CHATDISPLAY        0x6f08ca00  ranges=0x6f08ca00..0x6f08ca5d  insns=26
+  调用: sub_0x6f080100@0x6f08ca0e; sub_0x6f0512e0@0x6f08ca20; sub_0x6f0512e0@0x6f08ca32
+  施加边: CHATDISPLAY->CONTROL(call@0x6f08ca0e)
+  拷贝(dword/块): 0x1b0→0x1b0, 0x1b4→0x1b4, 0x1b8→0x1b8
+
+### TEXTAREA           0x6f08d2e0  ranges=0x6f08d2e0..0x6f08d343  insns=26
+  调用: sub_0x6f080100@0x6f08d2ee; sub_0x6f0512e0@0x6f08d300
+  施加边: TEXTAREA->CONTROL(call@0x6f08d2ee)
+  拷贝(dword/块): 0x1a0→0x1a0, 0x1a4→0x1a4, 0x1a8→0x1a8, 0x1ac→0x1ac, 0x1b0→0x1b0
+
+### LISTBUTTON         0x6f08d4a0  ranges=0x6f08d4a0..0x6f08d4cd  insns=16
+  调用: sub_0x6f080100@0x6f08d4ae
+  施加边: LISTBUTTON->CONTROL(call@0x6f08d4ae)
+  拷贝(dword/块): 0x190→0x190, 0x194→0x194
+
+### SIMPLETOP          0x6f08d610  ranges=0x6f08d610..0x6f08d61c  insns=5
+  施加边: SIMPLETOP->FRAME(tail:jne@0x6f08d616)
+
+### SIMPLEFRAME        0x6f06eb80  ranges=0x6f06eb80..0x6f06edf9;0x6f06ee00..0x6f06ef7e  insns=332
+  note: 冷块间隔 nop 0x6f06edfa..0x6f06edff
+  源锚: Handlers\FrameHandlers.cpp:2086 (call@0x6f06ed2f)
+  源锚: Handlers\FrameHandlers.cpp:2106 (call@0x6f06eef4)
+  调用: sub_0x6f06e990@0x6f06ebc2; sub_0x6f075a20@0x6f06ec01; sub_0x6f064590@0x6f06ec3f; Storm.dll!#403@0x6f06ec4e; Storm.dll!#403@0x6f06ec6d; sub_0x6f075470@0x6f06ecf8; Storm.dll!#401@0x6f06ed2f; sub_0x6f0627a0@0x6f06ed47; sub_0x6f0512e0@0x6f06ed69; sub_0x6f0512e0@0x6f06ed7b; sub_0x6f075a20@0x6f06edc6; sub_0x6f0643e0@0x6f06ee0e; Storm.dll!#403@0x6f06ee1d; Storm.dll!#403@0x6f06ee39; sub_0x6f075160@0x6f06eec3; Storm.dll!#401@0x6f06eef4; sub_0x6f0623c0@0x6f06ef0c; sub_0x6f070f50@0x6f06ef27; sub_0x6f071f70@0x6f06ef68
+  施加边: SIMPLEFRAME->BASE(call@0x6f06ebc2)
+  拷贝(dword/块): 0x50→0x50, 0x54→0x54, 0x58→0x58, 0x5c→0x5c, 0x60→0x60, 0x70→0x70, 0x84→0x84
+  互证: 伪码赋值对 7, 本地命中 7 (全中)
+
+### SIMPLEGRID         0x6f08d790  ranges=0x6f08d790..0x6f08d7cd  insns=18
+  调用: sub_0x6f06eb80@0x6f08d79e
+  施加边: SIMPLEGRID->SIMPLEFRAME(call@0x6f08d79e)
+  拷贝(dword/块): 0x130→0x130, 0x134→0x134, 0x138→0x138
+
+### SIMPLEBUTTON       0x6f08dc20  ranges=0x6f08dc20..0x6f08dcbb  insns=34
+  调用: sub_0x6f06eb80@0x6f08dc36; sub_0x6f08dcd0@0x6f08dc47; sub_0x6f08dcd0@0x6f08dc58; sub_0x6f08dcd0@0x6f08dc69; sub_0x6f08d9d0@0x6f08dc7a; sub_0x6f08d9d0@0x6f08dc8b; sub_0x6f08d9d0@0x6f08dc9c
+  施加边: SIMPLEBUTTON->SIMPLEFRAME(call@0x6f08dc36)
+  拷贝(dword/块): 0x148→0x148, 0x14c→0x14c
+  互证: 伪码赋值对 2, 本地命中 2 (全中)
+
+### SIMPLECHECKBOX     0x6f08df20  ranges=0x6f08df20..0x6f08df54  insns=19
+  调用: sub_0x6f08dc20@0x6f08df2e
+  施加边: SIMPLECHECKBOX->SIMPLEBUTTON(call@0x6f08df2e)
+  拷贝(dword/块): 0x150→0x150
+
+### SIMPLESTATUSBAR    0x6f08e090  ranges=0x6f08e090..0x6f08e0b8  insns=17
+  调用: sub_0x6f06eb80@0x6f08e09e
+  施加边: SIMPLESTATUSBAR->SIMPLEFRAME(call@0x6f08e09e)
+
+### SIMPLEMESSAGEFRAME 0x6f08e5c0  ranges=0x6f08e5c0..0x6f08e644;0x6f08e650..0x6f08e656  insns=34
+  note: 冷块间隔 CC@0x6f08e645..0x6f08e64f
+  调用: sub_0x6f06eb80@0x6f08e5ce; sub_0x6f0512e0@0x6f08e5f0; sub_0x6f07fae0@0x6f08e651
+  施加边: SIMPLEMESSAGEFRAME->SIMPLEFRAME(call@0x6f08e5ce)
+  拷贝(dword/块): 0x130→0x130, 0x14c→0x14c, 0x150→0x150, 0x154→0x154, 0x158→0x158, 0x15c→0x15c, 0x160→0x160
+
+## 三、施加链层级边（A 体调用/尾派发 B 施加 = A 的基类链）
+  FRAME -> BASE  [call]
+  CONTROL -> SPRITE  [call]
+  BUTTON -> CONTROL  [tail:jne]
+  SPRITE -> FRAME  [call]
+  MESSAGE -> FRAME  [call]
+  TEXT -> FRAME  [call]
+  BACKDROP -> MODEL  [call]
+  TEXTBUTTON -> BUTTON  [call]
+  CHECKBOX -> CONTROL  [call]
+  EDITBOX -> CONTROL  [call]
+  SLIDER -> CONTROL  [call]
+  SCROLL -> FRAME  [call]
+  SCROLLBAR -> SLIDER  [call]
+  RADIOGROUP -> CONTROL  [tail:jne]
+  LISTBOXITEM -> TEXT  [call]
+  LISTBOX -> CONTROL  [tail:jmp]
+  STATUSBAR -> SPRITE  [call]
+  HIGHLIGHT -> FRAME  [call]
+  MODEL -> FRAME  [call]
+  DIALOG -> FRAME  [call]
+  MENU -> CONTROL  [call]
+  POPUPMENU -> CONTROL  [call]
+  CHATDISPLAY -> CONTROL  [call]
+  TEXTAREA -> CONTROL  [call]
+  LISTBUTTON -> CONTROL  [call]
+  SIMPLETOP -> FRAME  [tail:jne]
+  SIMPLEFRAME -> BASE  [call]
+  SIMPLEGRID -> SIMPLEFRAME  [call]
+  SIMPLEBUTTON -> SIMPLEFRAME  [call]
+  SIMPLECHECKBOX -> SIMPLEBUTTON  [call]
+  SIMPLESTATUSBAR -> SIMPLEFRAME  [call]
+  SIMPLEMESSAGEFRAME -> SIMPLEFRAME  [call]
+
+层级树（根在左缩进零）:
+  无基边槽（根/独立）: BASE
+  BASE
+    FRAME
+      DIALOG
+      HIGHLIGHT
+      MESSAGE
+      MODEL
+        BACKDROP
+      SCROLL
+      SIMPLETOP
+      SPRITE
+        CONTROL
+          BUTTON
+            TEXTBUTTON
+          CHATDISPLAY
+          CHECKBOX
+          EDITBOX
+          LISTBOX
+          LISTBUTTON
+          MENU
+          POPUPMENU
+          RADIOGROUP
+          SLIDER
+            SCROLLBAR
+          TEXTAREA
+        STATUSBAR
+      TEXT
+        LISTBOXITEM
+    SIMPLEFRAME
+      SIMPLEBUTTON
+        SIMPLECHECKBOX
+      SIMPLEGRID
+      SIMPLEMESSAGEFRAME
+      SIMPLESTATUSBAR
+
+## 四、施加函数语义词汇表（helper 伪码摘录，job-e51b）
+### 0x6f0512e0  引用计数指针采纳：源(param_1)+8 对象 +4 引用计数++；目标(ECX)+8 旧对象经其虚表+8 释放；目标+8 <- 源+8（COM 式 AddRef/Release/赋值）
+    | void FUN_6f0512e0(int param_1)
+    | {
+    | int *piVar1;
+    | int in_ECX;
+    | if (*(int *)(param_1 + 8) != 0) {
+    | piVar1 = (int *)(*(int *)(param_1 + 8) + 4);
+    | *piVar1 = *piVar1 + 1;
+    | }
+    | if (*(int **)(in_ECX + 8) != (int *)0x0) {
+    | (**(code **)(**(int **)(in_ECX + 8) + 8))();
+    | }
+    | *(undefined4 *)(in_ECX + 8) = *(undefined4 *)(param_1 + 8);
+    | return;
+    | }
+
+### 0x6f0516f0  守卫读名：ECX+8 引用对象的 +0x1c 名字指针（无引用返 0）
+    | undefined4 FUN_6f0516f0(void)
+    | {
+    | int in_ECX;
+    | if (*(int *)(in_ECX + 8) != 0) {
+    | return *(undefined4 *)(*(int *)(in_ECX + 8) + 0x1c);
+    | }
+    | return 0;
+    | }
+
+### 0x6f0739d0  按名查帧定义：ECX+0x1c 哈希表（掩码 +0x24、0xc 步长桶、+4 链、Ordinal_508=strcmp 复核 +5 名）
+    | uint * FUN_6f0739d0(undefined4 param_1)
+    | {
+    | uint *puVar1;
+    | uint uVar2;
+    | int iVar3;
+    | int in_ECX;
+    | if (*(int *)(in_ECX + 0x24) == -1) {
+    | return (uint *)0x0;
+    | }
+    | uVar2 = Ordinal_590(param_1);
+    | puVar1 = *(uint **)(*(int *)(in_ECX + 0x1c) + 8 + (uVar2 & *(uint *)(in_ECX + 0x24)) * 0xc);
+    | while( true ) {
+    | if ((int)puVar1 < 1) {
+    | return (uint *)0x0;
+
+### 0x6f07a990  帧型工厂派发：走 0x6f956ee8 注册表 33 槽（i<0x21）intern 比对 + DAT_6fbb89b0 运行时派生表兜底（GLUE 变体）；未识别报 "unrecognized frametype"
+    | int FUN_6f07a990(int *param_1)
+    | {
+    | uint *puVar1;
+    | undefined **ppuVar2;
+    | uint uVar3;
+    | undefined4 uVar4;
+    | undefined4 uVar5;
+    | uint in_ECX;
+    | undefined **in_EDX;
+    | int iVar6;
+    | undefined *puVar7;
+    | char *pcVar8;
+    | ppuVar2 = &PTR_vftable_6fb661b0;
+    | if (in_EDX != (undefined **)0x0) {
+
+### 0x6f072430  BASE 子克隆链被调（体见 raw）
+    | void FUN_6f072430(undefined4 param_1)
+    | {
+    | int in_ECX;
+    | switch(*(undefined4 *)(in_ECX + 0x2c)) {
+    | case 0:
+    | FUN_6f0709f0(param_1);
+    | switchD_6f072442_caseD_1:
+    | FUN_6f070bb0(param_1);
+    | return;
+    | case 1:
+    | goto switchD_6f072442_caseD_1;
+    | case 2:
+    | case 3:
+    | FUN_6f080000(param_1);
+
+### 0x6f071cf0  新帧挂树（BASE 子克隆链收尾被调）
+    | void FUN_6f071cf0(int param_1)
+    | {
+    | int iVar1;
+    | uint uVar2;
+    | int *piVar3;
+    | int in_ECX;
+    | int *piVar4;
+    | int *piVar5;
+    | if (param_1 != 0) {
+    | piVar3 = (int *)FUN_6f04d150(0,s___AUCHILDNODE___6fb7c228,0xfffffffe);
+    | if (piVar3 == (int *)0x0) {
+    | piVar5 = (int *)(in_ECX + 0x40);
+    | }
+    | else {
+
+### 0x6f0758c0  点设置（this=T+X，实参=模板 +0xbc/+0xc0 两字段：锚点名+相对名）
+    | void FUN_6f0758c0(int param_1,int param_2)
+    | {
+    | int iVar1;
+    | int *in_ECX;
+    | undefined4 *puVar2;
+    | undefined4 *puVar3;
+    | *in_ECX = param_1;
+    | if ((in_ECX[2] != 0) || (param_1 != 0)) {
+    | iVar1 = Ordinal_405(in_ECX[2],param_1 << 6,s___AULIGHTNODE___6fb7c240,0xfffffffe,0);
+    | in_ECX[2] = iVar1;
+    | if (param_1 != 0) {
+    | puVar2 = (undefined4 *)(param_2 + 0x2c);
+    | iVar1 = param_1;
+    | do {
+
+### 0x6f075a20  点设置变体（this=T+X，实参=模板 +0xcc/+0xd0）
+    | void FUN_6f075a20(uint param_1,int param_2)
+    | {
+    | int in_ECX;
+    | int iVar1;
+    | undefined4 *puVar2;
+    | uint uVar3;
+    | void *local_10;
+    | undefined1 *puStack_c;
+    | undefined4 local_8;
+    | local_8 = 0xffffffff;
+    | puStack_c = &LAB_6f8b252b;
+    | local_10 = ExceptionList;
+    | ExceptionList = &local_10;
+    | FUN_6f075100(param_1);
+
+### 0x6f06f6f0  FRAME 施加的 0x30B handler 对象构造包装
+    | void FUN_6f06f6f0(void)
+    | {
+    | undefined4 *in_ECX;
+    | *in_ECX = 0;
+    | in_ECX[1] = 0;
+    | in_ECX[2] = 0;
+    | in_ECX[3] = 0;
+    | in_ECX[5] = 0;
+    | in_ECX[6] = 0;
+    | in_ECX[7] = 0;
+    | in_ECX[0xb] = 0;
+    | return;
+    | }
+
+### 0x6f0623c0  RCString/RCStaticString 子对象初始化（vftable 已知类）
+    | void FUN_6f0623c0(void)
+    | {
+    | int in_ECX;
+    | void *local_10;
+    | undefined1 *puStack_c;
+    | undefined1 local_8;
+    | undefined3 uStack_7;
+    | puStack_c = &LAB_6f8b1647;
+    | local_10 = ExceptionList;
+    | ExceptionList = &local_10;
+    | *(undefined4 *)(in_ECX + 4) = 0;
+    | *(undefined4 *)(in_ECX + 8) = 0;
+    | *(undefined4 *)(in_ECX + 0xc) = 0;
+    | *(undefined4 *)(in_ECX + 0x10) = 0;
+
+### 0x6f0627a0  RCString/RCStaticString 子对象初始化（同族）
+    | void FUN_6f0627a0(void)
+    | {
+    | int in_ECX;
+    | void *local_10;
+    | undefined1 *puStack_c;
+    | undefined1 local_8;
+    | undefined3 uStack_7;
+    | puStack_c = &LAB_6f8b16d9;
+    | local_10 = ExceptionList;
+    | ExceptionList = &local_10;
+    | *(undefined4 *)(in_ECX + 4) = 0;
+    | *(undefined4 *)(in_ECX + 8) = 0;
+    | *(undefined4 *)(in_ECX + 0xc) = 0;
+    | *(undefined4 *)(in_ECX + 0x10) = 0;
+
+## 五、34 工厂函数表（e50c 伪码提取；注册序映射 E-0030）
+形态：Ordinal_401(尺寸,"IFDFile.cpp",行) 分配 -> 构造调用（SEH 帧包裹）
+  (默认兜底)              0x6f073bc0  （无 Ordinal_401 锚）ctors=6f07f950
+  BACKDROP            0x6f0768a0  size=404   IFDFile.cpp:362  ctor=6f082490
+  BASE                0x6f0775a0  size=80    IFDFile.cpp:341  ctor=6f06f570
+  BUTTON              0x6f077720  size=400   IFDFile.cpp:350  ctor=
+  CHATDISPLAY         0x6f0770a0  size=444   IFDFile.cpp:410  ctor=6f08c810
+  CHECKBOX            0x6f0769a0  size=436   IFDFile.cpp:368  ctor=6f084340
+  CONTROL             0x6f0776a0  size=400   IFDFile.cpp:347  ctor=6f07fe00
+  DIALOG              0x6f076f20  size=308   IFDFile.cpp:401  ctor=6f08b1a0
+  EDITBOX             0x6f076a20  size=500   IFDFile.cpp:371  ctor=6f0848f0
+  FRAME               0x6f077620  size=260   IFDFile.cpp:344  ctor=6f06f750
+  HIGHLIGHT           0x6f076e20  size=312   IFDFile.cpp:395  ctor=6f08a540
+  LISTBOX             0x6f076da0  size=472   IFDFile.cpp:392  ctor=6f088380
+  LISTBOXITEM         0x6f076ca0  size=544   IFDFile.cpp:386  ctor=6f087ee0
+  LISTBUTTON          0x6f0771a0  size=408   IFDFile.cpp:416  ctor=6f08d420
+  MENU                0x6f076fa0  size=448   IFDFile.cpp:404  ctor=6f08b7d0
+  MESSAGE             0x6f077830  size=272   IFDFile.cpp:356  ctor=6f081200
+  MODEL               0x6f076ea0  size=272   IFDFile.cpp:398  ctor=6f08af40
+  POPUPMENU           0x6f077020  size=456   IFDFile.cpp:407  ctor=6f08c150
+  RADIOGROUP          0x6f076c20  size=440   IFDFile.cpp:383  ctor=6f086930
+  SCROLL              0x6f076b20  size=280   IFDFile.cpp:377  ctor=6f085e10
+  SCROLLBAR           0x6f076ba0  size=512   IFDFile.cpp:380  ctor=6f086110
+  SIMPLEBUTTON        0x6f0773a0  size=336   IFDFile.cpp:428  ctor=6f08d7e0
+  SIMPLECHECKBOX      0x6f077420  size=344   IFDFile.cpp:431  ctor=6f08ddb0
+  SIMPLEFRAME         0x6f0772a0  size=304   IFDFile.cpp:422  ctor=6f06fbf0
+  SIMPLEGRID          0x6f077320  size=328   IFDFile.cpp:425  ctor=6f08d630
+  SIMPLEMESSAGEFRAME  0x6f077520  size=356   IFDFile.cpp:437  ctor=6f08e0d0
+  SIMPLESTATUSBAR     0x6f0774a0  size=308   IFDFile.cpp:434  ctor=6f08df70
+  SIMPLETOP           0x6f077220  size=260   IFDFile.cpp:419  ctor=6f08d5a0
+  SLIDER              0x6f076aa0  size=456   IFDFile.cpp:374  ctor=6f085530
+  SPRITE              0x6f076820  size=284   IFDFile.cpp:359  ctor=6f080e50
+  STATUSBAR           0x6f076d20  size=312   IFDFile.cpp:389  ctor=6f089ff0
+  TEXT                0x6f0777b0  size=508   IFDFile.cpp:353  ctor=6f081530
+  TEXTAREA            0x6f077120  size=436   IFDFile.cpp:413  ctor=6f08ce40
+  TEXTBUTTON          0x6f076920  size=424   IFDFile.cpp:365  ctor=6f083ed0
+
+## 六、处理器 TS 哈希表 xref 站点判定（e50a xrefs + 本地反汇编）
+  0x6f0655b8（FUN_6f0655a0 分发器内）: mov eax,[0x6fbb8a98] -> 桶走查（0xc 步长链）＝读侧
+  0x6f06d8ad（词法驱动区）: imul esi,eax,0xdf; add esi,0x6fbb8c04 -> 0xdf 步长记录数组选址＝写侧候选（表填充循环）
+  0x6f0655a3 / 0x6f06d74a: 本地反汇编对齐失败（中指令址），读/写未判定
+  0x6fbb8a7c 5 处引用含 0x6f0027e0（CRT 初始化区）：析构登记面（E-0027 FUN_6f943310 互证）
+
