@@ -1,0 +1,949 @@
+# E-0058 Storm 序号族 571/508/509/281/280 解码（零桥）
+# probe_e0058_storm_ordinals.py v1，确定性重生成，无时间戳。
+
+## 身份
+  Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb 334312B
+  image_base=0x15000000
+  .text rva=0x1000+0x3fc00 raw=0x400+0x3fc00
+  非空导出 460 项
+  7/7 序号锚复核通过
+
+  导入 IAT 项 261 个（本探针只解 call [imm] 引用到的）
+
+## 序号 571 @ RVA 0x3a5e0（解码窗 0x3a5e0..0x3a610）
+  03a5e0  85 c9              test     ecx, ecx
+  03a5e2  75 0a              jne      0x1503a5ee
+  03a5e4  6a 57              push     0x57
+  03a5e6  e8 85 31 fe ff     call     0x1501d770
+  03a5eb  33 c0              xor      eax, eax
+  03a5ed  c3                 ret      
+  03a5ee  8a 01              mov      eax, [ecx]
+  03a5f0  84 c0              test     eax, eax
+  03a5f2  74 f7              je       0x1503a5eb
+  03a5f4  3a c2              cmp      al, edx
+  03a5f6  74 0b              je       0x1503a603
+  03a5f8  8a 41 01           mov      eax, [ecx+0x1]
+  03a5fb  41                 inc      ecx
+  03a5fc  84 c0              test     eax, eax
+  03a5fe  75 f4              jne      0x1503a5f4
+  03a600  33 c0              xor      eax, eax
+  03a602  c3                 ret      
+  03a603  8b c1              mov      eax, ecx
+  03a605  c3                 ret      
+  -- 指令 19 / ret 3 / call 1：0x1501d770
+
+## 序号 508 @ RVA 0x3a640（解码窗 0x3a640..0x3a680）
+  03a640  55                 push     ebp
+  03a641  8b ec              mov      ebp, esp
+  03a643  56                 push     esi
+  03a644  8b 75 08           mov      esi, [ebp+0x8]
+  03a647  8b d6              mov      edx, esi
+  03a649  f7 da              neg      edx
+  03a64b  57                 push     edi
+  03a64c  8b 7d 0c           mov      edi, [ebp+0xc]
+  03a64f  1b d2              sbb      edx, edx
+  03a651  8b cf              mov      ecx, edi
+  03a653  f7 d9              neg      ecx
+  03a655  1b c9              sbb      ecx, ecx
+  03a657  85 d1              test     ecx, edx
+  03a659  75 11              jne      0x1503a66c
+  03a65b  6a 57              push     0x57
+  03a65d  e8 0e 31 fe ff     call     0x1501d770
+  03a662  2b f7              sub      esi, edi
+  03a664  5f                 pop      edi
+  03a665  8b c6              mov      eax, esi
+  03a667  5e                 pop      esi
+  03a668  5d                 pop      ebp
+  03a669  c2 0c 00           ret      0xc
+  03a66c  ff 75 10           push     [ebp+0x10]
+  03a66f  57                 push     edi
+  03a670  56                 push     esi
+  03a671  ff 15 c4 12 04 15  call     [0x150412c4]  ; IAT→strncmp
+  03a677  83 c4 0c           add      esp, 0xc
+  03a67a  5f                 pop      edi
+  03a67b  5e                 pop      esi
+  03a67c  5d                 pop      ebp
+  03a67d  c2 0c 00           ret      0xc
+  -- 指令 31 / ret 2 / call 2：0x1501d770 [0x150412c4]
+
+## 序号 509 @ RVA 0x3a680（解码窗 0x3a680..0x3a6c0）
+  03a680  55                 push     ebp
+  03a681  8b ec              mov      ebp, esp
+  03a683  56                 push     esi
+  03a684  8b 75 08           mov      esi, [ebp+0x8]
+  03a687  8b d6              mov      edx, esi
+  03a689  f7 da              neg      edx
+  03a68b  57                 push     edi
+  03a68c  8b 7d 0c           mov      edi, [ebp+0xc]
+  03a68f  1b d2              sbb      edx, edx
+  03a691  8b cf              mov      ecx, edi
+  03a693  f7 d9              neg      ecx
+  03a695  1b c9              sbb      ecx, ecx
+  03a697  85 d1              test     ecx, edx
+  03a699  75 11              jne      0x1503a6ac
+  03a69b  6a 57              push     0x57
+  03a69d  e8 ce 30 fe ff     call     0x1501d770
+  03a6a2  2b f7              sub      esi, edi
+  03a6a4  5f                 pop      edi
+  03a6a5  8b c6              mov      eax, esi
+  03a6a7  5e                 pop      esi
+  03a6a8  5d                 pop      ebp
+  03a6a9  c2 0c 00           ret      0xc
+  03a6ac  ff 75 10           push     [ebp+0x10]
+  03a6af  57                 push     edi
+  03a6b0  56                 push     esi
+  03a6b1  ff 15 c0 12 04 15  call     [0x150412c0]  ; IAT→_strnicmp
+  03a6b7  83 c4 0c           add      esp, 0xc
+  03a6ba  5f                 pop      edi
+  03a6bb  5e                 pop      esi
+  03a6bc  5d                 pop      ebp
+  03a6bd  c2 0c 00           ret      0xc
+  -- 指令 31 / ret 2 / call 2：0x1501d770 [0x150412c0]
+
+## 序号 281 @ RVA 0x227f0（解码窗 0x227f0..0x22820）
+  0227f0  55                 push     ebp
+  0227f1  8b ec              mov      ebp, esp
+  0227f3  6a 00              push     0x0
+  0227f5  ff 75 20           push     [ebp+0x20]
+  0227f8  ff 75 1c           push     [ebp+0x1c]
+  0227fb  ff 75 18           push     [ebp+0x18]
+  0227fe  ff 75 14           push     [ebp+0x14]
+  022801  ff 75 10           push     [ebp+0x10]
+  022804  ff 75 0c           push     [ebp+0xc]
+  022807  ff 75 08           push     [ebp+0x8]
+  02280a  e8 a1 fe ff ff     call     0x150226b0
+  02280f  5d                 pop      ebp
+  022810  c2 1c 00           ret      0x1c
+  -- 指令 13 / ret 1 / call 1：0x150226b0
+
+## 序号 280 @ RVA 0x238e0（解码窗 0x238e0..0x240d0）
+  0238e0  55                 push     ebp
+  0238e1  8b ec              mov      ebp, esp
+  0238e3  8b 45 08           mov      eax, [ebp+0x8]
+  0238e6  85 c0              test     eax, eax
+  0238e8  75 0d              jne      0x150238f7
+  0238ea  6a 57              push     0x57
+  0238ec  e8 7f 9e ff ff     call     0x1501d770
+  0238f1  33 c0              xor      eax, eax
+  0238f3  5d                 pop      ebp
+  0238f4  c2 04 00           ret      0x4
+  0238f7  6a 00              push     0x0
+  0238f9  68 04 14 00 00     push     0x1404
+  0238fe  68 88 37 04 15     push     0x15043788
+  023903  50                 push     eax
+  023904  e8 37 85 00 00     call     0x1502be40
+  023909  b8 01 00 00 00     mov      eax, 0x1
+  02390e  5d                 pop      ebp
+  02390f  c2 04 00           ret      0x4
+  -- 指令 18 / ret 2 / call 2：0x1501d770 0x1502be40
+
+## 序号 503 @ RVA 0x3ac60（解码窗 0x3ac60..0x3ae30）
+  03ac60  55                 push     ebp
+  03ac61  8b ec              mov      ebp, esp
+  03ac63  8b 55 08           mov      edx, [ebp+0x8]
+  03ac66  8b ca              mov      ecx, edx
+  03ac68  f7 d9              neg      ecx
+  03ac6a  53                 push     ebx
+  03ac6b  8b 5d 0c           mov      ebx, [ebp+0xc]
+  03ac6e  1b c9              sbb      ecx, ecx
+  03ac70  8b c3              mov      eax, ebx
+  03ac72  f7 d8              neg      eax
+  03ac74  1b c0              sbb      eax, eax
+  03ac76  85 c8              test     eax, ecx
+  03ac78  75 0e              jne      0x1503ac88
+  03ac7a  6a 57              push     0x57
+  03ac7c  e8 ef 2a fe ff     call     0x1501d770
+  03ac81  33 c0              xor      eax, eax
+  03ac83  5b                 pop      ebx
+  03ac84  5d                 pop      ebp
+  03ac85  c2 0c 00           ret      0xc
+  03ac88  8b 45 10           mov      eax, [ebp+0x10]
+  03ac8b  85 c0              test     eax, eax
+  03ac8d  74 f2              je       0x1503ac81
+  03ac8f  56                 push     esi
+  03ac90  57                 push     edi
+  03ac91  8d 78 ff           lea      edi, [eax-0x1]
+  03ac94  83 ce ff           or       esi, 0xff
+  03ac97  03 fa              add      edi, edx
+  03ac99  8b ca              mov      ecx, edx
+  03ac9b  3d ff ff ff 7f     cmp      eax, 0x7fffffff
+  03aca0  74 03              je       0x1503aca5
+  03aca2  c6 07 00           mov      [edi], 0x0
+  03aca5  f6 c2 03           test     dl, 0x3
+  03aca8  74 16              je       0x1503acc0
+  03acaa  8d 9b 00 00 00 00  lea      ebx, [ebx+0x0]
+  03acb0  80 39 00           cmp      byte [ecx], 0x0
+  03acb3  74 5c              je       0x1503ad11
+  03acb5  41                 inc      ecx
+  03acb6  f6 c1 03           test     cl, 0x3
+  03acb9  75 f5              jne      0x1503acb0
+  03acbb  eb 03              jmp      0x1503acc0
+  03acc0  8b 01              mov      eax, [ecx]
+  03acc2  2b f0              sub      esi, eax
+  03acc4  83 c1 04           add      ecx, 0x4
+  03acc7  8d 90 ff fe fe 7e  lea      edx, [eax+0x7efefeff]
+  03accd  33 d6              xor      edx, esi
+  03accf  0b f0              or       esi, eax
+  03acd1  81 e2 01 01 01 81  and      edx, 0x81010101
+  03acd7  89 55 0c           mov      [ebp+0xc], edx
+  03acda  74 e4              je       0x1503acc0
+  03acdc  84 c0              test     eax, eax
+  03acde  74 2e              je       0x1503ad0e
+  03ace0  8b d0              mov      edx, eax
+  03ace2  c1 ea 08           shr      edx, 0x8
+  03ace5  84 d2              test     edx, edx
+  03ace7  74 20              je       0x1503ad09
+  03ace9  a9 00 00 ff 00     test     eax, 0xff0000
+  03acee  74 14              je       0x1503ad04
+  03acf0  a9 00 00 00 ff     test     eax, 0xff000000
+  03acf5  74 0a              je       0x1503ad01
+  03acf7  8b 45 0c           mov      eax, [ebp+0xc]
+  03acfa  a3 dc 77 05 15     mov      [0x150577dc], eax
+  03acff  eb bf              jmp      0x1503acc0
+  03ad01  49                 dec      ecx
+  03ad02  eb 0d              jmp      0x1503ad11
+  03ad04  83 e9 02           sub      ecx, 0x2
+  03ad07  eb 08              jmp      0x1503ad11
+  03ad09  83 e9 03           sub      ecx, 0x3
+  03ad0c  eb 03              jmp      0x1503ad11
+  03ad0e  83 e9 04           sub      ecx, 0x4
+  03ad11  2b cf              sub      ecx, edi
+  03ad13  f6 c3 03           test     bl, 0x3
+  03ad16  74 18              je       0x1503ad30
+  03ad18  85 c9              test     ecx, ecx
+  03ad1a  74 14              je       0x1503ad30
+  03ad1c  8a 03              mov      eax, [ebx]
+  03ad1e  43                 inc      ebx
+  03ad1f  88 04 39           mov      [ediecx], eax
+  03ad22  84 c0              test     eax, eax
+  03ad24  0f 84 b8 00 00 00  je       0x1503ade2
+  03ad2a  41                 inc      ecx
+  03ad2b  f6 c3 03           test     bl, 0x3
+  03ad2e  75 e8              jne      0x1503ad18
+  03ad30  83 c1 03           add      ecx, 0x3
+  03ad33  0f 89 8f 00 00 00  jns      0x1503adc8
+  03ad39  8b 03              mov      eax, [ebx]
+  03ad3b  83 ef 03           sub      edi, 0x3
+  03ad3e  2b f0              sub      esi, eax
+  03ad40  83 c3 04           add      ebx, 0x4
+  03ad43  8d 90 ff fe fe 7e  lea      edx, [eax+0x7efefeff]
+  03ad49  33 d6              xor      edx, esi
+  03ad4b  0b f0              or       esi, eax
+  03ad4d  81 e2 01 01 01 81  and      edx, 0x81010101
+  03ad53  89 55 0c           mov      [ebp+0xc], edx
+  03ad56  75 24              jne      0x1503ad7c
+  03ad58  89 04 39           mov      [ediecx], eax
+  03ad5b  83 c1 04           add      ecx, 0x4
+  03ad5e  79 65              jns      0x1503adc5
+  03ad60  8b 03              mov      eax, [ebx]
+  03ad62  2b f0              sub      esi, eax
+  03ad64  83 c3 04           add      ebx, 0x4
+  03ad67  8d 90 ff fe fe 7e  lea      edx, [eax+0x7efefeff]
+  03ad6d  33 d6              xor      edx, esi
+  03ad6f  0b f0              or       esi, eax
+  03ad71  81 e2 01 01 01 81  and      edx, 0x81010101
+  03ad77  89 55 0c           mov      [ebp+0xc], edx
+  03ad7a  74 dc              je       0x1503ad58
+  03ad7c  84 c0              test     eax, eax
+  03ad7e  74 35              je       0x1503adb5
+  03ad80  8b 75 0c           mov      esi, [ebp+0xc]
+  03ad83  8b d0              mov      edx, eax
+  03ad85  c1 ea 08           shr      edx, 0x8
+  03ad88  84 d2              test     edx, edx
+  03ad8a  0f 84 88 00 00 00  je       0x1503ae18
+  03ad90  a9 00 00 ff 00     test     eax, 0xff0000
+  03ad95  74 68              je       0x1503adff
+  03ad97  89 04 39           mov      [ediecx], eax
+  03ad9a  a9 00 00 00 ff     test     eax, 0xff000000
+  03ad9f  74 4e              je       0x1503adef
+  03ada1  83 c1 04           add      ecx, 0x4
+  03ada4  89 35 dc 77 05 15  mov      [0x150577dc], esi
+  03adaa  79 19              jns      0x1503adc5
+  03adac  8b 03              mov      eax, [ebx]
+  03adae  83 c3 04           add      ebx, 0x4
+  03adb1  84 c0              test     eax, eax
+  03adb3  75 ce              jne      0x1503ad83
+  03adb5  88 04 39           mov      [ediecx], eax
+  03adb8  2b 4d 08           sub      ecx, [ebp+0x8]
+  03adbb  8d 04 0f           lea      eax, [ecxedi]
+  03adbe  5f                 pop      edi
+  03adbf  5e                 pop      esi
+  03adc0  5b                 pop      ebx
+  03adc1  5d                 pop      ebp
+  03adc2  c2 0c 00           ret      0xc
+  03adc5  83 c7 03           add      edi, 0x3
+  03adc8  83 e9 03           sub      ecx, 0x3
+  03adcb  74 12              je       0x1503addf
+  03adcd  8d 49 00           lea      ecx, [ecx+0x0]
+  03add0  8a 03              mov      eax, [ebx]
+  03add2  8d 5b 01           lea      ebx, [ebx+0x1]
+  03add5  88 04 39           mov      [ediecx], eax
+  03add8  84 c0              test     eax, eax
+  03adda  74 06              je       0x1503ade2
+  03addc  41                 inc      ecx
+  03addd  75 f1              jne      0x1503add0
+  03addf  c6 07 00           mov      [edi], 0x0
+  03ade2  2b 4d 08           sub      ecx, [ebp+0x8]
+  03ade5  8d 04 0f           lea      eax, [ecxedi]
+  03ade8  5f                 pop      edi
+  03ade9  5e                 pop      esi
+  03adea  5b                 pop      ebx
+  03adeb  5d                 pop      ebp
+  03adec  c2 0c 00           ret      0xc
+  03adef  83 c1 03           add      ecx, 0x3
+  03adf2  2b 4d 08           sub      ecx, [ebp+0x8]
+  03adf5  8d 04 0f           lea      eax, [ecxedi]
+  03adf8  5f                 pop      edi
+  03adf9  5e                 pop      esi
+  03adfa  5b                 pop      ebx
+  03adfb  5d                 pop      ebp
+  03adfc  c2 0c 00           ret      0xc
+  03adff  66 89 04 39        mov      [ediecx], eax
+  03ae03  c6 44 39 02 00     mov      [ediecx+0x2], 0x0
+  03ae08  83 c1 02           add      ecx, 0x2
+  03ae0b  2b 4d 08           sub      ecx, [ebp+0x8]
+  03ae0e  8d 04 0f           lea      eax, [ecxedi]
+  03ae11  5f                 pop      edi
+  03ae12  5e                 pop      esi
+  03ae13  5b                 pop      ebx
+  03ae14  5d                 pop      ebp
+  03ae15  c2 0c 00           ret      0xc
+  03ae18  66 89 04 39        mov      [ediecx], eax
+  03ae1c  41                 inc      ecx
+  03ae1d  2b 4d 08           sub      ecx, [ebp+0x8]
+  03ae20  8d 04 0f           lea      eax, [ecxedi]
+  03ae23  5f                 pop      edi
+  03ae24  5e                 pop      esi
+  03ae25  5b                 pop      ebx
+  03ae26  5d                 pop      ebp
+  03ae27  c2 0c 00           ret      0xc
+  -- 指令 179 / ret 6 / call 1：0x1501d770
+
+## 序号 575 @ RVA 0x3b620（解码窗 0x3b620..0x3b690）
+  03b620  55                 push     ebp
+  03b621  8b ec              mov      ebp, esp
+  03b623  8b 55 08           mov      edx, [ebp+0x8]
+  03b626  85 d2              test     edx, edx
+  03b628  75 0d              jne      0x1503b637
+  03b62a  6a 57              push     0x57
+  03b62c  e8 3f 21 fe ff     call     0x1501d770
+  03b631  33 c0              xor      eax, eax
+  03b633  5d                 pop      ebp
+  03b634  c2 04 00           ret      0x4
+  03b637  53                 push     ebx
+  03b638  33 db              xor      ebx, ebx
+  03b63a  80 3a 2d           cmp      byte [edx], 0x2d
+  03b63d  56                 push     esi
+  03b63e  0f 94 c3           sete     ebx
+  03b641  85 db              test     ebx, ebx
+  03b643  74 01              je       0x1503b646
+  03b645  42                 inc      edx
+  03b646  0f be 02           movsx    eax, byte [edx]
+  03b649  83 e8 30           sub      eax, 0x30
+  03b64c  83 f8 0a           cmp      eax, 0xa
+  03b64f  73 25              jae      0x1503b676
+  03b651  0f be 72 01        movsx    esi, byte [edx+0x1]
+  03b655  42                 inc      edx
+  03b656  83 ee 30           sub      esi, 0x30
+  03b659  83 fe 0a           cmp      esi, 0xa
+  03b65c  73 1a              jae      0x1503b678
+  03b65e  8b ff              mov      edi, edi
+  03b660  8d 0c 80           lea      ecx, [eax*4eax]
+  03b663  8d 52 01           lea      edx, [edx+0x1]
+  03b666  8d 04 4e           lea      eax, [ecx*2esi]
+  03b669  0f be 32           movsx    esi, byte [edx]
+  03b66c  83 ee 30           sub      esi, 0x30
+  03b66f  83 fe 0a           cmp      esi, 0xa
+  03b672  72 ec              jb       0x1503b660
+  03b674  eb 02              jmp      0x1503b678
+  03b676  33 c0              xor      eax, eax
+  03b678  5e                 pop      esi
+  03b679  85 db              test     ebx, ebx
+  03b67b  5b                 pop      ebx
+  03b67c  74 02              je       0x1503b680
+  03b67e  f7 d8              neg      eax
+  03b680  5d                 pop      ebp
+  03b681  c2 04 00           ret      0x4
+  -- 指令 44 / ret 2 / call 1：0x1501d770
+
+## 序号 501 @ RVA 0x3a6c0（解码窗 0x3a6c0..0x3a810）
+  03a6c0  55                 push     ebp
+  03a6c1  8b ec              mov      ebp, esp
+  03a6c3  8b 55 08           mov      edx, [ebp+0x8]
+  03a6c6  8b ca              mov      ecx, edx
+  03a6c8  f7 d9              neg      ecx
+  03a6ca  53                 push     ebx
+  03a6cb  8b 5d 0c           mov      ebx, [ebp+0xc]
+  03a6ce  1b c9              sbb      ecx, ecx
+  03a6d0  8b c3              mov      eax, ebx
+  03a6d2  f7 d8              neg      eax
+  03a6d4  1b c0              sbb      eax, eax
+  03a6d6  85 c8              test     eax, ecx
+  03a6d8  75 0e              jne      0x1503a6e8
+  03a6da  6a 57              push     0x57
+  03a6dc  e8 8f 30 fe ff     call     0x1501d770
+  03a6e1  33 c0              xor      eax, eax
+  03a6e3  5b                 pop      ebx
+  03a6e4  5d                 pop      ebp
+  03a6e5  c2 0c 00           ret      0xc
+  03a6e8  8b 45 10           mov      eax, [ebp+0x10]
+  03a6eb  85 c0              test     eax, eax
+  03a6ed  74 f2              je       0x1503a6e1
+  03a6ef  56                 push     esi
+  03a6f0  8d 70 ff           lea      esi, [eax-0x1]
+  03a6f3  8b ca              mov      ecx, edx
+  03a6f5  03 f2              add      esi, edx
+  03a6f7  2b ce              sub      ecx, esi
+  03a6f9  f6 c3 03           test     bl, 0x3
+  03a6fc  74 1a              je       0x1503a718
+  03a6fe  8b ff              mov      edi, edi
+  03a700  85 c9              test     ecx, ecx
+  03a702  74 14              je       0x1503a718
+  03a704  8a 03              mov      eax, [ebx]
+  03a706  43                 inc      ebx
+  03a707  88 04 31           mov      [esiecx], eax
+  03a70a  84 c0              test     eax, eax
+  03a70c  0f 84 b1 00 00 00  je       0x1503a7c3
+  03a712  41                 inc      ecx
+  03a713  f6 c3 03           test     bl, 0x3
+  03a716  75 e8              jne      0x1503a700
+  03a718  83 c1 03           add      ecx, 0x3
+  03a71b  57                 push     edi
+  03a71c  0f 89 89 00 00 00  jns      0x1503a7ab
+  03a722  8b 03              mov      eax, [ebx]
+  03a724  83 ca ff           or       edx, 0xff
+  03a727  2b d0              sub      edx, eax
+  03a729  83 ee 03           sub      esi, 0x3
+  03a72c  83 c3 04           add      ebx, 0x4
+  03a72f  8d b8 ff fe fe 7e  lea      edi, [eax+0x7efefeff]
+  03a735  33 fa              xor      edi, edx
+  03a737  0b d0              or       edx, eax
+  03a739  81 e7 01 01 01 81  and      edi, 0x81010101
+  03a73f  75 21              jne      0x1503a762
+  03a741  89 04 31           mov      [esiecx], eax
+  03a744  83 c1 04           add      ecx, 0x4
+  03a747  79 5f              jns      0x1503a7a8
+  03a749  8b 03              mov      eax, [ebx]
+  03a74b  2b d0              sub      edx, eax
+  03a74d  83 c3 04           add      ebx, 0x4
+  03a750  8d b8 ff fe fe 7e  lea      edi, [eax+0x7efefeff]
+  03a756  33 fa              xor      edi, edx
+  03a758  0b d0              or       edx, eax
+  03a75a  81 e7 01 01 01 81  and      edi, 0x81010101
+  03a760  74 df              je       0x1503a741
+  03a762  84 c0              test     eax, eax
+  03a764  74 32              je       0x1503a798
+  03a766  8b d0              mov      edx, eax
+  03a768  c1 ea 08           shr      edx, 0x8
+  03a76b  84 d2              test     edx, edx
+  03a76d  0f 84 85 00 00 00  je       0x1503a7f8
+  03a773  a9 00 00 ff 00     test     eax, 0xff0000
+  03a778  74 65              je       0x1503a7df
+  03a77a  89 04 31           mov      [esiecx], eax
+  03a77d  a9 00 00 00 ff     test     eax, 0xff000000
+  03a782  74 4b              je       0x1503a7cf
+  03a784  83 c1 04           add      ecx, 0x4
+  03a787  89 3d dc 77 05 15  mov      [0x150577dc], edi
+  03a78d  79 19              jns      0x1503a7a8
+  03a78f  8b 03              mov      eax, [ebx]
+  03a791  83 c3 04           add      ebx, 0x4
+  03a794  84 c0              test     eax, eax
+  03a796  75 ce              jne      0x1503a766
+  03a798  88 04 31           mov      [esiecx], eax
+  03a79b  2b 4d 08           sub      ecx, [ebp+0x8]
+  03a79e  5f                 pop      edi
+  03a79f  8d 04 0e           lea      eax, [ecxesi]
+  03a7a2  5e                 pop      esi
+  03a7a3  5b                 pop      ebx
+  03a7a4  5d                 pop      ebp
+  03a7a5  c2 0c 00           ret      0xc
+  03a7a8  83 c6 03           add      esi, 0x3
+  03a7ab  83 e9 03           sub      ecx, 0x3
+  03a7ae  74 0f              je       0x1503a7bf
+  03a7b0  8a 03              mov      eax, [ebx]
+  03a7b2  8d 5b 01           lea      ebx, [ebx+0x1]
+  03a7b5  88 04 31           mov      [esiecx], eax
+  03a7b8  84 c0              test     eax, eax
+  03a7ba  74 06              je       0x1503a7c2
+  03a7bc  41                 inc      ecx
+  03a7bd  75 f1              jne      0x1503a7b0
+  03a7bf  c6 06 00           mov      [esi], 0x0
+  03a7c2  5f                 pop      edi
+  03a7c3  2b 4d 08           sub      ecx, [ebp+0x8]
+  03a7c6  8d 04 0e           lea      eax, [ecxesi]
+  03a7c9  5e                 pop      esi
+  03a7ca  5b                 pop      ebx
+  03a7cb  5d                 pop      ebp
+  03a7cc  c2 0c 00           ret      0xc
+  03a7cf  83 c1 03           add      ecx, 0x3
+  03a7d2  2b 4d 08           sub      ecx, [ebp+0x8]
+  03a7d5  5f                 pop      edi
+  03a7d6  8d 04 0e           lea      eax, [ecxesi]
+  03a7d9  5e                 pop      esi
+  03a7da  5b                 pop      ebx
+  03a7db  5d                 pop      ebp
+  03a7dc  c2 0c 00           ret      0xc
+  03a7df  66 89 04 31        mov      [esiecx], eax
+  03a7e3  c6 44 31 02 00     mov      [esiecx+0x2], 0x0
+  03a7e8  83 c1 02           add      ecx, 0x2
+  03a7eb  2b 4d 08           sub      ecx, [ebp+0x8]
+  03a7ee  5f                 pop      edi
+  03a7ef  8d 04 0e           lea      eax, [ecxesi]
+  03a7f2  5e                 pop      esi
+  03a7f3  5b                 pop      ebx
+  03a7f4  5d                 pop      ebp
+  03a7f5  c2 0c 00           ret      0xc
+  03a7f8  66 89 04 31        mov      [esiecx], eax
+  03a7fc  41                 inc      ecx
+  03a7fd  2b 4d 08           sub      ecx, [ebp+0x8]
+  03a800  5f                 pop      edi
+  03a801  8d 04 0e           lea      eax, [ecxesi]
+  03a804  5e                 pop      esi
+  03a805  5b                 pop      ebx
+  03a806  5d                 pop      ebp
+  03a807  c2 0c 00           ret      0xc
+  -- 指令 135 / ret 6 / call 1：0x1501d770
+
+## 序号 506 @ RVA 0x3ab50（解码窗 0x3ab50..0x3ac00）
+  03ab50  55                 push     ebp
+  03ab51  8b ec              mov      ebp, esp
+  03ab53  53                 push     ebx
+  03ab54  8b 5d 08           mov      ebx, [ebp+0x8]
+  03ab57  85 db              test     ebx, ebx
+  03ab59  75 0e              jne      0x1503ab69
+  03ab5b  6a 57              push     0x57
+  03ab5d  e8 0e 2c fe ff     call     0x1501d770
+  03ab62  33 c0              xor      eax, eax
+  03ab64  5b                 pop      ebx
+  03ab65  5d                 pop      ebp
+  03ab66  c2 04 00           ret      0x4
+  03ab69  57                 push     edi
+  03ab6a  83 cf ff           or       edi, 0xff
+  03ab6d  8b cb              mov      ecx, ebx
+  03ab6f  f6 c3 03           test     bl, 0x3
+  03ab72  74 0b              je       0x1503ab7f
+  03ab74  80 39 00           cmp      byte [ecx], 0x0
+  03ab77  74 6f              je       0x1503abe8
+  03ab79  41                 inc      ecx
+  03ab7a  f6 c1 03           test     cl, 0x3
+  03ab7d  75 f5              jne      0x1503ab74
+  03ab7f  56                 push     esi
+  03ab80  8b 01              mov      eax, [ecx]
+  03ab82  2b f8              sub      edi, eax
+  03ab84  83 c1 04           add      ecx, 0x4
+  03ab87  8d b0 ff fe fe 7e  lea      esi, [eax+0x7efefeff]
+  03ab8d  33 f7              xor      esi, edi
+  03ab8f  0b f8              or       edi, eax
+  03ab91  81 e6 01 01 01 81  and      esi, 0x81010101
+  03ab97  74 e7              je       0x1503ab80
+  03ab99  84 c0              test     eax, eax
+  03ab9b  74 47              je       0x1503abe4
+  03ab9d  8b d0              mov      edx, eax
+  03ab9f  c1 ea 08           shr      edx, 0x8
+  03aba2  84 d2              test     edx, edx
+  03aba4  74 30              je       0x1503abd6
+  03aba6  a9 00 00 ff 00     test     eax, 0xff0000
+  03abab  74 1b              je       0x1503abc8
+  03abad  a9 00 00 00 ff     test     eax, 0xff000000
+  03abb2  74 08              je       0x1503abbc
+  03abb4  89 35 dc 77 05 15  mov      [0x150577dc], esi
+  03abba  eb c4              jmp      0x1503ab80
+  03abbc  5e                 pop      esi
+  03abbd  49                 dec      ecx
+  03abbe  2b cb              sub      ecx, ebx
+  03abc0  5f                 pop      edi
+  03abc1  8b c1              mov      eax, ecx
+  03abc3  5b                 pop      ebx
+  03abc4  5d                 pop      ebp
+  03abc5  c2 04 00           ret      0x4
+  03abc8  5e                 pop      esi
+  03abc9  83 e9 02           sub      ecx, 0x2
+  03abcc  2b cb              sub      ecx, ebx
+  03abce  5f                 pop      edi
+  03abcf  8b c1              mov      eax, ecx
+  03abd1  5b                 pop      ebx
+  03abd2  5d                 pop      ebp
+  03abd3  c2 04 00           ret      0x4
+  03abd6  5e                 pop      esi
+  03abd7  83 e9 03           sub      ecx, 0x3
+  03abda  2b cb              sub      ecx, ebx
+  03abdc  5f                 pop      edi
+  03abdd  8b c1              mov      eax, ecx
+  03abdf  5b                 pop      ebx
+  03abe0  5d                 pop      ebp
+  03abe1  c2 04 00           ret      0x4
+  03abe4  83 e9 04           sub      ecx, 0x4
+  03abe7  5e                 pop      esi
+  03abe8  2b cb              sub      ecx, ebx
+  03abea  5f                 pop      edi
+  03abeb  8b c1              mov      eax, ecx
+  03abed  5b                 pop      ebx
+  03abee  5d                 pop      ebp
+  03abef  c2 04 00           ret      0x4
+  -- 指令 75 / ret 5 / call 1：0x1501d770
+
+## Game.dll FUN_6f1897f0（PROFILE 解析主体）汇编面
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 13187048B image_base=0x6f000000
+  桩（jmp [IAT]）→ 导入名：731 个；571 桩=0x6f8190f4
+  线性解码窗 RVA 0x1897f0..0x189b20，行 281
+  1897f0  55                 push     ebp
+  1897f1  8b ec              mov      ebp, esp
+  1897f3  83 ec 10           sub      esp, 0x10
+  1897f6  53                 push     ebx
+  1897f7  89 4d f4           mov      [ebp-0xc], ecx
+  1897fa  8b 4d 08           mov      ecx, [ebp+0x8]
+  1897fd  56                 push     esi
+  1897fe  57                 push     edi
+  1897ff  41                 inc      ecx
+  189800  8b f2              mov      esi, edx
+  189802  e8 99 f0 ff ff     call     0x6f1888a0
+  189807  ff 75 08           push     [ebp+0x8]
+  18980a  8b d8              mov      ebx, eax
+  18980c  56                 push     esi
+  18980d  8d 7b 14           lea      edi, [ebx+0x14]
+  189810  57                 push     edi
+  189811  e8 50 82 5e 00     call     0x6f771a66  ; 桩→memcpy
+  189816  8b 45 08           mov      eax, [ebp+0x8]
+  189819  83 c4 0c           add      esp, 0xc
+  18981c  c6 44 03 14 00     mov      [eaxebx+0x14], 0x0
+  189821  8b 4b 0c           mov      ecx, [ebx+0xc]
+  189824  89 4b 10           mov      [ebx+0x10], ecx
+  189827  8b 13              mov      edx, [ebx]
+  189829  85 d2              test     edx, edx
+  18982b  74 29              je       0x6f189856
+  18982d  8b 4b 04           mov      ecx, [ebx+0x4]
+  189830  85 c9              test     ecx, ecx
+  189832  7f 04              jg       0x6f189838
+  189834  f7 d1              not      ecx
+  189836  eb 07              jmp      0x6f18983f
+  189838  8b c3              mov      eax, ebx
+  18983a  2b 42 04           sub      eax, [edx+0x4]
+  18983d  03 c8              add      ecx, eax
+  18983f  89 11              mov      [ecx], edx
+  189841  8b 0b              mov      ecx, [ebx]
+  189843  8b 43 04           mov      eax, [ebx+0x4]
+  189846  89 41 04           mov      [ecx+0x4], eax
+  189849  c7 03 00 00 00 00  mov      [ebx], 0x0
+  18984f  c7 43 04 00 00 00 00 mov      [ebx+0x4], 0x0
+  189856  8b 55 f4           mov      edx, [ebp-0xc]
+  189859  33 f6              xor      esi, esi
+  18985b  89 75 f0           mov      [ebp-0x10], esi
+  18985e  8b 4a 34           mov      ecx, [edx+0x34]
+  189861  89 0b              mov      [ebx], ecx
+  189863  8b 41 04           mov      eax, [ecx+0x4]
+  189866  89 43 04           mov      [ebx+0x4], eax
+  189869  33 c0              xor      eax, eax
+  18986b  89 59 04           mov      [ecx+0x4], ebx
+  18986e  33 c9              xor      ecx, ecx
+  189870  89 5a 34           mov      [edx+0x34], ebx
+  189873  33 db              xor      ebx, ebx
+  189875  83 7d 08 03        cmp      [ebp+0x8], 0x3
+  189879  89 45 fc           mov      [ebp-0x4], eax
+  18987c  89 4d f8           mov      [ebp-0x8], ecx
+  18987f  72 14              jb       0x6f189895
+  189881  80 3f ef           cmp      byte [edi], 0xef
+  189884  75 0f              jne      0x6f189895
+  189886  80 7f 01 bb        cmp      byte [edi+0x1], 0xbb
+  18988a  75 09              jne      0x6f189895
+  18988c  80 7f 02 bf        cmp      byte [edi+0x2], 0xbf
+  189890  75 03              jne      0x6f189895
+  189892  83 c7 03           add      edi, 0x3
+  189895  38 07              cmp      [edi], al
+  189897  0f 84 a7 00 00 00  je       0x6f189944
+  18989d  8d 49 00           lea      ecx, [ecx+0x0]
+  1898a0  83 fe 05           cmp      esi, 0x5
+  1898a3  77 7e              ja       0x6f189923
+  1898a5  ff 24 b5 d8 99 18 6f jmp      [esi*4+0x6f1899d8]
+  1898ac  8a 17              mov      edx, [edi]
+  1898ae  b9 fc 49 96 6f     mov      ecx, 0x6f9649fc
+  1898b3  e8 3c f8 68 00     call     0x6f8190f4  ; 桩→#571
+  1898b8  85 c0              test     eax, eax
+  1898ba  0f 85 0a 01 00 00  jne      0x6f1899ca
+  1898c0  6a 02              push     0x2
+  1898c2  68 00 4a 96 6f     push     0x6f964a00
+  1898c7  57                 push     edi
+  1898c8  e8 3f 6e f9 ff     call     0x6f12070c  ; 桩→#508
+  1898cd  85 c0              test     eax, eax
+  1898cf  75 05              jne      0x6f1898d6
+  1898d1  8d 70 01           lea      esi, [eax+0x1]
+  1898d4  eb 4d              jmp      0x6f189923
+  1898d6  80 3f 5b           cmp      byte [edi], 0x5b
+  1898d9  8b 4d f8           mov      ecx, [ebp-0x8]
+  1898dc  75 0a              jne      0x6f1898e8
+  1898de  8d 5f 01           lea      ebx, [edi+0x1]
+  1898e1  be 02 00 00 00     mov      esi, 0x2
+  1898e6  eb 3e              jmp      0x6f189926
+  1898e8  8b c7              mov      eax, edi
+  1898ea  be 04 00 00 00     mov      esi, 0x4
+  1898ef  89 45 fc           mov      [ebp-0x4], eax
+  1898f2  eb 35              jmp      0x6f189929
+  1898f4  8a 17              mov      edx, [edi]
+  1898f6  b9 fc 49 96 6f     mov      ecx, 0x6f9649fc
+  1898fb  e8 f4 f7 68 00     call     0x6f8190f4  ; 桩→#571
+  189900  8b 4d f8           mov      ecx, [ebp-0x8]
+  189903  85 c0              test     eax, eax
+  189905  8b 45 fc           mov      eax, [ebp-0x4]
+  189908  74 1f              je       0x6f189929
+  18990a  33 f6              xor      esi, esi
+  18990c  eb 1b              jmp      0x6f189929
+  18990e  8a 17              mov      edx, [edi]
+  189910  b9 fc 49 96 6f     mov      ecx, 0x6f9649fc
+  189915  e8 da f7 68 00     call     0x6f8190f4  ; 桩→#571
+  18991a  85 c0              test     eax, eax
+  18991c  74 34              je       0x6f189952
+  18991e  8b 5d f0           mov      ebx, [ebp-0x10]
+  189921  33 f6              xor      esi, esi
+  189923  8b 4d f8           mov      ecx, [ebp-0x8]
+  189926  8b 45 fc           mov      eax, [ebp-0x4]
+  189929  47                 inc      edi
+  18992a  80 3f 00           cmp      byte [edi], 0x0
+  18992d  0f 85 6d ff ff ff  jne      0x6f1898a0
+  189933  83 fe 05           cmp      esi, 0x5
+  189936  75 0c              jne      0x6f189944
+  189938  51                 push     ecx
+  189939  8b 4d f4           mov      ecx, [ebp-0xc]
+  18993c  8b d3              mov      edx, ebx
+  18993e  50                 push     eax
+  18993f  e8 9c 24 00 00     call     0x6f18bde0
+  189944  5f                 pop      edi
+  189945  5e                 pop      esi
+  189946  b8 01 00 00 00     mov      eax, 0x1
+  18994b  5b                 pop      ebx
+  18994c  8b e5              mov      esp, ebp
+  18994e  5d                 pop      ebp
+  18994f  c2 04 00           ret      0x4
+  189952  80 3f 5d           cmp      byte [edi], 0x5d
+  189955  8b 45 fc           mov      eax, [ebp-0x4]
+  189958  8b 4d f8           mov      ecx, [ebp-0x8]
+  18995b  75 cc              jne      0x6f189929
+  18995d  c6 07 00           mov      [edi], 0x0
+  189960  be 03 00 00 00     mov      esi, 0x3
+  189965  89 5d f0           mov      [ebp-0x10], ebx
+  189968  eb bf              jmp      0x6f189929
+  18996a  8a 17              mov      edx, [edi]
+  18996c  b9 fc 49 96 6f     mov      ecx, 0x6f9649fc
+  189971  e8 7e f7 68 00     call     0x6f8190f4  ; 桩→#571
+  189976  85 c0              test     eax, eax
+  189978  74 0c              je       0x6f189986
+  18997a  8b 4d f8           mov      ecx, [ebp-0x8]
+  18997d  33 c0              xor      eax, eax
+  18997f  89 45 fc           mov      [ebp-0x4], eax
+  189982  33 f6              xor      esi, esi
+  189984  eb a3              jmp      0x6f189929
+  189986  80 3f 3d           cmp      byte [edi], 0x3d
+  189989  8b 45 fc           mov      eax, [ebp-0x4]
+  18998c  75 3f              jne      0x6f1899cd
+  18998e  8d 4f 01           lea      ecx, [edi+0x1]
+  189991  c6 07 00           mov      [edi], 0x0
+  189994  89 4d f8           mov      [ebp-0x8], ecx
+  189997  be 05 00 00 00     mov      esi, 0x5
+  18999c  eb 8b              jmp      0x6f189929
+  18999e  8a 17              mov      edx, [edi]
+  1899a0  b9 fc 49 96 6f     mov      ecx, 0x6f9649fc
+  1899a5  e8 4a f7 68 00     call     0x6f8190f4  ; 桩→#571
+  1899aa  85 c0              test     eax, eax
+  1899ac  0f 84 71 ff ff ff  je       0x6f189923
+  1899b2  ff 75 f8           push     [ebp-0x8]
+  1899b5  8b 4d f4           mov      ecx, [ebp-0xc]
+  1899b8  8b d3              mov      edx, ebx
+  1899ba  ff 75 fc           push     [ebp-0x4]
+  1899bd  c6 07 00           mov      [edi], 0x0
+  1899c0  e8 1b 24 00 00     call     0x6f18bde0
+  1899c5  e9 57 ff ff ff     jmp      0x6f189921
+  1899ca  8b 45 fc           mov      eax, [ebp-0x4]
+  1899cd  8b 4d f8           mov      ecx, [ebp-0x8]
+  1899d0  e9 54 ff ff ff     jmp      0x6f189929
+  1899d5  8d 49 00           lea      ecx, [ecx+0x0]
+  1899d8  ac 98 18 6f        ??       <maximum recursion depth exceeded>
+  1899d9  98 18 6f f4        ??       <maximum recursion depth exceeded>
+  1899da  18 6f f4           sbb      [edi-0xc], ch
+  1899dd  98 18 6f 0e        ??       <maximum recursion depth exceeded>
+  1899de  18 6f 0e           sbb      [edi+0xe], ch
+  1899e1  99 18 6f f4        ??       <maximum recursion depth exceeded>
+  1899e2  18 6f f4           sbb      [edi-0xc], ch
+  1899e5  98 18 6f 6a        ??       <maximum recursion depth exceeded>
+  1899e6  18 6f 6a           sbb      [edi+0x6a], ch
+  1899e9  99 18 6f 9e        ??       <maximum recursion depth exceeded>
+  1899ea  18 6f 9e           sbb      [edi-0x62], ch
+  1899ed  99 18 6f 55        ??       <maximum recursion depth exceeded>
+  1899ee  18 6f 55           sbb      [edi+0x55], ch
+  1899f1  8b ec              mov      ebp, esp
+  1899f3  81 ec 10 01 00 00  sub      esp, 0x110
+  1899f9  a1 74 a7 b6 6f     mov      eax, [0x6fb6a774]
+  1899fe  33 c5              xor      eax, ebp
+  189a00  89 45 fc           mov      [ebp-0x4], eax
+  189a03  53                 push     ebx
+  189a04  56                 push     esi
+  189a05  57                 push     edi
+  189a06  68 04 01 00 00     push     0x104
+  189a0b  52                 push     edx
+  189a0c  8d 85 f8 fe ff ff  lea      eax, [ebp-0x108]
+  189a12  8b d9              mov      ebx, ecx
+  189a14  50                 push     eax
+  189a15  e8 1a 6c f9 ff     call     0x6f120634  ; 桩→#501
+  189a1a  8d 85 f8 fe ff ff  lea      eax, [ebp-0x108]
+  189a20  50                 push     eax
+  189a21  e8 bc 6c f9 ff     call     0x6f1206e2  ; 桩→#506
+  189a26  8d b5 f8 fe ff ff  lea      esi, [ebp-0x108]
+  189a2c  4e                 dec      esi
+  189a2d  03 f0              add      esi, eax
+  189a2f  8d 85 f8 fe ff ff  lea      eax, [ebp-0x108]
+  189a35  3b f0              cmp      esi, eax
+  189a37  72 2a              jb       0x6f189a63
+  189a39  0f be 0e           movsx    ecx, byte [esi]
+  189a3c  8b 3d dc e3 94 6f  mov      edi, [0x6f94e3dc]
+  189a42  51                 push     ecx
+  189a43  ff d7              call     edi
+  189a45  83 c4 04           add      esp, 0x4
+  189a48  85 c0              test     eax, eax
+  189a4a  74 13              je       0x6f189a5f
+  189a4c  8d 64 24 00        lea      esp, [esp+0x0]
+  189a50  0f be 46 ff        movsx    eax, byte [esi-0x1]
+  189a54  4e                 dec      esi
+  189a55  50                 push     eax
+  189a56  ff d7              call     edi
+  189a58  83 c4 04           add      esp, 0x4
+  189a5b  85 c0              test     eax, eax
+  189a5d  75 f1              jne      0x6f189a50
+  189a5f  c6 46 01 00        mov      [esi+0x1], 0x0
+  189a63  8b 75 08           mov      esi, [ebp+0x8]
+  189a66  8d 85 f0 fe ff ff  lea      eax, [ebp-0x110]
+  189a6c  c7 85 f0 fe ff ff 00 00 00 00 mov      [ebp-0x110], 0x0
+  189a76  c7 85 f4 fe ff ff 00 00 00 00 mov      [ebp-0x10c], 0x0
+  189a80  85 f6              test     esi, esi
+  189a82  74 1e              je       0x6f189aa2
+  189a84  6a 00              push     0x0
+  189a86  6a 01              push     0x1
+  189a88  6a 01              push     0x1
+  189a8a  50                 push     eax
+  189a8b  8d 85 f4 fe ff ff  lea      eax, [ebp-0x10c]
+  189a91  50                 push     eax
+  189a92  8d 85 f8 fe ff ff  lea      eax, [ebp-0x108]
+  189a98  50                 push     eax
+  189a99  6a 00              push     0x0
+  189a9b  e8 a2 f6 68 00     call     0x6f819142  ; 桩→#281
+  189aa0  eb 14              jmp      0x6f189ab6
+  189aa2  6a 01              push     0x1
+  189aa4  50                 push     eax
+  189aa5  8d 95 f4 fe ff ff  lea      edx, [ebp-0x10c]
+  189aab  8d 8d f8 fe ff ff  lea      ecx, [ebp-0x108]
+  189ab1  e8 5a f1 eb ff     call     0x6f048c10
+  189ab6  f7 d8              neg      eax
+  189ab8  1b c0              sbb      eax, eax
+  189aba  40                 inc      eax
+  189abb  85 c0              test     eax, eax
+  189abd  74 15              je       0x6f189ad4
+  189abf  5f                 pop      edi
+  189ac0  5e                 pop      esi
+  189ac1  33 c0              xor      eax, eax
+  189ac3  5b                 pop      ebx
+  189ac4  8b 4d fc           mov      ecx, [ebp-0x4]
+  189ac7  33 cd              xor      ecx, ebp
+  189ac9  e8 57 76 5e 00     call     0x6f771125
+  189ace  8b e5              mov      esp, ebp
+  189ad0  5d                 pop      ebp
+  189ad1  c2 04 00           ret      0x4
+  189ad4  ff b5 f0 fe ff ff  push     [ebp-0x110]
+  189ada  8b 95 f4 fe ff ff  mov      edx, [ebp-0x10c]
+  189ae0  8b cb              mov      ecx, ebx
+  189ae2  e8 09 fd ff ff     call     0x6f1897f0
+  189ae7  8b f8              mov      edi, eax
+  189ae9  85 f6              test     esi, esi
+  189aeb  74 0d              je       0x6f189afa
+  189aed  ff b5 f4 fe ff ff  push     [ebp-0x10c]
+  189af3  e8 ae 6b f9 ff     call     0x6f1206a6  ; 桩→#280
+  189af8  eb 10              jmp      0x6f189b0a
+  189afa  8b 8d f4 fe ff ff  mov      ecx, [ebp-0x10c]
+  189b00  ba 01 00 00 00     mov      edx, 0x1
+  189b05  e8 f6 fc eb ff     call     0x6f049800
+  189b0a  8b 4d fc           mov      ecx, [ebp-0x4]
+  189b0d  8b c7              mov      eax, edi
+  189b0f  5f                 pop      edi
+  189b10  5e                 pop      esi
+  189b11  33 cd              xor      ecx, ebp
+  189b13  5b                 pop      ebx
+  189b14  e8 0c 76 5e 00     call     0x6f771125
+  189b19  8b e5              mov      esp, ebp
+  189b1b  5d                 pop      ebp
+  189b1c  c2 04 00           ret      0x4
+  189b1f  cc                 int3     
+
+  -- #571 调用点共 5 处：1898b3 1898fb 189915 189971 1899a5
+  上下文 @1898b3：
+    18989d  lea      ecx, [ecx+0x0]
+    1898a0  cmp      esi, 0x5
+    1898a3  ja       0x6f189923
+    1898a5  jmp      [esi*4+0x6f1899d8]
+    1898ac  mov      edx, [edi]
+    1898ae  mov      ecx, 0x6f9649fc
+    1898b3  call     0x6f8190f4  ; <-- call #571
+    1898b8  test     eax, eax
+  上下文 @1898fb：
+    1898e8  mov      eax, edi
+    1898ea  mov      esi, 0x4
+    1898ef  mov      [ebp-0x4], eax
+    1898f2  jmp      0x6f189929
+    1898f4  mov      edx, [edi]
+    1898f6  mov      ecx, 0x6f9649fc
+    1898fb  call     0x6f8190f4  ; <-- call #571
+    189900  mov      ecx, [ebp-0x8]
+  上下文 @189915：
+    189905  mov      eax, [ebp-0x4]
+    189908  je       0x6f189929
+    18990a  xor      esi, esi
+    18990c  jmp      0x6f189929
+    18990e  mov      edx, [edi]
+    189910  mov      ecx, 0x6f9649fc
+    189915  call     0x6f8190f4  ; <-- call #571
+    18991a  test     eax, eax
+  上下文 @189971：
+    18995d  mov      [edi], 0x0
+    189960  mov      esi, 0x3
+    189965  mov      [ebp-0x10], ebx
+    189968  jmp      0x6f189929
+    18996a  mov      edx, [edi]
+    18996c  mov      ecx, 0x6f9649fc
+    189971  call     0x6f8190f4  ; <-- call #571
+    189976  test     eax, eax
+  上下文 @1899a5：
+    189991  mov      [edi], 0x0
+    189994  mov      [ebp-0x8], ecx
+    189997  mov      esi, 0x5
+    18999c  jmp      0x6f189929
+    18999e  mov      edx, [edi]
+    1899a0  mov      ecx, 0x6f9649fc
+    1899a5  call     0x6f8190f4  ; <-- call #571
+    1899aa  test     eax, eax
+
+## 定案（字节面）
+  * 571 = strchr 形（usercall：ECX=串，EDX=字符；命中返回当前指针（非 0），
+    未命中/空串返回 0；ECX=NULL 走断言 0x57 后返 0）。**非 isspace 亦非
+    newline 谓词**——E-0055 未决①②的「二读」模型作废。
+  * FUN_6f1897f0 五处 #571 调用点同一形态：mov edx,[edi]（当前字符）+
+    mov ecx,0x6f9649fc（常量集合串）→ strchr(SET, *p)。**SET 本地直读
+    0x9649fc = "0d 0a 00"（"
+"）**——分隔集仅 CR/LF，空白/制表
+    不是分隔符。终裁：态0 只跳 CR/LF；注释（//）与节尾 ] 至行尾；
+    值= '=' 后至行尾的整段（可含空格）；键= 起始字符至 '=' 整段。
+    （E-0055 状态机描述按此修正：原文「行首/空白」的空白项不成立。）
+  * 状态分发为跳转表 jmp [esi*4+0x6f1899d8]（esi=态 0..5，cmp 5 上界），
+    解析主体内另现 #501（0x6f12070c 桩）与 #506（0x6f1206e2 桩）。
+  * 508 = strncmp 的 stdcall 包装（3 参，ret 0xc；双非空断言 tag 0x57；
+    IAT 0x150412c4→strncmp）。509 = _strnicmp 同形包装（IAT 0x150412c0）
+    ——**大小写不敏感**：E-0026/E-0055 的哈希命中复核语义升级为折叠比较。
+  * 281 = 七参 stdall 前向器：push 0 前缀 + 原 7 参 → 内部 0x150226b0
+    （ret 0x1c）。280 = 单参关：NULL 断言后 (h, 0x15043788, 0x1404, 0)
+    → 内部 0x1502be40，恒返 1。
+  * 503 = strncpy 族（dst,src,count；count≠0x7fffffff 时先在 dst+count-1
+    预写 NUL；0x7efefeff 双字加速；ret 0xc）——E-0026「拼 Logs」用即此。
+  * 575 = atoi（可选 '-'，×10 累加 lea 链，ret 0x4）——E-0005 偏好 atol 线
+    的序号侧闭环。
+  * 501 = 带界拷贝同族（3 参 ret 0xc，双非空断言；无 503 的 dst+count-1
+    预写 NUL 分支；0x7efefeff 加速）——E-0026「501=strncpy 族」互证。
+  * 506 = strlen（单参 ret 0x4，NULL 断言，0x7efefeff 双字加速）。
+
+## 复现
+  python evidence/parsers/probe_e0058_storm_ordinals.py > evidence/summaries/e0058-storm-ordinals.txt
+  依赖：testdata/WarcraftIIIFrozenThrone/Storm.dll（哈希断言在首节）；E-0033 序号表 / E-0038 cfg / E-0034 decode_one / E-0048 配方。
+
+# 断言 36/36 全部通过
