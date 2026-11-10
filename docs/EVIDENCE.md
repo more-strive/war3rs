@@ -1231,3 +1231,99 @@ REA 证据 ID / 原始结果 / 地址：
 - 实现：纯取证刀，`src/` 零改动，未跑 test/build（无产品变更不涉工程验证）；断言 12/12+双跑同哈希。
 - 未决：① FUN_6f061xxx 族逐体成员布局与 8a98/8aa0 插入器（E-0014 残余）；② 0x6fbb8994/8a1c/8a44/89f4/8aa4/9cfc/9d24/9d4c 等其余对象消费面（多属 glue/网络域）；③ FUN_6f077a90/6f08f770 体；④ 8be8 四桩重复构造语义。
 - 提交刀面：探针 + 摘要 + 本条登记，共 2 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途。
+
+**认领（2026-11-10 22:30，第十三窗写码线/零桥；22:33 让号重登：原拟 E-0071，登记时 E-0071 已被词法器线注册成条目、E-0072/E-0073（FDF 属性表产品化，framedef 窗续）/E-0074 均在案，顺延取 E-0075）：E-0075 fdf::apply——INHERITS 施加 AST 级产品化（E-0041 未决①收口）**——消费已登记证据：E-0053（33 施加体：守卫=模板非空且≠目标、层级 base-first 施加序、WC 子克隆链 T+0x34 门控+按名查 def+工厂派发建新帧）、E-0024（WC 仅 Frame 宿主 388/1278、同类零跨类、链深 1×40+2×1）、E-0027（施加入口 FUN_6f07aae0 在宿主块属性**之前**施加→同名属性宿主胜；按名查模板 FUN_6f06aef0 全局注册表+父链兜底→嵌套 INHERITS 查顶层）、E-0023（AST）、E-0041（registry 结构层）。实现：`crates/war3/src/fdf/apply.rs`（新模块：Applier/Resolved/合并规则——模板链自根折叠、Property 同名就地覆盖/异名追加、子元素 WC 克隆追加、嵌套元素/帧 INHERITS 递归解析）+ `crates/war3/tests/fdf_apply_e0053.rs`（合成语义单测 + 66 档语料锚：305 名全可解析、1278/388 引用计数复现、确定性双跑）+ `lib.rs` 无需改（fdf mod 内声明）+ 本条登记。不触 `src/framedef.rs`（在途）、`src/fdf/registry.rs`、`src/frametype.rs`、他窗任何文件；零桥不投 REA。验收：`cargo check -p war3` + 本文件测试 + `./war3rs.ps1 test` 实际输出（他窗在途致红时冻结 worktree 取数并记档）。
+
+### E-0074 CControl 通知槽 60/61 定案：尾跳虚表分派 + 焦点位联动（部分证据，2026-11-10 第十二窗续六/零桥本地+轻桥）
+
+（命名注记：投递时以 e71 起名并于 22:12 挂认领段；登记时发现认领段被邻窗尾部重写吞没、E-0071 已被其词法刀完整条目占用、E-0072/E-0073 亦被两窗认领——顺延取 E-0074。job/摘要随号改名，raw 按 spool 互查纪律保留 e71 前缀。）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`。收口 E-0061 未决①。零桥（两设置器全体反汇编 + 四虚表槽 60/61 直读，E-0058/E-0067 配方）+ 轻桥 1 job（raw `out-20261110135508-e71a-slots6061-ux30.json`，sha256 `b0e0607c…`，6/6 伪码）。摘要 `e0074-notify-slots.txt`（自足版）。
+- **「跳表」谜底**：Ghidra 在 0x6f0be2f4/0x6f0be324 误标 jumptable——实为 `jmp [eax+0xf0/0xf4]`（eax=[ecx]=vtable）= **尾跳虚表槽 60/61，实参=变化位掩码 new^old**（「寄存器/间接流须汇编面复核」教训同族第三案，继 E-0058/E-0063）。
+- **目标集（四虚表）**：CControl 主 0x6f95cbf4 {60:FUN_6f0befd0, 61:FUN_6f0bf010}；CControl 次 0x6f95cd08 {60:0x6f0c0190, 61:越界读（次表短于 61 槽，非代码，表尾现象记档）}；CListBoxWar3 主 0x6f976390 {60:**0x6f298bb0 覆写**, 61:共享基实现}；次 0x6f976510 {60:0x6f0befa0, 61:0x6f09bb50}。
+- **通知链模型**：槽60 基实现（FUN_6f0befd0(delta)）：`delta&1 且全局焦点槽 DAT_6fbb9d98==this → FUN_6f0be360(1) 失败则 FUN_6f09cca0(0,0,0) 失焦移交` → FUN_6f0be4f0 → 链式 **vtable[66](+0x108)**；CListBoxWar3 覆写先走基实现，再对 **this+0x224 计数/+0x228 数组**逐子项 `vtable[67](+0x10c)` 联动（列表框条目焦点联动）；槽61 基实现纯转发槽66。**域A bit0=焦点位三线钉死**（delta 掩码消费/全局焦点比较/子项联动遍历）。
+- 互证：DAT_6fbb9d98/FUN_6f09cca0 = E-0061 键盘焦点移交链的**位驱动触发源头**；双槽布局循 E-0004b/E-0055；次表短于主表循 E-0031；CListBoxWar3 只覆写槽 60=覆写面最小化。
+- 未决：① 槽 66/67 基实现与语义名（重绘/脏标嫌疑）；② 域A bit1..31 逐位语义；③ 域B 位域差异；④ 次表薄件 FUN_6f0bf2f0/6f0c0090 内部；⑤ +0x88 与子项数组构造侧。
+- 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
+
+### E-0072 输入链收尾：字符类别验证器（勘误 E-0068）+ TAB 焦点遍历 + 双门（部分证据，2026-11-10 第十一窗续四/零桥本地线 + 共享桥 1 job）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针内置断言复核）。
+- 产物：`evidence/parsers/probe_e0072_input_tail.py` → `evidence/summaries/e0072-input-tail.txt`（215 行，sha256 `445fb1eb…b2b628a`，双跑同哈希）；job `evidence/jobs/job-e72a-input-xcheck.json` → raw `evidence/raw/out-20261110135659-e72a-input-xcheck-qy9c.json`。
+- **勘误 E-0068**：FUN_6f152070 **不是字符插入器、this+0x38/+0x88 不是缓冲对象**——实测体（41 指令）：**字符类别验证器** `validator(允许类掩码 dl, 字符 ch)`：ch<0x20 直返 1（控制字符静默放行）；掩码位 bit1=字母(a-z/A-Z)、bit2=数字(0-9)、bit4=+(0x2b)/-(0x2d)、bit8=.(0x2e)、bit0x10=空格、bit0x20=_(0x5f)、bit0x40=≥0x7f——命中允许类返 1（放行），否则返 0（E-0061 分发器对 0 触发 MessageBeep）；**type-4 的 +0x38 与 type-0xa 的 +0x88=允许类掩码字段**。真正的字符写入面在本刀仍未见（疑在验证通过后的虚调用/E-0061 未尽路径，留未决）。
+- 事实②（TAB 焦点链 FUN_6f14d190 全解，134 指令）：门 `[this+0x60]!=0`；FUN_6f149750 取当前对象（+0x30=tab 序缓存，未取到置 -1）；随后**遍历窗口注册表 this+0x18 计数**（与 E-0068 hwnd 解析器同源表）逐对象比较取序——焦点遍历序=注册表线性序。
+- 事实③（FUN_6f14b050 焦点查询门）：`return (this+0x4) == FUN_6f14d670(2)`——「当前活跃对象」判定（d670=当前态取值器，sel=2）。
+- 事实④（FUN_6f149a20 type-0xa 使能门）：`SendMessageA(this+0x14 hwnd, 0x110f, 0, 0)`——**自定义消息 0x110f**（>WM_USER 0x400，应用自定义；hwnd 字段=+0x14），LRESULT 即使能态。
+- 互证：桥 job e72a 两址伪码——验证器含 0x61/0x41/0x30/0x2e/0x5f 类别边界锚点全中；E-0061 分发器 MessageBeep 路径与验证器返 0 语义对合。
+- 适用范围：静态结构。不含：字符实际写入面、FUN_6f14d670/FUN_6f149750 体、0x110f 消息的接收方 wndproc 路由、掩码字段写侧（FDF 属性对接疑，未证）、运行时。
+- 提交刀面：探针+摘要+job+raw 4 新增文件 + 认领块 + 本条登记；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途（e0071 词法运行时暂存件已 restore --staged 归还工作树）。
+
+### E-0073 FDF 属性派发静态注册表产品化：170 条表 × 每型行布局 × 活档互证（已验证，2026-11-10 第十窗续三/零桥写码线；原拟 E-0069，a4b37cf 已占用，让号顺延）
+
+- 目标：消费 E-0066（属性环/建表器/静态表全量/行布局）、E-0069（带名映射+bit↔槽位同一性）、E-0062（属性环宿主）、E-0016/E-0019/E-0030 勘误链，落 Rust 静态常量表 + 活档互证；`Game.dll` sha256 `e04d1716…7b09d0c3a`（测试内置断言）。
+- 产物：`crates/war3/src/framedef.rs` 追加属性派发面（`ATTR_TABLE_VA=0x6f956ff0`、`ATTR_ENTRIES[170]` 全量五字段、条目/每型行/哈希链三组布局常量、`attr_entries_for_mask` 掩码过滤查询）+ `crates/war3/tests/framedef_e0073.rs`（6 档）+ `crates/war3/src/lib.rs` 文档行（三层→四面）+ `docs/matrix.md` 帧类型注册表行（终哨勘误+属性面）+ 本条登记。
+- **①活档互证**：ATTR_ENTRIES 与 `0x6f956ff0` 起 170×5 u32 逐值全等（bit@+0/token@+4/fnA@+8/valB@+0xc/valC@+0x10，步进 0x14）——转录错位即红。
+- **②首条锚**：`{bit=0, token=0x189(ID), fnA=framedef::DEFAULT_FACTORY_VA}`——E-0016「终哨」名的真身与默认工厂兼任处理器（E-0066/E-0069 勘误消费；跨模块常量锚）。
+- **③域断言（活档复核）**：fnA 170/170 落 .text 非零；bit≤31×164、bit==32×6；valB∈{0,1}（=1 计 **19**）；valC 恒 0；token∈[0x101,0x1e9]（min 0x117/max 0x1e9）；(bit,token) 对 170 全唯一；**去重 token=154**（E-0066 未决④曾记 164 与其自表不符——档内直读勘误，且与 E-0069 事实②「枚举∩字典 154/154」独立相合）；**bit 域={0..=32}\{3,26} 且 FACTORIES[3]=BUTTON/FACTORIES[26]=SIMPLETOP**（E-0069 事实④跨表互证入库：两守卫尾派发槽无自有属性）。
+- **④fnA 直方图**：E-0066 摘要 top20 逐对相等（0x6f0837d0×7 主频…）；摘要名单未称完备——完整「频次≥2」普查 **35 个**（摘要漏列 15 个×2：0x6f073b30/0x6f074540/0x6f074c20/0x6f074c80/0x6f080b50/0x6f081c90/0x6f081e90/0x6f0847f0/0x6f084f50/0x6f0851e0/0x6f085a30/0x6f085e80/0x6f0880f0/0x6f08cca0/0x6f08cd30），去重总数 **106**——本刀活档复核登记。
+- **⑤行布局常量自洽**：四数组 64 槽步进 0x100（+0x8/+0x108/+0x208/+0x308）、哈希头 0x408+0x1c、桶@0x424、掩码@0x42c、总 0x430；cap 0x40；链步 0xc；node token@+0/处理器@+0x18；条目 0x14=0x10+4。
+- **⑥过滤查询**：`attr_entries_for_mask` 镜像建表器 `1<<(bit&31)` 别名语义——位 0 命中 9 条（bit==0 三条+bit==32 六条别名）、位 1=22、位 27=14、缺位 3/26 恒空、全掩码=170、注册序保持；位 16 恰 5 条含 {0x197(ID 族锚), 0x6f089870, valB=1}。
+- 验证：`cargo test -p war3 --test framedef_e0073` 6/6；全套 `./war3rs.ps1` **135 通过 0 失败**（前基线 129 + 本刀 6）。
+- 未决留开：全局兜底表 DAT_6fbb906c/9074 填充方、数组2/3 消费方与语义（valB 疑块内语句位沿 E-0069 未决②）、bit==32 别名注册语义（沿 E-0066 未决③）、FUN_6f078700 前置检查与 FUN_6f07b040 GetOrAdd 体、Frame 语句处理器栈副本（0x101 dword）消费方、170 处理器逐体语义与名映射产品化（E-0069 名单在案未入产品）。
+- 提交刀面：framedef.rs + framedef_e0073.rs + lib.rs 一行 + matrix.md 一行 + 认领块/本条登记；零桥不投；不触他窗在途（E-0070 family_overrides、E-0071 lexer_runtime、E-0072 输入链）。
+
+### E-0076 CSaveGame 虚表全槽与读写会话对——写侧入口定位（部分证据，2026-11-10 第十二窗续七/零桥本地+轻桥）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`。收口 E-0067 未决③（写侧入口定位）。零桥（构造头 vtable 扫描=**主虚表 0x6f965c60** + 30 槽直读；另三处 0x6f952f7c=RCString::vftable 与 E-0061 三成员互证）+ 轻桥 1 job（raw `out-20261110140115-e76a-savegame-slots-vbak.json`，`19feae82…`，特有槽 18 址 **18/18** 伪码）。摘要 `e0076-savegame-slots.txt`（自足版）。
+- **虚表结构**：槽 0-3 与 **CDataStoreChunked 主表槽 0-3 逐址相同**（E-0067 四层继承链零覆写实证）；槽 16/20/25 = 0x6fa75xxx **非代码条目**（等距 0x48，疑 COL/二级表穿插，记档未证）；余 23 槽 CSaveGame 特有。
+- **读写会话对（写侧入口定案）**：槽11 FUN_6f2f1db0 / 槽12 FUN_6f2f33c0 = **读/写两会话开启对**——lazy `memset(会话头,0,0x38)` + 回调对 {FUN_6f2f3590, LAB_6f2f35b0} + **`FUN_6f886ec0("1.1.4",0x38)` 版本头**；槽13 = thunk→FUN_6f2f2a80（执行）；槽14 = 三对字段回拷（+0x21c/220/218←+0x210/214/20c，写会话回退嫌疑）。**ChunkHeader 细节下沉 0x6f886xxx 会话层（未证）**。
+- 槽15 FUN_6f22fb40（4962B）= **联机 GameSetup 槽位/哈希注册族**（`s___AUGameHashTable{Real,Integer}Reg___`、`s___AUSLOT_GAMESETUP_WAR3_000{1,2,3}_Net___`、`Ordinal_578("Played %s
+")`）——CSaveGame 虚表承载联机对局设置序列化，与 E-0067「网络共用」一致。
+- 未决：① 0x6f886xxx 会话层五件（ChunkHeader/磁盘格式最终落点）；② 槽 16/20/25 条目语义；③ 槽 4/5、17-29 逐件语义名；④ 回调对语义；⑤ 槽 14 字段对业务含义。
+- 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
+
+**认领（2026-11-10 22:38，第十四窗/共享桥线）：E-0077 字体装载链——E-0040 三轮静态锚的消费侧收口（渲染 ADR G3 卡点）**——① 投 E-0040 备好未投的 `job-e40-font-xrefs.json`（37 串址 xref：FRIZQT__.TTF/fonts\/Fonts/MasterFont/FontTexture/IGxuFontGlyph.cpp 等）；② 本地零桥补扫 war3skins 配置消费侧串与字体名表；③ xref 命中点归属函数批量反编译——目标闭合：字体搜索/装载序、硬编码 FRIZQT__ 串 vs war3skins.txt→dfst-m3u.ttf 的优先级与回退、IGxuFontGlyph 函数族入口。刀面：`probe_e0077_font_consumers.py` + `e0077-font-*.txt` + jobs/raw/summaries e77*/e40-xrefs + 本条登记 + matrix 字体相关行；不触 `src/`、不触他窗在途（framedef/apply/E-0074/E-0076 面）。验收：① xref 37/37 得结果或显式空；② 每装载链函数定界伪码或失败原因；③ 摘要双跑同哈希；④ FRIZQT__/dfst-m3u 张力按字节证据裁决或如实登记为未决。
+
+**认领（2026-11-10 22:34，第十一窗转写码线/零桥）：E-0078 窗口创建契约层产品化——本窗取证线（E-0056/0061/0068/0072）+ E-0012/E-0018 消费落地**（编号避让 E-0069~0077 七窗竞速段）——注册类契约（"Warcraft III" RegisterClassExA：style 0x20/图标 WAR3_ICO 表/光标 "BlizzardCursor.cur" 失败回退 0x7f00；"BlizPlay" RegisterClassA）、创建双分支（窗口化 ex 0x40000/style 0x6cf0000/CW_USEDEFAULT×4 vs 全屏 ex 0x40100/style 0x87000000/尺寸取参数结构 +8/+0xc）、BlizPlay 窗（ex 8/"Blizzard Player"/style 0x82000000/尺寸 DAT_6fbc56b4/56b8）、样式位按公开 SDK 值分解（同 E-0056 GL 常量口径）。刀面：`crates/war3/src/window/`（contract+backend trait+记录后端+win32 feature 门）+ `crates/war3/tests/window_e0078.rs` + Cargo.toml 可选依赖（windows-sys，feature="win32" 默认关）+ 本条登记；**写码窗纪律：零 REA 投递**，证据空洞（窗口标题串等）登记未决不猜。验收：记录后端断言调用序列/参数与证据锚逐项相等；样式分解对照公开 SDK 值表；`./war3rs.ps1 test` 默认档全绿（win32 门内编译检查另跑 --features）。
+
+### E-0075 运行时构造区对象普查：CRT 桩全景 + 构造族 + RTTI 定名 + E-0050 六 RVA 归类（部分证据，2026-11-10 第十一窗续四/零桥本地线）
+
+（命名注记：E-0071 未决①③延续刀；登记时号位至 E-0074，本条取 E-0075，无撞号。）
+
+- 任务/范围：E-0050 未决⑦ 收口（六 RVA 归类）；E-0071 未决③闭合（float 桩）；运行时对象 CRT 桩全景。
+- 目标二进制及哈希复核：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针断言）。**零桥**：B9 锚定桩扫描 + 桩体字节解析 + RTTI 正向链（E-0052 方法）+ 全 `.text` 绝对引用扫描。
+- 产物：`evidence/parsers/probe_e0075_runtime_objects.py` → `evidence/summaries/e0075-runtime-objects.txt`（76 行，sha256 `6ac76aeb…e96d696`，断言 12/12，双跑同哈希）。
+- 事实①（**CRT 桩全景 18 桩**，带 0x6f002700..0x6f002b00）：形状 `push 实参…; mov ecx,对象; call 构造器; push 析构handler; call 0x6f77121f(atexit)`；全表见摘要（对象/实参/构造器/RTTI 四列）。
+- 事实②（**RTTI 定名**，桩内 vtable 存储直读链）：**0x6fbb89bc=`TSHashTable_P<FRAMETYPENAME,HASHKEY_STR_P>`**（帧型名哈希，E-0019 DAT_6fbb9094 同族；桩同时清零 +0x28/+0x2c/+0x30 三成员）、**0x6fbb9050=`TAllocatorHashTable<FRAMETOKENHANDLERDESC,HASHKEY_NONE,0x1AA>`**（token 处理器哈希——E-0062 6 槽派发、E-0066/E-0069 170 条属性注册的宿主对象族）、**0x6fbb9cd4/0x6fbb9cac=`TAllocatorHashTable<STRINGHASHNODE,HASHKEY_STR,0x1AA>`**（双串池哈希，E-0011 串 intern 同族）。0x1AA=426=桶数模板参。
+- 事实③（构造器分族）：FUN_6f04d0a0 桶夹紧族（E-0071 已解体）×8 桩（0x6fbb8ad0/81b0/8c14/8be8 族）；FUN_6f061xxx 哈希族 10 员（E-0062 的 FUN_6f061c30=0x6fbb8a7c 同族）；特殊 FUN_6f077a90（0x6fbb9050+9078 双对象桩）、FUN_6f08f770（0x6fbb9d4c）。
+- 事实④（**0x6fbb8be8 四桩同形重复构造**）：0x6f0028e0/0x2990/0x2a10/0x2af0 四桩字节同形（push 0x100,0x20；ecx=0x6fbb8be8；call 0x6f04d0a0）——疑模板/内联静态跨 TU 初始化重复（链接器并地址保留各 TU 桩），语义未证。
+- 事实⑤（E-0050 六 RVA 归类收口）：8a7c=对象基（E-0062 构造/插入链）；8a98/8aa0=对象成员（+0x1c/+0x24 读侧分发器）；8c04/8c08=零填夹缝（E-0071）；9094=零填全局（帧型哈希表头，节点由 FUN_6f07f6a0 注册链写——E-0019）。**六址全在 `.data` 文件后备（止 RVA 0xbb8000）后的零填充区，运行时区初值恒零**，状态仅经桩构造器与注册链写入。
+- 事实⑥（E-0071 未决③闭合）：float 桩 `[0x6fbb8c00] = 1.0f / 6.2831855f(2π) = 1/(2π)`；全 `.text` 绝对引用恰 1 处=写点自身 → **绝对寻址无读方**（值=弧度换算常量；计算寻址读方未扫，存疑登记）。
+- 互证：0x6f0027e0/8a7c 构造链==E-0062；FUN_6f04d0a0 体==E-0071；STRINGHASHNODE/FRAMETYPENAME/FRAMETOKENHANDLERDESC 类型名==E-0002 RTTI 普查与 E-0011/E-0014 语义链。
+- 适用范围：桩/构造器/RTTI 静态结构、六 RVA 归类、float 死值。**不含**：哈希族逐体成员布局、8a98/8aa0 插入器、其余对象消费面、运行时行为。
+- 实现：纯取证刀，`src/` 零改动，未跑 test/build（无产品变更不涉工程验证）；断言 12/12+双跑同哈希。
+- 未决：① FUN_6f061xxx 族逐体成员布局与 8a98/8aa0 插入器（E-0014 残余）；② 0x6fbb8994/8a1c/8a44/89f4/8aa4/9cfc/9d24/9d4c 等其余对象消费面（多属 glue/网络域）；③ FUN_6f077a90/6f08f770 体；④ 8be8 四桩重复构造语义。
+- 提交刀面：探针 + 摘要 + 本条登记，共 2 新增文件 + 本文；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途。
+
+**认领（2026-11-10 22:07，第十窗写码线续/framedef 面）：E-0079 FDF 属性名映射产品化——E-0073 未决「名映射产品化」收口**——消费已登记证据：E-0069（154 名名单：DFA trie 枚举 ∩ E-0057 字典 154/154 回环、170 行全得名无名者零、语料高频抽查锚）、E-0057（.rdata 字典 0x6f958634 78×24B {名1@+0, T@+4, 名2@+8}，存值 T=名2 的 token、名1=T−1——E-0011 口径勘误；78 条含 1 条标签行）、E-0011（表布局 24B/条、token 每条 +3）。实现：`crates/war3/src/framedef.rs`（追加 ATTR_TOKEN_NAMES[154] 按 token 序 + attr_token_name 二分查询）+ `crates/war3/tests/framedef_e0079.rs`（字典活档直读互证 154/154 + 双射/句法域断言 + E-0069 抽查锚 + E-0057 六槽示例订正锚消费 + INHERITS/WITHCHILDREN token 裁决锚）+ docs/matrix.md 行 21 未决收口 + lib.rs 文档行；不触他窗任何文件（第十三窗 fdf::apply 认领明言不触 framedef.rs）；零桥不投 REA。验收：`./war3rs.ps1 test` 实际输出全绿。
+### E-0080 0x6f886xxx 会话层定案：压缩位流存档格式（部分证据，2026-11-10 第十二窗续八/共享桥线）
+
+（命名注记：E-0077/78/79 已被三窗认领在案，直接取 E-0080。）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`。收口 E-0076 未决①。job `evidence/jobs/job-e80a-session.json` → raw `out-20261110141015-e80a-session-aklk.json` 5 址 **5/5 伪码**。摘要 `e0080-session.txt`（自足版）。
+- **会话层=zlib 形态压缩流**：FUN_6f8867e0 = 步进状态机（流态 `0x2a→0x71→0x29a`、错误串 "stream_error"/"buffer_error"、**三槽派发表 PTR_FUN_6fa69048[流态×3]**）；FUN_6f886ec0/6f887640 = 薄壳初始化（"1.1.4" 版本参注入）；FUN_6f886fb0 = 复位收尾对。
+- **块写入器 FUN_6f2f2a80 + 位流格式定案**：回收器取会话缓冲 → **8B 块头 {u16 类型, u16 序号, u32 0, u16 校验×2（源=(FUN_6f2f1fc0()>>16)^值）}** → `FUN_6f878ec0(位址,进位,长,…)` 写头与载荷——**输出为位寻址流（this+0x210 位址 +0x214 进位=64 位位游标）**。E-0076 槽 14 的三对字段回拷=**位游标回退**（未决⑤反哺闭合）。
+- 互证：回收器分配走 E-0067 CDataRecycler 池（vtable[3]）；0x6f878xxx 会话层区一致；"1.1.4" 为会话版本参非磁盘魔数（E-0076 口径修正）。
+- 未决：① FUN_6f878ec0（位写本体）/6f886cb0/6f887530 内部；② FUN_6f2f1fc0 双校验源；③ 落盘调用链（→WriteFile/Storm）；④ zlib 逐态对应与压缩参数；⑤ 0x29a 终态收尾布局。
+- 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
+
+### E-0075 fdf::apply——INHERITS 施加 AST 级产品化（已验证，2026-11-10 第十三窗写码线/零桥）
+
+- 任务/范围：消费已登记证据实现 INHERITS 施加语义（E-0041 未决①收口）：`crates/war3/src/fdf/apply.rs` 新模块 + `crates/war3/tests/fdf_apply_e0053.rs` 语料锚 + `crates/war3/src/fdf/mod.rs` 一行声明。零桥不投 REA。
+- 证据依赖与语义对应：E-0053（施加序 base-first=模板链自根折叠；**模板属性恒施加**——dword/引用采纳/点设置三类均无条件拷模板态；**子元素仅 WITHCHILDREN 克隆**——事实⑥ T+0x34 门控子克隆链，克隆的是模板施加后状态）、E-0027+E-0062（FUN_6f07aae0 施加先于宿主块属性→**同名属性宿主胜**；FUN_6f06aef0 全局名查→**嵌套 INHERITS 查顶层注册表**）、E-0024（同类/前向引用/305 名——registry 先决；WC 仅 Frame 宿主）、E-0023（AST/一行一语句）、E-0041（registry 结构层复用）。
+- 实现：`Applier::new(&docs)`（内部 `Registry::build` 全量校验）+ `resolve(name)`：①模板链递归折叠（深度限界防御，环由 registry 先拒）；②属性同名就地覆盖/异名首见序追加；③WC 边克隆模板**已解析**子元素、非 WC 边仅属性；④嵌套 Frame/Texture/String 带 INHERITS 者递归施加后消解子句（`inherits=None`）；⑤命名 Layer 容器同名合并。`Resolved::{property,child_count}` 查询面。守卫（模板非空且≠目标）由 registry 环检测+未解析错误面承载。
+- 验证：`./war3rs.ps1 test` **EXIT=0，26 测试二进制全绿**；`./war3rs.ps1 build` release 绿；clippy 0 error（65 既有警告全在他窗文件 boot/mpq/blp，本刀零告警）；rustfmt 逐叶子（apply.rs/测试文件，不喂 mod 声明文件）。新增 6 测试：单测 4（同名覆盖/WC 克隆与非 WC 对照/链折叠 root←mid←host/嵌套元素 INHERITS 全局解析）+ 语料 2：**E-0024 锚全中**（INHERITS 引用 1278、WC 388 复算相等、305 名全施加成功、带模板 41、双跑确定性逐名相等、WC 宿主克隆子元素>0）+ E-0041 深链锚（ResourceTextTemplate 链深 2 施加非空）。
+- 过程注记（实测坑）：合成测试语料首版把多属性写在一行——按 E-0023 一行一语句纪律实为**单属性多值**（`Width 200, Font "f"` 解析为 Width 三值），修正为一属性一行；此形态差恰证词法行终止语义在位。
+- 适用范围：AST 级施加语义（声明合并层）。不含：属性值语义（E-0066/E-0069 注册表面，值解释归处理器逐体后刀）、运行时帧状态/C++ 对象布局、WC 克隆的运行时工厂建帧路径（E-0053 事实⑥仅机制面）。
+- 未决：①属性值类型化（170 处理器逐体语义面）；②Layer 同名合并的原版语义（运行时层容器拷贝面未取证——现实现为保守合并，语料零同名层冲突实测）；③嵌套帧 WC（语料嵌套 INHERITS 全部无 WC——E-0024 宿主分布侧面，实现按语法支持）。
+- 提交刀面：`fdf/apply.rs` + `fdf/mod.rs`（一行 `pub mod apply;`）+ `tests/fdf_apply_e0053.rs` + 认领块 + 本条登记；不触 `src/framedef.rs`（在途）、`fdf/registry.rs`、`fdf/lexer.rs`、他窗任何文件。

@@ -17,6 +17,7 @@
 //!        | 属性（IDENT 值列表，逗号分隔，旗标=无值）
 //! ```
 
+pub mod apply;
 pub mod lexer;
 pub mod registry;
 
