@@ -928,3 +928,17 @@ REA 证据 ID / 原始结果 / 地址：
 - 互证：桥 job e56a（procedure_info 名/入口一致；xrefs 两址与①②对合）；E-0022 在库伪码与 0x6f0e77ba 调用点对合；PeekMessageA/GetMessageA/TranslateMessageA/DispatchMessageA IAT 槽名按 Pe.imports 解析非硬编码。
 - 适用范围：静态结构与调用形状。不含：0x6f0ec12c 宿主体、0x6f95d754 第二虚表整表、FUN_6f14e350 分发器体、第二泵宿主、gamma 偏好值→param_1 数值映射、FUN_6f0e3180 体、运行时。
 - 提交刀面：探针+摘要+job+raw 4 新增文件 + 认领块（已先被邻刀整文件卷入 HEAD，见 E-0051/E-0053 提交）+ 本条登记；不触 `src/`、不触 `docs/matrix.md`、不触第十窗在途（BLP 双文件暂存面/E-0057 登记在途）。
+
+### E-0060 CMainMenu this[0x128] 子对象 + ScoreScreen 11 调用面定案（部分证据，2026-11-10 第十二窗续二/共享桥线）
+
+（命名注记：投递时以 e59 起名，收口登记时 E-0059 已被第十三窗认领（CGlueMgr 调度面，21:08 认领段在案），按让面惯例顺延 E-0060；job/摘要随号改名，raw 按 spool 互查纪律保留 e59 前缀。）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（共享热桥，目标未切未冷启；raw subject 内置同哈希断言）。job `evidence/jobs/job-e60a-gluefaces.json` → raw `evidence/raw/out-20261110131106-e59a-gluefaces-yop8.json`（42K，sha256 `5d5723319d5a2d7ad9062b50ed73edb037df0761c9e9f943e883a6f094c4a818`）批量反编译 9 址 **9/9 全得伪码**。解析：`evidence/summaries/e0060-gluefaces.txt`（自足版）。查库记录在摘要 §0：9 址此前仅以调用点出现，零函数体覆盖；bnserver/realms 链（FUN_6f2f0810/6f2f08a0/6f2f0560）已由 E-0017/E-0021 闭合不重做。
+- **CMainMenu this[0x128] 子对象 = 40B 全零 POD（E-0015 未决闭合）**：FUN_6f2a67c0 体仅 `in_ECX[0..9]=0`（10×u32，无 vtable 无调用）。构造面定案；字段语义（消费方）未证，不命名。
+- **LocalMultiplayerLoad 内嵌子对象 = CSaveGame 构造（E-0020 第二处 401 嵌入件闭合）**：FUN_6f1bb0f0——`FUN_6f2f1980(0xffff,1)` 基构 → **CSaveGame::vftable** → 字节清零 +0x348/+0x368/+0x39c/+0x3d2 → **三个 RCString 子对象**（+0x40c/+0x418/+0x424，cookie 3/6/9，各 `RCString::vftable` + `FUN_6f051310(0)` 初始化）。**新类：CSaveGame（读档屏携存档对象）+ RCString（引用计数串族嫌疑）**。
+- **ScoreScreen 11 调用面定案 = 模板数组扩容族（E-0020 未决「ScoreScreen 11 面逐个」闭合，11/11 全闭）**：7 新面 = 4 个一维指针/值数组扩容（RTTI tag 直引：int `.?I`=FUN_6f060920、**CTextFrame***=FUN_6f0b50e0、**CBackdropFrame***=FUN_6f2df630、**CModelFrame***=FUN_6f2df7e0）+ 2 个 `_TSFixedArray<CBackdropFrame*>/_TSFixedArray<CTextFrame*>` 二维变体（FUN_6f2e02c0/6f2e0440，0xC/项先释旧内层再 realloc 复制）+ 1 个泛型槽扩容（FUN_6f2e54e0，108B/槽，FUN_6f2dfd80 重分配+FUN_6f2a9390 逐槽构造+n==0 走 FUN_6f2a9a30 全清）。构造语境（e0016 在档）：`FUN_6f060920(5)`、三组 0xc 槽扩容、初值 [0x61]=1/[0x65]=1/[0x6d]=4/[0x72]=5/[0x78]=4——**12=玩家槽/5=队伍数嫌疑归因（未证）**。
+- **扩容模板形状（四体同形定案）**：`{+0 cap,+1 used,+2 ptr}`；`Ordinal_405(旧,新尺寸,tag,-2,0x10)` realloc 形 → 失败 0 则 `Ordinal_401` 兜底 + copy + `Ordinal_403` 释放。**新序号 Ordinal_405 = realloc 形（401 alloc/403 free 家族第三员，Game.dll 调用形状侧）**。
+- 互证：CTextFrame/CBackdropFrame/CModelFrame 三 tag 与 E-0055 层级链咬合；`_TSFixedArray` 与 E-0026 Blizzard 模板命名族同源；CMainMenu 构造 8 面现全闭（本刀 1 件 + E-0017/21/55 其余 7 件）；ScoreScreen 11 面 = 本刀 7 件 + E-0055 尾组 4 件。
+- 适用范围：静态结构与类存在性。不含运行时填充/绘制与槽语义。
+- 未决：① this[0x128] 40B POD 字段语义（消费方 xrefs 未枚举）；② CSaveGame 三 RCString 成员语义、FUN_6f051310 体、FUN_6f2f1980(0xffff,1) 基构体、RCString 类全貌；③ FUN_6f2dfd80/6f2a9390/6f2a9a30 三元组体与 108B 槽布局；④ 12/5/4 业务归因（须填充侧+`UI\Glues\ScoreScreen\*` 资源对拍）；⑤ Ordinal_405 本体（Storm 侧）与第四/五参；⑥ CTextFrame 布局（FDF TEXT 型运行时对象嫌疑，接 E-0016 33 型注册表）。
+- 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 `docs/matrix.md`、不触他窗在途（e0056 渲染尾/e0057 认领与 lexer_dfa/e0059 vtable-slots/blp 修改）。
