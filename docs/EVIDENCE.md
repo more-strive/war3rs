@@ -914,6 +914,9 @@ REA 证据 ID / 原始结果 / 地址：
 - 提交刀面：`crates/war3/src/blp/mod.rs` + `crates/war3/tests/blp_e0057.rs` + `crates/war3/tests/blp_e0051.rs`（两处同步）+ 本条登记 + `docs/matrix.md` 行更新；不触 `src/mpq`、`src/fdf`、`src/prefs`、`src/boot`、`src/uidref`、`src/lib.rs`（无新模块声明）、`Cargo.toml`/`Cargo.lock`（无新依赖），不投共享桥（零桥），不触他窗在途（e0056 前缀渲染窗、probe_e0051_inherits 族）。
 - 边界注记（如实登记）：E-0051 提交（5422584）以整档暂存 EVIDENCE.md 时，将第十一窗续 20:52 落树的 E-0056 认领块（1 行）一并带入 HEAD——共享文件整档暂存的已知边界；内容为该窗自身认领文本、无损事实，其条目落库时自然归位，不改写历史。
 
+
+**认领（2026-11-10 21:08，第十三窗/共享桥线）：E-0059 CGlueMgr 运行时调度面——主 vtable 57 槽逐槽语义 + 屏幕工厂链**——① `0x6f97c3f8` 57 槽函数体批量反编译（E-0008 已录 42 槽值、E-0031 定案 57 槽但仅 vt1/vt11/vt12 三槽有语义；本刀零桥本地补齐 vt42..vt56 十五槽值并逐值锚定后整表投桥）；② 屏幕工厂链四体：FUN_6f0909c0（就绪门 `+0x48&2`，E-0013 未决）、FUN_6f090750（工厂体）、FUN_6f3392c0/FUN_6f2c2720（E-0008 枚举 0xc=ScoreScreenFrame 跳过对）；③ 闭合 E-0031 未决「57 槽逐槽语义」、E-0008 未决「FUN_6f0909c0 工厂实参/主 vtable 其余槽位语义」、E-0013 未决「FUN_6f090750 工厂体与就绪位语义」。刀面：`evidence/parsers/probe_e0059_vtable_slots.py` + `evidence/summaries/e0059-vtable-slots.txt`（零桥槽位提取+锚自检）+ `job-e59a-slots.json`/`job-e59b-slots.json` + raw×2 + `e0059-gluemgr-vtable.txt`（逐槽语义摘要）+ 本条登记 + `docs/matrix.md` 屏幕管理器行；纯取证不触 `src/`。不触他窗在途（E-0057 已落库 blp 面、E-0056 渲染尾 e0056 前缀族）；桥不切目标（当前 Game.dll/game127 热桥）。验收输入/预期：① 探针断言槽位数=57、表尾 0x6fa8018c→COL→`.?AVCGlueMgr@@`、前 42 槽与 E-0008 摘要逐值一致、无槽址落入 0x6f06f000-0x6f08e000（已收口 INHERITS 带）；② job 全槽得伪码或显式失败原因入册（空结果/isError 不构成证据）；③ 摘要自足：每槽一句语义定性 + 关键伪码摘录 + 已知锚（vt1 标量析构/vt11 渲染覆写/vt12 thunk/vt54=+0xd8 卸载槽）交叉；④ 未证槽如实留开，摘要双跑同哈希。
+
 ### E-0056 G1 渲染初始化链收尾：gamma 存值器/初始化三环节/消息泵/CGxDeviceOpenGl 虚表/GL 常量勘误（部分证据，2026-11-10 第十一窗续/零桥本地线 + 共享桥 1 job）
 
 - 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（探针内置断言复核）。
@@ -975,3 +978,18 @@ REA 证据 ID / 原始结果 / 地址：
 - 适用范围：静态结构与类语义。不含运行时流转（焦点切换时序/存档读写）。
 - 未决：① vtable+0xf0/+0xf4 通知槽目标集（jumptable 不可恢复，须跳表数据直读）；② FUN_6f09af90/6f2a9250/6f0e5c60/6f050a40 体；③ NetGameStore ChunkHeader/读写面与存档块格式；④ RCString intern 表（FUN_6f051620/6f0510b0）；⑤ PlayerScoreData 四数组（4/5/6/6）语义；⑥ 第二环 0x6fb6641c 消费方；⑦ 0x15023260（读档主体）逐参与 MPQ 解压链衔接。
 - 提交刀面：1 job + 1 raw + 2 摘要 + 1 探针 + 本条登记（认领段升级）；不触 `src/`、不触 `docs/matrix.md`、不触 SetScreen 面（让 E-0059 窗）、不触他窗在途。
+
+### E-0059 CGlueMgr 主 vtable 57 槽逐槽语义 + 屏幕工厂链（部分证据，2026-11-10 第十三窗/共享桥线）
+
+- 任务/范围：`0x6f97c3f8` 全 57 槽函数体语义 + 屏幕工厂链四体（FUN_6f0909c0/FUN_6f090750/FUN_6f3392c0/FUN_6f2c2720）。闭合 E-0031 未决「57 槽逐槽语义」、E-0008 未决「FUN_6f0909c0 工厂实参/主 vtable 其余槽位语义」、E-0013 未决「FUN_6f090750 工厂体与就绪位语义」。
+- 目标：`Game.dll` sha256 `e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（61 份伪码 + 2 份汇编 subject 逐份钉同哈希；共享桥 driver 4256，目标保持 Game.dll 未切换）。
+- REA：`job-e59a-slots.json`→raw `out-20261110131144-e59a-slots-ge93.json`（sha256 `8a7e4f4c…cc4d749b`，槽 0-29 共 30 体）、`job-e59b-slots.json`→`out-20261110131153-e59b-slots-7wd4.json`（`62fdbf45…4beda755`，槽 30-56 + 工厂链共 31 体）——**61/61 全得伪码零失败**；`--calls` 内联 2 体汇编→`out-20261110131452-job-7j59.json`（可重投配方补录 `job-e59c-jumptables.json`）。
+- 解析：`evidence/parsers/probe_e0059_vtable_slots.py` v1（零桥槽位提取，双跑同 sha256 `1e62af45…72239c7`）→ `e0059-vtable-slots.txt`；语义判读 → `e0059-gluemgr-vtable.txt`（sha256 `f8bcf618…43b46aef`，57 槽逐条 + 工厂链 + 新定全局/字段节，自足版）。
+- 事实①（接口定位）：57 槽中 54 槽为 CFrame/CScreenFrame/CObserver 家族基类实现（0x6f09 x41 / 0x6f0a x7 / 0x6f0c x3 / 0x6f05 x2），glue 带自覆写仅 vt1/vt11/vt12（E-0004b 三锚逐槽复现）——本表即 CFrame 家族共享虚接口基线；**字段偏移为实现类 this 事实，非 CGlueMgr 布局**（7 基类 this 调整沿 E-0031 未决）。
+- 事实②（逐槽族，详摘要素）：**槽9=递归渲染/事件分发主槽** FUN_6f099210（调本对象槽46 边界+槽47 内衬→矩形裁剪→FUN_6f0e3980 设备带→槽11/12/13 渲染族→子链逐子调其槽9；glue 渲染覆写 vt11 的消费侧在此）；槽2=CObserver 事件注册（ObserverEventReg 池节点；**E-0015 CTitle「虚调用槽2」=事件注册实锤**）；槽46/47=边界/内衬矩形（写 +0xb0 位2/位3）；槽25/26=键盘焦点安装/释放对（FUN_6f09c170/FUN_6f09bf80，E-0055 互证）；槽52/53=可见位置/清对（+0xb0 位0，与槽25/26 交叉联动，极性未证）；槽28/29=当前屏全局 DAT_6fbba11c 写/清；槽31/32/33=子链递归广播三族；槽34/35=向 this+0x38 父对象上冒对；槽54=**卸载槽** FUN_6f0a1870（"CFrame.cpp" 串锚+0x26e 行分配释放）；槽55=FDF 初始化槽基线（return 1）；**槽14-24=11 个同形纯尾跳族**（`MOV EAX,[ECX]; JMP [EAX+0x10]` 汇编定案=虚拟重派发到本对象槽4；vt17 另有 DAT_6fbb9d84 重定向 this——Ghidra「jumptable 不可恢复」系尾跳非表）；槽36-45 空体×8、槽43 return 1、槽48/49/50 return 0、槽51 全局点读取、槽56 命中/坐标换算。
+- 事实③（**工厂链闭合**）：FUN_6f0909c0（就绪门）= FUN_6f06aef0(in_ECX) 取全局对象 → `(obj+0x48 & 2)` 就绪位 → 过门调 FUN_6f090750，不过门返 0 走 framedef not found 错误路；FUN_6f090750（工厂体）= 取 `this+0x100` 构建器指针（空则 FUN_6f0516f0+FUN_6f090e30 惰性解析）→ `(*构建器)(param_2)`【=E-0013 的 24 薄壳工厂】→ FUN_6f095a50 挂接 → FUN_6f091430 → 新屏 **槽55(+0xdc) FDF 初始化**，返 0 则 **槽54(+0xd8)(1) 卸载** 返空——与 E-0008 切屏旧屏卸载 +0xd8(1) 同槽，接口三角自洽。FUN_6f3392c0/FUN_6f2c2720=ScoreScreen 跳过对（音频会话挂接 DAT_6fbe5d88 / 按描述符音频槽启乐 FUN_6f324ad0 同 E-0008 锚）。
+- 事实④（新锚全局/字段，字节面）：DAT_6fbba11c 当前屏、DAT_6fbb9d98 焦点持有者、DAT_6fbb9d8c 广播③接管者、DAT_6fbb9d84 槽17 重定向对象（模态嫌疑）；帧字段图（+0xc 旗标/+0x1c 子链头/+0x20·+0x38 委托与父/+0x74·80 焦点上文/+0xb0 五旗标位/+0xb4 委托/+0x108 命中区/+0x160 槽54 释放对象/+0x168..0x17c 声音组）见摘要。
+- 互证：E-0004b vt1/vt11/vt12、E-0031 表尾 COL 五字段、E-0008 前 42 槽逐值+0xd8、E-0013 薄壳工厂=(*this+0x100) 直调、E-0015 槽2、E-0055 KEYBOARDFOCUSCONTEXT/声音槽 0x170 族；E-0061（21:17 认领）KEYBOARDFOCUSCONTEXT 五件含 FUN_6f09cca0（本刀槽33 体被调）——衔接面在案。
+- 适用范围：静态语义与结构面；不含运行时事件分发（谁调槽14-24/31-33）与消息循环宿主（E-0061 消息分发链面）。
+- 未决（8 项详摘要）：①槽14-24 事件语义名（需输入分发消费侧）；②事件分发器/消息循环宿主；③槽6/7/8 被调 FUN_6f09c9f0/cfd0/cee0 三体；④字段逐类归属与 vtordisp；⑤FUN_6f06aef0 全局对象来源与就绪位写入方；⑥this+0x100 构建器槽与 E-0008 描述符表 24 构建器装载路径；⑦槽55 屏幕 vtable 同位逐屏对表；⑧DAT_6fbb9d84/98/8c 身份与 FUN_6f766840/6f76b420。
+- 提交刀面：2 job + 补录 1 job 配方 + raw×3 + 探针 1 + 摘要×2 + 本条登记 + `docs/matrix.md` 屏幕管理器行；不触 `src/`、不触他窗在途（两 E-0061 认领段原样保留工作树不代提交）。

@@ -1,0 +1,174 @@
+E-0059 摘要：CGlueMgr 主 vtable 57 槽逐槽语义 + 屏幕工厂链（parse 自 e59a/e59b/job-7j59 三份 raw）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（61 份伪码 + 2 份汇编 subject 逐份钉同哈希）
+槽位全集: evidence/summaries/e0059-vtable-slots.txt（探针双跑同哈希 1e62af45…72239c7；前 42 槽与 E-0008 逐值锚定）
+
+== 接口定位（先读这段）==
+
+0x6f97c3f8 是 CGlueMgr 的真主 vtable，但 57 槽中 54 槽的函数体落在
+0x6f03/0x6f05/0x6f09/0x6f0a/0x6f0c 带 = CFrame/CScreenFrame/CObserver 家族基类实现，
+glue 带自覆写仅 3 处（vt1/vt11/vt12，与 E-0004b 一致）。因此本表同时给出
+CFrame 家族共享虚接口的基线语义；**字段偏移是实现类 this 的事实，不是 CGlueMgr
+布局事实**（7 基类多继承 this 调整未证，沿 E-0031 未决，vtordisp 不猜）。
+
+带分布: 0x6f09 x41（帧核心） 0x6f0a x7（CFrame.cpp） 0x6f0c x3（CScreenFrame/声音）
+        0x6f05 x2（CObserver） 0x6f2a x1 0x6f2d x2（glue 覆写） 0x6f03 x1（析构 shim）
+
+== 逐槽语义表（idx | 实现 | 定性 | 关键证据摘录/交叉）==
+
+0   0x6f031fb0 标量删除析构 shim：`if(this) (**(this_vt+4))(1)`（E-0008 锚复现）
+1   0x6f2adf70 标量析构（glue 覆写）：FUN_6f0c9d20 基析链 → (param&1)→Ordinal_403 delete
+2   0x6f056af0 CObserver 事件注册/去重：FUN_6f0565e0(1) 哈希桶查 `ObserverEventReg`
+    （池节点 s___AUObserverEventReg___，{+0 next,+4 事件id,+8 cookie,+0xc?}）；
+    同 id+cookie 命中则复用改 handler；cookie=0 项顺路摘链释放。**E-0015 CTitle
+    构造「虚调用槽2(*this+8) 传魔法常对」= 本槽，事件注册实锤**
+3   0x6f09b470 转发：this+0x20 非空 → 其对象 vt+0xc（其槽 3）——递归委托链
+4   0x6f0991f0 反注册：`param_1+0xc = this` 后 FUN_6f0562e0（观察者摘除族）
+5   0x6f056300 引用计数守护分发：this[2]≠0 → 计数+1 → FUN_6f056340(p1,p2) →
+    计数-1 → 归零则 `(**this)()` 自毁（观察者通知惯用法）
+6   0x6f09ca30 薄转发 → FUN_6f09c9f0（体未取证）
+7   0x6f09d000 薄转发 → FUN_6f09cfd0（体未取证）
+8   0x6f09cf10 薄转发 → FUN_6f09cee0（体未取证）
+9   0x6f099210 **递归渲染/事件分发主槽**（5,323B 181 行）：门 this+0xb0 位
+    （&3 可见族、&0x20 已绘制）；先调本对象槽46(+0xb8 取边界矩形)与槽47
+    (+0xbc 取内衬矩形) → FUN_6f098690 矩形裁剪 → FUN_6f78a1d0 + FUN_6f0e3980
+    （0x6f0e 渲染设备带，视口常量 DAT_6fbb9e28..34 + 两 float = 裁剪面形状）→
+    调本对象槽11/12/13（+0x2c/+0x30/+0x34 = 渲染覆写/thunk/后处理，glue 三覆写
+    的消费侧就在此）→ 遍历 this+0x1c 子链（节点 next@+8、子对象@+0xc）对每子
+    调**其槽 9**（递归）→ 尾 FUN_6f771125（E-0020 CampaignMenu 同名锚）。
+    param_1 = 上下文 {[2..5] 裁剪矩形,[6..9] 第二矩形,[0xb] 旗标}
+10  0x6f0a22b0 命中区判定：this+0x108 非空 → 取 {p+0x24,p+0x28} →
+    FUN_6f0bd460(&pt)（点包含判定族）
+11  0x6f2d8110 渲染覆写（glue）：this+0x190(=400) 非空 → FUN_6f0a3300 +
+    FUN_6f185810 分流：0 路 = FUN_6f76f960(相机/模型 Cinematic 路，DAT_6fbe559c
+    门控后 FUN_6f18ec20×2 相机 + FUN_6f33d280)；非 0 路 = FUN_6f76f9b0 +
+    FUN_6f18ea90×2 → FUN_6f04f1a0；末尾 DAT_6fbe559c 门 FUN_6f878580 后
+    **转发基类 FUN_6f0ca3c0(p1,p2,p3)**（E-0004b「3D 背景后转发基类」字节实锤）
+12  0x6f2d7e50 thunk：FUN_6f766840() + FUN_6f76b420()（0x6f76 带，体未取证）
+13  0x6f0a2270 计时器收尾：this+0x158>0 ∨ this+0x14c>0 → FUN_6f0a1480(4) 为 0
+    则 FUN_6f0a2800(0,0)+FUN_6f0a2840(0,0)（淡入/事件计时器复位族，E-0055
+    CFadeTimer/CEventTimer 关联）
+14  0x6f09ba20 同形族 ①：`MOV EAX,[ECX]; JMP [EAX+0x10]` —— 纯尾跳虚拟重派发
+    到本对象槽 4（汇编 out-…-job-7j59 定案；Ghidra 伪码「jumptable 不可恢复」
+    是尾跳不是表）
+15  0x6f09ba70 同形族 ②（同 vt14）
+16  0x6f09ba40 同形族 ③（同 vt14）
+17  0x6f09ba50 同形族 ④ + 全局重定向：`EAX=[0x6fbb9d84]; TEST; CMOVNZ ECX,EAX`
+    再尾跳槽 4 —— DAT_6fbb9d84 非空时把 this 换成该全局对象（模态/全局接管者
+    嫌疑，身份未证）
+18  0x6f09ba30 同形族 ⑤（同 vt14）
+19  0x6f09ba80 同形族 ⑥（同 vt14）
+20  0x6f09b7e0 同形族 ⑦（同 vt14）
+21  0x6f09b9b0 同形族 ⑧（同 vt14）
+22  0x6f09b9c0 同形族 ⑨（同 vt14）
+23  0x6f09b9d0 同形族 ⑩（同 vt14）
+24  0x6f09b9a0 同形族 ⑪（同 vt14）
+    —— 11 槽共享「默认转发槽 4」基线实现，派生类按槽各自覆写；各槽事件语义名
+    需输入分发消费侧定（未取证，不猜）
+25  0x6f09baf0 键盘焦点·安装：this+0x7c>0 ∨ this+0x8c>0 → FUN_6f09c170
+    (this+0x74,this+0x80)（E-0055：分配 KEYBOARDFOCUSCONTEXT 0x40B 挂全局环）
+    且 this+0xb0 |= 0x10
+26  0x6f09b960 键盘焦点·释放：DAT_6fbb9d98==this → FUN_6f09cca0(0,0,0)；
+    (0xb0&0x10) → FUN_6f09bf80(this+0x74,this+0x80) 且清 0x10
+    —— 联动：槽52 置位路径尾调本对象槽26、槽53 清位路径先调本对象槽25
+    （可见位极性与两槽事件名未定，字节面在案）
+27  0x6f0ca340 屏幕拆除：FUN_6f0a1f40 基析 → DAT_6fbba11c==this 则清 0 →
+    释放 this+0x168/+0x16c 两引用对象 + this+0x170..+0x17c 四组声音句柄
+    （E-0055 DAT_6f95d420 声音槽 0x174B 引用对象互证）
+28  0x6f0ca310 屏幕激活：DAT_6fbba11c = this + FUN_6f0bd630(0)（「当前屏」全局）
+29  0x6f0ca330 屏幕去激活：DAT_6fbba11c = 0
+30  0x6f09bab0 空体 no-op
+31  0x6f09b8b0 广播①：this+0x30==0 门 → 遍历 this+0x1c 子链逐子调**其槽 31**
+    (+0x7c(param_1)——递归广播)
+32  0x6f09b8e0 广播②：this+0x34(float)<=0 门 → 子链逐子调其槽 32 (+0x80)
+33  0x6f09b7f0 广播③：this+0x2c==0 门；DAT_6fbb9d8c==this 则 FUN_6f09cd50
+    (param_1) → 子链逐子调其槽 33 (+0x84)
+34  0x6f09b830 上冒①：FUN_6f099990()→FUN_6f09cd50(结果)；this+0x38 非空 →
+    FUN_6f0985b0(父) + 调 this+0x38 对象表 +0xd4（父对象族表布局可能不同，
+    不并表）
+35  0x6f09b860 上冒②：FUN_6f09cd50(0)；this+0x38 → FUN_6f09c880(父) + 其表+0xd0
+36  0x6f09ba00 空体 no-op
+37  0x6f09ba10 空体 no-op
+38  0x6f09ba90 空体 no-op
+39  0x6f09b9e0 空体 no-op
+40  0x6f09b9f0 空体 no-op
+41  0x6f09b7d0 空体 no-op
+42  0x6f09bae0 空体 no-op（E-0008 截断后续·本刀新补）
+43  0x6f09bad0 return 1（E-0008 截断后续·本刀新补）
+44  0x6f09bb30 空体 no-op（同上）
+45  0x6f09bb50 空体 no-op（同上）
+46  0x6f0a20f0 边界矩形（被槽9 +0xb8 消费）：this+0xc&8 路对 param_2 矩形
+    (+0x18..+0x2c float) 逐边 clamp 后并平移 (+8,+0xc)，写 this+0xb0 位 0x4
+    （相交有效位）；&1 路 = 调 this+0xb4 对象其表+0x10 委托
+47  0x6f0a1f80 内衬矩形（被槽9 +0xbc 消费）：&8 路四分量减点对得内衬并
+    this+0xb0|=8（几何脏位）；&1 路委托 this+0xb4 对象其表+0x10，回填位 0x8
+48  0x6f09b940 return 0
+49  0x6f0985e0 return 0
+50  0x6f09aa20 return 0
+51  0x6f099a50 全局点读取：DAT_6fbb9e04/_6fbb9e0c 两 dword → param_1
+    （全局光标/指针位候选，消费方未证）
+52  0x6f09a320 置可见位：this+0xb0 |= 1（若原无位 2）→ 子链逐子
+    FUN_6f09aa40()+FUN_6f099610(bool) → 尾调本对象槽 26 (+0x68)
+53  0x6f09d450 清可见位：this+0xb0 &= ~1（若原无位 2）→ 先调本对象槽 25
+    (+0x64) → 子链逐子 FUN_6f09aa40()+FUN_6f099610(bool)
+54  0x6f0a1870 **卸载槽（+0xd8，E-0008「旧屏经 vtable+0xd8(1) 卸载」实锤）**：
+    FUN_6f098f50(param_1) + FUN_6f09ef60() → this+0x160 非空则
+    `Ordinal_403(this+0x160,"CFrame.cpp",0x26e,0)` 释放 → 置 0
+    （"CFrame.cpp" 串锚：槽体归 CFrame.cpp 编译单元）
+55  0x6f0a1960 return 1 —— **FDF 初始化槽（+0xdc）的基线默认**（工厂链失败判据
+    用其返回值，见下；屏幕类各自覆写为真装载，CTitle 等屏幕 vtable 对应槽
+    待屏幕表侧核）
+56  0x6f0a2040 坐标换算/命中：this+0x108 非空且 this+0xc 位3 → 本对象槽21
+    (+0xc0) 取点 + this+0xfc/0x100(float, in_ECX[0x3e]/[0x3f]) 偏移叠加；
+    this+0x20 非空 → 其对象表 +0xe0 委托（位3 缺失则直接 0）
+
+== 屏幕工厂链（闭合 E-0013 未决「工厂体与就绪位」、E-0008 未决「工厂实参」）==
+
+FUN_6f0909c0（就绪门，SetScreen→本门→FUN_6f090750，E-0013 链闭合）:
+    iVar2 = FUN_6f06aef0(in_ECX)             ← 全局对象获取（体未取证）
+    if (iVar2 != 0 && (*(byte*)(iVar2+0x48) & 2))   ← 就绪位 = 该全局对象 +0x48 位1
+        return FUN_6f090750(param_1,param_2,param_3,&local_1c)
+    return 0                                    ← 走 framedef not found 错误路
+
+FUN_6f090750（工厂体）:
+    pcVar1 = *(this+0x100)                     ← 构建器函数指针槽
+    if (pcVar1 == 0) { FUN_6f0516f0(); pcVar1 = FUN_6f090e30(&local_8); }  ← 惰性解析
+    piVar2 = (*pcVar1)(param_2)                ← 调构建器 = E-0013 的 24 个薄壳工厂
+    FUN_6f095a50(param_3, piVar2, param_4)     ← 挂接
+    FUN_6f091430()
+    iVar3 = (**(piVar2_vt + 0xdc))(param_3, local_8)   ← 新屏槽55 = FDF 初始化
+    if (iVar3 == 0) { (**(piVar2_vt + 0xd8))(1); return 0; }  ← 失败→槽54(1) 卸载
+    return piVar2
+
+**接口自洽三角**：工厂链消费槽 55(+0xdc)/54(+0xd8) 与 E-0008 切屏核心
+FUN_6f2e6520 的旧屏卸载（+0xd8(1)）同槽；E-0013 薄壳工厂 = (*this+0x100)(…) 直调。
+
+FUN_6f3392c0（ScoreScreen 跳过对 A）：FUN_6f326230()==0 → 返 0；否则
+    DAT_6fbe5d88 = this，返 1 —— 音频会话/全局挂接形状
+FUN_6f2c2720（ScoreScreen 跳过对 B）：FUN_6f1850d0() 取值 → FUN_6f33e550(0,0,0)
+    → **FUN_6f324ad0(槽)**（E-0008 音频查找同锚）→ FUN_6f186a90 + FUN_6f186590(1,0)
+    → FUN_6f09cd10 + FUN_6f04f1a0 —— 按描述符音频槽启乐；E-0008「枚举 0xc
+    ScoreScreenFrame 跳过本对」= 结算屏不切乐
+
+== 新定全局/字段（字节面，归属未逐一证） ==
+
+DAT_6fbba11c 当前屏对象（槽28/29 写清）；DAT_6fbb9d98 焦点持有者（槽26）；
+DAT_6fbb9d8c 广播③接管者（槽33）；DAT_6fbb9d84 槽17 重定向对象（模态嫌疑）；
+DAT_6fbb9e04/_e0c 全局点（槽51）；DAT_6fbb9dfc/_e000 视口对（槽9 保存/恢复）。
+帧字段（实现类 this）：+0xc 旗标(位1 委托裁剪、位3 内衬模式) +0x1c 子链头
+(节点 next@+8/子@+0xc) +0x20/+0x38 委托与父对象 +0x74/0x80 焦点上文对
++0xb0 旗标(位0 可见、位2 边界有效、位3 几何脏、位4 键盘焦点、位5 已绘制)
++0xb4 委托对象（槽46/47 用） +0xf8..0x104 偏移 float +0x108 命中区
++0x14c/+0x158 计时器 +0x160 CFrame.cpp 0x26e 分配对象（槽54 释放）
++0x168/+0x16c/+0x170..0x17c 声音句柄组（槽27）。
+
+== 未决（下刀入口） ==
+
+① vt14-24 十一槽各自事件语义名：需输入/事件分发消费侧（谁在调这些槽）取证；
+② 事件分发器与消息循环宿主（E-0056 ④ 关联面）；
+③ vt6/7/8 被调 FUN_6f09c9f0/cfd0/cee0 三体；
+④ 字段偏移的逐类归属与 7 基类 this 调整（沿 E-0031，vtordisp 未证）；
+⑤ FUN_6f06aef0 全局对象来源与 +0x48 位 1 的写入方（就绪位的装载时机）；
+⑥ this+0x100 构建器槽与 E-0008 描述符表第二字段（24 构建器）的装载路径
+  （FUN_6f090e30/FUN_6f0516f0 体）；
+⑦ 槽 55 屏幕侧逐屏覆写核对（CTitle 等 24 屏 vtable 同位槽值对表）；
+⑧ DAT_6fbb9d84/98/8c 三全局身份；FUN_6f766840/6f76b420（槽12 目标带）。

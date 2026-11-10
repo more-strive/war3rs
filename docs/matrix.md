@@ -36,7 +36,7 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 
 | 页面/屏幕 | 原版类（RTTI） | 证据 | 状态 | 未决 |
 |---|---|---|---|---|
-| 屏幕管理器 | CGlueMgr（CGlueMgr.cpp；单例 DAT_6fbe5384/FUN_6f2c0920，构造 FUN_6f2a78c0 初值 0x11，三层 GlueSpriteLayer*_V%d，入场包装挂 CModelCinematic；真 vtable 0x6f97c3f8 **57 槽** + RTTI COL→`CGlueMgr`；+0xb4 处表 0x6f97c4e0 **9 槽** + COL→`CAdManager`） | E-0002/4/8/29/31 | 部分证据 | vtable 逐槽语义（57 槽地址已定，语义未展开）；屏幕→类映射表；SetScreen 切换副作用；构建函数被调语义与音频查找/播放（静态表已产品化 E-0029：24 屏描述符 + 17 音频槽，屏→槽索引可用） |
+| 屏幕管理器 | CGlueMgr（CGlueMgr.cpp；单例 DAT_6fbe5384/FUN_6f2c0920，构造 FUN_6f2a78c0 初值 0x11，三层 GlueSpriteLayer*_V%d，入场包装挂 CModelCinematic；真 vtable 0x6f97c3f8 **57 槽** + RTTI COL→`CGlueMgr`；+0xb4 处表 0x6f97c4e0 **9 槽** + COL→`CAdManager`；**E-0059 57 槽全解**：槽9=递归渲染分发主槽（消费槽46 边界/槽47 内衬/槽11-13 渲染族/子链递归）、槽2 CObserver 事件注册、槽25/26 焦点对、槽52/53 可见位对、槽28/29 当前屏全局 DAT_6fbba11c、槽31-33 广播族、槽34/35 上冒对、槽54 卸载/槽55 FDF 初始化（工厂链消费对）、槽14-24 十一槽尾跳族→槽4；**工厂链闭合** FUN_6f0909c0 就绪门(FUN_6f06aef0 全局对象+0x48&2)→FUN_6f090750 工厂体(构建器 this+0x100=24 薄壳工厂→槽55 初始化→失败槽54(1) 卸载)） | E-0002/4/8/29/31/59 | 部分证据 | 事件分发器与消息循环宿主（谁调槽14-24/31-33，E-0061 面）；槽14-24 事件语义名；this+0x100 构建器装载路径（FUN_6f090e30/FUN_6f0516f0 体）；SetScreen 20 调用方逐处（E-0008c 表在案）；音频查找/播放运行时行为（静态表已产品化 E-0029：24 屏描述符 + 17 音频槽，屏→槽索引可用） |
 | 主菜单 | CMainMenu（CMainMenu.cpp；CANCEL_EVENT 枚举；4 函数已反编译） | E-0002 | 部分证据 | 方法语义；布局/输入 |
 | 单人菜单 | CSinglePlayerMenu | E-0002 | 待取证 | 全部 |
 | 战役菜单 | CCampaignMenu；CCustomCampaignMenu | E-0002 | 待取证 | 全部 |

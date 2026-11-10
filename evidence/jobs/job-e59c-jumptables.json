@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0059c vt14-24 \u540c\u5f62\u65cf\u5c3e\u8df3\u5b9a\u6027\uff08\u5b9e\u9645\u6295\u9012\u4e3a --calls \u5185\u8054\uff0craw= out-20261110131452-job-7j59.json\uff1b\u672c\u6587\u4ef6\u4e3a\u53ef\u91cd\u6295\u7b49\u4ef7\u914d\u65b9\uff09",
+ "calls": [
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f09ba20"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f09ba50"
+   }
+  }
+ ]
+}
