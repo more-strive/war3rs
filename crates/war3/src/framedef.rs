@@ -1,4 +1,4 @@
-//! 帧定义体系三层静态面（Game.dll 冻结档转录，E-0065；原拟 E-0062，让号见登记注记）。
+//! 帧定义体系静态五面（Game.dll 冻结档转录，E-0065/0073/0079；让号注记见登记）。
 //!
 //! 证据：E-0052（两层工厂体系：注册表工厂 IFDFile.cpp × 分配包装 FrameDef.cpp ×
 //! 构造族 RTTI 三层映射）、E-0053（INHERITS 施加函数体 33 槽全解：层级树 32 边 +
@@ -35,12 +35,19 @@
 //! valB@+0xc, valC@+0x10}×步进 0x14（E-0066 建表器反汇编：node+0x18=条目+8、
 //! 行数组2=条目+0x10、行数组3=条目+0xc、行数组4 恒 0）。
 //!
+//! 第五面：**属性名映射**（E-0079，消费 E-0069 名单 + E-0057 字典）——
+//! [`ATTR_TOKEN_NAMES`] 载 154 个去重属性 token 的关键字名（DFA trie 全接受串
+//! 枚举 ∩ .rdata 字典 = 154/154 回环），[`attr_token_name`] 二分查询；字典表
+//! [`ATTR_DICT_VA`] 78 条 × 24B × 3 槽 {名, 列值}，**列值 = 词法 token + 1**
+//! （E-0079 活档直读勘误 E-0011/E-0057 的 2 槽布局错读），逐条互证见
+//! tests/framedef_e0079.rs。
+//!
 //! 未证处不实现/不解释：IFD→包装桥接调用链（命名层双射不等于创建路径闭合）、
 //! `+0x48` 位掩码初始化规则（类型相容判据，不得据此宣称祖先闭包语义）、无包装
 //! 8 型运行时创建路径、默认工厂两助手体（FUN_6f07f950/FUN_6f07f860）逐体语义、
 //! 未归类 helper（0x6f075990、共享尾块 0x6f08dcd0 族等）逐体语义；属性面的
 //! 全局兜底表（DAT_6fbb906c/9074）填充方、数组2/3 消费方与语义、bit==32 六条
-//! 的别名注册语义、token↔属性名终局对应（E-0057 词法线）、FUN_6f078700 前置
+//! 的别名注册语义、FUN_6f078700 前置
 //! 检查与 FUN_6f07b040 GetOrAdd 体、Frame 语句处理器栈副本（0x101 dword）消费方。
 
 /// 施加分发表基址（`PTR_FUN_6fb66028`，E-0027/E-0050H）。
@@ -537,4 +544,197 @@ pub fn attr_entries_for_mask(mask: u32) -> impl Iterator<Item = &'static AttrEnt
     ATTR_ENTRIES
         .iter()
         .filter(move |e| mask & (1u32 << (e.bit & 31)) != 0)
+}
+
+// ---------------------------------------------------------------------------
+// 第五面：属性 token → 关键字名映射（E-0079，消费 E-0069 名单 + E-0057 字典）。
+// ---------------------------------------------------------------------------
+
+/// .rdata token→显示名字典表基址（E-0079 活档直读定案：78 条 × 24B，每条
+/// **三个** `{名指针@+j*8, 列值@+j*8+4}` 对（j=0..2），共 234 槽，列值域
+/// 0x101..0x1ea 严格连续 +1；**列值 = 词法 token + 1**（154 属性名 + 抽查锚
+/// 全体均匀 +1 互证）——勘误 E-0011「{名1,token,名2}/名2=token+1/每条+3」与
+/// E-0057「存值 T=名2 的 token、名1=T−1」的 2 槽错读：彼等口径恰好把 +1 位移
+/// 抵消回词法域，token 结论不受影响、布局描述失效。条目 0 为三标签行
+/// 'Literal Long/Float/String'（列值 0x101..0x103 = 词法字面量类显示名）。
+pub const ATTR_DICT_VA: u32 = 0x6f95_8634;
+/// 字典条目步进（字节）。
+pub const ATTR_DICT_STRIDE: u32 = 24;
+/// 字典条目数（每条 3 槽，见 [`ATTR_DICT_SLOTS`]）。
+pub const ATTR_DICT_COUNT: u32 = 78;
+/// 字典总槽位（名↔列值对），= 列值域宽度 0x101..0x1ea。
+pub const ATTR_DICT_SLOTS: u32 = 234;
+
+/// 154 个去重属性 token 的关键字名，按 token 升序（二分查询前提，测试另有
+/// 严格升序断言）。
+///
+/// 名单源 E-0069：DFA trie 全接受串枚举 ∩ .rdata 字典 = 154/154 回环；
+/// [`ATTR_ENTRIES`] 170 条共 154 个去重 token，全员有名（无名=零）。机械提取自
+/// evidence/summaries/e0069-named-attr-map.txt 第三节（非手录），与冻结
+/// Game.dll 字典表逐条活档互证见 tests/framedef_e0079.rs。
+pub const ATTR_TOKEN_NAMES: &[(u32, &str)] = &[
+    (0x117, "Frame"),
+    (0x119, "Texture"),
+    (0x11a, "String"),
+    (0x11c, "Alpha"),
+    (0x11f, "UseActiveContext"),
+    (0x120, "Backdrop"),
+    (0x121, "BackdropBackground"),
+    (0x122, "BackdropTileBackground"),
+    (0x123, "BackdropBackgroundInsets"),
+    (0x124, "BackdropCornerFile"),
+    (0x125, "BackdropCornerFlags"),
+    (0x126, "BackdropCornerSize"),
+    (0x127, "BackdropBackgroundSize"),
+    (0x128, "BackdropLeftFile"),
+    (0x129, "BackdropTopFile"),
+    (0x12a, "BackdropRightFile"),
+    (0x12b, "BackdropBottomFile"),
+    (0x12c, "BackdropHalfSides"),
+    (0x12d, "BackdropBlendAll"),
+    (0x12e, "BackdropEdgeFile"),
+    (0x12f, "BackdropMirrored"),
+    (0x130, "BackgroundArt"),
+    (0x131, "SpriteCamera"),
+    (0x132, "SpriteScale"),
+    (0x133, "ButtonText"),
+    (0x134, "ButtonPushedTextOffset"),
+    (0x135, "Camera"),
+    (0x13c, "ChatDisplayScrollBar"),
+    (0x13d, "ChatDisplayEditBox"),
+    (0x13e, "ChatDisplayLineHeight"),
+    (0x13f, "ChatDisplayBorderSize"),
+    (0x140, "ListButtonBorderSize"),
+    (0x141, "Checked"),
+    (0x142, "CheckBoxCheckHighlight"),
+    (0x143, "CheckBoxDisabledCheckHighlight"),
+    (0x145, "ControlArt"),
+    (0x146, "ControlStyle"),
+    (0x147, "ControlBackdrop"),
+    (0x148, "ControlPushedBackdrop"),
+    (0x149, "ControlDisabledBackdrop"),
+    (0x14a, "ControlDisabledPushedBackdrop"),
+    (0x14b, "ControlFocusHighlight"),
+    (0x14c, "ControlMouseOverHighlight"),
+    (0x14d, "ControlShortcutKey"),
+    (0x151, "CursorSprite"),
+    (0x152, "DecorateFileNames"),
+    (0x153, "DialogBackdrop"),
+    (0x154, "DialogOkButton"),
+    (0x155, "DialogCancelButton"),
+    (0x156, "Dimensions"),
+    (0x157, "DoNotRegisterName"),
+    (0x158, "EditBorderSize"),
+    (0x159, "EditCursorColor"),
+    (0x15a, "EditText"),
+    (0x15b, "EditTextColor"),
+    (0x15c, "EditTextOffset"),
+    (0x15d, "EditTextFrame"),
+    (0x15e, "EditTextHeight"),
+    (0x15f, "EditMaxChars"),
+    (0x160, "EditSetFocus"),
+    (0x161, "EditHighlightInitial"),
+    (0x162, "EditHighlightColor"),
+    (0x169, "FogList"),
+    (0x16b, "Font"),
+    (0x16c, "FontColor"),
+    (0x16d, "FontHeight"),
+    (0x16e, "FontHighlightColor"),
+    (0x16f, "FontDisabledColor"),
+    (0x170, "FontJustificationH"),
+    (0x171, "FontJustificationV"),
+    (0x172, "FontJustificationOffset"),
+    (0x173, "FontShadowColor"),
+    (0x174, "FontShadowOffset"),
+    (0x17b, "FontFlags"),
+    (0x17c, "FontCharSpacing"),
+    (0x17d, "FrameFont"),
+    (0x17e, "FrameStyle"),
+    (0x17f, "GridInsets"),
+    (0x180, "Height"),
+    (0x181, "HighlightColor"),
+    (0x182, "HighlightType"),
+    (0x183, "HighlightAlphaFile"),
+    (0x184, "HighlightAlphaMode"),
+    (0x185, "HighlightOutlineOffset"),
+    (0x186, "HighlightZPos"),
+    (0x187, "HighlightBorderSize"),
+    (0x188, "HitRectInsets"),
+    (0x189, "ID"),
+    (0x18c, "Layer"),
+    (0x18d, "LayerStyle"),
+    (0x191, "LightList"),
+    (0x197, "ListBoxItem"),
+    (0x19a, "ListBoxBorder"),
+    (0x19b, "ListBoxStyle"),
+    (0x19c, "ListBoxItemHeight"),
+    (0x19d, "ListBoxScrollBar"),
+    (0x19e, "SelectedColor"),
+    (0x19f, "FocusColor"),
+    (0x1a0, "MenuItemHeight"),
+    (0x1a1, "MenuTextHighlightColor"),
+    (0x1a2, "MenuFontHeight"),
+    (0x1a3, "MenuBorder"),
+    (0x1a4, "MenuItem"),
+    (0x1a5, "MessageFrameInsets"),
+    (0x1a6, "MessageFrameStyle"),
+    (0x1a7, "MessageFrameGap"),
+    (0x1ac, "PopupTitleFrame"),
+    (0x1ad, "PopupArrowFrame"),
+    (0x1ae, "PopupMenuFrame"),
+    (0x1af, "PopupButtonInset"),
+    (0x1b0, "ScrollBarIncButtonArt"),
+    (0x1b1, "ScrollBarIncButtonFrame"),
+    (0x1b2, "ScrollBarDecButtonArt"),
+    (0x1b3, "ScrollBarDecButtonFrame"),
+    (0x1b4, "RadioItem"),
+    (0x1b5, "MaxScroll"),
+    (0x1b6, "MinScroll"),
+    (0x1b7, "SetAllPoints"),
+    (0x1b8, "SetPoint"),
+    (0x1c3, "SliderThumbButtonArt"),
+    (0x1c4, "SliderMinValue"),
+    (0x1c5, "SliderMaxValue"),
+    (0x1c6, "SliderStepSize"),
+    (0x1c7, "SliderInitialValue"),
+    (0x1c8, "SliderLayoutHorizontal"),
+    (0x1c9, "SliderLayoutVertical"),
+    (0x1ca, "SliderIsContinuous"),
+    (0x1cb, "SliderThumbButtonFrame"),
+    (0x1cc, "TextAreaScrollBar"),
+    (0x1cd, "TextAreaLineHeight"),
+    (0x1ce, "TextAreaLineGap"),
+    (0x1cf, "TextAreaInset"),
+    (0x1d0, "TextAreaMaxLines"),
+    (0x1d1, "Values"),
+    (0x1d2, "StatusBarSprite"),
+    (0x1d3, "TextMode"),
+    (0x1d4, "TabFocusPush"),
+    (0x1d5, "TabFocusDefault"),
+    (0x1d6, "TabFocusNext"),
+    (0x1d7, "TabFocusCurrent"),
+    (0x1d8, "Text"),
+    (0x1d9, "TextLength"),
+    (0x1db, "ToolTip"),
+    (0x1de, "UseBackdrop"),
+    (0x1df, "UseHighlight"),
+    (0x1e0, "Width"),
+    (0x1e2, "DisabledTexture"),
+    (0x1e3, "NormalTexture"),
+    (0x1e4, "PushedTexture"),
+    (0x1e5, "CheckedTexture"),
+    (0x1e6, "BarTexture"),
+    (0x1e7, "DisabledText"),
+    (0x1e8, "NormalText"),
+    (0x1e9, "HighlightText"),
+];
+
+/// 查属性 token 的关键字名（154 去重 token 全员有名）。语句级关键字
+/// （INHERITS/WITHCHILDREN 等）不在属性注册表，本表不载——它们的字典裁决
+/// 锚见 tests/framedef_e0079.rs。
+pub fn attr_token_name(token: u32) -> Option<&'static str> {
+    ATTR_TOKEN_NAMES
+        .binary_search_by_key(&token, |&(t, _)| t)
+        .ok()
+        .map(|i| ATTR_TOKEN_NAMES[i].1)
 }

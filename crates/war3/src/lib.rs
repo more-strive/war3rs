@@ -9,7 +9,7 @@
 //! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）、
 //! `uidref`（FDF 语料的 UI 资源引用闭包 + 归档在档性判定）、
 //! `blp`（BLP1 头布局 + 双路 mip 解码）、
-//! `framedef`（帧定义体系静态面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发注册表）。
+//! `framedef`（帧定义体系静态五面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发 × 属性名映射）。
 
 pub mod blp;
 pub mod window;
