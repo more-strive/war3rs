@@ -106,6 +106,15 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 适用范围：语料文法为归纳事实（全量 0 缺口自洽）；Game.dll 侧仅到模块定位与方法级入口，逐构造（Frame/String/Texture/INHERITS/Layer/SetPoint…）与解析器行为对照未做。
 - 未决：FrameDef.cpp 模块逐函数反编译与方法级文法对照（FUN_6f066980 疑 .toc 行分发）；帧型→Game.dll 类工厂映射（对接 E-0008 未决"构建函数族"）；属性 1179 名的逐名语义；IncludeFile/INHERITS/StringList 串无 xref 的消费机制（表驱动）；FramedefErrors.log 写侧内容格式。
 
+### E-0011 Game.dll 渲染导入面锚定 OpenGL（部分证据，2026-11-10 渲染路径窗，G1 第一步）
+
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3`（动前 sha256sum 复核一致）。方向档 `docs/RENDER.md`。**命名注记**：本条 raw/job 文件名前缀 `e10` 为提交时先起名（时值第三窗 E-0010 尚未登记，编号撞车让面顺延为 E-0011）；文件名按互查性纪律不改。
+- REA：`evidence/raw/out-20261110042630-e10-gamedll-pe-36fu.json`（sha256 `8ce5056785a10604…9221aa39`；inspect_pe_imports + inspect_pe_resources，覆盖 complete，纯静态工具未触 Ghidra 会话）；job `evidence/jobs/job-e10-gamedll-pe.json`。
+- 解析：`evidence/parsers/parse_gamedll_pe.py` v1 → `evidence/summaries/e0010-gamedll-pe.txt`（文件名同前缀注记）。
+- 事实：19 DLL/706 导入，imphash `9233a57ce5d4a3f127ee924ccfa77c64`。**渲染 API=OpenGL**——OPENGL32.dll 静态导入 50 函数：wgl 上下文族（CreateContext/MakeCurrent/DeleteContext/SwapLayerBuffers/GetProcAddress）；固定管线状态族（glLight*/glMaterial*/glColorMaterial、glFog*、glTexEnv/glTexGen、**glAlphaFunc**、glBlendFunc、glDepthFunc/DepthMask/DepthRange、glScissor/glViewport、glPolygonOffset）；顶点数组路径（gl{Vertex,TexCoord,Normal,Color}Pointer+glDrawElements，**无 glBegin/glEnd**）；glReadPixels/glReadBuffer/glFinish。**d3d8/ddraw/dxgi 零静态导入**（「war3=D3D8」预设证伪）。G1 设备链导入面锚：GDI32 ChoosePixelFormat/DescribePixelFormat/**SetPixelFormat** + Get/SetDeviceGammaRamp（对 E-0005 gamma=30）；USER32 **ChangeDisplaySettingsA/ExA + EnumDisplaySettingsA/EnumDisplayDevicesA**（对 E-0005 reswidth/resheight/colordepth/refreshrate/adapter）+ RegisterClassA/ExA + CreateWindowExA + GetMessageA/PeekMessageA/DispatchMessageA 消息循环。**ijl15.dll 3 导入**（Intel JPEG 库，BLP JPEG 解码路径嫌疑，关联 G3）。版本资源（file_off 12284576/1000B/sha256 `8d6caebf…`）：1.27.0.52240 (f7ba2a3)，与 War3.exe 同 build。
+- 适用范围：仅静态导入面与版本资源；运行时调用行为未证。
+- 未决：动态加载 D3D/GL 扩展路径未排除（KERNEL32 LoadLibraryA/W+GetProcAddress+FreeLibrary 均在面，需字符串扫+调用点取证）；wglCreateContext/ChoosePixelFormat/CreateWindowExA/ChangeDisplaySettingsA 调用点定位与反编译（G1 下一刀 E-0012）；ijl15 三导入语义与 BLP 解码关系；glGetString/wglGetProcAddress 的 GL 版本/扩展查询面；ws2_32/wininet 面（后置）。
+
 ## 开发窗口记录模板
 
 ```text
@@ -118,4 +127,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 E-0007 后）：E-0001/2/3/4/5 部分证据；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 完整文法取证（Game.dll FrameDef 解析器定位 + 63 文件语法归纳）→ StandardTemplates.fdf 等被包含模板装载路径 → CGlueMgr vtable 六槽与屏幕枚举映射 → War3.exe→Game.dll 动态加载链。先取证，后实现。
+当前待办（2026-11-10 E-0008/9/10 后）：E-0001/2/3/4/5/8/9/10 部分证据；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机（vtable 42 槽值在案，逐槽语义未决）；E-0010 FDF 文法/解析器定位见其条目。两桥快照均在库（game127/storm127）。深挖顺序：FDF 完整文法取证（Game.dll FrameDef 解析器定位 + 63 文件语法归纳，配 E-0008 屏幕名逐一锚定）→ 24 个屏幕构建函数族 0x6f2a2xxx 逐屏取证 → SetScreen 20 调用方触发场景 → StandardTemplates.fdf 等被包含模板装载路径 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面已锚定）。先取证，后实现。

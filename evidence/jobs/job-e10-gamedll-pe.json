@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "tool": "inspect_pe_imports",
+      "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll" }
+    },
+    {
+      "tool": "inspect_pe_resources",
+      "args": { "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll" }
+    }
+  ]
+}

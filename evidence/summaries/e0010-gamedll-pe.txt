@@ -1,0 +1,51 @@
+== PE imports ==
+machine: 332 32 bit | imphash: 9233a57ce5d4a3f127ee924ccfa77c64
+coverage: complete dlls: 19 imports: 706
+DLL COMCTL32.dll: 13
+DLL WINMM.dll: 1
+DLL KERNEL32.dll: 129
+  KERNEL32.dll full: VirtualProtect, DisableThreadLibraryCalls, GetSystemTimeAsFileTime, IsProcessorFeaturePresent, DecodePointer, EncodePointer, CreateThread, GetCurrentProcessId, IsDebuggerPresent, CreateEventW, GetProcessId, RaiseException, CreateFileW, LoadLibraryW, CreateProcessW, DeleteFileW, FindNextFileW, RemoveDirectoryW, SetCurrentDirectoryW, GetCurrentDirectoryW, GetTempPathW, GetFileAttributesW, CopyFileW, CreateDirectoryW, MoveFileExW, SetEvent, CloseHandle, OpenEventA, FreeLibrary, GetProcAddress, GetCurrentProcess, LoadLibraryA, WriteFile, CreateFileA, DeleteFileA, MultiByteToWideChar, GetModuleHandleA, Sleep, OutputDebugStringA, GetACP, GetFileAttributesA, GetLastError, WideCharToMultiByte, InterlockedExchange, InterlockedCompareExchange, GetModuleFileNameA, GetCommandLineA, GetWindowsDirectoryA, GetCurrentThread, SetThreadPriority, GetThreadPriority, GetSystemTime, GetLocalTime, SystemTimeToFileTime, FileTimeToLocalFileTime, FileTimeToSystemTime, CompareFileTime, GetTickCount, QueryPerformanceCounter, QueryPerformanceFrequency, GetTimeFormatA, GetDateFormatA, GlobalMemoryStatus, GetSystemInfo, CreateEventA, GetComputerNameA, GetVersionExA, GetTimeZoneInformation, CreateProcessA, GetLocaleInfoA, GetSystemDefaultLangID, GetUserDefaultLangID, GetUserDefaultLCID, GetFileSize, ReadFile, FlushFileBuffers, SetEndOfFile, SetFilePointer, FindClose, GetFileTime, SetFileTime, SetCurrentDirectoryA, GetDiskFreeSpaceA, CreateDirectoryA, RemoveDirectoryA, SetFileAttributesA, FindFirstFileA, FindNextFileA, CopyFileA, MoveFileA, ResetEvent, WaitForSingleObject, GetCurrentThreadId, InitializeCriticalSection, VirtualFree, VirtualAlloc, FlushInstructionCache, FormatMessageA, LocalFree, EnterCriticalSection, LeaveCriticalSection, DeleteCriticalSection, ReleaseSemaphore, ReleaseMutex, WaitForMultipleObjects, DuplicateHandle, CreateMutexA, OpenMutexA, CreateSemaphoreA, TlsSetValue, TlsFree, SuspendThread, ResumeThread, InterlockedIncrement, InterlockedDecrement, TlsAlloc, TerminateThread, FindFirstFileW, GetDriveTypeA, GetLogicalDriveStringsA, GlobalFree, GlobalUnlock, GlobalLock, GlobalSize, GlobalAlloc, PostQueuedCompletionStatus, GetQueuedCompletionStatus, CreateIoCompletionPort, TlsGetValue
+DLL COMDLG32.dll: 2
+DLL ADVAPI32.dll: 7
+  ADVAPI32.dll full: RegSetValueExA, FreeSid, GetUserNameA, RegCloseKey, RegCreateKeyExA, RegOpenKeyExA, RegQueryValueExA
+DLL Storm.dll: 113
+DLL WININET.dll: 1
+DLL MSVCR120.dll: 94
+DLL MSVCP120.dll: 7
+DLL WS2_32.dll: 26
+DLL SHLWAPI.dll: 2
+DLL mss32.dll: 110
+DLL OPENGL32.dll: 50
+  OPENGL32.dll full: glGetString, glVertexPointer, glTexCoordPointer, glNormalPointer, glNormal3fv, glDrawElements, glColorPointer, glViewport, glScissor, glMatrixMode, glLoadMatrixf, glDepthRange, glReadPixels, glReadBuffer, glFinish, glClearColor, glClear, wglSwapLayerBuffers, wglDeleteContext, wglCreateContext, glGetIntegerv, wglGetProcAddress, glTexSubImage2D, glTexParameteri, glTexImage2D, glPixelStorei, glGenTextures, glDeleteTextures, glTexGeni, glTexEnvi, glPolygonOffset, glMaterialfv, glLightfv, glLightf, glLightModelfv, glFogi, glFogfv, wglMakeCurrent, glAlphaFunc, glBindTexture, glBlendFunc, glColorMaterial, glDepthFunc, glDepthMask, glDisable, glDisableClientState, glDrawBuffer, glEnable, glEnableClientState, glFogf
+DLL IMM32.dll: 9
+DLL USER32.dll: 104
+  USER32.dll full: MessageBeep, MessageBoxA, GetWindowTextLengthA, GetWindowTextA, SetWindowTextA, RemovePropA, GetPropA, SetPropA, SetScrollPos, GetDCEx, SetForegroundWindow, SetActiveWindow, UpdateWindow, DrawTextA, SetMenuItemInfoA, GetMenuItemInfoA, InsertMenuItemA, WindowFromPoint, GetSysColor, GetSysColorBrush, DrawFocusRect, GetClassLongA, SetClassLongA, GetDesktopWindow, GetParent, SetParent, GetWindow, DestroyIcon, IsDialogMessageA, SetScrollInfo, GetScrollInfo, SystemParametersInfoA, GetWindowInfo, ClientToScreen, ScreenToClient, SetClipboardData, EmptyClipboard, SetCursor, GetWindowRect, SetCursorPos, GetCursorPos, ClipCursor, DefWindowProcA, UnregisterClassA, RegisterClassExA, CreateWindowExA, DestroyWindow, ShowWindow, SetWindowPos, SetFocus, GetDC, ReleaseDC, BeginPaint, EndPaint, MapWindowPoints, GetWindowLongA, SetWindowLongA, LoadCursorA, LoadImageA, ChangeDisplaySettingsExA, EnumDisplaySettingsA, EnumDisplayDevicesA, GetMessageA, TranslateMessage, DispatchMessageA, PostMessageA, RegisterClassA, SetTimer, InvalidateRect, GetClientRect, ShowCursor, FillRect, ChangeDisplaySettingsA, CallWindowProcA, GetForegroundWindow, PeekMessageA, SendMessageA, GetWindowPlacement, SetWindowPlacement, IsWindowVisible, CreateDialogIndirectParamA, OpenClipboard, CloseClipboard, GetClipboardData, GetActiveWindow, GetFocus, GetKeyState, SetCapture, ReleaseCapture, KillTimer, EnableWindow, IsWindowEnabled, CreateAcceleratorTableA, DestroyAcceleratorTable, TranslateAcceleratorA, GetMenu, SetMenu, DrawMenuBar, CreateMenu, CreatePopupMenu, DestroyMenu, GetMenuItemCount, DeleteMenu, TrackPopupMenu
+DLL GDI32.dll: 25
+  GDI32.dll full: DeleteObject, GetStockObject, SelectObject, SetBkColor, CreateFontA, SetTextColor, SetTextAlign, TextOutW, ChoosePixelFormat, DescribePixelFormat, GetDeviceGammaRamp, MoveToEx, SetBkMode, LineTo, GetTextExtentPoint32A, GetBkColor, FillRgn, CreateSolidBrush, CreateRectRgnIndirect, CreatePen, CreateDIBitmap, CombineRgn, SetPixelFormat, GetDeviceCaps, SetDeviceGammaRamp
+DLL SHELL32.dll: 7
+DLL ole32.dll: 3
+DLL ijl15.dll: 3
+
+== 渲染家族 DLL 静态导入 ==
+命中: OPENGL32.dll
+
+== 动态加载面 ==
+KERNEL32.dll!LoadLibraryW, KERNEL32.dll!FreeLibrary, KERNEL32.dll!GetProcAddress, KERNEL32.dll!LoadLibraryA
+
+== 窗口/显示相关导入 ==
+USER32.dll!SetWindowTextA, USER32.dll!UpdateWindow, USER32.dll!ClientToScreen, USER32.dll!UnregisterClassA, USER32.dll!RegisterClassExA, USER32.dll!CreateWindowExA, USER32.dll!ShowWindow, USER32.dll!SetWindowPos, USER32.dll!SetWindowLongA, USER32.dll!ChangeDisplaySettingsExA, USER32.dll!EnumDisplaySettingsA, USER32.dll!EnumDisplayDevicesA, USER32.dll!RegisterClassA, USER32.dll!GetClientRect, USER32.dll!ChangeDisplaySettingsA, USER32.dll!SetWindowPlacement, GDI32.dll!GetDeviceCaps
+
+== resources ==
+coverage: complete resources: 2
+type=16 file_off=12284576 bytes=1000 sha256=8d6caebf26fb
+type=24 file_off=12285576 bytes=381 sha256=4bb79dcea0a9
+
+== VS_VERSION_INFO (file off 12284576, 1000 B) ==
+FileVersion = 1.27.0.52240
+ProductVersion = 1.27.0.52240 (f7ba2a3)
+ProductName = Warcraft III
+CompanyName = Blizzard Entertainment
+LegalCopyright = Copyright (c) 2002 - 2016 Blizzard Entertainment. All rights reserved.
+OriginalFilename = Game.dll
+InternalName = Warcraft III
+wLength: 1000 valLength: 52
