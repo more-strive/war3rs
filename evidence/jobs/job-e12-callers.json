@@ -1,0 +1,21 @@
+{
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "OPENGL32.DLL::wglCreateContext" } },
+    { "tool": "procedure_callers", "args": { "procedure": "OPENGL32.DLL::wglMakeCurrent" } },
+    { "tool": "procedure_callers", "args": { "procedure": "OPENGL32.DLL::wglDeleteContext" } },
+    { "tool": "procedure_callers", "args": { "procedure": "OPENGL32.DLL::wglSwapLayerBuffers" } },
+    { "tool": "procedure_callers", "args": { "procedure": "OPENGL32.DLL::wglGetProcAddress" } },
+    { "tool": "procedure_callers", "args": { "procedure": "GDI32.DLL::ChoosePixelFormat" } },
+    { "tool": "procedure_callers", "args": { "procedure": "GDI32.DLL::DescribePixelFormat" } },
+    { "tool": "procedure_callers", "args": { "procedure": "GDI32.DLL::SetPixelFormat" } },
+    { "tool": "procedure_callers", "args": { "procedure": "GDI32.DLL::SetDeviceGammaRamp" } },
+    { "tool": "procedure_callers", "args": { "procedure": "GDI32.DLL::GetDeviceGammaRamp" } },
+    { "tool": "procedure_callers", "args": { "procedure": "USER32.DLL::CreateWindowExA" } },
+    { "tool": "procedure_callers", "args": { "procedure": "USER32.DLL::ChangeDisplaySettingsA" } },
+    { "tool": "procedure_callers", "args": { "procedure": "USER32.DLL::ChangeDisplaySettingsExA" } },
+    { "tool": "procedure_callers", "args": { "procedure": "USER32.DLL::EnumDisplaySettingsA" } },
+    { "tool": "procedure_callers", "args": { "procedure": "USER32.DLL::EnumDisplayDevicesA" } },
+    { "tool": "procedure_callers", "args": { "procedure": "KERNEL32.DLL::LoadLibraryA" } },
+    { "tool": "procedure_callers", "args": { "procedure": "KERNEL32.DLL::LoadLibraryW" } }
+  ]
+}

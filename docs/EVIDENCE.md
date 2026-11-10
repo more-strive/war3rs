@@ -133,6 +133,22 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 - 适用范围：仅静态导入面与版本资源；运行时调用行为未证。
 - 未决：动态加载 D3D/GL 扩展路径未排除（KERNEL32 LoadLibraryA/W+GetProcAddress+FreeLibrary 均在面，需字符串扫+调用点取证）；wglCreateContext/ChoosePixelFormat/CreateWindowExA/ChangeDisplaySettingsA 调用点定位与反编译（G1 下一刀 E-0012）；ijl15 三导入语义与 BLP 解码关系；glGetString/wglGetProcAddress 的 GL 版本/扩展查询面；ws2_32/wininet 面（后置）。
 
+### E-0012 G1 设备链调用点与核心函数结构（部分证据，2026-11-10 渲染路径窗）
+
+- 目标：同 E-0011（`e04d1716…7b09d0c3`，动前复核一致）。依赖 E-0011 导入面。
+- REA：三 job 串行——`evidence/raw/out-20261110043701-e12-symaddr-3hjl.json`（sha256 `6621080a…fcaef3`；open_binary(game127.snapshot 重开复用) + 7×search_procedures literal）、`out-20261110043749-e12-callers-16fk.json`（`59b6155e…3306ea1`；17×procedure_callers）、`out-20261110043833-e12-decompile-lmev.json`（`1f15c942…9ba9f8f3`；6×procedure_pseudo_code）；jobs `evidence/jobs/job-e12-{symaddr,callers,decompile}.json`。
+- 解析：`evidence/parsers/parse_e0012_symaddr.py` v1 → `evidence/summaries/e0012-{symaddr,callers}.txt`；伪码全文 `evidence/summaries/e0012-devicechain-pseudo.txt`。
+- 事实：**渲染/窗口子系统集中 0x6f0e74e0–0x6f0f0cc0 模块带**。符号地址锚 22 个（EXTERNAL:0x20d wglCreateContext、0x21f wglMakeCurrent、0x2a5 ChoosePixelFormat、0x2b3 SetPixelFormat、0x262 CreateWindowExA、0x27d/0x270 ChangeDisplaySettingsA/ExA、0x2a7/0x2b5 Get/SetDeviceGammaRamp、0x2e/0x1c LoadLibraryA/W、IJL15 Ordinal_2/3/4 三 thunk@0x6f0012c0）。**核心函数（伪码在案）**：
+  - **FUN_6f0ebe20=GL 上下文创建**（thiscall）：GetDC→GetDeviceCaps(hdc,0xc)→深度位 clamp[max(0x10, min(x,0x18))]→FUN_6f0ebeb0→wglCreateContext→ReleaseDC。
+  - **FUN_6f0ebeb0=像素格式**：PFD{nSize 0x28, ver 1, dwFlags 0x25, iPixelType 0(RGBA), cDepthBits=入参, 其余 0}→ChoosePixelFormat→DescribePixelFormat→SetPixelFormat。
+  - **FUN_6f0f0cc0=帧呈现**（thiscall，断言源 `CGxDeviceOpenGL\CGxOglScene.cpp` 行 0x79/0x7a/0x7b/0x9e）：FUN_6f0e65a0(场景绘制调度)→this+0x504 位 0x20 ? wglSwapLayerBuffers(this+0x57c,1) : glFinish()；param≠0 再 glFinish；另分支=截图路径（glReadBuffer(0x405)+glReadPixels(RGBA/UNSIGNED_BYTE)+逐像素 alpha 置 0xff+三 memcpy 行翻转）。Storm Ordinal_401/403=分配/释放。
+  - **FUN_6f0e9db0=BlizPlay 启动窗+gamma 初始化**：ShowCursor(0)→FUN_6f0e8d40→CoInitialize→RegisterClassA("BlizPlay", wndproc FUN_6f0ea020)→CreateWindowExA(8,"BlizPlay","Blizzard Player",0x82000000,0,0,DAT_6fbc56b4,DAT_6fbc56b8)→ShowWindow(1)；**gamma**：GetDeviceGammaRamp(hdc,&DAT_6fbc56c8 存原始)→256 项 pow((i±DAT_6f9517c0 表)/255)×65535 三通道→SetDeviceGammaRamp。
+  - **FUN_6f0e7d10=主窗口创建**：RegisterClassExA("Warcraft III", style 0x20, wndproc FUN_6f0e7e50, hIcon=LoadImageA(WAR3_ICO 表[param<2]), hCursor=**"BlizzardCursor.cur"** 失败回退 0x7f00)；分支 EDX=0：CreateWindowExA(0x40000,…,0x6cf0000, CW_USEDEFAULT×4)（窗口化）；EDX≠0：CreateWindowExA(0x40100,…,0x87000000,0,0,*(EDX+8),*(EDX+0xc))（全屏，宽高来自参数结构）。
+  - **FUN_6f0e7980=显示模式切换**（thiscall，this+0x578=hwnd）：入参 5×DWORD 结构（devIdx,modeIdx,w,h,+2）vs 全局缓存 DAT_6fbc5454..5464 逐项比较；不同→EnumDisplayDevicesA(NULL,devIdx)+EnumDisplaySettingsA(devName,modeIdx)+**ChangeDisplaySettingsExA(devName,dm,NULL,4(CDS_FULLSCREEN),NULL)**+SetWindowPos(hwnd,0,0,0,w,h,0x2108)+ShowWindow(hwnd,3)；入参 NULL 且已切换→ChangeDisplaySettingsExA(0,0,0,0,0)+ShowWindow(hwnd,6)。
+  - 其余调用方：wglMakeCurrent@0x6f0e78b0/0x6f0ebe90；wglGetProcAddress@0x6f0ebb40；ChangeDisplaySettingsA@0x6f0e8d40；EnumDisplay 面@0x6f0e7b70；CreateWindowExA 另四处 0x6f0ec800/0x6f14a880/0x6f14d380/0x6f1510d0（非主链待定位）；LoadLibraryA 9 调用方（动态 D3D 排查面）。
+- 适用范围：静态结构面（参数/标志原值如数登记，语义标注随未决项闭合）；调用链上游与运行时行为未证。
+- 未决：GetDeviceCaps(hdc,0xc) 语义与 cDepthBits clamp 汇编核对；FUN_6f0e8d40/FUN_6f0e65a0（绘制调度）/FUN_6f0e7e50（主窗 wndproc=输入入口）/FUN_6f0ea020（BlizPlay wndproc）/FUN_6f0ebb40（GL 扩展面）；主窗/BlizPlay 上游调用链与 DAT_6fbc56b4/56b8 来源（E-0005 偏好嫌疑）；gamma 表 DAT_6f9517c0 与 gamma=30 偏好映射；LoadLibraryA 9 调用方排查（动态 D3D 排除）；CreateWindowExA 另四处归属；窗口样式位逐项语义按 SDK 常量闭合。
+
 ### E-0013 24 屏构建器薄壳：类归属/对象大小/构造包装全表（部分证据，2026-11-10 第二窗 REA 桥线）
 
 （命名注记：本条 raw/job/summary 文件名前缀 `e11` 为投递时先起名——时值 E-0011 尚未被渲染窗占用、E-0012 已被其书面计划（E-0011 条目"G1 下一刀"）；条目顺延为 E-0013。文件名按 spool 互查纪律不改。）
@@ -186,4 +202,4 @@ REA 证据 ID / 原始结果 / 地址：
 实现与验证结果：
 ```
 
-当前待办（2026-11-10 E-0015 后）：E-0001/2/3/4/5/8/9/10/13/14/15 部分证据、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0014 词表；帧型 23→类工厂映射接 E-0013）→ 其余 21 个构造包装逐屏反编译 → CMainMenu 构造未决（FUN_6f0a0b80 基类体/INI 装载器 FUN_6f2f0810/魔法常对）→ SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面已锚定）。先取证，后实现。
+当前待办（2026-11-10 E-0015 后）：E-0001/2/3/4/5/8/9/10/13/14/15 部分证据、E-0011 渲染导入面已锚（OpenGL/G1）；E-0006/7 已实现并真档验证（crypt/双表/文件密钥/扇区加密；FrameDef.toc + 63 FDF 全量抽取）。E-0008 已闭合屏幕枚举→24 屏 FrameDef 名映射与 SetScreen 状态机；E-0013 已闭合 24 屏构建器→类归属/对象大小/构造包装全表（工厂链 SetScreen→FUN_6f0909c0→FUN_6f090750）；E-0014 已闭合 FrameDef 词法器与关键字-token 全表；E-0015 已闭合启动三屏构造（CMainMenu 构造含 bnserver-WAR3.ini/realms.ini 装载锚）。两桥快照均在库（game127/storm127）。深挖顺序：FDF 处理器语义（FrameDef.cpp 断言簇逐函数，接 E-0014 词表；帧型 23→类工厂映射接 E-0013）→ 其余 21 个构造包装逐屏反编译 → CMainMenu 构造未决（FUN_6f0a0b80 基类体/INI 装载器 FUN_6f2f0810/魔法常对）→ SetScreen 20 调用方触发场景 → War3.exe→Game.dll 动态加载链。并行（渲染路径窗）：GL/wgl 设备链调用点取证（E-0012 起，门槛 G1，方向档 docs/RENDER.md；E-0011 导入面+E-0012 结构面已锚（主窗/BlizPlay/像素格式/GL 上下文/显示切换/present 六函数伪码在案）；渲染下一刀 E-0017：wndproc/绘制调度/gamma 表/上游启动链）。先取证，后实现。

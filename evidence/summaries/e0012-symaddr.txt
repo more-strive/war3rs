@@ -1,0 +1,24 @@
+命中 22 符号（去重后）
+address          name                         kind       pattern
+0x6f0012c0       IJL15.DLL::Ordinal_2                    ijl
+0x6f0012c6       IJL15.DLL::Ordinal_3                    ijl
+0x6f0012cc       IJL15.DLL::Ordinal_4                    ijl
+EXTERNAL:0x1c    KERNEL32.DLL::LoadLibraryW              LoadLibrary
+EXTERNAL:0x20b   OPENGL32.DLL::wglSwapLayerBuffers            wgl
+EXTERNAL:0x20c   OPENGL32.DLL::wglDeleteContext            wgl
+EXTERNAL:0x20d   OPENGL32.DLL::wglCreateContext            wgl
+EXTERNAL:0x20f   OPENGL32.DLL::wglGetProcAddress            wgl
+EXTERNAL:0x21f   OPENGL32.DLL::wglMakeCurrent            wgl
+EXTERNAL:0x262   USER32.DLL::CreateWindowExA             CreateWindow
+EXTERNAL:0x270   USER32.DLL::ChangeDisplaySettingsExA            DisplaySettings
+EXTERNAL:0x271   USER32.DLL::EnumDisplaySettingsA            DisplaySettings
+EXTERNAL:0x27d   USER32.DLL::ChangeDisplaySettingsA            DisplaySettings
+EXTERNAL:0x2a5   GDI32.DLL::ChoosePixelFormat            PixelFormat
+EXTERNAL:0x2a6   GDI32.DLL::DescribePixelFormat            PixelFormat
+EXTERNAL:0x2a7   GDI32.DLL::GetDeviceGammaRamp            GammaRamp
+EXTERNAL:0x2b3   GDI32.DLL::SetPixelFormat               PixelFormat
+EXTERNAL:0x2b5   GDI32.DLL::SetDeviceGammaRamp            GammaRamp
+EXTERNAL:0x2c0   IJL15.DLL::Ordinal_3                    ijl
+EXTERNAL:0x2c1   IJL15.DLL::Ordinal_2                    ijl
+EXTERNAL:0x2c2   IJL15.DLL::Ordinal_4                    ijl
+EXTERNAL:0x2e    KERNEL32.DLL::LoadLibraryA              LoadLibrary

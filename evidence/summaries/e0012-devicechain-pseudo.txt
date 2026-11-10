@@ -1,0 +1,329 @@
+===== 0x6f0ebe20 (558 chars) =====
+
+HGLRC FUN_6f0ebe20(void)
+
+{
+  HDC hdc;
+  int iVar1;
+  int iVar2;
+  HGLRC pHVar3;
+  HWND in_ECX;
+  
+  hdc = GetDC(in_ECX);
+  if (hdc != (HDC)0x0) {
+    iVar1 = GetDeviceCaps(hdc,0xc);
+    iVar2 = 0x18;
+    if (iVar1 < 0x18) {
+      iVar2 = iVar1;
+    }
+    iVar1 = 0x10;
+    if (0x10 < iVar2) {
+      iVar1 = iVar2;
+    }
+    iVar2 = FUN_6f0ebeb0(iVar1);
+    if (iVar2 != 0) {
+      pHVar3 = wglCreateContext(hdc);
+      ReleaseDC(in_ECX,hdc);
+      return pHVar3;
+    }
+    ReleaseDC(in_ECX,hdc);
+  }
+  return (HGLRC)0x0;
+}
+
+
+
+===== 0x6f0ebeb0 (1230 chars) =====
+
+void FUN_6f0ebeb0(BYTE param_1)
+
+{
+  int iPixelFormat;
+  HDC in_ECX;
+  PIXELFORMATDESCRIPTOR local_30;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  local_30.cDepthBits = param_1;
+  local_30.nSize = 0x28;
+  local_30.nVersion = 1;
+  local_30.dwFlags = 0x25;
+  local_30.iPixelType = '\0';
+  local_30.cRedBits = '\0';
+  local_30.cRedShift = '\0';
+  local_30.cGreenBits = '\0';
+  local_30.cGreenShift = '\0';
+  local_30.cBlueBits = '\0';
+  local_30.cBlueShift = '\0';
+  local_30.cAlphaBits = '\0';
+  local_30.cAlphaShift = '\0';
+  local_30.cAccumBits = '\0';
+  local_30.cAccumRedBits = '\0';
+  local_30.cAccumGreenBits = '\0';
+  local_30.cAccumBlueBits = '\0';
+  local_30.cAccumAlphaBits = '\0';
+  local_30.cStencilBits = '\0';
+  local_30.cAuxBuffers = '\0';
+  local_30.iLayerType = '\0';
+  local_30.bReserved = '\0';
+  local_30.dwLayerMask = 0;
+  local_30.dwVisibleMask = 0;
+  local_30.dwDamageMask = 0;
+  iPixelFormat = ChoosePixelFormat(in_ECX,&local_30);
+  if (iPixelFormat == 0) {
+    FUN_6f771125();
+    return;
+  }
+  DescribePixelFormat(in_ECX,iPixelFormat,0x28,&local_30);
+  SetPixelFormat(in_ECX,iPixelFormat,&local_30);
+  FUN_6f771125();
+  return;
+}
+
+
+
+===== 0x6f0f0cc0 (2187 chars) =====
+
+void FUN_6f0f0cc0(int param_1)
+
+{
+  size_t _Size;
+  int iVar1;
+  undefined4 uVar2;
+  void *_Dst;
+  int in_ECX;
+  undefined1 *puVar3;
+  void *_Src;
+  void *_Src_00;
+  uint local_c;
+  
+  iVar1 = *(int *)(in_ECX + 0x560);
+  FUN_6f0e65a0(param_1);
+  if ((*(byte *)(in_ECX + 0x504) & 0x20) == 0) {
+    glFinish();
+  }
+  else {
+    wglSwapLayerBuffers(*(HDC *)(in_ECX + 0x57c),1);
+  }
+  if (param_1 != 0) {
+    glFinish();
+  }
+  if (iVar1 != 0) {
+    iVar1 = FUN_6f7712e0();
+    *(int *)(in_ECX + 0x564) = iVar1;
+    uVar2 = FUN_6f7712e0();
+    *(undefined4 *)(in_ECX + 0x568) = uVar2;
+    _Size = iVar1 * 4;
+    if (*(int *)(in_ECX + 0x56c) != 0) {
+      Ordinal_403(*(int *)(in_ECX + 0x56c),"CGxDeviceOpenGL\\CGxOglScene.cpp",0x79,0);
+    }
+    uVar2 = Ordinal_401(*(int *)(in_ECX + 0x568) * _Size,"CGxDeviceOpenGL\\CGxOglScene.cpp",0x7a,0);
+    *(undefined4 *)(in_ECX + 0x56c) = uVar2;
+    _Dst = (void *)Ordinal_401(_Size,"CGxDeviceOpenGL\\CGxOglScene.cpp",0x7b,0);
+    glReadBuffer(0x405);
+    glReadPixels(0,0,*(undefined4 *)(in_ECX + 0x564),*(undefined4 *)(in_ECX + 0x568),0x80e1,0x1401,
+                 *(undefined4 *)(in_ECX + 0x56c));
+    _Src_00 = *(void **)(in_ECX + 0x56c);
+    _Src = (void *)((int)_Src_00 + (*(int *)(in_ECX + 0x568) + -1) * *(int *)(in_ECX + 0x564) * 4);
+    if (*(int *)(in_ECX + 0x568) * *(int *)(in_ECX + 0x564) != 0) {
+      puVar3 = (undefined1 *)((int)_Src_00 + 3);
+      iVar1 = 0;
+      do {
+        *puVar3 = 0xff;
+        puVar3 = puVar3 + 4;
+        iVar1 = iVar1 + 1;
+      } while (iVar1 != *(int *)(in_ECX + 0x568) * *(int *)(in_ECX + 0x564));
+    }
+    local_c = 0;
+    if ((*(uint *)(in_ECX + 0x568) & 0xfffffffe) != 0) {
+      do {
+        memcpy(_Dst,_Src_00,_Size);
+        memcpy(_Src_00,_Src,_Size);
+        memcpy(_Src,_Dst,_Size);
+        local_c = local_c + 1;
+        _Src_00 = (void *)((int)_Src_00 + *(int *)(in_ECX + 0x564) * 4);
+        _Src = (void *)((int)_Src + *(int *)(in_ECX + 0x564) * -4);
+      } while (local_c != *(uint *)(in_ECX + 0x568) >> 1);
+    }
+    Ordinal_403(_Dst,"CGxDeviceOpenGL\\CGxOglScene.cpp",0x9e,0);
+  }
+  FUN_6f0f0a90();
+  return;
+}
+
+
+
+===== 0x6f0e7980 (1762 chars) =====
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f0e7980(DWORD *param_1)
+
+{
+  int in_ECX;
+  uint uVar1;
+  DWORD *pDVar2;
+  DWORD *pDVar3;
+  bool bVar4;
+  _DISPLAY_DEVICEA local_24c;
+  DEVMODEA local_a4;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  if (param_1 == (DWORD *)0x0) {
+    if (DAT_6fbc545c != 0) {
+      ChangeDisplaySettingsExA((LPCSTR)0x0,(DEVMODEA *)0x0,(HWND)0x0,0,(LPVOID)0x0);
+      DAT_6fbc5454 = 0;
+      DAT_6fbc5458 = 0;
+      DAT_6fbc545c = 0;
+      DRam6fbc5460 = 0;
+      _DAT_6fbc5464 = 0;
+      ShowWindow(*(HWND *)(in_ECX + 0x578),6);
+      FUN_6f771125();
+      return;
+    }
+  }
+  else {
+    pDVar2 = &DAT_6fbc5454;
+    uVar1 = 0x14;
+    pDVar3 = param_1;
+    do {
+      if (*pDVar2 != *pDVar3) {
+        memset(&local_24c,0,0x1a8);
+        local_24c.cb = 0x1a8;
+        memset(&local_a4,0,0x9c);
+        local_a4.dmSize = 0x9c;
+        EnumDisplayDevicesA((LPCSTR)0x0,*param_1,&local_24c,0);
+        EnumDisplaySettingsA(local_24c.DeviceName,param_1[1],&local_a4);
+        ChangeDisplaySettingsExA(local_24c.DeviceName,&local_a4,(HWND)0x0,4,(LPVOID)0x0);
+        DAT_6fbc5454 = *param_1;
+        DAT_6fbc5458 = param_1[1];
+        DAT_6fbc545c = param_1[2];
+        DRam6fbc5460 = param_1[3];
+        _DAT_6fbc5464 = *(undefined8 *)(param_1 + 4);
+        SetWindowPos(*(HWND *)(in_ECX + 0x578),(HWND)0x0,0,0,param_1[2],param_1[3],0x2108);
+        ShowWindow(*(HWND *)(in_ECX + 0x578),3);
+        FUN_6f771125();
+        return;
+      }
+      pDVar2 = pDVar2 + 1;
+      pDVar3 = pDVar3 + 1;
+      bVar4 = 3 < uVar1;
+      uVar1 = uVar1 - 4;
+    } while (bVar4);
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+
+===== 0x6f0e9db0 (1892 chars) =====
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f0e9db0(void)
+
+{
+  ATOM AVar1;
+  undefined2 uVar2;
+  HDC hdc;
+  BOOL BVar3;
+  HINSTANCE in_ECX;
+  int iVar4;
+  double dVar5;
+  WNDCLASSA local_630;
+  undefined2 local_608 [256];
+  undefined2 auStack_408 [256];
+  undefined2 auStack_208 [256];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ShowCursor(0);
+  FUN_6f0e8d40();
+  CoInitialize((LPVOID)0x0);
+  local_630.style = 0;
+  local_630.lpfnWndProc = FUN_6f0ea020;
+  local_630.cbClsExtra = 0;
+  local_630.cbWndExtra = 0;
+  local_630.hIcon = (HICON)0x0;
+  local_630.hbrBackground = (HBRUSH)0x0;
+  local_630.hCursor = LoadCursorA((HINSTANCE)0x0,(LPCSTR)0x7f00);
+  local_630.lpszMenuName = (LPCSTR)0x0;
+  local_630.lpszClassName = "BlizPlay";
+  if (DAT_6fbc5dd4 == 0) {
+    AVar1 = RegisterClassA(&local_630);
+    if (AVar1 == 0) {
+      FUN_6f771125();
+      return;
+    }
+  }
+  DAT_6fbc5dd4 = 1;
+  DAT_6fbc54a4 = CreateWindowExA(8,"BlizPlay","Blizzard Player",0x82000000,0,0,DAT_6fbc56b4,
+                                 DAT_6fbc56b8,(HWND)0x0,(HMENU)0x0,in_ECX,(LPVOID)0x0);
+  ShowWindow(DAT_6fbc54a4,1);
+  _DAT_6fb66c20 = 0xffffffff;
+  DAT_6fb66c24 = 0xffffffff;
+  DAT_6fbc547c = 0;
+  hdc = GetDC(DAT_6fbc54a4);
+  BVar3 = GetDeviceGammaRamp(hdc,&DAT_6fbc56c8);
+  if (BVar3 != 0) {
+    iVar4 = 0;
+    do {
+      dVar5 = (double)((float)((double)iVar4 + (double)(&DAT_6f9517c0)[-(iVar4 >> 0x1f)]) / 255.0);
+      libm_sse2_pow_precise();
+      uVar2 = (undefined2)(int)((float)dVar5 * 65535.0);
+      local_608[iVar4] = uVar2;
+      auStack_408[iVar4] = uVar2;
+      auStack_208[iVar4] = uVar2;
+      iVar4 = iVar4 + 1;
+    } while (iVar4 != 0x100);
+    SetDeviceGammaRamp(hdc,local_608);
+  }
+  ReleaseDC(DAT_6fbc54a4,hdc);
+  FUN_6f771125();
+  return;
+}
+
+
+
+===== 0x6f0e7d10 (1219 chars) =====
+
+HWND FUN_6f0e7d10(uint param_1)
+
+{
+  ATOM AVar1;
+  HMODULE hInst;
+  HWND pHVar2;
+  LPVOID in_ECX;
+  int in_EDX;
+  WNDCLASSEXA local_34;
+  
+  hInst = GetModuleHandleA((LPCSTR)0x0);
+  memset(&local_34,0,0x30);
+  local_34.cbSize = 0x30;
+  local_34.style = 0x20;
+  local_34.lpfnWndProc = FUN_6f0e7e50;
+  local_34.lpszClassName = "Warcraft III";
+  local_34.hInstance = hInst;
+  local_34.hIcon =
+       LoadImageA(hInst,(&PTR_s_WAR3_ICO_6fb66a98)[-(uint)(param_1 < 2) & param_1],1,0,0,0x40);
+  local_34.hCursor = LoadCursorA(hInst,"BlizzardCursor.cur");
+  if (local_34.hCursor == (HCURSOR)0x0) {
+    local_34.hCursor = LoadCursorA(hInst,(LPCSTR)0x7f00);
+  }
+  AVar1 = RegisterClassExA(&local_34);
+  if (AVar1 == 0) {
+    return (HWND)0x0;
+  }
+  if (in_EDX == 0) {
+    pHVar2 = CreateWindowExA(0x40000,"Warcraft III","Warcraft III",0x6cf0000,-0x80000000,-0x80000000
+                             ,-0x80000000,-0x80000000,(HWND)0x0,(HMENU)0x0,hInst,in_ECX);
+    return pHVar2;
+  }
+  pHVar2 = CreateWindowExA(0x40100,"Warcraft III","Warcraft III",0x87000000,0,0,*(int *)(in_EDX + 8)
+                           ,*(int *)(in_EDX + 0xc),(HWND)0x0,(HMENU)0x0,hInst,in_ECX);
+  return pHVar2;
+}
+
+

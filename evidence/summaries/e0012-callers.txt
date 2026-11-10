@@ -1,0 +1,49 @@
+OPENGL32.DLL::wglCreateContext: 1 callers -> 0x6f0ebe20
+OPENGL32.DLL::wglMakeCurrent: 2 callers -> 0x6f0e78b0; 0x6f0ebe90
+OPENGL32.DLL::wglDeleteContext: 1 callers -> 0x6f0ebe90
+OPENGL32.DLL::wglSwapLayerBuffers: 1 callers -> 0x6f0f0cc0
+OPENGL32.DLL::wglGetProcAddress: 1 callers -> 0x6f0ebb40
+GDI32.DLL::ChoosePixelFormat: 1 callers -> 0x6f0ebeb0
+GDI32.DLL::DescribePixelFormat: 1 callers -> 0x6f0ebeb0
+GDI32.DLL::SetPixelFormat: 1 callers -> 0x6f0ebeb0
+GDI32.DLL::SetDeviceGammaRamp: 4 callers -> 0x6f0e7750; 0x6f0e7910; 0x6f0e9720; 0x6f0e9db0
+GDI32.DLL::GetDeviceGammaRamp: 2 callers -> 0x6f0e74e0; 0x6f0e9db0
+USER32.DLL::CreateWindowExA: 6 callers -> 0x6f0e7d10; 0x6f0e9db0; 0x6f0ec800; 0x6f14a880; 0x6f14d380; 0x6f1510d0
+USER32.DLL::ChangeDisplaySettingsA: 1 callers -> 0x6f0e8d40
+USER32.DLL::ChangeDisplaySettingsExA: 2 callers -> 0x6f0e7670; 0x6f0e7980
+USER32.DLL::EnumDisplaySettingsA: 3 callers -> 0x6f0e7980; 0x6f0e7b70; 0x6f0e8d40
+USER32.DLL::EnumDisplayDevicesA: 2 callers -> 0x6f0e7980; 0x6f0e7b70
+KERNEL32.DLL::LoadLibraryA: 9 callers -> 0x6f02bee0; 0x6f0ec530; 0x6f155f60; 0x6f156110; 0x6f156330; 0x6f1680d0; 0x6f174a40; 0x6f174d10; 0x6f885910
+KERNEL32.DLL::LoadLibraryW: 1 callers -> 0x6f01f9c0
+
+== 调用方函数聚合 ==
+0x6f0ebeb0 <- ChoosePixelFormat, DescribePixelFormat, SetPixelFormat
+0x6f0e9db0 <- CreateWindowExA, GetDeviceGammaRamp, SetDeviceGammaRamp
+0x6f0e7980 <- ChangeDisplaySettingsExA, EnumDisplayDevicesA, EnumDisplaySettingsA
+0x6f0ebe90 <- wglDeleteContext, wglMakeCurrent
+0x6f0e8d40 <- ChangeDisplaySettingsA, EnumDisplaySettingsA
+0x6f0e7b70 <- EnumDisplayDevicesA, EnumDisplaySettingsA
+0x6f0ebe20 <- wglCreateContext
+0x6f0e78b0 <- wglMakeCurrent
+0x6f0f0cc0 <- wglSwapLayerBuffers
+0x6f0ebb40 <- wglGetProcAddress
+0x6f0e7750 <- SetDeviceGammaRamp
+0x6f0e7910 <- SetDeviceGammaRamp
+0x6f0e9720 <- SetDeviceGammaRamp
+0x6f0e74e0 <- GetDeviceGammaRamp
+0x6f0e7d10 <- CreateWindowExA
+0x6f0ec800 <- CreateWindowExA
+0x6f14a880 <- CreateWindowExA
+0x6f14d380 <- CreateWindowExA
+0x6f1510d0 <- CreateWindowExA
+0x6f0e7670 <- ChangeDisplaySettingsExA
+0x6f02bee0 <- LoadLibraryA
+0x6f0ec530 <- LoadLibraryA
+0x6f155f60 <- LoadLibraryA
+0x6f156110 <- LoadLibraryA
+0x6f156330 <- LoadLibraryA
+0x6f1680d0 <- LoadLibraryA
+0x6f174a40 <- LoadLibraryA
+0x6f174d10 <- LoadLibraryA
+0x6f885910 <- LoadLibraryA
+0x6f01f9c0 <- LoadLibraryW

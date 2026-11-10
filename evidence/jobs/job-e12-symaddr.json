@@ -1,0 +1,19 @@
+{
+  "calls": [
+    {
+      "tool": "open_binary",
+      "args": {
+        "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+        "provider_id": "ghidra",
+        "snapshot_path": "D:/code/GameCode/war3rs/evidence/snapshots/game127.snapshot"
+      }
+    },
+    { "tool": "search_procedures", "args": { "pattern": "wgl", "mode": "literal", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "PixelFormat", "mode": "literal", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "DisplaySettings", "mode": "literal", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "CreateWindow", "mode": "literal", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "GammaRamp", "mode": "literal", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "LoadLibrary", "mode": "literal", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "ijl", "mode": "literal", "case_sensitive": false } }
+  ]
+}
