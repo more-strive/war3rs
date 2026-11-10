@@ -1,0 +1,55 @@
+E-0077 摘要：字体装载链消费侧（xref 40 址 + 归属 106 函数 + 反编译 105 体全得）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raws: e77a(38 xref)/e77b(154 归属)/e77c+e77d(99 伪码)/e77e(修正 2 xref)/job-hn9d(6 归属)/job-4rd2(6 伪码)
+
+== 新锚定案（本地零桥 + xref 互证）==
+
+**"UI\war3skins.txt" 全串 @0x6f951c70**（E-0040 轮 1 的『war3skins』裸词是串中段，故零 xref——
+   勘误成因在案）——消费点 2 处：0x6f0282da（FUN_6f0280e0 内）+ 0x6f6da683（FUN_6f6d8a10 内）。
+**"d:\buildserver\...\engine\source\gxu\IGxuFont.h" PDB 路径 @0x6f95d5f0**（E-0040『IGxuFont#2』
+   实为此串中段）——断言 5 点全在 0x6f0d5-0x6f0d9 带 = gxu 字体类实现族。
+邻串新锚：Engine.cpp / Default / SCREENCAP_{MESSAGE,FAILED,NODISKSPA}（0x6f951c60 区）。
+
+== 字体子系统三层结构（本刀主交付）==
+
+**① 配置层（Engine.cpp 初始化）**：FUN_6f0280e0（948B，0x6f0280e0-0x6f028493）=
+   引擎初始化配置装载器——FileCache 开档链 FUN_6f18ae80/6f18b1d0（E-0026 五未决链两端互证）
+   开 `UI\war3skins.txt` → INI 读 FUN_6f18aff0("LANGID")（E-0026 INI 读键族）→ FontTexture
+   注册（0x6f02831f）→ "FramedefErrors.log"/"Color" 面同函数。**war3skins.txt 是多节 INI**
+   （字体节之外还含技能/声音标签——第二消费点 FUN_6f6d8a10 26.8KB 含 AImove/absorb/... 全表）。
+**② 路径解析层**：FUN_6f153e10 = Ordinal_578（sprintf 族）薄包装（格式化字体文件名，0x104
+   缓冲）；**FUN_6f153fc0 = GetWindowsDirectoryA + 尾随检查 + 追加 "fonts\"——原版检索
+   Windows 系统字体目录的回退路径实证**（fonts\ 前缀 + DAT_6fa6acc0 后继串）；fonts\ 串
+   消费点 0x6f153ff2、Fonts 串消费点 0x6f153e14 同带。
+**③ gxu 字体类层（engine\source\gxu\）**：
+   - 析构三形 FUN_6f0d5ab0/6f0d5d80/6f0d7400（IGxuFont.h:0x76/0x101 释放 +4 句柄/+8 纹理
+     （FUN_6f0e3820）+ FUN_6f0d4b50 清 +0x14..0x1c）；
+   - FUN_6f0d74a0 = 8 槽字形表批量释放（+0x1d0 起 stride 8）+ 缓存环走查（+0x5c/+0x60，
+     虚调 +0x44 生产者回调）；
+   - FUN_6f0d9360 = 字形渲染入口 → FUN_6f0e2b10（**IGxuFontGlyph.cpp:0x6c** = 字形位图创建：
+     释放旧位图 → FUN_6f0e2ac0(参数) → 读 [this+0x54]{+0x4c 宽/+0x50 高/+0x54 深/+0x58 数据}
+     atlas 字段 → 分配 w*h*d；FUN_6f7c1980 FPU 前置）。
+**④ 注册表层（0x6f0c 带）**：FUN_6f0c5c50 释放 **SIMPLEFONTSTRINGREGHASH** 具名池节点
+   （s___AUSIMPLEFONTSTRINGREGHASH___6fb7d938——按名取字体的哈希注册表实体）；FUN_6f0c8460 =
+   **TSExplicitList<SIMPLEFONT>** 槽数组扩缩（Ordinal_405 realloc + 0xC 步长三字组，具名锚
+   s___AV__TSExplicitList_USIMPLEFONT_6fb7da18）——「MasterFont 等 90 处 glue 消费点按名取
+   字体」背后的两张表。
+**⑤ 硬编码 FRIZQT__.TTF 双消费点**：FUN_6f0ca1d0（CScreenFrame 带：FUN_6f0a7ef0(500) 建
+   引用计数字体对象→this+0x168 + FUN_6f0bd750(this+0xb4,1) 装配（E-0070 同族）+ FUN_6f0a7d10(8)
+   + FUN_6f153e10(0x104) 文件名格式化 + FUN_6f09ce60(buf,0x3c75c28f,0)）与 FUN_6f175e20
+   （LANGID INI 读 + FUN_6f0cf220/6f0da200 + FUN_6f153e10 双调）——FRIZQT 串经寄存器实参
+   进入两体（Ghidra 丢参，调用形状在案）。
+
+== FRIZQT__ vs dfst-m3u 张力现状（部分推进，未终裁）==
+
+war3skins.txt（配置→dfst-m3u.ttf）在 Engine.cpp 初始化被消费已实锤；FRIZQT__ 硬编码串在
+CScreenFrame 层字体初始化双点消费已实锤；按名取字体（MasterFont 等）走 SIMPLEFONTSTRINGREGHASH
+注册表已实锤。**终裁缺环：war3skins.txt 字体节键值→注册表写入侧的函数体（FUN_6f0280e0 尾段
+71 行截断 + FUN_6f0cf220/FUN_6f0da200 体）与两路合流点的优先级判据**。不猜。
+
+== 未决 ==
+① FUN_6f0280e0 尾段（配置→注册表写入侧）与 FUN_6f0cf220/FUN_6f0da200 体；② LANGID→字体
+文件选择的映射函数体；③ FUN_6f0e3820（纹理释放）/FUN_6f0e2ac0/FUN_6f0d4b50 体；④
+SIMPLEFONTSTRINGREGHASH 插入/查找函数体（0x6f0c4840/0x6f0c9400 等已得体细读）；⑤ FUN_6f09ce60
+第二参 0x3c75c28f 语义；⑥ 字号/缩放/粗细/字距/atlas 布局常量（0x6f0e0e30/0e0e80/0e0f10 带）；
+⑦ DAT_6fa6acc0（Fonts 串邻接串）内容。

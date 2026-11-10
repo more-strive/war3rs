@@ -1,0 +1,41 @@
+{
+ "_comment": "E-0077 e77f-pseudo-gxu\uff08\u5185\u8054\u6295\u9012\u914d\u65b9\u8865\u5f55\uff0craw=job-hn9d/job-4rd2\uff09",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f6d8a10"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0d5ab0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0d5d80"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0d7400"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0d74a0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0d9360"
+   }
+  }
+ ]
+}

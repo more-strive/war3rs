@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0077e \u4fee\u6b63\u4e32\u8d77\u70b9 xref",
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f951c70"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f95d5f0"
+   }
+  }
+ ]
+}

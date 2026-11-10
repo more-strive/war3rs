@@ -1,0 +1,41 @@
+{
+ "_comment": "E-0077 e77f-resolve-gxu\uff08\u5185\u8054\u6295\u9012\u914d\u65b9\u8865\u5f55\uff0craw=job-hn9d/job-4rd2\uff09",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f6da683"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0d5aba"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0d5dd1"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0d7424"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0d74d6"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0d93e0"
+   }
+  }
+ ]
+}

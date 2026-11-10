@@ -1347,3 +1347,16 @@ REA 证据 ID / 原始结果 / 地址：
 - 互证：0x6fb78278 版本串与 E-0076/E-0080 三案归一；0x6fa69xxx=zlib 静态数据区（E-0080 派发表同区）。
 - 未决：① FUN_6f879dd0 位写本体；② FUN_6f887830 校验源与块头四字段业务名；③ 落盘链（→WriteFile/Storm）；④ windowBits=15 是否恒定；⑤ zlib↔0x6fa69040 表逐项对拍（转写校验点）。
 - 提交刀面：1 job + 1 raw + 1 摘要 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
+
+### E-0077 字体装载链消费侧——war3skins/FRIZQT/gxu 三层结构（部分证据，2026-11-10 第十四窗/共享桥线）
+
+- 任务/范围：E-0040 三轮静态锚的消费侧收口（渲染 ADR G3 卡点）。xref 40 串址 → 154 引用点归属 100 函数 → 反编译 99+6 体（105/105 全得）。
+- 目标：`Game.dll` sha256 `e04d1716…7b09d0c3a`（全部 subject 逐份钉哈希；桥 driver 4256 目标未切）。
+- REA：`job-e77a-font-xrefs.json`→raw `out-20261110140522-e77a-font-xrefs-9yqd.json`（38 xref，E-0040 备好 36+新增 2；2 址零命中后修正）→`job-e77b-resolve.json`→`out-20261110140616-e77b-resolve-hhip.json`（154 归属，100 唯一/3 未解）→`job-e77c/e77d`→`out-…-e77c-owners1-04zd.json`+`…-e77d-owners2-mxtf.json`（99 伪码）→`job-e77e-corrected.json`→`out-…-e77e-corrected-57wh.json`（修正串起点 2 xref）+内联 6+6（配方补录 `job-e77f-resolve-gxu/pseudo-gxu.json`，raw `…-job-hn9d/…-job-4rd2`）。
+- 事实①（**串勘误与新锚**）：E-0040『war3skins』裸词是 **"UI\war3skins.txt"**（@0x6f951c70）串中段——零 xref 成因勘误；『IGxuFont#2』实为 **PDB 路径 "d:\buildserver\...\engine\source\gxu\IGxuFont.h"**（@0x6f95d5f0）——**字体子系统归属 engine/gxu 源树**（非 War3\Source）；邻串新锚 Engine.cpp/Default/SCREENCAP_*。
+- 事实②（三层结构）：**配置层** FUN_6f0280e0=Engine.cpp 引擎初始化装载器——FileCache 链 FUN_6f18ae80/6f18b1d0（E-0026 互证）开 `UI\war3skins.txt` + INI 读 "LANGID"（FUN_6f18aff0）+ FontTexture 注册；**war3skins.txt 为多节 INI**（第二消费点 FUN_6f6d8a10 26.8KB 含技能名全表）。**路径层** FUN_6f153e10=sprintf 薄包装 + **FUN_6f153fc0=GetWindowsDirectoryA+"fonts\" 追加——Windows 系统字体目录回退路径实证**。**gxu 类层**：析构三形 FUN_6f0d5ab0/5d80/7400（IGxuFont.h:0x76/0x101）、8 槽字形表批量释放 FUN_6f0d74a0（+0x1d0 stride 8+缓存环）、字形渲染入口 FUN_6f0d9360→**FUN_6f0e2b10（IGxuFontGlyph.cpp:0x6c 字形位图创建，atlas 字段 [this+0x54]{+0x4c 宽/+0x50 高/+0x54 深/+0x58 数据}）**。
+- 事实③（注册表层）：**SIMPLEFONTSTRINGREGHASH** 具名池节点（FUN_6f0c5c50 释放面）+ **TSExplicitList\<SIMPLEFONT\>** 槽数组（FUN_6f0c8460，Ordinal_405 realloc 0xC 步长）——MasterFont 等 90 处 glue 按名取字体背后的两张表。
+- 事实④（硬编码 FRIZQT 双消费点）：FUN_6f0ca1d0（CScreenFrame 带：FUN_6f0a7ef0(500) 引用计数对象→this+0x168 + FUN_6f0bd750(this+0xb4,1)（E-0070 装配族）+ FUN_6f153e10(0x104)）与 FUN_6f175e20（LANGID 读+FUN_6f0cf220/6f0da200+双格式化）——串经寄存器实参进体（调用形状在案）。
+- 张力现状：war3skins→dfst-m3u 配置消费、FRIZQT 硬编码消费、按名注册表三路全部实锤；**终裁缺环=war3skins 字体节→注册表写入侧（FUN_6f0280e0 尾段 71 行截断+FUN_6f0cf220/6f0da200 体）与合流优先级判据**——不猜。
+- 适用范围：静态结构与消费侧调用面。不含：字形栅格化算法内部、atlas 布局、字号/字距常量族（未决⑥⑦）。
+- 未决（7 项详 e0077-font-chain.txt）。提交刀面：jobs 7 + raw 7 + 摘要 1 + 本条登记；不触 `src/`、不触 matrix.md、不触他窗在途。
