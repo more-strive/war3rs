@@ -3,3 +3,7 @@ name = "war3"
 version.workspace = true
 edition.workspace = true
 description = "war3.exe 完整还原——P0 骨架，行为代码须先有证据契约（docs/EVIDENCE.md）"
+
+[dependencies]
+# 像素哈希回归锚随解码器实现变（IDCT 舍入），固定精确版本（E-0051）
+jpeg-decoder = "=0.3.2"
