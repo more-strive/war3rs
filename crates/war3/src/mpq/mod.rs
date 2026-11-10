@@ -6,6 +6,7 @@
 //! 摘要 `evidence/summaries/e0006-mpq-war3-tables.txt`。
 
 pub mod crypt;
+pub mod explode;
 pub mod inflate;
 
 pub use crypt::{CryptTable, TableKey};
@@ -256,19 +257,27 @@ impl Archive {
                 out.extend_from_slice(&data); // 不可压缩扇区原样存储（FUN_15015bf0 等长 memcpy）
                 continue;
             }
-            // FUN_15015bf0：首字节为方法标记。
+            // FUN_15015bf0：首字节为方法标记。0x02=zlib、0x08=PKWARE explode（E-0025）。
             let marker = *data.first().ok_or_else(|| std::io::Error::other("空扇区"))?;
             if marker & 0x34 != 0 {
                 return Err(std::io::Error::other(format!("非法压缩标记 {marker:#x}")));
             }
-            if marker != 0x02 {
-                return Err(std::io::Error::other(format!(
-                    "压缩标记 {marker:#x} 槽未取证（仅 0x02=zlib 已闭合）"
-                )));
+            match marker {
+                0x02 => {
+                    let dec =
+                        inflate::zlib_decompress(&data[1..], real).map_err(std::io::Error::other)?;
+                    out.extend_from_slice(&dec);
+                }
+                0x08 => {
+                    let dec = explode::explode(&data[1..]).map_err(std::io::Error::other)?;
+                    out.extend_from_slice(&dec);
+                }
+                other => {
+                    return Err(std::io::Error::other(format!(
+                        "压缩标记 {other:#x} 槽未取证（0x01/0x40/0x80）"
+                    )));
+                }
             }
-            let dec =
-                inflate::zlib_decompress(&data[1..], real).map_err(std::io::Error::other)?;
-            out.extend_from_slice(&dec);
         }
         if out.len() != block.real_size as usize {
             return Err(std::io::Error::other(format!(
