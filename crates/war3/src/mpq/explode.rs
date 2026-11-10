@@ -90,7 +90,7 @@ impl<'a> Explode<'a> {
         let mut e = Self {
             data,
             pos: 3, // byte2=标志位（FUN_15001d60 经 bitbuf 低位消费）
-            buf: 0,
+            buf: data[2] as u32, // E-0040: FUN_15001ae0 ws+0x14 <- input[2].
             avail: 0,
             lit_mode,
             pow: pow as u32,
@@ -289,6 +289,14 @@ pub fn explode(data: &[u8]) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn initial_payload_bits_preserve_first_literal_e0040() {
+        // FUN_15001ae0 seeds byte2; FUN_15001d60 takes flag then literal.
+        let mut decoder = Explode::new(&[0, 4, 0x82, 0, 0]).unwrap();
+        assert_eq!(decoder.read_sym(), Ok(0x41));
+    }
+
 
     #[test]
     fn fast_tables_fill_canonically() {

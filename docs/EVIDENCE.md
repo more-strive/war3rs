@@ -561,3 +561,30 @@ REA 证据 ID / 原始结果 / 地址：
 - 验收输入/预期：同哈希二进制重复运行解析器，摘要与 job 确定性一致；后续 REA 必须读取 content[].text JSON/normalized_result，确认字符串引用所属函数，再针对加载/字号/字形/纹理链反编译；资源侧须提取真实字体映射配置、档内路径、字体文件哈希与覆盖关系，才能闭合契约。
 - 未决：上述候选不是解码指令或已证 xref；字体配置来源与回退序、首屏实际字体、字号/缩放/度量/字距、编码、字形栅格化、atlas/混合状态均待证。未读取字体资产，不宣称 G3 完成。
 - 验证：本地解析器运行成功，重复生成摘要 SHA-256 一致；本刀仅证据脚本/摘要/job/登记，无产品源码变更，未运行 test/build，不宣称工程验证通过。
+
+#### E-0040 资源侧补充（2026-11-10，部分证据）
+
+- 目标：核对字体静态串与原版配置的真实对应，补充 G3 资源依赖；实现范围仅 `probe_e0040_font_resources.py` 与摘要，不改产品源码。
+- 解析器：`evidence/parsers/probe_e0040_font_resources.py` v1，复用 E-0009 Archive 的 hash 查询/解密，在调用前检查压缩扇区标记，仅接受未压缩或 0x02 zlib；0x08、single-unit 和非法区间显式留未决。当前不接 E-0025 explode 转录，不能据此宣称原版/产品不支持 0x08。
+- 原始输入：安装目录四个 MPQ；逐档完整 SHA-256、档内路径、解出长度与完整 SHA-256、原始配置行号及 Latin-1 一对一字节映射均在 `evidence/summaries/e0040-font-resources.txt`。枚举顺序只是独立扫描顺序，**不代表运行时覆盖顺序或有效资源选择**；同名 locale 的选择仍沿用 E-0009 查询，不宣称完整 locale 枚举。
+- 已读事实：war3.mpq 的 `UI\war3skins.txt`（30997B，sha256 `f5d6a21259d178023172c0c3f1055cac4c01a39e26d2408b0317658c717e83e4`）第225–230行，与 War3Patch.mpq 同路径（43953B，sha256 `53cedda87d59c6d27ad2d30680d37faa410d37e9917c00b21d473cce9eed70c7`）第315–320行，均将 MasterFont/MessageFont/ChatFont/EscMenuTextFont/InfoPanelTextFont/TextTagFont 指向 `Fonts\dfst-m3u.ttf`。这证实配置原值，**尚不能认定首屏最终字体**。
+- 未决：War3xLocal.mpq 同路径配置、war3.mpq 的 `Fonts\dfst-m3u.ttf` 与 `Fonts\FRIZQT__.TTF` 均命中 0x08，本探针未解码，未取得字体内容哈希。需复用已取证 explode 解码链补解析，再闭合覆盖顺序与配置消费函数；不能把 Game.dll 的 FRIZQT__.TTF 字符串当实际首屏字体。
+- REA 状态复核：驱动未运行、桥冷、队列8项；未冷启、未投递、未切目标。Game.dll SHA-256 再次复核与 E-0040 一致。
+- 验证：探针两次运行成功，摘要 SHA-256 均为 `90f289a86094ce08a5007f2b5380b0c149f2b5d17bafb5b940e7dc5d9e5e05c8`；无字体资产落盘或入库。未运行产品 test/build，不宣称 G3 闭合。
+
+#### E-0040 explode 接入与异常登记（2026-11-10，部分证据；覆盖上一轮未解码状态）
+
+- 目标与范围：字体资源探针 v2 接入 E-0025 `Explode` 转录，逐扇区解密、按 0x02/0x08 分发并严格核对每扇区输出长度；不改共享解码器，不改产品行为代码。验收预期为可重复提取、长度符合 MPQ 表，且异常不得标绿。
+- 依赖：Storm.dll SHA-256 `f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb`、Game.dll 同基准，动前复核一致。原始表来自 `out-20261110033000-e6-explode2-h7nt.json`（SHA-256 `ddfb96d2d88486bb8f525da5e4432ae3e0fc88bd8f8a3957bcedd767099507ff`）与 `out-20261110045010-e22a-explode3-eive.json`（`b986ff9d8dff053aabe99189fc3216e54915b79b010abfeb95756fe855cfc8c8`）；读取 content[].text JSON 的 normalized_result.bytes_hex，拒绝外层 isError。
+- **异常阻塞**：War3xLocal.mpq 的 `UI\war3skins.txt` 解码输出43817B，长度校验通过，但原始输出呈 `NUL+asterFont`、`NUL+essageFont`、`Esc+NUL+enuTextFont`；未判定是资产原值还是转录/表/位流错误。长度正确不足以证明内容正确。摘要明确保存 NUL 与数量，所有经过 explode 的内容哈希均标 CANDIDATE ONLY。
+- 候选输出（非已验证资源身份）：war3.mpq `Fonts\FRIZQT__.TTF` 62316B、sha256 `0ca43e9c2b136abcdbdcd662c6ca97d86df81562aafd02f960c4da7197ac24a6`；`Fonts\dfst-m3u.ttf` 6221576B、sha256 `0bf602680db2a1334fbd128b77c4151efddf5c748c22e95a89c637a7ff40de0a`；二者前四字节均00010000。未以字体签名或长度倒推解码正确，不据此实现字体。
+- 验证：v2 两次运行成功且摘要 SHA-256 一致；这只证明确定性与长度检查通过。无产品 test/build、无字体资产落盘。未决：以已入库 Storm 反编译复核字面解码与表构建分支，再与已有 Rust 解码路径/原版读取作独立交叉验证；首屏字体、覆盖顺序与消费函数仍未闭合。
+
+#### E-0040 位缓冲初始化勘误与修复契约（2026-11-10）
+
+- 原始证据：`evidence/raw/out-20261110032926-e6-explode-8pex.json` SHA-256 `87da2a5c1d655713ec63894766a9800a222fb6e56740346b0eb30274b5ed961c`，result[0] 的 content[].text JSON / normalized_result：FUN_15001ae0 明写 `*(uint *)(param_3+0x14)=(uint)*(byte *)(param_3+0x2236)`，其后 `+0x18=0`、输入索引=3。Storm.dll 动前 SHA-256 与基准一致。
+- 缺陷：E-0025 Python 与 Rust 转录把初始 buf 写成0，遗漏载荷 byte2；两实现共享同一错误，不能彼此充当独立正确性证明。本窗认领 `crates/war3/src/mpq/explode.rs` 的初始化一行修复与针对性回归，不碰他窗 uidref/BLP/lib.rs。
+- 验收输入/预期：五字节载荷 `[0,4,0xa5,0,0]` 构造后必须 buf=0xa5、avail=0、pos=3；将 byte2 改成0则 buf=0。由原始入口赋值直接确定，不依赖文本观感。现有全套测试仍须通过；若旧真档锚冲突，先核原始证据，不为了绿灯更新期望。
+- 本窗资源探针已用局部子类按该证据初始化 buf；本地化两份文本 NUL 数归零。旧字体候选哈希作废，新候选为 FRIZQT `8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c` / dfst `da03874db48b05256fe961f56783f388bd37617eaf1791981fcfb3bbcd73aafb`；完整内容正确性仍待独立读取验证。
+
+- E-0040 修复验证补记：产品 `explode.rs` 已按原版入口修复 buf 初始化；新增首个字面字节回归（payload `[0,4,0x82,0,0]` 应返回 `A`，依据入口赋值与读符号原始伪码）。`cargo check -p war3` 通过。`./war3rs.ps1 test` 实际执行：新增回归通过，但共享树他窗 `uidref::tests::nested_and_layer_bodies_are_walked` 因 FDF ParseError 失败（14通过/1失败），因此不宣称全套通过、不修改他窗文件。首轮回归类型误写 Option，已改为 read_sym 实际返回类型 Result 并重跑。后续需待他窗修复后复验完整测试。

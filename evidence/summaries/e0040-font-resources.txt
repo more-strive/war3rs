@@ -1,0 +1,32 @@
+E-0040 font resources v2; independent archive inventory, NOT overlay order.
+Decryption E-0006/7/9; raw/zlib/explode E-0025; each sector length checked.
+{"REA_tables": "out-20261110033000-e6-explode2-h7nt.json", "sha256": "ddfb96d2d88486bb8f525da5e4432ae3e0fc88bd8f8a3957bcedd767099507ff"}
+{"REA_tables": "out-20261110045010-e22a-explode3-eive.json", "sha256": "b986ff9d8dff053aabe99189fc3216e54915b79b010abfeb95756fe855cfc8c8"}
+{"archive": "war3.mpq", "sha256": "0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c"}
+{"path": "UI\\war3skins.txt", "size": 30997, "sha256": "f5d6a21259d178023172c0c3f1055cac4c01a39e26d2408b0317658c717e83e4", "nul_count": 0, "font_lines": [{"line": 224, "raw_latin1": "// font references"}, {"line": 225, "raw_latin1": "MasterFont=Fonts\\dfst-m3u.ttf"}, {"line": 226, "raw_latin1": "MessageFont=Fonts\\dfst-m3u.ttf"}, {"line": 227, "raw_latin1": "ChatFont=Fonts\\dfst-m3u.ttf"}, {"line": 228, "raw_latin1": "EscMenuTextFont=Fonts\\dfst-m3u.ttf"}, {"line": 229, "raw_latin1": "InfoPanelTextFont=Fonts\\dfst-m3u.ttf"}, {"line": 230, "raw_latin1": "TextTagFont=Fonts\\dfst-m3u.ttf"}]}
+{"path": "UI\\war3fonts.txt", "status": "not found by E-0009 hash lookup"}
+{"path": "UI\\MiscData.txt", "size": 7060, "sha256": "cadf7bfe15269494ac5a44eab36fcbf6b476a4e01ffeaebd3ccbce7d05750283", "nul_count": 0, "font_lines": []}
+{"path": "UI\\FrameDef\\GlobalStrings.fdf", "size": 47867, "sha256": "2b586ca9b8c2f94059deb8355c91b98b98977d1e9592bea1bd3fd9a11deae762", "nul_count": 0, "font_lines": []}
+{"path": "Fonts\\FRIZQT__.TTF", "size": 62316, "sha256": "8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c", "validation": "Corrected initial bit buffer per FUN_15001ae0; independent byte verification pending", "signature_hex": "00010000"}
+{"path": "Fonts\\dfst-m3u.ttf", "size": 6221576, "sha256": "da03874db48b05256fe961f56783f388bd37617eaf1791981fcfb3bbcd73aafb", "validation": "Corrected initial bit buffer per FUN_15001ae0; independent byte verification pending", "signature_hex": "00010000"}
+{"archive": "War3x.mpq", "sha256": "511889af46359e9c01dd421c1d61818f0d5ea320f016cd281ef22e68d8bbd5da"}
+{"path": "UI\\war3skins.txt", "status": "not found by E-0009 hash lookup"}
+{"path": "UI\\war3fonts.txt", "status": "not found by E-0009 hash lookup"}
+{"path": "UI\\MiscData.txt", "size": 9790, "sha256": "1cea8de34b852f6d1afdf7ef0a627821eb7a414f3c52e8a66f321548693a1645", "nul_count": 0, "font_lines": []}
+{"path": "UI\\FrameDef\\GlobalStrings.fdf", "status": "not found by E-0009 hash lookup"}
+{"path": "Fonts\\FRIZQT__.TTF", "status": "not found by E-0009 hash lookup"}
+{"path": "Fonts\\dfst-m3u.ttf", "status": "not found by E-0009 hash lookup"}
+{"archive": "War3xLocal.mpq", "sha256": "973f32a69d4f4587eb386b85cf4a672be2e86e78e06307a4023b9d695094f86e"}
+{"path": "UI\\war3skins.txt", "size": 43817, "sha256": "3c0d1e47e0f2bbb067b22c32614e7e11986f45ebe44e81aefe53db5367f5b5f5", "validation": "Corrected initial bit buffer per FUN_15001ae0; independent byte verification pending", "nul_count": 0, "font_lines": [{"line": 314, "raw_latin1": "// font references"}, {"line": 315, "raw_latin1": "MasterFont=Fonts\\dfst-m3u.ttf"}, {"line": 316, "raw_latin1": "MessageFont=Fonts\\dfst-m3u.ttf"}, {"line": 317, "raw_latin1": "ChatFont=Fonts\\dfst-m3u.ttf"}, {"line": 318, "raw_latin1": "EscMenuTextFont=Fonts\\dfst-m3u.ttf"}, {"line": 319, "raw_latin1": "InfoPanelTextFont=Fonts\\dfst-m3u.ttf"}, {"line": 320, "raw_latin1": "TextTagFont=Fonts\\dfst-m3u.ttf"}]}
+{"path": "UI\\war3fonts.txt", "status": "not found by E-0009 hash lookup"}
+{"path": "UI\\MiscData.txt", "status": "not found by E-0009 hash lookup"}
+{"path": "UI\\FrameDef\\GlobalStrings.fdf", "size": 66041, "sha256": "02fe06be5ef5ea5f5f524988c0ecef5e223b837d01fbc5466f79db01acca2700", "validation": "Corrected initial bit buffer per FUN_15001ae0; independent byte verification pending", "nul_count": 0, "font_lines": []}
+{"path": "Fonts\\FRIZQT__.TTF", "status": "not found by E-0009 hash lookup"}
+{"path": "Fonts\\dfst-m3u.ttf", "status": "not found by E-0009 hash lookup"}
+{"archive": "War3Patch.mpq", "sha256": "873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f"}
+{"path": "UI\\war3skins.txt", "size": 43953, "sha256": "53cedda87d59c6d27ad2d30680d37faa410d37e9917c00b21d473cce9eed70c7", "nul_count": 0, "font_lines": [{"line": 314, "raw_latin1": "// font references"}, {"line": 315, "raw_latin1": "MasterFont=Fonts\\dfst-m3u.ttf"}, {"line": 316, "raw_latin1": "MessageFont=Fonts\\dfst-m3u.ttf"}, {"line": 317, "raw_latin1": "ChatFont=Fonts\\dfst-m3u.ttf"}, {"line": 318, "raw_latin1": "EscMenuTextFont=Fonts\\dfst-m3u.ttf"}, {"line": 319, "raw_latin1": "InfoPanelTextFont=Fonts\\dfst-m3u.ttf"}, {"line": 320, "raw_latin1": "TextTagFont=Fonts\\dfst-m3u.ttf"}]}
+{"path": "UI\\war3fonts.txt", "status": "not found by E-0009 hash lookup"}
+{"path": "UI\\MiscData.txt", "size": 9954, "sha256": "d097d3cbb4a03719a97591900b45ab42fdb847385819c3d5e7dd7b47d7d9b516", "nul_count": 0, "font_lines": []}
+{"path": "UI\\FrameDef\\GlobalStrings.fdf", "size": 69972, "sha256": "8f15e34c8b05a915daa4c3f55c5e00b5eaae6f5a792992a88056ab09bd9552d7", "nul_count": 0, "font_lines": []}
+{"path": "Fonts\\FRIZQT__.TTF", "status": "not found by E-0009 hash lookup"}
+{"path": "Fonts\\dfst-m3u.ttf", "status": "not found by E-0009 hash lookup"}
