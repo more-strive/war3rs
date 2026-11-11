@@ -1,0 +1,111 @@
+# E-0101 F-EVT-SRC 控件事件号起源链：激活→观察者注册→派发→屏槽3 全链定案
+# probe_e0101_eventsrc.py 确定性重生成（无时间戳；UTF-8/LF）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+#   out-20261111050458-e101a-eventsrc-mgft.json 4b4ae81eb0045736
+#   out-20261111050544-e101b-bind-yjbp.json dda3c52f21ca710e
+#   out-20261111050722-e101c-slot2-1jdo.json ba95078cf975d067
+#   out-20261111030910-e94e-event-final-8xa1.json fabd6aa0d2820fe7
+#   out-20261110134412-e64a-overrides-nrdw.json 0345b67280a3eb80
+# 断言 48/48 通过（含 CControl vtable 8 槽活档直读）
+  [ok] subject-sha:out-20261111050458-e101a-eventsrc-mgft.json e04d1716603c075e
+  [ok] subject-sha:out-20261111050544-e101b-bind-yjbp.json e04d1716603c075e
+  [ok] subject-sha:out-20261111050722-e101c-slot2-1jdo.json e04d1716603c075e
+  [ok] subject-sha:out-20261111030910-e94e-event-final-8xa1.json e04d1716603c075e
+  [ok] vt-slot2 0x6f056af0
+  [ok] vt-slot3 0x6f09b470
+  [ok] vt-slot7 0x6f09d000
+  [ok] vt-slot19 0x6f0beea0
+  [ok] vt-slot60 0x6f0befd0
+  [ok] vt-slot61 0x6f0bf010
+  [ok] vt-slot66 0x6f0bf4f0
+  [ok] vt-slot67 0x6f0a95f0
+  [ok] status-ok:0x6f2922d0 ok
+  [ok] reg-3step 
+  [ok] status-ok:0x6f7c0920 ok
+  [ok] ctlset-tag 
+  [ok] ctlset-link 
+  [ok] status-ok:0x6f0bf020 ok
+  [ok] bind-pos 
+  [ok] bind-neg 
+  [ok] status-ok:0x6f056af0 ok
+  [ok] s2-tag 
+  [ok] s2-key 
+  [ok] s2-fields 
+  [ok] s2-dedup 
+  [ok] status-ok:FUN_6f056340 ok
+  [ok] disp-match 
+  [ok] disp-payload 
+  [ok] disp-callback 
+  [ok] status-ok:0x6f09cfd0 ok
+  [ok] act-global 
+  [ok] act-notify 
+  [ok] act-set 
+  [ok] status-ok:0x6f09d000 ok
+  [ok] act-fwd 
+  [ok] status-ok:0x6f0bf4f0 ok
+  [ok] vis-delta 
+  [ok] vis-child65 
+  [ok] vis-bubble5253 
+  [ok] vis-unload 
+  [ok] status-ok:0x6f0a95f0 ok
+  [ok] s67-gate 
+  [ok] opt55-GameplayButton 
+  [ok] opt55-VideoButton 
+  [ok] opt55-SoundButton 
+  [ok] opt55-ctlset 
+  [ok] hwnd-pool-4 4
+  [ok] hwnd-pool-disp ['0x6f14975c', '0x6f14e36b', '0x6f14e3a3', '0x6f14e3fd']
+
+## 一、注册对机制（槽55 → 控件观察者表）
+- 槽55 loader 惯用法（E-0064 raw 实证，COptionsMenu）：`FUN_6f2922d0("控件名", 事件号)`
+  = FUN_6f09ef40（查子控件→+0x18）→ FUN_6f7c0920（CControlSet.cpp:0x17，0x14B 节点挂
+  screen+4 双向控件集链，控制+4 引用计数++，节点[3]=可见门控(控件+0xb0&3)）
+  → **FUN_6f0bf020(事件号, screen, 1)**。
+- FUN_6f0bf020 绑定原语：正路径 `control->vt+8`（槽2）`(0x40090064, 事件号, screen)`；
+  负路径 FUN_6f056e00(0x40090064, screen) 反注册。
+- 槽2 FUN_6f056af0：控件观察者哈希表（FUN_6f0565e0(1) 头：[1]=掩码、+4 桶表），桶键=
+  **0x40090064（控件事件类别常量，非逐屏事件号）**；节点类型 **AUObserverEventReg**：
+  **[1]=0x40090064 类别键、[2]=观察者（screen，引用计数++）、[3]=载荷=逐屏事件号**；
+  (键,观察者) 对去重重注册；观察者 0 注册=摘链删除（负路径语义）。
+
+## 二、派发回调（E-0094 未决②闭合）：观察者→屏槽3
+- FUN_6f056340 桶走查：`node[1]==event+8`（即类别键 0x40090064 命中）→
+  **`event->+8 = node[3]`（载荷=逐屏事件号覆写事件结构！）** → `node[2]->vt+0xC`（观察者槽3）
+  以事件结构调用，返回非 0 置 consumed。
+- **事件号语义定案**：屏槽3 收到的 case 号 = 槽55 注册时写入节点[3] 的载荷；
+  同控件可被多屏观察（(键,观察者) 对去重），载荷逐注册独立。
+
+## 三、激活语义（槽7）与通知位（槽66/67）
+- 槽7 基体 FUN_6f09d000→FUN_6f09cfd0：this != 全局活动控件 DAT_6fbb9d90 时：
+  旧活动控件->vt+0x94（槽37）→ DAT_6fbb9d90=this → this->vt+0x90（槽36）——
+  **激活=活动控件全局切换 + 双侧通知**（E-0094 VK_RETURN types 6/10/0x10/0x14 的落点）。
+- 槽66 基体 FUN_6f0bf4f0（E-0074 未决①闭合）：可见性 delta 位驱动——0x10→vt+0x104
+  （槽65）取子项(0)+按 FUN_6f0be360(2) 走父槽52/53 可见位对；0x40→子项(1)+门控(1|0x10)
+  走 52/53；0x20→卸载 this+0x1bc/0x1c0 引用（槽54(+0xd8)(1)+引用计数回落自删）——
+  与 E-0094 上冒 34/35→父 52/53 同目标族。
+- 槽67 基体 FUN_6f0a95f0：param 门→FUN_6f0be2d0 / FUN_6f0bf2f0（E-0074 未决④薄件之一）。
+- CControl 主 vtable 活档槽值（0x6f95cbf4）：slot2=0x6f056af0 slot3=0x6f09b470 slot7=0x6f09d000
+  slot19=0x6f0beea0 slot60=0x6f0befd0 slot61=0x6f0bf010 slot66=0x6f0bf4f0 slot67=0x6f0a95f0。
+
+## 四、全链图（本刀闭合段）
+```
+槽55 装载: FUN_6f2922d0("Btn",N) → [find ctrl] → [CControlSet 挂链] → control.slot2(0x40090064,N,screen)
+                                                            └─ AUObserverEventReg{键=0x40090064, 观察=screen, 载荷=N}
+用户激活:  槽7 → 全局活动控件 DAT_6fbb9d90 切换（旧37/新36）
+控件 fire: control.slot4(event{+8=0x40090064}) → event+0xC=control → slot5 守卫
+          → FUN_6f056340 桶查键 0x40090064 → 命中载荷 N 覆写 event+8 → screen.slot3(event)
+          → 屏槽3 switch(N) = E-0064 逐屏处理器表 ✓
+```
+
+## 未决
+① **fire 触发点**：鼠标点击/回车确认后调用控件槽4/5（event+8=0x40090064）的调用方未定位——
+  精确探针已登记：Ghidra 立即数 0x40090064 全库检索=全部 fire 点；6f149710 xref 池仅 4 处
+  （键盘分发器×3 + TAB 取焦点 6f149750×1）实证鼠标路径不走 hwnd 解析器。
+② 槽36/37 基体（激活双侧通知内容）。③ 槽65 体（子项枚举）。④ AUObserverEventReg 摘链
+  与析构次序（slot2 内联段已见，未逐句）。⑤ 每屏事件号全表：机制已闭合，24 屏逐屏
+  (控件名→事件号) 全量抽取沿 E-0064 raw 批量机械展开（下一刀面）。
+
+## 适用范围
+静态结构/调用形状/字段偏移/活档槽值；不含运行时行为。互证：E-0074（槽60/61→66/67 通知链）、
+E-0094（槽4/5/派发器/槽3 转发/上冒52/53）、E-0064（槽55/槽3 面）、E-0061（焦点移交 DAT_6fbb9d98 族——
+注意 DAT_6fbb9d90=活动控件 与 DAT_6fbb9d98=焦点持有者 为两个不同全局）。
