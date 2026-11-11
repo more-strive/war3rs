@@ -315,8 +315,15 @@ ck(len(td_vft_values) == 1, "全部 TypeDescriptor+0 vftable 指针同值（MSVC
 # ---------- 6. 桥步解析（--with-bridge，收口形态） ----------
 if "--with-bridge" in sys.argv:
     raw_dir = Path(__file__).resolve().parents[1] / "raw"
-    raws = sorted(raw_dir.glob("out-*-e109*.json"))
-    ck(len(raws) == 3, "桥步 raw 三件（e109a resolve + e109b family + e109c netcore）")
+    # 钉名：E-0111 窗的 textsrc/textset raw 同用 e109* 投递前缀，glob 会串味
+    MY_RAW_NAMES = [
+        "out-20261111065254-e109a-resolve-3qei.json",
+        "out-20261111065747-e109b-family-az1s.json",
+        "out-20261111065749-e109c-netcore-s6wt.json",
+        "out-20261111080403-e109d-holes-j4um.json",
+    ]
+    raws = [raw_dir / n for n in MY_RAW_NAMES]
+    ck(all(p.exists() for p in raws), "桥步 raw 四件（e109a resolve + e109b family + e109c netcore + e109d holes）")
     lines.append("")
     lines.append("== 6. 桥步 raw 血缘 ==")
     import collections

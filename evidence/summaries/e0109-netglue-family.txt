@@ -171,6 +171,8 @@ SLOT@GAMESETUP_WAR3_0003@Net   TD 0x6fb82784 无 COL（纯数据结构）
   batch_decompile 56/56 ok
   raw out-20261111065749-e109c-netcore-s6wt.json sha256 6394b3ec0d9ef1bd1e4dee4795bf8bb661867daec9dca50133f04035fc65dae6
   batch_decompile 53/53 ok
+  raw out-20261111080403-e109d-holes-j4um.json sha256 55ce5db657b3c0695b91068bb018d6e320671ec97b4f86441d310a9714072611
+  batch_decompile 31/31 ok
 
 == 6b. vtable 写入点归属聚合（宿主函数 <- 引用点） ==
   0x6f27e980 <- 0x6f27e9a2

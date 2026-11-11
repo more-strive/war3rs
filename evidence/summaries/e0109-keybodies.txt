@@ -1,6 +1,10 @@
-E-0109 关键体伪码摘录（parse_e109_keybodies.py v1）
-raw: out-20261111065254-e109a-resolve-3qei.json, out-20261111065747-e109b-family-az1s.json, out-20261111065749-e109c-netcore-s6wt.json
-raw sha256: c91fd26bf3168ce5…
+E-0109 关键体伪码摘录（parse_e109_keybodies.py v3）
+raw: out-20261111065254-e109a-resolve-3qei.json, out-20261111065747-e109b-family-az1s.json, out-20261111065749-e109c-netcore-s6wt.json, out-20261111080403-e109d-holes-j4um.json
+raw sha256: 
+  out-20261111065254-e109a-resolve-3qei.json c91fd26bf3168ce562e5afe31014fd59bbfd7c1469a388a841177371d98e732b
+  out-20261111065747-e109b-family-az1s.json b2536b2e0f2a69661b89c22fbc9ba303c19519fe00fced243b713b4e51883f94
+  out-20261111065749-e109c-netcore-s6wt.json 6394b3ec0d9ef1bd1e4dee4795bf8bb661867daec9dca50133f04035fc65dae6
+  out-20261111080403-e109d-holes-j4um.json 55ce5db657b3c0695b91068bb018d6e320671ec97b4f86441d310a9714072611
 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 
 == 两屏主构造 ==
@@ -1242,5 +1246,2401 @@ undefined4 * FUN_6f2c07c0(void)
   }
   ExceptionList = local_10;
   return DAT_6fbe56b8;
+}
+
+
+== 两屏 slot1/slot3（未决⑥④） ==
+--- 0x6f27feb0（out-20261111065749-e109c-netcore-s6wt.json，13 行）---
+
+void FUN_6f27feb0(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f27f470();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f27fee0（out-20261111065749-e109c-netcore-s6wt.json，13 行）---
+
+void FUN_6f27fee0(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f27f4a0();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f2843d0（out-20261111065749-e109c-netcore-s6wt.json，63 行）---
+
+undefined4 FUN_6f2843d0(int param_1)
+
+{
+  undefined4 uVar1;
+  int *in_ECX;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+                    /* WARNING: Could not recover jumptable at 0x6f2843eb. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x18))();
+    return uVar1;
+  case 1:
+                    /* WARNING: Could not recover jumptable at 0x6f2843f4. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x1c))();
+    return uVar1;
+  case 2:
+                    /* WARNING: Could not recover jumptable at 0x6f2843fd. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x20))();
+    return uVar1;
+  case 3:
+                    /* WARNING: Could not recover jumptable at 0x6f284406. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x24))();
+    return uVar1;
+  case 4:
+                    /* WARNING: Could not recover jumptable at 0x6f28440f. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x28))();
+    return uVar1;
+  case 5:
+                    /* WARNING: Could not recover jumptable at 0x6f284418. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x2c))();
+    return uVar1;
+  case 6:
+                    /* WARNING: Could not recover jumptable at 0x6f284421. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x30))();
+    return uVar1;
+  case 7:
+                    /* WARNING: Could not recover jumptable at 0x6f28442a. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x34))();
+    return uVar1;
+  case 8:
+                    /* WARNING: Could not recover jumptable at 0x6f284433. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x38))();
+    return uVar1;
+  case 9:
+                    /* WARNING: Could not recover jumptable at 0x6f28443c. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x3c))();
+    return uVar1;
+  default:
+    return 0;
+  }
+}
+
+--- 0x6f284470（out-20261111065749-e109c-netcore-s6wt.json，33 行）---
+
+undefined4 FUN_6f284470(int param_1)
+
+{
+  undefined4 uVar1;
+  int *in_ECX;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+                    /* WARNING: Could not recover jumptable at 0x6f28448b. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x18))();
+    return uVar1;
+  case 1:
+                    /* WARNING: Could not recover jumptable at 0x6f284494. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x1c))();
+    return uVar1;
+  case 2:
+                    /* WARNING: Could not recover jumptable at 0x6f28449d. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x20))();
+    return uVar1;
+  case 3:
+                    /* WARNING: Could not recover jumptable at 0x6f2844a6. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(*in_ECX + 0x24))();
+    return uVar1;
+  default:
+    return 0;
+  }
+}
+
+
+== GS 其余槽（+0x18..+0x3c 面收全） ==
+--- 0x6f284300（out-20261111065749-e109c-netcore-s6wt.json，20 行）---
+
+undefined4 FUN_6f284300(int param_1)
+
+{
+  undefined1 *puVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  int iVar4;
+  
+  iVar4 = *(int *)(param_1 + 0x1c);
+  while (iVar4 != 0) {
+    iVar4 = iVar4 + -1;
+    puVar1 = (undefined1 *)(*(int *)(param_1 + 0x20) + iVar4 * 2);
+    uVar2 = (uint)(byte)puVar1[1];
+    uVar3 = FUN_6f281d40(*puVar1);
+    FUN_6f286ec0(uVar3,uVar2);
+  }
+  return 1;
+}
+
+--- 0x6f2853a0（out-20261111065749-e109c-netcore-s6wt.json，14 行）---
+
+undefined4 FUN_6f2853a0(int param_1)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f30e890();
+  if (iVar1 == 0) {
+    return 0;
+  }
+  FUN_6f285d70(*(undefined1 *)(param_1 + 0x18));
+  return 1;
+}
+
+--- 0x6f285430（out-20261111065749-e109c-netcore-s6wt.json，17 行）---
+
+void FUN_6f285430(int param_1)
+
+{
+  undefined1 uVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  undefined4 uVar4;
+  
+  uVar1 = FUN_6f30de80();
+  uVar3 = (uint)*(byte *)(param_1 + 0x18);
+  uVar4 = 1;
+  uVar2 = FUN_6f281d40(uVar1);
+  FUN_6f286030(uVar2,uVar3,uVar4);
+  return;
+}
+
+--- 0x6f285470（out-20261111065749-e109c-netcore-s6wt.json，15 行）---
+
+void FUN_6f285470(int param_1)
+
+{
+  undefined1 uVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  
+  uVar1 = FUN_6f30de80();
+  uVar3 = (uint)*(byte *)(param_1 + 0x18);
+  uVar2 = FUN_6f281d40(uVar1);
+  FUN_6f286190(uVar2,uVar3);
+  return;
+}
+
+--- 0x6f2854b0（out-20261111065749-e109c-netcore-s6wt.json，15 行）---
+
+void FUN_6f2854b0(int param_1)
+
+{
+  undefined1 uVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  
+  uVar1 = FUN_6f30de80();
+  uVar3 = (uint)*(byte *)(param_1 + 0x18);
+  uVar2 = FUN_6f281d40(uVar1);
+  FUN_6f286260(uVar2,uVar3);
+  return;
+}
+
+--- 0x6f285530（out-20261111065749-e109c-netcore-s6wt.json，15 行）---
+
+void FUN_6f285530(int param_1)
+
+{
+  undefined1 uVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  
+  uVar1 = FUN_6f30de80();
+  uVar3 = (uint)*(byte *)(param_1 + 0x18);
+  uVar2 = FUN_6f281d40(uVar1);
+  FUN_6f286670(uVar2,uVar3);
+  return;
+}
+
+
+== TGS 其余槽（+0x1c..+0x24） ==
+--- 0x6f2852f0（out-20261111065749-e109c-netcore-s6wt.json，18 行）---
+
+undefined4 FUN_6f2852f0(int param_1)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f30e890();
+  if (iVar1 == 0) {
+    return 0;
+  }
+  iVar1 = FUN_6f2802e0();
+  if ((iVar1 != 0) && (iVar1 = FUN_6f280210(*(undefined1 *)(param_1 + 0x14)), iVar1 != 0)) {
+    return 1;
+  }
+  FUN_6f83fcd0();
+  return 1;
+}
+
+--- 0x6f2853d0（out-20261111065749-e109c-netcore-s6wt.json，14 行）---
+
+undefined4 FUN_6f2853d0(int param_1)
+
+{
+  int iVar1;
+  
+  iVar1 = FUN_6f30e890();
+  if (iVar1 == 0) {
+    return 0;
+  }
+  FUN_6f285e20(*(undefined1 *)(param_1 + 0x18));
+  return 1;
+}
+
+--- 0x6f2854f0（out-20261111065749-e109c-netcore-s6wt.json，15 行）---
+
+void FUN_6f2854f0(int param_1)
+
+{
+  undefined1 uVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  
+  uVar1 = FUN_6f30de80();
+  uVar3 = (uint)*(byte *)(param_1 + 0x18);
+  uVar2 = FUN_6f281d80(uVar1);
+  FUN_6f2863a0(uVar2,uVar3);
+  return;
+}
+
+
+== CTestGameSetup/GlueData 槽 ==
+--- 0x6f280030（out-20261111065747-e109b-family-az1s.json，13 行）---
+
+void FUN_6f280030(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f27f530();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f2844c0（out-20261111065747-e109b-family-az1s.json，30 行）---
+
+undefined4 FUN_6f2844c0(int param_1)
+
+{
+  undefined4 uVar1;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+    uVar1 = FUN_6f284120();
+    return uVar1;
+  case 1:
+    uVar1 = FUN_6f2846e0();
+    return uVar1;
+  case 2:
+    uVar1 = FUN_6f284550();
+    return uVar1;
+  case 3:
+    uVar1 = FUN_6f285080();
+    return uVar1;
+  case 4:
+    uVar1 = FUN_6f284c30();
+    return uVar1;
+  case 5:
+    uVar1 = FUN_6f2848a0();
+    return uVar1;
+  default:
+    return 1;
+  }
+}
+
+--- 0x6f2ada20（out-20261111065747-e109b-family-az1s.json，13 行）---
+
+void FUN_6f2ada20(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f2aabb0();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f2d0cf0（out-20261111065747-e109b-family-az1s.json，27 行）---
+
+undefined4 FUN_6f2d0cf0(int param_1)
+
+{
+  undefined4 uVar1;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+    uVar1 = FUN_6f2cede0();
+    return uVar1;
+  case 1:
+    uVar1 = FUN_6f2cc4a0();
+    return uVar1;
+  case 2:
+    uVar1 = FUN_6f2ce5e0();
+    return uVar1;
+  case 3:
+    uVar1 = FUN_6f2c99b0();
+    return uVar1;
+  case 4:
+    uVar1 = FUN_6f2cb090();
+    return uVar1;
+  default:
+    return 1;
+  }
+}
+
+
+== 事件构造器带（样本） ==
+--- 0x6f27e980（out-20261111065747-e109b-family-az1s.json，14 行）---
+
+void FUN_6f27e980(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[4] = param_1;
+  in_ECX[1] = 0;
+  in_ECX[2] = 1;
+  in_ECX[3] = 0;
+  *in_ECX = CNetGlueGameSetup::CEventChangeAddPlayer::vftable;
+  return;
+}
+
+--- 0x6f27eba0（out-20261111065747-e109b-family-az1s.json，14 行）---
+
+void FUN_6f27eba0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[4] = param_1;
+  in_ECX[1] = 0;
+  in_ECX[2] = 7;
+  in_ECX[3] = 0;
+  *in_ECX = CNetGlueGameSetup::CEventDistFileAuth::vftable;
+  return;
+}
+
+--- 0x6f27ec50（out-20261111065747-e109b-family-az1s.json，15 行）---
+
+void FUN_6f27ec50(undefined4 param_1,undefined4 param_2)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[4] = param_1;
+  in_ECX[5] = param_2;
+  in_ECX[1] = 0;
+  in_ECX[2] = 10;
+  in_ECX[3] = 0;
+  *in_ECX = CNetGlueGameSetup::CEventMoveSlot::vftable;
+  return;
+}
+
+
+== 消息 Select 构造器（样本） ==
+--- 0x6f27efd0（out-20261111065747-e109b-family-az1s.json，17 行）---
+
+void FUN_6f27efd0(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[1] = 0;
+  in_ECX[3] = 0;
+  in_ECX[2] = param_1 | 0xb0000;
+  in_ECX[4] = 2;
+  *(byte *)(in_ECX + 5) = param_1;
+  *(undefined1 *)((int)in_ECX + 0x15) = 0;
+  *in_ECX = CNetMessageGluePlayerSelectTeam::vftable;
+  *(undefined1 *)(in_ECX + 6) = 0xff;
+  return;
+}
+
+--- 0x6f27eee0（out-20261111065747-e109b-family-az1s.json，17 行）---
+
+void FUN_6f27eee0(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[1] = 0;
+  in_ECX[3] = 0;
+  in_ECX[2] = param_1 | 0xb0000;
+  in_ECX[4] = 2;
+  *(byte *)(in_ECX + 5) = param_1;
+  *(undefined1 *)((int)in_ECX + 0x15) = 0;
+  *in_ECX = CNetMessageGluePlayerSelectColor::vftable;
+  *(undefined1 *)(in_ECX + 6) = 0;
+  return;
+}
+
+
+== NetGlue 核心（转换/重置族） ==
+--- 0x6f280340（out-20261111065749-e109c-netcore-s6wt.json，141 行）---
+
+/* WARNING: Removing unreachable block (ram,0x6f280574) */
+/* WARNING: Removing unreachable block (ram,0x6f280590) */
+/* WARNING: Removing unreachable block (ram,0x6f28059c) */
+/* WARNING: Removing unreachable block (ram,0x6f2805a1) */
+/* WARNING: Removing unreachable block (ram,0x6f2805cf) */
+/* WARNING: Removing unreachable block (ram,0x6f2805d2) */
+/* WARNING: Removing unreachable block (ram,0x6f280604) */
+/* WARNING: Removing unreachable block (ram,0x6f280608) */
+/* WARNING: Removing unreachable block (ram,0x6f28060e) */
+/* WARNING: Removing unreachable block (ram,0x6f280658) */
+
+void FUN_6f280340(void)
+
+{
+  int iVar1;
+  uint uVar2;
+  int iVar3;
+  int iVar4;
+  undefined1 *puVar5;
+  uint uVar6;
+  undefined1 *puVar7;
+  uint *puVar8;
+  uint *puVar9;
+  undefined4 uVar10;
+  undefined4 local_1cc;
+  char *local_1bc;
+  uint local_1b8;
+  undefined2 local_1b4;
+  undefined1 local_130;
+  undefined1 local_110;
+  undefined1 local_100;
+  undefined4 local_78;
+  uint local_74 [4];
+  undefined4 local_64;
+  undefined4 uStack_60;
+  undefined4 uStack_5c;
+  undefined4 uStack_58;
+  undefined4 local_54;
+  undefined4 uStack_50;
+  undefined4 uStack_4c;
+  undefined4 uStack_48;
+  uint local_44 [4];
+  undefined4 local_34;
+  undefined4 uStack_30;
+  undefined4 uStack_2c;
+  undefined4 uStack_28;
+  undefined4 local_24;
+  undefined4 uStack_20;
+  undefined4 uStack_1c;
+  undefined4 uStack_18;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8ce8bb;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_130 = 0;
+  local_110 = 0;
+  local_100 = 0;
+  thunk_FUN_6f842600(local_14);
+  FUN_6f30f630();
+  local_1b4 = 0;
+  FUN_6f30dac0();
+  local_8 = 0;
+  FUN_6f2834c0();
+  iVar1 = DAT_6fbe4238;
+  local_1b8 = 0;
+  uVar2 = FUN_6f2f20e0();
+  if (uVar2 < 0x11dc) {
+    uVar2 = 0;
+    do {
+      iVar3 = FUN_6f1c3330(uVar2);
+      iVar4 = FUN_6f039860();
+      if (iVar4 != 0) {
+        *(undefined4 *)(iVar3 + 0x268) = 5;
+        FUN_6f24d8a0();
+      }
+      uVar2 = uVar2 + 1;
+    } while (uVar2 < 0xc);
+    FUN_6f2837b0(&local_1b8);
+    uVar2 = 0;
+    if (local_1b8 != 0) {
+      local_1bc = (char *)0x0;
+      do {
+        if ((local_1bc[3] == '\0') && (*local_1bc != '\0')) {
+          FUN_6f1c3330(local_44[uVar2]);
+          FUN_6f30e020();
+          puVar5 = (undefined1 *)FUN_6f30e100();
+          puVar7 = &DAT_6f950d90;
+          if (puVar5 != (undefined1 *)0x0) {
+            puVar7 = puVar5;
+          }
+          FUN_6f051310(puVar7);
+          uVar10 = 0;
+          FUN_6f30e020(0);
+          FUN_6f30f7a0(uVar10);
+          uVar6 = FUN_6f30db40();
+          if (local_44[uVar2] == (uVar6 & 0xff)) {
+            *(short *)(iVar1 + 0x28) = (short)local_44[uVar2];
+          }
+        }
+        uVar2 = uVar2 + 1;
+        local_1bc = local_1bc + 9;
+      } while (uVar2 < local_1b8);
+    }
+    local_78 = 0xc;
+    local_74[0] = local_44[0];
+    local_74[1] = local_44[1];
+    local_74[2] = local_44[2];
+    local_74[3] = local_44[3];
+    local_64 = local_34;
+    uStack_60 = uStack_30;
+    uStack_5c = uStack_2c;
+    uStack_58 = uStack_28;
+    local_54 = local_24;
+    uStack_50 = uStack_20;
+    uStack_4c = uStack_1c;
+    uStack_48 = uStack_18;
+    if ((undefined4 *)(iVar1 + 700) != &local_78) {
+      puVar8 = local_74;
+      puVar9 = (uint *)(iVar1 + 0x2c0);
+      for (iVar3 = 0xc; iVar3 != 0; iVar3 = iVar3 + -1) {
+        *puVar9 = *puVar8;
+        puVar8 = puVar8 + 1;
+        puVar9 = puVar9 + 1;
+      }
+      *(undefined4 *)(iVar1 + 700) = 0xc;
+    }
+  }
+  FUN_6f1ae7e0(local_1cc);
+  FUN_6f632270();
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+
+--- 0x6f280690（out-20261111065749-e109c-netcore-s6wt.json，374 行）---
+
+/* WARNING: Function: __alloca_probe replaced with injection: alloca_probe */
+
+void FUN_6f280690(void)
+
+{
+  uint *puVar1;
+  int *piVar2;
+  undefined4 uVar3;
+  int iVar4;
+  int iVar5;
+  uint in_ECX;
+  uint uVar6;
+  undefined4 *puVar7;
+  byte *pbVar8;
+  uint uVar9;
+  uint uVar10;
+  uint local_3cac;
+  uint local_3ca8;
+  undefined1 *local_3ca0;
+  undefined4 local_3c9c;
+  int local_3c98;
+  uint local_3c94;
+  uint local_3c90;
+  undefined4 local_3c8c;
+  uint local_3c88;
+  int local_3c84;
+  undefined4 local_3c80;
+  undefined4 local_3c7c;
+  undefined4 *local_3c78;
+  int local_3c74;
+  undefined4 local_3c70;
+  undefined4 local_3c6c;
+  uint local_3c68;
+  int local_3c64;
+  undefined4 local_3c60;
+  uint local_3c5c;
+  int local_3c58;
+  uint local_3c54;
+  undefined1 local_3c4f;
+  undefined1 local_3c4c [4];
+  undefined4 local_3c48;
+  undefined4 *local_3c44;
+  char local_3c3d;
+  undefined4 local_3c3c;
+  undefined4 *local_3c38;
+  uint local_3c34;
+  uint local_3c30;
+  uint local_3c2c;
+  int local_3c28;
+  byte local_3c21;
+  undefined1 local_3c20;
+  byte local_3c10;
+  undefined1 local_3c0f [1099];
+  uint local_37c4;
+  undefined1 local_384;
+  undefined1 local_364;
+  undefined1 local_354;
+  int local_2c4;
+  undefined1 local_2c0;
+  undefined1 local_2a0;
+  undefined1 local_290;
+  undefined2 local_208;
+  undefined4 local_184;
+  undefined4 local_180;
+  int local_17c;
+  undefined4 local_178;
+  undefined2 local_16c;
+  undefined1 local_e8 [32];
+  undefined1 local_c8;
+  undefined1 local_94;
+  undefined1 local_5e;
+  undefined4 local_44 [12];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  int local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8ce932;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_3c28 = DAT_6fbe4238;
+  local_16c = 0;
+  local_3c30 = in_ECX;
+  FUN_6f30dac0(local_14);
+  local_3c60 = 0;
+  local_3c5c = 0;
+  local_3c58 = 0;
+  local_8 = 0;
+  iVar4 = FUN_6f2834c0();
+  if (iVar4 == 0) {
+    local_3c34 = (uint)(in_ECX == 5);
+    if (local_3c34 != 0) {
+LAB_6f2807e9:
+      local_3c54 = 0;
+      FUN_6f2837b0(&local_3c44);
+      puVar7 = local_3c44;
+      FUN_6f2300b0(local_3c44);
+      local_3c4f = (undefined1)local_3c34;
+      if (puVar7 != (undefined4 *)0x0) {
+        iVar4 = 0;
+        do {
+          iVar4 = iVar4 + 9;
+          *(undefined4 *)(local_3c58 + -9 + iVar4) = 0xff00;
+          *(undefined4 *)(local_3c58 + -5 + iVar4) = 0x1200c0c;
+          *(undefined1 *)(local_3c58 + -1 + iVar4) = 100;
+          puVar7 = (undefined4 *)((int)puVar7 + -1);
+        } while (puVar7 != (undefined4 *)0x0);
+      }
+      local_3c38 = local_44;
+      local_3c21 = 1;
+      iVar4 = 0;
+      do {
+        local_3c3d = FUN_6f30e020();
+        if (local_3c3d != -1) {
+          pbVar8 = (byte *)(local_3c58 + iVar4);
+          uVar3 = *local_3c38;
+          *pbVar8 = local_3c21;
+          pbVar8[2] = 2;
+          pbVar8[3] = 0;
+          pbVar8[6] = 0x20;
+          pbVar8[7] = 1;
+          pbVar8[8] = 100;
+          iVar5 = FUN_6f1c3330(uVar3);
+          pbVar8[4] = (byte)*(undefined4 *)(iVar5 + 0x278);
+          local_3c20 = 0;
+          local_3c10 = 0;
+          iVar5 = FUN_6f30dfa0(0);
+          if (iVar5 != 0) {
+            local_3c94 = (uint)local_3c10;
+            local_3ca0 = local_3c0f;
+            local_3c9c = 0;
+            local_3c98 = -1;
+            local_3c90 = 0;
+            local_8._0_1_ = 2;
+            FUN_6f27f870();
+            if (local_3c90 == local_3c94) {
+              if ((local_3ca8 & local_3ca8 - 1) == 0) {
+                pbVar8[6] = (byte)local_3ca8;
+              }
+              local_3c54 = (local_3cac ^ local_3c54) << 3 | (local_3cac ^ local_3c54) >> 0x1d;
+            }
+            local_8 = (uint)local_8._1_3_ << 8;
+            if (local_3c98 != -1) {
+              FUN_6f04de90(&local_3ca0,&local_3c9c,&local_3c98);
+            }
+          }
+          iVar4 = iVar4 + 9;
+          local_3c38 = local_3c38 + 1;
+        }
+        uVar10 = local_3c5c;
+        local_3c21 = local_3c21 + 1;
+      } while (local_3c21 < 0x11);
+      local_3c6c = 0;
+      local_3c68 = 0;
+      uVar9 = local_3c5c;
+      if (local_3c5c < 8) {
+        uVar9 = 8;
+…（截断，余 214 行见 raw）
+--- 0x6f2810a0（out-20261111065749-e109c-netcore-s6wt.json，15 行）---
+
+void FUN_6f2810a0(void)
+
+{
+  undefined4 *in_ECX;
+  
+  if (in_ECX[2] != 0) {
+    Ordinal_403(in_ECX[2],s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe,0);
+  }
+  *in_ECX = 0;
+  in_ECX[1] = 0;
+  in_ECX[2] = 0;
+  return;
+}
+
+--- 0x6f2822d0（out-20261111080403-e109d-holes-j4um.json，25 行）---
+
+void FUN_6f2822d0(undefined4 param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  *(undefined4 *)(in_ECX + 0xc) = param_1;
+  iVar1 = FUN_6f282b20();
+  if (iVar1 == 0) {
+    if (*(int *)(in_ECX + 0x1c) != 0) {
+      if (*(int *)(in_ECX + 0x20) != 0) {
+        Ordinal_403(*(int *)(in_ECX + 0x20),s___AUSLOT_GAMESETUP_WAR3_0003_Net_6fb8278c,0xfffffffe,0
+                   );
+      }
+      *(undefined4 *)(in_ECX + 0x18) = 0;
+      *(undefined4 *)(in_ECX + 0x1c) = 0;
+      *(undefined4 *)(in_ECX + 0x20) = 0;
+    }
+    *(undefined4 *)(in_ECX + 0x24) = 0;
+    *(undefined1 *)(in_ECX + 0x29) = 0;
+  }
+  return;
+}
+
+--- 0x6f282330（out-20261111080403-e109d-holes-j4um.json，50 行）---
+
+void FUN_6f282330(int param_1)
+
+{
+  int iVar1;
+  undefined1 uVar2;
+  int in_ECX;
+  uint uVar3;
+  int iVar4;
+  
+  *(int *)(in_ECX + 0x54) = param_1;
+  if (param_1 != *(int *)(in_ECX + 0x10)) {
+    if (param_1 == 0) {
+      if (*(int *)(in_ECX + 0x14) != 0) {
+        Ordinal_403(*(int *)(in_ECX + 0x14),s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe,0
+                   );
+      }
+      *(undefined4 *)(in_ECX + 0xc) = 0;
+      *(undefined4 *)(in_ECX + 0x10) = 0;
+      *(undefined4 *)(in_ECX + 0x14) = 0;
+    }
+    else {
+      FUN_6f285b20(param_1);
+      *(int *)(in_ECX + 0x10) = param_1;
+    }
+  }
+  uVar3 = 0;
+  if (*(int *)(in_ECX + 0x54) != 0) {
+    iVar4 = 0;
+    do {
+      iVar1 = *(int *)(in_ECX + 0x14);
+      iVar4 = iVar4 + 3;
+      uVar3 = uVar3 + 1;
+      *(undefined2 *)(iVar1 + -3 + iVar4) = 0;
+      *(undefined1 *)(iVar1 + -1 + iVar4) = 0x20;
+    } while (uVar3 < *(uint *)(in_ECX + 0x54));
+  }
+  *(undefined2 *)(in_ECX + 0x18) = 0;
+  *(undefined1 *)(in_ECX + 0x1a) = 0;
+  *(undefined4 *)(in_ECX + 0x1c) = 0xffffffff;
+  *(undefined4 *)(in_ECX + 0x48) = 0xffffffff;
+  iVar4 = FUN_6f30e890();
+  if (iVar4 != 0) {
+    FUN_6f30db40();
+    uVar2 = FUN_6f30de80();
+    FUN_6f280210(uVar2);
+  }
+  return;
+}
+
+--- 0x6f282b40（out-20261111065749-e109c-netcore-s6wt.json，114 行）---
+
+void FUN_6f282b40(uint param_1,int param_2,int param_3)
+
+{
+  undefined1 uVar1;
+  int iVar2;
+  undefined4 uVar3;
+  uint in_ECX;
+  uint uVar4;
+  undefined4 *puVar5;
+  int iVar6;
+  uint uVar7;
+  uint local_8;
+  
+  *(undefined4 *)(in_ECX + 0x14) = 1;
+  local_8 = in_ECX;
+  FUN_6f282d40(&local_8,param_1);
+  uVar7 = local_8;
+  if (local_8 != *(uint *)(in_ECX + 0x1c)) {
+    if (local_8 == 0) {
+      if (*(int *)(in_ECX + 0x20) != 0) {
+        Ordinal_403(*(int *)(in_ECX + 0x20),s___AUSLOT_GAMESETUP_WAR3_0003_Net_6fb8278c,0xfffffffe,0
+                   );
+      }
+      *(undefined4 *)(in_ECX + 0x18) = 0;
+      *(undefined4 *)(in_ECX + 0x1c) = 0;
+      *(undefined4 *)(in_ECX + 0x20) = 0;
+    }
+    else {
+      FUN_6f230010(local_8);
+      *(uint *)(in_ECX + 0x1c) = uVar7;
+    }
+  }
+  *(char *)(in_ECX + 0x29) = (char)param_1;
+  *(undefined1 *)(in_ECX + 0x28) = 0;
+  iVar2 = FUN_6f281be0();
+  *(byte *)(in_ECX + 0x28) = *(byte *)(in_ECX + 0x28) | iVar2 != 0;
+  iVar2 = FUN_6f281c00();
+  uVar4 = 0;
+  *(byte *)(in_ECX + 0x28) = *(byte *)(in_ECX + 0x28) | -(iVar2 != 0) & 2U | -(param_3 != 0) & 4U;
+  if (param_1 != 0) {
+    param_3 = 0;
+    do {
+      puVar5 = (undefined4 *)(*(int *)(in_ECX + 0x20) + param_3);
+      iVar2 = FUN_6f282ae0();
+      if (iVar2 == 0) {
+        *puVar5 = 0xff00;
+        uVar1 = FUN_6f281cc0(uVar4);
+        *(undefined1 *)(puVar5 + 1) = uVar1;
+        *(undefined2 *)((int)puVar5 + 5) = 0x600c;
+        *(undefined1 *)((int)puVar5 + 7) = 1;
+        uVar1 = FUN_6f281c20(uVar4);
+        *(undefined1 *)(puVar5 + 2) = uVar1;
+      }
+      else {
+        *(undefined2 *)puVar5 = 0xff00;
+        *(undefined1 *)((int)puVar5 + 2) = 0;
+        uVar1 = FUN_6f281ba0(uVar4);
+        *(undefined1 *)((int)puVar5 + 3) = uVar1;
+        uVar1 = FUN_6f281cc0(uVar4);
+        *(undefined1 *)(puVar5 + 1) = uVar1;
+        uVar1 = FUN_6f281c70(uVar4);
+        *(undefined1 *)((int)puVar5 + 6) = uVar1;
+        uVar1 = FUN_6f281b60(uVar4);
+        *(undefined1 *)((int)puVar5 + 5) = uVar1;
+        *(undefined1 *)((int)puVar5 + 7) = 1;
+        uVar1 = FUN_6f281c20(uVar4);
+        *(undefined1 *)(puVar5 + 2) = uVar1;
+        FUN_6f286d70(*(undefined1 *)((int)puVar5 + 5),uVar4);
+        if (*(char *)((int)puVar5 + 3) == '\x01') {
+          *(undefined1 *)((int)puVar5 + 2) = 2;
+        }
+      }
+      uVar4 = uVar4 + 1;
+      param_3 = param_3 + 9;
+      uVar7 = local_8;
+    } while (uVar4 < param_1);
+  }
+  if (uVar4 < uVar7) {
+    iVar2 = uVar4 * 9;
+    iVar6 = uVar7 - uVar4;
+    do {
+      puVar5 = (undefined4 *)(*(int *)(in_ECX + 0x20) + iVar2);
+      iVar2 = iVar2 + 9;
+      *puVar5 = 0xff00;
+      puVar5[1] = 0x1600c0c;
+      *(undefined1 *)(puVar5 + 2) = 100;
+      iVar6 = iVar6 + -1;
+    } while (iVar6 != 0);
+  }
+  *(undefined4 *)(in_ECX + 0x10) = 1;
+  uVar3 = FUN_6f2810d0();
+  *(undefined4 *)(in_ECX + 0x40) = uVar3;
+  if (param_2 != 0) {
+    FUN_6f30db40();
+    uVar1 = FUN_6f30de80();
+    FUN_6f2800f0(uVar1);
+  }
+  iVar2 = FUN_6f282ae0();
+  if (((iVar2 == 0) && (*(int *)(in_ECX + 0xc) == 2)) && (1 < param_1)) {
+    if (2 < param_1) {
+      param_1 = 2;
+    }
+    uVar7 = 1;
+    if (1 < param_1) {
+      do {
+        FUN_6f283ca0(uVar7,0,2,1,1);
+        uVar7 = uVar7 + 1;
+      } while (uVar7 < param_1);
+    }
+  }
+  return;
+}
+
+--- 0x6f2856d0（out-20261111065749-e109c-netcore-s6wt.json，125 行）---
+
+void FUN_6f2856d0(undefined4 param_1,int param_2,int param_3,int param_4,int param_5)
+
+{
+  int iVar1;
+  int iVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  undefined1 local_28 [8];
+  int iStack_20;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cecc8;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  iVar1 = FUN_6f283400(local_14);
+  if (iVar1 != 0) {
+    if ((*(uint *)(in_ECX + 0xb4) & 0x200) == 0) {
+      if ((*(uint *)(in_ECX + 0xb4) & 0x100) == 0) {
+        iVar2 = FUN_6f30e2d0();
+        if (iVar2 == 0x424e4554) {
+          if (param_3 == 5) {
+LAB_6f285778:
+            FUN_6f1cccc0(1,0);
+            iVar1 = thunk_FUN_6f842600();
+            FUN_6f30f630();
+          }
+          else {
+            param_3 = 4;
+          }
+        }
+        else if (param_3 == 5) goto LAB_6f285778;
+      }
+      else {
+        param_3 = 1;
+      }
+    }
+    else {
+      param_3 = 0;
+    }
+  }
+  FUN_6f30ed20(0,param_2);
+  if (iVar1 != 0) {
+    if (param_3 == 0) {
+      iVar1 = FUN_6f287160();
+      if (iVar1 != 0) {
+        iVar1 = FUN_6f282fc0();
+        FUN_6f281460();
+        iVar2 = FUN_6f2821f0();
+        if (param_4 != 0) {
+          FUN_6f1c62b0();
+          FUN_6f83fca0();
+        }
+        if (iVar1 != 0) {
+          FUN_6f27f070(iVar2 + 0x3ec);
+          local_8 = 0;
+          FUN_6f2821e0();
+          if (*(int *)(iVar2 + 0x400) == 0) {
+            uVar3 = 0;
+          }
+          else {
+            uVar3 = *(undefined4 *)(iVar2 + 0x3e4);
+          }
+          FUN_6f281ec0(local_28,uVar3);
+          local_8 = 0xffffffff;
+          if (iStack_20 != 0) {
+            Ordinal_403(iStack_20,s___AUSLOT_GAMESETUP_WAR3_0003_Net_6fb8278c,0xfffffffe,0);
+          }
+          goto LAB_6f285956;
+        }
+      }
+    }
+    else {
+      if (param_2 == 0) {
+        iVar2 = FUN_6f30e9a0();
+        if ((iVar2 != 0) && (iVar2 = FUN_6f30e300(), iVar2 != 0)) {
+          thunk_FUN_6f842600();
+          FUN_6f30f630();
+        }
+        iVar2 = FUN_6f2821e0();
+        if (iVar2 == 0) {
+          FUN_6f281460();
+          if (param_4 != 0) {
+            FUN_6f83fca0();
+          }
+        }
+        else {
+          FUN_6f286a90();
+        }
+        if (param_5 != 0) {
+          iVar1 = FUN_6f282fc0();
+        }
+      }
+      else {
+        FUN_6f30f8e0();
+      }
+LAB_6f285956:
+      if (iVar1 != 0) {
+        if (param_3 == 0) {
+          FUN_6f30ed20(0,param_2);
+          FUN_6f30ed20(0,param_2);
+        }
+        else {
+          FUN_6f30ed20(0,param_2);
+          FUN_6f30ed20(0,param_2);
+        }
+        FUN_6f30ed20(0,param_2);
+        FUN_6f2832f0(param_2);
+        goto LAB_6f2859d8;
+      }
+    }
+  }
+  uVar3 = FUN_6f30f560();
+  FUN_6f30e9c0(uVar3);
+LAB_6f2859d8:
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+
+--- 0x6f285a60（out-20261111065749-e109c-netcore-s6wt.json，16 行）---
+
+void FUN_6f285a60(int param_1)
+
+{
+  int iVar1;
+  int *in_ECX;
+  
+  *in_ECX = param_1;
+  if ((in_ECX[2] != 0) || (param_1 != 0)) {
+    iVar1 = Ordinal_405(in_ECX[2],param_1 * 9,s___AUSLOT_GAMESETUP_WAR3_0003_Net_6fb8278c,0xfffffffe
+                        ,0);
+    in_ECX[2] = iVar1;
+  }
+  return;
+}
+
+--- 0x6f285aa0（out-20261111065749-e109c-netcore-s6wt.json，16 行）---
+
+void FUN_6f285aa0(int param_1)
+
+{
+  int iVar1;
+  int *in_ECX;
+  
+  *in_ECX = param_1;
+  if ((in_ECX[2] != 0) || (param_1 != 0)) {
+    iVar1 = Ordinal_405(in_ECX[2],param_1 * 3,s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe
+                        ,0);
+    in_ECX[2] = iVar1;
+  }
+  return;
+}
+
+--- 0x6f285b20（out-20261111065749-e109c-netcore-s6wt.json，41 行）---
+
+void FUN_6f285b20(uint param_1)
+
+{
+  uint uVar1;
+  uint uVar2;
+  int iVar3;
+  uint *in_ECX;
+  undefined2 *puVar4;
+  
+  uVar1 = in_ECX[2];
+  *in_ECX = param_1;
+  uVar2 = Ordinal_405(uVar1,param_1 * 3,s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe,0x10)
+  ;
+  in_ECX[2] = uVar2;
+  if (uVar2 == 0) {
+    uVar2 = Ordinal_401(param_1 * 3,s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe,0);
+    in_ECX[2] = uVar2;
+    if (uVar1 != 0) {
+      uVar2 = in_ECX[1];
+      if (param_1 < in_ECX[1]) {
+        uVar2 = param_1;
+      }
+      if (uVar2 != 0) {
+        iVar3 = 0;
+        do {
+          puVar4 = (undefined2 *)(in_ECX[2] + iVar3);
+          if (puVar4 != (undefined2 *)0x0) {
+            *puVar4 = *(undefined2 *)(iVar3 + uVar1);
+            *(undefined1 *)(puVar4 + 1) = *(undefined1 *)(iVar3 + 2 + uVar1);
+          }
+          iVar3 = iVar3 + 3;
+          uVar2 = uVar2 - 1;
+        } while (uVar2 != 0);
+      }
+      Ordinal_403(uVar1,s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe,0);
+    }
+  }
+  return;
+}
+
+--- 0x6f285d70（out-20261111065749-e109c-netcore-s6wt.json，40 行）---
+
+undefined4 FUN_6f285d70(undefined4 param_1)
+
+{
+  uint uVar1;
+  uint uVar2;
+  int *in_ECX;
+  undefined **local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cecf8;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  uVar2 = FUN_6f281d40(param_1);
+  uVar1 = FUN_6f282df0(uVar1);
+  if (uVar1 <= uVar2) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  FUN_6f285cc0(uVar2);
+  local_20 = 0;
+  local_1c = 2;
+  local_18 = 0;
+  local_24 = CNetGlueGameSetup::CEventChangeRemovePlayer::vftable;
+  local_8 = 0;
+  local_14 = uVar2;
+  (**(code **)(*in_ECX + 0x10))(&local_24);
+  FUN_6f286a90();
+  ExceptionList = local_10;
+  return 1;
+}
+
+--- 0x6f285e20（out-20261111065749-e109c-netcore-s6wt.json，40 行）---
+
+undefined4 FUN_6f285e20(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined2 *puVar2;
+  int *in_ECX;
+  undefined **local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  undefined4 local_18;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8ced28;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_14 = FUN_6f281d80(param_1);
+  if ((uint)in_ECX[0x15] <= local_14) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  puVar2 = (undefined2 *)(local_14 * 3 + in_ECX[5]);
+  *puVar2 = 0;
+  *(undefined1 *)(puVar2 + 1) = 0x20;
+  local_20 = 0;
+  local_1c = 2;
+  local_18 = 0;
+  local_24 = CNetGlueTeamGameSetup::CEventChangeRemovePlayer::vftable;
+  local_8 = 0;
+  (**(code **)(*in_ECX + 0x10))(&local_24,uVar1);
+  FUN_6f286b20();
+  ExceptionList = local_10;
+  return 1;
+}
+
+
+== Select 消息网络侧 ==
+--- 0x6f286810（out-20261111065749-e109c-netcore-s6wt.json，18 行）---
+
+void FUN_6f286810(void)
+
+{
+  int in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8cee78;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f27e0d0(*(undefined4 *)(in_ECX + 0x2c));
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f286890（out-20261111065749-e109c-netcore-s6wt.json，18 行）---
+
+void FUN_6f286890(void)
+
+{
+  int in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8ceea8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f27e280(*(undefined4 *)(in_ECX + 0x2c));
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f286910（out-20261111065749-e109c-netcore-s6wt.json，18 行）---
+
+void FUN_6f286910(void)
+
+{
+  int in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8ceed8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f27e430(*(undefined4 *)(in_ECX + 0x2c));
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f286990（out-20261111065749-e109c-netcore-s6wt.json，18 行）---
+
+void FUN_6f286990(void)
+
+{
+  int in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8cef08;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f27e430(*(undefined4 *)(in_ECX + 0x4c));
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f286a10（out-20261111065749-e109c-netcore-s6wt.json，18 行）---
+
+void FUN_6f286a10(void)
+
+{
+  int in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8cef38;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f27e5e0(*(undefined4 *)(in_ECX + 0x2c));
+  ExceptionList = local_10;
+  return;
+}
+
+
+== SLOT 消费（颜色/槽操作） ==
+--- 0x6f286bd0（out-20261111080403-e109d-holes-j4um.json，32 行）---
+
+void FUN_6f286bd0(int param_1,int param_2)
+
+{
+  int iVar1;
+  int *in_ECX;
+  int iVar2;
+  undefined8 *puVar3;
+  
+  *in_ECX = param_1;
+  if ((in_ECX[2] != 0) || (param_1 != 0)) {
+    iVar1 = Ordinal_405(in_ECX[2],param_1 * 9,s___AUSLOT_GAMESETUP_WAR3_0003_Net_6fb8278c,0xfffffffe
+                        ,0);
+    in_ECX[2] = iVar1;
+    if (param_1 != 0) {
+      iVar2 = 0;
+      iVar1 = param_1;
+      do {
+        puVar3 = (undefined8 *)(in_ECX[2] + iVar2);
+        if (puVar3 != (undefined8 *)0x0) {
+          *puVar3 = *(undefined8 *)(iVar2 + param_2);
+          *(undefined1 *)(puVar3 + 1) = *(undefined1 *)(iVar2 + 8 + param_2);
+        }
+        iVar2 = iVar2 + 9;
+        iVar1 = iVar1 + -1;
+      } while (iVar1 != 0);
+    }
+  }
+  in_ECX[1] = param_1;
+  return;
+}
+
+--- 0x6f286c40（out-20261111065749-e109c-netcore-s6wt.json，32 行）---
+
+void FUN_6f286c40(int param_1,int param_2)
+
+{
+  int iVar1;
+  int *in_ECX;
+  int iVar2;
+  undefined2 *puVar3;
+  
+  *in_ECX = param_1;
+  if ((in_ECX[2] != 0) || (param_1 != 0)) {
+    iVar1 = Ordinal_405(in_ECX[2],param_1 * 3,s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe
+                        ,0);
+    in_ECX[2] = iVar1;
+    if (param_1 != 0) {
+      iVar2 = 0;
+      iVar1 = param_1;
+      do {
+        puVar3 = (undefined2 *)(in_ECX[2] + iVar2);
+        if (puVar3 != (undefined2 *)0x0) {
+          *puVar3 = *(undefined2 *)(iVar2 + param_2);
+          *(undefined1 *)(puVar3 + 1) = *(undefined1 *)(iVar2 + 2 + param_2);
+        }
+        iVar2 = iVar2 + 3;
+        iVar1 = iVar1 + -1;
+      } while (iVar1 != 0);
+    }
+  }
+  in_ECX[1] = param_1;
+  return;
+}
+
+--- 0x6f286e60（out-20261111065749-e109c-netcore-s6wt.json，22 行）---
+
+void FUN_6f286e60(int param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  if (param_1 != in_ECX[1]) {
+    if (param_1 == 0) {
+      if (in_ECX[2] != 0) {
+        Ordinal_403(in_ECX[2],s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe,0);
+      }
+      *in_ECX = 0;
+      in_ECX[1] = 0;
+      in_ECX[2] = 0;
+      return;
+    }
+    FUN_6f285b20(param_1);
+    in_ECX[1] = param_1;
+  }
+  return;
+}
+
+--- 0x6f286ec0（out-20261111065749-e109c-netcore-s6wt.json，52 行）---
+
+undefined4 FUN_6f286ec0(uint param_1,char param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  int *in_ECX;
+  undefined **local_28;
+  undefined4 local_24;
+  undefined4 local_20;
+  undefined4 local_1c;
+  uint local_18;
+  char local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cef68;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar1 = FUN_6f30e890(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (iVar1 == 0) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  uVar2 = FUN_6f282df0();
+  if (param_1 < uVar2) {
+    iVar1 = param_1 * 9 + in_ECX[8];
+    if (*(char *)(iVar1 + 1) != param_2) {
+      *(char *)(iVar1 + 1) = param_2;
+      local_24 = 0;
+      local_20 = 4;
+      local_1c = 0;
+      local_28 = CNetGlueGameSetup::CEventDistFileProgress::vftable;
+      local_18 = param_1;
+      local_14 = param_2;
+      local_8 = 0;
+      (**(code **)(*in_ECX + 0x10))(&local_28);
+      FUN_6f286a90();
+      if (param_2 == -2) {
+        FUN_6f83fcd0();
+      }
+      else if (param_2 == 'd') {
+        FUN_6f2815e0();
+      }
+    }
+  }
+  ExceptionList = local_10;
+  return 1;
+}
+
+
+== 数据核构造（NetGlue.cpp:0xcf, 0x44c） ==
+--- 0x6f1bb0f0（out-20261111080403-e109d-holes-j4um.json，43 行）---
+
+void FUN_6f1bb0f0(void)
+
+{
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8bd21b;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_6f2f1980(0xffff,1);
+  *in_ECX = CSaveGame::vftable;
+  *(undefined1 *)(in_ECX + 0xd2) = 0;
+  *(undefined1 *)(in_ECX + 0xda) = 0;
+  *(undefined1 *)(in_ECX + 0xe7) = 0;
+  *(undefined1 *)((int)in_ECX + 0x3d2) = 0;
+  in_ECX[0xfb] = 0;
+  in_ECX[0xfc] = 0;
+  in_ECX[0xfd] = 0;
+  in_ECX[0x100] = 0;
+  in_ECX[0x104] = 0;
+  in_ECX[0x103] = RCString::vftable;
+  in_ECX[0x105] = 0;
+  local_8._0_1_ = 3;
+  local_8._1_3_ = 0;
+  FUN_6f051310(0);
+  in_ECX[0x107] = 0;
+  in_ECX[0x106] = RCString::vftable;
+  in_ECX[0x108] = 0;
+  local_8._0_1_ = 6;
+  FUN_6f051310(0);
+  in_ECX[0x10a] = 0;
+  in_ECX[0x109] = RCString::vftable;
+  in_ECX[0x10b] = 0;
+  local_8 = CONCAT31(local_8._1_3_,9);
+  FUN_6f051310(0);
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f2816b0（out-20261111080403-e109d-holes-j4um.json，11 行）---
+
+void FUN_6f2816b0(void)
+
+{
+  if (DAT_6fbe5358 != (int *)0x0) {
+    (**(code **)(*DAT_6fbe5358 + 0x10))(1);
+    DAT_6fbe5358 = (int *)0x0;
+  }
+  return;
+}
+
+
+== 单例后初始化三连（GS/TGS） ==
+--- 0x6f287220（out-20261111080403-e109d-holes-j4um.json，10 行）---
+
+void FUN_6f287220(undefined4 param_1)
+
+{
+  int in_ECX;
+  
+  *(undefined4 *)(in_ECX + 0x2c) = param_1;
+  return;
+}
+
+--- 0x6f2822d0（out-20261111080403-e109d-holes-j4um.json，25 行）---
+
+void FUN_6f2822d0(undefined4 param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  
+  *(undefined4 *)(in_ECX + 0xc) = param_1;
+  iVar1 = FUN_6f282b20();
+  if (iVar1 == 0) {
+    if (*(int *)(in_ECX + 0x1c) != 0) {
+      if (*(int *)(in_ECX + 0x20) != 0) {
+        Ordinal_403(*(int *)(in_ECX + 0x20),s___AUSLOT_GAMESETUP_WAR3_0003_Net_6fb8278c,0xfffffffe,0
+                   );
+      }
+      *(undefined4 *)(in_ECX + 0x18) = 0;
+      *(undefined4 *)(in_ECX + 0x1c) = 0;
+      *(undefined4 *)(in_ECX + 0x20) = 0;
+    }
+    *(undefined4 *)(in_ECX + 0x24) = 0;
+    *(undefined1 *)(in_ECX + 0x29) = 0;
+  }
+  return;
+}
+
+--- 0x6f285bb0（out-20261111080403-e109d-holes-j4um.json，19 行）---
+
+void FUN_6f285bb0(void)
+
+{
+  int in_ECX;
+  
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30ee00(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30ee00(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30ee00(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  FUN_6f30ee00(in_ECX,*(undefined4 *)(in_ECX + 0x2c));
+  return;
+}
+
+--- 0x6f287230（out-20261111080403-e109d-holes-j4um.json，10 行）---
+
+void FUN_6f287230(undefined4 param_1)
+
+{
+  int in_ECX;
+  
+  *(undefined4 *)(in_ECX + 0x4c) = param_1;
+  return;
+}
+
+--- 0x6f282330（out-20261111080403-e109d-holes-j4um.json，50 行）---
+
+void FUN_6f282330(int param_1)
+
+{
+  int iVar1;
+  undefined1 uVar2;
+  int in_ECX;
+  uint uVar3;
+  int iVar4;
+  
+  *(int *)(in_ECX + 0x54) = param_1;
+  if (param_1 != *(int *)(in_ECX + 0x10)) {
+    if (param_1 == 0) {
+      if (*(int *)(in_ECX + 0x14) != 0) {
+        Ordinal_403(*(int *)(in_ECX + 0x14),s___AUSLOT_TEAMGAMESETUP_WAR3_0001_6fb8901c,0xfffffffe,0
+                   );
+      }
+      *(undefined4 *)(in_ECX + 0xc) = 0;
+      *(undefined4 *)(in_ECX + 0x10) = 0;
+      *(undefined4 *)(in_ECX + 0x14) = 0;
+    }
+    else {
+      FUN_6f285b20(param_1);
+      *(int *)(in_ECX + 0x10) = param_1;
+    }
+  }
+  uVar3 = 0;
+  if (*(int *)(in_ECX + 0x54) != 0) {
+    iVar4 = 0;
+    do {
+      iVar1 = *(int *)(in_ECX + 0x14);
+      iVar4 = iVar4 + 3;
+      uVar3 = uVar3 + 1;
+      *(undefined2 *)(iVar1 + -3 + iVar4) = 0;
+      *(undefined1 *)(iVar1 + -1 + iVar4) = 0x20;
+    } while (uVar3 < *(uint *)(in_ECX + 0x54));
+  }
+  *(undefined2 *)(in_ECX + 0x18) = 0;
+  *(undefined1 *)(in_ECX + 0x1a) = 0;
+  *(undefined4 *)(in_ECX + 0x1c) = 0xffffffff;
+  *(undefined4 *)(in_ECX + 0x48) = 0xffffffff;
+  iVar4 = FUN_6f30e890();
+  if (iVar4 != 0) {
+    FUN_6f30db40();
+    uVar2 = FUN_6f30de80();
+    FUN_6f280210(uVar2);
+  }
+  return;
+}
+
+--- 0x6f285c70（out-20261111080403-e109d-holes-j4um.json，13 行）---
+
+void FUN_6f285c70(void)
+
+{
+  int in_ECX;
+  
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x4c));
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x4c));
+  FUN_6f30eda0(in_ECX,*(undefined4 *)(in_ECX + 0x4c));
+  FUN_6f30ee00(in_ECX,*(undefined4 *)(in_ECX + 0x4c));
+  return;
+}
+
+
+== 消息序列化委托（五体样本） ==
+--- 0x6f2fd910（out-20261111080403-e109d-holes-j4um.json，16 行）---
+
+void FUN_6f2fd910(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int in_EDX;
+  
+  if (param_2 != 0) {
+    FUN_6f0520f0("War3Net: (INFO): turn %u: %s from %u\n",param_3,param_1,
+                 *(undefined1 *)(in_EDX + 0x15));
+  }
+  if (*(char *)(in_EDX + 0x15) != -1) {
+    FUN_6f30ada0(in_EDX);
+  }
+  return;
+}
+
+--- 0x6f2fd950（out-20261111080403-e109d-holes-j4um.json，16 行）---
+
+void FUN_6f2fd950(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int in_EDX;
+  
+  if (param_2 != 0) {
+    FUN_6f0520f0("War3Net: (INFO): turn %u: %s from %u\n",param_3,param_1,
+                 *(undefined1 *)(in_EDX + 0x15));
+  }
+  if (*(char *)(in_EDX + 0x15) != -1) {
+    FUN_6f30ada0(in_EDX);
+  }
+  return;
+}
+
+--- 0x6f2fda10（out-20261111080403-e109d-holes-j4um.json，16 行）---
+
+void FUN_6f2fda10(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int in_EDX;
+  
+  if (param_2 != 0) {
+    FUN_6f0520f0("War3Net: (INFO): turn %u: %s from %u\n",param_3,param_1,
+                 *(undefined1 *)(in_EDX + 0x15));
+  }
+  if (*(char *)(in_EDX + 0x15) != -1) {
+    FUN_6f30ada0(in_EDX);
+  }
+  return;
+}
+
+
+== 消息面判别（五路样本） ==
+--- 0x6f313e70（out-20261111080403-e109d-holes-j4um.json，14 行）---
+
+void FUN_6f313e70(void)
+
+{
+  int in_ECX;
+  int in_EDX;
+  
+  FUN_6f04dcb0((undefined1 *)(in_EDX + 0x18),0x100);
+  if (*(uint *)(in_ECX + 0x10) < *(uint *)(in_ECX + 0x14)) {
+    *(undefined1 *)(in_EDX + 0x18) = 0;
+  }
+  return;
+}
+
+--- 0x6f313ea0（out-20261111080403-e109d-holes-j4um.json，10 行）---
+
+void FUN_6f313ea0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04d3b0(in_EDX + 0x18);
+  return;
+}
+
+--- 0x6f313ed0（out-20261111080403-e109d-holes-j4um.json，10 行）---
+
+void FUN_6f313ed0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04d3b0(in_EDX + 0x18);
+  return;
+}
+
+
+== GlueData 新建五连调+0x4b8 挂件 ==
+--- 0x6f30eda0（out-20261111080403-e109d-holes-j4um.json，9 行）---
+
+void FUN_6f30eda0(void)
+
+{
+  FUN_6f04efb0();
+  FUN_6f311ae0();
+  return;
+}
+
+--- 0x6f2a6a50（out-20261111080403-e109d-holes-j4um.json，99 行）---
+
+void FUN_6f2a6a50(void)
+
+{
+  int iVar1;
+  undefined4 *puVar2;
+  undefined4 *in_ECX;
+  uint uVar3;
+  int iVar4;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d04eb;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_6f055c90(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8 = 0;
+  *in_ECX = CBattleNetInfo::vftable;
+  in_ECX[3] = 0;
+  FUN_6f2a8e70();
+  in_ECX[0x118] = 3;
+  puVar2 = in_ECX + 0x121;
+  in_ECX[0x11c] = 3;
+  *puVar2 = 0;
+  in_ECX[0x122] = 0;
+  *puVar2 = puVar2;
+  in_ECX[0x120] = 0;
+  in_ECX[0x122] = ~(uint)puVar2;
+  in_ECX[0x124] = 0;
+  in_ECX[0x125] = 0;
+  in_ECX[0x126] = 0;
+  in_ECX[0x127] = 0;
+  in_ECX[0x128] = 0;
+  in_ECX[0x129] = 0;
+  in_ECX[0x12a] = 0;
+  in_ECX[299] = 0;
+  in_ECX[300] = 0;
+  local_8 = CONCAT31(local_8._1_3_,5);
+  FUN_6f30eda0(in_ECX,0);
+  uVar3 = 0;
+  if (in_ECX[0x118] != 0) {
+    puVar2 = in_ECX + 0x119;
+    do {
+      *puVar2 = 0;
+      puVar2 = puVar2 + 1;
+      uVar3 = uVar3 + 1;
+    } while (uVar3 < (uint)in_ECX[0x118]);
+  }
+  uVar3 = 0;
+  if (in_ECX[0x11c] != 0) {
+    puVar2 = in_ECX + 0x11d;
+    do {
+      *puVar2 = 0;
+      puVar2 = puVar2 + 1;
+      uVar3 = uVar3 + 1;
+    } while (uVar3 < (uint)in_ECX[0x11c]);
+  }
+  in_ECX[0x123] = 0;
+  if (in_ECX[0x125] != 0) {
+    if (in_ECX[0x126] != 0) {
+      Ordinal_403(in_ECX[0x126],s__E_6fb7a8b4,0xfffffffe,0);
+    }
+    in_ECX[0x124] = 0;
+    in_ECX[0x125] = 0;
+    in_ECX[0x126] = 0;
+  }
+  if (in_ECX[0x128] != 0) {
+    uVar3 = 0;
+    if (in_ECX[0x128] != 0) {
+      iVar4 = 0;
+      do {
+        iVar1 = *(int *)(in_ECX[0x129] + 8 + iVar4);
+        if (iVar1 != 0) {
+          Ordinal_403(iVar1,s__K_6fb7e3dc,0xfffffffe,0);
+        }
+        uVar3 = uVar3 + 1;
+        iVar4 = iVar4 + 0xc;
+      } while (uVar3 < (uint)in_ECX[0x128]);
+    }
+    if (in_ECX[0x129] != 0) {
+      Ordinal_403(in_ECX[0x129],s___AV__TSFixedArray_K___6fb89c7c,0xfffffffe,0);
+    }
+    in_ECX[0x127] = 0;
+    in_ECX[0x128] = 0;
+    in_ECX[0x129] = 0;
+  }
+  if (in_ECX[299] != 0) {
+    FUN_6f2a9c70();
+    in_ECX[0x12a] = 0;
+    in_ECX[299] = 0;
+    in_ECX[300] = 0;
+  }
+  in_ECX[0x12d] = 0x20;
+  ExceptionList = local_10;
+  return;
+}
+
+
+== SLOT 工厂/转换/颜色写 ==
+--- 0x6f2810d0（out-20261111080403-e109d-holes-j4um.json，70 行）---
+
+/* WARNING: Removing unreachable block (ram,0x6f2811bf) */
+
+uint FUN_6f2810d0(void)
+
+{
+  int iVar1;
+  int in_ECX;
+  uint uVar2;
+  int iVar3;
+  int *piVar4;
+  int iVar5;
+  uint uVar6;
+  int iVar7;
+  int iVar8;
+  int iVar9;
+  int iVar10;
+  int iVar11;
+  
+  iVar1 = FUN_6f282ad0();
+  if (iVar1 == 0) {
+    return (uint)*(byte *)(in_ECX + 0x29);
+  }
+  FUN_6f02a6e0(0xc);
+  uVar2 = 0;
+  do {
+    *(undefined4 *)(uVar2 * 4) = 0;
+    uVar2 = uVar2 + 1;
+  } while (uVar2 < 0xc);
+  iVar1 = FUN_6f282df0();
+  if (iVar1 != 0) {
+    iVar3 = 0;
+    do {
+      uVar2 = (uint)*(byte *)(iVar3 + 4 + *(int *)(in_ECX + 0x20));
+      if (uVar2 < 0xc) {
+        *(undefined4 *)(uVar2 * 4) = 1;
+      }
+      iVar3 = iVar3 + 9;
+      iVar1 = iVar1 + -1;
+    } while (iVar1 != 0);
+  }
+  uVar2 = 0;
+  iVar5 = 0;
+  iVar7 = 0;
+  iVar8 = 0;
+  iVar9 = 0;
+  iVar1 = 0;
+  iVar3 = 0;
+  iVar10 = 0;
+  iVar11 = 0;
+  piVar4 = (int *)0x0;
+  do {
+    uVar2 = uVar2 + 8;
+    iVar5 = iVar5 + *piVar4;
+    iVar7 = iVar7 + piVar4[1];
+    iVar8 = iVar8 + piVar4[2];
+    iVar9 = iVar9 + piVar4[3];
+    iVar1 = iVar1 + piVar4[4];
+    iVar3 = iVar3 + piVar4[5];
+    iVar10 = iVar10 + piVar4[6];
+    iVar11 = iVar11 + piVar4[7];
+    piVar4 = piVar4 + 8;
+  } while (uVar2 < 8);
+  uVar6 = iVar5 + iVar1 + iVar8 + iVar10 + iVar7 + iVar3 + iVar9 + iVar11;
+  for (; uVar2 < 0xc; uVar2 = uVar2 + 1) {
+    uVar6 = uVar6 + *(int *)(uVar2 * 4);
+  }
+  return uVar6;
+}
+
+--- 0x6f2834c0（out-20261111080403-e109d-holes-j4um.json，52 行）---
+
+undefined4 FUN_6f2834c0(void)
+
+{
+  char cVar1;
+  int iVar2;
+  char *pcVar3;
+  int in_ECX;
+  uint uVar4;
+  uint uVar5;
+  char *pcVar6;
+  
+  iVar2 = FUN_6f842fd0();
+  if (((iVar2 == 0) || (uVar5 = *(uint *)(in_ECX + 4), uVar5 == 0)) ||
+     (uVar5 < *(byte *)(in_ECX + 0x11))) {
+    return 0;
+  }
+  pcVar6 = *(char **)(in_ECX + 8) + uVar5 * 9;
+  do {
+    uVar5 = uVar5 - 1;
+    if (pcVar6[-7] == '\x02') {
+      cVar1 = pcVar6[-9];
+      if (cVar1 == '\0') {
+        if (pcVar6[-6] == '\0') {
+          return 0;
+        }
+      }
+      else {
+        if (pcVar6[-6] != '\0') {
+          return 0;
+        }
+        uVar4 = 0;
+        pcVar3 = *(char **)(in_ECX + 8);
+        if (uVar5 == 0) {
+          return 1;
+        }
+        do {
+          if ((pcVar3[2] == '\x02') && (cVar1 == *pcVar3)) {
+            return 0;
+          }
+          uVar4 = uVar4 + 1;
+          pcVar3 = pcVar3 + 9;
+        } while (uVar4 < uVar5);
+      }
+    }
+    pcVar6 = pcVar6 + -9;
+    if (uVar5 == 0) {
+      return 1;
+    }
+  } while( true );
+}
+
+--- 0x6f283a30（out-20261111080403-e109d-holes-j4um.json，39 行）---
+
+undefined4 FUN_6f283a30(void)
+
+{
+  int iVar1;
+  char *pcVar2;
+  int in_ECX;
+  uint uVar3;
+  uint uVar4;
+  char *pcVar5;
+  
+  iVar1 = FUN_6f843220();
+  if ((iVar1 == 0) || (uVar4 = *(uint *)(in_ECX + 4), uVar4 == 0)) {
+    return 0;
+  }
+  pcVar5 = *(char **)(in_ECX + 8) + uVar4 * 3;
+  do {
+    uVar4 = uVar4 - 1;
+    if (pcVar5[-2] == '\x02') {
+      uVar3 = 0;
+      pcVar2 = *(char **)(in_ECX + 8);
+      if (uVar4 == 0) {
+        return 1;
+      }
+      do {
+        if ((pcVar2[1] == '\x02') && (pcVar5[-3] == *pcVar2)) {
+          return 0;
+        }
+        uVar3 = uVar3 + 1;
+        pcVar2 = pcVar2 + 3;
+      } while (uVar3 < uVar4);
+    }
+    pcVar5 = pcVar5 + -3;
+    if (uVar4 == 0) {
+      return 1;
+    }
+  } while( true );
+}
+
+--- 0x6f27f7b0（out-20261111080403-e109d-holes-j4um.json，35 行）---
+
+void FUN_6f27f7b0(int param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  
+  if (in_ECX != param_1) {
+    FUN_6f286c40(*(undefined4 *)(param_1 + 4),*(undefined4 *)(param_1 + 8));
+  }
+  *(undefined1 *)(in_ECX + 0xc) = *(undefined1 *)(param_1 + 0xc);
+  *(undefined1 *)(in_ECX + 0xd) = *(undefined1 *)(param_1 + 0xd);
+  *(undefined1 *)(in_ECX + 0xe) = *(undefined1 *)(param_1 + 0xe);
+  *(undefined4 *)(in_ECX + 0x10) = *(undefined4 *)(param_1 + 0x10);
+  uVar1 = *(undefined4 *)(param_1 + 0x18);
+  uVar2 = *(undefined4 *)(param_1 + 0x1c);
+  uVar3 = *(undefined4 *)(param_1 + 0x20);
+  *(undefined4 *)(in_ECX + 0x14) = *(undefined4 *)(param_1 + 0x14);
+  *(undefined4 *)(in_ECX + 0x18) = uVar1;
+  *(undefined4 *)(in_ECX + 0x1c) = uVar2;
+  *(undefined4 *)(in_ECX + 0x20) = uVar3;
+  uVar1 = *(undefined4 *)(param_1 + 0x28);
+  uVar2 = *(undefined4 *)(param_1 + 0x2c);
+  uVar3 = *(undefined4 *)(param_1 + 0x30);
+  *(undefined4 *)(in_ECX + 0x24) = *(undefined4 *)(param_1 + 0x24);
+  *(undefined4 *)(in_ECX + 0x28) = uVar1;
+  *(undefined4 *)(in_ECX + 0x2c) = uVar2;
+  *(undefined4 *)(in_ECX + 0x30) = uVar3;
+  *(undefined8 *)(in_ECX + 0x34) = *(undefined8 *)(param_1 + 0x34);
+  *(undefined4 *)(in_ECX + 0x3c) = *(undefined4 *)(param_1 + 0x3c);
+  return;
+}
+
+--- 0x6f286d70（out-20261111080403-e109d-holes-j4um.json，10 行）---
+
+void FUN_6f286d70(int param_1,undefined4 param_2)
+
+{
+  int in_ECX;
+  
+  *(undefined4 *)(in_ECX + 0x74 + param_1 * 4) = param_2;
+  return;
+}
+
+
+== case 处理内层（team/color/race/handicap 施加） ==
+--- 0x6f286030（out-20261111080403-e109d-holes-j4um.json，49 行）---
+
+undefined4 FUN_6f286030(uint param_1,uint param_2,int param_3)
+
+{
+  byte bVar1;
+  int iVar2;
+  uint uVar3;
+  int *in_ECX;
+  undefined1 local_28 [24];
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8ced58;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar2 = FUN_6f30e890(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (iVar2 == 0) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  iVar2 = FUN_6f2802d0();
+  if ((iVar2 != 0) && (uVar3 = FUN_6f282df0(), param_1 < uVar3)) {
+    if ((param_3 != 0) && (iVar2 = FUN_6f282ab0(param_2), iVar2 == 0)) {
+      ExceptionList = local_10;
+      return 1;
+    }
+    iVar2 = FUN_6f282ae0();
+    if ((iVar2 == 0) && (iVar2 = FUN_6f282b20(), iVar2 == 0)) {
+      iVar2 = param_1 * 9 + in_ECX[8];
+      bVar1 = *(byte *)(iVar2 + 5);
+      if (bVar1 != param_2) {
+        if (bVar1 != 0xc) {
+          FUN_6f286d70((uint)bVar1,0xc);
+        }
+        *(char *)(iVar2 + 5) = (char)param_2;
+        FUN_6f286d70(param_2,param_1);
+        FUN_6f27e9e0(param_1,param_2);
+        local_8 = 0;
+        (**(code **)(*in_ECX + 0x10))(local_28);
+        FUN_6f286a90();
+      }
+    }
+  }
+  ExceptionList = local_10;
+  return 1;
+}
+
+--- 0x6f286190（out-20261111080403-e109d-holes-j4um.json，45 行）---
+
+undefined4 FUN_6f286190(uint param_1,uint param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  int *in_ECX;
+  undefined1 local_28 [24];
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8ced88;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar1 = FUN_6f30e890(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (iVar1 == 0) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  iVar1 = FUN_6f2802d0();
+  if (iVar1 != 0) {
+    uVar2 = FUN_6f282df0();
+    if (param_1 < uVar2) {
+      iVar1 = FUN_6f282ae0();
+      if (iVar1 == 0) {
+        iVar1 = FUN_6f282b20();
+        if (iVar1 == 0) {
+          iVar1 = param_1 * 9 + in_ECX[8];
+          if ((param_2 - 0x32 < 0x33) && (*(byte *)(iVar1 + 8) != param_2)) {
+            *(char *)(iVar1 + 8) = (char)param_2;
+            FUN_6f27ea50(param_1,param_2);
+            local_8 = 0;
+            (**(code **)(*in_ECX + 0x10))(local_28);
+            FUN_6f286a90();
+          }
+        }
+      }
+    }
+  }
+  ExceptionList = local_10;
+  return 1;
+}
+
+--- 0x6f286260（out-20261111080403-e109d-holes-j4um.json，55 行）---
+
+undefined4 FUN_6f286260(uint param_1,uint param_2)
+
+{
+  byte bVar1;
+  byte bVar2;
+  int iVar3;
+  uint uVar4;
+  int *in_ECX;
+  undefined1 local_2c [24];
+  int local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cedb8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar3 = FUN_6f30e890(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (iVar3 == 0) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  iVar3 = FUN_6f2802d0();
+  if ((((iVar3 != 0) && (uVar4 = FUN_6f282df0(), param_1 < uVar4)) &&
+      (iVar3 = FUN_6f282b00(), iVar3 == 0)) && (iVar3 = FUN_6f282b20(), iVar3 == 0)) {
+    local_14 = param_1 * 9 + in_ECX[8];
+    bVar1 = *(byte *)(local_14 + 6);
+    bVar2 = bVar1 >> 6;
+    iVar3 = FUN_6f282ae0();
+    if ((iVar3 == 0) || ((bVar2 & 1) != 0)) {
+      switch(param_2) {
+      case 1:
+      case 2:
+      case 4:
+      case 8:
+      case 0x20:
+        if ((bVar2 & 1) != 0) {
+          param_2 = param_2 | 0x40;
+        }
+        if (bVar1 != param_2) {
+          *(char *)(local_14 + 6) = (char)param_2;
+          FUN_6f27ea80(param_1,param_2);
+          local_8 = 0;
+          (**(code **)(*in_ECX + 0x10))(local_2c);
+          FUN_6f286a90();
+        }
+      }
+    }
+  }
+  ExceptionList = local_10;
+  return 1;
+}
+
+--- 0x6f286670（out-20261111080403-e109d-holes-j4um.json，81 行）---
+
+undefined4 FUN_6f286670(uint param_1,uint param_2)
+
+{
+  int iVar1;
+  uint uVar2;
+  uint uVar3;
+  uint uVar4;
+  int *in_ECX;
+  undefined1 local_44 [24];
+  undefined **local_2c [6];
+  int local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cee50;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar1 = FUN_6f30e890(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (iVar1 == 0) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  iVar1 = FUN_6f2802d0();
+  if ((((iVar1 != 0) && (iVar1 = FUN_6f280300(), iVar1 != 0)) &&
+      (uVar2 = FUN_6f282df0(), param_1 < uVar2)) &&
+     ((iVar1 = FUN_6f282b20(), iVar1 == 0 &&
+      (((local_14 = param_1 * 9 + in_ECX[8], *(char *)(local_14 + 2) != '\x02' ||
+        (*(char *)(local_14 + 3) == '\0')) || (param_2 != 0xc)))))) {
+    uVar2 = (uint)*(byte *)(local_14 + 4);
+    iVar1 = FUN_6f282ad0();
+    if (iVar1 == 0) {
+      if (uVar2 == param_2) {
+        ExceptionList = local_10;
+        return 1;
+      }
+      if (param_2 != 0xc) {
+        uVar3 = FUN_6f282e10();
+        if (uVar3 <= param_2) {
+          ExceptionList = local_10;
+          return 1;
+        }
+        iVar1 = FUN_6f287460(param_1);
+        if (iVar1 != 0) {
+          ExceptionList = local_10;
+          return 1;
+        }
+      }
+      FUN_6f281920(param_1,uVar2,param_2);
+      *(char *)(local_14 + 4) = (char)param_2;
+      FUN_6f27eb70(param_1,param_2);
+      local_8 = 1;
+      (**(code **)(*in_ECX + 0x10))(local_2c);
+      local_2c[0] = TRefCnt::vftable;
+    }
+    else {
+      uVar3 = FUN_6f281df0(param_2,param_1);
+      uVar4 = FUN_6f282df0();
+      if (uVar4 <= uVar3) {
+        ExceptionList = local_10;
+        return 1;
+      }
+      iVar1 = FUN_6f282ea0(param_1,uVar3,1);
+      if (iVar1 == 0) {
+        ExceptionList = local_10;
+        return 1;
+      }
+      FUN_6f281920(uVar3,uVar2,param_2);
+      FUN_6f27ec50(param_1,uVar3);
+      local_8 = 0;
+      (**(code **)(*in_ECX + 0x10))(local_44);
+    }
+    local_8 = 0xffffffff;
+    FUN_6f286a90();
+  }
+  ExceptionList = local_10;
+  return 1;
+}
+
+--- 0x6f2863a0（out-20261111080403-e109d-holes-j4um.json，51 行）---
+
+undefined4 FUN_6f2863a0(uint param_1,uint param_2)
+
+{
+  byte bVar1;
+  int iVar2;
+  uint uVar3;
+  undefined4 uVar4;
+  int *in_ECX;
+  undefined1 local_28 [24];
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cede8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar2 = FUN_6f30e890(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (iVar2 == 0) {
+    ExceptionList = local_10;
+    return 0;
+  }
+  iVar2 = FUN_6f2802e0();
+  if ((iVar2 != 0) && (param_1 < (uint)in_ECX[0x15])) {
+    FUN_6f2c07c0();
+    uVar3 = (uint)*(byte *)((int)in_ECX + 0x1a);
+    uVar4 = FUN_6f2c2040(*(undefined1 *)((int)in_ECX + 0x19));
+    bVar1 = FUN_6f2c1e10(uVar4,uVar3);
+    if (((byte)param_2 & bVar1) != 0) {
+      iVar2 = param_1 * 3 + in_ECX[5];
+      switch(param_2) {
+      case 1:
+      case 2:
+      case 4:
+      case 8:
+      case 0x20:
+        if (*(byte *)(iVar2 + 2) != param_2) {
+          *(byte *)(iVar2 + 2) = (byte)param_2;
+          FUN_6f27eab0(param_1,param_2);
+          local_8 = 0;
+          (**(code **)(*in_ECX + 0x10))(local_28);
+          FUN_6f286b20();
+        }
+      }
+    }
+  }
+  ExceptionList = local_10;
+  return 1;
 }
 
