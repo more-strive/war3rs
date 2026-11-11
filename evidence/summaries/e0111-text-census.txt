@@ -1,0 +1,1663 @@
+# E-0111 F-TEXT-STR UI 文本来源链与修饰文法——66 档 FDF 语料普查（零桥）
+# 探针: evidence/parsers/probe_e0111_text_census.py v1；方法沿用 E-0042 v3
+#   （probe_e0006_decrypt.Crypt + Mpq 直读 + 引号感知注释剥离）；语料=war3.mpq
+#   FrameDef.toc 63 名单 + 3 模板档；无时间戳，全排序，双跑同哈希。
+#
+## 一、机读断言（15 条）
+  [PASS] A01 toc names == 63 (E-0007)
+  [PASS] A02 docs == 66 (63 toc + 3 template)
+  [PASS] A03 E-0007 real+sha256[:12] 63/63 (total 437595 B)
+  [PASS] A04 block flags all 0x80030200 (E-0007)
+  [PASS] A05 E-0042 13-key recount == 559 (13/13 keys exact)
+  [PASS] A06 E-0097 String-template attrs == 37 histogram exact (stmts 17, got {'FontColor': 15, 'FontShadowColor': 5, 'FontShadowOffset': 5, 'Font': 8, 'Height': 1, 'TextLength': 1, 'FontJustificationH': 1, 'FontJustificationV': 1})
+  [PASS] A07 E-0097 Texture top-level stmts attrs == 16 histogram exact (stmts 7, got {'Width': 3, 'Height': 3, 'Anchor': 1, 'File': 4, 'TexCoord': 4, 'AlphaMode': 1})
+  [PASS] A08 domain: 3 StringList files True / entries 860 / idents 860 upper True / dup 0
+  [PASS] A09 Text/MenuItem UPPER domain closure: 532 refs, misses == ['RESTART_MISSION']
+  [PASS] A10 ButtonText refs 146, Frame-name closure misses []
+  [PASS] A11 NormalText/DisabledText/HighlightText refs 12, String-template-name closure misses []
+  [PASS] A12 display pipes subset-of {C,c,R,r,N,n} (got ['C', 'N', 'R', 'c', 'n', 'r']); structural pipes only in {BackdropCornerFlags, ControlStyle, LayerStyle} (got ['BackdropCornerFlags', 'ControlStyle', 'LayerStyle'])
+  [PASS] A13 percent letter-verbs subset-of {%s,%d,%u} (odd kinds: ['% ', '%：'])
+  [PASS] A14 color opens: 181 wellformed 8-hex, 0 bare |C/|c non-8hex
+  [PASS] A15 ControlShortcutKey values all single-char (22 distinct, 123 refs)
+  断言: 15/15 PASS
+
+## 二、语料与逐档统计
+  toc 名单 63 + 模板档 3 = 66 档；E-0007 逐档 real/sha256[:12]/flags 全对合
+  66 档语句头（任意深度）1892 个（String 63 / Texture 18 / Frame 1811 / StringList 0；IncludeFile 不入头计数）
+  属性引号值总数 2031（块上下文归属已记账）；StringList 条目 860
+  逐档（档名: 属性值数 / StringList 条目数）:
+    DateStrings.fdf                                         0 /  19
+    GlobalStrings.fdf                                       0 / 714
+    AdvancedOptionsDisplay.fdf                              8 /   0
+    AdvancedOptionsPane.fdf                                27 /   0
+    BattleNetChatActionMenu.fdf                             5 /   0
+    BattleNetChatPanel.fdf                                 97 /   0
+    BattleNetChatroom.fdf                                   0 /   0
+    BattleNetCustomCreatePanel.fdf                         30 /   0
+    BattleNetCustomJoinPanel.fdf                           26 /   0
+    BattleNetCustomLoadPanel.fdf                           13 /   0
+    BattleNetFriendsListBox.fdf                             0 /   0
+    BattleNetFriendsPane.fdf                                3 /   0
+    BattleNetMain.fdf                                      67 /   0
+    BattleNetNewsBox.fdf                                    0 /   0
+    BattleNetProfilePanel.fdf                              45 /   0
+    BattleNetStandardPanel.fdf                             32 /   0
+    BattleNetTeamInvitation.fdf                            14 /   0
+    BattleNetTeamPanel.fdf                                 96 /   0
+    BattleNetTemplates.fdf                                135 /   0
+    BattleNetUserListBox.fdf                                0 /   0
+    CampaignMenu.fdf                                       52 /   0
+    CheckListBox.fdf                                        1 /   0
+    DecoratedMapListBox.fdf                                 1 /   0
+    DialogWar3.fdf                                         11 /   0
+    GameChatroom.fdf                                       12 /   0
+    ListBoxWar3.fdf                                         1 /   0
+    LoadSavedGameScreen.fdf                                 9 /   0
+    Loading.fdf                                             5 /   0
+    LocalMultiplayerCreate.fdf                             25 /   0
+    LocalMultiplayerJoin.fdf                               23 /   0
+    LocalMultiplayerLoad.fdf                                9 /   0
+    MainMenu.fdf                                          109 /   0
+    MapInfoPane.fdf                                         8 /   0
+    MapListBox.fdf                                          1 /   0
+    MapPreferenceBox.fdf                                    1 /   0
+    OptionsMenu.fdf                                       109 /   0
+    PlayerSlot.fdf                                         42 /   0
+    ScoreScreen.fdf                                       100 /   0
+    SinglePlayerMenu.fdf                                   45 /   0
+    Skirmish.fdf                                           21 /   0
+    StandardTemplates.fdf                                 270 /   0
+    TeamSetup.fdf                                           0 /   0
+    ViewReplayScreen.fdf                                   11 /   0
+    NetworkStrings.fdf                                      0 / 127
+    AllianceDialog.fdf                                     17 /   0
+    AllianceSlot.fdf                                        3 /   0
+    ChatDialog.fdf                                         22 /   0
+    CinematicPanel.fdf                                     10 /   0
+    ConsoleUI.fdf                                          18 /   0
+    EscMenuMainPanel.fdf                                   78 /   0
+    EscMenuOptionsPanel.fdf                                94 /   0
+    EscMenuSaveGamePanel.fdf                               46 /   0
+    EscMenuTemplates.fdf                                   96 /   0
+    GameResultDialog.fdf                                   10 /   0
+    GameSaveSplashDialog.fdf                                5 /   0
+    Leaderboard.fdf                                         4 /   0
+    LogDialog.fdf                                          11 /   0
+    QuestDialog.fdf                                        50 /   0
+    ReplayPanel.fdf                                        23 /   0
+    ResourceBar.fdf                                         5 /   0
+    ScriptDialog.fdf                                        6 /   0
+    SimpleInfoPanel.fdf                                    27 /   0
+    SuspendDialog.fdf                                       8 /   0
+    TimerDialog.fdf                                         5 /   0
+    UnresponsiveDialog.fdf                                  7 /   0
+    UpperButtonBar.fdf                                     22 /   0
+
+## 三、字符串域（StringList）普查
+  域档 3 个（与 E-0007 一致；.fdf 语料无 StringList 重声明，档头注释自述+实测）：
+    UI\FrameDef\DateStrings.fdf : 19 条
+    UI\FrameDef\GlobalStrings.fdf : 714 条
+    UI\FrameDef\NetworkStrings.fdf : 127 条
+  条目 860，唯一键 860，键全大写形态 True，跨档重复键 0
+  空值条目（引擎静默跳过——job-fvjo raw 6f060bd0 体：值空不建节点）: 0 []
+  行形态未解析（非 IDENT "value", 亦非值行多引号异态）: 1 [('UI\\FrameDef\\GlobalStrings.fdf', 727, 'MULTI:WEB_WARNING_LADDER_MAC          "你已经点击了一个网络链接。|N|N如果你选择继续，魔兽争霸三将会最小化而且你的网络浏览器将会被')]
+  行引号数非 2 异态行: 0 []
+  值含反斜杠条目: 292（全部为路径/URL 形，无转义序列——见六）
+
+  域键全清单（ident = file:line）：
+    ACCEPT                                   GlobalStrings.fdf:14
+    ACCOUNT_CREATION                         GlobalStrings.fdf:15
+    ADD                                      GlobalStrings.fdf:16
+    ADVANCED_OPTIONS                         GlobalStrings.fdf:17
+    AGILITY                                  GlobalStrings.fdf:18
+    AGILITY_HILIGHT                          GlobalStrings.fdf:19
+    ALLIANCES                                GlobalStrings.fdf:20
+    ALLIED_VICTORY                           GlobalStrings.fdf:21
+    ALLIES                                   GlobalStrings.fdf:22
+    ALLY                                     GlobalStrings.fdf:23
+    ALLY_RESOURCES                           GlobalStrings.fdf:24
+    ALWAYS_VISIBLE                           GlobalStrings.fdf:25
+    AMBIENT_SOUNDS                           GlobalStrings.fdf:26
+    ANIMATED                                 GlobalStrings.fdf:45
+    ARMORTIP_DIVINE                          GlobalStrings.fdf:42
+    ARMORTIP_FORT                            GlobalStrings.fdf:36
+    ARMORTIP_HERO                            GlobalStrings.fdf:37
+    ARMORTIP_LARGE                           GlobalStrings.fdf:38
+    ARMORTIP_MEDIUM                          GlobalStrings.fdf:39
+    ARMORTIP_NORMAL                          GlobalStrings.fdf:40
+    ARMORTIP_SMALL                           GlobalStrings.fdf:41
+    ARMORTIP_UNKNOWN                         GlobalStrings.fdf:43
+    ARMOR_DIVINE                             GlobalStrings.fdf:33
+    ARMOR_FORT                               GlobalStrings.fdf:27
+    ARMOR_HERO                               GlobalStrings.fdf:28
+    ARMOR_LARGE                              GlobalStrings.fdf:29
+    ARMOR_MEDIUM                             GlobalStrings.fdf:30
+    ARMOR_NORMAL                             GlobalStrings.fdf:31
+    ARMOR_SMALL                              GlobalStrings.fdf:32
+    ARMOR_UNKNOWN                            GlobalStrings.fdf:34
+    ARMOR_UPGRADE                            GlobalStrings.fdf:35
+    ARTILLERY_UPGRADE                        GlobalStrings.fdf:44
+    BNET_ANON_FIND_TITLE                     GlobalStrings.fdf:46
+    BNET_CHANNEL_INFO                        GlobalStrings.fdf:48
+    BNET_CHANNEL_TITLE                       GlobalStrings.fdf:47
+    BNET_CHAT_INVITE_MESSAGE                 GlobalStrings.fdf:104
+    BNET_CLANS_TIP                           GlobalStrings.fdf:54
+    BNET_CONNECT_DOWNLOAD                    GlobalStrings.fdf:59
+    BNET_CONNECT_INIT                        GlobalStrings.fdf:58
+    BNET_CONNECT_TITLE                       GlobalStrings.fdf:57
+    BNET_CUSTOM_CREATE_TITLE                 GlobalStrings.fdf:63
+    BNET_CUSTOM_GAME_TIP                     GlobalStrings.fdf:51
+    BNET_CUSTOM_JOIN_CREATE_INFO             GlobalStrings.fdf:61
+    BNET_CUSTOM_JOIN_CREATE_TITLE            GlobalStrings.fdf:60
+    BNET_CUSTOM_JOIN_TITLE                   GlobalStrings.fdf:62
+    BNET_FRIENDS_TIP                         GlobalStrings.fdf:53
+    BNET_FRIEND_AFK                          GlobalStrings.fdf:75
+    BNET_FRIEND_DND                          GlobalStrings.fdf:76
+    BNET_FRIEND_IN_CHANNEL                   GlobalStrings.fdf:68
+    BNET_FRIEND_IN_CHANNEL_FMT               GlobalStrings.fdf:64
+    BNET_FRIEND_IN_PASSWORD_GAME             GlobalStrings.fdf:69
+    BNET_FRIEND_IN_PASSWORD_GAME_FMT         GlobalStrings.fdf:65
+    BNET_FRIEND_IN_PRIVATE_GAME              GlobalStrings.fdf:70
+    BNET_FRIEND_IN_PRIVATE_GAME_FMT          GlobalStrings.fdf:66
+    BNET_FRIEND_IN_PUBLIC_GAME               GlobalStrings.fdf:71
+    BNET_FRIEND_IN_PUBLIC_GAME_FMT           GlobalStrings.fdf:67
+    BNET_FRIEND_MUTUAL_FRIEND                GlobalStrings.fdf:72
+    BNET_FRIEND_OFFLINE                      GlobalStrings.fdf:73
+    BNET_FRIEND_ONLINE                       GlobalStrings.fdf:74
+    BNET_HELP_TITLE                          GlobalStrings.fdf:77
+    BNET_INVITEE_FORMAT_STR                  GlobalStrings.fdf:105
+    BNET_INVITEE_INFO                        GlobalStrings.fdf:106
+    BNET_INVITEE_TIMOUT                      GlobalStrings.fdf:107
+    BNET_INVITEE_TITLE                       GlobalStrings.fdf:103
+    BNET_INVITE_RESPONSE_DECLINE             GlobalStrings.fdf:101
+    BNET_INVITE_RESPONSE_INVALID             GlobalStrings.fdf:99
+    BNET_INVITE_RESPONSE_JOINFAILED          GlobalStrings.fdf:102
+    BNET_INVITE_RESPONSE_UNABLE              GlobalStrings.fdf:100
+    BNET_JOIN_CHANNEL                        GlobalStrings.fdf:78
+    BNET_LADDER_TIP                          GlobalStrings.fdf:55
+    BNET_MOTD                                GlobalStrings.fdf:79
+    BNET_NEWS                                GlobalStrings.fdf:80
+    BNET_NEWS_NEW_ITEM                       GlobalStrings.fdf:81
+    BNET_NEWS_NEW_ITEM_COUNT                 GlobalStrings.fdf:82
+    BNET_NEWS_NEW_ITEM_COUNT_ONE             GlobalStrings.fdf:83
+    BNET_OPTIONS_TIP                         GlobalStrings.fdf:56
+    BNET_PROFILE_XPTOOLTIP                   GlobalStrings.fdf:84
+    BNET_PROFILE_XPTOOLTIP_TEAM              GlobalStrings.fdf:85
+    BNET_REALM_MESSAGE                       GlobalStrings.fdf:111
+    BNET_REALM_SELECT                        GlobalStrings.fdf:108
+    BNET_REALM_SELECT_TIP                    GlobalStrings.fdf:109
+    BNET_REALM_SELECT_TIP_GATEWAY            GlobalStrings.fdf:110
+    BNET_STANDARD_GAME_TIP                   GlobalStrings.fdf:49
+    BNET_STD_DOWNLOADING                     GlobalStrings.fdf:86
+    BNET_STD_GAME_TYPE                       GlobalStrings.fdf:87
+    BNET_STD_MAP_LIST                        GlobalStrings.fdf:88
+    BNET_STD_MAP_LIST_DESC                   GlobalStrings.fdf:89
+    BNET_STD_RACE                            GlobalStrings.fdf:90
+    BNET_STD_TITLE                           GlobalStrings.fdf:91
+    BNET_TEAM_DISBANDED                      GlobalStrings.fdf:92
+    BNET_TEAM_GAME_TIP                       GlobalStrings.fdf:50
+    BNET_TEAM_INVITATION_INFO                GlobalStrings.fdf:94
+    BNET_TEAM_INVITATION_INFO2               GlobalStrings.fdf:95
+    BNET_TEAM_INVITATION_REFRESH             GlobalStrings.fdf:96
+    BNET_TEAM_INVITATION_TITLE               GlobalStrings.fdf:93
+    BNET_TEAM_PLAYERLEFT                     GlobalStrings.fdf:98
+    BNET_TEAM_WAITING                        GlobalStrings.fdf:97
+    BNET_TOURNAMENT_GAME_TIP                 GlobalStrings.fdf:52
+    BNET_WELCOME                             GlobalStrings.fdf:112
+    BONUS_ATTACK_SPEED                       GlobalStrings.fdf:113
+    BONUS_DAMAGE                             GlobalStrings.fdf:114
+    BONUS_DEFENSE                            GlobalStrings.fdf:115
+    BONUS_DEFENSE_FIXED                      GlobalStrings.fdf:116
+    BONUS_HITPOINTS                          GlobalStrings.fdf:117
+    BONUS_HPREGEN                            GlobalStrings.fdf:118
+    BONUS_MANA                               GlobalStrings.fdf:119
+    BONUS_MANAREGEN                          GlobalStrings.fdf:120
+    BRIGHT                                   GlobalStrings.fdf:121
+    CANCEL                                   GlobalStrings.fdf:122
+    CASTER_UPGRADE_TIP                       GlobalStrings.fdf:123
+    CHANNEL                                  GlobalStrings.fdf:124
+    CHANNEL_NAME                             GlobalStrings.fdf:125
+    CHAT                                     GlobalStrings.fdf:126
+    CHATCOLOR_BROADCAST_MESSAGE              NetworkStrings.fdf:135
+    CHATCOLOR_EMOTE_MESSAGE                  NetworkStrings.fdf:136
+    CHATCOLOR_ERROR_MESSAGE                  NetworkStrings.fdf:137
+    CHATCOLOR_INFO_MESSAGE                   NetworkStrings.fdf:134
+    CHATCOLOR_TALK_MESSAGE                   NetworkStrings.fdf:129
+    CHATCOLOR_TALK_USER                      NetworkStrings.fdf:128
+    CHATCOLOR_WHISPERSENT_MESSAGE            NetworkStrings.fdf:133
+    CHATCOLOR_WHISPERSENT_USER               NetworkStrings.fdf:132
+    CHATCOLOR_WHISPER_MESSAGE                NetworkStrings.fdf:131
+    CHATCOLOR_WHISPER_USER                   NetworkStrings.fdf:130
+    CHATEVENT_ID_BROADCAST                   NetworkStrings.fdf:158
+    CHATEVENT_ID_EMOTE                       NetworkStrings.fdf:161
+    CHATEVENT_ID_ERROR                       NetworkStrings.fdf:165
+    CHATEVENT_ID_INFORMATION                 NetworkStrings.fdf:155
+    CHATEVENT_ID_TALK                        NetworkStrings.fdf:140
+    CHATEVENT_ID_WHISPER                     NetworkStrings.fdf:145
+    CHATEVENT_ID_WHISPERSENT                 NetworkStrings.fdf:150
+    CHAT_ACTION_BAN                          GlobalStrings.fdf:137
+    CHAT_ACTION_DESIGNATE                    GlobalStrings.fdf:138
+    CHAT_ACTION_FRIEND_ADD                   GlobalStrings.fdf:132
+    CHAT_ACTION_FRIEND_DEMOTE                GlobalStrings.fdf:135
+    CHAT_ACTION_FRIEND_PROMOTE               GlobalStrings.fdf:134
+    CHAT_ACTION_FRIEND_REMOVE                GlobalStrings.fdf:133
+    CHAT_ACTION_KICK                         GlobalStrings.fdf:136
+    CHAT_ACTION_PROFILE                      GlobalStrings.fdf:130
+    CHAT_ACTION_SQUELCH                      GlobalStrings.fdf:128
+    CHAT_ACTION_UNSQUELCH                    GlobalStrings.fdf:129
+    CHAT_ACTION_WHISPER                      GlobalStrings.fdf:127
+    CHAT_ACTION_WHOIS                        GlobalStrings.fdf:131
+    CHAT_HISTORY                             GlobalStrings.fdf:139
+    CHAT_INFO_TEXT                           GlobalStrings.fdf:140
+    CHAT_SUPPORT_INFO                        GlobalStrings.fdf:141
+    CHEATDISABLED                            GlobalStrings.fdf:143
+    CHEATENABLED                             GlobalStrings.fdf:142
+    CLOSED                                   GlobalStrings.fdf:144
+    COLON_ACCOUNT_NAME                       GlobalStrings.fdf:145
+    COLON_ADDITIONAL_INFORMATION             GlobalStrings.fdf:146
+    COLON_ADV_SHARED_CONTROL                 GlobalStrings.fdf:147
+    COLON_AGILITY                            GlobalStrings.fdf:148
+    COLON_AMOUNT                             GlobalStrings.fdf:149
+    COLON_ANIM_QUALITY                       GlobalStrings.fdf:150
+    COLON_ARMOR                              GlobalStrings.fdf:151
+    COLON_ARRANGED_TEAM_HISTORY              GlobalStrings.fdf:152
+    COLON_AVAILABLE_CHANNELS                 GlobalStrings.fdf:154
+    COLON_AVAILABLE_GAMES                    GlobalStrings.fdf:153
+    COLON_CHANNEL_NAME                       GlobalStrings.fdf:155
+    COLON_CHAT_SUPPORT                       GlobalStrings.fdf:156
+    COLON_CHOOSE_YOUR_RACE                   GlobalStrings.fdf:157
+    COLON_CLAN                               GlobalStrings.fdf:158
+    COLON_COLOR                              GlobalStrings.fdf:159
+    COLON_CURRENT_PASSWORD                   GlobalStrings.fdf:160
+    COLON_DAMAGE                             GlobalStrings.fdf:161
+    COLON_DIFFICULTY                         GlobalStrings.fdf:162
+    COLON_ELAPSED_TIME                       GlobalStrings.fdf:163
+    COLON_FOOD                               GlobalStrings.fdf:164
+    COLON_FOOD_MAX                           GlobalStrings.fdf:168
+    COLON_FOOD_PROVIDED                      GlobalStrings.fdf:165
+    COLON_FOOD_TOTAL                         GlobalStrings.fdf:167
+    COLON_FOOD_USED                          GlobalStrings.fdf:166
+    COLON_GAMEPORT                           GlobalStrings.fdf:169
+    COLON_GAMES                              GlobalStrings.fdf:170
+    COLON_GAME_CREATION_TIME                 GlobalStrings.fdf:171
+    COLON_GAME_CREATOR                       GlobalStrings.fdf:172
+    COLON_GAME_LIST                          GlobalStrings.fdf:173
+    COLON_GAME_NAME                          GlobalStrings.fdf:174
+    COLON_GAME_SPEED                         GlobalStrings.fdf:175
+    COLON_GAME_TEMPLATE                      GlobalStrings.fdf:176
+    COLON_GAME_TYPE                          GlobalStrings.fdf:177
+    COLON_GAMMA                              GlobalStrings.fdf:178
+    COLON_GOLD                               GlobalStrings.fdf:179
+    COLON_GOLD_INCOME_RATE                   GlobalStrings.fdf:180
+    COLON_HANDICAP                           GlobalStrings.fdf:181
+    COLON_HANDICAPS                          GlobalStrings.fdf:182
+    COLON_HERO_ATTRIBUTES                    GlobalStrings.fdf:183
+    COLON_HOMEPAGE                           GlobalStrings.fdf:184
+    COLON_HUMAN                              GlobalStrings.fdf:185
+    COLON_HUMAN_CAMPAIGN                     GlobalStrings.fdf:186
+    COLON_INTELLECT                          GlobalStrings.fdf:187
+    COLON_KEYBOARD_SCROLL                    GlobalStrings.fdf:188
+    COLON_LEVEL                              GlobalStrings.fdf:189
+    COLON_LEVEL_FORMAT                       GlobalStrings.fdf:190
+    COLON_LIGHTS                             GlobalStrings.fdf:191
+    COLON_LOCK_TEAMS                         GlobalStrings.fdf:192
+    COLON_LOSSES                             GlobalStrings.fdf:193
+    COLON_LUMBER                             GlobalStrings.fdf:194
+    COLON_MAP_AUTHOR                         GlobalStrings.fdf:195
+    COLON_MAP_DESC                           GlobalStrings.fdf:196
+    COLON_MAP_NAME                           GlobalStrings.fdf:197
+    COLON_MAP_PREFERENCES                    GlobalStrings.fdf:198
+    COLON_MAP_RESOURCES                      GlobalStrings.fdf:199
+    COLON_MAP_SELECTION                      GlobalStrings.fdf:200
+    COLON_MAP_SIZE                           GlobalStrings.fdf:201
+    COLON_MAX_PLAYERS                        GlobalStrings.fdf:202
+    COLON_MESSAGE_ALL                        GlobalStrings.fdf:203
+    COLON_MESSAGE_ALLIES                     GlobalStrings.fdf:204
+    COLON_MESSAGE_OBSERVERS                  GlobalStrings.fdf:205
+    COLON_MESSAGE_PLAYER                     GlobalStrings.fdf:206
+    COLON_MESSAGE_SINGLEPLAYER               GlobalStrings.fdf:207
+    COLON_MODEL_DETAIL                       GlobalStrings.fdf:208
+    COLON_MOUSE_SCROLL                       GlobalStrings.fdf:209
+    COLON_MOVE_SPEED                         GlobalStrings.fdf:210
+    COLON_MUSIC_VOLUME                       GlobalStrings.fdf:211
+    COLON_NAME                               GlobalStrings.fdf:212
+    COLON_NEW_PASSWORD                       GlobalStrings.fdf:213
+    COLON_NIGHT_ELF                          GlobalStrings.fdf:214
+    COLON_NIGHT_ELF_CAMPAIGN                 GlobalStrings.fdf:215
+    COLON_NUMBER_OF_PLAYERS                  GlobalStrings.fdf:216
+    COLON_OBSERVERS                          GlobalStrings.fdf:217
+    COLON_OCCLUSION                          GlobalStrings.fdf:218
+    COLON_ORC                                GlobalStrings.fdf:219
+    COLON_ORC_CAMPAIGN                       GlobalStrings.fdf:220
+    COLON_PARTICLES                          GlobalStrings.fdf:221
+    COLON_PARTNER                            GlobalStrings.fdf:222
+    COLON_PARTNERS                           GlobalStrings.fdf:223
+    COLON_PASSWORD                           GlobalStrings.fdf:224
+    COLON_PLAY_HISTORY                       GlobalStrings.fdf:225
+    COLON_POTENTIAL_TEAMMATES                GlobalStrings.fdf:226
+    COLON_PRIMARY_ATTRIBUTE                  GlobalStrings.fdf:227
+    COLON_PROVIDED                           GlobalStrings.fdf:228
+    COLON_RACE                               GlobalStrings.fdf:229
+    COLON_RANDOM                             GlobalStrings.fdf:230
+    COLON_RANDOM_HERO                        GlobalStrings.fdf:231
+    COLON_RANDOM_RACES                       GlobalStrings.fdf:232
+    COLON_RANGE                              GlobalStrings.fdf:233
+    COLON_RANK                               GlobalStrings.fdf:234
+    COLON_REALM_SELECTION                    GlobalStrings.fdf:235
+    COLON_REPEAT_NEW_PASSWORD                GlobalStrings.fdf:236
+    COLON_REPEAT_PASSWORD                    GlobalStrings.fdf:237
+    COLON_RESOLUTION                         GlobalStrings.fdf:238
+    COLON_SELECTED_GUIDELINES                GlobalStrings.fdf:240
+    COLON_SELECTED_REALM                     GlobalStrings.fdf:241
+    COLON_SELECT_MAP                         GlobalStrings.fdf:239
+    COLON_SEND_TO_PLAYER                     GlobalStrings.fdf:242
+    COLON_SHADOWS                            GlobalStrings.fdf:243
+    COLON_SOUND_EFFECTS_VOLUME               GlobalStrings.fdf:244
+    COLON_SOUND_PROVIDER                     GlobalStrings.fdf:245
+    COLON_SPEED                              GlobalStrings.fdf:246
+    COLON_SPELLS                             GlobalStrings.fdf:247
+    COLON_STARTING_RESOURCES                 GlobalStrings.fdf:248
+    COLON_STATUS                             GlobalStrings.fdf:249
+    COLON_STRENGTH                           GlobalStrings.fdf:250
+    COLON_SUGGESTED_PLAYERS                  GlobalStrings.fdf:251
+    COLON_TEAM                               GlobalStrings.fdf:252
+    COLON_TEAMS                              GlobalStrings.fdf:253
+    COLON_TEAMS_TOGETHER                     GlobalStrings.fdf:254
+    COLON_TEAM_MEMBER                        GlobalStrings.fdf:255
+    COLON_TEAM_MEMBERS                       GlobalStrings.fdf:256
+    COLON_TEMPLATE                           GlobalStrings.fdf:257
+    COLON_TEMPLATE_TYPE                      GlobalStrings.fdf:258
+    COLON_TEXTURE_QUALITY                    GlobalStrings.fdf:259
+    COLON_TILESET                            GlobalStrings.fdf:260
+    COLON_TOTAL                              GlobalStrings.fdf:261
+    COLON_TUTORIAL                           GlobalStrings.fdf:262
+    COLON_UNDEAD                             GlobalStrings.fdf:263
+    COLON_UNDEAD_CAMPAIGN                    GlobalStrings.fdf:264
+    COLON_UPGRADE                            GlobalStrings.fdf:265
+    COLON_UPKEEP                             GlobalStrings.fdf:266
+    COLON_USED                               GlobalStrings.fdf:267
+    COLON_VISIBILITY                         GlobalStrings.fdf:268
+    COLON_WINS                               GlobalStrings.fdf:269
+    COLON_WIN_PERCENTAGE                     GlobalStrings.fdf:270
+    COMPUTER                                 GlobalStrings.fdf:271
+    CONFIRM_EXIT                             GlobalStrings.fdf:272
+    CONFIRM_EXIT_MESSAGE                     GlobalStrings.fdf:273
+    CONSTRUCTING                             GlobalStrings.fdf:274
+    CONTINUE_PLAYING                         GlobalStrings.fdf:275
+    COOLDOWNSTOCKTOOLTIP                     GlobalStrings.fdf:276
+    CORRUPT_MAP                              GlobalStrings.fdf:277
+    CREATE                                   GlobalStrings.fdf:280
+    CREATE_GAME_SETTINGS                     GlobalStrings.fdf:279
+    CUSTOM_TILESET                           GlobalStrings.fdf:278
+    DAMAGETIP_CHAOS                          GlobalStrings.fdf:292
+    DAMAGETIP_MAGIC                          GlobalStrings.fdf:290
+    DAMAGETIP_MELEE                          GlobalStrings.fdf:288
+    DAMAGETIP_NORMAL                         GlobalStrings.fdf:289
+    DAMAGETIP_PIERCE                         GlobalStrings.fdf:291
+    DAMAGETIP_SIEGE                          GlobalStrings.fdf:293
+    DAMAGETIP_UNKNOWN                        GlobalStrings.fdf:294
+    DAMAGE_CHAOS                             GlobalStrings.fdf:286
+    DAMAGE_MAGIC                             GlobalStrings.fdf:281
+    DAMAGE_MELEE                             GlobalStrings.fdf:282
+    DAMAGE_NORMAL                            GlobalStrings.fdf:283
+    DAMAGE_PIERCE                            GlobalStrings.fdf:284
+    DAMAGE_SIEGE                             GlobalStrings.fdf:285
+    DAMAGE_UNKNOWN                           GlobalStrings.fdf:287
+    DARK                                     GlobalStrings.fdf:297
+    DASH_DASH                                GlobalStrings.fdf:298
+    DAYTIME_REVEALS_MAP                      GlobalStrings.fdf:299
+    DAY_01                                   DateStrings.fdf:26
+    DAY_02                                   DateStrings.fdf:27
+    DAY_03                                   DateStrings.fdf:28
+    DAY_04                                   DateStrings.fdf:29
+    DAY_05                                   DateStrings.fdf:30
+    DAY_06                                   DateStrings.fdf:31
+    DAY_07                                   DateStrings.fdf:32
+    DEAD                                     GlobalStrings.fdf:295
+    DECLINE                                  GlobalStrings.fdf:296
+    DEFAULT                                  GlobalStrings.fdf:300
+    DEFAULTTIMERDIALOGTEXT                   GlobalStrings.fdf:301
+    DELETE                                   GlobalStrings.fdf:302
+    DELETE_MESSAGE                           GlobalStrings.fdf:303
+    DELETE_PROFILE_MESSAGE                   GlobalStrings.fdf:304
+    DELETE_REPLAY_MESSAGE                    GlobalStrings.fdf:305
+    DELETE_SAVED_GAME                        GlobalStrings.fdf:306
+    DIFFICULTY_TEXT                          GlobalStrings.fdf:307
+    DISCONNECT                               GlobalStrings.fdf:308
+    DOWNLOADING_UPDATE                       GlobalStrings.fdf:312
+    DOWNLOAD_SUCCESSFUL                      GlobalStrings.fdf:311
+    DROP_PLAYERS                             GlobalStrings.fdf:309
+    EASY                                     GlobalStrings.fdf:313
+    EIGHT_TO_TWELVE_PLAYERS                  GlobalStrings.fdf:314
+    ELAPSED_TIME                             GlobalStrings.fdf:315
+    EMPTY_STRING                             GlobalStrings.fdf:316
+    ENABLE_MULTIBUTTON_MOUSE                 GlobalStrings.fdf:317
+    END_GAME                                 GlobalStrings.fdf:318
+    END_GAME_OPTIONS                         GlobalStrings.fdf:319
+    ENHANCED_TOOLTIPS                        GlobalStrings.fdf:320
+    ENTER                                    GlobalStrings.fdf:321
+    ENTIRE_MAP_REVEALED                      GlobalStrings.fdf:322
+    ENVIRONMENTAL_EFFECTS                    GlobalStrings.fdf:323
+    ERROR_ID_ADJACENTPUNCT                   NetworkStrings.fdf:41
+    ERROR_ID_ALREADYINITIALIZED              NetworkStrings.fdf:16
+    ERROR_ID_ANONFINDBADVERSION              NetworkStrings.fdf:52
+    ERROR_ID_ANONFINDCANCELLED               NetworkStrings.fdf:51
+    ERROR_ID_ANONFINDFAILED                  NetworkStrings.fdf:50
+    ERROR_ID_AUTOCANCEL                      NetworkStrings.fdf:13
+    ERROR_ID_BADCDKEY                        NetworkStrings.fdf:35
+    ERROR_ID_BADPASSWORD                     NetworkStrings.fdf:34
+    ERROR_ID_BADPROVIDER                     NetworkStrings.fdf:14
+    ERROR_ID_BADSERVER                       NetworkStrings.fdf:31
+    ERROR_ID_CANTCONNECT                     NetworkStrings.fdf:22
+    ERROR_ID_CDKEY_DISABLED                  NetworkStrings.fdf:29
+    ERROR_ID_CDKEY_INUSE                     NetworkStrings.fdf:28
+    ERROR_ID_CDKEY_INVALID                   NetworkStrings.fdf:27
+    ERROR_ID_CDKEY_MISMATCH                  NetworkStrings.fdf:30
+    ERROR_ID_DISCONNECT                      NetworkStrings.fdf:23
+    ERROR_ID_DOWNLOADFAILED                  NetworkStrings.fdf:53
+    ERROR_ID_DOWNLOADFAILED_BADSIZE          NetworkStrings.fdf:54
+    ERROR_ID_DOWNLOADFAILED_WRITE            NetworkStrings.fdf:55
+    ERROR_ID_FILENOTFOUND                    NetworkStrings.fdf:56
+    ERROR_ID_FLOODDETECTED                   NetworkStrings.fdf:46
+    ERROR_ID_GAMECLOSED                      NetworkStrings.fdf:21
+    ERROR_ID_GAMECREATEFAILED                NetworkStrings.fdf:48
+    ERROR_ID_GAMEFULL                        NetworkStrings.fdf:20
+    ERROR_ID_GAMENOTFOUND                    NetworkStrings.fdf:18
+    ERROR_ID_GAMEPORTINUSE                   NetworkStrings.fdf:17
+    ERROR_ID_GAMETYPEDISABLED                NetworkStrings.fdf:47
+    ERROR_ID_GAMEUNJOINABLE                  NetworkStrings.fdf:19
+    ERROR_ID_INVALIDPARAMS                   NetworkStrings.fdf:12
+    ERROR_ID_NAMEBADCHARS                    NetworkStrings.fdf:38
+    ERROR_ID_NAMEBADWORD                     NetworkStrings.fdf:39
+    ERROR_ID_NAMEBLANK                       NetworkStrings.fdf:37
+    ERROR_ID_NAMEUSED                        NetworkStrings.fdf:36
+    ERROR_ID_NEEDALPHACHARS                  NetworkStrings.fdf:40
+    ERROR_ID_NOTCONNECTED                    NetworkStrings.fdf:24
+    ERROR_ID_NOTIMPLEMENTED                  NetworkStrings.fdf:25
+    ERROR_ID_NOTINCHAT                       NetworkStrings.fdf:44
+    ERROR_ID_NOTINITIALIZED                  NetworkStrings.fdf:15
+    ERROR_ID_NOTLOGGEDON                     NetworkStrings.fdf:43
+    ERROR_ID_REQUESTDENIED                   NetworkStrings.fdf:49
+    ERROR_ID_TOOMANYPUNCT                    NetworkStrings.fdf:42
+    ERROR_ID_UNKNOWNACCOUNT                  NetworkStrings.fdf:32
+    ERROR_ID_UNSUPPORTEDACCOUNT              NetworkStrings.fdf:33
+    ERROR_ID_UPGRADEFAILED                   NetworkStrings.fdf:45
+    ERROR_ID_VERSION_BAD                     NetworkStrings.fdf:26
+    ETERNITYS_END                            GlobalStrings.fdf:324
+    FAST                                     GlobalStrings.fdf:325
+    FASTEST                                  GlobalStrings.fdf:326
+    FILEPROGRESS_ERROR                       GlobalStrings.fdf:328
+    FILEPROGRESS_UNKNOWN                     GlobalStrings.fdf:327
+    FOG_OF_WAR                               GlobalStrings.fdf:329
+    FOG_OF_WAR_OFF                           GlobalStrings.fdf:330
+    FORMATION_OFF_TOOLTIP                    GlobalStrings.fdf:332
+    FORMATION_ON_TOOLTIP                     GlobalStrings.fdf:331
+    FOUR_TEAM_PLAY                           GlobalStrings.fdf:333
+    FOUR_TO_EIGHT_PLAYERS                    GlobalStrings.fdf:334
+    FREE_FOR_ALL                             GlobalStrings.fdf:335
+    FRIENDS                                  GlobalStrings.fdf:336
+    FULL                                     GlobalStrings.fdf:337
+    FULL_OBSERVERS                           GlobalStrings.fdf:338
+    GAMELIST_OBSERVERS                       GlobalStrings.fdf:342
+    GAMENAME                                 GlobalStrings.fdf:340
+    GAMEOVER_CONTINUE                        GlobalStrings.fdf:352
+    GAMEOVER_CONTINUE_GAME                   GlobalStrings.fdf:343
+    GAMEOVER_CONTINUE_OBSERVING              GlobalStrings.fdf:344
+    GAMEOVER_DEFEAT                          GlobalStrings.fdf:345
+    GAMEOVER_DEFEAT_MSG                      GlobalStrings.fdf:346
+    GAMEOVER_DISCONNECTED                    GlobalStrings.fdf:347
+    GAMEOVER_GAME_OVER                       GlobalStrings.fdf:348
+    GAMEOVER_LOAD                            GlobalStrings.fdf:349
+    GAMEOVER_NEUTRAL                         GlobalStrings.fdf:350
+    GAMEOVER_OK                              GlobalStrings.fdf:351
+    GAMEOVER_QUIT_GAME                       GlobalStrings.fdf:353
+    GAMEOVER_QUIT_MISSION                    GlobalStrings.fdf:354
+    GAMEOVER_REDUCE_DIFFICULTY               GlobalStrings.fdf:355
+    GAMEOVER_RESTART                         GlobalStrings.fdf:356
+    GAMEOVER_TIE                             GlobalStrings.fdf:357
+    GAMEOVER_VICTORY                         GlobalStrings.fdf:358
+    GAMEOVER_VICTORY_MSG                     GlobalStrings.fdf:359
+    GAMEPLAY                                 GlobalStrings.fdf:360
+    GAMEPLAY_MOUSE_SCROLL_DISABLE            GlobalStrings.fdf:361
+    GAMEPLAY_OPTIONS                         GlobalStrings.fdf:362
+    GAMEPORT_INFO                            GlobalStrings.fdf:341
+    GAME_SETTINGS                            GlobalStrings.fdf:339
+    GOLD                                     GlobalStrings.fdf:363
+    HARD                                     GlobalStrings.fdf:364
+    HELP                                     GlobalStrings.fdf:365
+    HELP_BUTTON                              GlobalStrings.fdf:366
+    HEROES_COLUMN0                           GlobalStrings.fdf:367
+    HEROES_COLUMN1                           GlobalStrings.fdf:368
+    HEROES_COLUMN2                           GlobalStrings.fdf:369
+    HEROES_COLUMN3                           GlobalStrings.fdf:370
+    HEROES_COLUMN4                           GlobalStrings.fdf:371
+    HIDE_TERRAIN                             GlobalStrings.fdf:372
+    HIGH                                     GlobalStrings.fdf:373
+    HUMAN                                    GlobalStrings.fdf:374
+    IDLE_PEON                                GlobalStrings.fdf:375
+    IDLE_PEON_DESC                           GlobalStrings.fdf:376
+    IGNORESYNCVALUES                         GlobalStrings.fdf:377
+    INFOPANEL_LEVEL                          GlobalStrings.fdf:378
+    INFOPANEL_LEVEL_CLASS                    GlobalStrings.fdf:379
+    INSANE                                   GlobalStrings.fdf:380
+    INTELLECT                                GlobalStrings.fdf:381
+    INTELLECT_HILIGHT                        GlobalStrings.fdf:382
+    INTELLIGENCE                             GlobalStrings.fdf:383
+    INVENTORY                                GlobalStrings.fdf:384
+    INVULNERABLE                             GlobalStrings.fdf:385
+    ITEM_NAME_HOTKEY                         GlobalStrings.fdf:387
+    ITEM_USE_TOOLTIP                         GlobalStrings.fdf:386
+    KEY_ACCEPT                               GlobalStrings.fdf:388
+    KEY_ADD                                  GlobalStrings.fdf:389
+    KEY_ADVANCED_OPTIONS                     GlobalStrings.fdf:390
+    KEY_AGREE                                GlobalStrings.fdf:391
+    KEY_ALLIES                               GlobalStrings.fdf:392
+    KEY_BACK                                 GlobalStrings.fdf:394
+    KEY_BACK_ARROW                           GlobalStrings.fdf:395
+    KEY_BATTLE_NET                           GlobalStrings.fdf:393
+    KEY_CAMPAIGN                             GlobalStrings.fdf:396
+    KEY_CANCEL                               GlobalStrings.fdf:397
+    KEY_CHANGE_PASSWORD                      GlobalStrings.fdf:398
+    KEY_CHANNEL                              GlobalStrings.fdf:399
+    KEY_CHANNEL_TAB                          GlobalStrings.fdf:400
+    KEY_CHAT                                 GlobalStrings.fdf:401
+    KEY_CINEMATICS                           GlobalStrings.fdf:402
+    KEY_COLON_NAME                           GlobalStrings.fdf:403
+    KEY_COLON_PASSWORD                       GlobalStrings.fdf:404
+    KEY_COLON_TEAM                           GlobalStrings.fdf:405
+    KEY_CREATE_GAME                          GlobalStrings.fdf:406
+    KEY_CREATE_NEW_ACCOUNT                   GlobalStrings.fdf:407
+    KEY_CREDITS                              GlobalStrings.fdf:408
+    KEY_CUSTOM_GAME                          GlobalStrings.fdf:409
+    KEY_DEBUG                                GlobalStrings.fdf:410
+    KEY_DECLINE                              GlobalStrings.fdf:411
+    KEY_DELETE                               GlobalStrings.fdf:412
+    KEY_DISAGREE                             GlobalStrings.fdf:413
+    KEY_EDIT_GAME_FILTERS                    GlobalStrings.fdf:414
+    KEY_END_GAME                             GlobalStrings.fdf:415
+    KEY_ENTER_CHAT                           GlobalStrings.fdf:416
+    KEY_EXIT                                 GlobalStrings.fdf:417
+    KEY_EXIT_BNET                            GlobalStrings.fdf:418
+    KEY_EXIT_PROGRAM                         GlobalStrings.fdf:419
+    KEY_FRIENDS_TAB                          GlobalStrings.fdf:420
+    KEY_GAMEPLAY                             GlobalStrings.fdf:422
+    KEY_GAME_SETTINGS                        GlobalStrings.fdf:421
+    KEY_HELP                                 GlobalStrings.fdf:423
+    KEY_INVITE                               GlobalStrings.fdf:424
+    KEY_JOIN_CHANNEL                         GlobalStrings.fdf:425
+    KEY_JOIN_GAME                            GlobalStrings.fdf:426
+    KEY_LADDERS                              GlobalStrings.fdf:427
+    KEY_LOAD                                 GlobalStrings.fdf:428
+    KEY_LOAD_GAME                            GlobalStrings.fdf:429
+    KEY_LOAD_SAVED_GAME                      GlobalStrings.fdf:430
+    KEY_LOCAL_AREA_NETWORK                   GlobalStrings.fdf:431
+    KEY_LOG                                  GlobalStrings.fdf:432
+    KEY_LOGON                                GlobalStrings.fdf:433
+    KEY_MAP_INFO                             GlobalStrings.fdf:434
+    KEY_MAP_SELECTION                        GlobalStrings.fdf:435
+    KEY_MENU                                 GlobalStrings.fdf:436
+    KEY_MULTIPLAYER                          GlobalStrings.fdf:437
+    KEY_NEXT_ARROW                           GlobalStrings.fdf:438
+    KEY_OK                                   GlobalStrings.fdf:439
+    KEY_OPTIONS                              GlobalStrings.fdf:440
+    KEY_OVERWRITE                            GlobalStrings.fdf:441
+    KEY_PAUSE_GAME                           GlobalStrings.fdf:442
+    KEY_PLAY_GAME                            GlobalStrings.fdf:443
+    KEY_PREVIOUS_MENU                        GlobalStrings.fdf:444
+    KEY_QUESTS                               GlobalStrings.fdf:447
+    KEY_QUIT                                 GlobalStrings.fdf:445
+    KEY_QUIT_MISSION                         GlobalStrings.fdf:446
+    KEY_REPLAY                               GlobalStrings.fdf:448
+    KEY_RESTART_MISSION                      GlobalStrings.fdf:449
+    KEY_RESUME_GAME                          GlobalStrings.fdf:450
+    KEY_RESUME_PLAY                          GlobalStrings.fdf:451
+    KEY_RETURN_TO_GAME                       GlobalStrings.fdf:452
+    KEY_SAVE                                 GlobalStrings.fdf:453
+    KEY_SAVE_E                               GlobalStrings.fdf:454
+    KEY_SAVE_GAME                            GlobalStrings.fdf:455
+    KEY_SAVE_REPLAY                          GlobalStrings.fdf:456
+    KEY_SELECT                               GlobalStrings.fdf:457
+    KEY_SINGLE_PLAYER                        GlobalStrings.fdf:458
+    KEY_SOUND                                GlobalStrings.fdf:459
+    KEY_STANDARD_GAME                        GlobalStrings.fdf:460
+    KEY_START_GAME                           GlobalStrings.fdf:461
+    KEY_START_REPLAY                         GlobalStrings.fdf:462
+    KEY_TCPIP                                GlobalStrings.fdf:463
+    KEY_TEAM_GAME                            GlobalStrings.fdf:464
+    KEY_TIPS                                 GlobalStrings.fdf:465
+    KEY_TOURNAMENTS                          GlobalStrings.fdf:466
+    KEY_VIDEO                                GlobalStrings.fdf:467
+    KEY_VIEW_REPLAY                          GlobalStrings.fdf:468
+    KEY_VIEW_TERMS_OF_USE                    GlobalStrings.fdf:469
+    LABEL                                    GlobalStrings.fdf:470
+    LAN_GAME_SETUP_INFO                      GlobalStrings.fdf:472
+    LAN_GAME_SETUP_TITLE                     GlobalStrings.fdf:471
+    LATENCY_INFO1                            GlobalStrings.fdf:473
+    LATENCY_INFO2                            GlobalStrings.fdf:474
+    LEVEL                                    GlobalStrings.fdf:475
+    LOAD                                     GlobalStrings.fdf:476
+    LOADING_LOADING                          GlobalStrings.fdf:477
+    LOADING_PRESS_A_KEY                      GlobalStrings.fdf:478
+    LOADING_WAITING_FOR_PLAYERS              GlobalStrings.fdf:479
+    LOAD_BATTLENET_INFO                      GlobalStrings.fdf:480
+    LOAD_GAME                                GlobalStrings.fdf:481
+    LOAD_MULTIPLAYER_SAVED_GAME              GlobalStrings.fdf:482
+    LOAD_SINGLEPLAYER_SAVED_GAME             GlobalStrings.fdf:483
+    LOCAL_GAME                               GlobalStrings.fdf:484
+    LOCAL_NETWORK_GAMES                      GlobalStrings.fdf:485
+    LOCAL_PLAYER                             GlobalStrings.fdf:486
+    LOG                                      GlobalStrings.fdf:487
+    LOW                                      GlobalStrings.fdf:488
+    LUMBER                                   GlobalStrings.fdf:489
+    MAIN_MENU                                GlobalStrings.fdf:490
+    MANA_STONES                              GlobalStrings.fdf:491
+    MAP_EXPLORED                             GlobalStrings.fdf:492
+    MEDIUM                                   GlobalStrings.fdf:493
+    MELEE                                    GlobalStrings.fdf:494
+    MELEE_UPGRADE                            GlobalStrings.fdf:495
+    MENU                                     GlobalStrings.fdf:496
+    MESSAGE_LOG                              GlobalStrings.fdf:498
+    MESSAGING                                GlobalStrings.fdf:497
+    MINIMAPALLYCOLORTOOLTIP                  GlobalStrings.fdf:500
+    MINIMAPSIGNALTOOLTIP                     GlobalStrings.fdf:501
+    MINIMAPTERRAINTOOLTIP                    GlobalStrings.fdf:499
+    MISS                                     GlobalStrings.fdf:502
+    MISSING_MAP                              GlobalStrings.fdf:503
+    MISSION_OBJECTIVES                       GlobalStrings.fdf:504
+    MONTH_01                                 DateStrings.fdf:12
+    MONTH_02                                 DateStrings.fdf:13
+    MONTH_03                                 DateStrings.fdf:14
+    MONTH_04                                 DateStrings.fdf:15
+    MONTH_05                                 DateStrings.fdf:16
+    MONTH_06                                 DateStrings.fdf:17
+    MONTH_07                                 DateStrings.fdf:18
+    MONTH_08                                 DateStrings.fdf:19
+    MONTH_09                                 DateStrings.fdf:20
+    MONTH_10                                 DateStrings.fdf:21
+    MONTH_11                                 DateStrings.fdf:22
+    MONTH_12                                 DateStrings.fdf:23
+    MOVEMENT_SOUNDS                          GlobalStrings.fdf:505
+    MOVESPEEDAVERAGE                         GlobalStrings.fdf:508
+    MOVESPEEDFAST                            GlobalStrings.fdf:509
+    MOVESPEEDSLOW                            GlobalStrings.fdf:507
+    MOVESPEEDVERYFAST                        GlobalStrings.fdf:510
+    MOVESPEEDVERYSLOW                        GlobalStrings.fdf:506
+    NAME                                     GlobalStrings.fdf:511
+    NEED_AT_LEAST_TWO                        GlobalStrings.fdf:512
+    NEED_MORE_TEAMS                          GlobalStrings.fdf:513
+    NEED_MORE_THAN_ONE                       GlobalStrings.fdf:514
+    NETERROR_BADMAP                          NetworkStrings.fdf:110
+    NETERROR_BADREPLAYVERSION                NetworkStrings.fdf:93
+    NETERROR_CANTCONNECTBNET                 NetworkStrings.fdf:89
+    NETERROR_CANTLOADREPLAYDATA              NetworkStrings.fdf:91
+    NETERROR_CANTLOADREPLAYFILE              NetworkStrings.fdf:90
+    NETERROR_CANTLOADREPLAYMAP               NetworkStrings.fdf:92
+    NETERROR_COULDNOTCONNECT                 NetworkStrings.fdf:85
+    NETERROR_CREATEGAMEFAILED                NetworkStrings.fdf:82
+    NETERROR_CUSTOMGAMEDISABLED              NetworkStrings.fdf:86
+    NETERROR_DEFAULTERROR                    NetworkStrings.fdf:74
+    NETERROR_DIFFERENTSAVEFILE               NetworkStrings.fdf:111
+    NETERROR_EMPTYGAMENAMESPECIFIED          NetworkStrings.fdf:81
+    NETERROR_JOINGAMEFAILED                  NetworkStrings.fdf:83
+    NETERROR_JOINGAMENOTFOUND                NetworkStrings.fdf:88
+    NETERROR_JOINTEAMCANTCONNECT             NetworkStrings.fdf:98
+    NETERROR_JOINTEAMGAMENOTFOUND            NetworkStrings.fdf:97
+    NETERROR_LOGINNOPASSWORD                 NetworkStrings.fdf:62
+    NETERROR_LOGINNOUSERNAME                 NetworkStrings.fdf:61
+    NETERROR_MAPAUTHFAILED                   NetworkStrings.fdf:100
+    NETERROR_MAPFILEBADSIZE                  NetworkStrings.fdf:101
+    NETERROR_MAPFILEINCOMPLETE               NetworkStrings.fdf:104
+    NETERROR_MAPFILENAMEINVALID              NetworkStrings.fdf:106
+    NETERROR_MAPFILENOTFOUND                 NetworkStrings.fdf:102
+    NETERROR_MAPFILEREAD                     NetworkStrings.fdf:103
+    NETERROR_MAPFILEWRITE                    NetworkStrings.fdf:105
+    NETERROR_MAPLOADERROR                    NetworkStrings.fdf:79
+    NETERROR_NEWPASSWORDMISMATCH             NetworkStrings.fdf:72
+    NETERROR_NEWPASSWORDTOOSHORT             NetworkStrings.fdf:68
+    NETERROR_NEWUSERNAMEPASSWORD             NetworkStrings.fdf:73
+    NETERROR_NOCHANNELNAME                   NetworkStrings.fdf:94
+    NETERROR_NOCURRENTPASSWORD               NetworkStrings.fdf:69
+    NETERROR_NOGAMENAMESPECIFIED             NetworkStrings.fdf:80
+    NETERROR_NOGAMESPECIFIED                 NetworkStrings.fdf:75
+    NETERROR_NOGAMETYPESELECTED              NetworkStrings.fdf:96
+    NETERROR_NOMAPSELECTED                   NetworkStrings.fdf:76
+    NETERROR_NONEWPASSWORD                   NetworkStrings.fdf:70
+    NETERROR_NOPASSWORD                      NetworkStrings.fdf:60
+    NETERROR_NOPLAYERNAMESPECIFIED           NetworkStrings.fdf:99
+    NETERROR_NOREALMSELECTED                 NetworkStrings.fdf:84
+    NETERROR_NOREPLAYSELECTED                NetworkStrings.fdf:77
+    NETERROR_NOSAVEDGAMESELECTED             NetworkStrings.fdf:78
+    NETERROR_NOUSERNAME                      NetworkStrings.fdf:59
+    NETERROR_PASSWORDMISMATCH                NetworkStrings.fdf:64
+    NETERROR_PASSWORDTOOSHORT                NetworkStrings.fdf:67
+    NETERROR_REPEATNEWPASSWORD               NetworkStrings.fdf:71
+    NETERROR_REPEATPASSWORD                  NetworkStrings.fdf:63
+    NETERROR_SAVEGAMENOTFOUND                NetworkStrings.fdf:109
+    NETERROR_STANDARDGAMEDISABLED            NetworkStrings.fdf:87
+    NETERROR_TEAMMATECOUNT                   NetworkStrings.fdf:107
+    NETERROR_TEAMMUSTBEFULL                  NetworkStrings.fdf:95
+    NETERROR_USERNAMEPASSWORD                NetworkStrings.fdf:65
+    NETERROR_USERNAMETOOSHORT                NetworkStrings.fdf:66
+    NETERROR_WOULDFLOOD                      NetworkStrings.fdf:108
+    NETERROR_WRONGMAPINSAVEFILE              NetworkStrings.fdf:112
+    NETMESSAGE_ACCOUNTCREATE                 NetworkStrings.fdf:115
+    NETMESSAGE_ANONFINDCANCELING             NetworkStrings.fdf:120
+    NETMESSAGE_ANONFINDFOUND                 NetworkStrings.fdf:119
+    NETMESSAGE_ANONFINDINPROGRESS            NetworkStrings.fdf:118
+    NETMESSAGE_ANONFINDREQUEST               NetworkStrings.fdf:117
+    NETMESSAGE_ANONJOINTIMEOUT               NetworkStrings.fdf:122
+    NETMESSAGE_ANONJOINWAIT                  NetworkStrings.fdf:121
+    NETMESSAGE_NOPROFILE                     NetworkStrings.fdf:125
+    NETMESSAGE_PASSWORDCHANGE                NetworkStrings.fdf:116
+    NETMESSAGE_PLAYERJOINED                  NetworkStrings.fdf:123
+    NETMESSAGE_PLAYERLEFT                    NetworkStrings.fdf:124
+    NETWORK_LATENCY                          GlobalStrings.fdf:515
+    NEW_PASSWORD                             GlobalStrings.fdf:516
+    NIGHT_ELF                                GlobalStrings.fdf:517
+    NO                                       GlobalStrings.fdf:520
+    NONE                                     GlobalStrings.fdf:518
+    NORMAL                                   GlobalStrings.fdf:519
+    NO_OBSERVERS                             GlobalStrings.fdf:521
+    OBSERVER                                 GlobalStrings.fdf:522
+    OBSERVERS_ON_DEFEAT                      GlobalStrings.fdf:523
+    OCCUPIED                                 GlobalStrings.fdf:524
+    OFF                                      GlobalStrings.fdf:525
+    OK                                       GlobalStrings.fdf:526
+    OK_WHITE                                 GlobalStrings.fdf:527
+    ON                                       GlobalStrings.fdf:528
+    ONE_ON_ONE                               GlobalStrings.fdf:529
+    ONLY_TERRAIN_REVEALED                    GlobalStrings.fdf:530
+    OPEN                                     GlobalStrings.fdf:531
+    OPTIONS                                  GlobalStrings.fdf:532
+    OPTIONS_CONFIRM_INFO                     GlobalStrings.fdf:533
+    OPTIONS_CONFIRM_TIMEOUT                  GlobalStrings.fdf:535
+    OPTIONS_CONFIRM_TITLE                    GlobalStrings.fdf:534
+    ORC                                      GlobalStrings.fdf:536
+    OUTOFSTOCKTOOLTIP                        GlobalStrings.fdf:538
+    OUTPUTNETCOMMANDS                        GlobalStrings.fdf:539
+    OUT_OF_TIMEOUTS                          GlobalStrings.fdf:537
+    OVERVIEW_COLUMN0                         GlobalStrings.fdf:540
+    OVERVIEW_COLUMN1                         GlobalStrings.fdf:541
+    OVERVIEW_COLUMN2                         GlobalStrings.fdf:542
+    OVERVIEW_COLUMN3                         GlobalStrings.fdf:543
+    OVERVIEW_COLUMN4                         GlobalStrings.fdf:544
+    OVERWRITE                                GlobalStrings.fdf:545
+    OVERWRITE_MESSAGE                        GlobalStrings.fdf:547
+    OVERWRITE_REPLAY_MESSAGE                 GlobalStrings.fdf:548
+    OVERWRITE_SAVED_GAME                     GlobalStrings.fdf:546
+    PASSWORD                                 GlobalStrings.fdf:551
+    PATCH_FAILED                             GlobalStrings.fdf:550
+    PATCH_RESTART                            GlobalStrings.fdf:549
+    PATH_OF_THE_DAMNED                       GlobalStrings.fdf:552
+    PAUSE_GAME                               GlobalStrings.fdf:553
+    PAUSE_GAME_NOTIFY                        GlobalStrings.fdf:554
+    PLAYER                                   GlobalStrings.fdf:558
+    PLAYERS                                  GlobalStrings.fdf:560
+    PLAYER_DEFEATED                          GlobalStrings.fdf:555
+    PLAYER_LEFT_GAME                         GlobalStrings.fdf:556
+    PLAYER_NAME                              GlobalStrings.fdf:559
+    PLAYER_VICTORIOUS                        GlobalStrings.fdf:557
+    POSITIONAL_AUDIO                         GlobalStrings.fdf:561
+    PRIMARY_ATTRIBUTE                        GlobalStrings.fdf:562
+    PRIVATE_GAME                             GlobalStrings.fdf:563
+    PROFILE_LIST                             GlobalStrings.fdf:568
+    PROFILE_MESSAGE                          GlobalStrings.fdf:564
+    PROFILE_NEEDS_A_NAME                     GlobalStrings.fdf:566
+    PROFILE_NEW                              GlobalStrings.fdf:567
+    PROFILE_TIP                              GlobalStrings.fdf:565
+    PUBLIC_GAME                              GlobalStrings.fdf:569
+    QUESTACCEPT                              GlobalStrings.fdf:570
+    QUESTCOMPLETED                           GlobalStrings.fdf:571
+    QUESTCOMPONENTS                          GlobalStrings.fdf:572
+    QUESTDEFEATCONDITIONS                    GlobalStrings.fdf:573
+    QUESTDESCRIPTION                         GlobalStrings.fdf:574
+    QUESTFAILED                              GlobalStrings.fdf:575
+    QUESTNEEDTODISCOVER                      GlobalStrings.fdf:581
+    QUESTNOTCOMPLETED                        GlobalStrings.fdf:582
+    QUESTNOTDISCOVERED                       GlobalStrings.fdf:580
+    QUESTREQUIRED                            GlobalStrings.fdf:583
+    QUESTS                                   GlobalStrings.fdf:577
+    QUESTSMAIN                               GlobalStrings.fdf:578
+    QUESTSOPTIONAL                           GlobalStrings.fdf:579
+    QUESTSTATUSLABEL                         GlobalStrings.fdf:576
+    QUIT                                     GlobalStrings.fdf:584
+    QUIT_MISSION                             GlobalStrings.fdf:585
+    RANDOM                                   GlobalStrings.fdf:586
+    RANGED_UPGRADE                           GlobalStrings.fdf:587
+    REPEAT_NEW_PASSWORD                      GlobalStrings.fdf:588
+    REPEAT_PASSWORD                          GlobalStrings.fdf:589
+    REPLAY_CONFIRM                           GlobalStrings.fdf:590
+    REPLAY_CONFIRM_DESC                      GlobalStrings.fdf:591
+    REPLAY_CONFIRM_GA_BUILD                  GlobalStrings.fdf:595
+    REPLAY_CONFIRM_GA_NETVERSION             GlobalStrings.fdf:594
+    REPLAY_CONFIRM_RE_BUILD                  GlobalStrings.fdf:593
+    REPLAY_CONFIRM_RE_NETVERSION             GlobalStrings.fdf:592
+    REPLAY_OPTIONS                           GlobalStrings.fdf:596
+    REPLAY_SAVED                             GlobalStrings.fdf:597
+    REPLAY_SPEED_AT                          GlobalStrings.fdf:604
+    REPLAY_TOOLTIP_LOOP                      GlobalStrings.fdf:602
+    REPLAY_TOOLTIP_PAUSE                     GlobalStrings.fdf:598
+    REPLAY_TOOLTIP_RESTART                   GlobalStrings.fdf:601
+    REPLAY_TOOLTIP_SPEED_DOWN                GlobalStrings.fdf:600
+    REPLAY_TOOLTIP_SPEED_UP                  GlobalStrings.fdf:599
+    REPLAY_VISION                            GlobalStrings.fdf:603
+    REQUIREDLEVELTOOLTIP                     GlobalStrings.fdf:605
+    REQUIRESTOOLTIP                          GlobalStrings.fdf:606
+    RERECORDSYNCVALUES                       GlobalStrings.fdf:607
+    RESEARCHING                              GlobalStrings.fdf:608
+    RESOURCES_COLUMN0                        GlobalStrings.fdf:614
+    RESOURCES_COLUMN1                        GlobalStrings.fdf:615
+    RESOURCES_COLUMN2                        GlobalStrings.fdf:616
+    RESOURCES_COLUMN3                        GlobalStrings.fdf:617
+    RESOURCES_COLUMN4                        GlobalStrings.fdf:618
+    RESOURCE_TRADING                         GlobalStrings.fdf:609
+    RESOURCE_UBERTIP_GOLD                    GlobalStrings.fdf:610
+    RESOURCE_UBERTIP_LUMBER                  GlobalStrings.fdf:611
+    RESOURCE_UBERTIP_SUPPLY                  GlobalStrings.fdf:613
+    RESOURCE_UBERTIP_UPKEEP                  GlobalStrings.fdf:612
+    RESTART                                  GlobalStrings.fdf:619
+    RESUME_GAME_NOTIFY                       GlobalStrings.fdf:620
+    REVIVE_AT_ALTAR                          GlobalStrings.fdf:621
+    REVIVING                                 GlobalStrings.fdf:622
+    SAVE                                     GlobalStrings.fdf:623
+    SAVE_ERROR_BAD_SAVE                      GlobalStrings.fdf:624
+    SAVE_ERROR_MISSING_MAP                   GlobalStrings.fdf:625
+    SAVE_GAME                                GlobalStrings.fdf:626
+    SAVE_REPLAY                              GlobalStrings.fdf:627
+    SAVING_GAME                              GlobalStrings.fdf:628
+    SCORESCREEN_TAB0                         GlobalStrings.fdf:629
+    SCORESCREEN_TAB1                         GlobalStrings.fdf:630
+    SCORESCREEN_TAB2                         GlobalStrings.fdf:631
+    SCORESCREEN_TAB3                         GlobalStrings.fdf:632
+    SCREENCAP_MESSAGE                        GlobalStrings.fdf:633
+    SELECTTARGET                             GlobalStrings.fdf:635
+    SELECT_DIFFICULTY_LEVEL                  GlobalStrings.fdf:634
+    SEND_TO_ALLIES                           GlobalStrings.fdf:636
+    SEND_TO_EVERYONE                         GlobalStrings.fdf:638
+    SEND_TO_OBSERVERS                        GlobalStrings.fdf:637
+    SHARE_UNITS                              GlobalStrings.fdf:639
+    SHARE_VISION                             GlobalStrings.fdf:640
+    SHORT                                    GlobalStrings.fdf:641
+    SINGLE_PLAYER_PROFILES                   GlobalStrings.fdf:642
+    SKIP_TUTORIAL                            GlobalStrings.fdf:643
+    SLOW                                     GlobalStrings.fdf:644
+    SLOWEST                                  GlobalStrings.fdf:645
+    SOLO_GAMES                               GlobalStrings.fdf:646
+    SOUND                                    GlobalStrings.fdf:647
+    SOUND_3D_PROVIDER_FAILED                 GlobalStrings.fdf:649
+    SOUND_BASESERVICES_FAILED                GlobalStrings.fdf:650
+    SOUND_BASESERVICES_FELLBACK              GlobalStrings.fdf:651
+    SOUND_OPTIONS                            GlobalStrings.fdf:648
+    SPEED                                    GlobalStrings.fdf:652
+    SQUELCH_PLAYER_NOTIFY                    GlobalStrings.fdf:653
+    STILL                                    GlobalStrings.fdf:654
+    STONES                                   GlobalStrings.fdf:655
+    STRENGTH                                 GlobalStrings.fdf:656
+    STRENGTH_HILIGHT                         GlobalStrings.fdf:657
+    SUBTITLES                                GlobalStrings.fdf:658
+    SWITCH_MONITORS                          GlobalStrings.fdf:659
+    TAX                                      GlobalStrings.fdf:660
+    TEAM                                     GlobalStrings.fdf:661
+    TEAMS                                    GlobalStrings.fdf:662
+    TEAM_FORMAT                              GlobalStrings.fdf:663
+    TEAM_GAMES                               GlobalStrings.fdf:664
+    THE_INVASION_OF_KALIMDOR                 GlobalStrings.fdf:665
+    THE_SCOURGE_OF_LORDAERON                 GlobalStrings.fdf:666
+    THRALLS_TRAINING                         GlobalStrings.fdf:667
+    THREE_TEAM_PLAY                          GlobalStrings.fdf:668
+    TIMER_COUNTDOWN                          GlobalStrings.fdf:671
+    TIME_OF_DAY_TOOLTIP                      GlobalStrings.fdf:669
+    TIME_OF_DAY_UBERTIP                      GlobalStrings.fdf:670
+    TIPS                                     GlobalStrings.fdf:672
+    TOS                                      GlobalStrings.fdf:673
+    TRAINING                                 GlobalStrings.fdf:674
+    TWO_TEAM_PLAY                            GlobalStrings.fdf:675
+    TWO_TO_EIGHT_PLAYERS                     GlobalStrings.fdf:676
+    TWO_TO_FOUR_PLAYERS                      GlobalStrings.fdf:677
+    TWO_TO_TWELVE_PLAYERS                    GlobalStrings.fdf:678
+    UNDEAD                                   GlobalStrings.fdf:679
+    UNDISCOVERED_QUEST                       GlobalStrings.fdf:680
+    UNIT_COLUMN0                             GlobalStrings.fdf:691
+    UNIT_COLUMN1                             GlobalStrings.fdf:692
+    UNIT_COLUMN2                             GlobalStrings.fdf:693
+    UNIT_COLUMN3                             GlobalStrings.fdf:694
+    UNIT_COLUMN4                             GlobalStrings.fdf:695
+    UNIT_SOUNDS                              GlobalStrings.fdf:696
+    UNKNOWN                                  GlobalStrings.fdf:681
+    UNKNOWNMAP_DESCRIPTION                   GlobalStrings.fdf:701
+    UNKNOWNMAP_MAPSIZE                       GlobalStrings.fdf:699
+    UNKNOWNMAP_PLAYERCOUNT                   GlobalStrings.fdf:698
+    UNKNOWNMAP_SUGGESTEDPLAYERS              GlobalStrings.fdf:697
+    UNKNOWNMAP_TILESET                       GlobalStrings.fdf:700
+    UNRANKED                                 GlobalStrings.fdf:702
+    UNSQUELCH_PLAYER_NOTIFY                  GlobalStrings.fdf:703
+    UPDATE_FAILED                            GlobalStrings.fdf:310
+    UPGRADE_ARMOR                            GlobalStrings.fdf:686
+    UPGRADE_ARTILLERY                        GlobalStrings.fdf:685
+    UPGRADE_MELEE                            GlobalStrings.fdf:683
+    UPGRADE_RANGED                           GlobalStrings.fdf:684
+    UPGRADE_TOOLTIP                          GlobalStrings.fdf:682
+    UPKEEP_HIGH                              GlobalStrings.fdf:689
+    UPKEEP_LOW                               GlobalStrings.fdf:688
+    UPKEEP_NONE                              GlobalStrings.fdf:687
+    UPKEEP_OBSERVING                         GlobalStrings.fdf:690
+    UPPER_BUTTON_ALLY_TIP                    GlobalStrings.fdf:707
+    UPPER_BUTTON_ALLY_UBER                   GlobalStrings.fdf:708
+    UPPER_BUTTON_CHAT_TIP                    GlobalStrings.fdf:709
+    UPPER_BUTTON_CHAT_UBER                   GlobalStrings.fdf:710
+    UPPER_BUTTON_LOG_TIP                     GlobalStrings.fdf:711
+    UPPER_BUTTON_LOG_UBER                    GlobalStrings.fdf:712
+    UPPER_BUTTON_MENU_TIP                    GlobalStrings.fdf:705
+    UPPER_BUTTON_MENU_UBER                   GlobalStrings.fdf:706
+    UPPER_BUTTON_QUEST_TIP                   GlobalStrings.fdf:713
+    UPPER_BUTTON_QUEST_UBER                  GlobalStrings.fdf:714
+    UP_ONE_LEVEL                             GlobalStrings.fdf:704
+    USERLIST                                 GlobalStrings.fdf:717
+    USE_INPUT_SPROCKETS                      GlobalStrings.fdf:715
+    USE_MAP_SETTINGS                         GlobalStrings.fdf:716
+    VIDEO                                    GlobalStrings.fdf:718
+    VIDEO_OPTIONS                            GlobalStrings.fdf:719
+    VIEW_REPLAY                              GlobalStrings.fdf:720
+    WAITING_FOR_HOST                         GlobalStrings.fdf:722
+    WAITING_FOR_PLAYERS                      GlobalStrings.fdf:721
+    WARCRAFT_III_TIPS                        GlobalStrings.fdf:723
+    WEB_WARNING                              GlobalStrings.fdf:724
+    WEB_WARNING_LADDER                       GlobalStrings.fdf:726
+    WEB_WARNING_MAC                          GlobalStrings.fdf:725
+    YES                                      GlobalStrings.fdf:728
+
+## 四、文本承载属性值形态矩阵（属性 × 形态 → 计数）
+  attr                        UPPER_IDENT   IDENT_OTHER_CASE  LITERAL_OTHER
+  AlphaMode                            10                  0              0
+  BackdropBackground                    0                 53            147
+  BackdropBottomFile                    0                  0              4
+  BackdropCornerFile                    0                  0              4
+  BackdropCornerFlags                   0                  0            121
+  BackdropEdgeFile                      0                 35             82
+  BackdropLeftFile                      0                  0              4
+  BackdropRightFile                     0                  0              4
+  BackdropTopFile                       0                  0              4
+  BackgroundArt                         0                  0             15
+  BarTexture                            0                  1              0
+  ButtonText                            0                146              0
+  CheckBoxCheckHighlight                0                  7              0
+  CheckBoxDisabledCheckHighlight            0                  4              0
+  CheckedTexture                        0                  1              0
+  ControlBackdrop                       0                 80              0
+  ControlDisabledBackdrop               0                 43              0
+  ControlDisabledPushedBackdrop            0                  2              0
+  ControlFocusHighlight                 0                  3              0
+  ControlMouseOverHighlight             0                 18              0
+  ControlPushedBackdrop                 0                 22              0
+  ControlShortcutKey                  123                  0              0
+  ControlStyle                          2                  0             17
+  DialogBackdrop                        0                 17              0
+  DisabledText                          0                  4              0
+  DisabledTexture                       0                  1              0
+  EditTextFrame                         0                 18              0
+  File                                  0                 28              0
+  Font                                  0                  9              0
+  FontFlags                            42                  0              0
+  FrameFont                             0                 77              0
+  HighlightAlphaFile                    0                  8             28
+  HighlightAlphaMode                   36                  0              0
+  HighlightText                         0                  4              0
+  HighlightType                        35                  0              0
+  Layer                                 4                  0              0
+  LayerStyle                           15                  0              1
+  ListBoxScrollBar                      0                  2              0
+  MenuItem                             66                  0              0
+  NormalText                            0                  4              0
+  NormalTexture                         0                  2              0
+  PopupArrowFrame                       0                 16              0
+  PopupMenuFrame                        0                 30              0
+  PopupTitleFrame                       0                 16              0
+  PushedTexture                         0                  2              0
+  ScrollBarDecButtonFrame               0                  2              0
+  ScrollBarIncButtonFrame               0                  2              0
+  SliderThumbButtonFrame                0                  8              0
+  TabFocusNext                          0                113              0
+  Text                                466                  4             10
+  TextAreaScrollBar                     0                  8              0
+  UseHighlight                          0                  1              0
+
+  分流判读（语料侧）：
+   - Text/MenuItem 值 = UPPER_IDENT 为主 → 字符串域引用（闭包见下）；
+     LITERAL_OTHER 例外逐条：
+       MainMenu.fdf:355 Text ''
+       MainMenu.fdf:369 Text ''
+       MainMenu.fdf:383 Text ''
+       MainMenu.fdf:397 Text ''
+       OptionsMenu.fdf:274 Text '1.0'
+       EscMenuOptionsPanel.fdf:264 Text '1.0'
+       QuestDialog.fdf:172 Text 'A Quest'
+       ScriptDialog.fdf:38 Text ''
+       SimpleInfoPanel.fdf:145 Text 'Retarded text'
+       TimerDialog.fdf:29 Text '00:00:00'
+     IDENT_OTHER_CASE 例外逐条（名引用候选）：
+       EscMenuOptionsPanel.fdf:107 Text 'Fastest'
+       QuestDialog.fdf:280 Text 'QuestListItemTitle'
+       QuestDialog.fdf:299 Text 'QuestItemListItemTitle'
+       SimpleInfoPanel.fdf:410 Text 'Upkeep'
+  Text/MenuItem 域引用闭包: UPPER 532 条，域内 531，miss 1 条:
+    MISS RESTART_MISSION
+  ButtonText（帧名引用）: 146 条全部命中语料 Frame 名集（miss []）
+  NormalText/DisabledText/HighlightText（String 模板名引用）: 12 条全部命中语料 String 模板名集（miss []）
+  ControlShortcutKey 值清单（内联单字符，引擎侧 a-z→A-Z 折叠，语料已全大写）:
+    'A' x22
+    'B' x10
+    'C' x8
+    'D' x6
+    'E' x4
+    'F' x1
+    'G' x5
+    'H' x2
+    'I' x1
+    'J' x3
+    'L' x11
+    'M' x4
+    'N' x1
+    'O' x13
+    'P' x6
+    'Q' x2
+    'R' x4
+    'S' x11
+    'T' x2
+    'V' x3
+    'X' x3
+    'Y' x1
+  FontFlags 值清单（旗标名串，引擎侧 Ordinal_504 分词+0x6f959c98 八名表比对）:
+    'FIXEDSIZE' x36
+    'PASSWORDFIELD' x6
+
+## 五、修饰文法普查（作用域=全部引号值+域值；BackdropCornerFlags 另域）
+  显示域 |X 后继分布: {'C': 177, 'N': 27, 'R': 162, 'c': 4, 'n': 75, 'r': 4}
+  结构域（旗标分隔符）|X 分布: {'B': 347, 'H': 20, 'I': 1, 'L': 107, 'R': 107, 'T': 108, 'U': 120}
+  颜色码开启 |C/|c+8hex: 181 处（裸 |C 非 8hex: 0）；关闭 |R/156 + |r 计入逐值配对
+  色码 ARGB 直方图（8hex 原样）:
+    ffffffff x79
+    fffed312 x36
+    FFFFFFFF x15
+    ffffcc00 x15
+    ffffff00 x7
+    ffff0000 x6
+    FFAAAAAA x4
+    FFFED312 x4
+    FF888888 x3
+    FFFF0000 x3
+    FF00FF00 x2
+    FF80D8FF x2
+    ff00ff00 x2
+    ff0000ff x1
+    ff7382C8 x1
+    ff888888 x1
+  开/闭配对不齐值（open!=close）: 24 条:
+    GlobalStrings.fdf:78 StringList BNET_JOIN_CHANNEL open=2 close=0
+    GlobalStrings.fdf:97 StringList BNET_TEAM_WAITING open=1 close=0
+    GlobalStrings.fdf:104 StringList BNET_CHAT_INVITE_MESSAGE open=2 close=1
+    GlobalStrings.fdf:328 StringList FILEPROGRESS_ERROR open=1 close=0
+    GlobalStrings.fdf:606 StringList REQUIRESTOOLTIP open=1 close=0
+    GlobalStrings.fdf:624 StringList SAVE_ERROR_BAD_SAVE open=1 close=0
+    GlobalStrings.fdf:625 StringList SAVE_ERROR_MISSING_MAP open=1 close=0
+    GlobalStrings.fdf:671 StringList TIMER_COUNTDOWN open=2 close=1
+    GlobalStrings.fdf:687 StringList UPKEEP_NONE open=1 close=0
+    GlobalStrings.fdf:688 StringList UPKEEP_LOW open=1 close=0
+    GlobalStrings.fdf:689 StringList UPKEEP_HIGH open=1 close=0
+    GlobalStrings.fdf:690 StringList UPKEEP_OBSERVING open=1 close=0
+    NetworkStrings.fdf:123 StringList NETMESSAGE_PLAYERJOINED open=1 close=0
+    NetworkStrings.fdf:124 StringList NETMESSAGE_PLAYERLEFT open=1 close=0
+    NetworkStrings.fdf:128 StringList CHATCOLOR_TALK_USER open=1 close=0
+    NetworkStrings.fdf:129 StringList CHATCOLOR_TALK_MESSAGE open=1 close=0
+    NetworkStrings.fdf:130 StringList CHATCOLOR_WHISPER_USER open=1 close=0
+    NetworkStrings.fdf:131 StringList CHATCOLOR_WHISPER_MESSAGE open=1 close=0
+    NetworkStrings.fdf:132 StringList CHATCOLOR_WHISPERSENT_USER open=1 close=0
+    NetworkStrings.fdf:133 StringList CHATCOLOR_WHISPERSENT_MESSAGE open=1 close=0
+    NetworkStrings.fdf:134 StringList CHATCOLOR_INFO_MESSAGE open=1 close=0
+    NetworkStrings.fdf:135 StringList CHATCOLOR_BROADCAST_MESSAGE open=1 close=0
+    NetworkStrings.fdf:136 StringList CHATCOLOR_EMOTE_MESSAGE open=1 close=0
+    NetworkStrings.fdf:137 StringList CHATCOLOR_ERROR_MESSAGE open=1 close=0
+  颜色码实例全清单（file:line 域/属性 ARGB 包裹段）:
+    GlobalStrings.fdf:19 StringList AGILITY_HILIGHT                    Cffffff00 wrap=敏捷
+    GlobalStrings.fdf:27 StringList ARMOR_FORT                         Cffffcc00 wrap=工事
+    GlobalStrings.fdf:28 StringList ARMOR_HERO                         Cffffcc00 wrap=英雄
+    GlobalStrings.fdf:29 StringList ARMOR_LARGE                        Cffffcc00 wrap=重型
+    GlobalStrings.fdf:30 StringList ARMOR_MEDIUM                       Cffffcc00 wrap=中型
+    GlobalStrings.fdf:31 StringList ARMOR_NORMAL                       Cffffcc00 wrap=普通
+    GlobalStrings.fdf:32 StringList ARMOR_SMALL                        Cffffcc00 wrap=轻型
+    GlobalStrings.fdf:33 StringList ARMOR_DIVINE                       Cffffcc00 wrap=神圣
+    GlobalStrings.fdf:34 StringList ARMOR_UNKNOWN                      Cffffcc00 wrap=未知
+    GlobalStrings.fdf:49 StringList BNET_STANDARD_GAME_TIP             Cfffed312 wrap=P
+    GlobalStrings.fdf:50 StringList BNET_TEAM_GAME_TIP                 Cfffed312 wrap=T
+    GlobalStrings.fdf:51 StringList BNET_CUSTOM_GAME_TIP               Cfffed312 wrap=G
+    GlobalStrings.fdf:52 StringList BNET_TOURNAMENT_GAME_TIP           Cfffed312 wrap=R
+    GlobalStrings.fdf:53 StringList BNET_FRIENDS_TIP                   Cfffed312 wrap=F
+    GlobalStrings.fdf:54 StringList BNET_CLANS_TIP                     Cfffed312 wrap=S
+    GlobalStrings.fdf:55 StringList BNET_LADDER_TIP                    Cfffed312 wrap=L
+    GlobalStrings.fdf:56 StringList BNET_OPTIONS_TIP                   Cfffed312 wrap=O
+    GlobalStrings.fdf:72 StringList BNET_FRIEND_MUTUAL_FRIEND          CFF888888 wrap=
+    GlobalStrings.fdf:73 StringList BNET_FRIEND_OFFLINE                CFF888888 wrap=(离线)
+    GlobalStrings.fdf:74 StringList BNET_FRIEND_ONLINE                 CFFFFFFFF wrap=(在线)
+    GlobalStrings.fdf:75 StringList BNET_FRIEND_AFK                    CFFAAAAAA wrap=
+    GlobalStrings.fdf:76 StringList BNET_FRIEND_DND                    CFFAAAAAA wrap=
+    GlobalStrings.fdf:78 StringList BNET_JOIN_CHANNEL                  Cffffffff wrap=
+    GlobalStrings.fdf:78 StringList BNET_JOIN_CHANNEL                  Cfffed312 wrap=
+    GlobalStrings.fdf:84 StringList BNET_PROFILE_XPTOOLTIP             Cfffed312 wrap=经验值：
+    GlobalStrings.fdf:85 StringList BNET_PROFILE_XPTOOLTIP_TEAM        Cfffed312 wrap=经验值：|排名：
+    GlobalStrings.fdf:85 StringList BNET_PROFILE_XPTOOLTIP_TEAM        Cfffed312 wrap=经验值：|排名：
+    GlobalStrings.fdf:97 StringList BNET_TEAM_WAITING                  Cff888888 wrap=
+    GlobalStrings.fdf:98 StringList BNET_TEAM_PLAYERLEFT               Cfffed312 wrap=%s
+    GlobalStrings.fdf:99 StringList BNET_INVITE_RESPONSE_INVALID       Cfffed312 wrap=%s
+    GlobalStrings.fdf:100 StringList BNET_INVITE_RESPONSE_UNABLE        Cfffed312 wrap=%s
+    GlobalStrings.fdf:101 StringList BNET_INVITE_RESPONSE_DECLINE       Cfffed312 wrap=%s
+    GlobalStrings.fdf:102 StringList BNET_INVITE_RESPONSE_JOINFAILED    Cfffed312 wrap=%s
+    GlobalStrings.fdf:104 StringList BNET_CHAT_INVITE_MESSAGE           Cfffed312 wrap=
+    GlobalStrings.fdf:104 StringList BNET_CHAT_INVITE_MESSAGE           Cff7382C8 wrap=
+    GlobalStrings.fdf:105 StringList BNET_INVITEE_FORMAT_STR            CFFFFFFFF wrap=%s
+    GlobalStrings.fdf:106 StringList BNET_INVITEE_INFO                  CFFFFFFFF wrap=接受|拒绝
+    GlobalStrings.fdf:106 StringList BNET_INVITEE_INFO                  CFFFFFFFF wrap=接受|拒绝
+    GlobalStrings.fdf:190 StringList COLON_LEVEL_FORMAT                 CFFFFFFFF wrap=%d
+    GlobalStrings.fdf:281 StringList DAMAGE_MAGIC                       Cffffcc00 wrap=魔法
+    GlobalStrings.fdf:282 StringList DAMAGE_MELEE                       Cffffcc00 wrap=普通
+    GlobalStrings.fdf:283 StringList DAMAGE_NORMAL                      Cffffcc00 wrap=普通
+    GlobalStrings.fdf:284 StringList DAMAGE_PIERCE                      Cffffcc00 wrap=刺穿
+    GlobalStrings.fdf:285 StringList DAMAGE_SIEGE                       Cffffcc00 wrap=围攻
+    GlobalStrings.fdf:286 StringList DAMAGE_CHAOS                       Cffffcc00 wrap=混乱
+    GlobalStrings.fdf:287 StringList DAMAGE_UNKNOWN                     Cffffcc00 wrap=未知
+    GlobalStrings.fdf:328 StringList FILEPROGRESS_ERROR                 Cffff0000 wrap=
+    GlobalStrings.fdf:331 StringList FORMATION_ON_TOOLTIP               Cfffed312 wrap=
+    GlobalStrings.fdf:332 StringList FORMATION_OFF_TOOLTIP              Cfffed312 wrap=
+    GlobalStrings.fdf:343 StringList GAMEOVER_CONTINUE_GAME             CFFFFFFFF wrap=C
+    GlobalStrings.fdf:344 StringList GAMEOVER_CONTINUE_OBSERVING        CFFFFFFFF wrap=O
+    GlobalStrings.fdf:349 StringList GAMEOVER_LOAD                      CFFFFFFFF wrap=L
+    GlobalStrings.fdf:351 StringList GAMEOVER_OK                        CFFFFFFFF wrap=O
+    GlobalStrings.fdf:352 StringList GAMEOVER_CONTINUE                  CFFFFFFFF wrap=C
+    GlobalStrings.fdf:353 StringList GAMEOVER_QUIT_GAME                 CFFFFFFFF wrap=Q
+    GlobalStrings.fdf:354 StringList GAMEOVER_QUIT_MISSION              CFFFFFFFF wrap=Q
+    GlobalStrings.fdf:355 StringList GAMEOVER_REDUCE_DIFFICULTY         CFFFFFFFF wrap=D
+    GlobalStrings.fdf:356 StringList GAMEOVER_RESTART                   CFFFFFFFF wrap=R
+    GlobalStrings.fdf:375 StringList IDLE_PEON                          Cfffed312 wrap=F8
+    GlobalStrings.fdf:382 StringList INTELLECT_HILIGHT                  Cffffff00 wrap=智力
+    GlobalStrings.fdf:385 StringList INVULNERABLE                       Cffff0000 wrap=无敌
+    GlobalStrings.fdf:386 StringList ITEM_USE_TOOLTIP                   CFFFED312 wrap=
+    GlobalStrings.fdf:387 StringList ITEM_NAME_HOTKEY                   cfffed312 wrap=
+    GlobalStrings.fdf:388 StringList KEY_ACCEPT                         Cffffffff wrap=A
+    GlobalStrings.fdf:389 StringList KEY_ADD                            Cffffffff wrap=A
+    GlobalStrings.fdf:390 StringList KEY_ADVANCED_OPTIONS               Cffffffff wrap=O
+    GlobalStrings.fdf:391 StringList KEY_AGREE                          Cffffffff wrap=G
+    GlobalStrings.fdf:392 StringList KEY_ALLIES                         Cfffed312 wrap=F11
+    GlobalStrings.fdf:393 StringList KEY_BATTLE_NET                     Cffffffff wrap=B
+    GlobalStrings.fdf:394 StringList KEY_BACK                           Cffffffff wrap=B
+    GlobalStrings.fdf:395 StringList KEY_BACK_ARROW                     Cffffffff wrap=B
+    GlobalStrings.fdf:396 StringList KEY_CAMPAIGN                       Cffffffff wrap=C
+    GlobalStrings.fdf:397 StringList KEY_CANCEL                         Cffffffff wrap=A
+    GlobalStrings.fdf:398 StringList KEY_CHANGE_PASSWORD                Cffffffff wrap=P
+    GlobalStrings.fdf:399 StringList KEY_CHANNEL                        Cffffffff wrap=H
+    GlobalStrings.fdf:400 StringList KEY_CHANNEL_TAB                    Cffffffff wrap=E
+    GlobalStrings.fdf:401 StringList KEY_CHAT                           Cfffed312 wrap=F12
+    GlobalStrings.fdf:402 StringList KEY_CINEMATICS                     Cffffffff wrap=C
+    GlobalStrings.fdf:403 StringList KEY_COLON_NAME                     Cffffffff wrap=N
+    GlobalStrings.fdf:404 StringList KEY_COLON_PASSWORD                 Cffffffff wrap=P
+    GlobalStrings.fdf:405 StringList KEY_COLON_TEAM                     Cffffffff wrap=E
+    GlobalStrings.fdf:406 StringList KEY_CREATE_GAME                    Cffffffff wrap=C
+    GlobalStrings.fdf:407 StringList KEY_CREATE_NEW_ACCOUNT             Cffffffff wrap=C
+    GlobalStrings.fdf:408 StringList KEY_CREDITS                        Cffffffff wrap=C
+    GlobalStrings.fdf:409 StringList KEY_CUSTOM_GAME                    Cffffffff wrap=G
+    GlobalStrings.fdf:410 StringList KEY_DEBUG                          Cffffffff wrap=E
+    GlobalStrings.fdf:411 StringList KEY_DECLINE                        Cffffffff wrap=D
+    GlobalStrings.fdf:412 StringList KEY_DELETE                         Cffffffff wrap=D
+    GlobalStrings.fdf:413 StringList KEY_DISAGREE                       Cffffffff wrap=D
+    GlobalStrings.fdf:414 StringList KEY_EDIT_GAME_FILTERS              Cffffffff wrap=E
+    GlobalStrings.fdf:415 StringList KEY_END_GAME                       Cffffffff wrap=E
+    GlobalStrings.fdf:416 StringList KEY_ENTER_CHAT                     Cffffffff wrap=C
+    GlobalStrings.fdf:417 StringList KEY_EXIT                           Cffffffff wrap=X
+    GlobalStrings.fdf:418 StringList KEY_EXIT_BNET                      Cffffffff wrap=X
+    GlobalStrings.fdf:419 StringList KEY_EXIT_PROGRAM                   Cffffffff wrap=X
+    GlobalStrings.fdf:420 StringList KEY_FRIENDS_TAB                    Cffffffff wrap=F
+    GlobalStrings.fdf:421 StringList KEY_GAME_SETTINGS                  Cffffffff wrap=S
+    GlobalStrings.fdf:422 StringList KEY_GAMEPLAY                       Cffffffff wrap=G
+    GlobalStrings.fdf:423 StringList KEY_HELP                           Cffffffff wrap=H
+    GlobalStrings.fdf:424 StringList KEY_INVITE                         Cffffffff wrap=I
+    GlobalStrings.fdf:425 StringList KEY_JOIN_CHANNEL                   Cffffffff wrap=J
+    GlobalStrings.fdf:426 StringList KEY_JOIN_GAME                      Cffffffff wrap=J
+    GlobalStrings.fdf:427 StringList KEY_LADDERS                        Cffffffff wrap=L
+    GlobalStrings.fdf:428 StringList KEY_LOAD                           Cffffffff wrap=L
+    GlobalStrings.fdf:429 StringList KEY_LOAD_GAME                      Cffffffff wrap=L
+    GlobalStrings.fdf:430 StringList KEY_LOAD_SAVED_GAME                Cffffffff wrap=L
+    GlobalStrings.fdf:431 StringList KEY_LOCAL_AREA_NETWORK             Cffffffff wrap=L
+    GlobalStrings.fdf:432 StringList KEY_LOG                            Cfffed312 wrap=F12
+    GlobalStrings.fdf:433 StringList KEY_LOGON                          Cffffffff wrap=L
+    GlobalStrings.fdf:434 StringList KEY_MAP_INFO                       Cffffffff wrap=M
+    GlobalStrings.fdf:435 StringList KEY_MAP_SELECTION                  Cffffffff wrap=M
+    GlobalStrings.fdf:436 StringList KEY_MENU                           Cfffed312 wrap=F10
+    GlobalStrings.fdf:437 StringList KEY_MULTIPLAYER                    Cffffffff wrap=M
+    GlobalStrings.fdf:438 StringList KEY_NEXT_ARROW                     Cffffffff wrap=N
+    GlobalStrings.fdf:439 StringList KEY_OK                             Cffffffff wrap=O
+    GlobalStrings.fdf:440 StringList KEY_OPTIONS                        Cffffffff wrap=O
+    GlobalStrings.fdf:441 StringList KEY_OVERWRITE                      Cffffffff wrap=O
+    GlobalStrings.fdf:442 StringList KEY_PAUSE_GAME                     Cffffffff wrap=M
+    GlobalStrings.fdf:443 StringList KEY_PLAY_GAME                      Cffffffff wrap=P
+    GlobalStrings.fdf:444 StringList KEY_PREVIOUS_MENU                  Cffffffff wrap=P
+    GlobalStrings.fdf:445 StringList KEY_QUIT                           Cffffffff wrap=Q
+    GlobalStrings.fdf:446 StringList KEY_QUIT_MISSION                   Cffffffff wrap=Q
+    GlobalStrings.fdf:447 StringList KEY_QUESTS                         Cfffed312 wrap=F9
+    GlobalStrings.fdf:448 StringList KEY_REPLAY                         Cffffffff wrap=Y
+    GlobalStrings.fdf:449 StringList KEY_RESTART_MISSION                Cffffffff wrap=R
+    GlobalStrings.fdf:450 StringList KEY_RESUME_GAME                    Cffffffff wrap=M
+    GlobalStrings.fdf:451 StringList KEY_RESUME_PLAY                    Cffffffff wrap=P
+    GlobalStrings.fdf:452 StringList KEY_RETURN_TO_GAME                 Cffffffff wrap=R
+    GlobalStrings.fdf:453 StringList KEY_SAVE                           Cffffffff wrap=S
+    GlobalStrings.fdf:454 StringList KEY_SAVE_E                         Cffffffff wrap=E
+    GlobalStrings.fdf:455 StringList KEY_SAVE_GAME                      Cffffffff wrap=S
+    GlobalStrings.fdf:456 StringList KEY_SAVE_REPLAY                    cffffffff wrap=S
+    GlobalStrings.fdf:457 StringList KEY_SELECT                         Cffffffff wrap=S
+    GlobalStrings.fdf:458 StringList KEY_SINGLE_PLAYER                  Cffffffff wrap=S
+    GlobalStrings.fdf:459 StringList KEY_SOUND                          Cffffffff wrap=S
+    GlobalStrings.fdf:460 StringList KEY_STANDARD_GAME                  Cffffffff wrap=S
+    GlobalStrings.fdf:461 StringList KEY_START_GAME                     Cffffffff wrap=S
+    GlobalStrings.fdf:462 StringList KEY_START_REPLAY                   Cffffffff wrap=S
+    GlobalStrings.fdf:463 StringList KEY_TCPIP                          Cffffffff wrap=L
+    GlobalStrings.fdf:464 StringList KEY_TEAM_GAME                      Cffffffff wrap=T
+    GlobalStrings.fdf:465 StringList KEY_TIPS                           Cffffffff wrap=T
+    GlobalStrings.fdf:466 StringList KEY_TOURNAMENTS                    Cffffffff wrap=O
+    GlobalStrings.fdf:467 StringList KEY_VIDEO                          Cffffffff wrap=V
+    GlobalStrings.fdf:468 StringList KEY_VIEW_REPLAY                    Cffffffff wrap=R
+    GlobalStrings.fdf:469 StringList KEY_VIEW_TERMS_OF_USE              Cffffffff wrap=V
+    GlobalStrings.fdf:499 StringList MINIMAPTERRAINTOOLTIP              Cfffed312 wrap=
+    GlobalStrings.fdf:500 StringList MINIMAPALLYCOLORTOOLTIP            Cfffed312 wrap=
+    GlobalStrings.fdf:501 StringList MINIMAPSIGNALTOOLTIP               Cfffed312 wrap=
+    GlobalStrings.fdf:527 StringList OK_WHITE                           cffffffff wrap=O
+    GlobalStrings.fdf:562 StringList PRIMARY_ATTRIBUTE                  cffffff00 wrap=主要属性
+    GlobalStrings.fdf:606 StringList REQUIRESTOOLTIP                    Cffffff00 wrap=
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            Cff00ff00 wrap=低维修费|高维修费
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            Cffffff00 wrap=低维修费|高维修费
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            Cffff0000 wrap=低维修费|高维修费
+    GlobalStrings.fdf:624 StringList SAVE_ERROR_BAD_SAVE                CFFFF0000 wrap=
+    GlobalStrings.fdf:625 StringList SAVE_ERROR_MISSING_MAP             CFFFF0000 wrap=
+    GlobalStrings.fdf:657 StringList STRENGTH_HILIGHT                   Cffffff00 wrap=力量
+    GlobalStrings.fdf:669 StringList TIME_OF_DAY_TOOLTIP                Cfffed312 wrap=%s
+    GlobalStrings.fdf:671 StringList TIMER_COUNTDOWN                    Cffff0000 wrap=
+    GlobalStrings.fdf:671 StringList TIMER_COUNTDOWN                    Cffff0000 wrap=
+    GlobalStrings.fdf:687 StringList UPKEEP_NONE                        Cff00ff00 wrap=
+    GlobalStrings.fdf:688 StringList UPKEEP_LOW                         Cffffff00 wrap=
+    GlobalStrings.fdf:689 StringList UPKEEP_HIGH                        Cffff0000 wrap=
+    GlobalStrings.fdf:690 StringList UPKEEP_OBSERVING                   Cff0000ff wrap=
+    GlobalStrings.fdf:705 StringList UPPER_BUTTON_MENU_TIP              Cfffed312 wrap=F10
+    GlobalStrings.fdf:707 StringList UPPER_BUTTON_ALLY_TIP              Cfffed312 wrap=F11
+    GlobalStrings.fdf:709 StringList UPPER_BUTTON_CHAT_TIP              Cfffed312 wrap=F12
+    GlobalStrings.fdf:711 StringList UPPER_BUTTON_LOG_TIP               Cfffed312 wrap=F12
+    GlobalStrings.fdf:713 StringList UPPER_BUTTON_QUEST_TIP             Cfffed312 wrap=F9
+    NetworkStrings.fdf:123 StringList NETMESSAGE_PLAYERJOINED            CFFAAAAAA wrap=
+    NetworkStrings.fdf:124 StringList NETMESSAGE_PLAYERLEFT              CFFAAAAAA wrap=
+    NetworkStrings.fdf:128 StringList CHATCOLOR_TALK_USER                CFFFED312 wrap=
+    NetworkStrings.fdf:129 StringList CHATCOLOR_TALK_MESSAGE             CFFFFFFFF wrap=
+    NetworkStrings.fdf:130 StringList CHATCOLOR_WHISPER_USER             CFFFED312 wrap=
+    NetworkStrings.fdf:131 StringList CHATCOLOR_WHISPER_MESSAGE          CFF00FF00 wrap=
+    NetworkStrings.fdf:132 StringList CHATCOLOR_WHISPERSENT_USER         CFFFED312 wrap=
+    NetworkStrings.fdf:133 StringList CHATCOLOR_WHISPERSENT_MESSAGE      CFF00FF00 wrap=
+    NetworkStrings.fdf:134 StringList CHATCOLOR_INFO_MESSAGE             CFF80D8FF wrap=
+    NetworkStrings.fdf:135 StringList CHATCOLOR_BROADCAST_MESSAGE        CFF80D8FF wrap=
+    NetworkStrings.fdf:136 StringList CHATCOLOR_EMOTE_MESSAGE            CFF888888 wrap=
+    NetworkStrings.fdf:137 StringList CHATCOLOR_ERROR_MESSAGE            CFFFF0000 wrap=
+  色包短段（<=4 字符）清单——热键字母形: 143 处
+  换行 |n/|N: 值 42 个；|n 75 处、|N 27 处；同值混用 |n 与 |N 的值 0 个
+    GlobalStrings.fdf:48 StringList BNET_CHANNEL_INFO                  |n x2 |N x0
+    GlobalStrings.fdf:49 StringList BNET_STANDARD_GAME_TIP             |n x2 |N x0
+    GlobalStrings.fdf:50 StringList BNET_TEAM_GAME_TIP                 |n x2 |N x0
+    GlobalStrings.fdf:51 StringList BNET_CUSTOM_GAME_TIP               |n x2 |N x0
+    GlobalStrings.fdf:52 StringList BNET_TOURNAMENT_GAME_TIP           |n x4 |N x0
+    GlobalStrings.fdf:53 StringList BNET_FRIENDS_TIP                   |n x2 |N x0
+    GlobalStrings.fdf:54 StringList BNET_CLANS_TIP                     |n x2 |N x0
+    GlobalStrings.fdf:55 StringList BNET_LADDER_TIP                    |n x2 |N x0
+    GlobalStrings.fdf:56 StringList BNET_OPTIONS_TIP                   |n x2 |N x0
+    GlobalStrings.fdf:84 StringList BNET_PROFILE_XPTOOLTIP             |n x2 |N x0
+    GlobalStrings.fdf:85 StringList BNET_PROFILE_XPTOOLTIP_TEAM        |n x1 |N x0
+    GlobalStrings.fdf:100 StringList BNET_INVITE_RESPONSE_UNABLE        |n x0 |N x2
+    GlobalStrings.fdf:102 StringList BNET_INVITE_RESPONSE_JOINFAILED    |n x4 |N x0
+    GlobalStrings.fdf:106 StringList BNET_INVITEE_INFO                  |n x2 |N x0
+    GlobalStrings.fdf:109 StringList BNET_REALM_SELECT_TIP              |n x2 |N x0
+    GlobalStrings.fdf:110 StringList BNET_REALM_SELECT_TIP_GATEWAY      |n x4 |N x0
+    GlobalStrings.fdf:513 StringList NEED_MORE_TEAMS                    |n x2 |N x0
+    GlobalStrings.fdf:565 StringList PROFILE_TIP                        |n x2 |N x0
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            |n x0 |N x3
+    GlobalStrings.fdf:670 StringList TIME_OF_DAY_UBERTIP                |n x0 |N x2
+    GlobalStrings.fdf:710 StringList UPPER_BUTTON_CHAT_UBER             |n x0 |N x4
+    GlobalStrings.fdf:724 StringList WEB_WARNING                        |n x0 |N x4
+    GlobalStrings.fdf:725 StringList WEB_WARNING_MAC                    |n x0 |N x4
+    GlobalStrings.fdf:726 StringList WEB_WARNING_LADDER                 |n x0 |N x4
+    NetworkStrings.fdf:32 StringList ERROR_ID_UNKNOWNACCOUNT            |n x4 |N x0
+    NetworkStrings.fdf:33 StringList ERROR_ID_UNSUPPORTEDACCOUNT        |n x2 |N x0
+    NetworkStrings.fdf:46 StringList ERROR_ID_FLOODDETECTED             |n x2 |N x0
+    NetworkStrings.fdf:52 StringList ERROR_ID_ANONFINDBADVERSION        |n x2 |N x0
+    NetworkStrings.fdf:79 StringList NETERROR_MAPLOADERROR              |n x2 |N x0
+    NetworkStrings.fdf:81 StringList NETERROR_EMPTYGAMENAMESPECIFIED    |n x2 |N x0
+    NetworkStrings.fdf:82 StringList NETERROR_CREATEGAMEFAILED          |n x2 |N x0
+    NetworkStrings.fdf:83 StringList NETERROR_JOINGAMEFAILED            |n x2 |N x0
+    NetworkStrings.fdf:86 StringList NETERROR_CUSTOMGAMEDISABLED        |n x2 |N x0
+    NetworkStrings.fdf:87 StringList NETERROR_STANDARDGAMEDISABLED      |n x2 |N x0
+    NetworkStrings.fdf:88 StringList NETERROR_JOINGAMENOTFOUND          |n x2 |N x0
+    NetworkStrings.fdf:89 StringList NETERROR_CANTCONNECTBNET           |n x2 |N x0
+    NetworkStrings.fdf:92 StringList NETERROR_CANTLOADREPLAYMAP         |n x2 |N x0
+    NetworkStrings.fdf:97 StringList NETERROR_JOINTEAMGAMENOTFOUND      |n x2 |N x0
+    NetworkStrings.fdf:98 StringList NETERROR_JOINTEAMCANTCONNECT       |n x0 |N x4
+    NetworkStrings.fdf:111 StringList NETERROR_DIFFERENTSAVEFILE         |n x2 |N x0
+    NetworkStrings.fdf:115 StringList NETMESSAGE_ACCOUNTCREATE           |n x2 |N x0
+    NetworkStrings.fdf:122 StringList NETMESSAGE_ANONJOINTIMEOUT         |n x2 |N x0
+  占位符 %X: 值 63 个；动词分布 {'% ': 3, '%d': 17, '%s': 60, '%u': 5, '%：': 1}
+    GlobalStrings.fdf:24 StringList ALLY_RESOURCES                     %s  '资源(%s)'
+    GlobalStrings.fdf:64 StringList BNET_FRIEND_IN_CHANNEL_FMT         %s  "在频道'%s'"
+    GlobalStrings.fdf:65 StringList BNET_FRIEND_IN_PASSWORD_GAME_FMT   %s  "在私人游戏'%s'"
+    GlobalStrings.fdf:66 StringList BNET_FRIEND_IN_PRIVATE_GAME_FMT    %s  "在私人游戏'%s'"
+    GlobalStrings.fdf:67 StringList BNET_FRIEND_IN_PUBLIC_GAME_FMT     %s  "在公共游戏'%s'"
+    GlobalStrings.fdf:78 StringList BNET_JOIN_CHANNEL                  %s  '|Cffffffff加入频道：|Cfffed312%s'
+    GlobalStrings.fdf:82 StringList BNET_NEWS_NEW_ITEM_COUNT           %d  '(%d条新闻 )'
+    GlobalStrings.fdf:84 StringList BNET_PROFILE_XPTOOLTIP             %d  '|Cfffed312经验值：|R %d|n|n你的战网经验值是用来衡量降级的标准。'
+    GlobalStrings.fdf:85 StringList BNET_PROFILE_XPTOOLTIP_TEAM        %d,%s  '|Cfffed312经验值：|R %d|n|Cfffed312排名：|R %s'
+    GlobalStrings.fdf:98 StringList BNET_TEAM_PLAYERLEFT               %s  '|Cfffed312%s|R 已经离开队伍。'
+    GlobalStrings.fdf:99 StringList BNET_INVITE_RESPONSE_INVALID       %s  '|Cfffed312%s|R 非可选队友。'
+    GlobalStrings.fdf:100 StringList BNET_INVITE_RESPONSE_UNABLE        %s  '|Cfffed312%s|R 不能接收到你的邀请|N|N玩家只有在聊天室里才能接受邀请。'
+    GlobalStrings.fdf:101 StringList BNET_INVITE_RESPONSE_DECLINE       %s  '|Cfffed312%s|R 已经拒绝了你的邀请'
+    GlobalStrings.fdf:102 StringList BNET_INVITE_RESPONSE_JOINFAILED    %s,%u  '|Cfffed312%s|R 已接受你的邀请，但不能加入你的队伍。|n|n这可能是由于你的计算机游戏端口被设置为阻止外来'
+    GlobalStrings.fdf:104 StringList BNET_CHAT_INVITE_MESSAGE           %s  '|Cfffed312%s|Cff7382C8 邀请你加入组队游戏，用右边的邀请面板来选择接受或拒绝。|R'
+    GlobalStrings.fdf:105 StringList BNET_INVITEE_FORMAT_STR            %s  '|CFFFFFFFF%s|R 邀请你加入队伍。'
+    GlobalStrings.fdf:110 StringList BNET_REALM_SELECT_TIP_GATEWAY      %s  '战网网关选择|n|n你可以在这个菜单中设置连接战网的网关。|n|n当前网关：%s'
+    GlobalStrings.fdf:114 StringList BONUS_DAMAGE                       %d  ' - 每点增加%d的伤害'
+    GlobalStrings.fdf:115 StringList BONUS_DEFENSE                      %d,%d  ' - 每%d点增加%d的防御值'
+    GlobalStrings.fdf:116 StringList BONUS_DEFENSE_FIXED                %d  ' - 每%d点增加防御值1'
+    GlobalStrings.fdf:117 StringList BONUS_HITPOINTS                    %d  ' - 每点增加%d的生命值'
+    GlobalStrings.fdf:119 StringList BONUS_MANA                         %d  ' - 每点增加%d的魔法值'
+    GlobalStrings.fdf:190 StringList COLON_LEVEL_FORMAT                 %d  '等级：|CFFFFFFFF%d|R'
+    GlobalStrings.fdf:206 StringList COLON_MESSAGE_PLAYER               %s  '发送给%s：'
+    GlobalStrings.fdf:270 StringList COLON_WIN_PERCENTAGE               %：  '胜率 %：'
+    GlobalStrings.fdf:303 StringList DELETE_MESSAGE                     %s  "你确定要删除这个游戏存档'%s'吗？"
+    GlobalStrings.fdf:304 StringList DELETE_PROFILE_MESSAGE             %s  "你确定要删除这个玩家档案'%s'吗？"
+    GlobalStrings.fdf:305 StringList DELETE_REPLAY_MESSAGE              %s  "你确定要删除这个游戏录像'%s'吗？"
+    GlobalStrings.fdf:340 StringList GAMENAME                           %s  '%s的游戏'
+    GlobalStrings.fdf:378 StringList INFOPANEL_LEVEL                    %u  '%u级'
+    GlobalStrings.fdf:379 StringList INFOPANEL_LEVEL_CLASS              %u,%s  '%u级%s'
+    GlobalStrings.fdf:387 StringList ITEM_NAME_HOTKEY                   %s,%u  '%s(|cfffed312数字键盘 %u|r)'
+    GlobalStrings.fdf:547 StringList OVERWRITE_MESSAGE                  %s  "你确定要覆盖已有的存档 '%s'吗？"
+    GlobalStrings.fdf:548 StringList OVERWRITE_REPLAY_MESSAGE           %s  "你确定要覆盖已有的录像文件 '%s'吗？"
+    GlobalStrings.fdf:554 StringList PAUSE_GAME_NOTIFY                  %s,%u  '%s暂停了游戏。<剩余%u次>'
+    GlobalStrings.fdf:555 StringList PLAYER_DEFEATED                    %s  '%s被打败了。'
+    GlobalStrings.fdf:556 StringList PLAYER_LEFT_GAME                   %s  '%s离开了游戏。'
+    GlobalStrings.fdf:557 StringList PLAYER_VICTORIOUS                  %s  '%s胜利了。'
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            % ,% ,%   '维修费取决于你的军队目前占用的食物数量。|N0-40 食物：|Cff00ff00N无维修费|R (100% 收入)|N4'
+    GlobalStrings.fdf:620 StringList RESUME_GAME_NOTIFY                 %s  '%s恢复了游戏。'
+    GlobalStrings.fdf:621 StringList REVIVE_AT_ALTAR                    %s  '在%s重生'
+    GlobalStrings.fdf:625 StringList SAVE_ERROR_MISSING_MAP             %s  '|CFFFF0000找不到选定游戏存盘的原始地图文件。 (%s)'
+    GlobalStrings.fdf:653 StringList SQUELCH_PLAYER_NOTIFY              %s  '忽略%s的消息'
+    GlobalStrings.fdf:663 StringList TEAM_FORMAT                        %d  '组队%d'
+    GlobalStrings.fdf:669 StringList TIME_OF_DAY_TOOLTIP                %s  '一天中的时段(|Cfffed312%s|R )'
+    GlobalStrings.fdf:671 StringList TIMER_COUNTDOWN                    %d  '|Cffff0000游戏开始于|R%d|Cffff0000秒后...'
+    GlobalStrings.fdf:682 StringList UPGRADE_TOOLTIP                    %s,%d  '%s - %d 级'
+    GlobalStrings.fdf:683 StringList UPGRADE_MELEE                      %d  '- 增加混战%d伤害值'
+    GlobalStrings.fdf:684 StringList UPGRADE_RANGED                     %d  '- 增加远程%d伤害值'
+    GlobalStrings.fdf:685 StringList UPGRADE_ARTILLERY                  %d  '- 增加炮术%d伤害值'
+    GlobalStrings.fdf:686 StringList UPGRADE_ARMOR                      %d  '- 增加%d防御值'
+    GlobalStrings.fdf:703 StringList UNSQUELCH_PLAYER_NOTIFY            %s  '恢复与%s的谈话'
+    NetworkStrings.fdf:28 StringList ERROR_ID_CDKEY_INUSE               %s  '您所提供的CD key正在被%s使用。'
+    NetworkStrings.fdf:92 StringList NETERROR_CANTLOADREPLAYMAP         %s  "与录像关联的地图文件无法读取。|n|n请确认地图文件 '%s' 存在并重试。"
+    NetworkStrings.fdf:123 StringList NETMESSAGE_PLAYERJOINED            %s  '|CFFAAAAAA%s 已加入游戏。'
+    NetworkStrings.fdf:124 StringList NETMESSAGE_PLAYERLEFT              %s  '|CFFAAAAAA%s 已离开游戏。'
+    NetworkStrings.fdf:140 StringList CHATEVENT_ID_TALK                  %s,%s,%s,%s  '%s%s:|R %s%s |R'
+    NetworkStrings.fdf:145 StringList CHATEVENT_ID_WHISPER               %s,%s,%s,%s  '%s%s 私语道:|R %s%s |R'
+    NetworkStrings.fdf:150 StringList CHATEVENT_ID_WHISPERSENT           %s,%s,%s,%s  '%s你向%s私语道:|R %s%s |R'
+    NetworkStrings.fdf:155 StringList CHATEVENT_ID_INFORMATION           %s,%s  '%s%s |R'
+    NetworkStrings.fdf:158 StringList CHATEVENT_ID_BROADCAST             %s,%s  '%s%s |R'
+    NetworkStrings.fdf:161 StringList CHATEVENT_ID_EMOTE                 %s,%s,%s  '%s%s %s |R'
+    NetworkStrings.fdf:165 StringList CHATEVENT_ID_ERROR                 %s,%s  '%s%s |R'
+  非常规 %X 逐条: 4
+    GlobalStrings.fdf:270 StringList COLON_WIN_PERCENTAGE               '%：' '胜率 %：'
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            '% ' '维修费取决于你的军队目前占用的食物数量。|N0-40 食物：|Cff00ff00N无维修费|R (100% 收入)|N4'
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            '% ' '维修费取决于你的军队目前占用的食物数量。|N0-40 食物：|Cff00ff00N无维修费|R (100% 收入)|N4'
+    GlobalStrings.fdf:612 StringList RESOURCE_UBERTIP_UPKEEP            '% ' '维修费取决于你的军队目前占用的食物数量。|N0-40 食物：|Cff00ff00N无维修费|R (100% 收入)|N4'
+  显示域非常规 |X 逐条: 0
+  反斜杠值级清单（全部含反斜杠的值；路径/URL 形，无任何反斜杠转义序列）: 292
+    AdvancedOptionsPane.fdf:14 BackdropBackground BackdropBackground                 backslash x3
+    AdvancedOptionsPane.fdf:19 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    AdvancedOptionsPane.fdf:25 BackdropBackground BackdropBackground                 backslash x3
+    AdvancedOptionsPane.fdf:30 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatActionMenu.fdf:17 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatActionMenu.fdf:21 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:27 BackgroundArt BackgroundArt                      backslash x4
+    BattleNetChatPanel.fdf:56 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:61 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:66 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:71 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:76 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:81 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:91 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:96 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:101 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:106 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:111 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:116 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:127 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:132 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:137 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:142 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:147 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:152 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetChatPanel.fdf:367 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:386 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:613 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetChatPanel.fdf:618 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetCustomCreatePanel.fdf:68 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetCustomCreatePanel.fdf:89 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetCustomCreatePanel.fdf:95 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetMain.fdf:13 BackgroundArt BackgroundArt                      backslash x4
+    BattleNetProfilePanel.fdf:47 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetProfilePanel.fdf:116 BackgroundArt BackgroundArt                      backslash x4
+    BattleNetProfilePanel.fdf:194 BackgroundArt BackgroundArt                      backslash x4
+    BattleNetProfilePanel.fdf:418 BackgroundArt BackgroundArt                      backslash x4
+    BattleNetStandardPanel.fdf:161 BackdropBackground BackdropBackground                 backslash x3
+    BattleNetStandardPanel.fdf:166 BackdropEdgeFile BackdropEdgeFile                   backslash x3
+    BattleNetStandardPanel.fdf:181 BackgroundArt BackgroundArt                      backslash x4
+
+## 六、域反闭包与其余口径
+  域键 860 中未被任何属性 UPPER 值引用者 552 个（域为超集：其余消费方=运行时代码按名取值，见 E-0109 代码侧）
+  未引用键清单（前 200）:
+    AGILITY
+    AGILITY_HILIGHT
+    ALLIES
+    ANIMATED
+    ARMORTIP_DIVINE
+    ARMORTIP_FORT
+    ARMORTIP_HERO
+    ARMORTIP_LARGE
+    ARMORTIP_MEDIUM
+    ARMORTIP_NORMAL
+    ARMORTIP_SMALL
+    ARMORTIP_UNKNOWN
+    ARMOR_DIVINE
+    ARMOR_FORT
+    ARMOR_HERO
+    ARMOR_LARGE
+    ARMOR_MEDIUM
+    ARMOR_NORMAL
+    ARMOR_SMALL
+    ARMOR_UNKNOWN
+    ARMOR_UPGRADE
+    ARTILLERY_UPGRADE
+    BNET_CHAT_INVITE_MESSAGE
+    BNET_CLANS_TIP
+    BNET_CONNECT_DOWNLOAD
+    BNET_CONNECT_INIT
+    BNET_CUSTOM_GAME_TIP
+    BNET_FRIENDS_TIP
+    BNET_FRIEND_AFK
+    BNET_FRIEND_DND
+    BNET_FRIEND_IN_CHANNEL
+    BNET_FRIEND_IN_CHANNEL_FMT
+    BNET_FRIEND_IN_PASSWORD_GAME
+    BNET_FRIEND_IN_PASSWORD_GAME_FMT
+    BNET_FRIEND_IN_PRIVATE_GAME
+    BNET_FRIEND_IN_PRIVATE_GAME_FMT
+    BNET_FRIEND_IN_PUBLIC_GAME
+    BNET_FRIEND_IN_PUBLIC_GAME_FMT
+    BNET_FRIEND_MUTUAL_FRIEND
+    BNET_FRIEND_OFFLINE
+    BNET_FRIEND_ONLINE
+    BNET_INVITEE_FORMAT_STR
+    BNET_INVITE_RESPONSE_DECLINE
+    BNET_INVITE_RESPONSE_INVALID
+    BNET_INVITE_RESPONSE_JOINFAILED
+    BNET_INVITE_RESPONSE_UNABLE
+    BNET_JOIN_CHANNEL
+    BNET_LADDER_TIP
+    BNET_NEWS_NEW_ITEM
+    BNET_NEWS_NEW_ITEM_COUNT
+    BNET_NEWS_NEW_ITEM_COUNT_ONE
+    BNET_OPTIONS_TIP
+    BNET_PROFILE_XPTOOLTIP
+    BNET_PROFILE_XPTOOLTIP_TEAM
+    BNET_REALM_SELECT_TIP
+    BNET_REALM_SELECT_TIP_GATEWAY
+    BNET_STANDARD_GAME_TIP
+    BNET_STD_DOWNLOADING
+    BNET_TEAM_DISBANDED
+    BNET_TEAM_GAME_TIP
+    BNET_TEAM_INVITATION_REFRESH
+    BNET_TEAM_PLAYERLEFT
+    BNET_TEAM_WAITING
+    BNET_TOURNAMENT_GAME_TIP
+    BONUS_ATTACK_SPEED
+    BONUS_DAMAGE
+    BONUS_DEFENSE
+    BONUS_DEFENSE_FIXED
+    BONUS_HITPOINTS
+    BONUS_HPREGEN
+    BONUS_MANA
+    BONUS_MANAREGEN
+    CASTER_UPGRADE_TIP
+    CHANNEL
+    CHANNEL_NAME
+    CHAT
+    CHATCOLOR_BROADCAST_MESSAGE
+    CHATCOLOR_EMOTE_MESSAGE
+    CHATCOLOR_ERROR_MESSAGE
+    CHATCOLOR_INFO_MESSAGE
+    CHATCOLOR_TALK_MESSAGE
+    CHATCOLOR_TALK_USER
+    CHATCOLOR_WHISPERSENT_MESSAGE
+    CHATCOLOR_WHISPERSENT_USER
+    CHATCOLOR_WHISPER_MESSAGE
+    CHATCOLOR_WHISPER_USER
+    CHATEVENT_ID_BROADCAST
+    CHATEVENT_ID_EMOTE
+    CHATEVENT_ID_ERROR
+    CHATEVENT_ID_INFORMATION
+    CHATEVENT_ID_TALK
+    CHATEVENT_ID_WHISPER
+    CHATEVENT_ID_WHISPERSENT
+    CHAT_ACTION_BAN
+    CHAT_ACTION_DESIGNATE
+    CHAT_ACTION_FRIEND_ADD
+    CHAT_ACTION_FRIEND_DEMOTE
+    CHAT_ACTION_FRIEND_PROMOTE
+    CHAT_ACTION_FRIEND_REMOVE
+    CHAT_ACTION_KICK
+    CHAT_ACTION_PROFILE
+    CHAT_ACTION_SQUELCH
+    CHAT_ACTION_UNSQUELCH
+    CHAT_ACTION_WHISPER
+    CHAT_ACTION_WHOIS
+    CHEATDISABLED
+    CHEATENABLED
+    CLOSED
+    COLON_AMOUNT
+    COLON_CHOOSE_YOUR_RACE
+    COLON_COLOR
+    COLON_FOOD_MAX
+    COLON_FOOD_PROVIDED
+    COLON_FOOD_TOTAL
+    COLON_FOOD_USED
+    COLON_GAME_LIST
+    COLON_GAME_TEMPLATE
+    COLON_GOLD_INCOME_RATE
+    COLON_HANDICAP
+    COLON_HANDICAPS
+    COLON_HERO_ATTRIBUTES
+    COLON_LEVEL
+    COLON_LEVEL_FORMAT
+    COLON_LUMBER
+    COLON_MAP_AUTHOR
+    COLON_MAP_NAME
+    COLON_MAP_RESOURCES
+    COLON_MAP_SELECTION
+    COLON_MAX_PLAYERS
+    COLON_MESSAGE_ALL
+    COLON_MESSAGE_ALLIES
+    COLON_MESSAGE_OBSERVERS
+    COLON_MESSAGE_PLAYER
+    COLON_MESSAGE_SINGLEPLAYER
+    COLON_MOVE_SPEED
+    COLON_PARTNERS
+    COLON_PRIMARY_ATTRIBUTE
+    COLON_PROVIDED
+    COLON_RANGE
+    COLON_REALM_SELECTION
+    COLON_SELECTED_GUIDELINES
+    COLON_SPEED
+    COLON_SPELLS
+    COLON_STARTING_RESOURCES
+    COLON_STATUS
+    COLON_TEAM
+    COLON_TEAMS
+    COLON_TEMPLATE
+    COLON_TEMPLATE_TYPE
+    COLON_UPGRADE
+    COLON_UPKEEP
+    COLON_USED
+    COMPUTER
+    CONSTRUCTING
+    COOLDOWNSTOCKTOOLTIP
+    CORRUPT_MAP
+    CUSTOM_TILESET
+    DAMAGETIP_CHAOS
+    DAMAGETIP_MAGIC
+    DAMAGETIP_MELEE
+    DAMAGETIP_NORMAL
+    DAMAGETIP_PIERCE
+    DAMAGETIP_SIEGE
+    DAMAGETIP_UNKNOWN
+    DAMAGE_CHAOS
+    DAMAGE_MAGIC
+    DAMAGE_MELEE
+    DAMAGE_NORMAL
+    DAMAGE_PIERCE
+    DAMAGE_SIEGE
+    DAMAGE_UNKNOWN
+    DASH_DASH
+    DAYTIME_REVEALS_MAP
+    DAY_01
+    DAY_02
+    DAY_03
+    DAY_04
+    DAY_05
+    DAY_06
+    DAY_07
+    DEAD
+    DECLINE
+    DELETE
+    DELETE_MESSAGE
+    DELETE_PROFILE_MESSAGE
+    DELETE_REPLAY_MESSAGE
+    DOWNLOAD_SUCCESSFUL
+    EASY
+    EIGHT_TO_TWELVE_PLAYERS
+    END_GAME
+    ENTER
+    ENTIRE_MAP_REVEALED
+    ERROR_ID_ADJACENTPUNCT
+    ERROR_ID_ALREADYINITIALIZED
+    ERROR_ID_ANONFINDBADVERSION
+    ERROR_ID_ANONFINDCANCELLED
+    ERROR_ID_ANONFINDFAILED
+    ERROR_ID_AUTOCANCEL
+    ERROR_ID_BADCDKEY
+    ERROR_ID_BADPASSWORD
+  E-0086 死点面交叉注记：本语料 ASCII 内嵌引号行=0（A 组逐行引号数实测）；E-0086 事实⑥ 的 30 死点系全角引号字节在词法器 DFA 的行为，属词法面，不重导。
+
+## 七、完整清单口径声明
+  疑似引用=UPPER_IDENT 值（第四节矩阵+本三闭包清单全量在案）；修饰样本全清单见五；域键全清单见三。
