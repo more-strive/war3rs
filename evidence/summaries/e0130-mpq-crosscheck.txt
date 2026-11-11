@@ -1,0 +1,16 @@
+E-0130 生效文件集交叉核验报告（probe_e0130_mpq_effective.py v2，独立第二实现）
+主清单: e0130-mpq-effective.txt sha256=eac97fcf3ea3bdf74056e171639b8337baa478d14fbf2eba2e8d351b19e6e169
+
+[独立重算] union=17493（主清单逐文件段 17493 行）
+[逐行对合] 双实现一致 17493/17493；不一致 0
+  独立实现错误分类: EXPLODE_DELEGATED=1022 MULTI_METHOD_CHAIN=2863（EXPLODE_DELEGATED=委托产品面；MULTI_METHOD_CHAIN=产品面同报错）
+  双实现内容 SHA-256 全等（非 explode 名）: 12586 个
+[explode 抽样深验]
+  抽样 2/1022 个 explode 名（bnserver 锚 + 最小 2），整档展开与主清单对合：2 通过
+  深验 BattleNet\bnserver-WAR3.ini[war3.mpq]: explode 全档展开 357B（实长 357）sha256=912c34516f07a212be3ee93054c4f97eff604d3afa2373c4531af0109f8fcabe 与主清单一致
+  深验 UI\FrameDef\Glue\BattleNetClanMateListBox.fdf[War3xLocal.mpq]: explode 全档展开 528B（实长 528）sha256=07a1223e967fd89b9fad9372eaacf8b0bbe1be976f84e929b85b364c470aa588 与主清单一致
+
+[E-0042 presence 重验]
+  重验 119 条：exact=88 variant=11 missing=20；不一致 0
+  断言: 119 条逐一吻合 = 通过
+
