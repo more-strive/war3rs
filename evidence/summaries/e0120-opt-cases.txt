@@ -1,0 +1,52 @@
+E-0120 COptionsMenu 槽3 逐事件号处理器语义表（屏级语义第二屏；设置中枢）
+探针: evidence/parsers/probe_e0116_optcases.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+新 raw: out-20261111083241-e116a-optcases-4rzi.json sha256 beb1e2774a0dc7648393465b2a85e04e14f361a923d4dd81f1e2542015f9dae5
+新 raw: out-20261111083308-e116b-optinner-h5t4.json sha256 4dea41ae664fd0fc2559137041a4d08dd43f798227a1c8fd69a4477b152fce8a
+
+== 分发结构 ==
+  分发体 0x6f296850（E-0064 e64a 在库）：case 0..24 共 24 标签（无 case5）；case16 空块直落 case17。
+  E-0102 注册对：Gameplay=0/Video=1/Sound=2/OK=3/Cancel=4（0x40090064）+ 直发 0x400c0064 通道 6/8/0xb(11)——全 ⊆ case（断言过）。
+
+== 事件号→业务动作表 ==
+  case 0   FUN_6f296cf0     切 Gameplay 子页（→FUN_6f29cb60 tab 核心：偏好读+入场+音效）（GameplayButton=0）
+  case 1   FUN_6f299420     切 Video 子页（同 tab 核心）（VideoButton=1）
+  case 2   FUN_6f298870     切 Sound 子页（同 tab 核心）（SoundButton=2）
+  case 3   FUN_6f2982c0     **OK=应用**：偏好写读（FUN_6f29b260 3006B）+音频应用（FUN_6f29b6b0→FUN_6f3225f0）+FUN_6f28c880/FUN_6f7c0c20（OKButton=3）
+  case 4   FUN_6f295c20     **Cancel=放弃并回读**：重读存储偏好（FUN_6f023e00/ed0/023240/027ad0）刷新 UI（FUN_6f29bdd0/6f0e3180/0e3290 视频设备）+FUN_6f29b6b0（CancelButton=4）
+  case 6   FUN_6f298240     设备列表刷新族（FUN_6f023310 枚举 4140B+偏好读+可见位测）（0x400c0064 直发 6）
+  case 7   FUN_6f298280     设备选择应用族（FUN_6f023310+偏好+FUN_6f7712e0）
+  case 8   FUN_6f2986a0     设备列表刷新族（同 6）（0x400c0064 直发 8）
+  case 9   FUN_6f298700     设备选择应用族（同 7）
+  case 10  FUN_6f2986e0     轻量（154B 自含）
+  case 11  FUN_6f295bf0     设备列表刷新族（同 6/8）（0x400c0064 直发 0xb）
+  case 12  FUN_6f296d00     设备选择应用族（同 7/9）
+  case 13  FUN_6f298630     视频模式应用/刷新（FUN_6f027ad0+FUN_6f0e3180/0e3290+FUN_6f29bdd0+FUN_6f29e790 子屏重建）
+  case 14  FUN_6f298fe0     偏好读+控制集刷新（FUN_6f29bdd0）
+  case 15  FUN_6f28c790     入场 thunk 族（FUN_6f2e9660）
+  case 16  （空块）             直落 case17
+  case 17  FUN_6f7c0e00     控制集操作（975B）
+  case 18  FUN_6f28c790     入场 thunk 族（同 15）
+  case 19  FUN_6f28c700     入场 thunk 族轻量+FUN_6f771125
+  case 20  内联               _DAT_6fb662e8 |= 1（离场旗标，E-0064 Skirmish 退场序同旗标）
+  case 21  内联               vt+0xd4(this+0x17c)+偏好读 FUN_6f02a2f0(0)+音频应用 FUN_6f3222b0(…,0x14)（tag 0x14 变体）
+  case 22  内联               _DAT_6fb662e8 |= 1 + FUN_6f2e6520()（离场旗标+子 framedef 装载族）
+  case 23  FUN_6f2960d0     →FUN_6f292240
+  case 24  FUN_6f296100     视频应用族（FUN_6f027ad0+FUN_6f0e3180/0e3290+FUN_6f292240+FUN_6f29bdd0）
+
+== 关键定案 ==
+  ① **OK/Cancel 反转定案**：OK(event3)=写偏好+音频应用；Cancel(event4)=重读存储偏好刷新 UI（放弃修改）。
+    判据=体指纹：OK 体 134B 调偏好写读 FUN_6f29b260(3006B)+音频 FUN_6f29b6b0；Cancel 体 2093B 纯偏好读+UI 刷新。
+  ② **三子页 tab 收敛**：FUN_6f296cf0/298870/299420（各 76B）全收敛 FUN_6f29cb60(tab 核心 1091B)——
+    matrix 未决「三 tab 待展开」收口；tab 内子切换经 FUN_6f29cb60 偏好读+FUN_6f28c790 入场+音效。
+  ③ **0x400c0064 直发通道=设备列表/选择族**：6/8/11 三事件全为 FUN_6f023310(设备枚举 4140B)+偏好读+可见位测——
+    与 E-0102 事实③（该通道类别键 0x400c0064）对合：非按钮控制的设备下拉刷新走独立类别。
+  ④ 偏好面覆盖：8/21 个 handler 读 FUN_6f023e00（CPreferencesWar3 单例）——设置中枢实锤（E-0032/36 互证）。
+
+== 未决 ==
+  ① case10/17/23 轻量体业务名（FUN_6f7c0e00 控制集操作语义未逐句）；
+  ② FUN_6f29cb60 tab 核心的 tab-id 参数表（三 wrapper 的实参差异未逐句）；
+  ③ 设备族 FUN_6f023310 4140B 体的设备枚举结构（声卡/显示模式列表）未逐字段；
+  ④ case22 FUN_6f2e6520 的触发语境（Options 屏调子 framedef 装载的业务语义）。
+
+== 断言 31/31 PASS ==
