@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0142 a——第二后端身份：FUN_6f0e85b0（backend-1 工厂）+FUN_6f0e80f0（其 callee）+FUN_6f0e8900（GL 工厂对照）三体反编译 + FUN_6f0ec530（LoadLibraryA 调用方=d3d9 嫌疑）体+callers + d3d9.dll/Direct3DCreate9 串址定位（search_strings literal）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e85b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e80f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e8900" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ec530" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0ec530" } },
+    { "tool": "search_strings", "args": { "pattern": "d3d9.dll", "mode": "literal" } },
+    { "tool": "search_strings", "args": { "pattern": "Direct3DCreate9", "mode": "literal" } }
+  ]
+}

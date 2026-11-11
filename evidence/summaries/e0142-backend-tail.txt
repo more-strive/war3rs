@@ -1,0 +1,922 @@
+# E-0142 E-0139 残项尾刀——第二后端身份+选择器接线 全量摘要（probe_e0142_backend.py v1）
+
+- raw: evidence/raw\out-20261111132933-e142a-backend-id-9n0g.json sha256 0295f2138144543da4bed41075dc9cdf3e060ec3a27fe80542ca03c92e059725
+- raw: evidence/raw\out-20261111132934-e142b-selector-tail-jvgq.json sha256 d2fe09abf5175695a804aee8e7da0fa4703e0d225165795253f306dc2633219e
+- raw: evidence/raw\out-20261111133254-e142c-key-strings-13hk.json sha256 2c4160d23dbba69625edfc8f2bfd66771c790f1d855a3489f02300312f6ab42f
+- subject: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（Game.dll 基线 e04d1716...0c3a）；调用总数 21
+- 消费锚: E-0139（本刀全部未决①②③④⑦）、E-0011（动态 D3D 排除未决）、E-0039（九项命令行开关表：0=d3d/1=opengl/2=swtnl/3=classic/4=datadir/5=loadfile/6=gametype/7=fullscreen/8=window）、E-0018（DAT_6fbc5450 输入回调=总装入参）、E-0137（环形队列 0x6fbdaa38 邻接全局）、E-0106（CGxDevice 基表 45 槽/0x6f95d960 CGxDeviceOpenGl vtable）
+
+## 事实链（结论；逐体全文见后节）
+
+### 事实A（E-0139 未决②收口）——第二后端=CGxDeviceD3d，D3D9 运行时动态装载链全闭合
+- **FUN_6f0e85b0=CGxDeviceD3d 工厂**：Ordinal_401(0x1ef8, "CGxDeviceD3d\\CGxDeviceD3d.cpp", 0x5c)（断言串直名类；对象 0x1ef8B vs GL 0xbfcB）→FUN_6f0e80f0=CGxDeviceD3d 构造器（写 `CGxDeviceD3d::vftable`；0x1ef8/4=0x7bd 项初始化清单在伪码）。
+- **FUN_6f0e8900=CGxDeviceOpenGl 工厂（对照）**：Ordinal_401(0xbfc, "CGxDeviceOpenGL\\CGxDeviceOpenGl.cpp", 9)→FUN_6f0e8630（E-0106 构造锚对合）。
+- **FUN_6f0ec530=D3D9 动态装载体**：`LoadLibraryA("d3d9.dll")`（串@0x6f95fe3c）→`GetProcAddress("Direct3DCreate9")`（串@0x6f95fe48）→`Direct3DCreate9(0x20=D3D_SDK_VERSION)`→接口指针出参；失败→FUN_6f0ec7d0（释放）返 0。callers={0x6f0e8350, **0x6f0e8400**, 0x6f0ec240}。
+- **FUN_6f0e8400（E-0139 未决③收口）=kind 1 模式列表构建=IDirect3D9 枚举**：FUN_6f0ec530 拉起 D3D9→遍历格式表 **DAT_6f95d930={0x16,0x17,0x18}**（实读字节=**D3DFMT_X8R8G8B8/R5G6B5/X1R5G5B5**）→接口虚槽 **+0x1c=IDirect3D9::EnumAdapterModes**(0,0,fmt,modeIdx,&D3DDISPLAYMODE)（IUnknown 3 槽+RegisterSoftwareDevice@0xc/GetAdapterCount@0x10/GetAdapterIdentifier@0x14/GetAdapterModeCount@0x18/EnumAdapterModes@0x1c 槽位对合）→过滤 Format∈{0x16,0x17,0x18}∧宽>0x27f(640)→bpp 映射 0x16→0x20(32)/0x17→0x10(16)/0x18→0xf(15)→追加 **同构 0x18B 记录 {0=适配器 0, modeIdx, w, h, {bpp, freq}}**（与 kind 0 GDI 枚举 FUN_6f0e7b70 记录布局全同）→尾 FUN_6f0ec7d0 释放 D3D9。
+- **E-0011「动态加载 D3D 路径未排除」未决正面闭合：存在完整 D3D9 动态后端**（静态导入仍零 d3d——D3D8 预设证伪维持）。
+
+### 事实B（E-0139 未决④收口+重大定案）——后端选择器真身：**默认后端=CGxDeviceD3d，GL 为选配**
+- FUN_6f027e20 汇编级全解码（键名串字节钉死：0x6f950b94="Warcraft III"/0x6f951d28="Gfx Fullscreen"/0x6f951d38="Gfx SwTNL"/0x6f951d44="Gfx OpenGL"）：
+  - **全屏旗标 [EBP-4]**：默认 1；`-fullscreen`(开关 7)→1；`-window`(开关 8)→覆盖 0；"Gfx Fullscreen" 注册表值（0x6f12061c=Ordinal_423 直读）为基。
+  - **SwTNL 位 ESI**：默认 1；`-swtnl`(开关 2) 或 "Gfx SwTNL"≠0→0。
+  - **后端种类 EDI**：**默认 1（=CGxDeviceD3d）**；`-opengl`(开关 1) 或 "Gfx OpenGL"≠0→0（=GL）；`-d3d`(开关 0)→强制回 1。
+- 装配点 0x6f027f00-13：`FUN_6f0e2f70([EBP-8]=模式索引, ESI, 0, DAT_6fb592f0)`，**ECX=EDI（后端种类）、EDX=0x6f153710（输入回调）**——E-0139 的 in_EDX=in_DAT_6fbc5434 留存值=该回调指针。
+- **FUN_6f0278e0 汇编（E-0139 未决①收口）**：入口 `MOV EDI,EDX; MOV EBX,ECX`——全屏旗标存 EDI、后端种类存 EBX 贯穿偏好读取（FUN_6f023ed0 id 0/1/2/4/3 序）转发至 FUN_6f027960（其 in_EDX=全屏旗标）→匹配器窗口化分支（E-0139 事实①）接线闭环。
+- **FUN_6f026e90（E-0139 未决①附带定身）=模式缓存重建器**：遍历枚举记录按 `"%d %d %d %d"`(w,h,bpp,adapter) 生成键串→TSHashTable<ModeCache,HASHKEY_STRI>（vtable 符号在体；**build-server 路径串 "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h":0xad7/0xad8 定源**）；miss→追加 0x1cB 缓存记录；hit→**保留 |freq−75| 更小者**（0x4b=75 目标刷新率锚）。caller 唯一=FUN_6f027960。
+- **架构定案（RENDER.md 方向档消费）**：原版设备层=**CGxDevice 接口（E-0106 基表 45 槽）+ 双实现（CGxDeviceD3d 默认 / CGxDeviceOpenGL 选配）+ 模式列表双源（D3D9 EnumAdapterModes / GDI EnumDisplaySettings）同构 0x18B 记录**——「状态层+可替换后端」方向与原版同构；但「映射对象=GL 固定管线语义」前提需修正为「CGxDevice 语义为主面、GL/D3D9 双实现互证」（ADR-0002 修订决策归用户）。
+
+### 事实C（E-0139 未决⑦收口）——清屏色传入面
+- FUN_6f0e3790(param_1)（111B 小体）=**设备虚槽 15（vt+0x3c）单参转发**；callers={FUN_6f0e2f70(0xff000000), FUN_6f0e3050(0xff000000)}——**清屏色=0xff000000（不透明黑）经后端虚槽 15 施加**。E-0131 未决③ S0 CLEAR_COLOR 黑占位的证据锚成立（GL 后端槽 15 落 0x6f95d960+0x3c）。
+
+### 事实D（附带）——输入回调真身
+- **FUN_6f153710=LRESULT 消息分发前端**（5037 字符伪码在案）：按消息号 in_EDX 分支（5=WM_SIZE 态/6=WM_ACTIVATE/0x10=WM_CLOSE→FUN_6f153650/0x1c=WM_ACTIVATEAPP/0x7e/0x10d…），写 DAT_6fbdaa1c/6fbdaa30（E-0137 环形队列 0x6fbdaa38 邻接全局）。=E-0018「DAT_6fbc5450=param_1 输入回调」的真身、E-0139 in_EDX 留存值语义闭合；逐消息深解归泵面窗（E-0137/E-0117 域）。
+
+## 逐体结果全文
+
+### procedure_pseudo_code 0x6f0e85b0
+```c
+
+undefined4 FUN_6f0e85b0(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b7101;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar1 = Ordinal_401(0x1ef8,"CGxDeviceD3d\\CGxDeviceD3d.cpp",0x5c,0,
+                      DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8 = 0;
+  if (iVar1 != 0) {
+    uVar2 = FUN_6f0e80f0();
+    ExceptionList = local_10;
+    return uVar2;
+  }
+  ExceptionList = local_10;
+  return 0;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e80f0
+```c
+
+void FUN_6f0e80f0(void)
+
+{
+  undefined4 *puVar1;
+  undefined4 *puVar2;
+  undefined4 *in_ECX;
+  int iVar3;
+  
+  FUN_6f0e3ee0();
+  *in_ECX = CGxDeviceD3d::vftable;
+  puVar1 = in_ECX + 0x1d3;
+  in_ECX[0x1c8] = 0;
+  iVar3 = 0xff;
+  in_ECX[0x1c9] = 0;
+  in_ECX[0x1ca] = 0;
+  in_ECX[0x1cb] = 0;
+  do {
+    iVar3 = iVar3 + -1;
+    *puVar1 = 0xffffffff;
+    puVar1 = puVar1 + 3;
+  } while (-1 < iVar3);
+  in_ECX[0x4d2] = 0xffffffff;
+  puVar1 = in_ECX + 0x4d7;
+  in_ECX[0x4d4] = 0xffffffff;
+  iVar3 = 0x7f;
+  do {
+    iVar3 = iVar3 + -1;
+    *puVar1 = 0xffffffff;
+    puVar1 = puVar1 + 4;
+  } while (-1 < iVar3);
+  in_ECX[0x6d6] = 0xffffffff;
+  puVar1 = in_ECX + 0x1b0;
+  in_ECX[0x6f2] = 0;
+  in_ECX[0x6f3] = 0xffffffff;
+  iVar3 = 6;
+  in_ECX[0x70f] = 0;
+  in_ECX[0x710] = 0xffffffff;
+  in_ECX[0x72c] = 0;
+  in_ECX[0x72d] = 0xffffffff;
+  in_ECX[0x749] = 0;
+  in_ECX[0x74a] = 0xffffffff;
+  in_ECX[0x766] = 0;
+  in_ECX[0x767] = 0xffffffff;
+  in_ECX[0x783] = 0;
+  in_ECX[0x784] = 0xffffffff;
+  in_ECX[0x7a0] = 0;
+  in_ECX[0x7a1] = 0xffffffff;
+  in_ECX[0x7bd] = 0;
+  in_ECX[0x1ae] = 0;
+  in_ECX[0x1af] = 0;
+  in_ECX[0x23] = 1;
+  in_ECX[0x15d] = 0;
+  in_ECX[0x15e] = 0;
+  in_ECX[0x15f] = 0;
+  in_ECX[0x160] = 0;
+  in_ECX[0x161] = 0;
+  puVar2 = in_ECX + 0x1b8;
+  do {
+    *puVar1 = 0;
+    puVar1 = puVar1 + 1;
+    puVar2[-1] = 0;
+    *puVar2 = 0;
+    iVar3 = iVar3 + -1;
+    puVar2 = puVar2 + 2;
+  } while (iVar3 != 0);
+  in_ECX[0x1b6] = 0;
+  in_ECX[0x1c3] = 0;
+  in_ECX[0x1c4] = 0;
+  in_ECX[0x1c5] = 6;
+  in_ECX[0x1c6] = 0;
+  in_ECX[0x1cd] = 0;
+  in_ECX[0x1ce] = 0;
+  in_ECX[0x1cf] = 0;
+  in_ECX[0x1d0] = 0;
+  in_ECX[0x1d1] = 0;
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e8900
+```c
+
+undefined4 FUN_6f0e8900(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b71b1;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar1 = Ordinal_401(0xbfc,"CGxDeviceOpenGL\\CGxDeviceOpenGl.cpp",9,0,
+                      DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8 = 0;
+  if (iVar1 != 0) {
+    uVar2 = FUN_6f0e8630();
+    ExceptionList = local_10;
+    return uVar2;
+  }
+  ExceptionList = local_10;
+  return 0;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0ec530
+```c
+
+undefined4 FUN_6f0ec530(void)
+
+{
+  HMODULE hModule;
+  FARPROC pFVar1;
+  int iVar2;
+  undefined4 *in_ECX;
+  int *in_EDX;
+  
+  *in_ECX = 0;
+  *in_EDX = 0;
+  hModule = LoadLibraryA("d3d9.dll");
+  *in_ECX = hModule;
+  if (hModule != (HMODULE)0x0) {
+    pFVar1 = GetProcAddress(hModule,"Direct3DCreate9");
+    if (pFVar1 != (FARPROC)0x0) {
+      iVar2 = (*pFVar1)(0x20);
+      *in_EDX = iVar2;
+      if (iVar2 != 0) {
+        FUN_6f155290();
+        return 1;
+      }
+    }
+  }
+  FUN_6f0ec7d0();
+  FUN_6f155290();
+  return 0;
+}
+
+
+```
+
+- callers 0x6f0ec530: ['0x6f0e8350', '0x6f0e8400', '0x6f0ec240']
+
+- search_strings 'd3d9.dll': [{"address": "0x6f95fe3c", "value": "d3d9.dll"}]
+
+- search_strings 'Direct3DCreate9': [{"address": "0x6f95fe48", "value": "Direct3DCreate9"}]
+
+### procedure_pseudo_code 0x6f026e90
+```c
+
+void FUN_6f026e90(void)
+
+{
+  undefined4 *puVar1;
+  undefined1 *puVar2;
+  int iVar3;
+  undefined4 uVar4;
+  undefined4 uVar5;
+  uint uVar6;
+  int iVar7;
+  undefined4 uVar8;
+  int in_ECX;
+  uint uVar9;
+  int *piVar10;
+  uint uVar11;
+  uint uVar12;
+  undefined4 *puVar13;
+  undefined4 *in_stack_ffffff50;
+  undefined **ppuVar14;
+  int local_a8 [4];
+  uint local_98;
+  int local_94;
+  int local_88;
+  uint local_84;
+  undefined4 *local_80;
+  int local_7c;
+  undefined1 local_78 [100];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8af651;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  uVar11 = *(uint *)(in_ECX + 4);
+  local_88 = in_ECX;
+  local_84 = uVar11;
+  FUN_6f026360(local_14);
+  local_8 = 0;
+  DAT_6fbb80c8 = 0;
+  if (DAT_6fbb80c4 < uVar11) {
+    FUN_6f028d90(uVar11);
+  }
+  if (uVar11 != 0) {
+    local_7c = 0;
+    uVar11 = 0;
+    do {
+      puVar13 = (undefined4 *)(*(int *)(in_ECX + 8) + local_7c);
+      Ordinal_578(local_78,100,"%d %d %d %d",puVar13[2],puVar13[3],puVar13[4],*puVar13);
+      iVar7 = FUN_6f028c50(local_78);
+      if (iVar7 == 0) {
+        uVar12 = DAT_6fbb80c8 + 1;
+        uVar9 = DAT_6fbb80c8;
+        if (DAT_6fbb80c4 < uVar12) {
+          uVar9 = DAT_6fbb80d0;
+          if (DAT_6fbb80d0 == 0) {
+            if (uVar12 < 9) {
+              uVar9 = uVar12;
+              for (uVar6 = DAT_6fbb80c8 & uVar12; uVar6 != 0; uVar6 = uVar6 - 1 & uVar6) {
+                uVar9 = uVar6;
+              }
+              if (uVar9 == 0) {
+                uVar9 = 1;
+              }
+            }
+            else {
+              DAT_6fbb80d0 = 9;
+              uVar9 = 9;
+            }
+          }
+          if (uVar12 % uVar9 != 0) {
+            uVar12 = (uVar12 - uVar12 % uVar9) + uVar9;
+          }
+          FUN_6f028d90(uVar12);
+          uVar9 = DAT_6fbb80c8;
+        }
+        iVar7 = DAT_6fbb80cc;
+        DAT_6fbb80c8 = uVar9 + 1;
+        uVar8 = puVar13[1];
+        uVar4 = puVar13[2];
+        uVar5 = puVar13[3];
+        puVar1 = (undefined4 *)(DAT_6fbb80cc + uVar9 * 0x1c);
+        *puVar1 = *puVar13;
+        puVar1[1] = uVar8;
+        puVar1[2] = uVar4;
+        puVar1[3] = uVar5;
+        *(undefined8 *)(iVar7 + 0x10 + uVar9 * 0x1c) = *(undefined8 *)(puVar13 + 4);
+        *(uint *)(iVar7 + 0x18 + uVar9 * 0x1c) = uVar11;
+        uVar8 = Ordinal_590(local_78);
+        puVar13 = (undefined4 *)FUN_6f028650(uVar8,0,0);
+        *puVar13 = uVar8;
+        puVar2 = (undefined1 *)puVar13[5];
+        if (puVar2 != local_78) {
+          if (puVar2 != (undefined1 *)0x0) {
+            Ordinal_403(puVar2,
+                        "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h",0xad7
+                        ,0);
+          }
+          uVar8 = Ordinal_507(local_78,
+                              "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h"
+                              ,0xad8);
+          puVar13[5] = uVar8;
+        }
+        puVar13[6] = DAT_6fbb80c8 - 1;
+      }
+      else {
+        local_80 = (undefined4 *)(DAT_6fbb80cc + *(int *)(iVar7 + 0x18) * 0x1c);
+        uVar12 = (int)(puVar13[5] - 0x4b) >> 0x1f;
+        uVar9 = (int)(local_80[5] - 0x4b) >> 0x1f;
+        if ((int)((puVar13[5] - 0x4b ^ uVar12) - uVar12) <
+            (int)((local_80[5] - 0x4b ^ uVar9) - uVar9)) {
+          uVar8 = puVar13[1];
+          uVar4 = puVar13[2];
+          uVar5 = puVar13[3];
+          *local_80 = *puVar13;
+          local_80[1] = uVar8;
+          local_80[2] = uVar4;
+          local_80[3] = uVar5;
+          *(undefined8 *)(local_80 + 4) = *(undefined8 *)(puVar13 + 4);
+          *(uint *)(DAT_6fbb80cc + 0x18 + *(int *)(iVar7 + 0x18) * 0x1c) = uVar11;
+        }
+      }
+      uVar11 = uVar11 + 1;
+      local_7c = local_7c + 0x18;
+      in_ECX = local_88;
+    } while (uVar11 < local_84);
+  }
+  local_a8[2] = 0;
+  FUN_6f0295c0();
+  uVar11 = 0;
+  if (local_98 != 0) {
+    iVar7 = 0;
+    uVar12 = local_98;
+    do {
+      while (iVar3 = *(int *)(iVar7 + 8 + local_94), 0 < iVar3) {
+        (*(code *)*in_stack_ffffff50)(iVar3);
+        uVar12 = local_98;
+      }
+      uVar11 = uVar11 + 1;
+      iVar7 = iVar7 + 0xc;
+    } while (uVar11 < uVar12);
+  }
+  ppuVar14 = TSHashTable<ModeCache,HASHKEY_STRI>::vftable;
+  local_8 = 2;
+  FUN_6f0284d0(1);
+  FUN_6f0266e0();
+  FUN_6f0295c0();
+  if (local_a8[0] != 0) {
+    if (local_a8[1] < 1) {
+      piVar10 = (int *)~local_a8[1];
+    }
+    else {
+      piVar10 = (int *)((int)local_a8 + (local_a8[1] - *(int *)(local_a8[0] + 4)));
+    }
+    *piVar10 = local_a8[0];
+    *(int *)(local_a8[0] + 4) = local_a8[1];
+  }
+  ExceptionList = local_10;
+  FUN_6f771125(ppuVar14);
+  return;
+}
+
+
+```
+
+- callers 0x6f026e90: ['0x6f027960']
+
+### procedure_pseudo_code 0x6f0e8400
+```c
+
+void FUN_6f0e8400(void)
+
+{
+  undefined4 *puVar1;
+  undefined4 uVar2;
+  uint uVar3;
+  undefined4 uVar4;
+  undefined4 uVar5;
+  uint uVar6;
+  int iVar7;
+  int iVar8;
+  uint *in_ECX;
+  uint uVar9;
+  uint uVar10;
+  int local_30;
+  uint local_24;
+  uint local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  int local_c;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  in_ECX[1] = 0;
+  if (*in_ECX < 0x10) {
+    FUN_6f0e3b00(0x10);
+  }
+  iVar7 = FUN_6f0ec530();
+  if (iVar7 != 0) {
+    local_24 = 0;
+    do {
+      uVar2 = *(undefined4 *)((int)&DAT_6f95d930 + local_24);
+      iVar7 = 0;
+      iVar8 = (**(code **)(iRam00000000 + 0x1c))(0,0,uVar2,0,&local_18);
+      uVar3 = local_18;
+      uVar4 = local_14;
+      uVar5 = local_10;
+      while (local_18 = uVar3, local_14 = uVar4, local_10 = uVar5, iVar8 == 0) {
+        if ((((local_c == 0x16) || (local_c == 0x17)) || (local_c == 0x18)) && (0x27f < uVar3)) {
+          if (local_c == 0x16) {
+            local_30 = 0x20;
+          }
+          else {
+            local_30 = (local_c == 0x17) + 0xf;
+          }
+          uVar10 = in_ECX[1] + 1;
+          if (*in_ECX < uVar10) {
+            uVar9 = in_ECX[3];
+            if (uVar9 == 0) {
+              if (uVar10 < 10) {
+                uVar9 = uVar10;
+                for (uVar6 = in_ECX[1] & uVar10; uVar6 != 0; uVar6 = uVar6 - 1 & uVar6) {
+                  uVar9 = uVar6;
+                }
+                if (uVar9 == 0) {
+                  uVar9 = 1;
+                }
+              }
+              else {
+                in_ECX[3] = 10;
+                uVar9 = 10;
+              }
+            }
+            if (uVar10 % uVar9 != 0) {
+              uVar10 = (uVar10 - uVar10 % uVar9) + uVar9;
+            }
+            FUN_6f0e3b00(uVar10);
+          }
+          puVar1 = (undefined4 *)(in_ECX[2] + in_ECX[1] * 0x18);
+          in_ECX[1] = in_ECX[1] + 1;
+          *puVar1 = 0;
+          puVar1[1] = iVar7;
+          puVar1[2] = uVar3;
+          puVar1[3] = uVar4;
+          *(ulonglong *)(puVar1 + 4) = CONCAT44(uVar5,local_30);
+        }
+        iVar7 = iVar7 + 1;
+        iVar8 = (**(code **)(iRam00000000 + 0x1c))(0,0,uVar2,iVar7,&local_18);
+        uVar3 = local_18;
+        uVar4 = local_14;
+        uVar5 = local_10;
+      }
+      local_24 = local_24 + 4;
+    } while (local_24 < 0xc);
+    FUN_6f0ec7d0();
+    FUN_6f771125();
+    return;
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+```
+
+- callers 0x6f0e8400: ['0x6f0e3190']
+
+### procedure_assembly 0x6f027e20
+```asm
+0x6f027e20: PUSH EBP
+0x6f027e21: MOV EBP, ESP
+0x6f027e23: SUB ESP, 0xc
+0x6f027e26: PUSH EBX
+0x6f027e27: PUSH ESI
+0x6f027e28: PUSH EDI
+0x6f027e29: LEA EAX, [EBP + -0x4]
+0x6f027e2c: MOV dword ptr [EBP + -0x4], 0x1
+0x6f027e33: PUSH EAX
+0x6f027e34: PUSH 0x0
+0x6f027e36: PUSH 0x6f951d28
+0x6f027e3b: MOV ESI, 0x1
+0x6f027e40: PUSH 0x6f950b94
+0x6f027e45: MOV EDI, ESI
+0x6f027e47: CALL 0x6f12061c
+0x6f027e4c: LEA ECX, [ESI + 0x6]
+0x6f027e4f: CALL 0x6f0475a0
+0x6f027e54: TEST EAX, EAX
+0x6f027e56: JZ 0x6f027e5d
+0x6f027e58: MOV dword ptr [EBP + -0x4], ESI
+0x6f027e5b: JMP 0x6f027e74
+0x6f027e5d: MOV ECX, 0x8
+0x6f027e62: CALL 0x6f0475a0
+0x6f027e67: MOV ECX, dword ptr [EBP + -0x4]
+0x6f027e6a: XOR EDX, EDX
+0x6f027e6c: TEST EAX, EAX
+0x6f027e6e: CMOVNZ ECX, EDX
+0x6f027e71: MOV dword ptr [EBP + -0x4], ECX
+0x6f027e74: LEA EAX, [EBP + -0x8]
+0x6f027e77: MOV dword ptr [EBP + -0x8], 0x0
+0x6f027e7e: PUSH EAX
+0x6f027e7f: PUSH 0x0
+0x6f027e81: PUSH 0x6f951d38
+0x6f027e86: PUSH 0x6f950b94
+0x6f027e8b: CALL 0x6f12061c
+0x6f027e90: MOV ECX, 0x2
+0x6f027e95: CALL 0x6f0475a0
+0x6f027e9a: TEST EAX, EAX
+0x6f027e9c: JNZ 0x6f027ea3
+0x6f027e9e: CMP dword ptr [EBP + -0x8], EAX
+0x6f027ea1: JZ 0x6f027ea5
+0x6f027ea3: XOR ESI, ESI
+0x6f027ea5: LEA EAX, [EBP + -0x8]
+0x6f027ea8: MOV dword ptr [EBP + -0x8], 0x0
+0x6f027eaf: PUSH EAX
+0x6f027eb0: PUSH 0x0
+0x6f027eb2: PUSH 0x6f951d44
+0x6f027eb7: PUSH 0x6f950b94
+0x6f027ebc: CALL 0x6f12061c
+0x6f027ec1: MOV EBX, EDI
+0x6f027ec3: MOV ECX, EDI
+0x6f027ec5: CALL 0x6f0475a0
+0x6f027eca: TEST EAX, EAX
+0x6f027ecc: JNZ 0x6f027ed3
+0x6f027ece: CMP dword ptr [EBP + -0x8], EAX
+0x6f027ed1: JZ 0x6f027ed5
+0x6f027ed3: XOR EDI, EDI
+0x6f027ed5: XOR ECX, ECX
+0x6f027ed7: CALL 0x6f0475a0
+0x6f027edc: TEST EAX, EAX
+0x6f027ede: MOV ECX, EBX
+0x6f027ee0: CMOVNZ EDI, EBX
+0x6f027ee3: CALL 0x6f1455f0
+0x6f027ee8: CALL 0x6f02c060
+0x6f027eed: MOV EDX, dword ptr [EBP + -0x4]
+0x6f027ef0: LEA EAX, [EBP + -0x8]
+0x6f027ef3: PUSH EAX
+0x6f027ef4: MOV ECX, EDI
+0x6f027ef6: CALL 0x6f0278e0
+0x6f027efb: CMP EAX, 0x1
+0x6f027efe: JNZ 0x6f027f56
+0x6f027f00: PUSH dword ptr [0x6fb592f0]
+0x6f027f06: MOV EDX, 0x6f153710
+0x6f027f0b: MOV ECX, EDI
+0x6f027f0d: PUSH 0x0
+0x6f027f0f: PUSH ESI
+0x6f027f10: PUSH dword ptr [EBP + -0x8]
+0x6f027f13: CALL 0x6f0e2f70
+0x6f027f18: MOV [0x6fbb80d8], EAX
+0x6f027f1d: TEST EAX, EAX
+0x6f027f1f: JZ 0x6f027f5f
+0x6f027f21: CALL 0x6f023e00
+0x6f027f26: MOV ESI, EAX
+0x6f027f28: CALL 0x6f0e3360
+0x6f027f2d: MOV ECX, EAX
+0x6f027f2f: CALL 0x6f14dc60
+0x6f027f34: LEA EAX, [EBP + -0x8]
+0x6f027f37: MOV ECX, ESI
+0x6f027f39: PUSH EAX
+0x6f027f3a: PUSH 0xd
+0x6f027f3c: CALL 0x6f023ed0
+0x6f027f41: MOV ECX, dword ptr [EBP + -0x8]
+0x6f027f44: CALL 0x6f175ac0
+0x6f027f49: LEA EAX, [EBP + -0xc]
+0x6f027f4c: MOV ECX, ESI
+0x6f027f4e: PUSH EAX
+0x6f027f4f: PUSH 0x6
+0x6f027f51: CALL 0x6f023ed0
+0x6f027f56: CMP dword ptr [0x6fbb80d8], 0x0
+0x6f027f5d: JNZ 0x6f027f76
+0x6f027f5f: XOR ECX, ECX
+0x6f027f61: CMP EDI, 0x1
+0x6f027f64: SETNZ CL
+0x6f027f67: INC ECX
+0x6f027f68: CALL 0x6f0277c0
+0x6f027f6d: POP EDI
+0x6f027f6e: POP ESI
+0x6f027f6f: XOR EAX, EAX
+0x6f027f71: POP EBX
+0x6f027f72: MOV ESP, EBP
+0x6f027f74: POP EBP
+0x6f027f75: RET
+0x6f027f76: XOR ECX, ECX
+0x6f027f78: CALL 0x6f14d670
+0x6f027f7d: MOV EDX, 0x6f950b94
+0x6f027f82: MOV ECX, EAX
+0x6f027f84: CALL 0x6f14ddc0
+0x6f027f89: SUB ESP, 0x8
+0x6f027f8c: MOV dword ptr [ESP + 0x4], 0x3a03126f
+0x6f027f94: MOV dword ptr [ESP], 0x0
+0x6f027f9b: CALL 0x6f0e3440
+0x6f027fa0: POP EDI
+0x6f027fa1: POP ESI
+0x6f027fa2: MOV EAX, EBX
+0x6f027fa4: POP EBX
+0x6f027fa5: MOV ESP, EBP
+0x6f027fa7: POP EBP
+0x6f027fa8: RET
+```
+
+### procedure_pseudo_code 0x6f0e3790
+```c
+
+void FUN_6f0e3790(undefined4 param_1)
+
+{
+  (**(code **)(*DAT_6fbc5420 + 0x3c))(param_1);
+  return;
+}
+
+
+```
+
+- callers 0x6f0e3790: ['0x6f0e2f70', '0x6f0e3050']
+
+- read_bytes 0x6f950b94: 首串='Warcraft III' hex[20B]=5761726372616674204949490000000057617233
+
+- read_bytes 0x6f951d28: 首串='Gfx Fullscreen' hex[20B]=4766782046756c6c73637265656e000047667820
+
+- read_bytes 0x6f951d38: 首串='Gfx SwTNL' hex[16B]=476678205377544e4c00000047667820
+
+- read_bytes 0x6f951d44: 首串='Gfx OpenGL' hex[16B]=476678204f70656e474c000057617263
+
+- read_bytes 0x6f95d930: 首串='\x16' hex[16B]=16000000170000001800000043477844
+
+### procedure_assembly 0x6f0278e0
+```asm
+0x6f0278e0: PUSH EBP
+0x6f0278e1: MOV EBP, ESP
+0x6f0278e3: SUB ESP, 0x14
+0x6f0278e6: PUSH EBX
+0x6f0278e7: PUSH ESI
+0x6f0278e8: PUSH EDI
+0x6f0278e9: MOV EDI, EDX
+0x6f0278eb: MOV EBX, ECX
+0x6f0278ed: CALL 0x6f023e00
+0x6f0278f2: MOV ESI, EAX
+0x6f0278f4: LEA EAX, [EBP + -0x14]
+0x6f0278f7: PUSH EAX
+0x6f0278f8: PUSH 0x0
+0x6f0278fa: MOV ECX, ESI
+0x6f0278fc: CALL 0x6f023ed0
+0x6f027901: LEA EAX, [EBP + -0x10]
+0x6f027904: MOV ECX, ESI
+0x6f027906: PUSH EAX
+0x6f027907: PUSH 0x1
+0x6f027909: CALL 0x6f023ed0
+0x6f02790e: LEA EAX, [EBP + -0xc]
+0x6f027911: MOV ECX, ESI
+0x6f027913: PUSH EAX
+0x6f027914: PUSH 0x2
+0x6f027916: CALL 0x6f023ed0
+0x6f02791b: LEA EAX, [EBP + -0x8]
+0x6f02791e: MOV ECX, ESI
+0x6f027920: PUSH EAX
+0x6f027921: PUSH 0x4
+0x6f027923: CALL 0x6f023ed0
+0x6f027928: LEA EAX, [EBP + -0x4]
+0x6f02792b: MOV ECX, ESI
+0x6f02792d: PUSH EAX
+0x6f02792e: PUSH 0x3
+0x6f027930: CALL 0x6f023ed0
+0x6f027935: PUSH dword ptr [EBP + -0x4]
+0x6f027938: MOV EDX, EDI
+0x6f02793a: MOV ECX, EBX
+0x6f02793c: PUSH dword ptr [EBP + -0x8]
+0x6f02793f: PUSH dword ptr [EBP + -0xc]
+0x6f027942: PUSH dword ptr [EBP + -0x10]
+0x6f027945: PUSH dword ptr [EBP + -0x14]
+0x6f027948: PUSH dword ptr [EBP + 0x8]
+0x6f02794b: CALL 0x6f027960
+0x6f027950: POP EDI
+0x6f027951: POP ESI
+0x6f027952: POP EBX
+0x6f027953: MOV ESP, EBP
+0x6f027955: POP EBP
+0x6f027956: RET 0x4
+```
+
+### procedure_pseudo_code 0x6f153710
+```c
+
+LRESULT FUN_6f153710(uint param_1,uint param_2)
+
+{
+  uint wParam;
+  uint uVar1;
+  LRESULT LVar2;
+  int iVar3;
+  HWND in_ECX;
+  uint in_EDX;
+  int extraout_EDX;
+  tagPOINT local_c;
+  
+  wParam = param_1;
+  uVar1 = DAT_6fb673ec;
+  if (in_EDX < 0x1d) {
+    uVar1 = param_1;
+    if (in_EDX != 0x1c) {
+      if (in_EDX == 5) {
+switchD_6f1537c2_caseD_7e:
+        if ((DAT_6fb673e8 != 0) || (uVar1 = DAT_6fb673ec, in_EDX != 0x7e)) {
+          DAT_6fbdaa1c = param_2;
+          uVar1 = DAT_6fb673ec;
+        }
+      }
+      else if (in_EDX == 6) {
+        DAT_6fbdaa30 = 0;
+        FUN_6f153650(0,0,0);
+        uVar1 = DAT_6fb673ec;
+      }
+      else {
+        uVar1 = DAT_6fb673ec;
+        if (in_EDX == 0x10) {
+LAB_6f15373a:
+          FUN_6f153650(0,0,0);
+          return 0;
+        }
+      }
+    }
+  }
+  else if (in_EDX < 0x10e) {
+    if (in_EDX == 0x10d) {
+      if (DAT_6fbdaa14 != 0) {
+        FUN_6f153650(param_1,param_2,0);
+        return 1;
+      }
+      return 1;
+    }
+    switch(in_EDX) {
+    case 0x51:
+switchD_6f1537c2_caseD_51:
+      FUN_6f153650(param_1,param_2,0);
+      return 1;
+    case 0x7e:
+      goto switchD_6f1537c2_caseD_7e;
+    case 0x100:
+    case 0x101:
+    case 0x104:
+    case 0x105:
+      iVar3 = FUN_6f152dc0();
+      uVar1 = DAT_6fb673ec;
+      if (iVar3 != 0) {
+        FUN_6f153650(param_2 & 0xffff,0,0);
+        if (extraout_EDX != 0x303) {
+          if (extraout_EDX != 2) {
+            return 0;
+          }
+          if (DAT_6fbdaa18 == (code *)0x0) {
+            return 0;
+          }
+          goto LAB_6f153784;
+        }
+        iVar3 = FUN_6f14d8b0();
+        uVar1 = DAT_6fb673ec;
+        if (iVar3 == 0) {
+          return 0;
+        }
+      }
+      break;
+    case 0x102:
+      if (0x1f < param_1) {
+        if (0x7f < (param_1 & 0xff)) {
+          GetACP();
+        }
+        FUN_6f153650((int)(short)param_2,0,0);
+        return 0;
+      }
+    }
+  }
+  else if (in_EDX < 0x201) {
+    if (in_EDX == 0x200) {
+      GetCursorPos(&local_c);
+      if (DAT_6fbdaa10 == 0) {
+        ScreenToClient(in_ECX,&local_c);
+        FUN_6f153650(local_c.x,local_c.y,0);
+        FUN_6f153df0();
+        uVar1 = DAT_6fb673ec;
+      }
+      else if ((local_c.x != DAT_6fbdab8c) || (uVar1 = DAT_6fb673ec, local_c.y != DAT_6fbdab90)) {
+        FUN_6f153650(local_c.x - DAT_6fbdab8c,local_c.y - DAT_6fbdab90,0);
+        FUN_6f152ca0();
+        uVar1 = DAT_6fb673ec;
+      }
+    }
+    else {
+      if (in_EDX == 0x10e) {
+        if (DAT_6fbdaa14 != 0) {
+          FUN_6f153650(param_1,param_2,0);
+          return 1;
+        }
+        return 1;
+      }
+      if (in_EDX == 0x10f) {
+        if (DAT_6fbdaa14 != 0) {
+          FUN_6f153650(param_1,param_2,0);
+          return 1;
+        }
+        return 1;
+      }
+      if (in_EDX == 0x112) {
+        if (param_1 == 0xf060) goto LAB_6f15373a;
+        if (DAT_6fbdaa18 != (code *)0x0) goto LAB_6f153784;
+        if (param_1 == 0xf100) {
+          return 0;
+        }
+        goto LAB_6f153c1c;
+      }
+    }
+  }
+  else {
+    switch(in_EDX) {
+    case 0x201:
+    case 0x202:
+    case 0x204:
+    case 0x205:
+    case 0x207:
+    case 0x208:
+    case 0x20b:
+    case 0x20c:
+      iVar3 = FUN_6f152d00(&param_1);
+      uVar1 = DAT_6fb673ec;
+      if (iVar3 != 0) {
+        if ((((in_EDX == 0x201) || (in_EDX == 0x207)) || (in_EDX == 0x204)) || (in_EDX == 0x20b)) {
+          if (DAT_6fbdaa30 == 0) {
+            SetCapture(in_ECX);
+          }
+          DAT_6fbdaa30 = DAT_6fbdaa30 | param_1;
+        }
+        else {
+          DAT_6fbdaa30 = DAT_6fbdaa30 & ~param_1;
+          if (DAT_6fbdaa30 == 0) {
+            DAT_6fbdaa34 = 1;
+            ReleaseCapture();
+            DAT_6fbdaa34 = 0;
+          }
+        }
+        FUN_6f153650((int)(short)param_2,(int)(short)(param_2 >> 0x10),0);
+        if (in_EDX != 0x20b) {
+          if (in_EDX != 0x20c) {
+            return 0;
+          }
+          return 1;
+        }
+        return 1;
+      }
+      break;
+    case 0x20a:
+      FUN_6f153650((int)(short)param_2,(int)(short)(param_2 >> 0x10),0);
+      return 0;
+    case 0x215:
+      if (DAT_6fbdaa34 == 0) {
+        DAT_6fbdaa30 = 0;
+        GetCursorPos(&local_c);
+        ScreenToClient(in_ECX,&local_c);
+        FUN_6f153650(local_c.x,local_c.y,0);
+        return 0;
+      }
+      break;
+    case 0x281:
+      if (DAT_6fbdaa14 != 0) {
+        FUN_6f153650(param_1,param_2,0);
+      }
+      param_2 = 0;
+      uVar1 = DAT_6fb673ec;
+      break;
+    case 0x282:
+      if (DAT_6fbdaa14 == 0) {
+        return 1;
+      }
+      goto switchD_6f1537c2_caseD_51;
+    case 0x283:
+    case 0x284:
+    case 0x285:
+      return 0;
+    }
+  }
+  DAT_6fb673ec = uVar1;
+  if (DAT_6fbdaa18 == (code *)0x0) {
+LAB_6f153c1c:
+    LVar2 = DefWindowProcA(in_ECX,in_EDX,wParam,param_2);
+    return LVar2;
+  }
+LAB_6f153784:
+  LVar2 = (*DAT_6fbdaa18)(wParam,param_2);
+  return LVar2;
+}
+
+
+```
+
+## 适用范围与未决
+- 适用：静态指令/伪码/数据字节（上述逐址）；调用关系=直接调用方+数据引用。
+- 不含：CGxDeviceD3d 后端逐槽实现（0x1ef8B 对象布局/虚表全貌/D3D9 状态机）、FUN_6f0ec7d0 释放体、0x6f0e8350/0x6f0ec240（另两个 FUN_6f0ec530 caller——D3D9 的非常规使用面嫌疑）、FUN_6f153710 逐消息语义、模式缓存持久化（TSHashTable 写盘面）。
+- 未决：① CGxDeviceD3d vtable 地址与槽位对照（GL 表 0x6f95d960 的 D3D 对偶）；② 0x6f0e8350/0x6f0ec240 身份；③ FUN_6f153710 逐消息表（归泵面窗）；④ DAT_6f95d930 格式表是否在其他上下文复用；⑤ "Gfx*" 三键的写入方（原版是否曾写这些键=历史版本残留嫌疑）。

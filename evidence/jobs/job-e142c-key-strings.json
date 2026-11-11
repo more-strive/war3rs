@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0142 c——键名串与回调身份收尾：read_bytes 0x6f950b94(Warcraft III?)/0x6f951d28(Gfx Fullscreen?)/0x6f951d38(Gfx SwTNL?)/0x6f951d44(Gfx OpenGL?)/0x6f95d930(D3D 格式表 3×u32) + procedure_assembly 0x6f0278e0（EDX 全屏旗标转发确认）+ procedure_pseudo_code 0x6f153710（总装 in_EDX 输入回调=DAT_6fbc5434/5450 真身）",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f950b94", "length": 20 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f951d28", "length": 20 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f951d38", "length": 16 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f951d44", "length": 16 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95d930", "length": 16 } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0278e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f153710" } }
+  ]
+}

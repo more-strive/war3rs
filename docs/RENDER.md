@@ -10,6 +10,7 @@
 - **否决 GPUI**：2D 应用 UI 框架（Flexbox/Taffy、文本栈），无 3D 场景能力；FDF 锚点布局与其自动布局模型相反，且引入双 GPU 栈与 Zed 耦合的 API 漂移。
 - **方向**：winit（窗口/输入/事件循环）+ wgpu（默认后端）+ **自有固定管线状态模型层**（原版渲染状态/纹理阶段/绘制序证据一对一映射）。
 - **原版渲染 API（E-0011 实证）**：Game.dll 1.27 静态导入 **OPENGL32.dll**（50 函数：wgl 上下文族 + glLight/glFog/glTexEnv/glTexGen/glAlphaFunc/glBlendFunc/glDepthFunc 固定管线状态族 + 顶点数组路径），**无 d3d8/ddraw 静态导入**——此前「war3=D3D8」预设证伪。状态模型层的映射对象是 GL 固定管线状态机语义（导入面即第一个状态语义清单锚）。
+  - **E-0142 增补修正（2026-11-11，证据登记；ADR-0002 修订决策归用户）**：设备层实为 **CGxDevice 接口 + 双实现**——CGxDeviceD3d（**默认后端**；d3d9.dll 动态装载+Direct3DCreate9，E-0011「动态 D3D 未排除」闭合）与 CGxDeviceOpenGL（`-opengl`/"Gfx OpenGL" 选配）。「war3=D3D8」证伪维持（是 D3D9 且动态），但「GL=原版唯一/主 API」前提需修正为「CGxDevice 语义为主面、GL/D3D9 双实现互证」——「状态层+可替换后端」方向反而获原版同构背书（模式列表双源同构 0x18B 记录、虚槽 15 清屏色 0xff000000 等接口级语义两后端共享）。
 - **状态层与后端解耦**：保真逻辑住在状态模型层，后端薄且可替换。翻转条件：证据证明 wgpu 无法表达的原始行为且状态层无法等价重建 → 增加 D3D11 (windows-rs) 后端，状态层与证据映射不动。
 
 ## 进入 wgpu 开发的门槛（全部满足才动第一行渲染代码）
@@ -49,6 +50,12 @@
 ---
 
 **收口注记（2026-11-11，并行窗R）**：上节候选面 1-4 项已由 **E-0139** 整面收口（详情 `docs/evidence/e0139.md`）——①分支选择器="Gfx Fullscreen" 注册表直读+命令行翻转（非偏好表项），偏好真值经 FUN_6f027960 **最近邻匹配**选模式（全屏结构 +8/+0xc=选中记录 w/h，非直灌）；②GL 能力分支钥匙=四扩展 needle（compiled_vertex_array/multitexture/bgra/texture_edge_clamp），GL_VERSION 存而不比；③**8d40 与 7980 非同链**——24 行表仅 BlizPlay 片头窗候选集，**S0 全屏试探维持 FUN_6f0e7980 语义、不按 24 行表升级**；④adapter 偏好=匹配硬谓词 record+0==值，枚举面恒主适配器（≠0 零匹配走失败路径）。S0/S2 写码窗按此消费；新开未决七项见 e0139.md（FUN_6f026e90 体/第二后端 d3d9 连线/FUN_6f0e8400 等）。
+
+---
+
+**认领（2026-11-11 21:28，并行窗R/渲染域取证线续刀，共享桥+零桥；基 5b194df 核定）：E-0142 E-0139 残项尾刀——第二后端身份+选择器接线残线**
+
+**收口注记（2026-11-11 21:5x，并行窗R）**：E-0142 已收口提交——①第二后端=**CGxDeviceD3d**（断言串直名+D3D9 动态装载链）；②后端选择器=**默认 D3D**，"Gfx OpenGL"≠0/-opengl 才切 GL；③FUN_6f0e8400=EnumAdapterModes 枚举（与 GDI 面同构 0x18B）；④EDX/ECX 转发链+FUN_6f026e90=模式缓存重建器（|freq−75| 最近）；⑤清屏色=设备虚槽 15 传 0xff000000。方向段增补修正已落（见上），ADR-0002 修订决策留用户。——号位核验：E-0136=P9 在途（events.rs/e0136.md 在树）、E-0138=V 在途（loadsrc.rs 在树）、E-0141=W 在途（probe_e0141/摘要在树）；E-0142 建档前实测全库零引用。刀面（本窗 E-0139 自留未决①②③④⑦）：①FUN_6f0e85b0 第二后端工厂身份（.rdata "d3d9.dll"/"Direct3DCreate9" 串与 LoadLibraryA 调用方 0x6f0ec530 连线——1.27 是否有动态 D3D 设备后端，E-0011「动态 D3D 排除」未决的正面一击）+FUN_6f0e80f0（其 callee）+FUN_6f0e8900（GL 工厂对照）；②FUN_6f026e90 体（E-0139 未决①：FUN_6f027960 匹配器 in_EDX 旗标装载方="Gfx Fullscreen" 到达路径）；③FUN_6f0e8400（kind 1 列表构建体）；④FUN_6f027e20 汇编级 ECX/EDX 装配确认（"Gfx OpenGL"→后端种类/"Gfx SwTNL"→param_2）；⑤FUN_6f0e3790(0xff000000) 清屏色传入面（E-0131 未决③ S0 CLEAR_COLOR 占位的证据化入口）。产 evidence/{jobs,raw,parsers,summaries}/ e142* + 详情档 docs/evidence/e0142.md + EVIDENCE.md 索引行 + e0139.md 增补列（收口注记）+ matrix G1 行增补。不触 `src/`、不触他窗在途（P9/V/W 三窗在途件与根目录他窗临时件均不碰）。
 
 ---
 

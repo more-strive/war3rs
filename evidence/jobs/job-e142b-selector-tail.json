@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0142 b——选择器接线残线：FUN_6f026e90（E-0139 未决①：匹配器 EDX 旗标装载方）体+callers；FUN_6f0e8400（kind 1 列表构建体，E-0139 未决③）+callers；FUN_6f027e20 汇编（ECX/EDX 装配=Gfx OpenGL/SwTNL/Fullscreen 传参确认，E-0139 未决④）；FUN_6f0e3790（清屏色传入面，E-0139 未决⑦/E-0131 未决③）+callers",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f026e90" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f026e90" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e8400" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e8400" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f027e20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e3790" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e3790" } }
+  ]
+}
