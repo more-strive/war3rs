@@ -1,0 +1,197 @@
+# E-0094 CGlueMgr 事件分发与消息宿主面：投递链/广播上冒/消息宿主排除项收口
+# probe_e0094_event_dispatch.py 确定性重生成（无时间戳；UTF-8/LF）
+# 身份：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 输入 raw（sha256 前 16）：
+#   out-20261111025442-e94a-event-up1m.json 5657f6aef9cb4dc9
+#   out-20261111030014-e94b-event-pool-j9ox.json 40713a7b7e677276
+#   out-20261111030526-e94c-event-tail-64s7.json e70a4c84288959b8
+#   out-20261111030606-e94d-event-coderefs-npw8.json dedfe542dbce1a42
+#   out-20261111030910-e94e-event-final-8xa1.json fabd6aa0d2820fe7
+# 方法：伪码结构断言 104 条 + 跳表字节直读断言；下面为分类表与断言结果。
+
+## 断言：104/104 通过
+  [ok] subject-sha:out-20261111025442-e94a-event-up1m.json e04d1716603c075e
+  [ok] subject-sha:out-20261111030014-e94b-event-pool-j9ox.json e04d1716603c075e
+  [ok] subject-sha:out-20261111030526-e94c-event-tail-64s7.json e04d1716603c075e
+  [ok] subject-sha:out-20261111030606-e94d-event-coderefs-npw8.json e04d1716603c075e
+  [ok] subject-sha:out-20261111030910-e94e-event-final-8xa1.json e04d1716603c075e
+  [ok] status-ok:0x6f0991f0 ok
+  [ok] slot4-store 
+  [ok] slot4-call 
+  [ok] status-ok:0x6f0562e0 ok
+  [ok] slot4-target-vt5 
+  [ok] status-ok:0x6f056300 ok
+  [ok] slot5-gate 
+  [ok] slot5-call 
+  [ok] status-ok:0x6f056340 ok
+  [ok] obs-hash-bucket 
+  [ok] obs-count-field 
+  [ok] status-ok:0x6f09b8b0 ok
+  [ok] slot31-guard30 
+  [ok] slot31-child-vt7c 
+  [ok] status-ok:0x6f09b8e0 ok
+  [ok] slot32-guard34f 
+  [ok] slot32-child-vt80 
+  [ok] status-ok:0x6f09b7f0 ok
+  [ok] slot33-guard2c 
+  [ok] slot33-takeover 
+  [ok] slot33-child-vt84 
+  [ok] status-ok:0x6f09b830 ok
+  [ok] slot34-walk2c 
+  [ok] slot34-parent-d4 
+  [ok] status-ok:0x6f09b860 ok
+  [ok] slot35-zero 
+  [ok] slot35-parent-d0 
+  [ok] status-ok:0x6f099990 ok
+  [ok] walk2c-loop 
+  [ok] status-ok:0x6f09b470 ok
+  [ok] slot3-fwd 
+  [ok] status-ok:0x6f099210 ok
+  [ok] slot9-rect47 
+  [ok] slot9-globals 
+  [ok] slot9-flags 
+  [ok] status-ok:0x6f090e30 ok
+  [ok] builder-lookup 
+  [ok] builder-fallback 
+  [ok] status-ok:0x6f092050 ok
+  [ok] builder-hash 
+  [ok] status-ok:0x6f0516f0 ok
+  [ok] tmpl-get 
+  [ok] status-ok:0x6f149710 ok
+  [ok] hwnd-iter 
+  [ok] status-ok:0x6f14af70 ok
+  [ok] char-type4 
+  [ok] status-ok:0x6f14afa0 ok
+  [ok] char-type10 
+  [ok] status-ok:0x6f14b7c0 ok
+  [ok] esc-chain 
+  [ok] status-ok:0x6f14c5f0 ok
+  [ok] esc-callback 
+  [ok] status-ok:0x6f14d190 ok
+  [ok] tab-order 
+  [ok] tab-postmsg 
+  [ok] status-ok:0x6f14d8b0 ok
+  [ok] mod-vkeys 
+  [ok] status-ok:0x6f14db00 ok
+  [ok] pref-accel 
+  [ok] pref-disp-loop 
+  [ok] pref-relay 
+  [ok] status-ok:0x6f14bca0 ok
+  [ok] tablist-typef 
+  [ok] tablist-getset 
+  [ok] status-ok:0x6f14b050 ok
+  [ok] tab-gate-focus 
+  [ok] status-ok:0x6f152070 ok
+  [ok] charclass-bit0x1 
+  [ok] charclass-bit0x2 
+  [ok] charclass-bit0x4 
+  [ok] charclass-bit0x8 
+  [ok] charclass-bit0x10 
+  [ok] charclass-bit0x20 
+  [ok] charclass-bit0x40 
+  [ok] status-ok:0x6f14e350 ok
+  [ok] disp-esc 
+  [ok] disp-gwl 
+  [ok] disp-ret 
+  [ok] disp-activate 
+  [ok] disp-default 
+  [ok] jumptable-bytes 000101010001010101010001010100
+  [ok] jumptable-routes 6f14e427,6f14e432
+  [ok] jumptable-consistency 
+  [ok] status-ok:FUN_6f2d7b40 ok
+  [ok] ovr-loading-gate 
+  [ok] status-ok:FUN_6f367c70 ok
+  [ok] ovr-200-gate 
+  [ok] status-ok:FUN_6f3a2e10 ok
+  [ok] ovr-mask 
+  [ok] status-ok:FUN_6f098f50 ok
+  [ok] layer-node 
+  [ok] pool-getter-38 38
+  [ok] pool-dat-4 4
+  [ok] xref-focus-18 18
+  [ok] xref-slot4-157 157
+  [ok] xref-slot14-90 90
+  [ok] xref-slot5-1272 1272
+  [ok] xref-cd50-4 4
+  [ok] slot4-vtable-zone 157
+
+## 一、投递链定案（槽14-24 → 槽4 → 槽5 → 观察者哈希）
+- 槽14-24 = 11 个同形别名 thunk（E-0059 尾跳族）：虚调用落本对象 vtable+0x10 = 槽4；
+  槽号本身被丢弃——11 槽在基类层无独立语义，语义由派生类逐槽覆写定义（见 §四）。
+- 槽4 FUN_6f0991f0：*(event+0xC)=this（登记分发宿主）→ FUN_6f0562e0；
+  FUN_6f0562e0：this->vt+0x14（槽5）(event+8, event)。事件结构已知字段：+0xC=宿主对象、
+  +0x8=事件键（观察者哈希桶键）、+0x14=掩码/种类位、+0x24/+0x28=float 坐标（FUN_6f3a2e10 消费）。
+- 槽5 FUN_6f056300：守卫 this[2]!=0 → this[1]++ → FUN_6f056340 → 引用计数回落自删。
+- FUN_6f056340：观察者桶表 this+4，桶键 = event键 & (this[1]-1)（掩码 this[1]，计数 this+2 ushort），
+  逐节点派发（this[0]==1 时含摘链）；观察者注册面 = 槽2（E-0059 CObserver 事件注册）互证。
+
+## 二、广播三族与上冒对（31-35 逐槽体）
+- 槽31 FUN_6f09b8b0：守卫 this+0x30==0 → 子链（this+0x1c 首、+8 链）逐个 child->vt+0x7C(槽31)(param)。
+- 槽32 FUN_6f09b8e0：守卫 *(float*)(this+0x34)<=0.0 → 子链 child->vt+0x80(槽32)(param)。
+- 槽33 FUN_6f09b7f0：守卫 this+0x2c==0 → 接管者 DAT_6fbb9d8c==this 时 FUN_6f09cd50(param) →
+  子链 child->vt+0x84(槽33)(param)。渲染上下文三守卫（+0x30 int/+0x34 float/+0x2c int）。
+- 槽34 FUN_6f09b830：FUN_6f099990 沿 this+0x20 链找最近 +0x2c 非零者 → FUN_6f09cd50(值)；
+  有父（this+0x38）→ FUN_6f0985b0(父) → 尾跳 父->vt+0xD4（槽53）。
+- 槽35 FUN_6f09b860：FUN_6f09cd50(0)；有父 → FUN_6f09c880(父) → 尾跳 父->vt+0xD0（槽52）。
+  上冒目标 = 父对象槽52/53 可见位对（E-0059 命名互证）；FUN_6f09cd50/85b0/c880 均走
+  FUN_6f0ca010/0ca0f0 渲染状态机（0x6f0ca020 单例消费）。
+
+## 三、槽3/槽9 与消息宿主（E-0087 排除项全收口）
+- 槽3 基线 FUN_6f09b470：this+0x20（当前屏）非空 → 尾跳 当前屏->vt+0xC（屏槽3 事件分发器）——
+  CGlueMgr 槽3 = 向当前屏转发的基线（E-0064 消费侧闭合）。
+- 槽9 FUN_6f099210：渲染递归主槽：守卫 this[0x2c]&3 / &0x20；调 vt+0xB8(槽46 边界)/vt+0xBC(槽47 内衬)
+  取矩形入 param_1[2..5]；+0x2c&4 且 &8 时翻转 param_1[0xb] 可见位并换入/出全局 DAT_6fbb9dfc/e00；
+  FUN_6f098690/FUN_6f78a1d0/FUN_6f0e3980 变换+绘制链。
+- FUN_6f14db00 引擎预滤：DAT_6fbda9c8 总门 → 加速键表数组（DAT_6fbda9e4 计数/DAT_6fbda9e8 表，
+  项+0x18 hAccTable/+0x10 hWnd）TranslateAcceleratorA；WM_KEYDOWN(0x100)+wParam==0x2e(VK_DELETE)
+  特例继续分发 → DAT_6fbda9d4 计数循环逐槽调 FUN_6f14e350（UI 分发器）→
+  SendMessageA(DAT_6fbda9a8, 0x407, 0, msg) 中继。
+- FUN_6f14e350（115 指令体复核 + 跳表直读）：ESC+KEYDOWN → FUN_6f149710(hwnd) 命中解析 →
+  type==4 且 GetWindowLongA(child+0x14, GWL_ID(-0x10))&4 → FUN_6f14b7c0；WM_CHAR → type==4
+  FUN_6f14af70 / type==10 FUN_6f14afa0 / 返回 0 → FUN_6f14d370 MessageBeep；VK_RETURN+KEYDOWN →
+  child+4 位 0x40 门 → 跳表索引=child[+0x10]-6（15 路字节表 0x6f14E4AC=
+  [0,1,1,1,0,1,1,1,1,1,0,1,1,1,0]，0=激活路 → 仅 type∈{6,10,0x10,0x14} 调 child->vt+0x1C(槽7)
+  激活；双路目标 0x6F14E427/0x6F14E432）；TAB+KEYDOWN → FUN_6f14b050 焦点门（this+4==FUN_6f14d670）→
+  修饰键态 FUN_6f14d8b0（VK 0x11/0x10/0x12 三态探针）分流 FUN_6f14bca0（列表内 0x5C 取/0x58 设
+  焦点索引 ±1 环绕，项类型 +0x10==0xF）或 FUN_6f14d190（兄弟 +0x30 序全表遍历 +
+  FUN_6f14afe0/6f14b1a0 双门，PostMessageA(hwnd, 0x28, 项+0x14, 1)）；默认 IsDialogMessageA。
+- FUN_6f152070 字符类别验证器（E-0072 互证）：ch≤0x1F 恒过；否则按 DL 位允许集：bit0=字母、
+  bit1=数字、bit2=+-、bit3='.'、bit4=空格、bit5='_'、bit6=≤0x7E；任一不允许即拒。
+- FUN_6f14c5f0 ESC 回调：this+0xC 函数指针非空则以 (p1,p2,p3,this+0x10) 调用。
+- FUN_6f149710 hwnd 解析器：子表（this+0x18 计数/this+0x1C 数组）逐个 child->vt+0x4C(槽19)(msg)
+  命中测试，返回首个命中子对象 → **槽19=命中测试谓词**（帧族）。
+
+## 四、槽14 覆写三例与家族语义机制
+- FUN_6f2d7b40：this+0x168==1（装载态门，E-0064 CLoading 家族互证）→ FUN_6f2cdba0，否则落基体
+  FUN_6f09ba20——派生类逐槽覆写+基体回退的直接实证。
+- FUN_6f367c70：先基体 FUN_6f09ba20(param)，后 this[200]（+0x320）门与大局部事件结构处理。
+- FUN_6f3a2e10：基体先行；param+0x14 掩码 & this[0x182] → 写 this[0x183] + FUN_6f0bc8d0(1)；
+  param+0x24/+0x28 float 经 this[0x1CB..0x1D2] 变换后构造 16B 事件结构，虚派发 this->vt+0x10（槽4）。
+- FUN_6f098f50：CLayer::LAYERNODE 层节点压栈（AU 内存标记），消费焦点持有者全局并调 +0xD8（槽54）卸载。
+- **事件语义机制定案**：基类 11 槽同为别名；派生屏幕逐槽覆写装载/事件门（CLoading 槽14/20/21/27、
+  本刀三例），屏级「逐事件号处理器语义」由 槽3 分发器 case 号（E-0064 面）+ 槽55 注册对驱动，
+  非槽14-24 槽号本身——matrix 各屏行未决沿 E-0064 raw 普查收口，不属本刀。
+
+## 五、构建器装载路径（E-0090 未决沿收口）
+- FUN_6f090e30：FUN_6f092050(name) 查具名模板哈希（Ordinal_590 哈希、表 this+0x1C、掩码 +0x24、
+  0xC 步节点、Ordinal_508 比名——与 E-0085 HASHLOOK 0x6f073950 同构）；命中 → *out=节点+0x1C，
+  返 节点+0x18；未中 → 静态表 DAT_6fb66230[idx]（idx=in_EDX）。
+- FUN_6f0516f0：this+8 引用对象非空 → 返 +0x1C 名字，否则 0（E-0053 行为描述体级确认）。
+
+## 六、xref 池与归属
+- FUN_6f2c0920（CGlueMgr 单例 getter）调用点 38；DAT_6fbe5384 直读点 4（3 点在 getter 体内）。
+- 槽4 体 0x6f0991f0 引用 157（vtable 数据区 [0x6f950000,0x6f9A0000) 内 157——帧族 vtable 全景）；
+- 槽14 体 0x6f09ba20 引用 90（vtable 数据 + 3 代码点=覆写三例的基体直调）；
+- 槽5 体 0x6f056300 引用 1272（几乎每个帧族 vtable 均含）；FUN_6f09cd50 引用 4（33/34/35 + 0x6f0c1904）。
+- 焦点持有者 DAT_6fbb9d98 消费 18 点（0x6f09xxxx 管理区 10 + 0x6f0aed/0x6f0beb 渲染区 + 0x6f29cf99）。
+
+## 未决
+① 槽14-24 逐槽号语义名：基类层为别名（本刀定案），派生屏逐槽覆写普查沿 E-0064 raw 展开（他刀面）。
+② FUN_6f056340 观察者节点回调调用形状（walker 摘链体未逐句转录）与观察者注册面（槽2 体）逐参。
+③ CControl 槽60/61（E-0074）→ 屏槽3 事件号起源链（槽55 注册对 → 通知上冒）未投；
+   屏级事件号定名依赖该链。④ [0x6fbdab7c/78] 退出对写侧、外框入口（E-0087 遗留）未触。
+⑤ 槽19 命中测试实参（param_1=LPMSG）到点坐标的字段换算未逐参。
+
+## 适用范围
+静态结构、调用形状、跳表字节与守卫/字段偏移。不含运行时行为。所有结论可追溯
+evidence/raw/out-…-e94*.json（subject=Game.dll e04d1716603c075e）与本探针断言清单。
