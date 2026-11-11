@@ -11,7 +11,8 @@
 //! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）、
 //! `uidref`（FDF 语料的 UI 资源引用闭包 + 归档在档性判定）、
 //! `blp`（BLP1 头布局 + 双路 mip 解码）、
-//! `framedef`（帧定义体系静态五面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发 × 属性名映射）。
+//! `framedef`（帧定义体系静态五面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发 × 属性名映射）、
+//! `profile`（ProfileInternal 文法层：bnserver/realms profile 解析 + AUGATEWAY 网关提取）。
 
 pub mod blp;
 pub mod dialog;
@@ -27,6 +28,7 @@ pub mod loader;
 pub mod mpq;
 pub mod pe;
 pub mod prefs;
+pub mod profile;
 pub mod rtti;
 pub mod storm;
 pub mod uidref;
