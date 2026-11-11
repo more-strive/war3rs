@@ -124,3 +124,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0092 | 存档写线落盘面收口：AsyncFile/OsNet 异步落盘链定案——ASYNCFILEOP 入队/工作者线程/64 位文件偏移勘误/RTTI 正名 NetGameStore | 部分证据→契约闭合 | 2026-11-11 | E-0080收口③/E-0081收口③④/E-0082收口①②③④ | [e0092.md](evidence/e0092.md) |
 | E-0093 | Storm 查档/查文件核心产品化：0x1f850 编排 × 0x20940 严格/宽限探查环 × 本地盘双分支 × 288/289 查询形 | 已验证 | 2026-11-11 |  | [e0093.md](evidence/e0093.md) |
 | E-0095 | ProfileInternal 文法层产品化：六态文法 × 值切分 × 存储视图 × AUGATEWAY 提取（bnserver 语料回放闭合 E-0058 未决②） | 已验证 | 2026-11-11 |  | [e0095.md](evidence/e0095.md) |
+| E-0097 | FDF 值文法层第一刀（fdf::value）——锚点槽表/枚举映射/Color/SetPoint/块 case 文法产品化 | 已验证 | 2026-11-11 | E-0085 消费勘误三则/E-0079 勘误复现 | [e0097.md](evidence/e0097.md) |
