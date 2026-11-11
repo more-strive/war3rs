@@ -1,0 +1,20 @@
+{
+  "_comment": "E-0152 a——sink 带 15 站 +0x1f4 写站归属（队列生产者候选收敛）",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f290313" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29256b" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f292ab5" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f293345" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f293d6c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29414c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29435c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29470c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29b7b5" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29b8a6" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29bbbf" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29bc3e" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29bcf8" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29bda1" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f29cf3f" } }
+  ]
+}

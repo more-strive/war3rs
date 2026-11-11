@@ -1,0 +1,55 @@
+==============================================================================
+E-0152 edge closeout (probe v1)
+==============================================================================
+
+## (1) queue getter consumers (FUN_6f291d50, from e151 one-shot pdl2)
+consumers: 0x6f291e00 0x6f2975d0 0x6f297830 0x6f2c91f0 0x6f2cdf10 0x6f2cdf80 0x6f2d62a0 0x6f2dc060
+producer candidates (glue band, NOT decompiled this knife): 0x6f2c91f0/0x6f2cdf10/0x6f2cdf80
+
+## (2) sink-band +0x1f4 sites -> 15 distinct containers
+  0x6f290313 -> 0x6f2902c0
+  0x6f29256b -> 0x6f292420
+  0x6f292ab5 -> 0x6f292970
+  0x6f293345 -> 0x6f293200
+  0x6f293d6c -> 0x6f293c70
+  0x6f29414c -> 0x6f294050
+  0x6f29435c -> 0x6f294260
+  0x6f29470c -> 0x6f294610
+  0x6f29b7b5 -> 0x6f29b7a0
+  0x6f29b8a6 -> 0x6f29b880
+  0x6f29bbbf -> 0x6f29bb80
+  0x6f29bc3e -> 0x6f29bc00
+  0x6f29bcf8 -> 0x6f29bc80
+  0x6f29bda1 -> 0x6f29bd30
+  0x6f29cf3f -> 0x6f29ced0
+
+## (3) ERATTA for E-0151: FUN_6f324bd0 = random-pitch helper
+E-0151 (2) note called FUN_6f324bd0 a 'load-prepare' by inference -- WRONG;
+it computes a random pitch variant for the sound object. Load attempt remains FUN_6f144e30.
+
+## (4) callback table @0x6f989bf0
+node+0x1c success-side backfill NOT in these helpers -> open.
+
+## (5) bit22 hosts
+bit22 SETTER still open (register/composed-mask form).
+
+==============================================================================
+checks: 12/12 passed
+  [PASS] 25 bridge calls: 24 subject-pinned + 1 declared isError (0x6f339500) 
+  [PASS] FUN_6f291d50 callers == 8 consumers (incl. case2 body 0x6f2d62a0) 
+  [PASS] all 15 sites resolve, 15 DISTINCT containers (shared offset, no single fill site) 
+  [PASS] FUN_6f2902c0 = 9089-ch init-style body (2048 B stack buffer, this+0x10 |= 2) 
+  [PASS] FUN_6f292420 = 4415-ch init (this+0x1e4=1, Ordinal_401 0x2a4 alloc) 
+  [PASS] FUN_6f324bd0: gate (this+0x40)&0x1000 -> FUN_6f199400 PRNG -> pitch in [+0x30, +/-0x34] 
+  [PASS] table bytes -> [0x6f33dcd0, 0x6f33ddd0, 0x6f339500, 0x6f33ddd0] 
+  [PASS] FUN_6f33dcd0 = sound helper (this null gate, flags 0xc0100) 
+  [PASS] FUN_6f33ddd0 = sound helper (gate DAT_6fbe61dc&1, flags 0xc0101) 
+  [PASS] FUN_6f339500 decompile FAILED (isError recorded, no evidence claimed) 
+  [PASS] FUN_6f182c60 = pool create-use-release wrapper (6f04f220 gate -> 6f185250 alloc -> 6f184e50 use -> 6f04f1a0 release) 
+  [PASS] FUN_6f6bd110 = model-band body (0x6f6bxxxx; writes +0x20/+0x24 = -1 init) 
+
+open items (line-level, all registered in e0151/e0152):
+  - +0x10e producer: decompile glue-band trio 0x6f2c91f0/0x6f2cdf10/0x6f2cdf80;
+    container-class identity for the this+0x1F4 queue.
+  - node+0x1c success-side backfill (audio load-success band).
+  - bit22 setter (field +0x28 write sites on the sprite host class).

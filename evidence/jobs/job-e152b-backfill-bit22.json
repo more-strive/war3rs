@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0152 b——+0x1c 回填候选 FUN_6f324bd0 体 + 回调表指针 0x6f989bf0 目标读 + FUN_6f185250 callers（bit22 宿主类）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f324bd0" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f989bf0", "length": 16 } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f185250" } }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0152 c——三相：sink 带最近两 setter 体 + 回调表四成员体 + bit22 宿主两体",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2902c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f292420" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f33dcd0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f33ddd0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f339500" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f182c60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6bd110" } }
+  ]
+}
