@@ -7,8 +7,12 @@
 python 文本往返即毁。本工具把两条铁律固化：
 
 1. 提交一律走 **临时 index + plumbing**（read-tree HEAD → update-index → write-tree →
-   commit-tree → update-ref CAS），绝不触碰真实共享 index，绝不裸 git commit；
+   commit-tree → update-ref CAS），绝不在真实共享 index 里暂存内容，绝不裸 git commit；
    update-ref 带旧值 CAS，HEAD 竞速时失败退出让窗重建重试。
+   CAS 成功后两笔回填（2026-11-11 增补，灭"幽灵暂存/盘面落后"两类复发）：
+   a. 真实共享 index read-tree --reset 到新提交——只读回填显示基，不在其中暂存任何东西；
+   b. PATH=BLOBFILE 路径的盘面字节对齐到已提交 blob——仅当盘面自基点起未被并发改动，
+      已偏离则跳过并警告（不覆盖他窗在途编辑）。
 2. 共享行尾混合文件（EVIDENCE.md）的行插入**按字节逐行保留各自 CR 后缀**，
    禁止一切文本模式读改写。
 
@@ -115,6 +119,39 @@ def _tmp_index(repo: Path):
     return "GIT_INDEX_FILE=%s" % idx, idx
 
 
+def _post_commit_sync(repo: Path, args, commit: str, base: str, blob_entries):
+    """CAS 成功后的两笔回填（背景见文件头铁律 1 的 a/b）。
+
+    临时 index 提交不回写真实 index：HEAD 每前进一步、真实 index 就多落后一截，
+    status 会把累积差渲染成整批"staged 删除/回退"（幽灵暂存）。read-tree --reset
+    等价 git reset mixed（不动工作树；index.lock 天然与并发窗串行）。
+
+    BLOBFILE 模式 blob 已入库但盘面未写时，盘上停留旧版（盘面落后）；后续窗口从
+    盘面整文件构造提交会把已入库行回退（185a8a9/fa3adf3 事故族）。盘面自基点起
+    未被并发改动才对齐，否则跳过——他窗在途编辑优先。
+    """
+    cur_branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD", check=False).stdout.decode().strip()
+    if args.branch == cur_branch:
+        s = git(repo, "read-tree", "--reset", commit, check=False)
+        if s.returncode != 0:
+            print("WARN: real-index read-tree sync failed; run `git reset` manually (ghost staging may show)")
+    for path, blobfile in blob_entries:
+        bf = Path(blobfile)
+        if not bf.is_absolute():
+            bf = repo / bf
+        want = bf.read_bytes()
+        pf = repo / path
+        if pf.exists():
+            disk_sha = git(repo, "hash-object", "--", path, check=False).stdout.decode().strip()
+            base_sha = git(repo, "rev-parse", "-q", "--verify", "%s:%s" % (base, path), check=False).stdout.decode().strip()
+            if not (disk_sha and base_sha and disk_sha == base_sha):
+                print("SKIP-WORKTREE-SYNC: %s 盘面已偏离基点（他窗在途？），不覆盖" % path)
+                continue
+        else:
+            pf.parent.mkdir(parents=True, exist_ok=True)
+        pf.write_bytes(want)
+
+
 def cmd_commit(args, repo=None):
     repo = Path(repo or ".")
     base = args.base or git(repo, "rev-parse", "HEAD").stdout.decode().strip()
@@ -122,6 +159,7 @@ def cmd_commit(args, repo=None):
     try:
         git(repo, "read-tree", base, env={"GIT_INDEX_FILE": str(idx)})
         n_files = 0
+        blob_entries = []
         for p in args.paths:
             if p.startswith("-"):
                 path = p[1:]  # 删除：-PATH
@@ -130,6 +168,7 @@ def cmd_commit(args, repo=None):
             else:
                 path, _, blobfile = p.partition("=")
                 if blobfile:
+                    blob_entries.append((path, blobfile))
                     sha = git(repo, "hash-object", "-w", blobfile).stdout.decode().strip()
                 else:
                     sha = git(repo, "hash-object", "-w", path).stdout.decode().strip()
@@ -148,6 +187,7 @@ def cmd_commit(args, repo=None):
         if r.returncode != 0:
             print("CAS-FAIL: HEAD moved since read (%s); rebuild blob on fresh HEAD and retry." % base[:12])
             return 3
+        _post_commit_sync(repo, args, commit, base, blob_entries)
         print("[main %s] committed via temp-index; files changed=%d (read back and verify!)" % (commit[:12], n_files))
         return 0
     finally:
@@ -203,6 +243,27 @@ def cmd_self_test(args):
         landed = git(repo, "show", "HEAD:table.md").stdout
         (rc == 0 and landed == got2) or failures.append("commit landed mismatch")
 
+        # ③-syncA：CAS 成功后真实 index 应对齐新提交（幽灵暂存灭失）
+        idx_tree = git(repo, "write-tree").stdout.decode().strip()
+        head_tree = git(repo, "rev-parse", "%s^{tree}" % head).stdout.decode().strip()
+        (idx_tree == head_tree) or failures.append("real-index sync: %s != %s" % (idx_tree[:12], head_tree[:12]))
+
+        # ③b 盘面回填：盘面停在基点版 + BLOBFILE 提交新字节 → 盘面应对齐 blob（盘面落后灭失）
+        (repo / "table.md").write_bytes(git(repo, "show", "HEAD:table.md").stdout)
+        rc = cmd_commit(argparse.Namespace(
+            paths=["table.md=%s" % (repo / "blob.bin")], msg_file=str(msg),
+            branch="main", dry_run=False, base=None), repo=repo)
+        got3 = (repo / "table.md").read_bytes()
+        (rc == 0 and got3 == got) or failures.append("worktree sync: %r" % got3[:40])
+
+        # ③c 并发保护：盘面偏离基点（他窗在途）→ 不覆盖
+        (repo / "table.md").write_bytes(b"concurrent edit\n")
+        rc = cmd_commit(argparse.Namespace(
+            paths=["table.md=%s" % (repo / "row.txt")], msg_file=str(msg),
+            branch="main", dry_run=False, base=None), repo=repo)
+        got4 = (repo / "table.md").read_bytes()
+        (rc == 0 and got4 == b"concurrent edit\n") or failures.append("worktree sync must skip concurrent: %r" % got4[:40])
+
         # ④ CAS：以旧基显式提交（HEAD 已被他窗推进）必须失败且不动 HEAD
         (repo / "m.txt").write_bytes(b"other window\n")
         git(repo, "add", "m.txt")
@@ -233,7 +294,7 @@ def cmd_self_test(args):
         for f in failures:
             print("  -", f)
         return 1
-    print("SELF-TEST OK (5/5)")
+    print("SELF-TEST OK (8/8)")
     return 0
 
 
