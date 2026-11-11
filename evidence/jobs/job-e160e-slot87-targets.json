@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0160 e——双 CCampaignListBox vftable 槽87 读数+RTTI 头+Campaigns.w3p 串引用+装载体候选",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f979094", "length": 8 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f979214", "length": 8 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f978f34", "length": 8 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f9790b4", "length": 8 } },
+    { "tool": "xrefs", "args": { "address": "0x6f9701a8" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a74f0" } }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0160 b——身份链追击：case11 入场体（CampaignList 档装载）+CGlueMgr 构造内callee+vftable 第二引用归属+RTTI 字节+节计数读体",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b4b50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c2720" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28b18b" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f978dd8", "length": 64 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f189710" } }
+  ]
+}

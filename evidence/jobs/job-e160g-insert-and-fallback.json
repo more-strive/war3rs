@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0160 g——槽86 真插入体 FUN_6f28be80 + Campaigns.w3p 缺省回落体 FUN_6f20db00",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f28be80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f20db00" } }
+  ]
+}

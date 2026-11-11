@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0160 c——槽87 定谳（ECX 来源汇编+越界槽读数）+CampaignList 串址+章节解析体+装载后刷新体",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f28b160" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f982dfc", "length": 16 } },
+    { "tool": "search_strings", "args": { "pattern": "CampaignList" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b0110" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e25e0" } }
+  ]
+}

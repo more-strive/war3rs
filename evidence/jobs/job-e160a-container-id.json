@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0160 a——容器身份链：CCampaignListBoxData vftable 取址+CGlueMgr 构造+列表装载触发方+节计数读体",
+  "calls": [
+    { "tool": "find_xrefs_to_name", "args": { "name": "CCampaignListBoxData::vftable" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a78c0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2eac70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f18afa0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f18b190" } }
+  ]
+}

@@ -1,0 +1,95 @@
+==============================================================================
+E-0160 container & source-file closeout (probe v1)
+==============================================================================
+
+## (1) 容器类身份：CCampaignListBox 侵入式双链 + 选中模型（E-0159 勘误级精化）
+  入队链：FUN_6f28b160 → vftA 槽87 FUN_6f28be60（薄转发）→ 槽86 FUN_6f28be80
+  容器=CCampaignListBox 侵入式双链（AUCListBoxWar3Node 0x10B 包装：{next,prev,item,aux}）；
+  +0x1e8 头哨兵/+0x1f0 计数/+0x1f8·+0x1fc 选中界/+0x21c 追加界；TRefCnt 引用转移 ±1。
+  **勘误级精化（对 E-0159/E-0151「队列」措辞）：+0x1F4=当前选中节点指针、
+   FUN_6f291d50=选中项 getter（node+8=item）——列表盒选择模型，非 FIFO 队列；
+   E-0152 15 容器=15 屏各自列表盒控件；8 消费者=各屏选中项读取面。**
+
+## (2) 0x6f2eb500 mode4 尾段（零桥，体在 e159d raw）
+  Mission%d 逐节：{名1=键0, 名2=键1, 路径=键2, 完成态=键3(atoi)}；
+  扩展名测试（Ordinal_506 尾长 + Ordinal_509 忽略大小写）对 DAT_6f982ed0/ed4
+  双扩展名分流 mode1（战役档）/mode4（扩展名命中）；上限 0x80 行。
+
+## (3) CampaignList 档级来源（双文件定案）
+  读侧=MPQ 资产档：CCampaignMenu ctor 以 "CampaignFile_V%d" 版本化名（DAT_6fb592f0）
+    解析（FUN_6f324ad0，E-0134/E-0156 版本化名族）→ FUN_6f18b1d0(0) 装载进 screen+0x408 PROFILE。
+  写侧=玩家存档：FUN_6f20db00 在 %sSave\Profile%d 找空位（<100000），
+    0x488B 进度对象 + Campaigns.w3p 落名（写路径 FUN_6f2199e0/6f211aa0）。
+
+## (4) 辅助体
+
+==============================================================================
+checks: 64/64 passed
+  [PASS] Game.dll sha256 == e04d1716 (E-0160 baseline)
+  [PASS] raw e160a call count == 5
+  [PASS] raw e160b call count == 5
+  [PASS] raw e160c call count == 5
+  [PASS] raw e160d call count == 4
+  [PASS] raw e160e call count == 6
+  [PASS] raw e160f call count == 2
+  [PASS] raw e160g call count == 2
+  [PASS] 28/29 calls subject-pinned + 1 declared isError（find_xrefs 歧义=双 vtable 地址证据）
+  [PASS] CCampaignListBoxData::vftable @0x6f978ddc, xrefs 5
+  [PASS] asm: MOV EBX,ECX（this 全程同体）
+  [PASS] asm: CALL [EAX+0x15c]（虚槽87）
+  [PASS] asm: MOV [EBX+0x210],1（脏位）
+  [PASS] asm: LEA EAX,[EDI+0x10e]（+0x10e 拷贝对）
+  [PASS] CCampaignMenu 57 槽表 vt+0x15c 处=字符串数据（非槽）
+  [PASS] vftA 0x6f978f38 slot86/87 == 0x6f28be80/0x6f28be60
+  [PASS] vftB 0x6f9790b8 slot86/87 == 0x6f09b8b0/0x6f09b8e0（基表=广播 32 族）
+  [PASS] RTTI 串 .?AVCCampaignListBoxData@@ @0x6fb89768
+  [PASS] 包装件 RTTI 名 .?AUCListBoxWar3Node@@ @0x6fb8918c
+  [PASS] 槽87=薄转发 → 槽86（vt+0x158）
+  [PASS] 插入体 FUN_6f28be80：AUCListBoxWar3Node 0x10B 分配
+  [PASS] 插入体 FUN_6f28be80：头哨兵/侵入链 +0x1e8
+  [PASS] 插入体 FUN_6f28be80：计数 +0x1f0 界判
+  [PASS] 插入体 FUN_6f28be80：计数自增
+  [PASS] 插入体 FUN_6f28be80：~负值哨兵（E-0143 同族）
+  [PASS] 插入体 FUN_6f28be80：首项自动选中=广播体 32（E-0094）
+  [PASS] 插入体 FUN_6f28be80：脏位 +0x210
+  [PASS] mode4 尾段："Mission%d" 节循环
+  [PASS] mode4 尾段：key[3] 完成态 atoi
+  [PASS] mode4 尾段：进度门
+  [PASS] mode4 尾段：扩展名 A 长度
+  [PASS] mode4 尾段：扩展名 B 长度
+  [PASS] mode4 尾段：普通战役=mode1
+  [PASS] mode4 尾段：扩展名命中=mode4
+  [PASS] mode4 尾段：行上限 0x80
+  [PASS] CCampaignMenu ctor：CCampaignMenu::vftable
+  [PASS] ctor：PROFILE 对象 FUN_6f18ae80 → screen+0x408
+  [PASS] ctor：in_ECX[0x102] 存 PROFILE（+0x408）
+  [PASS] ctor："CampaignFile_V%d" 版本化名
+  [PASS] ctor：FUN_6f324ad0 解析
+  [PASS] ctor：FUN_6f18b1d0(0) 装载
+  [PASS] 写侧：'%sSave\\Profile%d' 空位搜索
+  [PASS] 写侧：上限 100000
+  [PASS] 写侧：'Profile%d' 档名
+  [PASS] 写侧：'%s\\Campaigns.w3p' 落名
+  [PASS] 写侧：Ordinal_401(0x488,…)
+  [PASS] 写侧：Ordinal_501(iVar1,ECX,100)
+  [PASS] case11 体：param_1 == -3
+  [PASS] case11 体：FUN_6f2eae90(&DAT_6fbe5388)
+  [PASS] case11 体：param_1 == -2
+  [PASS] case11 体：FUN_6f2eac70()
+  [PASS] case11 体：FUN_6f2b0110(param_1)
+  [PASS] case11 体：FUN_6f2eb500(uVar1)
+  [PASS] 章节解析体 FUN_6f2b0110：CampaignList 计数+跳空+取值
+  [PASS] 章节号反查 FUN_6f2b0070：Ordinal_509 忽略大小写比对
+  [PASS] 节计数=链表步进（E-0026 同形）
+  [PASS] FUN_6f18b1d0 callers == 18（含 ctor 0x6f2a74f0/[Skins] 0x6f32a2b0/glue-data 0x6f30e540）
+  [PASS] 刷新体 FUN_6f2e25e0：+ 0x140
+  [PASS] 刷新体 FUN_6f2e25e0：+ 0x144
+  [PASS] 刷新体 FUN_6f2e25e0：+ 300
+  [PASS] 刷新体 FUN_6f2e25e0：FUN_6f0bd7c0
+  [PASS] 刷新体 FUN_6f2e25e0：FUN_6f0bd630
+  [PASS] 串面：CampaignList@0x6f96fc94 + CampaignListBox@0x6f97c1d0 + RTTI@0x6fb89768
+  [PASS] '%s\\Campaigns.w3p' @0x6f9701a8 唯一引用 0x6f20dc1e
+
+open items: DAT_6f982ed0/0x6f982ed4 两扩展名字面（零桥可读，写码刀顺手）；
+  CCampaignListBox 基/派双表 RTTI 精名（COL 0x6fa7f8e4/0x6fa7f94c TD 链）；
+  CampaignFile_V%d 资产档在 MPQ 内的实际路径（语料面 war3.mpq 按名 extract 可证）。

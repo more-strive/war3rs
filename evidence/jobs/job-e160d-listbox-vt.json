@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0160 d——CCampaignListBox vftable 取址+case2 路径解析体+profile 装载域 callers+w3p 档名串",
+  "calls": [
+    { "tool": "find_xrefs_to_name", "args": { "name": "CCampaignListBox::vftable" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b0070" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f18b1d0" } },
+    { "tool": "search_strings", "args": { "pattern": "w3p" } }
+  ]
+}

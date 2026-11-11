@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0160 f——槽87 入队体 FUN_6f28be60 + Campaigns.w3p 引用归属",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f28be60" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f20dc1e" } }
+  ]
+}
