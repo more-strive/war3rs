@@ -13,12 +13,15 @@
 //! `blp`（BLP1 头布局 + 双路 mip 解码）、
 //! `framedef`（帧定义体系静态五面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发 × 属性名映射）、
 //! `profile`（ProfileInternal 文法层：bnserver/realms profile 解析 + AUGATEWAY 网关提取）、
-//! `save`（存档线静态面+校验层：四层类链虚表 × zlib 会话契约 × crc32 × 8B 块头 × 文件偏移游标）。
+//! `save`（存档线静态面+校验层：四层类链虚表 × zlib 会话契约 × crc32 × 8B 块头 × 文件偏移游标）、
+//! `font`（字体装载序：SIMPLEFONTSTRINGREGHASH/TSExplicitList\<SIMPLEFONT\> 注册表面 ×
+//! war3skins 消费面 × FRIZQT 回退链 × 名字→文件绑定缺位显式表达）。
 
 pub mod blp;
 pub mod boot;
 pub mod dialog;
 pub mod fdf;
+pub mod font;
 pub mod framedef;
 pub mod frametype;
 pub mod gamemain;
