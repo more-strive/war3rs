@@ -8,12 +8,20 @@
 
 多窗口并行开发共享同一工作树：每窗只提交自己完成且已验证的改动，禁止跨窗口提交；commit 前以 `git diff --cached --stat` 硬校验暂存清单。
 
-日常只保留三个入口（PowerShell）：
+日常只保留三个入口，Windows 用 PowerShell、macOS/Linux 用 shell（两者等价转发同一组 cargo 命令）：
 
 ```powershell
 ./war3rs.ps1 test
 ./war3rs.ps1 build
 ./war3rs.ps1 package
 ```
+
+```bash
+./war3rs.sh test
+./war3rs.sh build
+./war3rs.sh package
+```
+
+`war3rs.sh` 依赖执行位；新 clone 后首次使用先 `chmod +x war3rs.sh`（或以 `sh war3rs.sh` 调用）。
 
 测试与编译只针对新工程 crate（当前仅 war3 骨架），不能代表原版一致性验收。当前尚无经重新核验的独立游戏入口，因此打包明确拒绝生成冒充成品的安装包。
