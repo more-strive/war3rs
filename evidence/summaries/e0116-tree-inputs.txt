@@ -1,0 +1,207 @@
+E-0116 tree/layout inputs; parser v1; registered evidence only
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw out-20261110141941-e82a-attr22-3p4y.json sha256=d1b9a937e9021c70779e30f13175d05ab51035bcc6cd8659c2ec36c8ef1ba204
+
+== FUN_6f074ad0 ==
+void FUN_6f074ad0(int *param_1)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int iVar4;
+  int in_EDX;
+  float10 fVar5;
+  float10 fVar6;
+  undefined1 local_48 [64];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  FUN_6f07fcf0(0,0);
+  iVar1 = FUN_6f0729c0();
+  if (iVar1 != -1) {
+    FUN_6f07f860(0x2c);
+    uVar3 = FUN_6f07f9c0(0x40);
+    Ordinal_501(local_48,uVar3);
+    FUN_6f07f860(0x2c);
+    FUN_6f07fcf0(0,0);
+    iVar4 = FUN_6f0729c0();
+    if (iVar4 != 0xfffffff) {
+      FUN_6f07f860(0x2c);
+      fVar5 = (float10)FUN_6f07f8b0();
+      FUN_6f07f860(0x2c);
+      fVar6 = (float10)FUN_6f07f8b0();
+      FUN_6f07f860(0x2c);
+      FUN_6f071e80(iVar1,local_48,iVar4,(float)fVar5,(float)fVar6);
+      FUN_6f771125();
+      return;
+    }
+  }
+  iVar1 = *param_1;
+  uVar3 = *(undefined4 *)(in_EDX + 0x34);
+  uVar2 = FUN_6f07fdc0();
+  uVar3 = FUN_6f07fbc0(uVar3,uVar2);
+  (**(code **)(iVar1 + 0xc))(param_1,0,"(%s//%d) Error, expected anchor point, found \"%s\"",uVar3);
+  FUN_6f771125();
+  return;
+}
+
+== FUN_6f074e30 ==
+void FUN_6f074e30(int *param_1)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int iVar4;
+  int in_EDX;
+  float10 fVar5;
+  float10 fVar6;
+  undefined1 local_48 [64];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  FUN_6f07fcf0(0,0);
+  iVar1 = FUN_6f0729c0();
+  if (iVar1 != -1) {
+    FUN_6f07f860(0x2c);
+    uVar3 = FUN_6f07f9c0(0x40);
+    Ordinal_501(local_48,uVar3);
+    FUN_6f07f860(0x2c);
+    FUN_6f07fcf0(0,0);
+    iVar4 = FUN_6f0729c0();
+    if (iVar4 != 0xfffffff) {
+      FUN_6f07f860(0x2c);
+      fVar5 = (float10)FUN_6f07f8b0();
+      FUN_6f07f860(0x2c);
+      fVar6 = (float10)FUN_6f07f8b0();
+      FUN_6f07f860(0x2c);
+      FUN_6f071ec0(iVar1,local_48,iVar4,(float)fVar5,(float)fVar6);
+      FUN_6f771125();
+      return;
+    }
+  }
+  iVar1 = *param_1;
+  uVar3 = *(undefined4 *)(in_EDX + 0x34);
+  uVar2 = FUN_6f07fdc0();
+  uVar3 = FUN_6f07fbc0(uVar3,uVar2);
+  (**(code **)(iVar1 + 0xc))(param_1,0,"(%s//%d) Error, expected anchor point, found \"%s\"",uVar3);
+  FUN_6f771125();
+  return;
+}
+
+== FUN_6f074010 ==
+/* WARNING: Removing unreachable block (ram,0x6f074047) */
+
+undefined4 FUN_6f074010(void)
+
+{
+  int in_ECX;
+  float10 fVar1;
+  
+  fVar1 = (float10)FUN_6f07f8b0();
+  FUN_6f07f860(0x2c);
+  if (in_ECX == 0x180) {
+    FUN_6f075d00((float)fVar1);
+  }
+  else if (in_ECX == 0x1e0) {
+    FUN_6f075f00((float)fVar1);
+    return 0xff;
+  }
+  return 0xff;
+}
+raw out-20261111014729-e85a-attr-callee1-ugih.json sha256=be27e7be5a8af8cae8728b0dc6501197f0e1311de9f8165edccd5b1e6a462ce9
+
+== FUN_6f071e80 ==
+void FUN_6f071e80(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+                 undefined4 param_5)
+
+{
+  undefined4 *puVar1;
+  
+  puVar1 = (undefined4 *)FUN_6f073540();
+  puVar1[2] = param_1;
+  *puVar1 = param_4;
+  puVar1[3] = param_3;
+  puVar1[1] = param_5;
+  FUN_6f051310(param_2);
+  return;
+}
+
+== FUN_6f075d00 ==
+void FUN_6f075d00(undefined4 param_1)
+
+{
+  int in_ECX;
+  
+  *(uint *)(in_ECX + 0x50) = *(uint *)(in_ECX + 0x50) | 2;
+  *(undefined4 *)(in_ECX + 0x88) = param_1;
+  return;
+}
+
+== FUN_6f075f00 ==
+void FUN_6f075f00(undefined4 param_1)
+
+{
+  int in_ECX;
+  
+  *(uint *)(in_ECX + 0x50) = *(uint *)(in_ECX + 0x50) | 1;
+  *(undefined4 *)(in_ECX + 0x84) = param_1;
+  return;
+}
+raw out-20261110124808-e51b-helpers-t3va.json sha256=a2c735a698b1bd1b1eb20168b66242aabdfa6c7d4086ba821ecd23cafe405910
+
+== FUN_6f075a20 ==
+void FUN_6f075a20(uint param_1,int param_2)
+
+{
+  int in_ECX;
+  int iVar1;
+  undefined4 *puVar2;
+  uint uVar3;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b252b;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  FUN_6f075100(param_1);
+  uVar3 = 0;
+  if (param_1 != 0) {
+    do {
+      iVar1 = uVar3 * 0x1c;
+      puVar2 = (undefined4 *)(*(int *)(in_ECX + 8) + iVar1);
+      if (puVar2 != (undefined4 *)0x0) {
+        *puVar2 = *(undefined4 *)(iVar1 + param_2);
+        puVar2[1] = *(undefined4 *)(iVar1 + 4 + param_2);
+        puVar2[2] = *(undefined4 *)(iVar1 + 8 + param_2);
+        puVar2[3] = *(undefined4 *)(iVar1 + 0xc + param_2);
+        puVar2[5] = 0;
+        puVar2[4] = RCString::vftable;
+        puVar2[6] = 0;
+        local_8 = 2;
+        FUN_6f0512e0(param_2 + 0x10 + iVar1);
+        puVar2[4] = RCStaticString::vftable;
+      }
+      uVar3 = uVar3 + 1;
+    } while (uVar3 < param_1);
+    *(uint *)(in_ECX + 4) = param_1;
+    ExceptionList = local_10;
+    return;
+  }
+  *(undefined4 *)(in_ECX + 4) = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+resource archive war3.mpq sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
+Source scope: single caller-selected archive; no inferred overlay policy.
+UI\FrameDef\Glue\MainMenu.fdf sha256=6142ee8f6a106fcad6e663c2d7c30a4f513c2d315a0e16d7b6436e770c9fe071 fields={"Frame": 84, "Height": 10, "SetAllPoints": 3, "SetPoint": 54, "Width": 22}
+UI\FrameDef\Glue\OptionsMenu.fdf sha256=d579a72c1d080bb2aa63aa5ae0e58fcafc6fd4cec38737bfdab389e4c69e1e2a fields={"Frame": 127, "Height": 4, "SetAllPoints": 2, "SetPoint": 97, "Width": 19}
+
+Boundary: ordered definition tree + explicit layout inputs only; no runtime rectangle solver.
+SetPoint builders create records; copy helper copies count * 0x1c records. Do not collapse by property name.
+Unknown: same-anchor final precedence, target scope/empty target, coordinate evaluation, defaults.
+PASS: input identities, seven raw bodies, SetPoint constructor/copy anchors, two resource censuses.

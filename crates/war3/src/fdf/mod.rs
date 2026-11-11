@@ -21,6 +21,7 @@ pub mod apply;
 pub mod dfa;
 pub mod lexer;
 pub mod registry;
+pub mod tree;
 pub mod value;
 
 use lexer::Token;

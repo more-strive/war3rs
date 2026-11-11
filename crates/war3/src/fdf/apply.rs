@@ -13,7 +13,8 @@
 //! - E-0041：registry 结构层（名字解析/同类硬拒/环检测/前向引用）。
 //!
 //! AST 级语义对应（运行时字节偏移拷贝在声明层规约为声明合并）：
-//! - Property：同名就地覆盖值（宿主/后施者胜），异名按首见序追加；
+//! - 标量 Property：同名就地覆盖值（宿主/后施者胜），异名按首见序追加；
+//!   SetPoint 为节点序列，逐条保留（E-0116：E-0083/0085 构造与 E-0053 数组拷贝）。
 //! - 子元素（Frame/Texture/String/Layer）：宿主自带恒在；模板侧子元素仅当
 //!   该继承边带 WITHCHILDREN 时克隆追加（克隆的是模板**施加后**的子元素——
 //!   运行时拷贝的是模板帧当前状态）；
@@ -55,7 +56,7 @@ pub struct Resolved {
 }
 
 impl Resolved {
-    /// 按名取属性值（同名唯一——合并保证就地覆盖；重复名取首见）。
+    /// 按名取首条属性值；SetPoint 可重复，消费全部点时须遍历 entries。
     pub fn property(&self, name: &str) -> Option<&[Value]> {
         self.entries.iter().find_map(|e| match e {
             Entry::Property { name: n, values } if n == name => Some(values.as_slice()),
@@ -173,6 +174,12 @@ impl<'a> Applier<'a> {
         for e in &block.entries {
             match e {
                 Entry::Property { name, values } => {
+                    // E-0116：0x74ad0/0x74e30 创建点节点，0x75a20 按 count
+                    // 复制整个节点数组；不能把多条锚点约束当作同名标量覆盖。
+                    if name == "SetPoint" {
+                        resolved.entries.push(e.clone());
+                        continue;
+                    }
                     let hit = resolved.entries.iter_mut().find_map(|x| match x {
                         Entry::Property { name: n, values: v } if n == name => Some(v),
                         _ => None,
@@ -255,6 +262,13 @@ impl<'a> Applier<'a> {
                 entries: merged.entries,
             };
             out.inherits = None; // 施加已消解
+        } else {
+            // 无继承的容器仍可能包着带继承的后代（E-0116 真档消费路径）。
+            let mut merged = Resolved::default();
+            self.merge_block(&mut merged, &f.body, depth + 1)?;
+            out.body = super::Block {
+                entries: merged.entries,
+            };
         }
         Ok(out)
     }
@@ -284,6 +298,12 @@ impl<'a> Applier<'a> {
                 entries: merged.entries,
             };
             out.inherits = None;
+        } else {
+            let mut merged = Resolved::default();
+            self.merge_block(&mut merged, &el.body, depth + 1)?;
+            out.body = super::Block {
+                entries: merged.entries,
+            };
         }
         Ok(out)
     }
