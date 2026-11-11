@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0149 b——cinematic 排队带体：FUN_6f2ee6b0/6f2a2160/6f2e2690/6f2c1100 + FUN_6f28e020（孪生前驱=新线索）+ 定义孪生对照 FUN_6f2853a0/6f2853d0",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ee6b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a2160" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e2690" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c1100" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f28e020" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2853a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2853d0" } }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0149 c——插入候选六同构族（0x80 步长 332b00..332d80，各 +0x18 处调哈希）+ 邻位 332e00/332e40/332ec0/332fe0 全解",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332b00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332b80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332c00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332c80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332d00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332d80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332e00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332e40" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332ec0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f332fe0" } }
+  ]
+}

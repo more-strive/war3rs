@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0149 d——容器归属：MINI ctor 直呼点 0x6f1852e6/0x6f180173 + 哈希消费簇 6f330xxx 五站 + 0x6f335537/0x6f339786",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1852e6" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f180173" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f330b9c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f330c5c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f330d1c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f330dfc" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f330eec" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f335537" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f339786" } }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0149 a——锚定 xrefs：Ordinal_590 哈希调用目标 0x6f120694（插入候选全集）+ CSpriteMini_ 池构造 0x6f180770（MINI 入口）+ 未定义区双孪生 0x6f285370/0x6f285400（注册宿主）",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f120694" } },
+    { "tool": "xrefs", "args": { "address": "0x6f180770" } },
+    { "tool": "xrefs", "args": { "address": "0x6f285370" } },
+    { "tool": "xrefs", "args": { "address": "0x6f285400" } }
+  ]
+}

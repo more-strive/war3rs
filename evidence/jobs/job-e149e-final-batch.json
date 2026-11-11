@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0149 e——末相：6f330 带五小体（哈希消费簇容器）+ FUN_6f339670（864B 最强插入候选）+ FUN_6f335520 + MINI ctor 直呼体 FUN_6f185250/FUN_6f180170",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f330b90" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f330c50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f330d10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f330df0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f330ee0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f339670" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f335520" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f185250" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f180170" } }
+  ]
+}
