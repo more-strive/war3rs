@@ -1,0 +1,41 @@
+== E-0154 P0 散洞探针 v1 ==
+[PASS] Game.dll 哈希
+[PASS] War3.exe 哈希
+[PASS] raw 在库 e154a
+[PASS] raw 在库 e154b
+[PASS] 0x404733 第二写点 = a3 14 c2 46 00（mov ds:[0x46C214],eax）
+[PASS] 0x404757 读点 = a1 14 c2 46 00（mov eax,ds:[0x46C214]）
+[PASS] 0x4046da 桩后写点 = a3 14 c2 46 00（call eax 返回值落存）
+[PASS] 相邻全局 0x46C218 比较（0x404738: cmp ds:[0x46C218],0）
+[PASS] War3.exe 0x46C214 立即数恰 3 处（一桩写+一函数写+一读）
+[PASS] CAdManager 主表 9 槽值
+[PASS] CAdManager 第二表 6 槽值
+[PASS] 第二表 slot3 = URL 流主体 0x6f2cf9b0（E-0004b 锚）
+[PASS] 广告体在库（e154a）
+[PASS] 广告日志串在体：Downloading ad [%s] from…
+[PASS] 广告日志串在体：Error %d downloading ad …
+[PASS] 广告日志串在体：Now displaying ad [%s]…
+[PASS] 广告日志串在体：sent us ad [%s] when we …
+[PASS] 下载体 FUN_6f7917c0 在体
+[PASS] 显示件构造 FUN_6f2a8ff0 在体
+[PASS] 分配名串锚 DAT_6f952094（Ordinal_401(0x28,…)）
+[PASS] 日志串本体在数据段
+[PASS] 主表 slot2=标量析构薄壳（尾调 0x6f2adf70）
+[PASS] 第二表 slot1=析构（FUN_6f2aa550 清理）
+[PASS] 0x6f2cf9b0 callers 空（纯表槽虚派发）
+[PASS] relaunch 体在库
+[PASS] relaunch 名串在体：Warcraft III.exe
+[PASS] relaunch 名串在体：Frozen Throne.exe
+[PASS] relaunch 名串在体：War3.mpq
+[PASS] relaunch 名串在体：War3Patch.mpq
+[PASS] relaunch 名串在体：War3_med.mpq
+[PASS] relaunch 名串在体：War3Patch_med.mpq
+[PASS] relaunch 名串在体：War3_low.mpq
+[PASS] relaunch 名串在体：War3Patch_low.mpq
+[PASS] 切换判定 = DAT_6fb592f0（0→ROC/1→TFT）
+[PASS] 六档链装载 FUN_6f794870 在体
+[PASS] relaunch callers = CMainMenu 槽3(0x6f2d2410)+槽21(0x6f2d78a0)
+[PASS] DAT_6fbb7fe0 xrefs 六处（五在装载序体 0x6f020d-0x6f021 区+一数据 0x6fb59030）
+
+断言 37 项，FAIL 0
+ALL PASS
