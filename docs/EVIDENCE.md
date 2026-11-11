@@ -67,7 +67,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0034 | War3.exe → Game.dll 动态装载链 | 已验证 | 已验证 | 2026-11-10 |  | [e0034.md](evidence/e0034.md) |
 | E-0035 | Game.dll `GameMain` 入口语义：薄包装 + 进程 DACL 加固 + 单实例门控 | 已验证 | 已验证 | 2026-11-10 |  | [e0035.md](evidence/e0035.md) |
 | E-0036 | 偏好运行时：79 项表编入 + 缓存/选择器/注册表注入 | 已验证 | 已验证 | 2026-11-10 |  | [e0036.md](evidence/e0036.md) |
-| E-0037 | 启动壳自注册安装根 InstallPath/GamePath | 部分闭合 | 未开发 | 2026-11-10 |  | [e0037.md](evidence/e0037.md) |
+| E-0037 | 启动壳自注册安装根 InstallPath/GamePath | 部分闭合 | 已验证（安装根写入链静态面） | 2026-11-10 |  | [e0037.md](evidence/e0037.md) |
 | E-0038 | Storm 注册表配置面 303/304 + 四个助手 + 八个包装 + Game.dll 调用点普查 | 部分闭合 | 已验证（storm::registry 静态契约） | 2026-11-10 | 零桥写码刀（并行窗SR，2026-11-12，基 581b265 认领）：storm.rs 追加 registry 契约段（根前缀两串两 VA/flags 六位表/303+304 双跳转表+十 case 全局映射与特例/四助手参数面/八包装 ret·实参序·flags 位次/Game.dll 八 thunk+调用计数 3/13/13/2/12/4/1/1+常量 flags 集 {0,2,0x80,0x82}/负证据双零一与 303/304 不导入）+tests/storm_registry_e0038.rs 六测（哈希门+入口域检查与跳转表立即数+双跳转表 20 项+根前缀串+304/303 十 case 全局活档抽验+case2 二次幂 14B+case8 失败块全文与 call rel32 解码+共享尾+常量全表断言）；全量验证=冻结 worktree（COLLABORATION 隔离验证条款）HEAD+本刀两文件 cargo test --workspace --no-fail-fast：567 过 3 挂，唯一挂=render_e0135×3 环境性（wgpu request_adapter NotFound，编排窗基线同因）零新增；未决②③④沿留 | [e0038.md](evidence/e0038.md) |
 | E-0039 | `GameMain` 门控体 `0x27fb0` 全解 + Storm 命令行选项族 | 已验证 | 已验证 | 2026-11-10 |  | [e0039.md](evidence/e0039.md) |
 | E-0040 | 字体 G3 前置：本地静态锚点清单 | 部分证据 | 部分（E-0105） | 2026-11-10 |  | [e0040.md](evidence/e0040.md) |
