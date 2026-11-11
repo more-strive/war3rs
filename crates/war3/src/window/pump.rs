@@ -19,10 +19,11 @@
 //! - [`deliver_event`]/[`slot4_deliver_base`]/[`slot5_dispatch_base`]/
 //!   [`ObserverModel`]：CGlueMgr 投递链基体（槽14-24 别名→槽4→槽5→观察者哈希）。
 //!
-//! **未证处不实现**（e0104.md 未决①-⑧）：泵外框入口（`[ebp+8/0xc/0x10]`、
-//! `[ebp-0x10]` 未定界——以宿主态透传）、退出对写侧、空闲链三体、预滤三查询
-//! 体与 sink 循环 ecx 装载、修饰键探针逐参、观察者表字节偏移（两伪码视图
-//! 冲突）、节点回写值语义——调用形状按锚记录，语义不猜。
+//! **未证处不实现**（e0104.md 未决①-⑧；②③④⑤⑥⑦⑧已由 E-0115/E-0117
+//! 钉死——观察者布局级产品化归 `window::observer`〔E-0133〕、泵尾环形
+//! 队列/空闲链/预滤三查询/修饰键语义本文件 E-0137 段承载）：仅剩泵外框
+//! 入口（`[ebp+8/0xc/0x10]`、`[ebp-0x10]` 未定界——以宿主态透传，未决①）
+//! 与其业务命名——调用形状按锚记录，语义不猜。
 
 use std::collections::VecDeque;
 
@@ -45,7 +46,8 @@ pub mod targets {
     pub const DISPATCH_MESSAGE: usize = 0x6F94_E858;
     /// 退出对 A `0x6fbdab7c`（每步复查的 cmp 前项）。
     pub const EXIT_PAIR_HEAD: usize = 0x6FBD_AB7C;
-    /// 退出对 B `0x6fbdab78`（写侧语义未决，E-0094 未决④沿）。
+    /// 退出对 B `0x6fbdab78`（环形记录队列填充界——E-0117 事实②定案；
+    /// 写方=泵外框，业务命名归 harness）。
     pub const EXIT_PAIR_TAIL: usize = 0x6FBD_AB78;
     /// WM_QUIT 路宿主态槽写入值（raw `mov [edi],0xe`，在泵 span 内）。
     pub const QUIT_STATE_SLOT: u32 = 0xE;
@@ -53,15 +55,18 @@ pub mod targets {
     pub const PEEK_FLAGS: u32 = 0;
     /// 空闲链门 `0x6fb673ec`（==0 才走链，raw `cmp [0x6fb673ec],0 / jne`）。
     pub const IDLE_FLAG: usize = 0x6FB6_73EC;
-    /// 空闲链探针 `FUN_6f155870`（体未证）。
+    /// 空闲链探针 `FUN_6f155870` = 读空闲件表头 `[0x6fb684c8]`（E-0117 事实③）。
     pub const IDLE_PROBE: usize = 0x6F15_5870;
-    /// 空闲链工作体一 `FUN_6f1552e0`（体未证）。
+    /// 空闲链工作体一 `FUN_6f1552e0` = 读 `[0x6fbdac04]`（E-0117 事实③）。
     pub const IDLE_WORK_A: usize = 0x6F15_52E0;
-    /// 空闲链工作体二 `FUN_6f155860`（ecx=探针返回值；体未证）。
+    /// 空闲链工作体二 `FUN_6f155860` = `Sleep(ecx)`（IAT 0x6f94e188——
+    /// 空闲轮询节流兜底，E-0117 事实③）。
     pub const IDLE_WORK_B: usize = 0x6F15_5860;
-    /// 出环尾序一 `FUN_6f1536d0`（ecx=3，edx=[ebp-0x10]；体未证）。
+    /// 出环尾序一 `FUN_6f1536d0`（ecx=3=字段序→写槽+0x10 第五字段、
+    /// edx=[ebp-0x10]=值；追赶填充——E-0117 事实②定案，模型见 [`RingLog16`]）。
     pub const PUMP_TAIL_PRE: usize = 0x6F15_36D0;
-    /// 出环尾序二 `FUN_6f1535a0`（thiscall，实参=[ebp+8/0xc/0x10]；体未证）。
+    /// 出环尾序二 `FUN_6f1535a0`（thiscall，实参=[ebp+8/0xc/0x10]=五出参；
+    /// 环形队列弹出——E-0117 事实②定案，模型见 [`RingLog16::pop`]）。
     pub const PUMP_TAIL_HOST: usize = 0x6F15_35A0;
     /// 尾序一固定实参（raw `mov ecx,3`）。
     pub const PUMP_TAIL_PRE_ECX: usize = 3;
@@ -89,13 +94,16 @@ pub mod targets {
     pub const RELAY_MSG: u32 = 0x407;
     /// 焦点窗查询 `FUN_6f14d670`（体未证；TAB 焦点门同源）。
     pub const PREFILTER_FOCUS_QUERY: usize = 0x6F14_D670;
-    /// 备选路查询一 `FUN_6f151f90`（体未证）。
+    /// 备选路查询一 `FUN_6f151f90` = `GetPropA(hwnd, "OsGuiPointer")`
+    /// （IAT 0x6f94e770、字面串 0x6f962234——E-0117 事实④）。
     pub const PREFILTER_ALT_A: usize = 0x6F15_1F90;
-    /// 备选路查询二 `FUN_6f14a790`（实参 0x10；体未证）。
+    /// 备选路查询二 `FUN_6f14a790` = 能力位测试 `([this+0x44]&arg)!=0`
+    /// （实参 0x10；E-0117 事实④）。
     pub const PREFILTER_ALT_B: usize = 0x6F14_A790;
     /// 备选路查询二实参（raw 0x10）。
     pub const PREFILTER_ALT_B_ARG: u32 = 0x10;
-    /// 备选路焦点读数 `FUN_6f14a0e0`（体未证）。
+    /// 备选路焦点读数 `FUN_6f14a0e0` = `GetParent([this+4])`
+    /// （IAT 0x6f94e7b8——E-0117 事实④）。
     pub const PREFILTER_ALT_C: usize = 0x6F14_A0E0;
 
     // ---- UI 键路由分发器（E-0087 ① + E-0094 ④⑤） ----
@@ -113,7 +121,9 @@ pub mod targets {
     pub const MESSAGE_BEEP: usize = 0x6F14_D370;
     /// TAB 焦点门 `FUN_6f14b050`（this+4==FUN_6f14d670()）。
     pub const TAB_FOCUS_GATE: usize = 0x6F14_B050;
-    /// 修饰键三态探针 `FUN_6f14d8b0`（ecx∈{0,1,2}；VK 映射未决⑤）。
+    /// 修饰键三态探针 `FUN_6f14d8b0`（两段体：which→VK {0→0x11/1→0x10/
+    /// 2→0x12/其他→0}→`GetKeyState`&0xf000——E-0117 事实④定案，形状见
+    /// [`modifier_vk`]/[`modifier_state`]）。
     pub const MODIFIER_PROBE: usize = 0x6F14_D8B0;
     /// 列表内焦点步 `FUN_6f14bca0`（槽22/23 设/取索引；体概证未逐参）。
     pub const LIST_FOCUS_STEP: usize = 0x6F14_BCA0;
@@ -151,9 +161,11 @@ pub mod targets {
     pub const SLOT_DISPATCH_HELPER: usize = 0x6F05_62E0;
     /// 观察者哈希桶派发 `FUN_6f056340`。
     pub const OBSERVER_WALK: usize = 0x6F05_6340;
-    /// 收尾重排 `FUN_6f055fd0`（旗标==0 ∧ 计数增长；体未证）。
+    /// 收尾重排 `FUN_6f055fd0`（旗标==0 ∧ 计数增长；门=计数≥掩码×4 ∧
+    /// 掩码<0x40——E-0115 事实⑤定案，模型 `window::observer`〔E-0133〕）。
     pub const OBSERVER_REGROW: usize = 0x6F05_5FD0;
-    /// 摘链后节点释放 `FUN_6f04d1f0`（体未证）。
+    /// 摘链后节点释放 `FUN_6f04d1f0`（池 freelist 入栈——E-0115 事实⑤
+    /// 定案，模型 `window::observer::NodePool`〔E-0133〕）。
     pub const NODE_FREE: usize = 0x6F04_D1F0;
     /// 观察者回调槽（raw `(*(node+8))->vt+0xC` = 槽3，实参=event）。
     pub const HANDLER_VT_SLOT3: usize = 0xC;
@@ -177,6 +189,59 @@ pub mod targets {
     pub const DELIVER_SLOT_LAST: u16 = 24;
     /// 别名 thunk 数（14..=24）。
     pub const DELIVER_SLOT_COUNT: usize = 11;
+
+    // ---- 泵尾环形记录队列（E-0117 事实②；e0117-event-tail.txt 指令级） ----
+    /// 记录数组基 `0x6fbdaa38`（16 槽 × stride 20B 五字段）。
+    pub const RING_LOG_BASE: usize = 0x6FBD_AA38;
+    /// 每槽字节数（五字段 0x4×5）。
+    pub const RING_STRIDE: usize = 20;
+    /// 每槽字段数（+0/+4/+8/+0xC/+0x10）。
+    pub const RING_FIELDS: usize = 5;
+    /// 队列深（索引 0xf→0 回绕）。
+    pub const RING_DEPTH: u32 = 16;
+    /// 回绕哨兵（`cmp esi,0xf`）。
+    pub const RING_WRAP: u32 = 0xF;
+    /// 字段填充体 `FUN_6f1536d0`（ecx=字段序〔0→+4/1→+8/2→+0xC/3→+0x10，
+    /// 参与地址计算〕、edx=值；追赶填充至填充界，不动游标）。
+    pub const RING_FILL_FIELD: usize = 0x6F15_36D0;
+    /// 弹出体 `FUN_6f1535a0`（五出参；空门/回绕感知推进/非空恒返 1）。
+    pub const RING_POP: usize = 0x6F15_35A0;
+    /// 空判谓词 `0x6f153620`（`sete([读游标]==[填充界])`）。
+    pub const RING_IS_EMPTY: usize = 0x6F15_3620;
+
+    // ---- 空闲链三门（E-0117 事实③；单条体） ----
+    /// 空闲件表头全局（`FUN_6f155870` = `mov eax,[0x6fb684c8]`）。
+    pub const IDLE_LIST_HEAD: usize = 0x6FB6_84C8;
+    /// 空闲链计数/工件全局（`FUN_6f1552e0` = `mov eax,[0x6fbdac04]`）。
+    pub const IDLE_COUNTER: usize = 0x6FBD_AC04;
+    /// `FUN_6f155860` = `Sleep(arg)`（IAT 0x6f94e188——空闲轮询节流兜底）。
+    pub const SLEEP_THUNK: usize = 0x6F94_E188;
+
+    // ---- 预滤三查询 + sink 装载（E-0117 事实④） ----
+    /// `FUN_6f151f90` = `GetPropA(hwnd, "OsGuiPointer")`——引擎经窗口属性
+    /// 挂 UI 对象指针（字面串 0x6f962234、IAT 0x6f94e770）。
+    pub const GETPROPA_THUNK: usize = 0x6F94_E770;
+    /// "OsGuiPointer" 字面串（活档 0x6f962234）。
+    pub const OSGUI_POINTER_STR: usize = 0x6F96_2234;
+    /// `FUN_6f14a0e0` = `GetParent([this+4])`（IAT 0x6f94e7b8）。
+    pub const GETPARENT_THUNK: usize = 0x6F94_E7B8;
+    /// sink 循环 UI 分发器对象数组（ecx=[0x6fbda9d8+esi*4]=元素本身；
+    /// 计数 [0x6fbda9d4] 与 E-0104 口径对合）。
+    pub const UI_DISPATCHER_ARRAY: usize = 0x6FBD_A9D8;
+    /// `FUN_6f14a790` 能力位字段（`([this+0x44] & arg)!=0`）。
+    pub const OBJ_CAPABILITY_FIELD: usize = 0x44;
+
+    // ---- 修饰键两段体（E-0117 事实④尾；FUN_6f14d8b0 指令级） ----
+    /// `FUN_6f14d8b0` IAT：`GetKeyState(VK)`。
+    pub const GETKEYSTATE_THUNK: usize = 0x6F94_E8B0;
+    /// 探针 which=0 → VK_CONTROL（0x11）。
+    pub const MODIFIER_VK_CONTROL: u32 = 0x11;
+    /// 探针 which=1 → VK_SHIFT（0x10）。
+    pub const MODIFIER_VK_SHIFT: u32 = 0x10;
+    /// 探针 which=2 → VK_MENU（0x12）。
+    pub const MODIFIER_VK_MENU: u32 = 0x12;
+    /// `test cx,ax` 掩码（GetKeyState 高位带 0xf000）。
+    pub const KEYSTATE_MASK: u16 = 0xF000;
 }
 
 /// 公开 WinUser 键值对照（比对口径同 contract.rs；分发器分支实参，raw 字面）。
@@ -208,9 +273,10 @@ pub struct UiMsg {
 
 /// 泵宿主抽象——循环体环境面。
 ///
-/// 退出对 `[0x6fbdab7c]/[0x6fbdab78]`、空闲链门与两体、出环尾序实参
-/// （`[ebp+8/0xc/0x10]`、`[ebp-0x10]`，外框入口未定界——e0104.md 未决①②③）
-/// 均由宿主承载，语义不解释。
+/// 退出对 `[0x6fbdab7c]/[0x6fbdab78]` =环形记录队列读游标/填充界
+/// （E-0117 事实②；机械层 [`RingLog16`]）、空闲链门与两体（事实③）、
+/// 出环尾序实参（`[ebp+8/0xc/0x10]`、`[ebp-0x10]`，外框入口未定界
+/// ——e0104.md 未决①沿）均由宿主承载，业务语义不解释。
 pub trait PumpHost {
     /// `PeekMessageA(msg, 0,0,0,0)`（PM_NOREMOVE 探询；thunk `[0x6f94e884]`）。
     /// 返回是否有待处理消息（raw `eax`→`edx`）。
@@ -231,13 +297,16 @@ pub trait PumpHost {
     fn write_quit_state(&mut self, value: u32);
     /// 空闲链门 `[0x6fb673ec] == 0`（raw：非 0 整链跳过）。
     fn idle_gate_open(&mut self) -> bool;
-    /// 空闲链探针 `FUN_6f155870()`（体未证）；返回非 0 才续工作体。
+    /// 空闲链探针 `FUN_6f155870()` = 读空闲件表头 `[0x6fb684c8]`
+    /// （E-0117 事实③）；返回非 0 才续工作体。
     fn idle_probe(&mut self) -> bool;
-    /// 空闲链工作体 `FUN_6f1552e0()` → `FUN_6f155860(探针返回值)`（体未证）。
+    /// 空闲链工作体 `FUN_6f1552e0()`（读 `[0x6fbdac04]`）→
+    /// `FUN_6f155860(探针返回值)` = `Sleep`（节流兜底——E-0117 事实③）。
     fn idle_work(&mut self);
-    /// 出环尾序：`FUN_6f1536d0(ecx=3, edx=[ebp-0x10])` →
-    /// `FUN_6f1535a0(this, [ebp+8], [ebp+0xc], [ebp+0x10])`
-    /// （实参为未定界外框帧值，透传不解释）。
+    /// 出环尾序：`FUN_6f1536d0(ecx=3, edx=[ebp-0x10])`（字段填充：
+    /// 写槽+0x10）→ `FUN_6f1535a0(this, [ebp+8], [ebp+0xc], [ebp+0x10])`
+    /// （弹出五出参；实参为未定界外框帧值，透传不解释——机械层
+    /// [`RingLog16`]，E-0117 事实②）。
     fn exit_tail(&mut self);
 }
 
@@ -351,13 +420,16 @@ pub struct PrefilterRuntime {
     pub sink_count: u32,
     /// `DAT_6fbda9a8` 中继窗（0=无中继）。
     pub relay_hwnd: u32,
-    /// `FUN_6f14d670()` 焦点窗读数（体未证）。
+    /// `FUN_6f14d670()` 焦点窗读数（体未证——E-0117 未触，沿留）。
     pub focused_hwnd: u32,
-    /// `FUN_6f151f90() != 0`（备选路第一门；体未证）。
+    /// `FUN_6f151f90() != 0` = `GetPropA(hwnd,"OsGuiPointer")` 非空
+    /// （备选路第一门——E-0117 事实④）。
     pub alt_gate_a: bool,
-    /// `FUN_6f14a790(0x10) != 0`（备选路第二门；体未证）。
+    /// `FUN_6f14a790(0x10) != 0` = 能力位 `[this+0x44]&0x10`
+    /// （备选路第二门——E-0117 事实④）。
     pub alt_gate_b: bool,
-    /// `FUN_6f14a0e0()` 备选路焦点读数（体未证）。
+    /// `FUN_6f14a0e0()` = `GetParent([this+4])` 备选路焦点读数
+    /// （E-0117 事实④）。
     pub alt_focus_hwnd: u32,
 }
 
@@ -365,8 +437,8 @@ pub struct PrefilterRuntime {
 pub trait PrefilterIo {
     /// `TranslateAcceleratorA(hWnd, hAccTable, msg)`；非 0=已翻译。
     fn translate_accelerator(&mut self, hwnd: u32, accel: u32, msg: &mut UiMsg) -> bool;
-    /// sink 循环单步：UI 分发器 `FUN_6f14e350`（this 的 ecx 装载 raw 伪码未示
-    /// ——e0104.md 未决④）。
+    /// sink 循环单步：UI 分发器 `FUN_6f14e350`（this = `[0x6fbda9d8+esi*4]`
+    /// 数组元素本身——E-0117 事实④定案，e0104.md 未决④收口）。
     fn ui_sink_dispatch(&mut self, msg: &mut UiMsg) -> bool;
     /// `SendMessageA(DAT_6fbda9a8, 0x407, 0, msg)` 中继（msg_id=0x407 由本层传）。
     fn relay(&mut self, msg_id: u32, msg: &UiMsg);
@@ -453,7 +525,9 @@ pub trait UiDispatchIo {
     fn activate_default(&mut self, obj: &UiObject) -> bool;
     /// 焦点门 `FUN_6f14b050`（`this+4 == FUN_6f14d670()`）。
     fn tab_focus_gate(&mut self) -> bool;
-    /// 修饰键三态探针 `FUN_6f14d8b0(ecx)`（ecx∈{0,1,2}；VK 映射未决⑤）。
+    /// 修饰键三态探针 `FUN_6f14d8b0(ecx)`（ecx∈{0,1,2}→VK {0x11,0x10,
+    /// 0x12}、其他→VK 0 仍查询；`GetKeyState`&0xf000——E-0117 事实④定案，
+    /// 形状 [`modifier_vk`]/[`modifier_state`]）。
     fn modifier_probe(&mut self, which: u32) -> bool;
     /// 列表内焦点步 `FUN_6f14bca0`（±1 环绕；this=管理器）。
     fn list_focus_step(&mut self) -> bool;
@@ -546,7 +620,8 @@ pub fn ui_dispatch(io: &mut impl UiDispatchIo, this_hwnd: u32, msg: &UiMsg) -> b
 /// CGlueMgr 事件结构投影（E-0094 ① 已知字段；未知字段不投影）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GlueEvent {
-    /// `+0x8` 事件键（观察者哈希桶键；派发中被节点值回写——未决⑦）。
+    /// `+0x8` 事件键（观察者哈希桶键；派发命中时被节点 `+0xC` 载荷号
+    /// 回写——E-0115 事实②定案，模型 `window::observer`〔E-0133〕）。
     pub key: u32,
     /// `+0xC` 分发宿主（槽4 基体写入）。
     pub host: usize,
@@ -787,4 +862,104 @@ impl ObserverModel {
     pub fn mask(&self) -> u32 {
         self.buckets.len() as u32
     }
+}
+
+// ---------------------------------------------------------------------------
+// 泵尾环形记录队列（E-0117 事实②：FUN_6f1536d0/6f1535a0/0x6f153620 机械层）
+// ---------------------------------------------------------------------------
+
+/// 泵尾环形记录队列机械层模型（E-0117 事实②；`evidence/summaries/
+/// e0117-event-tail.txt` 指令级）。
+///
+/// 布局：16 槽 × 20B 五字段（+0/+4/+8/+0xC/+0x10）；`read_cursor`=
+/// `[0x6fbdab7c]`（弹出推进）、`fill_bound`=`[0x6fbdab78]`（填充界，
+/// 写方=泵外框——e0104.md 未决①沿留，业务命名归 harness）。
+///
+/// **未实现**（e0137.md 边界）：两游标与五字段的业务语义（帧值/退出
+/// 请求命名）；`[0x6fbdaa18]` 写点（0x6f153700 附体）。机械层按指令级
+/// 全转录，零猜测。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RingLog16 {
+    /// 16 槽五字段记录（0x6fbdaa38 起）。
+    pub slots: [[u32; targets::RING_FIELDS]; targets::RING_DEPTH as usize],
+    /// 读游标 `[0x6fbdab7c]`。
+    pub read_cursor: u32,
+    /// 填充界 `[0x6fbdab78]`（写方=泵外框）。
+    pub fill_bound: u32,
+}
+
+impl Default for RingLog16 {
+    fn default() -> Self {
+        RingLog16 {
+            slots: [[0; targets::RING_FIELDS]; targets::RING_DEPTH as usize],
+            read_cursor: 0,
+            fill_bound: 0,
+        }
+    }
+}
+
+impl RingLog16 {
+    /// 空判谓词 `0x6f153620`：`sete([读游标]==[填充界])`。
+    pub fn is_empty(&self) -> bool {
+        self.read_cursor == self.fill_bound
+    }
+
+    /// 字段填充 `FUN_6f1536d0(ecx=字段序, edx=值)`：读游标==填充界（空）
+    /// →不写直返；否则**追赶填充**——从读游标起逐槽 `[槽+4+field*4]=值`
+    /// （字段序 0-based 自第二字段：0→+4/1→+8/2→+0xC/3→+0x10），游标
+    /// 推进（0xf→0 回绕）直到追平填充界。**不动两游标**。
+    ///
+    /// 泵尾 tag 调用形 `FUN_6f1536d0(3, [ebp-0x10])` = 写每槽第五字段。
+    pub fn fill_field(&mut self, field: usize, value: u32) {
+        debug_assert!(
+            field < targets::RING_FIELDS - 1,
+            "字段序域 0..=3（第一字段无写点在案）"
+        );
+        let mut idx = self.read_cursor;
+        while idx != self.fill_bound {
+            self.slots[idx as usize][1 + field] = value;
+            idx = if idx == targets::RING_WRAP {
+                0
+            } else {
+                idx + 1
+            };
+        }
+    }
+
+    /// 弹出 `FUN_6f1535a0`：空→`None`（五出参不动）；否则读游标槽五字段
+    /// 依次出参、读游标推进（0xf→0 回绕；两路 raw 均返 1）→`Some`。
+    pub fn pop(&mut self) -> Option<[u32; targets::RING_FIELDS]> {
+        if self.is_empty() {
+            return None; // raw xor eax,eax
+        }
+        let idx = self.read_cursor as usize;
+        let out = self.slots[idx];
+        self.read_cursor = if self.read_cursor == targets::RING_WRAP {
+            0
+        } else {
+            self.read_cursor + 1
+        };
+        Some(out)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 修饰键两段体（E-0117 事实④尾：FUN_6f14d8b0 指令级）
+// ---------------------------------------------------------------------------
+
+/// 修饰键第一段：which→VK 映射（cmp/dec 链 0x6f14d8b0-cc；非法 which→
+/// VK 0——**仍走第二段查询**，非早退）。
+pub fn modifier_vk(which: u32) -> u32 {
+    match which {
+        0 => targets::MODIFIER_VK_CONTROL,
+        1 => targets::MODIFIER_VK_SHIFT,
+        2 => targets::MODIFIER_VK_MENU,
+        _ => 0,
+    }
+}
+
+/// 修饰键第二段：`GetKeyState(VK)` 高位带判定（`test cx,ax` 掩码 0xf000
+/// → `setne`）。
+pub fn modifier_state(keystate: i16) -> bool {
+    (keystate & targets::KEYSTATE_MASK as i16) != 0
 }
