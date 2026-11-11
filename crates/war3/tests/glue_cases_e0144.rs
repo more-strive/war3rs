@@ -1,0 +1,364 @@
+//! E-0144 F-SCREEN-CASE 屏级 case 语义产品化测试（主数据源 E-0121 复验摘要，
+//! 兼证 E-0114/E-0120 首刀摘要；E-0102/E-0090 跨表）。
+//!
+//! 断言面（逐项指认见 docs/evidence/e0144.md「验收输入/预期」）：
+//! - 活档直读互证：解析 `e0114-screen-event-semantics.txt` A/B 节逐 case 行，
+//!   与 `glue::cases` 两屏全表逐条对（code/handler VA/来源；仓库 git 管理档，
+//!   不依赖 testdata）；
+//! - 跨表：注册集（glue::events SCREEN_EVENTS[2]/[3]）⊆ case 集；
+//!   SCREEN_SLOT3_CASES Known 集与本表全集相等；延迟切屏写值↔BUILDERS 屏名；
+//! - 机制断言：写集⊆回滚集、OK/Cancel 反转、落穿对、无 case5、计数、slot21 映射；
+//! - 字面量锚（语料门后 Game.dll 在档性）。
+
+mod common;
+
+use war3::glue::cases::{
+    self, CaseSource, Confidence, MainMenuSlot21Route, MAIN_MENU_CASES, OPTIONS_MENU_CASES,
+};
+use war3::glue::{builders, events};
+use war3::pe::PeImage;
+
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+
+fn corpus(name: &str) -> String {
+    format!(
+        "{}/../../testdata/WarcraftIIIFrozenThrone/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    )
+}
+
+/// 仓库内摘要档（git 管理，不依赖 testdata；路径同 glue_events_e0102 先例）。
+fn summary(name: &str) -> String {
+    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../evidence/summaries/")
+        .join(name);
+    std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("summary {name} unreadable: {e}"))
+}
+
+// ---------------------------------------------------------------------------
+// ① 活档直读互证（E-0121 A/B 节逐 case 行 ↔ 常量表）
+// ---------------------------------------------------------------------------
+
+/// 解析一行 `  case 0xNN ( D) [来源] 名称 → 0xVA`（handler 为 `(inline)` 时 VA=0）。
+fn parse_case_line(line: &str) -> Option<(u32, Option<u32>, String)> {
+    let line = line.trim_start();
+    let rest = line.strip_prefix("case ")?;
+    let hexpart = rest.split_whitespace().next()?;
+    let code = u32::from_str_radix(hexpart.strip_prefix("0x")?, 16).ok()?;
+    // 取 `→` 之后
+    let (_, tail) = line.split_once("→")?;
+    let tail = tail.trim();
+    let va = if tail.starts_with("(inline)") {
+        Some(0u32)
+    } else {
+        let tok = tail.split_whitespace().next()?;
+        let v = u32::from_str_radix(tok.strip_prefix("0x")?, 16).ok()?;
+        Some(v)
+    };
+    // 来源标签：[FDF注册:名] / [直发:VA]（无 0x 前缀）/ [非FDF通道]
+    let src = line
+        .split_once('[')
+        .and_then(|(_, r)| r.split_once(']'))
+        .map(|(s, _)| s.to_string())?;
+    Some((code, va, src))
+}
+
+/// 从摘要节提取 (code, handler_va, 来源标签) 表。
+fn load_summary_cases(section_header: &str) -> Vec<(u32, Option<u32>, String)> {
+    let text = summary("e0114-screen-event-semantics.txt");
+    let mut out = Vec::new();
+    let mut in_section = false;
+    for line in text.lines() {
+        if line.starts_with("== ") {
+            in_section = line.contains(section_header);
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        if let Some(parsed) = parse_case_line(line) {
+            out.push(parsed);
+        }
+    }
+    out
+}
+
+#[test]
+fn main_menu_table_matches_summary() {
+    let rows = load_summary_cases("A. MainMenuFrame");
+    assert_eq!(rows.len(), 34, "summary A section has 34 case rows");
+    for (code, va, src) in &rows {
+        let entry = cases::main_menu_case(*code)
+            .unwrap_or_else(|| panic!("case {code:#x} missing from MAIN_MENU_CASES"));
+        assert_eq!(
+            entry.handler_va,
+            va.expect("summary rows carry VA"),
+            "case {code:#x} handler VA"
+        );
+        // 来源标签互证：[FDF注册:名] / [直发:VA] / [非FDF通道]
+        match (&entry.source, src.as_str()) {
+            (CaseSource::Fdf(name), s) => {
+                assert!(s.starts_with("FDF注册:"), "case {code:#x} source {s}");
+                assert_eq!(&s["FDF注册:".len()..], *name, "case {code:#x} FDF name");
+            }
+            (CaseSource::Direct(prim), s) => {
+                let want = u32::from_str_radix(s.strip_prefix("直发:").unwrap_or(""), 16)
+                    .unwrap_or_else(|_| panic!("case {code:#x} source {s}"));
+                assert_eq!(*prim, want, "case {code:#x} direct primitive VA");
+            }
+            (CaseSource::NonFdf, s) => assert_eq!(s, "非FDF通道", "case {code:#x} source {s}"),
+        }
+    }
+    // 全集：0..0x21 无缺号。
+    let codes: Vec<u32> = MAIN_MENU_CASES.iter().map(|c| c.code).collect();
+    assert_eq!(
+        codes,
+        (0..=0x21u32).collect::<Vec<_>>(),
+        "MainMenu case set 0..0x21"
+    );
+}
+
+#[test]
+fn options_menu_table_matches_summary() {
+    let rows = load_summary_cases("B. OptionsMenu");
+    assert_eq!(rows.len(), 24, "summary B section has 24 case rows");
+    for (code, va, src) in &rows {
+        let entry = cases::options_menu_case(*code)
+            .unwrap_or_else(|| panic!("case {code:#x} missing from OPTIONS_MENU_CASES"));
+        assert_eq!(
+            entry.handler_va,
+            va.expect("summary rows carry VA"),
+            "case {code:#x} handler VA"
+        );
+        match (&entry.source, src.as_str()) {
+            (CaseSource::Fdf(name), s) => {
+                assert!(s.starts_with("FDF注册:"), "case {code:#x} source {s}");
+                assert_eq!(&s["FDF注册:".len()..], *name);
+            }
+            (CaseSource::Direct(prim), s) => {
+                let want = u32::from_str_radix(s.strip_prefix("直发:").unwrap(), 16).unwrap();
+                assert_eq!(*prim, want);
+            }
+            (CaseSource::NonFdf, s) => assert_eq!(s, "非FDF通道"),
+        }
+    }
+    // 全集：0..0x18 除 5（无 case5）。
+    let codes: Vec<u32> = OPTIONS_MENU_CASES.iter().map(|c| c.code).collect();
+    let want: Vec<u32> = (0..=0x18u32).filter(|c| *c != 5).collect();
+    assert_eq!(codes, want, "Options case set 0..0x18 minus 5");
+    assert!(!codes.contains(&5), "no case 5 in Options");
+}
+
+// ---------------------------------------------------------------------------
+// ② 跨表断言（E-0102 注册集 / E-0090 屏枚举）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn registrations_subset_of_cases() {
+    // MainMenu（屏 2）/Options（屏 3）：注册事件展开 ⊆ 本表 case 集；FDF 名对齐。
+    for (index, table) in [(2usize, &MAIN_MENU_CASES[..]), (3, &OPTIONS_MENU_CASES[..])] {
+        let se = events::screen_events(index).expect("screen events row");
+        let reg_events = events::expand_events(se.registrations);
+        for ev in &reg_events {
+            assert!(
+                table.iter().any(|c| c.code == *ev),
+                "screen {index}: registered event {ev:#x} not in case table"
+            );
+        }
+        // FDF 注册名 ↔ 表内 Fdf 来源逐名对齐。
+        for reg in se.registrations {
+            if let war3::glue::events::RegForm::Named = reg.form {
+                assert!(
+                    table.iter().any(|c| c.source == CaseSource::Fdf(reg.name)),
+                    "screen {index}: FDF name {} not aligned in case table",
+                    reg.name
+                );
+            }
+        }
+        // E-0102 case 集与本表全集相等。
+        if let events::Slot3Cases::Known(known) = events::slot3_cases(index).unwrap() {
+            let mut mine: Vec<u32> = table.iter().map(|c| c.code).collect();
+            let mut theirs: Vec<u32> = known.to_vec();
+            mine.sort_unstable();
+            theirs.sort_unstable();
+            assert_eq!(
+                mine, theirs,
+                "screen {index}: case set equals E-0102 Known set"
+            );
+        } else {
+            panic!("screen {index}: expected Known slot3 cases");
+        }
+    }
+}
+
+#[test]
+fn delayed_screen_targets_match_builders() {
+    for (write_value, index, frame_def) in cases::DELAYED_SCREEN_TARGETS {
+        let b = &builders::BUILDERS[index as usize];
+        assert_eq!(b.frame_def, frame_def, "screen {index} frame_def");
+        // 写值即屏枚举（SetScreen 实参=枚举，E-0121 C④）。
+        assert_eq!(write_value, index as u32, "write value equals screen enum");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ③ 机制断言
+// ---------------------------------------------------------------------------
+
+#[test]
+fn preference_write_set_subset_of_rollback() {
+    assert!(
+        cases::write_set_subset_of_rollback(),
+        "Options write set ⊆ rollback set (E-0121 C②)"
+    );
+}
+
+#[test]
+fn ok_cancel_reversal_anchors() {
+    let ok = cases::options_menu_case(3).expect("OK case");
+    let cancel = cases::options_menu_case(4).expect("Cancel case");
+    assert_eq!(ok.handler_va, cases::OPTIONS_OK_HANDLER);
+    assert_eq!(cancel.handler_va, cases::OPTIONS_CANCEL_HANDLER);
+    assert_eq!(ok.confidence, Confidence::Definite);
+    // OK=写偏好+音频应用；Cancel=重读回滚（E-0120 事实②反转定案）。
+    assert!(ok.summary.contains("应用"), "OK applies");
+    assert!(cancel.summary.contains("回读"), "Cancel rolls back");
+    // slot21 ESC 与 case 4 同函数（E-0121 B 节尾）。
+    assert_eq!(cases::OPTIONS_SLOT21_CANCEL_HANDLER, cancel.handler_va);
+}
+
+#[test]
+fn fallthrough_pairs_and_shared_handlers() {
+    // MainMenu 两类落穿（E-0114/E-0121 分发结构）：
+    // case2→0x12 = 空块直落（case2 无自身代码，**共体**同 handler FUN_6f2dac00）；
+    // case0xf→0x1a = 条件落穿（+0x4ac==0 时 case0xf 自身代码 FUN_6f2e5ae0 执行后
+    //   继续落入 0x1a 的 FUN_6f2b46c0——**不同 handler**）。
+    let (from, to) = cases::FALLTHROUGH_MAIN_MENU[0];
+    assert_eq!((from, to), (2, 0x12));
+    let a = cases::main_menu_case(from).unwrap();
+    let b = cases::main_menu_case(to).unwrap();
+    assert_eq!(
+        a.handler_va, b.handler_va,
+        "case2→0x12 empty-block fallthrough shares handler"
+    );
+
+    let (from, to) = cases::FALLTHROUGH_MAIN_MENU[1];
+    assert_eq!((from, to), (0x0f, 0x1a));
+    let a = cases::main_menu_case(from).unwrap();
+    let b = cases::main_menu_case(to).unwrap();
+    assert_ne!(
+        a.handler_va, b.handler_va,
+        "case0xf→0x1a conditional fallthrough: distinct handlers"
+    );
+    assert_eq!(a.handler_va, 0x6f2e_5ae0, "case0xf own body runs first");
+    assert_eq!(
+        b.handler_va, 0x6f2b_46c0,
+        "case0x1a is the fall-into target"
+    );
+    // Options：case0x10→0x11 空块直落。
+    let (from, to) = cases::FALLTHROUGH_OPTIONS_MENU[0];
+    assert_eq!((from, to), (0x10, 0x11));
+    let a = cases::options_menu_case(from).unwrap();
+    assert_eq!(a.handler_va, 0, "case 0x10 is inline (SUSPEND |= 1)");
+    let b = cases::options_menu_case(to).unwrap();
+    assert_eq!(b.handler_va, 0x6f7c_0e00);
+
+    // slot21 分流共享动作（E-0121 事实③）：四路 VA 与对应 case 的 handler 相等。
+    for (route, code) in [
+        (MainMenuSlot21Route::RealmRelaunch, 0x21u32),
+        (MainMenuSlot21Route::Exit, 0x0c),
+        (MainMenuSlot21Route::RealmCancel, 0x13),
+        (MainMenuSlot21Route::BnClose, 0x20),
+    ] {
+        let case = cases::main_menu_case(code).unwrap();
+        assert_eq!(
+            route.shared_handler_va(),
+            case.handler_va,
+            "slot21 route ↔ case {code:#x}"
+        );
+    }
+}
+
+#[test]
+fn confidence_grading_preserved() {
+    // 定性分级沿 E-0121（抽查锚）：case0x14=部分；case2/case0xe/案0x11=机制定；
+    // 勘误三案（0x19/0xe/0x1e）复验后=定。
+    assert_eq!(
+        cases::main_menu_case(0x14).unwrap().confidence,
+        Confidence::Partial
+    );
+    assert_eq!(
+        cases::main_menu_case(0x02).unwrap().confidence,
+        Confidence::Mechanism
+    );
+    assert_eq!(
+        cases::main_menu_case(0x0e).unwrap().confidence,
+        Confidence::Mechanism
+    );
+    assert_eq!(
+        cases::options_menu_case(0x11).unwrap().confidence,
+        Confidence::Mechanism
+    );
+    for code in [0x19u32, 0x0e, 0x1e] {
+        let e = cases::main_menu_case(code).unwrap();
+        assert!(
+            e.summary.contains("勘误"),
+            "case {code:#x} carries erratum note"
+        );
+    }
+    assert!(cases::options_menu_case(0x16)
+        .unwrap()
+        .summary
+        .contains("勘误"));
+}
+
+// ---------------------------------------------------------------------------
+// ④ 字面量锚（语料门；E-0121 C⑤）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn literal_anchors_in_game_dll() {
+    let path = corpus("Game.dll");
+    if !std::path::Path::new(&path).exists() {
+        panic!("missing corpus Game.dll — 语料缺失=红不跳过");
+    }
+    let data = std::fs::read(&path).expect("corpus read failed");
+    assert_eq!(data.len(), 13_187_048);
+
+    // 简版 sha 门（复用 common）。
+    let digest = common::sha256(&data);
+    let hexs: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hexs, GAME_DLL_SHA256, "Game.dll identity");
+
+    let image = PeImage::parse(&data).expect("PE parse");
+    for needle in [
+        "BNET_CONNECT_INIT",
+        "BNET_CONNECT_DOWNLOAD",
+        "Replay\\LastReplay.w3g",
+        "Maps\\Test\\OrcVsOrc.w3m",
+        "CreditsFile",
+        "bnserver-WAR3.ini",
+        "Battle.net Gateways",
+        "Warcraft III.exe",
+        "Frozen Throne.exe",
+    ] {
+        let raw = needle.as_bytes();
+        let mut hits = 0;
+        for section in image.sections() {
+            let Some(blob) = image.read(section.virtual_address, section.raw_size as usize) else {
+                continue;
+            };
+            let mut i = 0;
+            while i + raw.len() < blob.len() {
+                if &blob[i..i + raw.len()] == raw && blob[i + raw.len()] == 0 {
+                    hits += 1;
+                }
+                i += 1;
+            }
+        }
+        assert!(
+            hits >= 1,
+            "literal {needle:?} present in Game.dll (E-0121 C⑤)"
+        );
+    }
+}
