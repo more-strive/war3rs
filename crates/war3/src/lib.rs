@@ -17,8 +17,11 @@
 //! `profile`（ProfileInternal 文法层：bnserver/realms profile 解析 + AUGATEWAY 网关提取）、
 //! `save`（存档线静态面+校验层：四层类链虚表 × zlib 会话契约 × crc32 × 8B 块头 × 文件偏移游标）、
 //! `font`（字体装载序：SIMPLEFONTSTRINGREGHASH/TSExplicitList\<SIMPLEFONT\> 注册表面 ×
-//! war3skins 消费面 × FRIZQT 回退链 × 名字→文件绑定缺位显式表达）。
+//! war3skins 消费面 × FRIZQT 回退链 × 名字→文件绑定缺位显式表达）、
+//! `assetreg`（渲染资产链：版本化名注册表 × 双池分配器 × intern/负缓存 ×
+//! cinematic 请求对象链静态契约）。
 
+pub mod assetreg;
 pub mod audio;
 pub mod blp;
 pub mod boot;
