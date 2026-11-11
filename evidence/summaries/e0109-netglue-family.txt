@@ -1,0 +1,246 @@
+E-0109 探针摘要（probe_e0109_netglue_family.py v1，零桥本地提取）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== 1. 顶层类 RTTI 反向链 ==
+CNetGlueGameSetup                  .?AV TD 0x6fb8909c -> COL 0x6fa7e7bc off=0x0 vt 0x6f975558（16 槽） text_refs=0x6f27ed74 0x6f27f475
+    +00  0x6f031fb0
+    +04  0x6f27feb0
+    +08  0x6f056af0
+    +0c  0x6f2843d0
+    +10  0x6f0562e0
+    +14  0x6f056300
+    +18  0x6f284d80
+    +1c  0x6f2851d0
+    +20  0x6f2853a0
+    +24  0x6f284350
+    +28  0x6f284300
+    +2c  0x6f284140
+    +30  0x6f285530
+    +34  0x6f285430
+    +38  0x6f2854b0
+    +3c  0x6f285470
+CNetGlueTeamGameSetup              .?AV TD 0x6fb890bc -> COL 0x6fa7e80c off=0x0 vt 0x6f9755cc（10 槽） text_refs=0x6f27ee2a 0x6f27f4a5
+    +00  0x6f031fb0
+    +04  0x6f27fee0
+    +08  0x6f056af0
+    +0c  0x6f284470
+    +10  0x6f0562e0
+    +14  0x6f056300
+    +18  0x6f284ea0
+    +1c  0x6f2852f0
+    +20  0x6f2853d0
+    +24  0x6f2854f0
+CBattleNetGlueData                 .?AV TD 0x6fb8a23c -> COL 0x6fa80b14 off=0x0 vt 0x6f97e488（6 槽） text_refs=0x6f2a6846 0x6f2aabdc
+    +00  0x6f031fb0
+    +04  0x6f2ada20
+    +08  0x6f056af0
+    +0c  0x6f2d0cf0
+    +10  0x6f0562e0
+    +14  0x6f056300
+CNetMessageGlueBase                .?AV TD 0x6fb88b64 -> COL 0x6fa7e0a4 off=0x0 vt 0x6f975480（2 槽） text_refs=0x6f27eed6
+    +00  0x6f031fb0
+    +04  0x6f27ff40
+CNetMessageGluePlayerSelectTeam    .?AV TD 0x6fb88b88 -> COL 0x6fa7e0fc off=0x0 vt 0x6f97548c（2 槽） text_refs=0x6f27f006 0x6f286a5a 0x6f2fc815
+    +00  0x6f031fb0
+    +04  0x6f280000
+CNetMessageGluePlayerSelectColor   .?AV TD 0x6fb88bb8 -> COL 0x6fa7e158 off=0x0 vt 0x6f975498（2 槽） text_refs=0x6f27ef16 0x6f28685a 0x6f2fc5d5
+    +00  0x6f031fb0
+    +04  0x6f27ff70
+CNetMessageGluePlayerSelectRacePref .?AV TD 0x6fb88be8 -> COL 0x6fa7e1b4 off=0x0 vt 0x6f9754a4（2 槽） text_refs=0x6f27efb6 0x6f28695a 0x6f2869da 0x6f2fc755
+    +00  0x6f031fb0
+    +04  0x6f27ffd0
+CNetMessageGluePlayerSelectHandicap .?AV TD 0x6fb88c1c -> COL 0x6fa7e210 off=0x0 vt 0x6f9754b0（2 槽） text_refs=0x6f27ef66 0x6f2868da 0x6f2fc695
+    +00  0x6f031fb0
+    +04  0x6f27ffa0
+CNetMessageGlueChat                .?AV TD 0x6fb89ad8 -> COL 0x6fa8005c off=0x0 vt 0x6f97c3ec（2 槽） text_refs=0x6f2a8306 0x6f2fc511
+    +00  0x6f031fb0
+    +04  0x6f2ae420
+CTestGameSetup                     .?AV TD 0x6fb89104 -> COL 0x6fa7e8a8 off=0x0 vt 0x6f9756d8（6 槽） text_refs=0x6f27f02a 0x6f27f535
+    +00  0x6f031fb0
+    +04  0x6f280030
+    +08  0x6f056af0
+    +0c  0x6f2844c0
+    +10  0x6f0562e0
+    +14  0x6f056300
+
+== 2. 嵌套事件类 RTTI（17 类） ==
+CEventChangeGameSetup         @CNetGlueGameSetup      TD 0x6fb88c50 COL 0x6fa7e26c off=0x0 vt 0x6f9754bc（2 槽） text_refs=0x6f27ea29 0x6f281898 0x6f281fb6 0x6f284e52 0x6f285259
+    +00  0x6f031fb0
+    +04  0x6f27fb40
+CEventChangeAddPlayer         @CNetGlueGameSetup      TD 0x6fb88c88 COL 0x6fa7e2bc off=0x0 vt 0x6f9754c8（2 槽） text_refs=0x6f27e9a2 0x6f2801c0
+    +00  0x6f031fb0
+    +04  0x6f27fab0
+CEventDistFileProgress        @CNetGlueGameSetup      TD 0x6fb88cc0 COL 0x6fa7e30c off=0x0 vt 0x6f9754d4（2 槽） text_refs=0x6f27ec18 0x6f286f41
+    +00  0x6f031fb0
+    +04  0x6f27fd50
+CEventDistFileComplete        @CNetGlueGameSetup      TD 0x6fb88cf8 COL 0x6fa7e35c off=0x0 vt 0x6f9754e0（2 槽） text_refs=0x6f27ebe9 0x6f28426f 0x6f28439e
+    +00  0x6f031fb0
+    +04  0x6f27fd20
+CEventDistFilesOutstanding    @CNetGlueGameSetup      TD 0x6fb88d30 COL 0x6fa7e3ac off=0x0 vt 0x6f9754ec（2 槽） text_refs=0x6f27ec42 0x6f28164f 0x6f282298
+    +00  0x6f031fb0
+    +04  0x6f27fd80
+CEventDistFileAuth            @CNetGlueGameSetup      TD 0x6fb88d6c COL 0x6fa7e3fc off=0x0 vt 0x6f9754f8（2 槽） text_refs=0x6f27ebc2 0x6f2842bb
+    +00  0x6f031fb0
+    +04  0x6f27fcf0
+CEventChangeRemovePlayer      @CNetGlueGameSetup      TD 0x6fb88da0 COL 0x6fa7e44c off=0x0 vt 0x6f975504（2 槽） text_refs=0x6f27eb02 0x6f285de3
+    +00  0x6f031fb0
+    +04  0x6f27fc30
+CEventChangeStatusControl     @CNetGlueGameSetup      TD 0x6fb88ddc COL 0x6fa7e49c off=0x0 vt 0x6f975510（2 槽） text_refs=0x6f27eb62
+    +00  0x6f031fb0
+    +04  0x6f27fc90
+CEventChangeTeam              @CNetGlueGameSetup      TD 0x6fb88e18 COL 0x6fa7e4ec off=0x0 vt 0x6f97551c（2 槽） text_refs=0x6f27eb98
+    +00  0x6f031fb0
+    +04  0x6f27fcc0
+CEventMoveSlot                @CNetGlueGameSetup      TD 0x6fb88e4c COL 0x6fa7e53c off=0x0 vt 0x6f975528（2 槽） text_refs=0x6f27ec78
+    +00  0x6f031fb0
+    +04  0x6f27fdb0
+CEventChangeColor             @CNetGlueGameSetup      TD 0x6fb88e7c COL 0x6fa7e58c off=0x0 vt 0x6f975534（2 槽） text_refs=0x6f27ea08
+    +00  0x6f031fb0
+    +04  0x6f27fb10
+CEventChangeRacePref          @CNetGlueGameSetup      TD 0x6fb88eb0 COL 0x6fa7e5dc off=0x0 vt 0x6f975540（2 槽） text_refs=0x6f27eaa8
+    +00  0x6f031fb0
+    +04  0x6f27fbd0
+CEventChangeHandicap          @CNetGlueGameSetup      TD 0x6fb88ee8 COL 0x6fa7e62c off=0x0 vt 0x6f97554c（2 槽） text_refs=0x6f27ea78
+    +00  0x6f031fb0
+    +04  0x6f27fba0
+CEventChangeGameSetup         @CNetGlueTeamGameSetup  TD 0x6fb88f20 COL 0x6fa7e67c off=0x0 vt 0x6f97559c（2 槽） text_refs=0x6f27ea49 0x6f284f3d
+    +00  0x6f031fb0
+    +04  0x6f27fb70
+CEventChangeAddPlayer         @CNetGlueTeamGameSetup  TD 0x6fb88f5c COL 0x6fa7e6cc off=0x0 vt 0x6f9755a8（2 槽） text_refs=0x6f27e9d2 0x6f28028d
+    +00  0x6f031fb0
+    +04  0x6f27fae0
+CEventChangeRemovePlayer      @CNetGlueTeamGameSetup  TD 0x6fb88f98 COL 0x6fa7e71c off=0x0 vt 0x6f9755b4（2 槽） text_refs=0x6f27eb32 0x6f285e92
+    +00  0x6f031fb0
+    +04  0x6f27fc60
+CEventChangeRacePref          @CNetGlueTeamGameSetup  TD 0x6fb88fd8 COL 0x6fa7e76c off=0x0 vt 0x6f9755c0（2 槽） text_refs=0x6f27ead8
+    +00  0x6f031fb0
+    +04  0x6f27fc00
+
+== 3. Net 结构（SLOT@TEAMGAMESETUP_WAR3_0001@Net，E-0076 槽15 衔接） ==
+SLOT@TEAMGAMESETUP_WAR3_0001@Net TD 0x6fb89014 无 COL（纯数据结构，符合 U 型）
+
+== 3b. GAMESETUP_WAR3_000{1,2,3}@Net 结构（E-0076 槽15 s___AUSLOT 族 RTTI 实体） ==
+SLOT@GAMESETUP_WAR3_0001@Net   TD 0x6fb84bd0 无 COL（纯数据结构）
+SLOT@GAMESETUP_WAR3_0002@Net   TD 0x6fb84bfc 无 COL（纯数据结构）
+SLOT@GAMESETUP_WAR3_0003@Net   TD 0x6fb82784 无 COL（纯数据结构）
+
+== 4. InstanceGenerator/TInstanceAllocator 包装对 ==
+
+== 5. 编译单元锚串普查（.rdata+.data 含 NetGlue/NetMessageGlue/GAMESETUP_WAR3 子串） ==
+  0x6f9755f8 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/NetGlue.cpp' text_refs=0x6f281494 0x6f281554 0x6f287199
+  0x6f980928 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetGlueData.cpp' text_refs=0x6f2aabf6 0x6f2aac0f 0x6f2aac28 0x6f2c07fa 0x6f2c08c0
+  0x6fb8278c '.?AUSLOT@GAMESETUP_WAR3_0003@Net@@' text_refs=0x6f1bbeac 0x6f1bd9a8 0x6f1bda7c 0x6f1c2487 0x6f1c6461 0x6f1cb123 0x6f1cb1cd 0x6f22fa32 0x6f22fa6f 0x6f22fe8c 0x6f230023 0x6f23003e 0x6f230082 0x6f2300ce 0x6f27f485 0x6f28065d 0x6f2807d8 0x6f28100b 0x6f2822f6 0x6f282b79 0x6f284e71 0x6f28594c 0x6f285a7b 0x6f286bec 0x6f84199b
+  0x6fb84bd8 '.?AUSLOT@GAMESETUP_WAR3_0001@Net@@' text_refs=0x6f22f96c 0x6f22f9ac 0x6f22fda2 0x6f22ffd1 0x6f8417fb 0x6f8420f2 0x6f8425af 0x6f843887 0x6f8438a4 0x6f8438ec 0x6f8439ce
+  0x6fb84c04 '.?AUSLOT@GAMESETUP_WAR3_0002@Net@@' text_refs=0x6f22f98c 0x6f22f9cc 0x6f22fe62 0x6f22ffe1 0x6f8418cb 0x6f842132 0x6f8425df 0x6f84391b 0x6f843936 0x6f843987 0x6f843a2e
+  0x6fb88b6c '.?AVCNetMessageGlueBase@@' text_refs=-
+  0x6fb88b90 '.?AVCNetMessageGluePlayerSelectTeam@@' text_refs=-
+  0x6fb88bc0 '.?AVCNetMessageGluePlayerSelectColor@@' text_refs=-
+  0x6fb88bf0 '.?AVCNetMessageGluePlayerSelectRacePref@@' text_refs=-
+  0x6fb88c24 '.?AVCNetMessageGluePlayerSelectHandicap@@' text_refs=-
+  0x6fb88c58 '.?AVCEventChangeGameSetup@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88c90 '.?AVCEventChangeAddPlayer@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88cc8 '.?AVCEventDistFileProgress@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88d00 '.?AVCEventDistFileComplete@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88d38 '.?AVCEventDistFilesOutstanding@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88d74 '.?AVCEventDistFileAuth@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88da8 '.?AVCEventChangeRemovePlayer@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88de4 '.?AVCEventChangeStatusControl@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88e20 '.?AVCEventChangeTeam@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88e54 '.?AVCEventMoveSlot@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88e84 '.?AVCEventChangeColor@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88eb8 '.?AVCEventChangeRacePref@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88ef0 '.?AVCEventChangeHandicap@CNetGlueGameSetup@@' text_refs=-
+  0x6fb88f28 '.?AVCEventChangeGameSetup@CNetGlueTeamGameSetup@@' text_refs=-
+  0x6fb88f64 '.?AVCEventChangeAddPlayer@CNetGlueTeamGameSetup@@' text_refs=-
+  0x6fb88fa0 '.?AVCEventChangeRemovePlayer@CNetGlueTeamGameSetup@@' text_refs=-
+  0x6fb88fe0 '.?AVCEventChangeRacePref@CNetGlueTeamGameSetup@@' text_refs=-
+  0x6fb8901c '.?AUSLOT@TEAMGAMESETUP_WAR3_0001@Net@@' text_refs=0x6f27f1ec 0x6f27f4b5 0x6f27f56c 0x6f27fa82 0x6f2810af 0x6f282352 0x6f282e21 0x6f284f61 0x6f285abb 0x6f285b33 0x6f285b4e 0x6f285b90 0x6f286c5c 0x6f286e7e 0x6f841b3b
+  0x6fb890a4 '.?AVCNetGlueGameSetup@@' text_refs=-
+  0x6fb890c4 '.?AVCNetGlueTeamGameSetup@@' text_refs=-
+  0x6fb89ae0 '.?AVCNetMessageGlueChat@@' text_refs=-
+  0x6fb8a244 '.?AVCBattleNetGlueData@@' text_refs=-
+
+== 6. 桥步 raw 血缘 ==
+  raw out-20261111065254-e109a-resolve-3qei.json sha256 c91fd26bf3168ce562e5afe31014fd59bbfd7c1469a388a841177371d98e732b
+  resolve 0x6f27ea29 -> not_in_procedure
+  resolve 0x6f27ea49 -> not_in_procedure
+  resolve 0x6f27ebe9 -> not_in_procedure
+  resolve 0x6f27f1ec -> not_in_procedure
+  resolve 0x6f282e21 -> not_in_procedure
+  raw out-20261111065747-e109b-family-az1s.json sha256 b2536b2e0f2a69661b89c22fbc9ba303c19519fe00fced243b713b4e51883f94
+  batch_decompile 56/56 ok
+  raw out-20261111065749-e109c-netcore-s6wt.json sha256 6394b3ec0d9ef1bd1e4dee4795bf8bb661867daec9dca50133f04035fc65dae6
+  batch_decompile 53/53 ok
+
+== 6b. vtable 写入点归属聚合（宿主函数 <- 引用点） ==
+  0x6f27e980 <- 0x6f27e9a2
+  0x6f27e9b0 <- 0x6f27e9d2
+  0x6f27e9e0 <- 0x6f27ea08
+  0x6f27ea50 <- 0x6f27ea78
+  0x6f27ea80 <- 0x6f27eaa8
+  0x6f27eab0 <- 0x6f27ead8
+  0x6f27eae0 <- 0x6f27eb02
+  0x6f27eb10 <- 0x6f27eb32
+  0x6f27eb40 <- 0x6f27eb62
+  0x6f27eb70 <- 0x6f27eb98
+  0x6f27eba0 <- 0x6f27ebc2
+  0x6f27ebf0 <- 0x6f27ec18
+  0x6f27ec20 <- 0x6f27ec42
+  0x6f27ec50 <- 0x6f27ec78
+  0x6f27ed60 <- 0x6f27ed74
+  0x6f27ee20 <- 0x6f27ee2a
+  0x6f27eea0 <- 0x6f27eed6
+  0x6f27eee0 <- 0x6f27ef16
+  0x6f27ef30 <- 0x6f27ef66
+  0x6f27ef80 <- 0x6f27efb6
+  0x6f27efd0 <- 0x6f27f006
+  0x6f27f020 <- 0x6f27f02a
+  0x6f27f470 <- 0x6f27f475 0x6f27f485
+  0x6f27f4a0 <- 0x6f27f4a5 0x6f27f4b5
+  0x6f27f530 <- 0x6f27f535
+  0x6f27f560 <- 0x6f27f56c
+  0x6f27fa70 <- 0x6f27fa82
+  0x6f2800f0 <- 0x6f2801c0
+  0x6f280210 <- 0x6f28028d
+  0x6f280340 <- 0x6f28065d
+  0x6f280690 <- 0x6f2807d8 0x6f28100b
+  0x6f2810a0 <- 0x6f2810af
+  0x6f281460 <- 0x6f281494
+  0x6f281520 <- 0x6f281554
+  0x6f2815e0 <- 0x6f28164f
+  0x6f281770 <- 0x6f281898
+  0x6f281ec0 <- 0x6f281fb6
+  0x6f282230 <- 0x6f282298
+  0x6f2822d0 <- 0x6f2822f6
+  0x6f282330 <- 0x6f282352
+  0x6f282b40 <- 0x6f282b79
+  0x6f284140 <- 0x6f28426f 0x6f2842bb
+  0x6f284350 <- 0x6f28439e
+  0x6f284d80 <- 0x6f284e52 0x6f284e71
+  0x6f284ea0 <- 0x6f284f3d 0x6f284f61
+  0x6f2851d0 <- 0x6f285259
+  0x6f2856d0 <- 0x6f28594c
+  0x6f285a60 <- 0x6f285a7b
+  0x6f285aa0 <- 0x6f285abb
+  0x6f285b20 <- 0x6f285b33 0x6f285b4e 0x6f285b90
+  0x6f285d70 <- 0x6f285de3
+  0x6f285e20 <- 0x6f285e92
+  0x6f286810 <- 0x6f28685a
+  0x6f286890 <- 0x6f2868da
+  0x6f286910 <- 0x6f28695a
+  0x6f286990 <- 0x6f2869da
+  0x6f286a10 <- 0x6f286a5a
+  0x6f286bd0 <- 0x6f286bec
+  0x6f286c40 <- 0x6f286c5c
+  0x6f286e60 <- 0x6f286e7e
+  0x6f286ec0 <- 0x6f286f41
+  0x6f287160 <- 0x6f287199
+  0x6f2a6810 <- 0x6f2a6846
+  0x6f2a82d0 <- 0x6f2a8306
+  0x6f2aabb0 <- 0x6f2aabdc 0x6f2aabf6 0x6f2aac0f 0x6f2aac28
+  0x6f2c07c0 <- 0x6f2c07fa 0x6f2c08c0
+  0x6f2fc4b0 <- 0x6f2fc511
+  0x6f2fc590 <- 0x6f2fc5d5
+  0x6f2fc650 <- 0x6f2fc695
+  0x6f2fc710 <- 0x6f2fc755
+  0x6f2fc7d0 <- 0x6f2fc815
