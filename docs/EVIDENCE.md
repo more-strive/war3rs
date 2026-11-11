@@ -120,3 +120,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0088 | fdf::apply——INHERITS 施加 AST 级产品化 | 已验证 | 2026-11-10 | 原E-0075让号 | [e0088.md](evidence/e0088.md) |
 | E-0089 | glue 通用对话框族静态面产品化：34 类注册表 × 生成器 10 对 × 活档互证 + CGameOverMenu vt 勘误 | 已验证 | 2026-11-11 |  | [e0089.md](evidence/e0089.md) |
 | E-0090 | glue 屏幕族静态面产品化——构建器 × vtable × 覆写 × SetScreen × CGlueMgr 槽五面 | 已验证 | 2026-11-11 | 原E-0089让号 | [e0090.md](evidence/e0090.md) |
+| E-0091 | 原版词法器 DFA 表驱动转录产品化（fdf::dfa）——E-0086 契约面落 Rust | 已验证 | 2026-11-11 | E-0086 复判/E-0079 勘误复现 | [e0091.md](evidence/e0091.md) |

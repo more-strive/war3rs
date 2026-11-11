@@ -18,6 +18,7 @@
 //! ```
 
 pub mod apply;
+pub mod dfa;
 pub mod lexer;
 pub mod registry;
 
