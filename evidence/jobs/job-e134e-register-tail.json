@@ -1,0 +1,47 @@
+{
+ "_comment": "E-0134 S1 前置 e——注册端收口：FUN_6f332f60（6f326230 尾调真体，单例表宿主）+ callers、CustomSkin 子域查/取 6f6d5df0/6f6d0c80、四回调安装器 6f1851b0 + callers、注销面 6f1851d0",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f332f60"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f332f60"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f6d5df0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f6d0c80"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f1851b0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f1851b0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f1851d0"
+   }
+  }
+ ]
+}

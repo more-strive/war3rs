@@ -1,0 +1,47 @@
+{
+ "_comment": "E-0134 S1 前置 a——精灵状态族内层三体（e124b 薄包装 ed50/ed90/ebc0 之下：e7c0(6,..)/e790(5,..)/e880(1,..)，E-0124 移交⑤）+ 各自 callees 定新锚",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f18e7c0"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f18e7c0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f18e790"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f18e790"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f18e880"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f18e880"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f18e7c0"
+   }
+  }
+ ]
+}

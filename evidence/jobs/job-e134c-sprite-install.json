@@ -1,0 +1,53 @@
+{
+ "_comment": "E-0134 S1 前置 c——CSpriteFrame 贴图安装族（E-0124 移交③）：槽58 体 6f0a38c0（E-0070 minimap 绘制回调面 vs E-0124 +0xe8 注册入口二说对表）+ callees 6f1850d0/6f18e390/6f0a3880/6f0a3a10 + HSPRITEBASE 析构遍历锚 6f04f1a0",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0a38c0"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f0a38c0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f1850d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f18e390"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0a3880"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0a3a10"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f04f1a0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0a38c0"
+   }
+  }
+ ]
+}

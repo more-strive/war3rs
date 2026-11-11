@@ -1,0 +1,28 @@
+E-0134 版本化名资产语料面（四档 (listfile) 普查 + 魔数抽查）
+安装根: testdata/WarcraftIIIFrozenThrone
+war3.mpq sha256: 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c (match=True)
+覆盖序: War3Patch.mpq > War3xLocal.mpq > War3x.mpq > war3.mpq
+
+== ① 基名直接命中（每基名 → 四档逐档命中名单；空=零命中） ==
+-- 基名 GlueSpriteLayerBackground
+-- 基名 GlueSpriteLayerTopLeft
+-- 基名 GlueSpriteLayerTopRight
+-- 基名 GlueSpriteLayerCenter
+-- 基名 MainMenuLogo
+基名直接命中总数: 0
+
+== ② _V<digit> 后缀直方图（四档 (listfile) 合并去重，按名排序） ==
+_V 后缀文件总数（合并去重后）: 0
+逐尾号计数: 
+样本（前 40，含胜出档）:
+
+== ③ 魔数分派族语料抽查（Glue 区头 3 字节直方图，每档抽前 200 个非 BLP 文件） ==
+[War3Patch.mpq] 抽样 4 个，头 3 字节直方图: MDL=3 PN=1
+[War3xLocal.mpq] 抽样 1 个，头 3 字节直方图: PN=1
+[War3x.mpq] 抽样 40 个，头 3 字节直方图: MDL=31
+[war3.mpq] 抽样 63 个，头 3 字节直方图: MDL=43
+
+== 断言 ==
+PASS war3.mpq 哈希过基线
+
+总结: total_hits=0 vnames=0

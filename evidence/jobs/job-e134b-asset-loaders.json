@@ -1,0 +1,47 @@
+{
+ "_comment": "E-0134 S1 前置 b——e124b 魔数分派回调 FUN_6f765130 被调装载器族六体（SPL/FPT→6f7646d0、SPN→6f76c710、UBR 判定 6f764ac0+装载 6f76f800、else 支 6f769380/6f7693c0）",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f7646d0"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f7646d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f76c710"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f764ac0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f76f800"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f769380"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f7693c0"
+   }
+  }
+ ]
+}

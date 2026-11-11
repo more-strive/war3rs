@@ -1,0 +1,53 @@
+{
+ "_comment": "E-0134 S1 前置 d——版本化名解析底层链（E-0124 移交②）：FUN_6f324ad0 之下 6f332a80(名)→+0x1c 柄宿主 + 二分支 6f323b70/6f326230 + CustomSkin 域 6f022250/6f022160 + 6f332a80 callers 定注册端",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f332a80"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f332a80"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f323b70"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f323b70"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f326230"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f326230"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f022250"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f022160"
+   }
+  }
+ ]
+}
