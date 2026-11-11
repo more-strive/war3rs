@@ -34,6 +34,8 @@ pub mod mpq;
 pub mod pe;
 pub mod prefs;
 pub mod profile;
+#[cfg(feature = "render")]
+pub mod render;
 pub mod rtti;
 pub mod save;
 pub mod storm;

@@ -1,0 +1,52 @@
+//! S0 渲染切片：winit 窗口 + wgpu surface + present(clear) 空循环演示壳
+//! （ADR-0002 §5 切片落点；feature="render" 默认关，构建卫生，S1 翻默认）。
+//!
+//! 证据链（全部既有 E-ID，零新取证）：
+//! - **E-0005/E-0009/E-0032/E-0036**：偏好域真值来源。reswidth/resheight/
+//!   colordepth/adapter/refreshrate 为表项 id 0..4（物理序即 id，E-0036 编入表
+//!   逐项对真档校验），默认真值 800/600/16/0/75（E-0005 注册表 blob 锚对）。
+//!   读值只经 prefs 产品面（[`crate::prefs::RuntimePreferences::read_int`]，
+//!   E-0032 `FUN_6f023ed0` 语义），**绝不硬编码**；注册表覆盖真值经
+//!   `load_from_registry` + 注入式 [`crate::prefs::RegistryStore`] 回放
+//!   （hive/根前缀未证 = E-0036 未决，活注册表后端不冒充）。
+//! - **E-0078**：窗口契约语义——标题两支均 `"Warcraft III"`；主窗双分支
+//!   （窗口化 EDX=0 vs 全屏 EDX≠0）。
+//! - **E-0012**：窗口化支 CreateWindowExA 尺寸 = CW_USEDEFAULT×4（偏好宽高
+//!   **不经**窗口化支初始尺寸）→ [`params::WindowPlan::windowed_inner_size`]
+//!   为 `None`；全屏支宽高取参数结构 +8/+0xc，显示模式切换 `FUN_6f0e7980`
+//!   （逐项比较→ChangeDisplaySettingsExA CDS_FULLSCREEN→SetWindowPos→
+//!   ShowWindow(3)）＝显示模式试探序列原型。
+//! - **ADR-0002（802bf31 审定）**：审定点① = wgpu/winit 精确版本钉死
+//!   （`crates/war3/Cargo.toml` 注记版本与理由，升级走独立刀）；② = S0 验收
+//!   「事件流对拍为主面 + 帧哈希仅存在性」（逐位帧哈希自 S1 起）；③ = 无头
+//!   确定性走 wgpu 软件适配器（WARP 类）；⑤ = 偏好域注册表真值回放。
+//!
+//! 分层（决策面全部纯函数、单测覆盖；活壳只做接线）：
+//! - [`params`]：偏好真值 → 窗口/surface 参数推导（E-0005 真值回放面）。
+//! - [`present`]：present 空循环状态机（(事件,状态)→命令，事件流对拍主面；
+//!   帧哈希仅存在性 = 帧号单调，逐位哈希归 E-0107 harness）。
+//! - [`adapter`]：适配器选择策略（`DeviceType::Cpu` 软件适配器优先，
+//!   ADR-0002 §3；原版「偏好 adapter 选显示适配器」为另一面，真值记录在
+//!   [`params::WindowPlan::adapter_pref`]，两者不混淆）。
+//! - [`shell`]：活壳接线（winit `ApplicationHandler` + wgpu surface）——
+//!   真机开窗无法无头自动化，未决登记见 `docs/evidence/e0131.md`。
+
+pub mod adapter;
+pub mod params;
+pub mod present;
+pub mod shell;
+
+pub use adapter::select_adapter_index;
+pub use params::{
+    clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,
+    read_display_truth, DisplayTruth, WindowMode, WindowPlan, PREF_ID_ADAPTER,
+    PREF_ID_COLORDEPTH, PREF_ID_REFRESH, PREF_ID_RESHEIGHT, PREF_ID_RESWIDTH, WINDOW_TITLE,
+};
+pub use present::{LoopCommand, LoopEvent, PresentLoop};
+pub use shell::{run, run_with_mode, ShellError, CLEAR_COLOR};
+
+// wgpu 类型经本模块再导出，测试/上层只依赖 war3 门面（feature=render 关闭时整体编译出局）。
+pub use wgpu::{
+    AdapterInfo, Backend, CompositeAlphaMode, DeviceType, PresentMode, SurfaceColorSpace,
+    SurfaceConfiguration, TextureFormat, TextureUsages,
+};

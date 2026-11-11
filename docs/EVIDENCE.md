@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。
 
-## 证据索引（127 条）
+## 证据索引（128 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -157,3 +157,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0128 | F-FONT-GLYPH 字形栅格化消费链：GDI32 25+IMM32 9 逐函数归因（GDI 71 代码位+25 死 thunk 0x6f77303a；IMM 9×thunk 0x6f772adc 唯一形态 30 调用位；OsGui COs* 5 类 vtable+BlizPlay DrawCaptions+EditBox 族 IME 槽24/68=FUN_6f0af490/FUN_6f0b1120；CreateFontA 唯一点 GetACP→charset、quirk 936→Big5）+栅格化路径定案=自有引擎（GxuFontUtil 族：34 槽 105 abs32 位零入字形带、GetGlyphOutline*/ExtTextOut* 零导入、atlas 1/64 metrics、CGxFont 链无 GDI） | 部分证据→字形消费链契约闭合 | 2026-11-11 | E-0033 计数→归因；E-0111 未决 b/E-0096 未决②收口；E-0077 未决⑥⑦窄化（GDI 参与排除） | [e0128.md](evidence/e0128.md) |
 | E-0129 | F-AUDIO-ST 音频查找/播放静态消费面——消费链 FUN 逐体闭合（查找 6f33b500/6f33bc20→屏乐变体枚举 6f33b540→播放 6f32da10 含 3D 距离裁剪实证→停止 6f33d870→音量 6f3225f0 状态机）+mss32 双二进制 110 导入分族对照（逐函数分布同一/零死导入）+包装层映射 0x6f141000-6f172000（子系统启动一体 FUN_6f1423c0/流样本双通道） | 部分证据→消费链静态闭合 | 2026-11-11 | 屏音效消费点 E-0102/0120 锚全接通 | [e0129.md](evidence/e0129.md) |
 | E-0132 | F-LOADSRC 装载序剩余三支定案：med/low=modeldetail→FUN_6f021140 MPQ 覆盖档三态+FUN_6f7bc810 Patch 更新器换档请求、teen 双零样本（四档 (teen) 未命中+t.mpq 嵌套 MPQ 实体在档）+E-0114 分级门控候选勘误=退出态机、版本门失败面（0x6fbb80e0 旗标→FUN_6f029930 归并→0x277c0(0x104)→startupstrings.txt 按退出码行 0..5 显示） | 部分证据→三支收口 | 2026-11-11 | 号位注记：先认领 E-0127 被并行窗 P6 在途占用，让号取 132（保 e127 前缀） | [e0132.md](evidence/e0132.md) |
+| E-0131 | S0 渲染切片：winit+wgpu present(clear) 空循环演示壳（feature=render 默认关）——偏好域注册表真值回放→窗口/surface 参数推导（仅经 prefs 产品面，零硬编码）、present 空循环状态机 (事件,状态)→命令序列精确对拍（主面）+帧号存在性、软件适配器优先策略（DeviceType::Cpu；wgpu =30.0.1/winit =0.30.13/pollster =0.4.0 精确钉死，ADR-0002 审定点①②③⑤） | 已验证（无头面；真机开窗归 E-0107） | 2026-11-11 | 消费 E-0005/0009/0032/0036/0078/0012；四门已过（G1=E-0106/G2=E-0124/G3/G4=ADR-0002 802bf31）；号位注记：拟 129 被音频线占（e0029.md 认领块）、顺延 130 被 P7 占（stub 17:43）、取 131 | [e0131.md](evidence/e0131.md) |
