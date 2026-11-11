@@ -12,7 +12,8 @@
 //! `uidref`（FDF 语料的 UI 资源引用闭包 + 归档在档性判定）、
 //! `blp`（BLP1 头布局 + 双路 mip 解码）、
 //! `framedef`（帧定义体系静态五面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发 × 属性名映射）、
-//! `profile`（ProfileInternal 文法层：bnserver/realms profile 解析 + AUGATEWAY 网关提取）。
+//! `profile`（ProfileInternal 文法层：bnserver/realms profile 解析 + AUGATEWAY 网关提取）、
+//! `save`（存档线静态面+校验层：四层类链虚表 × zlib 会话契约 × crc32 × 8B 块头 × 文件偏移游标）。
 
 pub mod blp;
 pub mod dialog;
@@ -30,5 +31,6 @@ pub mod pe;
 pub mod prefs;
 pub mod profile;
 pub mod rtti;
+pub mod save;
 pub mod storm;
 pub mod uidref;
