@@ -1,0 +1,72 @@
+# E-0150 F-FONT-RASTER 字体栅格化器本体（FreeType 2 静态链接定案）
+# Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# 输入：PE 直读+e150a-g 桥侧 raw+Mpq 直读（probe_e0042_uidref 基建）
+
+  PASS sha256 前缀 e04d1716
+## [1] FreeType 2 静态链接定案（服务串+编码常量+错误码形状）
+  PASS FT 服务串 b'sfnt' 在 .rdata
+    b'sfnt' @ 0x6fa5da18，0x6f7c 带引用 0 位 []
+  PASS FT 服务串 b'psnames' 在 .rdata
+    b'psnames' @ 0x6fa5e5d8，0x6f7c 带引用 1 位 ['0x6f7c7043']
+  PASS FT 服务串 b'get_sfnt' 在 .rdata
+    b'get_sfnt' @ 0x6fa5da14，0x6f7c 带引用 1 位 ['0x6f7c1d64']
+  PASS FT 服务串 b'glyph_name' 在 .rdata
+    b'glyph_name' @ 0x6fa5da08，0x6f7c 带引用 1 位 ['0x6f7c1a99']
+  PASS FUN_6f0e1bd0@0x6f0e1c59 = MOV EDX, 0x756e6963（FT_ENCODING_UNICODE=FT_MAKE_TAG('u','n','i','c')）
+## [2] truetype 串=FT TT 驱动名（E-0128 未决⑤收口）
+    .text 引用 0
+    .rdata 引用 1
+    .data 引用 0
+  PASS 串内容 truetype\0
+  PASS 驱动类名数据引用 @0x6fa62e88（FT_Module_Class.name 形态）
+## [3] 引擎非自研 TTF 表解析（.text 标签立即数零命中）
+  PASS 'head' ASCII 序列 .text 零命中（count=0）
+  PASS 'hhea' ASCII 序列 .text 零命中（count=0）
+  PASS 'maxp' ASCII 序列 .text 零命中（count=0）
+  PASS 'glyf' ASCII 序列 .text 零命中（count=0）
+  PASS 'loca' ASCII 序列 .text 零命中（count=0）
+  PASS 'cmap' ASCII 序列 .text 零命中（count=0）
+  PASS 'hmtx' ASCII 序列 .text 零命中（count=0）
+  PASS 'cvt ' ASCII 序列 .text 零命中（count=0）
+  PASS 'fpgm' ASCII 序列 .text 零命中（count=0）
+  PASS 'OS/2' ASCII 序列 .text 零命中（count=0）
+  PASS 'prep' ASCII 序列 .text 零命中（count=0）
+  PASS 'name' ASCII 序列 .text 零命中（count=0）
+## [4] FACEDATA wrapper（RTTI+vtable 3 槽+池名+邻接串）
+  PASS COL→TD 0x6fb7e2d0
+  PASS TD 名 b'.?AUFACEDATA@@'
+  PASS vtable 槽0 = 0x6f0e19a0
+  PASS vtable 槽1 = 0x6f0e2170
+  PASS vtable 槽2 = 0x6f0e1cf0
+  PASS 槽3=非代码指针（.rdata）→ vtable 实 3 槽
+  PASS ctor mov [ecx],0x6f95d6ec
+  PASS 池名串 HFACE@0x6f95d70c
+  PASS vtable 后邻 HFACE 串
+  PASS vtable adj-str: IGxuFontGlyph.cpp
+    face 全局注册表 DAT_6fbc53f8（stpl 哈希+LRU，e150f 汇编：ECX=0x6fbc53f8 直调查/插）
+## [5] E-0096 未决①③：注册表填充侧/Fonts 串（E8+abs32 双口径补扫）
+  PASS E8 调用位 0x6f0c8460 -> ['0x6f0c88a9', '0x6f0c8b5d']（期望 ['0x6f0c88a9', '0x6f0c8b5d']）
+  PASS E8 调用位 0x6f0c5c50 -> []（期望 []）
+  PASS E8 调用位 0x6f153fc0 -> []（期望 []）
+  PASS Fonts 串 0x6f97963c .text abs32 零引用（0）
+  PASS Fonts 串 0x6f95a2ce .text abs32 零引用（0）
+  PASS Fonts 串 0x6fa63597 .text abs32 零引用（0）
+    OS fonts 目录回退体 FUN_6f153fc0 零调用（E-0096 三候选收敛：注册表填充侧自域/模块外）
+## [6] FRIZQT__.TTF font-file identity (PKWARE-packed; content via Rust product test)
+  PASS war3.mpq sha256 base
+  PASS FRIZQT__.TTF present in war3.mpq hash table
+  PASS flags encrypted+fixkey
+    block=2030 csize=40476 size=62316 flags=0x80030200
+  PASS sector table decrypt (first bound 68)
+  PASS first sector marker 0x08 = PKWARE explode (E-0006 slot family)
+## [7] 桥侧事实索引（raw 在 evidence/raw/，subject 逐份钉 e04d1716）
+    e150a: face 两体+callees+GLYPHBITMAPDATA RTTI xrefs
+    e150b: 名字注册/构造/缓存查/atlas 放置+8 引用位归属 6 体
+    e150c: 注册表填充侧+Fonts 串 xrefs（全负）
+    e150d: FUN_6f0e2180=stpl 插入机械+GLYPHBITMAPDATA 容器族
+    e150e: FACEDATA 槽体（dtor/释放 thunk/getter+分配/重置助手）
+    e150f: 位图源头体+FUN_6f0e1bd0 汇编+face-init callers=6f0da21b/6f0da61b
+    e150g: 0x6f7c 带身份（读体 caller 恰 face 装载）
+
+## 断言
+  PASS 41 / FAIL 0

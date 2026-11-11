@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0150 f——位图源头五体（GLYPHBITMAPDATA copy/init/cleanup + glyph cache lazy-init/lookup）+FUN_6f0e2ac0 三 CRT 带助手身份 + FUN_6f0e1bd0 汇编消歧（+0x20/+0x24 句柄/缓冲归属）+ face-init 调用面。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0dc930"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0d4570"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e0e80"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0da410"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0dcec0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7c1980"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7c2350"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7c3a10"}},
+    {"tool": "procedure_assembly", "args": {"procedure": "0x6f0e1bd0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f0e1200"}}
+  ]
+}

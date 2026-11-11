@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0150 g——0x6f7c 带身份：FUN_6f7c2890（face 装载读体）/FUN_6f7c3b30（0x756e6963 'unic' 实参消费体）/FUN_6f7c16e0（FACEDATA dtor 释放体）反编译+调用面普查——静态链接字体引擎嫌疑。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7c2890"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7c3b30"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7c16e0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7c2890"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7c3b30"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7c2890"}},
+    {"tool": "xrefs", "args": {"address": "0x6f7c3b30"}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0150 c——字体名注册表填充侧 caller 面（E-0096 未决①：三体在库但 caller 未开）+ 'Fonts' 串三址上下文（E-0096 未决③）。",
+  "calls": [
+    {"tool": "xrefs", "args": {"address": "0x6f0c8460"}},
+    {"tool": "xrefs", "args": {"address": "0x6f0c5c50"}},
+    {"tool": "xrefs", "args": {"address": "0x6f153fc0"}},
+    {"tool": "xrefs", "args": {"address": "0x6f97963c"}},
+    {"tool": "xrefs", "args": {"address": "0x6f95a2ce"}},
+    {"tool": "xrefs", "args": {"address": "0x6fa63597"}}
+  ]
+}

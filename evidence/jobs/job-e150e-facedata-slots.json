@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0150 e——FACEDATA vtable 0x6f95d6ec 槽体批量（零桥字节定位：ctor mov [ecx],0x6f95d6ec；vtable 后邻=HFACE/IGuxFontGlyph.cpp 串）——TTF 惰性解析/字形渲染槽在此七体中。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e19a0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2170"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e1cf0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2140"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2270"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e1940"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e1b50"}}
+  ]
+}

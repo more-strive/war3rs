@@ -1,0 +1,16 @@
+{
+  "_comment": "E-0150 a——face 装载两体全解（伪码/体长/callees）+ glyph loader 与 atlas 物化的 callee 面 + GLYPHBITMAPDATA TSHashTable RTTI 三址 xrefs（宿主定位）。E-0128 未决①/E-0077 未决⑥⑦承接。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e1bd0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e1200"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f0e1bd0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f0e1200"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f0e1bd0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f0e1200"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f0d9360"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f0e2b10"}},
+    {"tool": "xrefs", "args": {"address": "0x6fb7df90"}},
+    {"tool": "xrefs", "args": {"address": "0x6fb7e078"}},
+    {"tool": "xrefs", "args": {"address": "0x6fb7e174"}}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "_comment": "E-0150 b——栅格化核心批量：TTF 解析器 FUN_6f0e2030（e150a 定性：face=内存整档 TTF）+HFACE 构造/缓存查/表访问器/换算助手 + 字形装载被调 FUN_6f0d73d0 + atlas 物化被调两体 + GLYPHBITMAPDATA RTTI 八引用位归属。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2030"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e1580"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e25e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e1bb0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0d0310"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0d0430"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0d73d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2a50"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2ac0"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0d84ea"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0db52f"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0dc002"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0dd5f3"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0d4ccd"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0de6f1"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0de70e"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0de7ab"}}
+  ]
+}

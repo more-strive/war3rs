@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0150 d——真解析器 FUN_6f0e2180（e150b 翻案：0x6f0e2030=名字注册）+其 callee 面 + GLYPHBITMAPDATA TSHashTable 六容器体 + 字形位图生成候选 FUN_6f0dbc80（E-0128 glyph cache 第二被调）。",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2180"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f0e2180"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f0e2180"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0d84c0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0db520"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0dbff0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0dd5e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0d4c60"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0de680"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0dbc80"}}
+  ]
+}
