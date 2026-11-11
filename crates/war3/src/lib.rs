@@ -4,7 +4,8 @@
 //! 测试即证据检查（AGENTS.md）：`mpq`（归档）、`fdf`（UI 定义）、`pe`（PE 段表/数据目录换算）、
 //! `imports`（序号导入→提供方导出归属）、`prefs`（CPreferencesWar3 静态偏好表）、
 //! `glue`（CGlueMgr 屏幕/音频静态表 + E-0090 屏幕族五面：构建器/vtable/覆写/
-//! SetScreen 调用点/CGlueMgr 57 槽）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
+//! SetScreen 调用点/CGlueMgr 57 槽）、`dialog`（glue 通用对话框族静态面：两大分组
+//! RTTI/vtable 注册表 + 生成器对）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
 //! `rtti`（MSVC RTTI/vtable 静态读取）、`storm`（Storm.dll 序号语义表）、
 //! `loader`（War3.exe → Game.dll 动态装载链）、`gamemain`（Game.dll 唯一导出入口的结构读数）、
 //! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）、
@@ -13,6 +14,7 @@
 //! `framedef`（帧定义体系静态五面：注册表工厂 × 分配包装 × INHERITS 施加树 × 属性派发 × 属性名映射）。
 
 pub mod blp;
+pub mod dialog;
 pub mod window;
 pub mod boot;
 pub mod fdf;
