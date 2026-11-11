@@ -48,7 +48,7 @@ pub const LR_DEFAULTSIZE: u32 = 0x40;
 
 /// 主窗 wndproc 不透明锚（E-0018 `FUN_6f0e7e50`；消息面已在库证据，运行时实现另刀）。
 pub const WNDPROC_MAIN: usize = 0x6F0E_7E50;
-/// BlizPlay wndproc 不透明锚（E-0061 `FUN_6f0ea020` 已全解；运行时实现另刀）。
+/// BlizPlay wndproc 不透明锚（E-0087 `FUN_6f0ea020` 已全解；运行时实现另刀）。
 pub const WNDPROC_BLIZPLAY: usize = 0x6F0E_A020;
 
 /// 窗口化扩展样式（E-0012 分支一实参 0x40000）。

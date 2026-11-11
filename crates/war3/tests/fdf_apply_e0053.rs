@@ -1,4 +1,4 @@
-//! E-0053/E-0075 语料锚：fdf::apply 对 66 档 INHERITS 图的施加。
+//! E-0053/E-0088 语料锚：fdf::apply 对 66 档 INHERITS 图的施加。
 //! 期望值来自 docs/EVIDENCE.md：
 //! - E-0024：INHERITS 引用 1278 处、WITHCHILDREN 388（仅 Frame 宿主）、
 //!   宿主分布 Frame 1211 / String 55 / Texture 12、链深 1×40 + 2×1

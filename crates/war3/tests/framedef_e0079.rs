@@ -3,13 +3,13 @@
 //! 字典表 `0x6f958634` 真实布局（E-0079 活档直读定案）：78 条 × 24B，每条
 //! **三个** `{名指针@+j*8, 列值@+j*8+4}` 对（j=0..2），共 234 槽，列值域
 //! 0x101..0x1ea 严格连续 +1，**列值 = 词法 token + 1**（全表均匀位移：154
-//! 属性名 + 全部抽查锚无例外）。**勘误 E-0011/E-0057 的 2 槽布局错读**
-//! （E-0011「{名1,token,名2}/名2=token+1/每条+3」、E-0057「存值 T=名2 的
+//! 属性名 + 全部抽查锚无例外）。**勘误 E-0011/E-0086 的 2 槽布局错读**
+//! （E-0011「{名1,token,名2}/名2=token+1/每条+3」、E-0086「存值 T=名2 的
 //! token、名1=T−1」）：错读恰好抵消 +1 位移，故两档的 token 结论不受影响、
-//! 布局描述失效；E-0057 旁注 `INHERITS=0x16a/WITHCHILDREN=0x16b` 系
-//! 0x18a/0x18b 誊写误（属性 token 0x16b=Font）；E-0057「词法 0x120 字典无名」
+//! 布局描述失效；E-0086 旁注 `INHERITS=0x16a/WITHCHILDREN=0x16b` 系
+//! 0x18a/0x18b 誊写误（属性 token 0x16b=Font）；E-0086「词法 0x120 字典无名」
 //! 勘误——字典有名为 Backdrop（属性表行 23 双源，E-0062 名定案收口）；
-//! E-0057 锚族 TOPLEFT/TOPRIGHT 记反（字典档：词法 TOPRIGHT=0x1be/TOPLEFT=0x1bf）。
+//! E-0086 锚族 TOPLEFT/TOPRIGHT 记反（字典档：词法 TOPRIGHT=0x1be/TOPLEFT=0x1bf）。
 //! 名单源 E-0069（DFA trie 枚举 ∩ 字典 = 154/154）。字典失配/转写错位即红。
 //! 语料缺失=红。
 
@@ -128,7 +128,7 @@ fn coverage_and_bijection() {
 
 /// ③ 语料抽查锚（E-0069 五：66 档语料高频属性 walk 复核，独立于字典的推导
 /// 路径；JUSTIFYRIGHT/Anchor 系值级/子元素级关键字非属性 token，裁决见⑤；
-/// Backdrop=0x120 消费 E-0057「字典无名」勘误与 E-0062「名未定案」收口）。
+/// Backdrop=0x120 消费 E-0086「字典无名」勘误与 E-0062「名未定案」收口）。
 #[test]
 fn corpus_walk_anchors() {
     let anchors: [(u32, &str); 6] = [
@@ -161,16 +161,16 @@ fn name_syntax_domain() {
 
 /// ⑤ 位移裁决锚——语句级/值级/运算符关键字（均非属性 token，产品表不载，
 /// 此处以字典列值=token+1 侧互证）：
-/// - E-0057 示例订正 `<<=`=0x103（词法域）→ 列值 0x104；
-/// - E-0057 语句级 6 槽 Frame/StringList/Texture/String=0x117..0x11a → 列值
+/// - E-0086 示例订正 `<<=`=0x103（词法域）→ 列值 0x104；
+/// - E-0086 语句级 6 槽 Frame/StringList/Texture/String=0x117..0x11a → 列值
 ///   0x118..0x11b（其中 Frame/Texture/String 亦是属性 token，跨面一致）；
 /// - **词法 0x120=Backdrop**（列值 0x121，与属性表行 23 双源互证）——勘误
-///   E-0057「0x120 字典无名」：错读布局每条漏第三槽所致；E-0062 处理器
+///   E-0086「0x120 字典无名」：错读布局每条漏第三槽所致；E-0062 处理器
 ///   「名+'/'模板查找、名未定案」就此定案名=Backdrop；
-/// - E-0057 旁注 `INHERITS=0x16a、WITHCHILDREN=0x16b` 系 0x18a/0x18b 誊写误
+/// - E-0086 旁注 `INHERITS=0x16a、WITHCHILDREN=0x16b` 系 0x18a/0x18b 誊写误
 ///   （E-0069 语料 walk：类 0xab/0xac → 0x18a/0x18b；属性 token 0x16b=Font）；
 /// - **锚族 TOPLEFT/TOPRIGHT 互换勘误**：字典档词法 TOPRIGHT=0x1be、
-///   TOPLEFT=0x1bf（E-0057 勘误记反；其余七项 BOTTOM..RIGHT=0x1b9..0x1c1 不变）。
+///   TOPLEFT=0x1bf（E-0086 勘误记反；其余七项 BOTTOM..RIGHT=0x1b9..0x1c1 不变）。
 #[test]
 fn dict_shift_adjudication_anchors() {
     let data = load();
@@ -187,13 +187,13 @@ fn dict_shift_adjudication_anchors() {
     ] {
         assert_eq!(col(c), Some(n), "列值 0x{c:x}");
     }
-    // 词法 0x120=Backdrop（E-0057「字典无名」勘误 + E-0062 名定案收口）。
+    // 词法 0x120=Backdrop（E-0086「字典无名」勘误 + E-0062 名定案收口）。
     assert_eq!(col(0x121), Some("Backdrop"));
     assert_eq!(attr_token_name(0x120), Some("Backdrop"));
     // Anchor=词法 0x11e（子元素级，非属性 token；E-0069 walk 锚）。
     assert_eq!(col(0x11f), Some("Anchor"));
     assert_eq!(attr_token_name(0x11e), None);
-    // INHERITS/WITHCHILDREN 裁决（E-0057 旁注誊写误）。
+    // INHERITS/WITHCHILDREN 裁决（E-0086 旁注誊写误）。
     assert_eq!(col(0x18a), Some("ID"), "词法 0x189=ID——与属性表首条锚（E-0073 ②）闭环");
     assert_eq!(attr_token_name(0x189), Some("ID"));
     assert_eq!(col(0x18b), Some("INHERITS"), "词法 0x18a（E-0069 walk 类 0xab）");
@@ -201,7 +201,7 @@ fn dict_shift_adjudication_anchors() {
     assert_eq!(col(0x17b), Some("JUSTIFYRIGHT"), "词法 0x17a（值级，非属性 token）");
     assert_eq!(attr_token_name(0x18a), None, "INHERITS 语句级，不在属性注册表");
     assert_eq!(attr_token_name(0x17a), None, "JUSTIFYRIGHT 值级，不在属性注册表");
-    assert_eq!(attr_token_name(0x16b), Some("Font"), "0x16b=Font——E-0057 旁注 0x16b=WITHCHILDREN 之误");
+    assert_eq!(attr_token_name(0x16b), Some("Font"), "0x16b=Font——E-0086 旁注 0x16b=WITHCHILDREN 之误");
     // 锚点族（词法域 0x1b9..0x1c1 → 列值 +1；TOPRIGHT/TOPLEFT 互换勘误后序）。
     for (c, n) in [
         (0x1bau32, "BOTTOM"),
