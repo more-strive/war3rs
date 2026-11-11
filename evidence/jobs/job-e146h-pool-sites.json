@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0146 h——HSPRITEMINI 调用点二相：FUN_6f1850d0 xrefs 精确调用点地址（本地字节读 ECX 装载归类用）",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f1850d0" } }
+  ]
+}

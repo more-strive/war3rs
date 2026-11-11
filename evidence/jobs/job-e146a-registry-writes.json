@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0146 a——注册表写入端①：五查询 wrapper 四体+DAT_6fbe5d88 门体反编译 + 四 wrapper callers（this+0x1c 表宿主全局锚定第一步）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f324120" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3241e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f324b70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3255d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f323b70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f324120" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f3241e0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f324b70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f3255d0" } }
+  ]
+}

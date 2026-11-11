@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0146 c——tokenizer 消费体③：FUN_6f18d180（槽58 体内初始化被调）体+callers；Ordinal_507 对表走零桥库内记载",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f18d180" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f18d180" } }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0146 n——真终刀：FUN_6f324ad0（版本化名解析器主体 118 callers，插入端判定：miss 时装载回填 or 纯查询）+ FUN_6f32f380（CustomSkin 域 setter 149B）体",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f324ad0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32f380" } }
+  ]
+}

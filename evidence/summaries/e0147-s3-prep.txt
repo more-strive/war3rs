@@ -1,0 +1,202 @@
+==============================================================================
+E-0147 S1/S3 asset-load deep chain + render callback band (probe v1; renumbered from E-0146)
+target Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+inputs: 14 bridge raws (e146a..e146n) + e124d + e64a (repo raws)
+==============================================================================
+
+## (1) versioned-name registry write side
+FUN_6f3392c0 (27 B) full asm:
+  0x6f3392c0: PUSH ESI
+  0x6f3392c1: MOV ESI, ECX
+  0x6f3392c3: CALL 0x6f326230
+  0x6f3392c8: TEST EAX, EAX
+  0x6f3392ca: JNZ 0x6f3392ce
+  0x6f3392cc: POP ESI
+  0x6f3392cd: RET
+  0x6f3392ce: MOV dword ptr [0x6fbe5d88], ESI
+  0x6f3392d4: MOV EAX, 0x1
+  0x6f3392d9: POP ESI
+  0x6f3392da: RET
+host install callers: 0x6f1cc520 0x6f2e5ca0 0x6f2e6520
+FUN_6f332a80 convention (asm): ECX=this host (+0x1c buckets/+0x24 mask), [EBP+8]=name, RET 0x4
+resolver FUN_6f324ad0 6f33x callees: FUN_6f332a80 (pure query)
+FUN_6f2e6520 (screen switcher) registry faces: host install on switch (in_ECX != 0xc),
+  music pair '%s_V%d' format (DAT_6f97b980 / 6f97b984 tables, DAT_6fb592f0 version) -> FUN_6f324ad0 resolve
+CustomSkin domain identity: DAT_6fbe5c6c = CSkinCustom* lazy ctor FUN_6f32f380
+  src path string: D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CSkinManager.cpp:0xd7
+  object 0xc B, ctor helpers FUN_6f021df0 + domain setters FUN_6f022420/FUN_6f0222a0
+DAT_6fbe5d88 (active host ptr) refs: 0x6f323b70 0x6f3392ce
+DAT_6fbe5c6c (CSkinCustom domain) refs: 0x6f32201c 0x6f32202d 0x6f323b90 0x6f324126 0x6f32413f 0x6f324ad7 0x6f324af2 0x6f32f3a6 0x6f32f3ed 0x6f32f3fa
+
+## (2) HSPRITEMINI/HSPRITEUBER pool call face (local bytes at 33 sites)
+  0x6f095898  ECX_IMM1(UBER)     prev16: e8 03 8b 0f 00 b9 01 00 00 00 89 85 f4 fe ff ff
+  0x6f0a38cd  ECX_IMM1(UBER)     prev16: cc cc cc 55 8b ec 53 56 8b d9 b9 01 00 00 00 57
+  0x6f0aa77d  ECX_IMM1(UBER)     prev16: fc 85 db 74 73 80 3b 00 74 6e 57 b9 01 00 00 00
+  0x6f0bf372  ECX_IMM1(UBER)     prev16: 0a 33 c9 38 08 0f 44 c1 89 45 08 b9 01 00 00 00
+  0x6f2c272d  ECX_IMM1(UBER)     prev16: cc cc cc 55 8b ec 51 56 57 8b f9 b9 01 00 00 00
+  0x6f2e8b8a  ECX_IMM1(UBER)     prev16: fe ff ff 00 0f 84 91 00 00 00 56 b9 01 00 00 00
+  0x6f2e8c95  ECX_IMM1(UBER)     prev16: fe ff ff 00 0f 84 80 00 00 00 56 b9 01 00 00 00
+  0x6f345f7e  ECX_IMM1(UBER)     prev16: 50 a5 95 6f e8 19 84 e4 ff b9 01 00 00 00 8b f0
+  0x6f34a6e3  ECX_IMM1(UBER)     prev16: 00 b9 de 00 09 40 e8 c2 46 fc ff b9 01 00 00 00
+  0x6f366f30  ECX_IMM1(UBER)     prev16: 00 00 83 be 38 03 00 00 00 75 10 b9 01 00 00 00
+  0x6f366fc1  ECX_IMM1(UBER)     prev16: 00 00 83 be 3c 03 00 00 00 75 10 b9 01 00 00 00
+  0x6f3670ad  ECX_IMM1(UBER)     prev16: 89 0c 98 b9 01 00 00 00 8b b7 b8 03 00 00 03 f2
+  0x6f36710e  ECX_IMM1(UBER)     prev16: 18 dd d8 89 55 fc 83 fb 10 7c 87 b9 01 00 00 00
+  0x6f367178  ECX_IMM1(UBER)     prev16: e5 5d c3 cc cc cc cc cc 56 8b f1 b9 01 00 00 00
+  0x6f3671dd  ECX_IMM1(UBER)     prev16: 8d 49 00 8b b3 98 05 00 00 b9 01 00 00 00 03 f7
+  0x6f36d656  ECX_IMM1(UBER)     prev16: 03 00 00 00 00 00 00 85 ff 74 7d b9 01 00 00 00
+  0x6f36d921  ECX_IMM1(UBER)     prev16: 00 8b cf 8b 07 ff 90 d0 00 00 00 b9 01 00 00 00
+  0x6f382e2d  ECX_IMM1(UBER)     prev16: 00 00 00 8b b7 d8 05 00 00 b9 01 00 00 00 03 f0
+  0x6f382e80  ECX_IMM1(UBER)     prev16: 89 45 f0 8b b7 ec 05 00 00 b9 01 00 00 00 03 f0
+  0x6f382f4d  ECX_IMM1(UBER)     prev16: 00 00 00 8b b7 a4 01 00 00 b9 01 00 00 00 03 f0
+  0x6f38300d  ECX_IMM1(UBER)     prev16: 8d 49 00 8b b7 b4 01 00 00 b9 01 00 00 00 03 f0
+  0x6f383851  ECX_IMM1(UBER)     prev16: 2f 99 6f e8 47 ab e0 ff b9 01 00 00 00 89 45 08
+  0x6f3af3bb  ECX_IMM1(UBER)     prev16: 7b 40 00 8b 45 08 89 43 24 75 0d b9 01 00 00 00
+  0x6f3b2cf2  ECX_IMM1(UBER)     prev16: ec 83 7d 08 00 53 8b d9 74 5f 56 b9 01 00 00 00
+  0x6f3b3410  ECX_IMM1(UBER)     prev16: cc 18 f7 ff 89 45 10 85 c0 74 5a b9 01 00 00 00
+  0x6f3b8c99  ECX_IMM1(UBER)     prev16: 8b a0 01 00 00 0f 82 de 00 00 00 b9 01 00 00 00
+  0x6f3b8d0b  ECX_IMM1(UBER)     prev16: 8b 4d dc 3b 8b b0 01 00 00 72 5d b9 01 00 00 00
+  0x6f3be7fd  ECX_IMM1(UBER)     prev16: 00 00 8d 34 80 83 3c f7 00 75 2f b9 01 00 00 00
+  0x6f6a0f72  ECX_IMM1(UBER)     prev16: ec 56 8b f1 57 83 7e 28 00 75 0d b9 01 00 00 00
+  0x6f6ed719  ECX_IMM1(UBER)     prev16: 04 00 cc cc cc cc cc 56 57 8b f9 b9 01 00 00 00
+  0x6f2bf63f  ECX_FROM_MEM/OBJ   prev16: 08 66 8b 47 2a 66 89 47 28 bb 01 00 00 00 8b cb
+  0x6f6a0dad  ECX_FROM_MEM/OBJ   prev16: f8 f7 df 1b ff f7 df 83 7e 28 00 75 0b 8b 4b 20
+  0x6f185f52  ECX_AND_MASK(cond) prev16: e0 f7 ff ff 81 e1 00 00 40 00 89 85 cc f7 ff ff
+classified: ECX_ZERO(MINI)=0  ECX_IMM1(UBER)=30  ECX_FROM=2  UNRESOLVED=1
+
+## (3) tokenizer consumer FUN_6f18d180 == CTokenizer ctor
+CTokenizer layout face: +0 vftable, +4 via FUN_6f18d0a0, +8 = 0, +0xc = 0 at ctor;
+  slot58 body (E-0134 s2) then stores *(obj+8) = Ordinal_507() -- field +8 = registry/token id
+  Ordinal_507 prior record: E-0003/E-0006 ordinal family (registry wrapper per E-0038 survey);
+  this knife adds no Storm-side body (no target switch) -- reconciliation stays library-level.
+
+## (4) loader-deep four bodies
+FUN_6f132ff0 = callback-band append body: 0x24B/entry table at this+0xac (e124b FUN_6f1851d0
+  teardown counterpart), append gated by flags+0x10 bit with capacity growth.
+
+## (5) CStatus class + 0x6f133 callback band
+  .?AU?$MDLHANDLERTYPE@P6IHAAUMDLDATA@@JPBDPAVCStatus@@@Z@@ @ 0x6fbb6ca8
+  .?AU?$MDLHANDLERTYPE@P6IHABUMDLDATA@@JPBDPAVCStatus@@@Z@@ @ 0x6fbb6c60
+  .?AUSTATUSENTRY@CStatus@@ @ 0x6fb7b42c
+  .?AVCStatus@@ @ 0x6fb7a1b8
+  .?AVCStatusBar@@ @ 0x6fb7d188
+local RTTI chain scan (TD = name-8, COL contains TD at +0xc, vtable = COLref+4):
+  name .?AVCStatus@@                -> 0x6fb7a1b8
+  name .?AUSTATUSENTRY@CStatus@@    -> 0x6fb7b42c
+  name .?AVCTokenizer@@             -> 0x6fb81d4c
+  name .?AVCSkinCustom@@            -> 0x6fb8ce14
+  CStatus TD=0x6fb7a1b0 COL=0x6fa6b3fc vtable=0x6f951944 slots[0..5]=0x6f026ce0 0x6f0277b0 0x6f04f4c0 0x6f04f400 0x6f04fa30 0x6f04f920
+
+## (6) cinematic path buffer (E-0124 open 1)
+case8 chain (e64a raw, verbatim excerpt):
+  | fined4 *)(in_ECX + 0x3d8));
+  | }
+  | break;
+  | case 2:
+  | FUN_6f2d62a0();
+  | FUN_6f771125();
+  | return;
+  | case 8:
+  | iVar2 = FUN_6f339cc0();
+  | if (iVar2 == 0) {
+  | uVar3 = FUN_6f2c09e0();
+  | iVar2 = *(int *)(in_ECX + 0x3f4);
+  | iVar1 = *(int *)(iVar2 + 0x48);
+  | if (iVar1 == 1) {
+  | FUN_6f2afa40(iVar2 + 0x10e,uVar3);
+  | }
+  | else if (iVar1 == 3) {
+  | FUN_6f2a2010(0x104);
+  | FUN_6f2a1ec0(0x104);
+  | FUN_6f2a2130();
+  | }
+  | else if (iVar1 == 4) {
+  | FUN_6f2ec4e0(iVar2 + 0x10e);
+  | }
+  | break;
+  | }
+  | uVar3 = 8;
+  | goto LAB_6f2d183a;
+  | case 0xe:
+  | FUN_6f2cb1e0(pa
+undefined-region context bytes 0x6f285360..0x6f285440 (local read):
+  0x6f285360  b8 01 00 00 00 c3 cc cc cc cc cc cc cc cc cc cc
+  0x6f285370  83 79 10 00 75 1d 56 8b 71 14 33 d2 6a 00 ff 71
+  0x6f285380  1c 8a 49 18 e8 97 8c 08 00 8b d6 8a c8 e8 1e de
+  0x6f285390  ff ff 5e b8 01 00 00 00 c3 cc cc cc cc cc cc cc
+  0x6f2853a0  55 8b ec 56 8b f1 8b 4e 2c e8 e2 94 08 00 85 c0
+  0x6f2853b0  75 05 5e 5d c2 04 00 8b 45 08 8b ce 0f b6 40 18
+  0x6f2853c0  50 e8 aa 09 00 00 b8 01 00 00 00 5e 5d c2 04 00
+  0x6f2853d0  55 8b ec 56 8b f1 8b 4e 4c e8 b2 94 08 00 85 c0
+  0x6f2853e0  75 05 5e 5d c2 04 00 8b 45 08 8b ce 0f b6 40 18
+  0x6f2853f0  50 e8 2a 0a 00 00 b8 01 00 00 00 5e 5d c2 04 00
+  0x6f285400  83 79 10 00 75 1d 56 8b 71 14 33 d2 6a 00 ff 71
+  0x6f285410  1c 8a 49 18 e8 07 8c 08 00 8b d6 8a c8 e8 8e dd
+  0x6f285420  ff ff 5e b8 01 00 00 00 c3 cc cc cc cc cc cc cc
+  0x6f285430  55 8b ec 56 8b 75 08 33 d2 57 8b f9 8a 4e 15 e8
+FUN_6f285 defined-family boundaries around gap: 0x6f2852f0 0x6f2853a0 0x6f2853d0 0x6f285430 0x6f285470 0x6f2854b0 0x6f2854f0
+
+==============================================================================
+checks: 49/49 passed
+  [PASS] Game.dll sha256 == e04d1716 (E-0146 baseline) 
+  [PASS] PE image_base == 0x6f000000 
+  [PASS] all 77 bridge results subject == Game.dll e04d1716 
+  [PASS] FUN_6f3392c0 asm: MOV [0x6fbe5d88], ESI after CALL 6f326230 validate 
+  [PASS] FUN_6f3392c0 asm: ESI <- ECX at entry (host param convention) 
+  [PASS] FUN_6f3392c0 callers == {6f1cc520, 6f2e5ca0, 6f2e6520} 
+  [PASS] FUN_6f332a80: RET 0x4 x3 (stack name arg), CMP [EBX+0x24],-1 empty gate 
+  [PASS] FUN_6f332a80: hash via CALL 0x6f120694(name), cmp Ordinal_509 0x7fffffff 
+  [PASS] resolver FUN_6f324ad0 calls only 6f332a80/6f323b70/6f326230 (query-only, NO insert) 
+  [PASS] FUN_6f2e6520: screen-switch body installs host (FUN_6f3392c0) + formats '%s_V%d' + FUN_6f324ad0 query 
+  [PASS] FUN_6f2e6520: screen-name table PTR_s_Title_6fb69040 + audio slot map DAT_6fb69048 + music table DAT_6f97b980 
+  [PASS] FUN_6f32f380: CSkinCustom lazy ctor (CSkinManager.cpp:0xd7, 0xc B, vftable write) 
+  [PASS] FUN_6f32f380: stores result into DAT_6fbe5c6c (CustomSkin domain object ptr) 
+  [PASS] FUN_6f322010 = domain teardown (vtable+8(1) then DAT_6fbe5c6c = 0) 
+  [PASS] DAT_6fbe5d88 xrefs == exactly {6f323b70 gate, 6f3392ce store} 
+  [PASS] DAT_6fbe5c6c xrefs == 10 sites 
+  [PASS] FUN_6f1850d0 xref site count == 33 
+  [PASS] zero provable ECX==0 sites -> HSPRITEMINI has NO static caller via FUN_6f1850d0 
+  [PASS] 30 sites load ECX=1 immediate; 0x6f2bf63f loads ECX=EBX with adjacent MOV EBX,1 -> all UBER 
+  [PASS] site 0x6f0a38cd (slot58 body FUN_6f0a38c0+0xD) = MOV ECX,1 immediate -- eratta for E-0134 s3 'ECX=this' (this went to EBX at 8B D9; UBER conclusion unchanged) 
+  [PASS] 0x6f185f52 = AND ECX,0x400000 (conditional pool pick -- only runtime-dual site) 
+  [PASS] site 0x6f0a38cd (E-0134 slot58, ECX=this) NOT classified ECX_ZERO (consistent: UBER path) 
+  [PASS] FUN_6f0caa90 (E-0070 slot11 minimap band) = 4-arg wrapper -> FUN_6f139860 + FUN_6f1854a0(&local) 
+  [PASS] FUN_6f18d180: *in_ECX = CTokenizer::vftable + FUN_6f18d0a0() + [+1]=0 [+2]=0 
+  [PASS] FUN_6f18d180 callers == {FUN_6f18e390} (slot58 alloc chain, E-0134 s2) 
+  [PASS] FUN_6f87c410: 4-iteration float accumulation loop over (param_1+1)[-2..] (geometry bbox) 
+  [PASS] FUN_6f87c410 callers == {0x6f7646d0} (SPL/FPT loader, e124b) 
+  [PASS] FUN_6f73cfb0: capacity gate (param_1 < *(this+8)) then FUN_6f73cf30 
+  [PASS] FUN_6f73cfb0 callers == {6f76db60, 6f76f800} 
+  [PASS] FUN_6f76d790: chain 6f771060 -> 6f7276d0 -> 6f713ca0(extraout, param) 
+  [PASS] FUN_6f76d790 callers == {0x6f764ac0} (UBR judge body, e124b) 
+  [PASS] FUN_6f132ff0: gate (this+0x94 & 0x10), capacity (this+0xa8 <= *param_6) grow FUN_6f136870 
+  [PASS] FUN_6f132ff0 callers == {FUN_6f1851b0} (e124b installer) 
+  [PASS] RTTI strings: .?AVCStatus@@ + nested STATUSENTRY + 2x MDLHANDLERTYPE<PVCStatus> 
+  [PASS] CStatus COL + vtable located (local scan) 
+  [PASS] FUN_6f133f00: two lazy-init global pairs (DAT_6fbc6b8c bits 1|2, 6fbc6b80/84/88 + 6fbc6b90/94/98) 
+  [PASS] FUN_6f133ce0: formats Doodads\Cinematic\ArthasIllidanFight\ArthasCape%s.mrf + Ordinal_279 load 
+  [PASS] FUN_6f133c60: ms accumulator clamp ((edx/1000)+acc vs (val+signfix)*scale) 
+  [PASS] FUN_6f12a3c0: default obj PTR_vftable_6fb66e34 + lookup FUN_6f128270 + +0x18 gate + FUN_6f12a5c0 
+  [PASS] e124d recheck: callers of 0x6f1c2a10 == {0x6f2831b0, 0x6f2847f0} 
+  [PASS] case8: obj = *(this+0x3f4), mode = *(obj+0x48), path = obj+0x10e, modes {1,3,4} 
+  [PASS] FUN_6f2afa40 (mode1 consumer): path param guarded non-empty -> FUN_6f2d86a0(this, path, ...) 
+  [PASS] FUN_6f2afa40: campaign dir via FUN_6f215540 + Ordinal_501(local,dir,0x10); failure popup 0x200 + 6fb662e8|=0xffff 
+  [PASS] FUN_6f2d86a0 (player fill): Ordinal_501(this+0x14, path, 0x104) + this+0x10 flags + this+0x118 aux 
+  [PASS] FUN_6f2d86a0: param_3 & 0x200 gate -> Ordinal_289(0,path,1) file-exists vs FUN_6f76ed90 
+  [PASS] FUN_6f2831b0 refs == {0x6f28538d, 0x6f28541d} direct CALLs in undefined region 
+  [PASS] FUN_6f2847f0 refs: 0x6f284812 (inside own body) + 0x6f2857d7 (in FUN_6f2856d0) 
+  [PASS] FUN_6f285 family enumerated (defined neighbors around undefined gap) 
+  [PASS] mode3 tail FUN_6f2a2130: DAT_6fb69028 = FUN_6f2c1100() + 6f2ee6b0/6f2a2160/6f2e2790 
+
+open items carried forward (honest, not closed by this knife):
+  - registry CONTENT insert function (name->handle pair) not pinned among the
+    66-function 6f332x/6f333x family; resolver proven insert-free, host install/
+    teardown/domain faces closed -> next probe: GetOrAdd-shaped sibling decompile.
+  - cinematic REQUEST buffer +0x10e writer (obj at glue+0x3f4) still un-pinned;
+    player-side fill (+0x14/0x104) closed via FUN_6f2d86a0; candidates for the
+    request side = intro/campaign queue APIs around FUN_6f2ee6b0/FUN_6f2a2160.
+  - undefined region 0x6f2852xx..0x6f2854xx host function (Ghidra has no function
+    defined there; two direct CALLs to FUN_6f2831b0 at 0x6f28538d/0x6f28541d) --
+    bytes recorded above; needs disasm-define pass or harness, not guessed.
+  - ECX_UNRESOLVED pool sites (register propagation) listed in section (2).
+  - Ordinal_507 Storm-side body not re-taken (no target switch this knife).

@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0146 g——注册表写入端二相：FUN_6f332x/FUN_6f333x 家族过程枚举（插入兄弟定位）+ 外层 caller 0x6f335e90/0x6f33b2e0/0x6f33b330 体（this+0x1c 宿主 ECX 灌入方）+ FUN_6f332a80 xrefs",
+  "calls": [
+    { "tool": "search_procedures", "args": { "pattern": "FUN_6f332", "mode": "literal" } },
+    { "tool": "search_procedures", "args": { "pattern": "FUN_6f333", "mode": "literal" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f335e90" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f33b2e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f33b330" } },
+    { "tool": "xrefs", "args": { "address": "0x6f332a80" } }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0146 i——cinematic 填充点二相：FUN_6f2831b0/0x6f2847f0 xrefs（callers 空=函数指针挂接，找指针表宿主）+ FUN_6f1c2330（DAT_6fbe4238+0x4c==0 支）体+callers",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f2831b0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f2847f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c2330" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1c2330" } }
+  ]
+}

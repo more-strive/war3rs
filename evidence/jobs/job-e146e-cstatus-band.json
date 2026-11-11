@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0146 e——CStatus 结构+0x6f133 回调带⑤：CStatus RTTI 串定位 + FUN_6f133f00/6f133ce0/6f133c60 三函数体 + FUN_6f12a3c0（SPN 取数面）体",
+  "calls": [
+    { "tool": "search_strings", "args": { "pattern": "CStatus", "mode": "literal" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f133f00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f133ce0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f133c60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f12a3c0" } }
+  ]
+}

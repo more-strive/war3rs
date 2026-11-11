@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0146 b——HSPRITEMINI 调用面②：FUN_6f1850d0（双池分配器）callers 全列 + FUN_6f0caa90（E-0070 槽11 minimap 绘制链代表体）反编译对照",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1850d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0caa90" } }
+  ]
+}

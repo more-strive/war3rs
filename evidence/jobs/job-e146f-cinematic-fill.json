@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0146 f——E-0124 未决①：FUN_6f2831b0/0x6f2847f0（0x6f1c2a10 两 caller，e124d 表在案）体+callers——cinematic 路径缓冲「全局+0x3f4→+0x10e」填充点追查",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2831b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2847f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2831b0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2847f0" } }
+  ]
+}

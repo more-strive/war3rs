@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0146 j——三相写侧锚：FUN_6f326230（克隆宿主 ECX 装载方）+ FUN_6f1c2a90（6f1c2330 caller）体；DAT_6fbe5d88/DAT_6fbe5c6c 数据 xrefs（注册表宿主/域门写侧）；cinematic 四引用站点归属函数",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f326230" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c2a90" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbe5d88" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbe5c6c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28538d" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28541d" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f284812" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2857d7" } }
+  ]
+}

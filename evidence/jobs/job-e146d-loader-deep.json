@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0146 d——装载器族深层四体④：FUN_6f87c410（几何构造）/FUN_6f73cfb0（UBR 装载末步）/FUN_6f76d790（UBR 判定续）/FUN_6f132ff0（四回调安装真体）反编译+callers",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f87c410" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f73cfb0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f76d790" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f132ff0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f87c410" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f73cfb0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f76d790" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f132ff0" } }
+  ]
+}

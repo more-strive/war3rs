@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0146 l——收尾：FUN_6f3392c0（27B 宿主 setter 全体）+FUN_6f322010（40B 域门 getter）体+callers；mode3 三助手 FUN_6f2a2010/6f2a1ec0/6f2a2130 体（0x104 缓冲族）；FUN_6f283400 体；FUN_6f285 家族枚举（0x6f28538d 未定义区上下文）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3392c0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f3392c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f322010" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f322010" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a2010" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a1ec0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a2130" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f283400" } },
+    { "tool": "search_procedures", "args": { "pattern": "FUN_6f285", "mode": "literal" } }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0146 k——cinematic 路径填充点三相：FUN_6f2afa40（mode1 消费者，收 +0x10e 缓冲为参）+ FUN_6f2c09e0（单例 getter 确认）+ FUN_6f339cc0（case8 门）+ FUN_6f2856d0（0x6f2847f0 引用宿主）体；注册表/域门第二触点归属与读写判定",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2afa40" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c09e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f339cc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2856d0" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3392ce" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f32201c" } },
+    { "tool": "inspect_native_instruction", "args": { "address": "0x6f3392ce" } },
+    { "tool": "inspect_native_instruction", "args": { "address": "0x6f32201c" } },
+    { "tool": "inspect_native_instruction", "args": { "address": "0x6f28538d" } },
+    { "tool": "inspect_native_instruction", "args": { "address": "0x6f28541d" } }
+  ]
+}

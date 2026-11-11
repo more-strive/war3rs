@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0146 m——终刀：FUN_6f3392c0/FUN_6f332a80 汇编（参数约定钉死）；注册表宿主三安装点 0x6f1cc520/0x6f2e5ca0/0x6f2e6520 体；FUN_6f2d86a0（mode1 启动体=+0x10e 写方候选）；CustomSkin 域 setter 归属（0x6f32f3a6）",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f3392c0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f332a80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1cc520" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e5ca0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e6520" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d86a0" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f32f3a6" } }
+  ]
+}
