@@ -4,8 +4,10 @@
 //! locale 旗标=字形开关、名字→文件绑定缺位定案）、E-0077（war3skins/FRIZQT/gxu 三层
 //! 结构、SIMPLEFONTSTRINGREGHASH/TSExplicitList\<SIMPLEFONT\> 注册表）、E-0040（语料侧
 //! war3skins 字体映射行、字体档哈希候选锚）、E-0007（FrameDef.toc 装载互证）、
-//! E-0128（字形栅格化消费链：GDI32 25/IMM32 9 全引用位归因、栅格化=自有引擎
-//! GxuFontUtil 定案——本文件下半段）。
+//! E-0128（字形栅格化消费链：GDI32 25/IMM32 9 全引用位归因——本文件下半段）、
+//! E-0150（栅格化器本体：**静态链接 FreeType 2 定案**〔0x6f7c 带〕+face 装载链+
+//! 字形缓存容器族+E-0096 绑定面候选收敛——修正 E-0128「自有引擎」表述为
+//! gxu 胶接层+FT2 本体——文件末段）。
 //!
 //! E-0096 §4 终裁（本模块所有函数的对合基准）：
 //! 1. `FRIZQT__.TTF` = 引擎硬编码回退字体：引擎初始化 FUN_6f175e20 双槽 + CScreenFrame
@@ -1223,9 +1225,12 @@ pub const CGXFONT_CREATE_FN: u32 = 0x6f0c_ebd0;
 /// CGxFont 键装载体（键 `sprintf` 格式表 DAT_6f95193c → +0xac；像素高钳
 /// ≤0x20 → +0xa4；face 装载链起点）。
 pub const CGXFONT_KEY_LOAD_FN: u32 = 0x6f0d_a530;
-/// face 装载体（未决①：体内未开）。
+/// face 装载编排体——E-0150 汇编级收口（267B/18 块：查缓存→Storm 开档整读→
+/// FT_Select_Charmap(UNICODE)→池分配→ctor→名字注册→池登记；编排详注见末段）。
 pub const FACE_LOAD_FN: u32 = 0x6f0e_1bd0;
-/// face 装载内层体（未决①）。
+/// face 装载内层体——E-0150 定性=**face 度量初始化**（像素高钳/em→像素缩放；
+/// 语义常量见末段 [`FACE_METRIC_INIT_FN`]，同 VA 双名：本名保留供 E-0128
+/// band_bodies 域断言引用）。
 pub const FACE_LOAD_INNER_FN: u32 = 0x6f0e_1200;
 /// 字形装载体（IGxuFont.h；被调=atlas 物化体）。
 pub const GLYPH_LOAD_FN: u32 = 0x6f0d_9360;
@@ -1268,6 +1273,139 @@ pub fn gdi_consumers_of(name: &str) -> Option<&'static [u32]> {
         .find(|(n, _)| *n == name)
         .map(|(_, fns)| *fns)
 }
+
+// ============================================================================
+// E-0150 栅格化器本体（追加段，2026-11-11 零桥写码刀）
+//
+// 定案（docs/evidence/e0150.md 事实①，六条互锁）：**栅格化器=静态链接 FreeType 2**
+// （0x6f7c 带≈FT2 库代码）；gxu 层（IGxuFontGlyph/GxuFontUtil）=胶接层——上一段
+// E-0128 的「自有引擎」表述据此修正（FT2 内部按第三方库不逐体还原，调用面语义
+// 以 FT2 公开 API 为准）。face=内存 FT_Face（"HFACE" 池对象），装载/查/插走全局
+// stpl 哈希注册表；字形缓存=GLYPHBITMAPDATA 池节点×4 桶 LRU×天际线 atlas。
+// ============================================================================
+
+/// `FT_ENCODING_UNICODE` = `FT_MAKE_TAG('u','n','i','c')`——face 装载体内
+/// `MOV EDX, 0x756e6963` 的立即数（FreeType 身份第一锚，e150f 汇编）。
+pub const FT_ENCODING_UNICODE: u32 = 0x756E_6963;
+/// 立即数位点（[`FACE_LOAD_FN`] 体内 `BA 63 69 6E 75`）。
+pub const FT_UNICODE_IMM_SITE: u32 = 0x6F0E_1C59;
+
+/// FreeType 服务串四锚：(服务名, .rdata 串 VA, 0x6f7c 带内代码引用位)
+/// （FT_SERVICE_ID_SFNT_TABLE/PS_NAMES 等 FreeType 服务描述符字面量）。
+pub const FT_SERVICE_STR_VA: [(&str, u32, u32); 4] = [
+    ("sfnt", 0x6FA5_DA18, 0), // 无带内代码引用（服务表数据引用形态）
+    ("psnames", 0x6FA5_E5D8, 0x6F7C_7043),
+    ("get_sfnt", 0x6FA5_DA14, 0x6F7C_1D64),
+    ("glyph_name", 0x6FA5_DA08, 0x6F7C_1A99),
+];
+
+/// charmap 选择原语（FT_Select_Charmap 形状：charmap 指针数组×count、
+/// 记录 encoding@+4 比对 EDX、命中存 face——结构级吻合，e150g）。
+pub const FT_SELECT_CHARMAP_FN: u32 = 0x6F7C_3B30;
+/// FT 读体薄包装（caller 恰 [`FACE_LOAD_FN`] 一处——0x6f7c 带的字体专属性）。
+pub const FT_READ_WRAPPER_FN: u32 = 0x6F7C_2890;
+/// FreeType 错误码形状锚（6=FT_Err_Invalid_Argument 族）。
+pub const FT_ERR_INVALID_ARGUMENT: u32 = 6;
+
+/// TT 驱动名串 "truetype"——.rdata **数据**引用恰 1（FT_Module_Class.name 形态），
+/// .text 零引用（E-0128 未决⑤收口：非死串，是驱动类名字段）。
+pub const TRUETYPE_DRIVER_STR_VA: u32 = 0x6FA6_2EE4;
+/// 驱动类名数据引用位。
+pub const TRUETYPE_DRIVER_NAME_REF: u32 = 0x6FA6_2E88;
+
+// --- face 装载链（FUN_6f0e1bd0 267B 编排，e150f 汇编逐指令） ---
+// 编排体本体=上文 E-0128 段的 [`FACE_LOAD_FN`]（267B/18 块：名字守卫→注册表
+// DAT_6fbc53f8 查缓存→Storm 开档+整读→FT_Select_Charmap(UNICODE)→池分配
+// 0x2c "HFACE"→ctor→+0x20 句柄/+0x24 缓冲→名字注册→池登记）。
+
+/// FACEDATA 构造（vtable+字段清零）。
+pub const FACEDATA_CTOR_FN: u32 = 0x6F0E_1580;
+/// 名字注册体（Ordinal_590 哈希+Ordinal_507 intern+Ordinal_403 释放；
+/// `Storm\H\stpl.h:0xad7/0xad8` 断言串——stpl 容器）。
+pub const FACE_NAME_REGISTER_FN: u32 = 0x6F0E_2030;
+/// stpl 哈希插入机械（桶 0xc 步+LRU 头插；face 表与字形缓存表同模板）。
+pub const STPL_INSERT_FN: u32 = 0x6F0E_2180;
+/// 注册表按名缓存查（Ordinal_590+Ordinal_509 大小写不敏感比对）。
+pub const FACE_CACHE_LOOKUP_FN: u32 = 0x6F0E_25E0;
+/// FT_Face getter（this+0x24）。
+pub const FACE_GET_FN: u32 = 0x6F0E_1BB0;
+/// face 度量初始化（像素高钳 ≤0x20→+0xa4、`2.0/DAT_6fbbd358` 下限、em→像素
+/// 缩放直读 FT_Face 字段 {+0x44,+0x46,+0x48}；caller 两址）。
+pub const FACE_METRIC_INIT_FN: u32 = 0x6F0E_1200;
+/// [`FACE_METRIC_INIT_FN`] 的调用位（CGxFont 创建链带内，e150f xrefs）。
+pub const FACE_METRIC_INIT_CALLERS: [u32; 2] = [0x6F0D_A21B, 0x6F0D_A61B];
+/// 注册表惰性建桶体。
+pub const FACE_BUCKET_INIT_FN: u32 = 0x6F0E_1F60;
+/// 天际线（shelf）atlas 放置体（宽高深三维比较+{this+0x54}+0x68 界，
+/// E-0077「atlas 布局」面的算法形态）。
+pub const ATLAS_PLACE_FN: u32 = 0x6F0E_2A50;
+/// 纹理上传体（经 FUN_6f7c1980 vt 派发+FUN_6f7c2350(0xa8/0xaa)；格式/池枚举
+/// 语义 E-0150 未决②）。
+pub const ATLAS_UPLOAD_FN: u32 = 0x6F0E_2AC0;
+/// 池登记/取柄对（TAllocatedHandleObjectLeaf 族——E-0134 HSPRITEBASE 同族）。
+pub const POOL_REGISTER_FN: u32 = 0x6F04_F1C0;
+pub const POOL_LOOKUP_FN: u32 = 0x6F04_F200;
+/// 全局 face 注册表（stpl 哈希+LRU；装载体 `MOV ECX, 0x6fbc53f8` 直调查/插）。
+pub const FACE_REGISTRY_ADDR: u32 = 0x6FBC_53F8;
+
+// --- FACEDATA wrapper 结构（零桥 RTTI，e150e） ---
+
+/// FACEDATA vtable（**实 3 槽**：标量删除析构/释放 thunk/getter 恒 0；
+/// 槽 3 起为 .rdata 数据）。
+pub const FACEDATA_VTABLE: u32 = 0x6F95_D6EC;
+/// vtable 槽 0-2。
+pub const FACEDATA_VT_SLOTS: [u32; 3] = [0x6F0E_19A0, 0x6F0E_2170, 0x6F0E_1CF0];
+/// COL（vtable-4）。
+pub const FACEDATA_COL: u32 = 0x6FA7_0734;
+/// TypeDescriptor（`.?AUFACEDATA@@`）。
+pub const FACEDATA_TD: u32 = 0x6FB7_E2D0;
+/// 池分配名串 "HFACE"（`FUN_6f120628(0x2c, 0x6f95d70c, -2, 0)`；分配
+/// size=参数+0x2c 含内联体）。
+pub const HFACE_POOL_STR_VA: u32 = 0x6F95_D70C;
+/// HFACE 池 id。
+pub const HFACE_POOL_ID: u32 = 0x2C;
+/// FACEDATA 字段：Storm 文件句柄（析构经 Ordinal_280 关闭）。
+pub const FACEDATA_OFF_HANDLE: u32 = 0x20;
+/// FACEDATA 字段：内存字体缓冲。
+pub const FACEDATA_OFF_BUFFER: u32 = 0x24;
+/// FACEDATA 字段：池柄（[`POOL_REGISTER_FN`] 登记）。
+pub const FACEDATA_OFF_POOLHANDLE: u32 = 0x28;
+
+// --- 字形缓存容器族（e150b/d） ---
+
+/// 字形缓存插入（与 [`STPL_INSERT_FN`] 同模板的 stpl 机械）。
+pub const GLYPH_CACHE_INSERT_FN: u32 = 0x6F0D_BC80;
+/// 字形缓存建桶体（**4 桶**，桶项哨兵 4）。
+pub const GLYPH_CACHE_BUCKET_INIT_FN: u32 = 0x6F0D_A410;
+/// 字形缓存查找+LRU 计数（触碰上限触发清零+扩容）。
+pub const GLYPH_CACHE_LOOKUP_FN: u32 = 0x6F0D_CEC0;
+/// 扩容体（`mask*2+2`）。
+pub const GLYPH_CACHE_GROW_FN: u32 = 0x6F0D_9B70;
+/// 缓存初始桶数（初始掩码 3）。
+pub const GLYPH_CACHE_BUCKETS: u32 = 4;
+/// 桶项步进（stpl 桶 {链头, MRU 链, 哨兵} 三字）。
+pub const GLYPH_CACHE_BUCKET_STRIDE: u32 = 0xC;
+/// LRU 触碰上限。
+pub const GLYPH_CACHE_LRU_LIMIT: u32 = 13;
+/// GLYPHBITMAPDATA 池节点分配开销（size=参数+0x5c）。
+pub const GLYPHBITMAPDATA_SIZE_OVERHEAD: u32 = 0x5C;
+/// 节点 init 的 +0x24=1 默认值字段。
+pub const GLYPHBITMAPDATA_INIT_ONE_OFF: u32 = 0x24;
+/// 字形装载编排体（断言串工程路径 `engine\source\gxu\IGxuFont.h:0x76`——
+/// gxu 层与 FT2 的胶接点）。
+pub const GLYPH_LOAD_ORCHESTRATE_FN: u32 = 0x6F0D_9360;
+
+// --- E-0096 收敛面（本刀 e150c 双口径复核） ---
+
+/// OS 系统字体目录回退体（GetWindowsDirectoryA+"fonts\"）——**零调用=死代码**
+/// （E-0096 未决①三候选之一排除）。
+pub const OS_FONTS_FALLBACK_DEAD_FN: u32 = 0x6F15_3FC0;
+/// 字体名注册表填充侧体：调用位恰 2 且均自域（候选收敛：自域触发/模块外）。
+pub const FONT_REGISTRY_FILL_FN: u32 = 0x6F0C_8460;
+/// 填充侧两调用位。
+pub const FONT_REGISTRY_FILL_SITES: [u32; 2] = [0x6F0C_88A9, 0x6F0C_8B5D];
+/// "Fonts" 死串三址（.text abs32 零引用；E-0096 未决③收口）。
+pub const FONTS_DEAD_STR_VAS: [u32; 3] = [0x6F97_963C, 0x6F95_A2CE, 0x6FA6_3597];
 
 #[cfg(test)]
 mod tests {
