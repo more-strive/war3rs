@@ -1,0 +1,60 @@
+E-0114 CMainMenu 槽3 逐事件号处理器语义表（屏级语义首屏）
+探针: evidence/parsers/probe_e0113_menucases.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+新 raw: out-20261111081947-e113a-menucases-lf0n.json sha256 1028cb5c4bc30462504fd58197a91e771f05e9107ca75e82dff1c83c033a762d
+新 raw: out-20261111082211-e113b-menuinner-33em.json sha256 83b51138cce8b3ef3350c06fb3f81c62bc3047d47f91855e65be367422e19937
+
+== 分发结构 ==
+  分发体 0x6f2d2410（E-0064 e64b 在库）：case 0..0x21 共 34 标签；
+  落穿对：case2→case0x12（空块直落）；case0xf 条件落入 case0x1a（this+0x4ac==0 时）。
+  E-0102 注册事件集 {0,1,2,3,4,5,12(0xc),18(0x12),19(0x13)} ⊆ case 标签（断言过）——
+  其余 case 由非控件通道驱动（子帧/系统/事件链）。
+
+== 事件号→业务动作表 ==
+  case 0    FUN_6f2e4470(4)        切屏→屏4 SinglePlayerMenu（SinglePlayerButton 注册对 0）
+  case 1    FUN_6f2c8120           Battle.net 连接初始化（串 BNET_CONNECT_INIT/%s.WAR3.battle.net;%s）（BattleNetButton 1）
+  case 2    FUN_6f2dac00           落穿→0x12（RealmSelectOK 同处理；直发事件 2 同 handler）
+  case 3    FUN_6f2d9110           LAN 链：FUN_6f2b3110 + 注册/注销 thunk（FUN_6f30e610/30eda0）+激发后继事件（LocalAreaNetworkButton 3）
+  case 4    FUN_6f2e4470(3)        切屏→屏3 OptionsMenu（OptionsButton 4）
+  case 5    FUN_6f2cdac0           Credits 屏（串 CreditsFile/Blizzard，POPUP 族）（CreditsButton 5）
+  case 6    FUN_6f2d8610           测试地图 POPUP（串 Maps\Test\OrcVsOrc.w3m；无注册控制来源=内测/隐藏入口）
+  case 7    FUN_6f2b2600           子屏递归+渲染族操作（FUN_6f0909c0/6f0bd750/6f0a6exx——Logo/动画面候选）
+  case 8    FUN_6f2da7f0           观看最后录像（串 Replay\LastReplay.w3g）
+  case 9    FUN_6f2da7b0           →FUN_6f2b3030（FUN_6f09c700 FDF 基 loader 递归=屏重载族）
+  case a    FUN_6f2da7d0           →FUN_6f2b2fd0 + this+0x358=1 + FUN_6f2edc20（退场门控族）
+  case b    FUN_6f2da7c0           →FUN_6f2b2fd0（同上族）
+  case c    FUN_6f057820           退出链（→FUN_6f057830→FUN_6f1577e0/6f157840/6f1584xx 系统族）（ExitButton 12）
+  case d    FUN_6f2dae80           →FUN_6f057820（退出链第二入口）
+  case e    内联块                    realm 确认链：FUN_6f2c6450()=1 + FUN_6f09ca50(0,0) + vt+0xd4(this+0x220) + 偏好读 FUN_6f02a2f0(0) + FUN_6f3222b0(…,0x1a)（音频参数应用族）
+  case f    FUN_6f2e5ae0           FUN_6f2e5ae0(this+0x4b4-1) + vt+0xd0(this+0x220)；this+0x4ac 门不满足时落穿 0x1a
+  case 10   FUN_6f2af360(0)        入场 thunk 族（FUN_6f2e9660）+FUN_6f2af220(1)（this+0x4ac==0 时 return）
+  case 11   FUN_6f2f1000           Ordinal_578 构串+FUN_6f2c10a0（文本/布局族）
+  case 12   FUN_6f2dac00           RealmSelectOK（事件 18）：可见位测 FUN_6f0be360(1)→FUN_6f2c1a00→FUN_6f2ec560(1)（realm 模式进入）
+  case 13   FUN_6f2dabd0           RealmSelectCancel（事件 19）：vt+0x14c(this+0x248)(this+0x4c0,1) 卸载 + FUN_6f2ec560(0)（realm 模式退出）
+  case 14   FUN_6f2cbb40(param_1)  透传
+  case 15   FUN_6f2d3c80           注销族（FUN_6f30f960/30fa20/30eda0+FUN_6f7c0e00）
+  case 16   FUN_6f30fa20+切屏1       事件卸载（FUN_6f30fa20→6f3130a0→6f056e00）+DAT_6fb69028=2+切屏→屏1 CLoading（开始游戏装载路）
+  case 17   FUN_6f2af170           vt+0xd0(this+0x21c)+入场族（FUN_6f2af220/6f2af360/6f2e9660）
+  case 18   FUN_6f2f1560           偏好应用路：CPreferencesWar3 单例（FUN_6f023e00/6f023ed0）+声卡/驱动判定 FUN_6f339d80 + vt+0xd4(this+0x21c) + 音频应用 FUN_6f3222b0(…,0x1a)
+  case 19   FUN_6f2b46c0+内联        this+0x250 门：==0xf → Battle.net Gateways 对话框链（FUN_6f2e2fc0+FUN_6f2c07c0+FUN_6f2e64c0 delete 临时+FUN_6f2b44a0(bnserver-WAR3.ini)）；!=1 → 战役 framedef 装载 FUN_6f2e6520（战役锚 FUN_6f209810/6f214220+framedef missing 报错串）；尾 FUN_6f30ecd0
+  case 1a   FUN_6f2b46c0           （case 0xf 落入点）
+  case 1b   FUN_6f2cc4d0           Battle.net Gateways 下载/选择对话框（串 BNET_CONNECT_DOWNLOAD）
+  case 1c   FUN_6f2cc960           switch(8)+注销+FUN_6f2b46c0+切屏族（屏 8 路=LocalMultiplayerJoin 候选）
+  case 1d   FUN_6f2dd8d0           →FUN_6f2e8840
+  case 1e   FUN_6f2cf190           param+0x1c 门：==1→FUN_6f2e5e00(2)；否则 FUN_6f2e5e00(3)+FUN_6f2e5df0(v)——分级门控候选（teen 面，F-LOADSRC 互证沿）
+  case 1f   FUN_6f2cee20           switch(0xf) 重型退场+切屏族（FUN_6f2b2c80/2e00/2b46c0/2c07c0/2e4470/30d6f0/30fa20）
+  case 20   FUN_6f2cc8f0           重型取消/退场（FUN_6f30fa20(0)×4 注销+FUN_6f2c07c0+FUN_6f2efac0(unbind)+FUN_6f30d6f0+FUN_6f2b2e00+FUN_6f2b46c0；E-0064 槽21 取消分流命名）
+  case 21   FUN_6f2ce350           资料片 relaunch（串 Warcraft III.exe/Frozen Throne.exe/War3Patch_low|med.mpq；matrix 行锚）
+
+== 屏枚举对合 ==
+  E-0064 屏表序（0..4）：Title/Loading/MainMenuFrame/OptionsMenu/SinglePlayerMenu
+  切屏参数对合：case0→4(SinglePlayer)、case4→3(Options)、case0x16→1(Loading)、case0x1c switch(8)(LMJoin 候选)——按钮↔目标屏交叉自证
+
+== 未决 ==
+  ① case7/9/0xb/10 的内层（FUN_6f2b2600/6f2b3030/6f2b2fd0）业务名待子屏/动画面互证；
+  ② case0x1e 分级门控候选（FUN_6f2e5e00(2/3)）与 F-LOADSRC teen 分支对表未做；
+  ③ case3 LAN 链终态（FUN_6f2b3110/事件 0xe 终点）未追；
+  ④ E-0102 未决①（FUN_6f0b26f0/6f0b37d0 键首参形态）与 case 链无交集，沿留；
+  ⑤ 非 0x40090064 通道 case（6..0xb/0xd..0x21 大半）的触发源遍历未做（子帧/系统事件）。
+
+== 断言 40/40 PASS ==
