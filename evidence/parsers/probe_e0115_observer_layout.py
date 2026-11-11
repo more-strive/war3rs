@@ -306,6 +306,24 @@ def decode_ext(blob, i, va):
                 disp = d - 256 if d >= 0x80 else d
                 return 4, name, "%s, byte [ecx%+d]" % (regs[reg], disp) if suffix == "8" else \
                     "%s, word [ecx%+d]" % (regs[reg], disp)
+        if op2 in (0x10, 0x11):
+            modrm = blob[i + 2]
+            mod = modrm >> 6
+            reg = (modrm >> 3) & 7
+            rm = modrm & 7
+            xmm = "xmm%d" % reg
+            if mod == 3:
+                return 3, "movups", "%s, xmm%d" % (xmm, rm) if op2 == 0x10 else                     "xmm%d, xmm%d" % (rm, reg)
+            if mod == 1 and rm != 4:
+                d = blob[i + 3]
+                disp = d - 256 if d >= 0x80 else d
+                pair = ("%s, %s" % (xmm, mem_rm(rm, disp)) if op2 == 0x10
+                        else "%s, %s" % (mem_rm(rm, disp), xmm))
+                return 4, "movups", pair
+            if mod == 0 and rm not in (4, 5):
+                pair = ("%s, [%s]" % (xmm, REG_NAMES[rm]) if op2 == 0x10
+                        else "[%s], %s" % (REG_NAMES[rm], xmm))
+                return 3, "movups", pair
         if op2 == 0xAF:
             modrm = blob[i + 2]
             mod = modrm >> 6
@@ -382,6 +400,18 @@ def decode_ext(blob, i, va):
                 pair = ("%s, %s" % (r16[reg], "word " + mem_rm(rm, disp)) if op2 == 0x8B
                         else "%s, %s" % ("word " + mem_rm(rm, disp), r16[reg]))
                 return 4, name, pair
+        if op2 == 0x85:
+            modrm = blob[i + 2]
+            mod = modrm >> 6
+            reg = (modrm >> 3) & 7
+            rm = modrm & 7
+            r16 = ["ax", "cx", "dx", "bx", "sp", "bp", "si", "di"]
+            if mod == 3:
+                return 3, "test", "%s, %s" % (r16[rm], r16[reg])
+            if mod == 1 and rm != 4:
+                d = blob[i + 3]
+                disp = d - 256 if d >= 0x80 else d
+                return 4, "test", "%s, %s" % ("word " + mem_rm(rm, disp), r16[reg])
         if op2 == 0x3B or op2 == 0x39:
             modrm = blob[i + 2]
             mod = modrm >> 6
@@ -408,8 +438,34 @@ def decode_ext(blob, i, va):
             return 2, "test", "al, 0x%x" % blob[i + 1]
         imm = struct.unpack_from("<I", blob, i + 1)[0]
         return 5, "test", "eax, 0x%x" % imm
-    # F3 0x90 = pause；F2/F3 前缀 rep 族按单字节前缀+上游解
-    if op in (0xF2, 0xF3):
+    # F2/F3 + 0F 10/11/58/59/5C/5E：SSE 标量浮点（movss/movsd/addss/mulss/subss/divss…）
+    if op in (0xF2, 0xF3) and blob[i + 1] == 0x0F:
+        op3 = blob[i + 2]
+        names = {0x10: ("movsd", "movss"), 0x11: ("movsd", "movss"),
+                 0x58: ("addsd", "addss"), 0x59: ("mulsd", "mulss"),
+                 0x5C: ("subsd", "subss"), 0x5E: ("divsd", "divss")}
+        if op3 in names:
+            name = names[op3][0 if op == 0xF2 else 1]
+            modrm = blob[i + 3]
+            mod = modrm >> 6
+            reg = (modrm >> 3) & 7
+            rm = modrm & 7
+            xmm = "xmm%d" % reg
+            if mod == 3:
+                return 4, name, "%s, xmm%d" % (xmm, rm) if op3 == 0x10 or op3 == 0x11 else                     "%s, xmm%d" % (xmm, rm)
+            if mod == 1 and rm != 4:
+                d = blob[i + 4]
+                disp = d - 256 if d >= 0x80 else d
+                return 5, name, "%s, %s" % (xmm, mem_rm(rm, disp))
+            if mod == 2 and rm != 4:
+                d = struct.unpack_from("<i", blob, i + 4)[0]
+                return 8, name, "%s, %s" % (xmm, mem_rm(rm, d))
+            if mod == 0 and rm == 5:
+                d = struct.unpack_from("<I", blob, i + 4)[0]
+                return 8, name, "%s, dword [0x%x]" % (xmm, d & 0xFFFFFFFF)
+            if mod == 0 and rm not in (4, 5):
+                return 4, name, "%s, [%s]" % (xmm, REG_NAMES[rm])
+        # 非 SSE 家族的 F2/F3 前缀按 rep 透传
         n, m, a = decode_one(blob, i + 1, va + 1)
         return n + 1, ("rep " + m if op == 0xF3 else "repne " + m), a
     # 40-47 inc r32 / 48-4F dec r32
@@ -450,6 +506,73 @@ def decode_ext(blob, i, va):
             pair = ("[ecx%+d], %s" % (disp, regs[reg]) if op == 0x19
                     else "%s, [ecx%+d]" % (regs[reg], disp))
             return 3, "sbb", pair
+    # x87 FPU：D8-DD mem 形态按标准表命名；mod3 特殊形/DF 按字节兜底（x87）
+    if 0xD8 <= op <= 0xDF:
+        modrm = blob[i + 1]
+        mod = modrm >> 6
+        reg = (modrm >> 3) & 7
+        rm = modrm & 7
+        d8 = ["fadd", "fmul", "fcom", "fcomp", "fsub", "fsubr", "fdiv", "fdivr"]
+        d9_mem = ["fld", "?", "fst", "fstp", "fldenv", "fldcw", "fstenv", "fstcw"]
+        dc = d8
+        dd_mem = ["fld", "fisttp", "fst", "fstp", "frstor", "?", "fnsave", "fnstsw"]
+        de_mem = ["fiadd", "fimul", "ficom", "ficomp", "fisub", "fisubr", "fidiv", "fidivr"]
+        de_r = ["faddp", "fmulp", "?", "?", "fsubp", "fsubrp", "fdivp", "fdivrp"]
+        if mod in (0, 1, 2) and (rm != 4 or blob[i + 2] == 0x24):
+            disp = 0
+            ln = 2
+            sib_base = None
+            if rm == 4:
+                sib = blob[i + 2]  # 0x24 = [esp+disp] 形
+                sib_base = "esp"
+                ln = 3
+                if mod == 1:
+                    d = blob[i + 3]
+                    disp = d - 256 if d >= 0x80 else d
+                    ln = 4
+                elif mod == 2:
+                    disp = struct.unpack_from("<i", blob, i + 3)[0]
+                    ln = 7
+            elif mod == 1:
+                d = blob[i + 2]
+                disp = d - 256 if d >= 0x80 else d
+                ln = 3
+            elif mod == 2:
+                disp = struct.unpack_from("<i", blob, i + 2)[0]
+                ln = 6
+            elif rm == 5:
+                disp = struct.unpack_from("<i", blob, i + 2)[0]
+                ln = 6
+            if mod == 0 and rm == 5:
+                arg = "[0x%x]" % (disp & 0xFFFFFFFF)
+            elif sib_base:
+                arg = "[%s%+d]" % (sib_base, disp) if disp else "[esp]"
+            else:
+                arg = mem_rm(rm, disp)
+            name = {0xD8: d8, 0xD9: d9_mem, 0xDC: dc, 0xDD: dd_mem,
+                    0xDE: de_mem, 0xDF: None}.get(op)
+            size = {"dword" if op in (0xD8, 0xD9, 0xDE) else "qword"}
+            if name is None:
+                return ln, "x87(%02x %02x)" % (op, modrm), arg
+            if name[reg] == "?":
+                return ln, "x87(%02x %02x)" % (op, modrm), arg
+            return ln, name[reg], ("%s %s" % (list(size)[0], arg))
+        if mod == 3:
+            specials = {(0xD9, 0xE0): "fchs", (0xD9, 0xE1): "fabs",
+                        (0xD9, 0xEE): "fldz", (0xD9, 0xE8): "fld1",
+                        (0xD9, 0xF7): "fnstsw ax?x", (0xDF, 0xE0): "fnstsw ax",
+                        (0xDD, 0xD8): "fstp st0", (0xDD, 0xD9): "fstp st1"}
+            if (op, modrm) in specials:
+                nm = specials[(op, modrm)]
+                return 2, nm.split()[0], " ".join(nm.split()[1:]) if len(nm.split()) > 1 else ""
+            if op == 0xDE and reg in de_r and de_r[reg] != "?":
+                return 2, de_r[reg], "st%d, st0" % rm
+            if op in (0xD8, 0xDC, 0xD9, 0xDD):
+                # fadd st(i)/fmulp 族：mod3 按 reg 组通用命名，保留寄存器对
+                base = {0xD8: d8, 0xDC: dc}.get(op)
+                if base and base[reg] != "?":
+                    return 2, base[reg], "st(%d), st0" % rm
+            return 2, "x87(%02x %02x)" % (op, modrm), ""
     # 64 FS 段前缀：A1/A3 直解，其余前缀递归透传
     if op == 0x64:
         op2 = blob[i + 1]

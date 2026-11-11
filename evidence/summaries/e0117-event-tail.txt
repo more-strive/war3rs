@@ -1,0 +1,536 @@
+# E-0117 附件：事件子系统残项汇编级事实（零桥本地线性解码）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（13187048B）image_base=0x6f000000
+# 口径：decode_one + probe_e0115 decode_ext 兜底逐条线性解码；操作数为定案依据。
+
+## 1. 退出对写侧（0x6fbdab7c/78 立即数全扫）
+  0x6fbdab7c 立即数 13 处：['0x6f153347', '0x6f153385', '0x6f1533c9', '0x6f1533ea', '0x6f153407', '0x6f1535a6', '0x6f153601', '0x6f153617', '0x6f153622', '0x6f15366b', '0x6f15367a', '0x6f153686', '0x6f1536d1']
+  0x6fbdab78 立即数 10 处：['0x6f15334d', '0x6f15338d', '0x6f1533cf', '0x6f1533f0', '0x6f15340d', '0x6f1535af', '0x6f15362a', '0x6f153657', '0x6f1536a3', '0x6f1536d8']
+
+## FUN_6f0b26f0（注册原语宿主 A） 指令级转录
+  6f0b26f0  push     ebp
+  6f0b26f1  mov      ebp, esp
+  6f0b26f3  push     ecx
+  6f0b26f4  push     ebx
+  6f0b26f5  mov      ebx, ecx
+  6f0b26f7  push     esi
+  6f0b26f8  push     edi
+  6f0b26f9  test     ebx, ebx
+  6f0b26fb  je       0x6f0b2705
+  6f0b26fd  lea      eax, [ebx+0xb4]
+  6f0b2703  jmp      0x6f0b2707
+  6f0b2705  xor      eax, eax
+  6f0b2707  mov      esi, [ebp+0x8]
+  6f0b270a  push     0x1
+  6f0b270c  sub      esp, 0x8
+  6f0b270f  lea      ecx, [esi+0xb4]
+  6f0b2715  mov      [esp+0x4], 0x0
+  6f0b271d  mov      [esp], 0x0
+  6f0b2724  push     0x4
+  6f0b2726  push     eax
+  6f0b2727  push     0x4
+  6f0b2729  call     0x6f0bd8a0
+  6f0b272e  mov      eax, [ebx+0xb4]
+  6f0b2734  lea      ecx, [ebx+0xb4]
+  6f0b273a  mov      eax, [eax+0x18]
+  6f0b273d  call     eax
+  6f0b273f  movss    xmm0, [ebx+504]
+  6f0b2747  mulss    xmm0, dword [0x6f95ad98]
+  6f0b274f  push     ecx
+  6f0b2750  lea      ecx, [esi+0xb4]
+  6f0b2756  movss    xmm0, [ebp-4]
+  6f0b275b  fsub     dword [ebp-4]
+  6f0b275e  fstp     dword [esp]
+  6f0b2761  call     0x6f0bd960
+  6f0b2766  mov      eax, [ebx+0xb4]
+  6f0b276c  lea      ecx, [ebx+0xb4]
+  6f0b2772  mov      eax, [eax+0x1c]
+  6f0b2775  call     eax
+  6f0b2777  movss    xmm0, [ebx+504]
+  6f0b277f  mulss    xmm0, dword [0x6f95ad98]
+  6f0b2787  push     ecx
+  6f0b2788  lea      ecx, [esi+0xb4]
+  6f0b278e  movss    xmm0, [ebp-4]
+  6f0b2793  fsub     dword [ebp-4]
+  6f0b2796  fstp     dword [esp]
+  6f0b2799  call     0x6f0bd7c0
+  6f0b279e  push     0x1
+  6f0b27a0  push     ebx
+  6f0b27a1  push     0x40090064
+  6f0b27a6  mov      ecx, esi
+  6f0b27a8  call     0x6f0bf020
+  6f0b27ad  push     0x4
+  6f0b27af  mov      ecx, esi
+  6f0b27b1  call     0x6f0bea20
+  6f0b27b6  mov      edi, [ebx+0x1e8]
+  6f0b27bc  lea      esi, [ebx+0x1e4]
+  6f0b27c2  inc      edi
+  6f0b27c3  cmp      edi, [esi]
+  6f0b27c5  jbe      0x6f0b27ee
+  6f0b27c7  mov      ecx, [esi+0xc]
+  6f0b27ca  test     ecx, ecx
+  6f0b27cc  jne      0x6f0b27d8
+  6f0b27ce  push     edi
+  6f0b27cf  mov      ecx, esi
+  6f0b27d1  call     0x6f0b2820
+  6f0b27d6  mov      ecx, eax
+  6f0b27d8  xor      edx, edx
+  6f0b27da  mov      eax, edi
+  6f0b27dc  div      ecx
+  6f0b27de  test     edx, edx
+  6f0b27e0  je       0x6f0b27e6
+  6f0b27e2  sub      ecx, edx
+  6f0b27e4  add      edi, ecx
+  6f0b27e6  push     edi
+  6f0b27e7  mov      ecx, esi
+  6f0b27e9  call     0x6f0b2c00
+  6f0b27ee  mov      edx, [esi+0x4]
+  6f0b27f1  mov      ecx, [esi+0x8]
+  6f0b27f4  lea      eax, [edx+0x1]
+  6f0b27f7  mov      [esi+0x4], eax
+  6f0b27fa  mov      esi, [ebp+0x8]
+  6f0b27fd  mov      [ecx+edx*8], esi
+  6f0b2800  mov      [ecx+edx*8+0x4], 0x1
+  6f0b2808  mov      ecx, ebx
+  6f0b280a  mov      eax, [ebx]
+  6f0b280c  call     [eax+0x108]
+  6f0b2812  pop      edi
+  6f0b2813  pop      esi
+  6f0b2814  pop      ebx
+  6f0b2815  mov      esp, ebp
+  6f0b2817  pop      ebp
+  6f0b2818  ret      0x4
+
+## FUN_6f0b37d0（注册原语宿主 B） 指令级转录
+  6f0b37d0  push     ebp
+  6f0b37d1  mov      ebp, esp
+  6f0b37d3  push     -0x1
+  6f0b37d5  push     0x6f8b591a
+  6f0b37da  mov      eax, dword fs:[0x0]
+  6f0b37e0  push     eax
+  6f0b37e1  push     ecx
+  6f0b37e2  push     esi
+  6f0b37e3  push     edi
+  6f0b37e4  mov      eax, [0x6fb6a774]
+  6f0b37e9  xor      eax, ebp
+  6f0b37eb  push     eax
+  6f0b37ec  lea      eax, [ebp-0xc]
+  6f0b37ef  mov      dword fs:[0x0], eax
+  6f0b37f5  mov      esi, ecx
+  6f0b37f7  mov      [ebp-0x10], esi
+  6f0b37fa  push     [ebp+0x10]
+  6f0b37fd  push     [ebp+0xc]
+  6f0b3800  push     [ebp+0x8]
+  6f0b3803  call     0x6f0bddc0
+  6f0b3808  lea      edi, [esi+0xb4]
+  6f0b380e  mov      [ebp-0x4], 0x0
+  6f0b3815  push     0x0
+  6f0b3817  xor      edx, edx
+  6f0b3819  mov      [esi], 0x6f95c358
+  6f0b381f  mov      ecx, esi
+  6f0b3821  mov      [edi], 0x6f95c46c
+  6f0b3827  mov      [esi+0x1f0], 0xffffffff
+  6f0b3831  call     0x6f0b2230
+  6f0b3836  push     0x1
+  6f0b3838  push     edi
+  6f0b3839  mov      [esi+0x1e4], eax
+  6f0b383f  lea      ecx, [eax+0xb4]
+  6f0b3845  call     0x6f0bd750
+  6f0b384a  mov      ecx, [esi+0x1e4]
+  6f0b3850  push     0x1
+  6f0b3852  push     esi
+  6f0b3853  push     0x40090064
+  6f0b3858  call     0x6f0bf020
+  6f0b385d  mov      ecx, [esi+0x1e4]
+  6f0b3863  push     0x1
+  6f0b3865  push     esi
+  6f0b3866  push     0x40090065
+  6f0b386b  call     0x6f0bf100
+  6f0b3870  mov      ecx, [esi+0x1e4]
+  6f0b3876  push     0x1
+  6f0b3878  push     esi
+  6f0b3879  push     0x40090066
+  6f0b387e  call     0x6f0bf250
+  6f0b3883  mov      ecx, [esi+0x1e4]
+  6f0b3889  push     0x1
+  6f0b388b  push     esi
+  6f0b388c  push     0x4009006a
+  6f0b3891  call     0x6f0bf0c0
+  6f0b3896  mov      ecx, [esi+0x1e4]
+  6f0b389c  push     0x2
+  6f0b389e  call     0x6f0be300
+  6f0b38a3  mov      ecx, [esi+0x1e4]
+  6f0b38a9  push     0x4
+  6f0b38ab  call     0x6f0be300
+  6f0b38b0  mov      ecx, [esi+0x1e4]
+  6f0b38b6  push     0x80
+  6f0b38bb  call     0x6f0be300
+  6f0b38c0  mov      ecx, [esi+0x1e4]
+  6f0b38c6  push     0x1
+  6f0b38c8  call     0x6f0b2470
+  6f0b38cd  mov      ecx, eax
+  6f0b38cf  call     0x6f0aa2b0
+  6f0b38d4  push     0x0
+  6f0b38d6  push     0x21
+  6f0b38d8  push     0x6f95c490
+  6f0b38dd  push     0x1e4
+  6f0b38e2  call     0x6f120628
+  6f0b38e7  mov      [ebp+0x10], eax
+  6f0b38ea  mov      [ebp+0xc], eax
+  6f0b38ed  mov      [ebp-0x4], 0x1
+  6f0b38f1  test     eax, eax
+  6f0b38f3  je       0x6f0b3903
+  6f0b38f5  push     0x0
+  6f0b38f7  push     0x0
+  6f0b38f9  push     esi
+  6f0b38fa  mov      ecx, eax
+  6f0b38fc  call     0x6f0aaac0
+  6f0b3901  jmp      0x6f0b3905
+  6f0b3903  xor      eax, eax
+  6f0b3905  push     0x1
+  6f0b3907  sub      esp, 0x8
+  6f0b390a  mov      [ebp-0x4], 0x0
+  6f0b390e  lea      ecx, [eax+0xb4]
+  6f0b3914  mov      [esi+0x1e8], eax
+  6f0b391a  mov      [esp+0x4], 0x0
+  6f0b3922  mov      [esp], 0x0
+  6f0b3929  push     0x5
+  6f0b392b  push     edi
+  6f0b392c  push     0x5
+  6f0b392e  call     0x6f0bd8a0
+  6f0b3933  mov      ecx, [esi+0x1e8]
+  6f0b3939  push     0x1
+  6f0b393b  push     esi
+  6f0b393c  push     0x40090064
+  6f0b3941  call     0x6f0bf020
+  6f0b3946  mov      ecx, [esi+0x1e8]
+  6f0b394c  push     0x1
+  6f0b394e  push     esi
+  6f0b394f  push     0x40090065
+  6f0b3954  call     0x6f0bf100
+  6f0b3959  mov      ecx, [esi+0x1e8]
+  6f0b395f  push     0x1
+  6f0b3961  push     esi
+  6f0b3962  push     0x4009006a
+  6f0b3967  call     0x6f0bf0c0
+  6f0b396c  mov      ecx, [esi+0x1e8]
+  6f0b3972  push     0x2
+  6f0b3974  call     0x6f0be300
+  6f0b3979  mov      ecx, [esi+0x1e8]
+  6f0b397f  push     0x4
+  6f0b3981  call     0x6f0be300
+  6f0b3986  mov      ecx, [esi+0x1e8]
+  6f0b398c  push     0x80
+  6f0b3991  call     0x6f0be300
+  6f0b3996  mov      ecx, [esi+0x1e8]
+  6f0b399c  push     0x0
+  6f0b399e  push     0x2c
+  6f0b39a0  push     0x6f95c490
+  6f0b39a5  mov      eax, [ecx+0x10]
+  6f0b39a8  or       eax, 0x2
+  6f0b39ab  or       [ecx+12], eax
+  6f0b39ae  push     0x210
+  6f0b39b3  call     0x6f120628
+  6f0b39b8  mov      [ebp+0x10], eax
+  6f0b39bb  mov      [ebp+0xc], eax
+  6f0b39be  mov      [ebp-0x4], 0x2
+  6f0b39c2  test     eax, eax
+  6f0b39c4  je       0x6f0b39d4
+  6f0b39c6  push     0x0
+  6f0b39c8  push     0x0
+  6f0b39ca  push     esi
+  6f0b39cb  mov      ecx, eax
+  6f0b39cd  call     0x6f0b2dc0
+  6f0b39d2  jmp      0x6f0b39d6
+  6f0b39d4  xor      eax, eax
+  6f0b39d6  push     0x1
+  6f0b39d8  sub      esp, 0x8
+  6f0b39db  mov      [ebp-0x4], 0x0
+  6f0b39df  lea      ecx, [eax+0xb4]
+  6f0b39e5  mov      [esi+0x1ec], eax
+  6f0b39eb  mov      [esp+0x4], 0x0
+  6f0b39f3  mov      [esp], 0x0
+  6f0b39fa  push     0x6
+  6f0b39fc  push     edi
+  6f0b39fd  push     0x0
+  6f0b39ff  call     0x6f0bd8a0
+  6f0b3a04  mov      ecx, [esi+0x1ec]
+  6f0b3a0a  push     0x1
+  6f0b3a0c  push     esi
+  6f0b3a0d  push     0x40130064
+  6f0b3a12  call     0x6f0b36a0
+  6f0b3a17  mov      ecx, [esi+0x1ec]
+  6f0b3a1d  mov      eax, [ecx]
+  6f0b3a1f  call     [eax+0xd0]
+  6f0b3a25  call     0x6f0ca010
+  6f0b3a2a  test     eax, eax
+  6f0b3a2c  je       0x6f0b3a46
+  6f0b3a2e  push     0x1
+  6f0b3a30  push     0x1
+  6f0b3a32  mov      ecx, eax
+  6f0b3a34  call     0x6f0ca0f0
+  6f0b3a39  push     [esi+0x1ec]
+  6f0b3a3f  mov      ecx, eax
+  6f0b3a41  call     0x6f0c9a30
+  6f0b3a46  mov      eax, [esi+0x10]
+  6f0b3a49  mov      ecx, esi
+  6f0b3a4b  or       eax, 0x2
+  6f0b3a4e  or       [esi+12], eax
+  6f0b3a51  push     0x4
+  6f0b3a53  call     0x6f0be300
+  6f0b3a58  push     0x80
+  6f0b3a5d  mov      ecx, esi
+  6f0b3a5f  call     0x6f0be300
+  6f0b3a64  push     0x1
+  6f0b3a66  push     esi
+  6f0b3a67  push     0x40090065
+  6f0b3a6c  mov      ecx, esi
+  6f0b3a6e  call     0x6f0bf100
+  6f0b3a73  mov      [esi+0x1f4], 0x0
+  6f0b3a7d  mov      eax, esi
+  6f0b3a7f  mov      ecx, [ebp-0xc]
+  6f0b3a82  mov      fs [0x0], ecx
+  6f0b3a89  pop      ecx
+  6f0b3a8a  pop      edi
+  6f0b3a8b  pop      esi
+  6f0b3a8c  mov      esp, ebp
+  6f0b3a8e  pop      ebp
+  6f0b3a8f  ret      0xc
+
+## FUN_6f14d8b0（修饰键三态探针） 指令级转录
+  6f14d8b0  sub      ecx, 0x0
+  6f14d8b3  je       0x6f14d8cc
+  6f14d8b5  dec      ecx
+  6f14d8b6  je       0x6f14d8c5
+  6f14d8b8  dec      ecx
+  6f14d8b9  je       0x6f14d8be
+  6f14d8bb  xor      eax, eax
+  6f14d8bd  ret      
+  6f14d8be  mov      eax, 0x12
+  6f14d8c3  jmp      0x6f14d8d1
+  6f14d8c5  mov      eax, 0x10
+  6f14d8ca  jmp      0x6f14d8d1
+  6f14d8cc  mov      eax, 0x11
+  6f14d8d1  push     eax
+  6f14d8d2  call     [0x6f94e8b0]
+  6f14d8d8  mov      ecx, 0xf000
+  6f14d8dd  test     cx, ax
+  6f14d8e0  mov      eax, 0x0
+  6f14d8e5  setne    eax
+  6f14d8e8  ret      
+
+## FUN_6f155870（空闲链门探针） 指令级转录
+  6f155870  mov      eax, [0x6fb684c8]
+  6f155875  ret      
+
+## FUN_6f1552e0（空闲链工件 A） 指令级转录
+  6f1552e0  mov      eax, [0x6fbdac04]
+  6f1552e5  ret      
+
+## FUN_6f155860（空闲链工件 B） 指令级转录
+  6f155860  push     ecx
+  6f155861  call     [0x6f94e188]
+  6f155867  ret      
+
+## FUN_6f151f90（预滤查询 A） 指令级转录
+  6f151f90  push     0x6f962234
+  6f151f95  push     ecx
+  6f151f96  call     [0x6f94e770]
+  6f151f9c  ret      
+
+## FUN_6f14a790（预滤查询 B） 指令级转录
+  6f14a790  push     ebp
+  6f14a791  mov      ebp, esp
+  6f14a793  mov      eax, [ecx+0x44]
+  6f14a796  and      eax, [ebp+0x8]
+  6f14a799  neg      eax
+  6f14a79b  sbb      eax, eax
+  6f14a79d  neg      eax
+  6f14a79f  pop      ebp
+  6f14a7a0  ret      0x4
+
+## FUN_6f14a0e0（预滤查询 C） 指令级转录
+  6f14a0e0  push     [ecx+0x4]
+  6f14a0e3  call     [0x6f94e7b8]
+  6f14a0e9  ret      
+
+## FUN_6f14db00（引擎预滤体·ecx 装载点） 指令级转录
+  6f14db00  push     ebp
+  6f14db01  mov      ebp, esp
+  6f14db03  sub      esp, 0x8
+  6f14db06  cmp      [0x6fbda9c8], 0x0
+  6f14db0d  push     ebx
+  6f14db0e  mov      ebx, ecx
+  6f14db10  jne      0x6f14db19
+  6f14db12  xor      eax, eax
+  6f14db14  pop      ebx
+  6f14db15  mov      esp, ebp
+  6f14db17  pop      ebp
+  6f14db18  ret      
+  6f14db19  push     esi
+  6f14db1a  push     edi
+  6f14db1b  xor      edi, edi
+  6f14db1d  cmp      [0x6fb66fa4], edi
+  6f14db23  jcc32    0x6f14dbad
+  6f14db29  mov      ecx, [0x6fbda9e4]
+  6f14db2f  xor      esi, esi
+  6f14db31  test     ecx, ecx
+  6f14db33  je       0x6f14dbad
+  6f14db35  mov      eax, [0x6fbda9e8]
+  6f14db3a  mov      eax, [eax+esi*4]
+  6f14db3d  mov      edx, [eax+0x18]
+  6f14db40  mov      [ebp-0x8], edx
+  6f14db43  test     edx, edx
+  6f14db45  je       0x6f14dba6
+  6f14db47  mov      edi, [eax+0x10]
+  6f14db4a  mov      ecx, 0x1
+  6f14db4f  mov      [ebp-0x4], edi
+  6f14db52  call     0x6f14d670
+  6f14db57  mov      ecx, eax
+  6f14db59  xor      eax, eax
+  6f14db5b  cmp      edi, ecx
+  6f14db5d  sete     eax
+  6f14db60  test     eax, eax
+  6f14db62  jne      0x6f14db91
+  6f14db64  call     0x6f151f90
+  6f14db69  mov      edi, eax
+  6f14db6b  test     edi, edi
+  6f14db6d  je       0x6f14dba0
+  6f14db6f  push     0x10
+  6f14db71  mov      ecx, edi
+  6f14db73  call     0x6f14a790
+  6f14db78  test     eax, eax
+  6f14db7a  je       0x6f14dba0
+  6f14db7c  mov      ecx, edi
+  6f14db7e  call     0x6f14a0e0
+  6f14db83  mov      edi, [ebp-0x4]
+  6f14db86  xor      ecx, ecx
+  6f14db88  cmp      edi, eax
+  6f14db8a  sete     ecx
+  6f14db8d  test     ecx, ecx
+  6f14db8f  je       0x6f14dba0
+  6f14db91  push     ebx
+  6f14db92  push     [ebp-0x8]
+  6f14db95  push     edi
+  6f14db96  call     [0x6f94e8d0]
+  6f14db9c  test     eax, eax
+  6f14db9e  jne      0x6f14dbd4
+  6f14dba0  mov      ecx, [0x6fbda9e4]
+  6f14dba6  inc      esi
+  6f14dba7  cmp      esi, ecx
+  6f14dba9  jb       0x6f14db35
+  6f14dbab  xor      edi, edi
+  6f14dbad  xor      esi, esi
+  6f14dbaf  cmp      [0x6fbda9d4], esi
+  6f14dbb5  jbe      0x6f14dbf6
+  6f14dbb7  mov      eax, [0x6fbda9d8]
+  6f14dbbc  push     ebx
+  6f14dbbd  mov      ecx, [eax+esi*4]
+  6f14dbc0  call     0x6f14e350
+  6f14dbc5  test     eax, eax
+  6f14dbc7  jne      0x6f14dbf1
+  6f14dbc9  inc      esi
+  6f14dbca  cmp      esi, [0x6fbda9d4]
+  6f14dbd0  jb       0x6f14dbb7
+  6f14dbd2  jmp      0x6f14dbf6
+  6f14dbd4  cmp      imm32 0x100
+  6f14dbdb  mov      edi, 0x1
+  6f14dbe0  jne      0x6f14dc0f
+  6f14dbe2  cmp      [ebx+0x8], 0x2e
+  6f14dbe6  je       0x6f14dbad
+  6f14dbe8  mov      eax, edi
+  6f14dbea  pop      edi
+  6f14dbeb  pop      esi
+  6f14dbec  pop      ebx
+  6f14dbed  mov      esp, ebp
+  6f14dbef  pop      ebp
+  6f14dbf0  ret      
+  6f14dbf1  mov      edi, 0x1
+  6f14dbf6  mov      ecx, [0x6fbda9a8]
+  6f14dbfc  test     ecx, ecx
+  6f14dbfe  je       0x6f14dc0f
+  6f14dc00  push     ebx
+  6f14dc01  push     0x0
+  6f14dc03  push     0x407
+  6f14dc08  push     ecx
+  6f14dc09  call     [0x6f94e888]
+  6f14dc0f  mov      eax, edi
+  6f14dc11  pop      edi
+  6f14dc12  pop      esi
+  6f14dc13  pop      ebx
+  6f14dc14  mov      esp, ebp
+  6f14dc16  pop      ebp
+  6f14dc17  ret      
+
+## FUN_6f1535a0（泵尾宿主·退出对写点） 指令级转录
+  6f1535a0  push     ebp
+  6f1535a1  mov      ebp, esp
+  6f1535a3  push     esi
+  6f1535a4  mov      esi, [0x6fbdab7c]
+  6f1535aa  push     edi
+  6f1535ab  mov      edi, edx
+  6f1535ad  cmp      esi, [0x6fbdab78]
+  6f1535b3  jne      0x6f1535bd
+  6f1535b5  pop      edi
+  6f1535b6  xor      eax, eax
+  6f1535b8  pop      esi
+  6f1535b9  pop      ebp
+  6f1535ba  ret      0xc
+  6f1535bd  lea      edx, [esi+esi*4]
+  6f1535c0  mov      eax, [edx*4+0x6fbdaa38]
+  6f1535c7  mov      [ecx], eax
+  6f1535c9  mov      eax, [edx*4+0x6fbdaa3c]
+  6f1535d0  mov      [edi], eax
+  6f1535d2  mov      eax, [ebp+0x8]
+  6f1535d5  mov      ecx, [edx*4+0x6fbdaa40]
+  6f1535dc  mov      [eax], ecx
+  6f1535de  mov      eax, [ebp+0xc]
+  6f1535e1  mov      ecx, [edx*4+0x6fbdaa44]
+  6f1535e8  mov      [eax], ecx
+  6f1535ea  mov      eax, [ebp+0x10]
+  6f1535ed  mov      ecx, [edx*4+0x6fbdaa48]
+  6f1535f4  mov      [eax], ecx
+  6f1535f6  cmp      esi, 0xf
+  6f1535f9  jne      0x6f15360e
+  6f1535fb  pop      edi
+  6f1535fc  lea      eax, [esi-0xe]
+  6f1535ff  mov      [0x6fbdab7c], 0x0
+  6f153609  pop      esi
+  6f15360a  pop      ebp
+  6f15360b  ret      0xc
+  6f15360e  inc      esi
+  6f15360f  mov      eax, 0x1
+  6f153614  pop      edi
+  6f153615  mov      [0x6fbdab7c], esi
+  6f15361b  pop      esi
+  6f15361c  pop      ebp
+  6f15361d  ret      0xc
+  6f153620  mov      ecx, [0x6fbdab7c]
+  6f153626  xor      eax, eax
+  6f153628  cmp      ecx, [0x6fbdab78]
+  6f15362e  sete     eax
+  6f153631  ret      
+
+## FUN_6f1536d0（泵尾前置·退出对写点） 指令级转录
+  6f1536d0  mov      eax, [0x6fbdab7c]
+  6f1536d5  push     esi
+  6f1536d6  mov      esi, [0x6fbdab78]
+  6f1536dc  push     edi
+  6f1536dd  mov      edi, ecx
+  6f1536df  cmp      eax, esi
+  6f1536e1  je       0x6f1536fd
+  6f1536e3  lea      ecx, [edi+eax*4]
+  6f1536e6  add      ecx, eax
+  6f1536e8  mov      [ecx*4+0x6fbdaa3c], edx
+  6f1536ef  cmp      eax, 0xf
+  6f1536f2  jne      0x6f1536f8
+  6f1536f4  xor      eax, eax
+  6f1536f6  jmp      0x6f1536f9
+  6f1536f8  inc      eax
+  6f1536f9  cmp      eax, esi
+  6f1536fb  jne      0x6f1536e3
+  6f1536fd  pop      edi
+  6f1536fe  pop      esi
+  6f1536ff  ret      
+  6f153700  mov      [0x6fbdaa18], ecx
+  6f153706  ret      
+
