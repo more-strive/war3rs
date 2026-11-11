@@ -765,3 +765,216 @@ fn four_screens_mechanics() {
     assert_eq!(cases::DISPATCH_CUSTOM_CAMPAIGN, 0x6f2d_19e0);
     assert_eq!(cases::DISPATCH_LM_CREATE, 0x6f2d_1f40);
 }
+
+// ---------------------------------------------------------------------------
+// ⑦ E-0158：LMJoin+GameChatroom 两屏 33 case（E-0125 摘要活档互证+跨表+机制）
+// ---------------------------------------------------------------------------
+
+/// 解析 e0125-joinchat.txt 屏节 case 行（按分发体 VA 定节；行内 handler 以
+/// `FUN_` 前缀首现提取——与 S 窗 check_e0123_screen 的「handler hex ∈ 行」互为
+/// 反向校验）。
+fn load_e0125_case_lines(section_va: &str) -> Vec<(u32, Option<u32>, String)> {
+    let text = summary("e0125-joinchat.txt");
+    let mut out = Vec::new();
+    let mut in_section = false;
+    for line in text.lines() {
+        if line.starts_with("== ") {
+            in_section = line.contains(section_va);
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        let t = line.trim_start();
+        let Some(rest) = t.strip_prefix("case ") else {
+            continue;
+        };
+        let Some(hexpart) = rest.split_whitespace().next() else {
+            continue;
+        };
+        let Ok(code) = u32::from_str_radix(hexpart, 16) else {
+            continue;
+        };
+        // 行内首个 `FUN_` 子串（`|1+FUN_…` 粘连 token 也能命中；摘要行
+        // handler 列居首，首现即 handler）。
+        let va = rest.find("FUN_").map(|i| {
+            let digits: String = rest[i + 4..]
+                .chars()
+                .take_while(|c| c.is_ascii_hexdigit())
+                .collect();
+            u32::from_str_radix(&digits, 16).expect("FUN_ hex")
+        });
+        out.push((code, va, line.to_string()));
+    }
+    out
+}
+
+/// 单屏对合：行数=表长、case 号集全等、行内 FUN_ VA 与表 handler 逐条相等
+/// （无 FUN_ 行 → handler 必为 0=inline）。
+fn check_e0125_screen(
+    section_va: &str,
+    expect_len: usize,
+    table: &[cases::CaseEntry],
+    lookup: fn(u32) -> Option<cases::CaseEntry>,
+) {
+    let rows = load_e0125_case_lines(section_va);
+    assert_eq!(rows.len(), expect_len, "summary rows for {section_va}");
+    assert_eq!(table.len(), expect_len, "table len for {section_va}");
+    let mut mine: Vec<u32> = table.iter().map(|c| c.code).collect();
+    mine.sort_unstable();
+    let mut theirs: Vec<u32> = rows.iter().map(|(c, _, _)| *c).collect();
+    theirs.sort_unstable();
+    assert_eq!(mine, theirs, "case set vs summary rows for {section_va}");
+    for (code, va, line) in &rows {
+        let entry = lookup(*code).unwrap_or_else(|| panic!("case {code:#x} missing"));
+        match va {
+            Some(v) => assert_eq!(
+                entry.handler_va, *v,
+                "case {code:#x} handler vs summary line: {line}"
+            ),
+            None => assert_eq!(
+                entry.handler_va, 0,
+                "case {code:#x} no FUN_ in line => inline: {line}"
+            ),
+        }
+    }
+}
+
+#[test]
+fn lm_join_chatroom_match_summary() {
+    check_e0125_screen("0x6f2d2140", 14, &cases::LM_JOIN_CASES, cases::lm_join_case);
+    check_e0125_screen(
+        "0x6f2d1b70",
+        19,
+        &cases::GAME_CHATROOM_CASES,
+        cases::game_chatroom_case,
+    );
+}
+
+#[test]
+fn lm_join_chatroom_cross_table() {
+    // 屏 8（LMJoin）与屏 11（GameChatroom）：slot3_va / 注册⊆case / FDF 名 /
+    // Known 集全等。
+    let screens: [(usize, u32, &[cases::CaseEntry]); 2] = [
+        (8, cases::DISPATCH_LM_JOIN, &cases::LM_JOIN_CASES),
+        (
+            11,
+            cases::DISPATCH_GAME_CHATROOM,
+            &cases::GAME_CHATROOM_CASES,
+        ),
+    ];
+    for (index, dispatch, table) in screens {
+        let se = events::screen_events(index).unwrap_or_else(|| panic!("screen {index}"));
+        assert_eq!(se.slot3_va, dispatch, "screen {index} slot3_va");
+        let reg = events::expand_events(se.registrations);
+        for ev in &reg {
+            assert!(
+                table.iter().any(|c| c.code == *ev),
+                "screen {index}: registered event {ev:#x} not in case table"
+            );
+        }
+        for r in se.registrations {
+            if let war3::glue::events::RegForm::Named = r.form {
+                assert!(
+                    table.iter().any(|c| c.source == CaseSource::Fdf(r.name)),
+                    "screen {index}: FDF name {} not aligned",
+                    r.name
+                );
+            }
+        }
+        if let events::Slot3Cases::Known(known) = events::slot3_cases(index).unwrap() {
+            let mut mine: Vec<u32> = table.iter().map(|c| c.code).collect();
+            let mut theirs: Vec<u32> = known.to_vec();
+            mine.sort_unstable();
+            theirs.sort_unstable();
+            assert_eq!(mine, theirs, "screen {index} case set vs E-0102 Known");
+        }
+    }
+    // 分发体锚与 events.rs 屏 8/11 同值。
+    assert_eq!(cases::DISPATCH_LM_JOIN, 0x6f2d_2140);
+    assert_eq!(cases::DISPATCH_GAME_CHATROOM, 0x6f2d_1b70);
+}
+
+#[test]
+fn lm_join_chatroom_mechanics() {
+    // ③ 聊天色码格式串与两消费点（case9 接收显示 / case5 发送回显）。
+    assert_eq!(cases::CHAT_COLOR_FORMAT, "|CFFFED312%s:|R %s");
+    assert_eq!(
+        cases::game_chatroom_case(0x09).unwrap().handler_va,
+        cases::CHAT_COLOR_CONSUMERS[0]
+    );
+    assert_eq!(
+        cases::game_chatroom_case(0x05).unwrap().handler_va,
+        cases::CHAT_COLOR_CONSUMERS[1]
+    );
+    assert!(
+        cases::game_chatroom_case(0x09)
+            .unwrap()
+            .summary
+            .contains("聊天接收显示"),
+        "case9 receiver semantics"
+    );
+
+    // ④ TeamSetup 接线（E-0102 事实⑦）：getter 体=case0xa handler，全局对象 VA。
+    let ts = cases::game_chatroom_case(0x0a).unwrap();
+    // case0xa handler=操作体 FUN_6f2ce600；FUN_6f2821e0=体内 getter（被调）。
+    assert_eq!(ts.handler_va, 0x6f2c_e600);
+    assert_eq!(cases::FN_TEAMSETUP_GETTER, 0x6f28_21e0);
+    assert!(
+        ts.summary.contains("FUN_6f2821e0"),
+        "getter callee in summary"
+    );
+    assert_eq!(cases::TEAMSETUP_GLOBAL_VA, 0x6fbe_4fe0);
+    assert!(ts.summary.contains("TeamSetup"));
+
+    // ① 负断言：两屏 case 行均不写游戏模式全局（E-0125 事实①——与
+    // E-0123 三写点互补；对战房不设模式）。
+    for va in ["0x6f2d2140", "0x6f2d1b70"] {
+        for (_, _, line) in load_e0125_case_lines(va) {
+            assert!(
+                !line.contains("6fb69028"),
+                "screen {va} must not write game-mode global: {line}"
+            );
+        }
+    }
+
+    // ② 离场旗标 |=1 两屏在案（LMJoin case0xd / Chatroom case0x11、0x12 携带）。
+    assert_eq!(
+        cases::lm_join_case(0x0d).unwrap().handler_va,
+        cases::FN_SETSCREEN
+    );
+    assert!(cases::lm_join_case(0x0d).unwrap().summary.contains("|=1"));
+    assert_eq!(cases::game_chatroom_case(0x11).unwrap().handler_va, 0);
+    assert!(cases::game_chatroom_case(0x11)
+        .unwrap()
+        .summary
+        .contains("纯 |=1"));
+    assert_eq!(
+        cases::game_chatroom_case(0x12).unwrap().handler_va,
+        cases::FN_NET_LOGOUT
+    );
+
+    // 装载准备/开档/开始游戏/聊天孪生对锚。
+    assert_eq!(cases::FN_LOAD_PREPARE_LM, 0x6f2e_4350);
+    assert_eq!(
+        cases::lm_join_case(0x03).unwrap().handler_va,
+        cases::FN_LOAD_PREPARE_LM
+    );
+    assert!(cases::lm_join_case(0x03).unwrap().summary.contains("(2)"));
+    assert_eq!(cases::FN_JOIN_OPEN_LIST, 0x6f29_1ca0);
+    assert_eq!(cases::lm_join_case(0x02).unwrap().handler_va, 0x6f2d_63f0);
+    assert_eq!(cases::FN_START_GAME_CHAT, 0x6f2d_c570);
+    assert_eq!(
+        cases::game_chatroom_case(0x00).unwrap().handler_va,
+        cases::FN_START_GAME_CHAT
+    );
+    assert_eq!(cases::TWIN_CHAT_370, (0x6f2d_a3d0, 0x6f2d_a340));
+    assert_eq!(
+        cases::game_chatroom_case(0x0d).unwrap().handler_va,
+        cases::TWIN_CHAT_370.0
+    );
+    assert_eq!(
+        cases::game_chatroom_case(0x0e).unwrap().handler_va,
+        cases::TWIN_CHAT_370.1
+    );
+}
