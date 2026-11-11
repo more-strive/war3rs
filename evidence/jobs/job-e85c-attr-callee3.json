@@ -1,0 +1,62 @@
+{
+ "_comment": "E-0085 FDF 值语义第二刀: batch decompile callee closure of 106 attr handlers (part 3/3, 50 addrs), extracted from e82a/e82b raws; CRT 0x6f77xxxx excluded",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0866a0",
+     "0x6f0866d0",
+     "0x6f086700",
+     "0x6f086730",
+     "0x6f086e30",
+     "0x6f087fa0",
+     "0x6f088170",
+     "0x6f088190",
+     "0x6f088990",
+     "0x6f088c60",
+     "0x6f088c90",
+     "0x6f089c50",
+     "0x6f089d70",
+     "0x6f089db0",
+     "0x6f08a1e0",
+     "0x6f08a480",
+     "0x6f08a4b0",
+     "0x6f08a4d0",
+     "0x6f08a6e0",
+     "0x6f08a7a0",
+     "0x6f08ad70",
+     "0x6f08ada0",
+     "0x6f08adb0",
+     "0x6f08add0",
+     "0x6f08adf0",
+     "0x6f08ae00",
+     "0x6f08ae20",
+     "0x6f08b170",
+     "0x6f08b700",
+     "0x6f08b730",
+     "0x6f08b760",
+     "0x6f08ba30",
+     "0x6f08c0d0",
+     "0x6f08c0f0",
+     "0x6f08c110",
+     "0x6f08c130",
+     "0x6f08c760",
+     "0x6f08c790",
+     "0x6f08c7b0",
+     "0x6f08c7e0",
+     "0x6f08cda0",
+     "0x6f08cdc0",
+     "0x6f08cdf0",
+     "0x6f08ce10",
+     "0x6f08d230",
+     "0x6f08d250",
+     "0x6f08d270",
+     "0x6f08d290",
+     "0x6f08d2b0",
+     "0x6f08d580"
+    ]
+   }
+  }
+ ]
+}
