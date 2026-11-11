@@ -1,0 +1,676 @@
+# E-0140 S2 前置·CLayoutFrame 求值族桥侧摘要（probe_e0140_layout_bridge.py v1；raw 结构化提取零桥）
+# 源 raw: evidence/raw/out-20261111130908-e139a-pointrel-slots-wbq5.json
+# 源 raw: evidence/raw/out-20261111130909-e139b-layoutframe-slots-c68u.json
+# 源 raw: evidence/raw/out-20261111130910-e139c-eval-discovery-nfrn.json
+# 源 raw: evidence/raw/out-20261111131244-e139e-solver-core-79hj.json
+
+== e139a（6 调用非空）==
+-- 0x6f0ca580 procedure_pseudo_code（首行 void FUN_6f0ca580(byte param_1)）--
+void FUN_6f0ca580(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = CFramePoint::vftable;
+  if ((param_1 & 1) != 0) {
+    Ordinal_403();
+  }
+  return;
+}
+[关键行索引]
+  | void FUN_6f0ca580(byte param_1)
+  | *in_ECX = CFramePoint::vftable;
+  | Ordinal_403();
+
+-- 0x6f0ca6d0 procedure_pseudo_code（首行 float10 FUN_6f0ca6d0(float param_1)）--
+float10 FUN_6f0ca6d0(float param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  float fVar2;
+  undefined4 local_14;
+  float fStack_10;
+  undefined4 uStack_c;
+  float fStack_8;
+  
+  local_14 = 0;
+  fStack_10 = 0.0;
+  uStack_c = 0;
+  fStack_8 = 0.0;
+  iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x10))(&local_14);
+  if (iVar1 != 0) {
+    iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x20))();
+    if (iVar1 != 0) {
+      fVar2 = -fStack_10;
+      fStack_10 = fVar2 + fStack_10;
+      fStack_8 = fVar2 + fStack_8;
+    }
+    switch(*(undefined4 *)(in_ECX + 8)) {
+    case 0:
+    case 3:
+    case 6:
+      return (float10)*(float *)(in_ECX + 0xc) * (float10)param_1 + (float10)fStack_10;
+    case 1:
+    case 4:
+    case 7:
+      return (float10)((fStack_8 + fStack_10) * 0.5 + *(float *)(in_ECX + 0xc) * param_1);
+    case 2:
+    case 5:
+    case 8:
+      return (float10)*(float *)(in_ECX + 0xc) * (float10)param_1 + (float10)fStack_8;
+    }
+  }
+  return (float10)DAT_6fbba120;
+}
+[关键行索引]
+  | float10 FUN_6f0ca6d0(float param_1)
+  | return (float10)DAT_6fbba120;
+
+-- 0x6f0ca7d0 procedure_pseudo_code（首行 float10 FUN_6f0ca7d0(float param_1)）--
+float10 FUN_6f0ca7d0(float param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  float fVar2;
+  float local_14 [4];
+  
+  local_14[0] = 0.0;
+  local_14[1] = 0.0;
+  local_14[2] = 0.0;
+  local_14[3] = 0.0;
+  iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x10))(local_14);
+  if (iVar1 != 0) {
+    iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x20))();
+    if (iVar1 != 0) {
+      fVar2 = -local_14[0];
+      local_14[0] = fVar2 + local_14[0];
+      local_14[2] = fVar2 + local_14[2];
+    }
+    switch(*(undefined4 *)(in_ECX + 8)) {
+    case 0:
+    case 1:
+    case 2:
+      return (float10)*(float *)(in_ECX + 0x10) * (float10)param_1 + (float10)local_14[2];
+    case 3:
+    case 4:
+    case 5:
+      return (float10)((local_14[2] + local_14[0]) * 0.5 + *(float *)(in_ECX + 0x10) * param_1);
+    case 6:
+    case 7:
+    case 8:
+      return (float10)*(float *)(in_ECX + 0x10) * (float10)param_1 + (float10)local_14[0];
+    }
+  }
+  return (float10)DAT_6fbba120;
+}
+[关键行索引]
+  | float10 FUN_6f0ca7d0(float param_1)
+  | return (float10)DAT_6fbba120;
+
+-- 0x6f0ca620 procedure_pseudo_code（首行 undefined4 FUN_6f0ca620(void)）--
+undefined4 FUN_6f0ca620(void)
+
+{
+  int in_ECX;
+  
+  return *(undefined4 *)(in_ECX + 4);
+}
+[关键行索引]
+  | undefined4 FUN_6f0ca620(void)
+
+-- 0x6f0ca580 procedure_callers（首行 []）--
+[]
+
+-- 0x6f0ca7d0 procedure_callers（首行 []）--
+[]
+
+== e139b（10 调用非空）==
+-- 0x6f0bd310 procedure_pseudo_code（首行 void FUN_6f0bd310(float *param_1)）--
+void FUN_6f0bd310(float *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  uint uVar2;
+  float fVar3;
+  float fVar4;
+  
+  uVar2 = 0;
+  fVar4 = *(float *)(in_ECX + 0x4c) - *(float *)(in_ECX + 0x44);
+  fVar3 = *(float *)(in_ECX + 0x50) - *(float *)(in_ECX + 0x48);
+  if (2.3841858e-07 <= ABS(param_1[2] - *(float *)(in_ECX + 0x4c))) {
+    uVar2 = 3;
+  }
+  if (2.3841858e-07 <= ABS(param_1[1] - *(float *)(in_ECX + 0x48))) {
+    uVar2 = uVar2 | 5;
+  }
+  if (2.3841858e-07 <= ABS(param_1[3] - *(float *)(in_ECX + 0x50))) {
+    uVar2 = uVar2 | 10;
+  }
+  if (2.3841858e-07 <= ABS(*param_1 - *(float *)(in_ECX + 0x44))) {
+    uVar2 = uVar2 | 0xc;
+  }
+  if (2.3841858e-07 <= ABS((param_1[2] - *param_1) - fVar4)) {
+    uVar2 = uVar2 | 0x20;
+  }
+  if (2.3841858e-07 <= ABS((param_1[3] - param_1[1]) - fVar3)) {
+    uVar2 = uVar2 | 0x10;
+  }
+  if ((fVar3 == 0.0) || (fVar4 == 0.0)) {
+    uVar2 = uVar2 | 0xf;
+  }
+  for (iVar1 = *(int *)(in_ECX + 0x40); 0 < iVar1; iVar1 = *(int *)(iVar1 + 8)) {
+    if ((*(uint *)(iVar1 + 0x10) & uVar2) != 0) {
+      FUN_6f0bd630(0);
+    }
+  }
+  return;
+}
+[关键行索引]
+  | void FUN_6f0bd310(float *param_1)
+  | FUN_6f0bd630(0);
+
+-- 0x6f0bd240 procedure_pseudo_code（首行 void FUN_6f0bd240(void)）--
+void FUN_6f0bd240(void)
+
+{
+  int iVar1;
+  int *in_ECX;
+  undefined4 local_14;
+  undefined4 uStack_10;
+  undefined4 uStack_c;
+  undefined4 uStack_8;
+  
+  local_14 = 0;
+  uStack_10 = 0;
+  uStack_c = 0;
+  uStack_8 = 0;
+  iVar1 = FUN_6f0bc910(&local_14);
+  if (iVar1 == 0) {
+    return;
+  }
+  (**(code **)(*in_ECX + 0xc))(&local_14);
+  return;
+}
+[关键行索引]
+  | void FUN_6f0bd240(void)
+  | iVar1 = FUN_6f0bc910(&local_14);
+
+-- 0x6f0bc7a0 procedure_pseudo_code（首行 void FUN_6f0bc7a0(byte param_1)）--
+void FUN_6f0bc7a0(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f0bc680();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+[关键行索引]
+  | void FUN_6f0bc7a0(byte param_1)
+  | FUN_6f0bc680();
+  | Ordinal_403();
+
+-- 0x6f0bd920 procedure_pseudo_code（首行 undefined4 FUN_6f0bd920(undefined4 *param_1)）--
+undefined4 FUN_6f0bd920(undefined4 *param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  undefined4 *in_ECX;
+  
+  in_ECX[0x15] = 1;
+  (**(code **)*in_ECX)(param_1);
+  uVar1 = param_1[1];
+  uVar2 = param_1[2];
+  uVar3 = param_1[3];
+  in_ECX[0x11] = *param_1;
+  in_ECX[0x12] = uVar1;
+  in_ECX[0x13] = uVar2;
+  in_ECX[0x14] = uVar3;
+  if (in_ECX[0x19] != 0) {
+    FUN_6f0bc8d0(1);
+  }
+  return in_ECX[0x15];
+}
+[关键行索引]
+  | undefined4 FUN_6f0bd920(undefined4 *param_1)
+  | FUN_6f0bc8d0(1);
+
+-- 0x6f0bce10 procedure_pseudo_code（首行 undefined4 FUN_6f0bce10(undefined4 *param_1)）--
+undefined4 FUN_6f0bce10(undefined4 *param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x54) == 0) {
+    return 0;
+  }
+  uVar1 = *(undefined4 *)(in_ECX + 0x48);
+  uVar2 = *(undefined4 *)(in_ECX + 0x4c);
+  uVar3 = *(undefined4 *)(in_ECX + 0x50);
+  *param_1 = *(undefined4 *)(in_ECX + 0x44);
+  param_1[1] = uVar1;
+  param_1[2] = uVar2;
+  param_1[3] = uVar3;
+  return 1;
+}
+[关键行索引]
+  | undefined4 FUN_6f0bce10(undefined4 *param_1)
+
+-- 0x6f0bd7e0 procedure_pseudo_code（首行 void FUN_6f0bd7e0(float param_1)）--
+void FUN_6f0bd7e0(float param_1)
+
+{
+  int in_ECX;
+  
+  if (2.3841858e-07 <= ABS(param_1 - *(float *)(in_ECX + 0x60))) {
+    *(undefined4 *)(in_ECX + 0x54) = 0;
+    *(float *)(in_ECX + 0x60) = param_1;
+    FUN_6f0bd630();
+    return;
+  }
+  return;
+}
+[关键行索引]
+  | void FUN_6f0bd7e0(float param_1)
+  | FUN_6f0bd630();
+
+-- 0x6f0bce40 procedure_pseudo_code（首行 float10 FUN_6f0bce40(void)）--
+float10 FUN_6f0bce40(void)
+
+{
+  int in_ECX;
+  
+  return (float10)*(float *)(in_ECX + 0x60) * (float10)*(float *)(in_ECX + 0x58);
+}
+[关键行索引]
+  | float10 FUN_6f0bce40(void)
+
+-- 0x6f0bcdf0 procedure_pseudo_code（首行 float10 FUN_6f0bcdf0(void)）--
+float10 FUN_6f0bcdf0(void)
+
+{
+  int in_ECX;
+  
+  return (float10)*(float *)(in_ECX + 0x60) * (float10)*(float *)(in_ECX + 0x5c);
+}
+[关键行索引]
+  | float10 FUN_6f0bcdf0(void)
+
+-- 0x6f0b9740 procedure_pseudo_code（首行 undefined4 FUN_6f0b9740(void)）--
+undefined4 FUN_6f0b9740(void)
+
+{
+  return 0;
+}
+[关键行索引]
+  | undefined4 FUN_6f0b9740(void)
+
+-- 0x6f0bd310 procedure_callers（首行 [）--
+[
+ "0x6f0a1f00",
+ "0x6f0b99c0",
+ "0x6f0c06b0",
+ "0x6f0c0730"
+]
+
+== e139c（5 调用非空）==
+-- 0x6f0bd750 procedure_callers（首行 [）--
+[
+ "0x6f095b20",
+ "0x6f0964a0",
+ "0x6f096610",
+ "0x6f0abdc0",
+ "0x6f0ac360",
+ "0x6f0ae290",
+ "0x6f0b2010",
+ "0x6f0b37d0",
+ "0x6f0b9e30",
+ "0x6f0bba40",
+ "0x6f0bbe50",
+ "0x6f0bc130",
+ "0x6f0be5a0",
+ "0x6f0be850",
+ "0x6f0c1730",
+ "0x6f0c9630",
+ "0x6f0c98a0",
+ "0x6f0ca020",
+ "0x6f0ca0f0",
+ "0x6f0ca1d0",
+ "0x6f288840",
+ "0x6f28f6b0",
+ "0x6f28fcf0",
+ "0x6f293c70",
+ "0x6f294050",
+ "0x6f294260",
+ "0x6f294610",
+ "0x6f29e790",
+ "0x6f2a8ca0",
+ "0x6f2b2480",
+ "0x6f2b2600",
+ "0x6f2b7560",
+ "0x6f2b8690",
+ "0x6f2b8840",
+ "0x6f2b8da0",
+ "0x6f2b92c0",
+ "0x6f2b9690",
+ "0x6f2b9870",
+ "0x6f2baa70",
+ "0x6f2bb770",
+ "0x6f2bbcc0",
+ "0x6f2bbe90",
+ "0x6f2bca60",
+ "0x6f2bcd60",
+ "0x6f2bd290",
+ "0x6f2bda90",
+ "0x6f2bdd90",
+ "0x6f2be0e0",
+ "0x6f2be270",
+ "0x6f2beba0",
+ "0x6f2bf6c0",
+ "0x6f2bfcd0",
+ "0x6f2bffd0",
+ "0x6f2c2d10",
+ "0x6f2c4350",
+ "0x6f2e8e60",
+ "0x6f2e9950",
+ "0x6f2ebda0",
+ "0x6f2ec100",
+ "0x6f2ec2b0",
+ "0x6f2ec950",
+ "0x6f2f1190",
+ "0x6f3181c0",
+ "0x6f349fa0",
+ "0x6f37eaf0",
+ "0x6f37ec70",
+ "0x6f380b10",
+ "0x6f380f40",
+ "0x6f3813b0",
+ "0x6f381630",
+ "0x6f383400",
+ "0x6f383f60",
+ "0x6f38ffe0",
+ "0x6f3900a0",
+ "0x6f3901d0",
+ "0x6f390420",
+ "0x6f393530",
+ "0x6f395480",
+ "0x6f395fb0",
+ "0x6f3960c0",
+ "0x6f396330",
+ "0x6f396aa0",
+ "0x6f396c90",
+ "0x6f3b07d0",
+ "0x6f3c0140",
+ "0x6f3c08a0",
+ "0x6f3c3480"
+]
+
+-- 0x6f0bd520 procedure_callers（首行 [）--
+[
+ "0x6f0bd750",
+ "0x6f0bd8a0"
+]
+
+-- 0x6f0bd630 procedure_callers（首行 [）--
+[
+ "0x6f094010",
+ "0x6f0a3750",
+ "0x6f0a9390",
+ "0x6f0a9d10",
+ "0x6f0a9d30",
+ "0x6f0a9e50",
+ "0x6f0aa130",
+ "0x6f0b0a70",
+ "0x6f0b40c0",
+ "0x6f0b6180",
+ "0x6f0bcb00",
+ "0x6f0bcb50",
+ "0x6f0bd310",
+ "0x6f0bd750",
+ "0x6f0bd7c0",
+ "0x6f0bd7e0",
+ "0x6f0bd830",
+ "0x6f0bd8a0",
+ "0x6f0bd960",
+ "0x6f0c1020",
+ "0x6f0ca310",
+ "0x6f1cd100",
+ "0x6f28e290",
+ "0x6f292420",
+ "0x6f292970",
+ "0x6f293200",
+ "0x6f293890",
+ "0x6f297bd0",
+ "0x6f29eac0",
+ "0x6f29f940",
+ "0x6f29fca0",
+ "0x6f29fde0",
+ "0x6f2a00c0",
+ "0x6f2a0790",
+ "0x6f2a09c0",
+ "0x6f2a17b0",
+ "0x6f2b35b0",
+ "0x6f2ca570",
+ "0x6f2d33f0",
+ "0x6f2dd920",
+ "0x6f2e25e0",
+ "0x6f2e4bd0",
+ "0x6f3553e0",
+ "0x6f356900",
+ "0x6f356bf0",
+ "0x6f377fd0",
+ "0x6f38e570",
+ "0x6f39a680",
+ "0x6f3abb40",
+ "0x6f3abe40",
+ "0x6f3b07d0",
+ "0x6f3b1630",
+ "0x6f3b3060",
+ "0x6f3b96e0",
+ "0x6f3c0140"
+]
+
+-- 0x6f0bd750 procedure_pseudo_code（首行 void FUN_6f0bd750(undefined4 param_1,int param_2)）--
+void FUN_6f0bd750(undefined4 param_1,int param_2)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  FUN_6f0bcca0();
+  uVar1 = FUN_6f0ca670(0,0);
+  *(undefined4 *)(in_ECX + 8) = uVar1;
+  uVar1 = FUN_6f0ca670(0,0);
+  *(undefined4 *)(in_ECX + 0x28) = uVar1;
+  FUN_6f0bd520(in_ECX,0xf);
+  if (param_2 != 0) {
+    FUN_6f0bd630(0);
+  }
+  return;
+}
+[关键行索引]
+  | void FUN_6f0bd750(undefined4 param_1,int param_2)
+  | FUN_6f0bcca0();
+  | uVar1 = FUN_6f0ca670(0,0);
+  | uVar1 = FUN_6f0ca670(0,0);
+  | FUN_6f0bd520(in_ECX,0xf);
+  | FUN_6f0bd630(0);
+
+-- 0x6f0bd630 procedure_pseudo_code（首行 void FUN_6f0bd630(int param_1)）--
+void FUN_6f0bd630(int param_1)
+
+{
+  undefined *puVar1;
+  undefined *puVar2;
+  int iVar3;
+  int *in_ECX;
+  int *piVar4;
+  undefined **ppuVar5;
+  
+  if ((param_1 != 0) && (iVar3 = (**(code **)(*in_ECX + 4))(), iVar3 != 0)) {
+    return;
+  }
+  if (in_ECX == (int *)0x0) {
+    ppuVar5 = &PTR_LOOP_6fb6641c;
+  }
+  else {
+    ppuVar5 = (undefined **)(DAT_6fb66418 + (int)in_ECX);
+  }
+  puVar1 = *ppuVar5;
+  if (puVar1 != (undefined *)0x0) {
+    puVar2 = ppuVar5[1];
+    if ((int)puVar2 < 1) {
+      piVar4 = (int *)~(uint)puVar2;
+    }
+    else {
+      piVar4 = (int *)((int)ppuVar5 + ((int)puVar2 - *(int *)(puVar1 + 4)));
+    }
+    *piVar4 = (int)puVar1;
+    *(undefined **)(*ppuVar5 + 4) = ppuVar5[1];
+    *ppuVar5 = (undefined *)0x0;
+    ppuVar5[1] = (undefined *)0x0;
+  }
+  *ppuVar5 = PTR_LOOP_6fb6641c;
+  ppuVar5[1] = *(undefined **)(PTR_LOOP_6fb6641c + 4);
+  *(int **)(PTR_LOOP_6fb6641c + 4) = in_ECX;
+  PTR_LOOP_6fb6641c = (undefined *)ppuVar5;
+  return;
+}
+[关键行索引]
+  | void FUN_6f0bd630(int param_1)
+  | ppuVar5 = &PTR_LOOP_6fb6641c;
+  | ppuVar5 = (undefined **)(DAT_6fb66418 + (int)in_ECX);
+  | *ppuVar5 = PTR_LOOP_6fb6641c;
+  | ppuVar5[1] = *(undefined **)(PTR_LOOP_6fb6641c + 4);
+  | *(int **)(PTR_LOOP_6fb6641c + 4) = in_ECX;
+  | PTR_LOOP_6fb6641c = (undefined *)ppuVar5;
+
+== e139e（6 调用非空）==
+-- 0x6f0bc910 procedure_pseudo_code（首行 undefined4 FUN_6f0bc910(float *param_1)）--
+undefined4 FUN_6f0bc910(float *param_1)
+
+{
+  float10 fVar1;
+  
+  fVar1 = (float10)FUN_6f0bcef0();
+  param_1[1] = (float)fVar1;
+  if ((float)fVar1 != DAT_6fbba120) {
+    fVar1 = (float10)FUN_6f0bc840();
+    *param_1 = (float)fVar1;
+    if ((float)fVar1 != DAT_6fbba120) {
+      fVar1 = (float10)FUN_6f0bd6d0();
+      param_1[3] = (float)fVar1;
+      if ((float)fVar1 != DAT_6fbba120) {
+        fVar1 = (float10)FUN_6f0bdaa0();
+        param_1[2] = (float)fVar1;
+        if ((float)fVar1 != DAT_6fbba120) {
+          return 1;
+        }
+      }
+    }
+  }
+  return 0;
+}
+[关键行索引]
+  | undefined4 FUN_6f0bc910(float *param_1)
+  | fVar1 = (float10)FUN_6f0bcef0();
+  | if ((float)fVar1 != DAT_6fbba120) {
+  | fVar1 = (float10)FUN_6f0bc840();
+  | if ((float)fVar1 != DAT_6fbba120) {
+  | fVar1 = (float10)FUN_6f0bd6d0();
+  | if ((float)fVar1 != DAT_6fbba120) {
+  | fVar1 = (float10)FUN_6f0bdaa0();
+  | if ((float)fVar1 != DAT_6fbba120) {
+
+-- 0x6f0bc910 procedure_callees（首行 [）--
+[
+ "0x6f0bc840",
+ "0x6f0bcef0",
+ "0x6f0bd6d0",
+ "0x6f0bdaa0"
+]
+
+-- 0x6f0bcca0 procedure_pseudo_code（首行 void FUN_6f0bcca0(void)）--
+void FUN_6f0bcca0(void)
+
+{
+  int iVar1;
+  int in_ECX;
+  int *piVar2;
+  int iVar3;
+  
+  iVar3 = *(int *)(in_ECX + 4);
+  piVar2 = (int *)(in_ECX + 8);
+  while (iVar3 != 0) {
+    iVar3 = iVar3 + -1;
+    if ((int *)*piVar2 != (int *)0x0) {
+      iVar1 = (**(code **)(*(int *)*piVar2 + 0xc))();
+      if (iVar1 != 0) {
+        FUN_6f0bdd20(in_ECX);
+      }
+      FUN_6f0ca5b0();
+      *piVar2 = 0;
+    }
+    piVar2 = piVar2 + 1;
+  }
+  return;
+}
+[关键行索引]
+  | void FUN_6f0bcca0(void)
+  | FUN_6f0bdd20(in_ECX);
+  | FUN_6f0ca5b0();
+
+-- 0x6f0991f0 procedure_pseudo_code（首行 void FUN_6f0991f0(int param_1)）--
+void FUN_6f0991f0(int param_1)
+
+{
+  undefined4 in_ECX;
+  
+  *(undefined4 *)(param_1 + 0xc) = in_ECX;
+  FUN_6f0562e0();
+  return;
+}
+[关键行索引]
+  | void FUN_6f0991f0(int param_1)
+  | FUN_6f0562e0();
+
+-- 0x6f09cf10 procedure_pseudo_code（首行 void FUN_6f09cf10(void)）--
+void FUN_6f09cf10(void)
+
+{
+  FUN_6f09cee0();
+  return;
+}
+[关键行索引]
+  | void FUN_6f09cf10(void)
+  | FUN_6f09cee0();
+
+-- 0x6fb6641c xrefs（首行 [）--
+[
+ "0x6f002e00",
+ "0x6f0bd293",
+ "0x6f0bd298",
+ "0x6f0bd5ee",
+ "0x6f0bd5f4",
+ "0x6f0bd653",
+ "0x6f0bd659",
+ "0x6f0bd688",
+ "0x6f0bd68e",
+ "0x6f0bd69a",
+ "0x6f943e7a",
+ "0x6f943e92",
+ "0x6f943e9c",
+ "0x6f943e9e",
+ "0x6f943eac",
+ "0x6fb6641c"
+]

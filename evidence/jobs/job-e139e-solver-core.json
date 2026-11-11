@@ -1,0 +1,41 @@
+{
+ "_comment": "E-0140 S2 前置 e——求解体 FUN_6f0bc910（槽1 编排调用的 SetPoint→矩形核心）+callees、清锚点 FUN_6f0bcca0、CFrame 槽4 0x6f0991f0（矩形 getter=CFramePointRelative vt+0x10 目标）/槽8 0x6f09cf10（vt+0x20 基线门）、失效环头 0x6fb6641c xrefs=遍历方（布局重算泵，E-0061 未决⑥）",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bc910"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f0bc910"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bcca0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0991f0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f09cf10"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fb6641c"
+   }
+  }
+ ]
+}

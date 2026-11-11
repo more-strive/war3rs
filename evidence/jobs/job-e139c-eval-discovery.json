@@ -1,0 +1,35 @@
+{
+ "_comment": "E-0139 S2 前置 c——求值链发现：FUN_6f0bd750（锚点对装配，E-0055 在档）callers=布局应用点 + FUN_6f0bd520（FRAMENODE 注册）callers + FUN_6f0bd630（第二环插入）callers——求值次序/触发面（e0116 未决『依赖求值次序/环』+E-0061 未决⑥ 第二环消费方）",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0bd750"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0bd520"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0bd630"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bd750"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bd630"
+   }
+  }
+ ]
+}

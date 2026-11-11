@@ -1,0 +1,41 @@
+{
+ "_comment": "E-0139 S2 前置 a——CFramePointRelative vtable 四槽体（vtable 0x6f95d470 零桥定位：0x6f0ca580/6d0/7d0/620）——锚点对象求值原语族（e0116 未决『点槽到坐标求值』首面）",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0ca580"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0ca6d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0ca7d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0ca620"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0ca580"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0ca7d0"
+   }
+  }
+ ]
+}

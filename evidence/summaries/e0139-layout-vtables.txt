@@ -1,0 +1,93 @@
+E-0139 CLayoutFrame 求值族 vtable 零桥定位
+Game.dll sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a (match=True)
+
+== .?AVCFramePointRelative@@
+  TypeDescriptor @ 0x6fb7cc94 (vfptr 0x6fa5aa9c @.rdata)
+  COL 0x6fa7035c -> vtable 0x6f95d470 (4 槽)
+    [ 0] 0x6f0ca580
+    [ 1] 0x6f0ca6d0
+    [ 2] 0x6f0ca7d0
+    [ 3] 0x6f0ca620
+  COL 0x6fa70380 -> vtable 0x6fa70380 (0 槽)
+== .?AVCLayoutFrame@@
+  TypeDescriptor @ 0x6fb7cfb0 (vfptr 0x6fa5aa9c @.rdata)
+  COL 0x6fa6fc00 -> vtable 0x6f95cb54 (9 槽)
+    [ 0] 0x6f0bd310
+    [ 1] 0x6f0bd240
+    [ 2] 0x6f0bc7a0
+    [ 3] 0x6f0bd920
+    [ 4] 0x6f0bce10
+    [ 5] 0x6f0bd7e0
+    [ 6] 0x6f0bce40
+    [ 7] 0x6f0bcdf0
+    [ 8] 0x6f0b9740
+== .?AVCFrame@@
+  TypeDescriptor @ 0x6fb7cf98 (vfptr 0x6fa5aa9c @.rdata)
+  COL 0x6fa6eb34 -> vtable 0x6f95a760 (57 槽)
+    [ 0] 0x6f031fb0
+    [ 1] 0x6f0a11a0
+    [ 2] 0x6f056af0
+    [ 3] 0x6f09b470
+    [ 4] 0x6f0991f0
+    [ 5] 0x6f056300
+    [ 6] 0x6f09ca30
+    [ 7] 0x6f09d000
+    [ 8] 0x6f09cf10
+    [ 9] 0x6f099210
+    [10] 0x6f0a22b0
+    [11] 0x6f0a2300
+    [12] 0x6f09bac0
+    [13] 0x6f0a2270
+    [14] 0x6f09ba20
+    [15] 0x6f09ba70
+    [16] 0x6f09ba40
+    [17] 0x6f09ba50
+    [18] 0x6f09ba30
+    [19] 0x6f09ba80
+    [20] 0x6f09b7e0
+    [21] 0x6f09b9b0
+    [22] 0x6f09b9c0
+    [23] 0x6f09b9d0
+    [24] 0x6f09b9a0
+    [25] 0x6f09baf0
+    [26] 0x6f09b960
+    [27] 0x6f0a1f40
+    [28] 0x6f09b7c0
+    [29] 0x6f09b890
+    [30] 0x6f09bab0
+    [31] 0x6f09b8b0
+    [32] 0x6f09b8e0
+    [33] 0x6f09b7f0
+    [34] 0x6f09b830
+    [35] 0x6f09b860
+    [36] 0x6f09ba00
+    [37] 0x6f09ba10
+    [38] 0x6f09ba90
+    [39] 0x6f09b9e0
+    [40] 0x6f09b9f0
+    [41] 0x6f09b7d0
+    [42] 0x6f09bae0
+    [43] 0x6f09bad0
+    [44] 0x6f09bb30
+    [45] 0x6f09bb50
+    [46] 0x6f0a20f0
+    [47] 0x6f0a1f80
+    [48] 0x6f09b940
+    [49] 0x6f0985e0
+    [50] 0x6f09aa20
+    [51] 0x6f099a50
+    [52] 0x6f09a320
+    [53] 0x6f09d450
+    [54] 0x6f0a1870
+    [55] 0x6f0a1960
+    [56] 0x6f0a2040
+  COL 0x6fa6eb48 -> vtable 0x6f95a848 (9 槽)
+    [ 0] 0x6f0a1f00
+    [ 1] 0x6f0bd240
+    [ 2] 0x6f0a118a
+    [ 3] 0x6f0a2730
+    [ 4] 0x6f0bce10
+    [ 5] 0x6f0a26b0
+    [ 6] 0x6f0bce40
+    [ 7] 0x6f0bcdf0
+    [ 8] 0x6f0a1b70
