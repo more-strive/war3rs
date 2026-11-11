@@ -1,0 +1,36 @@
+== E-0146 输入链收口探针 v1 ==
+目标: Game.dll sha256 e04d1716603c075e…
+[PASS] Game.dll 哈希与登记一致
+[PASS] raw 在库 e145a
+[PASS] raw 在库 e145b
+[PASS] raw 在库 e145c
+[PASS] raw 在库 e61a
+[PASS] 0x110f 立即数命中恰 3 处
+[PASS] push 0x110f 唯一 = 0x6f149a25（FUN_6f149a20 体内）
+[PASS] 另两处为 call rel32 位移字节（0x6f281cdd/0x6f7c56ed）
+[PASS] COsImageButton vt+0x4c = 0x6f148890
+[PASS] COsStaticText vt+0x4c = 0x6f147fa0
+[PASS] COsTextButton vt+0x4c = 0x6fa73068
+[PASS] COsStaticBox vt+0x4c = 0x6fa730b4
+[PASS] COsKeyChooser vt+0x4c = 0x6fa732c8
+[PASS] 槽19 分裂：代码槽恰 {ImageButton,StaticText}
+[PASS] 分发器体在库（e61a）
+[PASS] WM_CHAR 门禁形态（0x102 + af70/afa0 + 返 0 哔声吞掉）
+[PASS] 公共尾 = IsDialogMessageA（验证 1 落穿不吞；哔声分支在前）
+[PASS] e145a 六体齐
+[PASS] d670 三态：sel0 全局 DAT_6fbda9cc / 1 GetActiveWindow / 2 GetForegroundWindow
+[PASS] bca0：type 0xf 对象扫描 + 修饰键方向 + 槽22(0x58) 设定 + 槽23(0x5c) 取值 + 回绕
+[PASS] 149750 = GetFocus -> 6f149710 解析（无 +0x30 —— E-0072 勘误）
+[PASS] ESC 双段定名：第二段 = FUN_6f14c5f0(+0x24 对象+0xc, 0, 0)
+[PASS] xrefs 0x6fb66fa4 唯一引用 0x6f14db1d（预滤体内）
+[PASS] xrefs 0x6fbda9e4 8 引用（注册带 0x6f146-147 六处 + 预滤体两处）
+[PASS] xrefs 0x6fbda9c8 9 引用
+[PASS] 6f149710 callers 恰 2（149750/分发器）
+[PASS] e145c 六体齐
+[PASS] 6f149710 全文：+0x18 计数/+0x1c 数组/vt+0x4c 虚调线性扫
+[PASS] COsImageButton 槽0 体：SendMessageA(this+0x14 hwnd) —— +0x14 hwnd 字段与 type-0xa 使能门同偏移
+[PASS] COsStaticBox：区域合并绘制（+0x38 子区域计数循环）
+[PASS] COsKeyChooser：DrawFocusRect + +0x64 清零
+
+断言 31 项，FAIL 0
+ALL PASS
