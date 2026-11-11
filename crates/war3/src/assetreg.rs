@@ -10,7 +10,11 @@
 //! `evidence/summaries/e0151-line-closeout.txt` 28/28）、E-0152（边角收敛）、
 //! E-0156（微项终刀：节点 +0x1c 写方=值串 intern/[Skins] 节内容生产者/插入族
 //! 三层+核 callers 全集/队列三站=消费者/bit22=CDataMgr 构造期置位；摘要
-//! `evidence/summaries/e0156-final-micro.txt` 19/19）。
+//! `evidence/summaries/e0156-final-micro.txt` 19/19）、E-0159（请求带生产者
+//! 收口：三站=消费者定案/+0x10e 访问全集 lea 五位点/生产者链
+//! FUN_6f28b160（CCampaignListBoxData 0x214 堆构·虚槽 0x15c 入队）三源体/
+//! case2·case8 读方+FUN_6f2c09e0 进度选择器/GetOrAdd 五核同构；摘要
+//! `evidence/summaries/e0159-producer.txt` 100/100——见 §⑥）。
 //! 跨面锚：E-0134 §③⑤（查询链/勘误）、E-0124 ①（cinematic 触发面）、E-0129
 //! （播放核 FUN_6f32da10）、E-0093（Ordinal_289 查询形）、E-0063（切屏主体）、
 //! E-0064（case2 事件体）。
@@ -401,3 +405,459 @@ pub const FN_LOADER_UBR_CHAIN: u32 = 0x6f76_d790;
 pub const FN_CALLBACK_TABLE_APPEND: u32 = 0x6f13_2ff0;
 /// 回调表项步长（0x24B/项）。
 pub const CALLBACK_TABLE_ENTRY_SIZE: u32 = 0x24;
+
+// ---------------------------------------------------------------------------
+// ⑥ 请求带生产者链（E-0159）：三站消费者定案 + +0x10e 访问全集 + 生产者链
+//    FUN_6f28b160 三源体 + 队列窥视/读方 + GetOrAdd 五核同构 + 队列容器
+//    RTTI 身份（未决①零桥收口；摘要 `evidence/summaries/e0159-producer.txt`
+//    断言 100/100）
+// ---------------------------------------------------------------------------
+
+/// 三站消费者 0x6f2c91f0 体内置运行文本的 setter 同体（E-0159 事实①：
+/// `FUN_6f0b0450(head+8, 0)`——E-0111 事实③ setter；caller
+/// [`CONSUMER_SETTER_CALLER`]）。
+pub const FN_RUN_TEXT_SETTER: u32 = 0x6f0b_0450;
+/// 0x6f2c91f0 唯一 caller（E-0159 事实①）。
+pub const CONSUMER_SETTER_CALLER: u32 = 0x6f2c_fbc0;
+/// 0x6f2cdf10/0x6f2cdf80 共用 caller（E-0159 事实①）。
+pub const CONSUMER_FAMILY_CALLER: u32 = 0x6f2d_2a80;
+/// 0x6f2cdf10 的分发门字段（`(param_1 + 0x10) == 1` 才交 head+8）。
+pub const CONSUMER_GATE_FIELD: u32 = 0x10;
+/// 0x6f2cdf10 门内接收 head+8 的战役进度族六函数（E-0159 事实①）。
+pub const CAMPAIGN_PROGRESS_FAMILY: [u32; 6] = [
+    0x6f21_4220,
+    0x6f20_fc20,
+    0x6f2d_e470,
+    0x6f2f_0f60,
+    0x6f2d_d2c0,
+    0x6f20_d830,
+];
+/// 弹窗体（0x6f2cdf80：`Ordinal_578(buf, 0x200, fmt, head+8)` 格式化 +
+/// `FUN_6f29e8f0(0xe, …)` 弹窗；case2 在档检查失败路同体——E-0151 §②）。
+pub const FN_POPUP: u32 = 0x6f29_e8f0;
+/// 弹窗种类实参（0x6f2cdf80 体）。
+pub const POPUP_KIND_CINEMATIC_MSG: u32 = 0xe;
+/// 弹窗格式化缓冲尺寸（0x200）。
+pub const POPUP_BUF_SIZE: u32 = 0x200;
+
+/// +0x10e 访问全集（E-0159 事实②，零桥 `.text` 扫描定案）：全库恰 5 个
+/// `lea r32, [base+0x10e]` 位点/3 函数——`(位点 VA, lea ModRM 字节, 所在函数)`。
+/// `mov` 读形/写形 disp32 双零命中（[`PATH_MOV_READ_SITES`]/
+/// [`PATH_MOV_WRITE_SITES`]）：+0x10e 的一切访问经 lea 内部指针，写方只能是
+/// 事实③的构造拷贝。
+pub const PATH_LEA_SITES: [(u32, u8, u32); 5] = [
+    (0x6f28_b1c7, 0x86, FN_TODO_PRODUCER),
+    (0x6f28_b1ce, 0x87, FN_TODO_PRODUCER),
+    (0x6f2d_18a6, 0x88, 0x6f2d_1770), // case8（FUN_6f2d1770）
+    (0x6f2d_62ee, 0x87, FN_REQUEST_EVENT_BODY), // case2
+    (0x6f2d_6347, 0x87, FN_REQUEST_EVENT_BODY), // case2
+];
+/// +0x10e 的 disp32 字节（LE：`0e 01 00 00`）。
+pub const PATH_DISP32: [u8; 4] = [0x0e, 0x01, 0x00, 0x00];
+/// `mov r32, [base+0x10e]` 读形 disp32 全库命中数（E-0159 事实②/E-0149 复核）。
+pub const PATH_MOV_READ_SITES: u32 = 0;
+/// `mov [base+0x10e], r32` 写形 disp32 全库命中数（E-0159 事实②/E-0149 复核）。
+pub const PATH_MOV_WRITE_SITES: u32 = 0;
+
+/// 待办对象构造+入队体 `FUN_6f28b160`（E-0159 事实③：152B/4 块，
+/// `CCampaignListBox.cpp:0x10f`——源串 [`PRODUCER_FILE_STR_VA`]）。
+pub const FN_TODO_PRODUCER: u32 = 0x6f28_b160;
+/// 待办对象堆分配尺寸（`Ordinal_401(0x214, …, 0x10f, 0)`）。
+pub const TODO_NODE_SIZE: u32 = 0x214;
+/// 生产体源文件串 VA（活档实测 `D:\BuildServer\3\work-git\warcraft3-repository\
+/// War3\Source\Glue/CCampaignListBox.cpp`）。
+pub const PRODUCER_FILE_STR_VA: u32 = 0x6f97_90e0;
+/// 生产体源行号（Ordinal_401 第三实参）。
+pub const PRODUCER_LINE: u32 = 0x10f;
+/// Ordinal_401 = 堆分配原语（生产体调用经 import 桩
+/// [`FN_IMPORT_ALLOC_THUNK`] 实测解析）。
+pub const ORDINAL_HEAP_ALLOC: u32 = 401;
+/// Ordinal_501 = 定长串拷贝原语（三段名拷贝经 [`FN_IMPORT_STRCPY_THUNK`]）。
+pub const ORDINAL_STR_COPY: u32 = 501;
+/// 生产体内 Ordinal_401 调用的 import 桩（`jmp [0x6f94e678]`，字节锚
+/// `ff 25 78 e6 94 6f`——零桥直读）。
+pub const FN_IMPORT_ALLOC_THUNK: u32 = 0x6f12_0628;
+/// 三段名拷贝 Ordinal_501 的 import 桩（`jmp [0x6f94e680]`，字节锚
+/// `ff 25 80 e6 94 6f`）。
+pub const FN_IMPORT_STRCPY_THUNK: u32 = 0x6f12_0634;
+/// 待办对象名1字段（`Ordinal_501(node+0x4c, src+0x4c, 0x61)`）。
+pub const TODO_NAME1_FIELD: u32 = 0x4c;
+/// 名1容量。
+pub const TODO_NAME1_CAP: u32 = 0x61;
+/// 待办对象名2字段（`Ordinal_501(node+0xad, src+0xad, 0x61)`）。
+pub const TODO_NAME2_FIELD: u32 = 0xad;
+/// 名2容量。
+pub const TODO_NAME2_CAP: u32 = 0x61;
+/// 待办对象路径容量（`Ordinal_501(node+0x10e, src+0x10e, 0x104)`——+0x10e
+/// 唯一写方，E-0124 未决①收口）。
+pub const TODO_PATH_CAP: u32 = 0x104;
+/// 入队虚槽位移（`(*(*(this)+0x15c))(node, 0xffffffff)`——槽 87；-1=引用
+/// 转移）。
+pub const PRODUCER_ENQUEUE_VT_OFF: u32 = 0x15c;
+/// 入队实参的引用转移值（0xffffffff）。
+pub const ENQUEUE_REF_TRANSFER: u32 = 0xffff_ffff;
+/// 生产尾置位点字段（`this[0x84]=1` 即 `this+0x210` dword 写 1——字节锚
+/// `c7 83 10 02 00 00 01 00 00 00`）。
+pub const PRODUCER_FLAG_FIELD: u32 = 0x210;
+
+/// 三源体之一：战役列表装载 `0x6f2eac70`（E-0159 事实③：
+/// `FUN_6f18afa0("CampaignList")` 计数 + `FUN_6f18b190` 逐键取值〔E-0026/
+/// E-0055 profile 读取族〕；名1=节内 "Header" 键、名2=0x6f97bb24 内联串
+/// "Name" 键、路径=键值；mode 缺省 [`MODE_BROWSE`]）。
+pub const FN_SOURCE_CAMPAIGN_LIST: u32 = 0x6f2e_ac70;
+/// CampaignList 节键（profile 节名）。
+pub const CAMPAIGNLIST_SECTION: &str = "CampaignList";
+/// 名1取值键（节内 "Header" 键）。
+pub const CAMPAIGNLIST_NAME1_KEY: &str = "Header";
+/// 名2取值键内联串 VA（DAT_6f97bb24——活档实测内联串 "Name"，非指针）。
+pub const CAMPAIGNLIST_NAME2_KEY_VA: u32 = 0x6f97_bb24;
+/// 名2取值键内容。
+pub const CAMPAIGNLIST_NAME2_KEY: &str = "Name";
+/// 三源体之二：自定义战役文件 `0x6f2eae90`（param_1 路径，
+/// `FUN_6f1bb290`/`FUN_6f76dd60` 装载；记录带步进 0x1cc、位 &1 门、
+/// mode=`MODE_CUSTOM_CAMPAIGN`；尾见 `TRefCnt::vftable` 引用计数基类定名）。
+pub const FN_SOURCE_CUSTOM_CAMPAIGN: u32 = 0x6f2e_ae90;
+/// 自定义战役记录带步进（0x1cc）。
+pub const CUSTOM_CAMPAIGN_RECORD_STRIDE: u32 = 0x1cc;
+/// 自定义战役记录带字段（偏移, 容量）：名1/名2/路径三段与三源体同型。
+pub const CUSTOM_CAMPAIGN_RECORD_FIELDS: [(u32, u32); 3] =
+    [(0x04, 0x61), (0x65, 0x61), (0x0c6, 0x104)];
+/// 自定义战役记录带门位（位 &1）。
+pub const CUSTOM_CAMPAIGN_RECORD_GATE_BIT: u32 = 1;
+/// 三源体之三：战役章节 `0x6f2eb500`（"IntroCinematic"/"OpenCinematic" 节恰
+/// 3 键=名1/名2/路径，mode=`MODE_CINEMATIC`；尾段 mode4 战役地图分支
+/// 〔FUN_6f2b0070 解析〕未决②沿留只锚不展开）。
+pub const FN_SOURCE_CAMPAIGN_CHAPTERS: u32 = 0x6f2e_b500;
+/// 战役章节节名键对。
+pub const CHAPTER_SECTION_KEYS: [&str; 2] = ["IntroCinematic", "OpenCinematic"];
+/// mode 枚举（E-0159 事实③/未决④：{0,1,3,4}——语义命名按源体归纳
+/// （0=浏览/1=自定义战役/3=cinematic/4=战役地图），运行时验证归 harness）。
+pub const MODE_BROWSE: u32 = 0;
+pub const MODE_CUSTOM_CAMPAIGN: u32 = 1;
+pub const MODE_CINEMATIC: u32 = 3;
+pub const MODE_CAMPAIGN_MAP: u32 = 4;
+
+/// 队列窥视取载荷偏移（E-0159 事实④：`container=*(glue+0x1F4)` →
+/// `node=*(container+8)`——container 即 CListBoxWar3Node 链节点，+8 载荷）。
+pub const PEEK_PAYLOAD_FIELD: u32 = 0x8;
+/// TRefCnt 引用计数字段（node+4：`node[1]++` 借用 / `--==0` 虚析构释放）。
+pub const TREFCNT_REFCOUNT_FIELD: u32 = 0x4;
+/// TRefCnt 归零虚析构槽（node vtable 槽 0）。
+pub const TREFCNT_DTOR_VT_SLOT: u32 = 0;
+/// Ordinal_289 = 文件在档检查（case2 体 `Ordinal_289(0, node+0x10e, 1)`；
+/// E-0093/E-0147 查询形）。
+pub const ORDINAL_FILE_CHECK: u32 = 289;
+/// case2 解析门宿主字段（`(glue+0x3e0)`——其 +0xb0 子域 &3 为门，E-0151 对合）。
+pub const RESOLVE_GATE_HOST_FIELD: u32 = 0x3e0;
+/// 解析门子域偏移。
+pub const RESOLVE_GATE_SUBFIELD: u32 = 0xb0;
+/// 解析门掩码（`&3 == 0` 才装 [`FN_REQUEST_INSTALLER`]）。
+pub const RESOLVE_GATE_MASK: u32 = 3;
+/// 进度选择器宿主字段（`glue+0x3f0`——E-0159 事实④）。
+pub const PROGRESS_HOST_FIELD: u32 = 0x3f0;
+/// 进度选择器子域（`*(glue+0x3f0)+0x1f0` ∈ {0,1,2} → {1,2,3}）。
+pub const PROGRESS_SUB_FIELD: u32 = 0x1f0;
+/// 已完成旗标全局（DAT_6fbe5388，字节门——`cmp byte [0x6fbe5388],0`）。
+pub const COMPLETED_FLAG_VA: u32 = 0x6fbe_5388;
+/// 已完成分支目标（E-0159 事实④登记：FUN_6f214890）。
+pub const FN_COMPLETED_PROGRESS: u32 = 0x6f21_4890;
+/// 进度选择器 callers 全集（恰 4：0x6f2ce650〔=glue::cases::
+/// FN_CAMPAIGN_MISSION_LOAD〕/0x6f2d1770〔case8〕/0x6f2e4170/0x6f2ec4e0）。
+pub const PROGRESS_TIER_CALLERS: [u32; 4] =
+    [0x6f2c_e650, 0x6f2d_1770, 0x6f2e_4170, 0x6f2e_c4e0];
+
+/// GetOrAdd 五核的 rehash 桩成对表（E-0159 事实⑤：五体规范化哈希一致
+/// `e98a7b6694b5db86`，仅 rehash 桩与桶项分配器成对替换——`(核, rehash 桩)`）。
+/// 首尾对与 [`CORE_GROW_HELPERS`]（E-0151「grow 助手」）逐址一致——同物
+/// 异名，E-0159 正名=rehash 桩（惰性扩容）。
+pub const CORE_REHASH_STUBS: [(u32, u32); 5] = [
+    (0x6f32_d3d0, 0x6f32_9d70),
+    (0x6f32_d470, 0x6f32_9e30),
+    (0x6f32_d510, 0x6f32_9fb0),
+    (0x6f32_d650, 0x6f32_a070),
+    (0x6f32_d790, 0x6f32_a130),
+];
+/// GetOrAdd 五核的桶项分配器成对表（`(核, 桶项分配器)`；首尾对与
+/// [`CORE_FIND_HELPERS`]（E-0151「find 助手」）逐址一致——E-0159 正名）。
+pub const CORE_BUCKET_ALLOCATORS: [(u32, u32); 5] = [
+    (0x6f32_d3d0, 0x6f33_0100),
+    (0x6f32_d470, 0x6f33_0220),
+    (0x6f32_d510, 0x6f33_0460),
+    (0x6f32_d650, 0x6f33_0580),
+    (0x6f32_d790, 0x6f33_06a0),
+];
+/// 核掩码未初始化哨兵（`this[9] == -1` 先走 rehash 桩=惰性扩容）。
+pub const CORE_UNINIT_MASK: u32 = u32::MAX;
+/// 桶项插入回调虚槽位移（`(this.vt + 4)(bucket_item, key, value)`）。
+pub const CORE_INSERT_CB_VT_OFF: u32 = 0x4;
+/// 新项 LRU 双向链头插的链头字段（`this+8`——与 [`HOST_COUNT_FIELD`]
+/// （E-0151「计数 grow 判据」读法）同域双口径并录：E-0159 事实⑤读作 LRU
+/// 链头；~负值哨兵=空链标记〔与 E-0143 失效环互反哨兵同族〕，孰是未仲裁）。
+pub const CORE_LRU_HEAD_FIELD: u32 = 0x8;
+
+// ---------------------------------------------------------------------------
+// ⑥f 未决①零桥收口：队列容器 RTTI 身份链（E-0159 未决①「glue+0x1F4 所指
+// 容器类身份」——本刀零桥直读 testdata Game.dll 定名，循 e0143 未决②先例；
+// 全部 VA 为活档直读冻结值，tests/assetreg_e0159.rs 逐项断言）
+// ---------------------------------------------------------------------------
+
+/// 队列宿主=**CCampaignListBox** 主虚表（vftable-4 RTTI 链：
+/// 0x6f978f34 → COL [`CCAMPAIGNLISTBOX_COL_VA`] (sig 0/offset 0) → TD
+/// [`CCAMPAIGNLISTBOX_TD_VA`] → `.?AVCCampaignListBox@@`）。
+pub const CCAMPAIGNLISTBOX_VTABLE_VA: u32 = 0x6f97_8f38;
+/// CCampaignListBox 主 COL。
+pub const CCAMPAIGNLISTBOX_COL_VA: u32 = 0x6fa7_f8e4;
+/// CCampaignListBox TypeDescriptor。
+pub const CCAMPAIGNLISTBOX_TD_VA: u32 = 0x6fb8_97a8;
+/// `.?AVCCampaignListBox@@` RTTI 串 VA。
+pub const CCAMPAIGNLISTBOX_RTTI_STR_VA: u32 = 0x6fb8_97b0;
+/// CCampaignListBox 主基类链（RTTI CHD 基类数组 9 项中 mdisp=0 的 8 项，
+/// `{TD VA, 修饰名}`；CObserver=E-0101 观察者派发基类、CControl/CFrame=
+/// E-0108 控件族同族互证）。
+pub const CCAMPAIGNLISTBOX_PRIMARY_BASES: [(u32, &str); 8] = [
+    (0x6fb8_97a8, ".?AVCCampaignListBox@@"),
+    (0x6fb8_938c, ".?AVCListBoxWar3@@"),
+    (0x6fb7_d14c, ".?AVCControl@@"),
+    (0x6fb7_d054, ".?AVCSpriteFrame@@"),
+    (0x6fb7_cf98, ".?AVCFrame@@"),
+    (0x6fb7_cbe0, ".?AVCLayer@@"),
+    (0x6fb7_9eb4, ".?AVCObserver@@"),
+    (0x6fb7_9e28, ".?AVTRefCnt@@"),
+];
+/// 第 9 基类=**CLayoutFrame**（mdisp=0xB4 副基——`{TD, 位移, COL, 副虚表}`。
+/// 副虚表 0x6f9790b8 表尾定位器 COL 0x6fa7f94c 的完整对象名**仍=
+/// CCampaignListBox**（次级基子对象 vtable 语义），offset=0xB4 与本位移
+/// 对合；CLayoutFrame 本名见基类数组第 9 项 TD）。
+pub const CLAYOUTFRAME_SECONDARY_BASE: (u32, u32, u32, u32) =
+    (0x6fb7_cfb0, 0xb4, 0x6fa7_f94c, 0x6f97_90b8);
+/// 入队薄转发体（主虚表槽 87 @ +0x15c：`push [ebp+0xc]; mov eax,[ecx];
+/// push 0; push [ebp+8]; call [eax+0x158]; ret 8`——转发至真插入体）。
+pub const ENQUEUE_FORWARD_VA: u32 = 0x6f28_be60;
+/// 真插入/移除体（主虚表槽 86 @ +0x158；链节点分配/头插/TRefCnt 载荷协议；
+/// **逐句语义未证不实现**——仅身份与协议锚）。
+pub const ENQUEUE_INSERT_VA: u32 = 0x6f28_be80;
+/// 真插入体虚槽位移（0x158=槽 86）。
+pub const ENQUEUE_INSERT_VT_OFF: u32 = 0x158;
+/// 链节点分配标签=RTTI 名内联串 `.?AUCListBoxWar3Node@@`（真插入体两处
+/// `push 0x6fb8918c` 传给 Ordinal_401 作标签——队列容器节点身份直锚）。
+pub const CLISTBOXWAR3NODE_TAG_STR_VA: u32 = 0x6fb8_918c;
+/// 链节点分配标签内容。
+pub const CLISTBOXWAR3NODE_TAG: &str = ".?AUCListBoxWar3Node@@";
+/// 链节点尺寸（`Ordinal_401(0x10, <标签>, -2, 8)` 两处；零初始化
+/// {+0,+4,+8,+0xc}）。
+pub const LINK_NODE_SIZE: u32 = 0x10;
+/// 链节点载荷字段（+8=CCampaignListBoxData*，与窥视体 `*(container+8)`
+/// 同一取数位）。
+pub const LINK_PAYLOAD_FIELD: u32 = 0x8;
+/// 侵入式链头锚（真插入体 `lea edx,[edi+0x1E8]` 兜底与摘链回写）。
+pub const LIST_HEAD_FIELD: u32 = 0x1e8;
+/// 链计数字段（真插入体 `mov ebx,[edi+0x1EC]` 边界比较）。
+pub const LIST_COUNT_FIELD: u32 = 0x1ec;
+/// 链节点分配调用站（Ordinal_401 import 桩直呼）。
+pub const LINK_ALLOC_CALL_SITES: [u32; 2] = [0x6f28_beeb, 0x6f28_bf80];
+/// 链节点标签入栈站（两处 `68 8c 91 b8 6f`）。
+pub const LINK_TAG_PUSH_SITES: [u32; 2] = [0x6f28_bee4, 0x6f28_bf79];
+/// 待办对象类 **CCampaignListBoxData** vtable（生产体立即数 `c7 07 dc 8d
+/// 97 6f` 写入；vftable-4 → COL [`CCAMPAIGNLISTBOXDATA_COL_VA`] → TD →
+/// `.?AVCCampaignListBoxData@@`）。
+pub const CCAMPAIGNLISTBOXDATA_VTABLE_VA: u32 = 0x6f97_8ddc;
+/// CCampaignListBoxData COL。
+pub const CCAMPAIGNLISTBOXDATA_COL_VA: u32 = 0x6fa7_f818;
+/// CCampaignListBoxData TypeDescriptor。
+pub const CCAMPAIGNLISTBOXDATA_TD_VA: u32 = 0x6fb8_9760;
+/// `.?AVCCampaignListBoxData@@` RTTI 串 VA。
+pub const CCAMPAIGNLISTBOXDATA_RTTI_STR_VA: u32 = 0x6fb8_9768;
+/// CCampaignListBoxData 基类链（RTTI 全 3 项，全 mdisp=0——中间基
+/// CListBoxDataWar3 与根基 TRefCnt 双层，后者=0x6f2eae90 尾段
+/// `TRefCnt::vftable` 定名的 RTTI 侧直证）。
+pub const CCAMPAIGNLISTBOXDATA_BASES: [(u32, &str); 3] = [
+    (0x6fb8_9760, ".?AVCCampaignListBoxData@@"),
+    (0x6fb8_936c, ".?AVCListBoxDataWar3@@"),
+    (0x6fb7_9e28, ".?AVTRefCnt@@"),
+];
+/// TRefCnt TypeDescriptor（根基）。
+pub const TREFCNT_TD_VA: u32 = 0x6fb7_9e28;
+/// `.?AVTRefCnt@@` RTTI 串 VA。
+pub const TREFCNT_RTTI_STR_VA: u32 = 0x6fb7_9e30;
+
+// ---------------------------------------------------------------------------
+// ⑥s 语义模型（E-0159 事实④⑤登记语义的确定性纯函数转写；运行期时序不在
+// 证据范围，模型只承诺静态语义）
+// ---------------------------------------------------------------------------
+
+/// case2 事件体读方动作（E-0159 事实④：mode==6 空退 / mode==1 在档检查→
+/// 失败弹窗 0x200 / 成功 `FUN_6f2b0070(path)` 解析→门
+/// `((glue+0x3e0)+0xb0)&3==0`→`FUN_6f2b4c60` 安装）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Case2Action {
+    /// mode==6 空退。
+    SkipMode6,
+    /// 在档检查失败 → 弹窗 0x200。
+    PopupMissingFile,
+    /// 解析成功但门 `&3 != 0` → 不安装。
+    ResolveBlockedByGate,
+    /// 过门 → `FUN_6f2b4c60(node)` 安装。
+    Install,
+}
+
+/// case2 读方语义模型。`mode` 为请求对象 +0x48 域；`file_exists` =
+/// `Ordinal_289(0, path, 1)` 在档检查结果；`resolve_gate_low_bits` =
+/// `*((glue+0x3e0)+0xb0)` 的低位（&3 判据）。mode 0/3/4 在 case2 体无
+/// 登记分支 → `None`。
+pub fn case2_read(mode: u32, file_exists: bool, resolve_gate_low_bits: u32) -> Option<Case2Action> {
+    match mode {
+        6 => Some(Case2Action::SkipMode6),
+        1 => Some(if !file_exists {
+            Case2Action::PopupMissingFile
+        } else if resolve_gate_low_bits & RESOLVE_GATE_MASK != 0 {
+            Case2Action::ResolveBlockedByGate
+        } else {
+            Case2Action::Install
+        }),
+        _ => None,
+    }
+}
+
+/// case8 事件体读方动作（E-0159 事实④：mode1=`FUN_6f2afa40(obj+0x10e, sel)`
+/// 战役目录〔E-0147 同体〕/mode3=三助手 `FUN_6f2a2010(0x104)/6f2a1ec0(0x104)/
+/// 6f2a2130`/mode4=`FUN_6f2ec4e0(obj+0x10e)`〔E-0134 CModelCinematic 面〕）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Case8Action {
+    /// mode1 → 战役目录。
+    CampaignCatalog,
+    /// mode3 → cinematic 预备三助手。
+    CinematicPrepare,
+    /// mode4 → cinematic 播放。
+    CinematicPlay,
+}
+
+/// case8 读方语义模型。mode ∉ {1,3,4} → `None`（无登记分支）。
+pub fn case8_read(mode: u32) -> Option<Case8Action> {
+    match mode {
+        1 => Some(Case8Action::CampaignCatalog),
+        3 => Some(Case8Action::CinematicPrepare),
+        4 => Some(Case8Action::CinematicPlay),
+        _ => None,
+    }
+}
+
+/// 进度选择器映射（E-0159 事实④：`*(glue+0x3f0)+0x1f0` ∈ {0,1,2} →
+/// {1,2,3}——活档字节链 `sub eax,0 / jz·dec·jz·dec·jnz / lea esi,[eax+3]`
+/// 与 {v→v+1} 等价）。域外输入 → `None`（登记域恰 {0,1,2}）。
+pub fn progress_tier(sub_field: u32) -> Option<u32> {
+    match sub_field {
+        0 => Some(1),
+        1 => Some(2),
+        2 => Some(3),
+        _ => None,
+    }
+}
+
+/// TRefCnt 借用协议语义模型（E-0159 事实④：窥视体 `node[1]++` 借用、
+/// `--==0` 虚析构释放〔vt 槽 0〕；真插入体 0x6f28be80 载荷侧
+/// `ff 43 04`/`ff 49 04 75 04 8b 01 ff 10` 逐字节同形）。计数从 0 起
+/// （生产体 `c7 47 04 00 00 00 00`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TRefCntBorrow {
+    refcount: u32,
+    dtor_calls: u32,
+}
+
+impl TRefCntBorrow {
+    /// 新待办对象（+4 引用计数=0）。
+    pub fn new() -> Self {
+        Self {
+            refcount: 0,
+            dtor_calls: 0,
+        }
+    }
+
+    /// 借用（`++`），返回借后计数。
+    pub fn borrow(&mut self) -> u32 {
+        self.refcount = self.refcount.wrapping_add(1);
+        self.refcount
+    }
+
+    /// 释放（`--`）：结果恰为 0 时触发虚析构（返回 true）；从 0 再减按 x86
+    /// 回绕≠0 不触发（忠实编译形判据）。
+    pub fn release(&mut self) -> bool {
+        self.refcount = self.refcount.wrapping_sub(1);
+        if self.refcount == 0 {
+            self.dtor_calls += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// 当前计数。
+    pub fn refcount(&self) -> u32 {
+        self.refcount
+    }
+
+    /// 虚析构触发次数。
+    pub fn dtor_calls(&self) -> u32 {
+        self.dtor_calls
+    }
+}
+
+/// GetOrAdd 核语义模型（E-0159 事实⑤：五核同构语义的确定性转写）。
+///
+/// 登记语义：掩码未初始化（`this[9]==-1`）先走 rehash 桩（惰性扩容）→
+/// `bucket = hash & this[9]` 掩码寻桶 → 0xc 桶项（`(this.vt+4)` 插入回调
+/// 建模为桶项入桶）→ 命中返已有（登记语义不惊动 LRU）→ 新项 LRU 双向链
+/// **头插**（`this+8` 链头，~负值哨兵=空链标记，与 E-0143 失效环互反哨兵
+/// 同族）。**容量策略未证**（仅「惰性扩容」事实在档）——扩容桶数由构造
+/// 参数给定，不作产品断言。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetOrAddModel {
+    mask: u32,
+    buckets: Vec<Vec<(u32, u32)>>,
+    /// LRU 双向链头插序（头在前；空 = 哨兵空链）。
+    lru: Vec<u32>,
+    rehash_bucket_count: usize,
+}
+
+impl GetOrAddModel {
+    /// 未初始化态（`this[9]==-1`）；`rehash_bucket_count` 为首次惰性扩容
+    /// 桶数（容量策略未证，调用方给定）。
+    pub fn uninit(rehash_bucket_count: usize) -> Self {
+        assert!(rehash_bucket_count > 0 && rehash_bucket_count.is_power_of_two());
+        Self {
+            mask: CORE_UNINIT_MASK,
+            buckets: Vec::new(),
+            lru: Vec::new(),
+            rehash_bucket_count,
+        }
+    }
+
+    fn rehash(&mut self) {
+        self.buckets = vec![Vec::new(); self.rehash_bucket_count];
+        self.mask = (self.rehash_bucket_count - 1) as u32;
+    }
+
+    /// 掩码寻桶取或插：`(value, true)`=新项（已 LRU 头插），`(value,
+    /// false)`=命中返已有（LRU 不动）。
+    pub fn get_or_add(&mut self, hash: u32, key: u32, value: u32) -> (u32, bool) {
+        if self.mask == CORE_UNINIT_MASK {
+            self.rehash();
+        }
+        let idx = (hash & self.mask) as usize;
+        if let Some(&(_, v)) = self.buckets[idx].iter().find(|&&(k, _)| k == key) {
+            return (v, false);
+        }
+        self.buckets[idx].push((key, value));
+        self.lru.insert(0, key);
+        (value, true)
+    }
+
+    /// 当前掩码（-1=未初始化）。
+    pub fn mask(&self) -> u32 {
+        self.mask
+    }
+
+    /// LRU 头插序快照（头在前）。
+    pub fn lru_head_order(&self) -> &[u32] {
+        &self.lru
+    }
+}
