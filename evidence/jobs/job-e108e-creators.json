@@ -1,0 +1,12 @@
+{
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f288700"}},
+  {"tool": "xrefs", "args": {"address": "0x6f288740"}},
+  {"tool": "xrefs", "args": {"address": "0x6f288780"}},
+  {"tool": "xrefs", "args": {"address": "0x6f2887c0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f288800"}},
+  {"tool": "xrefs", "args": {"address": "0x6f288840"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0c1730"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0c9bf0"}}
+ ]
+}

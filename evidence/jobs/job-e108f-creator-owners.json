@@ -1,0 +1,13 @@
+{
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2938eb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f29f4cc"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f095d7c"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f39018b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f3902bb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f393627"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c9feb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2a78f4"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f349fd5"}}
+ ]
+}

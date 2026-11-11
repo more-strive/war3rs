@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。
 
-## 证据索引（119 条）
+## 证据索引（120 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -129,6 +129,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0100 | FDF 值语义尾部收口：RD_RAW 终局/错误面/前缀链/token 名表 235 槽/枚举七表/COLRD 门控终裁 | 部分证据→契约闭合 | 2026-11-11 | E-0085①-⑦收口/E-0079+1成因 | [e0100.md](evidence/e0100.md) |
 | E-0101 | F-EVT-SRC 控件事件号起源链：槽55 注册对（AUObserverEventReg）→ 观察者派发 → 屏槽3 全链定案 + 槽7 激活/槽66 可见性传播 | 部分证据→起源链契约闭合 | 2026-11-11 | E-0074未决①/E-0094未决②闭合/E-0102收口未决①⑤ | [e0101.md](evidence/e0101.md) |
 | E-0107 | F-HARNESS-REC 动态验证 harness 首版：场景时间线+schema 同构+recorder（DXGI 帧哈希/WASAPI PCM 段哈希/事件流）+diff 三维指标+真机捕获首跑 | 首版交付 | 2026-11-11 |  | [e0107.md](evidence/e0107.md) |
+| E-0108 | F-CTRL glue 控件族静态契约：8 类逐控件 RTTI 链/构造大小/vtable 槽位语义/创建路径闭环（0x1e8/0x1fc/0x1f0/0x1fc/0x278；ToolTip=CFrame 直系非 CControl；新类别键 0x40060064/0x40090069/0x400b0068/0x40160064 族；tooltip 挂接 FUN_6f29f460/6f292290；CScreenFrame 当前屏全局 DAT_6fbba11c+屏前渲染键） | 部分证据→控件契约闭合 | 2026-11-11 | E-0030 派生表复读闭环+E-0052 未决③ TEXTBUTTON/EDITBOX 运行时类补（登记于此） | [e0108.md](evidence/e0108.md) |
 | E-0097 | FDF 值文法层第一刀（fdf::value）——锚点槽表/枚举映射/Color/SetPoint/块 case 文法产品化 | 已验证 | 2026-11-11 | E-0085 消费勘误三则/E-0079 勘误复现 | [e0097.md](evidence/e0097.md) |
 | E-0098 | Storm 档案链生命周期与嵌套挂载段取证：ARCHIVEREC×FILEREC 双对象族定案 + 268 嵌套挂载 FILEREC + 293 嵌套档 + 0x23070 别名开档（E-0048 未决①-⑤/E-0044 未决②③全收口） | 契约闭合 | 2026-11-11 | E-0048未决收口/E-0044未决②③收口 | [e0098.md](evidence/e0098.md) |
 | E-0099 | 消息处理契约层产品化（window::wndproc）——主窗/BlizPlay 双 wndproc raw 逐行转录 | 已验证 | 2026-11-11 | E-0018/E-0087 摘要消费勘误七则 | [e0099.md](evidence/e0099.md) |

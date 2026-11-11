@@ -1,0 +1,38 @@
+{
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288714"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288720"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f28993b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289945"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288814"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288820"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289a3b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289a45"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288754"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288760"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f28997b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289985"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2887d4"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2887e0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2899fb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289a05"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288796"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2887a2"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2899bb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2899c5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f28888c"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f288892"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289a9b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289aa5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c176c"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c17fb"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c9c28"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c9c32"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c9d4b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0c9d55"}},
+  {"tool": "batch_decompile", "args": {"addresses": [
+     "0x6f025e00", "0x6f025e90", "0x6f025f10", "0x6f025f90",
+     "0x6f026010", "0x6f026090", "0x6f026110"
+  ]}}
+ ]
+}
