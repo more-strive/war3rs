@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0096 round 2: identify 6f0cf220 trio (6f0cf660 + 6f7c2810/6f7c46d0) and 6f175da0 chain (6f78a310 loader? + 6f17f870); xrefs DAT_6fbbd35c readers (6f0da200 stored global), TSExplicitList accessor 6f0c8460 + SIMPLEFONTSTRINGREGHASH free-face 6f0c5c50 (fill-side owners)",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0cf660",
+     "0x6f7c2810",
+     "0x6f7c46d0",
+     "0x6f78a310",
+     "0x6f17f870"
+    ]
+   }
+  },
+  { "tool": "xrefs", "args": { "address": "0x6fbbd35c" } },
+  { "tool": "xrefs", "args": { "address": "0x6f0c8460" } },
+  { "tool": "xrefs", "args": { "address": "0x6f0c5c50" } }
+ ]
+}

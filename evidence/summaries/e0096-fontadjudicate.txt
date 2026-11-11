@@ -1,0 +1,140 @@
+# E-0096 字体链终裁：war3skins 消费方普查/FRIZQT 回退链/locale 旗标/名字→文件绑定缺位定案（摘要自足版）
+
+日期：2026-11-11（第十九窗续/取证线/共享桥+零桥混合）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（9 份新 raw subject 逐份断言）。
+收口 E-0077「终裁缺环——不猜」两侧：注册表写入侧归属 + 合流优先级判据。
+
+## 0. 投递
+
+- `out-20261111031602-e96a-fontresolve-bj8n.json` sha256 `21420ca4d34a1c4acc6936ca6ae8b64b1b7bad4088e5289bad2365015971c902`
+- `out-20261111031720-e96b-fontreg-me0l.json` sha256 `633c2427490f315ece6153db99bae65ec5ae5004adb46af1df02240fc94c5952`
+- `out-20261111032015-e96c-fontasm-9bv2.json` sha256 `bb2eaa5be016799a824b14b55aa9ef9dd41e5641bb210f3b805ebfd007402fb5`
+- `out-20261111032509-e96d-fontfinal-njt0.json` sha256 `d3ca56726d895b6b194849686a4c7c39000201823ee7bf2870bd039d0b0be00f`
+- `out-20261111032654-e96e-fontcfg-gorb.json` sha256 `ea97e06131b2aa65072a2db6becc823c28b8f70bcf18c1eda598e4866eabeb0d`
+- `out-20261111032725-e96f-fontcfg2-6e2l.json` sha256 `98e0bfe6d69a194b665e9b88b09961b66b72dda829cc78e012085fe96a6aeb30`
+- `out-20261111032735-e96g-fontcfg3-qt3d.json` sha256 `fa1d56546e78952402ec573622eba1ca9167e915fb1f3661d7bf6834ed2cf251`
+- `out-20261111032909-e96h-fontcfg4-26hw.json` sha256 `5ba5aa9f5cda74ccb00c00bdf3b107b558d79e28f3f124c5a2fb18c15ff1a537`
+- `out-20261111032958-e96i-fontskin-xvax.json` sha256 `49bcbe53a4d703dd0d7a99d5e344247bd6663c2ccedd8110da984d70ef8bde4c`
+
+在库复核：e77c（50 体零桥重读）。语料侧：`probe_e0096_fdf_fontattr.py`（63 档全读）。
+job 配方：`evidence/jobs/job-e96a-fontresolve.json` … `job-e96i-fontskin.json`（9 份）。
+
+## 1. E-0077 两嫌疑函数定性证伪（终裁缺环左半闭合）
+
+| 函数 | 定案 |
+|---|---|
+| FUN_6f0da200 | **单指令全局写入** `DAT_6fbbd35c = in_ECX`——E-0077 猜测的「war3skins 字体节→注册表写入侧」证伪；真实语义=locale 旗标存储 |
+| FUN_6f0cf220 | 图形初始化三元组：FUN_6f7c2810（jpeg 区 0x8000 旗标节点注册）+ FUN_6f7c46d0（PTR_DAT_6fa5da20 表走查）+ FUN_6f0cf660（视口 {0,0,480,640} 重置广播）——非字体注册 |
+| 两函数唯一调用方 | xrefs 各恰 1 处（0x6f175e34/0x6f175eab）= FUN_6f175e20 |
+
+## 2. FUN_6f175e20 = FRIZQT 回退字体初始化（汇编全解）
+
+```
+CALL 6f0cf220                    ; 图形重置
+6f18ae80 → 6f18b1d0(ESI, EDX=0x6f951c2c "config.txt", 0)
+  → 6f18aff0(ESI, key=0x6f951c38 "LANGID", &out, 0x6f951c40 "Game", 0)
+LANGID ∈ {0x404 zh-TW, 0x411 ja, 0x412 ko, 0x41e th, 0x804 zh-CN} → ECX=1 否则 0
+CALL 6f0da200(ECX)               ; DAT_6fbbd35c = CJK/泰 locale 旗标
+6f153e10(ECX=0x6f95d410 "FRIZQT__.TTF", EDX=&buf, 0x104)
+6f175f20(ECX=0, EDX=&buf) ; 6f175f20(ECX=1, EDX=&buf)   ; 双槽装载（无条件）
+```
+
+- **LANGID 来源勘误（E-0077 ①②）**：读自 **config.txt**（串 0x6f951c2c），非 UI\war3skins.txt——
+  E-0077 把 FileCache 链开档归到 war3skins 系误配；FUN_6f0280e0 同形（同串三元组）。
+- **DAT_6fbbd35c**=locale 旗标，读者恰 7 处全落 gxu 字形层（0x6f0d77ae/0x6f0dad74/0x6f0db700/
+  0x6f0db77c/0x6f0db812/0x6f0dba6d + 写者）——CJK/泰字形处理开关。
+- **FUN_6f175f20**（Ghidra thunk 标签撞名 6f175da0 掩盖的真实被调）：DAT_6fbe3b74[slot] 关旧→
+  FUN_6f78a310（×0.6）缩放→FUN_6f17f870 创建→存槽。
+- **FUN_6f17f870**=缓存键字体创建：Ordinal_578("%s-%d-%f") 键→Ordinal_590 哈希→FUN_6f17eee0
+  表→stpl.h intern（Storm 源路径串在档）→FUN_6f0cebd0(缩放,旗标) 创建→FUN_6f17fe40+*DAT_6fbe3d44 vcall。
+- 默认缩放表 0x6f96439c 前 4 float = {0.02, 0.02, +inf, π}；0.02×0.6=0.012 与语料 Font 缩放域同域。
+
+## 3. FUN_6f0280e0 体完整性 + war3skins 消费方普查（终裁缺环右半）
+
+- **体 948B 完整**（procedure_info：0x6f0280e0..0x6f028493）——E-0077「尾段 71 行截断」担忧解除；
+  尾段 3× 重复块=SCREENCAP 槽初始化（s_Screen_Captured 表 + FUN_6f175da0 族），与字体无关。
+- 内容清单：config.txt LANGID → FUN_6f1206a0；alloc(0x14,"Engine.cpp",0x1e1)；DefaultZFog 节
+  Color/Style/Start/End/Density 四浮点读；FramedefErrors.log（Ordinal_542）；FUN_6f066bb0；
+  **"UI\FrameDef\FrameDef.toc"→FUN_6f090b70**（E-0007 互证）；FUN_6f1e9a50；0x17ab；
+  **"UI\war3skins.txt"→FUN_6f32a2b0**；FUN_6f339df0；FUN_6f33afa0；FUN_6f174d70；
+  **节 "Misc" 键 "FontTexture"→FUN_6f02a420**（读入 0x104 缓冲）；SCREENCAP×3；收尾族。
+- **war3skins.txt 消费方全量恰 2 处**（.text 立即数引用字节普查；xref 工具会漏 `MOV ECX, imm32`
+  形立即数引用——0x6f0282da 实证，工具面发现）：
+  1. FUN_6f32a2b0 = **[Skins] 节装载器**：FUN_6f18afa0("Skins") 计数→FUN_6f18afb0 逐条读名→
+     Ordinal_590 哈希→FUN_6f32d790 表→stpl.h intern→**FUN_6f18af20(FUN_6f322220, node)** 回调注册；
+     恒注册 "Default"。FUN_6f322220=**CSkinManager.cpp:0x51**（node+0x18=名、node+0x1c=路径双 intern）。
+  2. FUN_6f6d8a10（26.8KB/27.7KB 伪码）= 技能名/皮肤贴图重映射表（AImove/absorb/… 串全表），非字体。
+
+## 4. 合流优先级终裁
+
+**语料侧**：63 档 FDF 全读——18 档共 43 处 MasterFont；Font/FrameFont 属性值全集 = 
+{MasterFont(10 缩放 0.008..0.024), EscMenuTextFont(0.011/0.013), InfoPanelTextFont(0.0085..0.013)}
+——**全按名引用，零文件路径形**；`Font "MasterFont",0.01` / `FrameFont "MasterFont",0.011` 形；
+零 dfst、零 FRIZQT。EscMenuTextFont 串不在二进制 .rdata——名字在运行时自 FDF 文本进入字体管理器，
+无需引擎侧常量。
+
+**二进制侧**：`dfst` 全档 **0 命中**；FRIZQT 立即数引用恰 2（6f0ca1d0 CScreenFrame 链 + 6f175e20）；
+MasterFont 串 1 处（0x6f97756c）+63 立即数引用（全 glue 按名消费侧）；六个 war3skins 字体键中
+EscMenuTextFont **不在二进制**（仅配置侧存在）。
+
+**终裁**：
+1. **FRIZQT__.TTF = 引擎硬编码回退字体**：引擎初始化（6f175e20 双槽）+ CScreenFrame 链（6f0ca1d0）
+   两处无条件装载，与 locale 无关（locale 旗标只切字形处理，不切字体文件）。
+2. **FDF Font 属性按名解析**（名字+缩放→缓存键 %s-%d-%f→FUN_6f0cebd0 创建）。
+3. **war3skins.txt 的 `MasterFont=Fonts\dfst-m3u.ttf` 全局字体映射行在 Game.dll 静态面内无消费者**——
+   排除链：war3skins 消费方全量恰 2（均已读，均不读字体条目）+ getter 三件 64 调用址普查无字体键读形
+   + dfst 零命中。**名字→dfst 文件的绑定不在 Game.dll 静态可达面**（记未决①；候选=字体名注册表
+   填充侧（E-0077 ③两表，填充侧未定位）/ OS 系统字体目录回退消费链（FUN_6f153fc0 的消费方未开）/
+   模块外（War3.exe 壳/WorldEditor 域）。E-0040「不能把 FRIZQT 当实际首屏字体」维持有效——首屏字体
+   =按名解析 MasterFont 的结果，其文件绑定面仍未证。
+
+## 5. 工具面发现
+
+- Ghidra xrefs 工具漏报 `MOV reg, imm32` 形字符串立即数引用（0x6f951c70 实证：工具返 0、汇编/字节
+  扫描各 1-2 处）。**字节扫描（段表 +8/+12/+16/+20 修正版）为立即数引用的权威 census**。
+- Ghidra thunk 标签可掩盖真实被调（6f175e20 的 thunk_FUN_6f175da0 标签实指 FUN_6f175f20）——
+  调用链定案须以汇编 CALL 目标为准。
+
+## 6. 未决
+
+① 名字→dfst-m3u.ttf 文件绑定面（见 §4.3 三候选）；② FUN_6f0cebd0 字体创建体内部（名字消费方式）；
+③ 字体名注册表填充侧（E-0077 ③ SIMPLEFONTSTRINGREGHASH/TSExplicitList<SIMPLEFONT>，6f0c8460 仅 2 调用址
+（6f0c88a9/6f0c8b5d 自域）、6f0c5c50 零 xref）；④ FUN_6f153fc0（GetWindowsDirectoryA+"fonts\"）消费方；
+⑤ "Fonts"@0x6f97963c 与 0x6f95a2ce/0x6fa63597 两处 fonts 串上下文；⑥ E-0077 未决⑥⑦（栅格化/atlas）
+维持不在本刀。
+
+## 7. 复现
+
+python evidence/parsers/probe_e0096_fontadjudicate.py   # 断言 29/29，双跑同哈希
+python evidence/parsers/probe_e0096_fdf_fontattr.py
+
+断言清单：
+- [x] A1 UI-war3skins.txt 立即数引用恰 2 处（0x6f0282db→6f32a2b0 / 0x6f6da684→6f6d8a10）
+- [x] A2 FRIZQT__.TTF 立即数引用恰 2 处（6f0ca1d0 / 6f175e20）
+- [x] A3 FontTexture 立即数引用恰 1 处（6f0280e0）
+- [x] A4 MasterFont 立即数引用 63 处（全 glue 区=按名消费侧）
+- [x] A5 二进制全档零 "dfst" —— 名字→文件绑定不在 Game.dll
+- [x] A6 串在档 MasterFont@0x6f97756c
+- [x] A6 串在档 MessageFont@0x6f98c5b8
+- [x] A6 串在档 TextTagFont@0x6f9749e0
+- [x] A6 串在档 InfoPanelTextFont@0x6f98f2cc
+- [x] A7 EscMenuTextFont 串不在二进制（仅存在于 war3skins 配置）
+- [x] B1 FDF 63 档全读，18 档共 43 处引用 MasterFont
+- [x] B2 Font/FrameFont 值全集={MasterFont,EscMenuTextFont,InfoPanelTextFont}（全注册名，零文件路径形）
+- [x] B3 缩放域 [0.008, 0.0085, 0.009, 0.01, 0.011, 0.013, 0.015, 0.024]（0.008..0.024，与槽装载 0.02×0.6=0.012 同域互证）
+- [x] C1 FUN_6f0da200=单指令全局写入（E-0077「注册表写入侧」假设证伪）
+- [x] C2 FUN_6f0cf220=图形初始化三元组（jpeg 区节点+表走查+视口重置）
+- [x] C3 6f175e20 汇编：config.txt/LANGID/FRIZQT 串与真实槽装载体 6f175f20
+- [x] C4 6f175e20 locale 旗标分支（0x404/0x411/0x412/0x41e/0x804→1）
+- [x] C5 两嫌疑函数唯一调用方=FUN_6f175e20
+- [x] C6 FUN_6f0280e0 体 948B 完整（「71 行截断」担忧解除）
+- [x] C7 6f0280e0 汇编：war3skins 路径→FUN_6f32a2b0（xref 工具漏报的 ECX 立即数引用）
+- [x] C8 6f0280e0 汇编：FontTexture 键自节串 Misc（6f02a420）
+- [x] C9 6f0280e0 汇编：FrameDef.toc→FUN_6f090b70（E-0007 互证）
+- [x] C10 FUN_6f32a2b0=war3skins [Skins] 装载器（枚举→哈希→intern→回调+恒注册 Default）
+- [x] C11 FUN_6f322220=CSkinManager.cpp:0x51 皮肤注册回调（name+path 双 intern）
+- [x] C12 FUN_6f17f870=缓存键字体创建（%s-%d-%f 键/Ordinal_590/stpl.h intern/6f0cebd0 创建）
+- [x] C13 FUN_6f175f20=槽装载体（DAT_6fbe3b74[slot] 关旧→×0.6 缩放→创建）
+- [x] C14 locale 旗标读者 7 处全落 gxu 字形层
+- [x] C15 getter 三件全普查 64 调用址（无 war3skins 字体键读形）
+- [x] C16 FUN_6f6d8a10=技能名/皮肤贴图表（27.7KB 伪码，非字体消费）

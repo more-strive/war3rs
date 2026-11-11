@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0096 round 8: FUN_6f6d8a10 — second UI-war3skins.txt consumer (immediate ref 0x6f6da684, byte-scan census; E-0077 called it 26.8KB skill-name table) — suspected font-mapping consumer; plus procedure_info for body size",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f6d8a10"] } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f6d8a10" } }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "_comment": "E-0096 字体链终裁: bodies FUN_6f0cf220/FUN_6f0da200 (war3skins registry-write suspects, zero-body in e77c) + FUN_6f175af0 + thunk_FUN_6f175da0 (path-build chain in 6f0280e0 x3 and 6f175e20); procedure_info FUN_6f0280e0 (71-line completeness check); xrefs of the two suspects (font init site map)",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0cf220",
+     "0x6f0da200",
+     "0x6f175af0",
+     "0x6f175da0"
+    ]
+   }
+  },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f0280e0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f0cf220" } },
+  { "tool": "xrefs", "args": { "address": "0x6f0da200" } }
+ ]
+}

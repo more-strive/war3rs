@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0096 round 7: decompile the 4 resolved getter consumers",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": ["0x6f3bc340", "0x6f20a790", "0x6f2ce650", "0x6f2f0560"]
+   }
+  }
+ ]
+}

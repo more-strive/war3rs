@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0096 round 5: census of FileCache profile getters (section count 6f18afa0 / entry read 6f18afb0 / key read 6f18aff0) — all config consumers; hunt the site reading war3skins.txt global font-mapping keys (MasterFont=Fonts\\dfst-m3u.ttf)",
+ "calls": [
+  { "tool": "xrefs", "args": { "address": "0x6f18afa0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f18afb0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f18aff0" } }
+ ]
+}

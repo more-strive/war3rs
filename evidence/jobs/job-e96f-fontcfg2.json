@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0096 round 6: resolve containers of promising getter call sites — 0x6f3bc39f (HUD region, adjacent to MasterFont string refs), 0x6f20a7b0, 0x6f2cea80 cluster member, 0x6f2f05bc",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3bc39f" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f20a7b0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2cea80" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2f05bc" } }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0096 round 3: full assembly of FUN_6f175e20 (recover folded sprintf format/INI key args + ECX source before FUN_6f0da200) and FUN_6f0280e0 (FontTexture call site 0x6f02831f context + any folded key strings); classify 3 sample MasterFont ref sites",
+ "calls": [
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f175e20" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f0280e0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28898e" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2b5442" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3812a8" } }
+ ]
+}

@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0096 round 9 (final): FUN_6f322220 — per-skin callback registered by war3skins [Skins] loader FUN_6f32a2b0 — suspected per-skin font-mapping consumer",
+ "calls": [
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f322220"] } }
+ ]
+}
