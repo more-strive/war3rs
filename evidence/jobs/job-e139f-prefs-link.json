@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0139 f——偏好→模式选择最后一跳与收尾：FUN_6f027e20（2f70 设备开启前端的调用方=模式索引来源/偏好匹配嫌疑）+其 callers；FUN_6f0e4fd0（3290 选项应用路径的 24B 结构构建器）；FUN_6f0e85b0 callees（后端 1 工厂身份——d3d9.dll/Direct3DCreate9 串嫌疑）；FUN_6f0e7b00 汇编（过滤器原始偏移定名）；FUN_6f0f17a0（LockArrays 能力位消费端=弱 GL 分支绘路）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f027e20" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f027e20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e4fd0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f0e85b0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0e7b00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0f17a0" } }
+  ]
+}

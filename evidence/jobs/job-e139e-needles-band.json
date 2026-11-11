@@ -1,0 +1,18 @@
+{
+  "_comment": "E-0139 e——needle 串真身（read_bytes 0x6f95fa7c/0x6f95fac0/0x6f95fe04/0x6f95fe10 各 96B——ebb40 汇编 ECX 装载址）+ 选择带三体反编译（FUN_6f0e2f70 大总管/FUN_6f0e3100/FUN_6f0e3290）+ 三 callers + DEVMODEA 权威字段布局（过滤器 [ECX+0x68]/[ECX+0x6c] 定名）+ 能力位消费宿主定界（0x6f0f18aa LockArrays 读点/0x6f0eb6ba needle4 读点）",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f95fa7c", "length": 96 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95fac0", "length": 96 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95fe04", "length": 96 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95fe10", "length": 96 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e2f70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e3100" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e3290" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e2f70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e3100" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e3290" } },
+    { "tool": "inspect_native_data_type", "args": { "type": "DEVMODEA" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0f18aa" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0eb6ba" } }
+  ]
+}

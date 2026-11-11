@@ -1,0 +1,16 @@
+{
+  "_comment": "E-0139 a——渲染域四项聚合：模式链/GL 能力分支调用方与数据引用扫描。7×procedure_callers（FUN_6f0e7980 显示模式切换/6f0e8d40 24 行表/6f0ebda0 GL_EXTENSIONS 子串检测/6f0e7b70 EnumDisplay 面/6f0e7670 模式切换体/6f0e94f0 BlizPlay 中段/6f0e74e0 总装）+ 4×xrefs（0x6fbc5df4 GL_VERSION 存值比较方/0x6f95d96c 总装虚表槽引用/0x6fbc5454 模式全局缓存首字段/0x6fbc5e04 GL_MAX_TEXTURE_UNITS 存值）",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e7980" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e8d40" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0ebda0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e7b70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e7670" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e94f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e74e0" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5df4" } },
+    { "tool": "xrefs", "args": { "address": "0x6f95d96c" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5454" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5e04" } }
+  ]
+}

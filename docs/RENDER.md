@@ -45,3 +45,11 @@
 
 - 每切片按 EVIDENCE.md 开发窗口记录模板登记；无头确定性渲染（wgpu WARP 软件适配器）做像素级自动验证是目标形态，验证方式本身随 G1 证据定案。
 - 本档为方向记录：渲染实现完成度始终以证据契约为准，本文不构成任何「已还原」声明。
+
+---
+
+**收口注记（2026-11-11，并行窗R）**：上节候选面 1-4 项已由 **E-0139** 整面收口（详情 `docs/evidence/e0139.md`）——①分支选择器="Gfx Fullscreen" 注册表直读+命令行翻转（非偏好表项），偏好真值经 FUN_6f027960 **最近邻匹配**选模式（全屏结构 +8/+0xc=选中记录 w/h，非直灌）；②GL 能力分支钥匙=四扩展 needle（compiled_vertex_array/multitexture/bgra/texture_edge_clamp），GL_VERSION 存而不比；③**8d40 与 7980 非同链**——24 行表仅 BlizPlay 片头窗候选集，**S0 全屏试探维持 FUN_6f0e7980 语义、不按 24 行表升级**；④adapter 偏好=匹配硬谓词 record+0==值，枚举面恒主适配器（≠0 零匹配走失败路径）。S0/S2 写码窗按此消费；新开未决七项见 e0139.md（FUN_6f026e90 体/第二后端 d3d9 连线/FUN_6f0e8400 等）。
+
+---
+
+**认领（2026-11-11 21:0x，并行窗R/渲染域取证线，共享桥+零桥；基 16b8ebd 核定）：E-0139 渲染域四项聚合取证刀（本档「渲染域下一取证窗候选面」1-4 项整面承接）**——号位核验：E-0135=P8 已收口（16b8ebd）、E-0136=P9 屏事件号全表在途（e0102.md 20:40 认领块）、E-0137=W 窗泵面在途（e0117.md 22:1x 认领块——按先认领序实为 11-11 深夜，晚于本块）、E-0138=V 窗装载序在途（e0132.md 尾 20:49 认领块）；E-0139 建档前实测全库零引用（grep docs/ crates/ evidence/）。查库先行已完成：E-0012/E-0018/E-0022/E-0106 在库伪码与摘要全读，四项空洞确认——①分支选择器：总装 FUN_6f0e74e0 仅虚表数据引用 0x6f95d96c（E-0022），其调用方/param_2（全屏旗）来源/EDX 全屏参数结构灌入方零证据；FUN_6f0e7980 的 this+0x94 五字结构（devIdx,modeIdx,w,h,+2）写方零证据；②GL 能力分支：DAT_6fbc5df4（GL_VERSION sscanf 存值）比较方、FUN_6f0ebda0（GL_EXTENSIONS 子串检测）消费方零证据；③模式链核对：FUN_6f0e8d40（24 行表 CDS_TEST，BlizPlay 前置）↔ FUN_6f0e7980（devIdx/modeIdx CDS_FULLSCREEN，主窗路径）是否同一链零证据；④adapter 项：E-0127 已证应用分发 id 0..4 全无动作→消费在读点侧，读取点→模式结构 devIdx 连线零证据。刀面：共享桥批量 job（callers/xrefs 扫描+逐体反编译：FUN_6f0e7670/6f0e7b70/6f0e94f0/6f0e3160/6f0e3360/6f0e3050/6f0ebda0 及扫描命中体）+ 零桥活档直读（Game.dll e04d1716 基线核对），产 evidence/{jobs,raw,parsers,summaries}/ e139* + 详情档 docs/evidence/e0139.md + EVIDENCE.md 索引行 + matrix G1 行增补 + 本档候选面段收口注记。不触 `src/`、不触他窗在途（P9 events/glue、controls 窗、W 窗 pump/e0137、V 窗 loadsrc、e0131/e0135 已收口档只读引用）。

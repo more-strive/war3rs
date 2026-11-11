@@ -1,0 +1,18 @@
+{
+  "_comment": "E-0139 d——模式选择带定界与能力位消费方：resolve_containing_procedure 六址（0x6f0e2f88/0x6f0e300c/0x6f0e30aa/0x6f0e3145/0x6f0e31a2/0x6f0e32da——DAT_6fb665c4/DAT_6fbc542c/DAT_6fbc5434/5438 全部引用位的宿主函数）+ procedure_callers 0x6f027960（枚举链上游归属）+ procedure_assembly 0x6f0ebb40（提取 FUN_6f0ebda0 四次调用的 needle 串址 mov ecx,imm）+ procedure_assembly 0x6f0e7b70（7b00 过滤调用点 ECX 指向定案）+ xrefs 四能力位（0x6fbc5df8 LockArrays/0x6fbc5dfc 指针对/0x6fbc5e90/0x6fbc5e94 needle3·4）",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e2f88" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e300c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e30aa" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e3145" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e31a2" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0e32da" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f027960" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0ebb40" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0e7b70" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5df8" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5dfc" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5e90" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5e94" } }
+  ]
+}

@@ -1,0 +1,1694 @@
+# E-0139 渲染域四项聚合——链路全量摘要（probe_e0139_chain.py v2）
+
+## 0. 输入与目标锚
+
+- raw: evidence/raw\out-20261111130346-e139a-chain-sweep-h4pm.json sha256 68d07bbb9ed77a80eef32f85ccd9f56f768c53b631459fbbef84c81c6a0209ff
+- raw: evidence/raw\out-20261111130352-e139b-chain-bodies-ih01.json sha256 d1c4d237ce9b8734d4839fbde930e2820fa2550029d57d1761c2bf7299d52527
+- raw: evidence/raw\out-20261111130651-e139c-cross-links-i7vy.json sha256 c428850df67314dafa96b67638180457934a246496f2cf0923b7b1feec01475c
+- raw: evidence/raw\out-20261111130849-e139d-select-band-nupe.json sha256 48d4834e234d064f5db7dee547ce8441ba197fd752109ed0c5405000b2d07778
+- raw: evidence/raw\out-20261111130908-e139a-pointrel-slots-wbq5.json sha256 31b126a5257d274d46ebbd4764d6b0f4775009c413db3e34146f8fc0f18eaf06
+- raw: evidence/raw\out-20261111130909-e139b-layoutframe-slots-c68u.json sha256 5d31f3e5d4107c17c7cacb7315dc7a5d2478bc482bb5f4be4c250bbe2f719b6c
+- raw: evidence/raw\out-20261111130910-e139c-eval-discovery-nfrn.json sha256 2c28efdbe32d7d15d9d602a7e526d2c0dd300c3a80190051b53e052d15a60641
+- raw: evidence/raw\out-20261111131130-e139e-needles-band-v5qc.json sha256 4585195f53dc4d4398493559242fa327ad2d095ce0f87a1682f1282c81257a1f
+- raw: evidence/raw\out-20261111131244-e139e-solver-core-79hj.json sha256 d8e3ca1314f59706f8132144ac602bf130a2ccef2e4af58754525be5753b305b
+- raw: evidence/raw\out-20261111131349-e139f-prefs-link-v40a.json sha256 9fe028397d0742f2976eee471be74a1b4c833f01a9e2b6792669236d9043f9f4
+- raw: evidence/raw\out-20261111131740-e139g-mode-selector-g5gz.json sha256 0eaba21236fa051a4cecab6d7908825e125586c6503958c12b55375f6821726c
+- 调用总数: 95；subject: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（Game.dll 基线 e04d1716...0c3a）
+- 消费锚: E-0011/E-0012/E-0018/E-0022/E-0106（G1 链既有事实）、E-0131 未决④⑤（S0 分支选择器/参数连线）、E-0005/E-0009/E-0032/E-0127（偏好域 id 0..4）、E-0039（GameMain 门控体 0x27fb0/命令行族 FUN_6f0475a0）、E-0046（CLAMP_TO_EDGE 扩展感知）
+
+## A. procedure_callers 逐目标结果
+
+- 0x6f0e7980: ['0x6f0e74e0', '0x6f0e7670', '0x6f0e7e50']
+- 0x6f0e8d40: ['0x6f0e9db0', '0x6f0e9fa0']
+- 0x6f0ebda0: ['0x6f0ebb40']
+- 0x6f0e7b70: ['0x6f0e3190']
+- 0x6f0e7670: []
+- 0x6f0e94f0: ['0x6f0e3210']
+- 0x6f0e74e0: []
+- 0x6f0e3190: ['0x6f027960']
+- 0x6f0e9fa0: ['0x6f0e94f0']
+- 0x6f0e9fc0: ['0x6f0e94f0']
+- 0x6f027960: ['0x6f0278e0']
+- 0x6f0ca580: []
+- 0x6f0ca7d0: []
+- 0x6f0bd310: ['0x6f0a1f00', '0x6f0b99c0', '0x6f0c06b0', '0x6f0c0730']
+- 0x6f0bd750: ['0x6f095b20', '0x6f0964a0', '0x6f096610', '0x6f0abdc0', '0x6f0ac360', '0x6f0ae290', '0x6f0b2010', '0x6f0b37d0', '0x6f0b9e30', '0x6f0bba40', '0x6f0bbe50', '0x6f0bc130', '0x6f0be5a0', '0x6f0be850', '0x6f0c1730', '0x6f0c9630', '0x6f0c98a0', '0x6f0ca020', '0x6f0ca0f0', '0x6f0ca1d0', '0x6f288840', '0x6f28f6b0', '0x6f28fcf0', '0x6f293c70', '0x6f294050', '0x6f294260', '0x6f294610', '0x6f29e790', '0x6f2a8ca0', '0x6f2b2480', '0x6f2b2600', '0x6f2b7560', '0x6f2b8690', '0x6f2b8840', '0x6f2b8da0', '0x6f2b92c0', '0x6f2b9690', '0x6f2b9870', '0x6f2baa70', '0x6f2bb770', '0x6f2bbcc0', '0x6f2bbe90', '0x6f2bca60', '0x6f2bcd60', '0x6f2bd290', '0x6f2bda90', '0x6f2bdd90', '0x6f2be0e0', '0x6f2be270', '0x6f2beba0', '0x6f2bf6c0', '0x6f2bfcd0', '0x6f2bffd0', '0x6f2c2d10', '0x6f2c4350', '0x6f2e8e60', '0x6f2e9950', '0x6f2ebda0', '0x6f2ec100', '0x6f2ec2b0', '0x6f2ec950', '0x6f2f1190', '0x6f3181c0', '0x6f349fa0', '0x6f37eaf0', '0x6f37ec70', '0x6f380b10', '0x6f380f40', '0x6f3813b0', '0x6f381630', '0x6f383400', '0x6f383f60', '0x6f38ffe0', '0x6f3900a0', '0x6f3901d0', '0x6f390420', '0x6f393530', '0x6f395480', '0x6f395fb0', '0x6f3960c0', '0x6f396330', '0x6f396aa0', '0x6f396c90', '0x6f3b07d0', '0x6f3c0140', '0x6f3c08a0', '0x6f3c3480']
+- 0x6f0bd520: ['0x6f0bd750', '0x6f0bd8a0']
+- 0x6f0bd630: ['0x6f094010', '0x6f0a3750', '0x6f0a9390', '0x6f0a9d10', '0x6f0a9d30', '0x6f0a9e50', '0x6f0aa130', '0x6f0b0a70', '0x6f0b40c0', '0x6f0b6180', '0x6f0bcb00', '0x6f0bcb50', '0x6f0bd310', '0x6f0bd750', '0x6f0bd7c0', '0x6f0bd7e0', '0x6f0bd830', '0x6f0bd8a0', '0x6f0bd960', '0x6f0c1020', '0x6f0ca310', '0x6f1cd100', '0x6f28e290', '0x6f292420', '0x6f292970', '0x6f293200', '0x6f293890', '0x6f297bd0', '0x6f29eac0', '0x6f29f940', '0x6f29fca0', '0x6f29fde0', '0x6f2a00c0', '0x6f2a0790', '0x6f2a09c0', '0x6f2a17b0', '0x6f2b35b0', '0x6f2ca570', '0x6f2d33f0', '0x6f2dd920', '0x6f2e25e0', '0x6f2e4bd0', '0x6f3553e0', '0x6f356900', '0x6f356bf0', '0x6f377fd0', '0x6f38e570', '0x6f39a680', '0x6f3abb40', '0x6f3abe40', '0x6f3b07d0', '0x6f3b1630', '0x6f3b3060', '0x6f3b96e0', '0x6f3c0140']
+- 0x6f0e2f70: ['0x6f027e20']
+- 0x6f0e3100: ['0x6f027660']
+- 0x6f0e3290: ['0x6f295c20', '0x6f296100', '0x6f298630']
+- 0x6f027e20: ['0x6f027fb0']
+- 0x6f027660: ['0x6f027fb0', '0x6f0297d0']
+- 0x6f0277c0: ['0x6f020e20', '0x6f027e20', '0x6f027fb0', '0x6f029470']
+
+## A. xrefs 逐目标结果
+
+- 0x6fbc5df4: ['0x6f0ebb85']
+- 0x6f95d96c: []
+- 0x6fbc5454: ['0x6f0e79a3', '0x6f0e79b0', '0x6f0e7a5d', '0x6f0e7acd']
+- 0x6fbc5e04: ['0x6f0e756d', '0x6f0e7579', '0x6f0ebbc8', '0x6f0ebd72']
+- 0x6fb665c4: ['0x6f0e2f99', '0x6f0e3050', '0x6f0e30aa', '0x6f0e3145', '0x6f0e3180', '0x6f0e31a2', '0x6f0e32da', '0x6f0e32e7']
+- 0x6fbc542c: ['0x6f0e2f88', '0x6f0e307c', '0x6f0e30bc', '0x6f0e32c3', '0x6f9446b0']
+- 0x6fbc5434: ['0x6f0e300c', '0x6f0e306c', '0x6f0e308b', '0x6f0e30cb']
+- 0x6fbc5438: ['0x6f0e3012', '0x6f0e3059', '0x6f0e30b3']
+- 0x6f0e7670: ['0x6f95d974']
+- 0x6fbc5df8: ['0x6f0ebb95', '0x6f0f18aa', '0x6f0f1b65']
+- 0x6fbc5dfc: ['0x6f0ebbaa', '0x6f0f18be']
+- 0x6fbc5e90: ['0x6f0ebd8b']
+- 0x6fbc5e94: ['0x6f0eb6ba', '0x6f0ebd95']
+- 0x6fb6641c: ['0x6f002e00', '0x6f0bd293', '0x6f0bd298', '0x6f0bd5ee', '0x6f0bd5f4', '0x6f0bd653', '0x6f0bd659', '0x6f0bd688', '0x6f0bd68e', '0x6f0bd69a', '0x6f943e7a', '0x6f943e92', '0x6f943e9c', '0x6f943e9e', '0x6f943eac', '0x6fb6641c']
+
+## A. resolve_containing_procedure 逐目标结果
+
+- 0x6f0e2f88 -> 0x6f0e2f70 FUN_6f0e2f70
+- 0x6f0e300c -> 0x6f0e2f70 FUN_6f0e2f70
+- 0x6f0e30aa -> 0x6f0e3050 FUN_6f0e3050
+- 0x6f0e3145 -> 0x6f0e3100 FUN_6f0e3100
+- 0x6f0e31a2 -> 0x6f0e3190 FUN_6f0e3190
+- 0x6f0e32da -> 0x6f0e3290 FUN_6f0e3290
+- 0x6f0f18aa -> 0x6f0f17a0 FUN_6f0f17a0
+- 0x6f0eb6ba -> 0x6f0eb600 FUN_6f0eb600
+
+## B. needle 串与数据读档（read_bytes）
+
+- 0x6f95fa7c: hex[96B]=474c5f4558545f636f6d70696c65645f7665727465785f617272617900000000676c4c6f636b41727261797345585400676c556e6c6f636b417272617973455854000000474c5f4152425f6d756c74697465787475726500676c4d756c746954…  首串='GL_EXT_compiled_vertex_array'
+- 0x6f95fac0: hex[96B]=474c5f4152425f6d756c74697465787475726500676c4d756c7469546578436f6f7264316441524200000000676c4d756c7469546578436f6f7264316476415242000000676c4d756c7469546578436f6f7264316641524200000000676c4d75…  首串='GL_ARB_multitexture'
+- 0x6f95fe04: hex[96B]=474c5f4558545f6267726100474c5f4558545f746578747572655f656467655f636c616d7000000057617263726166742049494900000000643364392e646c6c0000000044697265637433444372656174653900db0f49404347784465766963…  首串='GL_EXT_bgra'
+- 0x6f95fe10: hex[96B]=474c5f4558545f746578747572655f656467655f636c616d7000000057617263726166742049494900000000643364392e646c6c0000000044697265637433444372656174653900db0f49404347784465766963654433645c43477844336453…  首串='GL_EXT_texture_edge_clamp'
+
+## C. 事实链（结论；逐体伪码见 D 节）
+
+### 事实①（候选1：分支选择器+全屏参数结构↔偏好真值连线）——全闭合
+- 选择器总装入口 FUN_6f0e2f70(param_1=模式索引, in_EDX, param_2, param_3, param_4, in_ECX=后端种类)（caller=FUN_6f027e20←FUN_6f027fb0=GameMain 门控体 E-0039）：
+  param_1==-1→记录指针=0（窗口化）；否则=DAT_6fbc542c+param_1*0x18（全屏记录）。
+  DAT_6fb665c4=param_1（选中索引全局）；DAT_6fb665c8=in_ECX；DAT_6fbc5420=设备单例（in_ECX==0→FUN_6f0e8900=CGxDeviceOpenGl 分配器 E-0106；==1→FUN_6f0e85b0 第二后端，callees={0x6f0e80f0,0x6f120628}）。
+  然后 **设备虚槽+0xc=总装 FUN_6f0e74e0**(in_EDX,记录指针,param_2,param_3,param_4)——E-0022 的 0x6f95d96c 数据引用=该槽，调用方=本函数（虚调用）。成功尾：Ordinal_469(FUN_6f0e3c10)/FUN_6f0e3790(0xff000000)/FUN_6f0e3770()×2/FUN_6f0e2e90()；失败→虚槽+8(1) 释放返 0。DAT_6fbc5434=in_EDX、DAT_6fbc5438=param_2 留存（FUN_6f0e3050 重启路径复用）。
+- **FUN_6f0e3050=重启/再总装路径**：DAT_6fb665c4==-1→虚槽+0xc(DAT_6fbc5434,0) 两参形；否则虚槽+0xc(DAT_6fbc5434,DAT_6fbc542c+DAT_6fb665c4*0x18,DAT_6fbc5438,0,0) 五参形+失败重试循环（FUN_6f155860 间隔）。
+- **FUN_6f027e20（GameMain 主运行段步）：窗口化/全屏真旗标=注册表 "Gfx Fullscreen"（Ordinal_423("Warcraft III","Gfx Fullscreen",0,&v) 直读，默认 1）+命令行翻转（FUN_6f0475a0 两态，E-0039 命令行族）**；另有 "Gfx SwTNL"（软 TnL→param_2 使能位）与 "Gfx OpenGL"（后端种类局部，传入链待汇编级确认）。三者均 **非 CPreferencesWar3 79 项表**（E-0005 表外隐藏键）。
+- **FUN_6f0278e0=偏好读取器**：FUN_6f023e00 单例→依次 FUN_6f023ed0(0/1/2/4/3)=reswidth/resheight/colordepth/refreshrate/adapter→FUN_6f027960(&out, w,h,bpp,freq,adapter)。
+- **FUN_6f027960=最近邻匹配器**：FUN_6f0e3190() 取列表容器 &DAT_6fbc5424；FUN_6f026e90() 后 in_EDX==0→*out=0xffffffff（窗口化）返 1；≠0→遍历记录：**硬谓词 record+0==adapter 偏好值**；距离=(rec.w−reswidth)²+(rec.h−resheight)²+(rec.bpp−colordepth)²(+rec.freq≠0 时 +(rec.freq−refreshrate)²)；最小者胜→*out=索引返 1；无匹配（含 adapter≠0 而枚举恒 0）→返 0=设备开启失败路径。
+- **全屏参数结构 +8/+0xc 定案=枚举记录的 w/h 字段**（偏好真值只参与距离匹配，不直接灌入结构）——E-0131 未决④⑤闭合：分支旗标来源="Gfx Fullscreen"+命令行；参数连线=最近邻匹配选中记录。
+- 模式记录 0x18B={+0 适配器号(枚举恒 0=主适配器), +4 modeIdx, +8 w, +0xc h, +0x10 bpp, +0x14 freq}；FUN_6f0e5050=记录→设备 this+0x94..0xab 24B 整拷（FUN_6f0e5050(0)=全零复位）；FUN_6f0e4fd0=反向（this+0x94→局部，选项屏回退用）。
+
+### 事实②（候选3：FUN_6f0e8d40 ↔ FUN_6f0e7980 链路核对）——定案：非同链
+- **FUN_6f0e8d40=BlizPlay（片头窗）专用链**：唯二调用方 0x6f0e9db0（BlizPlay 启动窗：ShowCursor(0)→8d40(CL=1 24 行表置模式)→CoInitialize→RegisterClassA("BlizPlay")→CreateWindowExA(DAT_6fbc56b4/56b8=桌面基线宽高)→gamma 初始化）与 **0x6f0e9fa0=BlizPlay 收尾**（CoUninitialize→8d40(CL=0 恢复桌面)→ShowCursor(1)）。两者同由 FUN_6f0e94f0 顺序调（94f0←FUN_6f0e3210 引擎初始化总入口 E-0022；94f0 序=Ordinal_506/501 域设置→9db0→9fc0→9fa0）。FUN_6f0e9fc0=BlizPlay 消息泵（GetMessageA 循环至 DAT_6fbc547c≠0=E-0099 退出门对合）。
+- **FUN_6f0e7980=主窗设备链**：调用方=总装 74e0/模式重切换 7670/主窗 wndproc 7e50 三者，全在主窗路径。**两链零交集——24 行表（DAT_6fb66aa0）仅 BlizPlay 候选集，主窗全屏走 7980 的 devIdx/modeIdx/EnumDisplaySettingsA 实查**。
+- S0 升级判定（RENDER.md 候选3 的下游问题）：S0 全屏试探原型=FUN_6f0e7980（按 devIdx+modeIdx 直查+ChangeDisplaySettingsExA CDS_FULLSCREEN），非 24 行表遍历。
+
+### 事实③（候选2：GL 版本/扩展检测消费分支）——闭合
+- FUN_6f0ebb40（GL 扩展面，体级全文在库）：glGetString(0x1f02=GL_VERSION)→sscanf %d.%d→DAT_6fbc5df4=(maj<<16|min)。**DAT_6fbc5df4 全库唯一引用=写点 0x6f0ebb85——静态零比较方（存而不比）**。
+- 分支钥匙=四 needle（FUN_6f0ebda0=glGetString(0x1f03) 空格分词逐 token 与 ECX 串 Ordinal_509 大小写不敏感比对）：
+  1. "GL_EXT_compiled_vertex_array"（串@0x6f95fa7c）→DAT_6fbc5df8；非零→DAT_6fbc5dfc/0x6fbc5e00=wglGetProcAddress("glLockArraysEXT"/"glUnlockArraysEXT")。**消费端 FUN_6f0f17a0（顶点数组批绘设置，13 参→0x6fbc5f74..5fa4 全局块+FUN_6f0f1370 施加）尾：DAT_6fbc5df8≠0→(*DAT_6fbc5dfc)(0,count)=glLockArraysEXT；读点 0x6f0f18aa/0x6f0f1b65。弱 GL=跳过锁，绘路其余不变**。
+  2. "GL_ARB_multitexture"（@0x6f95fac0）→非零→glGetIntegerv(0x84e2)→DAT_6fbc5e04（纹理单元上限）+34 个 wglGetProcAddress ARB 指针（MultiTexCoord{1..4}{d,dv,f,fv,i,iv,s,sv}×4+ActiveTexture+ClientActiveTexture→0x6fbc5e08..0x6fbc5e8c）；==0→**DAT_6fbc5e04=1（单纹理单元降级）**；总装 74e0 另取 this[0x2b]=min(DAT_6fbc5e04,2)（E-0018 对合）。
+  3. "GL_EXT_bgra"（@0x6f95fe04）→DAT_6fbc5e90：**存而静态零读点**（读点唯一=写点 0x6f0ebd8b）。
+  4. "GL_EXT_texture_edge_clamp"（@0x6f95fe10）→DAT_6fbc5e94：**消费端=FUN_6f0eb600（GL 纹理上传唯一入口，E-0046）读点 0x6f0eb6ba**——E-0046「wrap CLAMP/REPEAT+0x812f CLAMP_TO_EDGE 扩展感知」的能力位真身。
+- 相邻观察（非四项）：.rdata 0x6f95fe2x 起有 "Warcraf III"/"d3d9.dll"/"Direct3DCreate9"/"CGxDevic…" 串——动态 D3D9 线索（LoadLibraryA 9 调用方 0x6f0ec530 等，E-0011 未决「动态 D3D 排除」未闭）。
+
+### 事实④（候选4：adapter 偏好项语义）——闭合
+- E-0127 已证偏好应用分发 id 0..4 全无动作；本刀定案其消费=启动期读取匹配：FUN_6f0278e0 读 id 3→FUN_6f027960 硬谓词 record+0==adapter。
+- 枚举面 FUN_6f0e7b70 写 record+0 恒 0（EnumDisplayDevicesA(NULL,0)=主适配器单设备枚举）→ **adapter=0（默认）匹配主适配器全部模式；adapter≠0 在本枚举面下零匹配→FUN_6f027960 返 0→FUN_6f027e20 走 LAB_6f027f5f 失败路径（FUN_6f0277c0）**。多适配器选择在 1.27 静态面不存在（第二后端 FUN_6f0e85b0 是否带设备枚举未开，见未决②）。
+
+### 事实⑤（模式列表构建面）
+- FUN_6f0e3190（列表管理，caller=FUN_6f027960）：in_ECX(kind)≠DAT_6fb665c8 时失效重建（DAT_6fbc5428=0 列表无效位、DAT_6fb665c4=-1）；kind 0→FUN_6f0e7b70（EnumDisplay 模式枚举）+DAT_6fb665c8=0；kind 1→FUN_6f0e8400（未开）+DAT_6fb665c8=1；其他→kind=2 返 0。列表有效（DAT_6fbc5428≠0）→返 &DAT_6fbc5424（容器 {cap,count,数组指针 DAT_6fbc542c,粒度}——与 7b70 的 in_ECX 布局对合，数组数据引用 0x6f9446b0=.data 指针槽）。
+- FUN_6f0e7b70（枚举器）：EnumDisplayDevicesA(NULL,0) 取主适配器名→EnumDisplaySettingsA 逐 iModeNum→**FUN_6f0e7b00 过滤谓词**→通过者追加 0x18B 记录 {0,iModeNum,w,h,bpp,freq}，容量按粒度对齐扩（FUN_6f0e3b00/FUN_6f0e2d40）。
+- **FUN_6f0e7b00（汇编级）：[ECX+0x68]∈{0x10,0x20} ∧ [ECX+0x6c]≥0x280（JNC 无符号）→接受；ECX=同帧 EnumDisplaySettingsA 的 DEVMODE 缓冲（两处 LEA [EBP-0xa0] 同位移）**。字段名按 Ghidra 本会话 DEVMODEA 注释（dmBitsPerPel@0x68/dmPelsWidth@0x6c/dmPelsHeight@0x70/dmDisplayFrequency@0x78；自洽验证：dmSize=0x9C 恰落此布局）→ 语义=**bpp∈{16,32} 且宽≥640**。
+- FUN_6f0e3290（选项屏模式重切换，callers=0x6f295c20〔=COptionsMenu 槽21 0x200 处理器，matrix 行 52 在案〕/0x6f296100/0x6f298630 视频子页面族）：FUN_6f0e4fd0 复制 this+0x94 当前结构→**设备虚槽+0x14=FUN_6f0e7670**（0x6f95d974 槽 5；in_ECX=-1→0=窗口化恢复）→成功则 DAT_6fb665c4=in_ECX。
+- FUN_6f0e7670（模式重切换体）：存 this+0x94 当前 5 组→FUN_6f0e7910(恢复桌面)→FUN_6f0e5050(param)→FUN_6f0e7980(param)→FUN_6f0e78b0(GL 重绑)；失败→回退旧结构重试；再失败→ChangeDisplaySettingsExA(0,0,0,0,0)+Ordinal_463("Unable to set graphics mode")+Ordinal_461 弹框+FUN_6f771125 退出（E-0022 两轮重试记载体级证实）；成功→vt+0x1c gamma 重应用（FUN_6f0e5000(1) 读当前值回灌，E-0106 标签订正再证）。
+- FUN_6f0e3100（设备释放，caller=FUN_6f027660←0x6f027fb0 门控体/0x6f297d0）：虚槽+0x10→虚槽+8(1)→DAT_6fbc5420=0/5428=0/6fb665c4=-1/6fb665c8=2。
+
+## D. 逐体伪码/汇编全文（结论依赖摘录）
+
+### procedure_pseudo_code 0x6f0e7670（raw: raw\out-20261111130352-e139b-chain-bodies-ih01.json）
+```c
+
+void FUN_6f0e7670(undefined4 param_1)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int *in_ECX;
+  float10 fVar3;
+  int local_20;
+  int iStack_1c;
+  int iStack_18;
+  int iStack_14;
+  undefined8 local_10;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  local_20 = in_ECX[0x25];
+  iStack_1c = in_ECX[0x26];
+  iStack_18 = in_ECX[0x27];
+  iStack_14 = in_ECX[0x28];
+  local_10 = *(undefined8 *)(in_ECX + 0x29);
+  FUN_6f0e7910();
+  FUN_6f0e5050(param_1);
+  FUN_6f0e7980(param_1);
+  iVar1 = FUN_6f0e78b0();
+  if (iVar1 == 0) {
+    FUN_6f0e5050(&local_20);
+    FUN_6f0e7980(&local_20);
+    iVar1 = FUN_6f0e78b0();
+    if (iVar1 == 0) {
+      ChangeDisplaySettingsExA((LPCSTR)0x0,(DEVMODEA *)0x0,(HWND)0x0,0,(LPVOID)0x0);
+      uVar2 = Ordinal_463("Unable to set graphics mode",0xffffffff,0,0,1);
+      Ordinal_461(uVar2);
+      FUN_6f771125();
+      return;
+    }
+  }
+  iVar1 = *in_ECX;
+  fVar3 = (float10)FUN_6f0e5000(1);
+  (**(code **)(iVar1 + 0x1c))((float)fVar3);
+  FUN_6f771125();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e7b70（raw: raw\out-20261111130352-e139b-chain-bodies-ih01.json）
+```c
+
+void FUN_6f0e7b70(void)
+
+{
+  undefined4 *puVar1;
+  DWORD DVar2;
+  DWORD DVar3;
+  DWORD DVar4;
+  DWORD DVar5;
+  BOOL BVar6;
+  int iVar7;
+  uint uVar8;
+  uint *in_ECX;
+  DWORD iModeNum;
+  uint uVar9;
+  _DISPLAY_DEVICEA local_24c;
+  DEVMODEA local_a4;
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  in_ECX[1] = 0;
+  if (*in_ECX < 0x10) {
+    FUN_6f0e3b00(0x10);
+  }
+  memset(&local_24c,0,0x1a8);
+  local_24c.cb = 0x1a8;
+  memset(&local_a4,0,0x9c);
+  local_a4.dmSize = 0x9c;
+  BVar6 = EnumDisplayDevicesA((LPCSTR)0x0,0,&local_24c,0);
+  if (BVar6 != 0) {
+    iModeNum = 0;
+    iVar7 = EnumDisplaySettingsA(local_24c.DeviceName,0,&local_a4);
+    while (iVar7 != 0) {
+      iVar7 = FUN_6f0e7b00();
+      DVar5 = local_a4.dmDisplayFrequency;
+      DVar4 = local_a4.dmPelsHeight;
+      DVar3 = local_a4.dmPelsWidth;
+      DVar2 = local_a4.dmBitsPerPel;
+      if (iVar7 != 0) {
+        uVar9 = in_ECX[1] + 1;
+        if (*in_ECX < uVar9) {
+          uVar8 = in_ECX[3];
+          if (uVar8 == 0) {
+            uVar8 = FUN_6f0e2d40(uVar9);
+          }
+          if (uVar9 % uVar8 != 0) {
+            uVar9 = (uVar9 - uVar9 % uVar8) + uVar8;
+          }
+          FUN_6f0e3b00(uVar9);
+        }
+        puVar1 = (undefined4 *)(in_ECX[2] + in_ECX[1] * 0x18);
+        in_ECX[1] = in_ECX[1] + 1;
+        *puVar1 = 0;
+        puVar1[1] = iModeNum;
+        puVar1[2] = DVar3;
+        puVar1[3] = DVar4;
+        *(ulonglong *)(puVar1 + 4) = CONCAT44(DVar5,DVar2);
+      }
+      iModeNum = iModeNum + 1;
+      iVar7 = EnumDisplaySettingsA(local_24c.DeviceName,iModeNum,&local_a4);
+    }
+  }
+  FUN_6f771125();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e94f0（raw: raw\out-20261111130352-e139b-chain-bodies-ih01.json）
+```c
+
+undefined4 FUN_6f0e94f0(undefined1 *param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  
+  iVar1 = Ordinal_506();
+  if (iVar1 != 0) {
+    Ordinal_501(&DAT_6fbc55b0);
+    if ((param_1 == (undefined1 *)0x0) || (iVar1 = Ordinal_506(param_1), iVar1 == 0)) {
+      uVar2 = 0x7fffffff;
+      param_1 = &DAT_6f950d90;
+    }
+    else {
+      uVar2 = 0x104;
+    }
+    Ordinal_501(&DAT_6fbc54a8,param_1,uVar2);
+    DAT_6fbc5dd0 = param_2;
+    GetModuleHandleA((LPCSTR)0x0);
+    FUN_6f0e9db0();
+    FUN_6f0e9fc0();
+    FUN_6f0e9fa0();
+    return 0;
+  }
+  return 0;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e3160（raw: raw\out-20261111130352-e139b-chain-bodies-ih01.json）
+```c
+
+void FUN_6f0e3160(void)
+
+{
+  FUN_6f0e2e90();
+                    /* WARNING: Could not recover jumptable at 0x6f0e316f. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (**(code **)(*DAT_6fbc5420 + 0x10))();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e3360（raw: raw\out-20261111130352-e139b-chain-bodies-ih01.json）
+```c
+
+void FUN_6f0e3360(void)
+
+{
+                    /* WARNING: Could not recover jumptable at 0x6f0e3368. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (**(code **)(*DAT_6fbc5420 + 0x24))();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e3050（raw: raw\out-20261111130352-e139b-chain-bodies-ih01.json）
+```c
+
+void FUN_6f0e3050(void)
+
+{
+  int iVar1;
+  
+  if (DAT_6fb665c4 == -1) {
+    (**(code **)(*DAT_6fbc5420 + 0xc))(DAT_6fbc5434,0);
+  }
+  else {
+    iVar1 = (**(code **)(*DAT_6fbc5420 + 0xc))
+                      (DAT_6fbc5434,DAT_6fbc542c + DAT_6fb665c4 * 0x18,DAT_6fbc5438,0,0);
+    while (iVar1 == 0) {
+      FUN_6f155860();
+      iVar1 = (**(code **)(*DAT_6fbc5420 + 0xc))
+                        (DAT_6fbc5434,DAT_6fbc542c + DAT_6fb665c4 * 0x18,DAT_6fbc5438,0,0);
+    }
+  }
+  FUN_6f155290();
+  FUN_6f0e3790(0xff000000);
+  FUN_6f0e2e90();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0ebda0（raw: raw\out-20261111130352-e139b-chain-bodies-ih01.json）
+```c
+
+undefined4 FUN_6f0ebda0(void)
+
+{
+  char *pcVar1;
+  char cVar2;
+  char *pcVar3;
+  int iVar4;
+  char *in_ECX;
+  
+  pcVar3 = (char *)glGetString(0x1f03);
+  do {
+    cVar2 = *in_ECX;
+    in_ECX = in_ECX + 1;
+  } while (cVar2 != '\0');
+  cVar2 = *pcVar3;
+  while( true ) {
+    if (cVar2 == '\0') {
+      return 0;
+    }
+    iVar4 = Ordinal_509(pcVar3);
+    if (iVar4 == 0) break;
+    cVar2 = *pcVar3;
+    while (cVar2 != '\0') {
+      if (cVar2 == ' ') goto LAB_6f0ebde7;
+      pcVar1 = pcVar3 + 1;
+      pcVar3 = pcVar3 + 1;
+      cVar2 = *pcVar1;
+    }
+    cVar2 = *pcVar3;
+    while (cVar2 == ' ') {
+LAB_6f0ebde7:
+      pcVar3 = pcVar3 + 1;
+      cVar2 = *pcVar3;
+    }
+    cVar2 = *pcVar3;
+  }
+  return 1;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e9fa0（raw: raw\out-20261111130651-e139c-cross-links-i7vy.json）
+```c
+
+undefined4 FUN_6f0e9fa0(void)
+
+{
+  CoUninitialize();
+  FUN_6f0e8d40();
+  ShowCursor(1);
+  return 1;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e9fc0（raw: raw\out-20261111130651-e139c-cross-links-i7vy.json）
+```c
+
+undefined4 FUN_6f0e9fc0(void)
+
+{
+  BOOL BVar1;
+  tagMSG local_20;
+  
+  if (DAT_6fbc547c != 0) {
+    return 1;
+  }
+  do {
+    BVar1 = GetMessageA(&local_20,(HWND)0x0,0,0);
+    if (BVar1 < 1) {
+      return 1;
+    }
+    TranslateMessage(&local_20);
+    DispatchMessageA(&local_20);
+  } while (DAT_6fbc547c == 0);
+  return 1;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e3190（raw: raw\out-20261111130651-e139c-cross-links-i7vy.json）
+```c
+
+undefined * FUN_6f0e3190(void)
+
+{
+  int in_ECX;
+  
+  if (in_ECX != DAT_6fb665c8) {
+    DAT_6fbc5428 = 0;
+    DAT_6fb665c4 = 0xffffffff;
+    if (in_ECX == 0) {
+      FUN_6f0e7b70();
+      DAT_6fb665c8 = 0;
+    }
+    else {
+      if (in_ECX != 1) {
+        DAT_6fb665c4 = 0xffffffff;
+        DAT_6fb665c8 = 2;
+        DAT_6fbc5428 = 0;
+        return (undefined *)0x0;
+      }
+      FUN_6f0e8400();
+      DAT_6fb665c8 = 1;
+    }
+  }
+  if (DAT_6fbc5428 == 0) {
+    DAT_6fb665c8 = 2;
+    return (undefined *)0x0;
+  }
+  return &DAT_6fbc5424;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0ebb40（raw: raw\out-20261111130651-e139c-cross-links-i7vy.json）
+```c
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f0ebb40(void)
+
+{
+  char *_Src;
+  int iVar1;
+  uint local_c;
+  int local_8;
+  
+  local_8 = -1;
+  local_c = 0xffffffff;
+  _Src = (char *)glGetString(0x1f02);
+  sscanf(_Src,"%d.%d",&local_8,&local_c);
+  _DAT_6fbc5df4 = local_8 << 0x10 | local_c;
+  DAT_6fbc5df8 = FUN_6f0ebda0();
+  if (DAT_6fbc5df8 != 0) {
+    DAT_6fbc5dfc = wglGetProcAddress("glLockArraysEXT");
+    _DAT_6fbc5e00 = wglGetProcAddress("glUnlockArraysEXT");
+  }
+  iVar1 = FUN_6f0ebda0();
+  if (iVar1 == 0) {
+    DAT_6fbc5e04 = 1;
+  }
+  else {
+    glGetIntegerv(0x84e2,&DAT_6fbc5e04);
+    _DAT_6fbc5e08 = wglGetProcAddress("glMultiTexCoord1dARB");
+    _DAT_6fbc5e0c = wglGetProcAddress("glMultiTexCoord1dvARB");
+    _DAT_6fbc5e10 = wglGetProcAddress("glMultiTexCoord1fARB");
+    _DAT_6fbc5e14 = wglGetProcAddress("glMultiTexCoord1fvARB");
+    _DAT_6fbc5e18 = wglGetProcAddress("glMultiTexCoord1iARB");
+    _DAT_6fbc5e1c = wglGetProcAddress("glMultiTexCoord1ivARB");
+    _DAT_6fbc5e20 = wglGetProcAddress("glMultiTexCoord1sARB");
+    _DAT_6fbc5e24 = wglGetProcAddress("glMultiTexCoord1svARB");
+    _DAT_6fbc5e28 = wglGetProcAddress("glMultiTexCoord2dARB");
+    _DAT_6fbc5e2c = wglGetProcAddress("glMultiTexCoord2dvARB");
+    _DAT_6fbc5e30 = wglGetProcAddress("glMultiTexCoord2fARB");
+    _DAT_6fbc5e34 = wglGetProcAddress("glMultiTexCoord2fvARB");
+    _DAT_6fbc5e38 = wglGetProcAddress("glMultiTexCoord2iARB");
+    _DAT_6fbc5e3c = wglGetProcAddress("glMultiTexCoord2ivARB");
+    _DAT_6fbc5e40 = wglGetProcAddress("glMultiTexCoord2sARB");
+    _DAT_6fbc5e44 = wglGetProcAddress("glMultiTexCoord2svARB");
+    _DAT_6fbc5e48 = wglGetProcAddress("glMultiTexCoord3dARB");
+    _DAT_6fbc5e4c = wglGetProcAddress("glMultiTexCoord3dvARB");
+    _DAT_6fbc5e50 = wglGetProcAddress("glMultiTexCoord3fARB");
+    _DAT_6fbc5e54 = wglGetProcAddress("glMultiTexCoord3fvARB");
+    _DAT_6fbc5e58 = wglGetProcAddress("glMultiTexCoord3iARB");
+    _DAT_6fbc5e5c = wglGetProcAddress("glMultiTexCoord3ivARB");
+    _DAT_6fbc5e60 = wglGetProcAddress("glMultiTexCoord3sARB");
+    _DAT_6fbc5e64 = wglGetProcAddress("glMultiTexCoord3svARB");
+    _DAT_6fbc5e68 = wglGetProcAddress("glMultiTexCoord4dARB");
+    _DAT_6fbc5e6c = wglGetProcAddress("glMultiTexCoord4dvARB");
+    _DAT_6fbc5e70 = wglGetProcAddress("glMultiTexCoord4fARB");
+    _DAT_6fbc5e74 = wglGetProcAddress("glMultiTexCoord4fvARB");
+    _DAT_6fbc5e78 = wglGetProcAddress("glMultiTexCoord4iARB");
+    _DAT_6fbc5e7c = wglGetProcAddress("glMultiTexCoord4ivARB");
+    _DAT_6fbc5e80 = wglGetProcAddress("glMultiTexCoord4sARB");
+    _DAT_6fbc5e84 = wglGetProcAddress("glMultiTexCoord4svARB");
+    DAT_6fbc5e88 = wglGetProcAddress("glActiveTextureARB");
+    DAT_6fbc5e8c = wglGetProcAddress("glClientActiveTextureARB");
+  }
+  _DAT_6fbc5e90 = FUN_6f0ebda0();
+  DAT_6fbc5e94 = FUN_6f0ebda0();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e5050（raw: raw\out-20261111130651-e139c-cross-links-i7vy.json）
+```c
+
+undefined4 FUN_6f0e5050(undefined4 *param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  
+  if (param_1 != (undefined4 *)0x0) {
+    uVar1 = param_1[1];
+    uVar2 = param_1[2];
+    uVar3 = param_1[3];
+    *(undefined4 *)(in_ECX + 0x94) = *param_1;
+    *(undefined4 *)(in_ECX + 0x98) = uVar1;
+    *(undefined4 *)(in_ECX + 0x9c) = uVar2;
+    *(undefined4 *)(in_ECX + 0xa0) = uVar3;
+    *(undefined8 *)(in_ECX + 0xa4) = *(undefined8 *)(param_1 + 4);
+    return 1;
+  }
+  *(undefined4 *)(in_ECX + 0x94) = 0;
+  *(undefined4 *)(in_ECX + 0x98) = 0;
+  *(undefined4 *)(in_ECX + 0x9c) = 0;
+  *(undefined4 *)(in_ECX + 0xa0) = 0;
+  *(undefined8 *)(in_ECX + 0xa4) = 0;
+  return 1;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e7b00（raw: raw\out-20261111130651-e139c-cross-links-i7vy.json）
+```c
+
+undefined4 FUN_6f0e7b00(void)
+
+{
+  int in_ECX;
+  
+  if (((*(int *)(in_ECX + 0x68) == 0x10) || (*(int *)(in_ECX + 0x68) == 0x20)) &&
+     (0x27f < *(uint *)(in_ECX + 0x6c))) {
+    return 1;
+  }
+  return 0;
+}
+
+
+```
+
+### procedure_assembly 0x6f0ebb40（raw: raw\out-20261111130849-e139d-select-band-nupe.json）
+```asm
+0x6f0ebb40: PUSH EBP
+0x6f0ebb41: MOV EBP, ESP
+0x6f0ebb43: SUB ESP, 0x8
+0x6f0ebb46: PUSH ESI
+0x6f0ebb47: PUSH 0x1f02
+0x6f0ebb4c: MOV dword ptr [EBP + -0x4], 0xffffffff
+0x6f0ebb53: MOV dword ptr [EBP + -0x8], 0xffffffff
+0x6f0ebb5a: CALL dword ptr [0x6f94e498]
+0x6f0ebb60: LEA ECX, [EBP + -0x8]
+0x6f0ebb63: PUSH ECX
+0x6f0ebb64: LEA ECX, [EBP + -0x4]
+0x6f0ebb67: PUSH ECX
+0x6f0ebb68: PUSH 0x6f95fa74
+0x6f0ebb6d: PUSH EAX
+0x6f0ebb6e: CALL dword ptr [0x6f94e400]
+0x6f0ebb74: MOV EAX, dword ptr [EBP + -0x4]
+0x6f0ebb77: ADD ESP, 0x10
+0x6f0ebb7a: SHL EAX, 0x10
+0x6f0ebb7d: MOV ECX, 0x6f95fa7c
+0x6f0ebb82: OR EAX, dword ptr [EBP + -0x8]
+0x6f0ebb85: MOV [0x6fbc5df4], EAX
+0x6f0ebb8a: CALL 0x6f0ebda0
+0x6f0ebb8f: MOV ESI, dword ptr [0x6f94e4ec]
+0x6f0ebb95: MOV [0x6fbc5df8], EAX
+0x6f0ebb9a: TEST EAX, EAX
+0x6f0ebb9c: JZ 0x6f0ebbb6
+0x6f0ebb9e: PUSH 0x6f95fa9c
+0x6f0ebba3: CALL ESI
+0x6f0ebba5: PUSH 0x6f95faac
+0x6f0ebbaa: MOV [0x6fbc5dfc], EAX
+0x6f0ebbaf: CALL ESI
+0x6f0ebbb1: MOV [0x6fbc5e00], EAX
+0x6f0ebbb6: MOV ECX, 0x6f95fac0
+0x6f0ebbbb: CALL 0x6f0ebda0
+0x6f0ebbc0: TEST EAX, EAX
+0x6f0ebbc2: JZ 0x6f0ebd72
+0x6f0ebbc8: PUSH 0x6fbc5e04
+0x6f0ebbcd: PUSH 0x84e2
+0x6f0ebbd2: CALL dword ptr [0x6f94e4e8]
+0x6f0ebbd8: PUSH 0x6f95fad4
+0x6f0ebbdd: CALL ESI
+0x6f0ebbdf: PUSH 0x6f95faec
+0x6f0ebbe4: MOV [0x6fbc5e08], EAX
+0x6f0ebbe9: CALL ESI
+0x6f0ebbeb: PUSH 0x6f95fb04
+0x6f0ebbf0: MOV [0x6fbc5e0c], EAX
+0x6f0ebbf5: CALL ESI
+0x6f0ebbf7: PUSH 0x6f95fb1c
+0x6f0ebbfc: MOV [0x6fbc5e10], EAX
+0x6f0ebc01: CALL ESI
+0x6f0ebc03: PUSH 0x6f95fb34
+0x6f0ebc08: MOV [0x6fbc5e14], EAX
+0x6f0ebc0d: CALL ESI
+0x6f0ebc0f: PUSH 0x6f95fb4c
+0x6f0ebc14: MOV [0x6fbc5e18], EAX
+0x6f0ebc19: CALL ESI
+0x6f0ebc1b: PUSH 0x6f95fb64
+0x6f0ebc20: MOV [0x6fbc5e1c], EAX
+0x6f0ebc25: CALL ESI
+0x6f0ebc27: PUSH 0x6f95fb7c
+0x6f0ebc2c: MOV [0x6fbc5e20], EAX
+0x6f0ebc31: CALL ESI
+0x6f0ebc33: PUSH 0x6f95fb94
+0x6f0ebc38: MOV [0x6fbc5e24], EAX
+0x6f0ebc3d: CALL ESI
+0x6f0ebc3f: PUSH 0x6f95fbac
+0x6f0ebc44: MOV [0x6fbc5e28], EAX
+0x6f0ebc49: CALL ESI
+0x6f0ebc4b: PUSH 0x6f95fbc4
+0x6f0ebc50: MOV [0x6fbc5e2c], EAX
+0x6f0ebc55: CALL ESI
+0x6f0ebc57: PUSH 0x6f95fbdc
+0x6f0ebc5c: MOV [0x6fbc5e30], EAX
+0x6f0ebc61: CALL ESI
+0x6f0ebc63: PUSH 0x6f95fbf4
+0x6f0ebc68: MOV [0x6fbc5e34], EAX
+0x6f0ebc6d: CALL ESI
+0x6f0ebc6f: PUSH 0x6f95fc0c
+0x6f0ebc74: MOV [0x6fbc5e38], EAX
+0x6f0ebc79: CALL ESI
+0x6f0ebc7b: PUSH 0x6f95fc24
+0x6f0ebc80: MOV [0x6fbc5e3c], EAX
+0x6f0ebc85: CALL ESI
+0x6f0ebc87: PUSH 0x6f95fc3c
+0x6f0ebc8c: MOV [0x6fbc5e40], EAX
+0x6f0ebc91: CALL ESI
+0x6f0ebc93: PUSH 0x6f95fc54
+0x6f0ebc98: MOV [0x6fbc5e44], EAX
+0x6f0ebc9d: CALL ESI
+0x6f0ebc9f: PUSH 0x6f95fc6c
+0x6f0ebca4: MOV [0x6fbc5e48], EAX
+0x6f0ebca9: CALL ESI
+0x6f0ebcab: PUSH 0x6f95fc84
+0x6f0ebcb0: MOV [0x6fbc5e4c], EAX
+0x6f0ebcb5: CALL ESI
+0x6f0ebcb7: PUSH 0x6f95fc9c
+0x6f0ebcbc: MOV [0x6fbc5e50], EAX
+0x6f0ebcc1: CALL ESI
+0x6f0ebcc3: PUSH 0x6f95fcb4
+0x6f0ebcc8: MOV [0x6fbc5e54], EAX
+0x6f0ebccd: CALL ESI
+0x6f0ebccf: PUSH 0x6f95fccc
+0x6f0ebcd4: MOV [0x6fbc5e58], EAX
+0x6f0ebcd9: CALL ESI
+0x6f0ebcdb: PUSH 0x6f95fce4
+0x6f0ebce0: MOV [0x6fbc5e5c], EAX
+0x6f0ebce5: CALL ESI
+0x6f0ebce7: PUSH 0x6f95fcfc
+0x6f0ebcec: MOV [0x6fbc5e60], EAX
+0x6f0ebcf1: CALL ESI
+0x6f0ebcf3: PUSH 0x6f95fd14
+0x6f0ebcf8: MOV [0x6fbc5e64], EAX
+0x6f0ebcfd: CALL ESI
+0x6f0ebcff: PUSH 0x6f95fd2c
+0x6f0ebd04: MOV [0x6fbc5e68], EAX
+0x6f0ebd09: CALL ESI
+0x6f0ebd0b: MOV [0x6fbc5e6c], EAX
+0x6f0ebd10: PUSH 0x6f95fd44
+0x6f0ebd15: CALL ESI
+0x6f0ebd17: PUSH 0x6f95fd5c
+0x6f0ebd1c: MOV [0x6fbc5e70], EAX
+0x6f0ebd21: CALL ESI
+0x6f0ebd23: PUSH 0x6f95fd74
+0x6f0ebd28: MOV [0x6fbc5e74], EAX
+0x6f0ebd2d: CALL ESI
+0x6f0ebd2f: PUSH 0x6f95fd8c
+0x6f0ebd34: MOV [0x6fbc5e78], EAX
+0x6f0ebd39: CALL ESI
+0x6f0ebd3b: PUSH 0x6f95fda4
+0x6f0ebd40: MOV [0x6fbc5e7c], EAX
+0x6f0ebd45: CALL ESI
+0x6f0ebd47: PUSH 0x6f95fdbc
+0x6f0ebd4c: MOV [0x6fbc5e80], EAX
+0x6f0ebd51: CALL ESI
+0x6f0ebd53: PUSH 0x6f95fdd4
+0x6f0ebd58: MOV [0x6fbc5e84], EAX
+0x6f0ebd5d: CALL ESI
+0x6f0ebd5f: PUSH 0x6f95fde8
+0x6f0ebd64: MOV [0x6fbc5e88], EAX
+0x6f0ebd69: CALL ESI
+0x6f0ebd6b: MOV [0x6fbc5e8c], EAX
+0x6f0ebd70: JMP 0x6f0ebd7c
+0x6f0ebd72: MOV dword ptr [0x6fbc5e04], 0x1
+0x6f0ebd7c: MOV ECX, 0x6f95fe04
+0x6f0ebd81: CALL 0x6f0ebda0
+0x6f0ebd86: MOV ECX, 0x6f95fe10
+0x6f0ebd8b: MOV [0x6fbc5e90], EAX
+0x6f0ebd90: CALL 0x6f0ebda0
+0x6f0ebd95: MOV [0x6fbc5e94], EAX
+0x6f0ebd9a: POP ESI
+0x6f0ebd9b: MOV ESP, EBP
+0x6f0ebd9d: POP EBP
+0x6f0ebd9e: RET
+```
+
+### procedure_assembly 0x6f0e7b70（raw: raw\out-20261111130849-e139d-select-band-nupe.json）
+```asm
+0x6f0e7b70: PUSH EBP
+0x6f0e7b71: MOV EBP, ESP
+0x6f0e7b73: SUB ESP, 0x260
+0x6f0e7b79: MOV EAX, [0x6fb6a774]
+0x6f0e7b7e: XOR EAX, EBP
+0x6f0e7b80: MOV dword ptr [EBP + -0x4], EAX
+0x6f0e7b83: PUSH EDI
+0x6f0e7b84: MOV EDI, ECX
+0x6f0e7b86: CMP dword ptr [EDI], 0x10
+0x6f0e7b89: MOV dword ptr [EDI + 0x4], 0x0
+0x6f0e7b90: JNC 0x6f0e7b99
+0x6f0e7b92: PUSH 0x10
+0x6f0e7b94: CALL 0x6f0e3b00
+0x6f0e7b99: PUSH 0x1a8
+0x6f0e7b9e: LEA EAX, [EBP + 0xfffffdb8]
+0x6f0e7ba4: PUSH 0x0
+0x6f0e7ba6: PUSH EAX
+0x6f0e7ba7: CALL 0x6f7716ba
+0x6f0e7bac: PUSH 0x9c
+0x6f0e7bb1: LEA EAX, [EBP + 0xffffff60]
+0x6f0e7bb7: MOV dword ptr [EBP + 0xfffffdb8], 0x1a8
+0x6f0e7bc1: PUSH 0x0
+0x6f0e7bc3: PUSH EAX
+0x6f0e7bc4: CALL 0x6f7716ba
+0x6f0e7bc9: ADD ESP, 0x18
+0x6f0e7bcc: MOV EAX, 0x9c
+0x6f0e7bd1: MOV word ptr [EBP + -0x7c], AX
+0x6f0e7bd5: LEA EAX, [EBP + 0xfffffdb8]
+0x6f0e7bdb: PUSH 0x0
+0x6f0e7bdd: PUSH EAX
+0x6f0e7bde: PUSH 0x0
+0x6f0e7be0: PUSH 0x0
+0x6f0e7be2: CALL dword ptr [0x6f94e84c]
+0x6f0e7be8: TEST EAX, EAX
+0x6f0e7bea: JZ 0x6f0e7cd2
+0x6f0e7bf0: PUSH EBX
+0x6f0e7bf1: LEA EAX, [EBP + 0xffffff60]
+0x6f0e7bf7: XOR EBX, EBX
+0x6f0e7bf9: PUSH EAX
+0x6f0e7bfa: PUSH EBX
+0x6f0e7bfb: LEA EAX, [EBP + 0xfffffdbc]
+0x6f0e7c01: PUSH EAX
+0x6f0e7c02: CALL dword ptr [0x6f94e848]
+0x6f0e7c08: TEST EAX, EAX
+0x6f0e7c0a: JZ 0x6f0e7cd1
+0x6f0e7c10: PUSH ESI
+0x6f0e7c11: LEA ECX, [EBP + 0xffffff60]
+0x6f0e7c17: CALL 0x6f0e7b00
+0x6f0e7c1c: TEST EAX, EAX
+0x6f0e7c1e: JZ 0x6f0e7cb2
+0x6f0e7c24: MOV EAX, dword ptr [EBP + -0x34]
+0x6f0e7c27: MOV ESI, dword ptr [EDI + 0x4]
+0x6f0e7c2a: MOV dword ptr [EBP + 0xfffffda8], EAX
+0x6f0e7c30: INC ESI
+0x6f0e7c31: MOV EAX, dword ptr [EBP + -0x30]
+0x6f0e7c34: MOV dword ptr [EBP + 0xfffffdac], EAX
+0x6f0e7c3a: MOV EAX, dword ptr [EBP + -0x38]
+0x6f0e7c3d: MOV dword ptr [EBP + 0xfffffdb0], EAX
+0x6f0e7c43: MOV EAX, dword ptr [EBP + -0x28]
+0x6f0e7c46: MOV dword ptr [EBP + 0xfffffda0], 0x0
+0x6f0e7c50: MOV dword ptr [EBP + 0xfffffda4], EBX
+0x6f0e7c56: MOV dword ptr [EBP + 0xfffffdb4], EAX
+0x6f0e7c5c: CMP ESI, dword ptr [EDI]
+0x6f0e7c5e: JBE 0x6f0e7c87
+0x6f0e7c60: MOV ECX, dword ptr [EDI + 0xc]
+0x6f0e7c63: TEST ECX, ECX
+0x6f0e7c65: JNZ 0x6f0e7c71
+0x6f0e7c67: PUSH ESI
+0x6f0e7c68: MOV ECX, EDI
+0x6f0e7c6a: CALL 0x6f0e2d40
+0x6f0e7c6f: MOV ECX, EAX
+0x6f0e7c71: XOR EDX, EDX
+0x6f0e7c73: MOV EAX, ESI
+0x6f0e7c75: DIV ECX
+0x6f0e7c77: TEST EDX, EDX
+0x6f0e7c79: JZ 0x6f0e7c7f
+0x6f0e7c7b: SUB ESI, EDX
+0x6f0e7c7d: ADD ESI, ECX
+0x6f0e7c7f: PUSH ESI
+0x6f0e7c80: MOV ECX, EDI
+0x6f0e7c82: CALL 0x6f0e3b00
+0x6f0e7c87: MOV EDX, dword ptr [EDI + 0x4]
+0x6f0e7c8a: MOV EAX, dword ptr [EDI + 0x8]
+0x6f0e7c8d: MOVDQU XMM0, xmmword ptr [EBP + 0xfffffda0]
+0x6f0e7c95: LEA ECX, [EDX + EDX*0x2]
+0x6f0e7c98: LEA ECX, [EAX + ECX*0x8]
+0x6f0e7c9b: LEA EAX, [EDX + 0x1]
+0x6f0e7c9e: MOV dword ptr [EDI + 0x4], EAX
+0x6f0e7ca1: MOVDQU xmmword ptr [ECX], XMM0
+0x6f0e7ca5: MOVQ XMM0, qword ptr [EBP + 0xfffffdb0]
+0x6f0e7cad: MOVQ qword ptr [ECX + 0x10], XMM0
+0x6f0e7cb2: LEA EAX, [EBP + 0xffffff60]
+0x6f0e7cb8: INC EBX
+0x6f0e7cb9: PUSH EAX
+0x6f0e7cba: PUSH EBX
+0x6f0e7cbb: LEA EAX, [EBP + 0xfffffdbc]
+0x6f0e7cc1: PUSH EAX
+0x6f0e7cc2: CALL dword ptr [0x6f94e848]
+0x6f0e7cc8: TEST EAX, EAX
+0x6f0e7cca: JNZ 0x6f0e7c11
+0x6f0e7cd0: POP ESI
+0x6f0e7cd1: POP EBX
+0x6f0e7cd2: MOV ECX, dword ptr [EBP + -0x4]
+0x6f0e7cd5: XOR EAX, EAX
+0x6f0e7cd7: CMP dword ptr [EDI + 0x4], EAX
+0x6f0e7cda: POP EDI
+0x6f0e7cdb: SETNZ AL
+0x6f0e7cde: XOR ECX, EBP
+0x6f0e7ce0: CALL 0x6f771125
+0x6f0e7ce5: MOV ESP, EBP
+0x6f0e7ce7: POP EBP
+0x6f0e7ce8: RET
+```
+
+### procedure_pseudo_code 0x6f0ca580（raw: raw\out-20261111130908-e139a-pointrel-slots-wbq5.json）
+```c
+
+void FUN_6f0ca580(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = CFramePoint::vftable;
+  if ((param_1 & 1) != 0) {
+    Ordinal_403();
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0ca6d0（raw: raw\out-20261111130908-e139a-pointrel-slots-wbq5.json）
+```c
+
+float10 FUN_6f0ca6d0(float param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  float fVar2;
+  undefined4 local_14;
+  float fStack_10;
+  undefined4 uStack_c;
+  float fStack_8;
+  
+  local_14 = 0;
+  fStack_10 = 0.0;
+  uStack_c = 0;
+  fStack_8 = 0.0;
+  iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x10))(&local_14);
+  if (iVar1 != 0) {
+    iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x20))();
+    if (iVar1 != 0) {
+      fVar2 = -fStack_10;
+      fStack_10 = fVar2 + fStack_10;
+      fStack_8 = fVar2 + fStack_8;
+    }
+    switch(*(undefined4 *)(in_ECX + 8)) {
+    case 0:
+    case 3:
+    case 6:
+      return (float10)*(float *)(in_ECX + 0xc) * (float10)param_1 + (float10)fStack_10;
+    case 1:
+    case 4:
+    case 7:
+      return (float10)((fStack_8 + fStack_10) * 0.5 + *(float *)(in_ECX + 0xc) * param_1);
+    case 2:
+    case 5:
+    case 8:
+      return (float10)*(float *)(in_ECX + 0xc) * (float10)param_1 + (float10)fStack_8;
+    }
+  }
+  return (float10)DAT_6fbba120;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0ca7d0（raw: raw\out-20261111130908-e139a-pointrel-slots-wbq5.json）
+```c
+
+float10 FUN_6f0ca7d0(float param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  float fVar2;
+  float local_14 [4];
+  
+  local_14[0] = 0.0;
+  local_14[1] = 0.0;
+  local_14[2] = 0.0;
+  local_14[3] = 0.0;
+  iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x10))(local_14);
+  if (iVar1 != 0) {
+    iVar1 = (**(code **)(**(int **)(in_ECX + 4) + 0x20))();
+    if (iVar1 != 0) {
+      fVar2 = -local_14[0];
+      local_14[0] = fVar2 + local_14[0];
+      local_14[2] = fVar2 + local_14[2];
+    }
+    switch(*(undefined4 *)(in_ECX + 8)) {
+    case 0:
+    case 1:
+    case 2:
+      return (float10)*(float *)(in_ECX + 0x10) * (float10)param_1 + (float10)local_14[2];
+    case 3:
+    case 4:
+    case 5:
+      return (float10)((local_14[2] + local_14[0]) * 0.5 + *(float *)(in_ECX + 0x10) * param_1);
+    case 6:
+    case 7:
+    case 8:
+      return (float10)*(float *)(in_ECX + 0x10) * (float10)param_1 + (float10)local_14[0];
+    }
+  }
+  return (float10)DAT_6fbba120;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0ca620（raw: raw\out-20261111130908-e139a-pointrel-slots-wbq5.json）
+```c
+
+undefined4 FUN_6f0ca620(void)
+
+{
+  int in_ECX;
+  
+  return *(undefined4 *)(in_ECX + 4);
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bd310（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+void FUN_6f0bd310(float *param_1)
+
+{
+  int iVar1;
+  int in_ECX;
+  uint uVar2;
+  float fVar3;
+  float fVar4;
+  
+  uVar2 = 0;
+  fVar4 = *(float *)(in_ECX + 0x4c) - *(float *)(in_ECX + 0x44);
+  fVar3 = *(float *)(in_ECX + 0x50) - *(float *)(in_ECX + 0x48);
+  if (2.3841858e-07 <= ABS(param_1[2] - *(float *)(in_ECX + 0x4c))) {
+    uVar2 = 3;
+  }
+  if (2.3841858e-07 <= ABS(param_1[1] - *(float *)(in_ECX + 0x48))) {
+    uVar2 = uVar2 | 5;
+  }
+  if (2.3841858e-07 <= ABS(param_1[3] - *(float *)(in_ECX + 0x50))) {
+    uVar2 = uVar2 | 10;
+  }
+  if (2.3841858e-07 <= ABS(*param_1 - *(float *)(in_ECX + 0x44))) {
+    uVar2 = uVar2 | 0xc;
+  }
+  if (2.3841858e-07 <= ABS((param_1[2] - *param_1) - fVar4)) {
+    uVar2 = uVar2 | 0x20;
+  }
+  if (2.3841858e-07 <= ABS((param_1[3] - param_1[1]) - fVar3)) {
+    uVar2 = uVar2 | 0x10;
+  }
+  if ((fVar3 == 0.0) || (fVar4 == 0.0)) {
+    uVar2 = uVar2 | 0xf;
+  }
+  for (iVar1 = *(int *)(in_ECX + 0x40); 0 < iVar1; iVar1 = *(int *)(iVar1 + 8)) {
+    if ((*(uint *)(iVar1 + 0x10) & uVar2) != 0) {
+      FUN_6f0bd630(0);
+    }
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bd240（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+void FUN_6f0bd240(void)
+
+{
+  int iVar1;
+  int *in_ECX;
+  undefined4 local_14;
+  undefined4 uStack_10;
+  undefined4 uStack_c;
+  undefined4 uStack_8;
+  
+  local_14 = 0;
+  uStack_10 = 0;
+  uStack_c = 0;
+  uStack_8 = 0;
+  iVar1 = FUN_6f0bc910(&local_14);
+  if (iVar1 == 0) {
+    return;
+  }
+  (**(code **)(*in_ECX + 0xc))(&local_14);
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bc7a0（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+void FUN_6f0bc7a0(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f0bc680();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bd920（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+undefined4 FUN_6f0bd920(undefined4 *param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  undefined4 *in_ECX;
+  
+  in_ECX[0x15] = 1;
+  (**(code **)*in_ECX)(param_1);
+  uVar1 = param_1[1];
+  uVar2 = param_1[2];
+  uVar3 = param_1[3];
+  in_ECX[0x11] = *param_1;
+  in_ECX[0x12] = uVar1;
+  in_ECX[0x13] = uVar2;
+  in_ECX[0x14] = uVar3;
+  if (in_ECX[0x19] != 0) {
+    FUN_6f0bc8d0(1);
+  }
+  return in_ECX[0x15];
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bce10（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+undefined4 FUN_6f0bce10(undefined4 *param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x54) == 0) {
+    return 0;
+  }
+  uVar1 = *(undefined4 *)(in_ECX + 0x48);
+  uVar2 = *(undefined4 *)(in_ECX + 0x4c);
+  uVar3 = *(undefined4 *)(in_ECX + 0x50);
+  *param_1 = *(undefined4 *)(in_ECX + 0x44);
+  param_1[1] = uVar1;
+  param_1[2] = uVar2;
+  param_1[3] = uVar3;
+  return 1;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bd7e0（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+void FUN_6f0bd7e0(float param_1)
+
+{
+  int in_ECX;
+  
+  if (2.3841858e-07 <= ABS(param_1 - *(float *)(in_ECX + 0x60))) {
+    *(undefined4 *)(in_ECX + 0x54) = 0;
+    *(float *)(in_ECX + 0x60) = param_1;
+    FUN_6f0bd630();
+    return;
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bce40（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+float10 FUN_6f0bce40(void)
+
+{
+  int in_ECX;
+  
+  return (float10)*(float *)(in_ECX + 0x60) * (float10)*(float *)(in_ECX + 0x58);
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bcdf0（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+float10 FUN_6f0bcdf0(void)
+
+{
+  int in_ECX;
+  
+  return (float10)*(float *)(in_ECX + 0x60) * (float10)*(float *)(in_ECX + 0x5c);
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0b9740（raw: raw\out-20261111130909-e139b-layoutframe-slots-c68u.json）
+```c
+
+undefined4 FUN_6f0b9740(void)
+
+{
+  return 0;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bd750（raw: raw\out-20261111130910-e139c-eval-discovery-nfrn.json）
+```c
+
+void FUN_6f0bd750(undefined4 param_1,int param_2)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  FUN_6f0bcca0();
+  uVar1 = FUN_6f0ca670(0,0);
+  *(undefined4 *)(in_ECX + 8) = uVar1;
+  uVar1 = FUN_6f0ca670(0,0);
+  *(undefined4 *)(in_ECX + 0x28) = uVar1;
+  FUN_6f0bd520(in_ECX,0xf);
+  if (param_2 != 0) {
+    FUN_6f0bd630(0);
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bd630（raw: raw\out-20261111130910-e139c-eval-discovery-nfrn.json）
+```c
+
+void FUN_6f0bd630(int param_1)
+
+{
+  undefined *puVar1;
+  undefined *puVar2;
+  int iVar3;
+  int *in_ECX;
+  int *piVar4;
+  undefined **ppuVar5;
+  
+  if ((param_1 != 0) && (iVar3 = (**(code **)(*in_ECX + 4))(), iVar3 != 0)) {
+    return;
+  }
+  if (in_ECX == (int *)0x0) {
+    ppuVar5 = &PTR_LOOP_6fb6641c;
+  }
+  else {
+    ppuVar5 = (undefined **)(DAT_6fb66418 + (int)in_ECX);
+  }
+  puVar1 = *ppuVar5;
+  if (puVar1 != (undefined *)0x0) {
+    puVar2 = ppuVar5[1];
+    if ((int)puVar2 < 1) {
+      piVar4 = (int *)~(uint)puVar2;
+    }
+    else {
+      piVar4 = (int *)((int)ppuVar5 + ((int)puVar2 - *(int *)(puVar1 + 4)));
+    }
+    *piVar4 = (int)puVar1;
+    *(undefined **)(*ppuVar5 + 4) = ppuVar5[1];
+    *ppuVar5 = (undefined *)0x0;
+    ppuVar5[1] = (undefined *)0x0;
+  }
+  *ppuVar5 = PTR_LOOP_6fb6641c;
+  ppuVar5[1] = *(undefined **)(PTR_LOOP_6fb6641c + 4);
+  *(int **)(PTR_LOOP_6fb6641c + 4) = in_ECX;
+  PTR_LOOP_6fb6641c = (undefined *)ppuVar5;
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e2f70（raw: raw\out-20261111131130-e139e-needles-band-v5qc.json）
+```c
+
+int * FUN_6f0e2f70(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  int in_ECX;
+  undefined4 in_EDX;
+  int iVar1;
+  
+  if (param_1 == -1) {
+    iVar1 = 0;
+  }
+  else {
+    iVar1 = DAT_6fbc542c + param_1 * 0x18;
+  }
+  DAT_6fb665c4 = param_1;
+  DAT_6fb665c8 = in_ECX;
+  if (in_ECX == 0) {
+    DAT_6fbc5420 = (int *)FUN_6f0e8900();
+  }
+  else if (in_ECX == 1) {
+    DAT_6fbc5420 = (int *)FUN_6f0e85b0();
+  }
+  iVar1 = (**(code **)(*DAT_6fbc5420 + 0xc))(in_EDX,iVar1,param_2,param_3,param_4);
+  if (iVar1 == 0) {
+    if (DAT_6fbc5420 != (int *)0x0) {
+      (**(code **)(*DAT_6fbc5420 + 8))(1);
+    }
+    return (int *)0x0;
+  }
+  Ordinal_469(FUN_6f0e3c10);
+  FUN_6f0e3790(0xff000000);
+  FUN_6f0e3770();
+  FUN_6f0e3770();
+  DAT_6fbc5438 = param_2;
+  DAT_6fbc5434 = in_EDX;
+  FUN_6f0e2e90();
+  return DAT_6fbc5420;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e3100（raw: raw\out-20261111131130-e139e-needles-band-v5qc.json）
+```c
+
+void FUN_6f0e3100(void)
+
+{
+  int in_ECX;
+  
+  if (in_ECX != 0) {
+    FUN_6f0e2e90();
+    Ordinal_470(FUN_6f0e3c10);
+    (**(code **)(*DAT_6fbc5420 + 0x10))();
+    if (DAT_6fbc5420 != (int *)0x0) {
+      (**(code **)(*DAT_6fbc5420 + 8))(1);
+    }
+    DAT_6fbc5420 = (int *)0x0;
+    DAT_6fbc5428 = 0;
+    DAT_6fb665c4 = 0xffffffff;
+    DAT_6fb665c8 = 2;
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e3290（raw: raw\out-20261111131130-e139e-needles-band-v5qc.json）
+```c
+
+void FUN_6f0e3290(void)
+
+{
+  int in_ECX;
+  int iVar1;
+  undefined1 local_20 [24];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  FUN_6f0e4fd0(local_20);
+  FUN_6f0e2e90();
+  if (in_ECX == -1) {
+    iVar1 = 0;
+  }
+  else {
+    iVar1 = DAT_6fbc542c + in_ECX * 0x18;
+  }
+  iVar1 = (**(code **)(*DAT_6fbc5420 + 0x14))(iVar1);
+  if (iVar1 != 0) {
+    DAT_6fb665c4 = in_ECX;
+  }
+  FUN_6f0e2e90();
+  FUN_6f771125();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bc910（raw: raw\out-20261111131244-e139e-solver-core-79hj.json）
+```c
+
+undefined4 FUN_6f0bc910(float *param_1)
+
+{
+  float10 fVar1;
+  
+  fVar1 = (float10)FUN_6f0bcef0();
+  param_1[1] = (float)fVar1;
+  if ((float)fVar1 != DAT_6fbba120) {
+    fVar1 = (float10)FUN_6f0bc840();
+    *param_1 = (float)fVar1;
+    if ((float)fVar1 != DAT_6fbba120) {
+      fVar1 = (float10)FUN_6f0bd6d0();
+      param_1[3] = (float)fVar1;
+      if ((float)fVar1 != DAT_6fbba120) {
+        fVar1 = (float10)FUN_6f0bdaa0();
+        param_1[2] = (float)fVar1;
+        if ((float)fVar1 != DAT_6fbba120) {
+          return 1;
+        }
+      }
+    }
+  }
+  return 0;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0bcca0（raw: raw\out-20261111131244-e139e-solver-core-79hj.json）
+```c
+
+void FUN_6f0bcca0(void)
+
+{
+  int iVar1;
+  int in_ECX;
+  int *piVar2;
+  int iVar3;
+  
+  iVar3 = *(int *)(in_ECX + 4);
+  piVar2 = (int *)(in_ECX + 8);
+  while (iVar3 != 0) {
+    iVar3 = iVar3 + -1;
+    if ((int *)*piVar2 != (int *)0x0) {
+      iVar1 = (**(code **)(*(int *)*piVar2 + 0xc))();
+      if (iVar1 != 0) {
+        FUN_6f0bdd20(in_ECX);
+      }
+      FUN_6f0ca5b0();
+      *piVar2 = 0;
+    }
+    piVar2 = piVar2 + 1;
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0991f0（raw: raw\out-20261111131244-e139e-solver-core-79hj.json）
+```c
+
+void FUN_6f0991f0(int param_1)
+
+{
+  undefined4 in_ECX;
+  
+  *(undefined4 *)(param_1 + 0xc) = in_ECX;
+  FUN_6f0562e0();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f09cf10（raw: raw\out-20261111131244-e139e-solver-core-79hj.json）
+```c
+
+void FUN_6f09cf10(void)
+
+{
+  FUN_6f09cee0();
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f027e20（raw: raw\out-20261111131349-e139f-prefs-link-v40a.json）
+```c
+
+undefined4 FUN_6f027e20(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined1 local_10 [4];
+  int local_c;
+  undefined4 local_8;
+  
+  local_8 = 1;
+  uVar2 = 1;
+  Ordinal_423("Warcraft III","Gfx Fullscreen",0,&local_8);
+  iVar1 = FUN_6f0475a0();
+  if (iVar1 == 0) {
+    iVar1 = FUN_6f0475a0();
+    if (iVar1 != 0) {
+      local_8 = 0;
+    }
+  }
+  else {
+    local_8 = 1;
+  }
+  local_c = 0;
+  Ordinal_423("Warcraft III","Gfx SwTNL",0,&local_c);
+  iVar1 = FUN_6f0475a0();
+  if ((iVar1 != 0) || (local_c != 0)) {
+    uVar2 = 0;
+  }
+  local_c = 0;
+  Ordinal_423("Warcraft III","Gfx OpenGL",0,&local_c);
+  FUN_6f0475a0();
+  FUN_6f0475a0();
+  FUN_6f1455f0();
+  FUN_6f02c060();
+  iVar1 = FUN_6f0278e0(&local_c);
+  if (iVar1 == 1) {
+    DAT_6fbb80d8 = FUN_6f0e2f70(local_c,uVar2,0,DAT_6fb592f0);
+    if (DAT_6fbb80d8 == 0) goto LAB_6f027f5f;
+    FUN_6f023e00();
+    FUN_6f0e3360();
+    FUN_6f14dc60();
+    FUN_6f023ed0(0xd,&local_c);
+    FUN_6f175ac0();
+    FUN_6f023ed0(6,local_10);
+  }
+  if (DAT_6fbb80d8 != 0) {
+    FUN_6f14d670();
+    FUN_6f14ddc0();
+    FUN_6f0e3440(0,0x3a03126f);
+    return 1;
+  }
+LAB_6f027f5f:
+  FUN_6f0277c0();
+  return 0;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0e4fd0（raw: raw\out-20261111131349-e139f-prefs-link-v40a.json）
+```c
+
+void FUN_6f0e4fd0(undefined4 *param_1)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  
+  uVar1 = *(undefined4 *)(in_ECX + 0x98);
+  uVar2 = *(undefined4 *)(in_ECX + 0x9c);
+  uVar3 = *(undefined4 *)(in_ECX + 0xa0);
+  *param_1 = *(undefined4 *)(in_ECX + 0x94);
+  param_1[1] = uVar1;
+  param_1[2] = uVar2;
+  param_1[3] = uVar3;
+  *(undefined8 *)(param_1 + 4) = *(undefined8 *)(in_ECX + 0xa4);
+  return;
+}
+
+
+```
+
+### procedure_assembly 0x6f0e7b00（raw: raw\out-20261111131349-e139f-prefs-link-v40a.json）
+```asm
+0x6f0e7b00: MOV EAX, dword ptr [ECX + 0x68]
+0x6f0e7b03: CMP EAX, 0x10
+0x6f0e7b06: JZ 0x6f0e7b0d
+0x6f0e7b08: CMP EAX, 0x20
+0x6f0e7b0b: JNZ 0x6f0e7b16
+0x6f0e7b0d: CMP dword ptr [ECX + 0x6c], 0x280
+0x6f0e7b14: JNC 0x6f0e7b19
+0x6f0e7b16: XOR EAX, EAX
+0x6f0e7b18: RET
+0x6f0e7b19: MOV EAX, 0x1
+0x6f0e7b1e: RET
+```
+
+### procedure_pseudo_code 0x6f0f17a0（raw: raw\out-20261111131349-e139f-prefs-link-v40a.json）
+```c
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f0f17a0(uint param_1,undefined4 param_2,undefined4 param_3,undefined *param_4,
+                 undefined4 param_5,undefined *param_6,undefined4 param_7,undefined4 param_8,
+                 undefined4 param_9,undefined *param_10,undefined4 param_11,undefined *param_12,
+                 undefined4 param_13)
+
+{
+  int in_ECX;
+  
+  FUN_6f0e5bc0(param_1,param_2,param_3,param_4,param_5,param_6,param_7,param_8,param_9,param_10,
+               param_11,param_12,param_13);
+  if (*(uint *)(in_ECX + 0xb88) < param_1) {
+    FUN_6f0d3620(param_1);
+    FUN_6f0d3620(param_1);
+    FUN_6f0f1cf0(param_1);
+    FUN_6f0f1be0(param_1);
+    FUN_6f0f1be0(param_1);
+  }
+  DAT_6fbc5f78 = param_2;
+  DAT_6fbc5f7c = param_3;
+  DAT_6fbc5f84 = param_5;
+  _DAT_6fbc5f8c = param_7;
+  DAT_6fbc5f90 = param_8;
+  _DAT_6fbc5f94 = param_9;
+  _DAT_6fbc5fa0 = param_11;
+  _DAT_6fbc5fa4 = param_13;
+  DAT_6fbc5f80 = &DAT_6fb66da4;
+  if (param_4 != (undefined *)0x0) {
+    DAT_6fbc5f80 = param_4;
+  }
+  DAT_6fbc5f74 = param_1;
+  DAT_6fbc5f88 = &DAT_6fb66db0;
+  if (param_6 != (undefined *)0x0) {
+    DAT_6fbc5f88 = param_6;
+  }
+  _DAT_6fbc5f98 = &DAT_6fbc5fa8;
+  if (param_10 != (undefined *)0x0) {
+    _DAT_6fbc5f98 = param_10;
+  }
+  _DAT_6fbc5f9c = &DAT_6fbc5fa8;
+  if (param_12 != (undefined *)0x0) {
+    _DAT_6fbc5f9c = param_12;
+  }
+  FUN_6f0f1370();
+  if (DAT_6fbc5df8 != 0) {
+    (*DAT_6fbc5dfc)(0,DAT_6fbc5f74);
+  }
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f0278e0（raw: raw\out-20261111131740-e139g-mode-selector-g5gz.json）
+```c
+
+void FUN_6f0278e0(undefined4 param_1)
+
+{
+  undefined4 local_18;
+  undefined4 local_14;
+  undefined4 local_10;
+  undefined4 local_c;
+  undefined4 local_8;
+  
+  FUN_6f023e00();
+  FUN_6f023ed0(0,&local_18);
+  FUN_6f023ed0(1,&local_14);
+  FUN_6f023ed0(2,&local_10);
+  FUN_6f023ed0(4,&local_c);
+  FUN_6f023ed0(3,&local_8);
+  FUN_6f027960(param_1,local_18,local_14,local_10,local_c,local_8);
+  return;
+}
+
+
+```
+
+### procedure_pseudo_code 0x6f027960（raw: raw\out-20261111131740-e139g-mode-selector-g5gz.json）
+```c
+
+undefined4 FUN_6f027960(uint *param_1,int param_2,int param_3,int param_4,int param_5,int param_6)
+
+{
+  uint uVar1;
+  int iVar2;
+  int in_EDX;
+  uint uVar3;
+  int *piVar4;
+  uint uVar5;
+  float fVar6;
+  float fVar7;
+  
+  iVar2 = FUN_6f0e3190();
+  if (iVar2 == 0) {
+    return 0;
+  }
+  FUN_6f026e90();
+  if (in_EDX != 0) {
+    uVar1 = *(uint *)(iVar2 + 4);
+    fVar7 = INFINITY;
+    if (uVar1 != 0) {
+      piVar4 = *(int **)(iVar2 + 8);
+      uVar5 = 0;
+      uVar3 = uVar1;
+      do {
+        if (*piVar4 == param_6) {
+          fVar6 = (float)((piVar4[2] - param_2) * (piVar4[2] - param_2) +
+                          (piVar4[4] - param_4) * (piVar4[4] - param_4) +
+                         (piVar4[3] - param_3) * (piVar4[3] - param_3));
+          if (piVar4[5] != 0) {
+            iVar2 = piVar4[5] - param_5;
+            fVar6 = (float)(iVar2 * iVar2) + fVar6;
+          }
+          if (fVar6 < fVar7) {
+            uVar3 = uVar5;
+            fVar7 = fVar6;
+          }
+        }
+        uVar5 = uVar5 + 1;
+        piVar4 = piVar4 + 6;
+      } while (uVar5 < uVar1);
+      if (fVar7 != INFINITY) {
+        *param_1 = uVar3;
+        return 1;
+      }
+    }
+    return 0;
+  }
+  *param_1 = 0xffffffff;
+  return 1;
+}
+
+
+```
+
+## E. 适用范围与未决
+
+- 适用：Game.dll 1.27.0.52240 静态指令/伪码/数据字节（上述逐址）；调用关系=静态直接调用方与数据引用（虚调用经槽位注明；Ghidra 数据引用覆盖口径内）。
+- 不含：运行时行为（真实模式切换时序、弱 GL 机器实测分支、D3D 后端实跑）、FUN_6f026e90 体（EDX 窗口化旗标装载）、FUN_6f0e8400 体（kind 1 后端枚举）。
+- 未决：① FUN_6f026e90 体（FUN_6f027960 的 in_EDX 旗标装载方——"Gfx Fullscreen"值如何到达）；② FUN_6f0e85b0 第二后端身份（d3d9.dll/Direct3DCreate9 串与 LoadLibraryA 0x6f0ec530 的连线未证；callees={0x6f0e80f0,0x6f120628} 已锚）；③ FUN_6f0e8400（kind 1 列表构建体）；④ "Gfx OpenGL"/"Gfx SwTNL" 两隐藏键的完整消费链（ECX/EDX 传参汇编级确认）；⑤ DAT_6fbc5df4/GL_VERSION 与 DAT_6fbc5e90/GL_EXT_bgra 存而不比的最终处置（运行期或死代码）；⑥ 0x6f9446b0 .data 指针槽写方；⑦ FUN_6f0e3790(0xff000000)=清屏色传入面（S0 CLEAR_COLOR 占位的证据化入口，体未逐句）。

@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0139 b——渲染域四项聚合：模式链与能力分支本体反编译。FUN_6f0e7670（模式切换体，E-0022 仅弹框记载本体未逐句）/FUN_6f0e7b70（EnumDisplay 枚举面）/FUN_6f0e94f0（BlizPlay 链中段，9db0 调用方）/FUN_6f0e3160+0x6f0e3360+0x6f0e3050（引擎初始化三段，E-0018 未决）/FUN_6f0ebda0（GL_EXTENSIONS 子串检测本体）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e7670" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e7b70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e94f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e3160" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e3360" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e3050" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ebda0" } }
+  ]
+}

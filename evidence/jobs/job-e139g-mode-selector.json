@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0139 g——偏好→模式选择最后一环：FUN_6f0278e0（显示模式选择器：填 &local_c 模式索引，Gfx OpenGL 值在 ECX 链上）+ FUN_6f027960（其内层：0x6f0e3190 列表管理的调用方）双体反编译——reswidth/resheight/colordepth/refreshrate/adapter 偏好 id 0..4 与枚举模式表的匹配/选择/窗口化判定定案",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0278e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f027960" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f027660" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0277c0" } }
+  ]
+}

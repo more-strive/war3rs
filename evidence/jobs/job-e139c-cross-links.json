@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0139 c——交叉点收尾：FUN_6f0e9fa0（8d40 第二调用方=BlizPlay 尾段）/FUN_6f0e9fc0（BlizPlay 中间段）/FUN_6f0e3190（7b70 枚举面调用方）/FUN_6f0ebb40（GL 扩展面全body：0x6f0ebb85 版本比较+扩展子串 needle 清单）/FUN_6f0e5050（7980 前置结构级）/FUN_6f0e7b00（模式过滤谓词）六体反编译 + 分支选择器数据引用：xrefs 0x6fb665c4（选中模式索引写方）/0x6fbc542c（模式记录数组）/0x6fbc5434+0x6fbc5438（总装参数）+ 三 callers 补链 + xrefs 0x6f0e7670（模式切换虚槽定位）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e9fa0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e9fc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e3190" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ebb40" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e5050" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0e7b00" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e3190" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e9fa0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0e9fc0" } },
+    { "tool": "xrefs", "args": { "address": "0x6fb665c4" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc542c" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5434" } },
+    { "tool": "xrefs", "args": { "address": "0x6fbc5438" } },
+    { "tool": "xrefs", "args": { "address": "0x6f0e7670" } }
+  ]
+}
