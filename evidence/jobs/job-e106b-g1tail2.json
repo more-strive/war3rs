@@ -1,0 +1,28 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f0ea310"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f0ec0d0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f0ec0d0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f0e54f0"}
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f0e8638"}
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f0e87c9"}
+  }
+ ]
+}

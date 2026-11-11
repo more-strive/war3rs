@@ -1,0 +1,40 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f0e5f30"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f0e4cc0"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f055c90"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f2b6d90"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f2c63f0"}
+  },
+  {
+   "tool": "xrefs",
+   "args": {"address": "0x6f95d97c"}
+  },
+  {
+   "tool": "xrefs",
+   "args": {"address": "0x6f95d960"}
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {"address": "0x6f0ec12c"}
+  },
+  {
+   "tool": "trace_feature",
+   "args": {"query": "realms.ini"}
+  }
+ ]
+}

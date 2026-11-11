@@ -1,0 +1,129 @@
+# E-0106 子任务③：COL TD/CHD 形态字节复核 + 表头-4 COL 布局链 + CGxDeviceOpenGl vtable dump
+# 身份：Game.dll 长度=13187048 sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# PE：image_base=0x6f000000 .text=[0x6f001000,0x6f94e000) 映像上界=0x6fcd7478
+# 工具：parse_e0033_imports.Pe（在库），纯文件字节读取，零桥。
+# 判据：区间归属（VA/RVA）+ 双解释解引用实效（仅一种给出 .?AV 名）。
+
+== CGlueMgr/CAdManager 表族 区域走查（[COL][slots] 排布，起点 0x6f97c3f4）==
+  0x6f97c3f4: COL=0x6fa8012c {off=0x0   td=0x6fb89eec} -> 表@0x6f97c3f8 槽数=57
+  0x6f97c4dc: COL=0x6fa8018c {off=0xb4  td=0x6fb89eec} -> 表@0x6f97c4e0 槽数=9
+  0x6f97c504: COL=0x6fa801a0 {off=0x0   td=0x6fb89f04} -> 表@0x6f97c508 槽数=6
+  0x6f97c520 = 0x625c3a64（非 COL 指针，区域终止；内嵌数据='d:\\buildserver\\3\\work-git\\warcraft3-repo'）
+
+== CGlueMgr 主表（E-0004 案例，表头@0x6f97c3f8 之前 -4） COL@0x6fa8012c ==
+  原始 20B: 000000000000000000000000ec9eb86f4001a86f
+  signature=0 offset=0x0 cdOffset=0x0
+  TD =0x6fb89eec  [VA区间命中 | RVA区间未命中]  (值-image_base=0xb89eec)
+  CHD =0x6fa80140  [VA区间命中 | RVA区间未命中]  (值-image_base=0xa80140)
+  TD+8 名串：VA解释=.?AVCGlueMgr@@；RVA解释=<读失败:ValueError>
+  判据3：仅 VA 解释解析出合法 RTTI 名 → 该 COL 的 TD 存 VA（字节定案）
+
+== CGlueMgr vt2（表头@0x6f97c4e0 之前 -4；ctor 写 [this+0xb4]） COL@0x6fa8018c ==
+  原始 20B: 00000000b400000000000000ec9eb86f4001a86f
+  signature=0 offset=0xb4 cdOffset=0x0
+  TD =0x6fb89eec  [VA区间命中 | RVA区间未命中]  (值-image_base=0xb89eec)
+  CHD =0x6fa80140  [VA区间命中 | RVA区间未命中]  (值-image_base=0xa80140)
+  TD+8 名串：VA解释=.?AVCGlueMgr@@；RVA解释=<读失败:ValueError>
+  判据3：仅 VA 解释解析出合法 RTTI 名 → 该 COL 的 TD 存 VA（字节定案）
+
+== CAdManager（表头@0x6f97c508 之前 -4） COL@0x6fa801a0 ==
+  原始 20B: 000000000000000000000000049fb86fb401a86f
+  signature=0 offset=0x0 cdOffset=0x0
+  TD =0x6fb89f04  [VA区间命中 | RVA区间未命中]  (值-image_base=0xb89f04)
+  CHD =0x6fa801b4  [VA区间命中 | RVA区间未命中]  (值-image_base=0xa801b4)
+  TD+8 名串：VA解释=.?AVCAdManager@@；RVA解释=<读失败:ValueError>
+  判据3：仅 VA 解释解析出合法 RTTI 名 → 该 COL 的 TD 存 VA（字节定案）
+
+== CGxDeviceOpenGl（E-0056 档案例，表头@0x6f95d960 之前 -4） COL@0x6fa708f8 ==
+  原始 20B: 000000000000000000000000a0e4b76f0c09a76f
+  signature=0 offset=0x0 cdOffset=0x0
+  TD =0x6fb7e4a0  [VA区间命中 | RVA区间未命中]  (值-image_base=0xb7e4a0)
+  CHD =0x6fa7090c  [VA区间命中 | RVA区间未命中]  (值-image_base=0xa7090c)
+  TD+8 名串：VA解释=.?AVCGxDeviceOpenGl@@；RVA解释=<读失败:ValueError>
+  判据3：仅 VA 解释解析出合法 RTTI 名 → 该 COL 的 TD 存 VA（字节定案）
+
+  对合：CGxDeviceOpenGl 表头-4（0x6f95d95c）= 0x6fa708f8 = COL_OGL ✓（同款 -4 布局）
+
+== CGxDeviceOpenGl vtable@0x6f95d960 逐槽 ==
+  槽数=45（E-0056 记载 45）
+  槽0   (vt+0x000) = 0x6f0eb600
+  槽1   (vt+0x004) = 0x6f0ea310
+  槽2   (vt+0x008) = 0x6f0e88d0
+  槽3   (vt+0x00c) = 0x6f0e74e0  <- 0x6f0e74e0 设备总装（E-0022）
+  槽4   (vt+0x010) = 0x6f0e7600
+  槽5   (vt+0x014) = 0x6f0e7670
+  槽6   (vt+0x018) = 0x6f0e7650
+  槽7   (vt+0x01c) = 0x6f0e7750  <- 0x6f0e7750 gamma 设置（E-0022/E-0056）
+  槽8   (vt+0x020) = 0x6f0e7880
+  槽9   (vt+0x024) = 0x6f0e78a0
+  槽10  (vt+0x028) = 0x6f0e50d0
+  槽11  (vt+0x02c) = 0x6f0e5010
+  槽12  (vt+0x030) = 0x6f0f0a70
+  槽13  (vt+0x034) = 0x6f0e7440
+  槽14  (vt+0x038) = 0x6f0f0a30
+  槽15  (vt+0x03c) = 0x6f0e66f0
+  槽16  (vt+0x040) = 0x6f0f0bf0
+  槽17  (vt+0x044) = 0x6f0f0cc0
+  槽18  (vt+0x048) = 0x6f0f11d0
+  槽19  (vt+0x04c) = 0x6f0f1100
+  槽20  (vt+0x050) = 0x6f0f11b0
+  槽21  (vt+0x054) = 0x6f0f12c0
+  槽22  (vt+0x058) = 0x6f0e70e0
+  槽23  (vt+0x05c) = 0x6f0f1150
+  槽24  (vt+0x060) = 0x6f0e7050
+  槽25  (vt+0x064) = 0x6f0e7030
+  槽26  (vt+0x068) = 0x6f0f17a0
+  槽27  (vt+0x06c) = 0x6f0f18d0
+  槽28  (vt+0x070) = 0x6f0f1750
+  槽29  (vt+0x074) = 0x6f0f1a30
+  槽30  (vt+0x078) = 0x6f0f1b60
+  槽31  (vt+0x07c) = 0x6f0f1910
+  槽32  (vt+0x080) = 0x6f0f1a40
+  槽33  (vt+0x084) = 0x6f0e5690
+  槽34  (vt+0x088) = 0x6f0e5660
+  槽35  (vt+0x08c) = 0x6f0e5760
+  槽36  (vt+0x090) = 0x6f0e5140
+  槽37  (vt+0x094) = 0x6f0e57e0
+  槽38  (vt+0x098) = 0x6f0e5840
+  槽39  (vt+0x09c) = 0x6f0e5970
+  槽40  (vt+0x0a0) = 0x6f0e5990
+  槽41  (vt+0x0a4) = 0x6f0e5980
+  槽42  (vt+0x0a8) = 0x6f0ebab0
+  槽43  (vt+0x0ac) = 0x6f0ebb00
+  槽44  (vt+0x0b0) = 0x6f0e8970
+  表尾@0x6f95da14 起 = 内嵌 ASCII 串 'CGxDeviceOpenGL\\CGxDeviceOpenGl.cpp'（非 COL 指针；本表无『槽后 COL』）
+  槽3/槽7 与 E-0022/E-0056 在库记载对合：PASS
+  视口栈 vt+4=槽1（FUN_6f0e54f0 虚调 (*this)[1](idx)，E-0022 二轮伪码）目标=0x6f0ea310
+
+== 结论 ==
+1) 四案例（CGlueMgr 主表/vt2、CAdManager、CGxDeviceOpenGl）COL 的 TD/CHD 原始
+   字节均为 VA 形态（值=image_base+RVA；仅 VA 解释解引用出 .?AV 名串，
+   RVA 解释全部读失败或非 RTTI 名）。MSVC x86 RTTI 规范即 VA（x64 才是 RVA）。
+   crates/war3/src/rtti.rs read_locator 按 VA 直读实现（va_to_rva(td+8) 取名），
+   E-0031 已验证绿——产品化实现与字节一致。
+2) E-0004 案例（CGlueMgr）TD=0x6fb89eec/CHD=0x6fa80140 与 E-0031 记载一致；
+   『E-0004 存 RVA』在全库（docs/evidence、crates、evidence/）grep 仅命中
+   E-0056 自身勘误候选行——E-0004/e0004b 原文无 TD/CHD 形态记载，引证落空，
+   无可勘对象。E-0056 的 VA 形态字节结论本身正确（本探针四案例复核加强）。
+3) 连带发现（表头-4 COL 布局链，三表连续验证）：
+   0x6f97c3f4 COL(off=0,   CGlueMgr) -> 主表@0x6f97c3f8 57 槽（ctor [this+0]）
+   0x6f97c4dc COL(off=0xb4, CGlueMgr) -> vt2@0x6f97c4e0  9 槽（ctor [this+0xb4]）
+   0x6f97c504 COL(off=0,    CAdManager) -> 表@0x6f97c508 6 槽
+   CGxDeviceOpenGl 同款：0x6f95d95c COL -> 表@0x6f95d960 45 槽，槽后为内嵌
+   ASCII 串 'CGxDeviceOpenGL\CGxDeviceOpenGl.cpp'（断言源路径，非 COL）。
+   → COL.offset 与 ctor 写入精确对合，E-0031『COL.offset 与 ctor 对调矛盾』
+   系表尾读位差所致：rtti.rs read_vtable 正向扫描把『下一张表的表头-4 COL』
+   当作本表表尾 COL（类归属靠 td 名偶合成立，offset 错配一格）。
+   → E-0031 勘误①（0x6f97c4e0 归 CAdManager）翻案：该表 COL off=0xb4+td=CGlueMgr，
+   即 CGlueMgr vt2 本尊；CAdManager 真表=0x6f97c508 六槽（E-0031 未决『0x6f97c508
+   六指针表无 RTTI』即此表，实有 RTTI@0x6fa801a0）。
+   本窗不动 e0031/e0004/e0004b 原文与 rtti.rs（他窗在途面）——勘误建议登记于此，
+   待后续窗按上述字节证据修订。
+
+== 适用范围 ==
+静态文件字节（映像态 .rdata/.data/.text 判定）；不含运行时、不含 Storm.dll。
+
+== 未决 ==
+视口栈槽1 目标体 0x6f0ea310 反编译（e106b 桥 job）；CHD 内部
+BaseClassDescriptor 逐字段（沿 E-0031 未决）；CGxDeviceOpenGl 第二虚表
+0x6f95d754 区域（E-0056 未决）不在本探针范围。

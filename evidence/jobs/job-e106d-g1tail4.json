@@ -1,0 +1,12 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f0e8630"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f0e3ee0"}
+  }
+ ]
+}
