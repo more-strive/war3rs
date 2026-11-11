@@ -1,0 +1,118 @@
+{
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0e8c70"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0e8ee0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f14a500"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f14c1d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f14d030"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f150e30"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f1523c0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0e8c70"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0e8ee0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f14a500"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f14c1d0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f150e30"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f1523c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f772adc"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f772b0c"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f772adc"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f772ae8"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fa62ee4"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0e9db0"
+   }
+  }
+ ]
+}

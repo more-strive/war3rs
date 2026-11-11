@@ -1,0 +1,100 @@
+E-0126 ViewReplay+LoadSaved+ScoreScreen+Title 四屏槽3 逐事件号处理器语义表（屏级语义第十~十三屏）
+探针: evidence/parsers/probe_e0126_screen_sem.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+新 raw: out-20261111094917-e126a-screenslots-tev1.json sha256 2023ec3e2fbad248df019c6adc67c6d71cf4bb90589464183b7cb74c3ad0e340
+        out-20261111095337-e126b-screenslots-inner-688t.json sha256 5b535dfd374f205f0d9d45ed818716721e58af0e7716e444cd1e029f9d0e8192
+零桥: CSaveGame 主表 0x6f965c60+300(槽75) 活档直读=0x6f1c44f0（E-0076/E-0124 同构读法）
+
+== 跨屏定案 ==
+  ① **DAT_6fb69028（游戏模式全局）写值扩展**：ViewReplay case6 / LoadSaved case5 各写 **4**
+    （同块形：FUN_6f30fa20 注销+this[0x5d]=1+FUN_6f7c0c20(0)+FUN_6f09dd80+旗|=1+mode=4——
+     与 E-0123 CustomCampaign case5 同值同形，回放/读档退场路复用 4 值）；ScoreScreen 退场族
+    FUN_6f2e2790 写 **0x11**（新值，重入门 guard DAT_6fb69028!=0x11+读 (mode!=7) 分流）——
+    E-0123 三值 {2,7,4} 之外第四写点；Title/SS 分发器本体不写。
+  ② **离场旗标 _DAT_6fb662e8**：VR/LS 各三处 |=1（case6/7/10 与 case5/6/9——轻退场档，E-0123 分档）；
+    ScoreScreen case0xd 新形态 **&=0xfffffffe 清位**再按 FUN_6f1c2330 分支条件 |=1（清位重置回置）。
+  ③ **SetScreen=FUN_6f2e6520 消费点四处**：Title 槽3 事件1 / VR case10 / LS case9 / FUN_6f2e2790（SS 退场）；
+    E-0121 延迟切屏 write/read +0x250/+0x180 机制不在四屏（VR/LS 取消走 FUN_6f2e4650/FUN_6f2e4290
+    直切族参数 4=E-0064 槽21 N 表同值→SinglePlayer 族目标）。
+  ④ **逐屏音频 tag 对表扩展**（vt+0xd4+FUN_6f02a2f0(0)+FUN_6f3222b0(this,vol,this,tag)）：
+    E-0125 已锚 LMJoin=10/GameChatroom=0x11，本刀 + ViewReplay case9=**7** / LoadSaved case8=**6**。
+  ⑤ **孪生对**：VR case4(FUN_6f2cc180)≡LS case3(FUN_6f2cb820)、VR case5(FUN_6f2d3e60)≡LS case4(FUN_6f2d3b90)
+    ——函数 token 多重集全等（弹窗确认/弹窗结果处理共体）；LS case0 与 VR case0 同构异体
+    （FUN_6f2d8790 存档装载 vs FUN_6f2d8a60 回放装载，返回约定分判）。
+  ⑥ **Credits/GameResult 零体处置**：两屏无槽3 分发体——Credits=MainMenu case5 FUN_6f2cdac0
+    入口（E-0114 已登记 CreditsFile_V%d 装载），非 E-0064 24 屏 vtable 族成员；GameResult=
+    CGameResultDialog 对局内对话框（E-0083 vt 0x6f990c08，CDialog 构造族）非 glue 屏——
+    槽3 case 表不存在，并入不可达，按零体处置记档。
+
+== ViewReplay（0x6f2d30e0，10 case；注册 OKButton=0/CancelButton=1；槽30 入场 id=9）==
+  case 0    FUN_6f2cd490   OK=开始回放：选中名 FUN_6f29be90→FUN_6f2d8a60(this,buf,0x100,0,1,0,0,this+0x168,0) 装载准备；==0→FUN_6f090b00(0x200) 弹窗+Ordinal_578 版本串+FUN_6f29e8f0(0,0,0,4,1)
+  case 1    FUN_6f2e4650(4) Cancel=切屏族参数 4（E-0064 槽21 N 表 ViewReplay=4 同值）
+  case 2    FUN_6f2dc0a0   回放信息/标题路：FUN_6f292200()==0→FUN_6f2e74c0(0)+FUN_6f0aa130(&DAT_6f950d90) 窗口标题；选中名+FUN_6f30eab0/e360+FUN_6f1bb7e0+FUN_6f283400→FUN_6f2e74c0+DAT_6f952fb0 格式化标题（Ordinal_578(,0x10,)）
+  case 4    FUN_6f2cc180   弹窗确认路（≡LS case3 孪生）：FUN_6f30fa20(事件+0x10) 注销+param+0x14 分支——==1 且 this[3]==0x200→FUN_6f1bb0f0+FUN_6f22fb40(this+5)+FUN_6f283320(0x200 联机 GameSetup 形,成功→FUN_6f30eda0(0/1))；==1 其他→FUN_6f090b00(0x20)+FUN_6f283320(9 参)；else→FUN_6f090b00(0x100)+FUN_6f29e8f0+FUN_6f30d6f0+this[1]!=0→FUN_6f7c0e00(3)
+  case 5    FUN_6f2d3e60   弹窗路（≡LS case4 孪生）：FUN_6f30fa20(0)/(1)+param+0x14∈{0/5→FUN_6f090b00(0x100)；1→FUN_6f30eda0(*this,evt+0x10)+FUN_6f30f960 注销；else→弹窗+FUN_6f29e8f0+FUN_6f30d6f0+FUN_6f7c0e00(3)}
+  case 6    内联             LAN/对局退场块：FUN_6f30fa20(事件+0x10)+this[0x5d]=1+FUN_6f7c0c20(0)+FUN_6f09dd80+**旗|=1+DAT_6fb69028=4**（break 落 return 1）
+  case 7    内联             旗|=1+焦点音频 FUN_6f09cca0(1,0,0)（无其他调用）
+  case 8    FUN_6f2af1f0   入场 thunk FUN_6f2e9660(2,0,this,**10**)——自屏槽30 id=9 的 +1（106B 薄壳）
+  case 9    内联             焦点音频 tag**7**：vt+0xd4+FUN_6f02a2f0(0)+FUN_6f3222b0(this,(float),this,7)
+  case a    内联             旗|=1+**FUN_6f2e6520()=SetScreen** 退场路（≡LMJoin case0xd 同形）
+
+== LoadSaved（0x6f2d1d80，10 case；注册 OKButton=0/CancelButton=1；槽30 入场 id=8）==
+  case 0    FUN_6f2cce40   OK=装载选中存档：选中名 FUN_6f29bf10→会话门 FUN_6f76ecd0/6f76ed90+FUN_6f2f2830（CSaveGame 会话族邻域，E-0076）+FUN_6f1ce0f0/6f1ce170→FUN_6f2d8790(this,name,0x200,0,1,0,0,this+0x168,0)；==0→**CSaveGame vt+0x12c=槽75 FUN_6f1c44f0（IdReg 注册）**+FUN_6f7c0e00(3)
+  case 1    FUN_6f2c8cb0   Cancel=FUN_6f76ecd0（音频会话停）+切屏族 FUN_6f2e4290(4)（槽21 N 表 LoadSaved=4 同值）
+  case 2    FUN_6f2dbb90   存档装载准备路：FUN_6f292200 门+选中名→**FUN_6f1bb0f0=CSaveGame 构造（E-0060 定案）**→*(this+0x2ec)+0x658==1→FUN_6f22fb40（E-0076 槽15 联机 GameSetup 注册族；失败→槽75 调用）→成功 FUN_6f1bfba0→FUN_6f2e4ff0+FUN_6f1c62b0→FUN_6f2e74c0+6×u32→this+0x2f8..0x30c
+  case 3    FUN_6f2cb820   弹窗确认路（≡VR case4 孪生，token 集全等）
+  case 4    FUN_6f2d3b90   弹窗路（≡VR case5 孪生）
+  case 5    内联             LAN/对局退场块（≡VR case6 同块）：注销+this[0x5d]=1+FUN_6f7c0c20(0)+FUN_6f09dd80+**旗|=1+DAT_6fb69028=4**
+  case 6    内联             旗|=1+焦点音频 FUN_6f09cca0(1,0,0)（≡VR case7 同形）
+  case 7    FUN_6f2af0b0   入场 thunk FUN_6f2e9660(2,0,this,**9**)——自屏槽30 id=8 的 +1（105B 薄壳）
+  case 8    内联             焦点音频 tag**6**（vt+0xd4+FUN_6f02a2f0(0)+FUN_6f3222b0(...,6)）
+  case 9    内联             旗|=1+**SetScreen FUN_6f2e6520** 退场路
+
+== ScoreScreen（0x6f2d2950，15 case；注册 12 事件 ⊆ case；槽21 旁证=case0xd 接线）==
+  case 0    FUN_6f33bc20+FUN_6f2e7ed0(0)             Tab0=Overview 总览（tab 点击音+tab 切换体）
+  case 1    FUN_6f33bc20+FUN_6f2e7ed0(1)             Tab1（注册循环 i<4→0..3 走 0x40090064）
+  case 2    FUN_6f33bc20+FUN_6f2e7ed0(2)             Tab2
+  case 3    FUN_6f33bc20+FUN_6f2e7ed0(3)             Tab3
+  case 4    FUN_6f33bc20+FUN_6f2e7ed0(4)             Tab4（**未注册**隐藏事件——分发分支与 0..3 共体）
+  case 5    FUN_6f33b410+[0x18c]=1+FUN_6f2ecd30(0,+0x188) 列0 排序（注册双循环 i+5→5..9 走 0x400c0064；列点击音）
+  case 6    同形(1)                                    列1 排序
+  case 7    同形(2)                                    列2 排序
+  case 8    同形(3)                                    列3 排序
+  case 9    同形(4)                                    列4 排序（5 列=5Column 族）
+  case a    FUN_6f33b410+[0x18c]=0+FUN_6f2e7ed0([0x188]) 列排序方向切换（0x400c0064 单发注册）
+  case b    FUN_6f7c0480(0x3e19999a,0xc,this,0)      0.15f+0xc 通知/计时族（E-0125 case2 FUN_6f7c04xx 同族；0x40090064 注册）
+  case c    FUN_6f2dafc0→FUN_6f2e9800(1)             六子帧组隐藏：this[0x68] 门+FUN_6f29e5b0(2)+FUN_6f29ad20+FUN_6f09c700+this[0x5c]/[0x5d]/[0x5f]/[0x60]/[0x61]/[0x62] 六路 vt+0x10c(0) 使能+vt+0xd4 隐（param=0 反路 vt+0x10c(1)+vt+0xd0 显+FUN_6f2e1bc0）
+  case d    FUN_6f2c6d60                             退场/再战路：FUN_6f30d630+FUN_6f7c0c20(0)+FUN_6f09dd80+DAT_6fbe4238 门——==0→FUN_6f33d270+FUN_6f2e2790；非0→**旗&=~1**→FUN_6f1c2330→旗|=1+FUN_6f1c1cb0(1,0)+FUN_6f2e2790+FUN_6f33d270；收敛 **FUN_6f2e2790 退场族**（DAT_6fb69028!=0x11 门→FUN_6f76ecd0 音频停+旗|=1+FUN_6f12a660+FUN_6f2dea40+FUN_6f2c0920((mode!=7))+FUN_6f2c2d10 三层精灵重建+**SetScreen**+FUN_6f0ca020(0) vt+0xd4+**DAT_6fb69028=0x11**+FUN_6f023e00+FUN_6f023310(0xc,2)）
+  case e    FUN_6f2ef090                             拆除族：FUN_6f33e1b0+FUN_6f31f1d0+FUN_6f2e13b0 ×this+0x184 玩家数+FUN_6f2e9e70
+  · tab 切换体 FUN_6f2e7ed0：旧 tab(<4) vt+0xd4 隐/新 tab vt+0xd0 显（ScoreScreenTabButton%d/TabText%d）
+    +FUN_6f0bd8a0(7,this+0x2d*4,7,0,0,1) 槽位装配+诊断串 CScoreScreen.cpp:0x854+列头重建循环 uVar5<5
+    （ScoreScreen{(param!=0)+4}ColumnHeader%d——Overview=4 列/其余=5 列；param==0&&col==3&&
+    *(DAT_6fbe4238+0x3d8)!=0→**OVERVIEW_COLUMN3_TOURNAMENT** 替换）+FUN_6f2ebf00(param==2)
+    +this+0x188=param+排序重放（[0x18c]==0→FUN_6f2ed400 else FUN_6f2ecd30(*(this+0x198+param*4),param))
+    +尾派发 {0:FUN_6f2b5d60,1:FUN_6f2b6350,2:FUN_6f2b52a0,3:FUN_6f2b6020}。
+  · 列排序体 FUN_6f2ecd30：0x20 选中列翻转（FUN_6f0be360/0be2d0/0bf2f0）+*(this+0x198+tab*4)=param_1
+    +FUN_6f060920(0xc)+按 tab 分派取键 {0:FUN_6f2ed0c0,1:FUN_6f2ed2f0,2:FUN_6f2ecfa0,3:FUN_6f2ed1d0}
+    +逐玩家（this+0x184）行装配 FUN_6f0bd8a0(4,槽+0xb4,3,锚距(this+0x188==0?6f97b7fc:6f97b7e8)+0.4,...)
+    +Ordinal_403(s__I_6fb7b868) 释放——E-0102 未决⑤ 双循环第二界=5（列头 4/5 由 (param!=0)+4 定）在此闭合。
+  · 槽21（0x6f2d7970）：门 (*(this+0x288)+0xb0)&3!=0 且事件+0x10∈{0x200,0x201}→FUN_6f33b500 点击音
+    +FUN_6f2c6d60（=case0xd 同体）——取消槽与 case0xd 退场路同线（E-0064 事实③对合）。
+
+== Title（0x6f2d30c0=57 槽族槽3 基线；E-0102 未决②闭合）==
+  槽3 **无 switch**（126B）：if(*(param+8)==1){FUN_6f2e6520()=SetScreen} return 1——单一退场事件，
+  零全局读写。消费关系三面：①构造期魔法常对 0x40060064/0x400500c8（E-0015 CTitle ctor 槽2 虚调
+  注册（*this+8)(键,1)）走**类别键观察者通道**（0x40060064=ButtonFrame 类别键族，E-0108），与槽3 的
+  0x40090064 族事件通道分离；②槽27 拆除尾 FUN_6f056e00(0x40060064)/(0x400500c8) 注销两对（E-0064）；
+  ③无槽55=FDF 通道零注册（E-0064 事实③/E-0102 B 节无 Title 行）——槽3 事件 1 触发源未逐句
+  （基线槽21 转发嫌疑，未决⑤）。
+
+== 未决 ==
+  ① VR case2 业务名（回放信息/标题路）——FUN_6f292200 门语义与 DAT_6f952fb0/6f950d90 格式串字节内容未逐字；
+  ② SS tab 尾派发四填充体（FUN_6f2b5d60/6f2b6350/6f2b52a0/6f2b6020）与 FUN_6f2ed400 未展开；
+  ③ SS case0xe 拆除族内层（FUN_6f2e13b0/6f2e9e70/6f33e1b0/6f31f1d0）未逐句；
+  ④ FUN_6f2e9800 六子帧组（this+0x5c..+0x62）字段业务名与 case0xc/0xe 触发源（均无 FDF 注册）；
+  ⑤ Title 事件 1 触发源（基线槽21=0x6f2ae570 转发嫌疑）+构造期魔法常对处理器逐句（E-0015 未决②沿）；
+  ⑥ VR/LS 弹窗确认路 FUN_6f283320 会话族逐参（VR case4/LS case3 的 0x200 与 9 参形差异）；
+  ⑦ 入场 thunk id+1 关系（LS case7 id9/VR case8 id10 vs 自屏槽30 id8/9）的业务语义；
+  ⑧ FUN_6f2d8790（存档装载，0=成功）与 FUN_6f2d8a60（回放装载，0=失败）返回约定分判的字节级依据。
+
+== 断言 83/83 PASS ==

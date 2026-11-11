@@ -1,0 +1,221 @@
+# E-0128 F-FONT-GLYPH 字形栅格化消费链（GDI32 25 + IMM32 9 归因 + 栅格化路径定案）
+# 目标 sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a (13187048 B)
+# 输入：PE 直读 + evidence/raw 7 份 e128 raw（见下投递清单）
+
+  PASS sha256 前缀 e04d1716
+  PASS GDI32 名称导入恰 25
+  PASS IMM32 名称导入恰 9
+
+## [2] GDI32 25 函数名单（name -> IAT slot VA）
+  DeleteObject             0x6f94e064
+  GetStockObject           0x6f94e068
+  SelectObject             0x6f94e06c
+  SetBkColor               0x6f94e070
+  CreateFontA              0x6f94e074
+  SetTextColor             0x6f94e078
+  SetTextAlign             0x6f94e07c
+  TextOutW                 0x6f94e080
+  ChoosePixelFormat        0x6f94e084
+  DescribePixelFormat      0x6f94e088
+  GetDeviceGammaRamp       0x6f94e08c
+  MoveToEx                 0x6f94e090
+  SetBkMode                0x6f94e094
+  LineTo                   0x6f94e098
+  GetTextExtentPoint32A    0x6f94e09c
+  GetBkColor               0x6f94e0a0
+  FillRgn                  0x6f94e0a4
+  CreateSolidBrush         0x6f94e0a8
+  CreateRectRgnIndirect    0x6f94e0ac
+  CreatePen                0x6f94e0b0
+  CreateDIBitmap           0x6f94e0b4
+  CombineRgn               0x6f94e0b8
+  SetPixelFormat           0x6f94e0bc
+  GetDeviceCaps            0x6f94e0c0
+  SetDeviceGammaRamp       0x6f94e0c4
+## [2] IMM32 9 函数名单（name -> IAT slot VA）
+  ImmGetCompositionStringA 0x6f94e0cc
+  ImmGetCandidateListA     0x6f94e0d0
+  ImmGetConversionStatus   0x6f94e0d4
+  ImmGetOpenStatus         0x6f94e0d8
+  ImmGetContext            0x6f94e0dc
+  ImmNotifyIME             0x6f94e0e0
+  ImmAssociateContext      0x6f94e0e4
+  ImmAssociateContextEx    0x6f94e0e8
+  ImmReleaseContext        0x6f94e0ec
+  PASS 字形轮廓/字库安装族零静态导入 ()
+  PASS 7 份 raw 逐条 subject sha256 == Game.dll (异常 0 条)
+  PASS raw a 恰 34 条 xrefs 对齐导入槽
+  PASS Ghidra xref 总数 80（71 GDI 代码位 + 9 IMM thunk 位）
+  PASS .text abs32 位总数 105（含 34 个 thunk FF25 操作数）
+  PASS 字节位(去 GDI thunk 操作数)-2 与 Ghidra 位逐址全等（80 位，无 MOV-imm32 漏报）
+  PASS IMM32 9 thunk = FF25<IAT 槽>（0x6f772adc 起，6B 步进）
+  PASS GDI32 25 thunk = FF25<IAT 槽>（0x6f77303a 起，6B 步进）
+  PASS GDI thunk 槽集合 == GDI 导入槽集合
+  PASS IMM thunk 槽集合 == IMM 导入槽集合
+  PASS raw g 对 25 个 GDI thunk 全部 xrefs
+  PASS 25 个 GDI thunk 全部零引用（死尾跳块）
+  PASS IMM32 槽 Ghidra 引用恰为 9 个 thunk 指令位
+  PASS 含体解析 ≥ 96 位（80 xref 位 + 消费方补查）
+  PASS 全部 GDI 代码引用位已归含体函数（缺 0）
+
+## [7] GDI32 25 函数归含体表（fn -> 消费的 GDI 导入）
+  FUN_6f0e74e0 <- GetDeviceGammaRamp
+  FUN_6f0e7750 <- SetDeviceGammaRamp
+  FUN_6f0e7910 <- SetDeviceGammaRamp
+  FUN_6f0e8c70 <- SelectObject, SetBkColor, SetTextAlign, SetTextColor, TextOutW
+  FUN_6f0e8ee0 <- CreateFontA, GetStockObject
+  FUN_6f0e9720 <- SetDeviceGammaRamp
+  FUN_6f0e9db0 <- GetDeviceGammaRamp, SetDeviceGammaRamp
+  FUN_6f0ea020 <- DeleteObject, GetStockObject
+  FUN_6f0ebe20 <- GetDeviceCaps
+  FUN_6f0ebeb0 <- ChoosePixelFormat, DescribePixelFormat, SetPixelFormat
+  FUN_6f1485b0 <- FillRgn, GetStockObject
+  FUN_6f148ae0 <- DeleteObject
+  FUN_6f14a500 <- GetTextExtentPoint32A, SelectObject
+  FUN_6f14bdc0 <- DeleteObject
+  FUN_6f14c000 <- CreateSolidBrush, DeleteObject, GetBkColor, SetTextColor
+  FUN_6f14c0f0 <- CombineRgn, CreateRectRgnIndirect, CreateSolidBrush, DeleteObject, FillRgn, GetBkColor, SetBkMode
+  FUN_6f14c1d0 <- CreatePen, CreateSolidBrush, DeleteObject, GetBkColor, GetTextExtentPoint32A, LineTo, MoveToEx, SelectObject, SetTextColor
+  FUN_6f14d030 <- SetBkColor, SetTextColor
+  FUN_6f14d0b0 <- SetBkColor, SetTextColor
+  FUN_6f14f3b0 <- DeleteObject
+  FUN_6f14fa60 <- GetStockObject
+  FUN_6f14fb80 <- DeleteObject
+  FUN_6f14fbd0 <- DeleteObject
+  FUN_6f14fd80 <- DeleteObject
+  FUN_6f14fe50 <- DeleteObject
+  FUN_6f150e30 <- CreateDIBitmap
+  FUN_6f1523c0 <- CreateDIBitmap
+  PASS GDI 25 函数每个至少 1 引用位（无死导入）
+
+## [7] 槽级：GDI 函数 -> 引用体
+  ChoosePixelFormat        FUN_6f0ebeb0
+  CombineRgn               FUN_6f14c0f0
+  CreateDIBitmap           FUN_6f150e30,FUN_6f1523c0
+  CreateFontA              FUN_6f0e8ee0
+  CreatePen                FUN_6f14c1d0
+  CreateRectRgnIndirect    FUN_6f14c0f0
+  CreateSolidBrush         FUN_6f14c000,FUN_6f14c0f0,FUN_6f14c1d0
+  DeleteObject             FUN_6f0ea020,FUN_6f148ae0,FUN_6f14bdc0,FUN_6f14c000,FUN_6f14c0f0,FUN_6f14c1d0,FUN_6f14f3b0,FUN_6f14fb80,FUN_6f14fbd0,FUN_6f14fd80,FUN_6f14fe50
+  DescribePixelFormat      FUN_6f0ebeb0
+  FillRgn                  FUN_6f1485b0,FUN_6f14c0f0
+  GetBkColor               FUN_6f14c000,FUN_6f14c0f0,FUN_6f14c1d0
+  GetDeviceCaps            FUN_6f0ebe20
+  GetDeviceGammaRamp       FUN_6f0e74e0,FUN_6f0e9db0
+  GetStockObject           FUN_6f0e8ee0,FUN_6f0ea020,FUN_6f1485b0,FUN_6f14fa60
+  GetTextExtentPoint32A    FUN_6f14a500,FUN_6f14c1d0
+  LineTo                   FUN_6f14c1d0
+  MoveToEx                 FUN_6f14c1d0
+  SelectObject             FUN_6f0e8c70,FUN_6f14a500,FUN_6f14c1d0
+  SetBkColor               FUN_6f0e8c70,FUN_6f14d030,FUN_6f14d0b0
+  SetBkMode                FUN_6f14c0f0
+  SetDeviceGammaRamp       FUN_6f0e7750,FUN_6f0e7910,FUN_6f0e9720,FUN_6f0e9db0
+  SetPixelFormat           FUN_6f0ebeb0
+  SetTextAlign             FUN_6f0e8c70
+  SetTextColor             FUN_6f0e8c70,FUN_6f14c000,FUN_6f14c1d0,FUN_6f14d030,FUN_6f14d0b0
+  TextOutW                 FUN_6f0e8c70
+  PASS IMM32 thunk 调用位全量 30 位（GetContext4+CompStr6+Release8+CandList4+NotifyIME2+OpenStatus1+ConvStatus1+AssocCtx3+AssocCtxEx1）
+  PASS IMM32 thunk 调用位全部归含体（缺 0）
+
+## [8] IMM32 9 函数归含体表（thunk 调用体 -> 调用位）
+  FUN_6f0af490 <- 4 位 0x6f0af582,0x6f0af5cc,0x6f0af660,0x6f0af6d5
+  FUN_6f0afe20 <- 8 位 0x6f0afe48,0x6f0afe82,0x6f0afeb3,0x6f0afec4,0x6f0afee6,0x6f0afef1,0x6f0aff34,0x6f0b0044
+  FUN_6f0b0770 <- 9 位 0x6f0b0780,0x6f0b0799,0x6f0b07ad,0x6f0b07fe,0x6f0b082a,0x6f0b08b3,0x6f0b08dc,0x6f0b0a08,0x6f0b0a45
+  FUN_6f0b1120 <- 5 位 0x6f0b1153,0x6f0b1163,0x6f0b117e,0x6f0b11e1,0x6f0b120d
+  FUN_6f153260 <- 1 位 0x6f15326c
+  FUN_6f153280 <- 2 位 0x6f15329c,0x6f1532a5
+  FUN_6f1534e0 <- 1 位 0x6f1534ea
+
+## [8] IMM32 消费体 vtable 位零桥 RTTI
+  0x6f95bd1c -> .?AVCEditBox@@
+  0x6f95bdcc -> .?AVCEditBox@@
+  0x6f976154 -> .?AVCGlueEditBoxWar3@@
+  0x6f976204 -> .?AVCGlueEditBoxWar3@@
+  0x6f9772d8 -> .?AVCSlashChatBox@@
+  0x6f977388 -> .?AVCSlashChatBox@@
+  0x6f97e254 -> .?AVCBattleNetChatEditBox@@
+  0x6f97e304 -> .?AVCBattleNetChatEditBox@@
+  0x6f98fbdc -> .?AVCChatEditBox@@
+  0x6f98fc8c -> .?AVCChatEditBox@@
+  PASS IMM32 消费体挂 5 个 EditBox 族类 vtable
+
+## [9] OsGui 带 GDI 绘制体 vtable 位零桥 RTTI
+  0x6f9623b0 -> .?AVCOsImageButton@@ (fn 0x6f14bdc0)
+  0x6f96242c -> .?AVCOsStaticText@@ (fn 0x6f14d0b0)
+  0x6f9627ac -> .?AVCOsTextButton@@ (fn 0x6f14c1d0)
+  0x6f962810 -> .?AVCOsStaticBox@@ (fn 0x6f14c0f0)
+  0x6f962b30 -> .?AVCOsKeyChooser@@ (fn 0x6f14c000)
+  0x6f962b34 -> .?AVCOsKeyChooser@@ (fn 0x6f14d030)
+  PASS OsGui 带挂 COs* 5 类 vtable
+  PASS GxuFont/CGxFont 字形带 [0x6f0c0000,0x6f0e4000) 内 GDI/IMM 引用位 = 0 (none)
+  带 W32 captions/gamma/pixel 0x6f0e7xxx-0x6f0ebfxx Ghidra 位 21
+  带 IME edit 带体 0x6f0af-0x6f0b12                   Ghidra 位 0
+  带 第二泵 AssociateContext 0x6f153xxx                Ghidra 位 0
+  带 OsGui 0x6f148-0x6f152x                         Ghidra 位 50
+  带 IMM/GDI thunk 块 0x6f772-0x6f773                Ghidra 位 9
+  PASS Ghidra 位全部落入五带（外 none）
+  PASS 关键体在库 9 个（0x6f0cebd0/0x6f0d9360/0x6f0e2b10/0x6f0d6650/0x6f0d94f0/0x6f0dd110/0x6f0d76d0/0x6f0d7870/0x6f0da530）
+
+## [11] 关键体标记
+  PASS 体 0x6f0cebd0 标记 _AUCGxFont_,FUN_6f0da530
+  PASS 体 0x6f0d9360 标记 IGxuFont.h,FUN_6f0e2b10
+  PASS 体 0x6f0e2b10 标记 IGxuFontGlyph.cpp,0.015625
+  PASS 体 0x6f0dd110 标记 GxuFontUtil.cpp
+  PASS 体 0x6f0d94f0 标记 _AUCGxString_
+  PASS 体 0x6f0d76d0 标记 DAT_6fbbd35c
+  PASS 体 0x6f0d6650 标记 -1.0
+  PASS 体 0x6f0da530 标记 FUN_6f0e1bd0
+  PASS 体 0x6f0e8c70 标记 DrawCaptions,TextOutW
+  PASS 体 0x6f0e8ee0 标记 CreateFontA,GetStockObject,GetACP
+  PASS 体 0x6f1523c0 标记 OsGui.cpp,CreateDIBitmap
+
+  PASS 全文件 "DrawCaptions\n" 字节存在（file_off 9825704）
+  PASS 0x6fa62ee4 = 'truetype\0'
+  PASS 'truetype' 串 .text abs32 引用 = 0（死串）
+
+  PASS CreateFontA 唯一代码引用体 = FUN_6f0e8ee0
+  PASS TextOutW 唯一代码引用体 = FUN_6f0e8c70（DrawCaptions）
+  PASS GetTextExtentPoint32A 引用体全在 OsGui 带（0x6f14a500/0x6f14c1d0）
+
+## [13] IMM32 消费体 caller 位（raw f xrefs）
+  fn 0x6f0af490 <- 0x6f95bd1c,0x6f976154,0x6f9772d8,0x6f97e254,0x6f98fbdc
+  fn 0x6f0afe20 <- 0x6f0af714
+  fn 0x6f0b0770 <- 0x6f0af6e8
+  fn 0x6f0b1120 <- 0x6f95bdcc,0x6f976204,0x6f977388,0x6f97e304,0x6f98fc8c
+  fn 0x6f0e8ee0 <- 0x6f0ea0e7
+  fn 0x6f153260 <- 0x6f059a80
+  fn 0x6f153280 <- 0x6f0aedb1,0x6f0af405,0x6f0af485,0x6f0afb50,0x6f0afba5
+  PASS FUN_6f0af490/FUN_6f0b1120 挂 CEditBox vtable 槽 24/68（0x6f95bcbc 表）
+
+## 投递清单（job -> raw，sha256 前 12）
+  raw out-20261111094634-e128a-fontglyph-xrefs-pu52.json 4b9b1c158c0b
+  raw out-20261111094931-e128b-fontglyph-callers-gq4k.json 716fdd4a848d
+  raw out-20261111095056-e128c-fontglyph-gdibodies-af0y.json c52e0004f375
+  raw out-20261111095221-e128d-fontglyph-consumers-vf8i.json ef9d156ff650
+  raw out-20261111095326-e128e-fontglyph-tail-fbcg.json 18a2b149d1cc
+  raw out-20261111095415-e128f-fontglyph-immcallers-lhq5.json 3c5f636107e5
+  raw out-20261111095907-e128g-fontglyph-thunks-3m3e.json 078214d0fe7b
+  raw out-20261111100521-e128h-fontglyph-immres-4vcn.json 1232a2452a19
+  job job-e128a-fontglyph-xrefs.json
+  job job-e128b-fontglyph-callers.json
+  job job-e128c-fontglyph-gdibodies.json
+  job job-e128d-fontglyph-consumers.json
+  job job-e128e-fontglyph-tail.json
+  job job-e128f-fontglyph-immcallers.json
+  job job-e128g-fontglyph-thunks.json
+  job job-e128h-fontglyph-immres.json
+
+## 定案
+  栅格化路径 = 自有引擎（GxuFontUtil 族）。GDI32 25 + IMM32 9 全部引用位
+  落在三组非引擎面：W32 窗带（gamma/像素格式/BlizPlay DrawCaptions 启动字幕）、
+  OsGui 带（COs* Win32 控件族：COsTextButton/COsStaticText/COsStaticBox/
+  COsImageButton/COsKeyChooser，含 1bpp CreateDIBitmap 掩码 W32\OsGui.cpp:0xf29）、
+  EditBox 族 IME 面（CEditBox/CGlueEditBoxWar3/CSlashChatBox/
+  CBattleNetChatEditBox/CChatEditBox vtable 槽 24=FUN_6f0af490、槽 68=FUN_6f0b1120）。
+  引擎 UI 文本链（CTextFrame vtable 槽 66→FUN_6f17f6e0→GxuFontUtil 带）
+  与字形带 5 函数零 GDI/IMM 引用；GetGlyphOutline*/ExtTextOut* 零静态导入；
+  GDI thunk 块 0x6f77303a..0x6f7730d1（25×FF25）全死；
+  IMM thunk 块 0x6f772adc..0x6f772b11（9×FF25）为 IMM32 唯一引用形态。
+
+## 断言
+  PASS 44 / FAIL 0

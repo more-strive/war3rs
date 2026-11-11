@@ -1,0 +1,168 @@
+{
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77303c"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773042"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773048"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77304e"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773054"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77305a"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773060"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773066"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77306c"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773072"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773078"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77307e"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773084"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77308a"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773090"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f773096"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f77309c"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730a2"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730a8"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730ae"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730b4"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730ba"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730c0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730c6"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f7730cc"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f772adc",
+    "length": 54
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f77303c",
+    "length": 150
+   }
+  }
+ ]
+}
