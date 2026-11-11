@@ -19,12 +19,15 @@
 //! `font`（字体装载序：SIMPLEFONTSTRINGREGHASH/TSExplicitList\<SIMPLEFONT\> 注册表面 ×
 //! war3skins 消费面 × FRIZQT 回退链 × 名字→文件绑定缺位显式表达）、
 //! `assetreg`（渲染资产链：版本化名注册表 × 双池分配器 × intern/负缓存 ×
-//! cinematic 请求对象链静态契约）。
+//! cinematic 请求对象链静态契约）、
+//! `devchain`（渲染设备链：总装/重启/释放 × 后端选择器 × 偏好→模式最近邻
+//! 匹配 × GDI/D3D9 双源枚举 × GL 能力四 needle × 模式缓存 × 清屏色）。
 
 pub mod assetreg;
 pub mod audio;
 pub mod blp;
 pub mod boot;
+pub mod devchain;
 pub mod dialog;
 pub mod fdf;
 pub mod font;
