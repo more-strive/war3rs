@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0154 a——0x2f2c 三站体分解（+0x10e 生产者）+ GetOrAdd 五核 callers 全列（活插入面）+ FUN_6f182c60 callers（bit22 宿主链）+ FUN_6f339500 汇编重试",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c91f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2cdf10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2cdf80" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f32d3d0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f32d470" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f32d510" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f32d650" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f32d790" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f182c60" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f339500" } }
+  ]
+}

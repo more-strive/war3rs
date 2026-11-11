@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0156 a——插入真实用户两体+第二层 wrapper+sink 带队列候选三体",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f322220" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32a2b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f330b30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f292970" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f294050" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f294610" } }
+  ]
+}

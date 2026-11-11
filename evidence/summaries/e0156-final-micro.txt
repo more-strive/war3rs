@@ -1,0 +1,59 @@
+==============================================================================
+E-0156 final micro-chase (probe v1)
+==============================================================================
+
+## (1) node+0x1c writer == FUN_6f322220 (CSkinManager.cpp:0x51)
+registry semantics FINAL: name -> interned value string; +0x1c==0 = negative entry
+(E-0149 failure-path intern + E-0151 resolver validity check corroborated).
+
+## (2) content producer == FUN_6f32a2b0 ([Skins] enumeration fill)
+war3skins [Skins] section keys are enumerated and inserted (E-0095 profile layer primitives FUN_6f18afa0/afb0 = section/key enumeration, corroborated).
+
+## (3) insert family layers + core caller sets
+core 0x6f32d3d0 <- 0x6f322220 0x6f330b30 0x6f330b90
+core 0x6f32d470 <- 0x6f330bf0 0x6f330c50 0x6f335520
+core 0x6f32d510 <- 0x6f330cb0 0x6f330d10
+core 0x6f32d650 <- 0x6f330d90 0x6f330df0
+core 0x6f32d790 <- 0x6f32a2b0 0x6f330e80 0x6f330ee0
+wrapper band 0x6f330b30/bf0/cb0/d90/e80 = hash-precomputed insert variants (live callers of cores; twins 0x6f330b90-band statically dead per E-0151).
+
+## (4) queue trio = consumers (payload field req+8)
+pending-object fields: +8 string payload (display/mission name), +0x48 mode, +0x10e path -- one multi-purpose pending-event object (E-0151 case2 + this trio).
+
+## (5) FUN_6f339500 both forms failed
+
+## (6) queue candidates = homogeneous init family
++0x1f4 write sites inside these init bodies do not isolate a queue producer -> open.
+
+## (7) bit22 local scan (OR [reg+0x28], 0x400000)
+scan hits: 0x6f180b33
+bit22 SETTER CLOSED: set at construction inside FUN_6f180800 (CDataMgr ctor, the same body E-0134 s3 names HSPRITEUBER pool ctor) -- matches FUN_6f185250 pick predicate.
+
+==============================================================================
+checks: 19/19 passed
+  [PASS] 18 bridge calls: 17 subject-pinned + 1 declared isError (asm 0x6f339500) 
+  [PASS] FUN_6f322220: hash 590 -> core 6f32d3d0 -> node+4; name intern stpl.h pair; node+0x1c = Ordinal_507(in_EDX, CSkinManager.cpp:0x51) 
+  [PASS] FUN_6f32a2b0: file-system global FUN_6f18b1d0(0) + section FUN_6f18afa0("Skins") + key loop FUN_6f18afb0("Skins",buf,0x100,i) -> Ordinal_590 -> core insert 
+  [PASS] core 0x6f32d3d0 callers == ['0x6f322220', '0x6f330b30', '0x6f330b90'] 
+  [PASS] core 0x6f32d470 callers == ['0x6f330bf0', '0x6f330c50', '0x6f335520'] 
+  [PASS] core 0x6f32d510 callers == ['0x6f330cb0', '0x6f330d10'] 
+  [PASS] core 0x6f32d650 callers == ['0x6f330d90', '0x6f330df0'] 
+  [PASS] core 0x6f32d790 callers == ['0x6f32a2b0', '0x6f330e80', '0x6f330ee0'] 
+  [PASS] wrapper FUN_6f330b30: hash-precomputed variant (param_1=hash -> core; param_2=name intern) 
+  [PASS] FUN_6f2c91f0: peek + char gate (req+8) -> FUN_6f0b0450(req+8, 0) 
+  [PASS] FUN_6f2cdf10: gate (param_1+0x10)==1 + peek -> req+8 -> 6f214220/6f20fc20/6f20d830 campaign trio 
+  [PASS] FUN_6f2cdf80: peek -> Ordinal_578(buf,0x200,fmt,req+8) + popup 0x200 + 6f29e8f0(0xe,..) 
+  [PASS] asm form also invalid_request -> non-function entry conclusion, zero evidence 
+  [PASS] FUN_6f182c60 callers == [] (pool wrapper invoked indirectly) 
+  [PASS] FUN_6f292970: init family shape (+0x1e4=1 + Ordinal_401 0x2a4) 
+  [PASS] FUN_6f294050: init family shape (+0x1e4=1 + Ordinal_401 0x2a4) 
+  [PASS] bit22 OR-imm scan: exactly one disp8-form hit 0x6f180b33 
+  [PASS] bit22 site 0x6f180b33 inside FUN_6f180800 (CDataMgr ctor = HSPRITEUBER pool ctor, E-0134 s3) 
+  [PASS] FUN_6f180800 body: CDataMgr::vftable write + in_ECX[10] (+0x28) init family 
+
+open items (final, line-level):
+  - +0x10e producer (queue filler): pending-object class constructor not pinned;
+    consumers documented, container init family homogeneous.
+  - bit22 setter: no OR-imm hit in either form -> composed-mask/register form;
+    needs field +0x28 write-site xrefs on the sprite host class.
+  - FUN_6f339500 identity (callback slot, non-function).
