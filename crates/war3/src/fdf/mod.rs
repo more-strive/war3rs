@@ -20,6 +20,7 @@
 pub mod apply;
 pub mod dfa;
 pub mod fields;
+pub mod layout;
 pub mod lexer;
 pub mod native;
 pub mod registry;
