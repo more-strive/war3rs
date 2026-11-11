@@ -19,7 +19,7 @@
 | G1 设备链证据闭合 | Game.dll 窗口创建（RegisterClass/CreateWindowExA）→ 像素格式（ChoosePixelFormat/SetPixelFormat）→ wgl 上下文（wglCreateContext/MakeCurrent）→ 显示模式（ChangeDisplaySettings*/EnumDisplaySettings*）→ 帧呈现循环的 REA 调用链 | **E-0011 导入面 + E-0012 结构面 + E-0018 语义面（wndproc/总装/GL 扩展/模式表 24 行/gamma 公式）已锚；收尾 E-0021 起（GL 初始状态/偏好 gamma 消费/上游链）** |
 | G2 首屏契约闭合 | 首屏画什么、资源身份、坐标锚点全部有证据（FDF 文法 + glue 精灵层 `GlueSpriteLayer{Background,TopLeft,TopRight}`） | E-0007 语料 + E-0008/0009 在跑工作 |
 | G3 无 GPU 前置件完成 | BLP 解码、FDF 解析器、字体——全部可无头实现、真档哈希验收，不需要 wgpu 在场 | 后续证据项 |
-| G4 ADR 固化 | 「固定管线状态模型层 + wgpu 默认后端」正式立 ADR（新 regime 首条），含翻转条件 | G1+G2 落地后 |
+| G4 ADR 固化 | 「固定管线状态模型层 + wgpu 默认后端」正式立渲染 ADR（ADR-0001 已占首条，本条顺延编号），含翻转条件 | G1+G2 落地后 |
 
 ## 队列关系
 
