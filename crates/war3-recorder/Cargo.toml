@@ -1,0 +1,39 @@
+[package]
+name = "war3-recorder"
+version.workspace = true
+edition.workspace = true
+description = "原版侧动态验证 recorder（E-0107/ADR-0001）：SendInput/PostMessage 回放 + DXGI 帧哈希 + WASAPI loopback PCM 段哈希 + 事件流；不入成品包（成品资产策略 A）"
+
+[[bin]]
+name = "war3-recorder"
+path = "src/main.rs"
+
+[dependencies]
+# 帧哈希/PCM 段哈希（E-0107；固定精确版本，同 war3 crate jpeg-decoder 写法）
+sha2 = "=0.10.9"
+# 场景解析 + 事实流 schema 单一定义点（crates/war3 harness 模块；JSON 序列化
+# 走 war3 内置严格子集，键定序）
+war3 = { path = "../war3", features = ["harness"] }
+
+# windows-sys 0.59 上游无 Win32_Graphics_Dxgi/Direct3D11 feature（docs.rs 核验，
+# 本机 rsproxy 缓存 checksum 与官方一致）；COM 接口面（DXGI 复制/WASAPI 回路）
+# 由 windows crate 0.59 提供，固定精确版本。SendInput 等简单调用也走同一家族。
+# Dxgi_Common：D3D11 纹理描述与 DXGI_OUTDUPL_DESC 共享结构所在门；
+# Gdi：ScreenToClient（鼠标 PostMessage 客户区换算）。
+windows = { version = "=0.59.0", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_System_Performance",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

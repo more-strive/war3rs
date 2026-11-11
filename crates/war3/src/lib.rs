@@ -26,6 +26,8 @@ pub mod framedef;
 pub mod frametype;
 pub mod gamemain;
 pub mod glue;
+#[cfg(feature = "harness")]
+pub mod harness;
 pub mod imports;
 pub mod loader;
 pub mod mpq;

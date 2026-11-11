@@ -1,0 +1,602 @@
+{
+  "events": [
+    {
+      "payload": {
+        "kind": "key_down",
+        "vk": 9
+      },
+      "t_us": 2000967
+    },
+    {
+      "payload": {
+        "kind": "key_up",
+        "vk": 9
+      },
+      "t_us": 2062095
+    },
+    {
+      "payload": {
+        "kind": "key_down",
+        "vk": 13
+      },
+      "t_us": 2301756
+    },
+    {
+      "payload": {
+        "kind": "key_up",
+        "vk": 13
+      },
+      "t_us": 2360494
+    },
+    {
+      "payload": {
+        "kind": "key_down",
+        "vk": 27
+      },
+      "t_us": 5000927
+    },
+    {
+      "payload": {
+        "kind": "key_up",
+        "vk": 27
+      },
+      "t_us": 5060462
+    }
+  ],
+  "frames": [
+    {
+      "height": 1343,
+      "index": 0,
+      "sha256": "2e2a7a09380d3dc58af6667c71183ac5f330ceb72c11ecb6487f7c96a3971404",
+      "t_us": 361789,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 1,
+      "sha256": "10eaa1e84ec502d569ccaa0d65cbe5ba9e5ccb8c2fad2f5cd1121b08e2bba96a",
+      "t_us": 586275,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 2,
+      "sha256": "51881d09c882dbd85de3131280710e5233070db6f1f68b8de1859c246870337c",
+      "t_us": 819538,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 3,
+      "sha256": "aa398777017752a5a3478a937c9d8662abdaaa3f9ff77968b7ffafe47263c9f6",
+      "t_us": 1084434,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 4,
+      "sha256": "433bb6bb4203dc067c97fbcbcccf7ce2560d270c526085505d8c011ad9ae2a81",
+      "t_us": 1312067,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 5,
+      "sha256": "092a4cacc80f447d2c5e563fc912edf67afdd1d1b615ee882232899465b55b59",
+      "t_us": 1529888,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 6,
+      "sha256": "eef9882757328a20c6e4e9dafd093875d22105cfa7e0945e0178c1918b4e0a67",
+      "t_us": 1745357,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 7,
+      "sha256": "48c166a553ff1bf774b99755b7b2096eba7588d8fb09c288917932dc4637ec90",
+      "t_us": 1967521,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 8,
+      "sha256": "2fd7b71e3466c649988e5e191717d3cc36b39cd20e962fe48068b0c9c43697ed",
+      "t_us": 2202968,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 9,
+      "sha256": "e31043efd498fc1980a106f265cea008b8de9dc67efcc04a5c13f7e53cd6801b",
+      "t_us": 2432713,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 10,
+      "sha256": "3222485d1bbdc1edeca0dd5656cf8cd3d8ecb7718f90a8c93df18ee7b8f29458",
+      "t_us": 2676408,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 11,
+      "sha256": "78959db426887140accb09dcd13bd0326fa49e4e964e82f957780ccbefa6c1b1",
+      "t_us": 2901451,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 12,
+      "sha256": "afb039eba097897237566cc1e3d664f53a2885f293579875f15f3c0dd5f19863",
+      "t_us": 3134007,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 13,
+      "sha256": "e309b5aa307050a5abfd839ed19f08030826bc763b52cf3c8ef54eba106e3047",
+      "t_us": 3369105,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 14,
+      "sha256": "e239eabe40c1428a184e2cb8724d771110dfc009fa46cfffcd3e99175002e8a7",
+      "t_us": 3595637,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 15,
+      "sha256": "4495943f416d4b3b6ba476e22911a0196df6a4b8d62501a1aa3d2e1a3f1b2f19",
+      "t_us": 3820140,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 16,
+      "sha256": "c518c3dfea2c560112d78a3b2c1e3391be2ec88ce39b14d7989658630a8f7305",
+      "t_us": 4054844,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 17,
+      "sha256": "2638716fe24e37ff943c85be57ba67d1130c7047b798d707c4a8fee2467416ba",
+      "t_us": 4283948,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 18,
+      "sha256": "f2dbe2c571b6a8bba411f8dc63b8eac03584bf81fd0c3db79700bdc7c2bd17f3",
+      "t_us": 4511489,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 19,
+      "sha256": "20ca38aeb8ef149e2bf00b5eae63accf64c588ca28d5d2c1b5689957d928f7a5",
+      "t_us": 4736777,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 20,
+      "sha256": "175e4043ed926cd5ec03120b0463ef45e281d216bbd270b1d3527fb5155afcba",
+      "t_us": 4962016,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 21,
+      "sha256": "bf3d44fe47354f352aa72b195ee9cedb8304b9254ae5b7795cbd6371eb20814a",
+      "t_us": 5187655,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 22,
+      "sha256": "711adacc769ec3d1f0e5036518d5e0a7085e8bc4a6fc1bcd84125cb45c9f3213",
+      "t_us": 5418540,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 23,
+      "sha256": "d3f655a4f5da872ef8ddd9c3bc42ed53dc2a6ae491beda435cdafbdd1dfd053b",
+      "t_us": 5653654,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 24,
+      "sha256": "d876431d00f26127b04483c4c2c5e1f65721f4f242b9d71bf2a20f5602fed3d0",
+      "t_us": 5892290,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 25,
+      "sha256": "3afd9ed164f864aab2e0450a7c1c801d60873996858cc18df02538f8a46e846f",
+      "t_us": 6142056,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 26,
+      "sha256": "e82e4e06f4d339629677c55097e601ca0db9f56f1470ae431a26721b30f21b38",
+      "t_us": 6366174,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 27,
+      "sha256": "8fbea65b2cc149454d41514818795e9455a40b6ce4c8541eea519c3fc1f9c74c",
+      "t_us": 6592787,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 28,
+      "sha256": "e20f66ad8c5094c5ba145a1210d4b0d15dc954d2d2b86b723b59697a416590df",
+      "t_us": 6807978,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 29,
+      "sha256": "b6cafc172a9da5c513170ec47bbb92db1e8393ab7a28cd47a375e7b1f332bb8b",
+      "t_us": 7040749,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 30,
+      "sha256": "b208823866005a7b0f8842900caa3572cdf69c8ea4947402383d46ebea446589",
+      "t_us": 7267366,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 31,
+      "sha256": "a1756867f66fa2ddbad97cee65739c9c2e19b7ccf3701cf9a55cc9d8f7b104c8",
+      "t_us": 7492830,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 32,
+      "sha256": "aac4cd8a86b725fd9bb3e508c4f7354896b588e206f58f32d1c0c9feb61a00be",
+      "t_us": 7714453,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 33,
+      "sha256": "d9eaff0201c9dfeba381ebff6ccbb9188b5824573cdb41df9f22bc0cac1c94cc",
+      "t_us": 7951764,
+      "width": 2304
+    },
+    {
+      "height": 1343,
+      "index": 34,
+      "sha256": "c5b24cc5744a336c358c8422248df654ac6c89d63e628f2b0ba185bd519a1ce0",
+      "t_us": 8184197,
+      "width": 2304
+    }
+  ],
+  "meta": {
+    "capture_end_ms": 8060,
+    "full_frame": false,
+    "inject": "sendinput",
+    "pcm_format": "f32le_48000_2",
+    "pcm_segment_ms": 200,
+    "recorder_version": "0.1.0",
+    "tail_ms": 3000,
+    "window_class": "Warcraft III",
+    "window_found": true,
+    "window_rect": [
+      441,
+      441,
+      2745,
+      1784
+    ]
+  },
+  "pcm": [
+    {
+      "format": "f32le_48000_2",
+      "index": 0,
+      "samples_per_channel": 9600,
+      "sha256": "4b3ed173b96e4d1ca79316d5a3985dd1f2a8c90e6bd290fcec92115ffc728cc0",
+      "t_us": 0
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 1,
+      "samples_per_channel": 9600,
+      "sha256": "1dad25a87e0c3e586f1cf7a76c34532a1a91dcbe4bd7d97c107eb8046924f83b",
+      "t_us": 200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 2,
+      "samples_per_channel": 9600,
+      "sha256": "6c91ceca09f92abcd8d0a68cce22a7b14568dd44b44b844243a3171702050666",
+      "t_us": 400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 3,
+      "samples_per_channel": 9600,
+      "sha256": "7b6cb2de8305695b67bc1703a594c240cc0bb35b2b07957857f6b55eccd5afe4",
+      "t_us": 600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 4,
+      "samples_per_channel": 9600,
+      "sha256": "ce9b3b138f9a94be03311146c32d541ab3c5565710883e701bf6830fc814944a",
+      "t_us": 800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 5,
+      "samples_per_channel": 9600,
+      "sha256": "c6e2d69f7846b217d68e352c3d4024691a537cde715695230a9949327e010678",
+      "t_us": 1000000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 6,
+      "samples_per_channel": 9600,
+      "sha256": "29bcaf56021b99df884adbc01860c9b1eda68aad95f8c6e236d8677216c1a831",
+      "t_us": 1200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 7,
+      "samples_per_channel": 9600,
+      "sha256": "af808b4940533772ce5d811454cad8b86acc4344e07220bfb1aca72502a444a4",
+      "t_us": 1400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 8,
+      "samples_per_channel": 9600,
+      "sha256": "0b38e54fb3aec4788fe02a6a45b2f75a2a7aec04fb3fdeda077cd471e3a0b2ed",
+      "t_us": 1600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 9,
+      "samples_per_channel": 9600,
+      "sha256": "c1c28979380a8b3adad4b3a638227b68c5744f7a41d86c466502f877a0449ec4",
+      "t_us": 1800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 10,
+      "samples_per_channel": 9600,
+      "sha256": "47e74d0197c9ece0cc65f44d5f9ba8a216e572aca79bdef63b539ceb09aa6a10",
+      "t_us": 2000000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 11,
+      "samples_per_channel": 9600,
+      "sha256": "7c6b029beb43615e03a4d42c05cb9ca90dee6a75bc30f13f34bcb05cfa820d66",
+      "t_us": 2200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 12,
+      "samples_per_channel": 9600,
+      "sha256": "c6245ed5625dde49b0a5a43953e1110ebf9b3832662db285c41747558bb3e896",
+      "t_us": 2400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 13,
+      "samples_per_channel": 9600,
+      "sha256": "e011e5adcb21076e46fa041df8c6f8a578a6c2d3e81bf054bef768e811b81b51",
+      "t_us": 2600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 14,
+      "samples_per_channel": 9600,
+      "sha256": "4a4a7777b72ccc8dba8bacf2b481058a10638613c246f633496d0a35834acc04",
+      "t_us": 2800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 15,
+      "samples_per_channel": 9600,
+      "sha256": "01c63ccecb3e12795a0a3c3a1c7dd06cfcd23681b72585e38aaa7e63555b07b9",
+      "t_us": 3000000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 16,
+      "samples_per_channel": 9600,
+      "sha256": "a5ee2b0ec6bcc16cd525864a22bae71a735d1fbe9ca1567da0c0fc3ba5394910",
+      "t_us": 3200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 17,
+      "samples_per_channel": 9600,
+      "sha256": "a9acb57670e9a75e2ef13fa7f23d44e504923b389cc5e82095d29dd71791a4d1",
+      "t_us": 3400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 18,
+      "samples_per_channel": 9600,
+      "sha256": "ab3e5432b513ad40ed28aa0fcc702fec5c00a1e419974eb00c30ccd2f98f5c87",
+      "t_us": 3600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 19,
+      "samples_per_channel": 9600,
+      "sha256": "e4fc3c9a75758adc4bb5df03c70b3cf6d12e56699b7fc80e66ef89b5c98a176f",
+      "t_us": 3800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 20,
+      "samples_per_channel": 9600,
+      "sha256": "e84832990b9beb9866425aef6681feccb99708457ed8bc3aa6c222ef393b5f65",
+      "t_us": 4000000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 21,
+      "samples_per_channel": 9600,
+      "sha256": "9f3fcf5d4a9ca829cd9b96667efe7658f034def29773106a83111bcbdea78256",
+      "t_us": 4200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 22,
+      "samples_per_channel": 9600,
+      "sha256": "07454bb31a1d435aa8c5ad659de0cf3cc939364df339bf38b5800d0ee9ffa481",
+      "t_us": 4400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 23,
+      "samples_per_channel": 9600,
+      "sha256": "512bcec488eb00a11b633b9c5b9d03cef407e31c6b562486591eebd792615fac",
+      "t_us": 4600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 24,
+      "samples_per_channel": 9600,
+      "sha256": "ede3be140fccc234ab16457b20b39de6ed7682fedaa3e8637810fcde1a5b7201",
+      "t_us": 4800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 25,
+      "samples_per_channel": 9600,
+      "sha256": "3d96e3526b894172275cdce96351a82932ff795e97451b74e5b11c29971d7424",
+      "t_us": 5000000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 26,
+      "samples_per_channel": 9600,
+      "sha256": "0b1b7183ce92c5ccdf050e141c52255e0a9e9c9772983f99c8f6eaadc2bdd7bc",
+      "t_us": 5200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 27,
+      "samples_per_channel": 9600,
+      "sha256": "a04faedd23cfc326790b17f2dd3272cde6cd792c569ffafe43bc13426f365837",
+      "t_us": 5400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 28,
+      "samples_per_channel": 9600,
+      "sha256": "4c11fe9414bfa390e952b97ca6646877dc708ec5d012d6f5c0cf93ac0f8cd464",
+      "t_us": 5600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 29,
+      "samples_per_channel": 9600,
+      "sha256": "757cf6ea09ff522a2e85a5bef50889ac360a2d78d2aaf394fda6087b258b09f9",
+      "t_us": 5800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 30,
+      "samples_per_channel": 9600,
+      "sha256": "be0f34e1dae5b09d8fa988b7d55136d93374c1e5cb5bb4fd36a296e53a8cc933",
+      "t_us": 6000000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 31,
+      "samples_per_channel": 9600,
+      "sha256": "f3ca023ef1a757cee1e28e8c9c15df77edc1872e41d28e71528c88664f37ee19",
+      "t_us": 6200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 32,
+      "samples_per_channel": 9600,
+      "sha256": "12281c719ab3414aaa6d781b13345e38e41aa80deda7830724fc42c40b7257a4",
+      "t_us": 6400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 33,
+      "samples_per_channel": 9600,
+      "sha256": "4c5ecd4f3ea1f27b325067cc2a4e5154909ad058550910e688495246a58db253",
+      "t_us": 6600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 34,
+      "samples_per_channel": 9600,
+      "sha256": "2eefbb32d033cd889e6a9e76375f5d45b90851611e1d08c2e16cb28e54125110",
+      "t_us": 6800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 35,
+      "samples_per_channel": 9600,
+      "sha256": "818de7e2720700ddb97f9e743b2be2a0e3234ff029b38876d2a29ed3d4171c20",
+      "t_us": 7000000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 36,
+      "samples_per_channel": 9600,
+      "sha256": "5d5ac16054d9840ce9d7549594f7530f465171643eb7c6e7422e737b456fb840",
+      "t_us": 7200000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 37,
+      "samples_per_channel": 9600,
+      "sha256": "d3b9b2fe307a71e464192c9f2dfc1b49fa744a167ec67852e1c4dfae8294e025",
+      "t_us": 7400000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 38,
+      "samples_per_channel": 9600,
+      "sha256": "886340fa2ceaf172db8b46376fd69cc00985991f3b182e7a40767a8dc23b40e5",
+      "t_us": 7600000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 39,
+      "samples_per_channel": 9600,
+      "sha256": "a9349e8a7d2279dde798393e4d641471b9cc62f973311c5882e47ab22862d9f7",
+      "t_us": 7800000
+    },
+    {
+      "format": "f32le_48000_2",
+      "index": 40,
+      "samples_per_channel": 1920,
+      "sha256": "105ccb812b762452ae732309116f983136931269e14c1008221144bea0bbc53c",
+      "t_us": 8000000
+    }
+  ],
+  "scenario": "menu-options-return",
+  "schema_version": 1,
+  "side": "original"
+}

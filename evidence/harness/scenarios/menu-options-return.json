@@ -1,0 +1,24 @@
+{
+  "id": "menu-options-return",
+  "description": "首场景：主菜单→选项页→返回（ADR-0001 §工程落点 首个端到端里程碑，P1 UI 面）。键盘 TAB/RETURN 序列优先于鼠标点击（确定性更强）：TAB=焦点遍历（E-0072 事实②，焦点序=注册表线性序）；RETURN=激活当前焦点控件（E-0094 事实④ 分发器激活 type 集 {6,10,0x10,0x14}→控件槽7；E-0101 事实④ 槽7=活动控件全局切换+双侧通知）；ESC=分发器有 ESC 路由（E-0094 事实④ type==4 路）。候选值声明：初始焦点落位/到达 Options 的 TAB 次数/返回路径语义未由静态证据闭合（E-0107 未决①②③），本时间线取候选值，首跑以帧哈希转移观察校准，不凭观感、不立验收断言。",
+  "steps": [
+    {
+      "t_ms": 2000,
+      "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } },
+      "expect_checkpoint": null,
+      "note": "TAB 一步：焦点遍历候选（E-0072；步数候选，未决②初始焦点落位+到达次数）"
+    },
+    {
+      "t_ms": 2300,
+      "input": { "key": { "vk": 13, "phase": "tap", "hold_ms": 60 } },
+      "expect_checkpoint": null,
+      "note": "RETURN：激活焦点控件（E-0094/E-0101 激活链；目标屏未定名，转换以帧哈希变化观察）"
+    },
+    {
+      "t_ms": 5000,
+      "input": { "key": { "vk": 27, "phase": "tap", "hold_ms": 60 } },
+      "expect_checkpoint": null,
+      "note": "ESC：返回候选路径（E-0094 事实④ ESC 路由存在；子屏返回语义未证，未决③）"
+    }
+  ]
+}

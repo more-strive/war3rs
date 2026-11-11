@@ -7,6 +7,11 @@ description = "war3.exe 完整还原——P0 骨架，行为代码须先有证�
 [features]
 # win32：窗口/设备链真后端（E-0078；默认关，契约断言走 Recording 后端）
 win32 = ["dep:windows-sys"]
+# harness：动态验证 harness 首版（E-0107/ADR-0001；默认关——场景解析+schema+diff
+# 指标；JSON 用内置严格子集解析器（harness::json），不引第三方 JSON 库——
+# serde_json 的 PartialEq<Value> 实现会随 feature 统一污染 workspace 其他
+# 测试目标的名字解析推理（E-0103 测试 .sum() 歧义实证），故零依赖门）
+harness = []
 
 [dependencies]
 # 像素哈希回归锚随解码器实现变（IDCT 舍入），固定精确版本（E-0051）
