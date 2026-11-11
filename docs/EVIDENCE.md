@@ -91,7 +91,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0059 | CGlueMgr 主 vtable 57 槽逐槽语义 + 屏幕工厂链 | 部分证据 | 部分（E-0090） | 2026-11-10 |  | [e0059.md](evidence/e0059.md) |
 | E-0060 | CMainMenu this[0x128] 子对象 + ScoreScreen 11 调用面定案 | 部分证据 | 未开发 | 2026-11-10 |  | [e0060.md](evidence/e0060.md) |
 | E-0061 | 构造基族/PROFILE/FileCache 残余收口：17+2 函数定案 | 部分证据 | 未开发 | 2026-11-10 | 撞号收口→E-0087 | [e0061.md](evidence/e0061.md) |
-| E-0062 | FDF 语句派发层定案：处理器 TS 哈希表全链 + 6 语句处理器 + DFA 接受位矩阵勘误 | 部分证据 | 未开发 | 2026-11-10 |  | [e0062.md](evidence/e0062.md) |
+| E-0062 | FDF 语句派发层定案：处理器 TS 哈希表全链 + 6 语句处理器 + DFA 接受位矩阵勘误 | 部分证据 | 部分（native 语句派发面） | 2026-11-10 | 事实②勘误（E-0062 产品化刀：token↔语义名错位两位按字典重排 0x118=StringList/0x119=Texture/0x11a=String/0x120=Backdrop+三薄包装新锚+尾锚修正+66 档全量/顶层双源计数） | [e0062.md](evidence/e0062.md) |
 | E-0063 | SetScreen 20 调用方触发场景定案 | 部分证据 | 部分（E-0090） | 2026-11-10 |  | [e0063.md](evidence/e0063.md) |
 | E-0064 | 24 屏 vtable 主表 RTTI 定案 + 逐屏覆写面语义 | 部分证据 | 部分（E-0090） | 2026-11-10 |  | [e0064.md](evidence/e0064.md) |
 | E-0065 | 帧定义体系三层静态面产品化：注册表工厂 × 分配包装 × INHERITS 施加树/拷贝集 | 已验证 | 已验证 | 2026-11-10 |  | [e0065.md](evidence/e0065.md) |
