@@ -1,0 +1,972 @@
+E-0109 关键体伪码摘录（parse_e118_keybodies.py v1）
+raw: out-20261111083409-e118a-resolve-kwtr.json, out-20261111083540-e118b-cores-jtx4.json
+raw sha256: 
+  out-20261111083409-e118a-resolve-kwtr.json 536f54d0c9a5defe988eab71a63e887dd214adc0a0a606e5900f83645a04657e
+  out-20261111083540-e118b-cores-jtx4.json 0833f4b73930d0c80f7bbe0064c3b6a71df8fed9dc56465b9b456fd97a3d65c3
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== 屏 slot3 case 分发 ==
+--- 0x6f2d0db0（out-20261111083540-e118b-cores-jtx4.json，108 行）---
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_6f2d0db0(int param_1)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  float10 fVar2;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+    uVar1 = FUN_6f2dca70();
+    return uVar1;
+  case 1:
+    uVar1 = FUN_6f2d9940();
+    return uVar1;
+  case 2:
+    uVar1 = FUN_6f2d9d30();
+    return uVar1;
+  case 3:
+    uVar1 = FUN_6f2c9100();
+    return uVar1;
+  case 4:
+    uVar1 = FUN_6f2c90a0();
+    return uVar1;
+  case 5:
+    uVar1 = FUN_6f2dc710();
+    return uVar1;
+  case 6:
+    uVar1 = FUN_6f2d9160(param_1);
+    return uVar1;
+  case 7:
+    uVar1 = FUN_6f2dcaf0();
+    return uVar1;
+  case 8:
+    uVar1 = FUN_6f2dca90();
+    return uVar1;
+  case 9:
+    uVar1 = FUN_6f2dcad0();
+    return uVar1;
+  case 10:
+    uVar1 = FUN_6f2ccc30(param_1);
+    return uVar1;
+  case 0xb:
+    uVar1 = FUN_6f2c8e90(param_1);
+    return uVar1;
+  case 0xc:
+    uVar1 = FUN_6f2ce290();
+    return uVar1;
+  case 0xd:
+    uVar1 = FUN_6f2cb1a0(param_1);
+    return uVar1;
+  case 0xe:
+    uVar1 = FUN_6f2cf640(param_1);
+    return uVar1;
+  case 0xf:
+    uVar1 = FUN_6f2cf880();
+    return uVar1;
+  case 0x10:
+    uVar1 = FUN_6f2d9ae0();
+    return uVar1;
+  case 0x11:
+    uVar1 = FUN_6f2c8b10();
+    return uVar1;
+  case 0x12:
+    uVar1 = FUN_6f2c8370(param_1);
+    return uVar1;
+  case 0x13:
+    uVar1 = FUN_6f2dd710(param_1);
+    return uVar1;
+  case 0x14:
+    _DAT_6fb662e8 = _DAT_6fb662e8 | 1;
+    (**(code **)(**(int **)(in_ECX + 0x29c) + 0x10c))(1);
+    FUN_6f7c0e00(1);
+    if (*(int *)(in_ECX + 0x1d0) != 0) {
+      FUN_6f09cca0(1,0,0);
+      *(undefined4 *)(in_ECX + 0x1d0) = 0;
+    }
+    break;
+  case 0x15:
+    FUN_6f2e8470(*(undefined4 *)(in_ECX + 0x2a4));
+    FUN_6f09c700();
+    FUN_6f2ddb90();
+    return 0;
+  case 0x16:
+    (**(code **)(**(int **)(in_ECX + 0x1d4) + 0xd0))();
+    FUN_6f2aeeb0();
+    return 1;
+  case 0x17:
+    _DAT_6fb662e8 = _DAT_6fb662e8 | 1;
+    FUN_6f0aedf0();
+    FUN_6f09cca0(1,0,0);
+    return 1;
+  case 0x18:
+    FUN_6f2e9790();
+    (**(code **)(**(int **)(in_ECX + 0x1d4) + 0xd4))();
+    fVar2 = (float10)FUN_6f02a2f0(0);
+    FUN_6f3222b0(*(undefined4 *)(in_ECX + 0x1d4),(float)fVar2,in_ECX,0x17);
+    return 1;
+  case 0x19:
+    _DAT_6fb662e8 = _DAT_6fb662e8 | 1;
+    FUN_6f2e6520();
+    return 1;
+  }
+  return 0;
+}
+
+--- 0x6f2d0270（out-20261111083540-e118b-cores-jtx4.json，40 行）---
+
+undefined4 FUN_6f2d0270(int param_1)
+
+{
+  undefined4 uVar1;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+    uVar1 = FUN_6f2ce1f0();
+    return uVar1;
+  case 1:
+    uVar1 = FUN_6f2da5c0();
+    return uVar1;
+  case 2:
+    uVar1 = FUN_6f2db2b0();
+    return uVar1;
+  case 3:
+    uVar1 = FUN_6f2db2a0();
+    return uVar1;
+  case 4:
+    uVar1 = FUN_6f2cf550();
+    return uVar1;
+  default:
+    return 0;
+  case 6:
+    uVar1 = FUN_6f2c82e0();
+    return uVar1;
+  case 7:
+    uVar1 = FUN_6f2c82f0();
+    return uVar1;
+  case 8:
+    uVar1 = FUN_6f2dafd0();
+    return uVar1;
+  case 9:
+  case 10:
+  case 0xb:
+    return 1;
+  }
+}
+
+--- 0x6f2cfbc0（out-20261111083540-e118b-cores-jtx4.json，267 行）---
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_6f2cfbc0(int param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int in_ECX;
+  float10 fVar3;
+  float fVar4;
+  undefined4 uVar5;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+    uVar1 = FUN_6f2dc560();
+    return uVar1;
+  case 1:
+    uVar1 = FUN_6f2daa20(0);
+    return uVar1;
+  case 2:
+    uVar1 = FUN_6f2dcc00(0);
+    return uVar1;
+  case 3:
+    uVar1 = FUN_6f2cdb90();
+    return uVar1;
+  case 4:
+    uVar1 = FUN_6f2dd650();
+    return uVar1;
+  default:
+    return 0;
+  case 7:
+    uVar1 = FUN_6f2d6a80();
+    return uVar1;
+  case 8:
+    uVar1 = FUN_6f2da5d0();
+    return uVar1;
+  case 10:
+    uVar1 = FUN_6f2c9160();
+    return uVar1;
+  case 0xb:
+    uVar1 = FUN_6f2cf540();
+    return uVar1;
+  case 0xc:
+    uVar1 = FUN_6f2daab0(0);
+    return uVar1;
+  case 0xd:
+    uVar1 = FUN_6f2d59d0();
+    return uVar1;
+  case 0xe:
+    uVar1 = FUN_6f2d6800();
+    return uVar1;
+  case 0xf:
+    uVar1 = FUN_6f2c80c0();
+    return uVar1;
+  case 0x10:
+    uVar1 = FUN_6f2c7170();
+    return uVar1;
+  case 0x11:
+    uVar1 = FUN_6f2da250();
+    return uVar1;
+  case 0x12:
+    uVar1 = FUN_6f2c91f0();
+    return uVar1;
+  case 0x13:
+    uVar1 = FUN_6f2c9220();
+    return uVar1;
+  case 0x14:
+    uVar1 = FUN_6f2dd920(param_1);
+    return uVar1;
+  case 0x15:
+    uVar1 = FUN_6f2dda50(param_1);
+    return uVar1;
+  case 0x16:
+    uVar1 = FUN_6f2d33f0(param_1);
+    return uVar1;
+  case 0x17:
+    uVar1 = FUN_6f2d3510(param_1);
+    return uVar1;
+  case 0x18:
+    uVar1 = FUN_6f2ca570(param_1);
+    return uVar1;
+  case 0x19:
+    uVar1 = FUN_6f2ca6a0(param_1);
+    return uVar1;
+  case 0x1a:
+    uVar1 = FUN_6f2c9380(param_1);
+    return uVar1;
+  case 0x1b:
+    uVar1 = FUN_6f2dcb80(param_1);
+    return uVar1;
+  case 0x1c:
+    uVar1 = FUN_6f2d59e0();
+    return uVar1;
+  case 0x1d:
+    uVar1 = FUN_6f2dc1e0();
+    return uVar1;
+  case 0x1e:
+    uVar1 = FUN_6f2cf7c0();
+    return uVar1;
+  case 0x1f:
+    uVar1 = FUN_6f2cf3c0(param_1);
+    return uVar1;
+  case 0x20:
+    uVar1 = FUN_6f2dd190();
+    return uVar1;
+  case 0x21:
+    uVar1 = FUN_6f2dd1d0(2);
+    return uVar1;
+  case 0x22:
+    uVar1 = FUN_6f2ca410();
+    return uVar1;
+  case 0x23:
+    uVar1 = FUN_6f2ca4d0(4,1);
+    return uVar1;
+  case 0x24:
+    uVar1 = FUN_6f2ddae0(param_1);
+    return uVar1;
+  case 0x25:
+    uVar1 = FUN_6f2d6ba0(param_1);
+    return uVar1;
+  case 0x26:
+    uVar1 = FUN_6f2dd600(param_1);
+    return uVar1;
+  case 0x27:
+    uVar1 = FUN_6f2d32a0();
+    return uVar1;
+  case 0x28:
+    uVar1 = FUN_6f2dd590(param_1);
+    return uVar1;
+  case 0x29:
+    uVar1 = FUN_6f2c9e30(param_1);
+    return uVar1;
+  case 0x2a:
+    uVar1 = FUN_6f2d99f0(param_1);
+    return uVar1;
+  case 0x2b:
+    uVar1 = FUN_6f2c9170(param_1);
+    return uVar1;
+  case 0x2c:
+    uVar1 = FUN_6f2c9780(param_1);
+    return uVar1;
+  case 0x2d:
+    uVar1 = FUN_6f2dce30(param_1);
+    return uVar1;
+  case 0x2e:
+    uVar1 = FUN_6f2dcfe0(param_1);
+    return uVar1;
+  case 0x2f:
+    uVar1 = FUN_6f2dcfb0(param_1);
+    return uVar1;
+  case 0x30:
+    uVar1 = FUN_6f2caa60(param_1);
+    return uVar1;
+  case 0x31:
+    uVar1 = FUN_6f2c9f20(param_1);
+    return uVar1;
+  case 0x32:
+    uVar1 = FUN_6f2c9930(param_1);
+    return uVar1;
+…（截断，余 107 行见 raw）
+
+== 屏 slot1/槽27/槽30（Main/Chatroom） ==
+--- 0x6f2adb10（out-20261111083540-e118b-cores-jtx4.json，27 行）---
+
+void FUN_6f2adb10(byte param_1)
+
+{
+  int in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  int local_8;
+  
+  puStack_c = &LAB_6f8d1c64;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 2;
+  FUN_6f7c0820(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8._0_1_ = 1;
+  FUN_6f31c250();
+  local_8 = (uint)local_8._1_3_ << 8;
+  FUN_6f7c02e0();
+  local_8 = 0xffffffff;
+  FUN_6f0a0f00();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f2d6fc0（out-20261111083540-e118b-cores-jtx4.json，9 行）---
+
+void FUN_6f2d6fc0(void)
+
+{
+  FUN_6f32e050();
+  FUN_6f0a1f40();
+  return;
+}
+
+--- 0x6f2d7be0（out-20261111083540-e118b-cores-jtx4.json，16 行）---
+
+void thunk_FUN_6f2e35c0(void)
+
+{
+  undefined4 in_ECX;
+  float10 fVar1;
+  
+  FUN_6f30eda0(in_ECX,0);
+  FUN_6f0a3300();
+  fVar1 = (float10)FUN_6f186590(1,0);
+  FUN_6f7c0480((float)fVar1,0x18,in_ECX,0);
+  FUN_6f0a3300();
+  FUN_6f186590(1,1);
+  return;
+}
+
+--- 0x6f2ad750（out-20261111083540-e118b-cores-jtx4.json，25 行）---
+
+void FUN_6f2ad750(byte param_1)
+
+{
+  int in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  uint local_8;
+  
+  puStack_c = &LAB_6f8d1bd6;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 1;
+  FUN_6f31c250(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8 = local_8 & 0xffffff00;
+  FUN_6f7c02e0();
+  local_8 = 0xffffffff;
+  FUN_6f0a0f00();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f2d6e00（out-20261111083540-e118b-cores-jtx4.json，15 行）---
+
+void FUN_6f2d6e00(void)
+
+{
+  int in_ECX;
+  
+  FUN_6f2ec950(0);
+  if (*(int **)(in_ECX + 0x1d8) != (int *)0x0) {
+    (**(code **)(**(int **)(in_ECX + 0x1d8) + 0xd8))(1);
+    *(undefined4 *)(in_ECX + 0x1d8) = 0;
+  }
+  FUN_6f0a1f40();
+  return;
+}
+
+--- 0x6f2d7b60（out-20261111083540-e118b-cores-jtx4.json，19 行）---
+
+void FUN_6f2d7b60(void)
+
+{
+  int iVar1;
+  undefined4 in_ECX;
+  
+  iVar1 = FUN_6f2c07c0();
+  if (*(int *)(iVar1 + 0xc) == 0) {
+    FUN_6f090b00(0x200);
+    FUN_6f29e8f0(1,in_ECX,0,4,1);
+    FUN_6f771125();
+    return;
+  }
+  FUN_6f2e3410();
+  FUN_6f771125();
+  return;
+}
+
+
+== 板 slot1/slot3 ==
+--- 0x6f2adc70（out-20261111083540-e118b-cores-jtx4.json，13 行）---
+
+void FUN_6f2adc70(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f0a0f00();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f09b470（out-20261111083540-e118b-cores-jtx4.json，16 行）---
+
+undefined4 FUN_6f09b470(void)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  if (*(int **)(in_ECX + 0x20) != (int *)0x0) {
+                    /* WARNING: Could not recover jumptable at 0x6f09b47d. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+    uVar1 = (**(code **)(**(int **)(in_ECX + 0x20) + 0xc))();
+    return uVar1;
+  }
+  return 0;
+}
+
+--- 0x6f2ad720（out-20261111083540-e118b-cores-jtx4.json，13 行）---
+
+void FUN_6f2ad720(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f2aa600();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f2cfbc0（out-20261111083540-e118b-cores-jtx4.json，267 行）---
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4 FUN_6f2cfbc0(int param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int in_ECX;
+  float10 fVar3;
+  float fVar4;
+  undefined4 uVar5;
+  
+  switch(*(undefined4 *)(param_1 + 8)) {
+  case 0:
+    uVar1 = FUN_6f2dc560();
+    return uVar1;
+  case 1:
+    uVar1 = FUN_6f2daa20(0);
+    return uVar1;
+  case 2:
+    uVar1 = FUN_6f2dcc00(0);
+    return uVar1;
+  case 3:
+    uVar1 = FUN_6f2cdb90();
+    return uVar1;
+  case 4:
+    uVar1 = FUN_6f2dd650();
+    return uVar1;
+  default:
+    return 0;
+  case 7:
+    uVar1 = FUN_6f2d6a80();
+    return uVar1;
+  case 8:
+    uVar1 = FUN_6f2da5d0();
+    return uVar1;
+  case 10:
+    uVar1 = FUN_6f2c9160();
+    return uVar1;
+  case 0xb:
+    uVar1 = FUN_6f2cf540();
+    return uVar1;
+  case 0xc:
+    uVar1 = FUN_6f2daab0(0);
+    return uVar1;
+  case 0xd:
+    uVar1 = FUN_6f2d59d0();
+    return uVar1;
+  case 0xe:
+    uVar1 = FUN_6f2d6800();
+    return uVar1;
+  case 0xf:
+    uVar1 = FUN_6f2c80c0();
+    return uVar1;
+  case 0x10:
+    uVar1 = FUN_6f2c7170();
+    return uVar1;
+  case 0x11:
+    uVar1 = FUN_6f2da250();
+    return uVar1;
+  case 0x12:
+    uVar1 = FUN_6f2c91f0();
+    return uVar1;
+  case 0x13:
+    uVar1 = FUN_6f2c9220();
+    return uVar1;
+  case 0x14:
+    uVar1 = FUN_6f2dd920(param_1);
+    return uVar1;
+  case 0x15:
+    uVar1 = FUN_6f2dda50(param_1);
+    return uVar1;
+  case 0x16:
+    uVar1 = FUN_6f2d33f0(param_1);
+    return uVar1;
+  case 0x17:
+    uVar1 = FUN_6f2d3510(param_1);
+    return uVar1;
+  case 0x18:
+    uVar1 = FUN_6f2ca570(param_1);
+    return uVar1;
+  case 0x19:
+    uVar1 = FUN_6f2ca6a0(param_1);
+    return uVar1;
+  case 0x1a:
+    uVar1 = FUN_6f2c9380(param_1);
+    return uVar1;
+  case 0x1b:
+    uVar1 = FUN_6f2dcb80(param_1);
+    return uVar1;
+  case 0x1c:
+    uVar1 = FUN_6f2d59e0();
+    return uVar1;
+  case 0x1d:
+    uVar1 = FUN_6f2dc1e0();
+    return uVar1;
+  case 0x1e:
+    uVar1 = FUN_6f2cf7c0();
+    return uVar1;
+  case 0x1f:
+    uVar1 = FUN_6f2cf3c0(param_1);
+    return uVar1;
+  case 0x20:
+    uVar1 = FUN_6f2dd190();
+    return uVar1;
+  case 0x21:
+    uVar1 = FUN_6f2dd1d0(2);
+    return uVar1;
+  case 0x22:
+    uVar1 = FUN_6f2ca410();
+    return uVar1;
+  case 0x23:
+    uVar1 = FUN_6f2ca4d0(4,1);
+    return uVar1;
+  case 0x24:
+    uVar1 = FUN_6f2ddae0(param_1);
+    return uVar1;
+  case 0x25:
+    uVar1 = FUN_6f2d6ba0(param_1);
+    return uVar1;
+  case 0x26:
+    uVar1 = FUN_6f2dd600(param_1);
+    return uVar1;
+  case 0x27:
+    uVar1 = FUN_6f2d32a0();
+    return uVar1;
+  case 0x28:
+    uVar1 = FUN_6f2dd590(param_1);
+    return uVar1;
+  case 0x29:
+    uVar1 = FUN_6f2c9e30(param_1);
+    return uVar1;
+  case 0x2a:
+    uVar1 = FUN_6f2d99f0(param_1);
+    return uVar1;
+  case 0x2b:
+    uVar1 = FUN_6f2c9170(param_1);
+    return uVar1;
+  case 0x2c:
+    uVar1 = FUN_6f2c9780(param_1);
+    return uVar1;
+  case 0x2d:
+    uVar1 = FUN_6f2dce30(param_1);
+    return uVar1;
+  case 0x2e:
+    uVar1 = FUN_6f2dcfe0(param_1);
+    return uVar1;
+  case 0x2f:
+    uVar1 = FUN_6f2dcfb0(param_1);
+    return uVar1;
+  case 0x30:
+    uVar1 = FUN_6f2caa60(param_1);
+    return uVar1;
+  case 0x31:
+    uVar1 = FUN_6f2c9f20(param_1);
+    return uVar1;
+  case 0x32:
+    uVar1 = FUN_6f2c9930(param_1);
+    return uVar1;
+…（截断，余 107 行见 raw）
+--- 0x6f2ad6c0（out-20261111083540-e118b-cores-jtx4.json，13 行）---
+
+void FUN_6f2ad6c0(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f2aa5d0();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f2cfb80（out-20261111083540-e118b-cores-jtx4.json，19 行）---
+
+undefined4 FUN_6f2cfb80(int param_1)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  
+  iVar1 = FUN_6f0be360(1);
+  if (iVar1 == 0) {
+    return 1;
+  }
+  if (*(int *)(param_1 + 8) != 0) {
+    uVar2 = FUN_6f296640(param_1);
+    return uVar2;
+  }
+  uVar2 = FUN_6f2c6dd0(param_1);
+  return uVar2;
+}
+
+--- 0x6f2ada50（out-20261111083540-e118b-cores-jtx4.json，13 行）---
+
+void FUN_6f2ada50(byte param_1)
+
+{
+  int in_ECX;
+  
+  FUN_6f0a0f00();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f0ac020（out-20261111083540-e118b-cores-jtx4.json，14 行）---
+
+undefined4 FUN_6f0ac020(int param_1)
+
+{
+  if (*(int *)(param_1 + 8) == 0x40120064) {
+    FUN_6f0abfc0();
+  }
+  else if (*(int *)(param_1 + 8) == 0x40120065) {
+    FUN_6f0abf80();
+    return 0;
+  }
+  return 0;
+}
+
+
+== 构造带（写点宿主） ==
+--- 0x6f2a5ed0（out-20261111083540-e118b-cores-jtx4.json，12 行）---
+
+void FUN_6f2a5ed0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f288a90(param_1,0,0x251c);
+  *in_ECX = CBattleNetChatActionMenu::vftable;
+  in_ECX[0x2d] = CBattleNetChatActionMenu::vftable;
+  return;
+}
+
+--- 0x6f2a5f30（out-20261111083540-e118b-cores-jtx4.json，61 行）---
+
+void FUN_6f2a5f30(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d01de;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f2a71e0(param_1);
+  local_8 = 0;
+  *in_ECX = CBattleNetChatPanel::vftable;
+  in_ECX[0x2d] = CBattleNetChatPanel::vftable;
+  FUN_6f7c0290(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  FUN_6f7c0690();
+  local_8._0_1_ = 3;
+  FUN_6f7c0690();
+  local_8._0_1_ = 4;
+  FUN_6f7c0690();
+  local_8 = CONCAT31(local_8._1_3_,5);
+  in_ECX[0x7c] = 0;
+  in_ECX[0x7d] = 0;
+  in_ECX[0x7e] = 0;
+  in_ECX[0x7f] = 0;
+  in_ECX[0x80] = 0;
+  in_ECX[0x82] = 0;
+  in_ECX[0x83] = 0;
+  in_ECX[0x84] = 0;
+  in_ECX[0x85] = 0;
+  in_ECX[0x92] = 0;
+  in_ECX[0x93] = 0;
+  in_ECX[0x94] = 0;
+  in_ECX[0xa3] = 0;
+  in_ECX[0xb0] = 0;
+  in_ECX[0xb1] = 0;
+  in_ECX[0xb2] = 3;
+  in_ECX[0xb3] = 3;
+  in_ECX[0xbf] = 0;
+  in_ECX[0xc5] = 0;
+  in_ECX[0xc6] = 0;
+  in_ECX[0xe9] = 1;
+  in_ECX[0xea] = 1;
+  in_ECX[0xeb] = 0;
+  in_ECX[0xec] = 0;
+  in_ECX[0xed] = 3;
+  FUN_6f0998e0();
+  *(undefined1 *)(in_ECX + 0x86) = 0;
+  *(undefined1 *)(in_ECX + 0xa4) = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f2a60f0（out-20261111083540-e118b-cores-jtx4.json，33 行）---
+
+void FUN_6f2a60f0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0216;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CBattleNetChatroom::vftable;
+  in_ECX[0x2d] = CBattleNetChatroom::vftable;
+  FUN_6f7c0290(uVar1);
+  local_8 = CONCAT31(local_8._1_3_,1);
+  FUN_6f318130();
+  in_ECX[0x73] = 0;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  in_ECX[0x76] = 0;
+  in_ECX[0x77] = 0;
+  in_ECX[0x78] = 0;
+  in_ECX[0x79] = 0;
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f2a69e0（out-20261111083540-e118b-cores-jtx4.json，12 行）---
+
+void FUN_6f2a69e0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0abdc0(param_1,0,0);
+  *in_ECX = CBattleNetHelpDialog::vftable;
+  in_ECX[0x2d] = CBattleNetHelpDialog::vftable;
+  return;
+}
+
+--- 0x6f2a6c90（out-20261111083540-e118b-cores-jtx4.json，14 行）---
+
+void FUN_6f2a6c90(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[4] = param_1;
+  in_ECX[1] = 0;
+  in_ECX[2] = 0xffffffff;
+  in_ECX[3] = 0;
+  *in_ECX = CBattleNetInfoEvent::vftable;
+  return;
+}
+
+--- 0x6f2a6cc0（out-20261111083540-e118b-cores-jtx4.json，39 行）---
+
+void FUN_6f2a6cc0(undefined4 param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d0542;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,0,0);
+  local_8 = 0;
+  *in_ECX = CBattleNetMain::vftable;
+  in_ECX[0x2d] = CBattleNetMain::vftable;
+  FUN_6f7c0290(uVar1);
+  local_8._0_1_ = 1;
+  FUN_6f318130();
+  local_8._0_1_ = 2;
+  in_ECX[0x74] = 0;
+  in_ECX[0x75] = 0;
+  in_ECX[0x76] = 0;
+  in_ECX[0x77] = 0;
+  in_ECX[0x78] = 0;
+  in_ECX[0x79] = 0;
+  in_ECX[0x7a] = 0;
+  FUN_6f7c0690();
+  local_8 = CONCAT31(local_8._1_3_,3);
+  in_ECX[0xa8] = 0;
+  in_ECX[0xa9] = 0;
+  FUN_6f0998e0();
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f2a71e0（out-20261111083540-e118b-cores-jtx4.json，12 行）---
+
+void FUN_6f2a71e0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0a0b80(param_1,0,0);
+  *in_ECX = CBattleNetSubPanel::vftable;
+  in_ECX[0x2d] = CBattleNetSubPanel::vftable;
+  return;
+}
+
+--- 0x6f2aa5d0（out-20261111083540-e118b-cores-jtx4.json，12 行）---
+
+void FUN_6f2aa5d0(void)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = CBattleNetChatActionMenu::vftable;
+  in_ECX[0x2d] = CBattleNetChatActionMenu::vftable;
+  FUN_6f289b20();
+  return;
+}
+
+--- 0x6f2d95f0（out-20261111083540-e118b-cores-jtx4.json，55 行）---
+
+void FUN_6f2d95f0(int param_1)
+
+{
+  uint uVar1;
+  int iVar2;
+  int iVar3;
+  int *in_ECX;
+  undefined **local_47c;
+  undefined4 local_478;
+  undefined4 local_474;
+  undefined4 local_470;
+  int local_46c;
+  undefined4 local_468;
+  undefined1 local_464 [1104];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d3456;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_468 = *(undefined4 *)(param_1 + 0x18);
+  local_14 = uVar1;
+  iVar2 = FUN_6f2e1ce0(&local_468);
+  if (iVar2 != 0) {
+    iVar2 = *(int *)(param_1 + 0x20);
+    if ((iVar2 == 1) && ((in_ECX[3] == 0 || (*(int *)(param_1 + 0x1c) != 0)))) {
+      FUN_6f2a8e70(uVar1);
+      local_8 = 0;
+      FUN_6f30d990();
+      FUN_6f7924c0();
+      FUN_6f2f0e20(local_464);
+      local_8 = 0xffffffff;
+      FUN_6f2ac170();
+    }
+    iVar3 = FUN_6f0566d0(1);
+    if (iVar3 != 0) {
+      local_478 = 0;
+      local_470 = 0;
+      local_47c = CBattleNetInfoEvent::vftable;
+      local_8 = 1;
+      local_474 = 1;
+      local_46c = iVar2;
+      (**(code **)(*in_ECX + 0x10))(&local_47c);
+    }
+  }
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+

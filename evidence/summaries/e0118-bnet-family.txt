@@ -1,0 +1,2283 @@
+E-0118 探针摘要（probe_e0118_bnet_family.py v1，零桥本地提取）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== 1. 顶层类 RTTI 反向链 ==
+CBattleNetMain                     .?AV TD 0x6fb8a3d8 -> COL 0x6fa80f8c off=0x0 vt 0x6f9809e4（57 槽） text_refs=0x6f2a6d04 0x6f2a6d0e
+    +00  0x6f031fb0
+    +04  0x6f2adb10
+    +08  0x6f056af0
+    +0c  0x6f2d0db0
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f2d7580
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f2d6fc0
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f2d7be0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2b9d60
+    +e0  0x6f0a2040
+CBattleNetMain                     .?AV TD 0x6fb8a3d8 -> COL 0x6fa80fe8 off=0xb4 vt 0x6f980acc（9 槽） text_refs=0x6f2a6d04 0x6f2a6d0e
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2acf14
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetChatroom                 .?AV TD 0x6fb89ff4 -> COL 0x6fa80498 off=0x0 vt 0x6f97d1a0（57 槽） text_refs=0x6f2a6134 0x6f2a613e
+    +00  0x6f031fb0
+    +04  0x6f2ad750
+    +08  0x6f056af0
+    +0c  0x6f2d0270
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f2d6e00
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f2d7b60
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2b85a0
+    +e0  0x6f0a2040
+CBattleNetChatroom                 .?AV TD 0x6fb89ff4 -> COL 0x6fa804f4 off=0xb4 vt 0x6f97d288（9 槽） text_refs=0x6f2a6134 0x6f2a613e
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2ace90
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetSubPanel                 .?AV TD 0x6fb89fac -> COL 0x6fa803b4 off=0x0 vt 0x6f97d30c（61 槽） text_refs=0x6f2a71f4 0x6f2a7200
+    +00  0x6f031fb0
+    +04  0x6f2adc70
+    +08  0x6f056af0
+    +0c  0x6f09b470
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f0a1f40
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f0a1960
+    +e0  0x6f0a2040
+    +e4  0x6f2c6f00
+    +e8  0x6f2cdd40
+    +ec  0x6f2db3f0
+    +f0  0x6f2e6080
+CBattleNetSubPanel                 .?AV TD 0x6fb89fac -> COL 0x6fa80410 off=0xb4 vt 0x6f97d404（9 槽） text_refs=0x6f2a71f4 0x6f2a7200
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2acf4b
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetChatPanel                .?AV TD 0x6fb89fd0 -> COL 0x6fa80424 off=0x0 vt 0x6f97e340（61 槽） text_refs=0x6f2a5f70 0x6f2a5f7a
+    +00  0x6f031fb0
+    +04  0x6f2ad720
+    +08  0x6f056af0
+    +0c  0x6f2cfbc0
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f2d7410
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f2d6cd0
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2b7560
+    +e0  0x6f0a2040
+    +e4  0x6f2c6e00
+    +e8  0x6f2cdc20
+    +ec  0x6f2db390
+    +f0  0x6f2e6080
+CBattleNetChatPanel                .?AV TD 0x6fb89fd0 -> COL 0x6fa80484 off=0xb4 vt 0x6f97e438（9 槽） text_refs=0x6f2a5f70 0x6f2a5f7a
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2ace85
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetChatActionMenu           .?AV TD 0x6fb8a064 -> COL 0x6fa805a4 off=0x0 vt 0x6f97d544（95 槽） text_refs=0x6f2a5ee7 0x6f2a5ef3 0x6f2aa5d2 0x6f2aa5dc
+    +00  0x6f031fb0
+    +04  0x6f2ad6c0
+    +08  0x6f056af0
+    +0c  0x6f2cfb80
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f2d80e0
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f2d7aa0
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f297b00
+    +50  0x6f09b7e0
+    +54  0x6f297690
+    +58  0x6f297940
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f2d72e0
+    +6c  0x6f2d6cc0
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f297b80
+    +b0  0x6f297da0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f2b7410
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f2cb170
+    +f0  0x6f2dc830
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 31 槽略）
+CBattleNetChatActionMenu           .?AV TD 0x6fb8a064 -> COL 0x6fa8060c off=0xb4 vt 0x6f97d6c4（9 槽） text_refs=0x6f2a5ee7 0x6f2a5ef3 0x6f2aa5d2 0x6f2aa5dc
+    +00  0x6f296cc0
+    +04  0x6f0bd240
+    +08  0x6f2ace6f
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetHelpDialog               .?AV TD 0x6fb8a190 -> COL 0x6fa80930 off=0x0 vt 0x6f97e080（59 槽） text_refs=0x6f2a69f4 0x6f2a6a00
+    +00  0x6f031fb0
+    +04  0x6f2ada50
+    +08  0x6f056af0
+    +0c  0x6f0ac020
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f2d7540
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f2d7ee0
+    +68  0x6f09b960
+    +6c  0x6f0ac050
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f2c3d50
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2b9990
+    +e0  0x6f0a2040
+    +e4  0x6f0ac000
+    +e8  0x6f0ac010
+CBattleNetHelpDialog               .?AV TD 0x6fb8a190 -> COL 0x6fa80990 off=0xb4 vt 0x6f97e170（9 槽） text_refs=0x6f2a69f4 0x6f2a6a00
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2acefe
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetTeamInvitation           .?AV TD 0x6fb8a0cc -> COL 0x6fa806ec off=0x0 vt 0x6f97d8a4（57 槽） text_refs=0x6f2a7254 0x6f2a725e 0x6f2ab12b 0x6f2ab135
+    +00  0x6f031fb0
+    +04  0x6f2adca0
+    +08  0x6f056af0
+    +0c  0x6f2d13f0
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f2d70b0
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2bbaf0
+    +e0  0x6f0a2040
+CBattleNetTeamInvitation           .?AV TD 0x6fb8a0cc -> COL 0x6fa80748 off=0xb4 vt 0x6f97d98c（9 槽） text_refs=0x6f2a7254 0x6f2a725e 0x6f2ab12b 0x6f2ab135
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2acf56
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetClanInvitation           .?AV TD 0x6fb8a168 -> COL 0x6fa808c0 off=0x0 vt 0x6f97df10（57 槽） text_refs=0x6f2a61f4 0x6f2a61fe 0x6f2aa73b 0x6f2aa745
+    +00  0x6f031fb0
+    +04  0x6f2ad7e0
+    +08  0x6f056af0
+    +0c  0x6f2d0310
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f2d6e30
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2b85b0
+    +e0  0x6f0a2040
+CBattleNetClanInvitation           .?AV TD 0x6fb8a168 -> COL 0x6fa8091c off=0xb4 vt 0x6f97dff8（9 槽） text_refs=0x6f2a61f4 0x6f2a61fe 0x6f2aa73b 0x6f2aa745
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2ace9b
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetClanInviteDialog         .?AV TD 0x6fb8a13c -> COL 0x6fa8084c off=0x0 vt 0x6f97dc60（59 槽） text_refs=0x6f2a6274 0x6f2a627e
+    +00  0x6f031fb0
+    +04  0x6f2ad810
+    +08  0x6f056af0
+    +0c  0x6f2d0350
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f2d6e40
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2b8690
+    +e0  0x6f0a2040
+    +e4  0x6f2ce010
+    +e8  0x6f2ce160
+CBattleNetClanInviteDialog         .?AV TD 0x6fb8a13c -> COL 0x6fa808ac off=0xb4 vt 0x6f97dd50（9 槽） text_refs=0x6f2a6274 0x6f2a627e
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2acea6
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetFriendsPane              .?AV TD 0x6fb8a0f4 -> COL 0x6fa8075c off=0x0 vt 0x6f97da70（68 槽） text_refs=0x6f2a6785 0x6f2a678f 0x6f2aab52 0x6f2aab5c
+    +00  0x6f031fb0
+    +04  0x6f2ad9c0
+    +08  0x6f056af0
+    +0c  0x6f2d0c40
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f2d6fa0
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f2b9870
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f0befd0
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 4 槽略）
+CBattleNetFriendsPane              .?AV TD 0x6fb8a0f4 -> COL 0x6fa807c0 off=0xb4 vt 0x6f97db84（9 槽） text_refs=0x6f2a6785 0x6f2a678f 0x6f2aab52 0x6f2aab5c
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f2acef3
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetClanPane                 .?AV TD 0x6fb8a118 -> COL 0x6fa807d4 off=0x0 vt 0x6f97ddd4（68 槽） text_refs=0x6f2a6317 0x6f2a6327 0x6f2aa81c 0x6f2aa826
+    +00  0x6f031fb0
+    +04  0x6f2ad8a0
+    +08  0x6f056af0
+    +0c  0x6f2d03e0
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f2d6e60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f2b8840
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f2dc890
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 4 槽略）
+CBattleNetClanPane                 .?AV TD 0x6fb8a118 -> COL 0x6fa80838 off=0xb4 vt 0x6f97dee8（9 槽） text_refs=0x6f2a6317 0x6f2a6327 0x6f2aa81c 0x6f2aa826
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f2aceb1
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetScheduledGame            .?AV TD 0x6fb89f84 -> COL 0x6fa80340 off=0x0 vt 0x6f97d028（59 槽） text_refs=0x6f2a7014 0x6f2a701e 0x6f2aafbb 0x6f2aafc5
+    +00  0x6f031fb0
+    +04  0x6f2adc10
+    +08  0x6f056af0
+    +0c  0x6f2d1250
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0a22b0
+    +2c  0x6f0a2300
+    +30  0x6f09bac0
+    +34  0x6f0a2270
+    +38  0x6f09ba20
+    +3c  0x6f09ba70
+    +40  0x6f09ba40
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f09ba80
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f09b960
+    +6c  0x6f2d7050
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f09b830
+    +8c  0x6f09b860
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f09ba90
+    +9c  0x6f09b9e0
+    +a0  0x6f09b9f0
+    +a4  0x6f09b7d0
+    +a8  0x6f09bae0
+    +ac  0x6f09bad0
+    +b0  0x6f09bb30
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f2afbc0
+    +c8  0x6f2c3d60
+    +cc  0x6f099a50
+    +d0  0x6f09a320
+    +d4  0x6f09d450
+    +d8  0x6f0a1870
+    +dc  0x6f2bb3b0
+    +e0  0x6f0a2040
+    +e4  0x6f2ce100
+    +e8  0x6f2ce190
+CBattleNetScheduledGame            .?AV TD 0x6fb89f84 -> COL 0x6fa803a0 off=0xb4 vt 0x6f97d118（9 槽） text_refs=0x6f2a7014 0x6f2a701e 0x6f2aafbb 0x6f2aafc5
+    +00  0x6f0a1f00
+    +04  0x6f0bd240
+    +08  0x6f2acf35
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a26b0
+    +18  0x6f0bce40
+    +1c  0x6f0bcdf0
+    +20  0x6f0a1b70
+CBattleNetInfoEvent                .?AV TD 0x6fb8a218 -> COL 0x6fa80ac4 off=0x0 vt 0x6f97e47c（2 槽） text_refs=0x6f2a6cb2 0x6f2d96bf
+    +00  0x6f031fb0
+    +04  0x6f2adae0
+CBattleNetUserListBox              .?AV TD 0x6fb893f8 -> COL 0x6fa7ed48 off=0x0 vt 0x6f9766a0（95 槽） text_refs=0x6f288405 0x6f28840f 0x6f2897d2 0x6f2897dc
+    +00  0x6f031fb0
+    +04  0x6f28a8d0
+    +08  0x6f056af0
+    +0c  0x6f296360
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f297e90
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f297b00
+    +50  0x6f09b7e0
+    +54  0x6f297690
+    +58  0x6f297940
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f297b80
+    +b0  0x6f297da0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28fa20
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f295fe0
+    +f0  0x6f2989b0
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 31 槽略）
+CBattleNetUserListBox              .?AV TD 0x6fb893f8 -> COL 0x6fa7edb0 off=0xb4 vt 0x6f976820（9 槽） text_refs=0x6f288405 0x6f28840f 0x6f2897d2 0x6f2897dc
+    +00  0x6f296cc0
+    +04  0x6f0bd240
+    +08  0x6f28a2ac
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetUserListBoxData          .?AV TD 0x6fb893d0 -> COL 0x6fa7ecf8 off=0x0 vt 0x6f976544（2 槽） text_refs=0x6f28843b 0x6f28c626 0x6f2aeb27 0x6f2bb4eb 0x6f2ea355 0x6f2f1128
+    +00  0x6f031fb0
+    +04  0x6f28a900
+CBattleNetUserListBoxItem          .?AV TD 0x6fb89324 -> COL 0x6fa7eaec off=0x0 vt 0x6f976550（73 槽） text_refs=0x6f288481 0x6f28848b
+    +00  0x6f031fb0
+    +04  0x6f28a930
+    +08  0x6f056af0
+    +0c  0x6f296600
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f297960
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f297280
+    +8c  0x6f297410
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ff80
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f298b40
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 9 槽略）
+CBattleNetUserListBoxItem          .?AV TD 0x6fb89324 -> COL 0x6fa7eba4 off=0xb4 vt 0x6f976678（9 槽） text_refs=0x6f288481 0x6f28848b
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a2b7
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetNewsBox                  .?AV TD 0x6fb89464 -> COL 0x6fa7ee90 off=0x0 vt 0x6f9769a4（95 槽） text_refs=0x6f288134 0x6f288140 0x6f289692 0x6f28969c
+    +00  0x6f031fb0
+    +04  0x6f28a760
+    +08  0x6f056af0
+    +0c  0x6f296260
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f297e60
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f297b00
+    +50  0x6f09b7e0
+    +54  0x6f297690
+    +58  0x6f297940
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f297b80
+    +b0  0x6f297da0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ef70
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f298bb0
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 31 槽略）
+CBattleNetNewsBox                  .?AV TD 0x6fb89464 -> COL 0x6fa7eef8 off=0xb4 vt 0x6f976b24（9 槽） text_refs=0x6f288134 0x6f288140 0x6f289692 0x6f28969c
+    +00  0x6f296cc0
+    +04  0x6f0bd240
+    +08  0x6f28a275
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetNewsBoxData              .?AV TD 0x6fb8941c -> COL 0x6fa7edc4 off=0x0 vt 0x6f976848（2 槽） text_refs=0x6f28815b 0x6f28c546
+    +00  0x6f031fb0
+    +04  0x6f28a790
+CBattleNetNewsBoxItem              .?AV TD 0x6fb89440 -> COL 0x6fa7ee14 off=0x0 vt 0x6f976854（73 槽） text_refs=0x6f288170 0x6f28817c
+    +00  0x6f031fb0
+    +04  0x6f28a7c0
+    +08  0x6f056af0
+    +0c  0x6f296600
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f297950
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f297110
+    +8c  0x6f297370
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ff80
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f298b40
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 9 槽略）
+CBattleNetNewsBoxItem              .?AV TD 0x6fb89440 -> COL 0x6fa7ee7c off=0xb4 vt 0x6f97697c（9 槽） text_refs=0x6f288170 0x6f28817c
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a280
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetFriendsListBox           .?AV TD 0x6fb89484 -> COL 0x6fa7ef0c off=0x0 vt 0x6f976ca8（95 槽） text_refs=0x6f287cf5 0x6f287cff 0x6f289572 0x6f28957c
+    +00  0x6f031fb0
+    +04  0x6f28a640
+    +08  0x6f056af0
+    +0c  0x6f2961c0
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f297df0
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f297b00
+    +50  0x6f09b7e0
+    +54  0x6f297690
+    +58  0x6f297940
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f297b80
+    +b0  0x6f297da0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ed60
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f295fa0
+    +f0  0x6f2988e0
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 31 槽略）
+CBattleNetFriendsListBox           .?AV TD 0x6fb89484 -> COL 0x6fa7ef74 off=0xb4 vt 0x6f976e28（9 槽） text_refs=0x6f287cf5 0x6f287cff 0x6f289572 0x6f28957c
+    +00  0x6f296cc0
+    +04  0x6f0bd240
+    +08  0x6f28a249
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetFriendsListBoxData       .?AV TD 0x6fb894ac -> COL 0x6fa7ef88 off=0x0 vt 0x6f976b4c（2 槽） text_refs=0x6f287d3b 0x6f28bd6d 0x6f2aea38 0x6f2f0501
+    +00  0x6f031fb0
+    +04  0x6f28a670
+CBattleNetFriendsListBoxItem       .?AV TD 0x6fb894d8 -> COL 0x6fa7efd8 off=0x0 vt 0x6f976b58（73 槽） text_refs=0x6f287d81 0x6f287d8b
+    +00  0x6f031fb0
+    +04  0x6f28a6a0
+    +08  0x6f056af0
+    +0c  0x6f296600
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f297960
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f2970b0
+    +8c  0x6f297330
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ff80
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f298b40
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 9 槽略）
+CBattleNetFriendsListBoxItem       .?AV TD 0x6fb894d8 -> COL 0x6fa7f040 off=0xb4 vt 0x6f976c80（9 槽） text_refs=0x6f287d81 0x6f287d8b
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a254
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetClanMateListBox          .?AV TD 0x6fb89504 -> COL 0x6fa7f054 off=0x0 vt 0x6f976fac（95 槽） text_refs=0x6f287bd5 0x6f287bdf 0x6f289532 0x6f28953c
+    +00  0x6f031fb0
+    +04  0x6f28a5b0
+    +08  0x6f056af0
+    +0c  0x6f296190
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f297dc0
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f297b00
+    +50  0x6f09b7e0
+    +54  0x6f297690
+    +58  0x6f297940
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f297480
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f297b80
+    +b0  0x6f297da0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ec60
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f295f90
+    +f0  0x6f298880
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 31 槽略）
+CBattleNetClanMateListBox          .?AV TD 0x6fb89504 -> COL 0x6fa7f0bc off=0xb4 vt 0x6f97712c（9 槽） text_refs=0x6f287bd5 0x6f287bdf 0x6f289532 0x6f28953c
+    +00  0x6f296cc0
+    +04  0x6f0bd240
+    +08  0x6f28a233
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetClanMateListBoxData      .?AV TD 0x6fb8952c -> COL 0x6fa7f0d0 off=0x0 vt 0x6f976e50（2 槽） text_refs=0x6f287c1b 0x6f28b2c2 0x6f2f017a
+    +00  0x6f031fb0
+    +04  0x6f28a5e0
+CBattleNetClanMateListBoxItem      .?AV TD 0x6fb89558 -> COL 0x6fa7f120 off=0x0 vt 0x6f976e5c（73 槽） text_refs=0x6f287c61 0x6f287c6b
+    +00  0x6f031fb0
+    +04  0x6f28a610
+    +08  0x6f056af0
+    +0c  0x6f296600
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f297960
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f297080
+    +8c  0x6f297310
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ff80
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f298b40
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 9 槽略）
+CBattleNetClanMateListBoxItem      .?AV TD 0x6fb89558 -> COL 0x6fa7f188 off=0xb4 vt 0x6f976f84（9 槽） text_refs=0x6f287c61 0x6f287c6b
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a23e
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetProfileListBox           .?AV TD 0x6fb899a4 -> COL 0x6fa7ffe0 off=0x0 vt 0x6f97afd0（95 槽） text_refs=0x6f2881d5 0x6f2881df 0x6f2896d2 0x6f2896dc
+    +00  0x6f031fb0
+    +04  0x6f28a7f0
+    +08  0x6f056af0
+    +0c  0x6f296290
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f297f70
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f297b00
+    +50  0x6f09b7e0
+    +54  0x6f297690
+    +58  0x6f297940
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f297b80
+    +b0  0x6f297da0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28f070
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f295fd0
+    +f0  0x6f298bb0
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 31 槽略）
+CBattleNetProfileListBox           .?AV TD 0x6fb899a4 -> COL 0x6fa80048 off=0xb4 vt 0x6f97b150（9 槽） text_refs=0x6f2881d5 0x6f2881df 0x6f2896d2 0x6f2896dc
+    +00  0x6f296cc0
+    +04  0x6f0bd240
+    +08  0x6f28a28b
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetProfileListBoxData       .?AV TD 0x6fb89930 -> COL 0x6fa7fe9c off=0x0 vt 0x6f97ad38（2 槽） text_refs=0x6f28821b 0x6f28b4bc 0x6f2b5b88 0x6f2b5c62
+    +00  0x6f031fb0
+    +04  0x6f28a820
+CBattleNetProfileListBoxItem       .?AV TD 0x6fb89978 -> COL 0x6fa7ff64 off=0x0 vt 0x6f97ae80（73 槽） text_refs=0x6f288281 0x6f28828b
+    +00  0x6f031fb0
+    +04  0x6f28a870
+    +08  0x6f056af0
+    +0c  0x6f2962c0
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f297960
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f2974a0
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f297280
+    +8c  0x6f297410
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28f170
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f298b40
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 9 槽略）
+CBattleNetProfileListBoxItem       .?AV TD 0x6fb89978 -> COL 0x6fa7ffcc off=0xb4 vt 0x6f97afa8（9 槽） text_refs=0x6f288281 0x6f28828b
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a296
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetIconSelectBox            .?AV TD 0x6fb89908 -> COL 0x6fa7fe24 off=0x0 vt 0x6f97ab28（68 槽） text_refs=0x6f287e17 0x6f287e21 0x6f2895dd 0x6f2895e7
+    +00  0x6f031fb0
+    +04  0x6f28a6d0
+    +08  0x6f056af0
+    +0c  0x6f2961f0
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f297e20
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f297490
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28ee60
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f295fb0
+    +f0  0x6f298940
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 4 槽略）
+CBattleNetIconSelectBox            .?AV TD 0x6fb89908 -> COL 0x6fa7fe88 off=0xb4 vt 0x6f97ac3c（9 槽） text_refs=0x6f287e17 0x6f287e21 0x6f2895dd 0x6f2895e7
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a25f
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetIconSelectBoxData        .?AV TD 0x6fb89228 -> COL 0x6fa7fd60 off=0x0 vt 0x6f97a9dc（2 槽） text_refs=0x6f287ed4 0x6f287f1b 0x6f295ae1 0x6f29a4a5 0x6f29c490 0x6f2ce093 0x6f2d5af3 0x6f2d5bd7 0x6f2d5c62
+    +00  0x6f031fb0
+    +04  0x6f28a700
+CBattleNetIconSelectBoxItem        .?AV TD 0x6fb898dc -> COL 0x6fa7fdac off=0x0 vt 0x6f97a9e8（69 槽） text_refs=0x6f287f6e 0x6f287f74
+    +00  0x6f031fb0
+    +04  0x6f28a730
+    +08  0x6f056af0
+    +0c  0x6f296250
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f0beb60
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f2970e0
+    +8c  0x6f297350
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f0a1960
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f295fc0
+    +f0  0x6f0befd0
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 5 槽略）
+CBattleNetIconSelectBoxItem        .?AV TD 0x6fb898dc -> COL 0x6fa7fe10 off=0xb4 vt 0x6f97ab00（9 槽） text_refs=0x6f287f6e 0x6f287f74
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a26a
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetStatusBox                .?AV TD 0x6fb895fc -> COL 0x6fa7f358 off=0x0 vt 0x6f97a29c（68 槽） text_refs=0x6f2882f7 0x6f288301 0x6f28975b 0x6f289765
+    +00  0x6f031fb0
+    +04  0x6f28a8a0
+    +08  0x6f056af0
+    +0c  0x6f296300
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0a3680
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0bec20
+    +3c  0x6f0bedf0
+    +40  0x6f0bedb0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f09b7e0
+    +54  0x6f09b9b0
+    +58  0x6f09b9c0
+    +5c  0x6f09b9d0
+    +60  0x6f09b9a0
+    +64  0x6f09baf0
+    +68  0x6f0beba0
+    +6c  0x6f2974f0
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0bec00
+    +a0  0x6f0bec10
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0beed0
+    +b0  0x6f0befa0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0985e0
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f28f6b0
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f298950
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 4 槽略）
+CBattleNetStatusBox                .?AV TD 0x6fb895fc -> COL 0x6fa7f3bc off=0xb4 vt 0x6f97a3b0（9 槽） text_refs=0x6f2882f7 0x6f288301 0x6f28975b 0x6f289765
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f28a2a1
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+CBattleNetChatEditBox              .?AV TD 0x6fb8a1b4 -> COL 0x6fa809a4 off=0x0 vt 0x6f97e1f4（69 槽） text_refs=0x6f2a5f14 0x6f2a5f20
+    +00  0x6f031fb0
+    +04  0x6f2ad6f0
+    +08  0x6f056af0
+    +0c  0x6f296b50
+    +10  0x6f0991f0
+    +14  0x6f056300
+    +18  0x6f09ca30
+    +1c  0x6f09d000
+    +20  0x6f09cf10
+    +24  0x6f099210
+    +28  0x6f0bef70
+    +2c  0x6f0afbe0
+    +30  0x6f0a3590
+    +34  0x6f0a2270
+    +38  0x6f0afa70
+    +3c  0x6f0afac0
+    +40  0x6f0afab0
+    +44  0x6f09ba50
+    +48  0x6f09ba30
+    +4c  0x6f0beea0
+    +50  0x6f0af3b0
+    +54  0x6f2d7300
+    +58  0x6f0afa20
+    +5c  0x6f09b9d0
+    +60  0x6f0af490
+    +64  0x6f0afb80
+    +68  0x6f0af440
+    +6c  0x6f0af400
+    +70  0x6f09b7c0
+    +74  0x6f09b890
+    +78  0x6f09bab0
+    +7c  0x6f09b8b0
+    +80  0x6f09b8e0
+    +84  0x6f09b7f0
+    +88  0x6f0beac0
+    +8c  0x6f0beb10
+    +90  0x6f09ba00
+    +94  0x6f09ba10
+    +98  0x6f0beec0
+    +9c  0x6f0afa30
+    +a0  0x6f0afa50
+    +a4  0x6f0a3500
+    +a8  0x6f0bef40
+    +ac  0x6f0afb20
+    +b0  0x6f0afba0
+    +b4  0x6f09bb50
+    +b8  0x6f0a20f0
+    +bc  0x6f0a1f80
+    +c0  0x6f09b940
+    +c4  0x6f0aeb30
+    +c8  0x6f09aa20
+    +cc  0x6f099a50
+    +d0  0x6f0a3430
+    +d4  0x6f0a3ba0
+    +d8  0x6f0a1870
+    +dc  0x6f0a1960
+    +e0  0x6f0a2040
+    +e4  0x6f0befb0
+    +e8  0x6f0a38c0
+    +ec  0x6f0ad930
+    +f0  0x6f0afc90
+    +f4  0x6f0bf010
+    +f8  0x6f0be330
+    +fc  0x6f0bf210
+    …（其余 5 槽略）
+CBattleNetChatEditBox              .?AV TD 0x6fb8a1b4 -> COL 0x6fa80a10 off=0xb4 vt 0x6f97e30c（9 槽） text_refs=0x6f2a5f14 0x6f2a5f20
+    +00  0x6f0bea90
+    +04  0x6f0bd240
+    +08  0x6f2ace7a
+    +0c  0x6f0a2730
+    +10  0x6f0bce10
+    +14  0x6f0a39a0
+    +18  0x6f0a3320
+    +1c  0x6f0a3260
+    +20  0x6f0a1b70
+
+== 4. InstanceGenerator/TInstanceAllocator 包装对 ==
+
+== 5. 编译单元锚串普查（.rdata+.data 含 CBattleNet/ClanPane/ChatPanel 子串） ==
+  0x6f9774c7 'oD:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetFriendsListBox.cpp' text_refs=-
+  0x6f9777e0 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetClanMateListBox.cpp' text_refs=0x6f28b2a5 0x6f28d520 0x6f292451 0x6f29252a 0x6f2925f3 0x6f2926b6 0x6f292766
+  0x6f977858 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetNewsBox.cpp' text_refs=0x6f28c529 0x6f28d61a
+  0x6f9778f8 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetUserListBox.cpp' text_refs=0x6f28c609 0x6f28d6cd
+  0x6f977968 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetUserListBoxItem.cpp' text_refs=0x6f29322e 0x6f293304 0x6f2933ca 0x6f29348a
+  0x6f97a8d0 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetStatusBox.cpp' text_refs=0x6f28f7f4
+  0x6f97ac5f 'oD:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetIconSelectBox.cpp' text_refs=-
+  0x6f97b3c0 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetProfileListBox.cpp' text_refs=0x6f28b49d
+  0x6f97b710 'BattleNetChatPanel' text_refs=-
+  0x6f97c168 'BattleNetClanPane' text_refs=0x6f2b7a98
+  0x6f97d140 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetScheduledGame.h' text_refs=0x6f2a2f7d
+  0x6f97d2b0 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetChatroom.h' text_refs=0x6f2a3c1d
+  0x6f97d488 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetUserListBox.h' text_refs=0x6f2a350d
+  0x6f97d4e0 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetNewsBox.h' text_refs=0x6f2a3b9d
+  0x6f97d6e7 'od:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetChatActionMenu.h' text_refs=-
+  0x6f97d9af 'od:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetTeamInvitation.h' text_refs=-
+  0x6f97da10 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetFriendsListBox.h' text_refs=0x6f2a296d
+  0x6f97dba7 'od:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetFriendsPane.h' text_refs=-
+  0x6f97dc00 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetClanMateListBox.h' text_refs=0x6f2a320d
+  0x6f97dd78 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetClanPane.h' text_refs=0x6f2a348d 0x6f2a3990
+  0x6f97e020 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetClanInvitation.h' text_refs=0x6f2a432d
+  0x6f97e198 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetChatPanel.h' text_refs=0x6f2a27ed 0x6f2a2a7d 0x6f2a3810
+  0x6f97e49f 'oD:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetChatActionMenu.cpp' text_refs=-
+  0x6f97e528 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetStatusBox.h' text_refs=0x6f2a2dfd
+  0x6f97ec48 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetChatPanel.cpp' text_refs=0x6f2ebddd
+  0x6f97ef64 'ChatPanel' text_refs=0x6f2b7934
+  0x6f97f2e8 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetChatroom.cpp' text_refs=0x6f2ec9d4
+  0x6f97f858 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetClanPane.cpp' text_refs=0x6f2ec14a
+  0x6f97fb50 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetScheduledGame.cpp' text_refs=0x6f2bb538 0x6f2bb639
+  0x6f97fd20 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetCustomCreatePanel.h' text_refs=0x6f2a44d0
+  0x6f9801cf 'od:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetCustomJoinPanel.h' text_refs=-
+  0x6f980428 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetCustomJoinPanel.cpp' text_refs=0x6f2d509d
+  0x6f9806f8 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetCustomLoadPanel.h' text_refs=0x6f2a412d
+  0x6f980758 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetCustomLoadPanel.cpp' text_refs=0x6f2a66e3
+  0x6f98086d 'p+oD:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetGateways.cpp' text_refs=-
+  0x6f980928 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetGlueData.cpp' text_refs=0x6f2aabf6 0x6f2aac0f 0x6f2aac28 0x6f2c07fa 0x6f2c08c0
+  0x6f980aef 'od:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetMain.h' text_refs=-
+  0x6f9811e0 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetIconSelectBox.h' text_refs=0x6f2a41ad
+  0x6f981240 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetProfileListBox.h' text_refs=0x6f2a2cfd 0x6f2a2e7d
+  0x6f9813b8 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetProfilePanel.h' text_refs=0x6f2a310d 0x6f2a40b0
+  0x6f98165c 'ProfileClanPanel' text_refs=0x6f2baad3
+  0x6f981bf8 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetStandardPanel.h' text_refs=0x6f2a46e0
+  0x6f982097 'od:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\glue\\CBattleNetTeamPanel.h' text_refs=-
+  0x6f982830 'D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CBattleNetTeamPanel.cpp' text_refs=0x6f2ec2ed
+  0x6f987780 'CBattleNetEventConnect' text_refs=0x6f307c07
+  0x6f987798 'CBattleNetEventDisconnect' text_refs=0x6f307c34
+  0x6f9877b4 'CBattleNetEventCreate' text_refs=0x6f307c61
+  0x6f9877cc 'CBattleNetEventLogon' text_refs=0x6f307c8e
+  0x6f9877e4 'CBattleNetEventChange' text_refs=0x6f307cbb
+  0x6f9877fc 'CBattleNetEventUpgradeUpdate' text_refs=0x6f307ce8
+  0x6f98781c 'CBattleNetEventDownloadUpgradeFile' text_refs=0x6f307d15
+  0x6f987840 'CBattleNetEventCheckAd' text_refs=0x6f307d42
+  0x6f987858 'CBattleNetEventQueryAdUrl' text_refs=0x6f307d6f
+  0x6f987874 'CBattleNetEventNewsStart' text_refs=0x6f307d9c
+  0x6f987890 'CBattleNetEventNewsStop' text_refs=0x6f307dc9
+  0x6f9878a8 'CBattleNetEventNewsAdd' text_refs=0x6f307df6
+  0x6f9878c0 'CBattleNetEventFriendsStart' text_refs=0x6f307e23
+  0x6f9878dc 'CBattleNetEventFriendsStop' text_refs=0x6f307e50
+  0x6f9878f8 'CBattleNetEventFriendsAdd' text_refs=0x6f307e7d
+  0x6f987914 'CBattleNetEventFriendsRemove' text_refs=0x6f307eaa
+  0x6f987934 'CBattleNetEventFriendsPosition' text_refs=0x6f307ed7
+  0x6f987954 'CBattleNetEventFriendsUpdate' text_refs=0x6f307f04
+  0x6f987974 'CBattleNetEventReadUserData' text_refs=0x6f307f31
+  0x6f987990 'CBattleNetEventCheckDataFile' text_refs=0x6f307f5e
+  0x6f9879b0 'CBattleNetEventEnterChat' text_refs=0x6f307f8b
+  0x6f9879cc 'CBattleNetEventChannelList' text_refs=0x6f307fb8
+  0x6f9879e8 'CBattleNetEventChatEvent' text_refs=0x6f307fe5
+  0x6f987a04 'CBattleNetEventMessageBox' text_refs=0x6f308012
+  0x6f987a20 'CBattleNetEventAnonProfile' text_refs=0x6f30803f
+  0x6f987a3c 'CBattleNetEventAnonProfileClan' text_refs=0x6f30806c
+  0x6f987a5c 'CBattleNetEventTeamGetPotentials' text_refs=0x6f308099
+  0x6f987a80 'CBattleNetEventClanGetPotentials' text_refs=0x6f3080c6
+  0x6f987aa4 'CBattleNetEventClanCreate' text_refs=0x6f3080f3
+  0x6f987ac0 'CBattleNetEventClanFounder' text_refs=0x6f308120
+  0x6f987adc 'CBattleNetEventClanDisband' text_refs=0x6f30814d
+  0x6f987af8 'CBattleNetEventClanDesignate' text_refs=0x6f30817a
+  0x6f987b18 'CBattleNetEventClanAdded' text_refs=0x6f3081a7
+  0x6f987b34 'CBattleNetEventClanRemoved' text_refs=0x6f3081d4
+  0x6f987b50 'CBattleNetEventClanMemberAdd' text_refs=0x6f308201
+  0x6f987b70 'CBattleNetEventClanMemberInvite' text_refs=0x6f30822e
+  0x6f987b90 'CBattleNetEventClanMemberRemove' text_refs=0x6f30825b
+  0x6f987bb0 'CBattleNetEventClanMemberRank' text_refs=0x6f308288
+  0x6f987bd0 'CBattleNetEventClanInfoGet' text_refs=0x6f3082b5
+  0x6f987bec 'CBattleNetEventClanListStart' text_refs=0x6f3082e2
+  0x6f987c0c 'CBattleNetEventClanListStop' text_refs=0x6f30830f
+  0x6f987c28 'CBattleNetEventClanListRemove' text_refs=0x6f30833c
+  0x6f987c48 'CBattleNetEventClanListUpdate' text_refs=0x6f308369
+  0x6f987c68 'CBattleNetEventClanChangeRank' text_refs=0x6f308396
+  0x6f987c88 'CBattleNetEventTournamentInfo' text_refs=0x6f3083c3
+  0x6f987ca8 'CBattleNetEventScheduledGame' text_refs=0x6f3083f0
+  0x6f987cc8 'CBattleNetEventMatchmakingInfo' text_refs=0x6f30841d
+  0x6f987ce8 'CBattleNetEventIconList' text_refs=0x6f30844a
+  0x6f987d00 'CBattleNetEventProfile' text_refs=0x6f308477
+  0x6f987d18 'CBattleNetEventClanProfile' text_refs=0x6f3084a4
+  0x6fb89204 '.PAVCBattleNetIconSelectBoxItem@@' text_refs=0x6f28925c 0x6f289643 0x6f28a462 0x6f28cdbf 0x6f295801 0x6f29a007 0x6f29a022 0x6f29a060 0x6f29c2de 0x6f29c949 0x6f29c996
+  0x6fb89230 '.?AVCBattleNetIconSelectBoxData@@' text_refs=0x6f289384 0x6f289444 0x6f28962a 0x6f28a583 0x6f28cea2 0x6f295881 0x6f29a441 0x6f29a45e 0x6f29a4e8
+  0x6fb8932c '.?AVCBattleNetUserListBoxItem@@' text_refs=-
+  0x6fb893d8 '.?AVCBattleNetUserListBoxData@@' text_refs=-
+  0x6fb89400 '.?AVCBattleNetUserListBox@@' text_refs=-
+  0x6fb89424 '.?AVCBattleNetNewsBoxData@@' text_refs=-
+  0x6fb89448 '.?AVCBattleNetNewsBoxItem@@' text_refs=-
+  0x6fb8946c '.?AVCBattleNetNewsBox@@' text_refs=-
+  0x6fb8948c '.?AVCBattleNetFriendsListBox@@' text_refs=-
+  0x6fb894b4 '.?AVCBattleNetFriendsListBoxData@@' text_refs=-
+  0x6fb894e0 '.?AVCBattleNetFriendsListBoxItem@@' text_refs=-
+  0x6fb8950c '.?AVCBattleNetClanMateListBox@@' text_refs=-
+  0x6fb89534 '.?AVCBattleNetClanMateListBoxData@@' text_refs=-
+  0x6fb89560 '.?AVCBattleNetClanMateListBoxItem@@' text_refs=-
+  0x6fb89604 '.?AVCBattleNetStatusBox@@' text_refs=-
+  0x6fb898e4 '.?AVCBattleNetIconSelectBoxItem@@' text_refs=-
+  0x6fb89910 '.?AVCBattleNetIconSelectBox@@' text_refs=-
+  0x6fb89938 '.?AVCBattleNetProfileListBoxData@@' text_refs=-
+  0x6fb89980 '.?AVCBattleNetProfileListBoxItem@@' text_refs=-
+  0x6fb899ac '.?AVCBattleNetProfileListBox@@' text_refs=-
+  0x6fb89b04 '.?AUTokenPair@CBattleNetClanPane@@' text_refs=0x6f2b089d 0x6f2b0ad7 0x6f2b0ced 0x6f2b0ef0 0x6f2b150f 0x6f2b2b1f 0x6f2c6804 0x6f2c9dd2 0x6f2caa00 0x6f2cac79 0x6f2cae05
+  0x6fb89b30 '.?AUToken@CBattleNetInfo@@' text_refs=0x6f2b14bf 0x6f2b2aaf 0x6f2c67a4 0x6f2c6868 0x6f2e1d39
+  0x6fb89f8c '.?AVCBattleNetScheduledGame@@' text_refs=-
+  0x6fb89fb4 '.?AVCBattleNetSubPanel@@' text_refs=-
+  0x6fb89fd8 '.?AVCBattleNetChatPanel@@' text_refs=-
+  0x6fb89ffc '.?AVCBattleNetChatroom@@' text_refs=-
+  0x6fb8a06c '.?AVCBattleNetChatActionMenu@@' text_refs=-
+  0x6fb8a0d4 '.?AVCBattleNetTeamInvitation@@' text_refs=-
+  0x6fb8a0fc '.?AVCBattleNetFriendsPane@@' text_refs=-
+  0x6fb8a120 '.?AVCBattleNetClanPane@@' text_refs=-
+  0x6fb8a144 '.?AVCBattleNetClanInviteDialog@@' text_refs=-
+  0x6fb8a170 '.?AVCBattleNetClanInvitation@@' text_refs=-
+  0x6fb8a198 '.?AVCBattleNetHelpDialog@@' text_refs=-
+  0x6fb8a1bc '.?AVCBattleNetChatEditBox@@' text_refs=-
+  0x6fb8a200 '.?AVCBattleNetInfo@@' text_refs=-
+  0x6fb8a220 '.?AVCBattleNetInfoEvent@@' text_refs=-
+  0x6fb8a244 '.?AVCBattleNetGlueData@@' text_refs=-
+  0x6fb8a284 '.?AVCBattleNetCustomCreatePanel@@' text_refs=-
+  0x6fb8a2cc '.?AVCBattleNetCustomFilterDialog@@' text_refs=-
+  0x6fb8a320 '.?AVCBattleNetCustomJoinPanel@@' text_refs=-
+  0x6fb8a348 '.?AVCBattleNetCustomLoadPanel@@' text_refs=-
+  0x6fb8a3e0 '.?AVCBattleNetMain@@' text_refs=-
+  0x6fb8a400 '.?AVCBattleNetIconSelectDialog@@' text_refs=-
+  0x6fb8a42c '.?AVCBattleNetProfilePanel@@' text_refs=-
+  0x6fb8a454 '.?AVCBattleNetStandardPanel@@' text_refs=-
+  0x6fb8a47c '.?AVCBattleNetTeamInviteDialog@@' text_refs=-
+  0x6fb8a4a8 '.?AVCBattleNetTeamPanel@@' text_refs=-
+  0x6fb8a558 '.?AVCBattleNetConnectDialog@@' text_refs=-
+  0x6fb8a580 '.?AVCBattleNetPatchDialog@@' text_refs=-
+  0x6fb8b1b0 '.?AVCBattleNetEventBase@@' text_refs=-
+  0x6fb8b1d4 '.?AVCBattleNetEventConnect@@' text_refs=-
+  0x6fb8b1fc '.?AVCBattleNetEventDisconnect@@' text_refs=-
+  0x6fb8b224 '.?AVCBattleNetEventCreate@@' text_refs=-
+  0x6fb8b248 '.?AVCBattleNetEventLogon@@' text_refs=-
+  0x6fb8b26c '.?AVCBattleNetEventChange@@' text_refs=-
+  0x6fb8b290 '.?AVCBattleNetEventUpgradeUpdate@@' text_refs=-
+  0x6fb8b2bc '.?AVCBattleNetEventDownloadUpgradeFile@@' text_refs=-
+  0x6fb8b2f0 '.?AVCBattleNetEventCheckAd@@' text_refs=-
+  0x6fb8b318 '.?AVCBattleNetEventQueryAdUrl@@' text_refs=-
+  0x6fb8b340 '.?AVCBattleNetEventNewsStart@@' text_refs=-
+  0x6fb8b368 '.?AVCBattleNetEventNewsStop@@' text_refs=-
+  0x6fb8b390 '.?AVCBattleNetEventNewsAdd@@' text_refs=-
+  0x6fb8b3b8 '.?AVCBattleNetEventFriendsStart@@' text_refs=-
+  0x6fb8b3e4 '.?AVCBattleNetEventFriendsStop@@' text_refs=-
+  0x6fb8b410 '.?AVCBattleNetEventFriendsAdd@@' text_refs=-
+  0x6fb8b438 '.?AVCBattleNetEventFriendsRemove@@' text_refs=-
+  0x6fb8b464 '.?AVCBattleNetEventFriendsPosition@@' text_refs=-
+  0x6fb8b494 '.?AVCBattleNetEventFriendsUpdate@@' text_refs=-
+  0x6fb8b4c0 '.?AVCBattleNetEventReadUserData@@' text_refs=-
+  0x6fb8b4ec '.?AVCBattleNetEventProfile@@' text_refs=-
+  0x6fb8b514 '.?AVCBattleNetEventClanProfile@@' text_refs=-
+  0x6fb8b540 '.?AVCBattleNetEventCheckDataFile@@' text_refs=-
+  0x6fb8b56c '.?AVCBattleNetEventEnterChat@@' text_refs=-
+  0x6fb8b594 '.?AVCBattleNetEventChannelList@@' text_refs=-
+  0x6fb8b5c0 '.?AVCBattleNetEventChatEvent@@' text_refs=-
+  0x6fb8b5e8 '.?AVCBattleNetEventMessageBox@@' text_refs=-
+  0x6fb8b610 '.?AVCBattleNetEventAnonProfile@@' text_refs=-
+  0x6fb8b63c '.?AVCBattleNetEventAnonProfileClan@@' text_refs=-
+  0x6fb8b66c '.?AVCBattleNetEventTeamGetPotentials@@' text_refs=-
+  0x6fb8b69c '.?AVCBattleNetEventDownloadFile@@' text_refs=-
+  0x6fb8b6c8 '.?AVCBattleNetEventClanGetPotentials@@' text_refs=-
+  0x6fb8b6f8 '.?AVCBattleNetEventClanCreate@@' text_refs=-
+  0x6fb8b720 '.?AVCBattleNetEventClanFounder@@' text_refs=-
+  0x6fb8b74c '.?AVCBattleNetEventClanDisband@@' text_refs=-
+  0x6fb8b778 '.?AVCBattleNetEventClanDesignate@@' text_refs=-
+  0x6fb8b7a4 '.?AVCBattleNetEventClanAdded@@' text_refs=-
+  0x6fb8b7cc '.?AVCBattleNetEventClanRemoved@@' text_refs=-
+  0x6fb8b7f8 '.?AVCBattleNetEventClanMemberAdd@@' text_refs=-
+  0x6fb8b824 '.?AVCBattleNetEventClanMemberRemove@@' text_refs=-
+  0x6fb8b854 '.?AVCBattleNetEventClanMemberInvite@@' text_refs=-
+  0x6fb8b884 '.?AVCBattleNetEventClanMemberRank@@' text_refs=-
+  0x6fb8b8b0 '.?AVCBattleNetEventClanInfoGet@@' text_refs=-
+  0x6fb8b8dc '.?AVCBattleNetEventClanListStart@@' text_refs=-
+  0x6fb8b908 '.?AVCBattleNetEventClanListStop@@' text_refs=-
+  0x6fb8b934 '.?AVCBattleNetEventClanListRemove@@' text_refs=-
+  0x6fb8b960 '.?AVCBattleNetEventClanListUpdate@@' text_refs=-
+  0x6fb8b98c '.?AVCBattleNetEventClanChangeRank@@' text_refs=-
+  0x6fb8b9b8 '.?AVCBattleNetEventTournamentInfo@@' text_refs=-
+  0x6fb8b9e4 '.?AVCBattleNetEventIconList@@' text_refs=-
+  0x6fb8ba0c '.?AVCBattleNetEventScheduledGame@@' text_refs=-
+  0x6fb8ba38 '.?AVCBattleNetEventMatchmakingInfo@@' text_refs=-
+
+== 6. 桥步 raw 血缘 ==
+  raw out-20261111083409-e118a-resolve-kwtr.json sha256 536f54d0c9a5defe988eab71a63e887dd214adc0a0a606e5900f83645a04657e
+  resolve 0x6f287c1b -> not_in_procedure
+  resolve 0x6f287d3b -> not_in_procedure
+  resolve 0x6f287f1b -> not_in_procedure
+  resolve 0x6f28815b -> not_in_procedure
+  resolve 0x6f28821b -> not_in_procedure
+  resolve 0x6f28843b -> not_in_procedure
+  resolve 0x6f295801 -> not_in_procedure
+  resolve 0x6f295881 -> not_in_procedure
+  raw out-20261111083540-e118b-cores-jtx4.json sha256 0833f4b73930d0c80f7bbe0064c3b6a71df8fed9dc56465b9b456fd97a3d65c3
+  batch_decompile 25/25 ok
+
+== 6b. vtable 写入点归属聚合（宿主函数 <- 引用点） ==
+  0x6f287b90 <- 0x6f287bd5 0x6f287bdf
+  0x6f287c20 <- 0x6f287c61 0x6f287c6b
+  0x6f287cb0 <- 0x6f287cf5 0x6f287cff
+  0x6f287d40 <- 0x6f287d81 0x6f287d8b
+  0x6f287de0 <- 0x6f287e17 0x6f287e21
+  0x6f287ec0 <- 0x6f287ed4
+  0x6f287f20 <- 0x6f287f6e 0x6f287f74
+  0x6f288120 <- 0x6f288134 0x6f288140
+  0x6f288160 <- 0x6f288170 0x6f28817c
+  0x6f288190 <- 0x6f2881d5 0x6f2881df
+  0x6f288240 <- 0x6f288281 0x6f28828b
+  0x6f2882c0 <- 0x6f2882f7 0x6f288301
+  0x6f2883c0 <- 0x6f288405 0x6f28840f
+  0x6f288440 <- 0x6f288481 0x6f28848b
+  0x6f289250 <- 0x6f28925c
+  0x6f289350 <- 0x6f289384
+  0x6f289410 <- 0x6f289444
+  0x6f289530 <- 0x6f289532 0x6f28953c
+  0x6f289570 <- 0x6f289572 0x6f28957c
+  0x6f2895b0 <- 0x6f2895dd 0x6f2895e7 0x6f28962a 0x6f289643
+  0x6f289690 <- 0x6f289692 0x6f28969c
+  0x6f2896d0 <- 0x6f2896d2 0x6f2896dc
+  0x6f289730 <- 0x6f28975b 0x6f289765
+  0x6f2897d0 <- 0x6f2897d2 0x6f2897dc
+  0x6f28a450 <- 0x6f28a462
+  0x6f28a550 <- 0x6f28a583
+  0x6f28b270 <- 0x6f28b2a5 0x6f28b2c2
+  0x6f28b490 <- 0x6f28b49d 0x6f28b4bc
+  0x6f28bd40 <- 0x6f28bd6d
+  0x6f28c3a0 <- 0x6f28c529 0x6f28c546
+  0x6f28c5d0 <- 0x6f28c609 0x6f28c626
+  0x6f28cdb0 <- 0x6f28cdbf
+  0x6f28ce70 <- 0x6f28cea2
+  0x6f28d4f0 <- 0x6f28d520
+  0x6f28d5f0 <- 0x6f28d61a
+  0x6f28d6a0 <- 0x6f28d6cd
+  0x6f28f6b0 <- 0x6f28f7f4
+  0x6f292420 <- 0x6f292451 0x6f29252a 0x6f2925f3 0x6f2926b6 0x6f292766
+  0x6f293200 <- 0x6f29322e 0x6f293304 0x6f2933ca 0x6f29348a
+  0x6f295a90 <- 0x6f295ae1
+  0x6f299ff0 <- 0x6f29a007 0x6f29a022 0x6f29a060
+  0x6f29a400 <- 0x6f29a441 0x6f29a45e 0x6f29a4a5 0x6f29a4e8
+  0x6f29c2c0 <- 0x6f29c2de
+  0x6f29c430 <- 0x6f29c490
+  0x6f29c8c0 <- 0x6f29c949 0x6f29c996
+  0x6f2a27c0 <- 0x6f2a27ed
+  0x6f2a2940 <- 0x6f2a296d
+  0x6f2a2a50 <- 0x6f2a2a7d
+  0x6f2a2cd0 <- 0x6f2a2cfd
+  0x6f2a2dd0 <- 0x6f2a2dfd
+  0x6f2a2e50 <- 0x6f2a2e7d
+  0x6f2a2f50 <- 0x6f2a2f7d
+  0x6f2a30e0 <- 0x6f2a310d
+  0x6f2a31e0 <- 0x6f2a320d
+  0x6f2a3460 <- 0x6f2a348d
+  0x6f2a34e0 <- 0x6f2a350d
+  0x6f2a37e0 <- 0x6f2a3810
+  0x6f2a3960 <- 0x6f2a3990
+  0x6f2a3b70 <- 0x6f2a3b9d
+  0x6f2a3bf0 <- 0x6f2a3c1d
+  0x6f2a4080 <- 0x6f2a40b0
+  0x6f2a4100 <- 0x6f2a412d
+  0x6f2a4180 <- 0x6f2a41ad
+  0x6f2a4300 <- 0x6f2a432d
+  0x6f2a44a0 <- 0x6f2a44d0
+  0x6f2a46b0 <- 0x6f2a46e0
+  0x6f2a5ed0 <- 0x6f2a5ee7 0x6f2a5ef3
+  0x6f2a5f00 <- 0x6f2a5f14 0x6f2a5f20
+  0x6f2a5f30 <- 0x6f2a5f70 0x6f2a5f7a
+  0x6f2a60f0 <- 0x6f2a6134 0x6f2a613e
+  0x6f2a61b0 <- 0x6f2a61f4 0x6f2a61fe
+  0x6f2a6230 <- 0x6f2a6274 0x6f2a627e
+  0x6f2a62e0 <- 0x6f2a6317 0x6f2a6327
+  0x6f2a6660 <- 0x6f2a66e3
+  0x6f2a6740 <- 0x6f2a6785 0x6f2a678f
+  0x6f2a69e0 <- 0x6f2a69f4 0x6f2a6a00
+  0x6f2a6c90 <- 0x6f2a6cb2
+  0x6f2a6cc0 <- 0x6f2a6d04 0x6f2a6d0e
+  0x6f2a6fd0 <- 0x6f2a7014 0x6f2a701e
+  0x6f2a71e0 <- 0x6f2a71f4 0x6f2a7200
+  0x6f2a7210 <- 0x6f2a7254 0x6f2a725e
+  0x6f2aa5d0 <- 0x6f2aa5d2 0x6f2aa5dc
+  0x6f2aa710 <- 0x6f2aa73b 0x6f2aa745
+  0x6f2aa7f0 <- 0x6f2aa81c 0x6f2aa826
+  0x6f2aab50 <- 0x6f2aab52 0x6f2aab5c
+  0x6f2aabb0 <- 0x6f2aabf6 0x6f2aac0f 0x6f2aac28
+  0x6f2aaf90 <- 0x6f2aafbb 0x6f2aafc5
+  0x6f2ab100 <- 0x6f2ab12b 0x6f2ab135
+  0x6f2ae9f0 <- 0x6f2aea38
+  0x6f2aeaa0 <- 0x6f2aeb27
+  0x6f2b0810 <- 0x6f2b089d
+  0x6f2b0aa0 <- 0x6f2b0ad7
+  0x6f2b0c60 <- 0x6f2b0ced
+  0x6f2b0e30 <- 0x6f2b0ef0
+  0x6f2b1480 <- 0x6f2b14bf
+  0x6f2b14d0 <- 0x6f2b150f
+  0x6f2b2a60 <- 0x6f2b2aaf
+  0x6f2b2ad0 <- 0x6f2b2b1f
+  0x6f2b5b10 <- 0x6f2b5b88 0x6f2b5c62
+  0x6f2b7560 <- 0x6f2b7934 0x6f2b7a98
+  0x6f2baa70 <- 0x6f2baad3
+  0x6f2bb3b0 <- 0x6f2bb4eb 0x6f2bb538 0x6f2bb639
+  0x6f2c07c0 <- 0x6f2c07fa 0x6f2c08c0
+  0x6f2c6790 <- 0x6f2c67a4
+  0x6f2c67f0 <- 0x6f2c6804
+  0x6f2c6860 <- 0x6f2c6868
+  0x6f2c9ce0 <- 0x6f2c9dd2
+  0x6f2ca900 <- 0x6f2caa00
+  0x6f2cab90 <- 0x6f2cac79
+  0x6f2cacc0 <- 0x6f2cae05
+  0x6f2ce060 <- 0x6f2ce093
+  0x6f2d5070 <- 0x6f2d509d
+  0x6f2d5a40 <- 0x6f2d5af3
+  0x6f2d5ba0 <- 0x6f2d5bd7
+  0x6f2d5c30 <- 0x6f2d5c62
+  0x6f2d95f0 <- 0x6f2d96bf
+  0x6f2e1ce0 <- 0x6f2e1d39
+  0x6f2ea290 <- 0x6f2ea355
+  0x6f2ebda0 <- 0x6f2ebddd
+  0x6f2ec100 <- 0x6f2ec14a
+  0x6f2ec2b0 <- 0x6f2ec2ed
+  0x6f2ec950 <- 0x6f2ec9d4
+  0x6f2f0100 <- 0x6f2f017a
+  0x6f2f04c0 <- 0x6f2f0501
+  0x6f2f10b0 <- 0x6f2f1128
+  0x6f307b50 <- 0x6f307c07 0x6f307c34 0x6f307c61 0x6f307c8e 0x6f307cbb 0x6f307ce8 0x6f307d15 0x6f307d42 0x6f307d6f 0x6f307d9c 0x6f307dc9 0x6f307df6 0x6f307e23 0x6f307e50 0x6f307e7d 0x6f307eaa 0x6f307ed7 0x6f307f04 0x6f307f31 0x6f307f5e 0x6f307f8b 0x6f307fb8 0x6f307fe5 0x6f308012 0x6f30803f 0x6f30806c 0x6f308099 0x6f3080c6 0x6f3080f3 0x6f308120 0x6f30814d 0x6f30817a 0x6f3081a7 0x6f3081d4 0x6f308201 0x6f30822e 0x6f30825b 0x6f308288 0x6f3082b5 0x6f3082e2 0x6f30830f 0x6f30833c 0x6f308369 0x6f308396 0x6f3083c3 0x6f3083f0 0x6f30841d 0x6f30844a 0x6f308477 0x6f3084a4
