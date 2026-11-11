@@ -362,3 +362,169 @@ fn literal_anchors_in_game_dll() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// ⑤ E-0148：CSinglePlayerMenu 27 case（E-0122 摘要活档互证 + 跨表 + 机制）
+// ---------------------------------------------------------------------------
+
+/// 解析 e0122-sp-cases.txt 事件号→业务动作表节的 case 行（`case <HEX> <rest>`）。
+fn load_sp_case_lines() -> Vec<(u32, Option<u32>)> {
+    let text = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../evidence/summaries/e0122-sp-cases.txt"),
+    )
+    .expect("summary e0122-sp-cases.txt unreadable");
+    let mut out = Vec::new();
+    let mut in_section = false;
+    for line in text.lines() {
+        if line.starts_with("== ") {
+            in_section = line.contains("事件号→业务动作表");
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        let t = line.trim_start();
+        let Some(rest) = t.strip_prefix("case ") else {
+            continue;
+        };
+        let Some(hexpart) = rest.split_whitespace().next() else {
+            continue;
+        };
+        let Ok(code) = u32::from_str_radix(hexpart, 16) else {
+            continue;
+        };
+        // handler 列：FUN_ 前缀才提取 VA（门控/离场旗标等中文词行不解析；
+        // `FUN_6f2e4580(7)`/`FUN_6f33b500+选2` 带实参/后缀——截取前导十六进制段）。
+        let va = rest.split_whitespace().nth(1).and_then(|tok| {
+            tok.strip_prefix("FUN_").map(|_| {
+                let digits: String = tok["FUN_".len()..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_hexdigit())
+                    .collect();
+                u32::from_str_radix(&digits, 16).expect("FUN_ hex")
+            })
+        });
+        out.push((code, va));
+    }
+    out
+}
+
+#[test]
+fn single_player_table_matches_summary() {
+    let rows = load_sp_case_lines();
+    assert_eq!(rows.len(), 27, "summary carries 27 case rows");
+    let mine: Vec<u32> = cases::SINGLE_PLAYER_MENU_CASES
+        .iter()
+        .map(|c| c.code)
+        .collect();
+    let theirs: Vec<u32> = {
+        let mut v: Vec<u32> = rows.iter().map(|(c, _)| *c).collect();
+        v.sort_unstable();
+        v
+    };
+    let mut mine_sorted = mine.clone();
+    mine_sorted.sort_unstable();
+    assert_eq!(mine_sorted, theirs, "case code set equals summary rows");
+    // 缺号 0xf/0x13（E-0102 Known 集一致；口径澄清见 e0148.md 契约⑥）。
+    assert!(
+        !mine.contains(&0x0f) && !mine.contains(&0x13),
+        "no case 0xf/0x13"
+    );
+
+    // FUN_ 前缀行逐条对 VA（摘要行 → 常量表）。
+    for (code, va) in &rows {
+        let entry = cases::single_player_case(*code)
+            .unwrap_or_else(|| panic!("case {code:#x} missing from table"));
+        if let Some(v) = va {
+            assert_eq!(entry.handler_va, *v, "case {code:#x} handler VA vs summary");
+        }
+    }
+}
+
+#[test]
+fn single_player_cross_table() {
+    // 屏 4：注册集 {0..4,6,7,8,9} ⊆ case 集；FDF 名逐名对齐；Known 集相等。
+    let se = events::screen_events(4).expect("screen 4 events");
+    let reg = events::expand_events(se.registrations);
+    for ev in &reg {
+        assert!(
+            cases::SINGLE_PLAYER_MENU_CASES
+                .iter()
+                .any(|c| c.code == *ev),
+            "registered event {ev:#x} not in case table"
+        );
+    }
+    for r in se.registrations {
+        if let war3::glue::events::RegForm::Named = r.form {
+            assert!(
+                cases::SINGLE_PLAYER_MENU_CASES
+                    .iter()
+                    .any(|c| c.source == CaseSource::Fdf(r.name)),
+                "FDF name {} not aligned",
+                r.name
+            );
+        }
+    }
+    if let events::Slot3Cases::Known(known) = events::slot3_cases(4).unwrap() {
+        let mut mine: Vec<u32> = cases::SINGLE_PLAYER_MENU_CASES
+            .iter()
+            .map(|c| c.code)
+            .collect();
+        let mut theirs: Vec<u32> = known.to_vec();
+        mine.sort_unstable();
+        theirs.sort_unstable();
+        assert_eq!(mine, theirs, "case set equals E-0102 Known set (screen 4)");
+    }
+}
+
+#[test]
+fn single_player_mechanics() {
+    // 前五模式直入 FUN_6f2e4580(携 id)；Cancel（case 6）先发点击音再携 id 0x2（特例）。
+    for (code, id, name) in cases::MODE_IDS.iter().take(5) {
+        let entry =
+            cases::single_player_case(*code).unwrap_or_else(|| panic!("mode case {code:#x}"));
+        assert_eq!(
+            entry.handler_va,
+            cases::FN_MODE_SELECT,
+            "mode case {code:#x} ({name})"
+        );
+        assert!(
+            entry.summary.contains(&format!("id={id:#x}")),
+            "case {code:#x} carries id {id:#x}"
+        );
+    }
+    let cancel = cases::single_player_case(0x06).unwrap();
+    assert_eq!(cancel.handler_va, cases::FN_CLICK_SOUND);
+    assert!(
+        cancel.summary.contains("id 0x2"),
+        "Cancel carries id 0x2 in summary"
+    );
+
+    // 共块对 9/0xd 同 VA。
+    let (a, b) = cases::SHARED_BLOCK_SELECT;
+    assert_eq!(
+        cases::single_player_case(a).unwrap().handler_va,
+        cases::single_player_case(b).unwrap().handler_va,
+        "case 9/0xd shared block"
+    );
+
+    // case0x5 门控 inline + 字段常量。
+    let gate = cases::single_player_case(0x05).unwrap();
+    assert_eq!(gate.handler_va, 0);
+    assert_eq!(cases::MODE_ID_FIELD, 0x2c0);
+    assert_eq!(cases::MODE_GATE_FIELD, 0x2c4);
+
+    // 离场旗标跨屏统一：case0x1a 复用 SUSPEND_FLAG_VA（E-0120 同全局）。
+    let leave = cases::single_player_case(0x1a).unwrap();
+    assert_eq!(leave.handler_va, cases::FN_SETSCREEN);
+    assert_eq!(cases::SUSPEND_FLAG_VA, 0x6fb6_62e8);
+    assert!(leave.summary.contains("6fb662e8") || leave.summary.contains("同一全局"));
+
+    // 分发体地址锚（E-0064 e64b）。
+    assert_eq!(cases::DISPATCH_SINGLE_PLAYER, 0x6f2d_2a80);
+    assert_eq!(cases::FN_MODE_APPLY, 0x6f2e_c620);
+    assert_eq!(cases::FN_MODE_NOTIFY, 0x6f2e_c6b0);
+    assert_eq!(cases::PROFILE_ADD_HANDLER, 0x6f2c_7060);
+    assert_eq!(cases::PROFILE_DELETE_HANDLER, 0x6f2c_df80);
+}
