@@ -1,0 +1,83 @@
+E-0123 对战与战役四屏槽3 逐事件号处理器语义表（屏级语义第四~七屏批量）
+探针: evidence/parsers/probe_e0123_fourscreens.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+新 raw: out-20261111085435-e123a-fourscreens-cuee.json sha256 44271b0f231180e438ed145c8d6f02574fa422eca04254c1aa477aabc4de6d1a
+
+== 跨屏定案 ==
+  ① **DAT_6fb69028=游戏模式全局**，三写点三值：MainMenu case0x16=2 / Campaign case0x10=7 / CustomCampaign case5=4
+    （配对切屏/装载准备；消费方=装载路，沿下一刀）
+  ② **离场旗标 _DAT_6fb662e8 分档**：|=1 轻退场（Skirmish1/LMCreate7,0xd/CustomCampaign6,9/LMCreate10/Campaign——配对 FUN_6f2e6520 或 FUN_6f09cca0）
+    vs |=0xffff 全清（Campaign case0x10/0x14——配对 DAT_6fb69028=7 装载准备）；四屏分发体全携带（断言过）。
+  ③ **Campaign 难度分支**（case8）：this+0x3f4→+0x48 ∈ {1→FUN_6f2afa40, 3→FUN_6f2a2010(0x104)+6f2a1ec0+6f2a2130, 4→FUN_6f2ec4e0}。
+  ④ **TutorialCleared**：Campaign case1 param+0x10==1 → FUN_6f214220(1)+FUN_6f209810+FUN_6f22bcf0(1)（串 TutorialCleared 写入）+FUN_6f2ec4b0；
+    case0/case15 以 DAT_6fbe5388（教程/战役旗）分流切屏参数。
+  ⑤ **战役场景装载** FUN_6f2ce650（6768B，串 Mission%d/OpenCinematic/Background/BackgroundFogStyle）；
+    **地图图标族** FUN_6f2db540（6273B，串 Icon-Map-Blizzard/Authenticated.blp——地图认证状态图标）。
+
+== Skirmish（0x6f2d2ec0，15 case；注册 AdvOpt=9/MapInfo=10/Play=11/Cancel=12）==
+  case 0    vt+0xd0+FUN_6f2af1c0         入场 thunk 族
+  case 1    |1+FUN_6f29b820+焦点音频         轻退场+重建（E-0064 case1 退场序描述对合）
+  case 2    vt+0xd4+音频 tag1              音频应用
+  case 3    |1+FUN_6f2e6520+FUN_6f30ecd0 退场路（this+0x9c!=1 门控 FUN_6f2e6520）
+  case 4    FUN_6f09ca50+vt+0xd4+音频 tag6 音频应用（this+0x10e 对象）
+  case 5    FUN_6f2af6d0(1)              入场 thunk 变体
+  case 6    FUN_6f7c0e00(1)+|1           控制集操作+轻退场
+  case 7    vt+0xd0(this+0x10f)+FUN_6f2af6d0(0) 入场 thunk 变体
+  case 8    FUN_6f2d9970                 （499B）
+  case 9    FUN_6f2c7160                 AdvancedOptions（76B 轻量，切高级选项子页族）
+  case a    FUN_6f2d9540                 MapInfo（76B 轻量，地图信息族）
+  case b    FUN_6f2da110                 Play=开始游戏（弹窗+装备链 1153B——地图/装载确认路）（PlayButton=11）
+  case c    FUN_6f2c8cd0                 Cancel（249B）（CancelButton=12）
+  case d    FUN_6f2cc4b0(param_1)        透传
+  case e    FUN_6f2d4200(param_1)        透传
+
+== Campaign（0x6f2d1770，11 case；注册 Back=0）==
+  case 0    0x40c/教程旗分叉              FUN_6f2ec5e0 / FUN_6f2ebb80（装载分叉）
+  case 1    教程完成                     param+0x10==1 → FUN_6f214220(1)+FUN_6f209810+FUN_6f22bcf0(1)（TutorialCleared）+FUN_6f2ec4b0
+  case 2    FUN_6f2d62a0             点击音+弹窗+装备链+FUN_6f771125
+  case 8    难度分支                     FUN_6f339cc0==0 → this+0x3f4→+0x48 {1→FUN_6f2afa40, 3→FUN_6f2a2010(0x104)+6f2a1ec0(0x104)+6f2a2130, 4→FUN_6f2ec4e0}；else 音频 tag8
+  case e    FUN_6f2cb1e0(param_1)    透传（Options case3 同族 FUN_6f2cb500 对照）
+  case f    FUN_6f2d39b0             弹窗+注销+注册（647B，case0x10 的 FUN_6f2d3aa0 孪生）
+  case 10   装载准备                     FUN_6f30fa20 卸载+this+0x174=1+FUN_6f7c0c20(0)+FUN_6f09dd80+|0xffff+DAT_6fb69028=7
+  case 11   FUN_6f2b4b50(this+0x3d8) 战役对象操作
+  case 13   FUN_6f2ce650             战役场景装载（6768B Mission%d/OpenCinematic）==0 门；else 音频 tag0x13
+  case 14   |0xffff                  全清旗标
+  case 15   FUN_6f2e4170(4/6)        切屏参数=（教程旗!=0）*2+4
+
+== CustomCampaign（0x6f2d19e0，10 case；注册 OK=0/Cancel=1）==
+  case 0    FUN_6f2d9fd0             OK=自定义战役列表装载（弹窗+装备链 1153B，FUN_6f214220 系）（OKButton=0）
+  case 1    FUN_6f1cb4e0+音频 tag4     FUN_6f2e41c0(4)（CancelButton=1）
+  case 2    FUN_6f2db540             地图选择列表（6273B，Icon-Map-Blizzard/Authenticated.blp 认证图标）
+  case 3    FUN_6f2cb500(param_1)    透传（Campaign case0xe FUN_6f2cb1e0 孪生）
+  case 4    FUN_6f2d3aa0             弹窗+注销+注册（647B）（Cancel 处理）
+  case 5    装载准备                     FUN_6f30fa20 卸载+this[0x6d]=1+FUN_6f7c0c20(0)+FUN_6f09dd80+|1+DAT_6fb69028=4
+  case 6    |1+焦点音频                  FUN_6f09cca0(1,0,0)
+  case 7    FUN_6f2af050             入场 thunk
+  case 8    音频 tag6                  vt+0xd4+FUN_6f3222b0(tag 6)
+  case 9    |1+FUN_6f2e6520          退场路
+
+== LMCreate（0x6f2d1f40，15 case；注册 Play=0/Cancel=1/AdvOpt=2/MapInfo=3）==
+  case 0    FUN_6f2cd000             Play=创建游戏主路（2178B：弹窗+注册 thunk+偏好）（PlayButton=0）
+  case 1    FUN_6f2e42f0(8)          Cancel 路（音频应用 tag8 族 474B）（CancelButton=1）
+  case 2    FUN_6f2c7150             AdvancedOptions（76B 轻量）（AdvOpt=2）
+  case 3    FUN_6f2d9530             MapInfo（76B 轻量）（MapInfo=3）
+  case 4    FUN_6f2e6440             弹窗（219B）
+  case 5    FUN_6f2dbcc0             （222B）
+  case 6    FUN_6f2d4040             弹窗+注销（525B，Cancel 弹窗族）
+  case 7    |1+FUN_6f29b820+焦点音频     轻退场+重建（同 Skirmish case1）
+  case 8    FUN_6f2af0e0             入场 thunk
+  case 9    音频 tag7                  vt+0xd4+FUN_6f3222b0(tag 7)
+  case a    |1+FUN_6f2e6520          退场路
+  case b    FUN_6f09ca50+音频 tag0xd   vt+0xd4(this+0x83 对象)
+  case c    FUN_6f2af5f0(1)          入场 thunk 变体 1
+  case d    FUN_6f7c0e00(1)+|1       控制集操作+轻退场
+  case e    vt+0xd0(this+0x84)+FUN_6f2af5f0(0) 入场 thunk 变体 0
+
+== 未决 ==
+  ① DAT_6fb69028 与 _DAT_6fb662e8 的消费方（装载路读点）未追——跨屏退出门控全图待绘；
+  ② Campaign 难度枚举 {1,3,4} 的业务名（normal/hard/…）与 FUN_6f2afa40/6f2ec4e0 分支差异未逐句；
+  ③ FUN_6f2ce650 6768B 战役场景装载体（Mission%d 循环/OpenCinematic 触发）未逐段；
+  ④ 地图图标族 FUN_6f2db540 的认证状态判定逻辑未逐句；
+  ⑤ 76B 轻量体（FUN_6f2c7150/6f2d9530/6f2c7160/6f2d9540）的委托目标未展开。
+
+== 断言 45/45 PASS ==
