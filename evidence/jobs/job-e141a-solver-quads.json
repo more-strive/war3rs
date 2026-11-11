@@ -1,0 +1,47 @@
+{
+ "_comment": "E-0141 S2 前置收尾——E-0140 未决①②：求解四分量求值器体（FUN_6f0bc910 的四个被调 6f0bcef0/bc840/bd6d0/bdaa0=SetPoint 双锚点+宽高→矩形分量合成式）+失效环遍历方 0x6f002e00 体（布局重算泵/求值次序）+callees",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bcef0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bc840"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bd6d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bdaa0"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f0bcef0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f002e00"
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {
+    "procedure": "0x6f002e00"
+   }
+  }
+ ]
+}
