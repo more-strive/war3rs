@@ -16,6 +16,7 @@
 //! [`gluemgr`]（E-0059 CGlueMgr 57 槽）；第六面 [`controls`]（E-0108 控件族八类契约）。
 //! 第七面 [`events`]（E-0102 屏事件号全表：注册对/case 集/类别键族）。
 //! 第八面 [`netglue`]（E-0109 网上对战房间屏：RTTI 类族/事件码/SLOT/消息族）。
+//! 第九面 [`bnet`]（E-0118 Battle.net 屏族：33 类双表/101 case/入场门）。
 //! 第九面 [`cases`]（E-0144 屏级 case 语义：MainMenu/OptionsMenu
 //! 两屏 case→handler→定性全表+延迟切屏闭环+偏好写/回滚集）。
 
@@ -24,6 +25,7 @@ pub mod cases;
 pub mod controls;
 pub mod events;
 pub mod gluemgr;
+pub mod bnet;
 pub mod netglue;
 pub mod overrides;
 pub mod setscreen;
