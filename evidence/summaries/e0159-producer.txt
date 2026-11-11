@@ -1,0 +1,153 @@
+==============================================================================
+E-0159 producer closeout (probe v1)
+==============================================================================
+
+## (1) glue-band trio = consumers (read queue head +8 inline string)
+  0x6f2c91f0 = FUN_6f0b0450(head+8,0) 置运行文本 (E-0111 事实③ setter)
+  0x6f2cdf10 = gate param+0x10==1 → head+8 → 战役族 FUN_6f214220/6f20fc20/6f2de470/6f2f0f60/6f2dd2c0/6f20d830
+  0x6f2cdf80 = Ordinal_578(buf,0x200,fmt,head+8) 格式化 + FUN_6f29e8f0(0xe,..) 弹窗
+
+## (2) +0x10e accessor universe (zero-bridge .text scan)
+  lea 五位点: 0x6f28b1c7(8d 86) 0x6f28b1ce(8d 87) 0x6f2d18a6(8d 88) 0x6f2d62ee(8d 87) 0x6f2d6347(8d 87)
+  mov 读形/写形 disp32: 0/0（+0x10e 全访问经 lea 内部指针）
+
+## (3) producer chain: source loops -> stack CCampaignListBoxData -> FUN_6f28b160 heap-enqueue
+  FUN_6f291d50 (queue peek): glue+0x1F4 -> container; node = *(container+8);
+    node {+0 vtable, +4 refcount} -- TRefCnt 协议（引用计数归零虚析构）。
+  FUN_6f28b160 (CCampaignListBox.cpp:0x10f, 152B/4 块):
+    Ordinal_401(0x214,
+    *puVar1 = CCampaignListBoxData::vftable;
+    Ordinal_501(puVar1 + 0x13,param_1 + 0x4c,0x61);
+    Ordinal_501((int)puVar1 + 0xad,param_1 + 0xad,0x61);
+    Ordinal_501((int)puVar1 + 0x10e,param_1 + 0x10e,0x104);
+    (**(code **)(*in_ECX + 0x15c))(puVar1,0xffffffff);
+    in_ECX[0x84] = 1;
+  源三体：
+    0x6f2eac70 = CampaignList ini 节逐键（FUN_6f18afa0 计数/FUN_6f18b190 取值），mode 缺省 0；
+      名1=Header/名2=DAT_6f97bb24 键，路径=键值；Ordinal_501(路径,0x104)。
+    0x6f2eae90 = 自定义战役文件（param_1 路径，FUN_6f1bb290/6f76dd60 装载）；
+      记录带步进 0x1cc：+4 名1(0x61)/+0x65 名2(0x61)/+0xc6 路径(0x104)，位&1 门；
+      mode=1（local_1e0=1）；尾见 TRefCnt::vftable（基类定名）。
+    0x6f2eb500 = 战役章节：IntroCinematic/OpenCinematic 节恰 3 键（名1/名2/路径），
+      mode=3（local_2e4=3）；余段含 FUN_6f2b0070 解析（mode4 战役地图）。
+
+## (4) case2/case8 = +0x10e readers (body-level recheck)
+  case2: mode{6=跳过,1=在档检查(Ordinal_289(0,path,1))→FUN_6f2b0070(path) 解析→
+    FUN_6f2b4c60 安装/失败弹窗 0x200；门 (glue+0x3e0)+0xb0&3==0（E-0151 对合）。
+  case8: mode1=FUN_6f2afa40(path,sel) 战役目录；mode3=FUN_6f2a2010(0x104)/
+    6f2a1ec0(0x104)/6f2a2130；mode4=FUN_6f2ec4e0(path)（E-0134 CModelCinematic 面）。
+  FUN_6f2c09e0 = 战役进度模式选择器：glue+0x3f0→+0x1f0 ∈{0,1,2}→{1,2,3}；
+    DAT_6fbe5388 已完成分支走 FUN_6f214890。
+
+## (5) GetOrAdd five cores isostructural (E-0149 open-1 residue)
+  五核同构（除 rehash 桩与桶分配器成对替换外规范化哈希一致: e98a7b6694b5db86）。
+  语义: bucket = hash & this[9]（惰性 rehash: this[9]==-1 先扩）；
+    0xc 桶项 → (this.vt+4)(bucket_item, key, value) 插入回调；
+    命中返已有；新项 LRU 双向链头插（this+8 头/~负值哨兵与 E-0143 失效环同族）。
+
+==============================================================================
+checks: 100/100 passed
+  [PASS] Game.dll sha256 == e04d1716 (E-0159 baseline)
+  [PASS] raw e159a call count == 9
+  [PASS] raw e159b call count == 6
+  [PASS] raw e159c call count == 5
+  [PASS] raw e159d call count == 4
+  [PASS] raw e159e call count == 5
+  [PASS] 29 bridge calls subject-pinned to Game.dll e04d1716
+  [PASS] trio 0x6f2c91f0 calls queue getter FUN_6f291d50
+  [PASS] trio 0x6f2c91f0 is consumer (no +0x10e access)
+  [PASS] trio 0x6f2cdf10 calls queue getter FUN_6f291d50
+  [PASS] trio 0x6f2cdf10 is consumer (no +0x10e access)
+  [PASS] trio 0x6f2cdf80 calls queue getter FUN_6f291d50
+  [PASS] trio 0x6f2cdf80 is consumer (no +0x10e access)
+  [PASS] trio 0x6f2c91f0 callers == ['0x6f2cfbc0']
+  [PASS] trio 0x6f2cdf10 callers == ['0x6f2d2a80']
+  [PASS] trio 0x6f2cdf80 callers == ['0x6f2d2a80']
+  [PASS] lea r32,[base+0x10e] sites == 5 expected
+  [PASS] mov r32,[base+0x10e] read sites == 0
+  [PASS] mov [base+0x10e],r32 write sites == 0 (E-0149 复核)
+  [PASS] resolve 0x6f28b1c7 -> FUN_6f28b160
+  [PASS] resolve 0x6f2d18a6 -> FUN_6f2d1770
+  [PASS] resolve 0x6f2d62ee -> FUN_6f2d62a0
+  [PASS] getter reads glue+0x1F4 container
+  [PASS] getter takes container+8 head node
+  [PASS] getter node refcount++ then -- with virtual dtor
+  [PASS] producer 0x6f28b160: 堆分配 0x214
+  [PASS] producer 0x6f28b160: 源文件串
+  [PASS] producer 0x6f28b160: 行号 0x10f
+  [PASS] producer 0x6f28b160: 类身份 vtable
+  [PASS] producer 0x6f28b160: +0x48 mode 拷贝
+  [PASS] producer 0x6f28b160: +0x4c 名1 cap 0x61
+  [PASS] producer 0x6f28b160: +0xad 名2 cap 0x61
+  [PASS] producer 0x6f28b160: +0x10e 路径 cap 0x104
+  [PASS] producer 0x6f28b160: this 虚槽 0x15c 入队（引用-1 转移）
+  [PASS] producer 0x6f28b160: this+0x210 置位
+  [PASS] producer body length == 152
+  [PASS] producer callers == 3 campaign-band sites
+  [PASS] source 0x6f2eac70: FUN_6f18afa0("CampaignList")
+  [PASS] source 0x6f2eac70: FUN_6f28b160(&local_228)
+  [PASS] source 0x6f2eac70: CCampaignListBoxData::vftable
+  [PASS] source 0x6f2eac70: 0x104
+  [PASS] source 0x6f2eae90: FUN_6f28b160(&local_228)
+  [PASS] source 0x6f2eae90: CCampaignListBoxData::vftable
+  [PASS] source 0x6f2eae90: local_1e0 = 1
+  [PASS] source 0x6f2eae90: 0x1cc
+  [PASS] source 0x6f2eae90: TRefCnt::vftable
+  [PASS] source 0x6f2eb500: IntroCinematic
+  [PASS] source 0x6f2eb500: OpenCinematic
+  [PASS] source 0x6f2eb500: FUN_6f28b160(&local_32c)
+  [PASS] source 0x6f2eb500: local_2e4 = 3
+  [PASS] case2 FUN_6f2d62a0: + 0x48) == 6
+  [PASS] case2 FUN_6f2d62a0: + 0x48) == 1
+  [PASS] case2 FUN_6f2d62a0: iVar1 + 0x10e
+  [PASS] case2 FUN_6f2d62a0: Ordinal_289(0,iVar1 + 0x10e,1)
+  [PASS] case2 FUN_6f2d62a0: FUN_6f2b0070(iVar1 + 0x10e)
+  [PASS] case2 FUN_6f2d62a0: FUN_6f2b4c60
+  [PASS] case8 FUN_6f2d1770: FUN_6f2afa40(iVar2 + 0x10e,uVar3)
+  [PASS] case8 FUN_6f2d1770: FUN_6f2a2010(0x104)
+  [PASS] case8 FUN_6f2d1770: FUN_6f2ec4e0(iVar2 + 0x10e)
+  [PASS] case8 FUN_6f2d1770: + 0x48)
+  [PASS] case8 FUN_6f2d1770: case 8:
+  [PASS] mode selector FUN_6f2c09e0: + 0x3f0) + 0x1f0
+  [PASS] mode selector FUN_6f2c09e0: DAT_6fbe5388
+  [PASS] FUN_6f2c09e0 callers == 4
+  [PASS] core 0x6f32d3d0: lazy rehash stub gate
+  [PASS] core 0x6f32d3d0: bucket = hash & this[9]
+  [PASS] core 0x6f32d3d0: 0xc bucket item
+  [PASS] core 0x6f32d3d0: insert via vt+4
+  [PASS] core 0x6f32d3d0: LRU head insert at this+8
+  [PASS] core 0x6f32d3d0: rehash stub FUN_6f329d70
+  [PASS] core 0x6f32d3d0: bucket allocator FUN_6f330100
+  [PASS] core 0x6f32d470: lazy rehash stub gate
+  [PASS] core 0x6f32d470: bucket = hash & this[9]
+  [PASS] core 0x6f32d470: 0xc bucket item
+  [PASS] core 0x6f32d470: insert via vt+4
+  [PASS] core 0x6f32d470: LRU head insert at this+8
+  [PASS] core 0x6f32d470: rehash stub FUN_6f329e30
+  [PASS] core 0x6f32d470: bucket allocator FUN_6f330220
+  [PASS] core 0x6f32d510: lazy rehash stub gate
+  [PASS] core 0x6f32d510: bucket = hash & this[9]
+  [PASS] core 0x6f32d510: 0xc bucket item
+  [PASS] core 0x6f32d510: insert via vt+4
+  [PASS] core 0x6f32d510: LRU head insert at this+8
+  [PASS] core 0x6f32d510: rehash stub FUN_6f329fb0
+  [PASS] core 0x6f32d510: bucket allocator FUN_6f330460
+  [PASS] core 0x6f32d650: lazy rehash stub gate
+  [PASS] core 0x6f32d650: bucket = hash & this[9]
+  [PASS] core 0x6f32d650: 0xc bucket item
+  [PASS] core 0x6f32d650: insert via vt+4
+  [PASS] core 0x6f32d650: LRU head insert at this+8
+  [PASS] core 0x6f32d650: rehash stub FUN_6f32a070
+  [PASS] core 0x6f32d650: bucket allocator FUN_6f330580
+  [PASS] core 0x6f32d790: lazy rehash stub gate
+  [PASS] core 0x6f32d790: bucket = hash & this[9]
+  [PASS] core 0x6f32d790: 0xc bucket item
+  [PASS] core 0x6f32d790: insert via vt+4
+  [PASS] core 0x6f32d790: LRU head insert at this+8
+  [PASS] core 0x6f32d790: rehash stub FUN_6f32a130
+  [PASS] core 0x6f32d790: bucket allocator FUN_6f3306a0
+  [PASS] five cores byte-isomorphic after name normalization
+
+open items: none for this face (producer chain closed). Related open:
+  - 队列容器类（glue+0x1F4 所指）RTTI 名与虚槽 0x15c 体（下一刀可零桥 vftable-4 链）
+  - 0x6f2eb500 尾段 mode4 战役地图分支逐句（6427B 长体，本刀只锚 mode3 段）

@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0159 d——生产者 callers 三体逐读（源条目 param_1 身份）+analyze 拿 CCampaignListBoxData vftable/引用面",
+  "calls": [
+    { "tool": "analyze_function", "args": { "procedure": "0x6f28b160", "detail": "summary" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2eac70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2eae90" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2eb500" } }
+  ]
+}

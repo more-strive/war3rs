@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0159 e——E-0149 未决1 残：GetOrAdd 五核逐体（intern 哈希插入原语内部）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32d3d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32d470" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32d510" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32d650" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32d790" } }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0159 b——+0x10e lea 五位点归属解析（未知函数 0x6f28b1c7/ce 锚定）+队窥视体+case2/case8 复核",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28b1c7" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2d18a6" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2d62ee" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f291d50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d1770" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d62a0" } }
+  ]
+}
