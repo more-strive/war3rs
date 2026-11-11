@@ -160,3 +160,420 @@ pub fn verify_against(provider: &PeImage<'_>) -> Result<Vec<(u32, Option<u32>)>,
     }
     Ok(bad)
 }
+
+/// E-0038 注册表配置面静态契约（序号 303 读 / 304 写 + 四内部助手 + 八包装 + Game.dll
+/// 调用面普查）。
+///
+/// 证据：E-0038（Storm.dll `f8f519cf…7d408e63eb`，image_base `0x15000000`；摘要
+/// `evidence/summaries/e0038-storm-registry.txt` 284 项断言全量数据）。与上面的
+/// E-0033 序号表分工：E-0033 只按 Game.dll 调用形状归角色，本段落**指令级字节事实**
+/// ——flags 位语义、case→全局映射、包装 ret/实参序、调用点计数与常量 flags 集。
+///
+/// **口径**：纯静态契约 + 常量面，不实现任何运行期注册表读写；未决②③④
+/// （`0x20a20`/`0x3ab50` 语义、两处 `edx` flags 真值、bit7 `REG_MULTI_SZ` 消费方）
+/// 沿 E-0038 原样保留，不写猜测。
+pub mod registry {
+    // ── 根前缀与公共串（E-0038「根前缀字符串」节） ────────────────────────────
+
+    /// 根前缀串 `Software\Battle.net\` 的 VA（flags bit1 选中）。
+    pub const ROOT_BATTLE_NET_VA: u32 = 0x1504_3e64;
+    /// 根前缀串 `Software\Blizzard Entertainment\` 的 VA（默认根）。
+    pub const ROOT_BLIZZARD_VA: u32 = 0x1504_3e7c;
+    /// bit1 选中时的根前缀。
+    pub const ROOT_BATTLE_NET: &str = "Software\\Battle.net\\";
+    /// 默认根前缀。
+    pub const ROOT_BLIZZARD: &str = "Software\\Blizzard Entertainment\\";
+    /// 空串 VA（#424 数据为 NULL 时的回落串）。
+    pub const EMPTY_STRING_VA: u32 = 0x1504_1612;
+    /// 键路径拼接缓冲上限（四助手共同局部缓冲尺寸）。
+    pub const KEY_PATH_BUF_CAP: u32 = 0x104;
+
+    // ── flags 位语义（E-0038「flags 位语义（指令级）」节） ─────────────────────
+
+    /// bit0：读助手 HKCU 失败后**跳过** HKLM 回落（删值/删键/读三助手 `test bl,0x1`）。
+    pub const FLAG_SKIP_HKLM_FALLBACK: u32 = 0x1;
+    /// bit1：根前缀用 `Software\Battle.net\`（否则 `Software\Blizzard Entertainment\`）。
+    pub const FLAG_ROOT_BATTLE_NET: u32 = 0x2;
+    /// bit2：HKLM（`0x80000002`）优先于 HKCU（`0x80000001`）尝试。
+    pub const FLAG_HKLM_FIRST: u32 = 0x4;
+    /// bit3：写助手成功后置 `RegFlushKey`（仅写助手 `test bl,0x8`）。
+    pub const FLAG_FLUSH_KEY: u32 = 0x8;
+    /// bit4：键实参即完整路径，跳过根前缀拼接。
+    pub const FLAG_FULL_PATH_KEY: u32 = 0x10;
+    /// bit7：仅包装 424 生效——类型从 REG_BINARY(3) 改 REG_MULTI_SZ(7)。
+    pub const FLAG_MULTI_SZ_TYPE: u32 = 0x80;
+
+    /// 位语义表（位、语义），供查表消费；数值即上面六个常量。
+    pub const FLAG_BITS: [(u32, &str); 6] = [
+        (FLAG_SKIP_HKLM_FALLBACK, "读失败后跳过 HKLM 回落"),
+        (FLAG_ROOT_BATTLE_NET, "根前缀 Software\\Battle.net\\"),
+        (FLAG_HKLM_FIRST, "HKLM 优先于 HKCU"),
+        (FLAG_FLUSH_KEY, "写后 RegFlushKey"),
+        (FLAG_FULL_PATH_KEY, "键为完整路径（跳过前缀拼接）"),
+        (FLAG_MULTI_SZ_TYPE, "仅 #424：REG_BINARY→REG_MULTI_SZ"),
+    ];
+
+    /// HKCU 根（`HKEY_CURRENT_USER`；bit2 未置时的第一尝试）。
+    pub const HKEY_HKCU: u32 = 0x8000_0001;
+    /// HKLM 根（`HKEY_LOCAL_MACHINE`；回落目标或 bit2 时的优先根）。
+    pub const HKEY_HKLM: u32 = 0x8000_0002;
+
+    // ── 导出对 303/304 分发面（E-0038「导出对 303/304」节） ────────────────────
+
+    /// 序号 303：读。VA `0x15035860`（RVA `0x35860`）。
+    pub const ORDINAL_READ: u32 = 303;
+    /// 序号 304：写。VA `0x150359c0`（RVA `0x359c0`）。
+    pub const ORDINAL_WRITE: u32 = 304;
+    /// #303 入口 VA。
+    pub const READ_ENTRY_VA: u32 = 0x1503_5860;
+    /// #304 入口 VA。
+    pub const WRITE_ENTRY_VA: u32 = 0x1503_59c0;
+    /// 两导出共同的合法 case 域：arg1 ∈ 1..=10（入口 `dec eax; cmp eax,9` 越界即失败）。
+    pub const CASE_MIN: u32 = 1;
+    /// 同上（上界含）。
+    pub const CASE_MAX: u32 = 10;
+    /// #303 十项跳转表 VA（`jmp [eax*4+0x15035998]`）。
+    pub const READ_JUMP_TABLE_VA: u32 = 0x1503_5998;
+    /// #304 十项跳转表 VA（`jmp [eax*4+0x15035b48]`）。
+    pub const WRITE_JUMP_TABLE_VA: u32 = 0x1503_5b48;
+    /// #303 跳转表十项目标 VA（按 case 1..=10 序）。
+    pub const READ_CASE_TARGETS: [u32; 10] = [
+        0x1503_589f,
+        0x1503_58ae,
+        0x1503_58bd,
+        0x1503_58cc,
+        0x1503_58db,
+        0x1503_58ea,
+        0x1503_5916,
+        0x1503_5926,
+        0x1503_595d,
+        0x1503_596d,
+    ];
+    /// #304 跳转表十项目标 VA（按 case 1..=10 序；case 8 即失败块 `0x35b3f`）。
+    pub const WRITE_CASE_TARGETS: [u32; 10] = [
+        0x1503_59ea,
+        0x1503_5a0c,
+        0x1503_5a4b,
+        0x1503_5a6d,
+        0x1503_5a8f,
+        0x1503_5ab1,
+        0x1503_5adb,
+        0x1503_5b3f,
+        0x1503_5af9,
+        0x1503_5b1c,
+    ];
+
+    /// case 特例语义（指令级定性，E-0038 摘要逐 case 块）。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum CaseKind {
+        /// 单 dword 存/取全局。
+        SingleDword,
+        /// 单 dword + 二次幂检查（`((v-1)^v) <= (v*2-1)` 且 v≠0）。
+        PowerOfTwoDword,
+        /// 双 dword（要求尺寸 8；写=两全局、读=两全局回填）。
+        DoubleDword,
+        /// 写方向无处理器（跳失败块）；读方向先调 `0x20a20` 再取两 dword。
+        Case8,
+        /// `[esi]!=0` 布尔化写入（读方向原样 dword 读出）。
+        Booleanized,
+    }
+
+    /// 一个 case 的静态契约：目标全局 VA 组 + 特例语义 + 尺寸门槛。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct CaseContract {
+        /// case 号（1..=10）。
+        pub case_no: u32,
+        /// 该 case 关联的全局 VA 组（#304 写入目标 = #303 读取来源，同组）。
+        /// case 8 无全局（写失败/读走 `0x20a20` 形状）。
+        pub globals: &'static [u32],
+        /// 特例语义。
+        pub kind: CaseKind,
+        /// #303 读的尺寸门槛：`*arg3` 缓冲尺寸下限（case 6/8 为 8，其余 4）。
+        pub read_size_min: u32,
+        /// #304 写的尺寸实参要求（单 dword case =4、case 6 =8）。
+        pub write_size_req: u32,
+    }
+
+    /// 十 case 全表（顺序 = case 1..=10）。全局 VA 与语义均取自 E-0038 摘要逐 case 块：
+    /// 1→`0x15057708`、2→`0x1505770c`（二次幂）、3→`0x15057704`、4→`0x15057710`、
+    /// 5→`0x15057714`、6→`0x15057724`+`0x15057728`（双 dword）、7→`0x15057718`、
+    /// 8→失败、9→`0x1505771c`、10→`0x15057720`（9/10 写侧 `[esi]!=0` 布尔化）。
+    pub const CASES: [CaseContract; 10] = [
+        CaseContract {
+            case_no: 1,
+            globals: &[0x1505_7708],
+            kind: CaseKind::SingleDword,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 2,
+            globals: &[0x1505_770c],
+            kind: CaseKind::PowerOfTwoDword,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 3,
+            globals: &[0x1505_7704],
+            kind: CaseKind::SingleDword,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 4,
+            globals: &[0x1505_7710],
+            kind: CaseKind::SingleDword,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 5,
+            globals: &[0x1505_7714],
+            kind: CaseKind::SingleDword,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 6,
+            globals: &[0x1505_7724, 0x1505_7728],
+            kind: CaseKind::DoubleDword,
+            read_size_min: 8,
+            write_size_req: 8,
+        },
+        CaseContract {
+            case_no: 7,
+            globals: &[0x1505_7718],
+            kind: CaseKind::SingleDword,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 8,
+            globals: &[],
+            kind: CaseKind::Case8,
+            read_size_min: 8,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 9,
+            globals: &[0x1505_771c],
+            kind: CaseKind::Booleanized,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+        CaseContract {
+            case_no: 10,
+            globals: &[0x1505_7720],
+            kind: CaseKind::Booleanized,
+            read_size_min: 4,
+            write_size_req: 4,
+        },
+    ];
+
+    /// #303 case 8 先调的内部函数（`ecx=&arg2`、`edx=&arg3`，产出两 dword）；
+    /// 语义仅按调用形状记录（E-0038 未决②）。
+    pub const READ_CASE8_HELPER_VA: u32 = 0x1502_0a20;
+    /// #303 共享尾 VA（case 1–5/7/9/10 落点：写 arg2、回填 `*arg3=4`）。
+    pub const READ_SHARED_TAIL_VA: u32 = 0x1503_597b;
+    /// #304 失败块 VA（case 8 与越界共用：`xor eax,eax; ret 0xc`）。
+    pub const WRITE_FAIL_BLOCK_VA: u32 = 0x1503_5b3f;
+
+    // ── 四个内部助手（E-0038「四个内部助手」节） ──────────────────────────────
+
+    /// 删值助手 VA（`ecx=键, edx=值名, stack=flags`；RegDeleteValueA 双根尝试）。
+    pub const HELPER_DELETE_VALUE_VA: u32 = 0x1503_5b70;
+    /// 删键助手 VA（`ecx=键, edx=flags`；RegDeleteKeyA 双根尝试）。
+    pub const HELPER_DELETE_KEY_VA: u32 = 0x1503_5cd0;
+    /// 读助手 VA（`ecx=键, edx=值名`；stack=flags,lpType,lpData,cbData,lpcbData）。
+    pub const HELPER_READ_VA: u32 = 0x1503_5e20;
+    /// 写助手 VA（`ecx=键, edx=值名`；stack=flags,type,data,size）。
+    pub const HELPER_WRITE_VA: u32 = 0x1503_5fd0;
+    /// 读助手默认错误码（`mov esi,0x3f3` 预置，失败路径经 SetLastError 报出）。
+    pub const READ_DEFAULT_ERROR: u32 = 0x3f3;
+    /// 写助手 `RegCreateKeyExA` 的 samDesired（READ_CONTROL|KEY_SET_VALUE|KEY_CREATE_SUB_KEY）。
+    pub const WRITE_SAM_DESIRED: u32 = 0x2_0006;
+    /// 删值/删键/读助手 `RegOpenKeyExA` 的 samDesired（0x20019）。
+    pub const OPEN_SAM_DESIRED: u32 = 0x2_0019;
+    /// 读助手 lpType/lpcbData 预置：`*lpType=4`、`*lpcbData=0`（查询前清零）。
+    pub const READ_PRESET_TYPE: u32 = 4;
+    /// 错误码记录器 VA（`mov [0x1504bfdc],eax; jmp SetLastError`；包装层空参即记 0x57）。
+    pub const ERROR_RECORDER_VA: u32 = 0x1501_d770;
+    /// 空参错误码（包装/助手对 NULL 串指针统一 `push 0x57`）。
+    pub const ERROR_CODE_NULL_ARGS: u32 = 0x57;
+    /// 路径拼接前半（`#501` 有界拷贝）VA。
+    pub const STR_COPY_VA: u32 = 0x1503_a6c0;
+    /// 路径拼接后半（`#503` 有界追加）VA。
+    pub const STR_APPEND_VA: u32 = 0x1503_ac60;
+
+    // ── 八个包装（E-0038「八个包装（ret 立即数/实参/助手）」节） ─────────────────
+
+    /// 包装落到哪个内部助手。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum WrapperHelper {
+        /// 读助手 `0x35e20`。
+        Read,
+        /// 写助手 `0x35fd0`。
+        Write,
+        /// 删值助手 `0x35b70`。
+        DeleteValue,
+        /// 删键助手 `0x35cd0`。
+        DeleteKey,
+    }
+
+    /// 一个序号包装的静态契约。
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct Wrapper {
+        /// Storm 序号。
+        pub ordinal: u32,
+        /// `ret imm16` 立即数（字节数 = 实参数×4）。
+        pub ret_imm: u32,
+        /// 实参数。
+        pub arg_count: u32,
+        /// 落到的内部助手。
+        pub helper: WrapperHelper,
+        /// flags 是第几个实参（1 起；421–426/428 为第 3、584 为第 2）。
+        pub flags_arg: u32,
+        /// 契约注记（类型公式/特判，照抄 E-0038 措辞口径）。
+        pub note: &'static str,
+    }
+
+    /// 八包装全表（顺序 = 421/422/423/424/425/426/428/584）。
+    pub const WRAPPERS: [Wrapper; 8] = [
+        Wrapper {
+            ordinal: 421,
+            ret_imm: 0x18,
+            arg_count: 6,
+            helper: WrapperHelper::Read,
+            flags_arg: 3,
+            note: "读包装；上层调用形状（E-0016/E-0017 七参推断）见上表序号面，本行 ret/实参数为 Storm 侧指令级事实",
+        },
+        Wrapper {
+            ordinal: 422,
+            ret_imm: 0x14,
+            arg_count: 5,
+            helper: WrapperHelper::Read,
+            flags_arg: 3,
+            note: "读包装；类型 4 走 %u 格式化、类型 1 截断 NUL",
+        },
+        Wrapper {
+            ordinal: 423,
+            ret_imm: 0x10,
+            arg_count: 4,
+            helper: WrapperHelper::Read,
+            flags_arg: 3,
+            note: "读包装；REG_SZ 走 strtoul（base 0）、REG_DWORD 原样",
+        },
+        Wrapper {
+            ordinal: 424,
+            ret_imm: 0x14,
+            arg_count: 5,
+            helper: WrapperHelper::Write,
+            flags_arg: 3,
+            note: "写包装；type=((flags&0x80)|0x60)>>5，NULL 数据用空串 0x15041612",
+        },
+        Wrapper {
+            ordinal: 425,
+            ret_imm: 0x10,
+            arg_count: 4,
+            helper: WrapperHelper::Write,
+            flags_arg: 3,
+            note: "写串；strlen+1（0x3ab50），type=REG_SZ(1)",
+        },
+        Wrapper {
+            ordinal: 426,
+            ret_imm: 0x10,
+            arg_count: 4,
+            helper: WrapperHelper::Write,
+            flags_arg: 3,
+            note: "写 DWORD；type=REG_DWORD(4)、size=4",
+        },
+        Wrapper {
+            ordinal: 428,
+            ret_imm: 0xc,
+            arg_count: 3,
+            helper: WrapperHelper::DeleteValue,
+            flags_arg: 3,
+            note: "删值包装",
+        },
+        Wrapper {
+            ordinal: 584,
+            ret_imm: 0x8,
+            arg_count: 2,
+            helper: WrapperHelper::DeleteKey,
+            flags_arg: 2,
+            note: "删键包装；空键拒绝（0x57）",
+        },
+    ];
+
+    /// REG_SZ 类型码（#425 写、读助手预置类型对照）。
+    pub const REG_SZ: u32 = 1;
+    /// REG_BINARY 类型码（#424 默认类型）。
+    pub const REG_BINARY: u32 = 3;
+    /// REG_DWORD 类型码（#426 写、读助手 lpType 预置）。
+    pub const REG_DWORD: u32 = 4;
+    /// REG_MULTI_SZ 类型码（#424 flags bit7 时）。
+    pub const REG_MULTI_SZ: u32 = 7;
+
+    /// #424 的类型公式（指令级：`and 0x80; or 0x60; shr 5`）——flags 无 bit7 得
+    /// REG_BINARY(3)、带 bit7 得 REG_MULTI_SZ(7)。纯静态换算，无注册表副作用。
+    pub const fn wrapper_424_type(flags: u32) -> u32 {
+        ((flags & FLAG_MULTI_SZ_TYPE) | 0x60) >> 5
+    }
+
+    // ── Game.dll 调用面普查（E-0038「Game.dll 调用点普查」节） ──────────────────
+
+    /// Game.dll 内八包装 FF25 thunk RVA（序号→thunk）。
+    pub const GAME_THUNK_RVAS: [(u32, u32); 8] = [
+        (421, 0x0081_9100),
+        (422, 0x0012_0640),
+        (423, 0x0012_061c),
+        (424, 0x0081_9172),
+        (425, 0x0012_0646),
+        (426, 0x0012_064c),
+        (428, 0x0081_919c),
+        (584, 0x0081_91ba),
+    ];
+
+    /// Game.dll 调用点计数（序号→E8 调用数）。
+    pub const GAME_CALL_COUNTS: [(u32, u32); 8] = [
+        (421, 3),
+        (422, 13),
+        (423, 13),
+        (424, 2),
+        (425, 12),
+        (426, 4),
+        (428, 1),
+        (584, 1),
+    ];
+
+    /// Game.dll 侧全部常量 flags 集合（符号位跳过后的去重集）；**无任何常量带
+    /// bit3(flush) 或 bit4(全路径)**。
+    pub const GAME_CONSTANT_FLAGS_SET: [u32; 4] = [0x0, 0x2, 0x80, 0x82];
+
+    /// 钉死调用点（Game.dll RVA，序号，flags，键，值名——E-0038「钉死调用点」节）。
+    pub const GAME_PINNED_CALLS: [(u32, u32, u32, &str, &str); 5] = [
+        (0x0020_e38, 423, 0x0, "Warcraft III", "Allow Local Files"),
+        (0x7ae_6ce, 422, 0x2, "Download", "LastUpgradeFile"),
+        (0x7bc_953, 424, 0x82, "Patch", "Patches"),
+        (0x7bc_934, 584, 0x2, "Patch", "—"),
+        (0x155_077, 421, 0x0, "Internal", "CpuTicksPerSecond"),
+    ];
+
+    /// flags 由 `edx` 传入、真值未定的两处调用点 RVA（E-0038 未决③，不按 0 计）。
+    pub const GAME_FLAGS_VIA_EDX_RVAS: [u32; 2] = [0x6f_fed0, 0x700_11d];
+
+    // ── 负证据（E-0038「负证据」节） ──────────────────────────────────────────
+
+    /// `InstallPath` 串命中数：Game.dll=0、Storm.dll=0、War3.exe=1（GamePath 同形）。
+    pub const NEG_INSTALLPATH_HITS: [(&str, u32); 3] =
+        [("Game.dll", 0), ("Storm.dll", 0), ("War3.exe", 1)];
+    /// `GamePath` 串命中数（与 InstallPath 同形三模块）。
+    pub const NEG_GAMEPATH_HITS: [(&str, u32); 3] =
+        [("Game.dll", 0), ("Storm.dll", 0), ("War3.exe", 1)];
+    /// Game.dll 与 War3.exe 均**不**按序号导入 Storm 303/304（引擎侧不按名读安装根，
+    /// 写入方见 E-0037）。
+    pub const GAME_WAR3_IMPORT_303_304: bool = false;
+    /// Game.dll 导入全部八个包装；War3.exe 只导入 421/425。
+    pub const WAR3_EXE_WRAPPER_IMPORTS: [u32; 2] = [421, 425];
+}
