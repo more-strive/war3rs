@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0151 b——+0x3f4 写站宿主五体定性（小四体+6120B 大体）+ 插入孪生 xrefs（callers 空→数据引用）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b4c60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3462e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f8049b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f807000" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f349fa0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f330b90" } }
+  ]
+}

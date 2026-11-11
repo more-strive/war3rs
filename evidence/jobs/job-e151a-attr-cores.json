@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0151 a——+0x3f4 六写站归属 + 插入孪生 callers（柄写方入口）+ GetOrAdd 核首尾两体",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2b4c6f" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f346372" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f34a804" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f804a7d" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f804aa1" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f807120" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f330b90" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f330ee0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32d3d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32d790" } }
+  ]
+}

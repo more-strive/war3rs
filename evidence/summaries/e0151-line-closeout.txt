@@ -1,0 +1,63 @@
+==============================================================================
+E-0151 rendering-asset-chain closeout (probe v1)
+target Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+==============================================================================
+
+## (1) glue+0x3f4 writer == FUN_6f2b4c60 installer
+installer body: store -> FUN_6f2ee490 -> flag&=~1 -> kick pair -> 6f0a3300/6f186590(1,0)/6f7c0480(.,8,..) -> 2x volume set (this+0x3e4 / this+0x3f8)
+  0x6f2b4c60 -> GLUE installer (sole writer of glue+0x3f4)
+  0x6f3462e0 -> float viewport/camera setter (unrelated object)
+  0x6f8049b0 -> 0x6f80xxxx band object (char gates +0x1aa/+0x3ec)
+  0x6f807000 -> 0x6f80xxxx band object
+  0x6f349fa0 -> big body, NO glue getter (FUN_6f2c0920 absent)
+
+## (2) case2 chain (E-0064 case2 body FUN_6f2d62a0)
+request source: queue at this+0x1F4 (element+8, refcount++ on peek); +0x10e producer = queue-filler (still open, see (5)).
+
+## (3) GetOrAdd core internals (template twins)
+  0x6f32d3d0: grow=FUN_6f329d70 find=FUN_6f330100 (per-instance helpers; host layout +0x8 count/+0x1c buckets/+0x24 mask)
+  0x6f32d790: grow=FUN_6f32a130 find=FUN_6f3306a0 (per-instance helpers; host layout +0x8 count/+0x1c buckets/+0x24 mask)
+
+## (4) live insert path = in-place FUN_6f335520 inside play core FUN_6f32da10
+registry semantics = LOOKUP CACHE with negative entries: failure path interns the name (handle stays 0); resolver +0x1c!=0 validity (E-0147) corroborates. Success-side +0x1c backfill point still open (candidates: load-success wrappers FUN_6f324bd0/FUN_6f33b500 band).
+
+## (5) local scans
+bit22 setter scan (OR [reg+0x28], 0x400000 imm form): NO imm-form hits (register/combined-mask form)
++0x1f4 field-write sites (89 /r disp32): 53 total; sink band 0x6f29xxxx: 0x6f290313 0x6f29256b 0x6f292ab5 0x6f293345 0x6f293d6c 0x6f29414c 0x6f29435c 0x6f29470c 0x6f29b7b5 0x6f29b8a6 0x6f29bbbf 0x6f29bc3e 0x6f29bcf8 0x6f29bda1 0x6f29cf3f
+
+==============================================================================
+checks: 28/28 passed
+  [PASS] Game.dll sha256 == e04d1716 (E-0151 baseline) 
+  [PASS] all 23 bridge results subject == Game.dll e04d1716 
+  [PASS] FUN_6f2b4c60: *(this+0x3f4)=param_1 + player kick pair 6f7c0f10/6f7c0c20(0) 
+  [PASS] FUN_6f2b4c60: leave-flag clear _DAT_6fb662e8 &= 0xfffffffe + volume pair 0x3e4/0x3f8 via FUN_6f3225f0/FUN_6f02a2f0 
+  [PASS] host 0x6f2b4c60 classified (GLUE installer (sole writer of glue+0x3f) 
+  [PASS] host 0x6f3462e0 classified (float viewport/camera setter (unrelated ) 
+  [PASS] host 0x6f8049b0 classified (0x6f80xxxx band object (char gates +0x1a) 
+  [PASS] host 0x6f807000 classified (0x6f80xxxx band object) 
+  [PASS] host 0x6f349fa0 classified (big body, NO glue getter (FUN_6f2c0920 a) 
+  [PASS] FUN_6f349fa0 excluded (no FUN_6f2c0920 glue getter) 
+  [PASS] FUN_6f3462e0 excluded (+0x3f4 written as FLOAT *0.8 with +0x3c4..+0x400 family) 
+  [PASS] FUN_6f2b4c60 sole caller == {0x6f2d62a0} 
+  [PASS] FUN_6f2d62a0: queue getter FUN_6f291d50 + vt+0x14c(-1,0) audio stop 
+  [PASS] FUN_6f2d62a0: mode gates (*(req+0x48)==6 no-op / ==1 path(+0x10e) + Ordinal_289 exists check 
+  [PASS] FUN_6f2d62a0: miss -> popup 0x200 + FUN_6f29e8f0(0,0,0,4,1) 
+  [PASS] FUN_6f2d62a0: gate (*(*(this+0x3e0)+0xb0)&3)==0 -> FUN_6f2b0070(path+0x10e) resolve 
+  [PASS] FUN_6f2d62a0: campaign branch (DAT_6fb592f0==0 && resolved) 6f214220/6f209810/6f216140 
+  [PASS] FUN_6f2d62a0: tails FUN_6f33b500 + FUN_6f2ec4b0(resolved) | FUN_6f2b4c60(request) 
+  [PASS] FUN_6f291d50 queue peek: this+500(0x1F4)==0 -> 0; obj=*(*(this+0x1F4)+8); obj[1]+=1 refcount 
+  [PASS] core 0x6f32d3d0: mask gate in_ECX[9] (+0x24), grow FUN_6f329d70, find FUN_6f330100, virtual vt+4 on in_ECX[7]+bucket*0xc 
+  [PASS] core 0x6f32d790: mask gate in_ECX[9] (+0x24), grow FUN_6f32a130, find FUN_6f3306a0, virtual vt+4 on in_ECX[7]+bucket*0xc 
+  [PASS] insert twins statically dead: callers(330b90)==[] and xrefs(330c50)==[] 
+  [PASS] in-place insert FUN_6f335520 sole caller == {0x6f32da10 (E-0129 play core)} 
+  [PASS] FUN_6f32da10 calls FUN_6f335520 on LOAD-FAILURE path (FUN_6f144e30(...)==0) 
+  [PASS] FUN_6f32da10 success path stores handle at sound-obj +0x70 (not node +0x1c) 
+  [PASS] FUN_6f32da10 gates: master sounds DAT_6fb694a4&8 + system FUN_6f3262e0 + FUN_6f31fb60 flags 0x40000/0x20000 
+  [PASS] bit22 OR-imm scan completed (list recorded) 
+  [PASS] +0x1f4 field-write scan: 53 sites, 15 in sink band 0x6f29xxxx (queue-producer candidates) 
+
+open items carried forward:
+  - +0x10e producer = queue filler at sink this+0x1F4: attribute the 15 sink-band +0x1f4 write sites (full list in section 5) next knife.
+  - success-side node+0x1c backfill (load-success wrapper band FUN_6f324bd0/FUN_6f33b500 family).
+  - bit22 producer (no imm-form OR hit -> register/combined-mask form; needs xrefs of the field-0x28 write sites).
+  - FUN_6f8049b0/0x6f807000 exact object identity (0x6f80xxxx band, low priority).

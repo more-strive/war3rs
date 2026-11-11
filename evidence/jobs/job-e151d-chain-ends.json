@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0151 d——链终点两体：FUN_6f2d62a0（case2 事件体=请求对象创建/安装，+0x10e 填充终环）+ FUN_6f32da10（就地插入唯一使用方=注册表填充现场，柄 +0x1c 写方）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d62a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f32da10" } }
+  ]
+}

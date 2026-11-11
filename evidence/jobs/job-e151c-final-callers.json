@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0151 c——链终点：FUN_6f2b4c60（请求对象安装器）callers + FUN_6f335520（就地插入）callers + 孪生死体复核 xrefs 0x6f330c50",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2b4c60" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f335520" } },
+    { "tool": "xrefs", "args": { "address": "0x6f330c50" } }
+  ]
+}
