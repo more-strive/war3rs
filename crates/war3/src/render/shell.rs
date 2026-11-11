@@ -95,8 +95,7 @@ struct Gfx {
 
 impl Gfx {
     fn new(window: Arc<Window>) -> Result<Self, ShellError> {
-        let instance =
-            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         // SurfaceTarget 的 blanket From 覆盖 Arc<Window>（HasWindowHandle +
         // HasDisplayHandle + Send/Sync）→ Surface<'static> 持有句柄，活壳另持
         // 同一 Arc 供 request_redraw/id。
@@ -107,37 +106,36 @@ impl Gfx {
         // ADR-0002 §3：优先软件适配器（force_fallback），失败回退枚举+策略，
         // 再回退兼容 surface 的常规请求。三段统一吃 [`select_adapter_index`]
         // 的策略面（枚举段）或 wgpu 原生强制位（fallback 段）。
-        let adapter = match pollster::block_on(instance.request_adapter(
-            &wgpu::RequestAdapterOptions {
+        let adapter =
+            match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::None,
                 force_fallback_adapter: true,
                 compatible_surface: Some(&surface),
                 apply_limit_buckets: false,
-            },
-        )) {
-            Ok(adapter) => Some(adapter),
-            Err(_) => {
-                let adapters =
-                    pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
-                let infos: Vec<wgpu::AdapterInfo> =
-                    adapters.iter().map(|a| a.get_info()).collect();
-                let picked = select_adapter_index(&infos)
-                    .filter(|&i| adapters[i].is_surface_supported(&surface))
-                    .map(|i| adapters[i].clone());
-                match picked {
-                    Some(adapter) => Some(adapter),
-                    None => pollster::block_on(instance.request_adapter(
-                        &wgpu::RequestAdapterOptions {
-                            power_preference: wgpu::PowerPreference::None,
-                            force_fallback_adapter: false,
-                            compatible_surface: Some(&surface),
-                            apply_limit_buckets: false,
-                        },
-                    ))
-                    .ok(),
+            })) {
+                Ok(adapter) => Some(adapter),
+                Err(_) => {
+                    let adapters =
+                        pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+                    let infos: Vec<wgpu::AdapterInfo> =
+                        adapters.iter().map(|a| a.get_info()).collect();
+                    let picked = select_adapter_index(&infos)
+                        .filter(|&i| adapters[i].is_surface_supported(&surface))
+                        .map(|i| adapters[i].clone());
+                    match picked {
+                        Some(adapter) => Some(adapter),
+                        None => pollster::block_on(instance.request_adapter(
+                            &wgpu::RequestAdapterOptions {
+                                power_preference: wgpu::PowerPreference::None,
+                                force_fallback_adapter: false,
+                                compatible_surface: Some(&surface),
+                                apply_limit_buckets: false,
+                            },
+                        ))
+                        .ok(),
+                    }
                 }
-            }
-        };
+            };
         let adapter = adapter.ok_or(ShellError::NoAdapter)?;
 
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {

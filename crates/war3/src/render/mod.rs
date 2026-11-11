@@ -41,8 +41,8 @@ pub mod texture;
 pub use adapter::select_adapter_index;
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,
-    read_display_truth, DisplayTruth, WindowMode, WindowPlan, PREF_ID_ADAPTER,
-    PREF_ID_COLORDEPTH, PREF_ID_REFRESH, PREF_ID_RESHEIGHT, PREF_ID_RESWIDTH, WINDOW_TITLE,
+    read_display_truth, DisplayTruth, WindowMode, WindowPlan, PREF_ID_ADAPTER, PREF_ID_COLORDEPTH,
+    PREF_ID_REFRESH, PREF_ID_RESHEIGHT, PREF_ID_RESWIDTH, WINDOW_TITLE,
 };
 pub use present::{LoopCommand, LoopEvent, PresentLoop};
 pub use quad::{upload_rgba8_mips, BlitError, BlitPipeline, QUAD_INDICES, QUAD_VERTICES};

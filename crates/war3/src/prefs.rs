@@ -1797,15 +1797,14 @@ impl RuntimePreferences {
 
     /// `FUN_6f026df0`（批量应用入口）：前置 `FUN_6f023e00()`（未追踪）后
     /// 按 [`BATCH_APPLY_ORDER`] 逐个 `FUN_6f023240`。
-    pub fn apply_batch(
-        &mut self,
-        probe: &EngineProbe,
-        sink: &mut ApplySink,
-    ) -> Vec<ApplyOutcome> {
+    pub fn apply_batch(&mut self, probe: &EngineProbe, sink: &mut ApplySink) -> Vec<ApplyOutcome> {
         sink.untraced.push(VA_FUN_6F023E00);
         BATCH_APPLY_ORDER
             .iter()
-            .map(|&id| self.apply_loaded(probe, id as i32, sink).unwrap_or(ApplyOutcome { dispatched: None }))
+            .map(|&id| {
+                self.apply_loaded(probe, id as i32, sink)
+                    .unwrap_or(ApplyOutcome { dispatched: None })
+            })
             .collect()
     }
 
@@ -1876,6 +1875,5 @@ impl RuntimePreferences {
 
 /// `FUN_6f026df0` 批量应用序（16 项，调用序即表序；E-0032 伪码）。
 pub const BATCH_APPLY_ORDER: [u32; 16] = [
-    0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x18, 0x19, 0x05, 0x09, 0x0a, 0x0b, 0x15, 0x16,
-    0x30,
+    0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x18, 0x19, 0x05, 0x09, 0x0a, 0x0b, 0x15, 0x16, 0x30,
 ];
