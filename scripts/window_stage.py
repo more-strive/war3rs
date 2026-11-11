@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""window_stage.py——共享工作树自动窗的认领/暂存/提交工具。
+
+背景（2026-11-11 E-0094 刀实战沉淀）：多窗共享 index 时 add→stat→commit 三步间
+他窗可注入；EVIDENCE.md HEAD blob 行尾三态混合（\\r\\n / \\r\\r\\n / \\n 逐行不同），
+python 文本往返即毁。本工具把两条铁律固化：
+
+1. 提交一律走 **临时 index + plumbing**（read-tree HEAD → update-index → write-tree →
+   commit-tree → update-ref CAS），绝不触碰真实共享 index，绝不裸 git commit；
+   update-ref 带旧值 CAS，HEAD 竞速时失败退出让窗重建重试。
+2. 共享行尾混合文件（EVIDENCE.md）的行插入**按字节逐行保留各自 CR 后缀**，
+   禁止一切文本模式读改写。
+
+命令：
+  claim     追加认领块到证据详情档（additive，UTF-8 LF，块前保证空行分隔）
+  index-row 在 EVIDENCE.md 索引表锚行后插一行（--blob-out 输出 blob 文件供 commit 引用）
+  commit    临时 index 提交：位置参数=工作树文件；--blob PATH=FILE=预先构造的字节文件
+  self-test 在临时 git 仓库全链路自测
+
+自动窗提交纪律：commit 输出的 files changed 数必须回读核对（COLLABORATION 规则 4）。
+"""
+import argparse
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def run(args, cwd=None, check=True, env=None):
+    e = dict(os.environ)
+    if env:
+        e.update(env)
+    r = subprocess.run(args, cwd=cwd, capture_output=True, env=e)
+    if check and r.returncode != 0:
+        raise RuntimeError("%s failed (%d): %s" % (" ".join(args), r.returncode, r.stderr.decode("utf-8", "replace")))
+    return r
+
+
+def git(repo, *args, env=None, check=True):
+    return run(["git"] + list(args), cwd=str(repo), check=check, env=env)
+
+
+# ── EOL 逐行保后缀（混合行尾文件唯一合法的改法） ──
+
+def split_lines_eol(data: bytes):
+    """按 \\n 切行，返回 (不含尾 \\n 的行字节, 该行 CR 后缀 bytes) 列表；末行无 \\n 时后缀 None。"""
+    out = []
+    pieces = data.split(b"\n")
+    for i, piece in enumerate(pieces):
+        cr = len(piece) - len(piece.rstrip(b"\r"))
+        if i == len(pieces) - 1 and piece == b"":
+            continue  # 结尾换行产生的空尾巴
+        out.append((piece[: len(piece) - cr], b"\r" * cr))
+    return out
+
+
+def join_lines_eol(lines):
+    buf = b""
+    for text, cr in lines:
+        buf += text + cr + b"\n"
+    return buf
+
+
+# ── claim：追加认领块 ──
+
+def cmd_claim(args):
+    f = Path(args.file)
+    data = f.read_bytes()
+    text = Path(args.text_file).read_bytes().rstrip(b"\r\n")
+    block = text + b"\n"
+    if data and not data.endswith(b"\n\n"):
+        block = (b"\n" if data.endswith(b"\n") else b"\n\n") + block
+    f.write_bytes(data + block)
+    print("claim appended -> %s (+%d bytes)" % (f, len(block)))
+    return 0
+
+
+# ── index-row：EVIDENCE.md 锚行后插行 ──
+
+def cmd_index_row(args):
+    f = Path(args.file)
+    lines = split_lines_eol(f.read_bytes())
+    anchor_b = args.anchor.encode("utf-8")
+    anchor_rows = [i for i, (t, _) in enumerate(lines) if t.lstrip().startswith(anchor_b)]
+    if len(anchor_rows) != 1:
+        print("ANCHOR-FAIL: %r matched %d rows (need exactly 1)" % (args.anchor, len(anchor_rows)))
+        return 2
+    at = anchor_rows[0]
+    row_text = Path(args.row_file).read_bytes().rstrip(b"\r\n")
+    _, anchor_cr = lines[at]
+    lines.insert(at + 1, (row_text, anchor_cr))
+    if args.count_old is not None and args.count_new is not None:
+        co, cn = args.count_old.encode("utf-8"), args.count_new.encode("utf-8")
+        hit = 0
+        for i, (t, cr) in enumerate(lines):
+            if co in t and t.startswith(b"## "):
+                lines[i] = (t.replace(co, cn), cr)
+                hit += 1
+        if hit != 1:
+            print("COUNT-FAIL: %r matched %d lines (need exactly 1)" % (args.count_old, hit))
+            return 2
+    blob = join_lines_eol(lines)
+    out = Path(args.blob_out)
+    out.write_bytes(blob)
+    print("index-row ok -> blob %s (%d lines+1, anchor@%d)" % (out, len(lines), at + 1))
+    return 0
+
+
+# ── commit：临时 index + plumbing + CAS ──
+
+def _tmp_index(repo: Path):
+    idx = repo / ".git" / ("wstage-%d.idx" % os.getpid())
+    return "GIT_INDEX_FILE=%s" % idx, idx
+
+
+def cmd_commit(args, repo=None):
+    repo = Path(repo or ".")
+    base = args.base or git(repo, "rev-parse", "HEAD").stdout.decode().strip()
+    envd, idx = _tmp_index(repo)
+    try:
+        git(repo, "read-tree", base, env={"GIT_INDEX_FILE": str(idx)})
+        n_files = 0
+        for p in args.paths:
+            path, _, blobfile = p.partition("=")
+            if blobfile:
+                sha = git(repo, "hash-object", "-w", blobfile).stdout.decode().strip()
+            else:
+                sha = git(repo, "hash-object", "-w", path).stdout.decode().strip()
+            git(repo, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (sha, path),
+                env={"GIT_INDEX_FILE": str(idx)})
+            n_files += 1
+        if n_files == 0:
+            print("COMMIT-REFUSE: no paths given")
+            return 2
+        tree = git(repo, "write-tree", env={"GIT_INDEX_FILE": str(idx)}).stdout.decode().strip()
+        commit = git(repo, "commit-tree", tree, "-p", base, "-F", args.msg_file).stdout.decode().strip()
+        if args.dry_run:
+            print("DRY-RUN: base=%s tree=%s commit=%s files=%d" % (base[:12], tree[:12], commit[:12], n_files))
+            return 0
+        r = git(repo, "update-ref", "refs/heads/%s" % args.branch, commit, base, check=False)
+        if r.returncode != 0:
+            print("CAS-FAIL: HEAD moved since read (%s); rebuild blob on fresh HEAD and retry." % base[:12])
+            return 3
+        print("[main %s] committed via temp-index; files changed=%d (read back and verify!)" % (commit[:12], n_files))
+        return 0
+    finally:
+        if idx.exists():
+            idx.unlink()
+
+
+# ── self-test ──
+
+def cmd_self_test(args):
+    failures = []
+    with tempfile.TemporaryDirectory() as td:
+        repo = Path(td) / "repo"
+        repo.mkdir()
+        git(repo, "init", "-b", "main")
+        git(repo, "config", "user.name", "t")
+        git(repo, "config", "user.email", "t@t")
+        # 混合行尾基线：CRLF / CRCRLF / LF 三态逐行不同
+        mixed = b"## idx (2)\n" + b"| A | x |\r\n" + b"| B | y |\r\r\n" + b"| C | z |\n" + b"tail\n"
+        (repo / "table.md").write_bytes(mixed)
+        (repo / "m.txt").write_bytes(b"base commit\n")
+        git(repo, "add", "table.md", "m.txt")
+        git(repo, "commit", "-m", "base")
+
+        # ① index-row：锚 B 行后插行，行尾逐行保后缀
+        (repo / "row.txt").write_bytes(b"| D | new |")
+        rc = cmd_index_row(argparse.Namespace(
+            file=str(repo / "table.md"), anchor="| B |", row_file=str(repo / "row.txt"),
+            blob_out=str(repo / "blob.bin"), count_from=None, count_to=None,
+            count_old=None, count_new=None))
+        expect = b"## idx (2)\n| A | x |\r\n| B | y |\r\r\n| D | new |\r\r\n| C | z |\ntail\n"
+        got = (repo / "blob.bin").read_bytes()
+        (rc == 0 and got == expect) or failures.append("index-row bytes: %r" % got)
+        (repo / "table.md").write_bytes(got)  # 链式下一步：把上一步 blob 应用为工作态
+
+        # ② 计数行替换恰一次
+        (repo / "row2.txt").write_bytes(b"| E | e |")
+        rc = cmd_index_row(argparse.Namespace(
+            file=str(repo / "table.md"), anchor="| D |", row_file=str(repo / "row2.txt"),
+            blob_out=str(repo / "blob2.bin"), count_from=2, count_to=3,
+            count_old="(2)", count_new="(3)"))
+        got2 = (repo / "blob2.bin").read_bytes()
+        (rc == 0 and b"## idx (3)\n" in got2 and b"## idx (2)\n" not in got2) or failures.append("count fix: %r" % got2[:40])
+
+        # ③ commit：plumbing 落库 + 字节级回读
+        msg = repo / "msg.txt"
+        msg.write_bytes("测试提交\n".encode("utf-8"))
+        base0 = git(repo, "rev-parse", "HEAD").stdout.decode().strip()
+        rc = cmd_commit(argparse.Namespace(
+            paths=["table.md=%s" % (repo / "blob2.bin"), "m.txt"], msg_file=str(msg),
+            branch="main", dry_run=False, base=None), repo=repo)
+        head = git(repo, "rev-parse", "HEAD").stdout.decode().strip()
+        landed = git(repo, "show", "HEAD:table.md").stdout
+        (rc == 0 and landed == got2) or failures.append("commit landed mismatch")
+
+        # ④ CAS：以旧基显式提交（HEAD 已被他窗推进）必须失败且不动 HEAD
+        (repo / "m.txt").write_bytes(b"other window\n")
+        git(repo, "add", "m.txt")
+        git(repo, "commit", "-m", "race")
+        raced_head = git(repo, "rev-parse", "HEAD").stdout.decode().strip()
+        rc = cmd_commit(argparse.Namespace(
+            paths=["m.txt"], msg_file=str(msg), branch="main", dry_run=False,
+            base=base0), repo=repo)  # base0 = 竞速前旧 HEAD
+        head_now = git(repo, "rev-parse", "HEAD").stdout.decode().strip()
+        (rc == 3 and head_now == raced_head) or failures.append("CAS guard rc=%d head=%s" % (rc, head_now[:12]))
+
+        # ⑤ claim 追加块
+        (repo / "detail.md").write_bytes(b"### E-9 test\n- body line\n")
+        (repo / "claim.txt").write_bytes("**认领**：测试块\n".encode("utf-8"))
+        rc = cmd_claim(argparse.Namespace(file=str(repo / "detail.md"), text_file=str(repo / "claim.txt")))
+        gotc = (repo / "detail.md").read_bytes()
+        (rc == 0 and gotc.endswith("- body line\n\n**认领**：测试块\n".encode("utf-8"))) or failures.append("claim: %r" % gotc)
+
+    if failures:
+        print("SELF-TEST FAIL:")
+        for f in failures:
+            print("  -", f)
+        return 1
+    print("SELF-TEST OK (5/5)")
+    return 0
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("claim", help="追加认领块到详情档")
+    p.add_argument("--file", required=True)
+    p.add_argument("--text-file", required=True)
+    p.set_defaults(fn=cmd_claim)
+
+    p = sub.add_parser("index-row", help="EVIDENCE.md 锚行后插行（保行尾）")
+    p.add_argument("--file", default="docs/EVIDENCE.md")
+    p.add_argument("--anchor", required=True, help="锚行前缀，如 '| E-0092 |'")
+    p.add_argument("--row-file", required=True)
+    p.add_argument("--blob-out", required=True)
+    p.add_argument("--count-old", default=None, help="计数旧串，如 '证据索引（96 条）'")
+    p.add_argument("--count-new", default=None)
+    p.add_argument("--count-from", type=int, default=None, dest="count_from")
+    p.add_argument("--count-to", type=int, default=None, dest="count_to")
+    p.set_defaults(fn=cmd_index_row)
+
+    p = sub.add_parser("commit", help="临时 index 提交（CAS 防 HEAD 竞速）")
+    p.add_argument("paths", nargs="+", help="工作树路径；或 PATH=BLOBFILE 用预构造字节")
+    p.add_argument("-F", "--msg-file", required=True)
+    p.add_argument("--branch", default="main")
+    p.add_argument("--base", default=None, help="显式基提交（缺省取当前 HEAD；自动窗可传认领时核定的基）")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(fn=cmd_commit)
+
+    p = sub.add_parser("self-test", help="临时仓库全链路自测")
+    p.set_defaults(fn=cmd_self_test)
+
+    args = ap.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
