@@ -1,0 +1,62 @@
+{
+ "_comment": "E-0097 part 2: statement dispatcher 6f0655a0 + attr main loop 6f0785b0 bodies (COLRD gate *(stmt+8)&1 writer hunt, E-0085 未决⑦); xrefs of DAT_6fbb99a0 (fbc0 static buffer writer, 未决③); token-name slot table full dump 0x6f958634 235x8B slots (base=SIMPLECHECKBOX 0x6f957e28 + tok*8 + 0xc, 未决④⑥); FontJustificationV table completion; five name-string windows for ENUMTBL name tables (未决⑤). Pure queries, Game.dll e04d1716, no session switch.",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0655a0",
+     "0x6f0785b0"
+    ]
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6fbb99a0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f958634",
+    "length": 1880
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fb661e8",
+    "length": 24
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95a0ec",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95a194",
+    "length": 48
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95805c",
+    "length": 40
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f956c90",
+    "length": 16
+   }
+  }
+ ]
+}

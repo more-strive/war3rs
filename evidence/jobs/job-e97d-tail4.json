@@ -1,0 +1,31 @@
+{
+ "_comment": "E-0097 part 4 (final): xrefs of COLRD 0x6f087fa0 (sole-caller check for gate *(paramblock+8)&1, E-0085 未决⑦ closure) and of buffer setter 0x6f07fcd0 (who fills the current-filename cache, 未决③ confirmation); name-string tail windows missed by the 3080B cut (0x6f959990..0x6f959b28) plus GLUE-pool scatter 0x6f951bec. Pure queries, Game.dll e04d1716, no session switch.",
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f087fa0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f07fcd0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f959990",
+    "length": 408
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f951be0",
+    "length": 24
+   }
+  }
+ ]
+}

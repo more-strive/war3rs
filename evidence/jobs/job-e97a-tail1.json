@@ -1,0 +1,73 @@
+{
+ "_comment": "E-0097 E-0085 tail closure: (1) RD_RAW/lexer-helper/clamp bodies 6f07f910/6f07fa50/6f07fa80/6f7712e0 (E-0085 未决①②); (2) IFDFile 0x60 ctx ctor 6f062180 + parse orchestrator 6f06ada0 (COLRD gate *(ctx+8)&1 writer hunt, 未决⑦); (3) ERRLIC 6f07fbc0 assembly (format details, 未决③); (4) seven ENUMTBL static tables + short-token table DAT_6fbb9aa8 + generic string pool window (locate SIMPLECHECKBOX = TokenName fdc0 slot-table base, 未决④⑤). Pure queries, target Game.dll e04d1716, no session switch.",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f07f910",
+     "0x6f07fa50",
+     "0x6f07fa80",
+     "0x6f7712e0",
+     "0x6f062180",
+     "0x6f06ada0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f07fbc0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f959c40",
+    "length": 40
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fb661cc",
+    "length": 44
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f959fb4",
+    "length": 24
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95a0d0",
+    "length": 32
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f95a144",
+    "length": 96
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6fbb9aa8",
+    "length": 512
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f957d00",
+    "length": 384
+   }
+  }
+ ]
+}

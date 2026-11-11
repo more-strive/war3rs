@@ -1,0 +1,26 @@
+{
+ "_comment": "E-0097 part 3 (final): FUN_6f07fcd0 body (xref'd writer of fbc0 static buffer DAT_6fbb99a0, closes E-0085 未决③ format composition); assembly of COLRD caller 0x6f0880f0 (pin ECX/EDX convention for gate *(stmt+8)&1, 未决⑦); token-name string pool dump 0x6f958d88..0x6f959b90 (235 slot name targets, 未决④⑥). Pure queries, Game.dll e04d1716, no session switch.",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f07fcd0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0880f0"
+   }
+  },
+  {
+   "tool": "read_bytes",
+   "args": {
+    "address": "0x6f958d88",
+    "length": 3080
+   }
+  }
+ ]
+}
