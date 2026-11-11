@@ -13,9 +13,10 @@
 //! 五子面（E-0090 产品化，静态常量表 + 活档互证）：
 //! [`builders`]（E-0013 构建器薄壳全表）、[`vtables`]（E-0064 主/次表 RTTI）、
 //! [`overrides`]（E-0064 逐屏覆写 + 槽55 按钮锚）、[`setscreen`]（E-0063 调用点/约定）、
-//! [`gluemgr`]（E-0059 CGlueMgr 57 槽）。
+//! [`gluemgr`]（E-0059 CGlueMgr 57 槽）；第六面 [`controls`]（E-0108 控件族八类契约）。
 
 pub mod builders;
+pub mod controls;
 pub mod gluemgr;
 pub mod overrides;
 pub mod setscreen;
