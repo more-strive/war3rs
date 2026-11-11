@@ -18,6 +18,7 @@ pub use backend::{
     create_blizplay_window, create_main_window, BlizPlayState, CursorName, WindowApi,
 };
 pub use contract::{icon_slot, Mode};
+pub mod observer;
 pub mod pump;
 
 pub use pump::{
