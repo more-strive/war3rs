@@ -1,0 +1,48 @@
+E-0112 GL 纹理上传链终补——行变换体/mip 数/调用面/GL 常量命名对照
+探针: evidence/parsers/probe_e0111_blpupload.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+GL 命名权威源: C:\Program Files (x86)\Windows Kits\10\Include\10.0.19041.0\um\gl\gl.h sha256 5a24c6fd7b416dd53b68a1c766c338ba2ee6f2b57a43ad7868bb5308d0e5fbb9（Windows SDK 10.0.19041.0 um/gl/gl.h，OpenGL 1.1）
+新 raw: out-20261111075618-e111a-blp-tail-8fmc.json sha256 7ef21b894f42f0646fa1c998729fa405e8eadb83689bd1755e2be659c5a5c17b
+新 raw: out-20261111080143-e111b-texctor-dy98.json sha256 0bcb438fef3cdb2f43833f02616aa7c7cee4721a8077a605f85833b5ef799209
+新 raw: out-20261111075828-e111c-xrefs-upload.json sha256 a7462b53bf1b42369a119c9fd8fa711e723fe27efe57353362d1750222303bac
+新 raw: out-20261111075957-e111d-xrefs-optable.json sha256 97640689f1a6dc7c5f500835c28177d8944bf7c067dcc2fa7240d0a815753189
+
+== ① 行变换 FUN_6f0eb9b0（未决③收口）==
+  签名: (param_1=整行宽 u32, param_2=行内游程, param_3=行数, param_4=dest u32*)；in_ECX=src, in_EDX=16bpp 选择
+  32bpp 支路（in_EDX==0，主档全量路）: 逐像素 4 字节重排 b3,b0,b1,b2 → 输出字节序 [R,G,B,A]
+    即 **BGRA → RGBA**（先 B,G,R,A 内存序，后写 A<<24|B<<16|G<<8|R）——上传格式 0x1908=GL_RGBA 自洽
+    **勘误 E-0046:「BGRA 上传格式实锤」标注有误，0x1908 名=GL_RGBA（GL_BGRA=0x80E1，gl.h 坐实）**
+  16bpp 支路（in_EDX!=0）: 逐像素 u16 读入，nibble 重排表达式原样留档：
+    out=((((u>>8&0xf0)<<8)|(u<<4 字节))<<8|(u&0xf0))<<8|(u>>4&0xf0) → A<<28|B<<20|G<<12|R<<4
+    （4444 族 nibble 重排；逐位 unpack 语义留 S1 需要时展开——原版只对内部格式 RGBA4 消费）
+
+== ② mip 数 FUN_6f7bea60（未决⑦收口）==
+  循环减半 w/h 直到双 ≤1，计数起点 1 → 返回 = floor(log2(max(w,h))) + 1
+  E-0046「mip 链=log2(max(w,h))」补足 +1 层基数；层数仍受 device+0xd4 钳制（E-0046 已录）
+
+== ③ 调用面（未决④收口）==
+  FUN_6f0eb600 直接调用方 = 0（procedure_callers 空表）——纯虚/指针派发
+  唯一数据引用 = 纹理 op 表 0x6f95d960 **槽0**（活档直读槽值=0x6f0eb600 断言过）
+  op 表 8 槽全 .text: 0x6f0eb600 0x6f0ea310 0x6f0e88d0 0x6f0e74e0 0x6f0e7600 0x6f0e7670 0x6f0e7650 0x6f0e7750
+  表邻位 .rdata 断言串片段 "...\\CGxDeviceD3d.cpp"（D3d 死路径串邻位，E-0011 OpenGL 活路径不冲突）
+  表引用上游 = CGxDeviceOpenGl 构造 0x6f0e8630 / 析构 0x6f0e87a0（两处体均写 CGxDeviceOpenGl::vftable，
+    析构体携带断言源 CGxDeviceOpenGL\\CGxDeviceOpenGl.cpp）——op 表属设备族纹理对象分发表
+  绑定时机结论: 上传经纹理对象 op 表槽0 虚派发；业务层调用点=动态面（留 harness/后续刀）
+
+== ④ GL 常量命名对照（未决⑤收口，全部以本机 gl.h 解析断言）==
+  上传格式: 0x1908=GL_RGBA；type 0x1401=GL_UNSIGNED_BYTE；glPixelStorei 0xcf2=GL_UNPACK_ROW_LENGTH
+  内部格式 LUT @6f95fa40: 0x8058=GL_RGBA8, 0x8056=GL_RGBA4, 0x8057=GL_RGB5_A1, 0x8050=GL_RGB5
+    ↔ @0x14 tag 族对合: 2=8888→RGBA8 / 3=5551→RGB5_A1 / 4=4444→RGBA4 / 5=565→RGB5
+    （tag→[7] 索引的装载侧赋值未逐句，本表为格式族对合）
+  min 过滤 LUT @6f95fa20: 0x2600=GL_NEAREST, 0x2601=GL_LINEAR, 0x2701=GL_LINEAR_MIPMAP_NEAREST,
+    0x2703=GL_LINEAR_MIPMAP_LINEAR；mag LUT @6f95fa30: {NEAREST, LINEAR, LINEAR, LINEAR}
+  wrap: 0x2900=GL_CLAMP（回退路）, 0x2901=GL_REPEAT（回退路）, 0x812f=CLAMP_TO_EDGE（GL1.2+，
+    1.1 头无此名；扩展感知门 DAT_6fbc5e94=E-0018 扩展面产物，口径不变）
+
+== ⑤ 未决清账 ==
+  已收口: 未决②@0x14 语义（matrix 行 20 已载 tag=目标像素格式）；③行变换体；④调用面；
+          ⑤GL 命名；⑥16bpp 位布局（matrix 行 20：4=ARGB4444/5=RGB565，本刀补行变换支路形态）；⑦mip 数
+  沿留: DXT/BLP2 零样本口径（K4）；op-table 业务层调用点（动态面）；16bpp 支路逐位 unpack（S1 需要时）；
+        @0x1C=0x49C 常量语义（全档恒定，不影响装载/解码/上传语义，挂起）
+
+== 断言 44/44 PASS ==
