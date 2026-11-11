@@ -118,3 +118,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0086 | FrameDef 词法器 DFA 推进规则重建 + 66 档全语料验证 | 部分证据→契约闭合 | 2026-11-10 | 原E-0057让号 | [e0086.md](evidence/e0086.md) |
 | E-0087 | 引擎消息分发链：UI 键路由分发器/第二经典泵/BlizPlay wndproc | 部分证据 | 2026-11-10 | 原E-0061让号 | [e0087.md](evidence/e0087.md) |
 | E-0088 | fdf::apply——INHERITS 施加 AST 级产品化 | 已验证 | 2026-11-10 | 原E-0075让号 | [e0088.md](evidence/e0088.md) |
+| E-0090 | glue 屏幕族静态面产品化——构建器 × vtable × 覆写 × SetScreen × CGlueMgr 槽五面 | 已验证 | 2026-11-11 | 原E-0089让号 | [e0090.md](evidence/e0090.md) |

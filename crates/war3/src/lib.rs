@@ -3,7 +3,8 @@
 //! 行为代码必须先有证据契约（docs/EVIDENCE.md）；当前实现为对原始文件/归档的解析，
 //! 测试即证据检查（AGENTS.md）：`mpq`（归档）、`fdf`（UI 定义）、`pe`（PE 段表/数据目录换算）、
 //! `imports`（序号导入→提供方导出归属）、`prefs`（CPreferencesWar3 静态偏好表）、
-//! `glue`（CGlueMgr 屏幕/音频静态表）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
+//! `glue`（CGlueMgr 屏幕/音频静态表 + E-0090 屏幕族五面：构建器/vtable/覆写/
+//! SetScreen 调用点/CGlueMgr 57 槽）、`frametype`（帧类型→工厂注册表 + 派生类型表）、
 //! `rtti`（MSVC RTTI/vtable 静态读取）、`storm`（Storm.dll 序号语义表）、
 //! `loader`（War3.exe → Game.dll 动态装载链）、`gamemain`（Game.dll 唯一导出入口的结构读数）、
 //! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）、

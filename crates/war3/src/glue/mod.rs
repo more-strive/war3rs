@@ -9,6 +9,17 @@
 //! 未取证面不实现：`SetScreen`（FUN_6f2e6520）状态机与屏幕切换副作用、构建函数被调语义、
 //! 音乐/循环帧的查找与播放（FUN_6f324ad0/6f33b540/6f2afb60）、屏幕对象构造——均在 E-0008
 //! 未决项内，此处不臆造行为。
+//!
+//! 五子面（E-0090 产品化，静态常量表 + 活档互证）：
+//! [`builders`]（E-0013 构建器薄壳全表）、[`vtables`]（E-0064 主/次表 RTTI）、
+//! [`overrides`]（E-0064 逐屏覆写 + 槽55 按钮锚）、[`setscreen`]（E-0063 调用点/约定）、
+//! [`gluemgr`]（E-0059 CGlueMgr 57 槽）。
+
+pub mod builders;
+pub mod gluemgr;
+pub mod overrides;
+pub mod setscreen;
+pub mod vtables;
 
 use crate::pe::PeImage;
 
