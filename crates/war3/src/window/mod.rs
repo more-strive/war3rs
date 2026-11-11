@@ -10,6 +10,7 @@
 
 pub mod backend;
 pub mod contract;
+pub mod input;
 pub mod recording;
 pub mod win32;
 pub mod wndproc;
