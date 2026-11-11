@@ -123,13 +123,18 @@ def cmd_commit(args, repo=None):
         git(repo, "read-tree", base, env={"GIT_INDEX_FILE": str(idx)})
         n_files = 0
         for p in args.paths:
-            path, _, blobfile = p.partition("=")
-            if blobfile:
-                sha = git(repo, "hash-object", "-w", blobfile).stdout.decode().strip()
+            if p.startswith("-"):
+                path = p[1:]  # 删除：-PATH
+                git(repo, "update-index", "--force-remove", path,
+                    env={"GIT_INDEX_FILE": str(idx)})
             else:
-                sha = git(repo, "hash-object", "-w", path).stdout.decode().strip()
-            git(repo, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (sha, path),
-                env={"GIT_INDEX_FILE": str(idx)})
+                path, _, blobfile = p.partition("=")
+                if blobfile:
+                    sha = git(repo, "hash-object", "-w", blobfile).stdout.decode().strip()
+                else:
+                    sha = git(repo, "hash-object", "-w", path).stdout.decode().strip()
+                git(repo, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (sha, path),
+                    env={"GIT_INDEX_FILE": str(idx)})
             n_files += 1
         if n_files == 0:
             print("COMMIT-REFUSE: no paths given")
@@ -208,6 +213,13 @@ def cmd_self_test(args):
             base=base0), repo=repo)  # base0 = 竞速前旧 HEAD
         head_now = git(repo, "rev-parse", "HEAD").stdout.decode().strip()
         (rc == 3 and head_now == raced_head) or failures.append("CAS guard rc=%d head=%s" % (rc, head_now[:12]))
+
+        # ④b 删除：-PATH 从树中移除文件
+        rc = cmd_commit(argparse.Namespace(
+            paths=["-m.txt"], msg_file=str(msg), branch="main", dry_run=False,
+            base=None), repo=repo)
+        landed_tree = git(repo, "ls-tree", "--name-only", "HEAD").stdout.decode()
+        (rc == 0 and "m.txt" not in landed_tree) or failures.append("delete: rc=%d tree=%r" % (rc, landed_tree))
 
         # ⑤ claim 追加块
         (repo / "detail.md").write_bytes(b"### E-9 test\n- body line\n")

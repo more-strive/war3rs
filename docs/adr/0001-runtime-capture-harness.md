@@ -1,7 +1,7 @@
 # ADR-0001：运行时双端捕获 harness（非视觉验证基建）
 
 状态：**已审定（K1 通过，2026-11-11；五审定点裁决见文末）** · 日期：2026-11-11
-关联：docs/PROJECT.md（运行时自动化验证条款）、docs/RENDER.md（WARP 无头像素验证目标形态）、docs/BACKLOG.md（K1/K2/L2 动态行为面）
+关联：docs/PROJECT.md（运行时自动化验证条款）、docs/RENDER.md（WARP 无头像素验证目标形态）、harness 验收与动态行为面解锁记录于本文 §后果（原列 BACKLOG L0 K1，2026-11-11 该档随自动化流程撤除）
 
 ## 背景与问题
 
