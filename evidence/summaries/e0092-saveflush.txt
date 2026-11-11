@@ -1,0 +1,225 @@
+# E-0092 存档写线落盘面收口：AsyncFile/OsNet 异步落盘链定案（摘要自足版）
+
+日期：2026-11-11（第十九窗/取证线/共享桥线）。目标：Game.dll sha256
+`e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a`（全部 raw subject 逐份断言）。
+收口 E-0082 未决①②③（①③全闭、②对象面闭+键分配张力记未决）、未决④（静态域定案）、
+E-0080 未决③（落盘链）、E-0081 未决③④（落盘链/windowBits 域）。
+
+## 0. 投递
+
+- `out-20261111023225-e92a-saveflush-l7cs.json` sha256 `1a4ef64447687cc3bacd046e9d8513ea3d3a1c2d55ded421f92f243dc6c77514`
+- `out-20261111023804-e92b-savequeue-8kg7.json` sha256 `f29a9479fd640fcbcf5d1df53279922fde14bdb8d84e1b4e62d254a096001bba`
+- `out-20261111024113-e92c-savequeue3-v8he.json` sha256 `d3b1a5c045ef77d5d9190ebc55e883b2d1adaee73f536de39e281b435e0fcce0`
+- `out-20261111024732-e92d-savequeue4-511s.json` sha256 `75276ac012c378afdfbd595ed809d3aa4b462e2e4569055c95ee0c2607088991`
+- `out-20261111025026-e92e-savequeue5-4z9d.json` sha256 `c5c04a151f5ab9984c07848dc94261e8a06c3698b92378c5aaba01d3ee823932`
+
+在库复核 raw（零新取证）：`out-20261110141015-e80a-session-aklk.json` 等 4 份（E-0076/E-0080/E-0081/E-0082）。
+job 配方：`evidence/jobs/job-e92a-saveflush.json` … `job-e92e-savequeue5.json`（5 份）。
+
+## 1. 定案总表（19 体 + 4 原语 + RTTI 直读）
+
+| 函数 | 定案 |
+|---|---|
+| FUN_6f878cc0 | **ASYNCFILEOP 入队原语**（E-0082 原注「位写基元」系误判）：回收器取 ≥0x30 节点，填 {+0x8=seq,+0x10/+0x14=64 位文件偏移,+0x18=操作类型(0=写会话/1=6f879b00 路),+0x1C=EDX 直通,+0x20=长度,+0x24=0,+0x28=旗标,+0x2C=buf}，会话 +0x54 u16 序号计数器（回绕置 +0x58 旗标→撞号走查），按 (seq&7) 插 8 桶表（插基 +0x5C/查基 +0x64 两表达式在案），临界区对 6f1577e0/6f158440 |
+| FUN_6f879dd0 | 写分发层（E-0082 在库体复核）：ECX 空返 0→锁A→沿 DAT_6fbf169c 链（node+0x8 next/+0xc=this 键）匹配会话→通知已绑(+0x10≠0)才走：6f878cc0(0,五参)→6f879700(引用计数++)→6f164310(传输投递)→失败 6f878e00(按序号回收)+6f8792e0(引用计数--) |
+| FUN_6f878ec0 | 纯 thunk→6f879dd0（五参直传） |
+| FUN_6f879700 | thunk→FUN_6f152c10 = LOCK 原子自增（会话引用计数++） |
+| FUN_6f8792e0 | FUN_6f152ac0（LOCK 自减）==0 且 ctx+0x20 置位 → FUN_6f1587b0=SetEvent 唤醒工作者 |
+| FUN_6f878e00 | 按序号查桶表（基 +0x64+（seq&7)*0xC）摘链 → FUN_6f78a5c0(node,0x30,`__AUASYNCFILEOP__`,-2) 回收——**节点类型=ASYNCFILEOP** |
+| FUN_6f8791d0 | **AsyncFile ctx 构造侧**：Ordinal_401(200,"AsyncFile.cpp",0x116) 200B 对象→6f878760 构造→6f879720 注册→6f1642c0→锁B 链查→vcall slot0(1) |
+| FUN_6f878760 | 构造体（**Ghidra 具名**）：`AsyncFile::vftable` + 内嵌 `TInstanceRecycler<ASYNCFILEOP>::vftable`（FUN_6f78a330(8,8)）+ 0xC×8 回调队列 FUN_6f771ab4(+0x5C,&LAB_6f2f18c0,FUN_6f2f1b20) + +0xC0 哨兵自指链表 |
+| FUN_6f879720 | ctx 注册：管理器 +0x18 u16 序号分配（回绕 +0x1C 旗标→锁A 全链撞号走查）→node+0xC=序号→锁B 自链表摘除→插管理器 +0xC0 链 |
+| FUN_6f878ef0 | ctx 拆除：锁A 链查命中→挂 +0x1C 栈锚→(+0x14≠0)→FUN_6f1642a0→**FUN_6f158940(0xffffffff)=WaitForSingleObject 等排空**→锁B 复查→vcall slot0(1)=析构 |
+| FUN_6f879d10 | ctx 关闭（+0x14 域）：锁B 链查→+0x20=栈锚→(+0x14≠0)→6f158940(-1) |
+| FUN_6f879340 | 列表 splice：锁A 链查→内锁→源 +0xC0 哨兵链整体并入 ctx +0xC0 链 |
+| FUN_6f878c90 | 队列放弃：锁A 链查→逐节点摘链→6f78a5c0 回收（__AUASYNCFILEOP__） |
+| FUN_6f8794a0 | **控制分发器** switch(param_3)：case0 绑通知（FUN_6f1645d0→ctx+0x10，+0x18 置位→SetEvent）；case2 清通知（FUN_6f1645f0）；case3 唤醒；case4/5 FUN_6f8790d0(post)+6f8792e0 |
+| FUN_6f8790d0 | 按序号查桶表→摘链→node+0x24=结果→再摘→**插 ctx +0xC0 完成链表** |
+| FUN_6f879b00 | 通知绑定路径 post：链查→+0x10≠0→6f878cc0(**1**,五参)→6f879700→FUN_6f1642e0(提交)→失败回收对→返 seq |
+| FUN_6f164310 | 守卫（ECX 空→Ordinal_465(0x57)）→FUN_6f1681a0：EnterCS(+0x44)→句柄[0x6C]==-1 门→FUN_6f162c40（**Ordinal_401(0x34,"W32\\OsTcp.cpp",0x146c)** 0x34 节点入 +0x74 队列）→vcall vtable+0x28 |
+| FUN_6f1642e0 | 守卫→FUN_6f164d90：**Ordinal_401(0x2c,"W32\\OsTcp.cpp",0x1499)** 0x2C 节点→句柄-1 则 Ordinal_403(delete)→入 +0x80 队列→vcall vtable+0x14 kick→vtable+0x2c 分发 |
+| FUN_6f166c80 | **AsyncFile 工作者线程主循环**：WaitForSingleObject(+0x8C 事件)→写队列(+0x78)：SetFilePointer(handle, *(i64*)(node+0x10)) + **WriteFile(handle, buf=*(node+0x30), len=*(node+0x28))** → vcall vtable+0x1c(完成回调)→读队列(+0x84) ReadFile 同构→vtable+0x20 回调→句柄==-1 退出 |
+| FUN_6f166300 | IOCP 变体：WriteFile(…, OVERLAPPED=node+8)，错误≠ERROR_IO_PENDING(0x3e5)→PostQueuedCompletionStatus |
+| FUN_6f166370 | socket 变体：DAT_6fbe34d0 非 0 走 send 指针（WSAGetLastError），否则 WriteFile |
+| FUN_6f1607a0 | 文件接入：CreateFileA(GENERIC_READ|WRITE, share, OPEN_EXISTING, FILE_FLAG_OVERLAPPED 按完成端口在档)→**`OsNet::FILECONNECT::vftable`** 0x24B 对象→FUN_6f160860 |
+| FUN_6f2f1c20 | **NetGameStore 析构体**：`NetGameStore::vftable`、写 deflate 会话 +0x1C→FUN_6f886c00、读 inflate 会话 +0x1D→FUN_6f8874f0、**`TInstanceRecycler<NetGameStore::ChunkHeader>::vftable`**→+0xE8——8B 块头类型=ChunkHeader RTTI 直证 |
+| FUN_6f2f2c10 | 块写失败路径：FUN_6f2f2f10→会话活跃(+0x100)→thunk 6f878ef0 拆 AsyncFile ctx→清 +0x100 |
+| FUN_6f2f2d80 | +0x104 旗标→FUN_6f156530 收尾 |
+| FUN_6f2f1fc0 | 校验源：两次 FUN_6f887830（zlib crc32）查询（Ghidra 栈参显示不全，EDX 域未开）→折叠公式见 F5 |
+| FUN_6f1611f0/6f160090 | InterlockedIncrement/Decrement(+0x14) 引用计数对；减到 0→vcall slot+0x10(1) 自毁 |
+| FUN_6f1577e0/6f158440 | Enter/LeaveCriticalSection 薄包装（E-0055 临界区对同族） |
+| FUN_6f156f00 | 同族守卫 WriteFile 薄包装（Ordinal_465(0x57) 空参门） |
+| FUN_6f807a90/6f887950 | 非存档 inflate 消费者两件（FUN_6f887640(0x38)，0x8dc 域对象/会话内复检） |
+
+## 2. 关键伪码摘录
+
+```
+FUN_6f878ec0(cur_lo=+0x210, cur_hi=+0x214, len, flag, buf)  [thunk]
+  → FUN_6f879dd0: 锁A → DAT_6fbf169c 链查 node+0xc==this → 通知(+0x10)已绑:
+      seq = FUN_6f878cc0(0, cur_lo, cur_hi, EDX, len, flag, buf)   // ASYNCFILEOP 入队
+      FUN_6f879700()                                               // 引用计数++
+      ok  = FUN_6f164310(cur_lo, cur_hi, len, seq)                 // OsTcp 传输投递
+      if (!ok) { FUN_6f878e00(seq); FUN_6f8792e0(); seq=0 }        // 回收+计数--
+    锁A 出 → 返 seq
+
+FUN_6f166c80 工作者: WaitForSingleObject(evt,INF) → 写队列: SetFilePointer(h, *(i64*)(n+0x10)) ;
+  WriteFile(h, *(n+0x30), *(n+0x28), &got, NULL) → vt+0x1c(n+8, got, ok) → vt+0x18() ；读队列 ReadFile 同构
+```
+
+## 3. 与 E-0080「位寻址流」口径的勘误
+
+E-0080 §2 读 Fun_6f2f2a80 时把会话 +0x210/+0x214 判为「64 位位游标」。本刀工作者侧
+实锚：+0x10/+0x14 字段直入 **SetFilePointer(h, low, &high, FILE_BEGIN)**——会话游标
+= **64 位文件偏移（字节）**，+8/+len 推进、低双字溢出进位（0xfffffff7<u 与 CARRY4 两形在案）。
+块头仍是 8B {u16 类型=源+0xC, u16 序号, u32 0, u16 校验1, u16 校验2}，校验折叠 (crc>>16)^crc；
+块计数 +0x20C、最后块长 +0x208 在案。
+
+## 4. RTTI COL 零桥直读（读 testdata Game.dll，只读，探针 §7；x86 COL.pTypeDescriptor=绝对 VA）
+
+- vtable `0x6f965c60`：COL `0x6fa75054` → TypeDescriptor 名 `.?AVCSaveGame@@` → **class CSaveGame**
+- vtable `0x6f9863f8`：COL `0x6fa81ca4` → TypeDescriptor 名 `.?AV?$TInstanceRecycler@UChunkHeader@NetGameStore@@@@` → **class ?$TInstanceRecycler::UChunkHeader::NetGameStore**
+- vtable `0x6f986410`：COL `0x6fa81d38` → TypeDescriptor 名 `.?AVNetGameStore@@` → **class NetGameStore**
+
+**命名正名（E-0067/E-0076 记名勘正）**：存储层主虚表基址 **0x6f986410** 的 RTTI 类型名是
+**NetGameStore**（非 E-0067 所记「CDataStoreChunked」——FUN_6f2f1c20 的 `NetGameStore::vftable`、
+`TInstanceRecycler<NetGameStore::ChunkHeader>` 与 OsNet::FILECONNECT 符号三线互证；E-0067/E-0076
+事实面不受影响，仅类名按 RTTI 正名）。前邻 5 槽小表 0x6f9863f8 = **TInstanceRecycler<NetGameStore::
+ChunkHeader> 自身虚表**（槽值 0x6f2f1cd0/0x6f2f1da0/0x6f78a3c0/0x6f78a670/0x6f78a470——即会话
+ +0xE8 域挂的块头回收器，vtable+0x10=释放槽，与 FUN_6f78a5c0 的 vcall 对齐）。CSaveGame 主表
+ 0x6f965c60 RTTI=CSaveGame 直证；槽 0-3 与 NetGameStore 表逐址相同（E-0076 断言成立=继承零覆写），
+槽13=FUN_6f2f2050 两表共享写 thunk。
+
+## 5. 域结论
+
+- **windowBits 域（E-0081 未决④）**：deflate 会话初始化薄壳 FUN_6f886ec0 全引擎**唯一**调用点
+  0x6f2f1df5=CSaveGame 槽 11 写会话开启体（E-0076 在库）——写侧 windowBits=15 唯一实例；
+  inflate 薄壳 FUN_6f887640 三调用点=槽 12 读会话开启体 + 0x6f807a90/0x6f887950 两非存档消费者。
+- **块头类型/序号域（E-0082 未决④）**：序号=会话 +0x54 u16 单调计数（回绕 +0x58 旗标）；
+  类型=源缓冲 +0xC 槽（压缩泵写入侧，zlib 域 E-0081 已归公开源码域，静态未枚举）；
+  槽13 thunk 零直接代码调用方（仅 CSaveGame 0x6f965c94 / NetGameStore 0x6f986444 两表数据引用）。
+- **落盘链（E-0080 未决③/E-0081 未决③）**：会话 →6f878ec0→6f879dd0（链查+通知门）→ASYNCFILEOP
+  入队+计数++→OsTcp 传输投递（0x34/0x2C 节点双队列 +0x74/+0x80）；AsyncFile 工作者线程
+  （6f166c80 同步 SetFilePointer+WriteFile/ReadFile；6f166300 IOCP OVERLAPPED+完成端口；
+  6f166370 socket send 变体）→完成回调 vtable+0x1c/+0x20→+0xC0 完成链表；文件接入=CreateFileA
+  →OsNet::FILECONNECT；失败=6f2f2c10 拆 ctx+清会话位。
+- **上下文链（E-0082 未决②）**：DAT_6fbf169c=AsyncFile 对象链（node+0x8 next/+0xc 键/+0x10 通知/+0x14
+  等待事件/+0x18/+0x1c 唤醒旗标/+0xC0 完成链表哨兵），构造 6f8791d0→6f878760（200B，AsyncFile.cpp:0x116），
+  拆除 6f878ef0（WaitForSingleObject 排空→vcall slot0(1)）。**键分配张力**：6f879720 给 node+0xC
+  分配管理器 +0x18 u16 计数器值，而 6f879dd0 以会话 this 指针匹配 node+0xC——两读法并存，
+  汇编层复核未做（记未决①）。
+
+
+显式未取得（不构成证据）：
+- `out-20261111023804-e92b-savequeue-8kg7.json` 0x6f2f35b0 status=error（E-0076 回调对第二址 LAB_6f2f35b0，非独立过程，反编拒绝；回调对语义以 FUN_6f2f3590=Ordinal_401 分配回调单侧在案）
+## 6. 未决
+
+① AsyncFile ctx 键域双读法张力（见 §5）；② FUN_6f887830 校验查询的被哈希域（Ghidra 栈参显示
+不全，EDX 来源函数未开）；③ 工作者节点（+0x28 len/+0x30 buf）与会话 ASYNCFILEOP（+0x28 旗标/
++0x2C buf）字段错位一跳——转换发生在 6f164d90/OsTcp 队列→工作者队列之间，逐字段汇编复核未做；
+④ FUN_6f160390（6f878ca0 thunk 目标）、FUN_6f160860、FUN_6f1642a0 内 jumptable、FUN_6f2f2f10/
+6f156530、6f1611f0 上层会话绑定面未开；⑤ WriteFile 另 4 个调用容器（0x6f055a50/0x6f1559a0/
+0x6f155ab0/0x6f156f00 的存档相关性归 0x6f05xxx/0x6f155xxx 区域函数面，本刀未逐体归因，仅容器
+解析在案）；⑥ Ordinal_465(0x57) Storm 侧语义（E-0033 未决沿，需切桥目标，不在本刀）。
+
+## 7. 复现
+
+python evidence/parsers/probe_e0092_saveflush.py   # 断言 96/96，双跑同哈希
+node D:/tools/rea-snapshots/rea-job.mjs evidence/jobs/job-e92a-saveflush.json  # （e92a…e92e 同）
+
+断言清单：
+- [x] F1 6f878cc0 回收器取节点
+- [x] F1 6f878cc0 节点最小 0x30
+- [x] F1 6f878cc0 节点字段 4/5/6=p2/p3/p1
+- [x] F1 6f878cc0 节点字段 7/8/9/10/b
+- [x] F1 6f878cc0 会话序号计数器 +0x54/+0x58 回绕旗标
+- [x] F1 6f878cc0 节点+0x8=序号（桶键）
+- [x] F1 6f878cc0 插入桶基 +0x5C+（seq&7)*0xC
+- [x] F1 6f878cc0 临界区进/出对
+- [x] F1 6f879dd0 七参直传（首参=操作类型0）
+- [x] F1 6f879dd0 入队→引用计数→传输投递序
+- [x] F1 6f879dd0 失败清理对
+- [x] F1 6f878ec0=纯thunk→6f879dd0
+- [x] F2 6f879700=thunk→6f152c10
+- [x] F2 6f152c10=LOCK 原子自增
+- [x] F2 6f152ac0=LOCK 原子自减
+- [x] F2 6f1587b0=SetEvent
+- [x] F2 6f8792e0=计数归零+0x20置位→SetEvent 唤醒
+- [x] F2 6f878e00=按序号回收 ASYNCFILEOP 节点（__AUASYNCFILEOP__ 标签）
+- [x] F2 6f878e00 序号桶查表基 +0x64(=十进制100)+(seq&7)*0xC
+- [x] F2 6f78a5c0=CDataRecycler.cpp:0x60 回收（耗尽走 vtable+0x10 释放）
+- [x] F3 6f8791d0 构造 200B AsyncFile.cpp:0x116 对象
+- [x] F3 6f878760 构造体装 AsyncFile::vftable
+- [x] F3 6f878760 内嵌 TInstanceRecycler<ASYNCFILEOP>
+- [x] F3 6f878760 0xC×8 回调队列（NetGameStore 族回调）
+- [x] F3 6f878760 +0xC0 哨兵自指链表初始化
+- [x] F3 DAT_6fbf169c 链头 xrefs=12 址全录
+- [x] F3 链引用址容器已解析 0x6f878f39
+- [x] F3 链引用址容器已解析 0x6f87927d
+- [x] F3 链引用址容器已解析 0x6f87935d
+- [x] F3 链引用址容器已解析 0x6f879427
+- [x] F3 链引用址容器已解析 0x6f8794ca
+- [x] F3 链引用址容器已解析 0x6f879b21
+- [x] F3 链引用址容器已解析 0x6f879d5a
+- [x] F3 链引用址容器已解析 0x6f879df1
+- [x] F3 容器归属 0x6f878f39->0x6f878ef0
+- [x] F3 容器归属 0x6f878f67->0x6f878ef0
+- [x] F3 容器归属 0x6f87927d->0x6f8791d0
+- [x] F3 容器归属 0x6f87935d->0x6f879340
+- [x] F3 容器归属 0x6f879427->0x6f878c90
+- [x] F3 容器归属 0x6f8794ca->0x6f8794a0
+- [x] F3 容器归属 0x6f879516->0x6f8794a0
+- [x] F3 容器归属 0x6f87958d->0x6f8794a0
+- [x] F3 容器归属 0x6f8795ff->0x6f8794a0
+- [x] F3 容器归属 0x6f879b21->0x6f879b00
+- [x] F3 容器归属 0x6f879d5a->0x6f879d10
+- [x] F3 容器归属 0x6f879df1->0x6f879dd0
+- [x] F3 6f878ef0 拆链后 vcall slot0(1)=析构
+- [x] F3 6f878ef0 拆链等待工作者排空
+- [x] F3 6f158940=WaitForSingleObject(超时参)
+- [x] F3 6f4a 六路控制分发 case0/2/3/4/5
+- [x] F3 6f4a case0 绑定通知→ctx+0x10
+- [x] F3 6f4a case4/5 post+释放
+- [x] F3 6f8790d0 按序号取完成节点→+0xC0 完成链表
+- [x] F4 WriteFile IAT xrefs=11 址全录
+- [x] F4 WriteFile 调用容器 0x6f055aac->0x6f055a50
+- [x] F4 WriteFile 调用容器 0x6f155a64->0x6f1559a0
+- [x] F4 WriteFile 调用容器 0x6f155d85->0x6f155ab0
+- [x] F4 WriteFile 调用容器 0x6f156f23->0x6f156f00
+- [x] F4 WriteFile 调用容器 0x6f166330->0x6f166300
+- [x] F4 WriteFile 调用容器 0x6f1663f0->0x6f166370
+- [x] F4 WriteFile 调用容器 0x6f166ce7->0x6f166c80
+- [x] F4 6f6c80 工作者主循环=等待/寻址/写/读
+- [x] F4 6f6c80 节点+0x10/+0x14=64 位文件偏移（SetFilePointer 低/高）
+- [x] F4 6f6c80 工作节点 buf@+0x30 len@+0x28
+- [x] F4 6f6c80 写完成回调 vtable+0x1c
+- [x] F4 6f6c80 句柄 -1 退出
+- [x] F4 6f6300 IOCP 变体（OVERLAPPED node+8 + 完成端口）
+- [x] F4 6f6370 socket 变体（DAT_6fbe34d0=send 指针）
+- [x] F4 6f4d90 OsTcp.cpp:0x1499 0x2C 传输节点
+- [x] F4 6f4d90 入 +0x80 队列+vtable+0x2c 分发
+- [x] F4 6f2c40 OsTcp.cpp:0x146c 0x34 节点
+- [x] F4 6f07a0 CreateFileA→OsNet::FILECONNECT
+- [x] F4 6f164310=守卫→6f1681a0（ECX 空走 Ordinal_465(0x57)）
+- [x] F4 6f681a0 CS+0x44/句柄-1门/0x34 节点/vtable+0x28
+- [x] F4 6f6f00 同族守卫 WriteFile 薄包装
+- [x] F5 6f2a80 块头 u16 类型=源+0xC、u16 序号=实参
+- [x] F5 6f2a80 双校验折叠 (crc>>16)^crc
+- [x] F5 6f2a80 头写调用 (cur_lo,cur_hi,8,0,hdr)
+- [x] F5 6f2a80 载荷写调用 (cur_lo,cur_hi,源+0xC 长度,1,src)
+- [x] F5 6f2a80 游标进位=低双字加法溢出
+- [x] F5 6f2a80 块计数+0x20C/最后块长+0x208
+- [x] F5 6f1fc0 校验源=双 crc32 查询（Ghidra 栈参显示不全，EDX 域未开）
+- [x] F5 6f1c20 NetGameStore 析构装 ChunkHeader 回收器
+- [x] F5 6f1c20 写 deflate 会话 +0x1C/读 inflate 会话 +0x1D
+- [x] F5 6f2c10 失败路径拆 AsyncFile ctx+清 +0x100
+- [x] F5 6f9720 管理器+0x18 序号分配→+0xC0 链表插入
+- [x] F6 deflate 会话初始化薄壳全引擎唯一调用点=0x6f2f1df5（槽11 写会话开启体）
+- [x] F6 inflate 初始化薄壳 3 调用点
+- [x] F6 非存档 inflate 消费者容器解析
+- [x] F6 6f07a90 非存档 inflate 消费者（0x8dc 域对象）
+- [x] F6 槽13 thunk 零直接调用方，仅两表数据引用
+- [x] F6 WriteFile IAT 槽读证实基址 0x6F000000
+- [x] F6 zlib 静态区 0x6fa69040 64B 转写锚
+- [x] F7 0x6f965c60 主表 RTTI=class CSaveGame
+- [x] F7 0x6f986410 主表 RTTI=class NetGameStore
+- [x] F7 前邻 5 槽小表 RTTI=class ?$TInstanceRecycler::UChunkHeader::NetGameStore

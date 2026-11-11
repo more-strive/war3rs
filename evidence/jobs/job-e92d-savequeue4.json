@@ -1,0 +1,22 @@
+{
+ "_comment": "E-0092 round 4 (closure hops): chain insert 6f879720, ctx ctor 6f878760, post 6f8790d0, notification family 6f1642a0/6f1642c0/6f1642e0/6f1645d0/6f1645f0, global notify 6f158940, slot4 target 6f2f1c20",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f879720",
+     "0x6f878760",
+     "0x6f8790d0",
+     "0x6f1642a0",
+     "0x6f1642c0",
+     "0x6f1642e0",
+     "0x6f1645d0",
+     "0x6f1645f0",
+     "0x6f158940",
+     "0x6f2f1c20"
+    ]
+   }
+  }
+ ]
+}

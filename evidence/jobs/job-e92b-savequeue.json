@@ -1,0 +1,48 @@
+{
+ "_comment": "E-0092 round 2: resolve containers of 12 DAT_6fbf169c refs (ctx-chain ctor/dtor/walk owners) + 11 WriteFile IAT refs (disk flush fns) + 2 inflate-init extra callers + slot13 thunk 2nd table site; decompile known hops (postproc thunk 6f152c10, guard target 6f1681a0, wake pair 6f152ac0/6f1587b0, CS pair 6f1577e0/6f158440, recycler query/free 6f78a4a0/6f78a5c0, session callback pair 6f2f3590/6f2f35b0); read table context at 0x6f986410",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f878f39" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f878f67" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f87927d" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f87935d" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f879427" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f8794ca" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f879516" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f87958d" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f8795ff" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f879b21" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f879d5a" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f879df1" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f055aac" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f055ad8" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f055b03" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f055b26" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f055b45" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f155a64" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f155d85" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f156f23" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f166330" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1663f0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f166ce7" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f807aa0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f887985" } },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f152c10",
+     "0x6f1681a0",
+     "0x6f152ac0",
+     "0x6f1587b0",
+     "0x6f1577e0",
+     "0x6f158440",
+     "0x6f78a4a0",
+     "0x6f78a5c0",
+     "0x6f2f3590",
+     "0x6f2f35b0"
+    ]
+   }
+  },
+  { "tool": "read_bytes", "args": { "address": "0x6f986410", "length": 64 } }
+ ]
+}

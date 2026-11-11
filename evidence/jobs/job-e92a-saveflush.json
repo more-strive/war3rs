@@ -1,0 +1,24 @@
+{
+ "_comment": "E-0092 存档写线落盘面收口 (第十九窗/取证线): 5 zero-body fns — bitwrite primitive 6f878cc0 (E-0082 U1), postproc pair 6f879700/6f164310 + cleanup pair 6f878e00/6f8792e0 (E-0082 U3); xrefs — DAT_6fbf169c ctx chain head (E-0082 U2 node ctors), slot13 thunk 6f2f2050 (E-0082 U4 type/seq domain), init shells 6f886ec0/6f887640 (E-0081 U4 windowBits domain), WriteFile IAT 0x6f94e174 = base 0x6F000000 + iat_rva 0x94e174 from E-0010 PE raw (E-0080 U3/E-0081 U3 disk flush); read_bytes zlib static area 0x6fa69040 (E-0081 transcription anchor) + IAT slot sanity",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f878cc0",
+     "0x6f879700",
+     "0x6f164310",
+     "0x6f878e00",
+     "0x6f8792e0"
+    ]
+   }
+  },
+  { "tool": "xrefs", "args": { "address": "0x6fbf169c" } },
+  { "tool": "xrefs", "args": { "address": "0x6f2f2050" } },
+  { "tool": "xrefs", "args": { "address": "0x6f886ec0" } },
+  { "tool": "xrefs", "args": { "address": "0x6f887640" } },
+  { "tool": "xrefs", "args": { "address": "0x6f94e174" } },
+  { "tool": "read_bytes", "args": { "address": "0x6fa69040", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f94e174", "length": 4 } }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "_comment": "E-0092 round 3: decompile ctx-chain owners (7), WriteFile caller fns (7), inflate-init extra callers (2), hops FUN_6f162c40 (from 6f1681a0) + FUN_6f2f1d60 (CDataStoreChunked vt slot4 at 0x6f986410); read RTTI slot area before CDataStoreChunked main vtable",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f878ef0",
+     "0x6f8791d0",
+     "0x6f879340",
+     "0x6f878c90",
+     "0x6f8794a0",
+     "0x6f879b00",
+     "0x6f879d10",
+     "0x6f055a50",
+     "0x6f1559a0",
+     "0x6f155ab0",
+     "0x6f156f00",
+     "0x6f166300",
+     "0x6f166370",
+     "0x6f166c80",
+     "0x6f807a90",
+     "0x6f887950",
+     "0x6f162c40",
+     "0x6f2f1d60"
+    ]
+   }
+  },
+  { "tool": "read_bytes", "args": { "address": "0x6f9863f0", "length": 32 } }
+ ]
+}

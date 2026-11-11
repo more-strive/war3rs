@@ -1,0 +1,19 @@
+{
+ "_comment": "E-0092 round 5 (final hops): submit translation FUN_6f164d90 (from 6f1642e0), hook 6f1607a0, event create/destroy 6f1611f0/6f160090, AsyncFile family 6f878ca0, block-writer failure path FUN_6f2f2c10/FUN_6f2f2d80",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f164d90",
+     "0x6f1607a0",
+     "0x6f1611f0",
+     "0x6f160090",
+     "0x6f878ca0",
+     "0x6f2f2c10",
+     "0x6f2f2d80"
+    ]
+   }
+  }
+ ]
+}
