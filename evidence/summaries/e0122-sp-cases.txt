@@ -1,0 +1,53 @@
+E-0122 CSinglePlayerMenu 槽3 逐事件号处理器语义表（屏级语义第三屏）
+探针: evidence/parsers/probe_e0121_spcases.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+新 raw: out-20261111084415-e121a-spcases-376d.json sha256 15f843fd956841ae6c4d6dfebedae9032977c55c92853a20fa004893359bd8d5
+
+== 分发结构 ==
+  分发体 0x6f2d2a80（E-0064 e64b 在库）：case 0..0x1c 共 27 标签（无 15/19）。
+  落穿：case9 空块与 case0xd 共块（LAB_6f2d2dec，case5 条件 goto 同点）；E-0102 注册集 {0..4,6,7,8,9} ⊆ case。
+
+== 事件号→业务动作表 ==
+  case 0    FUN_6f2e4580(7)  模式选择 id=7（CampaignButton=0）：子屏清 FUN_6f2b3160+this+0x2c0=id+音频 tag0x11+FUN_6f2ec6b0(0,0)
+  case 1    FUN_6f2e4580(0xe) 模式选择 id=0xe（LoadSavedButton=1）
+  case 2    FUN_6f2e4580(0xd) 模式选择 id=0xd（ViewReplayButton=2）
+  case 3    FUN_6f2e4580(5)  模式选择 id=5（SkirmishButton=3）
+  case 4    FUN_6f2e4580(6)  模式选择 id=6（CustomCampaignButton=4）
+  case 5    门控               this+0x2c4==0 → FUN_6f2ec620(1)；否则落 case9（→FUN_6f2db400）
+  case 6    FUN_6f33b500+选2  点击音（E-0029 锚）+FUN_6f2e4580(2)（CancelButton=6）
+  case 7    FUN_6f2c7060     添加档案：Ordinal_506 上限判定（0→POPUP 0x200+FUN_6f29e8f0(0x1c)）→FUN_6f214220+FUN_6f222d20→FUN_6f209e60+FUN_6f229930+FUN_6f2de470+vt+0x10c(0)+FUN_6f2f0f60+FUN_6f2ec6b0(1,1)（AddProfileButton=7）
+  case 8    FUN_6f2cdf80     删除档案确认：FUN_6f291d50 选中档→POPUP 0x200+Ordinal_578 构串+FUN_6f29e8f0(0xe)（DeleteProfileButton=8）
+  case 9    FUN_6f2db400     （case0xd 共块）可见位测 FUN_6f0be360(1)→FUN_6f2ec620(0)（SelectProfileButton=9/模式回退）
+  case a    音+FUN_6f2c7060   点击音+FUN_6f2c7060 成功→FUN_6f2ec620(0)（继续战役进度路，E-0064 槽30 锚 FUN_6f214220）
+  case b    FUN_6f2dd2c0     FUN_6f214220/6f222d80+FUN_6f0aedf0（Skirmish 装备链）
+  case c    FUN_6f2dc060     FUN_6f214220/229930/291d50+FUN_6f2e8d20（ViewReplay 装备链）
+  case d    FUN_6f2db400     （case9 共块）
+  case e    FUN_6f2cdf10     LoadSaved 装载链：FUN_6f20d830/6f20fc20/6f214220（E-0064 槽30 锚）+FUN_6f291d50+FUN_6f2dd2c0+FUN_6f2de470+FUN_6f2ec6b0
+  case 10   FUN_6f2af430(0,0) vt+0xd0(this+0x278)+入场 thunk 变体 0
+  case 11   FUN_6f2af430(0,1) vt+0xd0(this+0x278)+入场 thunk 变体 1
+  case 12   FUN_6f09ca50 族   FUN_6f09ca50+vt+0xd4(this+0x278)+FUN_6f09cca0(1,0,0)+音频 FUN_6f3222b0(tag 0x1b)
+  case 14   FUN_6f2d94a0     入场 thunk 族（FUN_6f2e9660）
+  case 15   FUN_6f2c8e30     入场 thunk 族
+  case 16   FUN_6f2c8d60     入场 thunk 族
+  case 17   音频应用             FUN_6f09ca50+vt+0xd4(this+0x290)+偏好读+FUN_6f3222b0(tag 0x1b)
+  case 18   音频应用             同上（this+0x2b8 对象）
+  case 19   音频应用双发           双 FUN_6f09ca50+两对象 vt+0xd4+双 FUN_6f3222b0(tag 0x1b)
+  case 1a   离场旗标             _DAT_6fb662e8 |= 1 + FUN_6f2e6520（E-0120 case20/22 同族）
+  case 1b   FUN_6f2b4700     屏重载（FUN_6f09c700 FDF 基 loader 递归+FUN_6f7c0e00）——profile 变更后重建
+  case 1c   FUN_6f09cca0(1,0,0) 焦点音频族（E-0064 Skirmish 节流同族）
+
+== 关键定案 ==
+  ① **五模式入口=FUN_6f2e4580(模式id)**：注册对五钮（Campaign/LoadSaved/ViewReplay/Skirmish/CustomCampaign）
+    分别携 id {7,0xe,0xd,5,6} 存 this+0x2c0——与 E-0064 槽30 全局入场 id 表为两套独立编号（本屏内部模式 id）。
+  ② **FUN_6f2ec620=模式应用/入场分流**（E-0064 槽30「分流 FUN_6f2ec620/6f2ec6b0」体级定案）：param≠当前值时
+    FUN_6f2b3160 清屏，param≠0→FUN_6f2af430(1,0) 入场；==0→音频 tag0x10。
+  ③ **档案族**：添加=FUN_6f2c7060（Ordinal_506 上限判定+错误弹窗+FUN_6f214220 系锚）；删除=FUN_6f2cdf80（确认弹窗）——
+    E-0060 profile 族/E-0026 ProfileInternal 互证。
+  ④ case0x1a 离场旗标 _DAT_6fb662e8|=1 与 E-0120（Options case20/22）同一全局——跨屏统一退出门控。
+
+== 未决 ==
+  ① 模式 id {7,0xe,0xd,5,6,2} 与后续屏消费的映射表（this+0x2c0 消费方未追）；
+  ② FUN_6f2dd2c0/6f2dc060/6f2cdf10 三装备链的 PROFILE 函数逐参语义（E-0026/E-0055 面接力）；
+  ③ case0x17-0x19 音频应用 tag 0x1b 与 E-0029 音频槽表对表未做。
+
+== 断言 30/30 PASS ==
