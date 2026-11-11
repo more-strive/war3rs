@@ -19,10 +19,13 @@
 //! 第九面 [`bnet`]（E-0118 Battle.net 屏族：33 类双表/101 case/入场门）。
 //! 第九面 [`cases`]（E-0144 屏级 case 语义：MainMenu/OptionsMenu
 //! 两屏 case→handler→定性全表+延迟切屏闭环+偏好写/回滚集）。
+//! 第十面 [`evtchain`]（E-0101 控件事件号起源链：注册对三步链→观察者绑定→
+//! fire 守卫→屏槽3 派发 + 槽7 激活/槽66 可见性传播机制模型）。
 
 pub mod builders;
 pub mod cases;
 pub mod controls;
+pub mod evtchain;
 pub mod events;
 pub mod gluemgr;
 pub mod bnet;
