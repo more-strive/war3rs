@@ -127,3 +127,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0095 | ProfileInternal 文法层产品化：六态文法 × 值切分 × 存储视图 × AUGATEWAY 提取（bnserver 语料回放闭合 E-0058 未决②） | 已验证 | 2026-11-11 |  | [e0095.md](evidence/e0095.md) |
 | E-0096 | 字体链终裁：war3skins 消费方普查/FRIZQT 回退链/locale 旗标/名字→文件绑定缺位定案 | 部分证据→契约闭合 | 2026-11-11 | E-0077 缺环收口/E-0077 ①②勘误 | [e0096.md](evidence/e0096.md) |
 | E-0097 | FDF 值文法层第一刀（fdf::value）——锚点槽表/枚举映射/Color/SetPoint/块 case 文法产品化 | 已验证 | 2026-11-11 | E-0085 消费勘误三则/E-0079 勘误复现 | [e0097.md](evidence/e0097.md) |
+| E-0099 | 消息处理契约层产品化（window::wndproc）——主窗/BlizPlay 双 wndproc raw 逐行转录 | 已验证 | 2026-11-11 | E-0018/E-0087 摘要消费勘误七则 | [e0099.md](evidence/e0099.md) |

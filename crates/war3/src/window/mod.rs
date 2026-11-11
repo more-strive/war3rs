@@ -5,12 +5,14 @@
 //! - [`contract`]：常量与样式分解（公开 SDK 值对照，同 E-0056 GL 常量口径）；
 //! - [`backend`]：`WindowApi` 后端抽象 + 两条创建序列函数（E-0012 转录）；
 //! - [`recording`]：记录后端（确定性契约断言）；
-//! - [`win32`]：feature="win32" 门内 FFI 真后端（默认档为空占位类型）。
+//! - [`win32`]：feature="win32" 门内 FFI 真后端（默认档为空占位类型）；
+//! - [`wndproc`]：双 wndproc 消息处理契约（E-0099：主窗/BlizPlay raw 逐行转录）。
 
 pub mod backend;
 pub mod contract;
 pub mod recording;
 pub mod win32;
+pub mod wndproc;
 
 pub use backend::{create_blizplay_window, create_main_window, BlizPlayState, CursorName, WindowApi};
 pub use contract::{icon_slot, Mode};
