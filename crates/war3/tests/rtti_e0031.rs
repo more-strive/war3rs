@@ -100,11 +100,19 @@ fn six_slot_table_has_no_locator() {
     assert_eq!(
         vt.slots,
         vec![
-            0x6f03_1fb0, 0x6f2a_d600, 0x6f056af0, 0x6f2c_f9b0, 0x6f0562e0, 0x6f056300
+            0x6f03_1fb0,
+            0x6f2a_d600,
+            0x6f056af0,
+            0x6f2c_f9b0,
+            0x6f0562e0,
+            0x6f056300
         ]
     );
     assert_eq!(vt.terminator_va, 0x6f97_c520);
-    assert_eq!(vt.terminator, 0x625c_3a64, "表尾不是指针而是 __FILE__ 串起始字节");
+    assert_eq!(
+        vt.terminator, 0x625c_3a64,
+        "表尾不是指针而是 __FILE__ 串起始字节"
+    );
     assert!(vt.locator.is_none(), "无 RTTI 定位器");
     // 该地址处确为 `d:\buildserver\…` 路径串（E-0004b「副表邻接暴露 CAdManager.cpp」同源）。
     let name = pe.cstr(pe.va_to_rva(0x6f97_c520).unwrap(), 128).unwrap();
@@ -143,8 +151,14 @@ fn col_offset_contradicts_ctor_stores() {
         "构造汇编缺 CAdManager 表存入 +0xb4"
     );
     // 表基址与 COL offset 对调：这一行就是矛盾本身，改任何一侧都会让本测试红。
-    assert_ne!(glue.offset, 0, "CGlueMgr COL offset 若变 0，矛盾消失，需重核");
-    assert_ne!(ad.offset, 0xb4, "CAdManager COL offset 若变 0xb4，矛盾消失，需重核");
+    assert_ne!(
+        glue.offset, 0,
+        "CGlueMgr COL offset 若变 0，矛盾消失，需重核"
+    );
+    assert_ne!(
+        ad.offset, 0xb4,
+        "CAdManager COL offset 若变 0xb4，矛盾消失，需重核"
+    );
 }
 
 /// 类名与 E-0002 的 RTTI 全表互证（Ghidra 侧抽取 vs 本实现 PE 解析）。
@@ -169,9 +183,18 @@ fn class_names_match_e0002_rtti_dump() {
 #[test]
 fn demangling_is_conservative() {
     assert_eq!(demangle_class_name(".?AVCGlueMgr@@"), Some("CGlueMgr"));
-    assert_eq!(demangle_class_name(".?AUAGILE_TYPE_DATA@@"), Some("AGILE_TYPE_DATA"));
-    assert_eq!(demangle_class_name(".?AV?$InstanceGenerator@VCAgentWar3@@@@"), None);
-    assert_eq!(demangle_class_name(".?AV?$TSHashTable@UPrefString@@VHASHKEY_NONE@@@@"), None);
+    assert_eq!(
+        demangle_class_name(".?AUAGILE_TYPE_DATA@@"),
+        Some("AGILE_TYPE_DATA")
+    );
+    assert_eq!(
+        demangle_class_name(".?AV?$InstanceGenerator@VCAgentWar3@@@@"),
+        None
+    );
+    assert_eq!(
+        demangle_class_name(".?AV?$TSHashTable@UPrefString@@VHASHKEY_NONE@@@@"),
+        None
+    );
     assert_eq!(demangle_class_name(".?AVOuter@Inner@@"), None);
     assert_eq!(demangle_class_name("CGlueMgr"), None);
     assert_eq!(demangle_class_name(".?AV@@"), None);

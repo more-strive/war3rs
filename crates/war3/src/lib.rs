@@ -16,9 +16,8 @@
 //! `save`（存档线静态面+校验层：四层类链虚表 × zlib 会话契约 × crc32 × 8B 块头 × 文件偏移游标）。
 
 pub mod blp;
-pub mod dialog;
-pub mod window;
 pub mod boot;
+pub mod dialog;
 pub mod fdf;
 pub mod framedef;
 pub mod frametype;
@@ -34,3 +33,4 @@ pub mod rtti;
 pub mod save;
 pub mod storm;
 pub mod uidref;
+pub mod window;

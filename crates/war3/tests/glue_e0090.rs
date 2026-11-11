@@ -10,9 +10,7 @@ mod common;
 
 use common::sha256;
 use std::path::Path;
-use war3::glue::{
-    builders::BUILDERS, gluemgr, overrides, setscreen, vtables, Screens,
-};
+use war3::glue::{builders::BUILDERS, gluemgr, overrides, setscreen, vtables, Screens};
 use war3::pe::PeImage;
 use war3::rtti;
 
@@ -34,7 +32,11 @@ fn load() -> Vec<u8> {
     let path = Path::new(GAME_DLL);
     assert!(path.exists(), "缺基准目标 Game.dll");
     let data = std::fs::read(path).expect("Game.dll 读取失败");
-    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希与登记不符");
+    assert_eq!(
+        hex(&sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
     data
 }
 
@@ -78,8 +80,7 @@ fn anchor_exceptions_closed_by_rtti() {
         let sv = vtables::screen_vtable(idx as usize).unwrap();
         assert_eq!(sv.class, real, "第 {idx} 屏 RTTI 定名与 E-0064 不符");
         assert_ne!(
-            BUILDERS[idx as usize].class_anchor,
-            real,
+            BUILDERS[idx as usize].class_anchor, real,
             "第 {idx} 屏 .h 锚与 RTTI 类名相同——E-0013 例外行记载失效"
         );
     }
@@ -125,7 +126,11 @@ fn screen_vtables_rtti_live() {
             _ => panic!("未知槽位族"),
         }
     }
-    assert_eq!((family_57, family_59, family_95), (20, 3, 1), "三族分布与 E-0064 不符");
+    assert_eq!(
+        (family_57, family_59, family_95),
+        (20, 3, 1),
+        "三族分布与 E-0064 不符"
+    );
 }
 
 /// ④ 次表面：@0xb4 全为九槽族；有 RTTI 的次表活档验类名（None 行如实跳过，
@@ -170,7 +175,11 @@ fn overrides_live_from_vtables() {
     let data = load();
     let image = PeImage::parse(&data).expect("PE 头解析失败");
 
-    assert_eq!(overrides::OVERRIDES.len(), 103, "覆写总数与 E-0064 同位对表不符");
+    assert_eq!(
+        overrides::OVERRIDES.len(),
+        103,
+        "覆写总数与 E-0064 同位对表不符"
+    );
     for o in &overrides::OVERRIDES {
         let sv = vtables::screen_vtable(o.index as usize).unwrap();
         let vt = rtti::read_vtable(&image, sv.vtable_va).expect("vtable 读取失败");
@@ -201,7 +210,10 @@ fn gluemgr_slots_live() {
     assert_eq!(vt.slots.as_slice(), &gluemgr::GLUEMGR_SLOTS[..]);
     let loc = vt.locator.as_ref().expect("CGlueMgr 表尾无 COL");
     assert_eq!(loc.type_descriptor.raw_name, ".?AVCGlueMgr@@");
-    assert_eq!(loc.type_descriptor.va, 0x6fb8_9eec, "COL 类型描述符与 E-0059 不符");
+    assert_eq!(
+        loc.type_descriptor.va, 0x6fb8_9eec,
+        "COL 类型描述符与 E-0059 不符"
+    );
 }
 
 /// ⑦ SetScreen 20 调用点 rel32 活档验证：每点指令字节 E8，目标 == 0x6f2e6520
@@ -211,7 +223,11 @@ fn setscreen_callers_rel32_live() {
     let data = load();
     let image = PeImage::parse(&data).expect("PE 头解析失败");
 
-    assert_eq!(setscreen::CALLERS.len(), 20, "调用点数与 E-0008/E-0063 xref 计数不符");
+    assert_eq!(
+        setscreen::CALLERS.len(),
+        20,
+        "调用点数与 E-0008/E-0063 xref 计数不符"
+    );
     assert_eq!(setscreen::constant_count(), 6);
     assert_eq!(setscreen::variable_count(), 14);
 
@@ -222,7 +238,8 @@ fn setscreen_callers_rel32_live() {
         let rel = i32::from_le_bytes([op[1], op[2], op[3], op[4]]);
         let target = (c.call_va as i64 + 5 + rel as i64) as u32;
         assert_eq!(
-            target, setscreen::SETSCREEN_VA,
+            target,
+            setscreen::SETSCREEN_VA,
             "0x{:08x} 调用目标非 SetScreen",
             c.call_va
         );
@@ -252,12 +269,18 @@ fn setscreen_variable_hosts_are_slot3_overrides() {
         .filter(|o| o.slot == 3)
         .map(|o| o.va)
         .collect();
-    assert_eq!(slot3.len(), 19, "槽3 覆写应 19 屏各一（57 槽族 20 屏减 Title；22 号为基线值行）");
+    assert_eq!(
+        slot3.len(),
+        19,
+        "槽3 覆写应 19 屏各一（57 槽族 20 屏减 Title；22 号为基线值行）"
+    );
 
     let mut crossed = 0;
     for c in &setscreen::CALLERS {
-        if matches!(c.arg, setscreen::ArgSource::ObjectField { .. } | setscreen::ArgSource::GlobalMemory(_))
-            && slot3.contains(&c.host_va)
+        if matches!(
+            c.arg,
+            setscreen::ArgSource::ObjectField { .. } | setscreen::ArgSource::GlobalMemory(_)
+        ) && slot3.contains(&c.host_va)
         {
             crossed += 1;
         }
@@ -277,9 +300,15 @@ fn fdf_loads_align_overrides() {
             f.index
         );
     }
-    assert!(overrides::FDF_LOADS.iter().all(|f| f.index != 0), "Title 不应有 FDF 装载行");
+    assert!(
+        overrides::FDF_LOADS.iter().all(|f| f.index != 0),
+        "Title 不应有 FDF 装载行"
+    );
     let bnc = overrides::FDF_LOADS.iter().find(|f| f.index == 16).unwrap();
-    assert!(bnc.buttons.is_empty(), "BattleNetChatroom 槽55 为薄体（E-0064）");
+    assert!(
+        bnc.buttons.is_empty(),
+        "BattleNetChatroom 槽55 为薄体（E-0064）"
+    );
     // MainMenu 9 按钮（E-0064 事实④）。
     let mm = overrides::FDF_LOADS.iter().find(|f| f.index == 2).unwrap();
     assert_eq!(mm.buttons.len(), 9);

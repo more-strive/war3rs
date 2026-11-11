@@ -11,7 +11,10 @@ const WAR3_MPQ: &str = concat!(
 #[test]
 fn war3_mpq_header_parses() {
     let path = Path::new(WAR3_MPQ);
-    assert!(path.exists(), "缺基准语料 war3.mpq（scripts/fetch-testdata.sh）");
+    assert!(
+        path.exists(),
+        "缺基准语料 war3.mpq（scripts/fetch-testdata.sh）"
+    );
     let mut f = std::fs::File::open(path).unwrap();
     use std::io::{Read, Seek, SeekFrom};
     let end = f.seek(SeekFrom::End(0)).unwrap();
@@ -22,7 +25,11 @@ fn war3_mpq_header_parses() {
     let h = war3::mpq::parse_header_v0(&head).expect("MPQ magic/头解析失败");
     assert_eq!(h.format_version, 0, "1.27 基线档应为 v0 头");
     // 哈希表槽数恒为 2 的幂（MPQ 格式约束）
-    assert!(h.hash_size.is_power_of_two(), "hash_size 非 2 的幂: {}", h.hash_size);
+    assert!(
+        h.hash_size.is_power_of_two(),
+        "hash_size 非 2 的幂: {}",
+        h.hash_size
+    );
     assert!(h.block_count >= 1);
     assert!(h.block_size_shift >= 3);
 }

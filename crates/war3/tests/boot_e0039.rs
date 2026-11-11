@@ -11,8 +11,8 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::boot::{
-    self, phase_of, Boot, CMDLINE_NAMES, CMDLINE_SETUP_RVA, CMDLINE_SLOTS, EXPECTED_CALLS,
-    GATE_BYTES, GATE_CALLS, GATE_INSTRUCTIONS, GATE_RVA, MAP_RESOURCES, OK_EVENT, Phase,
+    self, phase_of, Boot, Phase, CMDLINE_NAMES, CMDLINE_SETUP_RVA, CMDLINE_SLOTS, EXPECTED_CALLS,
+    GATE_BYTES, GATE_CALLS, GATE_INSTRUCTIONS, GATE_RVA, MAP_RESOURCES, OK_EVENT,
     PREF_SELECTOR_ALL, RUN_CALLS, RUN_RVA,
 };
 use war3::pe::PeImage;
@@ -56,7 +56,10 @@ fn corpus_identity() {
 #[test]
 fn gate_bounds_and_exits() {
     let (_data, b) = boot();
-    assert_eq!(b.encoded_len, GATE_BYTES, "覆盖字节数不符（应止于 0x280d4 的 CC 填充）");
+    assert_eq!(
+        b.encoded_len, GATE_BYTES,
+        "覆盖字节数不符（应止于 0x280d4 的 CC 填充）"
+    );
     assert_eq!(b.instructions, GATE_INSTRUCTIONS, "指令条数不符");
     assert_eq!(b.calls.len(), GATE_CALLS, "call 处数不符");
     assert_eq!(b.exits.len(), 3, "出口数不符");
@@ -132,8 +135,16 @@ fn preferences_load_all_at_boot() {
     let (_data, b) = boot();
     assert_eq!(b.pref_selector, PREF_SELECTOR_ALL);
     assert_eq!(PREF_SELECTOR_ALL, 0x50);
-    let store = b.calls.iter().position(|c| c.target == 0x023e00).expect("缺偏好单例");
-    let load = b.calls.iter().position(|c| c.target == 0x024bf0).expect("缺偏好装载");
+    let store = b
+        .calls
+        .iter()
+        .position(|c| c.target == 0x023e00)
+        .expect("缺偏好单例");
+    let load = b
+        .calls
+        .iter()
+        .position(|c| c.target == 0x024bf0)
+        .expect("缺偏好装载");
     assert!(store < load, "必须先建单例再装载");
     assert_eq!(phase_of(b.calls[load].rva), Phase::Init);
 }
@@ -143,15 +154,27 @@ fn preferences_load_all_at_boot() {
 fn four_checks_in_order() {
     let (_data, b) = boot();
     let targets: Vec<u32> = b.calls.iter().map(|c| c.target).collect();
-    let idx = |t: u32| targets.iter().position(|x| *x == t).unwrap_or_else(|| panic!("缺 {t:#x}"));
+    let idx = |t: u32| {
+        targets
+            .iter()
+            .position(|x| *x == t)
+            .unwrap_or_else(|| panic!("缺 {t:#x}"))
+    };
     let (archive, version, render, final_check) = (
         idx(boot::CHECK_ARCHIVE_RVA),
         idx(boot::CHECK_VERSION_RVA),
         idx(boot::CHECK_RENDER_RVA),
         idx(boot::CHECK_LOCALE_RVA),
     );
-    assert!(archive < version && version < render && render < final_check, "四道闸顺序不符");
-    assert_eq!(targets[render + 1], 0x0017_5d40, "渲染闸之后应先跑 0x175d40 再进末闸");
+    assert!(
+        archive < version && version < render && render < final_check,
+        "四道闸顺序不符"
+    );
+    assert_eq!(
+        targets[render + 1],
+        0x0017_5d40,
+        "渲染闸之后应先跑 0x175d40 再进末闸"
+    );
     assert_eq!(targets[final_check + 1], 0x0277c0, "末闸失败走致命退出");
     assert_eq!(targets[final_check + 2], 0x0002_7660, "失败清理 0x27660");
     assert_eq!(phase_of(targets_rva(&b, final_check)), Phase::Init);
@@ -200,7 +223,10 @@ fn run_segment_registers_resources_and_callbacks() {
     );
     // 0x6f0280e0 是 E-0010 定位的 FrameDef 装载链入口（RVA 0x280e0）。
     assert_eq!(0x6f02_80e0u32 - 0x6f00_0000, 0x0002_80e0);
-    assert_eq!(phase_of(b.calls.iter().find(|c| c.rva >= RUN_RVA).unwrap().rva), Phase::Run);
+    assert_eq!(
+        phase_of(b.calls.iter().find(|c| c.rva >= RUN_RVA).unwrap().rva),
+        Phase::Run
+    );
 }
 
 /// 命令行选项族：9 项开关、其中 3 项带值（flags 0x20000）。
@@ -216,7 +242,11 @@ fn storm_cmdline_option_table() {
         .filter(|o| o.takes_value)
         .map(|o| o.name.as_str())
         .collect();
-    assert_eq!(valued, vec!["datadir", "loadfile", "gametype"], "带值项不符");
+    assert_eq!(
+        valued,
+        vec!["datadir", "loadfile", "gametype"],
+        "带值项不符"
+    );
     for (i, opt) in b.options.iter().enumerate() {
         assert_eq!(opt.index as usize, i, "index 应与表内位置一致");
     }

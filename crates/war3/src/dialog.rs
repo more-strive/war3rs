@@ -99,7 +99,13 @@ pub struct GeneratorPair {
 
 /// InstanceGenerator 工厂 7 函数（E-0084 事实④：全调 FUN_6f04d0a0 哈希插入）。
 pub const GENERATOR_FACTORIES: [u32; 7] = [
-    0x6f1f_dca0, 0x6f1f_dd20, 0x6f1f_dea0, 0x6f1f_dec0, 0x6f1f_dee0, 0x6f1f_df20, 0x6f1f_df80,
+    0x6f1f_dca0,
+    0x6f1f_dd20,
+    0x6f1f_dea0,
+    0x6f1f_dec0,
+    0x6f1f_dee0,
+    0x6f1f_df20,
+    0x6f1f_df80,
 ];
 /// 工厂共用的注册表插入函数（E-0071 桶夹紧哈希插入族）。
 pub const REGISTRY_INSERT_VA: u32 = 0x6f04_d0a0;
@@ -111,8 +117,16 @@ pub const CDIALOG_WAR3_PDB_STRING_VA: u32 = 0x6f97_8170;
 /// 装配入口关键调用（E-0084 e83b 逐伪码列；FUN_6f09ef40=逐子帧创建、
 /// FUN_6f0bd750/FUN_6f0c9a30=E-0070 装配族锚）。
 pub const CDIALOG_WAR3_KEY_CALLS: [u32; 10] = [
-    0x6f09_ef40, 0x6f0a_66a0, 0x6f0a_6e40, 0x6f0a_6e70, 0x6f0b_d750, 0x6f0b_d8a0, 0x6f0b_f020,
-    0x6f0c_9a30, 0x6f0c_a010, 0x6f0c_a0f0,
+    0x6f09_ef40,
+    0x6f0a_66a0,
+    0x6f0a_6e40,
+    0x6f0a_6e70,
+    0x6f0b_d750,
+    0x6f0b_d8a0,
+    0x6f0b_f020,
+    0x6f0c_9a30,
+    0x6f0c_a010,
+    0x6f0c_a0f0,
 ];
 
 /// E-0012 勘误面：0x6f97c508 六槽表实为 **CAdManager 第二 vtable**（E-0084 事实②）。
@@ -120,8 +134,14 @@ pub const ADMANAGER_SECOND_VT_VA: u32 = 0x6f97_c508;
 /// 其定位器（vt-4 回指；sig=0 off=0，类名 CAdManager）。
 pub const ADMANAGER_SECOND_COL_VA: u32 = 0x6fa8_01a0;
 /// 六槽内容（表尾 0x6f97c520 起为 `CDialogWar3.h` 路径串——邻接巧合，非归属证据）。
-pub const ADMANAGER_SECOND_SLOTS: [u32; 6] =
-    [0x6f03_1fb0, 0x6f2a_d600, 0x6f05_6af0, 0x6f2c_f9b0, 0x6f05_62e0, 0x6f05_6300];
+pub const ADMANAGER_SECOND_SLOTS: [u32; 6] = [
+    0x6f03_1fb0,
+    0x6f2a_d600,
+    0x6f05_6af0,
+    0x6f2c_f9b0,
+    0x6f05_62e0,
+    0x6f05_6300,
+];
 
 /// 构造基族标注（E-0084 事实③ + E-0055 定案；`writers` 调用面的已定名子集）。
 pub const BASE_CTORS: [(u32, &str); 8] = [
@@ -637,16 +657,66 @@ pub static SHARED_BASES: [ClassRow; 5] = [
 
 /// InstanceGenerator × TInstanceAllocator 两层包装对（E-0084 事实④；10 对）。
 pub static GENERATOR_PAIRS: [GeneratorPair; 10] = [
-    GeneratorPair { class: "CDialogButton", gen_vt_va: 0x6f97_0e1c, gen_col_va: 0x6fa7_77e4, alloc_td_va: 0x6fb8_47d8 },
-    GeneratorPair { class: "CScriptDialogWar3", gen_vt_va: 0x6f97_0ea8, gen_col_va: 0x6fa7_788c, alloc_td_va: 0x6fb8_4844 },
-    GeneratorPair { class: "CTimerDialogWar3", gen_vt_va: 0x6f97_11f0, gen_col_va: 0x6fa7_7d60, alloc_td_va: 0x6fb8_4ad4 },
-    GeneratorPair { class: "CQuest", gen_vt_va: 0x6f97_03b0, gen_col_va: 0x6fa7_6c48, alloc_td_va: 0x6fb8_42f0 },
-    GeneratorPair { class: "CQuestItem", gen_vt_va: 0x6f97_0298, gen_col_va: 0x6fa7_6a44, alloc_td_va: 0x6fb8_4220 },
-    GeneratorPair { class: "CQuestManager", gen_vt_va: 0x6f97_043c, gen_col_va: 0x6fa7_6d48, alloc_td_va: 0x6fb8_4354 },
-    GeneratorPair { class: "CAlliances", gen_vt_va: 0x6f96_fe94, gen_col_va: 0x6fa7_6404, alloc_td_va: 0x6fb8_3fbc },
-    GeneratorPair { class: "CAllianceEventReg", gen_vt_va: 0x6f97_368c, gen_col_va: 0x6fa7_be04, alloc_td_va: 0x6fb8_76f8 },
-    GeneratorPair { class: "CDialogButtonEventReg", gen_vt_va: 0x6f97_3854, gen_col_va: 0x6fa7_c350, alloc_td_va: 0x6fb8_7848 },
-    GeneratorPair { class: "CDialogEventReg", gen_vt_va: 0x6f97_3954, gen_col_va: 0x6fa7_c554, alloc_td_va: 0x6fb8_794c },
+    GeneratorPair {
+        class: "CDialogButton",
+        gen_vt_va: 0x6f97_0e1c,
+        gen_col_va: 0x6fa7_77e4,
+        alloc_td_va: 0x6fb8_47d8,
+    },
+    GeneratorPair {
+        class: "CScriptDialogWar3",
+        gen_vt_va: 0x6f97_0ea8,
+        gen_col_va: 0x6fa7_788c,
+        alloc_td_va: 0x6fb8_4844,
+    },
+    GeneratorPair {
+        class: "CTimerDialogWar3",
+        gen_vt_va: 0x6f97_11f0,
+        gen_col_va: 0x6fa7_7d60,
+        alloc_td_va: 0x6fb8_4ad4,
+    },
+    GeneratorPair {
+        class: "CQuest",
+        gen_vt_va: 0x6f97_03b0,
+        gen_col_va: 0x6fa7_6c48,
+        alloc_td_va: 0x6fb8_42f0,
+    },
+    GeneratorPair {
+        class: "CQuestItem",
+        gen_vt_va: 0x6f97_0298,
+        gen_col_va: 0x6fa7_6a44,
+        alloc_td_va: 0x6fb8_4220,
+    },
+    GeneratorPair {
+        class: "CQuestManager",
+        gen_vt_va: 0x6f97_043c,
+        gen_col_va: 0x6fa7_6d48,
+        alloc_td_va: 0x6fb8_4354,
+    },
+    GeneratorPair {
+        class: "CAlliances",
+        gen_vt_va: 0x6f96_fe94,
+        gen_col_va: 0x6fa7_6404,
+        alloc_td_va: 0x6fb8_3fbc,
+    },
+    GeneratorPair {
+        class: "CAllianceEventReg",
+        gen_vt_va: 0x6f97_368c,
+        gen_col_va: 0x6fa7_be04,
+        alloc_td_va: 0x6fb8_76f8,
+    },
+    GeneratorPair {
+        class: "CDialogButtonEventReg",
+        gen_vt_va: 0x6f97_3854,
+        gen_col_va: 0x6fa7_c350,
+        alloc_td_va: 0x6fb8_7848,
+    },
+    GeneratorPair {
+        class: "CDialogEventReg",
+        gen_vt_va: 0x6f97_3954,
+        gen_col_va: 0x6fa7_c554,
+        alloc_td_va: 0x6fb8_794c,
+    },
 ];
 
 /// 活档校验失败原因。
@@ -660,11 +730,25 @@ pub enum DialogVerifyError {
         found: String,
     },
     /// 结构不可读（TD/COL/vtable 越界或非法）。
-    Unreadable { class: &'static str, field: &'static str, va: u32 },
+    Unreadable {
+        class: &'static str,
+        field: &'static str,
+        va: u32,
+    },
 }
 
-fn mismatch(class: &'static str, field: &'static str, expected: impl Into<String>, found: impl Into<String>) -> DialogVerifyError {
-    DialogVerifyError::Mismatch { class, field, expected: expected.into(), found: found.into() }
+fn mismatch(
+    class: &'static str,
+    field: &'static str,
+    expected: impl Into<String>,
+    found: impl Into<String>,
+) -> DialogVerifyError {
+    DialogVerifyError::Mismatch {
+        class,
+        field,
+        expected: expected.into(),
+        found: found.into(),
+    }
 }
 
 fn unreadable(class: &'static str, field: &'static str, va: u32) -> DialogVerifyError {
@@ -704,25 +788,46 @@ fn verify_table(
     let back = read_u32_va(pe, vt_va.wrapping_sub(4))
         .ok_or_else(|| unreadable(class, field, vt_va - 4))?;
     if back != col_va {
-        return Err(mismatch(class, field, format!("{col_va:#x}"), format!("{back:#x}")));
+        return Err(mismatch(
+            class,
+            field,
+            format!("{col_va:#x}"),
+            format!("{back:#x}"),
+        ));
     }
     let col = read_locator(pe, col_va).ok_or_else(|| unreadable(class, field, col_va))?;
     if col.type_descriptor.va != td_va {
         return Err(mismatch(
-            class, field,
+            class,
+            field,
             format!("COL.td={td_va:#x}"),
             format!("COL.td={:#x}", col.type_descriptor.va),
         ));
     }
     if col.type_descriptor.raw_name != raw_name {
-        return Err(mismatch(class, field, raw_name, col.type_descriptor.raw_name));
+        return Err(mismatch(
+            class,
+            field,
+            raw_name,
+            col.type_descriptor.raw_name,
+        ));
     }
     if col.offset != col_offset {
-        return Err(mismatch(class, field, format!("{col_offset:#x}"), format!("{:#x}", col.offset)));
+        return Err(mismatch(
+            class,
+            field,
+            format!("{col_offset:#x}"),
+            format!("{:#x}", col.offset),
+        ));
     }
     let vt = read_vtable(pe, vt_va).map_err(|_| unreadable(class, field, vt_va))?;
     if vt.len() != slots {
-        return Err(mismatch(class, field, format!("{slots} 槽"), format!("{} 槽", vt.len())));
+        return Err(mismatch(
+            class,
+            field,
+            format!("{slots} 槽"),
+            format!("{} 槽", vt.len()),
+        ));
     }
     Ok(())
 }
@@ -740,9 +845,29 @@ pub fn verify_row(pe: &PeImage<'_>, row: &ClassRow) -> Result<(), DialogVerifyEr
         debug_assert!(row.vt_va == 0 && row.secondary.is_none());
         return Ok(());
     }
-    verify_table(pe, row.name, "vtable", row.td_va, row.raw_name, row.col_va, row.col_offset, row.vt_va, row.slots)?;
+    verify_table(
+        pe,
+        row.name,
+        "vtable",
+        row.td_va,
+        row.raw_name,
+        row.col_va,
+        row.col_offset,
+        row.vt_va,
+        row.slots,
+    )?;
     if let Some(sec) = row.secondary {
-        verify_table(pe, row.name, "secondary", row.td_va, row.raw_name, sec.col_va, sec.col_offset, sec.vt_va, sec.slots)?;
+        verify_table(
+            pe,
+            row.name,
+            "secondary",
+            row.td_va,
+            row.raw_name,
+            sec.col_va,
+            sec.col_offset,
+            sec.vt_va,
+            sec.slots,
+        )?;
     }
     Ok(())
 }
@@ -764,16 +889,32 @@ pub fn verify_generator(pe: &PeImage<'_>, pair: &GeneratorPair) -> Result<(), Di
     let back = read_u32_va(pe, pair.gen_vt_va - 4)
         .ok_or_else(|| unreadable(pair.class, "generator", pair.gen_vt_va - 4))?;
     if back != pair.gen_col_va {
-        return Err(mismatch(pair.class, "generator", format!("{:#x}", pair.gen_col_va), format!("{back:#x}")));
+        return Err(mismatch(
+            pair.class,
+            "generator",
+            format!("{:#x}", pair.gen_col_va),
+            format!("{back:#x}"),
+        ));
     }
     let col = read_locator(pe, pair.gen_col_va)
         .ok_or_else(|| unreadable(pair.class, "generator", pair.gen_col_va))?;
     if col.type_descriptor.raw_name != gen_raw {
-        return Err(mismatch(pair.class, "generator", gen_raw, col.type_descriptor.raw_name));
+        return Err(mismatch(
+            pair.class,
+            "generator",
+            gen_raw,
+            col.type_descriptor.raw_name,
+        ));
     }
-    let vt = read_vtable(pe, pair.gen_vt_va).map_err(|_| unreadable(pair.class, "generator", pair.gen_vt_va))?;
+    let vt = read_vtable(pe, pair.gen_vt_va)
+        .map_err(|_| unreadable(pair.class, "generator", pair.gen_vt_va))?;
     if vt.len() != 3 {
-        return Err(mismatch(pair.class, "generator", "3 槽", format!("{} 槽", vt.len())));
+        return Err(mismatch(
+            pair.class,
+            "generator",
+            "3 槽",
+            format!("{} 槽", vt.len()),
+        ));
     }
     Ok(())
 }
@@ -800,7 +941,10 @@ pub fn verify_generators(pe: &PeImage<'_>) -> Result<usize, DialogVerifyError> {
 
 /// 全部登记行（脚本域 17 + 对局内 12 + 共享基族 5）。
 pub fn all_rows() -> impl Iterator<Item = &'static ClassRow> {
-    SCRIPT_DOMAIN.iter().chain(IN_GAME.iter()).chain(SHARED_BASES.iter())
+    SCRIPT_DOMAIN
+        .iter()
+        .chain(IN_GAME.iter())
+        .chain(SHARED_BASES.iter())
 }
 
 /// 按类名查登记行。

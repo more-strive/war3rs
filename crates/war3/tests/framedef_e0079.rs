@@ -154,7 +154,10 @@ fn name_syntax_domain() {
         let head = chars.next().unwrap();
         assert!(head.is_ascii_alphabetic(), "token 0x{t:x} 名 {n} 首字符");
         for c in chars {
-            assert!(c.is_ascii_alphanumeric(), "token 0x{t:x} 名 {n} 含非字母数字 {c}");
+            assert!(
+                c.is_ascii_alphanumeric(),
+                "token 0x{t:x} 名 {n} 含非字母数字 {c}"
+            );
         }
     }
 }
@@ -194,14 +197,42 @@ fn dict_shift_adjudication_anchors() {
     assert_eq!(col(0x11f), Some("Anchor"));
     assert_eq!(attr_token_name(0x11e), None);
     // INHERITS/WITHCHILDREN 裁决（E-0086 旁注誊写误）。
-    assert_eq!(col(0x18a), Some("ID"), "词法 0x189=ID——与属性表首条锚（E-0073 ②）闭环");
+    assert_eq!(
+        col(0x18a),
+        Some("ID"),
+        "词法 0x189=ID——与属性表首条锚（E-0073 ②）闭环"
+    );
     assert_eq!(attr_token_name(0x189), Some("ID"));
-    assert_eq!(col(0x18b), Some("INHERITS"), "词法 0x18a（E-0069 walk 类 0xab）");
-    assert_eq!(col(0x18c), Some("WITHCHILDREN"), "词法 0x18b（E-0069 walk 类 0xac）");
-    assert_eq!(col(0x17b), Some("JUSTIFYRIGHT"), "词法 0x17a（值级，非属性 token）");
-    assert_eq!(attr_token_name(0x18a), None, "INHERITS 语句级，不在属性注册表");
-    assert_eq!(attr_token_name(0x17a), None, "JUSTIFYRIGHT 值级，不在属性注册表");
-    assert_eq!(attr_token_name(0x16b), Some("Font"), "0x16b=Font——E-0086 旁注 0x16b=WITHCHILDREN 之误");
+    assert_eq!(
+        col(0x18b),
+        Some("INHERITS"),
+        "词法 0x18a（E-0069 walk 类 0xab）"
+    );
+    assert_eq!(
+        col(0x18c),
+        Some("WITHCHILDREN"),
+        "词法 0x18b（E-0069 walk 类 0xac）"
+    );
+    assert_eq!(
+        col(0x17b),
+        Some("JUSTIFYRIGHT"),
+        "词法 0x17a（值级，非属性 token）"
+    );
+    assert_eq!(
+        attr_token_name(0x18a),
+        None,
+        "INHERITS 语句级，不在属性注册表"
+    );
+    assert_eq!(
+        attr_token_name(0x17a),
+        None,
+        "JUSTIFYRIGHT 值级，不在属性注册表"
+    );
+    assert_eq!(
+        attr_token_name(0x16b),
+        Some("Font"),
+        "0x16b=Font——E-0086 旁注 0x16b=WITHCHILDREN 之误"
+    );
     // 锚点族（词法域 0x1b9..0x1c1 → 列值 +1；TOPRIGHT/TOPLEFT 互换勘误后序）。
     for (c, n) in [
         (0x1bau32, "BOTTOM"),

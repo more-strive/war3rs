@@ -133,7 +133,11 @@ fn registry_rows_in_registration_order() {
         assert_eq!(e.name, *name, "第 {i} 项名称");
         assert_eq!(e.factory_va, *factory, "第 {i} 项({name}) 工厂");
         assert_eq!(e.name_va > 0, true, "第 {i} 项({name}) 名称串指针非空");
-        assert_eq!(e.slot_va, 0x6f95_6ee8 + (i as u32) * 8, "第 {i} 项({name}) 槽地址");
+        assert_eq!(
+            e.slot_va,
+            0x6f95_6ee8 + (i as u32) * 8,
+            "第 {i} 项({name}) 槽地址"
+        );
     }
 }
 
@@ -168,7 +172,11 @@ fn type_strings_pool_placement() {
             0x6f95_7d38..=0x6f95_7e57 => general += 1,
             0x6f95_1868..=0x6f95_18f4 => glue += 1,
             _ => {
-                assert_eq!((e.name, e.name_va), ("SCROLL", 0x6f95_6ba8), "池外串只允许 SCROLL");
+                assert_eq!(
+                    (e.name, e.name_va),
+                    ("SCROLL", 0x6f95_6ba8),
+                    "池外串只允许 SCROLL"
+                );
                 scatter += 1;
             }
         }
@@ -260,7 +268,14 @@ fn derived_bases_close_over_main_table() {
     bases.dedup();
     assert_eq!(
         bases,
-        ["BUTTON", "CHECKBOX", "EDITBOX", "POPUPMENU", "TEXT", "TEXTBUTTON"],
+        [
+            "BUTTON",
+            "CHECKBOX",
+            "EDITBOX",
+            "POPUPMENU",
+            "TEXT",
+            "TEXTBUTTON"
+        ],
         "派生基名去重集"
     );
     let glue_pool: Vec<&str> = table
@@ -310,7 +325,10 @@ fn lookup_is_exact_match() {
     let data = load();
     let table = registry(&data);
     assert!(matches!(table.resolve("FRAME"), Some(Resolved::Direct(_))));
-    assert!(matches!(table.resolve("GLUEBUTTON"), Some(Resolved::Derived(_))));
+    assert!(matches!(
+        table.resolve("GLUEBUTTON"),
+        Some(Resolved::Derived(_))
+    ));
     assert_eq!(table.resolve("Frame"), None, "大小写不折叠");
     assert_eq!(table.resolve("GLUE"), None, "前缀本身不是类型");
     assert_eq!(table.resolve(""), None);

@@ -246,7 +246,11 @@ impl ChunkHeader {
 
     /// 按原版写侧形态构造（两次独立校验源调用 v6/v7 各自折叠）。
     pub fn with_folds(kind: u16, seq: u16, v6: u32, v7: u32) -> Self {
-        Self { kind, seq, checksum: [Self::checksum_fold(v6), Self::checksum_fold(v7)] }
+        Self {
+            kind,
+            seq,
+            checksum: [Self::checksum_fold(v6), Self::checksum_fold(v7)],
+        }
     }
 
     /// 编码为 8 字节小端布局（buf 写序：类型、序号、校验1、校验2）。

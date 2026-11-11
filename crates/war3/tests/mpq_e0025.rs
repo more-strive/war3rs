@@ -9,8 +9,7 @@ use war3::mpq::{Archive, CryptTable};
 
 const MPQ: &str = "testdata/WarcraftIIIFrozenThrone/war3.mpq";
 const NAME: &[u8] = b"BattleNet\\bnserver-WAR3.ini";
-const EXPECT_SHA256: &str =
-    "e42d98240d7ef4e12c959c24a0f638217e647f222b7683748b9b499d9daa4f51";
+const EXPECT_SHA256: &str = "e42d98240d7ef4e12c959c24a0f638217e647f222b7683748b9b499d9daa4f51";
 
 fn sha256_hex(data: &[u8]) -> String {
     // 测试内嵌 SHA-256（与 mpq_e0006.rs 相同做法：无外部依赖，FIPS 180-4 直写）。

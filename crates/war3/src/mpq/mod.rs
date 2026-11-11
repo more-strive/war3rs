@@ -185,7 +185,13 @@ impl Archive {
         file.read_exact(&mut bbuf)?;
         let block_table = parse_block_table(&mut bbuf, &crypt);
 
-        Ok(Self { header, hash_table, block_table, archive_pos: 0, file })
+        Ok(Self {
+            header,
+            hash_table,
+            block_table,
+            archive_pos: 0,
+            file,
+        })
     }
 
     /// 扇区尺寸（FUN_15020af0：0x200 << (shift&0x1f)）。
@@ -232,9 +238,9 @@ impl Archive {
     /// 一扇区多法链式（语料零样本）。
     pub fn read_file(&mut self, crypt: &CryptTable, name: &[u8]) -> std::io::Result<Vec<u8>> {
         use std::io::{Read, Seek, SeekFrom};
-        let (_, bi) = self
-            .find(crypt, name)
-            .ok_or_else(|| std::io::Error::other(format!("文件未命中: {}", String::from_utf8_lossy(name))))?;
+        let (_, bi) = self.find(crypt, name).ok_or_else(|| {
+            std::io::Error::other(format!("文件未命中: {}", String::from_utf8_lossy(name)))
+        })?;
         let block = self.block_table[bi as usize];
         if !block.exists() {
             return Err(std::io::Error::other("block 条目无存在位"));
@@ -252,7 +258,11 @@ impl Archive {
         // 解密与否由 0x10000 位决定，与密钥规则无关；两者分离，互不假设）。
         let mut key = crypt.hash_string(base_name(name), 3);
         if block.flags & FLAG_FIX_KEY != 0 {
-            key = block.offset.wrapping_sub(self.archive_pos).wrapping_add(key) ^ block.real_size;
+            key = block
+                .offset
+                .wrapping_sub(self.archive_pos)
+                .wrapping_add(key)
+                ^ block.real_size;
         }
         if block.flags & FLAG_SINGLE_UNIT != 0 {
             return self.read_single_unit(&block, crypt, key);
@@ -310,7 +320,9 @@ impl Archive {
                 out.extend_from_slice(&data); // 不可压缩扇区原样存储（FUN_15015bf0 等长 memcpy）
                 continue;
             }
-            let marker = *data.first().ok_or_else(|| std::io::Error::other("空扇区"))?;
+            let marker = *data
+                .first()
+                .ok_or_else(|| std::io::Error::other("空扇区"))?;
             out.extend_from_slice(&decompress_marked(marker, &data[1..], real, block.flags)?);
         }
         if out.len() != block.real_size as usize {
@@ -345,7 +357,9 @@ impl Archive {
         if data.len() == real {
             return Ok(data); // 不可压缩单元：与实物等长，原样返回
         }
-        let marker = *data.first().ok_or_else(|| std::io::Error::other("空单元"))?;
+        let marker = *data
+            .first()
+            .ok_or_else(|| std::io::Error::other("空单元"))?;
         let out = decompress_marked(marker, &data[1..], real, block.flags)?;
         if out.len() != real {
             return Err(std::io::Error::other(format!(
@@ -359,7 +373,10 @@ impl Archive {
 
 /// 标记字节 → 解码器入口 RVA（表项事实，非推断；表体 5 对见 E-0043）。
 pub fn marker_entry_rva(marker: u8) -> Option<u32> {
-    MARKER_ENTRY_RVA.iter().find(|(m, _)| *m == marker).map(|(_, r)| *r)
+    MARKER_ENTRY_RVA
+        .iter()
+        .find(|(m, _)| *m == marker)
+        .map(|(_, r)| *r)
 }
 
 /// 标记字节分发（FUN_15015bf0，表 `0x15042190..=0x150421b7`，E-0043 逐字节读出）。

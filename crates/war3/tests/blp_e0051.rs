@@ -31,7 +31,9 @@ fn open(name: &str) -> Archive {
 }
 
 fn blp_names(archive: &mut Archive, crypt: &CryptTable) -> Vec<String> {
-    let listfile = archive.read_file(crypt, b"(listfile)").expect("读 (listfile)");
+    let listfile = archive
+        .read_file(crypt, b"(listfile)")
+        .expect("读 (listfile)");
     String::from_utf8_lossy(&listfile)
         .lines()
         .filter(|l| l.to_ascii_lowercase().ends_with(".blp"))
@@ -41,10 +43,22 @@ fn blp_names(archive: &mut Archive, crypt: &CryptTable) -> Vec<String> {
 
 /// E-0045 普查样本（探针“@20=” 分组首样本）+ War3x 首样本：三种 tag 值 + tag=2。
 const SAMPLES: [(&str, &str); 4] = [
-    ("war3.mpq", "Abilities\\Spells\\Orc\\Reincarnation\\Vines1.blp"),
-    ("war3.mpq", "Abilities\\Spells\\Human\\Brilliance\\TjShockwave2.blp"),
-    ("war3.mpq", "Abilities\\Spells\\Demon\\DarkPortal\\DemonRune1backup.blp"),
-    ("War3x.mpq", "UI\\Glues\\SinglePlayer\\Alliance_Exp\\BE_Armor.blp"),
+    (
+        "war3.mpq",
+        "Abilities\\Spells\\Orc\\Reincarnation\\Vines1.blp",
+    ),
+    (
+        "war3.mpq",
+        "Abilities\\Spells\\Human\\Brilliance\\TjShockwave2.blp",
+    ),
+    (
+        "war3.mpq",
+        "Abilities\\Spells\\Demon\\DarkPortal\\DemonRune1backup.blp",
+    ),
+    (
+        "War3x.mpq",
+        "UI\\Glues\\SinglePlayer\\Alliance_Exp\\BE_Armor.blp",
+    ),
 ];
 
 /// 头部不变量普查 + 与 E-0045 探针分布互证（代码侧表位置口径）。
@@ -54,7 +68,11 @@ fn sweep(archive_name: &str) {
     let crypt = CryptTable::new();
     let names = blp_names(&mut archive, &crypt);
 
-    let expect_total = if archive_name == "war3.mpq" { 3935 } else { 2536 };
+    let expect_total = if archive_name == "war3.mpq" {
+        3935
+    } else {
+        2536
+    };
     assert_eq!(names.len(), expect_total, "{archive_name} .blp 总数");
 
     let mut type_dist: BTreeMap<u32, usize> = BTreeMap::new();
@@ -126,9 +144,15 @@ fn sweep(archive_name: &str) {
     // 门控@0x18：E-0045「恒 1」经 E-0051 勘误——实测 war3 222 例 / War3x 40 例为 0，
     // 全部为 type=1 单 mip 阴影族（门控 0 ⊂ 调色板路，非等价：type=1 且门控 1 者另有 793/313）。
     let expect_gate_zero = if archive_name == "war3.mpq" { 222 } else { 40 };
-    assert_eq!(gate_zero, expect_gate_zero, "门控@0x18=0 例数（E-0051 实测）");
+    assert_eq!(
+        gate_zero, expect_gate_zero,
+        "门控@0x18=0 例数（E-0051 实测）"
+    );
     assert_eq!(gate_zero_jpeg, 0, "门控 0 全部为调色板路（无 JPEG 路例外）");
-    assert_eq!(first_offset_49c, expect_total, "offsets[0]=0x49C（两路同值：头复制长 / 头+256×4 调色板）");
+    assert_eq!(
+        first_offset_49c, expect_total,
+        "offsets[0]=0x49C（两路同值：头复制长 / 头+256×4 调色板）"
+    );
     assert_eq!(chain_ok, expect_total, "偏移链和恰等于文件长");
     let jpeg_total = expect_total - palette_count;
     assert_eq!(soi_ok, jpeg_total, "JPEG 路 JFIF SOI@0xA0");
@@ -138,7 +162,10 @@ fn sweep(archive_name: &str) {
         assert_eq!(tag_dist, BTreeMap::from([(3, 304), (4, 1270), (5, 2361)]));
     } else {
         assert_eq!(alpha_dist, BTreeMap::from([(0, 1596), (8, 940)]));
-        assert_eq!(tag_dist, BTreeMap::from([(2, 392), (3, 74), (4, 842), (5, 1228)]));
+        assert_eq!(
+            tag_dist,
+            BTreeMap::from([(2, 392), (3, 74), (4, 842), (5, 1228)])
+        );
     }
     println!("{archive_name} type 分布: {type_dist:?}（调色板路 {palette_count} 例，样本: {palette_samples:?}）");
     println!("{archive_name} shared_header_len 分布: {header_len_dist:?}");
@@ -162,7 +189,11 @@ fn sample_mip_chains_decode() {
     let crypt = CryptTable::new();
 
     for (archive_name, path) in SAMPLES {
-        let arc = if archive_name == "war3.mpq" { &mut archive } else { &mut war3x };
+        let arc = if archive_name == "war3.mpq" {
+            &mut archive
+        } else {
+            &mut war3x
+        };
         let data = arc
             .read_file(&crypt, path.as_bytes())
             .unwrap_or_else(|e| panic!("{path}: {e}"));
@@ -170,11 +201,14 @@ fn sample_mip_chains_decode() {
         let nonzero = h.mip_lengths.iter().filter(|&&l| l != 0).count();
         assert!(nonzero > 0, "{path}: 无 mip 段");
         for mip in 0..nonzero as u32 {
-            let m = decode_jpeg_mip(&data, mip)
-                .unwrap_or_else(|e| panic!("{path} mip{mip}: {e}"));
+            let m = decode_jpeg_mip(&data, mip).unwrap_or_else(|e| panic!("{path} mip{mip}: {e}"));
             let (w, hh) = h.mip_dims(mip);
             assert_eq!((m.width, m.height), (w, hh), "{path} mip{mip} 尺寸");
-            assert_eq!(m.pixels.bytes().len(), (w * hh * 4) as usize, "{path} mip{mip} 字节数");
+            assert_eq!(
+                m.pixels.bytes().len(),
+                (w * hh * 4) as usize,
+                "{path} mip{mip} 字节数"
+            );
             let sha = common::sha256(m.pixels.bytes());
             println!(
                 "{path} mip{mip}: {}x{} {:?} sha256={}..{}",
@@ -200,9 +234,16 @@ fn jpeg_stream_concat_shape() {
         .read_file(&crypt, b"Abilities\\Spells\\Orc\\Reincarnation\\Vines1.blp")
         .unwrap();
     let stream = jpeg_stream(&data, 0).unwrap();
-    assert_eq!(&stream[..4], &[0xff, 0xd8, 0xff, 0xe0], "流头 = 共享 JFIF 头开头");
+    assert_eq!(
+        &stream[..4],
+        &[0xff, 0xd8, 0xff, 0xe0],
+        "流头 = 共享 JFIF 头开头"
+    );
     let h = Header::parse(&data).unwrap();
-    assert_eq!(stream.len(), h.shared_header_len as usize + h.mip_lengths[0] as usize);
+    assert_eq!(
+        stream.len(),
+        h.shared_header_len as usize + h.mip_lengths[0] as usize
+    );
     // 共享头尾两字节（观察值：FFC0——段内续 SOF 长度与该 mip 自己的尺寸）。
     let hdr_tail = &stream[h.shared_header_len as usize - 2..h.shared_header_len as usize];
     println!("Vines1 共享头尾 2B: {}", hex(hdr_tail));

@@ -48,7 +48,10 @@ pub struct LocaleKey {
 
 impl LocaleKey {
     /// 全零键（基准档缺省形态）。
-    pub const NEUTRAL: Self = Self { locale: 0, platform: 0 };
+    pub const NEUTRAL: Self = Self {
+        locale: 0,
+        platform: 0,
+    };
 
     /// hash 条目 +8 dword 拆解：低 16 位 locale、+0xa 平台字节（FUN_15020940
     /// 以 word/byte 分取，E-0006/E-0048）。
@@ -188,7 +191,9 @@ fn cstr(name: &[u8]) -> &[u8] {
 /// GetFileAttributesA 归一化 shr4/not/and1 ≡ 存在且非目录（属性 0x10=目录
 /// → 0；INVALID 全 1 → 0）。
 fn attr_hit(path: &str) -> bool {
-    std::fs::metadata(path).map(|m| !m.is_dir()).unwrap_or(false)
+    std::fs::metadata(path)
+        .map(|m| !m.is_dir())
+        .unwrap_or(false)
 }
 
 /// 0x1f2f0 绝对化替代：`std::path::absolute`（见模块注记的折叠差异）。
@@ -276,14 +281,10 @@ pub enum Outcome {
         block_index: u32,
     },
     /// ret 2：本地盘命中（*argD=规范化路径，#501 拷贝上限 0x104）。
-    Local {
-        path: String,
-    },
+    Local { path: String },
     /// ret 0：未命中。last_error=2（链尽/环尽）或 0x3ee（block 拒收，
     /// 整链立即终止）。
-    Miss {
-        last_error: u32,
-    },
+    Miss { last_error: u32 },
 }
 
 /// 前缀三连拼（`#501` 三次调用上限均 0x104：前缀 + `'\\'` + 名，顺序截断）。

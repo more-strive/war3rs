@@ -151,18 +151,15 @@ impl<'a> FrameTypes<'a> {
             if types.len() >= MAX_TYPES {
                 return Err(FrameTypeError::TerminatorMissing);
             }
-            let name_va =
-                read_u32_va(pe, va).ok_or(FrameTypeError::TableUnreadable { va })?;
+            let name_va = read_u32_va(pe, va).ok_or(FrameTypeError::TableUnreadable { va })?;
             let factory_va =
                 read_u32_va(pe, va + 4).ok_or(FrameTypeError::TableUnreadable { va })?;
             if name_va == 0 {
                 break;
             }
             let index = types.len();
-            let name = type_name_at(pe, name_va).ok_or(FrameTypeError::NameBroken {
-                index,
-                va: name_va,
-            })?;
+            let name = type_name_at(pe, name_va)
+                .ok_or(FrameTypeError::NameBroken { index, va: name_va })?;
             if factory_va == 0 {
                 return Err(FrameTypeError::ZeroFactory { index });
             }
@@ -206,8 +203,12 @@ impl<'a> FrameTypes<'a> {
         while out.len() < MAX_DERIVED {
             // 记录首字段是名称串指针；一旦不是可读类型名串即视为表尾
             // （本档表尾 0x6f951858 起为浮点常量 π，其值小于 image base，天然判为表尾）。
-            let Some(name_va) = read_u32_va(pe, va) else { break };
-            let Some(name) = type_name_at(pe, name_va) else { break };
+            let Some(name_va) = read_u32_va(pe, va) else {
+                break;
+            };
+            let Some(name) = type_name_at(pe, name_va) else {
+                break;
+            };
             let base_va = read_u32_va(pe, va + 4).ok_or(FrameTypeError::DerivedBroken { va })?;
             let base =
                 type_name_at(pe, base_va).ok_or(FrameTypeError::DerivedBroken { va: base_va })?;

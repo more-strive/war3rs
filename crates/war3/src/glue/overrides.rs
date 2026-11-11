@@ -31,128 +31,540 @@ pub struct Override {
 /// 14/20 装载态门对与 11 节流/预载覆写）。
 pub const OVERRIDES: [Override; 103] = [
     // 0 Title
-    Override { index: 0, slot: 27, va: 0x6f2d_7290 },
+    Override {
+        index: 0,
+        slot: 27,
+        va: 0x6f2d_7290,
+    },
     // 1 Loading
-    Override { index: 1, slot: 1, va: 0x6f2a_e0c0 },
-    Override { index: 1, slot: 3, va: 0x6f2d_1f00 },
-    Override { index: 1, slot: 11, va: 0x6f2d_82e0 },
-    Override { index: 1, slot: 14, va: 0x6f2d_7b40 },
-    Override { index: 1, slot: 20, va: 0x6f2d_6bf0 },
-    Override { index: 1, slot: 21, va: 0x6f2d_77b0 },
-    Override { index: 1, slot: 27, va: 0x6f2d_7170 },
-    Override { index: 1, slot: 55, va: 0x6f2b_d430 },
+    Override {
+        index: 1,
+        slot: 1,
+        va: 0x6f2a_e0c0,
+    },
+    Override {
+        index: 1,
+        slot: 3,
+        va: 0x6f2d_1f00,
+    },
+    Override {
+        index: 1,
+        slot: 11,
+        va: 0x6f2d_82e0,
+    },
+    Override {
+        index: 1,
+        slot: 14,
+        va: 0x6f2d_7b40,
+    },
+    Override {
+        index: 1,
+        slot: 20,
+        va: 0x6f2d_6bf0,
+    },
+    Override {
+        index: 1,
+        slot: 21,
+        va: 0x6f2d_77b0,
+    },
+    Override {
+        index: 1,
+        slot: 27,
+        va: 0x6f2d_7170,
+    },
+    Override {
+        index: 1,
+        slot: 55,
+        va: 0x6f2b_d430,
+    },
     // 2 MainMenu
-    Override { index: 2, slot: 1, va: 0x6f2a_e300 },
-    Override { index: 2, slot: 3, va: 0x6f2d_2410 },
-    Override { index: 2, slot: 21, va: 0x6f2d_78a0 },
-    Override { index: 2, slot: 27, va: 0x6f2d_7230 },
-    Override { index: 2, slot: 30, va: 0x6f2d_7c70 },
-    Override { index: 2, slot: 55, va: 0x6f2b_e270 },
+    Override {
+        index: 2,
+        slot: 1,
+        va: 0x6f2a_e300,
+    },
+    Override {
+        index: 2,
+        slot: 3,
+        va: 0x6f2d_2410,
+    },
+    Override {
+        index: 2,
+        slot: 21,
+        va: 0x6f2d_78a0,
+    },
+    Override {
+        index: 2,
+        slot: 27,
+        va: 0x6f2d_7230,
+    },
+    Override {
+        index: 2,
+        slot: 30,
+        va: 0x6f2d_7c70,
+    },
+    Override {
+        index: 2,
+        slot: 55,
+        va: 0x6f2b_e270,
+    },
     // 3 Options
-    Override { index: 3, slot: 1, va: 0x6f28_af10 },
-    Override { index: 3, slot: 3, va: 0x6f29_6850 },
-    Override { index: 3, slot: 11, va: 0x6f29_8040 },
-    Override { index: 3, slot: 21, va: 0x6f29_7900 },
-    Override { index: 3, slot: 27, va: 0x6f29_7540 },
-    Override { index: 3, slot: 30, va: 0x6f29_7b70 },
-    Override { index: 3, slot: 55, va: 0x6f29_02c0 },
+    Override {
+        index: 3,
+        slot: 1,
+        va: 0x6f28_af10,
+    },
+    Override {
+        index: 3,
+        slot: 3,
+        va: 0x6f29_6850,
+    },
+    Override {
+        index: 3,
+        slot: 11,
+        va: 0x6f29_8040,
+    },
+    Override {
+        index: 3,
+        slot: 21,
+        va: 0x6f29_7900,
+    },
+    Override {
+        index: 3,
+        slot: 27,
+        va: 0x6f29_7540,
+    },
+    Override {
+        index: 3,
+        slot: 30,
+        va: 0x6f29_7b70,
+    },
+    Override {
+        index: 3,
+        slot: 55,
+        va: 0x6f29_02c0,
+    },
     // 4 SinglePlayer
-    Override { index: 4, slot: 1, va: 0x6f2a_e510 },
-    Override { index: 4, slot: 3, va: 0x6f2d_2a80 },
-    Override { index: 4, slot: 21, va: 0x6f2d_79c0 },
-    Override { index: 4, slot: 30, va: 0x6f2d_7c90 },
-    Override { index: 4, slot: 55, va: 0x6f2b_f6c0 },
+    Override {
+        index: 4,
+        slot: 1,
+        va: 0x6f2a_e510,
+    },
+    Override {
+        index: 4,
+        slot: 3,
+        va: 0x6f2d_2a80,
+    },
+    Override {
+        index: 4,
+        slot: 21,
+        va: 0x6f2d_79c0,
+    },
+    Override {
+        index: 4,
+        slot: 30,
+        va: 0x6f2d_7c90,
+    },
+    Override {
+        index: 4,
+        slot: 55,
+        va: 0x6f2b_f6c0,
+    },
     // 5 Skirmish
-    Override { index: 5, slot: 1, va: 0x6f2a_e540 },
-    Override { index: 5, slot: 3, va: 0x6f2d_2ec0 },
-    Override { index: 5, slot: 11, va: 0x6f2d_8500 },
-    Override { index: 5, slot: 21, va: 0x6f2d_7a00 },
-    Override { index: 5, slot: 30, va: 0x6f2d_7ca0 },
-    Override { index: 5, slot: 55, va: 0x6f2b_fcd0 },
+    Override {
+        index: 5,
+        slot: 1,
+        va: 0x6f2a_e540,
+    },
+    Override {
+        index: 5,
+        slot: 3,
+        va: 0x6f2d_2ec0,
+    },
+    Override {
+        index: 5,
+        slot: 11,
+        va: 0x6f2d_8500,
+    },
+    Override {
+        index: 5,
+        slot: 21,
+        va: 0x6f2d_7a00,
+    },
+    Override {
+        index: 5,
+        slot: 30,
+        va: 0x6f2d_7ca0,
+    },
+    Override {
+        index: 5,
+        slot: 55,
+        va: 0x6f2b_fcd0,
+    },
     // 6 CustomCampaign
-    Override { index: 6, slot: 1, va: 0x6f2a_de10 },
-    Override { index: 6, slot: 3, va: 0x6f2d_19e0 },
-    Override { index: 6, slot: 21, va: 0x6f2d_7700 },
-    Override { index: 6, slot: 27, va: 0x6f2d_7140 },
-    Override { index: 6, slot: 30, va: 0x6f2d_7c10 },
-    Override { index: 6, slot: 55, va: 0x6f2b_ca60 },
+    Override {
+        index: 6,
+        slot: 1,
+        va: 0x6f2a_de10,
+    },
+    Override {
+        index: 6,
+        slot: 3,
+        va: 0x6f2d_19e0,
+    },
+    Override {
+        index: 6,
+        slot: 21,
+        va: 0x6f2d_7700,
+    },
+    Override {
+        index: 6,
+        slot: 27,
+        va: 0x6f2d_7140,
+    },
+    Override {
+        index: 6,
+        slot: 30,
+        va: 0x6f2d_7c10,
+    },
+    Override {
+        index: 6,
+        slot: 55,
+        va: 0x6f2b_ca60,
+    },
     // 7 Campaign
-    Override { index: 7, slot: 1, va: 0x6f2a_dd80 },
-    Override { index: 7, slot: 3, va: 0x6f2d_1770 },
-    Override { index: 7, slot: 21, va: 0x6f2d_7660 },
-    Override { index: 7, slot: 27, va: 0x6f2d_7130 },
-    Override { index: 7, slot: 30, va: 0x6f2d_7c00 },
-    Override { index: 7, slot: 55, va: 0x6f2b_c760 },
+    Override {
+        index: 7,
+        slot: 1,
+        va: 0x6f2a_dd80,
+    },
+    Override {
+        index: 7,
+        slot: 3,
+        va: 0x6f2d_1770,
+    },
+    Override {
+        index: 7,
+        slot: 21,
+        va: 0x6f2d_7660,
+    },
+    Override {
+        index: 7,
+        slot: 27,
+        va: 0x6f2d_7130,
+    },
+    Override {
+        index: 7,
+        slot: 30,
+        va: 0x6f2d_7c00,
+    },
+    Override {
+        index: 7,
+        slot: 55,
+        va: 0x6f2b_c760,
+    },
     // 8 LMJoin
-    Override { index: 8, slot: 1, va: 0x6f2a_e240 },
-    Override { index: 8, slot: 3, va: 0x6f2d_2140 },
-    Override { index: 8, slot: 21, va: 0x6f2d_7820 },
-    Override { index: 8, slot: 27, va: 0x6f2d_71d0 },
-    Override { index: 8, slot: 30, va: 0x6f2d_7c50 },
-    Override { index: 8, slot: 55, va: 0x6f2b_dd90 },
+    Override {
+        index: 8,
+        slot: 1,
+        va: 0x6f2a_e240,
+    },
+    Override {
+        index: 8,
+        slot: 3,
+        va: 0x6f2d_2140,
+    },
+    Override {
+        index: 8,
+        slot: 21,
+        va: 0x6f2d_7820,
+    },
+    Override {
+        index: 8,
+        slot: 27,
+        va: 0x6f2d_71d0,
+    },
+    Override {
+        index: 8,
+        slot: 30,
+        va: 0x6f2d_7c50,
+    },
+    Override {
+        index: 8,
+        slot: 55,
+        va: 0x6f2b_dd90,
+    },
     // 9 LMCreate
-    Override { index: 9, slot: 1, va: 0x6f2a_e1a0 },
-    Override { index: 9, slot: 3, va: 0x6f2d_1f40 },
-    Override { index: 9, slot: 21, va: 0x6f2d_77e0 },
-    Override { index: 9, slot: 30, va: 0x6f2d_7c40 },
-    Override { index: 9, slot: 55, va: 0x6f2b_da90 },
+    Override {
+        index: 9,
+        slot: 1,
+        va: 0x6f2a_e1a0,
+    },
+    Override {
+        index: 9,
+        slot: 3,
+        va: 0x6f2d_1f40,
+    },
+    Override {
+        index: 9,
+        slot: 21,
+        va: 0x6f2d_77e0,
+    },
+    Override {
+        index: 9,
+        slot: 30,
+        va: 0x6f2d_7c40,
+    },
+    Override {
+        index: 9,
+        slot: 55,
+        va: 0x6f2b_da90,
+    },
     // 10 LMLoad
-    Override { index: 10, slot: 1, va: 0x6f2a_e2d0 },
-    Override { index: 10, slot: 3, va: 0x6f2d_22f0 },
-    Override { index: 10, slot: 21, va: 0x6f2d_7860 },
-    Override { index: 10, slot: 30, va: 0x6f2d_7c60 },
-    Override { index: 10, slot: 55, va: 0x6f2b_e0e0 },
+    Override {
+        index: 10,
+        slot: 1,
+        va: 0x6f2a_e2d0,
+    },
+    Override {
+        index: 10,
+        slot: 3,
+        va: 0x6f2d_22f0,
+    },
+    Override {
+        index: 10,
+        slot: 21,
+        va: 0x6f2d_7860,
+    },
+    Override {
+        index: 10,
+        slot: 30,
+        va: 0x6f2d_7c60,
+    },
+    Override {
+        index: 10,
+        slot: 55,
+        va: 0x6f2b_e0e0,
+    },
     // 11 GameChatroom
-    Override { index: 11, slot: 1, va: 0x6f2a_df10 },
-    Override { index: 11, slot: 3, va: 0x6f2d_1b70 },
-    Override { index: 11, slot: 21, va: 0x6f2d_7740 },
-    Override { index: 11, slot: 27, va: 0x6f2d_7160 },
-    Override { index: 11, slot: 30, va: 0x6f2d_7c20 },
-    Override { index: 11, slot: 55, va: 0x6f2b_cd60 },
+    Override {
+        index: 11,
+        slot: 1,
+        va: 0x6f2a_df10,
+    },
+    Override {
+        index: 11,
+        slot: 3,
+        va: 0x6f2d_1b70,
+    },
+    Override {
+        index: 11,
+        slot: 21,
+        va: 0x6f2d_7740,
+    },
+    Override {
+        index: 11,
+        slot: 27,
+        va: 0x6f2d_7160,
+    },
+    Override {
+        index: 11,
+        slot: 30,
+        va: 0x6f2d_7c20,
+    },
+    Override {
+        index: 11,
+        slot: 55,
+        va: 0x6f2b_cd60,
+    },
     // 12 ScoreScreen
-    Override { index: 12, slot: 1, va: 0x6f2a_e4e0 },
-    Override { index: 12, slot: 3, va: 0x6f2d_2950 },
-    Override { index: 12, slot: 21, va: 0x6f2d_7970 },
-    Override { index: 12, slot: 55, va: 0x6f2b_ed30 },
+    Override {
+        index: 12,
+        slot: 1,
+        va: 0x6f2a_e4e0,
+    },
+    Override {
+        index: 12,
+        slot: 3,
+        va: 0x6f2d_2950,
+    },
+    Override {
+        index: 12,
+        slot: 21,
+        va: 0x6f2d_7970,
+    },
+    Override {
+        index: 12,
+        slot: 55,
+        va: 0x6f2b_ed30,
+    },
     // 13 ViewReplay
-    Override { index: 13, slot: 1, va: 0x6f2a_e5a0 },
-    Override { index: 13, slot: 3, va: 0x6f2d_30e0 },
-    Override { index: 13, slot: 21, va: 0x6f2d_7a40 },
-    Override { index: 13, slot: 30, va: 0x6f2d_7cb0 },
-    Override { index: 13, slot: 55, va: 0x6f2b_ffd0 },
+    Override {
+        index: 13,
+        slot: 1,
+        va: 0x6f2a_e5a0,
+    },
+    Override {
+        index: 13,
+        slot: 3,
+        va: 0x6f2d_30e0,
+    },
+    Override {
+        index: 13,
+        slot: 21,
+        va: 0x6f2d_7a40,
+    },
+    Override {
+        index: 13,
+        slot: 30,
+        va: 0x6f2d_7cb0,
+    },
+    Override {
+        index: 13,
+        slot: 55,
+        va: 0x6f2b_ffd0,
+    },
     // 14 LoadSaved
-    Override { index: 14, slot: 1, va: 0x6f2a_e030 },
-    Override { index: 14, slot: 3, va: 0x6f2d_1d80 },
-    Override { index: 14, slot: 21, va: 0x6f2d_7770 },
-    Override { index: 14, slot: 30, va: 0x6f2d_7c30 },
-    Override { index: 14, slot: 55, va: 0x6f2b_d290 },
+    Override {
+        index: 14,
+        slot: 1,
+        va: 0x6f2a_e030,
+    },
+    Override {
+        index: 14,
+        slot: 3,
+        va: 0x6f2d_1d80,
+    },
+    Override {
+        index: 14,
+        slot: 21,
+        va: 0x6f2d_7770,
+    },
+    Override {
+        index: 14,
+        slot: 30,
+        va: 0x6f2d_7c30,
+    },
+    Override {
+        index: 14,
+        slot: 55,
+        va: 0x6f2b_d290,
+    },
     // 15 BattleNetMain
-    Override { index: 15, slot: 1, va: 0x6f2a_db10 },
-    Override { index: 15, slot: 3, va: 0x6f2d_0db0 },
-    Override { index: 15, slot: 21, va: 0x6f2d_7580 },
-    Override { index: 15, slot: 27, va: 0x6f2d_6fc0 },
-    Override { index: 15, slot: 30, va: 0x6f2d_7be0 },
-    Override { index: 15, slot: 55, va: 0x6f2b_9d60 },
+    Override {
+        index: 15,
+        slot: 1,
+        va: 0x6f2a_db10,
+    },
+    Override {
+        index: 15,
+        slot: 3,
+        va: 0x6f2d_0db0,
+    },
+    Override {
+        index: 15,
+        slot: 21,
+        va: 0x6f2d_7580,
+    },
+    Override {
+        index: 15,
+        slot: 27,
+        va: 0x6f2d_6fc0,
+    },
+    Override {
+        index: 15,
+        slot: 30,
+        va: 0x6f2d_7be0,
+    },
+    Override {
+        index: 15,
+        slot: 55,
+        va: 0x6f2b_9d60,
+    },
     // 16 BattleNetChatroom
-    Override { index: 16, slot: 1, va: 0x6f2a_d750 },
-    Override { index: 16, slot: 3, va: 0x6f2d_0270 },
-    Override { index: 16, slot: 27, va: 0x6f2d_6e00 },
-    Override { index: 16, slot: 30, va: 0x6f2d_7b60 },
-    Override { index: 16, slot: 55, va: 0x6f2b_85a0 },
+    Override {
+        index: 16,
+        slot: 1,
+        va: 0x6f2a_d750,
+    },
+    Override {
+        index: 16,
+        slot: 3,
+        va: 0x6f2d_0270,
+    },
+    Override {
+        index: 16,
+        slot: 27,
+        va: 0x6f2d_6e00,
+    },
+    Override {
+        index: 16,
+        slot: 30,
+        va: 0x6f2d_7b60,
+    },
+    Override {
+        index: 16,
+        slot: 55,
+        va: 0x6f2b_85a0,
+    },
     // 19 TeamSetup
-    Override { index: 19, slot: 1, va: 0x6f28_b030 },
-    Override { index: 19, slot: 3, va: 0x6f29_6bb0 },
-    Override { index: 19, slot: 27, va: 0x6f29_75a0 },
-    Override { index: 19, slot: 55, va: 0x6f29_10c0 },
+    Override {
+        index: 19,
+        slot: 1,
+        va: 0x6f28_b030,
+    },
+    Override {
+        index: 19,
+        slot: 3,
+        va: 0x6f29_6bb0,
+    },
+    Override {
+        index: 19,
+        slot: 27,
+        va: 0x6f29_75a0,
+    },
+    Override {
+        index: 19,
+        slot: 55,
+        va: 0x6f29_10c0,
+    },
     // 20 PlayerSlot
-    Override { index: 20, slot: 1, va: 0x6f28_af40 },
-    Override { index: 20, slot: 3, va: 0x6f29_6ae0 },
-    Override { index: 20, slot: 27, va: 0x6f29_7560 },
-    Override { index: 20, slot: 55, va: 0x6f29_0c90 },
+    Override {
+        index: 20,
+        slot: 1,
+        va: 0x6f28_af40,
+    },
+    Override {
+        index: 20,
+        slot: 3,
+        va: 0x6f29_6ae0,
+    },
+    Override {
+        index: 20,
+        slot: 27,
+        va: 0x6f29_7560,
+    },
+    Override {
+        index: 20,
+        slot: 55,
+        va: 0x6f29_0c90,
+    },
     // 22 LoadingPlayerSlot
-    Override { index: 22, slot: 1, va: 0x6f2a_e170 },
-    Override { index: 22, slot: 3, va: 0x6f09_b470 },
-    Override { index: 22, slot: 55, va: 0x6f2b_da00 },
+    Override {
+        index: 22,
+        slot: 1,
+        va: 0x6f2a_e170,
+    },
+    Override {
+        index: 22,
+        slot: 3,
+        va: 0x6f09_b470,
+    },
+    Override {
+        index: 22,
+        slot: 55,
+        va: 0x6f2b_da00,
+    },
 ];
 
 /// 覆写面未投桥的 59/95 槽族四屏（E-0064 未决④，如实留开）。
@@ -162,15 +574,15 @@ pub const NON_57_FAMILY: [u8; 4] = [17, 18, 21, 23];
 /// `FUN_6f2e9660(2,0,this,id); FUN_6f2e9660(2,1,0,0)`；id=入场提示/帮助资源索引面，
 /// id→资源映射沿 E-0064 未决②留开）。
 pub const ENTRY_IDS: [(u8, u32); 9] = [
-    (3, 0x15),  // OptionsMenu
-    (6, 8),     // CustomCampaignMenu
-    (14, 8),    // LoadSavedGameScreen
-    (9, 9),     // LocalMultiplayerCreate
-    (8, 0xc),   // LocalMultiplayerJoin
-    (10, 6),    // LocalMultiplayerLoad
-    (5, 2),     // Skirmish
-    (11, 0xf),  // GameChatroom
-    (13, 9),    // ViewReplayScreen
+    (3, 0x15), // OptionsMenu
+    (6, 8),    // CustomCampaignMenu
+    (14, 8),   // LoadSavedGameScreen
+    (9, 9),    // LocalMultiplayerCreate
+    (8, 0xc),  // LocalMultiplayerJoin
+    (10, 6),   // LocalMultiplayerLoad
+    (5, 2),    // Skirmish
+    (11, 0xf), // GameChatroom
+    (13, 9),   // ViewReplayScreen
 ];
 
 /// 槽30 特化屏（非主流 id 形态，E-0064）：MainMenu=FUN_6f2c4c30→this+0x5d0 后
@@ -210,21 +622,115 @@ pub struct FdfLoad {
 /// E-0064 事实④逐屏表（无覆写/未投桥的屏不列：Title 无覆写、TeamColorMenu 未投桥、
 /// Loading 6KB 大体按钮名单未细读沿未决⑤）。
 pub const FDF_LOADS: [FdfLoad; 15] = [
-    FdfLoad { index: 2, va: 0x6f2b_e270, buttons: &["SinglePlayerButton", "BattleNetButton", "OptionsButton", "CreditsButton", "ExitButton", "LocalAreaNetworkButton", "MainMenuLogo", "RealmSelectOK", "RealmSelectCancelButton"] },
-    FdfLoad { index: 3, va: 0x6f29_02c0, buttons: &["Gameplay", "Video", "Sound", "OK", "CancelButton"] },
-    FdfLoad { index: 4, va: 0x6f2b_f6c0, buttons: &["Campaign", "Skirmish", "LoadSaved", "ViewReplay", "CustomCampaign", "SelectProfile", "AddProfile", "DeleteProfile", "CancelButton"] },
-    FdfLoad { index: 5, va: 0x6f2b_fcd0, buttons: &["PlayGame", "Cancel", "MapInfo", "AdvancedOptionsButton"] },
-    FdfLoad { index: 6, va: 0x6f2b_ca60, buttons: &["OK", "CancelButton"] },
-    FdfLoad { index: 7, va: 0x6f2b_c760, buttons: &["BackButton", "MainMenuLogo"] },
-    FdfLoad { index: 8, va: 0x6f2b_dd90, buttons: &["Create", "Join", "Load", "CancelButton"] },
-    FdfLoad { index: 9, va: 0x6f2b_da90, buttons: &["Play", "MapInfo", "AdvancedOptions", "CancelButton"] },
-    FdfLoad { index: 10, va: 0x6f2b_e0e0, buttons: &["OK", "CancelButton"] },
-    FdfLoad { index: 11, va: 0x6f2b_cd60, buttons: &["Cancel", "StartGameButton"] },
-    FdfLoad { index: 12, va: 0x6f2b_ed30, buttons: &["ScoreScreenTabButton%d", "ScoreScreen4ColumnButton%d", "ScoreScreen5ColumnButton%d"] },
-    FdfLoad { index: 13, va: 0x6f2b_ffd0, buttons: &["OK", "CancelButton"] },
-    FdfLoad { index: 14, va: 0x6f2b_d290, buttons: &["OK", "CancelButton"] },
-    FdfLoad { index: 15, va: 0x6f2b_9d60, buttons: &["TOS", "NewAccount", "ChangePassword", "ChangeEmail", "Logon", "Agree", "Disagree", "OK", "CancelButton"] },
-    FdfLoad { index: 16, va: 0x6f2b_85a0, buttons: &[] },
+    FdfLoad {
+        index: 2,
+        va: 0x6f2b_e270,
+        buttons: &[
+            "SinglePlayerButton",
+            "BattleNetButton",
+            "OptionsButton",
+            "CreditsButton",
+            "ExitButton",
+            "LocalAreaNetworkButton",
+            "MainMenuLogo",
+            "RealmSelectOK",
+            "RealmSelectCancelButton",
+        ],
+    },
+    FdfLoad {
+        index: 3,
+        va: 0x6f29_02c0,
+        buttons: &["Gameplay", "Video", "Sound", "OK", "CancelButton"],
+    },
+    FdfLoad {
+        index: 4,
+        va: 0x6f2b_f6c0,
+        buttons: &[
+            "Campaign",
+            "Skirmish",
+            "LoadSaved",
+            "ViewReplay",
+            "CustomCampaign",
+            "SelectProfile",
+            "AddProfile",
+            "DeleteProfile",
+            "CancelButton",
+        ],
+    },
+    FdfLoad {
+        index: 5,
+        va: 0x6f2b_fcd0,
+        buttons: &["PlayGame", "Cancel", "MapInfo", "AdvancedOptionsButton"],
+    },
+    FdfLoad {
+        index: 6,
+        va: 0x6f2b_ca60,
+        buttons: &["OK", "CancelButton"],
+    },
+    FdfLoad {
+        index: 7,
+        va: 0x6f2b_c760,
+        buttons: &["BackButton", "MainMenuLogo"],
+    },
+    FdfLoad {
+        index: 8,
+        va: 0x6f2b_dd90,
+        buttons: &["Create", "Join", "Load", "CancelButton"],
+    },
+    FdfLoad {
+        index: 9,
+        va: 0x6f2b_da90,
+        buttons: &["Play", "MapInfo", "AdvancedOptions", "CancelButton"],
+    },
+    FdfLoad {
+        index: 10,
+        va: 0x6f2b_e0e0,
+        buttons: &["OK", "CancelButton"],
+    },
+    FdfLoad {
+        index: 11,
+        va: 0x6f2b_cd60,
+        buttons: &["Cancel", "StartGameButton"],
+    },
+    FdfLoad {
+        index: 12,
+        va: 0x6f2b_ed30,
+        buttons: &[
+            "ScoreScreenTabButton%d",
+            "ScoreScreen4ColumnButton%d",
+            "ScoreScreen5ColumnButton%d",
+        ],
+    },
+    FdfLoad {
+        index: 13,
+        va: 0x6f2b_ffd0,
+        buttons: &["OK", "CancelButton"],
+    },
+    FdfLoad {
+        index: 14,
+        va: 0x6f2b_d290,
+        buttons: &["OK", "CancelButton"],
+    },
+    FdfLoad {
+        index: 15,
+        va: 0x6f2b_9d60,
+        buttons: &[
+            "TOS",
+            "NewAccount",
+            "ChangePassword",
+            "ChangeEmail",
+            "Logon",
+            "Agree",
+            "Disagree",
+            "OK",
+            "CancelButton",
+        ],
+    },
+    FdfLoad {
+        index: 16,
+        va: 0x6f2b_85a0,
+        buttons: &[],
+    },
 ];
 
 /// LMCreate 的 "Play" 名为推定（E-0064 摘要原文「Play(推定)」）——调用方不得将其

@@ -9,7 +9,7 @@
 //! 形态一律报错（与 E-0035 同一纪律：不跳字节、不猜长度）。
 
 use crate::gamemain::{insn_len, text_span, thunk_symbol, CallSite, EntryError};
-use crate::pe::{PeImage, PeError};
+use crate::pe::{PeError, PeImage};
 
 /// 门控体起点（E-0035 的 `0x27fb0`）。
 pub const GATE_RVA: u32 = 0x27fb0;
@@ -94,40 +94,40 @@ pub const STORM_CMDLINE_STR: u32 = 474;
 
 /// 门控体内 34 处 `call` 的目标序（E-0039 摘要逐项核对过的**位置契约**）。
 pub const EXPECTED_CALLS: [u32; GATE_CALLS] = [
-    INSTANCE_CHECK_RVA, // 0
-    OK_SIGNAL_RVA,      // 1
-    FATAL_EXIT_RVA,     // 2
-    INSTANCE_CREATE_RVA,// 3
-    0x0012_0652,        // 4  Storm 567
-    0x0012_065e,        // 5  Storm 565
-    0x0012_0670,        // 6  Storm 460
-    0x0012_0658,        // 7  Storm 469
-    0x0012_0664,        // 8  Storm 568
-    0x0015_5010,        // 9
-    0x0015_5830,        // 10 写全局 0x6fbdac04
-    CMDLINE_SETUP_RVA,  // 11
-    LOCALE_SETUP_RVA,   // 12
-    PREFS_STORE_RVA,    // 13
-    PREFS_LOAD_RVA,     // 14
-    CHECK_ARCHIVE_RVA,  // 15
-    CHECK_VERSION_RVA,  // 16
-    CHECK_RENDER_RVA,   // 17
-    0x0017_5d40,        // 18
-    CHECK_LOCALE_RVA,   // 19
-    FATAL_EXIT_RVA,     // 20
-    0x0002_7660,        // 21 清理
-    0x0004_f0d0,        // 22 主运行段
-    0x0005_2b40,        // 23
-    0x0004_8b20,        // 24
-    0x0004_8da0,        // 25
-    0x0004_9720,        // 26 war3mapMap.blp
-    0x0004_9720,        // 27 war3mapMap.tga
-    0x0005_7390,        // 28
-    0x0005_7210,        // 29
-    0x0005_7b70,        // 30
-    0x0002_fbe0,        // 31
-    OK_SIGNAL_RVA,      // 32
-    RENDER_INIT_RVA,    // 33
+    INSTANCE_CHECK_RVA,  // 0
+    OK_SIGNAL_RVA,       // 1
+    FATAL_EXIT_RVA,      // 2
+    INSTANCE_CREATE_RVA, // 3
+    0x0012_0652,         // 4  Storm 567
+    0x0012_065e,         // 5  Storm 565
+    0x0012_0670,         // 6  Storm 460
+    0x0012_0658,         // 7  Storm 469
+    0x0012_0664,         // 8  Storm 568
+    0x0015_5010,         // 9
+    0x0015_5830,         // 10 写全局 0x6fbdac04
+    CMDLINE_SETUP_RVA,   // 11
+    LOCALE_SETUP_RVA,    // 12
+    PREFS_STORE_RVA,     // 13
+    PREFS_LOAD_RVA,      // 14
+    CHECK_ARCHIVE_RVA,   // 15
+    CHECK_VERSION_RVA,   // 16
+    CHECK_RENDER_RVA,    // 17
+    0x0017_5d40,         // 18
+    CHECK_LOCALE_RVA,    // 19
+    FATAL_EXIT_RVA,      // 20
+    0x0002_7660,         // 21 清理
+    0x0004_f0d0,         // 22 主运行段
+    0x0005_2b40,         // 23
+    0x0004_8b20,         // 24
+    0x0004_8da0,         // 25
+    0x0004_9720,         // 26 war3mapMap.blp
+    0x0004_9720,         // 27 war3mapMap.tga
+    0x0005_7390,         // 28
+    0x0005_7210,         // 29
+    0x0005_7b70,         // 30
+    0x0002_fbe0,         // 31
+    OK_SIGNAL_RVA,       // 32
+    RENDER_INIT_RVA,     // 33
 ];
 
 /// 门控体的阶段。
@@ -434,8 +434,10 @@ pub fn observe(image: &PeImage<'_>) -> Result<Boot, BootError> {
     }
 
     // ---- 单实例事件名（`mov ecx, imm32` 紧跟检测调用）
-    let check_call = call_index(&calls, INSTANCE_CHECK_RVA).ok_or(BootError::Missing("单实例检测"))?;
-    let check_idx = line_index(&lines, calls[check_call].rva).ok_or(BootError::Missing("单实例检测"))?;
+    let check_call =
+        call_index(&calls, INSTANCE_CHECK_RVA).ok_or(BootError::Missing("单实例检测"))?;
+    let check_idx =
+        line_index(&lines, calls[check_call].rva).ok_or(BootError::Missing("单实例检测"))?;
     let instance_event = imm_back(blob, base, &lines, check_idx, 2, |imm| {
         imm.role == ImmRole::Mov(1)
     })
@@ -472,7 +474,8 @@ pub fn observe(image: &PeImage<'_>) -> Result<Boot, BootError> {
 
     // ---- 偏好选择器（`push imm8` 紧跟装载调用）
     let load_call = call_index(&calls, PREFS_LOAD_RVA).ok_or(BootError::Missing("偏好装载"))?;
-    let load_idx = line_index(&lines, calls[load_call].rva).ok_or(BootError::Missing("偏好装载"))?;
+    let load_idx =
+        line_index(&lines, calls[load_call].rva).ok_or(BootError::Missing("偏好装载"))?;
     let pref_selector = imm_back(blob, base, &lines, load_idx, 3, |imm| {
         imm.role == ImmRole::Push
     })

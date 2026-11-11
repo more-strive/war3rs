@@ -113,10 +113,10 @@ impl<'a> Screens<'a> {
             let audio_slot = image
                 .read_i32(base + 8)
                 .ok_or(GlueError::DescriptorOutOfRange(i))?;
-            let title_rva = image
-                .va_to_rva(title_va)
+            let title_rva = image.va_to_rva(title_va).ok_or(GlueError::TitleBroken(i))?;
+            let title = image
+                .cstr(title_rva, CSTR_MAX)
                 .ok_or(GlueError::TitleBroken(i))?;
-            let title = image.cstr(title_rva, CSTR_MAX).ok_or(GlueError::TitleBroken(i))?;
             descriptors.push(ScreenDescriptor {
                 index: i,
                 title,
@@ -143,10 +143,7 @@ impl<'a> Screens<'a> {
             });
         }
 
-        Ok(Self {
-            descriptors,
-            audio,
-        })
+        Ok(Self { descriptors, audio })
     }
 
     /// 24 项描述符（枚举顺序）。

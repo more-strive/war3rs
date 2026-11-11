@@ -152,7 +152,10 @@ fn selector_honours_write_side_sentinels() {
 fn registry_paths_follow_subkey_and_name() {
     assert_eq!(SubKey::Video.registry_key(), format!("{KEY_ROOT}\\Video"));
     assert_eq!(SubKey::Sound.registry_key(), format!("{KEY_ROOT}\\Sound"));
-    assert_eq!(SubKey::Gameplay.registry_key(), format!("{KEY_ROOT}\\Gameplay"));
+    assert_eq!(
+        SubKey::Gameplay.registry_key(),
+        format!("{KEY_ROOT}\\Gameplay")
+    );
     assert_eq!(SubKey::String.registry_key(), format!("{KEY_ROOT}\\String"));
     assert_eq!(SubKey::Misc.registry_key(), format!("{KEY_ROOT}\\Misc"));
     assert_eq!(SubKey::Map.registry_key(), format!("{KEY_ROOT}\\Map"));
@@ -169,14 +172,23 @@ fn registry_paths_follow_subkey_and_name() {
     );
 
     let maxfps = table.get("maxfps").expect("缺 maxfps");
-    assert_eq!(maxfps.registry_key().as_deref(), Some("Warcraft III\\Video"));
+    assert_eq!(
+        maxfps.registry_key().as_deref(),
+        Some("Warcraft III\\Video")
+    );
 
     let chatsupport = table.get("chatsupport").expect("缺 chatsupport");
-    assert_eq!(chatsupport.registry_key().as_deref(), Some("Warcraft III\\Misc"));
+    assert_eq!(
+        chatsupport.registry_key().as_deref(),
+        Some("Warcraft III\\Misc")
+    );
 
     let userbnet = table.get("userbnet").expect("缺 userbnet");
     assert_eq!(userbnet.kind, ValueKind::Text);
-    assert_eq!(userbnet.registry_key().as_deref(), Some("Warcraft III\\String"));
+    assert_eq!(
+        userbnet.registry_key().as_deref(),
+        Some("Warcraft III\\String")
+    );
 }
 
 /// 默认值两条读取路径：整型走 `atol`，字符串型取整串（不经 atol）。

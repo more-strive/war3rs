@@ -171,16 +171,14 @@ mod tests {
     #[test]
     fn slash_in_string_is_not_comment() {
         let toks = tokenize("A \"http：//www.battle.net\", B").unwrap();
-        assert_eq!(
-            toks[1].0,
-            Token::Str("http：//www.battle.net".to_string())
-        );
+        assert_eq!(toks[1].0, Token::Str("http：//www.battle.net".to_string()));
         assert_eq!(toks[3].0, Token::Ident("B".to_string()));
     }
 
     #[test]
     fn comments_and_tokens() {
-        let toks = tokenize("// 行注\r\nFrame \"DIALOG\" {\r\n Width 0.2,\r\n} /* 块注 */").unwrap();
+        let toks =
+            tokenize("// 行注\r\nFrame \"DIALOG\" {\r\n Width 0.2,\r\n} /* 块注 */").unwrap();
         let shapes: Vec<&str> = toks.iter().map(|(t, _)| t.shape()).collect();
         assert_eq!(shapes, vec!["ID", "STR", "{", "ID", "NUM", ",", "}"]);
     }

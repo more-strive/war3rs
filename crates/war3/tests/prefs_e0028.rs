@@ -125,7 +125,11 @@ fn load() -> Vec<u8> {
 fn game_dll_identity_matches_registry() {
     let data = load();
     assert_eq!(data.len(), GAME_DLL_LEN, "Game.dll 长度与登记不符");
-    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希与登记不符");
+    assert_eq!(
+        hex(&sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
 }
 
 /// PE 段表换算：E-0009 登记 `.rdata` VA 0x94e000 / raw 0x94d400 / delta 0xc00；
@@ -142,8 +146,16 @@ fn pe_section_mapping_matches_e0009() {
     assert_eq!(rdata.raw_pointer, 0x94d400);
     assert_eq!(rdata.virtual_address - rdata.raw_pointer, 0xc00);
 
-    assert_eq!(image.rva_to_offset(0x950dc8), Some(0x9501c8), "表区换算不符");
-    assert_eq!(image.rva_to_offset(0x9512c0), Some(0x9506c0), "blob 换算不符");
+    assert_eq!(
+        image.rva_to_offset(0x950dc8),
+        Some(0x9501c8),
+        "表区换算不符"
+    );
+    assert_eq!(
+        image.rva_to_offset(0x9512c0),
+        Some(0x9506c0),
+        "blob 换算不符"
+    );
 }
 
 /// 79 项名称/默认值/子键逐项比对（E-0009 §正文）。
@@ -235,7 +247,10 @@ fn prefs_layout_invariants() {
 
     let last = &entries[ENTRY_COUNT - 1];
     assert_eq!(last.name, "chatsupport");
-    assert_eq!(last.subkey_index, 4, "末项子键索引应为 \\Misc（E-0032 订正）");
+    assert_eq!(
+        last.subkey_index, 4,
+        "末项子键索引应为 \\Misc（E-0032 订正）"
+    );
     assert_eq!(last.subkey, Some(SubKey::Misc));
 
     // 子键分组边界（E-0032 直索引实测）：Video #0–#22、Sound #23–#37、
@@ -293,7 +308,13 @@ fn prefs_default_int_follows_c_atol() {
     let data = load();
     let image = PeImage::parse(&data).expect("PE 头解析失败");
     let table = PreferencesTable::parse(&image).expect("偏好表解析失败");
-    for name in ["reswidth", "resheight", "colordepth", "refreshrate", "gamma"] {
+    for name in [
+        "reswidth",
+        "resheight",
+        "colordepth",
+        "refreshrate",
+        "gamma",
+    ] {
         let entry = table.get(name).expect("缺锚点项");
         assert_eq!(
             table.default_of(name),

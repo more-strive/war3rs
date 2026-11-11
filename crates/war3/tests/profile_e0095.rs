@@ -20,7 +20,10 @@ const BNSERVER: &[u8] = b"BattleNet\\bnserver-WAR3.ini";
 #[test]
 fn bnserver_corpus_replay() {
     let path = std::path::Path::new(MPQ);
-    assert!(path.exists(), "缺基准语料 war3.mpq（scripts/fetch-testdata.sh）");
+    assert!(
+        path.exists(),
+        "缺基准语料 war3.mpq（scripts/fetch-testdata.sh）"
+    );
     let crypt = CryptTable::new();
     let mut archive = Archive::open(path).expect("打开基准档");
     let data = archive.read_file(&crypt, BNSERVER).expect("bnserver 抽取");
@@ -56,7 +59,10 @@ fn bnserver_corpus_replay() {
     let west = doc.section("uswest.battle.net").unwrap();
     assert_eq!(west.values("ZONE"), ["8"]);
     assert_eq!(west.values("ENU"), ["Lordaeron (U.S. West)"]);
-    assert_eq!(doc.section("asia.battle.net").unwrap().values("ZONE"), ["-9"]);
+    assert_eq!(
+        doc.section("asia.battle.net").unwrap().values("ZONE"),
+        ["-9"]
+    );
     assert_eq!(
         doc.section("europe.battle.net").unwrap().values("ENU"),
         ["Northrend (Europe)"]
@@ -64,10 +70,30 @@ fn bnserver_corpus_replay() {
     // AUGATEWAY 视图：VER 门 1000<1001 过，四网关逐字段相等（E-0025）。
     assert_eq!(server_list_version(&doc), Some(1001));
     let expect = [
-        Gateway { index: 1, address: "uswest.battle.net".into(), zone: 8, enu: "Lordaeron (U.S. West)".into() },
-        Gateway { index: 2, address: "useast.battle.net".into(), zone: 6, enu: "Azeroth (U.S. East)".into() },
-        Gateway { index: 3, address: "asia.battle.net".into(), zone: -9, enu: "Kalimdor (Asia)".into() },
-        Gateway { index: 4, address: "europe.battle.net".into(), zone: -1, enu: "Northrend (Europe)".into() },
+        Gateway {
+            index: 1,
+            address: "uswest.battle.net".into(),
+            zone: 8,
+            enu: "Lordaeron (U.S. West)".into(),
+        },
+        Gateway {
+            index: 2,
+            address: "useast.battle.net".into(),
+            zone: 6,
+            enu: "Azeroth (U.S. East)".into(),
+        },
+        Gateway {
+            index: 3,
+            address: "asia.battle.net".into(),
+            zone: -9,
+            enu: "Kalimdor (Asia)".into(),
+        },
+        Gateway {
+            index: 4,
+            address: "europe.battle.net".into(),
+            zone: -1,
+            enu: "Northrend (Europe)".into(),
+        },
     ];
     assert_eq!(gateways(&doc).as_deref(), Some(&expect[..]));
 }
@@ -98,9 +124,33 @@ fn bom_skip_at_buffer_start_only() {
 /// （C 串口径）。
 #[test]
 fn eol_set_and_nul_termination() {
-    assert_eq!(parse(b"[s]\nk=1\nj=2\n").section("s").unwrap().entries().len(), 2, "LF 行尾");
-    assert_eq!(parse(b"[s]\rk=1\rj=2\r").section("s").unwrap().entries().len(), 2, "CR 行尾");
-    assert_eq!(parse(b"[s]\r\nk=1\r\nj=2\r\n").section("s").unwrap().entries().len(), 2, "CRLF 单行尾");
+    assert_eq!(
+        parse(b"[s]\nk=1\nj=2\n")
+            .section("s")
+            .unwrap()
+            .entries()
+            .len(),
+        2,
+        "LF 行尾"
+    );
+    assert_eq!(
+        parse(b"[s]\rk=1\rj=2\r")
+            .section("s")
+            .unwrap()
+            .entries()
+            .len(),
+        2,
+        "CR 行尾"
+    );
+    assert_eq!(
+        parse(b"[s]\r\nk=1\r\nj=2\r\n")
+            .section("s")
+            .unwrap()
+            .entries()
+            .len(),
+        2,
+        "CRLF 单行尾"
+    );
     let doc = parse(b"[s]\rk=1\x00j=2\x00");
     let s = doc.section("s").unwrap();
     assert_eq!(s.entries().len(), 1, "NUL 后不得再解析");
@@ -167,17 +217,32 @@ fn atoi_matches_storm_575() {
 /// 已提取前缀按序返回）。
 #[test]
 fn gateways_ver_gate_and_anomaly_stop() {
-    let mk = |ver: &str, rest: &str| parse(format!("[Server List Version]\r\nVER={ver}\r\n{rest}").as_bytes());
+    let mk = |ver: &str, rest: &str| {
+        parse(format!("[Server List Version]\r\nVER={ver}\r\n{rest}").as_bytes())
+    };
     assert_eq!(gateways(&mk("999", "")), None, "VER=999 不过门");
     assert_eq!(gateways(&mk("1000", "")), None, "1000<1000 不过门");
-    assert_eq!(gateways(&mk("1002", "")), None, "过门但无 [Server Gateways] 节=节缺失形态");
+    assert_eq!(
+        gateways(&mk("1002", "")),
+        None,
+        "过门但无 [Server Gateways] 节=节缺失形态"
+    );
     // 键 2 的节缺失 → 迭代即止，已提取前缀返回。
     let partial = mk(
         "1001",
         "[Server Gateways]\r\n1=a.b.net\r\n2=x.b.net\r\n[a.b.net]\r\nZONE=1\r\nENU=A\r\n",
     );
-    let expect = [Gateway { index: 1, address: "a.b.net".into(), zone: 1, enu: "A".into() }];
-    assert_eq!(gateways(&partial).as_deref(), Some(&expect[..]), "异常即止保前缀");
+    let expect = [Gateway {
+        index: 1,
+        address: "a.b.net".into(),
+        zone: 1,
+        enu: "A".into(),
+    }];
+    assert_eq!(
+        gateways(&partial).as_deref(),
+        Some(&expect[..]),
+        "异常即止保前缀"
+    );
     // VER 节缺失 → None。
     assert_eq!(gateways(&parse(b"[Server Gateways]\r\n1=a\r\n")), None);
 }

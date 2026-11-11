@@ -150,9 +150,15 @@ impl Registry {
             let target = self
                 .defs
                 .get(tpl)
-                .ok_or_else(|| RegistryError::Unresolved { name: name.clone(), template: tpl.clone() })?;
+                .ok_or_else(|| RegistryError::Unresolved {
+                    name: name.clone(),
+                    template: tpl.clone(),
+                })?;
             if target.kind != def.kind {
-                return Err(RegistryError::CrossKind { name: name.clone(), template: tpl.clone() });
+                return Err(RegistryError::CrossKind {
+                    name: name.clone(),
+                    template: tpl.clone(),
+                });
             }
         }
         // 环检测：沿 template 链走，步数上限 = 定义数（超出即环）
@@ -161,7 +167,9 @@ impl Registry {
             let mut steps = 0usize;
             while let Some(c) = cur {
                 let Some(def) = self.defs.get(c) else { break };
-                let Some(tpl) = def.template.as_deref() else { break };
+                let Some(tpl) = def.template.as_deref() else {
+                    break;
+                };
                 cur = Some(tpl);
                 steps += 1;
                 if steps > self.defs.len() {
@@ -200,17 +208,20 @@ mod tests {
 
     #[test]
     fn same_kind_required() {
-        let docs = vec![
-            doc_of("Frame \"TEXT\" \"a\" INHERITS \"b\" { }\nFrame \"BACKDROP\" \"b\" { }\n"),
-        ];
+        let docs = vec![doc_of(
+            "Frame \"TEXT\" \"a\" INHERITS \"b\" { }\nFrame \"BACKDROP\" \"b\" { }\n",
+        )];
         // Frame←Frame 合法（类型串不同不碍——E-0024 语料 606 处）
         assert!(Registry::build(&docs).is_ok());
-        let docs = vec![
-            doc_of("Texture \"t\" INHERITS \"s\" { }\nString \"s\" { }\n"),
-        ];
+        let docs = vec![doc_of(
+            "Texture \"t\" INHERITS \"s\" { }\nString \"s\" { }\n",
+        )];
         assert_eq!(
             Registry::build(&docs).unwrap_err(),
-            RegistryError::CrossKind { name: "t".into(), template: "s".into() }
+            RegistryError::CrossKind {
+                name: "t".into(),
+                template: "s".into()
+            }
         );
     }
 
@@ -219,7 +230,10 @@ mod tests {
         let docs = vec![doc_of(
             "Frame \"TEXT\" \"a\" INHERITS \"b\" { }\nFrame \"TEXT\" \"b\" INHERITS \"a\" { }\n",
         )];
-        assert!(matches!(Registry::build(&docs), Err(RegistryError::Cycle(_))));
+        assert!(matches!(
+            Registry::build(&docs),
+            Err(RegistryError::Cycle(_))
+        ));
     }
 
     #[test]
@@ -230,7 +244,12 @@ mod tests {
         )];
         assert!(Registry::build(&docs).is_ok());
         // 重名拒绝
-        let docs = vec![doc_of("Frame \"TEXT\" \"x\" { }\nFrame \"TEXT\" \"x\" { }\n")];
-        assert_eq!(Registry::build(&docs).unwrap_err(), RegistryError::Duplicate("x".into()));
+        let docs = vec![doc_of(
+            "Frame \"TEXT\" \"x\" { }\nFrame \"TEXT\" \"x\" { }\n",
+        )];
+        assert_eq!(
+            Registry::build(&docs).unwrap_err(),
+            RegistryError::Duplicate("x".into())
+        );
     }
 }

@@ -11,8 +11,8 @@ use common::sha256;
 use std::path::Path;
 use war3::loader::{
     self, ErrorSite, LaunchChain, ERROR_CAPTION, ERROR_MESSAGES, GAME_ENTRY, GAME_MODULE,
-    OPTIONAL_ENTRY, OPTIONAL_MODULE, RESULT_SINK_RVA, STUB_CALLER_RVA, STUB_END_RVA,
-    STUB_PROLOGUE, STUB_RVA,
+    OPTIONAL_ENTRY, OPTIONAL_MODULE, RESULT_SINK_RVA, STUB_CALLER_RVA, STUB_END_RVA, STUB_PROLOGUE,
+    STUB_RVA,
 };
 use war3::pe::PeImage;
 
@@ -80,8 +80,14 @@ fn launch_chain_observed() {
     // 链的语义锚：模块名/入口名/失败文案必须逐字就是这些串。
     assert_eq!(image.cstr(chain.module_name_rva, 16), Some(GAME_MODULE));
     assert_eq!(image.cstr(chain.entry_symbol_rva, 16), Some(GAME_ENTRY));
-    assert_eq!(image.cstr(chain.error_sites[0].text_rva, 32), Some(ERROR_MESSAGES[0]));
-    assert_eq!(image.cstr(chain.error_sites[1].text_rva, 32), Some(ERROR_MESSAGES[1]));
+    assert_eq!(
+        image.cstr(chain.error_sites[0].text_rva, 32),
+        Some(ERROR_MESSAGES[0])
+    );
+    assert_eq!(
+        image.cstr(chain.error_sites[1].text_rva, 32),
+        Some(ERROR_MESSAGES[1])
+    );
     // 两处对话框标题共用一个 "Error" 常量（RVA 0x5ca2c，被两处 push 复用）。
     assert_eq!(image.cstr(0x5ca2c, 8), Some(ERROR_CAPTION));
 
@@ -120,7 +126,11 @@ fn stub_anchor_bytes() {
 
     // 调用点后紧接 `mov [全局], eax`：GameMain 返回值存这里。
     let at = STUB_CALLER_RVA + 5;
-    assert_eq!(image.read(at, 1).map(|b| b[0]), Some(0xa3), "缺少 mov [全局],eax");
+    assert_eq!(
+        image.read(at, 1).map(|b| b[0]),
+        Some(0xa3),
+        "缺少 mov [全局],eax"
+    );
     assert_eq!(image.read_u32(at + 1), Some(RESULT_SINK_RVA));
     // 调用前压的第一个实参是映像基址（0x400000）。
     assert_eq!(image.read_u32(STUB_CALLER_RVA - 4), Some(0x0040_0000));
@@ -144,8 +154,10 @@ fn handoff_resolves_to_single_export() {
         .expect("缺 KERNEL32.dll 描述符");
     for want in ["LoadLibraryA", "GetProcAddress", "FreeLibrary"] {
         assert!(
-            kernel.symbols.iter().any(|s| s.name
-                == war3::pe::ImportName::Name(want)),
+            kernel
+                .symbols
+                .iter()
+                .any(|s| s.name == war3::pe::ImportName::Name(want)),
             "KERNEL32 缺按名导入 {want}"
         );
     }

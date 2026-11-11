@@ -4,9 +4,9 @@
 
 use super::contract::{
     icon_slot, Mode, CLASS_BLIZPLAY, CLASS_MAIN, CLASS_STYLE_BLIZPLAY, CLASS_STYLE_MAIN,
-    CURSOR_FILE, EX_BLIZPLAY, EX_FULLSCREEN, EX_WINDOWED, ICON_TABLE, IDC_ARROW,
+    CURSOR_FILE, CW_USEDEFAULT, EX_BLIZPLAY, EX_FULLSCREEN, EX_WINDOWED, ICON_TABLE, IDC_ARROW,
     STYLE_BLIZPLAY, STYLE_FULLSCREEN, STYLE_WINDOWED, TITLE_BLIZPLAY, TITLE_MAIN, WNDPROC_BLIZPLAY,
-    WNDPROC_MAIN, CW_USEDEFAULT,
+    WNDPROC_MAIN,
 };
 
 /// 光标资源名（E-0012：文件名或 `0x7f00` 资源号两形；回退支仍带模块实例）。
@@ -51,12 +51,7 @@ pub trait WindowApi {
 /// 序列：`GetModuleHandleA(0)` → `LoadImageA(图标表[icon_slot])` →
 /// `LoadCursorA("BlizzardCursor.cur")`（0 时回退 `LoadCursorA(inst,0x7f00)`，不中止）→
 /// `RegisterClassExA`（0 即返 0）→ 双分支 `CreateWindowExA`。
-pub fn create_main_window<B: WindowApi>(
-    b: &mut B,
-    icon_index: u32,
-    mode: Mode,
-    param: u32,
-) -> u32 {
+pub fn create_main_window<B: WindowApi>(b: &mut B, icon_index: u32, mode: Mode, param: u32) -> u32 {
     let _inst = b.get_module_handle();
     let _icon = b.load_image_icon(ICON_TABLE[icon_slot(icon_index)]);
     let cursor = b.load_cursor(CursorName::File(CURSOR_FILE));

@@ -36,7 +36,10 @@ fn collect_block(block: &fdf::Block, st: &mut Stats) {
         match e {
             Entry::Layer { body, .. } => collect_block(body, st),
             Entry::Frame(f) => {
-                st.frame_types.entry(f.kind.clone()).and_modify(|c| *c += 1).or_insert(1);
+                st.frame_types
+                    .entry(f.kind.clone())
+                    .and_modify(|c| *c += 1)
+                    .or_insert(1);
                 if let Some(inh) = &f.inherits {
                     st.tpl_ref.insert(inh.template.clone());
                 }
@@ -59,7 +62,10 @@ fn collect(doc: &fdf::Document, st: &mut Stats) {
             Stmt::IncludeFile { .. } => st.includes += 1,
             Stmt::Frame(f) => {
                 st.top_frames += 1;
-                st.frame_types.entry(f.kind.clone()).and_modify(|c| *c += 1).or_insert(1);
+                st.frame_types
+                    .entry(f.kind.clone())
+                    .and_modify(|c| *c += 1)
+                    .or_insert(1);
                 st.tpl_def.insert(f.name.clone());
                 if let Some(inh) = &f.inherits {
                     st.tpl_ref.insert(inh.template.clone());
@@ -170,11 +176,7 @@ fn fdf_corpus_66_docs_parse_with_e0010_anchors() {
     for (kind, count) in expect {
         let got = st.frame_types.get(*kind).copied().unwrap_or(0);
         // 模板档含同名嵌套帧会使计数 ≥ 语料值；语料值必须被覆盖到。
-        assert!(
-            got >= *count,
-            "帧型 {} 计数 {got} 低于语料锚 {count}",
-            kind
-        );
+        assert!(got >= *count, "帧型 {} 计数 {got} 低于语料锚 {count}", kind);
     }
 
     // 模板闭包（E-0010：定义 305 名 / 引用 164 名 / 未闭合 0）

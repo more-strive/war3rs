@@ -15,8 +15,8 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 
 use war3::mpq::{
-    marker_entry_rva, Archive, BlockEntry, CryptTable, FLAG_COMPRESS, FLAG_ENCRYPTED,
-    FLAG_EXISTS, FLAG_FIX_KEY, FLAG_SECTOR_CRC, FLAG_SINGLE_UNIT,
+    marker_entry_rva, Archive, BlockEntry, CryptTable, FLAG_COMPRESS, FLAG_ENCRYPTED, FLAG_EXISTS,
+    FLAG_FIX_KEY, FLAG_SECTOR_CRC, FLAG_SINGLE_UNIT,
 };
 
 const ARCHIVES: [&str; 4] = ["war3.mpq", "War3x.mpq", "War3xLocal.mpq", "War3Patch.mpq"];
@@ -154,7 +154,9 @@ fn scan(a: &mut Archive, crypt: &CryptTable, f: &mut File) -> Hist {
         let n = (b.real_size as usize).div_ceil(sector);
         let tbl_len = 4 * (n + 1);
         let tbl_extra = if b.flags & FLAG_SECTOR_CRC != 0 { 4 } else { 0 };
-        let want = (tbl_len + tbl_extra + sector).min(b.disk_size as usize).max(tbl_len);
+        let want = (tbl_len + tbl_extra + sector)
+            .min(b.disk_size as usize)
+            .max(tbl_len);
         let mut raw = vec![0u8; want];
         f.seek(SeekFrom::Start(b.offset as u64)).unwrap();
         f.read_exact(&mut raw).unwrap();
@@ -165,7 +167,10 @@ fn scan(a: &mut Archive, crypt: &CryptTable, f: &mut File) -> Hist {
         if let (true, Some(k)) = (enc, key) {
             let mut t = raw[..tbl_len].to_vec();
             crypt.decrypt(&mut t, k.wrapping_sub(1));
-            table = t.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+            table = t
+                .chunks_exact(4)
+                .map(|c| u32::from_le_bytes(c.try_into().unwrap()))
+                .collect();
         }
         let (s, e) = (table[0] as usize, table[1] as usize);
         assert!(0 < s && s < e && e <= raw.len(), "扇区表越界 block#{bi}");
@@ -191,7 +196,11 @@ fn scan(a: &mut Archive, crypt: &CryptTable, f: &mut File) -> Hist {
         note_chain(&mut chained, m);
         bump(Slot::of_marker(Kind::Sector, m));
     }
-    Hist { counts, chained, no_name }
+    Hist {
+        counts,
+        chained,
+        no_name,
+    }
 }
 
 fn note_chain(chained: &mut usize, m: u8) {
@@ -233,7 +242,11 @@ fn corpus_marker_histogram_matches_probe() {
         stored += st;
         empty += em;
     }
-    assert_eq!((t2, t8, su2, stored, empty), (9692, 786, 58, 7895, 1), "四档合计");
+    assert_eq!(
+        (t2, t8, su2, stored, empty),
+        (9692, 786, 58, 7895, 1),
+        "四档合计"
+    );
 }
 
 /// 三个目标槽在语料里**一例都没有**——这是"不实现解码器"的唯一依据，须钉死。
@@ -257,9 +270,16 @@ fn target_slots_have_zero_samples() {
         }
     }
     seen.sort_unstable();
-    assert_eq!(seen, vec![0x02, 0x08], "语料只出现 zlib 与 explode 两种标记");
+    assert_eq!(
+        seen,
+        vec![0x02, 0x08],
+        "语料只出现 zlib 与 explode 两种标记"
+    );
     for m in [0x01u8, 0x40, 0x80] {
-        assert!(!seen.contains(&m), "标记 {m:#x} 出现了样本，本刀的零样本结论须重做");
+        assert!(
+            !seen.contains(&m),
+            "标记 {m:#x} 出现了样本，本刀的零样本结论须重做"
+        );
     }
 }
 
@@ -268,10 +288,14 @@ fn target_slots_have_zero_samples() {
 fn single_unit_files_decode() {
     let crypt = CryptTable::new();
     let mut a = open("war3.mpq");
-    let menu = a.read_file(&crypt, b"(PC)BNetMenu.html").expect("单块单元可读");
+    let menu = a
+        .read_file(&crypt, b"(PC)BNetMenu.html")
+        .expect("单块单元可读");
     assert_eq!(menu.len(), 2918);
     assert!(menu.starts_with(b"<!DOCTYPE HTML PUBLIC"), "HTML 头");
-    let fore = a.read_file(&crypt, b"(PC)Foreword.html").expect("单块单元可读");
+    let fore = a
+        .read_file(&crypt, b"(PC)Foreword.html")
+        .expect("单块单元可读");
     assert_eq!(fore.len(), 954);
     // War3x.mpq 有一例 real_size=0 的空档（war3x.txt 占位）
     let mut x = open("War3x.mpq");
@@ -286,16 +310,25 @@ fn sector_crc_archives_read() {
     let mut a = open("war3.mpq");
     let listfile = a.read_file(&crypt, b"(listfile)").expect("(listfile) 可读");
     assert_eq!(listfile.len(), 529368);
-    let lines = listfile.split(|&c| c == b'\n').filter(|l| !l.is_empty()).count();
+    let lines = listfile
+        .split(|&c| c == b'\n')
+        .filter(|l| !l.is_empty())
+        .count();
     assert_eq!(lines, 10682);
     assert_eq!(
         &listfile[..lines_prefix_len(&listfile)],
         b"(1)TheDeathSheep.w3m",
         "首行"
     );
-    let attrs = a.read_file(&crypt, b"(attributes)").expect("(attributes) 可读");
+    let attrs = a
+        .read_file(&crypt, b"(attributes)")
+        .expect("(attributes) 可读");
     assert_eq!(attrs.len(), 299860);
-    assert_eq!(&attrs[..8], &[0x64, 0, 0, 0, 0x07, 0, 0, 0], "版本 100 / flags 7");
+    assert_eq!(
+        &attrs[..8],
+        &[0x64, 0, 0, 0, 0x07, 0, 0, 0],
+        "版本 100 / flags 7"
+    );
 }
 
 fn lines_prefix_len(data: &[u8]) -> usize {

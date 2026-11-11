@@ -6,10 +6,22 @@ use super::backend::{CursorName, WindowApi};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Call {
     GetModuleHandle,
-    LoadImageIcon { name: String },
-    LoadCursor { name: CursorName },
-    RegisterClassEx { style: u32, wndproc: usize, class: String },
-    RegisterClass { style: u32, wndproc: usize, class: String },
+    LoadImageIcon {
+        name: String,
+    },
+    LoadCursor {
+        name: CursorName,
+    },
+    RegisterClassEx {
+        style: u32,
+        wndproc: usize,
+        class: String,
+    },
+    RegisterClass {
+        style: u32,
+        wndproc: usize,
+        class: String,
+    },
     CreateWindowEx {
         ex: u32,
         class: String,
@@ -21,7 +33,10 @@ pub enum Call {
         h: i32,
         param: u32,
     },
-    ShowWindow { hwnd: u32, cmd: i32 },
+    ShowWindow {
+        hwnd: u32,
+        cmd: i32,
+    },
 }
 
 /// 记录后端：可注入失败位（`cursor_fail`/`register_ex_fail`/`register_fail`/
@@ -58,7 +73,9 @@ impl WindowApi for RecordingBackend {
     }
 
     fn load_image_icon(&mut self, name: &str) -> u32 {
-        self.calls.push(Call::LoadImageIcon { name: name.to_owned() });
+        self.calls.push(Call::LoadImageIcon {
+            name: name.to_owned(),
+        });
         self.handle(false)
     }
 

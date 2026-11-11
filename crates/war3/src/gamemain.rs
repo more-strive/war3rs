@@ -63,7 +63,10 @@ pub enum EntryError {
     /// 入口 RVA 不在 `.text` 覆盖范围内。
     EntryOutOfText,
     /// 遇到未覆盖的指令字节形态。
-    UnknownOpcode { rva: u32, opcode: u8 },
+    UnknownOpcode {
+        rva: u32,
+        opcode: u8,
+    },
     /// 走查 512 字节仍未遇到 `ret imm16`。
     Unterminated,
 }

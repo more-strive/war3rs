@@ -30,7 +30,9 @@ fn open(name: &str) -> Archive {
 }
 
 fn blp_names(archive: &mut Archive, crypt: &CryptTable) -> Vec<String> {
-    let listfile = archive.read_file(crypt, b"(listfile)").expect("读 (listfile)");
+    let listfile = archive
+        .read_file(crypt, b"(listfile)")
+        .expect("读 (listfile)");
     String::from_utf8_lossy(&listfile)
         .lines()
         .filter(|l| l.to_ascii_lowercase().ends_with(".blp"))
@@ -78,8 +80,8 @@ fn sweep(archive_name: &str) {
         }
         let nonzero = h.mip_lengths.iter().filter(|&&l| l != 0).count();
         for mip in 0..nonzero as u32 {
-            let m = decode_palette_mip(&data, mip)
-                .unwrap_or_else(|e| panic!("{} mip{mip}: {e}", name));
+            let m =
+                decode_palette_mip(&data, mip).unwrap_or_else(|e| panic!("{} mip{mip}: {e}", name));
             let (w, hh) = h.mip_dims(mip);
             assert_eq!((m.width, m.height), (w, hh), "{name} mip{mip} 尺寸");
             let (format, bytes) = match &m.pixels {
@@ -96,7 +98,10 @@ fn sweep(archive_name: &str) {
             assert_eq!(bytes.len(), (w * hh * 2) as usize, "{name} mip{mip} 2 B/px");
             // 段长公式：mip 像素数 × (α=8 ? 2 : 1)——1368/1368 实测口径。
             let expect_len = w * hh * if h.alpha_depth == 8 { 2 } else { 1 };
-            assert_eq!(h.mip_lengths[mip as usize], expect_len, "{name} mip{mip} 段长");
+            assert_eq!(
+                h.mip_lengths[mip as usize], expect_len,
+                "{name} mip{mip} 段长"
+            );
             if h.alpha_depth == 8 && h.tag != 5 {
                 alpha8_mips += 1;
             }
@@ -106,8 +111,14 @@ fn sweep(archive_name: &str) {
     }
 
     assert_eq!(decoded_files, expect_total, "{archive_name} type=1 总数");
-    assert_eq!(cross, expect_cross, "{archive_name} tag×α 分布（E-0057 实测）");
-    assert_eq!(zero_palette, expect_zero_palette, "{archive_name} 全零调色板例数");
+    assert_eq!(
+        cross, expect_cross,
+        "{archive_name} tag×α 分布（E-0057 实测）"
+    );
+    assert_eq!(
+        zero_palette, expect_zero_palette,
+        "{archive_name} 全零调色板例数"
+    );
     assert!(decoded_mips > 0 && alpha8_mips > 0);
     println!(
         "{archive_name}: {decoded_files} 档 / {decoded_mips} mip 全解码通过（其中含 α 数组 {alpha8_mips} mip），全零调色板 {zero_palette} 例"
@@ -134,36 +145,70 @@ fn samples_decode_with_semantics() {
     // (档, 路径, 组合, 语义断言)
     let cases: [(&str, &str, (u32, u32)); 5] = [
         // (3,8) gate=0 单 mip 建筑阴影：α1 有置位有清零（阴影块浮在透明底上）。
-        ("war3.mpq", "ReplaceableTextures\\Shadows\\BuildingShadowLarge.blp", (3, 8)),
+        (
+            "war3.mpq",
+            "ReplaceableTextures\\Shadows\\BuildingShadowLarge.blp",
+            (3, 8),
+        ),
         // (4,8) 8 mip 选择圈：α4 应见多级值（实测全 16 级梯度）。
-        ("war3.mpq", "ReplaceableTextures\\Selection\\SelectionCircleLarge.blp", (4, 8)),
+        (
+            "war3.mpq",
+            "ReplaceableTextures\\Selection\\SelectionCircleLarge.blp",
+            (4, 8),
+        ),
         // (5,0) 编辑器图标：无 α，纯 RGB565。
-        ("war3.mpq", "ReplaceableTextures\\WorldEditUI\\Actions-AI.blp", (5, 0)),
+        (
+            "war3.mpq",
+            "ReplaceableTextures\\WorldEditUI\\Actions-AI.blp",
+            (5, 0),
+        ),
         // (5,8) 边界放置框：α 平面在场（段长=2×px）但解码不消费。
-        ("war3.mpq", "ReplaceableTextures\\WorldEditUI\\BoundaryPlace.blp", (5, 8)),
+        (
+            "war3.mpq",
+            "ReplaceableTextures\\WorldEditUI\\BoundaryPlace.blp",
+            (5, 8),
+        ),
         // War3x (3,8) 阴影。
-        ("War3x.mpq", "ReplaceableTextures\\Shadows\\ShadowAltarOfDepths.blp", (3, 8)),
+        (
+            "War3x.mpq",
+            "ReplaceableTextures\\Shadows\\ShadowAltarOfDepths.blp",
+            (3, 8),
+        ),
     ];
 
     for (archive_name, path, (want_tag, want_alpha)) in cases {
-        let arc = if archive_name == "war3.mpq" { &mut war3 } else { &mut war3x };
+        let arc = if archive_name == "war3.mpq" {
+            &mut war3
+        } else {
+            &mut war3x
+        };
         let data = arc
             .read_file(&crypt, path.as_bytes())
             .unwrap_or_else(|e| panic!("{path}: {e}"));
         let h = Header::parse(&data).unwrap();
-        assert_eq!((h.tag, h.alpha_depth), (want_tag, want_alpha), "{path} 组合");
+        assert_eq!(
+            (h.tag, h.alpha_depth),
+            (want_tag, want_alpha),
+            "{path} 组合"
+        );
         let nonzero = h.mip_lengths.iter().filter(|&&l| l != 0).count();
         for mip in 0..nonzero as u32 {
             let m = decode_palette_mip(&data, mip).unwrap();
             let (w, hh) = h.mip_dims(mip);
             assert_eq!((m.width, m.height), (w, hh), "{path} mip{mip}");
-            let Pixels::U16(_, bytes) = &m.pixels else { panic!("{path} 格式") };
+            let Pixels::U16(_, bytes) = &m.pixels else {
+                panic!("{path} 格式")
+            };
             if mip == 0 {
                 let sha = common::sha256(bytes);
                 println!(
                     "{path} mip0: {}x{} tag={} α={} sha256={}..{}",
-                    m.width, m.height, h.tag, h.alpha_depth,
-                    hex(&sha[..4]), hex(&sha[28..])
+                    m.width,
+                    m.height,
+                    h.tag,
+                    h.alpha_depth,
+                    hex(&sha[..4]),
+                    hex(&sha[28..])
                 );
             }
             // 语义观察（mip0）。
@@ -176,12 +221,15 @@ fn samples_decode_with_semantics() {
                     3 => {
                         // α1：有置位亦有清零。
                         let set = px16.iter().filter(|&&v| v & 0x8000 != 0).count();
-                        assert!(set > 0 && set < px16.len(), "{path} α1 置位 {set}/{}", px16.len());
+                        assert!(
+                            set > 0 && set < px16.len(),
+                            "{path} α1 置位 {set}/{}",
+                            px16.len()
+                        );
                     }
                     4 => {
                         // α4：多级值（梯度）。
-                        let mut levels: Vec<u16> =
-                            px16.iter().map(|&v| v >> 12).collect();
+                        let mut levels: Vec<u16> = px16.iter().map(|&v| v >> 12).collect();
                         levels.sort_unstable();
                         levels.dedup();
                         assert!(levels.len() >= 2, "{path} α4 级数 {}", levels.len());

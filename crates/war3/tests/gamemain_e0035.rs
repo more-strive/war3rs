@@ -10,8 +10,7 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::gamemain::{
-    self, Entry, CallSite, GAME_TAG, GAMEMAIN_BYTES, START_TICK_VA, TAG_SLOTS,
-    TAG_TABLE_VA,
+    self, CallSite, Entry, GAMEMAIN_BYTES, GAME_TAG, START_TICK_VA, TAG_SLOTS, TAG_TABLE_VA,
 };
 use war3::pe::PeImage;
 
@@ -115,13 +114,16 @@ fn no_user32_dependency() {
         }
         user32_slots += desc.symbols.len();
         for symbol in &desc.symbols {
-            if e.calls
-                .iter()
-                .any(|c: &CallSite| c.symbol.as_deref() == Some(&format!("USER32.dll!{}", match symbol.name {
-                    war3::pe::ImportName::Name(n) => n.to_string(),
-                    war3::pe::ImportName::Ordinal(o) => format!("#{o}"),
-                })))
-            {
+            if e.calls.iter().any(|c: &CallSite| {
+                c.symbol.as_deref()
+                    == Some(&format!(
+                        "USER32.dll!{}",
+                        match symbol.name {
+                            war3::pe::ImportName::Name(n) => n.to_string(),
+                            war3::pe::ImportName::Ordinal(o) => format!("#{o}"),
+                        }
+                    ))
+            }) {
                 user32_targets.push(symbol.iat_rva);
             }
         }
@@ -217,15 +219,15 @@ fn gate_returns_one_on_success() {
     let image = PeImage::parse(&data).expect("PE 头解析失败");
     let gate = image.read(0x02_7fb0, 0x124).expect("读取 0x27fb0 失败");
     assert!(
-        gate.windows(6).any(|w| w == [0xb8, 0x01, 0x00, 0x00, 0x00, 0xc3]),
+        gate.windows(6)
+            .any(|w| w == [0xb8, 0x01, 0x00, 0x00, 0x00, 0xc3]),
         "门控成功路径应为 `mov eax, 1; ret`"
     );
     // 首指令把 "Warcraft III Game Application" 交给单实例检查。
     let name = image.cstr(0x95_1d50, 0x40).expect("缺应用名单例串");
     assert_eq!(name, "Warcraft III Game Application");
     assert!(
-        gate.windows(5)
-            .any(|w| w == [0xb9, 0x50, 0x1d, 0x95, 0x6f]),
+        gate.windows(5).any(|w| w == [0xb9, 0x50, 0x1d, 0x95, 0x6f]),
         "门控应把该串地址装入 ecx"
     );
 }

@@ -51,26 +51,145 @@ pub struct Caller {
 
 /// E-0063 全 20 调用点（先六常量、后变量点，汇编面序）。
 pub const CALLERS: [Caller; 20] = [
-    Caller { call_va: 0x6f02_9715, host_va: 0x6f02_9710, arg: ArgSource::Constant(2) },
-    Caller { call_va: 0x6f1c_2baf, host_va: 0x6f1c_2a90, arg: ArgSource::Constant(0xc) },
-    Caller { call_va: 0x6f28_4a1b, host_va: 0x6f28_48d0, arg: ArgSource::Constant(1) },
-    Caller { call_va: 0x6f28_5050, host_va: 0x6f28_4f90, arg: ArgSource::Constant(1) },
-    Caller { call_va: 0x6f2d_30d1, host_va: 0x6f2d_30c0, arg: ArgSource::Constant(2) },
-    Caller { call_va: 0x6f39_1f85, host_va: 0x6f39_1f50, arg: ArgSource::Constant(0xc) },
-    Caller { call_va: 0x6f29_698b, host_va: 0x6f29_6850, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x180 } },
-    Caller { call_va: 0x6f2a_eda7, host_va: 0x6f2a_ed50, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x168 } },
-    Caller { call_va: 0x6f2d_0ff4, host_va: 0x6f2d_0db0, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x168 } },
-    Caller { call_va: 0x6f2d_1a85, host_va: 0x6f2d_19e0, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x1b4 } },
-    Caller { call_va: 0x6f2d_1e25, host_va: 0x6f2d_1d80, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x174 } },
-    Caller { call_va: 0x6f2d_208d, host_va: 0x6f2d_1f40, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x174 } },
-    Caller { call_va: 0x6f2d_220e, host_va: 0x6f2d_2140, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x17c } },
-    Caller { call_va: 0x6f2d_23a1, host_va: 0x6f2d_22f0, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x178 } },
-    Caller { call_va: 0x6f2d_25ca, host_va: 0x6f2d_2410, arg: ArgSource::ObjectField { base: BaseReg::Edi, offset: 0x250 } },
-    Caller { call_va: 0x6f2d_2aab, host_va: 0x6f2d_2a80, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x2c0 } },
-    Caller { call_va: 0x6f2d_3009, host_va: 0x6f2d_2ec0, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x270 } },
-    Caller { call_va: 0x6f2d_3185, host_va: 0x6f2d_30e0, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x174 } },
-    Caller { call_va: 0x6f2e_27f9, host_va: 0x6f2e_2790, arg: ArgSource::GlobalMemory(0x6fb6_9028) },
-    Caller { call_va: 0x6f2e_41b1, host_va: 0x6f2e_4170, arg: ArgSource::ObjectField { base: BaseReg::Esi, offset: 0x174 } },
+    Caller {
+        call_va: 0x6f02_9715,
+        host_va: 0x6f02_9710,
+        arg: ArgSource::Constant(2),
+    },
+    Caller {
+        call_va: 0x6f1c_2baf,
+        host_va: 0x6f1c_2a90,
+        arg: ArgSource::Constant(0xc),
+    },
+    Caller {
+        call_va: 0x6f28_4a1b,
+        host_va: 0x6f28_48d0,
+        arg: ArgSource::Constant(1),
+    },
+    Caller {
+        call_va: 0x6f28_5050,
+        host_va: 0x6f28_4f90,
+        arg: ArgSource::Constant(1),
+    },
+    Caller {
+        call_va: 0x6f2d_30d1,
+        host_va: 0x6f2d_30c0,
+        arg: ArgSource::Constant(2),
+    },
+    Caller {
+        call_va: 0x6f39_1f85,
+        host_va: 0x6f39_1f50,
+        arg: ArgSource::Constant(0xc),
+    },
+    Caller {
+        call_va: 0x6f29_698b,
+        host_va: 0x6f29_6850,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x180,
+        },
+    },
+    Caller {
+        call_va: 0x6f2a_eda7,
+        host_va: 0x6f2a_ed50,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x168,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_0ff4,
+        host_va: 0x6f2d_0db0,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x168,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_1a85,
+        host_va: 0x6f2d_19e0,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x1b4,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_1e25,
+        host_va: 0x6f2d_1d80,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x174,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_208d,
+        host_va: 0x6f2d_1f40,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x174,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_220e,
+        host_va: 0x6f2d_2140,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x17c,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_23a1,
+        host_va: 0x6f2d_22f0,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x178,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_25ca,
+        host_va: 0x6f2d_2410,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Edi,
+            offset: 0x250,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_2aab,
+        host_va: 0x6f2d_2a80,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x2c0,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_3009,
+        host_va: 0x6f2d_2ec0,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x270,
+        },
+    },
+    Caller {
+        call_va: 0x6f2d_3185,
+        host_va: 0x6f2d_30e0,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x174,
+        },
+    },
+    Caller {
+        call_va: 0x6f2e_27f9,
+        host_va: 0x6f2e_2790,
+        arg: ArgSource::GlobalMemory(0x6fb6_9028),
+    },
+    Caller {
+        call_va: 0x6f2e_41b1,
+        host_va: 0x6f2e_4170,
+        arg: ArgSource::ObjectField {
+            base: BaseReg::Esi,
+            offset: 0x174,
+        },
+    },
 ];
 
 /// 六常量触发场景（E-0063 §2 表逐行）。

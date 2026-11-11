@@ -72,9 +72,8 @@ impl Header {
         if data.len() < SHARED_HEADER_OFF {
             return Err(BlpError::TooShort { len: data.len() });
         }
-        let u32at = |off: usize| -> u32 {
-            u32::from_le_bytes(data[off..off + 4].try_into().unwrap())
-        };
+        let u32at =
+            |off: usize| -> u32 { u32::from_le_bytes(data[off..off + 4].try_into().unwrap()) };
         if u32at(0) != 0x3150_4c42 {
             return Err(BlpError::BadMagic { actual: u32at(0) });
         }
@@ -148,30 +147,59 @@ pub struct Mip {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BlpError {
     /// 缓冲不足 0xA0，读不到 @0x9C 共享头长字段。
-    TooShort { len: usize },
-    BadMagic { actual: u32 },
+    TooShort {
+        len: usize,
+    },
+    BadMagic {
+        actual: u32,
+    },
     /// type==1 调色板路进了 JPEG 解码器（FUN_6f7bf140 实现见 `decode_palette_mip`，E-0057）。
     PaletteType,
     /// 分发闸拒绝（FUN_6f7bf920：`(gate != 0) || (mip == 0)` 不成立，或超表长/段长为 0）。
-    MipRejected { mip: u32, gate: u32 },
+    MipRejected {
+        mip: u32,
+        gate: u32,
+    },
     /// 段越界（off/len 相对文件缓冲）。
-    SegmentOutOfRange { mip: u32, off: u32, len: u32, file_len: usize },
+    SegmentOutOfRange {
+        mip: u32,
+        off: u32,
+        len: u32,
+        file_len: usize,
+    },
     /// 共享 JFIF 头越界（0xA0 + len 超出文件缓冲）。
-    HeaderOutOfRange { len: u32, file_len: usize },
+    HeaderOutOfRange {
+        len: u32,
+        file_len: usize,
+    },
     /// JPEG 解码器报错（拼合流不完整/非法）。
     JpegDecode(String),
     /// 解码出的 SOF 尺寸 ≠ `max(1, 头尺寸 >> mip)`——原版契约冲突，不静默缩放。
-    DimMismatch { mip: u32, expect: (u32, u32), got: (u32, u32) },
+    DimMismatch {
+        mip: u32,
+        expect: (u32, u32),
+        got: (u32, u32),
+    },
     /// 调色板解码器收到 type!=1（JPEG 路请用 `decode_jpeg_mip`）。
-    NotPalette { kind: u32 },
+    NotPalette {
+        kind: u32,
+    },
     /// tag=2（case 2 / FUN_6f7bf850 委派分支）：双档零样本，无真档验证途径，不实现。
     PaletteTag2ZeroSample,
     /// α 深度 1/4 的 α 面查表展开（DAT_6fb6a93c/94c/6fb6a950 表值未提取）：双档零样本。
-    PaletteAlphaZeroSample { alpha_depth: u32 },
+    PaletteAlphaZeroSample {
+        alpha_depth: u32,
+    },
     /// tag 落在值域 {2,3,4,5} 之外（E-0045 普查 + FUN_6f7bf140 switch）。
-    PaletteTag { tag: u32 },
+    PaletteTag {
+        tag: u32,
+    },
     /// 段长短于像素区需求（索引区 / α 数组不完整）。
-    SegmentTooShort { mip: u32, need: usize, len: u32 },
+    SegmentTooShort {
+        mip: u32,
+        need: usize,
+        len: u32,
+    },
 }
 
 impl fmt::Display for BlpError {
@@ -275,7 +303,10 @@ fn dispatch_gate(header: &Header, mip: u32, _file_len: usize) -> Result<(), BlpE
             return Ok(());
         }
     }
-    Err(BlpError::MipRejected { mip, gate: header.mip_gate })
+    Err(BlpError::MipRejected {
+        mip,
+        gate: header.mip_gate,
+    })
 }
 
 /// JPEG 路解码单个 mip（拼合流 → jpeg-decoder → 尺寸契约校验 → 像素）。
@@ -289,9 +320,7 @@ pub fn decode_jpeg_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
     decoder
         .read_info()
         .map_err(|e| BlpError::JpegDecode(e.to_string()))?;
-    let info = decoder
-        .info()
-        .expect("read_info 成功后 info 必在");
+    let info = decoder.info().expect("read_info 成功后 info 必在");
     let expect = header.mip_dims(mip);
     let got = (info.width as u32, info.height as u32);
     if expect != got {
@@ -355,7 +384,9 @@ pub fn decode_palette_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
         return Err(BlpError::PaletteTag { tag: header.tag });
     }
     if matches!(header.alpha_depth, 1 | 4) {
-        return Err(BlpError::PaletteAlphaZeroSample { alpha_depth: header.alpha_depth });
+        return Err(BlpError::PaletteAlphaZeroSample {
+            alpha_depth: header.alpha_depth,
+        });
     }
     let palette = &data[PALETTE_OFF..PALETTE_OFF + PALETTE_BYTES];
     let (w, h) = header.mip_dims(mip);
@@ -363,12 +394,14 @@ pub fn decode_palette_mip(data: &[u8], mip: u32) -> Result<Mip, BlpError> {
     let i = mip as usize;
     let off = header.mip_offsets[i] as usize;
     let len = header.mip_lengths[i] as usize;
-    let seg = data.get(off..off + len).ok_or(BlpError::SegmentOutOfRange {
-        mip,
-        off: header.mip_offsets[i],
-        len: header.mip_lengths[i],
-        file_len: data.len(),
-    })?;
+    let seg = data
+        .get(off..off + len)
+        .ok_or(BlpError::SegmentOutOfRange {
+            mip,
+            off: header.mip_offsets[i],
+            len: header.mip_lengths[i],
+            file_len: data.len(),
+        })?;
     let indices = seg.get(..px).ok_or(BlpError::SegmentTooShort {
         mip,
         need: px,
@@ -428,7 +461,12 @@ mod tests {
     use super::*;
 
     /// 最小合法头（0x49C 区），字段由测试逐项覆写。
-    fn synthetic_header(kind: u32, gate: u32, offsets: [u32; MIP_SLOTS], lengths: [u32; MIP_SLOTS]) -> Vec<u8> {
+    fn synthetic_header(
+        kind: u32,
+        gate: u32,
+        offsets: [u32; MIP_SLOTS],
+        lengths: [u32; MIP_SLOTS],
+    ) -> Vec<u8> {
         let mut buf = vec![0u8; HEADER_LEN];
         buf[0..4].copy_from_slice(&0x3150_4c42u32.to_le_bytes());
         buf[4..8].copy_from_slice(&kind.to_le_bytes());
@@ -444,16 +482,26 @@ mod tests {
     fn header_parses_documented_offsets() {
         // Vines1.blp 头 160B 实录（E-0045 普查样本，E-0051 以代码侧表位置重读）。
         let head: [u8; 160] = [
-            0x42, 0x4c, 0x50, 0x31, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, // +0x00
-            0x80, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x9c, 0x04, 0x00, 0x00, // +0x10
-            0x1f, 0x21, 0x00, 0x00, 0x4e, 0x28, 0x00, 0x00, 0x2a, 0x2a, 0x00, 0x00, 0xcf, 0x2a, 0x00, 0x00, // +0x20
-            0x27, 0x2b, 0x00, 0x00, 0x6b, 0x2b, 0x00, 0x00, 0xa5, 0x2b, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // +0x30
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // +0x40
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x83, 0x1c, 0x00, 0x00, // +0x50
-            0x2f, 0x07, 0x00, 0x00, 0xdc, 0x01, 0x00, 0x00, 0xa5, 0x00, 0x00, 0x00, 0x58, 0x00, 0x00, 0x00, // +0x60
-            0x44, 0x00, 0x00, 0x00, 0x3a, 0x00, 0x00, 0x00, 0x2d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // +0x70
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // +0x80
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x70, 0x02, 0x00, 0x00, // +0x90
+            0x42, 0x4c, 0x50, 0x31, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x20, 0x00,
+            0x00, 0x00, // +0x00
+            0x80, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x9c, 0x04,
+            0x00, 0x00, // +0x10
+            0x1f, 0x21, 0x00, 0x00, 0x4e, 0x28, 0x00, 0x00, 0x2a, 0x2a, 0x00, 0x00, 0xcf, 0x2a,
+            0x00, 0x00, // +0x20
+            0x27, 0x2b, 0x00, 0x00, 0x6b, 0x2b, 0x00, 0x00, 0xa5, 0x2b, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, // +0x30
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, // +0x40
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x83, 0x1c,
+            0x00, 0x00, // +0x50
+            0x2f, 0x07, 0x00, 0x00, 0xdc, 0x01, 0x00, 0x00, 0xa5, 0x00, 0x00, 0x00, 0x58, 0x00,
+            0x00, 0x00, // +0x60
+            0x44, 0x00, 0x00, 0x00, 0x3a, 0x00, 0x00, 0x00, 0x2d, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, // +0x70
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, // +0x80
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x70, 0x02,
+            0x00, 0x00, // +0x90
         ];
         let h = Header::parse(&head).expect("Vines1 头可解析");
         assert_eq!(h.kind, 0);
@@ -471,7 +519,10 @@ mod tests {
         let last = h.mip_lengths.iter().rposition(|&l| l != 0).unwrap();
         let end = h.mip_offsets[last] + h.mip_lengths[last];
         assert_eq!(end, 0x2BD2, "链和恰等于文件长（E-0051 定案）");
-        assert_eq!(h.shared_header_len, 0x270, "@0x9C 共享 JFIF 头长（0xA0+0x270 < offsets[0]）");
+        assert_eq!(
+            h.shared_header_len, 0x270,
+            "@0x9C 共享 JFIF 头长（0xA0+0x270 < offsets[0]）"
+        );
     }
 
     #[test]
@@ -490,7 +541,10 @@ mod tests {
         // 魔数：FUN_6f7bfa50 唯一接受 BLP1。
         let mut bad = synthetic_header(0, 1, [0; MIP_SLOTS], [0; MIP_SLOTS]);
         bad[0..4].copy_from_slice(&0x3250_4c42u32.to_le_bytes()); // "BLP2"
-        assert!(matches!(Header::parse(&bad), Err(BlpError::BadMagic { .. })));
+        assert!(matches!(
+            Header::parse(&bad),
+            Err(BlpError::BadMagic { .. })
+        ));
     }
 
     /// 最小调色板档：0x49C 头 + 256×4 调色板 + mip 段。
@@ -528,23 +582,37 @@ mod tests {
         // tag=3（RGB555 + α1）：R5=7,G5=4,B5=3 → 0x1C83；α bit7 → bit15（0xC0 置、0x00 清）。
         let buf = synthetic_palette(3, 8, 1, 2, 2, &pal, &[0, 0, 0, 0, 0xf0, 0xc0, 0x00, 0xff]);
         let m = decode_palette_mip(&buf, 0).unwrap();
-        let Pixels::U16(U16Format::Rgb555, out) = &m.pixels else { panic!("格式") };
+        let Pixels::U16(U16Format::Rgb555, out) = &m.pixels else {
+            panic!("格式")
+        };
         let expect = [0x9c83u16, 0x9c83, 0x1c83, 0x9c83];
         for (k, e) in expect.iter().enumerate() {
-            assert_eq!(u16::from_le_bytes([out[k * 2], out[k * 2 + 1]]), *e, "px{k}");
+            assert_eq!(
+                u16::from_le_bytes([out[k * 2], out[k * 2 + 1]]),
+                *e,
+                "px{k}"
+            );
         }
         // tag=4（ARGB4444）：R4=3,G4=2,B4=1 → 0x0321；A4 = α>>4。
         let buf = synthetic_palette(4, 8, 1, 2, 2, &pal, &[0, 0, 0, 0, 0xf0, 0x40, 0x00, 0xff]);
         let m = decode_palette_mip(&buf, 0).unwrap();
-        let Pixels::U16(U16Format::Argb4444, out) = &m.pixels else { panic!("格式") };
+        let Pixels::U16(U16Format::Argb4444, out) = &m.pixels else {
+            panic!("格式")
+        };
         let expect = [0xf321u16, 0x4321, 0x0321, 0xf321];
         for (k, e) in expect.iter().enumerate() {
-            assert_eq!(u16::from_le_bytes([out[k * 2], out[k * 2 + 1]]), *e, "px{k}");
+            assert_eq!(
+                u16::from_le_bytes([out[k * 2], out[k * 2 + 1]]),
+                *e,
+                "px{k}"
+            );
         }
         // tag=5（RGB565，无 α 消费）：段含 α 平面也只读索引区。
         let buf = synthetic_palette(5, 8, 1, 2, 2, &pal, &[0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff]);
         let m = decode_palette_mip(&buf, 0).unwrap();
-        let Pixels::U16(U16Format::Rgb565, out) = &m.pixels else { panic!("格式") };
+        let Pixels::U16(U16Format::Rgb565, out) = &m.pixels else {
+            panic!("格式")
+        };
         for k in 0..4 {
             assert_eq!(
                 u16::from_le_bytes([out[k * 2], out[k * 2 + 1]]),
@@ -555,7 +623,9 @@ mod tests {
         // α=0（tag 4）：A4 恒 0，无 α 数组。
         let buf = synthetic_palette(4, 0, 1, 1, 1, &pal, &[0]);
         let m = decode_palette_mip(&buf, 0).unwrap();
-        let Pixels::U16(U16Format::Argb4444, out) = &m.pixels else { panic!("格式") };
+        let Pixels::U16(U16Format::Argb4444, out) = &m.pixels else {
+            panic!("格式")
+        };
         assert_eq!(u16::from_le_bytes([out[0], out[1]]), 0x0321);
     }
 
@@ -565,13 +635,19 @@ mod tests {
         let buf = synthetic_palette(2, 8, 1, 1, 1, &[[0; 4]], &[0, 0]);
         let err = decode_palette_mip(&buf, 0).unwrap_err();
         let msg = err.to_string();
-        assert!(msg.contains("FUN_6f7bf850") && msg.contains("0/1015") && msg.contains("0/353"), "{msg}");
+        assert!(
+            msg.contains("FUN_6f7bf850") && msg.contains("0/1015") && msg.contains("0/353"),
+            "{msg}"
+        );
         // α 深度 1/4：查表未提取 + 双档零样本。
         for depth in [1u32, 4] {
             let buf = synthetic_palette(3, depth, 1, 1, 1, &[[0; 4]], &[0]);
             let err = decode_palette_mip(&buf, 0).unwrap_err();
             let msg = err.to_string();
-            assert!(msg.contains("DAT_6fb6a93c") && msg.contains("{0,8}"), "α={depth}: {msg}");
+            assert!(
+                msg.contains("DAT_6fb6a93c") && msg.contains("{0,8}"),
+                "α={depth}: {msg}"
+            );
         }
         // tag 值域外 / type!=1 / 段过短。
         let buf = synthetic_palette(7, 8, 1, 1, 1, &[[0; 4]], &[0]);

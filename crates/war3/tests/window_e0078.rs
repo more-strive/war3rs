@@ -3,12 +3,14 @@
 //! 证据锚：evidence/summaries/e0012-devicechain-pseudo.txt（FUN_6f0e7d10 全档、
 //! FUN_6f0e9db0 BlizPlay 段）+ ICON_TABLE 真档直读（0x6fb66a98 两槽）。
 
-use war3::window::backend::{create_blizplay_window, create_main_window, BlizPlayState, CursorName};
+use war3::window::backend::{
+    create_blizplay_window, create_main_window, BlizPlayState, CursorName,
+};
 use war3::window::contract::{
     decompose_ex_style, decompose_style, icon_slot, Mode, CLASS_BLIZPLAY, CLASS_MAIN,
-    CLASS_STYLE_BLIZPLAY, CLASS_STYLE_MAIN, CURSOR_FILE, EX_BLIZPLAY, EX_FULLSCREEN, EX_WINDOWED,
-    ICON_TABLE, IDC_ARROW, STYLE_BLIZPLAY, STYLE_FULLSCREEN, STYLE_WINDOWED, TITLE_BLIZPLAY,
-    TITLE_MAIN, WNDPROC_BLIZPLAY, WNDPROC_MAIN, CW_USEDEFAULT,
+    CLASS_STYLE_BLIZPLAY, CLASS_STYLE_MAIN, CURSOR_FILE, CW_USEDEFAULT, EX_BLIZPLAY, EX_FULLSCREEN,
+    EX_WINDOWED, ICON_TABLE, IDC_ARROW, STYLE_BLIZPLAY, STYLE_FULLSCREEN, STYLE_WINDOWED,
+    TITLE_BLIZPLAY, TITLE_MAIN, WNDPROC_BLIZPLAY, WNDPROC_MAIN,
 };
 use war3::window::recording::{Call, RecordingBackend};
 
@@ -22,8 +24,12 @@ fn main_window_registration_sequence() {
         b.calls,
         vec![
             Call::GetModuleHandle,
-            Call::LoadImageIcon { name: "WAR3.ICO".into() },
-            Call::LoadCursor { name: CursorName::File(CURSOR_FILE) },
+            Call::LoadImageIcon {
+                name: "WAR3.ICO".into()
+            },
+            Call::LoadCursor {
+                name: CursorName::File(CURSOR_FILE)
+            },
             Call::RegisterClassEx {
                 style: 0x20,
                 wndproc: WNDPROC_MAIN,
@@ -49,10 +55,28 @@ fn main_window_registration_sequence() {
 fn cursor_fallback_is_probed_and_registration_continues() {
     let mut b = RecordingBackend::new();
     b.cursor_fail = true;
-    let hwnd = create_main_window(&mut b, 1, Mode::Fullscreen { width: 1024, height: 768 }, 7);
+    let hwnd = create_main_window(
+        &mut b,
+        1,
+        Mode::Fullscreen {
+            width: 1024,
+            height: 768,
+        },
+        7,
+    );
     assert_ne!(hwnd, 0);
-    assert_eq!(b.calls[2], Call::LoadCursor { name: CursorName::File(CURSOR_FILE) });
-    assert_eq!(b.calls[3], Call::LoadCursor { name: CursorName::Id(IDC_ARROW) });
+    assert_eq!(
+        b.calls[2],
+        Call::LoadCursor {
+            name: CursorName::File(CURSOR_FILE)
+        }
+    );
+    assert_eq!(
+        b.calls[3],
+        Call::LoadCursor {
+            name: CursorName::Id(IDC_ARROW)
+        }
+    );
     assert_eq!(
         b.calls[5],
         Call::CreateWindowEx {
@@ -115,7 +139,10 @@ fn blizplay_once_guard_and_creation() {
                 h: 480,
                 param: 9,
             },
-            Call::ShowWindow { hwnd: st.hwnd(), cmd: 1 },
+            Call::ShowWindow {
+                hwnd: st.hwnd(),
+                cmd: 1
+            },
         ]
     );
     b.calls.clear();
@@ -200,7 +227,7 @@ fn style_decomposition_against_public_sdk_values() {
     assert!(f.contains(&"WS_CLIPSIBLINGS"));
     assert!(f.contains(&"WS_CLIPCHILDREN"));
     assert_eq!(f.len(), 3); // 0x0100_0000 不命名
-    // 0x82000000 = WS_POPUP|WS_CLIPCHILDREN
+                            // 0x82000000 = WS_POPUP|WS_CLIPCHILDREN
     let p = decompose_style(STYLE_BLIZPLAY);
     assert!(p.contains(&"WS_POPUP") && p.contains(&"WS_CLIPCHILDREN"));
     assert_eq!(p.len(), 2);

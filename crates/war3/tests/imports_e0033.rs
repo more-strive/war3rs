@@ -10,7 +10,9 @@ mod common;
 use common::sha256;
 use std::collections::BTreeSet;
 use std::path::Path;
-use war3::imports::{import_slot_owners, imported_names, imported_ordinals, resolve_ordinal_imports};
+use war3::imports::{
+    import_slot_owners, imported_names, imported_ordinals, resolve_ordinal_imports,
+};
 use war3::pe::{ImportName, PeImage};
 
 fn corpus(name: &str) -> String {
@@ -176,7 +178,11 @@ fn storm_export_table_shape() {
     assert_eq!(exports.base, 101);
     assert_eq!(exports.function_count, 814);
     assert_eq!(exports.name_count, 54);
-    assert_eq!(exports.exported_count(), 460, "非空导出数不符（E-0006 记 460）");
+    assert_eq!(
+        exports.exported_count(),
+        460,
+        "非空导出数不符（E-0006 记 460）"
+    );
     let named = exports.symbols.iter().filter(|s| s.name.is_some()).count();
     assert_eq!(named, 54, "具名导出数不符");
     assert_eq!(exports.symbols.first().unwrap().ordinal, 101);
@@ -189,7 +195,9 @@ fn storm_export_table_shape() {
     let ctor = exports.by_ordinal(132).expect("序号 132 缺失");
     assert_eq!(ctor.name, Some("??0CDebugSCritSect@@QAE@XZ"));
     assert_eq!(
-        exports.by_name("?Close@SFile@@SGKPAV1@@Z").map(|s| s.ordinal),
+        exports
+            .by_name("?Close@SFile@@SGKPAV1@@Z")
+            .map(|s| s.ordinal),
         Some(153)
     );
 }
@@ -205,7 +213,10 @@ fn game_ordinals_resolve_to_storm() {
     let resolved = resolve_ordinal_imports(&game, "Storm.dll", &storm).expect("序号归属解析失败");
     assert_eq!(resolved.len(), 112, "Storm 序号导入数不符");
     assert!(resolved.iter().all(|r| r.provider == "Storm.dll"));
-    assert!(resolved.iter().all(|r| r.export_name.is_none()), "115 号段起应全为仅序号导出");
+    assert!(
+        resolved.iter().all(|r| r.export_name.is_none()),
+        "115 号段起应全为仅序号导出"
+    );
 
     let ordinals = imported_ordinals(&game, "Storm.dll").expect("序号集合解析失败");
     assert_eq!(ordinals.len(), 112, "序号应去重后 112 个");
@@ -284,7 +295,9 @@ fn storm_registry_wrappers() {
         (430, &["RegCloseKey", "RegOpenKeyExA", "RegQueryInfoKeyA"]),
     ];
     for (ordinal, apis) in expect {
-        let got = owners.get(&ordinal).unwrap_or_else(|| panic!("缺 {ordinal}"));
+        let got = owners
+            .get(&ordinal)
+            .unwrap_or_else(|| panic!("缺 {ordinal}"));
         let want: BTreeSet<String> = apis.iter().map(|s| s.to_string()).collect();
         assert_eq!(*got, want, "序号 {ordinal} 的 Reg* 引用集合不符");
     }
@@ -315,7 +328,10 @@ fn storm_registry_wrappers() {
     assert_eq!(slot_vas.len(), 10, "Reg* IAT 槽数不符");
     let hits = image.scan_iat_refs(&slot_vas);
     assert_eq!(hits.len(), 21, "Reg* 槽引用命中数不符");
-    assert!(hits.iter().all(|h| !h.tail_jump), "本档 Reg* 引用应全为 call 型");
+    assert!(
+        hits.iter().all(|h| !h.tail_jump),
+        "本档 Reg* 引用应全为 call 型"
+    );
 }
 
 /// Storm 序号语义表与二进制一致，且形状分类与 E-0032 的实参形状对齐。
@@ -324,17 +340,25 @@ fn storm_ordinal_table_matches_binary() {
     let storm_data = load("Storm.dll");
     let storm = PeImage::parse(&storm_data).expect("PE 头解析失败");
     assert!(
-        war3::storm::verify_against(&storm).expect("导出表解析失败").is_empty(),
+        war3::storm::verify_against(&storm)
+            .expect("导出表解析失败")
+            .is_empty(),
         "序号表的 RVA 与 Storm.dll 导出表不符"
     );
 
     assert_eq!(war3::storm::PROVIDER, "Storm.dll");
-    assert_eq!(war3::storm::lookup(421).map(|e| e.role), Some(war3::storm::StormRole::RegEnumerate));
+    assert_eq!(
+        war3::storm::lookup(421).map(|e| e.role),
+        Some(war3::storm::StormRole::RegEnumerate)
+    );
     assert_eq!(
         war3::storm::lookup(422).map(|e| e.role),
         Some(war3::storm::StormRole::RegReadString { cap: 0x1000 })
     );
-    assert_eq!(war3::storm::lookup(423).map(|e| e.role), Some(war3::storm::StormRole::RegReadInt));
+    assert_eq!(
+        war3::storm::lookup(423).map(|e| e.role),
+        Some(war3::storm::StormRole::RegReadInt)
+    );
     assert_eq!(
         war3::storm::lookup(424).map(|e| e.role),
         Some(war3::storm::StormRole::Unknown),
@@ -344,10 +368,22 @@ fn storm_ordinal_table_matches_binary() {
         war3::storm::lookup(425).map(|e| e.role),
         Some(war3::storm::StormRole::RegWriteString)
     );
-    assert_eq!(war3::storm::lookup(426).map(|e| e.role), Some(war3::storm::StormRole::RegWriteInt));
-    assert_eq!(war3::storm::lookup(503).map(|e| e.role), Some(war3::storm::StormRole::StrConcat));
-    assert_eq!(war3::storm::lookup(507).map(|e| e.role), Some(war3::storm::StormRole::StrDup));
-    assert_eq!(war3::storm::lookup(578).map(|e| e.role), Some(war3::storm::StormRole::StrFormat));
+    assert_eq!(
+        war3::storm::lookup(426).map(|e| e.role),
+        Some(war3::storm::StormRole::RegWriteInt)
+    );
+    assert_eq!(
+        war3::storm::lookup(503).map(|e| e.role),
+        Some(war3::storm::StormRole::StrConcat)
+    );
+    assert_eq!(
+        war3::storm::lookup(507).map(|e| e.role),
+        Some(war3::storm::StormRole::StrDup)
+    );
+    assert_eq!(
+        war3::storm::lookup(578).map(|e| e.role),
+        Some(war3::storm::StormRole::StrFormat)
+    );
 
     // 注册表族 5 项（421/422/423/425/426），且 424 不在其中。
     let reg: Vec<u32> = war3::storm::registry_entries().map(|e| e.ordinal).collect();

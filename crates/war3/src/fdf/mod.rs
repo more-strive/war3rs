@@ -33,7 +33,10 @@ pub struct ParseError {
 }
 
 fn err(line: usize, message: impl Into<String>) -> ParseError {
-    ParseError { line, message: message.into() }
+    ParseError {
+        line,
+        message: message.into(),
+    }
 }
 
 /// 属性值（字面保留，语义不解释——E-0019 未决）。
@@ -88,11 +91,17 @@ pub struct ElementDecl {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Entry {
     /// Layer "名" { … } 命名层容器（SimpleInfoPanel/ReplayPanel 实证）。
-    Layer { name: String, body: Block },
+    Layer {
+        name: String,
+        body: Block,
+    },
     Frame(FrameDecl),
     Element(ElementDecl),
     /// 属性/旗标：值列表（旗标为空表）。值间逗号分隔（SetPoint 五值形态）。
-    Property { name: String, values: Vec<Value> },
+    Property {
+        name: String,
+        values: Vec<Value>,
+    },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -132,7 +141,11 @@ impl Parser {
     }
 
     fn line(&self) -> usize {
-        self.toks.get(self.pos).or_else(|| self.toks.last()).map(|(_, l)| *l).unwrap_or(0)
+        self.toks
+            .get(self.pos)
+            .or_else(|| self.toks.last())
+            .map(|(_, l)| *l)
+            .unwrap_or(0)
     }
 
     fn bump(&mut self) -> Token {
@@ -182,7 +195,10 @@ impl Parser {
             false
         };
         let template = self.expect_str("INHERITS 模板名")?;
-        Ok(Some(Inherits { template, with_children }))
+        Ok(Some(Inherits {
+            template,
+            with_children,
+        }))
     }
 
     /// Frame STR STR [继承] 块
@@ -192,7 +208,12 @@ impl Parser {
         let name = self.expect_str("Frame 名")?;
         let inherits = self.parse_inherits()?;
         let body = self.parse_block()?;
-        Ok(FrameDecl { kind, name, inherits, body })
+        Ok(FrameDecl {
+            kind,
+            name,
+            inherits,
+            body,
+        })
     }
 
     /// (Texture|String) [STR] [继承] 块（顶层有名，嵌套可省名）
@@ -211,7 +232,12 @@ impl Parser {
         }
         let inherits = self.parse_inherits()?;
         let body = self.parse_block()?;
-        Ok(ElementDecl { kind, name, inherits, body })
+        Ok(ElementDecl {
+            kind,
+            name,
+            inherits,
+            body,
+        })
     }
 
     /// { 条目* }
@@ -465,7 +491,10 @@ mod tests {
             Stmt::Frame(f) => match &f.body.entries[0] {
                 Entry::Element(e) => {
                     assert_eq!(e.name, None);
-                    assert_eq!(e.inherits.as_ref().unwrap().template, "ResourceBarIconTemplate");
+                    assert_eq!(
+                        e.inherits.as_ref().unwrap().template,
+                        "ResourceBarIconTemplate"
+                    );
                 }
                 other => panic!("{other:?}"),
             },

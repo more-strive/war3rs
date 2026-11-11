@@ -10,8 +10,8 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::framedef::{
-    factory, wrapper_for, apply_slot, ancestor_chain, EdgeShape, APPLY, DEFAULT_FACTORY_VA,
-    APPLY_TABLE_TERMINATOR, APPLY_TABLE_VA, FACTORIES, IFD_CTOR_BAND, RUNTIME_CTOR_BAND,
+    ancestor_chain, apply_slot, factory, wrapper_for, EdgeShape, APPLY, APPLY_TABLE_TERMINATOR,
+    APPLY_TABLE_VA, DEFAULT_FACTORY_VA, FACTORIES, IFD_CTOR_BAND, RUNTIME_CTOR_BAND,
     TYPES_WITHOUT_WRAPPER, WRAPPERS,
 };
 use war3::frametype::FrameTypes;
@@ -58,7 +58,11 @@ fn factories_match_live_registry() {
             f.name
         );
     }
-    assert_eq!(DEFAULT_FACTORY_VA, reg.default_factory_va(), "默认工厂 0x6f073bc0");
+    assert_eq!(
+        DEFAULT_FACTORY_VA,
+        reg.default_factory_va(),
+        "默认工厂 0x6f073bc0"
+    );
 }
 
 /// ② 施加层 33 槽值 × 活档分发表 `0x6fb66028` 逐值互证 + 槽 33 终哨 0x1bf。
@@ -128,7 +132,10 @@ fn hierarchy_tree_invariants() {
 
     // 纯委派三槽（零自有拷贝零 helper，13B 守卫委派体）；LISTBOX 尾跳前有自有拷贝非纯委派。
     for name in ["BUTTON", "RADIOGROUP", "SIMPLETOP"] {
-        assert!(apply_slot(name).unwrap().is_pure_delegate(), "{name} 应为纯委派");
+        assert!(
+            apply_slot(name).unwrap().is_pure_delegate(),
+            "{name} 应为纯委派"
+        );
     }
     assert!(!apply_slot("LISTBOX").unwrap().is_pure_delegate());
 }
@@ -143,7 +150,10 @@ fn type_id_line_and_ifd_lines() {
     let mut lines: Vec<u32> = FACTORIES.iter().map(|f| f.ifd_line).collect();
     lines.sort_unstable();
     let expect: Vec<u32> = (0..33).map(|i| 0x155 + 3 * i).collect();
-    assert_eq!(lines, expect, "IFDFile.cpp 行号集合 0x155..=0x1b5 步进 3 恰 33 值");
+    assert_eq!(
+        lines, expect,
+        "IFDFile.cpp 行号集合 0x155..=0x1b5 步进 3 恰 33 值"
+    );
 
     let inversions: Vec<(&str, &str)> = FACTORIES
         .windows(2)
@@ -152,7 +162,11 @@ fn type_id_line_and_ifd_lines() {
         .collect();
     assert_eq!(
         inversions,
-        vec![("SPRITE", "MESSAGE"), ("MESSAGE", "TEXT"), ("LISTBOX", "STATUSBAR")],
+        vec![
+            ("SPRITE", "MESSAGE"),
+            ("MESSAGE", "TEXT"),
+            ("LISTBOX", "STATUSBAR")
+        ],
         "注册序与行序倒挂恰三对（E-0052 事实①）"
     );
 }
@@ -251,7 +265,13 @@ fn copy_sets_transcribed() {
     assert_eq!(
         zero_copy,
         vec![
-            "BASE", "BUTTON", "SCROLLBAR", "RADIOGROUP", "MODEL", "DIALOG", "SIMPLETOP",
+            "BASE",
+            "BUTTON",
+            "SCROLLBAR",
+            "RADIOGROUP",
+            "MODEL",
+            "DIALOG",
+            "SIMPLETOP",
             "SIMPLESTATUSBAR"
         ],
         "零拷贝槽恰 8 个（注册序）"
@@ -295,7 +315,11 @@ fn copy_sets_transcribed() {
         "SIMPLEFRAME 冷块两段体 helper 聚集"
     );
     let f = apply_slot("FRAME").unwrap();
-    assert_eq!((f.adopt_calls, f.point_set_calls), (3, 2), "FRAME 两点设置对");
+    assert_eq!(
+        (f.adopt_calls, f.point_set_calls),
+        (3, 2),
+        "FRAME 两点设置对"
+    );
 
     // 全体 adopt 计数总和（33 槽被调形态转录总量锚：19 槽有采纳，合计 44）。
     let adopts: usize = APPLY.iter().map(|a| a.adopt_calls).sum();
@@ -312,7 +336,10 @@ fn copy_sets_transcribed() {
 fn lookup_api_smoke() {
     assert_eq!(factory("LISTBOX").unwrap().ifd_size, 0x1d8);
     assert_eq!(factory("BASE").unwrap().ifd_line, 0x155);
-    assert!(factory("GLUEBUTTON").is_none(), "派生名不在工厂层（走派生表，E-0030 面）");
+    assert!(
+        factory("GLUEBUTTON").is_none(),
+        "派生名不在工厂层（走派生表，E-0030 面）"
+    );
     assert!(wrapper_for("TEXT").is_none(), "TEXT 属无包装 8 型");
     assert_eq!(apply_slot("BASE").unwrap().fn_va, 0x6f06_e990);
     assert_eq!(apply_slot("SIMPLEMESSAGEFRAME").unwrap().fn_va, 0x6f08_e5c0);

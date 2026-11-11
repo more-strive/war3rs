@@ -45,10 +45,10 @@ mod imp {
                 LoadImageA(
                     instance(),
                     n.as_ptr(),
-                    1,                   // IMAGE_ICON（E-0012 实参；u32 别名）
-                    0,                   // cx（E-0012 实参）
-                    0,                   // cy（E-0012 实参）
-                    0x40,                // fuLoad=LR_DEFAULTSIZE（E-0012 实参；u32 别名）
+                    1,    // IMAGE_ICON（E-0012 实参；u32 别名）
+                    0,    // cx（E-0012 实参）
+                    0,    // cy（E-0012 实参）
+                    0x40, // fuLoad=LR_DEFAULTSIZE（E-0012 实参；u32 别名）
                 )
             };
             self.icon = h as usize;
@@ -63,9 +63,7 @@ mod imp {
                         LoadCursorA(instance(), n.as_ptr())
                     }
                     // 原档形状：回退支仍带模块实例（E-0012），非 NULL 实例惯用法。
-                    CursorName::Id(id) => {
-                        LoadCursorA(instance(), id as *const u8)
-                    }
+                    CursorName::Id(id) => LoadCursorA(instance(), id as *const u8),
                 }
             };
             self.cursor = h as usize;
@@ -105,7 +103,7 @@ mod imp {
                     hIcon: std::ptr::null_mut(), // E-0012：BlizPlay 类 hIcon=0
                     hCursor: self.cursor as *mut _, // 调用方先 LoadCursorA(NULL,0x7f00)（E-0012）
                     hbrBackground: std::ptr::null_mut(), // E-0012：0
-                    lpszMenuName: std::ptr::null(),      // E-0012：0
+                    lpszMenuName: std::ptr::null(), // E-0012：0
                     lpszClassName: c.as_ptr(),
                 };
                 RegisterClassA(&wc)

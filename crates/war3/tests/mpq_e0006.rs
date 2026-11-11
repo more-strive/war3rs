@@ -89,18 +89,31 @@ fn sha256(data: &[u8]) -> [u8; 32] {
 #[test]
 fn war3_mpq_dual_tables_decrypt() {
     let path = Path::new(WAR3_MPQ);
-    assert!(path.exists(), "缺基准语料 war3.mpq（scripts/fetch-testdata.sh）");
+    assert!(
+        path.exists(),
+        "缺基准语料 war3.mpq（scripts/fetch-testdata.sh）"
+    );
     let arch = Archive::open(path).expect("归档打开失败");
     assert_eq!(arch.hash_table.len(), 16384);
     assert_eq!(arch.block_table.len(), 10709);
     // E-0006 §四：解密自洽锚
     assert_eq!(
         arch.hash_table[0],
-        war3::mpq::HashEntry { name1: 0x229f832e, name2: 0x0bd20fdb, locale_platform: 0, block_index: 0x1742 }
+        war3::mpq::HashEntry {
+            name1: 0x229f832e,
+            name2: 0x0bd20fdb,
+            locale_platform: 0,
+            block_index: 0x1742
+        }
     );
     assert_eq!(
         arch.block_table[0],
-        war3::mpq::BlockEntry { offset: 0x20, disk_size: 0x7e9654, real_size: 0xe33b, flags: 0x30200 }
+        war3::mpq::BlockEntry {
+            offset: 0x20,
+            disk_size: 0x7e9654,
+            real_size: 0xe33b,
+            flags: 0x30200
+        }
     );
     let used = arch
         .hash_table
@@ -132,11 +145,18 @@ fn framedef_toc_locates_and_extracts() {
     let b = arch.block_table[bi as usize];
     assert_eq!(
         b,
-        war3::mpq::BlockEntry { offset: 0x1209_ea4c, disk_size: 524, real_size: 2355, flags: 0x8000_0200 }
+        war3::mpq::BlockEntry {
+            offset: 0x1209_ea4c,
+            disk_size: 524,
+            real_size: 2355,
+            flags: 0x8000_0200
+        }
     );
 
     // E-0006 §五：抽取锚（zlib 0x02 标记单扇区）
-    let data = arch.read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc").expect("抽取失败");
+    let data = arch
+        .read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc")
+        .expect("抽取失败");
     assert_eq!(data.len(), 2355);
     assert_eq!(
         sha256(&data),
@@ -144,8 +164,14 @@ fn framedef_toc_locates_and_extracts() {
     );
     let text = std::str::from_utf8(&data).expect("toc 应为 ASCII 文本");
     let lines: Vec<&str> = text.split_whitespace().collect();
-    assert!(text.contains("UI\\FrameDef\\GlobalStrings.fdf"), "首行锚缺失");
-    assert!(text.contains("UI\\FrameDef\\UI\\GameSaveSplashDialog.fdf"), "末行锚缺失");
+    assert!(
+        text.contains("UI\\FrameDef\\GlobalStrings.fdf"),
+        "首行锚缺失"
+    );
+    assert!(
+        text.contains("UI\\FrameDef\\UI\\GameSaveSplashDialog.fdf"),
+        "末行锚缺失"
+    );
     assert_eq!(lines.len(), 63, "toc 行数与登记不符");
 }
 

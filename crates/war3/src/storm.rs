@@ -108,7 +108,8 @@ pub const PREFERENCES_ORDINALS: &[StormOrdinal] = &[
         ordinal: 501,
         rva: 0x0003_a6c0,
         role: StormRole::StrCopyN,
-        evidence: "E-0032 键构造 (dst,\"Warcraft III\",0x104)/(dst,子键,0x104)；函数体内无 IAT 引用",
+        evidence:
+            "E-0032 键构造 (dst,\"Warcraft III\",0x104)/(dst,子键,0x104)；函数体内无 IAT 引用",
     },
     StormOrdinal {
         ordinal: 503,

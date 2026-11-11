@@ -84,7 +84,9 @@ impl<'a> PeImage<'a> {
             return Err(PeError::BadDosMagic);
         }
         let e_lfanew = read_u32_at(data, 0x3c).ok_or(PeError::Truncated)? as usize;
-        let nt = data.get(e_lfanew..e_lfanew + 24).ok_or(PeError::Truncated)?;
+        let nt = data
+            .get(e_lfanew..e_lfanew + 24)
+            .ok_or(PeError::Truncated)?;
         if &nt[0..4] != b"PE\0\0" {
             return Err(PeError::BadNtSignature);
         }
@@ -163,7 +165,10 @@ impl<'a> PeImage<'a> {
 
     /// RVA → 文件偏移（仅文件映射内；未初始化尾部返回 `None`）。
     pub fn rva_to_offset(&self, rva: u32) -> Option<u32> {
-        self.sections.iter().find(|s| s.contains(rva))?.offset_of(rva)
+        self.sections
+            .iter()
+            .find(|s| s.contains(rva))?
+            .offset_of(rva)
     }
 
     /// 按 RVA 读 `len` 字节。
@@ -430,9 +435,7 @@ impl<'a> ExportDirectory<'a> {
 
     /// 按名取导出（名称大小写敏感，PE 语义）。
     pub fn by_name(&self, name: &str) -> Option<&ExportSymbol<'a>> {
-        self.symbols
-            .iter()
-            .find(|s| s.name == Some(name))
+        self.symbols.iter().find(|s| s.name == Some(name))
     }
 
     /// 真实入口数（函数表项数减去空槽）。

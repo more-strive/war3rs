@@ -28,11 +28,23 @@ struct BitReader<'a> {
 
 impl<'a> BitReader<'a> {
     fn new(data: &'a [u8]) -> Self {
-        Self { data, base: 0, pos: 0, bit: 0, acc: 0 }
+        Self {
+            data,
+            base: 0,
+            pos: 0,
+            bit: 0,
+            acc: 0,
+        }
     }
 
     fn rebased(&self, data: &'a [u8], base: usize) -> Self {
-        Self { data, base, pos: 0, bit: 0, acc: 0 }
+        Self {
+            data,
+            base,
+            pos: 0,
+            bit: 0,
+            acc: 0,
+        }
     }
 
     fn take(&mut self, n: u32) -> Result<u32, String> {
@@ -135,8 +147,9 @@ const DIST_EXTRA: [u8; 30] = [
     0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13,
     13,
 ];
-const CLEN_ORDER: [usize; 19] =
-    [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+const CLEN_ORDER: [usize; 19] = [
+    16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15,
+];
 
 fn dynamic_tables(br: &mut BitReader) -> Result<(Huffman, Huffman), String> {
     let hlit = br.take(5)? as usize + 257;
@@ -191,7 +204,10 @@ fn dynamic_tables(br: &mut BitReader) -> Result<(Huffman, Huffman), String> {
     if lengths[256] == 0 {
         return Err("缺块结束码".into());
     }
-    Ok((Huffman::new(&lengths[..hlit]), Huffman::new(&lengths[hlit..])))
+    Ok((
+        Huffman::new(&lengths[..hlit]),
+        Huffman::new(&lengths[hlit..]),
+    ))
 }
 
 fn inflate_block(
@@ -300,7 +316,11 @@ pub fn zlib_decompress(data: &[u8], expected_len: usize) -> Result<Vec<u8>, Stri
         return Err("adler32 校验失败".into());
     }
     if out.len() != expected_len {
-        return Err(format!("解压长度 {} ≠ 登记实长 {}", out.len(), expected_len));
+        return Err(format!(
+            "解压长度 {} ≠ 登记实长 {}",
+            out.len(),
+            expected_len
+        ));
     }
     Ok(out)
 }

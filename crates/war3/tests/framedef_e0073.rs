@@ -54,7 +54,8 @@ fn attr_table_matches_live() {
         assert_eq!(e.bit, read_u32(base + ATTR_BIT_OFF), "第 {i} 条 bit");
         assert_eq!(e.token, read_u32(base + ATTR_TOKEN_OFF), "第 {i} 条 token");
         assert_eq!(
-            e.handler_va, read_u32(base + ATTR_HANDLER_OFF),
+            e.handler_va,
+            read_u32(base + ATTR_HANDLER_OFF),
             "第 {i} 条 fnA"
         );
         assert_eq!(e.val_b, read_u32(base + ATTR_VAL_B_OFF), "第 {i} 条 valB");
@@ -131,7 +132,10 @@ fn entry_domains() {
         .filter(|b| !ATTR_ENTRIES.iter().any(|e| e.bit == *b))
         .collect();
     assert_eq!(absent, vec![3, 26], "兼容位缺位恰 3 与 26");
-    assert_eq!(FACTORIES[3].name, "BUTTON", "缺位 3 槽=BUTTON（E-0069 事实④）");
+    assert_eq!(
+        FACTORIES[3].name, "BUTTON",
+        "缺位 3 槽=BUTTON（E-0069 事实④）"
+    );
     assert_eq!(FACTORIES[26].name, "SIMPLETOP", "缺位 26 槽=SIMPLETOP");
 }
 
@@ -236,12 +240,20 @@ fn row_layout_arithmetic() {
 /// ⑥ 掩码过滤查询镜像建表器 `1<<(bit&31)` 别名语义（bit==32 → 位 0）。
 #[test]
 fn mask_filter_mirrors_initializer() {
-    assert_eq!(attr_entries_for_mask(1).count(), 9, "位 0：bit==0 三条 + bit==32 六条别名");
+    assert_eq!(
+        attr_entries_for_mask(1).count(),
+        9,
+        "位 0：bit==0 三条 + bit==32 六条别名"
+    );
     assert_eq!(attr_entries_for_mask(1 << 1).count(), 22);
     assert_eq!(attr_entries_for_mask(1 << 27).count(), 14);
     assert_eq!(attr_entries_for_mask(1 << 3).count(), 0, "缺位 3");
     assert_eq!(attr_entries_for_mask(1 << 26).count(), 0, "缺位 26");
-    assert_eq!(attr_entries_for_mask(u32::MAX).count(), 170, "全掩码含全部别名条目");
+    assert_eq!(
+        attr_entries_for_mask(u32::MAX).count(),
+        170,
+        "全掩码含全部别名条目"
+    );
 
     // 注册序保持（首条即注册表第 4 条 token 0x117）。
     let bit1: Vec<u32> = attr_entries_for_mask(1 << 1).map(|e| e.token).collect();

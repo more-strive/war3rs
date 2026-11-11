@@ -3,8 +3,8 @@
 //! 顶层带模板 41、深度 1×40 + 2×1、零环、零跨类）；语料缺失=测试红。
 
 use std::path::Path;
-use war3::fdf::registry::Registry;
 use war3::fdf::registry::DeclKind;
+use war3::fdf::registry::Registry;
 use war3::fdf::{self};
 use war3::mpq::{crypt::CryptTable, Archive};
 
@@ -50,7 +50,11 @@ fn registry_builds_and_validates_corpus() {
     let reg = Registry::build(&docs).expect("语料继承图校验失败");
 
     assert_eq!(reg.len(), 305, "定义名总数（E-0010/E-0024）");
-    assert_eq!(reg.with_template_count(), 41, "顶层带模板声明数（E-0041 测定）");
+    assert_eq!(
+        reg.with_template_count(),
+        41,
+        "顶层带模板声明数（E-0041 测定）"
+    );
 
     // 深度分布：40 条深 1、1 条深 2（ResourceTextTemplate），无更深
     let mut d1 = 0;

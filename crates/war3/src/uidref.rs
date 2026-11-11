@@ -164,11 +164,20 @@ fn walk_block(block: &Block, source: &str, out: &mut Vec<Ref>) {
             Entry::Frame(f) => walk_block(&f.body, source, out),
             Entry::Element(el) => walk_block(&el.body, source, out),
             Entry::Property { name, values } => {
-                let Some(key) = RefKey::from_name(name) else { continue };
-                let Some(first) = values.first() else { continue };
+                let Some(key) = RefKey::from_name(name) else {
+                    continue;
+                };
+                let Some(first) = values.first() else {
+                    continue;
+                };
                 let value = value_text(first).to_string();
                 let kind = key.kind(&value);
-                out.push(Ref { source: source.to_string(), key, value, kind });
+                out.push(Ref {
+                    source: source.to_string(),
+                    key,
+                    value,
+                    kind,
+                });
             }
         }
     }
@@ -219,12 +228,21 @@ pub enum Presence {
 
 /// 按覆盖序对归档集合做在档性判定（只用哈希表查找，不解压）。
 pub fn presence(archives: &[Archive], crypt: &CryptTable, path: &str) -> Presence {
-    if let Some(i) = archives.iter().position(|a| a.find(crypt, path.as_bytes()).is_some()) {
+    if let Some(i) = archives
+        .iter()
+        .position(|a| a.find(crypt, path.as_bytes()).is_some())
+    {
         return Presence::Exact { archive: i };
     }
     if let Some(alt) = model_extension_variant(path) {
-        if let Some(i) = archives.iter().position(|a| a.find(crypt, alt.as_bytes()).is_some()) {
-            return Presence::Variant { archive: i, name: alt };
+        if let Some(i) = archives
+            .iter()
+            .position(|a| a.find(crypt, alt.as_bytes()).is_some())
+        {
+            return Presence::Variant {
+                archive: i,
+                name: alt,
+            };
         }
     }
     Presence::Missing
@@ -237,14 +255,23 @@ mod tests {
 
     #[test]
     fn kind_resolution_is_form_driven() {
-        assert_eq!(RefKey::BackdropBackground.kind("UI\\x.blp"), RefKind::TexturePath);
-        assert_eq!(RefKey::BackdropBackground.kind("EscMenuBorder"), RefKind::TextureName);
+        assert_eq!(
+            RefKey::BackdropBackground.kind("UI\\x.blp"),
+            RefKind::TexturePath
+        );
+        assert_eq!(
+            RefKey::BackdropBackground.kind("EscMenuBorder"),
+            RefKind::TextureName
+        );
         assert_eq!(RefKey::BackgroundArt.kind("UI\\a.MDL"), RefKind::ModelPath);
         assert_eq!(RefKey::BackgroundArt.kind("Logo"), RefKind::Unclassified);
         assert_eq!(RefKey::FrameFont.kind("MasterFont"), RefKind::FontName);
         assert_eq!(RefKey::IncludeFile.kind("UI\\x.fdf"), RefKind::Include);
         // 未知扩展名的路径不得被猜成贴图。
-        assert_eq!(RefKey::HighlightAlphaFile.kind("UI\\x.xyz"), RefKind::Unclassified);
+        assert_eq!(
+            RefKey::HighlightAlphaFile.kind("UI\\x.xyz"),
+            RefKind::Unclassified
+        );
     }
 
     #[test]
@@ -279,7 +306,10 @@ mod tests {
             model_extension_variant("UI\\Glues\\A\\A.mdl").as_deref(),
             Some("UI\\Glues\\A\\A.mdx")
         );
-        assert_eq!(model_extension_variant("UI\\A.MDL").as_deref(), Some("UI\\A.mdx"));
+        assert_eq!(
+            model_extension_variant("UI\\A.MDL").as_deref(),
+            Some("UI\\A.mdx")
+        );
         assert_eq!(model_extension_variant("UI\\A.blp"), None);
     }
 }

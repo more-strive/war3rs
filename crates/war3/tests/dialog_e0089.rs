@@ -35,7 +35,11 @@ fn load() -> Vec<u8> {
     let path = Path::new(GAME_DLL);
     assert!(path.exists(), "缺基准目标 Game.dll");
     let data = std::fs::read(path).expect("Game.dll 读取失败");
-    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希与登记不符");
+    assert_eq!(
+        hex(&sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
     data
 }
 
@@ -109,7 +113,13 @@ fn shared_bases_verify_live() {
     for row in war3::dialog::SHARED_BASES.iter() {
         verify_row(&pe, row).unwrap_or_else(|e| panic!("{} 活档校验失败：{e:?}", row.name));
     }
-    let expect = [("CAgent", 24), ("CVariableEventReg", 31), ("RCString", 2), ("Integer", 6), ("FloatMini", 1)];
+    let expect = [
+        ("CAgent", 24),
+        ("CVariableEventReg", 31),
+        ("RCString", 2),
+        ("Integer", 6),
+        ("FloatMini", 1),
+    ];
     for (name, slots) in expect {
         assert_eq!(find(name).unwrap().slots, slots, "{name} 槽数");
     }
@@ -142,11 +152,15 @@ fn gameovermenu_vtable_adjudication() {
     let summary = std::fs::read_to_string(E0084_SUMMARY)
         .unwrap_or_else(|e| panic!("读不到 {E0084_SUMMARY}: {e}"));
     assert!(
-        summary.lines().any(|l| l.contains("CGameOverMenu") && l.contains("vt 0x6f990d20")),
+        summary
+            .lines()
+            .any(|l| l.contains("CGameOverMenu") && l.contains("vt 0x6f990d20")),
         "摘要缺 CGameOverMenu→0x6f990d20 行"
     );
     assert!(
-        summary.lines().any(|l| l.contains("CChatMode") && l.contains("vt 0x6f98fb4c")),
+        summary
+            .lines()
+            .any(|l| l.contains("CChatMode") && l.contains("vt 0x6f98fb4c")),
         "摘要缺 CChatMode→0x6f98fb4c 行"
     );
 }
@@ -159,7 +173,8 @@ fn generator_pairs_verify_live() {
     assert_eq!(verify_generators(&pe).expect("生成器对活档校验"), 10);
     // 生成器对类名全部落在脚本域组注册行内（两层包装的服务对象）。
     for pair in war3::dialog::GENERATOR_PAIRS.iter() {
-        verify_generator(&pe, pair).unwrap_or_else(|e| panic!("{} 生成器对失败：{e:?}", pair.class));
+        verify_generator(&pe, pair)
+            .unwrap_or_else(|e| panic!("{} 生成器对失败：{e:?}", pair.class));
         let target = find(pair.class).expect("生成器目标类应在注册表内");
         assert_eq!(target.group, war3::dialog::Group::Script);
     }
@@ -167,7 +182,10 @@ fn generator_pairs_verify_live() {
     // 活档只验落 .text）。
     assert_eq!(war3::dialog::GENERATOR_FACTORIES.len(), 7);
     for va in war3::dialog::GENERATOR_FACTORIES {
-        assert!((0x6f1f_dca0..=0x6f1f_df80).contains(&va), "工厂 {va:#x} 越域");
+        assert!(
+            (0x6f1f_dca0..=0x6f1f_df80).contains(&va),
+            "工厂 {va:#x} 越域"
+        );
         assert!(war3::rtti::is_code(&pe, va), "工厂 {va:#x} 不在 .text");
     }
     assert!(war3::rtti::is_code(&pe, war3::dialog::REGISTRY_INSERT_VA));
@@ -180,7 +198,11 @@ fn admanager_second_table_e0012_reversal() {
     let data = load();
     let pe = PeImage::parse(&data).expect("PE");
     let vt = war3::rtti::read_vtable(&pe, war3::dialog::ADMANAGER_SECOND_VT_VA).expect("读表");
-    assert_eq!(vt.slots, war3::dialog::ADMANAGER_SECOND_SLOTS.to_vec(), "六槽内容");
+    assert_eq!(
+        vt.slots,
+        war3::dialog::ADMANAGER_SECOND_SLOTS.to_vec(),
+        "六槽内容"
+    );
     assert_eq!(vt.terminator_va, 0x6f97_c520, "表尾指针地址");
     // vt-4 回指 = 有效 CAdManager 定位器（sig=0 off=0）。
     let col = war3::dialog::locator_before(&pe, war3::dialog::ADMANAGER_SECOND_VT_VA)
@@ -189,9 +211,14 @@ fn admanager_second_table_e0012_reversal() {
     assert_eq!((col.signature, col.offset), (0, 0));
     assert_eq!(col.va, war3::dialog::ADMANAGER_SECOND_COL_VA);
     // 邻接巧合锚：表尾是 CDialogWar3.h 路径串，不是 RTTI 结构。
-    let tail = pe.cstr(pe.va_to_rva(vt.terminator_va).unwrap(), 128).unwrap();
+    let tail = pe
+        .cstr(pe.va_to_rva(vt.terminator_va).unwrap(), 128)
+        .unwrap();
     assert!(tail.starts_with("d:\\buildserver\\"), "表尾串：{tail}");
-    assert!(tail.ends_with("glue\\CDialogWar3.h"), "表尾串应为 CDialogWar3.h 路径：{tail}");
+    assert!(
+        tail.ends_with("glue\\CDialogWar3.h"),
+        "表尾串应为 CDialogWar3.h 路径：{tail}"
+    );
 }
 
 /// CDialogWar3 装配入口锚（E-0084 事实②：真实构造/装配入口 0x6f28fcf0）。
@@ -200,14 +227,27 @@ fn cdialogwar3_assembly_anchor() {
     let data = load();
     let pe = PeImage::parse(&data).expect("PE");
     let pdb = pe
-        .cstr(pe.va_to_rva(war3::dialog::CDIALOG_WAR3_PDB_STRING_VA).unwrap(), 160)
+        .cstr(
+            pe.va_to_rva(war3::dialog::CDIALOG_WAR3_PDB_STRING_VA)
+                .unwrap(),
+            160,
+        )
         .expect("PDB 串");
     assert!(pdb.contains("BuildServer"), "PDB 串：{pdb}");
-    assert!(pdb.ends_with("Glue/CDialogWar3.cpp"), "PDB 串应以 Glue/CDialogWar3.cpp 结尾：{pdb}");
-    assert!(war3::rtti::is_code(&pe, war3::dialog::CDIALOG_WAR3_ASSEMBLY_VA));
+    assert!(
+        pdb.ends_with("Glue/CDialogWar3.cpp"),
+        "PDB 串应以 Glue/CDialogWar3.cpp 结尾：{pdb}"
+    );
+    assert!(war3::rtti::is_code(
+        &pe,
+        war3::dialog::CDIALOG_WAR3_ASSEMBLY_VA
+    ));
     assert_eq!(war3::dialog::CDIALOG_WAR3_KEY_CALLS.len(), 10);
     for call in war3::dialog::CDIALOG_WAR3_KEY_CALLS {
-        assert!(war3::rtti::is_code(&pe, call), "关键调用 {call:#x} 不在 .text");
+        assert!(
+            war3::rtti::is_code(&pe, call),
+            "关键调用 {call:#x} 不在 .text"
+        );
     }
 }
 
@@ -220,7 +260,11 @@ fn writers_and_embedded_consistency() {
     let no_writers = ["CDialogEvent", "CQuestNode"]; // CRT 桩带 / 非多态根
     for row in war3::dialog::all_rows() {
         for va in row.writers {
-            assert!(war3::rtti::is_code(&pe, *va), "{} writer {va:#x} 不在 .text", row.name);
+            assert!(
+                war3::rtti::is_code(&pe, *va),
+                "{} writer {va:#x} 不在 .text",
+                row.name
+            );
         }
         match row.group {
             war3::dialog::Group::SharedBase => assert!(row.writers.is_empty()),
@@ -239,14 +283,20 @@ fn writers_and_embedded_consistency() {
         }
     }
     // 内嵌偏移锚（E-0084 事实①/e83b）。
-    assert_eq!(find("CDialogButton").unwrap().embedded, &[(0x24, "RCString")]);
+    assert_eq!(
+        find("CDialogButton").unwrap().embedded,
+        &[(0x24, "RCString")]
+    );
     assert_eq!(
         find("CQuest").unwrap().embedded,
         &[(0x34, "RCString"), (0x40, "RCString"), (0x4c, "RCString")]
     );
     assert_eq!(find("CQuestItem").unwrap().embedded, &[(0x28, "RCString")]);
     assert_eq!(find("CAlliances").unwrap().embedded, &[(0x24, "Integer")]);
-    assert_eq!(find("CAllianceEventReg").unwrap().embedded, &[(0x38, "FloatMini")]);
+    assert_eq!(
+        find("CAllianceEventReg").unwrap().embedded,
+        &[(0x38, "FloatMini")]
+    );
 }
 
 /// 34 类修饰名与 E-0002 RTTI 全表互证（Ghidra 侧抽取 vs 本实现 PE 解析）。

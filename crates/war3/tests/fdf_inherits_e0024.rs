@@ -47,7 +47,11 @@ fn push_ref(p: &mut Probe, host: DefKind, inh: &Inherits) {
     match p.defs.get(&inh.template) {
         Some(def) => {
             // 约束①同类继承：宿主形态与目标模板声明形态一致（E-0024 测定零违例）
-            assert_eq!(*def, host, "跨类继承: {} 宿主 {:?} ← 模板 {:?}", inh.template, host, def);
+            assert_eq!(
+                *def, host,
+                "跨类继承: {} 宿主 {:?} ← 模板 {:?}",
+                inh.template, host, def
+            );
             p.refs.push((host, inh.with_children));
         }
         None => panic!("INHERITS 目标未解析: {}", inh.template),

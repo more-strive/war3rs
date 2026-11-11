@@ -12,12 +12,11 @@ use common::sha256;
 use std::path::Path;
 use war3::pe::PeImage;
 use war3::save::{
-    CHUNKED_MAIN_TERMINATOR, CHUNKED_MAIN_VTABLE, CHUNKED_MAIN_VTABLE_VA,
-    CHUNKED_RECYCLER_VTABLE, CHUNKED_RECYCLER_VTABLE_VA, CHUNKHEADER_RECYCLER_VTABLE,
-    CHUNKHEADER_RECYCLER_VTABLE_VA, CSAVEGAME_VTABLE_VA, FN_WRITE_THUNK,
-    NETGAMESTORE_VTABLE_VA, SAVEGAME_VTABLE, SLOT_CHUNK_READWRITE, SLOT_CHUNK_SEEK,
-    SLOT_CURSOR_ROLLBACK, SLOT_DTORS, SLOT_GAMESETUP_REG, SLOT_NON_CODE,
-    SLOT_SESSION_OPEN_DEFLATE, SLOT_SESSION_OPEN_INFLATE, SLOT_WRITE_EXEC,
+    CHUNKED_MAIN_TERMINATOR, CHUNKED_MAIN_VTABLE, CHUNKED_MAIN_VTABLE_VA, CHUNKED_RECYCLER_VTABLE,
+    CHUNKED_RECYCLER_VTABLE_VA, CHUNKHEADER_RECYCLER_VTABLE, CHUNKHEADER_RECYCLER_VTABLE_VA,
+    CSAVEGAME_VTABLE_VA, FN_WRITE_THUNK, NETGAMESTORE_VTABLE_VA, SAVEGAME_VTABLE,
+    SLOT_CHUNK_READWRITE, SLOT_CHUNK_SEEK, SLOT_CURSOR_ROLLBACK, SLOT_DTORS, SLOT_GAMESETUP_REG,
+    SLOT_NON_CODE, SLOT_SESSION_OPEN_DEFLATE, SLOT_SESSION_OPEN_INFLATE, SLOT_WRITE_EXEC,
 };
 
 const GAME_DLL: &str = concat!(
@@ -77,7 +76,9 @@ fn chunked_two_vtables_live() {
         }
         // E-0067 §2：主表 15 槽后是 "CDAt" 串界（0x74614443）。
         let rva = |va: u32| pe.va_to_rva(va).expect("VA 不在映像内");
-        let term = pe.read_u32(rva(CHUNKED_MAIN_VTABLE_VA + 15 * 4)).expect("读串界");
+        let term = pe
+            .read_u32(rva(CHUNKED_MAIN_VTABLE_VA + 15 * 4))
+            .expect("读串界");
         assert_eq!(term, CHUNKED_MAIN_TERMINATOR, "主表串界应为 \"CDAt\"");
         // 相邻叠放：回收器表 6 槽紧接主表基址（E-0067 §2）。
         assert_eq!(
@@ -108,7 +109,10 @@ fn inheritance_chain_slot_identity() {
     // 此处以冻结档可复核事实记录，不扩大登记结论。
     assert_eq!(SAVEGAME_VTABLE[6], CHUNKED_MAIN_VTABLE[6]);
     // 具名槽语义锚（E-0067 §3 / E-0076 §2）。
-    assert_eq!(SAVEGAME_VTABLE[SLOT_CHUNK_SEEK], 0x6f78b7a0, "槽2=分块 Seek");
+    assert_eq!(
+        SAVEGAME_VTABLE[SLOT_CHUNK_SEEK], 0x6f78b7a0,
+        "槽2=分块 Seek"
+    );
     assert_eq!(
         SAVEGAME_VTABLE[SLOT_CHUNK_READWRITE], 0x6f78b8c0,
         "槽3=双块滑动窗口读写核"

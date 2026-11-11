@@ -101,7 +101,11 @@ fn corpus_reference_histogram_matches_probe() {
         ("FrameFont", 77),
         ("Font", 9),
     ];
-    assert_eq!(by_key.len(), expect.len(), "命中键集合须恰为 13 个: {by_key:?}");
+    assert_eq!(
+        by_key.len(),
+        expect.len(),
+        "命中键集合须恰为 13 个: {by_key:?}"
+    );
     for (k, n) in expect {
         assert_eq!(by_key.get(k).copied().unwrap_or(0), *n, "键 {k} 出现次数");
     }
@@ -111,9 +115,15 @@ fn corpus_reference_histogram_matches_probe() {
     for r in &refs {
         *by_kind.entry(r.kind).or_insert(0) += 1;
     }
-    assert_eq!(by_kind.get(&RefKind::TexturePath).copied().unwrap_or(0), 277);
+    assert_eq!(
+        by_kind.get(&RefKind::TexturePath).copied().unwrap_or(0),
+        277
+    );
     assert_eq!(by_kind.get(&RefKind::ModelPath).copied().unwrap_or(0), 15);
-    assert_eq!(by_kind.get(&RefKind::TextureName).copied().unwrap_or(0), 124);
+    assert_eq!(
+        by_kind.get(&RefKind::TextureName).copied().unwrap_or(0),
+        124
+    );
     assert_eq!(by_kind.get(&RefKind::FontName).copied().unwrap_or(0), 86);
     assert_eq!(by_kind.get(&RefKind::Include).copied().unwrap_or(0), 57);
     assert_eq!(
@@ -136,8 +146,14 @@ fn path_references_and_presence_match_probe() {
         .map(|r| r.value.as_str())
         .collect();
     assert_eq!(paths.len(), 119, "唯一路径数");
-    let blp = paths.iter().filter(|p| p.to_ascii_lowercase().ends_with(".blp")).count();
-    let mdl = paths.iter().filter(|p| p.to_ascii_lowercase().ends_with(".mdl")).count();
+    let blp = paths
+        .iter()
+        .filter(|p| p.to_ascii_lowercase().ends_with(".blp"))
+        .count();
+    let mdl = paths
+        .iter()
+        .filter(|p| p.to_ascii_lowercase().ends_with(".mdl"))
+        .count();
     assert_eq!((blp, mdl), (108, 11), "路径按扩展名拆分");
 
     let crypt = CryptTable::new();
@@ -154,7 +170,11 @@ fn path_references_and_presence_match_probe() {
             }
             Presence::Variant { archive, name } => {
                 assert_eq!(archive, 0, "11 个 .mdx 候选全在 war3.mpq: {p}");
-                assert_eq!(name, format!("{}.mdx", &p[..p.len() - 4]), "候选名 = 换扩展名");
+                assert_eq!(
+                    name,
+                    format!("{}.mdx", &p[..p.len() - 4]),
+                    "候选名 = 换扩展名"
+                );
                 variant.push(p.to_string());
             }
             Presence::Missing => missing.push(p.to_string()),
@@ -211,7 +231,10 @@ fn path_references_and_presence_match_probe() {
     ];
     assert_eq!(
         variant,
-        MDL_VARIANTS.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+        MDL_VARIANTS
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>(),
         ".mdl/.mdx 现象名单"
     );
 }
@@ -230,7 +253,12 @@ fn texture_names_are_symbolic_not_paths() {
         assert!(!n.contains('.'), "贴图名不应带扩展名: {n}");
     }
     // 抽样锚：语料实文出现过的名字（含 File 键与 EscMenu 的裸名 backdrop）。
-    for probe in ["ConsoleTexture01", "BuildQueueBackdrop", "EscMenuBackground", "EscMenuBorder"] {
+    for probe in [
+        "ConsoleTexture01",
+        "BuildQueueBackdrop",
+        "EscMenuBackground",
+        "EscMenuBorder",
+    ] {
         assert!(names.contains(probe), "缺少贴图名 {probe}");
     }
 }
@@ -259,7 +287,10 @@ fn includes_resolve_in_base_archive() {
         .map(|r| r.value.as_str())
         .collect();
     assert_eq!(includes.len(), 3, "IncludeFile 唯一目标数");
-    assert_eq!(includes, TEMPLATE_DOCS.into_iter().collect::<BTreeSet<&str>>());
+    assert_eq!(
+        includes,
+        TEMPLATE_DOCS.into_iter().collect::<BTreeSet<&str>>()
+    );
 
     let crypt = CryptTable::new();
     let arch = Archive::open(&archive_path("war3.mpq")).expect("war3.mpq 打开失败");

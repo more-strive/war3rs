@@ -23,7 +23,9 @@ fn fdf_corpus_all_63_extract() {
     let toc = arch
         .read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc")
         .expect("FrameDef.toc 抽取失败");
-    let names = std::str::from_utf8(&toc).expect("toc 应为 ASCII").split_whitespace();
+    let names = std::str::from_utf8(&toc)
+        .expect("toc 应为 ASCII")
+        .split_whitespace();
     let mut total = 0usize;
     let mut count = 0usize;
     for name in names {

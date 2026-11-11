@@ -57,7 +57,11 @@ fn load() -> Vec<u8> {
     let path = Path::new(GAME_DLL);
     assert!(path.exists(), "缺基准目标 Game.dll");
     let data = std::fs::read(path).expect("Game.dll 读取失败");
-    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希与登记不符");
+    assert_eq!(
+        hex(&sha256(&data)),
+        GAME_DLL_SHA256,
+        "Game.dll 哈希与登记不符"
+    );
     data
 }
 

@@ -72,7 +72,10 @@ pub fn parse(bytes: &[u8]) -> Document {
     if body.len() >= 3 && body[..3] == [0xef, 0xbb, 0xbf] {
         body = &body[3..];
     }
-    let mut doc = Document { sections: Vec::new(), unparsed: Vec::new() };
+    let mut doc = Document {
+        sections: Vec::new(),
+        unparsed: Vec::new(),
+    };
     let mut pos = 0usize;
     while pos < body.len() {
         // 行定界：至 CR/LF/NUL；CRLF 合并为单个行尾。
@@ -120,11 +123,15 @@ fn parse_line(line: &[u8], doc: &mut Document) {
         match line.iter().position(|&b| b == b']') {
             Some(close) => {
                 let name = String::from_utf8_lossy(&line[1..close]).into_owned();
-                doc.sections.push(Section { name, entries: Vec::new() });
+                doc.sections.push(Section {
+                    name,
+                    entries: Vec::new(),
+                });
             }
             None => {
                 // 无 `']'` 的节头：处置语义未证，记 Unparsed 可观测。
-                doc.unparsed.push(String::from_utf8_lossy(line).into_owned());
+                doc.unparsed
+                    .push(String::from_utf8_lossy(line).into_owned());
             }
         }
         return;
@@ -133,7 +140,8 @@ fn parse_line(line: &[u8], doc: &mut Document) {
     let eq = match line.iter().position(|&b| b == b'=') {
         Some(p) => p,
         None => {
-            doc.unparsed.push(String::from_utf8_lossy(line).into_owned());
+            doc.unparsed
+                .push(String::from_utf8_lossy(line).into_owned());
             return;
         }
     };
@@ -142,8 +150,13 @@ fn parse_line(line: &[u8], doc: &mut Document) {
     // 无前导节头的键行：节名实参形态未证（EDX 未初始化语义），记 Unparsed
     // 不猜归属。
     match doc.sections.last_mut() {
-        Some(section) => section.entries.push(Entry { key, values: split_values(raw) }),
-        None => doc.unparsed.push(String::from_utf8_lossy(line).into_owned()),
+        Some(section) => section.entries.push(Entry {
+            key,
+            values: split_values(raw),
+        }),
+        None => doc
+            .unparsed
+            .push(String::from_utf8_lossy(line).into_owned()),
     }
 }
 
@@ -288,7 +301,12 @@ pub fn gateways(doc: &Document) -> Option<Vec<Gateway>> {
             (Some(z), Some(e)) => (atoi(z), e.to_string()),
             _ => break,
         };
-        out.push(Gateway { index: n, address, zone, enu });
+        out.push(Gateway {
+            index: n,
+            address,
+            zone,
+            enu,
+        });
     }
     Some(out)
 }

@@ -16,11 +16,11 @@ use common::sha256;
 use std::path::Path;
 use war3::pe::PeImage;
 use war3::save::{
-    ChunkHeader, CRC_TABLE, CSAVEGAME_VTABLE_VA, FN_BLOCK_WRITER, FN_WRITE_THUNK,
-    FileOffsetCursor, INFLATE_INIT_QUAD, INFLATE_INIT_TABLE_VA, SAVEGAME_VTABLE,
-    SLOT_WRITE_EXEC, STREAM_STATES, Z_BUF_ERROR, Z_ERRMSG, ZLIB_CRC_TABLE_VA,
-    ZLIB_ERRMSG_TABLE_VA, ZLIB_VERSION, ZLIB_VERSION_PTR_VA, Z_STREAM_ERROR,
-    Z_STREAM_SIZE, Z_VERSION_ERROR, crc32, crc32_update, z_errmsg_for,
+    crc32, crc32_update, z_errmsg_for, ChunkHeader, FileOffsetCursor, CRC_TABLE,
+    CSAVEGAME_VTABLE_VA, FN_BLOCK_WRITER, FN_WRITE_THUNK, INFLATE_INIT_QUAD, INFLATE_INIT_TABLE_VA,
+    SAVEGAME_VTABLE, SLOT_WRITE_EXEC, STREAM_STATES, ZLIB_CRC_TABLE_VA, ZLIB_ERRMSG_TABLE_VA,
+    ZLIB_VERSION, ZLIB_VERSION_PTR_VA, Z_BUF_ERROR, Z_ERRMSG, Z_STREAM_ERROR, Z_STREAM_SIZE,
+    Z_VERSION_ERROR,
 };
 
 const GAME_DLL: &str = concat!(
@@ -59,7 +59,9 @@ fn crc_table_live_256() {
     with_pe(|pe| {
         let rva = |va: u32| pe.va_to_rva(va).expect("VA 不在映像内");
         for i in 0..256u32 {
-            let live = pe.read_u32(rva(ZLIB_CRC_TABLE_VA + i * 4)).expect("读 crc 表项");
+            let live = pe
+                .read_u32(rva(ZLIB_CRC_TABLE_VA + i * 4))
+                .expect("读 crc 表项");
             assert_eq!(live, CRC_TABLE[i as usize], "crc 表项 {i} 与生成表不符");
         }
     });
@@ -150,8 +152,14 @@ fn chunk_header_fold_and_roundtrip() {
     // 布局字节序（LE）：类型@0..2 序号@2..4 校验1@4..6 校验2@6..8。
     assert_eq!(&enc[0..2], &0x0040u16.to_le_bytes());
     assert_eq!(&enc[2..4], &7u16.to_le_bytes());
-    assert_eq!(&enc[4..6], &ChunkHeader::checksum_fold(0xCBF4_3926).to_le_bytes());
-    assert_eq!(&enc[6..8], &ChunkHeader::checksum_fold(0x1234_5678).to_le_bytes());
+    assert_eq!(
+        &enc[4..6],
+        &ChunkHeader::checksum_fold(0xCBF4_3926).to_le_bytes()
+    );
+    assert_eq!(
+        &enc[6..8],
+        &ChunkHeader::checksum_fold(0x1234_5678).to_le_bytes()
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -166,12 +174,17 @@ fn write_chain_thunk_live() {
         let thunk = SAVEGAME_VTABLE[SLOT_WRITE_EXEC];
         assert_eq!(thunk, FN_WRITE_THUNK);
         assert_eq!(
-            pe.read_u32(rva(CSAVEGAME_VTABLE_VA + 4 * SLOT_WRITE_EXEC as u32)).unwrap(),
+            pe.read_u32(rva(CSAVEGAME_VTABLE_VA + 4 * SLOT_WRITE_EXEC as u32))
+                .unwrap(),
             thunk
         );
         // 字节级：55 8b ec 5d | e9 rel32 → 块写入器 FUN_6f2f2a80。
         let head = pe.read(rva(thunk), 9).expect("读 thunk 头 9 字节");
-        assert_eq!(&head[0..4], &[0x55, 0x8b, 0xec, 0x5d], "push ebp; mov ebp,esp; pop ebp");
+        assert_eq!(
+            &head[0..4],
+            &[0x55, 0x8b, 0xec, 0x5d],
+            "push ebp; mov ebp,esp; pop ebp"
+        );
         assert_eq!(head[4], 0xe9, "第 5 字节应为 jmp rel32");
         let rel = i32::from_le_bytes([head[5], head[6], head[7], head[8]]);
         let target = (thunk as i64 + 9 + rel as i64) as u32;
@@ -190,15 +203,24 @@ fn file_offset_cursor_carry_boundaries() {
     c.advance(8);
     assert_eq!((c.lo, c.hi), (8, 0), "常态推进");
     // 边界：旧值 0xffff_fff7 → 不进位（0xffff_fff7 不大于阈值 !8）。
-    let mut c = FileOffsetCursor { lo: 0xffff_fff7, hi: 0 };
+    let mut c = FileOffsetCursor {
+        lo: 0xffff_fff7,
+        hi: 0,
+    };
     c.advance(8);
     assert_eq!((c.lo, c.hi), (0xffff_ffff, 0), "旧值=阈值不进位");
     // 旧值 0xffff_fff8 → 回绕进高位。
-    let mut c = FileOffsetCursor { lo: 0xffff_fff8, hi: 5 };
+    let mut c = FileOffsetCursor {
+        lo: 0xffff_fff8,
+        hi: 5,
+    };
     c.advance(8);
     assert_eq!((c.lo, c.hi), (0, 6), "回绕进位 +1");
     // 载荷推进同式（raw 伪码 CARRY4(lo,len) = 低双字回绕进位）。
-    let mut c = FileOffsetCursor { lo: 0xffff_fff0, hi: 2 };
+    let mut c = FileOffsetCursor {
+        lo: 0xffff_fff0,
+        hi: 2,
+    };
     c.advance(0x20);
     assert_eq!((c.lo, c.hi), (0x10, 3), "载荷长度回绕进位");
 }

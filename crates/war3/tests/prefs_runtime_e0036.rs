@@ -150,8 +150,7 @@ struct MockRegistry {
 
 impl MockRegistry {
     fn put_int(&mut self, key: &str, value: &str, data: i32) {
-        self.ints
-            .insert((key.to_string(), value.to_string()), data);
+        self.ints.insert((key.to_string(), value.to_string()), data);
     }
 
     fn put_text(&mut self, key: &str, value: &str, data: &str) {
