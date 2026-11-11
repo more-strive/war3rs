@@ -5,6 +5,7 @@
 //! sha256 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c（451,831,950 B）。
 //! 摘要 `evidence/summaries/e0006-mpq-war3-tables.txt`。
 
+pub mod chain;
 pub mod crypt;
 pub mod explode;
 pub mod inflate;
@@ -387,7 +388,7 @@ pub fn marker_entry_rva(marker: u8) -> Option<u32> {
 /// `0x15014850`/`0x150148d0`），但算法体未转录，且四档语料 0 例（E-0043 直方图）——
 /// 无真档样本即无法验证，按仓库纪律不猜实现，一律显式报错。`0x40`/`0x80` 已证是同一
 /// 被调 `FUN_15015820` 的 1/2 通道包装（仅 `push 1` / `push 2` 之差），`0x01` 是独立函数。
-fn decompress_marked(
+pub(crate) fn decompress_marked(
     marker: u8,
     payload: &[u8],
     expect: usize,
@@ -423,7 +424,7 @@ fn decompress_marked(
 
 /// 基名提取（FUN_15022d20 + FUN_1503a610 strrchr 语义，E-0007）：
 /// 最后一个 ':' 之后、再最后一个 '\' 之后。
-fn base_name(name: &[u8]) -> &[u8] {
+pub fn base_name(name: &[u8]) -> &[u8] {
     let mut p = name;
     if let Some(i) = p.iter().rposition(|&b| b == b':') {
         p = &p[i + 1..];
