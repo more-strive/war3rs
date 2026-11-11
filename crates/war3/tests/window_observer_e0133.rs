@@ -397,8 +397,9 @@ fn regrow_gate_boundaries() {
 
 #[test]
 fn walk_tail_gate_and_regrow() {
-    // 派发收尾门：旗标==0 ∧ 快照<当前 → 重排（内层门再判）。
-    // Reenter 注入计数增长（重入注册的 FUN_6f0566b0 效果）。
+    // E-0141 后语义：重排可在两路触发——插入收尾（FUN_6f0566b0 尾 jcc
+    // FUN_6f055fd0）与派发收尾（旗标==0 ∧ 快照<当前）。重排真重分布
+    // （rehash 摘链重桶保序，E-0141 定案）。
     let mut tbl = ObserverTable::new(TableInit {
         flag: 0,
         mask: 1,
@@ -408,28 +409,11 @@ fn walk_tail_gate_and_regrow() {
     let mut hd = Handlers::default();
     let key = 0x4009_0064;
     register_or_replace(&mut tbl, &mut pool, &mut hd, key, 1, Some(0xA1)); // count=1
+    register_or_replace(&mut tbl, &mut pool, &mut hd, key + 4, 2, Some(0xA2)); // count=2
+    register_or_replace(&mut tbl, &mut pool, &mut hd, key + 8, 3, Some(0xA3)); // count=3
+    assert_eq!(tbl.mask, 1, "count=3 < 1×4：三次注册路径均未触发");
 
-    // mask=1：门需 count≥4——快照 1 + Reenter×1 = 2 < 4：门过（快照<当前）
-    // 但内层门阻（Call::WalkTailGate 有、Regrow 无）。
-    let mut ev = GlueEvent {
-        key,
-        ..Default::default()
-    };
-    walk(
-        &mut tbl,
-        &mut pool,
-        key,
-        &mut ev,
-        &mut dq(vec![WalkOutcome::Reenter(true)]),
-    );
-    assert!(tbl.calls.contains(&Call::WalkTailGate));
-    assert!(!tbl.calls.iter().any(|c| matches!(c, Call::Regrow(..))));
-    assert_eq!(tbl.mask, 1); // 未倍增
-
-    // 再推过内层门：桶内 1 节点 → 1 次命中弹 1 个 Reenter。补注册一节点
-    // （count=3、桶 2 节点），walk 命中 1 次 Reenter → count=4 ≥ 1×4 →
-    // 内层门过 → 倍增+挂起。
-    register_or_replace(&mut tbl, &mut pool, &mut hd, key + 4, 2, Some(0xA2)); // count=3
+    // 派发收尾门（快照 3 + Reenter×1 = 4 ≥ 1×4）→ 内层门过 → 真重分布。
     let mut ev = GlueEvent {
         key,
         ..Default::default()
@@ -441,13 +425,42 @@ fn walk_tail_gate_and_regrow() {
         &mut ev,
         &mut dq(vec![WalkOutcome::Reenter(false)]),
     );
+    assert!(tbl.calls.contains(&Call::WalkTailGate));
     assert!(tbl.calls.iter().any(|c| matches!(c, Call::Regrow(1, 2))));
     assert_eq!(tbl.mask, 2);
-    // rehash 未解（未决②）：节点挂起、不重分布——显式降级面。
-    assert_eq!(tbl.parked.len(), 2);
-    assert!(tbl.buckets.iter().all(|b| b.is_empty()));
+    // rehash（E-0141）：三节点按键&(新掩码−1) 重分布（保序）；无挂起。
+    assert!(tbl.parked.is_empty());
+    let total: usize = tbl.buckets.iter().map(|b| b.len()).sum();
+    assert_eq!(total, 3);
+    // key+8（低 2 位=0）与 key/key+4（低 2 位=0）同桶——mask=1→2 后
+    // key+4 的低 2 位 = 0x64&3=0 / 0x68&3=0 …… 0x64、0x68、0x6c 低两位
+    // 分别 0、0、0——三键仍同桶（键差 4 的倍数）。
+    let idx = (key & 1) as usize;
+    assert_eq!(tbl.buckets[idx].len(), 3, "三键同桶且注册序保持");
+    let values: Vec<u32> = tbl.buckets[idx].iter().map(|n| n.value).collect();
+    assert_eq!(values, vec![1, 2, 3], "rehash 重插保序（E-0141）");
 
-    // 旗标==1：收尾门不走（无 WalkTailGate）。
+    // 插入路径触发（FUN_6f0566b0 尾 jcc）：mask=2、count=4 → 第 5 次注册
+    // 后 count=5 ≥ 2×4=8? 否。推到 8：再注册 4 个（count=8）→ 注册路径
+    // count 达 8 时触发 Regrow(2,4)。
+    for i in 0..4u32 {
+        register_or_replace(
+            &mut tbl,
+            &mut pool,
+            &mut hd,
+            key + 0x40 + i * 4,
+            10 + i,
+            Some(0xB0 + i),
+        );
+    }
+    // count 演进：4→5→6→7→8；mask=2 门=8 → 第 4 次注册（count=8）触发。
+    assert!(
+        tbl.calls.iter().any(|c| matches!(c, Call::Regrow(2, 4))),
+        "插入路径重排（FUN_6f0566b0 jcc）触发 mask 2→4"
+    );
+    assert_eq!(tbl.mask, 4);
+
+    // 旗标==1：派发收尾门不走。
     let mut tbl2 = ObserverTable::new(TableInit {
         flag: 1,
         mask: 1,
@@ -473,10 +486,6 @@ fn walk_tail_gate_and_regrow() {
     );
     assert!(!tbl2.calls.contains(&Call::WalkTailGate));
 }
-
-// ---------------------------------------------------------------------------
-// ⑥ 池语义（FUN_6f04d150/1f0：LIFO/活跃计数）
-// ---------------------------------------------------------------------------
 
 #[test]
 fn pool_lifecycle() {

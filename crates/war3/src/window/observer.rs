@@ -22,11 +22,12 @@
 //! - [`category_key_family`]/[`aggregate_register`]：类别键族分流与聚合
 //!   注册（事实⑦⑧）。
 //!
-//! **未证处不实现**（e0133.md 未决①②③+边界）：`FUN_6f0566b0` 插入收尾
-//! 体（计数维护=反推闭合）、`FUN_6f0567e0` rehash 走查（重排后节点重
-//! 分布）、`FUN_6f056e00` 注销原语体、`FUN_6f055d30` 真表构造器（初值
-//! 未证→显式初值参数）、`FUN_6f0566c0` 走查前置 helper 与走查域引用件、
-//! handler 回调（槽3）逐句、运行期行为。
+//! **未证处不实现**（e0133.md 未决①②③已由 E-0141 零桥转录收口：
+//! 插入收尾=inc word[+2]+jcc 重排、rehash=摘链重桶保序+消亡无条件回收、
+//! 注销=双匹配软硬摘链+计数回绕减一、真表初值=0x400 打包——均已落模型）。
+//! 剩余边界：`FUN_6f056d10` rehash 迭代器 init（遍历起点，模型以桶序
+//! 承载）、`FUN_6f0566c0` 走查前置 helper 与走查域引用件、`FUN_6f056d60`
+//! splice 体内部、handler 回调（槽3）逐句、运行期行为。
 
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
@@ -46,15 +47,24 @@ pub mod targets {
     pub const TABLE_GETTER: usize = 0x6F05_65E0;
     /// 真表构造器 `FUN_6f055d30`（**体未转录**；初值未证→模型显式参数）。
     pub const TABLE_CTOR: usize = 0x6F05_5D30;
-    /// 插入收尾 `FUN_6f0566b0`（ecx=真表；**体未转录**，计数维护反推闭合）。
+    /// 插入收尾 `FUN_6f0566b0`（ecx=真表；E-0141 定案：`inc word [真表+2]`
+    /// + 条件跳重排 `FUN_6f055fd0`——插入路径亦触发重排检查）。
     pub const INSERT_TAIL_MAINT: usize = 0x6F05_66B0;
+    /// 真表初值打包字 `mov [esi],0x400`（FUN_6f055d30：旗标 0/掩码 4/计数 0）。
+    pub const TABLE_INIT_PACKED: u32 = 0x400;
+    /// 注销收尾计数维护 `FUN_6f0562c0`（`add word [ecx+2], 0xffff` = u16
+    /// 回绕减一；E-0141 定案）。
+    pub const COUNT_DEC_HELPER: usize = 0x6F05_62C0;
+    /// 注销续段 `0x6f056e20`（FUN_6f056e00 非空路尾跳目标；E-0141 转录）。
+    pub const UNREGISTER_BODY: usize = 0x6F05_6E20;
     /// 派发走查前置 helper `FUN_6f0566c0`（走查域引用件供给；体未转录）。
     pub const WALK_PRE_HELPER: usize = 0x6F05_66C0;
     /// 哨兵拆链清理 `FUN_6f056d60`（派发收尾；体未转录）。
     pub const SENTINEL_SPLICE: usize = 0x6F05_6D60;
     /// 走查后 helper `FUN_6f0562d0`（体未转录）。
     pub const WALK_POST_HELPER: usize = 0x6F05_62D0;
-    /// rehash 走查 `FUN_6f0567e0`（**体未解**→重分布不实现）。
+    /// rehash 走查 `FUN_6f0567e0`（E-0141 定案：迭代器驱动逐节点摘链→
+    /// 键&(新掩码−1) 重桶锚插保序；消亡节点无条件池回收——无旗标门）。
     pub const REHASH_WALK: usize = 0x6F05_67E0;
 
     // ---- 全局池（E-0115 事实⑤） ----
@@ -95,7 +105,8 @@ pub mod targets {
     pub const SIBLING_6A_WRAPPER: usize = 0x6F0B_F0C0;
     /// 类别键族分流体 `FUN_6f0bf020`。
     pub const FAMILY_ROUTER: usize = 0x6F0B_F020;
-    /// 注销原语 `FUN_6f056e00`（体未转录→调用形状记录）。
+    /// 注销原语 `FUN_6f056e00`（前段：宿主 +8 真表空门；续段 0x6f056e20
+    /// ——双匹配〔值=0 通配〕/旗标==0 硬摘链 vs ≠0 软标记，E-0141 定案）。
     pub const UNREGISTER_PRIMITIVE: usize = 0x6F05_6E00;
     /// 聚合注册三位点（E-0117 事实①：宿主自挂标准控件键桶）。
     pub const AGGREGATE_SITES: [usize; 3] = [0x6F0B_27A1, 0x6F0B_3853, 0x6F0B_393C];
@@ -157,6 +168,8 @@ pub enum Call {
     InsertTailMaint,
     /// 派发收尾重排门通过（旗标==0 ∧ 快照<当前）。
     WalkTailGate,
+    /// 注销收尾计数维护 `FUN_6f0562c0`（+0xffff 回绕减一）。
+    UnregisterTailMaint,
     /// 重排三步执行（旧掩码→新掩码；rehash 未解→节点挂起）。
     Regrow(u8, u8),
 }
@@ -252,18 +265,29 @@ pub struct ObserverTable {
     pub count: u16,
     /// +4 桶表（桶索引 = 键 & (掩码−1)）。
     pub buckets: Vec<Vec<Node>>,
-    /// 重排挂起节点（rehash 未解→不重分布，未决②；非空=表已降级）。
+    /// 重排挂起节点（历史遗留字段：E-0141 前 rehash 未解时的降级承载；
+    /// 现 regrow 真重分布，此字段恒空——保留以兼容既有构造面）。
     pub parked: Vec<Node>,
     /// 调用/效果记录（断言面）。
     pub calls: Vec<Call>,
 }
 
-/// 真表显式初值（FUN_6f055d30 体未转录→初值不猜，构造方给定）。
+/// 真表初值（FUN_6f055d30 定案：`mov [esi],0x400`——旗标 0/掩码 4/
+/// 计数 0 打包；显式参数保留以覆盖非默认测试场景）。
 #[derive(Debug, Clone, Copy)]
 pub struct TableInit {
     pub flag: u8,
     pub mask: u8,
     pub count: u16,
+}
+
+impl TableInit {
+    /// FUN_6f055d30 定案初值（0x400 逐字段解包）。
+    pub const DEFAULT: TableInit = TableInit {
+        flag: 0,
+        mask: 4,
+        count: 0,
+    };
 }
 
 impl ObserverTable {
@@ -385,8 +409,9 @@ pub fn register_or_replace(
             let events = write_sequence(handlers, &mut node, key, value, handler);
             table.calls.extend(events);
             table.buckets[idx].push(node);
-            table.count = table.count.saturating_add(1); // FUN_6f0566b0 反推（未决①）
+            table.count = table.count.saturating_add(1); // FUN_6f0566b0：inc word[真表+2]（E-0141 逐指）
             table.calls.push(Call::InsertTailMaint);
+            table.regrow(pool); // FUN_6f0566b0 尾 jcc FUN_6f055fd0：插入路径重排检查（重排体自判门）
             RegisterOutcome::Inserted
         }
     }
@@ -503,15 +528,37 @@ pub fn regrow_gate(count: u16, mask: u8) -> bool {
 impl ObserverTable {
     /// 重排三步（FUN_6f055fd0 门内）：释放旧桶表（free 池）→ 分配新桶表
     /// （alloc 池、memset=1）→ 掩码倍增（`add bl,bl`）→ rehash 走查
-    /// `FUN_6f0567e0`（**体未解**：节点挂起不重分布，未决②）。
-    pub fn regrow(&mut self, _pool: &mut NodePool) {
+    /// `FUN_6f0567e0`（E-0141 定案：迭代器驱动逐节点摘链 → 键&(新掩码−1)
+    /// 重桶锚插**保注册序**；消亡节点〔handler==0〕无条件池回收——无旗标门）。
+    ///
+    /// 遍历起点=FUN_6f056d10 迭代器 init 未转录：模型以桶序（0..n）承载，
+    /// 对单新桶内节点次序的影响仅在跨旧桶合并时（边界记录于 e0141.md）。
+    pub fn regrow(&mut self, pool: &mut NodePool) {
         if !regrow_gate(self.count, self.mask) {
             return;
         }
         let old_mask = self.mask;
-        self.parked.extend(self.buckets.drain(..).flatten());
+        let all: Vec<Node> = self.buckets.drain(..).flatten().collect(); // 旧桶表释放（FUN_6f04d1f0）
         self.mask = self.mask.wrapping_mul(2); // add bl,bl（门内 mask<0x40 → ≤0x7e）
-        self.buckets = vec![Vec::new(); self.mask as usize];
+        self.buckets = vec![Vec::new(); self.mask as usize]; // 新桶表（FUN_6f04d150 memset=1）
+        let mut freed = Vec::new();
+        for node in all {
+            match node.handler {
+                None => {
+                    // rehash 消亡路（0x6f056810-830）：无条件回收（无旗标门）
+                    freed.push(node.pool_id);
+                    self.calls.push(Call::NodeFree);
+                }
+                Some(_) => {
+                    // 重桶锚插（0x6f05683a-85b）：键&(新掩码−1)
+                    let idx = (node.key & (self.mask as u32).wrapping_sub(1)) as usize;
+                    self.buckets[idx].push(node);
+                }
+            }
+        }
+        for id in freed {
+            pool.free(id); // FUN_6f04d1f0（池 0x6fbb8784）
+        }
         self.calls.push(Call::Regrow(old_mask, self.mask));
     }
 }
@@ -537,6 +584,76 @@ pub fn lazy_get(
     host.table.as_mut()
 }
 
+/// 注销原语（`FUN_6f056e00` 前段宿主 +8 真表空门 → 续段 `0x6f056e20`；
+/// E-0141 定案）。
+///
+/// 哨兵走查双匹配：`node.key == key` ∧（`value == 0` **通配** ∨
+/// `value == node.handler`——0x6f056ed6-eed）；命中单节点即停：
+/// - **旗标==0**（硬摘链，0x6f056f2c-66f）：handler 引用计数 dec（归零
+///   自删）→ 摘链（FUN_6f056d60 splice）→ 池回收；
+/// - **旗标≠0**（软标记，0x6f056f71-98f）：handler 引用计数 dec → 节点
+///   +8 置空（`mov [ebx],0`）成为消亡节点——物理节点保留，待后续插入/
+///   派发体摘链回收。
+///
+/// 走查中消亡节点在旗标==0 时顺手摘链+回收（同插入体）；收尾命中时调
+/// `FUN_6f0562c0` 计数回绕减一。返回是否命中。
+pub fn unregister(
+    table: &mut ObserverTable,
+    pool: &mut NodePool,
+    handlers: &mut Handlers,
+    key: u32,
+    value: u32,
+) -> bool {
+    let idx = table.bucket_index(key);
+    let mut freed: Vec<u32> = Vec::new();
+    let mut hit = false;
+    let mut i = 0;
+    while i < table.buckets[idx].len() {
+        let node = table.buckets[idx][i];
+        match node.handler {
+            None => {
+                // 消亡节点：旗标==0 顺手摘链+回收（0x6f056e7a-c9，同插入体）
+                if table.flag == 0 {
+                    table.calls.push(Call::DetachDead);
+                    table.buckets[idx].remove(i);
+                    freed.push(node.pool_id);
+                    table.calls.push(Call::NodeFree);
+                    continue;
+                }
+                i += 1; // 旗标≠0 保留
+            }
+            Some(h) => {
+                let matched = node.key == key && (value == 0 || value == h);
+                if matched {
+                    hit = true;
+                    let deleted = handlers.dec(h); // 两路共通 dec（0x6f056f4c/771）
+                    table.calls.push(Call::HandlerDec(h, deleted));
+                    if table.flag == 0 {
+                        // 硬摘链+池回收
+                        table.buckets[idx].remove(i);
+                        freed.push(node.pool_id);
+                        table.calls.push(Call::NodeFree);
+                    } else {
+                        // 软标记：+8 置空成消亡节点（0x6f056f85）
+                        table.buckets[idx][i].handler = None;
+                    }
+                    break; // 单一匹配即停（[ebp-0x10]=1 退出路）
+                }
+                i += 1;
+            }
+        }
+    }
+    for id in freed {
+        pool.free(id);
+    }
+    if hit {
+        // FUN_6f0562c0：add word[真表+2], 0xffff（u16 回绕减一）
+        table.count = table.count.wrapping_sub(1);
+        table.calls.push(Call::UnregisterTailMaint);
+    }
+    hit
+}
+
 /// 类别键族分流（`FUN_6f0bf020(this,arg1,arg2,arg3)`，事实⑦）：
 /// arg2∧arg3 全非零 → 槽2 注册展开 `slot2(0x40090064, arg1, arg2)`；
 /// 任一为零 → 注销原语 `FUN_6f056e00(0x40090064, arg2)`（体未转录→
@@ -545,7 +662,8 @@ pub fn lazy_get(
 pub enum FamilyAction {
     /// `vt[2](0x40090064, arg1, arg2)`（CControl 主 vt +8=FUN_6f056af0）。
     Register { key: u32, value: u32, handler: u32 },
-    /// `FUN_6f056e00(0x40090064, arg2)`（注销原语调用形状）。
+    /// `FUN_6f056e00(0x40090064, arg2)`（注销原语——E-0141 定案，模型见
+    /// [`unregister`]：双匹配/通配/软硬摘链）。
     Unregister { key: u32, value: u32 },
 }
 

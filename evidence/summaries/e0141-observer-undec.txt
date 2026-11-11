@@ -1,0 +1,327 @@
+# E-0141 观察者未决四体零桥转录（Game.dll e04d1716603c075e）
+
+## FUN_6f0566b0（插入收尾；E-0133 未决①）（0x6f0566b0） 指令级转录
+  6f0566b0  inc      word [ecx+2]
+  6f0566b5  cmp      [eax], eax
+  6f0566b7  jcc32    0x6f055fd0
+  6f0566bd  ret      
+
+## FUN_6f0567e0（rehash 走查；E-0133 未决②）（0x6f0567e0） 指令级转录
+  6f0567e0  push     ebp
+  6f0567e1  mov      ebp, esp
+  6f0567e3  push     ecx
+  6f0567e4  push     ebx
+  6f0567e5  mov      edx, ecx
+  6f0567e7  push     esi
+  6f0567e8  push     edi
+  6f0567e9  mov      edi, [ebp+0x8]
+  6f0567ec  movzx    ebx, byte [edx+0x1]
+  6f0567f0  mov      [ebp-0x4], edx
+  6f0567f3  dec      ebx
+  6f0567f4  mov      ecx, [edi]
+  6f0567f6  test     ecx, ecx
+  6f0567f8  je       0x6f05685d
+  6f0567fa  mov      esi, [ecx]
+  6f0567fc  mov      eax, [esi]
+  6f0567fe  mov      [ecx], eax
+  6f056800  cmp      esi, [edi]
+  6f056802  jne      0x6f05680a
+  6f056804  mov      [edi], 0x0
+  6f05680a  mov      [esi], 0x0
+  6f056810  cmp      [esi+0x8], 0x0
+  6f056814  jne      0x6f05683a
+  6f056816  mov      ecx, [esi+0x8]
+  6f056819  test     ecx, ecx
+  6f05681b  je       0x6f056826
+  6f05681d  dec      [ecx+0x4]
+  6f056820  jne      0x6f056826
+  6f056822  mov      eax, [ecx]
+  6f056824  call     [eax]
+  6f056826  push     0x0
+  6f056828  push     0x0
+  6f05682a  push     esi
+  6f05682b  mov      ecx, 0x6fbb8784
+  6f056830  call     0x6f04d1f0
+  6f056835  mov      edx, [ebp-0x4]
+  6f056838  jmp      0x6f0567f4
+  6f05683a  mov      ecx, [esi+0x4]
+  6f05683d  mov      eax, [edx+0x4]
+  6f056840  and      ecx, ebx
+  6f056842  lea      ecx, [eax+ecx*4]
+  6f056845  mov      eax, [ecx]
+  6f056847  test     eax, eax
+  6f056849  je       0x6f056857
+  6f05684b  mov      eax, [eax]
+  6f05684d  mov      [esi], eax
+  6f05684f  mov      eax, [ecx]
+  6f056851  mov      [eax], esi
+  6f056853  mov      [ecx], esi
+  6f056855  jmp      0x6f0567f4
+  6f056857  mov      [esi], esi
+  6f056859  mov      [ecx], esi
+  6f05685b  jmp      0x6f0567f4
+  6f05685d  pop      edi
+  6f05685e  pop      esi
+  6f05685f  pop      ebx
+  6f056860  mov      esp, ebp
+  6f056862  pop      ebp
+  6f056863  ret      0x4
+
+## FUN_6f056e00（注销原语前段；E-0133 未决③）（0x6f056e00） 指令级转录
+  6f056e00  push     ebp
+  6f056e01  mov      ebp, esp
+  6f056e03  mov      ecx, [ecx+0x8]
+  6f056e06  test     ecx, ecx
+  6f056e08  je       0x6f056e10
+  6f056e0a  pop      ebp
+  6f056e0b  jmp      0x6f056e20
+  6f056e10  pop      ebp
+  6f056e11  ret      0x8
+
+## FUN_6f056e20（注销原语续段；非空路尾跳目标）（0x6f056e20） 指令级转录
+  6f056e20  push     ebp
+  6f056e21  mov      ebp, esp
+  6f056e23  sub      esp, 0x20
+  6f056e26  mov      eax, ecx
+  6f056e28  mov      [ebp-0x10], 0x0
+  6f056e2f  mov      [ebp-0x14], eax
+  6f056e32  push     esi
+  6f056e33  push     edi
+  6f056e34  movzx    edx, byte [eax+0x1]
+  6f056e38  mov      eax, [eax+0x4]
+  6f056e3b  dec      edx
+  6f056e3c  and      edx, [ebp+0x8]
+  6f056e3f  mov      edi, [eax+edx*4]
+  6f056e42  lea      edx, [eax+edx*4]
+  6f056e45  mov      [ebp-0xc], 0x0
+  6f056e4c  mov      ecx, edx
+  6f056e4e  mov      [ebp-0x4], edx
+  6f056e51  mov      [ebp-0x20], ecx
+  6f056e54  mov      [ebp-0x1c], edi
+  6f056e57  test     edi, edi
+  6f056e59  je       0x6f056e5f
+  6f056e5b  mov      esi, [edi]
+  6f056e5d  jmp      0x6f056e61
+  6f056e5f  xor      esi, esi
+  6f056e61  mov      [ebp-0x18], esi
+  6f056e64  mov      [ebp-0x8], esi
+  6f056e67  test     esi, esi
+  6f056e69  jcc32    0x6f056f24
+  6f056e6f  push     ebx
+  6f056e70  mov      eax, [esi+0x8]
+  6f056e73  lea      ebx, [esi+0x8]
+  6f056e76  test     eax, eax
+  6f056e78  jne      0x6f056ed6
+  6f056e7a  mov      eax, [ebp-0x14]
+  6f056e7d  cmp      byte [eax], 0x0
+  6f056e80  jne      0x6f056ef6
+  6f056e82  mov      eax, [ebp-0x4]
+  6f056e85  mov      edx, esi
+  6f056e87  mov      ecx, [esi]
+  6f056e89  mov      [edi], ecx
+  6f056e8b  mov      eax, [eax]
+  6f056e8d  cmp      esi, eax
+  6f056e8f  jne      0x6f056ea3
+  6f056e91  cmp      edi, eax
+  6f056e93  mov      eax, [ebp-0x4]
+  6f056e96  jne      0x6f056e9d
+  6f056e98  xor      edi, edi
+  6f056e9a  mov      [ebp-0x1c], edi
+  6f056e9d  mov      [eax], edi
+  6f056e9f  xor      esi, esi
+  6f056ea1  jmp      0x6f056ea5
+  6f056ea3  mov      esi, ecx
+  6f056ea5  mov      [edx], 0x0
+  6f056eab  mov      ecx, [ebx]
+  6f056ead  mov      [ebp-0x18], esi
+  6f056eb0  test     ecx, ecx
+  6f056eb2  je       0x6f056ebd
+  6f056eb4  dec      [ecx+0x4]
+  6f056eb7  jne      0x6f056ebd
+  6f056eb9  mov      eax, [ecx]
+  6f056ebb  call     [eax]
+  6f056ebd  push     0x0
+  6f056ebf  push     0x0
+  6f056ec1  push     [ebp-0x8]
+  6f056ec4  mov      ecx, 0x6fbb8784
+  6f056ec9  call     0x6f04d1f0
+  6f056ece  mov      ecx, [ebp-0x20]
+  6f056ed1  mov      edx, [ebp-0x4]
+  6f056ed4  jmp      0x6f056f04
+  6f056ed6  mov      edi, [ebp+0x8]
+  6f056ed9  cmp      [esi+0x4], edi
+  6f056edc  jne      0x6f056ef6
+  6f056ede  mov      edi, [ebp+0xc]
+  6f056ee1  test     edi, edi
+  6f056ee3  je       0x6f056f2c
+  6f056ee5  cmp      eax, edi
+  6f056ee7  je       0x6f056f2c
+  6f056ee9  cmp      [ebp-0xc], 0x0
+  6f056eed  mov      [ebp-0x10], 0x1
+  6f056ef4  jne      0x6f056f23
+  6f056ef6  mov      edi, esi
+  6f056ef8  mov      [ebp-0x1c], edi
+  6f056efb  cmp      esi, [ecx]
+  6f056efd  je       0x6f056f0f
+  6f056eff  mov      esi, [esi]
+  6f056f01  mov      [ebp-0x18], esi
+  6f056f04  mov      [ebp-0x8], esi
+  6f056f07  test     esi, esi
+  6f056f09  jcc32    0x6f056e70
+  6f056f0f  cmp      [ebp-0xc], 0x0
+  6f056f13  je       0x6f056f23
+  6f056f15  cmp      [ebp-0x10], 0x0
+  6f056f19  jne      0x6f056f23
+  6f056f1b  mov      ecx, [ebp-0x14]
+  6f056f1e  call     0x6f0562c0
+  6f056f23  pop      ebx
+  6f056f24  pop      edi
+  6f056f25  pop      esi
+  6f056f26  mov      esp, ebp
+  6f056f28  pop      ebp
+  6f056f29  ret      0x8
+  6f056f2c  mov      eax, [ebp-0x14]
+  6f056f2f  mov      [ebp-0xc], 0x1
+  6f056f36  cmp      byte [eax], 0x0
+  6f056f39  jne      0x6f056f71
+  6f056f3b  lea      eax, [ebp-0x20]
+  6f056f3e  mov      ecx, edx
+  6f056f40  push     eax
+  6f056f41  call     0x6f056d60
+  6f056f46  mov      ecx, [ebx]
+  6f056f48  test     ecx, ecx
+  6f056f4a  je       0x6f056f55
+  6f056f4c  dec      [ecx+0x4]
+  6f056f4f  jne      0x6f056f55
+  6f056f51  mov      eax, [ecx]
+  6f056f53  call     [eax]
+  6f056f55  push     0x0
+  6f056f57  push     0x0
+  6f056f59  push     [ebp-0x8]
+  6f056f5c  mov      ecx, 0x6fbb8784
+  6f056f61  call     0x6f04d1f0
+  6f056f66  mov      esi, [ebp-0x18]
+  6f056f69  mov      edi, [ebp-0x1c]
+  6f056f6c  mov      ecx, [ebp-0x20]
+  6f056f6f  jmp      0x6f056f9b
+  6f056f71  mov      ecx, [ebx]
+  6f056f73  test     ecx, ecx
+  6f056f75  je       0x6f056f80
+  6f056f77  dec      [ecx+0x4]
+  6f056f7a  jne      0x6f056f80
+  6f056f7c  mov      eax, [ecx]
+  6f056f7e  call     [eax]
+  6f056f80  mov      ecx, [ebp-0x20]
+  6f056f83  mov      edi, esi
+  6f056f85  mov      [ebx], 0x0
+  6f056f8b  mov      [ebp-0x1c], edi
+  6f056f8e  cmp      esi, [ecx]
+  6f056f90  jne      0x6f056f96
+  6f056f92  xor      esi, esi
+  6f056f94  jmp      0x6f056f98
+  6f056f96  mov      esi, [esi]
+  6f056f98  mov      [ebp-0x18], esi
+  6f056f9b  cmp      [ebp-0x10], 0x0
+  6f056f9f  jne      0x6f056f23
+  6f056fa1  mov      edx, [ebp-0x4]
+  6f056fa4  jmp      0x6f056f04
+  6f056fa9  int3     
+  6f056faa  int3     
+  6f056fab  int3     
+  6f056fac  int3     
+  6f056fad  int3     
+  6f056fae  int3     
+  6f056faf  int3     
+  6f056fb0  int3     
+  6f056fb1  int3     
+  6f056fb2  int3     
+  6f056fb3  int3     
+  6f056fb4  int3     
+  6f056fb5  int3     
+  6f056fb6  int3     
+  6f056fb7  int3     
+  6f056fb8  int3     
+  6f056fb9  int3     
+  6f056fba  int3     
+  6f056fbb  int3     
+  6f056fbc  int3     
+  6f056fbd  int3     
+  6f056fbe  int3     
+  6f056fbf  int3     
+  6f056fc0  push     ebp
+  6f056fc1  mov      ebp, esp
+  6f056fc3  push     -0x1
+  6f056fc5  push     0x6f8b0d9e
+  6f056fca  mov      eax, dword fs:[0x0]
+  6f056fd0  push     eax
+  6f056fd1  push     ecx
+  6f056fd2  push     esi
+  6f056fd3  mov      eax, [0x6fb6a774]
+  6f056fd8  xor      eax, ebp
+  6f056fda  push     eax
+  6f056fdb  lea      eax, [ebp-0xc]
+  6f056fde  mov      dword fs:[0x0], eax
+  6f056fe4  mov      esi, ecx
+  6f056fe6  mov      [ebp-0x10], esi
+  6f056fe9  call     0x6f157040
+  6f056fee  push     0x6f1571f0
+  6f056ff3  push     0x6f157100
+  6f056ff8  push     0x8
+  6f056ffa  push     0xc
+  6f056ffc  lea      eax, [esi+0x20]
+  6f056fff  mov      [ebp-0x4], 0x0
+  6f057006  push     eax
+  6f057007  call     0x6f771ab4
+  6f05700c  push     0x6f057130
+  6f057011  push     0x6f057050
+  6f057016  push     0x8
+  6f057018  push     0xc
+  6f05701a  lea      eax, [esi+0x80]
+
+## FUN_6f0562c0（注销收尾计数维护；0x6f056f1e 调用）（0x6f0562c0） 指令级转录
+  6f0562c0  mov      eax, 0xffff
+  6f0562c5  add      word [ecx+2], ax
+  6f0562ca  int3     
+  6f0562cb  int3     
+  6f0562cc  int3     
+  6f0562cd  int3     
+  6f0562ce  int3     
+  6f0562cf  int3     
+  6f0562d0  dec      [ecx]
+  6f0562d2  ret      
+
+## FUN_6f055d30（真表构造器；初值）（0x6f055d30） 指令级转录
+  6f055d30  push     esi
+  6f055d31  mov      esi, ecx
+  6f055d33  mov      ecx, 0x6fbb8798
+  6f055d38  push     -0x2
+  6f055d3a  push     0x6fb7b5e0
+  6f055d3f  push     0x1
+  6f055d41  mov      [esi], 0x400
+  6f055d47  call     0x6f04d150
+  6f055d4c  mov      [esi+0x4], eax
+  6f055d4f  mov      eax, esi
+  6f055d51  pop      esi
+  6f055d52  ret      
+
+## 摘要
+断言 18/18 通过
+  [PASS] Game.dll sha256 基线一致 e04d1716603c075e
+  [PASS] FUN_6f0566b0（插入收尾；E-0133 未决①） @0x6f0566b0 非空转录
+  [PASS] 未决①定案：FUN_6f0566b0 = inc word [真表+2]
+  [PASS] 插入收尾条件跳重排 FUN_6f055fd0 在场
+  [PASS] 插入收尾有 ret（独立体）
+  [PASS] FUN_6f0567e0（rehash 走查；E-0133 未决②） @0x6f0567e0 非空转录
+  [PASS] rehash 消亡路池回收（0x6fbb8784）在场
+  [PASS] rehash 走查体规模 ≥8 指令（可判定性前提）
+  [PASS] FUN_6f056e00（注销原语前段；E-0133 未决③） @0x6f056e00 非空转录
+  [PASS] 注销前段：宿主 +8 真表空门在场
+  [PASS] FUN_6f056e20（注销原语续段；非空路尾跳目标） @0x6f056e20 非空转录
+  [PASS] 注销续段与节点池族关联（若直接触池）
+  [PASS] 注销续段规模 ≥8 指令
+  [PASS] FUN_6f0562c0（注销收尾计数维护；0x6f056f1e 调用） @0x6f0562c0 非空转录
+  [PASS] 注销收尾：真表 +2 计数 dec 写点在场（word 域）
+  [PASS] FUN_6f055d30（真表构造器；初值） @0x6f055d30 非空转录
+  [PASS] 构造器初值立即数 0x400（旗标 0/掩码 4/计数 0 打包）在场
+  [PASS] 构造器有 ret（独立体）
+
