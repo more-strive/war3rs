@@ -2153,6 +2153,8 @@ CBattleNetChatEditBox              .?AV TD 0x6fb8a1b4 -> COL 0x6fa80a10 off=0xb4
   resolve 0x6f295881 -> not_in_procedure
   raw out-20261111083540-e118b-cores-jtx4.json sha256 0833f4b73930d0c80f7bbe0064c3b6a71df8fed9dc56465b9b456fd97a3d65c3
   batch_decompile 25/25 ok
+  raw out-20261111084709-e118c-handlers-xrhe.json sha256 a43fbbdd59930ae9d94a69d6f5517cb10bf06ecca0fa7e5ba7da709723a2bf4f
+  batch_decompile 109/109 ok
 
 == 6b. vtable 写入点归属聚合（宿主函数 <- 引用点） ==
   0x6f287b90 <- 0x6f287bd5 0x6f287bdf

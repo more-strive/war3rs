@@ -1,0 +1,209 @@
+E-0118 Battle.net 屏板 slot3 case 逐语义表（parse_e118_cases.py v1，签名分类+注册对交叉）
+raw: out-20261111083540-e118b-cores-jtx4.json / out-20261111084709-e118c-handlers-xrhe.json
+raw sha256: 0833f4b73930d0c80f7bbe0064c3b6a71df8fed9dc56465b9b456fd97a3d65c3 / a43fbbdd59930ae9d94a69d6f5517cb10bf06ecca0fa7e5ba7da709723a2bf4f
+Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+分发体: Main 0x6f2d0db0(26 case)/Chatroom 0x6f2d0270(8)/ChatPanel 0x6f2cfbc0(67)；下行注册对源=E-0102 表([15] regs=10/[16] regs=0)
+签名图例: 切屏=调 FUN_6f2e6520；弹窗=调 FUN_6f090b00；578=Ordinal_578 查名
+
+== Main ==
+  case 0   FUN_6f2dca70  11行 [-] 注:TOSButton 注册对 0→条款面板装入(FUN_6f2ddbd0 面板族)
+        调: FUN_6f2ddbd0
+  case 1   FUN_6f2d9940  12行 [-] 注:NewAccountButton 1→注册面板族
+        调: FUN_6f0b0450 FUN_6f2ddbd0
+  case 2   FUN_6f2d9d30  22行 [-] 注:直发注册 FUN_6f0bf020=2→realm 回退链(E-0064)
+        调: FUN_6f0aedf0 FUN_6f0b0450 FUN_6f2ddbd0
+  case 3   FUN_6f2c9100  22行 [-] 注:ChangePasswordButton 3
+        调: FUN_6f0aedf0 FUN_6f0b0450 FUN_6f2ddbd0
+  case 4   FUN_6f2c90a0  22行 [-] 注:ChangeEmailButton 4
+        调: FUN_6f0aedf0 FUN_6f0b0450 FUN_6f2ddbd0
+  case 5   FUN_6f2dc710  37行 [弹窗] 注:LogonButton 5→弹窗+FUN_6f29e8f0 连接门
+        调: FUN_6f090b00 FUN_6f0aedf0 FUN_6f0b0450 FUN_6f29e8f0 FUN_6f30d990 FUN_6f30eda0 FUN_6f771125 FUN_6f792360
+  case 6   FUN_6f2d9160  89行 [弹窗] 注:偏好读(FUN_6f023e00/ed0 偏好单例)+设备判定弹窗(E-0064 槽11 族呼应)
+        调: FUN_6f023e00 FUN_6f023ed0 FUN_6f090b00 FUN_6f0aedf0 FUN_6f0b0450 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2e1be0
+  case 7   FUN_6f2dcaf0  22行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f0aa130 FUN_6f0be360 FUN_6f771125
+  case 8   FUN_6f2dca90  11行 [-] 注:AgreeButton 8→面板族
+        调: FUN_6f2ddbd0
+  case 9   FUN_6f2dcad0  11行 [-] 注:DisagreeButton 9→面板族
+        调: FUN_6f2ddbd0
+  case a   FUN_6f2ccc30  61行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f0aedf0 FUN_6f0b0450 FUN_6f29e8f0 FUN_6f30fa20 FUN_6f771125 FUN_6f7c0e00
+  case b   FUN_6f2c8e90  59行 [弹窗] 注:弹窗+FUN_6f30fa20(net 注册)
+        调: FUN_6f090b00 FUN_6f0b0450 FUN_6f29e8f0 FUN_6f30fa20 FUN_6f771125 FUN_6f7c0e00
+  case c   FUN_6f2ce290  26行 [-] 
+        调: FUN_6f09cca0 FUN_6f2ddbd0 FUN_6f2e3f10
+  case d   FUN_6f2cb1a0  12行 [-] 注:FUN_6f30d990 net 发送带
+        调: FUN_6f2e3f10 FUN_6f30d990 FUN_6f790350
+  case e   FUN_6f2cf640  54行 [-] 
+        调: FUN_6f09cca0
+  case f   FUN_6f2cf880   9行 [-] 注:FUN_6f33b500 音乐族(E-0008 音乐邻域)
+        调: FUN_6f2c8b10 FUN_6f33b500
+  case 10  FUN_6f2d9ae0  28行 [-] 注:OKButton 0x10→连接流程族(FUN_6f2c8540/8880/cf240/d9770)
+        调: FUN_6f2c8540 FUN_6f2c8880 FUN_6f2cf240 FUN_6f2d9770 FUN_6f2d9b80
+  case 11  FUN_6f2c8b10  37行 [-] 注:CancelButton 0x11→焦点+FUN_6f09dd80
+        调: FUN_6f09cca0 FUN_6f09dd80 FUN_6f2c84d0 FUN_6f2c8810 FUN_6f2cf1e0 FUN_6f2d9140 FUN_6f2d9710 FUN_6f2d9b30
+  case 12  FUN_6f2c8370  13行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f771125
+  case 13  FUN_6f2dd710  16行 [-] 注:FUN_6f2c07c0 GlueData 单例+FUN_6f2efac0
+        调: FUN_6f2c07c0 FUN_6f2cf510 FUN_6f2e3f10 FUN_6f2efac0
+  case 14  FUN_6f7c0e00  42行 [-] 
+  case 15  FUN_6f2e8470 102行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f09ca50 FUN_6f09cca0 FUN_6f09d2b0 FUN_6f0aa130 FUN_6f0b64b0 FUN_6f771125 FUN_6f7c0f10
+  case 16  FUN_6f2aeeb0  26行 [-] 
+        调: FUN_6f0a3300 FUN_6f186590 FUN_6f2e9660 FUN_6f2e9790 FUN_6f7c0480
+  case 17  FUN_6f0aedf0   9行 [-] 
+  case 18  FUN_6f2e9790  47行 [-] 
+        调: FUN_6f2c0920
+  case 19  FUN_6f2e6520  85行 [切屏|578] 注:SetScreen 核心 FUN_6f2e6520(E-0008)+framedef 错误串+战役族 FUN_6f209810/214220/215210=切战役屏
+        串: Error, framedef for \ |  not found! | %s_V%d
+        调: FUN_6f0909c0 FUN_6f18cb00 FUN_6f209810 FUN_6f214220 FUN_6f215210 FUN_6f2afb60 FUN_6f2b4880 FUN_6f2c0920
+== Chatroom ==
+  case 0   FUN_6f2ce1f0  10行 [-] 
+  case 1   FUN_6f2da5c0   8行 [-] 
+        调: FUN_6f2b4b40
+  case 2   FUN_6f2db2b0  44行 [-] 注:GlueData 单例+FUN_6f2df110/ec950/ee170 net 族
+        调: FUN_6f2c07c0 FUN_6f2df110 FUN_6f2ec950 FUN_6f2ee170
+  case 3   FUN_6f2db2a0   8行 [-] 
+        调: FUN_6f2ec950
+  case 4   FUN_6f2cf550  37行 [-] 
+        调: FUN_6f2c07c0 FUN_6f2c4150 FUN_6f30fa20 FUN_6f771125
+  case 6   FUN_6f2c82e0   7行 [-] 
+  case 7   FUN_6f2c82f0  17行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f771125
+  case 8   FUN_6f2dafd0 124行 [弹窗] 注:124 行大体：FUN_6f14d670/14d910/14df10=E-0094 消息宿主族交互
+        调: FUN_6f090b00 FUN_6f14d670 FUN_6f14d910 FUN_6f14df10 FUN_6f28db50 FUN_6f292320 FUN_6f292350 FUN_6f2b3530
+== ChatPanel ==
+  case 0   FUN_6f2dc560   8行 [-] 
+        调: FUN_6f2e3c40
+  case 1   FUN_6f2daa20  20行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2ee230 FUN_6f771125
+  case 2   FUN_6f2dcc00  20行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2e3c40 FUN_6f771125
+  case 3   FUN_6f2cdb90   8行 [-] 
+        调: FUN_6f2e3c40
+  case 4   FUN_6f2dd650  28行 [弹窗] 
+        调: FUN_6f023e00 FUN_6f023ed0 FUN_6f025a70 FUN_6f090b00 FUN_6f09cca0 FUN_6f29e8f0 FUN_6f2a22d0 FUN_6f2c07c0
+  case 7   FUN_6f2d6a80  28行 [弹窗] 
+        调: FUN_6f023e00 FUN_6f023ed0 FUN_6f025a70 FUN_6f090b00 FUN_6f09cca0 FUN_6f29e8f0 FUN_6f2a22d0 FUN_6f2c07c0
+  case 8   FUN_6f2da5d0  15行 [-] 
+        调: FUN_6f2c07c0 FUN_6f2c1880 FUN_6f2e3c40
+  case a   FUN_6f2c9160   8行 [-] 
+        调: FUN_6f2e8380
+  case b   FUN_6f2cf540   8行 [-] 
+        调: FUN_6f2e8380
+  case c   FUN_6f2daab0  20行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2e3c40 FUN_6f771125
+  case d   FUN_6f2d59d0   8行 [-] 
+        调: FUN_6f2ebda0
+  case e   FUN_6f2d6800  28行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f0aedf0 FUN_6f29e8f0 FUN_6f2a2300 FUN_6f2c4180 FUN_6f2e8380 FUN_6f771125
+  case f   FUN_6f2c80c0  15行 [-] 
+        调: FUN_6f2e8380
+  case 10  FUN_6f2c7170  16行 [-] 注:"BNET_STATUS_ANONSEARCH_CANCEL" 匿名搜索取消
+        串: BNET_STATUS_ANONSEARCH_CANCEL
+        调: FUN_6f29c040 FUN_6f29c0c0 FUN_6f30d990 FUN_6f791b10
+  case 11  FUN_6f2da250  40行 [-] 
+        调: FUN_6f29c3c0 FUN_6f2c07c0 FUN_6f2c1e30 FUN_6f2c2040 FUN_6f2e3c40
+  case 12  FUN_6f2c91f0  13行 [-] 
+        调: FUN_6f0b0450 FUN_6f291d50
+  case 13  FUN_6f2c9220  10行 [-] 
+  case 14  FUN_6f2dd920  25行 [-] 注:FUN_6f0573d0+FUN_6f0909c0(E-0059 工厂链)+FDF 帧创建族=动态 UI 装入
+        调: FUN_6f0573d0 FUN_6f0909c0 FUN_6f0bd630 FUN_6f0bd830 FUN_6f0be360 FUN_6f291650 FUN_6f2c3cf0 FUN_6f2e1700
+  case 15  FUN_6f2dda50  20行 [-] 
+        调: FUN_6f0be360 FUN_6f291650 FUN_6f2c07c0 FUN_6f2c4150 FUN_6f2e3c40
+  case 16  FUN_6f2d33f0  29行 [-] 注:同上动态装入族
+        调: FUN_6f0573d0 FUN_6f0909c0 FUN_6f0bd630 FUN_6f0bd830 FUN_6f0be360 FUN_6f2c12c0 FUN_6f2e1700 FUN_6f2ec430
+  case 17  FUN_6f2d3510  20行 [-] 
+        调: FUN_6f0be360 FUN_6f2c07c0 FUN_6f2c12c0 FUN_6f2c4150 FUN_6f2e3c40
+  case 18  FUN_6f2ca570  35行 [-] 注:同上动态装入族
+        调: FUN_6f0573d0 FUN_6f0909c0 FUN_6f0bd630 FUN_6f0bd830 FUN_6f0be360 FUN_6f291650 FUN_6f2c07c0 FUN_6f2c1880
+  case 19  FUN_6f2ca6a0  23行 [-] 
+        调: FUN_6f0be360 FUN_6f291650 FUN_6f2c07c0 FUN_6f2c1880 FUN_6f2e3c40
+  case 1a  FUN_6f2c9380 103行 [弹窗|578] 注:"/w %s %s" 私聊命令+578 查名(103 行)
+        串: /w %s %s | /squelch %s | /unsquelch %s
+        调: FUN_6f090b00 FUN_6f09cca0 FUN_6f0aedf0 FUN_6f0b0450 FUN_6f29e8f0 FUN_6f2a22d0 FUN_6f2b0270 FUN_6f2b0aa0
+  case 1b  FUN_6f2dcb80  25行 [-] 注:"/f a %s" 好友添加命令
+        调: FUN_6f0aeda0 FUN_6f2e9b90
+  case 1c  FUN_6f2d59e0   9行 [-] 
+        调: FUN_6f09cca0 FUN_6f2c25b0
+  case 1d  FUN_6f2dc1e0  25行 [-] 
+        调: FUN_6f0aedf0 FUN_6f0b0450 FUN_6f2b0270 FUN_6f2b3530 FUN_6f2c07c0 FUN_6f2c5b30
+  case 1e  FUN_6f2cf7c0  23行 [-] 
+        调: FUN_6f09cca0 FUN_6f2c80c0 FUN_6f2daab0 FUN_6f33b500
+  case 1f  FUN_6f2cf3c0  57行 [578] 注:"/w %s %s" 私聊(57 行)
+        串: /w %s %s
+        调: FUN_6f0aedf0 FUN_6f0af200 FUN_6f0b0450 FUN_6f291e20 FUN_6f2c19c0 FUN_6f2c19d0 FUN_6f2ebda0 FUN_6f771125
+  case 20  FUN_6f2dd190  15行 [-] 注:FUN_6f30eda0 通道注册(E-0109 原语消费实证)
+        调: FUN_6f283a90 FUN_6f2c07c0 FUN_6f30eda0
+  case 21  FUN_6f2dd1d0  15行 [-] 注:"CLAN_RANK_%d" 氏族阶(32 行)
+        调: FUN_6f2e9a90 FUN_6f840f40
+  case 22  FUN_6f2ca410  36行 [-] 注:"BNET_ANON_FIND_TITLE_SCHEDULED" 预约游戏搜索(99 行)+FUN_6f30eda0 通道注册(E-0109 原语消费)
+        调: FUN_6f2e9a90 FUN_6f30d990 FUN_6f30eda0 FUN_6f790960 FUN_6f790cc0
+  case 23  FUN_6f2ca4d0  33行 [-] 注:"BNET_STATUS_ANONSEARCH_FOUND"(67 行)
+        调: FUN_6f2e9a90 FUN_6f30d990 FUN_6f790960 FUN_6f790cc0
+  case 24  FUN_6f2ddae0   7行 [-] 注:"BNET_STATUS_ANONSEARCH_JOINWAIT"(50 行)
+  case 25  FUN_6f2d6ba0  17行 [-] 
+        调: FUN_6f09cca0 FUN_6f2a22d0 FUN_6f2c07c0 FUN_6f2c21b0
+  case 26  FUN_6f2dd600  17行 [-] 
+        调: FUN_6f09cca0 FUN_6f2a22d0 FUN_6f2c07c0 FUN_6f2c21b0
+  case 27  FUN_6f2d32a0  18行 [578] 
+        串: /f a %s
+        调: FUN_6f0aedf0 FUN_6f2b0270 FUN_6f771125
+  case 28  FUN_6f2dd590  30行 [-] 
+        调: FUN_6f09cca0 FUN_6f2daa20 FUN_6f2daab0 FUN_6f2dcc00
+  case 29  FUN_6f2c9e30  13行 [-] 
+        调: FUN_6f2b0810
+  case 2a  FUN_6f2d99f0  37行 [弹窗|578] 
+        调: FUN_6f090b00 FUN_6f0aa130 FUN_6f28c3a0 FUN_6f771125
+  case 2b  FUN_6f2c9170  26行 [-] 
+        调: FUN_6f2c07c0 FUN_6f30fa20
+  case 2c  FUN_6f2c9780  43行 [-] 
+        调: FUN_6f29c860 FUN_6f2aeaa0 FUN_6f2b3530 FUN_6f2d6650 FUN_6f2e1d50 FUN_6f2f10b0
+  case 2d  FUN_6f2dce30  60行 [弹窗|578] 
+        调: FUN_6f090b00 FUN_6f0b5a40 FUN_6f2c3e70 FUN_6f2e5480 FUN_6f2e9a90 FUN_6f2eaac0 FUN_6f33bc20 FUN_6f771125
+  case 2e  FUN_6f2dcfe0  50行 [-] 
+        调: FUN_6f0b5170 FUN_6f2eaac0
+  case 2f  FUN_6f2dcfb0  13行 [-] 
+        调: FUN_6f2e9a90
+  case 30  FUN_6f2caa60  42行 [弹窗|578] 
+        调: FUN_6f090b00 FUN_6f0b5a40 FUN_6f2c3e70 FUN_6f2e9a90 FUN_6f2ea160 FUN_6f30d990 FUN_6f33bc20 FUN_6f771125
+  case 31  FUN_6f2c9f20  42行 [弹窗|578] 
+        调: FUN_6f090b00 FUN_6f0b5a40 FUN_6f2c3e70 FUN_6f2e9a90 FUN_6f2ea160 FUN_6f30d990 FUN_6f33bc20 FUN_6f771125
+  case 32  FUN_6f2c9930   9行 [-] 
+        调: FUN_6f2e9b90 FUN_6f30fa20
+  case 33  FUN_6f2c99e0  32行 [弹窗|578] 
+        串: CLAN_RANK_%d | CLAN_RANK_%d
+        调: FUN_6f090b00 FUN_6f2b3530 FUN_6f771125
+  case 34  FUN_6f2c71b0  99行 [弹窗|578] 
+        串: BNET_ANON_FIND_TITLE_SCHEDULED | FORFEIT | BNET_STATUS_ANONSEARCH_SEARCH_SCHED
+        调: FUN_6f090b00 FUN_6f291f20 FUN_6f29bf80 FUN_6f29bfd0 FUN_6f29c040 FUN_6f29c060 FUN_6f29c0c0 FUN_6f29c120
+  case 35  FUN_6f2c77b0  67行 [弹窗] 
+        串: BNET_STATUS_ANONSEARCH_FOUND
+        调: FUN_6f090b00 FUN_6f14d670 FUN_6f14d910 FUN_6f14df10 FUN_6f291f20 FUN_6f29bf80 FUN_6f29c040 FUN_6f29c0c0
+  case 36  FUN_6f2d49d0  50行 [弹窗] 
+        串: BNET_STATUS_ANONSEARCH_JOINWAIT
+        调: FUN_6f090b00 FUN_6f291f20 FUN_6f29c0c0 FUN_6f29e8f0 FUN_6f2b45e0 FUN_6f2c07c0 FUN_6f2eeac0 FUN_6f30eda0
+  case 37  FUN_6f2dcc90  56行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f29e8f0 FUN_6f2c07c0 FUN_6f2dd1d0 FUN_6f2e3c40 FUN_6f30d990 FUN_6f30e9c0 FUN_6f30ecd0
+  case 38  FUN_6f2d3870  22行 [-] 
+        调: FUN_6f29c4e0 FUN_6f2b10a0 FUN_6f2c07c0 FUN_6f30fa20
+  case 39  FUN_6f2d4e80  21行 [弹窗] 
+        调: FUN_6f090b00 FUN_6f29c4e0 FUN_6f29e8f0 FUN_6f2b45e0 FUN_6f2eeac0 FUN_6f30fa20 FUN_6f771125 FUN_6f7c0e00
+  case 3a  FUN_6f09ca50  17行 [-] 
+  case 3b  FUN_6f09d2b0  50行 [-] 
+        调: FUN_6f098390 FUN_6f0984e0 FUN_6f098780 FUN_6f09c840 FUN_6f09ca50
+  case 3c  FUN_6f7c0e00  42行 [-] 
+  case 3d  FUN_6f2e8e60  30行 [-] 
+        调: FUN_6f09d2b0 FUN_6f0bd750
+  case 3e  FUN_6f02a2f0  26行 [-] 
+        调: FUN_6f021fb0 FUN_6f022010 FUN_6f022250 FUN_6f04efb0 FUN_6f18b030 FUN_6f18b1a0
+  case 3f  FUN_6f2b4b40   8行 [-] 
+        调: FUN_6f2e3d90
+  case 40  FUN_6f7c0e00  42行 [-] 
+  case 41  FUN_6f7c0e00  42行 [-] 
+  case 42  FUN_6f2af7b0  16行 [-] 
+        调: FUN_6f2e9660 FUN_6f771125 FUN_6f7c0480
+  case 43  FUN_6f09ca50  17行 [-] 
+  case 44  FUN_6f7c0e00  42行 [-] 
+  case 45  FUN_6f2af7b0  16行 [-] 
+        调: FUN_6f2e9660 FUN_6f771125 FUN_6f7c0480

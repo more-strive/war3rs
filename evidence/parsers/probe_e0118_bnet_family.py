@@ -264,6 +264,7 @@ if "--with-bridge" in sys.argv:
     MY_RAW_NAMES = [
         "out-20261111083409-e118a-resolve-kwtr.json",
         "out-20261111083540-e118b-cores-jtx4.json",
+        "out-20261111084709-e118c-handlers-xrhe.json",
     ]
     raws = [raw_dir / n for n in MY_RAW_NAMES]
     ck(all(p.exists() for p in raws), "桥步 raw 六件（resolve/family/netcore/holes/msgdisp/recv）")
