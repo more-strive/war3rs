@@ -1,0 +1,66 @@
+# E-0098 附件：Storm 档案链生命周期与嵌套挂载段本地字节事实
+# （probe_e0098_storm_chain_life.py；零桥，不切共享桥目标）
+# Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（334312B）image_base=0x15000000
+# 口径：线性解码（decode_one + 本地 01/29 兜底）+ 字节断言；不含业务语义命名推断。
+# 解码器扩展纪律：01/29 /r 组收在本探针 decode_ext 内，不改共用文件；
+#   上游已解形态原样透传（不偷已解形态，E-0048 惯例）。
+
+## 0. 对象族定名与全局布局
+  ARCHIVEREC 名串 0x1504b5bc = .?AUARCHIVEREC@SFile@Storm@@
+  FILEREC 名串 0x1504b5fc = .?AUFILEREC@@
+  调试分配 0x2b830 实参形状=(flags,size,name,line)：266 头缓冲 (0,0x1050,'SFile.cpp',0x20)、293 嵌套/0x23070 ARCHIVEREC (8,0x25c,'…ARCHIVEREC…',-2)、0x20600 FILEREC (arg|8, arg+0x158,'…FILEREC…',-2)
+  链头 [0x150494bc]、哨兵 0x150494b8（0x20af0/0x23070 降序插入）；文件列表头 [0x150494c8]（0x205c0 遍历）；文件池/列表 0x150494cc（0x20600）；哨兵 0x150494d0（0x21610）
+  [0x1505771c] = .bss 运行期全局（268 挂载 +0x14c 使能标记源；写方未决）
+
+## 1. +0x258 开关计数器（0x221e0）与模式 setter（0x22220）
+  0221e0  push     ebp
+  0221e1  mov      ebp, esp
+  0221e3  push     0x1504c2fc
+  0221e8  call     [0x15041120]
+  0221ee  mov      ecx, [ebp+0x8]
+  0221f1  xor      eax, eax
+  0221f3  cmp      [ebp+0xc], eax
+  0221f6  push     0x1504c2fc
+  0221fb  sete     eax
+  0221fe  lea      eax, [eax*2+0xffffffff]
+  022205  add      [esi+0x258], eax
+  02220b  call     [0x15041124]
+  022211  mov      eax, 0x1
+  022216  pop      ebp
+  022217  ret      0x8
+
+## 2. Storm!266（0x22820）基准开档体字段写序
+  字段写序：+0x110/-+0x114 flags 布尔 → 0x1050 头缓冲 → +0x130=0 → GetFileSize→+0x134 → +0x258=0 → 0x20af0 入链 → LeaveCS → /GS 尾
+
+## 3. Storm!268（0x22d20）文件开档三出口
+  出口合流 0x23032：LeaveCS → 回调（仅 ebx!=0 成功路径）→ /GS 尾 ret 0x10
+
+## 4. Storm!293（0x22ae0）重开与嵌套档路径
+
+## 5. 0x23070 别名开档（ARCHIVEREC 别名节点）
+
+## 6. FILEREC 读函数（0x20110..0x203ba）：+0x150/+0x154 流式标签
+  语义（字节序直读）：FILEREC 上 +0x150∈{0,1,2} 流式状态、+0x154=顺序读累计字节；+0x14c!=0 才参与。offset==0 → 状态 2 并清累计；[+0x154]!=offset → 状态 1（非顺序）；状态 2 读完成 → 累计+=本次读长。与 ARCHIVEREC +0x150/+0x154（指针/名串）为不同对象族。
+
+## 7. 0x20600 池 × 0x21610 关闭 × 0x205c0 广播 × 0x23240 转发
+
+# 断言 102/102 通过
+
+## 结论映射（E-0048 未决①-⑤ / E-0044 未决②③）
+  ① +0x150 imm(1/2) 与指针写并存 → 两对象族：FILEREC 流式标签（268 挂载=1、读函数=2/1）
+     vs ARCHIVEREC 源档指针（0x23070 唯一写方）。同偏移异类型，无交叠写。
+  ② +0x154 指针式写 vs add 三处 → FILEREC=顺序读字节累加器（ADD [esi+0x154],reg，
+     E-0034 解码器缺 01 组致误读）；ARCHIVEREC=自身名内联串（0x23070 #501 初始拷贝）。
+  ③ +0x114 清零与三 store → 0x2064a=FILEREC 池清零；0x22a1d(266)/0x22c6c(293嵌套)=
+     ARCHIVEREC flags bit2 布尔；0x22f9f(268 挂载)=FILEREC 父卷指针。三 store 两族分布。
+  ④ +0x258 清零三点与 add → 0x22a57/0x22c62/0x2314b=建档清零；add=0x221e0 ±1 开关计数
+     （arg2==0→+1），0x1f850 jg 跳过正计数节点=排除开关。
+  ⑤ 回调对 → [0x1504c2f4]=stdcall 函数指针、[0x1504c2f8]=cookie；268 出口合流 0x23032，
+     LeaveCS 后 ebx!=0（成功）才调（0x23041..0x23052）。setter 与全部消费方仍开。
+  E-0044 未决②：+0x118=ARCHIVEREC 插入键（266/293/0x23070）vs FILEREC 父 block 表项（268）。
+
+## 未决（新增/沿承）
+  [0x1505771c] .bss 全局写方（流式使能标记源）；0x7de0 体（+0x148 列表辅助 mode 1/2）；
+  0x2b830 flags 位语义（8 vs 0；ARCHIVEREC +0x14c 基准档/别名档初始化依赖堆行为）；
+  回调对 setter/消费方普查；0x23070 与 0x22a90 的序号归属（导出表无指向，按内部函数）；
+  FILEREC 池 +0x158 头部字段的逐槽语义（+0x24=属主档、+0x1c=广播标志已证，其余未证）。
