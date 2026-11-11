@@ -1,0 +1,33 @@
+{
+ "_comment": "E-0124 G2 首屏契约补证 a——CModelCinematic 构造/模型路径面（0x6f2a81b0，E-0004 仅标注未开体）+ 命名注册族 0x6f324ad0（E-0008 音频面/版本化名共用；GlueSpriteLayer*_V%d 与 MainMenuLogo_V%d 解析语义）+ 入场包装尾 0x6f2ee020 + 0x6f2e7a00 callers（模型入场触发面）",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f2a81b0"}
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {"procedure": "0x6f2a81b0"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f324ad0"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f324ad0"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f2ee020"}
+  },
+  {
+   "tool": "procedure_callees",
+   "args": {"procedure": "0x6f2ee020"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f2e7a00"}
+  }
+ ]
+}

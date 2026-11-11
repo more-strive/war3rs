@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0124 G2 首屏契约补证 c——CModelCinematic 入场触发两面（FUN_6f2e7a00 callers={0x6f1c2a10,0x6f2ec4e0}）体与模型路径实参 + CGlueMgr 构造尾 FUN_6f2e50d0（E-0004 遗留语义未定案；版本化名注册面/MainMenuLogo_V%d 注册端嫌疑）",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f1c2a10"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f2ec4e0"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f2e50d0"}
+  }
+ ]
+}

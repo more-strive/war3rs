@@ -1,0 +1,284 @@
+# E-0124 G2 首屏契约·语料面（probe_e0124_firstscreen_corpus.py v1；零桥本地解析；让号注记见脚源头注释）
+Game 语料基准: war3.mpq sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c（期望 0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c） match=True
+
+== ① 全 63 档顶层帧名册（FrameDef.toc 63；depth==0 Frame 声明）==
+顶层帧总数: 128；去重名数: 128
+SetPoint 出现总次数（63 档）: 1031（E-0097 全量 1031 口径互证）
+'Title' 帧名（任意深度）命中: 无——Title 屏无 FDF 装载与 E-0064 摘要一致
+GlueSpriteLayer 系名在 63 档命中: 无——三层帧=代码建帧面，非 FDF 定义（E-0004 代码命名面独立成立）
+
+[top-level frames] # name	file	type
+AdvancedOptionsDisplay	UI\FrameDef\Glue\AdvancedOptionsDisplay.fdf	FRAME
+AdvancedOptionsPane	UI\FrameDef\Glue\AdvancedOptionsPane.fdf	FRAME
+AdvancedPopupMenuTemplate	UI\FrameDef\Glue\AdvancedOptionsPane.fdf	POPUPMENU
+AllianceDialog	UI\FrameDef\UI\AllianceDialog.fdf	DIALOG
+AllianceSlot	UI\FrameDef\UI\AllianceSlot.fdf	FRAME
+BNetPopupMenuBackdropTemplate	UI\FrameDef\Glue\BattleNetStandardPanel.fdf	BACKDROP
+BNetPopupMenuTemplate	UI\FrameDef\Glue\BattleNetStandardPanel.fdf	POPUPMENU
+BattleNetAnonFindDialog	UI\FrameDef\Glue\BattleNetStandardPanel.fdf	DIALOG
+BattleNetChatActionMenu	UI\FrameDef\Glue\BattleNetChatActionMenu.fdf	CONTROL
+BattleNetChatPanel	UI\FrameDef\Glue\BattleNetChatPanel.fdf	FRAME
+BattleNetChatroom	UI\FrameDef\Glue\BattleNetChatroom.fdf	FRAME
+BattleNetConnectDialog	UI\FrameDef\Glue\MainMenu.fdf	DIALOG
+BattleNetCustomCreatePanel	UI\FrameDef\Glue\BattleNetCustomCreatePanel.fdf	FRAME
+BattleNetCustomJoinPanel	UI\FrameDef\Glue\BattleNetCustomJoinPanel.fdf	FRAME
+BattleNetCustomLoadPanel	UI\FrameDef\Glue\BattleNetCustomLoadPanel.fdf	FRAME
+BattleNetFriendsListBox	UI\FrameDef\Glue\BattleNetFriendsListBox.fdf	FRAME
+BattleNetFriendsPane	UI\FrameDef\Glue\BattleNetFriendsPane.fdf	FRAME
+BattleNetHelpDialog	UI\FrameDef\Glue\BattleNetChatPanel.fdf	DIALOG
+BattleNetMainFrame	UI\FrameDef\Glue\BattleNetMain.fdf	FRAME
+BattleNetNewsBox	UI\FrameDef\Glue\BattleNetNewsBox.fdf	CONTROL
+BattleNetPatchDialog	UI\FrameDef\Glue\MainMenu.fdf	DIALOG
+BattleNetProfilePanel	UI\FrameDef\Glue\BattleNetProfilePanel.fdf	FRAME
+BattleNetProfileTeam	UI\FrameDef\Glue\BattleNetProfilePanel.fdf	FRAME
+BattleNetStandardPanel	UI\FrameDef\Glue\BattleNetStandardPanel.fdf	FRAME
+BattleNetTeamInvitation	UI\FrameDef\Glue\BattleNetTeamInvitation.fdf	FRAME
+BattleNetTeamInviteDialog	UI\FrameDef\Glue\BattleNetTeamPanel.fdf	DIALOG
+BattleNetTeamPanel	UI\FrameDef\Glue\BattleNetTeamPanel.fdf	FRAME
+BattleNetUserListBox	UI\FrameDef\Glue\BattleNetUserListBox.fdf	FRAME
+CampaignMenu	UI\FrameDef\Glue\CampaignMenu.fdf	FRAME
+ChatDialog	UI\FrameDef\UI\ChatDialog.fdf	FRAME
+CheckListBox	UI\FrameDef\Glue\CheckListBox.fdf	CONTROL
+CinematicPanel	UI\FrameDef\UI\CinematicPanel.fdf	FRAME
+ConsoleUI	UI\FrameDef\UI\ConsoleUI.fdf	SIMPLEFRAME
+DebugButton	UI\FrameDef\Glue\MainMenu.fdf	GLUETEXTBUTTON
+DecoratedMapListBox	UI\FrameDef\Glue\DecoratedMapListBox.fdf	CONTROL
+DialogWar3	UI\FrameDef\Glue\DialogWar3.fdf	DIALOG
+EscMenuBackdrop	UI\FrameDef\UI\EscMenuMainPanel.fdf	BACKDROP
+EscMenuMainPanel	UI\FrameDef\UI\EscMenuMainPanel.fdf	FRAME
+EscMenuMainPanelDialogTextTemplate	UI\FrameDef\UI\EscMenuMainPanel.fdf	TEXT
+EscMenuOptionsPanel	UI\FrameDef\UI\EscMenuOptionsPanel.fdf	FRAME
+EscMenuSaveDialogTextTemplate	UI\FrameDef\UI\EscMenuSaveGamePanel.fdf	TEXT
+EscMenuSaveGamePanel	UI\FrameDef\UI\EscMenuSaveGamePanel.fdf	FRAME
+GameChatroom	UI\FrameDef\Glue\GameChatroom.fdf	FRAME
+GameResultDialog	UI\FrameDef\UI\GameResultDialog.fdf	DIALOG
+GameSaveSplashDialog	UI\FrameDef\UI\GameSaveSplashDialog.fdf	DIALOG
+IconicButtonTemplate	UI\FrameDef\Glue\BattleNetChatPanel.fdf	GLUEBUTTON
+Leaderboard	UI\FrameDef\UI\Leaderboard.fdf	FRAME
+ListBoxWar3	UI\FrameDef\Glue\ListBoxWar3.fdf	CONTROL
+LoadSavedGameScreen	UI\FrameDef\Glue\LoadSavedGameScreen.fdf	FRAME
+Loading	UI\FrameDef\Glue\Loading.fdf	FRAME
+LoadingPlayerSlot	UI\FrameDef\Glue\Loading.fdf	FRAME
+LocalMultiplayerCreate	UI\FrameDef\Glue\LocalMultiplayerCreate.fdf	FRAME
+LocalMultiplayerJoin	UI\FrameDef\Glue\LocalMultiplayerJoin.fdf	FRAME
+LocalMultiplayerLoad	UI\FrameDef\Glue\LocalMultiplayerLoad.fdf	FRAME
+LogDialog	UI\FrameDef\UI\LogDialog.fdf	FRAME
+MainMenuFrame	UI\FrameDef\Glue\MainMenu.fdf	FRAME
+MapInfoPane	UI\FrameDef\Glue\MapInfoPane.fdf	FRAME
+MapListBox	UI\FrameDef\Glue\MapListBox.fdf	CONTROL
+MapPreferenceBox	UI\FrameDef\Glue\MapPreferenceBox.fdf	CONTROL
+OptionsConfirmDialog	UI\FrameDef\Glue\OptionsMenu.fdf	DIALOG
+OptionsMenu	UI\FrameDef\Glue\OptionsMenu.fdf	FRAME
+OptionsPopupMenuBackdropTemplate	UI\FrameDef\Glue\OptionsMenu.fdf	BACKDROP
+OptionsPopupMenuTemplate	UI\FrameDef\Glue\OptionsMenu.fdf	POPUPMENU
+PlayerSlot	UI\FrameDef\Glue\PlayerSlot.fdf	FRAME
+PlayerSlotPopupMenu	UI\FrameDef\Glue\PlayerSlot.fdf	POPUPMENU
+QuestButtonBackdropTemplate	UI\FrameDef\UI\QuestDialog.fdf	BACKDROP
+QuestButtonBaseTemplate	UI\FrameDef\UI\QuestDialog.fdf	BACKDROP
+QuestButtonDisabledBackdropTemplate	UI\FrameDef\UI\QuestDialog.fdf	BACKDROP
+QuestButtonDisabledPushedBackdropTemplate	UI\FrameDef\UI\QuestDialog.fdf	BACKDROP
+QuestButtonMouseOverHighlightTemplate	UI\FrameDef\UI\QuestDialog.fdf	HIGHLIGHT
+QuestButtonPushedBackdropTemplate	UI\FrameDef\UI\QuestDialog.fdf	BACKDROP
+QuestButtonTemplate	UI\FrameDef\UI\QuestDialog.fdf	GLUEBUTTON
+QuestCheckBox	UI\FrameDef\UI\QuestDialog.fdf	GLUECHECKBOX
+QuestCheckBox2	UI\FrameDef\UI\QuestDialog.fdf	GLUECHECKBOX
+QuestCheckBox3	UI\FrameDef\UI\QuestDialog.fdf	GLUECHECKBOX
+QuestConditionListScrollBar	UI\FrameDef\UI\QuestDialog.fdf	SCROLLBAR
+QuestDialog	UI\FrameDef\UI\QuestDialog.fdf	FRAME
+QuestItemListItem	UI\FrameDef\UI\QuestDialog.fdf	FRAME
+QuestItemListScrollBar	UI\FrameDef\UI\QuestDialog.fdf	SCROLLBAR
+QuestListItem	UI\FrameDef\UI\QuestDialog.fdf	FRAME
+QuestMainListScrollBar	UI\FrameDef\UI\QuestDialog.fdf	SCROLLBAR
+QuestOptionalListScrollBar	UI\FrameDef\UI\QuestDialog.fdf	SCROLLBAR
+QuickReplayConfirmDialog	UI\FrameDef\Glue\MainMenu.fdf	DIALOG
+QuickReplayDialog	UI\FrameDef\Glue\MainMenu.fdf	DIALOG
+ReplayButton	UI\FrameDef\Glue\MainMenu.fdf	GLUETEXTBUTTON
+ResourceBarFrame	UI\FrameDef\UI\ResourceBar.fdf	SIMPLEFRAME
+SaveReplayPanel	UI\FrameDef\Glue\ScoreScreen.fdf	FRAME
+ScoreScreen4ColumnButtonTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	GLUECHECKBOX
+ScoreScreen5ColumnButtonTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	GLUECHECKBOX
+ScoreScreenBottomButtonTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	GLUETEXTBUTTON
+ScoreScreenBottomCheckButtonTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	GLUECHECKBOX
+ScoreScreenColumnHeaderTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	TEXT
+ScoreScreenFrame	UI\FrameDef\Glue\ScoreScreen.fdf	FRAME
+ScoreScreenTabButtonTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	BUTTON
+ScoreScreenTabTextSelectedTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	TEXT
+ScoreScreenTabTextTemplate	UI\FrameDef\Glue\ScoreScreen.fdf	TEXT
+ScriptDialog	UI\FrameDef\UI\ScriptDialog.fdf	DIALOG
+ScriptDialogButton	UI\FrameDef\UI\ScriptDialog.fdf	GLUETEXTBUTTON
+SimpleInfoPanelBuildingDetail	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelCargoDetail	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelIconAlly	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelIconArmor	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelIconDamage	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelIconFood	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelIconGold	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelIconHero	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelIconRank	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelItemDetail	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleInfoPanelUnitDetail	UI\FrameDef\UI\SimpleInfoPanel.fdf	SIMPLEFRAME
+SimpleReplayPanel	UI\FrameDef\UI\ReplayPanel.fdf	SIMPLEFRAME
+SinglePlayerMenu	UI\FrameDef\Glue\SinglePlayerMenu.fdf	FRAME
+Skirmish	UI\FrameDef\Glue\Skirmish.fdf	FRAME
+SkirmishPopupMenuBackdropTemplate	UI\FrameDef\Glue\Skirmish.fdf	BACKDROP
+SkirmishPopupMenuTemplate	UI\FrameDef\Glue\Skirmish.fdf	POPUPMENU
+SuspendDialog	UI\FrameDef\UI\SuspendDialog.fdf	DIALOG
+SuspendPlayerSlot	UI\FrameDef\UI\SuspendDialog.fdf	FRAME
+TeamColorMenu	UI\FrameDef\Glue\PlayerSlot.fdf	CONTROL
+TeamLabelTextTemplate	UI\FrameDef\Glue\BattleNetProfilePanel.fdf	TEXT
+TeamMemberPopupMenu	UI\FrameDef\Glue\BattleNetTeamPanel.fdf	POPUPMENU
+TeamPopupMenuBackdropTemplate	UI\FrameDef\Glue\BattleNetTeamPanel.fdf	BACKDROP
+TeamPopupMenuTemplate	UI\FrameDef\Glue\BattleNetTeamPanel.fdf	POPUPMENU
+TeamSetup	UI\FrameDef\Glue\TeamSetup.fdf	FRAME
+TeamValueTextTemplate	UI\FrameDef\Glue\BattleNetProfilePanel.fdf	TEXT
+TimerDialog	UI\FrameDef\UI\TimerDialog.fdf	FRAME
+UnresponsiveDialog	UI\FrameDef\UI\UnresponsiveDialog.fdf	DIALOG
+UpperButtonBarButtonTemplate	UI\FrameDef\UI\UpperButtonBar.fdf	SIMPLEBUTTON
+UpperButtonBarFrame	UI\FrameDef\UI\UpperButtonBar.fdf	SIMPLEFRAME
+ViewReplayScreen	UI\FrameDef\Glue\ViewReplayScreen.fdf	FRAME
+
+== ② UI\FrameDef\Glue\MainMenu.fdf（期望顶层帧 MainMenuFrame；括号平衡=True）==
+顶层帧: FRAME "MainMenuFrame"@L9; GLUETEXTBUTTON "DebugButton"@L212; GLUETEXTBUTTON "ReplayButton"@L223; DIALOG "QuickReplayDialog"@L236; DIALOG "QuickReplayConfirmDialog"@L315; DIALOG "BattleNetPatchDialog"@L425; DIALOG "BattleNetConnectDialog"@L481
+帧声明总数: 84；深度分布: {0: 7, 1: 37, 2: 18, 3: 11, 4: 11}
+[frame tree] # depth	type	name	line
+0	FRAME	MainMenuFrame	9
+1	SPRITE	WarCraftIIILogo	12
+1	FRAME	RealmSelect	17
+2	TEXT	RealmSelectText	20
+2	TEXT	RealmSelectMessage	26
+2	FRAME	RealmListContainer	35
+2	BACKDROP	RealmSelectOKBackdrop	41
+3	GLUETEXTBUTTON	RealmSelectOKButton	47
+4	TEXT	RealmSelectOKText	53
+2	BACKDROP	RealmSelectCancelBackdrop	59
+3	GLUETEXTBUTTON	RealmSelectCancelButton	65
+4	TEXT	RealmSelectCancelText	71
+1	FRAME	ControlLayer	78
+2	BACKDROP	SinglePlayerBackdrop	81
+3	GLUETEXTBUTTON	SinglePlayerButton	84
+4	TEXT	SinglePlayerButtonText	91
+2	BACKDROP	BattleNetBackdrop	97
+3	GLUEBUTTON	RealmButton	100
+4	BACKDROP	RealmButtonBackdropTemplate	104
+4	BACKDROP	RealmButtonPushedBackdropTemplate	114
+4	BACKDROP	RealmButtonDisabledBackdropTemplate	124
+3	GLUETEXTBUTTON	BattleNetButton	135
+4	TEXT	BattleNetButtonText	142
+2	BACKDROP	LocalAreaNetworkBackdrop	148
+3	GLUETEXTBUTTON	LocalAreaNetworkButton	151
+4	TEXT	LocalAreaNetworkButtonText	157
+2	BACKDROP	OptionsBackdrop	163
+3	GLUETEXTBUTTON	OptionsButton	166
+4	TEXT	OptionsButtonText	172
+2	BACKDROP	CreditsBackdrop	178
+3	GLUETEXTBUTTON	CreditsButton	181
+4	TEXT	CreditsButtonText	187
+2	BACKDROP	ExitBackdrop	193
+3	GLUETEXTBUTTON	ExitButton	197
+4	TEXT	ExitButtonText	203
+0	GLUETEXTBUTTON	DebugButton	212
+1	TEXT	DebugButtonText	217
+0	GLUETEXTBUTTON	ReplayButton	223
+1	TEXT	ReplayButtonText	228
+0	DIALOG	QuickReplayDialog	236
+1	BACKDROP	ReplayBackdrop	241
+1	TEXT	ReplayTitleText	251
+1	GLUECHECKBOX	IgnoreSyncValues	257
+1	TEXT	IgnoreSyncValuesLabel	261
+1	GLUECHECKBOX	ReRecordSyncValues	268
+1	TEXT	ReRecordSyncValuesLabel	272
+1	GLUECHECKBOX	OutputNetCommands	279
+1	TEXT	OutputNetCommandsLabel	283
+1	GLUETEXTBUTTON	StartReplayButton	290
+2	TEXT	StartReplayButtonText	296
+1	GLUETEXTBUTTON	CancelReplayButton	301
+2	TEXT	CancelReplayButtonText	307
+0	DIALOG	QuickReplayConfirmDialog	315
+1	BACKDROP	ReplayConfirmBackdrop	320
+1	TEXT	ConfirmReplayTitleText	330
+1	TEXT	DescriptionLabel	336
+1	TEXT	ReplayNetVersionLabel	344
+1	TEXT	ReplayNetVersion	351
+1	TEXT	ReplayBuildLabel	358
+1	TEXT	ReplayBuild	365
+1	TEXT	GameNetVersionLabel	372
+1	TEXT	GameNetVersion	379
+1	TEXT	GameBuildLabel	386
+1	TEXT	GameBuild	393
+1	GLUETEXTBUTTON	StartConfirmReplayButton	400
+2	TEXT	StartReplayButtonText	406
+1	GLUETEXTBUTTON	CancelConfirmReplayButton	411
+2	TEXT	CancelReplayButtonText	417
+0	DIALOG	BattleNetPatchDialog	425
+1	BACKDROP	PatchBackdrop	430
+1	TEXT	PatchTitleText	441
+1	TEXT	PatchInfoText	448
+1	BACKDROP	PatchButtonBackdrop	456
+2	GLUETEXTBUTTON	PatchButton	459
+3	TEXT	PatchButtonText	464
+1	SPRITE	PatchProgressBar	470
+2	TEXT	PatchProgressText	474
+0	DIALOG	BattleNetConnectDialog	481
+1	BACKDROP	ConnectBackdrop	486
+1	TEXT	ConnectTitleText	497
+1	TEXT	ConnectInfoText	503
+1	BACKDROP	ConnectButtonBackdrop	509
+2	GLUETEXTBUTTON	ConnectButton	512
+3	TEXT	ConnectButtonText	517
+[refs] # line	key	value	state	archive	alt
+L3	IncludeFile	"UI\FrameDef\Glue\StandardTemplates.fdf"	exact	war3.mpq	-
+L13	BackgroundArt	"UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdl"	variant	war3.mpq	UI\Glues\MainMenu\WarCraftIIILogo\WarCraftIIILogo.mdx
+L105	BackdropBackground	"UI\Widgets\BattleNet\bnet-mainmenu-options-up.blp"	exact	war3.mpq	-
+L110	BackdropEdgeFile	"UI\Widgets\Glues\GlueScreen-Button2-BackdropBorder.blp"	exact	war3.mpq	-
+L115	BackdropBackground	"UI\Widgets\BattleNet\bnet-mainmenu-options-down.blp"	exact	war3.mpq	-
+L120	BackdropEdgeFile	"UI\Widgets\Glues\GlueScreen-Button2-BackdropBorder-Down.blp"	exact	war3.mpq	-
+L125	BackdropBackground	"UI\Widgets\BattleNet\bnet-mainmenu-options-disabled.blp"	exact	war3.mpq	-
+L130	BackdropEdgeFile	"UI\Widgets\Glues\GlueScreen-Button2-BackdropBorder-Disabled.blp"	exact	war3.mpq	-
+L243	BackdropBackground	"UI\Widgets\BattleNet\bnet-dialoguebox-background.blp"	exact	war3.mpq	-
+L248	BackdropEdgeFile	"UI\Widgets\BattleNet\bnet-dialoguebox-border.blp"	exact	war3.mpq	-
+L263	FrameFont	"MasterFont"	font-name	-
+L472	BackgroundArt	"UI\Glues\BattleNet\ProgressBar\BattlenetProgressBar.mdl"	variant	war3.mpq	UI\Glues\BattleNet\ProgressBar\BattlenetProgressBar.mdx
+
+== ② UI\FrameDef\Glue\Loading.fdf（期望顶层帧 Loading；括号平衡=True）==
+顶层帧: FRAME "Loading"@L9; FRAME "LoadingPlayerSlot"@L88
+帧声明总数: 20；深度分布: {0: 2, 1: 6, 2: 12}
+[frame tree] # depth	type	name	line
+0	FRAME	Loading	9
+1	SPRITE	LoadingBackground	12
+1	SPRITE	LoadingBar	16
+2	TEXT	LoadingBarText	19
+1	FRAME	LoadingCustomPanel	26
+2	TEXT	LoadingTitleText	28
+2	TEXT	LoadingSubtitleText	35
+2	TEXT	LoadingText	45
+1	FRAME	LoadingMeleePanel	54
+2	SPRITE	MinimapImage	56
+2	TEXT	LoadingMeleeMapName	62
+2	TEXT	LoadingMeleeGameTypeLabel	67
+2	TEXT	LoadingMeleeGameTypeValue	74
+2	FRAME	LoadingMeleePlayerContainer	80
+0	FRAME	LoadingPlayerSlot	88
+1	HIGHLIGHT	LoadingPlayerSlotReadyHighlight	92
+1	BACKDROP	LoadingPlayerSlotBackdrop	101
+2	TEXT	LoadingPlayerSlotLevel	107
+2	TEXT	LoadingPlayerSlotName	114
+2	TEXT	LoadingPlayerSlotRace	119
+[refs] # line	key	value	state	archive	alt
+L3	IncludeFile	"UI\FrameDef\Glue\StandardTemplates.fdf"	exact	war3.mpq	-
+L39	FrameFont	"MasterFont"	font-name	-
+L104	BackdropBackground	"UI\Widgets\Glues\Loading-NameBackground.blp"	exact	war3.mpq	-
+
+== ③ E-0064 槽55 MainMenu 名单（e0064-screen-overrides.txt 摘要转录）↔ MainMenu.fdf 帧名对表 ==
+SinglePlayerButton: Frame GLUETEXTBUTTON depth3
+BattleNetButton: Frame GLUETEXTBUTTON depth3
+OptionsButton: Frame GLUETEXTBUTTON depth3
+CreditsButton: Frame GLUETEXTBUTTON depth3
+ExitButton: Frame GLUETEXTBUTTON depth3
+LocalAreaNetworkButton: Frame GLUETEXTBUTTON depth3
+MainMenuLogo: MISS
+RealmSelectOK: MISS
+RealmSelectCancelButton: Frame GLUETEXTBUTTON depth3
+# 勘误候选依据：raw e64a 体内 MainMenuLogo 经 Ordinal_578("%s_V%d") 版本化后走 FUN_6f324ad0（非
+# FUN_6f2c3840 帧名查找族），与 FDF SPRITE "WarCraftIIILogo"（BackgroundArt=.mdl）不同名不同查——
+# MainMenuLogo_V{0,1} 待 E-0124 桥侧定案（模型名查找/循环帧族语义）；RealmSelectOK 系摘要转写缩名，
+# FDF 实名 RealmSelectOKButton/RealmSelectCancelButton（体 REALM 面待 E-0124 raw 逐行核）。

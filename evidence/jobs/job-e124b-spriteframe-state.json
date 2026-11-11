@@ -1,0 +1,37 @@
+{
+ "_comment": "E-0124 G2 首屏契约补证 b——CSpriteFrame 构造体（0x6f0a2c20，E-0020 仅初值观察）+ 精灵层状态族 FUN_6f18xxxx（E-0070 未决明文排除的 sprite 带：FUN_6f2c2d10 内 Color 读取→ed50/ed90/ebc0 与 6590/f4f00 分支）+ 层注册回调 0x6f765130 + 0x6f0a3930（0.5f 位）",
+ "calls": [
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f0a2c20"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f18ed50"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f18ed90"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f18ebc0"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f186590"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f184f00"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f765130"}
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {"procedure": "0x6f0a3930"}
+  }
+ ]
+}

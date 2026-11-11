@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0124 G2 首屏契约补证 d（预算末刀）——CModelCinematic 入场触发两面上一层：0x6f1c2a10/0x6f2ec4e0 callers 表 + 两个 caller 体（模型路径字面量实参/RENDER.md S3 MDX 身份面）",
+ "calls": [
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f1c2a10"}
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {"procedure": "0x6f2ec4e0"}
+  }
+ ]
+}
