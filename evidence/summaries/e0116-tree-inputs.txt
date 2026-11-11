@@ -1,4 +1,4 @@
-E-0116 tree/layout inputs; parser v1; registered evidence only
+E-0116 tree/layout/text inputs; parser v2; registered evidence only
 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 raw out-20261110141941-e82a-attr22-3p4y.json sha256=d1b9a937e9021c70779e30f13175d05ab51035bcc6cd8659c2ec36c8ef1ba204
 
@@ -195,13 +195,220 @@ void FUN_6f075a20(uint param_1,int param_2)
   ExceptionList = local_10;
   return;
 }
+raw out-20261110131420-job-fvjo.json sha256=16aa276e822076ad4c5a40515d194289be2a808648736a06cedc1275629646cb
+
+== FUN_6f060bd0 ==
+void FUN_6f060bd0(undefined4 param_1,int *param_2)
+
+{
+  int iVar1;
+  char *pcVar2;
+  uint uVar3;
+  int iVar4;
+  undefined4 uVar5;
+  undefined4 *puVar6;
+  undefined1 local_434 [4];
+  char *local_430;
+  int *local_428;
+  undefined4 local_424;
+  int local_420;
+  int *local_41c;
+  undefined4 local_418;
+  char local_414 [1024];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b1f2b;
+  local_10 = ExceptionList;
+  uVar3 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_428 = param_2;
+  local_41c = param_2;
+  local_418 = 0;
+  local_14 = uVar3;
+  FUN_6f07f860(0x7b);
+  iVar4 = FUN_6f07fcf0(&local_424,local_434);
+  while (iVar4 != 0x7d) {
+    Ordinal_501(local_414,local_424,0x400,uVar3);
+    if (local_414[0] == '\0') {
+      iVar4 = *param_2;
+      uVar5 = FUN_6f07fbc0(*(undefined4 *)(local_420 + 0x34),local_414);
+      (**(code **)(iVar4 + 0xc))(param_2,0,"(%s//%d) Error, string \"%s\" has no value!",uVar5);
+    }
+    iVar4 = Ordinal_507(local_414,
+                        "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h",0xac3
+                       );
+    local_8 = 0;
+    local_430 = (char *)FUN_6f07f9c0();
+    if ((local_430 != (char *)0x0) && (*local_430 != '\0')) {
+      puVar6 = (undefined4 *)FUN_6f06b030(local_414);
+      if (puVar6 == (undefined4 *)0x0) {
+        uVar5 = Ordinal_590(local_414);
+        puVar6 = (undefined4 *)FUN_6f0693f0(uVar5,0,0);
+        *puVar6 = uVar5;
+        pcVar2 = (char *)puVar6[5];
+        if (pcVar2 != local_414) {
+          if (pcVar2 != (char *)0x0) {
+            Ordinal_403(pcVar2,
+                        "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h",0xad7
+                        ,0);
+          }
+          uVar5 = Ordinal_507(local_414,
+                              "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h"
+                              ,0xad8);
+          puVar6[5] = uVar5;
+        }
+      }
+      else {
+        iVar1 = *param_2;
+        uVar5 = FUN_6f07fbc0(*(undefined4 *)(local_420 + 0x34),local_414,puVar6[7]);
+        (**(code **)(iVar1 + 0xc))
+                  (local_428,0,"(%s//%d) Warning, string %s already exists! Existing value: %s",
+                   uVar5);
+      }
+      if (puVar6[7] != 0) {
+        Ordinal_403(puVar6[7],"FDFile.cpp",0xa0,0);
+      }
+      uVar5 = Ordinal_507(local_430,"FDFile.cpp",0xa1);
+      puVar6[7] = uVar5;
+      param_2 = local_428;
+    }
+    FUN_6f07f860(0x2c);
+    local_8 = 0xffffffff;
+    if (iVar4 != 0) {
+      Ordinal_403(iVar4,"D:\\BuildServer\\3\\work-git\\warcraft3-repository\\Storm\\H\\stpl.h",0xac8
+                  ,0);
+    }
+    iVar4 = FUN_6f07fcf0(&local_424,local_434);
+  }
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+raw out-20261110060023-e26-inherits-9tnw.json sha256=8cad6a9ea652b52aea1f690029c7a5f63a867ab9145060104ee725e6ed621534
+
+== FUN_6f06b030 ==
+uint * FUN_6f06b030(undefined4 param_1)
+
+{
+  uint *puVar1;
+  uint uVar2;
+  int iVar3;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x24) == -1) {
+    return (uint *)0x0;
+  }
+  uVar2 = Ordinal_590(param_1);
+  puVar1 = *(uint **)(*(int *)(in_ECX + 0x1c) + 8 + (uVar2 & *(uint *)(in_ECX + 0x24)) * 0xc);
+  while( true ) {
+    if ((int)puVar1 < 1) {
+      return (uint *)0x0;
+    }
+    if ((*puVar1 == uVar2) && (iVar3 = Ordinal_508(puVar1[5],param_1,0x7fffffff), iVar3 == 0))
+    break;
+    puVar1 = *(uint **)(*(int *)(*(int *)(in_ECX + 0x1c) + (uVar2 & *(uint *)(in_ECX + 0x24)) * 0xc)
+                        + 4 + (int)puVar1);
+  }
+  return puVar1;
+}
+raw out-20261111073831-e109a-textsrc-shvn.json sha256=f5a7a48d2450ec5ff81ac3c2a7935739cdb9d890c71e78f7fdb9ef7733eea284
+
+== FUN_6f096ac0 ==
+undefined4 FUN_6f096ac0(void)
+
+{
+  int iVar1;
+  undefined4 in_ECX;
+  
+  iVar1 = FUN_6f06b030(in_ECX);
+  if (iVar1 == 0) {
+    iVar1 = FUN_6f06b030(in_ECX);
+    if (iVar1 == 0) {
+      return in_ECX;
+    }
+  }
+  return *(undefined4 *)(iVar1 + 0x1c);
+}
+raw out-20261111073919-e109b-textsrc-callers-o7by.json sha256=47c49e11d7fa57832d185c9ba8cd595a6b658960ac4731ae372082eb02290c1c
+
+== FUN_6f092fd0 ==
+void FUN_6f092fd0(undefined4 param_1,undefined4 param_2,uint param_3)
+
+{
+  undefined4 uVar1;
+  int in_ECX;
+  
+  FUN_6f092c50(param_1,param_2,param_3);
+  if ((*(byte *)(in_ECX + 400) & 0x90) != 0) {
+    FUN_6f0a9390(((((int)(*(float *)(in_ECX + 0x1c8) * 255.0) & 0xffU) << 8 |
+                  (int)(*(float *)(in_ECX + 0x1cc) * 255.0) & 0xffU) << 8 |
+                 (int)(*(float *)(in_ECX + 0x1d0) * 255.0) & 0xffU) << 8 |
+                 (int)(*(float *)(in_ECX + 0x1d4) * 255.0) & 0xffU,in_ECX + 0x1d8);
+  }
+  if (*(float *)(in_ECX + 0x1f0) != 0.0) {
+    FUN_6f0a9f70(*(float *)(in_ECX + 0x1f0));
+  }
+  if (*(int *)(in_ECX + 0x1e8) != 0) {
+    uVar1 = FUN_6f096ac0();
+    FUN_6f0aa130(uVar1);
+  }
+  if (*(int *)(in_ECX + 0x1ec) != 0) {
+    FUN_6f0a93e0(*(int *)(in_ECX + 0x1ec));
+  }
+  if ((*(byte *)(in_ECX + 400) & 8) != 0) {
+    FUN_6f0a9fe0(*(undefined4 *)(in_ECX + 0x1e0),*(undefined4 *)(in_ECX + 0x1e4));
+  }
+  if ((*(byte *)(in_ECX + 400) & 0x20) != 0) {
+    FUN_6f0a9fc0(*(undefined4 *)(in_ECX + 500));
+  }
+  if ((*(byte *)(in_ECX + 400) & 0x40) != 0) {
+    FUN_6f0aa2b0(*(undefined4 *)(in_ECX + 0x1f8));
+  }
+  if ((*(byte *)(in_ECX + 400) & 2) != 0) {
+    param_3 = ((((int)(*(float *)(in_ECX + 0x198) * 255.0) & 0xffU) << 8 |
+               (int)(*(float *)(in_ECX + 0x19c) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1a0) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1a4) * 255.0) & 0xffU;
+    FUN_6f0aa210(&param_3);
+  }
+  if ((*(byte *)(in_ECX + 400) & 4) != 0) {
+    param_3 = ((((int)(*(float *)(in_ECX + 0x1a8) * 255.0) & 0xffU) << 8 |
+               (int)(*(float *)(in_ECX + 0x1ac) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1b0) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1b4) * 255.0) & 0xffU;
+    FUN_6f0aa280(&param_3);
+  }
+  if ((*(uint *)(in_ECX + 400) & 0x100) != 0) {
+    param_3 = ((((int)(*(float *)(in_ECX + 0x1b8) * 255.0) & 0xffU) << 8 |
+               (int)(*(float *)(in_ECX + 0x1bc) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1c0) * 255.0) & 0xffU) << 8 |
+              (int)(*(float *)(in_ECX + 0x1c4) * 255.0) & 0xffU;
+    FUN_6f0aa240(&param_3);
+  }
+  if ((*(byte *)(in_ECX + 400) & 1) != 0) {
+    FUN_6f09cea0(*(undefined4 *)(in_ECX + 0x194));
+  }
+  return;
+}
 
 resource archive war3.mpq sha256=0516a94a2b31ddbf63a305ee59c95e602eee817c1e7f4eb6d1968f522c74799c
 Source scope: single caller-selected archive; no inferred overlay policy.
+UI\FrameDef\GlobalStrings.fdf sha256=2b586ca9b8c2f94059deb8355c91b98b98977d1e9592bea1bd3fd9a11deae762 single_string_entries=714
+UNRESOLVED: embedded unescaped quote; AST has multiple values, no joining/truncation inferred.
+    WEB_WARNING_LADDER_MAC          "你已经点击了一个网络链接。|N|N如果你选择继续，魔兽争霸三将会最小化而且你的网络浏览器将会被开启|N|N"连接到排行榜网页吗？,
+UI\FrameDef\NetworkStrings.fdf sha256=27b56b07aaa0f0de6c29ef5cd231ec2171c17b7c014574d08b2cc3d5243223c5 single_string_entries=127
+UI\FrameDef\DateStrings.fdf sha256=8763854008e42dede5e390c48ff9136e31ab48e12af066b941913f112f11e722 single_string_entries=19
+StringList single-string entries=860; AST entries=861; one unresolved entry is additional to this census.
+text anchor OPTIONS=选项
+text anchor CANCEL=取消
 UI\FrameDef\Glue\MainMenu.fdf sha256=6142ee8f6a106fcad6e663c2d7c30a4f513c2d315a0e16d7b6436e770c9fe071 fields={"Frame": 84, "Height": 10, "SetAllPoints": 3, "SetPoint": 54, "Width": 22}
 UI\FrameDef\Glue\OptionsMenu.fdf sha256=d579a72c1d080bb2aa63aa5ae0e58fcafc6fd4cec38737bfdab389e4c69e1e2a fields={"Frame": 127, "Height": 4, "SetAllPoints": 2, "SetPoint": 97, "Width": 19}
 
 Boundary: ordered definition tree + explicit layout inputs only; no runtime rectangle solver.
 SetPoint builders create records; copy helper copies count * 0x1c records. Do not collapse by property name.
 Unknown: same-anchor final precedence, target scope/empty target, coordinate evaluation, defaults.
-PASS: input identities, seven raw bodies, SetPoint constructor/copy anchors, two resource censuses.
+PASS: input identities, eleven raw bodies, SetPoint constructor/copy anchors, StringList census and unresolved boundary.

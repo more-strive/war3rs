@@ -1,4 +1,4 @@
-"""E-0116 v1: reuse registered raw results and MPQ parser; no REA calls.
+"""E-0116 v2: reuse registered raw results and MPQ parser; no REA calls.
 
 Records input hashes and decompiler excerpts for repeated SetPoint nodes, plus
 resource field counts. Does not infer rectangle evaluation or target scopes.
@@ -14,6 +14,10 @@ RAW = {
     "out-20261110141941-e82a-attr22-3p4y.json": ["6f074ad0", "6f074e30", "6f074010"],
     "out-20261111014729-e85a-attr-callee1-ugih.json": ["6f071e80", "6f075d00", "6f075f00"],
     "out-20261110124808-e51b-helpers-t3va.json": ["6f075a20"],
+    "out-20261110131420-job-fvjo.json": ["6f060bd0"],
+    "out-20261110060023-e26-inherits-9tnw.json": ["6f06b030"],
+    "out-20261111073831-e109a-textsrc-shvn.json": ["6f096ac0"],
+    "out-20261111073919-e109b-textsrc-callers-o7by.json": ["6f092fd0"],
 }
 GAME_SHA = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
 
@@ -21,7 +25,7 @@ GAME_SHA = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
 def main():
     game = ROOT / "testdata/WarcraftIIIFrozenThrone/Game.dll"
     assert hashlib.sha256(game.read_bytes()).hexdigest() == GAME_SHA
-    lines = ["E-0116 tree/layout inputs; parser v1; registered evidence only", "Game.dll sha256=" + GAME_SHA]
+    lines = ["E-0116 tree/layout/text inputs; parser v2; registered evidence only", "Game.dll sha256=" + GAME_SHA]
     bodies = {}
     for name, addresses in RAW.items():
         p = ROOT / "evidence/raw" / name
@@ -56,6 +60,27 @@ def main():
     lines += ["", "resource archive war3.mpq sha256=" + hashlib.file_digest(mpq.open("rb"), "sha256").hexdigest(),
               "Source scope: single caller-selected archive; no inferred overlay policy."]
     archive = Archive(str(mpq))
+    domain = {}
+    for filename, count in [("GlobalStrings", 714), ("NetworkStrings", 127), ("DateStrings", 19)]:
+        path = "UI\\FrameDef\\" + filename + ".fdf"
+        data = archive.read_file(path)
+        text = data.decode("utf8")
+        pairs = [m.groups() for line in text.splitlines()
+                 if (m := re.fullmatch(r'\s*([A-Z_0-9]+)\s+"([^"]*)",\s*(?://.*)?', line))]
+        assert len(pairs) == count, (path, len(pairs))
+        assert not set(domain).intersection(k for k, v in pairs)
+        domain.update(pairs)
+        lines.append(f"{path} sha256={hashlib.sha256(data).hexdigest()} single_string_entries={len(pairs)}")
+        for line in text.splitlines():
+            if "WEB_WARNING_LADDER_MAC" in line:
+                lines += ["UNRESOLVED: embedded unescaped quote; AST has multiple values, no joining/truncation inferred.", line]
+    assert len(domain) == 860
+    assert "RESTART_MISSION" not in domain
+    assert "WEB_WARNING_LADDER_MAC" not in domain
+    lines.append("StringList single-string entries=860; AST entries=861; one unresolved entry is additional to this census.")
+    for key in ["MAIN_MENU_SINGLE_PLAYER", "OPTIONS", "CANCEL"]:
+        if key in domain:
+            lines.append(f"text anchor {key}={domain[key]}")
     for path in [r"UI\FrameDef\Glue\MainMenu.fdf", r"UI\FrameDef\Glue\OptionsMenu.fdf"]:
         data = archive.read_file(path)
         assert data
@@ -67,7 +92,7 @@ def main():
     lines += ["", "Boundary: ordered definition tree + explicit layout inputs only; no runtime rectangle solver.",
               "SetPoint builders create records; copy helper copies count * 0x1c records. Do not collapse by property name.",
               "Unknown: same-anchor final precedence, target scope/empty target, coordinate evaluation, defaults.",
-              "PASS: input identities, seven raw bodies, SetPoint constructor/copy anchors, two resource censuses."]
+              "PASS: input identities, eleven raw bodies, SetPoint constructor/copy anchors, StringList census and unresolved boundary."]
     out = ROOT / "evidence/summaries/e0116-tree-inputs.txt"
     out.write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
     print("PASS", hashlib.sha256(out.read_bytes()).hexdigest())

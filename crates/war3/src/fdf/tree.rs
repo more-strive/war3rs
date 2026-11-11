@@ -14,7 +14,107 @@ use super::value::{
 };
 use super::{Block, Document, ElementKind, Entry, ParseError, Stmt, Value};
 use crate::mpq::{crypt::CryptTable, Archive};
+use std::collections::BTreeMap;
 use std::io;
+
+/// E-0111: StringList 重名警告仍覆写；空值不进入此分支。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StringOverride {
+    pub document: usize,
+    pub name: String,
+    pub previous: String,
+    pub replacement: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StringDomainError {
+    pub document: usize,
+    pub name: String,
+}
+
+/// E-0111 的全局文案域。工程用有序映射存储，比较语义为精确串相等。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StringDomain {
+    entries: BTreeMap<String, String>,
+    overrides: Vec<StringOverride>,
+    unresolved: BTreeMap<String, StringDomainError>,
+}
+
+impl StringDomain {
+    pub fn from_documents<'a>(
+        documents: impl IntoIterator<Item = &'a Document>,
+    ) -> Result<Self, StringDomainError> {
+        let mut domain = Self::default();
+        for (document, doc) in documents.into_iter().enumerate() {
+            for stmt in &doc.stmts {
+                if let Stmt::StringList(entries) = stmt {
+                    for entry in entries {
+                        if entry.ident.is_empty() {
+                            return Err(StringDomainError {
+                                document,
+                                name: entry.ident.clone(),
+                            });
+                        }
+                        let [Value::Str(value)] = entry.values.as_slice() else {
+                            domain.entries.remove(&entry.ident);
+                            domain.unresolved.insert(
+                                entry.ident.clone(),
+                                StringDomainError {
+                                    document,
+                                    name: entry.ident.clone(),
+                                },
+                            );
+                            continue;
+                        };
+                        if value.is_empty() {
+                            continue;
+                        }
+                        // 未决条目出现后不推断其覆盖行为，保留阻塞状态。
+                        if domain.unresolved.contains_key(&entry.ident) {
+                            continue;
+                        }
+                        if let Some(previous) =
+                            domain.entries.insert(entry.ident.clone(), value.clone())
+                        {
+                            domain.overrides.push(StringOverride {
+                                document,
+                                name: entry.ident.clone(),
+                                previous,
+                                replacement: value.clone(),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        Ok(domain)
+    }
+
+    pub fn entries(&self) -> &BTreeMap<String, String> {
+        &self.entries
+    }
+    pub fn overrides(&self) -> &[StringOverride] {
+        &self.overrides
+    }
+    pub fn unresolved(&self) -> &BTreeMap<String, StringDomainError> {
+        &self.unresolved
+    }
+
+    /// 0x6f096ac0: miss 原样返回；命中只取一次值，不递归解析。
+    pub fn resolve<'a>(&'a self, input: &'a str) -> Result<&'a str, &'a StringDomainError> {
+        if let Some(error) = self.unresolved.get(input) {
+            return Err(error);
+        }
+        Ok(self.entries.get(input).map_or(input, String::as_str))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextValue {
+    pub source: String,
+    /// 原始修饰符和格式化动词保留，由后续原版渲染/调用方消费。
+    pub value: String,
+}
 
 /// 保留文档来源路径；调用者可据此关联 MPQ 覆盖层与内容哈希。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -156,6 +256,7 @@ pub struct Node {
     pub name: Option<String>,
     pub properties: Vec<Property>,
     pub layout: LayoutInputs,
+    pub text: Option<TextValue>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -189,6 +290,10 @@ pub enum TreeError {
     RootFrameNotFound(String),
     /// 定义树仍有未展开的继承，拒绝把它当作实例化完成。
     UnexpandedInheritance(String),
+    StringDomain(StringDomainError),
+    InvalidText {
+        node: Option<String>,
+    },
     InvalidLayout {
         node: Option<String>,
         property: String,
@@ -206,6 +311,7 @@ impl From<ApplyError> for TreeError {
 pub struct TreeCompiler {
     docs: Vec<Document>,
     resolved: Vec<(String, String, Vec<Entry>)>,
+    strings: Result<StringDomain, StringDomainError>,
 }
 
 impl TreeCompiler {
@@ -223,7 +329,12 @@ impl TreeCompiler {
                 }
             }
         }
-        Ok(Self { docs, resolved })
+        let strings = StringDomain::from_documents(&docs);
+        Ok(Self {
+            docs,
+            resolved,
+            strings,
+        })
     }
 
     pub fn documents(&self) -> &[Document] {
@@ -234,7 +345,15 @@ impl TreeCompiler {
         self.resolved.iter().map(|(name, _, _)| name.as_str())
     }
 
+    pub fn strings(&self) -> Result<&StringDomain, &StringDomainError> {
+        self.strings.as_ref()
+    }
+
     pub fn build(&self, name: &str, dfa: &Dfa, faces: &ValueFaces) -> Result<FrameTree, TreeError> {
+        let strings = self
+            .strings
+            .as_ref()
+            .map_err(|e| TreeError::StringDomain(e.clone()))?;
         let (_, kind, entries) = self
             .resolved
             .iter()
@@ -247,6 +366,7 @@ impl TreeCompiler {
             },
             dfa,
             faces,
+            strings,
         };
         builder.push(
             None,
@@ -264,6 +384,7 @@ struct Builder<'a> {
     tree: FrameTree,
     dfa: &'a Dfa,
     faces: &'a ValueFaces,
+    strings: &'a StringDomain,
 }
 
 impl Builder<'_> {
@@ -277,8 +398,22 @@ impl Builder<'_> {
         let id = NodeId(self.tree.nodes.len());
         let mut properties = Vec::new();
         let mut layout = LayoutInputs::default();
+        let mut text = None;
         for entry in entries {
             if let Entry::Property { name: key, values } = entry {
+                if key == "Text" {
+                    let [Value::Str(source)] = values.as_slice() else {
+                        return Err(TreeError::InvalidText { node: name.clone() });
+                    };
+                    text = Some(TextValue {
+                        source: source.clone(),
+                        value: self
+                            .strings
+                            .resolve(source)
+                            .map_err(|e| TreeError::StringDomain(e.clone()))?
+                            .to_owned(),
+                    });
+                }
                 let result = match key.as_str() {
                     "Width" | "Height" => {
                         if values.len() != 1 {
@@ -334,6 +469,7 @@ impl Builder<'_> {
             name,
             properties,
             layout,
+            text,
         });
         if let Some(parent) = parent {
             self.tree.nodes[parent.0].children.push(id);
