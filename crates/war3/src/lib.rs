@@ -19,6 +19,7 @@
 //! `font`（字体装载序：SIMPLEFONTSTRINGREGHASH/TSExplicitList\<SIMPLEFONT\> 注册表面 ×
 //! war3skins 消费面 × FRIZQT 回退链 × 名字→文件绑定缺位显式表达）。
 
+pub mod audio;
 pub mod blp;
 pub mod boot;
 pub mod dialog;
