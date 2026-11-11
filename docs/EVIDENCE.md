@@ -132,7 +132,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0097 | FDF 值文法层第一刀（fdf::value）——锚点槽表/枚举映射/Color/SetPoint/块 case 文法产品化 | 已验证 | 2026-11-11 | E-0085 消费勘误三则/E-0079 勘误复现 | [e0097.md](evidence/e0097.md) |
 | E-0098 | Storm 档案链生命周期与嵌套挂载段取证：ARCHIVEREC×FILEREC 双对象族定案 + 268 嵌套挂载 FILEREC + 293 嵌套档 + 0x23070 别名开档（E-0048 未决①-⑤/E-0044 未决②③全收口） | 契约闭合 | 2026-11-11 | E-0048未决收口/E-0044未决②③收口 | [e0098.md](evidence/e0098.md) |
 | E-0099 | 消息处理契约层产品化（window::wndproc）——主窗/BlizPlay 双 wndproc raw 逐行转录 | 已验证 | 2026-11-11 | E-0018/E-0087 摘要消费勘误七则 | [e0099.md](evidence/e0099.md) |
-| E-0109 | F-GLUE-NETSETUP 网上对战房间屏静态契约：两屏 vtable 全解（16/10 槽，slot3=case0..9 分发）+17 事件码表 0-13+SLOT 原语 403/405+布局（0003=9B/TEAMGAMESETUP=3B）+数据核=CSaveGame 系+消息面（+0x15 sender/0xb0000 ID） | 部分证据→结构面闭合 | 2026-11-11 | 未决①-④收窄（字段映射+消费侧） | [e0109.md](evidence/e0109.md) |
+| E-0109 | F-GLUE-NETSETUP 网上对战房间屏静态契约：两屏 vtable 全解（16/10 槽，slot3=case0..9 分发）+17 事件码表 0-13+SLOT 原语 403/405+布局（0003=9B/TEAMGAMESETUP=3B）+数据核=CSaveGame 系+消息面（+0x15 sender/0xb0000 ID） | 部分证据→结构面闭合 | 2026-11-11 | 字段级闭合（SLOT 9B/3B 全字段+通道原语+0xb0000 普查）；余洞归行 50/对局内邻接面 | [e0109.md](evidence/e0109.md) |
 | E-0102 | F-EVT-SRC 残刀：每屏事件号全表（24 屏槽55 注册对）+ 0x40090064 全库普查 + fire 链定案（槽4=FUN_6f056300 纯虚入口） | 部分证据→事件表契约闭合 | 2026-11-11 | E-0101未决①⑤收口 | [e0102.md](evidence/e0102.md) |
 | E-0103 | FDF 属性值读法表产品化——106 fnA→值文法族表进 framedef（17 族×170 条 join+语料 shape 断言） | 已验证 | 2026-11-11 | 消费 E-0083/0085/0100/0097/0073 | [e0103.md](evidence/e0103.md) |
 | E-0104 | 消息泵+预滤+分发器落码（window::pump）——第二经典泵/引擎预滤/UI 键路由分发器/CGlueMgr 投递链契约产品化 | 已验证 | 2026-11-11 | E-0087/E-0094 摘要消费勘误四则 | [e0104.md](evidence/e0104.md) |

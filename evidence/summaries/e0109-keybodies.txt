@@ -1,10 +1,12 @@
-E-0109 关键体伪码摘录（parse_e109_keybodies.py v3）
-raw: out-20261111065254-e109a-resolve-3qei.json, out-20261111065747-e109b-family-az1s.json, out-20261111065749-e109c-netcore-s6wt.json, out-20261111080403-e109d-holes-j4um.json
+E-0109 关键体伪码摘录（parse_e109_keybodies.py v4）
+raw: out-20261111065254-e109a-resolve-3qei.json, out-20261111065747-e109b-family-az1s.json, out-20261111065749-e109c-netcore-s6wt.json, out-20261111080403-e109d-holes-j4um.json, out-20261111082041-e109e-msgdisp-xeub.json, out-20261111082259-e109f-recv-sznu.json
 raw sha256: 
   out-20261111065254-e109a-resolve-3qei.json c91fd26bf3168ce562e5afe31014fd59bbfd7c1469a388a841177371d98e732b
   out-20261111065747-e109b-family-az1s.json b2536b2e0f2a69661b89c22fbc9ba303c19519fe00fced243b713b4e51883f94
   out-20261111065749-e109c-netcore-s6wt.json 6394b3ec0d9ef1bd1e4dee4795bf8bb661867daec9dca50133f04035fc65dae6
   out-20261111080403-e109d-holes-j4um.json 55ce5db657b3c0695b91068bb018d6e320671ec97b4f86441d310a9714072611
+  out-20261111082041-e109e-msgdisp-xeub.json 3077b5f454a0399b5e3d542409f780e5036df3bf20f5f3eb8515d4dda7d0300d
+  out-20261111082259-e109f-recv-sznu.json 5016af7eab69520f309d137ad50aa7d8c3d3235e6e6636e2de1962eec5246991
 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
 
 == 两屏主构造 ==
@@ -3642,5 +3644,231 @@ undefined4 FUN_6f2863a0(uint param_1,uint param_2)
   }
   ExceptionList = local_10;
   return 1;
+}
+
+
+== 通道/消息原语 ==
+--- 0x6f311ae0（out-20261111082041-e109e-msgdisp-xeub.json，12 行）---
+
+void FUN_6f311ae0(void)
+
+{
+  int in_ECX;
+  
+                    /* WARNING: Could not recover jumptable at 0x6f311ae9. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (**(code **)(*(int *)(in_ECX + 0x10) + 8))();
+  return;
+}
+
+--- 0x6f30ee00（out-20261111082041-e109e-msgdisp-xeub.json，8 行）---
+
+void FUN_6f30ee00(void)
+
+{
+  FUN_6f30eda0();
+  return;
+}
+
+--- 0x6f30ada0（out-20261111082041-e109e-msgdisp-xeub.json，13 行）---
+
+bool FUN_6f30ada0(undefined4 param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  int in_ECX;
+  
+  iVar1 = (**(code **)(*(int *)(in_ECX + 4) + 0x10))(param_1);
+  iVar2 = (**(code **)(*(int *)(in_ECX + 0x10) + 0x10))(param_1);
+  return iVar2 != 0 || iVar1 != 0;
+}
+
+
+== 0xb0000 位点宿主（构造模板/连接状态机） ==
+--- 0x6f302020（out-20261111082259-e109f-recv-sznu.json，16 行）---
+
+void FUN_6f302020(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[1] = 0;
+  in_ECX[3] = 0;
+  in_ECX[2] = param_1 | 0xb0000;
+  in_ECX[4] = 2;
+  *(byte *)(in_ECX + 5) = param_1;
+  *(undefined1 *)((int)in_ECX + 0x15) = 0;
+  *in_ECX = CNetMessageGameBase::vftable;
+  return;
+}
+
+--- 0x6f302060（out-20261111082259-e109f-recv-sznu.json，18 行）---
+
+void FUN_6f302060(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  in_ECX[1] = 0;
+  in_ECX[3] = 0;
+  in_ECX[2] = param_1 | 0xb0000;
+  in_ECX[4] = 2;
+  *(byte *)(in_ECX + 5) = param_1;
+  *(undefined1 *)((int)in_ECX + 0x15) = 0;
+  *in_ECX = CNetMessageGameChat::vftable;
+  *(undefined1 *)(in_ECX + 6) = 0;
+  in_ECX[0x26] = 0;
+  return;
+}
+
+--- 0x6f2cc4d0（out-20261111082259-e109f-recv-sznu.json，131 行）---
+
+void FUN_6f2cc4d0(int param_1)
+
+{
+  char cVar1;
+  int iVar2;
+  undefined4 uVar3;
+  undefined1 *puVar4;
+  int iVar5;
+  char *pcVar6;
+  int iVar7;
+  int in_ECX;
+  char local_708 [512];
+  char local_508 [512];
+  undefined1 local_308 [512];
+  undefined1 local_108 [128];
+  undefined1 local_88 [128];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  FUN_6f30fa20(0);
+  iVar5 = *(int *)(param_1 + 0x18);
+  switch(iVar5) {
+  case 1:
+    FUN_6f2f0470("BNET_CONNECT_DOWNLOAD");
+    iVar7 = FUN_6f2c07c0();
+    param_1 = param_1 + 0x24;
+    iVar2 = Ordinal_508(param_1,&DAT_6f950d90,0x7fffffff);
+    if ((iVar2 == 0) || (cVar1 = FUN_6f2e92f0(param_1), cVar1 == '\0')) {
+      Ordinal_501(iVar7 + 0x11c,param_1,0x100);
+    }
+    else {
+      uVar3 = FUN_6f2c1a00(0x100);
+      iVar2 = FUN_6f2c10a0(uVar3);
+      Ordinal_501(iVar7 + 0x11c,iVar2 + 0x104);
+      FUN_6f2e2fc0("Warcraft III","Battle.net Gateways");
+    }
+    Ordinal_501(iVar7 + 0x1c,param_1,0x100);
+    puVar4 = (undefined1 *)Ordinal_569();
+    if (puVar4 != (undefined1 *)0x0) {
+      *puVar4 = 0;
+    }
+    *(undefined4 *)(in_ECX + 0x5dc) = 0xb;
+    *(undefined4 *)(in_ECX + 0x5d4) = 0;
+    iVar7 = FUN_6f2b4370(1);
+    if (((iVar7 != 0) && (iVar7 = FUN_6f2b4370(2), iVar7 != 0)) &&
+       (iVar7 = FUN_6f2b4370(8), iVar7 != 0)) {
+      iVar7 = FUN_6f2b44f0();
+      *(int *)(in_ECX + 0x5ec) = iVar7;
+      if (iVar7 != 0) {
+        *(uint *)(in_ECX + 0x5dc) = *(uint *)(in_ECX + 0x5dc) | 4;
+      }
+      goto LAB_6f2cc833;
+    }
+    FUN_6f090b00(0x200);
+    goto LAB_6f2cc83c;
+  default:
+    break;
+  case 0xb:
+    break;
+  case 0x10:
+    iVar5 = Ordinal_508(param_1 + 0x24,&DAT_6f950d90,0x7fffffff);
+    if (iVar5 != 0) {
+      FUN_6f2e92f0(param_1 + 0x24);
+    }
+    FUN_6f2e2fc0("Warcraft III","Battle.net Gateways");
+    FUN_6f2b2e00();
+    FUN_6f2f1190(param_1);
+    goto LAB_6f2cc86e;
+  case 0x11:
+    break;
+  case 0x13:
+    break;
+  case 0x14:
+  case 0x15:
+    pcVar6 = (char *)(param_1 + 0x228);
+    uVar3 = *(undefined4 *)(param_1 + 0x268);
+    iVar7 = FUN_6f2c1850(0x80);
+    if (iVar7 == 0) {
+      local_88[0] = 0;
+    }
+    else {
+      Ordinal_578(local_88,0x80," (%s)",local_108);
+    }
+    if (iVar5 != 0x14) {
+      FUN_6f090b00(0x200);
+      pcVar6 = local_508;
+      goto LAB_6f2cc778;
+    }
+    FUN_6f090b00(0x200);
+    FUN_6f090b00(0x200);
+    if ((pcVar6 == (char *)0x0) || (*pcVar6 == '\0')) {
+      pcVar6 = local_708;
+    }
+    Ordinal_578(local_308,0x200,local_508,pcVar6,uVar3);
+    goto LAB_6f2cc78e;
+  case 0x16:
+    break;
+  case 0x17:
+    uVar3 = *(undefined4 *)(param_1 + 0x268);
+    iVar7 = FUN_6f2c1850(0x80);
+    if (iVar7 == 0) {
+      local_88[0] = 0;
+    }
+    else {
+      Ordinal_578(local_88,0x80," (%s)",local_108);
+    }
+    FUN_6f090b00(0x200);
+    pcVar6 = local_708;
+LAB_6f2cc778:
+    Ordinal_578(local_308,0x200,pcVar6,uVar3);
+LAB_6f2cc78e:
+    Ordinal_503(local_308,local_88,0x200);
+    goto LAB_6f2cc833;
+  case 0x35:
+  }
+  FUN_6f090b00(0x200);
+LAB_6f2cc833:
+  if (iVar5 != 1) {
+LAB_6f2cc83c:
+    FUN_6f2b2c80();
+    FUN_6f2b2e00();
+    FUN_6f30d6f0();
+    FUN_6f2b46c0();
+    FUN_6f29e8f0(0,0,0,4,1);
+  }
+LAB_6f2cc86e:
+  FUN_6f771125();
+  return;
+}
+
+--- 0x6f30fa60（out-20261111082259-e109f-recv-sznu.json，8 行）---
+
+void FUN_6f30fa60(void)
+
+{
+  FUN_6f30f9a0();
+  return;
+}
+
+--- 0x6f30fa80（out-20261111082259-e109f-recv-sznu.json，8 行）---
+
+void FUN_6f30fa80(void)
+
+{
+  FUN_6f30fa20();
+  return;
 }
 

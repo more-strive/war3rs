@@ -173,6 +173,10 @@ SLOT@GAMESETUP_WAR3_0003@Net   TD 0x6fb82784 无 COL（纯数据结构）
   batch_decompile 53/53 ok
   raw out-20261111080403-e109d-holes-j4um.json sha256 55ce5db657b3c0695b91068bb018d6e320671ec97b4f86441d310a9714072611
   batch_decompile 31/31 ok
+  raw out-20261111082041-e109e-msgdisp-xeub.json sha256 3077b5f454a0399b5e3d542409f780e5036df3bf20f5f3eb8515d4dda7d0300d
+  batch_decompile 3/3 ok
+  raw out-20261111082259-e109f-recv-sznu.json sha256 5016af7eab69520f309d137ad50aa7d8c3d3235e6e6636e2de1962eec5246991
+  batch_decompile 5/5 ok
 
 == 6b. vtable 写入点归属聚合（宿主函数 <- 引用点） ==
   0x6f27e980 <- 0x6f27e9a2
@@ -241,8 +245,13 @@ SLOT@GAMESETUP_WAR3_0003@Net   TD 0x6fb82784 无 COL（纯数据结构）
   0x6f2a82d0 <- 0x6f2a8306
   0x6f2aabb0 <- 0x6f2aabdc 0x6f2aabf6 0x6f2aac0f 0x6f2aac28
   0x6f2c07c0 <- 0x6f2c07fa 0x6f2c08c0
+  0x6f2cc4d0 <- 0x6f2cc5e0
   0x6f2fc4b0 <- 0x6f2fc511
   0x6f2fc590 <- 0x6f2fc5d5
   0x6f2fc650 <- 0x6f2fc695
   0x6f2fc710 <- 0x6f2fc755
   0x6f2fc7d0 <- 0x6f2fc815
+  0x6f302020 <- 0x6f302036
+  0x6f302060 <- 0x6f302076
+  0x6f30fa60 <- 0x6f30fa6e
+  0x6f30fa80 <- 0x6f30fa8e

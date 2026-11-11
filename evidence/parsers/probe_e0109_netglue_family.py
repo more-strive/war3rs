@@ -321,9 +321,11 @@ if "--with-bridge" in sys.argv:
         "out-20261111065747-e109b-family-az1s.json",
         "out-20261111065749-e109c-netcore-s6wt.json",
         "out-20261111080403-e109d-holes-j4um.json",
+        "out-20261111082041-e109e-msgdisp-xeub.json",
+        "out-20261111082259-e109f-recv-sznu.json",
     ]
     raws = [raw_dir / n for n in MY_RAW_NAMES]
-    ck(all(p.exists() for p in raws), "桥步 raw 四件（e109a resolve + e109b family + e109c netcore + e109d holes）")
+    ck(all(p.exists() for p in raws), "桥步 raw 六件（resolve/family/netcore/holes/msgdisp/recv）")
     lines.append("")
     lines.append("== 6. 桥步 raw 血缘 ==")
     import collections

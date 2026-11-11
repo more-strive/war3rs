@@ -82,6 +82,14 @@ KEYS3 = {
     ],
 }
 
+# v4 增补（e109e/f：通道原语 + 0xb0000 位点宿主）
+KEYS4 = {
+    "通道/消息原语": ["0x6f311ae0", "0x6f30ee00", "0x6f30ada0"],
+    "0xb0000 位点宿主（构造模板/连接状态机）": [
+        "0x6f302020", "0x6f302060", "0x6f2cc4d0", "0x6f30fa60", "0x6f30fa80",
+    ],
+}
+
 bodies = {}
 # E-0109 本窗三件（钉名：E-0111 窗的 textsrc/textset raw 也用 e109* 投递前缀，
 # glob 会串味——按 E-0109 收口提交 d98b3dd 的入库文件名精确匹配）
@@ -90,6 +98,8 @@ MY_RAWS = [
     "out-20261111065747-e109b-family-az1s.json",
     "out-20261111065749-e109c-netcore-s6wt.json",
     "out-20261111080403-e109d-holes-j4um.json",
+    "out-20261111082041-e109e-msgdisp-xeub.json",
+    "out-20261111082259-e109f-recv-sznu.json",
 ]
 for name in MY_RAWS:
     p = RAW / name
@@ -100,7 +110,7 @@ for name in MY_RAWS:
         for it in nr.get("items", []):
             bodies[it["address"]] = (it.get("pseudocode") or "", p.name)
 
-lines = ["E-0109 关键体伪码摘录（parse_e109_keybodies.py v3）",
+lines = ["E-0109 关键体伪码摘录（parse_e109_keybodies.py v4）",
          "raw: " + ", ".join(MY_RAWS),
          "raw sha256: "]
 for name in MY_RAWS:
@@ -111,6 +121,7 @@ missing = []
 ALL_KEYS = dict(KEYS)
 ALL_KEYS.update(KEYS2)
 ALL_KEYS.update(KEYS3)
+ALL_KEYS.update(KEYS4)
 for theme, addrs in ALL_KEYS.items():
     lines.append("")
     lines.append("== %s ==" % theme)
