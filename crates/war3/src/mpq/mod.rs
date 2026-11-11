@@ -8,6 +8,7 @@
 pub mod crypt;
 pub mod explode;
 pub mod inflate;
+pub mod lookup;
 
 pub use crypt::{CryptTable, TableKey};
 
