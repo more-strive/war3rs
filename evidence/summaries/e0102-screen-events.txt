@@ -1,0 +1,267 @@
+E-0102 每屏事件号表 + 0x40090064 全库普查 + fire 链定案
+探针: evidence/parsers/probe_e0102_eventtable.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw: 16 在库档（E-0064/E-0070/E-0059/E-0101 复用 10 + 本刀新增 6）
+  新增 out-20261111062243-e102a-eventtable-rgqn.json sha256 d5c934c8387ceea7fa2ad3881b8e57c84572baeea89e2affda6b118e6eddbc0d
+  新增 out-20261111062446-e102b-fire-fn-y48k.json sha256 84c47b97b1d5cd892a5f0f03e3ec397e7b2bc1508cc7c35f54fa002a6f904458
+  新增 out-20261111063238-e102c-keyfns-ccvn.json sha256 3edcf31f97134c09d2cbe9073eefa5aea2c994c8636acc0665839c957355e9f4
+  新增 out-20261111063337-e102d-firedeep-5gfa.json sha256 39a7d56805f88e0b54252c80f486a37b01a598a5f5003f42e005ec83d93f1e7e
+  新增 out-20261111063531-e102e-fire-callers.json sha256 251baccb52b5df1f52d50909180854492e353ab8b14ac736e6eaa5e405bb15f7
+  新增 out-20261111063551-e102f-fire-entry.json sha256 e3e5c49230d665840f518e3000091057583fe0ba299bf21e82413d86b4642f88
+
+== A. 24 屏槽3/槽55 活档值与体状态 ==
+   0 Title                      CTitle                       s3=0x6f2d30c0 s55=0x6f0a1960 regs=0 cases=0
+   1 Loading                    CLoading                     s3=0x6f2d1f00 s55=0x6f2bd430 regs=0 cases=0
+   2 MainMenuFrame              CMainMenu                    s3=0x6f2d2410 s55=0x6f2be270 regs=9 cases=34
+   3 OptionsMenu                COptionsMenu                 s3=0x6f296850 s55=0x6f2902c0 regs=8 cases=24
+   4 SinglePlayerMenu           CSinglePlayerMenu            s3=0x6f2d2a80 s55=0x6f2bf6c0 regs=10 cases=27
+   5 Skirmish                   CSkirmish                    s3=0x6f2d2ec0 s55=0x6f2bfcd0 regs=4 cases=15
+   6 CustomCampaignMenu         CCustomCampaignMenu          s3=0x6f2d19e0 s55=0x6f2bca60 regs=2 cases=10
+   7 CampaignMenu               CCampaignMenu                s3=0x6f2d1770 s55=0x6f2bc760 regs=1 cases=11
+   8 LocalMultiplayerJoin       CLocalMultiplayerJoin        s3=0x6f2d2140 s55=0x6f2bdd90 regs=4 cases=14
+   9 LocalMultiplayerCreate     CLocalMultiplayerCreate      s3=0x6f2d1f40 s55=0x6f2bda90 regs=4 cases=15
+  10 LocalMultiplayerLoad       CLocalMultiplayerLoad        s3=0x6f2d22f0 s55=0x6f2be0e0 regs=2 cases=8
+  11 GameChatroom               CGameChatroom                s3=0x6f2d1b70 s55=0x6f2bcd60 regs=2 cases=19
+  12 ScoreScreenFrame           CScoreScreen                 s3=0x6f2d2950 s55=0x6f2bed30 regs=7 cases=15
+  13 ViewReplayScreen           CViewReplayScreen            s3=0x6f2d30e0 s55=0x6f2bffd0 regs=2 cases=10
+  14 LoadSavedGameScreen        CLoadSavedGameScreen         s3=0x6f2d1d80 s55=0x6f2bd290 regs=2 cases=10
+  15 BattleNetMainFrame         CBattleNetMain               s3=0x6f2d0db0 s55=0x6f2b9d60 regs=10 cases=26
+  16 BattleNetChatroom          CBattleNetChatroom           s3=0x6f2d0270 s55=0x6f2b85a0 regs=0 cases=11
+  17 QuickReplayDialog          CQuickReplayDialog           s3=0x6f0ac020 s55=0x6f2bea50 regs=0 cases=0
+  18 QuickReplayConfirmDialog   CQuickReplayConfirmDialog    s3=0x6f0ac020 s55=0x6f2be960 regs=0 cases=0
+  19 TeamSetup                  CTeamSetup                   s3=0x6f296bb0 s55=0x6f2910c0 regs=0 cases=11
+  20 PlayerSlot                 CPlayerSlot                  s3=0x6f296ae0 s55=0x6f290c90 regs=2 cases=6
+  21 TeamColorMenu              CTeamColorMenu               s3=0x6f296b80 s55=0x6f290fb0 regs=1 cases=0
+  22 LoadingPlayerSlot          CLoadingPlayerSlot           s3=0x6f09b470 s55=0x6f2bda00 regs=0 cases=0
+  23 MinimapImage               CMinimapImage                s3=0x6f09b470 s55=0x6f290200 regs=0 cases=0
+
+== B. 每屏事件号表（槽55 FDF 通道注册对；direct=体内直接原语调用）==
+  [ 2] MainMenuFrame (s55=0x6f2be270)
+      SinglePlayerButton           = 0
+      BattleNetButton              = 1
+      LocalAreaNetworkButton       = 3
+      OptionsButton                = 4
+      CreditsButton                = 5
+      ExitButton                   = 12
+      RealmSelectOKButton          = 18
+      RealmSelectCancelButton      = 19
+      <direct:6f0bf020>            = 2,in_ECX,1
+  [ 3] OptionsMenu (s55=0x6f2902c0)
+      GameplayButton               = 0
+      VideoButton                  = 1
+      SoundButton                  = 2
+      OKButton                     = 3
+      CancelButton                 = 4
+      <direct:6f0ac5f0>            = 6,in_ECX,1
+      <direct:6f0ac5f0>            = 8,in_ECX,1
+      <direct:6f0ac5f0>            = 0xb,in_ECX,1
+  [ 4] SinglePlayerMenu (s55=0x6f2bf6c0)
+      CancelButton                 = 6
+      CampaignButton               = 0
+      LoadSavedButton              = 1
+      ViewReplayButton             = 2
+      SkirmishButton               = 3
+      CustomCampaignButton         = 4
+      AddProfileButton             = 7
+      DeleteProfileButton          = 8
+      SelectProfileButton          = 9
+      <direct:6f0bf020>            = 5,in_ECX,1
+  [ 5] Skirmish (s55=0x6f2bfcd0)
+      PlayGameButton               = 11
+      CancelButton                 = 12
+      MapInfoButton                = 10
+      AdvancedOptionsButton        = 9
+  [ 6] CustomCampaignMenu (s55=0x6f2bca60)
+      OKButton                     = 0
+      CancelButton                 = 1
+  [ 7] CampaignMenu (s55=0x6f2bc760)
+      BackButton                   = 0
+  [ 8] LocalMultiplayerJoin (s55=0x6f2bdd90)
+      CreateButton                 = 0
+      LoadButton                   = 1
+      JoinButton                   = 2
+      CancelButton                 = 3
+  [ 9] LocalMultiplayerCreate (s55=0x6f2bda90)
+      MapInfoButton                = 3
+      AdvancedOptionsButton        = 2
+      PlayButton                   = 0
+      CancelButton                 = 1
+  [10] LocalMultiplayerLoad (s55=0x6f2be0e0)
+      OKButton                     = 0
+      CancelButton                 = 1
+  [11] GameChatroom (s55=0x6f2bcd60)
+      StartGameButton              = 0
+      CancelButton                 = 1
+  [12] ScoreScreenFrame (s55=0x6f2bed30)
+      <direct:6f0bf020>            = iVar6,in_ECX,1
+      <direct:6f0ac5f0>            = iVar6 + 5,in_ECX,1
+      <direct:6f0ac5f0>            = iVar6 + 5,in_ECX,1
+      <direct:6f0ac5f0>            = 10,in_ECX,1
+      <direct:6f0bf020>            = 0xb,in_ECX,1
+      <direct:6f0bf020>            = 0xd,in_ECX,1
+      <direct:6f0bf020>            = 0xe,in_ECX,1
+  [13] ViewReplayScreen (s55=0x6f2bffd0)
+      OKButton                     = 0
+      CancelButton                 = 1
+  [14] LoadSavedGameScreen (s55=0x6f2bd290)
+      OKButton                     = 0
+      CancelButton                 = 1
+  [15] BattleNetMainFrame (s55=0x6f2b9d60)
+      TOSButton                    = 0
+      NewAccountButton             = 1
+      ChangePasswordButton         = 3
+      ChangeEmailButton            = 4
+      LogonButton                  = 5
+      AgreeButton                  = 8
+      DisagreeButton               = 9
+      OKButton                     = 16
+      CancelButton                 = 17
+      <direct:6f0bf020>            = 2,in_ECX,1
+  [20] PlayerSlot (s55=0x6f290c90)
+      <direct:6f0bf020>            = 4,in_ECX,1
+      <direct:6f0bf020>            = 5,in_ECX,1
+  [21] TeamColorMenu (s55=0x6f290fb0)
+      <direct:6f0bf290>            = 5,in_ECX,1
+
+== B2. 循环注册体（ScoreScreen s55=0x6f2bed30）==
+  reg: FUN_6f0bf020(iVar6,in_ECX,1)  [0x40090064通道]
+  reg: FUN_6f0ac5f0(iVar6 + 5,in_ECX,1)  [0x400c0064通道]
+  reg: FUN_6f0ac5f0(iVar6 + 5,in_ECX,1)  [0x400c0064通道]
+  reg: FUN_6f0ac5f0(10,in_ECX,1)  [0x400c0064通道]
+  reg: FUN_6f0bf020(0xb,in_ECX,1)  [0x40090064通道]
+  reg: FUN_6f0bf020(0xd,in_ECX,1)  [0x40090064通道]
+  reg: FUN_6f0bf020(0xe,in_ECX,1)  [0x40090064通道]
+  loop bound: iVar6 < 4
+  loop bound: iVar6 < 5
+
+== B3. TeamSetup 子装载器（s55=0x6f2910c0 → FUN_6f29a860 → 全局对象 DAT_6fbe4fe0）==
+  FUN_6f29a860 体内 vt+8 对（10 对，arg1=事件,arg2=序号,语义未决）:
+      vt+8(0,0)
+      vt+8(1,1)
+      vt+8(2,2)
+      vt+8(8,3)
+      vt+8(9,4)
+      vt+8(10,5)
+      vt+8(0xb,6)
+      vt+8(0xc,7)
+      vt+8(0xd,8)
+      vt+8(4,9)
+
+== C. 槽3 case 全集 ==
+  [ 0] Title                      s3=0x6f2d30c0 cases=（体未投）
+  [ 1] Loading                    s3=0x6f2d1f00 cases=（体在档,无switch case）
+  [ 2] MainMenuFrame              s3=0x6f2d2410 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]
+  [ 3] OptionsMenu                s3=0x6f296850 cases=[0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+  [ 4] SinglePlayerMenu           s3=0x6f2d2a80 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+  [ 5] Skirmish                   s3=0x6f2d2ec0 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+  [ 6] CustomCampaignMenu         s3=0x6f2d19e0 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  [ 7] CampaignMenu               s3=0x6f2d1770 cases=[0, 1, 2, 8, 14, 15, 16, 17, 19, 20, 21]
+  [ 8] LocalMultiplayerJoin       s3=0x6f2d2140 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+  [ 9] LocalMultiplayerCreate     s3=0x6f2d1f40 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+  [10] LocalMultiplayerLoad       s3=0x6f2d22f0 cases=[0, 1, 2, 3, 4, 5, 6, 7]
+  [11] GameChatroom               s3=0x6f2d1b70 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  [12] ScoreScreenFrame           s3=0x6f2d2950 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+  [13] ViewReplayScreen           s3=0x6f2d30e0 cases=[0, 1, 2, 4, 5, 6, 7, 8, 9, 10]
+  [14] LoadSavedGameScreen        s3=0x6f2d1d80 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  [15] BattleNetMainFrame         s3=0x6f2d0db0 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+  [16] BattleNetChatroom          s3=0x6f2d0270 cases=[0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11]
+  [17] QuickReplayDialog          s3=0x6f0ac020 cases=（体在档,无switch case）
+  [18] QuickReplayConfirmDialog   s3=0x6f0ac020 cases=（体在档,无switch case）
+  [19] TeamSetup                  s3=0x6f296bb0 cases=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+  [20] PlayerSlot                 s3=0x6f296ae0 cases=[0, 1, 2, 3, 4, 5]
+  [21] TeamColorMenu              s3=0x6f296b80 cases=（体在档,无switch case）
+  [22] LoadingPlayerSlot          s3=0x6f09b470 cases=（体在档,无switch case）
+  [23] MinimapImage               s3=0x6f09b470 cases=（体在档,无switch case）
+
+== D. 注册助手家族（13 成员体验；全部收敛到 FUN_6f0bf020(事件,屏,1)）==
+  0x6f2922d0: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3590: 6f09ef40+6f0bf020
+  0x6f2c3680: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c36c0: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3700: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3740: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3780: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c37c0: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3800: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3840: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c38c0: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3900: 6f09ef40+6f7c0920+6f0bf020
+  0x6f2c3940: 6f09ef40+6f7c0920+6f0bf020
+  变体注记: 0x6f2c3590=查+注册无集加挂；0x6f2c3840=三参(名,事件,使能态)
+
+== D2. 注册原语与类别键家族 ==
+  0x6f0ac5f0: 键=['0x400c0064'] 注销分支=True 槽2调用=False
+  0x6f0bf020: 键=['0x40090064'] 注销分支=True 槽2调用=False
+  0x6f0bf290: 键=['0x4009006b'] 注销分支=True 槽2调用=False
+  类别键家族: 0x40090064(控件标准,E-0101) 0x400c0064(0x6f0ac5f0,ScoreScreen列/10)
+             0x4009006b(0x6f0bf290,TeamColorMenu) 0x400a00c8(0x6f0b29d0 内第二查)
+             0x40060064/0x400500c8(Title ctor 对,E-0015 沿引)
+
+== E. 0x40090064 全库普查（立即数 33 .text + 2 .data；归属 30 函数）==
+  -- .text 位点逐条（VA | 含函数 | 形态 | e8目标 | 机制）--
+  0x6f0b27a2   FUN_6f0b26f0 push-imm32             tgt=0x6f0bf020   注册原语调用(首参=键,语义未决) 
+  0x6f0b2a00   FUN_6f0b29d0 other(7808)            tgt=-                           
+  0x6f0b3854   FUN_6f0b37d0 push-imm32             tgt=0x6f0bf020   注册原语调用(首参=键,语义未决) 
+  0x6f0b393d   FUN_6f0b37d0 push-imm32             tgt=0x6f0bf020   注册原语调用(首参=键,语义未决) 
+  0x6f0b3c7c   FUN_6f0b3c40 other(002d)            tgt=-                           
+  0x6f0be3a5   FUN_6f0be3a0 push-imm32             tgt=0x6f0566d0   观察者哈希查询        
+  0x6f0be3ca   FUN_6f0be3a0 other(b66f)            tgt=-                           
+  0x6f0bed66   FUN_6f0bec20 push-imm32             tgt=0x6f0566d0   观察者哈希查询        
+  0x6f0bf037   FUN_6f0bf020 push-imm32             tgt=0x6f056e00   注册/注销原语体内(负路径 push→FUN_6f056e00) 
+  0x6f0bf044   FUN_6f0bf020 push-imm32             tgt=0x6f056e00   注册/注销原语体内(负路径 push→FUN_6f056e00) 
+  0x6f0bf3f7   FUN_6f0bf3f0 push-imm32             tgt=0x6f056e00   注册/注销原语体内(负路径 push→FUN_6f056e00) 
+  0x6f0bf4b7   FUN_6f0bf4b0 push-imm32             tgt=0x6f056e00   注册/注销原语体内(负路径 push→FUN_6f056e00) 
+  0x6f1c71f6   FUN_6f1c71c0 mov-r,ecx              tgt=-                           
+  0x6f1c753a   FUN_6f1c7530 other(082d)            tgt=-                           
+  0x6f1cd684   FUN_6f1cd600 mov-r,edx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f283e34   FUN_6f283e00 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f28517d   FUN_6f2850c0 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2cb214   FUN_6f2cb1e0 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f2cb534   FUN_6f2cb500 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f2cb854   FUN_6f2cb820 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f2cbb74   FUN_6f2cbb40 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f2cbe94   FUN_6f2cbe60 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f2cc1b4   FUN_6f2cc180 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f2cc97b   FUN_6f2cc960 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6f2d8760   FUN_6f2d86a0 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2d8850   FUN_6f2d8790 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2d8940   FUN_6f2d8880 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2d8a30   FUN_6f2d8970 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2d8b20   FUN_6f2d8a60 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2d9121   FUN_6f2d9110 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2edd51   FUN_6f2edc20 mov-r,ecx              tgt=0x6f30eda0   注册链 thunk(→FUN_6f311ae0→[x+0x10]对象槽2) 
+  0x6f2f68a3   FUN_6f2f6870 mov-[ebp+d8],imm32     tgt=-                           
+  0x6f39f544   FUN_6f39f510 mov-r,ecx              tgt=0x6f30fa20   注销链 thunk(→FUN_6f3130a0→FUN_6f056e00) 
+  0x6fb6642c   .data  data-ref（FUN_6f0be3a0 写 DAT_6fb6642c）
+  0x6fb68f1c   .data  data-ref
+  -- 机制计数 --
+    体内字面/结构形态:mov-[ebp+d8],imm32             x1
+    体内字面/结构形态:mov-r,ecx                      x1
+    体内字面/结构形态:other                          x4
+    注册/注销原语体内                                x4
+    注册原语调用                                   x3
+    注册链 thunk                                x9
+    注销链 thunk                                x9
+    观察者哈希查询                                  x2
+
+== F. fire 链定案（E-0101 未决①口径收口）==
+  ① 0x40090064 普查=注册/注销/查询/配置面：无一处为 fire 触发点本身。
+  ② fire 公共入口=CControl 槽4（vt+0x10）=FUN_6f056300：引用计数守卫
+    （in_ECX[2] 门 + in_ECX[1] ++/-- + 归零虚调 vt[0]），零直接调用方=纯虚槽入口。
+  ③ FUN_6f056300 → FUN_6f056340（唯一调用边）：桶走查（桶表+4、掩码字节、
+    (掩码-1)&键 定桶）→ node[1]==键 命中 → 事件结构+8=node[3] 载荷 →
+    node[2]->vt[3]（槽3）调用——E-0101 事实③体级复核。
+  ④ 注销链 FUN_6f30fa20→FUN_6f3130a0→FUN_6f056e00；
+    注册链 FUN_6f30eda0→FUN_6f311ae0→[x+0x10]对象槽2（键经 ecx 传参）。
+  ⑤ 鼠标点击→激活→虚调槽4 的具体调用点=虚调用位（无直接调用方可枚举），
+    沿 E-0101 未决⑥ 留下一刀（探针沿: FUN_6f149710 命中解析器/激活 FUN_6f09cfd0）。
+
+== G. 未决 ==
+  ① FUN_6f0b26f0 等 3 处 FUN_6f0bf020(0x40090064,屏,1) 键首参形态语义未定案；
+  ② Title 槽3（0x6f2d30c0）体未投（Title=纯代码屏，ctor 双事件对 E-0015 在案）；
+  ③ TeamSetup vt+8(事件,序号) 对的目标对象 DAT_6fbe4fe0 槽2 语义未逐句；
+  ④ BNChatroom 槽3 11 case 的非 FDF 通道来源未展开；
+  ⑤ ScoreScreen 4Column/5Column 双循环的第二循环界逐句核对；
+  ⑥ .data 位点 0x6fb68f1c 的读写方未归属。
+
+== 断言 119/119 PASS ==
