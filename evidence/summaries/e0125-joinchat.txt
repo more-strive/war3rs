@@ -1,0 +1,58 @@
+E-0125 LMJoin+GameChatroom 两屏槽3 逐事件号处理器语义表（屏级语义第八~九屏）
+探针: evidence/parsers/probe_e0124_joinchat.py（确定性，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+新 raw: out-20261111091423-e124a-joinchat-cjd9.json sha256 3b42a399af0a08181518a6b82a929a7a93fa448c8fd2e061d3876d3dc0053840
+
+== 跨屏定案 ==
+  ① **DAT_6fb69028（游戏模式全局）两屏均不写**（断言过）——对战房两屏不设游戏模式，与 E-0123 三值（2/7/4）互补：
+    模式在进入对战房前的 screen 链已定，房内只做加入/聊天/开始。
+  ② **离场旗标 |=1** 两屏均在案（LMJoin case10 落穿共用退场块/case0xd；Chat case11 纯旗/case12 旗+FUN_6f30e9c0 网络注销）。
+  ③ **聊天行色码格式串 '|CFFFED312%s:|R %s'** 两处消费（FUN_6f2c92e0 接收显示/FUN_6f2dc3e0 发送回显）——
+    E-0111 F-TEXT-STR 修饰文法（色码 |CFFxxxxxx）的实消费点定案。
+  ④ **FUN_6f2821e0（DAT_6fbe4fe0 全局对象 getter，E-0102 事实⑦ TeamSetup 注册目标）在 GameChatroom case10 消费**——
+    E-0102→E-0124 三向接线：TeamSetup 十对注册的对象由 chatroom 屏驱动。
+
+== LMJoin（0x6f2d2140，14 case；注册 Create=0/Load=1/Join=2/Cancel=3）==
+  case 0    FUN_6f2cd240       Create=创建路（弹窗+FUN_6f2e4350 装载准备+FUN_6f29e8f0）（CreateButton=0）
+  case 1    FUN_6f2d8570       Load=装载路（弹窗+FUN_6f2e4350）（LoadButton=1）
+  case 2    FUN_6f2d63f0       Join=加入游戏（**FUN_6f291ca0 开档**读列表+FUN_6f2816b0/2821f0/283400/287160+FUN_6f2c0310）（JoinButton=2）
+  case 3    FUN_6f2e4350(2)    Cancel=装载准备参数2（CancelButton=3）
+  case 4    FUN_6f2dbd00       加入后进房（2283B 玩家/装载族 FUN_6f17fb90/6f1bb0f0/6f22fb40+FUN_6f283400）
+  case 5    FUN_6f2ce320       焦点音频（FUN_6f09cca0）
+  case 6    FUN_6f2d4db0       退场族（弹窗+FUN_6f30fa20/30ecd0 注销链+FUN_6f7c0e00）
+  case 7    FUN_6f2d5140       游戏列表操作（FUN_6f0999b0/99d0+Ordinal_401+FUN_6f2c5c80）
+  case 8    FUN_6f2d5470       游戏列表操作（Ordinal_403 变体）
+  case 9    FUN_6f2d5300       游戏列表操作（FUN_6f291540+Ordinal_403）
+  case a    落穿退场块              |1+FUN_6f2c0310(1)+FUN_6f0aedf0 档判+FUN_6f09cca0(1,0,0)
+  case b    FUN_6f2af110       入场 thunk
+  case c    音频 tag10           vt+0xd4+FUN_6f3222b0(tag 10)
+  case d    |1+FUN_6f2e6520    退场路
+
+== GameChatroom（0x6f2d1b70，19 case；注册 Start=0/Cancel=1）==
+  case 0    FUN_6f2dc570           **Start=开始游戏**（1475B：FUN_6f2820b0/2821e0/286d40/286d60/287280 队伍对象族+FUN_6f30d5c0/e890 网络）（StartButton=0）
+  case 1    FUN_6f2c8c90           Cancel（86B：FUN_6f2e4220+FUN_6f30d770）（CancelButton=1）
+  case 2    FUN_6f2dd3d0           弹窗+点击音 FUN_6f33bc20+FUN_6f7c0420/0480（确认族 860B）
+  case 3    FUN_6f2d59c0           →FUN_6f30f960（注销族）
+  case 4    FUN_6f2cf8d0           点击音 FUN_6f33b500+FUN_6f2c8c90
+  case 5    FUN_6f2dc3e0           **聊天发送**（1568B：色码串+FUN_6f30db40/e100/e2d0 发送族）
+  case 6    FUN_6f2d3950           聊天/网络（FUN_6f28d4d0+FUN_6f30e890）
+  case 7    FUN_6f2c8220           玩家列表操作（FUN_6f0b5a40+6f29c860+6f2a1ba0）
+  case 8    FUN_6f2c82d0           →FUN_6f2af9d0（入场族）
+  case 9    FUN_6f2c92e0           **聊天接收显示**（色码串+Ordinal_506/578 构行）
+  case a    FUN_6f2ce600           **TeamSetup 全局对象操作**（FUN_6f2821e0→DAT_6fbe4fe0+FUN_6f2b0650+FUN_6f2e1400）——E-0102 事实⑦ 接线
+  case b    FUN_6f2ce620           （159B 自含）
+  case c    FUN_6f2ce5f0           →FUN_6f2e1400
+  case d    FUN_6f2da3d0           聊天孪生 370B（break 落 return）
+  case e    FUN_6f2da340           聊天孪生 370B（Ordinal_578+FUN_6f30e020/e100）
+  case f    焦点音频 tag0x11           vt+0xd4+FUN_6f09cca0(1,0,0)+FUN_6f3222b0(tag 0x11)
+  case 10   vt+0xd0+FUN_6f2af080   入场 thunk
+  case 11   |1                     纯旗标置位（无动作）
+  case 12   |1+FUN_6f30e9c0(this+0x5a) 旗标+网络/会话注销（FUN_6f3123e0+FUN_6f8401c0/0b60）
+
+== 未决 ==
+  ① FUN_6f2dc570 开始游戏体的网络发送族逐参（FUN_6f286d40/286d60/287280 队伍字段→消息）；
+  ② 聊天孪生对 FUN_6f2da340/6f2da3d0 的差异分支语义；
+  ③ LMJoin case10 落穿退场块的 FUN_6f0aedf0 档判空/非空两路差异（均收敛 FUN_6f09cca0，判据未明）；
+  ④ GameChatroom case10 的 DAT_6fbe4fe0 对象槽2 操作与 TeamSetup 十对注册（E-0102 事实⑦）的对表。
+
+== 断言 36/36 PASS ==

@@ -64,4 +64,4 @@ PROJECT.md P0 的交付物：全部页面与行为的取证矩阵。每行必须
 对局 HUD/操作/镜头/音画的矩阵行在 P0 主菜单链收口后建立，届时按同一格式
 从 REA 与资源解析立行。
 
-| 对战与装载 glue 屏（槽3 语义批量） | CSkirmish（0x6f2d2ec0 15 case）/CLocalMultiplayerCreate（0x6f2d1f40 15 case）——E-0123 合并刀（Skirmish Play=FUN_6f2da110 开始游戏/AdvOpt·MapInfo=76B 轻量族；LMCreate Play=FUN_6f2cd000 2178B 主路）；DAT_6fb69028 游戏模式全局三值（MainMenu=2/Campaign=7/CustomCampaign=4）与离场旗标 _DAT_6fb662e8 分档（|=1 轻退场 vs |=0xffff 全清） | E-0064/102/123 | 部分证据→case 语义闭合 | DAT_6fb69028/旗标消费方（装载路读点）；难度枚举业务名；FUN_6f2ce650 6768B 场景装载体逐段；地图认证图标判定 |
+| 对战与装载 glue 屏（槽3 语义批量） | CSkirmish（0x6f2d2ec0 15 case）/CLocalMultiplayerCreate（0x6f2d1f40 15 case）——E-0123 合并刀（Skirmish Play=FUN_6f2da110 开始游戏/AdvOpt·MapInfo=76B 轻量族；LMCreate Play=FUN_6f2cd000 2178B 主路）；DAT_6fb69028 游戏模式全局三值（MainMenu=2/Campaign=7/CustomCampaign=4）与离场旗标 _DAT_6fb662e8 分档（|=1 轻退场 vs |=0xffff 全清） | E-0064/102/123 | 部分证据→case 语义闭合 | DAT_6fb69028/旗标消费方（装载路读点）；难度枚举业务名；LMJoin/GameChatroom 两屏 33 case 语义闭合（E-0125：聊天色码串实消费/FUN_6f2821e0 TeamSetup 接线）；FUN_6f2ce650 6768B 场景装载体逐段；地图认证图标判定 |

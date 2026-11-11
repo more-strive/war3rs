@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。
 
-## 证据索引（120 条）
+## 证据索引（121 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -150,3 +150,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0118 | F-GLUE-BNET Battle.net 屏幕族静态面：第一刀 33 类 RTTI 双表（主表+off=0xb4 次 9 槽接口，+0xb4=dword[0x2d]）+槽数分层+构造带+Chatroom 入场 GlueData 单例门；二轮 case 逐语义闭合（101 case 全表+九按钮注册对直映+命令串族+匿名搜索状态机+通道消费实证）；下行注册点=E-0102 表直闭 | 部分证据 | 2026-11-11 | 可选深注记留①-③ | [e0118.md](evidence/e0118.md) |
 | E-0123 | 对战与战役四屏槽3 逐事件号处理器语义合并刀——Skirmish/Campaign/CustomCampaign/LMCreate 共 51 case（DAT_6fb69028 游戏模式全局三值、离场旗标 |=1 轻退场 vs |=0xffff 全清、Campaign 难度分支 1/3/4、TutorialCleared 标记） | 部分证据→四屏 case 语义闭合 | 2026-11-11 | 屏级语义第四~七屏批量 | [e0123.md](evidence/e0123.md) |
 | E-0124 | G2 首屏契约核验：三问对表（首屏画什么/资源身份/坐标锚点）+ 精灵层挂接面（GlueSpriteLayer 三层=代码建 CSpriteFrame+版本化名 FUN_6f324ad0 解析族）+ CModelCinematic 触发面定案（入口两面+运行时路径缓冲，非首屏静态必经）+ CLoading 槽55 FUN_6f2bd430 顺序绑定细读（E-0064 未决⑤闭合）+ G2 门槛判定=满足 | 部分证据 | 2026-11-11 | G2 门槛线（号位注记：任务书拟 122，HEAD d9f6474 已占让号；再拟 123，并行窗 fc58a35 占用二连让号取 124） | [e0124.md](evidence/e0124.md) |
+| E-0125 | LMJoin+GameChatroom 两屏槽3 逐事件号处理器语义合并刀——33 case（聊天色码串 |CFFFED312%s:|R %s 实消费点定案（E-0111 文法）、DAT_6fb69028 两屏均不写（对战房不设模式）、FUN_6f2821e0=DAT_6fbe4fe0 TeamSetup 全局对象消费（E-0102 事实⑦三向接线）） | 部分证据→两屏 case 语义闭合 | 2026-11-11 | 屏级语义第八~九屏（号位注记：先拟 E-0124，被渲染 G2 窗先提交占用 185a8a9，让号取 125） | [e0125.md](evidence/e0125.md) |
