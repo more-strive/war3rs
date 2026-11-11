@@ -1,0 +1,182 @@
+# E-0111 增补摘要：渲染侧文本修饰解析链（|c 显色/|n 断行逐字符解析 + 容忍语义 + FontFlags 八名表 + 0x120）
+
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+（本刀 12 份新 raw + 4 份在库复用 raw subject 逐份断言同前缀）。
+方法：零桥本地 PE 直读（RTTI/vtable/ctor 字节/名表/E8 caller 普查）+ 共享桥 batch_decompile
+（12 job，目标未切、driver 共享进程未动）+ 在库 raw 复读 + census 复现。
+探针：evidence/parsers/probe_e0111_rendermod.py，断言 198 项全 PASS，双跑同哈希。
+
+== 投递清单（job → raw，sha256 前 12）==
+
+- evidence/jobs/job-e0111ra-rendermod-layout.json -> evidence/raw/out-20261111083603-e0111ra-rendermod-layout-lag0.json (2cae5f130ad5)
+- evidence/jobs/job-e0111rb-rendermod-drawpass.json -> evidence/raw/out-20261111083821-e0111rb-rendermod-drawpass-64kr.json (e87f5e46b4c3)
+- evidence/jobs/job-e0111rc-rendermod-textslots.json -> evidence/raw/out-20261111084512-e0111rc-rendermod-textslots-5bvd.json (47ef13b97b5e)
+- evidence/jobs/job-e0111rd-rendermod-textrender.json -> evidence/raw/out-20261111084825-e0111rd-rendermod-textrender-ghgw.json (a9bf85bb8ac5)
+- evidence/jobs/job-e0111re-rendermod-fontdraw.json -> evidence/raw/out-20261111084939-e0111re-rendermod-fontdraw-rhft.json (7b6c94ff912f)
+- evidence/jobs/job-e0111rf-rendermod-layoutcore.json -> evidence/raw/out-20261111085006-e0111rf-rendermod-layoutcore-kuum.json (16f3fa05120a)
+- evidence/jobs/job-e0111rg-rendermod-engine.json -> evidence/raw/out-20261111085036-e0111rg-rendermod-engine-vllv.json (f9c625037e03)
+- evidence/jobs/job-e0111rh-rendermod-loop.json -> evidence/raw/out-20261111085054-e0111rh-rendermod-loop-i2v8.json (79e2316cb91e)
+- evidence/jobs/job-e0111ri-rendermod-charloop.json -> evidence/raw/out-20261111085127-e0111ri-rendermod-charloop-kunx.json (65481f87d0b3)
+- evidence/jobs/job-e0111rj-rendermod-flags.json -> evidence/raw/out-20261111085335-e0111rj-rendermod-flags-cpkj.json (c96da29011a6)
+- evidence/jobs/job-e0111rk-rendermod-fontflags.json -> evidence/raw/out-20261111085555-e0111rk-rendermod-fontflags-9994.json (c2da2a1c740c)
+- evidence/jobs/job-e0111rl-rendermod-colorctor.json -> evidence/raw/out-20261111090140-e0111rl-rendermod-colorctor-1uhw.json (bf6140d21c86)
+
+在库复用：e109c-textset(b27ccbe0cdd1)/e109d-textframe-ctor(921cc14b7e75)/e109e-texttail(f63b89d4e143)/e85b(c9a1c74054df)。
+
+== 事实①（渲染链与逐字符解析函数定位，①收口）==
+
+类与 vtable（零桥 RTTI 钉定，E-0052 候选复核）：
+- CTextFrame 主 vtable = 0x6f95b050（COL 0x6fa6ee4c → TD 0x6fb7d164 '.?AVCTextFrame@@'，名串 0x6fb7d16c）；
+  次面（+0xB4）vtable = 0x6f95b164（COL 0x6fa6eeb0，槽0=FUN_6f0a9cc0 空体、槽1=FUN_6f0bd240 取矩形→槽3）。
+  CTextFrame 构造 = FUN_6f0a9000（另变体 FUN_6f0a92b0）：双槽写 *this=0x6f95b050、this[0x2d](+0xB4)=0x6f95b164，
+  +0x1e4/+0x1e8 清零（文本缓冲族与 SetViewText 存储偏移同源）。
+- E-0052 行 116/117 两候选经本地字节复核均成立：0x6f95b318=主 vtable（69 槽，COL 0x6fa6ef38），
+  0x6f95b42c=次面（+0xB4，9 槽：0x6f0bea90/0x6f0bd240/0x6f0aab45/0x6f0a2730/0x6f0bce10/0x6f0a39a0/
+  0x6f0a3320/0x6f0a3260/0x6f0a1b70）；「CButtonFrame.cpp\0」串在 0x6f95b450（次面表尾后），
+  CSlider::vftable=0x6f95b468 紧随——与 E-0055 双槽写约定一致。
+- CButtonFrame 主 vtable 槽 9/11 同族基线：槽9=FUN_6f099210（E-0059 递归渲染主槽，两表同值）、
+  槽11=0x6f0a3680（E-0070 CSpriteFrame 精灵渲染覆写——CButtonFrame 不渲染文本）；
+  CTextFrame 槽11 = 0x6f0a9d70（本类覆写=文本渲染入口）。
+
+渲染调用链（槽号按 E-0059 CGlueMgr 基线语义对齐）：
+  vtable[9] FUN_6f099210（递归渲染分发，this+0xb0 可见/已绘位门）
+  → vtable[11] FUN_6f0a9d70（CTextFrame 渲染覆写：+0x8f 门 → 虚调 vtable+0x108=槽66）
+  → vtable[66] FUN_6f0aa2d0（渲染体：清 +0x23c 渲染脏位；+0x204 旧句柄 FUN_6f04f1a0 释放；
+     显示串 = +0x1ec；矩形自次面(this+0xb4)其表+0x10；颜色态三选一 +0x1f4/+0x1f8/+0x1fc（经 FUN_6f0be360/380 状态位）；
+     alpha 字节 +0xac；旗标合成 FUN_6f0a9620(this)（见事实④）；字体 +0x218 经 FUN_6f0a9620 邻路；
+     FUN_6f17f6e0(...) 渲染 → 句柄存 +0x204；FontFlags 位 4 → FUN_6f17f660(+0x200) 第二句柄；尾 FUN_6f0bf4f0）
+  → FUN_6f17f6e0（HTEXTBLOCK 池节点 s___AU?TEXTBLOCK（TEXTBLOCK::vftable）；param_6 位解码水平/垂直对齐
+     {1,2,4}/{8,0x10,0x20}→枚举）→ FUN_6f0cece0（串 Ordinal_506→FUN_6f0cf4f0 拷入 0x800 全局缓冲 DAT_6fbba238）
+  → FUN_6f0da630（GxuFontUtil.cpp:0x5bf/0x5c1 上下文装配：文本 +0x5c/+0x60、矩形 +0x3c/+0x40、
+     位姿 +0x20/+0x28、旗标 +0x70、基色 +0x88、字体 +0x6c；队列节点摘挂）→ FUN_6f0d7e30（逐行布局执行器）：
+     行迭代上限 FUN_6f7712e0()（矩形高/行高<=0 时取负）；每行：
+       FUN_6f0d8780（首 token 探测：返回 2=行断则跳过并上移一行=行首换行吞除）、
+       FUN_6f0d6e10（行分割/测宽：FUN_6f0db5c0 首段逐 token 测宽+FUN_6f0d8e40/FUN_6f0d8d80 断行调整+
+       FUN_6f0db920 余段测宽）、FUN_6f0da870（该行字形发射，再次逐 token 解析+按码点计数扩容）、
+       引擎旗标位 2（=NOWRAP）→ 单行即止；引擎位 1（源旗标位 0x4，八名表无名→未决 d）→ 尾 FUN_6f0d6650（体未取证）。
+
+**逐字符解析函数 = FUN_6f0d8780**（GxuFontUtil 带，全引擎唯一共享解析器）。直接 caller E8 普查恰 11 处/9 函数：
+FUN_6f0cef10/6f0cf130/6f0cf4f0/6f0cf810（测宽变体）、FUN_6f0d7e30（首 token 探测）、FUN_6f0d8e40（断行调整×2）、
+FUN_6f0da870（行发射×2）、FUN_6f0db5c0/FUN_6f0db920（分段测宽）。
+
+FUN_6f0d8780 语义（伪码逐分支，FUN_6f0501a0=UTF-8 码点读取器，-1=串尾）：
+  签名（Ghidra usercall 口径）f(ECX=颜色出参指针, EDX=消耗计数出参, colorDisable, newlineDisable, 码点出参, 剩余长度)
+  → 返回码：0=|c 色设置，1=|r 色复位，2=行断（\n、\r、\r\n、|n/|N），3=|| 转义字面，4=普通字符（出参=码点）。
+  分支：'-1'→返4；'\n'(0x0a)→返2；'\r'(0x0d)→吞后若 '\n' 并计返2；'|'(0x7c) 且非(colorDisable&&newlineDisable)
+  时进入转义分派，次字符 switch：
+    'C'/'c'：仅当 colorDisable==0：总长 10（'|'+'c'+8hex）；剩余<10 或 4 对 hex 任一非法 → 返4 出参='|'（字面回退）；
+      合法 → 4 对 hex 逐对 strtol 解出 4 字节 → FUN_6f029c80(0xff, b1, b2, b3) 打包 0xAARRGGBB 存颜色出参，返0。
+      **首对（AA）被校验后弃用，本层 alpha 恒 0xff**（FUN_6f029c80 首参常量 0xff）。
+    'N'/'n'：仅当 newlineDisable==0：消耗 2 返2（行断）；剩余<2 → 返字面。
+    'R'/'r'：仅当 colorDisable==0：消耗 2 返1（色复位）。
+    '|'：消耗 2 返3（'||'=单字面 '|'）。
+    其余/被禁用分支：出参='|' 返4 消耗 1——**'|' 后续字符按普通文本重解析，无吞字**。
+
+== 事实②（24 条开闭不齐容忍语义，②收口）==
+
+判定（全部自 FUN_6f0d8780/6f0da870/6f0db5c0/6f0db920 伪码直接得出）：
+1. 未闭合 `|C<8hex>`（无后续 |r）：色态持续到**本布局块行尾**；布局逐行执行且每行以 ctx+0x88 基色重启
+   （FUN_6f0d7e30 每行新调 FUN_6f0d6e10→db5c0/db920），故换行后不延续——未闭合色**作用到串尾/行尾**的全部后续字符（染色非吞字），
+   但不吞字（字符照常渲染，仅染色）。
+2. 畸形 |c（剩余<10 或 hex 非法）：'|' 自身按字面渲染，其后「c…」按普通文本逐字符重解析——无静默吞除。
+3. IGNORECOLORCODES 时 |c/|C/|r/|R 全部字面 '|' 回退；IGNORENEWLINES 时 |n/|N 字面 '|' 回退，
+   但裸 \n/\r/\r\n 在转义分派**之前**判行断，不受该旗标门控。
+4. 语料 24 条全部为合法 `|C<8hex>` 开（census 形态在案）→ 预期表现=开点后文本染该色至值尾（若折行则至行尾），
+   逐条：
+   - GlobalStrings.fdf:78 BNET_JOIN_CHANNEL open=2 close=0 → 开×2闭×0：Cffffffff(首开，census 序) 段至第2开点，其后 Cfffed312(次开) 染至值尾
+   - GlobalStrings.fdf:97 BNET_TEAM_WAITING open=1 close=0 → 开×1闭×0：Cff888888 染至值尾
+   - GlobalStrings.fdf:104 BNET_CHAT_INVITE_MESSAGE open=2 close=1 → 开×2闭×1：Cfffed312 段至 |R 复位基色，第2开 Cff7382C8 染至值尾
+   - GlobalStrings.fdf:328 FILEPROGRESS_ERROR open=1 close=0 → 开×1闭×0：Cffff0000 染至值尾
+   - GlobalStrings.fdf:606 REQUIRESTOOLTIP open=1 close=0 → 开×1闭×0：Cffffff00 染至值尾
+   - GlobalStrings.fdf:624 SAVE_ERROR_BAD_SAVE open=1 close=0 → 开×1闭×0：CFFFF0000 染至值尾
+   - GlobalStrings.fdf:625 SAVE_ERROR_MISSING_MAP open=1 close=0 → 开×1闭×0：CFFFF0000 染至值尾
+   - GlobalStrings.fdf:671 TIMER_COUNTDOWN open=2 close=1 → 开×2闭×1：Cffff0000 段至 |R 复位基色，第2开 Cffff0000 染至值尾
+   - GlobalStrings.fdf:687 UPKEEP_NONE open=1 close=0 → 开×1闭×0：Cff00ff00 染至值尾
+   - GlobalStrings.fdf:688 UPKEEP_LOW open=1 close=0 → 开×1闭×0：Cffffff00 染至值尾
+   - GlobalStrings.fdf:689 UPKEEP_HIGH open=1 close=0 → 开×1闭×0：Cffff0000 染至值尾
+   - GlobalStrings.fdf:690 UPKEEP_OBSERVING open=1 close=0 → 开×1闭×0：Cff0000ff 染至值尾
+   - NetworkStrings.fdf:123 NETMESSAGE_PLAYERJOINED open=1 close=0 → 开×1闭×0：CFFAAAAAA 染至值尾
+   - NetworkStrings.fdf:124 NETMESSAGE_PLAYERLEFT open=1 close=0 → 开×1闭×0：CFFAAAAAA 染至值尾
+   - NetworkStrings.fdf:128 CHATCOLOR_TALK_USER open=1 close=0 → 开×1闭×0：CFFFED312 染至值尾
+   - NetworkStrings.fdf:129 CHATCOLOR_TALK_MESSAGE open=1 close=0 → 开×1闭×0：CFFFFFFFF 染至值尾
+   - NetworkStrings.fdf:130 CHATCOLOR_WHISPER_USER open=1 close=0 → 开×1闭×0：CFFFED312 染至值尾
+   - NetworkStrings.fdf:131 CHATCOLOR_WHISPER_MESSAGE open=1 close=0 → 开×1闭×0：CFF00FF00 染至值尾
+   - NetworkStrings.fdf:132 CHATCOLOR_WHISPERSENT_USER open=1 close=0 → 开×1闭×0：CFFFED312 染至值尾
+   - NetworkStrings.fdf:133 CHATCOLOR_WHISPERSENT_MESSAGE open=1 close=0 → 开×1闭×0：CFF00FF00 染至值尾
+   - NetworkStrings.fdf:134 CHATCOLOR_INFO_MESSAGE open=1 close=0 → 开×1闭×0：CFF80D8FF 染至值尾
+   - NetworkStrings.fdf:135 CHATCOLOR_BROADCAST_MESSAGE open=1 close=0 → 开×1闭×0：CFF80D8FF 染至值尾
+   - NetworkStrings.fdf:136 CHATCOLOR_EMOTE_MESSAGE open=1 close=0 → 开×1闭×0：CFF888888 染至值尾
+   - NetworkStrings.fdf:137 CHATCOLOR_ERROR_MESSAGE open=1 close=0 → 开×1闭×0：CFFFF0000 染至值尾
+   （语料全部 alpha 对=ff，与「首对弃用、alpha 恒 ff」两种读法在本语料内不可分，见未决。）
+
+== 事实④（FontFlags 旗标位→引擎位重映射链，供②旗标门控）==
+
+- 旗标源：帧对象 this+0x1f0 解引用（FUN_6f0a9620，cache +0x228、失效位 +0x224）：
+  位0x1→0x40、0x4→0x100、0x8→0x200、0x10→0x400、0x20→0x800、0x400→0x1000、0x800→0x2000、
+  **0x1000(IGNORECOLORCODES)→0x4000、0x2000(IGNORENEWLINES)→0x8000**；另有 +0x21c/+0x220 对齐枚举→{8,0x10,0x20}/{1,2,4}。
+- FUN_6f17e9c0 重映射（逐位，探针已断言）：0x100→1、0x40→2、0x200→4、0x400→8、0x800→0x10、
+  0x1000→0x200、0x2000→0x400、**0x4000→0x800(禁色)、0x8000→0x1000(禁行断)**。
+- 合成：IGNORECOLORCODES→解析器 colorDisable 位；IGNORENEWLINES→newlineDisable 位（三个消费面测/发处逐位与）。
+- 同链可见语义：引擎位2=NOWRAP（单行即止 FUN_6f0d7e30 &2 break）；引擎位0x10=NONPROPORTIONAL
+  （FUN_6f0db5c0/db920 内 FUN_6f0d76d0/FUN_6f0d7870 等宽步进切换）；引擎位1→尾 FUN_6f0d6650（掩码路，体未取证）。
+
+== 事实③（⑤收口：FontFlags 八名表 0x6f959c98 全 8 名+旗标位，零桥本地直读）==
+
+表形=16 dword {名指针, 旗标位}×8，FUN_6f081920（e85b raw）strtok(分隔串 @0x6f956d8c) 后逐名 Ordinal_508 比对：
+
+| # | 名 | 旗标位 |
+|---|---|---|
+| 0 | FIXEDSIZE | 0x8 |
+| 1 | PASSWORDFIELD | 0x100 |
+| 2 | FIXEDCOLOR | 0x10 |
+| 3 | NONPROPORTIONAL | 0x20 |
+| 4 | HIGHLIGHTONMOUSEOVER | 0x200 |
+| 5 | NOWRAP | 0x1 |
+| 6 | IGNORECOLORCODES | 0x1000 |
+| 7 | IGNORENEWLINES | 0x2000 |
+
+语料面（e0111-text-census）：42 处 FontFlags 全部仅用 FIXEDSIZE(36)/PASSWORDFIELD(6)=2/8 名，与表互证；
+PASSWORDFIELD 运行语义=SetViewText 等长 '*' 掩码（e109c/e109e raw，E-0111 事实③既档）。
+
+== 事实⑤（⑥收口：0x120 无名关键字定名）==
+
+E-0100 名表 235 槽全 dump（e0100-value-tail.txt 行「0x120 Backdrop 0x121」）：**0x120 = Backdrop**，有名，⑥收口。
+语料侧 66 档零出现（E-0111 既档），维持「码在典、料无现」口径。
+
+== 互证 ==
+
+- E-0059（槽9/11/46/47/66/67 基线语义与 +0xb4 委托路——本刀 CTextFrame/CButtonFrame 双表逐槽对合）；
+- E-0070（槽11=精灵渲染覆写=「CButtonFrame 不染文本」反证；槽66 键盘导航基线——CTextFrame 同槽位覆写为渲染体 0x6f0aa2d0）；
+- E-0096（0x6f17f 带=HTEXTFONT/字体带；FUN_6f17f870 缓存键创建；GxuFontUtil 域名互证）；
+- E-0017（{next, prev~} 链编码——FUN_6f0bd630/6f0bd5e0 摘挂同形）；
+- E-0055（FUN_6f0bd750/6f0bd8a0 装配=锚点对 CFramePointRelative+0xf 标脏+可选重排队）；
+- E-0111 事实③（SetViewText 存串+置脏+重排队；显示串 +0x1ec 与渲染体读数同址互证）；
+- E-0052（行 116/117 两 vtable 候选复核成立：主表 69 槽+次面 9 槽，本刀字节级补证）。
+
+== 适用范围 ==
+
+66 档静态语料 + Game.dll 静态面的渲染侧修饰文法链与容忍语义；GxuFontUtil 布局/发射路径静态形状。
+**不含**：字形栅格化/atlas、字体文件绑定面（E-0096 未决①沿）、运行时屏幕逐帧行为、
+CSimpleRender 渲染体（其置文本 FUN_6f0c1020 已在库，Draw 链未走——CTextFrame 链先闭合，按认领块留可选项）、
+聊天/消息框等他路是否复用同一 FUN_6f0da630 入口的逐路核對。
+
+== 未决收窄清单 ==
+
+- ① 渲染侧逐字符解析函数：**收口**（FUN_6f0d8780+全链在档）。
+- ② 24 条开闭不齐容忍语义：**收口**（静态可判定部分；运行时渲染像素不在此刀）。
+- ⑤ FontFlags 八名表：**收口**（8 名+旗标位+次序全 dump）。
+- ⑥ 0x120：**收口**（=Backdrop）。
+- ③ RESTART_MISSION 悬空引用运行时表现：沿（按 miss 语义推断，未运行时验证）。
+- ④ %%/非常规后继：沿（推断字面，未证）。
+- ⑦ 0x1dd UseString 消费体：沿。
+- 新未决 a：|c 首对 alpha 在本层强制 0xff 后，是否另有层重放解析出的 alpha 值
+  （颜色出参 ECX 实参在三个测量/发射调用点被 Ghidra 丢 usercall 实参——E-0070 同类先例——逐调用点汇编级核取未做）；
+- 新未决 b：FUN_6f0d6650（引擎位1 尾处理）与 FUN_6f0d94f0/6f0dd110/6f0d76d0/6f0d7870 字形带函数体未取证；
+- 新未决 c：CTextFrame 对象创建路径（FUN_6f0a9560 内部创建者/工厂链，E-0052「TEXT 运行时对象创建路径未证」沿，
+  本刀仅补 CListBoxItem(FUN_6f0ac870)/FUN_6f289140 复用 CTextFrame 构造两锚）；
+- 新未决 d：引擎位 1（源旗标位 0x4，八名表无名）的语义名（口令掩码候选，未证）。
+
+== 复现 ==
+
+python -I evidence/parsers/probe_e0111_rendermod.py   # 断言 198/198 PASS，双跑同哈希
+
