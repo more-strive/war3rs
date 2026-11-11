@@ -978,3 +978,437 @@ fn lm_join_chatroom_mechanics() {
         cases::TWIN_CHAT_370.1
     );
 }
+
+// ---------------------------------------------------------------------------
+// ⑧ E-0126：ViewReplay+LoadSaved+ScoreScreen+Title 四屏（摘要活档互证+跨表+
+// 机制+字面量锚；屏级语义第五刀）
+// ---------------------------------------------------------------------------
+
+/// 解析 e0126-screen-semantics.txt 屏节 case 行（按分发体 VA 定节；行格式
+/// `case <hex> <handler列> <语义>`——handler 列第二 token：`FUN_…` 前缀取
+/// 前导十六进制段=分发目标首调，`内联`/`同形(N)` → None=inline 块）。
+fn load_e0126_case_lines(section_va: &str) -> Vec<(u32, Option<u32>, String)> {
+    let text = summary("e0126-screen-semantics.txt");
+    let mut out = Vec::new();
+    let mut in_section = false;
+    for line in text.lines() {
+        if line.starts_with("== ") {
+            in_section = line.contains(section_va);
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        let t = line.trim_start();
+        let Some(rest) = t.strip_prefix("case ") else {
+            continue;
+        };
+        let mut it = rest.split_whitespace();
+        let Some(hexpart) = it.next() else {
+            continue;
+        };
+        let Ok(code) = u32::from_str_radix(hexpart, 16) else {
+            continue;
+        };
+        let va = it.next().and_then(|tok| {
+            tok.strip_prefix("FUN_").map(|tail| {
+                let digits: String = tail.chars().take_while(|c| c.is_ascii_hexdigit()).collect();
+                u32::from_str_radix(&digits, 16).expect("FUN_ hex")
+            })
+        });
+        out.push((code, va, line.to_string()));
+    }
+    out
+}
+
+/// 单屏对合：行数=表长、case 号集全等、行内 handler 列与表 handler_va
+/// 逐条相等（`内联`/`同形` 行 → handler 必为 0）。
+fn check_e0126_screen(
+    section_va: &str,
+    expect_len: usize,
+    table: &[cases::CaseEntry],
+    lookup: fn(u32) -> Option<cases::CaseEntry>,
+) {
+    let rows = load_e0126_case_lines(section_va);
+    assert_eq!(rows.len(), expect_len, "summary rows for {section_va}");
+    assert_eq!(table.len(), expect_len, "table len for {section_va}");
+    let mut mine: Vec<u32> = table.iter().map(|c| c.code).collect();
+    mine.sort_unstable();
+    let mut theirs: Vec<u32> = rows.iter().map(|(c, _, _)| *c).collect();
+    theirs.sort_unstable();
+    assert_eq!(mine, theirs, "case set vs summary rows for {section_va}");
+    for (code, va, line) in &rows {
+        let entry = lookup(*code).unwrap_or_else(|| panic!("case {code:#x} missing"));
+        match va {
+            Some(v) => assert_eq!(
+                entry.handler_va, *v,
+                "case {code:#x} handler vs summary line: {line}"
+            ),
+            None => assert_eq!(
+                entry.handler_va, 0,
+                "case {code:#x} 内联/同形 => inline handler 0: {line}"
+            ),
+        }
+    }
+}
+
+#[test]
+fn e0126_screens_match_summary() {
+    check_e0126_screen(
+        "0x6f2d30e0",
+        10,
+        &cases::VIEW_REPLAY_CASES,
+        cases::view_replay_case,
+    );
+    check_e0126_screen(
+        "0x6f2d1d80",
+        10,
+        &cases::LOAD_SAVED_CASES,
+        cases::load_saved_case,
+    );
+    check_e0126_screen(
+        "0x6f2d2950",
+        15,
+        &cases::SCORE_SCREEN_CASES,
+        cases::score_screen_case,
+    );
+    // VR 缺 case3（E-0102 Known 集同口径）。
+    assert!(cases::view_replay_case(0x03).is_none(), "no case 3 on VR");
+}
+
+#[test]
+fn e0126_screens_cross_table() {
+    // 屏 13（VR）/14（LS）/12（SS）：slot3_va / 注册⊆case / Named 名 /
+    // Known 集全等。
+    let screens: [(usize, u32, &[cases::CaseEntry]); 3] = [
+        (13, cases::DISPATCH_VIEW_REPLAY, &cases::VIEW_REPLAY_CASES),
+        (14, cases::DISPATCH_LOAD_SAVED, &cases::LOAD_SAVED_CASES),
+        (12, cases::DISPATCH_SCORE_SCREEN, &cases::SCORE_SCREEN_CASES),
+    ];
+    for (index, dispatch, table) in screens {
+        let se = events::screen_events(index).unwrap_or_else(|| panic!("screen {index}"));
+        assert_eq!(se.slot3_va, dispatch, "screen {index} slot3_va");
+        for ev in events::expand_events(se.registrations) {
+            assert!(
+                table.iter().any(|c| c.code == ev),
+                "screen {index}: registered event {ev:#x} not in case table"
+            );
+        }
+        for r in se.registrations {
+            if let war3::glue::events::RegForm::Named = r.form {
+                assert!(
+                    table.iter().any(|c| c.source == CaseSource::Fdf(r.name)),
+                    "screen {index}: FDF name {} not aligned",
+                    r.name
+                );
+            }
+        }
+        if let events::Slot3Cases::Known(known) = events::slot3_cases(index).unwrap() {
+            let mut mine: Vec<u32> = table.iter().map(|c| c.code).collect();
+            let mut theirs: Vec<u32> = known.to_vec();
+            mine.sort_unstable();
+            theirs.sort_unstable();
+            assert_eq!(mine, theirs, "screen {index} case set vs E-0102 Known");
+        }
+    }
+
+    // SS 来源对齐（E-0102 注册通道原语 ↔ 表 Direct(prim) 双向；勘误候选
+    // 口径：注册 13 件/未注册 {4,0xc}，见 e0126.md 认领块）。
+    let se = events::screen_events(12).unwrap();
+    let mut reg_prim: Vec<(u32, u32)> = Vec::new();
+    for r in se.registrations {
+        let prim = r.channel.primitive_va();
+        match r.form {
+            war3::glue::events::RegForm::Loop { base, bound } => {
+                for ev in base..base + bound {
+                    reg_prim.push((ev, prim));
+                }
+            }
+            war3::glue::events::RegForm::Named | war3::glue::events::RegForm::Direct => {
+                reg_prim.push((r.event, prim));
+            }
+        }
+    }
+    // 双循环 5..9 展开含重复行（4+5+5+4=18），去重后 13 件。
+    let mut distinct: Vec<u32> = reg_prim.iter().map(|(ev, _)| *ev).collect();
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert_eq!(distinct.len(), 13, "SS registered events = 13 (E-0102)");
+    for entry in &cases::SCORE_SCREEN_CASES[..] {
+        match entry.source {
+            CaseSource::Direct(prim) => {
+                assert!(
+                    reg_prim.contains(&(entry.code, prim)),
+                    "SS case {:#x} Direct({prim:#x}) must be registered under same primitive",
+                    entry.code
+                );
+            }
+            CaseSource::NonFdf => {
+                assert!(
+                    !reg_prim.iter().any(|(ev, _)| *ev == entry.code),
+                    "SS case {:#x} NonFdf must be unregistered",
+                    entry.code
+                );
+            }
+            CaseSource::Fdf(_) => panic!("SS has no FDF-named source"),
+        }
+    }
+    let unreg: Vec<u32> = cases::SCORE_SCREEN_CASES
+        .iter()
+        .filter(|c| c.source == CaseSource::NonFdf)
+        .map(|c| c.code)
+        .collect();
+    assert_eq!(unreg, vec![4, 0xc], "SS unregistered cases = {{4, 0xc}}");
+
+    // 屏 0 Title（E-0126 事实⑩超取代）：分发体锚 + 槽3 集收口 NoSwitch +
+    // 零注册（纯代码屏）。
+    let title = events::screen_events(0).unwrap();
+    assert_eq!(title.slot3_va, cases::DISPATCH_TITLE);
+    assert!(title.registrations.is_empty());
+    assert!(matches!(
+        events::slot3_cases(0).unwrap(),
+        events::Slot3Cases::NoSwitch
+    ));
+}
+
+#[test]
+fn e0126_mechanics() {
+    // ① 游戏模式第四写点族：{VR c6=4, LS c5=4, SS 退场=0x11 哨兵}；0x11 为
+    //    E-0123 三值之外的新值，4 与 CustomCampaign 同值复用。
+    assert_eq!(
+        cases::GAME_MODE_WRITE_POINTS_E0126,
+        [
+            ("ViewReplay", 0x06u32, 4u32),
+            ("LoadSaved", 0x05, 4),
+            ("ScoreScreenExit", 0x0d, 0x11)
+        ]
+    );
+    assert_eq!(cases::GAME_MODE_SENTINEL_IDLE, 0x11);
+    let e0123_values: Vec<u32> = cases::GAME_MODE_WRITE_POINTS
+        .iter()
+        .map(|(_, _, v)| *v)
+        .collect();
+    assert!(!e0123_values.contains(&0x11), "0x11 is new vs E-0123");
+    assert!(e0123_values.contains(&4), "4 reuses CustomCampaign value");
+    assert!(cases::view_replay_case(0x06)
+        .unwrap()
+        .summary
+        .contains("DAT_6fb69028=4"));
+    assert!(cases::load_saved_case(0x05)
+        .unwrap()
+        .summary
+        .contains("DAT_6fb69028=4"));
+    // SS 写点在退场族 FUN_6f2e2790（case0xd 收敛），不在分发器本体。
+    assert_eq!(cases::FN_SS_EXIT_FAMILY, 0x6f2e_2790);
+    let exit_case = cases::score_screen_case(0x0d).unwrap();
+    assert_eq!(exit_case.handler_va, cases::FN_SS_EXIT_ROUTE);
+    assert_eq!(cases::FN_SS_EXIT_ROUTE, 0x6f2c_6d60);
+    assert!(
+        exit_case.summary.contains("&=0xfffffffe"),
+        "清位重置回置新形"
+    );
+    assert!(exit_case.summary.contains("0x11"));
+
+    // ② 离场旗标轻退场 |=1 六处（VR {6,7,0xa}/LS {5,6,9}）。
+    for (lookup, codes) in [
+        (
+            cases::view_replay_case as fn(u32) -> Option<cases::CaseEntry>,
+            vec![0x06u32, 0x07, 0x0a],
+        ),
+        (
+            cases::load_saved_case as fn(u32) -> Option<cases::CaseEntry>,
+            vec![0x05u32, 0x06, 0x09],
+        ),
+    ] {
+        for code in codes {
+            assert!(
+                lookup(code).unwrap().summary.contains("|=1"),
+                "light-exit flag on case {code:#x}"
+            );
+        }
+    }
+
+    // ③ SetScreen 消费点四处（Title 事件1/VR case a/LS case 9/SS 退场族）；
+    //    VR/LS 退场为 inline（handler=0）+E-0121 延迟切屏机制不在四屏。
+    assert_eq!(cases::TITLE_SLOT3_EVENT_EXIT, 1);
+    assert_eq!(cases::DISPATCH_TITLE, 0x6f2d_30c0);
+    assert_eq!(cases::TITLE_SLOT3_SIZE, 126);
+    for (lookup, code) in [
+        (
+            cases::view_replay_case as fn(u32) -> Option<cases::CaseEntry>,
+            0x0au32,
+        ),
+        (
+            cases::load_saved_case as fn(u32) -> Option<cases::CaseEntry>,
+            0x09,
+        ),
+    ] {
+        let e = lookup(code).unwrap();
+        assert_eq!(e.handler_va, 0, "inline exit");
+        assert!(e.summary.contains("6f2e6520"), "SetScreen in summary");
+    }
+    for va in ["0x6f2d30e0", "0x6f2d1d80"] {
+        for (_, _, line) in load_e0126_case_lines(va) {
+            assert!(
+                !line.contains("+0x250") && !line.contains("+0x180"),
+                "delayed-screen fields absent from VR/LS: {line}"
+            );
+        }
+    }
+    // Cancel 直切族参数 4（VR case1 handler 即直切体；LS case1 体含被调）。
+    assert_eq!(cases::FN_CANCEL_SWITCH_VR, 0x6f2e_4650);
+    assert_eq!(cases::FN_CANCEL_SWITCH_LS, 0x6f2e_4290);
+    assert_eq!(cases::CANCEL_SWITCH_TARGET_SCREEN, 4);
+    assert_eq!(
+        cases::view_replay_case(0x01).unwrap().handler_va,
+        cases::FN_CANCEL_SWITCH_VR
+    );
+    let ls_cancel = cases::load_saved_case(0x01).unwrap();
+    assert_eq!(ls_cancel.handler_va, 0x6f2c_8cb0);
+    assert!(ls_cancel.summary.contains("FUN_6f2e4290(4)"));
+
+    // ④ 孪生对（VR4≡LS3 / VR5≡LS4）。
+    assert_eq!(cases::TWIN_POPUP_CONFIRM_VR_LS, (0x6f2c_c180, 0x6f2c_b820));
+    assert_eq!(cases::TWIN_POPUP_RESULT_VR_LS, (0x6f2d_3e60, 0x6f2d_3b90));
+    assert_eq!(
+        cases::view_replay_case(0x04).unwrap().handler_va,
+        cases::TWIN_POPUP_CONFIRM_VR_LS.0
+    );
+    assert_eq!(
+        cases::load_saved_case(0x03).unwrap().handler_va,
+        cases::TWIN_POPUP_CONFIRM_VR_LS.1
+    );
+    assert_eq!(
+        cases::view_replay_case(0x05).unwrap().handler_va,
+        cases::TWIN_POPUP_RESULT_VR_LS.0
+    );
+    assert_eq!(
+        cases::load_saved_case(0x04).unwrap().handler_va,
+        cases::TWIN_POPUP_RESULT_VR_LS.1
+    );
+
+    // ⑤ 入场 thunk id+1 与音频 tag7/6。
+    assert_eq!(cases::SLOT30_ENTRY_ID_VIEW_REPLAY, 9);
+    assert_eq!(cases::SLOT30_ENTRY_ID_LOAD_SAVED, 8);
+    assert_eq!(cases::FN_ENTRY_THUNK_E0126, 0x6f2e_9660);
+    assert!(cases::view_replay_case(0x08)
+        .unwrap()
+        .summary
+        .contains("(2,0,this,10)"));
+    assert!(cases::load_saved_case(0x07)
+        .unwrap()
+        .summary
+        .contains("(2,0,this,9)"));
+    assert!(cases::view_replay_case(0x09)
+        .unwrap()
+        .summary
+        .contains("tag7"));
+    assert!(cases::load_saved_case(0x08)
+        .unwrap()
+        .summary
+        .contains("tag6"));
+
+    // ⑥ CSaveGame 槽75 IdReg 三锚（LS case0 装载失败路）。
+    assert_eq!(cases::CSAVEGAME_VTABLE_VA, 0x6f96_5c60);
+    assert_eq!(cases::CSAVEGAME_SLOT75_OFFSET, 0x12c);
+    assert_eq!(cases::FN_IDREG_REGISTER, 0x6f1c_44f0);
+    assert!(cases::load_saved_case(0x00)
+        .unwrap()
+        .summary
+        .contains("vt+0x12c"));
+
+    // ⑦ SS tab/列族与机制常量。
+    assert_eq!(cases::FN_SS_TAB_SOUND, 0x6f33_bc20);
+    assert_eq!(cases::FN_SS_TAB_SWITCH, 0x6f2e_7ed0);
+    assert_eq!(cases::FN_SS_COLUMN_SOUND, 0x6f33_b410);
+    assert_eq!(cases::FN_SS_COLUMN_SORT, 0x6f2e_cd30);
+    assert_eq!(cases::SS_COLUMN_COUNT_OVERVIEW, 4);
+    assert_eq!(cases::SS_COLUMN_COUNT_OTHER, 5);
+    assert_eq!(
+        cases::SS_COLUMN_HEADER_FORMAT,
+        "ScoreScreen%dColumnHeader%d"
+    );
+    assert_eq!(
+        cases::SS_TOURNAMENT_COLUMN_LITERAL,
+        "OVERVIEW_COLUMN3_TOURNAMENT"
+    );
+    assert_eq!(cases::SS_NOTIFY_INTERVAL_F32_BITS, 0x3e19_999a);
+    assert_eq!(cases::FN_SS_NOTIFY_TIMER, 0x6f7c_0480);
+    assert_eq!(cases::FN_SS_SIXFRAME_TOGGLE, 0x6f2e_9800);
+    assert_eq!(cases::SLOT21_SCORE_SCREEN, 0x6f2d_7970);
+    assert_eq!(cases::FN_SS_TEARDOWN, 0x6f2e_f090);
+    for code in [0x00u32, 0x01, 0x02, 0x03, 0x04] {
+        assert_eq!(
+            cases::score_screen_case(code).unwrap().handler_va,
+            cases::FN_SS_TAB_SOUND,
+            "tab case {code:#x} first call = tab sound"
+        );
+    }
+    for code in [0x05u32, 0x0a] {
+        assert_eq!(
+            cases::score_screen_case(code).unwrap().handler_va,
+            cases::FN_SS_COLUMN_SOUND,
+            "column case {code:#x} first call = column sound"
+        );
+    }
+    for code in [0x06u32, 0x07, 0x08, 0x09] {
+        assert_eq!(
+            cases::score_screen_case(code).unwrap().handler_va,
+            0,
+            "column cases 6..9 inline (同形)"
+        );
+    }
+    assert_eq!(
+        cases::score_screen_case(0x0b).unwrap().handler_va,
+        cases::FN_SS_NOTIFY_TIMER
+    );
+    assert!(cases::score_screen_case(0x0c)
+        .unwrap()
+        .summary
+        .contains("FUN_6f2e9800(1)"));
+    assert_eq!(
+        cases::score_screen_case(0x0e).unwrap().handler_va,
+        cases::FN_SS_TEARDOWN
+    );
+}
+
+#[test]
+fn e0126_literal_anchors_in_game_dll() {
+    let path = corpus("Game.dll");
+    if !std::path::Path::new(&path).exists() {
+        panic!("missing corpus Game.dll — 语料缺失=红不跳过");
+    }
+    let data = std::fs::read(&path).expect("corpus read failed");
+    assert_eq!(data.len(), 13_187_048);
+    let digest = common::sha256(&data);
+    let hexs: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hexs, GAME_DLL_SHA256, "Game.dll identity");
+
+    let image = PeImage::parse(&data).expect("PE parse");
+    // 常量↔needle 同源（编译期关联）；列头格式串为活档实名（摘要模板写法
+    // `ScoreScreen{(param!=0)+4}ColumnHeader%d` 为组合形记法）。
+    let needles = [
+        "ScoreScreenTabButton%d",
+        "ScoreScreenTabText%d",
+        cases::SS_COLUMN_HEADER_FORMAT,
+        cases::SS_TOURNAMENT_COLUMN_LITERAL,
+        "Glue/CScoreScreen.cpp",
+    ];
+    for needle in needles {
+        let raw = needle.as_bytes();
+        let mut hits = 0;
+        for section in image.sections() {
+            let Some(blob) = image.read(section.virtual_address, section.raw_size as usize) else {
+                continue;
+            };
+            let mut i = 0;
+            while i + raw.len() < blob.len() {
+                if &blob[i..i + raw.len()] == raw && blob[i + raw.len()] == 0 {
+                    hits += 1;
+                }
+                i += 1;
+            }
+        }
+        assert!(hits >= 1, "literal {needle:?} present in Game.dll (E-0126)");
+    }
+}

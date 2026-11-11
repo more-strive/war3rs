@@ -10,8 +10,9 @@
 //! 只做**静态表**：屏枚举（=描述符表物理序，E-0008）→ 注册对/case 集，
 //! 以及「注册事件 ⊆ 槽3 case 集」断言面（E-0102 探针核心断言的产品复现）。
 //! 未取证面不实现：注册/fire/分发的**运行时行为**（E-0102 适用范围明记
-//! 「不含运行时行为」）；Title 槽3 体未投（E-0102 未决②）以
-//! [`Slot3Cases::NotInvestigated`] 显式表达，不猜。
+//! 「不含运行时行为」）。Title 槽3 体已由 E-0126 事实⑩收口（126B 无
+//! switch，单事件 1→SetScreen）——原 E-0102 未决②的
+//! [`Slot3Cases::NotInvestigated`] 占位超取代为 [`Slot3Cases::NoSwitch`]。
 
 /// 控件标准类别键（FUN_6f0bf020 首参；E-0101 起源/E-0102 事实③）。
 pub const KEY_CONTROL_STANDARD: u32 = 0x4009_0064;
@@ -115,7 +116,8 @@ pub struct ScreenEvents {
 pub enum Slot3Cases {
     /// switch 分发器 case 全集（升序，E-0102 C 节）。
     Known(&'static [u32]),
-    /// 体未投（Title；E-0102 未决②）。
+    /// 体未投（E-0102 C 节活档形态枚举保留；Title 行已被 E-0126 事实⑩
+    /// 超取代为 [`Slot3Cases::NoSwitch`]）。
     NotInvestigated,
     /// 体在档但无 switch case（对话框/子屏/装载器族）。
     NoSwitch,
@@ -441,10 +443,11 @@ pub const SCREEN_EVENTS: [ScreenEvents; 24] = [
     },
 ];
 
-/// 22 屏槽3 case 集（E-0102 C 节；Title=NotInvestigated，无 switch 族=NoSwitch）。
+/// 22 屏槽3 case 集（E-0102 C 节；无 switch 族=NoSwitch。Title 行按
+/// E-0126 事实⑩超取代：126B 基线体无 switch，单事件 1→SetScreen）。
 pub const SCREEN_SLOT3_CASES: [Slot3Cases; 24] = [
-    Slot3Cases::NotInvestigated, // [0] Title 体未投（E-0102 未决②）
-    Slot3Cases::NoSwitch,        // [1] Loading
+    Slot3Cases::NoSwitch, // [0] Title（E-0126 收口 E-0102 未决②；单事件 1→SetScreen）
+    Slot3Cases::NoSwitch, // [1] Loading
     Slot3Cases::Known(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
         25, 26, 27, 28, 29, 30, 31, 32, 33,

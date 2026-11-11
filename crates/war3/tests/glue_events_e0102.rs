@@ -299,6 +299,11 @@ fn registrations_match_summary_sections_b_b2() {
 }
 
 /// C 节活档互证：case 集逐屏逐值 + 形态枚举。
+///
+/// 超取代注记（E-0126 事实⑩）：E-0102 C 节 `[0] Title cases=（体未投）`
+/// 反映取证时点状态；E-0126 已投该体（126B 无 switch，单事件 1→SetScreen），
+/// 产品表 [`Slot3Cases::NoSwitch`]——活档行 NotInvestigated + 表 NoSwitch
+/// 的组合仅对 [0] 合法，其余屏仍逐值全等。
 #[test]
 fn slot3_cases_match_summary_section_c() {
     let text = summary();
@@ -311,6 +316,7 @@ fn slot3_cases_match_summary_section_c() {
                 assert_eq!(v, s.to_vec(), "[{index}] case 全集");
             }
             (CEntry::NotInvestigated, Slot3Cases::NotInvestigated) => {}
+            (CEntry::NotInvestigated, Slot3Cases::NoSwitch) if index == 0 => {}
             (CEntry::NoSwitch, Slot3Cases::NoSwitch) => {}
             (got, want) => panic!("[{index}] case 形态不符：活档 {got:?} vs 表 {want:?}"),
         }
