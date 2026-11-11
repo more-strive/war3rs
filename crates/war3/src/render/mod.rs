@@ -34,7 +34,9 @@
 pub mod adapter;
 pub mod params;
 pub mod present;
+pub mod quad;
 pub mod shell;
+pub mod texture;
 
 pub use adapter::select_adapter_index;
 pub use params::{
@@ -43,10 +45,19 @@ pub use params::{
     PREF_ID_COLORDEPTH, PREF_ID_REFRESH, PREF_ID_RESHEIGHT, PREF_ID_RESWIDTH, WINDOW_TITLE,
 };
 pub use present::{LoopCommand, LoopEvent, PresentLoop};
+pub use quad::{upload_rgba8_mips, BlitError, BlitPipeline, QUAD_INDICES, QUAD_VERTICES};
 pub use shell::{run, run_with_mode, ShellError, CLEAR_COLOR};
+pub use texture::{
+    bgra_to_rgba, mip_level_cap, rgba8_payload, sampler_descriptor, sampler_semantics,
+    FilterChoice, SamplerSemantics, UploadError, WrapChoice,
+};
 
 // wgpu 类型经本模块再导出，测试/上层只依赖 war3 门面（feature=render 关闭时整体编译出局）。
 pub use wgpu::{
     AdapterInfo, Backend, CompositeAlphaMode, DeviceType, PresentMode, SurfaceColorSpace,
     SurfaceConfiguration, TextureFormat, TextureUsages,
 };
+// S1 起：无头验证路径（设备/队列建立）需要 wgpu/pollster 的更宽类型面，
+// 整 crate 再导出（`war3::render::wgpu`），上游依赖面仍只挂 war3。
+pub use pollster;
+pub use wgpu;

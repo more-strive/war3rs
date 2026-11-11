@@ -13,7 +13,9 @@ win32 = ["dep:windows-sys"]
 # 测试目标的名字解析推理（E-0103 测试 .sum() 歧义实证），故零依赖门）
 harness = []
 
-# render：S0 渲染切片演示壳（ADR-0002 §5；默认关——构建卫生，S1 翻默认）
+# render：渲染切片（ADR-0002 §5；S0 首刀默认关=构建卫生（E-0131），S1 翻默认
+# ——E-0131 ②模块清单预告计划，本刀（E-0135）执行）
+default = ["render"]
 render = ["dep:wgpu", "dep:winit", "dep:pollster"]
 
 [dependencies]
@@ -35,4 +37,8 @@ pollster = { version = "=0.4.0", optional = true }
 
 [[test]]
 name = "render_e0131"
+required-features = ["render"]
+
+[[test]]
+name = "render_e0135"
 required-features = ["render"]
