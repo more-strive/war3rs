@@ -528,3 +528,240 @@ fn single_player_mechanics() {
     assert_eq!(cases::PROFILE_ADD_HANDLER, 0x6f2c_7060);
     assert_eq!(cases::PROFILE_DELETE_HANDLER, 0x6f2c_df80);
 }
+
+// ---------------------------------------------------------------------------
+// ⑥ E-0123：对战与战役四屏 51 case（摘要活档互证 + 跨表 + 机制）
+// ---------------------------------------------------------------------------
+
+/// 解析 e0123-four-screens.txt 屏节 case 行（`case <hex> …`；按分发体 VA 定节，
+/// 避开 Campaign/CustomCampaign 子串互含）。
+fn load_e0123_case_lines(section_va: &str) -> Vec<(u32, String)> {
+    let text = summary("e0123-four-screens.txt");
+    let mut out = Vec::new();
+    let mut in_section = false;
+    for line in text.lines() {
+        if line.starts_with("== ") {
+            in_section = line.contains(section_va);
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        let t = line.trim_start();
+        let Some(rest) = t.strip_prefix("case ") else {
+            continue;
+        };
+        let Some(hexpart) = rest.split_whitespace().next() else {
+            continue;
+        };
+        let Ok(code) = u32::from_str_radix(hexpart, 16) else {
+            continue;
+        };
+        out.push((code, line.to_string()));
+    }
+    out
+}
+
+/// 单屏对合：摘要行数=表长、case 号集全等、非零 handler VA 必须出现在摘要行。
+fn check_e0123_screen(
+    section_va: &str,
+    expect_len: usize,
+    table: &[cases::CaseEntry],
+    lookup: fn(u32) -> Option<cases::CaseEntry>,
+) {
+    let rows = load_e0123_case_lines(section_va);
+    assert_eq!(rows.len(), expect_len, "summary rows for {section_va}");
+    assert_eq!(table.len(), expect_len, "table len for {section_va}");
+    let mut mine: Vec<u32> = table.iter().map(|c| c.code).collect();
+    mine.sort_unstable();
+    let mut theirs: Vec<u32> = rows.iter().map(|(c, _)| *c).collect();
+    theirs.sort_unstable();
+    assert_eq!(mine, theirs, "case set vs summary rows for {section_va}");
+    for (code, line) in &rows {
+        let entry = lookup(*code).unwrap_or_else(|| panic!("case {code:#x} missing"));
+        if entry.handler_va != 0 {
+            let hex = format!("{:x}", entry.handler_va);
+            assert!(
+                line.contains(&hex),
+                "case {code:#x} handler {hex} absent from summary line: {line}"
+            );
+        }
+    }
+}
+
+#[test]
+fn four_screens_case_sets_match_summary() {
+    check_e0123_screen(
+        "0x6f2d2ec0",
+        15,
+        &cases::SKIRMISH_CASES,
+        cases::skirmish_case,
+    );
+    check_e0123_screen(
+        "0x6f2d1770",
+        11,
+        &cases::CAMPAIGN_CASES,
+        cases::campaign_case,
+    );
+    check_e0123_screen(
+        "0x6f2d19e0",
+        10,
+        &cases::CUSTOM_CAMPAIGN_CASES,
+        cases::custom_campaign_case,
+    );
+    check_e0123_screen(
+        "0x6f2d1f40",
+        15,
+        &cases::LM_CREATE_CASES,
+        cases::lm_create_case,
+    );
+}
+
+#[test]
+fn four_screens_cross_table() {
+    // 屏 5/7/6/9：分发体锚 + 注册⊆case + Named 名⊆Fdf 源 + Known 集全等。
+    let checks: [(usize, u32, &[cases::CaseEntry]); 4] = [
+        (5, cases::DISPATCH_SKIRMISH, &cases::SKIRMISH_CASES),
+        (7, cases::DISPATCH_CAMPAIGN, &cases::CAMPAIGN_CASES),
+        (
+            6,
+            cases::DISPATCH_CUSTOM_CAMPAIGN,
+            &cases::CUSTOM_CAMPAIGN_CASES,
+        ),
+        (9, cases::DISPATCH_LM_CREATE, &cases::LM_CREATE_CASES),
+    ];
+    for (idx, disp, table) in checks {
+        let se = events::screen_events(idx).unwrap_or_else(|| panic!("screen {idx}"));
+        assert_eq!(se.slot3_va, disp, "screen {idx} dispatch anchor");
+        for ev in events::expand_events(se.registrations) {
+            assert!(
+                table.iter().any(|c| c.code == ev),
+                "screen {idx} registered {ev:#x} not in case table"
+            );
+        }
+        for r in se.registrations {
+            if let war3::glue::events::RegForm::Named = r.form {
+                assert!(
+                    table.iter().any(|c| c.source == CaseSource::Fdf(r.name)),
+                    "screen {idx} FDF name {} not aligned",
+                    r.name
+                );
+            }
+        }
+        if let events::Slot3Cases::Known(known) = events::slot3_cases(idx).unwrap() {
+            let mut mine: Vec<u32> = table.iter().map(|c| c.code).collect();
+            let mut theirs: Vec<u32> = known.to_vec();
+            mine.sort_unstable();
+            theirs.sort_unstable();
+            assert_eq!(mine, theirs, "screen {idx} case set equals E-0102 Known");
+        }
+    }
+}
+
+#[test]
+fn four_screens_mechanics() {
+    // ① 游戏模式三写点三值 {2,7,4}；全局=E-0144 GLOBAL_SCREEN_REQUEST_VA 同址；
+    //    三写点 case 的 handler 均为配对卸载体 FUN_6f30fa20（MainMenu 行跨表对合）。
+    assert_eq!(cases::GAME_MODE_WRITE_POINTS.map(|(_, _, v)| v), [2, 7, 4]);
+    assert_eq!(cases::GLOBAL_SCREEN_REQUEST_VA, 0x6fb6_9028);
+    assert_eq!(
+        cases::main_menu_case(0x16).unwrap().handler_va,
+        0x6f30_fa20,
+        "MainMenu case0x16 paired unload body"
+    );
+    assert_eq!(cases::campaign_case(0x10).unwrap().handler_va, 0x6f30_fa20);
+    assert!(cases::campaign_case(0x10).unwrap().summary.contains("=7"));
+    assert_eq!(
+        cases::custom_campaign_case(0x05).unwrap().handler_va,
+        0x6f30_fa20
+    );
+    assert!(cases::custom_campaign_case(0x05)
+        .unwrap()
+        .summary
+        .contains("=4"));
+
+    // ② 离场旗标分档：8 项=轻退场 6 + 全清 2；Campaign 全清 {0x10,0x14}；
+    //    旗标与 E-0144 SUSPEND_FLAG_VA 同址。
+    assert_eq!(cases::LEAVE_FLAG_CASES.len(), 8);
+    let full: Vec<u32> = cases::LEAVE_FLAG_CASES
+        .iter()
+        .filter(|(_, _, k)| *k == cases::LeaveKind::FullClear)
+        .map(|(_, c, _)| *c)
+        .collect();
+    assert_eq!(full, vec![0x10, 0x14], "full-clear pair on Campaign");
+    let light = cases::LEAVE_FLAG_CASES
+        .iter()
+        .filter(|(_, _, k)| *k == cases::LeaveKind::Light)
+        .count();
+    assert_eq!(light, 6);
+    for (screen, code, kind) in cases::LEAVE_FLAG_CASES {
+        if screen == "Campaign" {
+            assert_eq!(kind, cases::LeaveKind::FullClear);
+            assert!(code == 0x10 || code == 0x14);
+        } else {
+            assert_eq!(kind, cases::LeaveKind::Light, "{screen} case {code:#x}");
+        }
+    }
+    assert_eq!(cases::SUSPEND_FLAG_VA, 0x6fb6_62e8, "same flag as E-0144");
+
+    // ③ 孪生/共形 handler 对。
+    assert_eq!(
+        cases::skirmish_case(0x01).unwrap().handler_va,
+        cases::FN_LEAVE_REBUILD
+    );
+    assert_eq!(
+        cases::lm_create_case(0x07).unwrap().handler_va,
+        cases::FN_LEAVE_REBUILD
+    );
+    assert_eq!(
+        cases::skirmish_case(0x06).unwrap().handler_va,
+        cases::FN_CONTROLSET_LEAVE
+    );
+    assert_eq!(
+        cases::lm_create_case(0x0d).unwrap().handler_va,
+        cases::FN_CONTROLSET_LEAVE
+    );
+    assert_eq!(
+        cases::campaign_case(0x0f).unwrap().handler_va,
+        cases::TWIN_POPUP_UNREGISTER.0
+    );
+    assert_eq!(
+        cases::custom_campaign_case(0x04).unwrap().handler_va,
+        cases::TWIN_POPUP_UNREGISTER.1
+    );
+    assert_eq!(
+        cases::campaign_case(0x0e).unwrap().handler_va,
+        cases::TWIN_PASSTHROUGH.0
+    );
+    assert_eq!(
+        cases::custom_campaign_case(0x03).unwrap().handler_va,
+        cases::TWIN_PASSTHROUGH.1
+    );
+
+    // ④ 难度分支/战役装载/认证图标/教程族常量。
+    assert_eq!(
+        cases::CAMPAIGN_DIFFICULTY_BRANCHES.map(|(v, _)| v),
+        [1, 3, 4]
+    );
+    assert_eq!(cases::CAMPAIGN_DIFFICULTY_FIELD, 0x3f4);
+    assert_eq!(cases::CAMPAIGN_DIFFICULTY_MODE_OFFSET, 0x48);
+    assert_eq!(cases::CAMPAIGN_DIFFICULTY_GATE, 0x6f33_9cc0);
+    assert_eq!(cases::FN_CAMPAIGN_MISSION_LOAD, 0x6f2c_e650);
+    assert_eq!(cases::FN_MAP_ICON_FAMILY, 0x6f2d_b540);
+    assert_eq!(cases::FN_TUTORIAL_CLEARED_WRITE, 0x6f22_bcf0);
+    assert_eq!(cases::TUTORIAL_FLAG_VA, 0x6fb_e5388);
+    assert!(cases::campaign_case(0x01)
+        .unwrap()
+        .summary
+        .contains("TutorialCleared"));
+
+    // ⑤ 76B 轻量体四件与分发体锚。
+    assert_eq!(cases::FN_ADV_OPTIONS_SKIRMISH, 0x6f2c_7160);
+    assert_eq!(cases::FN_MAP_INFO_SKIRMISH, 0x6f2d_9540);
+    assert_eq!(cases::FN_ADV_OPTIONS_LM, 0x6f2c_7150);
+    assert_eq!(cases::FN_MAP_INFO_LM, 0x6f2d_9530);
+    assert_eq!(cases::DISPATCH_SKIRMISH, 0x6f2d_2ec0);
+    assert_eq!(cases::DISPATCH_CAMPAIGN, 0x6f2d_1770);
+    assert_eq!(cases::DISPATCH_CUSTOM_CAMPAIGN, 0x6f2d_19e0);
+    assert_eq!(cases::DISPATCH_LM_CREATE, 0x6f2d_1f40);
+}
