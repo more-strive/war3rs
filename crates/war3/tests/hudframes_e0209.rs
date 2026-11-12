@@ -194,19 +194,40 @@ fn slot55_anchor_table() {
     let total: usize = FRAMES.iter().map(|f| slot55_anchors(f.name).len()).sum();
     assert_eq!(total, 133, "20 类锚总数");
     // 有锚类恰 20；simple 族 19 类返空。
-    let with = FRAMES.iter().filter(|f| !slot55_anchors(f.name).is_empty()).count();
+    let with = FRAMES
+        .iter()
+        .filter(|f| !slot55_anchors(f.name).is_empty())
+        .count();
     assert_eq!(with, 20);
     assert!(slot55_anchors("ConsoleUI").is_empty());
     // 抽样序（首尾对档序）。
     assert_eq!(
         slot55_anchors("AllianceSlot"),
-        &["ColorBackdrop", "PlayerNameLabel", "AllyCheckBox", "VisionCheckBox", "UnitsCheckBox", "GoldBackdrop", "LumberBackdrop", "GoldText", "LumberText"]
+        &[
+            "ColorBackdrop",
+            "PlayerNameLabel",
+            "AllyCheckBox",
+            "VisionCheckBox",
+            "UnitsCheckBox",
+            "GoldBackdrop",
+            "LumberBackdrop",
+            "GoldText",
+            "LumberText"
+        ]
     );
     assert_eq!(
         slot55_anchors("GameResultDialog"),
-        &["GameResultText", "GameResultContinueButton", "GameResultRestartButton", "GameResultQuitButton"]
+        &[
+            "GameResultText",
+            "GameResultContinueButton",
+            "GameResultRestartButton",
+            "GameResultQuitButton"
+        ]
     );
-    assert_eq!(slot55_anchors("GameSaveSplashDialog"), &["GameSaveSplashText"]);
+    assert_eq!(
+        slot55_anchors("GameSaveSplashDialog"),
+        &["GameSaveSplashText"]
+    );
     // 同名重复保留（OptionsPanel DifficultyValue×2）。
     let opts = slot55_anchors("EscMenuOptionsPanel");
     assert_eq!(opts.iter().filter(|&&a| a == "DifficultyValue").count(), 2);
@@ -229,7 +250,10 @@ fn slot55_fdf_spot_check() {
     }
     let mut arc = Archive::open(&path).expect("War3Patch 打开");
     let fdf = arc
-        .read_file(&CryptTable::new(), b"UI\\FrameDef\\UI\\GameResultDialog.fdf")
+        .read_file(
+            &CryptTable::new(),
+            b"UI\\FrameDef\\UI\\GameResultDialog.fdf",
+        )
         .expect("GameResultDialog.fdf 提取");
     let text = String::from_utf8_lossy(&fdf);
     for anchor in slot55_anchors("GameResultDialog") {
@@ -237,5 +261,79 @@ fn slot55_fdf_spot_check() {
             text.contains(&format!("\"{anchor}\"")),
             "FDF 应含帧名 \"{anchor}\""
         );
+    }
+}
+
+/// 刀12：槽3 本类分发器表——8 体覆盖+evt 唯一性+稀疏大值 case 的 imm32 锚。
+#[test]
+fn slot3_dispatch_table() {
+    use war3::hudframes::slot3_dispatch;
+    // 8 本类分发器（Own 组 12 中 4 体引用既有档：Esc 三 Panel=E-0167、
+    // GameResultDialog=E-0177——不在本表，None）。
+    let own_tabled = [
+        "AllianceSlot",
+        "ChatDialog",
+        "CinematicPanel",
+        "LogDialog",
+        "QuestDialog",
+        "ScriptDialog",
+        "TimerDialog",
+        "Multiboard",
+    ];
+    for n in own_tabled {
+        assert!(slot3_dispatch(n).is_some(), "{n} 应有本类分发器表");
+    }
+    for n in [
+        "EscMenuMainPanel",
+        "GameResultDialog",
+        "ConsoleUI",
+        "AllianceDialog",
+    ] {
+        assert!(
+            slot3_dispatch(n).is_none(),
+            "{n} 槽3 非本类表（既有档/组共享）"
+        );
+    }
+    // evt 唯一性（AllianceSlot case0/3 同 handler 但 evt 不同）。
+    for n in own_tabled {
+        let arms = slot3_dispatch(n).unwrap();
+        let mut evts: Vec<u32> = arms.iter().map(|a| a.evt).collect();
+        evts.sort_unstable();
+        evts.dedup();
+        assert_eq!(evts.len(), arms.len(), "{n}: evt 唯一");
+    }
+}
+
+/// 刀12：稀疏大值 case 的 imm32 字节锚（cmp imm32 形态在分发器体内）。
+#[test]
+fn slot3_sparse_case_imm_anchors() {
+    use war3::hudframes::slot3_dispatch;
+    let image = load_image();
+    let sparse = ["QuestDialog", "ScriptDialog", "TimerDialog", "Multiboard"];
+    for name in sparse {
+        let by = |n: &str| FRAMES.iter().find(|f| f.name == n).unwrap();
+        let dispatcher = by(name).slot3;
+        let win = {
+            let rva = image.va_to_rva(dispatcher).unwrap();
+            image.read(rva, 192).unwrap()
+        };
+        let mut imm_hits = 0;
+        for arm in slot3_dispatch(name).unwrap() {
+            if arm.evt < 0x10000 {
+                continue; // 小值 case=jump table 无 imm
+            }
+            let want = arm.evt.to_le_bytes();
+            if win.windows(4).any(|w| w == want) {
+                imm_hits += 1;
+            } else {
+                // dec 派生/区间内值（Multiboard 0x88/89 等）无独立 imm——note 注明。
+                assert!(
+                    arm.note.contains("派生") || arm.note.contains("区间"),
+                    "{name}: evt {:#x} 无 imm 且未注明派生形态",
+                    arm.evt
+                );
+            }
+        }
+        assert!(imm_hits > 0, "{name}: 至少一个稀疏 evt 有 imm32 锚");
     }
 }

@@ -672,3 +672,138 @@ pub fn slot55_anchors(name: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
+
+/// 槽3 本类分发器单臂（事实③；evt=事件键 @param+8，handler=被调体）。
+#[derive(Debug, Clone, Copy)]
+pub struct Slot3Arm {
+    pub evt: u32,
+    pub handler: u32,
+    pub note: &'static str,
+}
+
+/// 本类分发器 case 表（8 体；组共享四值见 [`Slot3Kind`]）。
+/// 返回 None=该类槽3 为组共享（非本类分发器）。
+pub fn slot3_dispatch(name: &str) -> Option<&'static [Slot3Arm]> {
+    use Slot3Arm as A;
+    Some(match name {
+        // case{0,3}→同体；case1/2 门 this+0x174+绑定帧比较（GoldText/LumberText
+        // 槽55 帧 +0x1a0/+0x1a4）→FUN_6f3a5820(state,param+0x10==1/param+0x2c>0)。
+        "AllianceSlot" => &[
+            A {
+                evt: 0,
+                handler: 0x6f39_ed80,
+                note: "case0/3 同体",
+            },
+            A {
+                evt: 3,
+                handler: 0x6f39_ed80,
+                note: "case0/3 同体",
+            },
+            A {
+                evt: 1,
+                handler: 0x6f3a_5820,
+                note: "门 this+0x174+帧比较",
+            },
+            A {
+                evt: 2,
+                handler: 0x6f3a_5820,
+                note: "门 this+0x174+帧比较",
+            },
+        ],
+        "ChatDialog" => &[
+            A {
+                evt: 0,
+                handler: 0x6f39_f3a0,
+                note: "",
+            },
+            A {
+                evt: 1,
+                handler: 0x6f3a_5780,
+                note: "",
+            },
+            A {
+                evt: 2,
+                handler: 0x6f3a_5160,
+                note: "",
+            },
+            A {
+                evt: 3,
+                handler: 0x6f3a_54d0,
+                note: "default 返 1",
+            },
+        ],
+        "CinematicPanel" => &[
+            A {
+                evt: 0,
+                handler: 0x6f3a_5b10,
+                note: "",
+            },
+            A {
+                evt: 1,
+                handler: 0x6f39_f8b0,
+                note: "else 返 1",
+            },
+        ],
+        "LogDialog" => &[A {
+            evt: 0,
+            handler: 0x6f3a_5190,
+            note: "单门",
+        }],
+        // 键类别键 0x40060064（E-0167/E-0102 同键——HUD 对话框亦接键通道）。
+        "QuestDialog" => &[
+            A {
+                evt: 0x1a00_ca,
+                handler: 0x6f3a_4a40,
+                note: "",
+            },
+            A {
+                evt: 8,
+                handler: 0x6f3a_51c0,
+                note: "",
+            },
+            A {
+                evt: 0x1a00_c9,
+                handler: 0x6f3a_5230,
+                note: "",
+            },
+            A {
+                evt: 0x4006_0064,
+                handler: 0x6f3a_1e50,
+                note: "帧族键类别键",
+            },
+        ],
+        // 区间 evt−0xf0103<0xc（0xf0102..0xf010f）→idx 派发+vt+0xd0 隐藏
+        // （E-0177 极性）；else 尾调族共享 0x6f0ac020。
+        "ScriptDialog" => &[A {
+            // 区间下界=cmp imm（`3d 03 01 0f 00`+add −0xf0103+cmp 0xc）：
+            // evt∈[0xf0103,0xf010e]（档文开区间 (0xf0102,0xf010f) 的闭包）。
+            evt: 0xf0103,
+            handler: 0x6f39_efe0,
+            note: "区间 [0xf0103,0xf010e]→FUN_6f39efe0(idx)+隐藏；else→族共享",
+        }],
+        // this+0x198 门→this+0x19c(float)-=param+0x10(float)→FUN_6f3ac090。
+        "TimerDialog" => &[A {
+            evt: 0x1a01_2d,
+            handler: 0x6f3a_c090,
+            note: "倒计时 tick：+0x19c-=param+0x10",
+        }],
+        "Multiboard" => &[
+            A {
+                evt: 0x1a03_87,
+                handler: 0x6f3c_10b0,
+                note: "sub eax,imm 基值",
+            },
+            A {
+                evt: 0x1a03_88,
+                handler: 0x6f3c_0fb0,
+                note: "dec 派生",
+            },
+            A {
+                evt: 0x1a03_89,
+                handler: 0x6f3c_1420,
+                note: "dec 派生",
+            },
+        ],
+        _ => return None,
+    })
+}
