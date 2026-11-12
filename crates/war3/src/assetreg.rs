@@ -258,6 +258,9 @@ pub const REQUEST_PATH_FIELD: u32 = 0x10e;
 pub const QUEUE_CONSUMERS: [u32; 3] = [0x6f2c_91f0, 0x6f2c_df10, 0x6f2c_df80];
 /// 请求对象队列字段（屏宿对象 `this+0x1f4`；窥视门 ==0→返 0，元素 +8 +
 /// 引用计数 obj[1]+=1）。
+/// **E-0160 勘误精化**：宿主实为 CCampaignListBox 列表盒控件、`+0x1F4`=当前
+/// 选中节点指针、FUN_6f291d50=选中项 getter——「队列」为 E-0159 旧定性，
+/// 现定性「列表盒选择模型」（正名常量见 §⑦ [`SELECTED_NODE_FIELD`]）。
 pub const QUEUE_FIELD: u32 = 0x1f4;
 
 /// glue+0x3f4 安装器 `FUN_6f2b4c60`（229B）：`*(this+0x3f4)=param_1` →
@@ -538,7 +541,8 @@ pub const MODE_CINEMATIC: u32 = 3;
 pub const MODE_CAMPAIGN_MAP: u32 = 4;
 
 /// 队列窥视取载荷偏移（E-0159 事实④：`container=*(glue+0x1F4)` →
-/// `node=*(container+8)`——container 即 CListBoxWar3Node 链节点，+8 载荷）。
+/// `node=*(container+8)`——container 即 CListBoxWar3Node 链节点，+8 载荷；
+/// **E-0160 精化**：链节点=**选中**节点，非队头）。
 pub const PEEK_PAYLOAD_FIELD: u32 = 0x8;
 /// TRefCnt 引用计数字段（node+4：`node[1]++` 借用 / `--==0` 虚析构释放）。
 pub const TREFCNT_REFCOUNT_FIELD: u32 = 0x4;
@@ -652,6 +656,10 @@ pub const LINK_PAYLOAD_FIELD: u32 = 0x8;
 /// 侵入式链头锚（真插入体 `lea edx,[edi+0x1E8]` 兜底与摘链回写）。
 pub const LIST_HEAD_FIELD: u32 = 0x1e8;
 /// 链计数字段（真插入体 `mov ebx,[edi+0x1EC]` 边界比较）。
+/// **E-0160 勘误**：该指令装载的是**链游走锚/尾指针**（+0x1ec，索引插入
+/// 分支的走链起点）；计数域实为 **+0x1f0**（`*(ECX+0x1f0)++` 自增与
+/// `<=param_3` 界判双证，E-0160 事实①插入体伪码）——正名常量见 §⑦
+/// [`LIST_COUNT_INCREMENT_FIELD`]/[`LIST_WALK_ANCHOR_FIELD`]。
 pub const LIST_COUNT_FIELD: u32 = 0x1ec;
 /// 链节点分配调用站（Ordinal_401 import 桩直呼）。
 pub const LINK_ALLOC_CALL_SITES: [u32; 2] = [0x6f28_beeb, 0x6f28_bf80];
@@ -860,4 +868,197 @@ impl GetOrAddModel {
     pub fn lru_head_order(&self) -> &[u32] {
         &self.lru
     }
+}
+
+// ---------------------------------------------------------------------------
+// ⑦ 请求带容器与源档收尾（E-0160）：列表盒选择模型正名 + 插入体语义模型
+//    + mode4 扩展名分流 + CampaignList 双文件 + case11/章节辅助面。
+//    证据：docs/evidence/e0160.md 事实①-⑤（摘要
+//    `evidence/summaries/e0160-container.txt` 64/64）。
+//    勘误消费：本节正名 §⑥「队列」定性（+0x1F4=选中节点）与 §⑥f 计数字段
+//    读法（+0x1ec=游走锚、计数=+0x1f0）。
+// ---------------------------------------------------------------------------
+
+/// **+0x1F4 正名**：列表盒当前**选中节点**指针（E-0160 事实②勘误精化——
+/// FUN_6f291d50 = 选中项 getter：`node=*(widget+0x1F4)` → item=`node+8`，
+/// TRefCnt 借还协议；E-0151/E-0159「队列窥视」为旧定性）。
+pub const SELECTED_NODE_FIELD: u32 = QUEUE_FIELD;
+/// 链**计数自增域**（E-0160 事实①：插入体 `*(ECX+0x1f0)++` 自增与
+/// `*(ECX+0x1f0) <= param_3` 界判双证——§⑥f `LIST_COUNT_FIELD`(0x1ec) 勘误）。
+pub const LIST_COUNT_INCREMENT_FIELD: u32 = 0x1f0;
+/// 链**游走锚/尾指针域**（E-0160 事实①：索引插入分支走链起点
+/// `piVar3=*(ECX+0x1ec)`，沿 +4 前驱链步进）。
+pub const LIST_WALK_ANCHOR_FIELD: u32 = 0x1ec;
+/// 选中区间上界域（E-0160 事实①：`-1<param_3<=*(ECX+0x1f8)` 且
+/// `*(ECX+0x1fc)==0` → 置 `+0x1fc=1`）。
+pub const SEL_RANGE_FIELD: u32 = 0x1f8;
+/// 选中已置位旗标域（`+0x1fc`）。
+pub const SEL_SET_FLAG_FIELD: u32 = 0x1fc;
+/// 追加界旗标域（E-0160 事实①：`param_3 <= FUN_6f291b10()` 时置 `+0x21c=1`）。
+pub const APPEND_BOUND_FIELD: u32 = 0x21c;
+/// 可视范围查询体（插入体调用的界函数）。
+pub const VISIBLE_RANGE_FN: u32 = 0x6f29_1b10;
+/// 首项自动选中=**槽32 广播体**（E-0160 事实①：计数==1 且父链可见位对
+/// `FUN_6f0be360(2)!=0` 时触发；FUN_6f29b880=E-0094 槽32 体，互证闭合）。
+pub const AUTO_SELECT_FN: u32 = 0x6f29_b880;
+/// 父链可见位对 walker（`FUN_6f0be360(2)`，E-0101/E-0074 同体）。
+pub const VISIBILITY_WALK_FN: u32 = 0x6f0b_e360;
+/// **CLayoutFrame 副基表**（0x6f9790b8，§⑥f [`CLAYOUTFRAME_SECONDARY_BASE`]
+/// 副虚表）槽 86/87 值——基族回退体（E-0160 事实①零桥直读：
+/// 0x6f09b8b0/0x6f09b8e0=E-0059/E-0094 槽31/32 广播对）。
+pub const BASE_VT_SLOT86_87: [u32; 2] = [0x6f09_b8b0, 0x6f09_b8e0];
+
+/// mode4 分流双后缀（E-0160 事实③+未决①零桥定案：`Ordinal_506` 尾长 +
+/// `Ordinal_509` 忽略大小写尾比对；`"mdl"`@0x6f982ed0、`"mdx"`@0x6f982ed4）。
+pub const MODEL_SUFFIXES: [(&str, u32); 2] = [("mdl", 0x6f98_2ed0), ("mdx", 0x6f98_2ed4)];
+/// Mission 节名格式（E-0160 事实③：`Ordinal_578(buf,0x104,"Mission%d",idx)`
+/// 逐节循环，idx 自 0）。
+pub const MISSION_SECTION_FMT: &str = "Mission%d";
+/// Mission 节键位（{名1=键0, 名2=键1, 路径=键2, 完成态=键3=atoi}）。
+pub const MISSION_KEYS: [(&str, u8); 4] =
+    [("名1", 0), ("名2", 1), ("路径", 2), ("完成态(atoi)", 3)];
+/// Mission 行进度门体（`FUN_6f214fc0` 战役进度族）。
+pub const MISSION_PROGRESS_GATE_FN: u32 = 0x6f21_4fc0;
+/// Mission 行上限（`0x80 < idx+1` 截断）。
+pub const MISSION_ROW_CAP: u32 = 0x80;
+
+/// 章节行 mode 分流结果（E-0160 事实③）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MissionRowMode {
+    /// 普通战役条目（无模型后缀）。
+    Campaign,
+    /// `.mdl`/`.mdx` 后缀命中——模型/片头条目（case8 mode4 消费端=
+    /// FUN_6f2ec4e0 CModelCinematic 触发面，E-0134 对合）。
+    Model,
+}
+
+/// 章节行 mode 分流（E-0160 事实③语义转写：路径以 `"mdl"`/`"mdx"` 结尾
+/// （忽略大小写）→ [`MissionRowMode::Model`]，否则 [`MissionRowMode::Campaign`]；
+/// 对应 +0x48 mode 值 {1, 4}）。
+pub fn mission_row_mode(path: &str) -> MissionRowMode {
+    let tail = path.to_ascii_lowercase();
+    let hit = MODEL_SUFFIXES.iter().any(|(s, _)| tail.ends_with(s));
+    if hit { MissionRowMode::Model } else { MissionRowMode::Campaign }
+}
+
+/// Mission 行 mode 值（[`MISSION_KEYS`] 路径键分流 → +0x48 mode 字段值）。
+pub fn mission_row_mode_value(path: &str) -> u32 {
+    match mission_row_mode(path) {
+        MissionRowMode::Campaign => 1,
+        MissionRowMode::Model => 4,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// ⑦b CampaignList 双文件 + case11/章节辅助面（E-0160 事实④⑤）
+// ---------------------------------------------------------------------------
+
+/// 读侧装载链（E-0160 事实④：CCampaignMenu 构造 `FUN_6f2a74f0`——
+/// PROFILE 构造 `FUN_6f18ae80`（E-0026）→ `screen+0x408`（[0x102]）存档 →
+/// `Ordinal_578(buf,0x104,"%s_V%d","CampaignFile",DAT_6fb592f0)` **版本化名**
+/// → `FUN_6f324ad0` 解析（E-0134/E-0156 版本化名族）→ `FUN_6f18b1d0(0)` 装载）。
+pub const CAMPAIGN_MENU_CTOR_FN: u32 = 0x6f2a_74f0;
+/// 读侧档名格式（版本化名，MPQ 资产档；版本实值=运行期 DAT_6fb592f0 未证）。
+pub const CAMPAIGN_FILE_FMT: &str = "CampaignFile_V%d";
+/// 读侧 PROFILE 存放域（CCampaignMenu `screen+0x408`）。
+pub const CAMPAIGN_PROFILE_FIELD: u32 = 0x408;
+/// PROFILE 构造体（E-0026 同名体）。
+pub const PROFILE_CTOR_FN: u32 = 0x6f18_ae80;
+/// 版本化名解析体（E-0134 §②/E-0156 同族）。
+pub const ASSET_NAME_PARSE_FN: u32 = 0x6f32_4ad0;
+/// 装载域选择体（E-0026：param 0=内部句柄族/非 0=Storm 281/280）。
+pub const PROFILE_LOAD_DOMAIN_FN: u32 = 0x6f18_b1d0;
+/// 装载域选择体 callers 总数（E-0160 事实⑤：恰 18，含 ctor 0x6f2a74f0、
+/// [Skins] 枚举 0x6f32a2b0=E-0156、glue-data 查询 0x6f30e540=E-0149）。
+pub const PROFILE_LOAD_CALLER_COUNT: usize = 18;
+/// 写侧体（E-0160 事实④：`FUN_6f20db00`）。
+pub const CAMPAIGNS_W3P_WRITER_FN: u32 = 0x6f20_db00;
+/// 写侧存档目录搜索格式（`"%sSave\Profile%d"` 空位搜索）。
+pub const SAVE_PROFILE_DIR_FMT: &str = "%sSave\\Profile%d";
+/// 写侧档名格式（`"Profile%d"`）。
+pub const SAVE_PROFILE_NAME_FMT: &str = "Profile%d";
+/// 写侧战役进度档落名格式（**`"%s\Campaigns.w3p"`**）。
+pub const CAMPAIGNS_W3P_FMT: &str = "%s\\Campaigns.w3p";
+/// 落名格式串 VA（0x6f9701a8；全库唯一代码引用=0x6f20dc1e∈写侧体）。
+pub const CAMPAIGNS_W3P_FMT_VA: u32 = 0x6f97_01a8;
+/// 落名格式串唯一引用站。
+pub const CAMPAIGNS_W3P_REF_SITE: u32 = 0x6f20_dc1e;
+/// 写侧空位搜索上限（`iVar4 < 100000`）。
+pub const SAVE_PROFILE_SLOT_CAP: u32 = 100_000;
+/// 写侧进度对象分配尺寸（`Ordinal_401(0x488,…)`）。
+pub const CAMPAIGN_PROGRESS_OBJ_SIZE: u32 = 0x488;
+
+/// case 0x11 分支（E-0160 事实⑤：`FUN_6f2b4b50(*(screen+0x3d8))` 三支）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Case11Branch {
+    /// `-3`：自定义战役（`FUN_6f2eae90(&DAT_6fbe5388)`）。
+    CustomCampaign,
+    /// `-2`：CampaignList 列表装载（`FUN_6f2eac70`）+刷新。
+    ListFill,
+    /// `-1`：空退。
+    NoOp,
+    /// `>=0`：章节选择（`FUN_6f2b0110(idx)`→`FUN_6f2eb500(path)`）。
+    Chapter(u32),
+}
+
+/// case 0x11 分流（E-0160 事实⑤语义转写；入参=screen+0x3d8 当前值）。
+pub fn case11_branch(param: i32) -> Case11Branch {
+    match param {
+        -3 => Case11Branch::CustomCampaign,
+        -2 => Case11Branch::ListFill,
+        -1 => Case11Branch::NoOp,
+        n if n >= 0 => Case11Branch::Chapter(n as u32),
+        _ => Case11Branch::NoOp,
+    }
+}
+
+/// 章节解析体（`FUN_6f2b0110`：CampaignList 计数+跳空+取第 n 非空键值）。
+/// "CampaignFile" 串 VA（0x6f97011c——ctor 版本化名基名）。
+pub const CAMPAIGN_FILE_STR_VA: u32 = 0x6f97_011c;
+/// "Mission%d" 串 VA（0x6f97bc10——0x6f2eb500 尾段节名格式）。
+pub const MISSION_FMT_VA: u32 = 0x6f97_bc10;
+/// "Profile%d" 串 VA（0x6f97018f——写侧档名）。
+pub const SAVE_PROFILE_NAME_FMT_VA: u32 = 0x6f97_018f;
+pub const CHAPTER_PATH_FN: u32 = 0x6f2b_0110;
+/// 章节号反查体（`FUN_6f2b0070`：case2 消费端，逐项 `Ordinal_509` 忽略
+/// 大小写比对路径→序号）。
+pub const CHAPTER_INDEX_FN: u32 = 0x6f2b_0070;
+/// 列表装载后刷新体（`FUN_6f2e25e0`：子件槽 0x140/0x144/300 +
+/// FUN_6f0bd7c0/6f0bd630 装配重排队族，E-0140 同域）。
+pub const LIST_REFRESH_FN: u32 = 0x6f2e_25e0;
+
+// ---------------------------------------------------------------------------
+// ⑦c 插入体语义模型（E-0160 事实①：§⑥f 留「未证不实现」段由该事实补证；
+//    只转写判定核，分配失败回退与运行期时序不在证据范围）
+// ---------------------------------------------------------------------------
+
+/// 插入位置判定（E-0160 事实①：`param_3<0 或 >=计数` → 尾部追加，
+/// 否则按索引走链插入）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InsertPosition {
+    /// 尾部追加（头哨兵侧）。
+    Append,
+    /// 按索引插入（游走锚 `+0x1ec` 起步进）。
+    AtIndex(u32),
+}
+
+/// 插入位置判定（入参：当前计数、请求索引）。
+pub fn insert_position(count: u32, index: i32) -> InsertPosition {
+    if index < 0 || count <= index as u32 {
+        InsertPosition::Append
+    } else {
+        InsertPosition::AtIndex(index as u32)
+    }
+}
+
+/// 首项自动选中触发判定（E-0160 事实①：插入后计数==1 且父链可见位对
+/// 非零 → 触发 FUN_6f29b880 广播选中）。
+pub fn auto_select_fires(count_after_insert: u32, parent_visible: bool) -> bool {
+    count_after_insert == 1 && parent_visible
+}
+
+/// 选中区间旗标置位判定（E-0160 事实①：`+0x1fc==0` 且
+/// `-1<index<=*(+0x1f8)` → 置位）。
+pub fn selection_flag_sets(sel_set: bool, index: i32, range_hi: u32) -> bool {
+    !sel_set && index >= 0 && index as u32 <= range_hi
 }
