@@ -49,7 +49,7 @@ impl<'a> BitReader<'a> {
 
     fn take(&mut self, n: u32) -> Result<u32, String> {
         while self.bit < n {
-            let byte = *self.data.get(self.pos).ok_or("DEFLATE 输入提前耗尽")?;
+            let byte = *self.data.get(self.pos).ok_or(ERR_EXHAUSTED)?;
             self.pos += 1;
             self.acc |= (byte as u32) << self.bit;
             self.bit += 8;
@@ -73,6 +73,9 @@ impl<'a> BitReader<'a> {
         self.base + self.pos - (self.bit / 8) as usize
     }
 }
+
+/// 输入耗尽哨兵（流未终结段的正常边界——见 [`zlib_decompress_segment`]）。
+pub(crate) const ERR_EXHAUSTED: &str = "DEFLATE 输入提前耗尽";
 
 /// 规范哈夫曼解码表（RFC1951 §3.2.2）。
 struct Huffman {
@@ -318,6 +321,43 @@ pub fn zlib_decompress(data: &[u8], expected_len: usize) -> Result<Vec<u8>, Stri
     if out.len() != expected_len {
         return Err(format!(
             "解压长度 {} ≠ 登记实长 {}",
+            out.len(),
+            expected_len
+        ));
+    }
+    Ok(out)
+}
+
+/// 解压一条**可能未终结**的 zlib 流段（E-0214 消费面增补：w3g 回放块压缩体=
+/// 写侧逐块 Z_SYNC_FLUSH 的流段——尾为空 stored 块 `00 00 FF FF`，无 final 块、
+/// 无 adler32；真档 LastReplay.w3g 块 0 实证）。达 `expected_len` 即接受；
+/// 流完整（含 final）亦接受；输出量不等则拒。数据完整性由调用方上层校验
+/// （w3g 块目录 data_crc16 对压缩体）。
+pub fn zlib_decompress_segment(data: &[u8], expected_len: usize) -> Result<Vec<u8>, String> {
+    if data.len() < 6 {
+        return Err("zlib 流段不足最小长度".into());
+    }
+    let cmf = data[0];
+    let flg = data[1];
+    if cmf & 0x0f != 8 {
+        return Err(format!("CM={} 非 deflate", cmf & 0x0f));
+    }
+    if ((cmf as u16) << 8 | flg as u16) % 31 != 0 {
+        return Err("zlib 头 FCHECK 校验失败".into());
+    }
+    if flg & 0x20 != 0 {
+        return Err("FDICT 预置字典未支持".into());
+    }
+    let mut out = Vec::with_capacity(expected_len);
+    match inflate_raw(&data[2..], &mut out) {
+        Ok(_) => {}
+        // 流段在 sync 空块后耗尽（无 final）——按段边界接受当前输出。
+        Err(e) if e == ERR_EXHAUSTED => {}
+        Err(e) => return Err(e),
+    }
+    if out.len() != expected_len {
+        return Err(format!(
+            "流段解压长度 {} ≠ 登记实长 {}",
             out.len(),
             expected_len
         ));

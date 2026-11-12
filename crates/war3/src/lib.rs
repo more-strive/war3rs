@@ -26,7 +26,9 @@
 //! `assetflow`（资产链接入：mpq 内容源 × 版本化名解析 × war3skins 内容安装 ×
 //! BLP 解码像素输出面）、
 //! `devchain`（渲染设备链：总装/重启/释放 × 后端选择器 × 偏好→模式最近邻
-//! 匹配 × GDI/D3D9 双源枚举 × GL 能力四 needle × 模式缓存 × 清屏色）。
+//! 匹配 × GDI/D3D9 双源枚举 × GL 能力四 needle × 模式缓存 × 清屏色）、
+//! `replay`（录像 .w3g 容器读侧：头字段表 × 头校验窗 × 块目录 fold16
+//! 双 crc16 × zlib 展开 × E-0039 魔数门复算）。
 
 pub mod assetflow;
 pub mod assetreg;
@@ -53,6 +55,7 @@ pub mod prefs;
 pub mod profile;
 #[cfg(feature = "render")]
 pub mod render;
+pub mod replay;
 pub mod rtti;
 pub mod save;
 pub mod storm;
