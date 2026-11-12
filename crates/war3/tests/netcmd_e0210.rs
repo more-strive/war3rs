@@ -220,3 +220,115 @@ fn wire_payloads() {
     assert_eq!(payload_min_size(0x6b), 4);
     assert_eq!(payload_min_size(0x6c), 4);
 }
+
+/// 刀8：全载荷子码 round-trip+截断/残余错误+端序与 IEEE 向量。
+#[test]
+fn wire_codec_roundtrip_all() {
+    use war3::netcmd::{decode_payload, encode_payload, WireValue};
+    // 有显式载荷且无 ArrayPrep 的子码全 round-trip。
+    let cases: &[(u8, Vec<WireValue>)] = &[
+        (0x03, vec![WireValue::Byte(0x7f)]),
+        (
+            0x10,
+            vec![
+                WireValue::Word(0x1234),
+                WireValue::Dword(0xdead_beef),
+                WireValue::Dword(1),
+                WireValue::Dword(2),
+            ],
+        ),
+        (0x11, vec![WireValue::Float(12.5), WireValue::Float(-3.25)]),
+        (
+            0x12,
+            vec![WireValue::Dword(0x1000_2000), WireValue::Dword(7)],
+        ),
+        (
+            0x14,
+            vec![
+                WireValue::Dword(1),
+                WireValue::Dword(2),
+                WireValue::Dword(3),
+                WireValue::Byte(9),
+                WireValue::Float(0.5),
+                WireValue::Float(1.0),
+            ],
+        ),
+        (0x18, vec![WireValue::Byte(1), WireValue::Byte(2)]),
+        (
+            0x19,
+            vec![
+                WireValue::Dword(10),
+                WireValue::Dword(20),
+                WireValue::Dword(30),
+            ],
+        ),
+        (0x27, vec![WireValue::Byte(5), WireValue::Dword(500)]),
+        (0x2e, vec![WireValue::Float(8.0)]),
+        (
+            0x51,
+            vec![
+                WireValue::Byte(1),
+                WireValue::Dword(100),
+                WireValue::Dword(200),
+            ],
+        ),
+        (
+            0x68,
+            vec![
+                WireValue::Float(1.0),
+                WireValue::Float(2.0),
+                WireValue::Float(3.0),
+            ],
+        ),
+        (0x6c, vec![WireValue::Float(0.25)]),
+        (0x75, vec![WireValue::Byte(0x0d)]),
+    ];
+    for (sub, vals) in cases {
+        let enc = encode_payload(*sub, vals).expect("编码");
+        let dec = decode_payload(*sub, &enc).expect("解码");
+        assert_eq!(&dec, vals, "子码 {sub:#04x} round-trip");
+    }
+    // 端序向量：UnitOrderBasic word 0x1234 → LE 字节 34 12。
+    let enc = encode_payload(
+        0x10,
+        &[
+            WireValue::Word(0x1234),
+            WireValue::Dword(0),
+            WireValue::Dword(0),
+            WireValue::Dword(0),
+        ],
+    )
+    .unwrap();
+    assert_eq!(&enc[..2], &[0x34, 0x12]);
+    // IEEE：0.5f=0x3f000000 → LE 00 00 00 3f。
+    let enc = encode_payload(0x2e, &[WireValue::Float(0.5)]).unwrap();
+    assert_eq!(enc.as_slice(), &[0x00, 0x00, 0x00, 0x3f]);
+    // 截断：TargetPoint 8B 缺 1。
+    assert_eq!(
+        decode_payload(0x11, &[0u8; 7]),
+        Err(war3::netcmd::WireError::Truncated {
+            idx: 1,
+            need: 4,
+            have: 3
+        })
+    );
+    // 残余：GameSpeed 1B 给 2B。
+    assert_eq!(
+        decode_payload(0x03, &[1u8, 2]),
+        Err(war3::netcmd::WireError::Trailing(1))
+    );
+    // ArrayPrep 域显式沿留（0x16 SelectionModify）。
+    assert_eq!(
+        decode_payload(0x16, &[0u8; 16]),
+        Err(war3::netcmd::WireError::ArrayPrepUnsupported)
+    );
+    assert_eq!(
+        encode_payload(0x16, &[]),
+        Err(war3::netcmd::WireError::ArrayPrepUnsupported)
+    );
+    // 零载荷子码：空进空出。
+    assert_eq!(decode_payload(0x01, &[]).unwrap(), Vec::<WireValue>::new());
+    assert_eq!(encode_payload(0x01, &[]).unwrap(), Vec::<u8>::new());
+    // 值数不符：编码拒。
+    assert!(encode_payload(0x75, &[WireValue::Byte(1), WireValue::Byte(2)]).is_err());
+}

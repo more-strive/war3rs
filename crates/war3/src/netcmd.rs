@@ -398,3 +398,110 @@ pub const SEND_BODY_COUNT: usize = 67;
 /// 对话框发送链一级入口（FUN_6f222600 → 发送对 0x6f2107d0/0x6f210800 →
 /// 0x6f252400/0x6f252560 → 打包对；E-0178 收尾定案）。
 pub const FN_DIALOG_ENTRY: u32 = 0x6f22_2600;
+
+// ===== wire 载荷编解码（刀8；事实③载荷原语序的产品面） =====
+
+/// 载荷值域（读原语四型；ArrayPrep 不入值域——读域语义未逐句沿留）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WireValue {
+    Byte(u8),
+    Word(u16),
+    Dword(u32),
+    Float(f32),
+}
+
+/// 载荷编解码错误。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WireError {
+    /// 输入在字段中途耗尽（第 idx 个字段处缺 min_need 字节）。
+    Truncated {
+        idx: usize,
+        need: usize,
+        have: usize,
+    },
+    /// 输入在全部字段后仍有残余字节。
+    Trailing(usize),
+    /// ArrayPrep 字段（编解码面不解——SelectionModify/DefineControlGroup
+    /// 的数组域读法未逐句，e0210.md 未决④关联）。
+    ArrayPrepUnsupported,
+}
+
+impl std::fmt::Display for WireError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Truncated { idx, need, have } => {
+                write!(f, "第 {idx} 字段截断（需 {need} 余 {have}）")
+            }
+            Self::Trailing(n) => write!(f, "载荷尾残余 {n}B"),
+            Self::ArrayPrepUnsupported => write!(f, "ArrayPrep 域编解码沿留"),
+        }
+    }
+}
+
+impl std::error::Error for WireError {}
+
+/// 按子码载荷序解码（读原语 LE：byte/word/dword/float IEEE 单精度）。
+pub fn decode_payload(sub: u8, data: &[u8]) -> Result<Vec<WireValue>, WireError> {
+    let fields = payload(sub);
+    let mut out = Vec::with_capacity(fields.len());
+    let mut pos = 0usize;
+    for (idx, f) in fields.iter().enumerate() {
+        let need = match f {
+            WireField::Byte => 1,
+            WireField::Word | WireField::ArrayPrep => 2,
+            WireField::Dword | WireField::Float => 4,
+        };
+        let Some(slice) = data.get(pos..pos + need) else {
+            return Err(WireError::Truncated {
+                idx,
+                need,
+                have: data.len().saturating_sub(pos),
+            });
+        };
+        match f {
+            WireField::Byte => out.push(WireValue::Byte(slice[0])),
+            WireField::Word => out.push(WireValue::Word(u16::from_le_bytes(
+                slice.try_into().unwrap(),
+            ))),
+            WireField::Dword => out.push(WireValue::Dword(u32::from_le_bytes(
+                slice.try_into().unwrap(),
+            ))),
+            WireField::Float => out.push(WireValue::Float(f32::from_le_bytes(
+                slice.try_into().unwrap(),
+            ))),
+            WireField::ArrayPrep => return Err(WireError::ArrayPrepUnsupported),
+        }
+        pos += need;
+    }
+    if pos != data.len() {
+        return Err(WireError::Trailing(data.len() - pos));
+    }
+    Ok(out)
+}
+
+/// 载荷序编码（`WireValue` 序须与 payload() 型序一致——型不匹配即编程错，
+/// panic 语义；ArrayPrep 不支持）。
+pub fn encode_payload(sub: u8, values: &[WireValue]) -> Result<Vec<u8>, WireError> {
+    let fields = payload(sub);
+    if fields.iter().any(|f| *f == WireField::ArrayPrep) {
+        return Err(WireError::ArrayPrepUnsupported);
+    }
+    if values.len() != fields.len() {
+        return Err(WireError::Truncated {
+            idx: values.len(),
+            need: fields.len(),
+            have: values.len(),
+        });
+    }
+    let mut out = Vec::with_capacity(payload_min_size(sub));
+    for (v, f) in values.iter().zip(fields.iter()) {
+        match (v, f) {
+            (WireValue::Byte(b), WireField::Byte) => out.push(*b),
+            (WireValue::Word(w), WireField::Word) => out.extend_from_slice(&w.to_le_bytes()),
+            (WireValue::Dword(d), WireField::Dword) => out.extend_from_slice(&d.to_le_bytes()),
+            (WireValue::Float(fl), WireField::Float) => out.extend_from_slice(&fl.to_le_bytes()),
+            _ => unreachable!("值型与字段型不匹配（调用方契约）"),
+        }
+    }
+    Ok(out)
+}
