@@ -18,6 +18,7 @@
 //! ```
 
 pub mod apply;
+pub mod cframe;
 pub mod dfa;
 pub mod fields;
 pub mod frontend;
