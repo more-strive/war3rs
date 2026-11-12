@@ -1,0 +1,177 @@
+E-0167 总装摘要（目标 Game.dll sha256 e04d1716603c075e 校验=过）
+raw e167a  sha256 24cf20e35303…  subject 钉 Game.dll 7/7
+raw e167b  sha256 2106e6a61c8d…  subject 钉 Game.dll 5/5
+raw e167c  sha256 c7a4a6a951ef…  subject 钉 Game.dll 4/4
+raw e167d  sha256 85f204d221c1…  subject 钉 Game.dll 5/5
+raw e116a  sha256 beb1e2774a0d…  subject 钉 Game.dll 1/1
+raw e116b  sha256 4dea41ae664f…  subject 钉 Game.dll 1/1
+raw e64a   sha256 0345b67280a3…  subject 钉 Game.dll 51/51
+raw e162a  sha256 3d07d34ce86d…  subject 钉 Game.dll 9/9
+
+== A2-1 RTTI/vtable/ctor（零桥活档：TD->COL->vtable->槽连扫->.text 写站）
+  .?AVCEscMenu@@                 vtable 6f990610 11 槽  命中=过
+    .text 写站 6f380082 在列=过（全写站 0x6f380082）
+  .?AVCEscMenuMainPanel@@        vtable 6f9901c8 57 槽  命中=过
+    .text 写站 6f380347 在列=过（全写站 0x6f380347,0x6f386b7b）
+    .text 写站 6f386b7b 在列=过（全写站 0x6f380347,0x6f386b7b）
+  .?AVCEscMenuOptionsPanel@@     vtable 6f9902d8 57 槽  命中=过
+    .text 写站 6f380504 在列=过（全写站 0x6f380504）
+  .?AVCEscMenuSaveGamePanel@@    vtable 6f990500 57 槽  命中=过
+    .text 写站 6f380764 在列=过（全写站 0x6f380764）
+  .?AVCOptionsConfirmDialog@@    vtable 6f979194 59 槽  命中=过
+    .text 写站 6f288db4 在列=过（全写站 0x6f288db4）
+  .?AVCGameOverMenu@@            vtable 6f990d20 11 槽  命中=过
+
+== A2-2 vtable 关键槽（零桥直读）
+  CEscMenu               slot3   = 6f39fd60 期望 6f39fd60 过
+  CEscMenu               slot1   = 6f38a2d0 期望 6f38a2d0 过
+  CEscMenuMainPanel      slot3   = 6f39fd80 期望 6f39fd80 过
+  CEscMenuMainPanel      slot21  = 6f3a2de0 期望 6f3a2de0 过
+  CEscMenuMainPanel      slot55  = 6f3940e0 期望 6f3940e0 过
+  CEscMenuOptionsPanel   slot3   = 6f39feb0 期望 6f39feb0 过
+  CEscMenuOptionsPanel   slot21  = 6f3a2df0 期望 6f3a2df0 过
+  CEscMenuOptionsPanel   slot27  = 6f3a2ae0 期望 6f3a2ae0 过
+  CEscMenuOptionsPanel   slot55  = 6f394700 期望 6f394700 过
+  CEscMenuSaveGamePanel  slot3   = 6f39ffe0 期望 6f39ffe0 过
+  CEscMenuSaveGamePanel  slot21  = 6f3a2e00 期望 6f3a2e00 过
+  CEscMenuSaveGamePanel  slot27  = 6f3a2af0 期望 6f3a2af0 过
+  CEscMenuSaveGamePanel  slot55  = 6f395480 期望 6f395480 过
+  COptionsConfirmDialog  slot3   = 6f296830 期望 6f296830 过
+  COptionsConfirmDialog  slot21  = 6f2978b0 期望 6f2978b0 过
+  COptionsConfirmDialog  slot27  = 6f297520 期望 6f297520 过
+  COptionsConfirmDialog  slot58  = 6f296160 期望 6f296160 过
+
+== A1/A2-3 slot55 逐字段名（汇编 MOV ECX/PUSH 名 VA + 活档字符串，×FDF 帧名互证）
+  FDF UI\FrameDef\Glue\OptionsMenu.fdf 锚核验=过
+  FDF UI\FrameDef\UI\EscMenuMainPanel.fdf 锚核验=过
+  FDF UI\FrameDef\UI\EscMenuOptionsPanel.fdf 锚核验=过
+  FDF UI\FrameDef\UI\EscMenuSaveGamePanel.fdf 锚核验=过
+  -- COptionsMenu/FUN_6f2902c0（36 字段）
+    +0x1fc  GameplayPanel                      evt=-  inFDF=过
+    +0x200  MouseScrollSlider                  evt=-  inFDF=过
+    +0x204  MouseScrollDisableCheckBox         evt=-  inFDF=过
+    +0x208  KeyScrollSlider                    evt=-  inFDF=过
+    +0x20c  TooltipsCheckBox                   evt=-  inFDF=过
+    +0x214  HealthBarsCheckBox                 evt=-  inFDF=过
+    +0x218  SubgroupCheckBox                   evt=-  inFDF=过
+    +0x21c  FormationToggleCheckBox            evt=-  inFDF=过
+    +0x220  CustomKeysCheckBox                 evt=-  inFDF=过
+    +0x228  GamePortEditBox                    evt=-  inFDF=过
+    +0x224  ChatSupportMenu                    evt=-  inFDF=过
+    +0x210  AutosaveReplayCheckBox             evt=-  inFDF=过
+    +0x234  VideoPanel                         evt=-  inFDF=过
+    +0x238  GammaSlider                        evt=-  inFDF=过
+    +0x258  ResolutionMenu                     evt=-  inFDF=过
+    +0x23c  ModelDetailMenu                    evt=-  inFDF=过
+    +0x240  AnimQualityMenu                    evt=-  inFDF=过
+    +0x244  TextureQualityMenu                 evt=-  inFDF=过
+    +0x248  ParticlesMenu                      evt=-  inFDF=过
+    +0x24c  LightsMenu                         evt=-  inFDF=过
+    +0x250  ShadowsMenu                        evt=-  inFDF=过
+    +0x254  OcclusionMenu                      evt=-  inFDF=过
+    +0x230  SpellFilterMenu                    evt=-  inFDF=过
+    +0x26c  SoundPanel                         evt=-  inFDF=过
+    +0x270  SoundCheckBox                      evt=-  inFDF=过
+    +0x274  SoundVolumeSlider                  evt=-  inFDF=过
+    +0x278  MusicCheckBox                      evt=-  inFDF=过
+    +0x27c  MusicVolumeSlider                  evt=-  inFDF=过
+    +0x280  AmbientCheckBox                    evt=-  inFDF=过
+    +0x284  MovementCheckBox                   evt=-  inFDF=过
+    +0x288  UnitCheckBox                       evt=-  inFDF=过
+    +0x28c  SubtitlesCheckBox                  evt=-  inFDF=过
+    +0x294  EnviroCheckBox                     evt=-  inFDF=过
+    +0x298  PositionalCheckBox                 evt=-  inFDF=过
+    +0x290  ProviderMenu                       evt=-  inFDF=过
+    +0x17c  OptionsControlLayer                evt=-  inFDF=过
+    伪码字面名（在 FDF 且非上表）： （无）
+  -- CEscMenuMainPanel/FUN_6f3940e0（23 字段）
+    +0x18c  MainPanel                          evt=-  inFDF=过
+    +0x1c4  EndGamePanel                       evt=-  inFDF=过
+    +0x1ec  ConfirmQuitPanel                   evt=-  inFDF=过
+    +0x200  HelpPanel                          evt=-  inFDF=过
+    +0x214  TipsPanel                          evt=-  inFDF=过
+    +0x190  PauseButton                        evt=0x0  inFDF=过
+    +0x194  SaveGameButton                     evt=0x1  inFDF=过
+    +0x198  LoadGameButton                     evt=0x2  inFDF=过
+    +0x19c  OptionsButton                      evt=0x3  inFDF=过
+    +0x1a0  HelpButton                         evt=0x4  inFDF=过
+    +0x1a4  TipsButton                         evt=0x5  inFDF=过
+    +0x1a8  EndGameButton                      evt=0x7  inFDF=过
+    +0x1ac  ReturnButton                       evt=0x8  inFDF=过
+    +0x1c8  RestartButton                      evt=0xa  inFDF=过
+    +0x1cc  QuitButton                         evt=0xb  inFDF=过
+    +0x1d0  ExitButton                         evt=0xc  inFDF=过
+    +0x1d4  PreviousButton                     evt=0x9  inFDF=过
+    +0x1f0  ConfirmQuitQuitButton              evt=0xd  inFDF=过
+    +0x1f4  ConfirmQuitCancelButton            evt=0xe  inFDF=过
+    +0x220  TipsOKButton                       evt=0x10  inFDF=过
+    +0x224  TipsBackButton                     evt=0x11  inFDF=过
+    +0x228  TipsNextButton                     evt=0x12  inFDF=过
+    +0x20c  HelpOKButton                       evt=0xf  inFDF=过
+    伪码字面名（在 FDF 且非上表）： （无）
+  -- CEscMenuOptionsPanel/FUN_6f394700（13 字段）
+    +0x174  OptionsPanel                       evt=-  inFDF=过
+    +0x18c  GameplayPanel                      evt=-  inFDF=过
+    +0x1f4  VideoPanel                         evt=-  inFDF=过
+    +0x1c0  SoundPanel                         evt=-  inFDF=过
+    +0x21c  NetworkPanel                       evt=-  inFDF=过
+    +0x22c  BottomButtonPanel                  evt=-  inFDF=过
+    +0x178  GameplayButton                     evt=0x0  inFDF=过
+    +0x180  VideoButton                        evt=0x2  inFDF=过
+    +0x17c  SoundButton                        evt=0x1  inFDF=过
+    +0x184  NetworkButton                      evt=0x3  inFDF=过
+    +0x188  OptionsPreviousButton              evt=0x4  inFDF=过
+    +0x230  OptionsOKButton                    evt=0x9  inFDF=过
+    +0x234  OptionsCancelButton                evt=0xa  inFDF=过
+    伪码字面名（在 FDF 且非上表）： （无）
+  -- CEscMenuSaveGamePanel/FUN_6f395480（18 字段）
+    +0x5a4  SaveOnly                           evt=-  inFDF=过
+    +0x5a8  LoadOnly                           evt=-  inFDF=过
+    +0x5ac  SaveAndLoad                        evt=-  inFDF=过
+    +0x5b0  OverwriteOnly                      evt=-  inFDF=过
+    +0x5b4  DeleteOnly                         evt=-  inFDF=过
+    +0x5c0  SaveGameSaveButton                 evt=0x1  inFDF=过
+    +0x5c4  SaveGameDeleteButton               evt=0x2  inFDF=过
+    +0x5c8  SaveGameCancelButton               evt=0x0  inFDF=过
+    +0x5cc  LoadGameLoadButton                 evt=0x3  inFDF=过
+    +0x5d0  LoadGameCancelButton               evt=0x0  inFDF=过
+    +0x5d8  OverwriteCancelButton              evt=0x4  inFDF=过
+    +0x5dc  DeleteDeleteButton                 evt=0x6  inFDF=过
+    +0x5d4  OverwriteOverwriteButton           evt=0x5  inFDF=过
+    +0x5e0  DeleteCancelButton                 evt=0x4  inFDF=过
+    +0x5ec  SaveGameFileEditBox                evt=-  inFDF=过
+    +0x5e4  OverwriteMessageText               evt=-  inFDF=过
+    +0x5e8  DeleteMessageText                  evt=-  inFDF=过
+    +0x5f0  FileListFrame                      evt=-  inFDF=过
+    伪码字面名（在 FDF 且非上表）： （无）
+
+== A2-5 Esc 族 slot3 case 表（机械抽取：case N: → FUN_xxx() 形）
+  CEscMenuMainPanel/FUN_6f39fd80： 0→FUN_6f3a53b0, 1→FUN_6f3a5af0, 2→FUN_6f3a4a20, 3→FUN_6f3a5290, 4→FUN_6f3a1a00, 5→FUN_6f3a7260, 7→FUN_6f39f950, 8→FUN_6f3a59d0, 9→FUN_6f3a55f0, a→FUN_6f3a5980, b→FUN_6f3a56d0, c→FUN_6f3a0c10, d→FUN_6f39f4e0, e→FUN_6f39f340, f→FUN_6f3a1a20, 10→FUN_6f3a72e0, 11→FUN_6f3a7280, 12→FUN_6f3a72b0
+  CEscMenuOptionsPanel/FUN_6f39feb0： 0→FUN_6f39d810, 1→FUN_6f39db40, 2→FUN_6f39df90, 3→FUN_6f39da70, 4→FUN_6f3a5630, 5→FUN_6f3a0e00, 6→FUN_6f3a75d0, 7→FUN_6f3a5bc0, 8→FUN_6f3a5020, 9→FUN_6f3a5100, a→FUN_6f39f220
+  CEscMenuSaveGamePanel/FUN_6f39ffe0： 0→FUN_6f39f270, 1→FUN_6f3a5a10, 2→FUN_6f39ef30, 3→FUN_6f3a4a10, 4→FUN_6f39f300, 5→FUN_6f3a53a0, 6→FUN_6f39f880, 7→FUN_6f39f510, 8→FUN_6f3a0d10, 9→FUN_6f30fa20, a→FUN_6f392bf0, b→FUN_6f393060, c→FUN_6f3a5b20, d→FUN_6f39f920, e→FUN_6f3a71b0, f→FUN_6f09cca0
+
+== A1 三 wrapper+tab 核心+分发体（零桥复读 e116a/e116b/e64a）
+  wrapper0/1/2→FUN_6f29cb60(0/1/2) 调用形断言 全过
+  核体 11 机制锚断言 全过
+  分发体 7 锚断言 全过
+
+== A2-4 Esc 键 0x200 接线（体级常量锚）
+  CEscMenu slot3 单门 0x40060064               [0x6f39fd60] 含 '0x40060064'       过
+  MainPanel 0x40060064 支=ESC 分流              [0x6f3a1d30] 含 '0x200'            过
+  MainPanel ESC 支第二键 0x309                   [0x6f3a1d30] 含 '0x309'            过
+  Confirm slot21 双门 0x201                    [0x6f2978b0] 含 '0x201'            过
+  Confirm slot21 双门 0x200(ESC)               [0x6f2978b0] 含 '0x200'            过
+  关闭动作回发 0x40120065                          [0x6f0abf80] 含 '0x40120065'       过
+  确认动作回发 0x40120064                          [0x6f0abfc0] 含 '0x40120064'       过
+  倒计时确认体 FUN_6f7c0420 拆计时                    [0x6f299130] 含 'FUN_6f7c0420'     过
+  CEscMenu ctor 按名建帧                         [0x6f380050] 含 'FUN_6f0909c0'     过
+  CGameUI 惰性带 CGameUI.cpp 锚                  [0x6f352800] 含 'CGameUI.cpp'      过
+  MainPanel ctor 包装 PDB 锚                    [0x6f347e90] 含 'CEscMenuMainPanel.h' 过
+  Confirm ctor 包装 PDB 锚                      [0x6f2a26c0] 含 'COptionsMenu.h'   过
+  键族分发器 0x40060064 支（e162a 复读）               [0x6f09b490] 含 '0x40060064'       过
+  键族分发器离场旗 bit0 门（e162a 复读）                  [0x6f09b490] 含 'DAT_6fb662e8 & 1' 过
+  CEscMenu ctor MOV ECX 名 VA→串: 6f99063c=EscMenuBackdrop, 6f98b544=EscMenuMainPanel, 6f98b558=EscMenuOptionsPanel, 6f98b56c=EscMenuSaveGamePanel
+  三帧树名 {EscMenuMainPanel,EscMenuOptionsPanel,EscMenuSaveGamePanel} 命中=过
+
+断言失败清单：
+  （空——全过）

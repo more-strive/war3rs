@@ -1,0 +1,38 @@
+{
+  "_comment": "E-0167 A2 第三轮显示路径与键接线（取证窗甲）：①FUN_6f380050（CEscMenu ctor）汇编——FUN_6f0909c0 按名建帧名在 ECX 隐参（E-0162 同款），需 mov ecx 名串 VA 定三面板帧树名 ②三宿主：0x6f352800（CEscMenu ctor 唯一 caller=显示路径）、0x6f347e90（MainPanel ctor caller）、0x6f2a26c0（OptionsConfirm ctor caller，倒计时布防候选）③MainPanel ESC 态分流四处理器 FUN_6f3a55f0/6f39f340/6f3a1a20/6f3a72e0+可见门支 FUN_6f3a59d0 ④键注册查找原语 FUN_6f099b30/0x6f099b70（FUN_6f09b490 0x40060064 支消费，ESC 0x200→槽21 接线）⑤panel slot55 助手对 FUN_6f39b950/990/9c0+FUN_6f2ac530。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a，共享桥不切目标。",
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f380050" }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f352800",
+          "0x6f347e90",
+          "0x6f2a26c0",
+          "0x6f3a55f0",
+          "0x6f39f340",
+          "0x6f3a1a20",
+          "0x6f3a72e0",
+          "0x6f3a59d0",
+          "0x6f099b30",
+          "0x6f099b70",
+          "0x6f39b950",
+          "0x6f39b990",
+          "0x6f39b9c0",
+          "0x6f2ac530"
+        ]
+      }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f352800" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f347e90" }
+    }
+  ]
+}

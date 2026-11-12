@@ -1,0 +1,54 @@
+{
+  "_comment": "E-0167 A2 CEscMenu/ConfirmDialog 类面第一轮（取证窗甲，认领块 e0167.md 2026-11-12）：零桥 RTTI 已定五类 vtable（CEscMenu 0x6f990610×11 槽/MainPanel 0x6f9901c8×57+次 0x6f9902b0×9/OptionsPanel 0x6f9902d8×57+次 0x6f9903c0×9/SaveGamePanel 0x6f990500×57+次 0x6f9905e8×9/COptionsConfirmDialog 0x6f979194×59+次 0x6f979284×9）。本 job：6 ctor 写站归属 + 18 槽体批量（slot3/slot21/slot27/slot55/slot58/slot1）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a，共享桥不切目标。",
+  "calls": [
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f380082" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f380347" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f386b7b" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f380504" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f380764" }
+    },
+    {
+      "tool": "resolve_containing_procedure",
+      "args": { "address": "0x6f288db4" }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f39fd60",
+          "0x6f38a2d0",
+          "0x6f39fd80",
+          "0x6f3a2de0",
+          "0x6f3940e0",
+          "0x6f39feb0",
+          "0x6f3a2df0",
+          "0x6f3a2ae0",
+          "0x6f394700",
+          "0x6f39ffe0",
+          "0x6f3a2e00",
+          "0x6f3a2af0",
+          "0x6f395480",
+          "0x6f296830",
+          "0x6f2978b0",
+          "0x6f297520",
+          "0x6f296160",
+          "0x6f297830"
+        ]
+      }
+    }
+  ]
+}

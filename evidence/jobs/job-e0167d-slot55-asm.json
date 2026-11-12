@@ -1,0 +1,33 @@
+{
+  "_comment": "E-0167 第四轮 slot55 逐字段名恢复+状态机对（取证窗甲）：①四 slot55 汇编——FUN_6f09ef40=E-0163 定案名字哈希纯查（名在隐参寄存器，伪码丢失），须汇编恢复 mov <reg>,<名串VA> 逐调用点：0x6f2902c0（COptionsMenu slot55，A1 三子页控件集字段名）、0x6f3940e0/0x6f394700/0x6f395480（EscMenu 三 panel slot55，FUN_6f39b950/990/9c0 包装 param_1=名）②MainPanel 状态机 setter FUN_6f3b1ea0+开关对 FUN_6f34f3a0/FUN_6f356e50（ESC 态分流消费）③CGameUI 惰性对象两 ctor FUN_6f384390/FUN_6f3852d0（+0x230/+0x234 邻类身份）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a，共享桥不切目标。",
+  "calls": [
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f2902c0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f3940e0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f394700" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f395480" }
+    },
+    {
+      "tool": "batch_decompile",
+      "args": {
+        "addresses": [
+          "0x6f3b1ea0",
+          "0x6f34f3a0",
+          "0x6f356e50",
+          "0x6f384390",
+          "0x6f3852d0"
+        ]
+      }
+    }
+  ]
+}
