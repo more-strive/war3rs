@@ -33,6 +33,8 @@
 //! 默认镜头档常量 × 平移事件键链 × 暂停命令对 × 玩家表/状态域/判别族）。
 //! `netcmd`（单位操作命令域：70 命令码全表 × 泵 68 分支 × wire 载荷原语序 ×
 //! 实时门 × 发送侧六带契约）。
+//! `hudframes`（对局 HUD 帧族：39 类注册表 × 槽数四族分层 × 槽3 四组共享面 ×
+//! 39 名↔FDF 生效档映射）。
 
 pub mod assetflow;
 pub mod assetreg;
@@ -50,6 +52,7 @@ pub mod gamemain;
 pub mod glue;
 #[cfg(feature = "harness")]
 pub mod harness;
+pub mod hudframes;
 pub mod imports;
 pub mod loader;
 pub mod loadsrc;
