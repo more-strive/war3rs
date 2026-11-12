@@ -1,0 +1,170 @@
+E-0170 F-TIMER E-0162 沿留五项净增量收口（probe_e0170_zerobridge.py v1 + probe_e0170_raw_consume.py v1，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw（本刀投桥 3 job 19 调用，零 isError——0x6f7c0560 invalid 如实记，零桥字节直读替代）:
+  a=out-20261112015221-e0170a-timer-dlg-increment-rcak.json sha256 19f7cf22d471a67b6a40a0cf31226386cb8c1a19a237108a8ccabd3bf6189b74
+  b=out-20261112015630-e0170b-arm-slots-round2-wnky.json    sha256 de2de8f5907d29024b6826f8c43f442c926b3c6820822041b32f8c01f291c90c
+  c=out-20261112020013-e0170c-expiry-thunk-f7rs.json        sha256 0409b67efd73e6b9e9d1b031e0820e30f1012b11d120735718911ff10eefd8c1
+互证只读（E-0164 条目产出，撞面互补引用——本刀收尾时已入库 7237d8c）:
+  e164a=out-20261112012627-… sha256 a296ec3e5f20e0df1370110cc37072b754acf2b0db6c6355855f74439ba56700
+  e164b=out-20261112013244-… sha256 550e9126959108101177278bd7abc51515365929ae23ede7b90621dd6e2cf6c5
+  e164c=out-20261112013513-… sha256 0268dace09a524e5688e50f3de60c24be1bf54d75a7ee07ba6bacafe875f91dc
+零桥探针: probe_e0170_zerobridge.py（Z1 PE 段表/Z2 vtable dump/Z3 RTTI-COL/Z4 +0x16c 全扫/Z5 键域/Z6 到期 thunk 字节，
+  双跑同哈希 stdout 17d5424a7dbfd561411f513dd26914838d256e58ae4d14adeaf76fc6ddf06f64）
+raw 消费探针: probe_e0170_raw_consume.py 39/39 断言双跑同哈希（stdout 150777255283fdfa…）
+认领: docs/evidence/e0170.md（窗丁 09:52，基 9421d3e；让号链 E-0167→E-0170，E-0164 撞面互补）
+
+== D1 EvtTimer 注册-触发全闭环（E-0162 未决②终形闭合 + E-0164 未决①②闭合） ==
+1. 布防 FUN_6f7c0480 asm（raw b）：thiscall(ECX=CEventTimer)+cdecl 4 栈参 RET 0x10——
+   [EBP+8]=delay float（COMISS 0x6f950d84=0.0 过零门）；+0x14 柄非零先 CALL 0x6f7c0420 拆旧；
+   布防调用对（asm 级定案）：
+     MOV EDX, ESI               ; EDX=CEventTimer 对象
+     MOV ECX, 0x6f7c0560        ; ECX=到期回调 thunk（静态地址）
+     PUSH ECX; MOVSS [ESP],XMM0 ; param_1=delay
+     CALL 0x6f057d50            ; 建柄包装
+   尾写五字段 +0x14=柄(EAX)/+0xc=[EBP+0x14]=param/+0x8=[EBP+0x10]=obj/+0x10=delay/+0x18=[EBP+0xc]=tag。
+2. 建柄包装 FUN_6f057d50 asm（raw a）：[EBP-8]=ECX=thunk、[EBP-4]=EDX=CEventTimer；
+   CALL 0x6f04efb0（XOR ECX,ECX——线程槽 0 取键）→键&7=桶号→DAT_6fbb8888+uVar4*0xc sink 桶
+   （0x6fbb8820=锁数组，E-0121 锚）走查 node[+0xc]==键；命中→
+     MOV EDX,[EBP-8]            ; ★EDX=thunk 0x6f7c0560（E-0164 未决①「回调指针寄存器链」定案）
+     PUSH 0×4; PUSH [EBP-4]     ; param_3..6=0、param_2=CEventTimer
+     PUSH ECX; MOVSS [ESP],XMM0 ; param_1=delay
+     CALL 0x6f060690            ; thiscall: ECX=命中 node（TSTimerPriority 管理器）
+   返回=键（柄）。查无命中返 0（锁配对 0x6f157840/0x6f158460）。
+3. FUN_6f060690 参数形终版（asm 对齐 e162h pc）：in_EDX=thunk、param_1=delay float、param_2=CEventTimer、
+   param_3..6=0——项[+0x18]=thunk（到期回调）、项[+0x1c]=CEventTimer；到期基准=GetTickCount()
+   +FUN_6f7712e0()（raw b pc：ftol helper，in_XMM0=delay——「无参」为寄存器伪影）＝now+ftol(delay_ms)。
+4. 主泵 FUN_6f0603b0 asm（raw a）分发序（raw b/c pc 同面互证）：
+   锁=ESI+0x10（FUN_6f1577e0/0x6f158440 出入锁；回调在锁外）；tick=CALL 0x6f154d30（GetTickCount 包装）；
+   优先队列=this+0x1f4（计数 +0x4/数组 +0x8）；空闲键池=this+0x1d4。
+   到期判定=[项+0x10]-tick 差值符号（相等亦到期→分发；未来→break）。
+   形 A（[+0x18]!=0）：RemoveAt(0)→FUN_6f0602d0 键回收→出锁→
+     MOV EDX,[项+0x1c]（=CEventTimer）; LEA ECX,[EBP-0xc]（=&延迟秒栈副本,[项+0x14]）
+     CALL [项+0x18]（=thunk）→重进锁→局部 1。
+   形 B（[+0x18]==0∧[+0x20]!=0）：CALL [项+0x20]，EDX=[项+0x30]、栈 push [项+0x28]/[项+0x2c]，ECX=&延迟秒。
+   无回调项（双零）：弹出+回收（清理路径）。
+5. **到期 thunk 0x6f7c0560 全解码（零桥字节 40B，Ghidra 无函数定义 invalid 如实记）**：
+     8b4218        MOV EAX,[EDX+0x18]        ; EAX=CEventTimer+0x18=tag
+     a3 6ca9b66f   MOV [0x6fb6a96c],EAX      ; tag→全局事件对象 +8
+     f30f1001      MOVSS XMM0,[ECX]          ; 读 *延迟秒副本
+     8bca          MOV ECX,EDX               ; ECX=CEventTimer
+     f30f1105 74a9b66f  MOVSS [0x6fb6a974],XMM0  ; 延迟→全局事件对象 +0x10
+     837a0c00      CMP [EDX+0xc],0           ; param 判定
+     56; 8b7208     PUSH ESI; MOV ESI,[EDX+0x8]  ; ESI=回调对象 obj
+     7507 / e89bfeffff / eb05 / e874ffffff  ; param==0→CALL 0x6f7c0420 拆除；!=0→CALL 0x6f7c0500 重布防
+     85f6; 740c     TEST ESI; JZ end
+     8b06; 8bce     MOV EAX,[ESI]; MOV ECX,ESI
+     68 64a9b66f    PUSH 0x6fb6a964          ; &CKeyEvent{vftable,+8=tag@0x6fb6a96c,+0x10=delay@0x6fb6a974}
+     ff500c         CALL [EAX+0xc]           ; ★obj 槽3 虚调——「到期→回调对象槽3(tag)」终跳闭合
+     b801000000; 5e; c3  ; 返 1
+   ⇒ E-0162 未决②完全闭合：SS case0xb 布防（tag=0xc,obj=本屏,param=0）→泵到期→thunk→
+   本屏槽3 收 CKeyEvent{+8=0xc,+0x10=0.15}＝case 0xc 事件号 0xc——三面互证收口。
+6. 键池配对定案：FUN_6f060130（raw c pc）=空闲栈 pop（this[+0x14] 计数/[+0x18] 数组），空栈→
+   [+4] 自增计数+memset（键号 1 起单调）；FUN_6f0602d0=push 回收（E-0164 已档面，本刀补分配侧）。
+7. 主泵驱动：callers 0x6f0603b0=['0x6f05f710']（raw a）——E-0164 未决②「泵宿主」修正：
+   非 FUN_6f2b4fd0（帧泵），真宿主=0x6f05f710（0x6f05f 带调度域；0x6f2b4fd0 为另一消费者族）。
+
+== D2 CEventTimer vftable 0x6fa5d8d4 全槽定名（E-0162 未决⑤收口 + E-0164「槽2/槽4」勘误） ==
+零桥字节 dump：slot0=0x6f031fb0、slot1=0x6f7c0350，slot2 位置=0x6facd3fc（.rdata 数据非 .text）
+⇒ **vtable 仅 2 槽**：slot0=删除 thunk（转发 slot1 传 1）、slot1=标量析构（FUN_6f7c02e0+param&1→Ordinal_403）。
+**勘误 E-0164 摘要⑤「槽2/槽4=0x6f7c0380 TRefCnt 降级析构」**：0x6f7c0380 不在 0x6fa5d8d4 表内
+（表至 slot1 即止）；0x6f7c0380 为 TRefCnt 基类析构族成员（e162g 投过体），非 CEventTimer vtable 槽。
+到期回投不经 CEventTimer 自身 vtable（经 thunk→obj 槽3），与 2 槽定案一致。
+
+== D3 CBattleNetPatchDialog 运行时类与确认链（E-0162 未决③收窄 + e0162「无 COL」勘误；E-0164 未决③增量） ==
+1. **勘误 e0162 事实⑤「无 COL/无自有 vtable（全镜像扫描零引用）」**：零桥 RTTI 直读——
+   TD 0x6fb8a578=.?AVCBattleNetPatchDialog@@（vfptr=0x6fa5aa9c）；.rdata 有 3 处 TD 引用：
+   COL@0x6fa814e4{sig=0,offset=0,pTD=0x6fb8a578,pCD=0x6fa814f8}→vtable[-1]=0x6f983944
+   ⇒ **主 vtable=0x6f983948（59 槽）**；
+   COL@0x6fa81544{sig=0,offset=0xb4,pTD 同}→vtable[-1]=0x6f983a34
+   ⇒ **次表（this+0xb4）=0x6f983a38（9 槽，E-0118「+0xb4=dword[0x2d]」同构）**。
+   e0162 扫描方式漏检此排布（相邻 TD/COL 簇 0x6fa814xx 带）。
+2. 主表覆写面（vs CFrame 基线 0x6f09xxxx 带）：
+   slot3=0x6f0ac020（对话框事件分发）、slot27=0x6f2d6fe0、slot30=0x6f2d7bf0、
+   slot55=0x6f2ba9a0（五子帧按名安装）、slot56=0x6f0a2040（矩形偏移求值）、
+   slot57/58=0x6f0ac000/0x6f0ac010（空桩覆写）；显示/拆除=slot52/53/54（0x6f09a320/0x6f09d450/0x6f0a1870
+   基线，对合 FUN_6f2f1190 vt+0xd4 显示/vt+0xd0·d8 拆除）。次表 9 槽 slot2=0x6f2acf1f 覆写位。
+3. slot3 体 0x6f0ac020（raw b）：param+8 键 switch——0x40120064→FUN_6f0abfc0（确认）、
+   0x40120065→FUN_6f0abf80（取消）＝对话框自有确认/取消键族（0x4012 前缀，异于 24 屏 0x4007 族）。
+4. 确认体 FUN_6f0abfc0（raw c）：虚调本对象 vt+0xe8（slot58 空桩=派生覆写点，本类 no-op）→
+   FUN_6f0566d0(0x40120064)（0x6f056 带观察者查询体，E-0141 邻域）→命中→
+   _DAT_6fb663a4=0x40120064/_DAT_6fb663ac=对话框对象（全局暂存对）→
+   (**(code**)*in_ECX+0x10)(&PTR_vftable_6fb6639c)＝栈构 CKeyEvent→槽4 fire（E-0101/E-0102 机制）。
+   取消体 0x6f0abf80 对称形（vt+0xe4=slot57 覆写点）。
+   ⇒ 确认链闭环补全：对话框确认按钮→slot3(0x40120064)→FUN_6f0abfc0→fire→宿主
+   （FUN_6f0ac090(0x21,this,1) 注册，e0162 已档）桶走查→CMainMenu case 0x21→FUN_6f2ce350 读 +0x16c。
+5. slot55 体 0x6f2ba9a0（raw b）：五次 FUN_6f09ef40（=E-0163 名字哈希查子帧原语）→装
+   +0x180/+0x184/+0x178/+0x17c/+0x188 五子帧柄→全非零门→FUN_6f2e5e00(1)+FUN_6f0ac110(+0x188)+
+   FUN_6f09cca0(1,0,0)+FUN_6f09aeb0→返 1（对话框内容绑定与显示链）。
+6. +0x16c 写方：本刀 CDialog 带扫描（FUN_6f0c9a30=CLayer::LAYERNODE 链安装体，this+0x16c 为
+   CDialog 基类附加层链头——与 mode 域语义不合）+slot3/slot55/slot57/58 体均无 +0x16c 写；
+   全 .text 528 处 +0x16c disp32 站点为全类共享偏移。结合 E-0164「CDialog 基础对象恰 0x16cB
+   ⇒+0x16c=派生类首字段域」：写方在 CBattleNetPatchDialog 派生 ctor/FDF 处理器——
+   .text 零 vtable 立即数（加载态构造，vtable 经重定位表安装）⇒ 构造器定位须走构建器层
+   （E-0013/E-0052 薄壳工厂）尺寸扫描，**沿留**（与 E-0164 未决③同面，归编排合并裁决）。
+7. DIALOG 帧型注册表（e0015-frametype-registry.txt:27）：0x6f956f88 DIALOG 0x6f076f20
+   （名表→型→工厂），与 E-0052 行 99 包装 0x6f08ef00（0x16cB 分配）对合。
+
+== D4 BN 更新层两体定案（零桥复读 e164a，与 E-0164 同面互证，本刀不重投） ==
+FUN_6f7aba90：this+0x5c==0 返 5（BN 会话未就绪哨兵）；锁→this+0x62c 链走查（表基 this+0x624），
+node[3]==param_1（状态码）匹配→node vftable[0] 虚调处理器→返 1＝**BN 状态码观察者分发器**。
+FUN_6f7ae650：this+0x3fc==6（下载完成态）门→Ordinal_422("Download","LastUpgradeFile") 注册表读
+上次升级文件名→Ordinal_509 比较→异则 FUN_6f156530+Ordinal_425 写回；this+0x33c 计数++回绕
+&0x1fffffff 序号化→*param_2=序号→0x38B BattleNet::BattleNetChat::FileRequestParamUpgrade
+（"BattleNetChat.cpp":0xb23）[3]=序号→FUN_6f7b9d50(0x80000002,2,0,0,…) 发包→FUN_6f771125 尾
+＝**升级文件落盘请求体**。mode1 握手面（e0162 事实⑤）语义链完整。
+
+== D5 wndproc→双键路由物理输入域（E-0162 未决①收口） ==
+1. 十三键安装器键域全集（零桥 Z5 扫描，与 E-0164 摘要独立互证全等）：
+   0x6f0590c0→0x40060067、0x6f059110→0x40060068、0x6f059160→0x40060064、0x6f0591b0→0x40060065、
+   0x6f059200→0x40060066、0x6f059250→0x400500c8、0x6f059390→0x400500c9、0x6f0592f0→0x400500ca、
+   0x6f059340→0x400500cb、0x6f0592a0→0x400500cc、0x6f0593e0→0x400500cd、0x6f059480→0x40040064、
+   0x6f059430→0x40040065——13 体 13 键，与帧族键分发器 FUN_6f09b490 switch 域
+   （0x40040064/65、0x400500c8..cd、0x40060064..68，E-0162 事实①）**精确对合**＝路由器全键域。
+2. 0x3f800000 float 形态定案（E-0162 未决①尾项）：FUN_6f09a430 首调
+   FUN_6f1759d0(0x3f800000,0,FUN_6f09be30,&DAT_6fbb9e20)——raw a 两体定案：
+   FUN_6f1759d0=**CILayer 层插入体**（0x40B "HLAYER"、CILayer::vftable、[+0x28 float]=层优先级、
+   按 *(层+0x28)<=param_1 找插入点、FUN_6f1753f0 插链、FUN_6f04f1c0 返柄存 DAT_6fbb9e20）
+   ⇒ 0x3f800000=1.0f=**层优先级**（非键载荷、非延迟）；FUN_6f09be30=**帧率刷新回调**
+   （DAT_6fb662e4 门；DAT_6fbb9e18==0 时算帧间隔/FPS=1.0/帧数存 DAT_6fbb9e1c；
+   DAT_6fbb9d88 对象虚调槽9 传帧数据 &DAT_6fbb9dcc；FUN_6f0996e0 焦点查询+FUN_6f09cf40 切换）。
+   键 0x400500c8 载荷与 0x3f800000 无直接耦合（形态出自层注册参数面）。
+3. CInputObserver 安装链（e164a/b/c 互证+本刀 callers）：FUN_6f058990 单例（CInputObserver.cpp:0x2b，
+   DAT_6fbb88e8）←FUN_6f09c680 十三连装←FUN_6f09a430 总装（callers=**['0x6f0280e0']**＝glue 初始化带，
+   与 E-0127 FUN_6f0280e0 显示/设备初始化域邻接）←wndproc 物理输入经 E-0087 键盘路由分发器
+   （0x6f14e350 跳表 15 路，已闭合域）→fire 双键族。物理输入→键映射的逐 WM 消息枚举归 E-0087 档
+   已闭合面，本刀收口为安装/键域/宿主三面接线。
+
+== 对 e0162 五项处置表（本档主承载） ==
+未决① wndproc→双键路由物理输入枚举 → **收口**（键域全集+安装链+宿主+0x3f800000 形态定案；
+  逐 WM 消息映射引用 E-0087 闭合面）
+未决② EvtTimer 到期分发体→槽3(tag) 回投一跳 → **闭合**（建柄链 EDX=thunk asm 定案+泵分发寄存器
+  形+thunk 0x6f7c0560 全解码=obj 槽3(&CKeyEvent{+8=tag,+0x10=delay})+param 门拆/重布）
+未决③ +0x16c 写方与 DIALOG 帧类 → **部分收窄**（e0162「无 COL」勘误：双 vtable 0x6f983948/0x6f983a38
+  定位+slot3 确认/取消 fire 面闭合+slot55 绑定槽；写方沿留=派生 ctor/构建器层，与 E-0164 未决③同面）
+未决④ FUN_6f7aba90/FUN_6f7ae650 体 → **闭合**（E-0164 同面互证+本刀零桥复读定案，不重投）
+未决⑤ CEventTimer vtable 余槽 → **闭合**（零桥 dump=2 槽定名；E-0164「槽2/槽4」勘误）
+
+== 勘误清单 ==
+勘误1（对 e0162 事实⑤）：「CBattleNetPatchDialog TD 0x6fb8a578 存在但无 COL/无自有 vtable
+  （全镜像扫描零引用）」→ 实有双 COL（0x6fa814e4/0x6fa81544）与双 vtable（0x6f983948 主 59 槽/
+  0x6f983a38 次 9 槽）；原扫描漏检 .rdata 相邻 TD/COL 簇排布。
+勘误2（对 E-0164 摘要⑤）：「槽2/槽4=0x6f7c0380 TRefCnt 降级析构」→ 0x6fa5d8d4 表仅 2 槽
+  （slot2 位置=0x6facd3fc 数据）；0x6f7c0380 属 TRefCnt 基类析构族，非本表槽。
+勘误3（对 E-0164 未决②猜测）：泵宿主「帧泵 FUN_6f2b4fd0 待证」→ callers 定案=0x6f05f710。
+勘误4（对 e162h/e0162 事实③表述）：「FUN_6f060690 …FUN_6f7712e0()」无参形态=寄存器伪影，
+  实为 ftol(delay_ms)（XMM0 传参）；到期=now+ftol(delay)。
+
+== 未决（本刀沿留） ==
+① CBattleNetPatchDialog 派生 ctor 定位与 +0x16c 写方（.text 零 vtable 立即数=加载态构造；
+  须走 E-0013/E-0052 构建器层薄壳工厂尺寸扫描；FUN_6f0ac110/0x6f0ac090 体未投）；
+② 0x6f05f710 泵宿主体（0x6f05f 带调度域；FUN_6f05f710→帧泵/主循环接线）；
+③ FUN_6f0566d0 观察者查询体（0x6f056 带域，E-0141 未决邻域）与 0x6fb6639c CKeyEvent vftable 域；
+④ 0x6f0280e0（CInputObserver 安装宿主的调用方=glue 初始化带）体归属；
+⑤ 0x40120064/65 键族的 FDF 按钮名映射（MainMenu.fdf DIALOG@L425 域内按钮帧）。
+
+== 断言清单（两探针） ==
+零桥 Z1-Z6：Z1 sha256/段表/.text 界；Z2 vtable 2 槽+与 e162g 槽0/1 对合；Z3 TD 名/COL 双证/
+  vtable 反查+槽数 dump；Z4 全 .text 528 站点分布+读方带内命中；Z5 十三键域全集；Z6 thunk 72B
+  九段指令序列断言（tag/延迟/param 门/槽3/CKeyEvent 基/RET 形）。
+raw 消费 39 断言：D1 布防/建柄/泵/键池/ftol/宿主 17；D3 slot3/slot55/slot57·58/确认取消 13；
+D5 FPS/CILayer 5；互证 e164a/b/c 4。

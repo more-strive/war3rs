@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0170 三轮（取证窗丁）：D1 终闭环（0x6f7c0560=CEventTimer 到期回调 thunk（布方 FUN_6f7c0480 asm MOV ECX,0x6f7c0560→6f057d50 EDX→6f060690 项[+0x18]；泵形 A CALL thunk(ecx=&延迟秒,edx=CEventTimer)）——thunk 体即「到期→回调对象槽3(tag)」最后一跳；0x6f060130=键分配体（6f0602d0 回收对））+ D3 slot3 双 case 体（0x6f0abfc0=0x40120064 确认体/0x6f0abf80=0x40120065 取消体——mode 写候选）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0560" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0abfc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0abf80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f060130" } }
+  ]
+}

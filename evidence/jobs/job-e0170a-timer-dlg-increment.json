@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0170 F-TIMER E-0162 沿留五项净增量（取证窗丁，认领块见 e0170.md 2026-11-12）：D1 建柄闭环（0x6f057d50 pc+asm=CEventTimer{obj,param,tag}→6f060690 六参映射；0x6f0603b0 asm=泵分发寄存器实参/到期→回调形状；callers=泵驱动方）+ D3 +0x16c 写方（0x6f0a4700=CDialog ctor 内 +0x168 0x1dc 子对象安装体；0x6f0c9a30=CDialog ctor 尾带，0x6f0c9add 写站宿主）+ D5 0x3f800000 形态（0x6f09be30=1.0f 定时器回调；0x6f1759d0=布防原语确认）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f057d50" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f057d50" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0603b0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0603b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a4700" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0c9a30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09be30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1759d0" } }
+  ]
+}

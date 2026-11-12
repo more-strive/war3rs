@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0170 二轮（取证窗丁）：D1 尾跳（0x6f7c0480 asm=CEventTimer::Arm 布防链 EDX→6f057d50 传值定案；0x6f7712e0 pc=6f060690 到期基准 helper）+ D3 CBattleNetPatchDialog 主表 0x6f983948 非基线覆写槽（slot3=0x6f0ac020 事件分发体/mode 写候选；slot55=0x6f2ba9a0；slot56=0x6f0a2040；slot57=0x6f0ac000；slot58=0x6f0ac010——0x6f0acxxx 覆写带族；显示/拆除=slot52/53/54=0x6f09a320/0x6f09d450/0x6f0a1870 为 CFrame 基线槽不重投，引 E-0059 基线）+ D5 CInputObserver 宿主 callers（0x6f09a430）",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f7c0480" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7712e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ac020" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ba9a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a2040" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ac000" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ac010" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f09a430" } }
+  ]
+}
