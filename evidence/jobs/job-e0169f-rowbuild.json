@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0169 刀 F（取证窗己）：行帧构造侧收尾——FUN_6f0b2f70（CListBox 族成员，CListBoxItem 创建点）+ FUN_6f08eb00（LISTBOXITEM FDF 工厂）（2 calls）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0b2f70",
+     "0x6f08eb00"
+    ]
+   }
+  }
+ ]
+}

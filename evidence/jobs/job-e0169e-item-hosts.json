@@ -1,0 +1,23 @@
+{
+ "_comment": "E-0169 刀 E（取证窗己）：CListBoxItem ctor 三调用站归属 resolve（行帧数组构造侧收口）（3 calls）",
+ "calls": [
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f08eb56"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0ad29a"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": {
+    "address": "0x6f0b2fc4"
+   }
+  }
+ ]
+}

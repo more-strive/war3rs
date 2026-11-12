@@ -1,0 +1,47 @@
+{
+ "_comment": "E-0169 刀 D（取证窗己）：CListBoxItem ctor 调用方普查（+0x228 行帧数组构造侧）+ 域B 清除器 FUN_6f0bf320 体 + enter/leave 助手对 + 域A set/clear 参数对薄件（7 calls）",
+ "calls": [
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0ac870"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0bf320"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f09b830"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f09b860"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0ae140"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0abc90"
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0ae140"
+   }
+  }
+ ]
+}

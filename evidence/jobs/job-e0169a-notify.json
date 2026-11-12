@@ -1,0 +1,59 @@
+{
+ "_comment": "E-0169 F-NOTIF 通知面残项刀 A（取证窗己）：净空洞体批解（写传播 0x380/槽60 中段 0xe4f0/次表薄件 0xbf2f0+0xc0090/次表槽66/67 四体/列表盒数据槽 85/88/90）+ 槽67 基体汇编取立即数 + 五设置器/薄件 xrefs 调用方普查（17 calls）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0be380",
+     "0x6f0be4f0",
+     "0x6f0bf2f0",
+     "0x6f0c0090",
+     "0x6f0bce10",
+     "0x6f0c0d90",
+     "0x6f09aa20",
+     "0x6f099a50",
+     "0x6f28d060",
+     "0x6f28c0c0",
+     "0x6f2a0e80"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": {
+    "procedure": "0x6f0a95f0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0be2d0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0be300"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0be380"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0bf2f0"
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": {
+    "address": "0x6f0c0090"
+   }
+  }
+ ]
+}
