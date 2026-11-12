@@ -1922,6 +1922,7 @@ version = "0.1.0"
 dependencies = [
  "jpeg-decoder",
  "pollster",
+ "sha2",
  "wgpu",
  "windows-sys 0.59.0",
  "winit",

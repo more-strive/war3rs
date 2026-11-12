@@ -32,6 +32,7 @@
 //!   真机开窗无法无头自动化，未决登记见 `docs/evidence/e0131.md`。
 
 pub mod adapter;
+pub mod device;
 pub mod params;
 pub mod present;
 pub mod quad;
@@ -46,7 +47,9 @@ pub use params::{
 };
 pub use present::{LoopCommand, LoopEvent, PresentLoop};
 pub use quad::{upload_rgba8_mips, BlitError, BlitPipeline, QUAD_INDICES, QUAD_VERTICES};
-pub use shell::{run, run_with_mode, ShellError, CLEAR_COLOR};
+pub use shell::{
+    run, run_with_mode, run_with_mode_budget, RunBudget, RunSummary, ShellError, CLEAR_COLOR,
+};
 pub use texture::{
     bgra_to_rgba, mip_level_cap, rgba8_payload, sampler_descriptor, sampler_semantics,
     FilterChoice, SamplerSemantics, UploadError, WrapChoice,

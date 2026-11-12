@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。**开发列**登记该条证据的实现消费状态，取值：`未开发` / `部分（消费方 E-ID、承接/并入去向）` / `落码待验` / `已验证` / `首版交付`；只能引自详情档或增补列已显式记录的落码与消费边，不得推断；写码窗收刀时与状态列（实现待验/已验证）联动更新。新登记须同时在 `docs/TRACKS.md` 对应轨道挂号（轨道归属、队列判定与维护纪律见该文件；轨道视图不承载证据事实，冲突以本文件与详情档为准）。
 
-## 证据索引（202 条）
+## 证据索引（197 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -128,7 +128,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0096 | 字体链终裁：war3skins 消费方普查/FRIZQT 回退链/locale 旗标/名字→文件绑定缺位定案 | 部分证据→契约闭合 | 部分（E-0105） | 2026-11-11 | E-0077 缺环收口/E-0077 ①②勘误；E-0150 收未决①③（OS fonts 回退死/三串死/填充侧自域） | [e0096.md](evidence/e0096.md) |
 | E-0100 | FDF 值语义尾部收口：RD_RAW 终局/错误面/前缀链/token 名表 235 槽/枚举七表/COLRD 门控终裁 | 部分证据→契约闭合 | 部分（E-0103；float→byte 钳位与 RCString 句柄面 fdf::fields 已验证） | 2026-11-11 | E-0085①-⑦收口/E-0079+1成因 | [e0100.md](evidence/e0100.md) |
 | E-0101 | F-EVT-SRC 控件事件号起源链：槽55 注册对（AUObserverEventReg）→ 观察者派发 → 屏槽3 全链定案 + 槽7 激活/槽66 可见性传播 | 部分证据→起源链契约闭合 | 已验证（glue::evtchain 起源链静态面） | 2026-11-11 | E-0074未决①/E-0094未决②闭合/E-0102收口未决①⑤；产品化 glue::evtchain（注册三步链/fire 守卫/槽7 激活/槽66 传播模型+CControl 八槽活档直读+跨模块锚互证，2026-11-12 并行窗L） | [e0101.md](evidence/e0101.md) |
-| E-0107 | F-HARNESS-REC 动态验证 harness 首版：场景时间线+schema 同构+recorder（DXGI 帧哈希/WASAPI PCM 段哈希/事件流）+diff 三维指标+真机捕获首跑 | 首版交付 | 首版交付 | 2026-11-11 |  | [e0107.md](evidence/e0107.md) |
+| E-0107 | F-HARNESS-REC 动态验证 harness 首版：场景时间线+schema 同构+recorder（DXGI 帧哈希/WASAPI PCM 段哈希/事件流）+diff 三维指标+真机捕获首跑 | 首版交付 | 首版交付（2026-11-12 真机接线消费方落码：RenderRunner〔harness-render feature〕+消费者测试 5 测+diff 执行器+预算化真机壳入口；见收口注记） | 2026-11-11 | 2026-11-12 TR-HARNESS 真机接线刀：适配器归因实证闭合（render_e0135×3 根因=PATH 旧版 dxcompiler.dll→DX12 未激活；PATH 剥离后 WARP=DeviceType::Cpu 可枚举 8/8 绿——E-0131 未决②闭合）+真机开窗实跑 90 帧/1612ms（Intel Arc/Vulkan）+三新捕获+noesc 语料入库+ESC 致死性非确定（④族增补新未决）+E-0104 未决①进程外测量通道打通后已按用户令关闭（6f8e224，16:52；禁令前一次性观测=环形带 320B 直读+基址 0x78c90000 实测，日志 evidence/harness/probes/extmem-e0104-20261112.log 保留入库；E-0180 DACL 勘误候选；后续测量需他机/用户配合）+K2 材料包 evidence/harness/k2-20261112.md——K2 归用户裁决 | [e0107.md](evidence/e0107.md) |
 | E-0108 | F-CTRL glue 控件族静态契约：8 类逐控件 RTTI 链/构造大小/vtable 槽位语义/创建路径闭环（0x1e8/0x1fc/0x1f0/0x1fc/0x278；ToolTip=CFrame 直系非 CControl；新类别键 0x40060064/0x40090069/0x400b0068/0x40160064 族；tooltip 挂接 FUN_6f29f460/6f292290；CScreenFrame 当前屏全局 DAT_6fbba11c+屏前渲染键） | 部分证据→控件契约闭合 | 已验证（controls 静态面）| 2026-11-11 | E-0030 派生表复读闭环+E-0052 未决③ TEXTBUTTON/EDITBOX 运行时类补（登记于此） | [e0108.md](evidence/e0108.md) |
 | E-0097 | FDF 值文法层第一刀（fdf::value）——锚点槽表/枚举映射/Color/SetPoint/块 case 文法产品化 | 已验证 | 已验证 | 2026-11-11 | E-0085 消费勘误三则/E-0079 勘误复现 | [e0097.md](evidence/e0097.md) |
 | E-0098 | Storm 档案链生命周期与嵌套挂载段取证：ARCHIVEREC×FILEREC 双对象族定案 + 268 嵌套挂载 FILEREC + 293 嵌套档 + 0x23070 别名开档（E-0048 未决①-⑤/E-0044 未决②③全收口） | 契约闭合 | 部分（E-0110 mpq::chain 写侧面） | 2026-11-11 | E-0048未决收口/E-0044未决②③收口 | [e0098.md](evidence/e0098.md) |
@@ -228,8 +228,3 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0183 | F-FDFCLOS-RES FDF 闭包残项：裸名映射=war3skins.txt 键空间（267 键+三样例键直等+Border 族 22 键值）→[Skins] 装载器→版本化名注册表 + 20 缺失=真悬空定案（basename 非 war3skins 键+四档 miss 双侧缺席）+ .mdl/.mdx 串普查（12/3 处，产品侧不实现替换推断维持） | 部分证据→三未决闭合 | 未开发 | 2026-11-12 | E-0042 未决①②③收口 | [e0183.md](evidence/e0183.md) |
 | E-0199 | F-BNET-RES Battle.net 结构半边：四板 RTTI 各恰 1（FriendsPane/ClanPane/SubPanel/ChatPanel）+无 CBattleNetProfile 类（账号面板=CBattleNetProfilePanel，E-0179 锚）+not_in_proc 8 点=数据引用中段误报（函数边界字节钉死） | 部分证据→三未决闭合（结构半边） | 未开发 | 2026-11-12 | E-0118 未决③④⑤收口；case 深语义=消费窗 P3 | [e0199.md](evidence/e0199.md) |
 | E-0200 | F-NETROOMS-RES 网上对战房间清单半边：CNetMessage 9 类（GluePlayerSelect{Color,Handicap,RacePref,Team}=SLOT 下行族实名）+CNetCommand 77 类全谱+CNetEvent 51 类全谱（bnet 状态机事件域） | 部分证据→两未决闭合（清单半边） | 未开发 | 2026-11-12 | gaps「CNetMessageGame 族/Bnet 状态机事件域」清单级收口；消费窗线三③落码=已验证（netglue 第十三面：GS/TGS case 槽逐语义+三全谱 RTTI 名表 9/77/51，3 测试；注记=e0200.md 档尾） | [e0200.md](evidence/e0200.md) |
-| E-0201 | 运行期实验① version.dll 搜索序胜负：run1=app 目录第三方副本静态导入解析胜出（118KB 代理件）且 System32 原件并存双载/run2=仅 System32（KnownDLLs 无 version 项实测；双跑 LA2 16:13/LB 16:17 模块清单） | 部分证据（运行期一次性观测级，E-0171 未决①收口） | 未开发 | 2026-11-12 |  | [e0201.md](evidence/e0201.md) |
-| E-0202 | 运行期实验② dz_w3_plugin.dll 装载主体：**预期落空=裸启即被加载**（t0 已在模块清单+游戏进程 War3Plugin 控制台窗）；判别=随 app 目录 version.dll 移除而消失+IFEO/AppInit 排除→装载主体=第三方 version.dll 代理链（非原版代码域，E-0171 零静态点维持） | 部分证据（本机观测级，E-0171 未决②定性收口） | 未开发 | 2026-11-12 |  | [e0202.md](evidence/e0202.md) |
-| E-0203 | 运行期实验③ 嵌套挂载运行期写方：裸启零文件面负证据（副本全量 SHA-256 动前动后恒等×3 跑+FileCache/Logs/Save 四路径不产生+句柄面仅四档案 MPQ）；内部写方（0x7de0/[0x1505771c]/0x2b830）=进程内存态进程外不可测沿留 | 部分证据（负证据面闭合+不可测登记） | 未开发 | 2026-11-12 |  | [e0203.md](evidence/e0203.md) |
-| E-0204 | 运行期实验④ 偏好注册表 I/O：裸启 HKCU 偏好树零写入×2 跑（开放观察答案=负）；InstallPath/GamePath 壳自注册运行期证实=每次启动重写、落 HKLM（32 位进程 WOW64 重定向 WOW6432Node，值=各自 exe 目录/完整路径——E-0037 运行期证实+hive 侧写） | 部分证据（观测级两项闭合） | 未开发 | 2026-11-12 |  | [e0204.md](evidence/e0204.md) |
-| E-0208 | 运行期实验⑧ 0x29ab0 记录源文件身份：启动窗口期句柄并集=四档案 MPQ+系统件（class64 布局本机字节级钉定），散文件支排除（语料无散数据候选）；档内文件经 Storm 档案链读取 OS 句柄=档案本体→进程外不可分辨=候选集+未决 | 部分证据（候选集定案，E-0180 未决①运行期半边） | 未开发 | 2026-11-12 |  | [e0208.md](evidence/e0208.md) |

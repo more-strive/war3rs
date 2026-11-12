@@ -27,6 +27,13 @@ pub mod json;
 pub mod scenario;
 pub mod schema;
 
+// 重建侧真机 runner（对拍消费方）只在 harness-render 门内（sha2 依赖）；
+// harness 本体维持零依赖门（E-0107 首版纪律）。
+#[cfg(feature = "harness-render")]
+pub mod render_runner;
+#[cfg(feature = "harness-render")]
+pub use render_runner::{RenderRunner, RenderRunnerConfig};
+
 pub use diff::{
     collapse_frame_runs, diff_events, diff_frames, diff_pcm, EventDiffConfig, EventDiffReport,
     FrameDiffConfig, FrameDiffReport, PcmDiffConfig, PcmDiffReport,

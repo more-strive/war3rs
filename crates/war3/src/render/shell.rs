@@ -71,30 +71,83 @@ pub fn run() -> Result<(), ShellError> {
 
 /// 指定分支与真值运行（测试/后续接线用；真机路径）。
 pub fn run_with_mode(mode: WindowMode, truth: &DisplayTruth) -> Result<(), ShellError> {
+    run_with_mode_budget(mode, truth, RunBudget::default()).map(|_| ())
+}
+
+/// 真机运行预算（E-0107 harness 真机自动化面）：达到任一上限即优雅退出
+/// （与 CloseRequested 同路径，`PresentLoop` 终态）。默认值 = 无预算
+/// （与 [`run`] 相同的无限运行，直到用户关窗）。
+///
+/// 时间读取只发生在本预算面（活壳真机路径）；场景层禁时钟纪律不受影响
+/// （`harness::scenario` 是脚本层，本类型属运行面）。
+#[derive(Debug, Clone, Default)]
+pub struct RunBudget {
+    /// 呈现帧数上限（达到即退出；`None` = 不限）。
+    pub max_frames: Option<u64>,
+    /// 运行时长上限毫秒（窗口创建起算；`None` = 不限）。
+    pub max_ms: Option<u64>,
+}
+
+/// 真机运行摘要（[`run_with_mode_budget`] 返回；E-0107 harness 消费）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunSummary {
+    /// 实际呈现成功的帧数（`PresentFrame` 执行成功计一拍；单调）。
+    pub frames_presented: u64,
+    /// 窗口创建→退出请求的实际时长毫秒。
+    pub elapsed_ms: u64,
+    /// 是否因达到预算退出（false = CloseRequested 关窗退出）。
+    pub budget_reached: bool,
+    /// 实际使用的适配器（gfx 未建立时 `None`）。
+    pub adapter: Option<wgpu::AdapterInfo>,
+}
+
+/// 指定分支、真值与预算运行，返回摘要（真机自动化入口；E-0107）。
+pub fn run_with_mode_budget(
+    mode: WindowMode,
+    truth: &DisplayTruth,
+    budget: RunBudget,
+) -> Result<RunSummary, ShellError> {
     let plan = derive_window_plan(truth, mode);
     let event_loop = EventLoop::builder()
         .build()
         .map_err(|_| ShellError::EventLoopCreationFailed)?;
     event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = S0App::new(plan);
+    app.budget = budget;
     event_loop
         .run_app(&mut app)
-        .map_err(|_| ShellError::EventLoopCreationFailed)
+        .map_err(|_| ShellError::EventLoopCreationFailed)?;
+    match app.error {
+        Some(e) => Err(e),
+        None => Ok(RunSummary {
+            frames_presented: app.presented,
+            elapsed_ms: app
+                .started_at
+                .map(|t| t.elapsed().as_millis() as u64)
+                .unwrap_or(0),
+            budget_reached: app.budget_reached,
+            adapter: app.adapter_info,
+        }),
+    }
 }
 
-struct Gfx {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    surface: wgpu::Surface<'static>,
-    format: wgpu::TextureFormat,
-    present_mode: wgpu::PresentMode,
-    alpha_mode: wgpu::CompositeAlphaMode,
+/// 活壳图形面（E-0107 重建侧 runner 同 crate 复用：`harness::render_runner`
+/// 直接消费同一适配器三段请求/surface 配置/呈现路径，避免双份接线漂移）。
+pub(crate) struct Gfx {
+    pub(crate) device: wgpu::Device,
+    pub(crate) queue: wgpu::Queue,
+    pub(crate) surface: wgpu::Surface<'static>,
+    pub(crate) format: wgpu::TextureFormat,
+    pub(crate) present_mode: wgpu::PresentMode,
+    pub(crate) alpha_mode: wgpu::CompositeAlphaMode,
+    /// 实际选中的适配器信息（RunSummary 溯源位）。
+    pub(crate) info: wgpu::AdapterInfo,
     /// 字段序即 drop 序：surface 先于 window 落（raw handle 生命周期）。
-    window: Arc<Window>,
+    pub(crate) window: Arc<Window>,
 }
 
 impl Gfx {
-    fn new(window: Arc<Window>) -> Result<Self, ShellError> {
+    pub(crate) fn new(window: Arc<Window>) -> Result<Self, ShellError> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         // SurfaceTarget 的 blanket From 覆盖 Arc<Window>（HasWindowHandle +
         // HasDisplayHandle + Send/Sync）→ Surface<'static> 持有句柄，活壳另持
@@ -137,7 +190,7 @@ impl Gfx {
                 }
             };
         let adapter = adapter.ok_or(ShellError::NoAdapter)?;
-
+        let info = adapter.get_info();
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("war3-s0-device"),
             required_features: wgpu::Features::empty(),
@@ -164,12 +217,13 @@ impl Gfx {
             format,
             present_mode,
             alpha_mode,
+            info,
             window,
         })
     }
 
     /// 一帧：clear + present（S0 空循环唯一绘制动作）。
-    fn render_clear(&mut self) -> Result<(), ShellError> {
+    pub(crate) fn render_clear(&mut self) -> Result<(), ShellError> {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame) => frame,
             // 可用但与 surface 现配置不一致：本帧照常呈现，重配交 Resized 流程。
@@ -224,6 +278,13 @@ struct S0App {
     machine: PresentLoop,
     first_resume: bool,
     error: Option<ShellError>,
+    /// 预算与计时（RunBudget 面；`started_at` 在窗口创建成功时落）。
+    budget: RunBudget,
+    started_at: Option<std::time::Instant>,
+    presented: u64,
+    budget_reached: bool,
+    /// 适配器溯源位（独立于 `gfx`：exiting 先落 gfx，摘要仍可读）。
+    adapter_info: Option<wgpu::AdapterInfo>,
 }
 
 impl S0App {
@@ -241,6 +302,28 @@ impl S0App {
             machine: PresentLoop::new(),
             first_resume: true,
             error: None,
+            budget: RunBudget::default(),
+            started_at: None,
+            presented: 0,
+            budget_reached: false,
+            adapter_info: None,
+        }
+    }
+
+    /// 预算判定（帧/时长任一达标即请求退出，优雅路径）。每帧呈现后与每
+    /// 事件批次后各查一次，粒度=一帧/一批事件，不做高频定时器。
+    fn check_budget(&mut self, event_loop: &ActiveEventLoop) {
+        if self.budget_reached {
+            return;
+        }
+        let frame_hit = self.budget.max_frames.is_some_and(|n| self.presented >= n);
+        let time_hit = match (self.budget.max_ms, self.started_at) {
+            (Some(ms), Some(t)) => t.elapsed().as_millis() as u64 >= ms,
+            _ => false,
+        };
+        if frame_hit || time_hit {
+            self.budget_reached = true;
+            event_loop.exit();
         }
     }
 
@@ -273,8 +356,10 @@ impl S0App {
                     if let Some(gfx) = &mut self.gfx {
                         match gfx.render_clear() {
                             Ok(()) => {
+                                self.presented += 1;
                                 let follow = self.machine.on_event(LoopEvent::FramePresented);
                                 self.execute_all(event_loop, follow);
+                                self.check_budget(event_loop);
                             }
                             // 呈现失败：不吞帧号（FramePresented 不回填），
                             // 等待下一次 Redraw/Resized 重试。
@@ -325,7 +410,11 @@ impl ApplicationHandler for S0App {
                 Ok(window) => {
                     self.apply_fullscreen(&window, event_loop);
                     match Gfx::new(Arc::new(window)) {
-                        Ok(gfx) => self.gfx = Some(gfx),
+                        Ok(gfx) => {
+                            self.started_at = Some(std::time::Instant::now());
+                            self.adapter_info = Some(gfx.info.clone());
+                            self.gfx = Some(gfx);
+                        }
                         Err(error) => self.fail(event_loop, error),
                     }
                 }

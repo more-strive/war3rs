@@ -1,0 +1,8 @@
+{
+  "id": "menu-options-return-noesc",
+  "description": "no-ESC variant (2026-11-12): ESC lethal on this machine today (sendinput VK_ESCAPE tap -> clean exit within seconds, windowed, movies and menu alike; 3/3 reproduced) - ESC step removed, TAB/RETURN kept as candidate steps; capture window extends tail to observe post-RETURN state. All candidate-value disclaimers of menu-options-return apply unchanged.",
+  "steps": [
+    { "t_ms": 2000, "input": { "key": { "vk": 9, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "TAB candidate focus step (unchanged from menu-options-return)" },
+    { "t_ms": 2300, "input": { "key": { "vk": 13, "phase": "tap", "hold_ms": 60 } }, "expect_checkpoint": null, "note": "RETURN candidate activation step (unchanged)" }
+  ]
+}

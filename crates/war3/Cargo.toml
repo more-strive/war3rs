@@ -13,6 +13,11 @@ win32 = ["dep:windows-sys"]
 # 测试目标的名字解析推理（E-0103 测试 .sum() 歧义实证），故零依赖门）
 harness = []
 
+# harness-render：E-0107 重建侧真机 ScenarioRunner（对拍消费方；TR-HARNESS
+# 真机接线刀）。harness 本体维持零依赖门不变；本 feature 只为帧内容
+# SHA-256 引 sha2（版本与 war3-recorder 同钉 =0.10.9），独立门不入 harness。
+harness-render = ["harness", "render", "dep:sha2"]
+
 # render：渲染切片（ADR-0002 §5；S0 首刀默认关=构建卫生（E-0131），S1 翻默认
 # ——E-0131 ②模块清单预告计划，本刀（E-0135）执行）
 default = ["render"]
@@ -21,6 +26,9 @@ render = ["dep:wgpu", "dep:winit", "dep:pollster"]
 [dependencies]
 # 像素哈希回归锚随解码器实现变（IDCT 舍入），固定精确版本（E-0051）
 jpeg-decoder = "=0.3.2"
+# 帧内容 SHA-256（仅 harness-render 门内：重建侧 runner 帧哈希；与
+# war3-recorder 同钉精确版本）
+sha2 = { version = "=0.10.9", optional = true }
 windows-sys = { version = "0.59", optional = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
@@ -42,3 +50,15 @@ required-features = ["render"]
 [[test]]
 name = "render_e0135"
 required-features = ["render"]
+
+[[test]]
+name = "harness_consumer_e0107"
+required-features = ["harness"]
+
+[[example]]
+name = "harness_render_runner"
+required-features = ["harness-render"]
+
+[[example]]
+name = "harness_differ"
+required-features = ["harness"]
