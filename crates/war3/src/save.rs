@@ -1185,3 +1185,228 @@ impl BlockWriteRelay {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 写会话级整合（E-0092 认领刀·刀③）：编排模型层既有件（SessionSeqCounter/
+// WorkerQueue 门序/BlockWriteRelay/失败路径/控制分发器）串成完整写会话，与
+// E-0119 读侧回环对拍。
+//
+// **+0x54 宽度张力按档处置 = 沿留登记不猜**（e0092.md 仲裁注记口径：契约
+// u16 域 vs 活档 dword 自增 `ff 46 54`——模型按契约 u16 承载，单调/回绕
+// 旗标/8 桶语义不受宽度口径影响）。
+//
+// **边界（认领块硬边界）**：AsyncFile 真线程/IO 时机运行期行为后置——会话
+// 缓冲为本模型镜像（真落盘 = AsyncFile 工作者域）；zlib 压缩泵本体不实现
+// （E-0081 公开源码域转写归后续刀）——载荷以「压缩泵输出」为输入；
+// G 窗既有口径段（上方两段）不重做只消费；E-0092 未决①-⑥原样沿留。
+// ---------------------------------------------------------------------------
+
+/// 槽 11 写会话开启体的 deflateInit2_ 薄壳调用点（E-0092 §5：deflate 初始化
+/// 薄壳 [`FN_SESSION_SHELL_DEFLATE`] 全引擎**唯一**调用点——写侧 windowBits=15
+/// 唯一实例的开启现场；`e8 rel32` 直锚见 tests/save_write_session_e0092.rs）。
+pub const SLOT11_INIT_CALL_SITE: u32 = 0x6f2f_1df5;
+
+/// 槽 11 会话开启 shell 实参族（E-0076 §2 会话对形态 + E-0081 参数契约；
+/// 顺序 = FUN_6f886ec0 调用面登记序）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeflateOpenParams {
+    /// 版本门串（[`ZLIB_VERSION`] "1.1.4"）。
+    pub version: &'static str,
+    /// z_stream 尺寸（[`Z_STREAM_SIZE`] 0x38）。
+    pub stream_size: u32,
+    /// 压缩等级（[`Z_DEFAULT_COMPRESSION_LEVEL`] 6）。
+    pub level: u32,
+    /// method（[`Z_DEFLATED`] 8）。
+    pub method: u32,
+    /// windowBits（[`SAVE_WINDOW_BITS`] 15——E-0092 §5 写侧唯一实例）。
+    pub window_bits: u32,
+    /// memLevel（[`SAVE_MEM_LEVEL`] 8）。
+    pub mem_level: u32,
+    /// strategy（[`Z_DEFAULT_STRATEGY`] 0）。
+    pub strategy: u32,
+}
+
+/// 槽 11 开启契约实参（冻结值）。
+pub const DEFLATE_OPEN_PARAMS: DeflateOpenParams = DeflateOpenParams {
+    version: ZLIB_VERSION,
+    stream_size: Z_STREAM_SIZE,
+    level: Z_DEFAULT_COMPRESSION_LEVEL,
+    method: Z_DEFLATED,
+    window_bits: SAVE_WINDOW_BITS,
+    mem_level: SAVE_MEM_LEVEL,
+    strategy: Z_DEFAULT_STRATEGY,
+};
+
+/// ASYNCFILEOP 入队镜像快照（会话侧字段面；E-0092 事实① 九字段契约的
+/// 会话级产物；`+0x1C EDX 直通` 的现场值块写路未钉——按 0 承载，未证沿留）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AsyncFileOpSnapshot {
+    /// `+0x8` 序号（桶键 = [`SessionSeqCounter`] 分配值）。
+    pub seq: u16,
+    /// `+0x10/+0x14` 64 位文件偏移（中继时游标值）。
+    pub offset: u64,
+    /// `+0x18` 操作类型（块写路 = [`ASYNCFILEOP_OP_KIND_WRITE_SESSION`]）。
+    pub op_kind: u32,
+    /// `+0x1C` EDX 直通（块写路现场未钉，按 0 承载——未证沿留）。
+    pub edx_passthrough: u32,
+    /// `+0x20` 长度（中继长度实参）。
+    pub len: u32,
+    /// `+0x28` 旗标（[`WRITE_FLAG_HEADER`]/[`WRITE_FLAG_PAYLOAD`]）。
+    pub flags: u32,
+    /// 8 桶表插入偏移（`+0x5C + (seq&7)×0xC` 表达式产物，
+    /// [`seq_bucket_insert_off`]）。
+    pub bucket_insert_off: u32,
+}
+
+/// 写会话错误。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WriteSessionError {
+    /// 会话门关（+0x100 已清/关闭旗标置位）——E-0092 事实⑤ 失败路径后的
+    /// 不再写形态。
+    SessionClosed,
+}
+
+/// 写会话级整合模型（E-0092 事实①④⑤⑥ 编排 + E-0080 raw 块写入器两调用点
+/// 实参钉死 + E-0119 读侧对合端）。
+///
+/// 字段逐项对应会话对象登记域（E-0076 §2/E-0092 事实①⑤）；`archive` 为
+/// 已落盘块流的模型镜像（真落盘 = [`FN_ASYNCFILE_WORKER_LOOP`] 域，运行期
+/// 不建模）。压缩泵不实现（E-0081 转写归后续刀）——[`WriteSession::
+/// write_chunk`] 以压缩泵输出载荷为输入。
+#[derive(Debug, Clone, Default)]
+pub struct WriteSession {
+    /// `+0x100` 会话激活门（[`WRITE_SESSION_GATE_OFF`]）。
+    pub gate_active: bool,
+    /// `+0x104` 关闭旗标（[`SESSION_CLOSE_FLAG_OFF`]；失败收尾
+    /// [`block_write_fail_action`] 域）。
+    pub close_flag: bool,
+    /// `+0x54/+0x58` 序号计数器（宽度张力沿留注记见 [`SessionSeqCounter`]）。
+    pub seq: SessionSeqCounter,
+    /// `+0x210/+0x214` 64 位文件偏移游标。
+    pub cursor: FileOffsetCursor,
+    /// `+0x20c` 块计数（[`BLOCK_COUNT_OFF`]）。
+    pub block_count: u32,
+    /// `+0x208` 末块载荷长（[`LAST_PAYLOAD_LEN_OFF`]）。
+    pub last_payload_len: u32,
+    /// 槽 14 回拷对镜像 {+0x21c, +0x220, +0x218}（[`SLOT14_ROLLBACK_COPIES`]
+    /// dest←src 语义；恢复方向「回退嫌疑」未证——E-0076 未决⑤，只存快照）。
+    pub rollback_copy: Option<(u32, u32, u32)>,
+    /// AsyncFile ctx 已绑定（E-0092 事实②注册链 + 事实④ `node+0xC==this`
+    /// 链查命中域）。
+    pub ctx_bound: bool,
+    /// 通知已绑（E-0092 事实④ `node+0x10≠0` 门——未绑 = 分发不入队）。
+    pub notify_bound: bool,
+    /// 已投递 ASYNCFILEOP 镜像序（头/载荷两条/块）。
+    pub ops: Vec<AsyncFileOpSnapshot>,
+    /// 写分发门序结果账（[`DispatchOutcome`] 序）。
+    pub dispatches: Vec<DispatchOutcome>,
+    /// 已落盘块流镜像（8B 头 + 载荷连续；= [`read_save_archive`] 的输入形）。
+    pub archive: Vec<u8>,
+}
+
+impl WriteSession {
+    /// 槽 11 写会话开启（E-0076 §2 懒旗/回调对/shell 形态 + E-0092 事实②④
+    /// ctx 注册与通知绑定）：gate 置位、计数器/游标/块计数清零、ctx 绑定 +
+    /// 通知绑定（模型面——真线程/IO 后置）；shell 实参族 =
+    /// [`DEFLATE_OPEN_PARAMS`]（唯一调用点 [`SLOT11_INIT_CALL_SITE`]）。
+    pub fn open() -> Self {
+        Self {
+            gate_active: true,
+            close_flag: false,
+            seq: SessionSeqCounter::new(),
+            cursor: FileOffsetCursor::new(),
+            block_count: 0,
+            last_payload_len: 0,
+            rollback_copy: None,
+            ctx_bound: true,
+            notify_bound: true,
+            ops: Vec::new(),
+            dispatches: Vec::new(),
+            archive: Vec::new(),
+        }
+    }
+
+    /// 写分发门序求值（E-0092 事实④ [`DISPATCH_GATE_STAGES`]——会话级整合
+    /// 中 ECX 空/链查 miss 两态不发生〔ctx 已绑定〕，投递成功即 Submitted）。
+    fn dispatch(&mut self, seq: u16) -> DispatchOutcome {
+        let outcome = write_dispatch_outcome(false, self.ctx_bound, self.notify_bound, true, seq);
+        self.dispatches.push(outcome);
+        outcome
+    }
+
+    /// 中继一拍（[`BlockWriteRelay`] 实参模型 → ASYNCFILEOP 快照 + 游标推进 +
+    /// 块流镜像追加；E-0092 事实① 字段写入序 + E-0080 raw 两调用点实参）。
+    fn relay(&mut self, which: BlockWriteRelay, bytes: &[u8], seq: u16) -> AsyncFileOpSnapshot {
+        let snapshot = AsyncFileOpSnapshot {
+            seq,
+            offset: ((self.cursor.hi as u64) << 32) | self.cursor.lo as u64,
+            op_kind: ASYNCFILEOP_OP_KIND_WRITE_SESSION,
+            edx_passthrough: 0,
+            len: which.relay_len(bytes.len() as u32),
+            flags: which.relay_flag(),
+            bucket_insert_off: seq_bucket_insert_off(seq),
+        };
+        self.ops.push(snapshot);
+        self.cursor.advance(bytes.len() as u32);
+        self.archive.extend_from_slice(bytes);
+        snapshot
+    }
+
+    /// 块写入器会话级整合（E-0080 raw `FUN_6f2f2a80` 形态转录 + E-0119 事实②
+    /// 长度恢复口径）：门序（gate 关 = [`WriteSessionError::SessionClosed`]）→
+    /// 序号推进（[`SessionSeqCounter::next`]，回绕闩锁在计数器内）→ 8B 块头
+    /// （kind = 载荷长低 16 位〔`src+0xC` 双口径，载荷 >0xFFFF 读侧不可恢复
+    /// = E-0119 未决③域〕、seq、双校验折叠〔校验源 = 压缩泵域输入，
+    /// 被哈希域未证 E-0092 未决②，原样承载〕）→ 头中继（8, 0）→ 载荷中继
+    /// （len, 1）→ 块计数/末块长 + 提前 return 语义（[`FN_WRITE_TAIL`] 仅
+    /// 门关/写败路走，E-0119 事实②）→ 写分发 Submitted{seq}。
+    ///
+    /// 返回 (块头, 头中继快照, 载荷中继快照)。
+    pub fn write_chunk(
+        &mut self,
+        payload: &[u8],
+        checksums: [u32; 2],
+    ) -> Result<(ChunkHeader, AsyncFileOpSnapshot, AsyncFileOpSnapshot), WriteSessionError> {
+        if !self.gate_active || self.close_flag {
+            return Err(WriteSessionError::SessionClosed);
+        }
+        let seq = self.seq.next();
+        let header = ChunkHeader::with_folds(payload.len() as u16, seq, checksums[0], checksums[1]);
+        let hdr_snapshot = self.relay(BlockWriteRelay::Header, &header.encode(), seq);
+        let payload_snapshot = self.relay(BlockWriteRelay::Payload, payload, seq);
+        // 成功路径（E-0080 raw）：+0x20C++、+0x208=len 后提前 return。
+        self.block_count += 1;
+        self.last_payload_len = payload.len() as u32;
+        let dispatch = self.dispatch(seq);
+        debug_assert!(matches!(dispatch, DispatchOutcome::Submitted { .. }));
+        Ok((header, hdr_snapshot, payload_snapshot))
+    }
+
+    /// 槽 14 回拷（E-0076 §2：+0x21c←+0x210、+0x220←+0x214、+0x218←+0x20c——
+    /// 三对回拷快照；「写会话回退嫌疑」的恢复方向未证，本模型只存不恢复）。
+    pub fn snapshot_rollback(&mut self) {
+        self.rollback_copy = Some((self.cursor.lo, self.cursor.hi, self.block_count));
+    }
+
+    /// 块写失败路径动作（E-0092 事实⑤ [`block_write_fail_action`]：会话门
+    /// 非 0 → 拆 AsyncFile ctx + 清 +0x100 + 关闭旗标 [+0x104]）。
+    pub fn fail_block(&mut self) {
+        if block_write_fail_action(self.gate_active)
+            == BlockWriteFailAction::TeardownCtxThenClearGate
+        {
+            self.ctx_bound = false;
+            self.gate_active = false;
+            self.close_flag = true;
+        }
+    }
+
+    /// 会话序号域现状（+0x54 计数/回绕闩锁旗标 +0x58）。
+    pub fn seq_state(&self) -> (u16, bool) {
+        (self.seq.counter(), self.seq.wrap_flag())
+    }
+
+    /// 会话缓冲（已落盘块流镜像；= 读侧 [`read_save_archive`] 可解析形）。
+    pub fn archive_bytes(&self) -> &[u8] {
+        &self.archive
+    }
+}
