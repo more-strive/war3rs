@@ -1,0 +1,88 @@
+{
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f3a53b0",
+     "0x6f3a5af0",
+     "0x6f3a4a20",
+     "0x6f3a5290",
+     "0x6f3a1a00",
+     "0x6f3a7260",
+     "0x6f39f950",
+     "0x6f3a59d0",
+     "0x6f3a55f0",
+     "0x6f3a5980",
+     "0x6f3a56d0",
+     "0x6f3a0c10",
+     "0x6f39f4e0",
+     "0x6f39f340",
+     "0x6f3a1a20"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f3a72e0",
+     "0x6f3a7280",
+     "0x6f3a72b0",
+     "0x6f39d810",
+     "0x6f39db40",
+     "0x6f39df90",
+     "0x6f39da70",
+     "0x6f3a5630",
+     "0x6f3a0e00",
+     "0x6f3a75d0",
+     "0x6f3a5bc0",
+     "0x6f3a5020",
+     "0x6f3a5100",
+     "0x6f39f220",
+     "0x6f39f270"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f3a5a10",
+     "0x6f39ef30",
+     "0x6f3a4a10",
+     "0x6f39f300",
+     "0x6f3a53a0",
+     "0x6f39f880",
+     "0x6f39f510",
+     "0x6f3a0d10",
+     "0x6f30fa20",
+     "0x6f392bf0",
+     "0x6f393060",
+     "0x6f3a5b20",
+     "0x6f39f920",
+     "0x6f3a71b0",
+     "0x6f09cca0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0566d0"
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f3b1ea0"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f3b1ea0"
+   }
+  }
+ ]
+}

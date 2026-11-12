@@ -1,0 +1,1708 @@
+{
+ "started": "2026-11-12T06:11:06.951Z",
+ "results": [
+  {
+   "call": {
+    "tool": "batch_decompile",
+    "args": {
+     "addresses": [
+      "0x6f3a53b0",
+      "0x6f3a5af0",
+      "0x6f3a4a20",
+      "0x6f3a5290",
+      "0x6f3a1a00",
+      "0x6f3a7260",
+      "0x6f39f950",
+      "0x6f3a59d0",
+      "0x6f3a55f0",
+      "0x6f3a5980",
+      "0x6f3a56d0",
+      "0x6f3a0c10",
+      "0x6f39f4e0",
+      "0x6f39f340",
+      "0x6f3a1a20"
+     ]
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_d7df4d85f812cc0f8a80f4e92e53cd95118df9913cf5c13062ddbb2e6443c5b6\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"analysis_profile\":{\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"parameters\":{\"upstream_analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"source_limitations\":\"provider-operation-caveats-v1\",\"workflow_revision\":3},\"digest\":\"803899ff495eabdaf4878fd81dd9450cfc7c420469e5dc9913ccc2dfd9016114\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"batch_decompile\",\"parameters\":{\"addresses\":[\"0x6f3a53b0\",\"0x6f3a5af0\",\"0x6f3a4a20\",\"0x6f3a5290\",\"0x6f3a1a00\",\"0x6f3a7260\",\"0x6f39f950\",\"0x6f3a59d0\",\"0x6f3a55f0\",\"0x6f3a5980\",\"0x6f3a56d0\",\"0x6f3a0c10\",\"0x6f39f4e0\",\"0x6f39f340\",\"0x6f3a1a20\"]},\"raw_result\":null,\"normalized_result\":{\"items\":[{\"address\":\"0x6f3a53b0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a53b0\",\"name\":\"FUN_6f3a53b0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a53b0(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  void *local_10;\\r\\n  undefined1 *puStack_c;\\r\\n  undefined4 local_8;\\r\\n  \\r\\n  puStack_c = &LAB_6f8e08c0;\\r\\n  local_10 = ExceptionList;\\r\\n  ExceptionList = &local_10;\\r\\n  if (*(int *)(in_ECX + 0x170) == 0) {\\r\\n    local_8 = 0;\\r\\n    FUN_6f27df60();\\r\\n  }\\r\\n  else {\\r\\n    local_8 = 1;\\r\\n    FUN_6f3496b0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);\\r\\n  }\\r\\n  local_8 = 0xffffffff;\\r\\n  (**(code **)(**(int **)(in_ECX + 400) + 0x10c))(0);\\r\\n  ExceptionList = local_10;\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5af0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5af0\",\"name\":\"FUN_6f3a5af0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a5af0(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1b10(1);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a4a20\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a4a20\",\"name\":\"FUN_6f3a4a20\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a4a20(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1b10(2);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5290\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5290\",\"name\":\"FUN_6f3a5290\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a5290(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1b10(3);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a1a00\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a1a00\",\"name\":\"FUN_6f3a1a00\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a1a00(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1ea0(4);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a7260\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a7260\",\"name\":\"FUN_6f3a7260\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a7260(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1ea0(5);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f950\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f950\",\"name\":\"FUN_6f39f950\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f39f950(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1ea0(2);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a59d0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a59d0\",\"name\":\"FUN_6f3a59d0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a59d0(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  \\r\\n  FUN_6f33b500();\\r\\n  if (*(int *)(in_ECX + 0x16c) == 0) {\\r\\n    *(undefined4 *)(in_ECX + 0x16c) = 1;\\r\\n    FUN_6f34f3a0();\\r\\n    FUN_6f356e50();\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a55f0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a55f0\",\"name\":\"FUN_6f3a55f0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a55f0(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  FUN_6f33b500();\\r\\n  if (*(int *)(in_ECX + 0x168) == 6) {\\r\\n    iVar1 = FUN_6f34f3a0();\\r\\n    if (iVar1 != 0) {\\r\\n      FUN_6f356e50();\\r\\n      return 1;\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    FUN_6f3b1ea0(1);\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5980\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5980\",\"name\":\"FUN_6f3a5980\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a5980(void)\\r\\n\\r\\n{\\r\\n  int *in_ECX;\\r\\n  \\r\\n  FUN_6f33b500();\\r\\n  (**(code **)(*in_ECX + 0xd0))();\\r\\n  FUN_6f1c9940(0,1,0,0);\\r\\n  FUN_6f34f3a0();\\r\\n  FUN_6f356e50();\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a56d0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a56d0\",\"name\":\"FUN_6f3a56d0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a56d0(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int iVar2;\\r\\n  undefined4 uVar3;\\r\\n  int iVar4;\\r\\n  uint uVar5;\\r\\n  undefined4 uVar6;\\r\\n  \\r\\n  FUN_6f33b500();\\r\\n  iVar2 = DAT_6fbe4238;\\r\\n  if (DAT_6fbe4238 == 0) {\\r\\n    return 0;\\r\\n  }\\r\\n  uVar5 = 0;\\r\\n  do {\\r\\n    iVar1 = FUN_6f1c3330(uVar5);\\r\\n    if (iVar1 != 0) {\\r\\n      iVar1 = FUN_6f037350();\\r\\n      if (iVar1 != 0) {\\r\\n        iVar4 = 0;\\r\\n        if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {\\r\\n          iVar4 = iVar1;\\r\\n        }\\r\\n        if ((iVar4 != 0) && (*(int *)(iVar4 + 0x20) == 0)) {\\r\\n          FUN_6f23e390();\\r\\n        }\\r\\n      }\\r\\n    }\\r\\n    uVar5 = uVar5 + 1;\\r\\n  } while (uVar5 < 0xc);\\r\\n  iVar2 = FUN_6f1c3330(*(undefined2 *)(iVar2 + 0x28));\\r\\n  if (iVar2 != 0) {\\r\\n    uVar5 = *(uint *)(iVar2 + 0x25c);\\r\\n    uVar6 = 0;\\r\\n    uVar3 = FUN_6f24d5e0(0);\\r\\n    FUN_6f30f7f0(uVar5 & 0xffffffbf,uVar3,uVar6);\\r\\n  }\\r\\n  uVar3 = FUN_6f30f560();\\r\\n  FUN_6f30e9c0(uVar3);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a0c10\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a0c10\",\"name\":\"FUN_6f3a0c10\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a0c10(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  \\r\\n  FUN_6f33b500();\\r\\n  if (*(int *)(in_ECX + 0x168) == 6) {\\r\\n    FUN_6f3b1ea0(7);\\r\\n    return 1;\\r\\n  }\\r\\n  FUN_6f3b1ea0(3);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f4e0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f4e0\",\"name\":\"FUN_6f39f4e0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f39f4e0(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1ea0(1);\\r\\n  FUN_6f3a56d0();\\r\\n  FUN_6f057820();\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f340\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f340\",\"name\":\"FUN_6f39f340\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f39f340(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  FUN_6f33b500();\\r\\n  if (*(int *)(in_ECX + 0x174) == 0) {\\r\\n    if (*(int *)(in_ECX + 0x168) == 7) {\\r\\n      FUN_6f3b1ea0(6);\\r\\n      return 1;\\r\\n    }\\r\\n    FUN_6f3b1ea0(2);\\r\\n  }\\r\\n  else {\\r\\n    iVar1 = FUN_6f34f3a0();\\r\\n    if (iVar1 != 0) {\\r\\n      FUN_6f356e50();\\r\\n      return 1;\\r\\n    }\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a1a20\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a1a20\",\"name\":\"FUN_6f3a1a20\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a1a20(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  FUN_6f33b500();\\r\\n  if (*(int *)(in_ECX + 0x174) == 0) {\\r\\n    FUN_6f3b1ea0(1);\\r\\n  }\\r\\n  else {\\r\\n    iVar1 = FUN_6f34f3a0();\\r\\n    if (iVar1 != 0) {\\r\\n      FUN_6f356e50();\\r\\n      return 1;\\r\\n    }\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"}],\"total\":15,\"succeeded\":15,\"failed\":0},\"confidence\":\"derived\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"Derived by an REA composed workflow.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"Ghidra (ghidra 12.1.4) procedure_address: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: External functions and functions without an analyzable body return null; other decompiler failures remain explicit.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.\"],\"relationship_coverage\":null,\"locations\":[{\"kind\":\"address\",\"address\":\"0x6f3a53b0\"},{\"kind\":\"address\",\"address\":\"0x6f3a5af0\"},{\"kind\":\"address\",\"address\":\"0x6f3a4a20\"},{\"kind\":\"address\",\"address\":\"0x6f3a5290\"},{\"kind\":\"address\",\"address\":\"0x6f3a1a00\"},{\"kind\":\"address\",\"address\":\"0x6f3a7260\"},{\"kind\":\"address\",\"address\":\"0x6f39f950\"},{\"kind\":\"address\",\"address\":\"0x6f3a59d0\"},{\"kind\":\"address\",\"address\":\"0x6f3a55f0\"},{\"kind\":\"address\",\"address\":\"0x6f3a5980\"},{\"kind\":\"address\",\"address\":\"0x6f3a56d0\"},{\"kind\":\"address\",\"address\":\"0x6f3a0c10\"},{\"kind\":\"address\",\"address\":\"0x6f39f4e0\"},{\"kind\":\"address\",\"address\":\"0x6f39f340\"},{\"kind\":\"address\",\"address\":\"0x6f3a1a20\"}],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_d7df4d85f812cc0f8a80f4e92e53cd95118df9913cf5c13062ddbb2e6443c5b6",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "rea-workflow",
+      "name": "REA composed investigation workflow",
+      "version": "1"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "rea-workflow",
+       "name": "REA composed investigation workflow",
+       "version": "1"
+      },
+      "parameters": {
+       "upstream_analysis_profile": {
+        "provider": {
+         "id": "ghidra",
+         "name": "Ghidra",
+         "version": "12.1.4"
+        },
+        "parameters": {
+         "target_kind": "executable",
+         "target_format": "pe",
+         "executable_role": "shared-library",
+         "managed": false,
+         "native_aot_metadata": {
+          "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+          "source_bytes": 134217728,
+          "work_units": 67108864,
+          "working_memory_bytes": 67108864,
+          "report_bytes": 4194304
+         },
+         "architecture": "x86",
+         "available_architectures": [
+          "x86"
+         ],
+         "import_mode": "ephemeral-source-immutable",
+         "pdb_observations": "program-info-v5",
+         "annotation_policy": "atomic-function-entry-metadata-v1",
+         "load_image_observations": "source-mappings-entry-context-v2",
+         "function_body_evidence": "complete-inclusive-ranges-v1",
+         "function_references": "complete-body-and-entry-reference-manager-v2",
+         "call_relationship_coverage": "function-body-call-coverage-v5",
+         "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+         "string_inventory_evidence": "defined-data-coverage-v1",
+         "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+         "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+         "instruction_flow_evidence": "decoded-return-pcode-v1",
+         "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+         "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+         "no_return_repair": "disabled-windows-p0",
+         "process_launch": "official-headless-script-v1",
+         "jump_table_evidence": "typed-case-default-blocks-v1",
+         "decompiler_jump_loads": true,
+         "loader": "auto-from-header",
+         "language_id": "auto-from-header",
+         "compiler_spec_id": "auto-default",
+         "analyzer_preset": "ghidra-default",
+         "function_coordinate_context": {
+          "kind": "native-function-coordinate-context-v1",
+          "selected_image": null,
+          "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+         }
+        },
+        "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+       },
+       "source_limitations": "provider-operation-caveats-v1",
+       "workflow_revision": 3
+      },
+      "digest": "803899ff495eabdaf4878fd81dd9450cfc7c420469e5dc9913ccc2dfd9016114"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "batch_decompile",
+     "parameters": {
+      "addresses": [
+       "0x6f3a53b0",
+       "0x6f3a5af0",
+       "0x6f3a4a20",
+       "0x6f3a5290",
+       "0x6f3a1a00",
+       "0x6f3a7260",
+       "0x6f39f950",
+       "0x6f3a59d0",
+       "0x6f3a55f0",
+       "0x6f3a5980",
+       "0x6f3a56d0",
+       "0x6f3a0c10",
+       "0x6f39f4e0",
+       "0x6f39f340",
+       "0x6f3a1a20"
+      ]
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "items": [
+       {
+        "address": "0x6f3a53b0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a53b0",
+         "name": "FUN_6f3a53b0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a53b0(void)\r\n\r\n{\r\n  int in_ECX;\r\n  void *local_10;\r\n  undefined1 *puStack_c;\r\n  undefined4 local_8;\r\n  \r\n  puStack_c = &LAB_6f8e08c0;\r\n  local_10 = ExceptionList;\r\n  ExceptionList = &local_10;\r\n  if (*(int *)(in_ECX + 0x170) == 0) {\r\n    local_8 = 0;\r\n    FUN_6f27df60();\r\n  }\r\n  else {\r\n    local_8 = 1;\r\n    FUN_6f3496b0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);\r\n  }\r\n  local_8 = 0xffffffff;\r\n  (**(code **)(**(int **)(in_ECX + 400) + 0x10c))(0);\r\n  ExceptionList = local_10;\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5af0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5af0",
+         "name": "FUN_6f3a5af0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a5af0(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1b10(1);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a4a20",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a4a20",
+         "name": "FUN_6f3a4a20"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a4a20(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1b10(2);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5290",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5290",
+         "name": "FUN_6f3a5290"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a5290(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1b10(3);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a1a00",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a1a00",
+         "name": "FUN_6f3a1a00"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a1a00(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1ea0(4);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a7260",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a7260",
+         "name": "FUN_6f3a7260"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a7260(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1ea0(5);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f950",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f950",
+         "name": "FUN_6f39f950"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f39f950(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1ea0(2);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a59d0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a59d0",
+         "name": "FUN_6f3a59d0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a59d0(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  FUN_6f33b500();\r\n  if (*(int *)(in_ECX + 0x16c) == 0) {\r\n    *(undefined4 *)(in_ECX + 0x16c) = 1;\r\n    FUN_6f34f3a0();\r\n    FUN_6f356e50();\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a55f0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a55f0",
+         "name": "FUN_6f3a55f0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a55f0(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  \r\n  FUN_6f33b500();\r\n  if (*(int *)(in_ECX + 0x168) == 6) {\r\n    iVar1 = FUN_6f34f3a0();\r\n    if (iVar1 != 0) {\r\n      FUN_6f356e50();\r\n      return 1;\r\n    }\r\n  }\r\n  else {\r\n    FUN_6f3b1ea0(1);\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5980",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5980",
+         "name": "FUN_6f3a5980"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a5980(void)\r\n\r\n{\r\n  int *in_ECX;\r\n  \r\n  FUN_6f33b500();\r\n  (**(code **)(*in_ECX + 0xd0))();\r\n  FUN_6f1c9940(0,1,0,0);\r\n  FUN_6f34f3a0();\r\n  FUN_6f356e50();\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a56d0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a56d0",
+         "name": "FUN_6f3a56d0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a56d0(void)\r\n\r\n{\r\n  int iVar1;\r\n  int iVar2;\r\n  undefined4 uVar3;\r\n  int iVar4;\r\n  uint uVar5;\r\n  undefined4 uVar6;\r\n  \r\n  FUN_6f33b500();\r\n  iVar2 = DAT_6fbe4238;\r\n  if (DAT_6fbe4238 == 0) {\r\n    return 0;\r\n  }\r\n  uVar5 = 0;\r\n  do {\r\n    iVar1 = FUN_6f1c3330(uVar5);\r\n    if (iVar1 != 0) {\r\n      iVar1 = FUN_6f037350();\r\n      if (iVar1 != 0) {\r\n        iVar4 = 0;\r\n        if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {\r\n          iVar4 = iVar1;\r\n        }\r\n        if ((iVar4 != 0) && (*(int *)(iVar4 + 0x20) == 0)) {\r\n          FUN_6f23e390();\r\n        }\r\n      }\r\n    }\r\n    uVar5 = uVar5 + 1;\r\n  } while (uVar5 < 0xc);\r\n  iVar2 = FUN_6f1c3330(*(undefined2 *)(iVar2 + 0x28));\r\n  if (iVar2 != 0) {\r\n    uVar5 = *(uint *)(iVar2 + 0x25c);\r\n    uVar6 = 0;\r\n    uVar3 = FUN_6f24d5e0(0);\r\n    FUN_6f30f7f0(uVar5 & 0xffffffbf,uVar3,uVar6);\r\n  }\r\n  uVar3 = FUN_6f30f560();\r\n  FUN_6f30e9c0(uVar3);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a0c10",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a0c10",
+         "name": "FUN_6f3a0c10"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a0c10(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  FUN_6f33b500();\r\n  if (*(int *)(in_ECX + 0x168) == 6) {\r\n    FUN_6f3b1ea0(7);\r\n    return 1;\r\n  }\r\n  FUN_6f3b1ea0(3);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f4e0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f4e0",
+         "name": "FUN_6f39f4e0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f39f4e0(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1ea0(1);\r\n  FUN_6f3a56d0();\r\n  FUN_6f057820();\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f340",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f340",
+         "name": "FUN_6f39f340"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f39f340(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  \r\n  FUN_6f33b500();\r\n  if (*(int *)(in_ECX + 0x174) == 0) {\r\n    if (*(int *)(in_ECX + 0x168) == 7) {\r\n      FUN_6f3b1ea0(6);\r\n      return 1;\r\n    }\r\n    FUN_6f3b1ea0(2);\r\n  }\r\n  else {\r\n    iVar1 = FUN_6f34f3a0();\r\n    if (iVar1 != 0) {\r\n      FUN_6f356e50();\r\n      return 1;\r\n    }\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a1a20",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a1a20",
+         "name": "FUN_6f3a1a20"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a1a20(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  \r\n  FUN_6f33b500();\r\n  if (*(int *)(in_ECX + 0x174) == 0) {\r\n    FUN_6f3b1ea0(1);\r\n  }\r\n  else {\r\n    iVar1 = FUN_6f34f3a0();\r\n    if (iVar1 != 0) {\r\n      FUN_6f356e50();\r\n      return 1;\r\n    }\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       }
+      ],
+      "total": 15,
+      "succeeded": 15,
+      "failed": 0
+     },
+     "confidence": "derived",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "Derived by an REA composed workflow.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "Ghidra (ghidra 12.1.4) procedure_address: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output."
+     ],
+     "relationship_coverage": null,
+     "locations": [
+      {
+       "kind": "address",
+       "address": "0x6f3a53b0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5af0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a4a20"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5290"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a1a00"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a7260"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f950"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a59d0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a55f0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5980"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a56d0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a0c10"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f4e0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f340"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a1a20"
+      }
+     ],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "batch_decompile",
+    "args": {
+     "addresses": [
+      "0x6f3a72e0",
+      "0x6f3a7280",
+      "0x6f3a72b0",
+      "0x6f39d810",
+      "0x6f39db40",
+      "0x6f39df90",
+      "0x6f39da70",
+      "0x6f3a5630",
+      "0x6f3a0e00",
+      "0x6f3a75d0",
+      "0x6f3a5bc0",
+      "0x6f3a5020",
+      "0x6f3a5100",
+      "0x6f39f220",
+      "0x6f39f270"
+     ]
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_772562c14f1680609540000e89f6ee3862ee8634c007dde5d0ca2bd455ba6281\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"analysis_profile\":{\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"parameters\":{\"upstream_analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"source_limitations\":\"provider-operation-caveats-v1\",\"workflow_revision\":3},\"digest\":\"803899ff495eabdaf4878fd81dd9450cfc7c420469e5dc9913ccc2dfd9016114\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"batch_decompile\",\"parameters\":{\"addresses\":[\"0x6f3a72e0\",\"0x6f3a7280\",\"0x6f3a72b0\",\"0x6f39d810\",\"0x6f39db40\",\"0x6f39df90\",\"0x6f39da70\",\"0x6f3a5630\",\"0x6f3a0e00\",\"0x6f3a75d0\",\"0x6f3a5bc0\",\"0x6f3a5020\",\"0x6f3a5100\",\"0x6f39f220\",\"0x6f39f270\"]},\"raw_result\":null,\"normalized_result\":{\"items\":[{\"address\":\"0x6f3a72e0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a72e0\",\"name\":\"FUN_6f3a72e0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a72e0(void)\\r\\n\\r\\n{\\r\\n  FUN_6f33b500();\\r\\n  FUN_6f3b1ea0(1);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a7280\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a7280\",\"name\":\"FUN_6f3a7280\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a7280(void)\\r\\n\\r\\n{\\r\\n  int *piVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  piVar1 = (int *)(in_ECX + 0x234);\\r\\n  *piVar1 = *piVar1 + -1;\\r\\n  if (*piVar1 < 0) {\\r\\n    *(int *)(in_ECX + 0x234) = *(int *)(in_ECX + 0x238) + -1;\\r\\n  }\\r\\n  FUN_6f3bc340();\\r\\n  FUN_6f33b500();\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a72b0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a72b0\",\"name\":\"FUN_6f3a72b0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a72b0(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  \\r\\n  *(int *)(in_ECX + 0x234) = *(int *)(in_ECX + 0x234) + 1;\\r\\n  if (*(int *)(in_ECX + 0x238) <= *(int *)(in_ECX + 0x234)) {\\r\\n    *(undefined4 *)(in_ECX + 0x234) = 0;\\r\\n  }\\r\\n  FUN_6f3bc340();\\r\\n  FUN_6f33b500();\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39d810\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39d810\",\"name\":\"FUN_6f39d810\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39d810(void)\\r\\n\\r\\n{\\r\\n  byte bVar1;\\r\\n  int iVar2;\\r\\n  int in_ECX;\\r\\n  int local_4c;\\r\\n  undefined1 local_48 [64];\\r\\n  uint local_8;\\r\\n  \\r\\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\\r\\n  FUN_6f023e00();\\r\\n  bVar1 = *(byte *)(*(int *)(DAT_6fbe4238 + 0x30) + 0x47);\\r\\n  *(byte *)(in_ECX + 0x16c) = bVar1;\\r\\n  FUN_6f0ab3b0((float)bVar1,0);\\r\\n  FUN_6f3b0cc0(0xff);\\r\\n  FUN_6f023ed0(0x27,&local_4c);\\r\\n  FUN_6f0ab3b0((float)((double)local_4c + (double)(&DAT_6f9517c0)[-(local_4c >> 0x1f)]),0);\\r\\n  FUN_6f023ed0(0x28,&local_4c);\\r\\n  if (local_4c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x29,&local_4c);\\r\\n  FUN_6f0ab3b0((float)((double)local_4c + (double)(&DAT_6f9517c0)[-(local_4c >> 0x1f)]),0);\\r\\n  FUN_6f023ed0(0x2a,&local_4c);\\r\\n  if (local_4c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x2b,&local_4c);\\r\\n  if (local_4c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x3b,&local_4c);\\r\\n  if (local_4c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x2d,&local_4c);\\r\\n  if (local_4c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x3d,&local_4c);\\r\\n  FUN_6f3991f0(local_4c,local_48,0x40);\\r\\n  FUN_6f0aa130(local_48);\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39db40\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39db40\",\"name\":\"FUN_6f39db40\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39db40(void)\\r\\n\\r\\n{\\r\\n  int *piVar1;\\r\\n  int iVar2;\\r\\n  undefined4 uVar3;\\r\\n  int in_ECX;\\r\\n  float10 fVar4;\\r\\n  undefined1 *puVar5;\\r\\n  float fVar6;\\r\\n  float *pfVar7;\\r\\n  undefined4 uVar8;\\r\\n  float local_210;\\r\\n  int local_20c;\\r\\n  undefined1 local_208 [512];\\r\\n  uint local_8;\\r\\n  \\r\\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\\r\\n  FUN_6f023e00();\\r\\n  FUN_6f023ed0(0x1a,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x1b,&local_20c);\\r\\n  FUN_6f0ab3b0((float)((double)local_20c + (double)(&DAT_6f9517c0)[-(local_20c >> 0x1f)]),0);\\r\\n  FUN_6f023ed0(0x1c,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x1d,&local_20c);\\r\\n  FUN_6f0ab3b0((float)((double)local_20c + (double)(&DAT_6f9517c0)[-(local_20c >> 0x1f)]),0);\\r\\n  FUN_6f023ed0(0x1e,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x1f,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x20,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x21,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x19,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x18,&local_20c);\\r\\n  if (local_20c == 0) {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f023ed0(0x17,&local_20c);\\r\\n  FUN_6f339d10();\\r\\n  FUN_6f0a99e0(local_208,0x200,0);\\r\\n  pfVar7 = &local_210;\\r\\n  uVar8 = 0;\\r\\n  fVar4 = (float10)FUN_6f0999d0(pfVar7,0,0);\\r\\n  puVar5 = local_208;\\r\\n  fVar6 = (float)fVar4;\\r\\n  uVar3 = Ordinal_506(puVar5,fVar6);\\r\\n  FUN_6f0999b0(uVar3);\\r\\n  FUN_6f17fb90(uVar3,puVar5,fVar6,pfVar7,uVar8);\\r\\n  puVar5 = local_208;\\r\\n  uVar3 = 0x200;\\r\\n  fVar4 = (float10)FUN_6f0999d0(puVar5,0x200);\\r\\n  fVar6 = (float)fVar4;\\r\\n  FUN_6f0999b0(fVar6);\\r\\n  FUN_6f2a2540(0.22 - local_210,fVar6,puVar5,uVar3);\\r\\n  FUN_6f0aa130(local_208);\\r\\n  piVar1 = *(int **)(in_ECX + 0x1d0);\\r\\n  uVar3 = FUN_6f0be360(0x20);\\r\\n  (**(code **)(*piVar1 + 0x10c))(uVar3);\\r\\n  uVar3 = FUN_6f0be360(0x20);\\r\\n  (**(code **)(**(int **)(in_ECX + 0x1c8) + 0x10c))(uVar3);\\r\\n  (**(code **)(**(int **)(in_ECX + 0x1d4) + 0x10c))(uVar3);\\r\\n  (**(code **)(**(int **)(in_ECX + 0x1d8) + 0x10c))(uVar3);\\r\\n  (**(code **)(**(int **)(in_ECX + 0x1dc) + 0x10c))(uVar3);\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39df90\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39df90\",\"name\":\"FUN_6f39df90\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39df90(void)\\r\\n\\r\\n{\\r\\n  undefined4 local_70;\\r\\n  undefined4 uStack_6c;\\r\\n  undefined4 uStack_5c;\\r\\n  undefined4 local_58;\\r\\n  undefined4 local_54;\\r\\n  undefined4 local_50;\\r\\n  int local_4c;\\r\\n  undefined1 local_48 [64];\\r\\n  uint local_8;\\r\\n  \\r\\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\\r\\n  FUN_6f023e00();\\r\\n  FUN_6f023ed0(0,&local_54);\\r\\n  FUN_6f023ed0(1,&local_50);\\r\\n  FUN_6f023ed0(2,&local_58);\\r\\n  FUN_6f3905f0(local_70,uStack_6c,local_54,local_50,CONCAT44(uStack_5c,local_58),local_48,0x40);\\r\\n  FUN_6f0aa130(local_48);\\r\\n  FUN_6f023ed0(5,&local_4c);\\r\\n  FUN_6f0ab3b0((float)((double)local_4c + (double)(&DAT_6f9517c0)[-(local_4c >> 0x1f)]),0);\\r\\n  FUN_6f023ed0(0xb,&local_4c);\\r\\n  FUN_6f0b41a0(local_4c);\\r\\n  FUN_6f023ed0(0xc,&local_4c);\\r\\n  FUN_6f0b41a0(local_4c);\\r\\n  FUN_6f023ed0(0xe,&local_4c);\\r\\n  FUN_6f0b41a0(local_4c);\\r\\n  FUN_6f023ed0(0xf,&local_4c);\\r\\n  FUN_6f0b41a0(local_4c);\\r\\n  FUN_6f023ed0(6,&local_4c);\\r\\n  FUN_6f3993c0();\\r\\n  FUN_6f0aa130(local_48);\\r\\n  FUN_6f023ed0(7,&local_4c);\\r\\n  FUN_6f3993c0();\\r\\n  FUN_6f0aa130(local_48);\\r\\n  FUN_6f023ed0(8,&local_4c);\\r\\n  FUN_6f3993c0();\\r\\n  FUN_6f0aa130(local_48);\\r\\n  FUN_6f023ed0(0x15,&local_4c);\\r\\n  FUN_6f3993c0();\\r\\n  FUN_6f0aa130(local_48);\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39da70\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39da70\",\"name\":\"FUN_6f39da70\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39da70(void)\\r\\n\\r\\n{\\r\\n  char cVar1;\\r\\n  int iVar2;\\r\\n  \\r\\n  cVar1 = FUN_6f30e400();\\r\\n  if (cVar1 == '\\\\0') {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    iVar2 = FUN_6f0be360(0x20);\\r\\n    if (iVar2 != 0) {\\r\\n      FUN_6f0bf2f0(0x20);\\r\\n    }\\r\\n  }\\r\\n  iVar2 = FUN_6f0be360(0x20);\\r\\n  if (cVar1 == '\\\\x01') {\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else if (iVar2 != 0) {\\r\\n    FUN_6f0bf2f0(0x20);\\r\\n  }\\r\\n  iVar2 = FUN_6f0be360(0x20);\\r\\n  if (cVar1 == '\\\\x02') {\\r\\n    if (iVar2 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n      return;\\r\\n    }\\r\\n  }\\r\\n  else if (iVar2 != 0) {\\r\\n    FUN_6f0bf2f0(0x20);\\r\\n  }\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5630\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5630\",\"name\":\"FUN_6f3a5630\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a5630(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x168) == 1) {\\r\\n    FUN_6f33b500();\\r\\n    FUN_6f3b1b10(0);\\r\\n  }\\r\\n  else if (*(int *)(in_ECX + 0x168) - 2U < 4) {\\r\\n    FUN_6f33b500();\\r\\n    FUN_6f3b2180(1);\\r\\n    return 1;\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a0e00\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a0e00\",\"name\":\"FUN_6f3a0e00\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a0e00(int param_1)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  undefined4 uVar2;\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x168) == 2) {\\r\\n    FUN_6f34f3a0();\\r\\n    FUN_6f023e00();\\r\\n    iVar1 = *(int *)(param_1 + 0xc);\\r\\n    if (iVar1 == *(int *)(in_ECX + 400)) {\\r\\n      FUN_6f3b0cc0(0xff);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x198)) {\\r\\n      uVar2 = FUN_6f7712e0();\\r\\n      FUN_6f023310(0x27,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x19c)) {\\r\\n      uVar2 = FUN_6f0be360(0x20);\\r\\n      FUN_6f023310(0x28,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x1a0)) {\\r\\n      uVar2 = FUN_6f7712e0();\\r\\n      FUN_6f023310(0x29,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x1a4)) {\\r\\n      uVar2 = FUN_6f0be360(0x20);\\r\\n      FUN_6f023310(0x2a,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x1a8)) {\\r\\n      uVar2 = FUN_6f0be360(0x20);\\r\\n      FUN_6f023310(0x2b,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x1ac)) {\\r\\n      uVar2 = FUN_6f0be360(0x20);\\r\\n      FUN_6f023310(0x3b,uVar2);\\r\\n    }\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a75d0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a75d0\",\"name\":\"FUN_6f3a75d0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a75d0(int param_1)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  undefined4 uVar2;\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x168) == 3) {\\r\\n    FUN_6f023e00();\\r\\n    iVar1 = *(int *)(param_1 + 0xc);\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x1f8)) {\\r\\n      uVar2 = FUN_6f7712e0();\\r\\n      FUN_6f023310(5,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x1fc)) {\\r\\n      uVar2 = FUN_6f0b3330();\\r\\n      FUN_6f023310(0xb,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x200)) {\\r\\n      uVar2 = FUN_6f0b3330();\\r\\n      FUN_6f023310(0xc,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x204)) {\\r\\n      uVar2 = FUN_6f0b3330();\\r\\n      FUN_6f023310(0xe,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 == *(int *)(in_ECX + 0x208)) {\\r\\n      uVar2 = FUN_6f0b3330();\\r\\n      FUN_6f023310(0xf,uVar2);\\r\\n    }\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5bc0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5bc0\",\"name\":\"FUN_6f3a5bc0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a5bc0(int param_1)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  undefined4 uVar2;\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x168) != 4) {\\r\\n    return 1;\\r\\n  }\\r\\n  FUN_6f023e00();\\r\\n  iVar1 = *(int *)(param_1 + 0xc);\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1c8)) {\\r\\n    uVar2 = FUN_6f7712e0();\\r\\n    FUN_6f023310(0x1d,uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1d0)) {\\r\\n    uVar2 = FUN_6f7712e0();\\r\\n    FUN_6f023310(0x1b,uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1cc)) {\\r\\n    uVar2 = FUN_6f0be360(0x20);\\r\\n    FUN_6f023310(0x1a,uVar2);\\r\\n    (**(code **)(**(int **)(in_ECX + 0x1d0) + 0x10c))(uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1c4)) {\\r\\n    uVar2 = FUN_6f0be360(0x20);\\r\\n    FUN_6f023310(0x1c,uVar2);\\r\\n    (**(code **)(**(int **)(in_ECX + 0x1c8) + 0x10c))(uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1d4)) {\\r\\n    uVar2 = FUN_6f0be360(0x20);\\r\\n    FUN_6f023310(0x1e,uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1d8)) {\\r\\n    uVar2 = FUN_6f0be360(0x20);\\r\\n    FUN_6f023310(0x1f,uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1dc)) {\\r\\n    uVar2 = FUN_6f0be360(0x20);\\r\\n    FUN_6f023310(0x20,uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1ec)) {\\r\\n    uVar2 = FUN_6f0be360(0x20);\\r\\n    FUN_6f023310(0x19,uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1f0)) {\\r\\n    uVar2 = FUN_6f0be360(0x20);\\r\\n    FUN_6f023310(0x18,uVar2);\\r\\n    return 1;\\r\\n  }\\r\\n  if (iVar1 == *(int *)(in_ECX + 0x1e0)) {\\r\\n    return 1;\\r\\n  }\\r\\n  return 0;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5020\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5020\",\"name\":\"FUN_6f3a5020\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a5020(int param_1)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int iVar2;\\r\\n  int iVar3;\\r\\n  int in_ECX;\\r\\n  \\r\\n  iVar1 = *(int *)(param_1 + 0xc);\\r\\n  if (iVar1 != *(int *)(in_ECX + 0x220)) {\\r\\n    if ((iVar1 != *(int *)(in_ECX + 0x224)) && (iVar1 != *(int *)(in_ECX + 0x228))) {\\r\\n      return 1;\\r\\n    }\\r\\n    if (iVar1 != *(int *)(in_ECX + 0x220)) {\\r\\n      iVar2 = FUN_6f0be360(0x20);\\r\\n      if (iVar2 != 0) {\\r\\n        FUN_6f0bf2f0(0x20);\\r\\n      }\\r\\n      goto LAB_6f3a507e;\\r\\n    }\\r\\n  }\\r\\n  iVar2 = FUN_6f0be360(0x20);\\r\\n  if (iVar2 == 0) {\\r\\n    FUN_6f0be2d0(0x20);\\r\\n  }\\r\\nLAB_6f3a507e:\\r\\n  iVar2 = *(int *)(in_ECX + 0x224);\\r\\n  iVar3 = FUN_6f0be360(0x20);\\r\\n  if (iVar1 == iVar2) {\\r\\n    if (iVar3 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n    }\\r\\n  }\\r\\n  else if (iVar3 != 0) {\\r\\n    FUN_6f0bf2f0(0x20);\\r\\n  }\\r\\n  iVar2 = *(int *)(in_ECX + 0x228);\\r\\n  iVar3 = FUN_6f0be360(0x20);\\r\\n  if (iVar1 == iVar2) {\\r\\n    if (iVar3 == 0) {\\r\\n      FUN_6f0be2d0(0x20);\\r\\n      return 1;\\r\\n    }\\r\\n  }\\r\\n  else if (iVar3 != 0) {\\r\\n    FUN_6f0bf2f0(0x20);\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5100\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5100\",\"name\":\"FUN_6f3a5100\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f3a5100(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  \\r\\n  switch(*(undefined4 *)(in_ECX + 0x168)) {\\r\\n  case 2:\\r\\n    FUN_6f3ae180();\\r\\n    FUN_6f3a5630();\\r\\n    return;\\r\\n  case 3:\\r\\n    FUN_6f3ae450();\\r\\n    FUN_6f3a5630();\\r\\n    return;\\r\\n  case 4:\\r\\n    FUN_6f3ae350();\\r\\n    FUN_6f3a5630();\\r\\n    return;\\r\\n  case 5:\\r\\n    FUN_6f3ae2f0();\\r\\n  }\\r\\n  FUN_6f3a5630();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f220\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f220\",\"name\":\"FUN_6f39f220\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39f220(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  \\r\\n  switch(*(undefined4 *)(in_ECX + 0x168)) {\\r\\n  case 2:\\r\\n    FUN_6f38e650();\\r\\n    FUN_6f3a5630();\\r\\n    return;\\r\\n  case 3:\\r\\n    FUN_6f38ed40();\\r\\n    FUN_6f3a5630();\\r\\n    return;\\r\\n  case 4:\\r\\n    FUN_6f38e940();\\r\\n  }\\r\\n  FUN_6f3a5630();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f270\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f270\",\"name\":\"FUN_6f39f270\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f39f270(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x578) == 0) {\\r\\n    if (*(int *)(in_ECX + 0x738) == 0) {\\r\\n      FUN_6f3b23a0(0);\\r\\n      FUN_6f3b1b10(0);\\r\\n    }\\r\\n    else {\\r\\n      *(undefined4 *)(in_ECX + 0x738) = 0;\\r\\n      iVar1 = FUN_6f34f3a0();\\r\\n      if (iVar1 != 0) {\\r\\n        FUN_6f356e50();\\r\\n        return 1;\\r\\n      }\\r\\n    }\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"}],\"total\":15,\"succeeded\":15,\"failed\":0},\"confidence\":\"derived\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"Derived by an REA composed workflow.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"Ghidra (ghidra 12.1.4) procedure_address: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: External functions and functions without an analyzable body return null; other decompiler failures remain explicit.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f240 to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f24d to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f25a to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a5120 to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a512d to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a513a to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a5147 to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.\"],\"relationship_coverage\":null,\"locations\":[{\"kind\":\"address\",\"address\":\"0x6f3a72e0\"},{\"kind\":\"address\",\"address\":\"0x6f3a7280\"},{\"kind\":\"address\",\"address\":\"0x6f3a72b0\"},{\"kind\":\"address\",\"address\":\"0x6f39d810\"},{\"kind\":\"address\",\"address\":\"0x6f39db40\"},{\"kind\":\"address\",\"address\":\"0x6f39df90\"},{\"kind\":\"address\",\"address\":\"0x6f39da70\"},{\"kind\":\"address\",\"address\":\"0x6f3a5630\"},{\"kind\":\"address\",\"address\":\"0x6f3a0e00\"},{\"kind\":\"address\",\"address\":\"0x6f3a75d0\"},{\"kind\":\"address\",\"address\":\"0x6f3a5bc0\"},{\"kind\":\"address\",\"address\":\"0x6f3a5020\"},{\"kind\":\"address\",\"address\":\"0x6f3a5100\"},{\"kind\":\"address\",\"address\":\"0x6f39f220\"},{\"kind\":\"address\",\"address\":\"0x6f39f270\"}],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_772562c14f1680609540000e89f6ee3862ee8634c007dde5d0ca2bd455ba6281",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "rea-workflow",
+      "name": "REA composed investigation workflow",
+      "version": "1"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "rea-workflow",
+       "name": "REA composed investigation workflow",
+       "version": "1"
+      },
+      "parameters": {
+       "upstream_analysis_profile": {
+        "provider": {
+         "id": "ghidra",
+         "name": "Ghidra",
+         "version": "12.1.4"
+        },
+        "parameters": {
+         "target_kind": "executable",
+         "target_format": "pe",
+         "executable_role": "shared-library",
+         "managed": false,
+         "native_aot_metadata": {
+          "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+          "source_bytes": 134217728,
+          "work_units": 67108864,
+          "working_memory_bytes": 67108864,
+          "report_bytes": 4194304
+         },
+         "architecture": "x86",
+         "available_architectures": [
+          "x86"
+         ],
+         "import_mode": "ephemeral-source-immutable",
+         "pdb_observations": "program-info-v5",
+         "annotation_policy": "atomic-function-entry-metadata-v1",
+         "load_image_observations": "source-mappings-entry-context-v2",
+         "function_body_evidence": "complete-inclusive-ranges-v1",
+         "function_references": "complete-body-and-entry-reference-manager-v2",
+         "call_relationship_coverage": "function-body-call-coverage-v5",
+         "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+         "string_inventory_evidence": "defined-data-coverage-v1",
+         "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+         "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+         "instruction_flow_evidence": "decoded-return-pcode-v1",
+         "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+         "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+         "no_return_repair": "disabled-windows-p0",
+         "process_launch": "official-headless-script-v1",
+         "jump_table_evidence": "typed-case-default-blocks-v1",
+         "decompiler_jump_loads": true,
+         "loader": "auto-from-header",
+         "language_id": "auto-from-header",
+         "compiler_spec_id": "auto-default",
+         "analyzer_preset": "ghidra-default",
+         "function_coordinate_context": {
+          "kind": "native-function-coordinate-context-v1",
+          "selected_image": null,
+          "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+         }
+        },
+        "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+       },
+       "source_limitations": "provider-operation-caveats-v1",
+       "workflow_revision": 3
+      },
+      "digest": "803899ff495eabdaf4878fd81dd9450cfc7c420469e5dc9913ccc2dfd9016114"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "batch_decompile",
+     "parameters": {
+      "addresses": [
+       "0x6f3a72e0",
+       "0x6f3a7280",
+       "0x6f3a72b0",
+       "0x6f39d810",
+       "0x6f39db40",
+       "0x6f39df90",
+       "0x6f39da70",
+       "0x6f3a5630",
+       "0x6f3a0e00",
+       "0x6f3a75d0",
+       "0x6f3a5bc0",
+       "0x6f3a5020",
+       "0x6f3a5100",
+       "0x6f39f220",
+       "0x6f39f270"
+      ]
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "items": [
+       {
+        "address": "0x6f3a72e0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a72e0",
+         "name": "FUN_6f3a72e0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a72e0(void)\r\n\r\n{\r\n  FUN_6f33b500();\r\n  FUN_6f3b1ea0(1);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a7280",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a7280",
+         "name": "FUN_6f3a7280"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a7280(void)\r\n\r\n{\r\n  int *piVar1;\r\n  int in_ECX;\r\n  \r\n  piVar1 = (int *)(in_ECX + 0x234);\r\n  *piVar1 = *piVar1 + -1;\r\n  if (*piVar1 < 0) {\r\n    *(int *)(in_ECX + 0x234) = *(int *)(in_ECX + 0x238) + -1;\r\n  }\r\n  FUN_6f3bc340();\r\n  FUN_6f33b500();\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a72b0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a72b0",
+         "name": "FUN_6f3a72b0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a72b0(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  *(int *)(in_ECX + 0x234) = *(int *)(in_ECX + 0x234) + 1;\r\n  if (*(int *)(in_ECX + 0x238) <= *(int *)(in_ECX + 0x234)) {\r\n    *(undefined4 *)(in_ECX + 0x234) = 0;\r\n  }\r\n  FUN_6f3bc340();\r\n  FUN_6f33b500();\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39d810",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39d810",
+         "name": "FUN_6f39d810"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39d810(void)\r\n\r\n{\r\n  byte bVar1;\r\n  int iVar2;\r\n  int in_ECX;\r\n  int local_4c;\r\n  undefined1 local_48 [64];\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  FUN_6f023e00();\r\n  bVar1 = *(byte *)(*(int *)(DAT_6fbe4238 + 0x30) + 0x47);\r\n  *(byte *)(in_ECX + 0x16c) = bVar1;\r\n  FUN_6f0ab3b0((float)bVar1,0);\r\n  FUN_6f3b0cc0(0xff);\r\n  FUN_6f023ed0(0x27,&local_4c);\r\n  FUN_6f0ab3b0((float)((double)local_4c + (double)(&DAT_6f9517c0)[-(local_4c >> 0x1f)]),0);\r\n  FUN_6f023ed0(0x28,&local_4c);\r\n  if (local_4c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x29,&local_4c);\r\n  FUN_6f0ab3b0((float)((double)local_4c + (double)(&DAT_6f9517c0)[-(local_4c >> 0x1f)]),0);\r\n  FUN_6f023ed0(0x2a,&local_4c);\r\n  if (local_4c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x2b,&local_4c);\r\n  if (local_4c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x3b,&local_4c);\r\n  if (local_4c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x2d,&local_4c);\r\n  if (local_4c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x3d,&local_4c);\r\n  FUN_6f3991f0(local_4c,local_48,0x40);\r\n  FUN_6f0aa130(local_48);\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39db40",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39db40",
+         "name": "FUN_6f39db40"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39db40(void)\r\n\r\n{\r\n  int *piVar1;\r\n  int iVar2;\r\n  undefined4 uVar3;\r\n  int in_ECX;\r\n  float10 fVar4;\r\n  undefined1 *puVar5;\r\n  float fVar6;\r\n  float *pfVar7;\r\n  undefined4 uVar8;\r\n  float local_210;\r\n  int local_20c;\r\n  undefined1 local_208 [512];\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  FUN_6f023e00();\r\n  FUN_6f023ed0(0x1a,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x1b,&local_20c);\r\n  FUN_6f0ab3b0((float)((double)local_20c + (double)(&DAT_6f9517c0)[-(local_20c >> 0x1f)]),0);\r\n  FUN_6f023ed0(0x1c,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x1d,&local_20c);\r\n  FUN_6f0ab3b0((float)((double)local_20c + (double)(&DAT_6f9517c0)[-(local_20c >> 0x1f)]),0);\r\n  FUN_6f023ed0(0x1e,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x1f,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x20,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x21,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x19,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x18,&local_20c);\r\n  if (local_20c == 0) {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  FUN_6f023ed0(0x17,&local_20c);\r\n  FUN_6f339d10();\r\n  FUN_6f0a99e0(local_208,0x200,0);\r\n  pfVar7 = &local_210;\r\n  uVar8 = 0;\r\n  fVar4 = (float10)FUN_6f0999d0(pfVar7,0,0);\r\n  puVar5 = local_208;\r\n  fVar6 = (float)fVar4;\r\n  uVar3 = Ordinal_506(puVar5,fVar6);\r\n  FUN_6f0999b0(uVar3);\r\n  FUN_6f17fb90(uVar3,puVar5,fVar6,pfVar7,uVar8);\r\n  puVar5 = local_208;\r\n  uVar3 = 0x200;\r\n  fVar4 = (float10)FUN_6f0999d0(puVar5,0x200);\r\n  fVar6 = (float)fVar4;\r\n  FUN_6f0999b0(fVar6);\r\n  FUN_6f2a2540(0.22 - local_210,fVar6,puVar5,uVar3);\r\n  FUN_6f0aa130(local_208);\r\n  piVar1 = *(int **)(in_ECX + 0x1d0);\r\n  uVar3 = FUN_6f0be360(0x20);\r\n  (**(code **)(*piVar1 + 0x10c))(uVar3);\r\n  uVar3 = FUN_6f0be360(0x20);\r\n  (**(code **)(**(int **)(in_ECX + 0x1c8) + 0x10c))(uVar3);\r\n  (**(code **)(**(int **)(in_ECX + 0x1d4) + 0x10c))(uVar3);\r\n  (**(code **)(**(int **)(in_ECX + 0x1d8) + 0x10c))(uVar3);\r\n  (**(code **)(**(int **)(in_ECX + 0x1dc) + 0x10c))(uVar3);\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39df90",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39df90",
+         "name": "FUN_6f39df90"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39df90(void)\r\n\r\n{\r\n  undefined4 local_70;\r\n  undefined4 uStack_6c;\r\n  undefined4 uStack_5c;\r\n  undefined4 local_58;\r\n  undefined4 local_54;\r\n  undefined4 local_50;\r\n  int local_4c;\r\n  undefined1 local_48 [64];\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  FUN_6f023e00();\r\n  FUN_6f023ed0(0,&local_54);\r\n  FUN_6f023ed0(1,&local_50);\r\n  FUN_6f023ed0(2,&local_58);\r\n  FUN_6f3905f0(local_70,uStack_6c,local_54,local_50,CONCAT44(uStack_5c,local_58),local_48,0x40);\r\n  FUN_6f0aa130(local_48);\r\n  FUN_6f023ed0(5,&local_4c);\r\n  FUN_6f0ab3b0((float)((double)local_4c + (double)(&DAT_6f9517c0)[-(local_4c >> 0x1f)]),0);\r\n  FUN_6f023ed0(0xb,&local_4c);\r\n  FUN_6f0b41a0(local_4c);\r\n  FUN_6f023ed0(0xc,&local_4c);\r\n  FUN_6f0b41a0(local_4c);\r\n  FUN_6f023ed0(0xe,&local_4c);\r\n  FUN_6f0b41a0(local_4c);\r\n  FUN_6f023ed0(0xf,&local_4c);\r\n  FUN_6f0b41a0(local_4c);\r\n  FUN_6f023ed0(6,&local_4c);\r\n  FUN_6f3993c0();\r\n  FUN_6f0aa130(local_48);\r\n  FUN_6f023ed0(7,&local_4c);\r\n  FUN_6f3993c0();\r\n  FUN_6f0aa130(local_48);\r\n  FUN_6f023ed0(8,&local_4c);\r\n  FUN_6f3993c0();\r\n  FUN_6f0aa130(local_48);\r\n  FUN_6f023ed0(0x15,&local_4c);\r\n  FUN_6f3993c0();\r\n  FUN_6f0aa130(local_48);\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39da70",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39da70",
+         "name": "FUN_6f39da70"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39da70(void)\r\n\r\n{\r\n  char cVar1;\r\n  int iVar2;\r\n  \r\n  cVar1 = FUN_6f30e400();\r\n  if (cVar1 == '\\0') {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  else {\r\n    iVar2 = FUN_6f0be360(0x20);\r\n    if (iVar2 != 0) {\r\n      FUN_6f0bf2f0(0x20);\r\n    }\r\n  }\r\n  iVar2 = FUN_6f0be360(0x20);\r\n  if (cVar1 == '\\x01') {\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  else if (iVar2 != 0) {\r\n    FUN_6f0bf2f0(0x20);\r\n  }\r\n  iVar2 = FUN_6f0be360(0x20);\r\n  if (cVar1 == '\\x02') {\r\n    if (iVar2 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n      return;\r\n    }\r\n  }\r\n  else if (iVar2 != 0) {\r\n    FUN_6f0bf2f0(0x20);\r\n  }\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5630",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5630",
+         "name": "FUN_6f3a5630"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a5630(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  if (*(int *)(in_ECX + 0x168) == 1) {\r\n    FUN_6f33b500();\r\n    FUN_6f3b1b10(0);\r\n  }\r\n  else if (*(int *)(in_ECX + 0x168) - 2U < 4) {\r\n    FUN_6f33b500();\r\n    FUN_6f3b2180(1);\r\n    return 1;\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a0e00",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a0e00",
+         "name": "FUN_6f3a0e00"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a0e00(int param_1)\r\n\r\n{\r\n  int iVar1;\r\n  undefined4 uVar2;\r\n  int in_ECX;\r\n  \r\n  if (*(int *)(in_ECX + 0x168) == 2) {\r\n    FUN_6f34f3a0();\r\n    FUN_6f023e00();\r\n    iVar1 = *(int *)(param_1 + 0xc);\r\n    if (iVar1 == *(int *)(in_ECX + 400)) {\r\n      FUN_6f3b0cc0(0xff);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x198)) {\r\n      uVar2 = FUN_6f7712e0();\r\n      FUN_6f023310(0x27,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x19c)) {\r\n      uVar2 = FUN_6f0be360(0x20);\r\n      FUN_6f023310(0x28,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x1a0)) {\r\n      uVar2 = FUN_6f7712e0();\r\n      FUN_6f023310(0x29,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x1a4)) {\r\n      uVar2 = FUN_6f0be360(0x20);\r\n      FUN_6f023310(0x2a,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x1a8)) {\r\n      uVar2 = FUN_6f0be360(0x20);\r\n      FUN_6f023310(0x2b,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x1ac)) {\r\n      uVar2 = FUN_6f0be360(0x20);\r\n      FUN_6f023310(0x3b,uVar2);\r\n    }\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a75d0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a75d0",
+         "name": "FUN_6f3a75d0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a75d0(int param_1)\r\n\r\n{\r\n  int iVar1;\r\n  undefined4 uVar2;\r\n  int in_ECX;\r\n  \r\n  if (*(int *)(in_ECX + 0x168) == 3) {\r\n    FUN_6f023e00();\r\n    iVar1 = *(int *)(param_1 + 0xc);\r\n    if (iVar1 == *(int *)(in_ECX + 0x1f8)) {\r\n      uVar2 = FUN_6f7712e0();\r\n      FUN_6f023310(5,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x1fc)) {\r\n      uVar2 = FUN_6f0b3330();\r\n      FUN_6f023310(0xb,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x200)) {\r\n      uVar2 = FUN_6f0b3330();\r\n      FUN_6f023310(0xc,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x204)) {\r\n      uVar2 = FUN_6f0b3330();\r\n      FUN_6f023310(0xe,uVar2);\r\n      return 1;\r\n    }\r\n    if (iVar1 == *(int *)(in_ECX + 0x208)) {\r\n      uVar2 = FUN_6f0b3330();\r\n      FUN_6f023310(0xf,uVar2);\r\n    }\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5bc0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5bc0",
+         "name": "FUN_6f3a5bc0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a5bc0(int param_1)\r\n\r\n{\r\n  int iVar1;\r\n  undefined4 uVar2;\r\n  int in_ECX;\r\n  \r\n  if (*(int *)(in_ECX + 0x168) != 4) {\r\n    return 1;\r\n  }\r\n  FUN_6f023e00();\r\n  iVar1 = *(int *)(param_1 + 0xc);\r\n  if (iVar1 == *(int *)(in_ECX + 0x1c8)) {\r\n    uVar2 = FUN_6f7712e0();\r\n    FUN_6f023310(0x1d,uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1d0)) {\r\n    uVar2 = FUN_6f7712e0();\r\n    FUN_6f023310(0x1b,uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1cc)) {\r\n    uVar2 = FUN_6f0be360(0x20);\r\n    FUN_6f023310(0x1a,uVar2);\r\n    (**(code **)(**(int **)(in_ECX + 0x1d0) + 0x10c))(uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1c4)) {\r\n    uVar2 = FUN_6f0be360(0x20);\r\n    FUN_6f023310(0x1c,uVar2);\r\n    (**(code **)(**(int **)(in_ECX + 0x1c8) + 0x10c))(uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1d4)) {\r\n    uVar2 = FUN_6f0be360(0x20);\r\n    FUN_6f023310(0x1e,uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1d8)) {\r\n    uVar2 = FUN_6f0be360(0x20);\r\n    FUN_6f023310(0x1f,uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1dc)) {\r\n    uVar2 = FUN_6f0be360(0x20);\r\n    FUN_6f023310(0x20,uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1ec)) {\r\n    uVar2 = FUN_6f0be360(0x20);\r\n    FUN_6f023310(0x19,uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1f0)) {\r\n    uVar2 = FUN_6f0be360(0x20);\r\n    FUN_6f023310(0x18,uVar2);\r\n    return 1;\r\n  }\r\n  if (iVar1 == *(int *)(in_ECX + 0x1e0)) {\r\n    return 1;\r\n  }\r\n  return 0;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5020",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5020",
+         "name": "FUN_6f3a5020"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a5020(int param_1)\r\n\r\n{\r\n  int iVar1;\r\n  int iVar2;\r\n  int iVar3;\r\n  int in_ECX;\r\n  \r\n  iVar1 = *(int *)(param_1 + 0xc);\r\n  if (iVar1 != *(int *)(in_ECX + 0x220)) {\r\n    if ((iVar1 != *(int *)(in_ECX + 0x224)) && (iVar1 != *(int *)(in_ECX + 0x228))) {\r\n      return 1;\r\n    }\r\n    if (iVar1 != *(int *)(in_ECX + 0x220)) {\r\n      iVar2 = FUN_6f0be360(0x20);\r\n      if (iVar2 != 0) {\r\n        FUN_6f0bf2f0(0x20);\r\n      }\r\n      goto LAB_6f3a507e;\r\n    }\r\n  }\r\n  iVar2 = FUN_6f0be360(0x20);\r\n  if (iVar2 == 0) {\r\n    FUN_6f0be2d0(0x20);\r\n  }\r\nLAB_6f3a507e:\r\n  iVar2 = *(int *)(in_ECX + 0x224);\r\n  iVar3 = FUN_6f0be360(0x20);\r\n  if (iVar1 == iVar2) {\r\n    if (iVar3 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n    }\r\n  }\r\n  else if (iVar3 != 0) {\r\n    FUN_6f0bf2f0(0x20);\r\n  }\r\n  iVar2 = *(int *)(in_ECX + 0x228);\r\n  iVar3 = FUN_6f0be360(0x20);\r\n  if (iVar1 == iVar2) {\r\n    if (iVar3 == 0) {\r\n      FUN_6f0be2d0(0x20);\r\n      return 1;\r\n    }\r\n  }\r\n  else if (iVar3 != 0) {\r\n    FUN_6f0bf2f0(0x20);\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5100",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5100",
+         "name": "FUN_6f3a5100"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f3a5100(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  switch(*(undefined4 *)(in_ECX + 0x168)) {\r\n  case 2:\r\n    FUN_6f3ae180();\r\n    FUN_6f3a5630();\r\n    return;\r\n  case 3:\r\n    FUN_6f3ae450();\r\n    FUN_6f3a5630();\r\n    return;\r\n  case 4:\r\n    FUN_6f3ae350();\r\n    FUN_6f3a5630();\r\n    return;\r\n  case 5:\r\n    FUN_6f3ae2f0();\r\n  }\r\n  FUN_6f3a5630();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f220",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f220",
+         "name": "FUN_6f39f220"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39f220(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  switch(*(undefined4 *)(in_ECX + 0x168)) {\r\n  case 2:\r\n    FUN_6f38e650();\r\n    FUN_6f3a5630();\r\n    return;\r\n  case 3:\r\n    FUN_6f38ed40();\r\n    FUN_6f3a5630();\r\n    return;\r\n  case 4:\r\n    FUN_6f38e940();\r\n  }\r\n  FUN_6f3a5630();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f270",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f270",
+         "name": "FUN_6f39f270"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f39f270(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  \r\n  if (*(int *)(in_ECX + 0x578) == 0) {\r\n    if (*(int *)(in_ECX + 0x738) == 0) {\r\n      FUN_6f3b23a0(0);\r\n      FUN_6f3b1b10(0);\r\n    }\r\n    else {\r\n      *(undefined4 *)(in_ECX + 0x738) = 0;\r\n      iVar1 = FUN_6f34f3a0();\r\n      if (iVar1 != 0) {\r\n        FUN_6f356e50();\r\n        return 1;\r\n      }\r\n    }\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       }
+      ],
+      "total": 15,
+      "succeeded": 15,
+      "failed": 0
+     },
+     "confidence": "derived",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "Derived by an REA composed workflow.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "Ghidra (ghidra 12.1.4) procedure_address: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f240 to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f24d to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f25a to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a5120 to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a512d to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a513a to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3a5147 to 0x6f3a5630 FUN_6f3a5630 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output."
+     ],
+     "relationship_coverage": null,
+     "locations": [
+      {
+       "kind": "address",
+       "address": "0x6f3a72e0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a7280"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a72b0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39d810"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39db40"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39df90"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39da70"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5630"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a0e00"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a75d0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5bc0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5020"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5100"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f220"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f270"
+      }
+     ],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "batch_decompile",
+    "args": {
+     "addresses": [
+      "0x6f3a5a10",
+      "0x6f39ef30",
+      "0x6f3a4a10",
+      "0x6f39f300",
+      "0x6f3a53a0",
+      "0x6f39f880",
+      "0x6f39f510",
+      "0x6f3a0d10",
+      "0x6f30fa20",
+      "0x6f392bf0",
+      "0x6f393060",
+      "0x6f3a5b20",
+      "0x6f39f920",
+      "0x6f3a71b0",
+      "0x6f09cca0"
+     ]
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_231e6e9f5e50573f55b81347671c33e274f6a09f8430a17876323c426baa2a99\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"analysis_profile\":{\"provider\":{\"id\":\"rea-workflow\",\"name\":\"REA composed investigation workflow\",\"version\":\"1\"},\"parameters\":{\"upstream_analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"source_limitations\":\"provider-operation-caveats-v1\",\"workflow_revision\":3},\"digest\":\"803899ff495eabdaf4878fd81dd9450cfc7c420469e5dc9913ccc2dfd9016114\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"batch_decompile\",\"parameters\":{\"addresses\":[\"0x6f3a5a10\",\"0x6f39ef30\",\"0x6f3a4a10\",\"0x6f39f300\",\"0x6f3a53a0\",\"0x6f39f880\",\"0x6f39f510\",\"0x6f3a0d10\",\"0x6f30fa20\",\"0x6f392bf0\",\"0x6f393060\",\"0x6f3a5b20\",\"0x6f39f920\",\"0x6f3a71b0\",\"0x6f09cca0\"]},\"raw_result\":null,\"normalized_result\":{\"items\":[{\"address\":\"0x6f3a5a10\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5a10\",\"name\":\"FUN_6f3a5a10\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f3a5a10(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  undefined1 local_30c [260];\\r\\n  undefined1 local_208 [256];\\r\\n  undefined1 local_108 [256];\\r\\n  uint local_8;\\r\\n  \\r\\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\\r\\n  if (*(int *)(in_ECX + 0x578) == 0) {\\r\\n    iVar1 = FUN_6f390640();\\r\\n    if (iVar1 != 0) {\\r\\n      iVar1 = FUN_6f392cb0(in_ECX + 0x168);\\r\\n      if (iVar1 != -1) {\\r\\n        FUN_6f090b00(0x100);\\r\\n        FUN_6f155730(0x104);\\r\\n        Ordinal_578(local_108,0x100,local_208,local_30c);\\r\\n        FUN_6f0aa130(local_108);\\r\\n        FUN_6f3b23a0(4);\\r\\n        FUN_6f771125();\\r\\n        return;\\r\\n      }\\r\\n      FUN_6f392bf0();\\r\\n    }\\r\\n  }\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39ef30\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39ef30\",\"name\":\"FUN_6f39ef30\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39ef30(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  undefined1 local_30c [260];\\r\\n  undefined1 local_208 [256];\\r\\n  undefined1 local_108 [256];\\r\\n  uint local_8;\\r\\n  \\r\\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\\r\\n  iVar1 = FUN_6f390640();\\r\\n  if (iVar1 != 0) {\\r\\n    iVar1 = FUN_6f392cb0(in_ECX + 0x168);\\r\\n    if (iVar1 != -1) {\\r\\n      FUN_6f090b00(0x100);\\r\\n      FUN_6f155730(0x104);\\r\\n      Ordinal_578(local_108,0x100,local_208,local_30c);\\r\\n      FUN_6f0aa130(local_108);\\r\\n      FUN_6f3b23a0(3);\\r\\n    }\\r\\n  }\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a4a10\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a4a10\",\"name\":\"FUN_6f3a4a10\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a4a10(void)\\r\\n\\r\\n{\\r\\n  FUN_6f392990();\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f300\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f300\",\"name\":\"FUN_6f39f300\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f39f300(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x738) == 0) {\\r\\n    FUN_6f3b23a0(1);\\r\\n  }\\r\\n  else {\\r\\n    *(undefined4 *)(in_ECX + 0x738) = 0;\\r\\n    iVar1 = FUN_6f34f3a0();\\r\\n    if (iVar1 != 0) {\\r\\n      FUN_6f356e50();\\r\\n      return 1;\\r\\n    }\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a53a0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a53a0\",\"name\":\"FUN_6f3a53a0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a53a0(void)\\r\\n\\r\\n{\\r\\n  FUN_6f392bf0();\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f880\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f880\",\"name\":\"FUN_6f39f880\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39f880(void)\\r\\n\\r\\n{\\r\\n  FUN_6f156530();\\r\\n  FUN_6f39f300();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f510\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f510\",\"name\":\"FUN_6f39f510\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f39f510(int param_1)\\r\\n\\r\\n{\\r\\n  undefined1 *puVar1;\\r\\n  uint uVar2;\\r\\n  int iVar3;\\r\\n  undefined4 *in_ECX;\\r\\n  undefined4 local_60c;\\r\\n  undefined1 local_287;\\r\\n  uint local_284;\\r\\n  undefined4 local_21c;\\r\\n  int local_200;\\r\\n  undefined4 local_1fc;\\r\\n  undefined1 local_1b4 [64];\\r\\n  undefined1 local_174 [16];\\r\\n  undefined1 local_164 [32];\\r\\n  undefined1 local_144 [304];\\r\\n  uint local_14;\\r\\n  void *local_10;\\r\\n  undefined1 *puStack_c;\\r\\n  undefined4 local_8;\\r\\n  \\r\\n  local_8 = 0xffffffff;\\r\\n  puStack_c = &LAB_6f8e067b;\\r\\n  local_10 = ExceptionList;\\r\\n  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\\r\\n  ExceptionList = &local_10;\\r\\n  local_14 = uVar2;\\r\\n  FUN_6f30fa20(*(undefined4 *)(param_1 + 0x10));\\r\\n  iVar3 = *(int *)(param_1 + 0x14);\\r\\n  if (iVar3 == 1) {\\r\\n    if (in_ECX[3] == 0x200) {\\r\\n      FUN_6f1bb0f0(uVar2);\\r\\n      local_8 = 0;\\r\\n      iVar3 = FUN_6f22fb40(in_ECX + 5);\\r\\n      if (iVar3 != 0) {\\r\\n        if (local_200 == 0) {\\r\\n          Ordinal_501(local_174,0,0x10);\\r\\n          puVar1 = local_174;\\r\\n          local_284 = 0;\\r\\n          local_287 = 1;\\r\\n          local_60c = 0;\\r\\n          Ordinal_501(local_164,0,0x10);\\r\\n          Ordinal_501(local_1b4,0,0x20);\\r\\n        }\\r\\n        else {\\r\\n          puVar1 = local_144;\\r\\n          local_60c = local_21c;\\r\\n        }\\r\\n        iVar3 = FUN_6f283320(in_ECX + 5,local_60c,0xc,0x200,local_287,local_284 & 0xfff7ffff,puVar1,\\r\\n                             0,0,0,local_1fc);\\r\\n        if (iVar3 != 0) {\\r\\n          FUN_6f30eda0(*in_ECX,0);\\r\\n          FUN_6f30eda0(*in_ECX,1);\\r\\n          local_8 = 0xffffffff;\\r\\n          FUN_6f1bd940();\\r\\n          goto LAB_6f39f80d;\\r\\n        }\\r\\n      }\\r\\n      local_8 = 0xffffffff;\\r\\n      FUN_6f1bd940();\\r\\n    }\\r\\n    else {\\r\\n      FUN_6f090b00(0x20);\\r\\n      iVar3 = FUN_6f283320(in_ECX + 5,0xc,0xc,in_ECX[3],*(undefined1 *)(in_ECX + 2),in_ECX[4],\\r\\n                           in_ECX + 0x46,in_ECX[0x4a],in_ECX[0x4b],0,0);\\r\\n      if (iVar3 != 0) {\\r\\n        FUN_6f30eda0(*in_ECX,0);\\r\\n        FUN_6f30eda0(*in_ECX,1);\\r\\n      }\\r\\n    }\\r\\n  }\\r\\n  else {\\r\\n    if (iVar3 == 5) {\\r\\n      FUN_6f090b00(0x100);\\r\\n    }\\r\\n    else {\\r\\n      FUN_6f090b00(0x100);\\r\\n      if (iVar3 == 1) goto LAB_6f39f80d;\\r\\n    }\\r\\n    FUN_6f29e8f0(0,0,0,4,1);\\r\\n    FUN_6f30d6f0();\\r\\n    if (in_ECX[1] != 0) {\\r\\n      FUN_6f7c0e00(3);\\r\\n    }\\r\\n  }\\r\\nLAB_6f39f80d:\\r\\n  ExceptionList = local_10;\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a0d10\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a0d10\",\"name\":\"FUN_6f3a0d10\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f3a0d10(int param_1)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  undefined4 *in_ECX;\\r\\n  \\r\\n  FUN_6f30fa20(0);\\r\\n  FUN_6f30fa20(1);\\r\\n  iVar1 = *(int *)(param_1 + 0x14);\\r\\n  if (iVar1 == 0) {\\r\\nLAB_6f3a0dbb:\\r\\n    FUN_6f090b00(0x100);\\r\\n  }\\r\\n  else {\\r\\n    if (iVar1 == 1) {\\r\\n      FUN_6f30eda0(*in_ECX,*(undefined4 *)(param_1 + 0x10));\\r\\n      FUN_6f30f960();\\r\\n      FUN_6f771125();\\r\\n      return;\\r\\n    }\\r\\n    if (iVar1 == 5) goto LAB_6f3a0dbb;\\r\\n    FUN_6f090b00(0x100);\\r\\n    if (iVar1 == 1) goto LAB_6f3a0ded;\\r\\n  }\\r\\n  FUN_6f29e8f0(0,0,0,4,1);\\r\\n  FUN_6f30d6f0();\\r\\n  if (in_ECX[1] != 0) {\\r\\n    FUN_6f7c0e00(3);\\r\\n  }\\r\\nLAB_6f3a0ded:\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f30fa20\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f30fa20\",\"name\":\"FUN_6f30fa20\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f30fa20(void)\\r\\n\\r\\n{\\r\\n  undefined4 in_ECX;\\r\\n  undefined4 in_EDX;\\r\\n  \\r\\n  FUN_6f04efb0();\\r\\n  FUN_6f3130a0(in_ECX,in_EDX);\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f392bf0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f392bf0\",\"name\":\"FUN_6f392bf0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f392bf0(void)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  \\r\\n  *(undefined4 *)(in_ECX + 0x578) = 1;\\r\\n  FUN_6f2528f0();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f393060\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f393060\",\"name\":\"FUN_6f393060\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f393060(void)\\r\\n\\r\\n{\\r\\n  int *piVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int **)(in_ECX + 0x580) != (int *)0x0) {\\r\\n    (**(code **)(**(int **)(in_ECX + 0x580) + 0xd0))();\\r\\n  }\\r\\n  FUN_6f34f3a0();\\r\\n  piVar1 = (int *)FUN_6f0ca020(0);\\r\\n  (**(code **)(*piVar1 + 0xd4))();\\r\\n  (**(code **)(**(int **)(in_ECX + 0x20) + 0xd4))();\\r\\n  FUN_6f3930b0();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a5b20\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a5b20\",\"name\":\"FUN_6f3a5b20\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a5b20(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  undefined4 uVar2;\\r\\n  int in_ECX;\\r\\n  undefined4 uVar3;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x730) == 1) {\\r\\n    iVar1 = FUN_6f292200();\\r\\n    if (iVar1 != 0) {\\r\\n      uVar3 = 1;\\r\\n      uVar2 = FUN_6f29bed0(1);\\r\\n      FUN_6f0b0450(uVar2,uVar3);\\r\\n    }\\r\\n  }\\r\\n  else if (*(int *)(in_ECX + 0x730) == 2) {\\r\\n    iVar1 = FUN_6f292200();\\r\\n    if (iVar1 != 0) {\\r\\n      (**(code **)(**(int **)(in_ECX + 0x5cc) + 0x10c))(1);\\r\\n      uVar2 = FUN_6f29be90(0x104);\\r\\n      Ordinal_501(in_ECX + 0x168,uVar2);\\r\\n      return 1;\\r\\n    }\\r\\n    (**(code **)(**(int **)(in_ECX + 0x5cc) + 0x10c))(0);\\r\\n    *(undefined1 *)(in_ECX + 0x168) = 0;\\r\\n    return 1;\\r\\n  }\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f39f920\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f39f920\",\"name\":\"FUN_6f39f920\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f39f920(void)\\r\\n\\r\\n{\\r\\n  undefined4 uVar1;\\r\\n  int in_ECX;\\r\\n  \\r\\n  if (*(int *)(in_ECX + 0x730) == 1) {\\r\\n    uVar1 = FUN_6f3a5a10();\\r\\n    return uVar1;\\r\\n  }\\r\\n  if (*(int *)(in_ECX + 0x730) != 2) {\\r\\n    return 0;\\r\\n  }\\r\\n  uVar1 = FUN_6f3a4a10();\\r\\n  return uVar1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f3a71b0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f3a71b0\",\"name\":\"FUN_6f3a71b0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nundefined4 FUN_6f3a71b0(void)\\r\\n\\r\\n{\\r\\n  int iVar1;\\r\\n  int in_ECX;\\r\\n  undefined4 uVar2;\\r\\n  \\r\\n  FUN_6f0b01b0(0xe,in_ECX,0);\\r\\n  iVar1 = FUN_6f390640();\\r\\n  if (iVar1 == 0) {\\r\\n    (**(code **)(**(int **)(in_ECX + 0x5f0) + 0x14c))(0xffffffff,0);\\r\\n    (**(code **)(**(int **)(in_ECX + 0x5c4) + 0x10c))(0);\\r\\n    uVar2 = 0;\\r\\n  }\\r\\n  else {\\r\\n    iVar1 = FUN_6f392cb0(in_ECX + 0x168);\\r\\n    (**(code **)(**(int **)(in_ECX + 0x5f0) + 0x14c))(iVar1,0);\\r\\n    if (iVar1 == -1) {\\r\\n      (**(code **)(**(int **)(in_ECX + 0x5c4) + 0x10c))(0);\\r\\n      uVar2 = 1;\\r\\n    }\\r\\n    else {\\r\\n      (**(code **)(**(int **)(in_ECX + 0x5c4) + 0x10c))(1);\\r\\n      uVar2 = 1;\\r\\n    }\\r\\n  }\\r\\n  (**(code **)(**(int **)(in_ECX + 0x5c0) + 0x10c))(uVar2);\\r\\n  FUN_6f0b01b0(0xe,in_ECX,1);\\r\\n  return 1;\\r\\n}\\r\\n\\r\\n\"},{\"address\":\"0x6f09cca0\",\"procedure\":{\"status\":\"resolved\",\"address\":\"0x6f09cca0\",\"name\":\"FUN_6f09cca0\"},\"status\":\"ok\",\"pseudocode\":\"\\r\\nvoid FUN_6f09cca0(int param_1,undefined4 param_2,int *param_3)\\r\\n\\r\\n{\\r\\n  int *piVar1;\\r\\n  int iVar2;\\r\\n  int *in_ECX;\\r\\n  \\r\\n  if (DAT_6fbb9d9c == 0) {\\r\\n    if (DAT_6fbb9d98 != (int *)0x0) {\\r\\n      (**(code **)(*DAT_6fbb9d98 + 0xb0))();\\r\\n    }\\r\\n    if ((param_1 == 0) || (param_3 == in_ECX)) {\\r\\n      DAT_6fbb9d98 = (int *)0x0;\\r\\n    }\\r\\n    else {\\r\\n      piVar1 = in_ECX;\\r\\n      if (param_3 != (int *)0x0) {\\r\\n        piVar1 = param_3;\\r\\n      }\\r\\n      iVar2 = (**(code **)(*in_ECX + 0xac))(param_2,piVar1);\\r\\n      if (iVar2 != 0) {\\r\\n        DAT_6fbb9d98 = in_ECX;\\r\\n        return;\\r\\n      }\\r\\n    }\\r\\n  }\\r\\n  return;\\r\\n}\\r\\n\\r\\n\"}],\"total\":15,\"succeeded\":15,\"failed\":0},\"confidence\":\"derived\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"Derived by an REA composed workflow.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"Ghidra (ghidra 12.1.4) procedure_address: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: External functions and functions without an analyzable body return null; other decompiler failures remain explicit.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f392c00 to 0x6f2528f0 FUN_6f2528f0 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3930a0 to 0x6f3930b0 FUN_6f3930b0 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f891 to 0x6f39f300 FUN_6f39f300 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f92f to 0x6f3a4a10 FUN_6f3a4a10 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f934 to 0x6f3a5a10 FUN_6f3a5a10 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.\",\"Ghidra (ghidra 12.1.4) procedure_pseudo_code: Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.\"],\"relationship_coverage\":null,\"locations\":[{\"kind\":\"address\",\"address\":\"0x6f3a5a10\"},{\"kind\":\"address\",\"address\":\"0x6f39ef30\"},{\"kind\":\"address\",\"address\":\"0x6f3a4a10\"},{\"kind\":\"address\",\"address\":\"0x6f39f300\"},{\"kind\":\"address\",\"address\":\"0x6f3a53a0\"},{\"kind\":\"address\",\"address\":\"0x6f39f880\"},{\"kind\":\"address\",\"address\":\"0x6f39f510\"},{\"kind\":\"address\",\"address\":\"0x6f3a0d10\"},{\"kind\":\"address\",\"address\":\"0x6f30fa20\"},{\"kind\":\"address\",\"address\":\"0x6f392bf0\"},{\"kind\":\"address\",\"address\":\"0x6f393060\"},{\"kind\":\"address\",\"address\":\"0x6f3a5b20\"},{\"kind\":\"address\",\"address\":\"0x6f39f920\"},{\"kind\":\"address\",\"address\":\"0x6f3a71b0\"},{\"kind\":\"address\",\"address\":\"0x6f09cca0\"}],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_231e6e9f5e50573f55b81347671c33e274f6a09f8430a17876323c426baa2a99",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "rea-workflow",
+      "name": "REA composed investigation workflow",
+      "version": "1"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "rea-workflow",
+       "name": "REA composed investigation workflow",
+       "version": "1"
+      },
+      "parameters": {
+       "upstream_analysis_profile": {
+        "provider": {
+         "id": "ghidra",
+         "name": "Ghidra",
+         "version": "12.1.4"
+        },
+        "parameters": {
+         "target_kind": "executable",
+         "target_format": "pe",
+         "executable_role": "shared-library",
+         "managed": false,
+         "native_aot_metadata": {
+          "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+          "source_bytes": 134217728,
+          "work_units": 67108864,
+          "working_memory_bytes": 67108864,
+          "report_bytes": 4194304
+         },
+         "architecture": "x86",
+         "available_architectures": [
+          "x86"
+         ],
+         "import_mode": "ephemeral-source-immutable",
+         "pdb_observations": "program-info-v5",
+         "annotation_policy": "atomic-function-entry-metadata-v1",
+         "load_image_observations": "source-mappings-entry-context-v2",
+         "function_body_evidence": "complete-inclusive-ranges-v1",
+         "function_references": "complete-body-and-entry-reference-manager-v2",
+         "call_relationship_coverage": "function-body-call-coverage-v5",
+         "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+         "string_inventory_evidence": "defined-data-coverage-v1",
+         "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+         "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+         "instruction_flow_evidence": "decoded-return-pcode-v1",
+         "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+         "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+         "no_return_repair": "disabled-windows-p0",
+         "process_launch": "official-headless-script-v1",
+         "jump_table_evidence": "typed-case-default-blocks-v1",
+         "decompiler_jump_loads": true,
+         "loader": "auto-from-header",
+         "language_id": "auto-from-header",
+         "compiler_spec_id": "auto-default",
+         "analyzer_preset": "ghidra-default",
+         "function_coordinate_context": {
+          "kind": "native-function-coordinate-context-v1",
+          "selected_image": null,
+          "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+         }
+        },
+        "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+       },
+       "source_limitations": "provider-operation-caveats-v1",
+       "workflow_revision": 3
+      },
+      "digest": "803899ff495eabdaf4878fd81dd9450cfc7c420469e5dc9913ccc2dfd9016114"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "batch_decompile",
+     "parameters": {
+      "addresses": [
+       "0x6f3a5a10",
+       "0x6f39ef30",
+       "0x6f3a4a10",
+       "0x6f39f300",
+       "0x6f3a53a0",
+       "0x6f39f880",
+       "0x6f39f510",
+       "0x6f3a0d10",
+       "0x6f30fa20",
+       "0x6f392bf0",
+       "0x6f393060",
+       "0x6f3a5b20",
+       "0x6f39f920",
+       "0x6f3a71b0",
+       "0x6f09cca0"
+      ]
+     },
+     "raw_result": null,
+     "normalized_result": {
+      "items": [
+       {
+        "address": "0x6f3a5a10",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5a10",
+         "name": "FUN_6f3a5a10"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f3a5a10(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  undefined1 local_30c [260];\r\n  undefined1 local_208 [256];\r\n  undefined1 local_108 [256];\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  if (*(int *)(in_ECX + 0x578) == 0) {\r\n    iVar1 = FUN_6f390640();\r\n    if (iVar1 != 0) {\r\n      iVar1 = FUN_6f392cb0(in_ECX + 0x168);\r\n      if (iVar1 != -1) {\r\n        FUN_6f090b00(0x100);\r\n        FUN_6f155730(0x104);\r\n        Ordinal_578(local_108,0x100,local_208,local_30c);\r\n        FUN_6f0aa130(local_108);\r\n        FUN_6f3b23a0(4);\r\n        FUN_6f771125();\r\n        return;\r\n      }\r\n      FUN_6f392bf0();\r\n    }\r\n  }\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39ef30",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39ef30",
+         "name": "FUN_6f39ef30"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39ef30(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  undefined1 local_30c [260];\r\n  undefined1 local_208 [256];\r\n  undefined1 local_108 [256];\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  iVar1 = FUN_6f390640();\r\n  if (iVar1 != 0) {\r\n    iVar1 = FUN_6f392cb0(in_ECX + 0x168);\r\n    if (iVar1 != -1) {\r\n      FUN_6f090b00(0x100);\r\n      FUN_6f155730(0x104);\r\n      Ordinal_578(local_108,0x100,local_208,local_30c);\r\n      FUN_6f0aa130(local_108);\r\n      FUN_6f3b23a0(3);\r\n    }\r\n  }\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a4a10",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a4a10",
+         "name": "FUN_6f3a4a10"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a4a10(void)\r\n\r\n{\r\n  FUN_6f392990();\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f300",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f300",
+         "name": "FUN_6f39f300"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f39f300(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  \r\n  if (*(int *)(in_ECX + 0x738) == 0) {\r\n    FUN_6f3b23a0(1);\r\n  }\r\n  else {\r\n    *(undefined4 *)(in_ECX + 0x738) = 0;\r\n    iVar1 = FUN_6f34f3a0();\r\n    if (iVar1 != 0) {\r\n      FUN_6f356e50();\r\n      return 1;\r\n    }\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a53a0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a53a0",
+         "name": "FUN_6f3a53a0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a53a0(void)\r\n\r\n{\r\n  FUN_6f392bf0();\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f880",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f880",
+         "name": "FUN_6f39f880"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39f880(void)\r\n\r\n{\r\n  FUN_6f156530();\r\n  FUN_6f39f300();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f510",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f510",
+         "name": "FUN_6f39f510"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f39f510(int param_1)\r\n\r\n{\r\n  undefined1 *puVar1;\r\n  uint uVar2;\r\n  int iVar3;\r\n  undefined4 *in_ECX;\r\n  undefined4 local_60c;\r\n  undefined1 local_287;\r\n  uint local_284;\r\n  undefined4 local_21c;\r\n  int local_200;\r\n  undefined4 local_1fc;\r\n  undefined1 local_1b4 [64];\r\n  undefined1 local_174 [16];\r\n  undefined1 local_164 [32];\r\n  undefined1 local_144 [304];\r\n  uint local_14;\r\n  void *local_10;\r\n  undefined1 *puStack_c;\r\n  undefined4 local_8;\r\n  \r\n  local_8 = 0xffffffff;\r\n  puStack_c = &LAB_6f8e067b;\r\n  local_10 = ExceptionList;\r\n  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  ExceptionList = &local_10;\r\n  local_14 = uVar2;\r\n  FUN_6f30fa20(*(undefined4 *)(param_1 + 0x10));\r\n  iVar3 = *(int *)(param_1 + 0x14);\r\n  if (iVar3 == 1) {\r\n    if (in_ECX[3] == 0x200) {\r\n      FUN_6f1bb0f0(uVar2);\r\n      local_8 = 0;\r\n      iVar3 = FUN_6f22fb40(in_ECX + 5);\r\n      if (iVar3 != 0) {\r\n        if (local_200 == 0) {\r\n          Ordinal_501(local_174,0,0x10);\r\n          puVar1 = local_174;\r\n          local_284 = 0;\r\n          local_287 = 1;\r\n          local_60c = 0;\r\n          Ordinal_501(local_164,0,0x10);\r\n          Ordinal_501(local_1b4,0,0x20);\r\n        }\r\n        else {\r\n          puVar1 = local_144;\r\n          local_60c = local_21c;\r\n        }\r\n        iVar3 = FUN_6f283320(in_ECX + 5,local_60c,0xc,0x200,local_287,local_284 & 0xfff7ffff,puVar1,\r\n                             0,0,0,local_1fc);\r\n        if (iVar3 != 0) {\r\n          FUN_6f30eda0(*in_ECX,0);\r\n          FUN_6f30eda0(*in_ECX,1);\r\n          local_8 = 0xffffffff;\r\n          FUN_6f1bd940();\r\n          goto LAB_6f39f80d;\r\n        }\r\n      }\r\n      local_8 = 0xffffffff;\r\n      FUN_6f1bd940();\r\n    }\r\n    else {\r\n      FUN_6f090b00(0x20);\r\n      iVar3 = FUN_6f283320(in_ECX + 5,0xc,0xc,in_ECX[3],*(undefined1 *)(in_ECX + 2),in_ECX[4],\r\n                           in_ECX + 0x46,in_ECX[0x4a],in_ECX[0x4b],0,0);\r\n      if (iVar3 != 0) {\r\n        FUN_6f30eda0(*in_ECX,0);\r\n        FUN_6f30eda0(*in_ECX,1);\r\n      }\r\n    }\r\n  }\r\n  else {\r\n    if (iVar3 == 5) {\r\n      FUN_6f090b00(0x100);\r\n    }\r\n    else {\r\n      FUN_6f090b00(0x100);\r\n      if (iVar3 == 1) goto LAB_6f39f80d;\r\n    }\r\n    FUN_6f29e8f0(0,0,0,4,1);\r\n    FUN_6f30d6f0();\r\n    if (in_ECX[1] != 0) {\r\n      FUN_6f7c0e00(3);\r\n    }\r\n  }\r\nLAB_6f39f80d:\r\n  ExceptionList = local_10;\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a0d10",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a0d10",
+         "name": "FUN_6f3a0d10"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f3a0d10(int param_1)\r\n\r\n{\r\n  int iVar1;\r\n  undefined4 *in_ECX;\r\n  \r\n  FUN_6f30fa20(0);\r\n  FUN_6f30fa20(1);\r\n  iVar1 = *(int *)(param_1 + 0x14);\r\n  if (iVar1 == 0) {\r\nLAB_6f3a0dbb:\r\n    FUN_6f090b00(0x100);\r\n  }\r\n  else {\r\n    if (iVar1 == 1) {\r\n      FUN_6f30eda0(*in_ECX,*(undefined4 *)(param_1 + 0x10));\r\n      FUN_6f30f960();\r\n      FUN_6f771125();\r\n      return;\r\n    }\r\n    if (iVar1 == 5) goto LAB_6f3a0dbb;\r\n    FUN_6f090b00(0x100);\r\n    if (iVar1 == 1) goto LAB_6f3a0ded;\r\n  }\r\n  FUN_6f29e8f0(0,0,0,4,1);\r\n  FUN_6f30d6f0();\r\n  if (in_ECX[1] != 0) {\r\n    FUN_6f7c0e00(3);\r\n  }\r\nLAB_6f3a0ded:\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f30fa20",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f30fa20",
+         "name": "FUN_6f30fa20"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f30fa20(void)\r\n\r\n{\r\n  undefined4 in_ECX;\r\n  undefined4 in_EDX;\r\n  \r\n  FUN_6f04efb0();\r\n  FUN_6f3130a0(in_ECX,in_EDX);\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f392bf0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f392bf0",
+         "name": "FUN_6f392bf0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f392bf0(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  *(undefined4 *)(in_ECX + 0x578) = 1;\r\n  FUN_6f2528f0();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f393060",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f393060",
+         "name": "FUN_6f393060"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f393060(void)\r\n\r\n{\r\n  int *piVar1;\r\n  int in_ECX;\r\n  \r\n  if (*(int **)(in_ECX + 0x580) != (int *)0x0) {\r\n    (**(code **)(**(int **)(in_ECX + 0x580) + 0xd0))();\r\n  }\r\n  FUN_6f34f3a0();\r\n  piVar1 = (int *)FUN_6f0ca020(0);\r\n  (**(code **)(*piVar1 + 0xd4))();\r\n  (**(code **)(**(int **)(in_ECX + 0x20) + 0xd4))();\r\n  FUN_6f3930b0();\r\n  return;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a5b20",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a5b20",
+         "name": "FUN_6f3a5b20"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a5b20(void)\r\n\r\n{\r\n  int iVar1;\r\n  undefined4 uVar2;\r\n  int in_ECX;\r\n  undefined4 uVar3;\r\n  \r\n  if (*(int *)(in_ECX + 0x730) == 1) {\r\n    iVar1 = FUN_6f292200();\r\n    if (iVar1 != 0) {\r\n      uVar3 = 1;\r\n      uVar2 = FUN_6f29bed0(1);\r\n      FUN_6f0b0450(uVar2,uVar3);\r\n    }\r\n  }\r\n  else if (*(int *)(in_ECX + 0x730) == 2) {\r\n    iVar1 = FUN_6f292200();\r\n    if (iVar1 != 0) {\r\n      (**(code **)(**(int **)(in_ECX + 0x5cc) + 0x10c))(1);\r\n      uVar2 = FUN_6f29be90(0x104);\r\n      Ordinal_501(in_ECX + 0x168,uVar2);\r\n      return 1;\r\n    }\r\n    (**(code **)(**(int **)(in_ECX + 0x5cc) + 0x10c))(0);\r\n    *(undefined1 *)(in_ECX + 0x168) = 0;\r\n    return 1;\r\n  }\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f39f920",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f39f920",
+         "name": "FUN_6f39f920"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f39f920(void)\r\n\r\n{\r\n  undefined4 uVar1;\r\n  int in_ECX;\r\n  \r\n  if (*(int *)(in_ECX + 0x730) == 1) {\r\n    uVar1 = FUN_6f3a5a10();\r\n    return uVar1;\r\n  }\r\n  if (*(int *)(in_ECX + 0x730) != 2) {\r\n    return 0;\r\n  }\r\n  uVar1 = FUN_6f3a4a10();\r\n  return uVar1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f3a71b0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f3a71b0",
+         "name": "FUN_6f3a71b0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nundefined4 FUN_6f3a71b0(void)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  undefined4 uVar2;\r\n  \r\n  FUN_6f0b01b0(0xe,in_ECX,0);\r\n  iVar1 = FUN_6f390640();\r\n  if (iVar1 == 0) {\r\n    (**(code **)(**(int **)(in_ECX + 0x5f0) + 0x14c))(0xffffffff,0);\r\n    (**(code **)(**(int **)(in_ECX + 0x5c4) + 0x10c))(0);\r\n    uVar2 = 0;\r\n  }\r\n  else {\r\n    iVar1 = FUN_6f392cb0(in_ECX + 0x168);\r\n    (**(code **)(**(int **)(in_ECX + 0x5f0) + 0x14c))(iVar1,0);\r\n    if (iVar1 == -1) {\r\n      (**(code **)(**(int **)(in_ECX + 0x5c4) + 0x10c))(0);\r\n      uVar2 = 1;\r\n    }\r\n    else {\r\n      (**(code **)(**(int **)(in_ECX + 0x5c4) + 0x10c))(1);\r\n      uVar2 = 1;\r\n    }\r\n  }\r\n  (**(code **)(**(int **)(in_ECX + 0x5c0) + 0x10c))(uVar2);\r\n  FUN_6f0b01b0(0xe,in_ECX,1);\r\n  return 1;\r\n}\r\n\r\n"
+       },
+       {
+        "address": "0x6f09cca0",
+        "procedure": {
+         "status": "resolved",
+         "address": "0x6f09cca0",
+         "name": "FUN_6f09cca0"
+        },
+        "status": "ok",
+        "pseudocode": "\r\nvoid FUN_6f09cca0(int param_1,undefined4 param_2,int *param_3)\r\n\r\n{\r\n  int *piVar1;\r\n  int iVar2;\r\n  int *in_ECX;\r\n  \r\n  if (DAT_6fbb9d9c == 0) {\r\n    if (DAT_6fbb9d98 != (int *)0x0) {\r\n      (**(code **)(*DAT_6fbb9d98 + 0xb0))();\r\n    }\r\n    if ((param_1 == 0) || (param_3 == in_ECX)) {\r\n      DAT_6fbb9d98 = (int *)0x0;\r\n    }\r\n    else {\r\n      piVar1 = in_ECX;\r\n      if (param_3 != (int *)0x0) {\r\n        piVar1 = param_3;\r\n      }\r\n      iVar2 = (**(code **)(*in_ECX + 0xac))(param_2,piVar1);\r\n      if (iVar2 != 0) {\r\n        DAT_6fbb9d98 = in_ECX;\r\n        return;\r\n      }\r\n    }\r\n  }\r\n  return;\r\n}\r\n\r\n"
+       }
+      ],
+      "total": 15,
+      "succeeded": 15,
+      "failed": 0
+     },
+     "confidence": "derived",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "Derived by an REA composed workflow.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "Ghidra (ghidra 12.1.4) address_name, procedure_address, procedure_pseudo_code: Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "Ghidra (ghidra 12.1.4) procedure_address: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f392c00 to 0x6f2528f0 FUN_6f2528f0 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f3930a0 to 0x6f3930b0 FUN_6f3930b0 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f891 to 0x6f39f300 FUN_6f39f300 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f92f to 0x6f3a4a10 FUN_6f3a4a10 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Ghidra Listing reports a terminal call at 0x6f39f934 to 0x6f3a5a10 FUN_6f3a5a10 (external=false, thunk=false, hasNoReturn=false); fallthrough is excluded by Ghidra's flow model. The reason for the terminal flow is not established by this observation.",
+      "Ghidra (ghidra 12.1.4) procedure_pseudo_code: Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output."
+     ],
+     "relationship_coverage": null,
+     "locations": [
+      {
+       "kind": "address",
+       "address": "0x6f3a5a10"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39ef30"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a4a10"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f300"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a53a0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f880"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f510"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a0d10"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f30fa20"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f392bf0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f393060"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a5b20"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f39f920"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f3a71b0"
+      },
+      {
+       "kind": "address",
+       "address": "0x6f09cca0"
+      }
+     ],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "procedure_callers",
+    "args": {
+     "procedure": "0x6f0566d0"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_ccb7ad8b3eb3ab86c2ae135b609002819b8112d94f20264f21e8bf257be9442e\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_callers\",\"parameters\":{\"procedure\":\"0x6f0566d0\"},\"raw_result\":null,\"normalized_result\":[\"0x6f038c30\",\"0x6f0590c0\",\"0x6f059110\",\"0x6f059160\",\"0x6f0591b0\",\"0x6f059200\",\"0x6f059250\",\"0x6f0592a0\",\"0x6f0592f0\",\"0x6f059340\",\"0x6f059390\",\"0x6f0593e0\",\"0x6f059430\",\"0x6f059480\",\"0x6f0594e0\",\"0x6f059520\",\"0x6f059560\",\"0x6f0595a0\",\"0x6f0595e0\",\"0x6f059620\",\"0x6f059660\",\"0x6f0596a0\",\"0x6f0596e0\",\"0x6f059720\",\"0x6f059760\",\"0x6f0597a0\",\"0x6f0597e0\",\"0x6f0abf80\",\"0x6f0abfc0\",\"0x6f0ac320\",\"0x6f0acb40\",\"0x6f0ad620\",\"0x6f0ad940\",\"0x6f0adf70\",\"0x6f0aec80\",\"0x6f0aecb0\",\"0x6f0aece0\",\"0x6f0b1910\",\"0x6f0b29d0\",\"0x6f0b31d0\",\"0x6f0b3bd0\",\"0x6f0b4b90\",\"0x6f0be3a0\",\"0x6f0be430\",\"0x6f0be470\",\"0x6f0be4b0\",\"0x6f0be4f0\",\"0x6f0be530\",\"0x6f0beac0\",\"0x6f0beb10\",\"0x6f0bec20\",\"0x6f0bf060\",\"0x6f0bf100\",\"0x6f0ca3c0\",\"0x6f210830\",\"0x6f210b30\",\"0x6f241de0\",\"0x6f241ea0\",\"0x6f241f40\",\"0x6f242050\",\"0x6f242140\",\"0x6f242230\",\"0x6f242330\",\"0x6f242430\",\"0x6f242530\",\"0x6f242630\",\"0x6f242730\",\"0x6f242830\",\"0x6f242980\",\"0x6f242a80\",\"0x6f242b80\",\"0x6f242c80\",\"0x6f242d80\",\"0x6f242e80\",\"0x6f242f90\",\"0x6f243090\",\"0x6f243190\",\"0x6f243290\",\"0x6f243390\",\"0x6f243490\",\"0x6f2435a0\",\"0x6f2436a0\",\"0x6f2437b0\",\"0x6f2438b0\",\"0x6f2439c0\",\"0x6f243ac0\",\"0x6f243bc0\",\"0x6f243cc0\",\"0x6f243dc0\",\"0x6f243ec0\",\"0x6f243fd0\",\"0x6f2440e0\",\"0x6f2441f0\",\"0x6f244300\",\"0x6f244410\",\"0x6f244520\",\"0x6f244630\",\"0x6f244730\",\"0x6f244840\",\"0x6f244950\",\"0x6f244a50\",\"0x6f244b60\",\"0x6f244c70\",\"0x6f244d80\",\"0x6f244e90\",\"0x6f244f90\",\"0x6f252350\",\"0x6f25f2d0\",\"0x6f28dd10\",\"0x6f28dd60\",\"0x6f28ddb0\",\"0x6f295e80\",\"0x6f295f20\",\"0x6f297960\",\"0x6f2983e0\",\"0x6f298460\",\"0x6f298510\",\"0x6f29b950\",\"0x6f2c6ca0\",\"0x6f2c6d00\",\"0x6f2c6dd0\",\"0x6f2c6f40\",\"0x6f2ca840\",\"0x6f2ca8a0\",\"0x6f2cdd90\",\"0x6f2cddf0\",\"0x6f2d3300\",\"0x6f2d3360\",\"0x6f2d7300\",\"0x6f2d95f0\",\"0x6f367c70\",\"0x6f3a2e10\",\"0x6f65c740\",\"0x6f65c8b0\",\"0x6f65cb00\",\"0x6f65cc10\",\"0x6f65cd10\",\"0x6f65ce20\",\"0x6f65cf30\",\"0x6f65d040\",\"0x6f65d220\",\"0x6f65d5c0\",\"0x6f65d800\",\"0x6f65d980\",\"0x6f65daa0\",\"0x6f65dbb0\",\"0x6f65dcd0\",\"0x6f65ddf0\",\"0x6f65df00\",\"0x6f65e010\",\"0x6f65e170\",\"0x6f65e290\",\"0x6f65e3a0\",\"0x6f65e4c0\",\"0x6f65e5e0\",\"0x6f65e830\",\"0x6f65e9d0\",\"0x6f65eb00\",\"0x6f65ed20\",\"0x6f65ee40\",\"0x6f65ef60\",\"0x6f65f080\",\"0x6f65f1a0\",\"0x6f65f2d0\",\"0x6f65f400\",\"0x6f65f580\",\"0x6f65f700\",\"0x6f65f880\",\"0x6f65fa00\",\"0x6f65fb80\",\"0x6f65fdb0\",\"0x6f65fed0\",\"0x6f65fff0\",\"0x6f660110\",\"0x6f660230\",\"0x6f660350\",\"0x6f660470\"],\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":{\"status\":\"partial\",\"limitations\":[\"Ghidra's caller inventory omits sources of 1 call reference(s) into this function's body.\"],\"limited_directions\":[\"callers\"],\"diagnostics\":[\"Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\"]},\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_ccb7ad8b3eb3ab86c2ae135b609002819b8112d94f20264f21e8bf257be9442e",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_callers",
+     "parameters": {
+      "procedure": "0x6f0566d0"
+     },
+     "raw_result": null,
+     "normalized_result": [
+      "0x6f038c30",
+      "0x6f0590c0",
+      "0x6f059110",
+      "0x6f059160",
+      "0x6f0591b0",
+      "0x6f059200",
+      "0x6f059250",
+      "0x6f0592a0",
+      "0x6f0592f0",
+      "0x6f059340",
+      "0x6f059390",
+      "0x6f0593e0",
+      "0x6f059430",
+      "0x6f059480",
+      "0x6f0594e0",
+      "0x6f059520",
+      "0x6f059560",
+      "0x6f0595a0",
+      "0x6f0595e0",
+      "0x6f059620",
+      "0x6f059660",
+      "0x6f0596a0",
+      "0x6f0596e0",
+      "0x6f059720",
+      "0x6f059760",
+      "0x6f0597a0",
+      "0x6f0597e0",
+      "0x6f0abf80",
+      "0x6f0abfc0",
+      "0x6f0ac320",
+      "0x6f0acb40",
+      "0x6f0ad620",
+      "0x6f0ad940",
+      "0x6f0adf70",
+      "0x6f0aec80",
+      "0x6f0aecb0",
+      "0x6f0aece0",
+      "0x6f0b1910",
+      "0x6f0b29d0",
+      "0x6f0b31d0",
+      "0x6f0b3bd0",
+      "0x6f0b4b90",
+      "0x6f0be3a0",
+      "0x6f0be430",
+      "0x6f0be470",
+      "0x6f0be4b0",
+      "0x6f0be4f0",
+      "0x6f0be530",
+      "0x6f0beac0",
+      "0x6f0beb10",
+      "0x6f0bec20",
+      "0x6f0bf060",
+      "0x6f0bf100",
+      "0x6f0ca3c0",
+      "0x6f210830",
+      "0x6f210b30",
+      "0x6f241de0",
+      "0x6f241ea0",
+      "0x6f241f40",
+      "0x6f242050",
+      "0x6f242140",
+      "0x6f242230",
+      "0x6f242330",
+      "0x6f242430",
+      "0x6f242530",
+      "0x6f242630",
+      "0x6f242730",
+      "0x6f242830",
+      "0x6f242980",
+      "0x6f242a80",
+      "0x6f242b80",
+      "0x6f242c80",
+      "0x6f242d80",
+      "0x6f242e80",
+      "0x6f242f90",
+      "0x6f243090",
+      "0x6f243190",
+      "0x6f243290",
+      "0x6f243390",
+      "0x6f243490",
+      "0x6f2435a0",
+      "0x6f2436a0",
+      "0x6f2437b0",
+      "0x6f2438b0",
+      "0x6f2439c0",
+      "0x6f243ac0",
+      "0x6f243bc0",
+      "0x6f243cc0",
+      "0x6f243dc0",
+      "0x6f243ec0",
+      "0x6f243fd0",
+      "0x6f2440e0",
+      "0x6f2441f0",
+      "0x6f244300",
+      "0x6f244410",
+      "0x6f244520",
+      "0x6f244630",
+      "0x6f244730",
+      "0x6f244840",
+      "0x6f244950",
+      "0x6f244a50",
+      "0x6f244b60",
+      "0x6f244c70",
+      "0x6f244d80",
+      "0x6f244e90",
+      "0x6f244f90",
+      "0x6f252350",
+      "0x6f25f2d0",
+      "0x6f28dd10",
+      "0x6f28dd60",
+      "0x6f28ddb0",
+      "0x6f295e80",
+      "0x6f295f20",
+      "0x6f297960",
+      "0x6f2983e0",
+      "0x6f298460",
+      "0x6f298510",
+      "0x6f29b950",
+      "0x6f2c6ca0",
+      "0x6f2c6d00",
+      "0x6f2c6dd0",
+      "0x6f2c6f40",
+      "0x6f2ca840",
+      "0x6f2ca8a0",
+      "0x6f2cdd90",
+      "0x6f2cddf0",
+      "0x6f2d3300",
+      "0x6f2d3360",
+      "0x6f2d7300",
+      "0x6f2d95f0",
+      "0x6f367c70",
+      "0x6f3a2e10",
+      "0x6f65c740",
+      "0x6f65c8b0",
+      "0x6f65cb00",
+      "0x6f65cc10",
+      "0x6f65cd10",
+      "0x6f65ce20",
+      "0x6f65cf30",
+      "0x6f65d040",
+      "0x6f65d220",
+      "0x6f65d5c0",
+      "0x6f65d800",
+      "0x6f65d980",
+      "0x6f65daa0",
+      "0x6f65dbb0",
+      "0x6f65dcd0",
+      "0x6f65ddf0",
+      "0x6f65df00",
+      "0x6f65e010",
+      "0x6f65e170",
+      "0x6f65e290",
+      "0x6f65e3a0",
+      "0x6f65e4c0",
+      "0x6f65e5e0",
+      "0x6f65e830",
+      "0x6f65e9d0",
+      "0x6f65eb00",
+      "0x6f65ed20",
+      "0x6f65ee40",
+      "0x6f65ef60",
+      "0x6f65f080",
+      "0x6f65f1a0",
+      "0x6f65f2d0",
+      "0x6f65f400",
+      "0x6f65f580",
+      "0x6f65f700",
+      "0x6f65f880",
+      "0x6f65fa00",
+      "0x6f65fb80",
+      "0x6f65fdb0",
+      "0x6f65fed0",
+      "0x6f65fff0",
+      "0x6f660110",
+      "0x6f660230",
+      "0x6f660350",
+      "0x6f660470"
+     ],
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": {
+      "status": "partial",
+      "limitations": [
+       "Ghidra's caller inventory omits sources of 1 call reference(s) into this function's body."
+      ],
+      "limited_directions": [
+       "callers"
+      ],
+      "diagnostics": [
+       "Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals."
+      ]
+     },
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "procedure_pseudo_code",
+    "args": {
+     "procedure": "0x6f3b1ea0"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_f6925002619207bf969d87e04bac44ca3b50d53bb006c9062f96d1d46a18cd88\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_pseudo_code\",\"parameters\":{\"procedure\":\"0x6f3b1ea0\"},\"raw_result\":null,\"normalized_result\":\"\\r\\nvoid FUN_6f3b1ea0(int param_1)\\r\\n\\r\\n{\\r\\n  int in_ECX;\\r\\n  int *piVar1;\\r\\n  float10 fVar2;\\r\\n  undefined1 *puVar3;\\r\\n  undefined1 local_408 [1024];\\r\\n  uint local_8;\\r\\n  \\r\\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\\r\\n  *(undefined4 *)(in_ECX + 0x174) = 0;\\r\\n  if (*(int *)(in_ECX + 0x168) == param_1) goto LAB_6f3b214c;\\r\\n  if (*(int *)(in_ECX + 0x168) == 0) {\\r\\n    fVar2 = (float10)(**(code **)(*(int *)(*(int *)(in_ECX + 0x17c) + 0xb4) + 0x18))();\\r\\n    *(float *)(in_ECX + 0x184) = (float)fVar2;\\r\\n    fVar2 = (float10)(**(code **)(*(int *)(*(int *)(in_ECX + 0x17c) + 0xb4) + 0x1c))();\\r\\n    *(float *)(in_ECX + 0x188) = (float)fVar2;\\r\\n  }\\r\\n  (**(code **)(**(int **)(in_ECX + 0x18c) + 0xd0))();\\r\\n  (**(code **)(**(int **)(in_ECX + 0x1c4) + 0xd0))();\\r\\n  (**(code **)(**(int **)(in_ECX + 0x1ec) + 0xd0))();\\r\\n  (**(code **)(**(int **)(in_ECX + 0x200) + 0xd0))();\\r\\n  (**(code **)(**(int **)(in_ECX + 0x214) + 0xd0))();\\r\\n  switch(param_1) {\\r\\n  case 0:\\r\\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x184));\\r\\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x188));\\r\\n    goto switchD_6f3b1f57_default;\\r\\n  case 1:\\r\\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x1bc));\\r\\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x1c0));\\r\\n    piVar1 = *(int **)(in_ECX + 0x18c);\\r\\n    break;\\r\\n  case 2:\\r\\n  case 6:\\r\\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x1e4));\\r\\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x1e8));\\r\\n    FUN_6f090b00(0x400);\\r\\n    puVar3 = local_408;\\r\\n    FUN_6f0b2470(puVar3);\\r\\n    FUN_6f0aa130(puVar3);\\r\\n    piVar1 = *(int **)(in_ECX + 0x1c4);\\r\\n    break;\\r\\n  case 3:\\r\\n  case 7:\\r\\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x1f8));\\r\\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x1fc));\\r\\n    piVar1 = *(int **)(in_ECX + 0x1ec);\\r\\n    break;\\r\\n  case 4:\\r\\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x204));\\r\\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x208));\\r\\n    piVar1 = *(int **)(in_ECX + 0x200);\\r\\n    break;\\r\\n  case 5:\\r\\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x218));\\r\\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x21c));\\r\\n    piVar1 = *(int **)(in_ECX + 0x214);\\r\\n    break;\\r\\n  default:\\r\\n    goto switchD_6f3b1f57_default;\\r\\n  }\\r\\n  (**(code **)(*piVar1 + 0xd4))();\\r\\nswitchD_6f3b1f57_default:\\r\\n  *(int *)(in_ECX + 0x168) = param_1;\\r\\nLAB_6f3b214c:\\r\\n  FUN_6f771125();\\r\\n  return;\\r\\n}\\r\\n\\r\\n\",\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.\",\"External functions and functions without an analyzable body return null; other decompiler failures remain explicit.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":null,\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_f6925002619207bf969d87e04bac44ca3b50d53bb006c9062f96d1d46a18cd88",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_pseudo_code",
+     "parameters": {
+      "procedure": "0x6f3b1ea0"
+     },
+     "raw_result": null,
+     "normalized_result": "\r\nvoid FUN_6f3b1ea0(int param_1)\r\n\r\n{\r\n  int in_ECX;\r\n  int *piVar1;\r\n  float10 fVar2;\r\n  undefined1 *puVar3;\r\n  undefined1 local_408 [1024];\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  *(undefined4 *)(in_ECX + 0x174) = 0;\r\n  if (*(int *)(in_ECX + 0x168) == param_1) goto LAB_6f3b214c;\r\n  if (*(int *)(in_ECX + 0x168) == 0) {\r\n    fVar2 = (float10)(**(code **)(*(int *)(*(int *)(in_ECX + 0x17c) + 0xb4) + 0x18))();\r\n    *(float *)(in_ECX + 0x184) = (float)fVar2;\r\n    fVar2 = (float10)(**(code **)(*(int *)(*(int *)(in_ECX + 0x17c) + 0xb4) + 0x1c))();\r\n    *(float *)(in_ECX + 0x188) = (float)fVar2;\r\n  }\r\n  (**(code **)(**(int **)(in_ECX + 0x18c) + 0xd0))();\r\n  (**(code **)(**(int **)(in_ECX + 0x1c4) + 0xd0))();\r\n  (**(code **)(**(int **)(in_ECX + 0x1ec) + 0xd0))();\r\n  (**(code **)(**(int **)(in_ECX + 0x200) + 0xd0))();\r\n  (**(code **)(**(int **)(in_ECX + 0x214) + 0xd0))();\r\n  switch(param_1) {\r\n  case 0:\r\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x184));\r\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x188));\r\n    goto switchD_6f3b1f57_default;\r\n  case 1:\r\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x1bc));\r\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x1c0));\r\n    piVar1 = *(int **)(in_ECX + 0x18c);\r\n    break;\r\n  case 2:\r\n  case 6:\r\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x1e4));\r\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x1e8));\r\n    FUN_6f090b00(0x400);\r\n    puVar3 = local_408;\r\n    FUN_6f0b2470(puVar3);\r\n    FUN_6f0aa130(puVar3);\r\n    piVar1 = *(int **)(in_ECX + 0x1c4);\r\n    break;\r\n  case 3:\r\n  case 7:\r\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x1f8));\r\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x1fc));\r\n    piVar1 = *(int **)(in_ECX + 0x1ec);\r\n    break;\r\n  case 4:\r\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x204));\r\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x208));\r\n    piVar1 = *(int **)(in_ECX + 0x200);\r\n    break;\r\n  case 5:\r\n    FUN_6f0bd960(*(undefined4 *)(in_ECX + 0x218));\r\n    FUN_6f0bd7c0(*(undefined4 *)(in_ECX + 0x21c));\r\n    piVar1 = *(int **)(in_ECX + 0x214);\r\n    break;\r\n  default:\r\n    goto switchD_6f3b1f57_default;\r\n  }\r\n  (**(code **)(*piVar1 + 0xd4))();\r\nswitchD_6f3b1f57_default:\r\n  *(int *)(in_ECX + 0x168) = param_1;\r\nLAB_6f3b214c:\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n",
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",
+      "External functions and functions without an analyzable body return null; other decompiler failures remain explicit.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": null,
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  },
+  {
+   "call": {
+    "tool": "procedure_callers",
+    "args": {
+     "procedure": "0x6f3b1ea0"
+    }
+   },
+   "result": {
+    "_meta": {
+     "provenance": {
+      "untrusted_content": true,
+      "source": "analysis_target"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"evidence_id\":\"ev_0e475d46398e88d73e9402c269203dd7d37faf69f7cc40f2afd78632d6b17640\",\"subject\":{\"name\":\"Game.dll\",\"digest\":{\"sha256\":\"e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a\"},\"local_path\":\"D:\\\\code\\\\GameCode\\\\war3rs\\\\testdata\\\\WarcraftIIIFrozenThrone\\\\Game.dll\",\"format\":\"pe\",\"architecture\":\"x86\"},\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"analysis_profile\":{\"provider\":{\"id\":\"ghidra\",\"name\":\"Ghidra\",\"version\":\"12.1.4\"},\"parameters\":{\"target_kind\":\"executable\",\"target_format\":\"pe\",\"executable_role\":\"shared-library\",\"managed\":false,\"native_aot_metadata\":{\"contract_revision\":\"rtr-9.1-x64-pe-read-only-v7\",\"source_bytes\":134217728,\"work_units\":67108864,\"working_memory_bytes\":67108864,\"report_bytes\":4194304},\"architecture\":\"x86\",\"available_architectures\":[\"x86\"],\"import_mode\":\"ephemeral-source-immutable\",\"pdb_observations\":\"program-info-v5\",\"annotation_policy\":\"atomic-function-entry-metadata-v1\",\"load_image_observations\":\"source-mappings-entry-context-v2\",\"function_body_evidence\":\"complete-inclusive-ranges-v1\",\"function_references\":\"complete-body-and-entry-reference-manager-v2\",\"call_relationship_coverage\":\"function-body-call-coverage-v5\",\"function_dossier_coverage\":\"observed-facets-and-call-relationships-v1\",\"string_inventory_evidence\":\"defined-data-coverage-v1\",\"location_resolution\":\"explicit-address-exact-entry-symbol-first-v3\",\"procedure_file_offset_resolution\":\"address-first-unique-target-source-mapping-v2\",\"instruction_flow_evidence\":\"decoded-return-pcode-v1\",\"instruction_references\":\"exact-address-incoming-without-synthetic-entry-v2\",\"function_boundary_observations\":\"ghidra-function-boundary-limitations-v4\",\"no_return_repair\":\"disabled-windows-p0\",\"process_launch\":\"official-headless-script-v1\",\"jump_table_evidence\":\"typed-case-default-blocks-v1\",\"decompiler_jump_loads\":true,\"loader\":\"auto-from-header\",\"language_id\":\"auto-from-header\",\"compiler_spec_id\":\"auto-default\",\"analyzer_preset\":\"ghidra-default\",\"function_coordinate_context\":{\"kind\":\"native-function-coordinate-context-v1\",\"selected_image\":null,\"mapping_sha256\":\"55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198\"}},\"digest\":\"36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd\"},\"predicate_type\":\"rea.analysis\",\"operation\":\"procedure_callers\",\"parameters\":{\"procedure\":\"0x6f3b1ea0\"},\"raw_result\":null,\"normalized_result\":[\"0x6f380050\",\"0x6f391eb0\",\"0x6f391f00\",\"0x6f39f340\",\"0x6f39f4e0\",\"0x6f39f950\",\"0x6f3a0c10\",\"0x6f3a1a00\",\"0x6f3a1a20\",\"0x6f3a55f0\",\"0x6f3a7260\",\"0x6f3a72e0\",\"0x6f3b0600\",\"0x6f3b1620\"],\"confidence\":\"observed\",\"authority\":\"shipped-artifact\",\"environment\":null,\"limitations\":[\"The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.\",\"The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.\",\"Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.\",\"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.\",\"Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.\",\"The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.\",\"Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.\",\"The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion.\"],\"relationship_coverage\":{\"status\":\"complete\",\"diagnostics\":[\"Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals.\"]},\"locations\":[],\"evidence_links\":[]}"
+     }
+    ],
+    "structuredContent": {
+     "evidence_id": "ev_0e475d46398e88d73e9402c269203dd7d37faf69f7cc40f2afd78632d6b17640",
+     "subject": {
+      "name": "Game.dll",
+      "digest": {
+       "sha256": "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a"
+      },
+      "local_path": "D:\\code\\GameCode\\war3rs\\testdata\\WarcraftIIIFrozenThrone\\Game.dll",
+      "format": "pe",
+      "architecture": "x86"
+     },
+     "provider": {
+      "id": "ghidra",
+      "name": "Ghidra",
+      "version": "12.1.4"
+     },
+     "analysis_profile": {
+      "provider": {
+       "id": "ghidra",
+       "name": "Ghidra",
+       "version": "12.1.4"
+      },
+      "parameters": {
+       "target_kind": "executable",
+       "target_format": "pe",
+       "executable_role": "shared-library",
+       "managed": false,
+       "native_aot_metadata": {
+        "contract_revision": "rtr-9.1-x64-pe-read-only-v7",
+        "source_bytes": 134217728,
+        "work_units": 67108864,
+        "working_memory_bytes": 67108864,
+        "report_bytes": 4194304
+       },
+       "architecture": "x86",
+       "available_architectures": [
+        "x86"
+       ],
+       "import_mode": "ephemeral-source-immutable",
+       "pdb_observations": "program-info-v5",
+       "annotation_policy": "atomic-function-entry-metadata-v1",
+       "load_image_observations": "source-mappings-entry-context-v2",
+       "function_body_evidence": "complete-inclusive-ranges-v1",
+       "function_references": "complete-body-and-entry-reference-manager-v2",
+       "call_relationship_coverage": "function-body-call-coverage-v5",
+       "function_dossier_coverage": "observed-facets-and-call-relationships-v1",
+       "string_inventory_evidence": "defined-data-coverage-v1",
+       "location_resolution": "explicit-address-exact-entry-symbol-first-v3",
+       "procedure_file_offset_resolution": "address-first-unique-target-source-mapping-v2",
+       "instruction_flow_evidence": "decoded-return-pcode-v1",
+       "instruction_references": "exact-address-incoming-without-synthetic-entry-v2",
+       "function_boundary_observations": "ghidra-function-boundary-limitations-v4",
+       "no_return_repair": "disabled-windows-p0",
+       "process_launch": "official-headless-script-v1",
+       "jump_table_evidence": "typed-case-default-blocks-v1",
+       "decompiler_jump_loads": true,
+       "loader": "auto-from-header",
+       "language_id": "auto-from-header",
+       "compiler_spec_id": "auto-default",
+       "analyzer_preset": "ghidra-default",
+       "function_coordinate_context": {
+        "kind": "native-function-coordinate-context-v1",
+        "selected_image": null,
+        "mapping_sha256": "55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198"
+       }
+      },
+      "digest": "36728beeb0f8ebd0bcf098af528a24506c896388317013cd274a8ae989ab53dd"
+     },
+     "predicate_type": "rea.analysis",
+     "operation": "procedure_callers",
+     "parameters": {
+      "procedure": "0x6f3b1ea0"
+     },
+     "raw_result": null,
+     "normalized_result": [
+      "0x6f380050",
+      "0x6f391eb0",
+      "0x6f391f00",
+      "0x6f39f340",
+      "0x6f39f4e0",
+      "0x6f39f950",
+      "0x6f3a0c10",
+      "0x6f3a1a00",
+      "0x6f3a1a20",
+      "0x6f3a55f0",
+      "0x6f3a7260",
+      "0x6f3a72e0",
+      "0x6f3b0600",
+      "0x6f3b1620"
+     ],
+     "confidence": "observed",
+     "authority": "shipped-artifact",
+     "environment": null,
+     "limitations": [
+      "The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.",
+      "The imported Program and temporary project are ephemeral and deleted on close. Annotation operations edit session database metadata; original executable bytes are never written.",
+      "Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.",
+      "Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",
+      "Windows Ghidra P0 accepts native x86, x86-64, ARMNT (Thumb-2) and ARM64 PE applications and DLLs, and explicitly selected raw 6502 images; managed, hostile, sensitive, and mutable-path targets are unsupported.",
+      "The Windows bridge uses authenticated IPv4 loopback because Node path-based IPC does not expose Java AF_UNIX sockets; the endpoint file contains no bearer token.",
+      "Windows sessions require the matching packaged Windows x64 native addon, local NTFS targets and runtimes, and Windows 10 or later. Native handles enforce path admission, private DACLs, and Job Object ownership automatically.",
+      "The Ghidra Program references PDB Game.pdb (GUID 216e6167-7e0f-44dd-b414-b618b4e5bef5, age (hex) 1, signature unknown, version RSDS); Ghidra reports load state unknown. Original names and types may be missing; an empty name search does not prove a procedure is absent. Use list_procedures and address-based analysis to inspect recovered functions. REA does not admit a caller-selected PDB companion."
+     ],
+     "relationship_coverage": {
+      "status": "complete",
+      "diagnostics": [
+       "Only resolved Ghidra call references are returned; unresolved computed or indirect calls remain unknown, while function classifications distinguish thunks and externals."
+      ]
+     },
+     "locations": [],
+     "evidence_links": []
+    }
+   }
+  }
+ ],
+ "finished": "2026-11-12T06:11:07.560Z"
+}
