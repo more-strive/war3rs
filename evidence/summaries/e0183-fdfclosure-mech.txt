@@ -1,0 +1,14 @@
+# E-0183 FDF 资源引用闭包残项机械值（零桥确定性，无时间戳）
+- war3.mpq UI\war3skins.txt 提取 30997B sha256 f5d6a21259d178023172c0c3f1055cac4c01a39e26d2408b0317658c717e83e4
+- war3skins.txt 键数=267
+- 裸名 'EscMenuBackground': 键直等=['EscMenuBackground'] 值引用=[]
+- 裸名 'EscMenuBorder': 键直等=['EscMenuBorder'] 值引用=[]
+- 裸名 'ConsoleTexture01': 键直等=['ConsoleTexture01'] 值引用=[]
+- 裸名 'HeavyBorderBackGround': 键直等=[] 值引用=[]
+- 裸名 'LightBorderBackGround': 键直等=[] 值引用=[]
+- 裸名 'ButtonBackGround': 键直等=[] 值引用=[]
+- 裸名 'GlueScreen-Button-BorderShort': 键直等=[] 值引用=[]
+- 裸名 'GlueScreen-PlayerButton-BorderRight': 键直等=[] 值引用=[]
+- war3skins Border 族键 22 条: [('CinematicBorder', 'UI\\Widgets\\EscMenu\\Human\\human-cinematic-border.blp'), ('EscMenuBorder', 'UI\\Widgets\\EscMenu\\Human\\human-options-menu-border.blp'), ('QuestDialogBorder', 'UI\\Widgets\\EscMenu\\Human\\human-options-menu-border.blp'), ('EscMenuButtonDisabledBorder', 'UI\\Widgets\\EscMenu\\Human\\human-options-button-border-up.blp'), ('SimpleXpBarBorder', 'UI\\Feedback\\XPBar\\human-xpbar-border.blp'), ('SimpleProgressBarBorder', 'UI\\Feedback\\XPBar\\human-xpbar-border.blp'), ('SimpleBuildTimeIndicatorBorder', 'UI\\Feedback\\BuildProgressBar\\human-buildprogressbar-border.blp'), ('ConsoleButtonBorder', 'UI\\Widgets\\Console\\Human\\human-console-button-up.blp')]
+- Game.dll 串 .mdl: 12 处 ['0x970050', '0x97fd8b', '0x97fda2', '0x97fdc4', '0x985250']
+- Game.dll 串 .mdx: 3 处 ['0x970048', '0x97fd9b', '0xa4c36e']

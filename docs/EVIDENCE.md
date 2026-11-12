@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。**开发列**登记该条证据的实现消费状态，取值：`未开发` / `部分（消费方 E-ID、承接/并入去向）` / `落码待验` / `已验证` / `首版交付`；只能引自详情档或增补列已显式记录的落码与消费边，不得推断；写码窗收刀时与状态列（实现待验/已验证）联动更新。新登记须同时在 `docs/TRACKS.md` 对应轨道挂号（轨道归属、队列判定与维护纪律见该文件；轨道视图不承载证据事实，冲突以本文件与详情档为准）。
 
-## 证据索引（194 条）
+## 证据索引（197 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -225,3 +225,6 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0187 | F-LEXFILTER FrameDef 解析器层类 0/1 过滤=token 数值显式比较（0x100×5 站+0x101×1 站清单）+FUN_6f066980=.toc 解析编排核坐实 | 部分证据→未决⑤ 闭合 | 未开发 | 2026-11-12 | E-0086 未决⑤+E-0010 未决对照收口 | [e0187.md](evidence/e0187.md) |
 | E-0188 | F-TEXT-MECH UI 文本链机械终刀：0x6f95a4a0×27+0x6f95a524×6=33 型全量函数带对合（SetupFrame.cpp 模块）+42 创建点→38 宿主三带清单+FUN_6f0b66cd 宿主=FUN_6f0b6520+0x80 设置点=FontFlags 值写面 | 部分证据→三未决闭合 | 未开发 | 2026-11-12 | E-0168 沿留静态子集收口；逐屏落名/运行期沿留 | [e0188.md](evidence/e0188.md) |
 | E-0189 | F-G2-CAM G2/相机残项：合成五体定位（6f0bc9c0/6f0bca40=正交轴对偶+0x6f95cb78/84 消费方 xrefs 唯一站双证）+相机契约=模型 Camera 节点域（串族 Camera{,AoA,FarZ,FieldOfView,Position,Rotation,Target}/SpriteCamera/HCAMERA；引擎侧无相机表） | 部分证据→三未决闭合 | 未开发 | 2026-11-12 | E-0143 未决①③+matrix 相机静态半边收口；模型装载运行期沿留 | [e0189.md](evidence/e0189.md) |
+| E-0183 | F-FDFCLOS-RES FDF 闭包残项：裸名映射=war3skins.txt 键空间（267 键+三样例键直等+Border 族 22 键值）→[Skins] 装载器→版本化名注册表 + 20 缺失=真悬空定案（basename 非 war3skins 键+四档 miss 双侧缺席）+ .mdl/.mdx 串普查（12/3 处，产品侧不实现替换推断维持） | 部分证据→三未决闭合 | 未开发 | 2026-11-12 | E-0042 未决①②③收口 | [e0183.md](evidence/e0183.md) |
+| E-0199 | F-BNET-RES Battle.net 结构半边：四板 RTTI 各恰 1（FriendsPane/ClanPane/SubPanel/ChatPanel）+无 CBattleNetProfile 类（账号面板=CBattleNetProfilePanel，E-0179 锚）+not_in_proc 8 点=数据引用中段误报（函数边界字节钉死） | 部分证据→三未决闭合（结构半边） | 未开发 | 2026-11-12 | E-0118 未决③④⑤收口；case 深语义=消费窗 P3 | [e0199.md](evidence/e0199.md) |
+| E-0200 | F-NETROOMS-RES 网上对战房间清单半边：CNetMessage 9 类（GluePlayerSelect{Color,Handicap,RacePref,Team}=SLOT 下行族实名）+CNetCommand 77 类全谱+CNetEvent 51 类全谱（bnet 状态机事件域） | 部分证据→两未决闭合（清单半边） | 未开发 | 2026-11-12 | gaps「CNetMessageGame 族/Bnet 状态机事件域」清单级收口 | [e0200.md](evidence/e0200.md) |
