@@ -1,0 +1,26 @@
+{
+  "_comment": "E-0017 增补（取证窗U）——CFrame 基类构造/析构带逐体定界：CFrame/CLayer/CObserver 三层 ctor+nd-dtor+deleting-dtor(slot1)+父帧挂接 0x6f0a26b0。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（共享热桥，不切目标）。零桥已解：CObserver ctor 0x6f055c90 体 20B ret c3；vtable 主/次表 0x6f95a760(57)/0x6f95a848(9)、CLayer 0x6f95a5c0(55)、CObserver 0x6f95651c(6)；slot1=deleting dtor。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f0a0b80",
+      "0x6f0a0f00",
+      "0x6f0a11a0",
+      "0x6f097050",
+      "0x6f097b60",
+      "0x6f0981e0",
+      "0x6f055de0",
+      "0x6f055f10",
+      "0x6f0a26b0"
+    ] } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0a0b80" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0a0f00" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0a11a0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f097050" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f097b60" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0981e0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f055de0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f055f10" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0a26b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f055c90" } }
+  ]
+}

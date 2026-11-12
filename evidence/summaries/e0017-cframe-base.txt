@@ -1,0 +1,131 @@
+E-0017 增补收口（取证窗U，2026-11-12）：CFrame 基类构造/析构带 + INI 装载链读侧 + CBattleNetGateways 类面
+源: raw×3 e17u（out-20261111235943-e17u-cframe-band-myv1.json, out-20261111235947-e17u-ini-readside-zhim.json, out-20261112000217-e17u-gateway-round-5io4.json）+ 本地 Game.dll e04d1716 零桥直读
+raw sha256: df8fd86eda1227e62503e2a8c16ea674aa71fc06a4e3ca16b2b00f7523543d3d / 516e5936afdcd19ebfde1bc328f599559d647fc464c9b0a77b9e77419a9c0799 / cdba6b37af2df51cffb66b473ba5551e76b4a9d6bbb1724ffadfee62bd585148
+
+== §1 构造带 RTTI/vtable（零桥字节链，TD {vfptr,spare,name@+8}）==
+  CFrame  TD 0x6fb7cf98 COL 0x6fa6eb34 off=0    vt 0x6f95a760 57 槽（屏 57=E-0118 同数）
+  CFrame  TD 0x6fb7cf98 COL 0x6fa6eb48 off=0xb4 vt 0x6f95a848  9 槽次接口表（ctor 双写 +0/+0xb4）
+  CLayer  TD 0x6fb7cbe0 COL 0x6fa6e7a0 off=0    vt 0x6f95a5c0 55 槽
+  CObserver TD 0x6fb79eb4 COL 0x6fa6ce08 off=0    vt 0x6f95651c  6 槽
+  slot0=0x6f031fb0(三表同 shim) slot2=0x6f056af0(注册) slot5=0x6f056300(fire)；CObserver slot4=0x6f0562e0(直中转,E-0118)
+  slot1(deleting dtor): CFrame 0x6f0a11a0 / CLayer 0x6f0981e0 / CObserver 0x6f055f10
+
+== §2 构造/析构带逐体定界（provider ranges + ret+CC）==
+  0x6f0a0b80   len=355  blocks=3   ranges=1  0x6f0a0b80-0x6f0a0ce2  ret 12
+  0x6f0a0f00   len=334  blocks=18  ranges=1  0x6f0a0f00-0x6f0a104d  ret 0
+  0x6f0a11a0   len=43   blocks=4   ranges=1  0x6f0a11a0-0x6f0a11ca  ret 4
+  0x6f097050   len=395  blocks=6   ranges=1  0x6f097050-0x6f0971da  ret 12
+  0x6f097b60   len=314  blocks=22  ranges=1  0x6f097b60-0x6f097c99  ret 0
+  0x6f0981e0   len=43   blocks=4   ranges=1  0x6f0981e0-0x6f09820a  ret 4
+  0x6f055de0   len=107  blocks=3   ranges=1  0x6f055de0-0x6f055e4a  ret 0
+  0x6f055f10   len=43   blocks=4   ranges=1  0x6f055f10-0x6f055f3a  ret 4
+  0x6f055c90   len=23   blocks=1   ranges=1  0x6f055c90-0x6f055ca6  ret 0
+  0x6f0a26b0   len=117  blocks=5   ranges=1  0x6f0a26b0-0x6f0a2724  ret 4
+  0x6f2a67c0   len=72   blocks=1   ranges=1  0x6f2a67c0-0x6f2a6807  ret 0
+  0x6f2f0810   len=67   blocks=3   ranges=1  0x6f2f0810-0x6f2f0852  ret 8
+  0x6f2f08a0   len=842  blocks=24  ranges=2  0x6f2f0a90-0x6f2f0bef  ret 8
+  0x6f2f0560   len=677  blocks=27  ranges=2  0x6f2f0670-0x6f2f080e  ret 8
+  层级链（ctor 自底向上 / dtor 自顶向下，双向钉死）：
+    TRefCnt → CObserver(0x6f055c90 ctor 23B 全字节在案; dtor 0x6f055de0 尾写 TRefCnt::vftable)
+      → CLayer(0x6f097050 ctor; nd-dtor 0x6f097b60 尾调 0x6f055de0)
+      → CFrame(0x6f0a0b80 ctor; nd-dtor 0x6f0a0f00 尾调 0x6f097b60)
+      → 屏/板类（E-0055 四支分族；E-0118 Chatroom/SubPanel/HelpDialog 直挂 CFrame ctor）
+  deleting dtor 三族统一 43B 模板：{call nd-dtor; flag&1 且 this≠0 → Ordinal_403(释放); ret 4}
+  CFrame nd-dtor 关键体：入口复写双 vtable；this[0x50](+0x140) 经 6f04f1a0 释放；
+    6f0a1500/6f0a1530/6f09ef60（E-0070 装配族拆卸）；this[0x58](+0x160) Ordinal_403("CFrame.cpp",0x10d)
+    ——类自有编译单元名 CFrame.cpp 新锚；+0x148/+0x154（dword 0x52/0x55）兄弟双链摘除
+    （E-0017 未决②消费侧：析构摘链；{next,prev~} 环，0x148 基=+0x52、0x154 基=+0x55）；
+    this[0x48](+0x120) 引用计数释放（vtable 间接销毁）；FUN_6f0a26b0=次表 slot5 值传播体
+    （epsilon 门 vs this+0x60 → 6f0bd7e0 设值 → 子链 *(this-0x98) 逐帧次表 +0x14 虚调）。
+  CLayer nd-dtor：+0x18/+0x3c/+0x78 三链摘除（E-0021 ctor 三链头 {+0x18,+0x78 列表头} 对偶收全）；
+    this[0xe](+0x38)/this[8](+0x20) 引用计数释放；6f0977a0/6f09db40/6f0976a0/6f09daa0 拆卸带。
+
+== §3 INI 装载链读侧（读键族+装载成员全闭合）==
+  读键两跳：FUN_6f18aff0(key,out,section)=int 读（*out=0; 6f1897b0 链表步进查值[E-0026];
+    命中→6f18ac30 串→int 转换; 返回 bool）；FUN_6f18afb0=串读（E-0026 已证）。
+    6f2f0560 内 VER/ZONE 走 6f18aff0、地址/ENU 走 6f18afb0（e0019-pseudo 互证）。
+  装载成员族（thiscall，this=CBattleNetGateways 对象）：
+    6f2f0810(this,path,source) ret 8：6f18ae80() 取 PROFILE→6f18b1d0(装载域选择,E-0026)
+      →6f2f0560(this,PROFILE,source)→6f04f1a0(释放 PROFILE 引用)；ret bool。
+    6f2f0860(this,path,?,flag) ret 0xc：同形但开档走 6f18b1c0=纯尾调 6f1897f0
+      （直接解析变体，非 6f1899f0 装载域分支）——第三装载入口（此前未登记）。
+    宿主 FUN_6f2cf0d0(event)：event+0x1c==1 门→this+0x3b0 清零→6f2f0860(event+0x128/0x12c,0)
+      →成功则 FUN_6f2e2fc0("Warcraft III","Battle.net Gateways")（注册表通道重载配套）。
+    6f04f1a0 = 通用引用计数释放成员（6f04f1e0 取自句柄; +4 递减; 归零经 vtable[+4] 销毁；
+      全库 ~260 直接调用点=引擎通用件，非网关专属）。
+  注册表读侧（6f2f08a0 内 CDataStore/INTSTR 模板族）：
+    6f2a4890/6f2a47b0 同构（INTSTR<unsigned_long>/INTSTR02<unsigned_int> 实例化）：
+      6f04dcb0(buf,0x10) 读→Ordinal_575(buf) 串转数值→写 out；游标 +0x14 越 +0x10 长度
+      则置 len+1=EOF 哨兵。Ordinal_575=新序号（串→数值转换族）。
+    6f04dcb0(buf,cap)=CDataStore 读原语（边界钳制拷贝+不足经 vtable[+8] 扩容+Ordinal_465(0x57) 错误路）。
+    6f2ac7b0=逐网关条目读：0x100 缓冲→EDX+4（=AUGATEWAY.address@+0x04）；6f2a4820 推进；
+      0x100 缓冲→EDX+0x104（=AUGATEWAY.enu@+0x104）——注册表通道与 E-0106 516B 布局逐槽互证。
+    6f2ac600(pool)=池拼接（this≠src→6f2e47e0(count,base) 尾迁[E-0106]+粒度 +0xc 拷贝）。
+    6f2a9e90=池释放（base≠0→Ordinal_403(base,".?AUGATEWAY@@",-2)）。
+    6f02e300=CDataStore dtor（vftable 复位; +3≠-1→6f04de90 关闭）。
+
+== §4 CBattleNetGateways 类面（零桥定案）==
+  非多态管理类：无 RTTI TD/COL/vtable（.?AVCBattleNetGateways@@ 全库零命中）；
+  身份锚=.cpp 路径串 0x6f980870（Glue/CBattleNetGateways.cpp，E-0002 glue-strings 同串）。
+  对象=0x28B 堆对象：CMainMenu ctor 内 Ordinal_401(0,"…Glue/CMainMenu.cpp",0x15d,0x28) 分配
+    →指针存 CMainMenu+0x4a0（=this[0x128] dword 索引，E-0015/E-0060 同位）
+    →FUN_6f2a67c0 ctor（72B：10×[ecx+off]=0、mov eax,ecx、ret 0；E-0060 40B POD=本对象定名）。
+  布局（6f2f0560 this 写读 + 6f2f08a0 尾存 + ctor 清零带 0x00..0x24 互证）：
+    +0x00 VER(u32)  +0x04 当前网关索引(i32,-1=无)  +0x08 池头 4 dword{cap,count,base,粒度}
+    （bnserver/注册表域）  +0x18 第二池头 4 dword（realms 域）——两域并存双池。
+  成员全表：ctor 6f2a67c0；注册表装载 6f2f08a0(842B)；INI 装载 6f2f0810/6f2f0860；
+    解析 6f2f0560(677B)；池拼接/释放 6f2ac600/6f2a9e90；选择 FUN_6f2b6d90（E-0106）。
+  装配带调用点（活档 E8 扫描）：0x6f2a802d(ctor)→0x6f2a8048(注册表)→0x6f2a805e(bnserver)
+    →0x6f2a8070(realms)；ECX=对象/重载自 [esi+0x4a0]。
+
+== §5 查库命中（本刀零重取面）==
+  E-0021(CLayer/6f2f0560/AUGATEWAY 常量) E-0025(bnserver 实况 VER=1001) E-0026(PROFILE/装载域)
+  E-0033(Ordinal_421=值枚举七参) E-0055(构造基族四支/1897f0 解析主体) E-0060(0x28B POD=本刀定名)
+  E-0106(CObserver/AUGATEWAY 516B/6f2b6d90/6f2e47e0) E-0108(CFrame dtor 调用点带)
+  E-0118(57 槽/双表/头 6 槽基座) E-0024/E-0027(INHERITS/施加链——与 INI 装载链分属两子系统，衔接面=帧模板域非 Profile 域，查库定界无共通函数)
+
+== 适用范围 ==
+  静态结构/调用序/对象布局/RTTI 链（Game.dll e04d1716 活档字节 + Ghidra 9+9+7 体反编译）。
+  不含运行时行为（装载触发时序/注册表实际键值/池扩容步进）与 Storm.dll 侧序号本体。
+
+== 未决（沿留）==
+  ① TRefCnt 之上是否再有基类层（TRefCnt dtor 未投；+4/+8 语义=引用计数对未逐体）。
+  ② +0x148/+0x154 兄弟双链与 CLayer +0x3c/+0x78 双链的【写入/遍历】方（帧树装配插入侧，
+    接 E-0016 帧型注册表；本刀闭合析构摘链侧=消费面之一）。
+  ③ FUN_6f2e2fc0 体（重载配套注册表通道；与 6f2f08a0 同串对但非同函数）。
+  ④ 6f2f0860 param_2 与 6f18b1c0 直接解析变体的域语义（相对 6f18b1d0 装载域分支的差异面）。
+  ⑤ CFrame ctor FUN_6f0bc420(GS cookie 子)与 0x6f0a1500/30/6f09ef60/6f0977a0/db40/76a0/daa0
+    拆卸带体未逐体展开（E-0070 装配族邻接带，另刀）。
+
+== checks: 31/31 ==
+[PASS] Game.dll sha256 == e04d1716 (E-0008 基线)
+[PASS] 27 bridge calls: 0 isError, 0 subject-miss (逐份钉 e04d1716)
+[PASS] 25/25 decompile ok (9+9+7)
+[PASS] 23 procedure_info entries
+[PASS] resolve_containing_procedure(0x6f2cf0fd) -> FUN_6f2cf0d0
+[PASS] CFrame RTTI: 主表 off=0 57 槽 + 次 9 槽接口表 off=0xb4
+[PASS] CLayer RTTI: off=0 55 槽；CObserver RTTI: off=0 6 槽
+[PASS] vtable slot0/2/4/5 基座三表同值（E-0118 头 6 槽）
+[PASS] slot1 析构体三族 = 0x6f0a11a0/0x6f0981e0/0x6f055f10
+[PASS] CFrame ctor 写双表立即数 0x6f95a760(+0)/0x6f95a848(+0xb4)
+[PASS] CLayer ctor 写 0x6f95a5c0；CObserver ctor 写 0x6f95651c
+[PASS] CBattleNetGateways 无 RTTI 类（.?AVCBattleNetGateways@@ 零命中）=非多态管理类
+[PASS] .cpp 锚串 0x6f980870 = Glue/CBattleNetGateways.cpp（E-0002 glue-strings 互证）
+[PASS] AUGATEWAY RTTI 名串 0x6fb89c64 在档（E-0021 常量锚）
+[PASS] CMainMenu 装配带四串锚（Warcraft III/Battle.net Gateways/bnserver/realms）
+[PASS] 装配带 store [esi+0x4a0]（=this[0x128] dword 索引）与 0x28 分配
+[PASS] 装载带调用点唯一性：6f2a67c0/6f2f08a0 各一点于 CMainMenu（0x6f2a802d/0x6f2a8048）；6f2f0810 两点（0x6f2a805e/0x6f2a8070）；6f2f0860 唯一点 0x6f2cf0fd；6f2f0560 两点（6f2f0810/6f2f0860 内）
+[PASS] FUN_6f2a67c0 体逐字节 = 10×[ecx+off]=0 + mov eax,ecx + ret（0x28B 全零 ctor，E-0060 互证）
+[PASS] CObserver ctor 23B（含 c3）：[ecx+4]=0, mov eax,ecx, [ecx]=0x6f95651c, [ecx+8]=0, ret
+[PASS] 14 体 ret+CC 定界全成立（ret 或 ret imm16）
+[PASS] ret 立即数契约：CFrame/CLayer ctor ret 0xc（this+3 栈参）；三 deleting dtor ret 4（flag）；nd-dtor/零清 ctor ret 0；6f2a26b0 ret 4；装载成员 6f2f0810 ret 8、6f2f0860 ret 0xc（本地汇编先证）
+[PASS] CFrame dtor 0x6f0a0f00：CFrame.cpp:0x10d 分配锚 + +0x148/+0x154 双链摘除 + 尾调 CLayer dtor
+[PASS] CObserver dtor 0x6f055de0：尾写 TRefCnt::vftable（基链 TRefCnt→CObserver 新层）
+[PASS] 三 deleting dtor 统一模板 {call nd; flag&1; Ordinal_403}
+[PASS] CLayer nd-dtor 0x6f097b60：+0x18/+0x3c/+0x78 三链摘除（E-0021 ctor 三链头对偶）+ 尾调 CObserver dtor
+[PASS] FUN_6f0a26b0 = 次 9 槽接口表 slot5（值传播→子链逐帧虚调 +0x14）
+[PASS] 读侧：6f04f1a0=引用计数释放（+4 递减→0 虚调销毁）；6f18aff0=查值+int 转换两跳
+[PASS] 注册表读侧 INTSTR 对 0x6f2a4890/0x6f2a47b0 同构（Ordinal_575 串转数值）+ 0x6f2ac7b0 双 0x100 串槽恰落 AUGATEWAY +0x04/+0x104（E-0106 布局互证）
+[PASS] 池三成员：0x6f2ac600 尾迁(6f2e47e0)+粒度拷贝；0x6f2a9e90 Ordinal_403(.?AUGATEWAY@@) 释放；0x6f02e300 = CDataStore dtor（vftable 复位+6f04de90 关闭）
+[PASS] 第三装载入口 0x6f2f0860 = 开档变体 6f18b1c0（直解析 6f1897f0，非 6f18b1d0 装载域选择）
+[PASS] 宿主 FUN_6f2cf0d0 = 事件驱动重载（+0x1c==1 门→清 this+0x3b0→6f2f0860→成功则 6f2e2fc0("Warcraft III","Battle.net Gateways")）

@@ -1,0 +1,18 @@
+{
+  "_comment": "E-0017 增补（取证窗U）第三刀——CBattleNetGateways 装载带定界与读原语收口：第三装载入口 0x6f2f0860 的宿主 FUN_6f2cf0d0、开档变体 0x6f18b1c0、CDataStore 读原语 0x6f04dcb0/推进 0x6f2a4820/关闭 0x6f04de90、int 转换 0x6f18ac30、自句柄 0x6f04f1e0；装载带体界 procedure_info（ctor 0x6f2a67c0/装载成员 0x6f2f0810/0x6f2f08a0/解析器 0x6f2f0560）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f2cf0d0",
+      "0x6f18b1c0",
+      "0x6f04dcb0",
+      "0x6f2a4820",
+      "0x6f04de90",
+      "0x6f18ac30",
+      "0x6f04f1e0"
+    ] } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2a67c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2f0810" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2f08a0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2f0560" } }
+  ]
+}
