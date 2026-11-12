@@ -1,0 +1,14 @@
+# E-0184 偏好残项零桥机械值（确定性，无时间戳）
+- Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+- PrefString ctor @0x22750: vftable imm=0x6f951710 (bytes 56 8b f1 8d 46 08 57 c7 06 10 17 95 6f c7 00 00 00 00 00 c7 40 04 00 00)
+- PrefValue ctor @0x227d0: vftable imm=0x6f951724 (bytes 56 8b f1 8d 46 08 57 c7 06 24 17 95 6f c7 00 00 00 00 00 c7 40 04 00 00)
+- PrefString vtable 0x6f951710 slots: ['0x6f024610', '0x6f024650', '0x6f023150', '0x6f023be0']
+- PrefValue vtable 0x6f951724 slots: ['0x6f024630', '0x6f024720', '0x6f023180', '0x6f023c20']
+- mode 表 @0x6fb59480: ['0x280', '0x1e0', '0x10', '0x320', '0x258', '0x10', '0x400', '0x300', '0x10', '0x280', '0x1e0', '0x20']
+- 显卡特判表 @0x6fb59510: ['0xffffffff', '0x1', '0x1', '0x0', '0x1', '0x51441002', '0x4', '0x1', '0x2', '0x1', '0x514c1002', '0x5']
+- cpu 档位表 @0x6fb594c8: ['0x0', '0x0', '0x0', '0x0', '0x1', '0x1', '0x0', '0x1', '0x1', '0x0', '0x0', '0x0']
+- mem 档位表 @0x6fb594ec: ['0x0', '0x0', '0x0', '0x0', '0x1', '0x1', '0x0', '0x1', '0x2', '0xffffffff', '0x1', '0x1']
+- FUN_6f023300 bytes: 55 8b ec 33 c0 5d (B8 00 00 00 00 C3 = return 0)
+- FUN_6f34da20 bytes: 8b 81 54 02 00 00 c3 (8B 81 25 02 00 00 C3 = mov eax,[ecx+0x254]; ret)
+- raw out-20261112060001-job-9b34.json sha256 9884f04b3cd6c5916c8b0424cb67cb8bd1c9b050b2e8211e6ca043a3fefc040b
+- raw out-20261112060114-job-ncsr.json sha256 a3cc6d1aa0529640e4fd0c4c60a0c9e12fcb31aaaac661f938929fd311fc67c8

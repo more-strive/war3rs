@@ -1,0 +1,531 @@
+# E-0180 GameMain 残项——Storm 侧与字符串面（零桥）
+- Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+- Storm.dll sha256 f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（334312B，image_base 0x15000000）
+
+## 1. Game.dll 字符串直读（VA→RVA→off）
+- 0x6f951e28（Ordinal_503 的拼 fmt（GameMain 0x29825））= 'Logs'
+- 0x6f952d1c（*.pre 枚举回调 fmt（FUN_6f04a9d0））= '%s%s'
+- 0x6f95193c（FileCache 拼 fmt（FUN_6f04b850））= '%s'
+- 0x6f951d50（单实例具名事件名（E-0039 复核））= 'Warcraft III Game Application'
+
+## 2. Storm 导出序号体（base=101，非空导出=814）
+（IAT 槽名解析覆盖 261 槽）
+
+### Storm!585（GameMain 装载段尾（路径 buf 实参））RVA=0x2a130 VA=0x1502a130
+  02a130  push     ebp
+  02a131  mov      ebp, esp
+  02a133  push     0x150551fc
+  02a138  call     [0x15041120]  ;→ EnterCriticalSection
+  02a13e  push     0x104
+  02a143  push     [ebp+0x8]
+  02a146  push     0x15055218
+  02a14b  call     0x3a6c0
+  02a150  cmp      eax, 0x103
+  02a155  jae      0x2a176
+  02a157  cmp      byte [eax+0x15055217], 0x5c
+  02a15e  je       0x2a176
+  02a160  mov      [eax+0x15055218], 0x5c
+  02a167  inc      eax
+  02a168  cmp      eax, 0x104
+  02a16d  jae      0x2a184
+  02a16f  mov      [eax+0x15055218], 0x0
+  02a176  mov      [ebp+0x8], 0x150551fc
+  02a17d  pop      ebp
+  02a17e  jmp      [0x15041124]
+  02a184  call     0x3ee0c
+  02a189  int3     
+  02a18a  int3     
+  02a18b  int3     
+  02a18c  int3     
+  02a18d  int3     
+  02a18e  int3     
+  02a18f  int3     
+  02a190  push     ebp
+  02a191  mov      ebp, esp
+  02a193  push     ecx
+  02a194  mov      ecx, [ebp+0x8]
+  02a197  lea      edx, [ebp-0x4]
+  02a19a  push     0x0
+  02a19c  call     0x29460
+  02a1a1  test     eax, eax
+  02a1a3  jne      0x2a1ab
+  02a1a5  mov      esp, ebp
+  02a1a7  pop      ebp
+  02a1a8  ret      0x8
+
+### Storm!567（注册命名段：应用名）RVA=0x1c550 VA=0x1501c550
+  01c550  push     0x1501bb60
+  01c555  call     [0x150411ac]  ;→ SetUnhandledExceptionFilter
+  01c55b  ret      
+  01c55c  int3     
+  01c55d  int3     
+  01c55e  int3     
+  01c55f  int3     
+  01c560  push     ebp
+  01c561  mov      ebp, esp
+  01c563  sub      esp, 0x30
+  01c566  mov      eax, [0x15049700]
+  01c56b  xor      eax, ebp
+  01c56d  mov      [ebp-0x4], eax
+  01c570  call     0x7f10
+  01c575  mov      [ebp-0x30], eax
+  01c578  test     eax, eax
+  01c57a  jcc32    0x1c628
+  01c580  cmp      [ebp+0x8], eax
+  01c583  jcc32    0x1c628
+  01c589  push     ebx
+  01c58a  push     edi
+  01c58b  call     0x2cdb0
+  01c590  mov      ebx, eax
+  01c592  test     ebx, ebx
+  01c594  je       0x1c5ae
+  01c596  push     ebx
+  01c597  call     [0x150413dc]  ;→ IsWindow
+  01c59d  test     eax, eax
+  01c59f  je       0x1c5ac
+  01c5a1  push     ebx
+  01c5a2  call     [0x150413d0]  ;→ IsWindowVisible
+  01c5a8  test     eax, eax
+  01c5aa  jne      0x1c5ae
+  01c5ac  xor      ebx, ebx
+  01c5ae  push     0x100
+  01c5b3  push     0x1504c1b8
+  01c5b8  push     0x5113
+  01c5bd  call     0x3c110
+  01c5c2  push     eax
+  01c5c3  call     [0x15041410]  ;→ LoadStringA
+  01c5c9  test     eax, eax
+  01c5cb  mov      edi, 0x1504c1b8
+  01c5d0  mov      ecx, edi
+  01c5d2  lea      eax, [ebp-0x2c]
+  01c5d5  cmove    ecx, [0x1504300c]
+  01c5dc  push     0x28
+  01c5de  push     ecx
+  01c5df  push     eax
+  01c5e0  call     0x3a6c0
+  01c5e5  push     0x100
+  01c5ea  push     edi
+  01c5eb  push     0x5112
+  01c5f0  call     0x3c110
+  01c5f5  push     eax
+  01c5f6  call     [0x15041410]  ;→ LoadStringA
+  01c5fc  test     eax, eax
+  01c5fe  lea      eax, [ebp-0x2c]
+  01c601  push     0x52031
+  01c606  cmove    edi, [0x15043008]
+  01c60d  push     eax
+  01c60e  push     edi
+  01c60f  push     ebx
+  01c610  call     [0x15041358]  ;→ MessageBoxA
+  01c616  pop      edi
+  01c617  pop      ebx
+  01c618  cmp      eax, 0x2
+  01c61b  jne      0x1c625
+  01c61d  push     0x1
+  01c61f  call     [0x150411a0]  ;→ ExitProcess
+  01c625  mov      eax, [ebp-0x30]
+  01c628  mov      ecx, [ebp-0x4]
+  01c62b  xor      ecx, ebp
+  01c62d  call     0x3eee8
+  01c632  mov      esp, ebp
+  01c634  pop      ebp
+  01c635  ret      0x4
+
+### Storm!565（注册命名段：构建号串）RVA=0x1d7f0 VA=0x1501d7f0
+  01d7f0  push     ebp
+  01d7f1  mov      ebp, esp
+  01d7f3  push     0x1504948c
+  01d7f8  call     [0x150410f0]  ;→ InterlockedIncrement
+  01d7fe  test     eax, eax
+  01d800  jne      0x1d81a
+  01d802  push     0x1504c180
+  01d807  call     [0x1504111c]  ;→ InitializeCriticalSection
+  01d80d  push     0x1504c19c
+  01d812  call     [0x1504111c]  ;→ InitializeCriticalSection
+  01d818  jmp      0x1d825
+  01d81a  push     0x1504948c
+  01d81f  call     [0x150410f4]  ;→ InterlockedDecrement
+  01d825  push     0x1504c180
+  01d82a  call     [0x15041120]  ;→ EnterCriticalSection
+  01d830  push     0x80
+  01d835  push     [ebp+0x8]
+  01d838  push     0x1504bfe0
+  01d83d  call     0x3a6c0
+  01d842  mov      [ebp+0x8], 0x1504c180
+  01d849  pop      ebp
+  01d84a  jmp      [0x15041124]
+  01d850  push     ebp
+  01d851  mov      ebp, esp
+  01d853  mov      eax, [ebp+0x8]
+  01d856  mov      [0x1504bfd8], eax
+  01d85b  pop      ebp
+  01d85c  ret      0x4
+
+### Storm!460（注册命名段：构建号 0xcc10）RVA=0x1d760 VA=0x1501d760
+  01d760  push     ebp
+  01d761  mov      ebp, esp
+  01d763  mov      eax, [ebp+0x8]
+  01d766  mov      [0x1504c16c], eax
+  01d76b  pop      ebp
+  01d76c  ret      0x4
+
+### Storm!469（注册命名段：回调1）RVA=0x1d4b0 VA=0x1501d4b0
+  01d4b0  push     ebp
+  01d4b1  mov      ebp, esp
+  01d4b3  push     esi
+  01d4b4  push     edi
+  01d4b5  push     0x1504948c
+  01d4ba  call     [0x150410f0]  ;→ InterlockedIncrement
+  01d4c0  test     eax, eax
+  01d4c2  jne      0x1d4da
+  01d4c4  mov      esi, [0x1504111c]
+  01d4ca  push     0x1504c180
+  01d4cf  call     esi
+  01d4d1  push     0x1504c19c
+  01d4d6  call     esi
+  01d4d8  jmp      0x1d4e5
+  01d4da  push     0x1504948c
+  01d4df  call     [0x150410f4]  ;→ InterlockedDecrement
+  01d4e5  push     0x1504c180
+  01d4ea  call     [0x15041120]  ;→ EnterCriticalSection
+  01d4f0  push     0xc
+  01d4f2  push     0x4
+  01d4f4  call     [0x1504119c]  ;→ GetProcessHeap
+  01d4fa  push     eax
+  01d4fb  call     [0x15041194]  ;→ HeapAlloc
+  01d501  mov      edx, eax
+  01d503  test     edx, edx
+  01d505  je       0x1d516
+  01d507  mov      [edx], 0x0
+  01d50d  mov      [edx+0x4], 0x0
+  01d514  jmp      0x1d518
+  01d516  xor      edx, edx
+  01d518  test     edx, edx
+  01d51a  mov      esi, 0x15049494
+  01d51f  <opcode 0xf 无本地兜底> 0f 57 c0 0f 45 f2 66 0f
+  01d520  push     edi
+  01d521  ror      [edi], 0x45
+  01d524  <opcode 0xf2 无本地兜底> f2 66 0f d6 02 c7 42 08
+  01d525  <opcode 0x66 无本地兜底> 66 0f d6 02 c7 42 08 00
+  01d526  <opcode 0xf 无本地兜底> 0f d6 02 c7 42 08 00 00
+  01d527  <opcode 0xd6 无本地兜底> d6 02 c7 42 08 00 00 00
+  01d528  <opcode 0x2 无本地兜底> 02 c7 42 08 00 00 00 00
+  01d529  mov      [edx+0x8], 0x0
+  01d530  mov      edi, [esi]
+  01d532  test     edi, edi
+  01d534  je       0x1d55f
+  01d536  mov      ecx, [esi+0x4]
+  01d539  test     ecx, ecx
+  01d53b  jg       0x1d541
+  01d53d  not      ecx
+  01d53f  jmp      0x1d548
+  01d541  mov      eax, esi
+  01d543  sub      eax, [edi+0x4]
+  01d546  add      ecx, eax
+  01d548  mov      [ecx], edi
+  01d54a  mov      ecx, [esi]
+  01d54c  mov      eax, [esi+0x4]
+  01d54f  mov      [ecx+0x4], eax
+  01d552  mov      [esi], 0x0
+  01d558  mov      [esi+0x4], 0x0
+  01d55f  mov      [esi], 0x15049494
+  01d565  mov      eax, [0x15049498]
+  01d56a  mov      [esi+0x4], eax
+  01d56d  mov      ecx, [0x15049498]
+  01d573  mov      edi, [0x15049490]
+  01d579  test     ecx, ecx
+  01d57b  jg       0x1d581
+  01d57d  not      ecx
+  01d57f  jmp      0x1d594
+  01d581  test     edi, edi
+  01d583  jns      0x1d592
+  01d585  mov      eax, [0x15049494]
+  01d58a  mov      edi, 0x15049494
+  01d58f  sub      edi, [eax+0x4]
+  01d592  add      ecx, edi
+  01d594  mov      eax, [ebp+0x8]
+  01d597  mov      [ecx], esi
+  01d599  pop      edi
+  01d59a  mov      [0x15049498], edx
+  01d5a0  mov      [edx+0x8], eax
+  01d5a3  pop      esi
+  01d5a4  mov      [ebp+0x8], 0x1504c180
+  01d5ab  pop      ebp
+  01d5ac  jmp      [0x15041124]
+  01d5b2  int3     
+  01d5b3  int3     
+  01d5b4  int3     
+  01d5b5  int3     
+  01d5b6  int3     
+  01d5b7  int3     
+  01d5b8  int3     
+  01d5b9  int3     
+
+### Storm!568（注册命名段：回调2）RVA=0x1d790 VA=0x1501d790
+  01d790  push     ebp
+  01d791  mov      ebp, esp
+  01d793  push     0x1504948c
+  01d798  call     [0x150410f0]  ;→ InterlockedIncrement
+  01d79e  test     eax, eax
+  01d7a0  jne      0x1d7ba
+  01d7a2  push     0x1504c180
+  01d7a7  call     [0x1504111c]  ;→ InitializeCriticalSection
+  01d7ad  push     0x1504c19c
+  01d7b2  call     [0x1504111c]  ;→ InitializeCriticalSection
+  01d7b8  jmp      0x1d7c5
+  01d7ba  push     0x1504948c
+  01d7bf  call     [0x150410f4]  ;→ InterlockedDecrement
+  01d7c5  push     0x1504c180
+  01d7ca  call     [0x15041120]  ;→ EnterCriticalSection
+  01d7d0  mov      eax, [ebp+0x8]
+  01d7d3  mov      [0x1504c060], eax
+  01d7d8  mov      [ebp+0x8], 0x1504c180
+  01d7df  pop      ebp
+  01d7e0  jmp      [0x15041124]
+  01d7e6  int3     
+  01d7e7  int3     
+  01d7e8  int3     
+  01d7e9  int3     
+  01d7ea  int3     
+  01d7eb  int3     
+  01d7ec  int3     
+  01d7ed  int3     
+  01d7ee  int3     
+  01d7ef  int3     
+  01d7f0  push     ebp
+  01d7f1  mov      ebp, esp
+  01d7f3  push     0x1504948c
+  01d7f8  call     [0x150410f0]  ;→ InterlockedIncrement
+  01d7fe  test     eax, eax
+  01d800  jne      0x1d81a
+  01d802  push     0x1504c180
+  01d807  call     [0x1504111c]  ;→ InitializeCriticalSection
+  01d80d  push     0x1504c19c
+  01d812  call     [0x1504111c]  ;→ InitializeCriticalSection
+  01d818  jmp      0x1d825
+  01d81a  push     0x1504948c
+  01d81f  call     [0x150410f4]  ;→ InterlockedDecrement
+  01d825  push     0x1504c180
+  01d82a  call     [0x15041120]  ;→ EnterCriticalSection
+  01d830  push     0x80
+  01d835  push     [ebp+0x8]
+  01d838  push     0x1504bfe0
+  01d83d  call     0x3a6c0
+  01d842  mov      [ebp+0x8], 0x1504c180
+  01d849  pop      ebp
+  01d84a  jmp      [0x15041124]
+  01d850  push     ebp
+  01d851  mov      ebp, esp
+  01d853  mov      eax, [ebp+0x8]
+  01d856  mov      [0x1504bfd8], eax
+  01d85b  pop      ebp
+  01d85c  ret      0x4
+
+### Storm!474（-datadir 取值包装（Game.dll 0x475b0））RVA=0x11ee0 VA=0x15011ee0
+  011ee0  push     ebp
+  011ee1  mov      ebp, esp
+  011ee3  push     esi
+  011ee4  mov      esi, [ebp+0xc]
+  011ee7  or       ecx, 0xff
+  011eea  test     esi, esi
+  011eec  jne      0x11ef2
+  011eee  xor      ecx, ecx
+  011ef0  jmp      0x11ef5
+  011ef2  mov      [esi], 0x0
+  011ef5  mov      eax, [ebp+0x10]
+  011ef8  neg      eax
+  011efa  sbb      eax, eax
+  011efc  test     eax, ecx
+  011efe  jne      0x11f0e
+  011f00  push     0x57
+  011f02  call     0x1d770
+  011f07  xor      eax, eax
+  011f09  pop      esi
+  011f0a  pop      ebp
+  011f0b  ret      0xc
+
+### Storm!476（选项表遍历（对照））RVA=0x12120 VA=0x15012120
+  012120  push     ebp
+  012121  mov      ebp, esp
+  012123  mov      eax, [ebp+0x8]
+  012126  sub      esp, 0x18
+  012129  test     eax, eax
+  01212b  jne      0x1213c
+  01212d  push     0x57
+  01212f  call     0x1d770
+  012134  xor      eax, eax
+  012136  mov      esp, ebp
+  012138  pop      ebp
+  012139  ret      0x8
+
+### Storm!479（命令行解析（对照））RVA=0x12100 VA=0x15012100
+  012100  push     ebp
+  012101  mov      ebp, esp
+  012103  push     [ebp+0xc]
+  012106  push     [ebp+0x8]
+  012109  push     0x1
+  01210b  call     [0x15041164]  ;→ GetCommandLineA
+  012111  push     eax
+  012112  call     0x12010
+  012117  pop      ebp
+  012118  ret      0x8
+
+### Storm!503（串格式化（拼 Logs 用，对照））RVA=0x3ac60 VA=0x1503ac60
+  03ac60  push     ebp
+  03ac61  mov      ebp, esp
+  03ac63  mov      edx, [ebp+0x8]
+  03ac66  mov      ecx, edx
+  03ac68  neg      ecx
+  03ac6a  push     ebx
+  03ac6b  mov      ebx, [ebp+0xc]
+  03ac6e  sbb      ecx, ecx
+  03ac70  mov      eax, ebx
+  03ac72  neg      eax
+  03ac74  sbb      eax, eax
+  03ac76  test     ecx, eax
+  03ac78  jne      0x3ac88
+  03ac7a  push     0x57
+  03ac7c  call     0x1d770
+  03ac81  xor      eax, eax
+  03ac83  pop      ebx
+  03ac84  pop      ebp
+  03ac85  ret      0xc
+
+## 3. Storm!474 长窗（-datadir 取值链至解析器 0x12010）
+  011ee0  push     ebp
+  011ee1  mov      ebp, esp
+  011ee3  push     esi
+  011ee4  mov      esi, [ebp+0xc]
+  011ee7  or       ecx, 0xff
+  011eea  test     esi, esi
+  011eec  jne      0x11ef2
+  011eee  xor      ecx, ecx
+  011ef0  jmp      0x11ef5
+  011ef2  mov      [esi], 0x0
+  011ef5  mov      eax, [ebp+0x10]
+  011ef8  neg      eax
+  011efa  sbb      eax, eax
+  011efc  test     eax, ecx
+  011efe  jne      0x11f0e
+  011f00  push     0x57
+  011f02  call     0x1d770
+  011f07  xor      eax, eax
+  011f09  pop      esi
+  011f0a  pop      ebp
+  011f0b  ret      0xc
+  011f0e  mov      ecx, [ebp+0x8]
+  011f11  xor      edx, edx
+  011f13  push     ebx
+  011f14  mov      ebx, 0x15049434
+  011f19  lea      esp, [esp]
+  011f20  test     edx, edx
+  011f22  mov      eax, 0x15049440
+  011f27  cmove    eax, ebx
+  011f2a  mov      eax, [eax+0x8]
+  011f2d  test     eax, eax
+  011f2f  jle      0x11f3d
+  011f31  cmp      [eax+0xc], ecx
+  011f34  je       0x11f4b
+  011f36  mov      eax, [eax+0x4]
+  011f39  test     eax, eax
+  011f3b  jg       0x11f31
+  011f3d  inc      edx
+  011f3e  cmp      edx, 0x1
+  011f41  jle      0x11f20
+  011f43  pop      ebx
+  011f44  xor      eax, eax
+  011f46  pop      esi
+  011f47  pop      ebp
+  011f48  ret      0xc
+  011f4b  mov      eax, [eax+0x3c]
+  011f4e  test     eax, eax
+  011f50  je       0x11f5c
+  011f52  push     [ebp+0x10]
+  011f55  push     eax
+  011f56  push     esi
+  011f57  call     0x3a6c0
+  011f5c  pop      ebx
+  011f5d  mov      eax, 0x1
+  011f62  pop      esi
+  011f63  pop      ebp
+  011f64  ret      0xc
+  011f67  int3     
+  011f68  int3     
+  011f69  int3     
+  011f6a  int3     
+  011f6b  int3     
+  011f6c  int3     
+  011f6d  int3     
+  011f6e  int3     
+  011f6f  int3     
+  011f70  push     ebp
+  011f71  mov      ebp, esp
+  011f73  push     esi
+  011f74  mov      esi, [ebp+0xc]
+  011f77  test     esi, esi
+  011f79  jcc32    0x11fff
+  011f7f  mov      ecx, [ebp+0x8]
+  011f82  xor      edx, edx
+  011f84  push     edi
+  011f85  mov      [esi], 0x0
+  011f8b  mov      edi, 0x15049434
+  011f90  test     edx, edx
+  011f92  mov      eax, 0x15049440
+  011f97  cmove    eax, edi
+  011f9a  mov      eax, [eax+0x8]
+  011f9d  test     eax, eax
+  011f9f  jle      0x11fad
+  011fa1  cmp      [eax+0xc], ecx
+  011fa4  je       0x11fbb
+  011fa6  mov      eax, [eax+0x4]
+  011fa9  test     eax, eax
+  011fab  jg       0x11fa1
+  011fad  inc      edx
+  011fae  cmp      edx, 0x1
+  011fb1  jle      0x11f90
+  011fb3  pop      edi
+  011fb4  xor      eax, eax
+  011fb6  pop      esi
+  011fb7  pop      ebp
+  011fb8  ret      0x8
+  011fbb  mov      eax, [eax+0x3c]
+  011fbe  test     eax, eax
+  011fc0  je       0x11fdf
+  011fc2  push     0x24f
+  011fc7  push     0x15041fc4
+  011fcc  push     eax
+  011fcd  call     0x3a810
+  011fd2  mov      [esi], eax
+  011fd4  mov      eax, 0x1
+  011fd9  pop      edi
+  011fda  pop      esi
+  011fdb  pop      ebp
+  011fdc  ret      0x8
+  011fdf  push     0x8
+  011fe1  push     0x250
+  011fe6  push     0x15041fc4
+  011feb  push     0x1
+  011fed  call     0x2b830
+  011ff2  mov      [esi], eax
+  011ff4  mov      eax, 0x1
+  011ff9  pop      edi
+  011ffa  pop      esi
+  011ffb  pop      ebp
+  011ffc  ret      0x8
+  011fff  push     0x57
+  012001  call     0x1d770
+  012006  xor      eax, eax
+  012008  pop      esi
+  012009  pop      ebp
+  01200a  ret      0x8
+  01200d  int3     
+  01200e  int3     
+  01200f  int3     
+
+## 4. 注册全局引用普查（.text 原始字节扫描 disp32/imm32）
+- 585 路径缓冲 0x15055218: .text 引用 6 处 ['15028bf6', '15028bff', '15029392', '15029547', '15029562', '15029571']
+- 585 CS/返回指 0x150551fc: .text 引用 9 处 ['15028bea', '15028c16', '15028c5e', '15028f92', '15029384', '1502939f', '150293da', '15029534']
+- 565 app-title 0x1504bfe0: .text 引用 3 处 ['1501aec2', '1501c19a', '1501cc39']
+- 460 build 0x1504c16c: .text 引用 2 处 ['1501bf50', '1501cb67']
+- 568 回调槽 0x1504c060: .text 引用 2 处 ['1501aee5', '1501cbd4']
+- 469 回调链头 0x15049494: .text 引用 9 处 ['15006e41', '1501c91b', '1501c961', '1501c986', '1501c98b', '1503f7ac', '1503f7c3', '1503f7d0']
