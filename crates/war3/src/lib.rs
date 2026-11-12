@@ -10,6 +10,9 @@
 //! `loader`（War3.exe → Game.dll 动态装载链）、`gamemain`（Game.dll 唯一导出入口的结构读数）、
 //! `loadsrc`（装载序剩余三支：质量三态覆盖档重开决策 × teen 分支/名表 12 槽 ×
 //! 版本门闸序与 startupstrings 失败面 + Storm 回调对常量）、
+//! `mapload`（地图装载链数据面：HM3W 容器 × 内嵌 MPQ 偏移开档 ×
+//! war3map.* 格式头族〔w3e/w3i 版本门/doo/wpm/对象族〕× 24 名探查表 ×
+//! 8 扩展名校验集 × 装载序静态契约锚）、
 //! `boot`（入口门控体 `0x27fb0` 的启动流程 + Storm 命令行选项族）、
 //! `uidref`（FDF 语料的 UI 资源引用闭包 + 归档在档性判定）、
 //! `blp`（BLP1 头布局 + 双路 mip 解码）、
@@ -43,6 +46,7 @@ pub mod harness;
 pub mod imports;
 pub mod loader;
 pub mod loadsrc;
+pub mod mapload;
 pub mod mpq;
 pub mod pe;
 pub mod prefs;

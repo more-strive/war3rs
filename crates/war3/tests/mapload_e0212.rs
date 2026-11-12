@@ -1,0 +1,765 @@
+//! E-0212 地图装载链数据面产品化测试（P2 写码刀1）。
+//!
+//! 预期权威 = `evidence/summaries/e0212-mapfmt.txt`（六图容器/嵌套档参数/
+//! 在档性矩阵/逐文件 sha256/头判读，双跑同哈希）+ e0212.md 事实A5 .rdata 锚。
+//! 语料：war3.mpq/War3x.mpq 档内对战·战役图 5 张 + testdata/DotA v6.83d.w3x
+//! （六图与取证班采样同源；提取全程内存，资产不入库）。
+//!
+//! 与证据档的转录差异/能力边界以本刀实测为准（收刀勘误注记入 e0212.md）：
+//! - DotA war3map.w3a 段计数 = 0x554 = 1364（e0212.md 索引行 0x544 为转录错位）；
+//! - w3e @8/@12 六图序列以逐图判读行为准（未决①人工序列与判读行不一致）；
+//! - 在档矩阵 wts 列：取证探针不展开 explode（能力边界）记 ○；产品侧 E-0025
+//!   explode 在位，六图 wts 全部可读（BootyBay 374B = TRIGSTR_000..004 中文
+//!   回落值实证）——可读取口径矩阵以本测试 MELEE_READABLE 为准；
+//! - EXT 槽表字节实况 4 槽（.w3e/.doo/.w3b/.w3a），e0212.md A5「8 槽」勘正；
+//! - doo 首条目 4CC 位 = @16（@12 为前导 u32 raw）；
+//! - DotA 语料换代：容器壳 326d7ea8…（8218959B）与取证 f7bbaad8…（8230219B）
+//!   并存双身份，嵌套内容 11 文件逐字节全同（本刀零桥实测）。
+
+mod common;
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use common::sha256;
+use war3::mapload::{self, loadchain};
+use war3::mpq::{Archive, CryptTable};
+use war3::pe::PeImage;
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+/// 六图样本（e0212-mapfmt.txt 逐图段全录）。
+struct Sample {
+    disp: &'static str,
+    /// None = testdata 磁盘直读；Some((外层档, 档内路径)) = MPQ 按名提取。
+    src: Option<(&'static str, &'static str)>,
+    container_sha256: &'static str,
+    /// 语料换代第二身份（容器壳重打包、嵌套内容逐字节同——双身份均受保护，
+    /// 第三版出现=新身份未登记，正确红）。
+    container_sha256_alt: Option<&'static str>,
+    hm3w_name: &'static [u8],
+    unk18: u32,
+    hash_slots: u32,
+    block_entries: u32,
+    sector: u32,
+    /// 命中名集合（在档性矩阵 ● 列，可读取口径）。
+    present: &'static [&'static str],
+    /// 逐文件 (名, sha256)。
+    files: &'static [(&'static str, &'static str)],
+}
+
+const BOOTY_FILES: &[(&str, &str)] = &[
+    (
+        "war3map.w3e",
+        "3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d",
+    ),
+    (
+        "war3map.w3i",
+        "78e7fb52d9b4095cca75102f03cd6f9142f9d2289249f57247c62393e831fab0",
+    ),
+    (
+        "war3map.doo",
+        "21b828005335b2ce79436a6970649dffdcdf90a9d0294a2ad752bfb9913f2e86",
+    ),
+    (
+        "war3map.wpm",
+        "526ae0d7ca710c4207e2dea8d06519a35aec38a5878080de1e0bc8a38a51a8f6",
+    ),
+    (
+        "war3map.shd",
+        "df9bf261e9e96ac88c634f25c1afca6d0d0e60c237f501d9f771b010ba0db27a",
+    ),
+    (
+        "war3map.j",
+        "e040822df5c90880dce47c9a22b6943089f3019e52cc40d3a2c45923b93c7b10",
+    ),
+    (
+        "war3map.wtg",
+        "d40507555032dd6958c9214248765d02e9a35daf00d07cd116e2cf1ba95c7c25",
+    ),
+    (
+        "war3map.wct",
+        "31190090408f837aa1dc44bf75404af354a0e5d5c965f1d407a97dd627554da5",
+    ),
+    (
+        "war3mapMap.blp",
+        "7482fad3dd0d69eeb4a422277bab5f867b64ed420d071f87e13cd5038a596388",
+    ),
+];
+
+const BATTLEGROUND_FILES: &[(&str, &str)] = &[
+    (
+        "war3map.w3e",
+        "9ebbf4bb96900b5c8d0131c3729a067606d1a9525a74c6ae28ef184543adc688",
+    ),
+    (
+        "war3map.w3i",
+        "9d7a44dd890fb9c96bc13c57977072ae710b2755ad15fe2b4e57481295d83d6b",
+    ),
+    (
+        "war3map.doo",
+        "7464116db1328bea6d690905725ce85af628535b952bf114c990abda10c13f70",
+    ),
+    (
+        "war3map.wpm",
+        "5f6a68eecfdc5f9a39155d047bb374eef92ad83b970fdf7193db6e79d5553f4e",
+    ),
+    (
+        "war3map.shd",
+        "780d4daa1b7c4a923d2ce23a5f88d055259d718dbfaa2a28e1b115767ef5c9d1",
+    ),
+    (
+        "war3map.j",
+        "2d2c6f30f84787bdc2cb42599e1adb4ce3f10657a6fd1978845978bd2a07ce17",
+    ),
+    (
+        "war3map.wtg",
+        "d40507555032dd6958c9214248765d02e9a35daf00d07cd116e2cf1ba95c7c25",
+    ),
+    (
+        "war3map.wct",
+        "31190090408f837aa1dc44bf75404af354a0e5d5c965f1d407a97dd627554da5",
+    ),
+    (
+        "war3mapMap.blp",
+        "287a134b33f651c32d11f5fad819a4a8091376b735327fdc35a290896c54574a",
+    ),
+];
+
+const HUMAN01_FILES: &[(&str, &str)] = &[
+    (
+        "war3map.w3e",
+        "961c72f55aa386d48da2bd60b37e1e2ef09207daf96500b1b7aa6bcf32739766",
+    ),
+    (
+        "war3map.w3i",
+        "a696dd41ab846bf1441161ef3d28d6d42e98a04759734dbc2b9a3501adf2a866",
+    ),
+    (
+        "war3map.w3u",
+        "0606cf3ba52d9b5fe09da7cba9e3f7ce5b10a90d0860fee6a31fee753f423bf1",
+    ),
+    (
+        "war3map.doo",
+        "08ab5420247e0934d734871741700c494bb1b35fa7ad17d6f2dc3f33733491bc",
+    ),
+    (
+        "war3map.wpm",
+        "7f30cbc43bb45f809705d0699458083c1d36edb7095a42f76ff6c5ea38cbf1e0",
+    ),
+    (
+        "war3map.shd",
+        "f3e8071362bd3b2ef680954771942c830f1621ef7d072177011d80e4f2af476e",
+    ),
+    (
+        "war3map.j",
+        "330b4e0506f1436f52373743922b32a14fc6b042f29feb7ebee1c5ea7801fe38",
+    ),
+    (
+        "war3map.wtg",
+        "462a4a0dc29b6b79b2057bc9dee77111999f38f791e5f6f330b8c2032f3a525a",
+    ),
+    (
+        "war3map.wct",
+        "817a39e80f222c7c091b464a46825b49d8b1acedce29ee4eb0843494961fba68",
+    ),
+    (
+        "war3map.wts",
+        "626942ff20859a1e2e09db52590e9479223374d16798c748ec9d62887ea4b58a",
+    ),
+    (
+        "war3map.imp",
+        "714bed7e92b14086295a9ba5c6b144e03e0d89efcbc52d986252111c79ca26b7",
+    ),
+    (
+        "war3mapMap.blp",
+        "d41155ba0c300b69dc4a63ead87c32e5106ccdc9244c3ffac855741bb62bb399",
+    ),
+];
+
+const LOSTTEMPLE_FILES: &[(&str, &str)] = &[
+    (
+        "war3map.w3e",
+        "7f5076f34953b5c0956c1c1e12ce458bea47d17e8d967b71a77796d243ff5e64",
+    ),
+    (
+        "war3map.w3i",
+        "f5ca69ad719b828d8c23bb9bf338da11c09566ca68de50fc3cffb9441a22b15a",
+    ),
+    (
+        "war3map.doo",
+        "49795615a3601045997150eb6aa1bd8a7581d4b8f25d09377c9c85fa7c9e2869",
+    ),
+    (
+        "war3map.wpm",
+        "052f112f743f1ebef853051cafed6e4a45b04926bf961823a78d84040b3fb99b",
+    ),
+    (
+        "war3map.shd",
+        "51db8ab7cc96078f302f2fdf45ad28340cbd640715ae68f7dba58d927f45f7ec",
+    ),
+    (
+        "war3map.j",
+        "63ea5cf9d47bb35f15673f41e46efece0ad67796a77efe3224bcb2c1c6b7dd08",
+    ),
+    (
+        "war3map.wtg",
+        "2746907d558fef806e1ab71097bab4c19d305a8ff3109743187c84132dd5a200",
+    ),
+    (
+        "war3map.wct",
+        "3b750afd14916e505379e3bd71947ce4765799d397995d2d765f0b0a0973af69",
+    ),
+    (
+        "war3mapMap.blp",
+        "f7a03062795e8f447a91d76a2c08d607b9bce64273ba372e9fce25404f66dda9",
+    ),
+];
+
+const GNOLLWOOD_FILES: &[(&str, &str)] = &[
+    (
+        "war3map.w3e",
+        "490da3473579e07d04d17feb3c5e9c36980deb90213f9fb0c883001e1fc16c56",
+    ),
+    (
+        "war3map.w3i",
+        "f1b9b5b5d161547bbb354f4068c5fce9e646b7dcb629d9a583d5ac46fd733a23",
+    ),
+    (
+        "war3map.doo",
+        "9022e04a121851599f6846db6b896abfdc404715a9937f9bafc852c2c261fcc6",
+    ),
+    (
+        "war3map.wpm",
+        "3e21ae90b624a716c287db0672d3540b919e8f1557ab14666575135e1e7fe421",
+    ),
+    (
+        "war3map.shd",
+        "d691b0f98210be20fada6465c26107480e3d7264d2f9bce9d747d8f2838627c2",
+    ),
+    (
+        "war3map.j",
+        "9d08dbd0eb1ab53b554262dd2a39f225a15ddb2063870647d50e880980c973f2",
+    ),
+    (
+        "war3map.wtg",
+        "2746907d558fef806e1ab71097bab4c19d305a8ff3109743187c84132dd5a200",
+    ),
+    (
+        "war3map.wct",
+        "3b750afd14916e505379e3bd71947ce4765799d397995d2d765f0b0a0973af69",
+    ),
+    (
+        "war3mapMap.blp",
+        "b5acbc4ac33288c8b4c3e0e5c160ca2902ff6082cc6cdb4c22bdb2378ede4a37",
+    ),
+];
+
+const DOTA_FILES: &[(&str, &str)] = &[
+    (
+        "war3map.w3e",
+        "bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7",
+    ),
+    (
+        "war3map.w3i",
+        "91613c2a26945ee795a080e4ea3504869d352498ef5c972e2200fe97e6d0b60d",
+    ),
+    (
+        "war3map.w3b",
+        "0147dba18af1a706008fc5db8b8064b66cc706f82a85c069347eca32842b3410",
+    ),
+    (
+        "war3map.w3d",
+        "06418c63899abf34f71485e0b304ecc291b627fa29aaa2b6b84c5135b3c625ff",
+    ),
+    (
+        "war3map.w3a",
+        "7795e7e64ea51a1bac05fceeff61a1584dedc089ab309194f7795b99ddf75a1e",
+    ),
+    (
+        "war3map.doo",
+        "d197d00644add4cb7256d372fd9d1ab691c3eacd21a99f2648f235d45e568712",
+    ),
+    (
+        "war3map.wpm",
+        "5d0fd514dc2f4a54bb9a19d0bbc99d90c3564307a9992a961634cbbab03ed319",
+    ),
+    (
+        "war3map.shd",
+        "f64e61abe427a717e9fc09b0b871da026ef2b926d03746530a6d490170083dd4",
+    ),
+    (
+        "war3map.wts",
+        "3d3420c6f8febaa5135c5bdda02c8736937a81df204a99cb91d5c8e33983b156",
+    ),
+    (
+        "war3mapMap.blp",
+        "aef8ab6857093e44119653715e37b94e06df682cb6726bc1470b1876fdeb52f8",
+    ),
+    (
+        "war3mapPreview.tga",
+        "be9ffa905a0f5a86f75e44b0affd7357c4d6e7b1cfbe5c5b76ed8202bb6c8912",
+    ),
+];
+
+/// 对战图可读全集（可读取口径实测勘正：E-0025 explode 在位时 wts 亦可读——
+/// 取证矩阵 ○ 是探针 explode 不展开的能力边界；RoC/TFT 对战图 wts 均在档，
+/// 内容为 TRIGSTR 键的中文回落值）。9 名基线集语义见 `mapload::MELEE_BASELINE`。
+const MELEE_READABLE: &[&str] = &[
+    "war3map.w3e",
+    "war3map.w3i",
+    "war3map.doo",
+    "war3map.wpm",
+    "war3map.shd",
+    "war3map.j",
+    "war3map.wtg",
+    "war3map.wct",
+    "war3map.wts",
+    "war3mapMap.blp",
+];
+
+const HUMAN01_PRESENT: &[&str] = &[
+    "war3map.w3e",
+    "war3map.w3i",
+    "war3map.w3u",
+    "war3map.doo",
+    "war3map.wpm",
+    "war3map.shd",
+    "war3map.j",
+    "war3map.wtg",
+    "war3map.wct",
+    "war3map.wts",
+    "war3map.imp",
+    "war3mapMap.blp",
+];
+
+const DOTA_PRESENT: &[&str] = &[
+    "war3map.w3e",
+    "war3map.w3i",
+    "war3map.w3b",
+    "war3map.w3d",
+    "war3map.w3a",
+    "war3map.doo",
+    "war3map.wpm",
+    "war3map.shd",
+    "war3map.wts",
+    "war3mapMap.blp",
+    "war3mapPreview.tga",
+];
+
+const SAMPLES: &[Sample] = &[
+    Sample {
+        container_sha256_alt: None,
+        disp: "roc-melee-2p-BootyBay",
+        src: Some(("war3.mpq", "(2)BootyBay.w3m")),
+        container_sha256: "6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d",
+        hm3w_name: b"Booty Bay",
+        unk18: 0,
+        hash_slots: 64,
+        block_entries: 17,
+        sector: 0x1000,
+        present: MELEE_READABLE,
+        files: BOOTY_FILES,
+    },
+    Sample {
+        container_sha256_alt: None,
+        disp: "roc-melee-8p-Battleground",
+        src: Some(("war3.mpq", "(8)Battleground.w3m")),
+        container_sha256: "6cae07fe5eef09e40fb52083b2f0cdfa12993d6d63a59a127520c1f0ba84f40c",
+        hm3w_name: b"Battleground",
+        unk18: 0x800,
+        hash_slots: 64,
+        block_entries: 17,
+        sector: 0x1000,
+        present: MELEE_READABLE,
+        files: BATTLEGROUND_FILES,
+    },
+    Sample {
+        container_sha256_alt: None,
+        disp: "roc-campaign-Human01",
+        src: Some(("war3.mpq", "Maps\\Campaign\\Human01.w3m")),
+        container_sha256: "641a31e689ad9381e84de5cf748857cb72f5f78f6077621f572987a8ecc1c081",
+        hm3w_name: "人类01".as_bytes(),
+        unk18: 0,
+        hash_slots: 64,
+        block_entries: 19,
+        sector: 0x1000,
+        present: HUMAN01_PRESENT,
+        files: HUMAN01_FILES,
+    },
+    Sample {
+        container_sha256_alt: None,
+        disp: "tft-melee-4p-LostTemple",
+        src: Some(("War3x.mpq", "(4)LostTemple.w3x")),
+        container_sha256: "158fa3387db9f734f03f140f3ff97fe7b3989a4f52bacb004dae850434391d2c",
+        hm3w_name: b"Lost Temple",
+        unk18: 4,
+        hash_slots: 64,
+        block_entries: 18,
+        sector: 0x1000,
+        present: MELEE_READABLE,
+        files: LOSTTEMPLE_FILES,
+    },
+    Sample {
+        container_sha256_alt: None,
+        disp: "tft-melee-6p-GnollWood",
+        src: Some(("War3x.mpq", "(6)GnollWood.w3x")),
+        container_sha256: "9453cabe0a3a536a392399b77788482abfc662f44ddc180f3a43e26f4f9e87a4",
+        hm3w_name: b"Gnoll Wood",
+        unk18: 0,
+        hash_slots: 64,
+        block_entries: 18,
+        sector: 0x1000,
+        present: MELEE_READABLE,
+        files: GNOLLWOOD_FILES,
+    },
+    Sample {
+        container_sha256_alt: Some(
+            "326d7ea8fb2bf20bd540259ebc3e80d398cf1be79fe1827691927c9008107495",
+        ),
+        disp: "custom-DotA683d",
+        src: None,
+        container_sha256: "f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c",
+        hm3w_name: b"DotA v6.83d",
+        unk18: 10,
+        hash_slots: 2048,
+        block_entries: 1298,
+        sector: 0x100_0000,
+        present: DOTA_PRESENT,
+        files: DOTA_FILES,
+    },
+];
+
+/// 容器字节（磁盘直读或外层 MPQ 按名提取；内存态，资产不入库）。
+fn container_bytes(sample: &Sample) -> Vec<u8> {
+    match sample.src {
+        None => {
+            let p = Path::new(CORPUS).join("../DotA v6.83d.w3x");
+            assert!(p.exists(), "缺基准语料 DotA v6.83d.w3x");
+            std::fs::read(&p).unwrap_or_else(|e| panic!("{} 读取失败: {e}", sample.disp))
+        }
+        Some((mpq_name, inner)) => {
+            let p = Path::new(CORPUS).join(mpq_name);
+            assert!(p.exists(), "缺基准语料 {mpq_name}");
+            let mut archive =
+                Archive::open(&p).unwrap_or_else(|e| panic!("{mpq_name} 打开失败: {e}"));
+            let crypt = CryptTable::new();
+            archive
+                .read_file(&crypt, inner.as_bytes())
+                .unwrap_or_else(|e| panic!("{} 提取失败: {e}", sample.disp))
+        }
+    }
+}
+
+#[test]
+fn containers_headers_and_nested_mpq() {
+    for s in SAMPLES {
+        let blob = container_bytes(s);
+        let got = hex(&sha256(&blob));
+        let alt_ok = s.container_sha256_alt.is_some_and(|a| a == got);
+        assert!(
+            got == s.container_sha256 || alt_ok,
+            "{}: 容器哈希 {} 不在登记身份集 {{ {} , {:?} }}（新身份须先登记）",
+            s.disp,
+            got,
+            s.container_sha256,
+            s.container_sha256_alt
+        );
+        let header = mapload::parse_hm3w(&blob).expect("HM3W 头解析");
+        assert_eq!(header.unk04, 0, "{}: @4 应为 0（六图一致）", s.disp);
+        assert_eq!(header.map_name, s.hm3w_name, "{}: @8 地图名", s.disp);
+        assert_eq!(header.unk18, s.unk18, "{}: @0x18 raw", s.disp);
+
+        let tmp = std::env::temp_dir().join(format!("mapload_e0212_{}.tmp", s.disp));
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let map =
+            mapload::MapArchive::open(&tmp).unwrap_or_else(|e| panic!("{}: 打开失败: {e}", s.disp));
+        assert_eq!(map.header, header, "{}: MapArchive 头一致", s.disp);
+        assert_eq!(
+            map.archive.header.hash_size, s.hash_slots,
+            "{}: hash 槽数",
+            s.disp
+        );
+        assert_eq!(
+            map.archive.header.block_count, s.block_entries,
+            "{}: block 条目数",
+            s.disp
+        );
+        assert_eq!(map.archive.sector_size(), s.sector, "{}: 扇区尺寸", s.disp);
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+#[test]
+fn presence_matrix_24_names() {
+    for s in SAMPLES {
+        let blob = container_bytes(s);
+        let expect: HashSet<&str> = s.present.iter().copied().collect();
+        let tmp = std::env::temp_dir().join(format!("mapload_e0212_pm_{}.tmp", s.disp));
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = mapload::MapArchive::open(&tmp).expect("打开");
+        for name in mapload::PROBE_NAMES {
+            // 可读取口径（取证矩阵与引擎 279 失败面同口径；hash 条目口径
+            // 见 MapArchive::contains 文档——BootyBay wts 有条目但读失败）。
+            assert_eq!(
+                map.read(name.as_bytes()).is_ok(),
+                expect.contains(name),
+                "{}: 在档性矩阵（可读取口径）不符 @ {name}",
+                s.disp
+            );
+        }
+        // 逐文件表（登记哈希者）应是可读集的子集；wts 于四张 melee 图可读
+        // 但取证未登记哈希（探针能力边界），不入 files。
+        for (name, _) in s.files {
+            assert!(
+                expect.contains(name),
+                "{}: 逐文件表 {name} 不在可读集",
+                s.disp
+            );
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+#[test]
+fn per_file_sha256_all_hits() {
+    for s in SAMPLES {
+        let blob = container_bytes(s);
+        let tmp = std::env::temp_dir().join(format!("mapload_e0212_pf_{}.tmp", s.disp));
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = mapload::MapArchive::open(&tmp).expect("打开");
+        for (name, expect) in s.files {
+            let data = map
+                .read(name.as_bytes())
+                .unwrap_or_else(|e| panic!("{}: {name} 读取失败: {e}", s.disp));
+            assert_eq!(
+                hex(&sha256(&data)),
+                *expect,
+                "{}: {name} sha256 与摘要不符",
+                s.disp
+            );
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+/// 格式头族逐图断言（摘要「格式头字节面」判读行 + version 稳定性表）。
+type FmtExpect = (
+    &'static str,
+    (u32, u32, u32),
+    (u32, u32, u32),
+    (u32, u32, [u8; 4]),
+    (u32, u32),
+);
+
+#[test]
+fn format_headers_six_maps() {
+    // (disp, w3e(version,unk08,unk12), w3i(version,lead04,lead08),
+    //  doo(version,count,first_fourcc), wpm(field08,field12))
+    let expect: &[FmtExpect] = &[
+        (
+            "roc-melee-2p-BootyBay",
+            (11, 76, 1536),
+            (18, 28, 4422),
+            (7, 9, *b"LTlt"),
+            (768, 384),
+        ),
+        (
+            "roc-melee-8p-Battleground",
+            (11, 87, 1536),
+            (18, 20, 4428),
+            (7, 9, *b"WTtw"),
+            (640, 640),
+        ),
+        (
+            "roc-campaign-Human01",
+            (11, 332, 1536),
+            (18, 405, 4448),
+            (7, 9, *b"LTlt"),
+            (384, 384),
+        ),
+        (
+            "tft-melee-4p-LostTemple",
+            (11, 73, 2304),
+            (25, 77, 6030),
+            (8, 11, *b"WTst"),
+            (640, 640),
+        ),
+        (
+            "tft-melee-6p-GnollWood",
+            (11, 76, 1536),
+            (25, 27, 6031),
+            (8, 11, *b"LTlt"),
+            (640, 640),
+        ),
+        (
+            "custom-DotA683d",
+            (11, 323, 2304),
+            (25, 23226, 6052),
+            (7, 11, *b"ATtr"),
+            (512, 512),
+        ),
+    ];
+    let by_disp = |d: &str| SAMPLES.iter().find(|s| s.disp == d).unwrap();
+    for (disp, w3e, w3i, doo, wpm) in expect {
+        let blob = container_bytes(by_disp(disp));
+        let tmp = std::env::temp_dir().join(format!("mapload_e0212_fh_{}.tmp", disp));
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = mapload::MapArchive::open(&tmp).expect("打开");
+
+        let w3e_raw = map.read(b"war3map.w3e").unwrap();
+        let h = mapload::parse_w3e(&w3e_raw).expect("w3e 头");
+        assert_eq!((h.version, h.unk08, h.unk12), *w3e, "{disp}: w3e 头");
+
+        let w3i_raw = map.read(b"war3map.w3i").unwrap();
+        let h = mapload::parse_w3i(&w3i_raw).expect("w3i 头");
+        assert_eq!((h.version, h.lead04, h.lead08), *w3i, "{disp}: w3i 头");
+
+        let doo_raw = map.read(b"war3map.doo").unwrap();
+        let h = mapload::parse_doo(&doo_raw).expect("doo 头");
+        assert_eq!((h.version, h.count, h.first_fourcc), *doo, "{disp}: doo 头");
+
+        let wpm_raw = map.read(b"war3map.wpm").unwrap();
+        let h = mapload::parse_wpm(&wpm_raw).expect("wpm 头");
+        assert_eq!(h.unk04, 0, "{disp}: wpm @4 恒 0（六图）");
+        assert_eq!((h.field08, h.field12), *wpm, "{disp}: wpm @8/@12");
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+/// w3i 字符串域 cstr 机械读（@12 起变长连排）+ 对象族头 + 版本门。
+#[test]
+fn w3i_strings_object_mods_and_version_gate() {
+    // v18 家族四串（摘要判读行）。
+    let cstr_cases: &[(&str, &[&[u8]])] = &[
+        (
+            "roc-melee-2p-BootyBay",
+            &[
+                b"TRIGSTR_003",
+                b"TRIGSTR_006",
+                b"TRIGSTR_005",
+                b"TRIGSTR_004",
+            ],
+        ),
+        (
+            "roc-melee-8p-Battleground",
+            &[
+                b"TRIGSTR_000",
+                b"TRIGSTR_003",
+                b"TRIGSTR_002",
+                b"TRIGSTR_001",
+            ],
+        ),
+        (
+            "roc-campaign-Human01",
+            &[
+                b"TRIGSTR_043",
+                b"TRIGSTR_046",
+                b"TRIGSTR_073",
+                b"TRIGSTR_044",
+            ],
+        ),
+    ];
+    let by_disp = |d: &str| SAMPLES.iter().find(|s| s.disp == d).unwrap();
+    for (disp, want) in cstr_cases {
+        let blob = container_bytes(by_disp(disp));
+        let tmp = std::env::temp_dir().join("mapload_e0212_w3i.tmp");
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = mapload::MapArchive::open(&tmp).expect("打开");
+        let w3i = map.read(b"war3map.w3i").unwrap();
+        assert_eq!(&mapload::w3i_cstrs(&w3i, 4), want, "{disp}: w3i cstr 域");
+        let _ = std::fs::remove_file(&tmp);
+    }
+
+    // 对象族（ver@0+count@4+首记录 4CC@8）：Human01 w3u、DotA w3b/w3d/w3a。
+    let obj_cases: &[(&str, &str, u32, u32, [u8; 4])] = &[
+        ("roc-campaign-Human01", "war3map.w3u", 1, 11, *b"nban"),
+        ("custom-DotA683d", "war3map.w3b", 2, 2, *b"ATtr"),
+        ("custom-DotA683d", "war3map.w3d", 2, 29, *b"AOob"),
+        // 摘要判读 0x554=1364（e0212.md 索引 0x544 为转录错位，本测试钉摘要值）。
+        ("custom-DotA683d", "war3map.w3a", 2, 1364, *b"A00Y"),
+    ];
+    for (disp, name, ver, count, orig) in obj_cases {
+        let blob = container_bytes(by_disp(disp));
+        let tmp = std::env::temp_dir().join("mapload_e0212_obj.tmp");
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = mapload::MapArchive::open(&tmp).expect("打开");
+        let raw = map.read(name.as_bytes()).unwrap();
+        let h = mapload::parse_object_mod(&raw).unwrap_or_else(|| panic!("{name} 头"));
+        assert_eq!(
+            (h.version, h.count, h.first_orig),
+            (*ver, *count, *orig),
+            "{disp}/{name}: 对象族头"
+        );
+        let _ = std::fs::remove_file(&tmp);
+    }
+
+    // w3i 版本门（FUN_6f708620：ver>0x19 失败）：25 过、26 拒。
+    assert!(mapload::w3i_version_gate(25));
+    assert!(!mapload::w3i_version_gate(26));
+    let mut v26 = [0u8; 12];
+    v26[0..4].copy_from_slice(&26u32.to_le_bytes());
+    assert!(mapload::parse_w3i(&v26).is_none(), "ver=26 应被版本门拒");
+    let mut v25 = [0u8; 12];
+    v25[0..4].copy_from_slice(&25u32.to_le_bytes());
+    assert_eq!(mapload::parse_w3i(&v25).map(|h| h.version), Some(25));
+}
+
+/// Game.dll .rdata 锚（e0212.md 事实A5 表；串内容与 8 槽扩展名表字节对合）。
+#[test]
+fn game_dll_rdata_anchors() {
+    let path = Path::new(CORPUS).join("Game.dll");
+    assert!(path.exists(), "缺基准目标 Game.dll");
+    let data = std::fs::read(&path).expect("Game.dll 读取失败");
+    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 身份门");
+    let image = PeImage::parse(&data).expect("PE 解析");
+
+    let cstr_at = |va: u32, want: &str| {
+        let rva = image.va_to_rva(va).expect("VA→RVA");
+        assert_eq!(image.cstr(rva, 16).unwrap_or(""), want, "锚 @{va:#x}");
+    };
+    cstr_at(loadchain::STR_WAR3MAP, "war3map");
+    cstr_at(loadchain::STR_FMT_SSS, "%s%s");
+    cstr_at(loadchain::STR_WTS_EXT, ".wts");
+    // 扩展名槽表字节实况 4 槽（本刀零桥直读勘正 e0212.md A5「8 槽」描述；
+    // 其后相邻槽为 'Human'/'tElf'/'Demon'/campaign 串，非本表——
+    // 8 扩展名校验集证据=A4 编排 8 引用站，本锚只钉 4 个字节实证槽）。
+    for (i, ext) in [".w3e", ".doo", ".w3b", ".w3a"].iter().enumerate() {
+        cstr_at(loadchain::EXT_TABLE + (i as u32) * 16, ext);
+    }
+    // 相邻串非表成员的负断言（槽 4 起异族）。
+    cstr_at(loadchain::EXT_TABLE + 4 * 16, "Human");
+}
+
+/// 名表自洽：校验装载名拼装（"%s%s" {"war3map",ext}）与探查表互证。
+#[test]
+fn checksum_names_compose() {
+    for ext in mapload::CHECKSUM_EXTS {
+        let name = mapload::checksum_file_name(ext);
+        assert!(
+            mapload::PROBE_NAMES.contains(&name.as_str()),
+            "拼装载名 {name} 应在探查表"
+        );
+    }
+    // MELEE_BASELINE ⊆ PROBE_NAMES。
+    for name in mapload::MELEE_BASELINE {
+        assert!(
+            mapload::PROBE_NAMES.contains(&name),
+            "基线名 {name} 缺席探查表"
+        );
+    }
+    // 校验集不含 .w3i（事实A4：8 文件校验集≠基线集——w3i 走查但不入校验）。
+    assert!(!mapload::CHECKSUM_EXTS.contains(&".w3i"));
+}

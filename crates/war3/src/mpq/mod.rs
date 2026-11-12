@@ -158,8 +158,11 @@ pub struct Archive {
     pub hash_table: Vec<HashEntry>,
     pub block_table: Vec<BlockEntry>,
     /// "MPQ\x1a" 的档内偏移（FUN_15020af0 扫描结果；文件密钥调整用它）。
-    /// 当前仅支持档首即 magic 的基准档形态（war3.mpq），恒 0。
+    /// 基准档形态（war3.mpq）恒 0；嵌套档（E-0212 地图容器）偏移语义见 [`Archive::open_at`]。
     archive_pos: u32,
+    /// MPQ 头在宿主文件中的绝对偏移（E-0212 增补：HM3W 地图容器内嵌 MPQ@0x200，
+    /// 六图一致）。block 表/扇区表偏移字段相对 MPQ 头，读取时统一加此基。
+    base: u64,
     file: std::fs::File,
 }
 
@@ -167,22 +170,30 @@ impl Archive {
     /// 打开归档：档首 v0 头 + 双表读取解密（FUN_15020af0 转录；档首即 magic 的
     /// 基准档路径——War3.mpq 无 UserData 前缀，E-0006 §四实测）。
     pub fn open(path: &std::path::Path) -> std::io::Result<Self> {
+        Self::open_at(path, 0)
+    }
+
+    /// 在宿主文件 `base` 偏移处打开内嵌 MPQ（E-0212 事实C：HM3W 地图容器统一
+    /// 内嵌 MPQ 头@0x200）。取证侧等价实现=切出 MPQ 起始按 0 基打开
+    /// （probe_e0212_fmt.py），此处免复制直读。0x20000 密钥调整用 block 表
+    /// offset 字段原值（相对 MPQ 头），与 base 无关——archive_pos 保持 0。
+    pub fn open_at(path: &std::path::Path, base: u64) -> std::io::Result<Self> {
         use std::io::{Read, Seek, SeekFrom};
         let mut file = std::fs::File::open(path)?;
         let mut head = [0u8; 32];
-        file.seek(SeekFrom::Start(0))?;
+        file.seek(SeekFrom::Start(base))?;
         file.read_exact(&mut head)?;
         let header =
             parse_header_v0(&head).ok_or_else(|| std::io::Error::other("MPQ magic/头解析失败"))?;
         let crypt = CryptTable::new();
 
         let mut hbuf = vec![0u8; header.hash_size as usize * 16];
-        file.seek(SeekFrom::Start(header.hash_table_pos as u64))?;
+        file.seek(SeekFrom::Start(base + header.hash_table_pos as u64))?;
         file.read_exact(&mut hbuf)?;
         let hash_table = parse_hash_table(&mut hbuf, &crypt);
 
         let mut bbuf = vec![0u8; header.block_count as usize * 16];
-        file.seek(SeekFrom::Start(header.block_table_pos as u64))?;
+        file.seek(SeekFrom::Start(base + header.block_table_pos as u64))?;
         file.read_exact(&mut bbuf)?;
         let block_table = parse_block_table(&mut bbuf, &crypt);
 
@@ -191,6 +202,7 @@ impl Archive {
             hash_table,
             block_table,
             archive_pos: 0,
+            base,
             file,
         })
     }
@@ -250,7 +262,8 @@ impl Archive {
         if block.compression() == 0 {
             // 非压缩：数据在 offset 处，长 real_size（FUN_15020830 直读路径）。
             let mut out = vec![0u8; block.real_size as usize];
-            self.file.seek(SeekFrom::Start(block.offset as u64))?;
+            self.file
+                .seek(SeekFrom::Start(self.base + block.offset as u64))?;
             self.file.read_exact(&mut out)?;
             return Ok(out);
         }
@@ -284,7 +297,8 @@ impl Archive {
         // 0x200 族：盘上布局 = 扇区偏移表 + 各扇区数据（FUN_1501fbe0）。
         let n = (block.real_size as usize + sector - 1) / sector; // FUN_15022d20 SFile.cpp:0x122e
         let mut raw = vec![0u8; block.disk_size as usize];
-        self.file.seek(SeekFrom::Start(block.offset as u64))?;
+        self.file
+            .seek(SeekFrom::Start(self.base + block.offset as u64))?;
         self.file.read_exact(&mut raw)?;
         // E-0043：0x04000000（扇区 CRC）时扇区偏移表尾部多一个 dword（全档 CRC），
         // 表体为 4*(n+2) 字节；偏移项仍是前 n+1 个，故「按表取值」的读法不变。
@@ -349,7 +363,8 @@ impl Archive {
     ) -> std::io::Result<Vec<u8>> {
         use std::io::{Read, Seek, SeekFrom};
         let mut data = vec![0u8; block.disk_size as usize];
-        self.file.seek(SeekFrom::Start(block.offset as u64))?;
+        self.file
+            .seek(SeekFrom::Start(self.base + block.offset as u64))?;
         self.file.read_exact(&mut data)?;
         if block.flags & FLAG_ENCRYPTED != 0 {
             crypt.decrypt(&mut data, key); // 单块单元无扇区序号，直接用文件键
