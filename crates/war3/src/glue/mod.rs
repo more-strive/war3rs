@@ -26,6 +26,12 @@
 //! 工厂链/SetScreen 状态机/延迟切屏闭环/首批四屏构建器）。
 //! 广播三族 31-33/上冒对 34-35/槽9 面/槽19 命中 walker/构建器装载路径/
 //! 槽14 覆写三例）。
+//! 2026-11-12 消费窗线三追加：[`cases`] 第十二面（E-0192/E-0167 消费——
+//! 对局内 ESC 三 Panel 45 case+MainPanel +0x168 状态机 FDF 实名域+
+//! OptionsPanel 四 tab 状态名域）、[`bnet`] ChatPanel 67 路深语义名表
+//! （E-0118 case 语义摘要消费）、[`netglue`] 第十三面（E-0109 事实⑥×
+//! keybodies 两屏 case→分发体逐语义+E-0200 全谱名表）、[`builders`]
+//! 追加段（E-0188/E-0168——CTextFrame 42 站→38 宿主逐屏落名）。
 
 pub mod builders;
 pub mod cases;

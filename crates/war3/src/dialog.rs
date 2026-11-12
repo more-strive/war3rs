@@ -951,3 +951,61 @@ pub fn all_rows() -> impl Iterator<Item = &'static ClassRow> {
 pub fn find(name: &str) -> Option<&'static ClassRow> {
     all_rows().find(|row| row.name == name)
 }
+
+// ---------------------------------------------------------------------------
+// 第十四面：JASS 类型 ID 码域→语料对合（E-0178 H2/E-0197 事实③ 消费 +
+// E-0191 签名串族 + 语料侧 common.j（E-0130 生效档清单登记
+// `Scripts\common.j`，War3Patch.mpq 166690B sha256 9cb04da1…），
+// 2026-11-12 消费窗线三④）。
+//
+// 码域事实（E-0178 H2）：CAgent vt 0x6f950bd0 槽 7=类型 ID getter（return
+// 0x2b616761）、槽 6=JASS 方法分发器（0x2b61676c 门 + param_1 四字符码
+// switch）；E-0197 事实③：码域=JASS 类型 ID 命名空间（域级定案）。
+// **解码规则未证**：码→语料类型名的映射规则不在库（'aga+'/'lga+' 与
+// common.j 类型名的逐码对合=登记未决，不猜）；本面只承载码域常量 +
+// **可证的签名串侧对合**（E-0191 句柄记号 ↔ 语料 type 声明，互证测试在
+// tests/dialog_jass_corpus_e0197.rs 活档三向）。
+// ---------------------------------------------------------------------------
+
+/// CAgent 类型 ID（'aga+'，小端字节 `61 67 61 2b`；E-0178 H2 槽7 全体）。
+pub const JASS_TYPE_ID_CAGENT: u32 = 0x2b61_6761;
+
+/// JASS 方法分发器门码（'lga+'；E-0178 H2 槽6/E-0197 事实③ 同域）。
+pub const JASS_DISPATCH_GATE: u32 = 0x2b61_676c;
+
+/// 签名串句柄类型记号前缀（E-0191 串普查口径：`(I)Haidifficulty;`/
+/// `(Hgamedifficulty;)V` 中 `H+类型名` = 句柄类型参数/返回记法）。
+pub const SIG_HANDLE_PREFIX: u8 = b'H';
+
+/// 签名串侧可证对合行：Game.dll 签名串记号（E-0191 串普查在档）↔ 语料
+/// common.j `type` 声明名。对合判据=记号去 `H` 前缀后恰为语料类型名。
+pub const SIG_ALIGNED_TYPES: [(&str, &str); 2] = [
+    ("Haidifficulty", "aidifficulty"),
+    ("Hgamedifficulty", "gamedifficulty"),
+];
+
+/// 签名串锚全文（E-0191 串普查原样；字节级复现见互证测试）。
+pub const SIG_STRING_ANCHORS: [&str; 2] = ["(I)Haidifficulty;", "(Hgamedifficulty;)V"];
+
+/// JASS 原语族名（E-0191 串普查 SetGameDifficulty/GetGameDifficulty/
+/// GetDefaultDifficulty/SetDefaultDifficulty/GetAIDifficulty/
+/// ConvertAIDifficulty/ConvertGameDifficulty；语料侧声明在 common.j，
+/// 语料↔二进制逐名对合=互证测试）。
+pub const JASS_DIFFICULTY_NATIVES: [&str; 7] = [
+    "SetGameDifficulty",
+    "GetGameDifficulty",
+    "GetDefaultDifficulty",
+    "SetDefaultDifficulty",
+    "GetAIDifficulty",
+    "ConvertAIDifficulty",
+    "ConvertGameDifficulty",
+];
+
+/// 按签名记号查语料类型名（去 `H` 前缀判据；未登记记号返回 None——
+/// 码域其余部分保持码域级，不猜）。
+pub fn sig_aligned_type(sig: &str) -> Option<&'static str> {
+    SIG_ALIGNED_TYPES
+        .iter()
+        .find(|(s, _)| *s == sig)
+        .map(|(_, ty)| *ty)
+}

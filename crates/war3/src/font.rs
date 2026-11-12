@@ -1407,6 +1407,87 @@ pub const FONT_REGISTRY_FILL_SITES: [u32; 2] = [0x6F0C_88A9, 0x6F0C_8B5D];
 /// "Fonts" 死串三址（.text abs32 零引用；E-0096 未决③收口）。
 pub const FONTS_DEAD_STR_VAS: [u32; 3] = [0x6F97_963C, 0x6F95_A2CE, 0x6FA6_3597];
 
+// ---------------------------------------------------------------------------
+// 追加段：FontFlags 八名表 + 位重映射链 + 斜体/0x80 写面（E-0111 事实③④ +
+// E-0188 事实④ 消费，2026-11-12 消费窗线三⑥）。
+//
+// 证据：E-0111 事实③（八名表 0x6f959c98 全 dump：16 dword {名指针, 旗标位}×8，
+// 读名器 FUN_6f081920=strtok(分隔串 0x6f956d8c)+逐名 Ordinal_508 比对；语料
+// 42 处 FontFlags 仅用 FIXEDSIZE/PASSWORDFIELD 两名互证）、事实④（旗标位→
+// 引擎位重映射链 FUN_6f0a9620 侧 + FUN_6f17e9c0 二次重映射 + 合成位）、
+// E-0188 事实④（0x80 设置点=FontFlags 属性值→帧字段写面——即
+// `crate::fdf::fields` 已产品化消费域，非独立代码站）。
+//
+// **不冒充运行期结论**：「非 glue 链运行期可达性」=静态不可闭项，保持
+// 形状级并沿留（E-0188 事实④ 原文），本面不落任何运行期行为。
+// ---------------------------------------------------------------------------
+
+/// FontFlags 名表 VA（16 dword = {名 VA, 位}×8；E-0111 事实③）。
+pub const FONTFLAGS_TABLE_VA: u32 = 0x6f959_c98;
+/// 名表读名器（strtok+Ordinal_508 比对；E-0111 事实③）。
+pub const FONTFLAGS_READER_FN: u32 = 0x6f081_920;
+/// strtok 分隔串 VA（E-0111 事实③）。
+pub const FONTFLAGS_DELIM_VA: u32 = 0x6f956_d8c;
+
+/// FontFlags 名→旗标位（表序=E-0111 事实③ dump 原序；零桥活档复验在
+/// tests/fontflags_e0111_e0188.rs）。
+pub const FONTFLAGS_TABLE: [(&str, u32); 8] = [
+    ("FIXEDSIZE", 0x8),
+    ("PASSWORDFIELD", 0x100),
+    ("FIXEDCOLOR", 0x10),
+    ("NONPROPORTIONAL", 0x20),
+    ("HIGHLIGHTONMOUSEOVER", 0x200),
+    ("NOWRAP", 0x1),
+    ("IGNORECOLORCODES", 0x1000),
+    ("IGNORENEWLINES", 0x2000),
+];
+
+/// 旗标位→引擎位重映射（帧对象侧消费链，源 this+0x1f0 解引用；E-0111 事实④）。
+pub const FONTFLAGS_TO_ENGINE: [(u32, u32); 9] = [
+    (0x1, 0x40),
+    (0x4, 0x100),
+    (0x8, 0x200),
+    (0x10, 0x400),
+    (0x20, 0x800),
+    (0x400, 0x1000),
+    (0x800, 0x2000),
+    (0x1000, 0x4000), // IGNORECOLORCODES→禁色合成位
+    (0x2000, 0x8000), // IGNORENEWLINES→禁行断合成位
+];
+
+/// 布局引擎侧二次重映射（FUN_6f17e9c0；E-0111 事实④）。
+pub const ENGINE_TO_LAYOUT: [(u32, u32); 9] = [
+    (0x100, 1),
+    (0x40, 2),
+    (0x200, 4),
+    (0x400, 8),
+    (0x800, 0x10),
+    (0x1000, 0x200),
+    (0x2000, 0x400),
+    (0x4000, 0x800),  // 禁色→colorDisable
+    (0x8000, 0x1000), // 禁行断→newlineDisable
+];
+
+/// 帧对象旗标源字段（this+0x1f0 解引用；cache +0x228、失效位 +0x224；E-0111 事实④）。
+pub const FONTFLAGS_FRAME_FIELD: u32 = 0x1f0;
+/// 二次重映射体（E-0111 事实④）。
+pub const FONTFLAGS_LAYOUT_REMAP_FN: u32 = 0x6f17e_9c0;
+
+/// 按名查旗标位。
+pub fn fontflags_flag(name: &str) -> Option<u32> {
+    FONTFLAGS_TABLE
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, f)| *f)
+}
+
+/// 引擎位 0x80=斜体切变钩（FUN_6f0d6650 原点施加尾 &0x80 切变——E-0128 体）。
+///
+/// **源侧旗标名未证**：八名表无 0x80 位对应名（E-0111 新未决 d「引擎位 1/斜体
+/// 源侧名」沿留）；E-0188 事实④：0x80 设置点=FontFlags 属性值→帧字段写面
+/// （`crate::fdf::fields` MASK 契约族已产品化承载），非独立代码站。
+pub const ENGINE_ITALIC_BIT: u32 = 0x80;
+
 #[cfg(test)]
 mod tests {
     use super::*;
