@@ -1,0 +1,11 @@
+{
+  "label": "e2219d-drain",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78b7a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78b7a0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f78b7a0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78b8c0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78b8c0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f78b8c0"}}
+  ]
+}

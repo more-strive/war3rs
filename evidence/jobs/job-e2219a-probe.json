@@ -1,0 +1,6 @@
+{
+  "label": "e2219a-probe",
+  "calls": [
+    {"tool": "read_bytes", "args": {"address": "0x6f156850", "length": 16}}
+  ]
+}

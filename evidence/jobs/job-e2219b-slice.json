@@ -1,0 +1,15 @@
+{
+  "label": "e2219b-slice",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f156850"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f156850"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f156850"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f2f2530"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2f2530"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78b0a0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78b0a0"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f78b0a0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f30c590"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f2f2240"}}
+  ]
+}

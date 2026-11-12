@@ -1,0 +1,9 @@
+{
+  "label": "e2219e-turnwalk",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f3098d0"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f3098d0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78b430"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78b260"}}
+  ]
+}

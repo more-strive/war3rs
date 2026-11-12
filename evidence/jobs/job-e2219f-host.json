@@ -1,0 +1,7 @@
+{
+  "label": "e2219f-host",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f310c80"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f310c80"}}
+  ]
+}

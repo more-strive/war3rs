@@ -1,0 +1,11 @@
+{
+  "label": "e2219c-inflate",
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78be70"}},
+    {"tool": "procedure_callers", "args": {"procedure": "0x6f78be70"}},
+    {"tool": "procedure_callees", "args": {"procedure": "0x6f78be70"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f78b6b0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f771a66"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f120622"}}
+  ]
+}
