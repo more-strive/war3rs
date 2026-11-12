@@ -22,6 +22,8 @@
 //! 第十面 [`evtchain`]（E-0101 控件事件号起源链：注册对三步链→观察者绑定→
 //! fire 守卫→屏槽3 派发 + 槽7 激活/槽66 可见性传播机制模型）。
 //! 第十一面 [`hostface`]（E-0094 余面：消息宿主面机制——槽3 基线转发/
+//! 运行期面 [`screenmgr`]（P1 线一刀③：CGlueMgr 运行期屏幕管理器——
+//! 工厂链/SetScreen 状态机/延迟切屏闭环/首批四屏构建器）。
 //! 广播三族 31-33/上冒对 34-35/槽9 面/槽19 命中 walker/构建器装载路径/
 //! 槽14 覆写三例）。
 
@@ -35,6 +37,7 @@ pub mod bnet;
 pub mod hostface;
 pub mod netglue;
 pub mod overrides;
+pub mod screenmgr;
 pub mod setscreen;
 pub mod vtables;
 

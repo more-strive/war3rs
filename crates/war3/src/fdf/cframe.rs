@@ -232,25 +232,13 @@ pub enum FrameEvent {
     /// CObserver ctor：12B {vftable, +4=0, +8=0}。
     ObserverInit,
     /// CLayer ctor：vftable + 链表头自指 + 树指针 + 实参存放。
-    LayerInit {
-        arg_a: u32,
-        arg_b: u32,
-    },
+    LayerInit { arg_a: u32, arg_b: u32 },
     /// CLayer ctor 尾调 SetParent（父标志门 `(父+0xb0)&3`）。
-    LayerTailSetParent {
-        parent: Option<u32>,
-        gate: u32,
-    },
+    LayerTailSetParent { parent: Option<u32>, gate: u32 },
     /// CFrame ctor：双 vftable + 0x47-0x59 清零 + alpha 继承。
-    FrameInit {
-        vt_main: u32,
-        vt_sub: u32,
-    },
+    FrameInit { vt_main: u32, vt_sub: u32 },
     /// 构造期 alpha 继承（父 +0x114 → 自身 face+0x60；父空=不继承）。
-    AlphaInherited {
-        from: Option<u32>,
-        value: f32,
-    },
+    AlphaInherited { from: Option<u32>, value: f32 },
     /// SetParent（FUN_6f09d2b0 全序：RemoveChild→计数交接→+0x20 写→AddChild）。
     SetParent {
         child: u32,
@@ -264,55 +252,27 @@ pub enum FrameEvent {
         remaining: u32,
     },
     /// 旧父计数归零 → 虚槽0 释放（deleting dtor 43B 形）。
-    ReleasedAtZero {
-        frame: u32,
-    },
+    ReleasedAtZero { frame: u32 },
     /// AddChild（LAYERNODE 头插 +0x18；子 +4 计数交接；FUN_6f09c7e0 通知=
     /// 残沿仅登记不实现）。
-    AddChild {
-        parent: u32,
-        child: u32,
-    },
+    AddChild { parent: u32, child: u32 },
     /// RemoveChild（走 +0x1c 链 node+0xc 匹配 → 节点池归还）。
-    RemoveChild {
-        parent: u32,
-        child: u32,
-    },
+    RemoveChild { parent: u32, child: u32 },
     /// `CFrame::SetAlpha`：ε 门通过（`|新−face+0x60| ≥ ε`）→ 设值/清有效门/
     /// 插失效环。
-    AlphaSet {
-        frame: u32,
-        value: f32,
-    },
+    AlphaSet { frame: u32, value: f32 },
     /// ε 门未通过（值等近，无动作）。
-    AlphaGateBlocked {
-        frame: u32,
-        value: f32,
-    },
+    AlphaGateBlocked { frame: u32, value: f32 },
     /// SetAlpha 子帧传播（逐子次表 slot5 递归）。
-    AlphaPropagated {
-        from: u32,
-        to: u32,
-    },
+    AlphaPropagated { from: u32, to: u32 },
     /// 定义树侧挂接（FUN_6f071cf0：AUCHILDNODE@+0x40 头插）。
-    DefAttach {
-        parent: u32,
-        child: u32,
-    },
+    DefAttach { parent: u32, child: u32 },
     /// 名字登记（插入侧；调用方全景=E-0166 未决⑤沿留，形状登记）。
-    NameRegistered {
-        name: String,
-        frame: u32,
-    },
+    NameRegistered { name: String, frame: u32 },
     /// 名字命中（FUN_6f09ef40 纯查）。
-    NameFound {
-        name: String,
-        frame: u32,
-    },
+    NameFound { name: String, frame: u32 },
     /// 析构（nd-dtor：链摘除 + 计数释放 + 编译单元锚 "CFrame.cpp",0x10d）。
-    Destroyed {
-        frame: u32,
-    },
+    Destroyed { frame: u32 },
 }
 
 // ─────────────────────────
@@ -446,7 +406,9 @@ impl FrameArena {
     }
 
     pub fn alive(&self, id: FrameId) -> bool {
-        self.slots.get(id.0 as usize).is_some_and(|s| s.body.is_some())
+        self.slots
+            .get(id.0 as usize)
+            .is_some_and(|s| s.body.is_some())
     }
 
     /// 名字查帧（FUN_6f09ef40 纯查语义：未命中返 `None`，不建入）。
@@ -655,7 +617,8 @@ impl FrameArena {
     pub fn set_alpha(&mut self, id: FrameId, value: f32) {
         let current = self.slot(id).face.value;
         if ALPHA_EPS > (value - current).abs() {
-            self.log.push(FrameEvent::AlphaGateBlocked { frame: id.0, value });
+            self.log
+                .push(FrameEvent::AlphaGateBlocked { frame: id.0, value });
             return;
         }
         self.face_set_value(id, value);
@@ -707,7 +670,6 @@ impl FrameArena {
     pub fn parent(&self, id: FrameId) -> Option<FrameId> {
         self.slot(id).parent
     }
-
 }
 
 impl FrameBody {
@@ -783,6 +745,20 @@ impl FrameArena {
             self.build_child(id, child);
         }
         id
+    }
+
+    /// 在既有父帧下挂定义树投影子树（屏对象根=CScreenFrame 族帧，FDF 子帧
+    /// 挂其下；FUN_6f071cf0 定义树侧挂 + 运行时 SetParent 同工位）。返回
+    /// 顶层新帧（Layer 折叠节点不产生新帧）。
+    pub fn attach_defs(&mut self, parent: FrameId, node: &DefNode) -> Vec<FrameId> {
+        let mut out = Vec::new();
+        for child in &node.children {
+            let id = self.build_child(parent, child);
+            if id != parent {
+                out.push(id);
+            }
+        }
+        out
     }
 
     fn build_child(&mut self, parent: FrameId, node: &DefNode) -> FrameId {
@@ -969,7 +945,14 @@ mod tests {
     #[test]
     fn ctor_chain_event_order() {
         let mut a = FrameArena::new();
-        let root = a.frame_new(None, 9, 0x2a, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let root = a.frame_new(
+            None,
+            9,
+            0x2a,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         assert_eq!(
             a.log,
             vec![
@@ -992,23 +975,31 @@ mod tests {
     #[test]
     fn ctor_with_parent_inherits_alpha_and_refs() {
         let mut a = FrameArena::new();
-        let p = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let p = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         a.log.clear();
         a.set_alpha(p, 0.75);
         a.log.clear();
-        let c = a.frame_new(Some(p), 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let c = a.frame_new(
+            Some(p),
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         // 事件序（跳过 ctor 三段 ObserverInit/LayerInit/FrameInit）：
         // LayerTailSetParent → RefTransfer(父++) → SetParent → RefTransfer(子++)
         // → AddChild → AlphaInherited。
         let tail = &a.log[3..];
         assert!(matches!(tail[0], FrameEvent::LayerTailSetParent { .. }));
-        assert!(matches!(
-            tail[1],
-            FrameEvent::RefTransfer {
-                delta: 1,
-                ..
-            }
-        ));
+        assert!(matches!(tail[1], FrameEvent::RefTransfer { delta: 1, .. }));
         assert!(matches!(
             tail[2],
             FrameEvent::SetParent {
@@ -1038,9 +1029,30 @@ mod tests {
     #[test]
     fn set_parent_retransfer() {
         let mut a = FrameArena::new();
-        let p1 = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
-        let p2 = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
-        let c = a.frame_new(Some(p1), 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let p1 = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
+        let p2 = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
+        let c = a.frame_new(
+            Some(p1),
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         a.log.clear();
         a.set_parent(c, Some(p2));
         assert!(matches!(
@@ -1057,8 +1069,22 @@ mod tests {
     #[test]
     fn refcount_zero_releases() {
         let mut a = FrameArena::new();
-        let p = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
-        let c = a.frame_new(Some(p), 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let p = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
+        let c = a.frame_new(
+            Some(p),
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         assert!(a.alive(c));
         // 释放父（其上子引用已随 set_parent 挂 1）：父计数 1→0 → ReleasedAtZero。
         assert!(a.ref_dec(p));
@@ -1072,17 +1098,35 @@ mod tests {
     #[test]
     fn set_alpha_gate_and_propagation() {
         let mut a = FrameArena::new();
-        let root = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
-        let c1 = a.frame_new(Some(root), 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
-        let c2 = a.frame_new(Some(root), 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let root = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
+        let c1 = a.frame_new(
+            Some(root),
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
+        let c2 = a.frame_new(
+            Some(root),
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         a.set_alpha(root, 1.0);
         a.log.clear();
         // ε 内（< 2^-22）不动作。
         a.set_alpha(root, 1.0 + 1e-9);
-        assert!(matches!(
-            a.log[0],
-            FrameEvent::AlphaGateBlocked { .. }
-        ));
+        assert!(matches!(a.log[0], FrameEvent::AlphaGateBlocked { .. }));
         // 超门：设值 + 逐子传播（头插序 c2 先于 c1）。
         a.set_alpha(root, 0.25);
         let propagated: Vec<(u32, u32)> = a
@@ -1121,7 +1165,14 @@ mod tests {
         a.register_child_name("SinglePlayerButton", f);
         assert_eq!(a.find_child("SinglePlayerButton"), Some(f));
         // 同名重登记（GetOrAdd 在位复用语义）。
-        let g = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let g = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         a.register_child_name("SinglePlayerButton", g);
         assert_eq!(a.find_child("SinglePlayerButton"), Some(g));
     }
@@ -1158,7 +1209,12 @@ mod tests {
         assert_eq!(a.parent(button), Some(root));
         assert_eq!(a.parent(logo), Some(root));
         // 定义树侧挂：根 +0x40 链头插序（后挂在前：按钮后挂 → 头位）。
-        let def_children: Vec<u32> = a.body(root).def_children.iter().map(|n| n.child.0).collect();
+        let def_children: Vec<u32> = a
+            .body(root)
+            .def_children
+            .iter()
+            .map(|n| n.child.0)
+            .collect();
         assert_eq!(def_children, vec![button.0, logo.0]);
         // 类型串记录（工厂路由输入）。
         assert_eq!(a.body(button).fdf_kind.as_deref(), Some("GLUETEXTBUTTON"));
@@ -1169,12 +1225,33 @@ mod tests {
     #[test]
     fn visibility_bit_inheritance() {
         let mut a = FrameArena::new();
-        let p = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let p = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         a.body_mut(p).flags_c = 8;
-        let c = a.frame_new(Some(p), 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let c = a.frame_new(
+            Some(p),
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         a.body_mut(c).flags_10 = 0x2;
         // 触发再挂接继承（SetParent 路径）。
-        let p2 = a.frame_new(None, 0, 0, targets::CFRAME_VT_MAIN, targets::CFRAME_VT_SUB, None);
+        let p2 = a.frame_new(
+            None,
+            0,
+            0,
+            targets::CFRAME_VT_MAIN,
+            targets::CFRAME_VT_SUB,
+            None,
+        );
         a.body_mut(p2).flags_c = 8;
         a.set_parent(c, Some(p2));
         assert_eq!(a.body(c).flags_c & 0x40, 0x40);
@@ -1186,12 +1263,30 @@ mod tests {
     fn gateways_load_sequence_and_ver_gate() {
         // CMainMenu ctor 装配序模型：①注册表优先→②返回 0 才 bnserver→③realms 无条件。
         let mut gw = BattleNetGateways::default();
-        let reg_ok = gw.load_registry(1001, &[GatewayEntry { address: "uswest.battle.net".into(), zone: 1, enu: "USEast".into() }]);
+        let reg_ok = gw.load_registry(
+            1001,
+            &[GatewayEntry {
+                address: "uswest.battle.net".into(),
+                zone: 1,
+                enu: "USEast".into(),
+            }],
+        );
         let bn_ok = !reg_ok;
         let _ = gw.load_ini(targets::SRC_BNSERVER, 1001, &[]);
-        let realms_ok = gw.load_ini(targets::SRC_REALMS, 1001, &[GatewayEntry { address: "localhost".into(), zone: 0, enu: "Local".into() }]);
+        let realms_ok = gw.load_ini(
+            targets::SRC_REALMS,
+            1001,
+            &[GatewayEntry {
+                address: "localhost".into(),
+                zone: 0,
+                enu: "Local".into(),
+            }],
+        );
         assert!(reg_ok);
-        assert!(!bn_ok, "注册表成功则跳过 bnserver INI（E-0017 事实C 装载序）");
+        assert!(
+            !bn_ok,
+            "注册表成功则跳过 bnserver INI（E-0017 事实C 装载序）"
+        );
         assert!(realms_ok, "realms 无条件装载");
         assert_eq!(gw.bnserver.count, 1);
         assert_eq!(gw.realms.count, 1);
@@ -1204,4 +1299,3 @@ mod tests {
         assert!(gw3.load_ini(targets::SRC_BNSERVER, targets::VER_GATE, &[]));
     }
 }
-
