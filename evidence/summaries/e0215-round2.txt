@@ -1,0 +1,131 @@
+# E-0215 摘要 c（二轮）：aga+/lga+ 解码证据 + 宿主 caller 锚 + ctor 体域 + 掩码路
+# raw: out-20261112125047-e215c-round2-8413.json（Game.dll e04d1716…0c3a, 2026-11-12）
+
+== ctor 体域（E-0136 BUILDERS 0x6f288-0x6f289 簇四屏） ==
+  0x6f288df0 name=FUN_6f288df0 len=258 body=[0x6f288df0,0x6f288ef2)
+  0x6f288f00 name=FUN_6f288f00 len=160 body=[0x6f288f00,0x6f288fa0)
+  0x6f289070 name=FUN_6f289070 len=44 body=[0x6f289070,0x6f28909c)
+  0x6f2890a0 name=FUN_6f2890a0 len=153 body=[0x6f2890a0,0x6f289139)
+
+== 面③ aga+ 命中体（15）关键摘录 ==
+
+-- 0x6f021c80 (9 行) --
+
+-- 0x6f02fbf0 (16 行) --
+   if ((in_EDX != 0x2b616761) && (in_ECX != in_EDX)) {
+
+-- 0x6f02fc20 (37 行) --
+   if ((param_1 != 0x2b616761) && (in_EDX != param_1)) {
+
+-- 0x6f02ffe0 (70 行) --
+   pcVar3 = "Agile classes";
+   pcVar3 = "Agile leaf classes";
+   auStack_208[local_210] = 0x2b616761;
+   Ordinal_548(local_234,"+aga    +aga");
+   if (((*(int *)(iVar2 + 0x6c) != 0) && (*(int *)(iVar2 + 0x78) == 0x2b616761)) &&
+   (*(int *)(iVar2 + 0x18) != 0x2b616761)) {
+
+-- 0x6f038ad0 (8 行) --
+   return 0x2b616761;
+
+-- 0x6f038b90 (8 行) --
+   return 0x2b616761;
+
+-- 0x6f03a170 (39 行) --
+   puVar2 = (undefined4 *)FUN_6f04d150(0,s___AVCAgentBaseAbs___6fb7a624,0xfffffffe);
+   puVar2[1] = CAgentBaseAbs::vftable;
+   puVar2[4] = 0x2b61676c;
+   puVar2[5] = 0x2b616761;
+
+-- 0x6f226950 (9 行) --
+
+-- 0x6f226a30 (9 行) --
+
+-- 0x6f226bf0 (9 行) --
+
+-- 0x6f344b50 (9 行) --
+
+-- 0x6f40df40 (9 行) --
+
+-- 0x6f631da0 (9 行) --
+
+-- 0x6f631dc0 (9 行) --
+
+-- 0x6f6bda40 (9 行) --
+
+== 面③ lga+ 全量 881 命中（.text；节选前 40+尾 10） ==
+  0x6f02f2e1 0x6f02f2a0
+  0x6f031541 -
+  0x6f032c46 -
+  0x6f037824 0x6f037810
+  0x6f037c2f 0x6f037be0
+  0x6f03812e 0x6f038110
+  0x6f0385e4 0x6f0385d0
+  0x6f038af6 0x6f038ae0
+  0x6f038b3a 0x6f038b20
+  0x6f038c04 -
+  0x6f038ee5 0x6f038eb0
+  0x6f0393c2 0x6f039390
+  0x6f039458 0x6f039440
+  0x6f03947a 0x6f039440
+  0x6f03a1ea 0x6f03a170
+  0x6f03a383 -
+  0x6f03a878 0x6f03a860
+  0x6f0427a8 0x6f042790
+  0x6f042984 -
+  0x6f04422c 0x6f044200
+  0x6f044755 0x6f044720
+  0x6f0449bc 0x6f044990
+  0x6f044dec 0x6f044dc0
+  0x6f0450cc 0x6f0450a0
+  0x6f04518c 0x6f045160
+  0x6f045aeb 0x6f045ab0
+  0x6f04651c 0x6f0464f0
+  0x6f0472b7 0x6f047290
+  0x6f0473e5 0x6f0473b0
+  0x6f1b8b7f 0x6f1b8b30
+  0x6f1b8bef 0x6f1b8ba0
+  0x6f1b8c5f 0x6f1b8c10
+  0x6f1b8d5f 0x6f1b8d10
+  0x6f1c22db 0x6f1c22c0
+  0x6f1c8726 0x6f1c86b0
+  0x6f1cb26b 0x6f1cb250
+  0x6f1cb3b2 0x6f1cb380
+  0x6f1cb402 0x6f1cb3d0
+  0x6f1cb452 0x6f1cb420
+  0x6f1cb4a2 0x6f1cb470
+  …
+  0x6f8a2c70 0x6f8a2c10
+  0x6f8a468a 0x6f8a4580
+  0x6f8a46cc 0x6f8a4580
+  0x6f8a7633 0x6f8a7600
+  0x6f8aa5b6 0x6f8aa520
+  0x6f8aa607 0x6f8aa520
+  0x6f8aadf1 0x6f8aad10
+  0x6f8ab8d7 0x6f8aad10
+  0x6f8abe77 0x6f8abe30
+  0x6f8ac06d 0x6f8abff0
+
+== 面① caller 锚（8 体关键串/类） ==
+
+-- 0x6f2c2790 (200 行) strs=['Custom', 'Multiplayer', 'Tournament']
+
+-- 0x6f2eb0a0 (159 行) strs=[]
+
+-- 0x6f29a520 (57 行) strs=[]
+
+-- 0x6f29f460 (63 行) strs=[]
+
+-- 0x6f349fa0 (759 行) strs=['CGameUI.cpp', 'CGameUI.cpp', 'CGameUI.cpp', 'CGameUI.cpp', 'CGameUI.cpp', 'CGameUI.cpp']
+
+-- 0x6f34e4b0 (30 行) strs=['d:\\\\buildserver\\\\3\\\\work-git\\\\warcraft3-repository\\\\war3\\\\source\\\\ui\\\\CChatEditBar.h']
+
+-- 0x6f3c0b40 (83 行) strs=['CMultiBoard.cpp']
+
+-- 0x6f3c26b0 (87 行) strs=['CMultiBoard.cpp']
+
+== 面④ FUN_6f0a9620 callers ==
+['0x6f0a9770', '0x6f0a9b80', '0x6f0aa2d0']
+
+== 面④ FUN_6f0d6650 掩码路（0x80 消费摘录） ==
+   if ((*(byte *)(in_ECX + 0x70) & 0x80) == 0) {

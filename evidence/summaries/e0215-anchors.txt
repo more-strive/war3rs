@@ -1,0 +1,428 @@
+# E-0215 摘要 a：34 宿主 info/callers + aga+/lga+ 常量搜索 + 斜体 0x80 三体
+# raw: out-20261112124450-e215a-anchors-jzfg.json（Game.dll e04d1716…0c3a, 2026-11-12）
+# 注：procedure_info 将宿主站址解析进所属函数（name/entrypoint/length）；
+#     callers=* 标注=命中 E-0136 BUILDERS 24 域锚（builder:/ctor:）。
+
+== 面① 宿主→所属函数+callers（三带分组） ==
+
+-- glue 带 --
+  0x6f28895d   -> FUN_6f288840   entry=0x6f288840   len=424    bb=4    callers=[0x6f29f460]
+  0x6f292828   -> FUN_6f292420   entry=0x6f292420   len=1357   bb=22   callers=[[]]
+  0x6f292ad1   -> FUN_6f292970   entry=0x6f292970   len=1361   bb=22   callers=[[]]
+  0x6f292ed0   -> FUN_6f292ed0   entry=0x6f292ed0   len=794    bb=7    callers=[[]]
+  0x6f292f2f   -> FUN_6f292ed0   entry=0x6f292ed0   len=794    bb=7    callers=[[]]
+  0x6f293029   -> FUN_6f292ed0   entry=0x6f292ed0   len=794    bb=7    callers=[[]]
+  0x6f29353a   -> FUN_6f293200   entry=0x6f293200   len=1667   bb=16   callers=[[]]
+  0x6f2935f8   -> FUN_6f293200   entry=0x6f293200   len=1667   bb=16   callers=[[]]
+  0x6f2936e7   -> FUN_6f293200   entry=0x6f293200   len=1667   bb=16   callers=[[]]
+  0x6f293890   -> FUN_6f293890   entry=0x6f293890   len=980    bb=10   callers=[[]]
+  0x6f293a76   -> FUN_6f293890   entry=0x6f293890   len=980    bb=10   callers=[[]]
+  0x6f293d8c   -> FUN_6f293c70   entry=0x6f293c70   len=982    bb=13   callers=[[]]
+  0x6f29416c   -> FUN_6f294050   entry=0x6f294050   len=518    bb=7    callers=[[]]
+  0x6f29437c   -> FUN_6f294260   entry=0x6f294260   len=940    bb=16   callers=[[]]
+  0x6f294ace   -> FUN_6f294610   entry=0x6f294610   len=1654   bb=25   callers=[[]]
+  0x6f294ba9   -> FUN_6f294610   entry=0x6f294610   len=1654   bb=25   callers=[[]]
+  0x6f294c90   -> FUN_6f294c90   entry=0x6f294c90   len=481    bb=4    callers=[[]]
+  0x6f299b39   -> FUN_6f2998f0   entry=0x6f2998f0   len=1613   bb=47   callers=[0x6f29a520]
+  0x6f2c4350   -> FUN_6f2c4350   entry=0x6f2c4350   len=393    bb=4    callers=[[]]
+  0x6f2ddec1   -> FUN_6f2ddcc0   entry=0x6f2ddcc0   len=560    bb=21   callers=[0x6f2eb0a0]
+  0x6f2e67f0   -> FUN_6f2e67f0   entry=0x6f2e67f0   len=2016   bb=71   callers=[0x6f2c2790]
+  0x6f2e6bf9   -> FUN_6f2e67f0   entry=0x6f2e67f0   len=2016   bb=71   callers=[0x6f2c2790]
+  0x6f2e6e45   -> FUN_6f2e67f0   entry=0x6f2e67f0   len=2016   bb=71   callers=[0x6f2c2790]
+  0x6f2e7b60   -> FUN_6f2e7b60   entry=0x6f2e7b60   len=16     bb=1    callers=[[]]
+  0x6f2e9d40   -> FUN_6f2e9d40   entry=0x6f2e9d40   len=298    bb=6    callers=[0x6f2c2790]
+
+-- framemethod 带 --
+  0x6f0aa8f0   -> FUN_6f0aa8f0   entry=0x6f0aa8f0   len=296    bb=10   callers=[[]]
+  0x6f0ae290   -> FUN_6f0ae290   entry=0x6f0ae290   len=1480   bb=31   callers=[0x6f08e830, 0x6f090630, 0x6f0b4350, 0x6f288780, 0x6f288fa0]
+  0x6f0ae5e0   -> FUN_6f0ae290   entry=0x6f0ae290   len=1480   bb=31   callers=[0x6f08e830, 0x6f090630, 0x6f0b4350, 0x6f288780, 0x6f288fa0]
+  0x6f0ae6a7   -> FUN_6f0ae290   entry=0x6f0ae290   len=1480   bb=31   callers=[0x6f08e830, 0x6f090630, 0x6f0b4350, 0x6f288780, 0x6f288fa0]
+  0x6f0b2010   -> FUN_6f0b2010   entry=0x6f0b2010   len=232    bb=6    callers=[0x6f0b2230, 0x6f288800]
+  0x6f0b4df0   -> FUN_6f0b4df0   entry=0x6f0b4df0   len=663    bb=21   callers=[0x6f0947a0, 0x6f0952c0, 0x6f095540, 0x6f0b4d70, 0x6f0b5630]
+  0x6f0b5c90   -> FUN_6f0b5c90   entry=0x6f0b5c90   len=858    bb=23   callers=[0x6f0b6120]
+
+-- ingame 带 --
+  0x6f37f45f   -> FUN_6f37f380   entry=0x6f37f380   len=1025   bb=17   callers=[0x6f349fa0, 0x6f34e4b0]
+  0x6f39ca70   -> FUN_6f39ca70   entry=0x6f39ca70   len=1105   bb=33   callers=[[]]
+  0x6f39cd74   -> FUN_6f39ca70   entry=0x6f39ca70   len=1105   bb=33   callers=[[]]
+  0x6f3bf490   -> FUN_6f3bf490   entry=0x6f3bf490   len=715    bb=17   callers=[0x6f3c0b40, 0x6f3c26b0]
+
+== 面③ 常量搜索（.text 初始化内存，Ghidra） ==
+
+pattern 6167612b: 19 matches, complete=True, next_cursor=False
+  0x6f021c86   .text  proc=0x6f021c80
+  0x6f02fbf2   .text  proc=0x6f02fbf0
+  0x6f02fc3c   .text  proc=0x6f02fc20
+  0x6f0300d0   .text  proc=0x6f02ffe0
+  0x6f030109   .text  proc=0x6f02ffe0
+  0x6f030112   .text  proc=0x6f02ffe0
+  0x6f038ad1   .text  proc=0x6f038ad0
+  0x6f038b91   .text  proc=0x6f038b90
+  0x6f03a1f1   .text  proc=0x6f03a170
+  0x6f03a38a   .text  proc=-
+  0x6f03a821   .text  proc=-
+  0x6f226956   .text  proc=0x6f226950
+  0x6f226a36   .text  proc=0x6f226a30
+  0x6f226bf6   .text  proc=0x6f226bf0
+  0x6f344b56   .text  proc=0x6f344b50
+  0x6f40df46   .text  proc=0x6f40df40
+  0x6f631da6   .text  proc=0x6f631da0
+  0x6f631dc6   .text  proc=0x6f631dc0
+  0x6f6bda46   .text  proc=0x6f6bda40
+
+pattern 6c67612b: 200 matches, complete=False, next_cursor=True
+  0x6f02f2e1   .text  proc=0x6f02f2a0
+  0x6f031541   .text  proc=-
+  0x6f032c46   .text  proc=-
+  0x6f037824   .text  proc=0x6f037810
+  0x6f037c2f   .text  proc=0x6f037be0
+  0x6f03812e   .text  proc=0x6f038110
+  0x6f0385e4   .text  proc=0x6f0385d0
+  0x6f038af6   .text  proc=0x6f038ae0
+  0x6f038b3a   .text  proc=0x6f038b20
+  0x6f038c04   .text  proc=-
+  0x6f038ee5   .text  proc=0x6f038eb0
+  0x6f0393c2   .text  proc=0x6f039390
+  0x6f039458   .text  proc=0x6f039440
+  0x6f03947a   .text  proc=0x6f039440
+  0x6f03a1ea   .text  proc=0x6f03a170
+  0x6f03a383   .text  proc=-
+  0x6f03a878   .text  proc=0x6f03a860
+  0x6f0427a8   .text  proc=0x6f042790
+  0x6f042984   .text  proc=-
+  0x6f04422c   .text  proc=0x6f044200
+  0x6f044755   .text  proc=0x6f044720
+  0x6f0449bc   .text  proc=0x6f044990
+  0x6f044dec   .text  proc=0x6f044dc0
+  0x6f0450cc   .text  proc=0x6f0450a0
+  0x6f04518c   .text  proc=0x6f045160
+  0x6f045aeb   .text  proc=0x6f045ab0
+  0x6f04651c   .text  proc=0x6f0464f0
+  0x6f0472b7   .text  proc=0x6f047290
+  0x6f0473e5   .text  proc=0x6f0473b0
+  0x6f1b8b7f   .text  proc=0x6f1b8b30
+  0x6f1b8bef   .text  proc=0x6f1b8ba0
+  0x6f1b8c5f   .text  proc=0x6f1b8c10
+  0x6f1b8d5f   .text  proc=0x6f1b8d10
+  0x6f1c22db   .text  proc=0x6f1c22c0
+  0x6f1c8726   .text  proc=0x6f1c86b0
+  0x6f1cb26b   .text  proc=0x6f1cb250
+  0x6f1cb3b2   .text  proc=0x6f1cb380
+  0x6f1cb402   .text  proc=0x6f1cb3d0
+  0x6f1cb452   .text  proc=0x6f1cb420
+  0x6f1cb4a2   .text  proc=0x6f1cb470
+  0x6f1cd2bd   .text  proc=0x6f1cd100
+  0x6f1cd5db   .text  proc=0x6f1cd5c0
+  0x6f1cd6cb   .text  proc=0x6f1cd6b0
+  0x6f1cd70b   .text  proc=0x6f1cd6f0
+  0x6f1cd74e   .text  proc=0x6f1cd730
+  0x6f1cd78b   .text  proc=0x6f1cd770
+  0x6f1cd7cb   .text  proc=0x6f1cd7b0
+  0x6f1cd80b   .text  proc=0x6f1cd7f0
+  0x6f1ce87f   .text  proc=0x6f1ce830
+  0x6f1ce8ef   .text  proc=0x6f1ce8a0
+  0x6f1cea17   .text  proc=0x6f1ce990
+  0x6f1ceb57   .text  proc=0x6f1cead0
+  0x6f1cec97   .text  proc=0x6f1cec10
+  0x6f1cedd7   .text  proc=0x6f1ced50
+  0x6f1cef17   .text  proc=0x6f1cee90
+  0x6f1cf057   .text  proc=0x6f1cefd0
+  0x6f1cf197   .text  proc=0x6f1cf110
+  0x6f1cf2d7   .text  proc=0x6f1cf250
+  0x6f1cf417   .text  proc=0x6f1cf390
+  0x6f1cf557   .text  proc=0x6f1cf4d0
+  0x6f1cf697   .text  proc=0x6f1cf610
+  0x6f1cf7d7   .text  proc=0x6f1cf750
+  0x6f1cf917   .text  proc=0x6f1cf890
+  0x6f1cfa57   .text  proc=0x6f1cf9d0
+  0x6f1cfb97   .text  proc=0x6f1cfb10
+  0x6f1cfcd7   .text  proc=0x6f1cfc50
+  0x6f1cfe17   .text  proc=0x6f1cfd90
+  0x6f1cff57   .text  proc=0x6f1cfed0
+  0x6f1d0097   .text  proc=0x6f1d0010
+  0x6f1d01d7   .text  proc=0x6f1d0150
+  0x6f1d0317   .text  proc=0x6f1d0290
+  0x6f1d0457   .text  proc=0x6f1d03d0
+  0x6f1d0597   .text  proc=0x6f1d0510
+  0x6f1d06d7   .text  proc=0x6f1d0650
+  0x6f1d0817   .text  proc=0x6f1d0790
+  0x6f1d0957   .text  proc=0x6f1d08d0
+  0x6f1d0a97   .text  proc=0x6f1d0a10
+  0x6f1d0bd7   .text  proc=0x6f1d0b50
+  0x6f1d0d17   .text  proc=0x6f1d0c90
+  0x6f1d0e57   .text  proc=0x6f1d0dd0
+  0x6f1d0f97   .text  proc=0x6f1d0f10
+  0x6f1d10d7   .text  proc=0x6f1d1050
+  0x6f1d1217   .text  proc=0x6f1d1190
+  0x6f1d1357   .text  proc=0x6f1d12d0
+  0x6f1d1497   .text  proc=0x6f1d1410
+  0x6f1d15d7   .text  proc=0x6f1d1550
+  0x6f1d1717   .text  proc=0x6f1d1690
+  0x6f1d1857   .text  proc=0x6f1d17d0
+  0x6f1d9c3e   .text  proc=0x6f1d9c10
+  0x6f1d9dc7   .text  proc=0x6f1d9da0
+  0x6f1d9e37   .text  proc=0x6f1d9e10
+  0x6f1da216   .text  proc=0x6f1da1f0
+  0x6f1db35b   .text  proc=-
+  0x6f1df1d6   .text  proc=0x6f1df1b0
+  0x6f1e04e2   .text  proc=0x6f1e04c0
+  0x6f1e27d6   .text  proc=0x6f1e27b0
+  0x6f1e2836   .text  proc=0x6f1e2810
+  0x6f1e2896   .text  proc=0x6f1e2870
+  0x6f1e2906   .text  proc=0x6f1e28d0
+  0x6f1e2996   .text  proc=0x6f1e2970
+  0x6f1e29f6   .text  proc=0x6f1e29d0
+  0x6f1e2a56   .text  proc=0x6f1e2a30
+  0x6f1e371a   .text  proc=0x6f1e3660
+  0x6f1e387a   .text  proc=0x6f1e37c0
+  0x6f1e399a   .text  proc=0x6f1e38e0
+  0x6f1e3aba   .text  proc=0x6f1e3a00
+  0x6f1e47d6   .text  proc=0x6f1e47b0
+  0x6f1e4cfb   .text  proc=0x6f1e4c80
+  0x6f1e4ebb   .text  proc=0x6f1e4e40
+  0x6f1e4fe1   .text  proc=0x6f1e4f60
+  0x6f1e5111   .text  proc=0x6f1e5090
+  0x6f1e523d   .text  proc=0x6f1e51c0
+  0x6f1e5331   .text  proc=0x6f1e52b0
+  0x6f1e545d   .text  proc=0x6f1e53e0
+  0x6f1e553d   .text  proc=0x6f1e54c0
+  0x6f1e5f16   .text  proc=0x6f1e5ef0
+  0x6f1e5fa6   .text  proc=0x6f1e5f80
+  0x6f1e6069   .text  proc=0x6f1e6040
+  0x6f1e6159   .text  proc=0x6f1e6130
+  0x6f1e6236   .text  proc=0x6f1e6210
+  0x6f1e6307   .text  proc=0x6f1e62e0
+  0x6f1e6cbe   .text  proc=0x6f1e6bf0
+  0x6f1e7366   .text  proc=0x6f1e7340
+  0x6f1e8406   .text  proc=0x6f1e83e0
+  0x6f1e8be6   .text  proc=0x6f1e8bc0
+  0x6f1f1b46   .text  proc=0x6f1f1b20
+  0x6f1f3329   .text  proc=0x6f1f3300
+  0x6f1f3cd6   .text  proc=0x6f1f3cb0
+  0x6f1f3d3e   .text  proc=0x6f1f3d10
+  0x6f1f3df2   .text  proc=0x6f1f3dc0
+  0x6f1f3e42   .text  proc=0x6f1f3e10
+  0x6f1f5746   .text  proc=0x6f1f5720
+  0x6f1f57a6   .text  proc=0x6f1f5780
+  0x6f1f580b   .text  proc=0x6f1f57e0
+  0x6f1f58b6   .text  proc=0x6f1f5890
+  0x6f1f5917   .text  proc=0x6f1f58f0
+  0x6f1f5cf5   .text  proc=0x6f1f5cb0
+  0x6f1f6606   .text  proc=0x6f1f65e0
+  0x6f1f6f02   .text  proc=0x6f1f6ed0
+  0x6f1f716e   .text  proc=0x6f1f7140
+  0x6f1f74a6   .text  proc=0x6f1f7480
+  0x6f1f76b6   .text  proc=0x6f1f7690
+  0x6f1f78d6   .text  proc=0x6f1f78b0
+  0x6f1f7f0e   .text  proc=0x6f1f7e70
+  0x6f1f7fd0   .text  proc=0x6f1f7e70
+  0x6f1f8836   .text  proc=0x6f1f8810
+  0x6f1fa5a7   .text  proc=0x6f1fa580
+  0x6f1fb016   .text  proc=0x6f1faff0
+  0x6f1fb396   .text  proc=0x6f1fb370
+  0x6f1fcc5f   .text  proc=0x6f1fcc10
+  0x6f1fcd7f   .text  proc=0x6f1fcd30
+  0x6f1fcdef   .text  proc=0x6f1fcda0
+  0x6f1fce5f   .text  proc=0x6f1fce10
+  0x6f2066a1   .text  proc=0x6f206680
+  0x6f20c0d9   .text  proc=0x6f20c040
+  0x6f210099   .text  proc=0x6f210000
+  0x6f210189   .text  proc=0x6f2100f0
+  0x6f210259   .text  proc=0x6f2100f0
+  0x6f2111cd   .text  proc=0x6f2110e0
+  0x6f2123ef   .text  proc=0x6f2123d0
+  0x6f2143ac   .text  proc=0x6f214390
+  0x6f21a791   .text  proc=0x6f21a770
+  0x6f21cf1e   .text  proc=0x6f21ced0
+  0x6f21d24d   .text  proc=0x6f21d200
+  0x6f2299d2   .text  proc=0x6f2299a0
+  0x6f229a22   .text  proc=0x6f2299f0
+  0x6f229a72   .text  proc=0x6f229a40
+  0x6f229ac2   .text  proc=0x6f229a90
+  0x6f22d071   .text  proc=0x6f22cf90
+  0x6f22f1a3   .text  proc=0x6f22ee30
+  0x6f22f33c   .text  proc=0x6f22ee30
+  0x6f233fd2   .text  proc=0x6f233e90
+  0x6f234130   .text  proc=0x6f233e90
+  0x6f2342a2   .text  proc=0x6f233e90
+  0x6f2350bf   .text  proc=0x6f235070
+  0x6f23df3c   .text  proc=0x6f23de30
+  0x6f248b4a   .text  proc=-
+  0x6f24be4d   .text  proc=0x6f24be20
+  0x6f24ca42   .text  proc=0x6f24ca10
+  0x6f24caa1   .text  proc=0x6f24ca80
+  0x6f24ccd1   .text  proc=0x6f24ccb0
+  0x6f24ce21   .text  proc=0x6f24ce00
+  0x6f24ce71   .text  proc=0x6f24ce50
+  0x6f24ced1   .text  proc=0x6f24ceb0
+  0x6f24cfc2   .text  proc=0x6f24cf80
+  0x6f24d021   .text  proc=0x6f24d000
+  0x6f24d0d1   .text  proc=0x6f24d0b0
+  0x6f24d271   .text  proc=0x6f24d250
+  0x6f24d2f2   .text  proc=0x6f24d2b0
+  0x6f24d3e1   .text  proc=0x6f24d3c0
+  0x6f24d4da   .text  proc=0x6f24d4b0
+  0x6f25140a   .text  proc=0x6f2513c0
+  0x6f251440   .text  proc=0x6f2513c0
+  0x6f251471   .text  proc=0x6f2513c0
+  0x6f25152a   .text  proc=0x6f2514e0
+  0x6f251560   .text  proc=0x6f2514e0
+  0x6f251595   .text  proc=0x6f2514e0
+  0x6f25169b   .text  proc=0x6f251610
+  0x6f251777   .text  proc=0x6f251730
+  0x6f2517a8   .text  proc=0x6f251730
+
+== 面④ 斜体 0x80 三体（机械摘录） ==
+
+--- 0x6f0a9620 (67 行) ---
+
+uint FUN_6f0a9620(void)
+
+{
+  int iVar1;
+  uint uVar2;
+  uint uVar3;
+  int in_ECX;
+  
+  if (*(int *)(in_ECX + 0x224) == 0) {
+    return *(uint *)(in_ECX + 0x228);
+  }
+  iVar1 = *(int *)(in_ECX + 0x21c);
+  uVar2 = **(uint **)(in_ECX + 0x1f0);
+  uVar3 = 0;
+  if (iVar1 == 0) {
+    uVar3 = 8;
+  }
+  else if (iVar1 == 1) {
+    uVar3 = 0x10;
+  }
+  else if (iVar1 == 2) {
+    uVar3 = 0x20;
+  }
+  iVar1 = *(int *)(in_ECX + 0x220);
+  if (iVar1 == 0) {
+    uVar3 = uVar3 | 1;
+  }
+  else if (iVar1 == 1) {
+    uVar3 = uVar3 | 2;
+  }
+  else if (iVar1 == 2) {
+    uVar3 = uVar3 | 4;
+  }
+  if ((uVar2 & 1) != 0) {
+    uVar3 = uVar3 | 0x40;
+  }
+  if ((uVar2 & 4) != 0) {
+    uVar3 = uVar3 | 0x100;
+  }
+  if ((uVar2 & 8) != 0) {
+    uVar3 = uVar3 | 0x200;
+  }
+  if ((uVar2 & 0x10) != 0) {
+    uVar3 = uVar3 | 0x400;
+  }
+  if ((uVar2 & 0x20) != 0) {
+    uVar3 = uVar3 | 0x800;
+  }
+  if ((uVar2 & 0x400) != 0) {
+    uVar3 = uVar3 | 0x1000;
+  }
+  if ((uVar2 & 0x800) != 0) {
+    uVar3 = uVar3 | 0x2000;
+  }
+  if ((uVar2 & 0x1000) != 0) {
+    uVar3 = uVar3 | 0x4000;
+  }
+  if ((uVar2 & 0x2000) != 0) {
+    uVar3 = uVar3 | 0x8000;
+  }
+  *(undefined4 *)(in_ECX + 0x224) = 0;
+  *(uint *)(in_ECX + 0x228) = uVar3;
+  return uVar3;
+}
+
+
+
+--- 0x6f081c30 (14 行) ---
+
+void FUN_6f081c30(undefined4 param_1,int param_2)
+
+{
+  undefined4 uVar1;
+  
+  FUN_6f07f9c0();
+  uVar1 = FUN_6f081920();
+  FUN_6f07f860(0x2c);
+  *(undefined4 *)(param_2 + 0x1ec) = uVar1;
+  return;
+}
+
+
+
+--- 0x6f0cebd0 (66 行) ---
+
+int FUN_6f0cebd0(undefined4 param_1,undefined4 param_2)
+
+{
+  undefined *puVar1;
+  undefined *puVar2;
+  int iVar3;
+  undefined **ppuVar4;
+  undefined4 in_ECX;
+  int *piVar5;
+  undefined4 *in_EDX;
+  undefined **ppuVar6;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b6cd1;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar3 = Ordinal_401(0x2c8,s___AUCGxFont___6fb7de18,0xfffffffe,8,
+                      DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8 = 0;
+  if (iVar3 == 0) {
+    ppuVar4 = (undefined **)0x0;
+  }
+  else {
+    ppuVar4 = (undefined **)FUN_6f0d4300();
+  }
+  local_8 = 0xffffffff;
+  ppuVar6 = &PTR_LOOP_6fb66558;
+  if (ppuVar4 != (undefined **)0x0) {
+    ppuVar6 = ppuVar4;
+  }
+  puVar1 = *ppuVar6;
+  if (puVar1 != (undefined *)0x0) {
+    puVar2 = ppuVar6[1];
+    if ((int)puVar2 < 1) {
+      piVar5 = (int *)~(uint)puVar2;
+    }
+    else {
+      piVar5 = (int *)((int)ppuVar6 + ((int)puVar2 - *(int *)(puVar1 + 4)));
+    }
+    *piVar5 = (int)puVar1;
+    *(undefined **)(*ppuVar6 + 4) = ppuVar6[1];
+    *ppuVar6 = (undefined *)0x0;
+    ppuVar6[1] = (undefined *)0x0;
+  }
+  *ppuVar6 = PTR_LOOP_6fb66558;
+  ppuVar6[1] = *(undefined **)(PTR_LOOP_6fb66558 + 4);
+  *(undefined ***)(PTR_LOOP_6fb66558 + 4) = ppuVar4;
+  PTR_LOOP_6fb66558 = (undefined *)ppuVar6;
+  iVar3 = FUN_6f0da530(in_ECX,param_2,param_1);
+  if (iVar3 == 0) {
+    FUN_6f0d57a0();
+    Ordinal_403(ppuVar4,s___AUCGxFont___6fb7de18,0xfffffffe,0);
+    *in_EDX = 0;
+  }
+  else {
+    *in_EDX = ppuVar4;
+  }
+  ExceptionList = local_10;
+  return iVar3;
+}
+
+

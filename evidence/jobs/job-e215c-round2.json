@@ -1,0 +1,85 @@
+{
+ "_comment": "E-0215 c——二轮：面①ctor 体域+caller 锚 8 体/面③aga+ 命中 15 体+lga+ 翻页/面④掩码路+重映射消费者",
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f288df0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f288f00"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f289070"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f2890a0"
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f2c2790",
+     "0x6f2eb0a0",
+     "0x6f29a520",
+     "0x6f29f460",
+     "0x6f349fa0",
+     "0x6f34e4b0",
+     "0x6f3c0b40",
+     "0x6f3c26b0"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f021c80",
+     "0x6f02fbf0",
+     "0x6f02fc20",
+     "0x6f02ffe0",
+     "0x6f038ad0",
+     "0x6f038b90",
+     "0x6f03a170",
+     "0x6f226950",
+     "0x6f226a30",
+     "0x6f226bf0",
+     "0x6f344b50",
+     "0x6f40df40",
+     "0x6f631da0",
+     "0x6f631dc0",
+     "0x6f6bda40"
+    ]
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": {
+    "pattern": "6c67612b",
+    "limit": 1000
+   }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": {
+    "procedure": "0x6f0d6650"
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": {
+    "procedure": "0x6f0a9620"
+   }
+  }
+ ]
+}

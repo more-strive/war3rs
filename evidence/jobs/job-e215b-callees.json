@@ -1,0 +1,45 @@
+{
+ "_comment": "E-0215 b——面②ChatPanel/Main/Chatroom 形状行 33 支未名 callee 批量反编译抽串锚",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f2e3c40",
+     "0x6f2e8380",
+     "0x6f2ebda0",
+     "0x6f29e8f0",
+     "0x6f771125",
+     "0x6f2ee230",
+     "0x6f023ed0",
+     "0x6f025a70",
+     "0x6f09cca0",
+     "0x6f2a22d0",
+     "0x6f2c1880",
+     "0x6f2c4150",
+     "0x6f2c1e30",
+     "0x6f2c2040",
+     "0x6f29c3c0",
+     "0x6f291d50",
+     "0x6f0b0450",
+     "0x6f2c25b0",
+     "0x6f33b500",
+     "0x6f2df110",
+     "0x6f2ec950",
+     "0x6f2ee170",
+     "0x6f2b4b40",
+     "0x6f2a2300",
+     "0x6f2c4180",
+     "0x6f2ddbd0",
+     "0x6f0aedf0",
+     "0x6f7c0f10",
+     "0x6f7c0480",
+     "0x6f2e9660",
+     "0x6f2e9790",
+     "0x6f0a3300",
+     "0x6f186590"
+    ]
+   }
+  }
+ ]
+}
