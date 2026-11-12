@@ -30,11 +30,24 @@ pub struct CGxDeviceOpenGL {
     /// 槽1 apply 的读取面）。**写入方未决**（A/B 分配点函数未定位）——字段
     /// 测试可见，生产写入面待证据，不设臆造 API。
     pub a_stack: [StateSlot; STATE_SLOTS],
+    /// B 栈（按位取反影子）镜像：this+0x538，步长 0xc×5 槽 {d0,d1,d2}
+    /// （E-0106 §⑨；影子语义=`devchain::shadow_slots`）。**分配点未决同上**。
+    pub b_stack: [[u32; 3]; STATE_SLOTS],
+    /// 脏队列头计数镜像（this+0x28；LIFO 出栈游标）。
+    pub queue_count: u32,
+    /// 脏队列头容量镜像（this+0x24；`FUN_6f0e4cc0` 取 2 幂，登记例 5→8）。
+    pub queue_capacity: u32,
+    /// this+0x520 镜像（初始态重放尾写 1；语义未取证）。
+    pub field_520: u32,
+    /// this+0xbe0 镜像（初始态重放雾段前写 0；语义未取证）。
+    pub field_be0: u32,
+    /// 8 灯使能镜像 this+0x4c8..（步长 4；初始态重放逐灯写 1，E-0022）。
+    pub light_enable_4c8: [u32; 8],
 }
 
 impl CGxDeviceOpenGL {
     /// 空后端（A 栈全零、无脏标记——与 FUN_6f0e5270 初始化序不同源，见
-    /// 初始态重放刀；本构造仅建模容器）。
+    /// [`initial_state::apply_initial_state`]；本构造仅建模容器）。
     pub fn new() -> Self {
         Self {
             log: Vec::new(),
@@ -44,7 +57,38 @@ impl CGxDeviceOpenGL {
                 d2: 0,
                 dirty: false,
             }; STATE_SLOTS],
+            b_stack: [[0; 3]; STATE_SLOTS],
+            queue_count: 0,
+            queue_capacity: 0,
+            field_520: 0,
+            field_be0: 0,
+            light_enable_4c8: [0; 8],
         }
+    }
+
+    /// 脏队列初始化（`FUN_6f0e5270` 模型，E-0106 §⑨ 摘要转录）：容量=
+    /// `devchain::dirty_pow2_ceil(5)`=8；count=5；A 栈逐槽置脏（值不变）；
+    /// B 栈逐槽=~A（按位取反——首刷必触发）。索引数组 idx[i]=i 由 LIFO 遍历
+    /// 序承载，不另建模。
+    pub fn dirty_queue_init(&mut self) {
+        self.queue_capacity = devchain::dirty_pow2_ceil(STATE_SLOTS as u32);
+        self.queue_count = STATE_SLOTS as u32;
+        for i in 0..STATE_SLOTS {
+            self.a_stack[i].dirty = true;
+            self.b_stack[i] = [!self.a_stack[i].d0, !self.a_stack[i].d1, !self.a_stack[i].d2];
+        }
+    }
+
+    /// 设备层 flush 面（`FUN_6f0e54f0` 语义域）：LIFO 出栈派发（脏∧A≠B）→
+    /// 虚调槽1（本体 [`CGxDevice::render_state_apply`]）→ B←A → 清脏。
+    /// 队列模型单一事实源=`devchain::dirty_flush_lifo`（零复制）。
+    /// 原版调用点四（`devchain::DIRTY_FLUSH_SITES`）=[`initial_state::FlushSite`]。
+    pub fn flush_render_state(&mut self) {
+        let dispatched = devchain::dirty_flush_lifo(&mut self.a_stack, &mut self.b_stack);
+        for idx in dispatched {
+            self.render_state_apply(idx);
+        }
+        self.queue_count = 0;
     }
 
     /// 槽1 单态 apply（`FUN_6f0ea310` switch 转录）：值读 A 栈
@@ -129,6 +173,9 @@ pub enum SlotEvent {
     GammaApply,
     /// 槽17：帧呈现标记（体语义未开）。
     Frame,
+    /// GL 初始态收尾的纹理/矩阵初始化嫌疑体 `FUN_6f0f0a90`（E-0022 收尾三连
+    /// 第三环；体语义未开——形状级标记沿留）。
+    InitialTailMarker,
 }
 
 /// 状态层命令记录（GL 调用=状态层等价物；词汇表锚=E-0011 导入面）。
@@ -149,6 +196,59 @@ pub enum GlCall {
     Enable(u32),
     /// `glDisable(cap)`。
     Disable(u32),
+    /// `glLightModelfv(GL_LIGHT_MODEL_AMBIENT 0xb53, params)`（E-0022 初始态
+    /// 环境光面）。
+    LightModelFv {
+        params: [f32; 4],
+    },
+    /// `glLightfv(light, pname, params)`（E-0022 8 灯循环：
+    /// GL_SPOT_DIRECTION/GL_POSITION/GL_DIFFUSE/GL_SPECULAR）。
+    LightFv {
+        light: u32,
+        pname: u32,
+        params: [f32; 4],
+    },
+    /// `glLightf(light, pname, value)`（8 灯循环：GL_CONSTANT/GL_LINEAR
+    /// _ATTENUATION）。
+    LightF {
+        light: u32,
+        pname: u32,
+        value: f32,
+    },
+    /// `glFogi(GL_FOG_MODE 0xb65, 表值)`（E-0022 雾模式查表
+    /// DAT_6fb66c60——**表值未取证**，只记索引）。
+    FogModeTable {
+        index: u32,
+    },
+    /// `glFogf(pname, value)`（GL_FOG_START/END/DENSITY，E-0056 勘误后映射）。
+    FogF {
+        pname: u32,
+        value: f32,
+    },
+    /// `glFogfv(GL_FOG_COLOR 0xb66, params)`（与光模型环境同源 RGBA 块）。
+    FogFv {
+        params: [f32; 4],
+    },
+    /// `glDepthFunc(cmp)`（数值转录：0x203/0x207；gl.h 公开对照见
+    /// initial_state 模块注）。
+    DepthFunc(u32),
+    /// `glDepthMask(flag)`。
+    DepthMask(bool),
+    /// `glDrawBuffer(buf)`（0x404/0x405，E-0056 已证 GL_FRONT/GL_BACK）。
+    DrawBuffer(u32),
+    /// `glEnableClientState(cap)`（0x8074=GL_VERTEX_ARRAY）。
+    EnableClientState(u32),
+    /// `glTexGeni(coord, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP)`。
+    TexGeni {
+        coord: u32,
+        pname: u32,
+        param: u32,
+    },
+    /// `glColorMaterial(face, mode)`（0x408, 0x1602）。
+    ColorMaterial {
+        face: u32,
+        mode: u32,
+    },
     /// 槽15 清屏色实参记录（0x6f0e66f0 体语义未开——只记实参面
     /// 0xff000000，E-0142 事实C）。
     ClearColor(u32),

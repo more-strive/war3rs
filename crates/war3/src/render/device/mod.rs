@@ -23,11 +23,16 @@
 
 pub mod d3d_shape;
 pub mod gl;
+pub mod initial_state;
 
 use crate::devchain::{self, BackendKind};
 
 pub use d3d_shape::{CGxDeviceD3d, D3dEvent};
 pub use gl::{CGxDeviceOpenGL, GlCall, SlotEvent};
+pub use initial_state::{
+    ambient_color_params, light_color_params, light_position, DeviceInitState, FlushSite,
+    InitLightSource, PresentStates,
+};
 
 // ---------------------------------------------------------------------------
 // 槽位锚（E-0106 §⑪ + E-0142/E-0174 槽语义；只列有证据锚的槽）
