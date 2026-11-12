@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0161 b——FUN_6f023cc0 用途：体+info+callers 全集+xrefs+相邻 FUN_6f023c60（全量保存链第三站）体+info+callers 定归属与触发时机",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f023cc0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f023cc0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f023cc0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f023cc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f023c60" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f023c60" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f023c60" } }
+  ]
+}

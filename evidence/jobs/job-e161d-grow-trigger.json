@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0161 d——扩容时机定案：数值带 grow 判定 FUN_6f024e10+惰性初始化 FUN_6f024450、字符串带 grow 判定 FUN_6f024d80+惰性初始化 FUN_6f0243f0",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f024e10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f024450" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f024d80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0243f0" } }
+  ]
+}

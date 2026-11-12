@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0161 c——面①② callers 全集收口：FUN_6f023cc0 唯一 caller 0x6f02c060 体+info+callers（归属/触发时机）、分配器额外 callers 0x6f024ec0/0x6f024ea0 体、FUN_6f023c60 第二触发站 0x6f027660 体",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f02c060" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f02c060" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f02c060" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f024ec0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f024ea0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f027660" } }
+  ]
+}

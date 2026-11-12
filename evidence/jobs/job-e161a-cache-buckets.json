@@ -1,0 +1,21 @@
+{
+  "_comment": "E-0161 a——偏好运行时缓存桶布局与扩容：节点分配器双体（数值/字符串）+重配函数双体（FUN_6f024190/FUN_6f023f60）+基构造双体（mask 初态）+分配器 callers 全集",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f024890" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0247f0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f024890" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0247f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f024190" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f023f60" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f024190" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f023f60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f022750" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0227d0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f024890" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0247f0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f024190" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f023f60" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f024890" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0247f0" } }
+  ]
+}

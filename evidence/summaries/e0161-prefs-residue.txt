@@ -1,0 +1,934 @@
+E-0161 偏好系统残余取证摘要（取证窗乙/TR-PREFS；探针双跑须同哈希）
+
+来源 raw（SHA-256）：
+  out-20261111235235-e161a-cache-buckets-dfpe.json  162b48268117bf6e0ef7060fa6b52c96a9d415ed417c55b1f727e77cc06f7708
+  out-20261111235239-e161b-fn3cc0-kvp4.json  dbf9e73d8c033e745b77775a7fdf326bc7b47d0f46b09a2612d880d9e2335e52
+  out-20261111235423-e161c-caller-chain-epj8.json  706b79d7677223176832a9fc7a90c8b47ed0d021ef7fbd3f4ba2d9f99a602fda
+  out-20261111235542-e161d-grow-trigger-qysi.json  559d685f455b991455e7dad97506ddfb3a41b2f5510ee8d7460f46827d45669c
+subject：33/33 调用逐份钉 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+═══ 面① 运行时缓存桶布局与扩容（E-0005/E-0032 未决② 收口）═══
+
+[容器身份] 两套缓存 = TSHashTable 模板两实例（vtable 符号直名，基构造体内）：
+  字符串缓存 = TSHashTable<PrefString,HASHKEY_NONE>（基构造 FUN_6f022750，单例 +0x00 子对象；
+    读侧 this+0x1c 桶基/this+0x24 mask = E-0032 FUN_6f023e60/FUN_6f025930 所见）
+  数值缓存   = TSHashTable<PrefValue,HASHKEY_NONE>（基构造 FUN_6f0227d0，单例 +0x28 子对象；
+    其 +0x1c/+0x24 = 单例 +0x44/+0x4c = E-0032 FUN_6f023ed0/FUN_6f025a70 所见）
+  单例宿主 = DAT_6fbb8080（E-0005 FUN_6f023e00 懒初始化 FUN_6f022950——交叉引用不重证）。
+
+[TSHashTable 子对象布局 0x28B]（基构造两体同形）
+  +0x00 vftable；+0x04 = 0xc（节点内 LRU 链偏移常量）；+0x08/+0x0c LRU 头环（自指+~负哨兵编码；
+  与 E-0143 失效环/E-0159 GetOrAdd 五核同族编码）；+0x10 链走查摊还计数器；+0x1c 桶数组指针（初 0）；
+  +0x24 mask（初 0xffffffff=未分配哨兵）。桶项 0xc 字节 {+0 标签 4, +4 自链, +8 ~自链负哨兵}。
+  节点：+0 键（prefs=id，E-0032 已证），+0xc LRU 链，+0x18 值/串副本（E-0032 已证，拷贝上限 0x1000）。
+
+[分配器] FUN_6f024890（数值）/FUN_6f0247f0（字符串），thiscall，(id, p2, p3)：
+  1) mask==-1 → 惰性初始化 FUN_6f024450（数值）/FUN_6f0243f0（字符串）：mask=3、FUN_6f0257c0(4)/
+     FUN_6f0256c0(4) 分配 4 桶并逐桶初始化头。
+  2) bucket = id & mask；grow 判定 FUN_6f024e10（数值）/FUN_6f024d80（字符串）：
+     上限 mask>0x1ffe 停扩；this+0x10 计数器先衰减 3（<4 清零），沿该桶链走查累加，>0xd（13）触发扩容；
+     扩容量 = mask*2+2（即桶数×2），调重配器 FUN_6f024190（数值）/FUN_6f023f60（字符串）后重算 bucket。
+  3) get-or-add 虚回调 vt+4：(*(vt+4))(buckets + bucket*0xc, p2, p3) 桶内取/建节点（返回节点指针）。
+  4) LRU 头插/移前：既有链摘出后头插入 this+8 环。
+  5) callers 全集：数值 [FUN_6f024ec0（薄包装：回调后节点+0 写键）, FUN_6f025a70（数值缓存写）]；
+     字符串 [FUN_6f024ea0（同形薄包装）, FUN_6f025930（字符串缓存写）]——消费面即 E-0032 两写入口。
+
+[重配器] FUN_6f024190（数值）/FUN_6f023f60（字符串），(newCount)：
+  旧桶全节点摘链入临时链（保 LRU 序）→ 释放旧数组 → FUN_6f0257c0/FUN_6f0256c0(newCount) 分配新数组
+  → 逐桶初始化头 → mask = newCount-1 → 节点按 (节点+0 键 & 新 mask) 再散列回桶。
+  构造期初配（FUN_6f022950，e0032 raw 在档）：ensure-capacity 形 mask+1<count 才重配，
+  数值带按型0 项数 67 → 128 桶（mask 127），字符串带按型1 项数 12 → 16 桶（mask 15），上限 0x2000。
+
+═══ 面② FUN_6f023cc0 用途（E-0005/E-0032 未决③ 收口）═══
+
+[体] 208B/5 块：构键 Ordinal_501("Warcraft III")+Ordinal_503(子键名)；型0 → Ordinal_423(key,值名,0,&int)；
+  型1 → Ordinal_422(key,值名,0,buf,0x1000)。不触缓存（无 FUN_6f025* 回存）——**注册表直读旁路**；
+  返回值 = 包装序号 EAX 直通（Ghidra 误型 void；唯一 caller 消费其 EAX）。
+  前提：Ordinal_423/422 调用第 3 实参 flags=0 → HKCU 主+读失败 HKLM 回落、根前缀
+  Software\Blizzard Entertainment\（E-0038 定案，E-0036 未决残项交叉引用闭合——零桥）。
+
+[callers 全集] 唯一 = FUN_6f02c060（引用点 0x6f02c22d）。
+  FUN_6f02c060（664B/23 块）= 硬件自动探测+首配播种体：FUN_6f155390 探测旗标、CPU 频档
+  （in_XMM0/1e6 → /590 档）、显存档（FUN_6f155310 >>0x14 → *0.0078125 档）、FUN_6f155440、
+  FUN_6f0e2e40 模式枚举；0x6fb59510 表（步 0x14）模式匹配含 0x10de（NVIDIA）特判 → DAT_6fb5972c 档位索引；
+  档位表 0x6fb594c8/0x6fb594ec（cpuTier*3+memTier）与 0x6fb59480+i*0xc（模式表）。
+  语义：FUN_6f023e00() 确保单例 → **FUN_6f023cc0(0)（直读注册表 reswidth 探针）**；结果==0
+  （=注册表未配置 reswidth；0 为无效宽，两义合一）→ FUN_6f025a70 播种缓存：id 0/1/2（宽/高/深←模式表）、
+  6/7（←档位表）、8/9（纹理尺寸档 clamp）、10（0x10/0x20——与 E-0032 应用面 id10 白名单吻合）、
+  0xb/0xc/0xd、条件 0x17（DAT_6fbb82b0==7）。播种只写缓存；落盘走 FUN_6f029280 全量保存链。
+  触发链：0x6f027fb0（GameMain 门控体，E-0039/E-0139 在库）→ FUN_6f027e20（显示/设备带，E-0139/E-0142
+  Gfx 键消费函数）→ FUN_6f02c060 → FUN_6f023cc0。
+
+[附带收口] FUN_6f023c60（89B/5 块）= 偏好单例拆除体：DAT_6fbb8080 非空 → FUN_6f024580(0)/FUN_6f0244f0(0)
+  （两 TSHashTable 拆除）→ FUN_6f022f60（对象析构）→ Ordinal_403(p,"delete",-1,0)（debug delete）→ 全局置 0。
+  callers = [FUN_6f027660（关机/子系统拆除序列体，含 CachedDisplayMode 释放）, FUN_6f029280（E-0032
+  全量保存链尾站）]——保存后即拆除单例，后续读经 FUN_6f023e00 惰性重建。
+
+═══ 未决（沿留，不猜）═══
+  ① vt+4 桶内 get-or-add 回调本体未逐句开（虚调用目标在 TSHashTable 两 vtable；与 E-0159 五核同构
+    类比不冒充等价）；② 桶数组分配器 FUN_6f0257c0/6f0256c0 与桶头初始化族 FUN_6f025ba0/6f025b50 内部未开；
+  ③ this+0x10 摊还计数器 -3/13 设计语义只到字节级复述；④ 拆除带 FUN_6f024580/6f0244f0/FUN_6f022f60 体未开；
+  ⑤ FUN_6f02c060 硬件探测族（FUN_6f155390/6f155310/6f155440/6f0e2e40）与质量表 0x6fb594xx 逐项语义
+    归硬件探测面另刀；⑥ FUN_6f023cc0 型1 路径 EAX 直通返回值（422 形）未在指令级钉死（在档唯一调用
+    只走型0）。
+
+═══ 伪码全文（结论依据）═══
+
+──── FUN_6f022750  基构造 甲（字符串缓存 TSHashTable<PrefString>）
+
+void FUN_6f022750(void)
+
+{
+  undefined4 *puVar1;
+  undefined4 *in_ECX;
+  
+  puVar1 = in_ECX + 2;
+  *in_ECX = TSHashTable<PrefString,HASHKEY_NONE>::vftable;
+  *puVar1 = 0;
+  in_ECX[3] = 0;
+  *puVar1 = puVar1;
+  in_ECX[1] = 0xdddddddd;
+  in_ECX[3] = ~(uint)puVar1;
+  in_ECX[5] = 0;
+  in_ECX[6] = 0;
+  in_ECX[7] = 0;
+  in_ECX[8] = 0;
+  in_ECX[4] = 0;
+  if (in_ECX[1] != 0xc) {
+    FUN_6f025b50();
+    puVar1 = in_ECX + 2;
+    in_ECX[1] = 0xc;
+    *puVar1 = puVar1;
+    in_ECX[3] = ~(uint)puVar1;
+  }
+  in_ECX[9] = 0xffffffff;
+  return;
+}
+
+──── FUN_6f0227d0  基构造 乙（数值缓存 TSHashTable<PrefValue>）
+
+void FUN_6f0227d0(void)
+
+{
+  undefined4 *puVar1;
+  undefined4 *in_ECX;
+  
+  puVar1 = in_ECX + 2;
+  *in_ECX = TSHashTable<PrefValue,HASHKEY_NONE>::vftable;
+  *puVar1 = 0;
+  in_ECX[3] = 0;
+  *puVar1 = puVar1;
+  in_ECX[1] = 0xdddddddd;
+  in_ECX[3] = ~(uint)puVar1;
+  in_ECX[5] = 0;
+  in_ECX[6] = 0;
+  in_ECX[7] = 0;
+  in_ECX[8] = 0;
+  in_ECX[4] = 0;
+  if (in_ECX[1] != 0xc) {
+    FUN_6f025ba0();
+    puVar1 = in_ECX + 2;
+    in_ECX[1] = 0xc;
+    *puVar1 = puVar1;
+    in_ECX[3] = ~(uint)puVar1;
+  }
+  in_ECX[9] = 0xffffffff;
+  return;
+}
+
+──── FUN_6f024890  数值节点分配器（get-or-add+LRU）
+
+int FUN_6f024890(uint param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  int *in_ECX;
+  int *piVar3;
+  int *piVar4;
+  uint uVar5;
+  
+  if (in_ECX[9] == -1) {
+    FUN_6f024450();
+  }
+  uVar5 = param_1 & in_ECX[9];
+  iVar2 = FUN_6f024e10(uVar5);
+  if (iVar2 != 0) {
+    uVar5 = param_1 & in_ECX[9];
+  }
+  iVar2 = (**(code **)(*in_ECX + 4))(in_ECX[7] + uVar5 * 0xc,param_2,param_3);
+  if (iVar2 == 0) {
+    piVar4 = in_ECX + 2;
+  }
+  else {
+    piVar4 = (int *)(in_ECX[1] + iVar2);
+  }
+  iVar1 = *piVar4;
+  if (iVar1 != 0) {
+    uVar5 = piVar4[1];
+    if ((int)uVar5 < 1) {
+      piVar3 = (int *)~uVar5;
+    }
+    else {
+      piVar3 = (int *)((int)piVar4 + (uVar5 - *(int *)(iVar1 + 4)));
+    }
+    *piVar3 = iVar1;
+    *(int *)(*piVar4 + 4) = piVar4[1];
+    *piVar4 = 0;
+    piVar4[1] = 0;
+  }
+  iVar1 = in_ECX[2];
+  *piVar4 = iVar1;
+  piVar4[1] = *(int *)(iVar1 + 4);
+  *(int *)(iVar1 + 4) = iVar2;
+  in_ECX[2] = (int)piVar4;
+  return iVar2;
+}
+
+──── FUN_6f0247f0  字符串节点分配器（get-or-add+LRU）
+
+int FUN_6f0247f0(uint param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  int iVar2;
+  int *in_ECX;
+  int *piVar3;
+  int *piVar4;
+  uint uVar5;
+  
+  if (in_ECX[9] == -1) {
+    FUN_6f0243f0();
+  }
+  uVar5 = param_1 & in_ECX[9];
+  iVar2 = FUN_6f024d80(uVar5);
+  if (iVar2 != 0) {
+    uVar5 = param_1 & in_ECX[9];
+  }
+  iVar2 = (**(code **)(*in_ECX + 4))(in_ECX[7] + uVar5 * 0xc,param_2,param_3);
+  if (iVar2 == 0) {
+    piVar4 = in_ECX + 2;
+  }
+  else {
+    piVar4 = (int *)(in_ECX[1] + iVar2);
+  }
+  iVar1 = *piVar4;
+  if (iVar1 != 0) {
+    uVar5 = piVar4[1];
+    if ((int)uVar5 < 1) {
+      piVar3 = (int *)~uVar5;
+    }
+    else {
+      piVar3 = (int *)((int)piVar4 + (uVar5 - *(int *)(iVar1 + 4)));
+    }
+    *piVar3 = iVar1;
+    *(int *)(*piVar4 + 4) = piVar4[1];
+    *piVar4 = 0;
+    piVar4[1] = 0;
+  }
+  iVar1 = in_ECX[2];
+  *piVar4 = iVar1;
+  piVar4[1] = *(int *)(iVar1 + 4);
+  *(int *)(iVar1 + 4) = iVar2;
+  in_ECX[2] = (int)piVar4;
+  return iVar2;
+}
+
+──── FUN_6f024e10  数值带 grow 判定
+
+undefined4 FUN_6f024e10(int param_1)
+
+{
+  int *piVar1;
+  int iVar2;
+  int *piVar3;
+  int in_ECX;
+  
+  if (0x1ffe < *(uint *)(in_ECX + 0x24)) {
+    return 0;
+  }
+  if (*(uint *)(in_ECX + 0x10) < 4) {
+    *(undefined4 *)(in_ECX + 0x10) = 0;
+  }
+  else {
+    *(uint *)(in_ECX + 0x10) = *(uint *)(in_ECX + 0x10) - 3;
+  }
+  piVar1 = (int *)(*(int *)(in_ECX + 0x1c) + param_1 * 0xc);
+  iVar2 = piVar1[2];
+  while( true ) {
+    if (iVar2 < 1) {
+      return 0;
+    }
+    *(int *)(in_ECX + 0x10) = *(int *)(in_ECX + 0x10) + 1;
+    if (0xd < *(uint *)(in_ECX + 0x10)) break;
+    if (iVar2 == 0) {
+      piVar3 = piVar1 + 1;
+    }
+    else {
+      piVar3 = (int *)(*piVar1 + iVar2);
+    }
+    iVar2 = piVar3[1];
+  }
+  *(undefined4 *)(in_ECX + 0x10) = 0;
+  FUN_6f024190(*(uint *)(in_ECX + 0x24) * 2 + 2);
+  return 1;
+}
+
+──── FUN_6f024d80  字符串带 grow 判定
+
+undefined4 FUN_6f024d80(int param_1)
+
+{
+  int *piVar1;
+  int iVar2;
+  int *piVar3;
+  int in_ECX;
+  
+  if (0x1ffe < *(uint *)(in_ECX + 0x24)) {
+    return 0;
+  }
+  if (*(uint *)(in_ECX + 0x10) < 4) {
+    *(undefined4 *)(in_ECX + 0x10) = 0;
+  }
+  else {
+    *(uint *)(in_ECX + 0x10) = *(uint *)(in_ECX + 0x10) - 3;
+  }
+  piVar1 = (int *)(*(int *)(in_ECX + 0x1c) + param_1 * 0xc);
+  iVar2 = piVar1[2];
+  while( true ) {
+    if (iVar2 < 1) {
+      return 0;
+    }
+    *(int *)(in_ECX + 0x10) = *(int *)(in_ECX + 0x10) + 1;
+    if (0xd < *(uint *)(in_ECX + 0x10)) break;
+    if (iVar2 == 0) {
+      piVar3 = piVar1 + 1;
+    }
+    else {
+      piVar3 = (int *)(*piVar1 + iVar2);
+    }
+    iVar2 = piVar3[1];
+  }
+  *(undefined4 *)(in_ECX + 0x10) = 0;
+  FUN_6f023f60(*(uint *)(in_ECX + 0x24) * 2 + 2);
+  return 1;
+}
+
+──── FUN_6f024450  数值带惰性初始化
+
+void FUN_6f024450(void)
+
+{
+  int *piVar1;
+  int in_ECX;
+  int iVar2;
+  int *piVar3;
+  uint uVar4;
+  
+  *(undefined4 *)(in_ECX + 0x24) = 3;
+  FUN_6f0257c0(4);
+  uVar4 = 0;
+  iVar2 = 0;
+  do {
+    piVar3 = (int *)(*(int *)(in_ECX + 0x1c) + iVar2);
+    if (*piVar3 != 4) {
+      FUN_6f025ba0();
+      piVar1 = piVar3 + 1;
+      *piVar3 = 4;
+      *piVar1 = (int)piVar1;
+      piVar3[2] = ~(uint)piVar1;
+    }
+    uVar4 = uVar4 + 1;
+    iVar2 = iVar2 + 0xc;
+  } while (uVar4 <= *(uint *)(in_ECX + 0x24));
+  return;
+}
+
+──── FUN_6f0243f0  字符串带惰性初始化
+
+void FUN_6f0243f0(void)
+
+{
+  int *piVar1;
+  int in_ECX;
+  int iVar2;
+  int *piVar3;
+  uint uVar4;
+  
+  *(undefined4 *)(in_ECX + 0x24) = 3;
+  FUN_6f0256c0(4);
+  uVar4 = 0;
+  iVar2 = 0;
+  do {
+    piVar3 = (int *)(*(int *)(in_ECX + 0x1c) + iVar2);
+    if (*piVar3 != 4) {
+      FUN_6f025b50();
+      piVar1 = piVar3 + 1;
+      *piVar3 = 4;
+      *piVar1 = (int)piVar1;
+      piVar3[2] = ~(uint)piVar1;
+    }
+    uVar4 = uVar4 + 1;
+    iVar2 = iVar2 + 0xc;
+  } while (uVar4 <= *(uint *)(in_ECX + 0x24));
+  return;
+}
+
+──── FUN_6f024190  数值带重配器
+
+void FUN_6f024190(int param_1)
+
+{
+  int ****ppppiVar1;
+  int ***pppiVar2;
+  int **ppiVar3;
+  int *piVar4;
+  int iVar5;
+  int in_ECX;
+  int *piVar6;
+  int ****ppppiVar7;
+  int *piVar8;
+  int *piVar9;
+  int iVar10;
+  int ***pppiVar11;
+  uint uVar12;
+  int ***local_18;
+  int **local_14;
+  uint local_10;
+  int local_c;
+  int local_8;
+  
+  local_10 = *(int *)(in_ECX + 0x24) + 1;
+  local_18 = (int ***)&local_18;
+  pppiVar11 = (int ***)~(uint)local_18;
+  local_14 = (int **)pppiVar11;
+  local_8 = in_ECX;
+  FUN_6f025ba0();
+  local_14 = (int **)pppiVar11;
+  local_18 = (int ***)&local_18;
+  if (local_10 != 0) {
+    local_c = 0;
+    uVar12 = 0;
+    ppppiVar7 = (int ****)local_18;
+    do {
+      while (pppiVar11 = *(int ****)(local_c + 8 + *(int *)(local_8 + 0x1c)), 0 < (int)pppiVar11) {
+        ppppiVar1 = (int ****)(pppiVar11 + 1);
+        pppiVar2 = *ppppiVar1;
+        if (pppiVar2 != (int ***)0x0) {
+          ppiVar3 = pppiVar11[2];
+          if ((int)ppiVar3 < 1) {
+            piVar6 = (int *)~(uint)ppiVar3;
+          }
+          else {
+            piVar6 = (int *)((int)ppppiVar1 + ((int)ppiVar3 - (int)pppiVar2[1]));
+          }
+          *piVar6 = (int)pppiVar2;
+          (*ppppiVar1)[1] = pppiVar11[2];
+          *ppppiVar1 = (int ***)0x0;
+          pppiVar11[2] = (int **)0x0;
+          ppppiVar7 = (int ****)local_18;
+        }
+        *ppppiVar1 = (int ***)ppppiVar7;
+        pppiVar11[2] = (int **)ppppiVar7[1];
+        ppppiVar7[1] = pppiVar11;
+        ppppiVar7 = ppppiVar1;
+        local_18 = (int ***)ppppiVar1;
+      }
+      uVar12 = uVar12 + 1;
+      local_c = local_c + 0xc;
+    } while (uVar12 < local_10);
+  }
+  iVar10 = local_8;
+  FUN_6f0257c0(param_1);
+  if (param_1 != 0) {
+    local_10 = 0;
+    iVar5 = param_1;
+    do {
+      piVar6 = (int *)(*(int *)(iVar10 + 0x1c) + local_10);
+      if (*piVar6 != 4) {
+        piVar8 = piVar6 + 1;
+        while (0 < piVar6[2]) {
+          piVar4 = (int *)(*piVar6 + piVar6[2]);
+          iVar10 = *piVar4;
+          if (iVar10 != 0) {
+            uVar12 = piVar4[1];
+            if ((int)uVar12 < 1) {
+              piVar9 = (int *)~uVar12;
+            }
+            else {
+              piVar9 = (int *)((int)piVar4 + (uVar12 - *(int *)(iVar10 + 4)));
+            }
+            *piVar9 = iVar10;
+            *(int *)(*piVar4 + 4) = piVar4[1];
+            *piVar4 = 0;
+            piVar4[1] = 0;
+          }
+        }
+        *piVar8 = (int)piVar8;
+        piVar6[2] = ~(uint)piVar8;
+        *piVar6 = 4;
+        iVar10 = local_8;
+      }
+      local_10 = local_10 + 0xc;
+      iVar5 = iVar5 + -1;
+    } while (iVar5 != 0);
+  }
+  *(int *)(iVar10 + 0x24) = param_1 + -1;
+  while (0 < (int)local_14) {
+    uVar12 = (uint)*local_14 & *(uint *)(iVar10 + 0x24);
+    iVar5 = *(int *)(iVar10 + 0x1c) + uVar12 * 0xc;
+    piVar6 = (int *)(*(int *)(*(int *)(iVar10 + 0x1c) + uVar12 * 0xc) + (int)local_14);
+    iVar10 = *piVar6;
+    if (iVar10 != 0) {
+      uVar12 = piVar6[1];
+      if ((int)uVar12 < 1) {
+        piVar8 = (int *)~uVar12;
+      }
+      else {
+        piVar8 = (int *)((int)piVar6 + (uVar12 - *(int *)(iVar10 + 4)));
+      }
+      *piVar8 = iVar10;
+      *(int *)(*piVar6 + 4) = piVar6[1];
+      *piVar6 = 0;
+      piVar6[1] = 0;
+    }
+    iVar10 = *(int *)(iVar5 + 4);
+    *piVar6 = iVar10;
+    piVar6[1] = *(int *)(iVar10 + 4);
+    *(int ***)(iVar10 + 4) = local_14;
+    *(int **)(iVar5 + 4) = piVar6;
+    iVar10 = local_8;
+  }
+  if ((int ****)local_18 != (int ****)0x0) {
+    if ((int)local_14 < 1) {
+      *(int ****)~(uint)local_14 = local_18;
+      local_18[1] = local_14;
+      return;
+    }
+    *(int ****)((int)local_14 + ((int)&local_18 - (int)local_18[1])) = local_18;
+    local_18[1] = local_14;
+  }
+  return;
+}
+
+──── FUN_6f023f60  字符串带重配器
+
+void FUN_6f023f60(int param_1)
+
+{
+  int ****ppppiVar1;
+  int ***pppiVar2;
+  int **ppiVar3;
+  int *piVar4;
+  int iVar5;
+  int in_ECX;
+  int *piVar6;
+  int ****ppppiVar7;
+  int *piVar8;
+  int *piVar9;
+  int iVar10;
+  int ***pppiVar11;
+  uint uVar12;
+  int ***local_18;
+  int **local_14;
+  uint local_10;
+  int local_c;
+  int local_8;
+  
+  local_10 = *(int *)(in_ECX + 0x24) + 1;
+  local_18 = (int ***)&local_18;
+  pppiVar11 = (int ***)~(uint)local_18;
+  local_14 = (int **)pppiVar11;
+  local_8 = in_ECX;
+  FUN_6f025b50();
+  local_14 = (int **)pppiVar11;
+  local_18 = (int ***)&local_18;
+  if (local_10 != 0) {
+    local_c = 0;
+    uVar12 = 0;
+    ppppiVar7 = (int ****)local_18;
+    do {
+      while (pppiVar11 = *(int ****)(local_c + 8 + *(int *)(local_8 + 0x1c)), 0 < (int)pppiVar11) {
+        ppppiVar1 = (int ****)(pppiVar11 + 1);
+        pppiVar2 = *ppppiVar1;
+        if (pppiVar2 != (int ***)0x0) {
+          ppiVar3 = pppiVar11[2];
+          if ((int)ppiVar3 < 1) {
+            piVar6 = (int *)~(uint)ppiVar3;
+          }
+          else {
+            piVar6 = (int *)((int)ppppiVar1 + ((int)ppiVar3 - (int)pppiVar2[1]));
+          }
+          *piVar6 = (int)pppiVar2;
+          (*ppppiVar1)[1] = pppiVar11[2];
+          *ppppiVar1 = (int ***)0x0;
+          pppiVar11[2] = (int **)0x0;
+          ppppiVar7 = (int ****)local_18;
+        }
+        *ppppiVar1 = (int ***)ppppiVar7;
+        pppiVar11[2] = (int **)ppppiVar7[1];
+        ppppiVar7[1] = pppiVar11;
+        ppppiVar7 = ppppiVar1;
+        local_18 = (int ***)ppppiVar1;
+      }
+      uVar12 = uVar12 + 1;
+      local_c = local_c + 0xc;
+    } while (uVar12 < local_10);
+  }
+  iVar10 = local_8;
+  FUN_6f0256c0(param_1);
+  if (param_1 != 0) {
+    local_10 = 0;
+    iVar5 = param_1;
+    do {
+      piVar6 = (int *)(*(int *)(iVar10 + 0x1c) + local_10);
+      if (*piVar6 != 4) {
+        piVar8 = piVar6 + 1;
+        while (0 < piVar6[2]) {
+          piVar4 = (int *)(*piVar6 + piVar6[2]);
+          iVar10 = *piVar4;
+          if (iVar10 != 0) {
+            uVar12 = piVar4[1];
+            if ((int)uVar12 < 1) {
+              piVar9 = (int *)~uVar12;
+            }
+            else {
+              piVar9 = (int *)((int)piVar4 + (uVar12 - *(int *)(iVar10 + 4)));
+            }
+            *piVar9 = iVar10;
+            *(int *)(*piVar4 + 4) = piVar4[1];
+            *piVar4 = 0;
+            piVar4[1] = 0;
+          }
+        }
+        *piVar8 = (int)piVar8;
+        piVar6[2] = ~(uint)piVar8;
+        *piVar6 = 4;
+        iVar10 = local_8;
+      }
+      local_10 = local_10 + 0xc;
+      iVar5 = iVar5 + -1;
+    } while (iVar5 != 0);
+  }
+  *(int *)(iVar10 + 0x24) = param_1 + -1;
+  while (0 < (int)local_14) {
+    uVar12 = (uint)*local_14 & *(uint *)(iVar10 + 0x24);
+    iVar5 = *(int *)(iVar10 + 0x1c) + uVar12 * 0xc;
+    piVar6 = (int *)(*(int *)(*(int *)(iVar10 + 0x1c) + uVar12 * 0xc) + (int)local_14);
+    iVar10 = *piVar6;
+    if (iVar10 != 0) {
+      uVar12 = piVar6[1];
+      if ((int)uVar12 < 1) {
+        piVar8 = (int *)~uVar12;
+      }
+      else {
+        piVar8 = (int *)((int)piVar6 + (uVar12 - *(int *)(iVar10 + 4)));
+      }
+      *piVar8 = iVar10;
+      *(int *)(*piVar6 + 4) = piVar6[1];
+      *piVar6 = 0;
+      piVar6[1] = 0;
+    }
+    iVar10 = *(int *)(iVar5 + 4);
+    *piVar6 = iVar10;
+    piVar6[1] = *(int *)(iVar10 + 4);
+    *(int ***)(iVar10 + 4) = local_14;
+    *(int **)(iVar5 + 4) = piVar6;
+    iVar10 = local_8;
+  }
+  if ((int ****)local_18 != (int ****)0x0) {
+    if ((int)local_14 < 1) {
+      *(int ****)~(uint)local_14 = local_18;
+      local_18[1] = local_14;
+      return;
+    }
+    *(int ****)((int)local_14 + ((int)&local_18 - (int)local_18[1])) = local_18;
+    local_18[1] = local_14;
+  }
+  return;
+}
+
+──── FUN_6f024ec0  数值分配薄包装（额外 caller）
+
+void FUN_6f024ec0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 *puVar1;
+  
+  puVar1 = (undefined4 *)FUN_6f024890(param_1,param_3,param_4);
+  *puVar1 = param_1;
+  return;
+}
+
+──── FUN_6f024ea0  字符串分配薄包装（额外 caller）
+
+void FUN_6f024ea0(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+
+{
+  undefined4 *puVar1;
+  
+  puVar1 = (undefined4 *)FUN_6f0247f0(param_1,param_3,param_4);
+  *puVar1 = param_1;
+  return;
+}
+
+──── FUN_6f023cc0  注册表直读旁路（面②主体）
+
+/* WARNING: Function: __alloca_probe replaced with injection: alloca_probe */
+
+void FUN_6f023cc0(int param_1)
+
+{
+  undefined1 local_1110 [4];
+  undefined1 local_110c [4096];
+  undefined1 local_10c [260];
+  uint local_8;
+  
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  Ordinal_501(local_10c,"Warcraft III",0x104);
+  Ordinal_503(local_10c,(&PTR_s__Video_6f950dac)[*(int *)(&DAT_6f950dcc + param_1 * 0x10)],0x104);
+  if ((&DAT_6f950dd0)[param_1 * 4] == 0) {
+    Ordinal_423(local_10c,(&PTR_s_reswidth_6f950dc8)[param_1 * 4],0,local_1110);
+    FUN_6f771125();
+    return;
+  }
+  if ((&DAT_6f950dd0)[param_1 * 4] != 1) {
+    FUN_6f771125();
+    return;
+  }
+  Ordinal_422(local_10c,(&PTR_s_reswidth_6f950dc8)[param_1 * 4],0,local_110c,0x1000);
+  FUN_6f771125();
+  return;
+}
+
+──── FUN_6f023c60  偏好单例拆除体
+
+void FUN_6f023c60(void)
+
+{
+  int iVar1;
+  
+  if (DAT_6fbb8080 != 0) {
+    FUN_6f024580(0);
+    FUN_6f0244f0(0);
+    iVar1 = DAT_6fbb8080;
+    if (DAT_6fbb8080 != 0) {
+      FUN_6f022f60();
+      Ordinal_403(iVar1,"delete",0xffffffff,0);
+    }
+    DAT_6fbb8080 = 0;
+    return;
+  }
+  DAT_6fbb8080 = 0;
+  return;
+}
+
+──── FUN_6f02c060  硬件自动探测+首配播种体（唯一 caller）
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f02c060(void)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  int iVar3;
+  uint uVar4;
+  int iVar5;
+  undefined4 uVar6;
+  int iVar7;
+  ushort uVar8;
+  int iVar9;
+  int iVar10;
+  double in_XMM0_Qa;
+  
+  uVar4 = FUN_6f155390();
+  FUN_6f154c30();
+  FUN_6f77167f();
+  iVar9 = 2;
+  _DAT_6fbb82a8 = (float)in_XMM0_Qa / 1e+06;
+  DAT_6fbb82a0 = 2;
+  if ((int)(_DAT_6fbb82a8 / 590.0) < 2) {
+    DAT_6fbb82a0 = (int)(_DAT_6fbb82a8 / 590.0);
+  }
+  if ((uVar4 & 0xc) == 0) {
+    DAT_6fbb82a0 = 0;
+  }
+  uVar4 = FUN_6f155310();
+  _DAT_6fbb82ac = (float)(uVar4 >> 0x14) + 0.0;
+  DAT_6fbb82a4 = 2;
+  if ((int)(_DAT_6fbb82ac * 0.0078125) < 2) {
+    DAT_6fbb82a4 = (int)(_DAT_6fbb82ac * 0.0078125);
+  }
+  DAT_6fbb82b0 = FUN_6f155440();
+  iVar5 = FUN_6f0e2e40(&DAT_6fbb82b8);
+  iVar3 = DAT_6fbb82a0;
+  if (iVar5 != 0) {
+    iVar7 = 0;
+    iVar5 = 0;
+    do {
+      uVar8 = (ushort)DAT_6fbb82b8;
+      if ((DAT_6fbb82b4 == *(short *)((int)&DAT_6fb59510 + iVar5)) &&
+         (iVar10 = iVar7, uVar8 == *(ushort *)((int)&DAT_6fb59512 + iVar5))) break;
+      iVar5 = iVar5 + 0x14;
+      iVar7 = iVar7 + 1;
+      iVar10 = DAT_6fb5972c;
+    } while (iVar5 != 0x21c);
+    DAT_6fb5972c = iVar10;
+    if (((DAT_6fb5972c == -1) || (iVar5 = DAT_6fb5972c, DAT_6fb5972c == 0)) &&
+       (DAT_6fb5972c = 0, iVar5 = DAT_6fb5972c, DAT_6fbb82b4 == 0x10de)) {
+      if (uVar8 < 0x200) {
+        uVar8 = uVar8 & 0xfff0;
+      }
+      else {
+        uVar8 = 0x200;
+      }
+      iVar10 = 0;
+      iVar7 = 0;
+      do {
+        if ((*(short *)((int)&DAT_6fb59510 + iVar7) == 0x10de) &&
+           (iVar5 = iVar10, uVar8 == *(ushort *)((int)&DAT_6fb59512 + iVar7))) break;
+        iVar7 = iVar7 + 0x14;
+        iVar10 = iVar10 + 1;
+        iVar5 = DAT_6fb5972c;
+      } while (iVar7 != 0x21c);
+    }
+    DAT_6fb5972c = iVar5;
+    iVar5 = (&DAT_6fb59514)[DAT_6fb5972c * 5];
+    if (_DAT_6fbb82ac < 150.0) {
+      iVar9 = 0;
+    }
+    if ((int)(&DAT_6fb59518)[DAT_6fb5972c * 5] <= iVar9) {
+      iVar9 = (&DAT_6fb59518)[DAT_6fb5972c * 5];
+    }
+    iVar7 = DAT_6fbb82a4 + DAT_6fbb82a0 * 3;
+    uVar6 = *(undefined4 *)(&DAT_6fb594c8 + iVar7 * 4);
+    uVar1 = *(undefined4 *)(&DAT_6fb594ec + iVar7 * 4);
+    iVar7 = (&DAT_6fb5951c)[DAT_6fb5972c * 5];
+    if ((int)(&DAT_6fb5951c)[DAT_6fb5972c * 5] < DAT_6fbb82a0) {
+      iVar7 = DAT_6fbb82a0;
+    }
+    uVar2 = (&DAT_6fb59520)[DAT_6fb5972c * 5];
+    FUN_6f023e00();
+    iVar10 = FUN_6f023cc0(0);
+    if (iVar10 == 0) {
+      FUN_6f025a70(0,*(undefined4 *)(iVar5 * 0xc + 0x6fb59480));
+      FUN_6f025a70(1,*(undefined4 *)(iVar5 * 0xc + 0x6fb59484));
+      FUN_6f025a70(2,*(undefined4 *)(iVar5 * 0xc + 0x6fb59488));
+      FUN_6f025a70(6,uVar6);
+      FUN_6f025a70(7,uVar1);
+      FUN_6f025a70(8,iVar9);
+      FUN_6f025a70(9,iVar9 == 0);
+      uVar6 = 0x10;
+      if (iVar9 == 2) {
+        uVar6 = 0x20;
+      }
+      FUN_6f025a70(10,uVar6);
+      FUN_6f025a70(0xb,iVar3);
+      FUN_6f025a70(0xc,iVar7);
+      FUN_6f025a70(0xd,uVar2);
+      if (DAT_6fbb82b0 == 7) {
+        FUN_6f025a70(0x17,1);
+      }
+    }
+  }
+  return;
+}
+
+──── FUN_6f027660  关机/子系统拆除序列体
+
+void FUN_6f027660(void)
+
+{
+  FUN_6f023e00();
+  FUN_6f023c60();
+  thunk_FUN_6f175c70();
+  Ordinal_496(0,8);
+  FUN_6f02f210();
+  FUN_6f1851e0();
+  FUN_6f18aef0();
+  FUN_6f17bc60();
+  FUN_6f17f850();
+  FUN_6f057220();
+  FUN_6f04f090();
+  FUN_6f020cd0();
+  if (DAT_6fbb80cc != 0) {
+    Ordinal_403(DAT_6fbb80cc,s___AUCachedDisplayMode___6fb7a160,0xfffffffe,0);
+  }
+  DAT_6fbb80c4 = 0;
+  DAT_6fbb80c8 = 0;
+  DAT_6fbb80cc = 0;
+  FUN_6f0e3100();
+  DAT_6fbb80d8 = 0;
+  FUN_6f154fb0();
+  Ordinal_470(FUN_6f029090);
+  return;
+}
+
+═══ 汇编锚（指令级复核）═══
+FUN_6f024890/FUN_6f0247f0（两体同形）：
+  0x6f024898: CMP dword ptr [ESI + 0x24], -0x1
+  0x6f0248aa: AND EDI, dword ptr [ESI + 0x24]
+  0x6f0248b9: AND EDI, dword ptr [ESI + 0x24]
+  0x6f0247f8: CMP dword ptr [ESI + 0x24], -0x1
+  0x6f02480a: AND EDI, dword ptr [ESI + 0x24]
+  0x6f024819: AND EDI, dword ptr [ESI + 0x24]
+FUN_6f024190/FUN_6f023f60（两体同形，mask 写回与再散列）：
+  0x6f0242d5: MOV dword ptr [EBX + 0x24], EAX
+  0x6f0242ed: AND EAX, dword ptr [EBX + 0x24]
+  0x6f0240a5: MOV dword ptr [EBX + 0x24], EAX
+  0x6f0240bd: AND EAX, dword ptr [EBX + 0x24]
+
+═══ callers 表 ═══
+  FUN_6f024890 <- ['0x6f024ec0', '0x6f025a70']
+  FUN_6f0247f0 <- ['0x6f024ea0', '0x6f025930']
+  FUN_6f023cc0 <- ['0x6f02c060']
+  FUN_6f023c60 <- ['0x6f027660', '0x6f029280']
+  FUN_6f02c060 <- ['0x6f027e20']
+  xrefs 0x6f023cc0 <- ['0x6f02c22d']
+
+==============================================================================
+checks: 43/43 passed
+  [PASS] raw e161a call count == 16
+  [PASS] raw e161b call count == 7
+  [PASS] raw e161c call count == 6
+  [PASS] raw e161d call count == 4
+  [PASS] total bridge calls == 33
+  [PASS] all 33 calls subject-pinned to Game.dll e04d1716
+  [PASS] zero isError/empty results
+  [PASS] A1 基构造甲 FUN_6f022750 = TSHashTable<PrefString,HASHKEY_NONE>
+  [PASS] A2 基构造乙 FUN_6f0227d0 = TSHashTable<PrefValue,HASHKEY_NONE>
+  [PASS] A3 两基构造 mask 初态 -1（in_ECX[9]=0xffffffff）
+  [PASS] A4 两基构造 0xc 桶项守卫（in_ECX[1]=0xc）
+  [PASS] A5 PrefString 带守护 0xc 分支调 FUN_6f025b50；PrefValue 带 FUN_6f025ba0
+  [PASS] B1 数值分配器 FUN_6f024890：mask==-1 惰性初始化调 FUN_6f024450
+  [PASS] B2 字符串分配器 FUN_6f0247f0：惰性初始化调 FUN_6f0243f0
+  [PASS] B3 寻桶 bucket = id & this[9]（0x24）+桶基址 this[7]（0x1c）+步进 0xc（两体）
+  [PASS] B4 get-or-add 虚回调 thiscall vt+4（两体同形）
+  [PASS] B5 数值带 grow 判定=FUN_6f024e10、字符串带=FUN_6f024d80
+  [PASS] B6 LRU 头插/摘链环（this+8 头）两体同形
+  [PASS] B7 FUN_6f024890 callers == [0x6f024ec0, 0x6f025a70]
+  [PASS] B8 FUN_6f0247f0 callers == [0x6f024ea0, 0x6f025930]
+  [PASS] B9 0x6f024ec0/0x6f024ea0 = 薄包装（回调后写 key 于节点+0）
+  [PASS] C1 惰性初始化初配 4 桶/mask=3（数值 FUN_6f024450 调 FUN_6f0257c0(4)）
+  [PASS] C2 字符串惰性初始化同形（FUN_6f0243f0 调 FUN_6f0256c0(4)）
+  [PASS] C3 grow 判定上限 mask>0x1ffe 停扩（两带同形）
+  [PASS] C4 grow 触发阈值 0xd（链走查计数）两带同形
+  [PASS] C5 扩容量 = mask*2+2（纯翻倍）；数值带调 FUN_6f024190、字符串带调 FUN_6f023f60
+  [PASS] C6 重配尾 mask = 新桶数-1（resizer 两体同形）
+  [PASS] C7 resizer 再散列按节点首 dword & 新 mask（两体同形）
+  [PASS] C8 resizer 内部阵列分配/桶头初始化族配对（数值 0x6f025ba0/0x6f0257c0；字符串 0x6f025b50/0x6f0256c0）
+  [PASS] D1 分配器汇编锚 CMP [ESI+0x24],-0x1 + AND EDI,[ESI+0x24]（两体）
+  [PASS] D2 resizer 汇编锚 MOV [EBX+0x24]（mask 写回）+ AND EAX,[EBX+0x24]（再散列）（两体）
+  [PASS] E1 FUN_6f023cc0 体 = 构键 Warcraft III+子键 → 423（型0）/422（型1）读、无缓存动作
+  [PASS] E2 FUN_6f023cc0 callers 全集 == [0x6f02c060]（唯一）
+  [PASS] E3 FUN_6f023cc0 xrefs == [0x6f02c22d]（引用点在唯一 caller 体内）
+  [PASS] E4 FUN_6f023cc0 体长 208B/5 块
+  [PASS] E5 caller FUN_6f02c060：单例确保 FUN_6f023e00 → FUN_6f023cc0(0) 直读探针
+  [PASS] E6 探针==0 → 缓存播种 FUN_6f025a70（id 0/1/2/6/7/8/9/10/0xb/0xc/0xd+条件 0x17）
+  [PASS] E7 硬件探测形：CPU 频档/显存档/模式枚举/0x10de 显卡特判/档位表 0x6fb594xx
+  [PASS] E8 FUN_6f02c060 callers == [0x6f027e20]（E-0139/E-0142 显示/设备带函数）
+  [PASS] E9 FUN_6f02c060 体长 664B/23 块
+  [PASS] F1 FUN_6f023c60 = 单例拆除（DAT_6fbb8080 判空→两缓存拆 FUN_6f024580/6f0244f0→FUN_6f022f60→debug delete→全局置 0）
+  [PASS] F2 FUN_6f023c60 callers == [0x6f027660, 0x6f029280]（关机序列+全量保存尾站）
+  [PASS] F3 FUN_6f027660 = 关机/拆除序列体（含 CachedDisplayMode 释放）
