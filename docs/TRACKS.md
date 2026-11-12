@@ -154,7 +154,7 @@
 - 可写刀：—（真机面消费接线已由 2026-11-12 P0 收口班线一子窗交付：S0/S1 真机开窗实跑（Intel Arc/Vulkan，适配器归因实证=E-0131 未决②闭合）+RenderRunner/harness-render 消费方+diff 执行器——见 e0107.md 收口注记与 K2 材料包）。
 - 待取证：E-0104 未决①的进程外测量**通道已于 2026-11-12 16:52 按用户令关闭**（AGENTS.md 6f8e224：本机禁启 War3.exe/禁按 PID attach 读内存）；既有一次性观测（禁令前 16:37–16:48 采集，保留入库）=evidence/harness/probes/extmem-e0104-20261112.log（VM_READ 可达〔E-0180 DACL 勘误候选〕+PEB32 walk→Game.dll 运行基址实测+环形记录带 320B/退出对直读）；沿留=环形带解读（需他机/用户配合）。
 - 已落码：E-0107 首版交付（场景时间线+recorder+diff 三维指标+真机捕获首跑）/**2026-11-12 真机接线刀：RenderRunner（harness-render feature，零依赖门不变）+shell RunBudget/run_with_mode_budget+render_adapter_probe/shell_window_run/harness_render_runner/harness_differ 四 examples+消费者测试 harness_consumer_e0107 5 测（真捕获消费+对拍执行）**。
-- 认领：空（快照；2026-11-12 线一子窗真机接线刀已交付收口，K2 材料包=evidence/harness/k2-20261112.md 交编排窗转用户裁决）。**K2 已裁决（2026-11-12 用户当面）：进入口径标定期**——受控重采（同刷新率+采样节奏钳制）后定帧/PCM 断言；**他机通道暂缺=标定期执行面阻塞**，本机可做部分（协议规格+他机执行包+断言形状草案）已交 evidence/harness/k2-calibration-plan.md；运行期⑤⑥⑦（E-0205/06/07）维持环境阻塞登记。
+- 认领：空（快照；2026-11-12 线一子窗真机接线刀已交付收口，K2 材料包=evidence/harness/k2-20261112.md 交编排窗转用户裁决）。**K2 已裁决（2026-11-12 用户当面）：进入口径标定期**——受控重采（同刷新率+采样节奏钳制）后定帧/PCM 断言；**他机通道暂缺=标定期执行面阻塞**，本机可做部分（协议规格+他机执行包+断言形状草案）已交 evidence/harness/k2-calibration-plan.md；运行期⑤⑥⑦（E-0205/06/07）维持环境阻塞登记。**2026-11-12 深夜续（本机解禁后标定期执行面）**：K2 受控重采矩阵 10 跑全绿+定标数据档 k2-calibration-20261112.md（帧/PCM 哈希受控级不可立定谳/事件精确序列+计数窗口可立/ESC 菜单态 6-6 存活/r3 离群=候选值分歧首证）——**K2 终裁输入齐，归用户**；E-0205 观测级闭合（e0205.md）。
 
 ---
 
@@ -172,7 +172,7 @@
 - 已闭合挂号：**E-0212 已收（2026-11-12 P2 班·面4）**：地图装载与 war3map 格式——装载序静态链（-loadfile 支+启动族双源汇→FUN_6f2848d0 启动体〔289 缺档失败锚〕→装载核 FUN_6f1c60a0〔rotate<<3 哈希+SHA-1 双校验+wts 串表+common.j/blizzard.j〕）+嵌套 MPQ 开档 FUN_6f6f1060（268/291+.w3n 分流）+走查引擎 FUN_6f702d60 按名开档序+扩展名表 8 槽+格式头字节面（w3e v11 恒/w3i v18·v25/doo v7·v8/对象族/wpm MP3W）+doos 双侧零；沿留十项见 e0212.md（运行期装载时序=环境阻塞）。
 - 已闭合挂号：**E-0211 已收（2026-11-12 P2 班·面3）**：JASS 脚本域——native 注册表全表 2446 站（统一形态 call 0x6f7e3710；TLS 槽 5 分发表节点 {+4 hash,+0x18 intern 名,+0x1c fn,+0x24 返回型码}；主 JASS 1161 各自实现体/AI 1285 全空桩 0x6f70a0c0）+Jass2 编译器面（war3map.j=文本源码现场编译定案，scanner/Compile/Jass/Nodes 直名+44 错误串带）+VM 执行器带 0x6f26-0x6f27（动作环虚槽 7/条件聚合/15 参槽/GetHandleId=恒等）+触发器族 CTriggerWar3 30 槽 RTTI+对象数据消费侧（扩展名表 6 项×war3map 拼名装载体+Database.cpp .slk/.db 选择器）；沿留九项见 e0211.md。
 - 已闭合挂号：**E-0214 已收（2026-11-12 P2 班·面6，受限面）**：录像 .w3g 链——容器格式双侧闭合（头 0x44B 字段表：前缀串/kind 0x44/sub 1/块数/魔数 0x57415233 ROC·0x57335850 TFT/版本 0x1b/构建 0x17ab/头 CRC32+块目录 {u16 csize,u16 usize,u32 双 crc16}）+读取链（-loadfile 三入口→FUN_6f2f2830→FUN_6f2600→FUN_6f2240，NetGameLoadFile 类）+记录链（泵上游 FUN_6f3098d0 命令 0x1b→TempReplay.w3g 自动开录→块追加→头落盘→LastReplay.w3g 落位）+Replay 族 CNetCommand 六类 ctor 码域 0xA0000|subtype+零桥解析器（构造样本自洽验证）；真档对拍/运行期=环境阻塞清单（K4 他机），未决八项见 e0214.md。
-- 已落码：**E-0212 数据面刀1（2026-11-12 P2 写码窗）**：mapload.rs（HM3W 容器×嵌套 MPQ `Archive::open_at`×格式头族〔w3e/w3i 版本门≤25/doo/wpm/对象族〕×24 名表×8 校验集×装载序契约锚）+七测 7/7（六图语料对拍：容器/嵌套参数/在档矩阵〔可读取口径勘正：六图 wts 全可读〕/59 逐文件 sha/头矩阵/rdata 锚/名表自洽）；消费期实测勘正六条已入 e0212.md 增补段；运行期装载编排沿留。
+- 已落码：**E-0212 数据面刀1（2026-11-12 P2 写码窗）**：mapload.rs（HM3W 容器×嵌套 MPQ `Archive::open_at`×格式头族〔w3e/w3i 版本门≤25/doo/wpm/对象族〕×24 名表×8 校验集×装载序契约锚）+七测 7/7（六图语料对拍：容器/嵌套参数/在档矩阵〔可读取口径勘正：六图 wts 全可读〕/59 逐文件 sha/头矩阵/rdata 锚/名表自洽）；消费期实测勘正六条已入 e0212.md 增补段；运行期装载编排沿留。**E-0214 容器读侧刀2（同窗）**：replay.rs（头字段/校验窗 sub=1/块目录 fold16 双 crc16/zlib 流段展开/错误码面）+mpq::inflate::zlib_decompress_segment 增补+六测（含 LastReplay.w3g 真档全链——阻塞#1 部分解除，流段形态 Z_SYNC_FLUSH 定案入档）。
 - 认领：空（快照）。
 
 
