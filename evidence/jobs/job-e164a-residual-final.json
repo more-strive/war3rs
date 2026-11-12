@@ -1,0 +1,57 @@
+{
+  "_comment": "E-0164 TR-GLUE 残余终刀（取证窗E，认领块见 e0162.md 尾 2026-11-12）：泵链五件（0x6f05dda0 入队/0x6f05f290 数组管理 pc+callers、0x6f04efb0 布防键派生、TSTimerPriority 方法族枚举）+ BN 更新层双体（0x6f7aba90/0x6f7ae650）+ 双键路由三件（0x6f058990 单例 pc、0x6f059160/0x6f059250 安装点 callers）+ CDialog 双件（0x6f0abdc0 pc+callers，E-0162 未决③主刀）",
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f05dda0" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f05dda0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f05f290" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f05f290" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f04efb0" }
+    },
+    {
+      "tool": "search_procedures",
+      "args": { "pattern": "TSTimerPriority", "mode": "literal", "case_sensitive": false }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f7aba90" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f7ae650" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f058990" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f059160" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f059250" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0abdc0" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f0abdc0" }
+    }
+  ]
+}

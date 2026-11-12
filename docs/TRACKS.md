@@ -71,7 +71,7 @@
 范围：E-0002/0004/0004b/0008/0013/0015/0020/0059/0060/0063/0064/0084/0089/0090/0101/0102/0109/0114/0118/0120/0121/0122/0123/0125/0126/0136/0144/0145/0148/0153/0162。
 
 - 可写刀：—（E-0101 起源链已落码，TR-GLUE 写码队列暂空）。
-- 待取证：E-0002 主菜单子系统清单余面（relaunch +0x16c 写方经 **E-0162**〔51757a5，取证窗丙〕收窄至 BattleNetPatchDialog 帧+mode1·mode3 语义域，写方沿留）。已闭合挂号：**E-0162**——Title 事件 1 触发链定案（CTitle ctor 双键注册对+fire 带，勘误 e0126 槽号笔误）/SS case0xc=CEventTimer 布防回投（类定案）/E-0060 this[0x128] 经 E-0017 定名 CBattleNetGateways 交叉闭合补登；沿留五项见 e0162.md。
+- 待取证：E-0002 主菜单子系统清单余面（relaunch +0x16c 写方经 **E-0162**〔51757a5，取证窗丙〕收窄至 BattleNetPatchDialog 帧+mode1·mode3 语义域；**E-0164**〔取证窗E〕再收窄——CDialog 基类 0x16cB 定界 ⇒ +0x16c=派生类首字段域，19 构造包装 callers 全表+分配在构建器层实证，BattleNetPatchDialog 逐体归属沿留）。已闭合挂号：**E-0162**——Title 事件 1 触发链定案（CTitle ctor 双键注册对+fire 带，勘误 e0126 槽号笔误）/SS case0xc=CEventTimer 布防回投（类定案）/E-0060 this[0x128] 经 E-0017 定名 CBattleNetGateways 交叉闭合补登；沿留五项经 **E-0164**（取证窗E）终刀：①安装点+15 键环闭合（CInputObserver 单例+十三连装+glue 输入面初始化宿主）、②EvtTimer 泵链三层完全闭合（主泵 FUN_6f0603b0 出锁直调）、④BN 更新层双体闭合（状态码分发器+升级落盘请求）、⑤CEventTimer vtable 全析构族闭合——③收窄见上；沿留四项（回调寄存器链垫片/就绪数组消费方/逐体归属/FUN_6f055c90 体）见 e0164.md。
 - 已落码：E-0089（对话框族）/0090（五面）/0136（events 全表）/0144+0148（cases 一二刀）/0145+0153（netsetup+bnet 静态面）/E-0123 同号刀（四屏 51 case，068a156）/E-0158（LMJoin+Chatroom 33 case，cases 第四刀）/**E-0126 同号刀（VR/LS/SS/Title 四屏 36 事件+Title 槽3 集 NoSwitch 收口，cases 第五刀，2026-11-12 并行窗K）**/**E-0101（glue::evtchain 起源链产品化：注册三步链+fire 守卫+槽7/槽66 模型+CControl 八槽活档直读，2026-11-12 并行窗L）**。
 - 认领：空（快照；E-0101 已落码）。
 

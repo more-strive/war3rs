@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0164 三轮收尾（取证窗E）：到期分发最后一跳 FUN_6f0602d0（0x6f0605e0 冲刷循环对弹出项的分发体→回调对象虚调+tag）+ 泵候选1 FUN_6f0603b0 补读 + CInputObserver 安装总宿主 FUN_6f09a430（glue 初始化定位）",
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0602d0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0603b0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f09a430" }
+    }
+  ]
+}

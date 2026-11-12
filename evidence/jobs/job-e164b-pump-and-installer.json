@@ -1,0 +1,25 @@
+{
+  "_comment": "E-0164 二轮（取证窗E）：泵链终跳三候选（0x6f0603b0/0x6f0605e0/0x6f0607d0，来自 0x6f05f290 RemoveAt callers 0x6f060 带三体）+ CInputObserver 双键安装唯一宿主 0x6f09c680 pc+callers（e164a callers 收窄：6f059160/6f059250 唯一调用方）。工厂链 0x6f0909c0/0x6f090750 已在 e11a/e59b raw 零桥复读，不重投",
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0603b0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0605e0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0607d0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f09c680" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f09c680" }
+    }
+  ]
+}
