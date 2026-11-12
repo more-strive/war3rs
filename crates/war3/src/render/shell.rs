@@ -107,6 +107,26 @@ pub fn run_with_mode_budget(
     truth: &DisplayTruth,
     budget: RunBudget,
 ) -> Result<RunSummary, ShellError> {
+    run_with_mode_budget_and_content(mode, truth, budget, None)
+}
+
+/// S2 内容绘制钩子（E-0216 呈现环）：每帧 clear 后、submit 前调用，回调在
+/// 同一 command encoder 上追加内容通道（Load 起始），参数=设备/队列/编码器/
+/// surface 视图/当帧宽高。S0 空循环＝`None`（只 clear+present）。
+///
+/// 接线面（[`crate::render::frameui`] 的在窗呈现宿主）；真机像素对拍归
+/// harness/K2 口径，本钩子只保证「clear → 内容 → present」顺序可用。
+pub type ContentHook = Box<
+    dyn FnMut(&wgpu::Device, &wgpu::Queue, &mut wgpu::CommandEncoder, &wgpu::TextureView, u32, u32),
+>;
+
+/// [`run_with_mode_budget`] 的带内容绘制变体（S2 在窗呈现入口）。
+pub fn run_with_mode_budget_and_content(
+    mode: WindowMode,
+    truth: &DisplayTruth,
+    budget: RunBudget,
+    content: Option<ContentHook>,
+) -> Result<RunSummary, ShellError> {
     let plan = derive_window_plan(truth, mode);
     let event_loop = EventLoop::builder()
         .build()
@@ -114,6 +134,7 @@ pub fn run_with_mode_budget(
     event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = S0App::new(plan);
     app.budget = budget;
+    app.content = content;
     event_loop
         .run_app(&mut app)
         .map_err(|_| ShellError::EventLoopCreationFailed)?;
@@ -224,6 +245,16 @@ impl Gfx {
 
     /// 一帧：clear + present（S0 空循环唯一绘制动作）。
     pub(crate) fn render_clear(&mut self) -> Result<(), ShellError> {
+        self.render_frame(&mut None)
+    }
+
+    /// 一帧：clear →（可选 S2 内容钩子）→ present。`content` 在 clear 通道
+    /// 之后、submit 之前拿到同一 encoder 与 surface 视图（E-0216 呈现环：
+    /// clear 后调用 DrawList 渲染再 present——FUN_6f175550 层回调序的接线面）。
+    pub(crate) fn render_frame(
+        &mut self,
+        content: &mut Option<ContentHook>,
+    ) -> Result<(), ShellError> {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame) => frame,
             // 可用但与 surface 现配置不一致：本帧照常呈现，重配交 Resized 流程。
@@ -236,6 +267,7 @@ impl Gfx {
                 return Err(ShellError::SurfaceNotPresentable)
             }
         };
+        let size = frame.texture.size();
         let view = frame
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -262,6 +294,16 @@ impl Gfx {
                 multiview_mask: None,
             });
         }
+        if let Some(hook) = content.as_mut() {
+            hook(
+                &self.device,
+                &self.queue,
+                &mut encoder,
+                &view,
+                size.width,
+                size.height,
+            );
+        }
         self.queue.submit([encoder.finish()]);
         // wgpu 30：呈现入口 = Queue::present（按值消费 SurfaceTexture）；
         // view 借用先行释放再移交。
@@ -285,6 +327,8 @@ struct S0App {
     budget_reached: bool,
     /// 适配器溯源位（独立于 `gfx`：exiting 先落 gfx，摘要仍可读）。
     adapter_info: Option<wgpu::AdapterInfo>,
+    /// S2 内容绘制钩子（E-0216；`None`=S0 空循环）。
+    content: Option<ContentHook>,
 }
 
 impl S0App {
@@ -307,6 +351,7 @@ impl S0App {
             presented: 0,
             budget_reached: false,
             adapter_info: None,
+            content: None,
         }
     }
 
@@ -354,7 +399,14 @@ impl S0App {
                 }
                 LoopCommand::PresentFrame { frame_index: _ } => {
                     if let Some(gfx) = &mut self.gfx {
-                        match gfx.render_clear() {
+                        // 无内容钩子＝S0 空循环原路径（render_clear）；
+                        // 有钩子走 render_frame（clear → 内容 → present）。
+                        let presented = if self.content.is_some() {
+                            gfx.render_frame(&mut self.content)
+                        } else {
+                            gfx.render_clear()
+                        };
+                        match presented {
                             Ok(()) => {
                                 self.presented += 1;
                                 let follow = self.machine.on_event(LoopEvent::FramePresented);

@@ -63,6 +63,10 @@ name = "render_e0135"
 required-features = ["render"]
 
 [[test]]
+name = "frameui_e0216"
+required-features = ["render"]
+
+[[test]]
 name = "harness_consumer_e0107"
 required-features = ["harness"]
 

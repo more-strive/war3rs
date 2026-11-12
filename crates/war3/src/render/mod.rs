@@ -33,6 +33,7 @@
 
 pub mod adapter;
 pub mod device;
+pub mod frameui;
 pub mod params;
 pub mod present;
 pub mod quad;
@@ -40,6 +41,11 @@ pub mod shell;
 pub mod texture;
 
 pub use adapter::select_adapter_index;
+pub use frameui::{
+    backdrop_background, flip_uv_gate, glyph_cache_key, walk_screen, DrawList, DrawQuad,
+    FramePipeline, FrameRenderError, GlyphProvider, NoGlyphs, LAYER_BACKDROP_Z, SLOT9_FLIP_U_BIT,
+    SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+};
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,
     read_display_truth, DisplayTruth, WindowMode, WindowPlan, PREF_ID_ADAPTER, PREF_ID_COLORDEPTH,
@@ -48,7 +54,8 @@ pub use params::{
 pub use present::{LoopCommand, LoopEvent, PresentLoop};
 pub use quad::{upload_rgba8_mips, BlitError, BlitPipeline, QUAD_INDICES, QUAD_VERTICES};
 pub use shell::{
-    run, run_with_mode, run_with_mode_budget, RunBudget, RunSummary, ShellError, CLEAR_COLOR,
+    run, run_with_mode, run_with_mode_budget, run_with_mode_budget_and_content, ContentHook,
+    RunBudget, RunSummary, ShellError, CLEAR_COLOR,
 };
 pub use texture::{
     bgra_to_rgba, mip_level_cap, rgba8_payload, sampler_descriptor, sampler_semantics,
