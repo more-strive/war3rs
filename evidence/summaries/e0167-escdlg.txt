@@ -175,3 +175,223 @@ raw e162a  sha256 3d07d34ce86d…  subject 钉 Game.dll 9/9
 
 断言失败清单：
   （空——全过）
+
+== 伪码摘录（结论所依赖的关键体，全文见 raw）
+-- A1 wrapper（e116a） [0x6f296cf0]
+    undefined4 FUN_6f296cf0(void)
+    
+    {
+      FUN_6f29cb60(0);
+      return 1;
+    }
+-- A1 wrapper（e116a） [0x6f299420]
+    undefined4 FUN_6f299420(void)
+    
+    {
+      FUN_6f29cb60(1);
+      return 1;
+    }
+-- A1 wrapper（e116a） [0x6f298870]
+    undefined4 FUN_6f298870(void)
+    
+    {
+      FUN_6f29cb60(2);
+      return 1;
+    }
+-- A1 tab 核心 FUN_6f29cb60（e116b） [0x6f29cb60]
+    /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+    
+    void FUN_6f29cb60(int param_1)
+    
+    {
+      int in_ECX;
+      float10 fVar1;
+      
+      if (*(int *)(in_ECX + 0x16c) != param_1) {
+        *(int *)(in_ECX + 0x16c) = param_1;
+        FUN_6f7c0f10();
+        FUN_6f7c0c20(0);
+        _DAT_6fb662e8 = _DAT_6fb662e8 & 0xfffffffe;
+        if (*(int *)(in_ECX + 0x1e4) != 0) {
+          fVar1 = (float10)FUN_6f02a2f0(0);
+          FUN_6f3225f0(*(undefined4 *)(in_ECX + 0x1e4),(float)fVar1,in_ECX,0xf);
+        }
+        *(undefined4 *)(in_ECX + 0x1e8) = *(undefined4 *)(in_ECX + 0x1e4);
+        switch(*(undefined4 *)(in_ECX + 0x16c)) {
+        case 0:
+          *(undefined4 *)(in_ECX + 0x1e4) = *(undefined4 *)(in_ECX + 0x1fc);
+          break;
+        case 1:
+          *(undefined4 *)(in_ECX + 0x1e4) = *(undefined4 *)(in_ECX + 0x234);
+          break;
+        case 2:
+          *(undefined4 *)(in_ECX + 0x1e4) = *(undefined4 *)(in_ECX + 0x26c);
+          break;
+        case 3:
+          *(undefined4 *)(in_ECX + 0x1e4) = 0;
+        }
+        if (*(int *)(in_ECX + 0x1e8) == 0) {
+          FUN_6f28c790(1);
+        }
+      }
+      return;
+    }
+-- A1 分发体 FUN_6f296850 case0/1/2 段（e64a） [0x6f296850]
+    /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+    
+    undefined4 FUN_6f296850(int param_1)
+    
+    {
+      undefined4 uVar1;
+      int in_ECX;
+      float10 fVar2;
+      
+      switch(*(undefined4 *)(param_1 + 8)) {
+      case 0:
+        (**(code **)(**(int **)(in_ECX + 0x29c) + 0x10c))(1);
+        uVar1 = FUN_6f296cf0();
+        return uVar1;
+      case 1:
+        (**(code **)(**(int **)(in_ECX + 0x29c) + 0x10c))(1);
+        uVar1 = FUN_6f299420();
+        return uVar1;
+      case 2:
+        (**(code **)(**(int **)(in_ECX + 0x29c) + 0x10c))(1);
+        uVar1 = FUN_6f298870();
+        return uVar1;
+      case 3:
+        uVar1 = FUN_6f2982c0();
+        return uVar1;
+      case 4:
+        uVar1 = FUN_6f295c20();
+        return uVar1
+-- A2 CEscMenu slot3=FUN_6f39fd60（e167a） [0x6f39fd60]
+    undefined4 FUN_6f39fd60(int param_1)
+    
+    {
+      undefined4 uVar1;
+      
+      if (*(int *)(param_1 + 8) != 0x40060064) {
+        return 0;
+      }
+      uVar1 = FUN_6f3a1d10();
+      return uVar1;
+    }
+-- A2 MainPanel 0x40060064 支=FUN_6f3a1d30 ESC 分流（e167b） [0x6f3a1d30]
+    undefined4 FUN_6f3a1d30(int param_1)
+    
+    {
+      undefined4 uVar1;
+      int iVar2;
+      int in_ECX;
+      
+      if ((*(int *)(param_1 + 0x10) == 0x200) || (*(int *)(param_1 + 0x10) == 0x309)) {
+        iVar2 = *(int *)(in_ECX + 0x168);
+        if (iVar2 == 2) {
+          uVar1 = FUN_6f3a55f0();
+          return uVar1;
+        }
+        if (iVar2 == 3) {
+          uVar1 = FUN_6f39f340();
+          return uVar1;
+        }
+        if (iVar2 == 4) {
+          uVar1 = FUN_6f3a1a20();
+          return uVar1;
+        }
+        if (iVar2 == 5) {
+          uVar1 = FUN_6f3a72e0();
+          return uVar1;
+        }
+        iVar2 = FUN_6f0be360(1);
+        if (iVar2 != 0) {
+          uVar1 = FUN_6f3a59d0();
+          return uVar1;
+        }
+      }
+      return 0;
+    }
+-- A2 Confirm slot3=FUN_6f296830 两支（e167a） [0x6f296830]
+    void FUN_6f296830(int param_1)
+    
+    {
+      if (*(int *)(param_1 + 8) != 0) {
+        FUN_6f0ac020();
+        return;
+      }
+      FUN_6f299130();
+      return;
+    }
+-- A2 Confirm slot21=FUN_6f2978b0 0x200/0x201 双门（e167a） [0x6f2978b0]
+    undefined4 FUN_6f2978b0(int param_1)
+    
+    {
+      if (*(int *)(param_1 + 0x10) == 0x201) {
+        FUN_6f33b500();
+        thunk_FUN_6f0abf80();
+        return 1;
+      }
+      if (*(int *)(param_1 + 0x10) == 0x200) {
+        FUN_6f33b500();
+        thunk_FUN_6f0abfc0();
+      }
+      return 1;
+    }
+-- A2 CDialog 确认动作 FUN_6f0abfc0 回发（e167b） [0x6f0abfc0]
+    /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+    
+    void FUN_6f0abfc0(void)
+    
+    {
+      int iVar1;
+      int *in_ECX;
+      
+      (**(code **)(*in_ECX + 0xe8))();
+      iVar1 = FUN_6f0566d0(0x40120064);
+      if (iVar1 != 0) {
+        _DAT_6fb663a4 = 0x40120064;
+        _DAT_6fb663ac = in_ECX;
+        (**(code **)(*in_ECX + 0x10))(&PTR_vftable_6fb6639c);
+      }
+      return;
+    }
+-- A2 倒计时确认体 FUN_6f299130（e167b） [0x6f299130]
+    undefined4 FUN_6f299130(void)
+    
+    {
+      int in_ECX;
+      
+      *(int *)(in_ECX + 0x194) = *(int *)(in_ECX + 0x194) + -1;
+      FUN_6f0aa0e0(*(undefined4 *)(in_ECX + 0x194));
+      if (*(int *)(in_ECX + 0x194) == 0) {
+        *(undefined4 *)(in_ECX + 0x194) = 0;
+        FUN_6f7c0420();
+        thunk_FUN_6f0abfc0();
+      }
+      return 1;
+    }
+-- A2 MainPanel 状态 setter FUN_6f3b1ea0 头段（e167d） [0x6f3b1ea0]
+    void FUN_6f3b1ea0(int param_1)
+    
+    {
+      int in_ECX;
+      int *piVar1;
+      float10 fVar2;
+      undefined1 *puVar3;
+      undefined1 local_408 [1024];
+      uint local_8;
+      
+      local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+      *(undefined4 *)(in_ECX + 0x174) = 0;
+      if (*(int *)(in_ECX + 0x168) == param_1) goto LAB_6f3b214c;
+      if (*(int *)(in_ECX + 0x168) == 0) {
+        fVar2 = (float10)(**(code **)(*(int *)(*(int *)(in_ECX + 0x17c) + 0xb4) + 0x18))();
+        *(float *)(in_ECX + 0x184) = (float)fVar2;
+        fVar2 = (float10)(**(code **)(*(int *)(*(int *)(in_ECX + 0x17c) + 0xb4) + 0x1c))();
+        *(float *)(in_ECX + 0x188) = (float)fVar2;
+      }
+      (**(code **)(**(int **)(in_ECX + 0x18c) + 0xd0))();
+      (**(code **)(**(int **)(in_ECX + 0x1c4) + 0xd0))();
+      (**(code **)(**(int **)(in_ECX + 0x1ec) + 0xd0))();
+      (**(code **)(**(int **)(in_ECX + 0x200) + 0xd0))();
+      (**(code **)(**(int **)(in_ECX + 0x214) + 

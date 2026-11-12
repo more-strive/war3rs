@@ -456,6 +456,30 @@ def main(game, mpq, rawdir, out):
             A("  - " + f)
     else:
         A("  （空——全过）")
+
+    # ── 7. 伪码摘录（摘要自足：消费窗不回读 raw） ──
+    A("")
+    A("== 伪码摘录（结论所依赖的关键体，全文见 raw）")
+    EXCERPTS = [
+        ("A1 wrapper（e116a）", ["0x6f296cf0", "0x6f299420", "0x6f298870"], 400),
+        ("A1 tab 核心 FUN_6f29cb60（e116b）", ["0x6f29cb60"], 1600),
+        ("A1 分发体 FUN_6f296850 case0/1/2 段（e64a）", ["0x6f296850"], 700),
+        ("A2 CEscMenu slot3=FUN_6f39fd60（e167a）", ["0x6f39fd60"], 400),
+        ("A2 MainPanel 0x40060064 支=FUN_6f3a1d30 ESC 分流（e167b）", ["0x6f3a1d30"], 900),
+        ("A2 Confirm slot3=FUN_6f296830 两支（e167a）", ["0x6f296830"], 400),
+        ("A2 Confirm slot21=FUN_6f2978b0 0x200/0x201 双门（e167a）", ["0x6f2978b0"], 700),
+        ("A2 CDialog 确认动作 FUN_6f0abfc0 回发（e167b）", ["0x6f0abfc0"], 700),
+        ("A2 倒计时确认体 FUN_6f299130（e167b）", ["0x6f299130"], 600),
+        ("A2 MainPanel 状态 setter FUN_6f3b1ea0 头段（e167d）", ["0x6f3b1ea0"], 900),
+    ]
+    for label, keys, cap in EXCERPTS:
+        for key in keys:
+            pc = bodies.get(key, "")
+            if not pc:
+                continue
+            A("-- %s [%s]" % (label, key))
+            t = pc.strip()
+            A("\n".join("    " + x for x in t[:cap].split("\n")))
     open(out, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 0 if not fails else 1
