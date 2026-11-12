@@ -207,3 +207,35 @@ fn builder_roundtrip() {
     bad[0x34] ^= 0xff;
     assert!(parse(&bad).is_err());
 }
+
+/// 刀13（E-0219 事实②）：外层帧头解析+LastReplay 块 1 语料锚。
+#[test]
+fn record_head_outer_layer() {
+    use war3::replay::{parse, RecordHead, SUBCODE_TIME_SLOT};
+    // 构造：单帧头提取。
+    let head = RecordHead::read_at(&[0x1f, 0x02, 0x00, 0xaa], 0).unwrap();
+    assert_eq!(head.subcode, SUBCODE_TIME_SLOT);
+    assert_eq!(head.time_increment_ms, Some(2));
+    assert_eq!(head.head_len(), 3);
+    let head = RecordHead::read_at(&[0x17, 0x02, 0x00], 0).unwrap();
+    assert_eq!(head.subcode, 0x17);
+    assert_eq!(head.time_increment_ms, None, "非 0x1e/0x1f 无时间增量域");
+    assert_eq!(head.head_len(), 1);
+    assert!(RecordHead::read_at(&[0x1f], 0).is_none(), "时间增量截断");
+
+    // 真档语料锚（E-0219 取证轮实测）：块 1 的 0x09..0x82=11 条 11B 周期
+    // 0x1f 帧（帧头 3B+载荷 8B——8B 为本批样本实测非引擎定界，未决①），
+    // 第 12 帧头 @0x82 时间增量变 0x24。
+    let data = std::fs::read(Path::new(CORPUS).join(LAST_REPLAY)).unwrap();
+    let r = parse(&data).unwrap();
+    let b = r.blocks[1].plain().unwrap();
+    for k in 0..11 {
+        let pos = 0x09 + k * 11;
+        let head = RecordHead::read_at(&b, pos).unwrap_or_else(|| panic!("帧头 {k} @ {pos:#x}"));
+        assert_eq!(head.subcode, SUBCODE_TIME_SLOT, "帧 {k}");
+        assert_eq!(head.time_increment_ms, Some(2), "帧 {k} 时间增量 2ms");
+    }
+    let head = RecordHead::read_at(&b, 0x82).unwrap();
+    assert_eq!(head.subcode, SUBCODE_TIME_SLOT);
+    assert_eq!(head.time_increment_ms, Some(0x24), "第 12 帧时间增量变化");
+}

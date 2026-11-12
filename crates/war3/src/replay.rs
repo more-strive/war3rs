@@ -362,3 +362,45 @@ impl W3gBuilder {
         out
     }
 }
+
+// ===== 块明文记录外层（E-0219 事实②；刀13） =====
+
+/// 泵驱动对（0x6f3098d0 case 0x1e/0x1f → FUN_6f310c80(store, slot, 0/1)）。
+pub const SUBCODE_TIME_EVENT: u8 = 0x1e;
+pub const SUBCODE_TIME_SLOT: u8 = 0x1f;
+
+/// 外层记录帧头：`[子码 byte][0x1e/0x1f：时间增量 u16 LE]`（写序三原语
+/// FUN_6f04dfa0/6f04e050/6f04e350 的读侧）。载荷定界=E-0219 未决①沿留
+/// （0x1f 内层槽结构未证）——本结构只承载帧头两域。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RecordHead {
+    pub subcode: u8,
+    /// 仅 0x1e/0x1f 帧有时间增量（FUN_6f04e050 专用写序）。
+    pub time_increment_ms: Option<u16>,
+}
+
+impl RecordHead {
+    /// 在块明文 `pos` 处读帧头（子码+时间增量）。不校验载荷、不推进。
+    pub fn read_at(block: &[u8], pos: usize) -> Option<Self> {
+        let subcode = *block.get(pos)?;
+        let time_increment_ms = match subcode {
+            SUBCODE_TIME_EVENT | SUBCODE_TIME_SLOT => Some(u16::from_le_bytes(
+                block.get(pos + 1..pos + 3)?.try_into().ok()?,
+            )),
+            _ => None,
+        };
+        Some(Self {
+            subcode,
+            time_increment_ms,
+        })
+    }
+
+    /// 帧头字节宽（1 或 3）。
+    pub fn head_len(&self) -> usize {
+        if self.time_increment_ms.is_some() {
+            3
+        } else {
+            1
+        }
+    }
+}
