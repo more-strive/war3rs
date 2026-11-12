@@ -1,0 +1,18 @@
+{
+  "_comment": "E-0213 d——①补读 0x6f1ee760..0x6f1ee7e0（SetCameraField/TargetController/OrientController/RotateMode 四注册块的实现指针）；②Pause/Unpause TD 基址（名址−8：0x6fb88b24/0x6fb8ba60）指针字节搜索→COL；③已解出 8 个 Camera native 实现体批量反编译（镜头状态写点定位）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f1ee760", "length": 128 } },
+    { "tool": "search_bytes", "args": { "pattern": "248bb86f" } },
+    { "tool": "search_bytes", "args": { "pattern": "60bab86f" } },
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f1f1950",
+      "0x6f1f19a0",
+      "0x6f1f1a00",
+      "0x6f1f1a60",
+      "0x6f1f3110",
+      "0x6f1f4090",
+      "0x6f1f4200",
+      "0x6f1f4250"
+    ] } }
+  ]
+}

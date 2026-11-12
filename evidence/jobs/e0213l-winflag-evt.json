@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0213 l——①imul×0x304 四站宿主定位+体（+0x278/+0x28c 域写方候选）；②事件源：0x8026a imm32 字节搜（push/mov 站=平移 tick 事件生产者）；③镜头管理器核心体：FUN_6f345760（SetCameraField 存储）、FUN_6f345e70（target controller）、FUN_6f345c80（rotate mode）、FUN_6f346a60、FUN_6f341350（默认镜头应用）；④FUN_6f26de60 callers（平移注册安装方）+FUN_6f1ced50 callers（四胞胎 native 门）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f31048e" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f312184" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f30d927" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f30f29e" } },
+    { "tool": "search_bytes", "args": { "pattern": "6a 02 80 00" } },
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f345760",
+      "0x6f345e70",
+      "0x6f345c80",
+      "0x6f346a60",
+      "0x6f341350"
+    ] } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f26de60" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1ced50" } }
+  ]
+}

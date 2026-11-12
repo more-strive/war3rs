@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0213 n——+0x278 写方收口：六站宿主定位+体（0x6f1cd506/0x6f1c9bdb/0x6f3021c8/0x6f352c52/0x6f24924f/0x6f2ba67f——零桥 disp32 扫描候选，游戏逻辑带优先）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1cd506" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1c9bdb" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3021c8" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f352c52" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f24924f" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2ba67f" } },
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f1cd600",
+      "0x6f1c9940",
+      "0x6f302000",
+      "0x6f352c00",
+      "0x6f249200",
+      "0x6f2ba600"
+    ] } }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0213 c——①0x6f6fa9xx/0x6f1ee6xx 双引用带字节与宿主（natives 表项形状）；②Pause/Unpause TD 指针字节搜索（2c8bb86f/68bab86f→COL）；③玩家表 getter FUN_6f158a30、结果码壳 FUN_6f039860 及 callers。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f6fa940", "length": 448 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f1ee660", "length": 256 } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6fa966" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1ee6ae" } },
+    { "tool": "search_bytes", "args": { "pattern": "2c8bb86f" } },
+    { "tool": "search_bytes", "args": { "pattern": "68bab86f" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f158a30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f039860" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f039860" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1c3360" } }
+  ]
+}

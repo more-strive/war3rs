@@ -1,0 +1,23 @@
+{
+  "_comment": "E-0213 b——镜头 native 名串 xrefs（名→JASS 注册项→函数指针）+Pause/Unpause TD xrefs（→COL→vtable）+状态机体：FUN_6f2c6d60（FUN_6f1c2330 第三 caller）全伪码、FUN_6f1c2330/FUN_6f1c3330（结果码域）、FUN_6f04efb0（玩家表全局槽查询器）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f96e618" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e630" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e644" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e65c" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e67c" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e688" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e69c" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e6b8" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e6f8" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e72c" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e748" } },
+    { "tool": "xrefs", "args": { "address": "0x6f96e764" } },
+    { "tool": "xrefs", "args": { "address": "0x6fb88b2c" } },
+    { "tool": "xrefs", "args": { "address": "0x6fb8ba68" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c6d60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c2330" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c3330" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f04efb0" } }
+  ]
+}

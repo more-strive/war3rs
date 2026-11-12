@@ -1,0 +1,13 @@
+{
+  "_comment": "E-0213 m——收尾补体：imul×0x304 四宿主全体（0x6f310380/0x6f311f50/0x6f30d910/0x6f30f280——+0x278/+0x28c 写方候选）、FUN_6f30f9a0（会话通知，FUN_6f2847f0/6f284b10 四连调）、FUN_6f1c1f20（平移 tick 注册安装方 caller）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f310380" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f311f50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30d910" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30f280" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30f9a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c1f20" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f310380" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f311f50" } }
+  ]
+}

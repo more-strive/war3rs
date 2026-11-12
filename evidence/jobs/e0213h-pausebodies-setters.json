@@ -1,0 +1,30 @@
+{
+  "_comment": "E-0213 h——①Pause/Unpause 13 宿主全体（0x6f38ba80/bbf0/bd50/bf00=Pause 构造链、0x6f3a53b0=双表分发、0x6f27ed20/0x6f2fa430=Pause 消费、0x6f2fc310/0x6f3011a0/0x6f3907a0/0910/0a80/0b30=Unpause 消费链）；②状态 setter 带：0x6f30d0f0/0x6f30d120/0x6f30d140（+0x278 域读写内层）、0x6f30d630/0x6f30d6f0（teardown/复位带）；③game-over 判定两 getter callers。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f38ba80",
+      "0x6f38bbf0",
+      "0x6f38bd50",
+      "0x6f38bf00",
+      "0x6f3a53b0",
+      "0x6f27ed20",
+      "0x6f2fa430",
+      "0x6f2fc310",
+      "0x6f3011a0",
+      "0x6f3907a0",
+      "0x6f390910",
+      "0x6f390a80",
+      "0x6f390b30"
+    ] } },
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f30d0f0",
+      "0x6f30d120",
+      "0x6f30d140",
+      "0x6f30d630",
+      "0x6f30d6f0"
+    ] } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f30e950" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f30e890" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f30eab0" } }
+  ]
+}

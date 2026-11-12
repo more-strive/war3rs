@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0213 a——镜头与游戏状态发现面：①SetCamera/PanCamera/ResetToGameCamera JASS native 名串普查（定位注册名→消费体候选）；②search_procedures Camera 名带；③状态机上游：FUN_6f1c2a10 两 caller（0x6f2831b0/0x6f2847f0，E-0124 e124d 在库）的 callers 回溯；④6f30e 游戏状态簇函数清单（胜负旗 +0x278 写方候选带）；⑤Pause/Unpause RTTI 名定位。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "search_strings", "args": { "pattern": "SetCamera", "case_sensitive": true } },
+    { "tool": "search_strings", "args": { "pattern": "PanCamera", "case_sensitive": true } },
+    { "tool": "search_strings", "args": { "pattern": "ResetToGameCamera", "case_sensitive": true } },
+    { "tool": "search_strings", "args": { "pattern": "CameraBounds", "case_sensitive": true } },
+    { "tool": "search_procedures", "args": { "pattern": "Camera", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "6f30e", "case_sensitive": false } },
+    { "tool": "search_procedures", "args": { "pattern": "6f2c6d", "case_sensitive": false } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2831b0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2847f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2c6d60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c6d60" } },
+    { "tool": "search_strings", "args": { "pattern": ".?AVCNetCommandPause@@", "case_sensitive": true } },
+    { "tool": "search_strings", "args": { "pattern": ".?AVCNetCommandUnpause@@", "case_sensitive": true } },
+    { "tool": "search_strings", "args": { "pattern": "CameraBounds", "case_sensitive": true, "mode": "regex" } }
+  ]
+}

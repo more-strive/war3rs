@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0213 j——①发送/编排带：0x6f351d50（双命令构造+双发送核调用方）、0x6f284b10/0x6f284c60（会话带暂停对）、0x6f30f1b0（发送尾站）体+0x6f30f1b0 callers；②平移 tick 链：0x6f26b620（FUN_6f27d450 唯一 caller）体+callers；③旗标/目标带宿主：resolve 0x6f27cc3c/0x6f27cf1c（DAT_6fbe4fbc setter·getter 候选）、0x6f26de73（DAT_6fbb82c4 写方）、0x6f27d708（第二读方）；④域应用 native 四胞胎 0x6f1dad30 体。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f351d50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f284b10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f284c60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f26b620" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f26b620" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30f1b0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f30f1b0" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f27cc3c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f27cf1c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f26de73" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f27d708" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1dad30" } }
+  ]
+}

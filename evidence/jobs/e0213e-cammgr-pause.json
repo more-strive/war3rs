@@ -1,0 +1,24 @@
+{
+  "_comment": "E-0213 e——镜头管理器面：SetCameraField/TargetController/OrientController/RotateMode 实现体（0x6f1f4170/42f0/41b0/4290→管理器方法发现）+六个管理器方法（pan 0x6f344420/0x6f344750、reset 0x6f344ca0、bounds 0x6f345420、position 0x6f346440、quickpos 0x6f346210）+0x6f3913b0（SetCameraBounds 时 CGameUI+0x3c0 门内调）+FUN_6f34da20 体复核与 callers；Pause/Unpause COL 指针字节搜索（f8dfa76f/28e0a76f/f83fa86f/2840a86f→vtable）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f1f4170",
+      "0x6f1f42f0",
+      "0x6f1f41b0",
+      "0x6f1f4290",
+      "0x6f344420",
+      "0x6f344750",
+      "0x6f344ca0",
+      "0x6f345420",
+      "0x6f346440",
+      "0x6f346210",
+      "0x6f3913b0"
+    ] } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f34da20" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f34da20" } },
+    { "tool": "search_bytes", "args": { "pattern": "f8dfa76f" } },
+    { "tool": "search_bytes", "args": { "pattern": "28e0a76f" } },
+    { "tool": "search_bytes", "args": { "pattern": "f83fa86f" } },
+    { "tool": "search_bytes", "args": { "pattern": "2840a86f" } }
+  ]
+}

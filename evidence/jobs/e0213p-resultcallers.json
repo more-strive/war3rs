@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0213 p——胜负赋值上游终针：+0x278 setter FUN_6f1cd500 与槽结果清位 FUN_6f1c9bb0、槽操作 FUN_6f1c9ae0 的 callers（结果值≥3 的赋值方定位）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1cd500" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1c9bb0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1c9ae0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c9ae0" } }
+  ]
+}

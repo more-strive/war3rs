@@ -1,0 +1,34 @@
+{
+  "_comment": "E-0213 g——①Pause/Unpause vtable xref 七站宿主定位（构造体/命令泵消费/0x6f3a54xx 分发对）；②镜头消费体：0x6f209f40/0x6f27d450（引擎侧 pan 用户）、0x6f343c40/0x6f343dd0/0x6f37c520（position 消费）、0x6f340fe0（未知名 native 底层）、0x6f343250（gate）；③状态簇第一批：8 体（0x6f30e860..0x6f30eae0 带内）+0x6f30e8e0/0x6f30e9c0 callers。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f27ed54" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2fa472" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f38bb3a" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f38bcc7" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f38be69" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f38bfbb" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3a5403" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2fc352" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3011d4" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f390864" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3909f5" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f390b0b" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f390bc8" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3a542a" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f209f40" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27d450" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f343250" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f30e8e0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f30e9c0" } },
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f30e860",
+      "0x6f30e890",
+      "0x6f30e910",
+      "0x6f30e950",
+      "0x6f30ea50",
+      "0x6f30ea80",
+      "0x6f30eab0",
+      "0x6f30eae0"
+    ] } }
+  ]
+}

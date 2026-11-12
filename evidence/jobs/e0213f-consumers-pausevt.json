@@ -1,0 +1,18 @@
+{
+  "_comment": "E-0213 f——①Pause/Unpause vtable（0x6f975468/0x6f986d40）xrefs+槽值直读；②镜头管理器消费面：pan/panTimed/position/reset/bounds 直调 callers（每帧消费与边缘平移候选定位）；③管理器邻接两体 0x6f34daa0/0x6f34dae0；④未知名 native 0x6f1da6c0 体。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f975468" } },
+    { "tool": "xrefs", "args": { "address": "0x6f986d40" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f975468", "length": 80 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f986d40", "length": 80 } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f344420" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f344750" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f346440" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f344ca0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f345420" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f341350" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f34daa0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f34dae0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1da6c0" } }
+  ]
+}

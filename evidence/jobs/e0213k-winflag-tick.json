@@ -1,0 +1,30 @@
+{
+  "_comment": "E-0213 k——①+0x278 写方定位：imul r,r,0x304 七 modrm 字节搜（69 C0/C9/D2/DB/FF/F6/ED 04 03 00 00）→候选写函数；②状态带余体批量：0x6f30e2b0/0x6f30e2d0/0x6f30e3c0/0x6f30e400/0x6f30e420/0x6f30e460/0x6f30e540/0x6f30e610/0x6f30eb20；③平移 tick 链体：FUN_6f30e9a0（在对局门）、FUN_6f27d6e0（第二平移驱动）、FUN_6f27cc30/FUN_6f27cf10（DAT_6fbe4fbc setter·getter）、FUN_6f26de60（DAT_6fbb82c4 写方）、FUN_6f26b550（外层 tick）+callers。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "search_bytes", "args": { "pattern": "69 C0 04 03 00 00" } },
+    { "tool": "search_bytes", "args": { "pattern": "69 C9 04 03 00 00" } },
+    { "tool": "search_bytes", "args": { "pattern": "69 D2 04 03 00 00" } },
+    { "tool": "search_bytes", "args": { "pattern": "69 DB 04 03 00 00" } },
+    { "tool": "search_bytes", "args": { "pattern": "69 FF 04 03 00 00" } },
+    { "tool": "search_bytes", "args": { "pattern": "69 F6 04 03 00 00" } },
+    { "tool": "search_bytes", "args": { "pattern": "69 ED 04 03 00 00" } },
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f30e2b0",
+      "0x6f30e2d0",
+      "0x6f30e3c0",
+      "0x6f30e400",
+      "0x6f30e420",
+      "0x6f30e460",
+      "0x6f30e540",
+      "0x6f30e610",
+      "0x6f30eb20"
+    ] } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e9a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27d6e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27cc30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27cf10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f26de60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f26b550" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f26b550" } }
+  ]
+}
