@@ -1,0 +1,15 @@
+# e0204 preference registry I/O around bare launches (reg export before/after, line-set diff)
+# HKCU\Software\Blizzard Entertainment (prefs tree; pre-existing values from earlier real-machine runs):
+#   LA  (pid 11804): before=89 lines after=89 lines, set diff EMPTY -> bare launch writes NOTHING to prefs
+#   LA2 (pid 37452): identical=True (97 lines both) -> confirmed
+#   (LA vs LA2 line-count drift 89->97 is between-run machine state, not a game write: within each run the pair is identical)
+# HKLM\SOFTWARE\WOW6432Node\Blizzard Entertainment (32-bit app writes redirected here by WOW64):
+#   LA after-state: InstallPath=D:\Temp\p0shift-exp\run1\  GamePath=D:\Temp\p0shift-exp\run1\War3.exe
+#     (values point at the LA-launched copy -> written by that launch; shell self-registration E-0037 runtime-confirmed)
+#   LA2: before==after (both already run1 values; same-value rewrite produces no line diff)
+#   post-LB state: values point at D:\Temp\war3-run-20261112 (parallel window's copy) -> each launch re-stamps its own exe location
+# pre-experiment baseline (2026-11-12 ~15:10): HKCU root key 'Warcraft III' had NO InstallPath/GamePath values;
+#   HKLM\SOFTWARE\Blizzard Entertainment absent; only HKLM\SOFTWARE\WOW6432Node\Blizzard Entertainment exists.
+# NOTE: hive clarification vs E-0037/E-0161 static registry surface: prefs reads use HKCU-primary (E-0038), but the
+#   shell InstallPath/GamePath write (Storm!425 chain) lands in HKLM (WOW64-redirected on this 64-bit OS).
+#   HKCU prefs zero-diff = bare launch performs NO preference write (exp4 open question answered: negative).

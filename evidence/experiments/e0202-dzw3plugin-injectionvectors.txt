@@ -1,0 +1,12 @@
+# e0202 injection-vector registry checks (powershell, 2026-11-12)
+# All EMPTY/ABSENT -> no IFEO/AppInit vector; combined with LB discrimination,
+# the load vector is the app-dir third-party version.dll itself (proxy/plugin-loader chain).
+
+--- IFEO War3.exe (WOW6432Node) ---: not present
+--- IFEO War3.exe (native view) ---: not present
+--- AppInit x86 (HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows NT\CurrentVersion\Windows) ---:
+AppInit_DLLs     : (empty)
+LoadAppInit_DLLs : 0
+--- AppInit x64 (HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Windows) ---:
+AppInit_DLLs     : (empty)
+LoadAppInit_DLLs : 0

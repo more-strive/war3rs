@@ -1,0 +1,16 @@
+# e0201 command log (run1 = full copy with third-party version.dll; run2 = copy with version.dll REMOVED)
+# external workspace: D:/Temp/p0shift-exp/ (probe tools, NOT committed to repo)
+# copies verified before runs:
+#   powershell: Get-FileHash 'D:\Temp\p0shift-expun1\War3.exe', ...\Game.dll, ...\Storm.dll, ...ersion.dll, ...\dz_w3_plugin.dll
+#   -> War3.exe 487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2 (baseline E-0171/E-0001)
+#   -> Game.dll e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a (baseline)
+#   -> Storm.dll f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb (baseline E-0006)
+#   -> version.dll b5d9ef76cc84b2c69813c44d25f49c05c70da8256f8b0eccfa1600b34eec3c57 (third-party, E-0171 recorded b5d9ef76...)
+#   -> dz_w3_plugin.dll c790ab9c67b980d767571b86e438e76e16316c700843286b3b4baea30d07b23f (third-party, E-0171 recorded c790ab9c...)
+# run2 creation: robocopy testdata\WarcraftIIIFrozenThrone -> run2 /E; Remove-Item run2ersion.dll
+# launch (each run): Start-Process -FilePath '<copy>\War3.exe' -ArgumentList '-window' -WorkingDirectory '<copy>' -PassThru
+#   (fullscreen known instant-exit E-0107 未决④; -window per E-0039 option family)
+# observations: probe.ps1 mods -procid <pid>  at t0=+0.9s and t1=after launchWait (CreateToolhelp replaced by
+#   psapi EnumProcessModulesEx via fresh OpenProcess; module handles numbers are process-relative and must not cross processes)
+# KnownDLLs check (run1 pre): HKLM\...\Session Manager\KnownDLLs has NO 'version' entry -> standard search order applies
+# runs: LA2 (run1) pid 37452 started 2026-11-12 16:13:39; LB (run2) pid 38248 started 2026-11-12 16:17:32

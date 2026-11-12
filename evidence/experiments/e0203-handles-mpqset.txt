@@ -1,0 +1,8 @@
+# e0203 handle face: resolved disk handles of the game process (LA2 handles-t1, pid 37452, ~22s)
+
+pid=37452 scanned=4752 dupFail=160 resolved=16
+disk|\\?\D:\Temp\p0shift-exp\run1
+disk|\\?\D:\Temp\p0shift-exp\run1\war3.mpq
+disk|\\?\D:\Temp\p0shift-exp\run1\War3Patch.mpq
+disk|\\?\D:\Temp\p0shift-exp\run1\War3x.mpq
+disk|\\?\D:\Temp\p0shift-exp\run1\War3xLocal.mpq

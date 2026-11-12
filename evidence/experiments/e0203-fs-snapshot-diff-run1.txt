@@ -1,0 +1,19 @@
+# e0203 nested-mount runtime writer: filesystem snapshot diff around bare launches (run1 copy)
+# probe: fssnap.ps1 -hash (SHA-256 per file) before launch / after process end
+# LA  (pid 11804, 2026-11-12 16:05:58, 26.8s windowed bare launch): fs identical=True (41 entries both, full SHA-256)
+# LA2 (pid 37452, 2026-11-12 16:13:39, ~27s): fs identical=True (41 entries both, full SHA-256)
+# LC  (pid 39852, seenintromovie=0 variant, self-exited ~21.9s): fs identical=True (41 entries both, size+mtime mode)
+# side-path existence checks:
+## D:\Temp\p0shift-exp\out\LA\paths-before.txt
+
+## D:\Temp\p0shift-exp\out\LA\paths-after.txt
+
+## D:\Temp\p0shift-exp\out\LA2\paths-before.txt
+
+## D:\Temp\p0shift-exp\out\LA2\paths-after.txt
+
+# handle face: resolved disk handles of the game process (see e0203-handles-mpqset.txt):
+#   4 archive MPQs open + dir handle + system files; NO FileCache/*.pre, NO Logs/*, NO Movies/*.mpq, NO Save/*
+# conclusion: bare windowed launch (to menu, seenintromovie=1) creates NO files in the copy dir and leaves
+#   every archive byte-identical (hash diff empty). Internal writer state (0x7de0/[0x1505771c]/0x2b830, E-0181)
+#   is not observable out-of-process -> registered as undetermined with means suggestion.

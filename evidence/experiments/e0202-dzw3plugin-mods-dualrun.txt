@@ -1,0 +1,28 @@
+# e0202 dz_w3_plugin.dll loading subject - module-list excerpt (probe.ps1 mods -procid)
+# run1 = full corpus copy (third-party version.dll + dz_w3_plugin.dll present)
+# run2 = same copy with version.dll REMOVED (discriminator)
+# LA2 run1 pid 37452 (launched 2026-11-12 16:13:39); LB run2 pid 38248 (launched 16:17:32)
+
+## LA2 run1 mods-t0 (+0.9s after launch): dz_w3_plugin ALREADY LOADED
+pid=37452 count=108
+dz_w3_plugin.dll|D:\Temp\p0shift-expun1\dz_w3_plugin.dll|593920|0x78c90000
+Game.dll|D:\Temp\p0shift-expun1\Game.dll|13467648|0x78db0000
+Storm.dll|D:\Temp\p0shift-expun1\Storm.dll|397312|0x7cbf0000
+version.dll|C:\WINDOWS\system32ersion.dll|32768|0x75150000
+VERSION.dll|D:\Temp\p0shift-expun1\VERSION.dll|118784|0x7cbd0000
+War3.exe|D:\Temp\p0shift-expun1\War3.exe|565248|0x560000
+
+## LA2 run1 mods-t1 (post launchWait ~22s): unchanged, plugin still loaded
+pid=37452 count=108
+dz_w3_plugin.dll|D:\Temp\p0shift-expun1\dz_w3_plugin.dll|593920|0x78c90000
+
+## LB run2 mods-t0 (+0.9s): NO dz_w3_plugin, System32 VERSION.dll only
+pid=38248 count=104
+Game.dll|D:\Temp\p0shift-expun2\Game.dll|13467648|0x7a3d0000
+Storm.dll|D:\Temp\p0shift-expun2\Storm.dll|397312|0x7a270000
+VERSION.dll|C:\WINDOWS\SYSTEM32\VERSION.dll|32768|0x75150000
+War3.exe|D:\Temp\p0shift-expun2\War3.exe|565248|0x4b0000
+
+## LB run2 mods-t1: still no plugin
+pid=38248 count=104
+VERSION.dll|C:\WINDOWS\SYSTEM32\VERSION.dll|32768|0x75150000

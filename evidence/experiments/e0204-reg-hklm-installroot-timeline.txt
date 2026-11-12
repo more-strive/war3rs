@@ -1,0 +1,26 @@
+# e0204 HKLM WOW6432Node export excerpts (reg export, shown as UTF-16-converted text)
+
+## LA after (right after LA launch, pid 11804)
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment]
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment\Warcraft III]
+"InstallPath"="D:\\Temp\\p0shift-exp\\run1\\"
+"GamePath"="D:\\Temp\\p0shift-exp\\run1\\War3.exe"
+
+## LA2 before
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment]
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment\Warcraft III]
+"InstallPath"="D:\\Temp\\p0shift-exp\\run1\\"
+"GamePath"="D:\\Temp\\p0shift-exp\\run1\\War3.exe"
+
+## LA2 after
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment]
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment\Warcraft III]
+"InstallPath"="D:\\Temp\\p0shift-exp\\run1\\"
+"GamePath"="D:\\Temp\\p0shift-exp\\run1\\War3.exe"
+
+## post-LB state (~16:20, after parallel-window launch)
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment]
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Blizzard Entertainment\Warcraft III]
+"InstallPath"="D:\\Temp\\war3-run-20261112\\"
+"GamePath"="D:\\Temp\\war3-run-20261112\\War3.exe"
+

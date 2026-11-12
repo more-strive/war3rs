@@ -1,0 +1,28 @@
+# e0208 record-source handle timeline: resolved disk handles across the LA2 startup window
+# (probe.ps1 handles -procid; poll cadence ~5s due to full-system handle scan cost; pid 37452)
+# Union of ALL resolved paths across 8 startup polls + t1 (no path outside this union ever appeared):
+
+disk|\\?\C:\Program Files\WindowsApps\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\Windows\System32\zh-CN\MMDevAPI.dll.mui
+disk|\\?\C:\Program Files\WindowsApps\Microsoft.LanguageExperiencePackzh-CN_19041.81.277.0_neutral__8wekyb3d8bbwe\Windows\System32\zh-CN\msctf.dll.mui
+disk|\\?\C:\Users\Administrator\AppData\LocalLow\Intel\ShaderCache\1f460023a478ff4f8c83c247cdc6112ff516585d5f9aac4dd8b925e5a83237e5
+disk|\\?\C:\Users\Administrator\AppData\LocalLow\Intel\ShaderCache\2a146d4ad314d988e8914f3da3030cf129eca8d69fb5d73e1a3f532fdcb22d5a
+disk|\\?\C:\Users\Administrator\AppData\LocalLow\SogouPY\LOG\IME\War3_37452.log
+disk|\\?\C:\Users\Administrator\AppData\LocalLow\SogouPY\mmkv\engine_0.crc
+disk|\\?\C:\Windows
+disk|\\?\C:\Windows\Fonts\StaticCache.dat
+disk|\\?\C:\Windows\System32\zh-CN\KernelBase.dll.mui
+disk|\\?\C:\Windows\System32\zh-CN\kernel32.dll.mui
+disk|\\?\C:\Windows\WinSxS\x86_microsoft.windows.common-controls_6595b64144ccf1df_5.82.19041.6280_none_c0dab36c38bfeda0
+disk|\\?\D:\Temp\p0shift-exp\run1
+disk|\\?\D:\Temp\p0shift-exp\run1\War3Patch.mpq
+disk|\\?\D:\Temp\p0shift-exp\run1\War3x.mpq
+disk|\\?\D:\Temp\p0shift-exp\run1\War3xLocal.mpq
+disk|\\?\D:\Temp\p0shift-exp\run1\war3.mpq
+
+Per-poll headers: poll1(dupFail=160 resolved=16); poll2(dupFail=160 resolved=16); poll3(dupFail=160 resolved=16); poll4(dupFail=160 resolved=16); poll5(dupFail=160 resolved=16); poll6(dupFail=160 resolved=16); poll7(dupFail=160 resolved=16); poll8(dupFail=160 resolved=16)
+
+Candidate files for the 0x29ab0/0x29960 record reader (Storm Ordinal_279 upstream, E-0180 undetermined-1):
+  no loose data file was ever observed opened by the game process during the startup window;
+  the only game-content files held open are the four archive MPQs of the copy dir;
+  the record source (if a file) is therefore inside one of those MPQs (OS handle = the archive) or opens/closes
+  between polls -> cannot be locked out-of-process; candidate set registered, means suggestion in E-0208 doc.

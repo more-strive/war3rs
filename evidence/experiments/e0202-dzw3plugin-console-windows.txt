@@ -1,0 +1,34 @@
+# e0202 War3Plugin console window (EnumWindows+GetWindowText mechanical text, game process filter)
+
+## LA (run1) pid 11804 windows-t0 (+0.9s): console ALREADY VISIBLE
+11804|31276|hid|MSCTFIME UI|[0,0,0,0]|MSCTFIME UI
+11804|43910b8|vis|Warcraft III|[130,130,1282,783]|Warcraft III
+11804|4c1132|hid|IME|[0,0,0,0]|Default IME
+11804|5eb11b4|vis|ConsoleWindowClass|[98,98,1088,629]|War3Plugin
+
+## LA (run1) pid 11804 windows-t1 (~26s): console VISIBLE (unchanged) (unchanged)
+11804|31276|hid|MSCTFIME UI|[0,0,0,0]|MSCTFIME UI
+11804|43910b8|vis|Warcraft III|[130,130,1282,783]|Warcraft III
+11804|4c1132|hid|IME|[0,0,0,0]|Default IME
+11804|5eb11b4|vis|ConsoleWindowClass|[98,98,1088,629]|War3Plugin
+
+## LA2 (run1) pid 37452 windows-t1: console VISIBLE
+37452|12092a|hid|SoPY_UI|[0,0,0,0]|
+37452|16310fa|hid|MSCTFIME UI|[0,0,0,0]|MSCTFIME UI
+37452|16610fe|vis|ConsoleWindowClass|[147,147,1137,678]|War3Plugin
+37452|220b3c|hid|IME|[0,0,0,0]|Default IME
+37452|272105a|hid|SoPY_Status|[0,0,0,0]|
+37452|a02fc|hid|Sogou_TSF_UI|[0,0,0,0]|Sogou_TSF_UI
+37452|b0186|vis|Warcraft III|[182,182,1334,835]|Warcraft III
+37452|cac0fd0|hid|SoPY_Hint|[0,0,0,0]|HintWnd
+
+## LB (run2) pid 38248 windows-t0 (+0.9s): NO console
+38248|b07dc|hid|MSCTFIME UI|[0,0,0,0]|MSCTFIME UI
+38248|c2910a8|hid|IME|[0,0,0,0]|Default IME
+38248|d31130|vis|Warcraft III|[182,182,1334,835]|Warcraft III
+
+## LB (run2) pid 38248 windows-t1: NO console
+38248|b07dc|hid|MSCTFIME UI|[0,0,0,0]|MSCTFIME UI
+38248|c2910a8|hid|IME|[0,0,0,0]|Default IME
+38248|d31130|vis|Warcraft III|[182,182,1334,835]|Warcraft III
+

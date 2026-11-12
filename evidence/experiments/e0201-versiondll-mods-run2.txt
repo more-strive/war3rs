@@ -1,0 +1,20 @@
+# run2 (version.dll REMOVED from app dir): loaded module excerpt
+
+## LB run2 mods-t0 (+0.9s, pid 38248)
+pid=38248 count=96
+Game.dll|D:\Temp\p0shift-exp\run2\Game.dll|13467648|0x7a3d0000
+ijl15.dll|D:\Temp\p0shift-exp\run2\ijl15.dll|380928|0x60000000
+mss32.dll|D:\Temp\p0shift-exp\run2\mss32.dll|389120|0x21100000
+Storm.dll|D:\Temp\p0shift-exp\run2\Storm.dll|397312|0x7a270000
+VERSION.dll|C:\WINDOWS\SYSTEM32\VERSION.dll|32768|0x75150000
+War3.exe|D:\Temp\p0shift-exp\run2\War3.exe|565248|0x4b0000
+
+## LB run2 mods-t1 (pid 38248)
+pid=38248 count=97
+Game.dll|D:\Temp\p0shift-exp\run2\Game.dll|13467648|0x7a3d0000
+ijl15.dll|D:\Temp\p0shift-exp\run2\ijl15.dll|380928|0x60000000
+mss32.dll|D:\Temp\p0shift-exp\run2\mss32.dll|389120|0x21100000
+Storm.dll|D:\Temp\p0shift-exp\run2\Storm.dll|397312|0x7a270000
+VERSION.dll|C:\WINDOWS\SYSTEM32\VERSION.dll|32768|0x75150000
+War3.exe|D:\Temp\p0shift-exp\run2\War3.exe|565248|0x4b0000
+
