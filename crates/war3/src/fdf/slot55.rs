@@ -7,7 +7,10 @@
 //! 槽63 do-while 遍历、FUN_6f18e490 intern 登记体）+ E-0166（三屏槽55 字段级
 //! 三元组全表 MM15/SP19/SS32 + 字段写站形「帧指针引用计数 ++→旧值 --/零释放
 //! →[this+off]=帧」+ 查名机制寄存器流：名字走 ECX、外层粗键恒 0）+
-//! E-0101（注册对三步链：查子控件→CControlSet 集挂→FUN_6f0bf020(事件,屏,1)）。
+//! E-0165（§B2 CLoading 槽55 `FUN_6f2bd430` 残面：13 顺序绑定对表〔勘误
+//! E-0124「×11」〕+ 三段非空门 + `+0x1e4` 双分支矩阵 + CLoadingPlayerSlot
+//! 数组带全链）+ E-0101（注册对三步链：查子控件→CControlSet 集挂→
+//! FUN_6f0bf020(事件,屏,1)）。
 //!
 //! 装配全序（E-0166 事实①/②）：
 //! ```text
@@ -23,8 +26,11 @@
 //! （E-0166 未决⑤）；Hilighted/Disabled 值 0x64/0x65 的消费方（0x18 带名→值
 //! 注册表的读方未证——本面只落装载与 intern 面）；SS 动态数组 +0x264 消费方
 //! 遍历；vt+0x10c 使能位与 DAT_6fbe55a8 显示门业务语义；`FUN_6f029ab0()`
-//! 返回值业务名（网关/BN 可用性候选，未逐句）。字段偏移全部按 E-0166
-//! 三元组表原样转录，不推广到未对表屏。
+//! 返回值业务名（网关/BN 可用性候选，未逐句）；CLoading LoadingBar 进度值
+//! 写方（E-0165 未决③，E-0206 收窄中——运行期，不实现不猜）；帧显隐
+//! vt+0xd0/vt+0xd4 的**极性**（E-0165 §⑥ 原口径「0xd0 显」与 E-0177 勘误
+//! 候选「0xd4=显示/0xd0=隐藏」相反，归归属窗复核——矩阵只落槽位形状级）。
+//! 字段偏移全部按 E-0166/E-0165 对表原样转录，不推广到未对表屏。
 
 use super::cframe::{FrameArena, FrameId};
 
@@ -585,8 +591,294 @@ pub const SCORE_SCREEN_TABLE: BindTable = BindTable {
     ],
 };
 
-/// 三屏表集合（E-0166 对表全集；余 21 屏未对表=沿留不转录）。
-pub const BIND_TABLES: [BindTable; 3] = [MAIN_MENU_TABLE, SINGLE_PLAYER_TABLE, SCORE_SCREEN_TABLE];
+// ─────────────────────────
+// E-0165 CLoading 槽55 残面（13 顺序绑定对表 + 三段门 + 0x1e4 矩阵 +
+// CLoadingPlayerSlot 数组带；`FUN_6f2bd430` 1448B/43 块——E-0064「6,057B」
+// 勘误候选）
+// ─────────────────────────
+
+/// E-0165 §B2 CLoading 面锚（CLoadingPlayerSlot 数组带全链 + 槽55 体/旗标）。
+pub mod loading_targets {
+    /// 槽55 装载体 `FUN_6f2bd430`（= overrides 表 Loading 槽55 行；体
+    /// 1448B 单段 43 块 0x6f2bd430..0x6f2bd9d7）。
+    pub const SLOT55_VA: u32 = 0x6f2b_d430;
+    pub const SLOT55_BODY_BYTES: u32 = 1448;
+    /// `+0x1e4` 自定义装载屏资产在场旗标（近战路=0/自定义战役路=1）。
+    pub const OFF_CUSTOM_PRESENT: u32 = 0x1e4;
+    /// 旗标写方会话查询 `FUN_6f76e060(0,0,0)!=0` →（装载屏路径缓冲
+    /// local_3e24<0 且 local_3e20[0]==0）?0:1 → this+0x1e4。
+    pub const CUSTOM_PRESENT_WRITER: u32 = 0x6f76_e060;
+
+    // —— CLoadingPlayerSlot 数组带全链（E-0165 §B2 指定空洞闭合） ——
+    /// 数组带构造体 `FUN_6f2eb0a0`（4365 字符伪码：玩家清点 FUN_6f1c8400×N
+    /// （N=*(DAT_6fbe4238+0x9c)）+槽清点 FUN_6f1c3330(0..0xc)+观察者计数
+    /// → FUN_6f090b00(0x20) → 旧数组释放（+0x1c4）→ 扩容 → 逐槽构造）。
+    pub const BAND_CTOR: u32 = 0x6f2e_b0a0;
+    /// 观察者计数 `FUN_6f039860`（raw e0165-a/摘要=0x6f039860，与 E-0196/
+    /// E-0213 观察者族同址互证；e0165.md 正文「6f039660」为笔误——勘误候选）。
+    pub const OBSERVER_COUNT: u32 = 0x6f03_9860;
+    /// CLoadingPlayerSlot ctor `FUN_6f2a7bb0`（CFrame 基
+    /// `FUN_6f0a0b80(p,0,0)` + 双写 vftable）。
+    pub const PLAYER_SLOT_CTOR: u32 = 0x6f2a_7bb0;
+    /// `CLoadingPlayerSlot::vftable`。
+    pub const PLAYER_SLOT_VT: u32 = 0x6f98_3570;
+    /// 容器扩容原语 `FUN_6f2df750`（Ordinal_405 realloc 尝试→Ordinal_401
+    /// 分配回退→min(old,new) 指针拷贝→Ordinal_403 释放旧）。
+    pub const CONTAINER_GROW: u32 = 0x6f2d_f750;
+    /// 扩容余量：新容量 = count+0xc。
+    pub const GROW_SLACK: u32 = 0xc;
+    /// new[] tag 串 `.PAVCLoadingPlayerSlot@@`（三 tag 位点 0x6f2df767/782/7c0
+    /// 同函数）。
+    pub const RTTI_TAG_VA: usize = 0x6fb8_9d48;
+    pub const RTTI_TAG: &str = ".PAVCLoadingPlayerSlot@@";
+    /// 消费体 `FUN_6f2e7960`（槽11 每帧第二被调；`+0x1e4==0` 门）。
+    pub const CONSUMER_EVERY_FRAME: u32 = 0x6f2e_7960;
+    /// 就绪高亮体 `FUN_6f2e8b10(1)`（体未取，E-0165 未决⑥）。
+    pub const READY_HIGHLIGHT: u32 = 0x6f2e_8b10;
+
+    // —— 字段四件套+1（E-0064 字段面至此全部有名，E-0165 §B2 定名） ——
+    /// `+0x1c0` 槽数。
+    pub const OFF_SLOT_COUNT: u32 = 0x1c0;
+    /// `+0x1c4` 数组（CLoadingPlayerSlot* 容器；dtor 槽1 0x6f2ae0c0 与
+    /// 删除析构 0x6f2ab620 均按 tag 释放）。
+    pub const OFF_SLOT_ARRAY: u32 = 0x1c4;
+    /// `+0x1cc` ready 游标（消费体尾部游标=计数清空驱动）。
+    pub const OFF_READY_CURSOR: u32 = 0x1cc;
+    /// `+0x1d4` ready 计数。
+    pub const OFF_READY_COUNT: u32 = 0x1d4;
+    /// `+0x1d8` ready 字节流（dtor 释放 tag 'E_'）。
+    pub const OFF_READY_STREAM: u32 = 0x1d8;
+    /// 槽对象玩家 id 域（消费体：ready 字节流 [i] 与 [+0x1c4][j]+0x178 匹配）。
+    pub const SLOT_PLAYER_ID: u32 = 0x178;
+
+    // —— 拆除族 ——
+    /// CLoading 删除析构 `FUN_6f2ab620`（两 tag 释放+FUN_6f7c02e0 计时器
+    /// 注销+基析构）。
+    pub const CLOADING_DTOR_DEL: u32 = 0x6f2a_b620;
+    /// 持有者删除析构 `FUN_6f2ad1e0`。
+    pub const HOLDER_DTOR_DEL: u32 = 0x6f2a_d1e0;
+    /// 持有者清空体 `FUN_6f2b1190`。
+    pub const HOLDER_CLEAR: u32 = 0x6f2b_1190;
+    /// 两个 23B 数组删除小体（REA 未建函数、零桥字节定案：
+    /// `mov eax,[ecx+8]; test; jz; push 0; push -2; push tag; push eax;
+    /// call 0x6f1205ce`——vector deleting dtor 形）。
+    pub const ARRAY_DELETE_THUNKS: [u32; 2] = [0x6f2a_9780, 0x6f2a_9de0];
+}
+
+/// CLoading 槽55 `FUN_6f2bd430` 顺序绑定表（E-0165 §B2 13 对，原序）。
+///
+/// 纯查族：13 站全为裸查 `FUN_6f09ef40`（名字走 ECX），**零事件注册/零使能
+/// 位/零注册通道**——CLoading 无按钮。名↔字段 = Loading.fdf 'Loading' 子树
+/// 声明序（e0124 帧树↔E-0165 语料重取逐名一致）；顶层 'LoadingPlayerSlot'
+/// 独立帧**不入**本表（玩家槽数组带按名另取，`loading_targets::BAND_CTOR`）。
+/// 绑定区间 +0x188..+0x1b8 步 4 恰 13 槽位（含 `+400` 十进制形=+0x190）。
+pub const LOADING_TABLE: BindTable = BindTable {
+    index: 1,
+    class: "CLoading",
+    slot55_va: 0x6f2b_d430,
+    rows: &[
+        BindRow::Fixed {
+            name: "LoadingBackground",
+            event: None,
+            field: Some(0x188),
+            kind: "SPRITE",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingBar",
+            event: None,
+            field: Some(0x18c),
+            kind: "SPRITE",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingBarText",
+            event: None,
+            field: Some(0x190),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingCustomPanel",
+            event: None,
+            field: Some(0x194),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingTitleText",
+            event: None,
+            field: Some(0x198),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingSubtitleText",
+            event: None,
+            field: Some(0x19c),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingText",
+            event: None,
+            field: Some(0x1a0),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingMeleePanel",
+            event: None,
+            field: Some(0x1a4),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "MinimapImage",
+            event: None,
+            field: Some(0x1a8),
+            kind: "SPRITE",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingMeleeMapName",
+            event: None,
+            field: Some(0x1ac),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingMeleeGameTypeLabel",
+            event: None,
+            field: Some(0x1b0),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingMeleeGameTypeValue",
+            event: None,
+            field: Some(0x1b4),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadingMeleePlayerContainer",
+            event: None,
+            field: Some(0x1b8),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+    ],
+};
+
+/// `FUN_6f2bd430` 三段非空门（raw e64a 伪码机械形状）：段1 绑
+/// +0x188/+0x18c/+0x190 → 门查全非空才段2（+0x194..+0x1a0）→ 门查才段3
+/// （+0x1a4..+0x1b8）；任一门失败即整体短路（尾收 FUN_6f771125 退出）。
+/// 段1 通过后段2 前另有 LoadingBar vt+0xe8 版本化名安装与
+/// `FUN_6f2e72b0(0)` 装载态门 setter（this+0x168 写方）——段间动作体，
+/// 非 CControlSet 面，不落事件流。
+pub const LOADING_STAGE_GATES: [&[u32]; 3] = [
+    &[0x188, 0x18c, 0x190],
+    &[0x194, 0x198, 0x19c, 0x1a0],
+    &[0x1a4, 0x1a8, 0x1ac, 0x1b0, 0x1b4, 0x1b8],
+];
+
+/// 按 `FUN_6f2bd430` 三段门形状执行 [`LOADING_TABLE`]：逐段绑定、段间门
+/// 查（原版语义：查名返 0 写 0 → 门见 0 短路——模型以「字段未绑」承载 0，
+/// 门失败后的段不再尝试）。
+pub fn bind_loading_staged(domain: &mut FieldDomain, arena: &mut FrameArena) -> Vec<BindEvent> {
+    let rows: Vec<ExpandedRow> = LOADING_TABLE.rows.iter().flat_map(|r| r.expand()).collect();
+    let mut out = Vec::new();
+    let mut cursor = 0usize;
+    for gate in LOADING_STAGE_GATES {
+        for row in &rows[cursor..cursor + gate.len()] {
+            out.extend(bind_row(domain, arena, row, false));
+        }
+        cursor += gate.len();
+        if gate.iter().any(|off| domain.get(*off).is_none()) {
+            break;
+        }
+    }
+    out
+}
+
+/// `+0x1e4` 双分支单条帧虚调（**形状级**：只落帧名/字段/槽位号，不标显/隐
+/// ——极性归 E-0177 勘误候选复核窗，见模块头「未证处不实现」）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoadingVtCall {
+    pub name: &'static str,
+    pub field: u32,
+    pub vt_off: usize,
+}
+
+/// `+0x1e4` 双分支帧调用矩阵（E-0165 §B2；raw e64a 伪码 94/95/133 与
+/// 137/138 行机械定案，字段归属按 13 绑定表——e0165.md 正文矩阵括号内
+/// 字段偏移系笔误，E-0177 勘误候选已按绑定表勘正）。
+///
+/// - `custom_present=false` 近战路：MeleePanel vt+0xd4 → CustomPanel
+///   vt+0xd0 → MinimapImage vt+0xd0（第三调在玩家槽数组带构造之后）。
+/// - `custom_present=true` 自定义/战役路：MeleePanel vt+0xd0 →
+///   CustomPanel vt+0xd4（无 MinimapImage 调用）。
+///
+/// 旗标写方=运行期会话/路径缓冲（`loading_targets::CUSTOM_PRESENT_WRITER`），
+/// 本函数不写旗标、只按代入值给出调用形状。
+pub fn loading_visibility_calls(custom_present: bool) -> &'static [LoadingVtCall] {
+    const MELEE: [LoadingVtCall; 3] = [
+        LoadingVtCall {
+            name: "LoadingMeleePanel",
+            field: 0x1a4,
+            vt_off: 0xd4,
+        },
+        LoadingVtCall {
+            name: "LoadingCustomPanel",
+            field: 0x194,
+            vt_off: 0xd0,
+        },
+        LoadingVtCall {
+            name: "MinimapImage",
+            field: 0x1a8,
+            vt_off: 0xd0,
+        },
+    ];
+    const CUSTOM: [LoadingVtCall; 2] = [
+        LoadingVtCall {
+            name: "LoadingMeleePanel",
+            field: 0x1a4,
+            vt_off: 0xd0,
+        },
+        LoadingVtCall {
+            name: "LoadingCustomPanel",
+            field: 0x194,
+            vt_off: 0xd4,
+        },
+    ];
+    if custom_present {
+        &CUSTOM
+    } else {
+        &MELEE
+    }
+}
+
+/// 四屏表集合（E-0166 三屏 + E-0165 CLoading；余 20 屏未对表=沿留不转录）。
+pub const BIND_TABLES: [BindTable; 4] = [
+    MAIN_MENU_TABLE,
+    SINGLE_PLAYER_TABLE,
+    SCORE_SCREEN_TABLE,
+    LOADING_TABLE,
+];
 
 /// 按屏枚举取装载表。
 pub fn bind_table_for(index: u8) -> Option<&'static BindTable> {
