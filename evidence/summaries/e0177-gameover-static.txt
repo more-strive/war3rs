@@ -1,0 +1,184 @@
+E-0177 F-GAMEOVER 零桥静态面（probe_e0177_gameover_static.py v1）
+目标: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（逐字节复算 match）
+
+== §1 CGameOverMenu RTTI 链 + 11 槽 vtable（零桥直读） ==
+  vt-4 链 TD 0x6fb8e330==0x6fb8e330 / COL 0x6fa87c88==0x6fa87c88 / 名 '.?AVCGameOverMenu@@' 过
+  CGameOverMenu 11 槽: 0:0x6f031fb0 1:0x6f38a390 2:0x6f056af0 3:0x6f3a0170 4:0x6f0562e0 5:0x6f056300 6:0x6f39c8b0 7:0x6f350db0 8:0x6f350100 9:0x6f38bd20 10:0x6f390a60
+  CEscMenu               0x6f031fb0 0x6f38a2d0 0x6f056af0 0x6f39fd60 0x6f0562e0 0x6f056300 0x6f39c8a0 0x6f350db0 0x6f350100 0x6f38bbf0 0x6f390910
+  CSuspendIndicator      0x6f031fb0 0x6f38b3c0 0x6f056af0 0x6f3a0990 0x6f0562e0 0x6f056300 0x6f39c8e0 0x6f39ca00 0x6f350100 0x6f38c060 0x6f390c10
+  CUnresponsiveIndicator 0x6f031fb0 0x6f38b6d0 0x6f056af0 0x6f3a0ad0 0x6f0562e0 0x6f056300 0x6f39c8f0 0x6f39ca20 0x6f350100 0x6f38c6b0 0x6f390ce0
+  CChatMode              0x6f031fb0 0x6f38a100 0x6f056af0 0x6f39fc60 0x6f0562e0 0x6f056300 0x6f39c890 0x6f350db0 0x6f350100 0x6f38ba80 0x6f3907a0
+  逐槽分类（5 类同值=族共享；全异=逐类体；混杂=部分共享）:
+    slot0  族共享  GameOverMenu=0x6f031fb0
+    slot1  逐类体  GameOverMenu=0x6f38a390
+    slot2  族共享  GameOverMenu=0x6f056af0
+    slot3  逐类体  GameOverMenu=0x6f3a0170
+    slot4  族共享  GameOverMenu=0x6f0562e0
+    slot5  族共享  GameOverMenu=0x6f056300
+    slot6  逐类体  GameOverMenu=0x6f39c8b0
+    slot7  混杂(3)  GameOverMenu=0x6f350db0
+    slot8  族共享  GameOverMenu=0x6f350100
+    slot9  逐类体  GameOverMenu=0x6f38bd20
+    slot10 逐类体  GameOverMenu=0x6f390a60
+  11 槽值全部落可读段                                                                  过
+  slot5=0x6f056300 纯虚入口（E-0102 fire 链锚）且族共享                                    过
+  slot0/2/4 族共享（0x6f031fb0/0x6f056af0/0x6f0562e0）                              过
+
+== §2 CGameOverMenu ctor 0x6f380880 字节级（0x90B 体，终于 ret 4 + CC 界） ==
+  体尾=ret 4 @0x6f380909 + CC 界 → 体 0x6f380880..0x6f38090c 恰 0x8cB               过
+  字节: 558bec6aff6868d48d6f64a100000000505156a174a7b66f33c5508d45f464a3000000008bf18975f0e8e253cdff8b5508b99cb5986f6a006a006a00c745fc00000000c706200d996fc7460c00000000c7461001000000e8e400d1ff6a01566a008bc889460ce8e5b7d2ff8b4e0c6a01566a01e898b7d2ff8bc68b4df464890d00000000595e8be55dc20400
+  call 站点: 0x6f3808a9→0x6f055c90, 0x6f3808d7→0x6f0909c0, 0x6f3808e6→0x6f0ac0d0, 0x6f3808f3→0x6f0ac090
+  call 集=={CObserver 基构 0x6f055c90, 按名建帧 0x6f0909c0, 注册对 0x6f0ac090/0x6f0ac0d0} 过
+  mov ecx,imm32: 0x6f3808b1→0x6f98b59c('GameResultDialog')
+  FUN_6f0909c0 名实参='GameResultDialog'（0x6f98b59c）                              过
+  写主 vtable 0x6f990d20 在体                                                      过
+  字段初始化 +0xc=0（帧指针清零）/+0x10=1（在体）                                              过
+
+== §3 CGameResultDialog vtable 0x6f990c08(59)+次 0x6f990cf8(9) vs CQuickReplayDialog 0x6f983a60 ==
+  主表 59 槽: 0:0x6f031fb0 1:0x6f38a3c0 2:0x6f056af0 3:0x6f3a01b0 4:0x6f0991f0 5:0x6f056300 6:0x6f09ca30 7:0x6f09d000 8:0x6f09cf10 9:0x6f099210 10:0x6f0a22b0 11:0x6f0a2300 12:0x6f09bac0 13:0x6f0a2270 14:0x6f09ba20 15:0x6f09ba70 16:0x6f09ba40 17:0x6f09ba50 18:0x6f09ba30 19:0x6f09ba80 20:0x6f09b7e0 21:0x6f09b9b0 22:0x6f09b9c0 23:0x6f09b9d0 24:0x6f09b9a0 25:0x6f09baf0 26:0x6f09b960 27:0x6f0ac050 28:0x6f09b7c0 29:0x6f09b890 30:0x6f09bab0 31:0x6f09b8b0 32:0x6f09b8e0 33:0x6f09b7f0 34:0x6f09b830 35:0x6f09b860 36:0x6f09ba00 37:0x6f09ba10 38:0x6f09ba90 39:0x6f09b9e0 40:0x6f09b9f0 41:0x6f09b7d0 42:0x6f09bae0 43:0x6f09bad0 44:0x6f09bb30 45:0x6f09bb50 46:0x6f0a20f0 47:0x6f0a1f80 48:0x6f09b940 49:0x6f0985e0 50:0x6f09aa20 51:0x6f099a50 52:0x6f09a320 53:0x6f09d450 54:0x6f0a1870 55:0x6f395940 56:0x6f0a2040 57:0x6f0ac000 58:0x6f0ac010
+  次表 9 槽:  0:0x6f0a1f00 1:0x6f0bd240 2:0x6f389962 3:0x6f0a2730 4:0x6f0bce10 5:0x6f0a26b0 6:0x6f0bce40 7:0x6f0bcdf0 8:0x6f0a1b70
+  vs QuickReplay 差分槽: [1, 3, 55]
+    slot1: GameResult=0x6f38a3c0  QuickReplay=0x6f2ae480
+    slot3: GameResult=0x6f3a01b0  QuickReplay=0x6f0ac020
+    slot55: GameResult=0x6f395940  QuickReplay=0x6f2bea50
+  slot3=本类自有分发器 0x6f3a01b0（≠族共享 0x6f0ac020——E-0126 事实⑪「无槽3 分发器」勘误候选）           过
+  slot27=0x6f0ac050 族共享（E-0165）                                                过
+  slot57/58=族默认空体对 0x6f0ac000/0x6f0ac010（E-0165）                               过
+  slot55=0x6f395940 本类 FDF 装载体                                                 过
+  主/次表 TD 名均='.?AVCGameResultDialog@@'                                         过
+  主 TD 0x6fb8e740/COL 0x6fa887d0、次 COL 0x6fa88830（E-0083 锚同值）                  过
+  次slot2=sub ecx,0xb4 调整 thunk 形（E-0165 同构）                                    过
+
+== §4 CGameResultDialog ctor 0x6f380910 / 分配包装 0x6f348520 / 注册表 0x6fb69780 ==
+  ctor 字节: 558bec566a006a00ff75088bf1e89eb4d2ffc706080c996f8bc6c786b4000000f80c996f5e5dc204
+  ctor 写主/次双 vtable                                                            过
+  ctor call 集==[CDialog 基构 0x6f0abdc0]: ['0x6f0abdc0']                         过
+  wrapper 0x6f348520 字节(144B): 558bec6aff68c1998d6f64a1000000005083ec0856a174a7b66f33c5508d45f464a3000000008bf16a006a266828be986f687c010000e8cd80ddff8945f08945ecc745fc0000000085c0741a568bc8e89c8303008b4df464890d00000000595e8be55dc2040033c08b4df464890d00000000595e8be55dc20400cccccccccccc558bec6aff68719b8d6f64a100000000
+  分配断言串=…source\ui\CGameResultDialog.h，尺寸 0x17c=380B，行 0x26                    过
+  wrapper call 站点: 0x6f348556→0x6f120628, 0x6f34856f→0x6f380910
+  wrapper E8 直调 ctor 0x6f380910                                                过
+  成功支：push esi（wrapper this=ctor 第 3 实参）+ mov ecx,eax（对象）→call ctor            过
+  注册表 0x6fb69780={GameResultDialog→0x6f348520,0}（E-0165 §⑤ 同值）                 过
+
+== §5 E8 rel32 全 .text 调用方 + .text/.data disp32 数据引用 ==
+  CGameOverMenu ctor 0x6f380880: E8 调用方 ['0x6f34f326']；disp32 引用 （无）
+  CGameResultDialog ctor 0x6f380910: E8 调用方 ['0x6f34856f']；disp32 引用 （无）
+  GameResult wrapper 0x6f348520: E8 调用方 （无）；disp32 引用 ['0x6fb69784(.data)']
+  GOM slot3 0x6f3a0170: E8 调用方 （无）；disp32 引用 （无）
+  GRD slot3 0x6f3a01b0: E8 调用方 （无）；disp32 引用 （无）
+  GRD slot55 0x6f395940: E8 调用方 （无）；disp32 引用 （无）
+
+== §6 名串带 0x6f990de0..0x6f990e2c + 全库 disp32 引用 ==
+  串带: 0x6f990de0='GameResultContinueButton', 0x6f990dfc='GameResultRestartButton', 0x6f990e14='GameResultQuitButton', 0x6f990e2c='GameSaveSplashText'
+    'GameResultContinueButton' 引用: ['0x6f395993(.text)']
+    'GameResultRestartButton' 引用: ['0x6f3959a5(.text)']
+    'GameResultQuitButton' 引用: ['0x6f3959b7(.text)']
+    'GameSaveSplashText' 引用: ['0x6f395a56(.text)']
+  串带含 GameResultContinueButton（E-0165 未录的第三按钮名）                                过
+  三按钮名 disp32 引用全部落在 slot55 体 0x6f395940..0x6f3959f0 内                         过
+  'GameResultDialog' 名串 0x6f98b59c 引用: ['0x6f3808b2(.text)', '0x6fb69780(.data)']
+  名串恰双引用：CGameOverMenu ctor 0x6f3808b2 + 注册表项 0x6fb69780（无第三 .text 按名创建点）      过
+  == §6b 文案键串带 0x6f990d80..0x6f990dd0（FUN_6f3b3060 消费） ==
+    0x6f990d80 'GAMEOVER_DISCONNECTED'  引用: ['0x6f3b30f2(.text)']
+    0x6f990d98 'GAMEOVER_NEUTRAL'       引用: ['0x6f3b30f7(.text)']
+    0x6f990dac 'CONTINUE_PLAYING'       引用: ['0x6f3b3148(.text)']
+    0x6f990dc0 'RESTART_MISSION'        引用: ['0x6f3b31fa(.text)']
+  四文案键（GAMEOVER_DISCONNECTED/NEUTRAL/CONTINUE_PLAYING/RESTART_MISSION）引用全落 FUN_6f3b3060 体带 0x6f3b3060..0x6f3b3260 过
+  .rdata/.data 'GameOver' 子串扫描:
+    0x6fb8e338 '.?AVCGameOverMenu@@'
+  全库 GameOver* 字节串恰 1 处（RTTI 名 .?AVCGameOverMenu@@）——无 GameOverMenu 帧名/资源名     过
+
+== §7 24 屏描述符表 0x6fb69040（24×12B {标题串,构建函数,音频}）缺席核查 ==
+  24 标题: ['Title', 'Loading', 'MainMenuFrame', 'OptionsMenu', 'SinglePlayerMenu', 'Skirmish', 'CustomCampaignMenu', 'CampaignMenu', 'LocalMultiplayerJoin', 'LocalMultiplayerCreate', 'LocalMultiplayerLoad', 'GameChatroom', 'ScoreScreenFrame', 'ViewReplayScreen', 'LoadSavedGameScreen', 'BattleNetMainFrame', 'BattleNetChatroom', 'QuickReplayDialog', 'QuickReplayConfirmDialog', 'TeamSetup', 'PlayerSlot', 'TeamColorMenu', 'LoadingPlayerSlot', 'MinimapImage']
+  24 构建函数: 0x6f2a4630 0x6f2a2ed0 0x6f2a45b0 0x6f2a2d50 0x6f2a3260 0x6f2a3160 0x6f2a28c0 0x6f2a3e00 0x6f2a35e0 0x6f2a3a60 0x6f2a3c70 0x6f2a29c0 0x6f2a39e0 0x6f2a3760 0x6f2a2bd0 0x6f2a4730 0x6f2a3bf0 0x6f2a33e0 0x6f2a3660 0x6f2a4520 0x6f2a3ae0 0x6f2a3360 0x6f2a2840 0x6f2a4400
+  0x6f380880/0x6f380910 均不在 24 构建函数                                            过
+  24 标题串无 GameOver*/GameResult*                                                过
+
+== §8 GameResultDialog.fdf 抽取（生效档）+ 帧树/域引用 ==
+  在档分布: War3Patch.mpq=82e91d7f3346…, war3.mpq=82e91d7f3346…
+  War3Patch.mpq 生效档 sha256==E-0130 锚 82e91d7f…                                 过
+  ---- GameResultDialog.fdf 全文（2055B, War3Patch.mpq） ----
+   | // -- INCLUDE FILES ---------------------------------------------------------
+   | 
+   | IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",
+   | 
+   | // -- LOCAL TEMPLATES -------------------------------------------------------
+   | 
+   | 
+   | // -- FRAMES ----------------------------------------------------------------
+   | 
+   | Frame "DIALOG" "GameResultDialog" {
+   |     Width  0.336f,
+   |     Height 0.192f,
+   | 
+   |     DialogBackdrop "GameResultBackdrop",
+   |     Frame "BACKDROP" "GameResultBackdrop" {
+   |         DecorateFileNames,
+   |         BackdropTileBackground,
+   |         BackdropBackground  "EscMenuBackground",
+   |         BackdropCornerFlags "UL|UR|BL|BR|T|L|B|R",
+   |         BackdropCornerSize  0.048,
+   |         BackdropBackgroundSize  0.128,
+   |         BackdropBackgroundInsets 0.01 0.01 0.01 0.01,
+   |         BackdropEdgeFile  "EscMenuBorder",
+   | 	BackdropBlendAll,
+   |     }
+   | 
+   |     Frame "TEXT" "GameResultText" INHERITS "EscMenuTitleTextTemplate" {
+   |         SetPoint TOP, "GameResultDialog", TOP, 0.0, -0.03,
+   |     }
+   | 
+   |     Frame "GLUETEXTBUTTON" "GameResultContinueButton" INHERITS WITHCHILDREN "EscMenuButtonTemplate" {
+   |         SetPoint TOP, "GameResultText", BOTTOM, 0.0, -0.002,
+   | 
+   |         ButtonText "GameResultContinueButtonText",
+   | 	    Frame "TEXT" "GameResultContinueButtonText" INHERITS "EscMenuButtonTextTemplate" {
+   | 		    Text "CONTINUE_PLAYING",
+   | 	    }
+   |     }
+   | 
+   |     Frame "GLUETEXTBUTTON" "GameResultRestartButton" INHERITS WITHCHILDREN "EscMenuButtonTemplate" {
+   |         SetPoint TOP, "GameResultContinueButton", BOTTOM, 0.0, -0.002,
+   | 
+   |         ButtonText "GameResultRestartButtonText",
+   | 	    Frame "TEXT" "GameResultRestartButtonText" INHERITS "EscMenuButtonTextTemplate" {
+   | 		    Text "RESTART_MISSION",
+   | 	    }
+   |     }
+   | 
+   |     Frame "GLUETEXTBUTTON" "GameResultQuitButton" INHERITS WITHCHILDREN "EscMenuButtonTemplate" {
+   |         SetPoint TOP, "GameResultRestartButton", BOTTOM, 0.0, -0.002,
+   | 
+   |         ButtonText "GameResultQuitButtonText",
+   | 	    Frame "TEXT" "GameResultQuitButtonText" INHERITS "EscMenuButtonTextTemplate" {
+   | 		    Text "QUIT_MISSION",
+   | 	    }
+   |     }
+   | 
+   | }
+  Text 域引用: ['CONTINUE_PLAYING', 'RESTART_MISSION', 'QUIT_MISSION']
+  RESTART_MISSION 悬空引用在档（E-0111 事实① 复现）                                        过
+  Frame 声明（名 型）: [('DIALOG', 'GameResultDialog'), ('BACKDROP', 'GameResultBackdrop'), ('TEXT', 'GameResultText'), ('GLUETEXTBUTTON', 'GameResultContinueButton'), ('TEXT', 'GameResultContinueButtonText'), ('GLUETEXTBUTTON', 'GameResultRestartButton'), ('TEXT', 'GameResultRestartButtonText'), ('GLUETEXTBUTTON', 'GameResultQuitButton'), ('TEXT', 'GameResultQuitButtonText')]
+  顶层帧名=GameResultDialog                                                        过
+  GlobalStrings.fdf 可读                                                         过
+  ---- GlobalStrings.fdf GAMEOVER 节（War3Patch.mpq，UTF-8 解码） ----
+   |     GAMEOVER_CONTINUE_GAME          "继续游戏(|CFFFFFFFFC|R)",
+   |     GAMEOVER_CONTINUE_OBSERVING     "继续观看(|CFFFFFFFFO|R)",
+   |     GAMEOVER_DEFEAT                 "你没能达到胜利。",
+   |     GAMEOVER_DEFEAT_MSG             "你没能达到胜利。",
+   |     GAMEOVER_DISCONNECTED           "你已经断开了连接。",
+   |     GAMEOVER_GAME_OVER              "游戏结束。",
+   |     GAMEOVER_LOAD                   "装载游戏(|CFFFFFFFFL|R)",
+   |     GAMEOVER_NEUTRAL                "游戏结束。",
+   |     GAMEOVER_OK                     "确定(|CFFFFFFFFO|r)",
+   |     GAMEOVER_CONTINUE               "继续(|CFFFFFFFFC|R)",
+   |     GAMEOVER_QUIT_GAME              "退出游戏(|CFFFFFFFFQ|R)",
+   | 	GAMEOVER_QUIT_MISSION           "退出战役(|CFFFFFFFFQ|R)",
+   |     GAMEOVER_REDUCE_DIFFICULTY      "降低难度(|CFFFFFFFFD|R)",
+   |     GAMEOVER_RESTART                "重新开始(|CFFFFFFFFR|R)",
+   |     GAMEOVER_TIE                    "你们打成了平局，你还希望继续下去么?",
+   |     GAMEOVER_VICTORY                "你获得了胜利，你还希望继续下去么?",
+   |     GAMEOVER_VICTORY_MSG            "胜利！",
+
+断言失败清单：
+  （空——全过）

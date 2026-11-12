@@ -1,0 +1,24 @@
+{
+  "_comment": "E-0177 c——F-GAMEOVER 触发入口与配套体：FUN_6f1c2a90（FUN_6f1c2a10 尾调=对局结束 UI 入口候选，调用 CGameUI::GetGameOverMenu FUN_6f34f2c0）体+callers；FUN_6f391f50 汇编（SetScreen 实参与 vt+0xd4 目标、ECX 身份）；getter 内 FUN_6f3b3040/FUN_6f356ac0（显示）；continue 体 FUN_6f356e50/FUN_6f392140；查询/通知/退场配套 FUN_6f30e8e0/6f30e9c0/6f30fa20/6f0ca020/6f2c10f0/6f2b31b0/6f2e7a00；restart 请求 FUN_6f1c9940；slot9/10 显示对内层 FUN_6f391970/FUN_6f0b73b0/FUN_6f0b74c0。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c2a90" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f1c2a90" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f391f50" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f391f50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3b3040" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f356ac0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f356e50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f392140" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e8e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e9c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30fa20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ca020" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c10f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b31b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e7a00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c9940" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f391970" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0b73b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0b74c0" } }
+  ]
+}
