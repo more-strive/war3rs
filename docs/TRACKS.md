@@ -41,10 +41,10 @@
 
 ## TR-SHELL 启动链（壳→引擎交接）｜P1
 
-范围：E-0001（壳身份）/0033（PE 面）/0034（装载链）/0035（GameMain 入口）/0037（安装根）/0039（门控体+命令行）/0049（外层启动序）/0113（链路级整合测试）/0171（壳残项）。
+范围：E-0001（壳身份）/0033（PE 面）/0034（装载链）/0035（GameMain 入口）/0037（安装根）/0039（门控体+命令行）/0049（外层启动序）/0113（链路级整合测试）/0171（壳残项）/0180（GameMain 静态残项终刀：DACL/Storm 注册段五桩/EvtSched/*.pre/OsTime/语言门/Storm!474）。
 
 - 可写刀：—（**E-0037 安装根写入链已落码 e4edfd8**〔loader.rs「安装根自注册」段：0x2150 双分支全链校验/桩序对合先于 LoadLibraryA@0x2383/串归属三锚/注册表双根归 Storm；未决①-④沿留；2026-11-12 并行窗H〕）。
-- 待取证：壳行为面**运行期项**沿留（第三方 version.dll 副本 vs System32 搜索序胜负、dz_w3_plugin 装载主体）。静态半边已闭合（**E-0171**：~~0x4469 WinMain 等价~~——=atexit 形适配器、92 调用方全在 init 区，WinMain 等价物=装载桩 0x2280 定案；~~version.dll 静态装载路径~~——=Storm.dll 静态导入 VERSION.dll 环、dz_w3_plugin 原版五模块零静态点；指纹 E-0049/0x46C214 E-0154 已证）。
+- 待取证（E-0180 已闭合挂号 2026-11-12 取证窗）：壳行为面**运行期项**沿留（第三方 version.dll 副本 vs System32 搜索序胜负、dz_w3_plugin 装载主体、GameMain 返回值退出码运行期）——静态侧 0x2bee0 DACL/Storm 注册段五桩/0x57210 EvtSched/*.pre/OsTime/0x29ab0 语言门/Storm!474 缺省面经 E-0180 闭合（E-0035/E-0039 未决①-⑥+e0037 未决③ 大部分收口，余四沿留见 e0180.md）。（第三方 version.dll 副本 vs System32 搜索序胜负、dz_w3_plugin 装载主体）。静态半边已闭合（**E-0171**：~~0x4469 WinMain 等价~~——=atexit 形适配器、92 调用方全在 init 区，WinMain 等价物=装载桩 0x2280 定案；~~version.dll 静态装载路径~~——=Storm.dll 静态导入 VERSION.dll 环、dz_w3_plugin 原版五模块零静态点；指纹 E-0049/0x46C214 E-0154 已证）。
 - 已落码：E-0033/0034/0035/0039/0113（pe.rs / loader.rs / boot chain 12 链节串测）/0037（安装根写入链，e4edfd8）。
 - 认领：空（快照）。
 

@@ -1,0 +1,19 @@
+{
+ "_comment": "E-0180 a——GameMain 静态残项：DACL 体 0x2bee0（SID/拒绝掩码口径）、DataStore 读取体 0x29ab0（==2/==0x13 字段语义）、0x57210 五参+尾跳 0x5df90、*.pre 枚举 0x48da0+0x156990、计时源 0x155010+0x155830(0x32)→0x6fbdac04、GameMain 本体 0x297d0（入参 handle 流向）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f02bee0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f02bee0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f029ab0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f057210"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f05df90"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f057210"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f048da0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0156990"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f048da0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0155010"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0155830"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbdac04"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0297d0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0297d0"}}
+ ]
+}
