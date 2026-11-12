@@ -332,3 +332,67 @@ fn wire_codec_roundtrip_all() {
     // 值数不符：编码拒。
     assert!(encode_payload(0x75, &[WireValue::Byte(1), WireValue::Byte(2)]).is_err());
 }
+
+/// 刀9：泵侧命令流解析——多命令/default 退出/长度门/ArrayPrep 拒。
+#[test]
+fn command_stream_parsing() {
+    use war3::netcmd::{parse_command_stream, StreamError, StreamStop};
+    // 构造：GameSpeed(byte 3) + ArrowKey(byte 1) + TargetPoint(2×f32)。
+    let mut stream = vec![0x03u8, 3, 0x75, 1, 0x11];
+    stream.extend_from_slice(&1.0f32.to_le_bytes());
+    stream.extend_from_slice(&2.0f32.to_le_bytes());
+    let (cmds, stop) = parse_command_stream(stream.len() as u16, &stream).unwrap();
+    assert_eq!(stop, StreamStop::Exhausted);
+    assert_eq!(cmds.len(), 3);
+    assert_eq!(cmds[0].subcode, 0x03);
+    assert_eq!(cmds[0].payload, vec![3]);
+    assert_eq!(cmds[2].subcode, 0x11);
+    assert_eq!(
+        cmds[2].payload,
+        1.0f32
+            .to_le_bytes()
+            .iter()
+            .chain(2.0f32.to_le_bytes().iter())
+            .copied()
+            .collect::<Vec<u8>>()
+    );
+    // default 退出：有效命令后接缺席子码 0x08 → 已解析部分返回+DefaultExit。
+    let mut s2 = vec![0x75u8, 7, 0x08];
+    let (cmds, stop) = parse_command_stream(s2.len() as u16, &s2).unwrap();
+    assert_eq!(stop, StreamStop::DefaultExit(0x08));
+    assert_eq!(cmds.len(), 1);
+    // len==0 前置拒。
+    assert_eq!(
+        parse_command_stream(0, &[0x75, 1]),
+        Err(StreamError::EmptyRecord)
+    );
+    // 载荷截断：TargetPoint 只给 5B。
+    assert_eq!(
+        parse_command_stream(6, &[0x11, 1, 2, 3, 4, 5]),
+        Err(StreamError::Overrun {
+            subcode: 0x11,
+            need: 8,
+            left: 5
+        })
+    );
+    // data 短于 len。
+    assert!(matches!(
+        parse_command_stream(10, &[0x75, 1]),
+        Err(StreamError::Overrun { .. })
+    ));
+    // ArrayPrep 变长族显式拒（0x16 SelectionModify）。
+    assert_eq!(
+        parse_command_stream(3, &[0x16, 1, 2]),
+        Err(StreamError::ArrayPrepUnsupported(0x16))
+    );
+    // Pause 零载荷：仅子码字节。
+    let (cmds, stop) = parse_command_stream(1, &[0x01]).unwrap();
+    assert_eq!(stop, StreamStop::Exhausted);
+    assert_eq!(
+        cmds,
+        vec![war3::netcmd::StreamCommand {
+            subcode: 0x01,
+            payload: vec![]
+        }]
+    );
+}
