@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。**开发列**登记该条证据的实现消费状态，取值：`未开发` / `部分（消费方 E-ID、承接/并入去向）` / `落码待验` / `已验证` / `首版交付`；只能引自详情档或增补列已显式记录的落码与消费边，不得推断；写码窗收刀时与状态列（实现待验/已验证）联动更新。新登记须同时在 `docs/TRACKS.md` 对应轨道挂号（轨道归属、队列判定与维护纪律见该文件；轨道视图不承载证据事实，冲突以本文件与详情档为准）。
 
-## 证据索引（197 条）
+## 证据索引（198 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -228,3 +228,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0183 | F-FDFCLOS-RES FDF 闭包残项：裸名映射=war3skins.txt 键空间（267 键+三样例键直等+Border 族 22 键值）→[Skins] 装载器→版本化名注册表 + 20 缺失=真悬空定案（basename 非 war3skins 键+四档 miss 双侧缺席）+ .mdl/.mdx 串普查（12/3 处，产品侧不实现替换推断维持） | 部分证据→三未决闭合 | 未开发 | 2026-11-12 | E-0042 未决①②③收口 | [e0183.md](evidence/e0183.md) |
 | E-0199 | F-BNET-RES Battle.net 结构半边：四板 RTTI 各恰 1（FriendsPane/ClanPane/SubPanel/ChatPanel）+无 CBattleNetProfile 类（账号面板=CBattleNetProfilePanel，E-0179 锚）+not_in_proc 8 点=数据引用中段误报（函数边界字节钉死） | 部分证据→三未决闭合（结构半边） | 未开发 | 2026-11-12 | E-0118 未决③④⑤收口；case 深语义=消费窗 P3 | [e0199.md](evidence/e0199.md) |
 | E-0200 | F-NETROOMS-RES 网上对战房间清单半边：CNetMessage 9 类（GluePlayerSelect{Color,Handicap,RacePref,Team}=SLOT 下行族实名）+CNetCommand 77 类全谱+CNetEvent 51 类全谱（bnet 状态机事件域） | 部分证据→两未决闭合（清单半边） | 未开发 | 2026-11-12 | gaps「CNetMessageGame 族/Bnet 状态机事件域」清单级收口；消费窗线三③落码=已验证（netglue 第十三面：GS/TGS case 槽逐语义+三全谱 RTTI 名表 9/77/51，3 测试；注记=e0200.md 档尾） | [e0200.md](evidence/e0200.md) |
+| E-0209 | 对局 HUD 帧族 39 类全面取证：注册表 39 项复算互证+RTTI 全链（TD/COL/主次表/槽数 57+9·59+9·73+9·27~32 四族）+对象大小+包装 callers=[] 全员+槽3 四组共享面（0x6f0ac020×4/0x6f09b470×2/新锚 0x6f0bd920 simple 族=布局矩形事件施加×19/0x6f296600 Item73×2）+12 本类分发器 case 形状（8 体伪码全文）+20 类 slot55 名锚 133 枚×FDF 互证 133/133+FrameDef 语料 86 档四档生效源（E-0130 explode 配方解 War3xLocal 26 档；Loading.fdf/AllianceDialog.fdf/SimpleInfoPanel.fdf 等生效档变体新录）+39 名↔FDF 档映射 39/39 | 部分证据 | 未开发 | 2026-11-12 | | [e0209.md](evidence/e0209.md) |

@@ -1,0 +1,219 @@
+# E-0209 对局 HUD 帧族 FDF 对档（probe_e0209_fdf.py v1）
+# 语料=D:\code\GameCode\war3rs\testdata\WarcraftIIIFrozenThrone；覆盖序（E-0130）=War3Patch.mpq → War3xLocal.mpq → War3x.mpq → war3.mpq，首个命中的档=生效档
+# Mpq 读取复用 probe_e0042_uidref（E-0006 双表解密+E-0007 文件密钥链镜像）；
+# War3xLocal 非 zlib 扇区走 E-0025 explode Python 转录（probe_e22c_explode；表区=E-0130 raw e6/e22a；
+# 初始位缓冲=byte2 勘误 E-0040）——即 E-0130 深验配方，逐扇区解出后与 E-0007/E-0167 可读档锚互证。
+# 四档 SHA-256: War3Patch.mpq=873825f51ea7213e; War3xLocal.mpq=973f32a69d4f4587; War3x.mpq=511889af46359e9c; war3.mpq=0516a94a2b31ddbf
+# 四档 listfile 状态: War3Patch.mpq=listfile ok（新增 FrameDef fdf 60）; War3xLocal.mpq=listfile ok（新增 FrameDef fdf 26）; War3x.mpq=listfile ok（新增 FrameDef fdf 0）; war3.mpq=listfile ok（新增 FrameDef fdf 0）
+
+== ① FrameDef 语料面（四档 listfile 并集 86 档，生效源+SHA-256） ==
+  Custom_V0\ui\framedef\infopanelstrings.fdf     生效=War3Patch.mpq    10287  sha=31725ddff5455af2  在档[YY--]
+  Melee_V0\ui\framedef\infopanelstrings.fdf      生效=War3Patch.mpq    10287  sha=31725ddff5455af2  在档[YY--]
+  UI\FrameDef\DateStrings.fdf                    生效=War3Patch.mpq      861  sha=8763854008e42ded  在档[Y--Y]
+  UI\FrameDef\GlobalStrings.fdf                  生效=War3Patch.mpq    69972  sha=8f15e34c8b05a915  在档[YY-Y]
+  UI\FrameDef\Glue\AdvancedOptionsDisplay.fdf    生效=War3Patch.mpq     4253  sha=f4f68a31f52ad17f  在档[Y--Y]
+  UI\FrameDef\Glue\AdvancedOptionsPane.fdf       生效=War3xLocal.mpq    5906  sha=794a299456239963  在档[-Y-Y]
+  UI\FrameDef\Glue\BattleNetChannelList.fdf      生效=War3xLocal.mpq    1670  sha=67a459a6467e440c  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetChatActionMenu.fdf   生效=War3Patch.mpq     1261  sha=6ec49b118ac33bc1  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetChatPanel.fdf        生效=War3Patch.mpq    30672  sha=f7c4d29c744ac291  在档[YY-Y]
+  UI\FrameDef\Glue\BattleNetChatroom.fdf         生效=War3Patch.mpq      360  sha=c94a73f1821eb94c  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetClanInvitation.fdf   生效=War3xLocal.mpq    2586  sha=72b807c2e43a4f90  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetClanMateListBox.fdf  生效=War3xLocal.mpq     528  sha=07a1223e967fd89b  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetClanPane.fdf         生效=War3xLocal.mpq   14373  sha=ac7e3e782e3f5f2b  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetCustomCreatePanel.fdf 生效=War3Patch.mpq     7631  sha=baf6217bdedc3901  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetCustomJoinPanel.fdf  生效=War3xLocal.mpq   15935  sha=bccf0ba1b8dbf8af  在档[-Y-Y]
+  UI\FrameDef\Glue\BattleNetCustomLoadPanel.fdf  生效=War3Patch.mpq     3380  sha=4d71aa6702a27a2b  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetCustomPanel.fdf      生效=War3xLocal.mpq   14148  sha=33068cf11a9b4dc3  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetFriendsListBox.fdf   生效=War3Patch.mpq      525  sha=a75ec32489084d46  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetFriendsPane.fdf      生效=War3Patch.mpq     1218  sha=6da7291411c67de3  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetIconSelectBox.fdf    生效=War3xLocal.mpq     648  sha=125c63bdc917c1cb  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetMain.fdf             生效=War3Patch.mpq    25358  sha=e71562b1c908f156  在档[YY-Y]
+  UI\FrameDef\Glue\BattleNetNewsBox.fdf          生效=War3Patch.mpq      483  sha=04e083c2b104da09  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetProfilePanel.fdf     生效=War3Patch.mpq    39890  sha=ea2d2862b4d2e1dd  在档[YY-Y]
+  UI\FrameDef\Glue\BattleNetScheduledGame.fdf    生效=War3xLocal.mpq    3545  sha=8ccb8e76a01eb477  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetStandardPanel.fdf    生效=War3xLocal.mpq    5625  sha=39653c29e452c5a8  在档[-Y-Y]
+  UI\FrameDef\Glue\BattleNetStatusBox.fdf        生效=War3xLocal.mpq    5296  sha=21d50019ce683b4c  在档[-Y--]
+  UI\FrameDef\Glue\BattleNetTeamInvitation.fdf   生效=War3Patch.mpq     4544  sha=21fa88c1e37edf49  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetTeamPanel.fdf        生效=War3Patch.mpq    18819  sha=137d8715c1abfffd  在档[YY-Y]
+  UI\FrameDef\Glue\BattleNetTemplates.fdf        生效=War3Patch.mpq    23095  sha=28f3f597758480dc  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetUserListBox.fdf      生效=War3Patch.mpq      520  sha=b5c0569bc79b1d2f  在档[Y--Y]
+  UI\FrameDef\Glue\BattleNetUserListBoxItem.fdf  生效=War3xLocal.mpq    1116  sha=bb028093d9fcf768  在档[-Y--]
+  UI\FrameDef\Glue\CampaignListBox.fdf           生效=War3xLocal.mpq     657  sha=1ff1b83907316c3c  在档[-Y--]
+  UI\FrameDef\Glue\CampaignMenu.fdf              生效=War3xLocal.mpq    3040  sha=64466afbcc55cfa1  在档[-Y-Y]
+  UI\FrameDef\Glue\CheckListBox.fdf              生效=War3Patch.mpq      617  sha=322f310dba0b36e2  在档[Y--Y]
+  UI\FrameDef\Glue\CustomCampaignMenu.fdf        生效=War3xLocal.mpq    7702  sha=804c9d191f28f84d  在档[-Y--]
+  UI\FrameDef\Glue\DecoratedMapListBox.fdf       生效=War3Patch.mpq      617  sha=aa474d6ec825b52e  在档[Y--Y]
+  UI\FrameDef\Glue\DialogWar3.fdf                生效=War3Patch.mpq     3166  sha=b036b6b6ec2e02ba  在档[Y--Y]
+  UI\FrameDef\Glue\GameChatroom.fdf              生效=War3xLocal.mpq    3520  sha=7e804da845147666  在档[-Y-Y]
+  UI\FrameDef\Glue\ListBoxWar3.fdf               生效=War3Patch.mpq      651  sha=8f4533bbc3cc06be  在档[Y--Y]
+  UI\FrameDef\Glue\Loading.fdf                   生效=War3xLocal.mpq    4114  sha=ae5ed0b09aa64d9b  在档[-Y-Y]
+  UI\FrameDef\Glue\LoadSavedGameScreen.fdf       生效=War3Patch.mpq     2535  sha=3e0cfdc7a808da86  在档[Y--Y]
+  UI\FrameDef\Glue\LocalMultiplayerCreate.fdf    生效=War3Patch.mpq     6443  sha=bda5d5e61571692c  在档[Y--Y]
+  UI\FrameDef\Glue\LocalMultiplayerJoin.fdf      生效=War3Patch.mpq     6196  sha=7484806498906d94  在档[Y--Y]
+  UI\FrameDef\Glue\LocalMultiplayerLoad.fdf      生效=War3Patch.mpq     2533  sha=353991deacf83283  在档[Y--Y]
+  UI\FrameDef\Glue\MainMenu.fdf                  生效=War3xLocal.mpq   20075  sha=aad3950a1e7195b5  在档[-Y-Y]
+  UI\FrameDef\Glue\MapInfoPane.fdf               生效=War3Patch.mpq     4448  sha=d05e98bc50ab3bd7  在档[Y--Y]
+  UI\FrameDef\Glue\MapListBox.fdf                生效=War3Patch.mpq      604  sha=57115224ac342277  在档[Y--Y]
+  UI\FrameDef\Glue\MapPreferenceBox.fdf          生效=War3Patch.mpq      634  sha=641d340cdd230b5e  在档[Y--Y]
+  UI\FrameDef\Glue\MultiplayerMenu.fdf           生效=War3Patch.mpq       11  sha=790e52d698c5fe25  在档[Y--Y]
+  UI\FrameDef\Glue\OptionsMenu.fdf               生效=War3Patch.mpq    27371  sha=9fbd1b7013d0d33b  在档[YY-Y]
+  UI\FrameDef\Glue\PlayerSlot.fdf                生效=War3xLocal.mpq    8593  sha=b11458c7a831873e  在档[-Y-Y]
+  UI\FrameDef\Glue\ScoreScreen.fdf               生效=War3xLocal.mpq   16914  sha=85fdbf424863500d  在档[-Y-Y]
+  UI\FrameDef\Glue\SinglePlayerMenu.fdf          生效=War3xLocal.mpq   10184  sha=d8bb12302f980782  在档[-Y-Y]
+  UI\FrameDef\Glue\Skirmish.fdf                  生效=War3Patch.mpq     5077  sha=5065a84925aa43b6  在档[Y--Y]
+  UI\FrameDef\Glue\StandardTemplates.fdf         生效=War3xLocal.mpq   42243  sha=5abcba7ab502e5bb  在档[-Y-Y]
+  UI\FrameDef\Glue\TeamSetup.fdf                 生效=War3Patch.mpq      443  sha=8ab42f846c0a7524  在档[Y--Y]
+  UI\FrameDef\Glue\ViewReplayScreen.fdf          生效=War3Patch.mpq     3195  sha=6bec0f4958f3788f  在档[Y--Y]
+  UI\FrameDef\InfoPanelStrings.fdf               生效=War3Patch.mpq    10282  sha=6dc41dd490bbc8ab  在档[YY--]
+  UI\FrameDef\NetworkStrings.fdf                 生效=War3Patch.mpq    23199  sha=79a97f8720106f00  在档[YY-Y]
+  UI\FrameDef\UI\AllianceDialog.fdf              生效=War3xLocal.mpq    3862  sha=ec67f95a12ef2e8e  在档[-Y-Y]
+  UI\FrameDef\UI\AllianceSlot.fdf                生效=War3Patch.mpq     3005  sha=3026a4011dbdad64  在档[Y--Y]
+  UI\FrameDef\UI\ChatDialog.fdf                  生效=War3Patch.mpq     5912  sha=7a77dcd6d05d2d99  在档[Y--Y]
+  UI\FrameDef\UI\CinematicPanel.fdf              生效=War3Patch.mpq     3237  sha=9b3340d55e0c0b4a  在档[Y--Y]
+  UI\FrameDef\UI\ConsoleUI.fdf                   生效=War3Patch.mpq     1963  sha=76a3208eef2cbfa8  在档[Y--Y]
+  UI\FrameDef\UI\EscMenuMainPanel.fdf            生效=War3Patch.mpq    12135  sha=867070f699d3612e  在档[Y--Y]
+  UI\FrameDef\UI\EscMenuOptionsPanel.fdf         生效=War3Patch.mpq    28826  sha=5080065663411184  在档[YY-Y]
+  UI\FrameDef\UI\EscMenuSaveGamePanel.fdf        生效=War3Patch.mpq     8028  sha=17f03b83046add9e  在档[Y--Y]
+  UI\FrameDef\UI\EscMenuTemplates.fdf            生效=War3Patch.mpq    16134  sha=89467e8c1905e089  在档[Y--Y]
+  UI\FrameDef\UI\GameResultDialog.fdf            生效=War3Patch.mpq     2055  sha=82e91d7f3346e1a9  在档[Y--Y]
+  UI\FrameDef\UI\GameSaveSplashDialog.fdf        生效=War3Patch.mpq      869  sha=bfc61dd205cf2f95  在档[Y--Y]
+  UI\FrameDef\UI\InfoPanelBuildingDetail.fdf     生效=War3Patch.mpq     2092  sha=a516ee3a1f8d9ad1  在档[Y--Y]
+  UI\FrameDef\UI\InfoPanelItemDetail.fdf         生效=War3Patch.mpq      841  sha=a43fd73ea7337e0f  在档[Y--Y]
+  UI\FrameDef\UI\InfoPanelTemplates.fdf          生效=War3Patch.mpq     1930  sha=18faeb19d0b64877  在档[Y--Y]
+  UI\FrameDef\UI\InfoPanelUnitDetail.fdf         生效=War3Patch.mpq     5618  sha=ef7502df3d60cdd9  在档[Y--Y]
+  UI\FrameDef\UI\LeaderBoard.fdf                 生效=War3Patch.mpq     1386  sha=2bce09f9b4af828f  在档[Y--Y]
+  UI\FrameDef\UI\LogDialog.fdf                   生效=War3Patch.mpq     2496  sha=b96b5dc2c240e632  在档[Y--Y]
+  UI\FrameDef\UI\MultiBoard.fdf                  生效=War3xLocal.mpq    4358  sha=f2d4d96f2a3f1e80  在档[-Y--]
+  UI\FrameDef\UI\QuestDialog.fdf                 生效=War3Patch.mpq    12104  sha=525d9274ac8a0002  在档[Y--Y]
+  UI\FrameDef\UI\ReplayPanel.fdf                 生效=War3xLocal.mpq    4928  sha=ad98688458c45cfc  在档[-Y-Y]
+  UI\FrameDef\UI\ResourceBar.fdf                 生效=War3Patch.mpq     1584  sha=88a62703a9a8a023  在档[Y--Y]
+  UI\FrameDef\UI\ScriptDialog.fdf                生效=War3Patch.mpq     1287  sha=b1d5033621562de5  在档[Y--Y]
+  UI\FrameDef\UI\SimpleInfoPanel.fdf             生效=War3xLocal.mpq   16826  sha=91cacc789f1c1833  在档[-Y-Y]
+  UI\FrameDef\UI\SuspendDialog.fdf               生效=War3Patch.mpq     2346  sha=6281a2cdcc8d0f4c  在档[Y--Y]
+  UI\FrameDef\UI\TimerDialog.fdf                 生效=War3Patch.mpq     1370  sha=9f86a806ca4f8e9b  在档[Y--Y]
+  UI\FrameDef\UI\UnresponsiveDialog.fdf          生效=War3Patch.mpq     1400  sha=0226f0f4fc711ddf  在档[Y--Y]
+  UI\FrameDef\UI\UpperButtonBar.fdf              生效=War3Patch.mpq     2916  sha=f185b4f4dc4d7eca  在档[Y--Y]
+   explode 配方解出 26 档（War3xLocal 非 zlib 扇区）
+   （在档列序=War3Patch/War3xLocal/War3x/war3；Y=在档 -=不在档；sha=生效档内容 SHA-256 前 16 位）
+
+== ② 注册表 39 名 ↔ Frame 声明对档 ==
+  AllianceSlot                       -> UI\FrameDef\UI\AllianceSlot.fdf            [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  AllianceDialog                     -> UI\FrameDef\UI\AllianceDialog.fdf          [War3xLocal.mpq] 型=DIALOG 深度=0（顶层）
+  ChatDialog                         -> UI\FrameDef\UI\ChatDialog.fdf              [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  LogDialog                          -> UI\FrameDef\UI\LogDialog.fdf               [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  EscMenuMainPanel                   -> UI\FrameDef\UI\EscMenuMainPanel.fdf        [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  EscMenuOptionsPanel                -> UI\FrameDef\UI\EscMenuOptionsPanel.fdf     [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  EscMenuSaveGamePanel               -> UI\FrameDef\UI\EscMenuSaveGamePanel.fdf    [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  GameSaveSplashDialog               -> UI\FrameDef\UI\GameSaveSplashDialog.fdf    [War3Patch.mpq] 型=DIALOG 深度=0（顶层）
+  GameResultDialog                   -> UI\FrameDef\UI\GameResultDialog.fdf        [War3Patch.mpq] 型=DIALOG 深度=0（顶层）
+  SuspendPlayerSlot                  -> UI\FrameDef\UI\SuspendDialog.fdf           [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  SuspendDialog                      -> UI\FrameDef\UI\SuspendDialog.fdf           [War3Patch.mpq] 型=DIALOG 深度=0（顶层）
+  UnresponsiveDialog                 -> UI\FrameDef\UI\UnresponsiveDialog.fdf      [War3Patch.mpq] 型=DIALOG 深度=0（顶层）
+  QuestDialog                        -> UI\FrameDef\UI\QuestDialog.fdf             [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  QuestListItem                      -> UI\FrameDef\UI\QuestDialog.fdf             [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  QuestItemListItem                  -> UI\FrameDef\UI\QuestDialog.fdf             [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  TimerDialog                        -> UI\FrameDef\UI\TimerDialog.fdf             [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  Leaderboard                        -> UI\FrameDef\UI\LeaderBoard.fdf             [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  Multiboard                         -> UI\FrameDef\UI\MultiBoard.fdf              [War3xLocal.mpq] 型=FRAME 深度=0（顶层）
+  CinematicPanel                     -> UI\FrameDef\UI\CinematicPanel.fdf          [War3Patch.mpq] 型=FRAME 深度=0（顶层）
+  ScriptDialog                       -> UI\FrameDef\UI\ScriptDialog.fdf            [War3Patch.mpq] 型=DIALOG 深度=0（顶层）
+  ConsoleUI                          -> UI\FrameDef\UI\ConsoleUI.fdf               [War3Patch.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  UpperButtonBarFrame                -> UI\FrameDef\UI\UpperButtonBar.fdf          [War3Patch.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  ResourceBarFrame                   -> UI\FrameDef\UI\ResourceBar.fdf             [War3Patch.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelUnitDetail          -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelBuildingDetail      -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelCargoDetail         -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelIconDamage          -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelIconArmor           -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelIconRank            -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelIconFood            -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelIconGold            -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelIconHero            -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelIconAlly            -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelItemDetail          -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleInfoPanelDestructableDetail  -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+  SimpleHeroLevelBar                 -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLESTATUSBAR 深度=1
+  SimpleProgressIndicator            -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLESTATUSBAR 深度=1
+  SimpleBuildTimeIndicator           -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLESTATUSBAR 深度=1
+  SimpleBuildTimeIndicator           -> UI\FrameDef\UI\SimpleInfoPanel.fdf         [War3xLocal.mpq] 型=SIMPLESTATUSBAR 深度=1
+  SimpleReplayPanel                  -> UI\FrameDef\UI\ReplayPanel.fdf             [War3xLocal.mpq] 型=SIMPLEFRAME 深度=0（顶层）
+
+== ③ 顶层帧直接子树概要（生效档声明序） ==
+  AllianceSlot                       子帧 7 个: BACKDROP ColorBackdrop; TEXT PlayerNameLabel; GLUECHECKBOX AllyCheckBox; GLUECHECKBOX VisionCheckBox; GLUECHECKBOX UnitsCheckBox; BACKDROP GoldBackdrop; BACKDROP LumberBackdrop
+  AllianceDialog                     子帧 13 个: BACKDROP AllianceBackdrop; TEXT AllianceTitle; TEXT ResourceTradingTitle; TEXT PlayersHeader; TEXT AllyHeader; TEXT VisionHeader; TEXT UnitsHeader; TEXT GoldHeader; TEXT LumberHeader; GLUETEXTBUTTON AllianceAcceptButton; GLUETEXTBUTTON AllianceCancelButton; GLUECHECKBOX AlliedVictoryCheckBox; TEXT AlliedVictoryLabel
+  ChatDialog                         子帧 15 个: BACKDROP ChatBackdrop; TEXT ChatTitle; GLUECHECKBOX ChatPlayerRadioButton; GLUECHECKBOX ChatAlliesRadioButton; GLUECHECKBOX ChatObserversRadioButton; GLUECHECKBOX ChatEveryoneRadioButton; TEXT ChatPlayerLabel; TEXT ChatAlliesLabel; TEXT ChatObserversLabel; TEXT ChatEveryoneLabel; POPUPMENU ChatPlayerMenu; GLUETEXTBUTTON ChatAcceptButton; BACKDROP ChatHistoryDisplayBackdrop; TEXT ChatHistoryLabel; TEXT ChatInfoText
+  LogDialog                          子帧 4 个: BACKDROP LogBackdrop; TEXT LogTitle; GLUETEXTBUTTON LogOkButton; BACKDROP LogAreaBackdrop
+  EscMenuMainPanel                   子帧 5 个: FRAME MainPanel; FRAME EndGamePanel; FRAME ConfirmQuitPanel; FRAME HelpPanel; FRAME TipsPanel
+  EscMenuOptionsPanel                子帧 6 个: FRAME OptionsPanel; FRAME GameplayPanel; FRAME VideoPanel; FRAME SoundPanel; FRAME NetworkPanel; FRAME BottomButtonPanel
+  EscMenuSaveGamePanel               子帧 3 个: FRAME EscMenuSaveLoadContainer; FRAME EscMenuOverwriteContainer; FRAME EscMenuDeleteContainer
+  GameSaveSplashDialog               子帧 2 个: BACKDROP GameSaveSplashBackdrop; TEXT GameSaveSplashText
+  GameResultDialog                   子帧 5 个: BACKDROP GameResultBackdrop; TEXT GameResultText; GLUETEXTBUTTON GameResultContinueButton; GLUETEXTBUTTON GameResultRestartButton; GLUETEXTBUTTON GameResultQuitButton
+  SuspendPlayerSlot                  子帧 2 个: BACKDROP SuspendPlayerSlotColorBackdrop; TEXT SuspendPlayerSlotPlayerNameLabel
+  SuspendDialog                      子帧 4 个: BACKDROP SuspendBackdrop; TEXT SuspendTitleText; GLUETEXTBUTTON SuspendDropPlayersButton; TEXT SuspendTimerText
+  UnresponsiveDialog                 子帧 3 个: BACKDROP UnresponsiveBackdrop; TEXT UnresponsiveTitleText; GLUETEXTBUTTON UnresponsiveDisconnectButton
+  QuestDialog                        子帧 9 个: BACKDROP QuestBackdrop; TEXT QuestTitleValue; TEXT QuestSubtitleValue; TEXT QuestMainTitle; FRAME QuestMainContainer; TEXT QuestOptionalTitle; FRAME QuestOptionalContainer; BACKDROP QuestDisplayBackdrop; GLUETEXTBUTTON QuestAcceptButton
+  QuestListItem                      子帧 4 个: BACKDROP QuestListItemIconContainer; GLUEBUTTON QuestListItemButton; TEXT QuestListItemComplete; TEXT QuestListItemTitle
+  QuestItemListItem                  子帧 1 个: TEXT QuestItemListItemTitle
+  TimerDialog                        子帧 3 个: BACKDROP TimerDialogBackdrop; TEXT TimerDialogValue; TEXT TimerDialogTitle
+  Leaderboard                        子帧 3 个: BACKDROP LeaderboardBackdrop; TEXT LeaderboardTitle; FRAME LeaderboardListContainer
+  Multiboard                         子帧 5 个: GLUETEXTBUTTON MultiboardMinimizeButton; BACKDROP MultiboardTitleBackdrop; TEXT MultiboardTitle; BACKDROP MultiboardBackdrop; FRAME MultiboardListContainer
+  CinematicPanel                     子帧 3 个: BACKDROP CinematicBottomBorder; FRAME CinematicScenePanel; BACKDROP CinematicTopBorder
+  ScriptDialog                       子帧 2 个: BACKDROP ScriptDialogBackdrop; TEXT ScriptDialogText
+  ConsoleUI                          子帧 0 个: -
+  UpperButtonBarFrame                子帧 4 个: SIMPLEBUTTON UpperButtonBarQuestsButton; SIMPLEBUTTON UpperButtonBarMenuButton; SIMPLEBUTTON UpperButtonBarAlliesButton; SIMPLEBUTTON UpperButtonBarChatButton
+  ResourceBarFrame                   子帧 0 个: -
+  SimpleInfoPanelUnitDetail          子帧 4 个: SIMPLESTATUSBAR SimpleHeroLevelBar; SIMPLESTATUSBAR SimpleProgressIndicator; SIMPLESTATUSBAR SimpleBuildTimeIndicator; SIMPLEFRAME SimpleUnitStatsPanel
+  SimpleInfoPanelBuildingDetail      子帧 1 个: SIMPLESTATUSBAR SimpleBuildTimeIndicator
+  SimpleInfoPanelCargoDetail         子帧 0 个: -
+  SimpleInfoPanelIconDamage          子帧 0 个: -
+  SimpleInfoPanelIconArmor           子帧 0 个: -
+  SimpleInfoPanelIconRank            子帧 0 个: -
+  SimpleInfoPanelIconFood            子帧 0 个: -
+  SimpleInfoPanelIconGold            子帧 0 个: -
+  SimpleInfoPanelIconHero            子帧 1 个: SIMPLEFRAME SimpleInfoPanelIconHeroText
+  SimpleInfoPanelIconAlly            子帧 0 个: -
+  SimpleInfoPanelItemDetail          子帧 0 个: -
+  SimpleInfoPanelDestructableDetail  子帧 0 个: -
+  SimpleHeroLevelBar                 子帧 0 个: -
+  SimpleProgressIndicator            子帧 0 个: -
+  SimpleBuildTimeIndicator           子帧 0 个: -
+  SimpleReplayPanel                  子帧 4 个: POPUPMENU ReplayVisionMenu; SIMPLESTATUSBAR ReplayStatusBar; SIMPLECHECKBOX ReplayFogCheckBox; SIMPLECHECKBOX ReplayCameraCheckBox
+
+== ④ slot55 名锚 × FDF 帧集互证（类↔FDF 绑定证据） ==
+  AllianceSlot                   FDF=UI\FrameDef\UI\AllianceSlot.fdf：ColorBackdrop; PlayerNameLabel; AllyCheckBox; VisionCheckBox; UnitsCheckBox; GoldBackdrop; LumberBackdrop; GoldText; LumberText
+  AllianceDialog                 FDF=UI\FrameDef\UI\AllianceDialog.fdf：AllianceAcceptButton; AllianceCancelButton; AlliedVictoryCheckBox
+  ChatDialog                     FDF=UI\FrameDef\UI\ChatDialog.fdf：ChatPlayerRadioButton; ChatAlliesRadioButton; ChatObserversRadioButton; ChatEveryoneRadioButton; ChatPlayerMenu; ChatHistoryDisplay; ChatAcceptButton
+  LogDialog                      FDF=UI\FrameDef\UI\LogDialog.fdf：LogArea; LogOkButton
+  EscMenuMainPanel               FDF=UI\FrameDef\UI\EscMenuMainPanel.fdf：MainPanel; EndGamePanel; ConfirmQuitPanel; HelpPanel; TipsPanel; EndGameTitleText; TipsTextArea; HelpTextArea
+  EscMenuOptionsPanel            FDF=UI\FrameDef\UI\EscMenuOptionsPanel.fdf：OptionsPanel; GameplayPanel; VideoPanel; SoundPanel; NetworkPanel; BottomButtonPanel; GameSpeedSlider; GameSpeedValue; MouseScrollSlider; MouseScrollDisable; KeyScrollSlider; TooltipsCheckBox; HealthBarsCheckBox; SubgroupCheckBox; FormationToggleCheckBox; CustomKeysValue; DifficultyValue; DifficultyLabel; DifficultyValue; GammaSlider; EscOptionsParticlesMenu; EscOptionsLightsMenu; EscOptionsShadowsMenu; EscOptionsOcclusionMenu; ResolutionValue; ModelDetailValue; AnimQualityValue; TextureQualityValue; SpellFilterValue; SoundCheckBox; SoundVolumeSlider; MusicCheckBox; MusicVolumeSlider; AmbientCheckBox; MovementCheckBox; UnitCheckBox; SubtitlesCheckBox; EnviroCheckBox; PositionalCheckBox; ProviderValue; ProviderLabel; LowLatencyRadio; HighLatencyRadio; ExtraHighLatencyRadio
+  EscMenuSaveGamePanel           FDF=UI\FrameDef\UI\EscMenuSaveGamePanel.fdf：EscMenuSaveLoadContainer; EscMenuOverwriteContainer; EscMenuDeleteContainer; SaveOnly; LoadOnly; SaveAndLoad; OverwriteOnly; DeleteOnly; SaveGameFileEditBox; OverwriteMessageText; DeleteMessageText; FileListFrame
+  GameSaveSplashDialog           FDF=UI\FrameDef\UI\GameSaveSplashDialog.fdf：GameSaveSplashText
+  GameResultDialog               FDF=UI\FrameDef\UI\GameResultDialog.fdf：GameResultText; GameResultContinueButton; GameResultRestartButton; GameResultQuitButton
+  SuspendPlayerSlot              FDF=UI\FrameDef\UI\SuspendDialog.fdf：SuspendPlayerSlotColorBackdrop; SuspendPlayerSlotPlayerNameLabel
+  SuspendDialog                  FDF=UI\FrameDef\UI\SuspendDialog.fdf：SuspendTitleText; SuspendTimerText; SuspendDropPlayersButton
+  UnresponsiveDialog             FDF=UI\FrameDef\UI\UnresponsiveDialog.fdf：UnresponsiveTitleText; UnresponsiveDisconnectButton
+  QuestDialog                    FDF=UI\FrameDef\UI\QuestDialog.fdf：QuestTitleValue; QuestSubtitleValue; QuestMainTitle; QuestMainContainer; QuestOptionalTitle; QuestOptionalContainer; QuestDetailsTitle; QuestDisplayBackdrop; QuestItemListContainer; QuestDisplay; QuestAcceptButton
+  QuestListItem                  FDF=UI\FrameDef\UI\QuestDialog.fdf：QuestListItemBorder; QuestListItemIconContainer; QuestListItemButton; QuestListItemSelectedHighlight; QuestListItemFailedHighlight; QuestListItemCompletedHighlight; QuestListItemTitle; QuestListItemComplete
+  QuestItemListItem              FDF=UI\FrameDef\UI\QuestDialog.fdf：QuestItemListItemTitle
+  TimerDialog                    FDF=UI\FrameDef\UI\TimerDialog.fdf：TimerDialogBackdrop; TimerDialogTitle; TimerDialogValue
+  Leaderboard                    FDF=UI\FrameDef\UI\LeaderBoard.fdf：LeaderboardBackdrop; LeaderboardTitle; LeaderboardListContainer
+  Multiboard                     FDF=UI\FrameDef\UI\MultiBoard.fdf：MultiboardBackdrop; MultiboardTitleBackdrop; MultiboardTitle; MultiboardListContainer; MultiboardMinimizeButton
+  CinematicPanel                 FDF=UI\FrameDef\UI\CinematicPanel.fdf：CinematicScenePanel; CinematicPortrait; CinematicSpeakerText; CinematicDialogueText
+  ScriptDialog                   FDF=UI\FrameDef\UI\ScriptDialog.fdf：ScriptDialogText
+  互证合计: 133/133 名锚在其类对应 FDF 帧集内
+
+== ⑤ 抽取正确性锚（对既有 E-ID 哈希/事实互证） ==
+  UI\FrameDef\Glue\Loading.fdf war3 副本: sha=bd3d037d8982〔E-0007 bd3d037d8982〕；生效档=War3xLocal 变体（见①表）
+  UI\FrameDef\UI\GameSaveSplashDialog.fdf: 生效=War3Patch.mpq sha=bfc61dd205cf 含'-' OK〔E-0007/E-0130/E-0165〕
+  UI\FrameDef\UI\EscMenuMainPanel.fdf: 生效=War3Patch.mpq sha=867070f699d3 含'-' OK〔E-0130/E-0167〕
+  UI\FrameDef\UI\EscMenuOptionsPanel.fdf: 生效=War3Patch.mpq sha=508006566341 含'-' OK〔E-0130/E-0167〕
+  UI\FrameDef\UI\EscMenuSaveGamePanel.fdf: 生效=War3Patch.mpq sha=17f03b83046a 含'-' OK〔E-0130/E-0167〕
+  UI\FrameDef\UI\GameResultDialog.fdf: 生效=War3Patch.mpq sha=82e91d7f3346 含'-' OK〔E-0130/E-0177〕
+  UI\FrameDef\Glue\Loading.fdf: 生效=War3xLocal.mpq sha=ae5ed0b09aa6 含'IncludeFile "UI\FrameDef\Glue\StandardTemplates.fdf"' OK〔本刀新事实：Loading.fdf 有 War3xLocal 变体（同长 4114B、内容异；war3 副本=E-0007 bd3d037d8982 单独核对）〕
+  UI\FrameDef\UI\AllianceDialog.fdf: 生效=War3xLocal.mpq sha=ec67f95a12ef 含'Frame "DIALOG" "AllianceDialog"' OK〔E-0007 war3 档 3863B〕
+  UI\FrameDef\UI\LeaderBoard.fdf: 生效=War3Patch.mpq sha=2bce09f9b4af 含'-' OK〔E-0007〕
+  UI\FrameDef\UI\SimpleInfoPanel.fdf: 生效=War3xLocal.mpq sha=91cacc789f1c 含'-' OK〔E-0166 生效档勘正面（War3xLocal 非 zlib）〕
+  UI\FrameDef\Glue\SinglePlayerMenu.fdf: 生效=War3xLocal.mpq sha=d8bb12302f98 含'CustomCampaignButton' OK〔E-0166 生效档事实（44 声明增 CustomCampaignButton 族）〕
+  UI\FrameDef\Glue\ScoreScreen.fdf: 生效=War3xLocal.mpq sha=85fdbf424863 含'TeamColor' OK〔E-0166 生效档事实（SS 80 声明增 TeamColor 族）〕
+
+== 断言合计: pass=12 fail=0 ==

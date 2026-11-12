@@ -1,0 +1,388 @@
+# E-0209 对局 HUD 帧族零桥静态面·第一层（probe_e0209_scan.py v1）
+# 注册表 39 项=E-0165 全表复算互证；包装/ctor/RTTI/槽值=本刀 byte 级新扫。
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（逐字节复算 match）
+# 共享锚引用：槽3族共享=0x6f0ac020（E-0070/E-0102/E-0165）/CFrame基构=0x6f0a0b80（E-0017）
+#   /CDialog基构=0x6f0abdc0（E-0164/E-0165）/按名建帧=0x6f0909c0（E-0059/E-0167）
+
+== ⓪ 注册表 39 项复算（E-0165 §⑤ 互证） ==
+
+== ①-④ 逐项面（包装/ctor/RTTI/槽表） ==
+-- [0] AllianceSlot  注册表项@6fb69720
+  包装 6f348c20: 对象大小=0x1A8(424) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CAllianceSlot.h' calls=6f120628@+39 6f37e7a0@+56
+  ctor 6f37e7a0: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f98ed3c; +0xb4<-6f98ee24
+  ctor E8 callers=6f348c76
+  vtable 6f98ed3c disp=+0x0 槽数=57 COL=6fa87564 off=0 TD=6fb8e134 名=.?AVCAllianceSlot@@
+  vtable 6f98ee24 disp=+0xb4 槽数=9 COL=6fa875c0 off=180 TD=6fb8e134 名=.?AVCAllianceSlot@@
+  槽值: slot3=6f39f9b0; slot27=6f0a1f40; slot55=6f393aa0; slot1(析构)=6f389f00
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [1] AllianceDialog  注册表项@6fb6972c
+  包装 6f348cb0: 对象大小=0x1A8(424) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CAllianceDialog.h' calls=6f120628@+36 6f37e6e0@+4f
+  ctor 6f37e6e0: 基构造=0x6f0abdc0〔CDialog 基构，E-0165/E-0164〕 vt写=+0x0<-6f98ee4c; +0xb4<-6f98ef3c
+  ctor E8 callers=6f348cff
+  vtable 6f98ee4c disp=+0x0 槽数=59 COL=6fa875d4 off=0 TD=6fb8e150 名=.?AVCAllianceDialog@@
+  vtable 6f98ef3c disp=+0xb4 槽数=9 COL=6fa87634 off=180 TD=6fb8e150 名=.?AVCAllianceDialog@@
+  槽值: slot3=6f0ac020〔族共享分发器〕; slot27=6f0ac050〔族共享〕; slot57=6f39f8a0; slot58=6f0ac010〔族默认空体〕; slot55=6f3938e0; slot1(析构)=6f389ea0
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [2] ChatDialog  注册表项@6fb69738
+  包装 6f348720: 对象大小=0x1C4(452) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CChatDialog.h' calls=6f120628@+36 6f37f280@+4f
+  ctor 6f37f280: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f98f864; +0xb4<-6f98f94c
+  ctor E8 callers=6f34876f
+  vtable 6f98f864 disp=+0x0 槽数=57 COL=6fa8838c off=0 TD=6fb8e5ac 名=.?AVCChatDialog@@
+  vtable 6f98f94c disp=+0xb4 槽数=9 COL=6fa883e8 off=180 TD=6fb8e5ac 名=.?AVCChatDialog@@
+  槽值: slot3=6f39fba0; slot27=6f3a2ab0; slot55=6f393ce0; slot1(析构)=6f38a070
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [3] LogDialog  注册表项@6fb69744
+  包装 6f3488a0: 对象大小=0x188(392) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CLogDialog.h' calls=6f120628@+36 6f3820d0@+4f
+  ctor 6f3820d0: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f98fa34; +0xb4<-6f98fb24
+  ctor E8 callers=6f3488ef
+  vtable 6f98fa34 disp=+0x0 槽数=59 COL=6fa883fc off=0 TD=6fb8e5c8 名=.?AVCLogDialog@@
+  vtable 6f98fb24 disp=+0xb4 槽数=9 COL=6fa88458 off=180 TD=6fb8e5c8 名=.?AVCLogDialog@@
+  槽值: slot3=6f3a02b0; slot27=6f3a2b70; slot57=6f3ae120; slot58=6f39d750; slot55=6f396c20; slot1(析构)=6f38abf0
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [4] EscMenuMainPanel  注册表项@6fb69750
+  包装 6f347e90: 对象大小=0x240(576) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CEscMenuMainPanel.h' calls=6f120628@+39 6f380310@+52
+  ctor 6f380310: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f9901c8; +0xb4<-6f9902b0
+  ctor E8 callers=6f347ee2
+  vtable 6f9901c8 disp=+0x0 槽数=57 COL=6fa8860c off=0 TD=6fb8e6b4 名=.?AVCEscMenuMainPanel@@
+  vtable 6f9902b0 disp=+0xb4 槽数=9 COL=6fa88668 off=180 TD=6fb8e6b4 名=.?AVCEscMenuMainPanel@@
+  槽值: slot3=6f39fd80; slot27=6f0a1f40; slot55=6f3940e0; slot1(析构)=6f38a300
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [5] EscMenuOptionsPanel  注册表项@6fb6975c
+  包装 6f348420: 对象大小=0x238(568) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CEscMenuOptionsPanel.h' calls=6f120628@+39 6f3804f0@+52
+  ctor 6f3804f0: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f9902d8; +0xb4<-6f9903c0
+  ctor E8 callers=6f348472
+  vtable 6f9902d8 disp=+0x0 槽数=57 COL=6fa8867c off=0 TD=6fb8e6d4 名=.?AVCEscMenuOptionsPanel@@
+  vtable 6f9903c0 disp=+0xb4 槽数=9 COL=6fa886d8 off=180 TD=6fb8e6d4 名=.?AVCEscMenuOptionsPanel@@
+  槽值: slot3=6f39feb0; slot27=6f3a2ae0; slot55=6f394700; slot1(析构)=6f38a330
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [6] EscMenuSaveGamePanel  注册表项@6fb69768
+  包装 6f3489a0: 对象大小=0x73C(1852) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CEscMenuSaveGamePanel.h' calls=6f120628@+39 6f380720@+52
+  ctor 6f380720: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f990500; +0xb4<-6f9905e8
+  ctor E8 callers=6f3489f2
+  vtable 6f990500 disp=+0x0 槽数=57 COL=6fa88760 off=0 TD=6fb8e71c 名=.?AVCEscMenuSaveGamePanel@@
+  vtable 6f9905e8 disp=+0xb4 槽数=9 COL=6fa887bc off=180 TD=6fb8e71c 名=.?AVCEscMenuSaveGamePanel@@
+  槽值: slot3=6f39ffe0; slot27=6f3a2af0; slot55=6f395480; slot1(析构)=6f38a360
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [7] GameSaveSplashDialog  注册表项@6fb69774
+  包装 6f348310: 对象大小=0x170(368) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CGameSaveSplashDialog.h' calls=6f120628@+39 6f380940@+58
+  ctor 6f380940: 基构造=0x6f0abdc0〔CDialog 基构，E-0165/E-0164〕 vt写=+0x0<-6f9903e8; +0xb4<-6f9904d8
+  ctor E8 callers=6f348368
+  vtable 6f9903e8 disp=+0x0 槽数=59 COL=6fa886ec off=0 TD=6fb8e6f8 名=.?AVCGameSaveSplashDialog@@
+  vtable 6f9904d8 disp=+0xb4 槽数=9 COL=6fa8874c off=180 TD=6fb8e6f8 名=.?AVCGameSaveSplashDialog@@
+  槽值: slot3=6f0ac020〔族共享分发器〕; slot27=6f0ac050〔族共享〕; slot57=6f0ac000〔族默认空体〕; slot58=6f0ac010〔族默认空体〕; slot55=6f395a50; slot1(析构)=6f38a3f0
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [8] GameResultDialog  注册表项@6fb69780
+  包装 6f348520: 对象大小=0x17C(380) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CGameResultDialog.h' calls=6f120628@+36 6f380910@+4f
+  ctor 6f380910: 基构造=0x6f0abdc0〔CDialog 基构，E-0165/E-0164〕 vt写=+0x0<-6f990c08; +0xb4<-6f990cf8
+  ctor E8 callers=6f34856f
+  vtable 6f990c08 disp=+0x0 槽数=59 COL=6fa887d0 off=0 TD=6fb8e740 名=.?AVCGameResultDialog@@
+  vtable 6f990cf8 disp=+0xb4 槽数=9 COL=6fa88830 off=180 TD=6fb8e740 名=.?AVCGameResultDialog@@
+  槽值: slot3=6f3a01b0; slot27=6f0ac050〔族共享〕; slot57=6f0ac000〔族默认空体〕; slot58=6f0ac010〔族默认空体〕; slot55=6f395940; slot1(析构)=6f38a3c0
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [9] SuspendPlayerSlot  注册表项@6fb6978c
+  包装 6f348f30: 对象大小=0x174(372) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CSuspendDialog.h' calls=6f120628@+39 6f3843e0@+56
+  ctor 6f3843e0: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f994204; +0xb4<-6f9942ec
+  ctor E8 callers=6f348f86
+  vtable 6f994204 disp=+0x0 槽数=57 COL=6fa89500 off=0 TD=6fb8ebe0 名=.?AVCSuspendPlayerSlot@@
+  vtable 6f9942ec disp=+0xb4 槽数=9 COL=6fa8955c off=180 TD=6fb8ebe0 名=.?AVCSuspendPlayerSlot@@
+  槽值: slot3=6f09b470; slot27=6f0a1f40; slot55=6f3981d0; slot1(析构)=6f38b410
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [10] SuspendDialog  注册表项@6fb69798
+  包装 6f348fc0: 对象大小=0x1A8(424) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CSuspendDialog.h' calls=6f120628@+36 6f384360@+4f 6f04d490@+90
+  ctor 6f384360: 基构造=0x6f0abdc0〔CDialog 基构，E-0165/E-0164〕 vt写=+0x0<-6f994314; +0xb4<-6f994404
+  ctor E8 callers=6f34900f
+  vtable 6f994314 disp=+0x0 槽数=59 COL=6fa89570 off=0 TD=6fb8ec04 名=.?AVCSuspendDialog@@
+  vtable 6f994404 disp=+0xb4 槽数=9 COL=6fa895d0 off=180 TD=6fb8ec04 名=.?AVCSuspendDialog@@
+  槽值: slot3=6f0ac020〔族共享分发器〕; slot27=6f0ac050〔族共享〕; slot57=6f0ac000〔族默认空体〕; slot58=6f0ac010〔族默认空体〕; slot55=6f398010; slot1(析构)=6f38b390
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [11] UnresponsiveDialog  注册表项@6fb697a4
+  包装 6f347f90: 对象大小=0x174(372) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CUnresponsiveDialog.h' calls=6f120628@+36 6f3852a0@+4f
+  ctor 6f3852a0: 基构造=0x6f0abdc0〔CDialog 基构，E-0165/E-0164〕 vt写=+0x0<-6f994a90; +0xb4<-6f994b80
+  ctor E8 callers=6f347fdf
+  vtable 6f994a90 disp=+0x0 槽数=59 COL=6fa896a4 off=0 TD=6fb8ec58 名=.?AVCUnresponsiveDialog@@
+  vtable 6f994b80 disp=+0xb4 槽数=9 COL=6fa89704 off=180 TD=6fb8ec58 名=.?AVCUnresponsiveDialog@@
+  槽值: slot3=6f0ac020〔族共享分发器〕; slot27=6f0ac050〔族共享〕; slot57=6f0ac000〔族默认空体〕; slot58=6f0ac010〔族默认空体〕; slot55=6f3982a0; slot1(析构)=6f38b6a0
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [12] QuestDialog  注册表项@6fb697b0
+  包装 6f348110: 对象大小=0x1B0(432) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CQuestDialog.h' calls=6f120628@+36 6f3838e0@+4f
+  ctor 6f3838e0: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f9936ac; +0xb4<-6f993794
+  ctor E8 callers=6f34815f
+  vtable 6f9936ac disp=+0x0 槽数=57 COL=6fa89398 off=0 TD=6fb8eb60 名=.?AVCQuestDialog@@
+  vtable 6f993794 disp=+0xb4 槽数=9 COL=6fa893f4 off=180 TD=6fb8eb60 名=.?AVCQuestDialog@@
+  槽值: slot3=6f3a05a0; slot27=6f0a1f40; slot55=6f396c90; slot1(析构)=6f38ae90
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [13] QuestListItem  注册表项@6fb697bc
+  包装 6f348620: 对象大小=0x218(536) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CQuestLists.h' calls=6f120628@+36 6f383a80@+4f
+  ctor 6f383a80: 基构造=0x6f288a20 vt写=+0x0<-6f9930ac; +0xb4<-6f9931d4
+  ctor E8 callers=6f34866f
+  vtable 6f9930ac disp=+0x0 槽数=73 COL=6fa89158 off=0 TD=6fb8eab8 名=.?AVCQuestListBoxItem@@
+  vtable 6f9931d4 disp=+0xb4 槽数=9 COL=6fa891c0 off=180 TD=6fb8eab8 名=.?AVCQuestListBoxItem@@
+  槽值: slot3=6f296600; slot27=6f0beb60; slot57=6f0befb0; slot58=6f0a38c0; slot55=6f397520; slot1(析构)=6f38b010
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [14] QuestItemListItem  注册表项@6fb697c8
+  包装 6f348920: 对象大小=0x200(512) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CQuestLists.h' calls=6f120628@+36 6f383980@+4f
+  ctor 6f383980: 基构造=0x6f288a20 vt写=+0x0<-6f9933b0; +0x0<-6f9934d8
+  ctor E8 callers=6f34896f
+  vtable 6f9933b0 disp=+0x0 槽数=73 COL=6fa892a0 off=0 TD=6fb8eb1c 名=.?AVCQuestItemListBoxItem@@
+  vtable 6f9934d8 disp=+0x0 槽数=9 COL=6fa89308 off=180 TD=6fb8eb1c 名=.?AVCQuestItemListBoxItem@@
+  槽值: slot3=6f296600; slot27=6f0beb60; slot57=6f0befb0; slot58=6f0a38c0; slot55=6f3974f0; slot1(析构)=6f38af40
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [15] TimerDialog  注册表项@6fb697d4
+  包装 6f348190: 对象大小=0x1A0(416) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CTimerDialog.h' calls=6f120628@+36 6f3846b0@+4f
+  ctor 6f3846b0: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f9947d4; +0xb4<-6f9948bc
+  ctor E8 callers=6f3481df
+  vtable 6f9947d4 disp=+0x0 槽数=57 COL=6fa87e2c off=0 TD=6fb8e3d0 名=.?AVCTimerDialog@@
+  vtable 6f9948bc disp=+0xb4 槽数=9 COL=6fa87e88 off=180 TD=6fb8e3d0 名=.?AVCTimerDialog@@
+  槽值: slot3=6f3a0a90; slot27=6f3a2c60; slot55=6f398230; slot1(析构)=6f38b500
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [16] Leaderboard  注册表项@6fb697e0
+  包装 6f347d90: 对象大小=0x198(408) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CLeaderboard.h' calls=6f120628@+36 6f381e50@+4f
+  ctor 6f381e50: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f99293c; +0xb4<-6f992a24
+  ctor E8 callers=6f347ddf
+  vtable 6f99293c disp=+0x0 槽数=57 COL=6fa87e9c off=0 TD=6fb8e3ec 名=.?AVCLeaderboard@@
+  vtable 6f992a24 disp=+0xb4 槽数=9 COL=6fa87ef8 off=180 TD=6fb8e3ec 名=.?AVCLeaderboard@@
+  槽值: slot3=6f09b470; slot27=6f3a2b00; slot55=6f396aa0; slot1(析构)=6f38aa90
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [17] Multiboard  注册表项@6fb697ec
+  包装 6f348e30: 对象大小=0x1BC(444) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CMultiboard.h' calls=6f120628@+39 6f3bf210@+52
+  ctor 6f3bf210: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f99532c; +0xb4<-6f995414; +0x0<-6f952f7c; +0x0<-6f952f7c
+  ctor E8 callers=6f348e82
+  vtable 6f99532c disp=+0x0 槽数=57 COL=6fa89718 off=0 TD=6fb8ecb4 名=.?AVCMultiboard@@
+  vtable 6f995414 disp=+0xb4 槽数=9 COL=6fa89774 off=180 TD=6fb8ecb4 名=.?AVCMultiboard@@
+  vtable 6f952f7c disp=+0x0 槽数=2 COL=6fa6cd20 off=0 TD=6fb7b514 名=.?AVRCString@@
+  槽值: slot3=6f3c1270; slot27=6f3c12b0; slot55=6f3c08a0; slot1(析构)=6f3bfdc0
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [18] CinematicPanel  注册表项@6fb697f8
+  包装 6f348290: 对象大小=0x1DC(476) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CCinematicPanel.h' calls=6f120628@+36 6f37fb80@+4f
+  ctor 6f37fb80: 基构造=0x6f0a0b80〔CFrame 基构，E-0017〕 vt写=+0x0<-6f98fea0; +0xb4<-6f98ff88; +0x0<-6f952f7c; +0x0<-6f952f7c
+  ctor E8 callers=6f3482df
+  vtable 6f98fea0 disp=+0x0 槽数=57 COL=6fa87b1c off=0 TD=6fb8e2c4 名=.?AVCCinematicPanel@@
+  vtable 6f98ff88 disp=+0xb4 槽数=9 COL=6fa87b78 off=180 TD=6fb8e2c4 名=.?AVCCinematicPanel@@
+  vtable 6f952f7c disp=+0x0 槽数=2 COL=6fa6cd20 off=0 TD=6fb7b514 名=.?AVRCString@@
+  槽值: slot3=6f39fca0; slot27=6f3a2ad0; slot55=6f393f70; slot1(析构)=6f38a160
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [19] ScriptDialog  注册表项@6fb69804
+  包装 6f348a20: 对象大小=0x194(404) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CScriptDialog.h' calls=6f120628@+36 6f383db0@+4f
+  ctor 6f383db0: 基构造=0x6f0abdc0〔CDialog 基构，E-0165/E-0164〕 vt写=+0x0<-6f994034; +0xb4<-6f994124; +0x0<-6f952f7c
+  ctor E8 callers=6f348a6f
+  vtable 6f994034 disp=+0x0 槽数=59 COL=6fa87f0c off=0 TD=6fb8e408 名=.?AVCScriptDialog@@
+  vtable 6f994124 disp=+0xb4 槽数=9 COL=6fa87f6c off=180 TD=6fb8e408 名=.?AVCScriptDialog@@
+  vtable 6f952f7c disp=+0x0 槽数=2 COL=6fa6cd20 off=0 TD=6fb7b514 名=.?AVRCString@@
+  槽值: slot3=6f3a0880; slot27=6f3a2c20; slot57=6f0ac000〔族默认空体〕; slot58=6f0ac010〔族默认空体〕; slot55=6f397fc0; slot1(析构)=6f38b200
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [20] ConsoleUI  注册表项@6fb69810
+  包装 6f347d10: 对象大小=0x134(308) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CSimpleConsole.h' calls=6f120628@+36 6f383f10@+4f
+  ctor 6f383f10: 基构造=0x6f0b8c00 vt写=+0x0<-6f992d68
+  ctor E8 callers=6f347d5f 6f34a920
+  vtable 6f992d68 disp=+0x0 槽数=27 COL=6fa87984 off=0 TD=6fb8e24c 名=.?AVCSimpleConsole@@
+  槽值: slot3=6f0bd920; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [21] UpperButtonBarFrame  注册表项@6fb6981c
+  包装 6f348090: 对象大小=0x170(368) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CUpperButtonBar.h' calls=6f120628@+36 6f3852f0@+4f
+  ctor 6f3852f0: 基构造=0x6f0b8c00 vt写=+0x0<-6f98ef64; +0x124<-6f98efd4
+  ctor E8 callers=6f3480df
+  vtable 6f98ef64 disp=+0x0 槽数=27 COL=6fa87790 off=0 TD=6fb8e1d8 名=.?AVCUpperButtonBar@@
+  vtable 6f98efd4 disp=+0x124 槽数=6 COL=6fa877e8 off=292 TD=6fb8e1d8 名=.?AVCUpperButtonBar@@
+  槽值: slot3=6f0bd920; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [22] ResourceBarFrame  注册表项@6fb69828
+  包装 6f348db0: 对象大小=0x164(356) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CResourceBar.h' calls=6f120628@+36 6f383c30@+4f
+  ctor 6f383c30: 基构造=0x6f0b8c00 vt写=+0x0<-6f993e54
+  ctor E8 callers=6f348dff
+  vtable 6f993e54 disp=+0x0 槽数=28 COL=6fa87740 off=0 TD=6fb8e1bc 名=.?AVCResourceBar@@
+  槽值: slot3=6f0bd920; slot27=6f3a07d0; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [23] SimpleInfoPanelUnitDetail  注册表项@6fb69834
+  包装 6f348aa0: 对象大小=0x170(368) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CInfoPanelUnitDetail.h' calls=6f120628@+36 6f381b70@+4f
+  ctor 6f381b70: 基构造=0x6f3813b0 vt写=+0x0<-6f9915f8
+  ctor E8 callers=6f348aef
+  vtable 6f9915f8 disp=+0x0 槽数=31 COL=6fa88c84 off=0 TD=6fb8e8fc 名=.?AVCInfoPanelUnitDetail@@
+  槽值: slot3=6f0bd920; slot27=6f3aa8e0; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [24] SimpleInfoPanelBuildingDetail  注册表项@6fb69840
+  包装 6f347e10: 对象大小=0x148(328) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CInfoPanelBuildingDetail.h' calls=6f120628@+36 6f381410@+4f
+  ctor 6f381410: 基构造=0x6f3813b0 vt写=+0x0<-6f99116c
+  ctor E8 callers=6f347e5f
+  vtable 6f99116c disp=+0x0 槽数=31 COL=6fa8894c off=0 TD=6fb8e79c 名=.?AVCInfoPanelBuildingDetail@@
+  槽值: slot3=6f0bd920; slot27=6f3aa260; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [25] SimpleInfoPanelCargoDetail  注册表项@6fb6984c
+  包装 6f348b20: 对象大小=0x134(308) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CInfoPanelUnitDetail.h' calls=6f120628@+36 6f381470@+4f
+  ctor 6f381470: 基构造=0x6f3813b0 vt写=+0x0<-6f991678
+  ctor E8 callers=6f348b6f
+  vtable 6f991678 disp=+0x0 槽数=31 COL=6fa88cd8 off=0 TD=6fb8e920 名=.?AVCInfoPanelCargoDetail@@
+  槽值: slot3=6f0bd920; slot27=6f3aa410; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [26] SimpleInfoPanelIconDamage  注册表项@6fb69858
+  包装 6f348210: 对象大小=0x13C(316) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CInfoPanelButton.h' calls=6f120628@+36 6f381a70@+4f
+  ctor 6f381a70: 基构造=0x6f3819d0 vt写=+0x0<-6f9912cc
+  ctor E8 callers=6f34825f
+  vtable 6f9912cc disp=+0x0 槽数=28 COL=6fa88a40 off=0 TD=6fb8e800 名=.?AVCInfoPanelIconDamage@@
+  槽值: slot3=6f0bd920; slot27=6f3b71a0; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [27] SimpleInfoPanelIconArmor  注册表项@6fb69864
+  包装 6f3483a0: 对象大小=0x13C(316) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CInfoPanelButton.h' calls=6f120628@+36 6f381a10@+4f
+  ctor 6f381a10: 基构造=0x6f3819d0 vt写=+0x0<-6f991340
+  ctor E8 callers=6f3483ef
+  vtable 6f991340 disp=+0x0 槽数=28 COL=6fa88a94 off=0 TD=6fb8e824 名=.?AVCInfoPanelIconArmor@@
+  槽值: slot3=6f0bd920; slot27=6f3b6b70; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [28] SimpleInfoPanelIconRank  注册表项@6fb69870
+  包装 6f3484a0: 对象大小=0x138(312) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CInfoPanelButton.h' calls=6f120628@+36 6f381b30@+4f
+  ctor 6f381b30: 基构造=0x6f3819d0 vt写=+0x0<-6f9913b4
+  ctor E8 callers=6f3484ef
+  vtable 6f9913b4 disp=+0x0 槽数=28 COL=6fa88ae8 off=0 TD=6fb8e848 名=.?AVCInfoPanelIconRank@@
+  槽值: slot3=6f0bd920; slot27=6f3b8450; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [29] SimpleInfoPanelIconFood  注册表项@6fb6987c
+  包装 6f3485a0: 对象大小=0x138(312) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CInfoPanelButton.h' calls=6f120628@+36 6f381ad0@+4f
+  ctor 6f381ad0: 基构造=0x6f3819d0 vt写=+0x0<-6f991428
+  ctor E8 callers=6f3485ef
+  vtable 6f991428 disp=+0x0 槽数=28 COL=6fa88b3c off=0 TD=6fb8e86c 名=.?AVCInfoPanelIconFood@@
+  槽值: slot3=6f0bd920; slot27=6f3b7830; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [30] SimpleInfoPanelIconGold  注册表项@6fb69888
+  包装 6f3486a0: 对象大小=0x138(312) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CInfoPanelButton.h' calls=6f120628@+36 6f381af0@+4f
+  ctor 6f381af0: 基构造=0x6f3819d0 vt写=+0x0<-6f99149c
+  ctor E8 callers=6f3486ef
+  vtable 6f99149c disp=+0x0 槽数=28 COL=6fa88b90 off=0 TD=6fb8e890 名=.?AVCInfoPanelIconGold@@
+  槽值: slot3=6f0bd920; slot27=6f3b7950; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [31] SimpleInfoPanelIconHero  注册表项@6fb69894
+  包装 6f3487a0: 对象大小=0x138(312) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CInfoPanelButton.h' calls=6f120628@+39 6f381b10@+52
+  ctor 6f381b10: 基构造=0x6f0b8c00 vt写=+0x0<-6f991510
+  ctor E8 callers=6f3487f2
+  vtable 6f991510 disp=+0x0 槽数=28 COL=6fa88be4 off=0 TD=6fb8e8b4 名=.?AVCInfoPanelIconHero@@
+  槽值: slot3=6f0bd920; slot27=6f3b7a70; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [32] SimpleInfoPanelIconAlly  注册表项@6fb698a0
+  包装 6f348820: 对象大小=0x148(328) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CInfoPanelButton.h' calls=6f120628@+39 6f3819f0@+52
+  ctor 6f3819f0: 基构造=0x6f0b8c00 vt写=+0x0<-6f991584
+  ctor E8 callers=6f348872
+  vtable 6f991584 disp=+0x0 槽数=28 COL=6fa88c34 off=0 TD=6fb8e8d8 名=.?AVCInfoPanelIconAlly@@
+  槽值: slot3=6f0bd920; slot27=6f3b6620; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [33] SimpleInfoPanelItemDetail  注册表项@6fb698ac
+  包装 6f348ba0: 对象大小=0x130(304) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CInfoPanelItemDetail.h' calls=6f120628@+36 6f381b50@+4f
+  ctor 6f381b50: 基构造=0x6f3813b0 vt写=+0x0<-6f9916f8
+  ctor E8 callers=6f348bef
+  vtable 6f9916f8 disp=+0x0 槽数=31 COL=6fa88d2c off=0 TD=6fb8e944 名=.?AVCInfoPanelItemDetail@@
+  槽值: slot3=6f0bd920; slot27=6f3aa840; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [34] SimpleInfoPanelDestructableDetail  注册表项@6fb698b8
+  包装 6f348d30: 对象大小=0x12C(300) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CInfoPanelDestructableDetail.h' calls=6f120628@+36 6f3814d0@+4f
+  ctor 6f3814d0: 基构造=0x6f3813b0 vt写=+0x0<-6f991778
+  ctor E8 callers=6f348d7f
+  vtable 6f991778 disp=+0x0 槽数=31 COL=6fa88d80 off=0 TD=6fb8e968 名=.?AVCInfoPanelDestructableDetail@@
+  槽值: slot3=6f0bd920; slot27=6f3aa540; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [35] SimpleHeroLevelBar  注册表项@6fb698c4
+  包装 6f347c90: 对象大小=0x160(352) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CHeroLevelBar.h' calls=6f120628@+36 6f380d60@+4f
+  ctor 6f380d60: 基构造=0x6f383f60 vt写=+0x0<-6f991010
+  ctor E8 callers=6f347cdf
+  vtable 6f991010 disp=+0x0 槽数=32 COL=6fa888f4 off=0 TD=6fb8e780 名=.?AVCHeroLevelBar@@
+  槽值: slot3=6f0bd920; slot27=6f0bc2e0; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [36] SimpleProgressIndicator  注册表项@6fb698d0
+  包装 6f348010: 对象大小=0x140(320) PDB='D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\UI/CProgressIndicator.h' calls=6f120628@+36 6f3181c0@+4f
+  ctor 6f3181c0: 基构造=0x6f0bbfa0 vt写=+0x0<-6f98b0e4
+  ctor E8 callers=6f34805f
+  vtable 6f98b0e4 disp=+0x0 槽数=29 COL=6fa86530 off=0 TD=6fb8d490 名=.?AVCProgressIndicator@@
+  槽值: slot3=6f0bd920; slot27=6f0bc2e0; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [37] SimpleBuildTimeIndicator  注册表项@6fb698dc
+  包装 6f347f10: 对象大小=0x140(320) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CBuildTimeIndicator.h' calls=6f120628@+36 6f37ec70@+4f
+  ctor 6f37ec70: 基构造=0x6f0bbfa0 vt写=+0x0<-6f98f438
+  ctor E8 callers=6f347f5f
+  vtable 6f98f438 disp=+0x0 槽数=29 COL=6fa880f8 off=0 TD=6fb8e4b4 名=.?AVCBuildTimeIndicator@@
+  槽值: slot3=6f0bd920; slot27=6f0bc2e0; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+-- [38] SimpleReplayPanel  注册表项@6fb698e8
+  包装 6f348eb0: 对象大小=0x1AC(428) PDB='d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CReplayPanel.h' calls=6f120628@+36 6f383b90@+4f
+  ctor 6f383b90: 基构造=0x6f0b8c00 vt写=+0x0<-6f993b34; +0x0<-6f993ba4
+  ctor E8 callers=6f348eff
+  vtable 6f993b34 disp=+0x0 槽数=27 COL=6fa87a78 off=0 TD=6fb8e2a8 名=.?AVCReplayPanel@@
+  vtable 6f993ba4 disp=+0x0 槽数=6 COL=6fa87b08 off=292 TD=6fb8e2a8 名=.?AVCReplayPanel@@
+  槽值: slot3=6f0bd920; slot1(析构)=6f0bd240
+  包装 E8 callers=[]（仅注册表间接调用）
+
+== ⑤ 汇总（39 项一览：名→包装/大小/ctor/主表/槽3/slot55） ==
+  AllianceSlot                       wrap=6f348c20 size=0x1A8   ctor=6f37e7a0 vt=6f98ed3c n=57  s3=6f39f9b0 s55=6f393aa0
+  AllianceDialog                     wrap=6f348cb0 size=0x1A8   ctor=6f37e6e0 vt=6f98ee4c n=59  s3=6f0ac020（族共享） s55=6f3938e0
+  ChatDialog                         wrap=6f348720 size=0x1C4   ctor=6f37f280 vt=6f98f864 n=57  s3=6f39fba0 s55=6f393ce0
+  LogDialog                          wrap=6f3488a0 size=0x188   ctor=6f3820d0 vt=6f98fa34 n=59  s3=6f3a02b0 s55=6f396c20
+  EscMenuMainPanel                   wrap=6f347e90 size=0x240   ctor=6f380310 vt=6f9901c8 n=57  s3=6f39fd80 s55=6f3940e0
+  EscMenuOptionsPanel                wrap=6f348420 size=0x238   ctor=6f3804f0 vt=6f9902d8 n=57  s3=6f39feb0 s55=6f394700
+  EscMenuSaveGamePanel               wrap=6f3489a0 size=0x73C   ctor=6f380720 vt=6f990500 n=57  s3=6f39ffe0 s55=6f395480
+  GameSaveSplashDialog               wrap=6f348310 size=0x170   ctor=6f380940 vt=6f9903e8 n=59  s3=6f0ac020（族共享） s55=6f395a50
+  GameResultDialog                   wrap=6f348520 size=0x17C   ctor=6f380910 vt=6f990c08 n=59  s3=6f3a01b0 s55=6f395940
+  SuspendPlayerSlot                  wrap=6f348f30 size=0x174   ctor=6f3843e0 vt=6f994204 n=57  s3=6f09b470 s55=6f3981d0
+  SuspendDialog                      wrap=6f348fc0 size=0x1A8   ctor=6f384360 vt=6f994314 n=59  s3=6f0ac020（族共享） s55=6f398010
+  UnresponsiveDialog                 wrap=6f347f90 size=0x174   ctor=6f3852a0 vt=6f994a90 n=59  s3=6f0ac020（族共享） s55=6f3982a0
+  QuestDialog                        wrap=6f348110 size=0x1B0   ctor=6f3838e0 vt=6f9936ac n=57  s3=6f3a05a0 s55=6f396c90
+  QuestListItem                      wrap=6f348620 size=0x218   ctor=6f383a80 vt=6f9930ac n=73  s3=6f296600 s55=6f397520
+  QuestItemListItem                  wrap=6f348920 size=0x200   ctor=6f383980 vt=6f9933b0 n=73  s3=6f296600 s55=6f3974f0
+  TimerDialog                        wrap=6f348190 size=0x1A0   ctor=6f3846b0 vt=6f9947d4 n=57  s3=6f3a0a90 s55=6f398230
+  Leaderboard                        wrap=6f347d90 size=0x198   ctor=6f381e50 vt=6f99293c n=57  s3=6f09b470 s55=6f396aa0
+  Multiboard                         wrap=6f348e30 size=0x1BC   ctor=6f3bf210 vt=6f99532c n=57  s3=6f3c1270 s55=6f3c08a0
+  CinematicPanel                     wrap=6f348290 size=0x1DC   ctor=6f37fb80 vt=6f98fea0 n=57  s3=6f39fca0 s55=6f393f70
+  ScriptDialog                       wrap=6f348a20 size=0x194   ctor=6f383db0 vt=6f994034 n=59  s3=6f3a0880 s55=6f397fc0
+  ConsoleUI                          wrap=6f347d10 size=0x134   ctor=6f383f10 vt=6f992d68 n=27  s3=6f0bd920 s55=-
+  UpperButtonBarFrame                wrap=6f348090 size=0x170   ctor=6f3852f0 vt=6f98ef64 n=27  s3=6f0bd920 s55=-
+  ResourceBarFrame                   wrap=6f348db0 size=0x164   ctor=6f383c30 vt=6f993e54 n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelUnitDetail          wrap=6f348aa0 size=0x170   ctor=6f381b70 vt=6f9915f8 n=31  s3=6f0bd920 s55=-
+  SimpleInfoPanelBuildingDetail      wrap=6f347e10 size=0x148   ctor=6f381410 vt=6f99116c n=31  s3=6f0bd920 s55=-
+  SimpleInfoPanelCargoDetail         wrap=6f348b20 size=0x134   ctor=6f381470 vt=6f991678 n=31  s3=6f0bd920 s55=-
+  SimpleInfoPanelIconDamage          wrap=6f348210 size=0x13C   ctor=6f381a70 vt=6f9912cc n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelIconArmor           wrap=6f3483a0 size=0x13C   ctor=6f381a10 vt=6f991340 n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelIconRank            wrap=6f3484a0 size=0x138   ctor=6f381b30 vt=6f9913b4 n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelIconFood            wrap=6f3485a0 size=0x138   ctor=6f381ad0 vt=6f991428 n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelIconGold            wrap=6f3486a0 size=0x138   ctor=6f381af0 vt=6f99149c n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelIconHero            wrap=6f3487a0 size=0x138   ctor=6f381b10 vt=6f991510 n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelIconAlly            wrap=6f348820 size=0x148   ctor=6f3819f0 vt=6f991584 n=28  s3=6f0bd920 s55=-
+  SimpleInfoPanelItemDetail          wrap=6f348ba0 size=0x130   ctor=6f381b50 vt=6f9916f8 n=31  s3=6f0bd920 s55=-
+  SimpleInfoPanelDestructableDetail  wrap=6f348d30 size=0x12C   ctor=6f3814d0 vt=6f991778 n=31  s3=6f0bd920 s55=-
+  SimpleHeroLevelBar                 wrap=6f347c90 size=0x160   ctor=6f380d60 vt=6f991010 n=32  s3=6f0bd920 s55=-
+  SimpleProgressIndicator            wrap=6f348010 size=0x140   ctor=6f3181c0 vt=6f98b0e4 n=29  s3=6f0bd920 s55=-
+  SimpleBuildTimeIndicator           wrap=6f347f10 size=0x140   ctor=6f37ec70 vt=6f98f438 n=29  s3=6f0bd920 s55=-
+  SimpleReplayPanel                  wrap=6f348eb0 size=0x1AC   ctor=6f383b90 vt=6f993b34 n=27  s3=6f0bd920 s55=-
+
+== 断言合计: pass=12 fail=0 ==

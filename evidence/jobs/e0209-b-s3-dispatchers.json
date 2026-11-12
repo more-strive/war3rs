@@ -1,0 +1,23 @@
+{
+ "_comment": "E-0209 b——HUD 帧族槽3 分发器 11 体 batch_decompile（8 本类 + 3 族共享定性；Esc 三 Panel=E-0167 已录、GameResult=E-0177 已录，不重投）。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f39f9b0",
+     "0x6f39fba0",
+     "0x6f39fca0",
+     "0x6f3a02b0",
+     "0x6f3a05a0",
+     "0x6f3a0880",
+     "0x6f3a0a90",
+     "0x6f3c1270",
+     "0x6f0bd920",
+     "0x6f09b470",
+     "0x6f296600"
+    ]
+   }
+  }
+ ]
+}

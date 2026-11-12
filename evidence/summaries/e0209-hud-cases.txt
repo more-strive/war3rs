@@ -1,0 +1,516 @@
+# E-0209 对局 HUD 帧族零桥静态面·第二层（probe_e0209_cases.py v1）
+# Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a；raw a=out-20261112083203-e0209-a-extents-iflx.json；raw b=out-20261112083246-e0209-b-s3-dispatchers-vigq.json（11 体全成）
+# 名锚原语引用：FUN_6f0909c0=按名建帧（E-0059/E-0167 事实④）、FUN_6f09ef40=名字哈希查找（E-0163/E-0070）。
+
+== [0] AllianceSlot ==
+  ctor 6f37e7a0(184B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f393aa0(548B): 'ColorBackdrop' -> [edi+0x184]
+  slot55 6f393aa0(548B): 'PlayerNameLabel' -> [edi+0x188]
+  slot55 6f393aa0(548B): 'AllyCheckBox' -> [edi+0x18c]
+  slot55 6f393aa0(548B): 'VisionCheckBox' -> [edi+0x190]
+  slot55 6f393aa0(548B): 'UnitsCheckBox' -> [edi+0x194]
+  slot55 6f393aa0(548B): 'GoldBackdrop' -> [edi+0x198]
+  slot55 6f393aa0(548B): 'LumberBackdrop' -> [edi+0x19c]
+  slot55 6f393aa0(548B): 'GoldText' -> [edi+0x1a0]
+  slot55 6f393aa0(548B): 'LumberText' -> [edi+0x1a4]
+  槽3: 本类分发器 6f39f9b0
+    case 集（switch 形，机械）: 0, 1, 2, 3
+    被调 FUN 集: 6f39ed80, 6f39f9b0, 6f3a5820
+    ---- 伪码全文（raw b 0x6f39f9b0） ----
+    undefined4 FUN_6f39f9b0(int param_1)
+    {
+    undefined4 uVar1;
+    int in_ECX;
+    switch(*(undefined4 *)(param_1 + 8)) {
+    case 0:
+    case 3:
+    uVar1 = FUN_6f39ed80();
+    return uVar1;
+    case 1:
+    if (*(int *)(in_ECX + 0x174) != 0) {
+    if (*(int *)(param_1 + 0xc) == *(int *)(in_ECX + 0x1a0)) {
+    uVar1 = 0;
+    }
+    else {
+    if (*(int *)(param_1 + 0xc) != *(int *)(in_ECX + 0x1a4)) {
+    return 0;
+    }
+    uVar1 = 1;
+    }
+    uVar1 = FUN_6f3a5820(uVar1,*(int *)(param_1 + 0x10) == 1);
+    return uVar1;
+    }
+    break;
+    case 2:
+    if (*(int *)(in_ECX + 0x174) != 0) {
+    if (*(int *)(param_1 + 0xc) == *(int *)(in_ECX + 0x1a0)) {
+    uVar1 = FUN_6f3a5820(0,0 < *(int *)(param_1 + 0x2c));
+    return uVar1;
+    }
+    if (*(int *)(param_1 + 0xc) == *(int *)(in_ECX + 0x1a4)) {
+    uVar1 = FUN_6f3a5820(1,0 < *(int *)(param_1 + 0x2c));
+    return uVar1;
+    }
+    }
+    }
+    return 0;
+    }
+    ----
+
+== [1] AllianceDialog ==
+  ctor 6f37e6e0(41B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f3938e0(439B): 'AllianceAcceptButton' -> [edi+0x1a0]
+  slot55 6f3938e0(439B): 'AllianceCancelButton' -> [edi+0x1a4]
+  slot55 6f3938e0(439B): 'AlliedVictoryCheckBox' -> [edi+0x19c]
+  槽3: 族共享 0x6f0ac020（CDialog 槽3 分发器，E-0070/E-0102/E-0165：evt+8==0x40120064→FUN_6f0abfc0 / ==0x40120065→FUN_6f0abf80）
+
+== [2] ChatDialog ==
+  ctor 6f37f280(247B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f393ce0(652B): 'ChatPlayerRadioButton' -> [esi+0x1a8]
+  slot55 6f393ce0(652B): 'ChatAlliesRadioButton' -> [esi+0x1ac]
+  slot55 6f393ce0(652B): 'ChatObserversRadioButton' -> [esi+0x1b0]
+  slot55 6f393ce0(652B): 'ChatEveryoneRadioButton' -> [esi+0x1b4]
+  slot55 6f393ce0(652B): 'ChatPlayerMenu' -> [esi+0x1b8]
+  slot55 6f393ce0(652B): 'ChatHistoryDisplay' -> [esi+0x1bc]
+  slot55 6f393ce0(652B): 'ChatAcceptButton' -> [esi+0x1c0]
+  槽3: 本类分发器 6f39fba0
+    case 集（switch 形，机械）: 0, 1, 2, 3
+    被调 FUN 集: 6f39f3a0, 6f39fba0, 6f3a5160, 6f3a54d0, 6f3a5780
+    ---- 伪码全文（raw b 0x6f39fba0） ----
+    undefined4 FUN_6f39fba0(int param_1)
+    {
+    undefined4 uVar1;
+    switch(*(undefined4 *)(param_1 + 8)) {
+    case 0:
+    uVar1 = FUN_6f39f3a0();
+    return uVar1;
+    case 1:
+    uVar1 = FUN_6f3a5780();
+    return uVar1;
+    case 2:
+    uVar1 = FUN_6f3a5160();
+    return uVar1;
+    case 3:
+    uVar1 = FUN_6f3a54d0();
+    return uVar1;
+    default:
+    return 1;
+    }
+    }
+    ----
+
+== [3] LogDialog ==
+  ctor 6f3820d0(101B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f396c20(110B): 'LogArea' -> [esi+0x180]
+  slot55 6f396c20(110B): 'LogOkButton' -> [esi+0x184]
+  槽3: 本类分发器 6f3a02b0
+    单事件门（evt==0 形）
+    被调 FUN 集: 6f3a02b0, 6f3a5190
+    ---- 伪码全文（raw b 0x6f3a02b0） ----
+    undefined4 FUN_6f3a02b0(int param_1)
+    {
+    undefined4 uVar1;
+    if (*(int *)(param_1 + 8) != 0) {
+    return 1;
+    }
+    uVar1 = FUN_6f3a5190();
+    return uVar1;
+    }
+    ----
+
+== [4] EscMenuMainPanel ==
+  ctor 6f380310(480B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f3940e0(1549B): 'MainPanel' -> ?
+  slot55 6f3940e0(1549B): 'EndGamePanel' -> ?
+  slot55 6f3940e0(1549B): 'ConfirmQuitPanel' -> ?
+  slot55 6f3940e0(1549B): 'HelpPanel' -> ?
+  slot55 6f3940e0(1549B): 'TipsPanel' -> ?
+  slot55 6f3940e0(1549B): 'EndGameTitleText' -> ?
+  slot55 6f3940e0(1549B): 'TipsTextArea' -> ?
+  slot55 6f3940e0(1549B): 'HelpTextArea' -> ?
+  槽3: 本类分发器 6f39fd80
+    （本分发器未投 decompile——见 E-0167/E-0177 既有档）
+
+== [5] EscMenuOptionsPanel ==
+  ctor 6f3804f0(548B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f394700(3442B): 'OptionsPanel' -> ?
+  slot55 6f394700(3442B): 'GameplayPanel' -> ?
+  slot55 6f394700(3442B): 'VideoPanel' -> ?
+  slot55 6f394700(3442B): 'SoundPanel' -> ?
+  slot55 6f394700(3442B): 'NetworkPanel' -> ?
+  slot55 6f394700(3442B): 'BottomButtonPanel' -> ?
+  slot55 6f394700(3442B): 'GameSpeedSlider' -> ?
+  slot55 6f394700(3442B): 'GameSpeedValue' -> ?
+  slot55 6f394700(3442B): 'MouseScrollSlider' -> ?
+  slot55 6f394700(3442B): 'MouseScrollDisable' -> ?
+  slot55 6f394700(3442B): 'KeyScrollSlider' -> ?
+  slot55 6f394700(3442B): 'TooltipsCheckBox' -> ?
+  slot55 6f394700(3442B): 'HealthBarsCheckBox' -> ?
+  slot55 6f394700(3442B): 'SubgroupCheckBox' -> ?
+  slot55 6f394700(3442B): 'FormationToggleCheckBox' -> ?
+  slot55 6f394700(3442B): 'CustomKeysValue' -> ?
+  slot55 6f394700(3442B): 'DifficultyValue' -> [ebp+0xffffff78]
+  slot55 6f394700(3442B): 'DifficultyLabel' -> ?
+  slot55 6f394700(3442B): 'DifficultyValue' -> ?
+  slot55 6f394700(3442B): 'GammaSlider' -> ?
+  slot55 6f394700(3442B): 'EscOptionsParticlesMenu' -> ?
+  slot55 6f394700(3442B): 'EscOptionsLightsMenu' -> ?
+  slot55 6f394700(3442B): 'EscOptionsShadowsMenu' -> ?
+  slot55 6f394700(3442B): 'EscOptionsOcclusionMenu' -> ?
+  slot55 6f394700(3442B): 'ResolutionValue' -> ?
+  slot55 6f394700(3442B): 'ModelDetailValue' -> ?
+  slot55 6f394700(3442B): 'AnimQualityValue' -> ?
+  slot55 6f394700(3442B): 'TextureQualityValue' -> ?
+  slot55 6f394700(3442B): 'SpellFilterValue' -> ?
+  slot55 6f394700(3442B): 'SoundCheckBox' -> ?
+  slot55 6f394700(3442B): 'SoundVolumeSlider' -> ?
+  slot55 6f394700(3442B): 'MusicCheckBox' -> ?
+  slot55 6f394700(3442B): 'MusicVolumeSlider' -> ?
+  slot55 6f394700(3442B): 'AmbientCheckBox' -> ?
+  slot55 6f394700(3442B): 'MovementCheckBox' -> ?
+  slot55 6f394700(3442B): 'UnitCheckBox' -> ?
+  slot55 6f394700(3442B): 'SubtitlesCheckBox' -> ?
+  slot55 6f394700(3442B): 'EnviroCheckBox' -> ?
+  slot55 6f394700(3442B): 'PositionalCheckBox' -> ?
+  slot55 6f394700(3442B): 'ProviderValue' -> ?
+  slot55 6f394700(3442B): 'ProviderLabel' -> ?
+  slot55 6f394700(3442B): 'LowLatencyRadio' -> ?
+  slot55 6f394700(3442B): 'HighLatencyRadio' -> ?
+  slot55 6f394700(3442B): 'ExtraHighLatencyRadio' -> ?
+  槽3: 本类分发器 6f39feb0
+    （本分发器未投 decompile——见 E-0167/E-0177 既有档）
+
+== [6] EscMenuSaveGamePanel ==
+  ctor 6f380720(342B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f395480(1213B): 'EscMenuSaveLoadContainer' -> ?
+  slot55 6f395480(1213B): 'EscMenuOverwriteContainer' -> ?
+  slot55 6f395480(1213B): 'EscMenuDeleteContainer' -> ?
+  slot55 6f395480(1213B): 'SaveOnly' -> ?
+  slot55 6f395480(1213B): 'LoadOnly' -> ?
+  slot55 6f395480(1213B): 'SaveAndLoad' -> ?
+  slot55 6f395480(1213B): 'OverwriteOnly' -> ?
+  slot55 6f395480(1213B): 'DeleteOnly' -> ?
+  slot55 6f395480(1213B): 'SaveGameFileEditBox' -> ?
+  slot55 6f395480(1213B): 'OverwriteMessageText' -> ?
+  slot55 6f395480(1213B): 'DeleteMessageText' -> ?
+  slot55 6f395480(1213B): 'FileListFrame' -> ?
+  槽3: 本类分发器 6f39ffe0
+    （本分发器未投 decompile——见 E-0167/E-0177 既有档）
+
+== [7] GameSaveSplashDialog ==
+  ctor 6f380940(53B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f395a50(34B): 'GameSaveSplashText' -> [esi+0x16c]
+  槽3: 族共享 0x6f0ac020（CDialog 槽3 分发器，E-0070/E-0102/E-0165：evt+8==0x40120064→FUN_6f0abfc0 / ==0x40120065→FUN_6f0abf80）
+
+== [8] GameResultDialog ==
+  ctor 6f380910(41B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f395940(266B): 'GameResultText' -> [esi+0x16c]
+  slot55 6f395940(266B): 'GameResultContinueButton' -> [esi+0x170]
+  slot55 6f395940(266B): 'GameResultRestartButton' -> [esi+0x174]
+  slot55 6f395940(266B): 'GameResultQuitButton' -> [esi+0x178]
+  槽3: 本类分发器 6f3a01b0
+    （本分发器未投 decompile——见 E-0167/E-0177 既有档）
+
+== [9] SuspendPlayerSlot ==
+  ctor 6f3843e0(73B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f3981d0(85B): 'SuspendPlayerSlotColorBackdrop' -> [edi+0x168]
+  slot55 6f3981d0(85B): 'SuspendPlayerSlotPlayerNameLabel' -> [edi+0x16c]
+  槽3: 屏族通用 0x6f09b470（转发 this+0x20 对象 vt+0xc=其槽3；E-0118「SubPanel=通用」/E-0094 CGlueMgr 槽3 基线同构；Ghidra jumptable 警告见 raw b）
+
+== [10] SuspendDialog ==
+  ctor 6f384360(41B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f398010(441B): 'SuspendTitleText' -> [edi+0x16c]
+  slot55 6f398010(441B): 'SuspendTimerText' -> [edi+0x170]
+  slot55 6f398010(441B): 'SuspendDropPlayersButton' -> [edi+0x174]
+  槽3: 族共享 0x6f0ac020（CDialog 槽3 分发器，E-0070/E-0102/E-0165：evt+8==0x40120064→FUN_6f0abfc0 / ==0x40120065→FUN_6f0abf80）
+
+== [11] UnresponsiveDialog ==
+  ctor 6f3852a0(41B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f3982a0(151B): 'UnresponsiveTitleText' -> [esi+0x16c]
+  slot55 6f3982a0(151B): 'UnresponsiveDisconnectButton' -> [esi+0x170]
+  槽3: 族共享 0x6f0ac020（CDialog 槽3 分发器，E-0070/E-0102/E-0165：evt+8==0x40120064→FUN_6f0abfc0 / ==0x40120065→FUN_6f0abf80）
+
+== [12] QuestDialog ==
+  ctor 6f3838e0(41B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f396c90(2139B): 'QuestTitleValue' -> [esi+0x168]
+  slot55 6f396c90(2139B): 'QuestSubtitleValue' -> [esi+0x16c]
+  slot55 6f396c90(2139B): 'QuestMainTitle' -> [esi+0x170]
+  slot55 6f396c90(2139B): 'QuestMainContainer' -> ?
+  slot55 6f396c90(2139B): 'QuestOptionalTitle' -> [esi+0x180]
+  slot55 6f396c90(2139B): 'QuestOptionalContainer' -> [esi+0x184]
+  slot55 6f396c90(2139B): 'QuestDetailsTitle' -> [esi+0x190]
+  slot55 6f396c90(2139B): 'QuestDisplayBackdrop' -> [esi+0x194]
+  slot55 6f396c90(2139B): 'QuestItemListContainer' -> ?
+  slot55 6f396c90(2139B): 'QuestDisplay' -> [esi+0x1a4]
+  slot55 6f396c90(2139B): 'QuestAcceptButton' -> [esi+0x1ac]
+  槽3: 本类分发器 6f3a05a0
+    门控事件码（== 比较形，机械）: 0x1a00c9, 0x1a00ca, 0x40060064
+    被调 FUN 集: 6f3a05a0, 6f3a1e50, 6f3a4a40, 6f3a51c0, 6f3a5230
+    ---- 伪码全文（raw b 0x6f3a05a0） ----
+    undefined4 FUN_6f3a05a0(int param_1)
+    {
+    uint uVar1;
+    uVar1 = *(uint *)(param_1 + 8);
+    if (uVar1 < 0x1a00cb) {
+    if (uVar1 == 0x1a00ca) {
+    FUN_6f3a4a40();
+    return 1;
+    }
+    if (uVar1 == 8) {
+    FUN_6f3a51c0();
+    return 1;
+    }
+    if (uVar1 == 0x1a00c9) {
+    FUN_6f3a5230();
+    return 1;
+    }
+    }
+    else if (uVar1 == 0x40060064) {
+    FUN_6f3a1e50(param_1);
+    }
+    return 1;
+    }
+    ----
+
+== [13] QuestListItem ==
+  ctor 6f383a80(87B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f397520(319B): 'QuestListItemBorder' -> [edi+0x1fc]
+  slot55 6f397520(319B): 'QuestListItemIconContainer' -> [edi+0x1f8]
+  slot55 6f397520(319B): 'QuestListItemButton' -> [edi+0x200]
+  slot55 6f397520(319B): 'QuestListItemSelectedHighlight' -> [edi+0x204]
+  slot55 6f397520(319B): 'QuestListItemFailedHighlight' -> [edi+0x208]
+  slot55 6f397520(319B): 'QuestListItemCompletedHighlight' -> [edi+0x20c]
+  slot55 6f397520(319B): 'QuestListItemTitle' -> [edi+0x210]
+  slot55 6f397520(319B): 'QuestListItemComplete' -> [edi+0x214]
+  槽3: Item73 族共享 0x6f296600（可见位测 FUN_6f0be360(1)〔E-0163 谓词〕∧evt==3→宿主 vt+0x4c=槽19 虚调）
+
+== [14] QuestItemListItem ==
+  ctor 6f383980(107B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f3974f0(39B): 'QuestItemListItemTitle' -> [esi+0x1f8]
+  槽3: Item73 族共享 0x6f296600（可见位测 FUN_6f0be360(1)〔E-0163 谓词〕∧evt==3→宿主 vt+0x4c=槽19 虚调）
+
+== [15] TimerDialog ==
+  ctor 6f3846b0(179B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f398230(105B): 'TimerDialogBackdrop' -> [edi+0x168]
+  slot55 6f398230(105B): 'TimerDialogTitle' -> [edi+0x16c]
+  slot55 6f398230(105B): 'TimerDialogValue' -> [edi+0x170]
+  槽3: 本类分发器 6f3a0a90
+    门控事件码（== 比较形，机械）: 0x1a012d
+    被调 FUN 集: 6f3a0a90, 6f3ac090
+    ---- 伪码全文（raw b 0x6f3a0a90） ----
+    undefined4 FUN_6f3a0a90(int param_1)
+    {
+    int in_ECX;
+    if (*(int *)(param_1 + 8) == 0x1a012d) {
+    if (*(int *)(in_ECX + 0x198) != 0) {
+    *(float *)(in_ECX + 0x19c) = *(float *)(in_ECX + 0x19c) - *(float *)(param_1 + 0x10);
+    }
+    FUN_6f3ac090();
+    }
+    return 1;
+    }
+    ----
+
+== [16] Leaderboard ==
+  ctor 6f381e50(208B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f396aa0(383B): 'LeaderboardBackdrop' -> [edi+0x168]
+  slot55 6f396aa0(383B): 'LeaderboardTitle' -> [edi+0x16c]
+  slot55 6f396aa0(383B): 'LeaderboardListContainer' -> ?
+  槽3: 屏族通用 0x6f09b470（转发 this+0x20 对象 vt+0xc=其槽3；E-0118「SubPanel=通用」/E-0094 CGlueMgr 槽3 基线同构；Ghidra jumptable 警告见 raw b）
+
+== [17] Multiboard ==
+  ctor 6f3bf210(333B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f3c08a0(501B): 'MultiboardBackdrop' -> [edi+0x198]
+  slot55 6f3c08a0(501B): 'MultiboardTitleBackdrop' -> [edi+0x19c]
+  slot55 6f3c08a0(501B): 'MultiboardTitle' -> [edi+0x1a0]
+  slot55 6f3c08a0(501B): 'MultiboardListContainer' -> [edi+0x1a8]
+  slot55 6f3c08a0(501B): 'MultiboardMinimizeButton' -> [edi+0x1a4]
+  槽3: 本类分发器 6f3c1270
+    门控事件码（== 比较形，机械）: 0x1a0387, 0x1a0388, 0x1a0389
+    被调 FUN 集: 6f3c0fb0, 6f3c10b0, 6f3c1270, 6f3c1420
+    ---- 伪码全文（raw b 0x6f3c1270） ----
+    undefined4 FUN_6f3c1270(int param_1)
+    {
+    int iVar1;
+    iVar1 = *(int *)(param_1 + 8);
+    if (iVar1 == 0x1a0387) {
+    FUN_6f3c10b0();
+    }
+    else {
+    if (iVar1 == 0x1a0388) {
+    FUN_6f3c0fb0();
+    return 1;
+    }
+    if (iVar1 == 0x1a0389) {
+    FUN_6f3c1420();
+    return 1;
+    }
+    }
+    return 1;
+    }
+    ----
+
+== [18] CinematicPanel ==
+  ctor 6f37fb80(252B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f393f70(353B): 'CinematicScenePanel' -> [edi+0x1a4]
+  slot55 6f393f70(353B): 'CinematicPortrait' -> [edi+0x1a8]
+  slot55 6f393f70(353B): 'CinematicSpeakerText' -> [edi+0x1ac]
+  slot55 6f393f70(353B): 'CinematicDialogueText' -> [edi+0x1b0]
+  槽3: 本类分发器 6f39fca0
+    单事件门（evt==0 形）
+    被调 FUN 集: 6f39f8b0, 6f39fca0, 6f3a5b10
+    ---- 伪码全文（raw b 0x6f39fca0） ----
+    undefined4 FUN_6f39fca0(int param_1)
+    {
+    undefined4 uVar1;
+    if (*(int *)(param_1 + 8) == 0) {
+    uVar1 = FUN_6f3a5b10();
+    return uVar1;
+    }
+    if (*(int *)(param_1 + 8) != 1) {
+    return 1;
+    }
+    uVar1 = FUN_6f39f8b0();
+    return uVar1;
+    }
+    ----
+
+== [19] ScriptDialog ==
+  ctor 6f383db0(198B): 无按名建帧/查找锚（名字装配在别处（slot55/运行时））
+  slot55 6f397fc0(67B): 'ScriptDialogText' -> ?
+  槽3: 本类分发器 6f3a0880
+    单事件门（evt==0 形）
+    被调 FUN 集: 6f0ac020, 6f34f3a0, 6f356e50, 6f39efe0, 6f3a0880
+    ---- 伪码全文（raw b 0x6f3a0880） ----
+    undefined4 FUN_6f3a0880(int param_1)
+    {
+    uint uVar1;
+    undefined4 uVar2;
+    int *in_ECX;
+    if ((0xf0102 < *(uint *)(param_1 + 8)) && (uVar1 = *(uint *)(param_1 + 8) - 0xf0103, uVar1 < 0xc))
+    {
+    FUN_6f39efe0(uVar1);
+    (**(code **)(*in_ECX + 0xd0))();
+    FUN_6f34f3a0();
+    FUN_6f356e50();
+    return 1;
+    }
+    uVar2 = FUN_6f0ac020(param_1);
+    return uVar2;
+    }
+    ----
+
+== [20] ConsoleUI ==
+  ctor 6f383f10(67B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [21] UpperButtonBarFrame ==
+  ctor 6f3852f0(170B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [22] ResourceBarFrame ==
+  ctor 6f383c30(219B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [23] SimpleInfoPanelUnitDetail ==
+  ctor 6f381b70(114B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [24] SimpleInfoPanelBuildingDetail ==
+  ctor 6f381410(94B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [25] SimpleInfoPanelCargoDetail ==
+  ctor 6f381470(84B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [26] SimpleInfoPanelIconDamage ==
+  ctor 6f381a70(95B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [27] SimpleInfoPanelIconArmor ==
+  ctor 6f381a10(95B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [28] SimpleInfoPanelIconRank ==
+  ctor 6f381b30(27B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [29] SimpleInfoPanelIconFood ==
+  ctor 6f381ad0(27B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [30] SimpleInfoPanelIconGold ==
+  ctor 6f381af0(27B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [31] SimpleInfoPanelIconHero ==
+  ctor 6f381b10(27B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [32] SimpleInfoPanelIconAlly ==
+  ctor 6f3819f0(27B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [33] SimpleInfoPanelItemDetail ==
+  ctor 6f381b50(27B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [34] SimpleInfoPanelDestructableDetail ==
+  ctor 6f3814d0(84B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [35] SimpleHeroLevelBar ==
+  ctor 6f380d60(257B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [36] SimpleProgressIndicator ==
+  ctor 6f3181c0(363B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [37] SimpleBuildTimeIndicator ==
+  ctor 6f37ec70(366B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== [38] SimpleReplayPanel ==
+  ctor 6f383b90(154B): 无按名建帧/查找锚（绑定机制见 case/FDF 对档面）
+  槽3: simple 族共享 0x6f0bd920（19 类同值；布局矩形事件施加：this[0x11..0x14]=evt[0..3]→+0x44..+0x50（E-0140 CLayoutFrame 矩形域）+vt[0] 虚调+FUN_6f0bc8d0(1) 失效）
+
+== ⑥ 槽3 归类汇总 ==
+  AllianceSlot                       s3=0x6f39f9b0 本类 case=0,1,2,3
+  AllianceDialog                     s3=0x6f0ac020 族共享 case=-
+  ChatDialog                         s3=0x6f39fba0 本类 case=0,1,2,3
+  LogDialog                          s3=0x6f3a02b0 本类 case=-
+  GameSaveSplashDialog               s3=0x6f0ac020 族共享 case=-
+  SuspendPlayerSlot                  s3=0x6f09b470 族共享 case=-
+  SuspendDialog                      s3=0x6f0ac020 族共享 case=-
+  UnresponsiveDialog                 s3=0x6f0ac020 族共享 case=-
+  QuestDialog                        s3=0x6f3a05a0 本类 case=-
+  QuestListItem                      s3=0x6f296600 族共享 case=-
+  QuestItemListItem                  s3=0x6f296600 族共享 case=-
+  TimerDialog                        s3=0x6f3a0a90 本类 case=-
+  Leaderboard                        s3=0x6f09b470 族共享 case=-
+  Multiboard                         s3=0x6f3c1270 本类 case=-
+  CinematicPanel                     s3=0x6f39fca0 本类 case=-
+  ScriptDialog                       s3=0x6f3a0880 本类 case=-
+  ConsoleUI                          s3=0x6f0bd920 族共享 case=-
+  UpperButtonBarFrame                s3=0x6f0bd920 族共享 case=-
+  ResourceBarFrame                   s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelUnitDetail          s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelBuildingDetail      s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelCargoDetail         s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelIconDamage          s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelIconArmor           s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelIconRank            s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelIconFood            s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelIconGold            s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelIconHero            s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelIconAlly            s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelItemDetail          s3=0x6f0bd920 族共享 case=-
+  SimpleInfoPanelDestructableDetail  s3=0x6f0bd920 族共享 case=-
+  SimpleHeroLevelBar                 s3=0x6f0bd920 族共享 case=-
+  SimpleProgressIndicator            s3=0x6f0bd920 族共享 case=-
+  SimpleBuildTimeIndicator           s3=0x6f0bd920 族共享 case=-
+  SimpleReplayPanel                  s3=0x6f0bd920 族共享 case=-
+
+== 断言合计: pass=0 fail=0 ==
