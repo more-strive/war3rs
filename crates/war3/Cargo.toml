@@ -66,6 +66,10 @@ required-features = ["render"]
 name = "harness_consumer_e0107"
 required-features = ["harness"]
 
+[[test]]
+name = "fontraster_e0217"
+required-features = ["fontraster"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]

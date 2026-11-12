@@ -1,0 +1,439 @@
+//! E-0217 栅格消费接口产品化：字形栅格化运行时（`fontraster` 门内，真 FreeType 后端）。
+//!
+//! 证据契约：
+//! - **E-0217**（docs/evidence/e0217.md + evidence/summaries/e0217-glyphtail.txt）：
+//!   事实② 逐行执行器 FUN_6f0d7e30——对齐 this+0x68 三态（0=左/1=中 宽×0.5 取负/
+//!   2=右 −宽）、最大宽断行 FUN_6f0d6e10、发射 FUN_6f0da870(char*, len, &rect, &x,
+//!   &旗标)；事实③ 字形缓存 FUN_6f0d76d0(size,char)——**键=(size<<16)|char（u32 打包）**、
+//!   命中（node[6]&2）返 **advance=float（node[7]）**、未命中走栅格真身 0x6f7c1xxx
+//!   FreeType 包装带（FUN_6f7c1980/6f7c1ac0）。
+//! - **E-0150**（docs/evidence/e0150.md）：事实① 栅格化器=静态链接 FreeType 2 定案
+//!   （0x6f7c 带）；事实② face 装载链 FUN_6f0e1bd0——Storm 整档内存读 →
+//!   **FT_Select_Charmap(FT_ENCODING_UNICODE)**（立即数位点 0x6f0e1c59）；
+//!   事实③ FUN_6f0e1200 face 度量初始化直读 units_per_EM/ascender/descender。
+//! - **E-0128/E-0150**：字形度量 26.6 定点→float 换算 ×1/64
+//!   （[`crate::font::GLYPH_METRICS_SCALE`]）。
+//! - **E-0111**：码点解析 FUN_6f0d8780 返回码族（0=|c 色/1=|r 复位/2=行断）——
+//!   本模块**不实现**（返回码族在案、渲染侧装配面未开），文本按字面字符处理。
+//!
+//! 重建侧形态（E-0217「栅格消费接口定案」：缓存键/advance float/FreeType 后端三项
+//! 直接对合；[`freetype`] crate =0.7.2〔sys 0.20.1 源码编 FreeType 2.13.2〕，
+//! 版本钉死见 crates/war3/Cargo.toml——栅格位图逐像素随上游版本变）。
+//!
+//! ## 未决（不实现/接口留白，补证走「查库→投 job→登记」循环）
+//! 1. FUN_6f7c1980/6f7c1ac0 体（FreeType 包装层参数面，E-0217 未决②）——load/render
+//!    旗标（hinting 等）未证，本模块取 FT2 公开默认 `FT_LOAD_RENDER`。
+//! 2. FUN_6f0da870 体中段（字形 quad UV/颜色装配，E-0217 未决①）——目的矩形取
+//!    FT2 公开语义（bitmap_left/bitmap_top/宽/行），Y 轴按基线向上直录；全局分辨率
+//!    缩放（行高/(this+0x44)+0x1b0 修正）不实现。
+//! 3. FUN_6f0d8e40（断点函数）未开——断行实现=贪心首超断（无空格偏好等断点规则）。
+//! 4. 行高 FUN_6f0d0310(this+0x1c 取负)/行进 this+0x6c+this+0x1c 语义未证——
+//!    [`GlyphCache::layout_line`] 为单行接口，不含行高/行进。
+//! 5. |c/|r/|n 码点解析（E-0111 FUN_6f0d8780 返回码族在案）不实现——见上。
+//! 6. 缓存键 char 段为 16 位（E-0217 键形）：非 BMP 码点折入低 16 位（与原版键形
+//!    一致的打包行为；原版对非 BMP 的处理不在案）。
+//! 7. 缺字（FT_Get_Char_Index=0 → .notdef）引擎侧行为未证——本模块按 FT2 默认渲染
+//!    .notdef。
+//! 8. TEXTBLOCK 垂直对齐位（bit3/5/4，E-0217 事实①）不在本面（仅水平三态）。
+
+use std::collections::HashMap;
+use std::fmt;
+use std::marker::PhantomData;
+
+use freetype::freetype::{
+    FT_Done_Face, FT_Done_FreeType, FT_Init_FreeType, FT_Load_Char, FT_New_Memory_Face,
+    FT_Select_Charmap, FT_Set_Pixel_Sizes, FT_Encoding_ as FT_Encoding, FT_Face, FT_Library,
+    FT_Pixel_Mode_ as FT_Pixel_Mode, FT_LOAD_RENDER,
+};
+use freetype::succeeded;
+
+/// E-0217 事实③ 字形缓存键：`(size<<16)|char`（u32 打包；size=像素高 16 位、
+/// char=码点低 16 位——见模块未决⑥）。
+pub fn glyph_cache_key(size: u16, ch: char) -> u32 {
+    ((size as u32) << 16) | ((ch as u32) & 0xFFFF)
+}
+
+/// 栅格化错误（ASCII 诊断——控制台 GBK 纪律）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RasterError {
+    /// FreeType 返回非 0 错误码（原码透传）。
+    Freetype(i32),
+    /// 渲染产出了非 8bit 灰度（FT_PIXEL_MODE_GRAY）位图。
+    UnexpectedPixelMode(u8),
+}
+
+impl fmt::Display for RasterError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            RasterError::Freetype(code) => write!(f, "freetype error code {code}"),
+            RasterError::UnexpectedPixelMode(mode) => {
+                write!(f, "unexpected FT pixel mode {mode} (expected GRAY=2, 8-bit)")
+            }
+        }
+    }
+}
+
+impl std::error::Error for RasterError {}
+
+/// FreeType 库包装（E-0150 事实①：栅格化本体=FreeType 2；每进程一个 FT_Library）。
+///
+/// 非线程安全（raw 指针承载，`!Send`/`!Sync`）；face 须由本库创建并在库之前释放
+/// （生命周期由 [`FontFace<'a>`] 绑定）。
+pub struct FreetypeLibrary {
+    lib: FT_Library,
+}
+
+impl FreetypeLibrary {
+    /// `FT_Init_FreeType`。
+    pub fn init() -> Result<Self, RasterError> {
+        let mut lib: FT_Library = std::ptr::null_mut();
+        // SAFETY: lib 为 FT_Library 出参槽（可写指针），FT_Init_FreeType 按出参写入。
+        let err = unsafe { FT_Init_FreeType(&mut lib) };
+        if !succeeded(err) {
+            return Err(RasterError::Freetype(err));
+        }
+        Ok(Self { lib })
+    }
+
+    /// 从内存 TTF 字节建 face（E-0150 事实②装载链对合：Storm 整档读 → 内存 face →
+    /// **FT_Select_Charmap(FT_ENCODING_UNICODE)**——FUN_6f0e1bd0@0x6f0e1c59）。
+    ///
+    /// `ttf_bytes` 所有权移入返回的 [`FontFace`]（FT_New_Memory_Face 不拷贝缓冲，
+    /// 堆缓冲由 face 持有至 FT_Done_Face；`Vec<u8>` 移动不迁移堆缓冲，无自指）。
+    pub fn new_memory_face(&self, ttf_bytes: Vec<u8>) -> Result<FontFace<'_>, RasterError> {
+        let mut raw: FT_Face = std::ptr::null_mut();
+        // SAFETY: bytes 存活期=返回的 FontFace（所有权转入）；raw 为出参槽。
+        let err = unsafe {
+            FT_New_Memory_Face(
+                self.lib,
+                ttf_bytes.as_ptr(),
+                ttf_bytes.len() as std::os::raw::c_long,
+                0,
+                &mut raw,
+            )
+        };
+        if !succeeded(err) {
+            return Err(RasterError::Freetype(err));
+        }
+        // SAFETY: raw 为刚创建的有效 FT_Face；FT_Select_Charmap 只读枚举参数。
+        let err = unsafe { FT_Select_Charmap(raw, FT_Encoding::FT_ENCODING_UNICODE) };
+        if !succeeded(err) {
+            // SAFETY: 失败路径回收 face，防泄漏。
+            unsafe { FT_Done_Face(raw) };
+            return Err(RasterError::Freetype(err));
+        }
+        Ok(FontFace {
+            raw,
+            bytes: ttf_bytes,
+            _lib: PhantomData,
+        })
+    }
+}
+
+impl Drop for FreetypeLibrary {
+    fn drop(&mut self) {
+        // SAFETY: lib 由 FT_Init_FreeType 创建、字段私有、Drop 单次执行；
+        // FontFace<'a> 借用本库，Drop 顺序保证 face 先于库释放（借用检查强制）。
+        unsafe { FT_Done_FreeType(self.lib) };
+    }
+}
+
+/// face 度量三件（E-0150 事实③：FUN_6f0e1200 直读 FT_Face 字段
+/// units_per_EM/ascender/descender 做 em→像素缩放——字段单位=字体单位）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FaceMetrics {
+    pub units_per_em: u16,
+    pub ascender: i16,
+    pub descender: i16,
+}
+
+/// 内存 face 包装（E-0150 事实②/事实③ FACEDATA 形态的重建侧：+0x20 句柄对应
+/// raw FT_Face、+0x24 缓冲对应 `bytes`）。
+pub struct FontFace<'a> {
+    raw: FT_Face,
+    /// FT_New_Memory_Face 的内存锚（FreeType 不拷贝；随本结构存活）。
+    bytes: Vec<u8>,
+    /// 库存活绑定（face 必须先于库释放）。
+    _lib: PhantomData<&'a FreetypeLibrary>,
+}
+
+impl Drop for FontFace<'_> {
+    fn drop(&mut self) {
+        // SAFETY: raw 由 FT_New_Memory_Face 创建、Drop 单次；Drop::drop 先于字段
+        // （bytes）释放执行。
+        unsafe { FT_Done_Face(self.raw) };
+    }
+}
+
+impl FontFace<'_> {
+    /// face 度量三件（E-0150 事实③字段面）。
+    pub fn metrics(&self) -> FaceMetrics {
+        // SAFETY: raw 为有效 FT_Face；三字段为不可变标量字段。
+        let rec = unsafe { &*self.raw };
+        FaceMetrics {
+            units_per_em: rec.units_per_EM,
+            ascender: rec.ascender,
+            descender: rec.descender,
+        }
+    }
+
+    /// 底层 FT_Face 指针（供设备带/纹理上传消费方直取；调用方自负 FFI 安全——
+    /// 不得在 cache 持有期间改变 size 状态后不重渲染）。
+    pub fn raw(&self) -> FT_Face {
+        self.raw
+    }
+
+    /// face 的源 TTF 字节（MPQ 抽取原档；FACEDATA +0x24 内存缓冲对应面）。
+    pub fn ttf_bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+}
+
+/// 一个缓存字形条目（E-0217 事实③：命中返回的度量面=advance float；位图=灰度 8bit）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct GlyphEntry {
+    /// 水平推进（26.6 定点 ×1/64 → float；E-0217 命中字段 node[7]、
+    /// E-0128/E-0150 GLYPH_METRICS_SCALE）。
+    pub advance: f32,
+    /// 位图宽（像素）。
+    pub width: u32,
+    /// 位图行数（像素）。
+    pub rows: u32,
+    /// 左轴承（FT bitmap_left，基线坐标系像素）。
+    pub bearing_x: i32,
+    /// 上轴承（FT bitmap_top，基线上方为正——屏幕向 y 翻转属消费方未决②面）。
+    pub bearing_y: i32,
+    /// 灰度 8bit 位图（rows×width 行主序；FT pitch 已折平，负 pitch 的倒序流已转正）。
+    pub bitmap: Vec<u8>,
+}
+
+/// 对齐三态（E-0217 事实②：执行器 this+0x68——0=左/1=中/2=右；TEXTBLOCK 壳
+/// bit0/1/2→水平 0/1/2 同值域，事实①）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Align {
+    /// 0=左。
+    Left = 0,
+    /// 1=中（宽×0.5 取负）。
+    Center = 1,
+    /// 2=右（−宽）。
+    Right = 2,
+}
+
+impl Align {
+    /// 行起点 x 偏移（E-0217 事实②对齐支：左 0/中 −宽×0.5/右 −宽）。
+    pub fn start_x(self, line_width: f32) -> f32 {
+        match self {
+            Align::Left => 0.0,
+            Align::Center => -line_width * 0.5,
+            Align::Right => -line_width,
+        }
+    }
+}
+
+/// 行内一个放置字形（发射体 FUN_6f0da870(char*, len, &rect 基址, &x 偏移, &旗标)
+/// 的行内子集产物：目的矩形+advance 派生笔位；quad UV/颜色装配=未决②不在本面）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlacedGlyph {
+    /// 原字符。
+    pub ch: char,
+    /// 缓存键（=(size<<16)|char，E-0217 键形）。
+    pub glyph_key: u32,
+    /// 本字形 advance（像素；与缓存条目同值）。
+    pub advance: f32,
+    /// 笔位 x（行原点起算、未含对齐偏移；= 前序 advance 累计）。
+    pub x: f32,
+    /// 目的矩形左沿（= 笔位+左轴承，基线坐标系）。
+    pub rect_x: f32,
+    /// 目的矩形上沿（= 上轴承，基线上方为正）。
+    pub rect_y_top: f32,
+    /// 目的矩形宽（位图宽，像素）。
+    pub width: u32,
+    /// 目的矩形高（位图行数，像素）。
+    pub rows: u32,
+}
+
+/// 一行布局产物（FUN_6f0d7e30 单行子集）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct LineLayout {
+    /// 行内字形四边形序（输入序）。
+    pub quads: Vec<PlacedGlyph>,
+    /// 行宽（= advance 累计；FUN_6f0d6e10 出宽 local_18 形）。
+    pub width: f32,
+    /// 对齐行起点 x 偏移（[`Align::start_x`] 产物；左 0/中 −宽×0.5/右 −宽）。
+    pub start_x: f32,
+    /// 本行消费的输入字节数（断行时 < text.len()；余文自 text[consumed_bytes..] 续行）。
+    pub consumed_bytes: usize,
+    /// 是否发生了最大宽断行（false=整串入行）。
+    pub broke: bool,
+}
+
+/// 字形缓存（E-0217 事实③ FUN_6f0d76d0(size,char) 重建侧：键=(size<<16)|char、
+/// 命中返 advance float 不重栅格、miss 渲染入缓存）。
+///
+/// 原版为 stpl 哈希×LRU×atlas（E-0150 事实④ 4 桶/上限 13/天际线放置）——本重建侧
+/// 以 `HashMap` 承载同等键/值契约（容量与逐出策略属运行期性能面，不进契约）。
+pub struct GlyphCache<'a> {
+    face: FontFace<'a>,
+    entries: HashMap<u32, GlyphEntry>,
+    hits: u64,
+    misses: u64,
+}
+
+impl<'a> GlyphCache<'a> {
+    /// 以 face 建缓存（初始零条目）。
+    pub fn new(face: FontFace<'a>) -> Self {
+        Self {
+            face,
+            entries: HashMap::new(),
+            hits: 0,
+            misses: 0,
+        }
+    }
+
+    /// 底层 face（度量/直取 FFI 面）。
+    pub fn face(&self) -> &FontFace<'a> {
+        &self.face
+    }
+
+    /// 缓存条目数。
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// 缓存是否为空。
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    /// 命中计数（运行期观测面；E-0217 未决⑤原版命中率不在案，此为重建侧自测面）。
+    pub fn hits(&self) -> u64 {
+        self.hits
+    }
+
+    /// 未命中计数。
+    pub fn misses(&self) -> u64 {
+        self.misses
+    }
+
+    /// 取字形：命中返 advance 同源条目（E-0217：命中 node[6]&2 → advance=node[7]，
+    /// 不重栅格）；未命中按 FT2 渲染入缓存（栅格真身=FreeType 包装带，E-0217/E-0150）。
+    pub fn get_or_render(&mut self, size: u16, ch: char) -> Result<&GlyphEntry, RasterError> {
+        let key = glyph_cache_key(size, ch);
+        if self.entries.contains_key(&key) {
+            self.hits += 1;
+            return Ok(self
+                .entries
+                .get(&key)
+                .expect("contains_key 刚核过（键恒等）"));
+        }
+        self.misses += 1;
+        let entry = self.render_glyph(size, ch)?;
+        self.entries.insert(key, entry);
+        Ok(self
+            .entries
+            .get(&key)
+            .expect("条目刚插入即在缓存（键恒等）"))
+    }
+
+    /// miss 路径渲染（size 设定→FT_Load_Char(FT_LOAD_RENDER)→度量/位图取出）。
+    ///
+    /// 尺寸设定取 FT2 公开语义 `FT_Set_Pixel_Sizes(0, size)`；引擎侧 em→像素缩放
+    /// （FUN_6f0e1200）与本调用的精确对齐未证（未决①——load/render 旗标面）。
+    fn render_glyph(&mut self, size: u16, ch: char) -> Result<GlyphEntry, RasterError> {
+        let raw = self.face.raw;
+        // SAFETY: raw 为有效 FT_Face；FT_Set_Pixel_Sizes 只改本 face 尺寸态。
+        let err = unsafe { FT_Set_Pixel_Sizes(raw, 0, size as u32) };
+        if !succeeded(err) {
+            return Err(RasterError::Freetype(err));
+        }
+        // SAFETY: 同上；FT_LOAD_RENDER=默认旗标+渲染（8bit 灰度；未决①）。
+        let err = unsafe { FT_Load_Char(raw, ch as u32 as std::os::raw::c_ulong, FT_LOAD_RENDER as i32) };
+        if !succeeded(err) {
+            return Err(RasterError::Freetype(err));
+        }
+        // SAFETY: glyph 槽随 face 存活且 FT_Load_Char 刚写入；此后至字段拷出无 FT 调用。
+        let slot = unsafe { &*(*raw).glyph };
+        let bitmap = &slot.bitmap;
+        let gray = FT_Pixel_Mode::FT_PIXEL_MODE_GRAY as u8;
+        if bitmap.pixel_mode != gray {
+            return Err(RasterError::UnexpectedPixelMode(bitmap.pixel_mode));
+        }
+        let rows = bitmap.rows as usize;
+        let width = bitmap.width as usize;
+        let mut pixels = Vec::new();
+        if rows > 0 && width > 0 {
+            pixels.resize(rows * width, 0u8);
+            let pitch = bitmap.pitch as isize;
+            for r in 0..rows {
+                // 负 pitch=自底向上流（FT2 语义）：行 r（顶起算）位于
+                // buffer + (rows-1-r)*|pitch|；折平为顶起行主序。
+                let src_off = if pitch >= 0 {
+                    r as isize * pitch
+                } else {
+                    (rows as isize - 1 - r as isize) * -pitch
+                };
+                // SAFETY: buffer 随位图存活；src_off 在 [0, rows*|pitch|) 界内、
+                // 每行拷 width 字节不越位图缓冲。
+                let src = unsafe { bitmap.buffer.offset(src_off) };
+                let dst = &mut pixels[r * width..(r + 1) * width];
+                unsafe { std::ptr::copy_nonoverlapping(src, dst.as_mut_ptr(), width) };
+            }
+        }
+        Ok(GlyphEntry {
+            // 26.6 定点 ×1/64 → float（E-0128/E-0150 GLYPH_METRICS_SCALE）。
+            advance: slot.metrics.horiAdvance as f32 / 64.0,
+            width: bitmap.width,
+            rows: bitmap.rows,
+            bearing_x: slot.bitmap_left,
+            bearing_y: slot.bitmap_top,
+            bitmap: pixels,
+        })
+    }
+
+    /// 单行布局（FUN_6f0d7e30 语义子集）：逐字符 advance 累计推进、最大宽断行
+    /// （FUN_6f0d6e10 形——贪心首超断，断点偏好未决③）、对齐三态
+    /// （this+0x68：左/中 宽×0.5 取负/右 −宽）。
+    ///
+    /// - 至少放置一个字符（防零宽行死循环；首字符超宽仍放置后断行）。
+    /// - 文本按字面字符处理（|c/|r/|n 解析=未决⑤不实现）。
+    /// - 行高/行进（未决④）不在单行面，由消费方驱动多行。
+    pub fn layout_line(
+        &mut self,
+        text: &str,
+        font_size: u16,
+        max_width: f32,
+        align: Align,
+    ) -> Result<LineLayout, RasterError> {
+        let mut quads = Vec::new();
+        let mut pen = 0.0f32;
+        let mut consumed_bytes = 0usize;
+        let mut broke = false;
+        for ch in text.chars() {
+            let entry = self.get_or_render(font_size, ch)?;
+            let advance = entry.advance;
+            if !quads.is_empty() && pen + advance > max_width {
+                broke = true;
+                break;
+            }
+            quads.push(PlacedGlyph {
+                ch,
+                glyph_key: glyph_cache_key(font_size, ch),
+                advance,
+                x: pen,
+                rect_x: pen + entry.bearing_x as f32,
+                rect_y_top: entry.bearing_y as f32,
+                width: entry.width,
+                rows: entry.rows,
+            });
+            pen += advance;
+            consumed_bytes += ch.len_utf8();
+        }
+        Ok(LineLayout {
+            quads,
+            width: pen,
+            start_x: align.start_x(pen),
+            consumed_bytes,
+            broke,
+        })
+    }
+}
