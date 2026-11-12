@@ -1,0 +1,103 @@
+E-0163 探针摘要（probe_e0163_residual.py v1，取证窗D/E-0070 残面收口刀）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+输入: out-20261112011725-e70c-residual-6153.json（9 体伪码+表 256B，sha256 0f4f1503701dc5b281c646677c2187bcdaa620ac74ac2b26eabb854ebb3306bb）
+      out-20261112012037-e70d-hilight-table-xox8.json（槽63 体+xrefs+表区，sha256 66c81945cc389903229792977181624a2924b39657621b4d6112be7b5a030dfc）
+断言: 47/47 通过
+
+== 事实①（E-0070 未决①收口：FUN_6f09f000 步进器体）==
+名字哈希查找原语（非顺序迭代）：*param_2=1 起笔；DAT_6fbb9eac!=-1 时桶表
+DAT_6fbb9ea4+（掩码&in_EDX)*0xc 桶项{?,?,头}，链步 node→*(基+4+node)，
+首字段==in_EDX 即命中。未命中 *param_2=0：param_1==0 直接返 0（纯查），
+param_1!=0 走 FUN_6f09fa70 GetOrAdd（node[0]=键）后 FUN_6f0a01d0 取对象，
+取空且 param_1!=0 再 FUN_6f09ff60 造。首刀 e70b 佐证 FUN_6f09ef40=
+FUN_6f09f000(0,&local)→非零取 +0x18——纯查不建入、+0x18=帧指针。
+勘误：E-0070 事实①「FDF 子帧顺序消费迭代器」定性精化为「名字哈希查子帧」
+（与 E-0101 事实①「查子控件」对合）；与 FUN_6f09c700（DAT_6fbb9dc0/9dc8，
+node[6]=this 登记）两表并存非同表。
+
+== 事实②（E-0070 未决⑤收口：CListBoxWar3 剩余位与谓词族）==
+槽68=FUN_6f298740 置位器（this+0x210=1，返回 1）；槽73=FUN_6f2919a0
+空桩（return 1）；槽76=FUN_6f28ec50 单字段 this+0x218；槽77=FUN_6f29c7e0
+四参组写 this+0x200/0x204/0x208/0x20c；槽78=FUN_6f29c840 单字段 this+0x230
+（与 E-0070 事实④「+0x200..0x234 四参组/+0x230/+0x234」字段面全对合）。
+FUN_6f0be360=位掩码全含谓词 ((this+0x1d4)&p)==p——与 FUN_6f0be380（E-0101
+槽66 可见性传播 0x10/0x40/0x20 三支）成对：0x360 读谓词/0x380 写传播。
+TeamColorMenu 槽3 FUN_6f296b80 的 FUN_6f0be360(1)=键盘激活门测状态字 bit0。
+
+== 事实③（E-0070 未决⑥残收口：Hilighted 表与槽63 装载机制）==
+表=@0x6f95cbc0 起 8B 记录对 {dword 名指针, dword 值}，恰 2 条：
+{→"Hilighted"@0x6f95cbd8, 0x64}、{→"Disabled"@0x6f95cbe4, 0x65}，
+NULL 名指针终止（0x6f95cbd0 {0,0}）。槽63=FUN_6f0bf210 do-while：
+每记录调 FUN_6f18e490(值)（iVar1=i*8 步进、终止查 PTR_s_Hilighted_
+6f95cbc0[i*2]==0，Ghidra 数据标签直证表头）。xrefs 0x6f95cbc4 全库唯一
+=0x6f0bf225（槽63 体内）。FUN_6f18e490=（名,值）intern 登记体：
+Ordinal_590() 取键→FUN_6f18dc30 GetOrAdd→node[0]=键；node[5] 变更时
+Ordinal_403 释放旧柄（stpl.h:0xad7）+Ordinal_507 intern 新串→node[5]；
+node[6]=param_1（值）。与 E-0149 五孪生 GetOrAdd 核（node+4=hash/
+Ordinal_403 释放+Ordinal_507 intern）同构异带（0x6f18 带 vs 0x6f32 带）。
+定性：TeamColorMenu 初始化把皮肤状态名 Hilighted→100/Disabled→101
+登记进 0x6f18 带名→值注册表。
+
+== 事实④（E-0070 未决⑥残收口：FUN_6f185450）==
+宿主回调扇出体：this+0x20 宿主指针非空且宿主+0x94 字节 bit0x10 启用门
+通过时，按宿主+0xb8 计数循环调 FUN_6f0cc610()（项指针经寄存器）。
+勘误：E-0070 MinimapImage 槽52/53「遍历 sprite 数组 FUN_6f185450」定性
+精化为「经 this+0x20 宿主的回调表扇出」（非直接 sprite 数组步进）。
+
+== 边界与沿留 ==
+前置区 0x6f95cba0 八 dword [1,2,2,5,8,6,7,8] 归属未定（字节级留档）；
+0x6f95cbf0 起函数指针+PDB 串区（0x6f0a3680=Minimap 槽11、0x6f09b470=
+CControl 槽3、0x6f0bedf0/0x6f0bedb0=TeamColor 槽15/16 等在列，另含
+"CControl.cpp"/"%s.blp"/"CSimpleMessageFrame.cpp" 串）为相邻独立对象
+非本表。沿留：FUN_6f0cc610 体、FUN_6f09fa70/6f0a01d0/6f09ff60 内层体、
+Ordinal_590 无参取键的寄存器实参形态（沿 E-0021 未决）、FUN_6f09ef40
+上游名→哈希计算位（FUN_6f2922d0 侧）。
+
+== 断言明细 ==
+PASS e70c subject digest | 10 calls
+PASS e70d subject digest | 4 calls
+PASS 伪码在档 0x6f09f000(步进器体)
+PASS 锚 0x6f09f000 步进器体: 'DAT_6fbb9eac'
+PASS 锚 0x6f09f000 步进器体: 'FUN_6f09fa70'
+PASS 锚 0x6f09f000 步进器体: 'FUN_6f0a01d0'
+PASS 锚 0x6f09f000 步进器体: 'FUN_6f09ff60'
+PASS 锚 0x6f09f000 步进器体: '*param_2 = 0'
+PASS 伪码在档 0x6f298740(槽68 置位器)
+PASS 锚 0x6f298740 槽68 置位器: '+ 0x210) = 1'
+PASS 伪码在档 0x6f2919a0(槽73 空桩)
+PASS 锚 0x6f2919a0 槽73 空桩: 'return 1'
+PASS 伪码在档 0x6f28ec50(槽76 单字段)
+PASS 锚 0x6f28ec50 槽76 单字段: '+ 0x218) = param_1'
+PASS 伪码在档 0x6f29c7e0(槽77 四参组)
+PASS 锚 0x6f29c7e0 槽77 四参组: '+ 0x200) = param_1'
+PASS 锚 0x6f29c7e0 槽77 四参组: '+ 0x204) = param_2'
+PASS 锚 0x6f29c7e0 槽77 四参组: '+ 0x208) = param_3'
+PASS 锚 0x6f29c7e0 槽77 四参组: '+ 0x20c) = param_4'
+PASS 伪码在档 0x6f29c840(槽78 单字段)
+PASS 锚 0x6f29c840 槽78 单字段: '+ 0x230) = param_1'
+PASS 伪码在档 0x6f0be360(位掩码全含谓词)
+PASS 锚 0x6f0be360 位掩码全含谓词: '+ 0x1d4) & param_1) == param_1'
+PASS 伪码在档 0x6f18e490(intern 登记体)
+PASS 锚 0x6f18e490 intern 登记体: 'Ordinal_590'
+PASS 锚 0x6f18e490 intern 登记体: 'FUN_6f18dc30'
+PASS 锚 0x6f18e490 intern 登记体: 'Ordinal_403'
+PASS 锚 0x6f18e490 intern 登记体: 'Ordinal_507'
+PASS 锚 0x6f18e490 intern 登记体: 'puVar3[6] = param_1'
+PASS 锚 0x6f18e490 intern 登记体: 'stpl.h",0xad7'
+PASS 伪码在档 0x6f185450(宿主回调扇出体)
+PASS 锚 0x6f185450 宿主回调扇出体: '+ 0x20)'
+PASS 锚 0x6f185450 宿主回调扇出体: '0x94) & 0x10) != 0'
+PASS 锚 0x6f185450 宿主回调扇出体: '+ 0xb8)'
+PASS 锚 0x6f185450 宿主回调扇出体: 'FUN_6f0cc610'
+PASS 伪码在档 0x6f0bf210(槽63 表遍历)
+PASS 锚 0x6f0bf210 槽63 表遍历: 'DAT_6f95cbc4'
+PASS 锚 0x6f0bf210 槽63 表遍历: 'FUN_6f18e490'
+PASS 锚 0x6f0bf210 槽63 表遍历: 'iVar2 * 8'
+PASS 锚 0x6f0bf210 槽63 表遍历: 'PTR_s_Hilighted_6f95cbc0'
+PASS e70b raw 在档
+PASS e70b FUN_6f09ef40 调用形
+PASS 表记录数=2+终止 | [(1872088024, 100), (1872088036, 101), (0, 0)]
+PASS 记录0 名=Hilighted 值=0x64
+PASS 记录1 名=Disabled 值=0x65
+PASS 前置区 0x6f95cba0 八 dword | [1, 2, 2, 5, 8, 6, 7, 8]
+PASS xrefs 0x6f95cbc4 = [0x6f0bf225]

@@ -1,0 +1,15 @@
+{
+  "_comment": "E-0070 残面收口（取证窗D，拟登记 E-0163）：未决①步进器体 + ⑤ CListBoxWar3 剩余位与谓词 + ⑥ Hilighted 表与批量显隐体（10 calls）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09f000" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f298740" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2919a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f28ec50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f29c7e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f29c840" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0be360" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f18e490" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f185450" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95cbc4", "length": 256 } }
+  ]
+}

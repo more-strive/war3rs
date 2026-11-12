@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0070 残面收口补刀（取证窗D）：DAT_6f95cbc4 表结构定案——槽63 遍历体+引用面+表区大窗口（4 calls）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0bf210" } },
+    { "tool": "xrefs", "args": { "address": "0x6f95cbc4" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95cba0", "length": 64 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f95cbc4", "length": 1024 } }
+  ]
+}
