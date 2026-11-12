@@ -1,0 +1,105 @@
+{
+ "_comment": "E-0210 面2 job-c：消费体 shim 的内层体（字段读出+构造+fire 实体）60 体 + 泵查表 FUN_6f30c1f0/FUN_6f249330 + 新上游 FUN_6f30ade0。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f2fcf10",
+     "0x6f2fd890",
+     "0x6f2fce50",
+     "0x6f2fced0",
+     "0x6f2fce90",
+     "0x6f2fd110",
+     "0x6f2fd5d0",
+     "0x6f2fd710",
+     "0x6f2fd650",
+     "0x6f2fd610",
+     "0x6f2fd6d0",
+     "0x6f2fd690",
+     "0x6f2fd850",
+     "0x6f2fd590",
+     "0x6f2fd790",
+     "0x6f2fd7d0"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f2fd750",
+     "0x6f2fd810",
+     "0x6f2fd150",
+     "0x6f2fd090",
+     "0x6f2fd510",
+     "0x6f2fc910",
+     "0x6f2fc950",
+     "0x6f2fc990",
+     "0x6f2fc9d0",
+     "0x6f2fca10",
+     "0x6f2fca50",
+     "0x6f2fca90",
+     "0x6f2fcad0",
+     "0x6f2fcb10",
+     "0x6f2fcb50",
+     "0x6f2fcb90"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f2fcbd0",
+     "0x6f2fcc10",
+     "0x6f2fcc50",
+     "0x6f2fcc90",
+     "0x6f2fccd0",
+     "0x6f2fcd10",
+     "0x6f2fcd50",
+     "0x6f2fcd90",
+     "0x6f2fd410",
+     "0x6f2fd450",
+     "0x6f2fcf50",
+     "0x6f2fcf90",
+     "0x6f2fd050",
+     "0x6f2fd550",
+     "0x6f2fd490",
+     "0x6f2fd4d0"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f2fd190",
+     "0x6f2fd1d0",
+     "0x6f2fc890",
+     "0x6f2fd350",
+     "0x6f2fd390",
+     "0x6f2fd310",
+     "0x6f2fd3d0",
+     "0x6f2fd250",
+     "0x6f2fd290",
+     "0x6f2fd210",
+     "0x6f2fd2d0",
+     "0x6f2fc8d0",
+     "0x6f2fd010",
+     "0x6f2fcfd0",
+     "0x6f30ade0",
+     "0x6f30c1f0"
+    ]
+   }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f249330"
+    ]
+   }
+  }
+ ]
+}

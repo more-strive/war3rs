@@ -1,0 +1,31 @@
+{
+  "_comment": "E-0210 面2 job-d：发送侧入口体（对话框发送对宿主 0x6f2107d0/0x6f210800、暂停发送宿主 0x6f27ed20、ESC 恢复直发 0x6f27df60、对局带 0x6f6a0060/0x6f8a9eb0、0x6f3490f0/0x6f35a6f0 打包带代表、打包带首两体 0x6f24d990/0x6f24db00）+ 这些入口的 callers + ctor 位点桥核 read_bytes ×8 + 泵内 SUBCODE 门带 0x6f249330 体 + 0x6f310c80 体补读。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2107d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f210800" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27ed20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f27df60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f24d990" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f24db00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3490f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f35a6f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f6a0060" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f8a9eb0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2107d0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f210800" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f27ed20" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f27df60" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f24d990" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f3490f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f35a6f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f6a0060" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f8a9eb0" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f24fd30", "length": 80 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f24fd80", "length": 80 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f24fdd0", "length": 80 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f24fcf0", "length": 64 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f2fa05c", "length": 32 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f3098d0", "length": 16 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f3086a0", "length": 16 } }
+  ]
+}

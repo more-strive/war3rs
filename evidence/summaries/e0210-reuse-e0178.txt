@@ -1,0 +1,925 @@
+# E-0210 库复用提取：E-0178 raw job-c(job-d)（命令泵/打包/发送/消费/序列化带全文）
+# 目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# raw out-20261112031256-e0178-c-netcmd-kx0i.json sha256 623840f07305a9e4d799e19efb4bb52bc487ed4420fe8022bbaf76a4981805cc
+== procedure_pseudo_code 0x6f2fa030 ==
+[pseudocode len=640]
+
+void FUN_6f2fa030(int param_1,undefined4 param_2,undefined4 param_3,int param_4,undefined4 param_5,
+                 undefined4 param_6)
+
+{
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8d57f8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f3137f0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (param_4 == 0) {
+    if (*(uint *)(param_1 + 0x10) < *(uint *)(param_1 + 0x14)) {
+      FUN_6f310e40();
+      ExceptionList = local_10;
+      return;
+    }
+    FUN_6f2fcdd0(param_3,param_5,param_6);
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== procedure_info 0x6f2fa030 ==
+[normalized_result keys] basicblock_count, body, classification, entrypoint, length, locals, name, signature, symbol
+
+== procedure_callers 0x6f2fa030 ==
+[callers] ["0x6f3086a0"]
+
+== procedure_pseudo_code 0x6f2fa110 ==
+[pseudocode len=640]
+
+void FUN_6f2fa110(int param_1,undefined4 param_2,undefined4 param_3,int param_4,undefined4 param_5,
+                 undefined4 param_6)
+
+{
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8d5828;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f313830(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (param_4 == 0) {
+    if (*(uint *)(param_1 + 0x10) < *(uint *)(param_1 + 0x14)) {
+      FUN_6f310e40();
+      ExceptionList = local_10;
+      return;
+    }
+    FUN_6f2fce10(param_3,param_5,param_6);
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== procedure_info 0x6f2fa110 ==
+[normalized_result keys] basicblock_count, body, classification, entrypoint, length, locals, name, signature, symbol
+
+== procedure_callers 0x6f2fa110 ==
+[callers] ["0x6f3086a0"]
+
+== procedure_pseudo_code 0x6f2fcdd0 ==
+[pseudocode len=340]
+
+void FUN_6f2fcdd0(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int in_EDX;
+  
+  if (param_2 != 0) {
+    FUN_6f0520f0("War3Net: (INFO): turn %u: %s from %u\n",param_3,param_1,
+                 *(undefined1 *)(in_EDX + 0x15));
+  }
+  if (*(char *)(in_EDX + 0x15) != -1) {
+    FUN_6f30ada0(in_EDX);
+  }
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f2fce10 ==
+[pseudocode len=340]
+
+void FUN_6f2fce10(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int in_EDX;
+  
+  if (param_2 != 0) {
+    FUN_6f0520f0("War3Net: (INFO): turn %u: %s from %u\n",param_3,param_1,
+                 *(undefined1 *)(in_EDX + 0x15));
+  }
+  if (*(char *)(in_EDX + 0x15) != -1) {
+    FUN_6f30ada0(in_EDX);
+  }
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f310e40 ==
+[pseudocode len=100]
+
+void FUN_6f310e40(void)
+
+{
+  FUN_6f3129f0("CNetObserver::ParseError (%s)\n");
+  return;
+}
+
+
+
+== procedure_callers 0x6f310e40 ==
+[callers] ["0x6f2f35d0", "0x6f2f3710", "0x6f2f3830", "0x6f2f3910", "0x6f2f3a10", "0x6f2f3b30", "0x6f2f3c50", "0x6f2f3d30", "0x6f2f3e10", "0x6f2f3ef0", "0x6f2f3fd0", "0x6f2f40b0", "0x6f2f4190", "0x6f2f42c0", "0x6f2f43b0", "0x6f2f44c0", "0x6f2f45a0", "0x6f2f4680", "0x6f2f4760", "0x6f2f4880", "0x6f2f4960", "0x6f2f4a50", "0x6f2f4b30", "0x6f2f4c10", "0x6f2f4cf0", "0x6f2f4dd0", "0x6f2f4ef0", "0x6f2f4fd0", "0x6f2f50b0", "0x6f2f51c0", "0x6f2f52e0", "0x6f2f5400", "0x6f2f54e0", "0x6f2f55c0", "0x6f2f56a0", "0x6f2f5780", "0x6f2f5890", "0x6f2f5980", "0x6f2f5a90", "0x6f2f5b70", "0x6f2f5c90", "0x6f2f5da0", "0x6f2f5e80", "0x6f2f5f60", "0x6f2f6080", "0x6f2f6190", "0x6f2f6280", "0x6f2f63e0", "0x6f2f64d0", "0x6f2f65d0", "0x6f2f66b0", "0x6f2f6790", "0x6f2f6870", "0x6f2f6950", "0x6f2f6a30", "0x6f2f6b50", "0x6f2f6c40", "0x6f2f6d50", "0x6f2f6e70", "0x6f2f6f50", "0x6f2f7080", "0x6f2f71a0", "0x6f2f72d0", "0x6f2f73f0", "0x6f2f74d0", "0x6f2f75b0", "0x6f2f7690", "0x6f2f7770", "0x6f2f7850", "0x6f2f7930", "0x6f2f7a40", "0x6f2f7b20", "0x6f2f7c10", "0x6f2f7d00", "0x6f2f7df0", "0x6f2f7ed0", "0x6f2f7fb0", "0x6f2f8090", "0x6f2f8170", "0x6f2f8250", "0x6f2f8330", "0x6f2f8410", "0x6f2f84f0", "0x6f2f85d0", "0x6f2f86b0", "0x6f2f8790", "0x6f2f88a0", "0x6f2f8980", "0x6f2f8a60", "0x6f2f8b40", "0x6f2f8c50", "0x6f2f8d30", "0x6f2f8e10", "0x6f2f8f40", "0x6f2f9050", "0x6f2f9120", "0x6f2f91e0", "0x6f2f92a0", "0x6f2f9370", "0x6f2f9430", "0x6f2f94f0", "0x6f2f95b0", "0x6f2f9670", "0x6f2f9730", "0x6f2f97f0", "0x6f2f98b0", "0x6f2f9970", "0x6f2f9a30", "0x6f2f9af0", "0x6f2f9bb0", "0x6f2f9c70", "0x6f2f9d30", "0x6f2f9df0", "0x6f2f9eb0", "0x6f2f9f70", "0x6f2fa030", "0x6f2fa110", "0x6f2fa1f0", "0x6f2fa2b0", "0x6f2fa370", "0x6f2fa430", "0x6f2fa4f0", "0x6f2fa5e0", "0x6f2fa6a0", "0x6f2fa760", "0x6f2fa820", "0x6f2fa8f0", "0x6f2fa9c0", "0x6f2faa80", "0x6f2fab50", "0x6f2fac10", "0x6f2facd0", "0x6f2fadc0", "0x6f2faeb0", "0x6f2fafa0", "0x6f2fb090", "0x6f2fb150", "0x6f2fb210", "0x6f2fb2d0", "0x6f2fb3c0", "0x6f2fb480", "0x6f2fb550", "0x6f2fb620", "0x6f2fb6f0", "0x6f2fb7b0", "0x6f2fb880", "0x6f2fb960", "0x6f2fba30", "0x6f2fbb30", "0x6f2fbc20", "0x6f2fbd30", "0x6f2fbe30", "0x6f2fbf10", "0x6f2fbfd0", "0x6f2fc090", "0x6f2fc160", "0x6f2fc230", "0x6f2fc310", "0x6f2fc3d0", "0x6f2fc4b0", "0x6f2fc590", "0x6f2fc650", "0x6f2fc710", "0x6f2fc7d0", "0x6f307b50", "0x6f3086a0", "0x6f3098d0", "0x6f30b1a0"]
+
+== procedure_pseudo_code 0x6f3137f0 ==
+[pseudocode len=195]
+
+void FUN_6f3137f0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04d4f0(in_EDX + 0x18);
+  FUN_6f04d4f0(in_EDX + 0x1c);
+  FUN_6f04d4f0(in_EDX + 0x20);
+  FUN_6f04d4f0(in_EDX + 0x24);
+  return;
+}
+
+
+
+== procedure_callers 0x6f3137f0 ==
+[callers] ["0x6f2fa030"]
+
+== procedure_pseudo_code 0x6f313830 ==
+[pseudocode len=195]
+
+void FUN_6f313830(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04d4f0(in_EDX + 0x18);
+  FUN_6f04d4f0(in_EDX + 0x1c);
+  FUN_6f04d4f0(in_EDX + 0x20);
+  FUN_6f04d4f0(in_EDX + 0x24);
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f252400 ==
+[pseudocode len=521]
+
+void FUN_6f252400(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  int in_EDX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c93e8;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  if (in_ECX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350(uVar1);
+  }
+  if (in_EDX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350();
+  }
+  FUN_6f24dc70();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f252560 ==
+[pseudocode len=521]
+
+void FUN_6f252560(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  int in_EDX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c9418;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  if (in_ECX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350(uVar1);
+  }
+  if (in_EDX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350();
+  }
+  FUN_6f24dde0();
+  ExceptionList = local_10;
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f037350 ==
+[pseudocode len=867]
+
+int FUN_6f037350(void)
+
+{
+  int iVar1;
+  int iVar2;
+  uint in_ECX;
+  int in_EDX;
+  
+  if ((int)in_ECX < 0) {
+    if (*(uint *)(DAT_6fbe40a8 + 0x3c) <= (in_ECX & 0x7fffffff)) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + in_ECX * 8);
+  }
+  else {
+    if (*(uint *)(DAT_6fbe40a8 + 0x1c) <= in_ECX) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + in_ECX * 8);
+  }
+  if (iVar1 != -2) {
+    return 0;
+  }
+  if ((int)in_ECX < 0) {
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + 4 + in_ECX * 8);
+    iVar2 = 0;
+    if (*(int *)(iVar1 + 0x18) == in_EDX) {
+      iVar2 = iVar1;
+    }
+    return iVar2;
+  }
+  iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + 4 + in_ECX * 8);
+  iVar2 = 0;
+  if (*(int *)(iVar1 + 0x18) == in_EDX) {
+    iVar2 = iVar1;
+  }
+  return iVar2;
+}
+
+
+
+== procedure_pseudo_code 0x6f24dc70 ==
+[pseudocode len=1049]
+
+void FUN_6f24dc70(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  uint uVar2;
+  undefined **ppuVar3;
+  undefined4 local_5dc;
+  undefined4 local_5d8;
+  int local_5d4 [368];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c89e1;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_5dc = 0;
+  local_5d8 = 0;
+  local_5d4[0] = 0;
+  local_5d4[1] = 0;
+  local_5d4[2] = 0xffffffff;
+  local_8 = 0;
+  local_14 = uVar1;
+  FUN_6f2522a0(&local_5dc,&local_5d8,local_5d4);
+  uVar2 = (uint)*(byte *)(in_ECX + 0x14);
+  local_8 = 1;
+  FUN_6f04dfa0(uVar2);
+  FUN_6f313ba0(uVar1);
+  FUN_6f30f1b0();
+  local_8 = 2;
+  if (local_5d4[0] != -1) {
+    FUN_6f2521a0(&local_5dc,&local_5d8,local_5d4);
+  }
+  local_8 = 0xffffffff;
+  ppuVar3 = CDataStore::vftable;
+  if (local_5d4[0] != -1) {
+    FUN_6f04de90(&local_5dc,&local_5d8,local_5d4);
+  }
+  ExceptionList = local_10;
+  FUN_6f771125(uVar2,ppuVar3);
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f24dde0 ==
+[pseudocode len=1049]
+
+void FUN_6f24dde0(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  uint uVar2;
+  undefined **ppuVar3;
+  undefined4 local_5dc;
+  undefined4 local_5d8;
+  int local_5d4 [368];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c8a31;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_5dc = 0;
+  local_5d8 = 0;
+  local_5d4[0] = 0;
+  local_5d4[1] = 0;
+  local_5d4[2] = 0xffffffff;
+  local_8 = 0;
+  local_14 = uVar1;
+  FUN_6f2522a0(&local_5dc,&local_5d8,local_5d4);
+  uVar2 = (uint)*(byte *)(in_ECX + 0x14);
+  local_8 = 1;
+  FUN_6f04dfa0(uVar2);
+  FUN_6f313be0(uVar1);
+  FUN_6f30f1b0();
+  local_8 = 2;
+  if (local_5d4[0] != -1) {
+    FUN_6f2521a0(&local_5dc,&local_5d8,local_5d4);
+  }
+  local_8 = 0xffffffff;
+  ppuVar3 = CDataStore::vftable;
+  if (local_5d4[0] != -1) {
+    FUN_6f04de90(&local_5dc,&local_5d8,local_5d4);
+  }
+  ExceptionList = local_10;
+  FUN_6f771125(uVar2,ppuVar3);
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f250a20 ==
+[pseudocode len=168]
+
+void FUN_6f250a20(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = TRefCnt::vftable;
+  if ((param_1 & 1) != 0) {
+    Ordinal_403();
+  }
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f2509f0 ==
+[pseudocode len=168]
+
+void FUN_6f2509f0(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = TRefCnt::vftable;
+  if ((param_1 & 1) != 0) {
+    Ordinal_403();
+  }
+  return;
+}
+
+
+
+# raw out-20261112032310-e0178-d-followup-izgu.json sha256 8f610cd98e9639b3af4ff5315231cbdebdf89142c94b002514ebc761353159c5
+== procedure_pseudo_code 0x6f3086a0 ==
+[pseudocode len=18446]
+
+void FUN_6f3086a0(int *param_1,int param_2)
+
+{
+  uint uVar1;
+  undefined1 uVar2;
+  int iVar3;
+  int in_ECX;
+  undefined4 uVar4;
+  undefined **local_96c;
+  int local_968;
+  undefined4 local_964;
+  int local_960;
+  uint local_95c;
+  uint local_958;
+  char local_951;
+  uint local_950;
+  undefined4 local_94c;
+  undefined **local_548;
+  undefined4 local_544;
+  undefined4 local_540;
+  undefined4 local_53c;
+  undefined4 local_538;
+  undefined2 local_534;
+  undefined2 local_530;
+  undefined1 local_52e [1022];
+  undefined **local_130;
+  undefined4 local_12c;
+  undefined4 local_128;
+  undefined4 local_124;
+  undefined4 local_120;
+  undefined2 local_11c;
+  undefined1 local_118;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  uint local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d6cc7;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  *(undefined4 *)(in_ECX + 0x1b44) = 0;
+  FUN_6f83e6e0(local_14);
+  if ((uint)param_1[4] < (uint)param_1[5]) {
+    FUN_6f310e40();
+  }
+  else if ((param_2 != 0) || (DAT_6fbe4238 != 0)) {
+    iVar3 = (**(code **)(*param_1 + 0x18))();
+    uVar1 = local_94c;
+    while (local_94c = uVar1, iVar3 == 0) {
+      local_94c._3_1_ = (undefined1)(uVar1 >> 0x18);
+      local_94c._0_3_ = (uint3)(byte)uVar1;
+      FUN_6f83eaf0();
+      if ((uint)param_1[4] < (uint)param_1[5]) {
+        FUN_6f310e40();
+        break;
+      }
+      uVar2 = FUN_6f30c590(local_94c);
+      local_95c = local_94c >> 8 & 0xffff;
+      local_950 = CONCAT31(local_950._1_3_,uVar2);
+      local_968 = (int)&local_94c + 3;
+      local_96c = CDataStore::vftable;
+      local_964 = 0;
+      local_960 = -1;
+      local_958 = 0;
+      local_8 = 0;
+      if (local_95c != 0) {
+        do {
+          FUN_6f04d3b0(&local_951);
+          if (local_95c < local_958) {
+            FUN_6f310e40();
+            break;
+          }
+          iVar3 = 0;
+          if (param_2 == 0) {
+            if ((byte)local_950 < 0xd) {
+              FUN_6f1c3330(local_950 & 0xff);
+              iVar3 = FUN_6f30e460();
+            }
+            else {
+              iVar3 = 1;
+            }
+            if (*(char *)(in_ECX + 0x2dd) != -1) {
+              switch(local_951) {
+              case '\x01':
+              case '\x10':
+              case '\x11':
+              case '\x12':
+              case '\x13':
+              case '\x14':
+              case '\x15':
+              case '\x1d':
+              case '\x1e':
+                iVar3 = 1;
+              }
+            }
+            if ((*(int *)(in_ECX + 0x1c74) != 0) && ((byte)(local_951 - 0x20U) < 0x13)) {
+              iVar3 = 1;
+            }
+          }
+          switch(local_951) {
+          case '\x01':
+            FUN_6f2fa430(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x02':
+            FUN_6f2fc310(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x03':
+            FUN_6f2fa1f0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x04':
+            FUN_6f2fa370(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x05':
+            FUN_6f2fa2b0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x06':
+            if (iVar3 != 0) {
+              local_12c = 0;
+              local_128 = 0xa0006;
+              local_124 = 0;
+              local_120 = 2;
+              local_11c = 6;
+              local_130 = CNetCommandSave::vftable;
+              local_118 = 0;
+              local_8 = CONCAT31(local_8._1_3_,1);
+              FUN_6f3136c0();
+              goto LAB_6f309663;
+            }
+            FUN_6f3136c0();
+            *(int *)(in_ECX + 7000) = param_2;
+            *(byte *)(in_ECX + 0x1b5d) = (byte)local_950;
+            *(undefined4 *)(in_ECX + 0x1b44) = 1;
+            break;
+          case '\a':
+            FUN_6f2fa9c0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          default:
+            goto switchD_6f3088a2_caseD_8;
+          case '\x10':
+            FUN_6f2fb960(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x11':
+            FUN_6f2fbe30(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x12':
+            FUN_6f2fbb30(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x13':
+            FUN_6f2fba30(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x14':
+            FUN_6f2fbd30(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x15':
+            FUN_6f2fbc20(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x16':
+            FUN_6f2fc230(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x17':
+            FUN_6f2fb880(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x18':
+            FUN_6f2fbfd0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x19':
+            FUN_6f2fc090(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x1a':
+            FUN_6f2fbf10(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x1b':
+            FUN_6f2fc160(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x1c':
+            FUN_6f2faa80(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x1d':
+            FUN_6f2fa8f0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\x1e':
+            FUN_6f2fb6f0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case ' ':
+            FUN_6f2f91e0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '!':
+            FUN_6f2f92a0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\"':
+            FUN_6f2f9370(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '#':
+            FUN_6f2f9430(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '$':
+            FUN_6f2f94f0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '%':
+            FUN_6f2f95b0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '&':
+            FUN_6f2f9670(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '\'':
+            FUN_6f2f9730(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '(':
+            FUN_6f2f97f0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case ')':
+            FUN_6f2f98b0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '*':
+            FUN_6f2f9970(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '+':
+            FUN_6f2f9a30(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case ',':
+            FUN_6f2f9af0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '-':
+            FUN_6f2f9bb0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '.':
+            FUN_6f2f9c70(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '/':
+            FUN_6f2f9d30(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '0':
+            FUN_6f2f9df0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '1':
+            FUN_6f2f9eb0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '2':
+            FUN_6f2f9f70(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'P':
+            FUN_6f2fb3c0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'Q':
+            FUN_6f2fb480(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case '`':
+            FUN_6f2fa4f0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'a':
+            FUN_6f2fa5e0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'b':
+            FUN_6f2fa820(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'c':
+            FUN_6f2fb7b0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'd':
+            FUN_6f2fb550(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'e':
+            FUN_6f2fb620(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'f':
+            FUN_6f2fab50(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'g':
+            FUN_6f2fac10(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'h':
+            FUN_6f2f9050(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'i':
+            FUN_6f2fa030(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'j':
+            FUN_6f2fa110(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'k':
+            FUN_6f2fb150(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'l':
+            FUN_6f2fb210(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'm':
+            FUN_6f2fb090(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'n':
+            FUN_6f2fb2d0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'p':
+            FUN_6f2fadc0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'q':
+            FUN_6f2faeb0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'r':
+            FUN_6f2facd0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 's':
+            FUN_6f2fafa0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case 'u':
+            FUN_6f2f9120(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case -0x7f:
+            local_544 = 0;
+            local_540 = 0xa0081;
+            local_53c = 0;
+            local_538 = 2;
+            local_534 = 0x81;
+            local_548 = CNetCommandReplayDataUncompressed::vftable;
+            local_530 = 0;
+            local_8 = CONCAT31(local_8._1_3_,2);
+            FUN_6f314c70();
+            if ((param_2 == 1) && ((byte)local_950 == '\0')) {
+              uVar4 = 0;
+LAB_6f30956c:
+              FUN_6f310b70(local_52e,local_530,uVar4);
+            }
+            goto LAB_6f309663;
+          case -0x7e:
+            local_544 = 0;
+            local_540 = 0xa0082;
+            local_53c = 0;
+            local_538 = 2;
+            local_534 = 0x82;
+            local_548 = CNetCommandReplayDataCompressed::vftable;
+            local_530 = 0;
+            local_8 = CONCAT31(local_8._1_3_,3);
+            FUN_6f314c50();
+            if ((param_2 == 1) && ((byte)local_950 == '\0')) {
+              uVar4 = 1;
+              goto LAB_6f30956c;
+            }
+            goto LAB_6f309663;
+          case -0x7d:
+            local_8 = CONCAT31(local_8._1_3_,4);
+            FUN_6f314c60();
+            if ((param_2 == 1) && ((byte)local_950 == '\0')) {
+              FUN_6f310c70();
+            }
+LAB_6f309663:
+            local_8 = local_8 & 0xffffff00;
+            break;
+          case -0x7c:
+            FUN_6f2fa760(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+            break;
+          case -0x7b:
+            FUN_6f2fa6a0(&local_96c,local_950,&DAT_6f950d90,iVar3,*(undefined4 *)(in_ECX + 0x2274),
+                         *(undefined4 *)(in_ECX + 0x1c68),0);
+          }
+        } while (local_958 != local_95c);
+switchD_6f3088a2_caseD_8:
+      }
+      local_8 = 0xffffffff;
+      local_96c = CDataStore::vftable;
+      if (local_960 != -1) {
+        FUN_6f04de90(&local_968,&local_964,&local_960);
+      }
+      iVar3 = (**(code **)(*param_1 + 0x18))();
+      uVar1 = local_94c;
+    }
+  }
+  ExceptionList = local_10;
+  FUN_6f771125();
+  return;
+}
+
+
+
+== procedure_info 0x6f3086a0 ==
+[normalized_result keys] basicblock_count, body, classification, entrypoint, length, locals, name, signature, symbol
+
+== procedure_callers 0x6f3086a0 ==
+[callers] ["0x6f310c80"]
+
+== procedure_pseudo_code 0x6f30ada0 ==
+[pseudocode len=265]
+
+bool FUN_6f30ada0(undefined4 param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  int in_ECX;
+  
+  iVar1 = (**(code **)(*(int *)(in_ECX + 4) + 0x10))(param_1);
+  iVar2 = (**(code **)(*(int *)(in_ECX + 0x10) + 0x10))(param_1);
+  return iVar2 != 0 || iVar1 != 0;
+}
+
+
+
+== procedure_pseudo_code 0x6f313ba0 ==
+[pseudocode len=263]
+
+void FUN_6f313ba0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x18));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x1c));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x20));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x24));
+  return;
+}
+
+
+
+== procedure_pseudo_code 0x6f313be0 ==
+[pseudocode len=263]
+
+void FUN_6f313be0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x18));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x1c));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x20));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x24));
+  return;
+}
+
+
+
+== procedure_callers 0x6f1fdca0 ==
+[callers] []
+
+== resolve_containing_procedure  ==
+[normalized_result keys] found, procedure, query_address
+
+== resolve_containing_procedure  ==
+[normalized_result keys] found, procedure, query_address
+
+== resolve_containing_procedure  ==
+[normalized_result keys] found, procedure, query_address
+
+== resolve_containing_procedure  ==
+[normalized_result keys] found, procedure, query_address

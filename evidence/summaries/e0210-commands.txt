@@ -1,0 +1,342 @@
+# E-0210 命令域全表（面2：单位选择与操作命令域）——由 4 份桥 raw + 零桥扫描汇接
+# 目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# raw: out-20261112083124-a-consume / 083420-b-send / 083818-c-inners / 084103-d-sendentries / 084330-e-readers
+# 零桥: e0210-zero-bridge.txt (RTTI/vt/ctor 字节) ；泵体源: E-0178 raw 复用 e0210-reuse-e0178.txt
+
+== 表1 CNetCommand 77 类 → 命令码（码=对象+8 dword，形 0xa0000|子码；零桥字节+桥 read_bytes 双证）==
+  CNetCommandBase                                  TD=0x6fb86cd8 码=dynamic(0xa0000|arg) 子码=- 码源=动态ctor 位点=0x6f24fd1d
+  CNetCommandSave                                  TD=0x6fb86cf8 码=0xa0006 子码=0x6 码源=泵case 位点=0x6f24fec4
+  CNetCommandSaveDone                              TD=0x6fb86d18 码=0xa0007 子码=0x7 码源=泵case 位点=0x6f24ff14
+  CNetCommandPlayerChatMatch                       TD=0x6fb86d3c 码=0xa0060 子码=0x60 码源=泵case 位点=0x6f2fa54b
+  CNetCommandPlayerEndCinematic                    TD=0x6fb86d68 码=0xa0061 子码=0x61 码源=泵case 位点=0x6f2fa622
+  CNetCommandResumeTriggerExec                     TD=0x6fb86d94 码=0xa0062 子码=0x62 码源=泵case 位点=0x6f2fa862
+  CNetCommandTriggerSyncReady                      TD=0x6fb86dc0 码=0xa0063 子码=0x63 码源=泵case 位点=0x6f2fb7f2
+  CNetCommandTrackableHit                          TD=0x6fb86dec 码=0xa0064 子码=0x64 码源=泵case 位点=0x6f2fb592
+  CNetCommandTrackableTrack                        TD=0x6fb86e14 码=0xa0065 子码=0x65 码源=泵case 位点=0x6f2fb662
+  CNetCommandDialogButtonClick                     TD=0x6fb86e3c 码=0xa0069 子码=0x69 码源=泵case 位点=0x6f2fa072
+  CNetCommandDialogClick                           TD=0x6fb86e68 码=0xa006a 子码=0x6a 码源=泵case 位点=0x6f2fa152
+  CNetCommandShowSkill                             TD=0x6fb86e90 码=0xa0066 子码=0x66 码源=泵case 位点=0x6f2fab92
+  CNetCommandShowSubmenu                           TD=0x6fb86eb4 码=0xa0067 子码=0x67 码源=泵case 位点=0x6f2fac52
+  CNetCommandAllyPing                              TD=0x6fb86edc 码=0xa0068 子码=0x68 码源=泵case 位点=0x6f2f90a2
+  CNetCommandArrowKey                              TD=0x6fb86f00 码=0xa0075 子码=0x75 码源=泵case 位点=0x6f2f9162
+  CNetCommandSyncCacheBase                         TD=0x6fb86f24 码=dynamic(0xa0000|arg) 子码=- 码源=动态ctor 位点=0x6f24ffb4
+  CNetCommandSyncStoreInteger                      TD=0x6fb86f4c 码=0xa006b 子码=0x6b 码源=ctor字节 位点=0x6f2501b6
+  CNetCommandSyncStoreReal                         TD=0x6fb86f78 码=0xa006c 子码=0x6c 码源=ctor字节 位点=0x6f250226
+  CNetCommandSyncStoreBoolean                      TD=0x6fb86fa0 码=0xa006d 子码=0x6d 码源=ctor字节 位点=0x6f250146
+  CNetCommandSyncStoreUnit                         TD=0x6fb86fcc 码=0xa006e 子码=0x6e 码源=ctor字节 位点=0x6f25036d
+  CNetCommandSyncStoreString                       TD=0x6fb86ff4 码=0xa006f 子码=0x6f 码源=ctor字节 位点=0x6f2502c5
+  CNetCommandSyncClearInteger                      TD=0x6fb87020 码=0xa0070 子码=0x70 码源=ctor字节 位点=0x6f250046
+  CNetCommandSyncClearReal                         TD=0x6fb8704c 码=0xa0071 子码=0x71 码源=ctor字节 位点=0x6f250086
+  CNetCommandSyncClearBoolean                      TD=0x6fb87074 码=0xa0072 子码=0x72 码源=ctor字节 位点=0x6f250006
+  CNetCommandSyncClearUnit                         TD=0x6fb870a0 码=0xa0073 子码=0x73 码源=ctor字节 位点=0x6f250106
+  CNetCommandSyncClearString                       TD=0x6fb870c8 码=0xa0074 子码=0x74 码源=ctor字节 位点=0x6f2500c6
+  CNetCommandPause                                 TD=0x6fb88b24 码=0xa0001 子码=0x1 码源=泵case 位点=0x6f27ed54
+  CNetCommandUnpause                               TD=0x6fb8ba60 码=0xa0002 子码=0x2 码源=泵case 位点=0x6f2fc352
+  CNetCommandGameSpeed                             TD=0x6fb8ba84 码=0xa0003 子码=0x3 码源=泵case 位点=0x6f2fa232
+  CNetCommandGameSpeedIncrement                    TD=0x6fb8baa8 码=0xa0004 子码=0x4 码源=泵case 位点=0x6f2fa3b2
+  CNetCommandGameSpeedDecrement                    TD=0x6fb8bad4 码=0xa0005 子码=0x5 码源=泵case 位点=0x6f2fa2f2
+  CNetCommandUnitBase                              TD=0x6fb8bb00 码=dynamic(0xa0000|arg) 子码=- 码源=动态ctor 位点=0x6f300da4
+  CNetCommandUnitOrderBasic                        TD=0x6fb8bb24 码=0xa0010 子码=0x10 码源=泵case 位点=0x6f2fb9a4
+  CNetCommandUnitOrderTargetPoint                  TD=0x6fb8bb4c 码=0xa0011 子码=0x11 码源=泵case 位点=0x6f2fbe92
+  CNetCommandUnitOrderTargetImage                  TD=0x6fb8bb7c 码=0xa0012 子码=0x12 码源=泵case 位点=0x6f2fbb98
+  CNetCommandUnitOrderTargetImage2                 TD=0x6fb8bbac 码=0xa0013 子码=0x13 码源=泵case 位点=0x6f2fbaa6
+  CNetCommandUnitOrderTargetImageFogged            TD=0x6fb8bbdc 码=0xa0014 子码=0x14 码源=泵case 位点=0x6f2fbd98
+  CNetCommandUnitOrderTargetImageFogged2           TD=0x6fb8bc10 码=0xa0015 子码=0x15 码源=泵case 位点=0x6f2fbca7
+  CNetCommandUnitSelectionModify                   TD=0x6fb8bc48 码=0xa0016 子码=0x16 码源=泵case 位点=0x6f2fc272
+  CNetCommandUnitDefineControlGroup                TD=0x6fb8bc78 码=0xa0017 子码=0x17 码源=泵case 位点=0x6f2fb8c2
+  CNetCommandUnitSelectControlGroup                TD=0x6fb8bca8 码=0xa0018 子码=0x18 码源=泵case 位点=0x6f2fc012
+  CNetCommandUnitSelectSubGroup                    TD=0x6fb8bcd8 码=0xa0019 子码=0x19 码源=泵case 位点=0x6f2fc0d2
+  CNetCommandUnitRefreshSubGroup                   TD=0x6fb8bd04 码=0xa001a 子码=0x1a 码源=泵case 位点=0x6f2fbf52
+  CNetCommandUnitSelectionEvent                    TD=0x6fb8bd34 码=0xa001b 子码=0x1b 码源=泵case 位点=0x6f2fc1a2
+  CNetCommandSelectableSelectionModify             TD=0x6fb8bd60 码=0xa001c 子码=0x1c 码源=泵case 位点=0x6f2faac2
+  CNetCommandReviveCancel                          TD=0x6fb8bd94 码=0xa001d 子码=0x1d 码源=泵case 位点=0x6f2fa932
+  CNetCommandTrainCancel                           TD=0x6fb8bdbc 码=0xa001e 子码=0x1e 码源=泵case 位点=0x6f2fb732
+  CNetCommandCheatBase                             TD=0x6fb8bde4 码=dynamic(0xa0000|arg) 子码=- 码源=动态ctor 位点=0x6f3003d4
+  CNetCommandCheatQuantityBase                     TD=0x6fb8be08 码=dynamic(0xa0000|arg) 子码=- 码源=动态ctor 位点=0x6f300744
+  CNetCommandCheatDefeat                           TD=0x6fb8be34 码=0xa0022 子码=0x22 码源=泵case 位点=0x6f2f93b2
+  CNetCommandCheatFastBuild                        TD=0x6fb8be5c 码=0xa0023 子码=0x23 码源=泵case 位点=0x6f2f9472
+  CNetCommandCheatFastDeath                        TD=0x6fb8be84 码=0xa0024 子码=0x24 码源=泵case 位点=0x6f2f9532
+  CNetCommandCheatFood                             TD=0x6fb8beac 码=0xa0025 子码=0x25 码源=泵case 位点=0x6f2f95f2
+  CNetCommandCheatGod                              TD=0x6fb8bed0 码=0xa0026 子码=0x26 码源=泵case 位点=0x6f2f96b2
+  CNetCommandCheatGold                             TD=0x6fb8bef4 码=0xa0027 子码=0x27 码源=泵case 位点=0x6f2f977d
+  CNetCommandCheatLumber                           TD=0x6fb8bf18 码=0xa0028 子码=0x28 码源=泵case 位点=0x6f2f983d
+  CNetCommandCheatMana                             TD=0x6fb8bf40 码=0xa0029 子码=0x29 码源=泵case 位点=0x6f2f98f2
+  CNetCommandCheatNoDefeat                         TD=0x6fb8bf64 码=0xa002a 子码=0x2a 码源=泵case 位点=0x6f2f99b2
+  CNetCommandCheatNoVictory                        TD=0x6fb8bf8c 码=0xa002b 子码=0x2b 码源=泵case 位点=0x6f2f9a72
+  CNetCommandCheatCooldown                         TD=0x6fb8bfb4 码=0xa0020 子码=0x20 码源=泵case 位点=0x6f2f9222
+  CNetCommandCheatCritter                          TD=0x6fb8bfdc 码=0xa0021 子码=0x21 码源=泵case 位点=0x6f2f92e2
+  CNetCommandCheatResearch                         TD=0x6fb8c004 码=0xa002c 子码=0x2c 码源=泵case 位点=0x6f2f9b32
+  CNetCommandCheatResources                        TD=0x6fb8c02c 码=0xa002d 子码=0x2d 码源=泵case 位点=0x6f2f9bfd
+  CNetCommandCheatSetTOD                           TD=0x6fb8c054 码=0xa002e 子码=0x2e 码源=泵case 位点=0x6f2f9cb7
+  CNetCommandCheatShowMap                          TD=0x6fb8c07c 码=0xa002f 子码=0x2f 码源=泵case 位点=0x6f2f9d72
+  CNetCommandCheatTechTree                         TD=0x6fb8c0a4 码=0xa0030 子码=0x30 码源=泵case 位点=0x6f2f9e32
+  CNetCommandCheatUpgrade                          TD=0x6fb8c0cc 码=0xa0031 子码=0x31 码源=泵case 位点=0x6f2f9ef2
+  CNetCommandCheatVictory                          TD=0x6fb8c0f4 码=0xa0032 子码=0x32 码源=泵case 位点=0x6f2f9fb2
+  CNetCommandTeamBase                              TD=0x6fb8c11c 码=dynamic(0xa0000|arg) 子码=- 码源=动态ctor 位点=0x6f300c84
+  CNetCommandTeamChangeAlliance                    TD=0x6fb8c140 码=0xa0050 子码=0x50 码源=泵case 位点=0x6f2fb402
+  CNetCommandTeamTradeResources                    TD=0x6fb8c16c 码=0xa0051 子码=0x51 码源=泵case 位点=0x6f2fb4c2
+  CNetCommandReplayBase                            TD=0x6fb8c198 码=dynamic(0xa0000|arg) 子码=- 码源=动态ctor 位点=0x6f300a44
+  CNetCommandReplayDataUncompressed                TD=0x6fb8c1bc 码=0xa0081 子码=0x81 码源=泵case 位点=0x6f300b14
+  CNetCommandReplayDataCompressed                  TD=0x6fb8c1ec 码=0xa0082 子码=0x82 码源=泵case 位点=0x6f300a84
+  CNetCommandReplayDataDone                        TD=0x6fb8c21c 码=0xa0083 子码=0x83 码源=泵case 位点=0x6f300ad4
+  CNetCommandReplayViewSpeedIncrement              TD=0x6fb8c244 码=0xa0084 子码=0x84 码源=泵case 位点=0x6f2fa7a2
+  CNetCommandReplayViewSpeedDecrement              TD=0x6fb8c278 码=0xa0085 子码=0x85 码源=泵case 位点=0x6f2fa6e2
+  [assert] 77 类全表；静态码类 70；无静态码=[]
+  [assert] 77 类全表；带静态码类 70（另 CNetCommandBase=动态 ctor or eax,0xa0000）
+
+== 表2 泵 FUN_6f3086a0 case 全表（子码→shim→类→栈ctor/读域体/fire尾/dtor→载荷原语）==
+  泵体唯一 caller=0x6f310c80（E-0178/E-0197）；直调位点 0x6f30919e(case 0x69)/0x6f3091cd(case 0x6a)（E-0178 零桥双证）
+  shim 结构（job-a 伪码）：小对象族=体内栈构造→读域体→param_4 门→fire 尾；Sync 大对象族=带内 ctor(FUN_6f250xxx)→读域→门→fire→dtor
+  case 0x01 shim=0x6f2fa430 类=CNetCommandPause                             栈ctor=- 读域=FUN_6f3136b0 fire=FUN_6f2fcf10 dtor=- 载荷=-
+  case 0x02 shim=0x6f2fc310 类=CNetCommandUnpause                           栈ctor=- 读域=FUN_6f313700 fire=FUN_6f2fd890 dtor=- 载荷=-
+  case 0x03 shim=0x6f2fa1f0 类=CNetCommandGameSpeed                         栈ctor=- 读域=FUN_6f313680 fire=FUN_6f2fce50 dtor=- 载荷=read_byte
+  case 0x04 shim=0x6f2fa370 类=CNetCommandGameSpeedIncrement                栈ctor=- 读域=FUN_6f3136a0 fire=FUN_6f2fced0 dtor=- 载荷=-
+  case 0x05 shim=0x6f2fa2b0 类=CNetCommandGameSpeedDecrement                栈ctor=- 读域=FUN_6f313690 fire=FUN_6f2fce90 dtor=- 载荷=-
+  case 0x07 shim=0x6f2fa9c0 类=CNetCommandSaveDone                          栈ctor=- 读域=FUN_6f3136f0 fire=FUN_6f2fd110 dtor=- 载荷=-
+  case 0x10 shim=0x6f2fb960 类=CNetCommandUnitOrderBasic                    栈ctor=- 读域=FUN_6f314070 fire=FUN_6f2fd5d0 dtor=- 载荷=read_word,read_dword,read_dword,read_dword
+  case 0x11 shim=0x6f2fbe30 类=CNetCommandUnitOrderTargetPoint              栈ctor=- 读域=FUN_6f314190 fire=FUN_6f2fd710 dtor=- 载荷=read_float(4B),read_float(4B)
+  case 0x12 shim=0x6f2fbb30 类=CNetCommandUnitOrderTargetImage              栈ctor=- 读域=FUN_6f3140e0 fire=FUN_6f2fd650 dtor=- 载荷=read_dword,read_dword
+  case 0x13 shim=0x6f2fba30 类=CNetCommandUnitOrderTargetImage2             栈ctor=- 读域=FUN_6f3140b0 fire=FUN_6f2fd610 dtor=- 载荷=read_dword,read_dword
+  case 0x14 shim=0x6f2fbd30 类=CNetCommandUnitOrderTargetImageFogged        栈ctor=- 读域=FUN_6f314140 fire=FUN_6f2fd6d0 dtor=- 载荷=read_dword,read_dword,read_dword,read_byte,read_float(4B),read_float(4B)
+  case 0x15 shim=0x6f2fbc20 类=CNetCommandUnitOrderTargetImageFogged2       栈ctor=- 读域=FUN_6f314110 fire=FUN_6f2fd690 dtor=- 载荷=read_dword,read_dword
+  case 0x16 shim=0x6f2fc230 类=CNetCommandUnitSelectionModify               栈ctor=- 读域=FUN_6f314250 fire=FUN_6f2fd850 dtor=- 载荷=read_byte,read_word,array_prep,read_dword,read_dword
+  case 0x17 shim=0x6f2fb880 类=CNetCommandUnitDefineControlGroup            栈ctor=- 读域=FUN_6f314000 fire=FUN_6f2fd590 dtor=- 载荷=read_byte,read_word,array_prep,read_dword,read_dword
+  case 0x18 shim=0x6f2fbfd0 类=CNetCommandUnitSelectControlGroup            栈ctor=- 读域=FUN_6f3141d0 fire=FUN_6f2fd790 dtor=- 载荷=read_byte,read_byte
+  case 0x19 shim=0x6f2fc090 类=CNetCommandUnitSelectSubGroup                栈ctor=- 读域=FUN_6f3141f0 fire=FUN_6f2fd7d0 dtor=- 载荷=read_dword,read_dword,read_dword
+  case 0x1a shim=0x6f2fbf10 类=CNetCommandUnitRefreshSubGroup               栈ctor=- 读域=FUN_6f3141c0 fire=FUN_6f2fd750 dtor=- 载荷=-
+  case 0x1b shim=0x6f2fc160 类=CNetCommandUnitSelectionEvent                栈ctor=- 读域=FUN_6f314220 fire=FUN_6f2fd810 dtor=- 载荷=read_byte,read_dword,read_dword
+  case 0x1c shim=0x6f2faa80 类=CNetCommandSelectableSelectionModify         栈ctor=- 读域=FUN_6f313fa0 fire=FUN_6f2fd150 dtor=- 载荷=read_byte,read_dword,read_dword
+  case 0x1d shim=0x6f2fa8f0 类=CNetCommandReviveCancel                      栈ctor=- 读域=FUN_6f313f80 fire=FUN_6f2fd090 dtor=- 载荷=read_dword,read_dword
+  case 0x1e shim=0x6f2fb6f0 类=CNetCommandTrainCancel                       栈ctor=- 读域=FUN_6f313fd0 fire=FUN_6f2fd510 dtor=- 载荷=read_byte,read_dword
+  case 0x20 shim=0x6f2f91e0 类=CNetCommandCheatCooldown                     栈ctor=- 读域=FUN_6f3147c0 fire=FUN_6f2fc910 dtor=- 载荷=-
+  case 0x21 shim=0x6f2f92a0 类=CNetCommandCheatCritter                      栈ctor=- 读域=FUN_6f3147d0 fire=FUN_6f2fc950 dtor=- 载荷=read_dword,read_dword
+  case 0x22 shim=0x6f2f9370 类=CNetCommandCheatDefeat                       栈ctor=- 读域=FUN_6f3147f0 fire=FUN_6f2fc990 dtor=- 载荷=-
+  case 0x23 shim=0x6f2f9430 类=CNetCommandCheatFastBuild                    栈ctor=- 读域=FUN_6f314800 fire=FUN_6f2fc9d0 dtor=- 载荷=-
+  case 0x24 shim=0x6f2f94f0 类=CNetCommandCheatFastDeath                    栈ctor=- 读域=FUN_6f314810 fire=FUN_6f2fca10 dtor=- 载荷=-
+  case 0x25 shim=0x6f2f95b0 类=CNetCommandCheatFood                         栈ctor=- 读域=FUN_6f314820 fire=FUN_6f2fca50 dtor=- 载荷=-
+  case 0x26 shim=0x6f2f9670 类=CNetCommandCheatGod                          栈ctor=- 读域=FUN_6f314830 fire=FUN_6f2fca90 dtor=- 载荷=-
+  case 0x27 shim=0x6f2f9730 类=CNetCommandCheatGold                         栈ctor=- 读域=FUN_6f314840 fire=FUN_6f2fcad0 dtor=- 载荷=read_byte,read_dword
+  case 0x28 shim=0x6f2f97f0 类=CNetCommandCheatLumber                       栈ctor=- 读域=FUN_6f314860 fire=FUN_6f2fcb10 dtor=- 载荷=read_byte,read_dword
+  case 0x29 shim=0x6f2f98b0 类=CNetCommandCheatMana                         栈ctor=- 读域=FUN_6f314880 fire=FUN_6f2fcb50 dtor=- 载荷=-
+  case 0x2a shim=0x6f2f9970 类=CNetCommandCheatNoDefeat                     栈ctor=- 读域=FUN_6f314890 fire=FUN_6f2fcb90 dtor=- 载荷=-
+  case 0x2b shim=0x6f2f9a30 类=CNetCommandCheatNoVictory                    栈ctor=- 读域=FUN_6f3148a0 fire=FUN_6f2fcbd0 dtor=- 载荷=-
+  case 0x2c shim=0x6f2f9af0 类=CNetCommandCheatResearch                     栈ctor=- 读域=FUN_6f3148d0 fire=FUN_6f2fcc10 dtor=- 载荷=-
+  case 0x2d shim=0x6f2f9bb0 类=CNetCommandCheatResources                    栈ctor=- 读域=FUN_6f3148e0 fire=FUN_6f2fcc50 dtor=- 载荷=read_byte,read_dword
+  case 0x2e shim=0x6f2f9c70 类=CNetCommandCheatSetTOD                       栈ctor=- 读域=FUN_6f314900 fire=FUN_6f2fcc90 dtor=- 载荷=read_float(4B)
+  case 0x2f shim=0x6f2f9d30 类=CNetCommandCheatShowMap                      栈ctor=- 读域=FUN_6f314910 fire=FUN_6f2fccd0 dtor=- 载荷=-
+  case 0x30 shim=0x6f2f9df0 类=CNetCommandCheatTechTree                     栈ctor=- 读域=FUN_6f314920 fire=FUN_6f2fcd10 dtor=- 载荷=-
+  case 0x31 shim=0x6f2f9eb0 类=CNetCommandCheatUpgrade                      栈ctor=- 读域=FUN_6f314930 fire=FUN_6f2fcd50 dtor=- 载荷=-
+  case 0x32 shim=0x6f2f9f70 类=CNetCommandCheatVictory                      栈ctor=- 读域=FUN_6f314940 fire=FUN_6f2fcd90 dtor=- 载荷=-
+  case 0x50 shim=0x6f2fb3c0 类=CNetCommandTeamChangeAlliance                栈ctor=- 读域=FUN_6f314b00 fire=FUN_6f2fd410 dtor=- 载荷=read_byte,read_dword
+  case 0x51 shim=0x6f2fb480 类=CNetCommandTeamTradeResources                栈ctor=- 读域=FUN_6f314b20 fire=FUN_6f2fd450 dtor=- 载荷=read_byte,read_dword,read_dword
+  case 0x60 shim=0x6f2fa4f0 类=CNetCommandPlayerChatMatch                   栈ctor=- 读域=FUN_6f313870 fire=FUN_6f2fcf50 dtor=- 载荷=read_dword,read_dword
+  case 0x61 shim=0x6f2fa5e0 类=CNetCommandPlayerEndCinematic                栈ctor=- 读域=FUN_6f3138b0 fire=FUN_6f2fcf90 dtor=- 载荷=-
+  case 0x62 shim=0x6f2fa820 类=CNetCommandResumeTriggerExec                 栈ctor=- 读域=FUN_6f3138c0 fire=FUN_6f2fd050 dtor=- 载荷=read_dword,read_dword,read_dword
+  case 0x63 shim=0x6f2fb7b0 类=CNetCommandTriggerSyncReady                  栈ctor=- 读域=FUN_6f313b10 fire=FUN_6f2fd550 dtor=- 载荷=read_dword,read_dword
+  case 0x64 shim=0x6f2fb550 类=CNetCommandTrackableHit                      栈ctor=- 读域=FUN_6f313ad0 fire=FUN_6f2fd490 dtor=- 载荷=read_dword,read_dword
+  case 0x65 shim=0x6f2fb620 类=CNetCommandTrackableTrack                    栈ctor=- 读域=FUN_6f313af0 fire=FUN_6f2fd4d0 dtor=- 载荷=read_dword,read_dword
+  case 0x66 shim=0x6f2fab50 类=CNetCommandShowSkill                         栈ctor=- 读域=FUN_6f3138f0 fire=FUN_6f2fd190 dtor=- 载荷=-
+  case 0x67 shim=0x6f2fac10 类=CNetCommandShowSubmenu                       栈ctor=- 读域=FUN_6f313900 fire=FUN_6f2fd1d0 dtor=- 载荷=-
+  case 0x68 shim=0x6f2f9050 类=CNetCommandAllyPing                          栈ctor=- 读域=FUN_6f3137b0 fire=FUN_6f2fc890 dtor=- 载荷=read_float(4B),read_float(4B),read_float(4B)
+  case 0x69 shim=0x6f2fa030 类=CNetCommandDialogButtonClick                 栈ctor=- 读域=? fire=FUN_6f2fcdd0形(0x69/0x6a 直用) dtor=- 载荷=-
+  case 0x6a shim=0x6f2fa110 类=CNetCommandDialogClick                       栈ctor=- 读域=? fire=FUN_6f2fcdd0形(0x69/0x6a 直用) dtor=- 载荷=-
+  case 0x6b shim=0x6f2fb150 类=CNetCommandSyncStoreInteger                  栈ctor=FUN_6f250180 读域=FUN_6f3139f0 fire=FUN_6f2fd350 dtor=FUN_6f2033f0 载荷=read_dword
+  case 0x6c shim=0x6f2fb210 类=CNetCommandSyncStoreReal                     栈ctor=FUN_6f2501f0 读域=FUN_6f313a10 fire=FUN_6f2fd390 dtor=FUN_6f203480 载荷=read_float(4B)
+  case 0x6d shim=0x6f2fb090 类=CNetCommandSyncStoreBoolean                  栈ctor=FUN_6f250110 读域=FUN_6f3139d0 fire=FUN_6f2fd310 dtor=FUN_6f203360 载荷=read_dword
+  case 0x6e shim=0x6f2fb2d0 类=CNetCommandSyncStoreUnit                     栈ctor=FUN_6f250330 读域=FUN_6f313a90 fire=FUN_6f2fd3d0 dtor=FUN_6f2035a0 载荷=read_dword
+  case 0x70 shim=0x6f2fadc0 类=CNetCommandSyncClearInteger                  栈ctor=- 读域=FUN_6f313990 fire=FUN_6f2fd250 dtor=- 载荷=-
+  case 0x71 shim=0x6f2faeb0 类=CNetCommandSyncClearReal                     栈ctor=- 读域=FUN_6f3139a0 fire=FUN_6f2fd290 dtor=- 载荷=-
+  case 0x72 shim=0x6f2facd0 类=CNetCommandSyncClearBoolean                  栈ctor=- 读域=FUN_6f313980 fire=FUN_6f2fd210 dtor=- 载荷=-
+  case 0x73 shim=0x6f2fafa0 类=CNetCommandSyncClearUnit                     栈ctor=- 读域=FUN_6f3139c0 fire=FUN_6f2fd2d0 dtor=- 载荷=-
+  case 0x75 shim=0x6f2f9120 类=CNetCommandArrowKey                          栈ctor=- 读域=FUN_6f3137e0 fire=FUN_6f2fc8d0 dtor=- 载荷=read_byte
+  case 0x84 shim=0x6f2fa760 类=CNetCommandReplayViewSpeedIncrement          栈ctor=- 读域=FUN_6f314c90 fire=FUN_6f2fd010 dtor=- 载荷=-
+  case 0x85 shim=0x6f2fa6a0 类=CNetCommandReplayViewSpeedDecrement          栈ctor=- 读域=FUN_6f314c80 fire=FUN_6f2fcfd0 dtor=- 载荷=-
+  case 0x06 内联构造 CNetCommandSave::vftable 码=0xa0006 助体=0x6f3136c0 fire=栈上构造+FUN_6f3136c0
+  case 0x81 内联构造 CNetCommandReplayDataUncompressed::vftable 码=0xa0081 助体=0x6f314c70 fire=FUN_6f314c70(+param_2==1&&发送者0→FUN_6f310b70)
+  case 0x82 内联构造 CNetCommandReplayDataCompressed::vftable 码=0xa0082 助体=0x6f314c50 fire=FUN_6f314c50(+param_2==1&&发送者0→FUN_6f310b70)
+  case 0x83 内联构造 (CNetCommandReplayDataDone，无栈构造) 码=0xa0083 助体=0x6f314c60 fire=FUN_6f314c60(+param_2==1&&发送者0→FUN_6f310c70)
+  缺席子码：0x08-0x0f/0x1f/0x33-0x4f/0x52-0x5f/0x6f/0x74/0x76-0x80/0x86-0xff → default=退出整包循环（Ghidra 伪码 default: goto 出循环）
+  [assert] case 表 64 shim + 4 内联 = 68 分支；case 0x69→FUN_6f2fa030/0x6a→FUN_6f2fa110 与 E-0178 两站对合
+
+== 表3 读域函数族全表（载荷原语序列；伪码全文在 job-e raw）==
+  FUN_6f3136b0 (case 0x01 CNetCommandPause): (无显式原语→看伪码)
+  FUN_6f313700 (case 0x02 CNetCommandUnpause): (无显式原语→看伪码)
+  FUN_6f313680 (case 0x03 CNetCommandGameSpeed): read_byte
+  FUN_6f3136a0 (case 0x04 CNetCommandGameSpeedIncrement): (无显式原语→看伪码)
+  FUN_6f313690 (case 0x05 CNetCommandGameSpeedDecrement): (无显式原语→看伪码)
+  FUN_6f3136f0 (case 0x07 CNetCommandSaveDone): (无显式原语→看伪码)
+  FUN_6f314070 (case 0x10 CNetCommandUnitOrderBasic): read_word,read_dword,read_dword,read_dword
+  FUN_6f314190 (case 0x11 CNetCommandUnitOrderTargetPoint): read_float(4B),read_float(4B)
+  FUN_6f3140e0 (case 0x12 CNetCommandUnitOrderTargetImage): read_dword,read_dword
+  FUN_6f3140b0 (case 0x13 CNetCommandUnitOrderTargetImage2): read_dword,read_dword
+  FUN_6f314140 (case 0x14 CNetCommandUnitOrderTargetImageFogged): read_dword,read_dword,read_dword,read_byte,read_float(4B),read_float(4B)
+  FUN_6f314110 (case 0x15 CNetCommandUnitOrderTargetImageFogged2): read_dword,read_dword
+  FUN_6f314250 (case 0x16 CNetCommandUnitSelectionModify): read_byte,read_word,array_prep,read_dword,read_dword
+  FUN_6f314000 (case 0x17 CNetCommandUnitDefineControlGroup): read_byte,read_word,array_prep,read_dword,read_dword
+  FUN_6f3141d0 (case 0x18 CNetCommandUnitSelectControlGroup): read_byte,read_byte
+  FUN_6f3141f0 (case 0x19 CNetCommandUnitSelectSubGroup): read_dword,read_dword,read_dword
+  FUN_6f3141c0 (case 0x1a CNetCommandUnitRefreshSubGroup): (无显式原语→看伪码)
+  FUN_6f314220 (case 0x1b CNetCommandUnitSelectionEvent): read_byte,read_dword,read_dword
+  FUN_6f313fa0 (case 0x1c CNetCommandSelectableSelectionModify): read_byte,read_dword,read_dword
+  FUN_6f313f80 (case 0x1d CNetCommandReviveCancel): read_dword,read_dword
+  FUN_6f313fd0 (case 0x1e CNetCommandTrainCancel): read_byte,read_dword
+  FUN_6f3147c0 (case 0x20 CNetCommandCheatCooldown): (无显式原语→看伪码)
+  FUN_6f3147d0 (case 0x21 CNetCommandCheatCritter): read_dword,read_dword
+  FUN_6f3147f0 (case 0x22 CNetCommandCheatDefeat): (无显式原语→看伪码)
+  FUN_6f314800 (case 0x23 CNetCommandCheatFastBuild): (无显式原语→看伪码)
+  FUN_6f314810 (case 0x24 CNetCommandCheatFastDeath): (无显式原语→看伪码)
+  FUN_6f314820 (case 0x25 CNetCommandCheatFood): (无显式原语→看伪码)
+  FUN_6f314830 (case 0x26 CNetCommandCheatGod): (无显式原语→看伪码)
+  FUN_6f314840 (case 0x27 CNetCommandCheatGold): read_byte,read_dword
+  FUN_6f314860 (case 0x28 CNetCommandCheatLumber): read_byte,read_dword
+  FUN_6f314880 (case 0x29 CNetCommandCheatMana): (无显式原语→看伪码)
+  FUN_6f314890 (case 0x2a CNetCommandCheatNoDefeat): (无显式原语→看伪码)
+  FUN_6f3148a0 (case 0x2b CNetCommandCheatNoVictory): (无显式原语→看伪码)
+  FUN_6f3148d0 (case 0x2c CNetCommandCheatResearch): (无显式原语→看伪码)
+  FUN_6f3148e0 (case 0x2d CNetCommandCheatResources): read_byte,read_dword
+  FUN_6f314900 (case 0x2e CNetCommandCheatSetTOD): read_float(4B)
+  FUN_6f314910 (case 0x2f CNetCommandCheatShowMap): (无显式原语→看伪码)
+  FUN_6f314920 (case 0x30 CNetCommandCheatTechTree): (无显式原语→看伪码)
+  FUN_6f314930 (case 0x31 CNetCommandCheatUpgrade): (无显式原语→看伪码)
+  FUN_6f314940 (case 0x32 CNetCommandCheatVictory): (无显式原语→看伪码)
+  FUN_6f314b00 (case 0x50 CNetCommandTeamChangeAlliance): read_byte,read_dword
+  FUN_6f314b20 (case 0x51 CNetCommandTeamTradeResources): read_byte,read_dword,read_dword
+  FUN_6f313870 (case 0x60 CNetCommandPlayerChatMatch): read_dword,read_dword
+  FUN_6f3138b0 (case 0x61 CNetCommandPlayerEndCinematic): (无显式原语→看伪码)
+  FUN_6f3138c0 (case 0x62 CNetCommandResumeTriggerExec): read_dword,read_dword,read_dword
+  FUN_6f313b10 (case 0x63 CNetCommandTriggerSyncReady): read_dword,read_dword
+  FUN_6f313ad0 (case 0x64 CNetCommandTrackableHit): read_dword,read_dword
+  FUN_6f313af0 (case 0x65 CNetCommandTrackableTrack): read_dword,read_dword
+  FUN_6f3138f0 (case 0x66 CNetCommandShowSkill): (无显式原语→看伪码)
+  FUN_6f313900 (case 0x67 CNetCommandShowSubmenu): (无显式原语→看伪码)
+  FUN_6f3137b0 (case 0x68 CNetCommandAllyPing): read_float(4B),read_float(4B),read_float(4B)
+  FUN_6f3139f0 (case 0x6b CNetCommandSyncStoreInteger): read_dword
+  FUN_6f313a10 (case 0x6c CNetCommandSyncStoreReal): read_float(4B)
+  FUN_6f3139d0 (case 0x6d CNetCommandSyncStoreBoolean): read_dword
+  FUN_6f313a90 (case 0x6e CNetCommandSyncStoreUnit): read_dword
+  FUN_6f313990 (case 0x70 CNetCommandSyncClearInteger): (无显式原语→看伪码)
+  FUN_6f3139a0 (case 0x71 CNetCommandSyncClearReal): (无显式原语→看伪码)
+  FUN_6f313980 (case 0x72 CNetCommandSyncClearBoolean): (无显式原语→看伪码)
+  FUN_6f3139c0 (case 0x73 CNetCommandSyncClearUnit): (无显式原语→看伪码)
+  FUN_6f3137e0 (case 0x75 CNetCommandArrowKey): read_byte
+  FUN_6f314c90 (case 0x84 CNetCommandReplayViewSpeedIncrement): (无显式原语→看伪码)
+  FUN_6f314c80 (case 0x85 CNetCommandReplayViewSpeedDecrement): (无显式原语→看伪码)
+  FUN_6f312a40 (0x6f312a40, 非shim直挂/辅助): -
+  FUN_6f3136c0 (0x6f3136c0, 非shim直挂/辅助): -
+  FUN_6f314bb0 (0x6f314bb0, 非shim直挂/辅助): read_word
+
+== 表4 发送侧全表 ==
+  FUN_6f30f1b0（命令/消息→turn 缓冲追加原语，0x400 上限门）callers=67
+    0x6f24d990 [打包带]
+    0x6f24db00 [打包带]
+    0x6f24dc70 [打包带]
+    0x6f24dde0 [打包带]
+    0x6f24df50 [打包带]
+    0x6f24e0c0 [打包带]
+    0x6f24e230 [打包带]
+    0x6f24e3a0 [打包带]
+    0x6f24e510 [打包带]
+    0x6f24e680 [打包带]
+    0x6f24e7f0 [打包带]
+    0x6f24e960 [打包带]
+    0x6f24ead0 [打包带]
+    0x6f24ec40 [打包带]
+    0x6f24edb0 [打包带]
+    0x6f24ef10 [打包带]
+    0x6f24f080 [打包带]
+    0x6f24f1f0 [打包带]
+    0x6f24f360 [打包带]
+    0x6f24f4d0 [打包带]
+    0x6f24f630 [打包带]
+    0x6f24f7a0 [打包带]
+    0x6f24f910 [打包带]
+    0x6f24fa80 [打包带]
+    0x6f27df60 [ESC恢复]
+    0x6f3490f0 [0x6f349带]
+    0x6f349260 [0x6f349带]
+    0x6f3493d0 [0x6f349带]
+    0x6f349540 [0x6f349带]
+    0x6f3496b0 [0x6f349带]
+    0x6f35a6f0 [0x6f35a带]
+    0x6f35a860 [0x6f35a带]
+    0x6f35a9d0 [0x6f35a带]
+    0x6f35ab40 [0x6f35a带]
+    0x6f35acb0 [0x6f35a带]
+    0x6f35ae20 [0x6f35a带]
+    0x6f35af90 [0x6f35a带]
+    0x6f35b100 [0x6f35a带]
+    0x6f35b270 [0x6f35a带]
+    0x6f35b3e0 [0x6f35a带]
+    0x6f35b550 [0x6f35a带]
+    0x6f35b6c0 [0x6f35a带]
+    0x6f35b830 [0x6f35a带]
+    0x6f35b9a0 [0x6f35a带]
+    0x6f35bb10 [0x6f35a带]
+    0x6f35bc80 [0x6f35a带]
+    0x6f35bdf0 [0x6f35a带]
+    0x6f35bf60 [0x6f35a带]
+    0x6f35c0d0 [0x6f35a带]
+    0x6f37cf50 [0x6f37c带]
+    0x6f37d0c0 [0x6f37c带]
+    0x6f37d230 [0x6f37c带]
+    0x6f699950 [0x6f699带]
+    0x6f699ac0 [0x6f699带]
+    0x6f699c30 [0x6f699带]
+    0x6f699da0 [0x6f699带]
+    0x6f699f10 [0x6f699带]
+    0x6f69a080 [0x6f699带]
+    0x6f69a1f0 [0x6f699带]
+    0x6f69a360 [0x6f699带]
+    0x6f69a4d0 [0x6f699带]
+    0x6f69a640 [0x6f699带]
+    0x6f69a7b0 [0x6f699带]
+    0x6f69a920 [0x6f699带]
+    0x6f69aa90 [0x6f699带]
+    0x6f69ac00 [0x6f699带]
+    0x6f69ad70 [0x6f699带]
+  发送对：FUN_6f252400(打包0x6f24dc70+序列化0x6f313ba0)←FUN_6f2107d0←FUN_6f222600
+          FUN_6f252560(打包0x6f24dde0+序列化0x6f313be0)←FUN_6f210800←FUN_6f222600
+  暂停发送：Pause ctor 位点 0x6f27ed54∈FUN_6f27ed20←{0x6f284b10,0x6f284c60,0x6f351d50}
+  ESC 恢复 0x6f27df60 callers={0x6f284b10,0x6f284c60,0x6f351d50,0x6f38ba80,0x6f38bbf0,0x6f38bd50,0x6f38bf00,0x6f3a53b0(E-0192 MainPanel case0)}
+  直构造：FUN_6f6a0060(UnitOrderTargetImage 内联)←0x6f3ae810；FUN_6f8a9eb0(AllyPing)←{0x6f8a4f40,0x6f8a4fa0,0x6f8a9e60}
+  打包带代表 callers：0x6f24d990←0x6f2522d0；0x6f3490f0←0x6f3512d0；0x6f35a6f0←0x6f35a360
+
+== 表5 泵门与上游 ==
+  FUN_6f30e460(subcode)：case1/2/6→keep 仅当 FUN_6f249330()==0（=0x2a8 槽为0）；case0x62/0x68/0x69/0x6a→keep；其余→drop
+    门仅在泵 param_2==0 分支生效；param_2!=0（录像/普通路）全通——case0x81/0x82 内 param_2==1&&发送者==0 走录像带
+  FUN_6f30c590→FUN_6f30c1f0：哈希查表 [env+0x1c]+(([env+0x24]&key&0xff)*0xc) 链桶，返回记录；泵取 *(byte*)(记录+0x36)（发送者字节，obj+0x15 同源，日志 from %u）
+  上游链：0x6f30ade0(0xf3c/0xf40 记录走查带)→FUN_6f3098d0(20759B)→FUN_6f310c80(2002B 泵宿主)→FUN_6f3086a0(泵 4185B)
+  FUN_6f1c3330(code)=*(u32*)(this+0x58+code*4)——槽表读（E-0109/E-0145 消息码 0..0xc<0xd 路径）
+  FUN_6f30b460=构造 CNetEventSaveComplete（vt 栈对象+0x40090096）——save 流程事件尾
+
+== 表6 桥 read_bytes 桥核（活档字节=零桥文件字节）==
+  0x6f24fd30 80B complete=True 文件对合=True
+  0x6f24fd80 80B complete=True 文件对合=True
+  0x6f24fdd0 80B complete=True 文件对合=True
+  0x6f24fcf0 64B complete=True 文件对合=True
+  0x6f2fa05c 32B complete=True 文件对合=True
+  0x6f3098d0 16B complete=True 文件对合=True
+  0x6f3086a0 16B complete=True 文件对合=True
+  [assert] read_bytes 7/7 文件对合
+
+== 表7 独立 ctor 带（发送侧构造，0x6f24fc70..0x6f25036d）零桥解码 ==
+  0x6f24fd1d CNetCommandBase                              码=- <or eax,0xa0000=码取参>
+  0x6f24fec4 CNetCommandSave                              码=- <or eax,0xa0000=码取参>
+  0x6f24ff14 CNetCommandSaveDone                          码=- <or eax,0xa0000=码取参>
+  0x6f24ffb4 CNetCommandSyncCacheBase                     码=- <or eax,0xa0000=码取参>
+  0x6f250006 CNetCommandSyncClearBoolean                  码=0xa0072 <or eax,0xa0000=码取参>
+  0x6f250046 CNetCommandSyncClearInteger                  码=0xa0070 
+  0x6f250086 CNetCommandSyncClearReal                     码=0xa0071 
+  0x6f2500c6 CNetCommandSyncClearString                   码=0xa0074 
+  0x6f250106 CNetCommandSyncClearUnit                     码=0xa0073 
+  0x6f250146 CNetCommandSyncStoreBoolean                  码=0xa006d 
+  0x6f2501b6 CNetCommandSyncStoreInteger                  码=0xa006b 
+  0x6f250226 CNetCommandSyncStoreReal                     码=0xa006c 
+  0x6f2502c5 CNetCommandSyncStoreString                   码=0xa006f 
+  0x6f25036d CNetCommandSyncStoreUnit                     码=0xa006e 
+
+== 未决 ==
+  1) 泵记录哈希（env+0x1c 桶表）记录+0x36 字节的完整语义（发送者读出为中证，日志 from %u 与 <0xd 门对合）
+  2) param_2 三分支（0=门控/1=录像捕获/其他）的调用方实参来源（FUN_6f310c80 的 caller 0x6f3098d0 20KB 体未逐段）
+  3) 打包带 24 体与 0x6f349/0x6f35a/0x6f37c/0x6f699 带逐体命令归型（代表体已投：0x6f24d990/0x6f3490f0/0x6f35a6f0 在 job-d raw）
+  4) FUN_6f0527b0（read_float? 候选）/FUN_6f04d420（read_word）体级确认未投

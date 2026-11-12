@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0210 面2 job-a：命令泵 FUN_6f3086a0 全 case 消费体批量反编译（case→体 VA 源=E-0178 raw 复用伪码；命令码源=零桥扫描 e0210-zero-bridge.txt）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f2fa430", "0x6f2fc310", "0x6f2fa1f0", "0x6f2fa370", "0x6f2fa2b0", "0x6f2fa9c0", "0x6f2fb960", "0x6f2fbe30", "0x6f2fbb30", "0x6f2fba30", "0x6f2fbd30", "0x6f2fbc20", "0x6f2fc230", "0x6f2fb880", "0x6f2fbfd0", "0x6f2fc090"] } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f2fbf10", "0x6f2fc160", "0x6f2faa80", "0x6f2fa8f0", "0x6f2fb6f0", "0x6f2f91e0", "0x6f2f92a0", "0x6f2f9370", "0x6f2f9430", "0x6f2f94f0", "0x6f2f95b0", "0x6f2f9670", "0x6f2f9730", "0x6f2f97f0", "0x6f2f98b0", "0x6f2f9970"] } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f2f9a30", "0x6f2f9af0", "0x6f2f9bb0", "0x6f2f9c70", "0x6f2f9d30", "0x6f2f9df0", "0x6f2f9eb0", "0x6f2f9f70", "0x6f2fb3c0", "0x6f2fb480", "0x6f2fa4f0", "0x6f2fa5e0", "0x6f2fa820", "0x6f2fb7b0", "0x6f2fb550", "0x6f2fb620"] } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f2fab50", "0x6f2fac10", "0x6f2f9050", "0x6f2fb150", "0x6f2fb210", "0x6f2fb090", "0x6f2fb2d0", "0x6f2fadc0", "0x6f2faeb0", "0x6f2facd0", "0x6f2fafa0", "0x6f2f9120", "0x6f2fa760", "0x6f2fa6a0", "0x6f3136c0", "0x6f314c50"] } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f314c60", "0x6f314c70", "0x6f310b70", "0x6f310c70", "0x6f30c590", "0x6f30e460", "0x6f30b460"] } }
+  ]
+}
