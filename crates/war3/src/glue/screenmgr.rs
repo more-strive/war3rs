@@ -315,8 +315,17 @@ impl GlueMgr {
         if let Some(defs) = defs {
             // FDF 装载：子帧挂屏根（定义树侧挂 + 运行时 SetParent 双工位）。
             let top = self.arena.attach_defs(frame, defs);
-            // GLUE* 控件族路由（派生表兜底，E-0030/E-0053⑥/E-0108⑤）。
-            for id in &top {
+            // 全子树收集（GLUE 按钮在 depth3-4 的 Backdrop 之下——E-0166 语料树）。
+            let mut all: Vec<FrameId> = top.clone();
+            let mut queue = std::collections::VecDeque::from(top);
+            while let Some(id) = queue.pop_front() {
+                for c in self.arena.children(id) {
+                    all.push(c);
+                    queue.push_back(c);
+                }
+            }
+            // GLUE* 控件族路由（派生表兜底，E-0030/E-0053⑥/E-0108⑤）+ 名绑定。
+            for id in &all {
                 let kind = self
                     .arena
                     .body(*id)
