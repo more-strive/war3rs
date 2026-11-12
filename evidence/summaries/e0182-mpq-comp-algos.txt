@@ -1,0 +1,2120 @@
+# E-0182 MPQ 压缩三槽算法体与分发表位语义（零桥）
+- Storm.dll sha256 f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（image_base 0x15000000；VA=RVA+0x15000000）
+
+## 1. FUN_15015820 全体（0x40/0x80 共享被调）（RVA 0x15820..0x15a00）
+  015820  push     ebp
+  015821  mov      ebp, esp
+  015823  sub      esp, 0x24
+  015826  mov      eax, [ebp+0xc]
+  015829  push     ebx
+  01582a  mov      ebx, [ebp+0x10]
+  01582d  push     esi
+  01582e  push     edi
+  01582f  mov      edi, edx
+  015831  mov      [ebp-0x1c], 0x2c
+  015838  mov      edx, [ebp+0x8]
+  01583b  mov      esi, ecx
+  01583d  add      eax, edx
+  01583f  mov      [ebp-0x14], edx
+  015842  add      edx, 0x2
+  015845  mov      [ebp-0x4], edi
+  015848  xor      ecx, ecx
+  01584a  mov      [ebp-0x8], esi
+  01584d  mov      [ebp-0x10], eax
+  015850  mov      [ebp-0x18], 0x2c
+  015857  test     ebx, ebx
+  015859  je       0x15887
+  01585b  jmp      0x15860
+  01585d  lea      ecx, [ecx]
+  015860  movsx    eax, word [edx]
+  015863  add      edx, 0x2
+  015866  mov      [ebp+ecx*4+-0x24], eax
+  01586a  cmp      edi, 0x2
+  01586d  jcc32    0x1592b
+  015873  mov      [esi], r16:eax
+  015876  sub      edi, 0x2
+  015879  inc      ecx
+  01587a  mov      [ebp-0x4], edi
+  01587d  add      esi, 0x2
+  015880  cmp      ecx, ebx
+  015882  jb       0x15860
+  015884  mov      eax, [ebp-0x10]
+  015887  lea      ecx, [ebx-0x1]
+  01588a  mov      [ebp+0xc], ecx
+  01588d  cmp      edx, eax
+  01588f  jcc32    0x1592b
+  015895  cmp      ebx, 0x2
+  015898  jne      0x158a6
+  01589a  xor      eax, eax
+  01589c  test     ecx, ecx
+  01589e  sete     eax
+  0158a1  mov      ecx, eax
+  0158a3  mov      [ebp+0xc], ecx
+  0158a6  mov      ebx, [edx]
+  0158a8  inc      edx
+  0158a9  mov      [ebp+0x8], edx
+  0158ac  test     ebx, ebx
+  0158ae  jcc32    0x15939
+  0158b4  movzx    eax, byte ebx
+  0158b7  and      eax, 0x7f
+  0158ba  sub      eax, 0x0
+  0158bd  je       0x158fc
+  0158bf  dec      eax
+  0158c0  je       0x158d2
+  0158c2  dec      eax
+  0158c3  jne      0x1591f
+  0158c5  add      [ebp+ecx*4+-0x1c], 0xf8
+  0158ca  jns      0x158e6
+  0158cc  mov      [ebp+ecx*4+-0x1c], eax
+  0158d0  jmp      0x158e6
+  0158d2  add      [ebp+ecx*4+-0x1c], 0x8
+  0158d7  cmp      [ebp+ecx*4+-0x1c], 0x58
+  0158dc  jle      0x158e6
+  0158de  mov      [ebp+ecx*4+-0x1c], 0x58
+  0158e6  mov      ebx, [ebp+0x10]
+  0158e9  cmp      ebx, 0x2
+  0158ec  jne      0x15922
+  0158ee  xor      eax, eax
+  0158f0  test     ecx, ecx
+  0158f2  sete     eax
+  0158f5  mov      ecx, eax
+  0158f7  mov      [ebp+0xc], ecx
+  0158fa  jmp      0x15922
+  0158fc  mov      eax, [ebp+ecx*4+-0x1c]
+  015900  test     eax, eax
+  015902  je       0x15909
+  015904  dec      eax
+  015905  mov      [ebp+ecx*4+-0x1c], eax
+  015909  cmp      edi, 0x2
+  01590c  jb       0x1592b
+  01590e  mov      r16:eax, [ebp*4]
+  015913  mov      [esi], r16:eax
+  015916  add      esi, 0x2
+  015919  sub      edi, 0x2
+  01591c  mov      [ebp-0x4], edi
+  01591f  mov      ebx, [ebp+0x10]
+  015922  cmp      edx, [ebp-0x10]
+  015925  jcc32    0x15895
+  01592b  sub      esi, [ebp-0x8]
+  01592e  pop      edi
+  01592f  mov      eax, esi
+  015931  pop      esi
+  015932  pop      ebx
+  015933  mov      esp, ebp
+  015935  pop      ebp
+  015936  ret      0xc
+  015939  lea      eax, [ecx*4+0x0]
+  015940  mov      [ebp-0xc], eax
+  015943  mov      eax, [ebp+eax+-0x1c]
+  015947  mov      edi, [eax*4+0x15042b50]
+  01594e  mov      edx, edi
+  015950  mov      eax, [ebp-0x14]
+  015953  mov      ecx, [eax+0x1]
+  015956  shr      edx, cl
+  015958  test     bl, 0x1
+  01595b  je       0x1595f
+  01595d  add      edx, edi
+  01595f  test     bl, 0x2
+  015962  je       0x1596a
+  015964  mov      eax, edi
+  015966  shr      eax, 1
+  015968  add      edx, eax
+  01596a  test     bl, 0x4
+  01596d  je       0x15976
+  01596f  mov      eax, edi
+  015971  shr      eax, 0x2
+  015974  add      edx, eax
+  015976  test     bl, 0x8
+  015979  je       0x15982
+  01597b  mov      eax, edi
+  01597d  shr      eax, 0x3
+  015980  add      edx, eax
+  015982  test     bl, 0x10
+  015985  je       0x1598e
+  015987  mov      eax, edi
+  015989  shr      eax, 0x4
+  01598c  add      edx, eax
+  01598e  test     bl, 0x20
+  015991  je       0x15998
+  015993  shr      edi, 0x5
+  015996  add      edx, edi
+  015998  lea      edi, [ebp-0x24]
+  01599b  add      edi, [ebp-0xc]
+  01599e  mov      eax, [edi]
+  0159a0  test     bl, 0x40
+  0159a3  je       0x159b3
+  0159a5  sub      eax, edx
+  0159a7  mov      ecx, 0xffff8000
+  0159ac  cmp      eax, ecx
+  0159ae  cmovg    ecx, eax
+  0159b1  jmp      0x159bf
+  0159b3  add      eax, edx
+  0159b5  mov      ecx, 0x7fff
+  0159ba  cmp      eax, ecx
+  0159bc  cmovl    ecx, eax
+  0159bf  mov      [edi], ecx
+  0159c1  mov      edi, [ebp-0x4]
+  0159c4  cmp      edi, 0x2
+  0159c7  jcc32    0x1592b
+  0159cd  mov      ecx, [ebp-0xc]
+  0159d0  sub      edi, 0x2
+  0159d3  mov      edx, [ebp+0x8]
+  0159d6  mov      [ebp-0x4], edi
+  0159d9  mov      r16:eax, [ebp*1]
+  0159de  mov      [esi], r16:eax
+  0159e1  add      esi, 0x2
+  0159e4  movzx    eax, byte ebx
+  0159e7  and      eax, 0x1f
+  0159ea  mov      eax, [eax*4+0x15042ad0]
+  0159f1  add      eax, [ebp+ecx+-0x1c]
+  0159f5  mov      [ebp+ecx+-0x1c], eax
+  0159f9  jns      0x15a0b
+  0159fb  mov      [ebp+ecx+-0x1c], 0x0
+- 函数结束（首个 ret）≈ 0x15936
+
+### 1b. 立即数与表引用提取
+  015947  mov edi, [eax*4+0x15042b50]
+  0159ea  mov eax, [eax*4+0x15042ad0]
+
+## 2. FUN_15014980 全体（0x01 体）（RVA 0x14980..0x15820）
+  014980  push     ebp
+  014981  mov      ebp, esp
+  014983  mov      eax, 0x3a84
+  014988  call     0x3ef00
+  01498d  mov      eax, [0x15049700]
+  014992  xor      eax, ebp
+  014994  mov      [ebp-0x4], eax
+  014997  push     ebx
+  014998  push     esi
+  014999  mov      esi, [ebp+0x8]
+  01499c  mov      ebx, ecx
+  01499e  push     edi
+  01499f  lea      ecx, [ebp-0x3a78]
+  0149a5  mov      [ebp-0x3a7c], 0x20
+  0149af  mov      edi, edx
+  0149b1  mov      eax, [esi]
+  0149b3  mov      [ebp-0x3a80], eax
+  0149b9  lea      eax, [esi+0x4]
+  0149bc  mov      [ebp-0x3a84], eax
+  0149c2  call     0x14a20
+  0149c7  lea      eax, [ebp-0x604]
+  0149cd  mov      ecx, 0x80
+  0149d2  mov      [eax], 0x0
+  0149d8  lea      eax, [eax+0xc]
+  0149db  dec      ecx
+  0149dc  jne      0x149d2
+  0149de  lea      eax, [ebp-0x3a84]
+  0149e4  push     eax
+  0149e5  push     [edi]
+  0149e7  lea      ecx, [ebp-0x3a78]
+  0149ed  push     ebx
+  0149ee  call     0x15410
+  0149f3  lea      ecx, [ebp-0x3a78]
+  0149f9  mov      [edi], eax
+  0149fb  call     0x14ac0
+  014a00  mov      ecx, [ebp-0x4]
+  014a03  pop      edi
+  014a04  pop      esi
+  014a05  xor      ecx, ebp
+  014a07  pop      ebx
+  014a08  call     0x3eee8
+  014a0d  mov      esp, ebp
+  014a0f  pop      ebp
+  014a10  ret      0xc
+  014a13  int3     
+  014a14  int3     
+  014a15  int3     
+  014a16  int3     
+  014a17  int3     
+  014a18  int3     
+  014a19  int3     
+  014a1a  int3     
+  014a1b  int3     
+  014a1c  int3     
+  014a1d  int3     
+  014a1e  int3     
+  014a1f  int3     
+  014a20  push     esi
+  014a21  push     0x1501e440
+  014a26  push     0x15014ab0
+  014a2b  mov      esi, ecx
+  014a2d  push     0x203
+  014a32  push     0x18
+  014a34  lea      eax, [esi+0x8]
+  014a37  push     eax
+  014a38  call     0x3ef2b
+  014a3d  mov      [esi+0x3054], 0x0
+  014a47  lea      eax, [esi+0x3054]
+  014a4d  mov      [eax+0x4], 0x0
+  014a54  mov      [eax], eax
+  014a56  not      eax
+  014a58  mov      [esi+0x3058], eax
+  014a5e  lea      eax, [esi+0x3060]
+  014a64  mov      [esi+0x3050], 0x0
+  014a6e  mov      [eax], 0x0
+  014a74  mov      [eax+0x4], 0x0
+  014a7b  mov      [eax], eax
+  014a7d  not      eax
+  014a7f  mov      [esi+0x3064], eax
+  014a85  mov      eax, esi
+  014a87  mov      [esi+0x305c], 0x0
+  014a91  mov      [esi+0x4], 0x1
+  014a98  mov      [esi+0x3068], 0x0
+  014aa2  pop      esi
+  014aa3  ret      
+  014aa4  int3     
+  014aa5  int3     
+  014aa6  int3     
+  014aa7  int3     
+  014aa8  int3     
+  014aa9  int3     
+  014aaa  int3     
+  014aab  int3     
+  014aac  int3     
+  014aad  int3     
+  014aae  int3     
+  014aaf  int3     
+  014ab0  mov      [ecx], 0x0
+  014ab6  mov      eax, ecx
+  014ab8  mov      [ecx+0x4], 0x0
+  014abf  ret      
+  014ac0  push     esi
+  014ac1  push     edi
+  014ac2  mov      edi, ecx
+  014ac4  lea      esi, [edi+0x305c]
+  014aca  mov      ecx, esi
+  014acc  call     0x260e0
+  014ad1  mov      edx, [esi+0x4]
+  014ad4  test     edx, edx
+  014ad6  je       0x14b04
+  014ad8  mov      ecx, [esi+0x8]
+  014adb  test     ecx, ecx
+  014add  jg       0x14ae3
+  014adf  not      ecx
+  014ae1  jmp      0x14aeb
+  014ae3  lea      eax, [esi+0x4]
+  014ae6  sub      eax, [edx+0x4]
+  014ae9  add      ecx, eax
+  014aeb  mov      [ecx], edx
+  014aed  mov      ecx, [esi+0x4]
+  014af0  mov      eax, [esi+0x8]
+  014af3  mov      [ecx+0x4], eax
+  014af6  mov      [esi+0x4], 0x0
+  014afd  mov      [esi+0x8], 0x0
+  014b04  lea      esi, [edi+0x3050]
+  014b0a  mov      ecx, esi
+  014b0c  call     0x260e0
+  014b11  mov      edx, [esi+0x4]
+  014b14  test     edx, edx
+  014b16  je       0x14b44
+  014b18  mov      ecx, [esi+0x8]
+  014b1b  test     ecx, ecx
+  014b1d  jg       0x14b23
+  014b1f  not      ecx
+  014b21  jmp      0x14b2b
+  014b23  lea      eax, [esi+0x4]
+  014b26  sub      eax, [edx+0x4]
+  014b29  add      ecx, eax
+  014b2b  mov      [ecx], edx
+  014b2d  mov      ecx, [esi+0x4]
+  014b30  mov      eax, [esi+0x8]
+  014b33  mov      [ecx+0x4], eax
+  014b36  mov      [esi+0x4], 0x0
+  014b3d  mov      [esi+0x8], 0x0
+  014b44  push     0x1501e440
+  014b49  push     0x203
+  014b4e  push     0x18
+  014b50  lea      eax, [edi+0x8]
+  014b53  push     eax
+  014b54  call     0x3ef8d
+  014b59  pop      edi
+  014b5a  pop      esi
+  014b5b  ret      
+  014b5c  int3     
+  014b5d  int3     
+  014b5e  int3     
+  014b5f  int3     
+  014b60  push     ebp
+  014b61  mov      ebp, esp
+  014b63  sub      esp, 0xc
+  014b66  mov      edx, ecx
+  014b68  xor      ecx, ecx
+  014b6a  push     ebx
+  014b6b  push     esi
+  014b6c  push     edi
+  014b6d  mov      eax, [edx+0x3064]
+  014b73  test     eax, eax
+  014b75  mov      edi, [edx+0x3058]
+  014b7b  cmovle   eax, ecx
+  014b7e  mov      [ebp-0x8], edx
+  014b81  mov      [ebp-0x4], eax
+  014b84  test     edi, edi
+  014b86  jle      0x14b8a
+  014b88  jne      0x14ba9
+  014b8a  mov      ecx, [edx+0x3068]
+  014b90  lea      eax, [ecx*2+0x1]
+  014b97  add      eax, ecx
+  014b99  lea      edi, [edx+eax*8]
+  014b9c  lea      eax, [ecx+0x1]
+  014b9f  mov      [edx+0x3068], eax
+  014ba5  test     edi, edi
+  014ba7  je       0x14bad
+  014ba9  mov      esi, edi
+  014bab  jmp      0x14bb3
+  014bad  lea      esi, [edx+0x3060]
+  014bb3  mov      ebx, [esi]
+  014bb5  test     ebx, ebx
+  014bb7  je       0x14be2
+  014bb9  mov      ecx, [esi+0x4]
+  014bbc  test     ecx, ecx
+  014bbe  jg       0x14bc4
+  014bc0  not      ecx
+  014bc2  jmp      0x14bcb
+  014bc4  mov      eax, esi
+  014bc6  sub      eax, [ebx+0x4]
+  014bc9  add      ecx, eax
+  014bcb  mov      [ecx], ebx
+  014bcd  mov      ecx, [esi]
+  014bcf  mov      eax, [esi+0x4]
+  014bd2  mov      [ecx+0x4], eax
+  014bd5  mov      [esi], 0x0
+  014bdb  mov      [esi+0x4], 0x0
+  014be2  lea      ecx, [edx+0x3060]
+  014be8  mov      [esi], ecx
+  014bea  mov      eax, [ecx+0x4]
+  014bed  mov      [esi+0x4], eax
+  014bf0  mov      ecx, [ecx+0x4]
+  014bf3  mov      ebx, [edx+0x305c]
+  014bf9  test     ecx, ecx
+  014bfb  jg       0x14c01
+  014bfd  not      ecx
+  014bff  jmp      0x14c16
+  014c01  test     ebx, ebx
+  014c03  jns      0x14c14
+  014c05  mov      eax, [edx+0x3060]
+  014c0b  lea      ebx, [edx+0x3060]
+  014c11  sub      ebx, [eax+0x4]
+  014c14  add      ecx, ebx
+  014c16  mov      [ecx], esi
+  014c18  mov      ecx, [ebp-0x4]
+  014c1b  mov      [edx+0x3064], edi
+  014c21  mov      [edi+0x10], 0x0
+  014c28  mov      [edi+0x14], 0x0
+  014c2f  mov      eax, [ecx+0x8]
+  014c32  mov      [edi+0x8], eax
+  014c35  mov      eax, [ecx+0xc]
+  014c38  mov      [edi+0xc], eax
+  014c3b  mov      eax, [edi+0x8]
+  014c3e  mov      [edi+0x10], ecx
+  014c41  mov      [edx+eax*4+0x306c], edi
+  014c48  mov      esi, [edx+0x3058]
+  014c4e  test     esi, esi
+  014c50  jle      0x14c54
+  014c52  jne      0x14c73
+  014c54  mov      ecx, [edx+0x3068]
+  014c5a  lea      eax, [ecx*2+0x1]
+  014c61  add      eax, ecx
+  014c63  lea      esi, [edx+eax*8]
+  014c66  lea      eax, [ecx+0x1]
+  014c69  mov      [edx+0x3068], eax
+  014c6f  test     esi, esi
+  014c71  je       0x14c77
+  014c73  mov      edi, esi
+  014c75  jmp      0x14c7d
+  014c77  lea      edi, [edx+0x3060]
+  014c7d  mov      ebx, [edi]
+  014c7f  test     ebx, ebx
+  014c81  je       0x14cac
+  014c83  mov      ecx, [edi+0x4]
+  014c86  test     ecx, ecx
+  014c88  jg       0x14c8e
+  014c8a  not      ecx
+  014c8c  jmp      0x14c95
+  014c8e  mov      eax, edi
+  014c90  sub      eax, [ebx+0x4]
+  014c93  add      ecx, eax
+  014c95  mov      [ecx], ebx
+  014c97  mov      ecx, [edi]
+  014c99  mov      eax, [edi+0x4]
+  014c9c  mov      [ecx+0x4], eax
+  014c9f  mov      [edi], 0x0
+  014ca5  mov      [edi+0x4], 0x0
+  014cac  lea      ebx, [edx+0x3060]
+  014cb2  mov      [edi], ebx
+  014cb4  mov      eax, [ebx+0x4]
+  014cb7  mov      [edi+0x4], eax
+  014cba  mov      ecx, [ebx+0x4]
+  014cbd  mov      eax, [edx+0x305c]
+  014cc3  test     ecx, ecx
+  014cc5  jg       0x14ccb
+  014cc7  not      ecx
+  014cc9  jmp      0x14ce1
+  014ccb  test     eax, eax
+  014ccd  jns      0x14cdf
+  014ccf  mov      eax, [ebx]
+  014cd1  mov      edx, ebx
+  014cd3  sub      edx, [eax+0x4]
+  014cd6  mov      [ebp-0xc], edx
+  014cd9  mov      edx, [ebp-0x8]
+  014cdc  mov      eax, [ebp-0xc]
+  014cdf  add      ecx, eax
+  014ce1  mov      eax, [ebp+0x8]
+  014ce4  mov      [ecx], edi
+  014ce6  mov      ecx, [ebp-0x4]
+  014ce9  mov      [ebx+0x4], esi
+  014cec  mov      [esi+0x10], ecx
+  014cef  mov      [esi+0x14], 0x0
+  014cf6  mov      [esi+0x8], eax
+  014cf9  mov      [esi+0xc], 0x0
+  014d00  mov      [edx+eax*4+0x306c], esi
+  014d07  mov      [ecx+0x14], esi
+  014d0a  mov      ecx, edx
+  014d0c  push     esi
+  014d0d  call     0x15a30
+  014d12  pop      edi
+  014d13  pop      esi
+  014d14  pop      ebx
+  014d15  mov      esp, ebp
+  014d17  pop      ebp
+  014d18  ret      0x4
+  014d1b  int3     
+  014d1c  int3     
+  014d1d  int3     
+  014d1e  int3     
+  014d1f  int3     
+  014d20  push     ebp
+  014d21  mov      ebp, esp
+  014d23  sub      esp, 0x14
+  014d26  push     ebx
+  014d27  push     esi
+  014d28  push     edi
+  014d29  mov      edi, ecx
+  014d2b  mov      [ebp-0x4], edi
+  014d2e  mov      edi, edi
+  014d30  mov      edx, [edi+0x3064]
+  014d36  test     edx, edx
+  014d38  jle      0x14da1
+  014d3a  mov      esi, [edx]
+  014d3c  test     esi, esi
+  014d3e  je       0x14d69
+  014d40  mov      ecx, [edx+0x4]
+  014d43  test     ecx, ecx
+  014d45  jg       0x14d4b
+  014d47  not      ecx
+  014d49  jmp      0x14d52
+  014d4b  mov      eax, edx
+  014d4d  sub      eax, [esi+0x4]
+  014d50  add      ecx, eax
+  014d52  mov      [ecx], esi
+  014d54  mov      ecx, [edx]
+  014d56  mov      eax, [edx+0x4]
+  014d59  mov      [ecx+0x4], eax
+  014d5c  mov      [edx], 0x0
+  014d62  mov      [edx+0x4], 0x0
+  014d69  lea      esi, [edi+0x3054]
+  014d6f  mov      [edx], esi
+  014d71  mov      eax, [esi+0x4]
+  014d74  mov      [edx+0x4], eax
+  014d77  mov      ecx, [esi+0x4]
+  014d7a  mov      ebx, [edi+0x3050]
+  014d80  test     ecx, ecx
+  014d82  jg       0x14d8d
+  014d84  not      ecx
+  014d86  mov      [ecx], edx
+  014d88  mov      [esi+0x4], edx
+  014d8b  jmp      0x14d30
+  014d8d  test     ebx, ebx
+  014d8f  jns      0x14d98
+  014d91  mov      eax, [esi]
+  014d93  mov      ebx, esi
+  014d95  sub      ebx, [eax+0x4]
+  014d98  add      ecx, ebx
+  014d9a  mov      [ecx], edx
+  014d9c  mov      [esi+0x4], edx
+  014d9f  jmp      0x14d30
+  014da1  push     0x408
+  014da6  lea      eax, [edi+0x306c]
+  014dac  push     0x0
+  014dae  push     eax
+  014daf  mov      [ebp-0xc], eax
+  014db2  call     0x3ebd4
+  014db7  mov      eax, [ebp+0x8]
+  014dba  add      esp, 0xc
+  014dbd  movzx    eax, byte eax
+  014dc0  xor      ebx, ebx
+  014dc2  imul     eax, eax, 0x102
+  014dc8  mov      [ebp-0x8], 0x0
+  014dcf  lea      eax, [eax+0x150421b8]
+  014dd5  mov      [ebp-0x14], eax
+  014dd8  mov      eax, [eax+ebx]
+  014ddb  mov      [ebp+0xb], eax
+  014dde  test     eax, eax
+  014de0  jcc32    0x14f01
+  014de6  mov      esi, [edi+0x3058]
+  014dec  test     esi, esi
+  014dee  jle      0x14df2
+  014df0  jne      0x14e11
+  014df2  mov      ecx, [edi+0x3068]
+  014df8  lea      eax, [ecx*2+0x1]
+  014dff  add      eax, ecx
+  014e01  lea      esi, [edi+eax*8]
+  014e04  lea      eax, [ecx+0x1]
+  014e07  mov      [edi+0x3068], eax
+  014e0d  test     esi, esi
+  014e0f  je       0x14e15
+  014e11  mov      edx, esi
+  014e13  jmp      0x14e1b
+  014e15  lea      edx, [edi+0x3060]
+  014e1b  mov      eax, [edx]
+  014e1d  test     eax, eax
+  014e1f  je       0x14e51
+  014e21  mov      ecx, [edx+0x4]
+  014e24  test     ecx, ecx
+  014e26  jg       0x14e2c
+  014e28  not      ecx
+  014e2a  jmp      0x14e3a
+  014e2c  mov      edi, [edx]
+  014e2e  mov      eax, edx
+  014e30  sub      eax, [edi+0x4]
+  014e33  mov      edi, [ebp-0x4]
+  014e36  add      ecx, eax
+  014e38  mov      eax, [edx]
+  014e3a  mov      [ecx], eax
+  014e3c  mov      ecx, [edx]
+  014e3e  mov      eax, [edx+0x4]
+  014e41  mov      [ecx+0x4], eax
+  014e44  mov      [edx], 0x0
+  014e4a  mov      [edx+0x4], 0x0
+  014e51  mov      ecx, [edi+0x3060]
+  014e57  mov      [edx], ecx
+  014e59  mov      eax, [ecx+0x4]
+  014e5c  mov      [edx+0x4], eax
+  014e5f  mov      eax, [ebp-0xc]
+  014e62  mov      [ecx+0x4], esi
+  014e65  mov      [edi+0x3060], edx
+  014e6b  mov      [esi+0x10], 0x0
+  014e72  mov      [esi+0x14], 0x0
+  014e79  mov      [eax], esi
+  014e7b  movzx    eax, byte [ebp+0xb]
+  014e7f  mov      [esi+0x8], ebx
+  014e82  mov      [esi+0xc], eax
+  014e85  cmp      eax, [ebp-0x8]
+  014e88  jb       0x14e8f
+  014e8a  mov      [ebp-0x8], eax
+  014e8d  jmp      0x14f01
+  014e8f  mov      edx, [edi+0x3064]
+  014e95  test     edx, edx
+  014e97  jle      0x14eb0
+  014e99  lea      esp, [esp]
+  014ea0  cmp      [edx+0xc], eax
+  014ea3  jae      0x14eb2
+  014ea5  mov      edx, [edx+0x4]
+  014ea8  test     edx, edx
+  014eaa  jle      0x14eb0
+  014eac  jne      0x14ea0
+  014eae  jmp      0x14eb2
+  014eb0  xor      edx, edx
+  014eb2  mov      eax, [esi]
+  014eb4  test     eax, eax
+  014eb6  je       0x14ee8
+  014eb8  mov      ecx, [esi+0x4]
+  014ebb  test     ecx, ecx
+  014ebd  jg       0x14ec3
+  014ebf  not      ecx
+  014ec1  jmp      0x14ed1
+  014ec3  mov      edi, [esi]
+  014ec5  mov      eax, esi
+  014ec7  sub      eax, [edi+0x4]
+  014eca  mov      edi, [ebp-0x4]
+  014ecd  add      ecx, eax
+  014ecf  mov      eax, [esi]
+  014ed1  mov      [ecx], eax
+  014ed3  mov      ecx, [esi]
+  014ed5  mov      eax, [esi+0x4]
+  014ed8  mov      [ecx+0x4], eax
+  014edb  mov      [esi], 0x0
+  014ee1  mov      [esi+0x4], 0x0
+  014ee8  test     edx, edx
+  014eea  jne      0x14ef2
+  014eec  lea      edx, [edi+0x3060]
+  014ef2  mov      ecx, [edx]
+  014ef4  mov      [esi], ecx
+  014ef6  mov      eax, [ecx+0x4]
+  014ef9  mov      [esi+0x4], eax
+  014efc  mov      [ecx+0x4], esi
+  014eff  mov      [edx], esi
+  014f01  add      [ebp-0xc], 0x4
+  014f05  inc      ebx
+  014f06  mov      eax, [ebp-0x14]
+  014f09  cmp      imm32 0x100
+  014f0f  jcc32    0x14dd8
+  014f15  mov      [ebp+0x8], ebx
+  014f18  cmp      imm32 0x102
+  014f1e  jcc32    0x15004
+  014f24  lea      eax, [ebx+0xc1b]
+  014f2a  lea      eax, [edi+eax*4]
+  014f2d  mov      [ebp-0x10], eax
+  014f30  mov      edx, [edi+0x3058]
+  014f36  test     edx, edx
+  014f38  jle      0x14f3c
+  014f3a  jne      0x14f5b
+  014f3c  mov      ecx, [edi+0x3068]
+  014f42  lea      eax, [ecx*2+0x1]
+  014f49  add      eax, ecx
+  014f4b  lea      edx, [edi+eax*8]
+  014f4e  lea      eax, [ecx+0x1]
+  014f51  mov      [edi+0x3068], eax
+  014f57  test     edx, edx
+  014f59  je       0x14f5f
+  014f5b  mov      esi, edx
+  014f5d  jmp      0x14f65
+  014f5f  lea      esi, [edi+0x3060]
+  014f65  mov      ebx, [esi]
+  014f67  test     ebx, ebx
+  014f69  je       0x14f94
+  014f6b  mov      ecx, [esi+0x4]
+  014f6e  test     ecx, ecx
+  014f70  jg       0x14f76
+  014f72  not      ecx
+  014f74  jmp      0x14f7d
+  014f76  mov      eax, esi
+  014f78  sub      eax, [ebx+0x4]
+  014f7b  add      ecx, eax
+  014f7d  mov      [ecx], ebx
+  014f7f  mov      ecx, [esi]
+  014f81  mov      eax, [esi+0x4]
+  014f84  mov      [ecx+0x4], eax
+  014f87  mov      [esi], 0x0
+  014f8d  mov      [esi+0x4], 0x0
+  014f94  lea      ebx, [edi+0x3060]
+  014f9a  mov      [esi], ebx
+  014f9c  mov      eax, [ebx+0x4]
+  014f9f  mov      [esi+0x4], eax
+  014fa2  mov      ecx, [ebx+0x4]
+  014fa5  mov      eax, [edi+0x305c]
+  014fab  test     ecx, ecx
+  014fad  jg       0x14fb3
+  014faf  not      ecx
+  014fb1  jmp      0x14fc9
+  014fb3  test     eax, eax
+  014fb5  jns      0x14fc7
+  014fb7  mov      eax, [ebx]
+  014fb9  mov      edi, ebx
+  014fbb  sub      edi, [eax+0x4]
+  014fbe  mov      [ebp-0x14], edi
+  014fc1  mov      edi, [ebp-0x4]
+  014fc4  mov      eax, [ebp-0x14]
+  014fc7  add      ecx, eax
+  014fc9  mov      eax, [ebp-0x10]
+  014fcc  mov      [ecx], esi
+  014fce  mov      [ebx+0x4], edx
+  014fd1  mov      ebx, [ebp+0x8]
+  014fd4  mov      [edx+0x10], 0x0
+  014fdb  mov      [edx+0x14], 0x0
+  014fe2  mov      [eax], edx
+  014fe4  add      eax, 0x4
+  014fe7  mov      [edx+0x8], ebx
+  014fea  inc      ebx
+  014feb  mov      [edx+0xc], 0x1
+  014ff2  mov      [ebp+0x8], ebx
+  014ff5  mov      [ebp-0x10], eax
+  014ff8  cmp      imm32 0x102
+  014ffe  jcc32    0x14f30
+  015004  mov      ebx, [edi+0x3064]
+  01500a  test     ebx, ebx
+  01500c  jcc32    0x1514a
+  015012  mov      eax, [ebx+0x4]
+  015015  mov      [ebp-0x10], eax
+  015018  test     eax, eax
+  01501a  jcc32    0x1514a
+  015020  mov      esi, [edi+0x3058]
+  015026  test     esi, esi
+  015028  jle      0x1502c
+  01502a  jne      0x1504b
+  01502c  mov      ecx, [edi+0x3068]
+  015032  lea      eax, [ecx*2+0x1]
+  015039  add      eax, ecx
+  01503b  lea      esi, [edi+eax*8]
+  01503e  lea      eax, [ecx+0x1]
+  015041  mov      [edi+0x3068], eax
+  015047  test     esi, esi
+  015049  je       0x1504f
+  01504b  mov      edx, esi
+  01504d  jmp      0x15055
+  01504f  lea      edx, [edi+0x3060]
+  015055  mov      eax, [edx]
+  015057  test     eax, eax
+  015059  je       0x1508b
+  01505b  mov      ecx, [edx+0x4]
+  01505e  test     ecx, ecx
+  015060  jg       0x15066
+  015062  not      ecx
+  015064  jmp      0x15074
+  015066  mov      edi, [edx]
+  015068  mov      eax, edx
+  01506a  sub      eax, [edi+0x4]
+  01506d  mov      edi, [ebp-0x4]
+  015070  add      ecx, eax
+  015072  mov      eax, [edx]
+  015074  mov      [ecx], eax
+  015076  mov      ecx, [edx]
+  015078  mov      eax, [edx+0x4]
+  01507b  mov      [ecx+0x4], eax
+  01507e  mov      [edx], 0x0
+  015084  mov      [edx+0x4], 0x0
+  01508b  mov      ecx, [edi+0x3060]
+  015091  mov      [edx], ecx
+  015093  mov      eax, [ecx+0x4]
+  015096  mov      [edx+0x4], eax
+  015099  mov      [ecx+0x4], esi
+  01509c  mov      [edi+0x3060], edx
+  0150a2  mov      edx, [ebp-0x10]
+  0150a5  mov      [esi+0x14], 0x0
+  0150ac  mov      [esi+0x10], 0x0
+  0150b3  mov      eax, [edx+0xc]
+  0150b6  add      eax, [ebx+0xc]
+  0150b9  mov      [esi+0xc], eax
+  0150bc  mov      [esi+0x14], ebx
+  0150bf  mov      [ebx+0x10], esi
+  0150c2  mov      [edx+0x10], esi
+  0150c5  mov      ecx, [esi+0xc]
+  0150c8  cmp      ecx, [ebp-0x8]
+  0150cb  jb       0x150d2
+  0150cd  mov      [ebp-0x8], ecx
+  0150d0  jmp      0x1513d
+  0150d2  mov      eax, [edx+0x4]
+  0150d5  test     eax, eax
+  0150d7  jle      0x150f0
+  0150d9  lea      esp, [esp]
+  0150e0  cmp      [eax+0xc], ecx
+  0150e3  jae      0x150f2
+  0150e5  mov      eax, [eax+0x4]
+  0150e8  test     eax, eax
+  0150ea  jle      0x150f0
+  0150ec  jne      0x150e0
+  0150ee  jmp      0x150f2
+  0150f0  xor      eax, eax
+  0150f2  mov      ebx, [esi]
+  0150f4  test     ebx, ebx
+  0150f6  je       0x15121
+  0150f8  mov      edx, [esi+0x4]
+  0150fb  test     edx, edx
+  0150fd  jg       0x15103
+  0150ff  not      edx
+  015101  jmp      0x1510a
+  015103  mov      ecx, esi
+  015105  sub      ecx, [ebx+0x4]
+  015108  add      edx, ecx
+  01510a  mov      [edx], ebx
+  01510c  mov      edx, [esi]
+  01510e  mov      ecx, [esi+0x4]
+  015111  mov      [edx+0x4], ecx
+  015114  mov      [esi], 0x0
+  01511a  mov      [esi+0x4], 0x0
+  015121  test     eax, eax
+  015123  jne      0x1512b
+  015125  lea      eax, [edi+0x3060]
+  01512b  mov      edx, [eax]
+  01512d  mov      [esi], edx
+  01512f  mov      ecx, [edx+0x4]
+  015132  mov      [esi+0x4], ecx
+  015135  mov      [edx+0x4], esi
+  015138  mov      edx, [ebp-0x10]
+  01513b  mov      [eax], esi
+  01513d  mov      ebx, [edx+0x4]
+  015140  test     ebx, ebx
+  015142  jle      0x1514a
+  015144  jcc32    0x15012
+  01514a  mov      [edi+0x4], 0x1
+  015151  pop      edi
+  015152  pop      esi
+  015153  pop      ebx
+  015154  mov      esp, ebp
+  015156  pop      ebp
+  015157  ret      0x4
+  01515a  int3     
+  01515b  int3     
+  01515c  int3     
+  01515d  int3     
+  01515e  int3     
+  01515f  int3     
+  015160  push     ebp
+  015161  mov      ebp, esp
+  015163  push     ebx
+  015164  mov      ebx, [ebp+0x14]
+  015167  push     esi
+  015168  push     edi
+  015169  push     ebx
+  01516a  mov      edi, ecx
+  01516c  call     0x14d20
+  015171  mov      esi, [ebp+0x8]
+  015174  xor      eax, eax
+  015176  test     ebx, ebx
+  015178  sete     eax
+  01517b  mov      [edi], eax
+  01517d  mov      ecx, [esi+0x10]
+  015180  movzx    eax, byte ebx
+  015183  shl      eax, cl
+  015185  <opcode 09 无兜底> 09 46 0c 8d 41 08 89 46
+  015186  inc      esi
+  015187  <opcode 0c 无兜底> 0c 8d 41 08 89 46 10 83
+  015188  lea      eax, [ecx+0x8]
+  01518b  mov      [esi+0x10], eax
+  01518e  cmp      eax, 0x8
+  015191  jb       0x151b5
+  015193  cmp      [esi+0x4], 0x0
+  015197  je       0x151a7
+  015199  mov      ecx, [esi+0x8]
+  01519c  mov      eax, [esi+0xc]
+  01519f  mov      [ecx], eax
+  0151a1  inc      [esi+0x8]
+  0151a4  dec      [esi+0x4]
+  0151a7  shr      [esi+0xc], 0x8
+  0151ab  add      [esi+0x10], 0xf8
+  0151af  cmp      [esi+0x10], 0x8
+  0151b3  jae      0x15193
+  0151b5  mov      eax, [ebp+0x10]
+  0151b8  test     eax, eax
+  0151ba  jcc32    0x15262
+  0151c0  dec      eax
+  0151c1  mov      ecx, edi
+  0151c3  mov      [ebp+0x10], eax
+  0151c6  mov      eax, [ebp+0xc]
+  0151c9  movzx    ebx, byte [eax]
+  0151cc  inc      eax
+  0151cd  mov      [ebp+0xc], eax
+  0151d0  lea      eax, [ebx+0xc1b]
+  0151d6  cmp      [edi+eax*4], 0x0
+  0151da  lea      eax, [edi+eax*4]
+  0151dd  mov      [ebp+0x14], eax
+  0151e0  jne      0x1523f
+  0151e2  push     0x101
+  0151e7  push     esi
+  0151e8  call     0x15510
+  0151ed  mov      ecx, [esi+0x10]
+  0151f0  mov      eax, ebx
+  0151f2  shl      eax, cl
+  0151f4  <opcode 09 无兜底> 09 46 0c 8d 41 08 89 46
+  0151f5  inc      esi
+  0151f6  <opcode 0c 无兜底> 0c 8d 41 08 89 46 10 83
+  0151f7  lea      eax, [ecx+0x8]
+  0151fa  mov      [esi+0x10], eax
+  0151fd  cmp      eax, 0x8
+  015200  jb       0x15224
+  015202  cmp      [esi+0x4], 0x0
+  015206  je       0x15216
+  015208  mov      ecx, [esi+0x8]
+  01520b  mov      eax, [esi+0xc]
+  01520e  mov      [ecx], eax
+  015210  inc      [esi+0x8]
+  015213  dec      [esi+0x4]
+  015216  shr      [esi+0xc], 0x8
+  01521a  add      [esi+0x10], 0xf8
+  01521e  cmp      [esi+0x10], 0x8
+  015222  jae      0x15202
+  015224  push     ebx
+  015225  mov      ecx, edi
+  015227  call     0x14b60
+  01522c  cmp      [edi], 0x0
+  01522f  mov      ebx, [ebp+0x14]
+  015232  jne      0x1524e
+  015234  push     [ebx]
+  015236  mov      ecx, edi
+  015238  call     0x15a30
+  01523d  jmp      0x15249
+  01523f  push     ebx
+  015240  push     esi
+  015241  call     0x15510
+  015246  mov      ebx, [ebp+0x14]
+  015249  cmp      [edi], 0x0
+  01524c  je       0x15257
+  01524e  push     [ebx]
+  015250  mov      ecx, edi
+  015252  call     0x15a30
+  015257  mov      eax, [ebp+0x10]
+  01525a  test     eax, eax
+  01525c  jcc32    0x151c0
+  015262  push     0x100
+  015267  push     esi
+  015268  mov      ecx, edi
+  01526a  call     0x15510
+  01526f  mov      ecx, esi
+  015271  call     0x15b30
+  015276  mov      eax, [esi+0x8]
+  015279  sub      eax, [esi]
+  01527b  pop      edi
+  01527c  pop      esi
+  01527d  pop      ebx
+  01527e  pop      ebp
+  01527f  ret      0x10
+  015282  int3     
+  015283  int3     
+  015284  int3     
+  015285  int3     
+  015286  int3     
+  015287  int3     
+  015288  int3     
+  015289  int3     
+  01528a  int3     
+  01528b  int3     
+  01528c  int3     
+  01528d  int3     
+  01528e  int3     
+  01528f  int3     
+  015290  push     ebp
+  015291  mov      ebp, esp
+  015293  sub      esp, 0x18
+  015296  mov      eax, [ebp+0x8]
+  015299  push     ebx
+  01529a  mov      ebx, ecx
+  01529c  push     esi
+  01529d  mov      ecx, [eax+0x8]
+  0152a0  mov      [ebp-0x4], ebx
+  0152a3  cmp      ecx, 0x7
+  0152a6  ja       0x152bd
+  0152a8  mov      esi, [eax]
+  0152aa  movzx    edx, word [esi]
+  0152ad  shl      edx, cl
+  0152af  <opcode 09 无兜底> 09 50 04 83 c1 10 89 48
+  0152b0  push     eax
+  0152b1  <opcode 04 无兜底> 04 83 c1 10 89 48 08 8d
+  0152b2  add      ecx, 0x10
+  0152b5  mov      [eax+0x8], ecx
+  0152b8  lea      ecx, [esi+0x2]
+  0152bb  mov      [eax], ecx
+  0152bd  mov      edx, [eax+0x4]
+  0152c0  mov      ecx, edx
+  0152c2  and      ecx, 0x7f
+  0152c5  mov      [ebp-0x18], ecx
+  0152c8  lea      ecx, [ecx+ecx*2]
+  0152cb  lea      ecx, [ecx+0xd1d]
+  0152d1  lea      esi, [ebx+ecx*4]
+  0152d4  mov      ecx, [esi]
+  0152d6  cmp      ecx, [ebx+0x4]
+  0152d9  mov      ecx, 0x0
+  0152de  mov      [ebp-0x14], esi
+  0152e1  sete     ecx
+  0152e4  mov      [ebp-0x10], ecx
+  0152e7  test     ecx, ecx
+  0152e9  je       0x15315
+  0152eb  mov      ecx, [esi+0x4]
+  0152ee  cmp      ecx, 0x7
+  0152f1  jbe      0x15302
+  0152f3  shr      edx, 0x7
+  0152f6  add      [eax+0x8], 0xf9
+  0152fa  mov      [eax+0x4], edx
+  0152fd  mov      edx, [esi+0x8]
+  015300  jmp      0x15327
+  015302  shr      edx, cl
+  015304  sub      [eax+0x8], ecx
+  015307  mov      [eax+0x4], edx
+  01530a  mov      eax, [esi+0x8]
+  01530d  pop      esi
+  01530e  pop      ebx
+  01530f  mov      esp, ebp
+  015311  pop      ebp
+  015312  ret      0x4
+  015315  mov      ecx, [ebx+0x3060]
+  01531b  mov      ecx, [ecx]
+  01531d  mov      edx, [ecx+0x4]
+  015320  xor      ecx, ecx
+  015322  test     edx, edx
+  015324  cmovle   edx, ecx
+  015327  mov      esi, [eax+0x8]
+  01532a  xor      ebx, ebx
+  01532c  xor      ecx, ecx
+  01532e  mov      [ebp+0x8], esi
+  015331  mov      esi, [eax+0x4]
+  015334  mov      [ebp-0x8], ecx
+  015337  push     edi
+  015338  mov      edx, [edx+0x14]
+  01533b  mov      edi, esi
+  01533d  and      edi, 0x1
+  015340  shr      esi, 1
+  015342  mov      [ebp-0xc], edi
+  015345  mov      edi, [ebp+0x8]
+  015348  dec      edi
+  015349  mov      [eax+0x4], esi
+  01534c  mov      [ebp+0x8], edi
+  01534f  mov      [eax+0x8], edi
+  015352  mov      edi, [ebp-0xc]
+  015355  jne      0x15374
+  015357  mov      ecx, [eax]
+  015359  mov      [ebp+0x8], 0x20
+  015360  mov      esi, [ecx]
+  015362  add      ecx, 0x4
+  015365  mov      [eax], ecx
+  015367  mov      ecx, [ebp-0x8]
+  01536a  mov      [eax+0x4], esi
+  01536d  mov      [eax+0x8], 0x20
+  015374  test     edi, edi
+  015376  je       0x1537b
+  015378  mov      edx, [edx+0x4]
+  01537b  inc      ebx
+  01537c  cmp      ebx, 0x7
+  01537f  cmove    ecx, edx
+  015382  cmp      [edx+0x14], 0x0
+  015386  mov      [ebp-0x8], ecx
+  015389  jne      0x15338
+  01538b  mov      edi, [ebp-0x10]
+  01538e  test     edi, edi
+  015390  jne      0x15403
+  015392  cmp      ebx, 0x7
+  015395  jbe      0x153b4
+  015397  mov      esi, [ebp-0x14]
+  01539a  mov      eax, [ebp-0x4]
+  01539d  pop      edi
+  01539e  mov      eax, [eax+0x4]
+  0153a1  mov      [esi+0x4], ebx
+  0153a4  mov      [esi], eax
+  0153a6  mov      [esi+0x8], ecx
+  0153a9  mov      eax, [edx+0x8]
+  0153ac  pop      esi
+  0153ad  pop      ebx
+  0153ae  mov      esp, ebp
+  0153b0  pop      ebp
+  0153b1  ret      0x4
+  0153b4  mov      ecx, 0x20
+  0153b9  or       edi, 0xff
+  0153bc  sub      ecx, ebx
+  0153be  mov      eax, 0x1
+  0153c3  shr      edi, cl
+  0153c5  mov      ecx, ebx
+  0153c7  and      edi, [ebp-0x18]
+  0153ca  shl      eax, cl
+  0153cc  mov      ecx, [ebp-0x4]
+  0153cf  mov      [ebp+0x8], eax
+  0153d2  lea      esi, [edi*2+0xd1f]
+  0153d9  lea      eax, [eax+eax*2]
+  0153dc  shl      eax, 0x2
+  0153df  add      esi, edi
+  0153e1  mov      [ebp-0x18], eax
+  0153e4  lea      esi, [ecx+esi*4]
+  0153e7  mov      eax, [ecx+0x4]
+  0153ea  add      edi, [ebp+0x8]
+  0153ed  mov      [esi-0x8], eax
+  0153f0  mov      [esi-0x4], ebx
+  0153f3  mov      ecx, [edx+0x8]
+  0153f6  mov      [esi], ecx
+  0153f8  add      esi, [ebp-0x18]
+  0153fb  mov      ecx, [ebp-0x4]
+  0153fe  cmp      edi, 0x7f
+  015401  jbe      0x153e7
+  015403  mov      eax, [edx+0x8]
+  015406  pop      edi
+  015407  pop      esi
+  015408  pop      ebx
+  015409  mov      esp, ebp
+  01540b  pop      ebp
+  01540c  ret      0x4
+  01540f  int3     
+  015410  push     ebp
+  015411  mov      ebp, esp
+  015413  cmp      [ebp+0xc], 0x0
+  015417  push     edi
+  015418  mov      edi, ecx
+  01541a  jne      0x15423
+  01541c  xor      eax, eax
+  01541e  pop      edi
+  01541f  pop      ebp
+  015420  ret      0xc
+  015423  push     esi
+  015424  mov      esi, [ebp+0x10]
+  015427  mov      ecx, [esi+0x8]
+  01542a  cmp      ecx, 0x8
+  01542d  ja       0x15444
+  01542f  mov      edx, [esi]
+  015431  movzx    eax, word [edx]
+  015434  shl      eax, cl
+  015436  <opcode 09 无兜底> 09 46 04 8d 41 10 89 46
+  015437  inc      esi
+  015438  <opcode 04 无兜底> 04 8d 41 10 89 46 08 8d
+  015439  lea      eax, [ecx+0x10]
+  01543c  mov      [esi+0x8], eax
+  01543f  lea      eax, [edx+0x2]
+  015442  mov      [esi], eax
+  015444  mov      eax, [esi+0x4]
+  015447  mov      ecx, edi
+  015449  add      [esi+0x8], 0xf8
+  01544d  push     ebx
+  01544e  movzx    ebx, byte eax
+  015451  shr      eax, 0x8
+  015454  push     ebx
+  015455  mov      [esi+0x4], eax
+  015458  call     0x14d20
+  01545d  xor      eax, eax
+  01545f  test     ebx, ebx
+  015461  sete     eax
+  015464  mov      [edi], eax
+  015466  mov      eax, [ebp+0x8]
+  015469  mov      [ebp+0x10], eax
+  01546c  lea      esp, [esp]
+  015470  push     esi
+  015471  mov      ecx, edi
+  015473  call     0x15290
+  015478  mov      ebx, eax
+  01547a  cmp      imm32 0x101
+  015480  jne      0x154ca
+  015482  mov      ecx, [esi+0x8]
+  015485  cmp      ecx, 0x8
+  015488  ja       0x1549f
+  01548a  mov      edx, [esi]
+  01548c  movzx    eax, word [edx]
+  01548f  shl      eax, cl
+  015491  <opcode 09 无兜底> 09 46 04 8d 41 10 89 46
+  015492  inc      esi
+  015493  <opcode 04 无兜底> 04 8d 41 10 89 46 08 8d
+  015494  lea      eax, [ecx+0x10]
+  015497  mov      [esi+0x8], eax
+  01549a  lea      eax, [edx+0x2]
+  01549d  mov      [esi], eax
+  01549f  mov      eax, [esi+0x4]
+  0154a2  mov      ecx, edi
+  0154a4  add      [esi+0x8], 0xf8
+  0154a8  movzx    ebx, byte eax
+  0154ab  shr      eax, 0x8
+  0154ae  push     ebx
+  0154af  mov      [esi+0x4], eax
+  0154b2  call     0x14b60
+  0154b7  cmp      [edi], 0x0
+  0154ba  jne      0x154ca
+  0154bc  push     [edi+ebx*4+0x306c]
+  0154c3  mov      ecx, edi
+  0154c5  call     0x15a30
+  0154ca  mov      eax, [ebp+0x10]
+  0154cd  cmp      imm32 0x100
+  0154d3  je       0x154f8
+  0154d5  mov      [eax], ebx
+  0154d7  inc      eax
+  0154d8  dec      [ebp+0xc]
+  0154db  mov      [ebp+0x10], eax
+  0154de  je       0x154f8
+  0154e0  cmp      [edi], 0x0
+  0154e3  je       0x15470
+  0154e5  push     [edi+ebx*4+0x306c]
+  0154ec  mov      ecx, edi
+  0154ee  call     0x15a30
+  0154f3  jmp      0x15470
+  0154f8  sub      eax, [ebp+0x8]
+  0154fb  pop      ebx
+  0154fc  pop      esi
+  0154fd  pop      edi
+  0154fe  pop      ebp
+  0154ff  ret      0xc
+  015502  int3     
+  015503  int3     
+  015504  int3     
+  015505  int3     
+  015506  int3     
+  015507  int3     
+  015508  int3     
+  015509  int3     
+  01550a  int3     
+  01550b  int3     
+  01550c  int3     
+  01550d  int3     
+  01550e  int3     
+  01550f  int3     
+  015510  push     ebp
+  015511  mov      ebp, esp
+  015513  mov      eax, [ebp+0xc]
+  015516  push     esi
+  015517  push     edi
+  015518  xor      esi, esi
+  01551a  xor      edi, edi
+  01551c  mov      eax, [ecx+eax*4+0x306c]
+  015523  mov      edx, [eax+0x10]
+  015526  test     edx, edx
+  015528  je       0x15546
+  01552a  lea      ebx, [ebx]
+  015530  xor      ecx, ecx
+  015532  cmp      [edx+0x14], eax
+  015535  mov      eax, edx
+  015537  mov      edx, [edx+0x10]
+  01553a  setne    ecx
+  01553d  add      esi, esi
+  01553f  <opcode 0b 无兜底> 0b f1 47 85 d2 75 ea 8b
+  015540  <opcode f1 无兜底> f1 47 85 d2 75 ea 8b 45
+  015541  inc      edi
+  015542  test     edx, edx
+  015544  jne      0x15530
+  015546  mov      eax, [ebp+0x8]
+  015549  mov      ecx, [eax+0x10]
+  01554c  shl      esi, cl
+  01554e  add      ecx, edi
+  015550  <opcode 09 无兜底> 09 70 0c 89 48 10 5f 5e
+  015551  jo       0x1555f
+  015553  mov      [eax+0x10], ecx
+  015556  pop      edi
+  015557  pop      esi
+  015558  cmp      ecx, 0x8
+  01555b  jb       0x15582
+  01555d  lea      ecx, [ecx]
+  015560  cmp      [eax+0x4], 0x0
+  015564  je       0x15574
+  015566  mov      edx, [eax+0x8]
+  015569  mov      ecx, [eax+0xc]
+  01556c  mov      [edx], ecx
+  01556e  inc      [eax+0x8]
+  015571  dec      [eax+0x4]
+  015574  shr      [eax+0xc], 0x8
+  015578  add      [eax+0x10], 0xf8
+  01557c  cmp      [eax+0x10], 0x8
+  015580  jae      0x15560
+  015582  pop      ebp
+  015583  ret      0x8
+  015586  int3     
+  015587  int3     
+  015588  int3     
+  015589  int3     
+  01558a  int3     
+  01558b  int3     
+  01558c  int3     
+  01558d  int3     
+  01558e  int3     
+  01558f  int3     
+  015590  push     ebp
+  015591  mov      ebp, esp
+  015593  sub      esp, 0x50
+  015596  push     ebx
+  015597  mov      ebx, edx
+  015599  mov      [ebp-0x10], ecx
+  01559c  mov      [ebp-0x20], ebx
+  01559f  push     esi
+  0155a0  mov      esi, ecx
+  0155a2  cmp      ebx, 0x2
+  0155a5  jae      0x155b4
+  0155a7  pop      esi
+  0155a8  mov      eax, 0x2
+  0155ad  pop      ebx
+  0155ae  mov      esp, ebp
+  0155b0  pop      ebp
+  0155b1  ret      0x10
+  0155b4  mov      eax, [ebp+0x14]
+  0155b7  mov      edx, [ebp+0x10]
+  0155ba  dec      eax
+  0155bc  mov      [ebp-0x7], eax
+  0155bf  mov      [ebp-0x1], eax
+  0155c2  mov      [ebp-0x8], 0x0
+  0155c6  mov      r16:eax, [ebp-0x8]
+  0155ca  mov      [esi], r16:eax
+  0155cd  add      esi, 0x2
+  0155d0  lea      eax, [edx+edx]
+  0155d3  mov      [ebp-0x8], esi
+  0155d6  sub      eax, ecx
+  0155d8  add      eax, esi
+  0155da  cmp      eax, ebx
+  0155dc  jcc32    0x15801
+  0155e2  xor      ecx, ecx
+  0155e4  mov      [ebp-0x40], 0x2c
+  0155eb  mov      [ebp-0x3c], 0x2c
+  0155f2  push     edi
+  0155f3  mov      edi, [ebp+0x8]
+  0155f6  test     edx, edx
+  0155f8  je       0x15618
+  0155fa  lea      ebx, [ebx]
+  015600  movsx    eax, word [edi]
+  015603  add      edi, 0x2
+  015606  mov      [ebp+ecx*4+-0x48], eax
+  01560a  inc      ecx
+  01560b  mov      [esi], r16:eax
+  01560e  add      esi, 0x2
+  015611  cmp      ecx, edx
+  015613  jb       0x15600
+  015615  mov      [ebp-0x8], esi
+  015618  mov      eax, [ebp+0xc]
+  01561b  mov      ecx, [ebp+0x10]
+  01561e  <opcode 99 无兜底> 99 2b c2 89 4d e4 8b 55
+  01561f  sub      eax, edx
+  015621  mov      [ebp-0x1c], ecx
+  015624  mov      edx, [ebp-0x10]
+  015627  sar      eax, 1
+  015629  sub      eax, esi
+  01562b  lea      ebx, [eax+edx]
+  01562e  xor      eax, eax
+  015630  test     ebx, ebx
+  015632  cmovs    ebx, eax
+  015635  lea      eax, [ecx-0x1]
+  015638  mov      [ebp+0x8], eax
+  01563b  mov      eax, [ebp+0xc]
+  01563e  shr      eax, 1
+  015640  mov      [ebp-0xc], ebx
+  015643  mov      [ebp+0xc], eax
+  015646  cmp      ecx, eax
+  015648  jcc32    0x157fc
+  01564e  movzx    eax, byte [ebp+0x14]
+  015652  mov      [ebp-0x24], eax
+  015655  add      eax, 0xfe
+  015658  mov      [ebp-0x28], eax
+  01565b  jmp      0x15660
+  01565d  lea      ecx, [ecx]
+  015660  mov      eax, esi
+  015662  sub      eax, edx
+  015664  add      eax, 0x2
+  015667  cmp      eax, [ebp-0x20]
+  01566a  jcc32    0x15809
+  015670  cmp      ecx, 0x2
+  015673  jne      0x15684
+  015675  xor      eax, eax
+  015677  cmp      [ebp+0x8], eax
+  01567a  sete     eax
+  01567d  mov      ecx, eax
+  01567f  mov      [ebp+0x8], ecx
+  015682  jmp      0x15687
+  015684  mov      ecx, [ebp+0x8]
+  015687  movsx    eax, word [edi]
+  01568a  add      edi, 0x2
+  01568d  mov      [ebp+ecx*4+-0x50], eax
+  015691  lea      eax, [ebp-0x48]
+  015694  lea      eax, [eax+ecx*4]
+  015697  mov      [ebp-0x38], edi
+  01569a  mov      edi, [eax]
+  01569c  mov      ecx, [ebp+ecx*4+-0x50]
+  0156a0  mov      [ebp-0x34], eax
+  0156a3  mov      eax, ecx
+  0156a5  sub      eax, edi
+  0156a7  mov      [ebp-0x18], edi
+  0156aa  <opcode 99 无兜底> 99 33 c2 2b c2 89 45 ec
+  0156ab  xor      eax, edx
+  0156ad  sub      eax, edx
+- 函数结束（首个 ret）≈ 0x14a10
+
+### 2b. 立即数与表引用提取
+  01498d  mov eax, [0x15049700]
+  014dcf  lea eax, [eax+0x150421b8]
+  01502a  jne 0x1504b
+  015049  je 0x1504f
+  01504d  jmp 0x15055
+
+## 3. FUN_15015bf0 分发体（RVA 0x15bf0..0x15e50）
+  015bf0  push     ebp
+  015bf1  mov      ebp, esp
+  015bf3  sub      esp, 0x10
+  015bf6  mov      edx, [ebp+0x10]
+  015bf9  push     ebx
+  015bfa  mov      ebx, [ebp+0x8]
+  015bfd  mov      eax, ebx
+  015bff  push     esi
+  015c00  mov      esi, [ebp+0xc]
+  015c03  push     edi
+  015c04  mov      edi, [ebp+0x14]
+  015c07  mov      esi, [esi]
+  015c09  cmp      esi, edi
+  015c0b  mov      [ebp-0x4], esi
+  015c0e  sbb      ecx, ecx
+  015c10  neg      ecx
+  015c12  dec      ecx
+  015c13  neg      eax
+  015c15  sbb      eax, eax
+  015c17  and      ecx, eax
+  015c19  mov      eax, edx
+  015c1b  neg      eax
+  015c1d  sbb      eax, eax
+  015c1f  and      ecx, eax
+  015c21  cmp      edi, 0x1
+  015c24  sbb      eax, eax
+  015c26  neg      eax
+  015c28  dec      eax
+  015c29  test     ecx, eax
+  015c2b  jne      0x15c3f
+  015c2d  push     0x57
+  015c2f  call     0x1d770
+  015c34  pop      edi
+  015c35  pop      esi
+  015c36  xor      eax, eax
+  015c38  pop      ebx
+  015c39  mov      esp, ebp
+  015c3b  pop      ebp
+  015c3c  ret      0x14
+  015c3f  cmp      edi, esi
+  015c41  jne      0x15c64
+  015c43  cmp      ebx, edx
+  015c45  jcc32    0x15db7
+  015c4b  push     edi
+  015c4c  push     edx
+  015c4d  push     ebx
+  015c4e  call     0x3f200
+  015c53  add      esp, 0xc
+  015c56  mov      eax, 0x1
+  015c5b  pop      edi
+  015c5c  pop      esi
+  015c5d  pop      ebx
+  015c5e  mov      esp, ebp
+  015c60  pop      ebp
+  015c61  ret      0x14
+  015c64  movzx    ecx, byte [edx]
+  015c67  xor      ebx, ebx
+  015c69  inc      edx
+  015c6a  mov      [ebp-0xc], ecx
+  015c6d  dec      edi
+  015c6e  mov      [ebp+0x10], edx
+  015c71  test     cl, 0x8
+  015c74  mov      eax, 0x1
+  015c79  cmovne   ebx, eax
+  015c7c  mov      eax, ecx
+  015c7e  and      eax, 0xf7
+  015c81  test     cl, 0x2
+  015c84  je       0x15c87
+  015c86  inc      ebx
+  015c87  and      eax, 0xfd
+  015c8a  test     cl, 0x1
+  015c8d  je       0x15c90
+  015c8f  inc      ebx
+  015c90  and      eax, 0xfe
+  015c93  test     ecx, ecx
+  015c95  jns      0x15c98
+  015c97  inc      ebx
+  015c98  and      eax, 0xffffff7f
+  015c9d  test     cl, 0x40
+  015ca0  je       0x15ca3
+  015ca2  inc      ebx
+  015ca3  and      eax, 0xbf
+  015ca6  jne      0x15c34
+  015ca8  xor      esi, esi
+  015caa  mov      [ebp-0x10], eax
+  015cad  mov      [ebp+0x14], esi
+  015cb0  cmp      ebx, 0x2
+  015cb3  jae      0x15cca
+  015cb5  mov      esi, [ebp+0x8]
+  015cb8  lea      eax, [esi+edi]
+  015cbb  cmp      eax, edx
+  015cbd  jbe      0x15cde
+  015cbf  lea      eax, [edx+edi]
+  015cc2  cmp      eax, esi
+  015cc4  jbe      0x15cde
+  015cc6  test     ebx, ebx
+  015cc8  je       0x15cde
+  015cca  mov      ecx, [ebp-0x4]
+  015ccd  lea      edx, [ebp-0x10]
+  015cd0  call     0x15e50
+  015cd5  mov      edx, [ebp+0x10]
+  015cd8  mov      esi, [ebp+0x8]
+  015cdb  mov      [ebp+0x14], eax
+  015cde  mov      eax, [ebp-0xc]
+  015ce1  mov      ecx, 0x150421b4
+  015ce6  mov      [ebp+0x10], ecx
+  015ce9  jmp      0x15cf3
+  015ceb  jmp      0x15cf0
+  015ced  lea      ecx, [ecx]
+  015cf0  mov      esi, [ebp+0x8]
+  015cf3  test     eax, [ecx-0x4]
+  015cf6  je       0x15d51
+  015cf8  mov      ecx, [ebp+0x14]
+  015cfb  dec      ebx
+  015cfc  test     bl, 0x1
+  015cff  cmovne   esi, ecx
+  015d02  lea      eax, [esi+edi]
+  015d05  cmp      eax, edx
+  015d07  jbe      0x15d2f
+  015d09  lea      eax, [edi+edx]
+  015d0c  cmp      eax, esi
+  015d0e  jbe      0x15d2f
+  015d10  lea      eax, [esi+edi]
+  015d13  cmp      eax, ecx
+  015d15  jbe      0x15d25
+  015d17  lea      eax, [edi+ecx]
+  015d1a  cmp      eax, esi
+  015d1c  jbe      0x15d25
+  015d1e  mov      eax, 0x1
+  015d23  jmp      0x15d27
+  015d25  xor      eax, eax
+  015d27  test     eax, eax
+  015d29  mov      esi, ecx
+  015d2b  cmovne   esi, [ebp+0x8]
+  015d2f  mov      eax, [ebp-0x4]
+  015d32  mov      ecx, esi
+  015d34  push     [ebp+0x18]
+  015d37  mov      [ebp-0x8], eax
+  015d3a  mov      eax, [ebp+0x10]
+  015d3d  push     edi
+  015d3e  push     edx
+  015d3f  lea      edx, [ebp-0x8]
+  015d42  mov      eax, [eax]
+  015d44  call     eax
+  015d46  mov      edi, [ebp-0x8]
+  015d49  mov      edx, esi
+  015d4b  mov      ecx, [ebp+0x10]
+  015d4e  mov      eax, [ebp-0xc]
+  015d51  sub      ecx, 0x8
+  015d54  mov      [ebp+0x10], ecx
+  015d57  cmp      imm32 0x15042194
+  015d5d  jge      0x15cf0
+  015d5f  mov      eax, [ebp+0x8]
+  015d62  cmp      edx, eax
+  015d64  je       0x15d71
+  015d66  push     edi
+  015d67  push     edx
+  015d68  push     eax
+  015d69  call     0x3f200
+  015d6e  add      esp, 0xc
+  015d71  mov      eax, [ebp+0xc]
+  015d74  mov      esi, [ebp+0x14]
+  015d77  mov      [eax], edi
+  015d79  test     esi, esi
+  015d7b  je       0x15db7
+  015d7d  push     0x1504bb38
+  015d82  call     [0x15041120]
+  015d88  cmp      [ebp-0x10], 0x0
+  015d8c  je       0x15d9a
+  015d8e  mov      [0x1504bb34], 0x0
+  015d98  jmp      0x15dac
+  015d9a  push     0x0
+  015d9c  push     0x647
+  015da1  push     0x15042cb4
+  015da6  push     esi
+  015da7  call     0x2be40
+  015dac  push     0x1504bb38
+  015db1  call     [0x15041124]
+  015db7  pop      edi
+  015db8  pop      esi
+  015db9  mov      eax, 0x1
+  015dbe  pop      ebx
+  015dbf  mov      esp, ebp
+  015dc1  pop      ebp
+  015dc2  ret      0x14
+  015dc5  int3     
+  015dc6  int3     
+  015dc7  int3     
+  015dc8  int3     
+  015dc9  int3     
+  015dca  int3     
+  015dcb  int3     
+  015dcc  int3     
+  015dcd  int3     
+  015dce  int3     
+  015dcf  int3     
+  015dd0  push     ebp
+  015dd1  mov      ebp, esp
+  015dd3  <opcode 0f 无兜底> 0f af 55 08 56 8b f1 8b
+  015dd4  <opcode af 无兜底> af 55 08 56 8b f1 8b ca
+  015dd5  push     ebp
+  015dd6  <opcode 08 无兜底> 08 56 8b f1 8b ca 83 e1
+  015dd7  push     esi
+  015dd8  mov      esi, ecx
+  015dda  mov      ecx, edx
+  015ddc  and      ecx, 0x3
+  015ddf  je       0x15dea
+  015de1  mov      eax, 0x4
+  015de6  sub      eax, ecx
+  015de8  add      edx, eax
+  015dea  mov      ecx, [esi+0x8]
+  015ded  add      ecx, [esi+0x4]
+  015df0  mov      eax, [esi]
+  015df2  sub      ecx, eax
+  015df4  cmp      edx, ecx
+  015df6  jae      0x15e02
+  015df8  lea      ecx, [eax+edx]
+  015dfb  mov      [esi], ecx
+  015dfd  pop      esi
+  015dfe  pop      ebp
+  015dff  ret      0x4
+  015e02  push     0x0
+  015e04  push     0x4c4
+  015e09  push     0x15042cb4
+  015e0e  push     edx
+  015e0f  call     0x2b830
+  015e14  pop      esi
+  015e15  pop      ebp
+  015e16  ret      0x4
+  015e19  int3     
+  015e1a  int3     
+  015e1b  int3     
+  015e1c  int3     
+  015e1d  int3     
+  015e1e  int3     
+  015e1f  int3     
+  015e20  cmp      edx, [ecx+0x8]
+  015e23  jb       0x15e2f
+  015e25  mov      eax, [ecx+0x4]
+  015e28  add      eax, [ecx+0x8]
+  015e2b  cmp      edx, eax
+  015e2d  jb       0x15e41
+  015e2f  push     0x0
+  015e31  push     0x4cc
+  015e36  push     0x15042cb4
+  015e3b  push     edx
+  015e3c  call     0x2be40
+  015e41  ret      
+  015e42  int3     
+  015e43  int3     
+  015e44  int3     
+  015e45  int3     
+  015e46  int3     
+  015e47  int3     
+  015e48  int3     
+  015e49  int3     
+  015e4a  int3     
+  015e4b  int3     
+  015e4c  int3     
+  015e4d  int3     
+  015e4e  int3     
+  015e4f  int3     
+
+### 3b. 位测试提取
+
+## 4. FUN_15015e50 工作区体（RVA 0x15e50..0x15f80）
+  015e50  push     ebp
+  015e51  mov      ebp, esp
+  015e53  push     ecx
+  015e54  push     ebx
+  015e55  push     esi
+  015e56  push     edi
+  015e57  push     0x1504bb38
+  015e5c  mov      ebx, edx
+  015e5e  mov      edi, ecx
+  015e60  call     [0x15041120]
+  015e66  call     [0x15041114]
+  015e6c  mov      esi, [0x1504bb50]
+  015e72  mov      [ebp-0x4], eax
+  015e75  test     esi, esi
+  015e77  jcc32    0x15f02
+  015e7d  push     esi
+  015e7e  push     0x620
+  015e83  push     0x15042cb4
+  015e88  push     edi
+  015e89  mov      [0x1504bb54], edi
+  015e8f  call     0x2b830
+  015e94  mov      esi, eax
+  015e96  mov      [0x1504bb34], 0x0
+  015ea0  mov      [0x1504bb50], esi
+  015ea6  cmp      [0x1504bb54], edi
+  015eac  jae      0x15ee0
+  015eae  push     0x0
+  015eb0  push     0x62f
+  015eb5  push     0x15042cb4
+  015eba  push     esi
+  015ebb  call     0x2be40
+  015ec0  push     0x0
+  015ec2  push     0x631
+  015ec7  push     0x15042cb4
+  015ecc  push     edi
+  015ecd  mov      [0x1504bb54], edi
+  015ed3  call     0x2b830
+  015ed8  mov      esi, eax
+  015eda  mov      [0x1504bb50], esi
+  015ee0  mov      eax, [ebp-0x4]
+  015ee3  push     0x1504bb38
+  015ee8  mov      [ebx], 0x1
+  015eee  mov      [0x1504bb34], eax
+  015ef3  call     [0x15041124]
+  015ef9  pop      edi
+  015efa  mov      eax, esi
+  015efc  pop      esi
+  015efd  pop      ebx
+  015efe  mov      esp, ebp
+  015f00  pop      ebp
+  015f01  ret      
+  015f02  cmp      [0x1504bb34], 0x0
+  015f09  je       0x15ea6
+  015f0b  push     0x0
+  015f0d  push     0x626
+  015f12  push     0x15042cb4
+  015f17  push     edi
+  015f18  call     0x2b830
+  015f1d  push     0x1504bb38
+  015f22  mov      esi, eax
+  015f24  mov      [ebx], 0x0
+  015f2a  call     [0x15041124]
+  015f30  pop      edi
+  015f31  mov      eax, esi
+  015f33  pop      esi
+  015f34  pop      ebx
+  015f35  mov      esp, ebp
+  015f37  pop      ebp
+  015f38  ret      
+  015f39  int3     
+  015f3a  int3     
+  015f3b  int3     
+  015f3c  int3     
+  015f3d  int3     
+  015f3e  int3     
+  015f3f  int3     
+  015f40  push     ebp
+  015f41  mov      ebp, esp
+  015f43  mov      eax, 0x49428
+  015f48  call     0x3ef00
+  015f4d  mov      eax, [0x15049700]
+  015f52  xor      eax, ebp
+  015f54  mov      [ebp-0x4], eax
+  015f57  mov      eax, [ebp+0x8]
+  015f5a  push     edi
+  015f5b  mov      edi, edx
+  015f5d  mov      [ebp-0x49428], eax
+  015f63  mov      eax, [ebp+0xc]
+  015f66  mov      edx, [ebp+0x10]
+  015f69  mov      [ebp-0x49424], eax
+  015f6f  mov      eax, [edi]
+  015f71  mov      [ebp-0x49418], eax
+  015f77  lea      eax, [ebp-0x493e4]
+  015f7d  mov      [ebp-0x493f0], eax
+
+## 5. SComp.cpp 断言带
+- 'SComp.cpp' 文件内 1 处（含 .text 断言引用/.rdata 串本体）
+
+## 6. FUN_1501fbe0 读链 flags 分支（0x100 整档 explode/0x200 标记分发）（RVA 0x1fbe0..0x20090）
+  01fbe0  push     ebp
+  01fbe1  mov      ebp, esp
+  01fbe3  sub      esp, 0x1c
+  01fbe6  push     esi
+  01fbe7  push     edi
+  01fbe8  mov      edi, ecx
+  01fbea  mov      esi, edx
+  01fbec  mov      [ebp-0xc], esi
+  01fbef  mov      edx, [edi+0x114]
+  01fbf5  mov      eax, [edx+0x124]
+  01fbfb  dec      eax
+  01fbfc  test     eax, esi
+  01fbfe  je       0x1fc11
+  01fc00  push     0x57
+  01fc02  call     0x1d770
+  01fc07  pop      edi
+  01fc08  xor      eax, eax
+  01fc0a  pop      esi
+  01fc0b  mov      esp, ebp
+  01fc0d  pop      ebp
+  01fc0e  ret      0x8
+  01fc11  push     ebx
+  01fc12  mov      ebx, [ebp+0xc]
+  01fc15  test     ebx, ebx
+  01fc17  jcc32    0x1fe50
+  01fc1d  mov      ecx, [edi+0x118]
+  01fc23  test     [ecx+0xc], 0xff00
+  01fc2a  jcc32    0x1fcd1
+  01fc30  cmp      [edi+0x130], 0x0
+  01fc37  jcc32    0x1fcd1
+  01fc3d  lea      eax, [edx+0x8]
+  01fc40  mov      [ebp-0x10], 0x0
+  01fc47  mov      ecx, [ecx]
+  01fc49  push     eax
+  01fc4a  lea      eax, [ebp-0x10]
+  01fc4d  push     eax
+  01fc4e  mov      eax, [edi+0x128]
+  01fc54  lea      eax, [eax*4+0x4]
+  01fc5b  push     eax
+  01fc5c  push     [edi+0x12c]
+  01fc62  push     [edx+0x10c]
+  01fc68  add      imm32 0x144
+  01fc6e  call     0x20830
+  01fc73  test     eax, eax
+  01fc75  jcc32    0x1fe50
+  01fc7b  mov      eax, [edi+0x118]
+  01fc81  test     [eax+0xc], 0x10000
+  01fc88  je       0x1fca0
+  01fc8a  mov      eax, [edi+0x11c]
+  01fc90  mov      edx, [ebp-0x10]
+  01fc93  dec      eax
+  01fc94  mov      ecx, [edi+0x12c]
+  01fc9a  push     eax
+  01fc9b  call     0x1f500
+  01fca0  mov      edx, [edi+0x128]
+  01fca6  xor      ecx, ecx
+  01fca8  test     edx, edx
+  01fcaa  je       0x1fcc7
+  01fcac  mov      esi, [edi+0x12c]
+  01fcb2  mov      eax, [esi+ecx*4]
+  01fcb5  cmp      eax, [esi+ecx*4+0x4]
+  01fcb9  jcc32    0x1fe50
+  01fcbf  inc      ecx
+  01fcc0  cmp      ecx, edx
+  01fcc2  jb       0x1fcb2
+  01fcc4  mov      esi, [ebp-0xc]
+  01fcc7  mov      [edi+0x130], 0x1
+  01fcd1  mov      eax, [edi+0x118]
+  01fcd7  mov      ecx, ebx
+  01fcd9  mov      [ebp-0x10], ebx
+  01fcdc  mov      ebx, [eax+0xc]
+  01fcdf  and      [ebx], 0xff00
+  01fce5  je       0x1fd1b
+  01fce7  mov      eax, [edi+0x114]
+  01fced  xor      edx, edx
+  01fcef  mov      esi, [edi+0x12c]
+  01fcf5  mov      ecx, [eax+0x124]
+  01fcfb  mov      eax, [ebp-0xc]
+  01fcfe  div      ecx
+  01fd00  xor      edx, edx
+  01fd02  mov      eax, [esi+eax*4]
+  01fd05  mov      [ebp-0x10], eax
+  01fd08  mov      eax, [ebp+0xc]
+  01fd0b  add      eax, [ebp-0xc]
+  01fd0e  div      ecx
+  01fd10  mov      ecx, [esi+eax*4]
+  01fd13  mov      esi, [ebp-0x10]
+  01fd16  sub      ecx, esi
+  01fd18  mov      [ebp-0x10], ecx
+  01fd1b  mov      eax, [ebp+0x8]
+  01fd1e  mov      [ebp-0x8], eax
+  01fd21  test     ebx, ebx
+  01fd23  je       0x1fd3d
+  01fd25  push     0x0
+  01fd27  push     0x382
+  01fd2c  push     0x15043788
+  01fd31  lea      eax, [ecx+0x4]
+  01fd34  push     eax
+  01fd35  call     0x2b830
+  01fd3a  mov      [ebp-0x8], eax
+  01fd3d  mov      edx, [edi+0x114]
+  01fd43  mov      [ebp-0x14], 0x0
+  01fd4a  lea      ecx, [edx+0x8]
+  01fd4d  push     ecx
+  01fd4e  lea      ecx, [ebp-0x14]
+  01fd51  push     ecx
+  01fd52  push     [ebp-0x10]
+  01fd55  push     eax
+  01fd56  mov      eax, [edi+0x118]
+  01fd5c  push     [edx+0x10c]
+  01fd62  add      imm32 0x144
+  01fd68  mov      ecx, [eax]
+  01fd6a  add      ecx, esi
+  01fd6c  call     0x20830
+  01fd71  mov      ebx, [ebp-0x14]
+  01fd74  cmp      ebx, [ebp-0x10]
+  01fd77  jae      0x1fddd
+  01fd79  mov      eax, [edi+0x118]
+  01fd7f  test     [eax+0xc], 0xff00
+  01fd86  jcc32    0x1fe5b
+  01fd8c  mov      eax, [edi+0x114]
+  01fd92  xor      edx, edx
+  01fd94  mov      [ebp+0xc], 0x0
+  01fd9b  mov      ecx, [eax+0x124]
+  01fda1  mov      eax, [ebp-0xc]
+  01fda4  div      ecx
+  01fda6  mov      [ebp-0x10], ecx
+  01fda9  lea      edx, [eax+0x1]
+  01fdac  cmp      edx, [edi+0x128]
+  01fdb2  ja       0x1fddd
+  01fdb4  mov      ecx, [edi+0x12c]
+  01fdba  lea      ecx, [ecx+edx*4]
+  01fdbd  lea      ecx, [ecx]
+  01fdc0  mov      eax, [ecx]
+  01fdc2  sub      eax, esi
+  01fdc4  cmp      ebx, eax
+  01fdc6  jb       0x1fddd
+  01fdc8  mov      eax, [ebp+0xc]
+  01fdcb  inc      edx
+  01fdcc  add      eax, [ebp-0x10]
+  01fdcf  add      ecx, 0x4
+  01fdd2  mov      [ebp+0xc], eax
+  01fdd5  cmp      edx, [edi+0x128]
+  01fddb  jbe      0x1fdc0
+  01fddd  mov      esi, [ebp+0xc]
+  01fde0  mov      eax, [edi+0x118]
+  01fde6  test     [eax+0xc], 0x10000
+  01fded  jcc32    0x1fec2
+  01fdf3  mov      eax, [edi+0x114]
+  01fdf9  xor      edx, edx
+  01fdfb  mov      [ebp-0x10], 0x0
+  01fe02  mov      ecx, [eax+0x124]
+  01fe08  mov      eax, [ebp-0xc]
+  01fe0b  div      ecx
+  01fe0d  xor      edx, edx
+  01fe0f  mov      ebx, eax
+  01fe11  lea      eax, [ecx-0x1]
+  01fe14  add      eax, esi
+  01fe16  div      ecx
+  01fe18  cmp      ebx, [edi+0x128]
+  01fe1e  jcc32    0x1fec2
+  01fe24  mov      ecx, eax
+  01fe26  dec      eax
+  01fe27  mov      [ebp-0x4], eax
+  01fe2a  test     ecx, ecx
+  01fe2c  jcc32    0x1fec2
+  01fe32  mov      ecx, [edi+0x118]
+  01fe38  test     [ecx+0xc], 0xff00
+  01fe3f  je       0x1fe65
+  01fe41  mov      eax, [edi+0x12c]
+  01fe47  mov      esi, [eax+ebx*4+0x4]
+  01fe4b  sub      esi, [eax+ebx*4]
+  01fe4e  jmp      0x1fe93
+  01fe50  pop      ebx
+  01fe51  pop      edi
+  01fe52  xor      eax, eax
+  01fe54  pop      esi
+  01fe55  mov      esp, ebp
+  01fe57  pop      ebp
+  01fe58  ret      0x8
+  01fe5b  mov      esi, ebx
+  01fe5d  mov      [ebp+0xc], esi
+  01fe60  jmp      0x1fde0
+  01fe65  mov      eax, [edi+0x114]
+  01fe6b  sub      esi, [ebp-0x10]
+  01fe6e  mov      edx, [eax+0x124]
+  01fe74  cmp      edx, esi
+  01fe76  mov      eax, [edi+0x128]
+  01fe7c  cmovb    esi, edx
+  01fe7f  dec      eax
+  01fe80  cmp      ebx, eax
+  01fe82  jne      0x1fe93
+  01fe84  mov      ecx, [ecx+0x8]
+  01fe87  lea      eax, [edx-0x1]
+  01fe8a  and      ecx, eax
+  01fe8c  je       0x1fe93
+  01fe8e  cmp      esi, ecx
+  01fe90  cmovae   esi, ecx
+  01fe93  mov      eax, [edi+0x11c]
+  01fe99  mov      edx, esi
+  01fe9b  mov      ecx, [ebp-0x10]
+  01fe9e  add      eax, ebx
+  01fea0  add      ecx, [ebp-0x8]
+  01fea3  and      edx, 0xfc
+  01fea6  push     eax
+  01fea7  call     0x1f500
+  01feac  add      [ebp-0x10], esi
+  01feaf  inc      ebx
+  01feb0  mov      eax, [ebp-0x4]
+  01feb3  mov      esi, [ebp+0xc]
+  01feb6  cmp      ebx, [edi+0x128]
+  01febc  jcc32    0x1fe24
+  01fec2  mov      eax, [edi+0x118]
+  01fec8  test     [eax+0xc], 0xff00
+  01fecf  jcc32    0x2004f
+  01fed5  mov      eax, [edi+0x114]
+  01fedb  xor      edx, edx
+  01fedd  mov      [ebp-0x10], 0x0
+  01fee4  mov      [ebp-0x4], 0x0
+  01feeb  mov      ecx, [eax+0x124]
+
+## 7. Huffman 双表特征（0x15014ab0/0x1501e440）
+- 表A@0x15014ab0 前 32 项: (455, 3247112192, 278983, 3271557120, 4186658646, 811382669, 3465216000, 18223080, 72780544, 745853573, 2231914123, 4144267209, 2366172113, 1110115398, 2311586564, 72256273, 2299020939, 1187447873, 4, 138856192, 0, 810596237, 3465216000, 18206696, 72780544, 745853573, 2231914123, 4144267209, 2366172113, 1110115398, 2311586564, 72256273)
+- 表B@0x1501e440 前 32 项: (2337722763, 1962313010, 71994153, 75483525, 132895223, 1177272971, 2311586564, 2332724017, 1099498562, 182020, 3338665984, 1090, 3277717504, 3435973836, 3435973836, 3435973836, 2247199574, 2198697206, 86206, 2232352768, 139, 17598091, 4169334784, 2198893823, 85182, 125108224, 806747984, 2333410321, 75910, 1958774016, 1744857618, 608)
+
+## 8. E8 调用方全扫与 0x100/0x200 分支窗
+- 分发 0x15bf0 E8 callers: ['15016321', '1501ffdd']
+- explode 0x1ae0 E8 callers: ['15014756', '1501f463']
+- ADPCM 0x15820 E8 callers: ['15014860', '150148e0']
+- Huffman 0x14980 E8 callers: []
+
+## 8a. 0x1ffdd 分发支宿主（0x100/0x200 flags 判定带）（RVA 0x1ff40..0x20020）
+  01ff40  test     edx, edx
+  01ff42  je       0x1ff57
+  01ff44  mov      ecx, [edi+0x114]
+  01ff4a  mov      esi, [ecx+0x124]
+  01ff50  lea      eax, [esi-0x1]
+  01ff53  test     eax, edx
+  01ff55  je       0x1ff74
+  01ff57  mov      ecx, [edi+0x114]
+  01ff5d  mov      esi, [ecx+0x124]
+  01ff63  dec      esi
+  01ff64  and      esi, edx
+  01ff66  jmp      0x1ff74
+  01ff68  mov      ecx, [edi+0x114]
+  01ff6e  mov      esi, [ecx+0x124]
+  01ff74  cmp      esi, ebx
+  01ff76  jcc32    0x20016
+  01ff7c  mov      eax, [edi+0x118]
+  01ff82  mov      eax, [eax+0xc]
+  01ff85  and      eax, 0xff00
+  01ff8a  cmp      eax, 0x100
+  01ff8f  je       0x20002
+  01ff91  cmp      eax, 0x200
+  01ff96  jcc32    0x20033
+  01ff9c  cmp      [edi+0x14c], 0x0
+  01ffa3  mov      edx, [ebp-0x4]
+  01ffa6  mov      [ebp-0x18], esi
+  01ffa9  je       0x1ffc7
+  01ffab  cmp      [edi+0x150], 0x1
+  01ffb2  je       0x1ffc7
+  01ffb4  mov      eax, [ebp-0x8]
+  01ffb7  test     [edx+eax], 0xc0
+  01ffbb  je       0x1ffc7
+  01ffbd  mov      [edi+0x150], 0x1
+  01ffc7  lea      eax, [ecx+0x8]
+  01ffca  push     eax
+  01ffcb  mov      eax, [ebp-0x8]
+  01ffce  add      eax, edx
+  01ffd0  push     ebx
+  01ffd1  push     eax
+  01ffd2  lea      eax, [ebp-0x18]
+  01ffd5  push     eax
+  01ffd6  mov      eax, [ebp-0x10]
+  01ffd9  add      eax, [ebp+0x8]
+  01ffdc  push     eax
+  01ffdd  call     0x15bf0
+  01ffe2  test     eax, eax
+  01ffe4  jne      0x20033
+  01ffe6  push     0x1
+  01ffe8  push     eax
+  01ffe9  push     eax
+  01ffea  mov      eax, [edi+0x114]
+  01fff0  push     -0x4
+  01fff2  add      eax, 0x8
+  01fff5  push     eax
+  01fff6  push     0x85100083
+  01fffb  call     0x1c790
+  020000  jmp      0x20033
+  020002  mov      edx, [ebp-0x4]
+  020005  mov      ecx, [ebp+0x8]
+  020008  add      edx, [ebp-0x8]
+  02000b  add      ecx, [ebp-0x10]
+  02000e  push     ebx
+  02000f  call     0x1f400
+  020014  jmp      0x20033
+  020016  mov      eax, [ebp-0x8]
+  020019  mov      ecx, [ebp+0x8]
+  02001c  cmp      eax, ecx
+  02001e  je       0x20033
+
+## 8b. 0x1f463 explode 支宿主（整档 explode 包装带）（RVA 0x1f3e0..0x1f4b0）
+  01f3e0  <opcode 0c 无兜底> 0c 11 04 15 6a 01 50 a3
+  01f3e1  <opcode 11 无兜底> 11 04 15 6a 01 50 a3 40
+  01f3e2  <opcode 04 无兜底> 04 15 6a 01 50 a3 40 c4
+  01f3e3  adc      eax, 0xa350016a
+  01f3e8  inc      eax
+  01f3e9  <opcode c4 无兜底> c4 04 15 ff 15 cc 11 04
+  01f3ea  <opcode 04 无兜底> 04 15 ff 15 cc 11 04 15
+  01f3eb  adc      eax, 0x11cc15ff
+  01f3f0  <opcode 04 无兜底> 04 15 c3 cc cc cc cc cc
+  01f3f1  adc      eax, 0xccccccc3
+  01f3f6  int3     
+  01f3f7  int3     
+  01f3f8  int3     
+  01f3f9  int3     
+  01f3fa  int3     
+  01f3fb  int3     
+  01f3fc  int3     
+  01f3fd  int3     
+  01f3fe  int3     
+  01f3ff  int3     
+  01f400  push     ebp
+  01f401  mov      ebp, esp
+  01f403  sub      esp, 0x14
+  01f406  push     esi
+  01f407  push     edi
+  01f408  push     0x1504c314
+  01f40d  mov      esi, edx
+  01f40f  mov      edi, ecx
+  01f411  call     [0x15041120]
+  01f417  mov      eax, [0x1504c454]
+  01f41c  test     eax, eax
+  01f41e  jne      0x1f43a
+  01f420  push     eax
+  01f421  push     0x2c9
+  01f426  push     0x15043788
+  01f42b  push     0x3134
+  01f430  call     0x2b830
+  01f435  mov      [0x1504c454], eax
+  01f43a  mov      ecx, [ebp+0x8]
+  01f43d  mov      [ebp-0x4], ecx
+  01f440  lea      ecx, [ebp-0x14]
+  01f443  push     ecx
+  01f444  push     eax
+  01f445  push     0x1501f4d0
+  01f44a  push     0x1501f490
+  01f44f  mov      [ebp-0x14], esi
+  01f452  mov      [ebp-0x10], 0x0
+  01f459  mov      [ebp-0xc], edi
+  01f45c  mov      [ebp-0x8], 0x0
+  01f463  call     0x1ae0
+  01f468  add      esp, 0x10
+  01f46b  push     0x1504c314
+  01f470  call     [0x15041124]
+  01f476  pop      edi
+  01f477  mov      eax, 0x1
+  01f47c  pop      esi
+  01f47d  mov      esp, ebp
+  01f47f  pop      ebp
+  01f480  ret      0x4
+  01f483  int3     
+
+## 9. ADPCM 步长表@0x15042b50
+- 89 项: 首 8 (7, 8, 9, 10, 11, 12, 13, 14) … 末 4 (24623, 27086, 29794, 32767)；终值 0x7fff=True
+- 与标准 IMA StepTable 全等: False（第 18 项 41 vs IMA 40 起偏离）
