@@ -31,6 +31,8 @@
 //! 双 crc16 × zlib 展开 × E-0039 魔数门复算）。
 //! `camstate`（镜头与对局状态静态契约：Camera native 注册表 × 域 id/序 ×
 //! 默认镜头档常量 × 平移事件键链 × 暂停命令对 × 玩家表/状态域/判别族）。
+//! `netcmd`（单位操作命令域：70 命令码全表 × 泵 68 分支 × wire 载荷原语序 ×
+//! 实时门 × 发送侧六带契约）。
 
 pub mod assetflow;
 pub mod assetreg;
@@ -53,6 +55,7 @@ pub mod loader;
 pub mod loadsrc;
 pub mod mapload;
 pub mod mpq;
+pub mod netcmd;
 pub mod pe;
 pub mod prefs;
 pub mod profile;

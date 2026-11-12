@@ -1,0 +1,222 @@
+//! E-0210 单位操作命令域静态契约产品化测试（P2 写码刀4）。
+//!
+//! 断言面（docs/evidence/e0210.md 四事实；权威映射=e0210-commands.txt 表1-4）：
+//! - Game.dll 字节锚：动态 ctor 双指令形态（`and eax,0xff; or eax,0xa0000`）×
+//!   通用体+7 基类位点；70 静态码位点窗扫描（立即数 0x000a0000|子码 LE 对合）；
+//! - 表自洽：68 case = 70 码 − SyncString×2（收侧不派发）；缺席集互补；
+//!   Sync/Cheat/UnitOrder 连续段；shim 唯一性；
+//! - 实时门真值；wire 载荷抽查与字节下界。
+
+mod common;
+
+use std::path::Path;
+
+use common::sha256;
+use war3::netcmd::{
+    code, is_pump_default, payload, payload_min_size, realtime_admit, RealtimeAdmit, WireField,
+    CODE_SITES, COMMANDS, DYNAMIC_BASES, FN_DYNAMIC_CTOR, INLINE_ARMS, SHIM_ARMS,
+};
+use war3::pe::PeImage;
+
+const GAME_DLL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone/Game.dll"
+);
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s
+}
+
+fn load_image() -> (&'static [u8], PeImage<'static>) {
+    let path = Path::new(GAME_DLL);
+    assert!(path.exists(), "缺基准目标 Game.dll");
+    let data = std::fs::read(path).expect("Game.dll 读取失败");
+    assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 身份门");
+    let leaked: &'static [u8] = Box::leak(data.into_boxed_slice());
+    let image = PeImage::parse(leaked).expect("PE 解析");
+    (leaked, image)
+}
+
+fn read_at(image: &PeImage<'_>, va: u32, len: usize) -> Vec<u8> {
+    let rva = image
+        .va_to_rva(va)
+        .unwrap_or_else(|| panic!("VA {va:#x} 无映射"));
+    image
+        .read(rva, len)
+        .unwrap_or_else(|| panic!("读 {va:#x}+{len} 失败"))
+        .to_vec()
+}
+
+/// `or eax,0xa0000` = `0d 00 00 0a 00`（「and eax,0xff」字节真身=movzx，
+/// 与或形态共同构成动态 ctor；锚或形态）。
+const OR_A0000: &[u8] = &[0x0d, 0x00, 0x00, 0x0a, 0x00];
+
+/// 动态 ctor 形态锚：通用体 + 7 基类位点（`or eax,0xa0000` 形态在位）。
+#[test]
+fn dynamic_ctor_forms() {
+    let (_, image) = load_image();
+    // 通用体 FUN_6f24fcf0：or 形态在头 48B（movzx 伪码等价于 and eax,0xff）。
+    let head = read_at(&image, FN_DYNAMIC_CTOR, 48);
+    assert!(
+        head.windows(5).any(|w| w == OR_A0000),
+        "动态 ctor 通用体应含 or eax,0xa0000"
+    );
+    for (name, site) in DYNAMIC_BASES {
+        // 位点=动态 ctor 站：独立 ctor 族内联 or 形态，或 call 通用体——任一。
+        // 位点可能在通用体内部（vt 写位，or 形态在其前方）——窗取位点前 48B。
+        let lo = site - 48;
+        let win = read_at(&image, lo, 48);
+        let has_or = win.windows(5).any(|w| w == OR_A0000);
+        let mut has_call = false;
+        for i in 0..win.len().saturating_sub(5) {
+            if win[i] == 0xe8 {
+                let rel = i32::from_le_bytes(win[i + 1..i + 5].try_into().unwrap());
+                let call_va = lo + i as u32;
+                if call_va.wrapping_add(5).wrapping_add(rel as u32) == FN_DYNAMIC_CTOR {
+                    has_call = true;
+                    break;
+                }
+            }
+        }
+        assert!(
+            has_or || has_call,
+            "{name} 位点 {site:#x} 邻域应含 or eax,0xa0000 或 call 通用体"
+        );
+    }
+}
+
+/// 64 shim 码立即数全锚：静态码（0x000a0000|子码 LE）载体=泵 shim 体内
+/// 栈构造（事实②；发送侧 ctor 多为 `param|0xa0000` 动态式无静态立即数）。
+/// 内联 4 分支（0x06/0x81-0x83，载体在泵体 case 段，VA 不在档）与
+/// Sync String 两类（0x6f/0x74 无 shim）不锚——CODE_SITES 仅键集核对。
+#[test]
+fn shim_code_immediates_all_64() {
+    let (_, image) = load_image();
+    // Sync 大对象族（0x6b-0x6e）码载体=带内 ctor（表2 栈ctor 列，
+    // 对象 0x318..0x330B）；其余 shim 内栈构造。
+    const SYNC_CTORS: [(u8, u32); 4] = [
+        (0x6b, 0x6f25_0180),
+        (0x6c, 0x6f25_01f0),
+        (0x6d, 0x6f25_0110),
+        (0x6e, 0x6f25_0330),
+    ];
+    for (sub, shim) in SHIM_ARMS {
+        let want = code(sub).to_le_bytes();
+        let carrier = SYNC_CTORS
+            .iter()
+            .find(|(s, _)| *s == sub)
+            .map(|(_, ctor)| *ctor)
+            .unwrap_or(shim);
+        let win = read_at(&image, carrier, 256);
+        assert!(
+            win.windows(4).any(|w| w == want),
+            "子码 {sub:#04x} 载体 {carrier:#x} 头 256B 缺码立即数 {want:?}"
+        );
+    }
+    // CODE_SITES 键集与 COMMANDS 一致（契约核对）。
+    let mut site_subs: Vec<u8> = CODE_SITES.iter().map(|(s, _)| *s).collect();
+    site_subs.sort_unstable();
+    let mut cmd_subs: Vec<u8> = COMMANDS.iter().map(|(s, _)| *s).collect();
+    cmd_subs.sort_unstable();
+    assert_eq!(site_subs, cmd_subs);
+}
+
+/// 表自洽：68 case = 70 − SyncString×2；缺席集互补；连续段与唯一性。
+#[test]
+fn table_coherence() {
+    // 70 码子码唯一。
+    let subs: Vec<u8> = COMMANDS.iter().map(|(s, _)| *s).collect();
+    let mut sorted = subs.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(sorted.len(), 70, "子码唯一");
+    // 名唯一。
+    let mut names: Vec<&str> = COMMANDS.iter().map(|(_, n)| *n).collect();
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), 70, "名唯一");
+    // CODE_SITES 与 COMMANDS 键集一致。
+    let mut site_subs: Vec<u8> = CODE_SITES.iter().map(|(s, _)| *s).collect();
+    site_subs.sort_unstable();
+    assert_eq!(site_subs, sorted, "码表与位点表键集一致");
+    // 68 case = 64 shim + 4 内联 = 70 − {0x6f, 0x74}（SyncString×2 收侧不派发）。
+    assert_eq!(SHIM_ARMS.len(), 64);
+    assert_eq!(INLINE_ARMS.len(), 4);
+    let mut arm_subs: Vec<u8> = SHIM_ARMS.iter().map(|(s, _)| *s).collect();
+    arm_subs.extend(INLINE_ARMS.iter().map(|(s, _)| *s));
+    arm_subs.sort_unstable();
+    let expect_arms: Vec<u8> = sorted
+        .iter()
+        .copied()
+        .filter(|s| !matches!(s, 0x6f | 0x74))
+        .collect();
+    assert_eq!(arm_subs, expect_arms, "泵分支=70 码−SyncString×2");
+    // shim VA 唯一。
+    let mut shims: Vec<u32> = SHIM_ARMS.iter().map(|(_, v)| *v).collect();
+    shims.sort_unstable();
+    shims.dedup();
+    assert_eq!(shims.len(), 64, "shim VA 唯一");
+    // 缺席集：0..=0xff 中非 case 的全部走 default 退出。
+    for sub in 0u8..=255 {
+        let has_arm = arm_subs.binary_search(&sub).is_ok();
+        assert_eq!(
+            is_pump_default(sub),
+            !has_arm,
+            "缺席判定与 case 表应互补 @ {sub:#04x}"
+        );
+    }
+    // 连续段：系统 0x01-0x07、单位 0x10-0x1e、Cheat 0x20-0x32（19 连）、
+    // Sync 五连对 0x6b-0x6f/0x70-0x74。
+    for s in 0x20u8..=0x32 {
+        assert!(subs.contains(&s), "Cheat 段 {s:#04x} 缺席");
+    }
+    for s in [0x6b, 0x6c, 0x6d, 0x6e, 0x6f, 0x70, 0x71, 0x72, 0x73, 0x74] {
+        assert!(subs.contains(&s), "Sync 段 {s:#04x} 缺席");
+    }
+}
+
+/// 实时门真值（FUN_6f30e460 放行集；param_2==0 分支）。
+#[test]
+fn realtime_gate_truth() {
+    assert_eq!(realtime_admit(0x62), Some(RealtimeAdmit::Always));
+    assert_eq!(realtime_admit(0x68), Some(RealtimeAdmit::Always));
+    assert_eq!(realtime_admit(0x69), Some(RealtimeAdmit::Always));
+    assert_eq!(realtime_admit(0x6a), Some(RealtimeAdmit::Always));
+    assert_eq!(realtime_admit(0x01), Some(RealtimeAdmit::WhenIdle));
+    assert_eq!(realtime_admit(0x02), Some(RealtimeAdmit::WhenIdle));
+    assert_eq!(realtime_admit(0x06), Some(RealtimeAdmit::WhenIdle));
+    // 其余（含全部单位操作/Cheat/Sync）在 param_2==0 时丢弃。
+    for sub in [
+        0x03, 0x10, 0x11, 0x20, 0x27, 0x50, 0x60, 0x6b, 0x75, 0x81, 0x00, 0xff,
+    ] {
+        assert_eq!(realtime_admit(sub), None, "子码 {sub:#04x} 应被实时门丢弃");
+    }
+}
+
+/// wire 载荷抽查（表3）与字节下界。
+#[test]
+fn wire_payloads() {
+    use WireField::{Byte, Dword, Float, Word};
+    assert_eq!(payload(0x11), &[Float, Float]); // UnitOrderTargetPoint
+    assert_eq!(payload(0x68), &[Float, Float, Float]); // AllyPing
+    assert_eq!(payload(0x10), &[Word, Dword, Dword, Dword]); // UnitOrderBasic
+    assert_eq!(payload(0x27), &[Byte, Dword]); // CheatGold
+    assert_eq!(payload(0x2e), &[Float]); // CheatSetTOD
+    assert_eq!(payload(0x75), &[Byte]); // ArrowKey
+    assert!(payload(0x01).is_empty(), "Pause 无显式读");
+    assert!(payload(0x66).is_empty(), "ShowSkill 无显式读");
+    assert!(payload(0x69).is_empty(), "Dialog 收侧读域未逐体（表3 ?）");
+    // 字节下界：TargetPoint=8、AllyPing=12、UnitOrderBasic=14、Fogged=25。
+    assert_eq!(payload_min_size(0x11), 8);
+    assert_eq!(payload_min_size(0x68), 12);
+    assert_eq!(payload_min_size(0x10), 14);
+    assert_eq!(payload_min_size(0x14), 21); // 3×dword+byte+2×float
+                                            // SyncStore 单值：Int/Bool/Unit=4B、Real=4B。
+    assert_eq!(payload_min_size(0x6b), 4);
+    assert_eq!(payload_min_size(0x6c), 4);
+}
