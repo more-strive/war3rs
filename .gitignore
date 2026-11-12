@@ -1,5 +1,6 @@
 /target
 /testdata
+/dist
 *.mpq
 *.w3x
 *.w3m

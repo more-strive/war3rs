@@ -81,3 +81,11 @@ required-features = ["harness-render"]
 [[example]]
 name = "harness_differ"
 required-features = ["harness"]
+
+[[bin]]
+# 主菜单预览包入口（P4 里程碑 package-milestone 配套，2026-11-12 用户拍板）：
+# 装配链=installroot(E-0218)+frameui(E-0216)+fontraster(E-0217/E-0150)，
+# 门=render+fontraster 双开（fontraster 重工具链不入默认构建；--registry
+# 分支另需 win32 门，非本门内则结构化拒用）。
+name = "menu_preview"
+required-features = ["render", "fontraster"]
