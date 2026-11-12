@@ -1,0 +1,278 @@
+A. 目标：Storm.dll sha256 f8f519cfaa6275a5… / Game.dll sha256 e04d1716603c075e…（均与 E-0044/E-0048/E-0132 同档）
+
+B1. Storm 侧：#263 = mode 全局 0x1504c44c 的 stdcall setter（E-0044 未决⑥ 收口）
+  Ordinal_255 = RVA 0x216d0（纯序号无名）
+  Ordinal_263 = RVA 0x22220（纯序号无名）
+  Ordinal_267 = RVA 0x22a90（纯序号无名）
+  Ordinal_279 = RVA 0x22660（纯序号无名）
+  Ordinal_288 = RVA 0x22250（纯序号无名）
+  Ordinal_293 = RVA 0x22ae0（纯序号无名）
+  #263 体：arg1 整参直写 mode 全局 0x1504c44c，恒返 1，stdcall ret 4。BSS 初值：
+  0x1504c44c 落 .data 未初始化尾部（RVA 0x4c44c 落在 .data 的未初始化尾部（delta 0x344c ≥ raw 0x2c00））→ 磁盘无字节、运行清零，首调 #263 前 mode=0
+
+C. mode 全局 0x1504c44c 读写普查（全文件 disp32 扫描 + 所属导出定界）
+  0x2174f  Ordinal_255  mov eax, [0x1504c44c]
+  0x22227  Ordinal_263  mov [0x1504c44c], eax
+  0x22254  Ordinal_288  mov eax, [0x1504c44c]
+  0x22665  Ordinal_279  mov ecx, [0x1504c44c]
+  0x22a95  Ordinal_267  mov ecx, [0x1504c44c]
+  0x22af5  Ordinal_293  mov ecx, [0x1504c44c]
+  0x22b83  Ordinal_293  mov eax, [0x1504c44c]
+
+D. Storm 查询/开档入口的 mode 派生序（flags bit0=相对路 / bit1=basename 路，E-0048）
+  #288（存在性查询）头 0x22250..：
+  00022250  55                   push ebp
+  00022251  8b ec                mov ebp, esp
+  00022253  a1 4c c4 04 15       mov eax, [0x1504c44c]
+  00022258  b9 01 00 00 00       mov ecx, 0x1
+  0002225d  56                   push esi
+  0002225e  33 f6                xor esi, esi
+  00022260  a8 01                test al, 0x1
+  00022262  57                   push edi
+  00022263  0f 45 f1             cmovne esi, ecx
+  00022266  a8 02                test al, 0x2
+  00022268  74 03                je 0x15002226d
+  0002226a  83 ce 02             or esi, 0x2
+  0002226d  8b 0d bc 94 04 15    mov ecx, [0x150494bc]
+  #267 头 0x22a90..：
+  00022a90  55                   push ebp
+  00022a91  8b ec                mov ebp, esp
+  00022a93  8b 0d 4c c4 04 15    mov ecx, [0x1504c44c]
+  00022a99  33 c0                xor eax, eax
+  00022a9b  f6 c1 01             test cl, 0x1
+  00022a9e  ba 01 00 00 00       mov edx, 0x1
+  00022aa3  0f 45 c2             cmovne eax, edx
+  00022aa6  f6 c1 02             test cl, 0x2
+  #279 头 0x22660..：
+  00022660  55                   push ebp
+  00022661  8b ec                mov ebp, esp
+  00022663  8b 0d 4c c4 04 15    mov ecx, [0x1504c44c]
+  00022669  33 c0                xor eax, eax
+  0002266b  f6 c1 01             test cl, 0x1
+  0002266e  ba 01 00 00 00       mov edx, 0x1
+  00022673  0f 45 c2             cmovne eax, edx
+  00022676  f6 c1 02             test cl, 0x2
+  #255 0x2174e..（读 mode 后与形参按位或再测位）：
+  0002174e  a1 4c c4 04 15       mov eax, [0x1504c44c]
+  00021753  0b 45 10             or r/rm
+  00021756  a8 01                test al, 0x1
+  00021758  75 3b                jne 0x150021795
+  0002175a  83 be 10 01 00 00 ff cmp [esi+0x110], 0xff
+  00021761  75 09                jne 0x15002176c
+  #293（重开）头 0x22ae0..（站点①）：
+  00022ae0  55                   push ebp
+  00022ae1  8b ec                mov ebp, esp
+  00022ae3  81 ec 10 01 00 00    sub imm32 0x110
+  00022ae9  a1 00 97 04 15       mov eax, [0x15049700]
+  00022aee  33 c5                xor eax, ebp
+  00022af0  89 45 fc             mov [ebp-0x4], eax
+  00022af3  8b 0d 4c c4 04 15    mov ecx, [0x1504c44c]
+  00022af9  33 c0                xor eax, eax
+  00022afb  f6 c1 01             test cl, 0x1
+  00022afe  ba 01 00 00 00       mov edx, 0x1
+  00022b03  53                   push ebx
+  00022b04  8b 5d 18             mov ebx, [ebp+0x18]
+  00022b07  0f 45 c2             cmovne eax, edx
+  00022b0a  89 9d f4 fe ff ff    mov [ebp-0x10c], ebx
+  00022b10  57                   push edi
+
+E. Game.dll 闸与镜像：注册表开关 → FUN_6f021080 → Storm#263
+  FUN_6f021080 全解（0x6f021080，12 字节 + 尾）：
+  6f021080  89 0d f8 7f bb 6f    mov [0x6fbb7ff8], ecx
+  6f021086  e8 45 87 02 00       call 0x6f0497d0
+  6f02108b  a1 f8 7f bb 6f       mov eax, [0x6fbb7ff8]
+  6f021090  f7 d8                neg eax
+  6f021092  1b c0                sbb eax, eax
+  6f021094  83 e0 03             and eax, 0x3
+  6f021097  50                   push eax
+  6f021098  e8 4f f5 0f 00       call 0x6f1205ec
+  6f02109d  c3                   ret 
+  thunk→序号映射（jmp [IAT] 解析）：
+    0x6f1205ce → jmp[0x6f94e5c8] → Ordinal_403 
+    0x6f1205d4 → jmp[0x6f94e5c4] → Ordinal_578 
+    0x6f1205da → jmp[0x6f94e5c0] → Ordinal_252 
+    0x6f1205e0 → jmp[0x6f94e5bc] → Ordinal_253 
+    0x6f1205ec → jmp[0x6f94e5b4] → Ordinal_263 
+    0x6f1205f8 → jmp[0x6f94e5ac] → Ordinal_266 
+    0x6f120610 → jmp[0x6f94e598] → Ordinal_268 
+    0x6f12061c → jmp[0x6f94e590] → Ordinal_423 
+    0x6f120622 → jmp[0x6f94e674] → Ordinal_465 
+    0x6f120628 → jmp[0x6f94e678] → Ordinal_401 
+    0x6f120634 → jmp[0x6f94e680] → Ordinal_501 
+    0x6f120646 → jmp[0x6f94e68c] → Ordinal_425 
+    0x6f120682 → jmp[0x6f94e6b4] → Ordinal_509 
+    0x6f1206e2 → jmp[0x6f94e750] → Ordinal_506 
+    0x6f12071e → jmp[0x6f94e718] → Ordinal_265 
+    0x6f120724 → jmp[0x6f94e728] → Ordinal_269 
+    0x6f12075a → jmp[0x6f94e74c] → Ordinal_569 
+  Game.dll .text 普查：
+  第二镜像 0x6fbb85f4 读方 FUN_6f048b80 = mov eax,[0x6fbb85f4]; ret——零 E8 调用方、零数据引用（静态无活消费者）：
+  FUN_6f048b40（E-0138 未决①「重开前中间体」本体，caller=0x6f021185 ∈ FUN_6f021140 质量三态）：
+  6f048b40  b9 34 84 bb 6f       mov ecx, 0x6fbb8434
+  6f048b45  e8 96 ec 10 00       call 0x6f1577e0
+  6f048b4a  6a 00                push 0x0
+  6f048b4c  b9 4c 84 bb 6f       mov ecx, 0x6fbb844c
+  6f048b51  e8 ca 21 00 00       call 0x6f04ad20
+  6f048b56  c7 05 d8 84 bb 6f 00 00 00 00 mov [0x6fbb84d8], 0x0
+  6f048b60  b9 34 84 bb 6f       mov ecx, 0x6fbb8434
+  6f048b65  c7 05 dc 84 bb 6f 00 00 00 00 mov [0x6fbb84dc], 0x0
+  6f048b6f  e9 cc f8 10 00       jmp 0x6f158440
+  （清零 0x6fbb84d8/0x6fbb84dc 两全局；0x6f04ad20 语义未开，沿留）
+
+F. JASS native 强制括号：StartMeleeAI/StartCampaignAI → FUN_6f1fbb70
+  FUN_6f1fbb70 强制段 0x6f1fbba8..0x6f1fbbd0：
+  6f1fbba8  e8 63 52 e2 ff       call 0x6f020e10
+  6f1fbbad  b9 01 00 00 00       mov ecx, 0x1
+  6f1fbbb2  8b f0                mov esi, eax
+  6f1fbbb4  e8 c7 54 e2 ff       call 0x6f021080
+  6f1fbbb9  ff 75 08             push [ebp+0x8]
+  6f1fbbbc  8d 95 f8 fe ff ff    lea edx, [ebp-0x108]
+  6f1fbbc2  8b cf                mov ecx, edi
+  6f1fbbc4  e8 77 94 69 00       call 0x6f895040
+  6f1fbbc9  8b ce                mov ecx, esi
+  6f1fbbcb  e8 b0 54 e2 ff       call 0x6f021080
+  FUN_6f895040（REA raw 伪码）：FUN_6f1c3330(ECX) 查对象；门 ( [+0x2d8] & [+0x2d4] ) != 0xffffffff → FUN_6f044150()!=0 → FUN_6f8a0b00(EDX)。（AI 脚本装载执行体，深链未开）
+
+G. B2 med/low 0x26/0x27 返回来源定案（FUN_6f2ce350→FUN_6f794870→FUN_6f7bc810→FUN_6f155ab0）
+  G1 FUN_6f794870（E-0132 记返回 5/0x26/0x27）：raw 伪码——ECX=id；id==0→5；FUN_6f157840(0) 锁；桶表 0x6fbee678+12*(id&1) 走查 node[+0xc]==id，miss→解锁返 5；命中→返回值直通 FUN_6f7bc810。
+  G2 FUN_6f7bc810 = Patch 段写入 + Prepatch 处理委托 + bnupdate 启动器调用（E-0132「void/eax 残留不可归因」由此勘误：返回值系显式两值化计算）。
+     两值化语义：r=FUN_6f155ab0() 返回；DEC r-1→NEG（CF=0 iff r==1）→SBB EAX,EAX/NEG→(r!=1)?1:0→+0x26 ⇒ **r==1→0x26；r!=1→0x27**（与 +0x5c==0 旁路 5 合成三返回值 5/0x26/0x27）
+  G3 FUN_6f155ab0 = Prepatch.lst 处理器 + bnupdate.exe 启动器（四返回路径，字节定案）：
+     ret 0  = 路径表 ECX==NULL（Ordinal_465(0x57) 后 xor eax,eax @0x6f155ad7）
+     ret 1  = 命令串空（0x6f155e84 cmp/jz→0x6f155f03）或全部 CreateProcessA 成功（mov eax,1 @0x6f155f05）→ **0x26 源**
+     ret 2  = 某 CreateProcessA 失败（call edi 后 0x6f155ee1 test/jz→0x6f155f3a，mov eax,2）
+     ret 4  = #266 开档失败（0x6f155b55 test/jz→0x6f155f24）或补丁级别 0<v<5（Ordinal_251 查询、Ordinal_252 关档，同落 f24，mov eax,4）
+     体（raw 伪码）：路径表逐项 #266(path,0,0,&h) 开档 → Ordinal_251 查级别，0<v<5 即已打补丁→Ordinal_252 关档 ret 4 → Ordinal_268(h,"Prepatch.lst") → 逐行 "delete "/"extract "/"execute " 命令（DeleteFileA / CreateFileA+WriteFile / 命令串累积）→ 命令串（无 execute 项时补 "%s\bnupdate.exe"）逐项 CreateProcessA（失败→ret 2）→ 全成→ret 1。
+  G4 消费面（E-0132 沿引）：FUN_6f2ce350 对 5/0x26/0x27——0x26→FUN_6f057820 退场（=薄尾调 FUN_6f057830，raw 证），其余→FUN_6f090b00(0x200)。**0x26/0x27 非 Storm 序号、非质量档查询**（Storm 序号域 101..914，38/39 不在域内；质量档三态已由 E-0138 落 FUN_6f021140）——实为 bnupdate 启动成败两值。
+
+H. raw 伪码摘录（共享热桥 2 job 18 调用；subject 全部 Game.dll e04d1716…）
+  ---- FUN_6f794870（0x6f794870）----
+  undefined4
+  FUN_6f794870(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+              undefined4 param_5,undefined4 param_6,undefined4 param_7)
+  {
+    int iVar1;
+    undefined4 uVar2;
+    uint in_ECX;
+    undefined4 in_EDX;
+    uint uVar3;
+    if (in_ECX == 0) {
+      return 5;
+    }
+    uVar3 = in_ECX & 1;
+    FUN_6f157840(0);
+    iVar1 = *(int *)(&DAT_6fbee698 + uVar3 * 0xc);
+    while( true ) {
+      if (iVar1 < 1) {
+        FUN_6f158460(0);
+        return 5;
+      }
+      if (*(uint *)(iVar1 + 0xc) == in_ECX) break;
+      iVar1 = *(int *)(iVar1 + 8);
+    }
+    uVar2 = FUN_6f7bc810(in_EDX,param_1,param_2,param_3,param_4,param_5,param_6,param_7);
+    if (uVar3 != 0xffffffff) {
+      FUN_6f158460(1 < uVar3);
+    }
+    return uVar2;
+  }
+  ---- FUN_6f7bc810（0x6f7bc810）----
+  void FUN_6f7bc810(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,
+                   undefined4 param_5,undefined4 param_6,undefined4 param_7,undefined4 param_8)
+  {
+    int iVar1;
+    int in_ECX;
+    undefined1 local_520 [260];
+    undefined1 local_41c [260];
+    undefined1 local_318 [260];
+    undefined1 local_214;
+    undefined1 auStack_213 [263];
+    undefined1 local_10c;
+    undefined1 local_10b [259];
+    uint local_8;
+    local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+    if (*(int *)(in_ECX + 0x5c) != 0) {
+      iVar1 = Ordinal_501(&local_214,param_1,0x104);
+      if (0x104 < iVar1 + 1U) {
+                      /* WARNING: Subroutine does not return */
+        ___report_rangecheckfailure();
+      }
+      auStack_213[iVar1] = 0;
+      local_10c = 0;
+      memset(local_10b,0,0x103);
+      FUN_6f153f60();
+      Ordinal_578(local_318,0x104,&DAT_6f952d1c,&local_10c,param_4);
+      Ordinal_578(local_41c,0x104,&DAT_6f952d1c,&local_10c,param_6);
+      Ordinal_578(local_520,0x104,&DAT_6f952d1c,&local_10c,param_8);
+      Ordinal_584("Patch",2);
+      Ordinal_424("Patch","Patches",0x82,&local_214,iVar1 + 2);
+      Ordinal_425("Patch","Launcher",2,param_2);
+      Ordinal_425("Patch","SrcData",2,param_3);
+      Ordinal_425("Patch","DstData",2,local_318);
+      Ordinal_425("Patch","SrcData2",2,param_5);
+      Ordinal_425("Patch","DstData2",2,local_41c);
+      Ordinal_425("Patch","SrcData3",2,param_7);
+      Ordinal_425("Patch","DstData3",2,local_520);
+      FUN_6f155ab0();
+    }
+    FUN_6f771125();
+    return;
+  }
+  ---- FUN_6f1fbb70（0x6f1fbb70）----
+  void FUN_6f1fbb70(undefined4 param_1)
+  {
+    int iVar1;
+    iVar1 = FUN_6f2877b0();
+    if (iVar1 != 0) {
+      iVar1 = FUN_6f287680(0x104);
+      if (iVar1 != 0) {
+        FUN_6f020e10();
+        FUN_6f021080();
+        FUN_6f895040(param_1);
+        FUN_6f021080();
+        FUN_6f771125();
+        return;
+      }
+    }
+    FUN_6f895040(param_1);
+    FUN_6f771125();
+    return;
+  }
+  ---- FUN_6f0497d0（0x6f0497d0）----
+  /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+  void FUN_6f0497d0(void)
+  {
+    undefined4 in_ECX;
+    _DAT_6fbb85f4 = in_ECX;
+    return;
+  }
+
+I. 结论
+  B1 闭合：Allow Local Files（Ordinal_423 双跳注册表读，E-0038/E-0017）读值非 0 →
+     FUN_6f021080(bool) → 镜像 DAT_6fbb7ff8（getter FUN_6f020e10 仅 JASS 括号消费）
+     + 第二镜像 DAT_6fbb85f4（唯一读方 getter 0x6f048b80 静态零引用=无活消费者）
+     + Storm#263(3/0) → [0x1504c44c]=mode（BSS，唯一写方 #263）。读方 = 288(存在
+     查询)/267((teen) 探测)/279(开文件)/255(mode|=arg)/293(重开×2)——全以 bit0/bit1
+     派生 flags；288 链头空且 mode==0 强置 bit0 兜底；flags&3 即 E-0048/E-0093 本地
+     盘门（bit0 相对路/bit1 basename 路，0x1f850→0x1f030→GetFileAttributesA 命中
+     即 ret2 覆盖档链）。Game.dll 侧 JASS native StartMeleeAI/StartCampaignAI 经
+     FUN_6f1fbb70 无视注册表强制 mode=3 装载 AI 脚本（FUN_6f895040）后还原——闸
+     0x20e20 单写方 + 本条括号双写方。附带：FUN_6f048b40（E-0138 未决①）体=进锁
+     0x6f1577e0+0x6f04ad20(0x6fbb844c,0)+清 0x6fbb84d8/dc+尾跳解锁 0x6f158440，
+     唯一 caller 0x6f021185∈FUN_6f021140 质量三态。
+  B2 定案：0x26/0x27 = FUN_6f7bc810 尾部对 FUN_6f155ab0（Prepatch.lst+bnupdate.exe
+     启动器）返回值的两值化：全成(1)→0x26→FUN_6f057820 退场让更新器换档；任一
+     失败(0/2/4)→0x27→FUN_6f090b00(0x200)；会话空(+0x5c==0)→5 同弹窗；未命中→5。
+     E-0132「FUN_6f7bc810 为 void、eax 残留不可归因」就此收口。
+
+J. 适用范围与未决
+  适用：静态字节/伪码面（Storm.dll f8f519cf…/Game.dll e04d1716…）。
+  未决：① FUN_6f895040 深链（FUN_6f1c3330/FUN_6f044150/FUN_6f8a0b00 的 AI 脚本
+     装载语义）；② Ordinal_251 补丁级别查询语义（Storm 侧体）与 0x6f04ad20 语义；
+     ③ 255/267/279 的 Game.dll 外消费者（War3.exe/Updater/WorldEdit 面）；④ 运行
+     期 mode 实际取值与本地盘覆盖实放（静态不结论）；⑤ FUN_6f155ab0 内 Ordinal_401
+     分配器 tag "W32\OsBattleNet.cpp" 行号族归属（PDB 锚，非本刀）；⑥ getter
+     0x6f048b80 的间接引用可能性（静态零证据，负结论不外推运行期）。
+
+K. 断言 132 过 / 0 败
+（探针 probe_e0172_loadflag.py v1；双跑同哈希由摘要 sha256 承载）

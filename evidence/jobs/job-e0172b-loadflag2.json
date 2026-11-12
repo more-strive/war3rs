@@ -1,0 +1,33 @@
+{
+  "_comment": "E-0172 二发（取证窗乙）：B2 收尾——FUN_6f155ab0 体+汇编（FUN_6f7bc810 尾部 DEC/NEG/SBB/NEG/ADD 0x26 两值化的判定源）；B1 Game.dll 侧收尾——FUN_6f020e10 体（DAT_6fbb7ff8 getter）、DAT_6fbb85f4（FUN_6f0497d0 镜像全局）读方、FUN_6f1fbb70 汇编（ECX 经 0x6f020e10→0x6f021080 流）+ callers、被包裹操作 FUN_6f895040 体",
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f155ab0" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f155ab0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f020e10" }
+    },
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x6fbb85f4" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f1fbb70" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f1fbb70" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f895040" }
+    }
+  ]
+}

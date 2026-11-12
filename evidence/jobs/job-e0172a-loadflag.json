@@ -1,0 +1,49 @@
+{
+  "_comment": "E-0172 F-LOADFLAG（取证窗乙，认领块见 e0172.md 2026-11-12）：B1 Allow Local Files 接线 Game.dll 侧（FUN_6f021080 复核/FUN_6f0497d0 体+callers/另一 caller FUN_6f1fbb70/DAT_6fbb7ff8 读方 xrefs/#263 thunk 0x6f1205ec 全 caller xrefs）+ B2 med/low 0x26/0x27 返回来源（FUN_6f794870 伪码+汇编逐返回路径、FUN_6f7bc810 伪码+汇编 eax 残留定案、0x26 消费方 FUN_6f057820 体）",
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f021080" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0497d0" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f0497d0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f1fbb70" }
+    },
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x6fbb7ff8" }
+    },
+    {
+      "tool": "xrefs",
+      "args": { "address": "0x6f1205ec" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f794870" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f794870" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f7bc810" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f7bc810" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f057820" }
+    }
+  ]
+}
