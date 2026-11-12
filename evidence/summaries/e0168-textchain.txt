@@ -1,0 +1,166 @@
+# E-0168 F-TEXT UI 文本链残项（Game.dll e04d1716…；零桥+共享桥 7 job 51 调用）
+断言: 81/81 PASS
+
+  [PASS] G00 Game.dll sha256
+  [PASS] G01 e0168 raws == 7, got 7
+  [PASS] G02 all subjects pinned Game.dll e04d1716 (0 bad)
+  [PASS] E2-asm-asm8780 len=5948
+  [PASS] E2-asm-asmA870 len=21590
+  [PASS] E2-asm-asm7E30 len=5707
+  [PASS] E2-asm-asmB5C0 len=8016
+  [PASS] E2-asm-asmB920 len=5824
+  [PASS] E2-01 packer call sites=1
+  [PASS] E2-02 imm 0xff as packer arg1
+  [PASS] E2-03 AA stack slot [EBP-0x14] absent from args
+  [PASS] E2-04 BB slot [EBP-0x11] in args
+  [PASS] E2-05 [+0x2f] sites=1
+  [PASS] E2-06 alpha byte overwritten from ctx+0x2f
+  [PASS] E2-07 FIXEDCOLOR gate (flags&8) before overwrite
+  [PASS] E2-08 |r reset loads full base color incl alpha
+  [PASS] E2-09 null color-out call sites in asm==4, got [('6f0da870', '0x6f0daa65'), ('6f0d7e30', '0x6f0d7f57'), ('6f0db5c0', '0x6f0db6f6'), ('6f0db920', '0x6f0db9d6')]
+  [PASS] E2-10 emit-loop color local zero-init per token
+  [PASS] E2-11-6f0cf130 color-out args: ['0,uVar1 & 0x800,uVar1 & 0x1000,local_14,uVar7']
+  [PASS] E2-11-6f0cf4f0 color-out args: ['0,0,0,local_c,local_8']
+  [PASS] E2-11-6f0cf810 color-out args: ['0,uVar1 & 0x800,uVar1 & 0x1000,local_10,uVar3']
+  [PASS] E2-11-6f0d8e40 color-out args: ['0,param_1 & 0x800,param_1 & 0x1000,&local_c,in_EDX', '0,param_1 & 0x800,param_1 & 0x1000,&local_c,uVar6']
+  [PASS] E2-12 FUN_6f0cef10 live color-out probe
+  [PASS] E2-13 returns trailing |c color
+  [PASS] E2-14 |c probe callers small set (1)
+  [PASS] E3-01 engine bit1 gate test
+  [PASS] E3-02 finalize tail call gated
+  [PASS] E3-03 NOWRAP(&2) single-line gate present
+  [PASS] E3-04 FUN_6f0cea80: flags|=1 + immediate finalize
+  [PASS] E3-05-6f876b00 flags=0 layout + immediate finalize
+  [PASS] E3-05-6f876c70 flags=0 layout + immediate finalize
+  [PASS] E3-05-6f878010 flags=0 layout + immediate finalize
+  [PASS] E3-06 finalize callers=['0x6f0cea99', '0x6f0d8081']
+  [PASS] E3-07 E8 census ==['0x6f0cea99', '0x6f0d8081']
+  [PASS] E3-08 italic shear hook &0x80 z=-1.0 (E-0128 body reused)
+  [PASS] E3-09 remap output set ['10', '100', '1000', '200', '400', '800'] has no 0x80
+  [PASS] E3-10 0x100(input=FontFlags 0x4) -> engine 1 (boolean cast)
+  [PASS] E1-01 Layer block 0x1dd case + error text
+  [PASS] E1-02 0x1dd -> scope lookup 8ea0 -> push 71e20
+  [PASS] E1-03 e0168a bodies all ok
+  [PASS] E1-04 string push -> per-layer array +0xd8+layer*0x10
+  [PASS] E1-05 texture push -> per-layer array +0x88+layer*0x10
+  [PASS] E1-06 FUN_6f075c60 = current-layer setter (+0x74)
+  [PASS] E1-07 scope lookup builds 'scope/name' composite
+  [PASS] E1-08 string/texture scope registries distinct
+  [PASS] E1-09 absolute '/' path branch
+  [PASS] E1-10 String stmt -> BLOCK_FONT body -> auto push
+  [PASS] E1-11 string push callers == String-stmt(0x6f074540)+Layer-0x1dd(0x6f07c640): ['0x6f07455e', '0x6f07c80f']
+  [PASS] E1-12 string scope lookup users == FONT-INHERITS/Layer-0x1dd/ITEM_TEX: ['0x6f07b984', '0x6f07c803', '0x6f07e099']
+  [PASS] E1-13 layer setter unique caller = Layer block
+  [PASS] E1-14 layer consumer walks +0x8c/+0xdc counts, stride 0x10
+  [PASS] E1-15 per-layer string apply=FUN_6f095df0 / texture=FUN_6f096610
+  [PASS] E1-16 five layers
+  [PASS] E4-vt-00 apply table entries == 27, got 27
+  [PASS] E4-vt-6 table[6]==0x6f092fd0 got 0x6f092fd0
+  [PASS] E4-vt-10 table[10]==0x6f0937d0 got 0x6f0937d0
+  [PASS] E4-vt-21 table[21]==0x6f0945a0 got 0x6f0945a0
+  [PASS] E4-vt-28 table-1 dword non-CODE non-NULL (float const, no RTTI COL)
+  [PASS] E4-vt-29 walker index bytes @0x6f095a60: 8b462c8b0485a0a4956f
+  [PASS] E4-vt-30 walker pseudocode marks
+  [PASS] E4-vt-31 walker callers == 22, got 22
+  [PASS] E4-01 FUN_6f060bd0 refs == 1 code(0x6f067d40 派发)+1 data(0x6f956694 语句表): ['0x6f067d40', '0x6f956694']
+  [PASS] E4-02 E8 census: no direct callers (registered handler, dispatched via TS hash)
+  [PASS] E4-02b registration bytes @0x6f067d37: 8b8e9466956f83c60889481883fe30 (mov ecx,[esi+0x6f956694]; mov [eax+0x18],ecx)
+  [PASS] E4-03 FUN_6f094a80 three-state text fields -> 3x FUN_6f095df0
+  [PASS] E4-04 FUN_6f093ef0 = color-variant apply (092fd0 + 0x21c gates)
+  [PASS] E4-05-6f092fd0 xrefs==['0x6f093f02', '0x6f95a4b8'] got ['0x6f093f02', '0x6f95a4b8']
+  [PASS] E4-05-6f0937d0 xrefs==['0x6f95a4c8'] got ['0x6f95a4c8']
+  [PASS] E4-05-6f0945a0 xrefs==['0x6f95a4f4'] got ['0x6f95a4f4']
+  [PASS] E4-05-6f095df0 xrefs==['0x6f094b06', '0x6f094b21', '0x6f094b3c', '0x6f0962a8'] got ['0x6f094b06', '0x6f094b21', '0x6f094b3c', '0x6f0962a8']
+  [PASS] E5-01 FUN_6f0a9560 = Ordinal_401(0x240,'CTextFrame.cpp',0x1bc)
+  [PASS] E5-02 wrapper calls ctor FUN_6f0a9000
+  [PASS] E5-03 creation surface wide (>=30 sites)
+  [PASS] E5-04 ctor direct callers == wrapper/CListBoxItem/6f289140-band: ['0x6f0a95b9', '0x6f0ac8a2', '0x6f289170']
+  [PASS] E5-05 0x240/0x1bc immediates in body bytes
+  [PASS] C-01 domain keys == 860, got 860
+  [PASS] C-02 % verb keys(s/d/u) == 61, got 61
+  [PASS] C-03 % verb keys statically referenced by Text/MenuItem == {ALLY_RESOURCES} (SimpleInfoPanel.fdf:374 Text), got ['ALLY_RESOURCES']
+  [PASS] C-04 Text/MenuItem UPPER refs total == 532 (e0111 A09), got 532
+  [PASS] C-05 StringList files == 3 domain docs, got ['UI\\FrameDef\\DateStrings.fdf', 'UI\\FrameDef\\GlobalStrings.fdf', 'UI\\FrameDef\\NetworkStrings.fdf']
+  [PASS] C-06 root-frame title hits >=17 screens, got 21
+
+  raw out-20261112015102-e0168a-usestring-87o7.json sha12=0cab16caac85
+  raw out-20261112015109-e0168b-alphaasm-llze.json sha12=b05c2af066ae
+  raw out-20261112015114-e0168c-callers-d3rk.json sha12=9522ccaf7198
+  raw out-20261112015649-e0168d-followup-jnup.json sha12=29f19430d76e
+  raw out-20261112015933-e0168e-flagsrc-xet3.json sha12=e1522c4e5b07
+  raw out-20261112020119-e0168f-measure-90wu.json sha12=e0fea7d5e6e2
+  raw out-20261112020756-e0168g-walker-ekvl.json sha12=c2670e695560
+  FUN_6f0cef10 (|c 末色探针) E8 callers (1): 0x6f0b66cd
+  imm 0x1dd: raw dword hits=13, cmp-immediate dispatch=无（Layer 块 switch 为 Ghidra 重建的 sub/跳表形，无 cmp 立即数；0x1dd 语义必经 FUN_6f078ea0 串域查找，其 caller 全集恰 3（E1-12）→ Layer 块 case 为唯一 0x1dd 语句消费体）
+  imm 0x1dc: raw dword hits=438, cmp-immediate dispatch=无（Layer 块 switch 为 Ghidra 重建的 sub/跳表形，无 cmp 立即数；0x1dd 语义必经 FUN_6f078ea0 串域查找，其 caller 全集恰 3（E1-12）→ Layer 块 case 为唯一 0x1dd 语句消费体）
+  FUN_6f0a9560 E8 callers (42): 0x6f0aa943 0x6f0ae3ff 0x6f0ae43a 0x6f0ae588 0x6f0ae5e0 0x6f0ae6a7 0x6f0b209e 0x6f0b4f24 0x6f0b5eb5 0x6f288964 0x6f292828 0x6f292d69 0x6f292ef2 0x6f292fce 0x6f2930c7 0x6f29353a 0x6f2935f8 0x6f2936e7 0x6f293a4c 0x6f293b31 0x6f293f44 0x6f29418d 0x6f294454 0x6f29452f 0x6f294ace 0x6f294ba9 0x6f294cc7 0x6f299b40 0x6f2a8d2f 0x6f2be4e0 0x6f2c4410 0x6f2ddefe 0x6f2e6995 0x6f2e6bf9 0x6f2e6e45 0x6f2e7cbe 0x6f2e7d26 0x6f2e9d6e 0x6f37f47a 0x6f39cc5f 0x6f39cd74 0x6f3bf5fd
+
+== E4 逐档表：文件 | Text/MenuItem UPPER 域引用 | 屏（根帧名↔24 屏描述符标题） ==
+  DateStrings.fdf                      0  -
+  GlobalStrings.fdf                    0  -
+  Glue\AdvancedOptionsDisplay.fdf      8  -
+  Glue\AdvancedOptionsPane.fdf        15  -
+  Glue\BattleNetChatActionMenu.fdf     0  -
+  Glue\BattleNetChatPanel.fdf         18  -
+  Glue\BattleNetChatroom.fdf           0  BattleNetChatroom
+  Glue\BattleNetCustomCreatePanel.fdf  10  -
+  Glue\BattleNetCustomJoinPanel.fdf   12  -
+  Glue\BattleNetCustomLoadPanel.fdf    5  -
+  Glue\BattleNetFriendsListBox.fdf     0  -
+  Glue\BattleNetFriendsPane.fdf        1  -
+  Glue\BattleNetMain.fdf              20  BattleNetMainFrame
+  Glue\BattleNetNewsBox.fdf            0  -
+  Glue\BattleNetProfilePanel.fdf      27  -
+  Glue\BattleNetStandardPanel.fdf     14  -
+  Glue\BattleNetTeamInvitation.fdf     6  -
+  Glue\BattleNetTeamPanel.fdf         35  -
+  Glue\BattleNetTemplates.fdf          0  -
+  Glue\BattleNetUserListBox.fdf        0  -
+  Glue\CampaignMenu.fdf               43  CampaignMenu
+  Glue\CheckListBox.fdf                0  -
+  Glue\DecoratedMapListBox.fdf         0  -
+  Glue\DialogWar3.fdf                  3  -
+  Glue\GameChatroom.fdf                3  GameChatroom
+  Glue\ListBoxWar3.fdf                 0  -
+  Glue\LoadSavedGameScreen.fdf         3  LoadSavedGameScreen
+  Glue\Loading.fdf                     2  Loading,LoadingPlayerSlot
+  Glue\LocalMultiplayerCreate.fdf      7  LocalMultiplayerCreate
+  Glue\LocalMultiplayerJoin.fdf       11  LocalMultiplayerJoin
+  Glue\LocalMultiplayerLoad.fdf        3  LocalMultiplayerLoad
+  Glue\MainMenu.fdf                   31  MainMenuFrame,QuickReplayDialog,QuickReplayConfirmDialog
+  Glue\MapInfoPane.fdf                 4  -
+  Glue\MapListBox.fdf                  0  -
+  Glue\MapPreferenceBox.fdf            0  -
+  Glue\OptionsMenu.fdf                69  OptionsMenu
+  Glue\PlayerSlot.fdf                  5  PlayerSlot,TeamColorMenu
+  Glue\ScoreScreen.fdf                13  ScoreScreenFrame
+  Glue\SinglePlayerMenu.fdf           13  SinglePlayerMenu
+  Glue\Skirmish.fdf                    5  Skirmish
+  Glue\StandardTemplates.fdf           0  -
+  Glue\TeamSetup.fdf                   0  TeamSetup
+  Glue\ViewReplayScreen.fdf            5  ViewReplayScreen
+  NetworkStrings.fdf                   0  -
+  UI\AllianceDialog.fdf               11  -
+  UI\AllianceSlot.fdf                  0  -
+  UI\ChatDialog.fdf                    8  -
+  UI\CinematicPanel.fdf                0  -
+  UI\ConsoleUI.fdf                     0  -
+  UI\EscMenuMainPanel.fdf             24  -
+  UI\EscMenuOptionsPanel.fdf          55  -
+  UI\EscMenuSaveGamePanel.fdf         15  -
+  UI\EscMenuTemplates.fdf              0  -
+  UI\GameResultDialog.fdf              3  -
+  UI\GameSaveSplashDialog.fdf          1  -
+  UI\Leaderboard.fdf                   0  -
+  UI\LogDialog.fdf                     2  -
+  UI\QuestDialog.fdf                   3  -
+  UI\ReplayPanel.fdf                   5  -
+  UI\ResourceBar.fdf                   0  -
+  UI\ScriptDialog.fdf                  0  -
+  UI\SimpleInfoPanel.fdf               9  -
+  UI\SuspendDialog.fdf                 2  -
+  UI\TimerDialog.fdf                   1  -
+  UI\UnresponsiveDialog.fdf            2  -
+  UI\UpperButtonBar.fdf                0  -
+  % 动词键 61 个（动词出现 82 次，分布 {'%d': 17, '%s': 60, '%u': 5}）——静态 Text/MenuItem 引用恰 1 键：
+    ALLY_RESOURCES <- UI\SimpleInfoPanel.fdf:374

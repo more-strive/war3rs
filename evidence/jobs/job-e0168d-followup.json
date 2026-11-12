@@ -1,0 +1,24 @@
+{
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f067d40"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0cea99"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0cf394"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0d8a6b"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f876c17"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f876db4"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f8780ab"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0a9366"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0ac9fd"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f289f84"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f8b53c3"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f8cf413"}},
+  {"tool": "batch_decompile", "args": {"addresses": [
+    "0x6f0a9560",
+    "0x6f094a80",
+    "0x6f0961f0",
+    "0x6f093ef0"
+  ]}},
+  {"tool": "xrefs", "args": {"address": "0x6f0623c0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f07a5e0"}}
+ ]
+}

@@ -1,0 +1,14 @@
+{
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f060bd0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f094b06"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0962a8"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f093f02"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0a9000"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0a92b0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0a9560"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f95a4b8"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f95a4c8"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f95a4f4"}}
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0d8780"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0da870"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0d7e30"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0db5c0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0db920"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0d6650"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0da630"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0cece0"}}
+ ]
+}
