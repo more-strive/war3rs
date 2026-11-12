@@ -469,7 +469,8 @@ pub fn slot67_focus(c: &mut Control, param: u32) -> Vec<CtrlEvent> {
 pub fn click(c: &mut Control, key: u32, param: u32) -> Vec<CtrlEvent> {
     let mut out = Vec::new();
     let keys = c.contract.event_keys;
-    let mut hit = keys.contains(&key) && (key != targets::CLICK_KEY_SELF || param == 0x20 || param == 0x201);
+    let mut hit =
+        keys.contains(&key) && (key != targets::CLICK_KEY_SELF || param == 0x20 || param == 0x201);
     if key == targets::CLICK_KEY_ACTIVATE && keys.contains(&key) {
         hit = true;
     }
@@ -521,7 +522,10 @@ mod tests {
         s.a_sticky = 0x40;
         s.a_cur = 0;
         s.clear_a(0x40);
-        assert_eq!(s.a_cur, 0x40, "粘滞位 OR 回：clear 不摘除（cur 回弹到 sticky）");
+        assert_eq!(
+            s.a_cur, 0x40,
+            "粘滞位 OR 回：clear 不摘除（cur 回弹到 sticky）"
+        );
         assert_eq!(s.clear_a(0x40), false, "已回弹态再 clear 无变化");
         // 域B 同形（尾跳目标 vt[61] 不同，模型同态承载）。
         assert!(s.set_b(8));
@@ -544,7 +548,10 @@ mod tests {
         let out = release(&mut c);
         assert!(out.contains(&CtrlEvent::Released));
         assert!(!c.state.test_a(domain_a::PRESSED));
-        assert!(c.state.test_a(domain_a::ACTIVE), "激活显示态保持（失活体另路 clear）");
+        assert!(
+            c.state.test_a(domain_a::ACTIVE),
+            "激活显示态保持（失活体另路 clear）"
+        );
     }
 
     /// MouseEnter/Leave + fire 载荷（FUN_6f0beac0/6f0beb10）。
@@ -563,7 +570,10 @@ mod tests {
             ]
         );
         let out = mouse_leave(&mut c);
-        assert!(matches!(out.last(), Some(CtrlEvent::MouseLeave { fired_payload: 0 })));
+        assert!(matches!(
+            out.last(),
+            Some(CtrlEvent::MouseLeave { fired_payload: 0 })
+        ));
         assert!(!c.state.test_a(domain_a::HOVER));
     }
 
@@ -571,10 +581,9 @@ mod tests {
     #[test]
     fn visible_bit() {
         let mut c = ctrl("CGlueCheckBoxWar3");
-        assert!(set_visible(&mut c, true).iter().any(|e| matches!(
-            e,
-            CtrlEvent::VisibleSet { visible: true }
-        )));
+        assert!(set_visible(&mut c, true)
+            .iter()
+            .any(|e| matches!(e, CtrlEvent::VisibleSet { visible: true })));
         assert!(c.state.test_a(domain_a::VISIBLE));
         set_visible(&mut c, false);
         assert!(!c.state.test_a(domain_a::VISIBLE));
@@ -627,10 +636,16 @@ mod tests {
     fn slot67_polarity() {
         let mut c = ctrl("CGlueButtonWar3");
         let out = slot67_focus(&mut c, 1);
-        assert!(out.contains(&CtrlEvent::Slot67Focus { param: 1, set: true }));
+        assert!(out.contains(&CtrlEvent::Slot67Focus {
+            param: 1,
+            set: true
+        }));
         assert!(c.state.test_a(domain_a::FOCUS));
         let out = slot67_focus(&mut c, 0);
-        assert!(out.contains(&CtrlEvent::Slot67Focus { param: 0, set: false }));
+        assert!(out.contains(&CtrlEvent::Slot67Focus {
+            param: 0,
+            set: false
+        }));
         assert!(!c.state.test_a(domain_a::FOCUS));
     }
 
@@ -642,7 +657,9 @@ mod tests {
         assert_eq!(
             out,
             vec![
-                CtrlEvent::ClickSound { va: targets::CLICK_SOUND },
+                CtrlEvent::ClickSound {
+                    va: targets::CLICK_SOUND
+                },
                 CtrlEvent::ClickStateWrite,
             ]
         );

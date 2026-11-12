@@ -52,7 +52,8 @@ pub mod targets {
     /// SUSPEND 切屏挂起旗标（`or [0x6fb662e8],1` 位0）。
     pub const SUSPEND_FLAG: u32 = crate::glue::setscreen::SUSPEND_FLAG_VA;
     /// 当前屏全局（DAT_6fbba11c；CScreenFrame 槽28 写/槽29 清）。
-    pub const CURRENT_SCREEN_GLOBAL: usize = crate::glue::gluemgr::CURRENT_SCREEN_GLOBAL_VA as usize;
+    pub const CURRENT_SCREEN_GLOBAL: usize =
+        crate::glue::gluemgr::CURRENT_SCREEN_GLOBAL_VA as usize;
     /// 卸载槽（slot54，vt+0xd8，实参 1；E-0008 旧屏卸载同槽）。
     pub const UNLOAD_SLOT_VT_OFF: usize = 0xd8;
     /// 延迟切屏字段（MainMenu +0x250 / Options +0x180；E-0121）。
@@ -158,13 +159,9 @@ pub enum ScreenEvent {
         event: slot55::BindEvent,
     },
     /// 旧屏卸载（slot54 vt+0xd8(1)）。
-    ScreenUnloaded {
-        index: u8,
-    },
+    ScreenUnloaded { index: u8 },
     /// 当前屏写（全局 DAT_6fbba11c 同工位）。
-    CurrentScreenSet {
-        index: u8,
-    },
+    CurrentScreenSet { index: u8 },
     /// 当前屏清（NO_SCREEN/构造初值态）。
     CurrentScreenCleared,
     /// 延迟切屏写（FUN_6f2e4470(N) 形：守卫+注销×4+音频 fire 0x17+写字段）。
@@ -175,24 +172,15 @@ pub enum ScreenEvent {
         guard_clear: bool,
     },
     /// 延迟切屏读消费（case0x19/case0x16 形）。
-    DelayedConsumed {
-        screen: u8,
-        value: u32,
-    },
+    DelayedConsumed { screen: u8, value: u32 },
     /// 延迟值==1 → Loading 跳过（载入流自管；E-0121 事实②）。
-    DelayedLoadingSkip {
-        screen: u8,
-    },
+    DelayedLoadingSkip { screen: u8 },
     /// 延迟值==0xf → Battle.net Gateways 对话框链（沿留：链体不实现）。
-    DelayedBnetGateways {
-        screen: u8,
-    },
+    DelayedBnetGateways { screen: u8 },
     /// SUSPEND 旗标置位（`or [0x6fb662e8],1`）。
     SuspendSet,
     /// 全局切屏请求写（DAT_6fb69028；MainMenu case0x16=2）。
-    GlobalRequestWritten {
-        value: u32,
-    },
+    GlobalRequestWritten { value: u32 },
 }
 
 /// 构建失败原因。
@@ -252,11 +240,7 @@ impl GlueMgr {
 
     /// 屏构建器（工厂链：就绪门→工厂体→构建器→FDF 装载→槽55 初始化；
     /// 失败槽54 卸载以 Err + 显式事件承载，不落半屏）。
-    pub fn build_screen(
-        &mut self,
-        index: u8,
-        defs: Option<&DefNode>,
-    ) -> Result<u32, BuildError> {
+    pub fn build_screen(&mut self, index: u8, defs: Option<&DefNode>) -> Result<u32, BuildError> {
         self.log.push(ScreenEvent::ReadyGate { ready: self.ready });
         if !self.ready {
             return Err(BuildError::NotReady);
@@ -286,17 +270,10 @@ impl GlueMgr {
             .map(|e| e.vtable_va)
             .unwrap_or(0);
         // 构造包装：CScreenFrame 族帧（controls 契约 CScreenFrame ctor 同址锚）。
-        let frame = self.arena.frame_new(
-            None,
-            0,
-            0,
-            sv.vtable_va,
-            vtable_sub,
-            Some(info.frame_def),
-        );
-        self.arena
-            .body_mut(frame)
-            .flags_10 = 0;
+        let frame =
+            self.arena
+                .frame_new(None, 0, 0, sv.vtable_va, vtable_sub, Some(info.frame_def));
+        self.arena.body_mut(frame).flags_10 = 0;
         let mut screen = ScreenObject {
             index,
             class: sv.class,
@@ -326,12 +303,7 @@ impl GlueMgr {
             }
             // GLUE* 控件族路由（派生表兜底，E-0030/E-0053⑥/E-0108⑤）+ 名绑定。
             for id in &all {
-                let kind = self
-                    .arena
-                    .body(*id)
-                    .fdf_kind
-                    .clone()
-                    .unwrap_or_default();
+                let kind = self.arena.body(*id).fdf_kind.clone().unwrap_or_default();
                 if let Some(row) = controls::DERIVATION_ROWS.iter().find(|r| r.name == kind) {
                     screen.controls.push((*id, row.name));
                     self.log.push(ScreenEvent::ControlSpawned {
@@ -347,7 +319,8 @@ impl GlueMgr {
             // 槽55 初始化：对表屏执行 E-0166 装载表；未对表屏（OptionsMenu）
             // 名绑定沿留（事件对接归刀⑤ evtrt 消费 events 表）。
             if let Some(table) = slot55::bind_table_for(index) {
-                let events = slot55::bind_table(&mut screen.field_domain, &mut self.arena, table, false);
+                let events =
+                    slot55::bind_table(&mut screen.field_domain, &mut self.arena, table, false);
                 slot55_bound = screen.field_domain.bound_count();
                 for e in events {
                     self.log.push(ScreenEvent::Slot55Bind {
@@ -394,7 +367,8 @@ impl GlueMgr {
             }
         }
         self.current = Some(target);
-        self.log.push(ScreenEvent::CurrentScreenSet { index: target });
+        self.log
+            .push(ScreenEvent::CurrentScreenSet { index: target });
         Ok(())
     }
 
@@ -459,12 +433,7 @@ impl GlueMgr {
         self.consume_delayed_at(index, targets::DELAYED_FIELD_OPTIONS, value)
     }
 
-    fn consume_delayed_at(
-        &mut self,
-        index: u8,
-        field: u32,
-        value: u32,
-    ) -> Result<(), BuildError> {
+    fn consume_delayed_at(&mut self, index: u8, field: u32, value: u32) -> Result<(), BuildError> {
         self.log.push(ScreenEvent::DelayedConsumed {
             screen: index,
             value,
@@ -472,12 +441,14 @@ impl GlueMgr {
         if value == targets::DELAYED_BNET_GATEWAYS {
             // +0x250==0xf：BN Gateways 对话框链 + bnserver-WAR3.ini 重载
             //（E-0121 case0x19；链体沿留不实现，显式事件登记）。
-            self.log.push(ScreenEvent::DelayedBnetGateways { screen: index });
+            self.log
+                .push(ScreenEvent::DelayedBnetGateways { screen: index });
             return Ok(());
         }
         if value == 1 {
             // ==1：Loading 跳过由载入流自管（E-0121 事实②勘误定案）。
-            self.log.push(ScreenEvent::DelayedLoadingSkip { screen: index });
+            self.log
+                .push(ScreenEvent::DelayedLoadingSkip { screen: index });
             return Ok(());
         }
         let _ = field;
@@ -630,11 +601,7 @@ mod tests {
         assert_eq!(m.arena.body(sp).parent.map(|f| f.0), Some(root));
         // 控件族子帧在册。
         assert_eq!(
-            screen
-                .controls
-                .iter()
-                .map(|(_, c)| *c)
-                .collect::<Vec<_>>(),
+            screen.controls.iter().map(|(_, c)| *c).collect::<Vec<_>>(),
             vec![
                 "GLUETEXTBUTTON",
                 "GLUETEXTBUTTON",
@@ -684,10 +651,7 @@ mod tests {
             Some(ScreenEvent::CurrentScreenSet { index: 3 })
         ));
         // 未构建屏 → 显式错（模型两步承载：构建→切换）。
-        assert_eq!(
-            m.set_screen(4, 0),
-            Err(BuildError::UnimplementedScreen(4))
-        );
+        assert_eq!(m.set_screen(4, 0), Err(BuildError::UnimplementedScreen(4)));
     }
 
     /// MainMenu 延迟切屏闭环（E-0121 事实②）：写 +0x250=4 → case0x19 消费
@@ -703,7 +667,9 @@ mod tests {
         // case0（SinglePlayerButton）→ 延迟写 4。
         m.request_delayed_main_menu(4).unwrap();
         assert_eq!(
-            m.screen(2).unwrap().delayed_value(targets::DELAYED_FIELD_MAIN),
+            m.screen(2)
+                .unwrap()
+                .delayed_value(targets::DELAYED_FIELD_MAIN),
             Some(4)
         );
         // case0x19 消费 → SetScreen([+0x250]) → current=4。
@@ -718,7 +684,8 @@ mod tests {
             Some(ScreenEvent::DelayedLoadingSkip { screen: 2 })
         ));
         // ==0xf：BN Gateways 对话框链沿留事件。
-        m.request_delayed_main_menu(targets::DELAYED_BNET_GATEWAYS).unwrap();
+        m.request_delayed_main_menu(targets::DELAYED_BNET_GATEWAYS)
+            .unwrap();
         m.consume_delayed_main_menu().unwrap();
         assert!(matches!(
             m.log.last(),

@@ -74,12 +74,7 @@ pub const LAYER_BACKDROP_Z: f32 = 500.0;
 /// （uv 矩形按 TL/TR/BR/BL 角序消费，见 [`FramePipeline`] 顶点装配；四角
 /// 各自补数即得镜像）。
 pub fn flip_uv_gate(uv: [f32; 4]) -> [f32; 4] {
-    [
-        1.0 - uv[0],
-        1.0 - uv[1],
-        1.0 - uv[2],
-        1.0 - uv[3],
-    ]
+    [1.0 - uv[0], 1.0 - uv[1], 1.0 - uv[2], 1.0 - uv[3]]
 }
 
 /// `BackdropBackground` 属性字面读取（attr 0x121 STR，t7 `FUN_6f0837d0` 串族；

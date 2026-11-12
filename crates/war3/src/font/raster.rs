@@ -41,9 +41,9 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use freetype::freetype::{
-    FT_Done_Face, FT_Done_FreeType, FT_Init_FreeType, FT_Load_Char, FT_New_Memory_Face,
-    FT_Select_Charmap, FT_Set_Pixel_Sizes, FT_Encoding_ as FT_Encoding, FT_Face, FT_Library,
-    FT_Pixel_Mode_ as FT_Pixel_Mode, FT_LOAD_RENDER,
+    FT_Done_Face, FT_Done_FreeType, FT_Encoding_ as FT_Encoding, FT_Face, FT_Init_FreeType,
+    FT_Library, FT_Load_Char, FT_New_Memory_Face, FT_Pixel_Mode_ as FT_Pixel_Mode,
+    FT_Select_Charmap, FT_Set_Pixel_Sizes, FT_LOAD_RENDER,
 };
 use freetype::succeeded;
 
@@ -67,7 +67,10 @@ impl fmt::Display for RasterError {
         match self {
             RasterError::Freetype(code) => write!(f, "freetype error code {code}"),
             RasterError::UnexpectedPixelMode(mode) => {
-                write!(f, "unexpected FT pixel mode {mode} (expected GRAY=2, 8-bit)")
+                write!(
+                    f,
+                    "unexpected FT pixel mode {mode} (expected GRAY=2, 8-bit)"
+                )
             }
         }
     }
@@ -347,7 +350,13 @@ impl<'a> GlyphCache<'a> {
             return Err(RasterError::Freetype(err));
         }
         // SAFETY: 同上；FT_LOAD_RENDER=默认旗标+渲染（8bit 灰度；未决①）。
-        let err = unsafe { FT_Load_Char(raw, ch as u32 as std::os::raw::c_ulong, FT_LOAD_RENDER as i32) };
+        let err = unsafe {
+            FT_Load_Char(
+                raw,
+                ch as u32 as std::os::raw::c_ulong,
+                FT_LOAD_RENDER as i32,
+            )
+        };
         if !succeeded(err) {
             return Err(RasterError::Freetype(err));
         }

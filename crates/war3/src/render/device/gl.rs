@@ -12,9 +12,7 @@
 //! 语义落成 [`GlCall`] 命令记录（状态层等价物），不声明 wgpu 映射、不冒充真
 //! GL 上下文（wgl 上下文族属真机路径，未取证面不实现）。
 
-use crate::devchain::{
-    self, render_state_op, BackendKind, RenderStateOp, StateSlot, STATE_SLOTS,
-};
+use crate::devchain::{self, render_state_op, BackendKind, RenderStateOp, StateSlot, STATE_SLOTS};
 use crate::render::device::CGxDevice;
 
 /// CGxDeviceOpenGL 后端（形状级；字段为原版持久结构镜像的**建模投影**）。
@@ -88,7 +86,11 @@ impl CGxDeviceOpenGL {
         self.queue_count = STATE_SLOTS as u32;
         for i in 0..STATE_SLOTS {
             self.a_stack[i].dirty = true;
-            self.b_stack[i] = [!self.a_stack[i].d0, !self.a_stack[i].d1, !self.a_stack[i].d2];
+            self.b_stack[i] = [
+                !self.a_stack[i].d0,
+                !self.a_stack[i].d1,
+                !self.a_stack[i].d2,
+            ];
         }
     }
 
@@ -122,9 +124,11 @@ impl CGxDeviceOpenGL {
                     self.log.push(GlCall::PolygonOffset {
                         slope_scaled: value * devchain::POLY_OFFSET_SLOPE_FACTOR,
                     });
-                    self.log.push(GlCall::Enable(devchain::GL_POLYGON_OFFSET_FILL));
+                    self.log
+                        .push(GlCall::Enable(devchain::GL_POLYGON_OFFSET_FILL));
                 } else {
-                    self.log.push(GlCall::Disable(devchain::GL_POLYGON_OFFSET_FILL));
+                    self.log
+                        .push(GlCall::Disable(devchain::GL_POLYGON_OFFSET_FILL));
                 }
             }
             RenderStateOp::MaterialAmbientDiffuse => {
@@ -195,24 +199,17 @@ pub enum SlotEvent {
 pub enum GlCall {
     /// `glPolygonOffset(slope_scaled, −1.0)`（槽1 态0；units 固定
     /// `devchain::POLY_OFFSET_UNITS`）。
-    PolygonOffset {
-        slope_scaled: f32,
-    },
+    PolygonOffset { slope_scaled: f32 },
     /// `glMaterialfv(GL_FRONT_AND_BACK 0x408, pname, params)`（槽1 态1/2；
     /// face 固定 `devchain::GL_FRONT_AND_BACK`，不在记录中重复）。
-    Materialfv {
-        pname: u32,
-        params: [f32; 4],
-    },
+    Materialfv { pname: u32, params: [f32; 4] },
     /// `glEnable(cap)`。
     Enable(u32),
     /// `glDisable(cap)`。
     Disable(u32),
     /// `glLightModelfv(GL_LIGHT_MODEL_AMBIENT 0xb53, params)`（E-0022 初始态
     /// 环境光面）。
-    LightModelFv {
-        params: [f32; 4],
-    },
+    LightModelFv { params: [f32; 4] },
     /// `glLightfv(light, pname, params)`（E-0022 8 灯循环：
     /// GL_SPOT_DIRECTION/GL_POSITION/GL_DIFFUSE/GL_SPECULAR）。
     LightFv {
@@ -222,25 +219,14 @@ pub enum GlCall {
     },
     /// `glLightf(light, pname, value)`（8 灯循环：GL_CONSTANT/GL_LINEAR
     /// _ATTENUATION）。
-    LightF {
-        light: u32,
-        pname: u32,
-        value: f32,
-    },
+    LightF { light: u32, pname: u32, value: f32 },
     /// `glFogi(GL_FOG_MODE 0xb65, 表值)`（E-0022 雾模式查表
     /// DAT_6fb66c60——**表值未取证**，只记索引）。
-    FogModeTable {
-        index: u32,
-    },
+    FogModeTable { index: u32 },
     /// `glFogf(pname, value)`（GL_FOG_START/END/DENSITY，E-0056 勘误后映射）。
-    FogF {
-        pname: u32,
-        value: f32,
-    },
+    FogF { pname: u32, value: f32 },
     /// `glFogfv(GL_FOG_COLOR 0xb66, params)`（与光模型环境同源 RGBA 块）。
-    FogFv {
-        params: [f32; 4],
-    },
+    FogFv { params: [f32; 4] },
     /// `glDepthFunc(cmp)`（数值转录：0x203/0x207；gl.h 公开对照见
     /// initial_state 模块注）。
     DepthFunc(u32),
@@ -251,16 +237,9 @@ pub enum GlCall {
     /// `glEnableClientState(cap)`（0x8074=GL_VERTEX_ARRAY）。
     EnableClientState(u32),
     /// `glTexGeni(coord, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP)`。
-    TexGeni {
-        coord: u32,
-        pname: u32,
-        param: u32,
-    },
+    TexGeni { coord: u32, pname: u32, param: u32 },
     /// `glColorMaterial(face, mode)`（0x408, 0x1602）。
-    ColorMaterial {
-        face: u32,
-        mode: u32,
-    },
+    ColorMaterial { face: u32, mode: u32 },
     /// `SetDeviceGammaRamp(hdc=this+0x57c, ramp)`（GDI32；E-0175 E2/E-0022：
     /// GL 版 gamma 应用落点——灰度 ramp 三通道同值； hdc 镜像域不在记录中
     /// 重复，见 `devchain::GAMMA_RAMP_OFF` 布局面）。

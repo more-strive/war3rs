@@ -362,12 +362,14 @@ impl CGxDeviceOpenGL {
             mode: crate::devchain::GL_AMBIENT_AND_DIFFUSE,
         });
         self.log.push(GlCall::Enable(GL_SCISSOR_TEST));
-        self.log.push(GlCall::Enable(crate::devchain::GL_POLYGON_OFFSET_FILL));
+        self.log
+            .push(GlCall::Enable(crate::devchain::GL_POLYGON_OFFSET_FILL));
         // ⑥ this+0x520=1。
         self.field_520 = 1;
         // ⑦ 收尾三连：脏队列初始化 → flush（派发即槽1 apply）→ 尾嫌疑标记。
         self.dirty_queue_init();
         self.flush_render_state();
-        self.log.push(GlCall::SlotEvent(SlotEvent::InitialTailMarker));
+        self.log
+            .push(GlCall::SlotEvent(SlotEvent::InitialTailMarker));
     }
 }

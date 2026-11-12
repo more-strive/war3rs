@@ -39,8 +39,8 @@ use crate::fdf::cframe::FrameId;
 use crate::glue::cases;
 use crate::glue::ctrlrt::{self, Control};
 use crate::glue::events::{self, EventRegistration, RegForm};
-use crate::glue::screenmgr::GlueMgr;
 use crate::glue::evtchain;
+use crate::glue::screenmgr::GlueMgr;
 use crate::prefs::{apply_dispatch, EngineProbe, RuntimePreferences};
 use crate::window::observer::{self, ObserverTable, TableInit};
 use crate::window::pump::GlueEvent;
@@ -147,47 +147,25 @@ pub enum ActionEvent {
         table_count: u16,
     },
     /// 查名未命中（装载序短路；与 slot55 NameMiss 同口径）。
-    NameMissed {
-        screen: u8,
-        name: String,
-    },
+    NameMissed { screen: u8, name: String },
     /// 槽7 激活（双侧通知全序；[`evtchain::ActivationCall`] 载体）。
     Activated(evtchain::ActivationCall),
     /// fire 守卫/计数/走查全序（[`evtchain::FireCall`] 载体）。
     Fired(evtchain::FireCall),
     /// 屏槽3 case 分发（载荷=case 号；E-0101 事实③）。
-    Dispatched {
-        screen: u8,
-        case: u32,
-    },
+    Dispatched { screen: u8, case: u32 },
     /// SetScreen 切换完成。
-    ScreenSwitched {
-        from: Option<u8>,
-        to: u8,
-    },
+    ScreenSwitched { from: Option<u8>, to: u8 },
     /// 延迟切屏写（MainMenu case0/4/0x16/0x1c → FUN_6f2e4470 形）。
-    DelayedWrite {
-        screen: u8,
-        value: u32,
-    },
+    DelayedWrite { screen: u8, value: u32 },
     /// Options 三 tab（case0/1/2 → FUN_6f29cb60(0/1/2) + 音效形状）。
-    TabSwitched {
-        tab: u32,
-    },
+    TabSwitched { tab: u32 },
     /// SinglePlayer 模式选择（case0..4/6 → FUN_6f2e4580(id)；E-0122②）。
-    ModeSelected {
-        id: u32,
-    },
+    ModeSelected { id: u32 },
     /// 偏好缓存写（FUN_6f025a70 形；OK 写集）。
-    PrefWritten {
-        id: u32,
-        value: i32,
-    },
+    PrefWritten { id: u32, value: i32 },
     /// 偏好应用分发（FUN_6f023310 逐 id 形状；E-0127 产品面直译）。
-    PrefApplied {
-        id: u32,
-        returned: bool,
-    },
+    PrefApplied { id: u32, returned: bool },
     /// Cancel 比较读+条件重读（FUN_6f023ed0/6f023240 形；回滚集）。
     RollbackRead {
         id: u32,
@@ -197,14 +175,9 @@ pub enum ActionEvent {
     /// UI 刷新形状（FUN_6f0e3290；Cancel 尾）。
     UiRefreshed,
     /// 音频调用形状（E-0120②：OK→FUN_6f29b6b0(2)+FUN_6f3225f0；tab 音效）。
-    AudioCall {
-        va: u32,
-        arg: i32,
-    },
+    AudioCall { va: u32, arg: i32 },
     /// 退场形状（MainMenu case0xc/0xd → FUN_6f057820；终结语义沿留）。
-    ExitRequested {
-        va: u32,
-    },
+    ExitRequested { va: u32 },
     /// SUSPEND 旗标（case0x01 BN 初始化等置位）。
     SuspendSet,
     /// 语义登记（cases 语义表只读消费——执行面未列/沿留的 case）。
@@ -277,11 +250,7 @@ impl EventRuntime {
 
     /// 注册对装载（E-0101 事实①三步链 × [`events`] 静态表；`screen_frame`
     /// 为刀③已构建屏帧——Direct 通道挂其自身表）。
-    pub fn register_screen(
-        &mut self,
-        index: u8,
-        screen_frame: FrameId,
-    ) -> Result<(), RegError> {
+    pub fn register_screen(&mut self, index: u8, screen_frame: FrameId) -> Result<(), RegError> {
         let Some(row) = events::screen_events(index as usize) else {
             return Err(RegError::UnknownScreen(index));
         };
@@ -326,7 +295,12 @@ impl EventRuntime {
         Ok(())
     }
 
-    fn register_named(&mut self, rt: &mut ScreenRuntime, _screen_frame: FrameId, reg: &EventRegistration) {
+    fn register_named(
+        &mut self,
+        rt: &mut ScreenRuntime,
+        _screen_frame: FrameId,
+        reg: &EventRegistration,
+    ) {
         let screen_id = rt.screen_id;
         let Some(frame) = self.mgr.arena.find_child(reg.name) else {
             self.log.push(ActionEvent::NameMissed {
@@ -382,7 +356,12 @@ impl EventRuntime {
         rt.control_set.push(node);
     }
 
-    fn register_direct(&mut self, rt: &mut ScreenRuntime, screen_frame: FrameId, reg: &EventRegistration) {
+    fn register_direct(
+        &mut self,
+        rt: &mut ScreenRuntime,
+        screen_frame: FrameId,
+        reg: &EventRegistration,
+    ) {
         // Direct：体内直发原语（无控件名查找）——挂屏帧自身观察者表
         //（handler 计数由表写入序承担）。
         let mut node = ControlNode {
@@ -426,7 +405,11 @@ impl EventRuntime {
     /// fire（E-0102⑤：守卫 this+8 门 → this+4 ++ → FUN_6f056340 走查
     /// （载荷覆写 event+8 先于回调）→ 计数 -- → 归零自删）。
     pub fn fire_control(&mut self, index: u8, name: &str) {
-        let Some(rt) = self.screens.get_mut(index as usize).and_then(|s| s.as_mut()) else {
+        let Some(rt) = self
+            .screens
+            .get_mut(index as usize)
+            .and_then(|s| s.as_mut())
+        else {
             return;
         };
         let Some(node) = rt.node_mut(name) else {
@@ -475,7 +458,10 @@ impl EventRuntime {
     /// 屏槽3 case 分发→动作执行（[`cases`] 语义表只读消费；kind=事件结构
     /// +0x10 门控字段形状——case0x1c 分流输入）。
     pub fn dispatch_case(&mut self, index: u8, case: u32, kind: u32) {
-        self.log.push(ActionEvent::Dispatched { screen: index, case });
+        self.log.push(ActionEvent::Dispatched {
+            screen: index,
+            case,
+        });
         match index {
             0 => self.dispatch_title(case),
             2 => self.dispatch_main_menu(case, kind),
@@ -526,17 +512,26 @@ impl EventRuntime {
     fn dispatch_main_menu(&mut self, case: u32, kind: u32) {
         match case {
             0x00 => {
-                self.log.push(ActionEvent::DelayedWrite { screen: 2, value: 4 });
+                self.log.push(ActionEvent::DelayedWrite {
+                    screen: 2,
+                    value: 4,
+                });
                 let _ = self.mgr.request_delayed_main_menu(4);
             }
             0x04 => {
-                self.log.push(ActionEvent::DelayedWrite { screen: 2, value: 3 });
+                self.log.push(ActionEvent::DelayedWrite {
+                    screen: 2,
+                    value: 3,
+                });
                 let _ = self.mgr.request_delayed_main_menu(3);
             }
             0x16 => {
                 // 卸载+全局切屏请求 2+延迟切屏 1（开始游戏装载路；E-0121 A）。
                 self.mgr.write_global_request(2);
-                self.log.push(ActionEvent::DelayedWrite { screen: 2, value: 1 });
+                self.log.push(ActionEvent::DelayedWrite {
+                    screen: 2,
+                    value: 1,
+                });
                 let _ = self.mgr.request_delayed_main_menu(1);
             }
             0x19 => {
@@ -549,10 +544,15 @@ impl EventRuntime {
                 }
             }
             0x0c | 0x0d => {
-                self.log.push(ActionEvent::ExitRequested { va: targets::EXIT_CHAIN });
+                self.log.push(ActionEvent::ExitRequested {
+                    va: targets::EXIT_CHAIN,
+                });
             }
             0x1c if kind == 1 => {
-                self.log.push(ActionEvent::DelayedWrite { screen: 2, value: 8 });
+                self.log.push(ActionEvent::DelayedWrite {
+                    screen: 2,
+                    value: 8,
+                });
                 let _ = self.mgr.request_delayed_main_menu(8);
             }
             other => {
@@ -692,7 +692,7 @@ impl EventRuntime {
     pub fn options_cancel(&mut self) {
         for &id in cases::OPTIONS_PREF_ROLLBACK_SET.iter() {
             let stored = self.prefs.read_int(id); // FUN_6f023ed0 形
-            // 条件重读：控件态与存储不同才重读（9/10 挂偏好 8 比较支=E-0121④）。
+                                                  // 条件重读：控件态与存储不同才重读（9/10 挂偏好 8 比较支=E-0121④）。
             let differs = self.ok_values.get(&id).map(|v| *v != stored);
             let reapplied = differs.unwrap_or(false);
             if reapplied {
@@ -803,10 +803,7 @@ mod tests {
     #[test]
     fn register_main_menu_three_step_chain() {
         let mut rt = boot_menu_chain();
-        let frame = rt
-            .mgr
-            .build_screen(2, Some(&mm_defs()))
-            .expect("MM 构建");
+        let frame = rt.mgr.build_screen(2, Some(&mm_defs())).expect("MM 构建");
         rt.register_screen(2, FrameId(frame as u32)).expect("装载");
         let s = rt.screens[2].as_ref().unwrap();
         // 三步链产物：3 Named 命中（合成树）+5 NameMiss + Direct 1。
@@ -824,8 +821,14 @@ mod tests {
         let sp = s.node("SinglePlayerButton").unwrap();
         assert_eq!(sp.events, vec![0]);
         assert_eq!(sp.observer.count, 1);
-        assert_eq!(sp.observer.buckets[sp.observer.bucket_index(targets::KEY_CONTROL)][0].value, 0);
-        assert_eq!(sp.observer.buckets[sp.observer.bucket_index(targets::KEY_CONTROL)][0].key, targets::KEY_CONTROL);
+        assert_eq!(
+            sp.observer.buckets[sp.observer.bucket_index(targets::KEY_CONTROL)][0].value,
+            0
+        );
+        assert_eq!(
+            sp.observer.buckets[sp.observer.bucket_index(targets::KEY_CONTROL)][0].key,
+            targets::KEY_CONTROL
+        );
         // 三步②：控件 +4 计数++（集挂）。
         let sp_frame = sp.frame;
         assert_eq!(
@@ -876,7 +879,10 @@ mod tests {
             .any(|e| matches!(e, ActionEvent::Dispatched { screen: 2, case: 0 })));
         // 延迟写 4 → 消费 → 切屏 4。
         assert_eq!(
-            rt.mgr.screen(2).unwrap().delayed_value(crate::glue::screenmgr::targets::DELAYED_FIELD_MAIN),
+            rt.mgr
+                .screen(2)
+                .unwrap()
+                .delayed_value(crate::glue::screenmgr::targets::DELAYED_FIELD_MAIN),
             Some(4)
         );
         rt.dispatch_case(2, 0x19, 0);
@@ -903,20 +909,31 @@ mod tests {
         assert_eq!(rt.mgr.current, Some(3));
         // OK：写集 8 项（控件态给齐）→ 写+应用分发 → 音频形状 → 清 SUSPEND
         // → +0x180=2 → case0x16 消费 → SetScreen(2)。
-        for (id, v) in [(0x1a, 1), (0x1b, 80), (0x1c, 1), (0x1d, 70), (0x1e, 0), (5, 30), (9, 1), (10, 0)] {
+        for (id, v) in [
+            (0x1a, 1),
+            (0x1b, 80),
+            (0x1c, 1),
+            (0x1d, 70),
+            (0x1e, 0),
+            (5, 30),
+            (9, 1),
+            (10, 0),
+        ] {
             rt.ok_values.insert(id, v);
         }
         rt.mgr.set_suspend();
         rt.click_control(3, "OKButton");
         assert_eq!(rt.prefs.cached_int(0x1a), Some(1));
         assert_eq!(rt.prefs.cached_int(0x1b), Some(80));
-        assert!(rt
-            .log
-            .iter()
-            .any(|e| matches!(e, ActionEvent::AudioCall { va, .. } if *va == targets::OPTIONS_OK_AUDIO)));
+        assert!(rt.log.iter().any(
+            |e| matches!(e, ActionEvent::AudioCall { va, .. } if *va == targets::OPTIONS_OK_AUDIO)
+        ));
         assert!(!rt.mgr.suspend, "OK 清 SUSPEND");
         assert_eq!(
-            rt.mgr.screen(3).unwrap().delayed_value(crate::glue::screenmgr::targets::DELAYED_FIELD_OPTIONS),
+            rt.mgr
+                .screen(3)
+                .unwrap()
+                .delayed_value(crate::glue::screenmgr::targets::DELAYED_FIELD_OPTIONS),
             Some(2)
         );
         rt.dispatch_case(3, 0x16, 0);
@@ -930,7 +947,11 @@ mod tests {
             stored: 1,
             reapplied: true,
         }));
-        assert_eq!(rt.prefs.cached_int(0x1a), Some(1), "存储偏好不被 Cancel 改写");
+        assert_eq!(
+            rt.prefs.cached_int(0x1a),
+            Some(1),
+            "存储偏好不被 Cancel 改写"
+        );
         assert!(rt.log.contains(&ActionEvent::UiRefreshed));
     }
 
@@ -959,10 +980,9 @@ mod tests {
         rt.register_screen(2, FrameId(mm)).unwrap();
         rt.dispatch_case(0, 1, 0);
         assert_eq!(rt.mgr.current, Some(2));
-        assert!(rt.log.contains(&ActionEvent::ScreenSwitched {
-            from: None,
-            to: 2,
-        }));
+        assert!(rt
+            .log
+            .contains(&ActionEvent::ScreenSwitched { from: None, to: 2 }));
     }
 
     /// 重复装载拒绝 + 未知屏显式错。
