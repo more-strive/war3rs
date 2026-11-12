@@ -29,12 +29,15 @@
 //! 匹配 × GDI/D3D9 双源枚举 × GL 能力四 needle × 模式缓存 × 清屏色）、
 //! `replay`（录像 .w3g 容器读侧：头字段表 × 头校验窗 × 块目录 fold16
 //! 双 crc16 × zlib 展开 × E-0039 魔数门复算）。
+//! `camstate`（镜头与对局状态静态契约：Camera native 注册表 × 域 id/序 ×
+//! 默认镜头档常量 × 平移事件键链 × 暂停命令对 × 玩家表/状态域/判别族）。
 
 pub mod assetflow;
 pub mod assetreg;
 pub mod audio;
 pub mod blp;
 pub mod boot;
+pub mod camstate;
 pub mod devchain;
 pub mod dialog;
 pub mod fdf;

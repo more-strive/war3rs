@@ -146,15 +146,14 @@ fn error_gates() {
 #[test]
 fn zlib_segment_shape() {
     use war3::mpq::inflate::{zlib_decompress, zlib_decompress_segment};
-    // python zlib.compressobj(1); compress(8192)+flush(Z_SYNC_FLUSH) 产出（hex 内嵌）。
-    let hexs = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tmp_zlib_sync.txt"),
-    )
-    .expect("缺金向量 tmp_zlib_sync.txt");
-    let raw: Vec<u8> = (0..hexs.trim().len())
+    // python zlib.compressobj(1); compress(b"A"*4096+b"B"*4096)+flush(Z_SYNC_FLUSH)
+    // 产出（61B，内嵌——仓外临时文件版在刀2 收尾清理后失依赖，本刀补勘）。
+    let hexs = "7801ecd0810c0000000230b6f287caa3fd084f3060c0800103060c183060c080010306de078a0103060c183060c0800103060c1830703f30000000ffff";
+    let raw: Vec<u8> = (0..hexs.len())
         .step_by(2)
-        .map(|i| u8::from_str_radix(&hexs.trim()[i..i + 2], 16).unwrap())
+        .map(|i| u8::from_str_radix(&hexs[i..i + 2], 16).unwrap())
         .collect();
+    assert_eq!(raw.len(), 61);
     // 严格 Z_FINISH 语义应拒（无 final/adler）；流段语义应解出 8192。
     assert!(
         zlib_decompress(&raw, 8192).is_err(),
