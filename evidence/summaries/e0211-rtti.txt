@@ -1,0 +1,89 @@
+E-0211 面3 JASS 脚本域 RTTI 普查（probe_e0211_rtti.py v1，零桥）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+约定: TD 名=.?A[VU]<名>；COL{0,off,cd,TD,CHD}；vt=COL 引用+4；槽计=vt 连续 .text 落段
+
+§1 Jass2 家族 RTTI：
+   CJassFunc@@      TD 0x6fb82ff0 COL 0x6fa757e8 off=0 vt 0x6f966c7c（30 槽）编译函数对象类
+   JassFrame@@      TD 0x6fbb5d0c 无 COL/vtable（纯 struct/非多态）帧 struct
+   JassHandle@@     TD 0x6fbb5d58 无 COL/vtable（纯 struct/非多态）句柄 struct
+   JassString@@     TD 0x6fbb5e40 无 COL/vtable（纯 struct/非多态）串 struct
+   JassThreadLocal@@ TD 0x6fbb6538 COL 0x6facd9d0 off=0 vt 0x6fa639ac（1 槽）TLS 会话类
+   JassArray@@      TD 0x6fbb66a0 COL 0x6facdbd4 off=0 vt 0x6fa63b30（1 槽）数组类
+   TSHashTable@UJassHandle@@VHASHKEY_CONSTSTR@@@@       TD 0x6fbb6454 COL 0x6facd8f4 vt 0x6fa6387c（4 槽）
+   TAllocatorHashTable@UJassHandle@@VHASHKEY_CONSTSTR@@ TD 0x6fbb6498 COL 0x6facd93c vt 0x6fa63890（4 槽）
+   TSExplicitList@UJassHandle@@$0?CCCCCCCD@@@           TD 0x6fbb5f0c 无 COL
+
+§2 脚本域注册表 struct 族：
+   Agent2HandleReg@@  TD 0x6fb82718（1 处；无 COL）
+   Func2AgentReg@@    TD 0x6fb88120（1 处；无 COL）
+   Filter2AgentReg@@  TD 0x6fb8813c（1 处；无 COL）
+
+§3 CAgent 基准：TD 0x6fb79e9c COL 0x6fa6afd4 vt 0x6f950bd0（24 槽）——E-0178 同值复核
+
+§4 CAgentPtr<T> 模板全谱（TD 名扫描）：
+   18 个实例：AcolyteRingSlot, CAgent, CCreepCampIndicator, CCreepSpot, CDestructable, CDialogButton, CEffectImage, CFogModifier, CGhostImage, CItem, CPlayerWar3, CRallyPoint, CSelectable, CTownSpot, CTriggerExecution, CUnit, CWidget, MineShaft
+
+§5 CTrigger/CTriggerExecution/TriggerActionNode TD：
+   CTrigger@@             TD 无命中
+   CTriggerExecution@@    TD 0x6fb88860 COL 0x6fa7db60 off=0 vt 0x6f975214（30 槽）
+   TriggerActionNode@@    TD 0x6fb887e0 无 COL
+   CTriggerCondition@@    TD 0x6fb88880 COL 0x6fa7dd60 off=0 vt 0x6f9752a0（30 槽）
+   CTriggerAction@@       TD 0x6fb88840 COL 0x6fa7dbb8 off=0 vt 0x6f975188（30 槽）
+   CTriggerWar3@@         TD 0x6fb888a0 COL 0x6fa7de60 off=0 vt 0x6f975340（30 槽）
+   CFilterFunc@@          TD 0x6fb83008 COL 0x6fa758e8 off=0 vt 0x6f966d08（32 槽）
+
+§6 名普查（TD/断言域含 Trigger|Jass|Condition|Filter 的唯一类名）：
+   0x6fb8286c ?$CAgentPtr@VCTriggerExecution@@
+   0x6fb7a854 ?$CPmQuery@VAgileAgentFilter@@@NIpse
+   0x6fb9b5dc ?$InstanceGenerator@VCBuffStasisTrapTrigger@@
+   0x6fb84254 ?$InstanceGenerator@VCDefeatCondition@@
+   0x6fb8319c ?$InstanceGenerator@VCFilterFunc@@
+   0x6fb8313c ?$InstanceGenerator@VCJassFunc@@
+   0x6fb888bc ?$InstanceGenerator@VCTriggerAction@@
+   0x6fb88998 ?$InstanceGenerator@VCTriggerCondition@@
+   0x6fb88928 ?$InstanceGenerator@VCTriggerExecution@@
+   0x6fb7b094 ?$InstanceGenerator@VCTriggerRegion@@
+   0x6fb88a08 ?$InstanceGenerator@VCTriggerWar3@@
+   0x6fbb6498 ?$TAllocatorHashTable@UJassHandle@@VHASHKEY_CONSTSTR@@$0IA@
+   0x6fb9b618 ?$TInstanceAllocator@VCBuffStasisTrapTrigger@@
+   0x6fb8428c ?$TInstanceAllocator@VCDefeatCondition@@
+   0x6fb831d0 ?$TInstanceAllocator@VCFilterFunc@@
+   0x6fb8316c ?$TInstanceAllocator@VCJassFunc@@
+   0x6fb888f0 ?$TInstanceAllocator@VCTriggerAction@@
+   0x6fb889d0 ?$TInstanceAllocator@VCTriggerCondition@@
+   0x6fb88960 ?$TInstanceAllocator@VCTriggerExecution@@
+   0x6fb7b0c8 ?$TInstanceAllocator@VCTriggerRegion@@
+   0x6fb88a3c ?$TInstanceAllocator@VCTriggerWar3@@
+   0x6fb882d0 ?$TSExplicitList@UFilter2AgentReg@@$0?CCCCCCCD@
+   0x6fbb5f0c ?$TSExplicitList@UJassHandle@@$0?CCCCCCCD@
+   0x6fb884d0 ?$TSHashTable@UFilter2AgentReg@@VHASHKEY_NONE@@
+   0x6fbb6454 ?$TSHashTable@UJassHandle@@VHASHKEY_CONSTSTR@@
+   0x6fb8a2c4 CBattleNetCustomFilterDialog
+   0x6fb98b08 CBuffStasisTrapTrigger
+   0x6fb8e0fc CCinematicFilter
+   0x6fb836cc CDefeatCondition
+   0x6fb83008 CFilterFunc
+   0x6fb82ff0 CJassFunc
+   0x6fb86d94 CNetCommandResumeTriggerExec
+   0x6fb86dc0 CNetCommandTriggerSyncReady
+   0x6fb8b0ac CNetEventTrigger
+   0x6fb88840 CTriggerAction
+   0x6fb88880 CTriggerCondition
+   0x6fbb2f80 CTriggerDB
+   0x6fb88860 CTriggerExecution
+   0x6fb7af90 CTriggerRegion
+   0x6fb7afb0 CTriggerRegionEnterEvent
+   0x6fb7afd8 CTriggerRegionExitEvent
+   0x6fb888a0 CTriggerWar3
+   0x6fb8813c Filter2AgentReg
+   0x6fbb66a0 JassArray
+   0x6fbb5d0c JassFrame
+   0x6fbb5d58 JassHandle
+   0x6fbb5e40 JassString
+   0x6fbb6538 JassThreadLocal
+   0x6fb887e0 TriggerActionNode
+   0x6fb8881c TriggerConditionNode
+   0x6fbb2ae0 TriggerString@CTriggerStrings
+   0x6fbb33a0 WEUFileFilter
+
+── 断言 7/7 ──

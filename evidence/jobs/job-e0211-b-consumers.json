@@ -1,0 +1,22 @@
+{
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e2d20"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7e2d20"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1ef8b0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1ef8b0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1ef990"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1ef990"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1efac0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1efac0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f6fc280"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f6fc280"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1c07e0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1c07e0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1cce00"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f1cce00"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f68c940"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f68c920"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1efe2e"}},
+    {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1db372"}}
+  ]
+}

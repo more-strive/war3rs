@@ -1,0 +1,16 @@
+{
+  "calls": [
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e5760"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e2af0"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7e2af0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7db030"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7db030"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7e6e70"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f7e6e70"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7facc0"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f7ea210"}},
+    {"tool": "procedure_info", "args": {"procedure": "0x6f158a30"}},
+    {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f158a30"}},
+    {"tool": "callers", "args": {"procedure": "0x6f7db030"}}
+  ]
+}

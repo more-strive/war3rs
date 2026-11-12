@@ -1,0 +1,36 @@
+A. 目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+§1 扩展名表（stride 8 @0x6f965e68 起，VA→内容）：
+   0x6f965e68 '.doo'
+   0x6f965e70 '.w3u'
+   0x6f965e78 '.w3b'
+   0x6f965e80 '.w3d'
+   0x6f965e88 '.w3a'
+   0x6f965e90 '.w3q'
+   getter：0x6f68c940=return &'.w3b'；0x6f68c920=return &'.w3a'（各自返回具体表项，Ghidra 伪码 return &DAT_… 与字节 mov eax,imm32 一致）
+
+§2 map 文件族装载体（job-c 伪码+零桥字节互证）：
+   FUN_6f1c0710/0x6f1ccd70（体首）：Ordinal_578(buf,0x104,0x6f952d1c,"war3map")——fmt=‘%s%s’（0x6f952d1c 处 '%s'），第二参=调用方传入的扩展名表项
+   FUN_6f1c0710：构造名→FUN_6f048c10(&len,1) 存在/读档→rotate-3 xor 哈希链（(h^b)<<3 | h>>29 逐字节）→*in_EDX 累积——map 文件族哈希计算器
+   FUN_6f1ccd70：同构造→FUN_6f02b540(buf,len) 读档内容——map 文件装载器
+   宿主：0x6f1c07e0=4+4（in_EDX!=0 时追加 4）文件哈希编排；0x6f1cce00=4+4 文件装载编排
+   fmt 引用站 27 处：0x6f04a9ef, 0x6f151db4, 0x6f175044, 0x6f1c072a, 0x6f1ccd8b, 0x6f29213b, 0x6f2de9f8, 0x6f2ede5d, 0x6f2ee0bb, 0x6f2ee101, 0x6f2f172e, 0x6f3323f7, 0x6f332449, 0x6f35772e, 0x6f3a8314, 0x6f694dfe, 0x6f6c5cc7, 0x6f6cb98b, 0x6f6cf9a7, 0x6f701f08, 0x6f703db7, 0x6f703e95, 0x6f7076eb, 0x6f7081db, 0x6f7bc8cf, 0x6f7bc8f2, 0x6f7bc915
+
+§3 基串引用站全表：
+   'war3map' @0x6f950d34：15 站 → 0x6f022435, 0x6f1c0725, 0x6f1c5e01, 0x6f1c6130, 0x6f1ccd86, 0x6f6958b7, 0x6f6f1156, 0x6f6f1176, 0x6f76dcbd, 0x6f76e12a, 0x6f76e167, 0x6f76e396, 0x6f76e4df, 0x6f76e87a, 0x6f76e9ca
+   'war3campaign' @0x6f950d24：6 站 → 0x6f022429, 0x6f6958ab, 0x6f6f11d8, 0x6f6f11e8, 0x6f76ddd3, 0x6f76de0e
+
+§4 Database.cpp 带（对象数据库子系统）：
+   PDB 锚 'Database.cpp' @0x6f964570；'HDBENTRY' @0x6f964538（句柄型名）；'.db' @0x6f9645b4；'.slk' @0x6f9645ac
+   '.slk' 引用站：0x6f17c070；'.db' 引用站：0x6f17c066
+   选择器字节 0x6f17c060..：`b9 04 01 00 00`（mov ecx,0x104）→ `ba b4 45 96 6f`@0x6f17c065（mov edx,'.db'）→ `b9 ac 45 96 6f`@0x6f17c06f（mov ecx,'.slk'）→ `0f 45 ca`@0x6f17c074（cmovne ecx,edx）→ push/call 格式化——**.db/.slk 条件二选一扩展名**（零桥字节定案）：
+     b9 04 01 00 00 ba b4 45 96 6f 2b c8 85 f6 51 b9 ac 45 96 6f 0f 45 ca 51
+
+§5 .w3h 面：串 '.w3h' @0x6fa4de90；邻接函数指针数组 0x6fa4de8c 前 8 项：
+   0x6f696100, 0x6f695c70, 0x6f696160, 0x6f68c930, 0x6f699550, 0x6f696260, 0x6f696320
+   （函数指针数组性质未决——无 COL/TD 邻接，非 RTTI vtable 形态沿留）
+
+§6 'war3map.j' 字面：ASCII C 串命中=无；UTF-16LE 命中=无——全文件双编码零字面。
+   地图脚本文件名非字面常量：脚本装载走 'common.j'/'blizzard.j' 字面（0x6f966490/0x6f96649c，FUN_6f1ef8b0/0x6f1ef990/0x6f1efac0 消费）+ 'scripts\common.j' @0x6f967104；war3map 前缀只与扩展名表拼接（§1/§2）。
+
+── 断言 20/20 ──
