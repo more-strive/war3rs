@@ -485,7 +485,12 @@ fn exactly_one_pattern(found: Vec<u32>, what: &'static str) -> Result<u32, LoadE
 }
 
 /// 锚点字节形状校验（一处不符即报错，不降级）。
-fn expect_bytes(image: &PeImage<'_>, at: u32, want: &[u8], what: &'static str) -> Result<(), LoadError> {
+fn expect_bytes(
+    image: &PeImage<'_>,
+    at: u32,
+    want: &[u8],
+    what: &'static str,
+) -> Result<(), LoadError> {
     match image.read(at, want.len()) {
         Some(got) if got == want => Ok(()),
         _ => Err(LoadError::Shape { what, at }),
@@ -503,9 +508,10 @@ fn read_disp32(image: &PeImage<'_>, at: u32) -> Result<i32, LoadError> {
 /// `E8 rel32` 直接调用目标。
 fn direct_call_target(image: &PeImage<'_>, at: u32) -> Result<u32, LoadError> {
     expect_bytes(image, at, &[0xe8], "call 指令")?;
-    let rel = image
-        .read_i32(at + 1)
-        .ok_or(LoadError::Shape { what: "call 位移", at })?;
+    let rel = image.read_i32(at + 1).ok_or(LoadError::Shape {
+        what: "call 位移",
+        at,
+    })?;
     Ok(at.wrapping_add(5).wrapping_add(rel as u32))
 }
 
@@ -513,8 +519,7 @@ fn direct_call_target(image: &PeImage<'_>, at: u32) -> Result<u32, LoadError> {
 fn expect_thunk(image: &PeImage<'_>, at: u32, want: &'static str) -> Result<(), LoadError> {
     expect_bytes(image, at, &[0xff, 0x25], "跳板序")?;
     let slot = image.read_u32(at + 2).ok_or(LoadError::Shape {
-        what: "跳板槽",
-        at,
+        what: "跳板槽", at
     })?;
     expect_symbol(image, at, slot, want)
 }
@@ -556,7 +561,12 @@ fn parse_write(
     })?;
     expect_bytes(image, at9, &[0x8d, 0x85], "写入数据 lea")?;
     let src_disp = read_disp32(image, at9 + 2)?;
-    expect_bytes(image, push - 3, &[0x50, 0x6a, 0x04], "写入压栈序（数据/0x4）")?;
+    expect_bytes(
+        image,
+        push - 3,
+        &[0x50, 0x6a, 0x04],
+        "写入压栈序（数据/0x4）",
+    )?;
     expect_bytes(image, push + 5, &[0x68], "键 push")?;
     let got_key = image.read_u32(push + 6).ok_or(LoadError::Shape {
         what: "键名立即数",
@@ -591,7 +601,11 @@ pub fn observe_installroot(image: &PeImage<'_>) -> Result<InstallRootChain, Load
     let base = image.image_base();
 
     // ---- 三串各唯一（NUL 结尾；"GamePath" 前字节是上一常量的 0x40，不能要求起点）
-    let install_value_rva = exactly_one(find_cstr_embedded(image, INSTALL_VALUE), INSTALL_VALUE, false)?;
+    let install_value_rva = exactly_one(
+        find_cstr_embedded(image, INSTALL_VALUE),
+        INSTALL_VALUE,
+        false,
+    )?;
     let game_value_rva = exactly_one(find_cstr_embedded(image, GAME_VALUE), GAME_VALUE, false)?;
     let key_name_rva = exactly_one(find_cstr_embedded(image, REG_KEY), REG_KEY, false)?;
 
@@ -602,10 +616,12 @@ pub fn observe_installroot(image: &PeImage<'_>) -> Result<InstallRootChain, Load
         &INSTALLROOT_PROLOGUE,
         "安装根函数序",
     )?;
-    let cookie_global_va = image.read_u32(INSTALLROOT_RVA + 10).ok_or(LoadError::Shape {
-        what: "cookie 全局",
-        at: INSTALLROOT_RVA,
-    })?;
+    let cookie_global_va = image
+        .read_u32(INSTALLROOT_RVA + 10)
+        .ok_or(LoadError::Shape {
+            what: "cookie 全局",
+            at: INSTALLROOT_RVA,
+        })?;
 
     // ---- 取模块路径：`mov edx,0x618; lea ecx,[ebp+disp]; call <0x30c0 包装>`
     let get_module_mov_rva = exactly_one_pattern(
@@ -694,11 +710,15 @@ pub fn observe_installroot(image: &PeImage<'_>) -> Result<InstallRootChain, Load
             at: empty_check_rva,
         });
     }
-    let jne = image
-        .read(empty_check_rva + 7, 2)
-        .ok_or(LoadError::Shape { what: "jne", at: empty_check_rva })?;
+    let jne = image.read(empty_check_rva + 7, 2).ok_or(LoadError::Shape {
+        what: "jne",
+        at: empty_check_rva,
+    })?;
     if jne[0] != 0x75 {
-        return Err(LoadError::Shape { what: "jne", at: empty_check_rva + 7 });
+        return Err(LoadError::Shape {
+            what: "jne",
+            at: empty_check_rva + 7,
+        });
     }
     let normal_path_rva = (empty_check_rva + 9).wrapping_add(jne[1] as i8 as i32 as u32);
     if !(INSTALLROOT_RVA..INSTALLROOT_END_RVA).contains(&normal_path_rva) {
@@ -729,9 +749,15 @@ pub fn observe_installroot(image: &PeImage<'_>) -> Result<InstallRootChain, Load
     expect_bytes(image, normal_path_rva + 13, &[0x85, 0xc0], "test eax,eax")?;
     let je = image
         .read(normal_path_rva + 15, 2)
-        .ok_or(LoadError::Shape { what: "je", at: normal_path_rva + 15 })?;
+        .ok_or(LoadError::Shape {
+            what: "je",
+            at: normal_path_rva + 15,
+        })?;
     if je[0] != 0x74 {
-        return Err(LoadError::Shape { what: "je", at: normal_path_rva + 15 });
+        return Err(LoadError::Shape {
+            what: "je",
+            at: normal_path_rva + 15,
+        });
     }
     let early_exit_rva = (normal_path_rva + 17).wrapping_add(je[1] as i8 as i32 as u32);
     if !(INSTALLROOT_RVA..INSTALLROOT_END_RVA).contains(&early_exit_rva) {

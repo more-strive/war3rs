@@ -88,7 +88,10 @@ fn live_pointrel_vtable_four_slots() {
 fn live_layoutframe_vtable_nine_slots() {
     let pe = load_pe();
     for (i, want) in war3::fdf::layout::LAYOUTFRAME_VTABLE.iter().enumerate() {
-        let got = read_u32_va(pe, war3::fdf::layout::LAYOUTFRAME_VTABLE_VA + (i as u32) * 4);
+        let got = read_u32_va(
+            pe,
+            war3::fdf::layout::LAYOUTFRAME_VTABLE_VA + (i as u32) * 4,
+        );
         assert_eq!(got, *want, "槽{i} 槽值与登记不符");
         assert!(in_text(pe, got), "槽{i} 槽值 {got:#x} 未落 .text");
     }
@@ -149,7 +152,11 @@ fn live_sentinel_slot_is_runtime_initialized() {
 #[test]
 fn live_loop_init_stub_bytes() {
     let pe = load_pe();
-    let stub = read_va(pe, war3::fdf::layout::LOOP_INIT_STUB_VA, war3::fdf::layout::LOOP_INIT_STUB_LEN);
+    let stub = read_va(
+        pe,
+        war3::fdf::layout::LOOP_INIT_STUB_VA,
+        war3::fdf::layout::LOOP_INIT_STUB_LEN,
+    );
     assert_eq!(stub[0], 0xb8, "期望 mov eax, imm32");
     assert_eq!(
         u32::from_le_bytes(stub[1..5].try_into().unwrap()),
@@ -296,8 +303,16 @@ fn quad_partial_anchor_completes_by_size() {
     let q = QuadEval {
         anchors: vec![
             // LEFT（id 3）：c1 显式；TOP（id 1）：c2 显式。
-            AnchorBinding { anchor: 3, offset: [0.0, 0.0], relative: Some(rel) },
-            AnchorBinding { anchor: 1, offset: [0.0, 0.0], relative: Some(rel) },
+            AnchorBinding {
+                anchor: 3,
+                offset: [0.0, 0.0],
+                relative: Some(rel),
+            },
+            AnchorBinding {
+                anchor: 1,
+                offset: [0.0, 0.0],
+                relative: Some(rel),
+            },
         ],
         width_factor: Some(w),
         height_factor: Some(h),
@@ -345,8 +360,16 @@ fn quad_cycle_returns_sentinel() {
     };
     let qy = QuadEval {
         anchors: vec![
-            AnchorBinding { anchor: 1, offset: [0.0, 0.0], relative: Some(rel) }, // TOP→c2
-            AnchorBinding { anchor: 7, offset: [0.0, 0.0], relative: Some(rel) }, // BOTTOM→c0
+            AnchorBinding {
+                anchor: 1,
+                offset: [0.0, 0.0],
+                relative: Some(rel),
+            }, // TOP→c2
+            AnchorBinding {
+                anchor: 7,
+                offset: [0.0, 0.0],
+                relative: Some(rel),
+            }, // BOTTOM→c0
         ],
         width_factor: Some(0.2),
         height_factor: Some(0.1),
@@ -366,7 +389,11 @@ fn quad_unusable_inputs_are_unsolvable_not_guessed() {
     };
     // 相对帧无效：锚求值=哨兵 → 对侧也依赖锚 → 环 → 哨兵。
     let q = QuadEval {
-        anchors: vec![AnchorBinding { anchor: 3, offset: [0.0, 0.0], relative: None }],
+        anchors: vec![AnchorBinding {
+            anchor: 3,
+            offset: [0.0, 0.0],
+            relative: None,
+        }],
         width_factor: Some(0.2),
         height_factor: Some(0.1),
         scale: 1.0,
@@ -374,7 +401,11 @@ fn quad_unusable_inputs_are_unsolvable_not_guessed() {
     assert_eq!(q.solve(), None);
     // 显式锚可用但本轴对侧推导缺因子：c1 显式可求，c3 不可求 → 整体 None。
     let qf = QuadEval {
-        anchors: vec![AnchorBinding { anchor: 3, offset: [0.0, 0.0], relative: Some(rel) }],
+        anchors: vec![AnchorBinding {
+            anchor: 3,
+            offset: [0.0, 0.0],
+            relative: Some(rel),
+        }],
         width_factor: None,
         height_factor: Some(0.1),
         scale: 1.0,
@@ -388,7 +419,9 @@ fn quad_unusable_inputs_are_unsolvable_not_guessed() {
 /// FRAMENODE 关心位分发（E-0140 ②）。
 #[test]
 fn invalidation_masks_and_framende_dispatch() {
-    let old = LayoutRect { c: [0.0, 0.0, 1.0, 1.0] };
+    let old = LayoutRect {
+        c: [0.0, 0.0, 1.0, 1.0],
+    };
     assert_eq!(invalidation_mask(&old, &old), 0);
     let mut new = old;
     new.c[3] = 1.5; // c3 变＋X 跨度变
@@ -415,7 +448,9 @@ fn invalidation_masks_and_framende_dispatch() {
         0xc | war3::fdf::layout::MASK_SPAN_CHANGE_Y
     );
     // 整体平移：四分量位全置、跨度位不置。
-    let shifted = LayoutRect { c: [0.5, 0.5, 1.5, 1.5] };
+    let shifted = LayoutRect {
+        c: [0.5, 0.5, 1.5, 1.5],
+    };
     assert_eq!(invalidation_mask(&old, &shifted), 0x3 | 0x5 | 0xa | 0xc);
     // ε 门：恰 ε 置位（>=），半 ε 不置位。
     let mut tiny = old;
@@ -429,11 +464,22 @@ fn invalidation_masks_and_framende_dispatch() {
     assert_eq!(invalidation_mask(&old, &half), 0);
     // 零跨度 → |=0xf。
     let zero = LayoutRect { c: [0.0; 4] };
-    assert_eq!(invalidation_mask(&zero, &zero), war3::fdf::layout::MASK_ZERO_SPAN);
+    assert_eq!(
+        invalidation_mask(&zero, &zero),
+        war3::fdf::layout::MASK_ZERO_SPAN
+    );
     // FRAMENODE 分发：关心位 ∩ 失效掩码命中即插环（链序）。0xf 关心位不含
     // 0x10/0x20 跨度位——只中分量位。
-    let cares = [0x1u32, 0x10, 0x20, war3::fdf::layout::FRAMENODE_INITIAL_CARE];
-    assert_eq!(framende_hits(&cares, 0x10).collect::<Vec<_>>(), vec![1usize]);
+    let cares = [
+        0x1u32,
+        0x10,
+        0x20,
+        war3::fdf::layout::FRAMENODE_INITIAL_CARE,
+    ];
+    assert_eq!(
+        framende_hits(&cares, 0x10).collect::<Vec<_>>(),
+        vec![1usize]
+    );
     assert_eq!(framende_hits(&cares, 0x2).collect::<Vec<_>>(), vec![3usize]);
 }
 
@@ -441,7 +487,9 @@ fn invalidation_masks_and_framende_dispatch() {
 /// 槽5 ε 变化门；对象字段偏移常量锚（E-0140 ①②③反推布局）。
 #[test]
 fn slot_contract_helpers() {
-    let r = LayoutRect { c: [0.1, 0.2, 0.3, 0.4] };
+    let r = LayoutRect {
+        c: [0.1, 0.2, 0.3, 0.4],
+    };
     assert_eq!(rect_report(false, &r), None, "槽4 无效不上报");
     assert_eq!(rect_report(true, &r), Some(r));
     assert_eq!(extent(2.0, 0.25), 0.5, "槽6/7＝scale×因子");
@@ -454,8 +502,16 @@ fn slot_contract_helpers() {
     assert_eq!(war3::fdf::layout::OFF_HEIGHT_FACTOR, 0x5c);
     assert_eq!(war3::fdf::layout::OFF_SCALE, 0x60, "尺度");
     assert_eq!(war3::fdf::layout::OFF_GUARD_BITS, 0x2c, "重入卫兵位");
-    assert_eq!(war3::fdf::layout::OFF_FRAMENODE_HEAD, 0x40, "FRAMENODE 链头");
-    assert_eq!(war3::fdf::layout::FRAMENODE_INITIAL_CARE, 0xf, "装配注册关心位");
+    assert_eq!(
+        war3::fdf::layout::OFF_FRAMENODE_HEAD,
+        0x40,
+        "FRAMENODE 链头"
+    );
+    assert_eq!(
+        war3::fdf::layout::FRAMENODE_INITIAL_CARE,
+        0xf,
+        "装配注册关心位"
+    );
 }
 
 /// 端到端：E-0116 定义树（AST→布局输入）→ E-0140① 九宫锚求值 →
@@ -481,7 +537,9 @@ fn end_to_end_tree_to_rect() {
     );
     let doc = parse(text).expect("FDF 解析失败");
     let compiler = TreeCompiler::new(vec![doc]).expect("建表失败");
-    let tree = compiler.build("Host", &dfa, &faces).expect("构建 Host 失败");
+    let tree = compiler
+        .build("Host", &dfa, &faces)
+        .expect("构建 Host 失败");
     let host = tree.node(tree.root()).expect("根节点缺失");
     assert_eq!(host.layout.points.len(), 2, "SetPoint 双锚无损（E-0116）");
     let q = QuadEval::from_layout_inputs(&host.layout, 1.0, |name| {
@@ -508,7 +566,9 @@ fn end_to_end_tree_to_rect() {
     );
     let doc2 = parse(text2).expect("FDF 解析失败");
     let compiler2 = TreeCompiler::new(vec![doc2]).expect("建表失败");
-    let tree2 = compiler2.build("Corners", &dfa, &faces).expect("构建 Corners 失败");
+    let tree2 = compiler2
+        .build("Corners", &dfa, &faces)
+        .expect("构建 Corners 失败");
     let corners = tree2.node(tree2.root()).expect("根节点缺失");
     assert!(corners.layout.width.is_none() && corners.layout.height.is_none());
     let q2 = QuadEval::from_layout_inputs(&corners.layout, 1.0, |name| {

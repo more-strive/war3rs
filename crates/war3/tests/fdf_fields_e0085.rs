@@ -24,8 +24,8 @@ use war3::fdf::dfa::Dfa;
 use war3::fdf::fields::{
     color_argb_dword, float_to_byte_crt, float_to_i64_crt, mask_face, mask_setter,
     str_setter_apply, FieldError, FieldStore, HandleCell, MaskSetter, RcPool, SetterKind,
-    StrSetterMode, CRT_MAGIC_PACK_VA, FLOAT_FALLBACK_VA, FLOAT_TO_I64_VA, MASK_FACES,
-    MASK_SETTERS, RC_ASSIGN_VA,
+    StrSetterMode, CRT_MAGIC_PACK_VA, FLOAT_FALLBACK_VA, FLOAT_TO_I64_VA, MASK_FACES, MASK_SETTERS,
+    RC_ASSIGN_VA,
 };
 use war3::fdf::value::{parse_color, ColorValue};
 use war3::fdf::Value;
@@ -53,8 +53,11 @@ fn load_game_pe() -> PeImage<'static> {
 }
 
 fn va_bytes(pe: &PeImage<'static>, va: u32, len: usize) -> &'static [u8] {
-    let rva = pe.va_to_rva(va).unwrap_or_else(|| panic!("VA {va:#x} 不可达"));
-    pe.read(rva, len).unwrap_or_else(|| panic!("VA {va:#x} 读失败"))
+    let rva = pe
+        .va_to_rva(va)
+        .unwrap_or_else(|| panic!("VA {va:#x} 不可达"));
+    pe.read(rva, len)
+        .unwrap_or_else(|| panic!("VA {va:#x} 读失败"))
 }
 
 // ---------------------------------------------------------------------------
@@ -158,7 +161,10 @@ fn mask_faces_and_setters_transcribed() {
             s.va
         );
     }
-    assert_eq!((count1, count2, count4, count_flag, count_intern), (34, 6, 11, 5, 2));
+    assert_eq!(
+        (count1, count2, count4, count_flag, count_intern),
+        (34, 6, 11, 5, 2)
+    );
 
     // 逐体抽查（152 行表原文转录锚）。
     let spot = |va: u32| mask_setter(va).unwrap_or_else(|| panic!("缺 setter {va:#x}"));
@@ -306,7 +312,11 @@ fn float_to_byte_crt_properties() {
     assert_eq!(float_to_byte_crt(255.0), Some(0xFF));
     assert_eq!(float_to_byte_crt(256.0), Some(0x00), "256 截断回绕");
     assert_eq!(float_to_byte_crt(300.0), Some(44), "300 & 0xFF = 0x2C");
-    assert_eq!(float_to_byte_crt(511.5), Some(0xFF), "511 向零 → 511 → 0xFF");
+    assert_eq!(
+        float_to_byte_crt(511.5),
+        Some(0xFF),
+        "511 向零 → 511 → 0xFF"
+    );
     assert_eq!(float_to_byte_crt(-1.0), Some(0xFF), "-1 → 0xFF（回绕）");
     assert_eq!(float_to_byte_crt(-256.0), Some(0x00));
     assert_eq!(float_to_byte_crt(0.0), Some(0));
@@ -321,9 +331,16 @@ fn float_to_byte_crt_properties() {
     assert_eq!(float_to_i64_crt(-1e30), None);
 
     // ±2^63 域边界（f32 恰可表示 ±2^63；正向上界即溢出）。
-    assert_eq!(float_to_i64_crt(-9_223_372_036_854_775_808.0f32), Some(i64::MIN));
+    assert_eq!(
+        float_to_i64_crt(-9_223_372_036_854_775_808.0f32),
+        Some(i64::MIN)
+    );
     assert_eq!(float_to_i64_crt(9_223_372_036_854_775_808.0f32), None);
-    assert_eq!(float_to_i64_crt(9_223_372_000_000_000_000.0f32), None, "≈9.223e18 上取整到 2^63 → 回退");
+    assert_eq!(
+        float_to_i64_crt(9_223_372_000_000_000_000.0f32),
+        None,
+        "≈9.223e18 上取整到 2^63 → 回退"
+    );
 
     // 与 Rust saturating `as` 语义的可分辨性（防实现退化为 `as`）。
     let big: u8 = 300.0f32 as u8; // saturate → 255
@@ -398,7 +415,12 @@ fn field_store_apply_surface() {
         .apply_mask_values(font_color, &[0x11, 0x22, 0x33, 0x44])
         .unwrap();
     assert_eq!(store.dword(0x190), 1 | 2);
-    for (off, v) in [(0x198u32, 0x11u32), (0x19c, 0x22), (0x1a0, 0x33), (0x1a4, 0x44)] {
+    for (off, v) in [
+        (0x198u32, 0x11u32),
+        (0x19c, 0x22),
+        (0x1a0, 0x33),
+        (0x1a4, 0x44),
+    ] {
         assert_eq!(store.dword(off), v);
     }
     // 元数错误面。
@@ -602,9 +624,12 @@ fn binary_anchors_rcassign_and_crt() {
         "RCASSIGN prologue 失配: {}",
         hex(&body[..16])
     );
-    let release_chain: &[u8] = &[0x8b, 0x4e, 0x08, 0x85, 0xc9, 0x74, 0x05, 0x8b, 0x01, 0xff, 0x50, 0x08];
+    let release_chain: &[u8] = &[
+        0x8b, 0x4e, 0x08, 0x85, 0xc9, 0x74, 0x05, 0x8b, 0x01, 0xff, 0x50, 0x08,
+    ];
     assert!(
-        body.windows(release_chain.len()).any(|w| w == release_chain),
+        body.windows(release_chain.len())
+            .any(|w| w == release_chain),
         "释旧链（+8 句柄→vtable[+8]）字节锚缺失"
     );
     assert!(
@@ -622,14 +647,14 @@ fn binary_anchors_rcassign_and_crt() {
         crt.windows(4).any(|w| w == [0xf3, 0x0f, 0x5a, 0xc0]),
         "cvttss2sd 锚缺失"
     );
-    let gate: &[u8] = &[0x25, 0xff, 0xff, 0xff, 0x7f, 0x3d, 0x00, 0x00, 0x80, 0x7f, 0x0f, 0x83];
+    let gate: &[u8] = &[
+        0x25, 0xff, 0xff, 0xff, 0x7f, 0x3d, 0x00, 0x00, 0x80, 0x7f, 0x0f, 0x83,
+    ];
     assert!(
         crt.windows(gate.len()).any(|w| w == gate),
         "NaN/Inf 门（and 0x7fffffff/cmp 0x7f800000/jae）锚缺失"
     );
-    let magic_load: &[u8] = &[
-        0x66, 0x0f, 0x6e, 0x2d, 0x10, 0xab, 0xa5, 0x6f,
-    ];
+    let magic_load: &[u8] = &[0x66, 0x0f, 0x6e, 0x2d, 0x10, 0xab, 0xa5, 0x6f];
     assert!(
         crt.windows(magic_load.len()).any(|w| w == magic_load),
         "movd xmm5,[0x6fa5ab10] 魔数包装载锚缺失"

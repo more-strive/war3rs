@@ -12,19 +12,20 @@ use std::path::Path;
 use war3::boot::CMDLINE_NAMES;
 use war3::devchain::{
     backend_select, cache_hit_keeps_new, d3d_format_bpp, d3d_mode_accepted, fullscreen_select,
-    gl_extension_effect, gdi_mode_accepted, nearest_mode, read_d3d_format_table, read_str, swtnl_bit,
-    texture_units_capped, BackendKind, GlExtensionEffect, ModeChoice, ModePrefs, ModeRecord,
+    gdi_mode_accepted, gl_extension_effect, nearest_mode, read_d3d_format_table, read_str,
+    swtnl_bit, texture_units_capped, BackendKind, GlExtensionEffect, ModeChoice, ModePrefs,
+    ModeRecord,
 };
 use war3::devchain::{
     BLIZPLAY_CHAIN_CALLERS, BLIZPLAY_TABLE_VA, CLEAR_COLOR, D3D_ASSERT_FILE, D3D_ASSERT_LINE,
     D3D_FORMAT_TABLE_VA, D3D_OBJ_SIZE, D3D_SDK_VERSION, FN_ASSEMBLE, FN_BLIZPLAY_CHAIN,
-    FN_DEVICE_RELEASE, FN_D3D_ENUM, FN_D3D_FACTORY, FN_D3D_LOAD, FN_GL_FACTORY, FN_MAIN_CHAIN,
+    FN_D3D_ENUM, FN_D3D_FACTORY, FN_D3D_LOAD, FN_DEVICE_RELEASE, FN_GL_FACTORY, FN_MAIN_CHAIN,
     FN_MODE_CACHE_REBUILD, FN_NEAREST_MATCH, FN_PREF_READ_ENTRY, FN_RESTART, FN_SELECTOR_HOST,
-    GA_BACKEND_KIND, GA_DEVICE_SINGLETON, GA_GL_CVA_FLAG, GA_GL_TEXTURE_UNITS, GA_SELECTED_MODE_IDX,
-    GL_ASSERT_FILE, GL_ASSERT_LINE, GL_OBJ_SIZE, GL_VTABLE_VA, INPUT_CB_VA, MAIN_CHAIN_CALLERS,
-    MODE_CACHE_REC_SIZE, MODE_CACHE_TARGET_FREQ, MODE_RECORD_SIZE, PREF_READ_ORDER,
-    STR_D3D9_DLL_VA, STR_D3D_CREATE_VA, STR_NEEDLE_BGRA_VA, STR_NEEDLE_CLAMP_VA, STR_NEEDLE_CVA_VA,
-    STR_NEEDLE_MT_VA, SW_D3D, SW_FULLSCREEN, SW_OPENGL, SW_SWTNL, SW_WINDOW,
+    GA_BACKEND_KIND, GA_DEVICE_SINGLETON, GA_GL_CVA_FLAG, GA_GL_TEXTURE_UNITS,
+    GA_SELECTED_MODE_IDX, GL_ASSERT_FILE, GL_ASSERT_LINE, GL_OBJ_SIZE, GL_VTABLE_VA, INPUT_CB_VA,
+    MAIN_CHAIN_CALLERS, MODE_CACHE_REC_SIZE, MODE_CACHE_TARGET_FREQ, MODE_RECORD_SIZE,
+    PREF_READ_ORDER, STR_D3D9_DLL_VA, STR_D3D_CREATE_VA, STR_NEEDLE_BGRA_VA, STR_NEEDLE_CLAMP_VA,
+    STR_NEEDLE_CVA_VA, STR_NEEDLE_MT_VA, SW_D3D, SW_FULLSCREEN, SW_OPENGL, SW_SWTNL, SW_WINDOW,
 };
 use war3::pe::PeImage;
 use war3::render::params::{
@@ -168,7 +169,10 @@ fn registered_strings_live_read() {
         read_str(&image, STR_NEEDLE_MT_VA, 32),
         Some("GL_ARB_multitexture")
     );
-    assert_eq!(read_str(&image, STR_NEEDLE_BGRA_VA, 16), Some("GL_EXT_bgra"));
+    assert_eq!(
+        read_str(&image, STR_NEEDLE_BGRA_VA, 16),
+        Some("GL_EXT_bgra")
+    );
     assert_eq!(
         read_str(&image, STR_NEEDLE_CLAMP_VA, 32),
         Some("GL_EXT_texture_edge_clamp")
@@ -336,7 +340,13 @@ fn rec(adapter: u32, mode_idx: u32, w: u32, h: u32, bpp: u32, freq: u32) -> Mode
     }
 }
 
-fn prefs(reswidth: u32, resheight: u32, colordepth: u32, refreshrate: u32, adapter: u32) -> ModePrefs {
+fn prefs(
+    reswidth: u32,
+    resheight: u32,
+    colordepth: u32,
+    refreshrate: u32,
+    adapter: u32,
+) -> ModePrefs {
     ModePrefs {
         reswidth,
         resheight,

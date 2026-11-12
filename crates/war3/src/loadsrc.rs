@@ -583,8 +583,7 @@ pub fn read_version_tables(image: &PeImage<'_>) -> Option<([u32; 2], [[u32; 3]; 
     let mut expected = [[0u32; 3]; 2];
     for (g, row) in expected.iter_mut().enumerate() {
         for (k, cell) in row.iter_mut().enumerate() {
-            *cell =
-                read_u32_at_va(image, VA_EXPECTED_VERSION_IDS + ((g * 3 + k) * 4) as u32)?;
+            *cell = read_u32_at_va(image, VA_EXPECTED_VERSION_IDS + ((g * 3 + k) * 4) as u32)?;
         }
     }
     let cache = read_u32_at_va(image, VA_MERGE_CACHE)? as i32;

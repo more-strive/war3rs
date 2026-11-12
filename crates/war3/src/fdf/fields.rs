@@ -924,7 +924,11 @@ pub fn color_argb_dword(c: &ColorValue) -> Option<u32> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FieldError {
     /// 值数与 setter 元数不符。
-    Arity { setter_va: u32, expected: usize, got: usize },
+    Arity {
+        setter_va: u32,
+        expected: usize,
+        got: usize,
+    },
     /// 旗标-only 体（STRSET_FLAG 无值偏移行）收到值。
     NoValueSlots { setter_va: u32 },
     /// 值分量走 NaN/溢出回退路径（不落字段）。
@@ -955,7 +959,10 @@ impl FieldStore {
 
     /// 读句柄槽（缺省空句柄）。
     pub fn handle(&self, off: u32) -> HandleCell {
-        self.handles.get(&off).copied().unwrap_or(HandleCell { cur: 0 })
+        self.handles
+            .get(&off)
+            .copied()
+            .unwrap_or(HandleCell { cur: 0 })
     }
 
     /// 引用计数池只读访问。

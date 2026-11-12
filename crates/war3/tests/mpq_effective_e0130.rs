@@ -211,7 +211,12 @@ struct ArcView {
 impl ArcView {
     fn open(label: &'static str, key: i32, path: PathBuf) -> Self {
         let arch = Archive::open(&path).expect("基准档打不开（语料缺失/已变）");
-        ArcView { label, key, path, arch }
+        ArcView {
+            label,
+            key,
+            path,
+            arch,
+        }
     }
 
     /// locale 中性按名命中（E-0042 presence 口径）：非删除、双 hash 全等。
@@ -223,7 +228,12 @@ impl ArcView {
     }
 
     /// E-0093 严格/宽限探查（查询键显式传参）。
-    fn probe_key(&self, crypt: &CryptTable, name: &[u8], key: LocaleKey) -> Option<(ProbeHit, u32, u32)> {
+    fn probe_key(
+        &self,
+        crypt: &CryptTable,
+        name: &[u8],
+        key: LocaleKey,
+    ) -> Option<(ProbeHit, u32, u32)> {
         probe(crypt, &self.arch.hash_table, name, key).map(|hit| {
             let e = self.arch.hash_table[hit.slot()];
             (hit, e.locale_platform, e.block_index)
@@ -238,8 +248,14 @@ impl ArcView {
 #[test]
 fn e0130_effective_inventory() {
     // SHA-256 自校验（FIPS 180-4 标准向量）——实现错了就硬红，不让坏哈希入库。
-    assert_eq!(sha256_hex(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-    assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    assert_eq!(
+        sha256_hex(b""),
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+    assert_eq!(
+        sha256_hex(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
 
     let corpus = Path::new(CORPUS);
     assert!(corpus.is_dir(), "缺基准语料目录 {CORPUS}");
@@ -254,12 +270,12 @@ fn e0130_effective_inventory() {
     for bin in ["War3.exe", "Game.dll", "Storm.dll"] {
         let p = corpus.join(bin);
         assert!(p.is_file(), "缺基准二进制 {bin}");
-        a(format!(
-            "  {bin}: sha256 {}",
-            sha256_file(&p)
-        ));
+        a(format!("  {bin}: sha256 {}", sha256_file(&p)));
     }
-    a("  基准断言: War3.exe=487622df…/Game.dll=e04d1716…/Storm.dll=f8f519cf…（docs/EVIDENCE.md）".into());
+    a(
+        "  基准断言: War3.exe=487622df…/Game.dll=e04d1716…/Storm.dll=f8f519cf…（docs/EVIDENCE.md）"
+            .into(),
+    );
     assert_eq!(
         sha256_file(&corpus.join("War3.exe")),
         "487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2",
@@ -282,13 +298,24 @@ fn e0130_effective_inventory() {
         let present = corpus.join(n).is_file();
         a(format!(
             "  {n}: {}",
-            if present { "存在（需登记未决）" } else { "缺席（分支结构性失活）" }
+            if present {
+                "存在（需登记未决）"
+            } else {
+                "缺席（分支结构性失活）"
+            }
         ));
-        assert!(!present, "语料出现 teen 档 {n}，装载序需按 teen 链重算——登记未决");
+        assert!(
+            !present,
+            "语料出现 teen 档 {n}，装载序需按 teen 链重算——登记未决"
+        );
     }
     a(format!(
         "本清单生效链: {}",
-        CHAIN.iter().map(|(n, k)| format!("{n}(key={k})")).collect::<Vec<_>>().join(" -> ")
+        CHAIN
+            .iter()
+            .map(|(n, k)| format!("{n}(key={k})"))
+            .collect::<Vec<_>>()
+            .join(" -> ")
     ));
     a(String::new());
 
@@ -349,12 +376,18 @@ fn e0130_effective_inventory() {
             *lp_dist.entry(e.locale_platform).or_default() += 1;
         }
         let lp_str: Vec<String> = lp_dist.iter().map(|(k, v)| format!("{k:#x}={v}")).collect();
-        a(format!("  locale_platform 字分布(existing): {}", lp_str.join(" ")));
+        a(format!(
+            "  locale_platform 字分布(existing): {}",
+            lp_str.join(" ")
+        ));
         let mut flags_dist: BTreeMap<u32, usize> = BTreeMap::new();
         for (_, b) in &exist {
             *flags_dist.entry(b.flags).or_default() += 1;
         }
-        let fstr: Vec<String> = flags_dist.iter().map(|(k, v)| format!("{k:#010x}={v}")).collect();
+        let fstr: Vec<String> = flags_dist
+            .iter()
+            .map(|(k, v)| format!("{k:#010x}={v}"))
+            .collect();
         a(format!("  block flags 分布(existing): {}", fstr.join(" ")));
         let total_real: u64 = exist.iter().map(|(_, b)| b.real_size as u64).sum();
         a(format!("  existing 实长合计={total_real} B"));
@@ -367,7 +400,11 @@ fn e0130_effective_inventory() {
         let mut named: BTreeMap<Vec<u8>, Vec<u8>> = BTreeMap::new();
         let mut stale = 0usize;
         for line in raw.split(|&b| b == b'\n') {
-            let line = if line.ends_with(b"\r") { &line[..line.len() - 1] } else { line };
+            let line = if line.ends_with(b"\r") {
+                &line[..line.len() - 1]
+            } else {
+                line
+            };
             if line.is_empty() {
                 continue;
             }
@@ -513,10 +550,20 @@ fn e0130_effective_inventory() {
             });
         }
     }
-    assert!(absent.is_empty(), "四档全缺名 {} 个（listfile 陈旧名）", absent.len());
-    let ok_n = rows.iter().filter(|r| !r.sha_or_err.starts_with("ERR:")).count();
+    assert!(
+        absent.is_empty(),
+        "四档全缺名 {} 个（listfile 陈旧名）",
+        absent.len()
+    );
+    let ok_n = rows
+        .iter()
+        .filter(|r| !r.sha_or_err.starts_with("ERR:"))
+        .count();
     let err_n: usize = err_hist.values().sum();
-    a("[生效文件集] 优先序行走（War3Patch→War3xLocal→War3x→war3；严格/宽限=LocaleKey::NEUTRAL）".into());
+    a(
+        "[生效文件集] 优先序行走（War3Patch→War3xLocal→War3x→war3；严格/宽限=LocaleKey::NEUTRAL）"
+            .into(),
+    );
     a(format!(
         "  union 名总数={}; 胜出={}; 四档全缺={}; 抽取错误={}",
         union.len(),
@@ -525,7 +572,14 @@ fn e0130_effective_inventory() {
         err_n
     ));
     let estr: Vec<String> = err_hist.iter().map(|(k, v)| format!("{k}={v}")).collect();
-    a(format!("  错误分布: {}", if estr.is_empty() { "无".into() } else { estr.join(" ") }));
+    a(format!(
+        "  错误分布: {}",
+        if estr.is_empty() {
+            "无".into()
+        } else {
+            estr.join(" ")
+        }
+    ));
     let mut wd: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut wb: BTreeMap<&'static str, u64> = BTreeMap::new();
     for r in &rows {
@@ -553,9 +607,16 @@ fn e0130_effective_inventory() {
     let nnstr: Vec<String> = nonneutral.iter().map(|v| format!("{v:#x}")).collect();
     a(format!(
         "  胜出条目非零 locale word: {}",
-        if nnstr.is_empty() { "无（全 0=en-US 中性）".into() } else { nnstr.join(" ") }
+        if nnstr.is_empty() {
+            "无（全 0=en-US 中性）".into()
+        } else {
+            nnstr.join(" ")
+        }
     ));
-    assert!(nonneutral.is_empty(), "胜出条目含非零 locale word——生效集依赖查询 locale，登记未决");
+    assert!(
+        nonneutral.is_empty(),
+        "胜出条目含非零 locale word——生效集依赖查询 locale，登记未决"
+    );
     a("  ---- 逐文件清单（name|胜出档|匹配|locale_word|实长B|sha256；按名排序）----".into());
     let mut sorted_rows: Vec<&Row> = rows.iter().collect();
     sorted_rows.sort_by(|x, y| x.low.cmp(&y.low));
@@ -650,7 +711,10 @@ fn e0130_effective_inventory() {
         if !ok {
             mism += 1;
             let cur: Vec<String> = present.keys().map(|k| k.to_string()).collect();
-            a(format!("  MISMATCH: {path} 原={state}/{rec_arc} 现={new_state}/{}", cur.join(",")));
+            a(format!(
+                "  MISMATCH: {path} 原={state}/{rec_arc} 现={new_state}/{}",
+                cur.join(",")
+            ));
         }
     }
     a(format!(
@@ -665,7 +729,11 @@ fn e0130_effective_inventory() {
     a(format!("  119 条生效档分布: {}", wstr.join(" ")));
     assert_eq!(pres.len(), 119, "E-0042 [presence] 行数≠119，库基线已变");
     assert_eq!(mism, 0, "E-0042 presence 重验出现不一致");
-    assert_eq!((st_exact, st_variant, st_missing), (88, 11, 20), "E-0042 状态分布漂移");
+    assert_eq!(
+        (st_exact, st_variant, st_missing),
+        (88, 11, 20),
+        "E-0042 状态分布漂移"
+    );
     a("  断言: 119 条状态逐一吻合 E-0042（88 exact + 11 variant + 20 missing）且记录档确含该名 = 通过".into());
     a(String::new());
 
@@ -676,7 +744,10 @@ fn e0130_effective_inventory() {
         .filter(|n| n.to_ascii_lowercase().windows(6).any(|w| w == b"cursor"))
         .collect();
     cursor_names.sort();
-    a(format!("  union 中含 \"cursor\" 的名: {}", cursor_names.len()));
+    a(format!(
+        "  union 中含 \"cursor\" 的名: {}",
+        cursor_names.len()
+    ));
     for low in cursor_names {
         let sp = canonical_spelling(&per_arc_named, &order, low);
         let mut hits: Vec<String> = Vec::new();
@@ -688,7 +759,11 @@ fn e0130_effective_inventory() {
         a(format!(
             "    {} -> {}",
             display(&sp),
-            if hits.is_empty() { "四档全缺".into() } else { hits.join(", ") }
+            if hits.is_empty() {
+                "四档全缺".into()
+            } else {
+                hits.join(", ")
+            }
         ));
     }
     for pn in [
@@ -705,7 +780,11 @@ fn e0130_effective_inventory() {
         a(format!(
             "  按名探查 {}: {}",
             display(pn),
-            if hits.is_empty() { "四档全缺".into() } else { hits.join(", ") }
+            if hits.is_empty() {
+                "四档全缺".into()
+            } else {
+                hits.join(", ")
+            }
         ));
     }
     let mut skins: Vec<&Vec<u8>> = union
@@ -725,12 +804,18 @@ fn e0130_effective_inventory() {
         }
     }
     if skins.len() > 60 {
-        a(format!("    …（其余 {} 个略，全量见上方逐文件清单 war3skins 行）", skins.len() - 60));
+        a(format!(
+            "    …（其余 {} 个略，全量见上方逐文件清单 war3skins 行）",
+            skins.len() - 60
+        ));
     }
     a(String::new());
 
     // ---- 6. 嵌套档案候选 ----
-    a("[嵌套档案候选] union 内 .mpq/.w3mod 后缀名 + 已知嵌套名按名探查（E-0098 嵌套挂载面）".into());
+    a(
+        "[嵌套档案候选] union 内 .mpq/.w3mod 后缀名 + 已知嵌套名按名探查（E-0098 嵌套挂载面）"
+            .into(),
+    );
     let mut nested: Vec<&Vec<u8>> = union
         .keys()
         .filter(|n| {
@@ -750,7 +835,11 @@ fn e0130_effective_inventory() {
         a(format!(
             "    {} -> {}",
             display(&sp),
-            if hits.is_empty() { "四档全缺".into() } else { hits.join(", ") }
+            if hits.is_empty() {
+                "四档全缺".into()
+            } else {
+                hits.join(", ")
+            }
         ));
     }
     for cand in [
@@ -771,7 +860,11 @@ fn e0130_effective_inventory() {
         a(format!(
             "  按名探查 {}: {}",
             display(cand),
-            if hits.is_empty() { "四档全缺".into() } else { hits.join(", ") }
+            if hits.is_empty() {
+                "四档全缺".into()
+            } else {
+                hits.join(", ")
+            }
         ));
     }
     a(String::new());

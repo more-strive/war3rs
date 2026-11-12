@@ -38,9 +38,7 @@ fn hex_after(s: &str, marker: &str) -> Option<u32> {
 }
 
 /// 摘要 §1 →（name, off, td, col, vt, slot_count, slots）。
-fn parse_family(
-    text: &str,
-) -> Vec<(String, u32, u32, Option<u32>, u32, usize, Vec<u32>)> {
+fn parse_family(text: &str) -> Vec<(String, u32, u32, Option<u32>, u32, usize, Vec<u32>)> {
     let mut out: Vec<(String, u32, u32, Option<u32>, u32, usize, Vec<u32>)> = Vec::new();
     let mut cur: Option<usize> = None;
     for line in text.lines() {
@@ -82,7 +80,9 @@ fn parse_family(
         let off = hex_after(head, "off=0x").unwrap_or(0);
         let raw = head.split(" TD ").next().unwrap_or("").trim_end();
         let name = raw.strip_suffix(".?AV").unwrap_or(raw).trim_end();
-        if name.is_empty() || name.contains(' ') && !name.contains(" TD ") && off == 0 && col.is_none() {
+        if name.is_empty()
+            || name.contains(' ') && !name.contains(" TD ") && off == 0 && col.is_none()
+        {
             // 名称段含 @宿主 以外空格的行不属类行（防御）。
         }
         out.push((name.to_string(), off, td, col, vt, n, Vec::new()));
@@ -161,18 +161,35 @@ fn case_tables_match_semantics_summary() {
         }
     }
     let expect: [(&str, &[(u32, u32)]); 3] = [
-        ("Main", &MAIN_CASES.iter().map(|c| (c.case_id, c.handler)).collect::<Vec<_>>()),
+        (
+            "Main",
+            &MAIN_CASES
+                .iter()
+                .map(|c| (c.case_id, c.handler))
+                .collect::<Vec<_>>(),
+        ),
         (
             "Chatroom",
-            &CHATROOM_CASES.iter().map(|c| (c.case_id, c.handler)).collect::<Vec<_>>(),
+            &CHATROOM_CASES
+                .iter()
+                .map(|c| (c.case_id, c.handler))
+                .collect::<Vec<_>>(),
         ),
         (
             "ChatPanel",
-            &CHATPANEL_CASES.iter().map(|c| (c.case_id, c.handler)).collect::<Vec<_>>(),
+            &CHATPANEL_CASES
+                .iter()
+                .map(|c| (c.case_id, c.handler))
+                .collect::<Vec<_>>(),
         ),
     ];
     for ((name, got), (_, want)) in sections.iter().zip(expect.iter()) {
-        assert_eq!(got.as_slice(), *want, "{name} case 全量（{} 路）", got.len());
+        assert_eq!(
+            got.as_slice(),
+            *want,
+            "{name} case 全量（{} 路）",
+            got.len()
+        );
     }
     assert_eq!(sections[0].1.len(), 26);
     assert_eq!(sections[1].1.len(), 8);
@@ -185,7 +202,10 @@ fn head_slots_and_dispatch_anchors() {
     let text = family();
     assert!(text.contains("0x6f0991f0"), "slot4 host-set 在类表摘要");
     let netglue_slot4 = 0x6f05_62e0u32;
-    assert_ne!(SLOT4_HOST_SET, netglue_slot4, "bnet=host-set ≠ netglue=直中转");
+    assert_ne!(
+        SLOT4_HOST_SET, netglue_slot4,
+        "bnet=host-set ≠ netglue=直中转"
+    );
     assert_eq!(SLOT5_FIRE_GUARD, 0x6f05_6300);
     // 分发体：SubPanel=CControl 通用（E-0101 同值）。
     assert_eq!(SUBPANEL_SLOT3, 0x6f09_b470);
@@ -202,8 +222,7 @@ fn registration_cross_and_erratum() {
     // Chatroom 空 case 9/0xa/0xb 与 E-0064「槽3 事件 0-8」对合。
     assert_eq!(CHATROOM_EMPTY_CASES, [9, 0xa, 0xb]);
     // 勘误锚在案（E-0118 详情档自 record；E-0052 CFadeTimer 实证）。
-    let doc = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../docs/evidence/e0118.md");
+    let doc = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/evidence/e0118.md");
     let doc_text = std::fs::read_to_string(&doc).expect("读 e0118 详情档");
     assert!(
         doc_text.contains("CFadeTimer"),

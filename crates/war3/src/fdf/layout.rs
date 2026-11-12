@@ -170,7 +170,11 @@ pub const LOOP_INIT_ATEXIT_ARG_VA: u32 = 0x6f94_3e70;
 /// （E-0143 ③；帧族带即时求值触发，渲染/命中测试消费点先保证布局；
 /// 逐体归属未证=未决③）。
 pub const EVAL_TRIGGERS: [u32; 5] = [
-    0x6f0a_43c0, 0x6f0a_6c70, 0x6f0a_dad0, 0x6f0b_4d70, 0x6f0b_6050,
+    0x6f0a_43c0,
+    0x6f0a_6c70,
+    0x6f0a_dad0,
+    0x6f0b_4d70,
+    0x6f0b_6050,
 ];
 
 // ─────────────────────────
@@ -450,7 +454,9 @@ impl QuadEval {
         if c2 == SENTINEL {
             return None;
         }
-        Some(LayoutRect { c: [c0, c1, c2, c3] })
+        Some(LayoutRect {
+            c: [c0, c1, c2, c3],
+        })
     }
 
     /// 单分量求值（四体可独立调用；卫兵状态独立起算）。
@@ -503,21 +509,9 @@ impl QuadEval {
         for a in &self.anchors {
             if edge.template().contains(&a.anchor) {
                 return if edge.is_x() {
-                    anchor_x(
-                        a.anchor,
-                        a.offset[0],
-                        self.scale,
-                        a.relative,
-                        Some(false),
-                    )
+                    anchor_x(a.anchor, a.offset[0], self.scale, a.relative, Some(false))
                 } else {
-                    anchor_y(
-                        a.anchor,
-                        a.offset[1],
-                        self.scale,
-                        a.relative,
-                        Some(false),
-                    )
+                    anchor_y(a.anchor, a.offset[1], self.scale, a.relative, Some(false))
                 };
             }
         }

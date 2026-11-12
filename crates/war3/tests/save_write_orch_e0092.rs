@@ -27,24 +27,23 @@ use std::path::Path;
 use war3::pe::{ImportName, PeImage};
 use war3::save::{
     asyncfile_control_branch, block_write_fail_action, seq_bucket_index, seq_bucket_insert_off,
-    seq_bucket_lookup_off, write_dispatch_outcome, AsyncFileControlBranch,
-    BlockWriteFailAction, BlockWriteRelay, DispatchOutcome, FileOffsetCursor, SessionSeqCounter,
-    WorkerQueue, ASYNCFILE_CALLBACK_A_VA, ASYNCFILE_CALLBACK_B_VA, ASYNCFILE_CTX_ALLOC_LINE,
-    ASYNCFILE_CTX_ALLOC_TAG, ASYNCFILE_CTX_OFF_CRITICAL_SECTION, ASYNCFILE_CTX_SIZE,
+    seq_bucket_lookup_off, write_dispatch_outcome, AsyncFileControlBranch, BlockWriteFailAction,
+    BlockWriteRelay, DispatchOutcome, FileOffsetCursor, SessionSeqCounter, WorkerQueue,
     ASYNCFILEOP_MIN_SIZE, ASYNCFILEOP_OFF_BUF, ASYNCFILEOP_OFF_EDX_PASSTHROUGH,
     ASYNCFILEOP_OFF_FLAGS, ASYNCFILEOP_OFF_LEN, ASYNCFILEOP_OFF_LINK, ASYNCFILEOP_OFF_OFFSET,
     ASYNCFILEOP_OFF_OP_KIND, ASYNCFILEOP_OFF_SEQ, ASYNCFILEOP_OFF_ZERO, ASYNCFILEOP_TAG_VA,
+    ASYNCFILE_CALLBACK_A_VA, ASYNCFILE_CALLBACK_B_VA, ASYNCFILE_CTX_ALLOC_LINE,
+    ASYNCFILE_CTX_ALLOC_TAG, ASYNCFILE_CTX_OFF_CRITICAL_SECTION, ASYNCFILE_CTX_SIZE,
     ASYNCFILE_RECYCLER_INIT_ARGS, CHUNKHEADER_RECYCLER_VTABLE_VA, CHUNK_HEADER_LEN,
     CSAVEGAME_VTABLE_VA, CTX_COMPLETED_SENTINEL_NOT_SELF_OFF, CTX_COMPLETED_SENTINEL_SELF_OFF,
-    CTX_COMPLETED_SENTINEL_ZERO_OFF, CTX_NODE_OFF_KEY, CTX_NODE_OFF_NOTIFY,
-    DISPATCH_GATE_STAGES, ERROR_IO_PENDING, FN_ASYNCFILEOP_ENQUEUE, FN_ASYNCFILE_COMPLETE_POST,
+    CTX_COMPLETED_SENTINEL_ZERO_OFF, CTX_NODE_OFF_KEY, CTX_NODE_OFF_NOTIFY, DISPATCH_GATE_STAGES,
+    ERROR_IO_PENDING, FN_ASYNCFILEOP_ENQUEUE, FN_ASYNCFILE_COMPLETE_POST,
     FN_ASYNCFILE_CTL_DISPATCH, FN_ASYNCFILE_CTX_CTOR, FN_ASYNCFILE_CTX_INIT,
     FN_ASYNCFILE_CTX_REGISTER, FN_ASYNCFILE_CTX_TEARDOWN, FN_ASYNCFILE_RECYCLE_SEQ,
     FN_ASYNCFILE_REFCOUNT_DEC, FN_ASYNCFILE_REFCOUNT_INC, FN_ASYNCFILE_WORKER_LOOP,
     FN_BIT_WRITE_RELAY, FN_BIT_WRITE_SCHED, FN_BLOCK_WRITER, FN_CALLBACK_QUEUE_INIT,
     FN_CTX_ENTER_CS, FN_CTX_LEAVE_CS, FN_LOCK_A_ENTER, FN_LOCK_A_LEAVE, FN_NOTIFY_BIND,
-    FN_NOTIFY_CLEAR, FN_RECYCLER_FREE, FN_RECYCLER_SUBCTOR, FN_SESSION_BUFFER_FETCH,
-    FN_SET_EVENT,
+    FN_NOTIFY_CLEAR, FN_RECYCLER_FREE, FN_RECYCLER_SUBCTOR, FN_SESSION_BUFFER_FETCH, FN_SET_EVENT,
     FN_TRANSPORT_SUBMIT, FN_WAIT_SINGLE_OBJECT, FN_WRITE_FAIL_A, FN_WRITE_FAIL_CTX_THUNK,
     FN_WRITE_FAIL_PRE, NETGAMESTORE_VTABLE_VA, SAVE_CONTEXT_CHAIN_VA, SEQ_BUCKET_COUNT,
     SEQ_BUCKET_INSERT_BASE_OFF, SEQ_BUCKET_LOOKUP_BASE_OFF, SEQ_BUCKET_STRIDE,
@@ -52,9 +51,8 @@ use war3::save::{
     WORKER_EXIT_HANDLE, WORKER_HOST_OFF_CRITICAL_SECTION, WORKER_HOST_OFF_EVENT,
     WORKER_HOST_OFF_FILE_HANDLE, WORKER_HOST_OFF_READ_QUEUE, WORKER_HOST_OFF_WRITE_QUEUE,
     WORKER_NODE_OFF_BUF, WORKER_NODE_OFF_LEN, WORKER_READ_NODE_OFF_BUF, WORKER_READ_NODE_OFF_LEN,
-    WORKER_VT_OFF_STEP,
-    WRITE_SESSION_GATE_OFF, WRITEFILE_IAT_SLOT_BYTES, WRITEFILE_IAT_VA, WRITE_FLAG_HEADER,
-    WRITE_FLAG_PAYLOAD,
+    WORKER_VT_OFF_STEP, WRITEFILE_IAT_SLOT_BYTES, WRITEFILE_IAT_VA, WRITE_FLAG_HEADER,
+    WRITE_FLAG_PAYLOAD, WRITE_SESSION_GATE_OFF,
 };
 
 const GAME_DLL: &str = concat!(
@@ -143,9 +141,7 @@ fn asyncfile_ctor_chain_live() {
             .windows(push_line.len())
             .position(|w| w == push_line.as_slice())
             .expect("构造应含 push 0x116（AsyncFile.cpp:0x116）");
-        let str_va = u32::from_le_bytes(
-            ctor[pos + 6..pos + 10].try_into().expect("push 串址"),
-        );
+        let str_va = u32::from_le_bytes(ctor[pos + 6..pos + 10].try_into().expect("push 串址"));
         assert_eq!(ctor[pos + 5], 0x68, "0x116 后应紧跟 push 串址");
         assert_eq!(
             pe.cstr(pe.va_to_rva(str_va).unwrap(), 32).unwrap(),
@@ -180,15 +176,25 @@ fn asyncfile_ctor_chain_live() {
         assert!(
             contains(
                 body,
-                &[0x6a, ASYNCFILE_RECYCLER_INIT_ARGS[0] as u8, 0x6a,
-                    ASYNCFILE_RECYCLER_INIT_ARGS[1] as u8]
+                &[
+                    0x6a,
+                    ASYNCFILE_RECYCLER_INIT_ARGS[0] as u8,
+                    0x6a,
+                    ASYNCFILE_RECYCLER_INIT_ARGS[1] as u8
+                ]
             ),
             "构造体应含 push 8; push 8（TInstanceRecycler(8,8)）"
         );
-        assert!(contains(body, &[0x8d, 0x4f, 0x24]), "lea ecx,[edi+0x24] 回收器子件");
+        assert!(
+            contains(body, &[0x8d, 0x4f, 0x24]),
+            "lea ecx,[edi+0x24] 回收器子件"
+        );
         // vtable@+0（mov [edi],imm32）与回收器 vtable@+0x24（mov [edi+0x24],imm32）
         // ——立即数即两虚表 VA，走 RTTI 正名（Ghidra 具名符号的活档互证）。
-        let p0 = body.windows(2).position(|w| w == [0xc7, 0x07]).expect("mov [edi],vftable");
+        let p0 = body
+            .windows(2)
+            .position(|w| w == [0xc7, 0x07])
+            .expect("mov [edi],vftable");
         let vt = u32::from_le_bytes(body[p0 + 2..p0 + 6].try_into().unwrap());
         let (_, name) = rtti_name(pe, vt);
         assert!(
@@ -209,8 +215,15 @@ fn asyncfile_ctor_chain_live() {
         assert!(
             contains(
                 body,
-                &[0x6a, SEQ_BUCKET_COUNT as u8, 0x6a, SEQ_BUCKET_STRIDE as u8, 0x8d, 0x47,
-                    SEQ_BUCKET_INSERT_BASE_OFF as u8]
+                &[
+                    0x6a,
+                    SEQ_BUCKET_COUNT as u8,
+                    0x6a,
+                    SEQ_BUCKET_STRIDE as u8,
+                    0x8d,
+                    0x47,
+                    SEQ_BUCKET_INSERT_BASE_OFF as u8
+                ]
             ),
             "队列/桶表初始化 (count=8, entry=0xC, base=+0x5C)"
         );
@@ -233,14 +246,22 @@ fn asyncfile_ctor_chain_live() {
         assert!(
             contains(
                 body,
-                &[vec![0xc7, 0x47, SESSION_SEQ_COUNTER_OFF as u8], vec![0, 0, 0, 0]].concat()
+                &[
+                    vec![0xc7, 0x47, SESSION_SEQ_COUNTER_OFF as u8],
+                    vec![0, 0, 0, 0]
+                ]
+                .concat()
             ),
             "构造体应清 +0x54 序号计数器"
         );
         assert!(
             contains(
                 body,
-                &[vec![0xc7, 0x47, SESSION_SEQ_WRAP_FLAG_OFF as u8], vec![0, 0, 0, 0]].concat()
+                &[
+                    vec![0xc7, 0x47, SESSION_SEQ_WRAP_FLAG_OFF as u8],
+                    vec![0, 0, 0, 0]
+                ]
+                .concat()
             ),
             "构造体应清 +0x58 回绕旗标"
         );
@@ -249,7 +270,11 @@ fn asyncfile_ctor_chain_live() {
         assert!(
             contains(
                 body,
-                &[vec![0x8d, 0x87], le32(CTX_COMPLETED_SENTINEL_SELF_OFF).to_vec()].concat()
+                &[
+                    vec![0x8d, 0x87],
+                    le32(CTX_COMPLETED_SENTINEL_SELF_OFF).to_vec()
+                ]
+                .concat()
             ),
             "lea eax,[edi+0xC0] 哨兵自指槽"
         );
@@ -260,15 +285,23 @@ fn asyncfile_ctor_chain_live() {
         assert!(
             contains(
                 body,
-                &[vec![0x89, 0x87], le32(CTX_COMPLETED_SENTINEL_NOT_SELF_OFF).to_vec()].concat()
+                &[
+                    vec![0x89, 0x87],
+                    le32(CTX_COMPLETED_SENTINEL_NOT_SELF_OFF).to_vec()
+                ]
+                .concat()
             ),
             "mov [edi+0xC4],~self"
         );
         assert!(
             contains(
                 body,
-                &[vec![0xc7, 0x87], le32(CTX_COMPLETED_SENTINEL_ZERO_OFF).to_vec(),
-                    vec![0, 0, 0, 0]].concat()
+                &[
+                    vec![0xc7, 0x87],
+                    le32(CTX_COMPLETED_SENTINEL_ZERO_OFF).to_vec(),
+                    vec![0, 0, 0, 0]
+                ]
+                .concat()
             ),
             "mov dword [edi+0xBC],0"
         );
@@ -296,8 +329,14 @@ fn asyncfileop_node_fields_live() {
             contains(w, &[0x83, 0x7d, 0xf8, ASYNCFILEOP_MIN_SIZE as u8]),
             "回收器尺寸门 cmp 0x30"
         );
-        assert!(contains(w, &[0x6a, ASYNCFILEOP_MIN_SIZE as u8]), "push 0x30 再分配");
-        assert!(contains(w, &[0xff, 0x50, 0x0c]), "call [回收器虚表+0xC] 分配");
+        assert!(
+            contains(w, &[0x6a, ASYNCFILEOP_MIN_SIZE as u8]),
+            "push 0x30 再分配"
+        );
+        assert!(
+            contains(w, &[0xff, 0x50, 0x0c]),
+            "call [回收器虚表+0xC] 分配"
+        );
         // 九字段存储：mov [ebx+disp8],eax（disp8 = 登记偏移常量直生成）。
         for off in [
             ASYNCFILEOP_OFF_OP_KIND,
@@ -317,7 +356,11 @@ fn asyncfileop_node_fields_live() {
         assert!(
             contains(
                 w,
-                &[vec![0xc7, 0x43, ASYNCFILEOP_OFF_ZERO as u8], vec![0, 0, 0, 0]].concat()
+                &[
+                    vec![0xc7, 0x43, ASYNCFILEOP_OFF_ZERO as u8],
+                    vec![0, 0, 0, 0]
+                ]
+                .concat()
             ),
             "节点 +0x24 恒 0 存储"
         );
@@ -358,7 +401,11 @@ fn session_seq_domain_live() {
         assert!(
             contains(
                 w,
-                &[vec![0xc7, 0x46, SESSION_SEQ_WRAP_FLAG_OFF as u8], vec![1, 0, 0, 0]].concat()
+                &[
+                    vec![0xc7, 0x46, SESSION_SEQ_WRAP_FLAG_OFF as u8],
+                    vec![1, 0, 0, 0]
+                ]
+                .concat()
             ),
             "回绕置 mov [esi+0x58],1"
         );
@@ -372,7 +419,10 @@ fn session_seq_domain_live() {
             "查桶基 +0x64（disp8）"
         );
         // 插入桶基：lea eax,[eax+0x17]（×4 = +0x5C）。
-        assert!(contains(w, &[0x8d, 0x40, 0x17]), "插桶基 +0x5C（0x17×4 形）");
+        assert!(
+            contains(w, &[0x8d, 0x40, 0x17]),
+            "插桶基 +0x5C（0x17×4 形）"
+        );
         // 走查键比较：cmp [eax+0x8],edi（节点 +0x8 桶键）。
         assert!(
             contains(w, &[0x39, 0x78, ASYNCFILEOP_OFF_SEQ as u8]),
@@ -397,7 +447,10 @@ fn session_seq_domain_live() {
             vec![0x6a, ASYNCFILEOP_MIN_SIZE as u8, 0x50, 0x8d, 0x4f, 0x24],
         ]
         .concat();
-        assert!(contains(r, &tag_push), "回收四推栈（-2/标签/0x30/节点/+0x24 子件）");
+        assert!(
+            contains(r, &tag_push),
+            "回收四推栈（-2/标签/0x30/节点/+0x24 子件）"
+        );
         let rt = call_targets(r, FN_ASYNCFILE_RECYCLE_SEQ);
         assert!(
             rt.iter().any(|&(_, t)| t == FN_RECYCLER_FREE),
@@ -406,7 +459,8 @@ fn session_seq_domain_live() {
         // 回收标签串（Ghidra 符号 s___AUASYNCFILEOP___6fb8a8bc 的活档实串
         // = RTTI 形名 .?AUASYNCFILEOP@@——节点类型三线互证第三线）。
         assert_eq!(
-            pe.cstr(pe.va_to_rva(ASYNCFILEOP_TAG_VA).unwrap(), 32).unwrap(),
+            pe.cstr(pe.va_to_rva(ASYNCFILEOP_TAG_VA).unwrap(), 32)
+                .unwrap(),
             ".?AUASYNCFILEOP@@",
             "回收标签串应为 ASYNCFILEOP RTTI 形名"
         );
@@ -480,7 +534,11 @@ fn worker_loop_live() {
         assert!(
             contains(
                 w,
-                &[vec![0x6a, 0xff, 0xff, 0xb6], le32(WORKER_HOST_OFF_EVENT).to_vec()].concat()
+                &[
+                    vec![0x6a, 0xff, 0xff, 0xb6],
+                    le32(WORKER_HOST_OFF_EVENT).to_vec()
+                ]
+                .concat()
             ),
             "WaitForSingleObject(事件@+0x8C, INFINITE) 推栈"
         );
@@ -511,7 +569,7 @@ fn worker_loop_live() {
         );
         // 寻址：64 位文件偏移低/高双字（高入栈传 &high，低直传）。
         assert!(
-            contains(w, &[0x8b, 0x47, 0x14], ),
+            contains(w, &[0x8b, 0x47, 0x14],),
             "高双字 [edi+0x14]（+0x10 同窗在案）"
         );
         assert!(
@@ -521,26 +579,52 @@ fn worker_loop_live() {
         // 写路：push [edi+len]; push [edi+buf]; push 句柄; call [WriteFile IAT]。
         let wf_call = [
             vec![0xff, 0x77, WorkerQueue::Write.node_len_off() as u8],
-            vec![0xff, 0x77, WorkerQueue::Write.node_buf_off() as u8, 0x53, 0xff, 0x15],
+            vec![
+                0xff,
+                0x77,
+                WorkerQueue::Write.node_buf_off() as u8,
+                0x53,
+                0xff,
+                0x15,
+            ],
             le32(WRITEFILE_IAT_VA).to_vec(),
         ]
         .concat();
-        assert!(contains(w, &wf_call), "WriteFile(buf@+0x30, len@+0x28) IAT 调用");
+        assert!(
+            contains(w, &wf_call),
+            "WriteFile(buf@+0x30, len@+0x28) IAT 调用"
+        );
         // 读路同构（len@+0x24/buf@+0x28，ReadFile 槽 0x6f94e21c 本窗直读）。
         let rf_call = [
             vec![0xff, 0x77, WorkerQueue::Read.node_len_off() as u8],
-            vec![0xff, 0x77, WorkerQueue::Read.node_buf_off() as u8, 0x53, 0xff, 0x15],
+            vec![
+                0xff,
+                0x77,
+                WorkerQueue::Read.node_buf_off() as u8,
+                0x53,
+                0xff,
+                0x15,
+            ],
             le32(0x6f94_e21c).to_vec(),
         ]
         .concat();
-        assert!(contains(w, &rf_call), "ReadFile(buf@+0x28, len@+0x24) IAT 调用");
+        assert!(
+            contains(w, &rf_call),
+            "ReadFile(buf@+0x28, len@+0x24) IAT 调用"
+        );
         // 完成 vcall：写 vt+0x1C / 读 vt+0x20 / 步进 vt+0x18。
         assert!(
-            contains(w, &[0xff, 0x52, WorkerQueue::Write.completion_vt_off() as u8]),
+            contains(
+                w,
+                &[0xff, 0x52, WorkerQueue::Write.completion_vt_off() as u8]
+            ),
             "写完成回调 call [edx+0x1C]"
         );
         assert!(
-            contains(w, &[0xff, 0x52, WorkerQueue::Read.completion_vt_off() as u8]),
+            contains(
+                w,
+                &[0xff, 0x52, WorkerQueue::Read.completion_vt_off() as u8]
+            ),
             "读完成回调 call [edx+0x20]"
         );
         assert!(
@@ -664,7 +748,10 @@ fn dispatch_gate_live_and_model() {
         );
         // 门序登记表（7 段：末段含失败回收对）。
         assert_eq!(DISPATCH_GATE_STAGES.len(), 7);
-        assert!(DISPATCH_GATE_STAGES[3].contains("通知已绑"), "第 4 关=通知门");
+        assert!(
+            DISPATCH_GATE_STAGES[3].contains("通知已绑"),
+            "第 4 关=通知门"
+        );
         assert!(DISPATCH_GATE_STAGES[6].contains("失败"), "末段含失败回收支");
     });
 }
@@ -692,8 +779,12 @@ fn fail_path_live_and_model() {
         assert!(
             contains(
                 w,
-                &[vec![0xc7, 0x86], le32(WRITE_SESSION_GATE_OFF).to_vec(), vec![0, 0, 0, 0]]
-                    .concat()
+                &[
+                    vec![0xc7, 0x86],
+                    le32(WRITE_SESSION_GATE_OFF).to_vec(),
+                    vec![0, 0, 0, 0]
+                ]
+                .concat()
             ),
             "mov dword [esi+0x100],0 清门"
         );
@@ -745,10 +836,7 @@ fn block_relay_live_and_model() {
         );
         assert_eq!(BlockWriteRelay::Header.relay_flag(), WRITE_FLAG_HEADER);
         assert_eq!(BlockWriteRelay::Payload.relay_len(0x1234), 0x1234);
-        assert_eq!(
-            BlockWriteRelay::Payload.relay_flag(),
-            WRITE_FLAG_PAYLOAD
-        );
+        assert_eq!(BlockWriteRelay::Payload.relay_flag(), WRITE_FLAG_PAYLOAD);
         // 与游标推进对合：一块 = 头写 8 + 载荷写 len（+0x210/+0x214 双写步进）。
         let mut cur = FileOffsetCursor::new();
         cur.advance(BlockWriteRelay::Header.relay_len(100));
@@ -781,13 +869,28 @@ fn control_dispatch_live_and_model() {
             );
         }
         // 六路分支模型（case1 空、case4/5 同支、缺省返 0）。
-        assert_eq!(asyncfile_control_branch(0), AsyncFileControlBranch::BindNotify);
+        assert_eq!(
+            asyncfile_control_branch(0),
+            AsyncFileControlBranch::BindNotify
+        );
         assert_eq!(asyncfile_control_branch(1), AsyncFileControlBranch::Empty);
-        assert_eq!(asyncfile_control_branch(2), AsyncFileControlBranch::ClearNotify);
+        assert_eq!(
+            asyncfile_control_branch(2),
+            AsyncFileControlBranch::ClearNotify
+        );
         assert_eq!(asyncfile_control_branch(3), AsyncFileControlBranch::Wake);
-        assert_eq!(asyncfile_control_branch(4), AsyncFileControlBranch::PostRelease);
-        assert_eq!(asyncfile_control_branch(5), AsyncFileControlBranch::PostRelease);
-        assert_eq!(asyncfile_control_branch(-1), AsyncFileControlBranch::Default);
+        assert_eq!(
+            asyncfile_control_branch(4),
+            AsyncFileControlBranch::PostRelease
+        );
+        assert_eq!(
+            asyncfile_control_branch(5),
+            AsyncFileControlBranch::PostRelease
+        );
+        assert_eq!(
+            asyncfile_control_branch(-1),
+            AsyncFileControlBranch::Default
+        );
         assert_eq!(asyncfile_control_branch(6), AsyncFileControlBranch::Default);
     });
 }
@@ -843,5 +946,9 @@ fn rtti_renaming_and_ctx_face() {
     .into_iter()
     .max()
     .unwrap();
-    assert_eq!(max_field + 4, ASYNCFILEOP_MIN_SIZE, "buf 槽右界=节点下限 0x30");
+    assert_eq!(
+        max_field + 4,
+        ASYNCFILEOP_MIN_SIZE,
+        "buf 槽右界=节点下限 0x30"
+    );
 }

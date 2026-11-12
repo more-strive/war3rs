@@ -9,9 +9,9 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::prefs::{
-    apply_action, apply_dispatch, ApplySink, ApplyAction, EngineProbe, LiveValues,
-    RuntimePreferences, APPLY_ACTIONS, BATCH_APPLY_ORDER, ENTRY_DATA, GAMEPLAY_REAPPLY_ORDER,
-    MAX_ID, ReapplyCompare, ValueKind, VA_AUDIO_TOGGLE, VA_CREEPFILTER_APPLY, VA_FUN_6F023E00,
+    apply_action, apply_dispatch, ApplyAction, ApplySink, EngineProbe, LiveValues, ReapplyCompare,
+    RuntimePreferences, ValueKind, APPLY_ACTIONS, BATCH_APPLY_ORDER, ENTRY_DATA,
+    GAMEPLAY_REAPPLY_ORDER, MAX_ID, VA_AUDIO_TOGGLE, VA_CREEPFILTER_APPLY, VA_FUN_6F023E00,
     VA_FUN_6F0AB3B0, VA_FUN_6F0BE2D0, VA_FUN_6F0BF2F0, VA_FUN_6F771125, VA_GAMEPLAY_QUERY,
     VA_GAMMA_THUNK, VA_MODELDETAIL_APPLY, VA_MUSICVOLUME_SET, VA_PARTICLES_B, VA_PARTICLES_C,
     VA_PARTICLES_D, VA_PARTICLES_E, VA_PARTICLES_SET, VA_SCROLL_SETTER, VA_SFXVOLUME_SET,
@@ -60,8 +60,8 @@ fn gamma_constants_byte_verified() {
 
 /// E-0032 定案的分支集合：29 项有分支，其余 50 项 NoBranch。
 const BRANCH_IDS: [u32; 29] = [
-    0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0e, 0x0f, 0x15, 0x16, 0x18, 0x19, 0x1a, 0x1b,
-    0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x30, 0x38, 0x39, 0x3f,
+    0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0e, 0x0f, 0x15, 0x16, 0x18, 0x19, 0x1a, 0x1b, 0x1c,
+    0x1d, 0x1e, 0x1f, 0x20, 0x27, 0x28, 0x29, 0x2a, 0x2b, 0x30, 0x38, 0x39, 0x3f,
 ];
 
 #[test]
@@ -183,12 +183,21 @@ fn particles_case11_float_table() {
         f32::from_bits(0x3f66_6666),
         f32::from_bits(0x3f80_0000),
     ];
-    for (value, want) in [(0, expected[0]), (1, expected[1]), (2, expected[2]), (3, expected[3]), (0xff, expected[3])] {
+    for (value, want) in [
+        (0, expected[0]),
+        (1, expected[1]),
+        (2, expected[2]),
+        (3, expected[3]),
+        (0xff, expected[3]),
+    ] {
         let record = apply_dispatch(&probe_32bit(false), 0xb, value);
         assert!(record.returned, "particles v={value} 应返回 1");
         let calls = calls_of(&record);
         assert_eq!(calls.len(), 5);
-        assert_eq!(calls[0], (VA_PARTICLES_SET, war3::prefs::CallArg::Float(want)));
+        assert_eq!(
+            calls[0],
+            (VA_PARTICLES_SET, war3::prefs::CallArg::Float(want))
+        );
         assert_eq!(calls[1], (VA_PARTICLES_B, war3::prefs::CallArg::Bare));
         assert_eq!(calls[2], (VA_PARTICLES_C, war3::prefs::CallArg::Bare));
         assert_eq!(calls[3], (VA_PARTICLES_D, war3::prefs::CallArg::Bare));
@@ -219,7 +228,10 @@ fn modeldetail_guard_value_lt_3() {
     for v in [0, 1, 2] {
         let record = apply_dispatch(&probe_32bit(false), 6, v);
         assert!(record.returned, "modeldetail v={v} 应返回 1");
-        assert_eq!(calls_of(&record), vec![(VA_MODELDETAIL_APPLY, war3::prefs::CallArg::Bare)]);
+        assert_eq!(
+            calls_of(&record),
+            vec![(VA_MODELDETAIL_APPLY, war3::prefs::CallArg::Bare)]
+        );
     }
     for v in [3, 4, 0xffff_ffffu32 as i32] {
         let record = apply_dispatch(&probe_32bit(false), 6, v);
@@ -250,11 +262,17 @@ fn texcolordepth_guard_and_state_matrix() {
     satisfied.texcolordepth_32bit = false;
     let record = apply_dispatch(&satisfied, 0xa, 0x10);
     assert!(record.returned);
-    assert_eq!(calls_of(&record), vec![(VA_TEXDEPTH_QUERY, war3::prefs::CallArg::Bare)]);
+    assert_eq!(
+        calls_of(&record),
+        vec![(VA_TEXDEPTH_QUERY, war3::prefs::CallArg::Bare)]
+    );
     // v=0x20（32 位档）：当前 32 位 → 已满足。
     let record = apply_dispatch(&probe_32bit(false), 0xa, 0x20);
     assert!(record.returned);
-    assert_eq!(calls_of(&record), vec![(VA_TEXDEPTH_QUERY, war3::prefs::CallArg::Bare)]);
+    assert_eq!(
+        calls_of(&record),
+        vec![(VA_TEXDEPTH_QUERY, war3::prefs::CallArg::Bare)]
+    );
 }
 
 /// 对局对象守卫族：对象缺席 → 守卫失败返回 0 无施加；在场 → 施加。
@@ -271,7 +289,10 @@ fn gameplay_object_guard_family() {
     // 0x27 mousescroll：守卫失败无调用；在场两连施加。
     let record = apply_dispatch(&absent, 0x27, 50);
     assert!(!record.returned);
-    assert_eq!(calls_of(&record), vec![(VA_GAMEPLAY_QUERY, war3::prefs::CallArg::Bare)]);
+    assert_eq!(
+        calls_of(&record),
+        vec![(VA_GAMEPLAY_QUERY, war3::prefs::CallArg::Bare)]
+    );
     let record = apply_dispatch(&present, 0x27, 50);
     assert!(record.returned);
     assert_eq!(
@@ -285,11 +306,14 @@ fn gameplay_object_guard_family() {
     // 0x28 mousescrolldisable：在场 → +0x30 写原值。
     let record = apply_dispatch(&present, 0x28, 1);
     assert!(record.returned);
-    assert_eq!(record.write, Some(war3::prefs::ObjectWrite {
-        source: war3::prefs::ObjectSource::ScrollSetter,
-        offset: 0x30,
-        value: 1,
-    }));
+    assert_eq!(
+        record.write,
+        Some(war3::prefs::ObjectWrite {
+            source: war3::prefs::ObjectSource::ScrollSetter,
+            offset: 0x30,
+            value: 1,
+        })
+    );
     let record = apply_dispatch(&absent, 0x28, 1);
     assert!(!record.returned);
     assert_eq!(record.write, None);
@@ -374,10 +398,23 @@ fn batch_apply_order_matches_fun_6f026df0() {
     assert_eq!(out[15].dispatched, Some(true), "0x30 恒 1");
     // 16 项全部返回 1：0x0a texcolordepth 默认 16（=0x10）在守卫域内，返回 1。
     for (i, o) in out.iter().enumerate().take(15) {
-        assert_eq!(o.dispatched, Some(true), "第 {i} 项 id {:#x}", BATCH_APPLY_ORDER[i]);
+        assert_eq!(
+            o.dispatched,
+            Some(true),
+            "第 {i} 项 id {:#x}",
+            BATCH_APPLY_ORDER[i]
+        );
     }
-    assert_eq!(sink.untraced.first(), Some(&VA_FUN_6F023E00), "前置 FUN_6f023e00");
-    let tail_ticks = sink.untraced.iter().filter(|&&v| v == VA_FUN_6F771125).count();
+    assert_eq!(
+        sink.untraced.first(),
+        Some(&VA_FUN_6F023E00),
+        "前置 FUN_6f023e00"
+    );
+    let tail_ticks = sink
+        .untraced
+        .iter()
+        .filter(|&&v| v == VA_FUN_6F771125)
+        .count();
     assert_eq!(tail_ticks, 16, "FUN_6f023240 尾调每项恒触发");
     // 音频族 7 项 + gamma + miplevel + particles + spellfilter + maxfps 均有施加调用。
     assert!(sink.calls.iter().any(|c| c.callee == VA_AUDIO_TOGGLE));
@@ -421,21 +458,54 @@ fn gameplay_reapply_order_and_fixups() {
     assert!(prefs.write_int(0x2b, 0));
     let out = prefs.apply_gameplay_reapply(&probe, &live, &mut sink);
     assert_eq!(out.len(), 7);
-    assert_eq!(out[0], war3::prefs::ReapplyOutcome { id: 0x27, differed: true, dispatched: Some(true) });
+    assert_eq!(
+        out[0],
+        war3::prefs::ReapplyOutcome {
+            id: 0x27,
+            differed: true,
+            dispatched: Some(true)
+        }
+    );
     // 0x28: 缓存 read_int 物化默认 0，实时 0 → 相等不触发。
-    assert_eq!(out[1], war3::prefs::ReapplyOutcome { id: 0x28, differed: false, dispatched: None });
-    assert_eq!(out[2], war3::prefs::ReapplyOutcome { id: 0x29, differed: false, dispatched: None });
+    assert_eq!(
+        out[1],
+        war3::prefs::ReapplyOutcome {
+            id: 0x28,
+            differed: false,
+            dispatched: None
+        }
+    );
+    assert_eq!(
+        out[2],
+        war3::prefs::ReapplyOutcome {
+            id: 0x29,
+            differed: false,
+            dispatched: None
+        }
+    );
     assert_eq!(out[3].differed, true);
     assert_eq!(out[4].differed, false);
     assert_eq!(out[5].differed, false, "0x3b 缓存默认 0 = 标志 0");
-    assert_eq!(out[6], war3::prefs::ReapplyOutcome { id: 0x2d, differed: true, dispatched: Some(false) },
-        "0x2d 缓存物化默认 1 ≠ 标志 0 → 触发；分派 NoBranch 恒 0");
+    assert_eq!(
+        out[6],
+        war3::prefs::ReapplyOutcome {
+            id: 0x2d,
+            differed: true,
+            dispatched: Some(false)
+        },
+        "0x2d 缓存物化默认 1 ≠ 标志 0 → 触发；分派 NoBranch 恒 0"
+    );
 
     // 修正形状：0x27 滚动项 FUN_6f0ab3b0(30,0)（不除 100）；0x2a/0x2d 标志项缓存 1 → FUN_6f0be2d0(0x20)。
     let fixups: Vec<(u32, war3::prefs::CallArg)> = sink
         .calls
         .iter()
-        .filter(|c| matches!(c.callee, VA_FUN_6F0AB3B0 | VA_FUN_6F0BE2D0 | VA_FUN_6F0BF2F0))
+        .filter(|c| {
+            matches!(
+                c.callee,
+                VA_FUN_6F0AB3B0 | VA_FUN_6F0BE2D0 | VA_FUN_6F0BF2F0
+            )
+        })
         .map(|c| (c.callee, c.arg))
         .collect();
     assert_eq!(
@@ -466,7 +536,10 @@ fn gameplay_reapply_skipped_without_object() {
         gameplay_object_present: false,
     };
     let mut sink = ApplySink::default();
-    let live = LiveValues { scroll_speed: 1, gameplay_flag: 1 };
+    let live = LiveValues {
+        scroll_speed: 1,
+        gameplay_flag: 1,
+    };
     let out = prefs.apply_gameplay_reapply(&probe, &live, &mut sink);
     assert!(out.is_empty());
     assert!(sink.calls.is_empty());
@@ -492,7 +565,10 @@ fn apply_loaded_wiring() {
     let out = prefs.apply_loaded(&probe, -1, &mut sink);
     assert!(out.is_none());
     assert_eq!(
-        sink.untraced.iter().filter(|&&v| v == VA_FUN_6F771125).count(),
+        sink.untraced
+            .iter()
+            .filter(|&&v| v == VA_FUN_6F771125)
+            .count(),
         4,
         "四条路径各一次尾调"
     );

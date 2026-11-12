@@ -10,7 +10,7 @@ use war3::prefs::{RegistryStore, RuntimePreferences, Selector, SubKey, ValueKind
 use war3::render::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,
     read_display_truth, select_adapter_index, AdapterInfo, Backend, CompositeAlphaMode, DeviceType,
-    DisplayTruth, LoopCommand, LoopEvent, PresentMode, PresentLoop, SurfaceColorSpace,
+    DisplayTruth, LoopCommand, LoopEvent, PresentLoop, PresentMode, SurfaceColorSpace,
     TextureFormat, TextureUsages, WindowMode, PREF_ID_ADAPTER, PREF_ID_COLORDEPTH, PREF_ID_REFRESH,
     PREF_ID_RESHEIGHT, PREF_ID_RESWIDTH, WINDOW_TITLE,
 };
@@ -55,10 +55,14 @@ impl MemStore {
 
 impl RegistryStore for MemStore {
     fn read_int(&mut self, key: &str, value: &str) -> Option<i32> {
-        self.ints.get(&(key.to_string(), value.to_string())).copied()
+        self.ints
+            .get(&(key.to_string(), value.to_string()))
+            .copied()
     }
     fn read_text(&mut self, key: &str, value: &str) -> Option<String> {
-        self.texts.get(&(key.to_string(), value.to_string())).cloned()
+        self.texts
+            .get(&(key.to_string(), value.to_string()))
+            .cloned()
     }
     fn write_int(&mut self, _key: &str, _value: &str, _data: i32) -> bool {
         false
@@ -179,7 +183,10 @@ fn present_mode_precedence() {
         derive_present_mode(&[PresentMode::Immediate, PresentMode::Mailbox]),
         Some(PresentMode::Mailbox)
     );
-    assert_eq!(derive_present_mode(&[PresentMode::Immediate]), Some(PresentMode::Immediate));
+    assert_eq!(
+        derive_present_mode(&[PresentMode::Immediate]),
+        Some(PresentMode::Immediate)
+    );
     // 非 trio 成员兜底 = 首列（FifoRelaxed/Auto* 防御路径）。
     assert_eq!(
         derive_present_mode(&[PresentMode::FifoRelaxed]),
@@ -196,37 +203,64 @@ fn present_loop_event_stream_contract() {
     assert!(!machine.is_exited());
 
     // 启动：开泵。
-    assert_eq!(machine.on_event(LoopEvent::Started), vec![LoopCommand::RequestRedraw]);
+    assert_eq!(
+        machine.on_event(LoopEvent::Started),
+        vec![LoopCommand::RequestRedraw]
+    );
     // 首次尺寸回流：重配 + 重绘。
     assert_eq!(
-        machine.on_event(LoopEvent::Resized { width: 800, height: 600 }),
+        machine.on_event(LoopEvent::Resized {
+            width: 800,
+            height: 600
+        }),
         vec![
-            LoopCommand::ReconfigureSurface { width: 800, height: 600 },
+            LoopCommand::ReconfigureSurface {
+                width: 800,
+                height: 600
+            },
             LoopCommand::RequestRedraw,
         ]
     );
     // 同尺寸事件：不重复重配。
-    assert_eq!(machine.on_event(LoopEvent::Resized { width: 800, height: 600 }), vec![]);
+    assert_eq!(
+        machine.on_event(LoopEvent::Resized {
+            width: 800,
+            height: 600
+        }),
+        vec![]
+    );
 
     // 呈现环：Redraw → Present(帧号) → Presented → 帧号+1 → 再泵。
     assert_eq!(
         machine.on_event(LoopEvent::RedrawReady),
         vec![LoopCommand::PresentFrame { frame_index: 0 }]
     );
-    assert_eq!(machine.on_event(LoopEvent::FramePresented), vec![LoopCommand::RequestRedraw]);
+    assert_eq!(
+        machine.on_event(LoopEvent::FramePresented),
+        vec![LoopCommand::RequestRedraw]
+    );
     assert_eq!(machine.frame_index(), 1);
     assert_eq!(
         machine.on_event(LoopEvent::RedrawReady),
         vec![LoopCommand::PresentFrame { frame_index: 1 }]
     );
-    assert_eq!(machine.on_event(LoopEvent::FramePresented), vec![LoopCommand::RequestRedraw]);
+    assert_eq!(
+        machine.on_event(LoopEvent::FramePresented),
+        vec![LoopCommand::RequestRedraw]
+    );
     assert_eq!(machine.frame_index(), 2); // 存在性/节奏位：单调不回退
 
     // 尺寸变化：重配随动。
     assert_eq!(
-        machine.on_event(LoopEvent::Resized { width: 640, height: 480 }),
+        machine.on_event(LoopEvent::Resized {
+            width: 640,
+            height: 480
+        }),
         vec![
-            LoopCommand::ReconfigureSurface { width: 640, height: 480 },
+            LoopCommand::ReconfigureSurface {
+                width: 640,
+                height: 480
+            },
             LoopCommand::RequestRedraw,
         ]
     );
@@ -236,23 +270,36 @@ fn present_loop_event_stream_contract() {
     assert_eq!(machine.on_event(LoopEvent::RedrawReady), vec![]);
     assert_eq!(machine.on_event(LoopEvent::FramePresented), vec![]);
     // 恢复：再泵。
-    assert_eq!(machine.on_event(LoopEvent::Resumed), vec![LoopCommand::RequestRedraw]);
+    assert_eq!(
+        machine.on_event(LoopEvent::Resumed),
+        vec![LoopCommand::RequestRedraw]
+    );
     assert_eq!(machine.frame_index(), 2);
 
     // 优雅关闭：Exit 后终态吞噬一切事件。
-    assert_eq!(machine.on_event(LoopEvent::CloseRequested), vec![LoopCommand::Exit]);
+    assert_eq!(
+        machine.on_event(LoopEvent::CloseRequested),
+        vec![LoopCommand::Exit]
+    );
     assert!(machine.is_exited());
     let tail = [
         LoopEvent::Started,
         LoopEvent::Resumed,
-        LoopEvent::Resized { width: 1, height: 1 },
+        LoopEvent::Resized {
+            width: 1,
+            height: 1,
+        },
         LoopEvent::RedrawReady,
         LoopEvent::FramePresented,
         LoopEvent::Suspended,
         LoopEvent::CloseRequested,
     ];
     for event in tail {
-        assert_eq!(machine.on_event(event), vec![], "终态后事件必须被吞噬：{event:?}");
+        assert_eq!(
+            machine.on_event(event),
+            vec![],
+            "终态后事件必须被吞噬：{event:?}"
+        );
     }
     assert_eq!(machine.frame_index(), 2, "终态后帧号不动");
 }
@@ -261,7 +308,10 @@ fn present_loop_event_stream_contract() {
 #[test]
 fn started_and_resume_idempotence() {
     let mut machine = PresentLoop::new();
-    assert_eq!(machine.on_event(LoopEvent::Started), vec![LoopCommand::RequestRedraw]);
+    assert_eq!(
+        machine.on_event(LoopEvent::Started),
+        vec![LoopCommand::RequestRedraw]
+    );
     assert_eq!(machine.on_event(LoopEvent::Started), vec![]);
     assert_eq!(machine.on_event(LoopEvent::Resumed), vec![]);
 }
