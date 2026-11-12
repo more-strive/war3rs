@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0175 补刀二（班五窗戊）：50 调用点→20 宿主映射的边界抽查（resolve_containing_procedure ×5：跨宿主嫌疑站/最远站）",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2982ae" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f298313" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28ca55" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f3a5d72" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f1cbfe2" } }
+  ]
+}

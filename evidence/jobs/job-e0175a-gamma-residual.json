@@ -1,0 +1,37 @@
+{
+  "_comment": "E-0175 F-GAMMA-RES 偏好 gamma 消费链静态残项（班五窗戊，认领块见 e0175.md 2026-11-12）：E1 FUN_6f023310 调用方全集 callers；E2 FUN_6f0e7750/FUN_6f0ec0d0 pow 指数汇编核取（双后端对偶）；E3 FUN_6f0e80f0 CGxDeviceD3d 构造器（vtable 地址→槽位归属终裁 0x57c/0x580/0x584 双布局）；E5 装载链双 caller 体 0x6f0ec240/0x6f0e8350（0x594&0x20000 写点嫌疑）；E4 FUN_6f0e51f0 体+callers（SETFOCUS 三守卫之一）",
+  "calls": [
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f023310" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f0e7750" }
+    },
+    {
+      "tool": "procedure_assembly",
+      "args": { "procedure": "0x6f0ec0d0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0e80f0" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0ec240" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0e8350" }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": { "procedure": "0x6f0e51f0" }
+    },
+    {
+      "tool": "procedure_callers",
+      "args": { "procedure": "0x6f0e51f0" }
+    }
+  ]
+}

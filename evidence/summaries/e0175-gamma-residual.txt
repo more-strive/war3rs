@@ -1,0 +1,227 @@
+# E-0175 F-GAMMA-RES 偏好 gamma 消费链静态残项（零桥字节定案+共享桥 job）
+# 目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a (13,187,048B)
+# REA raw: out-20261112030637-e0175a-gamma-residual-gzms.json (b125e35d…bbb5, 8 调用)
+#          out-20261112031913-e0175b-callers-mapping-brob.json (8fe6fa7e…7dbe, 23 调用)
+#          out-20261112032205-e0175c-boundary-resolve-ndx5.json (937bdcdd…e02c, 5 调用)
+# 探针: evidence/parsers/probe_e0175_gamma_res.py（python -I，42 断言双跑同哈希 b30862d9）
+
+════════ E1. FUN_6f023310 调用点归属（50 站 / 20 宿主定案）════════
+
+本地全扫 .text call rel32→0x6f023310：恰 50 站点；桥侧 procedure_callers=20 宿主
+（e0175a）；「E-0106 之 50 调用方」口径澄清＝50 个 call 站点分布于 20 个宿主函数。
+回扫「push imm8; [stack-neutral mov]; call」解码状态号：49 常量站 + 1 动态站
+（0x6f0232e5，宿主 FUN_6f023240＝E-0127 装载接线路径，id 为形参动态）。
+宿主→站→状态号全表（dec；id 对照 E-0032/E-0127 79 项偏好表）：
+
+  宿主             站数  状态号集合                     子系统带（依据）
+  FUN_6f023240     1     动态 id（79 项全通）           偏好装载接线（E-0127 路径1）
+  FUN_6f1cbf80     1     [0x38]                        网络对战带 0x6f1c
+  FUN_6f1f3e80     1     [0x38]                        网络对战带 0x6f1f
+  FUN_6f1f48e0     1     [0x39]                        同上（allyFilter/creepFilter 对）
+  FUN_6f28c880     10    [6,8,0xb,0xe,0xf,0x15,0x18,0x19,0x1f,0x20]
+                                                        glue 批量应用体（模型/纹理/粒子/
+                                                        音频族一次性重应用；与 E-0127
+                                                        FUN_6f026df0 批量序 16 项为两处
+                                                        独立批量点）
+  FUN_6f295bf0     1     [0x1e]                        glue 选项带 0x6f29
+  FUN_6f296d00     1     [5]  ← gamma 站 A             glue 选项带（见下 arg2）
+  FUN_6f298240     1     [0x1a]                        同带
+  FUN_6f298280     1     [0x1b]                        同带（边界抽查 e0175c）
+  FUN_6f2982f0     2     [0x1a,0x1c]                   同带
+  FUN_6f2986a0     1     [0x1c]                        同带
+  FUN_6f298700     1     [0x1d]                        同带
+  FUN_6f298fe0     2     [9,0xa]                       同带（miplevel/texcolordepth）
+  FUN_6f2e2790     1     [0xc]                         ScoreScreen 退场族（E-0126 已档宿主）
+  FUN_6f2edd80     2     [0xb,0xc]                     glue 结算带
+  FUN_6f352d70     1     [0x38]                        对局 UI 带 0x6f35
+  FUN_6f3a0e00     6     [0x27,0x28,0x29,0x2a,0x2b,0x3b]
+                                                        对局内设置面板带 0x6f3a（滚动/
+                                                        提示/血条族；0x3b 不在 switch、
+                                                        分派恒 0 如实记）
+  FUN_6f3a52b0     2     [0x1a,0x1c]                   同带
+  FUN_6f3a5bc0     9     [0x18..0x20 除 0x1d 外 9 项]   同带（音频/音量族批量）
+  FUN_6f3a75d0     5     [5,0xb,0xc,0xe,0xf]           同带（帧 id 匹配分派；gamma 站 B）
+
+  边界抽查（e0175c resolve_containing_procedure）：0x6f2982ae→FUN_6f298280、
+  0x6f298313→FUN_6f2982f0、0x6f28ca55→FUN_6f28c880、0x6f3a5d72→FUN_6f3a5bc0、
+  0x6f1cbfe2→FUN_6f1cbf80——邻近归属法 5/5 命中，20 组自洽（组数=20 全覆盖）。
+
+── 状态5 arg2 装载点（两站同构定案）──
+
+  站 A 0x6f296d2e（宿主 FUN_6f296d00，glue 选项带；e0175b 反编译+字节）：
+    字节序：8b 81 38 02 00 00        mov eax,[ecx+0x238]     ← 帧指针源=this+0x238
+            f3 0f 10 80 f4 01 00 00  movss xmm0,[eax+0x1f4]  ← 滑条帧+0x1f4 float
+            f3 0f 11 45 fc           movss [ebp-4],xmm0
+            e8 …(→0x6f023e00)        前置（E-0127 未决②体）
+            f3 0f 10 45 fc           movss xmm0,[ebp-4]
+            e8 …(→0x6f7712e0)        ftol helper（E-0170 定名，x87 st0 惯式）
+            50 / 6a 05 / e8 …        push eax; push 5; call 0x6f023310
+    ⇒ arg2 = ftol(*(float*)(*(this+0x238)+0x1f4))
+    伪码全文（e0175b）：
+      FUN_6f023e00(); uVar1=FUN_6f7712e0(); FUN_6f023310(5,uVar1); return 1;
+
+  站 B 0x6f3a760d（宿主 FUN_6f3a75d0，对局内设置面板带；e0175b 反编译+字节）：
+    门 this+0x168==3（面板阶段）；帧 id param_1+0xc 逐一匹配 this+0x1f8/0x1fc/
+    0x200/0x204/0x208（5 帧表）→匹配 this+0x1f8 帧走 gamma：
+      8b 86 f8 01 00 00   mov eax,[esi+0x1f8]      ← 帧指针=[this+0x1f8]
+      f3 0f 10 80 f4 01 … movss xmm0,[eax+0x1f4]   ← 同一滑条帧+0x1f4 float
+      e8 …(→0x6f7712e0)   ftol
+      50 / 6a 05 / e8 …   push eax; push 5; call
+    其余 4 帧走 0xb/0xc/0xe/0xf（FUN_6f0b3330() 取值）。
+    ⇒ arg2 = ftol(*(float*)(帧指针+0x1f4))
+
+  终答：**状态5 arg2＝滑条帧（CFrame 派生控件）+0x1f4 的 float 当前值取整**，
+  非 E-0127 装载路径的缓存读（FUN_6f023ed0/e60）——选项屏/对局面板的滑条实时值
+  经 ftol 直接喂给状态机，与「装载接线 FUN_6f023240(id) 按值类型读缓存」为两条
+  独立 arg2 来源。gamma_f=(100−arg2)/100.0f（E-0106 已档）承接本值。
+
+════════ E2. FUN_6f0e7750 / FUN_6f0ec0d0 ramp pow 指数实参（双体同构）════════
+
+指令流（FUN_6f0e7750，e0175a procedure_assembly + 本地字节锚）：
+  0x6f0e77ba CALL 0x6f0e50a0                  ← 存值器（this+0xd8=param_1）
+  0x6f0e77bf MOVSS XMM0,[EDI+0xd8]            ← 读回 gamma_f
+  0x6f0e77c7 MOVSS [EBP-0x608],XMM0           ← local_exp = gamma_f
+  0x6f0e77cf CALL [0x6f94e414]                ← IAT 解析＝rand（本地导入名直读）
+  0x6f0e77d7 MOVD XMM1,EAX; CVTDQ2PS          ← (float)rand()
+  0x6f0e77de DIVSS XMM1,[0x6f95d870]          ← ÷32767.0f（RAND_MAX，0x46fffe00）
+  0x6f0e77e6 DIVSS XMM1,[0x6f95668c]          ← ÷1000.0f（0x447a0000）
+  0x6f0e77ee ADDSS XMM1,[EBP-0x608]           ← + gamma_f
+  0x6f0e77f6 MOVSS [EBP-0x608],XMM1           ← local_exp = gamma_f + rand()/32767/1000
+  循环 0x6f0e7800..0x6f0e7851（i=0..0xff）：
+  0x6f0e7800 MOVD XMM0,ESI; CVTDQ2PS          ← (float)i
+  0x6f0e7807 CVTPS2PD XMM1,XMM1               ← exp → double
+  0x6f0e780a DIVSS XMM0,[0x6f956ab0]          ← ÷255.0f（0x437f0000）
+  0x6f0e7812 CVTPS2PD XMM0,XMM0               ← base → double
+  0x6f0e7815 CALL 0x6f771f98                   ← pow（XMM0=base, XMM1=exp）
+  0x6f0e7826 MULSS XMM0,[0x6f95d874]          ← ×65535.0f（0x477fff00）
+  0x6f0e7832..42 MOV word [EBP+ESI*2+…],AX ×3 ← 同值写红/绿/蓝三通道（灰度 ramp）
+  0x6f0e785a PUSH [EDI+0x57c]                 ← GL 侧 HDC 直传（FF B7 7C 05 00 00）
+  0x6f0e7860 CALL [0x6f94e0c4]                ← SetDeviceGammaRamp
+
+**终答：exp = gamma_f + rand()/32767.0f/1000.0f**——指数＝当前 gamma 值叠加
+[0, 0.001) 均匀随机微扰（每次应用取一次 rand，整个 ramp 共用同一 exp；微扰幅度
+≤ 千分之一）。E-0022「exp 参数被反编译器吞」、E-0018「与 BlizPlay 公式同构」
+均获字节定案：底数同构（i/255.0），指数不同——设备路径（GL/D3D 双体）＝动态
+gamma_f+微扰，BlizPlay 路径＝常量 0.4545454…≈1/2.2（E-0018 原档维持）。
+微扰动机不作推断（字节只证形态）。
+
+D3D 版 FUN_6f0ec0d0 完全同构（0x6f0ec161 同 CALL [0x6f94e414]=rand、
+0x6f0ec170/178 同 ÷32767.0/÷1000.0、0x6f0ec180 +[EBP-0x608]、0x6f0ec1a5 CALL
+0x6f771f98 pow、0x6f0ec1b6 ×65535.0）——尾部差异仅落 ramp 通道：
+0x6f0ec1e3 MOV EAX,[EDI+0x584]（IDirect3DDevice9*）→ 0x6f0ec1f7 CALL [ECX+0x54]
+（SetGammaRamp 槽21）。
+
+epsilon 门常量复核：[0x6f95a884]=2.3841858e-7=FLT_EPSILON、[0x6f95a890]=
+0x7fffffffffffffff（ANDPD 绝对值掩码）。
+
+════════ E3. this+0x57c/0x580/0x584 对象化冲突终裁：双派生类同偏移双布局 ═══════
+
+CGxDeviceD3d::vftable=0x6f95d87c（构造器 FUN_6f0e80f0 字节 `C7 06 7C D8 95 6F`
+mov [esi],imm32 直读 + Ghidra 伪码符号 `*in_ECX = CGxDeviceD3d::vftable`）。
+45 槽全量 dump（本地字节）：
+  槽7 (vt+0x1c) = 0x6f0ec0d0 ← gamma 应用体 D3D 版（与 OGL 表 0x6f95d960
+                槽7=0x6f0e7750 精确对偶——双后端同槽分工定案）
+  槽14 (vt+0x38) = 0x6f0ecb40（FUN_6f0ec6b0 两 caller 之一，D3D 带内）
+  槽8/9 = 0x6f0ec210/0x6f0ec230；槽16/17=0x6f0ed000/0x6f0ed080（vs OGL
+                0x6f0f0bf0/0x6f0f0cc0 帧呈现对偶）
+  表尾（0x6f95d87c+0xb4=0x6f95d930 起）：{0x16,0x17,0x18} 三 dword 后内嵌串
+  'CGxDeviceD3d\CGxDeviceD3d.cpp'——**E-0142 格式表 DAT_6f95d930 落位定案＝
+  D3D vtable 表尾内联数据**（E-0142 未决④「复用面」闭合：非独立表）。
+构造器并清零 in_ECX[0x15f]/[0x160]/[0x161]（＝字节偏移 0x57c/0x580/0x584 各 4B）。
+
+终裁表（同偏移、两个类、零冲突）：
+  偏移     CGxDeviceOpenGL（0x6f95d960 表）      CGxDeviceD3d（0x6f95d87c 表）
+  +0x57c   HDC（FUN_6f0e78b0 GetDC(this+0x578)  构造清零；本刀未见 D3D 写方
+           写；FUN_6f0e7750 SetDeviceGammaRamp
+           (this+0x57c) 直传；FUN_6f0e74e0 总装
+           GetDeviceGammaRamp((HDC)this[0x15f]…)
+  +0x580   HGLRC（FUN_6f0e78b0 经 FUN_6f0ebe20  IDirect3D9*（FUN_6f0ec240/
+           wglCreateContext 写；FUN_6f0e7910    FUN_6f0e8400/FUN_6f0ec6b0 按
+           释放链清零）                        vt+0x1c/+0x14/+0x38/+0x20 虚调）
+  +0x584   原始 gamma ramp 缓冲 0x300B          IDirect3DDevice9*（FUN_6f0ec0d0
+           （FUN_6f0e74e0 GetDeviceGammaRamp    经 vt+0x54=SetGammaRamp 槽21
+           存 this+0x161×4；FUN_6f0e7910 释放   落 ramp；创建写方见 FUN_6f0ec400
+           时 SetDeviceGammaRamp 恢复）          链——0x594 证据链同源，体未开）
+判据：FUN_6f0e7750 属 OGL 表槽7（伪码 SetDeviceGammaRamp(*(HDC*)(this+0x57c))，
+e0022 原档）与 FUN_6f0ec0d0/FUN_6f0ec6b0 属 D3D 表/D3D 带（本刀 vtable dump+
+callers 0x6f0ec400/0x6f0ecb40）——**两读法各自成立，E-0022 增补节「新增未决」
+（对象用法冲突）终裁撤销：非互斥，系双类布局**。E-0018 详情档行内「this+0x604」
+与摘要伪码 in_ECX+0x161（＝0x584）不一，0x604 疑换算笔误（0x181×4），
+0x584 为准（两处伪码互证）——待编排回填勘误候选。
+
+E-0142 未决①（CGxDeviceD3d vtable 地址与 45 槽对照）闭合：0x6f95d87c 45 槽
+全量在案（与 OGL 表逐槽差分表备查，本摘要列关键槽）。
+
+════════ E4. FUN_6f0e51f0 体定案 ════════
+
+字节（0x6f0e51f0）：33 C0 39 81 9C 00 00 00 …＝
+  XOR EAX,EAX; CMP [ECX+0x9c],EAX …（返 ZF 布尔化）
+伪码（e0175a）：return *(int*)(in_ECX+0x9c) == 0;
+callers（e0175a）＝7：0x6f0e7e50（主窗 wndproc WM_SETFOCUS 三守卫之一）、
+0x6f0ec0d0/0x6f0ec6b0（D3D 双体门）、0x6f0ecb40/0x6f0ecc50/0x6f0ecce0/
+0x6f0eda00（D3D 带四体）。
+**定性：设备激活状态反查询**（this+0x9c≠0＝设备就绪/激活；FUN_6f0e7750 GL 版
+入口同字段 `CMP [EDI+0x9c],0 / JZ 尾` 内联门——两后端同门）。
+E-0018/E-0099「最小化查询」读法**勘误**：与最小化无关（最小化态在 wndproc 侧
+this[0x160] 独立守卫）。this+0x9c 写方未逐点定位（沿留，见未决）。
+
+════════ E5. this+0x594 & 0x20000 能力位定案 ════════
+
+FUN_6f0ec240（e0175a 反编译；E-0142 未决② caller 身份落位）＝CGxDeviceD3d
+能力初始化体：
+  FUN_6f0ec530()                               ← E-0142 装载链（LoadLibraryA
+                                                  ("d3d9.dll")→Direct3DCreate9），
+                                                  副作用写 this+0x580=
+                                                  IDirect3D9*（ec240 随即经
+                                                  this+0x580 虚调证实）
+  (**(this+0x580 → vt+0x38))(obj,0,1,this+0x588)
+                                               ← IDirect3D9 槽14=GetDeviceCaps
+                                                  (Adapter=0, D3DDEVTYPE_HAL=1,
+                                                  pCaps=this+0x588)
+  caps 区散转存（caps=this+0x588 起 D3DCAPS9 布局）：
+    this+0xac  = min([this+0x620],2)            ← caps+0x98（纹理单元上限 clamp 2，
+                                                   对偶 GL 侧 this[0x2b]=min(
+                                                   GL_MAX_TEXTURE_UNITS,2) E-0018）
+    this+0xb8  = min([this+0x5e0],0x200)        ← caps+0x58（MaxTextureRepeat 族）
+    this+0xbc  = [this+0x5a4] & 0x1000000       ← caps+0x1c=DevCaps &
+                                                   D3DDEVCAPS_PUREDEVICE
+    this+0xc0  = [this+0x594] & 0x20000         ← caps+0x0c=Caps2 &
+                                                   D3DCAPS2_FULLSCREENGAMMA
+    this+0xc4/cc/d0 = [this+0x618] 位段        ← caps+0x90 位 6/4/0|2
+                                                   （VertexProcessingCaps 位段形）
+  另：vt+0x20=GetAdapterDisplayMode(0,&mode) 填 this+0x734..0x740（0x740==0 门）
+      vt+0x14=GetAdapterIdentifier(0,0,0,1064B 缓冲) 版本字填 this+0x6b8（2×word）
+      param_1 分流 FUN_6f0ec400(0x42)/(0x22)（模式实切）
+**终答：0x594&0x20000 无游戏侧置位方**——this+0x594＝D3DCAPS9.Caps2
+（GetDeviceCaps 由 D3D 运行时填充），0x20000＝D3DCAPS2_FULLSCREENGAMMA
+（设备支持全屏 gamma 校正能力位）。读方＝FUN_6f0ec0d0 能力门（0x6f0ec131
+TEST [EDI+0x594],0x20000 字节锚）+FUN_6f0ec240 转存 this+0xc0。
+对照 GL 版无此门（FUN_6f0e7750 仅 0x9c 门）——双后端能力差异门。
+
+════════ 收口对照（待编排回填）════════
+
+E-0106 未决清单：状态机 50 调用方归属+状态5 arg2 装载点（闭合→E-0175）；
+FUN_6f0e7750 exp 实参（闭合）；0x57c/0x580/0x584 对象化复核（终裁闭合）；
+0x594&0x20000 语义（闭合）；FUN_6f0e51f0 体（闭合，附「最小化查询」勘误）。
+E-0127 未决⑥（约 50 处 UI 直调族定位）闭合：50 站/20 宿主全表在案。
+E-0142 未决①（D3D vtable 对照）闭合；未决④（DAT_6f95d930 复用面）闭合
+（=D3D 表尾内联）；未决② 0x6f0ec240 身份落位（能力初始化体）；
+0x6f0e8350=适配器信息查询体（GetAdapterIdentifier 版本字提取，非 0x594 相关）。
+E-0022 增补节「新增未决」终裁撤销（双类布局非冲突）。
+E-0099/E-0018「FUN_6f0e51f0 最小化查询」勘误候选（＝设备激活反查询）。
+E-0018 详情档「this+0x604」勘误候选（＝0x584 换算笔误）。
+
+════════ 适用范围与未决 ════════
+
+静态字节/桥侧伪码/调用形状；运行时时序（rand 微扰实际视觉效应、GetDeviceCaps
+实际返回值）、D3D 后端实跑未证。沿留未决：
+  ① this+0x9c（设备激活位）写方逐点定位（嫌疑=总装/释放链 FUN_6f0e74e0/
+     FUN_6f0e7910 D3D 对偶带）；
+  ② IDirect3DDevice9*（this+0x584-D3D）创建写方（FUN_6f0ec400 体内，未开）；
+  ③ FUN_6f0ec400（模式实切体 0x42/0x22 分流）与 0x6f0ecb40/0x6f0ecc50/
+     0x6f0ecce0/0x6f0eda00（51f0 其余四 caller）逐体语义；
+  ④ rand 微扰动机（仅证形态，不作推断）；
+  ⑤ caps 位段精确字段名（0x618/0x620/0x5e0 按 D3DCAPS9 偏移排布吻合，
+     名字以偏移+值域记载，未逐字段对照 SDK 头断言）；
+  ⑥ FUN_6f028c880（glue 批量应用体）与 E-0127 FUN_6f026df0 批量序的触发
+     时机分工（装载后 vs 选项变更，静态面只见站表）。

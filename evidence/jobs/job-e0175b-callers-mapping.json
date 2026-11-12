@@ -1,0 +1,28 @@
+{
+  "_comment": "E-0175 补刀（班五窗戊）：E1 状态5 两站宿主反编译（FUN_6f296d00/FUN_6f3a75d0，arg2 装载点）+ FUN_6f0ec6b0 callers（D3D 模式查询体归属）+ 20 宿主 procedure_info（50 调用点归属定界）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f296d00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3a75d0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f0ec6b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f023240" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f1cbf80" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f1f3e80" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f1f48e0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f28c880" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f295bf0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f296d00" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f298240" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f298280" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2982f0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2986a0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f298700" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f298fe0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2e2790" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2edd80" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f352d70" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f3a0e00" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f3a52b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f3a5bc0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f3a75d0" } }
+  ]
+}
