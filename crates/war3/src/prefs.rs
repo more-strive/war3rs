@@ -1877,3 +1877,14 @@ impl RuntimePreferences {
 pub const BATCH_APPLY_ORDER: [u32; 16] = [
     0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x18, 0x19, 0x05, 0x09, 0x0a, 0x0b, 0x15, 0x16, 0x30,
 ];
+
+// ---------------------------------------------------------------------------
+// Win32 注册表真后端（E-0038 形状；win32 feature 门内，默认档零引用）
+// ---------------------------------------------------------------------------
+
+/// [`RegistryStore`] 的 Win32 真后端：hive 序（HKCU 优先回落 HKLM）与根前缀
+/// `Software\Blizzard Entertainment\` 按 E-0038 读助手 flags=0 形承载于后端；
+/// 常量/模型复用 `loader::installroot`（单一事实源）。定位刀（E-0218 消费面）
+/// 落地，门内编译即验收。
+#[cfg(feature = "win32")]
+pub mod win32_registry;
