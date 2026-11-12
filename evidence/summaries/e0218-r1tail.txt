@@ -1,0 +1,41 @@
+E-0218 R1 尾段摘要（Storm.dll f8f519cf，2026-11-12 取证窗·主菜单预览包班）
+====================================================================================
+
+job/raw 血缘：
+  job-e218a-storm-gmfa.json   -> out-...-e218a-storm-gmfa-ku4g.json    6809f642719405f1（14 调用）
+  job-e218b-storm-bodies.json -> out-...-e218b-storm-bodies-ayos.json  bbab11054ef6b3c4（4 调用）
+  job-e218c-storm-thunk.json  -> out-...-e218c-storm-thunk-54di.json   cbc62183a7d74a4c（3 调用）
+  job-e218d-storm-xref.json   -> out-...-e218d-storm-xref-hsux.json    19ff5a8c2e002995（3 调用）
+
+一、勘误（对 E-0180 事实⑨）
+  E-0180 所记「GetModuleFileNameA 12 引用点 0x150072ed/0x15007bea/…/0x15032927」清单作废：
+  逐址归属实证与 GMFA 无关（0x150072ed 宿主=FUN_15007280=zlib inflate 树构建体，体内仅 zlib
+  错误串；其余宿主同族），该清单为立即数扫描假阳性（与「immediate 偏移扫描=假阳性源」旧结论同型）。
+
+二、权威调用点（EXTERNAL:0x61 = KERNEL32.DLL::GetModuleFileNameA 的 xrefs，13 站）
+  0x150082eb  0x15008be8  0x15008f55  0x15009932  0x1501bd80  0x1501c82b
+  0x1501f325  0x1502248a  0x15029833  0x1502fb04  0x150312a8  0x15033925  0x15041140
+
+三、gamedir 机制三体（R1 定案证据）
+  1) FUN_1501f2f0（相对名解析，184B）：
+     - 懒门：DAT_1504c330=='\0' 时构建——GetModuleHandleA(NULL) ->
+       GetModuleFileNameA(hModule, &DAT_1504c330, 0x104) ->
+       FUN_1503a610(strrchr '\\') 截断 -> FUN_1503ac60 补尾反斜杠（串 @0x150437a4）
+     - param_3!=0 -> 名字截取 basename（最后一个 '\\' 之后）
+     - wsprintfA(buf, "%s%s", gamedir, name) -> _fullpath(out, buf, 0x104) 规范化
+  2) FUN_15022460（临界段版，123B）：同懒构建（CriticalSection DAT_1504c2fc）+ gamedir 拷出
+  3) FUN_150236c0（= Storm!270 前段，E-0180 RVA 0x236c0 断言 0x57 对合；179B）：
+     - param==0 -> FUN_1501d770(0x57) 断言
+     - 空串 -> DAT_1504c330 = 0（清缓存 = 下次相对解析懒重建回落 exe 目录）
+     - 非空 -> 拷入 DAT_1504c330（不足 0x104 校验，溢出 FUN_1501d770(0xa1)）；缺尾杠补
+  - gamedir 缓存 DAT_1504c330 xrefs 三宿主=上述三体（0x1501f303/0x1502246e/0x150236e0 带）
+
+四、R1 定案（P4_PACK_RESEARCH R1/E-0037③/E-0039⑥/E-0044⑥ 同指收口）
+  -datadir 缺省 -> Game.dll 0x475b0(4) miss（E-0180 已证无内置缺省）-> Storm!270(空串) ->
+  FUN_150236c0 清 DAT_1504c330 -> 下次相对档名解析时 FUN_1501f2f0/15022460 懒重建 =
+  宿主进程 exe 目录 + 尾反斜杠（MAX_PATH=0x104，_fullpath 规范化）。
+  ==> 定位序 L3（相对路径回落）= exe 同目录直开，证据闭合可落码。
+
+未决沿留：其余 ~10 处 GMFA 调用站宿主未逐体（非 R1 面：疑 bnupdate/互斥名/日志类）；
+FUN_1503a610/1503ac60/1503a6c0（strrchr/append/strncpy 族）未逐参；Storm!270 与 0x150236c0 的
+序号等价（#270 = 该体）按 E-0180 前段记载+0x57 断言对合推定，序号表直查未做。

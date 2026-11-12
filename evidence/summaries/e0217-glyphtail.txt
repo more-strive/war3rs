@@ -1,0 +1,45 @@
+E-0217 文本栅格消费尾段摘要（Game.dll e04d1716，2026-11-12 取证窗·主菜单预览包班）
+====================================================================================
+
+job/raw 血缘：
+  job-e217a-glyphtail.json  -> out-...-e217a-glyphtail-73wd.json   c3f864121d86dfe4（4 调用）
+  job-e217b-glyph-prims.json -> out-...-e217b-glyph-prims-3a2n.json d7d08adbdda4b6ae（1 调用）
+
+一、TEXTBLOCK 带壳 FUN_6f17f6e0（E-0111 骨架消费侧补全）
+  - FUN_6f04d150(0,"HTEXTBLOCK",...) 分配；TEXTBLOCK::vftable
+  - 对齐解码 param_6：bit0/1/2 -> 水平 0/1/2（左/中/右）；bit3/5/4 -> 垂直 0/1/2
+  - FUN_6f17e9c0(param_1, param_7) = 字体对象解析（+0x218 字体域，E-0111 对合）
+  - FUN_6f0cece0(13 参) 主管线（0x800 缓冲 DAT_6fbba238，E-0111 已档）
+
+二、逐行执行器 FUN_6f0d7e30
+  - 行高 = FUN_6f0d0310(this+0x1c 取负)；行进 = this+0x6c+this+0x1c
+  - 每字符推进 = Ordinal_506(串)（Storm 序号）；码点解析 = FUN_6f0d8780（E-0111 已档，返回码 0=色/1=复位/2=行断）
+  - 断行 = FUN_6f0d6e10（测宽 FUN_6f0db5c0/0x6f0db920 + 断点 FUN_6f0d8e40，出宽 local_18）
+  - 对齐 this+0x68：0=左；1=中（宽×0.5 后取负）；2=右（FUN_6f0d0380(-宽)）
+  - 发射 = FUN_6f0da870(char*, len, &rect基址, &x偏移, &旗标出参)
+  - 尾：FUN_6f0db0c0 / FUN_6f0d9180；this+0x70&1 门 -> FUN_6f0d6650（E-0215④ 斜体 0x80 消费同函数对合）
+
+三、发射体 FUN_6f0da870 与字形缓存/栅格接口
+  - 顶点池 FUN_6f0d3560：C3Vector 数组（0xc=12B/顶点），Ordinal_405 重分配，
+    断言串 "AVC3Vector<Tempest>"（0x6fb7df54）
+  - 字形缓存 FUN_6f0d76d0(size, char)：
+      键 = (size<<16)|char（u32 打包）；FUN_6f0ddeb0 探查；
+      命中（node[6]&2）-> 返回 advance = node[7]（float）
+      未命中 -> FUN_6f0e1bb0 + FUN_6f7c1980 / FUN_6f7c1ac0（0x6f7c1xxx = FreeType 包装带，
+      E-0150 身份锚同带；0x40 门）
+  - FUN_6f0d7870 = 同族第二原语（度量/栅格对）
+  - 设备带邻接 FUN_6f0e2da0（字形 quad 落点候选）
+  - 分辨率缩放：fVar22 = 行高 / (this+0x44)+0x1b0 修正——发射体内含全局缩放因子
+
+四、槽66 文本渲染体 FUN_6f0aa2d0 复核（与 E-0111 事实①对合）
+  - this+0x23c 清零；this+0x204 句柄非零 -> FUN_6f04f1a0 释放后清
+  - this+0x1ec 显示串门；次面(+0xb4)其表+0x10 矩形；FUN_6f0be360(1) 门
+  - 与 E-0111 记载字段面（+0x1ec/+0x1f4..1fc/+0xac/+0x218/+0x204）一致
+
+栅格消费接口定案（写码窗 FreeType 刀可直接消费）：
+  缓存键 = (size:16|char:16)；度量 = advance float；绘制 = C3Vector×12B 顶点池 + 设备带；
+  raster 真身 = 0x6f7c1xxx FreeType 包装带（FUN_6f7c1980/6f7c1ac0），身份=E-0150 定案 FreeType 2。
+  重建侧选项：freetype 绑定 crate 实现同级接口，或自实现等价栅格器（决策归写码窗/用户）。
+
+未决沿留：FUN_6f0da870 体中段（字形四边形 UV/颜色装配）未逐句；FUN_6f7c1980/6f7c1ac0 体
+（FreeType 包装层参数面）；Ordinal_506 序号语义命名；TEXTBLOCK 节点全字段。

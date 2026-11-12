@@ -1,0 +1,105 @@
+E-0216 主菜单呈现环整面摘要（Game.dll e04d1716，2026-11-12 取证窗·主菜单预览包班）
+====================================================================================
+
+job/raw 血缘（sha256 前 16 位，全量见 e0216.md）：
+  job-e216a-anchors.json       -> out-...-e216a-anchors-8xm0.json       2af3a068f17d4f34（15 调用）
+  job-e216b-drawfamily.json    -> out-...-e216b-drawfamily-r437.json    6b577116d6713e79（12）
+  job-e216c-rendercore.json    -> out-...-e216c-rendercore-7b09.json    ff54d2fc26faff68（20）
+  job-e216d-family-tail.json   -> out-...-e216d-family-tail-ffuh.json   e41a43b1ea9c28d3（6）
+  job-e216e-quads-init.json    -> out-...-e216e-quads-init-nlqc.json    052c1bf54766adbe（3）
+  job-e216f-reg-backdrop.json  -> out-...-e216f-reg-backdrop-aclq.json  f675800bce1eab4f（3）
+
+一、槽9 渲染主槽 FUN_6f099210（1014B/27 块，vtable 槽9 基实现）
+  - 守卫：this+0xb0 & 3 / & 0x20（可见位族，E-0094 对合）；in_ECX=this，param_1=帧数据指针
+  - 槽46（vt+0xb8）(&out_rect, 帧数据) -> 边界矩形；槽47（vt+0xbc）(&out_inset, &边界, 帧数据) -> 内衬/裁剪
+  - 翻转门：flags & 4 且 flags & 8 -> FUN_6f098690(&u,&v) + FUN_6f78a1d0() +
+    FUN_6f0e3980(设备带, …, 1.0-v, 1.0-u)   <-- UV=1-u/1-v 翻转形（E-0135 未决③ 证据面）
+  - 绘制三元组（flags&3==0 时）：
+      槽11（vt+0x2c）(帧数据[0], 帧数据[1], 帧数据+6)
+      槽12（vt+0x30）()
+      槽13（vt+0x34）()
+  - 帧数据[1] -= DAT_6fbb9e18（帧时差扣减=动画推进）
+  - 子链遍历：this+0x1c 头节点；node+8=兄弟链；node+0xc=子帧对象 -> 递归调子对象 vtable 槽9(param_1)
+  - 尾部裁剪矩形还原
+  - 零静态 callers（纯 vtable 派发）
+
+二、帧数据与触发边
+  - 帧数据结构 = 全局 DAT_6fbb9dcc：[0]=tick(param_2)、[+4]=DAT_6fbb9e14、[+8..0x17]=两个矩形草稿区
+  - FUN_6f09be30（331B，帧率刷新回调，CILayer 优先级 1.0f 层回调）：
+      门 DAT_6fb662e4；装帧数据；FUN_6f0bd6b0 + FUN_6f099150 前置；
+      FPS=1.0/帧数 -> DAT_6fbb9e1c；帧时差 -> DAT_6fbb9e18；
+      (*(*DAT_6fbb9d88 + 0x24))(&DAT_6fbb9dcc)  =  渲染根对象槽9  <-- 主菜单态渲染触发边
+      尾：FUN_6f0996e0 焦点切换（E-0170 对合）
+  - DAT_6fbb9d88 = 渲染根对象全局；xrefs 11 站全在 0x6f099/0x6f09be/0x6f09c 带；
+    写方宿主 = FUN_6f098f50（0x6f098f50-0x6f099140）；渲染根类 vtable=0x6f95a5c0
+    （其槽54 覆写=FUN_6f098f50，即卸载时自摘渲染根）；读 getter=FUN_6f09c9f0（51B）
+
+三、vtable 族与渲染族逐槽体
+  - 槽9 指针（LE 1092096f）.rdata 命中 90+（帧族全谱）；CFrame 基 vtable = 0x6f95a760
+    （槽54=FUN_6f0a1870 "CFrame.cpp" E-0059 锚对合）：
+      槽11=FUN_6f0a2300  槽12=FUN_6f09bac0（空体 return=纯覆写位）  槽13=FUN_6f0a2270
+      槽46=FUN_6f0a20f0  槽47=FUN_6f0a1f80
+  - 渲染根类（0x6f95a5c0）变体：槽11=FUN_6f09bb40  槽13=FUN_6f09baa0（槽12 同基）
+  - 槽11 基体 FUN_6f0a2300：门 this+0x108；矩形缓存写 this+0x130..0x13c；
+    this+0x140!=0 -> FUN_6f190170 -> FUN_6f18f030（背景子件遍历：this+0x1c 链，
+    node+0xd&2 ? 子对象 vtable 槽2() : 槽1(param_1)——CSimpleTexture 族派发）；
+    边框门（this+0x158>0 或 this+0x14c>0）且 FUN_6f0a1480(4)==0 ->
+    FUN_6f0a2aa0/2ae0/1400/1440（边框族：this+0x14c 链表 mask (node+0xc & p1)==p2 ->
+    FUN_6f1914e0=同一子件遍历器尾跳）
+  - 槽13 基体 FUN_6f0a2270：同门 -> FUN_6f0a2800/2840
+  - CButtonFrame 槽11 = FUN_6f0a3680（精灵渲染体，E-0111 定位；体在 e216b raw，UV 消费面）
+
+四、合成编排体 FUN_6f175550（1017B/31 块，主菜单态逐帧呈现编排）
+  GetTickCount + FUN_6f154940 帧时
+  -> FUN_6f0e2df0 present 判定（CGxDevice 虚槽14 + FUN_6f0e2e90；callers 8 站）
+  -> FUN_6f145880 present 请求（DAT_6fb66f30 门写 + FUN_6f1462c0 分支；callers 仅本体与 FUN_6f2b4fd0）
+  -> Ordinal_524(栈开) -> 层遍历一（PTR_LOOP_6fb688f4 链）：每层 clamp 五连 +
+     Ordinal_537(层+0x18 矩形)、Ordinal_534(层+8；node+0x2c&1 跳过)
+  -> FUN_6f0e3ab0 视口查询
+  -> 层遍历二（DAT_6fb688f8 链）：矩形有效（+0x18<+0x20 且 +0x1c<+0x24）->
+     翻转门 node+0x2c&4 -> UV(0,0,1,1)；
+     FUN_6f0e3980(x0,x1,y0,y1,0,1.0) 层背景 quad（CGxDevice 虚槽18 assemble 六参）
+     -> FUN_6f0e39e0 -> FUN_6f0e3970
+     -> FUN_6f0d30f0(x,y,w,h,0,z=500.0f)（层背景固定 z=500）
+     -> FUN_6f0e3940 -> (*(node+0x34))(rect, DAT_6fbe3a3c) = 层回调调用点
+        （FUN_6f09be30 帧率刷新回调在此挂入 -> 触发槽9 帧树渲染）
+  -> 尾：终 quad FUN_6f0e3980(局部矩形…)；分支 DAT_6fbe3a38：
+     0 -> FUN_6f175250 + FUN_6f0e3770；非 0 -> FUN_6f0e3340 + FUN_6f0e3770
+          + FUN_6f174fd0 + FUN_6f175250 + 清 DAT_6fbe3a38；清 DAT_6fbe3a3c
+  - FUN_6f0e3770/6f0e3340/6f0e39e0/6f0e3970/6f0e3940 体在 e216c/e216e raw
+
+五、层插入体 FUN_6f1759d0（CILayer）
+  - Ordinal_401(0x40,"HLAYER") 节点；CILayer::vftable
+  - 字段：+0x30=param_2、+0x2c=in_EDX、+0x28=param_1（优先级 float）、+0x34=param_3（回调指针）、
+    +8..0x14=宿主矩形（in_ECX 缺省 DAT_6f964260）
+  - 排序插入：沿全局链表找 (node+0x28 float <= param_1) 插入点 -> FUN_6f1753f0 挂链；返句柄 FUN_6f04f1c0
+
+六、注册链与驱动宿主（E-0176 未决⑤/⑥ 联动）
+  - FUN_6f175550 零直接 callers；指针常量（LE 5055176f）两站：
+    0x6f17535f（FUN_6f175340 内）= 3×FUN_6f058050(0x6f175550)
+    0x6f17538f（FUN_6f175370 内）= 3×FUN_6f057a80(0x6f175550)
+    —— 反编译器丢弃 push 实参，字节即证；callers = FUN_6f174d50/0x6f174d70（层系统初始化带）
+  - 主循环 FUN_6f05f710 caller 宿主：0x6f05e61b -> FUN_6f05e410（740B，E-0176 未决⑥五连成员）；
+    0x6f05e71c -> FUN_6f05e710（28B 尾跳）
+  - 逐帧更新 FUN_6f2b4fd0 caller 宿主：0x6f2b35a7 -> FUN_6f2b3590（32B）；
+    0x6f2bd94a/0x6f2bd954 -> FUN_6f2bd430（1448B，cinematic/CLoading 带）
+  - 循环注册表 0x6fb688f4/0x6fb688f8 引用站 0x6f0052a0/0x6f9459xx 均 not_in_procedure
+    （.rdata 静态初始化表带——C++ 动态初始化器，非函数体）
+
+七、首帧时序（E-0113 未决③闭合）
+  - FUN_6f028b50（RENDER_INIT）唯一 caller = 0x6f027fb0（GameMain 门控体，E-0039 已档）
+  - 体：FUN_6f023e00 偏好读 -> FUN_6f023ed0(0x48) 一次性门（已置位则整段跳过）->
+    FUN_6f14d380 -> FUN_6f2a2010(0x104) -> 偏好表 0x10/0x11/0x12/0x13/0x14 五读
+    （=E-0005 分辨率/色深/刷新/适配器族）->
+    FUN_6f0e3210(&DAT_6f950d90 静态配置表, 0, 五值) 设备链初始化 ->
+    FUN_6f0e3360 -> FUN_6f14dc60/FUN_6f14de20（窗口创建带，E-0078 域）->
+    FUN_6f025a70(0x48, 1) 写回置位
+  - FUN_6f0e3210 体 = Ordinal_289(0) 门 -> FUN_6f0e3160（总装，E-0139 已档）->
+    FUN_6f0e3360（配置）-> FUN_6f0e94f0（E-0139 已档）->
+    FUN_6f0e3050（清屏 0xff000000，E-0022/E-0142 锚）-> FUN_6f155290；第二 caller=0x6f2a2160（重启链）
+  - 勘误：E-0113 未决③所记「0xe3210」正确 VA=0x6f0e3210（0x6f00e3210 为 32 位越界，
+    本刀 procedure_callers invalid_input 实证）
+
+未决沿留（e0216.md 未决节全列）：CSimpleTexture 子件 vtable 槽1/槽2 逐体；Ordinal_524/525/534/537
+身份（Storm 序号带，建议 Storm 侧 inspect_native_exports 收口）；层遍历一/二两链表语义分界；
+FUN_6f0d30f0 体；DAT_6f950d90 静态配置表内容；渲染根安装体 FUN_6f098f50 体语义。

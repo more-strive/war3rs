@@ -1,0 +1,16 @@
+{
+ "_comment": "E-0217 b——字形绘制原语四体（发射体 callee 谱收口）：6f0d3560/6f0d76d0/6f0d7870（字形缓存/绘制族）+6f0e2da0（设备带邻接——字形 quad 落点）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0d3560",
+     "0x6f0d76d0",
+     "0x6f0d7870",
+     "0x6f0e2da0"
+    ]
+   }
+  }
+ ]
+}

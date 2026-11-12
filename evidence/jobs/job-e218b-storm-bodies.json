@@ -1,0 +1,35 @@
+{
+ "_comment": "E-0218 b——12 引用带宿主 11 体批量反编译+gamedir 缓存三宿主归属（0x1501f303/0x1502246e/0x150236e0 带）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x15007280",
+     "0x15007f10",
+     "0x150088a0",
+     "0x1501ad50",
+     "0x1501b800",
+     "0x1501e2e0",
+     "0x15021350",
+     "0x15028820",
+     "0x1502e940",
+     "0x150301c0",
+     "0x150328f0"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x1501f303" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x1502246e" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x150236e0" }
+  }
+ ]
+}

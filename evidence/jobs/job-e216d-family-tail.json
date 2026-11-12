@@ -1,0 +1,43 @@
+{
+ "_comment": "E-0216 d——渲染族逐槽体+驱动尾：CFrame 基槽11/12/13（6f0a2300/6f09bac0/6f0a2270）+渲染根类变体（6f09bb40/6f09baa0）+边界内衬（6f0a20f0/6f0a1f80）+主循环 caller 宿主（6f05e410/6f05e710）+逐帧更新 caller 宿主（6f2b3590/6f2bd430=E-0176 未决⑤）+循环注册/遍历带归属（6f0052a0/6f94590a）+首帧时序（6f028b50 RENDER_INIT 体+callers/6f00e3210 callers=E-0113 未决③）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0a2300",
+     "0x6f09bac0",
+     "0x6f0a2270",
+     "0x6f09bb40",
+     "0x6f09baa0",
+     "0x6f0a20f0",
+     "0x6f0a1f80",
+     "0x6f05e410",
+     "0x6f05e710",
+     "0x6f2b3590",
+     "0x6f2bd430"
+    ]
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f0052a0" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f94590a" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f028b50" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f028b50" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f00e3210" }
+  }
+ ]
+}

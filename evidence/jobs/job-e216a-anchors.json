@@ -1,0 +1,69 @@
+{
+ "_comment": "E-0216 a——呈现环锚点带：槽9 渲染主槽体+callers/设备带 6f0e3980/帧率刷新回调 6f09be30/层插入 6f1759d0/present 判定链 6f0e2df0→6f145880（主菜单预览包·呈现环取证班，基 7bdd019）",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "provider_id": "ghidra",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f099210" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f099210" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f099210" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0e3980" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0e3980" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f09be30" }
+  },
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f09be30" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fbb9d88" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fbb9e20" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f1759d0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0e2df0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0e2df0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f145880" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f145880" }
+  }
+ ]
+}

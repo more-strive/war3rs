@@ -1,0 +1,30 @@
+{
+ "_comment": "E-0216 e——装饰 quad 发射族+设备初始化+间接注册扫描：帧背景 6f190170（槽11 基 this+0x140 消费）/边框六小体 6f0a2aa0+6f0a2ae0+6f0a1400+6f0a1440+6f0a2800+6f0a2840+样式查询 6f0a1480/设备链初始化 6f0e3210+6f0e3360（E-0113 未决③ 补刀，correct VA）/FUN_6f175550 指针常量扫描（505517 6f LE）找间接注册点/6f0e3210 callers",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f190170",
+     "0x6f0a2aa0",
+     "0x6f0a2ae0",
+     "0x6f0a1400",
+     "0x6f0a1440",
+     "0x6f0a2800",
+     "0x6f0a2840",
+     "0x6f0a1480",
+     "0x6f0e3210",
+     "0x6f0e3360"
+    ]
+   }
+  },
+  {
+   "tool": "search_bytes",
+   "args": { "pattern": "5055176f", "limit": 50 }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0e3210" }
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "_comment": "E-0217 a——文本栅格消费尾段（E-0111 骨架之上）：TEXTBLOCK 字体带 6f17f6e0/逐行执行器 6f0d7e30/发射体 6f0da870+callees（glyph 绘制原语去向）/测宽对 6f0db5c0+6f0db920/断行 6f0d8e40/CTextFrame 槽11 6f0a9d70 与槽66 6f0aa2d0 复核（交叉对拍 E-0111）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f17f6e0",
+     "0x6f0d7e30",
+     "0x6f0da870",
+     "0x6f0db5c0",
+     "0x6f0db920",
+     "0x6f0d8e40"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callees",
+   "args": { "procedure": "0x6f0da870" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0a9d70" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0aa2d0" }
+  }
+ ]
+}

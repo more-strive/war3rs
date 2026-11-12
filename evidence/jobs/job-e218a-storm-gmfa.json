@@ -1,0 +1,65 @@
+{
+ "_comment": "E-0218 a——R1 尾段（Storm.dll）：open storm127（切目标，事后切回 game127 归还共享会话）+12 处 GetModuleFileNameA 引用带逐句归属（RVAs 来自 E-0180 事实⑨）+gamedir 懒建缓存 0x1504c330 xrefs（E-0093 锚）",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Storm.dll",
+    "provider_id": "ghidra",
+    "snapshot_path": "D:/tools/rea-snapshots/storm127.snapshot"
+   }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x150072ed" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x15007bea" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x15007f57" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x15008934" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x1501ad82" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x1501b82d" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x1501e327" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x1502148c" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x15028835" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x1502eb06" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x150302aa" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x15032927" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x1504c330" }
+  }
+ ]
+}

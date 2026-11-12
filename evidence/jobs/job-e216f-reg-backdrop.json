@@ -1,0 +1,24 @@
+{
+ "_comment": "E-0216 f——注册 thunk+精灵发射真身：FUN_6f175550 指针持有体 6f175340+6f175370（体+callers=主循环间接边收口）/帧背景真身 6f18f030/边框发射真身 6f1914e0（0x6f19 带 quad 发射族）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f175340",
+     "0x6f175370",
+     "0x6f18f030",
+     "0x6f1914e0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f175340" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f175370" }
+  }
+ ]
+}

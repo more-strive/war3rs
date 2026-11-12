@@ -1,0 +1,53 @@
+{
+ "_comment": "E-0216 b——呈现编排+渲染族：层遍历器 6f175550（设备带/present 双消费方）/槽9 vtable 定位（search LE 1092096f）/翻转对 6f098690+6f78a1d0/设备带第三消费方 6f3bb8c0/帧数据前置 6f099150+6f0bd6b0/DAT_6fbb9d88 写方归属/CButtonFrame 槽11 精灵渲染 6f0a3680（UV 方向 E-0135 未决③）",
+ "calls": [
+  {
+   "tool": "procedure_info",
+   "args": { "procedure": "0x6f175550" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f175550" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f175550" }
+  },
+  {
+   "tool": "search_bytes",
+   "args": { "pattern": "1092096f", "limit": 100 }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f098690" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f78a1d0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f3bb8c0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f099150" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0bd6b0" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f09904c" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f09c9f3" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0a3680" }
+  }
+ ]
+}

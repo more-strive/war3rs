@@ -1,0 +1,85 @@
+{
+ "_comment": "E-0216 c——呈现核：CFrame 基 vtable 定位（两候选直读 256B，验槽54=6f0a1870）/渲染根安装体 6f098f50+getter 6f09c9f0/present 族 6f0e3770+6f0e3340/设备带伴族 6f0e39e0+6f0e3970+6f0e3940+6f0d30f0/尾处理 6f175250+6f174fd0/帧时 6f154940/循环注册表 xrefs 6fb688f4+6fb688f8/主循环与逐帧更新 caller 宿主归属×5（E-0176 未决⑤）",
+ "calls": [
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f95a5c0", "length": 256 }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f95a760", "length": 256 }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f098f50" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f09c9f0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0e3770" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0e3340" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0e39e0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0e3970" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0e3940" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f0d30f0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f175250" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f174fd0" }
+  },
+  {
+   "tool": "procedure_pseudo_code",
+   "args": { "procedure": "0x6f154940" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fb688f4" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6fb688f8" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f05e61b" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f05e71c" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f2b35a7" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f2bd94a" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f2bd954" }
+  }
+ ]
+}

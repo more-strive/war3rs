@@ -1,0 +1,27 @@
+{
+ "_comment": "E-0218 c——GMFA thunk 权威定位（E-0180 12 地址清单与宿主体不匹配，改走导入 thunk 直查）+gamedir 三宿主小体（1501f2f0/15022460/150236c0，E-0093 锚）+尾调用 open_binary 归还 game127 共享热会话",
+ "calls": [
+  {
+   "tool": "search_procedures",
+   "args": { "pattern": "GetModuleFileName", "mode": "literal" }
+  },
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x1501f2f0",
+     "0x15022460",
+     "0x150236c0"
+    ]
+   }
+  },
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "E:/MigratedData/WorkCode/CodeGame/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll",
+    "provider_id": "ghidra",
+    "snapshot_path": "D:/tools/rea-snapshots/game127.snapshot"
+   }
+  }
+ ]
+}
