@@ -280,3 +280,85 @@ pub fn build_sample() -> Vec<u8> {
     out.extend_from_slice(&payload);
     out
 }
+
+// ===== 写侧构造器（刀10；FUN_6f2f2c40/FUN_6f2f2a80 写序的产品面） =====
+
+/// w3g 容器构造器（存储态块——写侧 deflate 泵〔FUN_6f78a4a0〕无产品实现，
+/// usize==csize 存储态读侧合法〔FUN_6f2240 usize≥csize 允许〕；压缩块沿留）。
+#[derive(Debug, Default)]
+pub struct W3gBuilder {
+    blocks: Vec<Vec<u8>>,
+    /// +0x3c 写侧 store+0x23c（默认 0）。
+    field3c: u32,
+    /// 构建旗标位（+0x1c74 非零写侧语义→build|0x80000000；默认 0）。
+    build_flag: bool,
+}
+
+impl W3gBuilder {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 附加一个存储态块（数据即明文；usize==csize）。
+    pub fn push_stored(&mut self, data: &[u8]) {
+        self.blocks.push(data.to_vec());
+    }
+
+    /// +0x3c 域（store+0x23c）。
+    pub fn field3c(&mut self, v: u32) -> &mut Self {
+        self.field3c = v;
+        self
+    }
+
+    /// 构建旗标位（+0x1c74 非零 → `0x17ab|0x8000_0000`）。
+    pub fn build_flag(&mut self, on: bool) -> &mut Self {
+        self.build_flag = on;
+        self
+    }
+
+    /// 落盘序（FUN_6f2f3050 游标初值 0x44=头先行 → FUN_6f2f2a80 逐块目录项+数据
+    /// → FUN_6f2f2c40 头落盘）：头 0x44B + 每块 {8B 目录项 + csize B}。
+    pub fn build(&self, magic: u32) -> Vec<u8> {
+        let build = if self.build_flag {
+            BUILD | 0x8000_0000
+        } else {
+            BUILD
+        };
+        let data_pos = 0x44 + self.blocks.iter().map(|b| 8 + b.len()).sum::<usize>();
+        let mut h = [0u8; 0x44];
+        h[..0x1c].copy_from_slice(&HEADER_PREFIX);
+        fn put(h: &mut [u8; 0x44], o: usize, v: u32) {
+            h[o..o + 4].copy_from_slice(&v.to_le_bytes());
+        }
+        put(&mut h, 0x1c, KIND_TFT);
+        put(&mut h, 0x20, data_pos as u32);
+        put(&mut h, 0x24, 1);
+        // +0x28 = 展开量合计（写侧 store+0x10）。
+        put(
+            &mut h,
+            0x28,
+            self.blocks.iter().map(|b| b.len() as u32).sum(),
+        );
+        put(&mut h, 0x2c, self.blocks.len() as u32);
+        put(&mut h, 0x30, magic);
+        put(&mut h, 0x34, VERSION);
+        put(&mut h, 0x38, build);
+        put(&mut h, 0x3c, self.field3c);
+        let head_crc = crc32(&h); // +0x40 清零窗
+        put(&mut h, 0x40, head_crc);
+        let mut out = Vec::with_capacity(data_pos);
+        out.extend_from_slice(&h);
+        for b in &self.blocks {
+            let mut entry = [0u8; 8];
+            entry[0..2].copy_from_slice(&(b.len() as u16).to_le_bytes());
+            entry[2..4].copy_from_slice(&(b.len() as u16).to_le_bytes());
+            let entry_crc16 = fold16(crc32(&entry));
+            let data_crc16 = fold16(crc32(b));
+            let chk = ((data_crc16 as u32) << 16) | entry_crc16 as u32;
+            entry[4..8].copy_from_slice(&chk.to_le_bytes());
+            out.extend_from_slice(&entry);
+            out.extend_from_slice(b);
+        }
+        out
+    }
+}

@@ -174,3 +174,36 @@ fn parse_struct_shape() {
     let r2 = parse(&build_sample()).unwrap();
     assert_eq!(r, r2);
 }
+
+/// 刀10：写侧构造器 round-trip——builder→parse 全字段闭环+严格读侧接受。
+#[test]
+fn builder_roundtrip() {
+    use war3::replay::{parse, W3gBuilder, KIND_TFT, MAGIC_PX3W, VERSION};
+    // 两块（块数≥2 真档形态）+旗标位+field3c。
+    let blob = {
+        let mut b = W3gBuilder::new();
+        b.push_stored(&[0x75u8, 0x01, 0xaa]); // ArrowKey 命令流样本
+        b.push_stored(&(0..64u8).collect::<Vec<_>>());
+        b.field3c(7);
+        b.build_flag(true);
+        b.build(MAGIC_PX3W)
+    };
+    let r = parse(&blob).expect("构造容器须过严格读侧");
+    assert_eq!(r.header.kind, KIND_TFT);
+    assert_eq!(r.header.sub_kind, 1);
+    assert_eq!(r.header.magic, MAGIC_PX3W);
+    assert_eq!(r.header.version, VERSION);
+    assert_eq!(r.header.build, 0x8000_17ab, "旗标位形态");
+    assert_eq!(r.header.field3c, 7);
+    assert_eq!(r.header.n_blocks, 2);
+    assert_eq!(r.header.data_pos as usize, blob.len(), "pos=尾位置");
+    assert_eq!(r.header.field28 as usize, 3 + 64, "展开量合计");
+    assert_eq!(r.blocks.len(), 2);
+    assert!(r.blocks.iter().all(|b| b.entry.is_stored()));
+    assert_eq!(r.blocks[0].plain().unwrap(), vec![0x75u8, 0x01, 0xaa]);
+    assert_eq!(r.blocks[1].plain().unwrap(), (0..64u8).collect::<Vec<u8>>());
+    // 篡改即拒（头 CRC 门）。
+    let mut bad = blob.clone();
+    bad[0x34] ^= 0xff;
+    assert!(parse(&bad).is_err());
+}
