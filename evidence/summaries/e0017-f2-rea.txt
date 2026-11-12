@@ -1,0 +1,750 @@
+E-0017 F2 REA 消化（parse_e0017_f2.py v1；源 raw 三份在 evidence/raw/）
+目标断言：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+========================================================================
+== e17a 帧树装配批（batch 5 体 + 6f0a26b0/6f09d2b0 callers）
+== raw: out-20261111234944-e17a-frametree-c504.json
+   raw sha256=43b8240c0f1e1f2f11f8b2b9b5acb04d1ffc3c0598cf884c7470f71353940ddf
+  -- open_binary ['D:/code/GameCode/war3rs/evidence/snapshots/game127.snapshot'] ev=None
+  [OK] batch_decompile subject sha256==Game.dll（['0x6f0a26b0', '0x6f09d2b0', '0x6f071cf0', '0x6f04d150', '0x6f096e00']）
+  -- batch_decompile ["['0x6f0a26b0', '0x6f09d2b0', '0x6f071cf0', '0x6f04d150', '0x6f096e00']"] ev=None
+     batch: 5 项，聚合={}
+    == 0x6f0a26b0（17 行伪码）==
+  | 
+  | void FUN_6f0a26b0(float param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   int in_ECX;
+  |   
+  |   if (2.3841858e-07 <= ABS(param_1 - *(float *)(in_ECX + 0x60))) {
+  |     FUN_6f0bd7e0(param_1);
+  |     for (iVar1 = *(int *)(in_ECX + -0x98); 0 < iVar1; iVar1 = *(int *)(iVar1 + 8)) {
+  |       (**(code **)(*(int *)(*(int *)(iVar1 + 0xc) + 0xb4) + 0x14))(param_1);
+  |     }
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f09d2b0（51 行伪码）==
+  | 
+  | void FUN_6f09d2b0(int param_1,int param_2,int param_3)
+  | 
+  | {
+  |   int *piVar1;
+  |   undefined4 *puVar2;
+  |   int iVar3;
+  |   int in_ECX;
+  |   
+  |   if ((param_3 != 0) && (*(int *)(in_ECX + 0x20) != 0)) {
+  |     FUN_6f09c840(in_ECX);
+  |   }
+  |   if (param_1 != 0) {
+  |     *(int *)(param_1 + 4) = *(int *)(param_1 + 4) + 1;
+  |   }
+  |   puVar2 = *(undefined4 **)(in_ECX + 0x20);
+  |   if (puVar2 != (undefined4 *)0x0) {
+  |     piVar1 = puVar2 + 1;
+  |     *piVar1 = *piVar1 + -1;
+  |     if (*piVar1 == 0) {
+  |       (**(code **)*puVar2)();
+  |     }
+  |   }
+  |   *(int *)(in_ECX + 0x20) = param_1;
+  |   if (param_1 != 0) {
+  |     FUN_6f09ca50(*(undefined1 *)(param_1 + 0xac),0);
+  |   }
+  |   if (*(int *)(in_ECX + 0x20) == 0) {
+  |     if (param_2 != 0) {
+  |       FUN_6f0984e0();
+  |     }
+  |     DAT_6fbb9e18 = 0;
+  |     return;
+  |   }
+  |   FUN_6f098390(in_ECX);
+  |   iVar3 = *(int *)(in_ECX + 0x20);
+  |   *(uint *)(in_ECX + 0xb0) =
+  |        *(uint *)(in_ECX + 0xb0) ^
+  |        ((uint)((*(byte *)(iVar3 + 0xb0) & 3) != 0) * 2 ^ *(uint *)(in_ECX + 0xb0)) & 2;
+  |   if ((iVar3 != 0) && (((*(byte *)(iVar3 + 0xc) & 8) != 0 || (iVar3 = FUN_6f098780(8), iVar3 != 0)))
+  |      ) {
+  |     DAT_6fbb9e18 = 0;
+  |     *(uint *)(in_ECX + 0xc) = *(uint *)(in_ECX + 0xc) | *(uint *)(in_ECX + 0x10) | 0x40;
+  |     return;
+  |   }
+  |   DAT_6fbb9e18 = 0;
+  |   *(uint *)(in_ECX + 0xc) = *(uint *)(in_ECX + 0xc) & 0xffffffbf | *(uint *)(in_ECX + 0x10);
+  |   return;
+  | }
+  | 
+    == 0x6f071cf0（48 行伪码）==
+  | 
+  | void FUN_6f071cf0(int param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   uint uVar2;
+  |   int *piVar3;
+  |   int in_ECX;
+  |   int *piVar4;
+  |   int *piVar5;
+  |   
+  |   if (param_1 != 0) {
+  |     piVar3 = (int *)FUN_6f04d150(0,s___AUCHILDNODE___6fb7c228,0xfffffffe);
+  |     if (piVar3 == (int *)0x0) {
+  |       piVar5 = (int *)(in_ECX + 0x40);
+  |     }
+  |     else {
+  |       *piVar3 = 0;
+  |       piVar3[1] = 0;
+  |       piVar3[2] = 0;
+  |       piVar3[3] = 0;
+  |       piVar5 = piVar3;
+  |     }
+  |     iVar1 = *piVar5;
+  |     if (iVar1 != 0) {
+  |       uVar2 = piVar5[1];
+  |       if ((int)uVar2 < 1) {
+  |         piVar4 = (int *)~uVar2;
+  |       }
+  |       else {
+  |         piVar4 = (int *)((int)piVar5 + (uVar2 - *(int *)(iVar1 + 4)));
+  |       }
+  |       *piVar4 = iVar1;
+  |       *(int *)(*piVar5 + 4) = piVar5[1];
+  |       *piVar5 = 0;
+  |       piVar5[1] = 0;
+  |     }
+  |     iVar1 = *(int *)(in_ECX + 0x40);
+  |     *piVar5 = iVar1;
+  |     piVar5[1] = *(int *)(iVar1 + 4);
+  |     *(int **)(iVar1 + 4) = piVar3;
+  |     *(int **)(in_ECX + 0x40) = piVar5;
+  |     piVar3[3] = param_1;
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f04d150（52 行伪码）==
+  | 
+  | size_t * FUN_6f04d150(int param_1,char *param_2,undefined4 param_3)
+  | 
+  | {
+  |   undefined4 uVar1;
+  |   char *pcVar2;
+  |   size_t *psVar3;
+  |   size_t *psVar4;
+  |   size_t *in_ECX;
+  |   size_t *psVar5;
+  |   uint uVar6;
+  |   
+  |   if (in_ECX[1] == 1) {
+  |     param_2 = (char *)0x0;
+  |     param_3 = 0;
+  |   }
+  |   if (in_ECX[4] == 0) {
+  |     uVar1 = 0x98;
+  |     if (param_2 != (char *)0x0) {
+  |       uVar1 = param_3;
+  |     }
+  |     pcVar2 = "CDataAllocator.cpp";
+  |     if (param_2 != (char *)0x0) {
+  |       pcVar2 = param_2;
+  |     }
+  |     psVar3 = (size_t *)Ordinal_401(*in_ECX * in_ECX[1] + 4,pcVar2,uVar1,0);
+  |     uVar6 = 0;
+  |     psVar4 = psVar3 + 1;
+  |     in_ECX[4] = (size_t)psVar4;
+  |     psVar5 = psVar4;
+  |     if (in_ECX[1] != 1) {
+  |       do {
+  |         uVar6 = uVar6 + 1;
+  |         psVar4 = (size_t *)(*in_ECX + (int)psVar5);
+  |         *psVar5 = (size_t)psVar4;
+  |         psVar5 = psVar4;
+  |       } while (uVar6 < in_ECX[1] - 1);
+  |     }
+  |     *psVar4 = 0;
+  |     *psVar3 = in_ECX[3];
+  |     in_ECX[3] = (size_t)psVar3;
+  |   }
+  |   psVar4 = (size_t *)in_ECX[4];
+  |   in_ECX[4] = *psVar4;
+  |   if (param_1 != 0) {
+  |     memset(psVar4,0,*in_ECX);
+  |   }
+  |   in_ECX[2] = in_ECX[2] + 1;
+  |   return psVar4;
+  | }
+  | 
+    == 0x6f096e00（31 行伪码）==
+  | 
+  | void FUN_6f096e00(void)
+  | 
+  | {
+  |   undefined4 *puVar1;
+  |   undefined4 *in_ECX;
+  |   
+  |   puVar1 = in_ECX + 2;
+  |   *in_ECX = TSHashTable<SHORTCUTREGNODE,HASHKEY_NONE>::vftable;
+  |   *puVar1 = 0;
+  |   in_ECX[3] = 0;
+  |   *puVar1 = puVar1;
+  |   in_ECX[1] = 0xdddddddd;
+  |   in_ECX[3] = ~(uint)puVar1;
+  |   in_ECX[5] = 0;
+  |   in_ECX[6] = 0;
+  |   in_ECX[7] = 0;
+  |   in_ECX[8] = 0;
+  |   in_ECX[4] = 0;
+  |   if (in_ECX[1] != 0xc) {
+  |     FUN_6f09daf0();
+  |     puVar1 = in_ECX + 2;
+  |     in_ECX[1] = 0xc;
+  |     *puVar1 = puVar1;
+  |     in_ECX[3] = ~(uint)puVar1;
+  |   }
+  |   in_ECX[9] = 0xffffffff;
+  |   return;
+  | }
+  | 
+  [OK] procedure_callers subject sha256==Game.dll（0x6f0a26b0）
+  -- procedure_callers ['0x6f0a26b0'] ev=None
+     callers(3): 0x6f0a0b80 0x6f0a39a0 0x6f0aa030
+  [OK] procedure_callers subject sha256==Game.dll（0x6f09d2b0）
+  -- procedure_callers ['0x6f09d2b0'] ev=None
+     callers(15): 0x6f097050 0x6f098f50 0x6f0991a0 0x6f09c880 0x6f0b3df0 0x6f0b4280 0x6f0c9a30 0x6f0c9b40 0x6f2b7560 0x6f2cfbc0 0x6f2e8470 0x6f2e8e60 0x6f2eac70 0x6f2eae90 0x6f2eb500
+
+========================================================================
+== e17b CBattleNetGateways 面（6f2f08a0/6f2b6d90 callers + batch 7 体）
+== raw: out-20261111234959-e17b-gateways-q5vo.json
+   raw sha256=365604fa9601f09e9efbd89bf6571ad2b5214434faab3d223416cf3ae659d3bb
+  -- open_binary ['D:/code/GameCode/war3rs/evidence/snapshots/game127.snapshot'] ev=None
+  [OK] procedure_callers subject sha256==Game.dll（0x6f2f08a0）
+  -- procedure_callers ['0x6f2f08a0'] ev=None
+     callers(1): 0x6f2a7e20
+  [OK] procedure_callers subject sha256==Game.dll（0x6f2b6d90）
+  -- procedure_callers ['0x6f2b6d90'] ev=None
+     callers(1): 0x6f2f0560
+  [OK] batch_decompile subject sha256==Game.dll（['0x6f2a4890', '0x6f2a47b0', '0x6f2ac7b0', '0x6f04d380', '0x6f04de90', '0x6f2a9e90', '0x6f2ac600']）
+  -- batch_decompile ["['0x6f2a4890', '0x6f2a47b0', '0x6f2ac7b0', '0x6f04d380', '0x6f04de90', '0x6f2a9e90', '0x6f2ac600']"] ev=None
+     batch: 7 项，聚合={}
+    == 0x6f2a4890（24 行伪码）==
+  | 
+  | void FUN_6f2a4890(void)
+  | 
+  | {
+  |   undefined4 uVar1;
+  |   int in_ECX;
+  |   int in_EDX;
+  |   char local_18 [16];
+  |   uint local_8;
+  |   
+  |   local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  |   FUN_6f04dcb0(local_18,0x10);
+  |   if ((*(uint *)(in_ECX + 0x14) <= *(uint *)(in_ECX + 0x10)) && (local_18[0] != '\0')) {
+  |     uVar1 = Ordinal_575(local_18);
+  |     **(undefined4 **)(in_EDX + 4) = uVar1;
+  |     FUN_6f771125();
+  |     return;
+  |   }
+  |   *(uint *)(in_ECX + 0x14) = *(uint *)(in_ECX + 0x10) + 1;
+  |   FUN_6f771125();
+  |   return;
+  | }
+  | 
+    == 0x6f2a47b0（24 行伪码）==
+  | 
+  | void FUN_6f2a47b0(void)
+  | 
+  | {
+  |   undefined4 uVar1;
+  |   int in_ECX;
+  |   int in_EDX;
+  |   char local_18 [16];
+  |   uint local_8;
+  |   
+  |   local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  |   FUN_6f04dcb0(local_18,0x10);
+  |   if ((*(uint *)(in_ECX + 0x14) <= *(uint *)(in_ECX + 0x10)) && (local_18[0] != '\0')) {
+  |     uVar1 = Ordinal_575(local_18);
+  |     **(undefined4 **)(in_EDX + 4) = uVar1;
+  |     FUN_6f771125();
+  |     return;
+  |   }
+  |   *(uint *)(in_ECX + 0x14) = *(uint *)(in_ECX + 0x10) + 1;
+  |   FUN_6f771125();
+  |   return;
+  | }
+  | 
+    == 0x6f2ac7b0（38 行伪码）==
+  | 
+  | void FUN_6f2ac7b0(void)
+  | 
+  | {
+  |   char *pcVar1;
+  |   uint uVar2;
+  |   int in_ECX;
+  |   int in_EDX;
+  |   
+  |   pcVar1 = (char *)(in_EDX + 4);
+  |   FUN_6f04dcb0(pcVar1,0x100);
+  |   if (*(uint *)(in_ECX + 0x10) < *(uint *)(in_ECX + 0x14)) {
+  |     *pcVar1 = '\0';
+  |   }
+  |   uVar2 = *(uint *)(in_ECX + 0x10);
+  |   if ((*(uint *)(in_ECX + 0x14) <= uVar2) && (*pcVar1 != '\0')) {
+  |     FUN_6f2a4820();
+  |     if (*(uint *)(in_ECX + 0x10) < *(uint *)(in_ECX + 0x14)) {
+  |       return;
+  |     }
+  |     pcVar1 = (char *)(in_EDX + 0x104);
+  |     FUN_6f04dcb0(pcVar1,0x100);
+  |     if (*(uint *)(in_ECX + 0x10) < *(uint *)(in_ECX + 0x14)) {
+  |       *pcVar1 = '\0';
+  |     }
+  |     uVar2 = *(uint *)(in_ECX + 0x10);
+  |     if (uVar2 < *(uint *)(in_ECX + 0x14)) {
+  |       return;
+  |     }
+  |     if (*pcVar1 != '\0') {
+  |       return;
+  |     }
+  |   }
+  |   *(uint *)(in_ECX + 0x14) = uVar2 + 1;
+  |   return;
+  | }
+  | 
+    == 0x6f04d380（17 行伪码）==
+  | 
+  | void FUN_6f04d380(undefined1 *param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   int in_ECX;
+  |   
+  |   iVar1 = FUN_6f04d310(*(undefined4 *)(in_ECX + 0x14),1);
+  |   if (iVar1 != 0) {
+  |     *param_1 = *(undefined1 *)
+  |                 ((*(int *)(in_ECX + 4) - *(int *)(in_ECX + 8)) + *(int *)(in_ECX + 0x14));
+  |     *(int *)(in_ECX + 0x14) = *(int *)(in_ECX + 0x14) + 1;
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f04de90（16 行伪码）==
+  | 
+  | void FUN_6f04de90(int *param_1,undefined4 *param_2,int *param_3)
+  | 
+  | {
+  |   if ((*param_3 != 0) && (*param_1 != 0)) {
+  |     Ordinal_403(*param_1,
+  |                 "d:\\buildserver\\3\\work-git\\warcraft3-repository\\engine\\source\\base\\CDataStore.h"
+  |                 ,0x10a,0);
+  |   }
+  |   *param_1 = 0;
+  |   *param_2 = 0;
+  |   *param_3 = 0;
+  |   return;
+  | }
+  | 
+    == 0x6f2a9e90（13 行伪码）==
+  | 
+  | void FUN_6f2a9e90(void)
+  | 
+  | {
+  |   int in_ECX;
+  |   
+  |   if (*(int *)(in_ECX + 8) != 0) {
+  |     Ordinal_403(*(int *)(in_ECX + 8),s___AUGATEWAY___6fb89c64,0xfffffffe,0);
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f2ac600（14 行伪码）==
+  | 
+  | void FUN_6f2ac600(int param_1)
+  | 
+  | {
+  |   int in_ECX;
+  |   
+  |   if (in_ECX != param_1) {
+  |     FUN_6f2e47e0(*(undefined4 *)(param_1 + 4),*(undefined4 *)(param_1 + 8));
+  |   }
+  |   *(undefined4 *)(in_ECX + 0xc) = *(undefined4 *)(param_1 + 0xc);
+  |   return;
+  | }
+  | 
+
+========================================================================
+== e17c 挂接/alpha/CDataStore 追补（batch 9 体 + 6f098390/6f04dcb0 callers + 6f0a26b0 汇编）
+== raw: out-20261111235259-e17c-attach-alpha-fqs3.json
+   raw sha256=a1caa0c64b4d7df85486bd1bc60888ad83675d954563b538e07905adfe304413
+  -- open_binary ['D:/code/GameCode/war3rs/evidence/snapshots/game127.snapshot'] ev=None
+  [OK] batch_decompile subject sha256==Game.dll（['0x6f098390', '0x6f09c840', '0x6f0bd7e0', '0x6f0a39a0', '0x6f0aa030', '0x6f2a4820', '0x6f04dcb0', '0x6f04d310', '0x6f098780']）
+  -- batch_decompile ["['0x6f098390', '0x6f09c840', '0x6f0bd7e0', '0x6f0a39a0', '0x6f0aa030', '0x6f2a4820', '0x6f04dcb0', '0x6f04d310', '0x6f098780']"] ev=None
+     batch: 9 项，聚合={}
+    == 0x6f098390（100 行伪码）==
+  | 
+  | void FUN_6f098390(int param_1)
+  | 
+  | {
+  |   uint uVar1;
+  |   undefined4 *puVar2;
+  |   undefined4 *puVar3;
+  |   int iVar4;
+  |   int in_ECX;
+  |   int *piVar5;
+  |   int *piVar6;
+  |   int iVar7;
+  |   
+  |   iVar7 = 0;
+  |   iVar4 = *(int *)(in_ECX + 0x1c);
+  |   while( true ) {
+  |     if (iVar4 < 1) {
+  |       puVar3 = (undefined4 *)FUN_6f04d150(1,s___AULAYERNODE_CLayer___6fb7cc00,0xfffffffe);
+  |       if (puVar3 == (undefined4 *)0x0) {
+  |         piVar6 = (int *)(in_ECX + 0x18);
+  |       }
+  |       else {
+  |         piVar6 = puVar3 + 1;
+  |         *piVar6 = 0;
+  |         puVar3[2] = 0;
+  |         *puVar3 = CLayer::LAYERNODE::vftable;
+  |         puVar3[3] = 0;
+  |       }
+  |       iVar4 = *piVar6;
+  |       if (iVar4 != 0) {
+  |         uVar1 = piVar6[1];
+  |         if ((int)uVar1 < 1) {
+  |           piVar5 = (int *)~uVar1;
+  |         }
+  |         else {
+  |           piVar5 = (int *)((int)piVar6 + (uVar1 - *(int *)(*piVar6 + 4)));
+  |           iVar4 = *piVar6;
+  |         }
+  |         *piVar5 = iVar4;
+  |         *(int *)(*piVar6 + 4) = piVar6[1];
+  |         *piVar6 = 0;
+  |         piVar6[1] = 0;
+  |       }
+  |       iVar4 = *(int *)(in_ECX + 0x18);
+  |       *piVar6 = iVar4;
+  |       piVar6[1] = *(int *)(iVar4 + 4);
+  |       *(undefined4 **)(iVar4 + 4) = puVar3;
+  |       *(int **)(in_ECX + 0x18) = piVar6;
+  |       if (param_1 != 0) {
+  |         *(int *)(param_1 + 4) = *(int *)(param_1 + 4) + 1;
+  |       }
+  |       puVar2 = (undefined4 *)puVar3[3];
+  |       if (puVar2 != (undefined4 *)0x0) {
+  |         piVar6 = puVar2 + 1;
+  |         *piVar6 = *piVar6 + -1;
+  |         if (*piVar6 == 0) {
+  |           (**(code **)*puVar2)();
+  |         }
+  |       }
+  |       puVar3[3] = param_1;
+  |       FUN_6f09c7e0();
+  |       if (iVar7 != 0) {
+  |         if (puVar3 == (undefined4 *)0x0) {
+  |           piVar6 = (int *)(in_ECX + 0x18);
+  |         }
+  |         else {
+  |           piVar6 = puVar3 + 1;
+  |         }
+  |         iVar4 = *piVar6;
+  |         if (iVar4 != 0) {
+  |           uVar1 = piVar6[1];
+  |           if ((int)uVar1 < 1) {
+  |             piVar5 = (int *)~uVar1;
+  |           }
+  |           else {
+  |             piVar5 = (int *)((int)piVar6 + (uVar1 - *(int *)(iVar4 + 4)));
+  |           }
+  |           *piVar5 = iVar4;
+  |           *(int *)(*piVar6 + 4) = piVar6[1];
+  |           *piVar6 = 0;
+  |           piVar6[1] = 0;
+  |         }
+  |         iVar4 = *(int *)(iVar7 + 4);
+  |         *piVar6 = iVar4;
+  |         piVar6[1] = *(int *)(iVar4 + 4);
+  |         *(undefined4 **)(iVar4 + 4) = puVar3;
+  |         *(int **)(iVar7 + 4) = piVar6;
+  |       }
+  |       return;
+  |     }
+  |     if (*(int *)(iVar4 + 0xc) == param_1) break;
+  |     if ((iVar7 == 0) && (*(int *)(param_1 + 0xa8) < *(int *)(*(int *)(iVar4 + 0xc) + 0xa8))) {
+  |       iVar7 = iVar4;
+  |     }
+  |     iVar4 = *(int *)(iVar4 + 8);
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f09c840（22 行伪码）==
+  | 
+  | void FUN_6f09c840(int param_1)
+  | 
+  | {
+  |   int in_ECX;
+  |   undefined4 *puVar1;
+  |   
+  |   puVar1 = *(undefined4 **)(in_ECX + 0x1c);
+  |   if (0 < (int)puVar1) {
+  |     while (puVar1[3] != param_1) {
+  |       puVar1 = (undefined4 *)puVar1[2];
+  |       if ((int)puVar1 < 1) {
+  |         return;
+  |       }
+  |     }
+  |     (**(code **)*puVar1)(0);
+  |     FUN_6f04d1f0(puVar1,0,0);
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f0bd7e0（16 行伪码）==
+  | 
+  | void FUN_6f0bd7e0(float param_1)
+  | 
+  | {
+  |   int in_ECX;
+  |   
+  |   if (2.3841858e-07 <= ABS(param_1 - *(float *)(in_ECX + 0x60))) {
+  |     *(undefined4 *)(in_ECX + 0x54) = 0;
+  |     *(float *)(in_ECX + 0x60) = param_1;
+  |     FUN_6f0bd630();
+  |     return;
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f0a39a0（14 行伪码）==
+  | 
+  | void FUN_6f0a39a0(float param_1)
+  | 
+  | {
+  |   int in_ECX;
+  |   
+  |   if (2.3841858e-07 <= ABS(param_1 - *(float *)(in_ECX + 0x60))) {
+  |     FUN_6f0a26b0(param_1);
+  |     FUN_6f0a3b40(*(undefined4 *)(in_ECX + 0xe8));
+  |   }
+  |   return;
+  | }
+  | 
+    == 0x6f0aa030（33 行伪码）==
+  | 
+  | void FUN_6f0aa030(float param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   uint uVar2;
+  |   undefined4 uVar3;
+  |   int in_ECX;
+  |   uint uVar4;
+  |   float10 fVar5;
+  |   float fVar6;
+  |   
+  |   iVar1 = FUN_6f0999b0();
+  |   if (iVar1 != 0) {
+  |     fVar5 = (float10)FUN_6f0999d0();
+  |     fVar6 = *(float *)(in_ECX + 0x60);
+  |     uVar2 = FUN_6f17fa10();
+  |     uVar4 = (uint)((uVar2 & 1) != 0);
+  |     if ((uVar2 & 2) != 0) {
+  |       uVar4 = uVar4 | 2;
+  |     }
+  |     fVar6 = (float)(fVar5 / (float10)fVar6) * param_1;
+  |     uVar3 = FUN_6f17fa30(fVar6,uVar4);
+  |     FUN_6f09ce60(uVar3,fVar6,uVar4);
+  |   }
+  |   *(undefined4 *)(in_ECX + 0x178) = 1;
+  |   *(undefined4 *)(in_ECX + 0x17c) = 1;
+  |   *(undefined4 *)(in_ECX + 0x188) = 1;
+  |   FUN_6f0a26b0(param_1);
+  |   return;
+  | }
+  | 
+    == 0x6f2a4820（24 行伪码）==
+  | 
+  | void FUN_6f2a4820(void)
+  | 
+  | {
+  |   undefined4 uVar1;
+  |   int in_ECX;
+  |   int in_EDX;
+  |   char local_18 [16];
+  |   uint local_8;
+  |   
+  |   local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  |   FUN_6f04dcb0(local_18,0x10);
+  |   if ((*(uint *)(in_ECX + 0x14) <= *(uint *)(in_ECX + 0x10)) && (local_18[0] != '\0')) {
+  |     uVar1 = Ordinal_575(local_18);
+  |     **(undefined4 **)(in_EDX + 4) = uVar1;
+  |     FUN_6f771125();
+  |     return;
+  |   }
+  |   *(uint *)(in_ECX + 0x14) = *(uint *)(in_ECX + 0x10) + 1;
+  |   FUN_6f771125();
+  |   return;
+  | }
+  | 
+    == 0x6f04dcb0（66 行伪码）==
+  | 
+  | int * FUN_6f04dcb0(undefined1 *param_1,uint param_2)
+  | 
+  | {
+  |   char cVar1;
+  |   int iVar2;
+  |   int iVar3;
+  |   int *in_ECX;
+  |   int iVar4;
+  |   int iVar5;
+  |   uint uVar6;
+  |   uint uVar7;
+  |   uint uVar8;
+  |   
+  |   if ((param_1 == (undefined1 *)0x0) && (param_2 != 0)) {
+  |     iVar5 = 0;
+  |   }
+  |   else {
+  |     iVar5 = -1;
+  |   }
+  |   if (iVar5 == 0) {
+  |     Ordinal_465(0x57);
+  |     return in_ECX;
+  |   }
+  |   if (param_2 != 0) {
+  |     if ((uint)in_ECX[5] <= (uint)in_ECX[4]) {
+  |       uVar8 = 0;
+  |       do {
+  |         uVar6 = in_ECX[5];
+  |         if (((uint)in_ECX[4] < uVar6 + 1) ||
+  |            (((uVar6 < (uint)in_ECX[2] || ((uint)(in_ECX[3] + in_ECX[2]) < uVar6 + 1)) &&
+  |             (iVar5 = (**(code **)(*in_ECX + 8))(uVar6,1,in_ECX + 1,in_ECX + 2,in_ECX + 3),
+  |             iVar5 == 0)))) break;
+  |         uVar6 = in_ECX[4];
+  |         if ((uint)(in_ECX[3] + in_ECX[2]) < (uint)in_ECX[4]) {
+  |           uVar6 = in_ECX[3] + in_ECX[2];
+  |         }
+  |         uVar7 = uVar6 - in_ECX[5];
+  |         if (param_2 - uVar8 <= uVar6 - in_ECX[5]) {
+  |           uVar7 = param_2 - uVar8;
+  |         }
+  |         iVar5 = in_ECX[1];
+  |         iVar2 = in_ECX[2];
+  |         iVar4 = 0;
+  |         iVar3 = in_ECX[5];
+  |         for (; uVar7 != 0; uVar7 = uVar7 - 1) {
+  |           cVar1 = *(char *)(iVar4 + (iVar5 - iVar2) + iVar3);
+  |           iVar4 = iVar4 + 1;
+  |           param_1[uVar8] = cVar1;
+  |           uVar8 = uVar8 + 1;
+  |           if (cVar1 == '\0') break;
+  |         }
+  |         in_ECX[5] = in_ECX[5] + iVar4;
+  |         if (uVar7 != 0) goto LAB_6f04dda2;
+  |       } while (uVar8 < param_2);
+  |       in_ECX[5] = in_ECX[4] + 1;
+  |     }
+  | LAB_6f04dda2:
+  |     if ((uint)in_ECX[4] < (uint)in_ECX[5]) {
+  |       *param_1 = 0;
+  |     }
+  |   }
+  |   return in_ECX;
+  | }
+  | 
+    == 0x6f04d310（22 行伪码）==
+  | 
+  | undefined4 FUN_6f04d310(uint param_1,int param_2)
+  | 
+  | {
+  |   int iVar1;
+  |   int *in_ECX;
+  |   
+  |   if ((uint)in_ECX[4] < param_2 + param_1) {
+  |     in_ECX[5] = in_ECX[4] + 1;
+  |     return 0;
+  |   }
+  |   if ((param_1 < (uint)in_ECX[2]) || ((uint)(in_ECX[3] + in_ECX[2]) < param_2 + param_1)) {
+  |     iVar1 = (**(code **)(*in_ECX + 8))(param_1,param_2,in_ECX + 1,in_ECX + 2,in_ECX + 3);
+  |     if (iVar1 == 0) {
+  |       in_ECX[5] = in_ECX[4] + 1;
+  |       return 0;
+  |     }
+  |   }
+  |   return 1;
+  | }
+  | 
+    == 0x6f098780（19 行伪码）==
+  | 
+  | undefined4 FUN_6f098780(uint param_1)
+  | 
+  | {
+  |   int iVar1;
+  |   int in_ECX;
+  |   
+  |   iVar1 = *(int *)(in_ECX + 0x20);
+  |   while( true ) {
+  |     if (iVar1 == 0) {
+  |       return 0;
+  |     }
+  |     if ((*(uint *)(iVar1 + 0xc) & param_1) == param_1) break;
+  |     iVar1 = *(int *)(iVar1 + 0x20);
+  |   }
+  |   return 1;
+  | }
+  | 
+  [OK] procedure_callers subject sha256==Game.dll（0x6f098390）
+  -- procedure_callers ['0x6f098390'] ev=None
+     callers(1): 0x6f09d2b0
+  [OK] procedure_callers subject sha256==Game.dll（0x6f04dcb0）
+  -- procedure_callers ['0x6f04dcb0'] ev=None
+     callers(144): 0x6f0475f0 0x6f181740 0x6f185d80 0x6f1b8840 0x6f1b8d80 0x6f1fbe80 0x6f1fbf90 0x6f1fc080 0x6f1fc170 0x6f1fc260 0x6f1fc390 0x6f1fc580 0x6f2069d0 0x6f206a90 0x6f21e020 0x6f21e330 0x6f21e4c0 0x6f21e690 0x6f21e770 0x6f21e8c0 0x6f21ea20 0x6f21eb00 0x6f21ee00 0x6f21f2b0 0x6f22fb40 0x6f2493a0 0x6f249400 0x6f25d750 0x6f269d40 0x6f2a47b0 0x6f2a4820 0x6f2a4890 0x6f2ac7b0 0x6f3136c0 0x6f313870 0x6f313910 0x6f313a30 0x6f313e70 0x6f314dc0 0x6f33a340 0x6f33a6f0 0x6f33a8c0 0x6f366e10 0x6f3892d0 0x6f39d390 0x6f39d4e0 0x6f39d7b0 0x6f3bfbc0 0x6f3c0d00 0x6f6d7c30 0x6f6f0e30 0x6f706cb0 0x6f708620 0x6f70a590 0x6f756c80 0x6f78c5d0 0x6f78c7e0 0x6f78c870 0x6f78c900 0x6f78d920 0x6f78dae0 0x6f78db60 0x6f78dbd0 0x6f78dcb0 0x6f78dcf0 0x6f78dd90 0x6f78de40 0x6f78de90 0x6f78df50 0x6f78e010 0x6f78e090 0x6f78e170 0x6f78e1d0 0x6f78e220 0x6f78e290 0x6f78e460 0x6f78e4e0 0x6f78e540 0x6f78e5d0 0x6f78e640 0x6f78e790 0x6f78e940 0x6f78e990 0x6f78eab0 0x6f78eb10 0x6f78eb60 0x6f78ec00 0x6f78ec80 0x6f795370 0x6f795b20 0x6f795e40 0x6f796140 0x6f796250 0x6f7964c0 0x6f796520 0x6f796740 0x6f796920 0x6f796b60 0x6f796bc0 0x6f796e50 0x6f796eb0 0x6f7970d0 0x6f7971f0 0x6f7972e0 0x6f797480 0x6f797a50 0x6f797b60 0x6f797d30 0x6f797d80 0x6f7980e0 0x6f798540 0x6f7a8a10 0x6f7a8b10 0x6f7a8dc0 0x6f7a8e50 0x6f7a8ed0 0x6f7a8f50 0x6f7a90c0 0x6f7a9200 0x6f7a9290 0x6f7a9500 0x6f7a96d0 0x6f7a9720 0x6f7a9800 0x6f7a98a0 0x6f7a9b30 0x6f7b1e10 0x6f7e4480 0x6f7ee270 0x6f7eecb0 0x6f83d6f0 0x6f83df60 0x6f83e170 0x6f83e210 0x6f83e560 0x6f83e840 0x6f83e9b0 0x6f83e9e0 0x6f841730 0x6f842750 0x6f865e70 0x6f8660c0 0x6f866260 0x6f8771c0
+  [OK] procedure_assembly subject sha256==Game.dll（0x6f0a26b0）
+  -- procedure_assembly ['0x6f0a26b0'] ev=None
+     assembly:
+  | 0x6f0a26b0: PUSH EBP
+  | 0x6f0a26b1: MOV EBP, ESP
+  | 0x6f0a26b3: MOVSS XMM2, dword ptr [EBP + 0x8]
+  | 0x6f0a26b8: XORPS XMM1, XMM1
+  | 0x6f0a26bb: PUSH ESI
+  | 0x6f0a26bc: MOV ESI, ECX
+  | 0x6f0a26be: MOVAPS XMM0, XMM2
+  | 0x6f0a26c1: XOR EAX, EAX
+  | 0x6f0a26c3: SUBSS XMM0, dword ptr [ESI + 0x60]
+  | 0x6f0a26c8: CVTSS2SD XMM0, XMM0
+  | 0x6f0a26cc: ANDPD XMM0, xmmword ptr [0x6f95a890]
+  | 0x6f0a26d4: CVTSD2SS XMM1, XMM0
+  | 0x6f0a26d8: MOVSS XMM0, dword ptr [0x6f95a884]
+  | 0x6f0a26e0: COMISS XMM0, XMM1
+  | 0x6f0a26e3: SETA AL
+  | 0x6f0a26e6: TEST EAX, EAX
+  | 0x6f0a26e8: JNZ 0x6f0a2720
+  | 0x6f0a26ea: PUSH ECX
+  | 0x6f0a26eb: MOVSS dword ptr [ESP], XMM2
+  | 0x6f0a26f0: CALL 0x6f0bd7e0
+  | 0x6f0a26f5: MOV ESI, dword ptr [ESI + 0xffffff68]
+  | 0x6f0a26fb: TEST ESI, ESI
+  | 0x6f0a26fd: JLE 0x6f0a2720
+  | 0x6f0a26ff: NOP
+  | 0x6f0a2700: MOV ECX, dword ptr [ESI + 0xc]
+  | 0x6f0a2703: MOVSS XMM0, dword ptr [EBP + 0x8]
+  | 0x6f0a2708: ADD ECX, 0xb4
+  | 0x6f0a270e: PUSH ECX
+  | 0x6f0a270f: MOVSS dword ptr [ESP], XMM0
+  | 0x6f0a2714: MOV EAX, dword ptr [ECX]
+  | 0x6f0a2716: CALL dword ptr [EAX + 0x14]
+  | 0x6f0a2719: MOV ESI, dword ptr [ESI + 0x8]
+  | 0x6f0a271c: TEST ESI, ESI
+  | 0x6f0a271e: JG 0x6f0a2700
+  | 0x6f0a2720: POP ESI
+  | 0x6f0a2721: POP EBP
+  | 0x6f0a2722: RET 0x4
+
+## 断言汇总：10 项，失败 0 项

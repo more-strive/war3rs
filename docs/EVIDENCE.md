@@ -47,7 +47,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0014 | FrameDef 词法器机制与关键字-token 全表 | 部分证据 | 部分（E-0091） | 2026-11-10 |  | [e0014.md](evidence/e0014.md) |
 | E-0015 | 启动三屏构造函数：CTitle/CLoading/CMainMenu | 部分证据 | 部分（E-0090） | 2026-11-10 | E-17/21/25/60/64闭合①③④；②部分⑤⑥开 | [e0015.md](evidence/e0015.md) |
 | E-0016 | 帧类型→工厂注册表全表（32 型）与断言簇 93 函数入库 | 部分证据 | 部分（E-0030/0065/0073） | 2026-11-10 | E-0030勘误；E-52/30/53/66/69/73闭合②③④；①部分 | [e0016.md](evidence/e0016.md) |
-| E-0017 | CFrame 基类构造 + INI 装载链 + CBattleNetGateways | 部分证据 | 未开发 | 2026-11-10 |  | [e0017.md](evidence/e0017.md) |
+| E-0017 | CFrame 基类构造 + INI 装载链 + CBattleNetGateways | 部分证据 | 未开发 | 2026-11-10 | F2 增补（2026-11-12）：①构造层链收口 TRefCnt→CObserver→CLayer→CFrame；②勘误 6f0a26b0=SetAlpha 传播（父+0x114 alpha 继承/this=帧+0xb4/子链=CLayer+0x18 LAYERNODE，SetParent=6f09d2b0/AddChild=6f098390 封闭，定义树 AUCHILDNODE@该层+0x40 与运行时帧树双层定案）；③引用收口；④CBattleNetGateways=非多态纯编译单元，状态对象=CMainMenu+0x4a0 40B {VER,选中 idx,bnserver 池@+8,realms 池@+0x18}（E-0060 未决①收口），注册表 blob=INTSTR/CDataStore 族 VER≥0x3e9 门，Storm!421=RegQueryValueExA 两段式查询（HKCU→HKLM、Blizzard 前缀拼径）；未决①-⑦沿留 | [e0017.md](evidence/e0017.md) |
 | E-0018 | G1 设备链语义面：wndproc/总装/GL 扩展/模式表/gamma 公式 | 部分证据 | 部分（E-0099/0104） | 2026-11-10 |  | [e0018.md](evidence/e0018.md) |
 | E-0019 | FDF 帧创建管线闭合：注册初始化/走查/断言簇分类 | 部分证据→契约闭合 | 部分（E-0065） | 2026-11-10 | ①-⑥闭合（E-62/52/27/53/30/85/88） | [e0019.md](evidence/e0019.md) |
 | E-0020 | 24 屏构造包装全表：类归属定案与构造基类分族 | 部分证据 | 部分（E-0090） | 2026-11-10 | E-60闭合③；①⑤部分 | [e0020.md](evidence/e0020.md) |

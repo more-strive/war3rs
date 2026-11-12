@@ -1,0 +1,300 @@
+# E-0017 F2 增补零桥字节面（probe_e0017_f2.py v1，确定性重生成，无时间戳）
+# 窗口：并行班 2026-11-12 第二班 F 窗（并行窗F2）；Storm!421 逐参 + Game.dll 调用点。
+
+## 身份（Storm）
+  Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb 334312B image_base=0x15000000
+  [OK] Storm.dll sha256 与 E-0021/E-0058 登记一致
+  [OK] Storm image_base=0x15000000
+  [OK] Storm 第 0 节 .text
+  [OK] Storm 导出表形状 base=101 nfunc=814
+  [OK] RVA 0x36480 → 序号 421（E-0033 锚复核）
+  [OK] RVA 0x36570 → 序号 423（E-0033 锚复核）
+
+  [OK] Storm IAT 含 RegQueryValueExA/RegOpenKeyExA（ADVAPI32 直连）
+  IAT Reg*：RegQueryValueExA@0x150473b0 RegOpenKeyExA@0x150473b8
+
+## 序号 421 @ RVA 0x36480（FUN 体全解码）
+  036480  55                 push     ebp
+  036481  8b ec              mov      ebp, esp
+  036483  8b 55 0c           mov      edx, [ebp+0xc]
+  036486  56                 push     esi
+  036487  8b 75 08           mov      esi, [ebp+0x8]
+  03648a  0f be 02           movsx    eax, byte [edx]
+  03648d  0f be 0e           movsx    ecx, byte [esi]
+  036490  f7 d9              neg      ecx
+  036492  1b c9              sbb      ecx, ecx
+  036494  f7 d8              neg      eax
+  036496  1b c0              sbb      eax, eax
+  036498  85 c8              test     eax, ecx
+  03649a  75 0e              jne      0x150364aa
+  03649c  6a 57              push     0x57
+  03649e  e8 cd 72 fe ff     call     0x1501d770
+  0364a3  33 c0              xor      eax, eax
+  0364a5  5e                 pop      esi
+  0364a6  5d                 pop      ebp
+  0364a7  c2 18 00           ret      0x18
+  0364aa  8b 45 1c           mov      eax, [ebp+0x1c]
+  0364ad  8d 4d 08           lea      ecx, [ebp+0x8]
+  0364b0  85 c0              test     eax, eax
+  0364b2  0f 45 c8           cmovne   ecx, eax
+  0364b5  8d 45 0c           lea      eax, [ebp+0xc]
+  0364b8  51                 push     ecx
+  0364b9  ff 75 18           push     [ebp+0x18]
+  0364bc  8b ce              mov      ecx, esi
+  0364be  ff 75 14           push     [ebp+0x14]
+  0364c1  50                 push     eax
+  0364c2  ff 75 10           push     [ebp+0x10]
+  0364c5  e8 56 f9 ff ff     call     0x15035e20
+  0364ca  5e                 pop      esi
+  0364cb  5d                 pop      ebp
+  0364cc  c2 18 00           ret      0x18
+  [OK] 421 ret 0x18 → 6 个栈参（含 [ebp+8..0x1c]）
+  [OK] 421 断言失败路径 call 0x1501d770（断言码 0x57）在体
+  [OK] 421 正路径尾调工装 0x15035e20
+  [OK] 421 cmovne：arg6 非零代 &arg1（子键/键名回退）
+
+## 工装 0x15035e20 头窗（0x35e20..0x35f1a）
+  035e20  55                 push     ebp
+  035e21  8b ec              mov      ebp, esp
+  035e23  81 ec 1c 01 00 00  sub      esp, 0x11c
+  035e29  a1 00 97 04 15     mov      eax, [0x15049700]
+  035e2e  33 c5              xor      eax, ebp
+  035e30  89 45 fc           mov      [ebp-0x4], eax
+  035e33  8b 45 0c           mov      eax, [ebp+0xc]
+  035e36  53                 push     ebx
+  035e37  8b 5d 08           mov      ebx, [ebp+0x8]
+  035e3a  89 8d f0 fe ff ff  mov      [ebp-0x110], ecx
+  035e40  8b 4d 10           mov      ecx, [ebp+0x10]
+  035e43  89 95 e8 fe ff ff  mov      [ebp-0x118], edx
+  035e49  89 85 e4 fe ff ff  mov      [ebp-0x11c], eax
+  035e4f  89 8d ec fe ff ff  mov      [ebp-0x114], ecx
+  035e55  c6 85 f8 fe ff ff 00 mov      [ebp-0x108], 0x0
+  035e5c  56                 push     esi
+  035e5d  be f3 03 00 00     mov      esi, 0x3f3
+  035e62  57                 push     edi
+  035e63  8b 7d 18           mov      edi, [ebp+0x18]
+  035e66  89 bd f4 fe ff ff  mov      [ebp-0x10c], edi
+  035e6c  c7 07 00 00 00 00  mov      [edi], 0x0
+  035e72  c7 00 04 00 00 00  mov      [eax], 0x4
+  035e78  f6 c3 10           test     bl, 0x10
+  035e7b  75 22              jne      0x15035e9f
+  035e7d  8d 85 f8 fe ff ff  lea      eax, [ebp-0x108]
+  035e83  68 04 01 00 00     push     0x104
+  035e88  f6 c3 02           test     bl, 0x2
+  035e8b  74 07              je       0x15035e94
+  035e8d  68 64 3e 04 15     push     0x15043e64
+  035e92  eb 05              jmp      0x15035e99
+  035e94  68 7c 3e 04 15     push     0x15043e7c
+  035e99  50                 push     eax
+  035e9a  e8 21 48 00 00     call     0x1503a6c0
+  035e9f  68 04 01 00 00     push     0x104
+  035ea4  ff b5 f0 fe ff ff  push     [ebp-0x110]
+  035eaa  8d 85 f8 fe ff ff  lea      eax, [ebp-0x108]
+  035eb0  50                 push     eax
+  035eb1  e8 aa 4d 00 00     call     0x1503ac60
+  035eb6  a1 0c 10 04 15     mov      eax, [0x1504100c]
+  035ebb  f6 c3 04           test     bl, 0x4
+  035ebe  75 71              jne      0x15035f31
+  035ec0  8d 8d f0 fe ff ff  lea      ecx, [ebp-0x110]
+  035ec6  51                 push     ecx
+  035ec7  68 19 00 02 00     push     0x20019
+  035ecc  6a 00              push     0x0
+  035ece  8d 8d f8 fe ff ff  lea      ecx, [ebp-0x108]
+  035ed4  51                 push     ecx
+  035ed5  68 01 00 00 80     push     0x80000001
+  035eda  ff d0              call     eax
+  035edc  8b f8              mov      edi, eax
+  035ede  85 ff              test     edi, edi
+  035ee0  74 04              je       0x15035ee6
+  035ee2  8b f0              mov      esi, eax
+  035ee4  eb 3c              jmp      0x15035f22
+  035ee6  8b 85 f4 fe ff ff  mov      eax, [ebp-0x10c]
+  035eec  8b 4d 14           mov      ecx, [ebp+0x14]
+  035eef  50                 push     eax
+  035ef0  ff b5 ec fe ff ff  push     [ebp-0x114]
+  035ef6  89 08              mov      [eax], ecx
+  035ef8  ff b5 e4 fe ff ff  push     [ebp-0x11c]
+  035efe  6a 00              push     0x0
+  035f00  ff b5 e8 fe ff ff  push     [ebp-0x118]
+  035f06  ff b5 f0 fe ff ff  push     [ebp-0x110]
+  035f0c  ff 15 04 10 04 15  call     [0x15041004]
+  035f12  ff b5 f0 fe ff ff  push     [ebp-0x110]
+  035f18  8b f8              mov      edi, eax
+  [OK] 工装 HKCU 根 0x80000001 在体
+  [OK] 工装 samDesired=KEY_QUERY_VALUE 0x20019 在体
+  [OK] 工装 MAX_PATH 0x104 缓冲在体
+
+## 工装 0x15035e20 尾窗（0x35f1a..0x35fbd）
+  035f1a  ff 15 24 10 04 15  call     [0x15041024]
+  035f20  8b f7              mov      esi, edi
+  035f22  85 ff              test     edi, edi
+  035f24  74 69              je       0x15035f8f
+  035f26  8b bd f4 fe ff ff  mov      edi, [ebp-0x10c]
+  035f2c  a1 0c 10 04 15     mov      eax, [0x1504100c]
+  035f31  f6 c3 01           test     bl, 0x1
+  035f34  75 55              jne      0x15035f8b
+  035f36  8d 8d f4 fe ff ff  lea      ecx, [ebp-0x10c]
+  035f3c  51                 push     ecx
+  035f3d  68 19 00 02 00     push     0x20019
+  035f42  6a 00              push     0x0
+  035f44  8d 8d f8 fe ff ff  lea      ecx, [ebp-0x108]
+  035f4a  51                 push     ecx
+  035f4b  68 02 00 00 80     push     0x80000002
+  035f50  ff d0              call     eax
+  035f52  8b f0              mov      esi, eax
+  035f54  85 f6              test     esi, esi
+  035f56  75 4f              jne      0x15035fa7
+  035f58  8b 45 14           mov      eax, [ebp+0x14]
+  035f5b  57                 push     edi
+  035f5c  ff b5 ec fe ff ff  push     [ebp-0x114]
+  035f62  89 07              mov      [edi], eax
+  035f64  ff b5 e4 fe ff ff  push     [ebp-0x11c]
+  035f6a  56                 push     esi
+  035f6b  ff b5 e8 fe ff ff  push     [ebp-0x118]
+  035f71  ff b5 f4 fe ff ff  push     [ebp-0x10c]
+  035f77  ff 15 04 10 04 15  call     [0x15041004]
+  035f7d  ff b5 f4 fe ff ff  push     [ebp-0x10c]
+  035f83  8b f0              mov      esi, eax
+  035f85  ff 15 24 10 04 15  call     [0x15041024]
+  035f8b  85 f6              test     esi, esi
+  035f8d  75 18              jne      0x15035fa7
+  035f8f  5f                 pop      edi
+  035f90  5e                 pop      esi
+  035f91  b8 01 00 00 00     mov      eax, 0x1
+  035f96  5b                 pop      ebx
+  035f97  8b 4d fc           mov      ecx, [ebp-0x4]
+  035f9a  33 cd              xor      ecx, ebp
+  035f9c  e8 47 8f 00 00     call     0x1503eee8
+  035fa1  8b e5              mov      esp, ebp
+  035fa3  5d                 pop      ebp
+  035fa4  c2 14 00           ret      0x14
+  035fa7  56                 push     esi
+  035fa8  ff 15 b0 11 04 15  call     [0x150411b0]
+  035fae  8b 4d fc           mov      ecx, [ebp-0x4]
+  035fb1  33 c0              xor      eax, eax
+  035fb3  5f                 pop      edi
+  035fb4  5e                 pop      esi
+  035fb5  33 cd              xor      ecx, ebp
+  035fb7  5b                 pop      ebx
+  035fb8  e8 2b 8f 00 00     call     0x1503eee8
+  [OK] 工装 HKLM 回退根 0x80000002 在体
+  [OK] 工装 ret 0x14 → 5 栈参 + ecx(键名) + edx(值名)
+  [OK] 工装经 provider 表 0x15041004(query)/0x15041024(close) 间接调用
+
+## 前缀串直读（.rdata）
+  0x15043e64 = b'Software\\Battle.net\\'
+  [OK] 前缀串 0x15043e64 内容断言
+  0x15043e7c = b'Software\\Blizzard Entertainment\\'
+  [OK] 前缀串 0x15043e7c 内容断言
+
+## 序号 423 @ RVA 0x36570（交叉对照，E-0006 已证面）
+  036570  55                 push     ebp
+  036571  8b ec              mov      ebp, esp
+  036573  81 ec 0c 01 00 00  sub      esp, 0x10c
+  036579  a1 00 97 04 15     mov      eax, [0x15049700]
+  03657e  33 c5              xor      eax, ebp
+  036580  89 45 fc           mov      [ebp-0x4], eax
+  036583  8b 55 0c           mov      edx, [ebp+0xc]
+  036586  56                 push     esi
+  036587  8b 75 14           mov      esi, [ebp+0x14]
+  03658a  57                 push     edi
+  03658b  8b 7d 08           mov      edi, [ebp+0x8]
+  03658e  0f be 0a           movsx    ecx, byte [edx]
+  036591  f7 d9              neg      ecx
+  036593  0f be 07           movsx    eax, byte [edi]
+  036596  1b c9              sbb      ecx, ecx
+  036598  f7 d8              neg      eax
+  03659a  1b c0              sbb      eax, eax
+  03659c  23 c8              and      ecx, eax
+  03659e  8b c6              mov      eax, esi
+  0365a0  f7 d8              neg      eax
+  0365a2  1b c0              sbb      eax, eax
+  0365a4  85 c8              test     eax, ecx
+  0365a6  75 1b              jne      0x150365c3
+  0365a8  6a 57              push     0x57
+  0365aa  e8 c1 71 fe ff     call     0x1501d770
+  0365af  5f                 pop      edi
+  0365b0  33 c0              xor      eax, eax
+  0365b2  5e                 pop      esi
+  0365b3  8b 4d fc           mov      ecx, [ebp-0x4]
+  0365b6  33 cd              xor      ecx, ebp
+  0365b8  e8 2b 89 00 00     call     0x1503eee8
+  0365bd  8b e5              mov      esp, ebp
+  0365bf  5d                 pop      ebp
+  0365c0  c2 10 00           ret      0x10
+  0365c3  8d 85 f4 fe ff ff  lea      eax, [ebp-0x10c]
+  0365c9  c6 85 fc fe ff ff 00 mov      [ebp-0x104], 0x0
+  0365d0  50                 push     eax
+  0365d1  68 00 01 00 00     push     0x100
+  0365d6  8d 85 fc fe ff ff  lea      eax, [ebp-0x104]
+  0365dc  8b cf              mov      ecx, edi
+  0365de  50                 push     eax
+  0365df  8d 85 f8 fe ff ff  lea      eax, [ebp-0x108]
+  0365e5  50                 push     eax
+  0365e6  ff 75 10           push     [ebp+0x10]
+  0365e9  e8 32 f8 ff ff     call     0x15035e20
+  0365ee  85 c0              test     eax, eax
+  0365f0  74 bd              je       0x150365af
+  0365f2  8b 85 f8 fe ff ff  mov      eax, [ebp-0x108]
+  0365f8  48                 dec      eax
+  0365f9  74 0d              je       0x15036608
+  0365fb  83 e8 03           sub      eax, 0x3
+  0365fe  75 1e              jne      0x1503661e
+  036600  8b 85 fc fe ff ff  mov      eax, [ebp-0x104]
+  036606  eb 14              jmp      0x1503661c
+  036608  6a 00              push     0x0
+  03660a  8d 85 fc fe ff ff  lea      eax, [ebp-0x104]
+  036610  6a 00              push     0x0
+  036612  50                 push     eax
+  036613  ff 15 b4 12 04 15  call     [0x150412b4]
+  036619  83 c4 0c           add      esp, 0xc
+  03661c  89 06              mov      [esi], eax
+  03661e  8b 4d fc           mov      ecx, [ebp-0x4]
+  036621  b8 01 00 00 00     mov      eax, 0x1
+  036626  5f                 pop      edi
+  036627  33 cd              xor      ecx, ebp
+  036629  5e                 pop      esi
+  03662a  e8 b9 88 00 00     call     0x1503eee8
+  03662f  8b e5              mov      esp, ebp
+  036631  5d                 pop      ebp
+  036632  c2 10 00           ret      0x10
+  [OK] 423 ret 0x10 → 4 栈参
+  [OK] 423 同走工装 0x15035e20
+
+## 身份（Game）
+  Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 13187048B image_base=0x6f000000
+  [OK] Game.dll sha256 与 E-0008 起登记一致
+  [OK] Game 第 0 节 .text
+
+## CFrame 构造 FUN_6f0a0b80 调用锚（0xa0b80..0xa0d00）
+  e8 直调：0x6f097050@0x6f0a0bb3, 0x6f0bc420@0x6f0a0bc5, 0x6f0a26b0@0x6f0a0cc9
+  [OK] CFrame 构造含 call 0x6f097050(CLayer)/0x6f0bc420(seh)/0x6f0a26b0(alpha)
+  imm 0x6f95a760（CFrame::vftable）出现 1 次（主表直写；副表写经寄存器）
+  [OK] CFrame::vftable 0x6f95a760 立即数在构造体
+  alpha 调用点前导 24B：85 c0 74 19 f3 0f 10 80 14 01 00 00 51 8d 8e b4 00 00 00 f3 0f 11 04 24
+  [OK] 父帧 alpha 装载 movss xmm0,[eax+0x114] 在调用点前
+  [OK] this=帧+0xb4 lea ecx,[esi+0xb4]（→walker 内 [this-0x98]=CLayer+0x1c）
+
+## CMainMenu 构造 FUN_6f2a7e20 装载三调用点（注册表→bnserver INI→realms INI）
+  调用点 0x6f2a8048 -> 0x6f2f08a0
+  调用点 0x6f2a805e -> 0x6f2f0810
+  调用点 0x6f2a8070 -> 0x6f2f0810
+  [OK] 三装载调用点 {0x6f2a8048:08a0, 0x6f2a805e:0810, 0x6f2a8070:0810}
+  08a0 点 push 串：0x6f9809cc=b'Battle.net Gateways', 0x6f950b94=b'Warcraft III'
+  [OK] 08a0 实参 (键="Warcraft III", 值名="Battle.net Gateways")
+  [OK] mov [esi+0x4a0],eax：状态对象存 CMainMenu+0x4a0（=dword 0x128）
+  0810#1 点 push 串/标志：0x6f950b94=b'Warcraft III', 0x6f9852c0=b'BattleNet\\bnserver-WAR3.ini'
+  [OK] 0810#1 实参路径="BattleNet\\bnserver-WAR3.ini"
+  [OK] 0810#1 装载源标志=0（bnserver）
+  [OK] 0810#1 this=ecx←[esi+0x4a0]（状态对象重取）
+  0810#2 点 push 串/标志：0x6f9852c0=b'BattleNet\\bnserver-WAR3.ini', 0x6f9852dc=b'realms.ini'
+  [OK] 0810#2 实参路径="realms.ini"（全库唯一字面引用，E-0106 互证）
+  [OK] 0810#2 装载源标志=1（realms）
+  [OK] 0810#2 this=ecx←[esi+0x4a0]
+  串 0x6f950b94 = b'Warcraft III'
+  串 0x6f9809cc = b'Battle.net Gateways'
+  串 0x6f9852c0 = b'BattleNet\\bnserver-WAR3.ini'
+  串 0x6f9852dc = b'realms.ini'
+  [OK] 0x6f9852dc=realms.ini（E-0106 锚）
+
+## 断言汇总：37 项，失败 0 项
