@@ -1,0 +1,66 @@
+{
+ "id": "ingame-save-attempt1",
+ "description": "E-0206 尾刀: -loadfile 进对局后 F10 开菜单→S 存档→文件名 a→RETURN 确认(热键路径候选1: F10 后菜单热键 S=保存游戏)",
+ "steps": [
+  {
+   "t_ms": 15000,
+   "input": {
+    "key": {
+     "vk": 121,
+     "phase": "tap",
+     "hold_ms": 60
+    }
+   },
+   "expect_checkpoint": null,
+   "note": "F10 开游戏内系统菜单(E-0165/E-0167 域)"
+  },
+  {
+   "t_ms": 17000,
+   "input": {
+    "key": {
+     "vk": 83,
+     "phase": "tap",
+     "hold_ms": 60
+    }
+   },
+   "expect_checkpoint": null,
+   "note": "S=保存游戏热键候选"
+  },
+  {
+   "t_ms": 21000,
+   "input": {
+    "key": {
+     "vk": 65,
+     "phase": "tap",
+     "hold_ms": 60
+    }
+   },
+   "expect_checkpoint": null,
+   "note": "文件名 a"
+  },
+  {
+   "t_ms": 23000,
+   "input": {
+    "key": {
+     "vk": 13,
+     "phase": "tap",
+     "hold_ms": 60
+    }
+   },
+   "expect_checkpoint": null,
+   "note": "RETURN 确认保存"
+  },
+  {
+   "t_ms": 27000,
+   "input": {
+    "key": {
+     "vk": 27,
+     "phase": "tap",
+     "hold_ms": 60
+    }
+   },
+   "expect_checkpoint": null,
+   "note": "ESC 收菜单"
+  }
+ ]
+}
