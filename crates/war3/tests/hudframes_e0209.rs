@@ -185,3 +185,57 @@ fn registry_extent() {
     assert_eq!(REGISTRY_BASE, 0x6fb6_9720);
     assert!(last <= 0x6fb6_98f4, "末项 {last:#x} 应 ≤ 0x6fb698f4");
 }
+
+/// 刀11：slot55 锚名表——总数 133 对合+抽样序+FDF 语料抽查。
+#[test]
+fn slot55_anchor_table() {
+    use war3::hudframes::slot55_anchors;
+    // 总数 133（含 OptionsPanel 的 DifficultyValue 同名重复）。
+    let total: usize = FRAMES.iter().map(|f| slot55_anchors(f.name).len()).sum();
+    assert_eq!(total, 133, "20 类锚总数");
+    // 有锚类恰 20；simple 族 19 类返空。
+    let with = FRAMES.iter().filter(|f| !slot55_anchors(f.name).is_empty()).count();
+    assert_eq!(with, 20);
+    assert!(slot55_anchors("ConsoleUI").is_empty());
+    // 抽样序（首尾对档序）。
+    assert_eq!(
+        slot55_anchors("AllianceSlot"),
+        &["ColorBackdrop", "PlayerNameLabel", "AllyCheckBox", "VisionCheckBox", "UnitsCheckBox", "GoldBackdrop", "LumberBackdrop", "GoldText", "LumberText"]
+    );
+    assert_eq!(
+        slot55_anchors("GameResultDialog"),
+        &["GameResultText", "GameResultContinueButton", "GameResultRestartButton", "GameResultQuitButton"]
+    );
+    assert_eq!(slot55_anchors("GameSaveSplashDialog"), &["GameSaveSplashText"]);
+    // 同名重复保留（OptionsPanel DifficultyValue×2）。
+    let opts = slot55_anchors("EscMenuOptionsPanel");
+    assert_eq!(opts.iter().filter(|&&a| a == "DifficultyValue").count(), 2);
+    assert_eq!(opts.len(), 44);
+}
+
+/// 刀11：FDF 语料抽查——GameResultDialog.fdf（War3Patch）含四帧名
+/// （取证 133/133 互证的运行抽查）。
+#[test]
+fn slot55_fdf_spot_check() {
+    use war3::hudframes::slot55_anchors;
+    use war3::mpq::{Archive, CryptTable};
+    let corpus = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/WarcraftIIIFrozenThrone"
+    );
+    let path = std::path::Path::new(corpus).join("War3Patch.mpq");
+    if !path.exists() {
+        panic!("缺基准语料 War3Patch.mpq");
+    }
+    let mut arc = Archive::open(&path).expect("War3Patch 打开");
+    let fdf = arc
+        .read_file(&CryptTable::new(), b"UI\\FrameDef\\UI\\GameResultDialog.fdf")
+        .expect("GameResultDialog.fdf 提取");
+    let text = String::from_utf8_lossy(&fdf);
+    for anchor in slot55_anchors("GameResultDialog") {
+        assert!(
+            text.contains(&format!("\"{anchor}\"")),
+            "FDF 应含帧名 \"{anchor}\""
+        );
+    }
+}
