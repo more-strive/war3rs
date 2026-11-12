@@ -376,3 +376,121 @@ pub mod loadchain {
     /// A5：串表扩展名 `".wts"`（FUN_6f6d7e70 附加串）。
     pub const STR_WTS_EXT: u32 = 0x6fa522ec;
 }
+
+// ===== 地图完整性双校验（事实A4；FUN_6f1c0710 rotate×FUN_6f02b540 SHA-1） =====
+
+/// rot3：`((x)<<3)|((x)>>29)`（FUN_6f1c0710 主循环形态）。
+#[inline]
+const fn rot3(x: u32) -> u32 {
+    x.rotate_left(3)
+}
+
+/// 单文件 rotate 累计（FUN_6f1c0710 体）：逐 dword `acc=rot3(acc^u)`；
+/// 尾字节支**按伪码字面**——左移侧 `acc^byte`、右移侧 `acc`（不对称形；
+/// 无引擎运行值对照，运行解禁后补对拍，见 e0212.md 刀7 认领）。
+pub fn rotate3_file_acc(data: &[u8]) -> u32 {
+    let mut acc: u32 = 0;
+    let chunks = data.len() / 4;
+    for i in 0..chunks {
+        let u = u32::from_le_bytes(data[i * 4..i * 4 + 4].try_into().unwrap());
+        acc = rot3(acc ^ u);
+    }
+    for &b in &data[chunks * 4..] {
+        acc = (((acc ^ b as u32) << 3) & 0xffff_ffff) | (acc >> 29);
+    }
+    acc
+}
+
+/// SHA-1（RFC 3174 标准原语；引擎侧=FUN_6f02b540 0x40 块流 update 的
+/// 流式上下文，本函数为一次性等价）。
+pub fn sha1(data: &[u8]) -> [u8; 20] {
+    let mut h: [u32; 5] = [
+        0x6745_2301,
+        0xefcd_ab89,
+        0x98ba_dcfe,
+        0x1032_5476,
+        0xc3d2_e1f0,
+    ];
+    let mut msg = data.to_vec();
+    let bitlen = (data.len() as u64).wrapping_mul(8);
+    msg.push(0x80);
+    while msg.len() % 64 != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bitlen.to_be_bytes());
+    for chunk in msg.chunks_exact(64) {
+        let mut w = [0u32; 80];
+        for (i, word) in chunk.chunks_exact(4).enumerate() {
+            w[i] = u32::from_be_bytes(word.try_into().unwrap());
+        }
+        for i in 16..80 {
+            // SHA-1 调度（单异或+rotl1——非 SHA-256 两段 sigma）。
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+        let (mut a, mut b, mut c, mut d, mut e) = (h[0], h[1], h[2], h[3], h[4]);
+        for (i, &wi) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | (!b & d), 0x5a82_7999),
+                20..=39 => (b ^ c ^ d, 0x6ed9_eba1),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8f1b_bcdc),
+                _ => (b ^ c ^ d, 0xca62_c1d6),
+            };
+            let tmp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(wi);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = tmp;
+        }
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+    }
+    let mut out = [0u8; 20];
+    for (i, v) in h.iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&v.to_be_bytes());
+    }
+    out
+}
+
+/// 双校验产物（FUN_6f1c0680 编排的读侧等价）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MapChecksums {
+    /// 链式 rotate 累计（FUN_6f1c0710 尾 `*out=rot3(*out^acc)`，初 0）。
+    pub rotate: u32,
+    /// SHA-1（FUN_6f1ccd70→FUN_6f02b540 流式 update：按名序拼接单上下文）。
+    pub sha1: [u8; 20],
+    /// 实际参与校验的扩展名（缺档跳过=FUN_6f1c0710 iVar2 门）。
+    pub present: Vec<&'static str>,
+}
+
+/// 按 [`CHECKSUM_EXTS`] 序对地图做 8 文件双校验（FUN_6f1c07e0/FUN_6f1cce00
+/// 编排：×4 无条件+×4 条件——产品面按「在档才折」统一；对战图对象族缺档
+/// 静默跳过=事实A12）。
+pub fn map_checksums(map: &mut MapArchive) -> std::io::Result<MapChecksums> {
+    let mut rotate: u32 = 0;
+    let mut sha_input = Vec::new();
+    let mut present = Vec::new();
+    for ext in CHECKSUM_EXTS {
+        let name = checksum_file_name(ext);
+        let Ok(data) = map.read(name.as_bytes()) else {
+            continue; // 缺档跳过
+        };
+        let acc = rotate3_file_acc(&data);
+        rotate = rot3(rotate ^ acc);
+        sha_input.extend_from_slice(&data);
+        present.push(ext);
+    }
+    Ok(MapChecksums {
+        rotate,
+        sha1: sha1(&sha_input),
+        present,
+    })
+}

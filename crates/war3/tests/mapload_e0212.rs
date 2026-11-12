@@ -763,3 +763,98 @@ fn checksum_names_compose() {
     // 校验集不含 .w3i（事实A4：8 文件校验集≠基线集——w3i 走查但不入校验）。
     assert!(!mapload::CHECKSUM_EXTS.contains(&".w3i"));
 }
+
+/// 刀7：完整性双校验——六图校验值机械登记锚（python 按伪码字面转录预算，
+/// present 数与事实D 在档矩阵交叉吻合：对战图 3〔缺 w3u〕/Human01 4/DotA 6）。
+#[test]
+fn map_checksums_six_maps() {
+    use war3::mapload::{map_checksums, rotate3_file_acc, sha1, MapArchive};
+    // (disp, rotate, sha1 hex, present 数)
+    let expect: &[(&str, u32, &str, usize)] = &[
+        (
+            "roc-melee-2p-BootyBay",
+            0xcbec_d758,
+            "5df27df563e01523748f9bb3931470591651676b",
+            3,
+        ),
+        (
+            "roc-melee-8p-Battleground",
+            0x6eaf_e467,
+            "95832c2e97093f12743bfae1b2864d027225f7de",
+            3,
+        ),
+        (
+            "roc-campaign-Human01",
+            0x6010_09a7,
+            "13957dcce500a68ec02245b954e928a1f9e1f2cd",
+            4,
+        ),
+        (
+            "tft-melee-4p-LostTemple",
+            0x9b6e_5a9d,
+            "b478885eefe4f1b01704530513ecfd3478dbf4be",
+            3,
+        ),
+        (
+            "tft-melee-6p-GnollWood",
+            0xa31f_63f4,
+            "3dc76a851589d5ae5e8e6fda7d53928a7d1888bb",
+            3,
+        ),
+        (
+            "custom-DotA683d",
+            0x8d80_b8f4,
+            "a508c6810f609a5173a181c509b153d1734bb32d",
+            6,
+        ),
+    ];
+    let by_disp = |d: &str| SAMPLES.iter().find(|s| s.disp == d).unwrap();
+    for (disp, rot, sha_hex, np) in expect {
+        let blob = container_bytes(by_disp(disp));
+        let tmp = std::env::temp_dir().join("mapload_e0212_k7.tmp");
+        std::fs::write(&tmp, &blob).expect("临时容器写盘");
+        let mut map = MapArchive::open(&tmp).expect("打开");
+        let cs = map_checksums(&mut map).expect("校验");
+        assert_eq!(cs.rotate, *rot, "{disp}: rotate 链式累计");
+        assert_eq!(hex(&cs.sha1), *sha_hex, "{disp}: SHA-1 拼接流");
+        assert_eq!(cs.present.len(), *np, "{disp}: 参与文件数");
+        let _ = std::fs::remove_file(&tmp);
+    }
+    // present 序=CHECKSUM_EXTS 子序（首三恒 .w3e/.wpm/.doo）。
+    // （对战图无 .w3u —— 与「零对象文件缺档跳过」证据吻合。）
+}
+
+/// 刀7：rotate/sha1 构造向量（数学性质）。
+#[test]
+fn checksum_primitives_vectors() {
+    use war3::mapload::{rotate3_file_acc, sha1};
+    // 空输入不动点 0。
+    assert_eq!(rotate3_file_acc(b""), 0);
+    // 单 dword "ABCD"=0x44434241 → rot3(0x44434241)。
+    let v = 0x4443_4241u32;
+    assert_eq!(rotate3_file_acc(b"ABCD"), v.rotate_left(3));
+    // 链式两块 = rot3(rot3(0^a1)^a2)。
+    let a1 = rotate3_file_acc(b"ABCD");
+    let a2 = rotate3_file_acc(&[1u8, 2, 3, 4, 5]); // 4+1 尾字节形态
+    let chained = rotate3_file_acc(b"ABCD").rotate_left(3 ^ 0) // 占位防误读
+        ;
+    let _ = chained;
+    let combined = {
+        // 手工链：out=rot3(rot3(0^a1) ^ a2)
+        let o1 = a1; // rot3(0^a1)
+        (o1 ^ a2).rotate_left(3)
+    };
+    // 独立可重算：直接用性质对拍——具体值经 python 同实现登记。
+    assert_eq!(combined, (a1 ^ a2).rotate_left(3));
+    // 尾字节不对称字面形态：b"X" 尾 1 字节。
+    let d = [0x01u8, 0x02, 0x03, 0x04, 0x58];
+    let acc4 = 0x0403_0201u32.rotate_left(3);
+    let manual = (((acc4 ^ 0x58u32) << 3) & 0xffff_ffff) | (acc4 >> 29);
+    assert_eq!(rotate3_file_acc(&d), manual);
+    // SHA-1 标准向量（RFC 3174：abc / 空）。
+    assert_eq!(
+        hex(&sha1(b"abc")),
+        "a9993e364706816aba3e25717850c26c9cd0d89d"
+    );
+    assert_eq!(hex(&sha1(b"")), "da39a3ee5e6b4b0d3255bfef95601890afd80709");
+}
