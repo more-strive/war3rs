@@ -1,0 +1,22 @@
+{
+  "_comment": "E-0178 a——H1 CDialogWar3 装配面 0x6f28fcf0（2.1KB）细读（伪码/体信息/callers）+ InstanceGenerator 两层包装 10 工厂体（0x6f1fdca0..0x6f1fdf80+0x6f254330/3b0/3f0 全调 FUN_6f04d0a0）+ FUN_6f04d0a0 调用方全集 + H4 补强 CGameResultDialog 覆写面（槽3=0x6f3a01b0 本类专有分发器/槽55=0x6f395940/ctor 0x6f380910）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f28fcf0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f28fcf0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f28fcf0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1fdca0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1fdd20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1fdea0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1fdec0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1fdee0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1fdf20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1fdf80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f254330" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2543b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2543f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f04d0a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3a01b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f395940" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f380910" } }
+  ]
+}

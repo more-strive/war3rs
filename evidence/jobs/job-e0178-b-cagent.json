@@ -1,0 +1,35 @@
+{
+  "_comment": "E-0178 b——H2 CAgent vt 0x6f950bd0 24 槽逐槽定名：batch_decompile 24 槽函数（零桥槽值：0x6f0218c0 0x6f021630 0x6f056af0 0x6f021bb0 0x6f0562e0 0x6f056300 0x6f038eb0 0x6f038b90 0x6f0385c0 0x6f0384d0 0x6f0384f0 0x6f038bb0 0x6f038ba0 0x6f038610 0x6f0390d0 0x6f038c60 0x6f021bc0 0x6f0217a0 0x6f021ce0 0x6f021b20 0x6f039300 0x6f038da0 0x6f0219b0 0x6f0385d0）+ 每槽 procedure_info（大小/签名）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "batch_decompile", "args": { "addresses": [
+      "0x6f0218c0", "0x6f021630", "0x6f056af0", "0x6f021bb0", "0x6f0562e0", "0x6f056300",
+      "0x6f038eb0", "0x6f038b90", "0x6f0385c0", "0x6f0384d0", "0x6f0384f0", "0x6f038bb0",
+      "0x6f038ba0", "0x6f038610", "0x6f0390d0", "0x6f038c60", "0x6f021bc0", "0x6f0217a0",
+      "0x6f021ce0", "0x6f021b20", "0x6f039300", "0x6f038da0", "0x6f0219b0", "0x6f0385d0"
+    ] } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0218c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f021630" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f056af0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f021bb0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0562e0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f056300" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f038eb0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f038b90" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0385c0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0384d0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0384f0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f038bb0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f038ba0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f038610" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0390d0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f038c60" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f021bc0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0217a0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f021ce0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f021b20" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f039300" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f038da0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0219b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f0385d0" } }
+  ]
+}

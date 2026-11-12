@@ -1,0 +1,25 @@
+{
+  "_comment": "E-0178 c——H3 网络命令分发序：CNetCommandDialogClick/ButtonClick 消费点 0x6f2fa030/0x6f2fa110 体+callers + 0x6f31 网络带三体（0x6f3137f0/0x6f313830/0x6f310e40）+共享带 0x6f2fcdd0/0x6f2fce10 + 构造带 0x6f252400/0x6f252560 及内层 0x6f037350/0x6f24dc70/0x6f24dde0 + 2 槽壳槽1 析构体 0x6f250a20/0x6f2509f0 + 0x6f310e40/0x6f3137f0 callers（命令泵关系）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2fa030" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2fa030" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2fa030" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2fa110" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2fa110" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2fa110" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2fcdd0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2fce10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f310e40" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f310e40" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3137f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f3137f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f313830" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f252400" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f252560" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f037350" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f24dc70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f24dde0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f250a20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2509f0" } }
+  ]
+}

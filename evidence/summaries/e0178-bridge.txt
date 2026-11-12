@@ -1,0 +1,1286 @@
+E-0178 桥接摘要（probe_e0178_bridge.py v2；Ghidra 12.1.4 热桥）
+raw: a=dd55b342a6c17183 b=93387e4294cdc9e4 c=623840f07305a9e4 d=8f610cd98e9639b3
+
+== A1. CDialogWar3 装配面 0x6f28fcf0（H1） ==
+[伪码全文]
+undefined4 FUN_6f28fcf0(void)
+
+{
+  int iVar1;
+  int iVar2;
+  int *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8cfa71;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar1 = FUN_6f2c0920(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (iVar1 == 0) {
+    iVar2 = 0;
+  }
+  else {
+    iVar2 = iVar1 + 0xb4;
+  }
+  FUN_6f0bd8a0(4,iVar2,4,0,0,1);
+  iVar2 = FUN_6f09ef40();
+  in_ECX[99] = iVar2;
+  iVar2 = FUN_6f09ef40();
+  in_ECX[100] = iVar2;
+  iVar2 = FUN_6f09ef40();
+  in_ECX[0x65] = iVar2;
+  iVar2 = FUN_6f09ef40();
+  in_ECX[0x66] = iVar2;
+  iVar2 = FUN_6f09ef40();
+  in_ECX[0x67] = iVar2;
+  iVar2 = FUN_6f09ef40();
+  in_ECX[0x68] = iVar2;
+  iVar2 = FUN_6f09ef40();
+  in_ECX[0x69] = iVar2;
+  iVar2 = FUN_6f09ef40();
+  in_ECX[0x6a] = iVar2;
+  if (((((in_ECX[99] != 0) && (in_ECX[100] != 0)) && (in_ECX[0x65] != 0)) &&
+      ((in_ECX[0x66] != 0 && (in_ECX[0x67] != 0)))) &&
+     ((in_ECX[0x68] != 0 && ((in_ECX[0x69] != 0 && (iVar2 != 0)))))) {
+    FUN_6f0bf020(0,in_ECX,1);
+    FUN_6f0bf020(0,in_ECX,1);
+    FUN_6f0bf020(0,in_ECX,1);
+    iVar2 = Ordinal_401(0x2a4,
+                        "D:\\BuildServer\\3\\work-git\\warcraft3-repository\\War3\\Source\\Glue/CDialogWar3.cpp"
+                        ,0x14b,0);
+    local_8 = 0;
+    if (iVar2 == 0) {
+      iVar2 = 0;
+    }
+    else {
+      iVar2 = FUN_6f0a66a0(iVar1,0,0x2ed);
+    }
+    local_8 = 0xffffffff;
+    in_ECX[0x62] = iVar2;
+    if (iVar1 == 0) {
+      iVar1 = 0;
+    }
+    else {
+      iVar1 = iVar1 + 0xb4;
+    }
+    FUN_6f0bd750(iVar1,1);
+    FUN_6f0a6e70(2);
+    FUN_6f0a6e40(0xaa000000);
+    iVar1 = in_ECX[0x62];
+    *(uint *)(iVar1 + 0xc) = *(uint *)(iVar1 + 0xc) & 0xfffffffd | *(uint *)(iVar1 + 0x10);
+    (**(code **)(*(int *)in_ECX[0x62] + 0xd0))();
+    iVar1 = FUN_6f0ca010();
+    if (iVar1 != 0) {
+      FUN_6f0ca0f0(2,1);
+      FUN_6f0c9a30(in_ECX[0x62]);
+    }
+    (**(code **)(*in_ECX + 0xd0))();
+    FUN_6f29c500(0);
+    ExceptionList = local_10;
+    return 1;
+  }
+  ExceptionList = local_10;
+  return 0;
+}
+
+[info] {"entrypoint": "0x6f28fcf0", "size": null, "block_count": null, "signature": "undefined FUN_6f28fcf0()", "body_byte_count": null}
+
+[callers] []
+
+== A2. InstanceGenerator 工厂 10 体伪码（H1；两层包装接线） ==
+--- 工厂 0x6f1fdca0 = InstanceGenerator@V<CAlliances> 工厂 ---
+void FUN_6f1fdca0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0xd8,param_1);
+  *in_ECX = InstanceGenerator<CAlliances>::vftable;
+  return;
+}
+
+--- 工厂 0x6f1fdd20 = InstanceGenerator@V<CDialogButton> 工厂 ---
+void FUN_6f1fdd20(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x3c,param_1);
+  *in_ECX = InstanceGenerator<CDialogButton>::vftable;
+  return;
+}
+
+--- 工厂 0x6f1fdea0 = InstanceGenerator@V<CQuest> 工厂 ---
+void FUN_6f1fdea0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x58,param_1);
+  *in_ECX = InstanceGenerator<CQuest>::vftable;
+  return;
+}
+
+--- 工厂 0x6f1fdec0 = InstanceGenerator@V<CQuestItem> 工厂 ---
+void FUN_6f1fdec0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x34,param_1);
+  *in_ECX = InstanceGenerator<CQuestItem>::vftable;
+  return;
+}
+
+--- 工厂 0x6f1fdee0 = InstanceGenerator@V<CQuestManager> 工厂 ---
+void FUN_6f1fdee0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x3c,param_1);
+  *in_ECX = InstanceGenerator<CQuestManager>::vftable;
+  return;
+}
+
+--- 工厂 0x6f1fdf20 = InstanceGenerator@V<CScriptDialogWar3> 工厂 ---
+void FUN_6f1fdf20(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x40,param_1);
+  *in_ECX = InstanceGenerator<CScriptDialogWar3>::vftable;
+  return;
+}
+
+--- 工厂 0x6f1fdf80 = InstanceGenerator@V<CTimerDialogWar3> 工厂 ---
+void FUN_6f1fdf80(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x3c,param_1);
+  *in_ECX = InstanceGenerator<CTimerDialogWar3>::vftable;
+  return;
+}
+
+--- 工厂 0x6f254330 = InstanceGenerator@V<CAllianceEventReg> 工厂 ---
+void FUN_6f254330(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x54,param_1);
+  *in_ECX = InstanceGenerator<CAllianceEventReg>::vftable;
+  return;
+}
+
+--- 工厂 0x6f2543b0 = InstanceGenerator@V<CDialogButtonEventReg> 工厂 ---
+void FUN_6f2543b0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x38,param_1);
+  *in_ECX = InstanceGenerator<CDialogButtonEventReg>::vftable;
+  return;
+}
+
+--- 工厂 0x6f2543f0 = InstanceGenerator@V<CDialogEventReg> 工厂 ---
+void FUN_6f2543f0(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f04d0a0(0x38,param_1);
+  *in_ECX = InstanceGenerator<CDialogEventReg>::vftable;
+  return;
+}
+
+== A3. FUN_6f04d0a0 调用方全集（H1；零桥 E8 扫描互证） ==
+[callers] ["0x6f0211e0", "0x6f021200", "0x6f021220", "0x6f021240", "0x6f021260", "0x6f0225b0", "0x6f0225d0", "0x6f02b410", "0x6f02c550", "0x6f02c580", "0x6f02c5b0", "0x6f02c5e0", "0x6f02c790", "0x6f02c8d0", "0x6f02c900", "0x6f02c930", "0x6f02c960", "0x6f02c990", "0x6f02d4d0", "0x6f039b30", "0x6f039ba0", "0x6f03a290", "0x6f042220", "0x6f042240", "0x6f047670", "0x6f047690", "0x6f04f030", "0x6f055b80", "0x6f055ba0", "0x6f055bc0", "0x6f0611b0", "0x6f0611d0", "0x6f06f280", "0x6f096b60", "0x6f096b80", "0x6f096ba0", "0x6f09de70", "0x6f0bc350", "0x6f0cd800", "0x6f0cd820", "0x6f102aa0", "0x6f102ad0", "0x6f102b00", "0x6f102b30", "0x6f102b60", "0x6f102b90", "0x6f102bc0", "0x6f102bf0", "0x6f102c20", "0x6f102c50", "0x6f102c80", "0x6f102cb0", "0x6f102ce0", "0x6f102d10", "0x6f102d40", "0x6f102d70", "0x6f102da0", "0x6f102dd0", "0x6f102e00", "0x6f102e30", "0x6f102e60", "0x6f102e90", "0x6f102ec0", "0x6f102ef0", "0x6f102f20", "0x6f102f50", "0x6f102f80", "0x6f102fb0", "0x6f102fe0", "0x6f103010", "0x6f103040", "0x6f103320", "0x6f1033f0", "0x6f1034c0", "0x6f103590", "0x6f1035c0", "0x6f1035f0", "0x6f103620", "0x6f103650", "0x6f103680", "0x6f1036b0", "0x6f1036e0", "0x6f103710", "0x6f103740", "0x6f103770", "0x6f1037a0", "0x6f1037d0", "0x6f103800", "0x6f103830", "0x6f103860", "0x6f103890", "0x6f1038c0", "0x6f1038f0", "0x6f103920", "0x6f103950", "0x6f103980", "0x6f1039b0", "0x6f1039e0", "0x6f103a10", "0x6f103a40", "0x6f103a70", "0x6f103aa0", "0x6f103ad0", "0x6f103b00", "0x6f103b30", "0x6f103b60", "0x6f103b90", "
+
+== A4. CGameResultDialog 覆写面三体（H4 补强） ==
+--- 0x6f3a01b0 = 槽3 覆写（本类专有分发器） ---
+undefined4 FUN_6f3a01b0(int param_1)
+
+{
+  undefined4 uVar1;
+  
+  if (*(int *)(param_1 + 8) != 0) {
+    uVar1 = FUN_6f0ac020();
+    return uVar1;
+  }
+  FUN_6f3a5940();
+  return 1;
+}
+
+--- 0x6f395940 = 槽55 覆写 ---
+undefined4 FUN_6f395940(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int in_ECX;
+  
+  iVar1 = FUN_6f34f3a0();
+  if (iVar1 == 0) {
+    iVar1 = 0;
+  }
+  else {
+    iVar1 = iVar1 + 0xb4;
+  }
+  FUN_6f0bd8a0(4,iVar1,4,0,0x3d4ccccd,1);
+  uVar2 = FUN_6f09ef40();
+  *(undefined4 *)(in_ECX + 0x16c) = uVar2;
+  uVar2 = FUN_6f09ef40();
+  *(undefined4 *)(in_ECX + 0x170) = uVar2;
+  uVar2 = FUN_6f09ef40();
+  *(undefined4 *)(in_ECX + 0x174) = uVar2;
+  iVar1 = FUN_6f09ef40();
+  *(int *)(in_ECX + 0x178) = iVar1;
+  if ((((*(int *)(in_ECX + 0x16c) != 0) && (*(int *)(in_ECX + 0x170) != 0)) &&
+      (*(int *)(in_ECX + 0x174) != 0)) && (iVar1 != 0)) {
+    FUN_6f0be300(0x80);
+    FUN_6f0ac110(*(undefined4 *)(in_ECX + 0x178));
+    FUN_6f0be300(0x80);
+    FUN_6f0bf020(0,in_ECX,1);
+    FUN_6f0be300(0x80);
+    FUN_6f0ac160(*(undefined4 *)(in_ECX + 0x170));
+    return 1;
+  }
+  return 0;
+}
+
+--- 0x6f380910 = ctor ---
+void FUN_6f380910(undefined4 param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  FUN_6f0abdc0(param_1,0,0);
+  *in_ECX = CGameResultDialog::vftable;
+  in_ECX[0x2d] = CGameResultDialog::vftable;
+  return;
+}
+
+== B. CAgent vt 0x6f950bd0 24 槽逐槽（H2） ==
+--- slot[0] 0x6f0218c0 size=None blocks=None sig='undefined FUN_6f0218c0()' ---
+void FUN_6f0218c0(void)
+
+{
+  int iVar1;
+  int *in_ECX;
+  
+  (**(code **)(*in_ECX + 0x1c))();
+  iVar1 = FUN_6f0219f0();
+  (**(code **)(**(int **)(iVar1 + 0x70) + 4))();
+  return;
+}
+
+--- slot[1] 0x6f021630 size=None blocks=None sig='undefined FUN_6f021630()' ---
+void FUN_6f021630(byte param_1)
+
+{
+  uint uVar1;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8af428;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  *in_ECX = CAgent::vftable;
+  local_8 = 0;
+  FUN_6f055de0(uVar1);
+  local_8 = 0xffffffff;
+  FUN_6f055de0();
+  if ((param_1 & 1) != 0) {
+    Ordinal_403();
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+--- slot[2] 0x6f056af0 size=None blocks=None sig='undefined FUN_6f056af0()' ---
+void FUN_6f056af0(uint param_1,undefined4 param_2,int param_3)
+
+{
+  int *piVar1;
+  int iVar2;
+  undefined4 *puVar3;
+  bool bVar4;
+  bool bVar5;
+  char *pcVar6;
+  undefined4 *puVar7;
+  uint uVar8;
+  undefined4 *puVar9;
+  undefined4 *puVar10;
+  int *piVar11;
+  
+  pcVar6 = (char *)FUN_6f0565e0(1);
+  bVar5 = false;
+  uVar8 = (byte)pcVar6[1] - 1 & param_1;
+  puVar9 = *(undefined4 **)(*(int *)(pcVar6 + 4) + uVar8 * 4);
+  piVar11 = (int *)(*(int *)(pcVar6 + 4) + uVar8 * 4);
+  piVar1 = piVar11;
+  if (puVar9 == (undefined4 *)0x0) {
+    puVar7 = (undefined4 *)0x0;
+  }
+  else {
+    puVar7 = (undefined4 *)*puVar9;
+  }
+joined_r0x6f056b47:
+  do {
+    if (puVar7 == (undefined4 *)0x0) {
+LAB_6f056bd6:
+      puVar7 = (undefined4 *)FUN_6f04d150(0,s___AUObserverEventReg___6fb7b5c0,0xfffffffe);
+      if (puVar7 != (undefined4 *)0x0) {
+        *puVar7 = 0;
+        puVar7[2] = 0;
+      }
+      if ((undefined4 
+
+--- slot[3] 0x6f021bb0 size=None blocks=None sig='undefined FUN_6f021bb0()' ---
+undefined4 FUN_6f021bb0(void)
+
+{
+  return 0;
+}
+
+--- slot[4] 0x6f0562e0 size=None blocks=None sig='undefined FUN_6f0562e0()' ---
+void FUN_6f0562e0(int param_1)
+
+{
+  int *in_ECX;
+  
+  (**(code **)(*in_ECX + 0x14))(*(undefined4 *)(param_1 + 8),param_1);
+  return;
+}
+
+--- slot[5] 0x6f056300 size=None blocks=None sig='undefined FUN_6f056300()' ---
+undefined4 FUN_6f056300(undefined4 param_1,undefined4 param_2)
+
+{
+  int *piVar1;
+  undefined4 uVar2;
+  undefined4 *in_ECX;
+  
+  if (in_ECX[2] != 0) {
+    in_ECX[1] = in_ECX[1] + 1;
+    uVar2 = FUN_6f056340(param_1,param_2);
+    piVar1 = in_ECX + 1;
+    *piVar1 = *piVar1 + -1;
+    if (*piVar1 == 0) {
+      (**(code **)*in_ECX)();
+    }
+    return uVar2;
+  }
+  return 0;
+}
+
+--- slot[6] 0x6f038eb0 size=None blocks=None sig='undefined FUN_6f038eb0()' ---
+void FUN_6f038eb0(uint param_1,undefined4 param_2)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int iVar3;
+  
+  if (((DAT_6fbb82bc != 0) && (*(int *)(DAT_6fbb82bc + 8) != 0)) &&
+     (iVar1 = FUN_6f037350(), iVar1 != 0)) {
+    iVar3 = 0;
+    if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {
+      iVar3 = iVar1;
+    }
+    if ((iVar3 != 0) && (*(int *)(iVar3 + 0x20) == 0)) {
+      uVar2 = FUN_6f10a810();
+      if (param_1 < 0x63702662) {
+        if (param_1 != 0x63702661) {
+          if (0x6070656f < param_1) {
+            if (param_1 == 0x60706965) {
+              FUN_6f038660(uVar2,param_2);
+              return;
+            }
+            if (param_1 != 0x6072746c) {
+              return;
+            }
+            FUN_6f038740(uVar2);
+            return;
+          }
+          if (param_1 == 0x6070656f) {
+            FUN_6f0387a0(uVar2,param_2);
+            return;
+          }
+          if (param_1 != 
+
+--- slot[7] 0x6f038b90 size=None blocks=None sig='undefined FUN_6f038b90()' ---
+undefined4 FUN_6f038b90(void)
+
+{
+  return 0x2b616761;
+}
+
+--- slot[8] 0x6f0385c0 size=None blocks=None sig='undefined FUN_6f0385c0()' ---
+undefined4 FUN_6f0385c0(void)
+
+{
+  return 0;
+}
+
+--- slot[9] 0x6f0384d0 size=None blocks=None sig='undefined FUN_6f0384d0()' ---
+undefined4 FUN_6f0384d0(undefined4 param_1)
+
+{
+  int *in_ECX;
+  
+  (**(code **)(*in_ECX + 0x28))(param_1);
+  return 0;
+}
+
+--- slot[10] 0x6f0384f0 size=None blocks=None sig='undefined FUN_6f0384f0()' ---
+undefined4 FUN_6f0384f0(void)
+
+{
+  return 0;
+}
+
+--- slot[11] 0x6f038bb0 size=None blocks=None sig='undefined FUN_6f038bb0()' ---
+void FUN_6f038bb0(void)
+
+{
+  return;
+}
+
+--- slot[12] 0x6f038ba0 size=None blocks=None sig='undefined FUN_6f038ba0()' ---
+void FUN_6f038ba0(void)
+
+{
+  return;
+}
+
+--- slot[13] 0x6f038610 size=None blocks=None sig='undefined FUN_6f038610()' ---
+void FUN_6f038610(void)
+
+{
+  return;
+}
+
+--- slot[14] 0x6f0390d0 size=None blocks=None sig='undefined FUN_6f0390d0()' ---
+void FUN_6f0390d0(int param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  int iVar3;
+  int *in_ECX;
+  int iVar4;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  iVar2 = param_1;
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b0038;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  (**(code **)(*in_ECX + 0x48))(param_1,DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  FUN_6f055ce0(in_ECX + 5);
+  uVar1 = *(undefined4 *)(iVar2 + 0x10);
+  local_8 = 0;
+  FUN_6f04e1d0(0);
+  iVar4 = 0;
+  iVar3 = FUN_6f056960(&param_1);
+  while (iVar3 != 0) {
+    FUN_6f04e1d0(param_1);
+    FUN_6f0391f0();
+    iVar4 = iVar4 + 1;
+    iVar3 = FUN_6f056960(&param_1);
+  }
+  FUN_6f04edf0(uVar1,iVar4);
+  (**(code **)(*in_ECX + 0x50))(iVar2,0x40190064,0x400);
+  (**(code **)(*in_ECX + 0x50))(iVar2,0x40190065,0x400);
+  (**(code **)(*in_ECX + 0x50))(iVar2,0x40190066,0x400);
+  (**(code **)(*in_ECX + 0x50))(
+
+--- slot[15] 0x6f038c60 size=None blocks=None sig='undefined FUN_6f038c60()' ---
+void FUN_6f038c60(uint param_1)
+
+{
+  int *piVar1;
+  uint uVar2;
+  int *in_ECX;
+  undefined4 *puVar3;
+  uint uVar4;
+  undefined4 local_28;
+  undefined4 local_24;
+  int *local_20;
+  uint local_1c;
+  uint local_18;
+  undefined4 *local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  uVar2 = param_1;
+  puStack_c = &LAB_6f8affe0;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  puVar3 = (undefined4 *)0x0;
+  local_14 = (undefined4 *)0x0;
+  local_8 = 1;
+  local_20 = in_ECX;
+  (**(code **)(*in_ECX + 0x4c))(param_1,DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  FUN_6f04d4f0(&local_1c);
+  local_18 = 0;
+  if (local_1c != 0) {
+    do {
+      FUN_6f04d4f0(&local_28);
+      FUN_6f04d4f0(&param_1);
+      uVar4 = 0;
+      if (param_1 != 0) {
+        do {
+          FUN_6f037be0();
+          FUN_6f04d4f0(&local_24);
+          puVar3 = local_14;
+          if (local_14 != (unde
+
+--- slot[16] 0x6f021bc0 size=None blocks=None sig='undefined FUN_6f021bc0()' ---
+void FUN_6f021bc0(void)
+
+{
+  return;
+}
+
+--- slot[17] 0x6f0217a0 size=None blocks=None sig='undefined FUN_6f0217a0()' ---
+void FUN_6f0217a0(void)
+
+{
+  return;
+}
+
+--- slot[18] 0x6f021ce0 size=None blocks=None sig='undefined FUN_6f021ce0()' ---
+void FUN_6f021ce0(void)
+
+{
+  return;
+}
+
+--- slot[19] 0x6f021b20 size=None blocks=None sig='undefined FUN_6f021b20()' ---
+void FUN_6f021b20(void)
+
+{
+  return;
+}
+
+--- slot[20] 0x6f039300 size=None blocks=None sig='undefined FUN_6f039300()' ---
+void FUN_6f039300(undefined4 param_1,undefined4 param_2)
+
+{
+  uint uVar1;
+  undefined4 in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b0098;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f055ce0(in_ECX);
+  local_8 = 0;
+  FUN_6f056c60(param_2);
+  FUN_6f0391f0(uVar1);
+  local_8 = 0xffffffff;
+  FUN_6f055e50();
+  ExceptionList = local_10;
+  return;
+}
+
+--- slot[21] 0x6f038da0 size=None blocks=None sig='undefined FUN_6f038da0()' ---
+void FUN_6f038da0(undefined4 param_1,undefined4 param_2)
+
+{
+  int *piVar1;
+  uint uVar2;
+  int *in_ECX;
+  undefined4 *puVar3;
+  uint uVar4;
+  uint local_18;
+  undefined4 *local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8b0010;
+  local_10 = ExceptionList;
+  uVar2 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  puVar3 = (undefined4 *)0x0;
+  local_14 = (undefined4 *)0x0;
+  local_8 = 1;
+  FUN_6f04d4f0(&local_18);
+  uVar4 = 0;
+  if (local_18 != 0) {
+    do {
+      FUN_6f037be0(uVar2);
+      FUN_6f04d4f0(&param_1);
+      puVar3 = local_14;
+      if (local_14 != (undefined4 *)0x0) {
+        (**(code **)(*in_ECX + 8))(param_2,param_1,local_14);
+      }
+      uVar4 = uVar4 + 1;
+    } while (uVar4 < local_18);
+  }
+  local_8 = 0xffffffff;
+  if (puVar3 != (undefined4 *)0x0) {
+    piVar1 = puVar3 + 1;
+    *piVar1 = *piVar1 + -
+
+--- slot[22] 0x6f0219b0 size=None blocks=None sig='undefined FUN_6f0219b0()' ---
+char * FUN_6f0219b0(void)
+
+{
+  return "CAgent";
+}
+
+--- slot[23] 0x6f0385d0 size=None blocks=None sig='undefined FUN_6f0385d0()' ---
+void FUN_6f0385d0(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int iVar4;
+  undefined4 uStack_c;
+  float fStack_8;
+  
+  iVar1 = FUN_6f037350();
+  if (iVar1 != 0) {
+    iVar4 = 0;
+    if (*(int *)(iVar1 + 0xc) == 0x2b61676c) {
+      iVar4 = iVar1;
+    }
+    if (iVar4 != 0) {
+      if (*(int *)(iVar4 + 0x20) == 0) {
+        uStack_c = 0;
+        iVar1 = FUN_6f108da0(iVar4);
+        fStack_8 = DAT_6fbb81d4;
+        if (DAT_6fbb81d4 < DAT_6fb59394) {
+          fStack_8 = DAT_6fb59394;
+        }
+        *(int *)(iVar1 + 0x50) = *(int *)(iVar1 + 0x50) + 1;
+        uVar3 = *(undefined4 *)(iVar1 + 0x50);
+        uVar2 = FUN_6f0529d0(&fStack_8);
+        uVar3 = FUN_6f10aa60(iVar4,&uStack_c,fStack_8,uVar2,uVar3);
+        *(undefined4 *)(iVar4 + 0x20) = uVar3;
+      }
+      return;
+    }
+  }
+  return;
+}
+
+== C. 网络命令族消费点与分发序（H3） ==
+--- 消费点 0x6f2fa030 ---
+[伪码] void FUN_6f2fa030(int param_1,undefined4 param_2,undefined4 param_3,int param_4,undefined4 param_5,
+                 undefined4 param_6)
+
+{
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8d57f8;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f3137f0(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (param_4 == 0) {
+    if (*(uint *)(param_1 + 0x10) < *(uint *)(param_1 + 0x14)) {
+      FUN_6f310e40();
+      ExceptionList = local_10;
+      return;
+    }
+    FUN_6f2fcdd0(param_3,param_5,param_6);
+  }
+  ExceptionList = local_10;
+  return;
+}
+[info] {"entrypoint": "0x6f2fa030", "size": null, "block_count": null, "signature": "undefined FUN_6f2fa030()"}
+[callers] ["0x6f3086a0"]
+
+--- 消费点 0x6f2fa110 ---
+[伪码] void FUN_6f2fa110(int param_1,undefined4 param_2,undefined4 param_3,int param_4,undefined4 param_5,
+                 undefined4 param_6)
+
+{
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8d5828;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  FUN_6f313830(DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  if (param_4 == 0) {
+    if (*(uint *)(param_1 + 0x10) < *(uint *)(param_1 + 0x14)) {
+      FUN_6f310e40();
+      ExceptionList = local_10;
+      return;
+    }
+    FUN_6f2fce10(param_3,param_5,param_6);
+  }
+  ExceptionList = local_10;
+  return;
+}
+[info] {"entrypoint": "0x6f2fa110", "size": null, "block_count": null, "signature": "undefined FUN_6f2fa110()"}
+[callers] ["0x6f3086a0"]
+
+--- 0x6f2fcdd0 ---
+void FUN_6f2fcdd0(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int in_EDX;
+  
+  if (param_2 != 0) {
+    FUN_6f0520f0("War3Net: (INFO): turn %u: %s from %u\n",param_3,param_1,
+                 *(undefined1 *)(in_EDX + 0x15));
+  }
+  if (*(char *)(in_EDX + 0x15) != -1) {
+    FUN_6f30ada0(in_EDX);
+  }
+  return;
+}
+
+--- 0x6f2fce10 ---
+void FUN_6f2fce10(undefined4 param_1,int param_2,undefined4 param_3)
+
+{
+  int in_EDX;
+  
+  if (param_2 != 0) {
+    FUN_6f0520f0("War3Net: (INFO): turn %u: %s from %u\n",param_3,param_1,
+                 *(undefined1 *)(in_EDX + 0x15));
+  }
+  if (*(char *)(in_EDX + 0x15) != -1) {
+    FUN_6f30ada0(in_EDX);
+  }
+  return;
+}
+
+--- 0x6f310e40 ---
+void FUN_6f310e40(void)
+
+{
+  FUN_6f3129f0("CNetObserver::ParseError (%s)\n");
+  return;
+}
+
+--- 0x6f3137f0 ---
+void FUN_6f3137f0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04d4f0(in_EDX + 0x18);
+  FUN_6f04d4f0(in_EDX + 0x1c);
+  FUN_6f04d4f0(in_EDX + 0x20);
+  FUN_6f04d4f0(in_EDX + 0x24);
+  return;
+}
+
+--- 0x6f313830 ---
+void FUN_6f313830(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04d4f0(in_EDX + 0x18);
+  FUN_6f04d4f0(in_EDX + 0x1c);
+  FUN_6f04d4f0(in_EDX + 0x20);
+  FUN_6f04d4f0(in_EDX + 0x24);
+  return;
+}
+
+--- 0x6f252400 ---
+void FUN_6f252400(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  int in_EDX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c93e8;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  if (in_ECX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350(uVar1);
+  }
+  if (in_EDX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350();
+  }
+  FUN_6f24dc70();
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f252560 ---
+void FUN_6f252560(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  int in_EDX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c9418;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_8 = 0;
+  if (in_ECX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350(uVar1);
+  }
+  if (in_EDX != 0) {
+    FUN_6f037350(uVar1);
+    FUN_6f037350();
+  }
+  FUN_6f24dde0();
+  ExceptionList = local_10;
+  return;
+}
+
+--- 0x6f037350 ---
+int FUN_6f037350(void)
+
+{
+  int iVar1;
+  int iVar2;
+  uint in_ECX;
+  int in_EDX;
+  
+  if ((int)in_ECX < 0) {
+    if (*(uint *)(DAT_6fbe40a8 + 0x3c) <= (in_ECX & 0x7fffffff)) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + in_ECX * 8);
+  }
+  else {
+    if (*(uint *)(DAT_6fbe40a8 + 0x1c) <= in_ECX) {
+      return 0;
+    }
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + in_ECX * 8);
+  }
+  if (iVar1 != -2) {
+    return 0;
+  }
+  if ((int)in_ECX < 0) {
+    iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0x2c) + 4 + in_ECX * 8);
+    iVar2 = 0;
+    if (*(int *)(iVar1 + 0x18) == in_EDX) {
+      iVar2 = iVar1;
+    }
+    return iVar2;
+  }
+  iVar1 = *(int *)(*(int *)(DAT_6fbe40a8 + 0xc) + 4 + in_ECX * 8);
+  iVar2 = 0;
+  if (*(int *)(iVar1 + 0x18) == in_EDX) {
+    iVar2 = iVar1;
+  }
+  return iVar2;
+}
+
+--- 0x6f24dc70 ---
+void FUN_6f24dc70(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  uint uVar2;
+  undefined **ppuVar3;
+  undefined4 local_5dc;
+  undefined4 local_5d8;
+  int local_5d4 [368];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c89e1;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_5dc = 0;
+  local_5d8 = 0;
+  local_5d4[0] = 0;
+  local_5d4[1] = 0;
+  local_5d4[2] = 0xffffffff;
+  local_8 = 0;
+  local_14 = uVar1;
+  FUN_6f2522a0(&local_5dc,&local_5d8,local_5d4);
+  uVar2 = (uint)*(byte *)(in_ECX + 0x14);
+  local_8 = 1;
+  FUN_6f04dfa0(uVar2);
+  FUN_6f313ba0(uVar1);
+  FUN_6f30f1b0();
+  local_8 = 2;
+  if (local_5d4[0] != -1) {
+    FUN_6f2521a0(&local_5dc,&local_5d8,local_5d4);
+  }
+  local_8 = 0xffffffff;
+  ppuVar3 = CDataStore::vftable;
+  if (local_5d4[0] != -1) {
+    FUN_6f04de90(&local_5dc,&local_5d8,local_5d4);
+  }
+  ExceptionList = local_10;
+  FUN_6f771125(uVar2,ppuVar3);
+  return;
+}
+
+--- 0x6f24dde0 ---
+void FUN_6f24dde0(void)
+
+{
+  uint uVar1;
+  int in_ECX;
+  uint uVar2;
+  undefined **ppuVar3;
+  undefined4 local_5dc;
+  undefined4 local_5d8;
+  int local_5d4 [368];
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+  
+  puStack_c = &LAB_6f8c8a31;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  local_5dc = 0;
+  local_5d8 = 0;
+  local_5d4[0] = 0;
+  local_5d4[1] = 0;
+  local_5d4[2] = 0xffffffff;
+  local_8 = 0;
+  local_14 = uVar1;
+  FUN_6f2522a0(&local_5dc,&local_5d8,local_5d4);
+  uVar2 = (uint)*(byte *)(in_ECX + 0x14);
+  local_8 = 1;
+  FUN_6f04dfa0(uVar2);
+  FUN_6f313be0(uVar1);
+  FUN_6f30f1b0();
+  local_8 = 2;
+  if (local_5d4[0] != -1) {
+    FUN_6f2521a0(&local_5dc,&local_5d8,local_5d4);
+  }
+  local_8 = 0xffffffff;
+  ppuVar3 = CDataStore::vftable;
+  if (local_5d4[0] != -1) {
+    FUN_6f04de90(&local_5dc,&local_5d8,local_5d4);
+  }
+  ExceptionList = local_10;
+  FUN_6f771125(uVar2,ppuVar3);
+  return;
+}
+
+--- 0x6f250a20 ---
+void FUN_6f250a20(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = TRefCnt::vftable;
+  if ((param_1 & 1) != 0) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 0x6f2509f0 ---
+void FUN_6f2509f0(byte param_1)
+
+{
+  undefined4 *in_ECX;
+  
+  *in_ECX = TRefCnt::vftable;
+  if ((param_1 & 1) != 0) {
+    Ordinal_403();
+  }
+  return;
+}
+
+[callers 0x6f310e40] ["0x6f2f35d0", "0x6f2f3710", "0x6f2f3830", "0x6f2f3910", "0x6f2f3a10", "0x6f2f3b30", "0x6f2f3c50", "0x6f2f3d30", "0x6f2f3e10", "0x6f2f3ef0", "0x6f2f3fd0", "0x6f2f40b0", "0x6f2f4190", "0x6f2f42c0", "0x6f2f43b0", "0x6f2f44c0", "0x6f2f45a0", "0x6f2f4680", "0x6f2f4760", "0x6f2f4880", "0x6f2f4960", "0x6f2f4a50", "0x6f2f4b30", "0x6f2f4c10", "0x6f2f4cf0", "0x6f2f4dd0", "0x6f2f4ef0", "0x6f2f4fd0", "0x6f2f50b0", "0x6f2f51c0", "0x6f2f52e0", "0x6f2f5400", "0x6f2f54e0", "0x6f2f55c0", "0x6f2f56a0", "0x6f2f5780", "0x6f2f5890", "0x6f2f5980", "0x6f2f5a90", "0x6f2f5b70", "0x6f2f5c90", "0x6f2f5da0", "0x6f2f5e80", "0x6f2f5f60", "0x6f2f6080", "0x6f2f6190", "0x6f2f6280", "0x6f2f63e0", "0x6f2f64d0", "0x6f2f65d0", "0x6f2f66b0", "0x6f2f6790", "0x6f2f6870", "0x6f2f6950", "0x6f2f6a30", "0x6f2f6b50", "0x6f2f6c40", "0x6f2f6d50", "0x6f2f6e70", "0x6f2f6f50", "0x6f2f7080", "0x6f2f71a0", "0x6f2f72d0", "0x6f2f73f0", "0x6f2f74d0", "0x6f2f75b0", "0x6f2f7690", "0x6f2f7770", "0x6f2f7850", "0x6f2f7930", "0x6f2f7a40", "0x6f
+
+[callers 0x6f3137f0] ["0x6f2fa030"]
+
+== D. 零桥补扫：0x6f28fcf0 体内 mov ecx,名串 → call FUN_6f09ef40 名字带 ==
+mov ecx,imm32→call FUN_6f09ef40 名字位点（26 处）:
+  0x6f28fd54 -> 'DialogText'
+  0x6f28fd66 -> 'DialogIcon'
+  0x6f28fd78 -> 'DialogButtonOK'
+  0x6f28fd8a -> 'DialogButtonYes'
+  0x6f28fd9c -> 'DialogButtonNo'
+  0x6f28fdae -> 'DialogButtonOKBackdrop'
+  0x6f28fdc0 -> 'DialogButtonYesBackdrop'
+  0x6f28fdd2 -> 'DialogButtonNoBackdrop'
+  0x6f28ff99 -> 'ListScrollBar'
+  0x6f290069 -> 'MapListScrollBar'
+  0x6f290135 -> 'MapPreferenceScrollBar'
+  0x6f290215 -> 'ConfirmOKButton'
+  0x6f290227 -> 'ConfirmCancelButton'
+  0x6f290239 -> 'OptionsTimeoutValue'
+  0x6f290326 -> 'GameplayPanel'
+  0x6f290338 -> 'MouseScrollSlider'
+  0x6f29034a -> 'MouseScrollDisableCheckBox'
+  0x6f29035c -> 'KeyScrollSlider'
+  0x6f29036e -> 'TooltipsCheckBox'
+  0x6f290380 -> 'HealthBarsCheckBox'
+  0x6f290392 -> 'SubgroupCheckBox'
+  0x6f2903a4 -> 'FormationToggleCheckBox'
+  0x6f2903b6 -> 'CustomKeysCheckBox'
+  0x6f2903c8 -> 'GamePortEditBox'
+  0x6f2903da -> 'ChatSupportMenu'
+  0x6f2903ec -> 'AutosaveReplayCheckBox'
+
+== C2. 补刀 job-d：命令泵 0x6f3086a0 + 动作体 + 序列化对 + 工厂调用方 + 装配函数族边界 ==
+[0x6f3086a0 伪码首 2200 字]
+void FUN_6f3086a0(int *param_1,int param_2)
+
+{
+  uint uVar1;
+  undefined1 uVar2;
+  int iVar3;
+  int in_ECX;
+  undefined4 uVar4;
+  undefined **local_96c;
+  int local_968;
+  undefined4 local_964;
+  int local_960;
+  uint local_95c;
+  uint local_958;
+  char local_951;
+  uint local_950;
+  undefined4 local_94c;
+  undefined **local_548;
+  undefined4 local_544;
+  undefined4 local_540;
+  undefined4 local_53c;
+  undefined4 local_538;
+  undefined2 local_534;
+  undefined2 local_530;
+  undefined1 local_52e [1022];
+  undefined **local_130;
+  undefined4 local_12c;
+  undefined4 local_128;
+  undefined4 local_124;
+  undefined4 local_120;
+  undefined2 local_11c;
+  undefined1 local_118;
+  uint local_14;
+  void *local_10;
+  undefined1 *puStack_c;
+  uint local_8;
+  
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d6cc7;
+  local_10 = ExceptionList;
+  local_14 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  *(undefined4 *)(in_ECX + 0x1b44) = 0;
+  FUN_6f83e6e0(local_14);
+  if ((uint)param_1[4] < (uint)param_1[5]) {
+    FUN_6f310e40();
+  }
+  else if ((param_2 != 0) || (DAT_6fbe4238 != 0)) {
+    iVar3 = (**(code **)(*param_1 + 0x18))();
+    uVar1 = local_94c;
+    while (local_94c = uVar1, iVar3 == 0) {
+      local_94c._3_1_ = (undefined1)(uVar1 >> 0x18);
+      local_94c._0_3_ = (uint3)(byte)uVar1;
+      FUN_6f83eaf0();
+      if ((uint)param_1[4] < (uint)param_1[5]) {
+        FUN_6f310e40();
+        break;
+      }
+      uVar2 = FUN_6f30c590(local_94c);
+      local_95c = local_94c >> 8 & 0xffff;
+      local_950 = CONCAT31(local_950._1_3_,uVar2);
+      local_968 = (int)&local_94c + 3;
+      local_96c = CDataStore::vftable;
+      local_964 = 0;
+      local_960 = -1;
+      local_958 = 0;
+      local_8 = 0;
+      if (local_95c != 0) {
+        do {
+          FUN_6f04d3b0(&local_951);
+          if (local_95c < local_958) {
+            FUN_6f310e40();
+            break;
+          }
+          iVar3 = 0;
+          if (param_2 == 0) {
+            if ((byte)local_950 < 0xd) {
+              FUN_6f1c3330(local_950 & 0xff);
+              iVar3 = FUN_6f30e460();
+            }
+            else {
+         
+[info] length=4185 blocks=116
+[callers] ["0x6f310c80"]
+
+--- 0x6f30ada0 ---
+bool FUN_6f30ada0(undefined4 param_1)
+
+{
+  int iVar1;
+  int iVar2;
+  int in_ECX;
+  
+  iVar1 = (**(code **)(*(int *)(in_ECX + 4) + 0x10))(param_1);
+  iVar2 = (**(code **)(*(int *)(in_ECX + 0x10) + 0x10))(param_1);
+  return iVar2 != 0 || iVar1 != 0;
+}
+
+--- 0x6f313ba0 ---
+void FUN_6f313ba0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x18));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x1c));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x20));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x24));
+  return;
+}
+
+--- 0x6f313be0 ---
+void FUN_6f313be0(void)
+
+{
+  int in_EDX;
+  
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x18));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x1c));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x20));
+  FUN_6f04e1d0(*(undefined4 *)(in_EDX + 0x24));
+  return;
+}
+
+[callers 0x6f1fdca0（CAlliances 工厂）] []
+
+[resolve 名字带位点归属（0x6f28fcf0 边界判定）]
+  0x6f28ff99 -> 0x6f28ff90
+  0x6f290215 -> 0x6f290210
+  0x6f290326 -> 0x6f2902c0
+  0x6f290450 -> 0x6f2902c0
+
+== E. 零桥增量（v2）：构造体调用方 E8 + 工厂地址 .data 存放点 + 分发位上下文 + UI 注册表 ScriptDialog 项 ==
+call 0x6f24fd30（CNetCommandDialogButtonClick 构造体（无定义带，命令码 0xa69））位点（0 处）: 零
+call 0x6f24fd80（CNetCommandDialogClick 构造体（无定义带，命令码 0xa6a））位点（0 处）: 零
+call 0x6f24fdd0（第三构造体（无定义带，命令码 0xa60））位点（0 处）: 零
+
+工厂地址 .data/.rdata 存放点（注册表接线）：
+  0x6f1fdca0（CAlliances 工厂）-> 零
+  0x6f1fdd20（CDialogButton 工厂）-> 零
+  0x6f1fdea0（CQuest 工厂）-> 零
+  0x6f1fdec0（CQuestItem 工厂）-> 零
+  0x6f254330（CAllianceEventReg 工厂）-> 零
+  0x6f2543b0（CDialogButtonEventReg 工厂）-> 零
+  0x6f2543f0（CDialogEventReg 工厂）-> 零
+
+分发位上下文字节（0x6f3086a0 体内 call 0x6f2fa030/0x6f2fa110 前后）：
+  0x6f309186 前 24B+call: ff 8b d3 ff b6 74 22 00 00 51 68 90 0d 95 6f ff b5 b4 f6 ff ff 8b cf 50 e8 8d 0e ff ff
+  0x6f3091b5 前 24B+call: ff 8b d3 ff b6 74 22 00 00 51 68 90 0d 95 6f ff b5 b4 f6 ff ff 8b cf 50 e8 3e 0f ff ff
+
+对局内 UI 名→工厂注册表（0x6fb69720 起，stride 0xc，E-0165 §⑤）对话框相关项复读：
+  'AllianceDialog' -> 0x6f348cb0
+  'ChatDialog' -> 0x6f348720
+  'LogDialog' -> 0x6f3488a0
+  'GameSaveSplashDialog' -> 0x6f348310
+  'GameResultDialog' -> 0x6f348520
+  'SuspendDialog' -> 0x6f348fc0
+  'UnresponsiveDialog' -> 0x6f347f90
+  'QuestDialog' -> 0x6f348110
+  'QuestListItem' -> 0x6f348620
+  'QuestItemListItem' -> 0x6f348920
+  'TimerDialog' -> 0x6f348190
+  'Leaderboard' -> 0x6f347d90
+  'Multiboard' -> 0x6f348e30
+  'ScriptDialog' -> 0x6f348a20
+  'ConsoleUI' -> 0x6f347d10
+  'UpperButtonBarFrame' -> 0x6f348090
+
+== 断言汇总 ==
+断言 51/51
+  [OK] raw sha256 out-20261112031218-e0178-a-dialogwar3-96wx.json
+  [OK] raw sha256 out-20261112031234-e0178-b-cagent-36zb.json
+  [OK] raw sha256 out-20261112031256-e0178-c-netcmd-kx0i.json
+  [OK] raw sha256 out-20261112032310-e0178-d-followup-izgu.json
+  [OK] 73 份 subject 全钉 Game.dll e04d1716
+  [OK] 0x6f28fcf0 伪码在案（PDB 串 CDialogWar3.cpp:0x14b）
+  [OK] 0x6f28fcf0 procedure_info 在案
+  [OK] 0x6f28fcf0 callers 响应在案（0 个静态调用方）
+  [OK] 工厂 0x6f1fdca0（CAlliances）伪码在案
+  [OK] 工厂 0x6f1fdd20（CDialogButton）伪码在案
+  [OK] 工厂 0x6f1fdea0（CQuest）伪码在案
+  [OK] 工厂 0x6f1fdec0（CQuestItem）伪码在案
+  [OK] 工厂 0x6f1fdee0（CQuestManager）伪码在案
+  [OK] 工厂 0x6f1fdf20（CScriptDialogWar3）伪码在案
+  [OK] 工厂 0x6f1fdf80（CTimerDialogWar3）伪码在案
+  [OK] 工厂 0x6f254330（CAllianceEventReg）伪码在案
+  [OK] 工厂 0x6f2543b0（CDialogButtonEventReg）伪码在案
+  [OK] 工厂 0x6f2543f0（CDialogEventReg）伪码在案
+  [OK] FUN_6f04d0a0 调用方≥10
+  [OK] GameResult 0x6f3a01b0（槽3 覆写（本类专有分发器））伪码在案
+  [OK] GameResult 0x6f395940（槽55 覆写）伪码在案
+  [OK] GameResult 0x6f380910（ctor）伪码在案
+  [OK] batch_decompile 24 址在案
+  [OK] batch 24/24 返回
+  [OK] 0x6f2fa030 伪码在案
+  [OK] 0x6f2fa110 伪码在案
+  [OK] 0x6f2fcdd0 伪码在案
+  [OK] 0x6f2fce10 伪码在案
+  [OK] 0x6f310e40 伪码在案
+  [OK] 0x6f3137f0 伪码在案
+  [OK] 0x6f313830 伪码在案
+  [OK] 0x6f252400 伪码在案
+  [OK] 0x6f252560 伪码在案
+  [OK] 0x6f037350 伪码在案
+  [OK] 0x6f24dc70 伪码在案
+  [OK] 0x6f24dde0 伪码在案
+  [OK] 0x6f250a20 伪码在案
+  [OK] 0x6f2509f0 伪码在案
+  [OK] Game.dll sha256 baseline（bridge 探针）
+  [OK] 0x6f28fcf0 按名绑定≥8（伪码 8 连 FUN_6f09ef40 互证）
+  [OK] 0x6f3086a0 伪码在案
+  [OK] 0x6f3086a0 唯一 caller=0x6f310c80
+  [OK] 0x6f30ada0 伪码在案
+  [OK] 0x6f313ba0 伪码在案
+  [OK] 0x6f313be0 伪码在案
+  [OK] 工厂 0x6f1fdca0 静态调用方=零（地址被存表，不被直调）
+  [OK] 0x6f28ff99 不属 0x6f28fcf0（兄弟装配函数）
+  [OK] 0x6f290215 不属 0x6f28fcf0（兄弟装配函数）
+  [OK] 0x6f290326 不属 0x6f28fcf0（兄弟装配函数）
+  [OK] 0x6f290450 不属 0x6f28fcf0（兄弟装配函数）
+  [OK] UI 注册表 39 项（E-0165；表尾 0x6fb698f4 无效 name 停）
