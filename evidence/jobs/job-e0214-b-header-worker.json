@@ -1,0 +1,22 @@
+{
+  "_comment": "E-0214 b——头解析 worker 与装载核：FUN_6f2f2600（FUN_6f2f2830 真身，5 dword 出参=头字段）/FUN_6f30e860（装载器版本字段源，0x1b/0x17ab 检查）/FUN_6f30e360/FUN_6f30e610/FUN_6f30eab0（6f30exxx 会话信息带）/FUN_6f283400（实际开档装载核）/FUN_6f30eda0（装载触发）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f2600" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2f2600" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2f2600" } },
+    { "tool": "xrefs", "args": { "address": "0x6f2f2600" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e860" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f30e860" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f30e860" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e360" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f30e360" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e610" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30eab0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f30eab0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f283400" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f283400" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f283400" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30eda0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f30eda0" } }
+  ]
+}

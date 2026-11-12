@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。**开发列**登记该条证据的实现消费状态，取值：`未开发` / `部分（消费方 E-ID、承接/并入去向）` / `落码待验` / `已验证` / `首版交付`；只能引自详情档或增补列已显式记录的落码与消费边，不得推断；写码窗收刀时与状态列（实现待验/已验证）联动更新。新登记须同时在 `docs/TRACKS.md` 对应轨道挂号（轨道归属、队列判定与维护纪律见该文件；轨道视图不承载证据事实，冲突以本文件与详情档为准）。
 
-## 证据索引（206 条）
+## 证据索引（207 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -237,3 +237,4 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0211 | JASS 脚本域取证：native 注册表全表（2446 站 push sig/mov edx,name/mov ecx,fn/call 0x6f7e3710；主 JASS 1161+AI 1285 双块，AI fn 全=空桩 0x6f70a0c0；TLS 槽 5 分发表节点 {+4 hash,+0x18 intern 名,+0x1c fn,+0x24 返回型码}）+Jass2 编译器面（war3map.j=文本源码定案；scanner.cpp/Compile.cpp/Jass.cpp 直名+44 条编译错误串带含 "native declaration doesn't match registered version"）+VM 执行器带（FUN_6f27a3f0 调用装配/FUN_6f27a5e0 动作环虚槽 7/FUN_6f279170 条件聚合/FUN_6f27b9a0 15 参槽/ExecuteFunc→名→fn/FUN_6f1e6ec0 GetHandleId=恒等）+触发器生命周期（TriggerExecute/Evaluate 链+CTriggerWar3/Execution/Action/Condition 30 槽 RTTI+CAgentPtr 18 实例）+对象数据消费侧（扩展名表 6 项×war3map/war3campaign 拼名装载体+Database.cpp 带 .slk/.db cmov 选择器+war3map.j 字面零命中） | 部分证据 | 未开发 | 2026-11-12 | E-0172 锚/E-0178 CAgent 基准字节级复核同值 | [e0211.md](evidence/e0211.md) |
 | E-0212 | 地图装载与 war3map 格式取证：装载序静态链（-loadfile 支→FUN_6f2876a0→FUN_6f287510→FUN_6f1c60a0 装载核〔8 文件 rotate<<3+SHA-1 双校验+war3map.wts 串表+common.j/blizzard.j〕+FUN_6f2848d0 启动体失败锚 289 缺档）+嵌套 MPQ 开档 FUN_6f6f1060（268/291+.w3n 分流）+走查引擎 FUN_6f702d60（288/289/279/281 按名开档序）+扩展名表 8 槽/getter 簇+格式头字节面（w3e v11 恒/w3i v18·v25/doo v7·v8/对象族 ver·count·4CC/wpm MP3W@4=0）+doos 双侧零 | 部分证据 | 未开发 | 2026-11-12 | 10 job 零 isError+三摘要双跑同哈希；语料 Maps/ 目录空→图全在档内（war3.mpq/War3x.mpq），嵌套 MPQ 无 listfile 实证按名纪律；未决①-⑩ 见档 | [e0212.md](evidence/e0212.md) |
 | E-0213 | 镜头与游戏状态：Camera native 注册双带+CGameUI+0x254 镜头管理器+平移事件驱动（0x8026a/FUN_6f27d450）+暂停命令对（CNetCommandPause/Unpause 0xa0001/0xa0002）+对局状态域（+0x278 结果枚举/+0x22bc 暂停旗标/+0x2288 魔数） | 部分证据→三面闭合 | 未开发 | 2026-11-12 | 相机双域互补（模型域 E-0189+控制面本条）；发送门 FUN_6f30f1b0 命令族带补 E-0178 面 | [e0213.md](evidence/e0213.md) |
+| E-0214 | 录像 .w3g 链取证：读取侧静态链+容器格式面（头/块字段表 reader 反推）+记录侧/泵交叉+零桥解析器 | 部分证据 | 未开发 | 2026-11-12 | 真档对拍/运行期=环境阻塞清单交 K4；未决八项见档 | [e0214.md](evidence/e0214.md) |

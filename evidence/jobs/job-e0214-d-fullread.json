@@ -1,0 +1,22 @@
+{
+  "_comment": "E-0214 d——完整读头链+消费者 reader 反推：FUN_6f2f2240（740B 完整读头，FUN_6f2f2600 调用方之一）/FUN_6f2f2a80/FUN_6f2f2c40（FUN_6f2f1fc0 其余调用方=块目录候选）/FUN_6f21a330/FUN_6f22faf0/FUN_6f28b570/FUN_6f2cce40（wrapper 消费者，读哪些头字段）/0x6f986464 栈接口 vtable 四指针/0x6f9863d8 校验字节/FUN_6f887830 CRC 身份。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f2240" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2f2240" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2f2240" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f2a80" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2f2a80" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2f2a80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f2c40" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2f2c40" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2f2c40" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f21a330" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f22faf0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f28b570" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2cce40" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f986464", "length": 16 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f9863d8", "length": 8 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f887830" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f887830" } }
+  ]
+}

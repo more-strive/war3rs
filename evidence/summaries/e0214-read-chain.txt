@@ -1,0 +1,91 @@
+E-0214 摘要①：录像读取侧静态链（Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a）
+raw：out-20261112080206-e0214-a-replay-read-nva5.json（job a）+ out-20261112081101-e0214-b-header-worker-pqk1.json（job b）
+    + out-20261112081637-e0214-c-callsites-n34u.json（job c）+ out-20261112085640-e0214-h-lastreplay-8n7s.json（job h）
+适用范围：静态结构与一层被调语义；运行期装载行为不含（环境阻塞清单）。
+
+== 入口层（三入口同族 0x6f2d8axx/8bxx） ==
+FUN_6f2d8b50（-loadfile 录像装载支，E-0190 消费体定位；本刀体级）
+  gates：FUN_6f30eab0（会话查询，0→FUN_6f090b00(0x200) 弹窗+FUN_6f29e8f0(0或0xd,param_5,0,4,1)）；
+  FUN_6f30e360（全局游戏对象活动门：FUN_6f04efb0()→[+0x10]→[+8] 大对象 [obj+0x614]>0 检查+FUN_6f3047b0(obj+0x960)）；
+  FUN_6f30e860（魔数校验器，见下）；
+  版本检查（USERCALL 栈结构 = PLAYERDATA_Net，断言串 s___AUPLAYERDATA_Net___6fb827b8@0x6fb827b8；
+  与 FUN_6f2da7f0 同构）：
+    +0x54 == 0x1b（版本 27）          —— 不等 → 弹窗支
+    +0x58 ∈ {0, 0x17ab}（构建 6059） —— 命中 → FUN_6f283400（装载资格门）→ Ordinal_501(param_2→缓冲) →
+    FUN_6f156850（会话建立）→ kind 判定 → FUN_6f1ce0f0(1,0)/FUN_6f1ce170(1,0)（版本寄存器对设定+复核）→
+    FUN_6f1bdb90（装载提交）；失败 → Ordinal_578 格式化 + Ordinal_403 释放 PLAYERDATA_Net。
+FUN_6f2d8a60（ViewReplay 屏 case0 装载准备，E-0126 事实⑤ 消费；本刀体级，usercall ECX=请求对象）
+  门：param_3&0x200==0 → FUN_6f76ed90（会话门）；否则 Ordinal_289(0,param_2,1)（在档检查）。
+  请求对象写入：[0]=param_1（屏）、[1]=param_8、byte[+2]=param_5、[3]=param_3（flags）、[4]=param_4、
+  Ordinal_501([+5],param_2,0x104)（文件名 260B）、Ordinal_501([+0x46],param_9)（可选名）、[0x4a]=param_6、[0x4b]=param_7；
+  in_ECX[1]!=0 → FUN_6f7c0f10()+FUN_6f7c0c20(0)（音频踢发对，E-0165 同形）；
+  FUN_6f30eda0(*in_ECX,0)（装载触发，薄转发→FUN_6f311ae0）→ FUN_6f30e610（装载信息装配，见 job e 摘要③）。
+FUN_6f2d8790（LoadSaved 屏 case0 装载，E-0126 事实⑥ 消费；同族，本刀未逐句——经 FUN_6f2cce40 调用）
+FUN_6f2cce40（LoadSaved case0 核心，本刀体级）：FUN_6f29bf10 选中名 → 会话门 FUN_6f76ecd0/6f76ed90 →
+  FUN_6f2f2830（读头）→ **FUN_6f1ce0f0(0, 头+0x34 值) / FUN_6f1ce170(0, 头+0x34 值)**（版本值施加）→
+  FUN_6f2d8790(in_ECX,名,0x200,0,1,0,0,this+0x168,0)；失败 → vt 槽偏 300 虚调 + FUN_6f7c0e00(3)。
+
+== 头读取器（wrapper） ==
+FUN_6f2f2830（243B，0x6f2f2830..0x6f2f2922；stdcall RET 0x10；asm 级全解）
+  签名（asm 定案）：FUN_6f2f2830(ECX=路径串, EDX=out0*, [+0x8]=out1*, [+0xc]=out2*, [+0x10]=out3*, [+0x14]=out4*)
+  E-0039 门调用形态（evidence/summaries/e0039-boot.txt 0x294d9..0x29524）：push eax×4（0,0,0,0）+ lea edx,[ebp-4] +
+  mov ecx,esi（路径）→ call —— 即 out0=[ebp-4]，out1..out4=NULL。
+  流程：栈构造流对象 {+0=vt 0x6f986464（NetGameLoadFile）, +4=句柄}；FUN_6f1564f0(EDX=0x80000000,1,3,0x80,0x3f3f3f3f)
+  （开档，E-0092 文件带）；FUN_6f2f2600(ECX=&obj, EDX=&头结构栈区 0x40B@[ebp-0x54])；
+  成功（EAX==0）→ 出参拷贝：out0←头+0x30、out1←+0x34、out2←+0x38、out3←+0x3c、out4←+0x40；
+  句柄!=-1 → FUN_6f156400（关档）；返回 SETZ(EAX==0)（1=成功）。
+FUN_6f2f2600（头解析 worker；asm 级全解，usercall ECX=流对象, EDX=头结构）
+  vt0=0x6f2f21f0（有效门：return [obj+4]!=-1）
+  vt2=0x6f2f3380（size64：FUN_6f156c80()-FUN_6f156e90(0,0)）
+  vt1=0x6f2f29e0（read(buf,n)：FUN_6f156d70 包装，读量==请求量才成功）
+  序列（含错误码，返回值=0 成功）：
+    vt0 失败→8；size64 低双字门 size<0x28→9；
+    vt1 read(头,0x28) 失败→0xa；
+    Ordinal_508(头前缀, 0x6f9863d8 "Warcraft III recorded game\x1a\0" 28B, 0x7fffffff) != 0 → 0xc（前缀必须相等）；
+    kind=+0x1c，sub=+0x24；sub∉{0,1}→0xf；
+    sub==0：size<0x40→9；kind!=0x40→0xb；read(窗,0x18) 失败→0xa；
+      [窗初=头[0..0x28) 预填] 读入 0x18B → 头+0x28=blk0,+0x2c=blk1,+0x30=0,+0x34=blk2,+0x38=blk3,+0x3c=blk4；
+      FUN_6f2f1fc0(ECX=窗[EBP-0x44], EDX=0x40)（旋转窗=[file 0x28..0x40)+[file 0x00..0x28)）== blk5（=file[0x3c..0x40)）
+      否则→0xd；头+0x40=blk5；终检 [头+0x20] > size 低双字 → 0xe。
+    sub==1：size<0x44→9；kind!=0x44→0xb；read(头+0x28, 0x1c) 失败→0xa（文件位 0x28..0x44 → 头+0x28..+0x44）；
+      存 [头+0x40]→EBX；头+0x40=0；FUN_6f2f1fc0(ECX=头基址, EDX=0x44)（=crc32(头[0..0x40)+00000000)）==EBX 否则→0xd；
+      回写头+0x40=EBX；同终检 0xe。
+  FUN_6f2f1fc0（30B）= FUN_6f887830(ECX=0, EDX=数据, 栈=长度)：CRC32（表 0x6fa69168，标准反射，初值取反/终取反；
+  E-0082 crc32 源交叉）；fold16=(crc>>16)^crc 取低 16。
+  错误码全集：{8 vt0, 9 尺寸门, 0xa 读失败, 0xb kind 错, 0xc 前缀错, 0xd 校验错, 0xe +0x20 越界, 0xf sub 非法}。
+
+== wrapper 调用方（reader 反推面：谁读哪个字段） ==
+0x6f029470 版本闸内 0x294e2（E-0039 在库，本刀 asm 复核）：out0(+0x30)==0 或 ==0x57415233 → DAT_6fb592f0=0；否则 =探针值(1)。
+FUN_6f22faf0（72B）：FUN_6f2f2830 → FUN_6f30e860 魔数校验 → out1(+0x34) ≤ 入参 EDX → 1（版本阈值判定）。
+FUN_6f2cce40（LoadSaved case0）：out1(+0x34) 施加进 FUN_6f1ce0f0/6f1ce170（0 值→默认 0x17ab）。
+FUN_6f21a330（战役重载 Campaigns.w3v）：out1(+0x34) < 0x1182 → 旧格式支（FUN_6f214680("Campaigns.w3v",1)）；
+  否则 FUN_6f04d490 出参 → 对象+100。
+FUN_6f28b570（载入/回放屏文件列表装载 1952B）：按对象+0x658 列别 switch；case1 经 FUN_6f22faf0 版本门；
+  "Blizzard"/"CustomSaves" 路径过滤；Ordinal_506 名长 ≤0x35 门。
+
+== 会话信息带（0x6f30exxx） ==
+FUN_6f30e2b0（21B）：期望魔数 getter —— DAT_6fb592f0==0 → 0x57415233；==1 → 0x57335850。（5 消费站：
+  0x6f1cb175∈FUN_6f1cabf0 存档会话带 / 0x6f2294d5∈FUN_6f2293b0 / 0x6f309ab1∈FUN_6f3098d0 泵上游带 /
+  0x6f30e6a6∈FUN_6f30e610 信息装配 / 0x6f30e863∈FUN_6f30e860）
+FUN_6f30e860（bool）：in_ECX=实际魔数；==0 ∧ 期望==0x57415233 → true；否则 实际==期望。
+FUN_6f30e360：全局活动门（见上）。
+FUN_6f30e610（装载信息装配）：大对象（FUN_6f04efb0→+0x10→+8）字段 {+0x22c4, +0x22c8(名 0x80, miss→"unknown")}；
+  构造 BLIZ/IX86 statstring：0x424c495a("BLIZ" BE 显示) + 0x49583836("IX86") + **0x1b（版本）** + FUN_6f30d970() +
+  FUN_6f30e2b0()（魔数）+ FUN_6f1562e0/GetUserDefaultLCID/FUN_6f156330/FUN_6f156270 + "Warcraft III" +
+  "Warcraft III Reign of Chaos"（0x6fb69458/0x6fb6945c）+ FUN_6f313340 记录带；
+  FUN_6f840080（BNet 带）==1 → 对象+0x2288/+0x228c 写 + FUN_6f840010()&0xff → +0x2264 + FUN_6f83fa50 +
+  FUN_6f840d70("Maps\\Download\\",FUN_6f30eae0,FUN_6f30eb00)；else FUN_6f2fda50(1,{5},1)。
+
+== LastReplay/装载收口（job h） ==
+FUN_6f2da7f0（547B，SS 带；View last replay）："Replay\LastReplay.w3g" 拼 → FUN_6f30eab0/FUN_6f30e360 门 →
+  FUN_6f283400 → PLAYERDATA_Net 结构（同 FUN_6f2d8b50 布局）→ 屏字段 {+0x254 名, +0x358/+0x35c/+0x360 ←
+  FUN_6f2c1280/6f2c19b0/6f2c16c0} → FUN_6f2b3030 → FUN_6f30e860 魔数 + **+0x54==0x1b ∧ +0x58==0x17ab**；
+  不符 → FUN_6f2b2480(名, 实际+0x54, 实际+0x58, 0x1b, 0x17ab)（版本不符处理支）；符合 → FUN_6f2edc20+FUN_6f1bdb90。
+FUN_6f311f50（620B，CNetData 带；结束/离场状态机）：param_1==0 → Ordinal_503(名, PTR_s_Replay_LastReplay_w3g_6fb69454)
+  → **FUN_6f3122c0(路径)（TempReplay → Replay\LastReplay.w3g 落位）** + +0xbe0 清零 + 大复位块
+  {+0x2248..0x2274, +0x1c70/+0x1c74, +0x22a8=1, +0x1c68=0, FUN_6f312930(0), vt+0x1c 对 +0x618/+0xbe8,
+  FUN_6f3128d0(0)（SetRecordState 0）, +0x1c64/+0xf30/+0xf34/+0x22c0 清零}；param_1==1 → {+0x22b4=1,+0x22b8=1,+0x22bc=0}。
+
+未决：FUN_6f156d70/6f156e90/6f156c80 内层（文件带原语，E-0092 域）；FUN_6f2f2a20 候选读侧
+（NetGameLoadStore vt1=0x6f2f2a20 = FUN_6f04d5d0 写缓冲+门，读侧消费循环未逐站）；PLAYERDATA_Net 全布局
+（仅 +0x54/+0x58 钉定）；FUN_6f2f1980(0x800,1) 的 0x800 语义（块缓冲尺寸域）。

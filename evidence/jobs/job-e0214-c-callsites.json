@@ -1,0 +1,19 @@
+{
+  "_comment": "E-0214 c——头读取 reader 反推面：FUN_6f2f227c 宿主（FUN_6f2f2600 第二调用方=完整开档读头）/FUN_6f2f2830 五个调用方宿主归属（0x6f21a330/0x6f22faf0/0x6f28b570/0x6f2cce40）/FUN_6f2f2600+FUN_6f2f2830 汇编（usercall 实参修复）/FUN_6f2f1fc0 校验和体/FUN_6f30e2b0 魔数 getter。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2f227c" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f21a330" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f22faf0" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f28b570" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2cce40" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2f2600" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2f2830" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f1fc0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2f1fc0" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2f1fc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30e2b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f30e2b0" } },
+    { "tool": "xrefs", "args": { "address": "0x6f30e2b0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2f1fc0" } }
+  ]
+}

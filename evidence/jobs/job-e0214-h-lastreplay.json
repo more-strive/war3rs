@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0214 h——LastReplay 落点+读侧收口：FUN_6f2da7f0（SS 带 LastReplay 消费 547B）/FUN_6f311f50（CNetData 带 620B）/FUN_6f2f3050（记录开档）/FUN_6f78be30（deflate init）/FUN_6f2f3500（flush 候选）/FUN_6f78b0a0 读侧消费 xrefs/0x6f22fb40 宿主（FUN_6f2f2530 调用方）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2da7f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f311f50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f3050" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f78be30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f3500" } },
+    { "tool": "xrefs", "args": { "address": "0x6f78b0a0" } },
+    { "tool": "resolve_containing_procedure", "args": { "address": "0x6f22fb40" } }
+  ]
+}

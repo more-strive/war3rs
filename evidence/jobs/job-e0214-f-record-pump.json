@@ -1,0 +1,16 @@
+{
+  "_comment": "E-0214 f——记录侧入口+泵交叉+版本协商：?TempReplay.w3g/Replay\\LastReplay.w3g/Replay\\/autosaveReplay/CNetData::SetReplayState 五串 xrefs（写录像入口链）/CNetCommandReplayData TD 串（命令族锚）/FUN_6f3098d0 反编译（泵上游带 5074B，内含 FUN_6f30e2b0 消费 0x6f309ab1）/FUN_6f2293b0（版本协商）/FUN_6f1ce0f0/6f1ce170（+0x34 版本字段消费）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "xrefs", "args": { "address": "0x6f986803" } },
+    { "tool": "xrefs", "args": { "address": "0x6f98534c" } },
+    { "tool": "xrefs", "args": { "address": "0x6f9787a8" } },
+    { "tool": "xrefs", "args": { "address": "0x6f951638" } },
+    { "tool": "xrefs", "args": { "address": "0x6f987e94" } },
+    { "tool": "search_strings", "args": { "pattern": "CNetCommandReplayData", "case_sensitive": true } },
+    { "tool": "search_strings", "args": { "pattern": ".w3g", "case_sensitive": true } },
+    { "tool": "batch_decompile", "args": { "addresses": ["0x6f3098d0"] } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2293b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1ce0f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1ce170" } }
+  ]
+}

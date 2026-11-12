@@ -1,0 +1,77 @@
+E-0214 摘要③：录像记录侧（写侧）+ 命令泵交叉 + Replay 命令族编码
+（Game.dll sha256 e04d1716…d0c3a；raw：out-20261112084150（f）/084510（g）/090314（i）/083538（e）；
+泵域交叉引用 E-0178/E-0197 不重证）
+
+== 记录启动（泵上游带内，命令 0x1b 交叉点） ==
+FUN_6f3098d0（5074B，E-0197「泵上游链」站；本刀体级细读交叉点）：
+  入参 param_1=命令消息，**命令类型字节 = *(byte*)(param_1+0x14)**（>0x3f 钳 0x32）；
+  分派 case **0x1b** ∧ 玩家记录（param_2*0x304 带）+0x278==1（param==0 时 FUN_6f3128d0(1) SetRecordState 起）：
+    *(in_ECX+0xbe0)==0 ∧ FUN_6f311b60()!=0 →
+      uVar3 = (*(in_ECX+0x1c74)!=0 ? 0x80000000 : 0) | 0x17ab   ← 构建 6059（+0x80000000=不保存旗标候选）
+      uVar6 = 0x1b                                              ← 版本 27
+      uVar2 = FUN_6f30e2b0()                                    ← 魔数 getter（期望值随 DAT_6fb592f0）
+      **FUN_6f2f3000(PTR_s_TempReplay_w3g_6f986803_1_6fb69450, uVar2, uVar6, uVar3)**  ← 记录启动（临时文件）
+  ——**录像记录的网络侧触发点在本函数体内**：玩家离开命令到达即开录 TempReplay.w3g；
+  上游链（E-0197 在库）：0x6f3098d0 → FUN_6f310c80 → 命令泵 FUN_6f3086a0（引用不重证）。
+  同带状态机锚：FUN_6f3128d0 = CNetData::SetRecordState（写 CNetData+0xbe4，日志串
+  "CNetData::SetRecordState (from %s to %s)"）；另一独立串 "CNetData::SetReplayState (from %s to %s)"
+  @0x6f987e94（xref 0x6f31299b 同带，SetReplayState 体未逐句——未决）。
+
+== 记录编排链（NetGameStore，RTTI "NetGameStore.cpp" 域） ==
+FUN_6f2f1980（269B ctor）：FUN_6f78ac60(param_1 u16)（压缩流初）+ *in_ECX=NetGameStore::vftable +
+  FUN_6f78a330(8,8)（分配器对）+ in_ECX[0x3a]=TInstanceRecycler<NetGameStore::ChunkHeader>::vftable +
+  [0x1b]=param_2, [0x1d]=0, FUN_6f878cb0, +0x40/+0x41 清, +0x82..0x8b 十域清, +0xd1=0。
+  调用形态：FUN_6f2f1980(0x800, 1)（FUN_6f2293b0/FUN_6f21a330 两站）。
+FUN_6f2f3050（记录开档）：+0x100!=0 重入拒 → FUN_6f154220/6f154230/6f156430/thunk_FUN_6f8791d0（异步文件带开档，
+  E-0092 域）→ +0x100=句柄, +0x104=路径 260B, +0x208/+0x20c=0（64 位游标/块数）, +0x22c=0（错误域）,
+  **+0x210=0x44, +0x214=0（写游标初值=0x44——头先行的直接字节证据）**。
+FUN_6f2f3000（记录启动核）：FUN_6f2f3050(param_1 路径)==0 → **store+0x230=param_2（魔数）, +0x234=param_3（版本）,
+  +0x238=param_4（构建）** + FUN_6f78be30()（deflate 启动门）。
+FUN_6f2f2a50（带 finalize 包装）：FUN_6f2f3000(...) 成功 → FUN_6f2f2bd0()。
+FUN_6f2f2bd0（头落盘包装）：FUN_6f2f2c40()==0 → +0x104=0, true；否则 FUN_6f2f2d80() 收尾。
+FUN_6f2f2c40（finalize 头写，NetGameStore.cpp:0x38a）：FUN_6f78b580(); +0x224=+0x210/+0x228=+0x214（游标存档）；
+  +0x14==-1 → 游标回 +0x21c/+0x220/+0x218；Ordinal_401(0x44,"NetGameStore.cpp",0x38a) 分配头缓冲 →
+  填 0x44B 头（见摘要②写侧列：Ordinal_501(buf,0x6f9863d8,0x1c)/+0x1c=0x44/+0x20=游标/+0x24=1/+0x28=*(+0x10)/
+  +0x2c=块数/+0x30..+0x3c={+0x230..+0x23c}/+0x40=crc）→ FUN_6f878ec0(0,0,0x44,2,buf)（mode 2 头写）→
+  FUN_6f2f2f10()；返回 *(+0x22c)（错误域）。
+FUN_6f2f3170（分片冲刷）：FUN_6f2f2c40 后按 ≤0x8000 分片 FUN_6f878e90(游标64, 分片长, 3, param_1)（mode 3），
+  逐片 FUN_6f2f2f10() 回调 + *(+0x22c) 错误检查；FUN_6f2f3500=ChunkHeader 空闲链回收。
+FUN_6f2f2a80（块追加）：见摘要②写侧列（目录项 8B 构造+双 crc16+异步写 mode 0/1 + 游标/块数推进）。
+  E8 静态调用方=0（vtable 槽分派）；FUN_6f2f2050 为其薄转发（同为 0 调用方——槽值）。
+  **记录期间驱动块追加的上层写入方（逐 tick 命令流注入）未锚到静态站点（vtable 分派）——未决①。**
+
+== 记录入口（业务侧） ==
+FUN_6f2293b0（382B；xref 0x6f2294d5=FUN_6f30e2b0 消费站）：门族 FUN_6f30e9a0/6f30e910/6f214220/6f209810/
+  6f215550/6f0516f0 → 路径拼（Ordinal_501/503 + DAT_6fa6acc0 分隔）→ FUN_6f2f1980(0x800,1) →
+  *(对象+100)<0x400 → FUN_6f04e110/FUN_6f1fd040/FUN_6f78b3e0 → local_450<0x800001（压缩上限 8MB+1 门）→
+  **FUN_6f2f2a50(路径, FUN_6f30e2b0(), 0x1b, 0x17ab)** → FUN_6f2f2bd0() → FUN_6f2f1c20()。
+  ——该体含「当前对局存为录像」语义形状（与泵侧 TempReplay 自动记录互补；业务触发源=SS/重载带，站点未锚——未决②）。
+记录终点：FUN_6f311f50(0)（摘要①）——TempReplay → Replay\LastReplay.w3g 落位（FUN_6f3122c0）+ SetRecordState(0)。
+落点串族（search_strings 实测）："Replay\LastReplay.w3g"@0x6f98534c（xrefs 0x6f2da833∈FUN_6f2da7f0 SS 带/
+0x6f311fb0∈FUN_6f311f50/数据 0x6fb69454）、"?TempReplay.w3g"@0x6f986803（经指针 0x6fb69450 消费）、
+"Replay\"@0x6f9787a8（xref 0x6f2910ff）、"autosaveReplay"@0x6f951638/"DoNotSaveReplay"@0x6f96be24（偏好键，
+xrefs 空=注册表间接消费）、"%s%s%s%s.w3g"@0x6f98591c、"%s\%s_%s.w3g"@0x6f985c34（存录像重名形）。
+UI 面（CReplayPanel 带，消费窗域）：ViewReplayScreen/QuickReplayDialog/SaveReplayPanel/ScoreScreenSaveReplayButton/
+ReplaySpeedUp/Down/Restart/Pause 图标键、ReplayElapsedTime/ReplaySpeedMultiplier、ReplayVisionMenu/ReplayFogCheckBox、
+PDB 锚 d:\buildserver\3\work-git\warcraft3-repository\war3\source\ui\CReplayPanel.cpp。
+
+== Replay 族 CNetCommand 编码（E-0200 清单实名 + 本刀 vtable/ctor 编码闭合） ==
+RTTI TD（零桥扫描）：ReplayBase 0x6fb8c198 / DataUncompressed 0x6fb8c1bc / DataCompressed 0x6fb8c1ec /
+DataDone 0x6fb8c21c / ViewSpeedIncrement 0x6fb8c244 / ViewSpeedDecrement 0x6fb8c278。
+vtable（各 2 槽 {0x6f031fb0 TRefCnt 释放壳, 标量析构}，链式相邻）：Base 0x6f986f50{*,6f305c30}/
+Uncompressed 0x6f986f5c{*,6f305cc0}/Compressed 0x6f986f68{*,6f305c60}/Done 0x6f986f74{*,6f305c90}/
+ViewSpeedInc 0x6f986f80{*,6f305d20}/ViewSpeedDec 0x6f986f8c{*,6f305cf0,+扩展槽 6f306c00(CEntity 基 dtor),6f3071c0,6f311e80}。
+六 ctor 体全同构（0x6f300a10/0f50/0aa0/0ae0/0b30/0b70，仅 vtable 值异；Data* 多清 u16 +0x18=0）：
+  [ecx+4]=0; [ecx+8]= **0xA0000 | subtype(byte)**（命令码）; [ecx+0xC]=0; [ecx+0x10]=2; [ecx+0x14]=subtype(byte);
+  [ecx+0x15]=0; [ecx]=族 vtable —— 与 E-0178 Dialog 族形态（+8=码, +0x10=2, +0x14=子码）完全同带
+  （Dialog 码域 0xa00|子码 vs Replay 码域 0xA0000|子码——两带并存）。
+E8 调用方扫描：Data* 四 ctor 零 E8（寄存器/内联构造，E-0178 先例同形）；ViewSpeedDec/Inc 各恰 1：
+  0x6f351354 / 0x6f3513f8（0x6f35xxxx=CReplayPanel 对局内回放 HUD 带——回放变速按钮→命令发送）。
+消费侧：命令泵 FUN_6f3086a0 体内 0xA 带（0xa00xx/0xa0000x）cmp 立即数扫描=0（本刀零桥）——
+  ReplayData 命令的静态分发站点未锚（未决③，归 E-0210 命令域窗）。
+架构定性（静态面）：录像块数据具备以 CNetCommandReplayData{Compressed|Uncompressed|Done} 命令形态进入
+命令系统的类族与编码——与「回放=命令流重放」的泵交叉（E-0178 泵/0x6f3098d0 带）在类域对合；
+逐字节数据通路（谁构造/谁分发/回放时间轴驱动）=运行期面（环境阻塞清单）。
+
+未决：①记录期间块追加驱动站点（vtable 分派）；②FUN_6f2293b0 业务触发源与 SS SaveReplayButton 接线；
+③ReplayData 命令静态分发站点与 subtype byte 实值域；④SetReplayState 体；⑤0x1c74「不保存」旗标写方。

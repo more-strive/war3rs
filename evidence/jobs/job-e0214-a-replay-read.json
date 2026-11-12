@@ -1,0 +1,23 @@
+{
+  "_comment": "E-0214 a——录像读取侧静态链面铺：FUN_6f2d8b50（-loadfile 录像装载支，E-0190 消费体定位）/FUN_6f2d8a60（ViewReplay case0 装载准备，E-0126 事实⑤）/FUN_6f2f2830（头读取器，E-0039 '3RAW' 嗅探体+LoadSaved case0 同用）/FUN_6f2d8790（LoadSaved case0 装载）/FUN_6f1bb7e0（ViewReplay case2 回放信息路）/FUN_6f29be90（选中名 getter）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d8b50" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2d8b50" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2d8b50" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2d8b50" } },
+    { "tool": "xrefs", "args": { "address": "0x6f2d8b50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d8a60" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2d8a60" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2d8a60" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2d8a60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f2830" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2f2830" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2f2830" } },
+    { "tool": "procedure_callees", "args": { "procedure": "0x6f2f2830" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d8790" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2d8790" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1bb7e0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f1bb7e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f29be90" } }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "_comment": "E-0214 i——容器接口原语+Replay 命令码：NetGameLoadFile vt 三原语（0x6f2f21f0/6f2f29e0/6f2f3380）/NetGameLoadStore vt 三槽（0x6f2f2200/6f2f2a20/6f2f33b0）/Replay 族 slot1 虚函数（命令 ID getter 候选：6f305c30/6f305c60/6f305c90/6f305cc0/6f305cf0/6f305d20/6f306c00）/Replay 族六 ctor 体（0x6f300a44/6f300a84/6f300ad4/6f300b14/6f300b64/6f300ba4）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f21f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f29e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f3380" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f2200" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f2a20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f33b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f305c30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f305c60" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f305c90" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f305cc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f305cf0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f305d20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f306c00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f300a44" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f300a84" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f300ad4" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f300b14" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f300b64" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f300ba4" } }
+  ]
+}

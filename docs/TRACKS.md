@@ -165,11 +165,12 @@
 范围：E-0209（对局 HUD 帧族 39 类）/E-0210（单位选择与操作命令域）/E-0211（JASS 脚本域）/E-0212（地图装载与 war3map 格式）/E-0213（镜头与游戏状态）/E-0214（录像 .w3g 链，受限）；邻接在库：E-0165/0167/0177/0178/0192/0197/0200。
 
 - 可写刀：—（本班纯取证；P2 写码窗后置）。
-- 待取证：在途一面（E-0214，收刀随到随挂号）。
+- 待取证：—（六面全部挂号收刀；沿留项见各档未决节）。
 - 已闭合挂号：**E-0210 已收（2026-11-12 P2 班·面2）**：单位操作命令域静态链——CNetCommand 70 具体命令码全表（码=对象+8 dword=0xa0000|子码；勘误 E-0178「0xa69」=0x000a0069 转录丢零）+命令泵 FUN_6f3086a0 68 分发分支全表（case→shim→RTTI 类→栈 ctor→读域→fire 尾→dtor；缺席子码退整包；param_2==0 门集）+wire 载荷逐命令布局+读原语定案（FUN_6f04d4f0=read dword）+发送侧 FUN_6f30f1b0 67 体六带+对话框发送链一级入口 0x6f222600+上游链进一层 0x6f30ade0；沿留六项见 e0210.md。
 - 已闭合挂号：**E-0213 已收（2026-11-12 P2 班·面5）**：镜头与游戏状态三面——Camera native 注册双带（FUN_6f1e9a50=引擎 fn/FUN_6f6f5d00=VM 名）+CGameUI+0x254 镜头管理器方法族（pan/bounds/field/quickpos/默认镜头表 FUN_6f341350）+平移事件键 0x8026a 驱动（注册对 FUN_6f26de60/分发器 6f26b550/tick 门 6f26b620→FUN_6f27d450 0.5s tween；门 [gs+0x20]==0=暂停冻结静态锚）+暂停命令对 CNetCommandPause/Unpause（码 0xa0001/0xa0002，Ghidra 直名；发送核 FUN_6f27df60/6f3496b0→发送门 FUN_6f30f1b0 67 caller+终局拒发+1024B 预算）+状态域（TLS 玩家表 stride 0x304：+0x278 结果枚举/+0x22bc 暂停旗标/+0x2288 魔数/WAR3-PX3W 型）；沿留七项见 e0213.md。
 - 已闭合挂号：**E-0212 已收（2026-11-12 P2 班·面4）**：地图装载与 war3map 格式——装载序静态链（-loadfile 支+启动族双源汇→FUN_6f2848d0 启动体〔289 缺档失败锚〕→装载核 FUN_6f1c60a0〔rotate<<3 哈希+SHA-1 双校验+wts 串表+common.j/blizzard.j〕）+嵌套 MPQ 开档 FUN_6f6f1060（268/291+.w3n 分流）+走查引擎 FUN_6f702d60 按名开档序+扩展名表 8 槽+格式头字节面（w3e v11 恒/w3i v18·v25/doo v7·v8/对象族/wpm MP3W）+doos 双侧零；沿留十项见 e0212.md（运行期装载时序=环境阻塞）。
 - 已闭合挂号：**E-0211 已收（2026-11-12 P2 班·面3）**：JASS 脚本域——native 注册表全表 2446 站（统一形态 call 0x6f7e3710；TLS 槽 5 分发表节点 {+4 hash,+0x18 intern 名,+0x1c fn,+0x24 返回型码}；主 JASS 1161 各自实现体/AI 1285 全空桩 0x6f70a0c0）+Jass2 编译器面（war3map.j=文本源码现场编译定案，scanner/Compile/Jass/Nodes 直名+44 错误串带）+VM 执行器带 0x6f26-0x6f27（动作环虚槽 7/条件聚合/15 参槽/GetHandleId=恒等）+触发器族 CTriggerWar3 30 槽 RTTI+对象数据消费侧（扩展名表 6 项×war3map 拼名装载体+Database.cpp .slk/.db 选择器）；沿留九项见 e0211.md。
+- 已闭合挂号：**E-0214 已收（2026-11-12 P2 班·面6，受限面）**：录像 .w3g 链——容器格式双侧闭合（头 0x44B 字段表：前缀串/kind 0x44/sub 1/块数/魔数 0x57415233 ROC·0x57335850 TFT/版本 0x1b/构建 0x17ab/头 CRC32+块目录 {u16 csize,u16 usize,u32 双 crc16}）+读取链（-loadfile 三入口→FUN_6f2f2830→FUN_6f2600→FUN_6f2240，NetGameLoadFile 类）+记录链（泵上游 FUN_6f3098d0 命令 0x1b→TempReplay.w3g 自动开录→块追加→头落盘→LastReplay.w3g 落位）+Replay 族 CNetCommand 六类 ctor 码域 0xA0000|subtype+零桥解析器（构造样本自洽验证）；真档对拍/运行期=环境阻塞清单（K4 他机），未决八项见 e0214.md。
 - 已落码：—。
 - 认领：空（快照）。
 

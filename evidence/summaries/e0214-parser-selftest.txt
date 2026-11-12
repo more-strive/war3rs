@@ -1,0 +1,21 @@
+E-0214 摘要⑤：零桥 .w3g 解析器自测输出（e0214_w3g_parse.py v1，双跑同哈希）
+解析器=依 reader 静态面实现（头/块字段表见摘要②）；自有构造最小样本（140B，kind 0x44+1 存储态块），零外部输入、不碰真档
+run1 输出如下；run2 与 run1 逐字节同（输出文件 sha256 双跑 d01914a8ebb30f47c14a79ce1216859429db213c077a8bec6a252d96989e9b5b）
+
+E-0214 w3g parser self-test v1
+sample_sha256=16dfcc09a9fb71c0a4c2ba1b3feb127241748823f1f3d9de212c7b9d34b6d06f
+sample_len=140
+kind=68
+sub_kind=1
+hdr_crc32_ok=True
+magic=0x57415233
+version=0x1b(27)
+build=0x17ab(6059)
+blocks=1
+data_pos=0x8c
+field28=0x40
+gate_DAT_6fb592f0=0
+block_list=[{'csize': 64, 'usize': 64, 'entry_crc16': '0x540f', 'data_crc16': '0xde82', 'stored': True}]
+tail_bytes=0
+ALL ASSERTIONS PASS
+report_sha256=cf377454d6a0f4a27dda0c47d2a930f01e8d8b5033b7d793f850b3f23b1e2634

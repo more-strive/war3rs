@@ -1,0 +1,70 @@
+E-0214 摘要②：.w3g 容器格式面（头/块字段偏移表，reader 反推）+ 块目录读侧
+（Game.dll sha256 e04d1716…d0c3a；raw：out-20261112081101（b）/082202（d）/083538（e）/084510（g）/090314（i）；
+零桥：probe_e0214_rtti_scan.py + e0214_w3g_parse.py，双跑同哈希见摘要⑤⑥）
+
+== 头结构（kind 0x44 = 68B 变体；reader=FUN_6f2f2600 + writer=FUN_6f2f2c40 双侧对合） ==
+偏移   宽    读侧依据（FUN_6f2f2600/FUN_6f2240）                     写侧依据（FUN_6f2f2c40/FUN_6f2f3000）
++0x00  0x1C  Ordinal_508 前缀比对 == 0x6f9863d8 28B 串              Ordinal_501(buf, 0x6f9863d8, 0x1c)
+             "Warcraft III recorded game\x1a\0"（read_bytes 原值
+             576172637261667420494949207265636f726465642067616d651a00）
++0x1C  u32   kind 门 ∈{0x40,0x44}（sub 分支）                        puVar2[7]=0x44
++0x20  u32   FUN_6f2240 local_30（位置界/展开量判据）；错误码 0xe 门  puVar2[8]=*(store+0x224)（最后写入位置低双字）
++0x24  u32   sub-kind ∈{0,1}：0→kind 0x40∧size≥0x40；1→kind 0x44∧   puVar2[9]=1
+             size≥0x44
++0x28  u32   FUN_6f2240 块循环后界（local_30 语义）                  puVar2[10]=*(store+0x10)
++0x2C  u32   块数（FUN_6f2240 循环计数）                             puVar2[0xb]=*(store+0x20c)
++0x30  u32   **魔数**：E-0039 门 ==0∨==0x57415233→DAT_6fb592f0=0；   puVar2[0xc]=*(store+0x230)=FUN_6f2f3000(param_2)
+             否则=1                                                   =FUN_6f30e2b0()（DAT==0→0x57415233, ==1→0x57335850）
++0x34  u32   版本：FUN_6f2cce40→FUN_6f1ce0f0(0,·)；FUN_6f22faf0     puVar2[0xd]=*(store+0x234)=FUN_6f2f3000(param_3)
+             阈值门；FUN_6f21a330 <0x1182 旧格式支                    =0x1b（FUN_6f2293b0 写侧常量）
++0x38  u32   构建：PLAYERDATA_Net+0x58 检查值 ==0x17ab（FUN_6f2d8b50 puVar2[0xe]=*(store+0x238)=FUN_6f2f3000(param_4)
+             /FUN_6f2da7f0 同值检查）                                 =0x17ab（6059）
++0x3C  u32   （读侧 sub=0 路径 blk4；sub=1 路径直读）                puVar2[0xf]=*(store+0x23c)
++0x40  u32   头校验：sub=1 → FUN_6f2f1fc0(头基址, 0x44)（+0x40 清零  puVar2[0x10]=FUN_6f2f1fc0()（puVar2[0x10] 预清零）
+             参与）；sub=0 → 旋转窗 crc（窗=[0x28..0x40)+[0x00..0x28)） CRC32 本体=FUN_6f887830（表 0x6fa69168）
+
+kind 0x40（40B 旧头）读侧差异：第二读 read(窗,0x18) 于文件位 0x28；字段散布 {+0x28=blk0,+0x2c=blk1,+0x30=0,
++0x34=blk2,+0x38=blk3,+0x3c=blk4,+0x40=blk5=校验}；校验窗=重组 0x40B（新读 0x18B 在前 + 头[0..0x28) 在后）。
+
+== 块目录（FUN_6f2f2240 读侧 740B @0x6f2f2240..0x6f2f2523；写侧 FUN_6f2f2a80 对称） ==
+每块 = 目录项 8B + 数据 csize B，连续排列，块数=头+0x2C：
+目录项：
+  +0 u16 csize 压缩尺寸（0→拒；usize<csize→拒；>in_ECX[0xe] 运行时限→拒）
+  +2 u16 usize 展开尺寸（0→拒；>限→拒）
+  +4 u32 校验 = (data_crc16<<16) | entry_crc16
+       entry_crc16 = fold16(crc32(8B 目录项，其中 +4 u32 置 0))
+       data_crc16  = fold16(crc32(数据体))
+       fold16(c)=(c>>16)^c 取低 16；CRC32=FUN_6f2f1fc0→FUN_6f887830
+  数据体：FUN_6f2240 read(0, csize)（追加入缓冲，FUN_6f0355e0 幂2对齐扩容）→ 二次 crc16 复核 →
+  FUN_6f78b0a0(0, csize, usize)（展开管道进块；唯一 xrefs=0x6f2f2437 即本处）；
+  汇总 iVar7(csize 合计)/uVar1(usize 合计) 对头 +0x20/+0x28 判界（iVar7-uVar8 ≤ local_30 ≤ uVar1）。
+  写侧（FUN_6f2f2a80，vtable 槽分派，E8 零静态调用方）：FUN_6f2f2da0（异步队列冲刷，ChunkHeader 4 case：
+  {0=ChunkHeader 释（断言 __AUChunkHeader_NetGameStore___6fb8a894）、1=FUN_6f78bd50、2=Ordinal_403 断言、
+  3=FUN_6f04e350}，错误码写 +0x22c ∈{5,6,7}）；FUN_6f78a4a0(&buf,&len,0,0)（deflate 泵）；
+  目录项写 {[0]=压缩结果 ushort[6]（csize）, [1]=param_2(usize), [2]=fold16(项 crc), [3]=fold16(数据 crc)}；
+  FUN_6f878ec0(offset64, len, mode, buf) 异步写（mode：0=目录项 8B/1=数据/2=头 0x44/3=FUN_6f2f3170 分片），
+  +0x210/+0x214=64 位写游标推进。
+
+== 容器类（RTTI 零桥定名，probe_e0214_rtti_scan.py） ==
+NetGameStore      TD 0x6fb82b6c  COL 0x6fa81d38  vtable 0x6f986410（≥12 槽：{6f78ba90,6f78b770,6f78b7a0,
+                  6f78b8c0,6f2f1d60,6f032c20,6f0344b0,6f78bd60,6f78b3e0,6f78b730,6f78b3d0,6f2f1db0,…}；全槽清点未竟）
+NetGameLoadSource TD 0x6fb8a8d0  COL 0x6fa81cf0  vtable 0x6f986454 {purecall×3=0x6f771134}（纯接口基）
+NetGameLoadFile   TD 0x6fb8a8f0  COL 0x6fa81d4c  vtable 0x6f986464 {0x6f2f21f0=open-valid, 0x6f2f29e0=read,
+                  0x6f2f3380=size64}——FUN_6f2f2600/2240 的 vt0/vt1/vt2 恰此三槽；栈对象 {vt,句柄} 8B
+NetGameLoadStore  TD 0x6fb8a910  COL 0x6fa81d98  vtable 0x6f986474 {0x6f2f2200=valid 门, 0x6f2f2a20=写缓冲,
+                  0x6f2f33b0=余量}（槽形同 LoadFile 三槽接口的写侧对偶）
+构造点（C7 01 <vt> 扫描）：LoadSource 0x6f2f1950/0x6f2f1c00/0x6f2f1c10；LoadStore 0x6f2f196b；
+FUN_6f2f2530（200B，NetGameLoadFile 栈构造+FUN_6f2f2240 调用）与 FUN_6f2f2f30（NetGameLoadStore/Source 栈构造+
+FUN_6f2f2bd0 头落盘+FUN_6f2f2240 源目录读取）静态调用方=0（vtable 分派/寄存器构造）。
+FUN_6f2f2530 静态调用方={0x6f21a330, FUN_6f22fb40(1149B 装载编排)}；FUN_6f2f2240 静态调用方={0x6f2f2530, 0x6f2f2f30}。
+
+== 常量与字段值定案 ==
+版本 = 0x1b（27）；构建 = 0x17ab（6059）——写侧 FUN_6f2293b0 常量、读侧 FUN_6f2d8b50(+0x54/+0x58 检查)、
+FUN_6f2da7f0 同值检查、FUN_6f1ce0f0/6f1ce170 默认参数三方互证。
+魔数 = 0x57415233（DAT==0，字节序 LE→文件字节 33 52 41 57）/"3RAW"位形；TFT=0x57335850/"PX3W"位形
+（FUN_6f30e2b0 双常量在库；E-0039 门消费）。头前缀串 = "Warcraft III recorded game\x1a\0" 28B @0x6f9863d8（写读共用）。
+容器展开管道：FUN_6f78b0a0（312B；+0x38 窗宽/+0x50 表/+0x54 空闲链/+0x58 现项/+0x60 计数/+0x64 进量/+0x68 出量）；
+deflate 侧 FUN_6f78a4a0/FUN_6f78a6f0/FUN_6f78a590、FUN_6f78be30（bit0 启动门）；zlib 静态链接身份=E-0081（引用）。
+
+未决：kind 0x40 旧头写侧体未取证（本基线只产 0x44）；头 +0x28（store+0x10）语义业务名；
+in_ECX[0xe] 块限值来源（运行时对象域）；FUN_6f2f2a20 读侧消费循环逐站；NetGameStore 全槽清点（>12 槽）。
