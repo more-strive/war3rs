@@ -189,21 +189,126 @@ pub const MAIN_MENU_TABLE: BindTable = BindTable {
     class: "CMainMenu",
     slot55_va: 0x6f2b_e270,
     rows: &[
-        BindRow::Fixed { name: "SinglePlayerButton", event: Some(0), field: Some(0x224), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "BattleNetButton", event: Some(1), field: Some(0x228), kind: "GLUETEXTBUTTON", enable_gate: true, column_channel: false },
-        BindRow::Fixed { name: "LocalAreaNetworkButton", event: Some(3), field: Some(0x230), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "OptionsButton", event: Some(4), field: Some(0x234), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "CreditsButton", event: Some(5), field: Some(0x238), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ExitButton", event: Some(12), field: Some(0x23c), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "RealmSelectOKButton", event: Some(18), field: Some(0x240), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "RealmSelectCancelButton", event: Some(19), field: Some(0x244), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "RealmButton", event: None, field: Some(0x22c), kind: "GLUEBUTTON", enable_gate: true, column_channel: false },
-        BindRow::Fixed { name: "ControlLayer", event: None, field: Some(0x21c), kind: "FRAME", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "WarCraftIIILogo", event: None, field: Some(0x20c), kind: "SPRITE", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "RealmSelect", event: None, field: Some(0x220), kind: "FRAME", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "RealmListContainer", event: None, field: None, kind: "FRAME", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "CTextFrame(代码建)", event: None, field: Some(0x24c), kind: "非FDF", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "子屏递归工厂", event: None, field: Some(0x248), kind: "非FDF", enable_gate: false, column_channel: false },
+        BindRow::Fixed {
+            name: "SinglePlayerButton",
+            event: Some(0),
+            field: Some(0x224),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "BattleNetButton",
+            event: Some(1),
+            field: Some(0x228),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: true,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LocalAreaNetworkButton",
+            event: Some(3),
+            field: Some(0x230),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "OptionsButton",
+            event: Some(4),
+            field: Some(0x234),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "CreditsButton",
+            event: Some(5),
+            field: Some(0x238),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ExitButton",
+            event: Some(12),
+            field: Some(0x23c),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "RealmSelectOKButton",
+            event: Some(18),
+            field: Some(0x240),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "RealmSelectCancelButton",
+            event: Some(19),
+            field: Some(0x244),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "RealmButton",
+            event: None,
+            field: Some(0x22c),
+            kind: "GLUEBUTTON",
+            enable_gate: true,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ControlLayer",
+            event: None,
+            field: Some(0x21c),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "WarCraftIIILogo",
+            event: None,
+            field: Some(0x20c),
+            kind: "SPRITE",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "RealmSelect",
+            event: None,
+            field: Some(0x220),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "RealmListContainer",
+            event: None,
+            field: None,
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "CTextFrame(代码建)",
+            event: None,
+            field: Some(0x24c),
+            kind: "非FDF",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "子屏递归工厂",
+            event: None,
+            field: Some(0x248),
+            kind: "非FDF",
+            enable_gate: false,
+            column_channel: false,
+        },
     ],
 };
 
@@ -213,25 +318,158 @@ pub const SINGLE_PLAYER_TABLE: BindTable = BindTable {
     class: "CSinglePlayerMenu",
     slot55_va: 0x6f2b_f6c0,
     rows: &[
-        BindRow::Fixed { name: "CancelButton", event: Some(6), field: Some(0x2bc), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "CampaignButton", event: Some(0), field: Some(0x294), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "LoadSavedButton", event: Some(1), field: Some(0x298), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ViewReplayButton", event: Some(2), field: Some(0x29c), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "SkirmishButton", event: Some(3), field: Some(0x2a4), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "CustomCampaignButton", event: Some(4), field: Some(0x2ac), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "AddProfileButton", event: Some(7), field: Some(0x284), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "DeleteProfileButton", event: Some(8), field: Some(0x288), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "SelectProfileButton", event: Some(9), field: Some(0x28c), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "CancelPanel", event: None, field: Some(0x2b8), kind: "FRAME", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "MainPanel", event: None, field: Some(0x290), kind: "FRAME", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ProfileNameText", event: None, field: Some(0x2b4), kind: "TEXT", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ProfileButton", event: None, field: Some(0x2b0), kind: "GLUEBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ViewReplayBackdrop", event: None, field: Some(0x2a0), kind: "BACKDROP", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "SkirmishBackdrop", event: None, field: Some(0x2a8), kind: "BACKDROP", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ProfilePanel", event: None, field: Some(0x278), kind: "FRAME", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "NewProfileEditBox", event: None, field: Some(0x27c), kind: "EDITBOX", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ProfileListContainer", event: None, field: None, kind: "FRAME", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "子屏递归工厂", event: None, field: Some(0x280), kind: "非FDF", enable_gate: false, column_channel: false },
+        BindRow::Fixed {
+            name: "CancelButton",
+            event: Some(6),
+            field: Some(0x2bc),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "CampaignButton",
+            event: Some(0),
+            field: Some(0x294),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "LoadSavedButton",
+            event: Some(1),
+            field: Some(0x298),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ViewReplayButton",
+            event: Some(2),
+            field: Some(0x29c),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "SkirmishButton",
+            event: Some(3),
+            field: Some(0x2a4),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "CustomCampaignButton",
+            event: Some(4),
+            field: Some(0x2ac),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "AddProfileButton",
+            event: Some(7),
+            field: Some(0x284),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "DeleteProfileButton",
+            event: Some(8),
+            field: Some(0x288),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "SelectProfileButton",
+            event: Some(9),
+            field: Some(0x28c),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "CancelPanel",
+            event: None,
+            field: Some(0x2b8),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "MainPanel",
+            event: None,
+            field: Some(0x290),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ProfileNameText",
+            event: None,
+            field: Some(0x2b4),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ProfileButton",
+            event: None,
+            field: Some(0x2b0),
+            kind: "GLUEBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ViewReplayBackdrop",
+            event: None,
+            field: Some(0x2a0),
+            kind: "BACKDROP",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "SkirmishBackdrop",
+            event: None,
+            field: Some(0x2a8),
+            kind: "BACKDROP",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ProfilePanel",
+            event: None,
+            field: Some(0x278),
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "NewProfileEditBox",
+            event: None,
+            field: Some(0x27c),
+            kind: "EDITBOX",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ProfileListContainer",
+            event: None,
+            field: None,
+            kind: "FRAME",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "子屏递归工厂",
+            event: None,
+            field: Some(0x280),
+            kind: "非FDF",
+            enable_gate: false,
+            column_channel: false,
+        },
     ],
 };
 
@@ -242,18 +480,108 @@ pub const SCORE_SCREEN_TABLE: BindTable = BindTable {
     class: "CScoreScreen",
     slot55_va: 0x6f2b_ed30,
     rows: &[
-        BindRow::Fixed { name: "ScoreScreenPageTab", event: None, field: Some(0x24c), kind: "MODEL", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ScoreScreenBackground", event: None, field: Some(0x250), kind: "MODEL", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ScoreScreenTeamsButton", event: Some(10), field: Some(0x1f4), kind: "GLUECHECKBOX", enable_gate: false, column_channel: true },
-        BindRow::Fixed { name: "ScoreScreenTabTextSelected", event: None, field: Some(0x258), kind: "TEXT", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ScoreScreenSaveReplayButton", event: Some(0xb), field: Some(0x280), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ScoreScreenReplaySavedButton", event: None, field: Some(0x284), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ScoreScreenOkButton", event: Some(0xd), field: Some(0x278), kind: "GLUETEXTBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ScoreScreenTeamColorButton", event: Some(0xe), field: Some(0x27c), kind: "GLUEBUTTON", enable_gate: false, column_channel: false },
-        BindRow::Fixed { name: "ScoreScreenElapsedTimeValue", event: None, field: Some(0x28c), kind: "TEXT", enable_gate: false, column_channel: false },
-        BindRow::Loop { name_fmt: "ScoreScreenTabButton%d", count: 4, field_base: 0x1b8, field_stride: 4, event_base: 0, event_stride: 1, kind: "BUTTON", column_channel: false },
-        BindRow::Loop { name_fmt: "ScoreScreen5ColumnButton%d", count: 5, field_base: 0x1cc, field_stride: 4, event_base: 5, event_stride: 1, kind: "GLUECHECKBOX", column_channel: true },
-        BindRow::Loop { name_fmt: "ScoreScreen4ColumnButton%d", count: 4, field_base: 0x1e4, field_stride: 4, event_base: 5, event_stride: 1, kind: "GLUECHECKBOX", column_channel: true },
+        BindRow::Fixed {
+            name: "ScoreScreenPageTab",
+            event: None,
+            field: Some(0x24c),
+            kind: "MODEL",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenBackground",
+            event: None,
+            field: Some(0x250),
+            kind: "MODEL",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenTeamsButton",
+            event: Some(10),
+            field: Some(0x1f4),
+            kind: "GLUECHECKBOX",
+            enable_gate: false,
+            column_channel: true,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenTabTextSelected",
+            event: None,
+            field: Some(0x258),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenSaveReplayButton",
+            event: Some(0xb),
+            field: Some(0x280),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenReplaySavedButton",
+            event: None,
+            field: Some(0x284),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenOkButton",
+            event: Some(0xd),
+            field: Some(0x278),
+            kind: "GLUETEXTBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenTeamColorButton",
+            event: Some(0xe),
+            field: Some(0x27c),
+            kind: "GLUEBUTTON",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Fixed {
+            name: "ScoreScreenElapsedTimeValue",
+            event: None,
+            field: Some(0x28c),
+            kind: "TEXT",
+            enable_gate: false,
+            column_channel: false,
+        },
+        BindRow::Loop {
+            name_fmt: "ScoreScreenTabButton%d",
+            count: 4,
+            field_base: 0x1b8,
+            field_stride: 4,
+            event_base: 0,
+            event_stride: 1,
+            kind: "BUTTON",
+            column_channel: false,
+        },
+        BindRow::Loop {
+            name_fmt: "ScoreScreen5ColumnButton%d",
+            count: 5,
+            field_base: 0x1cc,
+            field_stride: 4,
+            event_base: 5,
+            event_stride: 1,
+            kind: "GLUECHECKBOX",
+            column_channel: true,
+        },
+        BindRow::Loop {
+            name_fmt: "ScoreScreen4ColumnButton%d",
+            count: 4,
+            field_base: 0x1e4,
+            field_stride: 4,
+            event_base: 5,
+            event_stride: 1,
+            kind: "GLUECHECKBOX",
+            column_channel: true,
+        },
     ],
 };
 
@@ -270,7 +598,7 @@ pub fn bind_table_for(index: u8) -> Option<&'static BindTable> {
 // ─────────────────────────
 
 /// 字段域（屏对象字段槽；E-0166 写站形承载：`[this+off]=帧`）。
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct FieldDomain {
     fields: Vec<(u32, Option<FrameId>)>,
 }
@@ -315,13 +643,9 @@ pub enum BindEvent {
         previous: Option<u32>,
     },
     /// 旧字段帧计数归零释放。
-    OldFieldReleased {
-        frame: u32,
-    },
+    OldFieldReleased { frame: u32 },
     /// 查名未命中（裸查/helper 查名返 0；装载序短路的门控形态如实上报）。
-    NameMissed {
-        name: String,
-    },
+    NameMissed { name: String },
     /// 事件注册对（名→事件号→通道；执行方=注册原语 0x6f0bf020/0x6f0ac5f0）。
     EventRegistered {
         name: String,
@@ -329,14 +653,9 @@ pub enum BindEvent {
         column_channel: bool,
     },
     /// 使能态调用（vt+0x10c(使能)；BattleNet 可用门 `FUN_6f029ab0()==0` 形态）。
-    EnableSet {
-        name: String,
-        enabled: bool,
-    },
+    EnableSet { name: String, enabled: bool },
     /// 显示调用（vt+0xd0；SS ReplaySavedButton 形态）。
-    Shown {
-        name: String,
-    },
+    Shown { name: String },
 }
 
 /// 执行一条展开行（查名→字段挂接→事件注册→使能/显示形状）。
@@ -455,10 +774,7 @@ impl SkinRegistry {
     }
 
     pub fn value_of(&self, name: &str) -> Option<u32> {
-        self.nodes
-            .iter()
-            .find(|(n, _)| n == name)
-            .map(|&(_, v)| v)
+        self.nodes.iter().find(|(n, _)| n == name).map(|&(_, v)| v)
     }
 
     pub fn len(&self) -> usize {
@@ -516,7 +832,11 @@ mod tests {
     /// MM 表展开行数：15 条 Fixed = 15 展开行（E-0166 事实① 全表）。
     #[test]
     fn main_menu_table_shape() {
-        let expanded: Vec<_> = MAIN_MENU_TABLE.rows.iter().flat_map(|r| r.expand()).collect();
+        let expanded: Vec<_> = MAIN_MENU_TABLE
+            .rows
+            .iter()
+            .flat_map(|r| r.expand())
+            .collect();
         assert_eq!(expanded.len(), 15);
         // helper 八对事件号（E-0102 MainMenu 注册集 {0,1,3,4,5,12,18,19}）。
         let events: Vec<u32> = expanded.iter().filter_map(|r| r.event).collect();
@@ -524,7 +844,9 @@ mod tests {
         // BattleNet 门行恰 2（BattleNetButton+RealmButton）。
         assert_eq!(expanded.iter().filter(|r| r.enable_gate).count(), 2);
         // 临时柄不入字段（RealmListContainer field=None）。
-        assert!(expanded.iter().any(|r| r.name == "RealmListContainer" && r.field.is_none()));
+        assert!(expanded
+            .iter()
+            .any(|r| r.name == "RealmListContainer" && r.field.is_none()));
     }
 
     /// SP 表 19 条 + 事件集（E-0102 SP {0,1,2,3,4,6,7,8,9}）。
@@ -552,10 +874,16 @@ mod tests {
         // 9 Fixed + 13 Loop 展开行。
         assert_eq!(expanded.len(), 9 + 4 + 5 + 4);
         // tab 循环：事件 0..3、字段 +0x1b8+i*4。
-        let tab0 = expanded.iter().find(|r| r.name == "ScoreScreenTabButton0").unwrap();
+        let tab0 = expanded
+            .iter()
+            .find(|r| r.name == "ScoreScreenTabButton0")
+            .unwrap();
         assert_eq!(tab0.event, Some(0));
         assert_eq!(tab0.field, Some(0x1b8));
-        let tab3 = expanded.iter().find(|r| r.name == "ScoreScreenTabButton3").unwrap();
+        let tab3 = expanded
+            .iter()
+            .find(|r| r.name == "ScoreScreenTabButton3")
+            .unwrap();
         assert_eq!(tab3.event, Some(3));
         assert_eq!(tab3.field, Some(0x1b8 + 3 * 4));
         // 列族：事件 5..9（列族通道）。
@@ -566,7 +894,10 @@ mod tests {
         assert_eq!(col4.event, Some(9));
         assert!(col4.column_channel);
         // TeamsButton 列族事件 10。
-        let teams = expanded.iter().find(|r| r.name == "ScoreScreenTeamsButton").unwrap();
+        let teams = expanded
+            .iter()
+            .find(|r| r.name == "ScoreScreenTeamsButton")
+            .unwrap();
         assert_eq!(teams.event, Some(10));
         assert!(teams.column_channel);
     }
@@ -604,7 +935,7 @@ mod tests {
         );
         assert_eq!(domain.get(0x224), Some(sp));
         assert_eq!(arena.body(sp).refcount, 2); // 树挂 1 + 字段挂 1
-        // 重绑同槽：旧帧 --（树引用仍在→不归零不释放）；新帧 ++。
+                                                // 重绑同槽：旧帧 --（树引用仍在→不归零不释放）；新帧 ++。
         let row_bn = ExpandedRow {
             name: "BattleNetButton".into(),
             event: Some(1),
@@ -708,10 +1039,7 @@ mod tests {
     #[test]
     fn skin_table_and_intern() {
         let table = load_skin_table();
-        assert_eq!(
-            table,
-            vec![("Hilighted", 0x64), ("Disabled", 0x65)]
-        );
+        assert_eq!(table, vec![("Hilighted", 0x64), ("Disabled", 0x65)]);
         let mut reg = SkinRegistry::new();
         reg.load();
         assert_eq!(reg.len(), 2);
