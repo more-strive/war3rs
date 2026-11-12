@@ -1,0 +1,315 @@
+# E-0171 F-SHELL-RES 壳行为面静态残项（probe_e0171_shell_res.py 确定性重生成）
+# 身份：War3.exe len=514536 sha256=487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2
+
+## ① A1：0x4469 非 WinMain 定案复核（E-0049 复读 + 调用方枚举补齐）
+### 0x4469/0x43c0/0x4559/thunk-0x2402 的 E8/E9 rel32 调用方全集（.text 全字节扫）
+  目标 0x43c0：call@0x446f
+  目标 0x4559：（空）
+  目标 0x2402：（空）
+  目标 0x4469：共 92 处 call——init 区 0x1035..0x2053 共 91 处 + call@0x455e
+### 0x404469 全文件 dword 引用（函数指针/数据表扫）
+  （0 处——无任何数据引用）
+### 0x4469 体（RVA 0x4469 起，到首个 ret）
+  004469  55                         push     ebp
+  00446a  8b ec                      mov      ebp, esp
+  00446c  ff 75 08                   push     [ebp+0x8]
+  00446f  e8 4c ff ff ff             call     0x43c0
+  004474  f7 d8                      neg      eax
+  004476  59                         pop      ecx
+  004477  1b c0                      sbb      eax, eax
+  004479  f7 d8                      neg      eax
+  00447b  48                         dec      eax
+  00447c  5d                         pop      ebp
+  00447d  c3                         ret      
+  语义：把 [ebp+8]（函数指针）交给 0x43c0 注册，结果布尔化（非零→0，零→-1）
+  ——**atexit 形适配器定名**（_onexit 族成功返回函数指针、失败 0；atexit 语义 0/-1），
+     非任何 main/WinMain 形态（单参/无消息循环/返回值非透传）
+
+### init 区调用方样例（注册 thunk 形；各函数=CC 填充分隔，push 目标=被注销函数）
+  样例 @0x1030：
+    001030  push     0x401040
+    001035  call     0x4469
+    00103a  add      esp, 0x4
+    00103d  xor      eax, eax
+    00103f  ret      
+  ——`push <函数指针>; call 0x4469; add esp,4; xor eax,eax; ret`：C++ 动态初始化/注销
+     注册 thunk 族（.text 0x1030..0x2053 与导入 jmp thunk 阵列交错排布）
+
+### 0x43c0 体（RVA 0x43c0 起，到首个 ret；onexit 注册机制）
+  0043c0  6a 14                      push     0x14
+  0043c2  68 78 20 46 00             push     0x462078
+  0043c7  e8 64 07 00 00             call     0x4b30
+  0043cc  83 65 dc 00                and      [ebp-0x24], 0x0
+  0043d0  ff 35 4c 6e 47 00          push     [0x476e4c]
+  0043d6  8b 35 6c c1 45 00          mov      esi, [0x45c16c]
+  0043dc  ff d6                      call     esi
+  0043de  89 45 e4                   mov      [ebp-0x1c], eax
+  0043e1  83 f8 ff                   cmp      eax, 0xff
+  0043e4  75 0c                      jne      0x43f2
+  0043e6  ff 75 08                   push     [ebp+0x8]
+  0043e9  ff 15 fc c2 45 00          call     [0x45c2fc]  ; MSVCR120.dll!_onexit
+  0043ef  59                         pop      ecx
+  0043f0  eb 65                      jmp      0x4457
+  0043f2  6a 08                      push     0x8
+  0043f4  e8 1b 07 00 00             call     0x4b14
+  0043f9  59                         pop      ecx
+  0043fa  83 65 fc 00                and      [ebp-0x4], 0x0
+  0043fe  ff 35 4c 6e 47 00          push     [0x476e4c]
+  004404  ff d6                      call     esi
+  004406  89 45 e4                   mov      [ebp-0x1c], eax
+  004409  ff 35 48 6e 47 00          push     [0x476e48]
+  00440f  ff d6                      call     esi
+  004411  89 45 e0                   mov      [ebp-0x20], eax
+  004414  8d 45 e0                   lea      eax, [ebp-0x20]
+  004417  50                         push     eax
+  004418  8d 45 e4                   lea      eax, [ebp-0x1c]
+  00441b  50                         push     eax
+  00441c  ff 75 08                   push     [ebp+0x8]
+  00441f  8b 35 68 c1 45 00          mov      esi, [0x45c168]
+  004425  ff d6                      call     esi
+  004427  50                         push     eax
+  004428  e8 f9 06 00 00             call     0x4b26
+  00442d  83 c4 0c                   add      esp, 0xc
+  004430  8b f8                      mov      edi, eax
+  004432  89 7d dc                   mov      [ebp-0x24], edi
+  004435  ff 75 e4                   push     [ebp-0x1c]
+  004438  ff d6                      call     esi
+  00443a  a3 4c 6e 47 00             mov      [0x476e4c], eax
+  00443f  ff 75 e0                   push     [ebp-0x20]
+  004442  ff d6                      call     esi
+  004444  a3 48 6e 47 00             mov      [0x476e48], eax
+  004449  c7 45 fc fe ff ff ff       mov      [ebp-0x4], 0xfffffffe
+  004450  e8 0b 00 00 00             call     0x4460
+  004455  8b c7                      mov      eax, edi
+  004457  e8 19 07 00 00             call     0x4b75
+  00445c  c3                         ret      
+  ——onexit 表注册（编码指针封装 + _onexit 兜底），纯 CRT 机制件
+
+### 0x4469 的 CRT init 宿主 0x4559（表2 首项，init 区外唯一调用方；RVA 0x4559 起到首个 ret）
+  004559  68 3a 4e 40 00             push     0x404e3a
+  00455e  e8 06 ff ff ff             call     0x4469   ; <<<<
+  004563  a1 58 c5 46 00             mov      eax, [0x46c558]
+  004568  c7 04 24 2c c2 46 00       mov      [esp], 0x46c22c
+  00456f  ff 35 54 c5 46 00          push     [0x46c554]
+  004575  a3 2c c2 46 00             mov      [0x46c22c], eax
+  00457a  68 24 c2 46 00             push     0x46c224
+  00457f  68 20 c2 46 00             push     0x46c220
+  004584  68 1c c2 46 00             push     0x46c21c
+  004589  ff 15 0c c3 45 00          call     [0x45c30c]  ; MSVCR120.dll!__getmainargs
+  00458f  83 c4 14                   add      esp, 0x14
+  004592  a3 28 c2 46 00             mov      [0x46c228], eax
+  004597  85 c0                      test     eax, eax
+  004599  79 08                      jns      0x45a3
+  00459b  6a 08                      push     0x8
+  00459d  e8 66 06 00 00             call     0x4c08
+  0045a2  59                         pop      ecx
+  0045a3  c3                         ret      
+
+### _initterm 双表（.rdata dword 流；启动体 0x462a=_initterm_e / 0x465e=_initterm 间调）
+  表1 _initterm_e(0x45c960,0x45c970)：0x0, 0x4044a0, 0x404384, 0x404bed
+  表2 _initterm(0x45c7fc,0x45c95c)：共 88 槽，非零 87 项（首项 0x404559）
+    0x404559, 0x4012e0, 0x4012c0, 0x401320, 0x401360, 0x4013a0, 0x401380, 0x4013e0, 0x4013c0, 0x401420, 0x401430, 0x401510, 0x4014f0, 0x401570, 0x401530, 0x4014b0, 0x4014d0, 0x401590, 0x4015e0, 0x4015a0, 0x4015c0, 0x401600, 0x401690, 0x4016c0, 0x4016e0, 0x401810, 0x4017f0, 0x4017a0, 0x4017d0, 0x4017b0, 0x401830, 0x401850, 0x401860, 0x401840, 0x401890, 0x401870, 0x401910, 0x401a70, 0x401940, 0x4019e0, 0x401920, 0x4019c0, 0x401a20, 0x401a00, 0x401a60, 0x4019a0, 0x4018f0, 0x401a40, 0x401980, 0x401960, 0x401a90, 0x401ab0, 0x401ad0, 0x401d70, 0x401c70, 0x401af0, 0x401b70, 0x401c30, 0x401b30, 0x401bb0, 0x401bf0, 0x401cb0, 0x401cf0, 0x401d30, 0x4018b0, 0x4018d0, 0x401e40, 0x401e20, 0x401e10, 0x401df0, 0x401e70, 0x401e50, 0x401e80, 0x401eb0, 0x401e90, 0x401ef0, 0x401ed0, 0x401db0, 0x401f30, 0x401f70, 0x401f50, 0x401fd0, 0x401f90, 0x401fb0, 0x402040, 0x402000, 0x402020
+  表2 项中体内含 call 0x4469 的注册形初始化器：82 项
+  ——0x4469 的 91 处 init 区调用方即该族（C++ 动态初始化/注销注册），全部经启动体
+     0x465e _initterm(表2) 间调、先于 0x46d5 主调用执行；0x4469 本体不在启动体线性流内
+
+### CRT 启动体（EntryPoint 0x45ab）直接内部调用表复核
+  call@0x45ab → 0x4d74
+  call@0x45bc → 0x4b30
+  call@0x4609 → 0x4c08
+  call@0x462a → 0x4eae
+  call@0x465e → 0x4eb4
+  call@0x468a → 0x4c70
+  call@0x46d5 → 0x2280
+  call@0x4725 → 0x4bfc
+  call@0x4763 → 0x4b75
+  0x4469 前向覆盖 0x46d5？=False（ret@0x447d 先于目标）——E-0049 勘误复现
+
+### 0x46d5 主调用四实参 = WinMain 约定（0x467c 边界起线性解码）
+  00467c  83 3d 44 6e 47 00 00       cmp      [0x476e44], 0x0
+  004683  74 1b                      je       0x46a0
+  004685  68 44 6e 47 00             push     0x476e44
+  00468a  e8 e1 05 00 00             call     0x4c70
+  00468f  59                         pop      ecx
+  004690  85 c0                      test     eax, eax
+  004692  74 0c                      je       0x46a0
+  004694  6a 00                      push     0x0
+  004696  6a 02                      push     0x2
+  004698  6a 00                      push     0x0
+  00469a  ff 15 44 6e 47 00          call     [0x476e44]
+  0046a0  a1 38 c3 45 00             mov      eax, [0x45c338]
+  0046a5  8b 30                      mov      esi, [eax]
+  0046a7  89 75 e4                   mov      [ebp-0x1c], esi
+  0046aa  8b 7d e0                   mov      edi, [ebp-0x20]
+  0046ad  8a 0e                      mov      ecx, [esi]
+  0046af  80 f9 20                   cmp      ecx, 0x20
+  0046b2  77 3b                      ja       0x46ef
+  0046b4  84 c9                      test     ecx, ecx
+  0046b6  74 04                      je       0x46bc
+  0046b8  85 ff                      test     edi, edi
+  0046ba  75 33                      jne      0x46ef
+  0046bc  8a 06                      mov      eax, [esi]
+  0046be  84 c0                      test     eax, eax
+  0046c0  74 0a                      je       0x46cc
+  0046c2  3c 20                      cmp      al, 0x20
+  0046c4  77 06                      ja       0x46cc
+  0046c6  46                         inc      esi
+  0046c7  89 75 e4                   mov      [ebp-0x1c], esi
+  0046ca  eb f0                      jmp      0x46bc
+  0046cc  53                         push     ebx
+  0046cd  56                         push     esi
+  0046ce  6a 00                      push     0x0
+  0046d0  68 00 00 40 00             push     0x400000   ; <<<<
+  0046d5  e8 a6 db ff ff             call     0x2280   ; <<<<
+  0046da  a3 14 c2 46 00             mov      [0x46c214], eax
+  0046df  83 3d 18 c2 46 00 00       cmp      [0x46c218], 0x0
+  0046e6  75 60                      jne      0x4748
+  0046e8  50                         push     eax
+  0046e9  ff 15 90 c2 45 00          call     [0x45c290]  ; MSVCR120.dll!exit
+  0046ef  80 f9 22                   cmp      ecx, 0x22
+  0046f2  75 0c                      jne      0x4700
+  0046f4  33 c0                      xor      eax, eax
+  0046f6  85 ff                      test     edi, edi
+  0046f8  0f 94 c0                   sete     eax
+  0046fb  8b f8                      mov      edi, eax
+  0046fd  89 7d e0                   mov      [ebp-0x20], edi
+  004700  0f b6 c1                   movzx    eax, ecx
+  004703  50                         push     eax
+  004704  ff 15 9c c2 45 00          call     [0x45c29c]  ; MSVCR120.dll!_ismbblead
+  00470a  59                         pop      ecx
+  00470b  85 c0                      test     eax, eax
+  00470d  74 04                      je       0x4713
+  00470f  46                         inc      esi
+  004710  89 75 e4                   mov      [ebp-0x1c], esi
+  004713  46                         inc      esi
+  004714  89 75 e4                   mov      [ebp-0x1c], esi
+  004717  eb 94                      jmp      0x46ad
+  004719  8b 4d ec                   mov      ecx, [ebp-0x14]
+  00471c  8b 01                      mov      eax, [ecx]
+  00471e  8b 00                      mov      eax, [eax]
+  004720  89 45 dc                   mov      [ebp-0x24], eax
+  004723  51                         push     ecx
+  004724  50                         push     eax
+### 0x45c330/0x45c334/0x45c338 槽归属（IAT 区间内非 imports() 走查槽，按预绑定 ILT 值解名）
+  0x45c330 = MSVCR120.dll!_commode（导入面直查）
+  0x45c334 = MSVCR120.dll!_fmode（导入面直查）
+  0x45c338 = MSVCR120.dll!_acmdln（导入面直查）
+
+### 桩 0x2280 尾锚复验（E-0034：ret 0x10 + 两装载目标串）
+  ret 0x10 @0x23e7 在档；push "blizzard.ax"(0x45c9f4)/push "Game.dll"(0x45ca20) 在档
+  ——**定案：壳的 WinMain 等价物 = 装载桩 0x2280**（被 CRT 启动体以 WinMain 四参约定调用，
+     返回值即 exit 码路径 0x46C214→exit()）；0x4469 = atexit 形适配器，调用面全部是注册
+     thunk/init 回调，既非 WinMain 也不在启动体→入口链上
+
+## ② A2：dz_w3_plugin/version.dll 装载判定静态面（War3.exe 全静态面 + 伴生模块导入环）
+### 导入表（14 描述符，E-0001 复证）
+  COMCTL32.dll, WINMM.dll, KERNEL32.dll, USER32.dll, COMDLG32.dll, Storm.dll, MSVCR120.dll, ADVAPI32.dll, WININET.dll, mss32.dll, WSOCK32.dll, IMM32.dll, GDI32.dll, SHELL32.dll
+  装载原语导入恰一处：KERNEL32!LoadLibraryA（槽 0x45c260）；W/Ex/ExW/LdrLoadDll 零导入
+  （GetModuleHandleA 在导入面但为查询非装载原语；FreeLibrary 为卸载）
+
+### 全文件字符串扫描（ASCII 与 UTF-16LE，大小写不敏感）
+  dz_w3_plugin   ASCII   ：0 处 
+  dz_w3_plugin   UTF-16LE：0 处 
+  version.dll    ASCII   ：0 处 
+  version.dll    UTF-16LE：0 处 
+  LdrLoadDll     ASCII   ：0 处 
+  LdrLoadDll     UTF-16LE：0 处 
+  LoadLibrary     ASCII    ：1 处 0x65504(.rdata)
+  ——唯一命中=KERNEL32 描述符 IMAGE_IMPORT_BY_NAME(hint+"LoadLibraryA") @0x65504（.rdata 导入名区）， 无第二处（即不存在 GetProcAddress("LoadLibrary…") 式动态取柄的字面串）
+
+### LoadLibraryA 引用形态分类（.text 内槽 VA 0x45c260 四字节扫；报指令首 VA）
+  call [slot]（FF15）：0x2359 0x2383 0x31126 0x3129a 0x31416 0x41897 0x418d9 0x53ce5 0x53fae
+  jmp  [slot]（FF25 thunk 定义）：0x2402
+  mov reg,[slot]（寄存器间接）：无
+  其他形态：无
+  0x2359 回扫 push imm32 串实参：push 0x45ca00 → "War3EXE.cpp"; push 0x45c9f4 → "blizzard.ax"
+  0x2383 回扫 push imm32 串实参：push 0x45c9f4 → "blizzard.ax"; push 0x45ca0c → "DllRegisterServer"; push 0x45ca20 → "Game.dll"
+  0x31126 回扫 push imm32 串实参：（窗口内无 imm32 串实参→运行期缓冲）
+  0x3129a 回扫 push imm32 串实参：（窗口内无 imm32 串实参→运行期缓冲）
+  0x31416 回扫 push imm32 串实参：push 0x45cbc8 → "kernel32.dll"
+  0x41897 回扫 push imm32 串实参：push 0x45eee8 → "mswsock.dll"
+  0x418d9 回扫 push imm32 串实参：push 0x45eef4 → "AcceptEx"; push 0x45ef00 → "GetAcceptExSockaddrs"; push 0x45ef18 → "ws2_32.dll"
+  0x53ce5 回扫 push imm32 串实参：push 0x45cbc8 → "kernel32.dll"
+  0x53fae 回扫 push imm32 串实参：push 0x45cbc8 → "kernel32.dll"
+  ——7 处 imm 串装载点目标集 = {blizzard.ax, Game.dll, kernel32.dll(×3), mswsock.dll, ws2_32.dll}
+
+### 两处运行期名装载点（0x31126/0x3129a；名非静态串，逐体解码定性）
+  0x31107 起窗口：
+    031107  push     0x104
+    03110c  push     eax
+    03110d  mov      edx, ebx
+    03110f  call     0x30a80
+    031114  mov      esi, eax
+    031116  cmp      esi, 0x1
+    031119  jne      0x311ac
+    03111f  lea      eax, [ebp-0x108]
+    031125  push     eax
+    031126  call     [0x45c260]
+    03112c  mov      edi, eax
+    03112e  test     edi, edi
+    031130  jne      0x31137
+    031132  lea      esi, [eax+0x2]
+    031135  jmp      0x311ac
+    031137  push     0x45e464
+    03113c  push     edi
+    03113d  call     [0x45c25c]
+    ——装载名=FUN_0x30a80 产出的 0x104 缓冲串；30a80 体=拷入基名→截'.'→拼".dll"(@0x45e448)
+      → LoadLibraryA(动态名) → GetProcAddress('CheckRevision')：BN CheckRevision/ExtraWork 版本检查 DLL 装载点
+  0x3127f 起窗口：
+    03127f  push     0x104
+    031284  push     eax
+    031285  mov      edx, ebx
+    031287  call     0x30a80
+    03128c  mov      esi, eax
+    03128e  cmp      esi, 0x1
+    031291  jne      0x31310
+    031293  lea      eax, [ebp-0x108]
+    031299  push     eax
+    03129a  call     [0x45c260]
+    0312a0  mov      edi, eax
+    0312a2  test     edi, edi
+    0312a4  jne      0x312ab
+    0312a6  lea      esi, [eax+0x2]
+    0312a9  jmp      0x31310
+    0312ab  push     0x45e474
+    0312b0  push     edi
+    0312b1  call     [0x45c25c]
+    ——装载名=FUN_0x30a80 产出的 0x104 缓冲串；30a80 体=拷入基名→截'.'→拼".dll"(@0x45e448)
+      → LoadLibraryA(动态名) → GetProcAddress('ExtraWork')：BN CheckRevision/ExtraWork 版本检查 DLL 装载点
+  ——运行期名两处的名来源=运行期对象数据（非静态串），静态面不以其为 version.dll/dz_w3_plugin
+     装载点；其名值域沿未决（运行期面）
+
+### 同目录伴生原版模块导入面（app 目录静态解析面；第三方本体只记身份）
+  [第三方] dz_w3_plugin.dll   sha256=c790ab9c67b980d767571b86e438e76e16316c700843286b3b4baea30d07b23f（不分析内容）
+  [第三方] version.dll        sha256=b5d9ef76cc84b2c69813c44d25f49c05c70da8256f8b0eccfa1600b34eec3c57（不分析内容）
+  Game.dll     sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a 导入 19 描述符：COMCTL32.dll, WINMM.dll, KERNEL32.dll, COMDLG32.dll, ADVAPI32.dll, Storm.dll, WININET.dll, MSVCR120.dll, MSVCP120.dll, WS2_32.dll, SHLWAPI.dll, mss32.dll, OPENGL32.dll, IMM32.dll, USER32.dll, GDI32.dll, SHELL32.dll, ole32.dll, ijl15.dll
+  Storm.dll    sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb 导入 7 描述符：MSVCR120.dll, VERSION.dll, KERNEL32.dll, USER32.dll, GDI32.dll, COMDLG32.dll, ADVAPI32.dll
+    Storm.dll→VERSION.dll 导入函数：GetFileVersionInfoA, GetFileVersionInfoSizeA, VerQueryValueA
+  mss32.dll    sha256=1f9a83f42de0e7899a7f6772e5cbad6ed10c16cc5f15246c8d80b9f4fe25fc4a 导入 3 描述符：KERNEL32.dll, USER32.dll, WINMM.dll
+  ijl15.dll    sha256=334aa12f7dee453d1c6cb1b661a3bb3494d3e4cc9c2ff3f9002064c78404e43a 导入 1 描述符：KERNEL32.dll
+
+  ——**version.dll 静态装载路径定案**：War3.exe 静态导入 Storm.dll（14 描述符之一）→
+     Storm.dll 导入 VERSION.dll（版本信息查询三函数）→ version.dll 在壳进程静态解析面上，
+     装载器搜索序（应用目录在前）下同目录第三方 version.dll 即取得装载——对战平台注入向量。
+     dz_w3_plugin.dll：原版五模块（War3.exe/Game/Storm/mss32/ijl15）导入面+War3.exe 全字符串
+     +全装载点三面零引用=无原版静态装载点；其装载主体不在原版代码域（负证据如实记，不猜）。
+
+## 断言：86/86 全过
+
+## 结论与适用范围
+  A1（闭合）：0x4469 = atexit 形适配器（体 21B，包裹 onexit 编码注册体 0x43c0，指针/0→0/-1）；
+      调用方全集 92 处 call = init 区 0x1035..0x2053 的 91 处注册 thunk（C++ 动态初始化/注销，
+      多数在 _initterm 表2 内）+ 0x455e（CRT init 回调 0x4559，表2 首项）。启动体 0x45ab 直接
+      调用表九项目标不含 0x4469，其调用方零落于启动体区间。壳的 WinMain 等价物 = 装载桩 0x2280：
+      0x46cc..0x46d5 四实参 (hInstance=0x400000, hPrevInstance=0, lpCmdLine=*_acmdln 槽 0x45c338,
+      nCmdShow=__crtGetShowWindowMode) 恰为 WinMain 约定，返回值→0x46C214→exit()。
+  A2（静态面闭合）：War3.exe 本体三面（导入 14 描述符/全文件字符串/LoadLibraryA 全 9 调用点+
+      1 thunk）零命中 version.dll/dz_w3_plugin；但 **version.dll 有静态装载路径**——Storm.dll
+      （War3.exe 静态导入环）导入 VERSION.dll{GetFileVersionInfoA,GetFileVersionInfoSizeA,
+      VerQueryValueA}，装载搜索序下同目录第三方 version.dll 即被装载（E-0001 未决 version.dll
+      半边收口为该路径；哪份副本胜出=运行期）。dz_w3_plugin.dll 原版五模块零静态装载点（装载
+      主体不在原版代码域）。两处运行期名装载点（BN CheckRevision/ExtraWork，名=FUN_0x30a80 拼
+      ".dll"）名值域沿留。
+  适用范围：静态结构（lpCmdLine 源槽 0x45c338=MSVCR120!_acmdln 数据导入已直查定名）。
+      不含：0x404e3a 注册目标体、Storm/mss32/ijl15 传递闭包以外模块、装载搜索序与运行期行为、
+      第三方两 DLL 的内容。
