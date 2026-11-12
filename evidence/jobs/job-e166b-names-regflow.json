@@ -1,0 +1,17 @@
+{
+  "_comment": "E-0166 补刀（取证窗丙）：查名原语寄存器流定案（FUN_6f09ef40/FUN_6f09f000 汇编——名字串指针如何成为查找键，E-0163 沿留「名→哈希计算位」收口）+ 三屏槽55 裸查名全部 .rdata 名字串字节 + MainMenu 版本格式串/日期串（10 calls）",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f09ef40" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f09f000" } },
+    { "tool": "read_bytes", "args": { "address": "0x6f985424", "length": 72 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f97ede4", "length": 64 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f982eb0", "length": 64 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f97ee84", "length": 64 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f986058", "length": 80 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f9860dc", "length": 112 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f98592c", "length": 216 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f985a4c", "length": 184 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f985b30", "length": 160 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f963558", "length": 48 } }
+  ]
+}

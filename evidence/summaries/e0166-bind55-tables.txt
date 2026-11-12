@@ -1,0 +1,313 @@
+raw subject 钉 Game.dll e04d1716…: 103/103 份调用全部一致
+
+== FDF MainMenu.fdf 生效档@War3xLocal.mpq 20075B sha256 aad3950a1e7195b5…：帧声明 84，深度分布 {0: 7, 1: 37, 2: 18, 3: 11, 4: 11} ==
+顶层: FRAME "MainMenuFrame"@L9; GLUETEXTBUTTON "DebugButton"@L212; GLUETEXTBUTTON "ReplayButton"@L223; DIALOG "QuickReplayDialog"@L238; DIALOG "QuickReplayConfirmDialog"@L317; DIALOG "BattleNetPatchDialog"@L427; DIALOG "BattleNetConnectDialog"@L483
+[frame tree] # depth	type	name	line
+0	FRAME	MainMenuFrame	9
+1	SPRITE	WarCraftIIILogo	12
+1	FRAME	RealmSelect	17
+2	TEXT	RealmSelectText	20
+2	TEXT	RealmSelectMessage	26
+2	FRAME	RealmListContainer	35
+2	BACKDROP	RealmSelectOKBackdrop	41
+3	GLUETEXTBUTTON	RealmSelectOKButton	47
+4	TEXT	RealmSelectOKText	53
+2	BACKDROP	RealmSelectCancelBackdrop	59
+3	GLUETEXTBUTTON	RealmSelectCancelButton	65
+4	TEXT	RealmSelectCancelText	71
+1	FRAME	ControlLayer	78
+2	BACKDROP	SinglePlayerBackdrop	81
+3	GLUETEXTBUTTON	SinglePlayerButton	84
+4	TEXT	SinglePlayerButtonText	91
+2	BACKDROP	BattleNetBackdrop	97
+3	GLUEBUTTON	RealmButton	100
+4	BACKDROP	RealmButtonBackdropTemplate	104
+4	BACKDROP	RealmButtonPushedBackdropTemplate	114
+4	BACKDROP	RealmButtonDisabledBackdropTemplate	124
+3	GLUETEXTBUTTON	BattleNetButton	135
+4	TEXT	BattleNetButtonText	142
+2	BACKDROP	LocalAreaNetworkBackdrop	148
+3	GLUETEXTBUTTON	LocalAreaNetworkButton	151
+4	TEXT	LocalAreaNetworkButtonText	157
+2	BACKDROP	OptionsBackdrop	163
+3	GLUETEXTBUTTON	OptionsButton	166
+4	TEXT	OptionsButtonText	172
+2	BACKDROP	CreditsBackdrop	178
+3	GLUETEXTBUTTON	CreditsButton	181
+4	TEXT	CreditsButtonText	187
+2	BACKDROP	ExitBackdrop	193
+3	GLUETEXTBUTTON	ExitButton	197
+4	TEXT	ExitButtonText	203
+0	GLUETEXTBUTTON	DebugButton	212
+1	TEXT	DebugButtonText	217
+0	GLUETEXTBUTTON	ReplayButton	223
+1	TEXT	ReplayButtonText	228
+0	DIALOG	QuickReplayDialog	238
+1	BACKDROP	ReplayBackdrop	243
+1	TEXT	ReplayTitleText	253
+1	GLUECHECKBOX	IgnoreSyncValues	259
+1	TEXT	IgnoreSyncValuesLabel	263
+1	GLUECHECKBOX	ReRecordSyncValues	270
+1	TEXT	ReRecordSyncValuesLabel	274
+1	GLUECHECKBOX	OutputNetCommands	281
+1	TEXT	OutputNetCommandsLabel	285
+1	GLUETEXTBUTTON	StartReplayButton	292
+2	TEXT	StartReplayButtonText	298
+1	GLUETEXTBUTTON	CancelReplayButton	303
+2	TEXT	CancelReplayButtonText	309
+0	DIALOG	QuickReplayConfirmDialog	317
+1	BACKDROP	ReplayConfirmBackdrop	322
+1	TEXT	ConfirmReplayTitleText	332
+1	TEXT	DescriptionLabel	338
+1	TEXT	ReplayNetVersionLabel	346
+1	TEXT	ReplayNetVersion	353
+1	TEXT	ReplayBuildLabel	360
+1	TEXT	ReplayBuild	367
+1	TEXT	GameNetVersionLabel	374
+1	TEXT	GameNetVersion	381
+1	TEXT	GameBuildLabel	388
+1	TEXT	GameBuild	395
+1	GLUETEXTBUTTON	StartConfirmReplayButton	402
+2	TEXT	StartReplayButtonText	408
+1	GLUETEXTBUTTON	CancelConfirmReplayButton	413
+2	TEXT	CancelReplayButtonText	419
+0	DIALOG	BattleNetPatchDialog	427
+1	BACKDROP	PatchBackdrop	432
+1	TEXT	PatchTitleText	443
+1	TEXT	PatchInfoText	450
+1	BACKDROP	PatchButtonBackdrop	458
+2	GLUETEXTBUTTON	PatchButton	461
+3	TEXT	PatchButtonText	466
+1	SPRITE	PatchProgressBar	472
+2	TEXT	PatchProgressText	476
+0	DIALOG	BattleNetConnectDialog	483
+1	BACKDROP	ConnectBackdrop	488
+1	TEXT	ConnectTitleText	499
+1	TEXT	ConnectInfoText	505
+1	BACKDROP	ConnectButtonBackdrop	511
+2	GLUETEXTBUTTON	ConnectButton	514
+3	TEXT	ConnectButtonText	519
+
+== FDF SinglePlayerMenu.fdf 生效档@War3xLocal.mpq 10184B sha256 d8bb12302f980782…：帧声明 44，深度分布 {0: 1, 1: 3, 2: 17, 3: 11, 4: 12} ==
+顶层: FRAME "SinglePlayerMenu"@L9
+[frame tree] # depth	type	name	line
+0	FRAME	SinglePlayerMenu	9
+1	FRAME	ProfilePanel	12
+2	TEXT	SinglePlayerProfileText	14
+2	TEXT	ProfileMessage	20
+2	TEXT	ProfileAddText	29
+2	EDITBOX	NewProfileEditBox	38
+3	TEXT	NewProfileEditBoxText	45
+2	BACKDROP	AddProfileBackdrop	49
+3	GLUETEXTBUTTON	AddProfileButton	55
+4	TEXT	AddProfileButtonText	62
+2	TEXT	ProfileListText	68
+2	FRAME	ProfileListContainer	76
+2	BACKDROP	DeleteProfileBackdrop	82
+3	GLUETEXTBUTTON	DeleteProfileButton	88
+4	TEXT	DeleteProfileButtonText	96
+2	BACKDROP	SelectProfileBackdrop	103
+3	GLUETEXTBUTTON	SelectProfileButton	109
+4	TEXT	SelectProfileButtonText	118
+1	FRAME	CancelPanel	125
+2	BACKDROP	CancelBackdrop	126
+3	GLUETEXTBUTTON	CancelButton	130
+4	TEXT	CancelButtonText	137
+1	FRAME	MainPanel	145
+2	BACKDROP	CampaignBackdrop	147
+3	GLUETEXTBUTTON	CampaignButton	150
+4	TEXT	CampaignButtonText	157
+2	BACKDROP	LoadSavedBackdrop	163
+3	GLUETEXTBUTTON	LoadSavedButton	166
+4	TEXT	LoadSavedButtonText	172
+2	BACKDROP	ViewReplayBackdrop	178
+3	GLUETEXTBUTTON	ViewReplayButton	181
+4	TEXT	ViewReplayButtonText	187
+2	BACKDROP	CustomCampaignBackdrop	193
+3	GLUETEXTBUTTON	CustomCampaignButton	196
+4	TEXT	CustomCampaignButtonText	202
+2	BACKDROP	SkirmishBackdrop	208
+3	GLUETEXTBUTTON	SkirmishButton	211
+4	TEXT	SkirmishButtonText	217
+2	TEXT	ProfileNameText	223
+2	BACKDROP	ProfileButtonBackdrop	233
+3	GLUEBUTTON	ProfileButton	236
+4	BACKDROP	RealmButtonBackdropTemplate	243
+4	BACKDROP	RealmButtonPushedBackdropTemplate	253
+4	BACKDROP	RealmButtonDisabledBackdropTemplate	263
+
+== FDF ScoreScreen.fdf 生效档@War3xLocal.mpq 16914B sha256 85fdbf424863500d…：帧声明 80，深度分布 {0: 11, 1: 17, 2: 26, 3: 14, 4: 12} ==
+顶层: BUTTON "ScoreScreenTabButtonTemplate"@L8; GLUECHECKBOX "ScoreScreen5ColumnButtonTemplate"@L21; GLUECHECKBOX "ScoreScreen4ColumnButtonTemplate"@L41; BACKDROP "ScoreScreenButtonBackdropTemplate"@L61; GLUETEXTBUTTON "ScoreScreenBottomButtonTemplate"@L71; GLUECHECKBOX "ScoreScreenBottomCheckButtonTemplate"@L89; TEXT "ScoreScreenTabTextTemplate"@L109; TEXT "ScoreScreenTabTextSelectedTemplate"@L121; TEXT "ScoreScreenColumnHeaderTemplate"@L133; FRAME "ScoreScreenFrame"@L147; FRAME "SaveReplayPanel"@L373
+[frame tree] # depth	type	name	line
+0	BUTTON	ScoreScreenTabButtonTemplate	8
+1	HIGHLIGHT	ScoreScreenTabButtonBackdrop	14
+0	GLUECHECKBOX	ScoreScreen5ColumnButtonTemplate	21
+1	HIGHLIGHT	ScoreScreen5ColumnButtonTemplateCheckHighlight	27
+1	HIGHLIGHT	ScoreScreen5ColumnButtonTemplateMouseHighlight	34
+0	GLUECHECKBOX	ScoreScreen4ColumnButtonTemplate	41
+1	HIGHLIGHT	ScoreScreen4ColumnButtonTemplateCheckHighlight	47
+1	HIGHLIGHT	ScoreScreen4ColumnButtonTemplateHighlight	54
+0	BACKDROP	ScoreScreenButtonBackdropTemplate	61
+0	GLUETEXTBUTTON	ScoreScreenBottomButtonTemplate	71
+1	BACKDROP	ScoreScreenButtonBackdrop	77
+1	HIGHLIGHT	ScoreScreenBottomButtonTemplateHighlight	82
+0	GLUECHECKBOX	ScoreScreenBottomCheckButtonTemplate	89
+1	HIGHLIGHT	ScoreScreenBottomButtonTemplateCheckHighlight	95
+1	HIGHLIGHT	ScoreScreenBottomButtonTemplateMouseHighlight	102
+0	TEXT	ScoreScreenTabTextTemplate	109
+0	TEXT	ScoreScreenTabTextSelectedTemplate	121
+0	TEXT	ScoreScreenColumnHeaderTemplate	133
+0	FRAME	ScoreScreenFrame	147
+1	FRAME	ScoreScreenMainPanel	150
+2	MODEL	ScoreScreenBackground	153
+2	MODEL	ScoreScreenPageTab	159
+2	FRAME	ScoreScreen5ColumnFrame	165
+3	GLUECHECKBOX	ScoreScreen5ColumnButton0	169
+4	TEXT	ScoreScreen5ColumnHeader0	171
+3	GLUECHECKBOX	ScoreScreen5ColumnButton1	177
+4	TEXT	ScoreScreen5ColumnHeader1	179
+3	GLUECHECKBOX	ScoreScreen5ColumnButton2	185
+4	TEXT	ScoreScreen5ColumnHeader2	187
+3	GLUECHECKBOX	ScoreScreen5ColumnButton3	193
+4	TEXT	ScoreScreen5ColumnHeader3	195
+3	GLUECHECKBOX	ScoreScreen5ColumnButton4	201
+4	TEXT	ScoreScreen5ColumnHeader4	203
+2	FRAME	ScoreScreen4ColumnFrame	210
+3	GLUECHECKBOX	ScoreScreen4ColumnButton0	214
+4	TEXT	ScoreScreen4ColumnHeader0	216
+3	GLUECHECKBOX	ScoreScreen4ColumnButton1	222
+4	TEXT	ScoreScreen4ColumnHeader1	224
+3	GLUECHECKBOX	ScoreScreen4ColumnButton2	230
+4	TEXT	ScoreScreen4ColumnHeader2	232
+3	GLUECHECKBOX	ScoreScreen4ColumnButton3	238
+4	TEXT	ScoreScreen4ColumnHeader3	240
+2	MODEL	ScoreScreenRaceArt	247
+2	MODEL	ScoreScreenBarTop	252
+2	TEXT	ScoreScreenTabTextSelected	258
+2	TEXT	ScoreScreenTabText0	261
+2	BUTTON	ScoreScreenTabButton0	265
+2	TEXT	ScoreScreenTabText1	269
+2	BUTTON	ScoreScreenTabButton1	273
+2	TEXT	ScoreScreenTabText2	277
+2	BUTTON	ScoreScreenTabButton2	281
+2	TEXT	ScoreScreenTabText3	285
+2	BUTTON	ScoreScreenTabButton3	289
+2	TEXT	ScoreScreenElapsedTimeLabel	293
+2	TEXT	ScoreScreenElapsedTimeValue	298
+2	GLUECHECKBOX	ScoreScreenTeamsButton	302
+3	TEXT	ScoreScreenTeamsText	306
+2	BACKDROP	ScoreScreenTeamColorBackdrop	313
+3	GLUEBUTTON	ScoreScreenTeamColorButton	318
+4	BACKDROP	ScoreScreenButtonBackdrop	325
+4	BACKDROP	ScoreScreenButtonPushedBackdrop	329
+4	BACKDROP	ScoreScreenButtonDisabledBackdrop	333
+2	GLUETEXTBUTTON	ScoreScreenSaveReplayButton	338
+3	TEXT	ScoreScreenSaveReplayText	343
+2	GLUETEXTBUTTON	ScoreScreenReplaySavedButton	349
+3	TEXT	ScoreScreenReplaySavedText	352
+2	GLUETEXTBUTTON	ScoreScreenOkButton	358
+3	TEXT	ScoreScreenOkText	364
+0	FRAME	SaveReplayPanel	373
+1	BACKDROP	SaveReplayBackdrop	378
+1	FRAME	ReplayListFrame	392
+1	TEXT	SaveReplayTitleText	398
+1	GLUETEXTBUTTON	SaveReplaySaveButton	405
+2	TEXT	SaveReplaySaveButtonText	413
+1	GLUETEXTBUTTON	SaveReplayDeleteButton	418
+2	TEXT	SaveReplayDeleteButtonText	425
+1	GLUETEXTBUTTON	SaveReplayCancelButton	430
+2	TEXT	SaveReplayCancelButtonText	437
+1	EDITBOX	SaveReplayFileEditBox	442
+2	TEXT	SaveReplayFileEditBoxText	449
+
+== ① CMainMenu 槽55 FUN_6f2be270（名字→字段→FDF 帧）==
+[helper 族] FUN_6f2c3840(name,id,enable)=FUN_6f09ef40 查名+FUN_6f0bf020(id,this,1) 注册+vt+0x10c(enable)+FUN_6f7c0920 音频
+SinglePlayerButton       id=0    → +0x224   → FDF GLUETEXTBUTTON depth3
+BattleNetButton          id=1    → +0x228   → FDF GLUETEXTBUTTON depth3
+LocalAreaNetworkButton   id=3    → +0x230   → FDF GLUETEXTBUTTON depth3
+OptionsButton            id=4    → +0x234   → FDF GLUETEXTBUTTON depth3
+CreditsButton            id=5    → +0x238   → FDF GLUETEXTBUTTON depth3
+ExitButton               id=12   → +0x23c   → FDF GLUETEXTBUTTON depth3
+RealmSelectOKButton      id=18   → +0x240   → FDF GLUETEXTBUTTON depth3
+RealmSelectCancelButton  id=19   → +0x244   → FDF GLUETEXTBUTTON depth3
+[裸查名族] FUN_6f09ef40(name)
+RealmButton              @0x6f985424 → +0x22c                                   → FDF GLUEBUTTON depth3
+ControlLayer             @0x6f97ede4 → +0x21c                                   → FDF FRAME depth1
+WarCraftIIILogo          @0x6f982eb0 → +0x20c                                   → FDF SPRITE depth1
+RealmSelect              @0x6f985448 → +0x220                                   → FDF FRAME depth1
+RealmListContainer       @0x6f985454 → temp(+0x2d 锚点装配 FUN_6f0bd750)            → FDF FRAME depth2
+CTextFrame(代码建, FUN_6f0a9560(0))   → +0x24c   → 非 FDF 帧（版本串文本帧，见 ④）
+FUN_6f0909c0(0,0,0) 子屏递归工厂    → +0x248   → 非 FDF 帧（工厂递归面 E-0059/E-0064）
+
+== ② CSinglePlayerMenu 槽55 FUN_6f2bf6c0（名字→字段→FDF 帧）==
+[helper 族] FUN_6f2c38c0(name,id)=查名+FUN_6f0bf020 注册（无使能位）
+CancelButton           id=6   → +0x2bc                           → FDF GLUETEXTBUTTON depth3
+CampaignButton         id=0   → +0x294                           → FDF GLUETEXTBUTTON depth3
+LoadSavedButton        id=1   → +0x298                           → FDF GLUETEXTBUTTON depth3
+ViewReplayButton       id=2   → +0x29c                           → FDF GLUETEXTBUTTON depth3
+SkirmishButton         id=3   → +0x2a4                           → FDF GLUETEXTBUTTON depth3
+CustomCampaignButton   id=4   → +0x2ac                           → FDF GLUETEXTBUTTON depth3
+AddProfileButton       id=7   → +0x284 (经 FUN_6f2ac530)          → FDF GLUETEXTBUTTON depth3
+DeleteProfileButton    id=8   → +0x288 (经 FUN_6f2ac530)          → FDF GLUETEXTBUTTON depth3
+SelectProfileButton    id=9   → +0x28c (经 FUN_6f2ac530)          → FDF GLUETEXTBUTTON depth3
+[裸查名族]
+CancelPanel            @0x6f986058 → +0x2b8                                   → FDF FRAME depth1
+MainPanel              @0x6f986064 → +0x290                                   → FDF FRAME depth1
+ProfileNameText        @0x6f986070 → +0x2b4                                   → FDF TEXT depth2
+ProfileButton          @0x6f97ee84 → +0x2b0                                   → FDF GLUEBUTTON depth3
+ViewReplayBackdrop     @0x6f9860dc → +0x2a0                                   → FDF BACKDROP depth2
+SkirmishBackdrop       @0x6f9860f0 → +0x2a8                                   → FDF BACKDROP depth2
+ProfilePanel           @0x6f986110 → +0x278 (经 FUN_6f0a1160)                  → FDF FRAME depth1
+NewProfileEditBox      @0x6f986120 → +0x27c (经 FUN_6f2ac470)                  → FDF EDITBOX depth2
+ProfileListContainer   @0x6f986134 → temp(+0x2d 锚点装配 FUN_6f0bd750)            → FDF FRAME depth2
+FUN_6f0909c0(0,0,0) 子屏递归工厂   → +0x280   → 非 FDF 帧（经 FUN_6f2ac4d0 存）
+
+== ③ CScoreScreen 槽55 FUN_6f2bed30（名字→字段→FDF 帧）==
+ScoreScreenPageTab             @0x6f985a4c → +0x24c                                               → FDF MODEL depth2
+ScoreScreenBackground          @0x6f985a60 → +0x250                                               → FDF MODEL depth2
+ScoreScreenTeamsButton         @0x6f985ac8 → +0x1f4 (事件 id 10 经 FUN_6f0ac5f0)                     → FDF GLUECHECKBOX depth2
+ScoreScreenTabTextSelected     @0x6f985ae0 → +0x258                                               → FDF TEXT depth2
+ScoreScreenSaveReplayButton    @0x6f985940 → +0x280 (事件 id 0xb 经 FUN_6f0bf020)                    → FDF GLUETEXTBUTTON depth2
+ScoreScreenReplaySavedButton   @0x6f98595c → +0x284 (vt+0x10c(0) 禁用+vt+0xd0 显示)                   → FDF GLUETEXTBUTTON depth2
+ScoreScreenOkButton            @0x6f98592c → +0x278 (事件 id 0xd 经 FUN_6f0bf020)                    → FDF GLUETEXTBUTTON depth2
+ScoreScreenTeamColorButton     @0x6f985afc → +0x27c (事件 id 0xe 经 FUN_6f0bf020)                    → FDF GLUEBUTTON depth3
+ScoreScreenElapsedTimeValue    @0x6f985bbc → +0x28c (SetText("%u:%02u:%02u") 目标)                  → FDF TEXT depth2
+ScoreScreenTabButton%d         ×4 → +0x1b8+i*4                   → FDF BUTTON（事件 id i 经 FUN_6f0bf020）
+ScoreScreen5ColumnButton%d     ×5 → +0x1cc+i*4                   → FDF GLUECHECKBOX（事件 id i+5 经 FUN_6f0ac5f0）
+ScoreScreen4ColumnButton%d     ×4 → +0x1e4+i*4 (i≠4 分支)          → FDF GLUECHECKBOX（事件 id i+5 经 FUN_6f0ac5f0）
+[动态数组 this+0x264 追加序]（计数+0x260/容量+0x25c/粒度+0x268/扩容 FUN_6f2df6c0）
+  ScoreScreenTabText0            @0x6f985b30 → FDF TEXT depth2
+  ScoreScreenTabButton0          @0x6f98597c → FDF BUTTON depth2
+  ScoreScreenTabText1            @0x6f985b44 → FDF TEXT depth2
+  ScoreScreenTabButton1          @0x6f985994 → FDF BUTTON depth2
+  ScoreScreenTabText2            @0x6f985b58 → FDF TEXT depth2
+  ScoreScreenTabButton2          @0x6f9859ac → FDF BUTTON depth2
+  ScoreScreenTabText3            @0x6f985b6c → FDF TEXT depth2
+  ScoreScreenTabButton3          @0x6f9859c4 → FDF BUTTON depth2
+  ScoreScreenElapsedTimeLabel    @0x6f985b80 → FDF TEXT depth2
+  ScoreScreenTeamColorBackdrop   @0x6f985b9c → FDF BACKDROP depth2
+
+== ④ C4 版本戳串装载显示面（E-0064 未决⑦闭合）==
+格式化: Ordinal_578(buf,0x100,"%d.%d.%d.%d",1,0x1b,0,0xcc10,"Feb 11 2016","14:40:13") @0x6f2be4ac..4d7
+  → 运行期文本="1.27.0.52240"；"Feb 11 2016"@0x6f963558/"14:40:13"@0x6f985430 为压栈死参（4×%d 不消费，字节级推栈序在档）
+存储: 无 screen 字段——FUN_6f0aa130=CTextFrame::SetText 直写文本帧字段（+0x1e4 长/+0x1e8 intern 串/+0x1ec 指针+脏位组+0x224/+0x22c/+0x230/+0x23c）
+显示帧: 代码建 CTextFrame（FUN_6f0a9560(0)→MainMenu this+0x24c），锚点 FUN_6f0bd8a0(8,this+0xb4,8,0xbc54fdf4≈-0.0082f,0,1)+旗标 FUN_6f0a93e0(8)+对齐 FUN_6f0a9fc0(2)；
+  与 WarCraftIIILogo(this+0x20c) 同受 DAT_6fbe55a8!=0 显示门——非 FDF 帧、非窗口标题
+SS 同族消费: "%u:%02u:%02u"@0x6f985bd8（FUN_6f7714c1 秒数 h/m/s）→ SetText([this+0x28c]=ScoreScreenElapsedTimeValue)
+
+== ⑤ 查名机制（E-0163 沿留「名→哈希计算位」收口）==
+调用站形（三屏统一）: XOR EDX,EDX; MOV ECX,<名字串址>; CALL FUN_6f09ef40 ——名字走 ECX、纯查门=0
+FUN_6f09ef40: PUSH ECX(存名)→FUN_6f09f000(0,&out)；命中取 [内层节点+0x18]=帧指针
+FUN_6f09f000: ESI=EDX(粗键，槽55 恒 0)→外层桶(mask 0x6fbb9eac&键/桶表 0x6fbb9ea4，桶项 0xc)→节点首字段==粗键命中→FUN_6f0a01d0(节点+0x18, 名)
+FUN_6f0a01d0=真查名层: Ordinal_590(名) 哈希→内层 TSHashTable(this=节点+0x18: +0x1c 桶/+0x24 掩码)→节点[0]==哈希 ∧ Ordinal_508(节点[5] 存名,名,0x7fffffff)==0
+FUN_6f09fee0=裸插入（GetOrAdd+节点[0]=粗键）；FUN_6f09fa70=通用 GetOrAdd 核（虚调 (*this+4)）
+勘误: E-0070/E-0124「顺序消费迭代器」已由 E-0163 勘误——本条补齐寄存器流与两层拓扑定案
+
+== ⑥ 生效档勘正（对仅读 war3.mpq 基档的语料面）==
+三屏 FDF 生效档均=War3xLocal.mpq（E-0130 生效链 8>3>1>0；probe_e0042 read 仅 zlib 0x02，Local 档扇区 0x08=explode 需 E-0025 表区解压——
+  基档 read 会误报 ABSENT）。SP 生效档 44 帧声明（基档 41，增 CustomCampaignButton 族）；SS 生效档 80（基档 73，增 TeamColorButton/
+  TeamColorBackdrop/TabTextSelected 族）；MainMenu 生效档 84=基档 84 同数（字节不同 sha aad3950a… vs 基档 6142ee8f…，E-0124 语料树为基档版）。
+  四名（CustomCampaignButton/ScoreScreenTeamColorButton/ScoreScreenTeamColorBackdrop/ScoreScreenTabTextSelected）在基档与联合 86 档语料零声明、
+  两屏构造体（FUN_6f2a8a50/FUN_6f2a8440）零按名建帧——生效档是唯一帧来源，SP 槽55 大门（八字段全非空）在生效档下成立。
+
+== 断言 160/160 PASS ==

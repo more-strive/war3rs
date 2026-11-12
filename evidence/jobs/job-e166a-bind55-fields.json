@@ -1,0 +1,21 @@
+{
+  "_comment": "E-0166 F-BIND55 槽55 字段级对表（取证窗丙）：三屏槽55 装载体汇编（恢复 FUN_6f09ef40 裸查名的 EDX 键设置位）+ 查名助手汇编 + C4 版本戳消费链 + SP 档案钮存储体 + 步进器 GetOrAdd 核与 callers（名→键计算位候选，E-0163 沿留收口）+ SS 时间串源（16 calls）",
+  "calls": [
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2be270" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bf6c0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2bed30" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f2c3840" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f029ab0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0aa130" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a9560" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a93e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a9fc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ac530" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ac470" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ac4d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a1160" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09fa70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f09fa70" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7714c1" } }
+  ]
+}

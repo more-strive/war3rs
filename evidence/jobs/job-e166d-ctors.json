@@ -1,0 +1,7 @@
+{
+  "_comment": "E-0166 补刀3（取证窗丙）：CSinglePlayerMenu 真构造体 FUN_6f2a8a50（builder 0x6f2a3260 薄壳之下，对象 0x2d4B）与 CScoreScreen 真构造体 FUN_6f2a8440（builder 0x6f2a39e0 下，对象 0x290B）——判定 CustomCampaignButton/ScoreScreenTeamColorButton/ScoreScreenTeamColorBackdrop/ScoreScreenTabTextSelected 四名（联合语料 86 档零声明）是否构造期代码建帧（2 calls）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a8a50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a8440" } }
+  ]
+}

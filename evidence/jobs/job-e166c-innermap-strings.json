@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0166 补刀2（取证窗丙）：SS 两截断名串全文（0x6f985afc=+0x27c 帧 / 0x6f985bbc=+0x28c 帧及 %u:%02u:%02u 格式串）+ FUN_6f0a01d0（节点+0x18 内层名→对象真查名体，E-0163 沿留收口，伪码+汇编）+ FUN_6f09fee0（表 B 第二 GetOrAdd 调用方=插入侧候选）（5 calls）",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f985afc", "length": 232 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a01d0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f0a01d0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09fee0" } },
+    { "tool": "procedure_assembly", "args": { "procedure": "0x6f09fee0" } }
+  ]
+}
