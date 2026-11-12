@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0162 c——E-0126 未决④残 ScoreScreen case0xc 触发源：0.15s 计时/通知族 FUN_6f7c04xx（case0xb 布防参数 0xc 的回调路径）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0480" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f7c0480" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0420" } }
+  ]
+}

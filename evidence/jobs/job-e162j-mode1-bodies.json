@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0162 j——E-0154 未决②分支语义：mode1 双体 FUN_6f790430/FUN_6f791920 + 装载准备 FUN_6f30d990（自定义路径重启链）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f790430" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f791920" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f30d990" } }
+  ]
+}

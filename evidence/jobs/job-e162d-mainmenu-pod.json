@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0162 d——E-0060 未决① CMainMenu this[0x128] 40B POD 消费方：初始化体 callers+glue 带唯一 +0x128 载入宿主+MainMenu 槽1 析构",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2a67c0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b4fd0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2b4fd0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ae300" } }
+  ]
+}

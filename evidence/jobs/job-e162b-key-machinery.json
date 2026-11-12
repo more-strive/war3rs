@@ -1,0 +1,11 @@
+{
+  "_comment": "E-0162 b——E-0126 未决⑤ 双键 0x40060064/0x400500c8 的 0x6f058-0x6f059 机制带六体（fire/注销面）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f058b80" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f058d30" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f059160" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f059250" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f059560" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f059620" } }
+  ]
+}

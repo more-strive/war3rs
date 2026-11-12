@@ -1,0 +1,171 @@
+E-0162 TR-GLUE 主菜单/结算族残余未决合扫（probe_e0162_residual_sweep.py v1，双跑同哈希）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw: 10 份 out-*e162[a-j]*（subject 逐份断言 + 文件 sha256 逐份断言，见探针 checks）
+认领: docs/evidence/e0162.md（并行窗J3，基 2a9fbf4；提交时 HEAD 已进至含 E-0161）
+
+== ① E-0126 未决⑤ Title 事件1 触发源——闭合 ==
+1. CTitle 构造 FUN_6f2a8ca0（体在 e162a）：CFrame 基构 FUN_6f0a0b80(0,0) → 双 vtable（*this 与 +0xb4 同
+   CTitle::vftable）→ FUN_6f0bd750(this+0xb4,1) → **槽2 虚调注册对：(0x40060064, 载荷1) 与 (0x400500c8,
+   载荷1)** → FUN_6f0a9560(0)/FUN_6f0bd8a0(4,this+0xb4,4,0,0,1)/0.5f 对/FUN_6f0aa130("Warcraft III")。
+   魔法常对处理器逐句定案：两键各以载荷 1 注册 CTitle 为观察者（E-0015 未决②尾面收口）。
+2. 投递机制带（e162b，0x6f058-0x6f059）：FUN_6f058b80=0x40060064 fire 包装——栈构 **CKeyEvent
+   {+0 vftable, +8=键 0x40060064, +0x10..+0x1c=四载荷 dword}** → 目标对象槽4(vt+0x10) 触发；
+   FUN_6f058d30=0x400500c8 同形（载荷经 FUN_6f058560 组装）；FUN_6f059160/0x6f059250=向单例
+   （FUN_6f058990 取）安装两键→包装器路由；FUN_6f059560/0x6f059620=FUN_6f056e00 注销对。
+   两包装器零 rel32 直接调用方（纯虚派发面）。
+3. 触发链合成：输入事件（键域 0x40060064/0x400500c8，+0x10=WM 码域 {0x20,0x201}——E-0108 Button 槽3
+   同域）→ fire → 槽4=FUN_6f056300 → FUN_6f056340 桶走查 → node[2]->槽3 且事件+8=node 载荷
+   （E-0101/E-0102 F③ 机制）→ **CTitle 槽3(0x6f2d30c0) 见 +8==1 → SetScreen**（e126a 体在库）。
+   Title 退出（进入主菜单）=对 Title 屏任意 ButtonFrame 类别事件（点击/按键域）触发。
+4. 帧族键分发器 FUN_6f09b490（体在 e162a）：param+8 键 switch（0x40040064/65、0x400500c8..cd、
+   0x40060064..68）——**离场旗标 DAT_6fb662e8 双门（&1 门 0x40060064 族、&2 门 0x400500c8 族）**，
+   键族域扩容在案（0x400500c9/cc/cd/ca、0x40060065-68、0x40040064/65）。
+5. 委托三键对：FUN_6f2e1870=this+0x20 委托对象注册 (0x40060064,0x40060064)/(0x40060065,0x40060065)/
+   (0x400500c8,0x400500c8)；FUN_6f2ef870=对应三键注销。键即载荷的自注册族与 CButtonFrame ctor
+   （E-0108）同形。
+6. **勘误（e0126.md 事实⑩）**：「基线槽21=0x6f2ae570」为槽号笔误——活档 vtable 直读：Title slot1=
+   0x6f2ae570（=族基线槽1 析构薄壳：FUN_6f0a0f00+param_1&1→Ordinal_403）；**Title slot21=0x6f09b9b0**
+   （=族基线槽21，与 CGlueMgr 同值）=「call 本对象槽4」尾跳（E-0059 槽14-24 尾跳族成员=对 fire 入口
+   的重派发，非 Title 专属转发）。转发嫌疑按此定谳：槽21 基线即重投观察者机制，Title 无专属转发体。
+
+== ② E-0126 未决④残 ScoreScreen case0xc 触发源——闭合至一跳 ==
+1. SS 分发体 FUN_6f2d2950 case0xb 尾段字节锚（0x6f2d29fb）：push 0/push esi/push 0xc →
+   **lea ecx,[esi+0x168]** → mov [esp],0x3e19999a(0.15f) → call FUN_6f7c0480（布防）→
+   **紧随 call FUN_6f2dafc0（=case0xc 同体立即应用）**。即 case0xb=点击音+tab 切换(E-0126 事实⑧)
+   +立即隐藏六子帧+布防 0.15s 计时器（tag=0xc, obj=本屏, timer=嵌入 CEventTimer@this+0x168）。
+2. **CEventTimer 类定案**：ctor FUN_6f7c0290（写入 CEventTimer::vftable=0x6fa5d8d4〔ctor 内立即数
+   0x6f2f12ea 同法活档锚〕；清 +4/+0x14）；字段 {+0 vftable, +4, +8 回调对象, +0xc 参数, +0x10 延迟
+   float, +0x14 调度柄, +0x18 tag}；布防 FUN_6f7c0480(delay,tag,obj,param)=先拆旧柄(FUN_6f7c0420)→
+   delay>0 → FUN_6f057d50 建柄（→FUN_6f060690）→ 写 {+8=obj,+0xc=param,+0x10=delay,+0x18=tag,+0x14=柄}；
+   拆除 FUN_6f7c0420=FUN_6f057790 杀柄+tag 复位 0xffffffff；重布防 FUN_6f7c0500=按原四参重布；
+   槽1=FUN_6f7c0350 析构(FUN_6f7c02e0+条件释放)。CLoading ctor 亦调 FUN_6f7c0290（E-0015 在案）。
+3. **EvtTimer.cpp 调度器**（e162h FUN_6f060690）：0x38B 项分配 tag="EvtTimer.cpp":0xc2、
+   TSTimerPriority<unsigned_long> 模板 vftable@+4、GetTickCount 到期基准、项字段 [+5]=param_1、
+   **[+6]=回调(edx)、[+7]/[+8]/[+0xa]/[+0xb]/[+0xc]=param_2..6**；FUN_6f057d50/FUN_6f057790 经
+   DAT_6fbb8888 sink 桶（E-0121 锚）走查。
+4. 触发结论：case0xc 的触发源=**case0xb 自布防的 0.15s CEventTimer 到期回投**（tag 0xc + 无注册
+   case0xc + obj=本屏三面互证；E-0129 音频状态机同族「回调对象+tag」先例）。**未闭合一跳**：EvtTimer
+   到期分发体→回调对象槽3(tag) 的逐体证据未取得（FUN_6f7c0480 调用方 90+ 全库通用布防原语，泵体
+   在 0x6f05f-0x6f061 带未定位 [+0x18 回调域直接调用形扫描零命中]）。
+
+== ③ E-0060 未决① this[0x128] 40B POD 消费方——交叉闭合（E-0017 增补）+ e162d 互证 ==
+1. 查库补全（认领后复核）：**E-0017 事实C（窗F2，提交 376377f 已入库）已闭合本件**——对象=堆 0x28B
+   CBattleNetGateways 状态对象，存 **CMainMenu+0x4a0（=this[0x128] dword 索引）**；布局 {+0 VER,
+   +4 选中网关 idx, +8 bnserver 池头, +0x18 realms 池头}；成员族 ctor 6f2a67c0/注册表装载 6f2f08a0/
+   INI 装载 6f2f0810·6f2f0860/解析 6f2f0560/池族 6f2ac600·6f2a9e90/选择 6f2b6d90（E-0106）。
+2. e162d 互证（零桥字节）：FUN_6f2a67c0 全库唯一 rel32 调用方=0x6f2a802d（ctor 装配带）；装配带
+   `mov [esi+0x4a0],eax`@0x6f2a8042 + 紧随 `mov ecx,[esi+0x4a0]`@0x6f2a8054 入 FUN_6f2f08a0
+   （注册表查询，串锚 "Warcraft III"@0x6f950b94/bnserver-WAR3.ini@0x6f9852c0 活档在案）——与
+   E-0017 装配带四站逐一对合。MainMenu 槽1=0x6f2ae300 薄壳析构（FUN_6f2ab850 基清+条件释放）。
+3. glue 带 +0x128 载入唯一宿主 FUN_6f2b4fd0=帧泵（GetTickCount/音频更新族），非 POD 消费方——
+   消费面全集以 E-0017 成员族为准。本件不另立新证，收口注记归 e0060.md。
+4. E-0060 未决②③④查库判定：**未决②③（含 108B 槽=struct PlayerScoreData、FUN_6f2f1980=NetGameStore、
+   FUN_6f051310=RCString::assign）与未决④（12 槽=12 玩家行）均经 E-0061 交叉闭合**（e0061.md 头「本刀
+   收口…E-0060 未决②③」+事实⑤⑥；FUN_6f051310 产品面另经 E-0085 事实④/fields 刀加固）。e0060.md
+   原档未及注记，由本刀收口注记补登。未决⑤（Ordinal_405 Storm 侧）/⑥（CTextFrame FDF 面）沿留。
+
+== ④ E-0002 未决③残/E-0154 未决② relaunch 模式域 +0x16c——主体收窄 ==
+1. **对话框身份定案（字节级）**：FUN_6f2f1190 内 `mov ecx,0x6f97c3b8`（="BattleNetPatchDialog"，
+   MainMenu.fdf DIALOG@L425——E-0124 语料）后 call FUN_6f0909c0（工厂按名建帧）→ 存 **this+0x5f8**。
+   E-0154 未决②的「+0x16c 模式域宿主」=BattleNetPatchDialog 帧。CBattleNetPatchDialog RTTI TD
+   0x6fb8a578 存在但**无 COL/无自有 vtable**（零桥全镜像扫描零引用——非多态独立类面）。
+2. 开窗链：BN 连接状态机 MainMenu case 0x1b（event+0x18==0x10 分支，e0114 在库）→ FUN_6f2b2e00+
+   FUN_6f2f1190：头段 Ordinal_501(this+0x600, event+0x124, 0x104)〔**BN 事件路径入 0x104 缓冲**〕→
+   FUN_6f30d990+FUN_6f791920(this+0x5e8)==1 门 → 分配 0x2a4 "CMainMenu.cpp":0x94d → this+0x5f4=FUN_6f0a66a0
+   FUN_6f0a66a0(帧族基构) → this+0x5f8=BattleNetPatchDialog 帧 → FUN_6f0bd8a0(4,this+0xb4,…) 槽位装配 →
+   **FUN_6f0ac090(0x21,this,1) 注册确认事件** → (+0x5f8)vt+0xd4 显示 → this+0x5d8=1（对话框态）。
+3. 确认链：case 0x21 → FUN_6f2ce350 读 *(*(this+0x5f8)+0x16c)：**mode1→FUN_6f30d990+FUN_6f790430；
+   mode2→版本化 exe 重启主路（E-0154 事实③）；mode3→+0x170 错误码 {0x33,0x35}→弹窗 0x200**；尾
+   (+0x5f8)vt+0xd0/(+0x5f8)vt+0xd8(1)/(+0x5f4)同对+FUN_6f2b46c0+this+0x5d8=0 拆除收尾。
+4. 分支语义收窄（e162j）：**FUN_6f30d990=BNET 魔数状态读**（全局链对象 +0x2288==0x424e4554
+   〔'BNET'〕→返 +0x228c；无实参——e0127 摘要中多参形态=寄存器伪影）；FUN_6f790430/FUN_6f791920=
+   **sink 分发薄包装（DAT_6fbee698 桶）→FUN_6f7aba90/FUN_6f7ae650（BN 更新层，体未取证）**。
+   mode3 错误码 0x33/0x35 与 FUN_6f2cee20（case 0x1f BN 数据接收 switch {1,0x2c,0x33,0x35}）同值域
+   =**BN 协议结果码域**。mode1=BN 更新握手面（双 BN 层调用后直落拆除尾，无本地重启动作）；
+   mode2=标准跨版本切换重启；mode3=BN 错误呈现。
+5. **未闭合**：+0x16c 写方未定位——glue 带（FUN_6f2b3490/6f2cd2e0 等=全局写/读档器误命中）与帧带
+   （0x6f0b5c50=float 域/0x6f0b0c98=CEditBox 布局/FUN_6f2b9990 簇=BN 图标选择子系统 iconindex_bel.txt）
+   disp32 读写照全数排除；写方疑经对话框帧自有机制（FDF 属性施加链/计算偏移），须先定工厂按名路径
+   创建的 DIALOG 帧运行时类（E-0065 工厂层+DIALOG 型映射）方可续查。
+
+== 未决（本刀沿留） ==
+① wndproc→双键路由的物理输入枚举（E-0087/E-0145 域；0x400500c8 载荷含 0x3f800000 float 形态待解）；
+② EvtTimer 到期分发体（泵→回调对象槽3(tag) 回投一跳，0x6f05f-0x6f061 带）；
+③ +0x16c 写方与 BattleNetPatchDialog 帧运行时类（含 DIALOG 型 FDF→类映射）；
+④ FUN_6f7aba90/FUN_6f7ae650 体（BN 更新层，归 E-0118 BN 线）；
+⑤ CEventTimer vtable 0x6fa5d8d4 其余槽位语义（槽0=0x6f031fb0 thunk/槽2/槽4 未名）。
+
+== 断言清单 ==
+[PASS] Game.dll 活档哈希  {e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a}
+[PASS] raw sha256 [a]  {3d07d34ce86d6076…}
+[PASS] raw sha256 [b]  {bd2f881a752d702b…}
+[PASS] raw sha256 [c]  {1e56a96aa3523350…}
+[PASS] raw sha256 [d]  {778b6ae18a1df5f9…}
+[PASS] raw sha256 [e]  {4c5b1381c7f01790…}
+[PASS] raw sha256 [f]  {c50a07a8e748416a…}
+[PASS] raw sha256 [g]  {00ce7c0b735ab656…}
+[PASS] raw sha256 [h]  {fb5239aa1e9e4284…}
+[PASS] raw sha256 [i]  {4916f8fa2166e0be…}
+[PASS] raw sha256 [j]  {81e75f800c99153c…}
+[PASS] raw subject 全部钉 Game.dll e04d1716  {subjects=1}
+[PASS] ① CTitle ctor 注册对 (0x40060064,1)
+[PASS] ① CTitle ctor 注册对 (0x400500c8,1)
+[PASS] ① CTitle ctor 窗口标题串
+[PASS] ① CTitle ctor 双 vtable 布局
+[PASS] ① 基线槽21=尾跳重派发槽4
+[PASS] ① 基线槽1=析构薄壳(FUN_6f0a0f00)
+[PASS] ① 基线槽1=条件 Ordinal_403 释放
+[PASS] ① 0x40060064 fire 包装=CKeyEvent
+[PASS] ① 0x40060064 fire 包装键立即数
+[PASS] ① 0x40060064 fire 包装经槽4
+[PASS] ① 0x400500c8 fire 包装键立即数
+[PASS] ① 0x400500c8 fire 包装经槽4
+[PASS] ① 0x40060064 路由安装体(单例+包装器)
+[PASS] ① 0x400500c8 路由安装体
+[PASS] ① 0x40060064 注销体(FUN_6f056e00)
+[PASS] ① 0x400500c8 注销体(FUN_6f056e00)
+[PASS] ① 帧族键分发器含双键
+[PASS] ① 帧族键分发器离场旗标门(&1/&2)
+[PASS] ① 委托三键注册转发体(640064/640065/500c8)
+[PASS] ① 委托三键注销体
+[PASS] ① Title vtable slot1=0x6f2ae570（基线槽1，勘误）
+[PASS] ① Title vtable slot3=0x6f2d30c0
+[PASS] ① Title vtable slot21=0x6f09b9b0（真基线槽21）
+[PASS] ① CGlueMgr vtable slot21 同值 0x6f09b9b0
+[PASS] ① ScoreScreen slot21=0x6f2d7970（槽号口径外证）
+[PASS] ① 两 fire 包装零 rel32 直接调用方（纯虚派发）
+[PASS] ① Title slot3(0x6f2d30c0) e162a callers=null（零直接调用方，桶走查虚派发）
+[PASS] ② CEventTimer 布防体字段面(+8/+0xc/+0x10/+0x14/+0x18)
+[PASS] ② 布防体过零延迟门(0.0<param_1)
+[PASS] ② 布防体先拆旧柄(FUN_6f7c0420)
+[PASS] ② 布防体建柄链(FUN_6f057d50)
+[PASS] ② 拆除体(FUN_6f057790+tag 复位 0xffffffff)
+[PASS] ② CEventTimer 构造体(vftable 写入)
+[PASS] ② 重布防体(拆+按原参重布)
+[PASS] ② EvtTimer.cpp 调度建柄体(tag 锚串)
+[PASS] ② 调度体 TSTimerPriority 模板
+[PASS] ② 调度体 GetTickCount 基准
+[PASS] ② SS 布防签名(this+0x168 + 0.15f) 在分发体内  {0x6f2d29fb}
+[PASS] ② 布防后首调=FUN_6f7c0480(arm)  {0x6f7c0480}
+[PASS] ② 布防后次调=FUN_6f2dafc0(case0xc 同体立即应用)  {0x6f2dafc0}
+[PASS] ② CEventTimer::vftable 立即数=0x6fa5d8d4（ctor c7 01@+9）  {0x6fa5d8d4}
+[PASS] ② FUN_6f7c0480 通用性：rel32 调用方 ≥ 80（全库通用布防原语）  {86}
+[PASS] ② CEventTimer 槽1=析构(FUN_6f7c02e0+条件释放)
+[PASS] ③ ctor 存桩 mov [esi+0x4a0],eax @0x6f2a8042  {8986a0040000}
+[PASS] ③ ctor 回读桩 mov ecx,[esi+0x4a0] @0x6f2a8051  {8b8ea0040000}
+[PASS] ③ FUN_6f2a67c0 唯一 rel32 调用方=0x6f2a802d（ctor 装配带）  {['0x6f2a802d']}
+[PASS] ③ 注册查询串 "Warcraft III"@0x6f950b94 活档  {b'Warcraft III\x00\x00\x00\x00'}
+[PASS] ③ INI 名串 bnserver @0x6f9852c0 活档  {b'BattleNet\\bnserver-WAR3.ini'}
+[PASS] ③ MainMenu 槽1 析构=薄壳(FUN_6f2ab850+条件释放)
+[PASS] ③ glue 带 +0x128 载入唯一宿主=帧泵(GetTickCount 族，非 POD 消费方)
+[PASS] ④ 串 "BattleNetPatchDialog"@0x6f97c3b8  {24}
+[PASS] ④ FUN_6f2f1190 调用点 mov ecx,0x6f97c3b8 @0x6f2f12ea  {b9b8c3976f}
+[PASS] ④ 该 ecx 传参后 call FUN_6f0909c0（工厂按名建帧）  {0x6f0909c0}
+[PASS] ④ mode1 体 FUN_6f790430=sink 分发薄包装(→FUN_6f7aba90)
+[PASS] ④ 开对话框门 FUN_6f791920=sink 薄包装(→FUN_6f7ae650)
+[PASS] ④ FUN_6f30d990=BNET 魔数状态读(0x424e4554@+0x2288→+0x228c)
+[PASS] ④ FUN_6f30d990 无实参（e0127 伪码多参=寄存器伪影）
+[PASS] ④ 负断言：glue 带 +0x16c 读簇=BN 图标选择子系统(iconindex_bel.txt)
+[PASS] ④ 负断言：帧带 +0x16c 候选=CEditBox 布局面
+
+共 71 断言，通过 71，失败 0

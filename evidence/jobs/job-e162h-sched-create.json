@@ -1,0 +1,6 @@
+{
+  "_comment": "E-0162 h——E-0126 未决④残终跳：FUN_6f060690 调度器建柄体（回调注册形状）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f060690" } }
+  ]
+}

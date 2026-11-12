@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0162 e——E-0154 未决② relaunch 模式域 +0x16c 来源与 1/3 分支：glue 带 +0x16c 读写簇七体（写站 FUN_6f2b3490/6f2cd2e0，读站 FUN_6f2b9990/6f2c0f10/6f2c0f20/6f2d1430/6f2d5a40）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b3490" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2cd2e0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b9990" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c0f10" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c0f20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d1430" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2d5a40" } }
+  ]
+}

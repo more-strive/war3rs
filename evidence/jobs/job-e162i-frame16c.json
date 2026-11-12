@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0162 i——E-0154 未决②续：帧带 +0x16c 访问簇四体（0x6f0b5c50 写 1/0x6f0b0c98·0x6f0b0fc0 读/0x6f0a3d00 读）——BattleNetPatchDialog 模式域候选",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0b5c50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0b0c98" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0b0fc0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a3d00" } }
+  ]
+}

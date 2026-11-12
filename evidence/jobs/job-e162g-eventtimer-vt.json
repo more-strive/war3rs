@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0162 g——E-0126 未决④残续：CEventTimer vtable 0x6fa5d8d4 三槽体（0x6f031fb0/0x6f7c0350/0x6f7c0380），钉到期回投链",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f031fb0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0350" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0380" } }
+  ]
+}

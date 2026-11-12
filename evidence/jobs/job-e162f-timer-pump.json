@@ -1,0 +1,10 @@
+{
+  "_comment": "E-0162 f——E-0126 未决④残续：计时族到期泵链（FUN_6f057d50 建柄/0x6f7c0500+0x6f7c0560 重布防对/0x6f7c0290 邻族），钉 tag→回调对象槽3 回投链",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f057d50" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f057790" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0500" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0560" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f7c0290" } }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_comment": "E-0162 a——E-0126 未决⑤ Title 事件1 触发源：Title 继承槽体+ctor+双键自注册类",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09b9b0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ae570" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a8ca0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e1870" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2ef870" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f09b490" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f09b9b0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f2ae570" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2d30c0" } }
+  ]
+}
