@@ -429,3 +429,180 @@ pub fn textframe_host_band_counts() -> [(TextFrameBand, usize); 3] {
         (TextFrameBand::InGame, 4),
     ]
 }
+
+// ---------------------------------------------------------------------------
+// 追加段：MainMenu 版本戳串装载显示链（E-0166 事实④ C4；2026-11-12 消费窗刀D）。
+//
+// 证据：E-0166 事实④（C4，E-0064 未决⑦闭合；归属勘正=MainMenu 槽55，非
+// CTitle）三节——格式化来源/存储/显示帧 + SS 同族消费尾；E-0168 事实⑤
+// （FUN_6f0a9560=CTextFrame.cpp:0x1bc 0x240B 分配包装——与上段
+// [`TEXTFRAME_CREATE_WRAPPER`]/[`TEXTFRAME_CTOR`] 同锚对合）。零桥回验在
+// tests/builders_version_e0166.rs（testdata Game.dll 四串字面值定点）。
+//
+// 建模口径：仓库无 CTextFrame 文本面模型（`fdf::cframe` 只建 CFrame 基族，
+// 无 +0x1e4 文本字段）——按证据字段最小建模 [`TextFace`]；CTextFrame vtable
+// VA 未在档，不建 arena 帧、不造 vt 锚。未决沿留：DAT_6fbe55a8 显示门语义
+// （E-0166 未决①）与 FUN_6f0a93e0(8)/FUN_6f0a9fc0(2) 字段业务名（未决④）
+// ——模型以「门只控显示步」与中性名承载，不冒充语义。
+// ---------------------------------------------------------------------------
+
+/// 版本戳格式化调用带下界（E-0166 事实④：`Ordinal_578(buf,0x100,fmt,…)`
+/// 调用站区间 @0x6f2be4ac..0x6f2be4d7，∈ CMainMenu 槽55 FUN_6f2be270 体域）。
+pub const VERSION_FORMAT_CALLSITE_LO: u32 = 0x6f2b_e4ac;
+/// 版本戳格式化调用带上界（同上，闭区间右端 0x6f2be4d7）。
+pub const VERSION_FORMAT_CALLSITE_HI: u32 = 0x6f2b_e4d7;
+/// 格式串 `"%d.%d.%d.%d"` VA（@0x6f98543c）。
+pub const VERSION_FORMAT_VA: u32 = 0x6f98_543c;
+/// 格式串字面值（4×%d）。
+pub const VERSION_FORMAT_STR: &str = "%d.%d.%d.%d";
+/// 四整数实参（推栈序字节级在档：…cc10→0→0x1b→1；1,0x1b=27,0,0xcc10=52240）。
+pub const VERSION_INT_PARTS: [i32; 4] = [1, 0x1b, 0, 0xcc10];
+/// 压栈死参 1：构建日期串 `"Feb 11 2016"` VA（@0x6f963558；4×%d 不消费）。
+pub const VERSION_DEAD_DATE_VA: u32 = 0x6f96_3558;
+/// 压栈死参 2：构建时刻串 `"14:40:13"` VA（@0x6f985430）。
+pub const VERSION_DEAD_TIME_VA: u32 = 0x6f98_5430;
+/// 死参 1 字面值。
+pub const VERSION_DEAD_DATE_STR: &str = "Feb 11 2016";
+/// 死参 2 字面值。
+pub const VERSION_DEAD_TIME_STR: &str = "14:40:13";
+/// 运行期文本定案字面值（E-0166 事实④：**运行期文本="1.27.0.52240"**）。
+pub const VERSION_TEXT: &str = "1.27.0.52240";
+
+/// `FUN_6f0aa130 = CTextFrame::SetText`（E-0166 事实④「存储」节；断言串
+/// "CTextFrame.cpp":0x221。**勘误 E-0124/E-0126「窗口标题」定性**——文本帧
+/// 设字，非窗口标题；E-0064 未决⑦ 闭合）。
+pub const TEXTFRAME_SET_TEXT: u32 = 0x6f0a_a130;
+/// SetText 体断言行号（断言串 "CTextFrame.cpp":0x221）。
+pub const TEXTFRAME_SET_TEXT_ASSERT_LINE: u32 = 0x221;
+/// SetText 写站帧字段：+0x1e4 长（Ordinal_506=len）。
+pub const TEXT_OFF_LEN: usize = 0x1e4;
+/// SetText 写站帧字段：+0x1e8 intern 串（Ordinal_507=intern）。
+pub const TEXT_OFF_INTERN: usize = 0x1e8;
+/// SetText 写站帧字段：+0x1ec 指针（Ordinal_501=strcpy；指向语义未证）。
+pub const TEXT_OFF_PTR: usize = 0x1ec;
+/// SetText 脏位组偏移（+0x224/+0x22c/+0x230/+0x23c）。
+pub const TEXT_OFF_DIRTY: [usize; 4] = [0x224, 0x22c, 0x230, 0x23c];
+
+/// 版本文本帧挂接字段（E-0166 事实①/④：代码建 CTextFrame → MainMenu
+/// this+0x24c；与 `crate::fdf::slot55` MAIN_MENU_TABLE「CTextFrame(代码建)」
+/// 行同字段对合）。
+pub const MAINMENU_VERSION_FIELD: u32 = 0x24c;
+/// 同门 Logo 字段（WarCraftIIILogo → this+0x20c；显示门同受 DAT_6fbe55a8）。
+pub const MAINMENU_LOGO_FIELD: u32 = 0x20c;
+/// 锚点装配体 VA（FUN_6f0bd8a0；槽55 SP 表 ViewReplayBackdrop 行同体异参先例）。
+pub const VERSION_ANCHOR_VA: u32 = 0x6f0b_d8a0;
+/// 锚点调用实参原样（事实④：`FUN_6f0bd8a0(8, this+0xb4, 8, 0xbc54fdf4≈-0.0082f,
+/// 0, 1)`——位置形转录，逐参语义未证不解释）。
+pub const VERSION_ANCHOR_CALL: (u32, u32, u32, u32, u32, u32) = (8, 0xb4, 8, 0xbc54_fdf4, 0, 1);
+/// 旗标体 VA（FUN_6f0a93e0(8)：OR 进 *(帧+0x1f0) 目标+脏位；业务名未决④）。
+pub const VERSION_FLAGS_VA: u32 = 0x6f0a_93e0;
+/// 旗标 OR 值（实参 8；写入位 +0x1f0）。
+pub const VERSION_FLAGS_VALUE: u32 = 8;
+/// 旗标目标帧字段（*(帧+0x1f0)）。
+pub const TEXT_OFF_FLAGS: usize = 0x1f0;
+/// 对齐体 VA（FUN_6f0a9fc0(2)：帧+0x220=2；业务名未决④）。
+pub const VERSION_ALIGN_VA: u32 = 0x6f0a_9fc0;
+/// 对齐值（实参 2）。
+pub const VERSION_ALIGN_VALUE: u32 = 2;
+/// 对齐目标帧字段（帧+0x220）。
+pub const TEXT_OFF_ALIGN: usize = 0x220;
+/// 显示门全局 VA（DAT_6fbe55a8 != 0 → vt+0xd0 显示 +0x24c/+0x20c；语义
+/// 未决①——调试/版本旗标候选，未证）。
+pub const VERSION_DISPLAY_GATE_VA: usize = 0x6fb_e55a8;
+
+/// SS 同族消费格式串 VA（E-0166 事实④尾：`"%u:%02u:%02u"`@0x6f985bd8）。
+pub const SS_ELAPSED_FMT_VA: u32 = 0x6f98_5bd8;
+/// SS 同族消费格式串字面值（FUN_6f7714c1 秒数 double→u64 后 h/m/s）。
+pub const SS_ELAPSED_FMT_STR: &str = "%u:%02u:%02u";
+/// SS 同族消费字段（[this+0x28c]=ScoreScreenElapsedTimeValue——与 E-0166
+/// 事实③ SS 表同字段）。
+pub const SS_ELAPSED_FIELD: u32 = 0x28c;
+
+/// CTextFrame 文本面最小模型（E-0166 事实④ SetText 写站字段；全帧基族与
+/// vtable 不在本面证据内——只建文本面，见段首建模口径）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TextFace {
+    /// +0x1e4 长（Ordinal_506=len；ASCII 字节数承载）。
+    pub len: u32,
+    /// +0x1e8 intern 串（Ordinal_507=intern；模型以 String 承载 intern 句柄）。
+    pub intern: String,
+    /// +0x1ec 指针（Ordinal_501=strcpy 写站；指向语义未证——只承载置位形）。
+    pub ptr_written: bool,
+    /// 脏位组（+0x224/+0x22c/+0x230/+0x23c；SetText 全置）。
+    pub dirty: [bool; 4],
+}
+
+impl TextFace {
+    /// 代码建帧初值（`FUN_6f0a9560(0)` 构造后：文本面空白）。
+    pub fn new() -> Self {
+        Self {
+            len: 0,
+            intern: String::new(),
+            ptr_written: false,
+            dirty: [false; 4],
+        }
+    }
+}
+
+/// `CTextFrame::SetText` 模型（FUN_6f0aa130）：len→intern→strcpy（指针写站）
+/// →脏位组全置。尾链 `FUN_6f0a9490(0x100)`/`FUN_6f0bd630(1)` 语义未证不建模。
+pub fn text_set_text(face: &mut TextFace, text: &str) {
+    face.len = text.len() as u32;
+    face.intern = text.to_string();
+    face.ptr_written = true;
+    face.dirty = [true; 4];
+}
+
+/// 版本戳格式化模型（事实④「格式化来源」节：4×%d 只消费 [`VERSION_INT_PARTS`]
+/// 四整数，两戳串压栈死参不进文本——`Ordinal_578` 即 CRT sprintf 形）。
+pub fn format_version_text() -> String {
+    let [a, b, c, d] = VERSION_INT_PARTS;
+    format!("{a}.{b}.{c}.{d}")
+}
+
+/// 版本戳装载显示链步序（事实④ 三节原序：格式化→建帧挂字段→SetText→
+/// 锚/旗/对齐三调形→显示门；MM 建帧站 0x6f2be4e0 见 E-0168 42 站表）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VersionStampStep {
+    /// Ordinal_578 格式化（死参不消费）→ 运行期文本。
+    Format { text: String },
+    /// 代码建 CTextFrame（FUN_6f0a9560(0)）→ 挂 MainMenu this+0x24c。
+    CreateTextFrame,
+    /// SetText（FUN_6f0aa130）。
+    SetText,
+    /// 锚点装配（FUN_6f0bd8a0(8,this+0xb4,8,0xbc54fdf4,0,1)）。
+    AnchorAttach,
+    /// 旗标 OR（FUN_6f0a93e0(8)→*(帧+0x1f0)|=8+脏位；业务名未决④）。
+    FlagsOr { value: u32 },
+    /// 对齐（FUN_6f0a9fc0(2)→帧+0x220=2；业务名未决④）。
+    AlignSet { value: u32 },
+    /// 显示门通过（DAT_6fbe55a8!=0 → vt+0xd0；与 WarCraftIIILogo 同门，
+    /// 门语义未决①）。
+    ShowGatePassed,
+}
+
+/// 版本戳装载显示链（纯模型层：E-0166 事实④ 原序）。`display_gate` =
+/// `DAT_6fbe55a8 != 0` 代入值——门只控显示步（事实① 尾组「DAT_6fbe55a8!=0
+/// → vt+0xd0 显示 +0x24c/+0x20c」），装载部分无条件执行。返回文本面终值
+/// 与步序。
+pub fn load_version_stamp(display_gate: bool) -> (TextFace, Vec<VersionStampStep>) {
+    let text = format_version_text();
+    let mut steps = vec![
+        VersionStampStep::Format { text: text.clone() },
+        VersionStampStep::CreateTextFrame,
+    ];
+    let mut face = TextFace::new();
+    text_set_text(&mut face, &text);
+    steps.push(VersionStampStep::SetText);
+    steps.push(VersionStampStep::AnchorAttach);
+    steps.push(VersionStampStep::FlagsOr {
+        value: VERSION_FLAGS_VALUE,
+    });
+    steps.push(VersionStampStep::AlignSet {
+        value: VERSION_ALIGN_VALUE,
+    });
+    if display_gate {
+        steps.push(VersionStampStep::ShowGatePassed);
+    }
+    (face, steps)
+}
