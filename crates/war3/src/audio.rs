@@ -264,3 +264,458 @@ pub mod strings {
     /// 循环帧零音量告警。
     pub const ZERO_VOLUME: &str = "Sound: %s has 0 volume.";
 }
+
+// ---------------------------------------------------------------------------
+// § 注入接口与编排（E-0029/E-0129 认领刀·刀②）：AudioBackend 注入 trait +
+// null/可测后端 + 查找→资产域解析（assetreg 只读消费）→ 播放编排状态机。
+//
+// **边界（认领块硬边界）**：
+// - 真实输出设备面（WASAPI/mss32 本体）**不实现**——归 TR-HARNESS 后置；
+//   本节接口即替换点（mss32 不随包，成品资产策略）；
+// - 播放核运行期行为（E-0151 +0x10e 生产者/负缓存活插入消费端）沿留不实现
+//   ——本节对注册表域只读（解析经注入 resolver），不写负缓存；
+// - `DAT_6fb694a4` 位↔偏好键逐位语义（E-0129 未决②）原样透传，不解释。
+// ---------------------------------------------------------------------------
+
+/// 播放通道（E-0129 事实⑧：流（音乐）/样本（音效）双通道——`_AIL_open_stream
+/// (...,0x60000)` → 柄 +0x164/就绪 +0x174 vs `_AIL_set_named_sample_file` +
+/// EOS 回调 + start/resume）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayChannel {
+    /// 流通道（音乐；[`mss::OPEN_STREAM`]）。
+    Stream,
+    /// 样本通道（音效/循环帧；[`mss::PLAY_STATE_MACHINE`]）。
+    Sample,
+}
+
+/// 播放请求（播放核 [`chain::PLAY_CORE`] → 文件名拼装 [`chain::NAME_BUILD`]
+/// → HSOUND 提交 [`chain::SUBMIT_ENGINE`] 的请求面；字段逐项对 E-0129
+/// 事实⑤ 播放核内序）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayRequest {
+    /// 通道（流/样本双通道，事实⑧）。
+    pub channel: PlayChannel,
+    /// 文件名拼装产物（资产域解析后的名/路径——[`chain::NAME_BUILD`] 形）。
+    pub name: String,
+    /// 音量（随机扰动 [`chain::VOLUME_JITTER`] 后值；0 = 循环帧零音量告警
+    /// 路 [`strings::ZERO_VOLUME`]）。
+    pub volume: f32,
+    /// 优先级（播放核 +0x38 基值 + flags&0x400 加 +0x70 槽值；E-0129 事实⑤）。
+    pub priority: u32,
+    /// 声明旗标（播放核 flags 域；位语义未决②原样透传）。
+    pub flags: u32,
+    /// 通道类 tag（[`chain::CHANNEL_GATE`] tag 域；逐位语义未决②原样）。
+    pub class_tag: u32,
+    /// 循环（HSOUND 状态机 loop 域，E-0129 事实⑧）。
+    pub looping: bool,
+    /// 3D 源位姿（播放核 3D 距离裁剪源 +0xc/+0x10/+0x14；None = 2D）。
+    pub position3d: Option<[f32; 3]>,
+}
+
+impl PlayRequest {
+    /// 全零参播（E-0129 事实③：`FUN_6f32da10(0,0,0,0,0,0)`——点击音直配
+    /// bit8 线；数值域全零 + 名仍随请求）。
+    pub fn zeroed(channel: PlayChannel, name: impl Into<String>) -> Self {
+        Self {
+            channel,
+            name: name.into(),
+            volume: 0.0,
+            priority: 0,
+            flags: 0,
+            class_tag: 0,
+            looping: false,
+            position3d: None,
+        }
+    }
+}
+
+/// 停止范围（E-0129 事实④/⑧三形态）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StopScope {
+    /// 按句柄停（[`mss::PLAY_STATE_MACHINE`] 停支 / `FUN_6f1712d0` 形）。
+    Handle(u32),
+    /// 按类停（[`chain::STOP_BY_CLASS`]：虚槽+0x18 + 类表
+    /// [`global::CLASS_TABLE_A`]/[`global::CLASS_TABLE_B`] 可达判定）。
+    ByClass(u32),
+    /// 音乐全停（[`chain::SCREEN_MUSIC_STOP`]：门 [`global::MUSIC_ACTIVE`]
+    /// → 内层 + 三全局句柄逐清）。
+    AllMusic,
+}
+
+/// 音频后端注入接口（mss32 包装层边界替身——[`mss::AIL_WRAPPERS`] 18 行
+/// 的下游）。形状对齐静态契约：play = 流/样本双通道路（E-0129 事实⑧）、
+/// stop = 三形态（事实④/⑧）、set_volume = 句柄音量（`FUN_6f1712d0`
+/// set_sample_volume 支）。真实输出设备后端归 TR-HARNESS。
+pub trait AudioBackend {
+    /// 播放：返句柄；`None` = 引擎拒（HSOUND 槽上限 [`global::HSOUND_CAP`]
+    /// /驱动缺位 [`strings::NO_DRIVER`] 路等——运行期判定归 harness）。
+    fn play(&mut self, req: &PlayRequest) -> Option<u32>;
+    /// 停止（三形态）。
+    fn stop(&mut self, scope: &StopScope);
+    /// 音量（`handle=None` = 会话/流级——屏乐音量面 [`chain::SCREEN_MUSIC_PLAY`]）。
+    fn set_volume(&mut self, handle: Option<u32>, volume: f32);
+}
+
+impl<T: AudioBackend + ?Sized> AudioBackend for &mut T {
+    fn play(&mut self, req: &PlayRequest) -> Option<u32> {
+        (**self).play(req)
+    }
+    fn stop(&mut self, scope: &StopScope) {
+        (**self).stop(scope);
+    }
+    fn set_volume(&mut self, handle: Option<u32>, volume: f32) {
+        (**self).set_volume(handle, volume);
+    }
+}
+
+/// null 后端（无输出设备替身：play 恒 `None`、stop/set_volume 空转）——
+/// 无设备环境下的编排放水面（TR-HARNESS 真设备后端替换点）。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct NullBackend;
+
+impl AudioBackend for NullBackend {
+    fn play(&mut self, _req: &PlayRequest) -> Option<u32> {
+        None
+    }
+    fn stop(&mut self, _scope: &StopScope) {}
+    fn set_volume(&mut self, _handle: Option<u32>, _volume: f32) {}
+}
+
+/// 可测后端的一次调用记录（`Play` 带分配句柄）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum BackendCall {
+    Play(PlayRequest, u32),
+    Stop(StopScope),
+    Volume(Option<u32>, f32),
+}
+
+/// 记录后端（测试替身：调用序全录，play 自 1 起自增发柄）。
+#[derive(Debug, Default, Clone)]
+pub struct RecordingBackend {
+    pub calls: Vec<BackendCall>,
+    next_handle: u32,
+}
+
+impl RecordingBackend {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 末次播放请求名（测试便捷）。
+    pub fn last_play_name(&self) -> Option<&str> {
+        self.calls.iter().rev().find_map(|c| match c {
+            BackendCall::Play(r, _) => Some(r.name.as_str()),
+            _ => None,
+        })
+    }
+}
+
+impl AudioBackend for RecordingBackend {
+    fn play(&mut self, req: &PlayRequest) -> Option<u32> {
+        self.next_handle += 1;
+        let h = self.next_handle;
+        self.calls.push(BackendCall::Play(req.clone(), h));
+        Some(h)
+    }
+
+    fn stop(&mut self, scope: &StopScope) {
+        self.calls.push(BackendCall::Stop(*scope));
+    }
+
+    fn set_volume(&mut self, handle: Option<u32>, volume: f32) {
+        self.calls.push(BackendCall::Volume(handle, volume));
+    }
+}
+
+/// master 旗标字位掩码（`DAT_6fb694a4`；E-0129 事实③④登记三位；位↔偏好键
+/// 逐位语义 = 未决②，原样透传）。
+pub mod master {
+    /// bit3：master sounds disabled（点击/复选音总门）。
+    pub const DISABLED: u32 = 0x8;
+    /// bit8：点击音直配（播放核全零参播一线）。
+    pub const CLICK_DIRECT: u32 = 0x100;
+    /// bit9：屏乐门（与 [`super::global::MASTER_ALT_GATE`] 配合）。
+    pub const SCREEN_MUSIC: u32 = 0x200;
+}
+
+/// 3D 距离裁剪（E-0129 事实⑤：源三维（+0xc/+0x10/+0x14）与听者
+/// [`global::LISTENER_3D`] 距离**平方** vs 源对象 +0x50 上限；越限走
+/// [`strings::CUTOFF`] 断言路）。
+pub fn distance_cutoff(source: [f32; 3], listener: [f32; 3], cap: f32) -> bool {
+    let dx = source[0] - listener[0];
+    let dy = source[1] - listener[1];
+    let dz = source[2] - listener[2];
+    dx * dx + dy * dy + dz * dz > cap
+}
+
+/// 变体选择（E-0129 事实④：param_1<0 → 随机 % 计数〔`FUN_6f199400` 形，
+/// rand 由调用方注入〕；否则 param_1 模选；零变体 → `None` =「零即退」）。
+pub fn select_variant<'a>(variants: &[&'a str], pick: i32, rand: u32) -> Option<&'a str> {
+    let n = variants.len();
+    if n == 0 {
+        return None;
+    }
+    let idx = if pick < 0 {
+        (rand as usize) % n
+    } else {
+        (pick as u32 as usize) % n
+    };
+    Some(variants[idx])
+}
+
+/// UI 音状态机路由（E-0129 事实⑦ [`chain::UI_VOLUME`]：+0x34 三态——
+/// 2=忙拒；0=收尾路〔先 `FUN_6f09ca50(0xff,0)` 再收尾 [`chain::UI_VOLUME_FINISH`]〕；
+/// 1=直配 (0,0)；域外 → `None`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UiVolumeRoute {
+    /// +0x34==2：忙拒。
+    BusyRejected,
+    /// +0x34==0：收尾后置（先 (0xff,0) 预呼再应用）。
+    FinishThenSet,
+    /// +0x34==1：直配 (0,0)。
+    DirectSet,
+}
+
+/// 状态机态值 → 路由。
+pub fn ui_volume_route(state: u32) -> Option<UiVolumeRoute> {
+    match state {
+        2 => Some(UiVolumeRoute::BusyRejected),
+        0 => Some(UiVolumeRoute::FinishThenSet),
+        1 => Some(UiVolumeRoute::DirectSet),
+        _ => None,
+    }
+}
+
+/// UI 音量寄存五字段（E-0129 事实⑦：+0x28 时间/+0x2c 音量/+0x38 柄/
+/// +0x3c 回调对象/+0x40 tag；注册原语 `FUN_6f7c0480`）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UiVolumeEntry {
+    pub time: u32,
+    pub volume: f32,
+    pub handle: u32,
+    pub callback_obj: u32,
+    pub tag: u32,
+}
+
+/// 循环帧状态（E-0129 事实⑥ [`chain::LOOP_FRAME`] 域镜像）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoopFrameState {
+    /// 旗标字 [`global::LOOP_FLAG`]（bit0 门）。
+    pub flag: bool,
+    /// 懒建单例句柄 [`global::LOOP_SINGLETON`]（0 = 未建）。
+    pub handle: u32,
+}
+
+/// 资产域解析（E-0029/E-0129 认领：查找→**资产域解析**〔E-0151/E-0156 域，
+/// assetreg API 只读消费〕）。实现方 = assetflow/注册表绑定（只读）。
+pub trait NameResolver {
+    /// 注册表名 → 值串（miss → `None`；负条目判据归实现方）。
+    fn resolve(&self, name: &str) -> Option<String>;
+}
+
+impl<F> NameResolver for F
+where
+    F: Fn(&str) -> Option<String>,
+{
+    fn resolve(&self, name: &str) -> Option<String> {
+        self(name)
+    }
+}
+
+/// 屏乐编排结果（E-0129 事实④ 环2-3 的会话级产物）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScreenMusicOutcome {
+    /// 屏无音频槽名（槽 music = NULL 指针——E-0029 槽 0 形）。
+    NoMusic,
+    /// 变体枚举零即退（解析值串无变体）。
+    NoVariant,
+    /// 屏乐门关（master bit9/备门）。
+    Gated,
+    /// 已播（含音量 0 告警路——仍播）。
+    Played,
+    /// 引擎拒（后端 None；装载失败旗标 [`global::MUSIC_LOAD_FAILED`] 置位
+    /// + 0.08f 定时形）。
+    Rejected,
+}
+
+/// 屏切换音频会话编排器（E-0029 描述符表消费 + E-0129 六环状态机接线；
+/// 后端注入，真实输出设备归 TR-HARNESS）。
+pub struct AudioDirector<B: AudioBackend, R: NameResolver> {
+    /// 注入后端。
+    pub backend: B,
+    /// 资产域解析（只读消费）。
+    pub resolver: R,
+    /// master 旗标字（[`global::MASTER_FLAGS`] 镜像；未决②原样透传）。
+    pub master_flags: u32,
+    /// master 备门（[`global::MASTER_ALT_GATE`] 镜像，bit9 配合）。
+    pub master_alt_gate: bool,
+    /// 3D 听者位姿（[`global::LISTENER_3D`] 镜像）。
+    pub listener: [f32; 3],
+    /// 距离裁剪上限（源对象 +0x50 域镜像）。
+    pub cutoff_cap: f32,
+    /// 循环帧状态。
+    pub loop_frame: LoopFrameState,
+    /// UI 音寄存位（`FUN_6f7c0480` 注册模型镜像；`None` = 空）。
+    pub ui_volume: Option<UiVolumeEntry>,
+    /// 屏乐装载失败旗标（[`global::MUSIC_LOAD_FAILED`] 镜像；0.08f 定时
+    /// [`chain::SCREEN_MUSIC_TRACK`] 形）。
+    pub music_load_failed: bool,
+    /// 屏乐会话在场旗（[`global::AUDIO_SESSION`] 会话交接——SetScreen 存
+    /// [`chain::SESSION_STORE`] / CGlueMgr 构造懒单例 [`chain::SESSION_INIT`]）。
+    pub session_present: bool,
+}
+
+impl<B: AudioBackend, R: NameResolver> AudioDirector<B, R> {
+    /// 入屏编排（E-0129 事实④⑤⑥ 转录）：
+    /// ① 会话交接（[`chain::SESSION_STORE`] 形——屏乐会话在场置位）；
+    /// ② 屏乐：`music_base`（E-0029 音频槽 music 名）→ 再版本化
+    ///    `%s_V%d`（`version` 原样透传——`DAT_6fb592f0` 运行期值未证）→
+    ///    资产域解析（**失败回退原名**，E-0129 事实④ `FUN_6f324ad0` 失败
+    ///    回退原柄）→ 变体枚举（`';'` 列切分，零即退）→ 变体选择（pick<0
+    ///    随机/否则模选）→ master bit9+备门 → [`PlayChannel::Stream`] 播放；
+    ///    引擎拒 → 装载失败旗标置位（0.08f 定时形）；
+    /// ③ 循环帧：`loop_frame` 名（E-0029 槽 loop_frame）→ 版本化名解析
+    ///    （语料键 `GlueScreenLoop_V0/V1` 同族——绑定声明）→ 旗标门
+    ///    [`LoopFrameState::flag`] → 旧柄停 → 新柄 0 音量启动
+    ///    （[`strings::ZERO_VOLUME`] 告警路仍播）。
+    pub fn enter_screen(
+        &mut self,
+        music_base: Option<&str>,
+        loop_frame: Option<&str>,
+        version: u32,
+        pick: i32,
+        rand: u32,
+    ) -> ScreenMusicOutcome {
+        self.session_present = true;
+        let mut outcome = ScreenMusicOutcome::NoMusic;
+        if let Some(base) = music_base {
+            let versioned = crate::glue::versioned_name(base, version);
+            // 失败回退原柄 = 原名（E-0129 事实④）。
+            let value = self
+                .resolver
+                .resolve(&versioned)
+                .or_else(|| self.resolver.resolve(base));
+            let variants: Vec<&str> = value
+                .as_deref()
+                .map(crate::assetflow::AssetFlow::split_variants)
+                .unwrap_or_default();
+            if variants.is_empty() {
+                return ScreenMusicOutcome::NoVariant;
+            }
+            if let Some(name) = select_variant(&variants, pick, rand) {
+                if self.master_flags & master::SCREEN_MUSIC == 0 || !self.master_alt_gate {
+                    return ScreenMusicOutcome::Gated;
+                }
+                let req = PlayRequest {
+                    channel: PlayChannel::Stream,
+                    name: name.to_string(),
+                    volume: 1.0,
+                    priority: 0,
+                    flags: 0,
+                    class_tag: 0,
+                    looping: false,
+                    position3d: None,
+                };
+                outcome = match self.backend.play(&req) {
+                    Some(_) => ScreenMusicOutcome::Played,
+                    None => {
+                        self.music_load_failed = true;
+                        ScreenMusicOutcome::Rejected
+                    }
+                };
+            }
+        }
+        // 循环帧（事实⑥：flag 门 → 旧柄停 → 新柄 0 音量启动）。
+        if let Some(frame) = loop_frame {
+            if self.loop_frame.flag {
+                let versioned = crate::glue::versioned_name(frame, version);
+                let name = self
+                    .resolver
+                    .resolve(&versioned)
+                    .or_else(|| self.resolver.resolve(frame));
+                if let Some(name) = name {
+                    if self.loop_frame.handle != 0 {
+                        self.backend
+                            .stop(&StopScope::Handle(self.loop_frame.handle));
+                    }
+                    let req = PlayRequest {
+                        channel: PlayChannel::Sample,
+                        name,
+                        volume: 0.0,
+                        priority: 0,
+                        flags: 0x408,
+                        class_tag: 0,
+                        looping: true,
+                        position3d: None,
+                    };
+                    if let Some(h) = self.backend.play(&req) {
+                        self.loop_frame.handle = h;
+                    }
+                }
+            }
+        }
+        outcome
+    }
+
+    /// 离屏停链（E-0129 事实④ + case2 体 vt+0x14c(-1,0) 当前屏音频停形 +
+    /// [`chain::SCREEN_MUSIC_STOP`] 三全局句柄逐清）：按类停屏乐 + 循环帧
+    /// 柄停 + 会话在场旗清。
+    pub fn leave_screen(&mut self) {
+        self.backend.stop(&StopScope::ByClass(0));
+        if self.loop_frame.handle != 0 {
+            self.backend
+                .stop(&StopScope::Handle(self.loop_frame.handle));
+            self.loop_frame.handle = 0;
+        }
+        self.backend.stop(&StopScope::AllMusic);
+        self.session_present = false;
+    }
+
+    /// 点击/复选音查找（E-0129 事实③ [`chain::CLICK_FIND`]→
+    /// [`chain::CHECK_FIND`] 门序）：bit3 总门 → （复选路 bit8 → 全零参播
+    /// [`PlayRequest::zeroed`]）→ 资产域解析 → 样本通道播放。
+    pub fn play_click_sound(&mut self, name: &str, check: bool) -> Option<u32> {
+        if self.master_flags & master::DISABLED != 0 {
+            return None;
+        }
+        let resolved = self
+            .resolver
+            .resolve(name)
+            .unwrap_or_else(|| name.to_string());
+        let mut req = PlayRequest::zeroed(PlayChannel::Sample, resolved);
+        if !(check && self.master_flags & master::CLICK_DIRECT != 0) {
+            // 非 bit8 直配线：正常参播（音量满幅/常规旗标——播放核随机扰动
+            // 前值，扰动本体运行期归 harness）。
+            req.volume = 1.0;
+        }
+        self.backend.play(&req)
+    }
+
+    /// 3D 音效播放（E-0129 事实⑤：3D 距离裁剪先行，越限 = [`strings::
+    /// CUTOFF`] 断言路不播；2D 直播）。
+    pub fn play_sound_3d(&mut self, req: &PlayRequest) -> Option<u32> {
+        if let (Some(src), cap) = (req.position3d, self.cutoff_cap) {
+            if distance_cutoff(src, self.listener, cap) {
+                return None;
+            }
+        }
+        self.backend.play(req)
+    }
+
+    /// UI 音量应用（E-0129 事实⑦ [`chain::UI_VOLUME`] 状态机）：双门
+    /// （音量非零/柄域）→ 三态路由 → 五字段寄存 → 后端音量。
+    pub fn apply_ui_volume(&mut self, state: u32, entry: UiVolumeEntry) -> Option<UiVolumeRoute> {
+        let route = ui_volume_route(state)?;
+        if entry.volume == 0.0 {
+            return Some(route); // 双门：音量 0 → 存寄不应用（事实⑦「柄/音量非零」门）
+        }
+        match route {
+            UiVolumeRoute::BusyRejected => {}
+            UiVolumeRoute::FinishThenSet | UiVolumeRoute::DirectSet => {
+                self.ui_volume = Some(entry);
+                self.backend.set_volume(Some(entry.handle), entry.volume);
+            }
+        }
+        Some(route)
+    }
+}
