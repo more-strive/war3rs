@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0212 面4 j——链上溯收尾：游戏启动族 FUN_6f2848d0/FUN_6f281330 callers（接 -loadfile/Skirmish Play 两源）+ FUN_6f2c4c30 上游 FUN_6f2d7c70 体与 callers（装载消费触发点）+ FUN_6f30eda0 callers（会话命令面，E-0177 锚交叉）",
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2848d0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f281330"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2d7c70", "0x6f2848d0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f30eda0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2c4c30"}}
+ ]
+}

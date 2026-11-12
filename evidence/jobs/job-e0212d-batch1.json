@@ -1,0 +1,16 @@
+{
+ "_comment": "E-0212 面4 d——装载核心批伪码：FUN_6f2876a0（-loadfile 地图支）+ FUN_6f022420（war3campaign/war3map 前缀选择）+ FUN_6f1c07e0/FUN_6f1cce00（扩展名表 8 槽全表消费）+ 装载链 callees 归属",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2876a0", "0x6f022420", "0x6f1c07e0", "0x6f1cce00"]}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1205ce"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f120634"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f285f20"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f287510"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f771125"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f2d7c70"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f285f20"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f287510"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f285f20"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f287510"}}
+ ]
+}

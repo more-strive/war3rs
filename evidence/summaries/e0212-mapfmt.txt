@@ -1,0 +1,635 @@
+E-0212 地图嵌套 MPQ 按名提取 + war3map.* 格式头字节面（probe_e0212_fmt.py v1，零桥）
+目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+语料：testdata/WarcraftIIIFrozenThrone（war3.mpq/War3x.mpq 档内）+ testdata/DotA v6.83d.w3x（磁盘）
+提取落点：仓外 %TEMP%\e0212_fmt\（资产不入库）
+
+=== roc-melee-2p-BootyBay ===
+  源 war3.mpq:(2)BootyBay.w3m sha256=6955c5d27403e8cf82c7b8d14d872395cab21fc8768583d5cac344dfc0cd1b0d size=122933
+  容器头 4B=b'HM3W'；MPQ 头偏移=0x200
+  HM3W 头机械读: @4 u32=0；@8 名称串=b'Booty Bay'；@0x18 u32=0（UNPROVEN：外层头字段语义）
+  嵌套 MPQ 头: hash_slots=64 block_entries=17 sector=0x1000
+  listfile 条目=0（≠全貌，按名为准）
+  按名提取命中 9/24
+
+=== roc-melee-8p-Battleground ===
+  源 war3.mpq:(8)Battleground.w3m sha256=6cae07fe5eef09e40fb52083b2f0cdfa12993d6d63a59a127520c1f0ba84f40c size=221000
+  容器头 4B=b'HM3W'；MPQ 头偏移=0x200
+  HM3W 头机械读: @4 u32=0；@8 名称串=b'Battleground'；@0x18 u32=2048（UNPROVEN：外层头字段语义）
+  嵌套 MPQ 头: hash_slots=64 block_entries=17 sector=0x1000
+  listfile 条目=0（≠全貌，按名为准）
+  按名提取命中 9/24
+
+=== roc-campaign-Human01 ===
+  源 war3.mpq:Maps\Campaign\Human01.w3m sha256=641a31e689ad9381e84de5cf748857cb72f5f78f6077621f572987a8ecc1c081 size=242354
+  容器头 4B=b'HM3W'；MPQ 头偏移=0x200
+  HM3W 头机械读: @4 u32=0；@8 名称串=b'\xe4\xba\xba\xe7\xb1\xbb01'；@0x18 u32=0（UNPROVEN：外层头字段语义）
+  嵌套 MPQ 头: hash_slots=64 block_entries=19 sector=0x1000
+  listfile 条目=17（≠全貌，按名为准）
+  按名提取命中 12/24
+
+=== tft-melee-4p-LostTemple ===
+  源 War3x.mpq:(4)LostTemple.w3x sha256=158fa3387db9f734f03f140f3ff97fe7b3989a4f52bacb004dae850434391d2c size=245367
+  容器头 4B=b'HM3W'；MPQ 头偏移=0x200
+  HM3W 头机械读: @4 u32=0；@8 名称串=b'Lost Temple'；@0x18 u32=4（UNPROVEN：外层头字段语义）
+  嵌套 MPQ 头: hash_slots=64 block_entries=18 sector=0x1000
+  listfile 条目=0（≠全貌，按名为准）
+  按名提取命中 9/24
+
+=== tft-melee-6p-GnollWood ===
+  源 War3x.mpq:(6)GnollWood.w3x sha256=9453cabe0a3a536a392399b77788482abfc662f44ddc180f3a43e26f4f9e87a4 size=248192
+  容器头 4B=b'HM3W'；MPQ 头偏移=0x200
+  HM3W 头机械读: @4 u32=0；@8 名称串=b'Gnoll Wood'；@0x18 u32=0（UNPROVEN：外层头字段语义）
+  嵌套 MPQ 头: hash_slots=64 block_entries=18 sector=0x1000
+  listfile 条目=0（≠全貌，按名为准）
+  按名提取命中 9/24
+
+=== custom-DotA683d ===
+  源 DotA v6.83d.w3x sha256=f7bbaad8b405a803b9355dbd55628c7cb5857e8f9f0af6bd278cd34c43c2140c size=8230219
+  容器头 4B=b'HM3W'；MPQ 头偏移=0x200
+  HM3W 头机械读: @4 u32=0；@8 名称串=b'DotA v6.83d'；@0x18 u32=10（UNPROVEN：外层头字段语义）
+  嵌套 MPQ 头: hash_slots=2048 block_entries=1298 sector=0x1000000
+  listfile 条目=0（≠全貌，按名为准）
+  按名提取命中 11/24
+
+== 在档性矩阵（●=按名提取命中；●(L)=listfile 亦列；○=未命中）==
+  name                       roc-melee-2p- roc-melee-8p- roc-campaign- tft-melee-4p- tft-melee-6p- custom-DotA68
+  war3map.w3e                ●             ●             ●(L)           ●             ●             ●            
+  war3map.w3i                ●             ●             ●(L)           ●             ●             ●            
+  war3map.w3u                ○             ○             ●(L)           ○             ○             ○            
+  war3map.w3t                ○             ○             ○             ○             ○             ○            
+  war3map.w3b                ○             ○             ○             ○             ○             ●            
+  war3map.w3h                ○             ○             ○             ○             ○             ○            
+  war3map.w3d                ○             ○             ○             ○             ○             ●            
+  war3map.w3a                ○             ○             ○             ○             ○             ●            
+  war3map.w3q                ○             ○             ○             ○             ○             ○            
+  war3map.doo                ●             ●             ●(L)           ●             ●             ●            
+  war3map.wpm                ●             ●             ●(L)           ●             ●             ●            
+  war3map.shd                ●             ●             ●(L)           ●             ●             ●            
+  war3map.j                  ●             ●             ●(L)           ●             ●             ○            
+  war3map.wtg                ●             ●             ●(L)           ●             ●             ○            
+  war3map.wct                ●             ●             ●(L)           ●             ●             ○            
+  war3map.wts                ○             ○             ●(L)           ○             ○             ●            
+  war3map.imp                ○             ○             ●(L)           ○             ○             ○            
+  war3mapMap.blp             ●             ●             ●(L)           ●             ●             ●            
+  war3mapMap.tga             ○             ○             ○             ○             ○             ○            
+  war3mapPreview.blp         ○             ○             ○             ○             ○             ○            
+  war3mapPreview.tga         ○             ○             ○             ○             ○             ●            
+  war3map.txt                ○             ○             ○             ○             ○             ○            
+  war3map.doos               ○             ○             ○             ○             ○             ○            
+  war3mapExtra.txt           ○             ○             ○             ○             ○             ○            
+
+== 格式头字节面（头 64B 十六进制 + 机械判读；语义未证处标 UNPROVEN）==
+--- roc-melee-2p-BootyBay ---
+  [war3map.w3e] size=131116 sha256=3e7529c3d633ff6f55fb50c9dd0b8583e5ac89945c32d56882f74f695e62900d
+    头64B:
+    0000  57 33 45 21 0b 00 00 00 4c 00 00 00 00 06 00 00  |W3E!....L.......|
+    0010  00 4c 64 72 74 4c 64 72 6f 4c 64 72 67 4c 72 6f  |.LdrtLdroLdrgLro|
+    0020  6b 4c 67 72 73 4c 67 72 64 02 00 00 00 43 4c 64  |kLgrsLgrd....CLd|
+    0030  69 43 4c 67 72 c1 00 00 00 61 00 00 00 00 00 44  |iCLgr....a.....D|
+    @0 魔数=b'W3E!'；@4 version(LE u32)=11
+    @8 u32=76 @12 u32=1536 @16 u32=1919175680（UNPROVEN：字段语义；字节呈现）
+    @8..16 字节=4c 00 00 00 00 06 00 00（UNPROVEN：宽高域样式辨析见 e0212.md）
+
+  [war3map.w3i] size=263 sha256=78e7fb52d9b4095cca75102f03cd6f9142f9d2289249f57247c62393e831fab0
+    头64B:
+    0000  12 00 00 00 1c 00 00 00 46 11 00 00 54 52 49 47  |........F...TRIG|
+    0010  53 54 52 5f 30 30 33 00 54 52 49 47 53 54 52 5f  |STR_003.TRIGSTR_|
+    0020  30 30 36 00 54 52 49 47 53 54 52 5f 30 30 35 00  |006.TRIGSTR_005.|
+    0030  54 52 49 47 53 54 52 5f 30 30 34 00 00 00 18 c6  |TRIGSTR_004.....|
+    @0 version(LE u32)=18 (0x12)（无 4CC 魔数样式）
+    @4 u32=28 @8 u32=4422（UNPROVEN：版本前导双整数字段）；字符串域 cstr 样式 @12：
+      @12 cstr=b'TRIGSTR_003'
+      @24 cstr=b'TRIGSTR_006'
+      @36 cstr=b'TRIGSTR_005'
+      @48 cstr=b'TRIGSTR_004'
+
+  [war3map.doo] size=84486 sha256=21b828005335b2ce79436a6970649dffdcdf90a9d0294a2ad752bfb9913f2e86
+    头64B:
+    0000  57 33 64 6f 07 00 00 00 09 00 00 00 db 07 00 00  |W3do............|
+    0010  4c 54 6c 74 04 00 00 00 00 00 0e c6 00 00 82 c5  |LTlt............|
+    0020  00 50 92 43 e5 cb 96 40 d9 05 86 3f d9 05 86 3f  |.P.C...@...?...?|
+    0030  d9 05 86 3f 02 64 00 00 00 00 4c 54 6c 74 06 00  |...?.d....LTlt..|
+    @0 魔数=b'W3do'；@4 version(LE u32)=7
+    @8 count(LE u32)=9（UNPROVEN：条目数）
+
+  [war3map.wpm] size=294928 sha256=526ae0d7ca710c4207e2dea8d06519a35aec38a5878080de1e0bc8a38a51a8f6
+    头64B:
+    0000  4d 50 33 57 00 00 00 00 00 03 00 00 80 01 00 00  |MP3W............|
+    0010  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0020  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0030  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    @0 魔数=b'MP3W'；@4 version(LE u32)=0
+    @8 u32=768 @12 u32=384（UNPROVEN）
+
+  [war3map.shd] size=294912 sha256=df9bf261e9e96ac88c634f25c1afca6d0d0e60c237f501d9f771b010ba0db27a
+    头64B:
+    0000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3map.j] size=21075 sha256=e040822df5c90880dce47c9a22b6943089f3019e52cc40d3a2c45923b93c7b10
+    头64B:
+    0000  2f 2f 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |//==============|
+    0010  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0020  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0030  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    @0 version(LE u32)=1027419951 (0x3d3d2f2f)（无 4CC 魔数样式）
+    文本头 96B='//===========================================================================\\r\\n// \\r\\n// Booty Bay'
+
+  [war3map.wtg] size=403 sha256=d40507555032dd6958c9214248765d02e9a35daf00d07cd116e2cf1ba95c7c25
+    头64B:
+    0000  57 54 47 21 04 00 00 00 01 00 00 00 00 00 00 00  |WTG!............|
+    0010  49 6e 69 74 69 61 6c 69 7a 61 74 69 6f 6e 00 01  |Initialization..|
+    0020  00 00 00 00 00 00 00 01 00 00 00 4d 65 6c 65 65  |...........Melee|
+    0030  20 49 6e 69 74 69 61 6c 69 7a 61 74 69 6f 6e 00  | Initialization.|
+    @0 version(LE u32)=558322775 (0x21475457)（无 4CC 魔数样式）
+
+  [war3map.wct] size=12 sha256=31190090408f837aa1dc44bf75404af354a0e5d5c965f1d407a97dd627554da5
+    头64B:
+    0000  00 00 00 00 01 00 00 00 00 00 00 00  |............|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3mapMap.blp] size=15073 sha256=7482fad3dd0d69eeb4a422277bab5f867b64ed420d071f87e13cd5038a596388
+    头64B:
+    0000  42 4c 50 31 00 00 00 00 00 00 00 00 00 01 00 00  |BLP1............|
+    0010  00 01 00 00 03 00 00 00 00 00 00 00 9c 04 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=827345986 (0x31504c42)（无 4CC 魔数样式）
+
+--- roc-melee-8p-Battleground ---
+  [war3map.w3e] size=181516 sha256=9ebbf4bb96900b5c8d0131c3729a067606d1a9525a74c6ae28ef184543adc688
+    头64B:
+    0000  57 33 45 21 0b 00 00 00 57 00 00 00 00 06 00 00  |W3E!....W.......|
+    0010  00 57 64 72 74 57 64 72 6f 57 73 6e 67 57 72 6f  |.WdrtWdroWsngWro|
+    0020  6b 57 67 72 73 57 73 6e 77 02 00 00 00 43 57 73  |kWgrsWsnw....CWs|
+    0030  6e 43 57 67 72 a1 00 00 00 a1 00 00 00 00 00 20  |nCWgr.......... |
+    @0 魔数=b'W3E!'；@4 version(LE u32)=11
+    @8 u32=87 @12 u32=1536 @16 u32=1919178496（UNPROVEN：字段语义；字节呈现）
+    @8..16 字节=57 00 00 00 00 06 00 00（UNPROVEN：宽高域样式辨析见 e0212.md）
+
+  [war3map.w3i] size=627 sha256=9d7a44dd890fb9c96bc13c57977072ae710b2755ad15fe2b4e57481295d83d6b
+    头64B:
+    0000  12 00 00 00 14 00 00 00 4c 11 00 00 54 52 49 47  |........L...TRIG|
+    0010  53 54 52 5f 30 30 30 00 54 52 49 47 53 54 52 5f  |STR_000.TRIGSTR_|
+    0020  30 30 33 00 54 52 49 47 53 54 52 5f 30 30 32 00  |003.TRIGSTR_002.|
+    0030  54 52 49 47 53 54 52 5f 30 30 31 00 00 00 f0 c5  |TRIGSTR_001.....|
+    @0 version(LE u32)=18 (0x12)（无 4CC 魔数样式）
+    @4 u32=20 @8 u32=4428（UNPROVEN：版本前导双整数字段）；字符串域 cstr 样式 @12：
+      @12 cstr=b'TRIGSTR_000'
+      @24 cstr=b'TRIGSTR_003'
+      @36 cstr=b'TRIGSTR_002'
+      @48 cstr=b'TRIGSTR_001'
+
+  [war3map.doo] size=200196 sha256=7464116db1328bea6d690905725ce85af628535b952bf114c990abda10c13f70
+    头64B:
+    0000  57 33 64 6f 07 00 00 00 09 00 00 00 9e 12 00 00  |W3do............|
+    0010  57 54 74 77 09 00 00 00 00 00 1c c5 00 00 80 c2  |WTtw............|
+    0020  00 f4 60 44 e5 cb 96 40 3e 0a 57 3f 3e 0a 57 3f  |..`D...@>.W?>.W?|
+    0030  3e 0a 57 3f 02 64 00 00 00 00 57 54 74 77 00 00  |>.W?.d....WTtw..|
+    @0 魔数=b'W3do'；@4 version(LE u32)=7
+    @8 count(LE u32)=9（UNPROVEN：条目数）
+
+  [war3map.wpm] size=409616 sha256=5f6a68eecfdc5f9a39155d047bb374eef92ad83b970fdf7193db6e79d5553f4e
+    头64B:
+    0000  4d 50 33 57 00 00 00 00 80 02 00 00 80 02 00 00  |MP3W............|
+    0010  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0020  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0030  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    @0 魔数=b'MP3W'；@4 version(LE u32)=0
+    @8 u32=640 @12 u32=640（UNPROVEN）
+
+  [war3map.shd] size=409600 sha256=780d4daa1b7c4a923d2ce23a5f88d055259d718dbfaa2a28e1b115767ef5c9d1
+    头64B:
+    0000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3map.j] size=57526 sha256=2d2c6f30f84787bdc2cb42599e1adb4ce3f10657a6fd1978845978bd2a07ce17
+    头64B:
+    0000  2f 2f 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |//==============|
+    0010  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0020  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0030  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    @0 version(LE u32)=1027419951 (0x3d3d2f2f)（无 4CC 魔数样式）
+    文本头 96B='//===========================================================================\\r\\n// \\r\\n// Battlegro'
+
+  [war3map.wtg] size=403 sha256=d40507555032dd6958c9214248765d02e9a35daf00d07cd116e2cf1ba95c7c25
+    头64B:
+    0000  57 54 47 21 04 00 00 00 01 00 00 00 00 00 00 00  |WTG!............|
+    0010  49 6e 69 74 69 61 6c 69 7a 61 74 69 6f 6e 00 01  |Initialization..|
+    0020  00 00 00 00 00 00 00 01 00 00 00 4d 65 6c 65 65  |...........Melee|
+    0030  20 49 6e 69 74 69 61 6c 69 7a 61 74 69 6f 6e 00  | Initialization.|
+    @0 version(LE u32)=558322775 (0x21475457)（无 4CC 魔数样式）
+
+  [war3map.wct] size=12 sha256=31190090408f837aa1dc44bf75404af354a0e5d5c965f1d407a97dd627554da5
+    头64B:
+    0000  00 00 00 00 01 00 00 00 00 00 00 00  |............|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3mapMap.blp] size=29756 sha256=287a134b33f651c32d11f5fad819a4a8091376b735327fdc35a290896c54574a
+    头64B:
+    0000  42 4c 50 31 00 00 00 00 00 00 00 00 00 01 00 00  |BLP1............|
+    0010  00 01 00 00 05 00 00 00 00 00 00 00 9c 04 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=827345986 (0x31504c42)（无 4CC 魔数样式）
+
+--- roc-campaign-Human01 ---
+  [war3map.w3e] size=65932 sha256=961c72f55aa386d48da2bd60b37e1e2ef09207daf96500b1b7aa6bcf32739766
+    头64B:
+    0000  57 33 45 21 0b 00 00 00 4c 01 00 00 00 06 00 00  |W3E!....L.......|
+    0010  00 4c 64 72 74 4c 64 72 6f 4c 64 72 67 4c 72 6f  |.LdrtLdroLdrgLro|
+    0020  6b 4c 67 72 73 4c 67 72 64 02 00 00 00 43 4c 64  |kLgrsLgrd....CLd|
+    0030  69 43 4c 67 72 61 00 00 00 61 00 00 00 00 00 c0  |iCLgra...a......|
+    @0 魔数=b'W3E!'；@4 version(LE u32)=11
+    @8 u32=332 @12 u32=1536 @16 u32=1919175680（UNPROVEN：字段语义；字节呈现）
+    @8..16 字节=4c 01 00 00 00 06 00 00（UNPROVEN：宽高域样式辨析见 e0212.md）
+
+  [war3map.w3i] size=1848 sha256=a696dd41ab846bf1441161ef3d28d6d42e98a04759734dbc2b9a3501adf2a866
+    头64B:
+    0000  12 00 00 00 95 01 00 00 60 11 00 00 54 52 49 47  |........`...TRIG|
+    0010  53 54 52 5f 30 34 33 00 54 52 49 47 53 54 52 5f  |STR_043.TRIGSTR_|
+    0020  30 34 36 00 54 52 49 47 53 54 52 5f 30 37 33 00  |046.TRIGSTR_073.|
+    0030  54 52 49 47 53 54 52 5f 30 34 34 00 00 00 90 c5  |TRIGSTR_044.....|
+    @0 version(LE u32)=18 (0x12)（无 4CC 魔数样式）
+    @4 u32=405 @8 u32=4448（UNPROVEN：版本前导双整数字段）；字符串域 cstr 样式 @12：
+      @12 cstr=b'TRIGSTR_043'
+      @24 cstr=b'TRIGSTR_046'
+      @36 cstr=b'TRIGSTR_073'
+      @48 cstr=b'TRIGSTR_044'
+
+  [war3map.w3u] size=2490 sha256=0606cf3ba52d9b5fe09da7cba9e3f7ce5b10a90d0860fee6a31fee753f423bf1
+    头64B:
+    0000  01 00 00 00 0b 00 00 00 6e 62 61 6e 00 00 00 00  |........nban....|
+    0010  01 00 00 00 75 61 62 69 03 00 00 00 00 00 00 00  |....uabi........|
+    0020  00 6e 67 6e 6f 00 00 00 00 01 00 00 00 75 73 6c  |.ngno........usl|
+    0030  65 00 00 00 00 00 00 00 00 00 00 00 00 6e 67 6e  |e............ngn|
+    @0 version(LE u32)=1 (0x1)（无 4CC 魔数样式）
+    @4 count(LE u32)=11（UNPROVEN：段计数）；记录头 @8：
+      @8 orig 4CC=b'nban' @12 次列 4B=b'\x00\x00\x00\x00' @16 mod_count(u32)=1（UNPROVEN）
+
+  [war3map.doo] size=99648 sha256=08ab5420247e0934d734871741700c494bb1b35fa7ad17d6f2dc3f33733491bc
+    头64B:
+    0000  57 33 64 6f 07 00 00 00 09 00 00 00 44 09 00 00  |W3do........D...|
+    0010  4c 54 6c 74 07 00 00 00 00 00 c8 c4 00 00 24 45  |LTlt..........$E|
+    0020  00 c0 d6 43 e5 cb 96 40 5c 8f 82 3f 5c 8f 82 3f  |...C...@\..?\..?|
+    0030  5c 8f 82 3f 02 64 00 00 00 00 4c 54 6c 74 01 00  |\..?.d....LTlt..|
+    @0 魔数=b'W3do'；@4 version(LE u32)=7
+    @8 count(LE u32)=9（UNPROVEN：条目数）
+
+  [war3map.wpm] size=147472 sha256=7f30cbc43bb45f809705d0699458083c1d36edb7095a42f76ff6c5ea38cbf1e0
+    头64B:
+    0000  4d 50 33 57 00 00 00 00 80 01 00 00 80 01 00 00  |MP3W............|
+    0010  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0020  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0030  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    @0 魔数=b'MP3W'；@4 version(LE u32)=0
+    @8 u32=384 @12 u32=384（UNPROVEN）
+
+  [war3map.shd] size=147456 sha256=f3e8071362bd3b2ef680954771942c830f1621ef7d072177011d80e4f2af476e
+    头64B:
+    0000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3map.j] size=385674 sha256=330b4e0506f1436f52373743922b32a14fc6b042f29feb7ebee1c5ea7801fe38
+    头64B:
+    0000  2f 2f 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |//==============|
+    0010  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0020  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0030  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    @0 version(LE u32)=1027419951 (0x3d3d2f2f)（无 4CC 魔数样式）
+    文本头 96B='//===========================================================================\\r\\n// \\r\\n// äººç±»01\\r'
+
+  [war3map.wtg] size=229678 sha256=462a4a0dc29b6b79b2057bc9dee77111999f38f791e5f6f330b8c2032f3a525a
+    头64B:
+    0000  57 54 47 21 04 00 00 00 15 00 00 00 02 00 00 00  |WTG!............|
+    0010  4d 61 70 20 49 6e 69 74 69 61 6c 69 7a 61 74 69  |Map Initializati|
+    0020  6f 6e 00 00 00 00 00 49 6e 74 72 6f 20 43 69 6e  |on.....Intro Cin|
+    0030  65 6d 61 74 69 63 00 04 00 00 00 44 65 6c 65 74  |ematic.....Delet|
+    @0 version(LE u32)=558322775 (0x21475457)（无 4CC 魔数样式）
+
+  [war3map.wct] size=532 sha256=817a39e80f222c7c091b464a46825b49d8b1acedce29ee4eb0843494961fba68
+    头64B:
+    0000  00 00 00 00 83 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3map.wts] size=8353 sha256=626942ff20859a1e2e09db52590e9479223374d16798c748ec9d62887ea4b58a
+    头64B:
+    0000  ef bb bf 53 54 52 49 4e 47 20 33 0d 0a 7b 0d 0a  |...STRING 3..{..|
+    0010  e8 89 be e7 b1 b3 20 e9 bb 9b e5 ae 89 0d 0a 7d  |...... ........}|
+    0020  0d 0a 0d 0a 53 54 52 49 4e 47 20 34 0d 0a 7b 0d  |....STRING 4..{.|
+    0030  0a e8 89 be e4 b8 bd e8 a5 bf e5 a8 85 0d 0a 7d  |...............}|
+    @0 version(LE u32)=1405074415 (0x53bfbbef)（无 4CC 魔数样式）
+
+  [war3map.imp] size=31 sha256=714bed7e92b14086295a9ba5c6b144e03e0d89efcbc52d986252111c79ca26b7
+    头64B:
+    0000  00 00 00 00 01 00 00 00 4c 61 72 67 65 43 69 74  |........LargeCit|
+    0010  79 47 61 74 65 4f 70 65 6e 31 2e 77 61 76 00  |yGateOpen1.wav.|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+    @4 u32=1 @8 u32=1735549260（UNPROVEN）
+
+  [war3mapMap.blp] size=23457 sha256=d41155ba0c300b69dc4a63ead87c32e5106ccdc9244c3ffac855741bb62bb399
+    头64B:
+    0000  42 4c 50 31 00 00 00 00 00 00 00 00 00 01 00 00  |BLP1............|
+    0010  00 01 00 00 03 00 00 00 00 00 00 00 9c 04 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=827345986 (0x31504c42)（无 4CC 魔数样式）
+
+--- tft-melee-4p-LostTemple ---
+  [war3map.w3e] size=181528 sha256=7f5076f34953b5c0956c1c1e12ce458bea47d17e8d967b71a77796d243ff5e64
+    头64B:
+    0000  57 33 45 21 0b 00 00 00 49 00 00 00 00 09 00 00  |W3E!....I.......|
+    0010  00 49 64 72 74 49 64 74 72 49 64 6b 69 49 62 6b  |.IdrtIdtrIdkiIbk|
+    0020  62 49 72 62 6b 49 74 62 6b 49 69 63 65 49 62 73  |bIrbkItbkIiceIbs|
+    0030  71 49 73 6e 77 02 00 00 00 43 49 73 6e 43 49 72  |qIsnw....CIsnCIr|
+    @0 魔数=b'W3E!'；@4 version(LE u32)=11
+    @8 u32=73 @12 u32=2304 @16 u32=1919174912（UNPROVEN：字段语义；字节呈现）
+    @8..16 字节=49 00 00 00 00 09 00 00（UNPROVEN：宽高域样式辨析见 e0212.md）
+
+  [war3map.w3i] size=487 sha256=f5ca69ad719b828d8c23bb9bf338da11c09566ca68de50fc3cffb9441a22b15a
+    头64B:
+    0000  19 00 00 00 4d 00 00 00 8e 17 00 00 54 52 49 47  |....M.......TRIG|
+    0010  53 54 52 5f 30 31 30 00 54 52 49 47 53 54 52 5f  |STR_010.TRIGSTR_|
+    0020  30 31 33 00 54 52 49 47 53 54 52 5f 30 31 32 00  |013.TRIGSTR_012.|
+    0030  54 52 49 47 53 54 52 5f 30 31 31 00 00 00 e8 c5  |TRIGSTR_011.....|
+    @0 version(LE u32)=25 (0x19)（无 4CC 魔数样式）
+    @4 u32=77 @8 u32=6030（UNPROVEN：版本前导双整数字段）；字符串域 cstr 样式 @12：
+      @12 cstr=b'TRIGSTR_010'
+      @24 cstr=b'TRIGSTR_013'
+      @36 cstr=b'TRIGSTR_012'
+      @48 cstr=b'TRIGSTR_011'
+
+  [war3map.doo] size=244824 sha256=49795615a3601045997150eb6aa1bd8a7581d4b8f25d09377c9c85fa7c9e2869
+    头64B:
+    0000  57 33 64 6f 08 00 00 00 0b 00 00 00 20 13 00 00  |W3do........ ...|
+    0010  57 54 73 74 08 00 00 00 00 00 f0 45 00 00 e6 c5  |WTst.......E....|
+    0020  00 c0 f0 42 e5 cb 96 40 bb 12 77 3f bb 12 77 3f  |...B...@..w?..w?|
+    0030  bb 12 77 3f 02 64 ff ff ff ff 00 00 00 00 c4 08  |..w?.d..........|
+    @0 魔数=b'W3do'；@4 version(LE u32)=8
+    @8 count(LE u32)=11（UNPROVEN：条目数）
+
+  [war3map.wpm] size=409616 sha256=052f112f743f1ebef853051cafed6e4a45b04926bf961823a78d84040b3fb99b
+    头64B:
+    0000  4d 50 33 57 00 00 00 00 80 02 00 00 80 02 00 00  |MP3W............|
+    0010  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0020  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0030  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    @0 魔数=b'MP3W'；@4 version(LE u32)=0
+    @8 u32=640 @12 u32=640（UNPROVEN）
+
+  [war3map.shd] size=409600 sha256=51db8ab7cc96078f302f2fdf45ad28340cbd640715ae68f7dba58d927f45f7ec
+    头64B:
+    0000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3map.j] size=65652 sha256=63ea5cf9d47bb35f15673f41e46efece0ad67796a77efe3224bcb2c1c6b7dd08
+    头64B:
+    0000  2f 2f 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |//==============|
+    0010  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0020  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0030  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    @0 version(LE u32)=1027419951 (0x3d3d2f2f)（无 4CC 魔数样式）
+    文本头 96B='//===========================================================================\\r\\n// \\r\\n// Lost Temp'
+
+  [war3map.wtg] size=447 sha256=2746907d558fef806e1ab71097bab4c19d305a8ff3109743187c84132dd5a200
+    头64B:
+    0000  57 54 47 21 07 00 00 00 01 00 00 00 00 00 00 00  |WTG!............|
+    0010  49 6e 69 74 69 61 6c 69 7a 61 74 69 6f 6e 00 00  |Initialization..|
+    0020  00 00 00 02 00 00 00 00 00 00 00 01 00 00 00 4d  |...............M|
+    0030  65 6c 65 65 20 49 6e 69 74 69 61 6c 69 7a 61 74  |elee Initializat|
+    @0 version(LE u32)=558322775 (0x21475457)（无 4CC 魔数样式）
+
+  [war3map.wct] size=17 sha256=3b750afd14916e505379e3bd71947ce4765799d397995d2d765f0b0a0973af69
+    头64B:
+    0000  01 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00  |................|
+    0010  00  |.|
+    @0 version(LE u32)=1 (0x1)（无 4CC 魔数样式）
+
+  [war3mapMap.blp] size=30173 sha256=f7a03062795e8f447a91d76a2c08d607b9bce64273ba372e9fce25404f66dda9
+    头64B:
+    0000  42 4c 50 31 00 00 00 00 00 00 00 00 00 01 00 00  |BLP1............|
+    0010  00 01 00 00 05 00 00 00 00 00 00 00 9c 04 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=827345986 (0x31504c42)（无 4CC 魔数样式）
+
+--- tft-melee-6p-GnollWood ---
+  [war3map.w3e] size=181516 sha256=490da3473579e07d04d17feb3c5e9c36980deb90213f9fb0c883001e1fc16c56
+    头64B:
+    0000  57 33 45 21 0b 00 00 00 4c 00 00 00 00 06 00 00  |W3E!....L.......|
+    0010  00 4c 64 72 74 4c 64 72 6f 4c 64 72 67 4c 72 6f  |.LdrtLdroLdrgLro|
+    0020  6b 4c 67 72 73 4c 67 72 64 02 00 00 00 43 4c 64  |kLgrsLgrd....CLd|
+    0030  69 43 4c 67 72 a1 00 00 00 a1 00 00 00 00 00 1c  |iCLgr...........|
+    @0 魔数=b'W3E!'；@4 version(LE u32)=11
+    @8 u32=76 @12 u32=1536 @16 u32=1919175680（UNPROVEN：字段语义；字节呈现）
+    @8..16 字节=4c 00 00 00 00 06 00 00（UNPROVEN：宽高域样式辨析见 e0212.md）
+
+  [war3map.w3i] size=475 sha256=f1b9b5b5d161547bbb354f4068c5fce9e646b7dcb629d9a583d5ac46fd733a23
+    头64B:
+    0000  19 00 00 00 1b 00 00 00 8f 17 00 00 54 52 49 47  |............TRIG|
+    0010  53 54 52 5f 30 30 37 00 54 52 49 47 53 54 52 5f  |STR_007.TRIGSTR_|
+    0020  30 31 30 00 54 52 49 47 53 54 52 5f 30 30 39 00  |010.TRIGSTR_009.|
+    0030  54 52 49 47 53 54 52 5f 30 30 38 00 00 00 e8 c5  |TRIGSTR_008.....|
+    @0 version(LE u32)=25 (0x19)（无 4CC 魔数样式）
+    @4 u32=27 @8 u32=6031（UNPROVEN：版本前导双整数字段）；字符串域 cstr 样式 @12：
+      @12 cstr=b'TRIGSTR_007'
+      @24 cstr=b'TRIGSTR_010'
+      @36 cstr=b'TRIGSTR_009'
+      @48 cstr=b'TRIGSTR_008'
+
+  [war3map.doo] size=279824 sha256=9022e04a121851599f6846db6b896abfdc404715a9937f9bafc852c2c261fcc6
+    头64B:
+    0000  57 33 64 6f 08 00 00 00 0b 00 00 00 dc 15 00 00  |W3do............|
+    0010  4c 54 6c 74 03 00 00 00 00 00 e8 44 00 00 74 c5  |LTlt.......D..t.|
+    0020  00 90 69 43 e5 cb 96 40 64 54 7e 3f 64 54 7e 3f  |..iC...@dT~?dT~?|
+    0030  64 54 7e 3f 02 64 ff ff ff ff 00 00 00 00 45 0b  |dT~?.d........E.|
+    @0 魔数=b'W3do'；@4 version(LE u32)=8
+    @8 count(LE u32)=11（UNPROVEN：条目数）
+
+  [war3map.wpm] size=409616 sha256=3e21ae90b624a716c287db0672d3540b919e8f1557ab14666575135e1e7fe421
+    头64B:
+    0000  4d 50 33 57 00 00 00 00 80 02 00 00 80 02 00 00  |MP3W............|
+    0010  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0020  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0030  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    @0 魔数=b'MP3W'；@4 version(LE u32)=0
+    @8 u32=640 @12 u32=640（UNPROVEN）
+
+  [war3map.shd] size=409600 sha256=d691b0f98210be20fada6465c26107480e3d7264d2f9bce9d747d8f2838627c2
+    头64B:
+    0000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3map.j] size=70651 sha256=9d08dbd0eb1ab53b554262dd2a39f225a15ddb2063870647d50e880980c973f2
+    头64B:
+    0000  2f 2f 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |//==============|
+    0010  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0020  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    0030  3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d 3d  |================|
+    @0 version(LE u32)=1027419951 (0x3d3d2f2f)（无 4CC 魔数样式）
+    文本头 96B='//===========================================================================\\r\\n// \\r\\n// Gnoll Woo'
+
+  [war3map.wtg] size=447 sha256=2746907d558fef806e1ab71097bab4c19d305a8ff3109743187c84132dd5a200
+    头64B:
+    0000  57 54 47 21 07 00 00 00 01 00 00 00 00 00 00 00  |WTG!............|
+    0010  49 6e 69 74 69 61 6c 69 7a 61 74 69 6f 6e 00 00  |Initialization..|
+    0020  00 00 00 02 00 00 00 00 00 00 00 01 00 00 00 4d  |...............M|
+    0030  65 6c 65 65 20 49 6e 69 74 69 61 6c 69 7a 61 74  |elee Initializat|
+    @0 version(LE u32)=558322775 (0x21475457)（无 4CC 魔数样式）
+
+  [war3map.wct] size=17 sha256=3b750afd14916e505379e3bd71947ce4765799d397995d2d765f0b0a0973af69
+    头64B:
+    0000  01 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00  |................|
+    0010  00  |.|
+    @0 version(LE u32)=1 (0x1)（无 4CC 魔数样式）
+
+  [war3mapMap.blp] size=19386 sha256=b5acbc4ac33288c8b4c3e0e5c160ca2902ff6082cc6cdb4c22bdb2378ede4a37
+    头64B:
+    0000  42 4c 50 31 00 00 00 00 00 00 00 00 00 01 00 00  |BLP1............|
+    0010  00 01 00 00 05 00 00 00 00 00 00 00 9c 04 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=827345986 (0x31504c42)（无 4CC 魔数样式）
+
+--- custom-DotA683d ---
+  [war3map.w3e] size=116568 sha256=bdbe648a3df4873e4ffb5677ebf651f4f97420fe83f8a79dd6868defe00ae3e7
+    头64B:
+    0000  57 33 45 21 0b 00 00 00 43 01 00 00 00 09 00 00  |W3E!....C.......|
+    0010  00 43 64 72 74 43 64 72 64 43 76 69 6e 43 67 72  |.CdrtCdrdCvinCgr|
+    0020  73 43 6c 76 67 5a 76 69 6e 5a 62 6b 73 4e 64 72  |sClvgZvinZbksNdr|
+    0030  64 41 72 63 6b 02 00 00 00 43 43 67 72 43 43 64  |dArck....CCgrCCd|
+    @0 魔数=b'W3E!'；@4 version(LE u32)=11
+    @8 u32=323 @12 u32=2304 @16 u32=1919173376（UNPROVEN：字段语义；字节呈现）
+    @8..16 字节=43 01 00 00 00 09 00 00（UNPROVEN：宽高域样式辨析见 e0212.md）
+
+  [war3map.w3i] size=639 sha256=91613c2a26945ee795a080e4ea3504869d352498ef5c972e2200fe97e6d0b60d
+    头64B:
+    0000  19 00 00 00 ba 5a 00 00 a4 17 00 00 54 52 49 47  |.....Z......TRIG|
+    0010  53 54 52 5f 35 30 30 30 30 00 49 63 65 46 72 6f  |STR_50000.IceFro|
+    0020  67 00 54 52 49 47 53 54 52 5f 35 30 30 30 31 00  |g.TRIGSTR_50001.|
+    0030  31 30 00 00 00 dc c5 00 00 f0 c5 00 00 dc 45 00  |10............E.|
+    @0 version(LE u32)=25 (0x19)（无 4CC 魔数样式）
+    @4 u32=23226 @8 u32=6052（UNPROVEN：版本前导双整数字段）；字符串域 cstr 样式 @12：
+      @12 cstr=b'TRIGSTR_50000'
+      @26 cstr=b'IceFrog'
+      @34 cstr=b'TRIGSTR_50001'
+      @48 cstr=b'10'
+
+  [war3map.w3b] size=1466 sha256=0147dba18af1a706008fc5db8b8064b66cc706f82a85c069347eca32842b3410
+    头64B:
+    0000  02 00 00 00 02 00 00 00 41 54 74 72 00 00 00 00  |........ATtr....|
+    0010  04 00 00 00 62 76 63 72 00 00 00 00 be 00 00 00  |....bvcr........|
+    0020  00 00 00 00 62 76 63 67 00 00 00 00 be 00 00 00  |....bvcg........|
+    0030  00 00 00 00 62 76 63 62 00 00 00 00 be 00 00 00  |....bvcb........|
+    @0 version(LE u32)=2 (0x2)（无 4CC 魔数样式）
+    @4 count(LE u32)=2（UNPROVEN：段计数）；记录头 @8：
+      @8 orig 4CC=b'ATtr' @12 次列 4B=b'\x00\x00\x00\x00' @16 mod_count(u32)=4（UNPROVEN）
+
+  [war3map.w3d] size=1806 sha256=06418c63899abf34f71485e0b304ecc291b627fa29aaa2b6b84c5135b3c625ff
+    头64B:
+    0000  02 00 00 00 1d 00 00 00 41 4f 6f 62 00 00 00 00  |........AOob....|
+    0010  02 00 00 00 64 66 69 6c 03 00 00 00 00 00 00 00  |....dfil........|
+    0020  00 00 00 00 44 6f 6f 64 61 64 73 5c 41 73 68 65  |....Doodads\Ashe|
+    0030  6e 76 61 6c 65 5c 50 72 6f 70 73 5c 4f 62 65 6c  |nvale\Props\Obel|
+    @0 version(LE u32)=2 (0x2)（无 4CC 魔数样式）
+    @4 count(LE u32)=29（UNPROVEN：段计数）；记录头 @8：
+      @8 orig 4CC=b'AOob' @12 次列 4B=b'\x00\x00\x00\x00' @16 mod_count(u32)=2（UNPROVEN）
+
+  [war3map.w3a] size=1031633 sha256=7795e7e64ea51a1bac05fceeff61a1584dedc089ab309194f7795b99ddf75a1e
+    头64B:
+    0000  02 00 00 00 54 05 00 00 41 30 30 59 00 00 00 00  |....T...A00Y....|
+    0010  04 00 00 00 4f 63 6c 33 02 00 00 00 05 00 00 00  |....Ocl3........|
+    0020  03 00 00 00 00 00 00 00 00 00 00 00 4f 63 6c 31  |............Ocl1|
+    0030  02 00 00 00 05 00 00 00 01 00 00 00 00 00 96 43  |...............C|
+    @0 version(LE u32)=2 (0x2)（无 4CC 魔数样式）
+    @4 count(LE u32)=1364（UNPROVEN：段计数）；记录头 @8：
+      @8 orig 4CC=b'A00Y' @12 次列 4B=b'\x00\x00\x00\x00' @16 mod_count(u32)=4（UNPROVEN）
+
+  [war3map.doo] size=218340 sha256=d197d00644add4cb7256d372fd9d1ab691c3eacd21a99f2648f235d45e568712
+    头64B:
+    0000  57 33 64 6f 07 00 00 00 0b 00 00 00 4e 14 00 00  |W3do........N...|
+    0010  41 54 74 72 02 00 00 00 00 00 3c c5 00 00 80 43  |ATtr......<....C|
+    0020  00 00 80 44 e5 cb 96 40 cd cc 8c 3f cd cc 8c 3f  |...D...@...?...?|
+    0030  cd cc 8c 3f 02 64 04 01 00 00 4e 54 74 77 08 00  |...?.d....NTtw..|
+    @0 魔数=b'W3do'；@4 version(LE u32)=7
+    @8 count(LE u32)=11（UNPROVEN：条目数）
+
+  [war3map.wpm] size=262160 sha256=5d0fd514dc2f4a54bb9a19d0bbc99d90c3564307a9992a961634cbbab03ed319
+    头64B:
+    0000  4d 50 33 57 00 00 00 00 00 02 00 00 00 02 00 00  |MP3W............|
+    0010  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0020  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    0030  ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce ce  |................|
+    @0 魔数=b'MP3W'；@4 version(LE u32)=0
+    @8 u32=512 @12 u32=512（UNPROVEN）
+
+  [war3map.shd] size=262144 sha256=f64e61abe427a717e9fc09b0b871da026ef2b926d03746530a6d490170083dd4
+    头64B:
+    0000  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0010  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=0 (0x0)（无 4CC 魔数样式）
+
+  [war3map.wts] size=3763 sha256=3d3420c6f8febaa5135c5bdda02c8736937a81df204a99cb91d5c8e33983b156
+    头64B:
+    0000  53 54 52 49 4e 47 20 35 30 30 30 30 0d 0a 7b 0d  |STRING 50000..{.|
+    0010  0a 44 6f 74 41 20 76 36 2e 38 33 64 0d 0a 7d 0d  |.DotA v6.83d..}.|
+    0020  0a 0d 0a 53 54 52 49 4e 47 20 35 30 30 30 31 0d  |...STRING 50001.|
+    0030  0a 7b 0d 0a 43 68 6f 6f 73 65 20 66 72 6f 6d 20  |.{..Choose from |
+    @0 version(LE u32)=1230132307 (0x49525453)（无 4CC 魔数样式）
+
+  [war3mapMap.blp] size=10650 sha256=aef8ab6857093e44119653715e37b94e06df682cb6726bc1470b1876fdeb52f8
+    头64B:
+    0000  42 4c 50 31 00 00 00 00 00 00 00 00 00 01 00 00  |BLP1............|
+    0010  00 01 00 00 03 00 00 00 00 00 00 00 10 03 00 00  |................|
+    0020  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    0030  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  |................|
+    @0 version(LE u32)=827345986 (0x31504c42)（无 4CC 魔数样式）
+
+  [war3mapPreview.tga] size=196652 sha256=be9ffa905a0f5a86f75e44b0affd7357c4d6e7b1cfbe5c5b76ed8202bb6c8912
+    头64B:
+    0000  00 00 02 00 00 00 00 00 00 00 00 00 00 01 00 01  |................|
+    0010  18 00 0c 07 09 0d 06 09 0e 06 07 0d 08 09 0c 08  |................|
+    0020  09 0c 06 09 0c 08 09 0c 07 09 0c 06 09 0b 06 09  |................|
+    0030  0b 06 09 0b 06 09 0b 06 09 0c 07 09 0b 06 09 0c  |................|
+    @0 version(LE u32)=131072 (0x20000)（无 4CC 魔数样式）
+
+== doos 深度 ==
+  roc-melee-2p-BootyBay war3map.doos: 未命中
+  roc-melee-8p-Battleground war3map.doos: 未命中
+  roc-campaign-Human01 war3map.doos: 未命中
+  tft-melee-4p-LostTemple war3map.doos: 未命中
+  tft-melee-6p-GnollWood war3map.doos: 未命中
+  custom-DotA683d war3map.doos: 未命中
+  war3.mpq listfile doos 相关: 0 条 []
+  War3x.mpq listfile doos 相关: 3 条 ['Abilities\\Spells\\Orc\\Voodoo\\BigBadVoodooSpellBirth1.wav', 'ReplaceableTextures\\CommandButtons\\BTNBigBadVoodooSpell.blp', 'ReplaceableTextures\\CommandButtonsDisabled\\DISBTNBigBadVoodooSpell.blp']
+  Game.dll .rdata 'doos' 子串字节普查=0 命中（probe_e0212_mapscan 域外字节扫描，见 e0212.md 事实B）
+
+== version 域跨图稳定性（战役/对战/自定义各≥1；带魔数格式读 @4）==
+  map                        w3e ver        w3i ver  w3u ver  w3d ver  w3a ver  wpm ver  doo ver 
+  roc-melee-2p-BootyBay      11             18       -        -        -        0        7       
+  roc-melee-8p-Battleground  11             18       -        -        -        0        7       
+  roc-campaign-Human01       11             18       1        -        -        0        7       
+  tft-melee-4p-LostTemple    11             25       -        -        -        0        8       
+  tft-melee-6p-GnollWood     11             25       -        -        -        0        8       
+  custom-DotA683d            11             25       -        2        2        0        7       
+

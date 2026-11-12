@@ -1,0 +1,248 @@
+E-0212 地图语料盘点（probe_e0212_mapscan.py v2，零桥）
+纪律：listfile ≠ 全貌——格式面按名 extract（见 probe_e0212_fmt.py）。
+
+=== war3.mpq: listfile=10683 名，Maps\ 前缀=44，散名 w3m/w3x=44
+  Maps\Campaign\BonusCredits.w3m
+  Maps\Campaign\Human01.w3m
+  Maps\Campaign\Human02.w3m
+  Maps\Campaign\Human02Interlude.w3m
+  Maps\Campaign\Human03.w3m
+  Maps\Campaign\Human04.w3m
+  Maps\Campaign\Human05.w3m
+  Maps\Campaign\Human05Interlude.w3m
+  Maps\Campaign\Human06.w3m
+  Maps\Campaign\Human06Interlude.w3m
+  Maps\Campaign\Human07.w3m
+  Maps\Campaign\Human08.w3m
+  Maps\Campaign\Human09.w3m
+  Maps\Campaign\NightElf01.w3m
+  Maps\Campaign\NightElf02.w3m
+  Maps\Campaign\NightElf03.w3m
+  Maps\Campaign\NightElf04.w3m
+  Maps\Campaign\NightElf05.w3m
+  Maps\Campaign\NightElf06.w3m
+  Maps\Campaign\NightElf06Interlude.w3m
+  Maps\Campaign\NightElf07.w3m
+  Maps\Campaign\Orc01.w3m
+  Maps\Campaign\Orc02.w3m
+  Maps\Campaign\Orc02Interlude.w3m
+  Maps\Campaign\Orc03.w3m
+  Maps\Campaign\Orc04.w3m
+  Maps\Campaign\Orc04Interlude.w3m
+  Maps\Campaign\Orc05.w3m
+  Maps\Campaign\Orc06.w3m
+  Maps\Campaign\Orc07.w3m
+  Maps\Campaign\Orc08.w3m
+  Maps\Campaign\Prologue01.w3m
+  Maps\Campaign\Prologue02.w3m
+  Maps\Campaign\Undead01.w3m
+  Maps\Campaign\Undead02.w3m
+  Maps\Campaign\Undead02Interlude.w3m
+  Maps\Campaign\Undead03.w3m
+  Maps\Campaign\Undead04.w3m
+  Maps\Campaign\Undead05.w3m
+  Maps\Campaign\Undead05interlude.w3m
+  Maps\Campaign\Undead06.w3m
+  Maps\Campaign\Undead07.w3m
+  Maps\Campaign\Undead08.w3m
+  Maps\Campaign\WarCraftIIICredits.w3m
+  (散) (1)TheDeathSheep.w3m
+  (散) (10)DustwallowKeys.w3m
+  (散) (12)DivideAndConquer.w3m
+  (散) (12)IceCrown.w3m
+  (散) (2)BootyBay.w3m
+  (散) (2)Harrow.w3m
+  (散) (2)HillsOfGlory.w3m
+  (散) (2)OgreMound.w3m
+  (散) (2)PlunderIsle.w3m
+  (散) (3)Forestwalk.w3m
+  (散) (3)IsleOfDread.w3m
+  (散) (3)Nighthaven.w3m
+  (散) (4)Adrenaline.w3m
+  (散) (4)Borderlands.w3m
+  (散) (4)Deadwaterdrop.w3m
+  (散) (4)DragonMountain.w3m
+  (散) (4)Duskwood.w3m
+  (散) (4)Frostsabre.w3m
+  (散) (4)HarvestMoon.w3m
+  (散) (4)Legends.w3m
+  (散) (4)LostTemple.w3m
+  (散) (4)MysticIsles.w3m
+  (散) (4)TranquilPaths.w3m
+  (散) (4)WarChasers.w3m
+  (散) (5)TheGlaive.w3m
+  (散) (6)DarkForest.w3m
+  (散) (6)DragonFire.w3m
+  (散) (6)DrywaterGulch.w3m
+  (散) (6)GnollWood.w3m
+  (散) (6)Moonglade.w3m
+  (散) (6)ScorchedBasin.w3m
+  (散) (6)Stromguarde.w3m
+  (散) (6)SwampOfSorrows.w3m
+  (散) (6)TimbermawHold.w3m
+  (散) (8)Battleground.w3m
+  (散) (8)BlastedLands.w3m
+  (散) (8)BloodvenomFalls.w3m
+  (散) (8)GardenOfWar.w3m
+  (散) (8)GolemsInTheMist.w3m
+  (散) (8)PetrifiedForest.w3m
+  (散) (8)Plaguelands.w3m
+  (散) (8)PlainsOfSnow.w3m
+  (散) (8)TheCrucible.w3m
+  (散) (9)Riverrun.w3m
+=== War3x.mpq: listfile=5842 名，Maps\ 前缀=0，散名 w3m/w3x=108
+  (散) (1)TheDeathSheep.w3m
+  (散) (10)DustwallowKeys.w3m
+  (散) (10)RagingStream.w3x
+  (散) (12)DivideAndConquer.w3m
+  (散) (12)IceCrown.w3m
+  (散) (2)BootyBay.w3m
+  (散) (2)Circumvention.w3x
+  (散) (2)GlacialThaw.w3x
+  (散) (2)Harrow.w3m
+  (散) (2)HillsOfGlory.w3m
+  (散) (2)Korea.w3x
+  (散) (2)OgreMound.w3m
+  (散) (2)PlunderIsle.w3m
+  (散) (2)TheTwoRivers.w3x
+  (散) (2)TirisfalGlades.w3x
+  (散) (3)Forestwalk.w3m
+  (散) (3)IsleOfDread.w3m
+  (散) (3)Nighthaven.w3m
+  (散) (4)Adrenaline.w3m
+  (散) (4)Adrenaline.w3x
+  (散) (4)Avalanche.w3x
+  (散) (4)Borderlands.w3m
+  (散) (4)BridgeTooNear.w3x
+  (散) (4)BrokenShard.w3x
+  (散) (4)ColdHeart.w3x
+  (散) (4)Deadwaterdrop.w3m
+  (散) (4)DesertStrife.w3x
+  (散) (4)DevilsCauldron.w3x
+  (散) (4)DragonMountain.w3m
+  (散) (4)Duskwood.w3m
+  (散) (4)FloodPlains.w3x
+  (散) (4)FloodPlains1v1.w3x
+  (散) (4)Frostsabre.w3m
+  (散) (4)FrozenClover.w3x
+  (散) (4)HailStone.w3x
+  (散) (4)HarvestMoon.w3m
+  (散) (4)IceFlow.w3x
+  (散) (4)Islands.w3x
+  (散) (4)Legends.w3m
+  (散) (4)LostTemple.w3m
+  (散) (4)LostTemple.w3x
+  (散) (4)Monolith.w3x
+  (散) (4)MysticIsles.w3m
+  (散) (4)ParadiseIslands.w3x
+  (散) (4)Roundabout.w3x
+  (散) (4)Ruins.w3x
+  (散) (4)Tanaris.w3x
+  (散) (4)TranquilPaths.w3m
+  (散) (4)TurtleRock.w3x
+  (散) (4)TwistedMeadows.w3x
+  (散) (4)Venetia.w3x
+  (散) (4)WarChasers.w3m
+  (散) (4)Wetlands.w3x
+  (散) (4)Whirlwind.w3x
+  (散) (4)WindyWaste.w3x
+  (散) (5)TheGlaive.w3m
+  (散) (6)Andorhal.w3x
+  (散) (6)BloodstoneMesa.w3x
+  (散) (6)DarkForest.w3m
+  (散) (6)DragonFire.w3m
+  (散) (6)DrywaterGulch.w3m
+  (散) (6)EnakrosWay.w3x
+  (散) (6)GnollWood.w3m
+  (散) (6)GnollWood.w3x
+  (散) (6)JungleFever.w3x
+  (散) (6)Monsoon.w3x
+  (散) (6)Moonglade.w3m
+  (散) (6)RiceFields.w3x
+  (散) (6)SavageStorm.w3x
+  (散) (6)ScorchedBasin.w3m
+  (散) (6)ScorchedBasin.w3x
+  (散) (6)SilverpineForest.w3x
+  (散) (6)StranglethornVale.w3x
+  (散) (6)Stromguarde.w3m
+  (散) (6)SwampOfSorrows.w3m
+  (散) (6)ThunderLake.w3x
+  (散) (6)TimbermawHold.w3m
+  (散) (6)TimbermawHold.w3x
+  (散) (6)UpperKingdom.w3x
+  (散) (6)Wellspring.w3x
+  (散) (6)WheelofChaos.w3x
+  (散) (8)AzureTowerDefense.w3x
+  (散) (8)Battleground.w3m
+  (散) (8)Battleground.w3x
+  (散) (8)BlastedLands.w3m
+  (散) (8)BloodvenomFalls.w3m
+  (散) (8)Deathknell.w3x
+  (散) (8)Feralas.w3x
+  (散) (8)Friends.w3x
+  (散) (8)GardenOfWar.w3m
+  (散) (8)GardenOfWar.w3x
+  (散) (8)GolemsInTheMist.w3m
+  (散) (8)LastManStanding.w3x
+  (散) (8)MarketSquare.w3x
+  (散) (8)Mur'gulOasis.w3x
+  (散) (8)Northshire.w3x
+  (散) (8)PetrifiedForest.w3m
+  (散) (8)Plaguelands.w3m
+  (散) (8)PlainsOfSnow.w3m
+  (散) (8)PlainsOfSnow.w3x
+  (散) (8)RockQuarry.w3x
+  (散) (8)Sanctuary.w3x
+  (散) (8)SpiderFalls.w3x
+  (散) (8)TheCrossroads.w3x
+  (散) (8)TheCrucible.w3m
+  (散) (8)TwilightRuins.w3x
+  (散) (9)Riverrun.w3m
+  (散) (9)RoundVillage.w3x
+
+注：testdata/WarcraftIIIFrozenThrone/Maps/ 目录本体为空（Windows 目录列举），
+    语料地图实体全部在 war3.mpq（RoC .w3m：44 战役+44 散名对战）与 War3x.mpq（TFT .w3x/.w3m 108 散名）档内。
+
+== Game.dll .rdata 关键串/表字节面（VA→offset 用 PE 段表；消费点见 e0212.md） ==
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+  0x6f950d24  b'war3campaign'  # war3campaign（裸前缀；FUN_6f022420/FUN_6f6f1060/FUN_6f0222d0 消费）
+  0x6f950d34  b'war3map'  # war3map（裸前缀；FUN_6f1c0710 等消费）
+  0x6f952d1c  b'%s%s'  # Ordinal_578 格式串（FUN_6f1c0710/FUN_6f1ccd70 拼 war3map+ext）
+  0x6f965e58  b'.w3e'  # 扩展名表槽1
+  0x6f965e60  b'.wpm'  # 扩展名表槽2
+  0x6f965e68  b'.doo'  # 扩展名表槽3
+  0x6f965e70  b'.w3u'  # 扩展名表槽4
+  0x6f965e78  b'.w3b'  # 扩展名表槽5
+  0x6f965e80  b'.w3d'  # 扩展名表槽6
+  0x6f965e88  b'.w3a'  # 扩展名表槽7（getter FUN_6f68c920 返回点）
+  0x6f965e90  b'.w3q'  # 扩展名表槽8
+  0x6f965e98  b'Human'  # 种族名簇起点（Human）
+  0x6f965ec8  b'maps\\campaign\\WarcraftIIICredits.w3m'  # credits 地图路径1
+  0x6f965ef0  b'maps\\campaign\\BonusCredits.w3m'  # credits 地图路径2
+  0x6f965f10  b'maps\\campaign\\War3XRegularCreditsIce.w3x'  # credits 地图路径3
+  0x6f965f3c  b'maps\\campaign\\War3XBonusCredits.w3x'  # credits 地图路径4
+  0x6f966490  b'common.j'  # common.j（FUN_6f1ef8b0/FUN_6f1efac0 消费）
+  0x6f96649c  b'blizzard.j'  # blizzard.j
+  0x6f9670fc  b'scripts\\common.j'  # scripts\common.j
+  0x6f978810  b'.w3n'  # .w3n（FUN_6f6f1060 战役文件尾缀判定）
+  0x6f9852f4  b'Maps\\Test\\OrcVsOrc.w3m'  # Maps\Test\OrcVsOrc.w3m（FUN_6f2d8610）
+  0x6f987f44  b'.w3m;.w3x'  # .w3m;.w3x（FUN_6f30e610 文件过滤器）
+  0x6fa522ec  b'.wts'  # 串表扩展名（FUN_6f6d7e70 尾部附加串）
+  0x6fa51660  b'//'  # 串表节键（FUN_6f6d7e70 状态机 0 首选节）
+  0x6fa55f78  b'.w3x'  # .w3x（FUN_6f702cd0 尾缀判定）
+  0x6fa55f80  b'.w3m'  # .w3m（FUN_6f702cd0 尾缀判定）
+  0x6fa56d74  b'Map.tga'  # Map.tga（FUN_6f6e90d0 派生 war3mapMap.tga 的附加串）
+  0x6fa56e0c  b'.w3i'  # .w3i（FUN_6f6f0de0/FUN_6f6f0ff0 引用）
+
+  Preview.tga 字面定位: file_off=0xa5617c b'Preview.tga\x00.w3f'
+  全文件 b'war3mapPreview' 字节扫描: 0 处 []
+  全文件 b'war3mapMap' 字节扫描: 2 处 ['0x95118c', '0x95119c']
+  全文件 b'war3map.w3i' 字节扫描: 0 处 []
+  全文件 b'war3map.txt' 字节扫描: 0 处 []
+
+== 负事实（全文件字节扫描） ==
+  b'.doos': 0 处
+  b'doos': 0 处
+  b'war3map.j': 0 处
+

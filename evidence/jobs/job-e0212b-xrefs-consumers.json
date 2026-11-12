@@ -1,0 +1,27 @@
+{
+ "_comment": "E-0212 面4 b——war3map.* 家族串→xrefs 消费体普查：裸前缀 war3map/war3campaign（Data.h 簇）、扩展名表 8 槽（.w3e/.wpm/.doo/.w3u/.w3b/.w3d/.w3a/.w3q@0x6f965e58..90 零桥字节钉定）、common.j/blizzard.j、内嵌地图路径（credits/test）、.w3m/.w3x 过滤器、Map.tga/.w3i 域",
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f950d34"}},
+  {"tool": "xrefs", "args": {"address": "0x6f950d24"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e58"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e60"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e68"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e70"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e78"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e80"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e88"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965e90"}},
+  {"tool": "xrefs", "args": {"address": "0x6f966490"}},
+  {"tool": "xrefs", "args": {"address": "0x6f96649c"}},
+  {"tool": "xrefs", "args": {"address": "0x6f9852f4"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965ec8"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965ef0"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965f10"}},
+  {"tool": "xrefs", "args": {"address": "0x6f965f3c"}},
+  {"tool": "xrefs", "args": {"address": "0x6f987f44"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa55f78"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa55f80"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa56d74"}},
+  {"tool": "xrefs", "args": {"address": "0x6fa56e0c"}}
+ ]
+}

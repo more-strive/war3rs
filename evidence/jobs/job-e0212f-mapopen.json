@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0212 面4 f——地图开档/前缀挂载核心批：FUN_6f6f1060 callers + 前缀挂载 FUN_6f6d7e70 + .w3i 读 FUN_6f6f0de0 + 门 FUN_6f6f0e90 + 战役支 FUN_6f6e98d0/FUN_6f6ec610/FUN_6f6ec5c0 + 写面 FUN_6f705b30 + .w3x/.w3m 判定 FUN_6f702cd0 + FUN_6f02b540（FUN_6f1ccd70 数据消费）",
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f6f1060"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f6d7e70", "0x6f6f0de0", "0x6f6f0e90", "0x6f6e98d0", "0x6f705b30", "0x6f702cd0", "0x6f02b540", "0x6f6ec610"]}}
+ ]
+}

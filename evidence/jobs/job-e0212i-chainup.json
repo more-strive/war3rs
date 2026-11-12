@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0212 面4 i——装载链上溯闭合批：FUN_6f1c5bb0/FUN_6f1c60a0（war3map 引用体=世界启动族）体+callers、FUN_6f2850c0（FUN_6f287510 尾站）体+callers、.w3i 解析核 FUN_6f708620/FUN_6f709270、.w3e 解析回调 FUN_6f743bf0",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f1c5bb0", "0x6f1c60a0", "0x6f2850c0", "0x6f708620", "0x6f743bf0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1c5bb0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1c60a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2850c0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f708620"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f287510"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f283540"}}
+ ]
+}

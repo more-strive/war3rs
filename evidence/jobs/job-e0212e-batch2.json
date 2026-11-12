@@ -1,0 +1,16 @@
+{
+ "_comment": "E-0212 面4 e——装载编排体批伪码：FUN_6f287510（地图支真身编排，12 callees）+ 单扩展 worker FUN_6f1c0710/FUN_6f1ccd70 + war3map/war3campaign 消费 FUN_6f6f1060 + 装载家族 callers（FUN_6f27f020/FUN_6f2877d0/扩展编排 FUN_6f1c07e0/FUN_6f1cce00/前缀注册 FUN_6f022420）",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f287510", "0x6f1c0710", "0x6f1ccd70", "0x6f6f1060"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1c07e0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1cce00"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1c0710"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1ccd70"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f022420"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f27f020"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f2877d0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f287640"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f27f020"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f2877d0"}}
+ ]
+}

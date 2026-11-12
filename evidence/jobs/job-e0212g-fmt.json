@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0212 面4 g——格式消费体批伪码：对象数据分派 FUN_6f68c920（.w3a/.w3u/.w3b/.w3d/.w3q 同体内）+ 地形 .w3e 消费 FUN_6f72f180/FUN_6f73a270 + 装饰物 .doo FUN_6f7537c0 + 地形/路径 FUN_6f76e960 + Map.tga FUN_6f6e90d0 + common.j/blizzard.j FUN_6f1ef8b0 + credits 地图 FUN_6f1c7fe0",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f68c920", "0x6f72f180", "0x6f73a270", "0x6f7537c0", "0x6f76e960", "0x6f6e90d0", "0x6f1ef8b0", "0x6f1c7fe0"]}}
+ ]
+}

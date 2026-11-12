@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0212 面4 h——地图文件走查引擎与回调批：FUN_6f702d60/FUN_6f7032a0（war3map.* 走查引擎）+ .w3i 回调 FUN_6f709f70 + 战役回调 FUN_6f707130 + 地形回调 FUN_6f743bf0 + FUN_6f22f710（war3map+扩展名拼装）+ FUN_6f6f1340（FUN_6f6f1060 上游）+ 世界初始化 FUN_6f76e960 callers + 哈希/SHA1 编排上游 FUN_6f1c0680/FUN_6f1cccc0 + 前缀 intern FUN_6f0222d0",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f702d60", "0x6f7032a0", "0x6f709f70", "0x6f707130", "0x6f22f710", "0x6f6f1340", "0x6f0222d0"]}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f6f1340"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f76e960"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1c0680"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1cccc0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f702d60"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f702d60"}}
+ ]
+}

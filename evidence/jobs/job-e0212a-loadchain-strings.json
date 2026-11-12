@@ -1,0 +1,23 @@
+{
+ "_comment": "E-0212 面4 地图装载与 war3map 格式 a——装载入口静态链（FUN_6f2876a0 -loadfile 地图支体/callers/callees + FUN_6f2c4c30 消费体 callers + FUN_6f2d1770 case2 战役地图请求体 callers）+ war3map.* 家族串普查（search_strings war3map/war3mapMap/.doos/.w3e/.w3u/.w3q/.w3d/.w3i 字面，桥 Ghidra 全文串清单）",
+ "calls": [
+  {"tool": "analyze_function", "args": {"procedure": "FUN_6f2876a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f2876a0"}},
+  {"tool": "procedure_callees", "args": {"procedure": "FUN_6f2876a0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f2c4c30"}},
+  {"tool": "procedure_callers", "args": {"procedure": "FUN_6f2d1770"}},
+  {"tool": "search_strings", "args": {"pattern": "war3map", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".doos", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3e", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3u", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3q", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3d", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3i", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3h", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3t", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".w3a", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": ".wpm", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": "war3mapMap", "mode": "literal", "case_sensitive": false}},
+  {"tool": "search_strings", "args": {"pattern": "war3map.j", "mode": "literal", "case_sensitive": false}}
+ ]
+}
