@@ -1,0 +1,243 @@
+//! CGxDevice 接口形状 + 双后端形状层（render 设备层）。
+//!
+//! 消费证据（零桥写码刀，全部在库）：
+//! - **E-0106 §⑪**（已落码 [`crate::devchain`]，只读消费）：CGxDevice 基表
+//!   `0x6f95d738` 45 槽（三锚 槽3=总装前置 `FUN_6f0e4f10`/槽7=gamma 存值器
+//!   `FUN_6f0e50a0`/槽17=帧调度 `FUN_6f0e65a0`）+ OGL 派生表 `0x6f95d960` 45 槽
+//!   全量（[`devchain::OGL_VTABLE_SLOTS`]）+ COL/TD/表尾内嵌串。
+//! - **E-0142**：双后端定案——CGxDeviceD3d（默认）/CGxDeviceOpenGL（选配），
+//!   后端选择器（默认 D3D；"Gfx OpenGL"≠0 或 `-opengl` 才切 GL；`-d3d` 回置）。
+//! - **E-0174**：CGxDeviceD3d vtable=`0x6f95d87c` 三表（基/GL/D3D）45 槽对照
+//!   （共享 12/相异 33；基表占位桩 {1,9,12,13,14,44}；GL 沿用基表 {39,40,41}）。
+//! - **E-0011**：GL 导入面=语义清单锚（OPENGL32.dll 静态导入 50 函数：wgl 上下文
+//!   族/固定管线状态族/顶点数组路径/读回面）——GL 后端的调用词汇表以此为界。
+//!
+//! 建模口径（RENDER.md「自有固定管线状态层 + 可替换后端」映射）：
+//! - 本模块只做**接口形状与槽位映射**：trait 方法面=已锚槽语义；未锚槽语义
+//!   （实参/返回/函数体未取证）只落槽位表与形状级标记，**不预设行为**。
+//! - GL 后端=活路径优先：wgpu 不表达的固定管线语义按**状态层等价重建**
+//!   （命令记录 [`gl::GlCall`] 为状态层等价物，非 wgpu 映射声明）。
+//! - D3D 后端=收口面就绪：槽映射表+形状（E-0174 三表对照），**不实现 D3D9
+//!   本体**（E-0142 适用范围明记「D3D9 后端实跑未证」）。
+//! - 槽位分类/表值全部可对活档字节复核（测试 `render_device_e0106`）。
+
+pub mod d3d_shape;
+pub mod gl;
+
+use crate::devchain::{self, BackendKind};
+
+pub use d3d_shape::{CGxDeviceD3d, D3dEvent};
+pub use gl::{CGxDeviceOpenGL, GlCall, SlotEvent};
+
+// ---------------------------------------------------------------------------
+// 槽位锚（E-0106 §⑪ + E-0142/E-0174 槽语义；只列有证据锚的槽）
+// ---------------------------------------------------------------------------
+
+/// 槽0（vt+0x00）：纹理上传。GL=`devchain::FN_GL_TEX_UPLOAD`（E-0046/E-0112
+/// 唯一入口，edge_clamp 读点 0x6f0eb6ba 在体内）；D3D=0x6f0f02b0（E-0174 表）。
+pub const SLOT_TEX_UPLOAD: usize = 0;
+/// 槽1（vt+0x04）：渲染状态 apply。GL=`devchain::STATE_APPLY`（E-0106 §⑨
+/// 槽1 switch 五态）；基表=占位桩 0x6f771134；D3D=0x6f0ef170。
+pub const SLOT_RENDER_STATE_APPLY: usize = 1;
+/// 槽3（vt+0x0c）：设备总装。GL=`devchain::FN_ASSEMBLE_BODY`（E-0022 单一数据
+/// 引用 0x6f95d96c 定案）；D3D=0x6f0ebf70（E-0174 callers 空=虚调定案）；
+/// 基表锚=`devchain::CGX_BASE_SLOT3_ASSEMBLE_PRE`（E-0018 总装前置）。
+pub const SLOT_ASSEMBLE: usize = 3;
+/// 槽5（vt+0x14）：模式重切换。GL=`devchain::FN_MODE_RETRY`（0x6f0e7670，
+/// "Unable to set graphics mode" 两轮重试）；D3D=0x6f0ec050（模式重应用，
+/// E-0174 GL 槽5 对偶）；基表=0x6f0e5050（= `devchain::FN_MODE_COPY_TO_DEV`）。
+pub const SLOT_MODE_RESWITCH: usize = 5;
+/// 槽7（vt+0x1c）：gamma。基表=存值器（`devchain::GAMMA_SETTER`，存
+/// this+0xd8）；派生覆写=应用体（GL=`devchain::GAMMA_APPLY_BODY` 0x6f0e7750 /
+/// D3D=`devchain::GAMMA_SECOND_BODY` 0x6f0ec0d0——双后端同槽分工，E-0175 E3）。
+/// 公开入口=`devchain::GAMMA_PUBLIC_THUNK`（单例 vt+0x1c 直达派生槽7）。
+pub const SLOT_GAMMA: usize = 7;
+/// 槽15（vt+0x3c）：清屏色落点。三表同址 0x6f0e66f0（E-0174 三表同值）；
+/// callers（`devchain::FN_CLEAR_RELAY` 0x6f0e3790 单参转发）均传
+/// `devchain::CLEAR_COLOR` 0xff000000（E-0142 事实C）。体语义未开。
+pub const SLOT_CLEAR: usize = 15;
+/// 槽17（vt+0x44）：帧调度（基=`devchain::CGX_BASE_SLOT17_FRAME_SCHED`
+/// FUN_6f0e65a0，E-0018 消费槽）vs 帧呈现（GL=0x6f0f0cc0 wglSwapLayerBuffers/
+/// D3D=0x6f0ed080）——基类调度/派生呈现分工（E-0106 §⑪）。
+pub const SLOT_FRAME: usize = 17;
+
+/// 槽内偏移：`vt + slot*4`（0x18B 虚表槽步进）。
+pub fn slot_offset(slot: usize) -> u32 {
+    (slot * 4) as u32
+}
+
+// ---------------------------------------------------------------------------
+// 三表 45 槽（E-0174 摘要「D3 CGxDeviceD3d vtable 45 槽对照」机械转录；
+// GL 列不重复落码——消费 devchain::OGL_VTABLE_SLOTS；活档复核见测试）
+// ---------------------------------------------------------------------------
+
+/// CGxDevice 基表 45 槽（base 列；E-0174 摘要对照表转录；占位桩=0x6f771134）。
+pub const BASE_VTABLE_SLOTS: [u32; 45] = [
+    0x6f0e_5580, // 0
+    0x6f77_1134, // 1  占位桩
+    0x6f0e_4ba0, // 2
+    0x6f0e_4f10, // 3  总装前置（E-0106 基表锚）
+    0x6f0e_4f60, // 4
+    0x6f0e_5050, // 5  =devchain::FN_MODE_COPY_TO_DEV（E-0174 对照注）
+    0x6f0e_5040, // 6
+    0x6f0e_50a0, // 7  gamma 存值器（=devchain::GAMMA_SETTER，E-0106 基表锚）
+    0x6f0e_50c0, // 8
+    0x6f77_1134, // 9  占位桩
+    0x6f0e_50d0, // 10
+    0x6f0e_5010, // 11
+    0x6f77_1134, // 12 占位桩
+    0x6f77_1134, // 13 占位桩
+    0x6f77_1134, // 14 占位桩
+    0x6f0e_66f0, // 15 清屏色落点（三表同值）
+    0x6f0e_6570, // 16
+    0x6f0e_65a0, // 17 帧调度（E-0106 基表锚）
+    0x6f0e_71d0, // 18
+    0x6f0e_7100, // 19
+    0x6f0e_71a0, // 20
+    0x6f0e_7230, // 21
+    0x6f0e_70e0, // 22
+    0x6f0e_7140, // 23
+    0x6f0e_7050, // 24
+    0x6f0e_7030, // 25
+    0x6f0e_5bc0, // 26
+    0x6f0e_5bd0, // 27
+    0x6f0e_5ba0, // 28
+    0x6f0e_5c30, // 29
+    0x6f0e_5c50, // 30
+    0x6f0e_5bf0, // 31
+    0x6f0e_5c40, // 32
+    0x6f0e_5690, // 33
+    0x6f0e_5660, // 34
+    0x6f0e_5760, // 35
+    0x6f0e_5140, // 36
+    0x6f0e_57e0, // 37
+    0x6f0e_5840, // 38
+    0x6f0e_5970, // 39
+    0x6f0e_5990, // 40
+    0x6f0e_5980, // 41
+    0x6f0e_6980, // 42
+    0x6f0e_6ab0, // 43
+    0x6f77_1134, // 44 占位桩
+];
+
+/// 基表占位桩槽（0x6f771134=CRT 带 0x6f771125 栈 cookie 邻域公共桩；纯虚占位
+/// 嫌疑**未证**——E-0174 原话沿留）。
+pub const BASE_PLACEHOLDER_VA: u32 = 0x6f77_1134;
+pub const BASE_PLACEHOLDER_SLOTS: [usize; 6] = [1, 9, 12, 13, 14, 44];
+
+/// 三表同值槽（基类默认未覆写；D3D==GL==base）——E-0174「共享 12/45」。
+pub const SHARED_SLOTS: [usize; 12] = [10, 11, 15, 22, 24, 25, 33, 34, 35, 36, 37, 38];
+
+/// GL 沿用基表而 D3D 特化的槽（GL==base 且 D3D≠base）——E-0174 对照列。
+pub const GL_INHERIT_BASE_SLOTS: [usize; 3] = [39, 40, 41];
+
+/// 槽位分类（E-0174 三表对照定性）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotClass {
+    /// 三表同值——基类默认未覆写。
+    SharedDefault,
+    /// GL 沿用基表、D3D 特化。
+    GlInheritsBase,
+    /// 双后端各自特化（D3D≠GL；含基表为占位桩而被双后端覆写的槽）。
+    DerivedSpecialized,
+}
+
+/// 逐槽分类（E-0174 对照表；其余槽=相异槽 33/45 的余集）。
+pub fn slot_class(slot: usize) -> SlotClass {
+    if SHARED_SLOTS.contains(&slot) {
+        SlotClass::SharedDefault
+    } else if GL_INHERIT_BASE_SLOTS.contains(&slot) {
+        SlotClass::GlInheritsBase
+    } else {
+        SlotClass::DerivedSpecialized
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 后端选择器契约（E-0142 事实B 形状级；纯函数体=devchain 同源转发）
+// ---------------------------------------------------------------------------
+
+/// 后端选择（E-0142 选择器面形状级转发）：默认 D3D；`-opengl`（开关号 1，
+/// [`devchain::SW_OPENGL`]）或注册表 "Gfx OpenGL"≠0 → GL；`-d3d`（开关号 0）→
+/// 强制回 D3D。语义体= [`devchain::backend_select`]（零复制，单一事实源）。
+pub fn select_backend(sw_opengl: bool, sw_d3d: bool, reg_gfx_opengl: u32) -> BackendKind {
+    devchain::backend_select(sw_opengl, sw_d3d, reg_gfx_opengl)
+}
+
+/// 后端工厂身份（E-0142 事实A/E-0139）：GL=`devchain::FN_GL_FACTORY`
+/// （Ordinal_401(0xbfc,…,9)）；D3D=`devchain::FN_D3D_FACTORY`
+/// （Ordinal_401(0x1ef8,…,0x5c)）。
+pub fn backend_factory(kind: BackendKind) -> u32 {
+    match kind {
+        BackendKind::OpenGL => devchain::FN_GL_FACTORY,
+        BackendKind::D3d => devchain::FN_D3D_FACTORY,
+    }
+}
+
+/// 后端对象大小（E-0142 断言串分配器实参）：GL=0xbfc / D3D=0x1ef8（字节）。
+pub fn backend_obj_size(kind: BackendKind) -> usize {
+    match kind {
+        BackendKind::OpenGL => devchain::GL_OBJ_SIZE,
+        BackendKind::D3d => devchain::D3D_OBJ_SIZE,
+    }
+}
+
+/// 后端派生表 VA：GL=`devchain::GL_VTABLE_VA`（0x6f95d960）；
+/// D3D=`d3d_shape::D3D_VTABLE_VA`（0x6f95d87c，E-0174 ctor imm32+COL 双源）。
+pub fn backend_vtable_va(kind: BackendKind) -> u32 {
+    match kind {
+        BackendKind::OpenGL => devchain::GL_VTABLE_VA,
+        BackendKind::D3d => d3d_shape::D3D_VTABLE_VA,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// CGxDevice trait 形状（槽语义→方法面；只展开有证据锚的槽位）
+// ---------------------------------------------------------------------------
+
+/// CGxDevice 接口形状（基表 `devchain::CGX_BASE_VTABLE_VA` 0x6f95d738 45 槽）。
+///
+/// 方法面只映射**有证据锚的槽语义**；45 槽中未锚槽（E-0106 未决「基表 45 槽
+/// 逐槽语义」沿留）不入 trait——其表值仍在 [`BASE_VTABLE_SLOTS`]/
+/// [`devchain::OGL_VTABLE_SLOTS`]/[`d3d_shape::D3D_VTABLE_SLOTS`] 三表全量。
+/// 占位参数的方法（`tex_upload`/`assemble`/`mode_reswitch`/`frame`）为**形状级
+/// 占位**：槽语义已锚（表值/调用面），实参与返回形状未取证，后续取证窗闭合后
+/// 扩签名——本 trait 不冒充任何未证行为。
+pub trait CGxDevice {
+    /// 后端身份（E-0142 双实现）。
+    fn kind(&self) -> BackendKind;
+
+    /// 槽0（vt+0x00）纹理上传。GL 活路径= [`devchain::FN_GL_TEX_UPLOAD`] 语义域
+    /// （E-0046 wrap/0x812f 扩展感知面在 `render::texture` 已产品化）；实参形状
+    /// 未取证——形状级占位。
+    fn tex_upload(&mut self);
+
+    /// 槽1（vt+0x04）渲染状态 apply：`switch(idx)` 五态（E-0106 §⑨ 定案；
+    /// 映射= [`devchain::render_state_op`]，值源=A 栈 this+0x52c+idx*0x14）。
+    /// GL/D3D 各自覆写（基表此槽=占位桩）。
+    fn render_state_apply(&mut self, idx: u32);
+
+    /// 槽3（vt+0x0c）设备总装（GL 总装体 0x6f0e74e0：GetDC→wglMakeCurrent→
+    /// 扩展探测→GL 初始态 E-0012/E-0018；D3D 总装体 0x6f0ebf70）。实参形状
+    /// 未取证——形状级占位。
+    fn assemble(&mut self);
+
+    /// 槽5（vt+0x14）模式重切换（GL=`devchain::FN_MODE_RETRY` 语义域；D3D=
+    /// 0x6f0ec050 模式重应用）。实参形状未取证——形状级占位。
+    fn mode_reswitch(&mut self);
+
+    /// 槽7（vt+0x1c）gamma：调用面=公开 thunk [`devchain::GAMMA_PUBLIC_THUNK`]
+    /// `(*单例→vt+0x1c)(gamma_f, force)`（E-0106 §⑩）。基表默认=存值器（仅存
+    /// this+0xd8）；派生覆写=epsilon 门+ramp 应用（GL/D3D，语义落 `gamma.rs`
+    /// 后续刀消费 E-0106 §⑩/E-0175）。
+    fn gamma_apply(&mut self, gamma_f: f32, force: bool);
+
+    /// 槽15（vt+0x3c）清屏色落点：单参（`devchain::CLEAR_SLOT`/`CLEAR_SLOT_OFF`
+    /// 转发面），callers 均传 0xff000000。体语义未开——实参面为证。
+    fn clear(&mut self, color: u32);
+
+    /// 槽17（vt+0x44）帧调度/呈现（基类调度 `FUN_6f0e65a0`：帧计数/时间源/
+    /// ≤4 场景 pass 虚调，E-0018；GL 派生=帧呈现 wglSwapLayerBuffers+截图分支，
+    /// E-0174 D1）。实参形状未取证——形状级占位。
+    fn frame(&mut self);
+}
