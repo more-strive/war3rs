@@ -24,6 +24,8 @@
 //! 第十一面 [`hostface`]（E-0094 余面：消息宿主面机制——槽3 基线转发/
 //! 运行期面 [`screenmgr`]（P1 线一刀③：CGlueMgr 运行期屏幕管理器——
 //! 控件运行体 [`ctrlrt`]（P1 线一刀④：八类控件契约→可交互控件——
+//! 事件链运行期 [`evtrt`]（P1 线一刀⑤：注册→fire→观察者→屏槽3→动作——
+//! 切屏/偏好应用全链 headless 模型）。
 //! 域A/域B 通知位/按下释放焦点悬停/槽60/61/66/67 通知与传播/槽3 点击）。
 //! 工厂链/SetScreen 状态机/延迟切屏闭环/首批四屏构建器）。
 //! 广播三族 31-33/上冒对 34-35/槽9 面/槽19 命中 walker/构建器装载路径/
@@ -40,6 +42,7 @@ pub mod cases;
 pub mod controls;
 pub mod evtchain;
 pub mod events;
+pub mod evtrt;
 pub mod gluemgr;
 pub mod bnet;
 pub mod hostface;

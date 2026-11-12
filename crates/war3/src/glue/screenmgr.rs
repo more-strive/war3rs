@@ -245,7 +245,8 @@ impl GlueMgr {
             .and_then(|s| s.as_mut())
     }
 
-    fn screen(&self, index: u8) -> Option<&ScreenObject> {
+    /// 屏对象只读访问（运行期消费面）。
+    pub fn screen(&self, index: u8) -> Option<&ScreenObject> {
         self.screens.get(index as usize).and_then(|s| s.as_ref())
     }
 
