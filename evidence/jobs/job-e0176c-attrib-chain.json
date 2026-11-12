@@ -1,0 +1,8 @@
+{
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f057225" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0573a5" } },
+  { "tool": "xrefs", "args": { "address": "0x6f059b00" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f14fe50", "0x6f701d50", "0x6f704ee0", "0x6f6f0260", "0x6f6edbc0", "0x6f6edbf0", "0x6f6fe860", "0x6f05a310"] } }
+ ]
+}

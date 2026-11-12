@@ -1,0 +1,10 @@
+{
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f027691" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f057470", "0x6f05f710"] } },
+  { "tool": "xrefs", "args": { "address": "0x6f057470" } },
+  { "tool": "xrefs", "args": { "address": "0x6f05f710" } },
+  { "tool": "read_bytes", "args": { "address": "0x6f95bca0", "length": 64 } },
+  { "tool": "read_bytes", "args": { "address": "0x6fb7dfec", "length": 64 } }
+ ]
+}

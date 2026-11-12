@@ -1,0 +1,12 @@
+{
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f059b48" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6edbd6" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6edc06" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f6fe8fa" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f707bc8" } },
+  { "tool": "xrefs", "args": { "address": "0x6f059a80" } },
+  { "tool": "xrefs", "args": { "address": "0x6f059af0" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f059a80", "0x6f059af0", "0x6f059b05", "0x6f6edaf0", "0x6f6ede80", "0x6f14fbd0", "0x6f14fb80", "0x6f14f3b0", "0x6f14fd80", "0x6f148ae0", "0x6f14a300", "0x6f14d570", "0x6f14b180", "0x6f6f0640", "0x6f704e90", "0x6f6fc9f0", "0x6f6ef3a0", "0x6f6ef4e0", "0x6f0d20d0", "0x6f0e05d0", "0x6f3ae8f0"] } }
+ ]
+}

@@ -1,0 +1,171 @@
+E-0176 OsGui 带外消费方归属 + EditBox IME 逐 WM 对应表 + 0x6f153 挂接链（窗己，2026-11-12）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+数据：e0176a..g 七 job 58 调用（零 isError，subject 逐份钉）；库内复用 e108d raw（E-0108，
+FUN_6f0af490/FUN_6f0b1120 两主体伪码不重复取证）；零桥=Game.dll 字节直读（RTTI/指示串/格式串）。
+
+==============================================================================
+【F1】OsGui 带外消费方归属定案 = WorldEdit/TextureUtilities 图标装备族（0x6f6ed-0x6f707 带）
+==============================================================================
+归属锚（引用 E-0046 在库定案）：六函数共同 callee FUN_6f6f0640=名字解析（拼 .tga/.blp 后缀
+  逐一尝试）→ FUN_6f6f0260=TGA/BLP 双格式装载器，PDB 断言锚
+  D:\BuildServer\3\work-git\warcraft3-repository\War3\Source\WorldEdit/TextureUtilities.cpp:0x2b3
+  已在 E-0046 档（raw out-20261110083414-job-9egq.json）。本刀零桥 RTTI 佐证：
+  0x6fb7dfec = .?AVCImVector@NTempest@@（后随 .?AVC2Vector@NTempest@@）= Storm stpl.h
+  模板容器的内存追踪类型名（Ordinal_401/403 申请/释放时传名）。
+带外消费方实为 6 主 + 4 辅（E-0128 六函数 xrefs 复核 + FUN_6f14fe50 两位新宿主）：
+
+  [六主函数（E-0128 未决②原名单）]
+  FUN_6f6eda30  尺寸取值(FUN_6f14a300=GetWindowRect)→向量缩容(FUN_6f0e05d0 w*h)
+               →FUN_6f14fbd0=STM_SETIMAGE(0x172) 静态控件图像清装。零直接 xref。
+  FUN_6f6edc20  FUN_6f6f0640 装载(名,出参两 CImVector)→FUN_6f0d20d0 缓冲拷贝
+               →FUN_6f14fd80=Tab 项图标（0x1305=TCM_GETITEMA {mask=2 TCIF_IMAGE}
+               /ImageList_Add/Replace(this+0x34)/0x1306=TCM_SETITEMA）。零直接 xref。
+  FUN_6f6edd30  256 色 RGBA：R=0xff 恒定，G/B/A=FUN_6f704e90→FUN_6f704ee0=rand() 范围
+               （随机色板）→FUN_6f14f3b0（0x441/0x442+ImageList）。零直接 xref。
+  FUN_6f6fd850  双字段对象 {this[0],this[1]} 条件清理：STM_SETIMAGE/FUN_6f14fb80
+               =BM_SETIMAGE(0xf7) 成对。零直接 xref。
+  FUN_6f7078b0  图标构造主体（2297B）：FUN_6f3ae8f0 向量拷贝→FUN_6f14a300 尺寸→
+               FUN_6f6fc9f0 扩容→FUN_6f0d20d0(w*4 stride)→FUN_6f14b180=BM_GETSTATE
+               (0xf2)==4(按下)谓词分流 FUN_6f6ef4e0("SelectedButtonOverlay" 皮肤色)
+               /FUN_6f6ef3a0 边框混色（/255.0 alpha 混合）→FUN_6f14fbd0/fb80 装备。
+               callers：FUN_6f6fe860 + FUN_6f707b40 体内。
+  FUN_6f707b40  FUN_6f6f0640 装载失败→FUN_6f148ae0(STM_SETIMAGE 清)；成功→
+               FUN_6f7078b0 构造装备。callers：FUN_6f6edbc0/6f6edbf0 双 33B 尾调包装。
+  [四辅体]
+  FUN_6f6edaf0(197B) 16x16 边框色图标构造（DAT_6fbede18←DAT_6fbeda0c 惰性首用）→
+               FUN_6f14fe50=TreeView 项图标（0x110c=TVM_GETITEMA{mask 0x22=
+               TVIF_IMAGE|TVIF_SELECTEDIMAGE}/ImageList_Add/Replace）。
+  FUN_6f6ede80(361B) FUN_6f6f0640 装载→FUN_6f0d20d0 拷贝（同类构造路径）。
+  FUN_6f6fe860(201B) 尺寸→FUN_6f6fe390→FUN_6f7078b0 装备包装。
+  FUN_6f6edbc0/6f6edbf0(各33B) FUN_6f707b40 双尾调包装。
+
+OsGui 包装层真签名（E-0128「GetStockObject/DeleteObject 薄包装」精化——各体含单一 GDI
+  IAT 调用但业务为控件图像装备原语）：
+  FUN_6f14fbd0/6f148ae0 = STM_SETIMAGE(0x172)：GetDC(this+0x14)→FUN_6f150e30
+    (CreateDIBitmap)→SendMessageA(0x172)→旧句柄 DeleteObject→ReleaseDC（fbd0 另带
+    GetWindowRect 尺寸出参+末虚调 vt+0xc）；
+  FUN_6f14fb80 = BM_SETIMAGE(0xf7)——**E-0146 未决⑤（COsImageButton 槽0 的 0xf7）收口**；
+  FUN_6f14f3b0 = 0x441/0x442 消息对+ImageList_Add/Replace+FUN_6f1523c0 掩码；
+  FUN_6f14fd80 = TCM_GETITEMA(0x1305)/TCM_SETITEMA(0x1306)+ImageList；
+  FUN_6f14fe50 = TVM_GETITEMA(0x110c)+ImageList_GetImageCount/Add/Replace；
+  FUN_6f14a300 = GetWindowRect 宽高出参；FUN_6f14d570 = GetSysColor{0→0xf,1→5,2→0x11}
+    →RGBA(alpha 0xff)；FUN_6f14b180 = BM_GETSTATE(0xf2)==4。
+  0x441/0x442 不在 winuser/commctrl 标准值表（0x172/0xf7/0xf2/0x1305/0x1306/0x110c 均与
+  公开常量对合）——以数值记录为未决（自定义控件消息候选）。
+
+==============================================================================
+【F2】EditBox 族 IME 面：槽24/68 逐 WM 对应表（E-0128 未决③收口；两主体伪码取自 E-0108
+  库内 raw e108d，逐参复核 E-0108 摘要记载全成立；两子体/三小体本刀补证）
+==============================================================================
+事件布局（伪码实参）：msg=*(事件+0x10)、wParam=*(事件+0x14)、flags=*(事件+0x18)、
+  codepage=*(事件+0x1c)；this 偏移=4×in_ECX[n]。
+
+槽24 FUN_6f0af490（763B，CEditBox.cpp 带）switch(msg) 全表：
+  0x51   → vt+0x110（=槽68 IME 指示刷新）。引擎自定义事件常量（非文档 WM）。
+  0x10d  → this+0x258 子件 vt+0xd0 隐；this+0x248=0；this+0x25c 子件 vt+0xd4 显。
+  0x10e  → this+0x258 vt+0xd4 显；this+0x244=0；this+0x248=(0.0<this+0x240)；
+           this+0x264/+0x268/+0x26c 三子件 vt+0xd0 隐（0x10e 组 E-0108 未记的补充）。
+  0x10f  = WM_IME_COMPOSITION → hwnd=FUN_6f14d670()、himc=ImmGetContext(hwnd)，非 0 则：
+           · flags&0x800(GCS_RESULTSTR)：ImmGetCompositionStringA(0x800,512B)→
+             MultiByteToWideChar(+0x1c) 逐 wchar FUN_6f0b0060（逐字符入编辑框）→
+             FUN_6f0aa130(&DAT_6f950d90 空串)（清组字显示）；
+           · flags&8(GCS_COMPSTR)：ImmGetCompositionStringA(8,512B)→
+             MultiByteToWideChar→FUN_6f04fbf0(wstr,0x100,0,0)（格式化）→
+             FUN_6f0aa130(组串)（组字显示）；
+           · ImmReleaseContext；flags&0x80(GCS_CURSORPOS) → FUN_6f0b0770(事件,hwnd)。
+  0x281  = WM_IME_SETCONTEXT → this+0x20c = wParam；vt+0x110（槽68）；FUN_6f0ae8e0(0)。
+  0x282  = WM_IME_NOTIFY → switch(wParam)：
+           {3,5}(IMN_CHANGECANDIDATE/IMN_OPENCANDIDATE)→FUN_6f0afe20(flags,codepage)
+             候选列表体；返非 0 → this+0x26c/+0x268 子件 vt+0xd4 显+FUN_6f0ae8e0(0)；
+           {4}(IMN_CLOSECANDIDATE)→this+0x268/+0x26c 子件 vt+0xd0 隐；
+           {6,8}(IMN_SETCONVERSIONMODE/IMN_OPENSTATUSWINDOW)→vt+0x110+FUN_6f0ae8e0(0)。
+  default→FUN_6f771125（security cookie 尾）。
+
+槽68 FUN_6f0b1120（249B，无 switch——IME 指示刷新体）：
+  FUN_6f0be360(1)==0 → this+0x260 子件 vt+0xd0 隐，返；
+  himc=ImmGetContext(FUN_6f14d670())；ImmGetOpenStatus；
+  this+0x20c≠0 且开 → ImmGetConversionStatus→this+0x208=mode&1（西文/原生位）；
+    GetACP switch：0x3a4(932)→DAT_6f95bca0=『日本語』/ 0x3a8(936)、0x3b6(950)→
+    DAT_6f95bcb4=『漢』/ 0x3b5(949)→DAT_6f95bcac=『한글』/ default→DAT_6f950d90 空串
+    →FUN_6f0aa130 设串+this+0x260 子件 vt+0xd4 显+ImmReleaseContext；
+  否则 → FUN_6f0aa130(空串)+this+0x260 vt+0xd0 隐。
+  指示串内容级收口 E-0108（实读字节：日本語 9B+NULL/한글 6B+NULL/漢 3B+NULL）。
+
+子体 FUN_6f0afe20（576B，候选列表页化拉取；CEditBox.cpp:0x53b/0x55a/0x55b/0x585）：
+  lParam 最低置位位→候选列表号；ImmGetCandidateListA 尺寸问→Ordinal_401 申请→拉取；
+  dwPageSize==0 → ImmNotifyIME(0x17=NI_SETCANDIDATE_PAGESIZE, idx, 9)（页大小 9）；
+  选中页≠当前页 → ImmNotifyIME(0x16=NI_SETCANDIDATE_PAGESTART, idx, start) 重拉；
+  页循环：MultiByteToWideChar(codepage)→FUN_6f04fbf0→Ordinal_578(『%i: 』@0x6f95be08,
+  序号)→Ordinal_503 追加（『\n』@0x6f95be10）→FUN_6f0aa130(整页文本)。
+子体 FUN_6f0b0770（757B，组字子句定位；CEditBox.cpp:0x3c7/0x3d1/0x3ff/0x446/0x447）：
+  ImmGetCompositionStringA(0x80=GCS_CURSORPOS 尺寸问)/(0x20=GCS_COMPCLAUSE)；
+  子句偏移数组找光标所在子句→this+0x214/0x218=FUN_6f0a9a50 计量宽（全串/子句段）；
+  this+0x264 子件 vt+0xd4 显+vt+0x108（槽66）重排；无子句→三子件 vt+0xd0 隐。
+
+AssociateContext 三小体（本刀伪码定案，E-0128 事实②计数收口）：
+  FUN_6f1534e0(21B) DAT_6fbdab94 = ImmAssociateContext(FUN_6f14d670(), NULL)
+            ——摘除并存旧 HIMC；唯一 caller 位 0x6f059af0。
+  FUN_6f153280(43B) DAT_6fbdaa14=this（活动 EditBox 全局）；this≠0 →
+            ImmAssociateContext(hwnd, DAT_6fbdab94)（重挂）；=0 →挂 NULL；
+            带内五点 0x6f0aedb1/0x6f0af405/0x6f0af485/0x6f0afb50/0x6f0afba5
+            （=槽25/26/27/43/44 体，E-0108 摘要互证）。
+  FUN_6f153260(28B) ImmAssociateContextEx(FUN_6f14d670(), NULL, 0x10=
+            IACE_IGNORENOCONTEXT)；caller=FUN_6f059a80（10B）。
+
+==============================================================================
+【F3】0x6f153 带归属 + 三小体挂接链（E-0128 未决④收口：caller 0x6f059a80 非屏——
+  输入子系统关机链）
+==============================================================================
+带归属：0x6f153xxx = W32 输入/消息泵原语带（search_procedures 全枚举 24 体：第二泵
+  FUN_6f1532b0/环 FUN_6f15336e、环形队列 0x6f1535a0/620/640/651/6d0〔E-0094/E-0104/
+  E-0137〕、输入回调 FUN_6f153710〔E-0142〕、IMM 三原语 260/280/4e0、sprintf 薄包装
+  0x6f153e10〔E-0077〕、死码 0x6f153fc0〔E-0150〕、210/490/510/550/650/700/db0/df0/
+  e30/e60/ea0/f50/f60/f70/fb0）。
+
+挂接链四条（全静态 caller 位闭合）：
+  ① 启动摘除：主运行段（E-0039：0x6f028064..0x6f0280d3）@0x6f028096 call
+     FUN_6f057390(2,0)（五连 FUN_6f056a60→FUN_6f058a50→FUN_6f05b2a0→
+     thunk_FUN_6f1534e0→尾跳 FUN_6f05e410）→ ImmAssociateContext(hwnd,NULL) 存旧 HIMC。
+  ② 关机禁用：FUN_6f027660（155B 关机序列，E-0161 已记；callers 0x6f02805c/0x6f02984a；
+     内含 FUN_6f023c60 偏好拆除+s___AUCachedDisplayMode___ 释放+Ordinal_470）→
+     FUN_6f057220（五连 FUN_6f05e110→FUN_6f059a80→FUN_6f05ae80→FUN_6f058a30→
+     FUN_6f056a10）→ FUN_6f059a80（10B：FUN_6f153260+FUN_6f05a4a0）→
+     ImmAssociateContextEx(hwnd,NULL,IACE_IGNORENOCONTEXT)。
+  ③ 焦点重挂：EditBox 带内五点直呼 FUN_6f153280（this=活动 EditBox→重挂/摘挂）。
+  ④ 第二泵驱动（E-0094「外框宿主未逐参」收口）：宿主=FUN_6f059b00（147B；this==0 →
+     Ordinal_465(0x57) 断言；while FUN_6f1532b0(三出参)≠0 → FUN_6f05a310=事件分派体
+     switch(edx) case 0..0xd→FUN_6f059d70/6f059dc0/6f05a2a0/6f059e40/6f05a270/〔5:
+     FUN_6f059890 钩子(DAT_6fbb88ec，E-0039 0x6f05b70 写)→thunk_FUN_6f05e730+*out=1〕/
+     6f059e10/6f059e90/6f059f00/6f059f70/6f05a060/6f05a1f0/6f05a0e0/6f05a160…）；
+     callers：FUN_6f057470（逐窗模态泵包装：in_ECX&7 索引窗表 DAT_6fbb8888+idx*0xc
+     链匹配 +0xc==id）+ FUN_6f05f710（564B 引擎主循环：Ordinal_578『Engine %x』
+     GetCurrentThreadId 线程名+FUN_6f159b00；等待环 FUN_6f158940/GetTickCount/0x102 路径
+     →FUN_6f0603b0 主泵〔E-0164〕→窗口对象+0x44&2 时 FUN_6f059b00；callers
+     0x6f05e61b/0x6f05e71c）。FUN_6f057470 唯一 caller 位 0x6f2b5015 →宿主
+     FUN_6f2b4fd0（160B 逐帧更新体：帧时累加 DAT_6fbe5378/0x6fbe537c+泵+present 判定
+     FUN_6f0e2df0→FUN_6f145880）；其 callers 0x6f2b35a7+0x6f2bd94a/0x6f2bd954
+     （cinematic/CLoading 带邻址）——第二泵消费面=装载/过场逐帧路径。
+
+==============================================================================
+【未决沿留/新增】
+==============================================================================
+① 0x441/0x442 控件消息语义（FUN_6f14f3b0 内；自定义消息候选，以数值记录）。
+② 六主+四辅零直接 xref 的动态调用机制（vtable/函数表位未扫——与 FUN_6f153651〔E-0094〕
+   同为动态指针调用形态）。
+③ FUN_6f153710 逐消息表（E-0142 未决③沿承，归泵面线）。
+④ FUN_6f05a310 case 0xe 起截断段（本刀 14 case 在案，全 case 域未穷尽）。
+⑤ FUN_6f2b4fd0 三 caller 宿主逐体归属（0x6f2b35a7/0x6f2bd94a 邻址推断 cinematic/
+   CLoading 带，未逐体定名）。
+⑥ FUN_6f05a4a0/FUN_6f05e110/FUN_6f05ae80/FUN_6f058a30/FUN_6f056a10 等五连成员逐体
+   （本刀仅链位闭合，体语义未开）。
+
+【互证】E-0128（未决②③④收口）/E-0108（槽24/68 摘要逐项复核成立+0x10e 补充+指示串
+  内容级收口）/E-0046（WorldEdit/TextureUtilities.cpp 归属锚）/E-0146（未决⑤ 0xf7=
+  BM_SETIMAGE 收口；FUN_6f14d670 三态 hwnd 锚复用）/E-0039（主运行段 0x57390(2,0) 记载
+  与启动摘除链对合）/E-0094/E-0104/E-0137（第二泵/环形队列机械层——宿主与消费面本刀
+  补全）/E-0161（FUN_6f027660=关机序列、FUN_6f023c60=偏好拆除复证）/E-0164（主泵
+  callers=0x6f05f710——宿主体本刀定案）/E-0142（0x6f153710 输入回调同带）。
+
+【投递清单】7 job 58 调用（a=23/b=8/c=11/d=5/e=6/f=3/g=2）零 isError；
+  raw 见 evidence/raw/out-20261112{030857,031451,031840,032045,032344,032608,032647}-
+  e0176{a..g}-*.json；库内复用 out-20261111084901-e108d-popupedit-yqlf.json（E-0108）。
