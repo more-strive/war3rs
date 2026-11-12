@@ -145,7 +145,8 @@ pub fn lex(dfa: &Dfa, data: &[u8]) -> Result<FrontendLex, FrontendError> {
                     return Err(err(line_of(start), FrontendErrorKind::UnterminatedString));
                 }
                 let inner = &data[start + 1..start + m.len - 1];
-                let s = str::from_utf8(inner).map_err(|_| err(line_of(start), FrontendErrorKind::InvalidUtf8))?;
+                let s = str::from_utf8(inner)
+                    .map_err(|_| err(line_of(start), FrontendErrorKind::InvalidUtf8))?;
                 tokens.push((Token::Str(s.to_owned()), line_of(start)));
             }
             classes::INT_DEC | classes::INT_HEX | classes::INT_OCT | classes::FLOAT => {
@@ -166,15 +167,17 @@ pub fn lex(dfa: &Dfa, data: &[u8]) -> Result<FrontendLex, FrontendError> {
                     b'}' => Token::RBrace,
                     b',' => Token::Comma,
                     b => {
-                        return Err(err(
-                            line_of(start),
-                            FrontendErrorKind::UnexpectedByte(b),
-                        ));
+                        return Err(err(line_of(start), FrontendErrorKind::UnexpectedByte(b)));
                     }
                 };
                 tokens.push((t, line_of(start)));
             }
-            other => return Err(err(line_of(start), FrontendErrorKind::ClassOutsideLadder(other))),
+            other => {
+                return Err(err(
+                    line_of(start),
+                    FrontendErrorKind::ClassOutsideLadder(other),
+                ))
+            }
         }
     }
     Ok(FrontendLex {

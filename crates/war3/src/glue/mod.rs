@@ -22,12 +22,6 @@
 //! 第十面 [`evtchain`]（E-0101 控件事件号起源链：注册对三步链→观察者绑定→
 //! fire 守卫→屏槽3 派发 + 槽7 激活/槽66 可见性传播机制模型）。
 //! 第十一面 [`hostface`]（E-0094 余面：消息宿主面机制——槽3 基线转发/
-//! 运行期面 [`screenmgr`]（P1 线一刀③：CGlueMgr 运行期屏幕管理器——
-//! 控件运行体 [`ctrlrt`]（P1 线一刀④：八类控件契约→可交互控件——
-//! 事件链运行期 [`evtrt`]（P1 线一刀⑤：注册→fire→观察者→屏槽3→动作——
-//! 切屏/偏好应用全链 headless 模型）。
-//! 域A/域B 通知位/按下释放焦点悬停/槽60/61/66/67 通知与传播/槽3 点击）。
-//! 工厂链/SetScreen 状态机/延迟切屏闭环/首批四屏构建器）。
 //! 广播三族 31-33/上冒对 34-35/槽9 面/槽19 命中 walker/构建器装载路径/
 //! 槽14 覆写三例）。
 //! 2026-11-12 消费窗线三追加：[`cases`] 第十二面（E-0192/E-0167 消费——
@@ -36,21 +30,27 @@
 //! （E-0118 case 语义摘要消费）、[`netglue`] 第十三面（E-0109 事实⑥×
 //! keybodies 两屏 case→分发体逐语义+E-0200 全谱名表）、[`builders`]
 //! 追加段（E-0188/E-0168——CTextFrame 42 站→38 宿主逐屏落名）。
+//! 运行期面 [`screenmgr`]（P1 线一刀③：CGlueMgr 运行期屏幕管理器——
+//! 工厂链/SetScreen 状态机/延迟切屏闭环/首批四屏构建器）。
+//! 控件运行体 [`ctrlrt`]（P1 线一刀④：八类控件契约→可交互控件——
+//! 域A/域B 通知位/按下释放焦点悬停/槽60/61/66/67 通知与传播/槽3 点击）。
+//! 事件链运行期 [`evtrt`]（P1 线一刀⑤：注册→fire→观察者→屏槽3→动作——
+//! 切屏/偏好应用全链 headless 模型）。
 
+pub mod bnet;
 pub mod builders;
 pub mod cases;
 pub mod controls;
-pub mod evtchain;
+pub mod ctrlrt;
 pub mod events;
 pub mod evtrt;
+pub mod evtchain;
 pub mod gluemgr;
-pub mod bnet;
 pub mod hostface;
 pub mod netglue;
 pub mod overrides;
 pub mod screenmgr;
 pub mod setscreen;
-pub mod ctrlrt;
 pub mod vtables;
 
 use crate::pe::PeImage;

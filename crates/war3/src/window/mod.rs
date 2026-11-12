@@ -9,8 +9,8 @@
 //! - [`wndproc`]：双 wndproc 消息处理契约（E-0099：主窗/BlizPlay raw 逐行转录）。
 
 pub mod backend;
-pub mod cursor;
 pub mod contract;
+pub mod cursor;
 pub mod dispatch;
 pub mod input;
 pub mod recording;
