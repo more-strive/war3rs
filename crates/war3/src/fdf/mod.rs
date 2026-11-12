@@ -26,6 +26,7 @@ pub mod layout;
 pub mod lexer;
 pub mod native;
 pub mod registry;
+pub mod slot55;
 pub mod tree;
 pub mod value;
 
