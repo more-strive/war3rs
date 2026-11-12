@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0174 b——D2 CreateWindowExA 另四处归属（E-0012 未决）：0x6f0ec800（E-0130 未决⑤ BlizzardCursor.cur 第二引用）/0x6f14a880/0x6f14d380/0x6f1510d0 四体反编译+callers",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0ec800"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0ec800"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f14a880"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f14a880"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f14d380"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f14d380"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f1510d0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f1510d0"}}
+ ]
+}

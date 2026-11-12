@@ -1,0 +1,205 @@
+# E-0174 F-G1-RES G1 设备链静态残项七项收口（窗丁，2026-11-12）
+# 目标：Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（探针断言 PASS）
+# raw（入 evidence/raw/，sha256 前 16 位）：
+#   out-20261112030754-e0174a-frame-d3dcallers-kcl8.json 7d5d8478af9bcee7
+#   out-20261112030808-e0174b-createwindow4-f10q.json 4280ae027f36c953
+#   out-20261112030819-e0174c-d3dvtable-gfx-modecache-8gk5.json d72f40db308f3959
+#   out-20261112030824-e0174e-msg-gates-0iss.json 1ee7a1207293b0cb
+#   out-20261112031412-e0174d-d3dvt-accessors-g5sj.json 5b5d353337c9b373
+#   out-20261112031651-e0174f-d3dvt-dump-tail-6pbk.json 563b9b2c469ed6c5
+# jobs: evidence/jobs/job-e0174{a,b,c,d,e,f}-*.json；桥=Ghidra 12.1.4 共享热会话
+
+## [A] D1 FUN_6f0e65a0 内部帧管线两内层体（E-0018「未开」收口）
+- FUN_6f0e5cf0=CGxTex* 指针数组重分配器（thiscall，this={+0 容量,+4 保留计数,+8 基址}）：
+  Ordinal_405(旧基,容量*4,"_PAVCGxTex_"@0x6fb7e444) 扩容→失败 Ordinal_401 落新+旧区 min 拷贝+Ordinal_403 释放旧；
+  callers={0x6f0e5a40,0x6f0e6010,0x6f0e65a0,0x6f0e6880,0x6f0e6980,0x6f0e6b40}（帧调度体+渲染带五点）。
+  ⇒ FUN_6f0e65a0 尾段 uVar4 对齐扩容=帧管线纹理批缓冲（CGxTex* 槽位表）容量调整。
+- FUN_6f0e5b40=帧统计滚动体（唯一 caller=FUN_6f0e65a0 收尾）：this+0x54..0x70 八 dword 下移至
+  +0x34..0x50（历史帧块←当前帧块）并清零源；+0x58←+0x38。当前/历史双块布局定案。
+- 伪码全文：
+### FUN_6f0e5cf0
+"\r\nvoid FUN_6f0e5cf0(uint param_1)\r\n\r\n{\r\n  uint uVar1;\r\n  uint uVar2;\r\n  uint uVar3;\r\n  uint *in_ECX;\r\n  undefined4 *puVar4;\r\n  \r\n  uVar1 = in_ECX[2];\r\n  *in_ECX = param_1;\r\n  uVar2 = Ordinal_405(uVar1,param_1 * 4,s__PAVCGxTex___6fb7e444,0xfffffffe,0x10);\r\n  in_ECX[2] = uVar2;\r\n  if (uVar2 == 0) {\r\n    uVar2 = Ordinal_401(param_1 * 4,s__PAVCGxTex___6fb7e444,0xfffffffe,0);\r\n    in_ECX[2] = uVar2;\r\n    if (uVar1 != 0) {\r\n      uVar2 = in_ECX[1];\r\n      if (param_1 < in_ECX[1]) {\r\n        uVar2 = param_1;\r\n      }\r\n      uVar3 = 0;\r\n      if (uVar2 != 0) {\r\n        do {\r\n          puVar4 = (undefined4 *)(in_ECX[2] + uVar3 * 4);\r\n          if (puVar4 != (undefined4 *)0x0) {\r\n            *puVar4 = *(undefined4 *)(uVar3 * 4 + uVar1);\r\n          }\r\n          uVar3 = uVar3 + 1;\r\n        } while (uVar3 < uVar2);\r\n      }\r\n      Ordinal_403(uVar1,s__PAVCGxTex___6fb7e444,0xfffffffe,0);\r\n    }\r\n  }\r\n  return;\r\n}\r\n\r\n"
+
+### FUN_6f0e5b40
+"\r\nvoid FUN_6f0e5b40(void)\r\n\r\n{\r\n  undefined4 *puVar1;\r\n  int in_ECX;\r\n  int iVar2;\r\n  \r\n  iVar2 = 8;\r\n  puVar1 = (undefined4 *)(in_ECX + 0x54);\r\n  do {\r\n    puVar1[-8] = *puVar1;\r\n    *puVar1 = 0;\r\n    iVar2 = iVar2 + -1;\r\n    puVar1 = puVar1 + 1;\r\n  } while (iVar2 != 0);\r\n  *(undefined4 *)(in_ECX + 0x58) = *(undefined4 *)(in_ECX + 0x38);\r\n  return;\r\n}\r\n\r\n"
+
+callers 0x6f0e5cf0: ["0x6f0e5a40", "0x6f0e6010", "0x6f0e65a0", "0x6f0e6880", "0x6f0e6980", "0x6f0e6b40"]
+callers 0x6f0e5b40: ["0x6f0e65a0"]
+
+## [B] D2 CreateWindowExA 另四处归属（E-0012 未决收口）
+| 站点 | 定名 | 证据要点 | callers |
+|---|---|---|---|
+| 0x6f0ec800 | CGxDeviceD3d 主窗创建 | RegisterClassExA "Warcraft III"(style 0x20/图标 WAR3_ICO 表/光标 BlizzardCursor.cur→回退 0x7f00——E-0130 未决⑤ 第二引用收口)；wndproc=FUN_6f0eca00（区别主窗 FUN_6f0e7e50）；窗口化 style 0x6cf0000/ex 0x40008，全屏 0x86080000/ex 0x40000 | 0x6f0ebf70（CGxDeviceD3d 总装）|
+| 0x6f14a880 | OsGui 控件窗口工厂 | 分类样式表 &DAT_6f962130/&DAT_6f962188（param_2=类别 idx）+flags 位→WS 位映射（1→0x40000/2→0x100000/4→0x200000/0x10→0x800000/0x20→ex 0x20/8→去 WS_CHILD）+switch(类别)；this={+0xc 菜单,+0x10 类别,+0x4 flags,+0x24=1,+0x30=-1} | 0x6f146790/0x6f1467d0（OsGui 带包装）|
+| 0x6f14d380 | BlockingWindow 全屏阻断窗 | 类 "BlockingWindow"（WNDCLASSA/wndproc FUN_6f1485b0/hInst=DAT_6fbda9c8）+style 0x91000000+桌面矩形尺寸；单例守卫 DAT_6fbda9a4+注册位 DAT_6fbda9a0 | 0x6f028b50（首配向导）/0x6f2a2160（E-0149 视频偏好应用体）|
+| 0x6f1510d0 | Win32 tooltip 辅助窗 | "tooltips_class32" style 0x80000003；TTM_SETMAXTIPWIDTH(0x418)=300+TTM_ACTIVATE(0x401,DAT_6fb66fa0) | 0x6f14a5a0(25B)/0x6f151ae0(22B) OsGui 带 thunk |
+- 0x6f028b50=视频首配向导（新证）：偏好 id 0x48==0（未配置）→FUN_6f14d380 阻断窗→读偏好 0x10..0x14 五项→
+  FUN_6f0e3210(&DAT_6f950d90,0,…)（E-0022 引擎初始化总入口/BlizPlay 链）→FUN_6f0e3360→FUN_6f14dc60/6f14de20→FUN_6f025a70(0x48,1) 写已配置标记。
+### FUN_6f028b50 伪码
+"\r\nvoid FUN_6f028b50(void)\r\n\r\n{\r\n  int local_124;\r\n  undefined1 local_120 [4];\r\n  undefined1 local_11c [4];\r\n  undefined1 local_118 [4];\r\n  undefined1 local_114 [4];\r\n  undefined1 local_110 [264];\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  FUN_6f023e00();\r\n  local_124 = 0;\r\n  FUN_6f023ed0(0x48,&local_124);\r\n  if (local_124 == 0) {\r\n    FUN_6f14d380();\r\n    FUN_6f2a2010(0x104);\r\n    FUN_6f023ed0(0x10,local_120);\r\n    FUN_6f023ed0(0x11,local_11c);\r\n    FUN_6f023ed0(0x12,local_118);\r\n    FUN_6f023ed0(0x13,local_114);\r\n    FUN_6f023ed0(0x14,local_110);\r\n    FUN_6f0e3210(&DAT_6f950d90,0,local_120);\r\n    FUN_6f0e3360();\r\n    FUN_6f14dc60();\r\n    FUN_6f14de20();\r\n    FUN_6f025a70(0x48,1);\r\n  }\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+
+## [C] D3 CGxDeviceD3d vtable 45 槽对照（E-0142 未决①收口）
+- vtable=0x6f95d87c（ctor 0x6f0e80f8 `MOV [ESI],0x6f95d87c` 字节断言；表头-4 COL=0x6fa708ac→TD=0x6fb7e484 名串 .?AVCGxDeviceD3d@@）
+- xrefs(0x6f95d87c)={0x6f0e80f8(ctor),0x6f0e8310(析构带写回)}；表尾邻接 0x6f95d930=格式表 DAT_6f95d930 首项 0x16 断言 PASS。
+- 三表对照（基 0x6f95d738/GL 0x6f95d960/D3D 0x6f95d87c；GL 与 E-0106 在库 45 槽逐值等断言 PASS）：
+| 槽 | base | GL | D3D | 分类 |
+|---|---|---|---|---|
+| 0 | 0x6f0e5580 | 0x6f0eb600 | 0x6f0f02b0 | 双后端各自特化 |
+| 1 | 0x6f771134 | 0x6f0ea310 | 0x6f0ef170 | 双后端各自特化 |
+| 2 | 0x6f0e4ba0 | 0x6f0e88d0 | 0x6f0e8320 | 双后端各自特化 |
+| 3 | 0x6f0e4f10 | 0x6f0e74e0 | 0x6f0ebf70 | 双后端各自特化 |
+| 4 | 0x6f0e4f60 | 0x6f0e7600 | 0x6f0ebff0 | 双后端各自特化 |
+| 5 | 0x6f0e5050 | 0x6f0e7670 | 0x6f0ec050 | 双后端各自特化 |
+| 6 | 0x6f0e5040 | 0x6f0e7650 | 0x6f0ec030 | 双后端各自特化 |
+| 7 | 0x6f0e50a0 | 0x6f0e7750 | 0x6f0ec0d0 | 双后端各自特化 |
+| 8 | 0x6f0e50c0 | 0x6f0e7880 | 0x6f0ec210 | 双后端各自特化 |
+| 9 | 0x6f771134 | 0x6f0e78a0 | 0x6f0ec230 | 双后端各自特化 |
+| 10 | 0x6f0e50d0 | 0x6f0e50d0 | 0x6f0e50d0 | 三表同值（基类默认未覆写） |
+| 11 | 0x6f0e5010 | 0x6f0e5010 | 0x6f0e5010 | 三表同值（基类默认未覆写） |
+| 12 | 0x6f771134 | 0x6f0f0a70 | 0x6f0ecc50 | 双后端各自特化 |
+| 13 | 0x6f771134 | 0x6f0e7440 | 0x6f0ecce0 | 双后端各自特化 |
+| 14 | 0x6f771134 | 0x6f0f0a30 | 0x6f0ecb40 | 双后端各自特化 |
+| 15 | 0x6f0e66f0 | 0x6f0e66f0 | 0x6f0e66f0 | 三表同值（基类默认未覆写） |
+| 16 | 0x6f0e6570 | 0x6f0f0bf0 | 0x6f0ed000 | 双后端各自特化 |
+| 17 | 0x6f0e65a0 | 0x6f0f0cc0 | 0x6f0ed080 | 双后端各自特化 |
+| 18 | 0x6f0e71d0 | 0x6f0f11d0 | 0x6f0eda00 | 双后端各自特化 |
+| 19 | 0x6f0e7100 | 0x6f0f1100 | 0x6f0ed510 | 双后端各自特化 |
+| 20 | 0x6f0e71a0 | 0x6f0f11b0 | 0x6f0ed940 | 双后端各自特化 |
+| 21 | 0x6f0e7230 | 0x6f0f12c0 | 0x6f0edc10 | 双后端各自特化 |
+| 22 | 0x6f0e70e0 | 0x6f0e70e0 | 0x6f0e70e0 | 三表同值（基类默认未覆写） |
+| 23 | 0x6f0e7140 | 0x6f0f1150 | 0x6f0ed840 | 双后端各自特化 |
+| 24 | 0x6f0e7050 | 0x6f0e7050 | 0x6f0e7050 | 三表同值（基类默认未覆写） |
+| 25 | 0x6f0e7030 | 0x6f0e7030 | 0x6f0e7030 | 三表同值（基类默认未覆写） |
+| 26 | 0x6f0e5bc0 | 0x6f0f17a0 | 0x6f0eea50 | 双后端各自特化 |
+| 27 | 0x6f0e5bd0 | 0x6f0f18d0 | 0x6f0eec20 | 双后端各自特化 |
+| 28 | 0x6f0e5ba0 | 0x6f0f1750 | 0x6f0ee9f0 | 双后端各自特化 |
+| 29 | 0x6f0e5c30 | 0x6f0f1a30 | 0x6f0eeda0 | 双后端各自特化 |
+| 30 | 0x6f0e5c50 | 0x6f0f1b60 | 0x6f0eeea0 | 双后端各自特化 |
+| 31 | 0x6f0e5bf0 | 0x6f0f1910 | 0x6f0eed00 | 双后端各自特化 |
+| 32 | 0x6f0e5c40 | 0x6f0f1a40 | 0x6f0eedb0 | 双后端各自特化 |
+| 33 | 0x6f0e5690 | 0x6f0e5690 | 0x6f0e5690 | 三表同值（基类默认未覆写） |
+| 34 | 0x6f0e5660 | 0x6f0e5660 | 0x6f0e5660 | 三表同值（基类默认未覆写） |
+| 35 | 0x6f0e5760 | 0x6f0e5760 | 0x6f0e5760 | 三表同值（基类默认未覆写） |
+| 36 | 0x6f0e5140 | 0x6f0e5140 | 0x6f0e5140 | 三表同值（基类默认未覆写） |
+| 37 | 0x6f0e57e0 | 0x6f0e57e0 | 0x6f0e57e0 | 三表同值（基类默认未覆写） |
+| 38 | 0x6f0e5840 | 0x6f0e5840 | 0x6f0e5840 | 三表同值（基类默认未覆写） |
+| 39 | 0x6f0e5970 | 0x6f0e5970 | 0x6f0ee6c0 | GL 沿用基表 |
+| 40 | 0x6f0e5990 | 0x6f0e5990 | 0x6f0ee890 | GL 沿用基表 |
+| 41 | 0x6f0e5980 | 0x6f0e5980 | 0x6f0ee810 | GL 沿用基表 |
+| 42 | 0x6f0e6980 | 0x6f0ebab0 | 0x6f0f09b0 | 双后端各自特化 |
+| 43 | 0x6f0e6ab0 | 0x6f0ebb00 | 0x6f0f0a00 | 双后端各自特化 |
+| 44 | 0x6f771134 | 0x6f0e8970 | 0x6f0e8620 | 双后端各自特化 |
+- 共享槽（D3D==GL）12/45，相异槽 33/45。
+- 基表 0x6f771134 占位槽=[1, 9, 12, 13, 14, 44]（CRT 带 0x6f771125 栈 cookie 邻域公共桩，纯虚占位嫌疑未证；GL/D3D 均另覆写）。
+- 槽17 三值：base=0x6f0e65a0 帧调度（E-0106 锚）/GL=0x6f0f0cc0 帧呈现/D3D=0x6f0ed080——基表槽17 锚与在库记载对合。
+- 槽锚互证：D3D 槽3=0x6f0ebf70 总装（callers 空=虚调定案）/槽5=0x6f0ec050 模式重应用（GL 槽5=0x6f0e7670 对偶）/
+  槽7=0x6f0ec0d0 gamma 第二应用体（E-0106；GL 槽7=0x6f0e7750）/槽15=0x6f0e66f0 清屏色转发（E-0142，GL/D3D 同址共享）。
+### ctor 汇编首段（0x6f0e80f0）
+"0x6f0e80f0: PUSH ESI\n0x6f0e80f1: MOV ESI, ECX\n0x6f0e80f3: CALL 0x6f0e3ee0\n0x6f0e80f8: MOV dword ptr [ESI], 0x6f95d87c\n0x6f0e80fe: LEA EAX, [ESI + 0x74c]\n0x6f0e8104: MOV dword ptr [ESI + 0x720], 0x0\n0x6f0e810e: MOV ECX, 0xff\n0x6f0e8113: MOV dword ptr [ESI + 0x724], 0x0\n0x6f0e811d: MOV dword ptr [ESI + 0x728], 0x0\n0x6f0e8127: MOV dword ptr [ESI + 0x72c], 0x0\n0x6f0e8131: DEC ECX\n0x6f0e8132: MOV dword ptr [EAX], 0xffffffff\n0x6f0e8138: LEA EAX, [EAX + 0xc]\n0x6f0e813b: JNS 0x6f0e8131\n0x6f0e813d: MOV dword ptr [ESI + 0x1348], 0xffffffff\n0x6f0e8147: LEA EAX, [ESI + 0x135c]\n0x6f0e814d: MOV dword ptr [ESI + 0x1350], 0xffffffff\n0x6f0e8157: MOV ECX, 0x7f\n0x6f0e815c: LEA ESP, [ESP]\n0x6f0e8160: DEC ECX\n0x6f0e8161: MOV dword ptr [EAX], 0xffffffff\n0x6f0e8167: LEA EAX, [EAX + 0x10]\n0x6f0e816a: JNS 0x6f0e8160\n0x6f0e816c: MOV dword ptr [ESI + 0x1b58], 0xffffffff\n0x6f0e8176: LEA ECX, [ESI + 0x6c0]\n0x6f0e817c: MOV dword ptr [ESI + 0x1bc8], 0x0\n0x6f0e8186: XOR EAX, EAX\n0x6f0e8188: MOV dword ptr [ESI + 0x1bcc], 0xffffffff\n0x6f0e8192: MOV EDX, 0x6\n0x6f0e8197: MOV dword ptr [ESI + 0x1c3c], 0x0\n0x6f0e81a1: MOV dword ptr [ESI + 0x1c40], 0xffffffff\n0x6f0e81ab: MOV dword ptr [ESI + 0x1cb0], 0x0\n0x6f0e81b5: MOV dword ptr [ESI + 0x1cb4], 0xffffffff\n0x6f0e81bf: MOV dword ptr [ESI + 0x1d24], 0x0\n0x6f0e81c9: MOV dword ptr [ESI + 0x1d28], 0xffffffff\n0x6f0e81d3: MOV dword ptr [ESI + 0x1d98], 0x0\n0x6f0e81dd: MOV dword ptr [ESI + 0x1d9c], 0xffffffff\n0x6f0e81e7: MOV dword ptr [ESI + 0x1e0c], 0x0\n0x6f0e81f1: MOV dword ptr [ESI + 0x1e10], 0xffffffff\n0x6f0e81fb: MOV dword ptr [ESI + 0x1e80], 0x0\n0x6f0e8205: MOV dword ptr [ESI + 0x1e84], 0xffffffff\n0x6f0e820f: MOV dword ptr [ESI + 0x1ef4], 0x0\n0x6f0e8219: MOV dword ptr [ESI + 0x6b8], EAX\n0x6f0e821f: MOV dword ptr [ESI + 0x6bc], EAX\n0x6f0e8225: LEA EAX, [ESI + 0x6e0]\n0x6f0e822b: MOV dword ptr [ESI + 0x8c], 0x1\n0x6f0e8235: MOV dword ptr [ESI + 0x574], 0x0\n0x6f0e823f: MOV dword ptr [ESI + 0x578], 0x0\n0x6f0e8249: MOV dword ptr [ESI + 0x57c], 0x0\n0x6f0e8253: MOV dword ptr [ESI + 0x580], 0x0\n0x6f0e825d: MOV dword ptr [ESI + 0x584], 0x0\n0x6f0e8267: JMP 0x6f0e8270\n0x6f0e8270: MOV dword ptr [ECX], 0x0\n0x6f0e8276: LEA ECX, [ECX + 0x4]\n0x6f0e8279: MOV dword ptr [EAX + -0x4], 0x0\n0x6f0e8280: LEA EAX, [EAX + 0x8]\n0x6f0e8283: MOV dword ptr [EAX + -0x8], 0x0\n0x6f0e828a: DEC EDX\n0x6f0e828b: JNZ 0x6f0e8270\n0x6f0e828d: MOV dword ptr [ESI + 0x6d8], EDX\n0x6f0e8293: XORPS XMM0, XMM0\n0x6f0e8296: MOV dword ptr [ESI + 0x70c], EDX\n0x6f0e829c: MOV EAX, ESI\n0x6f0e829e: MOV dword ptr [ESI + 0x710], EDX\n0x6f0e82a4: MOV dword ptr [ESI + 0x714], 0x6\n0x6f0e82ae: MOV dword ptr [ESI + 0x718], EDX\n0x6f0e82b4: MOVDQU xmmword ptr [ESI + 0x734], XMM0\n0x6f0e82bc: MOV dword ptr [ESI + 0x744], EDX\n0x6f0e82c2: POP ESI\n0x6f0e82c3: RET"
+
+## [D] D4 0x6f0e8350/0x6f0ec240 身份定名（E-0142 未决②收口）
+- FUN_6f0e8350=**D3D 适配器 VendorId/DeviceId 探测**：两 u16 出参置 0xffff→FUN_6f0ec530 装载 D3D9→
+  接口虚槽 +0x14=IDirect3D9::GetAdapterIdentifier(0,0,&1064B 栈)→出参=结构 +0x428/+0x42c（Vendor/Device）；失败保持 0xffff；尾 FUN_6f0ec7d0 释放。
+  callers 唯一=0x6f0e2e40（43B 包装：in_ECX==1 才转发=仅 D3D 后端）→0x6f0e2e40 callers 唯一=**0x6f02c060=E-0161 硬件自动探测+首配播种体（含 0x10de 显卡特判）——查询链闭合**。
+- FUN_6f0ec240=**D3D GetDeviceCaps 能力采集**：FUN_6f0ec530 装载→(this+0x580 接口对象)虚槽+0x38=GetDeviceCaps(0,1(HAL),caps@this+0x588)
+  →提炼：this+0xac=min(caps 项@+0x620,2)（纹理单元，GL 对偶 this[0x2b]=min(DAT_6fbc5e04,2)）、this+0xb8=min(@+0x5e0,0x200)、
+  this+0xbc=+0x5a4&0x1000000、this+0xc0=+0x594&0x20000（E-0106 能力位同位）、+0xb0=0/+0xb4=1…；失败返 0。
+  callers={0x6f0ebf70（CGxDeviceD3d 总装）,0x6f0ec050（模式重应用体）}；callees 含 FUN_6f0ec400/0x6f0ec4d0。
+- 附带：FUN_6f0ebf70=CGxDeviceD3d 设备总装（FUN_6f0e4f10 前置→FUN_6f0ec800 建窗→FUN_6f0ec240 采能力→this[0x15e]=hwnd；失败虚槽+0x10），
+  callers 空=经 D3D vtable 槽3 虚调（与 GL 0x6f0e74e0 同机制）；FUN_6f0ec050=模式重应用（this+0x94 模式结构备份/恢复+caps 重验重试）。
+### FUN_6f0ebf70 伪码
+"\r\nundefined4\r\nFUN_6f0ebf70(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4,undefined4 param_5\r\n            )\r\n\r\n{\r\n  int iVar1;\r\n  int *in_ECX;\r\n  \r\n  FUN_6f0e4f10(param_1,param_2,param_3,param_4,param_5);\r\n  iVar1 = FUN_6f0ec800(param_4,param_5);\r\n  in_ECX[0x15d] = iVar1;\r\n  if (iVar1 != 0) {\r\n    in_ECX[0x1cc] = 0;\r\n    iVar1 = FUN_6f0ec240(param_3);\r\n    if (iVar1 != 0) {\r\n      in_ECX[0x15e] = param_1;\r\n      return 1;\r\n    }\r\n  }\r\n  (**(code **)(*in_ECX + 0x10))();\r\n  return 0;\r\n}\r\n\r\n"
+### FUN_6f0e2e40 伪码
+"\r\nundefined4 FUN_6f0e2e40(undefined2 *param_1)\r\n\r\n{\r\n  undefined4 uVar1;\r\n  int in_ECX;\r\n  undefined2 *in_EDX;\r\n  \r\n  *in_EDX = 0xffff;\r\n  *param_1 = 0xffff;\r\n  if (in_ECX != 1) {\r\n    return 0;\r\n  }\r\n  uVar1 = FUN_6f0e8350();\r\n  return uVar1;\r\n}\r\n\r\n"
+
+## [E] D5 模式缓存持久化面（E-0142 外沿收口）
+- 缓存数组全局 {基 DAT_6fbb80cc,计数 DAT_6fbb80c8,容量 DAT_6fbb80c4,粒度 DAT_6fbb80d0}（e174b 在库伪码 FUN_6f026e90 定址）。
+- xrefs 定界（e174c+d）：DAT_6fbb80cc 六站={0x6f026fb9,0x6f027052,0x6f02709d（FUN_6f026e90 体内，体 0x6f026e90..0x6f027193 771B）,
+  0x6f0276a0/0x6f0276d2（FUN_6f027660 关机序列体）,0x6f9429a0（未定义区，非过程体）}；DAT_6fbb80c8 六站全落 FUN_6f026e90+FUN_6f027660。
+- FUN_6f027660 关机序列尾部（e174d 伪码）：`if (DAT_6fbb80cc) Ordinal_403(DAT_6fbb80cc,".?AUCachedDisplayMode@@"@0x6fb7a160,…)`→容量/计数/基址三清零。
+  ⇒ 元素类型名=**CachedDisplayMode**；生命周期=进程内（重建器唯一写方 FUN_6f027960→FUN_6f026e90+关机释放）。
+- **零注册表持久化定案**：数组/计数全 xref 站点无一 Storm 写包装（424/425/426）调用；Gfx 三键串零写方引用（见[F]）。缓存为纯内存结构。
+### FUN_6f027660 伪码（关机序列）
+"\r\nvoid FUN_6f027660(void)\r\n\r\n{\r\n  FUN_6f023e00();\r\n  FUN_6f023c60();\r\n  thunk_FUN_6f175c70();\r\n  Ordinal_496(0,8);\r\n  FUN_6f02f210();\r\n  FUN_6f1851e0();\r\n  FUN_6f18aef0();\r\n  FUN_6f17bc60();\r\n  FUN_6f17f850();\r\n  FUN_6f057220();\r\n  FUN_6f04f090();\r\n  FUN_6f020cd0();\r\n  if (DAT_6fbb80cc != 0) {\r\n    Ordinal_403(DAT_6fbb80cc,s___AUCachedDisplayMode___6fb7a160,0xfffffffe,0);\r\n  }\r\n  DAT_6fbb80c4 = 0;\r\n  DAT_6fbb80c8 = 0;\r\n  DAT_6fbb80cc = 0;\r\n  FUN_6f0e3100();\r\n  DAT_6fbb80d8 = 0;\r\n  FUN_6f154fb0();\r\n  Ordinal_470(FUN_6f029090);\r\n  return;\r\n}\r\n\r\n"
+
+## [F] D6 "Gfx*" 三键写入方（E-0139/E-0142 只证读方的补面）
+- 三串 xrefs 全集（e174c）：0x6f951d28→[0x6f027e36]；0x6f951d38→[0x6f027e81]；0x6f951d44→[0x6f027eb2]。
+  三站全落 FUN_6f027e20（读方，E-0039 汇编 0x27e36/0x27e81/0x27eb2 push 序与 E-0038 #423 调用面在库对合）。
+- **Game.dll 侧三键零写入方定案**（读专用隐藏键；写入不存在于本二进制——支持 E-0142「历史版本残留/外部写入」判定；
+  War3.exe 侧（E-0038：仅导入 421 读/425 写、InstallPath 用途）非本刀目标，Game.dll 证据闭合，War3.exe 侧沿留边界注记）。
+- FUN_6f0e3190（e174c）=后端模式列表管理器：in_ECX==DAT_6fb665c8 命中缓存；0→FUN_6f0e7b70（GDI 枚举）；1→FUN_6f0e8400（D3D 枚举）；
+  其他→空表；返回 &DAT_6fbc5424+DAT_6fbc5428 计数——与 E-0139 列表面记载互补（本刀给出体）。
+### FUN_6f0e3190 伪码
+"\r\nundefined * FUN_6f0e3190(void)\r\n\r\n{\r\n  int in_ECX;\r\n  \r\n  if (in_ECX != DAT_6fb665c8) {\r\n    DAT_6fbc5428 = 0;\r\n    DAT_6fb665c4 = 0xffffffff;\r\n    if (in_ECX == 0) {\r\n      FUN_6f0e7b70();\r\n      DAT_6fb665c8 = 0;\r\n    }\r\n    else {\r\n      if (in_ECX != 1) {\r\n        DAT_6fb665c4 = 0xffffffff;\r\n        DAT_6fb665c8 = 2;\r\n        DAT_6fbc5428 = 0;\r\n        return (undefined *)0x0;\r\n      }\r\n      FUN_6f0e8400();\r\n      DAT_6fb665c8 = 1;\r\n    }\r\n  }\r\n  if (DAT_6fbc5428 == 0) {\r\n    DAT_6fb665c8 = 2;\r\n    return (undefined *)0x0;\r\n  }\r\n  return &DAT_6fbc5424;\r\n}\r\n\r\n"
+
+## [G] D7 FUN_6f153710 逐消息表（E-0142 未决③收口；主 switch 伪码在库 e0142-backend-tail.txt 零桥消费）
+体界：0x6f153710..0x6f153c30（1313B/91 块）。形参：in_ECX=hwnd、in_EDX=msg、param_1=wParam、param_2=lParam。
+- 消息表（逐 case 定名）：
+| msg | WM 名 | 行为 | 返回 |
+|---|---|---|---|
+| 0x5 | WM_SIZE | DAT_6fbdaa1c=lParam（E-0094 第二泵外框门 [0x6fbdaa1c] 写方定案）；与 0x7e 共case | 落尾 |
+| 0x6 | WM_ACTIVATE | DAT_6fbdaa30=0（清按键掩码）+入队(0,0,0) | 落尾 |
+| 0x10 | WM_CLOSE | 入队(0,0,0) | return 0 |
+| 0x1c | WM_ACTIVATEAPP | DAT_6fb673ec=wParam（E-0104 空闲链门写方定案） | 落尾 |
+| 0x51 | WM_INPUTLANGCHANGE | 入队(wParam,lParam,0) | return 1 |
+| 0x7e | WM_DISPLAYCHANGE | DAT_6fb673e8!=0 才 DAT_6fbdaa1c=lParam；否则静默 | 落尾 |
+| 0x100/0x101/0x104/0x105 | WM_KEYDOWN/KEYUP/SYSKEYDOWN/SYSKEYUP | 门 FUN_6f152dc0（VK→引擎键码，见下）命中→入队(lParam&0xffff,0,0)+键码 out(EDX)：≠0x303(F4)≠2→return 0；==2(VK_MENU)→DAT_6fbdaa18 空则 return 0 否则转钩尾；==0x303(F4)→FUN_6f14d8b0() 探修饰键==0→return 0，否则落尾 | 分态 |
+| 0x102 | WM_CHAR | wParam>0x1f：>0x7f 先 GetACP()；入队((short)lParam,0,0)（字符经寄存器入队可能性沿留汇编级复核）；≤0x1f 落尾 | return 0/落尾 |
+| 0x10d | WM_IME_STARTCOMPOSITION | DAT_6fbdaa14!=0→入队(wParam,lParam,0) | return 1 |
+| 0x10e | （0x10e 分支伪码并入 0x10d 域） | 同上结构 | return 1 |
+| 0x10f | WM_IME_COMPOSITION | DAT_6fbdaa14!=0→入队(wParam,lParam,0) | return 1 |
+| 0x112 | WM_SYSCOMMAND | wParam==0xf060(SC_CLOSE)→入队(0,0,0)；wParam==0xf100(SC_KEYMENU)→return 0；DAT_6fbdaa18 非空→钩尾；否则 DefWindowProcA | 分态 |
+| 0x200 | WM_MOUSEMOVE | GetCursorPos→DAT_6fbdaa10==0：ScreenToClient+入队(x,y,0)+FUN_6f153df0 存缓存；否则 Δ=锚点差→入队(Δx,Δy,0)+FUN_6f152ca0 回中 | 落尾 |
+| 0x201/0x202/0x204/0x205/0x207/0x208/0x20b/0x20c | 鼠标八键 | 门 FUN_6f152d00（→掩码 1/4/2/8/0x10）命中：按下类(201/207/204/20b)→DAT_6fbdaa30==0 时 SetCapture+掩码|=；抬起类→掩码&=~归零→DAT_6fbdaa34=1+ReleaseCapture+清 0；入队(x,y,0)；20b/20c return 1 其余 return 0 | 分态 |
+| 0x20a | WM_MOUSEWHEEL | 入队((short)lParam,(short)(lParam>>16),0) | return 0 |
+| 0x215 | WM_MOUSEHWHEEL | DAT_6fbdaa34==0：DAT_6fbdaa30=0+GetCursorPos/ScreenToClient+入队(x,y,0) | return 0 |
+| 0x281 | WM_IME_SETCONTEXT | DAT_6fbdaa14!=0→入队(wParam,lParam,0)；lParam 置 0 后落尾（不画 IME 组字窗） | 落尾 |
+| 0x282 | WM_IME_NOTIFY | DAT_6fbdaa14==0→return 1；否则入队(wParam,lParam,0) | return 1 |
+| 0x283/0x284/0x285 | WM_IME_CONTROL/COMPOSITIONFULL/(0x285) | 吞 | return 0 |
+| 其他 | default | DAT_6fbdaa18 非空→(*DAT_6fbdaa18)(wParam,lParam) 钩；否则 DefWindowProcA(hwnd,msg,wParam,lParam) | 透传 |
+- 尾公共：DAT_6fb673ec=uVar1（非 0x1c 消息写回原值=无操作）；钩 DAT_6fbdaa18 为输入 sink 函数指针（写方沿留）。
+- **FUN_6f153650=环形队列直接压入体（E-0094「压入体 0x6f153651 无静态引用」未决收口）**：记录基 0x6fbdaa38 stride 0x14、
+  五字段 {+0 ECX,+4 EDX,+8 栈参1,+0xc 栈参2,+0x10 栈参3}；写游标 DAT_6fbdab78/读游标 DAT_6fbdab7c、满环先推进读游标（覆盖丢弃）、
+  0xf 回绕——与 E-0137/E-0104 泵侧弹出体 FUN_6f1535a0/入队体 FUN_6f1536d0 同队列；callers 唯一=0x6f153710（E-0094 的 0x6f153651 系本体内
+  标签差一，其 E8 扫描按 651 定址故零命中；机制=普通直接调用）。
+- 键码门 FUN_6f152dc0（VK→引擎键码，callers 唯一=0x6f153710）：字母/数字直过（in 范围判定）；F1..F12(VK 0x70..0x7b)→VK+0x290；
+  8→0x202、9→0x203、0xd→0x201、0x10→0、0x11→1、0x12→2、0x13→0x211、0x14→0x20e、0x1b→0x200、0x20→0x20、
+  0x21→0x20c、0x22→0x20d、0x23→0x20b、0x24→0x20a（+VK 0x25..0x28 等其余 switch 项见伪码全文）；未映射返 0。
+- 鼠标门 FUN_6f152d00（→按键掩码）：201/202→1、204/205→4、207/208→2、20b/20c→HIWORD(lParam) 1→8/2→0x10；其余 0 返 0。
+- FUN_6f153df0=鼠标位置缓存（DAT_6fbdab80/84/88）；FUN_6f152ca0=光标回中（GetWindowRect(FUN_6f14d670())→中点=DAT_6fbdab8c/90→SetCursorPos）。
+### FUN_6f153650 伪码
+"\r\nvoid FUN_6f153650(undefined4 param_1,undefined4 param_2,undefined4 param_3)\r\n\r\n{\r\n  int iVar1;\r\n  int iVar2;\r\n  undefined4 in_ECX;\r\n  undefined4 in_EDX;\r\n  int iVar3;\r\n  \r\n  iVar2 = DAT_6fbdab78;\r\n  if (DAT_6fbdab78 == 0xf) {\r\n    iVar3 = 0;\r\n  }\r\n  else {\r\n    iVar3 = DAT_6fbdab78 + 1;\r\n  }\r\n  if (iVar3 == DAT_6fbdab7c) {\r\n    if (DAT_6fbdab7c == 0xf) {\r\n      DAT_6fbdab7c = 0;\r\n    }\r\n    else {\r\n      DAT_6fbdab7c = DAT_6fbdab7c + 1;\r\n    }\r\n  }\r\n  *(undefined4 *)(&DAT_6fbdaa38 + DAT_6fbdab78 * 0x14) = in_ECX;\r\n  *(undefined4 *)(&DAT_6fbdaa40 + DAT_6fbdab78 * 0x14) = param_1;\r\n  iVar1 = DAT_6fbdab78 * 0x14;\r\n  DAT_6fbdab78 = iVar3;\r\n  *(undefined4 *)(&DAT_6fbdaa44 + iVar1) = param_2;\r\n  *(undefined4 *)(&DAT_6fbdaa3c + iVar2 * 0x14) = in_EDX;\r\n  *(undefined4 *)(&DAT_6fbdaa48 + iVar2 * 0x14) = param_3;\r\n  return;\r\n}\r\n\r\n"
+### FUN_6f152d00 伪码
+"\r\nundefined4 FUN_6f152d00(undefined4 *param_1)\r\n\r\n{\r\n  undefined4 in_ECX;\r\n  short sVar1;\r\n  undefined4 in_EDX;\r\n  \r\n  switch(in_ECX) {\r\n  case 0x201:\r\n  case 0x202:\r\n    *param_1 = 1;\r\n    return 1;\r\n  default:\r\n    break;\r\n  case 0x204:\r\n  case 0x205:\r\n    *param_1 = 4;\r\n    return 1;\r\n  case 0x207:\r\n  case 0x208:\r\n    *param_1 = 2;\r\n    return 1;\r\n  case 0x20b:\r\n  case 0x20c:\r\n    sVar1 = (short)((uint)in_EDX >> 0x10);\r\n    if (sVar1 == 1) {\r\n      *param_1 = 8;\r\n      return 1;\r\n    }\r\n    if (sVar1 == 2) {\r\n      *param_1 = 0x10;\r\n      return 1;\r\n    }\r\n  }\r\n  *param_1 = 0;\r\n  return 0;\r\n}\r\n\r\n"
+### FUN_6f152ca0 伪码
+"\r\nvoid FUN_6f152ca0(void)\r\n\r\n{\r\n  HWND hWnd;\r\n  tagRECT *lpRect;\r\n  tagRECT local_18;\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  lpRect = &local_18;\r\n  hWnd = (HWND)FUN_6f14d670();\r\n  GetWindowRect(hWnd,lpRect);\r\n  DAT_6fbdab8c = local_18.right / 2;\r\n  DAT_6fbdab90 = local_18.bottom / 2;\r\n  SetCursorPos(DAT_6fbdab8c,DAT_6fbdab90);\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+### FUN_6f153df0 伪码
+"\r\nvoid FUN_6f153df0(void)\r\n\r\n{\r\n  undefined4 in_ECX;\r\n  undefined4 *in_EDX;\r\n  \r\n  DAT_6fbdab80 = *in_EDX;\r\n  DAT_6fbdab88 = in_ECX;\r\n  DAT_6fbdab84 = in_EDX[1];\r\n  return;\r\n}\r\n\r\n"
+### FUN_6f152dc0 伪码（全文）
+"\r\nundefined4 FUN_6f152dc0(void)\r\n\r\n{\r\n  int in_ECX;\r\n  int *in_EDX;\r\n  \r\n  if (((in_ECX < 0x30) || (0x39 < in_ECX)) && (0x19 < in_ECX - 0x41U)) {\r\n    if (in_ECX - 0x70U < 0xc) {\r\n      *in_EDX = in_ECX + 0x290;\r\n      return 1;\r\n    }\r\n    switch(in_ECX) {\r\n    case 8:\r\n      *in_EDX = 0x202;\r\n      return 1;\r\n    case 9:\r\n      *in_EDX = 0x203;\r\n      return 1;\r\n    default:\r\n      *in_EDX = 0;\r\n      return 0;\r\n    case 0xd:\r\n      *in_EDX = 0x201;\r\n      return 1;\r\n    case 0x10:\r\n      *in_EDX = 0;\r\n      return 1;\r\n    case 0x11:\r\n      *in_EDX = 1;\r\n      return 1;\r\n    case 0x12:\r\n      *in_EDX = 2;\r\n      return 1;\r\n    case 0x13:\r\n      *in_EDX = 0x211;\r\n      return 1;\r\n    case 0x14:\r\n      *in_EDX = 0x20e;\r\n      return 1;\r\n    case 0x1b:\r\n      *in_EDX = 0x200;\r\n      return 1;\r\n    case 0x20:\r\n      *in_EDX = 0x20;\r\n      return 1;\r\n    case 0x21:\r\n      *in_EDX = 0x20c;\r\n      return 1;\r\n    case 0x22:\r\n      *in_EDX = 0x20d;\r\n      return 1;\r\n    case 0x23:\r\n      *in_EDX = 0x20b;\r\n      return 1;\r\n    case 0x24:\r\n      *in_EDX = 0x20a;\r\n      return 1;\r\n    case 0x25:\r\n      *in_EDX = 0x204;\r\n      return 1;\r\n    case 0x26:\r\n      *in_EDX = 0x205;\r\n      return 1;\r\n    case 0x27:\r\n      *in_EDX = 0x206;\r\n      return 1;\r\n    case 0x28:\r\n      *in_EDX = 0x207;\r\n      return 1;\r\n    case 0x2c:\r\n      *in_EDX = 0x212;\r\n      return 1;\r\n    case 0x2d:\r\n      *in_EDX = 0x208;\r\n      return 1;\r\n    case 0x2e:\r\n      *in_EDX = 0x209;\r\n      return 1;\r\n    case 0x60:\r\n      *in_EDX = 0x101;\r\n      return 1;\r\n    case 0x61:\r\n      *in_EDX = 0x102;\r\n      return 1;\r\n    case 0x62:\r\n      *in_EDX = 0x103;\r\n      return 1;\r\n    case 99:\r\n      *in_EDX = 0x104;\r\n      return 1;\r\n    case 100:\r\n      *in_EDX = 0x105;\r\n      return 1;\r\n    case 0x65:\r\n      *in_EDX = 0x106;\r\n      return 1;\r\n    case 0x66:\r\n      *in_EDX = 0x107;\r\n      return 1;\r\n    case 0x67:\r\n      *in_EDX = 0x108;\r\n      return 1;\r\n    case 0x68:\r\n      *in_EDX = 0x109;\r\n      return 1;\r\n    case 0x69:\r\n      *in_EDX = 0x10a;\r\n      return 1;\r\n    case 0x6a:\r\n      *in_EDX = 0x10d;\r\n      return 1;\r\n    case 0x6b:\r\n      *in_EDX = 0x10b;\r\n      return 1;\r\n    case 0x6d:\r\n      *in_EDX = 0x10c;\r\n      return 1;\r\n    case 0x6e:\r\n      *in_EDX = 0x10f;\r\n      return 1;\r\n    case 0x6f:\r\n      *in_EDX = 0x10e;\r\n      return 1;\r\n    case 0x90:\r\n      *in_EDX = 0x20f;\r\n      return 1;\r\n    case 0x91:\r\n      *in_EDX = 0x210;\r\n      return 1;\r\n    case 0xba:\r\n      *in_EDX = 0x115;\r\n      return 1;\r\n    case 0xbb:\r\n      *in_EDX = 0x110;\r\n      return 1;\r\n    case 0xbc:\r\n      *in_EDX = 0x117;\r\n      return 1;\r\n    case 0xbd:\r\n      *in_EDX = 0x111;\r\n      return 1;\r\n    case 0xbe:\r\n      *in_EDX = 0x118;\r\n      return 1;\r\n    case 0xbf:\r\n      *in_EDX = 0x119;\r\n      return 1;\r\n    case 0xc0:\r\n      *in_EDX = 0x100;\r\n      return 1;\r\n    case 0xdb:\r\n      *in_EDX = 0x112;\r\n      return 1;\r\n    case 0xdc:\r\n      *in_EDX = 0x114;\r\n      return 1;\r\n    case 0xdd:\r\n      *in_EDX = 0x113;\r\n      return 1;\r\n    case 0xde:\r\n      *in_EDX = 0x116;\r\n      return 1;\r\n    }\r\n  }\r\n  *in_EDX = in_ECX;\r\n  return 1;\r\n}\r\n\r\n"
+### FUN_6f0ec800 伪码（D2 主证）
+"\r\nHWND FUN_6f0ec800(int param_1,uint param_2)\r\n\r\n{\r\n  ATOM AVar1;\r\n  HMODULE hInst;\r\n  DWORD dwStyle;\r\n  uint uVar2;\r\n  HWND hWnd;\r\n  int in_EDX;\r\n  WNDCLASSEXA local_38;\r\n  LPVOID local_8;\r\n  \r\n  hInst = GetModuleHandleA((LPCSTR)0x0);\r\n  memset(&local_38,0,0x30);\r\n  local_38.cbSize = 0x30;\r\n  local_38.style = 0x20;\r\n  local_38.lpfnWndProc = FUN_6f0eca00;\r\n  local_38.lpszClassName = \"Warcraft III\";\r\n  local_38.hInstance = hInst;\r\n  local_38.hIcon =\r\n       LoadImageA(hInst,(&PTR_s_WAR3_ICO_6fb66c70)[-(uint)(param_2 < 2) & param_2],1,0,0,0x40);\r\n  local_38.hCursor = LoadCursorA(hInst,\"BlizzardCursor.cur\");\r\n  if (local_38.hCursor == (HCURSOR)0x0) {\r\n    local_38.hCursor = LoadCursorA(hInst,(LPCSTR)0x7f00);\r\n  }\r\n  AVar1 = RegisterClassExA(&local_38);\r\n  if (AVar1 != 0) {\r\n    dwStyle = 0x86080000;\r\n    if (in_EDX != 0) {\r\n      dwStyle = 0x6cf0000;\r\n    }\r\n    uVar2 = 8;\r\n    if (in_EDX != 0) {\r\n      uVar2 = 0;\r\n    }\r\n    hWnd = CreateWindowExA(uVar2 | 0x40000,\"Warcraft III\",\"Warcraft III\",dwStyle,-0x80000000,\r\n                           -0x80000000,-0x80000000,-0x80000000,(HWND)0x0,(HMENU)0x0,hInst,local_8);\r\n    if (hWnd != (HWND)0x0) {\r\n      if (param_1 == 0) {\r\n        ShowWindow(hWnd,1);\r\n      }\r\n      return hWnd;\r\n    }\r\n  }\r\n  return (HWND)0x0;\r\n}\r\n\r\n"
+### FUN_6f14d380 伪码（D2 主证）
+"\r\nvoid FUN_6f14d380(void)\r\n\r\n{\r\n  ATOM AVar1;\r\n  HWND hWnd;\r\n  tagRECT *lpRect;\r\n  WNDCLASSA local_40;\r\n  tagRECT local_18;\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  if (DAT_6fbda9a4 == (HWND)0x0) {\r\n    local_40.cbClsExtra = 0;\r\n    local_40.cbWndExtra = 0;\r\n    local_40.style = 0;\r\n    local_40.hIcon = (HICON)0x0;\r\n    local_40.hCursor = (HCURSOR)0x0;\r\n    local_40.hbrBackground = (HBRUSH)0x0;\r\n    local_40.lpszMenuName = (LPCSTR)0x0;\r\n    local_40.lpfnWndProc = FUN_6f1485b0;\r\n    local_40.hInstance = DAT_6fbda9c8;\r\n    local_40.lpszClassName = \"BlockingWindow\";\r\n    if (DAT_6fbda9a0 == 0) {\r\n      AVar1 = RegisterClassA(&local_40);\r\n      if (AVar1 == 0) goto LAB_6f14d470;\r\n    }\r\n    lpRect = &local_18;\r\n    DAT_6fbda9a0 = 1;\r\n    hWnd = GetDesktopWindow();\r\n    GetWindowRect(hWnd,lpRect);\r\n    DAT_6fbda9a4 = CreateWindowExA(0,\"BlockingWindow\",\"Warcraft III\",0x91000000,0,0,\r\n                                   local_18.right - local_18.left,local_18.bottom - local_18.top,\r\n                                   (HWND)0x0,(HMENU)0x0,DAT_6fbda9c8,(LPVOID)0x0);\r\n    if (DAT_6fbda9a4 != (HWND)0x0) {\r\n      ShowWindow(DAT_6fbda9a4,3);\r\n      UpdateWindow(DAT_6fbda9a4);\r\n      SetForegroundWindow(DAT_6fbda9a4);\r\n      SetActiveWindow(DAT_6fbda9a4);\r\n    }\r\n  }\r\nLAB_6f14d470:\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+### FUN_6f1510d0 伪码（D2 主证）
+"\r\nHWND FUN_6f1510d0(void)\r\n\r\n{\r\n  HWND hWnd;\r\n  HWND in_ECX;\r\n  \r\n  hWnd = CreateWindowExA(0,\"tooltips_class32\",(LPCSTR)0x0,0x80000003,-0x80000000,-0x80000000,\r\n                         -0x80000000,-0x80000000,in_ECX,(HMENU)0x0,DAT_6fbda9c8,(LPVOID)0x0);\r\n  SendMessageA(hWnd,0x418,0,300);\r\n  SendMessageA(hWnd,0x401,DAT_6fb66fa0,0);\r\n  return hWnd;\r\n}\r\n\r\n"
+### FUN_6f14a880 伪码（D2 主证，全文）
+"\r\nvoid FUN_6f14a880(HWND param_1,int param_2,HMENU param_3,uint param_4)\r\n\r\n{\r\n  HWND pHVar1;\r\n  int in_ECX;\r\n  DWORD dwStyle;\r\n  uint dwExStyle;\r\n  \r\n  dwExStyle = *(uint *)(&DAT_6f962188 + param_2 * 4);\r\n  dwStyle = *(uint *)(&DAT_6f962130 + param_2 * 4) | 0x50000000;\r\n  *(HMENU *)(in_ECX + 0xc) = param_3;\r\n  *(int *)(in_ECX + 0x10) = param_2;\r\n  *(uint *)(in_ECX + 4) = param_4;\r\n  *(undefined4 *)(in_ECX + 0x18) = 0;\r\n  *(undefined4 *)(in_ECX + 0x1c) = 0;\r\n  *(undefined4 *)(in_ECX + 0x20) = 0;\r\n  *(undefined4 *)(in_ECX + 0x24) = 1;\r\n  *(undefined4 *)(in_ECX + 0x28) = 0;\r\n  *(undefined4 *)(in_ECX + 0x2c) = 0;\r\n  *(undefined4 *)(in_ECX + 0x30) = 0xffffffff;\r\n  if ((param_4 & 8) != 0) {\r\n    dwStyle = dwStyle & 0xefffffff;\r\n  }\r\n  if ((param_4 & 1) != 0) {\r\n    dwStyle = dwStyle | 0x40000;\r\n  }\r\n  if ((param_4 & 2) != 0) {\r\n    dwStyle = dwStyle | 0x100000;\r\n  }\r\n  if ((param_4 & 4) != 0) {\r\n    dwStyle = dwStyle | 0x200000;\r\n  }\r\n  if ((param_4 & 0x10) != 0) {\r\n    dwStyle = dwStyle | 0x800000;\r\n  }\r\n  if ((param_4 & 0x20) != 0) {\r\n    dwExStyle = dwExStyle | 0x20;\r\n  }\r\n  switch(param_2) {\r\n  case 2:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle | 0x1000;\r\n    }\r\n    break;\r\n  case 4:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle & 0xffffff7f | 0x44;\r\n    }\r\n    if ((param_4 & 0x20000) != 0) {\r\n      dwStyle = dwStyle | 0x1000;\r\n    }\r\n    if ((param_4 & 0x40000) != 0) {\r\n      dwStyle = dwStyle | 0x800;\r\n    }\r\n    if ((param_4 & 0x80000) != 0) {\r\n      dwStyle = dwStyle | 0x100;\r\n    }\r\n    break;\r\n  case 6:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle | 0x808;\r\n    }\r\n    break;\r\n  case 10:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle & 0xffffffef;\r\n    }\r\n    if ((param_4 & 0x20000) != 0) {\r\n      dwStyle = dwStyle | 8;\r\n    }\r\n    if ((param_4 & 0x80000) != 0) {\r\n      dwStyle = dwStyle & 0xfffffffe | 0x400;\r\n    }\r\n    if ((param_4 & 0x100000) != 0) {\r\n      dwExStyle = dwExStyle & 0xffffffdf;\r\n    }\r\n    break;\r\n  case 0xc:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle & 0xfffffffe | 6;\r\n    }\r\n    if ((param_4 & 0x20000) != 0) {\r\n      dwStyle = dwStyle & 0xfffffffa | 0x12;\r\n    }\r\n    if ((param_4 & 0x40000) != 0) {\r\n      dwStyle = dwStyle & 0xfffffffd | 0xd;\r\n    }\r\n    break;\r\n  case 0xd:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle | 0x40;\r\n    }\r\n    if ((param_4 & 0x20000) != 0) {\r\n      dwStyle = dwStyle | 1;\r\n    }\r\n    break;\r\n  case 0xe:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle | 0x30000;\r\n    }\r\n    break;\r\n  case 0x12:\r\n    if ((param_4 & 0x10000) != 0) {\r\n      dwStyle = dwStyle | 1;\r\n    }\r\n    if ((param_4 & 0x20000) != 0) {\r\n      dwStyle = dwStyle | 0x10000;\r\n    }\r\n  }\r\n  pHVar1 = CreateWindowExA(dwExStyle,(&PTR_s_BUTTON_6fb67390)[param_2],\"\",dwStyle,-1000,-1000,0,0,\r\n                           param_1,param_3,DAT_6fbda9c8,(LPVOID)0x0);\r\n  *(HWND *)(in_ECX + 0x14) = pHVar1;\r\n  if (pHVar1 == (HWND)0x0) {\r\n    GetLastError();\r\n  }\r\n  FUN_6f14fa60(*(undefined4 *)(&DAT_6f9621e0 + *(int *)(in_ECX + 0x10) * 4));\r\n  FUN_6f152760();\r\n  return;\r\n}\r\n\r\n"
+### FUN_6f0e8350 伪码（D4 主证）
+"\r\nvoid FUN_6f0e8350(void)\r\n\r\n{\r\n  int iVar1;\r\n  undefined2 *in_ECX;\r\n  undefined2 *in_EDX;\r\n  undefined4 uVar2;\r\n  undefined1 local_454 [1064];\r\n  undefined2 local_2c;\r\n  undefined2 local_28;\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  uVar2 = 0;\r\n  *in_ECX = 0xffff;\r\n  *in_EDX = 0xffff;\r\n  iVar1 = FUN_6f0ec530();\r\n  if (iVar1 == 0) {\r\n    FUN_6f771125(uVar2);\r\n    return;\r\n  }\r\n  iVar1 = (**(code **)(iRam00000000 + 0x14))(0,0,0,local_454);\r\n  if (-1 < iVar1) {\r\n    *in_ECX = local_2c;\r\n    *in_EDX = local_28;\r\n  }\r\n  FUN_6f0ec7d0();\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+### FUN_6f0ec240 伪码（D4 主证，全文）
+"\r\nvoid FUN_6f0ec240(int param_1)\r\n\r\n{\r\n  int iVar1;\r\n  uint uVar2;\r\n  int in_ECX;\r\n  uint uVar3;\r\n  undefined1 local_464 [1064];\r\n  undefined2 local_3c;\r\n  undefined2 local_38;\r\n  undefined4 local_18;\r\n  undefined4 uStack_14;\r\n  undefined4 uStack_10;\r\n  undefined4 uStack_c;\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  iVar1 = FUN_6f0ec530();\r\n  if ((iVar1 != 0) &&\r\n     (iVar1 = (**(code **)(**(int **)(in_ECX + 0x580) + 0x38))\r\n                        (*(int **)(in_ECX + 0x580),0,1,in_ECX + 0x588), -1 < iVar1)) {\r\n    *(undefined4 *)(in_ECX + 0xb0) = 0;\r\n    *(undefined4 *)(in_ECX + 0xb4) = 1;\r\n    uVar3 = 2;\r\n    if (*(uint *)(in_ECX + 0x620) < 2) {\r\n      uVar3 = *(uint *)(in_ECX + 0x620);\r\n    }\r\n    uVar2 = *(uint *)(in_ECX + 0x5e0);\r\n    *(uint *)(in_ECX + 0xac) = uVar3;\r\n    if (0x200 < uVar2) {\r\n      uVar2 = 0x200;\r\n    }\r\n    uVar3 = *(uint *)(in_ECX + 0x618);\r\n    *(uint *)(in_ECX + 0xb8) = uVar2;\r\n    *(uint *)(in_ECX + 0xbc) = *(uint *)(in_ECX + 0x5a4) & 0x1000000;\r\n    *(uint *)(in_ECX + 0xc0) = *(uint *)(in_ECX + 0x594) & 0x20000;\r\n    *(uint *)(in_ECX + 0xc4) = uVar3 >> 6 & 1;\r\n    uVar2 = uVar3 >> 4 & 1;\r\n    *(uint *)(in_ECX + 200) = (uint)((uVar3 & 5) != 0);\r\n    *(uint *)(in_ECX + 0xcc) = uVar2;\r\n    *(uint *)(in_ECX + 0xd0) = uVar2;\r\n    if (*(int *)(in_ECX + 0x740) == 0) {\r\n      iVar1 = (**(code **)(**(int **)(in_ECX + 0x580) + 0x20))\r\n                        (*(int **)(in_ECX + 0x580),0,&local_18);\r\n      if (iVar1 < 0) goto LAB_6f0ec3de;\r\n      *(undefined4 *)(in_ECX + 0x734) = local_18;\r\n      *(undefined4 *)(in_ECX + 0x738) = uStack_14;\r\n      *(undefined4 *)(in_ECX + 0x73c) = uStack_10;\r\n      *(undefined4 *)(in_ECX + 0x740) = uStack_c;\r\n    }\r\n    iVar1 = (**(code **)(**(int **)(in_ECX + 0x580) + 0x14))\r\n                      (*(int **)(in_ECX + 0x580),0,0,local_464);\r\n    if (iVar1 < 0) {\r\n      *(undefined4 *)(in_ECX + 0x6b8) = 0;\r\n    }\r\n    else {\r\n      *(undefined2 *)(in_ECX + 0x6b8) = local_3c;\r\n      *(undefined2 *)(in_ECX + 0x6ba) = local_38;\r\n    }\r\n    if (param_1 != 0) {\r\n      *(undefined4 *)(in_ECX + 0x6bc) = 1;\r\n      iVar1 = FUN_6f0ec400(0x42);\r\n      if (iVar1 != 0) goto LAB_6f0ec3c7;\r\n    }\r\n    *(undefined4 *)(in_ECX + 0x6bc) = 0;\r\n    iVar1 = FUN_6f0ec400(0x22);\r\n    if (iVar1 != 0) {\r\nLAB_6f0ec3c7:\r\n      FUN_6f771125();\r\n      return;\r\n    }\r\n  }\r\nLAB_6f0ec3de:\r\n  FUN_6f0ec4d0();\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+### FUN_6f0ec050 伪码（D4 附带）
+"\r\nvoid FUN_6f0ec050(undefined4 param_1)\r\n\r\n{\r\n  int iVar1;\r\n  int in_ECX;\r\n  undefined4 local_20;\r\n  undefined4 uStack_1c;\r\n  undefined4 uStack_18;\r\n  undefined4 uStack_14;\r\n  undefined8 local_10;\r\n  uint local_8;\r\n  \r\n  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;\r\n  local_20 = *(undefined4 *)(in_ECX + 0x94);\r\n  uStack_1c = *(undefined4 *)(in_ECX + 0x98);\r\n  uStack_18 = *(undefined4 *)(in_ECX + 0x9c);\r\n  uStack_14 = *(undefined4 *)(in_ECX + 0xa0);\r\n  local_10 = *(undefined8 *)(in_ECX + 0xa4);\r\n  FUN_6f0ec4d0();\r\n  FUN_6f0e5050(param_1);\r\n  iVar1 = FUN_6f0ec240(*(undefined4 *)(in_ECX + 0x6bc));\r\n  if (iVar1 == 0) {\r\n    FUN_6f0e5050(&local_20);\r\n    FUN_6f0ec240(*(undefined4 *)(in_ECX + 0x6bc));\r\n  }\r\n  FUN_6f771125();\r\n  return;\r\n}\r\n\r\n"
+
+## 适用范围
+- 静态指令/伪码/数据字节（桥 Ghidra 12.1.4 热会话 + 本地 PE 字节双源，D3D/GL/基三表与 ctor imm 均双源等值断言）。
+- 消息表基于 e0142 在库伪码 + 本刀五门控体；WM_* 名按公开 WinUser/IMM 常量对照，0x285 无公开名如实记。
+- 不含：运行时行为（消息实发序/全屏切换实测/D3D 后端实跑）、DAT_6fbdaa18 钩写方、War3.exe 侧 Gfx* 写入面。
+## 未决（沿留）
+1. DAT_6f9429a0（未定义区，非过程体）对 DAT_6fbb80cc 的引用性质；
+2. FUN_6f153710 WM_CHAR 分支字符经寄存器入队的汇编级确认（伪码只见 (short)lParam 入 +8 槽）；
+3. DAT_6fbdaa18 输入钩写方与业务名；DAT_6fb673e8（DISPLAYCHANGE 抑制位）写方；
+4. CGxDeviceD3d 45 槽逐槽语义命名（本刀=对照表+四锚，逐体归名归后续写码窗消费面）；
+5. OsGui 控件类别 idx↔类别名表（DAT_6f962130 样式表逐类别语义，OsGui 带归窗己 E-0176/后续刀）；
+6. 0x6f0e2e40 宿主带 0x6f02c060 的播种细节展开（E-0161 未决⑥域，本刀只闭合查询链）。

@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0174 f——D3 vtable @0x6f95d87c（e174d ctor 汇编 imm32 定位）45 槽字节 dump+xrefs 用户集 + D4 尾巴（0x6f0e2e40 43B 包装体反编译+callers=VendorId 消费方）+ D2 尾巴（0x6f028b50 BlockingWindow 调用方一）+ D7 主体体界（FUN_6f153710 procedure_info）",
+ "calls": [
+  {"tool": "read_bytes", "args": {"address": "0x6f95d87c", "length": 180}},
+  {"tool": "xrefs", "args": {"address": "0x6f95d87c"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e2e40"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0e2e40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f028b50"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f153710"}}
+ ]
+}

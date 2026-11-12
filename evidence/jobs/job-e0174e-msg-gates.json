@@ -1,0 +1,13 @@
+{
+ "_comment": "E-0174 e——D7 FUN_6f153710 逐消息表内层门控五体（主 switch 伪码零桥在库 e0142-backend-tail.txt）：FUN_6f153650（分发实参包装，兼裁 E-0094「压入体 0x6f153651 无静态引用」未决）+键盘门 6f152dc0+鼠标门 6f152d00+鼠标附加 6f153df0/6f152ca0，及 650/ dc0/d00 callers",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f153650"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f153650"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f152dc0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f152dc0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f152d00"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f152d00"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f153df0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f152ca0"}}
+ ]
+}

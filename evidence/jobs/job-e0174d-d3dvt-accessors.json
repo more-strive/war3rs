@@ -1,0 +1,18 @@
+{
+ "_comment": "E-0174 d——D3 vtable 数值定位（ctor 0x6f0e80f0 汇编取 mov [ecx],imm32）+ D4 总装面（0x6f0ebf70/0x6f0ec050 反编译+callers、0x6f0e2e40 定界）+ D5 存取点定界（FUN_6f026e90 info 体界、0x6f0276a0/0x6f9429a0 定界、拆除宿主 0x6f027660 体）+ D2 callers 定界（BlockingWindow/tooltip/OsGui 工厂调用方）",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0e80f0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0e2e40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0ebf70"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0ebf70"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0ec050"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f026e90"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0276a0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f9429a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f027660"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f028b50"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f14a5a0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f151ae0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f146790"}}
+ ]
+}

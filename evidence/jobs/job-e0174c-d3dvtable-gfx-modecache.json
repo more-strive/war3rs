@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0174 c——D3 CGxDeviceD3d vtable 定位（ctor 0x6f0e80f0 反编译+info+符号 search）+ D5 模式缓存存取面（全局数组 DAT_6fbb80cc/0c8 xrefs + 列表管理体 FUN_6f0e3190 反编译 + ModeCache 符号普查）+ D6 Gfx* 三键写入方判定（三串 xrefs 全集）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e80f0"}},
+  {"tool": "procedure_info", "args": {"procedure": "0x6f0e80f0"}},
+  {"tool": "search_procedures", "args": {"pattern": "CGxDeviceD3d", "mode": "literal"}},
+  {"tool": "search_procedures", "args": {"pattern": "ModeCache", "mode": "literal"}},
+  {"tool": "xrefs", "args": {"address": "0x6f951d28"}},
+  {"tool": "xrefs", "args": {"address": "0x6f951d38"}},
+  {"tool": "xrefs", "args": {"address": "0x6f951d44"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbb80cc"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbb80c8"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e3190"}}
+ ]
+}

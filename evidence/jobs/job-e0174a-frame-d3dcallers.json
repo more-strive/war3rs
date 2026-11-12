@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0174 a——D1 帧管线两内层体（FUN_6f0e5cf0/5b40，E-0018 未开）+ D4 FUN_6f0ec530 另两 caller（0x6f0e8350/0x6f0ec240，E-0142 未决②）：五体反编译 + 四体 callers + 0x6f0e8350/0x6f0ec240 callees（D3D9 使用面定性）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e5cf0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e5b40"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0e5cf0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0e5b40"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0e8350"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0ec240"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0e8350"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0ec240"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f0e8350"}},
+  {"tool": "procedure_callees", "args": {"procedure": "0x6f0ec240"}}
+ ]
+}
