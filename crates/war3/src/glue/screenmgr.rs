@@ -26,7 +26,7 @@
 
 use crate::fdf::cframe::{DefNode, FrameArena, FrameId};
 use crate::fdf::slot55::{self, FieldDomain};
-use crate::glue::{builders, cases, controls, gluemgr, setscreen, vtables};
+use crate::glue::{builders, controls, vtables};
 
 // ─────────────────────────
 // 活档锚常量

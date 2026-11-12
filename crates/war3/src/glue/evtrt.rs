@@ -39,7 +39,7 @@ use crate::fdf::cframe::FrameId;
 use crate::glue::cases;
 use crate::glue::ctrlrt::{self, Control};
 use crate::glue::events::{self, EventRegistration, RegForm};
-use crate::glue::screenmgr::{self, GlueMgr};
+use crate::glue::screenmgr::GlueMgr;
 use crate::glue::evtchain;
 use crate::prefs::{apply_dispatch, EngineProbe, RuntimePreferences};
 use crate::window::observer::{self, ObserverTable, TableInit};
@@ -326,7 +326,7 @@ impl EventRuntime {
         Ok(())
     }
 
-    fn register_named(&mut self, rt: &mut ScreenRuntime, screen_frame: FrameId, reg: &EventRegistration) {
+    fn register_named(&mut self, rt: &mut ScreenRuntime, _screen_frame: FrameId, reg: &EventRegistration) {
         let screen_id = rt.screen_id;
         let Some(frame) = self.mgr.arena.find_child(reg.name) else {
             self.log.push(ActionEvent::NameMissed {
@@ -876,7 +876,7 @@ mod tests {
             .any(|e| matches!(e, ActionEvent::Dispatched { screen: 2, case: 0 })));
         // 延迟写 4 → 消费 → 切屏 4。
         assert_eq!(
-            rt.mgr.screen(2).unwrap().delayed_value(screenmgr::targets::DELAYED_FIELD_MAIN),
+            rt.mgr.screen(2).unwrap().delayed_value(crate::glue::screenmgr::targets::DELAYED_FIELD_MAIN),
             Some(4)
         );
         rt.dispatch_case(2, 0x19, 0);
@@ -916,7 +916,7 @@ mod tests {
             .any(|e| matches!(e, ActionEvent::AudioCall { va, .. } if *va == targets::OPTIONS_OK_AUDIO)));
         assert!(!rt.mgr.suspend, "OK 清 SUSPEND");
         assert_eq!(
-            rt.mgr.screen(3).unwrap().delayed_value(screenmgr::targets::DELAYED_FIELD_OPTIONS),
+            rt.mgr.screen(3).unwrap().delayed_value(crate::glue::screenmgr::targets::DELAYED_FIELD_OPTIONS),
             Some(2)
         );
         rt.dispatch_case(3, 0x16, 0);
