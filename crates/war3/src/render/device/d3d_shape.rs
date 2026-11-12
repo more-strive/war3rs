@@ -118,14 +118,17 @@ pub const FIELD_584_OFF: usize = 0x584;
 // ---------------------------------------------------------------------------
 
 /// D3D 收口面事件（形状级；**非 D3D 接口调用还原**）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum D3dEvent {
     /// 槽位收口标记：槽语义已锚（E-0174 对照表），D3D9 本体不实现。
     SlotClosure(usize),
     /// 槽15 清屏色实参记录（GL/D3D 同址共享转发面）。
     ClearColor(u32),
-    /// 槽7 gamma 标记（应用体语义落 gamma 模型刀消费 E-0106 §⑩/E-0175）。
-    GammaApply,
+    /// 槽7 gamma 落 ramp（=`IDirect3DDevice9::SetGammaRamp`，经 this+0x584
+    /// 接口指针 vt+0x54 槽21——E-0175 E2/E3；灰度 ramp 三通道同值）。
+    SetGammaRamp {
+        ramp: Box<crate::render::device::gamma::GrayRamp>,
+    },
 }
 
 /// CGxDeviceD3d 收口面形状（E-0142/E-0174 槽映射表+形状；D3D9 本体不实现）。
@@ -136,6 +139,18 @@ pub struct CGxDeviceD3d {
     pub slots: [u32; 45],
     /// A 栈投影占位（同 GL 后端值源语义；D3D 特化体 0x6f0ef170 未开——仅容器）。
     pub a_stack: [crate::devchain::StateSlot; STATE_SLOTS],
+    /// 设备激活位镜像 this+0x9c（≠0=就绪；FUN_6f0e51f0 门，E-0175 E4。
+    /// **写方未决沿留**）。
+    pub active: bool,
+    /// gamma 缓存字段镜像 this+0xd8（getter/存值器同字段，E-0056 事实①）。
+    pub gamma_cache: f32,
+    /// 全屏 gamma 能力位镜像（this+0x594&0x20000=D3DCAPS2_FULLSCREENGAMMA，
+    /// D3DCAPS9.Caps2 由 GetDeviceCaps **运行时填写、无游戏侧置位方**——
+    /// E-0175 E5；模型字段测试可见，生产面=运行期能力采集
+    /// `D3D_CAPS_INIT` 语义域）。
+    pub caps2_fullscreen_gamma: bool,
+    /// rand 注入源（同 GL 后端边界：CRT rand 序列不冒充，`None`=ramp 跳过）。
+    pub rand_source: Option<crate::render::device::gamma::GammaRand>,
 }
 
 impl CGxDeviceD3d {
@@ -149,6 +164,10 @@ impl CGxDeviceD3d {
                 d2: 0,
                 dirty: false,
             }; STATE_SLOTS],
+            active: false,
+            gamma_cache: 0.0,
+            caps2_fullscreen_gamma: false,
+            rand_source: None,
         }
     }
 }
@@ -186,10 +205,23 @@ impl CGxDevice for CGxDeviceD3d {
         self.log.push(D3dEvent::SlotClosure(SLOT_MODE_RESWITCH));
     }
 
-    fn gamma_apply(&mut self, _gamma_f: f32, _force: bool) {
-        // 槽7=gamma 第二应用体（devchain::GAMMA_SECOND_BODY）；应用语义
-        // （能力位门/this+0x584 vt+0x54 落 ramp）归 gamma 模型刀——收口标记。
-        self.log.push(D3dEvent::GammaApply);
+    fn gamma_apply(&mut self, gamma_f: f32, force: bool) {
+        // 槽7=gamma 第二应用体（devchain::GAMMA_SECOND_BODY 0x6f0ec0d0）。
+        // 能力门前置（TEST [EDI+0x594],0x20000 锚 0x6f0ec131；0x20000=
+        // D3DCAPS2_FULLSCREENGAMMA，运行期 D3D 填写——E-0175 E5；GL 版无此门
+        // =双后端能力差异）→核心（激活/epsilon/存值/rand 微扰同 GL 体，
+        // E-0175 E2「完全同构」）→落点=this+0x584 vt+0x54 槽21 SetGammaRamp。
+        if !self.caps2_fullscreen_gamma {
+            return;
+        }
+        crate::render::device::gamma::apply_gamma_model(
+            &mut self.active,
+            &mut self.gamma_cache,
+            self.rand_source.as_mut(),
+            |ramp| self.log.push(D3dEvent::SetGammaRamp { ramp }),
+            gamma_f,
+            force,
+        );
     }
 
     fn clear(&mut self, color: u32) {

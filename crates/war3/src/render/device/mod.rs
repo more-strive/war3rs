@@ -22,12 +22,17 @@
 //! - 槽位分类/表值全部可对活档字节复核（测试 `render_device_e0106`）。
 
 pub mod d3d_shape;
+pub mod gamma;
 pub mod gl;
 pub mod initial_state;
 
 use crate::devchain::{self, BackendKind};
 
 pub use d3d_shape::{CGxDeviceD3d, D3dEvent};
+pub use gamma::{
+    apply_gamma_model, device_active_reverse_query, gamma_thunk_apply, gray_ramp, perturbed_exp,
+    ramp_level, wm_setfocus_reapply_allowed, GammaRand, GammaReapplySite, GrayRamp,
+};
 pub use gl::{CGxDeviceOpenGL, GlCall, SlotEvent};
 pub use initial_state::{
     ambient_color_params, light_color_params, light_position, DeviceInitState, FlushSite,
@@ -233,8 +238,8 @@ pub trait CGxDevice {
 
     /// 槽7（vt+0x1c）gamma：调用面=公开 thunk [`devchain::GAMMA_PUBLIC_THUNK`]
     /// `(*单例→vt+0x1c)(gamma_f, force)`（E-0106 §⑩）。基表默认=存值器（仅存
-    /// this+0xd8）；派生覆写=epsilon 门+ramp 应用（GL/D3D，语义落 `gamma.rs`
-    /// 后续刀消费 E-0106 §⑩/E-0175）。
+    /// this+0xd8）；派生覆写=激活门+epsilon 门+ramp 应用（GL/D3D，语义落
+    /// `gamma` 模块——E-0106 §⑩/E-0175 五项消费）。
     fn gamma_apply(&mut self, gamma_f: f32, force: bool);
 
     /// 槽15（vt+0x3c）清屏色落点：单参（`devchain::CLEAR_SLOT`/`CLEAR_SLOT_OFF`

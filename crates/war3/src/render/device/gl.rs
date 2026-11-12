@@ -43,11 +43,21 @@ pub struct CGxDeviceOpenGL {
     pub field_be0: u32,
     /// 8 灯使能镜像 this+0x4c8..（步长 4；初始态重放逐灯写 1，E-0022）。
     pub light_enable_4c8: [u32; 8],
+    /// 设备激活位镜像 this+0x9c（≠0=就绪；E-0175 E4。**写方未决沿留**——
+    /// 字段测试可见，生产写入面待证据）。
+    pub active: bool,
+    /// gamma 缓存字段镜像 this+0xd8（getter `devchain::GAMMA_GETTER`/
+    /// 存值器 `devchain::GAMMA_SETTER` 同字段，E-0056 事实①）。
+    pub gamma_cache: f32,
+    /// rand 注入源（CRT rand 序列属运行期实现面——模型边界=注入；`None`=
+    /// 未接线，ramp 落点跳过不冒充 rand 序列）。
+    pub rand_source: Option<crate::render::device::gamma::GammaRand>,
 }
 
 impl CGxDeviceOpenGL {
-    /// 空后端（A 栈全零、无脏标记——与 FUN_6f0e5270 初始化序不同源，见
-    /// [`initial_state::apply_initial_state`]；本构造仅建模容器）。
+    /// 空后端（A 栈全零、无脏标记、未激活、gamma 缓存 0、无 rand 注入——
+    /// 与 FUN_6f0e5270 初始化序不同源，见 [`initial_state::apply_initial_state`]；
+    /// 本构造仅建模容器）。
     pub fn new() -> Self {
         Self {
             log: Vec::new(),
@@ -63,6 +73,9 @@ impl CGxDeviceOpenGL {
             field_520: 0,
             field_be0: 0,
             light_enable_4c8: [0; 8],
+            active: false,
+            gamma_cache: 0.0,
+            rand_source: None,
         }
     }
 
@@ -169,8 +182,6 @@ pub enum SlotEvent {
     Assemble,
     /// 槽5：模式重切换（实参形状未取证）。
     ModeReswitch,
-    /// 槽7：gamma 应用体标记（应用语义归 gamma 模型刀）。
-    GammaApply,
     /// 槽17：帧呈现标记（体语义未开）。
     Frame,
     /// GL 初始态收尾的纹理/矩阵初始化嫌疑体 `FUN_6f0f0a90`（E-0022 收尾三连
@@ -179,7 +190,8 @@ pub enum SlotEvent {
 }
 
 /// 状态层命令记录（GL 调用=状态层等价物；词汇表锚=E-0011 导入面）。
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// （SetDeviceGammaRamp 携带 1536B ramp——仅 Clone，不 Copy。）
+#[derive(Debug, Clone, PartialEq)]
 pub enum GlCall {
     /// `glPolygonOffset(slope_scaled, −1.0)`（槽1 态0；units 固定
     /// `devchain::POLY_OFFSET_UNITS`）。
@@ -249,6 +261,12 @@ pub enum GlCall {
         face: u32,
         mode: u32,
     },
+    /// `SetDeviceGammaRamp(hdc=this+0x57c, ramp)`（GDI32；E-0175 E2/E-0022：
+    /// GL 版 gamma 应用落点——灰度 ramp 三通道同值； hdc 镜像域不在记录中
+    /// 重复，见 `devchain::GAMMA_RAMP_OFF` 布局面）。
+    SetDeviceGammaRamp {
+        ramp: Box<crate::render::device::gamma::GrayRamp>,
+    },
     /// 槽15 清屏色实参记录（0x6f0e66f0 体语义未开——只记实参面
     /// 0xff000000，E-0142 事实C）。
     ClearColor(u32),
@@ -282,11 +300,17 @@ impl CGxDevice for CGxDeviceOpenGL {
         self.log.push(GlCall::SlotEvent(SlotEvent::ModeReswitch));
     }
 
-    fn gamma_apply(&mut self, _gamma_f: f32, _force: bool) {
-        // 槽7：GL 派生应用体（devchain::GAMMA_APPLY_BODY 0x6f0e7750）。
-        // 应用语义（激活门/epsilon 门/ramp pow/SetDeviceGammaRamp）未落码
-        // ——形状级标记，后续刀消费 E-0106 §⑩/E-0175 落形状。
-        self.log.push(GlCall::SlotEvent(SlotEvent::GammaApply));
+    fn gamma_apply(&mut self, gamma_f: f32, force: bool) {
+        // 槽7：GL 派生应用体（devchain::GAMMA_APPLY_BODY 0x6f0e7750）语义
+        // 落码=gamma 模块（E-0106 §⑩/E-0175 五项消费）。
+        crate::render::device::gamma::apply_gamma_model(
+            &mut self.active,
+            &mut self.gamma_cache,
+            self.rand_source.as_mut(),
+            |ramp| self.log.push(GlCall::SetDeviceGammaRamp { ramp }),
+            gamma_f,
+            force,
+        );
     }
 
     fn clear(&mut self, color: u32) {

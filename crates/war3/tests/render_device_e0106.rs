@@ -216,13 +216,18 @@ fn slot(_idx: usize, d0: u32) -> StateSlot {
 }
 
 /// ④ 形状级事件面：槽位标记/清屏色实参/D3D 收口面。
+/// （槽7 gamma 自刀③起落真实模型——激活门默认关=零记录，语义断言归
+/// render_device_e0175；此处只验证门关路径不冒充记录。）
 #[test]
 fn shape_level_events() {
     let mut dev = CGxDeviceOpenGL::new();
     dev.tex_upload();
     dev.assemble();
     dev.mode_reswitch();
+    // 槽7：默认容器未激活（this+0x9c 镜像 false）→激活门跳过=零新增记录
+    // （E-0175 E4 门语义；真实应用面见 render_device_e0175）。
     dev.gamma_apply(0.7, false);
+    assert_eq!(dev.log.len(), 3);
     dev.frame();
     dev.clear(0xff00_0000);
     assert_eq!(
@@ -231,12 +236,12 @@ fn shape_level_events() {
             GlCall::SlotEvent(SlotEvent::TexUpload),
             GlCall::SlotEvent(SlotEvent::Assemble),
             GlCall::SlotEvent(SlotEvent::ModeReswitch),
-            GlCall::SlotEvent(SlotEvent::GammaApply),
             GlCall::SlotEvent(SlotEvent::Frame),
             GlCall::ClearColor(0xff00_0000),
         ]
     );
-    // D3D 收口面：形状级标记（D3D9 本体不实现）。
+    // D3D 收口面：形状级标记（D3D9 本体不实现）；槽7 默认=能力位/激活位
+    // 双关（运行期 D3D 填写位在模型中缺省 false）→零记录。
     let mut d3d = CGxDeviceD3d::new();
     assert_eq!(d3d.kind(), BackendKind::D3d);
     assert_eq!(d3d.slots, D3D_VTABLE_SLOTS);
@@ -247,7 +252,6 @@ fn shape_level_events() {
         d3d.log,
         vec![
             war3::render::device::D3dEvent::SlotClosure(SLOT_RENDER_STATE_APPLY),
-            war3::render::device::D3dEvent::GammaApply,
             war3::render::device::D3dEvent::ClearColor(0xff00_0000),
         ]
     );
