@@ -1,0 +1,15 @@
+{
+ "_comment": "E-0173 第三轮：派生注册器 FUN_6f066ac0/FUN_6f066bb0 体+汇编（静态派生表遍历与运行时表写入）+ FUN_6f066590 + 步进器建入侧 FUN_6f09ee70 + 派发第四调用方 FUN_6f071410（10 calls）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f066ac0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f066ac0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f066bb0"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f066bb0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f066ac0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f066bb0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f066590"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f066590"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09ee70"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f071410"}}
+ ]
+}

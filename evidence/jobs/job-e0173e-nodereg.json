@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0173 第五轮：FUN_6f09ee70 唯一 caller FUN_6f0a1380 体与上游（帧名入步进器表的建入端）（2 calls）",
+ "calls": [
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0a1380"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0a1380"}}
+ ]
+}

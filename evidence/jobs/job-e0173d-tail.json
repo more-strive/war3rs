@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0173 第四轮收尾：FUN_6f09ee70 建入侧 callers + 0x6f028260 调用点字节（证 ECX=派生表/EDX=7）+ DAT_6fbb9094 类型名表读者 + 0x6f070bb0 施加族派发第四调用方（4 calls）",
+ "calls": [
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f09ee70"}},
+  {"tool": "read_bytes", "args": {"address": "0x6f028250", "length": 64}},
+  {"tool": "xrefs", "args": {"address": "0x6fbb9094"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f070bb0"}}
+ ]
+}

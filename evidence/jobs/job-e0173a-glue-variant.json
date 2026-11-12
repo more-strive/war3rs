@@ -1,0 +1,21 @@
+{
+ "_comment": "E-0173 F-VARIANT GLUE 变体注册消费路径（取证窗丙，班五）：派生表 0x6f9517e8 读方 + 运行时派生表 DAT_6fbb89b0/89b8 写入侧 + 派发体 FUN_6f07a990 全解 + 建帧时机与查名表接线（16 calls）",
+ "calls": [
+  {"tool": "xrefs", "args": {"address": "0x6f9517e8"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbb89b0"}},
+  {"tool": "xrefs", "args": {"address": "0x6fbb89b8"}},
+  {"tool": "xrefs", "args": {"address": "0x6f956ee8"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f07a990"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f06c250"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f07f6a0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f07c2b0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f07a930"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f07a990"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f06c250"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f066980"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f09fee0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f09f000"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f09fee0"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f078c70"}}
+ ]
+}

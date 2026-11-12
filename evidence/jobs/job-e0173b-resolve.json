@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0173 第二轮：派生表读方/写方宿主解析 + 创建助手 FUN_6f078a00 + FUN_6f07a990 汇编（恢复寄存器实参）（12 calls）",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f028260"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f066b06"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f066c00"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f066590"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f066ac0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f066bb0"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f071410"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f09ee70"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f078a00"}},
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f07a990"}},
+  {"tool": "procedure_pseudo_code", "args": {"procedure": "0x6f0280e0"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f0280e0"}}
+ ]
+}
