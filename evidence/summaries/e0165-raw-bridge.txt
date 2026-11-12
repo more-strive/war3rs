@@ -1,0 +1,297 @@
+# E-0165 REA raw 桥接解析（probe_e0165_raw_bridge.py v1；共享桥 game127 热桥 Ghidra 12.1.4，driver 8644）
+目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+
+== raw a: out-20261112014546-e0165-a-splash-loading-09pi.json（41 调用，得 38 / 失 3；sha256 6a5221057b28bae63af0b7d0b2f9714fe806b55e21d94c47db885dac5d7f0080）
+   subject 钉哈希（成功调用逐份）match=True（失败调用无 structuredContent，按失败清点）
+   失败: procedure_pseudo_code 0x6f2a978c -> empty
+   失败: procedure_pseudo_code 0x6f2a9dec -> empty
+   失败: procedure_pseudo_code 0x6f2c5e11 -> empty
+
+== raw b: out-20261112014642-e0165-b-playerslot-fix-inna.json（3 调用，得 1 / 失 2；sha256 dae343d0947643ba3541928d25defb0ef982b0b69550370b913724cd09776568）
+   subject 钉哈希（成功调用逐份）match=True（失败调用无 structuredContent，按失败清点）
+   失败: procedure_pseudo_code 0x6f2a9780 -> empty
+   失败: procedure_pseudo_code 0x6f2a9de0 -> empty
+
+== raw c: out-20261112014903-e0165-c-splash-show-hu4k.json（4 调用，得 3 / 失 1；sha256 a4a0910451e2adad889ec0e3104c9be4302a4780a0196e037ebc262be56b19be）
+   subject 钉哈希（成功调用逐份）match=True（失败调用无 structuredContent，按失败清点）
+   失败: procedure_callers 0x6f348310 -> None
+
+== raw d: out-20261112015142-e0165-d-uiregistry-qloj.json（3 调用，得 3 / 失 0；sha256 06b1c126b411966001612e77e2a52a0eb9df541d7c4be51f1860755b34245deb）
+   subject 钉哈希（成功调用逐份）match=True（失败调用无 structuredContent，按失败清点）
+
+== ③ B1 CGameSaveSplashDialog 关键体（伪码摘录，raw a/c/d） ==
+--- ctor FUN_6f380940 ---
+
+void FUN_6f380940(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  undefined4 *in_ECX;
+
+  FUN_6f0abdc0(param_1,param_2,param_3);
+  *in_ECX = CGameSaveSplashDialog::vftable;
+  in_ECX[0x2d] = CGameSaveSplashDialog::vftable;
+  in_ECX[0x5b] = 0;
+  return;
+}
+
+--- dtor(槽1) FUN_6f38a3f0 ---
+
+void FUN_6f38a3f0(byte param_1)
+
+{
+  int in_ECX;
+
+  FUN_6f0a0f00();
+  if (((param_1 & 1) != 0) && (in_ECX != 0)) {
+    Ordinal_403();
+  }
+  return;
+}
+
+--- 槽55 FUN_6f395a50（GameSaveSplashText 绑定，唯一子帧） ---
+
+bool FUN_6f395a50(void)
+
+{
+  int iVar1;
+  int in_ECX;
+
+  iVar1 = FUN_6f09ef40();
+  *(int *)(in_ECX + 0x16c) = iVar1;
+  return iVar1 != 0;
+}
+
+--- CDialog 基构造 FUN_6f0abdc0（Ordinal_401(0x1dc,"CDialog.cpp",0x10)+FUN_6f0a4700 内容对象 this+0x168） ---
+
+void FUN_6f0abdc0(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  uint uVar1;
+  int iVar2;
+  undefined4 uVar3;
+  undefined4 *in_ECX;
+  void *local_10;
+  undefined1 *puStack_c;
+  int local_8;
+
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8b52e9;
+  local_10 = ExceptionList;
+  uVar1 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  ExceptionList = &local_10;
+  FUN_6f0a0b80(param_1,param_2,param_3);
+  *in_ECX = CDialog::vftable;
+  in_ECX[0x2d] = CDialog::vftable;
+  in_ECX[4] = in_ECX[4] | 2;
+  in_ECX[3] = in_ECX[3] | 2;
+  local_8 = 0;
+  iVar2 = Ordinal_401(0x1dc,"CDialog.cpp",0x10,0,uVar1);
+  local_8._0_1_ = 1;
+  if (iVar2 == 0) {
+    uVar3 = 0;
+  }
+  else {
+    uVar3 = FUN_6f0a4700(in_ECX,0,0);
+  }
+  local_8 = (uint)local_8._1_3_ << 8;
+  in_ECX[0x5a] = uVar3;
+  FUN_6f0bd750(in_ECX + 0x2d,1);
+  iVar2 = FUN_6f0ca010();
+  if (iVar2 != 0) {
+    FUN_6f0ca0f0(3 - (uint)(in_ECX[0x2a] == 0x2ee),1);
+    FUN_6f0c9a30(in_ECX);
+  }
+  ExceptionList = local_10;
+  return;
+}
+
+--- 共享槽3 FUN_6f0ac020（0x40120064/0x40120065 二分支） ---
+
+undefined4 FUN_6f0ac020(int param_1)
+
+{
+  if (*(int *)(param_1 + 8) == 0x40120064) {
+    FUN_6f0abfc0();
+  }
+  else if (*(int *)(param_1 + 8) == 0x40120065) {
+    FUN_6f0abf80();
+    return 0;
+  }
+  return 0;
+}
+
+--- FUN_6f0abfc0（0x40120064 路：虚调槽58→FUN_6f0566d0 查→全局 0x6fb663a4/0x6fb663ac 落值→槽4 fire 合成事件对象 0x6fb6639c） ---
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f0abfc0(void)
+
+{
+  int iVar1;
+  int *in_ECX;
+
+  (**(code **)(*in_ECX + 0xe8))();
+  iVar1 = FUN_6f0566d0(0x40120064);
+  if (iVar1 != 0) {
+    _DAT_6fb663a4 = 0x40120064;
+    _DAT_6fb663ac = in_ECX;
+    (**(code **)(*in_ECX + 0x10))(&PTR_vftable_6fb6639c);
+  }
+  return;
+}
+
+--- FUN_6f0abf80（0x40120065 路：对称，虚调槽57） ---
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FUN_6f0abf80(void)
+
+{
+  int iVar1;
+  int *in_ECX;
+
+  (**(code **)(*in_ECX + 0xe4))();
+  iVar1 = FUN_6f0566d0(0x40120065);
+  if (iVar1 != 0) {
+    _DAT_6fb663a4 = 0x40120065;
+    _DAT_6fb663ac = in_ECX;
+    (**(code **)(*in_ECX + 0x10))(&PTR_vftable_6fb6639c);
+  }
+  return;
+}
+
+--- 分配包装 FUN_6f348310（Ordinal_401(0x170,…ui\CGameSaveSplashDialog.h,0x1b)+ctor(p3=11000)） ---
+
+undefined4 FUN_6f348310(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 in_ECX;
+  undefined4 in_EDX;
+  void *local_10;
+  undefined1 *puStack_c;
+  undefined4 local_8;
+
+  local_8 = 0xffffffff;
+  puStack_c = &LAB_6f8d99f1;
+  local_10 = ExceptionList;
+  ExceptionList = &local_10;
+  iVar1 = Ordinal_401(0x170,
+                      "d:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\ui\\CGameSaveSplashDialog.h"
+                      ,0x1b,0,DAT_6fb6a774 ^ (uint)&stack0xfffffffc);
+  local_8 = 0;
+  if (iVar1 != 0) {
+    uVar2 = FUN_6f380940(in_ECX,in_EDX,11000);
+    ExceptionList = local_10;
+    return uVar2;
+  }
+  ExceptionList = local_10;
+  return 0;
+}
+
+--- CDialog 族默认扩展对槽57/58（FUN_6f0ac000/FUN_6f0ac010，双空体；splash 未覆写直用） ---
+
+void FUN_6f0ac000(void)
+
+{
+  return;
+}
+
+
+void FUN_6f0ac010(void)
+
+{
+  return;
+}
+
+--- CGameUI ctor FUN_6f349fa0 锚（6120B；表引用 0x6f34a2f6/0x6f34a315；Ordinal_401(0x668,"CGameUI.cpp",0x120)；DAT_6fbe6350=单例全局；callers=[0x6f34f3a0]） ---
+procedure_info: entry=0x6f349fa0 length=6120 blocks=150
+CGameUI ctor callers=['0x6f34f3a0']
+
+== ④ B2 CLoading 槽55 6KB 体残段补刀体分类（raw a/b） ==
+  0x6f2e72b0  1547B伪码  装载态 setter+0x168 写方（switch p：0/1 → 0x80 弹窗+音频 FUN_6f18ed70/6f186590 分支；+0x168 即槽14/20/21/27 装载态门字段）
+  0x6f30da70  527B伪码  近战图面数据拷贝体（全局 0x304 步长记录 ×EDX 索引，计数 +0x278 门，拷 0x2e dword 自 +0x13c——图名/类型文本源）
+  0x6f1c3330  125B伪码  槽位对象取值器 `*(this+0x58+i*4)`（固定槽数组；被 6f2bd430/6f2eb0a0 共用）
+  0x6f294f60  748B伪码  装载准备体（FUN_6f1bb730 清零+FUN_6f76e060 会话再查+FUN_6f76e450+FUN_6f29c760+FUN_6f04f1a0 释放）
+  0x6f2eb0a0  4365B伪码  玩家槽数组带构造体（玩家清点 FUN_6f1c8400/槽清点 FUN_6f1c3330 0..0xc/观察者 FUN_6f039860/+0x270==1；FUN_6f090b00(0x20) 弹窗；旧数组释放；FUN_6f2df750 扩容 count+0xc；逐槽构造——CLoadingPlayerSlot ctor FUN_6f2a7bb0）
+  0x6f2e1bb0  101B伪码  薄尾 FUN_6f30eda0(this,0)（通道通知族，E-0126 VR case5 同族）
+  0x6f0999d0  483B伪码  文本度量解析对 A（+0x34 float 优先→+0x30→+0x20 父链递归→FUN_6f175f10 回退+FUN_6f78a2d0）
+  0x6f0999b0  383B伪码  文本度量解析对 B（父链 +0x20 走查取 +0x30→FUN_6f175f00 回退）
+  0x6f2a23d0  1424B伪码  折行文本度量（FUN_6f7712e0/6f17fda0 字体度量；行布局 local[32]；0.15f 行宽参数）
+  0x6f701e00  1011B伪码  存档文件槽格式化体（Ordinal_578(fmt,&DAT_6f986298,idx)+FUN_6f701fb0(0/2) 槽查询+0x104 缓冲——Save\ 编号族，与 CSaveGame 会话文件落点相邻）
+  0x6f0a3300  167B伪码  首 sprite 柄 getter（this+0x174!=0 → **(this+0x178)——E-0134 HSPRITEBASE 数组锚）
+  0x6f186820  4103B伪码  sprite 构造带（+0x35/+0x36 字节×0x1c 步长数组+0x1000000 位旗标——自定义装载屏模型/贴图安装，E-0134/E-0156 双池族）
+  0x6f154da0  213B伪码  GetTickCount 秒换算（→this+0x1ec 装载起始时刻）
+  0x6f1bb730  709B伪码  对象清零体（+0x408..+0x43c 14 dword+0x3850/+0x3879；0x6f1bb 带=CSaveGame 邻域，E-0126 case2 同带）
+  0x6f12a660  277B伪码  预载链尾组（FUN_6f1288d0(0)+6f126ab0+6f126a30+DAT_6fbc6b24=0x10+6f1289f0(0)+6f1972f0+6f049700）
+  0x6f76f250  229B伪码  音频注销对（FUN_6f771060()[0x820]=this / FUN_6f770fe0()[0xf0]=this 两单例摘除）
+  0x6f2e7960  769B伪码  槽11 每帧玩家槽就绪消费体（+0x1e4==0 门；+0x1cc 游标 < +0x1d4 计数：ready 字节流 +0x1d8[i] 与各槽 +0x178 id 匹配→FUN_6f2e8b10(1) 就绪高亮）
+  0x6f30f170  86B伪码  槽11 预载薄派发（FUN_6f04efb0()+FUN_6f0579b0()；两内层体未取）
+  0x6f2a7bc4  208B伪码  CLoadingPlayerSlot ctor FUN_6f2a7bb0（CFrame 基 FUN_6f0a0b80(p,0,0)+双写 CLoadingPlayerSlot::vftable）
+  0x6f2ab678  663B伪码  CLoading 删除析构 FUN_6f2ab620（+0x1d8 tag 'E_' 与 +0x1c4 tag '.PAVCLoadingPlayerSlot@@' 释放+FUN_6f7c02e0 计时器注销+基析构）
+  0x6f2ad1f2  259B伪码  持有者删除析构 FUN_6f2ad1e0（[this+8] 数组 tag 释放+条件 delete this）
+  0x6f2b119f  235B伪码  持有者清空体 FUN_6f2b1190（[this+8] 释放+0/+4/+8 三字段清零）
+  0x6f2df767  952B伪码  数组扩容原语 FUN_6f2df750（Ordinal_405 realloc 尝试→Ordinal_401 分配回退→min(old,new) 拷贝→Ordinal_403 释放旧；三 tag 位点同函数）
+  0x6f2c5c80  1239B伪码  0x6f2c 带聊天行格式化体（Ordinal_578 "(%u/%u)%s" this+0xc4/this+0xbc + " |CFFFED312" 色码拼接+E-0111 文法族；原拟「槽数组消费候选」不成立——体内无槽数组 tag）
+  0x6f2eb1b9  4365B伪码  （同 0x6f2eb0a0 体内位点）
+
+--- FUN_6f2c5c80（raw b，聊天行格式化：(%u/%u)%s + ' |CFFFED312' + E-0111 文法族） ---
+
+void FUN_6f2c5c80(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+
+{
+  int iVar1;
+  char *pcVar2;
+  undefined4 uVar3;
+  int in_ECX;
+  undefined1 *puVar4;
+  undefined4 uVar5;
+  float *pfVar6;
+  undefined4 uVar7;
+  float local_cc;
+  undefined1 local_c8 [64];
+  undefined1 local_88 [64];
+  char local_48;
+  undefined1 local_47 [63];
+  uint local_8;
+
+  local_8 = DAT_6fb6a774 ^ (uint)&stack0xfffffffc;
+  local_48 = '\0';
+  memset(local_47,0,0x3f);
+  iVar1 = FUN_6f2c6c20();
+  if ((iVar1 != 0) || (iVar1 = FUN_6f2e0990(), iVar1 != 0)) {
+    FUN_6f090b00(0x40);
+  }
+  pcVar2 = &local_48;
+  if (local_48 == '\0') {
+    pcVar2 = "";
+  }
+  Ordinal_578(local_88,0x40,"(%u/%u)%s",*(undefined4 *)(in_ECX + 0xc4),
+              *(undefined4 *)(in_ECX + 0xbc),pcVar2);
+  pfVar6 = &local_cc;
+  uVar7 = 0;
+  puVar4 = local_88;
+  uVar5 = param_3;
+  uVar3 = Ordinal_506(puVar4,param_3,pfVar6,0,0);
+  FUN_6f17fb90(uVar3,puVar4,uVar5,pfVar6,uVar7);
+  FUN_6f2a2540(0.3375 - local_cc,param_3,local_c8,0x40);
+  Ordinal_501(param_1,local_c8,0x40);
+  Ordinal_503(param_1," |CFFFED312",0x40);
+  Ordinal_503(param_1,local_88,0x40);
+  Ordinal_503(param_1,&DAT_6f97a41c,0x40);
+  FUN_6f771125();
+  return;
+}
+
+
+== ⑥ FUN_6f2bd430 +0x1e4 双分支显隐矩阵（e64a raw 伪码机械提取；显隐=vt+0xd0 显/vt+0xd4 隐〔E-0059 槽52/53，E-0070/E-0126 同口径〕） ==
+门写方：FUN_6f76e060(0,0,0)!=0 → (装载屏路径缓冲 local_3e24<0 且 local_3e20[0]==0) ? 0 : 1 → this+0x1e4（自定义装载屏资产在场旗标）
+近战路序：FUN_6f30da70 图面拷贝 → FUN_6f283400 门→uVar7 → FUN_6f1c3330(槽)+switch(*(槽+0x25c)&0xffffffbf) case{1,2,4,8} 全空块 → LoadingBackground 版本化名重注 → FUN_6f294f60 装载准备 → 窗口题 → uVar7: FUN_6f2eb0a0 玩家槽数组构造 → MinimapImage 显 → FUN_6f2e1bb0
+自定义路序：题/副题/正文 FUN_6f0aa130 ×2 → FUN_6f0999d0/9b0 度量对 → (+0x1a0 装载屏 Text 其 +0xb4 表 vt+0x18) 宽 getter → FUN_6f2a23d0 折行 → 三串长和×0.1+3.0 钳 300 → this+0x1f0 计时 → 路径缓冲非负 Ordinal_501 拷贝/负 FUN_6f701e00 编号档名 → LoadingBackground vt+0xe8 设自定义图 → FUN_6f0a3300 首 sprite 柄非零 → FUN_6f186820(0) 模型安装
+
+== ⑤ FUN_6f2bd430 procedure_info（体尺寸钉死；对 E-0064「6,057B」记勘误候选） ==
+entry=0x6f2bd430 length=1448 blocks=43 range=0x6f2bd430..0x6f2bd9d7 contiguous=True
+**勘误候选（对 E-0064 未决⑤/matrix 行「6KB」口径）**：Ghidra 函数体=1448B；E-0064 记「6,057B 大体」与伪码文本 11079 字符均不等于 6057——6057 来源不明，按 procedure_info 机械值 1448B 为准登记
+
+== 断言合计: pass=43 fail=0 ==

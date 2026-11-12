@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0165 b——e0165a 三失败选择器重试（tag 位点落在 push imm32 操作数内部非指令边界，零桥反汇编定位函数头后重投）：0x6f2a978c→FUN_6f2a9780（数组删除小体，mov eax,[ecx+8] 形）、0x6f2a9dec→FUN_6f2a9de0（同形孪生）、0x6f2c5e11→FUN_6f2c5c80（55 8b ec 0xc8 栈帧体）。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a9780" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a9de0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2c5c80" } }
+  ]
+}

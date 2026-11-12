@@ -1,0 +1,8 @@
+{
+  "_comment": "E-0165 d——B1 显示机制收口：对局内 UI 名→工厂注册表（0x6fb69720..0x6fb698f4 39 项 stride 0xc {名,工厂,0}，GameSaveSplashDialog↔FUN_6f348310）的唯一 .text 消费带 0x6f34a2f6（表头）/0x6f34a315（tbl+0xf0）所在函数=注册/查表器。",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f34a2f6" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f34a2f6" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f34a2f6" } }
+  ]
+}

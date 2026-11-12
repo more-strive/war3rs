@@ -1,0 +1,98 @@
+# E-0165 B1/B2 零桥静态面（probe_e0165_splash_static.py v1）
+Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（逐字节复算 match）
+
+== ① CGameSaveSplashDialog RTTI 正向链（字符串→TD→COL→vtable，E-0031/E-0084 vt-4 约定） ==
+类型名串 @ 6fb8e700 [.data] -> TD(TypeDescriptor) @ 6fb8e6f8（+8 内联名，E-0084 约定）
+TD 头 8B（vfptr+spare）: 9c aa a5 6f 00 00 00 00
+COL 主 @ 6fa886ec（off=0）/ COL 次 @ 6fa8874c（off=0xb4——+0xb4=dword[0x2d] 次表挂点，E-0118 全族化实证同构）
+主 vtable @ 6f9903e8 [.rdata] 槽数=59（59 槽 CDialog 族，与 E-0118 HelpDialog/ClanInvite/ScheduledGame/QuickReplay 对 同层）
+次 vtable @ 6f9904d8 [.rdata] 槽数=9（off=0xb4 9 槽接口表）
+
+== ② vtable 与 CQuickReplayDialog（0x6f983a60，E-0064 59 槽族）差分 ==
+  slot1  CGameSaveSplash=6f38a3f0  QuickReplay=6f2ae480
+  slot55 CGameSaveSplash=6f395a50  QuickReplay=6f2bea50
+  （槽3=0x6f0ac020/槽27=0x6f0ac050/槽57·58=0x6f0ac000·0x6f0ac010 等全族共享——E-0070 QuickReplay 对覆写面同构）
+  次slot2 CGameSaveSplash=6f38996d  QuickReplay=6f2ad01c
+  次表槽2 语义：`sub ecx,0xb4; jmp 主析构`（多基 this 调整 thunk）；QuickReplay 对同构
+
+== ③ 构造带（ctor FUN_6f380940，0x6f380956/0x6f380962 双 vtable 写点） ==
+ctor 0x6f380940（0x30B 级薄体）: 基构造 FUN_6f0abdc0(p1,p2,p3) → *this=主表 → this[0x2d]=次表 → this+0x16c=0 → ret 0xc（3 实参）
+同带邻居：0x6f380910=CGameResultDialog ctor（写 0x6f990c08，E-0083 vtable 锚）——同编译单元；名串带 0x6f990e00 'ResultRestartButton'/'GameResultQuitButton'/'GameSaveSplashText' 相邻
+唯一 E8 直接调用方=0x6f348368（FUN_6f348310 内，见⑤）
+
+== ④ 槽55 FUN_6f395a50 头部字节（名锚） ==
+槽55 体=单次按名查找 'GameSaveSplashText' → this+0x16c；返回非空（伪码 8 行，e0165a raw）
+
+== ⑤ 对局内 UI 名→工厂注册表（.data 0x6fb69720..0x6fb698f4，39 项 stride 0xc {名,工厂,0}） ==
+  6fb69720 { AllianceSlot                   6f348c20 }
+  6fb6972c { AllianceDialog                 6f348cb0 }
+  6fb69738 { ChatDialog                     6f348720 }
+  6fb69744 { LogDialog                      6f3488a0 }
+  6fb69750 { EscMenuMainPanel               6f347e90 }
+  6fb6975c { EscMenuOptionsPanel            6f348420 }
+  6fb69768 { EscMenuSaveGamePanel           6f3489a0 }
+  6fb69774 { GameSaveSplashDialog           6f348310 }
+  6fb69780 { GameResultDialog               6f348520 }
+  6fb6978c { SuspendPlayerSlot              6f348f30 }
+  6fb69798 { SuspendDialog                  6f348fc0 }
+  6fb697a4 { UnresponsiveDialog             6f347f90 }
+  6fb697b0 { QuestDialog                    6f348110 }
+  6fb697bc { QuestListItem                  6f348620 }
+  6fb697c8 { QuestItemListItem              6f348920 }
+  6fb697d4 { TimerDialog                    6f348190 }
+  6fb697e0 { Leaderboard                    6f347d90 }
+  6fb697ec { Multiboard                     6f348e30 }
+  6fb697f8 { CinematicPanel                 6f348290 }
+  6fb69804 { ScriptDialog                   6f348a20 }
+  6fb69810 { ConsoleUI                      6f347d10 }
+  6fb6981c { UpperButtonBarFrame            6f348090 }
+  6fb69828 { ResourceBarFrame               6f348db0 }
+  6fb69834 { SimpleInfoPanelUnitDetail      6f348aa0 }
+  6fb69840 { SimpleInfoPanelBuildingDetail  6f347e10 }
+  6fb6984c { SimpleInfoPanelCargoDetail     6f348b20 }
+  6fb69858 { SimpleInfoPanelIconDamage      6f348210 }
+  6fb69864 { SimpleInfoPanelIconArmor       6f3483a0 }
+  6fb69870 { SimpleInfoPanelIconRank        6f3484a0 }
+  6fb6987c { SimpleInfoPanelIconFood        6f3485a0 }
+  6fb69888 { SimpleInfoPanelIconGold        6f3486a0 }
+  6fb69894 { SimpleInfoPanelIconHero        6f3487a0 }
+  6fb698a0 { SimpleInfoPanelIconAlly        6f348820 }
+  6fb698ac { SimpleInfoPanelItemDetail      6f348ba0 }
+  6fb698b8 { SimpleInfoPanelDestructableDetail 6f348d30 }
+  6fb698c4 { SimpleHeroLevelBar             6f347c90 }
+  6fb698d0 { SimpleProgressIndicator        6f348010 }
+  6fb698dc { SimpleBuildTimeIndicator       6f347f10 }
+  6fb698e8 { SimpleReplayPanel              6f348eb0 }
+表 .text 引用：0x6f34a2f6（表头）/0x6f34a315（tbl+0xf0）——均在 FUN_6f349fa0（CGameUI ctor，6120B）体内（e0165d raw）
+
+== ⑥ 分配包装 FUN_6f348310（133B，e0165c raw） ==
+PDB 锚 @6f34833f -> 6f98bff0 'd:\\buildserver\\3\\work-git\\warcraft3-repository\\war3\\source\\ui\\CGameSaveSplashDialog.h'
+FUN_6f348310 = Ordinal_401(0x170,'…source\\ui\\CGameSaveSplashDialog.h',0x1b,0,cookie) → FUN_6f380940(ecx,edx,11000)；callers=[]（仅经注册表间接调用）
+
+== ⑦ CLoadingPlayerSlot 数组删除小体对（0x6f2a9780/0x6f2a9de0，23B） ==
+语义：if([ecx+8]) 释放(数组, tag '.PAVCLoadingPlayerSlot@@', 0xfffffffe)；持有者对象 +8=数组指针（vector deleting dtor 形）
+（REA 投递两址均 invalid_request「no loaded source mapping」——Ghidra 未建函数；零桥字节直读定案，e0165b raw 留档）
+
+== ⑧ GameSaveSplashDialog.fdf 语料（E-0007 哈希 bfc61dd205cf 双档复核） ==
+war3.mpq: UI\FrameDef\UI\GameSaveSplashDialog.fdf len=869 sha256=bfc61dd205cf2f95
+War3Patch.mpq: UI\FrameDef\UI\GameSaveSplashDialog.fdf len=869 sha256=bfc61dd205cf2f95
+帧树：DIALOG GameSaveSplashDialog(0.192x0.096) { BACKDROP GameSaveSplashBackdrop（EscMenuBackground/Border 贴图）+ TEXT GameSaveSplashText（SAVING_GAME 居中）}
+结论：存档飞屏=写盘期间的无交互等待小屏（无按钮帧——「OK/Cancel 路径」在共享 CDialog 槽3 机制层，见 e0165a raw 0x6f0ac020/0x6f0abfc0/0x6f0abf80）
+
+== ⑨ CLoading 槽55 FUN_6f2bd430 顺序绑定数复核（raw e64a 伪码机械计数；勘误 E-0124「×11」） ==
+  +0x188 <- LoadingBackground
+  +0x18c <- LoadingBar
+  +0x190 <- LoadingBarText
+  +0x194 <- LoadingCustomPanel
+  +0x198 <- LoadingTitleText
+  +0x19c <- LoadingSubtitleText
+  +0x1a0 <- LoadingText
+  +0x1a4 <- LoadingMeleePanel
+  +0x1a8 <- MinimapImage
+  +0x1ac <- LoadingMeleeMapName
+  +0x1b0 <- LoadingMeleeGameTypeLabel
+  +0x1b4 <- LoadingMeleeGameTypeValue
+  +0x1b8 <- LoadingMeleePlayerContainer
+顶层 FRAME 'LoadingPlayerSlot'（独立顶层帧）不入顺序绑定——由 FUN_6f2eb0a0 玩家槽数组带按名消费（e0165a raw）
+
+== 断言合计: pass=51 fail=0 ==

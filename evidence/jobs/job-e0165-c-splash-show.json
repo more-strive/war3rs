@@ -1,0 +1,9 @@
+{
+  "_comment": "E-0165 c——B1 显示链收尾：FUN_6f348310（分配包装 Ordinal_401(0x170,\"…ui\\CGameSaveSplashDialog.h\",0x1b)+ctor(p3=11000)）的 callers=谁显示飞屏；CDialog 族默认扩展对槽57/58（0x6f0ac000/0x6f0ac010，splash 未覆写直用）两薄体确认。",
+  "calls": [
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f348310" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f348310" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ac000" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0ac010" } }
+  ]
+}
