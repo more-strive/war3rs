@@ -1,0 +1,136 @@
+[PASS] A1 Game.dll sha256
+[PASS] A1 .text va=0x6f001000 off=0x400 sz=0x94ce9a image_base=0x6f000000
+
+A2 +0x16c 站点分带统计（共 550，重点带）:
+  0x6f28 带: 12
+  0x6f29 带: 19
+  0x6f2a 带: 43
+  0x6f2b 带: 38
+  0x6f2c 带: 31
+  0x6f2d 带: 19
+  0x6f2e 带: 24
+  0x6f2f 带: 1
+  计数: 0x6f28=12 0x6f2f=1 0x6f30=0 0x6f79=0 0x6f2a6xxx=8
+  0x6f2f 带唯一命中=0x6f2f266b JE rel32(0x16c) 位移误报（非内存访问），排除
+[PASS] A2c 负断言: 0x6f2f（FUN_6f2f1190 开窗链，唯一命中=JE 位移误报）/0x6f30（FUN_6f30d990）/0x6f79（BN 更新层 FUN_6f790430·FUN_6f7aba90）带零 +0x16c 内存站点
+
+A2b 0x6f28-0x6f2f 带写站全列:
+  0x6f2886c9 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=b40000005072976fc7866c01000000000000c786700100000400
+  0x6f28896b mov [b+16c],r      modrm=86  ctx=09f93ae8f70be2ff89866c010000bad876976f8b0db88fb66f6a
+  0x6f288e4e mov [b+16c],imm    modrm=86 imm=0x00000003  ctx=6801000000000000c7866c01000003000000e8357853008d8e84
+  0x6f288f32 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=6801000000000000c7866c01000000000000c786700100000000
+  0x6f2890d2 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=6801000000000000c7866c01000000000000c786700100000000
+  0x6f28c715 op83(cmp/add)      modrm=be  ctx=33c58945fc568bf183be6c010000037507b904000000eb316a00
+  0x6f28d01b mov [b+16c],imm    modrm=87 imm=0x00000000  ctx=0000000085f675d7c7876c010000000000005f5ec3cccccccccc
+  0x6f28dc20 mov [b+16c],imm    modrm=80 imm=0x00000000  ctx=20a15c53be6f33c9c7806c01000000000000a15c53be6fc7807c
+  0x6f290223 mov [b+16c],r      modrm=86  ctx=6fe821ede0ff33d289866c010000b9f493976fe80fede0ff33d2
+  0x6f297055 op83(cmp/add)      modrm=b9  ctx=cccccccccc558bec83b96c0100000074198b4508837810207510
+  0x6f297f25 op83(cmp/add)      modrm=b9  ctx=cccccccccc558bec83b96c010000007513f681b000000003750a
+  0x6f297f37 mov [b+16c],imm    modrm=81 imm=0x00000001  ctx=81b000000003750ac7816c01000001000000ff7510f30f10450c
+  0x6f29c8a9 mov [b+16c],r      modrm=81  ctx=81680100008b450c89816c0100008b45108981700100005dc20c
+  0x6f29cb7e mov [b+16c],r      modrm=87  ctx=00568d8f7001000089876c010000e8894352006a008d8f700100
+  0x6f2a64f0 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=b4000000f8fc976fc7866c01000000000000e893a151008d8e7c
+  0x6f2a6708 mov [b+16c],r      modrm=86  ctx=218bc8e8ea49f1ff89866c0100008bc68b4df464890d00000000
+  0x6f2a6722 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=595e8be55dc20400c7866c010000000000008bc68b4df464890d
+  0x6f2a6a36 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=b40000009013986fc7866c01000000000000c786700100000000
+  0x6f2a6dd6 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=b4000000383a986fc7866c01000000000000c786700100000100
+  0x6f2a72e4 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=b40000007420986fc7866c01000000000000c786700100000000
+  0x6f2a7cfe mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=6801000000000000c7866c01000000000000e8858951008d8e80
+  0x6f2a80c0 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=6801000000000000c7866c01000000000000c786700100000000
+  0x6f2a8346 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=b4000000683c986fc7866c01000000000000c786700100000000
+  0x6f2a83b6 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=b4000000503b986fc7866c01000000000000c786700100000000
+  0x6f2a8c7a mov b[b+16c],imm8  modrm=86  ctx=000000e8680cdfffc6866c010000008bc68b4df464890d000000
+  0x6f2b3697 op83(cmp/add)      modrm=bf  ctx=c2ffff8b4010ffd083bf6c010000000f850a02000085c0745c8b
+  0x6f2b389e mov [b+16c],imm    modrm=87 imm=0x00000001  ctx=ffd0d8a558c2ffffc7876c01000001000000d99f7c0100008b87
+  0x6f2b70cd mov [b+16c],r      modrm=86  ctx=6fe8777edeff33d289866c010000b9acce976fe8657edeff33d2
+  0x6f2b7134 op83(cmp/add)      modrm=be  ctx=898680010000744483be6c01000000743b83be70010000007432
+  0x6f2b71ad mov [b+16c],r      modrm=86  ctx=6fe8977ddeff33d289866c010000b930cf976fe8857ddeff33d2
+  0x6f2b7218 op83(cmp/add)      modrm=be  ctx=00000f84f001000083be6c010000000f84e301000083be700100
+  0x6f2b86b3 mov [b+16c],r      modrm=86  ctx=6fe89168deff33d289866c010000b948f5976fe87f68deff33d2
+  0x6f2b86e7 op83(cmp/add)      modrm=be  ctx=f5976fe85b68deff83be6c010000008bc8898e7c0100000f842a
+  0x6f2b8d43 mov [b+16c],r      modrm=86  ctx=6fe80162deff33d289866c010000b98455986fe8ef61deff33d2
+  0x6f2b8d65 op83(cmp/add)      modrm=be  ctx=55986fe8dd61deff83be6c01000000898674010000741e83be70
+  0x6f2b91b7 mov [b+16c],r      modrm=86  ctx=6fe88d5ddeff33d289866c010000b99c03986fe87b5ddeff33d2
+  0x6f2b920c op83(cmp/add)      modrm=be  ctx=00000f84a800000083be6c010000000f849b00000083be700100
+  0x6f2b99bd mov [b+16c],r      modrm=86  ctx=deff8b8e7001000089866c01000085c90f84d700000085c00f84
+  0x6f2bda3e mov [b+16c],r      modrm=87  ctx=6fe80615deff8bd689876c010000b97c4f986fe8f414deff8b8f
+  0x6f2bda67 op83(cmp/add)      modrm=bf  ctx=bf6801000000742083bf6c01000000741785c074138b01ff90d0
+  0x6f2be973 mov [b+16c],r      modrm=86  ctx=6fe8d105deff33d289866c010000b9fc51986fe8bf05deff33d2
+  0x6f2be9dd op83(cmp/add)      modrm=be  ctx=52986fe86505deff83be6c010000008bc8898e84010000745083
+  0x6f2bea64 mov [b+16c],r      modrm=86  ctx=6fe8e004deff33d289866c010000b95c51986fe8ce04deff33d2
+  0x6f2beb37 op83(cmp/add)      modrm=be  ctx=ff8bcfe8ebd7deff83be6c01000000744d83be70010000007444
+  0x6f2c02b3 mov [b+16c],r      modrm=9f  ctx=01ff900c0100005e899f6c0100005f5b5dc204006a008bd7e85a
+  0x6f2c0302 mov [b+16c],r      modrm=9f  ctx=010000e820015000899f6c0100005f5b5dc20400cccccccc558b
+  0x6f2c8ce6 mov b[b+16c],imm8  modrm=86  ctx=8056dfff85c0741cc6866c01000000e89089fbff33c9e8494b04
+  0x6f2cd2c2 mov [b+16c],r      modrm=8e  ctx=010000b801000000898e6c0100008b4dfc33cd5ee8543e4a008b
+  0x6f2cd7ab mov [b+16c],imm    modrm=87 imm=0x00000001  ctx=dcff8b8fe4010000c7876c01000001000000e83816deff8bf08d
+  0x6f2ce33a mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=006a01e868e9dcffc7866c01000000000000b8010000005ec3cc
+  0x6f2d4381 mov [b+16c],imm    modrm=86 imm=0x00000000  ctx=566a07b901000000c7866c010000000000008986dc010000e85c
+  0x6f2d5aae mov [b+16c],r      modrm=87  ctx=03008b431c8bcf5089876c010000e8c900010033c08bcf39876c
+  0x6f2d662e mov [b+16c],r      modrm=86  ctx=86c40100008b4dfc89866c01000033cdb8010000005ee8e6aa49
+  0x6f2d7485 op83(cmp/add)      modrm=b9  ctx=cccccccccc558bec83b96c01000000751a8b4508817810000200
+  0x6f2d85f2 mov [b+16c],r      modrm=8e  ctx=010000b801000000898e6c0100008b4dfc33cd5ee8248b49008b
+  0x6f2d99cf mov b[b+16c],imm8  modrm=87  ctx=008bcfe8339bfdffc6876c010000008b8fe40200008b01ff90d0
+  0x6f2e40fb mov [b+16c],r      modrm=86  ctx=8bec8b4508568bf189866c010000e83ceefcff6a006a006a008b
+  0x6f2e4379 mov [b+16c],imm    modrm=87 imm=0x00000000  ctx=fe8bcf8b45086a00c7876c0100000000000089877c010000e884
+  0x6f2e45ea mov b[b+16c],imm8  modrm=86  ctx=558bec568bf133c9c6866c01000000e84c9202008bcee88597db
+  0x6f2e6062 mov [b+16c],r      modrm=be  ctx=d28bcbe8108deaff89be6c0100005b8b4dfc5f33cd5ee8b2b048
+[PASS] A2b 0x6f28-0x6f2f 带写站数=60
+
+A3 重点写站宿主函数粗界（CC 边界回扫）:
+  写站 0x6f2886c9 -> 宿主 ~0x6f2886a0 (+0x29) pro=558bec5668ee0200006a00ff
+  写站 0x6f288e4e -> 宿主 ~0x6f288d70 (+0xde) pro=558bec6aff6856f38c6f64a1
+  写站 0x6f2a64f0 -> 宿主 ~0x6f2a64a0 (+0x50) pro=558bec6aff6852038d6f64a1
+  写站 0x6f2a6708 -> 宿主 ~0x6f2a6660 (+0xa8) pro=558bec6aff6813048d6f64a1
+  写站 0x6f2a6dd6 -> 宿主 ~0x6f2a6db0 (+0x26) pro=558bec566a006a00ff75088b
+  写站 0x6f2ce33a -> 宿主 ~0x6f2ce320 (+0x1a) pro=568bf18b8e6c01000085c974
+  写站 0x6f2cd7ab -> 宿主 ~0x6f2cd6f0 (+0xbb) pro=558bec6aff6866318d6f64a1
+  写站 0x6f2e40fb -> 宿主 ~0x6f2e4080 (+0x7b) pro=558bec8b4508568bf1898654
+  写站 0x6f2b389e -> 宿主 ~0x6f2b3590 (+0x30e) pro=558bec833d8053be6f007410
+  写站 0x6f290223 -> 宿主 ~0x6f290210 (+0x13) pro=568bf133d2b9e493976fe821
+  写站 0x6f29c8a9 -> 宿主 ~0x6f29c890 (+0x19) pro=558bec8b45083b8168010000
+  写站 0x6f2d5aae -> 宿主 ~0x6f2d5a40 (+0x6e) pro=558bec6aff6898328d6f64a1
+  写站 0x6f2d662e -> 宿主 ~0x6f2d63f0 (+0x23e) pro=558bec81ecc0020000a174a7
+  写站 0x6f2e6062 -> 宿主 ~0x6f2e5df0 (+0x272) pro=558bec8b4508898170010000
+
+A4 .text 中双 vtable/按名串引用:
+  主表 0x6f983948 引用: ['0x6f2a6dc4']
+  次表 0x6f983a38 引用: ['0x6f2a6dd0']
+  按名串 0x6f97c3b8 引用: ['0x6f2f12eb']
+    0x6f2a6dc4 宿主 ~0x6f2a6db0  ctx=088bf1e8fe4fe0ffc7064839986f8bc6c786b4000000
+    0x6f2a6dd0 宿主 ~0x6f2a6db0  ctx=986f8bc6c786b4000000383a986fc7866c0100000000
+
+A5a 0x6f2a6d00-0x6f2a6f00 CC 边界函数入口:
+  入口 0x6f2a6d0f pro=0a986fe8799551008d8e88010000
+  入口 0x6f2a6db0 pro=558bec566a006a00ff75088bf1e8
+  入口 0x6f2a6e00 pro=558bec6aff68d8058d6f64a10000
+
+A5b 0x6f2ce200-0x6f2ce400 CC 边界函数入口:
+  入口 0x6f2ce210 pro=568bf18b8edc01000085c974156a
+  入口 0x6f2ce240 pro=568bf18b8efc01000085c974156a
+  入口 0x6f2ce270 pro=8b89e00100006a006a006a01e81f
+  入口 0x6f2ce290 pro=568bf183bee401000000740e6a02
+  入口 0x6f2ce310 pro=6a00e8d95c0100b801000000c3cc
+  入口 0x6f2ce320 pro=568bf18b8e6c01000085c974156a
+  入口 0x6f2ce350 pro=558bec81ec08030000a174a7b66f
+
+A5c 0x6f2e40e0-0x6f2e4120 CC 边界函数入口:
+[PASS] 锚 次 vtable 安装 mov [esi+0xb4],0x6f983a38 @0x6f2a6dca = c786b4000000383a986f
+[PASS] 锚 ctor 模式域初始化 mov [esi+0x16c],0 @0x6f2a6dd4 = c7866c01000000000000
+[PASS] 锚 ctor +0x170 域初始化 mov [esi+0x170],1 @0x6f2a6dde = c7867001000001000000
+[PASS] 锚 W imm0 (FUN_6f2886a0 域, 指令起点) @0x6f2886c7 = c7866c01000000000000
+[PASS] 锚 W imm3 (0x6f288d70 域, 指令起点) @0x6f288e4c = c7866c01000003000000
+[PASS] 锚 setter 形 mov eax,[ebp+8];push esi;mov esi,ecx;mov [esi+0x16c],eax @0x6f2e40f3 = 8b4508568bf189866c010000
+[PASS] 锚 W imm1 (0x6f2cd7a9 指令起点) @0x6f2cd7a9 = c7876c01000001000000
+[PASS] 锚 W imm1 (0x6f2b389c 指令起点) @0x6f2b389c = c7876c01000001000000
+
+DONE E-0179 zero-bridge scan v2
+[PASS] A7 BNPatchDialog 双表 59+9 槽枚举：不含守卫体/setter/读方（slot55=0x6f2ba9a0/slot3=0x6f0ac020）
+[PASS] A8 守卫体 0x6f297f20 唯一数据引用=0x6f97718c（异类 CFrame 派生 vtable 槽）；setter 0x6f2e40f0 零数据引用=纯直调
+[PASS] A9 call 锚 复位体域 setter(0) @0x6f2c8c0a pre=6a008bce
+[PASS] A9 call 锚 case2 域入口 setter(0) @0x6f2d61d2 pre=6a00
+[PASS] A9 call 锚 布尔变换 {-1,0} setter @0x6f2dcbe5 pre=f7d81bc0f7d84850
+[PASS] A9b 复位体 0x6f2c8ba0：+0x254 setter(0)@+0x2 → +0x16c setter(0)@0x6f2c8c0a 双清零序
+[PASS] A10 ctor 0x6f2a6db0 三域初始化：+0x16c=0/+0x170=1/+0x174=0（CDialog 基构+双 vtable 后）
+
+DONE E-0179 zero-bridge scan v3 (verdict: mode1/2/3 静态零直写=运行期路径)

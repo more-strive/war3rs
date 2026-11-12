@@ -1,0 +1,12 @@
+{
+  "_comment": "E-0179 终裁（b）：BNPatchDialog 双 vtable 全槽枚举判虚槽归属 + setter 0x6f2e40f0 与守卫体 0x6f297f20 身份（7 calls）",
+  "calls": [
+    { "tool": "read_bytes", "args": { "address": "0x6f983948", "length": 240 } },
+    { "tool": "read_bytes", "args": { "address": "0x6f983a38", "length": 40 } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e40f0" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2e40f0" } },
+    { "tool": "procedure_info", "args": { "procedure": "0x6f297f20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0a2300" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f297f20" } }
+  ]
+}

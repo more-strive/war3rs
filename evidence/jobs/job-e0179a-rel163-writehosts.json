@@ -1,0 +1,16 @@
+{
+  "_comment": "E-0179 F-REL163 +0x16c 写方终裁（窗壬/编排窗接手）：零桥扫描后净增量——嫌疑写站宿主归属+ctor 包装类身份（11 calls）",
+  "calls": [
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f297f20" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f297f20" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2e4080" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2e4080" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2cd6f0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a6db0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2a6e00" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2b3590" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2886a0" } },
+    { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f288d70" } },
+    { "tool": "procedure_callers", "args": { "procedure": "0x6f2a6e00" } }
+  ]
+}
