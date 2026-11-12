@@ -24,7 +24,7 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 
 新登记 = 新建详情档 + 在索引表按 ID 升序插一行；**登记前先确认该号未被认领在途**（认领注记写在工作尾或任务记录，撞号按先认领/先提交保号、后到让号惯例处理，见 `docs/evidence/_migration-20261111.md`）。勘误/收口 = 追加到**原条目详情档**（引用定案 E-ID），并同步该条索引行增补列。状态只能为待取证、部分证据、契约闭合、实现待验、已验证；不能用推断补齐缺失信息。**开发列**登记该条证据的实现消费状态，取值：`未开发` / `部分（消费方 E-ID、承接/并入去向）` / `落码待验` / `已验证` / `首版交付`；只能引自详情档或增补列已显式记录的落码与消费边，不得推断；写码窗收刀时与状态列（实现待验/已验证）联动更新。新登记须同时在 `docs/TRACKS.md` 对应轨道挂号（轨道归属、队列判定与维护纪律见该文件；轨道视图不承载证据事实，冲突以本文件与详情档为准）。
 
-## 证据索引（183 条）
+## 证据索引（185 条）
 
 按 ID 升序。**按地址、函数名、序号的检索以 `docs/evidence/` 全文 grep 为准**，索引行不代替详情档。2026-11-11 迁移：原 E-0057/0061/0075 撞号已让号收口（E-0086/0087/0088），映射见 `docs/evidence/_migration-20261111.md`。
 
@@ -214,3 +214,5 @@ REA 共享入口：`D:/tools/rea-snapshots/rea-job.mjs`（本机活队列），�
 | E-0190 | F-BNGATE 主菜单 BNet 可用门+DAT_6fbe55a8 定案：FUN_6f029ab0=记录域==2∧提取域==0x13 门（FUN_6f0545c0=0x34 次滚动校验提取器全解）消费双面（0x272a0 语言门+MainMenu 槽55 BN/Realm 按钮禁用；E-0166「网关判定」勘正候选）+ DAT_6fbe55a8=**-loadfile 值暂存全局**（CGlueMgr ctor 精灵建层条件/MainMenu 槽55 显示门/FUN_6f2c4c30 消费体：尾缀分流录像 FUN_6f2d8b50 或地图 FUN_6f2876a0(DAT_6fb69030\|=0x8000) 后清零） | 部分证据→两未决闭合 | 未开发 | 2026-11-12 | E-0166 未决①②收口；装载深层沿留 | [e0190.md](evidence/e0190.md) |
 | E-0191 | F-CAMPLOAD 战役装载体 FUN_6f2ce650 逐段：入口门 this+0x3d8 {-1=拆卸支/≥0 三分支=OpenCinematic 支(FUN_6f18b190("OpenCinematic",2)+装载三连)/Mission%d 重播支(全清旗+FUN_6f18afb0)/3D 背景装配支(Background+BackgroundFog{Style,Start,End,Density,Color×4}+AmbientSound 节键族)}+ FUN_6f2afa40 任务装载体 + 难度枚举定案：{1,3,4}=任务/节点类型（1=地图任务/3=影像/4=模型影像），难度业务名域=JASS gamedifficulty/aidifficulty 原语族+WESTRING_*（语料侧） | 部分证据→两未决闭合 | 未开发 | 2026-11-12 | E-0123 逐段+枚举名收口；状态机深层/背景尾段沿留 | [e0191.md](evidence/e0191.md) |
 | E-0192 | F-ESCCASE 对局内选项三 Panel 45 case 调用形状全表（Main 18/Options 11/SaveGame 16——tab 切换 FUN_6f3b1b10/状态 setter FUN_6f3b1ea0 值域 1..7/偏好读写对/重命名弹窗 0x100/DeleteFileA 删档/存档覆盖路 CSaveGame+FUN_6f283320 0x200 形/FUN_6f1c9940(0,1,0,0) 退出族实证）+ 状态机（+0x168 域/setter 体/消费侧 switch per-tab apply FUN_6f3ae180 族）+ 0x4012006x 回发消费方全集=FUN_6f0566d0 E8 callers 190 站（六带分组） | 部分证据→三未决闭合 | 未开发 | 2026-11-12 | E-0167 未决①②④收口；状态业务名域/深层沿留 | [e0192.md](evidence/e0192.md) |
+| E-0193 | F-LOADSAVE-RES 载入/保存屏残项：LoadingBar 进度链内层（FUN_6f04efb0=全局表按槽查询器/FUN_6f158a30 基）+ 飞屏触发站定谳（名串 0x6f98b584 唯一+静态直调零站=纯注册表名查找消费）+ CGameUI ctor 消费机制（代码建帧主体+39 项注册表惰性经 FUN_6f34f2c0 按名建帧） | 部分证据→三未决闭合至机制级 | 未开发 | 2026-11-12 | E-0165 未决①③⑤收口；进度值生产方=运行期沿留 | [e0193.md](evidence/e0193.md) |
+| E-0196 | F-GOM-RES GOM 残项：五内层体（FUN_6f0b2470=105B 域查壳/FUN_6f0bcb50=FUN_6f0bd630(0) 重锚/FUN_6f0bb4e0=状态4 装载/FUN_6f350a70=度量查询前站/FUN_6f34f8b0=783B 模态显面锚点装配 CGameUI.cpp:0x18f6）+ FUN_6f1c3360=FUN_6f039860 单调转发壳 + FUN_6f056710=1482B 观察者注册查询核（FUN_6f0566d0 内层）+ GAMEOVER_* 双参站=同体内联（FUN_6f3b3060 294B） | 部分证据→四未决闭合 | 未开发 | 2026-11-12 | E-0177 未决②③④⑤⑥收口；FUN_6f039860 返回域/case2 投递方沿留 | [e0196.md](evidence/e0196.md) |
