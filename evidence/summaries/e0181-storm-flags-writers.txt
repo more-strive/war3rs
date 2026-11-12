@@ -1,0 +1,498 @@
+# E-0181 Storm 嵌套挂载静态残项（零桥）
+- Storm.dll sha256 f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb（image_base 0x15000000，E-0098 同口径）
+
+## 1. 0x7de0 列表辅助体（+0x148 mode 1/2）（RVA 0x7de0..0x7e70）
+  007de0  push     ebp
+  007de1  mov      ebp, esp
+  007de3  push     ebx
+  007de4  push     esi
+  007de5  push     edi
+  007de6  mov      edi, [ebp+0x8]
+  007de9  xor      eax, eax
+  007deb  mov      esi, ecx
+  007ded  test     edi, edi
+  007def  je       0x7df3
+  007df1  mov      eax, [edi]
+  007df3  mov      ebx, [ebp+0xc]
+  007df6  mov      ecx, 0xffffffff
+  007dfb  test     bl, 0x1
+  007dfe  cmovne   eax, ecx
+  007e01  test     bl, 0x2
+  007e04  je       0x7e2b
+  007e06  test     edx, edx
+  007e08  je       0x7e2b
+  007e0a  lea      ebx, [ebx]
+  007e10  movzx    ecx, byte [esi]
+  007e13  lea      esi, [esi+0x1]
+  007e16  xor      ecx, eax
+  007e18  shr      eax, 0x8
+  007e1b  <opcode 0x81 无本地兜底> 81 e1 ff 00 00 00 33 04
+  007e1c  <opcode 0xe1 无本地兜底> e1 ff 00 00 00 33 04 8d
+  007e1d  inc      [eax]
+  007e1f  <opcode 0x0 无本地兜底> 00 00 33 04 8d 00 90 04
+  007e20  <opcode 0x0 无本地兜底> 00 33 04 8d 00 90 04 15
+  007e21  xor      eax, [ecx*4+0x15049000]
+  007e28  dec      edx
+  007e29  jne      0x7e10
+  007e2b  test     bl, 0x4
+  007e2e  je       0x7e32
+  007e30  not      eax
+  007e32  test     edi, edi
+  007e34  je       0x7e38
+  007e36  mov      [edi], eax
+  007e38  pop      edi
+  007e39  pop      esi
+  007e3a  pop      ebx
+  007e3b  pop      ebp
+  007e3c  ret      0x8
+  007e3f  int3     
+  007e40  push     ebp
+  007e41  mov      ebp, esp
+  007e43  push     [ebp+0x14]
+  007e46  mov      edx, [ebp+0xc]
+  007e49  push     [ebp+0x10]
+  007e4c  mov      ecx, [ebp+0x8]
+  007e4f  call     0x7de0
+  007e54  pop      ebp
+  007e55  ret      0x10
+  007e58  int3     
+  007e59  int3     
+  007e5a  int3     
+  007e5b  int3     
+  007e5c  int3     
+  007e5d  int3     
+  007e5e  int3     
+  007e5f  int3     
+  007e60  push     ebp
+  007e61  mov      ebp, esp
+  007e63  push     esi
+  007e64  push     [ebp+0xc]
+  007e67  mov      esi, ecx
+  007e69  push     [ebp+0x8]
+  007e6c  push     [esi]
+  007e6e  call     0xe0e0
+
+## 2. 0x2b830 调试分配助手（flags 实参域）（RVA 0x2b830..0x2b8d0）
+  02b830  push     ebp
+  02b831  mov      ebp, esp
+  02b833  push     ecx
+  02b834  cmp      [0x15056f7c], 0x0
+  02b83b  jne      0x2b866
+  02b83d  push     0x1
+  02b83f  push     0x0
+  02b841  push     0x0
+  02b843  push     -0x1
+  02b845  push     0x15043bd8
+  02b84a  push     0x8510007d
+  02b84f  mov      [0x15055368], 0x0
+  02b859  call     0x1c790
+  02b85e  push     0x1
+  02b860  call     [0x150411a0]
+  02b866  mov      edx, [ebp+0x10]
+  02b869  mov      ecx, [ebp+0xc]
+  02b86c  push     ebx
+  02b86d  push     esi
+  02b86e  push     edi
+  02b86f  call     0x2ad60
+  02b874  mov      edi, eax
+  02b876  mov      ebx, edi
+  02b878  <opcode 0x81 无本地兜底> 81 e3 ff 00 00 00 8d 0c
+  02b879  <opcode 0xe3 无本地兜底> e3 ff 00 00 00 8d 0c 5b
+  02b87a  inc      [eax]
+  02b87c  <opcode 0x0 无本地兜底> 00 00 8d 0c 5b 8d 0c cd
+  02b87d  <opcode 0x0 无本地兜底> 00 8d 0c 5b 8d 0c cd 70
+  02b87e  lea      ecx, [ebx+ebx*2]
+  02b881  lea      ecx, [ecx*8+0x15055770]
+  02b888  push     ecx
+  02b889  call     [0x15041120]
+  02b88f  mov      esi, [ebx*4+0x15056f80]
+  02b896  mov      [ebp-0x4], ebx
+  02b899  test     esi, esi
+  02b89b  je       0x2b8ab
+  02b89d  lea      ecx, [ecx]
+  02b8a0  cmp      [esi+0x4], edi
+  02b8a3  je       0x2b8c9
+  02b8a5  mov      esi, [esi]
+  02b8a7  test     esi, esi
+  02b8a9  jne      0x2b8a0
+  02b8ab  mov      edx, [ebp+0x10]
+  02b8ae  mov      ecx, [ebp+0xc]
+  02b8b1  push     0x10000
+  02b8b6  push     0x1000
+  02b8bb  push     0x1000
+  02b8c0  push     ebx
+  02b8c1  push     edi
+  02b8c2  call     0x2a350
+  02b8c7  mov      esi, eax
+  02b8c9  push     [ebp+0x8]
+  02b8cc  mov      edx, esi
+  02b8ce  lea      ecx, [ebp-0x4]
+
+## 3. [0x1505771c] 全 .text 引用普查
+- 引用 4 处: ['1502300a', '1502c895', '15035967', '15035b09']
+
+## 3a. 268 挂载支读站（0x2300a cmovne）（RVA 0x22ff0..0x23020）
+  022ff0  <opcode 0x1 无本地兜底> 01 00 00 33 c0 c7 86 44
+  022ff1  <opcode 0x0 无本地兜底> 00 00 33 c0 c7 86 44 01
+  022ff2  <opcode 0x0 无本地兜底> 00 33 c0 c7 86 44 01 00
+  022ff3  xor      eax, eax
+  022ff5  mov      [esi+0x144], 0x1
+  022fff  cmp      [ebx+0x18], eax
+  023002  mov      ebx, 0x1
+  023007  cmovne   eax, [0x1505771c]
+  02300e  mov      [esi+0x14c], eax
+  023014  mov      eax, [ebp-0x110]
+  02301a  mov      [esi+0x150], 0x1
+
+## 3b. 写站 1（0x2c895 mov [g],1）宿主带（RVA 0x2c860..0x2c8b0）
+  02c860  <opcode 0x34 无本地兜底> 34 3d 04 15 68 1c 2e 04
+  02c861  cmp      eax, 0x1c681504
+  02c866  <opcode 0x2e 无本地兜底> 2e 04 15 e8 02 9d 00 00
+  02c867  <opcode 0x4 无本地兜底> 04 15 e8 02 9d 00 00 8b
+  02c868  adc      eax, 0x9d02e8
+  02c86d  <opcode 0x0 无本地兜底> 00 8b 1d 1c 11 04 15 be
+  02c86e  mov      ebx, [0x1504111c]
+  02c874  mov      esi, 0x15055770
+  02c879  mov      [0x15057704], 0x1
+  02c883  mov      edi, 0x100
+  02c888  push     esi
+  02c889  call     ebx
+  02c88b  add      esi, 0x18
+  02c88e  dec      edi
+  02c88f  jne      0x2c888
+  02c891  pop      edi
+  02c892  pop      esi
+  02c893  mov      [0x1505771c], 0x1
+  02c89d  mov      [0x15056f7c], 0x1
+  02c8a7  pop      ebx
+  02c8a8  ret      
+  02c8a9  int3     
+  02c8aa  int3     
+  02c8ab  int3     
+  02c8ac  int3     
+  02c8ad  int3     
+  02c8ae  int3     
+  02c8af  int3     
+
+## 3c. 读站 2（0x35967 mov eax,[g]）宿主带（RVA 0x35940..0x35990）
+  035940  inc      ebp
+  035941  <opcode 0x10 无本地兜底> 10 89 47 04 6a 00 c7 06
+  035942  mov      [edi+0x4], eax
+  035945  push     0x0
+  035947  mov      [esi], 0x8
+  03594d  call     0x1d770
+  035952  pop      edi
+  035953  mov      eax, 0x1
+  035958  pop      esi
+  035959  pop      ebp
+  03595a  ret      0xc
+  03595d  cmp      [esi], 0x4
+  035960  jcc32    0x35882
+  035966  mov      eax, [0x1505771c]
+  03596b  jmp      0x3597b
+  03596d  cmp      [esi], 0x4
+  035970  jcc32    0x35882
+  035976  mov      eax, [0x15057720]
+  03597b  mov      [edi], eax
+  03597d  push     0x0
+  03597f  mov      [esi], 0x4
+  035985  call     0x1d770
+  03598a  pop      edi
+  03598b  mov      eax, 0x1
+
+## 3d. 写站 2（0x35b09 mov [g],eax）宿主带（RVA 0x35ae0..0x35b20）
+  035ae0  pop      esi
+  035ae1  mov      eax, [esi]
+  035ae3  push     0x0
+  035ae5  mov      [0x15057718], eax
+  035aea  call     0x1d770
+  035aef  mov      eax, 0x1
+  035af4  pop      esi
+  035af5  pop      ebp
+  035af6  ret      0xc
+  035af9  xor      eax, eax
+  035afb  cmp      [ebp+0x10], 0x4
+  035aff  jne      0x35b41
+  035b01  cmp      [esi], eax
+  035b03  push     0x0
+  035b05  setne    eax
+  035b08  mov      [0x1505771c], eax
+  035b0d  call     0x1d770
+  035b12  mov      eax, 0x1
+  035b17  pop      esi
+  035b18  pop      ebp
+  035b19  ret      0xc
+  035b1c  xor      eax, eax
+  035b1e  cmp      [ebp+0x10], 0x4
+
+## 4. 回调 fn 槽 0x1504c2f4 引用 2 处: ['15023043', '15023697']
+
+## 回调 fn 槽 0x1504c2f4 引用宿主 0x15023043（函数起点 0x22f70）
+  022f70  mov      [ebp-0x10c], eax
+  022f76  push     0x0
+  022f78  push     0x0
+  022f7a  push     0x1
+  022f7c  mov      ecx, 0x150494cc
+  022f81  call     0x20600
+  022f86  mov      esi, eax
+  022f88  push     0x104
+  022f8d  push     edi
+  022f8e  lea      eax, [esi+0x8]
+  022f91  push     eax
+  022f92  call     0x3a6c0
+  022f97  mov      eax, [ebp-0x110]
+  022f9d  push     0x0
+  022f9f  mov      [esi+0x114], eax
+  022fa5  mov      eax, [ebp-0x114]
+  022fab  push     0x1239
+  022fb0  mov      [esi+0x11c], eax
+  022fb6  mov      eax, [ebp-0x11c]
+  022fbc  push     0x15043788
+  022fc1  mov      [esi+0x128], eax
+  022fc7  mov      eax, [ebp-0x10c]
+  022fcd  push     0x1000
+  022fd2  mov      [esi+0x110], 0xffffffff
+  022fdc  mov      [esi+0x118], ebx
+  022fe2  mov      [esi+0x12c], eax
+
+## 回调 fn 槽 0x1504c2f4 引用宿主 0x15023697（函数起点 0x23540）
+  023540  push     ebp
+  023541  <opcode 0xe4 无本地兜底> e4 40 03 55 f0 8b 5d d0
+  023542  inc      eax
+  023543  add      edx, [ebp-0x10]
+  023546  mov      ebx, [ebp-0x30]
+  023549  mov      [ebp-0x18], eax
+  02354c  mov      [ebp-0x1c], edx
+  02354f  cmp      eax, [ebp-0x2c]
+  023552  jcc32    0x234d0
+  023558  mov      ebx, [ebp+0x18]
+  02355b  push     0x1504c2fc
+  023560  call     [0x15041124]
+  023566  test     edi, edi
+  023568  jcc32    0x23639
+  02356e  push     -0x1
+  023570  push     [ebp-0x8]
+  023573  call     [0x1504112c]
+  023579  push     0x1504c2fc
+  02357e  call     [0x15041120]
+  023584  push     [ebp-0x8]
+  023587  call     [0x15041130]
+  02358d  mov      eax, [ebp-0x14]
+  023590  mov      ecx, eax
+  023592  add      ebx, [eax+0x3c]
+  023595  mov      [ebp+0x18], ebx
+  023598  call     0x1e6e0
+  02359d  mov      eax, [ebp-0x14]
+  0235a0  push     edi
+  0235a1  push     -0x1
+  0235a3  push     0x15041ba4
+  0235a8  push     eax
+  0235a9  call     0x2be40
+  0235ae  mov      eax, [ebp+0x10]
+  0235b1  cmp      eax, [ebp+0x18]
+  0235b4  mov      ecx, [ebp+0xc]
+  0235b7  mov      edx, [ebp-0xc]
+
+## 4. 回调 arg 槽 0x1504c2f8 引用 2 处: ['1502304d', '1502369f']
+
+## 回调 arg 槽 0x1504c2f8 引用宿主 0x1502304d（函数起点 0x22f70）
+  022f70  mov      [ebp-0x10c], eax
+  022f76  push     0x0
+  022f78  push     0x0
+  022f7a  push     0x1
+  022f7c  mov      ecx, 0x150494cc
+  022f81  call     0x20600
+  022f86  mov      esi, eax
+  022f88  push     0x104
+  022f8d  push     edi
+  022f8e  lea      eax, [esi+0x8]
+  022f91  push     eax
+  022f92  call     0x3a6c0
+  022f97  mov      eax, [ebp-0x110]
+  022f9d  push     0x0
+  022f9f  mov      [esi+0x114], eax
+  022fa5  mov      eax, [ebp-0x114]
+  022fab  push     0x1239
+  022fb0  mov      [esi+0x11c], eax
+  022fb6  mov      eax, [ebp-0x11c]
+  022fbc  push     0x15043788
+  022fc1  mov      [esi+0x128], eax
+  022fc7  mov      eax, [ebp-0x10c]
+  022fcd  push     0x1000
+  022fd2  mov      [esi+0x110], 0xffffffff
+  022fdc  mov      [esi+0x118], ebx
+  022fe2  mov      [esi+0x12c], eax
+
+## 回调 arg 槽 0x1504c2f8 引用宿主 0x1502369f（函数起点 0x23540）
+  023540  push     ebp
+  023541  <opcode 0xe4 无本地兜底> e4 40 03 55 f0 8b 5d d0
+  023542  inc      eax
+  023543  add      edx, [ebp-0x10]
+  023546  mov      ebx, [ebp-0x30]
+  023549  mov      [ebp-0x18], eax
+  02354c  mov      [ebp-0x1c], edx
+  02354f  cmp      eax, [ebp-0x2c]
+  023552  jcc32    0x234d0
+  023558  mov      ebx, [ebp+0x18]
+  02355b  push     0x1504c2fc
+  023560  call     [0x15041124]
+  023566  test     edi, edi
+  023568  jcc32    0x23639
+  02356e  push     -0x1
+  023570  push     [ebp-0x8]
+  023573  call     [0x1504112c]
+  023579  push     0x1504c2fc
+  02357e  call     [0x15041120]
+  023584  push     [ebp-0x8]
+  023587  call     [0x15041130]
+  02358d  mov      eax, [ebp-0x14]
+  023590  mov      ecx, eax
+  023592  add      ebx, [eax+0x3c]
+  023595  mov      [ebp+0x18], ebx
+  023598  call     0x1e6e0
+  02359d  mov      eax, [ebp-0x14]
+  0235a0  push     edi
+  0235a1  push     -0x1
+  0235a3  push     0x15041ba4
+  0235a8  push     eax
+  0235a9  call     0x2be40
+  0235ae  mov      eax, [ebp+0x10]
+  0235b1  cmp      eax, [ebp+0x18]
+  0235b4  mov      ecx, [ebp+0xc]
+  0235b7  mov      edx, [ebp-0xc]
+
+## 4b. 回调 setter 带（0x23697 候选，0x23640..0x236C0）（RVA 0x23640..0x236c0）
+  023640  pop      ebx
+  023641  mov      esp, ebp
+  023643  pop      ebp
+  023644  ret      0x1c
+  023647  push     0x26
+  023649  call     0x1d770
+  02364e  push     0x1504c2fc
+  023653  call     [0x15041124]
+  023659  pop      edi
+  02365a  pop      esi
+  02365b  xor      eax, eax
+  02365d  pop      ebx
+  02365e  mov      esp, ebp
+  023660  pop      ebp
+  023661  ret      0x1c
+  023664  int3     
+  023665  int3     
+  023666  int3     
+  023667  int3     
+  023668  int3     
+  023669  int3     
+  02366a  int3     
+  02366b  int3     
+  02366c  int3     
+  02366d  int3     
+  02366e  int3     
+  02366f  int3     
+  023670  push     ebp
+  023671  mov      ebp, esp
+  023673  push     [ebp+0x1c]
+  023676  push     0x0
+  023678  push     [ebp+0x18]
+  02367b  push     [ebp+0x14]
+  02367e  push     [ebp+0x10]
+  023681  push     [ebp+0xc]
+  023684  push     [ebp+0x8]
+  023687  call     0x23260
+  02368c  pop      ebp
+  02368d  ret      0x18
+  023690  push     ebp
+  023691  mov      ebp, esp
+  023693  mov      eax, [ebp+0x8]
+  023696  mov      [0x1504c2f4], eax
+  02369b  mov      eax, [ebp+0xc]
+  02369e  mov      [0x1504c2f8], eax
+  0236a3  pop      ebp
+  0236a4  ret      0x8
+  0236a7  int3     
+  0236a8  int3     
+  0236a9  int3     
+  0236aa  int3     
+  0236ab  int3     
+  0236ac  int3     
+  0236ad  int3     
+  0236ae  int3     
+  0236af  int3     
+  0236b0  push     ebp
+  0236b1  mov      ebp, esp
+  0236b3  mov      eax, [ebp+0x8]
+  0236b6  mov      [0x1504c32c], eax
+
+## 5. 0x22a90 内部函数（归属判型）（RVA 0x22a90..0x22af0）
+  022a90  push     ebp
+  022a91  mov      ebp, esp
+  022a93  mov      ecx, [0x1504c44c]
+  022a99  xor      eax, eax
+  022a9b  test     cl, 0x1
+  022a9e  mov      edx, 0x1
+  022aa3  cmovne   eax, edx
+  022aa6  test     cl, 0x2
+  022aa9  je       0x22aae
+  022aab  or       eax, 0x2
+  022aae  mov      edx, [0x150494bc]
+  022ab4  test     edx, edx
+  022ab6  jle      0x22aba
+  022ab8  jne      0x22ac1
+  022aba  test     ecx, ecx
+  022abc  jne      0x22ac1
+  022abe  or       eax, 0x1
+  022ac1  push     [ebp+0xc]
+  022ac4  push     eax
+  022ac5  push     [ebp+0x8]
+  022ac8  push     0x0
+  022aca  call     0x22d20
+  022acf  pop      ebp
+  022ad0  ret      0x8
+  022ad3  int3     
+  022ad4  int3     
+  022ad5  int3     
+  022ad6  int3     
+  022ad7  int3     
+  022ad8  int3     
+  022ad9  int3     
+  022ada  int3     
+  022adb  int3     
+  022adc  int3     
+  022add  int3     
+  022ade  int3     
+  022adf  int3     
+  022ae0  push     ebp
+  022ae1  mov      ebp, esp
+  022ae3  sub      imm32 0x110
+  022ae9  mov      eax, [0x15049700]
+  022aee  xor      eax, ebp
+
+## 6. FILEREC 低区写入普查（0x20600 池/0x22d20 三出口/0x22820 基准，disp<0x40 写站）
+  池初始化 020603  mov eax, [ebp+0x10]
+  池初始化 02060e  mov eax, [ebp+0xc]
+  池初始化 020629  mov [esi], 0x0
+  池初始化 02062f  mov [esi+0x4], 0x0
+  池初始化 02066c  mov eax, [ebp+0x8]
+  268 三出口 022d29  mov eax, [0x15049700]
+  268 三出口 022d34  mov esi, [ebp+0x14]
+  268 三出口 022d41  mov edi, [ebp+0xc]
+  268 三出口 022d4c  mov [esi], 0x0
+  268 三出口 022d96  mov ecx, [ebp+0x8]
+  268 三出口 022df0  mov eax, [ebp+0x10]
+  268 三出口 022df7  mov [esi], ebx
+  268 三出口 022e65  mov [eax], esi
+  268 三出口 022e73  mov eax, [ebp+0x10]
+  268 三出口 022ea3  mov [esi], ecx
+  268 三出口 022f1b  mov eax, [ebx]
+  268 三出口 022f2e  mov eax, [ebx+0x8]
+  268 三出口 023030  mov [eax], esi
+  268 三出口 023041  mov ecx, [0x1504c2f4]
+  266 基准 022829  mov eax, [0x15049700]
+  266 基准 022833  mov eax, [ebp+0x14]
+  266 基准 022840  mov esi, [ebp+0x8]
+  266 基准 02284b  mov [eax], 0x0
+  266 基准 0228ce  mov edi, [0x150412bc]
+  266 基准 022920  mov ebx, [ebp+0x10]
+  266 基准 022995  mov [esi], 0x0
+  266 基准 02299b  mov [esi+0x4], 0x0
+  266 基准 0229e0  mov eax, [ebp+0xc]
