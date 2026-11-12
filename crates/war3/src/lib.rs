@@ -35,6 +35,8 @@
 //! 实时门 × 发送侧六带契约）。
 //! `hudframes`（对局 HUD 帧族：39 类注册表 × 槽数四族分层 × 槽3 四组共享面 ×
 //! 39 名↔FDF 生效档映射）。
+//! `jass`（JASS 注册体系：注册站双块形态 × 分发表节点 × 返回型码映射 ×
+//! VM/编译器/触发器带锚）。
 
 pub mod assetflow;
 pub mod assetreg;
@@ -54,6 +56,7 @@ pub mod glue;
 pub mod harness;
 pub mod hudframes;
 pub mod imports;
+pub mod jass;
 pub mod loader;
 pub mod loadsrc;
 pub mod mapload;
