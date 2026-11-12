@@ -21,6 +21,7 @@
 //! （主菜单→选项页→返回；输入序列依据 E-0072 TAB 焦点遍历 + E-0094 激活
 //! type 集 {6,10,0x10,0x14} + E-0101 槽7 激活=活动控件切换推导）。
 
+pub mod calibration;
 pub mod diff;
 pub mod driver;
 pub mod json;
