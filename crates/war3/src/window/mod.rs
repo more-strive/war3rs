@@ -11,6 +11,7 @@
 pub mod backend;
 pub mod cursor;
 pub mod contract;
+pub mod dispatch;
 pub mod input;
 pub mod recording;
 pub mod win32;
