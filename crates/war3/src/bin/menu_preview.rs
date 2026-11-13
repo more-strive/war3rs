@@ -70,8 +70,13 @@
 //!   预览以四导航键面显式承载并统一走音频过渡入口。
 //! - **在窗呈现面**：shell.rs S0App 无键盘事件通道（只吃 Close/Resized/
 //!   Redraw），本 bin 以预览本地最小 winit+wgpu 接线承载交互循环（adapter/
-//!   surface 策略与 shell 同源；blit 同 S1 直通形）——工程胶水，非原版呈现
-//!   语义声明。
+//!   surface 策略与 shell 同源）；内容面＝**GPU 直绘单 pass**（`GpuUiRenderer::
+//!   render_list_to_view`，`clear→内容` 两 pass 结构＝shell `ContentHook` 同形
+//!   ——消费 E-0216①④ 直绘批量路径〔DrawList 序=painter 序〕+E-0135 纹理
+//!   上传件+E-0223⑤ 逐纹理 flags 采样器分流+E-0224③ 6 索引模板；原
+//!   「offscreen 光栅→整帧 CPU 回读重传→全屏 blit」三段已退役＝e0216 消费
+//!   注记三·沿留①〔menu_preview 接线切换〕本刀收口，逐位等价由
+//!   `tests/render_direct_e0216.rs` 承载）——工程胶水，非原版呈现语义声明。
 //!
 //! 证据空洞面（2026-11-13 P1 续三班·线A 消费刀解除改写——原 TODO 面已闭合）：
 //! - **字形发射面**（原「E-0217 未决：FUN_6f0da870 中段 quad UV/颜色装配未证、
@@ -94,9 +99,9 @@
 //! 输出面（控制台 GBK——打印行一律 ASCII）：
 //! - 安装根/语料/字体启动行；`SCREEN-BUILT`/`FRAMEDEF-MISSING`/`SCREEN-SWITCHED`
 //!   /`AUDIO-LEFT`/`AUDIO-ENTERED`/`FOCUS-TRANSFER`/`CASE-DISPATCHED`/
-//!   `ESC-ROUTED`/`UNIMPLEMENTED-SCREEN`/`AUDIO-TRANSITION-SKIPPED` 等结构化行；
-//!   `SUMMARY frames=… elapsed_ms=… budget_reached=… adapter=…`；
-//!   `--audio-backend recording` 时逐条 `AUDIO-CALL` 行。
+//!   `ESC-ROUTED`/`UNIMPLEMENTED-SCREEN`/`UNSUPPORTED-SCREEN`/`AUDIO-TRANSITION-
+//!   SKIPPED` 等结构化行；`SUMMARY frames=… elapsed_ms=… budget_reached=…
+//!   adapter=…`；`--audio-backend recording` 时逐条 `AUDIO-CALL` 行。
 //! - 失败：`INSTALL-ROOT-ERROR`/`BLOCKED` 结构化行+退出码 3（fatal_code 语义）；
 //!   用法错误退出码 2。
 
@@ -135,8 +140,7 @@ use war3::render::shell::{RunBudget, CLEAR_COLOR};
 use war3::render::{
     backdrop_background, clamp_surface_extent, derive_present_mode, derive_surface_config,
     emit_screen_text_quads, pollster, select_adapter_index, upload_rgba8_mips, walk_screen, wgpu,
-    AtlasGlyphProvider, DrawList, FramePipeline, QUAD_INDICES, QUAD_VERTICES,
-    UI_TEXTURE_FLAGS_BASE,
+    AtlasGlyphProvider, DrawList, GpuUiRenderer, MAX_QUADS_PER_BATCH, UI_TEXTURE_FLAGS_BASE,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, WindowEvent};
@@ -828,226 +832,28 @@ fn print_kbdnav(e: &KbdNavEvent) {
 }
 
 // ---------------------------------------------------------------------------
-// 在窗呈现（S1 直通 blit；工程胶水非原版呈现语义声明，档头注记）
+// 在窗呈现（E-0216 直绘批量路径接线：GpuUiRenderer 单 pass 直绘；
+// 工程胶水非原版呈现语义声明，档头注记）
 // ---------------------------------------------------------------------------
 
-/// 全屏直通 blit WGSL（复用 S1 QUAD_VERTICES 形）。fs 内 alpha 置 1＝预览
-/// 工程选择：离屏内容背景 α=0（E-0216 清屏 (0,0,0,0)），窗口 surface 合成面
-/// 未取证——不冒充原版呈现语义。
-const BLIT_SHADER: &str = r#"
-struct VsOut {
-    @builtin(position) pos: vec4f,
-    @location(0) uv: vec2f,
-};
-
-@vertex
-fn vs(@location(0) pos: vec2f, @location(1) uv: vec2f) -> VsOut {
-    var out: VsOut;
-    out.pos = vec4f(pos, 0.0, 1.0);
-    out.uv = uv;
-    return out;
-}
-
-@group(0) @binding(0) var tex: texture_2d<f32>;
-@group(0) @binding(1) var samp: sampler;
-
-@fragment
-fn fs(in: VsOut) -> @location(0) vec4f {
-    let c = textureSample(tex, samp, in.uv);
-    return vec4f(c.rgb, 1.0);
-}
-"#;
-
 /// 钩子图形态：首帧惰性初始化（device 在钩子面才可得）。
+///
+/// 呈现面=GPU 直绘单 pass（`GpuUiRenderer::render_list_to_view`，
+/// `clear→内容` 两 pass 结构内容侧＝shell `ContentHook` 同形）；旧
+/// 「offscreen 光栅→整帧 CPU 回读重传→全屏 blit」三段（BLIT_SHADER+
+/// 自建 blit 管线+`render_list_to_rgba8`）已随直绘接线退役＝e0216 消费
+/// 注记三·沿留①（menu_preview 接线切换）收口——逐位等价由
+/// `tests/render_direct_e0216.rs`（直绘==离屏，WARP 口径）承载。surface
+/// 合成面（呈现 alpha 语义）未取证沿留：旧 blit fs 的「alpha 置 1」工程
+/// 选择一并退役，背景 alpha 随 `CLEAR_COLOR`（与离屏路径同源）。
 struct HookGfx {
-    frame: FramePipeline,
-    module: wgpu::ShaderModule,
-    bgl: wgpu::BindGroupLayout,
-    sampler: wgpu::Sampler,
-    vbuf: wgpu::Buffer,
-    ibuf: wgpu::Buffer,
-    /// 已建 blit 管线（surface 格式变化时按 `Texture::format()` 重建）。
-    blit: Option<(wgpu::TextureFormat, wgpu::RenderPipeline)>,
+    ui: GpuUiRenderer,
 }
 
 impl HookGfx {
-    fn init(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
-        // offscreen 面＝E-0216 产品面（render_list_to_rgba8 内部 Rgba8Unorm）。
-        let frame = FramePipeline::new(device, queue, wgpu::TextureFormat::Rgba8Unorm);
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("menu-preview-blit-shader"),
-            source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(BLIT_SHADER)),
-        });
-        let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("menu-preview-blit-bgl"),
-            entries: &[
-                wgpu::BindGroupLayoutEntry {
-                    binding: 0,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Texture {
-                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        view_dimension: wgpu::TextureViewDimension::D2,
-                        multisampled: false,
-                    },
-                    count: None,
-                },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 1,
-                    visibility: wgpu::ShaderStages::FRAGMENT,
-                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                    count: None,
-                },
-            ],
-        });
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some("menu-preview-blit-nearest"),
-            address_mode_u: wgpu::AddressMode::ClampToEdge,
-            address_mode_v: wgpu::AddressMode::ClampToEdge,
-            address_mode_w: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
-            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
-            ..Default::default()
-        });
-        let mut vbytes = Vec::with_capacity(QUAD_VERTICES.len() * 16);
-        for vert in &QUAD_VERTICES {
-            for f in vert {
-                vbytes.extend_from_slice(&f.to_le_bytes());
-            }
-        }
-        let ibytes: Vec<u8> = QUAD_INDICES.iter().flat_map(|i| i.to_le_bytes()).collect();
-        let vbuf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("menu-preview-blit-vb"),
-            size: vbytes.len() as u64,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let ibuf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("menu-preview-blit-ib"),
-            size: ibytes.len() as u64,
-            usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        queue.write_buffer(&vbuf, 0, &vbytes);
-        queue.write_buffer(&ibuf, 0, &ibytes);
+    fn init(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
         Self {
-            frame,
-            module,
-            bgl,
-            sampler,
-            vbuf,
-            ibuf,
-            blit: None,
-        }
-    }
-
-    fn blit_pipeline(
-        &self,
-        device: &wgpu::Device,
-        format: wgpu::TextureFormat,
-    ) -> wgpu::RenderPipeline {
-        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("menu-preview-blit-pl"),
-            bind_group_layouts: &[Some(&self.bgl)],
-            immediate_size: 0,
-        });
-        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("menu-preview-blit-pipeline"),
-            layout: Some(&layout),
-            vertex: wgpu::VertexState {
-                module: &self.module,
-                entry_point: Some("vs"),
-                compilation_options: Default::default(),
-                buffers: &[Some(wgpu::VertexBufferLayout {
-                    array_stride: 16,
-                    step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x2],
-                })],
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &self.module,
-                entry_point: Some("fs"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: None,
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-            }),
-            primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
-        })
-    }
-
-    /// 一帧：E-0216 offscreen 渲出 → 整帧重传 → 全屏 blit 到 surface 视图。
-    fn draw(
-        &mut self,
-        device: &wgpu::Device,
-        queue: &wgpu::Queue,
-        encoder: &mut wgpu::CommandEncoder,
-        view: &wgpu::TextureView,
-        list: &DrawList,
-        textures: &[wgpu::Texture],
-    ) {
-        let format = view.texture().format();
-        if self.blit.as_ref().is_none_or(|(f, _)| *f != format) {
-            let pipeline = self.blit_pipeline(device, format);
-            self.blit = Some((format, pipeline));
-        }
-        let (_, pipeline) = self.blit.as_ref().expect("blit pipeline");
-        let bytes = match self
-            .frame
-            .render_list_to_rgba8(device, queue, list, textures, HOST_W, HOST_H)
-        {
-            Ok(b) => b,
-            Err(e) => {
-                println!("BLOCKED stage=content kind=frameui-render detail={e:?}");
-                std::process::exit(3);
-            }
-        };
-        // 整帧重传（FramePipeline 公共面=offscreen+readback，无 encoder 注入口；
-        // 预算帧数少，逐帧往返可接受——登记见模块头 TODO）。
-        let frame_tex = upload_rgba8_mips(device, queue, HOST_W, HOST_H, &[(0, bytes)]);
-        let frame_view = frame_tex.create_view(&wgpu::TextureViewDescriptor::default());
-        let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("menu-preview-blit-bg"),
-            layout: &self.bgl,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&frame_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&self.sampler),
-                },
-            ],
-        });
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("menu-preview-blit-pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            pass.set_pipeline(pipeline);
-            pass.set_bind_group(0, &bind, &[]);
-            pass.set_vertex_buffer(0, self.vbuf.slice(..));
-            pass.set_index_buffer(self.ibuf.slice(..), wgpu::IndexFormat::Uint16);
-            pass.draw_indexed(0..QUAD_INDICES.len() as u32, 0, 0..1);
+            ui: GpuUiRenderer::new(device, queue, format),
         }
     }
 }
@@ -1235,18 +1041,30 @@ impl PreviewApp {
                     self.tex_cache[cur as usize] = Some(texs);
                 }
                 let slot = self.pv.slots[cur as usize].as_ref().unwrap();
+                let format = view.texture().format();
                 let hook = self
                     .hook
-                    .get_or_insert_with(|| HookGfx::init(&gfx.device, &gfx.queue));
+                    .get_or_insert_with(|| HookGfx::init(&gfx.device, &gfx.queue, format));
+                // surface 重配后格式变化→原地换管线（buffers 保留；同格式零动作）。
+                hook.ui.ensure_format(&gfx.device, &gfx.queue, format);
                 let texs = self.tex_cache[cur as usize].as_ref().unwrap();
-                hook.draw(
+                // 内容面直绘单 pass（clear 已先行→`None`=LoadOp::Load 叠加，
+                // shell ContentHook「clear→内容」两 pass 结构同形；E-0216①④
+                // painter 序/E-0223⑤ 采样器分流/E-0224③ 6 索引模板由
+                // GpuUiRenderer 承载——见上方 HookGfx 段注记）。
+                if let Err(e) = hook.ui.render_list_to_view(
                     &gfx.device,
                     &gfx.queue,
                     &mut encoder,
                     &view,
                     &slot.list,
                     texs,
-                );
+                    None,
+                    MAX_QUADS_PER_BATCH,
+                ) {
+                    println!("BLOCKED stage=content kind=gpu-ui-direct detail={e:?}");
+                    std::process::exit(3);
+                }
             }
         }
         gfx.queue.submit([encoder.finish()]);
@@ -1664,7 +1482,20 @@ fn real_main() -> i32 {
         .map(|(i, _)| i.to_string())
         .collect::<Vec<_>>()
         .join(",");
-    println!("SCREENSET built=[{built}] supported=13");
+    // 支持域外屏装配期显式行（零静默收口）：24 屏全集−支持域=10 屏逐屏
+    // 登记（screenmgr::UNSUPPORTED_SCREENS 常量，与 SUPPORTED ∪==ALL 的
+    // 互补闭合由 tests/screenmgr_closure_e0008.rs 钉死——本行只消费不另立
+    // 清单）；切屏至此族时另有 UNIMPLEMENTED-SCREEN 门行（同一支持域）。
+    for i in screenmgr::UNSUPPORTED_SCREENS {
+        let name = builders::builder(i as usize)
+            .map(|b| b.frame_def)
+            .unwrap_or("");
+        println!("UNSUPPORTED-SCREEN screen={i} name={name} reason=support-domain-out (screenmgr UnimplementedScreen 同一支持域)");
+    }
+    println!(
+        "SCREENSET built=[{built}] supported={}",
+        screenmgr::SUPPORTED_SCREENS.len()
+    );
 
     // 6. 音频编排（E-0029 描述符×E-0129 编排；后端 null/recording）。
     let backend = if args.audio_recording {

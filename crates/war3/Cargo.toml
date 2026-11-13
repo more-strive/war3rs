@@ -127,3 +127,13 @@ required-features = ["render", "fontraster"]
 [[test]]
 name = "game_hud_e0209"
 required-features = ["render"]
+
+# 主菜单预览包装配收口+可复现双跑验收（写码班·刀A，2026-11-13）：对
+# package-milestone 产物程序（menu_preview bin）做 headless 实跑断言——
+# 14 屏支持域全装配/支持域外显式行/FONT ok+TEXT-EMIT 真图集出字/零
+# BLOCKED/同输入双跑 stdout 逐字节相等（REPRO 输出维）。门=render+fontraster
+# 双开（与 bin 同门，CARGO_BIN_EXE_menu_preview 需 bin 在构建集内）；语料
+# 缺失 skip-with-reason。
+[[test]]
+name = "preview_pack_e0216"
+required-features = ["render", "fontraster"]
