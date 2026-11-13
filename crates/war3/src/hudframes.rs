@@ -1331,3 +1331,418 @@ pub fn arm_handlers_for(owner: &'static str) -> impl Iterator<Item = &'static Ar
 pub fn arm_handler(handler: u32) -> Option<&'static ArmHandler> {
     ARM_HANDLERS.iter().find(|h| h.handler == handler)
 }
+
+// ============================================================================
+// 刀E 增补段：槽3 运行期模型——simple 族 19 类布局矩形事件施加（共享面
+// 0x6f0bd920）+ 12 本类分发器 case 语义路由。
+//
+// 证据锚：E-0209 事实③（simple 族共享 0x6f0bd920=**非事件分发器——布局矩形
+// 事件施加面**：`this[0x15]=1; vt[0](param); this[0x11..0x14]=param[0..3];
+// if(this[0x19]) FUN_6f0bc8d0(1)`——dword 下标 ×4 即 +0x54/+0x44..+0x50/+0x64，
+// 恰 E-0140 ② CLayoutFrame 矩形域互证；**0x6f0bd920 同时=CLayoutFrame
+// vtable 0x6f95cb54 槽3（矩形提交 setter）**——活档机械互证见配套测试）
+// + 刀12 slot3_dispatch case 表 + 刀17 ArmHandler 语义行 + E-0140 ②槽0/
+// ③插环（经 `fdf::layout` 既有纯函数面消费：invalidation_mask/framende_hits/
+// rect_report/FRAMENODE_INITIAL_CARE）。
+//
+// 工程承载：布局矩形域（+0x44..+0x64）按 FrameId 侧挂本段运行时——
+// FrameBody=CFrame 基族面无此域（simple 族 19 类非 CFrame/CDialog 直系，
+// 基构三型 0x6f0b8c00/0x6f3813b0/0x6f3819d0）；帧身份/存活核验走 FrameArena
+// 既有原语（alive/frame_new），FRAMENODE 子代为同 arena 句柄。
+//
+// 未证不实现（显式占位/沿留，见段尾「未决沿留」）：FUN_6f0bc8d0 体内部、
+// +0x64 构造初值、失效环摘除/拉取重算面、事件码业务名未证域（Unimplemented
+// 占位）、FUN_6f356e50 ext_this 属主（刀17 沿留）、本类分发器被调体内层
+// 效果执行面（owner 字段域不在 FrameBody——形状行承载不建对象模型）。
+// ============================================================================
+
+use crate::fdf::cframe::{FrameArena, FrameId};
+use crate::fdf::layout::{invalidation_mask, rect_report, LayoutRect};
+
+/// 槽3 simple 族共享体长（0x6f0bd920：55B，`ret 4` 收界+CC 填充；测试锚）。
+pub const SLOT3_SIMPLE_APPLY_LEN: usize = 0x37;
+
+/// 槽3 体序④ 尾调体 VA（+0x64 门≠0 时 `FUN_6f0bc8d0(1)`，thiscall ret 4）。
+/// 体内部定性沿留（E-0209 未决⑧/E-0140 未决③：失效/求解触发）——本模型
+/// 只登记调用事实，不实现内部行为。
+pub const SLOT3_EXTRA_NOTIFY_VA: u32 = 0x6f0b_c8d0;
+
+/// 一帧的 simple 族布局矩形域状态（对象 +0x44..+0x64；E-0140 ②槽体反推
+/// 布局：+0x44/+0x48/+0x4c/+0x50 当前矩形四分量、+0x54 布局有效标志、
+/// +0x64 额外通知门）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SimpleLayoutState {
+    /// +0x44..+0x50 当前矩形四分量（c0/c1/c2/c3 存储序；构造零承载）。
+    pub rect: [f32; 4],
+    /// +0x54 布局有效标志（0=待重算；构造零清，槽3 提交置 1）。
+    pub valid: bool,
+    /// +0x64 额外通知门（构造初值未证——由调用方按证据供给）。
+    pub notify_gate: bool,
+    /// 失效环在环位（FRAMENODE 命中→`FUN_6f0bd630(0)` 插环=拉取式待重算
+    /// 标记；摘除方=拉取式求值面，未证细节不实现——本模型只置不清）。
+    pub pending_recompute: bool,
+}
+
+/// 布局矩形事件施加观察事件（断言面；体序①..④ 对位 0x6f0bd920 指令序）。
+#[derive(Debug, Clone, PartialEq)]
+pub enum SimpleLayoutEvent {
+    /// 体序①：`mov [edi+0x54],1`——提交有效位置 1。
+    CommitValidated { frame: u32 },
+    /// 体序② `call [eax]`＝vt[0]（槽0 `FUN_6f0bd310` 失效分发）：旧矩形
+    /// （此刻未覆写）与 param ε 比较位掩码 + FRAMENODE 关心位命中子集
+    /// （命中→插环=待重算标记）。
+    InvalidationDispatch {
+        frame: u32,
+        mask: u32,
+        hits: Vec<u32>,
+    },
+    /// 体序③：`movdqu [edi+0x44],xmm0`——四分量 16B 单写 +0x44..+0x50。
+    RectStored { frame: u32, rect: [f32; 4] },
+    /// 体序④：+0x64≠0 门→`FUN_6f0bc8d0(1)`（体内部定性沿留，登记调用事实）。
+    ExtraNotify { frame: u32 },
+}
+
+/// simple 族布局运行期模型（19 类共享面 0x6f0bd920 的工程承载）。
+///
+/// 输入=布局矩形事件（四分量）+FrameArena 句柄；输出=帧布局矩形域写
+/// （侧挂状态表+观察事件）。FRAMENODE 链（+0x40）为注册序侧表承载
+/// （注册侧=装配体/槽写方 `FUN_6f0bd520` 调用形状）。
+#[derive(Debug, Default)]
+pub struct SimpleLayoutRuntime {
+    states: Vec<Option<SimpleLayoutState>>,
+    /// +0x40 FRAMENODE 链内容（注册序：(子帧, node+0x10 关心位)）。
+    framenodes: Vec<Vec<(FrameId, u32)>>,
+    pub log: Vec<SimpleLayoutEvent>,
+}
+
+impl SimpleLayoutRuntime {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn ensure_len(&mut self, frame: FrameId) {
+        let need = frame.0 as usize + 1;
+        if self.states.len() < need {
+            self.states.resize(need, None);
+            self.framenodes.resize(need, Vec::new());
+        }
+    }
+
+    fn state_of(&self, frame: FrameId) -> &SimpleLayoutState {
+        self.states[frame.0 as usize]
+            .as_ref()
+            .expect("帧未登记 simple 族布局域（register 先行）")
+    }
+
+    fn state_of_mut(&mut self, frame: FrameId) -> &mut SimpleLayoutState {
+        self.states[frame.0 as usize]
+            .as_mut()
+            .expect("帧未登记 simple 族布局域（register 先行）")
+    }
+
+    /// 布局域登记（ctor 侧形状：矩形零承载/+0x54 零清；`notify_gate` 初值
+    /// 未证由调用方供给）。`class` 须为 simple 族 19 类名（槽3=
+    /// [`SLOT3_SIMPLE_FAMILY`] 硬校验——非 simple 类拒绝），帧须在 arena
+    /// 存活（FrameArena::alive 既有原语）。
+    pub fn register(&mut self, arena: &FrameArena, frame: FrameId, class: &str, notify_gate: bool) {
+        let row = FRAMES
+            .iter()
+            .find(|f| f.name == class)
+            .unwrap_or_else(|| panic!("{class}: 不在 39 类注册表"));
+        assert_eq!(
+            row.slot3, SLOT3_SIMPLE_FAMILY,
+            "{class}: 槽3 非 simple 族共享面（0x6f0bd920），不登记布局域"
+        );
+        assert!(arena.alive(frame), "{class}: 帧句柄在 arena 中不存活");
+        self.ensure_len(frame);
+        self.states[frame.0 as usize] = Some(SimpleLayoutState {
+            rect: [0.0; 4],
+            valid: false,
+            notify_gate,
+            pending_recompute: false,
+        });
+    }
+
+    /// FRAMENODE 注册（`FUN_6f0bd520` 注册侧形状：子帧按关心位挂入父帧
+    /// +0x40 链）。`care`=node+0x10 关心位（装配初始=[`FRAMENODE_INITIAL_CARE`]）。
+    pub fn register_framenode(
+        &mut self,
+        arena: &FrameArena,
+        parent: FrameId,
+        child: FrameId,
+        care: u32,
+    ) {
+        assert!(arena.alive(parent), "父帧句柄不存活");
+        assert!(arena.alive(child), "子帧句柄不存活");
+        self.ensure_len(parent);
+        self.framenodes[parent.0 as usize].push((child, care));
+    }
+
+    /// FRAMENODE 注册（装配体 `FUN_6f0bd750` 形状：初始关心位 0xf）。
+    pub fn register_framenode_default(
+        &mut self,
+        arena: &FrameArena,
+        parent: FrameId,
+        child: FrameId,
+    ) {
+        self.register_framenode(
+            arena,
+            parent,
+            child,
+            crate::fdf::layout::FRAMENODE_INITIAL_CARE,
+        );
+    }
+
+    /// 布局域状态（未登记返 None）。
+    pub fn state(&self, frame: FrameId) -> Option<&SimpleLayoutState> {
+        self.states.get(frame.0 as usize).and_then(|s| s.as_ref())
+    }
+
+    /// 父帧 FRAMENODE 链内容（注册序）。
+    pub fn framenodes(&self, parent: FrameId) -> &[(FrameId, u32)] {
+        self.framenodes
+            .get(parent.0 as usize)
+            .map(|v| v.as_slice())
+            .unwrap_or(&[])
+    }
+
+    /// 槽4 矩形 getter 面（`FUN_6f0bce10`：+0x54==0 无效不上报——消费
+    /// `fdf::layout::rect_report` 既有纯函数）。
+    pub fn rect(&self, frame: FrameId) -> Option<[f32; 4]> {
+        let st = self.state(frame)?;
+        rect_report(st.valid, &LayoutRect { c: st.rect }).map(|r| r.c)
+    }
+
+    /// **0x6f0bd920 体序模型**（thiscall ret 4，55B；输入=四分量矩形事件）：
+    ///
+    /// ① `this[0x15]=1`——+0x54 提交有效位置 1；
+    /// ② `vt[0](param)`——槽0 `FUN_6f0bd310` 失效分发：旧矩形（此刻未覆写）
+    /// 与 param 逐分量 ε 比较（ε=`fdf::layout::RECT_EPS`）→位掩码→遍历 +0x40
+    /// FRAMENODE 关心位命中→`FUN_6f0bd630(0)` 插环（param=0 无条件插=待重算
+    /// 标记；E-0140 ③）；
+    /// ③ `this[0x11..0x14]=param[0..3]`——四分量 16B 存 +0x44..+0x50；
+    /// ④ `if(this[0x19]) FUN_6f0bc8d0(1)`——+0x64 门≠0 时额外通知（体内部
+    /// 定性沿留，登记调用事实）。
+    ///
+    /// 返回 +0x54（体尾 `mov eax,[edi+0x54]`；提交后恒 1）。
+    pub fn apply_layout_rect(&mut self, frame: FrameId, rect: [f32; 4]) -> u32 {
+        let old = self.state_of(frame).rect;
+        let gate = self.state_of(frame).notify_gate;
+        // 体序①：+0x54=1。
+        self.state_of_mut(frame).valid = true;
+        self.log
+            .push(SimpleLayoutEvent::CommitValidated { frame: frame.0 });
+        // 体序②：槽0 失效分发（旧 vs param 的 ε 位掩码+FRAMENODE 命中）。
+        let mask = invalidation_mask(&LayoutRect { c: old }, &LayoutRect { c: rect });
+        let nodes: Vec<(FrameId, u32)> = self.framenodes(frame).to_vec();
+        let cares: Vec<u32> = nodes.iter().map(|&(_, c)| c).collect();
+        let hits: Vec<u32> = crate::fdf::layout::framende_hits(&cares, mask)
+            .map(|i| nodes[i].0 .0)
+            .collect();
+        for child in &hits {
+            if let Some(st) = self
+                .states
+                .get_mut(*child as usize)
+                .and_then(|s| s.as_mut())
+            {
+                st.pending_recompute = true; // FUN_6f0bd630(0) 插环（无条件）
+            }
+        }
+        self.log.push(SimpleLayoutEvent::InvalidationDispatch {
+            frame: frame.0,
+            mask,
+            hits: hits.clone(),
+        });
+        // 体序③：四分量存 +0x44..+0x50。
+        self.state_of_mut(frame).rect = rect;
+        self.log.push(SimpleLayoutEvent::RectStored {
+            frame: frame.0,
+            rect,
+        });
+        // 体序④：+0x64 门 → FUN_6f0bc8d0(1)。
+        if gate {
+            self.log
+                .push(SimpleLayoutEvent::ExtraNotify { frame: frame.0 });
+        }
+        1
+    }
+}
+
+/// 事件码证域分类（E-0209 未决③：0x40060064 已定案=帧族键类别键；其余
+/// 枚举域业务名未证——登记不实现）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EvtDomain {
+    /// 帧族键类别键 0x40060064（E-0167/E-0102 同键定案；HUD 对话框亦接键
+    /// 通道）。
+    KeyChannel,
+    /// 小值 case（0..3）：case 形状已录（刀12 case 表+刀17 语义行），业务名
+    /// 未证——形状行承载不猜名。
+    SmallCase,
+    /// Quest 0x1a00xx 域：0x1a00c9/0x1a00ca 臂+evt8 臂（其体唯一可观察效果
+    /// =发射 CEvent 0x1a00cb，刀17 行[10]）。
+    QuestEvt,
+    /// Timer tick 0x1a012d。
+    TimerTick,
+    /// Multiboard 0x1a0387..0x1a0389。
+    MultiboardEvt,
+    /// ScriptDialog 0xf0103..0xf010e 12 值域（刀12 勘正闭包区间）。
+    ScriptDialogRange,
+}
+
+/// 槽3 运行期路由结果（`route_slot3` 输出面）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slot3Route {
+    /// simple 族 19 类共享面（0x6f0bd920）：布局矩形事件施加轨——输入=四
+    /// 分量矩形（非事件码域），走 [`SimpleLayoutRuntime::apply_layout_rect`]。
+    SimpleFamilyLayout,
+    /// 组共享面（对话框族/屏族通用/Item73 三组；分发器=共享体非本类表）。
+    GroupShared(Slot3Kind),
+    /// ScriptDialog 区间外 else 尾调族共享 0x6f0ac020（分发器链形状，E-0209
+    /// 事实③ ScriptDialog 行）。
+    FamilySharedTail(Slot3Kind),
+    /// 引用既有档 case 面（Esc 三 Panel=E-0167 事实⑤ / GameResult=E-0177），
+    /// 不在本刀表内重复实现。
+    ArchiveReferenced(&'static str),
+    /// 证域内本类 case：路由到刀17 语义行（`shape`=形状档；效果面=形状域
+    /// 记录——值域/写域/事件读域/绑定帧虚调位经 [`arm_handler`] 查行；行内
+    /// 被调体效果执行面未证不实现）。
+    Arm { handler: u32, shape: ArmShape },
+    /// 事件码业务名未证域——登记不实现（显式占位；handler 语义行在
+    /// [`ARM_HANDLERS`] 可查=登记完整，不猜语义）。
+    Unimplemented { handler: u32, domain: EvtDomain },
+    /// 无匹配臂（分发器 default）；已证返值入 `default_return`（ChatDialog
+    /// default 返 1 / CinematicPanel else 返 1），未证返值不猜（None）。
+    NoArm { default_return: Option<u32> },
+    /// 未知帧类名（不在 39 表）。
+    Unknown,
+}
+
+/// 槽3 运行期路由（按帧类名+事件码）：simple 族→布局矩形施加轨；组共享/
+/// 引用既有档→他面；本类分发器→按刀12 case 表逐臂路由（证域形状/
+/// 未证域占位）。
+pub fn route_slot3(name: &str, evt: u32) -> Slot3Route {
+    let Some(f) = FRAMES.iter().find(|f| f.name == name) else {
+        return Slot3Route::Unknown;
+    };
+    match slot3_kind(f) {
+        Slot3Kind::SimpleFamily => Slot3Route::SimpleFamilyLayout,
+        Slot3Kind::Own => route_own(name, evt),
+        k => Slot3Route::GroupShared(k),
+    }
+}
+
+/// 本类分发器逐臂路由（Own 12 类：引用既有档 4 + 刀12 表 8）。
+fn route_own(name: &str, evt: u32) -> Slot3Route {
+    match name {
+        // 引用既有档 4 体（case 面在档，不重投不重复实现）。
+        "EscMenuMainPanel" | "EscMenuOptionsPanel" | "EscMenuSaveGamePanel" => {
+            return Slot3Route::ArchiveReferenced("E-0167");
+        }
+        "GameResultDialog" => return Slot3Route::ArchiveReferenced("E-0177"),
+        // ScriptDialog：区间臂 evt−0xf0103<0xc（闭包 [0xf0103,0xf010e]，刀12
+        // 消费期字节勘正）→12 值域未证；else 尾调族共享 0x6f0ac020。
+        "ScriptDialog" => {
+            return if (0xf0103..=0xf010e).contains(&evt) {
+                Slot3Route::Unimplemented {
+                    handler: 0x6f39_efe0,
+                    domain: EvtDomain::ScriptDialogRange,
+                }
+            } else {
+                Slot3Route::FamilySharedTail(Slot3Kind::DialogFamily)
+            };
+        }
+        _ => {}
+    }
+    let Some(arms) = slot3_dispatch(name) else {
+        // 不可达：Own 12 类=4 既有档+8 刀12 表全覆盖（测试钉定）。
+        return Slot3Route::Unknown;
+    };
+    for arm in arms {
+        if arm.evt != evt {
+            continue;
+        }
+        let domain = match (name, evt) {
+            ("QuestDialog", 0x1a00_ca | 0x1a00_c9 | 8) => EvtDomain::QuestEvt,
+            ("QuestDialog", 0x4006_0064) => EvtDomain::KeyChannel,
+            ("TimerDialog", 0x1a01_2d) => EvtDomain::TimerTick,
+            ("Multiboard", 0x1a03_87 | 0x1a03_88 | 0x1a03_89) => EvtDomain::MultiboardEvt,
+            _ => EvtDomain::SmallCase,
+        };
+        return match domain {
+            EvtDomain::KeyChannel | EvtDomain::SmallCase => {
+                let row = arm_handler(arm.handler)
+                    .unwrap_or_else(|| panic!("刀12 臂 handler {:#x} 无刀17 语义行", arm.handler));
+                Slot3Route::Arm {
+                    handler: arm.handler,
+                    shape: row.shape,
+                }
+            }
+            domain => Slot3Route::Unimplemented {
+                handler: arm.handler,
+                domain,
+            },
+        };
+    }
+    // default 臂返值（已证）：ChatDialog default 返 1 / CinematicPanel else
+    // 返 1；其余（AllianceSlot/LogDialog/Multiboard/TimerDialog）default 返值
+    // 未证不猜。
+    let default_return = match name {
+        "ChatDialog" | "CinematicPanel" => Some(1),
+        _ => None,
+    };
+    Slot3Route::NoArm { default_return }
+}
+
+/// QuestDialog 键通道体内层路由（`FUN_6f3a1e50`：evt+0x10 键码二分，刀17
+/// 行[12] KeyCodeBranch）。键码 0x200/0x201 为体字节常量（0x201 imm8 编码），
+/// 业务名未证——两支均落未证域不实现；其余键码返 0（已证）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuestKeyRoute {
+    /// 键码 0x200 路：`6f33b500`+`6f34f3a0`+`FUN_6f356e50`——链尾 ext_this
+    /// （属主未证，刀17 沿留），不实现。
+    ExtThisTail,
+    /// 键码 0x201 路：`6f33b500`+`FUN_6f3a51c0`（复用 evt8 体——发射 CEvent
+    /// 0x1a00cb 未证域），不实现。
+    ReusesEvt8Body,
+    /// 其余键码：返 0（无处理，已证）。
+    NoHandler,
+}
+
+/// 键通道内层路由（输入=evt+0x10 键码）。
+pub fn quest_key_branch(key_code: u32) -> QuestKeyRoute {
+    match key_code {
+        0x200 => QuestKeyRoute::ExtThisTail,
+        0x201 => QuestKeyRoute::ReusesEvt8Body,
+        _ => QuestKeyRoute::NoHandler,
+    }
+}
+
+// ─────────────────────────
+// 刀E 未决沿留（登记，不实现）
+// ─────────────────────────
+
+/// 刀E 未决沿留清单（消费期登记；补录走「查库→投 job→登记」循环）。
+pub mod unresolved_e {
+    /// ① FUN_6f0bc8d0 体内部（槽3 体序④ 尾调；E-0209 未决⑧/E-0140 未决③
+    /// 定性沿留——只登记调用事实）。
+    pub const EXTRA_NOTIFY_BODY: u32 = 0x6f0b_c8d0;
+    /// ② +0x64 通知门构造初值未证（E-0140 +0x58/+0x5c 初值同类未决面）。
+    pub const NOTIFY_GATE_INIT_UNRESOLVED: u32 = 0x64;
+    /// ③ 失效环摘除/拉取式重算面（E-0143 拉取式定案；环内节点生命周期
+    /// 未证——pending_recompute 只置不清）。
+    pub const PULL_REEVAL_FACE_UNRESOLVED: u32 = 0x6f0b_d630;
+    /// ④ 事件码业务名未证域（E-0209 未决③枚举）——Unimplemented 占位，
+    /// 不猜语义。
+    pub const EVT_NAME_DOMAIN_UNRESOLVED: [u32; 3] = [0x1a01_2d, 0x1a03_87, 0xf0103];
+    /// ⑤ FUN_6f356e50 ext_this 属主未证（刀17 沿留）——键通道 0x200 支不实现。
+    pub const EXT_THIS_HANDLER: u32 = 0x6f35_6e50;
+    /// ⑥ 本类分发器被调体内层效果执行面：owner 字段域（+0x174 等）不在
+    /// FrameBody，形状行承载（刀17 reads/writes/vt_pairs）不建 owner 对象
+    /// 模型。
+    pub const ARM_EFFECT_EXEC_UNRESOLVED: u32 = 0x6f39_ed80;
+    /// ⑦ **待仲裁：game_hud 挂点**——本段提供 simple 族运行期原语
+    /// （SimpleLayoutRuntime/route_slot3），game_hud.rs（render 门）本刀不改；
+    /// 首帧面（HudRuntime::first_frame）是否/如何消费布局施加轨（如首帧
+    /// 宿主矩形注入）归编排窗仲裁。
+    pub const GAME_HUD_HOOK_PENDING: &str = "待仲裁：game_hud 挂点";
+}
