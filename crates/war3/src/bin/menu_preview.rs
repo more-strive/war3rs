@@ -50,6 +50,11 @@
 //! - **E-0150**（FreeType 2 身份+装载序）+**E-0217**（GlyphCache/`layout_line`，
 //!   ac03c93）+**E-0105**（FRIZQT__.TTF 真档双实现互证锚）——装配序照抄
 //!   `tests/fontraster_e0217.rs` 先例。
+//! - **E-0224**（①行高行进/②TEXT 帧→字体参数双对象域/③quad-UV-色装配/④断点
+//!   偏好；2026-11-13 P1 续三班·线A 消费刀）——TEXT 帧出字接线：`GlyphAtlas`
+//!   图集（raster 追加段）→`AtlasGlyphProvider`（`render::atlas` 新模块）→
+//!   `text_markup_quads_e0224_sized`→DrawList glyph quads→FramePipeline；
+//!   装配/工程胶水声明见 `render::atlas` 模块头。
 //! - **E-0003/E-0044**（四档装载序/开档参形，经 installroot `ARCHIVE_OPEN_TABLE`）
 //!   ——语料读取走 `ArchiveChain::open_file`/`read_file_rec`（链序＝覆盖序）。
 //!
@@ -67,11 +72,23 @@
 //!   surface 策略与 shell 同源；blit 同 S1 直通形）——工程胶水，非原版呈现
 //!   语义声明。
 //!
-//! 证据空洞面（如实 TODO，不猜）：
-//! - **字形发射面**：`GlyphProvider::glyph_quads` 的 quad UV/颜色装配（E-0217
-//!   未决：FUN_6f0da870 中段）与 TEXT 帧→字体参数映射（E-0111 字段域）均未证
-//!   ——本入口只装配 GlyphCache+`layout_line`（已证子集，含启动探针行），**不向
-//!   DrawList 发射字形 quad**；接通归后续取证刀（线E 第二波在途，TODO 维持）。
+//! 证据空洞面（2026-11-13 P1 续三班·线A 消费刀解除改写——原 TODO 面已闭合）：
+//! - **字形发射面**（原「E-0217 未决：FUN_6f0da870 中段 quad UV/颜色装配未证、
+//!   不向 DrawList 发射字形 quad」）由 **E-0224 事实③** 闭合：UV=GLYPHBITMAPDATA
+//!   四域 `{+0x48,+0x4c,+0x50,+0x54}` 两两对写（`glyph_uv_e0224`）、顶点色=
+//!   `|c` RGB+基色 alpha、纹理下标+几何=provider 供给（本入口经
+//!   `render::atlas::AtlasGlyphProvider`——GlyphCache 真栅格〔E-0217〕→
+//!   `GlyphAtlas` 图集〔工程胶水声明在 raster 追加段〕→`glyph_emit_slot` 真身，
+//!   fontraster 门内）→`text_markup_quads_e0224`（E-0224① 行进缺省+事实④ 断行
+//!   原版形）→DrawList glyph quads→FramePipeline（E-0135 上传/光栅）。
+//! - **TEXT 帧→字体参数映射**（原「E-0111 字段域未证」）由 **E-0224 事实②**
+//!   闭合：运行侧 CTextFrame 字号 +0x34（FontHeight 0x16d/FRAME 型 FrameFont
+//!   0x17d 高）/FontColor 0x16c RGBA/FontFlags 0x17b 八名表/FontCharSpacing
+//!   0x17c/JustificationH 0x170 三名表——`render::atlas::text_params` 面消费；
+//!   字体名/字号→FRIZQT 装载序（E-0105 真档锚/E-0150 FreeType 2 装载链）。
+//!   仍有未决沿留（+0x30 字体柄写方=未决 b、字号像素换算装载期写方——预览取
+//!   ×ui_scale round 工程承载、垂直对齐锚=沿留）：声明见 render::atlas 模块头
+//!   工程胶水节，不冒充原版行为。
 //!
 //! 输出面（控制台 GBK——打印行一律 ASCII）：
 //! - 安装根/语料/字体启动行；`SCREEN-BUILT`/`FRAMEDEF-MISSING`/`SCREEN-SWITCHED`
@@ -92,32 +109,33 @@ use war3::audio::{
     self, AudioBackend, AudioDirector, BackendCall, LoopFrameState, NameResolver, NullBackend,
     PlayRequest, RecordingBackend, StopScope,
 };
-use war3::fdf::cframe::{FrameId, def_node_from_tree};
+use war3::fdf::cframe::{def_node_from_tree, FrameId};
 use war3::fdf::dfa::Dfa;
 use war3::fdf::layout::LayoutRect;
 use war3::fdf::tree::Definitions;
 use war3::fdf::value::ValueFaces;
-use war3::font::raster::{Align, FreetypeLibrary, GlyphCache};
-use war3::glue::Screens;
+use war3::font::raster::{Align, FreetypeLibrary, GlyphAtlas, GlyphCache};
 use war3::glue::builders;
 use war3::glue::evtrt::{
-    self, ActionEvent, ActivateGate, ESC_KEY_CODE, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace,
-    SiblingRow,
+    self, ActionEvent, ActivateGate, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace, SiblingRow,
+    ESC_KEY_CODE,
 };
 use war3::glue::screenmgr::{self, BuildError, ExtEvent, RouteError, ScreenEvent};
+use war3::glue::Screens;
 #[cfg(feature = "win32")]
 use war3::loader::installroot::open_install_root_with_registry;
 use war3::loader::installroot::{
-    InstallRootError, OpenedInstallRoot, Sha256, hex_lower, open_install_root_default,
+    hex_lower, open_install_root_default, InstallRootError, OpenedInstallRoot, Sha256,
 };
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
-use war3::mpq::{Archive, crypt::CryptTable};
+use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
-use war3::render::shell::{CLEAR_COLOR, RunBudget};
+use war3::render::shell::{RunBudget, CLEAR_COLOR};
 use war3::render::{
-    DrawList, FramePipeline, QUAD_INDICES, QUAD_VERTICES, backdrop_background,
-    clamp_surface_extent, derive_present_mode, derive_surface_config, pollster,
-    select_adapter_index, upload_rgba8_mips, walk_screen, wgpu,
+    backdrop_background, clamp_surface_extent, derive_present_mode, derive_surface_config,
+    emit_screen_text_quads, pollster, select_adapter_index, upload_rgba8_mips, walk_screen, wgpu,
+    AtlasGlyphProvider, DrawList, FramePipeline, QUAD_INDICES, QUAD_VERTICES,
+    UI_TEXTURE_FLAGS_BASE,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, WindowEvent};
@@ -366,15 +384,29 @@ fn chain_read(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> io::Resul
 }
 
 // ---------------------------------------------------------------------------
-// 字体装配（照 tests/fontraster_e0217.rs 先例；glyph 发射面 TODO 不猜）
+// 字体装配（照 tests/fontraster_e0217.rs 先例 + E-0224 出字接线——
+// 原「glyph 发射面 TODO 不猜」已由 E-0224 消费刀解除，见档头证据空洞面改写）
 // ---------------------------------------------------------------------------
 
-/// 装配 FRIZQT FreeType 链并打启动探针行（`layout_line` 已证子集）。
-///
-/// TODO（E-0217 未决，接通归后续取证刀）：`GlyphProvider::glyph_quads` 的
-/// quad UV/颜色装配（FUN_6f0da870 中段）与 TEXT 帧→字体参数映射（E-0111）
-/// 未证——本入口不向 DrawList 发射字形 quad。
-fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<(), String> {
+/// 字体运行期（FRIZQT 装载序 E-0105/E-0150 + GlyphCache〔E-0217〕+ GlyphAtlas
+/// 图集〔E-0224① UV 四域语义供给；工程胶水声明在 raster 追加段〕）。'static
+/// 泄漏承载——lib/face 存活期与进程等宽（fontraster_e0217 先例），缓存/图集
+/// 跨屏共享（页集只追加不移动=跨屏纹理下标稳定）。
+struct FontRuntime {
+    cache: &'static std::cell::RefCell<war3::font::raster::GlyphCache<'static>>,
+    atlas: &'static std::cell::RefCell<war3::font::raster::GlyphAtlas>,
+}
+
+/// 图集页边长（E-0135 语料纹理惯例 256 幂次方档；工程选择声明在 raster
+/// GlyphAtlas 模块段）。
+const ATLAS_PAGE_SIZE: u32 = 256;
+/// 全局 Y 分辨率缩放承载（DAT_6fbbd358 预览工程值=1.0；E-0224① 行高下限
+/// 2.0/scale 入参面）。
+const PREVIEW_Y_SCALE: f32 = 1.0;
+
+/// 装配 FRIZQT FreeType 链+图集并打启动探针行（`layout_line` 已证子集 +
+/// `text_markup_quads_e0224` 真字形发射冒烟——E-0224①③ 接通面）。
+fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<FontRuntime, String> {
     let ttf = chain_read(chain, gamedir, "Fonts\\FRIZQT__.TTF")
         .map_err(|e| format!("Fonts\\FRIZQT__.TTF: {e}"))?;
     if ttf.len() != FRIZQT_LEN {
@@ -400,16 +432,38 @@ fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<(), String>
     let face = lib
         .new_memory_face(ttf.to_vec())
         .map_err(|e| format!("new_memory_face: {e}"))?;
-    let mut cache = GlyphCache::new(face);
-    let probe = cache
+    let cache = Box::leak(Box::new(std::cell::RefCell::new(GlyphCache::new(face))));
+    let atlas = Box::leak(Box::new(std::cell::RefCell::new(GlyphAtlas::new(
+        ATLAS_PAGE_SIZE,
+    ))));
+    let mut cache_probe = cache.borrow_mut();
+    let probe = cache_probe
         .layout_line("Warcraft III", 16, f32::INFINITY, Align::Left)
         .map_err(|e| format!("layout_line probe: {e}"))?;
-    println!(
-        "FONT ok face=FRIZQT__.TTF len={FRIZQT_LEN} sha256={got} upem={} probe=\"Warcraft III\"@16 width={:.3}",
-        cache.face().metrics().units_per_em,
-        probe.width
+    drop(cache_probe);
+    // 发射冒烟（E-0224③ 接通面：真字形→图集→glyph_emit_slot→quad 序）。
+    let probe_provider = AtlasGlyphProvider::new(cache, atlas, 0);
+    let probe_quads = war3::render::text_markup_quads_e0224(
+        "Warcraft III",
+        16,
+        0,
+        war3::font::MarkupAlign::Left,
+        f32::INFINITY,
+        [1.0; 4],
+        [0.0; 2],
+        16.0,
+        PREVIEW_Y_SCALE,
+        &probe_provider,
     );
-    Ok(())
+    println!(
+        "FONT ok face=FRIZQT__.TTF len={FRIZQT_LEN} sha256={got} upem={} probe=\"Warcraft III\"@16 width={:.3} glyph-quads={} atlas-pages={} placements={}",
+        cache.borrow().face().metrics().units_per_em,
+        probe.width,
+        probe_quads.len(),
+        probe_provider.page_count(),
+        probe_provider.placements(),
+    );
+    Ok(FontRuntime { cache, atlas })
 }
 
 // ---------------------------------------------------------------------------
@@ -1453,6 +1507,17 @@ fn real_main() -> i32 {
         }
     };
 
+    // 3.5 字体装配（E-0150/E-0217/E-0105 + E-0224 出字接线；原第 5 步前移——
+    //     屏装配期 TEXT 帧出字需共享 GlyphCache+GlyphAtlas）。失败=BLOCKED
+    //     stage=font（装配序面；字体缺档不掩盖）。
+    let font = match assemble_font(&mut chain, &gamedir) {
+        Ok(f) => f,
+        Err(msg) => {
+            println!("BLOCKED stage=font detail={msg}");
+            return 3;
+        }
+    };
+
     // 4. GlueMgr 运行期：13 屏支持域构建+事件注册（E-0008/E-0059/E-0166/
     //    E-0123/E-0125/E-0126；FDF 名缺失屏=FRAMEDEF-MISSING 行+屏留空——
     //    切屏至此屏时 UnimplementedScreen 显式）。
@@ -1505,7 +1570,7 @@ fn real_main() -> i32 {
             println!("BLOCKED stage=runtime detail=register_screen({i}): {e:?}");
             return 3;
         }
-        let list = walk_screen(
+        let mut list = walk_screen(
             &rt.mgr.arena,
             &tree,
             FrameId(root),
@@ -1551,6 +1616,38 @@ fn real_main() -> i32 {
             );
             payloads.push((surface.width, surface.height, payload));
         }
+        // TEXT 帧出字（E-0224②③ 消费接线：字体参数面→AtlasGlyphProvider→
+        // text_markup_quads_e0224→glyph quads；走查=槽9 序镜像+文本 quad 追加
+        // DrawList 尾——工程装配面声明见 render::atlas 模块头）。页条目入
+        // DrawList.textures（合成路径名；载荷对位追加）。
+        let page_base = list.textures.len() as u32;
+        let provider = AtlasGlyphProvider::new(font.cache, font.atlas, page_base);
+        let emit = emit_screen_text_quads(
+            &rt.mgr.arena,
+            &tree,
+            FrameId(root),
+            host,
+            HOST_W as f32,
+            PREVIEW_Y_SCALE,
+            &provider,
+        );
+        let glyph_quads = emit.quads.len();
+        list.quads.extend(emit.quads);
+        for k in 0..provider.page_count() {
+            list.textures.push(format!("atlas://frizqt/page{k}"));
+            list.texture_flags.push(UI_TEXTURE_FLAGS_BASE);
+        }
+        for (w, h, p) in provider.page_payloads() {
+            payloads.push((w, h, p));
+        }
+        println!(
+            "TEXT-EMIT screen={i} frames={} skipped={} glyph-quads={} atlas-pages={} placements={}",
+            emit.frames_emitted,
+            emit.frames_skipped,
+            glyph_quads,
+            provider.page_count(),
+            provider.placements(),
+        );
         let class = rt.mgr.screen(i).map(|s| s.class).unwrap_or("?");
         println!(
             "SCREEN-BUILT index={i} class={class} name={name} quads={} textures={}",
@@ -1567,12 +1664,6 @@ fn real_main() -> i32 {
         .collect::<Vec<_>>()
         .join(",");
     println!("SCREENSET built=[{built}] supported=13");
-
-    // 5. 字体装配（E-0150/E-0217/E-0105；glyph 发射面 TODO 见 assemble_font）。
-    if let Err(msg) = assemble_font(&mut chain, &gamedir) {
-        println!("BLOCKED stage=font detail={msg}");
-        return 3;
-    }
 
     // 6. 音频编排（E-0029 描述符×E-0129 编排；后端 null/recording）。
     let backend = if args.audio_recording {

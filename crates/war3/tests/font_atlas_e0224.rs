@@ -1,0 +1,628 @@
+//! E-0224 字形图集 AtlasProvider+预览出字消费验收（P1 续三班·线A 消费刀，
+//! 纯消费零新 E-ID，2026-11-13；新文件不并既有套件）。
+//!
+//! 证据（全部既有在库，零新取证）：
+//! - docs/evidence/e0224.md + evidence/summaries/e0224-ctextframe-params.txt
+//!   （90/90 双跑同哈希 b5f60ac0…）：①UV 四域 `{+0x48,+0x4c,+0x50,+0x54}`
+//!   两两对写（事实③〔问①〕）——atlas 页内子矩形按对写映射供 [`GlyphEmitSlot`]；
+//!   ②TEXT 帧→字体参数双对象域（事实②〔问②〕）——FontHeight/FrameFont/
+//!   FontColor/FontFlags/FontCharSpacing/JustificationH 消费；③行高/行进
+//!   （事实①〔问③〕）；④断点偏好（事实④，`markup_walk` 升级面）。
+//! - E-0105（FRIZQT__.TTF 真档锚）+ E-0150（FreeType 2 装载链）+ E-0217
+//!   （GlyphCache 缓存键 `(size<<16)|char`/advance float）——真字形栅格面。
+//! - E-0216/E-0140/E-0143/E-0222（槽9 序/SlotQuadEval/SetPoint）——屏出字
+//!   走查镜像对拍面。
+//! - 工程胶水声明面（atlas 打包/像素承载/字号换算/走查镜像）：
+//!   `render::atlas`+`font::raster` 追加段模块头——本档只验接缝形状，不冒充
+//!   原版内部结构。
+//!
+//! 分档：默认段=无门+render 门（provider 接口形状——AtlasGlyphProvider 实装
+//! 在 fontraster 门内，默认档以同形状假 provider 锚定接缝契约）；真档段=
+//! `#[cfg(feature = "fontraster")]` 门内（语料缺失显式 skip-with-reason；
+//! 无新增绝对像素锚——双实例对跑等值，循 font_emit_e0224/fontraster_e0217
+//! 先例）。
+
+#[cfg(feature = "fontraster")]
+mod common;
+
+use war3::render::{
+    glyph_quad_from_slot_e0224, glyph_uv_e0224, text_markup_quads_e0224, DrawQuad, GlyphEmitSlot,
+    GlyphProvider,
+};
+
+const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
+
+// ─────────────────────────
+// 默认段：provider 接口形状（AtlasGlyphProvider 必须满足的接缝契约——
+// glyph_emit_slot 槽供给/glyph_quad_from_slot_e0224 装配/命中不重打包形状；
+// 默认档路径 GlyphProvider 仍是 NoGlyphs——frameui 既有面零改动）
+// ─────────────────────────
+
+/// 假图集 provider（接口形状锚：placement 表=手造子矩形+纹理下标；
+/// 命中计数观测重打包面）。
+struct FakeAtlasProvider {
+    placements: std::cell::RefCell<std::collections::BTreeMap<char, ([f32; 4], u32, [f32; 4])>>,
+    page_base: u32,
+    packs: std::cell::Cell<u64>,
+}
+
+impl FakeAtlasProvider {
+    fn new(page_base: u32) -> Self {
+        Self {
+            placements: std::cell::RefCell::new(std::collections::BTreeMap::new()),
+            page_base,
+            packs: std::cell::Cell::new(0),
+        }
+    }
+}
+
+impl GlyphProvider for FakeAtlasProvider {
+    fn advance(&self, _size: u16, ch: char) -> Option<f32> {
+        self.placements.borrow().contains_key(&ch).then_some(10.0)
+    }
+    fn glyph_quads(&self, _text: &str, _size: u16, _base_rect: [f32; 4]) -> Vec<DrawQuad> {
+        Vec::new()
+    }
+    fn glyph_emit_slot(&self, _size: u16, ch: char) -> Option<GlyphEmitSlot> {
+        let mut map = self.placements.borrow_mut();
+        let entry = match map.get(&ch) {
+            Some(e) => *e,
+            None => {
+                // miss=打包一次（packs 计数）；命中不重打包。
+                self.packs.set(self.packs.get() + 1);
+                let e = (
+                    [0.125, 0.25, 0.375, 0.75], // uv_domains 原生序占位。
+                    self.page_base,
+                    [1.0, -12.0, 9.0, 0.0], // 8×12 字形窗，基线上 12。
+                );
+                map.insert(ch, e);
+                e
+            }
+        };
+        Some(GlyphEmitSlot {
+            uv_domains: entry.0,
+            texture: entry.1,
+            dst: entry.2,
+        })
+    }
+}
+
+/// 接口形状：槽供给→`glyph_quad_from_slot_e0224` 装配（UV 对写/纹理下标/
+/// dst 随笔位平移）+ `text_markup_quads_e0224` 端到端（命中不重打包=packs
+/// 计数不增）+ NoGlyphs 缺省 None（默认档路径零字形）。
+#[test]
+fn default_tier_provider_interface_shape() {
+    let provider = FakeAtlasProvider::new(3);
+    // 单槽装配形状（E-0224③ 对合面——glyph_uv_e0224 四域对写）。
+    let slot = provider.glyph_emit_slot(16, 'a').expect("槽供给");
+    assert_eq!(slot.texture, 3, "纹理下标=页基+页索引");
+    let q = glyph_quad_from_slot_e0224(&slot, [100.0, 50.0], WHITE);
+    assert_eq!(q.dst, [101.0, 38.0, 109.0, 50.0], "dst=槽偏置+笔位");
+    assert_eq!(q.uv, glyph_uv_e0224([0.125, 0.25, 0.375, 0.75]));
+    assert_eq!(q.uv, [0.25, 0.375, 0.75, 0.125]);
+    // 端到端：同字符多 quad 复用同槽（命中不重打包）。
+    assert_eq!(provider.packs.get(), 1, "首查=一次打包");
+    let quads = text_markup_quads_e0224(
+        "aa",
+        16,
+        0,
+        war3::font::MarkupAlign::Left,
+        f32::INFINITY,
+        WHITE,
+        [0.0, 0.0],
+        16.0,
+        1.0,
+        &provider,
+    );
+    assert_eq!(quads.len(), 2);
+    assert_eq!(provider.packs.get(), 1, "命中不重打包（packs 不增）");
+    assert_eq!(quads[0].dst, [1.0, -12.0, 9.0, 0.0]);
+    assert_eq!(
+        quads[1].dst,
+        [11.0, -12.0, 19.0, 0.0],
+        "笔位推进=advance 10"
+    );
+    // 默认档路径：NoGlyphs 槽缺省 None（frameui 既有面零改动）。
+    assert!(war3::render::NoGlyphs.glyph_emit_slot(16, 'a').is_none());
+}
+
+// ─────────────────────────
+// 真档段（fontraster 门内）：FRIZQT 字形→atlas 打包→glyph_emit_slot UV/几何
+// 断言+页填充不重叠+镜像对拍+屏出字对拍
+// ─────────────────────────
+
+#[cfg(feature = "fontraster")]
+mod real_corpus {
+    use super::*;
+    use common::sha256;
+    use std::path::Path;
+    use war3::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
+    use war3::fdf::dfa::Dfa;
+    use war3::fdf::layout::LayoutRect;
+    use war3::fdf::tree::{Definitions, FrameTree, TreeCompiler};
+    use war3::fdf::value::ValueFaces;
+    use war3::font::raster::{FreetypeLibrary, GlyphAtlas, GlyphCache};
+    use war3::glue::{builders, screenmgr};
+    use war3::mpq::{crypt::CryptTable, Archive};
+    use war3::pe::PeImage;
+    use war3::render::{
+        backdrop_background, emit_screen_text_quads, frame_rect_px, walk_screen,
+        AtlasGlyphProvider, DrawQuad,
+    };
+
+    const INSTALL: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/WarcraftIIIFrozenThrone"
+    );
+    const FRIZQT_LEN: usize = 62_316;
+    const FRIZQT_SHA256: &str = "8f798feb09a0e9dc97daf0a54b52a9a1a7b4cf7103fcb2aa1566ab36ac4dc41c";
+    const PAGE: u32 = 256;
+
+    fn hex(bytes: &[u8]) -> String {
+        let mut s = String::with_capacity(bytes.len() * 2);
+        for b in bytes {
+            s.push_str(&format!("{b:02x}"));
+        }
+        s
+    }
+
+    /// 真档 FRIZQT（E-0105 锚核对；缺失显式 skip-with-reason）。
+    fn frizqt_from_mpq() -> Option<Vec<u8>> {
+        let path = Path::new(INSTALL).join("war3.mpq");
+        if !path.exists() {
+            eprintln!("skip-with-reason: corpus missing: {}", path.display());
+            return None;
+        }
+        let crypt = CryptTable::new();
+        let mut arch = match Archive::open(&path) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("skip-with-reason: war3.mpq open failed: {e}");
+                return None;
+            }
+        };
+        let data = match arch.read_file(&crypt, b"Fonts\\FRIZQT__.TTF") {
+            Ok(d) => d,
+            Err(e) => {
+                eprintln!("skip-with-reason: FRIZQT__.TTF extract failed: {e}");
+                return None;
+            }
+        };
+        assert_eq!(data.len(), FRIZQT_LEN, "FRIZQT__.TTF 解出长度（E-0105 锚）");
+        assert_eq!(hex(&sha256(&data)), FRIZQT_SHA256, "FRIZQT__.TTF SHA-256");
+        Some(data)
+    }
+
+    /// 独立运行期（lib→face→cache+atlas；双实例对跑用）。
+    fn fresh_runtime(ttf: &[u8]) -> (GlyphCache<'static>, GlyphAtlas) {
+        let lib = Box::leak(Box::new(FreetypeLibrary::init().expect("FT_Init_FreeType")));
+        let face = lib.new_memory_face(ttf.to_vec()).expect("face");
+        (GlyphCache::new(face), GlyphAtlas::new(PAGE))
+    }
+
+    /// 两矩形是否相交（页填充不重叠断言面；闭区间边沿接触=不重叠）。
+    fn overlaps(a: (u32, u32, u32, u32), b: (u32, u32, u32, u32)) -> bool {
+        let (ax, ay, aw, ah) = a;
+        let (bx, by, bw, bh) = b;
+        ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah
+    }
+
+    // ── ① 打包/命中不重打包/页填充不重叠/像素承载 ──
+
+    /// 真档打包：placement 页界内、成对不重叠、页像素=GlyphEntry 位图同值
+    /// （自洽承载——无绝对像素锚）、空白字形 1×1 占位、命中不重打包
+    /// （placement 同值+misses 计数不增）。
+    #[test]
+    fn atlas_pack_and_hit_no_repack() {
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let (mut cache, mut atlas) = fresh_runtime(&ttf);
+        let mut placements = Vec::new();
+        for ch in ['W', 'a', '3', 'g', 'I', ' ', '|', '中'] {
+            let p = atlas
+                .ensure_glyph(&mut cache, 16, ch)
+                .unwrap_or_else(|e| panic!("ensure_glyph {ch}: {e}"));
+            placements.push((ch, p));
+            assert!(p.x + p.width <= PAGE && p.y + p.height <= PAGE, "页界内");
+        }
+        // 成对不重叠（shelf 打包不变量）。
+        for i in 0..placements.len() {
+            for j in (i + 1)..placements.len() {
+                let (_, a) = placements[i];
+                let (_, b) = placements[j];
+                let ra = (a.x, a.y, a.width, a.height);
+                let rb = (b.x, b.y, b.width, b.height);
+                assert!(!overlaps(ra, rb), "重叠 {ra:?}×{rb:?}");
+            }
+        }
+        // 页像素=缓存位图同值（coverage 四通道同值写——自洽锚）。
+        let entry = cache.get_or_render(16, 'W').expect("W");
+        let p = atlas
+            .placement(war3::render::glyph_cache_key(16, 'W'))
+            .expect("W 放置");
+        let page = &atlas.pages()[p.page as usize];
+        for row in 0..entry.rows {
+            for col in 0..entry.width {
+                let cov = entry.bitmap[(row * entry.width + col) as usize];
+                let off = (((p.y + row) * page.width + (p.x + col)) * 4) as usize;
+                assert_eq!(
+                    &page.pixels[off..off + 4],
+                    &[cov, cov, cov, cov],
+                    "coverage 四通道同值（{row},{col}）"
+                );
+            }
+        }
+        // 空白字形（width/rows=0）：1×1 占位、页像素保持 0。
+        let sp = atlas
+            .placement(war3::render::glyph_cache_key(16, ' '))
+            .expect("空格放置");
+        assert_eq!((sp.width, sp.height), (1, 1), "空格 1×1 占位");
+        // 命中不重打包：同键再查=同放置、缓存 miss 计数不增。
+        let misses0 = cache.misses();
+        let pages0 = atlas.pages().len();
+        let p_again = atlas.ensure_glyph(&mut cache, 16, 'W').expect("再查");
+        assert_eq!(p_again, p, "命中同放置");
+        assert_eq!(cache.misses(), misses0, "缓存命中不重栅格");
+        assert_eq!(atlas.pages().len(), pages0, "命中不新页");
+    }
+
+    // ── ② AtlasGlyphProvider：glyph_emit_slot UV 四域/纹理下标/几何 ──
+
+    /// provider 槽面：UV 四域=页内子矩形归一（原生序对写）、纹理=页基+页、
+    /// dst=轴承/尺寸基线系、advance=缓存同源、装配 quad 逐值对拍。
+    #[test]
+    fn provider_slot_uv_geometry() {
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let (cache, atlas) = fresh_runtime(&ttf);
+        let cache = std::cell::RefCell::new(cache);
+        let atlas = std::cell::RefCell::new(atlas);
+        let provider = AtlasGlyphProvider::new(&cache, &atlas, 7);
+        let size = 16;
+        let ch = 'W';
+        let slot = provider.glyph_emit_slot(size, ch).expect("槽");
+        let key = war3::render::glyph_cache_key(size, ch);
+        let p = atlas.borrow().placement(key).expect("放置");
+        let pw = atlas.borrow().pages()[p.page as usize].width as f32;
+        let ph = atlas.borrow().pages()[p.page as usize].height as f32;
+        let (u0, u1) = (p.x as f32 / pw, (p.x + p.width) as f32 / pw);
+        let (v0, v1) = (p.y as f32 / ph, (p.y + p.height) as f32 / ph);
+        // 四域原生序 [+0x48,+0x4c,+0x50,+0x54]=[v_bottom,u_left,v_top,u_right]。
+        assert_eq!(slot.uv_domains, [v1, u0, v0, u1], "四域=子矩形归一原生序");
+        assert_eq!(slot.texture, 7 + p.page, "纹理=页基+页索引");
+        let (bearing_x, bearing_y, bw, rows, advance) = {
+            let mut guard = cache.borrow_mut();
+            let e = guard.get_or_render(size, ch).expect("条目");
+            (e.bearing_x, e.bearing_y, e.width, e.rows, e.advance)
+        };
+        assert_eq!(
+            slot.dst,
+            [
+                bearing_x as f32,
+                -(bearing_y as f32),
+                bearing_x as f32 + bw as f32,
+                -(bearing_y as f32) + rows as f32,
+            ],
+            "dst=轴承/尺寸（基线系）"
+        );
+        // 装配 quad：UV 对写+dst 平移（E-0224③ 面对合）。
+        let q = glyph_quad_from_slot_e0224(&slot, [10.0, 20.0], WHITE);
+        assert_eq!(q.uv, glyph_uv_e0224(slot.uv_domains));
+        assert_eq!(q.uv, [u0, v0, u1, v1], "装配角序=u_left/v_top 起");
+        assert_eq!(q.texture, slot.texture);
+        // advance 同源（provider 旧面）。
+        assert_eq!(provider.advance(size, ch), Some(advance));
+        // 命中不重打包（第二查=同槽）。
+        let slot2 = provider.glyph_emit_slot(size, ch).expect("再查槽");
+        assert_eq!(slot2, slot);
+    }
+
+    // ── ③ 端到端发射 + 双实例对跑等值（无绝对像素锚纪律） ──
+
+    /// `text_markup_quads_e0224`×AtlasGlyphProvider 端到端：quad 序几何/
+    /// UV/纹理自洽；独立双实例对跑 quad 序逐值同值。
+    #[test]
+    fn provider_emit_end_to_end_and_dual_run() {
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let (cache, atlas) = fresh_runtime(&ttf);
+        let cache = std::cell::RefCell::new(cache);
+        let atlas = std::cell::RefCell::new(atlas);
+        let provider = AtlasGlyphProvider::new(&cache, &atlas, 0);
+        let quads = text_markup_quads_e0224(
+            "Warcraft III|n|CFFFED312go|r",
+            16,
+            0,
+            war3::font::MarkupAlign::Left,
+            f32::INFINITY,
+            WHITE,
+            [3.0, 7.0],
+            16.0,
+            1.0,
+            &provider,
+        );
+        assert_eq!(quads.len(), "Warcraft IIIgo".chars().count());
+        // 行进缺省（E-0224①）：行1 笔位基线=+16（dst 顶=基线−轴承，逐字轴承
+        // 差由条目折算——笔位=dst[1]+bearing_y）。
+        let n = "Warcraft III".chars().count();
+        let b0 = cache
+            .borrow_mut()
+            .get_or_render(16, 'W')
+            .expect("W")
+            .bearing_y as f32;
+        let bg = cache
+            .borrow_mut()
+            .get_or_render(16, 'g')
+            .expect("g")
+            .bearing_y as f32;
+        let pen0 = quads[0].dst[1] + b0;
+        let pen1 = quads[n].dst[1] + bg;
+        assert_eq!(pen1 - pen0, 16.0, "行1 基线=+行高 16");
+        // 纹理下标界内（页集=发射期全集；载荷面在 ⑤ 屏对拍核）。
+        for q in &quads {
+            assert!((q.texture as usize) < provider.page_count(), "纹理下标界内");
+        }
+        // 双实例对跑等值（独立 cache+atlas+provider）。
+        let (cache2, atlas2) = fresh_runtime(&ttf);
+        let cache2 = std::cell::RefCell::new(cache2);
+        let atlas2 = std::cell::RefCell::new(atlas2);
+        let provider2 = AtlasGlyphProvider::new(&cache2, &atlas2, 0);
+        let quads2 = text_markup_quads_e0224(
+            "Warcraft III|n|CFFFED312go|r",
+            16,
+            0,
+            war3::font::MarkupAlign::Left,
+            f32::INFINITY,
+            WHITE,
+            [3.0, 7.0],
+            16.0,
+            1.0,
+            &provider2,
+        );
+        assert_eq!(quads, quads2, "双跑 quad 序逐值同值");
+    }
+
+    // ── ④ 多字形页填充：shelf 逐页不重叠/界内（满页翻页面） ──
+
+    /// 多尺寸 ASCII 全量打包：放置两两不重叠、全页界内、（体量足够时）翻页。
+    #[test]
+    fn atlas_shelf_fill_multi_page() {
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let (mut cache, mut atlas) = fresh_runtime(&ttf);
+        let mut all = Vec::new();
+        for size in [16u16, 24, 32] {
+            for code in 0x21u32..0x7f {
+                let ch = char::from_u32(code).expect("ASCII");
+                let p = atlas
+                    .ensure_glyph(&mut cache, size, ch)
+                    .unwrap_or_else(|e| panic!("ensure {size}/{ch}: {e}"));
+                all.push(p);
+            }
+        }
+        for p in &all {
+            assert!(
+                p.x + p.width <= atlas.pages()[p.page as usize].width
+                    && p.y + p.height <= atlas.pages()[p.page as usize].height,
+                "页界内"
+            );
+        }
+        for i in 0..all.len() {
+            for j in (i + 1)..all.len() {
+                if all[i].page != all[j].page {
+                    continue;
+                }
+                let a = (all[i].x, all[i].y, all[i].width, all[i].height);
+                let b = (all[j].x, all[j].y, all[j].width, all[j].height);
+                assert!(!overlaps(a, b), "同页重叠 {a:?}×{b:?}");
+            }
+        }
+        // 3×95 真档字形体量足够触发翻页（256 页惯例下）。
+        assert!(
+            atlas.pages().len() > 1,
+            "翻页面（pages={})",
+            atlas.pages().len()
+        );
+    }
+
+    // ── ⑤ 屏出字对拍：镜像矩形=walk_screen 装配序 + MainMenu 全链 glyph quads ──
+
+    /// 真档 MainMenuFrame 全链（frameui_e0216 先例）。
+    fn menu_chain() -> Option<(TreeCompiler, FrameTree, FrameArena, FrameId)> {
+        let game = Path::new(INSTALL).join("Game.dll");
+        if !game.exists() || !Path::new(INSTALL).join("war3.mpq").exists() {
+            eprintln!("skip-with-reason: 真档语料缺失（Game.dll/war3.mpq）");
+            return None;
+        }
+        let data = std::fs::read(&game).expect("Game.dll 读取");
+        const GAME_DLL_SHA256: &str =
+            "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+        assert_eq!(hex(&sha256(&data)), GAME_DLL_SHA256, "Game.dll 哈希门");
+        let leaked: &'static [u8] = Box::leak(data.into_boxed_slice());
+        let pe = PeImage::parse(leaked).expect("PE");
+        let dfa = Dfa::from_pe(&pe).expect("DFA");
+        let faces = ValueFaces::from_pe(&pe).expect("ValueFaces");
+        let crypt = CryptTable::new();
+        let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("mpq");
+        let toc = archive
+            .read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc")
+            .expect("toc");
+        let mut paths: Vec<String> = std::str::from_utf8(&toc)
+            .expect("TOC UTF-8")
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(paths.len(), 63, "E-0010 TOC identity");
+        paths.extend(
+            [
+                "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+                "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+                "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+            ]
+            .map(str::to_owned),
+        );
+        let defs = Definitions::from_archive(&mut archive, &crypt, &paths).expect("语料装载");
+        let compiler = defs.compiler().expect("编译器");
+        let tree = compiler
+            .build("MainMenuFrame", &dfa, &faces)
+            .expect("MainMenuFrame 树");
+        let def_root = def_node_from_tree(&tree, tree.root());
+        let mut arena = FrameArena::new();
+        let root = arena.build_from_defs(&def_root);
+        Some((compiler, tree, arena, root))
+    }
+
+    /// 镜像对拍：`frame_rect_px`（本地镜像）与 `walk_screen` 装配序同帧矩形
+    /// 逐值同值（SinglePlayerBackdrop 锚=frameui_e0216 手算期望 583.2/88.5/
+    /// 788.0/139.7；RealmSelectOKBackdrop=165.6/296.0/293.6/336.0）。
+    #[test]
+    fn mirror_rect_matches_walk_screen_anchor() {
+        let Some((_compiler, tree, arena, root)) = menu_chain() else {
+            return;
+        };
+        let host = LayoutRect {
+            c: [0.0, 0.0, 600.0, 800.0],
+        };
+        let list = walk_screen(&arena, &tree, root, host, 800.0, |n| {
+            backdrop_background(n).map(str::to_owned)
+        });
+        // walk_screen 侧 SinglePlayerBackdrop quad（手算锚）。
+        let sp = list
+            .quads
+            .iter()
+            .find(|q| (q.dst[0] - 583.2).abs() < 0.01 && (q.dst[1] - 88.5).abs() < 0.01)
+            .expect("SinglePlayerBackdrop quad");
+        let mirror = frame_rect_px(&arena, &tree, root, host, 800.0, "SinglePlayerBackdrop")
+            .expect("镜像矩形");
+        for (m, w) in mirror.iter().zip(sp.dst.iter()) {
+            assert!((m - w).abs() < 0.01, "镜像 {mirror:?} vs 装配 {:?}", sp.dst);
+        }
+        let ok = list
+            .quads
+            .iter()
+            .find(|q| (q.dst[0] - 165.6).abs() < 0.01 && (q.dst[1] - 296.0).abs() < 0.01)
+            .expect("RealmSelectOKBackdrop quad");
+        let mirror = frame_rect_px(&arena, &tree, root, host, 800.0, "RealmSelectOKBackdrop")
+            .expect("镜像矩形 2");
+        for (m, w) in mirror.iter().zip(ok.dst.iter()) {
+            assert!((m - w).abs() < 0.01);
+        }
+    }
+
+    /// 预览出字对拍（menu_preview 装配序复刻，13 屏支持域全量）：TEXT 帧经
+    /// AtlasGlyphProvider 发射 glyph quads 总数>0（真档出字）；页条目注册后
+    /// quad 纹理下标全体界内、页载荷 RGBA8 对位；跳过计数=结构化沿留面
+    /// （按钮标签布局机未证——不静默）；缓存/图集跨屏共享（页只追加）。
+    #[test]
+    fn preview_screen_text_emit() {
+        let Some((compiler, _tree, _arena, _root)) = menu_chain() else {
+            return;
+        };
+        let Some(ttf) = frizqt_from_mpq() else {
+            return;
+        };
+        let (cache, atlas) = fresh_runtime(&ttf);
+        let cache = std::cell::RefCell::new(cache);
+        let atlas = std::cell::RefCell::new(atlas);
+        let host = LayoutRect {
+            c: [0.0, 0.0, 600.0, 800.0],
+        };
+        let dfa = {
+            let game = std::fs::read(Path::new(INSTALL).join("Game.dll")).expect("Game.dll");
+            let leaked: &'static [u8] = Box::leak(game.into_boxed_slice());
+            let pe = Box::leak(Box::new(PeImage::parse(leaked).expect("PE")));
+            Dfa::from_pe(pe).expect("DFA")
+        };
+        let faces = {
+            let game = std::fs::read(Path::new(INSTALL).join("Game.dll")).expect("Game.dll");
+            let leaked: &'static [u8] = Box::leak(game.into_boxed_slice());
+            let pe = Box::leak(Box::new(PeImage::parse(leaked).expect("PE")));
+            ValueFaces::from_pe(pe).expect("ValueFaces")
+        };
+        let mut total_quads = 0usize;
+        let mut total_frames = 0usize;
+        let mut total_skipped = 0usize;
+        let mut screens_emitting: Vec<u8> = Vec::new();
+        let mut last: Option<Vec<DrawQuad>> = None;
+        for i in screenmgr::SUPPORTED_SCREENS {
+            if i == 0 {
+                continue; // Title 纯代码屏（E-0102⑦）：无 FDF、无文本帧面。
+            }
+            let name = builders::builder(i as usize)
+                .map(|b| b.frame_def)
+                .unwrap_or("");
+            let tree = match compiler.build(name, &dfa, &faces) {
+                Ok(t) => t,
+                Err(_) => continue, // FRAMEDEF-MISSING 同语义门（屏留空）。
+            };
+            let def_root = def_node_from_tree(&tree, tree.root());
+            let mut arena = FrameArena::new();
+            let root = arena.build_from_defs(&def_root);
+            let mut list = walk_screen(&arena, &tree, root, host, 800.0, |n| {
+                backdrop_background(n).map(str::to_owned)
+            });
+            let page_base = list.textures.len() as u32;
+            let provider = AtlasGlyphProvider::new(&cache, &atlas, page_base);
+            let emit = emit_screen_text_quads(&arena, &tree, root, host, 800.0, 1.0, &provider);
+            total_quads += emit.quads.len();
+            total_frames += emit.frames_emitted;
+            total_skipped += emit.frames_skipped;
+            let first: Vec<DrawQuad> = emit.quads.clone();
+            if !first.is_empty() {
+                screens_emitting.push(i);
+            }
+            // 页条目注册（menu_preview 装配序同形：合成路径+载荷对位）。
+            let pages = provider.page_count();
+            for (w, h, p) in provider.page_payloads() {
+                assert_eq!(p.len(), (w * h * 4) as usize, "页载荷 RGBA8 对位");
+            }
+            list.quads.extend(first.iter().copied());
+            // glyph quad 纹理下标 ∈ [page_base, page_base+pages)。
+            for q in &first {
+                assert!(q.texture >= page_base, "纹理下标≥页基");
+                assert!(
+                    ((q.texture - page_base) as usize) < pages,
+                    "纹理下标页区间内"
+                );
+            }
+            last = Some(first);
+            let _ = list;
+        }
+        assert!(total_frames > 0, "真档出字：frames={total_frames}");
+        assert!(total_quads > 0, "真档出字：glyph-quads={total_quads}");
+        eprintln!(
+            "note: emitted-frames={total_frames} glyph-quads={total_quads} \
+             skipped={total_skipped}（无独立布局输入的按钮标签 TEXT 帧——布局机\
+             未证面沿留，menu_preview TEXT-EMIT 行同口径）screens_emitting={screens_emitting:?}"
+        );
+        // 跨屏共享图集：页集只追加（末屏后页数=放置面已见页上界）。
+        assert!(!atlas.borrow().pages().is_empty(), "图集页集非空");
+        // 命中路径：末屏二次发射（同 provider）逐值同值。
+        if let Some(first) = last {
+            let Some((tree, _root)) = last_screen(&compiler, &dfa, &faces) else {
+                return;
+            };
+            let mut arena = FrameArena::new();
+            let r = arena.build_from_defs(&def_node_from_tree(&tree, tree.root()));
+            let provider = AtlasGlyphProvider::new(&cache, &atlas, 0);
+            let emit2 = emit_screen_text_quads(&arena, &tree, r, host, 800.0, 1.0, &provider);
+            assert_eq!(emit2.quads, first, "命中路径二次发射同值");
+        }
+    }
+
+    /// 末屏树重取（二次发射对拍用——与主循环末屏同名）。
+    fn last_screen(
+        compiler: &TreeCompiler,
+        dfa: &Dfa,
+        faces: &ValueFaces,
+    ) -> Option<(war3::fdf::tree::FrameTree, war3::fdf::tree::NodeId)> {
+        let name = builders::builder(14).map(|b| b.frame_def).unwrap_or("");
+        let tree = compiler.build(name, dfa, faces).ok()?;
+        let root = tree.root();
+        Some((tree, root))
+    }
+}

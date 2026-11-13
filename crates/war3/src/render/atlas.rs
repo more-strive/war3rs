@@ -1,0 +1,547 @@
+//! 字形图集 GlyphProvider 实装 + 屏 TEXT 帧出字接线（E-0224①②③ 消费刀，
+//! 2026-11-13 P1 续三班·线A，纯消费零新取证；**`fontraster` 门内**——循
+//! `font::raster` 门惯例，默认档路径 [`GlyphProvider`] 仍是 `NoGlyphs`，
+//! `render::frameui` 既有面零改动）。
+//!
+//! 证据链（全部既有在库，零新取证）：
+//! - **E-0224 事实③〔问①〕**（FUN_6f0da870 中段）：UV=GLYPHBITMAPDATA 四域
+//!   `{+0x48,+0x4c,+0x50,+0x54}` 两两对写四角（+0x4c/+0x54=u 域对、+0x50/+0x48=
+//!   v 域对——`glyph_uv_e0224` 既有产品面）；纹理下标+几何=provider 供给面
+//!   （[`GlyphEmitSlot`] 既有形状，本模块给真身）；顶点色链在发射面
+//!   `text_markup_quads_e0224(_sized)` 既有面（`|c` RGB+基色 alpha）。
+//! - **E-0224 事实②〔问②〕**（TEXT 帧→字体参数双对象域）：运行侧
+//!   CTextFrame 字号 +0x34（FDF FontHeight 0x16d/FRAME 型 FrameFont 0x17d
+//!   高）、FontColor 0x16c RGBA（缺省 A=1.0）、FontFlags 0x17b 八名表
+//!   （E-0111③）、FontCharSpacing 0x17c、FontJustificationH 0x170 三名表
+//!   （0/1/2=左/中/右）——本模块 [`text_params`] 逐属性消费。
+//! - **E-0224 事实①〔问③〕**（行高/行进）：行高=max(帧高链值,2.0/Y缩放)、
+//!   行距 0、首行基线=−行高——`text_markup_quads_e0224` 缺省接线既有面；
+//!   FIXEDSIZE（引擎位 4）行高源=面像素高/缩放（FUN_6f0cf000 等价形）。
+//! - **E-0105/E-0150/E-0217**（FRIZQT 装载序/FreeType 2 身份/GlyphCache 缓存
+//!   键 `(size<<16)|char`）——字形栅格走 `font::raster::GlyphCache` 既有面；
+//!   图集打包=`font::raster::GlyphAtlas` 追加段（工程胶水声明在彼处）。
+//! - **E-0216/E-0140/E-0143/E-0222**（槽9 绘制序/SlotQuadEval 六求值器/
+//!   SetPoint 语义）——[`emit_screen_text_quads`] 的屏走查面。
+//!
+//! ## 工程胶水声明（原版未证处，不冒充原版行为）
+//! 1. **TEXT 帧矩形求值**：`render::frameui::LayoutSolver` 为私有面（本刀不改
+//!    frameui），[`emit_screen_text_quads`] 以 [`SlotQuadEval`] 公共面本地镜像
+//!    （SetAllPoints→四角槽写/SetPoint→from 槽写/名字查帧=注册表纯查/环哨兵——
+//!    逐条同 `frameui::walk_screen` 装配序；镜像对拍见 tests/font_atlas_e0224）。
+//!    文本 quad 追加在 DrawList 尾（槽9 子链序内文/景逐帧交错=既有装配面未含
+//!    字形发射，交错序未证＝沿留）。
+//! 2. **字号像素换算**：FDF 相对高 × ui_scale 后 round（CGxFont 度量链
+//!    +0x1c0=max(请求高,2/scale)、+0xa4=min(round,32) 对合形；FDF 相对值→像素
+//!    的装载期精确写方=CTextFrame +0x30 字体柄写方**未决 b** 沿留——预览取
+//!    ×ui_scale round 工程承载）。
+//! 3. **垂直对齐**：首行基线=帧顶+行高（顶对齐承载）；JustV 中/底对齐锚
+//!    （+0x74/+0x78 对齐后归一锚）未逐体＝沿留。
+//! 4. **GLYPHBITMAPDATA +0x40 右承载修正与设备带角偏置**（DAT_6fbbd388..398）
+//!    不折入——GlyphCache 度量面为 FT2 公开语义子集（E-0217 未决①既有声明
+//!    沿用）；四域值域/翻转惯例以页内子矩形直接归一承载。
+//! 5. **原版 atlas 页组织**：未取证（E-0224 适用范围不含）——页尺寸/打包算法
+//!    =工程选择，见 `font::raster::GlyphAtlas` 模块声明。
+//!
+//! ## 未决（沿留，不猜）
+//! - E-0224 未决 a（隐式 ECX 装载）/b（+0x30 字体柄写方）/f（kerning 对差值
+//!   ——`glyph_advance_e0224` 的 `pair_advance`=provider 单字 advance，真对
+//!   步进沿留）均不阻塞本发射面（线E-1 消费注记同口径）。
+
+use std::cell::RefCell;
+
+use crate::fdf::cframe::{FrameArena, FrameId};
+use crate::fdf::layout::{AnchorBinding, LayoutRect, SlotQuadEval, ANCHOR_SLOT_COUNT};
+use crate::fdf::tree::{FrameTree, Node, NodeId};
+use crate::font::raster::{GlyphAtlas, GlyphCache};
+use crate::render::frameui::{
+    glyph_cache_key, text_markup_quads_e0224_sized, DrawQuad, GlyphEmitSlot, GlyphProvider,
+    SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
+};
+
+/// 字形图集 GlyphProvider 实装（E-0224③ provider 供给面真身）。
+///
+/// - `cache`/`atlas` 为共享引用（多屏发射共用同一缓存+图集；页集只追加不
+///   移动——跨屏纹理下标稳定）；`page_base`=本次发射在目标
+///   [`DrawList::textures`] 的页条目基下标（页 k → `page_base+k`；调用方在
+///   发射前/后按 [`AtlasGlyphProvider::page_payloads`] 注册页条目）。
+/// - `glyph_emit_slot`：缓存命中不重栅格→图集命中不重打包；UV 四域=页内
+///   子矩形按 E-0224① 对写映射的**原生域序**供给（`glyph_uv_e0224` 装配）；
+///   纹理下标=atlas 页索引+基；几何=目的矩形（轴承/尺寸，随笔位平移由
+///   `glyph_quad_from_slot_e0224` 承载）。
+pub struct AtlasGlyphProvider<'a> {
+    cache: &'a RefCell<GlyphCache<'static>>,
+    atlas: &'a RefCell<GlyphAtlas>,
+    page_base: u32,
+}
+
+impl<'a> AtlasGlyphProvider<'a> {
+    /// 建实例（共享缓存+图集；`page_base`=本屏 DrawList 纹理表页基）。
+    pub fn new(
+        cache: &'a RefCell<GlyphCache<'static>>,
+        atlas: &'a RefCell<GlyphAtlas>,
+        page_base: u32,
+    ) -> Self {
+        Self {
+            cache,
+            atlas,
+            page_base,
+        }
+    }
+
+    /// 页集快照（RGBA8 载荷，`upload_rgba8_mips` 直接可传形；调用方在字形
+    /// 装配完成后逐页注册进 `DrawList.textures`/纹理载荷表——页只追加，
+    /// 早装配屏引用的页下标在后续装配中保持有效）。
+    pub fn page_payloads(&self) -> Vec<(u32, u32, Vec<u8>)> {
+        self.atlas
+            .borrow()
+            .pages()
+            .iter()
+            .map(|p| (p.width, p.height, p.pixels.clone()))
+            .collect()
+    }
+
+    /// 当前页数（注册核对面）。
+    pub fn page_count(&self) -> usize {
+        self.atlas.borrow().pages().len()
+    }
+
+    /// 已放置字形数（观测面）。
+    pub fn placements(&self) -> usize {
+        self.atlas.borrow().len()
+    }
+
+    /// 发射槽（glyph_emit_slot 本体；栅格失败=无槽）。
+    fn slot_of(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
+        let key = glyph_cache_key(size, ch);
+        // 度量面（缓存命中不重栅格；失败=无槽，发射方回退/跳过）。
+        let (bearing_x, bearing_y, width, rows) = {
+            let mut cache = self.cache.borrow_mut();
+            let e = cache.get_or_render(size, ch).ok()?;
+            (e.bearing_x, e.bearing_y, e.width, e.rows)
+        };
+        // 放置面（图集命中不重打包；miss=栅格入缓存后 shelf 追加）。
+        // 注：查面先析出值再分支——match 暂不变借用会覆盖 None 臂的
+        // borrow_mut（RefCell 双借用冲突）。
+        let cached = self.atlas.borrow().placement(key);
+        let placement = match cached {
+            Some(p) => p,
+            None => {
+                let mut cache = self.cache.borrow_mut();
+                let mut atlas = self.atlas.borrow_mut();
+                atlas.ensure_glyph(&mut cache, size, ch).ok()?
+            }
+        };
+        let atlas_ref = self.atlas.borrow();
+        let page = &atlas_ref.pages()[placement.page as usize];
+        let pw = page.width as f32;
+        let ph = page.height as f32;
+        // 页内子矩形 → 四域原生序 [+0x48,+0x4c,+0x50,+0x54]=[v_bottom,u_left,
+        // v_top,u_right]（对写映射面见 glyph_uv_e0224：+0x4c=u_left、
+        // +0x54=u_right、+0x50=v_top、+0x48=v_bottom）。
+        let u0 = placement.x as f32 / pw;
+        let u1 = (placement.x + placement.width) as f32 / pw;
+        let v0 = placement.y as f32 / ph;
+        let v1 = (placement.y + placement.height) as f32 / ph;
+        Some(GlyphEmitSlot {
+            uv_domains: [v1, u0, v0, u1],
+            texture: self.page_base + placement.page,
+            // 目的矩形（相对笔位=行基线原点）：左=bearing_x、顶=−bearing_y
+            // （基线上方为正——屏幕 y-down 顶行在上消费形）。
+            dst: [
+                bearing_x as f32,
+                -(bearing_y as f32),
+                bearing_x as f32 + width as f32,
+                -(bearing_y as f32) + rows as f32,
+            ],
+        })
+    }
+}
+
+impl GlyphProvider for AtlasGlyphProvider<'_> {
+    fn advance(&self, size: u16, ch: char) -> Option<f32> {
+        let mut cache = self.cache.borrow_mut();
+        cache.get_or_render(size, ch).ok().map(|e| e.advance)
+    }
+
+    /// 文本 → glyph quad 序（旧简单面：逐字符发射槽装配+advance 步进；
+    /// markup 感知面走 `text_markup_quads_e0224(_sized)`——工程完整面）。
+    fn glyph_quads(&self, text: &str, size: u16, base_rect: [f32; 4]) -> Vec<DrawQuad> {
+        let mut pen = base_rect[0];
+        let mut out = Vec::new();
+        for ch in text.chars() {
+            let adv = self.advance(size, ch).unwrap_or(0.0);
+            if let Some(slot) = self.slot_of(size, ch) {
+                out.push(crate::render::glyph_quad_from_slot_e0224(
+                    &slot,
+                    [pen, base_rect[1]],
+                    [1.0; 4],
+                ));
+            }
+            pen += adv;
+        }
+        out
+    }
+
+    /// 单字形 quad（旧简单面：发射槽在 `origin` 装配、基色白——markup 顶点
+    /// 色链经发射面承载）。
+    fn glyph_quad(
+        &self,
+        size: u16,
+        ch: char,
+        origin: [f32; 2],
+        color: [f32; 4],
+    ) -> Option<DrawQuad> {
+        let slot = self.slot_of(size, ch)?;
+        Some(crate::render::glyph_quad_from_slot_e0224(
+            &slot, origin, color,
+        ))
+    }
+
+    fn glyph_emit_slot(&self, size: u16, ch: char) -> Option<GlyphEmitSlot> {
+        self.slot_of(size, ch)
+    }
+}
+
+// ─────────────────────────
+// 屏 TEXT 帧出字接线（工程装配面——menu_preview/tests 共用）
+// ─────────────────────────
+
+/// 屏文本发射产物（quads=槽9 序追加面；计数=结构化不静默面）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ScreenTextEmit {
+    /// 字形 quad 序（调用方追加进 [`crate::render::DrawList::quads`]）。
+    pub quads: Vec<DrawQuad>,
+    /// 出字 TEXT 帧数。
+    pub frames_emitted: usize,
+    /// 跳过 TEXT 帧数（无文本/无字号/矩形不可解——计数承载不静默逐帧行）。
+    pub frames_skipped: usize,
+}
+
+/// 屏 TEXT 帧出字（工程装配面：TEXT 帧→字体参数（E-0224②）→
+/// `text_markup_quads_e0224_sized`→字形 quad 序）。
+///
+/// - 走查=槽9 序镜像（守卫位门/子链递归，见模块声明 1）；文本 quad 由调用方
+///   追加 DrawList（本面不改 frameui）。
+/// - `y_scale`=全局 Y 分辨率缩放（DAT_6fbbd358；预览工程承载 1.0）。
+pub fn emit_screen_text_quads(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    ui_scale: f32,
+    y_scale: f32,
+    provider: &AtlasGlyphProvider<'_>,
+) -> ScreenTextEmit {
+    let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
+    solver.solved.insert(root, Some(host));
+    let mut out = ScreenTextEmit::default();
+    emit_frame(
+        &mut solver,
+        root,
+        host,
+        ui_scale,
+        y_scale,
+        provider,
+        &mut out,
+    );
+    out
+}
+
+/// 布局镜像求值器（模块声明 1：`frameui::LayoutSolver` 槽语义的本地镜像，
+/// 消费 [`SlotQuadEval`] 公共面；对拍锚=tests/font_atlas_e0224 真档 backdrop
+/// 矩形逐值同值）。
+struct TextLayoutMirror<'a> {
+    arena: &'a FrameArena,
+    tree: &'a FrameTree,
+    node_of: std::collections::HashMap<&'a str, NodeId>,
+    scale: f32,
+    solved: std::collections::HashMap<FrameId, Option<LayoutRect>>,
+    solving: Vec<FrameId>,
+}
+
+impl<'a> TextLayoutMirror<'a> {
+    fn new(arena: &'a FrameArena, tree: &'a FrameTree, scale: f32) -> Self {
+        let mut node_of = std::collections::HashMap::new();
+        for node in tree.nodes() {
+            if let Some(name) = node.name.as_deref() {
+                node_of.insert(name, node.id);
+            }
+        }
+        Self {
+            arena,
+            tree,
+            node_of,
+            scale,
+            solved: std::collections::HashMap::new(),
+            solving: Vec::new(),
+        }
+    }
+
+    fn node_of_frame(&self, frame: FrameId) -> Option<&'a Node> {
+        let name = self.arena.body(frame).fdf_name.as_deref()?;
+        self.node_of
+            .get(name)
+            .map(|&id| self.tree.node(id).expect("节点在树"))
+    }
+
+    /// 帧矩形（memo；环=哨兵失败——LayoutSolver 语义同形）。
+    fn rect_of_frame(&mut self, frame: FrameId) -> Option<LayoutRect> {
+        if let Some(cached) = self.solved.get(&frame) {
+            return *cached;
+        }
+        if self.solving.contains(&frame) {
+            return None;
+        }
+        self.solving.push(frame);
+        let solved = self.solve_frame(frame);
+        self.solving.pop();
+        self.solved.insert(frame, solved);
+        solved
+    }
+
+    fn rect_of_name(&mut self, name: &str) -> Option<LayoutRect> {
+        let frame = self.arena.find_child(name)?;
+        self.rect_of_frame(frame)
+    }
+
+    /// 槽表装配（SetAllPoints 四角/SetPoint from 槽——`SlotQuadEval::solve`）。
+    fn solve_frame(&mut self, frame: FrameId) -> Option<LayoutRect> {
+        let node = self.node_of_frame(frame)?;
+        let inputs = &node.layout;
+        let mut slots = [const { None }; ANCHOR_SLOT_COUNT];
+        if inputs.set_all_points {
+            let parent = self.arena.parent(frame)?;
+            let relative = self.rect_of_frame(parent)?;
+            for slot in [0usize, 2, 6, 8] {
+                slots[slot] = Some(AnchorBinding {
+                    anchor: slot as u32,
+                    offset: [0.0; 2],
+                    relative: Some(relative),
+                });
+            }
+        }
+        for p in &inputs.points {
+            let relative = self.rect_of_name(&p.name);
+            let slot = p.anchor_from;
+            if slot < ANCHOR_SLOT_COUNT {
+                slots[slot] = Some(AnchorBinding {
+                    anchor: p.anchor_to as u32,
+                    offset: [p.x as f32, p.y as f32],
+                    relative,
+                });
+            }
+        }
+        let eval = SlotQuadEval {
+            slots,
+            width_factor: inputs.width.map(|v| v as f32),
+            height_factor: inputs.height.map(|v| v as f32),
+            scale: self.scale,
+        };
+        eval.solve()
+    }
+}
+
+/// 帧矩形像素镜像查取（镜像对拍面：本地镜像 vs `frameui::walk_screen` 装配序
+/// ——tests/font_atlas_e0224 消费；`name`=FDF 帧名〔注册表纯查〕）。
+pub fn frame_rect_px(
+    arena: &FrameArena,
+    tree: &FrameTree,
+    root: FrameId,
+    host: LayoutRect,
+    ui_scale: f32,
+    name: &str,
+) -> Option<[f32; 4]> {
+    let mut solver = TextLayoutMirror::new(arena, tree, ui_scale);
+    solver.solved.insert(root, Some(host));
+    let frame = arena.find_child(name)?;
+    solver.rect_of_frame(frame).map(|r| layout_to_px(&r, &host))
+}
+
+/// 布局矩形 → 像素矩形（顶行在上；`frameui::layout_to_px` 同式——y=宿主高−c
+/// 轴换算，模块声明 1 镜像面）。
+fn layout_to_px(rect: &LayoutRect, host: &LayoutRect) -> [f32; 4] {
+    [
+        rect.c[1] - host.c[1],
+        host.c[2] - rect.c[2],
+        rect.c[3] - host.c[1],
+        host.c[2] - rect.c[0],
+    ]
+}
+
+/// 递归出字（槽9 序镜像：守卫→矩形→TEXT 帧发射→子链）。
+fn emit_frame(
+    solver: &mut TextLayoutMirror<'_>,
+    id: FrameId,
+    host: LayoutRect,
+    ui_scale: f32,
+    y_scale: f32,
+    provider: &AtlasGlyphProvider<'_>,
+    out: &mut ScreenTextEmit,
+) {
+    let body = solver.arena.body(id);
+    let flags = body.flags_c;
+    if (flags & SLOT9_GUARD_VISIBLE_MASK) != 0 || (flags & SLOT9_GUARD_EXTRA_MASK) != 0 {
+        return;
+    }
+    // TEXT 帧发射（矩形=帧全矩形，无内衬——文本不受 Backdrop Insets 面）。
+    if solver.arena.body(id).fdf_kind.as_deref() == Some("TEXT") {
+        match (solver.node_of_frame(id), solver.rect_of_frame(id)) {
+            (Some(node), Some(rect)) => {
+                if let Some(params) = text_params(node, ui_scale, y_scale) {
+                    let px = layout_to_px(&rect, &host);
+                    let max_width = (px[2] - px[0]).max(0.0);
+                    // 首行基线=帧顶+行高（E-0224① 首行基线=−行高的屏幕 y-down
+                    // 消费形；垂直对齐沿留见模块声明 3）。
+                    let line_advance =
+                        crate::font::markup_line_height(params.frame_height, y_scale);
+                    let origin = [px[0], px[1] + line_advance];
+                    let quads = text_markup_quads_e0224_sized(
+                        &params.text,
+                        params.font_size,
+                        params.font_flags,
+                        params.align,
+                        max_width,
+                        params.color,
+                        origin,
+                        params.frame_height,
+                        y_scale,
+                        params.char_spacing,
+                        provider,
+                    );
+                    out.frames_emitted += 1;
+                    out.quads.extend(quads);
+                } else {
+                    out.frames_skipped += 1;
+                }
+            }
+            _ => out.frames_skipped += 1,
+        }
+    }
+    let children = solver.arena.children(id);
+    for child in children {
+        emit_frame(solver, child, host, ui_scale, y_scale, provider, out);
+    }
+}
+
+/// TEXT 帧字体参数（E-0224② 运行侧参数面消费；`None`=无文本/无字号——跳过
+/// 计数承载）。属性同名取最后声明（frameui 选型 5 同口径）。
+struct TextParams {
+    text: String,
+    font_size: u16,
+    /// 帧高链值入参（FIXEDSIZE=面像素高/y_scale 等价形、否则=字号×ui_scale）。
+    frame_height: f32,
+    font_flags: u32,
+    align: crate::font::MarkupAlign,
+    color: [f32; 4],
+    char_spacing: f32,
+}
+
+/// 属性取值（同名最后声明）。
+fn last_prop<'a>(node: &'a Node, name: &str) -> Option<&'a [crate::fdf::Value]> {
+    node.properties
+        .iter()
+        .rev()
+        .find(|p| p.name == name)
+        .map(|p| p.values.as_slice())
+}
+
+/// 属性浮点（Num 字面解析；非数=None）。
+fn prop_f32(values: &[crate::fdf::Value]) -> Option<f32> {
+    values.first().and_then(|v| match v {
+        crate::fdf::Value::Num(s) => s.parse::<f32>().ok(),
+        _ => None,
+    })
+}
+
+/// TEXT 帧字体参数提取（模块声明 2 换算承载；语料形状=E-0103 36 字体属性族：
+/// FrameFont `[名,高,串]`/FontColor `R G B[,A]`/FontFlags "名"/JustificationH
+/// 名/FontHeight 单值）。`y_scale`=全局 Y 分辨率缩放（FIXEDSIZE 行高源
+/// 面像素高/y_scale——E-0224① FUN_6f0cf000 等价形）。
+fn text_params(node: &Node, ui_scale: f32, y_scale: f32) -> Option<TextParams> {
+    // 文本（编译期字符串域已解析——Node.text；空文本跳过）。
+    let text_node = node.text.as_ref()?;
+    if text_node.value.is_empty() {
+        return None;
+    }
+    // 字号：FRAME 型 FrameFont 高（values[1]）优先、FontHeight 单值次之
+    // （E-0224②：FrameFont 0x17d→def+0x8c=高、FontHeight 0x16d→def+0x194）。
+    let frame_font = last_prop(node, "FrameFont");
+    let font_height = last_prop(node, "FontHeight");
+    let rel = match (frame_font, font_height) {
+        (Some(v), _) if v.len() >= 2 => match &v[1] {
+            crate::fdf::Value::Num(s) => s.parse::<f32>().ok(),
+            _ => None,
+        },
+        (None, Some(v)) => prop_f32(v),
+        _ => None,
+    }?;
+    // 相对高 × ui_scale（模块声明 2）；FT 像素尺寸=round（CGxFont +0xa4=
+    // round(+0x1c0) 对合形，钳 ≥1）。
+    let px_height = (rel * ui_scale).round().max(1.0);
+    let font_size = px_height as u16;
+    // 旗标（FDF 位面——markup_walk 内两级映射；"名" 串按空白逐名查八名表）。
+    let font_flags = last_prop(node, "FontFlags")
+        .and_then(|v| v.first())
+        .and_then(|v| match v {
+            crate::fdf::Value::Str(s) => Some(s),
+            _ => None,
+        })
+        .map(|s| {
+            s.split_whitespace()
+                .filter_map(crate::font::fontflags_flag)
+                .fold(0u32, |acc, b| acc | b)
+        })
+        .unwrap_or(0);
+    // 行高源（E-0224① 引擎位 4）：FIXEDSIZE=面像素高/y_scale（FUN_6f0cf000
+    // 等价形）、否则=帧高链值=字号（rt+0x34 换算面）。
+    let fixedsize = crate::font::markup_fixedsize(font_flags);
+    let frame_height = if fixedsize {
+        px_height / y_scale
+    } else {
+        px_height
+    };
+    // 水平对齐（三名表 0/1/2；缺省左=构造零值面）。
+    let align = last_prop(node, "FontJustificationH")
+        .and_then(|v| v.first())
+        .map(|v| match v {
+            crate::fdf::Value::Ident(s) => match s.as_str() {
+                "JUSTIFYCENTER" => crate::font::MarkupAlign::Center,
+                "JUSTIFYRIGHT" => crate::font::MarkupAlign::Right,
+                _ => crate::font::MarkupAlign::Left,
+            },
+            crate::fdf::Value::Num(s) => match s.parse::<i32>().unwrap_or(0) {
+                1 => crate::font::MarkupAlign::Center,
+                2 => crate::font::MarkupAlign::Right,
+                _ => crate::font::MarkupAlign::Left,
+            },
+            _ => crate::font::MarkupAlign::Left,
+        })
+        .unwrap_or(crate::font::MarkupAlign::Left);
+    // 颜色（FontColor R G B[,A]；缺省 A=1.0——E-0224② setter 缺省面）。
+    let color = last_prop(node, "FontColor")
+        .map(|v| {
+            let f = |i: usize| -> f32 {
+                v.get(i)
+                    .and_then(|x| match x {
+                        crate::fdf::Value::Num(s) => s.parse::<f32>().ok(),
+                        _ => None,
+                    })
+                    .unwrap_or(1.0)
+            };
+            [f(0), f(1), f(2), if v.len() >= 4 { f(3) } else { 1.0 }]
+        })
+        .unwrap_or([1.0; 4]);
+    // 字符间距（FontCharSpacing 0x17c 单 float；槽66 路径恒 0=缺省）。
+    let char_spacing = last_prop(node, "FontCharSpacing")
+        .and_then(prop_f32)
+        .unwrap_or(0.0);
+    Some(TextParams {
+        text: text_node.value.clone(),
+        font_size,
+        frame_height,
+        font_flags,
+        align,
+        color,
+        char_spacing,
+    })
+}

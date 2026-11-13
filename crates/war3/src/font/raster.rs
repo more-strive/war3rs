@@ -623,3 +623,224 @@ impl LineMetrics {
         }
     }
 }
+
+// ─────────────────────────
+// E-0224① 字形图集打包器（追加段，2026-11-13 P1 续三班·线A 消费刀，纯消费零新
+// 取证）：GlyphCache 位图 → atlas 页集（shelf/行打包）。发射侧消费见
+// render::atlas::AtlasGlyphProvider（E-0224③ glyph_emit_slot 面）。
+//
+// **工程胶水声明（不冒充原版内部结构）**：原版 CGxFont 的位图管理/atlas 内部
+// （GLYPHBITMAPDATA 节点布局、页组织、放置算法）**未取证**——E-0224 适用范围
+// 明记「不含 CGxFont atlas 内部」；在案仅 E-0150 事实④「stpl 哈希×LRU×atlas
+// （4 桶/上限 13/天际线放置）」存在性级 + E-0224③ GLYPHBITMAPDATA 节点四域
+// {+0x48,+0x4c,+0x50,+0x54}/+0x40 读侧字段面。本结构只承载「页内子矩形供给
+// UV 四域语义」这一重建侧接缝，放置算法取工程 shelf/行打包（非原版天际线），
+// 页尺寸 256×256 对齐 E-0135 语料纹理惯例（幂次方、语料 BLP 常见 256 档）。
+// ─────────────────────────
+
+/// atlas 页像素数据（RGBA8 行主序顶行在前——`upload_rgba8_mips` 直接可传形；
+/// mip0 单层：原版 mip 链证据面为 BLP 文件域〔E-0135〕，atlas 页运行期生成面
+/// 未取证，工程取单层）。
+///
+/// 像素承载（工程胶水，非原版混合语义声明）：**coverage 四通道同值写**
+/// （R=G=B=A=coverage）——E-0216 既有管线混合关闭（blend=None，S1 无混合
+/// 语义取证），字形形状只能经 RGB 差异呈现（coverage×顶点色=真字形可见面）；
+/// 原版混合语义取证后的承载形态归后续刀。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AtlasPage {
+    /// 页宽（像素）。
+    pub width: u32,
+    /// 页高（像素）。
+    pub height: u32,
+    /// RGBA8 像素（width×height×4 字节）。
+    pub pixels: Vec<u8>,
+}
+
+/// 页内一个字形放置记录（页内子矩形；行页坐标顶行在上）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AtlasPlacement {
+    /// 页下标（`pages()` 序）。
+    pub page: u32,
+    /// 子矩形左沿（页内像素）。
+    pub x: u32,
+    /// 子矩形上沿（页内像素）。
+    pub y: u32,
+    /// 子矩形宽（像素）。
+    pub width: u32,
+    /// 子矩形高（像素）。
+    pub height: u32,
+}
+
+/// shelf/行打包状态（单页：当前 shelf 基 y、shelf 内游标 x、当前 shelf 高）。
+#[derive(Debug, Clone, Copy, Default)]
+struct Shelf {
+    next_y: u32,
+    cursor_x: u32,
+    shelf_h: u32,
+}
+
+/// 字形图集（E-0224① UV 四域语义的重建侧供给：GlyphCache 灰度位图 → 页集
+/// shelf 打包；键=缓存键 `(size<<16)|char`，与 [`GlyphCache`] 同键形）。
+///
+/// 不变量：**已放置字形永不移动**（追加式 shelf；命中不重打包）——页下标/
+/// 页内子矩形经一次放置即稳定，供跨帧纹理下标引用（`render::atlas` 面）。
+#[derive(Debug, Clone, Default)]
+pub struct GlyphAtlas {
+    pages: Vec<AtlasPage>,
+    placements: HashMap<u32, AtlasPlacement>,
+    shelves: Vec<Shelf>,
+    page_size: u32,
+}
+
+/// shelf 间距（像素；工程选择：相邻字形 1px 分隔，配合子矩形 UV 精确边沿
+/// ——最近邻采样下抗渗色；原版间距面未取证＝胶水声明内）。
+const ATLAS_PADDING: u32 = 1;
+
+impl GlyphAtlas {
+    /// 空图集（页尺寸=目标页边长；E-0135 语料惯例 256 幂次方档为缺省推荐值，
+    /// 由调用方传入）。
+    pub fn new(page_size: u32) -> Self {
+        Self {
+            pages: Vec::new(),
+            placements: HashMap::new(),
+            shelves: Vec::new(),
+            page_size,
+        }
+    }
+
+    /// 页尺寸（边长）。
+    pub fn page_size(&self) -> u32 {
+        self.page_size
+    }
+
+    /// 页集（RGBA8 载荷；下标=放置记录 `page` 段）。
+    pub fn pages(&self) -> &[AtlasPage] {
+        &self.pages
+    }
+
+    /// 已放置字形数。
+    pub fn len(&self) -> usize {
+        self.placements.len()
+    }
+
+    /// 是否为空。
+    pub fn is_empty(&self) -> bool {
+        self.placements.is_empty()
+    }
+
+    /// 查放置（命中不重打包的读面；返回 `(页下标, 页内子矩形)`）。
+    pub fn placement(&self, key: u32) -> Option<AtlasPlacement> {
+        self.placements.get(&key).copied()
+    }
+
+    /// 确保字形入图集：缓存命中（[`GlyphCache::get_or_render`] 命中不重栅格）
+    /// →图集命中不重打包；miss 路径栅格+shelf 追加放置。栅格失败原样上抛。
+    ///
+    /// 超页字形（宽或高 > 页边）工程回退=独占页（边长=字形宽高取整到
+    /// 2 的幂；FRIZQT 菜单字号 ≤32px 远小于 256 页，正常路径不触发）。
+    pub fn ensure_glyph(
+        &mut self,
+        cache: &mut GlyphCache<'_>,
+        size: u16,
+        ch: char,
+    ) -> Result<AtlasPlacement, RasterError> {
+        let key = glyph_cache_key(size, ch);
+        if let Some(p) = self.placements.get(&key) {
+            return Ok(*p); // 图集命中：不重打包、不重栅格。
+        }
+        let entry = cache.get_or_render(size, ch)?;
+        // 空位图（空白字符 width/rows=0）仍占 1×1 放置位（UV 有界），不搬运。
+        let placement = self.place(entry.width.max(1), entry.rows.max(1));
+        self.blit(&placement, &entry.bitmap, entry.width, entry.rows);
+        self.placements.insert(key, placement);
+        Ok(placement)
+    }
+
+    /// shelf 放置（追加式；页满开新页，超页字形开独占页）。
+    fn place(&mut self, w: u32, h: u32) -> AtlasPlacement {
+        let page_size = self.page_size;
+        if w > page_size || h > page_size {
+            // 独占页（工程回退；边长取 2 的幂上取——E-0135 幂次方惯例承载）。
+            let side = (w.max(h)).next_power_of_two();
+            let idx = self.pages.len() as u32;
+            self.pages.push(AtlasPage {
+                width: side,
+                height: side,
+                pixels: vec![0u8; (side * side * 4) as usize],
+            });
+            self.shelves.push(Shelf::default());
+            return AtlasPlacement {
+                page: idx,
+                x: 0,
+                y: 0,
+                width: w,
+                height: h,
+            };
+        }
+        // 常规 shelf：游标越界关行（y+=行高、游标归零、行高清零）；行基越界
+        // 开新页。pad 计入占位（子矩形本身不含 pad）。
+        if self.pages.is_empty() {
+            self.push_page(page_size);
+        }
+        let mut idx = (self.pages.len() - 1) as u32;
+        loop {
+            let shelf = &mut self.shelves[idx as usize];
+            let need = w + ATLAS_PADDING;
+            if shelf.cursor_x + need > page_size {
+                // 关行。
+                shelf.next_y += shelf.shelf_h + ATLAS_PADDING;
+                shelf.cursor_x = 0;
+                shelf.shelf_h = 0;
+            }
+            if shelf.next_y + h + ATLAS_PADDING <= page_size {
+                let p = AtlasPlacement {
+                    page: idx,
+                    x: shelf.cursor_x,
+                    y: shelf.next_y,
+                    width: w,
+                    height: h,
+                };
+                let shelf = &mut self.shelves[idx as usize];
+                shelf.cursor_x += need;
+                shelf.shelf_h = shelf.shelf_h.max(h);
+                return p;
+            }
+            // 页满：开新页再试。
+            idx = self.push_page(page_size);
+        }
+    }
+
+    /// 开新页（返回新页下标）。
+    fn push_page(&mut self, page_size: u32) -> u32 {
+        self.pages.push(AtlasPage {
+            width: page_size,
+            height: page_size,
+            pixels: vec![0u8; (page_size * page_size * 4) as usize],
+        });
+        self.shelves.push(Shelf::default());
+        (self.pages.len() - 1) as u32
+    }
+
+    /// 灰度位图搬入页子矩形（coverage 四通道同值写——像素承载声明见
+    /// [`AtlasPage`]；空位图无搬运）。
+    fn blit(&mut self, p: &AtlasPlacement, bitmap: &[u8], w: u32, h: u32) {
+        if w == 0 || h == 0 {
+            return;
+        }
+        let page = &mut self.pages[p.page as usize];
+        let stride = page.width * 4;
+        for row in 0..h {
+            let src = &bitmap[(row * w) as usize..(row * w + w) as usize];
+            let dst_y = p.y + row;
+            for col in 0..w {
+                let cov = src[col as usize];
+                let off = (dst_y * stride + (p.x + col) * 4) as usize;
+                let px = &mut page.pixels[off..off + 4];
+                px[0] = cov;
+                px[1] = cov;
+                px[2] = cov;
+                px[3] = cov;
+            }
+        }
+    }
+}

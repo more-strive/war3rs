@@ -32,6 +32,11 @@
 //!   真机开窗无法无头自动化，未决登记见 `docs/evidence/e0131.md`。
 
 pub mod adapter;
+// 字形图集 GlyphProvider 实装（E-0224 消费刀·线A；**fontraster 门内**——循
+// font::raster 门惯例，依赖 GlyphCache 栅格面；默认档路径 GlyphProvider 仍是
+// frameui::NoGlyphs，frameui 既有面零改动）。
+#[cfg(feature = "fontraster")]
+pub mod atlas;
 pub mod device;
 pub mod frameui;
 pub mod params;
@@ -41,6 +46,8 @@ pub mod shell;
 pub mod texture;
 
 pub use adapter::select_adapter_index;
+#[cfg(feature = "fontraster")]
+pub use atlas::{AtlasGlyphProvider, ScreenTextEmit, emit_screen_text_quads, frame_rect_px};
 pub use frameui::{
     backdrop_background, backdrop_border_pieces, edge_file_band, flip_uv_gate, glyph_advance_e0224,
     glyph_cache_key, glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,

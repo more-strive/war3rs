@@ -88,6 +88,14 @@ required-features = ["render"]
 name = "font_emit_e0224"
 required-features = ["render"]
 
+# E-0224 字形图集 AtlasProvider+预览出字消费验收（P1 续三班·线A 子窗，
+# 2026-11-13）：默认段=provider 接口形状（无门+render 门）；真档段
+# （FRIZQT→GlyphAtlas 打包→glyph_emit_slot UV/几何/页填充/镜像对拍/屏出字
+# 对拍）=#[cfg(feature = "fontraster")] 门内，语料缺失 skip-with-reason。
+[[test]]
+name = "font_atlas_e0224"
+required-features = ["render"]
+
 [[example]]
 name = "harness_render_runner"
 required-features = ["harness-render"]
