@@ -1,0 +1,180 @@
+{
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f021630",
+     "0x6f021740",
+     "0x6f021750",
+     "0x6f021760",
+     "0x6f021790",
+     "0x6f0217a0",
+     "0x6f0217c0",
+     "0x6f0217d0",
+     "0x6f0217e0",
+     "0x6f0218c0",
+     "0x6f0219b0",
+     "0x6f0219d0",
+     "0x6f021a90",
+     "0x6f021b20",
+     "0x6f021b30",
+     "0x6f021bb0",
+     "0x6f021bc0",
+     "0x6f021ce0",
+     "0x6f021cf0",
+     "0x6f0384d0",
+     "0x6f0384f0",
+     "0x6f0385c0",
+     "0x6f0385d0",
+     "0x6f038610",
+     "0x6f038b90",
+     "0x6f038ba0",
+     "0x6f038bb0",
+     "0x6f038c60",
+     "0x6f038da0",
+     "0x6f038eb0",
+     "0x6f0390d0",
+     "0x6f039300",
+     "0x6f0562e0",
+     "0x6f056300",
+     "0x6f056af0",
+     "0x6f1d9ab0",
+     "0x6f1e3490",
+     "0x6f1e7310",
+     "0x6f1f0470",
+     "0x6f1f34f0",
+     "0x6f278330",
+     "0x6f2783c0",
+     "0x6f278450",
+     "0x6f278480",
+     "0x6f278b10",
+     "0x6f278b50",
+     "0x6f278c70",
+     "0x6f279450",
+     "0x6f2797b0",
+     "0x6f2797d0",
+     "0x6f2797f0",
+     "0x6f279820",
+     "0x6f27a1d0",
+     "0x6f27a1e0",
+     "0x6f27a1f0",
+     "0x6f27a200",
+     "0x6f27a2b0",
+     "0x6f27a2c0",
+     "0x6f27a2d0",
+     "0x6f27a2e0",
+     "0x6f27aa20",
+     "0x6f27aa60",
+     "0x6f27aaa0",
+     "0x6f27ac30",
+     "0x6f27ac90",
+     "0x6f27b010",
+     "0x6f27b0b0",
+     "0x6f27b520",
+     "0x6f27b9e0",
+     "0x6f27ba20",
+     "0x6f27ba60",
+     "0x6f27bbd0",
+     "0x6f27bc30"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f27a2e0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f27a2d0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f27a2c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f27a2b0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f278480"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f278450"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f2783c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f278330"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f27b0b0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f27b010"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f021bb0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0218c0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f056af0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0562e0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f038eb0"
+   }
+  },
+  {
+   "tool": "procedure_info",
+   "args": {
+    "procedure": "0x6f0385d0"
+   }
+  }
+ ]
+}
