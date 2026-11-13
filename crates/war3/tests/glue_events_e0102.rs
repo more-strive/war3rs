@@ -337,10 +337,11 @@ fn registered_events_subset_of_slot3_cases() {
             SubsetCheck::NoCaseTable => no_table += 1,
         }
     }
-    // 22 屏 Known + Title 未投 + 6 屏 NoSwitch = 17 无表、7 有表？
-    // 实测：C 节 Known 屏数 = 24 − 1（Title）− 6（NoSwitch）= 17。
-    assert_eq!(known, 17, "有 case 表且子集成立的屏数");
-    assert_eq!(no_table, 7, "无 case 表屏数（1 未投 + 6 无 switch）");
+    // 闭合算术：24 屏 = 17（`Known` 有号集）+ 7（`NoSwitch`：0/1/17/18/21/22/23）。
+    // `NoCaseTable`=7 不是「7 屏未查」：6 屏是体在档但无 switch，Title 走单事件
+    // 1→SetScreen（E-0126 事实⑩）。17 + 7 = 24 是等式，不是约数。
+    assert_eq!(known, 17, "有 case 号集且子集成立的屏数");
+    assert_eq!(no_table, 7, "无 case 号集屏数（7 屏 NoSwitch）");
 }
 
 /// ScoreScreen 循环展开（E-0102 B2：tab 0..3 + 列双循环 5..9 ×2 + 单发）。

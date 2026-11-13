@@ -168,3 +168,77 @@ fn factory_lookup_agrees_with_table() {
         assert_eq!(by_name, entry);
     }
 }
+
+// ─────────────────────────
+// 宿主域清单闭合（2026-11-13 清单审计：与 24 屏 ALL/UNSUPPORTED 同类的
+// 「支持域常量漏登记」检查）
+// ─────────────────────────
+
+/// `DOMAINS`(15) ↔ `domain` 模块常量(15) 一一对应；`LAZY_DOMAINS`(4) 全部落表。
+///
+/// 为什么需要：`domain::*` 是**写点位**（每个常量都被某函数体锚定），而
+/// `DOMAINS` 是**登记清单**。新增一个写点位而忘入清单，域枚举就静默漏项——
+/// 同 `1=Loading` 那次「清单只写在注释里」的失败模式。既有测试只断言了
+/// `LAZY_DOMAINS.len()==4`，管不到这条。
+#[test]
+fn domain_table_closed_against_constants() {
+    const CONSTS: [(u32, &str); 15] = [
+        (gameui::domain::UNKNOWN_GETTER_HOST, "UNKNOWN_GETTER_HOST"),
+        (gameui::domain::FRAME_ANCHOR, "FRAME_ANCHOR"),
+        (gameui::domain::RESUME_VISIBILITY, "RESUME_VISIBILITY"),
+        (gameui::domain::MODAL_CURRENT, "MODAL_CURRENT"),
+        (gameui::domain::MODAL_COUNT, "MODAL_COUNT"),
+        (gameui::domain::MODAL_STACK, "MODAL_STACK"),
+        (gameui::domain::ESC_MENU, "ESC_MENU"),
+        (gameui::domain::GAME_OVER_MENU, "GAME_OVER_MENU"),
+        (gameui::domain::SUSPEND_INDICATOR, "SUSPEND_INDICATOR"),
+        (
+            gameui::domain::UNRESPONSIVE_INDICATOR,
+            "UNRESPONSIVE_INDICATOR",
+        ),
+        (gameui::domain::QUICKPOS, "QUICKPOS"),
+        (gameui::domain::CAMERA, "CAMERA"),
+        (gameui::domain::PAUSE_FLAG_A, "PAUSE_FLAG_A"),
+        (gameui::domain::PAUSE_FLAG_B, "PAUSE_FLAG_B"),
+        (gameui::domain::MINIMAP, "MINIMAP"),
+    ];
+    assert_eq!(gameui::DOMAINS.len(), CONSTS.len(), "域表项数=常量数");
+
+    let mut got: Vec<u32> = gameui::DOMAINS.iter().map(|d| d.off).collect();
+    let mut want: Vec<u32> = CONSTS.iter().map(|(o, _)| *o).collect();
+    got.sort_unstable();
+    want.sort_unstable();
+    assert_eq!(
+        got, want,
+        "DOMAINS 偏移集 ≠ domain 常量集（漏登记或多登记，见 CONSTS 名单）"
+    );
+    // 偏移唯一（若两项同 off，排序后相邻相等——上面的集合相等挡不住重复）。
+    for w in got.windows(2) {
+        assert_ne!(w[0], w[1], "DOMAINS 偏移重复：{:#x}", w[0]);
+    }
+}
+
+/// 惰性域是宿主域的子集且必为对象指针域（`LazyDomain.off` ∈ `DOMAINS`）。
+#[test]
+fn lazy_domains_are_object_hosts() {
+    assert_eq!(gameui::LAZY_DOMAINS.len(), 4);
+    for l in gameui::LAZY_DOMAINS.iter() {
+        let d = gameui::DOMAINS
+            .iter()
+            .find(|d| d.off == l.off)
+            .unwrap_or_else(|| panic!("惰性域 {} (+{:#x}) 不在 DOMAINS", l.class, l.off));
+        assert_eq!(
+            d.kind,
+            gameui::DomainKind::Object,
+            "惰性域 {} 必须是对象指针（getter 可返回 0=未构造）",
+            l.class
+        );
+        assert_eq!(d.name, l.class, "惰性域类名与宿主域名应同源");
+    }
+    // 对象域 ⊇ 惰性域：4 个惰性域之外还有更多对象域（不要求相等）。
+    let objects = gameui::DOMAINS
+        .iter()
+        .filter(|d| d.kind == gameui::DomainKind::Object)
+        .count();
+    assert!(objects >= gameui::LAZY_DOMAINS.len(), "对象域数 ≥ 惰性域数");
+}

@@ -443,8 +443,13 @@ pub const SCREEN_EVENTS: [ScreenEvents; 24] = [
     },
 ];
 
-/// 22 屏槽3 case 集（E-0102 C 节；无 switch 族=NoSwitch。Title 行按
-/// E-0126 事实⑩超取代：126B 基线体无 switch，单事件 1→SetScreen）。
+/// 24 屏槽3 case 形态（E-0102 C 节逐屏；**17 屏 `Known` + 7 屏 `NoSwitch`**）。
+///
+/// 原先此处记「22 屏槽3 case 集」——与表实况不符。闭合算术：24 − 7（NoSwitch
+/// = 0 Title / 1 Loading / 17 / 18 / 21 / 22 / 23）= 17 屏有 case 号集。
+/// `Known` 只记**号集**，语义表在 [`super::cases`]：屏 10 有 8 个 case 号却无
+/// `CaseEntry` 语义表，两件事不可混谈（扩屏判据看语义表，不看号集）。
+/// Title 行按 E-0126 事实⑩超取代：126B 基线体无 switch，单事件 1→SetScreen。
 pub const SCREEN_SLOT3_CASES: [Slot3Cases; 24] = [
     Slot3Cases::NoSwitch, // [0] Title（E-0126 收口 E-0102 未决②；单事件 1→SetScreen）
     Slot3Cases::NoSwitch, // [1] Loading

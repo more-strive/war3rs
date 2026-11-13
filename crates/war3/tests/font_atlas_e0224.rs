@@ -513,7 +513,7 @@ mod real_corpus {
         }
     }
 
-    /// 预览出字对拍（menu_preview 装配序复刻，13 屏支持域全量）：TEXT 帧经
+    /// 预览出字对拍（menu_preview 装配序复刻，`SUPPORTED_SCREENS` 14 屏全量）：TEXT 帧经
     /// AtlasGlyphProvider 发射 glyph quads 总数>0（真档出字）；页条目注册后
     /// quad 纹理下标全体界内、页载荷 RGBA8 对位；跳过计数=结构化沿留面
     /// （按钮标签布局机未证——不静默）；缓存/图集跨屏共享（页只追加）。

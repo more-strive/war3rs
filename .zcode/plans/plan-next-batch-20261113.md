@@ -301,3 +301,62 @@ T3 原计划「窗 1 = 装载 → CGameUI 构造」。本轮把它落成可断�
 - 支持域 13 → **14 屏**（新批次常量 `LOADING_BATCH`，不改 `EXTENDED_BATCH` 语义）。
 - 测试：新 `tests/screenmgr_loading_e0008.rs` 6 测（含纵向串联：真建屏 2/1 + 真切屏 + `ingame` 相位机判 `Loading`）；既有 `screenmgr_ext_e0008` 两处 13 硬编码改为 14（`screen_root_names_registered_all_13` → `_all_supported`）。
 - **口径**：装载屏「能建、能切、无 case」是结构级事实；**装载进度值生产方仍未证**（E-0193 沿留），不得写成「装载流程已还原」。
+
+## 15. 清单域闭合审计（2026-11-13 17:55）
+
+§14.1 的漏项不是偶发：它的成因是**清单只写在注释里，漏一项没有任何东西会报错**。本节把同类风险扫一遍，并把静态清单升级为可测不变量。
+
+### 15.1 扫描面与判定
+
+扫的是「支持域/覆盖域」型常量——即**聚合清单 ⊇ 成员清单并集**且全集可枚举的那些。共 11 组：
+
+| # | 聚合面 | 成员面 | 判定 |
+|---|---|---|---|
+| 1 | `SUPPORTED_SCREENS`(14) | `FIRST_BATCH`(4) ∪ `EXTENDED_BATCH`(9) ∪ `LOADING_BATCH`(1) | ✅ 和相等，本次补**集合**相等与全集闭合 |
+| 2 | 24 屏全集 | 支持 14 ⊎ 未支持 10 | ⚠️ **未支持清单此前只存在注释** → 落为 `UNSUPPORTED_SCREENS` |
+| 3 | `case_for_screen` 覆盖面(9) | `EXTENDED_BATCH` | ⚠️ 覆盖面只能从 `match` 臂读出 → 落为 `ROUTE_SCREENS` |
+| 4 | `builders::BUILDERS`(24) | `vtables::SCREEN_VTABLES`(24) / `events::SCREEN_EVENTS`(24) / `SCREEN_SLOT3_CASES`(24) | ✅ 长度已有；本次补**逐槽 index + 名字**对合（防错位） |
+| 5 | 槽3 号集 17 屏 | `cases::*_CASES` 语义表 12 屏 | ⚠️ 两个域长期混称（events.rs 注释写「22 屏」）→ 差集写成算术 |
+| 6 | `gameui::DOMAINS`(15) | `gameui::domain::*`(15) | ⚠️ 无闭合断言 → 本次补 |
+| 7 | `LAZY_DOMAINS`(4) | `DOMAINS` 子集 | ⚠️ 只断言长度=4 → 本次补「∈ DOMAINS ∧ kind=Object」 |
+| 8 | `fdf::registry` 39 槽 | `TYPE_CTOR_ROWS` 33 + SIMPLE 运行时 id 6 | ✅ 已有（33 行 slot 0..=32 逐行断言） |
+| 9 | `strpool::GLUE_FRAME_REGISTRY`(42) | `GLUE_FRAME_COUNT` | ✅ 已有 |
+| 10 | `strpool` 125 条整片 | 76 + 14 + 35 三段 | ✅ 已有逐条 C 串对合 |
+| 11 | `cases::ESC_*_CASES`(3 表) | 对局内 ESC 面板 | ✅ 不属 glue 屏域（**不是**屏 case 表，勿并入第 5 项） |
+
+### 15.2 落码
+
+`crates/war3/src/glue/screenmgr.rs` 新增三张常量（纯登记，零行为改动）：
+
+- `ALL_SCREENS: [u8; 24]` —— 全集基准面（= `BUILDERS` 物理序）。
+- `UNSUPPORTED_SCREENS: [u8; 10]` —— `[10,15,16,17,18,19,20,21,22,23]`，逐屏附未扩理由。**这是把 §14.1 那类漏项变成永久可测的关键**：以后新增屏或漏登记，闭合等式直接挂。
+- `ROUTE_SCREENS: [u8; 9]` —— `case_for_screen` 的实际覆盖集（= `EXTENDED_BATCH`），把「支持域 14 ≠ 查表域 9」显式化。
+
+新测 `tests/screenmgr_closure_e0008.rs` 7 个，全绿：
+
+1. `all_screens_matches_builders_table` —— 全集 ↔ 构建器表 24/24。
+2. `supported_and_unsupported_partition_all` —— 互斥 + 并集=全集 + 14+10=24。
+3. `unsupported_screen_names_registered` —— 10 屏号↔名对合。
+4. `build_gate_partitions_exactly` —— 24 屏逐屏过门：14 建、10 拒，且被拒屏不留对象。
+5. `route_domain_matches_lookup_table` —— **自动探测** `case_for_screen` 覆盖面（24 屏 × 0x40 号带宽）与 `ROUTE_SCREENS` 相等；外加首批三屏「有表但不进查表」、Title/Loading「全带宽无表」负证。
+6. `four_screen_tables_agree_on_index` —— 四张 24 表逐槽 index + `frame_def`/`class` 跨表对合（防「错一位」）。
+7. `case_table_domain_vs_slot3_number_domain` —— 语义表 12 屏 = 支持域 − {0,1}；号集 17 屏 − 语义表 12 屏 = **{10,15,16,19,20}**（有号无语义，全在不支持域）。
+
+`tests/gameui_e0165.rs` 追加 2 测：`domain_table_closed_against_constants`（15↔15，偏移唯一）、`lazy_domains_are_object_hosts`（4 ⊂ 15 且必为对象域）。8/8 绿。
+
+### 15.3 顺带修正的注释算术
+
+| 位置 | 原 | 改 |
+|---|---|---|
+| `screenmgr.rs` 模块头 | 「余 11 屏仍显式 UnimplementedScreen」 | 「余 10 屏」（§14.1 后 24−14=10 未同步） |
+| `BuildError::UnimplementedScreen` doc | 「非首批屏（余 20 屏登记沿留）」 | 「屏不在支持域（24 屏里未扩的 10 屏）」 |
+| `events.rs` `SCREEN_SLOT3_CASES` doc | 「22 屏槽3 case 集」 | 「24 屏形态：17 Known + 7 NoSwitch」（22 无出处，与表实况矛盾） |
+| `glue_events_e0102.rs` 断言注释 | 「22 屏 Known + Title 未投 + 6 屏 NoSwitch = 17 无表、7 有表？」 | 17+7=24 闭合等式，并说明 7 屏不是「未查」 |
+| `font_atlas_e0224.rs` / `screenmgr_ext_e0008.rs` / `preview_runtime_e0008_e0094.rs` | 「13 屏支持域」×4 | 14 屏 / 「支持域全表」（§14.1 后未同步） |
+
+### 15.4 仍未机械化（登记不猜）
+
+- `overrides` 的「21 屏 × 57 槽族」是 E-0064 同位对表**事实面**，不是支持域，无聚合常量可闭合。
+- `slot55` 四屏对表（E-0166 三屏 + CLoading）同理，属证据面。
+- `events` 的 54 条命名注册对按屏分布（13 屏）——已有逐条静态表与逐屏 `SCREEN_EVENTS`，但「某屏应有几条」没有独立源可对，留作事实面。
+- `audio` 24 描述符 → 17 槽的槽利用率：描述符 `+4` 可为 -1（无音频），利用率不是恒等式，不宜强断。
