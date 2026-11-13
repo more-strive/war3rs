@@ -1,0 +1,10 @@
+{
+ "_comment": "E-0193 增补刀D（轮5 取证批·CGameUI ctor 域全命名收口）——①15 未定名成员体 RTTI 定名（ctor 逐帧名表残项：+0xdd 6f318330/0x8fcB 临时 6f0b6a00/+0xf6 6f0bb2a0/+0xf2 6f37fc80/+0xf1 6f380f40/+0xf7 6f380980/+0xf8 6f383400/+0x93 6f371aa0/+0x94 6f371660/×4 6f0c1ac0/+0x85 6f371a30/+0x84 6f34b7d0/+0x88 6f3c29b0/+0x90 6f383b40/+0x91 6f383e80）②FUN_6f090a60 三宿主读数（0x6f98c594 名串/0x6f98b658/0x6f98b644）③FUN_6f090bd0 汇编（两哈希表宿主 ECX 装载揭示）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f98c594", "length": 32 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f98b658", "length": 24 } },
+  { "tool": "read_bytes", "args": { "address": "0x6f98b644", "length": 24 } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f090bd0" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f318330", "0x6f0b6a00", "0x6f0bb2a0", "0x6f37fc80", "0x6f380f40", "0x6f380980", "0x6f383400", "0x6f371aa0", "0x6f371660", "0x6f0c1ac0", "0x6f371a30", "0x6f34b7d0", "0x6f3c29b0", "0x6f383b40", "0x6f383e80"] } }
+ ]
+}

@@ -1,0 +1,61 @@
+E-0193 增补刀D 摘要：CGameUI ctor 域全命名收口（2026-11-14 持续循环班轮5）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw：evidence/raw/out-20261113172227-e0193d-ctor-members-10kh.json（sha256 82f4458b062ee05c…，5 调用）
+     evidence/raw/out-20261113172319-job-tbxl.json（sha256 a88224018cf05e3a…，1 调用=0x6f090c90 汇编）
+job：evidence/jobs/e0193d-ctor-members.json；另 1 发裸调用（--calls 6f090c90 汇编）
+6 调用全 subject.digest=e04d1716…；零 isError。
+
+== 事实E（15 成员体 RTTI 定名全表 = 增补未决③ 收口）==
+ctor Ordinal_401 直建成员（Ghidra vtable 直名，batch_decompile 体首直读）：
+  +0xdd 0x170B  FUN_6f318330 = CSimpleFadeTimer（非 GameSaveSplash——E-0165 同尺寸 0x170 巧合勘正候选）
+  临时  0x8fcB  FUN_6f0b6a00 = CSimpleTop（不驻 this 槽）
+  +0xf6 0x1c0B  FUN_6f0bb2a0 = CSimpleButton（门=FUN_6f30e9a0()==0）
+  +0xf2 0x1c0B  FUN_6f37fc80 = CCommandBar（参=+0x10a）
+  +0xf1 0x154B  FUN_6f380f40 = CInfoBar（参=+0x10a）
+  +0xf7 0x184B  FUN_6f380980 = CHeroBar（参=+0x10a）
+  +0xf8 0x154B  FUN_6f383400 = CPeonBar（参=+0x10a）
+  +0x93 0x100B  FUN_6f371aa0 = CSelectionManager（参=+0xef 世界帧）
+  +0x94 0x8cB   FUN_6f371660 = CDragScrollManager
+  +0xf9/+0xfc/+0xfa/+0xfb 0x194B ×4  FUN_6f0c1ac0 = CSimpleMessageFrame（四实例）
+  +0x85 0x34B   FUN_6f371a30 = CSelectMode（0x1a0066/0x1a0067 事件 handler 对象）
+  +0x84 0x38B   FUN_6f34b7d0 = CTargetMode
+  +0x88 0x14B   FUN_6f3c29b0 = CBuildMode（参=+0xef）
+  +0x90 0x10B   FUN_6f383b40 = CQuestMode
+  +0x91 0x10B   FUN_6f383e80 = CScriptDialogMode
+（与既有 RTTI 直名合并：CWorldFrameWar3/CMinimap/CPortraitButton/CTimeOfDayIndicator/
+  CChatEditBar/CDragSelectMode/CDragScrollMode/CSignalMode/CAgentTimer/CFadeTimer×3
+  ——CGameUI ctor 域成员对象命名至此全覆盖。）
+
+== 事实F（三门控产物=名串定名 = 增补未决② 收口）==
+FUN_6f090a60 门控惰建代理三调用点 ECX=名串（ctor asm 直读）：
+  +0x10a  0x6f98c594 = "SimpleConsole\0"（经 FUN_6f324ad0 版本化名解析族〔E-0130 在档〕
+          解析得名→MOV ECX,EAX→6f090a60）——五成员 ctor（CCommandBar/CInfoBar/CHeroBar/
+          CPeonBar/CSimpleButton?）共参宿主帧
+  +0xf3   0x6f98b658 = "ResourceBarFrame\0"（.rdata 39 名串带内，直接 ECX）
+  +0xf4   0x6f98b644 = "UpperButtonBarFrame\0"（同带；E-0209g UpperButtonBar 次表面同源）
+= FUN_6f090a60(名) 为**按名注册表门控惰建代理**：FUN_6f06aef0(名)（全局名查，E-0027/E-0225
+  同族）→节点+0x48 bit27 门→FUN_6f0907f0(名)（宿主+0x12c 缓存工厂位，空则 FUN_6f090e90
+  补建→(*fn)() 实例化→vt+0x24 初始化）。ctor 期**条件直建**（门=注册表节点 bit27 态）。
+  ResourceBarFrame/UpperButtonBarFrame 均在 39 名注册表（表B 段）与 FDF 域内
+  （ResourceBar.fdf/UpperButtonBar.fdf）；SimpleConsole 不在 39 名表（FrameDef 域名）。
+
+== 事实G（两哈希表宿主钉位 = 增补未决① 半闭）==
+FUN_6f090bd0（表A 装填器）汇编：CALL 0x6f092050/0x6f091800 前 MOV ECX, 0x6fbb9d24
+  → 表A（前 20 项）宿主=.data 单例 0x6fbb9d24
+FUN_6f090c90（表B 装填器）汇编：4× MOV ECX, 0x6fbb9d4c
+  → 表B（后 19 项）宿主=.data 单例 0x6fbb9d4c（与 A 相邻 +0x28 单例对）
+沿留：FUN_6f34f2c0（按名惰建 getter）体内查哪张表未逐句（宿主对已钉，归属半闭）。
+
+== 对 game_hud 消费面的直接结论（轮6 候选刀素材）==
+ctor 期帧直建全集（结构级，门控条件注记）= ConsoleUI（+0x108 无条件直建）
+  + CinematicPanel（+0x100 FUN_6f0909c0 按名）
+  + SimpleConsole/ResourceBarFrame/UpperButtonBarFrame（+0x10a/+0xf3/+0xf4 门控惰建代理，
+    门=注册表节点 bit27）。
+发射集证据内扩展候选（39 名域内者）= ResourceBarFrame + UpperButtonBarFrame
+  （门条件如实注记=门控条件直建，非无条件）。
+
+== 未决更新（对 e0193 增补节未决清单）==
+① 两哈希表宿主身份：**半闭**（0x6fbb9d24/0x6fbb9d4c 钉位）；FUN_6f34f2c0 查表归属沿留。
+② FUN_6f090a60 三产物类身份：**闭**（名串三定名+代理机制定谳）。
+③ 成员未定名 15 体：**闭**（事实E 全表）。
+④ FUN_6f05b470/6f158460 尾带：不动（按需）。

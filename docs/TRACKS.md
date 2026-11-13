@@ -198,6 +198,7 @@
 - **2026-11-14 持续循环班轮2 落码刀（E-0193 增补消费×E-0209 未决①）**：game_hud 发射集双帧扩展——FIRST_FRAME_EMISSION=[ConsoleUI,CinematicPanel]（ctor 直证对，e0193a 事实B）；CinematicPanel 成员 4 Backdrop 面/14 quads/4 裸名纹理（EscMenu 族模板名→E-0183 war3skins 键族解析沿留=game_hud 未决⑧）；game_hud_e0209 5/5+模块 3 测+cargo check 告警 12≤基线 13。
 - **2026-11-14 持续循环班轮3 落码刀（E-0183①×E-0130×E-0193⑧ 消费）**：game_hud 裸名纹理解析接线——HudRuntime.skins 解析域（AssetFlow 既有产品面零重实现）+first_frame 直查 miss 回落解析+FirstFrameStats.skins_resolved；四裸名键全在 [Default] 节（Human 路径值，E-0183 钉值吻合）门关即全解析；种族节选择写方未证=ctx.skin 显式输入；game_hud_e0209 6/6（新增 Orc 域门+回落测试）。
 - **2026-11-14 持续循环班轮4 落码刀（E-0209×E-0193⑧×E-0216 消费·落码待验）**：HUD 首帧离屏渲染——first_frame 纹理表解析重映射（裸名→真实路径，quad 下标保持）+read_texture_bytes API+tests/game_hud_render_e0209（render 门：DotA 会话→14 quads→4 BLP→WARP 双路径恒等+双 run+覆盖探针）；本机 WARP 不可得真路径未执行=像素钉值待回填（render_direct 同轮全 SKIP_ENV）不伪造。
+- **2026-11-14 持续循环班轮5 取证刀D（E-0193 增补续，不占新号）**：CGameUI ctor 域全命名收口（摘要 e0193d）——15 成员体 RTTI 定名全表（CCommandBar/CInfoBar/CHeroBar/CPeonBar/CSelectionManager/四 Mode 族/CSimpleMessageFrame×4 等）+三门控产物名串定名（SimpleConsole/ResourceBarFrame/UpperButtonBarFrame=按名注册表 bit27 门控惰建代理）+两哈希表宿主钉位（0x6fbb9d24/0x6fbb9d4c 相邻单例对）；未决②③闭①半闭；1+18 调用零 isError；game_hud 发射集扩展候选=ResourceBarFrame+UpperButtonBarFrame（门条件注记）。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：
