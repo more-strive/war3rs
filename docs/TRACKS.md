@@ -203,6 +203,7 @@
 - **2026-11-14 班2 轮7 落码刀（E-0193×E-0225③ 消费·查库零新 job）**：发射集门控扩展双帧→39 域四帧——门控 bit27=E-0225 事实③ SIMPLEFRAME 谱系位定谳（静态类型属性；语料声明型全对合：RB/UBB/SimpleConsole=SIMPLEFRAME、CinematicPanel=FRAME 走 &2 门）+CGAMEUI_CTOR_FRAMES 重排体序+机械互证；实测 layout_effective 1→3（RB/UBB 属 SimpleFamily）；game_hud 6/6+hudframes_cgameui 3/3+回归全绿。
 - **2026-11-14 班2 轮8 取证刀E（E-0193 增补未决①④收口，不占新号）**：FUN_6f34f2c0 重定性=**CGameUI+0x22c 惰性 holder=CGameOverMenu 单例**（FUN_6f380880 ctor vtable 直名+内部按名建帧——与 E-0177 GOM 定性闭环）+FUN_6f05b470=观察者逐回调体+容器站点 0x6f34a797/0x6f34a943 免费挖得；5 调用零 isError；新沿留=FUN_6f3b3060 深层。
 - **2026-11-14 班2 轮9 落码微刀（容器站点入表）**：CGAMEUI_CTOR_FRAMES ContainerFactory 携 CALL 站点（0x6f34a797/0x6f34a943）+全链体序单调注记+hudframes_cgameui 锚测补；3/3+回归绿。
+- **2026-11-14 班3 取证刀V（E-0017 增补续，不占新号）**：残沿①⑤⑥批——⑤闭（AddChild 通知体=DAT_6fb662f8 订阅链+fade 双体+0x178/17c/188 三标志语义）+⑥闭（blob 第二 int=网关选中索引初值，勘正）+①方法论收窄（disp32 双扫七体全假阳性/浅拷贝，负证据在档）；2 job+裸调用 23 调用零 isError；摘要 e0017v-residuals。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：

@@ -1,0 +1,17 @@
+{
+ "_comment": "E-0017 增补刀V 第二轮（①消费方定位）——disp32 0x148/0x154 双扫命中（帧带 0x6f06d-0x6f081）resolve 归属函数。双扫皆中强候选=0x6f06d6d0。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f06d6d0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f06dcef" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f06dd7f" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0713ba" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f071360" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0713e0" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f071540" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f073c20" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f077320" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f080250" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f081364" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f06d6d0"] } }
+ ]
+}

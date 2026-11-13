@@ -1,0 +1,9 @@
+{
+ "_comment": "E-0017 增补刀V（班3·残沿①⑤⑥批）——①disp32=0x148/0x154 全库字节扫（CFrame 兄弟双链头消费方定位；命中体 resolve 归后续轮）⑤FUN_6f09c7e0（AddChild 通知体）+FUN_6f0a3b40/6f0aa030（fade 面 +0x178/+0x17c/+0x188 置 1 语义）⑥FUN_6f2f08a0 伪码（注册表 blob 第二 int=local_250 INTSTR02 读数=网关计数嫌疑逐位证）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "search_bytes", "args": { "pattern": "48010000" } },
+  { "tool": "search_bytes", "args": { "pattern": "54010000" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f2f08a0" } },
+  { "tool": "batch_decompile", "args": { "addresses": ["0x6f09c7e0", "0x6f0a3b40", "0x6f0aa030"] } }
+ ]
+}

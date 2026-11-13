@@ -1,0 +1,45 @@
+E-0017 增补刀V 摘要：残沿①⑤⑥批（2026-11-14 班3）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw：out-20261113234145-e0017v-residuals-sg6g.json（4 调用）
+     out-20261113234257-e0017w-resolve-hits-nybr.json（12 调用）
+     批解七体裸调用（见 git 提交信息；spool 原名保留）
+job：evidence/jobs/e0017v-residuals.json / e0017w-resolve-hits.json + 裸调用 1 发
+全 subject.digest=e04d1716…；零 isError。
+
+== 事实V-A（未决⑤收口）AddChild 通知体+fade 双体 ==
+- FUN_6f09c7e0（AddChild 通知）：DAT_6fb662f8 全局订阅链（同址计数 dword；
+  节点 {+0x8 next，+0xc 目标对象}）——按 in_ECX 匹配目标→节点 vt 槽0(0)
+  回调→FUN_6f04d1f0(节点,0,0) 池归还（=SetParent/RemoveChild 的 LAYERNODE
+  归还同原语，E-0017 增补事实A 带）。=结构变更通知订阅链（AddChild 后扇出）。
+- FUN_6f0a3b40（淡变目标数组扇出）：this+0x174 计数 × this+0x178 数组基→
+  逐项 FUN_6f0a3880(项,param_1)；this+0x19c=param_1、+0x1a0=1 置位。
+- FUN_6f0aa030（fade 会话体）：FUN_6f0999b0()≠0 门→FUN_6f0999d0() 比率÷
+  this+0x60（alpha，SetAlpha face 同槽）×param_1→FUN_6f17fa10() flags
+  {bit0,bit1}→FUN_6f17fa30(值,flags)+FUN_6f09ce60；尾 **this+0x178=1/
+  +0x17c=1/+0x188=1 三标志置位**+FUN_6f0a26b0(param_1)（=CFrame::SetAlpha
+  传播，E-0017 增补定名体）。**+0x178/+0x17c/+0x188 置 1 语义收口=fade
+  会话活跃三标志**。注：6f0a3b40 之 +0x174/+0x178（计数/数组基）与
+  6f0aa030 之 +0x178（标志位）读法不同——疑不同属主或位域联合，属主
+  判别沿留（两体 ECX 未互证）。
+
+== 事实V-B（未决⑥收口·勘正）注册表 blob 第二 int ==
+FUN_6f2f08a0 伪码（e0017v raw）：第二 INTSTR02<unsigned_int> 读数
+local_250 → **in_ECX[1]=local_250（对象+0x04）**=网关**选中索引初值**
+（非网关计数——原「网关计数嫌疑」勘正）；随后 local_24c[1]/[2]=0 初始化、
+FUN_6f2ac600(local_24c+1) 池拼接（bnserver 池）、FUN_6f2a9e90 释放。
+
+== 事实V-C（未决①方法论收窄·负证据）disp32 双扫 ==
+- disp32=0x148/0x154 全库字节扫（e0017v）→ 帧带命中 resolve 归属（e0017w）
+  +批解七体：**全部假阳性或非链操作**——0x6f06d6d0（双扫皆中）=IFD 词法器
+  体（token 缓冲/换行计数/memmove，0x148 为词法状态结构偏移）；0x6f077320
+  的 0x148=Ordinal_401 **分配尺寸**（"IFDFile.cpp",0x1a9,328B）非偏移；
+  0x6f071360/0x6f0713e0/0x6f071540=**克隆带字段浅拷贝族**（+0x130..+0x160
+  逐 dword 复制，def-node WC/INHERITS 克隆链，E-0025 构造族带）——+0x148/
+  +0x154 作为数据被复制，非链操作。
+- 结论：静态 disp32 扫描路已穷尽合理路线；CFrame +0x148/+0x154 写入/遍历
+  方（插入侧）仍未定位——沿留（疑经寄存器间接或模板化链操作展开，需
+  xrefs 于 CFrame 带逐体或运行期观察）。
+
+== 未决更新 ==
+⑤闭（两体+标志语义；属主判别小沿留）；⑥闭（勘正）；①收窄（负证据在档，
+消费方沿留）；②③④不动（②视①，③④=Storm 侧零桥另刀）。
