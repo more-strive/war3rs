@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0220 面二轮：FUN_6f175250(cf310 唯一 caller 宿主=0x80 唯一静态候选源)+零初始化三体+Storm!295 安装站宿主两体反编译+0x6f1f2100/0x6f1f2157 两 not_in_procedure 站字节直读+宿主 callers（安装时序上下文）",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f175250", "0x6f0d4400", "0x6f0d4750", "0x6f0d5b80", "0x6f200d30", "0x6f205050"]}},
+  {"tool": "read_bytes", "args": {"address": "0x6f1f20c0", "length": 192}},
+  {"tool": "read_bytes", "args": {"address": "0x6f1f2140", "length": 96}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f200d30"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f205050"}},
+  {"tool": "procedure_callers", "args": {"procedure": "0x6f175250"}}
+ ]
+}

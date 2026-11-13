@@ -1,0 +1,6 @@
+{
+ "_comment": "E-0221 扫尾面（matrix 归类并入的小静态件）：FUN_6f07a930=33 型主表走查 comparator（行23 类型名大小写折叠）+FUN_6f120694=Ordinal_590 哈希函数体（行31）+FUN_6f1206e2=cf310 帧内所见包装（Ordinal_506 近邻）",
+ "calls": [
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f07a930", "0x6f120694", "0x6f1206e2"]}}
+ ]
+}

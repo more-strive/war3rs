@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0220 三轮：FUN_6f175250 汇编（cf310 寄存器实参面=0x80 唯一静态候选源定谳）+PreloadGen 回调内部两体+FUN_6f209df0/FUN_6f175f00/FUN_6f17fa40 三体",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f175250"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f2141c0", "0x6f209960", "0x6f209df0", "0x6f175f00", "0x6f17fa40"]}}
+ ]
+}

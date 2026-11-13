@@ -1,0 +1,47 @@
+# e0221 Storm 回调对安装面 + Ordinal_590 定位（零桥）
+subject: Storm.dll sha256=f8f519cfaa6275a5172a014f0abed2212284390a33f1194677155a7d408e63eb / Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+storm image_base=0x15000000, game image_base=0x6f000000
+
+## ① Storm 导出：295=0x15023690  287=0x15023670
+  断言 295→0x15023690 / 287→0x15023670：PASS
+  295 体字节（0x15023690..a8）: 55 8b ec 8b 45 08 a3 f4 c2 04 15 8b 45 0c a3 f8 c2 04 15 5d c2 08 00 cc
+  解码：push ebp/mov ebp,esp/mov eax,[ebp+8]→[0x1504c2f4]/mov eax,[ebp+0xc]→[0x1504c2f8]/pop ebp/ret 8（stdcall(fn,cookie) 双 store）
+  287 体头（0x15023670..8d）: 55 8b ec ff 75 1c 6a 00 ff 75 18 ff 75 14 ff 75 10 ff 75 0c ff 75 08 e8 d4 fb ff ff 5d
+  解码：7 参数全 push→call 0x15023260→ret 0x18（SFile 带；非安装器——勘正 E-0181 fact④「0x23697=0x23670 带=消费站」读法）
+
+## ② Storm .text 内部 rel32 caller 普查
+  0x15023540: 零内部 rel32（=纯导出面/仅 0x23260 被转发）
+  0x15023640: 零内部 rel32（=纯导出面/仅 0x23260 被转发）
+  0x15023670: 零内部 rel32（=纯导出面/仅 0x23260 被转发）
+  0x15023690: 零内部 rel32（=纯导出面/仅 0x23260 被转发）
+  0x15023260: 0x1501f6ff(call) 0x1501f7af(call) 0x15020718(call) 0x1502187b(call) 0x150218e3(call) 0x15022775(call) 0x15023256(call) 0x15023687(call) 0x1502434d(call) 0x15025a9f(call)
+
+## ③ Game.dll Storm!295 IAT 槽: 0x6f94e614(idx 33)
+  jmp [IAT] thunk: 0x6f819160
+  call 站（4）: 0x6f1f2100 0x6f1f2157 0x6f200db9 0x6f20530d
+
+## ④ Game.dll 安装/清除站字节
+  handler 桩（被 295 安装的 fn） 0x6f1f20d0: 55 8b ec e8 e8 20 02 00 ff 75 08 8b c8 e8 7e 78 01 00 5d c2 08 00
+  清除桩（295(0,0)） 0x6f1f20f0: e8 cb 20 02 00 8b c8 e8 c4 9d 01 00 6a 00 6a 00 e8
+  安装桩（295(fn=0x6f1f20d0,0)） 0x6f1f2140: 56 e8 7a 20 02 00 8b f0 e8 e3 2b f6 ff 6a 00 68 d0 20 1f 6f 89 46 0c e8 04 70 62 00 5e c3 cc cc
+  native 注册块 0x6f1ef530..: 00 68 0c 94 96 6f ba 9c fb 96 6f b9 40 21 1f 6f e8 cb 41 5f 00 68 0c 94 96 6f ba ac fb 96 6f b9 f0 20 1f 6f e8 b7 41 5f 00 68 d8 78 96 6f ba bc fb 96 6f b9 10 21 1f 6f e8 a3 41 5f 00 68 d8 78
+  解码：push "()"（0x6f96940c）/mov edx,0x6f96fb9c "PreloadGenStart"/mov ecx,0x6f1f2140/call 0x6f7e3710；
+        push "()"（0x6f96940c）/mov edx,0x6f96fbac "PreloadGenClear"/mov ecx,0x6f1f20f0/call 0x6f7e3710；
+        push "(S)V"（0x6f9678d8）/mov edx,0x6f96fbbc "PreloadGenEnd"/mov ecx,0x6f1f2110/call 0x6f7e3710（E-0211 worker 形态）
+
+## ⑤ 六目标全库引用普查（rel32 E8/E9 + imm32 含非对齐 push/mov）
+  0x6f1f20f0: rel32=零 imm32=0x6f1ef54f(mov reg imm)
+  0x6f1f2140: rel32=零 imm32=0x6f1ef53b(mov reg imm)
+  0x6f200d30: rel32=零 imm32=零
+  0x6f205050: rel32=零 imm32=零
+  0x6f209df0: rel32=零 imm32=0x6f200db4(push imm)
+  0x6f1f20d0: rel32=零 imm32=0x6f1f214f(push imm)
+
+## ⑥ Ordinal_590 = Storm!590 @0x1503aad0（行31 哈希函数体定位）
+  体首 0x40: 55 8b ec 81 ec 04 04 00 00 a1 00 97 04 15 33 c5 89 45 fc 8b 55 08 56 33 f6 57 0f b6 02 8d bd fc fb ff ff 85 c0 74 33 53 8d 5e 5c eb 03 8d 49 00 8d 52 01 81 fe ff 03 00 00 73 1e 8d 48 9f 83 f9
+  解码：stdcall(str)；sub esp 0x404；逐字节拷入 0x400 栈缓冲：a-z→大写（sub 0x20）、'/'(0x2f)→'\'(0x5c cmove)、idx≥0x3ff 停；NUL 收尾
+  尾 0x1503ab2e..: c6 07 00 8d 8d fc fb ff ff e8 44 0f 00 00 8b 4d fc 5f 33 cd 5e e8 a0 43 00 00 8b e5 5d c2 04 00 cc
+  解码：call 0x1503ba80（哈希核，ECX=缓冲）/security cookie/ret 4
+  哈希核 0x1503ba80 首 0x40: 55 8b ec 83 ec 0c 53 8b c2 8b d1 89 45 f8 8b c8 89 55 f4 89 4d fc 56 be b9 79 37 9e 8b de 57 8b 7d 08 83 f8 0c 0f 82 f2 00 00 00 b8 ab aa aa aa f7 e1 c1 ea 03 89 55 08 8b 55 f4 eb 03 8d 49 00
+  解码：state init mov esi,0x9e3779b9（金比例；Jenkins 族混合器）；len≥12 主路=12B 块三 u32 组合（0xaaaaaaab/12 计数）、<12 慢路字节尾；位精确转录沿留
+  Game.dll 侧：FUN_6f07a930（33 型主表走查）=Ordinal_590(名)→hash→DAT_6fbb9094/0x9c TSHashTable 桶环仅比 hash dword（*node==uVar2）——类型名查找=哈希级折叠（大写化+斜杠归一），无字符串比对站（E-0220 raw e220b）

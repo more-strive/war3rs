@@ -1,0 +1,22 @@
+{
+ "_comment": "E-0220 面1（斜体 0x80 写方）+面2 前半（Storm!295 安装站宿主解析）——零桥已证：+0x70 唯一寄存器形写站=FUN_6f0da630 param_10（0x6f0da6ca），imm 0x80 全映像零站；cece0 主路值域=FUN_6f17e9c0 输出（无 0x80）；余下值源=cf310 唯一 caller 0x6f1752f7 + cece0 另三 caller + 0x6f87 带三体；目标：含站宿主解析（斜体链 8 站+零初始化 3 站）+Storm!295 安装站 4 站宿主解析+xrefs 双证",
+ "calls": [
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1752f7"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f17f836"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f876c17"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f876db4"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f8780ab"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f876c3f"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f876ddc"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f8780d2"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0d44c5"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0d4815"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f0d5ca9"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1f2100"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f1f2157"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f200db9"}},
+  {"tool": "resolve_containing_procedure", "args": {"address": "0x6f20530d"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0cf310"}},
+  {"tool": "xrefs", "args": {"address": "0x6f0da630"}}
+ ]
+}

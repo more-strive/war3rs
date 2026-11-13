@@ -1,0 +1,7 @@
+{
+ "_comment": "E-0220 收尾轮：cf310 汇编（da630 调用帧旗标槽定谳=0x80 静态可达终判）+FUN_6f209950 一体",
+ "calls": [
+  {"tool": "procedure_assembly", "args": {"procedure": "0x6f0cf310"}},
+  {"tool": "batch_decompile", "args": {"addresses": ["0x6f209950"]}}
+ ]
+}
