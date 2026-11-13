@@ -4,13 +4,15 @@
 //! - **E-0209**（HUD 帧族 39 类）：事实② 39 类总表（[`crate::hudframes::FRAMES`]，
 //!   本刀按名消费不复制）+ 事实⑤ 39 名↔FDF 生效档映射
 //!   （[`crate::hudframes::fdf_archive`]）+ 事实① **ConsoleUI ctor 第二调用方
-//!   `0x6f34a920` 落在 CGameUI ctor `FUN_6f349fa0` 体内**——39 类中唯一有
-//!   构造期直证的成员，即本刀首帧发射集的唯一成员（见 [`FIRST_FRAME_EMISSION`]）。
-//! - **E-0193 事实③**：CGameUI ctor 主体=代码建帧，39 项注册表消费**惰性**
-//!   （`FUN_6f34f2c0` 按名查表建帧）——「ctor 期内 39 名中还有谁被建」=
-//!   该档未决「CGameUI ctor 帧族逐帧名表」，本刀不猜：**39 名全量做结构
-//!   绑定**（解析+建树+挂 arena），**发射只走有直证的 ConsoleUI**，其余 38
-//!   名的发射时机沿留为未决（见模块尾「未决沿留」①）。
+//!   `0x6f34a920` 落在 CGameUI ctor `FUN_6f349fa0` 体内**——发射集 ctor 直证
+//!   成员之一（见 [`FIRST_FRAME_EMISSION`]）。
+//! - **E-0193 事实③ + 2026-11-14 增补事实A/B/D**：CGameUI ctor 主体=代码
+//!   建帧；39 项名→工厂表 ctor **全量两段注册但不消费**（勘正原「非全量
+//!   遍历」读法），按名消费全经 `FUN_6f1c2a90` 惰建单站（事实D）；ctor 直
+//!   建帧=**ConsoleUI（+0x108）与 CinematicPanel（+0x100，`FUN_6f0909c0`
+//!   按名、名串 0x6f98b618，ctor 唯一按名直建）双帧**（事实B），余 37 名
+//!   ctor 期零实例化——本刀不猜：**39 名全量做结构绑定**（解析+建树+挂
+//!   arena），**发射只走 ctor 直证双帧**（见模块尾「未决沿留」①的收口注记）。
 //! - **E-0130**：MPQ 覆盖序 CHAIN=War3Patch(8)→War3xLocal(3)→War3x(1)→
 //!   war3(0)，**首个命中=生效档**——FDF/纹理解析按此规则行走（不硬拷生效
 //!   源表：§① 登记的生效源即链首中结果，测试抽查对合）。
@@ -48,8 +50,9 @@
 //! 名 CFrame 根承载 39 名父子拓扑，供遍历/统计；不宣称原版存在同名对象。
 //!
 //! 未决沿留（本刀不闭合，逐条登记）：
-//! ① 首帧发射集全集（E-0193 未决「CGameUI ctor 帧族逐帧名表」）；本刀
-//!   发射集=ConsoleUI（E-0209① 唯一直证）。
+//! ① 首帧发射集全集——**已收口至 ctor 直证双帧**（ConsoleUI+CinematicPanel，
+//!   E-0193 增补事实B，2026-11-14）；余名（37）发射时机=原版惰建单站
+//!   `FUN_6f1c2a90` 驱动（对局启动编排面），归运行期/会话编排刀。
 //! ② 运行期数值面（资源数字/单位面板内容/技能/战斗规则）——任务范围外，
 //!   首帧 DrawList 不含任何运行期驱动内容。
 //! ③ 布局/动画/alpha 面全部未决项随 frameui 模块选型沿留（E-0216 模块
@@ -68,6 +71,13 @@
 //!   5 直调点=五复合帧类覆写，simple 族 ctor 期触发未证）不伪造；+0x64
 //!   通知门构造初值未证（刀E unresolved_e②——登记取 false=不触发未证
 //!   通知，显式工程选择）。
+//! ⑧ **裸名纹理解析沿留（本刀消费新发现，2026-11-14）**：CinematicPanel 树
+//!   Backdrop 引用=EscMenu 族模板裸名（EscMenuBackground/CinematicBorder/
+//!   EscMenuBlankBackground/EscMenuBorder），非文件路径——链四档不命中=
+//!   [`FirstFrameStats::missing_textures`] 如实上报（4 名）。裸名→
+//!   war3skins.txt 键族解析面证据在库（E-0183 Border/Background 22 键→
+//!   按种族 .blp 路径+E-0042 裸名 124 处形态+E-0130 键名级读点），消费归
+//!   后续纹理名解析刀；本刀不猜不实现。
 
 use std::path::PathBuf;
 
@@ -120,11 +130,16 @@ pub const HUD_FDF_DOMAIN: &[&str] = &[
     "UI\\FrameDef\\UI\\UpperButtonBar.fdf",
 ];
 
-/// 首帧发射集（结构级）：**ConsoleUI 单成员**——39 类中唯一有构造期直证的
-/// 帧（E-0209 事实①：ctor `0x6f383f10` 第二调用方 `0x6f34a920` ∈ CGameUI
-/// ctor 体内）；其余 38 名按 E-0193 事实③ 惰性消费（`FUN_6f34f2c0` 按名），
-/// ctor 期内是否建帧未证（未决沿留①）。
-pub const FIRST_FRAME_EMISSION: &[&str] = &["ConsoleUI"];
+/// 首帧发射集（结构级）：**ctor 直证双帧**（ctor 体序）——
+/// ① `ConsoleUI`（E-0209①：ctor `0x6f383f10` 第二调用方 `0x6f34a920`，
+/// this+0x108，CGameUI.cpp:0x17f）；
+/// ② `CinematicPanel`（E-0193 增补事实B：ctor `0x6f34b3aa` `CALL
+/// FUN_6f0909c0`、名串 `0x6f98b618`="CinematicPanel"——ctor **唯一按名
+/// 直建帧**，this+0x100，CGameUI.cpp:0x204；按名建帧原语=E-0167 CEscMenu
+/// 先例）。其余 37 名 ctor 期零实例化（E-0193 增补事实A/D：39 名表 ctor
+/// 只注册不消费，按名消费全经 `FUN_6f1c2a90` 惰建单站）——未决①发射集
+/// 全集就此收口至 ctor 直证双帧。
+pub const FIRST_FRAME_EMISSION: &[&str] = &["ConsoleUI", "CinematicPanel"];
 
 /// 槽3 路由普查实参（evt=0）：**仅轨道分类输入**——SimpleFamily/GroupShared
 /// 两类结果与 evt 无关（刀E 路由闭合测试钉定）；Own 类 evt 相关臂不构成
@@ -602,8 +617,9 @@ impl HudRuntime {
 
     /// 首帧（结构级+布局轨）：发射集逐帧走查（槽9 序，E-0216）合并
     /// DrawList + 39 名槽3 路由普查 + 发射成员宿主矩形注入（仲裁件②
-    /// 裁定「消费」）。发射集外 38 名**不发射**（未决沿留①——非「隐藏」，
-    /// 是证据未及）。可重复调用（不改 arena 帧拓扑；`&mut` 仅为布局轨
+    /// 裁定「消费」）。发射集外 37 名**不发射**（未决沿留①——非「隐藏」，
+    /// 是证据未及：余名归 `FUN_6f1c2a90` 惰建编排面）。可重复调用（不改
+    /// arena 帧拓扑；`&mut` 仅为布局轨
     /// 提交与纹理在场核验读档——重复提交同矩形不改生效计数）。
     ///
     /// 时序前置：CGameUI 已构造（lifecycle.ui_built，§13 实测构造发生在装载
@@ -749,8 +765,15 @@ mod tests {
     }
 
     #[test]
-    fn emission_set_is_console_ui_only() {
-        assert_eq!(FIRST_FRAME_EMISSION, &["ConsoleUI"]);
+    fn emission_set_is_ctor_proven_pair() {
+        // ctor 直证双帧（体序：ConsoleUI +0x108/CGameUI.cpp:0x17f 先于
+        // CinematicPanel +0x100/:0x204）；余 37 名 ctor 零实例化。
+        assert_eq!(FIRST_FRAME_EMISSION, &["ConsoleUI", "CinematicPanel"]);
+        // 双成员均在 39 名注册表（hudframes FRAMES）与 FDF 域内。
+        for name in FIRST_FRAME_EMISSION {
+            assert!(crate::hudframes::FRAMES.iter().any(|f| f.name == *name));
+            assert!(crate::hudframes::fdf_archive(name).is_some());
+        }
     }
 
     #[test]

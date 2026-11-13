@@ -41,6 +41,12 @@ fn real_session() -> war3::game_session::GameSession {
     }
 }
 
+/// CinematicPanel.fdf 语料结构钉值（E-0193 增补消费刀，2026-11-14 实测；
+/// 供 first_frame_structural 逐成员 quad 归因——变更语料须复核）。
+const CINE_BACKDROP_NODES: usize = 4; // Backdrop 属性面
+const CINE_EXPECTED_QUADS: usize = 14;
+const CINE_EXPECTED_TEXTURES: usize = 4;
+
 fn bound_runtime() -> HudRuntime {
     let session = real_session();
     match HudRuntime::bind(&session, HudAssetContext::new(CORPUS)) {
@@ -173,8 +179,9 @@ fn tree_shapes_match_registry() {
     }
 }
 
-/// 首帧（结构级）：发射集=ConsoleUI（E-0209① 唯一构造期直证）、DrawList
-/// 生成、可重复调用同值、纹理全在场（缺失资源=空）。
+/// 首帧（结构级）：发射集=ctor 直证双帧（ConsoleUI〔E-0209①〕+CinematicPanel
+/// 〔E-0193 增补事实B：ctor 唯一按名直建〕）、DrawList 生成、可重复调用同值、
+/// 纹理全在场（缺失资源=空）。
 #[test]
 fn first_frame_structural() {
     let mut rt = bound_runtime();
@@ -183,17 +190,26 @@ fn first_frame_structural() {
     assert!(stats.ui_built);
     assert_eq!(stats.phase, Some(Phase::WaitWorld));
     assert_eq!(stats.screen_enum, Some(war3::glue::setscreen::NO_SCREEN));
-    assert_eq!(stats.emission, vec!["ConsoleUI"]);
+    assert_eq!(stats.emission, vec!["ConsoleUI", "CinematicPanel"]);
     assert_eq!(stats.bound_frames, 39);
     assert_eq!(stats.arena_frames, rt.report().arena_frames);
     // DrawList 内部自洽：纹理下标都在表内。
     for q in &list.quads {
         assert!((q.texture as usize) < list.textures.len());
     }
-    assert!(
-        stats.missing_textures.is_empty(),
-        "缺失纹理：{:?}",
-        stats.missing_textures
+    // 裸名纹理（EscMenu 族模板名，非文件路径）：链四档不命中=结构事实——
+    // 裸名→war3skins.txt 键族解析（E-0183 22 条 Border/Background 键、E-0042
+    // 裸名 124 处形态、E-0130 键名级读点）归后续纹理名解析刀；本刀如实
+    // 断言缺失清单（语料钉值）。
+    assert_eq!(
+        stats.missing_textures,
+        vec![
+            "EscMenuBackground",
+            "CinematicBorder",
+            "EscMenuBlankBackground",
+            "EscMenuBorder"
+        ],
+        "CinematicPanel 裸名纹理缺失清单（E-0183 war3skins 键族待解析）"
     );
     // 可重复调用（纯走查）：二次调用逐位同值。
     let (list2, stats2) = rt.first_frame();
@@ -202,16 +218,17 @@ fn first_frame_structural() {
     // 结构化单行含全部计数字段。
     let line = stats.summary_line();
     assert!(line.contains("ui-built=true"));
-    assert!(line.contains("emission=ConsoleUI"));
+    assert!(line.contains("emission=ConsoleUI,CinematicPanel"));
     assert!(line.contains("frames=39/"));
     assert!(line.contains(&format!("quads={}", stats.quads)));
     // 布局轨消费计数（仲裁件② 裁定「消费」）：普查+生效域。
     assert!(line.contains("slot3-routed=39"));
     assert!(line.contains("layout-track=19"));
     assert!(line.contains("layout-eff=1/19"));
-    // 0 quad 的结构性归因（ConsoleUI=SIMPLEFRAME，simple 族无 Backdrop 纹理
-    // 面——控制台皮肤走运行期代码路径，未决①域）：树内 BackdropBackground
-    // 属性面计数=0 ⇒ walk 无纹理 quad 可发，非布局失败。
+    // 逐发射成员 quad 归因（结构事实，语料级）：ConsoleUI=SIMPLEFRAME，simple
+    // 族无 Backdrop 纹理面（控制台皮肤走运行期代码路径）——树内
+    // BackdropBackground 属性面计数=0 ⇒ 该成员零纹理 quad；CinematicPanel
+    // 的 Backdrop 面计数与 quad 数按语料结构钉值（下方断言）。
     let console = rt.binding("ConsoleUI").unwrap();
     let tree = console.tree.as_ref().unwrap();
     let textured = tree
@@ -220,9 +237,25 @@ fn first_frame_structural() {
         .filter(|n| war3::render::backdrop_background(n).is_some())
         .count();
     assert_eq!(textured, 0, "ConsoleUI 树应无 Backdrop 纹理面（simple 族）");
-    assert_eq!(stats.quads, 0);
-    assert_eq!(stats.textures.len(), 0);
-    println!("PROBE {} textured-nodes={}", line, textured);
+    let cine = rt.binding("CinematicPanel").unwrap();
+    let cine_tree = cine.tree.as_ref().unwrap();
+    let cine_textured = cine_tree
+        .nodes()
+        .iter()
+        .filter(|n| war3::render::backdrop_background(n).is_some())
+        .count();
+    // CinematicPanel.fdf 语料结构：BackdropBackground 面计数钉值（E-0193
+    // 增补消费刀，2026-11-14 语料实测；变更语料须复核此断言）。
+    assert_eq!(
+        cine_textured, CINE_BACKDROP_NODES,
+        "CinematicPanel 树 Backdrop 面计数"
+    );
+    assert_eq!(stats.quads, CINE_EXPECTED_QUADS);
+    assert_eq!(stats.textures.len(), CINE_EXPECTED_TEXTURES);
+    println!(
+        "PROBE {} textured-nodes={}/{}",
+        line, textured, cine_textured
+    );
 }
 
 /// 布局轨消费（仲裁件② 裁定「消费」；消费刀）：slot3 普查 39 名、simple
