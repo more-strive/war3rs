@@ -1,0 +1,29 @@
+{
+ "_comment": "E-0222 线一 render 布局补证刀·B 面——E-0143 未决③ 5 直调点逐体归属（槽1 求值编排 FUN_6f0bd240 callers：0x6f0a43c0/0x6f0a6c70/0x6f0adad0/0x6f0b4d70/0x6f0b6050 渲染前/命中测试分支判定）+新发现两模板消费方定谳（0x6f95cb78={1,4,7} 中列/0x6f95cb84={3,4,5} 中行 xrefs→宿主）+装配体 FUN_6f0bd750 callers 全谱（SetPoint 写方施加侧候选面，E-0140 未决⑤）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0a43c0",
+     "0x6f0a6c70",
+     "0x6f0adad0",
+     "0x6f0b4d70",
+     "0x6f0b6050"
+    ]
+   }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6f95cb78" }
+  },
+  {
+   "tool": "xrefs",
+   "args": { "address": "0x6f95cb84" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0bd750" }
+  }
+ ]
+}

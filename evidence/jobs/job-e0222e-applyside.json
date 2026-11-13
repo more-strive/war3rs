@@ -1,0 +1,24 @@
+{
+ "_comment": "E-0222 线一 render 布局补证刀·E 面——SetPoint 施加侧定谳：FUN_6f0bd8a0 汇编（钉实参寄存器/栈序与 float 性：param_2/param_3 伪码未消费疑点+FUN_6f0ca670(param_4,param_5) 构造实参面）；0x6f09 帧构造带 6 个 bd8a0 caller 体（SetPoint 节点遍历施加方归属+y 符号约定）；分配器 FUN_6f0ca670 体（对象五字段初始化）+高度写辅助 FUN_6f0bd7c0 体（触发体3/4 消费面）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0946d0",
+     "0x6f095300",
+     "0x6f095b20",
+     "0x6f095df0",
+     "0x6f0964a0",
+     "0x6f096610",
+     "0x6f0ca670",
+     "0x6f0bd7c0"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "0x6f0bd8a0" }
+  }
+ ]
+}

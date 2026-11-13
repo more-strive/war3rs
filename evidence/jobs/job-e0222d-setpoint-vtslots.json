@@ -1,0 +1,37 @@
+{
+ "_comment": "E-0222 线一 render 布局补证刀·D 面——SetPoint 写方 FUN_6f0bd8a0（锚点对象分配器 0x6f0ca670 仅有的另一 caller，E-0140 未决⑤ 施加侧）体+callers；负号常数 0x6f95a590 16 字节（XORPS 翻转掩码实证）；5 直调点 .rdata LE 槽位搜索（纯 vtable 派发归属：0x6f0a43c0/0x6f0a6c70/0x6f0adad0/0x6f0b4d70/0x6f0b6050）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f0bd8a0"] }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0bd8a0" }
+  },
+  {
+   "tool": "read_bytes",
+   "args": { "address": "0x6f95a590", "length": 16 }
+  },
+  {
+   "tool": "search_bytes",
+   "args": { "pattern": "c0430a6f", "limit": 20 }
+  },
+  {
+   "tool": "search_bytes",
+   "args": { "pattern": "706c0a6f", "limit": 20 }
+  },
+  {
+   "tool": "search_bytes",
+   "args": { "pattern": "d0da0a6f", "limit": 20 }
+  },
+  {
+   "tool": "search_bytes",
+   "args": { "pattern": "704d0b6f", "limit": 20 }
+  },
+  {
+   "tool": "search_bytes",
+   "args": { "pattern": "50600b6f", "limit": 20 }
+  }
+ ]
+}

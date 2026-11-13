@@ -1,0 +1,45 @@
+{
+ "_comment": "E-0222 线一 render 布局补证刀·C 面——中列/中行合成体 FUN_6f0bd980 体+callers（bc9c0/bca40 derive 路径被调）；5 直调点 callers（0x6f0a43c0/0x6f0a6c70/0x6f0adad0/0x6f0b4d70/0x6f0b6050 归属：vtable 派发面→渲染/命中测试分支）；锚点对象分配器 FUN_6f0ca670 callers（SetPoint 写方施加侧候选，E-0140 未决⑤）；两模板 xref 站点 0x6f0bc9de/0x6f0bca5e 宿主定谳",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": { "addresses": ["0x6f0bd980"] }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0bd980" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0a43c0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0a6c70" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0adad0" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0b4d70" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0b6050" }
+  },
+  {
+   "tool": "procedure_callers",
+   "args": { "procedure": "0x6f0ca670" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f0bc9de" }
+  },
+  {
+   "tool": "resolve_containing_procedure",
+   "args": { "address": "0x6f0bca5e" }
+  }
+ ]
+}

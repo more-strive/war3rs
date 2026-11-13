@@ -1,0 +1,11 @@
+{
+ "_comment": "E-0222 线一 render 布局补证刀——共享驱动 open_binary（Game.dll e04d1716…7b09d0c3a 基准身份，docs/evidence/e0002.md 对合）",
+ "calls": [
+  {
+   "tool": "open_binary",
+   "args": {
+    "path": "D:/code/GameCode/war3rs/testdata/WarcraftIIIFrozenThrone/Game.dll"
+   }
+  }
+ ]
+}

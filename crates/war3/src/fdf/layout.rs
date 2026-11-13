@@ -1,67 +1,66 @@
-//! FDF S2 布局求值层（E-0140+E-0143）——CFramePointRelative 锚点九宫求值原语、
-//! CLayoutFrame 九槽静态契约、求解瀑布四分量求值器与失效环静态语义的纯函数转录。
+//! FDF S2 布局求值层（E-0140+E-0143+E-0222）——锚点九宫求值原语、CLayoutFrame
+//! 九槽静态契约、六求值器精确引擎与失效环静态语义的纯函数转录。
 //!
-//! 证据链（docs/evidence/e0140.md、e0143.md；摘要 `evidence/summaries/
-//! e0140-layout-bridge.txt`、`e0143-solver-quads.txt`；目标 Game.dll sha256
-//! `e04d1716…7b09d0c3a`）：
-//! - **E-0140 事实①**：CFramePointRelative（RTTI 链 → vtable `0x6f95d470`，四槽）
-//!   ＝锚点坐标求值原语。对象 {+0 vtable, +4 相对帧, +8 锚点 id, +0xc offsetX,
-//!   +0x10 offsetY}；槽1 `FUN_6f0ca6d0`(scale)＝X 求值：相对帧(this+4) 虚调
-//!   vt+0x10（矩形 getter，成功填 {c0,c1,c2,c3}）→ 虚调 vt+0x20（Y 基线变换
-//!   选项门）→ 九宫 switch：**列取 id%3**——case 0/3/6（左列）`offsetX×scale+c1`、
-//!   case 1/4/7（中列）`(c3+c1)×0.5+offsetX×scale`、case 2/5/8（右列）
-//!   `offsetX×scale+c3`；槽2 `FUN_6f0ca7d0`(scale)＝Y 求值：**行取 id/3**——
-//!   case 0/1/2（首行）`offsetY×scale+c2`、case 3/4/5（中行）
-//!   `(c2+c0)×0.5+offsetY×scale`、case 6/7/8（末行）`offsetY×scale+c0`。
-//!   任一虚调失败或 id 出 0..8（switch 落穿）→ 哨兵 [`SENTINEL`]。
-//! - **E-0140 事实②**：CLayoutFrame（RTTI 链 → vtable `0x6f95cb54`，九槽）＝
-//!   布局帧接口：矩形四分量 +0x44..+0x50（c0/c1/c2/c3）、有效门 +0x54（0=待
-//!   重算）、宽高因子 +0x58/+0x5c、尺度 +0x60、额外通知门 +0x64。槽0
-//!   `FUN_6f0bd310` 矩形提交+FRAMENODE 位掩码失效分发（ε=2.3841858e-07）；
-//!   槽4 `FUN_6f0bce10` 矩形 getter（+0x54==0 → 返回 0 不上报）＝
-//!   CFramePointRelative vt+0x10 的目标体（0x10/4=槽4，槽位精确对合）；
-//!   槽6/7 `FUN_6f0bce40`/`FUN_6f0bcdf0` 宽/高 getter＝scale(+0x60)×因子；
-//!   槽8 `FUN_6f0b9740` 恒返 0＝vt+0x20 的基线实现（恒不变换）。
-//! - **E-0140 事实③④ + E-0143 事实①②③**：装配体 `FUN_6f0bd750`（清锚点 →
-//!   `FUN_6f0ca670(0,0)`×2 双默认锚挂 +8/+0x28 → `FUN_6f0bd520(this,0xf)`
-//!   FRAMENODE 注册初始关心位 0xf → 条件立即失效）；`FUN_6f0bd630` 惰性插环
-//!   （param≠0 且槽1 求值已成功 → 跳过）；求解瀑布 `FUN_6f0bc910`：param[1]=
-//!   `FUN_6f0bcef0`(c1)、param[0]=`FUN_6f0bc840`(c0)、param[3]=`FUN_6f0bd6d0`(c3)、
-//!   param[2]=`FUN_6f0bdaa0`(c2)，任一分量＝哨兵 → 整体 0（保持无效待重算）；
-//!   四分量求值器四体同构：重入卫兵（this+0x2c 位：bit0=cef0/bit1=bdaa0/
-//!   bit2=d6d0/bit3=bc840，已置位返哨兵，求值后清位——**布局环=重入检测失败**）
-//!   + 锚点显式值优先（四静态锚点模板查显式锚，查到即用）+ 无显式锚 → 对侧
-//!   ±宽高推导（X 对走槽6 宽 getter、Y 对走槽7 高 getter；SetAllPoints=四角
-//!   显式锚全查中不走推导，部分锚=锚定边+尺寸补全）。求值触发＝**拉取式**：
-//!   槽1（`FUN_6f0bd240`）callers=5 直调点 [`EVAL_TRIGGERS`]，无独立每帧遍历泵；
-//!   `0x6f002e00`＝失效环静态初始化桩（环头尾互为按位取反哨兵 + CRT atexit
-//!   注册，E-0143 ②对 E-0140「遍历方候选」的勘误），非遍历方。
+//! 证据链（docs/evidence/e0140.md、e0143.md、e0222.md；摘要 `evidence/summaries/
+//! e0140-layout-bridge.txt`、`e0143-solver-quads.txt`、`e0222-solver-precise.txt`；
+//! 目标 Game.dll sha256 `e04d1716…7b09d0c3a`）：
+//! - **E-0140 事实①**：CFramePointRelative（vtable `0x6f95d470`，四槽）＝锚点坐标
+//!   求值原语。对象 {+0 vtable, +4 相对帧, +8 锚点 id, +0xc offsetX, +0x10
+//!   offsetY}（E-0222③：构造寄存器面 ECX=相对帧/EDX=id）；槽1 `FUN_6f0ca6d0`＝
+//!   X 求值（**列取 id%3，id 选相对帧矩形分量**——E-0222③ 定谳 to=相对帧九宫位）；
+//!   槽2 `FUN_6f0ca7d0`＝Y 求值（行取 id/3）；失败→哨兵 [`SENTINEL`]。
+//! - **E-0140 事实②**：CLayoutFrame（vtable `0x6f95cb54`，九槽）＝布局帧契约
+//!   （矩形 +0x44..+0x50、有效门 +0x54、尺度 +0x60、位掩码失效分发、槽4 矩形
+//!   getter=vt+0x10 目标体、槽8 恒 0 基线门）。
+//! - **E-0222 事实②（六求值器族，E-0143「四分量」升格）**：四边求值器
+//!   `FUN_6f0bcef0`(c1 左列边/bit0)/`FUN_6f0bdaa0`(c2 首行边/bit1)/
+//!   `FUN_6f0bd6d0`(c3 右列边/bit2)/`FUN_6f0bc840`(c0 末行边/bit3) +
+//!   **中列求值器 `FUN_6f0bc9c0`(bit4)/中行求值器 `FUN_6f0bca40`(bit5)**。
+//!   每体：重入卫兵（this+0x2c 位，置位返哨兵、求值后清位——布局环=重入检测
+//!   失败）→ 显式锚查找（[`TEMPLATE_LOOKUP_VAS`]：槽表 **this+8+id×4 按 id 索引
+//!   9 槽**，模板 id 序扫描、**哨兵落穿**继续下一 id，非声明序——E-0222①）→
+//!   无显式锚走 derive：
+//!   * 四边：`bda10(中列/中行值, 对侧边, ±尺寸)`——**cef0 对 d6d0 传 −w、
+//!     bc840 对 bdaa0 传 −h（汇编级：`XORPS XMM0,[0x6f95a590]` 符号位掩码取负+
+//!     栈传参实证）；对偶侧 +w/+h**（E-0222②组合面定谳）；
+//!   * 中列/中行：`bd980(低侧边, 高侧边, +尺寸)`。
+//!   合成体精确三支：[`edge_synth`]（bda10：对侧推导 o+s／中值反射 2m−o／
+//!   半尺寸 m+s/2）与 [`mid_synth`]（bd980：均值 (a+b)/2／a+s/2／b−s/2）。
+//!   瀑布 `FUN_6f0bc910` 只拉四边（c1←cef0、c0←bc840、c3←d6d0、c2←bdaa0）；
+//!   中列/中行仅被四边 derive 与自身模板显式锚消费。
+//! - **E-0222 事实③（SetPoint 写方全链，E-0140 未决⑤闭合）**：施加方四体
+//!   （SetupFrame.cpp [`SETPOINT_APPLIERS`]）遍历 0x1c 节点 {+0 x, +4 y, +8 from,
+//!   +0xc to, …名句柄}，名解析 [`NAME_RESOLVER_VA`]（miss→"cannot find frame to
+//!   bind point to!"）→ 槽写方 [`SETPOINT_WRITER_VA`] `bd8a0(this, slot=**from**,
+//!   relative, id=**to**, x, y, invalidate)`：旧锚注销释放覆写（同 from=后写者
+//!   胜）、**偏移原样写入零符号变换**（无全局 y 翻转；唯二符号站点=095300/0946d0
+//!   写 RIGHT 槽5 时 X 取负的类 setter 约定）。锚点槽表=**9 槽按 from 索引**
+//!   （E-0140 未决⑤槽数勘误：+8..+0x28 含端恰 9）；模板组=own-edge 分组
+//!   （c1 查 from∈{0,3,6} 左列……）。装配体 `FUN_6f0bd750` 默认双锚=槽 0/8、
+//!   id 0/8、(0,0)、relative=装配传入帧（自指→矩形无效门落空→推导回退）。
+//! - **E-0222 事实④（E-0143 未决③闭合）**：槽1（求值编排）5 直调点＝五复合帧
+//!   类对槽1 的覆写（this 调整量 0xb4＝CLayoutFrame 次基子对象）：CModelFrame/
+//!   CBackdropFrame/CChatEditBar 共用 `FUN_6f0a43c0`、CHighlightFrame
+//!   `FUN_6f0a6c70`、CListBox `FUN_6f0adad0`、CChatDisplay `FUN_6f0b4d70`、
+//!   CTextArea `FUN_6f0b6050`——拉取式求值由各复合帧类槽1 在自身流程内完成。
 //!
-//! **四锚点模板内容物（E-0143 未决② 本刀零桥直读收口）**：模板为 0xc 间隔的
-//! 3×dword 锚 id 组——`0x6f95cb90`={0,3,6}（cef0→c1，X 左列锚定边）、
-//! `0x6f95cb9c`={0,1,2}（bdaa0→c2，Y 首行锚定边）、`0x6f95cba8`={2,5,8}
-//! （d6d0→c3，X 右列锚定边）、`0x6f95cbb4`={6,7,8}（bc840→c0，Y 末行锚定边）；
-//! 与九宫列/行分组、瀑布分量映射互证自洽。模板紧邻 CLayoutFrame vtable 之前
-//! 另有两组同形模板（0x6f95cb78={1,4,7} 中列、0x6f95cb84={3,4,5} 中行，
-//! 推测为未证新锚五体中正交轴合成体所消费——消费方归属未证，仅记录）。
+//! **规范求解器=[`SlotQuadEval`]**（from 槽表+六求值器精确引擎，E-0222 语义）。
+//! [`QuadEval`] 为 E-0222 前近似模型**存留兼容**：其模板匹配键=锚位 to（E-0222
+//! 已证匹配键=from 槽），from≠to 的声明在该模型下不与原版语义对齐（E-0216 主菜单
+//! 重叠动因即此建模缺位）——render/frameui.rs 在途消费未迁移，迁移归呈现消费窗；
+//! 新消费一律走 [`SlotQuadEval`]。
 //!
-//! **未证不实现**（沿留未决，见 e0140/e0143 收口注记）：
-//! - 新锚五体 `FUN_6f0bcd10/bcd80/bc9c0/bca40/bda10` 内部算术（E-0143 未决①）：
-//!   显式锚查找到值的求值按九宫原语组合转录、对侧合成按调用形状 ±尺寸 的
-//!   最小闭合式转录并显式标注；模板查找的扫描序（多命中取哪个）未证——按
-//!   声明序首个命中建模；
-//! - 锚对象 +8 id 的 SetPoint from/to 写方归属（E-0140 未决⑤）：按九宫用途
-//!   （id 选择**相对帧**矩形九宫格分量）闭合为 SetPoint anchorTo 槽；
-//! - +0x58/+0x5c 构造初值（尺寸缺省）：因子未提供时推导路径按不可求值（哨兵）
-//!   处理，显式锚路径不受影响；
-//! - vt+0x20 非基线实现（哪类帧覆写为真，E-0140 未决④）：仅转录基线实现与
-//!   已证变换算术；
-//! - c0..c3 端点语义的渲染坐标轴命名（E-0140 未决⑥）：本层按分量号命名。
+//! **未证不实现**（沿留未决，见 e0222/e0140/e0143 收口注记）：
+//! - CFramePointRelative 对 relative==NULL 的行为（bd750 默认锚 relative 非空）；
+//! - 名解析四层作用域（[`NAME_RESOLVER_VA`] 内 09ef40/c8fd0/c8ef0/c90b0）；
+//! - vt+0x20 非基线实现（哪类帧覆写，E-0140 未决④）：仅转录基线实现；
+//! - c0..c3 渲染坐标轴命名（E-0140 未决⑥）：本层按分量号命名；
+//! - +0x58/+0x5c 构造初值（尺寸缺省）：因子未提供时推导路径按不可求值处理。
 
 use crate::fdf::tree::LayoutInputs;
 
 // ─────────────────────────
-// 活档锚常量（vtable/模板/哨兵/失效环）
+// 活档锚常量（vtable/模板/哨兵/失效环/写方链）
 // ─────────────────────────
 
 /// CFramePointRelative vtable VA（RTTI 链定位，E-0140 零桥）。
@@ -87,14 +86,54 @@ pub const LAYOUTFRAME_VTABLE: [u32; 9] = [
     0x6f0b_9740,
 ];
 
-/// 四锚点模板 VA（E-0143 ①模板实参 + 未决② 内容物收口；序=[C1,C2,C3,C0]）。
+/// 四边 own-edge 锚点模板 VA（E-0143 ①模板实参 + E-0222② own-edge 分组定谳；
+/// 序=[C1,C2,C3,C0]）。c1 查 from∈{0,3,6}（own 左列）、c2 查 from∈{0,1,2}
+/// （own 首行）、c3 查 from∈{2,5,8}（own 右列）、c0 查 from∈{6,7,8}（own 末行）。
 pub const EDGE_TEMPLATE_VAS: [u32; 4] = [0x6f95_cb90, 0x6f95_cb9c, 0x6f95_cba8, 0x6f95_cbb4];
-/// 四锚点模板内容物（0xc 间隔 3×dword 锚 id 组；序=[C1,C2,C3,C0]，与
-/// [`EDGE_TEMPLATE_VAS`] 一一对应）。c1={0,3,6} 左列、c2={0,1,2} 首行、
-/// c3={2,5,8} 右列、c0={6,7,8} 末行。
+/// 四边 own-edge 模板内容物（0xc 间隔 3×dword 锚 id 组；序=[C1,C2,C3,C0]）。
 pub const EDGE_TEMPLATE_IDS: [[u32; 3]; 4] = [[0, 3, 6], [0, 1, 2], [2, 5, 8], [6, 7, 8]];
+/// 中列/中行模板 VA（E-0222②：消费方=FUN_6f0bc9c0/FUN_6f0bca40 本体，
+/// xrefs 0x6f0bc9de/0x6f0bca5e∈体内定谳）。序=[MidX, MidY]。
+pub const MID_TEMPLATE_VAS: [u32; 2] = [0x6f95_cb78, 0x6f95_cb84];
+/// 中列/中行模板内容物（MidX={1,4,7} own 中列、MidY={3,4,5} own 中行）。
+pub const MID_TEMPLATE_IDS: [[u32; 3]; 2] = [[1, 4, 7], [3, 4, 5]];
 
-/// 求值失败哨兵 VA（`DAT_6fbba120`，E-0140 四处一致）。**活档复核（本刀）**：
+/// 四边求值器 VA（序=[cef0→c1, bc840→c0, d6d0→c3, bdaa0→c2]＝瀑布序，E-0140④）。
+pub const QUAD_EVALUATOR_VAS: [u32; 4] = [0x6f0b_cef0, 0x6f0b_c840, 0x6f0b_d6d0, 0x6f0b_daa0];
+/// 中列/中行求值器 VA（E-0222②新锚；序=[MidX, MidY]）。
+pub const MID_EVALUATOR_VAS: [u32; 2] = [0x6f0b_c9c0, 0x6f0b_ca40];
+
+/// 边合成体 VA（`FUN_6f0bda10`，四边 derive 共用三支合成，E-0222②）。
+pub const EDGE_SYNTH_VA: u32 = 0x6f0b_da10;
+/// 中值合成体 VA（`FUN_6f0bd980`，callers 恰=[bc9c0, bca40]，E-0222②）。
+pub const MID_SYNTH_VA: u32 = 0x6f0b_d980;
+/// 锚点模板查找体 VA（序=[X=bcd10, Y=bcd80]；槽表 this+8+id×4 扫描，E-0222①）。
+pub const TEMPLATE_LOOKUP_VAS: [u32; 2] = [0x6f0b_cd10, 0x6f0b_cd80];
+/// 浮点符号位掩码常量 VA（cef0/bc840 取负 = `XORPS XMM0,[本址]`，E-0222②汇编）。
+pub const SIGN_MASK_VA: u32 = 0x6f95_a590;
+/// 符号位掩码 16 字节（00000080 ×4，read_bytes 实证）。
+pub const SIGN_MASK_BYTES: [u8; 16] = [
+    0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x80,
+];
+
+/// SetPoint 槽写方 VA（`FUN_6f0bd8a0`＝bd8a0(this, slot=from, relative, id=to,
+/// x, y, invalidate)，偏移原样写入，E-0222③）。
+pub const SETPOINT_WRITER_VA: u32 = 0x6f0b_d8a0;
+/// 槽写方尾 6 字节（`pop edi/esi/ebx; pop ebp; ret 0x18`＝6 栈参调用约定）。
+pub const SETPOINT_WRITER_TAIL: [u8; 6] = [0x5f, 0x5e, 0x5b, 0x5d, 0xc2, 0x18];
+/// CFramePointRelative 分配器 VA（构造：+4 relative←ECX/+8 id←EDX/
+/// +0xc/+0x10 偏移←栈参，E-0222③）。
+pub const ANCHOR_ALLOCATOR_VA: u32 = 0x6f0c_a670;
+/// SetPoint 帧名解析体 VA（四层作用域链未证=E-0222 未决②）。
+pub const NAME_RESOLVER_VA: u32 = 0x6f09_4fb0;
+/// SetupFrame.cpp 施加方四体（节点 0x1c 步进遍历+bd8a0 施加；序=体地址升序）。
+pub const SETPOINT_APPLIERS: [u32; 4] = [0x6f09_5b20, 0x6f09_5df0, 0x6f09_64a0, 0x6f09_6610];
+/// 装配体 VA（`FUN_6f0bd750`：默认双锚=槽 0/8、id 0/8、(0,0)、relative=装配实参）。
+pub const ASSEMBLER_VA: u32 = 0x6f0b_d750;
+/// 默认锚槽位（装配体 bd750 直写 +8/+0x28；id 同槽位）。
+pub const DEFAULT_ANCHOR_SLOTS: [u32; 2] = [0, 8];
+
+/// 求值失败哨兵 VA（`DAT_6fbba120`，E-0140 四处一致）。**活档复核（E-0143 刀）**：
 /// 该 VA 落 .data 虚拟尾（RVA 0xbba120 超出 .data raw 区 0x5f000）＝运行时
 /// 初始化槽，冻结像内无文件字节，证据库亦无值记录——**原哨兵数值未证**
 /// （沿留未决，见 e0140 收口注记）。
@@ -109,12 +148,16 @@ pub const SENTINEL: f32 = f32::NEG_INFINITY;
 /// E-0140 记「FLT_EPSILON」系原档措辞）。
 pub const RECT_EPS: f32 = 2.384_185_8e-7;
 
-// 对象字段偏移（E-0140 ①②③槽体反推布局）。
+// 对象字段偏移（E-0140 ①②③槽体反推布局 + E-0222①③ 槽表/写方实证）。
 /// 锚点计数（装配体清锚点遍历 `this+4`，E-0140 ③）。
 pub const OFF_ANCHOR_COUNT: u32 = 0x4;
-/// 锚点数组首（..+0x28 跨 0x20=8 槽为跨度推断，槽数未证=E-0140 未决⑤）。
+/// 锚点槽表首（**9 槽按锚位 id 索引**：槽 i @ this+8+i×4，+8..+0x28 含端——
+/// E-0222① 定谳，勘 E-0140 未决⑤「0x20/4=8 槽跨度推断」）。
 pub const OFF_ANCHOR_ARRAY: u32 = 0x8;
-/// 四分量重入卫兵位标志（E-0143 ①：bit0=cef0/bit1=bdaa0/bit2=d6d0/bit3=bc840）。
+/// 锚点槽表槽数（id 0..8；E-0222①）。
+pub const ANCHOR_SLOT_COUNT: usize = 9;
+/// 四分量+中列/中行重入卫兵位标志（E-0143 ① + E-0222②：bit0=cef0/bit1=bdaa0/
+/// bit2=d6d0/bit3=bc840/bit4=bc9c0/bit5=bca40）。
 pub const OFF_GUARD_BITS: u32 = 0x2c;
 /// FRAMENODE 链对（+0x3c/+0x40；失效分发遍历头在 +0x40，E-0140 ②③）。
 pub const OFF_FRAMENODE_HEAD: u32 = 0x40;
@@ -146,7 +189,8 @@ pub const MASK_ZERO_SPAN: u32 = 0xf;
 pub const FRAMENODE_FLAGS_OFF: u32 = 0x10;
 /// FRAMENODE 链后继字段偏移（`FUN_6f0bd310` 遍历 node+8；头=帧 +0x40）。
 pub const FRAMENODE_NEXT_OFF: u32 = 0x8;
-/// 装配体 FRAMENODE 注册初始关心位（`FUN_6f0bd520(this,0xf)`，E-0140 ③）。
+/// 装配/槽写方 FRAMENODE 注册初始关心位（bd750/bd8a0 均 `FUN_6f0bd520(…,0xf)`，
+/// E-0140 ③ + E-0222③）。
 pub const FRAMENODE_INITIAL_CARE: u32 = 0xf;
 
 /// 失效环头 VA（`PTR_LOOP_6fb6641c`；插环体 `FUN_6f0bd630` 头插，E-0140 ③）。
@@ -167,8 +211,7 @@ pub const LOOP_INIT_ATEXIT_VA: u32 = 0x6f77_121f;
 pub const LOOP_INIT_ATEXIT_ARG_VA: u32 = 0x6f94_3e70;
 
 /// 拉取式求值触发面：槽1（`FUN_6f0bd240` 求值编排）5 个直接调用点
-/// （E-0143 ③；帧族带即时求值触发，渲染/命中测试消费点先保证布局；
-/// 逐体归属未证=未决③）。
+/// （E-0143 ③；E-0222④ 归属＝五复合帧类槽1 覆写体，见 [`EVAL_TRIGGER_VTABLES`]）。
 pub const EVAL_TRIGGERS: [u32; 5] = [
     0x6f0a_43c0,
     0x6f0a_6c70,
@@ -176,26 +219,43 @@ pub const EVAL_TRIGGERS: [u32; 5] = [
     0x6f0b_4d70,
     0x6f0b_6050,
 ];
+/// 直调点槽1 覆写的 vtable 归属（E-0222④ RTTI 定谳：(类名, vtable 基址,
+/// 覆写体 VA)）。CModelFrame/CBackdropFrame/CChatEditBar 三类共用
+/// `FUN_6f0a43c0`；vtable−4=RTTI COL、COL+4=**this 调整量 0xb4**＝CLayoutFrame
+/// 次基子对象（[`TRIGGER_VTABLE_ADJUSTOR`]）、COL+0xC=TD 绝对 VA、TD+0x8=
+/// ".?AV<类名>@@"。
+pub const EVAL_TRIGGER_VTABLES: [(&'static str, u32, u32); 7] = [
+    ("CModelFrame", 0x6f95_abe0, 0x6f0a_43c0),
+    ("CBackdropFrame", 0x6f95_ad38, 0x6f0a_43c0),
+    ("CChatEditBar", 0x6f98_fdb8, 0x6f0a_43c0),
+    ("CHighlightFrame", 0x6f95_aebc, 0x6f0a_6c70),
+    ("CListBox", 0x6f95_bc54, 0x6f0a_dad0),
+    ("CChatDisplay", 0x6f95_c5c0, 0x6f0b_4d70),
+    ("CTextArea", 0x6f95_c724, 0x6f0b_6050),
+];
+/// 槽1 覆写 vtable 的 RTTI this 调整量（七 vtable 一致=0xb4，E-0222④）。
+pub const TRIGGER_VTABLE_ADJUSTOR: u32 = 0xb4;
 
 // ─────────────────────────
 // 锚点九宫求值原语（E-0140 ①，CFramePointRelative 槽1/槽2）
 // ─────────────────────────
 
 /// 布局矩形四分量（存储序 [c0,c1,c2,c3]＝帧 +0x44/+0x48/+0x4c/+0x50；求解瀑布
-/// param 下标同序）。分量↔边绑定（模板内容物+九宫分组对合）：X 对 {c1,c3}
-/// （c1=左列锚定边、c3=右列锚定边）、Y 对 {c0,c2}（c0=末行锚定边、c2=首行
-/// 锚定边）；渲染坐标轴命名未证（E-0140 未决⑥）。
+/// param 下标同序）。分量↔边绑定（E-0222② own-edge 模板分组+E-0140① 九宫矩阵
+/// 对合）：X 对 {c1,c3}（c1=own 左列锚定边、c3=own 右列锚定边）、Y 对 {c0,c2}
+/// （c0=own 末行锚定边、c2=own 首行锚定边）；渲染坐标轴命名未证（E-0140 未决⑥）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LayoutRect {
     pub c: [f32; 4],
 }
 
-/// 锚点坐标求值（X，槽1 `FUN_6f0ca6d0`）。
+/// 锚点坐标求值（X，槽1 `FUN_6f0ca6d0`）。`id`=锚对象 +8 位＝**SetPoint to**
+/// （相对帧九宫位，E-0222③ 定谳）。
 ///
 /// - `relative=None`：相对帧 vt+0x10 矩形 getter 失败（含槽4 有效门 0）→ 哨兵；
 /// - `gate=None`：vt+0x20 门虚调失败 → 哨兵；`Some(false)`＝基线实现（恒 0，
-///   不变换）；`Some(true)`＝非 0 门（按体反编译：X 对 {c1,c3} 做 −c1 平移，
-///   即以 c1 为基线；非基线实现归属未证=E-0140 未决④）；
+///   不变换）；`Some(true)`＝非 0 门（按体反编译：X 对 {c1,c3} 做 −c1 平移；
+///   非基线实现归属未证=E-0140 未决④）；
 /// - 九宫：列取 `id%3`（0/3/6 左列→offsetX×scale+c1；1/4/7 中列→
 ///   (c3+c1)×0.5+offsetX×scale；2/5/8 右列→offsetX×scale+c3）；id 出 0..8
 ///   （switch 落穿）→ 哨兵。
@@ -319,76 +379,173 @@ pub fn framende_hits(child_care_flags: &[u32], mask: u32) -> impl Iterator<Item 
 }
 
 // ─────────────────────────
-// 四分量求值器（E-0143 ①，求解瀑布 `FUN_6f0bc910` 的被调四体）
+// 求值器族（E-0222 ②）：边合成/中值合成精确三支 + 六分量边
 // ─────────────────────────
 
-/// 四分量键：分量/模板/卫兵位/求值体四位一体绑定。
+/// 边合成体（`FUN_6f0bda10` 逐支转录，E-0222②；m=中列/中行值、o=对侧边、
+/// s=带号尺寸）：
+/// ① m=哨兵 ∧ o 有效 ∧ s≠0 → `o+s`（对侧推导；±尺寸最小闭合式在此支成立）；
+/// ② m、o 均有效 → `2m−o`（对侧边对中值反射）；
+/// ③ m 有效 ∧ o=哨兵 ∧ s≠0 → `m+s/2`（半尺寸）；
+/// 其余（含 s==0 且命中①③条件失败面）→ 哨兵。
+pub fn edge_synth(mid: f32, opposite: f32, signed_size: f32) -> f32 {
+    if mid == SENTINEL {
+        if opposite != SENTINEL && signed_size != 0.0 {
+            return opposite + signed_size;
+        }
+    } else if opposite != SENTINEL {
+        return (mid - opposite) + mid;
+    }
+    if mid != SENTINEL && signed_size != 0.0 {
+        return signed_size * 0.5 + mid;
+    }
+    SENTINEL
+}
+
+/// 中值合成体（`FUN_6f0bd980` 逐支转录，E-0222②；a=低侧边、b=高侧边、
+/// s=尺寸）：双侧有效 → `(a+b)/2`；仅 a ∧ s≠0 → `a+s/2`；仅 b ∧ s≠0 →
+/// `b−s/2`；其余 → 哨兵。
+pub fn mid_synth(a: f32, b: f32, size: f32) -> f32 {
+    if a != SENTINEL {
+        if b != SENTINEL {
+            return (a + b) * 0.5;
+        }
+        if size != 0.0 {
+            return size * 0.5 + a;
+        }
+    }
+    if b != SENTINEL && size != 0.0 {
+        return b - size * 0.5;
+    }
+    SENTINEL
+}
+
+/// 六分量求值边（E-0222②六求值器族；四边=瀑布分量，中列/中行=四边 derive
+/// 与自身模板显式锚消费面）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QuadEdge {
-    /// c1（rect[1]）：X 左列锚定边。模板 `0x6f95cb90`={0,3,6}；卫兵 bit0；
-    /// 求值体 `FUN_6f0bcef0`；无显式锚 → c3 −宽（对侧 `C3`，实参 −w）。
+    /// c1（rect[1]）：own 左列边。模板 `0x6f95cb90`={0,3,6}；卫兵 bit0；
+    /// `FUN_6f0bcef0`；derive= [`edge_synth`]([`QuadEdge::MidX`], C3, **−w**)。
     C1,
-    /// c2（rect[2]）：Y 首行锚定边。模板 `0x6f95cb9c`={0,1,2}；卫兵 bit1；
-    /// 求值体 `FUN_6f0bdaa0`；无显式锚 → c0 +高（对侧 `C0`，实参 +h）。
+    /// c2（rect[2]）：own 首行边。模板 `0x6f95cb9c`={0,1,2}；卫兵 bit1；
+    /// `FUN_6f0bdaa0`；derive= [`edge_synth`]([`QuadEdge::MidY`], C0, **+h**)。
     C2,
-    /// c3（rect[3]）：X 右列锚定边。模板 `0x6f95cba8`={2,5,8}；卫兵 bit2；
-    /// 求值体 `FUN_6f0bd6d0`；无显式锚 → c1 +宽（对侧 `C1`，实参 +w）。
+    /// c3（rect[3]）：own 右列边。模板 `0x6f95cba8`={2,5,8}；卫兵 bit2；
+    /// `FUN_6f0bd6d0`；derive= [`edge_synth`]([`QuadEdge::MidX`], C1, **+w**)。
     C3,
-    /// c0（rect[0]）：Y 末行锚定边。模板 `0x6f95cbb4`={6,7,8}；卫兵 bit3；
-    /// 求值体 `FUN_6f0bc840`；无显式锚 → c2 −高（对侧 `C2`，实参 −h）。
+    /// c0（rect[0]）：own 末行边。模板 `0x6f95cbb4`={6,7,8}；卫兵 bit3；
+    /// `FUN_6f0bc840`；derive= [`edge_synth`]([`QuadEdge::MidY`], C2, **−h**)。
     C0,
+    /// 中列值（非瀑布分量）。模板 `0x6f95cb78`={1,4,7}；卫兵 bit4；
+    /// `FUN_6f0bc9c0`；derive= [`mid_synth`](C1, C3, +w)。
+    MidX,
+    /// 中行值（非瀑布分量）。模板 `0x6f95cb84`={3,4,5}；卫兵 bit5；
+    /// `FUN_6f0bca40`；derive= [`mid_synth`](C0, C2, +h)。
+    MidY,
 }
 
 impl QuadEdge {
-    /// 显式锚查找模板（锚 id 三元组，内容物收口见 [`EDGE_TEMPLATE_IDS`]）。
+    /// own-edge 显式锚查找模板（锚 id 三元组；四边见 [`EDGE_TEMPLATE_IDS`]、
+    /// 中列/中行见 [`MID_TEMPLATE_IDS`]）。
     pub fn template(self) -> [u32; 3] {
-        EDGE_TEMPLATE_IDS[self as usize]
+        match self {
+            QuadEdge::C1 => EDGE_TEMPLATE_IDS[0],
+            QuadEdge::C2 => EDGE_TEMPLATE_IDS[1],
+            QuadEdge::C3 => EDGE_TEMPLATE_IDS[2],
+            QuadEdge::C0 => EDGE_TEMPLATE_IDS[3],
+            QuadEdge::MidX => MID_TEMPLATE_IDS[0],
+            QuadEdge::MidY => MID_TEMPLATE_IDS[1],
+        }
     }
 
-    /// 模板 VA。
+    /// 模板 VA（四边见 [`EDGE_TEMPLATE_VAS`]、中列/中行见 [`MID_TEMPLATE_VAS`]）。
     pub fn template_va(self) -> u32 {
-        EDGE_TEMPLATE_VAS[self as usize]
+        match self {
+            QuadEdge::C1 => EDGE_TEMPLATE_VAS[0],
+            QuadEdge::C2 => EDGE_TEMPLATE_VAS[1],
+            QuadEdge::C3 => EDGE_TEMPLATE_VAS[2],
+            QuadEdge::C0 => EDGE_TEMPLATE_VAS[3],
+            QuadEdge::MidX => MID_TEMPLATE_VAS[0],
+            QuadEdge::MidY => MID_TEMPLATE_VAS[1],
+        }
     }
 
-    /// 重入卫兵位（this+0x2c）。
+    /// 求值器体 VA（[`QUAD_EVALUATOR_VAS`]/[`MID_EVALUATOR_VAS`]）。
+    pub fn evaluator_va(self) -> u32 {
+        match self {
+            QuadEdge::C1 => QUAD_EVALUATOR_VAS[0],
+            QuadEdge::C0 => QUAD_EVALUATOR_VAS[1],
+            QuadEdge::C3 => QUAD_EVALUATOR_VAS[2],
+            QuadEdge::C2 => QUAD_EVALUATOR_VAS[3],
+            QuadEdge::MidX => MID_EVALUATOR_VAS[0],
+            QuadEdge::MidY => MID_EVALUATOR_VAS[1],
+        }
+    }
+
+    /// 重入卫兵位（this+0x2c；bit0..bit3=四边、bit4/5=中列/中行，E-0143①+
+    /// E-0222②）。
     pub fn guard_bit(self) -> u32 {
         match self {
             QuadEdge::C1 => 1 << 0,
             QuadEdge::C2 => 1 << 1,
             QuadEdge::C3 => 1 << 2,
             QuadEdge::C0 => 1 << 3,
+            QuadEdge::MidX => 1 << 4,
+            QuadEdge::MidY => 1 << 5,
         }
     }
 
-    /// 轴：true=X（对侧推导走槽6 宽 getter）、false=Y（槽7 高 getter）。
+    /// 轴：true=X（宽 getter/模板列族）、false=Y（高 getter/模板行族）。
     pub fn is_x(self) -> bool {
-        matches!(self, QuadEdge::C1 | QuadEdge::C3)
+        matches!(self, QuadEdge::C1 | QuadEdge::C3 | QuadEdge::MidX)
     }
 
-    /// 对侧分量（推导对偶；X 对 {C1,C3}、Y 对 {C0,C2}）。
+    /// 对侧边分量（X 对 {C1,C3}、Y 对 {C0,C2}；Mid→自身，不参与 derive 对偶）。
     pub fn opposite(self) -> QuadEdge {
         match self {
             QuadEdge::C1 => QuadEdge::C3,
             QuadEdge::C2 => QuadEdge::C0,
             QuadEdge::C3 => QuadEdge::C1,
             QuadEdge::C0 => QuadEdge::C2,
+            QuadEdge::MidX => QuadEdge::MidX,
+            QuadEdge::MidY => QuadEdge::MidY,
         }
     }
 
-    /// 无显式锚时的对侧合成符号（求值体实参形状：cef0=−w、d6d0=+w、
-    /// bdaa0=+h、bc840=−h；合成内部算术未证=E-0143 未决①，取最小闭合式）。
+    /// 本边的 derive 路径中值边（四边→中列/中行；Mid→自身）。
+    pub fn mid(self) -> QuadEdge {
+        match self {
+            QuadEdge::C1 | QuadEdge::C3 => QuadEdge::MidX,
+            QuadEdge::C0 | QuadEdge::C2 => QuadEdge::MidY,
+            QuadEdge::MidX | QuadEdge::MidY => self,
+        }
+    }
+
+    /// 本边 derive 路径的对偶边（MidX 低侧=C1 高侧=C3；MidY 低侧=C0 高侧=C2；
+    /// 四边=opposite）。
+    pub fn derive_pair(self) -> (QuadEdge, QuadEdge) {
+        match self {
+            QuadEdge::MidX => (QuadEdge::C1, QuadEdge::C3),
+            QuadEdge::MidY => (QuadEdge::C0, QuadEdge::C2),
+            other => (other.opposite(), other),
+        }
+    }
+
+    /// 无显式锚时本边的带号尺寸（求值器实参形状：cef0=−w、d6d0=+w、
+    /// bdaa0=+h、bc840=−h；E-0222②汇编级定谳，符号位掩码取负+栈传参）。
     pub fn derive_sign(self) -> f32 {
         match self {
             QuadEdge::C1 | QuadEdge::C0 => -1.0,
             QuadEdge::C3 | QuadEdge::C2 => 1.0,
+            QuadEdge::MidX | QuadEdge::MidY => 1.0,
         }
     }
 }
 
-/// 显式锚点（CFramePointRelative 转录模型：{+8 锚位 id, +0xc/+0x10 偏移,
-/// +4 相对帧}）。`anchor` 为**相对帧**九宫格锚位（id 选择相对矩形分量——按
-/// 九宫用途闭合为 SetPoint anchorTo 槽，写方未证=E-0140 未决⑤）；
-/// `relative`＝相对帧槽4 矩形 getter 结果（`None`=无效/失败→该锚求值=哨兵）。
+/// 显式锚点（CFramePointRelative 转录模型：{+4 相对帧矩形, +8 锚位 id, +0xc/
+/// +0x10 偏移}）。`anchor`＝**SetPoint to**（相对帧九宫位，E-0222③ 定谳）；
+/// `relative`＝相对帧槽4 矩形 getter 结果（`None`=无效/失败→该锚求值=哨兵，
+/// 模板扫描落穿继续）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AnchorBinding {
     pub anchor: u32,
@@ -396,8 +553,160 @@ pub struct AnchorBinding {
     pub relative: Option<LayoutRect>,
 }
 
-/// 四分量求值输入（最小充分模型）：显式锚点表 + 宽高因子（+0x58/+0x5c，
-/// 构造初值未证故 `Option`——`None` 时该轴推导不可求值）+ 尺度（+0x60）。
+/// 规范六求值器引擎输入（E-0222 语义）：**槽表 [Option; 9] 按锚位 id 索引**
+/// （槽 i = SetPoint `from` 写入位，bd8a0 `this+8+slot×4` 转录）+ 宽高因子
+/// （+0x58/+0x5c，构造初值未证故 `Option`）+ 尺度（+0x60）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlotQuadEval {
+    pub slots: [Option<AnchorBinding>; ANCHOR_SLOT_COUNT],
+    pub width_factor: Option<f32>,
+    pub height_factor: Option<f32>,
+    pub scale: f32,
+}
+
+impl SlotQuadEval {
+    /// 从 E-0116 定义树布局输入构造：SetPoint 序列按 **from 槽写入**（同 from
+    /// 后写者胜＝bd8a0 旧锚注销释放覆写语义，E-0222③）；`anchor` 取 anchor_to、
+    /// 偏移取 x/y（f64→f32，原对象 +0xc/+0x10 float，**y 原样写入零变换**）；
+    /// 名字由 `resolve` 解析为相对帧矩形（原版施加方名解析=
+    /// [`NAME_RESOLVER_VA`]，四层作用域未证=E-0222 未决②，此处调用方闭包）。
+    /// `from ≥ 9` 的声明在解析层不可达（锚名表 0..9），越界按丢弃登记。
+    /// `set_all_points` 旗标不在此层消费：声明→四角锚的施加侧写方未证
+    /// （E-0140 未决⑤沿留——bd8a0/施加方四体均未见 SetAllPoints 处理），求值
+    /// 侧四角全查中语义由槽表自身表达（from 0/2/6/8 恰入四边模板组）。
+    pub fn from_layout_inputs(
+        inputs: &LayoutInputs,
+        scale: f32,
+        resolve: impl Fn(&str) -> Option<LayoutRect>,
+    ) -> Self {
+        let mut slots = [const { None }; ANCHOR_SLOT_COUNT];
+        for p in &inputs.points {
+            let slot = p.anchor_from;
+            if slot < ANCHOR_SLOT_COUNT {
+                slots[slot] = Some(AnchorBinding {
+                    anchor: p.anchor_to as u32,
+                    offset: [p.x as f32, p.y as f32],
+                    relative: resolve(&p.name),
+                });
+            }
+        }
+        Self {
+            slots,
+            width_factor: inputs.width.map(|v| v as f32),
+            height_factor: inputs.height.map(|v| v as f32),
+            scale,
+        }
+    }
+
+    /// 求解瀑布（`FUN_6f0bc910`）：c1←cef0、c0←bc840、c3←d6d0、c2←bdaa0
+    /// （调用序照录；卫兵逐体清位＝跨调用共享等价）；任一分量＝哨兵 → `None`
+    /// （整体 0，保持无效待重算）。
+    pub fn solve(&self) -> Option<LayoutRect> {
+        let mut guard = 0u32;
+        let c1 = self.eval(&mut guard, QuadEdge::C1);
+        if c1 == SENTINEL {
+            return None;
+        }
+        let c0 = self.eval(&mut guard, QuadEdge::C0);
+        if c0 == SENTINEL {
+            return None;
+        }
+        let c3 = self.eval(&mut guard, QuadEdge::C3);
+        if c3 == SENTINEL {
+            return None;
+        }
+        let c2 = self.eval(&mut guard, QuadEdge::C2);
+        if c2 == SENTINEL {
+            return None;
+        }
+        Some(LayoutRect {
+            c: [c0, c1, c2, c3],
+        })
+    }
+
+    /// 单分量求值（六体可独立调用；卫兵状态独立起算）。
+    pub fn evaluate(&self, edge: QuadEdge) -> f32 {
+        let mut guard = 0u32;
+        self.eval(&mut guard, edge)
+    }
+
+    /// 求值器单体转录（六体同构骨架，E-0222②）：① 重入卫兵——已置位返哨兵，
+    /// 置位进入；② 显式锚查找（[`TEMPLATE_LOOKUP_VAS`] 语义：模板 id 序扫槽表、
+    /// 槽空跳过、**求值哨兵落穿**继续下一 id——E-0222①）；③ 无显式锚→derive：
+    /// 四边=[`edge_synth`]([`QuadEdge::mid`](), 对侧, ±尺寸)（X 走槽6 宽、Y 走
+    /// 槽7 高；cef0/bc840 实参取负＝[`SIGN_MASK_VA`] 符号位翻转转录）；中列/
+    /// 中行=[`mid_synth`](低侧, 高侧, +尺寸)；④ 清位返回。
+    fn eval(&self, guard: &mut u32, edge: QuadEdge) -> f32 {
+        let bit = edge.guard_bit();
+        if (*guard & bit) != 0 {
+            return SENTINEL;
+        }
+        *guard |= bit;
+        let mut value = self.explicit_lookup(edge);
+        if value == SENTINEL {
+            let factor = if edge.is_x() {
+                self.width_factor
+            } else {
+                self.height_factor
+            };
+            // 因子未提供（+0x58/+0x5c 构造初值未证）＝该轴 derive 不可求值。
+            let Some(factor) = factor else {
+                *guard &= !bit;
+                return SENTINEL;
+            };
+            let size = extent(self.scale, factor);
+            value = match edge {
+                QuadEdge::C1 | QuadEdge::C2 | QuadEdge::C3 | QuadEdge::C0 => {
+                    let mid = self.eval(guard, edge.mid());
+                    let opp = self.eval(guard, edge.opposite());
+                    edge_synth(mid, opp, edge.derive_sign() * size)
+                }
+                QuadEdge::MidX | QuadEdge::MidY => {
+                    let (lo, hi) = edge.derive_pair();
+                    let a = self.eval(guard, lo);
+                    let b = self.eval(guard, hi);
+                    mid_synth(a, b, size)
+                }
+            };
+        }
+        *guard &= !bit;
+        value
+    }
+
+    /// 显式锚查找（`FUN_6f0bcd10`/`FUN_6f0bcd80` 逐行转录，E-0222①）：按模板
+    /// id 序扫 [`SlotQuadEval::slots`]；槽空跳过；命中槽按轴走 [`anchor_x`]/
+    /// [`anchor_y`]（门=基线实现，槽8 恒 0=`Some(false)`）；**求值=哨兵落穿**
+    /// 继续下一模板 id；全落穿返哨兵（derive 接管）。
+    fn explicit_lookup(&self, edge: QuadEdge) -> f32 {
+        for slot in edge.template() {
+            let Some(b) = self.slots.get(slot as usize).and_then(|s| s.as_ref()) else {
+                continue;
+            };
+            let v = if edge.is_x() {
+                anchor_x(b.anchor, b.offset[0], self.scale, b.relative, Some(false))
+            } else {
+                anchor_y(b.anchor, b.offset[1], self.scale, b.relative, Some(false))
+            };
+            if v != SENTINEL {
+                return v;
+            }
+        }
+        SENTINEL
+    }
+}
+
+// ─────────────────────────
+// 旧近似求解器（E-0222 前建模，存留兼容 frameui.rs 在途消费）
+// ─────────────────────────
+
+/// **已证伪标注（E-0222）**：本类型为 E-0143 时期近似模型——其显式锚匹配键=
+/// [`AnchorBinding::anchor`]（SetPoint to），而 E-0222①③ 已证匹配键=**from 槽**
+/// （own-edge 模板组）且 from≠to 为常态（MainMenu SP 链 from=2/to=8）。from≠to
+/// 声明在本模型下不与原版语义对齐（E-0216 主菜单垂直重叠动因即此缺位）。
+/// 字段形状冻结兼容 `render/frameui.rs` 在途消费（本刀不触该文件），迁移到
+/// [`SlotQuadEval`] 归呈现消费窗；新消费禁用本类型。
+///
+/// 四分量求值输入（近似模型）：显式锚点表 + 宽高因子 + 尺度。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct QuadEval {
     pub anchors: Vec<AnchorBinding>,
@@ -407,11 +716,9 @@ pub struct QuadEval {
 }
 
 impl QuadEval {
-    /// 从 E-0116 定义树布局输入构造：SetPoint 序列按声明序入锚点表（锚位取
-    /// anchor_to、偏移取 x/y——f64→f32，原对象 +0xc/+0x10 为 float；名字由
-    /// `resolve` 解析为相对帧矩形，名字作用域解析未证（E-0116 未决），只做
-    /// 字面映射）。`set_all_points` 旗标不在此层消费：声明→四角锚的施加侧
-    /// 写方未证（E-0140 未决⑤），四角全查中的求值侧优先级由锚点表自身表达。
+    /// （近似模型构造器；规范路径=[`SlotQuadEval::from_layout_inputs`]。）
+    /// SetPoint 序列按声明序入锚点表，`anchor` 取 anchor_to——**与 E-0222③
+    /// from/to 施加语义不符**（无 from 槽信息，见类型级证伪标注）。
     pub fn from_layout_inputs(
         inputs: &LayoutInputs,
         scale: f32,
@@ -434,8 +741,8 @@ impl QuadEval {
         }
     }
 
-    /// 求解瀑布（`FUN_6f0bc910`）：c1←cef0、c0←bc840、c3←d6d0、c2←bdaa0
-    /// （调用序照录）；任一分量＝哨兵 → `None`（整体 0，保持无效待重算）。
+    /// （近似模型求解；规范路径=[`SlotQuadEval::solve`]。瀑布序照录，语义面=
+    /// E-0143 时期「±尺寸最小闭合式」建模，含上列证伪标注。）
     pub fn solve(&self) -> Option<LayoutRect> {
         let mut guard = 0u32;
         let c1 = self.eval_edge(&mut guard, QuadEdge::C1);
@@ -459,17 +766,14 @@ impl QuadEval {
         })
     }
 
-    /// 单分量求值（四体可独立调用；卫兵状态独立起算）。
+    /// （近似模型单分量求值。）
     pub fn evaluate(&self, edge: QuadEdge) -> f32 {
         let mut guard = 0u32;
         self.eval_edge(&mut guard, edge)
     }
 
-    /// 四分量求值器单体转录（`FUN_6f0bcef0`/`bc840`/`bd6d0`/`bdaa0` 同构）：
-    /// ① 重入卫兵——已置位返哨兵，置位进入；② 显式锚查找（模板 id 组命中
-    /// 即用，按九宫原语求值；求值失败=哨兵，与未中同形走推导）；③ 无显式锚
-    /// →对侧±尺寸推导（槽6/7 getter；对侧=哨兵〔含对侧再入本分量=布局环〕
-    /// 则哨兵）；④ 清位返回。
+    /// 近似模型单体（E-0143 建模：显式锚匹配键=to；derive=对侧±尺寸最小闭合式，
+    /// 无中列/中行反射/半尺寸支）。保留原实现不动（证伪面，见类型级标注）。
     fn eval_edge(&self, guard: &mut u32, edge: QuadEdge) -> f32 {
         let bit = edge.guard_bit();
         if (*guard & bit) != 0 {
@@ -483,7 +787,6 @@ impl QuadEval {
             } else {
                 self.height_factor
             };
-            // 因子未提供（+0x58/+0x5c 构造初值未证）＝该轴推导不可求值。
             let Some(factor) = factor else {
                 *guard &= !bit;
                 return SENTINEL;
@@ -500,11 +803,7 @@ impl QuadEval {
         value
     }
 
-    /// 显式锚查找（`FUN_6f0bcd10`/`FUN_6f0bcd80` 契约面：`(&模板,3)` 按模板
-    /// id 组在锚点数组中查显式锚点值）。扫描序未证——按声明序首个命中建模
-    /// （E-0143 未决①沿留）；求值：X 分量走 [`anchor_x`]、Y 分量走
-    /// [`anchor_y`]，门=基线实现（槽8 恒 0，`Some(false)`），scale 传帧自身
-    /// +0x60（传值方在未取证五体内，最小闭合选择）。
+    /// 近似模型显式锚查找（匹配键=to，已证伪面——原版匹配键=from 槽）。
     fn explicit_anchor(&self, edge: QuadEdge) -> f32 {
         for a in &self.anchors {
             if edge.template().contains(&a.anchor) {

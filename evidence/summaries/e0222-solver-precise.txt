@@ -1,0 +1,227 @@
+# E-0222 render 布局补证：四分量求值器精确算术逐体+第六求值器+SetPoint 写方全链（桥侧摘要）
+# 源 raw: evidence\raw\out-20261113022323-e0222a-solver-precise-dtgu.json   sha256 4818362cd614095ed59fd6625d1a552595860853d0cba8497e3942ca69da1a27
+# 源 raw: evidence\raw\out-20261113022324-e0222b-triggers-templates-17fw.json sha256 338a44ebe1236882257469abf27f257f15a914bc1b7b92a4cc56b21a7a85b9a6
+# 源 raw: evidence\raw\out-20261113023001-e0222c-midsynth-writers-mgdd.json  sha256 48879ea11ab270b82c5508b40c12b76a5458f397ca8268de53bd5dc3bb837362
+# 源 raw: evidence\raw\out-20261113023536-e0222d-setpoint-vtslots-etrv.json  sha256 2c3231096b4150c3b534e654ccd33a274d318e6945a4937f317f51677d9db903
+# 源 raw: evidence\raw\out-20261113023929-e0222e-applyside-gdvs.json        sha256 401b1803a50d78b36fe0f8b6495922d13a12e7b8ce367307c042005143a72539
+# 源 raw: evidence\raw\out-20261113025229-e0222f-tail-v223.json            sha256 26fb506584101cbfe245d95f14d26199829a029157b78b67540b2f87d5e436da
+# 零桥探针: evidence\parsers\probe_e0222_vtable_slots.py（.out 为登记输出；RTTI 法校准对=e0083 COL 0x6fa6f0f4→TD 0x6fb7d214）
+# 目标: Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a（e0002 基准，逐份 subject 断言）
+# 共享驱动: D:\tools\rea-snapshots spool 热桥；job 定义 evidence\jobs\job-e0222-{open,a..f}*.json
+
+== A 面（job-e0222a）：求值器族六体+关键汇编 ==
+
+-- 0x6f0bcd10（X 锚点模板查找）伪码（全）--
+float10 FUN_6f0bcd10(int param_1,int param_2)
+{
+  int *piVar1; int in_ECX; int iVar2; float10 fVar3;
+  iVar2 = 0;
+  if (0 < param_2) {
+    do {
+      piVar1 = *(int **)(in_ECX + 8 + *(int *)(param_1 + iVar2 * 4) * 4);
+      if (piVar1 != (int *)0x0) {
+        fVar3 = (float10)(**(code **)(*piVar1 + 4))(*(undefined4 *)(in_ECX + 0x60));
+        if ((float)fVar3 != DAT_6fbba120) return (float10)(float)fVar3;
+      }
+      iVar2++;
+    } while (iVar2 < param_2);
+  }
+  return (float10)DAT_6fbba120;
+}
+[定谳] 锚点槽表=**按锚位 id 索引**：槽 i @ this+8+i×4（9 槽 id 0..8，+8..+0x28 含端=0x20
+跨 9 dword——E-0140 未决⑤「槽数」定谳=恰好 9）。扫描序=**模板 id 组顺序**（如 c1 组
+{0,3,6} 先试槽 0 再 3 再 6），非声明序；槽空跳过；命中槽虚调锚对象 **vt+4（槽1=X 求值）**
+实参=帧尺度 this+0x60；结果==哨兵→继续下一模板 id（落穿）；全哨兵→返回哨兵→求值器走推导。
+bcd80 同体，虚调 **vt+8（槽2=Y 求值）**。
+
+-- 0x6f0bda10（边合成体，四边求值器共用）伪码（全）--
+float10 FUN_6f0bda10(float param_1,float param_2,float param_3)
+{
+  if (param_1 == DAT_6fbba120) {
+    if ((param_2 != DAT_6fbba120) && (param_3 != 0.0)) return param_2 + param_3;
+  }
+  else if (param_2 != DAT_6fbba120) {
+    return (param_1 - param_2) + param_1;
+  }
+  if ((param_1 != DAT_6fbba120) && (param_3 != 0.0)) return param_3 * 0.5 + param_1;
+  return DAT_6fbba120;
+}
+[定谳] bda10(m, o, s)（m=中列/中行求值结果, o=对侧边, s=±尺寸）三支：
+  ① m=哨兵∧o 有效∧s≠0 → o+s（对侧推导，±尺寸最小闭合式在此支成立）；
+  ② m 有效∧o 有效 → 2m−o（对侧边对中值反射）；
+  ③ m 有效∧o=哨兵∧s≠0 → m+s/2（中值±半尺寸）；
+  其余 → 哨兵。
+
+-- 0x6f0bd980（中列/中行合成体）伪码（全）--
+float10 FUN_6f0bd980(float param_1,float param_2,float param_3)
+{
+  if (param_1 != DAT_6fbba120) {
+    if (param_2 != DAT_6fbba120) return (param_1 + param_2) * 0.5;
+    if (param_3 != 0.0) return param_3 * 0.5 + param_1;
+  }
+  if ((param_2 != DAT_6fbba120) && (param_3 != 0.0)) return param_2 - param_3 * 0.5;
+  return DAT_6fbba120;
+}
+[定谳] bd980(a, b, s)（a=低侧边, b=高侧边, s=尺寸）：双侧→(a+b)/2；仅 a→a+s/2；
+仅 b→b−s/2；全哨→哨兵。callers（procedure_callers）恰= [0x6f0bc9c0, 0x6f0bca40]。
+
+-- 0x6f0bc9c0（**第六求值器：X 中列**）伪码（全）--
+float10 FUN_6f0bc9c0(void)
+{
+  int *in_ECX; ... float local_8;
+  if ((in_ECX[0xb] & 0x10U) != 0) return (float10)DAT_6fbba120;
+  in_ECX[0xb] = in_ECX[0xb] | 0x10;
+  fVar1 = (float10)FUN_6f0bcd10(&DAT_6f95cb78,3);
+  local_8 = (float)fVar1;
+  if (local_8 == DAT_6fbba120) {
+    fVar1 = (float10)(**(code **)(*in_ECX + 0x18))();   // 槽6 宽 getter
+    fVar3 = (float)fVar1;                                // +w 不取负
+    fVar1 = (float10)FUN_6f0bd6d0(fVar3);                // c3
+    fVar2 = (float)fVar1;
+    fVar1 = (float10)FUN_6f0bcef0(fVar2);                // c1
+    fVar1 = (float10)FUN_6f0bd980((float)fVar1,fVar2,fVar3); // bd980(c1,c3,+w)
+    local_8 = (float)fVar1;
+  }
+  in_ECX[0xb] = in_ECX[0xb] & 0xffffffef;
+  return (float10)local_8;
+}
+[定谳] **守卫 bit4（0x10）**；模板 **0x6f95cb78={1,4,7}（X 中列）消费方=本体**
+（xref 0x6f0bc9de∈本体，resolve_containing_procedure=FUN_6f0bc9c0 实证）；derive:
+bd980(cef0(), d6d0(), +w)。
+
+-- 0x6f0bca40（**第七求值器：Y 中行**）伪码（derive 段）--
+  守卫 bit5（0x20）；模板 FUN_6f0bcd80(&DAT_6f95cb84,3)——**0x6f95cb84={3,4,5}（Y 中行）
+  消费方=本体**（xref 0x6f0bca5e∈本体，resolve_containing_procedure=FUN_6f0bca40 实证）；
+  derive: h=vt+0x1c；fVar1=FUN_6f0bdaa0(h)（c2）；fVar2=c2；fVar1=FUN_6f0bc840(fVar2)
+  （c0）；FUN_6f0bd980(fVar1,fVar2,fVar3)＝bd980(c0,c2,+h)。
+[定谳] 两「正交轴分量体」疑点（E-0143 收口注记新发现两则①）定谳=**中列/中行求值器**，
+E-0143 未决①「新锚五体」实为**七求值器族**（六分量面 c1/c0/c3/c2/midX/midY——瀑布
+FUN_6f0bc910 只取四边，中列/中行仅被四边求值器的 derive 路径与模板显式锚消费）。
+
+-- 汇编定谳（procedure_assembly 0x6f0bcef0 / 0x6f0bc840 全文在 raw）--
+* cef0（c1）: 卫兵 `TEST AL,0x1`；`PUSH 3; PUSH 0x6f95cb90; CALL bcd10`；哨兵比较
+  `UCOMISS [0x6fbba120]`；derive: vt+0x18 宽 → **`XORPS XMM0, xmmword ptr [0x6f95a590]`**
+  （read_bytes 0x6f95a590 16B = 00000080×4 = 浮点符号位掩码 → **指令级取负 −w**）→
+  `MOVSS [ESP],XMM0; CALL d6d0`（**−w 真实栈传参**，d6d0 伪码签名弃参）；d6d0 结果压栈
+  → CALL bc9c0；bc9c0 结果压栈 → `CALL bda10`，栈序=[bc9c0 结果, d6d0 结果, −w]＝
+  **bda10(mid, c3, −w)**。
+* bc840（c0）: 同构，卫兵 `TEST AL,0x8`；模板 0x6f95cbb4；vt+0x1c 高 → 同一
+  XORPS 掩码取负 → −h 栈传 CALL bdaa0 → CALL bca40 → **bda10(mid, c2, −h)**。
+* [E-0143 未决① 组合面定谳] **cef0 对 d6d0 传 −w、bc840 对 bdaa0 传 −h 为真**
+  （取负发生在调用方，指令级 XORPS 符号位翻转+栈传参字节实证）；对偶 d6d0 对 cef0
+  传 +w、bdaa0 对 bc840 传 +h（e141a raw 伪码在档：fVar3 不取负直接压栈）。
+
+== B 面（job-e0222b）：5 直调点体+xrefs+bd750 callers ==
+
+-- 五体伪码（全在 raw；形状摘录）--
+FUN_6f0a43c0: iVar1=FUN_6f0bd240(); if(!iVar1) return 0;
+              (*(this−0xb4) 的 vt+0xe4)(); return 1;
+FUN_6f0a6c70: FUN_6f0bd240(); 成功→填 4×int{0,0,0,0} 矩形出参族…（raw 全文）
+FUN_6f0adad0: h=vt+0x1c(); FUN_6f0bd7c0(h); FUN_6f0bd240(); 成功→FUN_6f0adbb0(); return 1
+FUN_6f0b4d70: f=(*(this[0x54]+0xb4) vt+0x1c)(); if(f==0){f=vt+0x1c(); FUN_6f0bd7c0(f);}
+              FUN_6f0bd240(); 成功→FUN_6f0b4df0(); return 1
+FUN_6f0b6050: *(this+0x170)=1; *(this+0x16c)=1; FUN_6f0bd240(); return;
+-- procedure_callers 五者全= []（零直调 caller＝纯 vtable 派发）--
+
+-- xrefs（两模板）--
+xrefs(0x6f95cb78) = ["0x6f0bc9de"]；xrefs(0x6f95cb84) = ["0x6f0bca5e"]
+resolve_containing_procedure: 0x6f0bc9de→FUN_6f0bc9c0；0x6f0bca5e→FUN_6f0bca40。
+
+-- procedure_callers(0x6f0bd750) = 86 站 --
+0x6f095b20/0x6f0964a0/0x6f096610/0x6f095df0/0x6f0946d0（SetupFrame.cpp 施加带）+
+0x6f0abdc0/0x6f0ac360/0x6f0ae290/0x6f0b2010/0x6f0b37d0/0x6f0b9e30/0x6f0bba40/0x6f0bbe50/
+0x6f0bc130/0x6f0be5a0/0x6f0be850/0x6f0c1730/0x6f0c9630/0x6f0c98a0/0x6f0ca020/0x6f0ca0f0/
+0x6f0ca1d0 + 0x6f28xxxx~0x6f3cxxxx 屏幕构造带全谱（raw 全列表）。
+
+== B+ 零桥 RTTI 归属（probe_e0222_vtable_slots.py）==
+search_bytes LE 定位（job-e0222d）：0x6f0a43c0→.rdata 0x6f95abe4/0x6f95ad3c/0x6f98fdbc；
+0x6f0a6c70→0x6f95aec0；0x6f0adad0→0x6f95bc58；0x6f0b4d70→0x6f95c5c4；0x6f0b6050→0x6f95c728。
+回扫 vtable 基址+COL 解码（COL+4=**this 调整量 0xb4＝CLayoutFrame 次基子对象**、COL+0xC=
+TD 绝对 VA、TD+0x8=".?AV..."）：
+  FUN_6f0a43c0 ＝ 槽1 覆写 @ **CModelFrame**(0x6f95abe0) / **CBackdropFrame**(0x6f95ad38)
+                 / **CChatEditBar**(0x6f98fdb8)（三类共用同一覆写体）
+  FUN_6f0a6c70 ＝ 槽1 覆写 @ **CHighlightFrame**(0x6f95aebc)
+  FUN_6f0adad0 ＝ 槽1 覆写 @ **CListBox**(0x6f95bc54)
+  FUN_6f0b4d70 ＝ 槽1 覆写 @ **CChatDisplay**(0x6f95c5c0)
+  FUN_6f0b6050 ＝ 槽1 覆写 @ **CTextArea**(0x6f95c724)
+[定谳] **5 直调点＝五个复合帧类对 CLayoutFrame 槽1（求值编排 FUN_6f0bd240）的覆写**——
+「求值+类特定附加步」（虚调槽57/矩形出参/高度预置 bd7c0+重施加锚 adbb0/b4df0/置位
+0x16c/0x170）。E-0143 未决③闭合（逐体+派发面+类名）；「渲染 vs 命中测试」的语义分派
+不再是一层分支——求值由各复合帧槽1 在自身流程内拉取。
+
+== C/D 面：SetPoint 写方全链（E-0140 未决⑤闭合）==
+
+-- 0x6f0ca670（CFramePointRelative 分配器）伪码（全）--
+void FUN_6f0ca670(undefined4 param_1,undefined4 param_2)
+{
+  puVar1 = FUN_6f04d150(0,".?AVCFramePointRelative@@"@0x6fb7cc9c,0xfffffffe);
+  if (puVar1) { *puVar1=CFramePointRelative::vftable; puVar1[1]=in_ECX; puVar1[2]=in_EDX;
+                puVar1[3]=param_1; puVar1[4]=param_2; }
+}
+[定谳] {+0 vftable, +4 relative←**ECX**, +8 id←**EDX**, +0xc offsetX←param_1,
++0x10 offsetY←param_2}——构造实参寄存器面（E-0140① 对象布局对合）。
+
+-- 0x6f0bd8a0（锚点槽写方＝CLayoutFrame::SetPoint 施加原语）汇编关键行（全文在 raw）--
+  EBX=[EBP+8]（slot）; EDI=ECX（this）; ESI=[EDI+EBX*4+8]（旧锚）
+  旧锚非空→vt+0xc（相对帧 getter）非 0→FUN_6f0bdd20(rel,this)（注销）→FUN_6f0ca5b0(old)（释放）
+  ECX=[EBP+0xc]（relative）; EDX=[EBP+0x10]（id）; MOVSS [ESP],[EBP+0x14]（offsetX）;
+  MOVSS [ESP+4],[EBP+0x18]（offsetY）; CALL 0x6f0ca670
+  [EDI+EBX*4+8]=新锚; PUSH 0xf; PUSH EDI; CALL 0x6f0bd520（FRAMENODE 重注册 关心位 0xf）
+  [EBP+0x1c]≠0→FUN_6f0bd630(0)（失效）; RET 0x18（=6 栈参）
+[定谳] 签名=bd8a0(this, slot, relative, id, offsetX, offsetY, invalidate)；
+**偏移原样写入零符号变换**；旧槽锚存在即「注销相对帧注册+释放+覆写」＝**同 from 槽
+后写者胜**（E-0116「槽位冲突待证」的写侧定谳）；槽表=this+8+slot×4（slot=**SetPoint
+from**，9 槽）。
+
+-- 0x6f095b20 / 0x6f0964a0（SetupFrame.cpp 节点施加方，孪生同构）核心环（全伪码在 raw）--
+  count=*(this+0xcc)（0964a0 为 +0x7c）; array=*(this+0xd0)（+0x80）
+  node = array + i*0x1c;                    // 0x1c 节点步进（E-0116 对合）
+  rel = FUN_6f094fb0(名);                    // 名→CLayoutFrame*（miss 走
+        "Error, cannot find frame \"%s\" to bind point to!" 报错路径）
+  FUN_6f0bd8a0(node[2], rel, node[3], node[0], node[1], 1);
+[定谳] 节点 {+0 x, +4 y, +8 from, +0xc to, …名句柄}（E-0097 五值文法对象化）；
+**slot=from（own edge）、锚对象 id=to（相对帧九宫位）**——E-0116 未决「槽位冲突如何作用
+于最终坐标」的施加侧定谳＝按 from 入槽、模板按 own-edge 分组匹配。
+**y（node[1]）原样传递，施加环内零符号变换。**
+
+-- 符号变换的个别站点（非全局）--
+FUN_6f095300(uint x): bd8a0(5, this? this+0xb4:0, 5, x^0x80000000, 0, 1)
+FUN_6f0946d0 尾段（this+0x190&1 门）: bd8a0(5, rel+0xb4, 5, *(this+0x1c4)^0x80000000, 0, 1)
+[定谳] 两站均为「写 RIGHT 槽5 时把 X 偏移取负」的类特定 setter 约定（X 轴、非 y、
+非 FDF 节点路径）；**E-0216 动因所疑「SetPoint 写方 y 符号」=不存在全局 y 翻转**。
+
+-- 0x6f0bd750（装配体）汇编定谳（E-0140③ 寄存器面补全）--
+  EDI=ECX（本帧）; CALL bcca0（清旧锚）; ESI=[EBP+8]（**默认锚的 relative 实参**）
+  ca670(ECX=ESI, EDX=0, 0.0, 0.0) → [EDI+8]；ca670(ECX=ESI, EDX=8, 0.0, 0.0) → [EDI+0x28]
+  bd520（ECX=ESI, 栈参 EDI, 0xf）；[EBP+0xc]≠0→bd630(0)；RET 8
+[定谳] 默认双锚=槽 0/8、锚 id 0/8、偏移 (0,0)、**relative=param_1（装配传入帧，典型=
+复合帧自身 +0xb4 布局子对象，见施加方 bd750(param_1+0xb4,1) 调用形状）**——默认锚
+自指→自身矩形无效门落空→bcd10 落穿→推导回退，机制自洽。
+（bd520 的 ECX=ESI＝E-0140③「bd520(this,0xf)」的寄存器面勘误素材：本调用 this=param_1。）
+
+-- FUN_6f094fb0（名解析）伪码（全）--
+  FUN_6f09ef40() → 空则 FUN_6f0c8fd0() → 空则 FUN_6f0c8ef0() → 空则 FUN_6f0c90b0()
+  callers = [0x6f095b20, 0x6f095df0, 0x6f0964a0, 0x6f096610]（恰四施加方）
+  FUN_6f095df0 首分配 Ordinal_401(0xc4,"SetupFrame.cpp",0x698,…)＝**SetupFrame.cpp 源锚**。
+
+== 六求值器 × 模板 × 守卫位总表（E-0222 定谳面）==
+| 求值器 | 分量面 | 守卫位(this+0x2c) | 模板(own-edge 组) | 显式锚查找 | derive 合成 |
+|---|---|---|---|---|---|
+| FUN_6f0bcef0 | c1 左列边 | bit0 (0x1) | 0x6f95cb90={0,3,6} | bcd10 | bda10(bc9c0(c3), c3, **−w**) |
+| FUN_6f0bdaa0 | c2 首行边 | bit1 (0x2) | 0x6f95cb9c={0,1,2} | bcd80 | bda10(bca40(c0), c0, **+h**) |
+| FUN_6f0bd6d0 | c3 右列边 | bit2 (0x4) | 0x6f95cba8={2,5,8} | bcd10 | bda10(bc9c0(c1), c1, **+w**) |
+| FUN_6f0bc840 | c0 末行边 | bit3 (0x8) | 0x6f95cbb4={6,7,8} | bcd80 | bda10(bca40(c2), c2, **−h**) |
+| FUN_6f0bc9c0 | 中列值 | bit4 (0x10) | 0x6f95cb78={1,4,7} | bcd10 | bd980(cef0(), d6d0(), +w) |
+| FUN_6f0bca40 | 中行值 | bit5 (0x20) | 0x6f95cb84={3,4,5} | bcd80 | bd980(bc840(), bdaa0(), +h) |
+（瀑布 FUN_6f0bc910 只拉四边；中列/中行由四边 derive 与模板显式锚消费。）
+
+== 未决（沿留）==
+1. CFramePointRelative 槽1/槽2 对 relative==NULL 的行为（虚调空指针 vs 哨兵——bd750
+   默认锚 relative=param_1 非 NULL，运行期空 relative 是否可达未证）。
+2. FUN_6f094fb0 内四层解析（09ef40/c8fd0/c8ef0/c90b0）各自作用域（E-0116 名字作用域
+   未决的施加侧细化）。
+3. bd520 的 this 寄存器面（ECX=ESI=param_1）与 E-0140③ 摘要「bd520(this,0xf)」的
+   精确调和（FRAMENODE 机制归 E-0061 面）。
+4. CTextArea 槽1 的 +0x16c/+0x170、CHighlightFrame 槽1 出参矩形、CListBox/CChatDisplay
+   附加步的 UI 语义（各帧类呈现行为，归呈现层消费窗）。
+5. 运行期求值时序归 TR-HARNESS（本刀全静态）。

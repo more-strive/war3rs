@@ -1,0 +1,25 @@
+{
+ "_comment": "E-0222 线一 render 布局补证刀·A 面——E-0143 未决①精确算术逐体：新锚五体伪码（FUN_6f0bc9c0 正交轴 X/bca40 正交轴 Y/bcd10 锚点模板查找 X/bcd80 锚点模板查找 Y/bda10 offset+基值合成）+四求值器关键汇编两体（FUN_6f0bcef0 对 bd6d0 传 −w / FUN_6f0bc840 对 bdaa0 传 −h 的指令级方向实证；bd6d0/bdaa0 侧 +w/+h 已由 e141a raw 伪码在档）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0bc9c0",
+     "0x6f0bcd10",
+     "0x6f0bda10",
+     "0x6f0bcd80",
+     "0x6f0bca40"
+    ]
+   }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "0x6f0bcef0" }
+  },
+  {
+   "tool": "procedure_assembly",
+   "args": { "procedure": "0x6f0bc840" }
+  }
+ ]
+}

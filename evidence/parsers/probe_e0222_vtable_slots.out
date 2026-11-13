@@ -1,0 +1,20 @@
+# file: D:\code\GameCode\war3rs\testdata\WarcraftIIIFrozenThrone\Game.dll
+# sha256: e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# image_base=6F000000 sections=[('.text', '0x6f001000', '0x94ce9a'), ('.rdata', '0x6f94e000', '0x20a25a'), ('.data', '0x6fb59000', '0xa163c'), ('_RDATA', '0x6fbfb000', '0x920'), ('.rsrc', '0x6fbfc000', '0x608'), ('.reloc', '0x6fbfd000', '0xda478')]
+
+== trigger FUN_6f0a43c0 ==
+  hit=6F95ABE4 vtable_base=6F95ABE0 slot=1 col=0x6fa6ec98 adj=180 td=0x6fb7d0a4 name=.?AVCModelFrame@@
+  hit=6F95AD3C vtable_base=6F95AD38 slot=1 col=0x6fa6ed0c adj=180 td=0x6fb7d0c0 name=.?AVCBackdropFrame@@
+  hit=6F98FDBC vtable_base=6F98FDB8 slot=1 col=0x6fa87fe4 adj=180 td=0x6fb8e424 name=.?AVCChatEditBar@@
+
+== trigger FUN_6f0a6c70 ==
+  hit=6F95AEC0 vtable_base=6F95AEBC slot=1 col=0x6fa6ed7c adj=180 td=0x6fb7d0e0 name=.?AVCHighlightFrame@@
+
+== trigger FUN_6f0adad0 ==
+  hit=6F95BC58 vtable_base=6F95BC54 slot=1 col=0x6fa6f49c adj=180 td=0x6fb7d364 name=.?AVCListBox@@
+
+== trigger FUN_6f0b4d70 ==
+  hit=6F95C5C4 vtable_base=6F95C5C0 slot=1 col=0x6fa6f888 adj=180 td=0x6fb7d4f4 name=.?AVCChatDisplay@@
+
+== trigger FUN_6f0b6050 ==
+  hit=6F95C728 vtable_base=6F95C724 slot=1 col=0x6fa6f900 adj=180 td=0x6fb7d510 name=.?AVCTextArea@@
