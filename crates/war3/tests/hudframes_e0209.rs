@@ -547,7 +547,7 @@ fn u32le(w: &[u8], i: usize) -> u32 {
 /// 全局单槽必 vt+0xc、镜像对字段全同极性互换、键通道必有 evt+0x10 读等）。
 #[test]
 fn arm_handler_shape_consistency() {
-    use war3::hudframes::{arm_handlers_for, ArmShape, ARM_HANDLERS};
+    use war3::hudframes::{ArmShape, ARM_HANDLERS};
     let by = |n: &str| FRAMES.iter().find(|f| f.name == n).unwrap();
     for h in ARM_HANDLERS.iter() {
         let size = by(h.owner).size;
