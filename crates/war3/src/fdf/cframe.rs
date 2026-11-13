@@ -25,10 +25,13 @@
 //!
 //! **未证处不实现**（e0017.md 残沿登记，不猜不补）：+0x148/+0x154 兄弟双链
 //! 的写入/遍历方（本面只落析构摘链侧）；CLayer+0x78 第二对链表头消费方；
-//! Storm provider 表；Ordinal_421 flags bit7；通知 fade/blob 计数位
-//! （+0x178/+0x17c/+0x188 置 1 语义）；FUN_6f09c7e0（AddChild 通知）与
+//! Storm provider 表；Ordinal_421 flags bit7；~~fade/blob 计数位~~
+//! （**残沿⑤已闭** e0017v 事实V-A：+0x178/+0x17c/+0x188=fade 会话活跃
+//! 三标志〔FUN_6f0aa030 尾置 1+SetAlpha 传播〕；FUN_6f09c7e0=AddChild
+//! 订阅通知体 DAT_6fb662f8 扇出）；
 //! 条件重排体；TRefCnt 之上基类层 dtor 逐体；Ordinal_590 哈希算法本体；
-//! CDataStore/CRCString 句柄机制；注册表 blob 第二 int（网关计数嫌疑）。
+//! CDataStore/CRCString 句柄机制；~~注册表 blob 第二 int~~（**残沿⑥已闭
+//! ·勘正** e0017v 事实V-B：=网关选中索引初值→对象+0x04，非计数）。
 //! 对象身份以 arena 句柄承载（原版为堆指针+RTTI 双 vtable；句柄=工程存储
 //! 策略，非原版内存形态，见 `FrameArena`）。
 
@@ -71,7 +74,8 @@ pub mod targets {
     pub const ADD_CHILD: u32 = 0x6f09_8390;
     /// `RemoveChild FUN_6f09c840`（走 +0x1c 链按 node+0xc 匹配）。
     pub const REMOVE_CHILD: u32 = 0x6f09_c840;
-    /// AddChild 通知体 `FUN_6f09c7e0`（体未证=残沿⑤，仅登记不实现）。
+    /// AddChild 通知体 `FUN_6f09c7e0`（**已证** e0017v 事实V-A：
+    /// DAT_6fb662f8 订阅链扇出+池归还；行为面不实现=登记级）。
     pub const ADD_CHILD_NOTIFY: u32 = 0x6f09_c7e0;
     /// FDF 定义树侧挂接 `FUN_6f071cf0`（AUCHILDNODE@this+0x40 头插）。
     pub const DEF_TREE_ATTACH: u32 = 0x6f07_1cf0;
@@ -933,8 +937,9 @@ pub mod residual {
     pub const STORM_PROVIDER_TABLE: (usize, usize) = (0x1504_1000, 0x1504_1030);
     /// Ordinal_421 flags bit7（0x80 自身位未在解码窗消费）。
     pub const ORDINAL_421_FLAG_BIT7: u32 = 0x80;
-    /// 注册表 blob 第二 int（网关计数嫌疑未逐位证）。
-    pub const REGISTRY_BLOB_COUNT_UNRESOLVED: &str = "local_250=INTSTR02 读数";
+    /// 注册表 blob 第二 int（**已证·勘正** e0017v 事实V-B：=网关选中索引
+    /// 初值→对象+0x04，非计数；常量名保留历史，语义以注释为准）。
+    pub const REGISTRY_BLOB_SECOND_INT: &str = "local_250=INTSTR02→对象+0x04 选中索引";
 }
 
 #[cfg(test)]
