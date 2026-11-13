@@ -71,13 +71,12 @@
 //!   5 直调点=五复合帧类覆写，simple 族 ctor 期触发未证）不伪造；+0x64
 //!   通知门构造初值未证（刀E unresolved_e②——登记取 false=不触发未证
 //!   通知，显式工程选择）。
-//! ⑧ **裸名纹理解析沿留（本刀消费新发现，2026-11-14）**：CinematicPanel 树
-//!   Backdrop 引用=EscMenu 族模板裸名（EscMenuBackground/CinematicBorder/
-//!   EscMenuBlankBackground/EscMenuBorder），非文件路径——链四档不命中=
-//!   [`FirstFrameStats::missing_textures`] 如实上报（4 名）。裸名→
-//!   war3skins.txt 键族解析面证据在库（E-0183 Border/Background 22 键→
-//!   按种族 .blp 路径+E-0042 裸名 124 处形态+E-0130 键名级读点），消费归
-//!   后续纹理名解析刀；本刀不猜不实现。
+//! ⑧ 裸名纹理解析——**已接线（E-0183① 消费，2026-11-14）**：直查未中
+//!   的纹理名经 `assetflow::AssetFlow` 解析域回落（war3skins.txt 生效档=
+//!   链首中；[Skins] 生产者+域门序既有产品面零重实现），命中记入
+//!   [`FirstFrameStats::skins_resolved`]。**沿留**：原版首帧的种族节选择
+//!   写方未证（ctx.skin 为显式输入；语料事实=四裸名键均在 [Default] 节
+//!   〔Human 路径值〕+种族节三缺 EscMenuBlankBackground）。
 
 use std::path::PathBuf;
 
@@ -227,15 +226,22 @@ pub struct HudAssetContext {
     pub width: u32,
     /// 视口高（像素）。
     pub height: u32,
+    /// 活动皮肤节（裸名纹理解析域门）：`None`=门关（仅 [Default] 域，
+    /// `assetflow::CustomSkinGate::Closed`）；`Some(节名)`=门开（该种族节
+    /// 优先，缺键回落 [Default]——`assetreg::resolve_name` 门序）。**原版
+    /// 首帧用哪一族节未证**（本地玩家种族→节的写方未取证）——本字段为
+    /// 显式输入不设缺省猜测（E-0183①/E-0156② 消费面）。
+    pub skin: Option<String>,
 }
 
 impl HudAssetContext {
-    /// 缺省分辨率 800×600（E-0005）。
+    /// 缺省分辨率 800×600（E-0005）；皮肤门关。
     pub fn new(install_root: impl Into<PathBuf>) -> Self {
         HudAssetContext {
             install_root: install_root.into(),
             width: DEFAULT_WIDTH,
             height: DEFAULT_HEIGHT,
+            skin: None,
         }
     }
 
@@ -243,6 +249,12 @@ impl HudAssetContext {
     pub fn with_resolution(mut self, width: u32, height: u32) -> Self {
         self.width = width;
         self.height = height;
+        self
+    }
+
+    /// 显式活动皮肤节（裸名纹理解析域门开）。
+    pub fn with_skin(mut self, skin: &str) -> Self {
+        self.skin = Some(skin.to_string());
         self
     }
 }
@@ -297,8 +309,12 @@ pub struct FirstFrameStats {
     pub quads: usize,
     /// DrawList 纹理表（去重资产路径）。
     pub textures: Vec<String>,
-    /// DrawList 纹理在覆盖序四档全不命中者（缺失资源面之二）。
+    /// DrawList 纹理在覆盖序四档直查且经裸名解析域仍未命中者（缺失资源
+    /// 面之二；裸名已解析者在 [`Self::skins_resolved`]）。
     pub missing_textures: Vec<String>,
+    /// 裸名纹理经 war3skins.txt 解析域命中的 (裸名→变体路径) 对（E-0183①
+    /// 映射链消费；序=纹理表序，变体=值串 `;` 切分首个在档者）。
+    pub skins_resolved: Vec<(String, String)>,
     /// 槽3 路由普查（39 名绑定帧；布局轨消费刀增）。
     pub slot3: Slot3Census,
     /// simple 族布局域登记数（ctor 形状；=slot3.layout_track）。
@@ -313,7 +329,7 @@ impl FirstFrameStats {
     /// 结构化单行（对齐 menu_preview TEXT-EMIT 行风格）。
     pub fn summary_line(&self) -> String {
         format!(
-            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{}",
+            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={} skins-resolved={} slot3-routed={} layout-track={} group-shared={} own={} arms-shape={} arms-placeholder={} layout-eff={}/{}",
             self.phase,
             self.ui_built,
             self.emission.join(","),
@@ -322,6 +338,7 @@ impl FirstFrameStats {
             self.quads,
             self.textures.len(),
             self.missing_textures.len(),
+            self.skins_resolved.len(),
             self.slot3.frames,
             self.slot3.layout_track,
             self.slot3.group_shared,
@@ -399,6 +416,9 @@ pub struct HudRuntime {
     /// 覆盖序在场档案（供纹理在场核验；序=查找序）。
     archives: Vec<(String, Archive)>,
     crypt: CryptTable,
+    /// 裸名纹理解析域（war3skins.txt 装载产物；`None`=生效档缺
+    /// UI\war3skins.txt——裸名保持缺失上报）。E-0183① 消费。
+    skins: Option<crate::assetflow::AssetFlow>,
 }
 
 impl HudRuntime {
@@ -426,6 +446,32 @@ impl HudRuntime {
                 let arc = Archive::open(&path)
                     .map_err(|e| HudBindError::Pe(format!("{name} 打开失败：{e}")))?;
                 archives.push((name.to_string(), arc));
+            }
+        }
+
+        // 裸名纹理解析域（E-0183① 映射链：FDF 裸名→war3skins.txt 键→皮肤
+        // 值路径；生效档=链首中〔E-0130：War3Patch.mpq 副本，E-0040 注册
+        // 值〕）：war3skins.txt 首中读取 → `assetflow::AssetFlow` 装载
+        // （[Skins] 生产者+域门序，既有产品面零重实现）；域门=ctx.skin。
+        // 缺档/开流失败=解析域 None（裸名保持缺失上报，不猜补）。
+        let mut skins = None;
+        let mut skins_bytes = None;
+        for (_source, arc) in archives.iter_mut() {
+            if let Ok(data) = arc.read_file(&crypt, b"UI\\war3skins.txt") {
+                skins_bytes = Some(data);
+                break;
+            }
+        }
+        if let Some(bytes) = skins_bytes {
+            let paths: Vec<PathBuf> = MPQ_CHAIN
+                .iter()
+                .map(|n| ctx.install_root.join(n))
+                .filter(|p| p.exists())
+                .collect();
+            if let Ok(mut flow) = crate::assetflow::AssetFlow::open(&paths) {
+                flow.install_skins_content(&bytes);
+                flow.set_active_skin(ctx.skin.as_deref());
+                skins = Some(flow);
             }
         }
 
@@ -576,6 +622,7 @@ impl HudRuntime {
             slot3_layout,
             archives,
             crypt,
+            skins,
         })
     }
 
@@ -667,14 +714,37 @@ impl HudRuntime {
                 }
             }
         }
-        // 纹理在场核验：链四档全不命中=缺失资源（读出即弃，只做在场性）。
+        // 纹理在场核验：链四档直查 → 未中者经裸名解析域回落（E-0183①：
+        // FDF 裸名→war3skins.txt 键→皮肤值路径→变体逐个在档检查；域门=
+        // ctx.skin）。读出即弃，只做在场性；解析命中记录 (裸名→变体路径)。
         let mut missing_textures = Vec::new();
+        let mut skins_resolved: Vec<(String, String)> = Vec::new();
         for path in &list.textures {
             let mut hit = false;
             for (_source, arc) in self.archives.iter_mut() {
                 if arc.read_file(&self.crypt, path.as_bytes()).is_ok() {
                     hit = true;
                     break;
+                }
+            }
+            if !hit {
+                if let Some(flow) = self.skins.as_mut() {
+                    if let crate::assetreg::ResolveOutcome::Hit(value) = flow.resolve(path) {
+                        for variant in crate::assetflow::AssetFlow::split_variants(&value) {
+                            let mut vhit = false;
+                            for (_source, arc) in self.archives.iter_mut() {
+                                if arc.read_file(&self.crypt, variant.as_bytes()).is_ok() {
+                                    vhit = true;
+                                    break;
+                                }
+                            }
+                            if vhit {
+                                skins_resolved.push((path.clone(), variant.to_string()));
+                                hit = true;
+                                break;
+                            }
+                        }
+                    }
                 }
             }
             if !hit {
@@ -702,6 +772,7 @@ impl HudRuntime {
             quads: list.quads.len(),
             textures: list.textures.clone(),
             missing_textures,
+            skins_resolved,
             slot3: census,
             layout_registered,
             layout_effective,

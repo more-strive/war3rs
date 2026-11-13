@@ -55,6 +55,11 @@ fn bound_runtime() -> HudRuntime {
     }
 }
 
+/// 真档会话+安装根对（皮肤域门测试用：独立会话重绑）。
+fn bound_session() -> (war3::game_session::GameSession, &'static str) {
+    (real_session(), CORPUS)
+}
+
 /// 绑定层：FDF 域 27 档全载、39 名全建、无缺失无失败；生效源抽查对齐
 /// E-0209 §①（覆盖序首中=登记生效源）。
 #[test]
@@ -197,19 +202,36 @@ fn first_frame_structural() {
     for q in &list.quads {
         assert!((q.texture as usize) < list.textures.len());
     }
-    // 裸名纹理（EscMenu 族模板名，非文件路径）：链四档不命中=结构事实——
-    // 裸名→war3skins.txt 键族解析（E-0183 22 条 Border/Background 键、E-0042
-    // 裸名 124 处形态、E-0130 键名级读点）归后续纹理名解析刀；本刀如实
-    // 断言缺失清单（语料钉值）。
+    // 裸名纹理（EscMenu 族模板名，非文件路径）：直查不中→经 war3skins.txt
+    // 解析域回落（E-0183① 映射链；生效档=链首中 War3Patch.mpq 副本，E-0130/
+    // E-0040）。四键均在 [Default] 节（Human 路径值；CinematicBorder/EscMenuBorder
+    // 与 E-0183 Border 族钉值吻合）——门关（skin=None）即全解析，缺失清单空。
+    assert!(
+        stats.missing_textures.is_empty(),
+        "缺失纹理：{:?}",
+        stats.missing_textures
+    );
     assert_eq!(
-        stats.missing_textures,
+        stats.skins_resolved,
         vec![
-            "EscMenuBackground",
-            "CinematicBorder",
-            "EscMenuBlankBackground",
-            "EscMenuBorder"
+            (
+                "EscMenuBackground".to_string(),
+                "UI\\Widgets\\EscMenu\\Human\\human-options-menu-background.blp".to_string()
+            ),
+            (
+                "CinematicBorder".to_string(),
+                "UI\\Widgets\\EscMenu\\Human\\human-cinematic-border.blp".to_string()
+            ),
+            (
+                "EscMenuBlankBackground".to_string(),
+                "UI\\Widgets\\EscMenu\\Human\\blank-background.blp".to_string()
+            ),
+            (
+                "EscMenuBorder".to_string(),
+                "UI\\Widgets\\EscMenu\\Human\\human-options-menu-border.blp".to_string()
+            ),
         ],
-        "CinematicPanel 裸名纹理缺失清单（E-0183 war3skins 键族待解析）"
+        "裸名→[Default] 节值（生效档语料钉值）"
     );
     // 可重复调用（纯走查）：二次调用逐位同值。
     let (list2, stats2) = rt.first_frame();
@@ -222,6 +244,7 @@ fn first_frame_structural() {
     assert!(line.contains("frames=39/"));
     assert!(line.contains(&format!("quads={}", stats.quads)));
     // 布局轨消费计数（仲裁件② 裁定「消费」）：普查+生效域。
+    assert!(line.contains("skins-resolved=4"));
     assert!(line.contains("slot3-routed=39"));
     assert!(line.contains("layout-track=19"));
     assert!(line.contains("layout-eff=1/19"));
@@ -372,4 +395,42 @@ fn missing_corpus_reports_structured_error() {
         Err(other) => panic!("缺语料根应 Err(Pe)，得：{other}"),
         Ok(_) => panic!("缺语料根不应绑定成功"),
     }
+}
+
+/// 裸名纹理解析域门（E-0183①/E-0156② 消费）：皮肤节开=种族节优先、缺键
+/// 回落 [Default]（assetreg::resolve_name 门序）；语料事实=种族节三缺
+/// EscMenuBlankBackground（仅 [Default] 有）。
+#[test]
+fn first_frame_skins_domain_gate() {
+    let (session, root) = bound_session();
+    let ctx = HudAssetContext::new(&root).with_skin("Orc");
+    let mut rt = HudRuntime::bind(&session, ctx).unwrap();
+    let (_list, stats) = rt.first_frame();
+    assert!(stats.missing_textures.is_empty());
+    let get = |n: &str| -> String {
+        stats
+            .skins_resolved
+            .iter()
+            .find(|(k, _)| k == n)
+            .unwrap()
+            .1
+            .clone()
+    };
+    // [Orc] 节三键（orc 路径值）+ EscMenuBlankBackground 缺键回落 [Default]。
+    assert_eq!(
+        get("CinematicBorder"),
+        r"UI\Widgets\EscMenu\Orc\orc-cinematic-border.blp"
+    );
+    assert_eq!(
+        get("EscMenuBorder"),
+        r"UI\Widgets\EscMenu\Orc\orc-options-menu-border.blp"
+    );
+    assert_eq!(
+        get("EscMenuBackground"),
+        r"UI\Widgets\EscMenu\Orc\orc-options-menu-background.blp"
+    );
+    assert_eq!(
+        get("EscMenuBlankBackground"),
+        "UI\\Widgets\\EscMenu\\Human\\blank-background.blp"
+    );
 }
