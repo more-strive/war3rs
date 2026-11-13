@@ -201,6 +201,7 @@
 - **2026-11-14 持续循环班轮5 取证刀D（E-0193 增补续，不占新号）**：CGameUI ctor 域全命名收口（摘要 e0193d）——15 成员体 RTTI 定名全表（CCommandBar/CInfoBar/CHeroBar/CPeonBar/CSelectionManager/四 Mode 族/CSimpleMessageFrame×4 等）+三门控产物名串定名（SimpleConsole/ResourceBarFrame/UpperButtonBarFrame=按名注册表 bit27 门控惰建代理）+两哈希表宿主钉位（0x6fbb9d24/0x6fbb9d4c 相邻单例对）；未决②③闭①半闭；1+18 调用零 isError；game_hud 发射集扩展候选=ResourceBarFrame+UpperButtonBarFrame（门条件注记）。
 - **2026-11-14 持续循环班轮6 落码刀E（E-0193 增补消费·契约表）**：hudframes 增补 CGAMEUI_MEMBERS 27 行+CGAMEUI_CTOR_FRAMES 7 行（路径分型含门控门态未证标注）+REGISTRAR_A/B 站点常量；tests/hudframes_cgameui_e0193 3/3（表自洽+39 名域互证+Game.dll 字节锚含两段注册/名串原文/门控三站点）；回归 3+15+6 全绿。
 - **2026-11-14 班2 轮7 落码刀（E-0193×E-0225③ 消费·查库零新 job）**：发射集门控扩展双帧→39 域四帧——门控 bit27=E-0225 事实③ SIMPLEFRAME 谱系位定谳（静态类型属性；语料声明型全对合：RB/UBB/SimpleConsole=SIMPLEFRAME、CinematicPanel=FRAME 走 &2 门）+CGAMEUI_CTOR_FRAMES 重排体序+机械互证；实测 layout_effective 1→3（RB/UBB 属 SimpleFamily）；game_hud 6/6+hudframes_cgameui 3/3+回归全绿。
+- **2026-11-14 班2 轮8 取证刀E（E-0193 增补未决①④收口，不占新号）**：FUN_6f34f2c0 重定性=**CGameUI+0x22c 惰性 holder=CGameOverMenu 单例**（FUN_6f380880 ctor vtable 直名+内部按名建帧——与 E-0177 GOM 定性闭环）+FUN_6f05b470=观察者逐回调体+容器站点 0x6f34a797/0x6f34a943 免费挖得；5 调用零 isError；新沿留=FUN_6f3b3060 深层。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：

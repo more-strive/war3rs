@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0193 增补刀E（班2 轮8·未决①④收口批）——①FUN_6f34f2c0 体（按名惰建 getter：查表A 0x6fbb9d24 还是表B 0x6fbb9d4c——未决①半闭余项）②FUN_6f05b470 体（LoadingBar 链第三层）③FUN_6f158460 体（尾带）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。附：容器站点已从既有 raw asm 免费挖得（+0x109=0x6f34a797/+0x107=0x6f34a943），不入 job。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f34f2c0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f05b470" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f158460" } }
+ ]
+}
