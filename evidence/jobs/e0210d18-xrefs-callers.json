@@ -1,0 +1,402 @@
+{
+  "_comment": "E-0210 刀18 job3：(a) 0x6f35a 带 19 体 incoming references（E8 扫描零调用方+零数据引用——定谳间接引用面/死码）；(b) 候选组发送体的上游调用方体伪码 44 体（ctor 调用/动态 ctor 子码实参在伪码可见→ctor 调用证据归型）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35a6f0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35a860",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35a9d0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35ab40",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35acb0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35ae20",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35af90",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35b100",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35b270",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35b3e0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35b550",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35b6c0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35b830",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35b9a0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35bb10",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35bc80",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35bdf0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35bf60",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_references",
+      "args": {
+        "procedure": "0x6f35c0d0",
+        "direction": "incoming"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f22d320"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f22d3b0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f22d440"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f22d4d0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f22d560"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f25186a"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f252ff0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f2530b0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f253170"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f253260"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f253380"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f253470"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f253560"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f25f390"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f1fa490"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f390841"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f390910"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f390a7f"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f390b2f"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f351e52"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3ae180"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3a5100"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f38dbf0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3a1c10"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69f710"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f377c80"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69f950"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f27388c"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3ae4e0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3ae5d0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3ae780"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3ae6f0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3c4040"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f3c3ce3"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69f8d0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f379b40"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69fb40"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f274330"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69fac0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f65c740"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f65d6e0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69f9d0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69fd6a"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f69fbcf"
+      }
+    }
+  ]
+}

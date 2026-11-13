@@ -396,3 +396,204 @@ fn command_stream_parsing() {
         }]
     );
 }
+
+// ===== 刀18：发送侧六带逐体归型（docs/evidence/e0210.md 刀18 节） =====
+
+use war3::netcmd::{send_body_path, send_path_by_command, SendBand, SendTyping, SEND_PATHS};
+
+/// 归型表自洽：67 体全覆盖/无重体/带分布/与 70 码表对合/收缩与动态显式计数。
+#[test]
+fn send_paths_table_coherence() {
+    assert_eq!(SEND_PATHS.len(), 67, "表4 权威 67 体");
+    // 体 VA 唯一。
+    let mut bodies: Vec<u32> = SEND_PATHS.iter().map(|path| path.body_va).collect();
+    bodies.sort_unstable();
+    bodies.dedup();
+    assert_eq!(bodies.len(), 67, "体 VA 唯一");
+    // 带分布 = 表4 六带（24/1/5/19/3/15）且 from_va 与带标一致。
+    for band in [
+        SendBand::Pack,
+        SendBand::EscResume,
+        SendBand::Speed,
+        SendBand::Cheat,
+        SendBand::Misc,
+        SendBand::Unit,
+    ] {
+        let n = SEND_PATHS.iter().filter(|path| path.band == band).count();
+        assert_eq!(n, band.count(), "{band:?} 带体数");
+    }
+    for path in &SEND_PATHS {
+        assert_eq!(
+            SendBand::from_va(path.body_va),
+            path.band,
+            "带标与 VA 域一致"
+        );
+    }
+    // 归型强度显式计数：62 直证 + 4 收缩 + 1 动态域。
+    let direct = SEND_PATHS
+        .iter()
+        .filter(|path| matches!(path.typing, SendTyping::Direct(_)))
+        .count();
+    let collapsed = SEND_PATHS
+        .iter()
+        .filter(|path| matches!(path.typing, SendTyping::Collapsed(_)))
+        .count();
+    let dynamic = SEND_PATHS
+        .iter()
+        .filter(|path| path.typing == SendTyping::DynamicDomain)
+        .count();
+    assert_eq!(direct, 62);
+    assert_eq!(collapsed, 4);
+    assert_eq!(dynamic, 1);
+    // 命令码 ∈ 命令码表；码全表唯一；Dynamic 行 command=None。
+    let mut seen = std::collections::BTreeSet::new();
+    for path in &SEND_PATHS {
+        match path.typing {
+            SendTyping::DynamicDomain => assert!(path.command.is_none(), "动态域行无命令"),
+            _ => {
+                let (name, sub) = path.command.expect("直证/收缩行必有命令");
+                assert!(
+                    COMMANDS.iter().any(|(s, n)| *s == sub && *n == name),
+                    "码 {sub:#04x}({name}) ∈ 命令码表"
+                );
+                assert!(seen.insert(sub), "码 {sub:#04x} 全表唯一");
+            }
+        }
+    }
+    assert_eq!(seen.len(), 66, "66 Some 行=66 异族");
+    // 70 码表对合：未覆盖= {0x01(ESC 动态域), 0x81/0x82/0x83(录像捕获带，无六带体)}。
+    let missing: Vec<u8> = COMMANDS
+        .iter()
+        .map(|(s, _)| *s)
+        .filter(|s| !seen.contains(s))
+        .collect();
+    assert_eq!(missing, vec![0x01, 0x81, 0x82, 0x83]);
+    // 收缩码不得与直证码相重（收缩=候选集余项语义）。
+    let direct_subs: std::collections::BTreeSet<u8> = SEND_PATHS
+        .iter()
+        .filter_map(|path| match path.typing {
+            SendTyping::Direct(_) => path.command.map(|(_, s)| s),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(direct_subs.len(), 62, "直证码 62");
+    for path in &SEND_PATHS {
+        if let SendTyping::Collapsed(sub) = path.typing {
+            assert!(
+                !direct_subs.contains(&sub),
+                "收缩码 {sub:#04x} 不得与直证码相重"
+            );
+            assert!(path.ctor_site.is_none(), "收缩行无构造位点");
+        }
+        if let SendTyping::Direct(_) = path.typing {
+            assert!(path.ctor_site.is_some(), "直证行必有构造位点");
+        }
+    }
+    // 序列化助手：65 体 Some（VA 唯一）+2 零载荷体 None。
+    let mut sers: Vec<u32> = SEND_PATHS
+        .iter()
+        .filter_map(|path| path.pack_call)
+        .collect();
+    sers.sort_unstable();
+    sers.dedup();
+    assert_eq!(sers.len(), 65, "65 助手唯一");
+    let no_ser: Vec<u32> = SEND_PATHS
+        .iter()
+        .filter(|path| path.pack_call.is_none())
+        .map(|path| path.body_va)
+        .collect();
+    assert_eq!(no_ser, vec![0x6f24_edb0, 0x6f24_f4d0], "零载荷双体");
+    // 查询原语：按码↔按体互逆。
+    for path in &SEND_PATHS {
+        if let Some((_, sub)) = path.command {
+            assert!(
+                send_path_by_command(sub).any(|found| found.body_va == path.body_va),
+                "按码查询命中 {:#x}",
+                path.body_va
+            );
+        }
+        assert_eq!(send_body_path(path.body_va).unwrap().body_va, path.body_va);
+    }
+    assert!(send_path_by_command(0x81).next().is_none());
+    assert!(send_body_path(0x6f24_db01).is_none());
+}
+
+/// 归型表 Game.dll 直读对拍：直证位点逐行锚（CodeImm 精确 4B/HostCtor 48B 窗/
+/// CtorCall E8 位点+目标 ctor 窗）+ ESC 动态域构造位点锚。
+#[test]
+fn send_paths_byte_anchors() {
+    use war3::netcmd::SendEvidence;
+    let (_, image) = load_image();
+    for path in &SEND_PATHS {
+        let (SendTyping::Direct(evidence), Some(site), Some((_, sub))) =
+            (path.typing, path.ctor_site, path.command)
+        else {
+            continue; // Collapsed/Dynamic 行无构造位点（收缩/动态语义，见表注）。
+        };
+        let _ = evidence;
+        let want = code(sub).to_le_bytes();
+        match path.typing {
+            SendTyping::Direct(SendEvidence::CodeImm) => {
+                assert_eq!(
+                    read_at(&image, site, 4).as_slice(),
+                    &want,
+                    "{:#x} CodeImm 码imm32 对拍",
+                    path.body_va
+                );
+            }
+            SendTyping::Direct(SendEvidence::HostCtor) => {
+                // 64B 窗（SyncStoreString ctor 码 imm 在入口+53B）。
+                let win = read_at(&image, site, 64);
+                assert!(
+                    win.windows(4).any(|w| w == want),
+                    "{:#x} HostCtor ctor窗含码 LE",
+                    path.body_va
+                );
+            }
+            SendTyping::Direct(SendEvidence::CtorCall) => {
+                let bytes = read_at(&image, site, 5);
+                assert_eq!(bytes[0], 0xE8, "{:#x} CtorCall 位点=E8", path.body_va);
+                let rel = i32::from_le_bytes(bytes[1..5].try_into().unwrap());
+                let target = (site + 5).wrapping_add(rel as u32);
+                let win = read_at(&image, target, 64);
+                // 目标 ctor 两形态：静态码类=窗含码 LE；动态族（速度/恢复五体）
+                // =窗含 or eax,0xa0000（码取参）。
+                assert!(
+                    win.windows(4).any(|w| w == want) || win.windows(5).any(|w| w == OR_A0000),
+                    "{:#x} E8 目标 ctor 窗含码 LE 或 or eax,0xa0000",
+                    path.body_va
+                );
+            }
+            _ => {}
+        }
+    }
+    // ESC 动态域：调用方构造位点锚（note 引 0x6f38bb22=0xa0001 LE）。
+    let esc = send_body_path(0x6f27_df60).unwrap();
+    assert_eq!(esc.typing, SendTyping::DynamicDomain);
+    assert_eq!(
+        read_at(&image, 0x6f38_bb22, 4).as_slice(),
+        &code(0x01).to_le_bytes(),
+        "ESC 域调用方 0x6f38ba80 构造 0xa0001"
+    );
+}
+
+/// 刀18 写原语补全锚（job4 体级定案 VA 落在 .text 且首字节非 0；写侧全表在档）。
+#[test]
+fn write_prims_extended_anchors() {
+    use war3::netcmd::write_prims;
+    let (data, image) = load_image();
+    let _ = data;
+    for (name, va) in [
+        ("byte", write_prims::BYTE),
+        ("word", write_prims::WORD),
+        ("dword", write_prims::DWORD),
+        ("dword_alt", write_prims::DWORD_ALT),
+        ("float", write_prims::FLOAT),
+        ("string", write_prims::STRING),
+    ] {
+        let head = read_at(&image, va, 8);
+        assert!(head.iter().any(|b| *b != 0), "{name} 写原语 {va:#x} 体非空");
+        let rva = image.va_to_rva(va).expect("VA 映射");
+        assert!(rva > 0, "{name} 写原语在映射段");
+    }
+}

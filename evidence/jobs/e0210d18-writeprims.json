@@ -1,0 +1,35 @@
+{
+  "_comment": "E-0210 刀18 job4：发送侧新写原语 4 体定案（0x6f04e050/0x6f04e0b0/0x6f04ea50/0x6f0527d0——刀8 无档 word/float/块写面）+ 0x6f251820 全伪码（0x6f24e510 宿主，录像/turn 域上下文）。目标 Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+  "calls": [
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f04e050"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f04e0b0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f04ea50"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f0527d0"
+      }
+    },
+    {
+      "tool": "procedure_pseudo_code",
+      "args": {
+        "procedure": "0x6f251820"
+      }
+    }
+  ]
+}
