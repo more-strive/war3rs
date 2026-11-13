@@ -1,6 +1,7 @@
 //! menu_preview——主菜单预览包游戏入口 bin（P4 里程碑 `package-milestone` 的
 //! 游戏面；2026-11-12 用户拍板「新增 package-milestone」，PROJECT「里程碑打包」
-//! 条款）。
+//! 条款）。2026-11-13 主菜单视觉闭合班·线D：运行期交互三件整合升级（纯消费
+//! 今日已落库证据，零新取证零新 E-ID）。
 //!
 //! 本文件是工程装配入口，非行为证据产出（AGENTS：纯工程面不伪造行为证据）；
 //! 装配序全部消费**已登记**证据与已落码产品面，不投新 REA job。
@@ -11,11 +12,39 @@
 //!   `GetModuleFileNameA`→strrchr 截断）；`--registry`＝注册表注入分支（win32
 //!   门，设计推断档）。失败面按 `fatal_code`（3/0x104）+`startupstrings_line`
 //!   打结构化行退出。
+//! - **E-0008**（SetScreen 状态机+24 屏枚举+描述符/音频槽表）+**E-0059/E-0063**
+//!   （工厂链/SetScreen 调用点）+**E-0166**（槽55 装载表）——GlueMgr 运行期
+//!   接入（`glue::screenmgr` 138a383 面）：13 屏支持域（`SUPPORTED_SCREENS`=
+//!   首批四屏∪`EXTENDED_BATCH` 九屏）构建→SetScreen 运行期图；支持域外屏
+//!   `UnimplementedScreen` 显式结构化行（不静默，E-0008 framedef-not-found
+//!   同语义门）。语料 FDF 名缺失屏＝`FRAMEDEF-MISSING` 行+屏留空（同门）。
+//! - **E-0123/E-0125/E-0126**（扩屏 case 语义表族）——扩屏激活经
+//!   `GlueMgr::route_case`（`ExtEvent` 面：离场旗标/模式全局写/退场路武装/
+//!   Cancel 直切/SS 0x11 哨兵——退场语义消费）。
+//! - **E-0094/E-0117/E-0169/E-0101/E-0108/E-0167/E-0121**（键盘导航运行期，
+//!   `glue::evtrt` 9206771 面+ctrlrt+`window::dispatch`）——winit 键盘事件→
+//!   `key_face` 归类→`tab_key`/`return_key`/`space_key`/`escape_key`。宿主/OS
+//!   读数＝预览输入显式喂入（沿 evtrt 入参结构）：
+//!   * 焦点门 hwnd 对＝预览常量对（winit 键入只投递前台窗＝门开同形；真窗
+//!     hwnd 读数归 TR-HARNESS）；
+//!   * GetKeyState 修饰带读数＝winit 按下态显式喂入（E-0117 两段体入参侧）；
+//!   * 兄弟序表行＝控件注册序投影（FDF +0x30 tab 序=宿主读数未入库，注册序
+//!     显式承载）；列表步宿主读数 None（无列表）；
+//!   * 激活门＝`ActivateGate{flags:0, obj_type:10}`（逐控件 type/flags 归属
+//!     不在库，调用方供给读数——激活路 type 集 {6,10,0x10,0x14} 取 10）；
+//!   * MainMenu 槽21 分流输入 None（realm 态/栈尾值=宿主态，E-0121③ 沿留⑤
+//!     ——路由登记不执行）。
+//! - **E-0029/E-0129**（屏→音频描述符表+AudioDirector 编排）——切屏统一经
+//!   `GlueMgr::set_screen_with_audio`（离屏停→卸载→当前屏写→入屏编排；
+//!   时序假设注记见 screenmgr 档）。`AudioBackend`＝`NullBackend`/
+//!   `RecordingBackend`（`--audio-backend`；真设备输出归 TR-HARNESS 后置，
+//!   不接真音频设备）；`NameResolver`＝War3Patch.mpq war3skins（assetreg
+//!   只读消费；缺失＝全 miss，enter_screen 失败回退原名语义内建）。
 //! - **E-0010**（FrameDef.toc 63 项）+**E-0140/E-0143**（fdf 布局求值）+
 //!   **E-0216**（槽9 绘制序 `walk_screen`→DrawList→`FramePipeline`，d8cb673）+
 //!   **E-0005**（宿主矩形 800×600 默认分辨率）——装配序照抄
 //!   `tests/frameui_e0216.rs` 真档全链先例（FrameDef.toc→Definitions→
-//!   compiler→MainMenuFrame→FrameArena→布局→DrawList）。
+//!   compiler→逐屏 FrameTree→FrameArena→布局→DrawList）。
 //! - **E-0135**（纹理上传/offscreen 光栅）+**E-0083/E-0069**（BackdropBackground
 //!   attr 0x121）——BLP 贴图经 `assetflow::decode_blp_bytes` mip0。
 //! - **E-0150**（FreeType 2 身份+装载序）+**E-0217**（GlyphCache/`layout_line`，
@@ -24,44 +53,77 @@
 //! - **E-0003/E-0044**（四档装载序/开档参形，经 installroot `ARCHIVE_OPEN_TABLE`）
 //!   ——语料读取走 `ArchiveChain::open_file`/`read_file_rec`（链序＝覆盖序）。
 //!
+//! 工程接线声明（非行为证据；headless 断言面见 `tests/preview_runtime_e0008_e0094.rs`）：
+//! - **延迟切屏消费步**（E-0121 case0x19/0x16 的「SetScreen([字段])」步）在预览
+//!   经 `set_screen_with_audio` 承载（同一状态机+音频编排）；`==1` Loading 跳过
+//!   与 `==0xf` BN Gateways 沿既有 `consume_delayed_main_menu` 面（不切屏）。
+//! - **route_case 内 DirectSwitch**（VR/LS Cancel）切屏发生在 screenmgr 内部
+//!   （既有 `switch_to`）——音频离屏停无法前置（leave 先于卸载序，E-0126①③
+//!   已证内序），预览显式打 `AUDIO-TRANSITION-SKIPPED` 行不静默。
+//! - **Title case1**（E-0126⑩ 事件1→SetScreen(2)）：触发源宿主侧未逐键取证，
+//!   预览以四导航键面显式承载并统一走音频过渡入口。
+//! - **在窗呈现面**：shell.rs S0App 无键盘事件通道（只吃 Close/Resized/
+//!   Redraw），本 bin 以预览本地最小 winit+wgpu 接线承载交互循环（adapter/
+//!   surface 策略与 shell 同源；blit 同 S1 直通形）——工程胶水，非原版呈现
+//!   语义声明。
+//!
 //! 证据空洞面（如实 TODO，不猜）：
 //! - **字形发射面**：`GlyphProvider::glyph_quads` 的 quad UV/颜色装配（E-0217
 //!   未决：FUN_6f0da870 中段）与 TEXT 帧→字体参数映射（E-0111 字段域）均未证
 //!   ——本入口只装配 GlyphCache+`layout_line`（已证子集，含启动探针行），**不向
-//!   DrawList 发射字形 quad**；接通归后续取证刀。
-//! - **在窗呈现面**：`FramePipeline` 公共面＝offscreen+readback
-//!   （`render_list_to_rgba8`），无「编码进外部 encoder/surface」入口——在窗
-//!   呈现经本 bin 本地全屏 blit 管线（离屏渲出→整帧重传→blit 到 surface 视图）。
-//!   blit 属工程胶水（QUAD_VERTICES 复用 S1 全屏直通形），非原版呈现语义声明。
+//!   DrawList 发射字形 quad**；接通归后续取证刀（线E 第二波在途，TODO 维持）。
 //!
 //! 输出面（控制台 GBK——打印行一律 ASCII）：
-//! - 安装根/语料/字体启动行；`SUMMARY frames=… elapsed_ms=… budget_reached=…
-//!   adapter=…`（仿 `examples/shell_window_run.rs`）。
+//! - 安装根/语料/字体启动行；`SCREEN-BUILT`/`FRAMEDEF-MISSING`/`SCREEN-SWITCHED`
+//!   /`AUDIO-LEFT`/`AUDIO-ENTERED`/`FOCUS-TRANSFER`/`CASE-DISPATCHED`/
+//!   `ESC-ROUTED`/`UNIMPLEMENTED-SCREEN`/`AUDIO-TRANSITION-SKIPPED` 等结构化行；
+//!   `SUMMARY frames=… elapsed_ms=… budget_reached=… adapter=…`；
+//!   `--audio-backend recording` 时逐条 `AUDIO-CALL` 行。
 //! - 失败：`INSTALL-ROOT-ERROR`/`BLOCKED` 结构化行+退出码 3（fatal_code 语义）；
 //!   用法错误退出码 2。
 
+use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
-use war3::fdf::cframe::{def_node_from_tree, FrameArena};
+use war3::assetflow::AssetFlow;
+use war3::audio::{
+    self, AudioBackend, AudioDirector, BackendCall, LoopFrameState, NameResolver, NullBackend,
+    PlayRequest, RecordingBackend, StopScope,
+};
+use war3::fdf::cframe::{FrameId, def_node_from_tree};
 use war3::fdf::dfa::Dfa;
 use war3::fdf::layout::LayoutRect;
 use war3::fdf::tree::Definitions;
 use war3::fdf::value::ValueFaces;
 use war3::font::raster::{Align, FreetypeLibrary, GlyphCache};
+use war3::glue::Screens;
+use war3::glue::builders;
+use war3::glue::evtrt::{
+    self, ActionEvent, ActivateGate, ESC_KEY_CODE, EventRuntime, KbdNavEvent, KbdNavInput, KeyFace,
+    SiblingRow,
+};
+use war3::glue::screenmgr::{self, BuildError, ExtEvent, RouteError, ScreenEvent};
 #[cfg(feature = "win32")]
 use war3::loader::installroot::open_install_root_with_registry;
 use war3::loader::installroot::{
-    hex_lower, open_install_root_default, InstallRootError, OpenedInstallRoot, Sha256,
+    InstallRootError, OpenedInstallRoot, Sha256, hex_lower, open_install_root_default,
 };
 use war3::mpq::chain::{ArchiveChain, OpenedFile};
+use war3::mpq::{Archive, crypt::CryptTable};
 use war3::pe::PeImage;
-use war3::prefs::RuntimePreferences;
-use war3::render::wgpu;
+use war3::render::shell::{CLEAR_COLOR, RunBudget};
 use war3::render::{
-    read_display_truth, run_with_mode_budget_and_content, upload_rgba8_mips, walk_screen,
-    ContentHook, DrawList, FramePipeline, RunBudget, WindowMode, QUAD_INDICES, QUAD_VERTICES,
+    DrawList, FramePipeline, QUAD_INDICES, QUAD_VERTICES, backdrop_background,
+    clamp_surface_extent, derive_present_mode, derive_surface_config, pollster,
+    select_adapter_index, upload_rgba8_mips, walk_screen, wgpu,
 };
+use winit::application::ApplicationHandler;
+use winit::event::{ElementState, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::Window;
 
 /// 宿主分辨率（E-0005 默认分辨率，经 frameui_e0216 装配先例：host 800×600、
 /// ui_scale=800）。
@@ -80,6 +142,23 @@ const EXTRA_TEMPLATE_PATHS: [&str; 3] = [
     "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
 ];
 
+/// 音频编排调用方承载值（E-0029/E-0129：`version`=`DAT_6fb592f0` 运行期值未证，
+/// 调用方承载——预览取 1；`pick`<0 为随机路，预览取确定性模选 0；`rand` 同）。
+const AUDIO_VERSION: u32 = 1;
+const AUDIO_PICK: i32 = 0;
+const AUDIO_RAND: u32 = 0;
+
+/// 预览焦点门 hwnd 对（宿主/OS 读数显式承载：winit 键入只投递前台窗＝
+/// `mgr_hwnd==foreground_hwnd` 门开同形；真窗 hwnd 读数归 TR-HARNESS）。
+const PREVIEW_HWND: u32 = 1;
+
+/// 预览激活门读数（逐控件 type/flags 归属不在库，调用方供给——激活路 type 集
+/// {6,10,0x10,0x14}（E-0094④ 跳表）取 10，flags 0=无 RETURN 不激活位）。
+const PREVIEW_ACTIVATE_GATE: ActivateGate = ActivateGate {
+    flags: 0,
+    obj_type: 10,
+};
+
 const USAGE: &str = "\
 menu-preview -- war3rs main-menu preview entry (milestone package, not final)
 
@@ -90,6 +169,10 @@ Options:
   --ms <n>        run-time budget in milliseconds (default 10000; 0 = unlimited)
   --datadir <p>   install root directory (default: exe directory, E-0218 R1)
   --registry      enable registry InstallPath branch (needs win32 feature build)
+  --headless      no window/GPU: scripted key feed over the GlueMgr runtime
+                  (structured lines only; verification entry)
+  --audio-backend <b>  null | recording (default null; real device output
+                  deferred to TR-HARNESS)
   -h | --help     this help
 
 Exit codes: 0 ok; 2 usage; 3 install-root fatal (code 3/0x104) or blocked
@@ -108,6 +191,8 @@ struct Args {
     max_ms: Option<u64>,
     datadir: Option<String>,
     registry: bool,
+    headless: bool,
+    audio_recording: bool,
 }
 
 fn parse_args() -> Result<Args, i32> {
@@ -121,6 +206,8 @@ fn parse_args() -> Result<Args, i32> {
         max_ms: Some(10_000),
         datadir: None,
         registry: false,
+        headless: false,
+        audio_recording: false,
     };
     let mut i = 0;
     while i < argv.len() {
@@ -152,6 +239,15 @@ fn parse_args() -> Result<Args, i32> {
                 }
             },
             "--registry" => args.registry = true,
+            "--headless" => args.headless = true,
+            "--audio-backend" => match value().as_deref() {
+                Some("null") => args.audio_recording = false,
+                Some("recording") => args.audio_recording = true,
+                _ => {
+                    eprintln!("ARG-ERROR: --audio-backend needs null|recording\n\n{USAGE}");
+                    return Err(2);
+                }
+            },
             other => {
                 eprintln!("ARG-ERROR: unknown argument {other:?}\n\n{USAGE}");
                 return Err(2);
@@ -177,6 +273,10 @@ fn normalize_gamedir(raw: &str) -> Result<String, String> {
         s.push(war3::loader::installroot::DIR_SEP);
     }
     Ok(s)
+}
+
+fn opt_u8(v: Option<u8>) -> String {
+    v.map(|n| n.to_string()).unwrap_or_else(|| "-".to_owned())
 }
 
 // ---------------------------------------------------------------------------
@@ -233,7 +333,7 @@ fn chain_read(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> io::Resul
         other => {
             return Err(io::Error::other(format!(
                 "chain open_file({name}) non-archive exit {other:?}"
-            )))
+            )));
         }
     };
     let real = chain.files[fid]
@@ -263,49 +363,6 @@ fn chain_read(chain: &mut ArchiveChain, gamedir: &Path, name: &str) -> io::Resul
         )));
     }
     Ok(buf)
-}
-
-// ---------------------------------------------------------------------------
-// 主菜单屏装配（照 tests/frameui_e0216.rs 真档全链装配序）
-// ---------------------------------------------------------------------------
-
-fn build_menu_screen(
-    chain: &mut ArchiveChain,
-    gamedir: &Path,
-    game_dll: &[u8],
-) -> Result<DrawList, String> {
-    let pe = PeImage::parse(game_dll).map_err(|e| format!("PeImage::parse Game.dll: {e:?}"))?;
-    let dfa = Dfa::from_pe(&pe).map_err(|e| format!("Dfa::from_pe: {e:?}"))?;
-    let faces = ValueFaces::from_pe(&pe).map_err(|e| format!("ValueFaces::from_pe: {e:?}"))?;
-    let toc = chain_read(chain, gamedir, "UI\\FrameDef\\FrameDef.toc")
-        .map_err(|e| format!("FrameDef.toc: {e}"))?;
-    let mut paths: Vec<String> = std::str::from_utf8(&toc)
-        .map_err(|e| format!("FrameDef.toc utf8: {e}"))?
-        .split_whitespace()
-        .map(str::to_owned)
-        .collect();
-    // E-0010 TOC identity：63 项（语料已过七件哈希全等，此处登记不 assert）。
-    println!("CORPUS framedef-toc entries={}", paths.len());
-    paths.extend(EXTRA_TEMPLATE_PATHS.map(str::to_owned));
-    let defs = Definitions::load(paths, |p| chain_read(chain, gamedir, p))
-        .map_err(|e| format!("Definitions::load: {e:?}"))?;
-    let compiler = defs
-        .compiler()
-        .map_err(|e| format!("Definitions::compiler: {e:?}"))?;
-    let tree = compiler
-        .build("MainMenuFrame", &dfa, &faces)
-        .map_err(|e| format!("build(MainMenuFrame): {e:?}"))?;
-    let def_root = def_node_from_tree(&tree, tree.root());
-    let mut arena = FrameArena::new();
-    let root = arena.build_from_defs(&def_root);
-    // 宿主矩形＝E-0005 默认分辨率 800×600（frameui_e0216 先例同形）。
-    let host = LayoutRect {
-        c: [0.0, 0.0, HOST_H as f32, HOST_W as f32],
-    };
-    let list = walk_screen(&arena, &tree, root, host, HOST_W as f32, |node| {
-        war3::render::backdrop_background(node).map(str::to_owned)
-    });
-    Ok(list)
 }
 
 // ---------------------------------------------------------------------------
@@ -356,7 +413,367 @@ fn assemble_font(chain: &mut ArchiveChain, gamedir: &Path) -> Result<(), String>
 }
 
 // ---------------------------------------------------------------------------
-// 在窗呈现钩子（S2 ContentHook 消费；E-0216 呈现环）
+// 屏视觉槽（E-0216 装配序逐屏化：FrameTree+根+DrawList+BLP 载荷）
+// ---------------------------------------------------------------------------
+
+/// 一屏的呈现载体（list=装配期 `walk_screen` 求值产物；payloads 为 BLP mip0
+/// 载荷，GPU 上传归首帧惰性）。
+struct ScreenVisual {
+    list: DrawList,
+    payloads: Vec<(u32, u32, Vec<u8>)>,
+}
+
+// ---------------------------------------------------------------------------
+// GlueMgr 运行期（E-0008/E-0059/E-0166/E-0123/E-0125/E-0126/E-0094 族/E-0029/
+// E-0129 消费；装配序+pump=工程接线，声明见档头）
+// ---------------------------------------------------------------------------
+
+/// 音频后端聚合（`--audio-backend` 选择；真设备输出归 TR-HARNESS）。
+enum PreviewBackend {
+    Null(NullBackend),
+    Recording(RecordingBackend),
+}
+
+impl AudioBackend for PreviewBackend {
+    fn play(&mut self, req: &PlayRequest) -> Option<u32> {
+        match self {
+            PreviewBackend::Null(b) => b.play(req),
+            PreviewBackend::Recording(b) => b.play(req),
+        }
+    }
+    fn stop(&mut self, scope: &StopScope) {
+        match self {
+            PreviewBackend::Null(b) => b.stop(scope),
+            PreviewBackend::Recording(b) => b.stop(scope),
+        }
+    }
+    fn set_volume(&mut self, handle: Option<u32>, volume: f32) {
+        match self {
+            PreviewBackend::Null(b) => b.set_volume(handle, volume),
+            PreviewBackend::Recording(b) => b.set_volume(handle, volume),
+        }
+    }
+}
+
+/// 资产域解析（E-0029/E-0129：assetreg 只读消费；实现=War3Patch.mpq
+/// war3skins 安装后只读流——screenmgr_ext_e0008 先例同形；缺失=全 miss）。
+struct PatchResolver {
+    flow: Option<AssetFlow>,
+}
+
+impl NameResolver for PatchResolver {
+    fn resolve(&self, name: &str) -> Option<String> {
+        self.flow.as_ref().and_then(|f| f.resolve_hit(name).ok())
+    }
+}
+
+fn open_patch_resolver(base: &Path) -> PatchResolver {
+    let mpq = base.join("War3Patch.mpq");
+    let skins_path = mpq.clone();
+    let flow = (|| -> io::Result<AssetFlow> {
+        let mut archive = Archive::open(&skins_path)?;
+        let crypt = CryptTable::new();
+        let skins = archive.read_file(&crypt, b"UI\\war3skins.txt")?;
+        let mut flow = AssetFlow::open(&[mpq])?;
+        flow.install_skins_content(&skins);
+        Ok(flow)
+    })()
+    .map_err(|e| {
+        println!("AUDIO-RESOLVER patch=miss detail={e} (变体解析全 miss——enter_screen 失败回退原名语义内建)");
+        e
+    })
+    .ok();
+    if flow.is_some() {
+        println!("AUDIO-RESOLVER patch=war3skins ok");
+    }
+    PatchResolver { flow }
+}
+
+/// 键盘宿主读数（预览显式承载：修饰键带=winit 按下态；E-0117 入参侧）。
+#[derive(Debug, Clone, Copy, Default)]
+struct InputReadings {
+    ctrl: bool,
+    shift: bool,
+    alt: bool,
+}
+
+/// 预览运行期（headless/在窗共用；一切切屏经 `set_screen_with_audio`）。
+struct Preview {
+    rt: EventRuntime,
+    screens: Screens<'static>,
+    director: AudioDirector<PreviewBackend, PatchResolver>,
+    slots: Vec<Option<ScreenVisual>>,
+}
+
+impl Preview {
+    /// SetScreen 统一过渡入口（E-0008 状态机+E-0029 描述符×E-0129 编排；
+    /// 支持域外屏=UnimplementedScreen 显式结构化行，不静默）。
+    fn switch_with_audio(&mut self, target: u8, path: &str) {
+        let from = self.rt.mgr.current;
+        let log0 = self.rt.mgr.log.len();
+        match self.rt.mgr.set_screen_with_audio(
+            target,
+            0,
+            &mut self.director,
+            &self.screens,
+            AUDIO_VERSION,
+            AUDIO_PICK,
+            AUDIO_RAND,
+        ) {
+            Ok(_outcome) => {
+                println!(
+                    "SCREEN-SWITCHED from={} to={} path={path}",
+                    opt_u8(from),
+                    target
+                );
+                for e in &self.rt.mgr.log[log0..] {
+                    if let ScreenEvent::Ext(x) = e {
+                        match x {
+                            ExtEvent::AudioLeft { screen } => {
+                                println!("AUDIO-LEFT screen={screen}");
+                            }
+                            ExtEvent::AudioEntered { screen, outcome } => {
+                                println!("AUDIO-ENTERED screen={screen} outcome={outcome:?}");
+                            }
+                            ExtEvent::AudioAbsent { screen } => {
+                                println!("AUDIO-ABSENT screen={screen} (E-0008 音频 -1 槽)");
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            Err(BuildError::UnimplementedScreen(i)) => println!(
+                "UNIMPLEMENTED-SCREEN screen={i} path={path} reason=screen-not-built-or-unsupported (E-0008 framedef-not-found 同语义门)"
+            ),
+            Err(other) => println!("SCREEN-ERROR path={path} detail={other:?}"),
+        }
+    }
+
+    /// 键盘事件运行期（E-0094④ 键面归类→tab/return/space/escape 调用；
+    /// 宿主/OS 读数=预览显式喂入，声明见档头）。批尾 pump 消费延迟切屏边沿。
+    fn feed_key(&mut self, face: KeyFace, r: &InputReadings) {
+        // Title case1（E-0126⑩ 事件1→SetScreen(2)）：触发源宿主侧未逐键取证，
+        // 预览以四导航键面显式承载并统一走音频过渡入口（工程接线声明）。
+        if self.rt.mgr.current == Some(0) {
+            if matches!(
+                face,
+                KeyFace::Tab | KeyFace::Return | KeyFace::Space | KeyFace::Escape
+            ) {
+                self.switch_with_audio(2, "title-case1");
+            } else {
+                println!("UNROUTED-KEY face=unrouted screen=0 (E-0102 口径：不在库键不造)");
+            }
+            return;
+        }
+        let Some(cur) = self.rt.mgr.current else {
+            return;
+        };
+        let since = self.rt.log.len();
+        match face {
+            KeyFace::Tab => {
+                let nav = nav_input(&self.rt, cur, r);
+                for e in self.rt.tab_key(cur, &nav) {
+                    print_kbdnav(&e);
+                }
+            }
+            KeyFace::Return => {
+                let out = self.rt.return_key(cur, &PREVIEW_ACTIVATE_GATE);
+                self.after_activation(cur, &out);
+            }
+            KeyFace::Space => {
+                let out = self.rt.space_key(cur, &PREVIEW_ACTIVATE_GATE);
+                self.after_activation(cur, &out);
+            }
+            KeyFace::Escape => {
+                // MainMenu 槽21 分流输入 None（realm 态/栈尾值=宿主态，E-0121③
+                // 沿留⑤——路由登记不执行）；Options=Cancel 同体执行面。
+                let out = self.rt.escape_key(cur, ESC_KEY_CODE, None);
+                for e in &out {
+                    print_kbdnav(e);
+                }
+            }
+            KeyFace::Unrouted => {
+                println!("UNROUTED-KEY face=unrouted screen={cur} (E-0102 口径：不在库键不造)");
+            }
+        }
+        self.pump_batch(Some(cur), since);
+    }
+
+    /// 激活批后置：扩屏 case 路由（E-0123/E-0125/E-0126 退场语义消费——
+    /// evtrt 对扩屏只登记形状，路由面走 screenmgr::route_case）。
+    fn after_activation(&mut self, cur: u8, out: &[KbdNavEvent]) {
+        for e in out {
+            print_kbdnav(e);
+        }
+        if screenmgr::EXTENDED_BATCH.contains(&cur) {
+            let cases: Vec<u32> = out
+                .iter()
+                .filter_map(|e| match e {
+                    KbdNavEvent::Dispatched { case, .. } => Some(*case),
+                    _ => None,
+                })
+                .collect();
+            for case in cases {
+                let log0 = self.rt.mgr.log.len();
+                match self.rt.mgr.route_case(cur, case) {
+                    Ok(()) => {
+                        for e in &self.rt.mgr.log[log0..] {
+                            if let ScreenEvent::Ext(x) = e {
+                                println!("EXT-EVENT screen={cur} case={case:#x} event={x:?}");
+                            }
+                        }
+                    }
+                    Err(RouteError::UnknownCase { screen, code }) => {
+                        println!("ROUTE-UNKNOWN screen={screen} case={code:#x} (case 表=在案全集)");
+                    }
+                    Err(RouteError::ScreenUnsupported(i)) => {
+                        println!("UNIMPLEMENTED-SCREEN screen={i} reason=route-gate");
+                    }
+                }
+            }
+        }
+    }
+
+    /// 批尾 pump（E-0121 case0x19/0x16 的「SetScreen([字段])」步——预览经
+    /// 音频过渡入口承载；边沿=本批 DelayedWrite 事件，避免陈旧字段重触发；
+    /// `==1` Loading 跳过与 `==0xf` BN Gateways 沿既有 consume 面）。
+    fn pump_batch(&mut self, batch_cur: Option<u8>, since: usize) {
+        let mut switched = false;
+        let writes: Vec<(u8, u32)> = self.rt.log[since..]
+            .iter()
+            .filter_map(|e| match e {
+                ActionEvent::DelayedWrite { screen, value } => Some((*screen, *value)),
+                _ => None,
+            })
+            .collect();
+        for (screen, value) in writes {
+            match screen {
+                2 => {
+                    if value == 1 {
+                        let _ = self.rt.mgr.consume_delayed_main_menu();
+                        println!("LOADING-SKIP screen=2 value=1 (载入流自管，E-0121②)");
+                    } else if value == screenmgr::targets::DELAYED_BNET_GATEWAYS {
+                        let _ = self.rt.mgr.consume_delayed_main_menu();
+                        println!("BNET-GATEWAYS-DEFERRED screen=2 value=0xf (链体沿留，E-0121)");
+                    } else {
+                        self.switch_with_audio(value as u8, "delayed-main-0x250");
+                        switched = true;
+                    }
+                }
+                3 => {
+                    // E-0121 case0x16 形：`SUSPEND|=1` 前置 + SetScreen([+0x180])。
+                    self.rt.mgr.set_suspend();
+                    self.switch_with_audio(value as u8, "delayed-options-0x180");
+                    switched = true;
+                }
+                _ => {}
+            }
+        }
+        let now = self.rt.mgr.current;
+        if !switched && now != batch_cur {
+            // route_case 内 DirectSwitch（VR/LS Cancel）：切屏在 screenmgr 内部
+            // 完成——音频离屏停无法前置（leave 先于卸载序），显式登记不静默。
+            println!(
+                "INTERNAL-SWITCH from={} to={}",
+                opt_u8(batch_cur),
+                opt_u8(now)
+            );
+            println!(
+                "AUDIO-TRANSITION-SKIPPED reason=direct-switch-inside-screenmgr (leave-先于-unload 序不可后置，screenmgr 时序注记)"
+            );
+        }
+    }
+
+    /// 退出时音频调用序登记（`--audio-backend recording`）。
+    fn print_audio_calls(&self) {
+        if let PreviewBackend::Recording(b) = &self.director.backend {
+            for (i, call) in b.calls.iter().enumerate() {
+                match call {
+                    BackendCall::Play(r, h) => println!(
+                        "AUDIO-CALL i={i} play channel={:?} name={r:?} handle={h}",
+                        r.channel
+                    ),
+                    BackendCall::Stop(s) => println!("AUDIO-CALL i={i} stop scope={s:?}"),
+                    BackendCall::Volume(h, v) => println!(
+                        "AUDIO-CALL i={i} volume handle={} volume={v:.3}",
+                        h.map(|x| x.to_string()).unwrap_or_else(|| "-".into())
+                    ),
+                }
+            }
+        }
+    }
+}
+
+/// 兄弟序表行（E-0094④ 消费输入；宿主/OS 读数=预览显式承载——注册序投影，
+/// 声明见档头）。
+fn nav_input(rt: &EventRuntime, screen: u8, r: &InputReadings) -> KbdNavInput {
+    let rows: Vec<SiblingRow> = rt.screens[screen as usize]
+        .as_ref()
+        .map(|s| {
+            s.control_set
+                .iter()
+                .enumerate()
+                .map(|(i, n)| SiblingRow {
+                    control: n.frame.0,
+                    order: i as i32,
+                    enabled: true,
+                    visible: true,
+                    child_hwnd: n.frame.0,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    KbdNavInput {
+        mgr_hwnd: PREVIEW_HWND,
+        foreground_hwnd: PREVIEW_HWND,
+        ctrl_down: r.ctrl,
+        shift_down: r.shift,
+        alt_down: r.alt,
+        table_gate_open: true,
+        rows,
+        list: None,
+    }
+}
+
+fn print_kbdnav(e: &KbdNavEvent) {
+    match e {
+        KbdNavEvent::FocusGate(open) => println!("FOCUS-GATE open={open}"),
+        KbdNavEvent::TabRoute(route) => println!("TAB-ROUTE route={route:?}"),
+        KbdNavEvent::SiblingWalk(calls) => {
+            println!("SIBLING-WALK calls={}", calls.len());
+        }
+        KbdNavEvent::ListStep(calls) => println!("LIST-STEP calls={}", calls.len()),
+        KbdNavEvent::FocusTransfer { control, set } => {
+            println!("FOCUS-TRANSFER control={control} set={set}");
+        }
+        KbdNavEvent::NoTarget => println!("TAB-NO-TARGET (表门关/参与表空/无命中)"),
+        KbdNavEvent::Activated {
+            control,
+            key,
+            param,
+            face,
+        } => println!(
+            "KEY-ACTIVATED control={control} key={key:#x} param={param:#x} face={}",
+            face.len()
+        ),
+        KbdNavEvent::ActivateBlocked { control, reason } => {
+            println!("ACTIVATE-BLOCKED control={control} reason={reason}");
+        }
+        KbdNavEvent::Dispatched { screen, case } => {
+            println!("CASE-DISPATCHED screen={screen} case={case:#x}");
+        }
+        KbdNavEvent::EscRouted {
+            screen,
+            handler_va,
+            executed,
+        } => println!("ESC-ROUTED screen={screen} handler={handler_va:#x} executed={executed}"),
+        KbdNavEvent::ModifierProbe { .. } => {}
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 在窗呈现（S1 直通 blit；工程胶水非原版呈现语义声明，档头注记）
 // ---------------------------------------------------------------------------
 
 /// 全屏直通 blit WGSL（复用 S1 QUAD_VERTICES 形）。fs 内 alpha 置 1＝预览
@@ -389,7 +806,6 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 /// 钩子图形态：首帧惰性初始化（device 在钩子面才可得）。
 struct HookGfx {
     frame: FramePipeline,
-    blp_textures: Vec<wgpu::Texture>,
     module: wgpu::ShaderModule,
     bgl: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
@@ -400,13 +816,9 @@ struct HookGfx {
 }
 
 impl HookGfx {
-    fn init(device: &wgpu::Device, queue: &wgpu::Queue, payloads: &[(u32, u32, Vec<u8>)]) -> Self {
+    fn init(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
         // offscreen 面＝E-0216 产品面（render_list_to_rgba8 内部 Rgba8Unorm）。
         let frame = FramePipeline::new(device, queue, wgpu::TextureFormat::Rgba8Unorm);
-        let blp_textures = payloads
-            .iter()
-            .map(|(w, h, p)| upload_rgba8_mips(device, queue, *w, *h, &[(0, p.clone())]))
-            .collect();
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("menu-preview-blit-shader"),
             source: wgpu::ShaderSource::Wgsl(std::borrow::Cow::Borrowed(BLIT_SHADER)),
@@ -465,7 +877,6 @@ impl HookGfx {
         queue.write_buffer(&ibuf, 0, &ibytes);
         Self {
             frame,
-            blp_textures,
             module,
             bgl,
             sampler,
@@ -524,6 +935,7 @@ impl HookGfx {
         encoder: &mut wgpu::CommandEncoder,
         view: &wgpu::TextureView,
         list: &DrawList,
+        textures: &[wgpu::Texture],
     ) {
         let format = view.texture().format();
         if self.blit.as_ref().is_none_or(|(f, _)| *f != format) {
@@ -531,14 +943,10 @@ impl HookGfx {
             self.blit = Some((format, pipeline));
         }
         let (_, pipeline) = self.blit.as_ref().expect("blit pipeline");
-        let bytes = match self.frame.render_list_to_rgba8(
-            device,
-            queue,
-            list,
-            &self.blp_textures,
-            HOST_W,
-            HOST_H,
-        ) {
+        let bytes = match self
+            .frame
+            .render_list_to_rgba8(device, queue, list, textures, HOST_W, HOST_H)
+        {
             Ok(b) => b,
             Err(e) => {
                 println!("BLOCKED stage=content kind=frameui-render detail={e:?}");
@@ -590,6 +998,373 @@ impl HookGfx {
 }
 
 // ---------------------------------------------------------------------------
+// 预览本地活壳（winit+wgpu 最小接线；shell.rs S0App 无键盘事件通道——
+// 工程胶水复制，adapter/surface 策略与 shell 同源，档头注记）
+// ---------------------------------------------------------------------------
+
+struct WindowGfx {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    surface: wgpu::Surface<'static>,
+    format: wgpu::TextureFormat,
+    present_mode: wgpu::PresentMode,
+    alpha_mode: wgpu::CompositeAlphaMode,
+    info: wgpu::AdapterInfo,
+    window: std::sync::Arc<Window>,
+}
+
+fn preview_gfx(window: std::sync::Arc<Window>) -> Result<WindowGfx, ()> {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let surface = instance.create_surface(window.clone()).map_err(|_| ())?;
+    // ADR-0002 §3 同源策略：软件适配器优先，失败枚举+策略，再回退常规请求。
+    let adapter = match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::None,
+        force_fallback_adapter: true,
+        compatible_surface: Some(&surface),
+        apply_limit_buckets: false,
+    })) {
+        Ok(a) => Some(a),
+        Err(_) => {
+            let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+            let infos: Vec<wgpu::AdapterInfo> = adapters.iter().map(|a| a.get_info()).collect();
+            let picked = select_adapter_index(&infos)
+                .filter(|&i| adapters[i].is_surface_supported(&surface))
+                .map(|i| adapters[i].clone());
+            match picked {
+                Some(a) => Some(a),
+                None => {
+                    pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+                        power_preference: wgpu::PowerPreference::None,
+                        force_fallback_adapter: false,
+                        compatible_surface: Some(&surface),
+                        apply_limit_buckets: false,
+                    }))
+                    .ok()
+                }
+            }
+        }
+    };
+    let adapter = adapter.ok_or(())?;
+    let info = adapter.get_info();
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        label: Some("menu-preview-device"),
+        required_features: wgpu::Features::empty(),
+        required_limits: wgpu::Limits::default(),
+        experimental_features: wgpu::ExperimentalFeatures::disabled(),
+        memory_hints: wgpu::MemoryHints::default(),
+        trace: wgpu::Trace::Off,
+    }))
+    .map_err(|_| ())?;
+    let caps = surface.get_capabilities(&adapter);
+    let format = caps.formats.first().copied();
+    let present_mode = derive_present_mode(&caps.present_modes);
+    let alpha_mode = caps.alpha_modes.first().copied();
+    let (format, present_mode, alpha_mode) = match (format, present_mode, alpha_mode) {
+        (Some(f), Some(p), Some(a)) => (f, p, a),
+        _ => return Err(()),
+    };
+    Ok(WindowGfx {
+        device,
+        queue,
+        surface,
+        format,
+        present_mode,
+        alpha_mode,
+        info,
+        window,
+    })
+}
+
+struct PreviewApp {
+    pv: Preview,
+    budget: RunBudget,
+    started: Option<Instant>,
+    presented: u64,
+    budget_reached: bool,
+    gfx: Option<WindowGfx>,
+    hook: Option<HookGfx>,
+    tex_cache: Vec<Option<Vec<wgpu::Texture>>>,
+    /// 适配器溯源串（resumed 落；exiting 落 gfx 后摘要仍可读）。
+    adapter_label: String,
+    readings: InputReadings,
+    unrouted_seen: HashSet<u32>,
+    error: bool,
+    done: bool,
+}
+
+impl PreviewApp {
+    fn new(pv: Preview, budget: RunBudget) -> Self {
+        Self {
+            pv,
+            budget,
+            started: None,
+            presented: 0,
+            budget_reached: false,
+            gfx: None,
+            hook: None,
+            tex_cache: (0..24).map(|_| None).collect(),
+            adapter_label: "none".to_string(),
+            readings: InputReadings::default(),
+            unrouted_seen: HashSet::new(),
+            error: false,
+            done: false,
+        }
+    }
+
+    fn check_budget(&mut self, el: &ActiveEventLoop) {
+        if self.budget_reached {
+            return;
+        }
+        let frame_hit = self.budget.max_frames.is_some_and(|n| self.presented >= n);
+        let time_hit = match (self.budget.max_ms, self.started) {
+            (Some(ms), Some(t)) => t.elapsed().as_millis() as u64 >= ms,
+            _ => false,
+        };
+        if frame_hit || time_hit {
+            self.budget_reached = true;
+            self.done = true;
+            el.exit();
+        }
+    }
+
+    fn frame(&mut self, el: &ActiveEventLoop) {
+        let Some(gfx) = self.gfx.as_mut() else {
+            return;
+        };
+        let frame = match gfx.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            _ => return,
+        };
+        let view = frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = gfx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("menu-preview-frame"),
+            });
+        {
+            let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("menu-preview-clear"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(CLEAR_COLOR),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+        }
+        // 当前屏呈现（无视觉槽屏＝空帧承载；NO-DRAW 行已在装配时打）。
+        if let Some(cur) = self.pv.rt.mgr.current {
+            if cur < 24 && self.pv.slots[cur as usize].is_some() {
+                if self.tex_cache[cur as usize].is_none() {
+                    // 字段级拆借：gfx 设备面与 tex_cache 不同字段，可并存。
+                    let payloads: Vec<(u32, u32, Vec<u8>)> = self.pv.slots[cur as usize]
+                        .as_ref()
+                        .map(|s| s.payloads.clone())
+                        .unwrap_or_default();
+                    let texs = payloads
+                        .iter()
+                        .map(|(w, h, p)| {
+                            upload_rgba8_mips(&gfx.device, &gfx.queue, *w, *h, &[(0, p.clone())])
+                        })
+                        .collect();
+                    self.tex_cache[cur as usize] = Some(texs);
+                }
+                let slot = self.pv.slots[cur as usize].as_ref().unwrap();
+                let hook = self
+                    .hook
+                    .get_or_insert_with(|| HookGfx::init(&gfx.device, &gfx.queue));
+                let texs = self.tex_cache[cur as usize].as_ref().unwrap();
+                hook.draw(
+                    &gfx.device,
+                    &gfx.queue,
+                    &mut encoder,
+                    &view,
+                    &slot.list,
+                    texs,
+                );
+            }
+        }
+        gfx.queue.submit([encoder.finish()]);
+        drop(view);
+        gfx.queue.present(frame);
+        self.presented += 1;
+        if !self.done {
+            gfx.window.request_redraw();
+        }
+        self.check_budget(el);
+    }
+}
+
+/// winit VK 映射（物理键码→VK；导航键=已证键面域 {0x09,0x0D,0x20,0x1B}，
+/// 修饰键=0x10/0x11/0x12（E-0117 两段体入参侧）——读数喂入用，非键面）。
+fn vk_of(code: KeyCode) -> Option<u32> {
+    match code {
+        KeyCode::Tab => Some(0x09),
+        KeyCode::Enter => Some(0x0D),
+        KeyCode::Space => Some(0x20),
+        KeyCode::Escape => Some(0x1B),
+        KeyCode::ShiftLeft | KeyCode::ShiftRight => Some(0x10),
+        KeyCode::ControlLeft | KeyCode::ControlRight => Some(0x11),
+        KeyCode::AltLeft | KeyCode::AltRight => Some(0x12),
+        _ => None,
+    }
+}
+
+impl ApplicationHandler for PreviewApp {
+    fn resumed(&mut self, el: &ActiveEventLoop) {
+        if self.gfx.is_some() || self.done {
+            return;
+        }
+        let attrs = Window::default_attributes()
+            .with_title(war3::render::WINDOW_TITLE)
+            .with_inner_size(winit::dpi::LogicalSize::new(
+                f64::from(HOST_W),
+                f64::from(HOST_H),
+            ));
+        let window = match el.create_window(attrs) {
+            Ok(w) => std::sync::Arc::new(w),
+            Err(_) => {
+                println!("BLOCKED stage=window kind=creation");
+                self.error = true;
+                self.done = true;
+                el.exit();
+                return;
+            }
+        };
+        let gfx = match preview_gfx(window) {
+            Ok(g) => g,
+            Err(()) => {
+                println!("BLOCKED stage=window kind=gfx");
+                self.error = true;
+                self.done = true;
+                el.exit();
+                return;
+            }
+        };
+        let (w, h) = clamp_surface_extent(HOST_W.max(1), HOST_H.max(1));
+        let config = derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+        gfx.surface.configure(&gfx.device, &config);
+        self.adapter_label = format!(
+            "{} ({:?}, {:?})",
+            gfx.info.name, gfx.info.device_type, gfx.info.backend
+        );
+        self.started = Some(Instant::now());
+        println!(
+            "WINDOW ok {}x{} adapter={} ({:?}, {:?})",
+            w, h, gfx.info.name, gfx.info.device_type, gfx.info.backend
+        );
+        // 首屏入场（E-0008 boot：CGlueMgr 构造懒单例入场音乐面 E-0129）。
+        self.pv.switch_with_audio(0, "boot-entry");
+        let redraw = gfx.window.clone();
+        self.gfx = Some(gfx);
+        redraw.request_redraw();
+    }
+
+    fn window_event(
+        &mut self,
+        el: &ActiveEventLoop,
+        window_id: winit::window::WindowId,
+        event: WindowEvent,
+    ) {
+        if !self
+            .gfx
+            .as_ref()
+            .is_some_and(|g| g.window.id() == window_id)
+        {
+            return;
+        }
+        match event {
+            WindowEvent::CloseRequested => {
+                self.done = true;
+                el.exit();
+            }
+            WindowEvent::Resized(size) => {
+                if let Some(gfx) = self.gfx.as_mut() {
+                    let (w, h) = clamp_surface_extent(size.width.max(1), size.height.max(1));
+                    let config =
+                        derive_surface_config(w, h, gfx.format, gfx.present_mode, gfx.alpha_mode);
+                    gfx.surface.configure(&gfx.device, &config);
+                }
+            }
+            WindowEvent::RedrawRequested => self.frame(el),
+            WindowEvent::KeyboardInput { event, .. } => {
+                let PhysicalKey::Code(code) = event.physical_key else {
+                    return;
+                };
+                let Some(vk) = vk_of(code) else {
+                    if event.state == ElementState::Pressed
+                        && self.unrouted_seen.insert(vk_of_unrouted(code))
+                    {
+                        println!(
+                            "UNROUTED-KEY face=unrouted (E-0102 口径：不在库键不造) code={code:?}"
+                        );
+                    }
+                    return;
+                };
+                match (vk, event.state) {
+                    (0x10, ElementState::Pressed) => self.readings.shift = true,
+                    (0x10, ElementState::Released) => self.readings.shift = false,
+                    (0x11, ElementState::Pressed) => self.readings.ctrl = true,
+                    (0x11, ElementState::Released) => self.readings.ctrl = false,
+                    (0x12, ElementState::Pressed) => self.readings.alt = true,
+                    (0x12, ElementState::Released) => self.readings.alt = false,
+                    (_, ElementState::Pressed) => {
+                        let face = evtrt::key_face(vk);
+                        self.pv.feed_key(face, &self.readings);
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn exiting(&mut self, _el: &ActiveEventLoop) {
+        self.gfx.take();
+    }
+}
+
+/// 未路由键去重键（KeyCode 无序数值面——Debug 串做去重键）。
+fn vk_of_unrouted(code: KeyCode) -> u32 {
+    // KeyCode 不保数值序；用格式化串的 FxHash 退化形（工程去重，非语义面）。
+    let s = format!("{code:?}");
+    let mut h: u32 = 2166136261;
+    for b in s.as_bytes() {
+        h = h.wrapping_mul(16777619).wrapping_add(u32::from(*b));
+    }
+    h
+}
+
+// ---------------------------------------------------------------------------
+// headless 跑（无窗无 GPU：脚本键面喂入；验证入口，冒烟优先 headless）
+// ---------------------------------------------------------------------------
+
+fn run_headless(mut pv: Preview) -> i32 {
+    println!("MODE headless=1 (scripted key feed; not a behavior-evidence run)");
+    pv.switch_with_audio(0, "boot-entry");
+    let neutral = InputReadings::default();
+    // 脚本（工程演示序，非行为证据）：Title→MM（任一导航键面）；TAB 建焦点；
+    // Enter 激活 SinglePlayer→pump 过渡 2→4；SP 上 ESC 槽21 路由登记。
+    for face in [KeyFace::Tab, KeyFace::Tab, KeyFace::Return, KeyFace::Escape] {
+        pv.feed_key(face, &neutral);
+    }
+    println!("SCREENSET final-current={}", opt_u8(pv.rt.mgr.current));
+    pv.print_audio_calls();
+    println!("SUMMARY frames=0 elapsed_ms=0 budget_reached=true adapter=headless");
+    0
+}
+
+// ---------------------------------------------------------------------------
 // 主流程
 // ---------------------------------------------------------------------------
 
@@ -609,93 +1384,259 @@ fn real_main() -> i32 {
     };
     let gamedir = PathBuf::from(opened.root.base());
 
-    // 2. 主菜单屏语料（Game.dll 磁档直读〔七件校验已过〕+FrameDef 链读）。
+    // 2. Game.dll 静态面（磁档直读〔七件校验已过〕→PE/DFA/ValueFaces/
+    //    Screens 描述符表 E-0008/E-0029；'static 泄漏承载共享）。
     let game_dll = std::fs::read(opened.root.join("Game.dll")).unwrap_or_else(|e| {
         println!("BLOCKED stage=corpus detail=Game.dll read: {e}");
         std::process::exit(3);
     });
-    let draw_list = match build_menu_screen(&mut chain, &gamedir, &game_dll) {
-        Ok(l) => l,
-        Err(msg) => {
-            println!("BLOCKED stage=corpus detail={msg}");
+    let leaked: &'static [u8] = Box::leak(game_dll.into_boxed_slice());
+    let pe = match PeImage::parse(leaked) {
+        Ok(p) => p,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=PeImage::parse Game.dll: {e:?}");
             return 3;
         }
     };
-    println!(
-        "MENU-SCREEN root=MainMenuFrame quads={} textures={}",
-        draw_list.quads.len(),
-        draw_list.textures.len()
-    );
+    let dfa = match Dfa::from_pe(&pe) {
+        Ok(d) => d,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Dfa::from_pe: {e:?}");
+            return 3;
+        }
+    };
+    let faces = match ValueFaces::from_pe(&pe) {
+        Ok(f) => f,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=ValueFaces::from_pe: {e:?}");
+            return 3;
+        }
+    };
+    let screens_tbl = match Screens::parse(&pe) {
+        Ok(s) => s,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Screens::parse: {e:?}");
+            return 3;
+        }
+    };
 
-    // 3. BLP 贴图（E-0083/E-0069→E-0135 上传面；载荷预计算，上传归钩子首帧）。
-    let mut payloads: Vec<(u32, u32, Vec<u8>)> = Vec::new();
-    for path in &draw_list.textures {
-        let raw = match chain_read(&mut chain, &gamedir, path) {
-            Ok(d) => d,
+    // 3. FrameDef 语料（E-0010 TOC+三模板；frameui_e0216 先例）。
+    let toc = match chain_read(&mut chain, &gamedir, "UI\\FrameDef\\FrameDef.toc") {
+        Ok(t) => t,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=FrameDef.toc: {e}");
+            return 3;
+        }
+    };
+    let mut paths: Vec<String> = match std::str::from_utf8(&toc) {
+        Ok(s) => s.split_whitespace().map(str::to_owned).collect(),
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=FrameDef.toc utf8: {e}");
+            return 3;
+        }
+    };
+    // E-0010 TOC identity：63 项（语料已过七件哈希全等，此处登记不 assert）。
+    println!("CORPUS framedef-toc entries={}", paths.len());
+    paths.extend(EXTRA_TEMPLATE_PATHS.map(str::to_owned));
+    let defs = match Definitions::load(paths, |p| chain_read(&mut chain, &gamedir, p)) {
+        Ok(d) => d,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Definitions::load: {e:?}");
+            return 3;
+        }
+    };
+    let compiler = match defs.compiler() {
+        Ok(c) => c,
+        Err(e) => {
+            println!("BLOCKED stage=corpus detail=Definitions::compiler: {e:?}");
+            return 3;
+        }
+    };
+
+    // 4. GlueMgr 运行期：13 屏支持域构建+事件注册（E-0008/E-0059/E-0166/
+    //    E-0123/E-0125/E-0126；FDF 名缺失屏=FRAMEDEF-MISSING 行+屏留空——
+    //    切屏至此屏时 UnimplementedScreen 显式）。
+    let mut rt = EventRuntime::new();
+    rt.mgr.set_ready();
+    let host = LayoutRect {
+        c: [0.0, 0.0, HOST_H as f32, HOST_W as f32],
+    };
+    let mut slots: Vec<Option<ScreenVisual>> = (0..24).map(|_| None).collect();
+    for i in screenmgr::SUPPORTED_SCREENS {
+        if i == 0 {
+            // Title 纯代码屏（E-0102⑦/E-0059）：无 FDF 装载、无槽55 覆写；
+            // 视觉面=代码绘制（未证）——空槽承载+NO-DRAW 行。
+            if let Err(e) = rt.mgr.build_screen(0, None) {
+                println!("BLOCKED stage=runtime detail=build_screen(0): {e:?}");
+                return 3;
+            }
+            println!("NO-DRAW screen=0 reason=pure-code-title");
+            continue;
+        }
+        let name = builders::builder(i as usize)
+            .map(|b| b.frame_def)
+            .unwrap_or("");
+        let tree = match compiler.build(name, &dfa, &faces) {
+            Ok(t) => t,
             Err(e) => {
-                println!("BLOCKED stage=corpus detail=read {path}: {e}");
+                println!(
+                    "FRAMEDEF-MISSING screen={i} name={name} detail={e:?} (E-0008 Ordinal_578 framedef-not-found 同语义)"
+                );
+                continue;
+            }
+        };
+        let node = def_node_from_tree(&tree, tree.root());
+        let root = match rt.mgr.build_screen(i, Some(&node)) {
+            Ok(r) => r,
+            Err(e) => {
+                println!("BLOCKED stage=runtime detail=build_screen({i}): {e:?}");
                 return 3;
             }
         };
-        let surface = match war3::assetflow::decode_blp_bytes(&raw, 0) {
-            Ok(s) => s,
-            Err(e) => {
-                println!("BLOCKED stage=corpus detail=decode {path}: {e:?}");
-                return 3;
-            }
-        };
-        let payload = match war3::render::rgba8_payload(&surface.pixels, 0) {
-            Ok(p) => p,
-            Err(e) => {
-                println!("BLOCKED stage=corpus detail=payload {path}: {e:?}");
-                return 3;
-            }
-        };
-        println!(
-            "TEXTURE ok path={path} {}x{} mip0 bytes={}",
-            surface.width,
-            surface.height,
-            payload.len()
+        // 屏根 FDF 名补登记（工程接线消费面发现：GlueMgr 工厂链屏根帧名未入
+        // 名字注册表——名字查帧纯查语义的建入侧归装配面（FUN_6f09fee0 形，
+        // E-0166 未决⑤「插入端调用方全景未证」），缺它则锚定屏根名的 FDF
+        // 布局（如 MainMenu 按钮退场面 Backdrop SetPoint to MainMenuFrame）
+        // 解不出→呈现空 quads。消费窗登记未决沿留，修复归 screenmgr 归属窗。
+        if let Some(name) = rt.mgr.arena.body(FrameId(root)).fdf_name.clone() {
+            rt.mgr.arena.register_child_name(&name, FrameId(root));
+        }
+        if let Err(e) = rt.register_screen(i, FrameId(root)) {
+            println!("BLOCKED stage=runtime detail=register_screen({i}): {e:?}");
+            return 3;
+        }
+        let list = walk_screen(
+            &rt.mgr.arena,
+            &tree,
+            FrameId(root),
+            host,
+            HOST_W as f32,
+            |n| backdrop_background(n).map(str::to_owned),
         );
-        payloads.push((surface.width, surface.height, payload));
+        // BLP 载荷预计算（E-0083/E-0069→E-0135 上传归首帧惰性）。语料缺文件/
+        // 解码失败＝逐贴图结构化降级（1×1 透明占位保持 DrawList 贴图索引对位；
+        // 预览工程选择，不静默）——预览不因单贴图缺档致命。
+        let mut payloads: Vec<(u32, u32, Vec<u8>)> = Vec::new();
+        for path in &list.textures {
+            let mut degraded = |why: String| {
+                println!("TEXTURE-MISSING path={path} reason={why} fallback=1x1-transparent");
+                payloads.push((1, 1, vec![0, 0, 0, 0]));
+            };
+            let raw = match chain_read(&mut chain, &gamedir, path) {
+                Ok(d) => d,
+                Err(e) => {
+                    degraded(format!("chain-read: {e}"));
+                    continue;
+                }
+            };
+            let surface = match war3::assetflow::decode_blp_bytes(&raw, 0) {
+                Ok(s) => s,
+                Err(e) => {
+                    degraded(format!("decode: {e:?}"));
+                    continue;
+                }
+            };
+            let payload = match war3::render::rgba8_payload(&surface.pixels, 0) {
+                Ok(p) => p,
+                Err(e) => {
+                    degraded(format!("payload: {e:?}"));
+                    continue;
+                }
+            };
+            println!(
+                "TEXTURE ok path={path} {}x{} mip0 bytes={}",
+                surface.width,
+                surface.height,
+                payload.len()
+            );
+            payloads.push((surface.width, surface.height, payload));
+        }
+        let class = rt.mgr.screen(i).map(|s| s.class).unwrap_or("?");
+        println!(
+            "SCREEN-BUILT index={i} class={class} name={name} quads={} textures={}",
+            list.quads.len(),
+            list.textures.len()
+        );
+        slots[i as usize] = Some(ScreenVisual { list, payloads });
     }
+    let built = slots
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.is_some())
+        .map(|(i, _)| i.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
+    println!("SCREENSET built=[{built}] supported=13");
 
-    // 4. 字体装配（E-0150/E-0217/E-0105；glyph 发射面 TODO 见 assemble_font）。
+    // 5. 字体装配（E-0150/E-0217/E-0105；glyph 发射面 TODO 见 assemble_font）。
     if let Err(msg) = assemble_font(&mut chain, &gamedir) {
         println!("BLOCKED stage=font detail={msg}");
         return 3;
     }
 
-    // 5. 活壳运行（Windowed+预算+内容钩子；SUMMARY 仿 shell_window_run）。
-    let mut prefs = RuntimePreferences::new();
-    let truth = read_display_truth(&mut prefs);
+    // 6. 音频编排（E-0029 描述符×E-0129 编排；后端 null/recording）。
+    let backend = if args.audio_recording {
+        PreviewBackend::Recording(RecordingBackend::new())
+    } else {
+        PreviewBackend::Null(NullBackend)
+    };
+    let director = AudioDirector {
+        backend,
+        resolver: open_patch_resolver(Path::new(opened.root.base())),
+        master_flags: audio::master::SCREEN_MUSIC,
+        master_alt_gate: true,
+        listener: [0.0; 3],
+        cutoff_cap: 0.0,
+        loop_frame: LoopFrameState {
+            flag: true,
+            handle: 0,
+        },
+        ui_volume: None,
+        music_load_failed: false,
+        session_present: false,
+    };
+    let pv = Preview {
+        rt,
+        screens: screens_tbl,
+        director,
+        slots,
+    };
+
+    // 7. 运行（headless=脚本键面；在窗=winit 交互循环+预算）。
     let budget = RunBudget {
         max_frames: args.max_frames,
         max_ms: args.max_ms,
     };
-    let mut gfx: Option<HookGfx> = None;
-    let hook_list = draw_list.clone();
-    let hook: ContentHook = Box::new(move |device, queue, encoder, view, _w, _h| {
-        let g = gfx.get_or_insert_with(|| HookGfx::init(device, queue, &payloads));
-        g.draw(device, queue, encoder, view, &hook_list);
-    });
-    match run_with_mode_budget_and_content(WindowMode::Windowed, &truth, budget, Some(hook)) {
-        Ok(s) => {
-            let adapter = match &s.adapter {
-                Some(a) => format!("{} ({:?}, {:?})", a.name, a.device_type, a.backend),
-                None => "none".to_string(),
-            };
-            println!(
-                "SUMMARY frames={} elapsed_ms={} budget_reached={} adapter={}",
-                s.frames_presented, s.elapsed_ms, s.budget_reached, adapter
-            );
-            0
-        }
-        Err(e) => {
-            println!("BLOCKED stage=window kind={e:?}");
-            3
-        }
+    if args.headless {
+        return run_headless(pv);
     }
+    let event_loop = match EventLoop::builder().build() {
+        Ok(el) => el,
+        Err(_) => {
+            println!("BLOCKED stage=window kind=event-loop");
+            return 3;
+        }
+    };
+    event_loop.set_control_flow(ControlFlow::Poll);
+    let mut app = PreviewApp::new(pv, budget);
+    if event_loop.run_app(&mut app).is_err() {
+        println!("BLOCKED stage=window kind=event-loop-run");
+        return 3;
+    }
+    app.pv.print_audio_calls();
+    if app.error {
+        return 3;
+    }
+    println!(
+        "SUMMARY frames={} elapsed_ms={} budget_reached={} adapter={}",
+        app.presented,
+        app.started
+            .map(|t| t.elapsed().as_millis() as u64)
+            .unwrap_or(0),
+        app.budget_reached,
+        app.adapter_label
+    );
+    0
 }
 
 /// 定位→校验→四档开链（E-0218 运行时链），链随产物一并带回（语料读取复用
