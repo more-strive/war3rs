@@ -69,6 +69,8 @@ struct Args {
     pcm_segment_ms: u32,
     full_frame: bool,
     window_offset: Option<(i32, i32)>,
+    // 帧节奏仅在 Windows 捕获面存在（非 Windows --plan-only 路径不持有）。
+    #[cfg(windows)]
     frame_rhythm: FrameRhythm,
     plan_only: bool,
 }
@@ -183,7 +185,9 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
     let mut pcm_segment_ms = 200u32;
     let mut full_frame = false;
     let mut window_offset = None;
+    #[cfg(windows)]
     let mut frame_rhythm = FrameRhythm::Arrival;
+    #[cfg(windows)]
     let mut frame_div = 2u32;
     let mut plan_only = false;
 
@@ -207,6 +211,8 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
                 pcm_segment_ms = value()?.parse().map_err(|_| "--pcm-segment-ms 需要整数")?
             }
             "--full-frame" => full_frame = true,
+            // 帧节奏两参仅 Windows 捕获面（非 Windows 归「未知参数」面）。
+            #[cfg(windows)]
             "--frame-mode" => {
                 let v = value()?;
                 frame_rhythm = match v.as_str() {
@@ -219,6 +225,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
                     }
                 };
             }
+            #[cfg(windows)]
             "--frame-div" => {
                 frame_div = value()?.parse().map_err(|_| "--frame-div 需要正整数")?;
                 if frame_div == 0 {
@@ -260,6 +267,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         pcm_segment_ms,
         full_frame,
         window_offset,
+        #[cfg(windows)]
         frame_rhythm,
         plan_only,
     })
