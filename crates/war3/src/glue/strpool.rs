@@ -11,9 +11,10 @@
 //! 实测 `0x6f97c168..0x6f97c3ea` 是一个**连贯的 .rdata 静态串池**（35 条，
 //! 跨度 `0x282`），终点 `"\"`（`0x6f97c3e8`，NUL 在 `0x6f97c3e9`）之后紧接主
 //! vtable `0x6f97c3f8`，中间只有 `0xe` 字节的指针/对齐填充。同族串池在更低地址连续分布
-//! （`0x6f97ba08` FDF 帧名池、`0x6f97c000` 四个 `Icon-Map-*.blp` 路径、
-//! `0x6f97c0b0` 起的控件名族），整片 `0x6f97ba08..0x6f97c3e9` 是同一个
-//! 「静态名串区」，只是导出时按长度/边界切分导致后半段缺失。
+//! （`0x6f97ba08` FDF 帧名池 —— 本模块已全量登记为 [`NAME_POOL_PRE`]；
+//! `0x6f97c000` 四个 `Icon-Map-*.blp` 路径、`0x6f97c0b0` 起的控件名族未登记），
+//! 整片 `0x6f97ba08..0x6f97c3ea` 是同一个「静态名串区」，只是导出时按长度/边界
+//! 切分导致后半段缺失。
 //!
 //! 与描述符表的对合：24 项标题串中 **21 项**（枚举 0..18 与 22、23）直接落在
 //! 本池内；[`ESCAPED_TITLES`] 三项（19 TeamSetup / 20 PlayerSlot /
@@ -98,12 +99,119 @@ pub const SCREEN_NAME_POOL: [(u32, &str); 35] = [
 
 /// 描述符表中**不落本池**的三项标题串 `(枚举, 串 VA, 串)`（E-0008 事实行）。
 ///
-/// 三项散在更低的独立串区，不属本池——登记在此以防「24 项全落池」的误判。
+/// `TeamSetup`（枚举 19）落在**前段串区** [`NAME_POOL_PRE`] 内（FDF 帧名池段，
+/// 与 24 屏池同属一片静态名串区，只是被音频槽表 `0x6f97b980` 隔开）；
+/// 另两项（`PlayerSlot` / `TeamColorMenu`）在更低的独立串区，不属本模块登记面。
 pub const ESCAPED_TITLES: [(usize, u32, &str); 3] = [
     (19, 0x6f97_ba50, "TeamSetup"),
     (20, 0x6f97_9f80, "PlayerSlot"),
     (21, 0x6f97_9d28, "TeamColorMenu"),
 ];
+
+/// 前段串区段起点（`"BattleNetIconSelectBox"`；E-0008 事实行「内联 FDF 帧名池
+/// `0x6f97ba08+`」的锚点）。
+pub const PRE_POOL_START_VA: u32 = 0x6f97_ba08;
+/// 前段串区段终点（不含）：末条串 `"BattleNetProfileListBox"` 的 NUL 之后。
+pub const PRE_POOL_END_VA: u32 = 0x6f97_c000;
+
+/// 前段串区全表（76 条，按地址升序）——**混合命名池**，按用途可分六族：
+///
+/// | 族 | 代表 | 消费面（不在本模块） |
+/// |---|---|---|
+/// | FDF 帧名 / 控件名 | `BattleNetIconSelectBox` / `MapListBox` / `BattleNetProfileListBox` | `glue::bnet` |
+/// | 战役 PROFILE 节键 | `VictoryMusic` / `DefeatMusic` / `Mission%d` / `OpenCinematic` | `glue::cases` / 战役装载体（E-0191） |
+/// | 3D 背景雾节键 | `Background` / `BackgroundFog{Style,Color,Density,Start,End}` / `ZFog` / `AmbientSound` | 战役背景装配（E-0191） |
+/// | 结算屏列头 | `OVERVIEW` / `UNIT` / `HEROES` / `RESOURCES` | 结算屏（E-0194 12/5/4 归因） |
+/// | 屏幕标题 | `TeamSetup`（枚举 19，见 [`ESCAPED_TITLES`]） | `glue::screenmgr` |
+/// | Battle.net 文件名前缀 | `termsofservice-` / `newaccount-` / `chathelp-war3-` / `matchmaking-war3-` + `.txt` / `.dat` | `glue::bnet` |
+/// | 聊天动作命令名 | `CHAT_ACTION_*` 21 条（WHISPER…CLAN_LEAVE） | `glue::bnet`（E-0153 命令串族） |
+pub const NAME_POOL_PRE: [(u32, &str); 76] = [
+    (0x6f97_ba08, "BattleNetIconSelectBox"),
+    (0x6f97_ba20, "BattleNetScheduledGame"),
+    (0x6f97_ba38, "BattleNetFriendsListBox"),
+    (0x6f97_ba50, "TeamSetup"),
+    (0x6f97_ba5c, "BattleNetClanInviteDialog"),
+    (0x6f97_ba78, "VictoryMusic"),
+    (0x6f97_ba88, "DefeatMusic"),
+    (0x6f97_ba94, "OVERVIEW"),
+    (0x6f97_baa0, "UNIT"),
+    (0x6f97_baa8, "HEROES"),
+    (0x6f97_bab0, "RESOURCES"),
+    (0x6f97_babc, "profile"),
+    (0x6f97_bac4, "accept"),
+    (0x6f97_bacc, "decline"),
+    (0x6f97_bad4, "MapListBox"),
+    (0x6f97_bae0, "MapInfoPane"),
+    (0x6f97_baec, "AdvancedOptionsPane"),
+    (0x6f97_bb00, "BattleNetClanMateListBox"),
+    (0x6f97_bb1c, "Header"),
+    (0x6f97_bb24, "Name"),
+    (0x6f97_bb2c, "Background"),
+    (0x6f97_bb38, "BackgroundFogStyle"),
+    (0x6f97_bb4c, "BackgroundFogColor"),
+    (0x6f97_bb60, "BackgroundFogDensity"),
+    (0x6f97_bb78, "BackgroundFogStart"),
+    (0x6f97_bb8c, "BackgroundFogEnd"),
+    (0x6f97_bba0, "Cursor"),
+    (0x6f97_bba8, "ZFog"),
+    (0x6f97_bbb0, "AmbientSound"),
+    (0x6f97_bbc0, "PrefetchList"),
+    (0x6f97_bbd0, "IntroCinematic"),
+    (0x6f97_bbe0, "Sounds"),
+    (0x6f97_bbe8, "OpenCinematic"),
+    (0x6f97_bbf8, "Scene"),
+    (0x6f97_bc00, "EndCinematic"),
+    (0x6f97_bc10, "Mission%d"),
+    (0x6f97_bc1c, "enUS"),
+    (0x6f97_bc24, "termsofservice-"),
+    (0x6f97_bc34, ".txt"),
+    (0x6f97_bc3c, "newaccount-"),
+    (0x6f97_bc48, "chathelp-war3-"),
+    (0x6f97_bc58, "matchmaking-war3-"),
+    (0x6f97_bc6c, ".dat"),
+    (0x6f97_bc74, "Warcraft III: Reign of Chaos"),
+    (0x6f97_bc94, "Warcraft III: The Frozen Throne"),
+    (
+        0x6f97_bcb4,
+        "ui\\widgets\\battlenet\\chaticons\\bnet-unknown.blp",
+    ),
+    (0x6f97_bce4, "BattleNetIconIndexDef"),
+    (0x6f97_bcfc, "BattleNetIconIndexExp"),
+    (0x6f97_bd14, "BattleNetHelpDialog"),
+    (0x6f97_bd28, "MapPreferenceBox"),
+    (
+        0x6f97_bd3c,
+        "http://www.battle.net/war3/ladder/war3-ladder-info-clans.aspx",
+    ),
+    (0x6f97_bd7c, "BattleNetCustomFilterDialog"),
+    (0x6f97_bd98, "BattleNetIconSelectDialog"),
+    (0x6f97_bdb4, "CHAT_ACTION_WHISPER"),
+    (0x6f97_bdc8, "CHAT_ACTION_SQUELCH"),
+    (0x6f97_bddc, "CHAT_ACTION_UNSQUELCH"),
+    (0x6f97_bdf4, "CHAT_ACTION_PROFILE"),
+    (0x6f97_be08, "CHAT_ACTION_WEBPROFILE"),
+    (0x6f97_be20, "CHAT_ACTION_WHOIS"),
+    (0x6f97_be34, "CHAT_ACTION_FRIEND_ADD"),
+    (0x6f97_be4c, "CHAT_ACTION_FRIEND_REMOVE"),
+    (0x6f97_be68, "CHAT_ACTION_FRIEND_PROMOTE"),
+    (0x6f97_be84, "CHAT_ACTION_FRIEND_DEMOTE"),
+    (0x6f97_bea0, "CHAT_ACTION_KICK"),
+    (0x6f97_beb4, "CHAT_ACTION_BAN"),
+    (0x6f97_bec4, "CHAT_ACTION_DESIGNATE"),
+    (0x6f97_bedc, "CHAT_ACTION_CLAN_ADD"),
+    (0x6f97_bef4, "CHAT_ACTION_CLAN_REMOVE"),
+    (0x6f97_bf0c, "CHAT_ACTION_CLAN_PROMOTE_OFFICER"),
+    (0x6f97_bf30, "CHAT_ACTION_CLAN_PROMOTE_MEMBER"),
+    (0x6f97_bf50, "CHAT_ACTION_CLAN_DEMOTE_MEMBER"),
+    (0x6f97_bf70, "CHAT_ACTION_CLAN_DEMOTE_SUSPENDED"),
+    (0x6f97_bf94, "CHAT_ACTION_CLAN_TRANSFER_OWNERSHIP"),
+    (0x6f97_bfb8, "CHAT_ACTION_CLAN_LEAVE"),
+    (0x6f97_bfd0, "AdvancedOptionsDisplay"),
+    (0x6f97_bfe8, "BattleNetProfileListBox"),
+];
+
+/// 聊天动作命令名条数（`CHAT_ACTION_*`；E-0153 命令串族消费）。
+pub const CHAT_ACTION_COUNT: usize = 21;
 
 /// 浮点组基址（前 8 字节=空串 `""`，其后五枚 float32）。
 pub const DEAD_FLOAT_BASE_VA: u32 = 0x6f95_0d90;
@@ -132,9 +240,27 @@ pub fn lookup(va: u32) -> Option<&'static str> {
         .map(|(_, s)| *s)
 }
 
-/// VA 是否落在串池段内（`[POOL_START_VA, POOL_END_VA)`）。
+/// VA 是否落在主池段内（`[POOL_START_VA, POOL_END_VA)`）。
 pub fn contains(va: u32) -> bool {
     (POOL_START_VA..POOL_END_VA).contains(&va)
+}
+
+/// VA 是否落在前段串区（`[PRE_POOL_START_VA, PRE_POOL_END_VA)`）。
+pub fn contains_pre(va: u32) -> bool {
+    (PRE_POOL_START_VA..PRE_POOL_END_VA).contains(&va)
+}
+
+/// 按 VA 查前段串区条目（精确首字节匹配）。
+pub fn lookup_pre(va: u32) -> Option<&'static str> {
+    NAME_POOL_PRE
+        .iter()
+        .find(|(v, _)| *v == va)
+        .map(|(_, s)| *s)
+}
+
+/// VA 是否落在任一已登记串区（主池 ∪ 前段）。两段互不重叠。
+pub fn in_known_pool(va: u32) -> bool {
+    contains(va) || contains_pre(va)
 }
 
 /// VA 是否为某个屏幕描述符的标题串首字节（含 [`ESCAPED_TITLES`] 三项）。
@@ -208,12 +334,61 @@ mod tests {
         assert_eq!(in_pool + ESCAPED_TITLES.len(), 24, "合计=描述符表 24 项");
     }
 
-    /// 三项散落标题的 VA 必须**不在**池段内（否则应并入池表）。
+    /// 三项散落标题的 VA 必须**不在**主池段内（否则应并入主池表）。
     #[test]
     fn escaped_titles_are_outside_pool() {
         for (idx, va, s) in ESCAPED_TITLES.iter() {
-            assert!(!contains(*va), "[{idx}] {s} @ {va:#x} 实际落在池段内");
+            assert!(!contains(*va), "[{idx}] {s} @ {va:#x} 实际落在主池段内");
             assert!(is_screen_title(*va), "[{idx}] {s} 应判为屏名");
+        }
+        // TeamSetup 落在前段串区（同属一片静态名串区）。
+        assert!(contains_pre(ESCAPED_TITLES[0].1), "TeamSetup 应在前段串区");
+        assert_eq!(lookup_pre(ESCAPED_TITLES[0].1), Some("TeamSetup"));
+        // 另两项在更低地址，两段都不属。
+        for (idx, va, s) in ESCAPED_TITLES.iter().skip(1) {
+            assert!(
+                !in_known_pool(*va),
+                "[{idx}] {s} @ {va:#x} 不应落在已登记串区"
+            );
+        }
+    }
+
+    /// 前段串区：76 条、升序、段内、与主池不重叠。
+    #[test]
+    fn pre_pool_layout() {
+        assert_eq!(NAME_POOL_PRE.len(), 76);
+        assert_eq!(PRE_POOL_END_VA - PRE_POOL_START_VA, 0x5f8);
+        let mut prev = 0u32;
+        for (va, s) in NAME_POOL_PRE.iter() {
+            assert!(*va > prev, "前段非升序：{s} @ {va:#x}");
+            assert!(contains_pre(*va), "{s} @ {va:#x} 越出前段");
+            assert!(*va + (s.len() as u32) < PRE_POOL_END_VA, "{s} 末端越界");
+            assert!(!contains(*va), "{s} 不应落在主池");
+            prev = *va;
+        }
+        // 前段终点紧邻主池起点（两段之间只有 0 字节…实为主池起点 < 前段终点？否：
+        // PRE_POOL_END=0x6f97c000、POOL_START=0x6f97c168，中间 0x168 字节是
+        // 「Icon-Map-*.blp 路径 + 控件名」未登记段——如实断言，不假装连贯）。
+        assert_eq!(POOL_START_VA - PRE_POOL_END_VA, 0x168);
+    }
+
+    /// `CHAT_ACTION_*` 命令名 21 条（E-0153 命令串族的物理锚）。
+    #[test]
+    fn chat_action_names_are_contiguous() {
+        let hits: Vec<(u32, &str)> = NAME_POOL_PRE
+            .iter()
+            .filter(|(_, s)| s.starts_with("CHAT_ACTION_"))
+            .map(|(v, s)| (*v, *s))
+            .collect();
+        assert_eq!(hits.len(), CHAT_ACTION_COUNT);
+        assert_eq!(hits.first().unwrap().1, "CHAT_ACTION_WHISPER");
+        assert_eq!(hits.last().unwrap().1, "CHAT_ACTION_CLAN_LEAVE");
+        // 连续块：相邻条目的 VA 严格递增且全落在 0x6f97bdb4..0x6f97bfd0。
+        for (va, _) in hits.iter() {
+            assert!(
+                (0x6f97_bdb4..0x6f97_bfd0).contains(va),
+                "{va:#x} 越出命令名块"
+            );
         }
     }
 

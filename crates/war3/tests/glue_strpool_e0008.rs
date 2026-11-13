@@ -8,8 +8,9 @@ mod common;
 use common::sha256;
 use std::path::Path;
 use war3::glue::strpool::{
-    contains, is_screen_title, lookup, CONTROL_FLOATS, DEAD_FLOATS, DEAD_FLOAT_BASE_VA,
-    EMPTY_STRING_VA, ESCAPED_TITLES, MAIN_VTABLE_VA, POOL_END_VA, POOL_START_VA, SCREEN_NAME_POOL,
+    contains, contains_pre, is_screen_title, lookup, lookup_pre, CONTROL_FLOATS, DEAD_FLOATS,
+    DEAD_FLOAT_BASE_VA, EMPTY_STRING_VA, ESCAPED_TITLES, MAIN_VTABLE_VA, NAME_POOL_PRE,
+    POOL_END_VA, POOL_START_VA, PRE_POOL_END_VA, PRE_POOL_START_VA, SCREEN_NAME_POOL,
 };
 use war3::glue::{Screens, DESCRIPTOR_COUNT};
 use war3::pe::PeImage;
@@ -168,6 +169,48 @@ fn region_of_title(pe: &PeImage<'_>, title: &str) -> u32 {
         }
     }
     panic!("描述符表内找不到标题 {title}");
+}
+
+/// 前段串区（`0x6f97ba08..0x6f97c000`）76 条逐项对合。
+#[test]
+fn pre_pool_entries_match_bytes_one_by_one() {
+    let data = load();
+    let pe = PeImage::parse(&data).expect("Game.dll 解析失败");
+
+    let mut got: Vec<(u32, String)> = Vec::new();
+    let mut cur = PRE_POOL_START_VA;
+    while cur < PRE_POOL_END_VA {
+        if byte_at(&pe, cur) == 0 {
+            cur += 1;
+            continue;
+        }
+        let rva = pe.va_to_rva(cur).expect("串起点不在映像内");
+        let s = pe.cstr(rva, 96).expect("串不可读");
+        got.push((cur, s.to_string()));
+        cur += s.len() as u32 + 1;
+    }
+
+    assert_eq!(got.len(), NAME_POOL_PRE.len(), "前段实有串数与常量表不符");
+    for (i, ((gva, gs), (eva, es))) in got.iter().zip(NAME_POOL_PRE.iter()).enumerate() {
+        assert_eq!(gva, eva, "前段第 {i} 条起点不符");
+        assert_eq!(gs, es, "前段第 {i} 条内容不符（{gva:#x}）");
+    }
+    assert_eq!(lookup_pre(0x6f97_ba50), Some("TeamSetup"));
+    assert!(contains_pre(0x6f97_ba50));
+    assert!(!contains(0x6f97_ba50));
+}
+
+/// 两段串区互不重叠，且主池 35 条仍是描述符标题的唯一来源（TeamSetup 除外）。
+#[test]
+fn both_pools_do_not_overlap() {
+    for (va, s) in NAME_POOL_PRE.iter() {
+        assert!(
+            !SCREEN_NAME_POOL.iter().any(|(v, _)| v == va),
+            "前段 {s} @ {va:#x} 与主池重号"
+        );
+    }
+    assert!(PRE_POOL_END_VA <= POOL_START_VA, "前段必须在主池之前");
+    assert_eq!(POOL_START_VA - PRE_POOL_END_VA, 0x168, "中间未登记段长度");
 }
 
 /// 未决⑥：五枚常量逐枚读档比对位形（f32 位精确）。
