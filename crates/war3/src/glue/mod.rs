@@ -43,6 +43,7 @@ pub mod cases;
 pub mod controls;
 pub mod ctrlrt;
 pub mod events;
+pub mod evtctx;
 pub mod evtchain;
 pub mod evtrt;
 pub mod gluemgr;
