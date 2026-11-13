@@ -44,6 +44,8 @@
 //! 静态名串池 [`strpool`]（E-0008 未决⑤⑥ 收口刀：`0x6f97c168..0x6f97c3ea` 35 条
 //! 串池全表与边界——「截断字符串区」实为导出面产物，非二进制事实；相邻
 //! `0x6f950d98..0x6f950da8` 五枚浮点常量全映像零引用=死常量组负证）。
+//! 生命周期时序 [`ingame`]（P2 纵向一刀·窗 1：装载 → CGameUI 构造 → 对局态 →
+//! 离场回 glue 的相位机；`0x11` 不判失败、采样跳步必记、`Live` 仅他机可置入）。
 
 pub mod bnet;
 pub mod builders;
@@ -58,6 +60,7 @@ pub mod gameover;
 pub mod gameui;
 pub mod gluemgr;
 pub mod hostface;
+pub mod ingame;
 pub mod netglue;
 pub mod overrides;
 pub mod screenmgr;

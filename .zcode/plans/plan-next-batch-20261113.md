@@ -270,3 +270,25 @@ CGameUI 出现 8.5s 后采样（`pid` 冷启后第 2 次，堆地址属另一轮
 5. **未测项（留档，本轮不做）**：主线程栈最新帧（需与装载同进程采样，宿主回收子进程使二次进入不可行）、`-loadfile` 换用第三张地图（副本只有两张）、窗口在屏对照（用户已裁决不放行）。
 
 **用户裁决（2026-11-13 17:02）**：不再跑 war3。本机运行期实验到此为止，后续只做静态取证 / 落码 / 文档账本。
+
+## 14. T3 纵向一刀·窗 1 交付（2026-11-13 17:35，`glue::ingame`）
+
+T3 原计划「窗 1 = 装载 → CGameUI 构造」。本轮把它落成可断言的相位机，而不是继续横铺静态表。
+
+| 项 | 交付 |
+|---|---|
+| 模块 | `crates/war3/src/glue/ingame.rs`（新）+ `tests/ingame_e0008.rs`（3 测） |
+| 相位 | `Glue → Loading → WaitWorld → Live`，离场侧 `Ending → ScoreScreen → BackToGlue` |
+| 推进源 | 显式事件（`dispatch`/`enter_loading`/`construct_ui`/`enter_no_screen`/`world_start`/`end_game`/…）+ **采样回放** `absorb(&Sample)` |
+| 口径复用 | `Sample::from_reading` 内部走 `gameui::judge`，**不另立判据**；`objects_ready` 沿用三域口径 |
+| 实测回放 | `OBSERVED_LOAD_TO_GAME` = §13 四读数（1130/2270/2840/5120ms），回放终态 `WaitWorld`，`ui_built_during_loading == true`，痕 `[2, 1, 0x11]` |
+
+**三条硬约束（写进类型，不靠注释）**：
+
+1. `0x11` 不判失败——`Phase::is_failure()` 恒 `false`；入局只能靠 CGameUI 身份，不能靠屏号。
+2. 采样跳步必记——首采即 CGameUI 在位时产 `Step::SkippedLoading` 并置 `ui_built_during_loading = false`，**不许把「没采到」当「没发生」**（§10 误判原型）。
+3. `Live` 不自行置入——`world_start()` 要求 `objects_ready`，而 §13.2 四读数全零 ⇒ 本机终态只能停在 `WaitWorld`。
+
+**对 T3 的排期影响**：窗 1 的「装载 → CGameUI 构造」这一段已具备可判定模型，后续 HUD 一帧出图（窗 2）可直接以 `Phase::WaitWorld` 为输入态，接缝明确。**可宣称口径不变**：结构级，不得写成「对局已还原」。
+
+**下一段建议**：① `Phase::Live` 的三域就绪时序仍需他机；② 窗 2 = HUD 帧树 → 一帧发射（依赖 `framedef`/`hudframes`，接口在 `FrameArena`，需先定接缝）；③ 或继续 P2 之外零阻塞面（`matrix.md` 未开发条目批量静态）。
