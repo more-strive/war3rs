@@ -1,0 +1,466 @@
+//! E-0214 记录侧编排测试（刀C）：命令 0x1b→TempReplay.w3g 开录→块追加→
+//! 头落盘→LastReplay.w3g 落位 静态全序 + W3gBuilder/严格读侧 round-trip。
+//!
+//! 预期权威（全部在库，零新取证）：
+//! - E-0214 事实③（记录链五步序：FUN_6f3098d0 命令 0x1b 触发 → FUN_6f2f3050
+//!   游标 0x44 头先行 → FUN_6f2f2a80 块追加 → FUN_6f2f2c40 头落盘 →
+//!   FUN_6f3122c0 Replay\LastReplay.w3g 落位+SetRecordState(0)+复位块）；
+//! - E-0219 定谳①②（外层帧写序三原语 [子码][N u16][载荷]；载荷内层=泵批次链
+//!   [发送者键][命令流长 u16][命令流]）；
+//! - 尾块部分量形态锚：真档 LastReplay（sha256 e13d5b0b…）blk1 3360/8192。
+//!
+//! 边界：deflate 压缩块沿留（存储态合法）；块 0 游戏信息块格式未证不伪造
+//! （E-0219 未决③）；逐 tick 驱动/真档对拍=K4 他机（E-0214 环境阻塞#3）。
+//! 落盘一律走系统临时目录（仓内零写）。
+
+use std::path::{Path, PathBuf};
+
+use war3::replay::{
+    next_batch, parse, walk_frames, BatchInput, RecordError, RecordOutcome, RecordPhase, Recorder,
+    RecorderState, W3gBuilder, LAST_REPLAY_DIR, LAST_REPLAY_NAME, MAGIC_PX3W, SUBCODE_TIME_EVENT,
+    SUBCODE_TIME_SLOT, TEMP_REPLAY_FILE, VERSION,
+};
+
+const CORPUS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+
+/// war3.mpq 档内 (2)BootyBay.w3m 提取到临时盘（与 game_session_e0212 同法）。
+fn booty_path(tag: &str) -> PathBuf {
+    let src = Path::new(CORPUS).join("war3.mpq");
+    assert!(src.exists(), "缺基准语料 war3.mpq");
+    let mut archive = war3::mpq::Archive::open(&src).expect("war3.mpq 打开失败");
+    let crypt = war3::mpq::CryptTable::new();
+    let blob = archive
+        .read_file(&crypt, b"(2)BootyBay.w3m")
+        .expect("BootyBay 提取失败");
+    let tmp = std::env::temp_dir().join(format!("replay_record_e0214_booty_{tag}.w3m"));
+    std::fs::write(&tmp, &blob).expect("临时容器写盘");
+    tmp
+}
+
+/// 测 1 块 0 期望字节（两帧：0x1f 双批次 15B + 0x1e 空载荷 3B）。
+fn expected_block0() -> Vec<u8> {
+    [
+        0x1f, 0x0c, 0x00, // 帧1 头：子码 0x1f / N=12
+        0x01, 0x04, 0x00, 0x75, 0x02, 0x00, 0x01, // 批1：键 01/len 4/命令流
+        0x02, 0x02, 0x00, 0x22, 0x04, // 批2：键 02/len 2/命令流
+        0x1e, 0x00, 0x00, // 帧2：子码 0x1e / N=0
+    ]
+    .to_vec()
+}
+
+/// 测 1 块 1 期望字节（收尾残量帧：0x1f 单批次 9B）。
+fn expected_block1() -> Vec<u8> {
+    [
+        0x1f, 0x06, 0x00, // 帧头：子码 0x1f / N=6
+        0x03, 0x03, 0x00, 0x6d, 0x00, 0x22, // 批：键 03/len 3/命令流
+    ]
+    .to_vec()
+}
+
+/// 五步全序 + 严格读侧 round-trip（纯内存三层：帧流→存储态块→容器字节）
+/// + Recorder 内部即用 W3gBuilder 的逐字节等值（头落盘序复用刀10 面）。
+#[test]
+fn recorder_static_order_and_roundtrip() {
+    let mut rec = Recorder::new();
+    assert_eq!(rec.state(), RecorderState::Idle);
+    rec.begin(None, 0x1b, MAGIC_PX3W, true).expect("开录");
+
+    // 块 0：双批次 0x1f 帧 + 空载荷 0x1e 帧 → 显式封块。
+    rec.push_command_batch(
+        SUBCODE_TIME_SLOT,
+        &[
+            BatchInput {
+                sender_key: 0x01,
+                commands: &[0x75, 0x02, 0x00, 0x01],
+            },
+            BatchInput {
+                sender_key: 0x02,
+                commands: &[0x22, 0x04],
+            },
+        ],
+    )
+    .expect("批次帧 1");
+    rec.push_frame(SUBCODE_TIME_EVENT, &[]).expect("空载荷帧");
+    assert_eq!(rec.current_len(), 18);
+    assert_eq!(rec.seal_block().unwrap(), 0, "块序号 0");
+
+    // 块 1：单批次帧，不显式封（收尾残量自动成尾块——真档尾块部分量形态）。
+    rec.push_command_batch(
+        SUBCODE_TIME_SLOT,
+        &[BatchInput {
+            sender_key: 0x03,
+            commands: &[0x6d, 0x00, 0x22],
+        }],
+    )
+    .expect("批次帧 2");
+
+    let outcome = rec.finish().expect("收尾");
+    assert_eq!(rec.state(), RecorderState::Finalized);
+
+    // 静态全序（五步+占位步）逐项。
+    assert_eq!(
+        rec.steps(),
+        &[
+            RecordPhase::Triggered,
+            RecordPhase::TempOpened { temp_path: None },
+            RecordPhase::BlockAppended {
+                index: 0,
+                bytes: 18
+            },
+            RecordPhase::BlockAppended { index: 1, bytes: 9 },
+            RecordPhase::HeaderFlushed { data_pos: 111 },
+            RecordPhase::SlicesFlushed,
+            RecordPhase::Placed {
+                blocks: 2,
+                bytes: 111
+            },
+        ]
+    );
+
+    // 头终值全字段（0x44 + (8+18) + (8+9) = 111 = 0x6f；展开合计 18+9=27）。
+    assert_eq!(outcome.blocks, 2);
+    assert_eq!(outcome.bytes.len(), 111);
+    assert_eq!(outcome.header.kind, 0x44);
+    assert_eq!(outcome.header.sub_kind, 1);
+    assert_eq!(outcome.header.magic, MAGIC_PX3W);
+    assert_eq!(outcome.header.version, VERSION);
+    assert_eq!(outcome.header.build, 0x8000_17ab, "构建旗标位形态");
+    assert_eq!(outcome.header.n_blocks, 2);
+    assert_eq!(outcome.header.data_pos, 111, "pos=尾位置");
+    assert_eq!(outcome.header.field28, 27, "展开量合计");
+    assert_eq!(outcome.temp_path, None);
+    assert_eq!(outcome.last_replay_path, None);
+
+    // 与 W3gBuilder 直装逐字节等值（Recorder 内部即用 builder——头落盘序复用）。
+    let mut expect_builder = W3gBuilder::new();
+    expect_builder.push_stored(&expected_block0());
+    expect_builder.push_stored(&expected_block1());
+    expect_builder.build_flag(true);
+    assert_eq!(outcome.bytes, expect_builder.build(MAGIC_PX3W));
+
+    // 严格读侧 round-trip：parse 全门（头 CRC/块目录双 crc16）→ 块明文逐字节。
+    let r = parse(&outcome.bytes).expect("严格读侧接受收尾产物");
+    assert_eq!(r.header, outcome.header, "头闭环");
+    let p0 = r.blocks[0].plain().unwrap();
+    assert_eq!(p0, expected_block0());
+    let p1 = r.blocks[1].plain().unwrap();
+    assert_eq!(p1, expected_block1());
+
+    // 块明文消费链闭环：帧走查（E-0219 定谳①）→ 批次链走查（定谳②）。
+    let frames = walk_frames(&p0, 0);
+    assert_eq!(frames.len(), 2);
+    let (h0, pay0, end0) = &frames[0];
+    assert_eq!((h0.subcode, h0.payload_len), (SUBCODE_TIME_SLOT, Some(12)));
+    assert_eq!(pay0.len, 12);
+    assert_eq!(*end0, 15);
+    let (b0, mid) = next_batch(pay0.bytes, 0).unwrap();
+    assert_eq!(
+        (b0.sender_key, b0.len, b0.commands),
+        (0x01, 4, &[0x75u8, 0x02, 0x00, 0x01][..])
+    );
+    let (b1, end_batches) = next_batch(pay0.bytes, mid).unwrap();
+    assert_eq!(
+        (b1.sender_key, b1.len, b1.commands),
+        (0x02, 2, &[0x22u8, 0x04][..])
+    );
+    assert_eq!(end_batches, pay0.bytes.len(), "批次链全耗");
+    assert!(next_batch(pay0.bytes, end_batches).is_none());
+    let (h1, pay1, end1) = &frames[1];
+    assert_eq!((h1.subcode, h1.payload_len), (SUBCODE_TIME_EVENT, Some(0)));
+    assert_eq!(pay1.bytes, &[][..]);
+    assert_eq!(*end1, 18);
+    let frames1 = walk_frames(&p1, 0);
+    assert_eq!(frames1.len(), 1);
+    assert_eq!(frames1[0].0.subcode, SUBCODE_TIME_SLOT);
+    let (tb, tend) = next_batch(frames1[0].1.bytes, 0).unwrap();
+    assert_eq!(
+        (tb.sender_key, tb.len, tb.commands),
+        (0x03, 3, &[0x6du8, 0x00, 0x22][..])
+    );
+    assert_eq!(tend, frames1[0].1.bytes.len());
+}
+
+/// 触发门与状态机门：非 0x1b 不开录（FUN_6f3098d0 门左支同形）；各状态违例、
+/// 帧子码未证门、空块门、N/len 域门、收尾一次性。
+#[test]
+fn recorder_state_and_gate_errors() {
+    // 未开录即写/收尾：状态门。
+    let mut rec = Recorder::new();
+    assert_eq!(
+        rec.push_frame(SUBCODE_TIME_SLOT, &[0x6d, 0x00]),
+        Err(RecordError::State(RecorderState::Idle))
+    );
+    assert_eq!(
+        rec.finish().map(|o: RecordOutcome| o.blocks),
+        Err(RecordError::State(RecorderState::Idle))
+    );
+    // 触发门：命令字节 != 0x1b 不开录（状态保持 Idle，可再试）。
+    assert_eq!(
+        rec.begin(None, 0x1a, MAGIC_PX3W, false),
+        Err(RecordError::NotTriggerCommand(0x1a))
+    );
+    assert_eq!(rec.state(), RecorderState::Idle);
+    rec.begin(None, 0x1b, MAGIC_PX3W, false).expect("重试开录");
+    // 已开录再 begin：状态门。
+    assert_eq!(
+        rec.begin(None, 0x1b, MAGIC_PX3W, false),
+        Err(RecordError::State(RecorderState::Recording))
+    );
+    // 帧子码未证门（E-0219 UNPROVEN u2：仅 0x1e/0x1f 文法定谳）。
+    assert_eq!(
+        rec.push_frame(0x22, &[0x04, 0x5b]),
+        Err(RecordError::UnprovenFrame(0x22))
+    );
+    // 空块门。
+    assert_eq!(rec.seal_block(), Err(RecordError::EmptyBlock));
+    // N 域/len 域 u16 界。
+    let huge = vec![0u8; 0x1_0000];
+    assert_eq!(
+        rec.push_frame(SUBCODE_TIME_SLOT, &huge),
+        Err(RecordError::PayloadTooLarge(0x1_0000))
+    );
+    assert_eq!(
+        rec.push_command_batch(
+            SUBCODE_TIME_SLOT,
+            &[BatchInput {
+                sender_key: 0x01,
+                commands: &huge,
+            }]
+        ),
+        Err(RecordError::BatchTooLarge(0x1_0000))
+    );
+    // 收尾一次性：成功一次后复收/再写皆状态门。
+    rec.push_frame(SUBCODE_TIME_EVENT, &[]).unwrap();
+    rec.finish().expect("收尾");
+    assert_eq!(
+        rec.finish().map(|o| o.blocks),
+        Err(RecordError::State(RecorderState::Finalized))
+    );
+    assert_eq!(
+        rec.push_frame(SUBCODE_TIME_EVENT, &[]),
+        Err(RecordError::State(RecorderState::Finalized))
+    );
+    assert_eq!(
+        rec.seal_block(),
+        Err(RecordError::State(RecorderState::Finalized))
+    );
+}
+
+/// 块宽门（csize/usize 字段 u16 域）与零块收尾合法性（不伪造门：n_blocks=0
+/// 容器严格读侧可解；引擎真档恒 ≥1 块，但块 0 游戏信息块格式未证不伪造）。
+#[test]
+fn recorder_block_size_and_zero_block_edges() {
+    let mut rec = Recorder::new();
+    rec.begin(None, 0x1b, MAGIC_PX3W, false).unwrap();
+    rec.push_frame(SUBCODE_TIME_SLOT, &vec![0u8; 0x8000])
+        .unwrap();
+    rec.push_frame(SUBCODE_TIME_SLOT, &vec![0u8; 0x8000])
+        .unwrap();
+    assert_eq!(rec.current_len(), 2 * (3 + 0x8000), "累积超 u16 域");
+    assert_eq!(rec.seal_block(), Err(RecordError::BlockTooLarge(0x1_0006)));
+
+    // 零提交收尾：合法容器（0 块、纯头 0x44B）。
+    let mut rec = Recorder::new();
+    rec.begin(None, 0x1b, MAGIC_PX3W, false).unwrap();
+    let outcome = rec.finish().expect("零块收尾");
+    assert_eq!(outcome.blocks, 0);
+    assert_eq!(outcome.bytes.len(), 0x44);
+    let r = parse(&outcome.bytes).expect("零块容器严格读侧可解");
+    assert_eq!(r.header.n_blocks, 0);
+    assert_eq!(r.blocks.len(), 0);
+    assert_eq!(
+        rec.steps(),
+        &[
+            RecordPhase::Triggered,
+            RecordPhase::TempOpened { temp_path: None },
+            RecordPhase::HeaderFlushed { data_pos: 0x44 },
+            RecordPhase::SlicesFlushed,
+            RecordPhase::Placed {
+                blocks: 0,
+                bytes: 0x44
+            },
+        ],
+        "零块收尾无 BlockAppended 步"
+    );
+}
+
+/// 落盘原语（可选层）：开录建 TempReplay.w3g（0x44 头空间先行）→ 逐封块追加
+/// → 收尾头回写 → 落位 Replay\LastReplay.w3g（TempReplay 迁出）；盘上字节与
+/// 内存产物逐字节同；二次录制覆盖既有 LastReplay（真机每局重写形态）。
+#[test]
+fn recorder_disk_primitive_in_temp_dir() {
+    let dir = std::env::temp_dir().join("replay_record_e0214_disk");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("临时目录");
+
+    let mut rec = Recorder::new();
+    rec.begin(Some(&dir), 0x1b, MAGIC_PX3W, true)
+        .expect("开录（落盘）");
+    let temp = dir.join(TEMP_REPLAY_FILE);
+    let on_disk = std::fs::read(&temp).expect("TempReplay 已建");
+    assert_eq!(on_disk.len(), 0x44, "游标 0x44 头先行：头空间预留");
+    assert!(
+        on_disk.iter().all(|&b| b == 0),
+        "头内容未落（头落盘在收尾）"
+    );
+
+    // 单批次帧 → 显式封块：盘上=目录项+数据追加，头区仍零。
+    rec.push_command_batch(
+        SUBCODE_TIME_SLOT,
+        &[BatchInput {
+            sender_key: 0x01,
+            commands: &[0x75, 0x01, 0xaa],
+        }],
+    )
+    .unwrap();
+    let frame = [0x1f, 0x06, 0x00, 0x01, 0x03, 0x00, 0x75, 0x01, 0xaa];
+    rec.seal_block().unwrap();
+    let on_disk = std::fs::read(&temp).unwrap();
+    assert_eq!(on_disk.len(), 0x44 + 8 + frame.len());
+    assert!(on_disk[..0x44].iter().all(|&b| b == 0), "头区仍预留");
+    // 中段追加段与严格块序同构（目录项+数据）＝builder 全量输出的块段。
+    let mut b = W3gBuilder::new();
+    b.push_stored(&frame);
+    b.build_flag(true);
+    let full = b.build(MAGIC_PX3W);
+    assert_eq!(&on_disk[0x44..], &full[0x44..], "追加段=目录项+数据");
+
+    // 收尾：头回写 + 落位。
+    let outcome = rec.finish().expect("收尾");
+    assert!(!temp.exists(), "TempReplay 已迁出");
+    let last = dir.join(LAST_REPLAY_DIR).join(LAST_REPLAY_NAME);
+    let on_disk_last = std::fs::read(&last).expect("LastReplay 落位");
+    assert_eq!(on_disk_last, outcome.bytes, "盘上=内存产物逐字节同");
+    assert_eq!(outcome.last_replay_path.as_deref(), Some(last.as_path()));
+    let r = parse(&on_disk_last).expect("落位文件严格读侧全门");
+    assert_eq!(r.header, outcome.header);
+    assert_eq!(r.blocks[0].plain().unwrap(), frame);
+
+    // 二次录制覆盖既有 LastReplay。
+    let mut rec2 = Recorder::new();
+    rec2.begin(Some(&dir), 0x1b, MAGIC_PX3W, true).unwrap();
+    rec2.push_command_batch(
+        SUBCODE_TIME_SLOT,
+        &[BatchInput {
+            sender_key: 0x02,
+            commands: &[0x6d, 0x00],
+        }],
+    )
+    .unwrap();
+    let outcome2 = rec2.finish().expect("二次收尾");
+    assert_eq!(outcome2.bytes.len(), 0x44 + 8 + 8, "覆盖为新一局");
+    assert_eq!(
+        std::fs::read(&last).unwrap().len(),
+        outcome2.bytes.len(),
+        "既有 LastReplay 被覆盖"
+    );
+
+    // 清理（目标文件逐个删，不递归 shell）。
+    let _ = std::fs::remove_file(&last);
+    let _ = std::fs::remove_file(&temp);
+    let _ = std::fs::remove_dir(dir.join(LAST_REPLAY_DIR));
+    let _ = std::fs::remove_dir(&dir);
+}
+
+/// 会话接点（只加调用面）：Booty Bay 会话 开录→提交命令记录→退出链不受扰→
+/// 结束落盘；产物全闭环；未开录/重复收尾的错误面。
+#[test]
+fn session_record_surface() {
+    let tmp = booty_path("rec");
+    let replay_dir = std::env::temp_dir().join("replay_record_e0214_session");
+    let _ = std::fs::remove_dir_all(&replay_dir);
+    std::fs::create_dir_all(&replay_dir).expect("录像临时目录");
+
+    let mut session =
+        match war3::game_session::LoadSession::new(&tmp, war3::game_session::LoadPolicy::default())
+            .run()
+        {
+            war3::game_session::StartOutcome::Started(s) => s,
+            other => panic!("Booty Bay 应成功入会话，得 {other:?}"),
+        };
+    let _ = std::fs::remove_file(&tmp);
+
+    // 未开录：提交/收尾=状态门。
+    assert_eq!(
+        session.record_command_batch(SUBCODE_TIME_SLOT, 0x01, &[0x75]),
+        Err(RecordError::State(RecorderState::Idle))
+    );
+    assert!(matches!(
+        session.finish_replay_record(),
+        Err(RecordError::State(_))
+    ));
+    // 触发门不中：不开录（记录器不装）。
+    session
+        .start_replay_record(0x1a, MAGIC_PX3W, true, None)
+        .unwrap_err();
+    assert!(session.replay_recorder().is_none());
+    // 开录（真档位形：PX3W + 构建旗标位）。
+    session
+        .start_replay_record(0x1b, MAGIC_PX3W, true, Some(replay_dir.clone()))
+        .expect("会话开录");
+    assert_eq!(
+        session.replay_recorder().unwrap().state(),
+        RecorderState::Recording
+    );
+
+    // 两个 tick 的命令批次记录（会话面无显式封块：收尾残量自动成尾块）。
+    session
+        .record_command_batch(SUBCODE_TIME_SLOT, 0x01, &[0x75, 0x01, 0xaa])
+        .unwrap();
+    session
+        .record_command_batch(SUBCODE_TIME_SLOT, 0x02, &[0x6d, 0x00, 0x22, 0x04])
+        .unwrap();
+
+    // 录制不扰既有输入面：退出链照常（引擎终点带另挂，产品面显式收口）。
+    assert_eq!(
+        session.submit(war3::game_session::SessionCommand::ExitToMenu),
+        war3::game_session::CommandResult::Exited(vec![
+            war3::glue::ingame::Phase::Ending,
+            war3::glue::ingame::Phase::ScoreScreen,
+            war3::glue::ingame::Phase::BackToGlue
+        ])
+    );
+
+    // 结束落盘：LastReplay 落位临时目录 + 全闭环。
+    let outcome = session.finish_replay_record().expect("会话收尾落盘");
+    assert_eq!(outcome.blocks, 1, "未显式封块：残量单块");
+    let last = replay_dir.join(LAST_REPLAY_DIR).join(LAST_REPLAY_NAME);
+    assert_eq!(outcome.last_replay_path.as_deref(), Some(last.as_path()));
+    let on_disk = std::fs::read(&last).expect("LastReplay 落位");
+    assert_eq!(on_disk, outcome.bytes);
+    let r = parse(&on_disk).expect("严格读侧全门");
+    assert_eq!(r.header.version, VERSION);
+    assert_eq!(r.header.build, 0x8000_17ab);
+    let plain0 = r.blocks[0].plain().unwrap();
+    let frames = walk_frames(&plain0, 0);
+    assert_eq!(frames.len(), 2, "两 tick 各一帧");
+    let (tb0, e0) = next_batch(frames[0].1.bytes, 0).unwrap();
+    assert_eq!(
+        (tb0.sender_key, tb0.len, tb0.commands),
+        (0x01, 3, &[0x75u8, 0x01, 0xaa][..])
+    );
+    assert_eq!(e0, frames[0].1.bytes.len());
+    let (tb1, e1) = next_batch(frames[1].1.bytes, 0).unwrap();
+    assert_eq!(
+        (tb1.sender_key, tb1.len, tb1.commands),
+        (0x02, 4, &[0x6du8, 0x00, 0x22, 0x04][..])
+    );
+    assert_eq!(e1, frames[1].1.bytes.len());
+    assert_eq!(
+        session.replay_recorder().unwrap().state(),
+        RecorderState::Finalized
+    );
+    // 复收=状态门（Finalized 一次性）。
+    assert!(matches!(
+        session.finish_replay_record(),
+        Err(RecordError::State(RecorderState::Finalized))
+    ));
+
+    // 清理。
+    let _ = std::fs::remove_file(&last);
+    let _ = std::fs::remove_dir(replay_dir.join(LAST_REPLAY_DIR));
+    let _ = std::fs::remove_dir(&replay_dir);
+}
