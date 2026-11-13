@@ -194,6 +194,7 @@
 - 认领：空（快照）。
 
 - **2026-11-13 深夜消费写码班·刀2（mapload 装载序编排面）**：`loadchain_flow` 追加段——E-0212 事实A 全链 headless 转录（分流三支/旗标宏/装载核折叠/双门失败闭合/run_flow 执行序/容器尾缀路由/装载核五步序）+12 测全绿（lib 110 含 evtctx 8+mapload 12）；勘正素材两则归 E-0190（.w3g 尾缀定谳=零桥直读/DAT_6f98530c 非尾缀串）；未实现运行期宿主面（禁跑纪律）。e0228.md 尾刀增补节同班（未决⑤闭合/③半闭/key2-3 沿留/boot.rs+devchain.rs 消费对合=无需重落）。
+- **2026-11-14 持续循环班轮1 取证刀A（E-0193 增补，不占新号）**：CGameUI ctor 逐帧名表收口（摘要 e0193a）——ctor 全量两段注册 39 名表（勘正「非全量」）+直建清单〔ConsoleUI/CinematicPanel 按名唯一/CWorldFrameWar3/CMinimap/CPortraitButton/CTimeOfDayIndicator/CChatEditBar RTTI 直名〕+FUN_6f0579b0 体（未决②收口）+惰建单站 FUN_6f1c2a90 定位；game_hud 发射集扩展候选=CinematicPanel（消费刀就绪）；3 job 19 调用零 isError。
 ## 未归线暂存
 
 历史条目随触及补挂；以下为建档时未定归属者（不改证据事实，仅登记待归类）：

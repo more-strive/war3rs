@@ -1,0 +1,8 @@
+{
+ "_comment": "E-0193 增补刀A 第三轮微补——①FUN_6f0907f0（FUN_6f090a60 位27 门控工厂的真创建体，ctor ×3 直建帧定型）②FUN_6f092050/③FUN_6f0920d0（两张名→工厂哈希表的查询体，各自落哪个全局）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0907f0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f092050" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0920d0" } }
+ ]
+}

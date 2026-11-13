@@ -1,0 +1,12 @@
+{
+ "_comment": "E-0193 增补刀A——CGameUI ctor FUN_6f349fa0 逐帧名表（game_hud 发射集未决①解锁前置）+FUN_6f0579b0 体（本档未决②）。问题：①ctor 内 FUN_6f34f2c0(名) 全部调用站点与名参数 ②FUN_6f0909c0 直呼建帧站点 ③ctor 尾 0x1a0066/0x1a0067 注册上下文 ④0x6f34a2f6/0x6f34a315 注册表引用带语义 ⑤FUN_6f0579b0 体。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a，首查 binary_session 核共享桥目标。",
+ "calls": [
+  { "tool": "binary_session" },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f349fa0" } },
+  { "tool": "procedure_assembly", "args": { "procedure": "0x6f349fa0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f0579b0" } },
+  { "tool": "procedure_info", "args": { "procedure": "0x6f0579b0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f34f2c0" } },
+  { "tool": "procedure_callers", "args": { "procedure": "0x6f0909c0" } }
+ ]
+}

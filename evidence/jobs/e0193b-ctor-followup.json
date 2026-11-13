@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0193 增补刀A 第二轮补录——①名串 0x6f98b618（ctor 内唯一 FUN_6f0909c0 按名建帧的名参数）②两段注册助手 FUN_6f090bd0(20 项)/FUN_6f090c90(19 项) 语义③FUN_6f090a60 帧工厂身份（ctor ×3：+0x10a/+0xf3/+0xf4）④FUN_6f34f2c0 唯一 caller 0x6f1c2a90（惰建驱动方）⑤CGameUI 成员对象 ctor 身份（+0xef 6f35efb0 事件注册器/+0xf0 6f382140 0x818B 键 0x10064·65/+0xfd 6f3835c0/+0xfe 6f3844e0）。目标 Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a。",
+ "calls": [
+  { "tool": "read_bytes", "args": { "address": "0x6f98b618", "length": 48 } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f090bd0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f090c90" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f090a60" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f1c2a90" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f35efb0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f382140" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3835c0" } },
+  { "tool": "procedure_pseudo_code", "args": { "procedure": "0x6f3844e0" } }
+ ]
+}

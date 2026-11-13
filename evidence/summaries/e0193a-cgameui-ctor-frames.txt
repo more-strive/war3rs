@@ -1,0 +1,80 @@
+E-0193 增补刀A 摘要：CGameUI ctor 逐帧名表 + FUN_6f0579b0 体（2026-11-14 持续循环班轮1）
+目标：Game.dll sha256 e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+raw：evidence/raw/out-20261113162841-e0193a-cgameui-frames-oc3e.json（sha256 59c45367adef03a2…，7 调用）
+     evidence/raw/out-20261113163612-e0193b-ctor-followup-4eyt.json（sha256 99fa896d5356eb6e…，9 调用）
+     evidence/raw/out-20261113163729-e0193c-final-hops-qei2.json（sha256 5e60c921dd6b84e8…，3 调用）
+job：evidence/jobs/e0193a-cgameui-frames.json / e0193b-ctor-followup.json / e0193c-final-hops.json
+19 调用全 subject.digest=e04d1716…；零 isError。
+
+== 事实A（ctor 全量两段注册，勘正 E-0193③「非全量遍历」）==
+CGameUI ctor FUN_6f349fa0 头段（DAT_6fbe6350 单例落位前后）：
+  0x6f34a2f1 MOV EDX,0x14 / 0x6f34a2f5 MOV ECX,0x6fb69720 → CALL FUN_6f090bd0
+    = 名→工厂哈希表A 批量装填：前 20 项（AllianceSlot..ScriptDialog，对话框/面板族）
+  0x6f34a314 MOV ECX,0x6fb69810（=表+0xF0 第 21 项）/ MOV EDX,0x13 → CALL FUN_6f090c90
+    = 表B 装填：后 19 项（ConsoleUI..SimpleReplayPanel，控制台+simple 族）
+装填器体（两体同构，仅查/建原语对不同表宿主）：
+  FUN_6f090bd0(count,表)：逐项 FUN_6f092050(名) 查 → miss 则 Ordinal_590(名)（=Storm 0x9e3779b9 哈希，
+    E-0221 同源）+ FUN_6f091800 建 → 节点 {+0 key,+0x14=Ordinal_507 intern 名,+0x18=工厂,+0x1c=0}
+  FUN_6f090c90：同构，查=FUN_6f0920d0/建=FUN_6f0918a0
+查体 FUN_6f092050/FUN_6f0920d0（同构，raw c）：宿主 this+0x24 mask（-1 返 0）/this+0x1c 桶数组/
+  +8 桶头/节点 {+0 key,+4 next,+0x14 intern 名}/Ordinal_508 名比对。两表宿主对象未定名（沿留）。
+结论：E-0165 的两表引用点=此二 CALL 的 MOV ECX 站；ctor 期 39 名全集只注册不消费。
+
+== 事实B（ctor 直建帧/对象清单 = E-0193 未决③ 收口）==
+帧类（经工厂/按名）：
+  +0x107/+0x109 = FUN_6f0a1760(0) ×2 —— CFrame 容器（E-0225 FrameDef 型表 FRAME[1] 工厂，
+    CFrame.cpp:0xe2；帧基子对象锚装于 +0xb4；flags |=0x12 @+0xc/0x10）
+  +0x10a/+0xf3/+0xf4 = FUN_6f090a60(0) ×3 —— 门控惰建代理：FUN_6f06aef0(this) 结果 +0x48
+    bit27 门 → FUN_6f0907f0：宿主+0x12c 缓存工厂位（空则 FUN_6f090e90 补）→ (*fn)() 创建 →
+    piVar2[0x1e]=宿主+0x28 → FUN_6f096160 → vt+0x24(param,local) 初始化，失败 vt+8(1) 回收
+    —— 产物类身份=宿主+0x12c 工厂位，本刀未追（沿留）
+  +0x100 = FUN_6f0909c0("CinematicPanel"@0x6f98b618) —— ctor 唯一按名建帧（名串邻接
+    ScriptDialog/ConsoleUI/UpperButtonBarFrame，与 39 表同序 .rdata 块；E-0167 CEscMenu 同法先例）
+  +0x108 = Ordinal_401(0x134,CGameUI.cpp:0x17f)→FUN_6f383f10(0) —— ConsoleUI 直建
+    （E-0209① 直证 0x6f34a920 同站）
+CGameUI 成员对象（RTTI vtable 直名，ctor 逐帧名表主体）：
+  +0xef 0x668B  FUN_6f35efb0 = CWorldFrameWar3（世界帧；ctor 尾其 vt+8 注册
+         0x1a0066/0x1a0067 双事件，handler=+0x85 对象；FUN_6f356ac0(+0x85,1)/FUN_6f357810(+0x95,1) 挂接）
+  +0xf0 0x818B  FUN_6f382140 = CMinimap（+0x604=5/+0x608=1；vt+8 注册 0x10064/0x10065；
+         FUN_6f350110()/FUN_6f36d590(this) 收尾）
+  +0xfd 0x264B  FUN_6f3835c0 = CPortraitButton（参=+0x109 CFrame）
+  +0xfe 0x1c0B  FUN_6f3844e0 = CTimeOfDayIndicator（参=+0x107 CFrame）
+  +0xff 0x1ecB  FUN_6f37f380 = CChatEditBar（E-0215 定名；参 (this,0,0x2422)；引用计数换装）
+  +0x86/0x87/0x89 0xcB  FUN_6f055c90 基构+vtable = CDragSelectMode/CDragScrollMode/CSignalMode（直名）
+  +0xe1 = CAgentTimer::vftable（就地成员，E-0118 勘误同源族）；FUN_6f318130 ×3=CFadeTimer 三连
+  未定名沿留：+0xf6 FUN_6f0bb2a0（门=FUN_6f30e9a0()==0）/+0xf2 6f37fc80/+0xf1 6f380f40/
+    +0xf7 6f380980/+0xf8 6f383400（四体参=in_ECX[0x10a]）/+0x93 6f371aa0（参=+0xef）/
+    +0x94 6f371660/+0xf9·0xfc·0xfa·0xfb 6f0c1ac0×4（0x194B，含 FUN_6f0c2e80 颜色带+0x3a83126f
+    键 FUN_6f0c2200(0xff000000)）/+0x85 6f371a30（0x34B 事件 handler）/+0x84 6f34b7d0/
+    +0x88 6f3c29b0（参=+0xef）/+0x90 6f383b40/+0x91 6f383e80/+0xdd 6f318330（0x170B）/
+    FUN_6f0b6a00(0x8fcB 临时体)
+
+== 事实C（FUN_6f0579b0 体 = E-0193 未决② 收口）==
+LoadingBar 第二内层 = 槽值→记录链查找体：
+  uVar2=FUN_6f04efb0()（全局表按槽查询器，事实①）≠0 → uVar3=uVar2&7 → FUN_6f157840(0)（锁）→
+  链头 DAT_6fbb8888+uVar3*0xc → 节点 +8 走链 → 匹配 *(node+0xc)==uVar2 → FUN_6f1577e0 →
+  bVar4=(node+0x2c)!=2 → FUN_6f158440()（解锁）→ bVar4 时 FUN_6f05b470(in_EDX) →
+  FUN_6f158460(7<uVar3) → 返 bVar4。
+语义=「按全局表槽值查 TLS 侧记录链，返回记录状态(+0x2c)≠2 布尔」；与 E-0206（FUN_6f158a30
+=TlsGetValue 包装/TLS 槽值带）互证：进度链取值域挂 TLS 记录带。
+
+== 事实D（惰建驱动单站）==
+FUN_6f34f2c0（按名惰建 getter，CGameUI.cpp:0x9a0，E-0177）唯一 caller=FUN_6f1c2a90：
+  thunk_FUN_6f0516f0 门+0x104 缓冲族（FUN_6f2a2010/6f2a1ec0）→ in_ECX+0x324==0 支走 FUN_6f1c2330；
+  否则 piVar2=FUN_6f34f3a0()（CGameUI 惰 getter，E-0177）→ FUN_6f30e9a0/6f30e8e0 分流 →
+  FUN_6f2ee6b0+vt+0x18(1) / FUN_6f1c3330(+0x28)+FUN_6f1c3360(0) 产名 →
+  FUN_6f34f2c0(名,0,1,1) 按名建帧；另支 FUN_6f2e6520 切屏族+FUN_6f0ca020(0) vt+0xd4。
+= 按名建帧全部经此单站（ctor 之外的 39 名消费口）。
+
+== 对 game_hud 消费面的直接结论（回写 e0209 未决①素材）==
+ctor 期首帧发射集（结构级）= ConsoleUI（+0x108 直建）+ CinematicPanel（+0x100 按名）+
+  CWorldFrameWar3（+0xef）+ CMinimap/CPortraitButton/CTimeOfDayIndicator/CChatEditBar 成员族；
+  39 名注册表 ctor 只注册不消费，余名全部惰建（FUN_6f1c2a90 单站驱动）。
+game_hud 现发射集 ["ConsoleUI"] 的证据内扩展候选=CinematicPanel（唯一按名直建帧）；
+simple 族 19 类 ctor 期零实例化（首帧 0 quad 结论与 E-0209 消费注记互证强化）。
+
+== 未决（新沿留）==
+1. 两哈希表宿主对象身份（表A/表B 宿主未定名；FUN_6f34f2c0 查哪张表未追）。
+2. FUN_6f090a60 三产物类身份（宿主+0x12c 工厂位源未追；+0x10a 被五成员 ctor 共参，疑共享宿主帧）。
+3. 成员对象未定名 15 体（事实B 清单；归后续按需刀）。
+4. FUN_6f05b470/FUN_6f158460 尾带语义（LoadingBar 链第三层，按需）。
