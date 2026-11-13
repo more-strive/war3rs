@@ -195,7 +195,26 @@ fn first_frame_structural() {
     assert!(stats.ui_built);
     assert_eq!(stats.phase, Some(Phase::WaitWorld));
     assert_eq!(stats.screen_enum, Some(war3::glue::setscreen::NO_SCREEN));
-    assert_eq!(stats.emission, vec!["ConsoleUI", "CinematicPanel"]);
+    assert_eq!(
+        stats.emission,
+        vec![
+            "ConsoleUI",
+            "ResourceBarFrame",
+            "UpperButtonBarFrame",
+            "CinematicPanel"
+        ]
+    );
+    // 与权威表互证：hudframes CGAMEUI_CTOR_FRAMES 过滤 39 名域=同序同员。
+    let from_authority: Vec<&str> = war3::hudframes::CGAMEUI_CTOR_FRAMES
+        .iter()
+        .filter(|f| war3::hudframes::FRAMES.iter().any(|x| x.name == f.name))
+        .map(|f| f.name)
+        .collect();
+    assert_eq!(
+        war3::game_hud::FIRST_FRAME_EMISSION,
+        from_authority,
+        "发射集=ctor 直建帧的 39 域过滤（体序）"
+    );
     assert_eq!(stats.bound_frames, 39);
     assert_eq!(stats.arena_frames, rt.report().arena_frames);
     // DrawList 内部自洽：纹理下标都在表内。
@@ -248,14 +267,14 @@ fn first_frame_structural() {
     // 结构化单行含全部计数字段。
     let line = stats.summary_line();
     assert!(line.contains("ui-built=true"));
-    assert!(line.contains("emission=ConsoleUI,CinematicPanel"));
+    assert!(line.contains("emission=ConsoleUI,ResourceBarFrame,UpperButtonBarFrame,CinematicPanel"));
     assert!(line.contains("frames=39/"));
     assert!(line.contains(&format!("quads={}", stats.quads)));
     // 布局轨消费计数（仲裁件② 裁定「消费」）：普查+生效域。
     assert!(line.contains("skins-resolved=4"));
     assert!(line.contains("slot3-routed=39"));
     assert!(line.contains("layout-track=19"));
-    assert!(line.contains("layout-eff=1/19"));
+    assert!(line.contains("layout-eff=3/19"));
     // 逐发射成员 quad 归因（结构事实，语料级）：ConsoleUI=SIMPLEFRAME，simple
     // 族无 Backdrop 纹理面（控制台皮肤走运行期代码路径）——树内
     // BackdropBackground 属性面计数=0 ⇒ 该成员零纹理 quad；CinematicPanel
@@ -326,9 +345,11 @@ fn first_frame_slot3_layout_track() {
     assert_eq!(stats.slot3.own_dispatch, 12);
     assert_eq!(stats.slot3.arms_shape, 12);
     assert_eq!(stats.slot3.arms_placeholder, 8);
-    // 生效域：登记 19、生效 1（ConsoleUI=发射集唯一成员且属 simple 族）。
+    // 生效域：登记 19、生效 3（发射集 simple 族三成员：ConsoleUI/
+    // ResourceBarFrame/UpperButtonBarFrame——ctor 直建+SIMPLEFRAME 谱系，
+    // 宿主矩形注入提交；route_slot3 SimpleFamily 实测）。
     assert_eq!(stats.layout_registered, 19);
-    assert_eq!(stats.layout_effective, 1);
+    assert_eq!(stats.layout_effective, 3);
 
     // ConsoleUI 状态：宿主矩形四分量已存（E-0005 缺省 800×600 →
     // c=[底0, 左0, 顶600, 右800]）+槽4 getter 面（+0x54=1 上报）。
@@ -341,9 +362,10 @@ fn first_frame_slot3_layout_track() {
         Some([0.0, 0.0, 600.0, 800.0])
     );
 
-    // 其余 18 名仍 ctor 零态（提交方=拉取式求值触发点未证，不伪造提交）。
+    // 其余 16 名仍 ctor 零态（提交方=拉取式求值触发点未证，不伪造提交）。
+    let emitted_simple = ["ConsoleUI", "ResourceBarFrame", "UpperButtonBarFrame"];
     for n in &simple {
-        if *n == "ConsoleUI" {
+        if emitted_simple.contains(n) {
             continue;
         }
         let b = rt.binding(n).unwrap();
@@ -388,7 +410,7 @@ fn first_frame_slot3_layout_track() {
     // 提交幂等：二次调用统计逐位同值（生效计数不随重复提交增长）。
     let (_list2, stats2) = rt.first_frame();
     assert_eq!(stats, stats2);
-    assert_eq!(stats2.layout_effective, 1);
+    assert_eq!(stats2.layout_effective, 3);
 }
 
 /// 语料根不可用：结构化错误（不 panic）——Game.dll 缺失归 HudBindError::Pe。

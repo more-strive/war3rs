@@ -187,7 +187,15 @@ fn hud_first_frame_offscreen_render() {
     };
     let mut rt = HudRuntime::bind(&session, HudAssetContext::new(INSTALL)).expect("HUD 绑定");
     let (list, stats) = rt.first_frame();
-    assert_eq!(stats.emission, vec!["ConsoleUI", "CinematicPanel"]);
+    assert_eq!(
+        stats.emission,
+        vec![
+            "ConsoleUI",
+            "ResourceBarFrame",
+            "UpperButtonBarFrame",
+            "CinematicPanel"
+        ]
+    );
     assert_eq!(stats.quads, 14, "CinematicPanel 14 quads（语料钉值）");
     assert!(
         stats.missing_textures.is_empty(),

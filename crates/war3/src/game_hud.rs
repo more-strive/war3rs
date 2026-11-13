@@ -12,7 +12,7 @@
 //!   建帧=**ConsoleUI（+0x108）与 CinematicPanel（+0x100，`FUN_6f0909c0`
 //!   按名、名串 0x6f98b618，ctor 唯一按名直建）双帧**（事实B），余 37 名
 //!   ctor 期零实例化——本刀不猜：**39 名全量做结构绑定**（解析+建树+挂
-//!   arena），**发射只走 ctor 直证双帧**（见模块尾「未决沿留」①的收口注记）。
+//!   arena），**发射只走 ctor 直建 39 域内四帧**（见模块尾「未决沿留」①）。
 //! - **E-0130**：MPQ 覆盖序 CHAIN=War3Patch(8)→War3xLocal(3)→War3x(1)→
 //!   war3(0)，**首个命中=生效档**——FDF/纹理解析按此规则行走（不硬拷生效
 //!   源表：§① 登记的生效源即链首中结果，测试抽查对合）。
@@ -50,8 +50,10 @@
 //! 名 CFrame 根承载 39 名父子拓扑，供遍历/统计；不宣称原版存在同名对象。
 //!
 //! 未决沿留（本刀不闭合，逐条登记）：
-//! ① 首帧发射集全集——**已收口至 ctor 直证双帧**（ConsoleUI+CinematicPanel，
-//!   E-0193 增补事实B，2026-11-14）；余名（37）发射时机=原版惰建单站
+//! ① 首帧发射集全集——**已收口至 ctor 直建 39 域内四帧**（ConsoleUI
+//!   +ResourceBarFrame+UpperButtonBarFrame+CinematicPanel；E-0193 增补
+//!   事实B/F+E-0225 事实③ SIMPLEFRAME 谱系门定谳，2026-11-14）；第五
+//!   直建帧 SimpleConsole 非 39 域；余名（35）发射时机=原版惰建单站
 //!   `FUN_6f1c2a90` 驱动（对局启动编排面），归运行期/会话编排刀。
 //! ② 运行期数值面（资源数字/单位面板内容/技能/战斗规则）——任务范围外，
 //!   首帧 DrawList 不含任何运行期驱动内容。
@@ -129,16 +131,27 @@ pub const HUD_FDF_DOMAIN: &[&str] = &[
     "UI\\FrameDef\\UI\\UpperButtonBar.fdf",
 ];
 
-/// 首帧发射集（结构级）：**ctor 直证双帧**（ctor 体序）——
+/// 首帧发射集（结构级）：**ctor 直建帧·39 名域内四帧**（ctor 体序；权威
+/// 表=[`crate::hudframes::CGAMEUI_CTOR_FRAMES`]）——
 /// ① `ConsoleUI`（E-0209①：ctor `0x6f383f10` 第二调用方 `0x6f34a920`，
-/// this+0x108，CGameUI.cpp:0x17f）；
-/// ② `CinematicPanel`（E-0193 增补事实B：ctor `0x6f34b3aa` `CALL
-/// FUN_6f0909c0`、名串 `0x6f98b618`="CinematicPanel"——ctor **唯一按名
-/// 直建帧**，this+0x100，CGameUI.cpp:0x204；按名建帧原语=E-0167 CEscMenu
-/// 先例）。其余 37 名 ctor 期零实例化（E-0193 增补事实A/D：39 名表 ctor
-/// 只注册不消费，按名消费全经 `FUN_6f1c2a90` 惰建单站）——未决①发射集
-/// 全集就此收口至 ctor 直证双帧。
-pub const FIRST_FRAME_EMISSION: &[&str] = &["ConsoleUI", "CinematicPanel"];
+/// this+0x108，体序 0x6f34a920）；
+/// ② `ResourceBarFrame`／③ `UpperButtonBarFrame`（E-0193 增补事实F：
+/// FUN_6f090a60 门控惰建代理站点 0x6f34ac5f/0x6f34ac97，名串
+/// 0x6f98b658/0x6f98b644；门=帧定义 +0x48 位 0x8000000=**SIMPLEFRAME
+/// 谱系位**——E-0225 事实③ 定谳：构造链逐级 OR own 槽位的静态谱系属性
+/// 非运行条件，语料声明型 SIMPLEFRAME 全对合；通道=def+0x12c 工厂）；
+/// ④ `CinematicPanel`（E-0193 增补事实B：`FUN_6f0909c0` 站点 0x6f34b3aa、
+/// 名串 0x6f98b618；门=+0x48&2=FRAME 谱系位〔E-0059 就绪门同位〕，语料
+/// 声明型 FRAME 对合）。第五直建帧 SimpleConsole（体序最先 0x6f34a87d）
+/// 非 39 名域=本模块绑定面外。其余 35 名 ctor 期零实例化（E-0193 增补
+/// 事实A/D：39 名表 ctor 只注册不消费，按名消费全经 `FUN_6f1c2a90`
+/// 惰建单站）。
+pub const FIRST_FRAME_EMISSION: &[&str] = &[
+    "ConsoleUI",
+    "ResourceBarFrame",
+    "UpperButtonBarFrame",
+    "CinematicPanel",
+];
 
 /// 槽3 路由普查实参（evt=0）：**仅轨道分类输入**——SimpleFamily/GroupShared
 /// 两类结果与 evt 无关（刀E 路由闭合测试钉定）；Own 类 evt 相关臂不构成
@@ -676,7 +689,7 @@ impl HudRuntime {
 
     /// 首帧（结构级+布局轨）：发射集逐帧走查（槽9 序，E-0216）合并
     /// DrawList + 39 名槽3 路由普查 + 发射成员宿主矩形注入（仲裁件②
-    /// 裁定「消费」）。发射集外 37 名**不发射**（未决沿留①——非「隐藏」，
+    /// 裁定「消费」）。发射集外 35 名**不发射**（未决沿留①——非「隐藏」，
     /// 是证据未及：余名归 `FUN_6f1c2a90` 惰建编排面）。可重复调用（不改
     /// arena 帧拓扑；`&mut` 仅为布局轨
     /// 提交与纹理在场核验读档——重复提交同矩形不改生效计数）。
@@ -873,11 +886,19 @@ mod tests {
     }
 
     #[test]
-    fn emission_set_is_ctor_proven_pair() {
-        // ctor 直证双帧（体序：ConsoleUI +0x108/CGameUI.cpp:0x17f 先于
-        // CinematicPanel +0x100/:0x204）；余 37 名 ctor 零实例化。
-        assert_eq!(FIRST_FRAME_EMISSION, &["ConsoleUI", "CinematicPanel"]);
-        // 双成员均在 39 名注册表（hudframes FRAMES）与 FDF 域内。
+    fn emission_set_is_ctor_direct_four() {
+        // ctor 直建 39 域内四帧（体序 0x6f34a920<0x6f34ac5f<0x6f34ac97<
+        // 0x6f34b3aa）；第五直建帧 SimpleConsole 非 39 域；余 35 名 ctor
+        // 期零实例化。
+        assert_eq!(
+            FIRST_FRAME_EMISSION,
+            &[
+                "ConsoleUI",
+                "ResourceBarFrame",
+                "UpperButtonBarFrame",
+                "CinematicPanel"
+            ]
+        );
         for name in FIRST_FRAME_EMISSION {
             assert!(crate::hudframes::FRAMES.iter().any(|f| f.name == *name));
             assert!(crate::hudframes::fdf_archive(name).is_some());

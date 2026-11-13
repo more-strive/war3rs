@@ -1985,13 +1985,11 @@ pub struct CtorFrameBuild {
     pub kind: CtorFrameBuildKind,
 }
 
-/// ctor 期帧直建表（7 行；e0193a 事实B+e0193d 事实F 转录）。
+/// ctor 期帧直建表（7 行，**ctor 体序**；e0193a 事实B+e0193d 事实F 转录——
+/// 体序=伪码行序：+0x109 容器→SimpleConsole(+0x10a)→ConsoleUI(+0x108)→
+/// +0x107 容器→ResourceBarFrame(+0xf3)→UpperButtonBarFrame(+0xf4)→
+/// CinematicPanel(+0x100)；容器行站点未逐址=行序承载）。
 pub const CGAMEUI_CTOR_FRAMES: &[CtorFrameBuild] = &[
-    CtorFrameBuild {
-        slot: 0x107,
-        name: "CFrame@+0x107",
-        kind: CtorFrameBuildKind::ContainerFactory,
-    },
     CtorFrameBuild {
         slot: 0x109,
         name: "CFrame@+0x109",
@@ -2001,6 +1999,16 @@ pub const CGAMEUI_CTOR_FRAMES: &[CtorFrameBuild] = &[
         slot: 0x10a,
         name: "SimpleConsole",
         kind: CtorFrameBuildKind::GatedLazyProxy(0x6f98_c594, 0x6f34_a87d),
+    },
+    CtorFrameBuild {
+        slot: 0x108,
+        name: "ConsoleUI",
+        kind: CtorFrameBuildKind::MemberCtor,
+    },
+    CtorFrameBuild {
+        slot: 0x107,
+        name: "CFrame@+0x107",
+        kind: CtorFrameBuildKind::ContainerFactory,
     },
     CtorFrameBuild {
         slot: 0xf3,
@@ -2016,11 +2024,6 @@ pub const CGAMEUI_CTOR_FRAMES: &[CtorFrameBuild] = &[
         slot: 0x100,
         name: "CinematicPanel",
         kind: CtorFrameBuildKind::ByName(0x6f98_b618, 0x6f34_b3aa),
-    },
-    CtorFrameBuild {
-        slot: 0x108,
-        name: "ConsoleUI",
-        kind: CtorFrameBuildKind::MemberCtor,
     },
 ];
 
