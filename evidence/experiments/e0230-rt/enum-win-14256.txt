@@ -1,0 +1,12 @@
+foreground=0x700fe
+hwnd=0x120ed2 class=NVOpenGLPbuffer title=__wglDummyWindowFodder vis=False en=True
+hwnd=0xa0ea2 class=NVOpenGLPbuffer title=NVOGLDC invisible vis=False en=True
+hwnd=0x110eca class=Warcraft III title=Warcraft III vis=True en=True
+hwnd=0x270ee8 class=IME title=Default IME vis=False en=False
+hwnd=0x90eb2 class=IME title=Default IME vis=False en=False
+hwnd=0x180eb0 class=SoPY_Status title= vis=False en=False
+hwnd=0x70e8c class=SoPY_Hint title=HintWnd vis=False en=False
+hwnd=0x150eba class=SoPY_UI title= vis=False en=False
+hwnd=0x550c84 class=Sogou_TSF_UI title=Sogou_TSF_UI vis=False en=False
+hwnd=0x70eb6 class=MSCTFIME UI title=MSCTFIME UI vis=False en=False
+hwnd=0xc10b18 class=IME title=Default IME vis=False en=False
