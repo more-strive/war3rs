@@ -1754,3 +1754,87 @@ pub const NETCMD_BUTTONCLICK_VT_REFS: [u32; 3] = [0x6f24_fd56, 0x6f25_2451, 0x6f
 /// 0x6f2fa030/0x6f2fa110 是 FUN_6f3086a0 的 case 分支，非独立入口的调用方）。
 pub const NETCMD_CONSUME_CALL_SITES: [(u32, u32); 2] =
     [(0x6f2f_a030, 0x6f30_919e), (0x6f2f_a110, 0x6f30_91cd)];
+
+// ---------------------------------------------------------------------------
+// 第十六面：网络命令消费点观察者接线（刀D，2026-11-13）。
+//
+// 消费：E-0178 H3 分发序定案（泵 FUN_6f3086a0 → 消费点 0x6f2fa030/0x6f2fa110
+// 〔=泵 case 0x69/0x6a 分支〕→ 读域四字段 → fire 尾 → FUN_6f30ada0 双成员
+// fire 进观察者）+ E-0210 事实②（fire 终端/泵 case 全表）。第十五面
+// 「接线面沿留后续刀」的收口段：对话框 JASS 域作为网络命令的**消费点观察者**
+// 挂进 netcmd 泵——观察者机制=CAgent 槽5 fire 公共入口（FUN_6f056300，见上
+// CAGENT_VT_SLOTS 槽5 行）家族的网络侧入口（E-0101/E-0102 fire 链）。
+//
+// 泵侧运行期模型（门/退包/观察者对）在 crate::netcmd 刀D 段；本面只承载
+// 对话框域的观察者实现与接线常量。
+// ---------------------------------------------------------------------------
+
+/// 消费点→读域体（E-0178 H3：`FUN_6f3137f0/0x6f313830` 命令对象
+/// +0x18..+0x24 四字段 dword 读出（FUN_6f04d4f0）——与发送侧
+/// FUN_6f313ba0/0x6f313be0 序列化对称；e0210 表2 读域列记 "?" 的补档）。
+pub const NETCMD_CONSUME_READ_BODIES: [(u32, u32); 2] =
+    [(0x6f2f_a030, 0x6f31_37f0), (0x6f2f_a110, 0x6f31_3830)];
+
+/// 消费点→fire 尾（E-0178 H3：FUN_6f2fcdd0/0x6f2fce10=日志带+发送者≠-1
+/// 门→FUN_6f30ada0 双成员 fire）。
+pub const NETCMD_CONSUME_FIRE_TAILS: [(u32, u32); 2] =
+    [(0x6f2f_a030, 0x6f2f_cdd0), (0x6f2f_a110, 0x6f2f_ce10)];
+
+/// fire 带日志格式串原文锚（E-0178 H3 桥伪码字面：turn=env+0x1c68 逐记录
+/// 计数〔E-0219 事实①〕、%s=类名带、from=发送者字节）。
+pub const NETCMD_FIRE_LOG_FORMAT: &str = "War3Net: (INFO): turn %u: %s from %u\n";
+
+/// 对话框命令对事件（消费点观察者收到的高层事件）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DialogClickEvent {
+    /// 0x69=DialogButtonClick / 0x6a=DialogClick。
+    pub subcode: u8,
+    /// 发送者字节（命令对象 +0x15）。
+    pub sender: u8,
+}
+
+/// 对话框域消费点观察者：消费命令对 {0x69, 0x6a}（E-0178 H3 两消费站的
+/// 产品面），其余子码不处理（返回 false——观察者对的另一成员可接）。
+#[derive(Debug, Default)]
+pub struct DialogNetObserver {
+    clicks: Vec<DialogClickEvent>,
+}
+
+impl DialogNetObserver {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 已收对话框命令对（流序）。
+    pub fn clicks(&self) -> &[DialogClickEvent] {
+        &self.clicks
+    }
+}
+
+impl crate::netcmd::NetCommandObserver for DialogNetObserver {
+    fn on_net_command(&mut self, cmd: &crate::netcmd::CommandDispatch) -> bool {
+        match cmd.subcode {
+            0x69 | 0x6a => {
+                self.clicks.push(DialogClickEvent {
+                    subcode: cmd.subcode,
+                    sender: cmd.sender,
+                });
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+/// 接线：把对话框观察者注册进泵观察者对成员 A（this+0x4 位——产品决策，
+/// 引擎双成员的注册方未证），返回共享柄供消费方读取事件。
+pub fn wire_dialog_observer(
+    pump: &mut crate::netcmd::CommandPump,
+) -> std::rc::Rc<std::cell::RefCell<DialogNetObserver>> {
+    let shared = std::rc::Rc::new(std::cell::RefCell::new(DialogNetObserver::new()));
+    pump.observers_mut().subscribe(
+        crate::netcmd::ObserverSlot::MemberA,
+        Box::new(crate::netcmd::SharedObserver(std::rc::Rc::clone(&shared))),
+    );
+    shared
+}
