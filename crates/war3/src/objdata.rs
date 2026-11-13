@@ -605,10 +605,19 @@ pub fn factory_class(case: u32) -> Option<&'static str> {
 /// war3map.&lt;ext&gt;。**勘正一**：非 .wts 走查壳——.wts 串表装载体是
 /// FUN_6f6d7e70（E-0212 A3-11，另体）。
 pub const FN_CUSTOM_WALK_SHELL: u32 = 0x6f6d_7e50;
-/// .wts 串表装载体（FUN_6f6d7e70；勘正一对照锚，非本环成员）。
+/// .wts 串表装载体（FUN_6f6d7e70；**定谳** e0229 增补三 G-1：DAT_6fa522ec
+/// =".wts" 字节证——Ordinal_501 拷贝基名→回扫 '.' 截扩展→拼 ".wts"→
+/// Ordinal_279 开档→UTF-8 BOM EF BB BF 容忍→逐行）。
 pub const WTS_LOADER_VA: u32 = 0x6f6d_7e70;
 /// 走查壳回调挂载槽位（vt+0x10）。
 pub const CUSTOM_WALK_HOOK_VT_OFF: u32 = 0x10;
+/// .wgc 序列化写体（走查回调 .wgc 支真身，e0229 G-1：CDataStore 写原语
+/// 族+FUN_6f70a600 分隔；头 {1,this}+this+0x114 计数×**288B 记录**逐 7 字段
+/// {+0,+4,+8,+0xc,+0x10,+0x14,+0x18}）。
+pub const FN_WGC_SERIALIZER: u32 = 0x6f6f_e010;
+/// .mmp 序列化写体（.mmp 支真身，e0229 G-1：+4 计数×**16B 记录** 4 字段，
+/// +0xc 经 FUN_6f04e1d0）。
+pub const FN_MMP_SERIALIZER: u32 = 0x6f70_9e40;
 /// 消费环回调（FUN_6f6e8520：**parse/apply 双相位分发**，体仅 6 行）。
 pub const FN_CUSTOM_WALK_CALLBACK: u32 = 0x6f6e_8520;
 /// 回调 EDX≠0 支：apply 相（FUN_6f6e2c20；**未逐体**——未决10）。
