@@ -142,6 +142,21 @@ T6 文档治理（完全独立）
 - **事实 C**：ESC 在菜单态未致死（1/1，与既有"菜单态存活 6/6"一致，第 7 点）。
 - **事实 D（E-0104 新数据点）**：`-loadfile Maps\FrozenThrone\(8)Battleground.w3m` 装载，环形带 35s 内仅 4 次翻转（t=0.09/12.76/13.357/13.596s），其后 20s 静默；退出对 2→4→12/13→4；桶链恒 `key1/2/3 state=0 payload=5/100/100`；TLS s2 单线程非零。
 - **事实 E（对前班的修正）**：装载结束后该进程**销毁窗口**（EnumWindows 对该 PID 返回 0 个窗口）并**自行退出**（PID 随后消失）。⇒ 上一班"CGameUI 在位但环形带零翻转=泵未满速"应修正为：**该语料装载结束后即收窗口退出，对局相位根本不出现**；E-0104"对局态满速环绕"不能由 `-loadfile` 路径取得，须真实对局（大厅/单人开局 UI 自动化）。
+- **【已被 §9 勘误】事实 E 的"销毁窗口并自行退出"不复现**：§9 事实 I 用退出码与窗口集合日志复核——装载结束后窗口仍在、进程存活至巡视正常结束。§8 该条按"观察时机误读"作废，勿再引用。
 - **未决/风险**：①焦点争夺是混淆变量（原版单机失焦会停摆）②退出码未采（启动器未 `WaitForExit`）——下一刀须补 ③`-loadfile`=WorldEdit test 语义（E-0228 定谳）与该退出行为的关系未证。
 - **产物**：`D:/tools/war3-runtime-ws/out/e0104-ingame-act1.jsonl`（151 样本）、`e0104-ingame-quiet.jsonl`（70 样本）、`k2smoke\*.bundle.json`（2 份）；启动器 `run_tight.py`（新增 `--refocus`）与探针均留外部工作区，不入仓。
 - **待登记**：以上需取证窗正式登记为 E-0104/E-0206 增补；本文件仅作观测记录，不构成证据。
+
+## 9. 本机离屏运行期观测·第二轮（2026-11-13 16:10–17:00，目标：补退出码 + 打通到对局）
+
+- **工具增补（外部工作区 `D:/tools/war3-runtime-ws/`，不入仓）**：`run_tight.py` 增 `--exit-wait` 与 `exitcode` 打印、增逐轮窗口集合变化日志；`probe.py` 增活屏读数（`DAT_6fbe5384` 单例 → `+0x180` 枚举 / `+0x184` 屏对象 / `[obj]`=vtable，`SCREEN_NAMES` 0..0x11 表）；新增 `scan_screen.py`（单例对象内定位屏字段）、`focus.py`（焦点全局 → 控件名）、`navigate.py`（按名 TAB 导航）、`drive.py`/`keydrive.py`（PostMessage/SendInput 单键步进）、`watch_ingame.py`（装载相位判别）。
+- **事实 F（活屏读数建立，本轮最有复用价值）**：`DAT_6fbe5384` 读出的对象 `[0]`=CGlueMgr 主 vtable、`[0xb4]`=CAdManager 表，确证单例身份；`+0x180` 枚举实测映射：**2=MainMenuFrame、4=SinglePlayerMenu、5=Skirmish、1=Loading、0x11=无屏**。⇒ 屏相位从"帧哈希推断"升级为**直接可读数值**。
+- **事实 G（-loadfile 装载相位全过程）**：`-loadfile Maps\FrozenThrone\(8)Battleground.w3m` + `--refocus 2`：`screen=1(Loading)` 自 t≈0 起持续 **9.68–9.7s**，期间退出对递增 `1→2→3→4`；随后 `screen→0x11`（无屏）静置 ≥33s。静置期 CPU 2s 仅 +0.11s（≈5%），按键（SPACE/ENTER/ESC）与鼠标消息均不改变屏枚举。⇒ **装载屏确实激活过**（对 §8/事实⑤"装载屏从未激活"的补正），但终点是"加载至 4 后卸载成无屏"，**不是对局**（环形带始终单记录，无 E-0104 满速环绕）。
+- **事实 H（装载消费依赖窗口激活）**：同一 `-loadfile` 但不带 `--refocus`：环形带全程单记录、退出对恒 `(1,1)`、无 Loading 相位。两跑唯一差异项=周期 `SetForegroundWindow`。⇒ 与 E-0206 注记「装载消费体要求窗口已激活」一致，**离屏驱动必须维持前台**。
+- **事实 I（勘误 §8 事实 E）**：装载结束后窗口**未**销毁、进程**未**自动退出——本轮多次观察到窗口仍在（类名 `Warcraft III`）、进程存活至巡视正常结束（`patrol done alive=True exitcode=None`）。§8「销毁窗口并自行退出」**不复现**，属观察时机误读。另：本环境下子进程会在**启动宿主命令结束后**被回收（`life1` 短跑：启动器退出后 15s 内仍存活，其后消失）——这是工具侧进程组行为，**不是游戏行为**，观测窗口必须落在启动器存活期内。
+- **事实 J（输入通道定性）**：离屏窗口 **SendInput 零可观测效果**（TAB 前后环形带 320B 逐字节相同）；**PostMessage(WM_KEYDOWN/UP) 有效**（每发必改环形带记录，并能推动屏枚举迁移 2→4→5）。⇒ 离屏驱动只能走消息直投；K2 场景的 `--inject sendinput` 在离屏下同属"发得出、无效果"。
+- **事实 K（焦点→控件名可读）**：`DAT_6fbb9d98`（E-0094 焦点全局）→ 控件对象 → `+0x160` 名字串。实测焦点环：**主菜单** [CreditsButton, ExitButton, SinglePlayerButton, LocalAreaNetworkButton, OptionsButton]（**无 Battle.net**）；**单机菜单** [CampaignButton, LoadSavedButton, ViewReplayButton, CustomCampaignButton, SkirmishButton, CancelButton, ProfileButton]；**Skirmish** [PlayGameButton, CancelButton, MapListBox]。⇒ "TAB 几次"改由名字驱动，盲按问题消除。
+- **事实 L（当前唯一卡点）**：Skirmish 屏上 ENTER `PlayGameButton` **不产生任何屏迁移**（35s 观察，`screen` 恒 5）；`MapListBox` 对象前 0x800B 内只有自身名字串，**无地图条目名**。⇒ 列表疑似空或未选中，PlayGame 处于禁用门内。进真实对局的路径卡在此处。
+- **未决**：①PlayGameButton 的启用门（需列表选中？需鼠标？是否 LAN 专用）②列表条目实际存储位置未定位（两跳扫描无果）③`menu5` 实例进程在实验后消失，退出码未捕获（无法区分崩溃/正常退出）。
+- **下一刀候选**：按 FDF 布局（E-0140/E-0143 已有求值面）算出 PlayGame/列表项客户区坐标，改投鼠标消息（初测点击已被消费：点击后环形带首 dword `06→0d`），走「点选地图 → 点 Play Game」；或先静态定位 PlayGame 的 enable 门来源（CSkirmish 槽55 表 + 列表选择态）。
+- **待登记**：以上仍需取证窗正式登记为 E-0104/E-0206/E-0008 增补；本文件仅观测记录，不构成证据。
