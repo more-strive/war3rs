@@ -10,7 +10,9 @@
 //!   〔内容可读口径=E-0130 登记 14630=770/998/5507/7355，归 mpq_effective_e0130
 //!   抽取面承载〕、exact=17493 grace=0、四档全缺=0、locale_platform 全 0x0、
 //!   各档 listfile 按名命中数（768/1133/5841/10682，陈旧名 0）、未命名存量
-//!   每档恰 2、teen 分支死、散文件 33/与档内同名重叠 10。
+//!   每档恰 2、teen 分支死、散文件 36/与档内同名重叠 10
+//!   〔33→36=2026-11-13 E-0130 增补重登记：语料装入批带入的 Maps 两图+
+//!   Replay\LastReplay.w3g 三件首登，见 e0130.md 增补节〕。
 //!
 //! 与 `mpq_effective_e0130.rs` 的分工（不重复其断言面）：E-0042 presence 重验
 //! 119 条（88/11/20）与内容级 SHA-256 全量清单、抽取错误 2863（MULTI_METHOD_
@@ -62,7 +64,19 @@ const BIN_IDENTITY: [(&str, &str); 3] = [
 /// 四档身份与登记口径（E-0130 面一清单逐档段）：
 /// (档名, sha256, size, hash 槽数, block 条数, free, deleted, existing,
 ///  existing 实长合计 B, listfile 行数, 按名命中数)。
-const ARCHIVE_BASELINE: [(&str, &str, u64, u32, u32, usize, usize, usize, u64, usize, usize); 4] = [
+const ARCHIVE_BASELINE: [(
+    &str,
+    &str,
+    u64,
+    u32,
+    u32,
+    usize,
+    usize,
+    usize,
+    u64,
+    usize,
+    usize,
+); 4] = [
     (
         "War3Patch.mpq",
         "873825f51ea7213e6a62a40f52967036d6f980411d1f7d76172febe12723b53f",
@@ -136,7 +150,11 @@ const WINNER_DIST: [(&str, usize); 4] = [
 const MATCH_EXACT: usize = 17493;
 const MATCH_GRACE: usize = 0;
 const UNNAMED_PER_ARCHIVE: usize = 2; // 恰为 (listfile)/(attributes) 自身（E-0130 未决③闭合）
-const LOOSE_FILES: usize = 33;
+/// 33→36=2026-11-13 E-0130 增补重登记（U3 重登记循环后改数）：+Maps\
+/// 2_20260811174946.w3x、+Maps\DotA v6.83d.w3x、+Replay\LastReplay.w3g
+/// （语料 2026-11-10 20:16 装入批复制带入，原清单枚举时点未含；三件
+/// SHA-256/大小见 e0130.md 增补节；与档内 union 零同名→重叠仍 10）。
+const LOOSE_FILES: usize = 36;
 const LOOSE_OVERLAP: usize = 10;
 
 // ---------------------------------------------------------------------------
@@ -188,8 +206,16 @@ impl Sha256 {
                 .wrapping_add(w[i - 7])
                 .wrapping_add(s1);
         }
-        let (mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h) =
-            (self.state[0], self.state[1], self.state[2], self.state[3], self.state[4], self.state[5], self.state[6], self.state[7]);
+        let (mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut h) = (
+            self.state[0],
+            self.state[1],
+            self.state[2],
+            self.state[3],
+            self.state[4],
+            self.state[5],
+            self.state[6],
+            self.state[7],
+        );
         for i in 0..64 {
             let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
             let ch = (e & f) ^ (!e & g);
@@ -386,8 +412,19 @@ fn baseline_corpus_audit_e0130() {
     let mut per_arc_named_blocks: BTreeMap<&'static str, BTreeSet<u32>> = BTreeMap::new();
     let mut union: BTreeSet<Vec<u8>> = BTreeSet::new();
 
-    for (label, want_sha, want_size, want_hash_slots, want_blocks, want_free, want_dele, want_exist, want_real, want_lines, want_named) in
-        ARCHIVE_BASELINE
+    for (
+        label,
+        want_sha,
+        want_size,
+        want_hash_slots,
+        want_blocks,
+        want_free,
+        want_dele,
+        want_exist,
+        want_real,
+        want_lines,
+        want_named,
+    ) in ARCHIVE_BASELINE
     {
         let p = corpus.join(label);
         assert!(p.is_file(), "基准档缺席 {label}");
