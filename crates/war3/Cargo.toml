@@ -119,3 +119,11 @@ required-features = ["harness"]
 # 分支另需 win32 门，非本门内则结构化拒用）。
 name = "menu_preview"
 required-features = ["render", "fontraster"]
+
+# 对局 HUD 首帧结构接线验收（P2 纵向·HUD 面，2026-11-13）：FDF 域 27 档
+# 装载（覆盖序首中）+39 名 FrameTree/FrameArena 绑定+ConsoleUI 发射集
+# DrawList/结构化统计（game_session 接口消费；语料缺失 panic 不静默绿，
+# hudframes_e0209 同门）。
+[[test]]
+name = "game_hud_e0209"
+required-features = ["render"]

@@ -43,6 +43,9 @@
 //! `script_runtime`（JASS 最小脚本运行闭环：war3map.j 读取 × 机械扫描 ×
 //! native 查询三态/调用分派〔唯一体级实现=GetHandleId 恒等〕× 结构化
 //! Unsupported × 会话单次调用记录——非完整 VM，编译器内环/执行器带沿留）。
+//! `game_hud`（P2 纵向·HUD 首帧结构接线：GameSession→hud_snapshot × FDF 域
+//! 27 档装载 × 39 名 FrameTree/FrameArena 绑定 × ConsoleUI 单成员发射集
+//! DrawList+结构化统计；发射集全集=未决沿留 E-0193）。
 
 pub mod assetflow;
 pub mod assetreg;
@@ -56,6 +59,8 @@ pub mod fdf;
 pub mod font;
 pub mod framedef;
 pub mod frametype;
+#[cfg(feature = "render")]
+pub mod game_hud;
 pub mod game_session;
 pub mod gamemain;
 pub mod glue;

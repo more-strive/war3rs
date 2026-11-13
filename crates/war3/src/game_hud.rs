@@ -1,0 +1,615 @@
+//! 对局 HUD 首帧结构接线（`game_hud`，P2 纵向·HUD 面）。
+//!
+//! 消费链（本刀零新取证，纯静态产品化）：
+//! - **E-0209**（HUD 帧族 39 类）：事实② 39 类总表（[`crate::hudframes::FRAMES`]，
+//!   本刀按名消费不复制）+ 事实⑤ 39 名↔FDF 生效档映射
+//!   （[`crate::hudframes::fdf_archive`]）+ 事实① **ConsoleUI ctor 第二调用方
+//!   `0x6f34a920` 落在 CGameUI ctor `FUN_6f349fa0` 体内**——39 类中唯一有
+//!   构造期直证的成员，即本刀首帧发射集的唯一成员（见 [`FIRST_FRAME_EMISSION`]）。
+//! - **E-0193 事实③**：CGameUI ctor 主体=代码建帧，39 项注册表消费**惰性**
+//!   （`FUN_6f34f2c0` 按名查表建帧）——「ctor 期内 39 名中还有谁被建」=
+//!   该档未决「CGameUI ctor 帧族逐帧名表」，本刀不猜：**39 名全量做结构
+//!   绑定**（解析+建树+挂 arena），**发射只走有直证的 ConsoleUI**，其余 38
+//!   名的发射时机沿留为未决（见模块尾「未决沿留」①）。
+//! - **E-0130**：MPQ 覆盖序 CHAIN=War3Patch(8)→War3xLocal(3)→War3x(1)→
+//!   war3(0)，**首个命中=生效档**——FDF/纹理解析按此规则行走（不硬拷生效
+//!   源表：§① 登记的生效源即链首中结果，测试抽查对合）。
+//! - **E-0216 / E-0222 / E-0223 / frameui**：`walk_screen` 槽9 序遍历 →
+//!   [`DrawList`]（布局求值/纹理面/九宫边框全在既有层，本刀只接线）。
+//! - **E-0005**：缺省分辨率 800×600（首帧宿主矩形与 ui_scale 基准，
+//!   frameui_e0216 同口径）。
+//!
+//! 输入接口（与「地图装载→GameSession」窗约定，2026-11-13）：
+//! [`HudRuntime::bind`] 接收对端 [`crate::game_session::GameSession`]（经其
+//! `hud_snapshot()` 取相位/屏号/暂停等稳定字段——对端模块已明记「消费面：
+//! HUD 用 hud_snapshot」），渲染资产域（安装根+分辨率）由 [`HudAssetContext`]
+//! 供给——安装资源不在会话数据面（会话=地图数据面+相位机），两域分立。
+//!
+//! 分层（本刀只做**结构级首帧**）：
+//! 1. [`HudRuntime::bind`]——FDF 域装载（[`HUD_FDF_DOMAIN`] 27 档）→
+//!   [`TreeCompiler`] → 39 名逐个建 [`FrameTree`] → [`DefNode`] 投影 →
+//!   单一 [`FrameArena`] 挂合成根 [`HudRuntime::hud_root`]。
+//! 2. [`HudRuntime::first_frame`]——发射集走查 → [`DrawList`] +
+//!   [`FirstFrameStats`]（帧数/quad 数/纹理数/缺失资源）。
+//!
+//! 工程承载声明（不冒充原版）：合成根 `hud_root` 是**工程挂点**——原版 39
+//! 帧挂 CGameUI 宿主域（E-0165 §⑤；宿主逐字段归属未证），本模型以一个无
+//! 名 CFrame 根承载 39 名父子拓扑，供遍历/统计；不宣称原版存在同名对象。
+//!
+//! 未决沿留（本刀不闭合，逐条登记）：
+//! ① 首帧发射集全集（E-0193 未决「CGameUI ctor 帧族逐帧名表」）；本刀
+//!   发射集=ConsoleUI（E-0209① 唯一直证）。
+//! ② 运行期数值面（资源数字/单位面板内容/技能/战斗规则）——任务范围外，
+//!   首帧 DrawList 不含任何运行期驱动内容。
+//! ③ 布局/动画/alpha 面全部未决项随 frameui 模块选型沿留（E-0216 模块
+//!   文档选型 1-8）。
+//! ④ SimpleBuildTimeIndicator 在 SimpleInfoPanel.fdf 两处同名声明（E-0209
+//!   未决⑥）——TreeCompiler 按首个命中建树，装配取舍未证。
+//! ⑤ 名字作用域（E-0116 未决）：单一 FrameArena 为平面名表，跨树同名后写
+//!   覆盖（frameui 选型 5 同口径）；本刀发射集单树不受影响，多帧发射解锁
+//!   （未决①）前须复核跨树同名面。
+//! ⑥ HUD FDF 的 IncludeFile/模板跨域闭包未全量取证：域集含 5 档域内模板/
+//!   明细档（EscMenuTemplates/InfoPanelTemplates/InfoPanel 三 Detail），
+//!   若语料缺档即 [`HudBindReport::fdf_missing`] 如实上报，不猜补。
+
+use std::path::PathBuf;
+
+use crate::fdf::cframe::{DefNode, FrameArena, FrameId, def_node_from_tree};
+use crate::fdf::dfa::Dfa;
+use crate::fdf::layout::LayoutRect;
+use crate::fdf::tree::TreeCompiler;
+use crate::fdf::value::ValueFaces;
+use crate::game_session::{GameSession, HudSnapshot};
+use crate::glue::ingame::Phase;
+use crate::mpq::{Archive, CryptTable};
+use crate::pe::PeImage;
+use crate::render::frameui::{DrawList, walk_screen};
+
+/// MPQ 覆盖序（E-0130）：索引序=查找优先序（首个命中=生效档）。
+pub const MPQ_CHAIN: [&str; 4] = ["War3Patch.mpq", "War3xLocal.mpq", "War3x.mpq", "war3.mpq"];
+
+/// HUD FDF 域文档集（E-0209 §① `UI\FrameDef\UI\` 并集域全 27 档）：
+/// 22 档=39 名映射并集（[`crate::hudframes::fdf_archive`] 去重）+ 5 档域内
+/// 模板/明细档（EscMenuTemplates/InfoPanelTemplates/InfoPanel 三 Detail，
+/// 模板闭包机械包含，未决⑥）。路径原样（MPQ 内反斜杠大写形态）。
+pub const HUD_FDF_DOMAIN: &[&str] = &[
+    "UI\\FrameDef\\UI\\AllianceDialog.fdf",
+    "UI\\FrameDef\\UI\\AllianceSlot.fdf",
+    "UI\\FrameDef\\UI\\ChatDialog.fdf",
+    "UI\\FrameDef\\UI\\CinematicPanel.fdf",
+    "UI\\FrameDef\\UI\\ConsoleUI.fdf",
+    "UI\\FrameDef\\UI\\EscMenuMainPanel.fdf",
+    "UI\\FrameDef\\UI\\EscMenuOptionsPanel.fdf",
+    "UI\\FrameDef\\UI\\EscMenuSaveGamePanel.fdf",
+    "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+    "UI\\FrameDef\\UI\\GameResultDialog.fdf",
+    "UI\\FrameDef\\UI\\GameSaveSplashDialog.fdf",
+    "UI\\FrameDef\\UI\\InfoPanelBuildingDetail.fdf",
+    "UI\\FrameDef\\UI\\InfoPanelItemDetail.fdf",
+    "UI\\FrameDef\\UI\\InfoPanelTemplates.fdf",
+    "UI\\FrameDef\\UI\\InfoPanelUnitDetail.fdf",
+    "UI\\FrameDef\\UI\\LeaderBoard.fdf",
+    "UI\\FrameDef\\UI\\LogDialog.fdf",
+    "UI\\FrameDef\\UI\\MultiBoard.fdf",
+    "UI\\FrameDef\\UI\\QuestDialog.fdf",
+    "UI\\FrameDef\\UI\\ReplayPanel.fdf",
+    "UI\\FrameDef\\UI\\ResourceBar.fdf",
+    "UI\\FrameDef\\UI\\ScriptDialog.fdf",
+    "UI\\FrameDef\\UI\\SimpleInfoPanel.fdf",
+    "UI\\FrameDef\\UI\\SuspendDialog.fdf",
+    "UI\\FrameDef\\UI\\TimerDialog.fdf",
+    "UI\\FrameDef\\UI\\UnresponsiveDialog.fdf",
+    "UI\\FrameDef\\UI\\UpperButtonBar.fdf",
+];
+
+/// 首帧发射集（结构级）：**ConsoleUI 单成员**——39 类中唯一有构造期直证的
+/// 帧（E-0209 事实①：ctor `0x6f383f10` 第二调用方 `0x6f34a920` ∈ CGameUI
+/// ctor 体内）；其余 38 名按 E-0193 事实③ 惰性消费（`FUN_6f34f2c0` 按名），
+/// ctor 期内是否建帧未证（未决沿留①）。
+pub const FIRST_FRAME_EMISSION: &[&str] = &["ConsoleUI"];
+
+/// 缺省分辨率宽（E-0005 默认 800×600）。
+pub const DEFAULT_WIDTH: u32 = 800;
+/// 缺省分辨率高（E-0005）。
+pub const DEFAULT_HEIGHT: u32 = 600;
+
+// ─────────────────────────
+// HudAssetContext：渲染资产域（与 GameSession 数据面分立）
+// ─────────────────────────
+
+/// HUD 渲染资产上下文：安装根（Game.dll+四 MPQ 语料）与分辨率。
+///
+/// 安装资源域不在 [`GameSession`]（对端模块的会话=地图数据面+相位机）；
+/// HUD 的 FDF/纹理/引擎字面依据全在安装档，由调用方随会话供给。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HudAssetContext {
+    /// 安装根（须含 Game.dll 与覆盖序四 MPQ）。
+    pub install_root: PathBuf,
+    /// 视口宽（像素）。
+    pub width: u32,
+    /// 视口高（像素）。
+    pub height: u32,
+}
+
+impl HudAssetContext {
+    /// 缺省分辨率 800×600（E-0005）。
+    pub fn new(install_root: impl Into<PathBuf>) -> Self {
+        HudAssetContext {
+            install_root: install_root.into(),
+            width: DEFAULT_WIDTH,
+            height: DEFAULT_HEIGHT,
+        }
+    }
+
+    /// 显式分辨率覆写。
+    pub fn with_resolution(mut self, width: u32, height: u32) -> Self {
+        self.width = width;
+        self.height = height;
+        self
+    }
+}
+
+// ─────────────────────────
+// 绑定报告
+// ─────────────────────────
+
+/// 一档 FDF 的装载记录（路径+生效源档案名）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FdfSource {
+    /// MPQ 内路径（反斜杠原样）。
+    pub path: String,
+    /// 生效源档案文件名（覆盖序首中，E-0130）。
+    pub source: String,
+}
+
+/// 绑定层报告（结构化缺失资源面之一）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HudBindReport {
+    /// 覆盖序四档在场性（文件名序=查找序）。
+    pub archives_present: Vec<(&'static str, bool)>,
+    /// 成功装载的 FDF（路径+生效源）。
+    pub fdf_loaded: Vec<FdfSource>,
+    /// 缺失 FDF 路径（链四档全不命中）。
+    pub fdf_missing: Vec<String>,
+    /// 39 名中成功建树挂 arena 的数量。
+    pub frames_bound: usize,
+    /// 建树失败明细（帧名+原因）。
+    pub frames_failed: Vec<(String, String)>,
+    /// arena 内帧对象总数（含合成根；Layer 折叠不建帧）。
+    pub arena_frames: usize,
+}
+
+/// 首帧统计（结构化输出：帧数量/quad 数量/纹理数量/缺失资源）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FirstFrameStats {
+    /// 绑定期快照相位（GameSession::hud_snapshot）。
+    pub phase: Option<Phase>,
+    /// 快照屏枚举投影。
+    pub screen_enum: Option<u32>,
+    /// CGameUI 是否已构造（lifecycle.ui_built；false=发射集不发射，§13 实测
+    /// 构造发生在装载屏期内——首帧发射的时序前置）。
+    pub ui_built: bool,
+    /// 发射集（[`FIRST_FRAME_EMISSION`] 实际走查成员）。
+    pub emission: Vec<&'static str>,
+    /// 结构层已绑定帧数（39 名中成功者；含未发射成员）。
+    pub bound_frames: usize,
+    /// arena 内帧对象总数（含合成根）。
+    pub arena_frames: usize,
+    /// 实际发射的 quad 数。
+    pub quads: usize,
+    /// DrawList 纹理表（去重资产路径）。
+    pub textures: Vec<String>,
+    /// DrawList 纹理在覆盖序四档全不命中者（缺失资源面之二）。
+    pub missing_textures: Vec<String>,
+}
+
+impl FirstFrameStats {
+    /// 结构化单行（对齐 menu_preview TEXT-EMIT 行风格）。
+    pub fn summary_line(&self) -> String {
+        format!(
+            "HUD-FIRST phase={:?} ui-built={} emission={} frames={}/{} quads={} textures={} missing-tex={}",
+            self.phase,
+            self.ui_built,
+            self.emission.join(","),
+            self.bound_frames,
+            self.arena_frames,
+            self.quads,
+            self.textures.len(),
+            self.missing_textures.len()
+        )
+    }
+}
+
+/// 一个 HUD 帧的结构绑定产物。
+#[derive(Debug, Clone)]
+pub struct HudFrameBinding {
+    /// 39 类注册名（=FDF 帧名）。
+    pub name: &'static str,
+    /// 定义树：**顶层声明者**（36 名）=该帧独立子树；**嵌套声明者**
+    /// （SimpleInfoPanel.fdf 深度1 三名 SimpleHeroLevelBar/
+    /// SimpleProgressIndicator/SimpleBuildTimeIndicator，E-0209⑤）=`None`
+    /// ——帧实体在所属顶层帧子树内（[`Self::frame`] 指向 arena 内该嵌套帧，
+    /// 无独立树可走查）。
+    pub tree: Option<crate::fdf::tree::FrameTree>,
+    /// arena 内帧句柄（顶层声明者挂 [`HudRuntime::hud_root`] 下；嵌套声明者
+    /// 挂其所属顶层帧下）。
+    pub frame: FrameId,
+    /// 该帧所在 FDF 档名（如 `ConsoleUI.fdf`）。
+    pub archive: &'static str,
+    /// 生效源档案文件名（E-0209 §① 权威=覆盖序首中）。
+    pub source: String,
+    /// 顶层声明=该子树实际建帧数（Layer 折叠后，计入 arena 总数）；嵌套
+    /// 声明=其所在子树内自身后代帧数（信息面，**不**重复计入 arena 总数）。
+    pub built_frames: usize,
+    /// 是否嵌套声明（无独立顶层树）。
+    pub nested: bool,
+}
+
+/// 绑定期致命错误（语料不可用级；逐档/逐名缺失走报告不进此处）。
+#[derive(Debug)]
+pub enum HudBindError {
+    /// Game.dll 缺失或解析失败（DFA/值面建立不了——无引擎侧字面依据）。
+    Pe(String),
+    /// TreeCompiler 建立失败（跨档模板解析失败等，原因内联）。
+    Compiler(String),
+}
+
+impl std::fmt::Display for HudBindError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            HudBindError::Pe(why) => write!(f, "Game.dll 解析失败：{why}"),
+            HudBindError::Compiler(why) => write!(f, "FDF 编译器建立失败：{why}"),
+        }
+    }
+}
+
+impl std::error::Error for HudBindError {}
+
+// ─────────────────────────
+// HudRuntime
+// ─────────────────────────
+
+/// HUD 运行时（结构级）：一次 [`bind`] 装载全域，[`first_frame`] 可重复调用
+/// （帧拓扑不变；`&mut` 仅为纹理性核验的档案读）。
+pub struct HudRuntime {
+    ctx: HudAssetContext,
+    snapshot: HudSnapshot,
+    ui_built: bool,
+    arena: FrameArena,
+    hud_root: FrameId,
+    bindings: Vec<HudFrameBinding>,
+    report: HudBindReport,
+    /// 覆盖序在场档案（供纹理在场核验；序=查找序）。
+    archives: Vec<(String, Archive)>,
+    crypt: CryptTable,
+}
+
+impl HudRuntime {
+    /// 绑定（接收 GameSession + 渲染资产域 → 装载→建树→挂 arena）。
+    /// 逐档/逐名缺失进 [`HudBindReport`]；语料根不可用（Game.dll 缺失/
+    /// 编译器失败）返 [`HudBindError`]。
+    pub fn bind(session: &GameSession, ctx: HudAssetContext) -> Result<Self, HudBindError> {
+        // 引擎侧字面依据：Game.dll → DFA + 值面（frameui_e0216 同装载链）。
+        let game_path = ctx.install_root.join("Game.dll");
+        let game = std::fs::read(&game_path)
+            .map_err(|e| HudBindError::Pe(format!("{}：{e}", game_path.display())))?;
+        let pe = PeImage::parse(&game).map_err(|e| HudBindError::Pe(format!("{e:?}")))?;
+        let dfa = Dfa::from_pe(&pe).map_err(|e| HudBindError::Pe(format!("{e:?}")))?;
+        let faces = ValueFaces::from_pe(&pe).map_err(|e| HudBindError::Pe(format!("{e:?}")))?;
+
+        // 覆盖序开档（在场性入报告；缺档如实记录，链上其余档继续）。
+        let crypt = CryptTable::new();
+        let mut archives = Vec::new();
+        let mut report = HudBindReport::default();
+        for name in MPQ_CHAIN {
+            let path = ctx.install_root.join(name);
+            let present = path.exists();
+            report.archives_present.push((name, present));
+            if present {
+                let arc = Archive::open(&path)
+                    .map_err(|e| HudBindError::Pe(format!("{name} 打开失败：{e}")))?;
+                archives.push((name.to_string(), arc));
+            }
+        }
+
+        // FDF 域装载：逐档链首中（E-0130 规则行走；缺失记录不致命——
+        // 后续建树失败会以原因归因）。
+        let mut documents = Vec::new();
+        for path in HUD_FDF_DOMAIN {
+            let mut hit: Option<(String, Vec<u8>)> = None;
+            for (source, arc) in archives.iter_mut() {
+                if let Ok(data) = arc.read_file(&crypt, path.as_bytes()) {
+                    hit = Some((source.clone(), data));
+                    break;
+                }
+            }
+            match hit {
+                Some((source, data)) => {
+                    let text = String::from_utf8(data)
+                        .map_err(|e| HudBindError::Compiler(format!("{path} 非 UTF-8：{e}")))?;
+                    let doc = crate::fdf::parse(&text).map_err(|e| {
+                        HudBindError::Compiler(format!("{path} 解析失败：{} {}", e.line, e.message))
+                    })?;
+                    report.fdf_loaded.push(FdfSource {
+                        path: (*path).to_string(),
+                        source,
+                    });
+                    documents.push(doc);
+                }
+                None => report.fdf_missing.push((*path).to_string()),
+            }
+        }
+
+        // 编译器：一次建表 39 名共用（frameui_e0216 先例）。
+        let compiler =
+            TreeCompiler::new(documents).map_err(|e| HudBindError::Compiler(e.to_string()))?;
+
+        // 39 名绑定（两遍，序保持 FRAMES 注册表序）：
+        // 遍一=顶层声明建树（TreeCompiler::resolved 只含顶层 Frame 声明）→
+        // DefNode 投影 → 挂合成根；遍二=嵌套声明名（build 不可达）回 arena
+        // 名字查找——其帧实体已随所属顶层帧子树建出（E-0209⑤ 深度1 三名；
+        // SimpleBuildTimeIndicator 同名双声明=后建覆盖，未决④）。
+        let mut arena = FrameArena::new();
+        let hud_root = arena.frame_new(
+            None,
+            0,
+            0,
+            crate::fdf::cframe::targets::CFRAME_VT_MAIN,
+            crate::fdf::cframe::targets::CFRAME_VT_SUB,
+            None, // 工程挂点不占名（模块头声明）
+        );
+        let source_of_archive = |archive: &str, report: &HudBindReport| -> String {
+            report
+                .fdf_loaded
+                .iter()
+                .find(|s| s.path.ends_with(archive))
+                .map(|s| s.source.clone())
+                .unwrap_or_default()
+        };
+        let mut slots: Vec<Option<HudFrameBinding>> = Vec::with_capacity(39);
+        let mut nested_pending: Vec<usize> = Vec::new();
+        for f in crate::hudframes::FRAMES {
+            let (archive, _) = crate::hudframes::fdf_archive(f.name)
+                .unwrap_or_else(|| panic!("{} 无 FDF 映射（E-0209⑤ 39/39 应命中）", f.name));
+            let built = match compiler.build(f.name, &dfa, &faces) {
+                Ok(tree) => tree,
+                Err(_) => {
+                    // 先占位（嵌套声明候选），遍二裁决。
+                    slots.push(None);
+                    nested_pending.push(slots.len() - 1);
+                    continue;
+                }
+            };
+            let def_root = def_node_from_tree(&built, built.root());
+            let built_frames = count_def_frames(&def_root);
+            // 包装为无名 Layer 折叠容器 → attach_defs 把帧本身挂 hud_root 下
+            // （attach_defs 只走 children，直接传帧节点会丢帧自身）。
+            let wrapper = DefNode {
+                fdf_kind: None,
+                name: None,
+                children: vec![def_root],
+            };
+            let ids = arena.attach_defs(hud_root, &wrapper);
+            let frame = *ids.last().expect("attach_defs 至少建一帧");
+            slots.push(Some(HudFrameBinding {
+                name: f.name,
+                tree: Some(built),
+                frame,
+                archive,
+                source: source_of_archive(archive, &report),
+                built_frames,
+                nested: false,
+            }));
+        }
+        // 遍二：嵌套声明名按 arena 名字查找（顶层全建后执行，不依赖 FRAMES 序）。
+        for &i in &nested_pending {
+            let f = &crate::hudframes::FRAMES[i];
+            let (archive, _) = crate::hudframes::fdf_archive(f.name).expect("上面已命中");
+            match arena.find_child(f.name) {
+                Some(frame) => {
+                    // 后代帧数（信息面；不含自身——自身已计入顶层子树）。
+                    let built_frames = count_subtree(&arena, frame).saturating_sub(1);
+                    slots[i] = Some(HudFrameBinding {
+                        name: f.name,
+                        tree: None,
+                        frame,
+                        archive,
+                        source: source_of_archive(archive, &report),
+                        built_frames,
+                        nested: true,
+                    });
+                }
+                None => {
+                    let why = format!("非顶层声明且所属顶层帧子树内无此名（嵌套声明解析失败）");
+                    report.frames_failed.push((f.name.to_string(), why));
+                }
+            }
+        }
+        let bindings: Vec<HudFrameBinding> = slots.into_iter().flatten().collect();
+        report.frames_bound = bindings.len();
+        // arena 总数=合成根+顶层子树帧数（嵌套名的 built_frames 不重复计入）。
+        report.arena_frames = 1 + bindings
+            .iter()
+            .filter(|b| !b.nested)
+            .map(|b| b.built_frames)
+            .sum::<usize>();
+
+        let snapshot = session.hud_snapshot();
+        let ui_built = session.lifecycle().ui_built();
+        Ok(HudRuntime {
+            ctx,
+            snapshot,
+            ui_built,
+            arena,
+            hud_root,
+            bindings,
+            report,
+            archives,
+            crypt,
+        })
+    }
+
+    /// 绑定期资产上下文。
+    pub fn asset_context(&self) -> &HudAssetContext {
+        &self.ctx
+    }
+
+    /// 绑定期 HUD 快照（GameSession::hud_snapshot 存档）。
+    pub fn snapshot(&self) -> &HudSnapshot {
+        &self.snapshot
+    }
+
+    pub fn arena(&self) -> &FrameArena {
+        &self.arena
+    }
+
+    /// 合成根（工程挂点；39 名顶层帧的父）。
+    pub fn hud_root(&self) -> FrameId {
+        self.hud_root
+    }
+
+    pub fn bindings(&self) -> &[HudFrameBinding] {
+        &self.bindings
+    }
+
+    pub fn binding(&self, name: &str) -> Option<&HudFrameBinding> {
+        self.bindings.iter().find(|b| b.name == name)
+    }
+
+    pub fn report(&self) -> &HudBindReport {
+        &self.report
+    }
+
+    /// 首帧（结构级）：发射集逐帧走查（槽9 序，E-0216）合并 DrawList +
+    /// 统计。发射集外 38 名**不发射**（未决沿留①——非「隐藏」，是证据未及）。
+    /// 可重复调用（不改 arena 帧拓扑；`&mut` 仅为纹理在场核验读档）。
+    ///
+    /// 时序前置：CGameUI 已构造（lifecycle.ui_built，§13 实测构造发生在装载
+    /// 屏期内）；未构造的会话（如 Glue 相位）不发射——空 DrawList + 空发射集
+    /// 如实返回。
+    ///
+    /// 宿主矩形=资产上下文分辨率（LayoutRect c=[底0, 左0, 顶高, 右宽]，
+    /// frameui 顶行在上换算基准）；ui_scale=宽（E-0005 缺省 800；单一尺度=
+    /// frameui 选型 6 沿留）。
+    pub fn first_frame(&mut self) -> (DrawList, FirstFrameStats) {
+        let host = LayoutRect {
+            c: [0.0, 0.0, self.ctx.height as f32, self.ctx.width as f32],
+        };
+        let scale = self.ctx.width as f32;
+        let mut list = DrawList::default();
+        let mut walked: Vec<&'static str> = Vec::new();
+        if self.ui_built {
+            for name in FIRST_FRAME_EMISSION {
+                let Some(b) = self.binding(name) else {
+                    continue; // 发射集成员绑定失败：frames_failed 已归因，不猜补
+                };
+                let Some(tree) = b.tree.as_ref() else {
+                    // 嵌套声明无独立树（当前发射集无此类；防御性跳过=未决①域内
+                    // 嵌套成员的发射须先解所属子树走查面）。
+                    continue;
+                };
+                walked.push(name);
+                let sub = walk_screen(self.arena(), tree, b.frame, host, scale, |node| {
+                    crate::render::backdrop_background(node).map(str::to_owned)
+                });
+                merge_draw_list(&mut list, sub);
+            }
+        }
+        // 纹理在场核验：链四档全不命中=缺失资源（读出即弃，只做在场性）。
+        let mut missing_textures = Vec::new();
+        for path in &list.textures {
+            let mut hit = false;
+            for (_source, arc) in self.archives.iter_mut() {
+                if arc.read_file(&self.crypt, path.as_bytes()).is_ok() {
+                    hit = true;
+                    break;
+                }
+            }
+            if !hit {
+                missing_textures.push(path.clone());
+            }
+        }
+        let stats = FirstFrameStats {
+            phase: Some(self.snapshot.phase),
+            screen_enum: Some(self.snapshot.screen_enum),
+            ui_built: self.ui_built,
+            emission: walked,
+            bound_frames: self.bindings.len(),
+            arena_frames: self.report.arena_frames,
+            quads: list.quads.len(),
+            textures: list.textures.clone(),
+            missing_textures,
+        };
+        (list, stats)
+    }
+}
+
+/// 合并 DrawList（quads 顺序拼接=发射集序；纹理表去重、下标重映射）。
+fn merge_draw_list(into: &mut DrawList, from: DrawList) {
+    let mut remap = Vec::with_capacity(from.textures.len());
+    for (i, path) in from.textures.iter().enumerate() {
+        let index = match into.textures.iter().position(|p| p == path) {
+            Some(i) => i as u32,
+            None => {
+                into.textures.push(path.clone());
+                into.texture_flags
+                    .push(from.texture_flags.get(i).copied().unwrap_or(0x11));
+                (into.textures.len() - 1) as u32
+            }
+        };
+        remap.push(index);
+    }
+    for mut quad in from.quads {
+        quad.texture = remap[quad.texture as usize];
+        into.quads.push(quad);
+    }
+}
+
+/// DefNode 投影建帧计数（Layer 折叠后：fdf_kind=Some 的节点数）。
+fn count_def_frames(node: &DefNode) -> usize {
+    let self_count = usize::from(node.fdf_kind.is_some());
+    self_count + node.children.iter().map(count_def_frames).sum::<usize>()
+}
+
+/// arena 运行时子树帧计数（含自身；LAYERNODE 子链递归）。
+fn count_subtree(arena: &FrameArena, id: FrameId) -> usize {
+    1 + arena
+        .children(id)
+        .into_iter()
+        .map(|c| count_subtree(arena, c))
+        .sum::<usize>()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn domain_set_matches_39_mapping_union() {
+        // 22 档=fdf_archive 去重；域集 27=22+5 模板/明细档。
+        let mapped: std::collections::BTreeSet<&str> = crate::hudframes::FRAMES
+            .iter()
+            .map(|f| fdf_domain_path(f.name))
+            .collect();
+        assert_eq!(mapped.len(), 22, "39 名映射并集=22 档");
+        for path in &mapped {
+            assert!(HUD_FDF_DOMAIN.contains(path), "映射档 {path} 应在域集内");
+        }
+        assert_eq!(HUD_FDF_DOMAIN.len(), 27);
+    }
+
+    #[test]
+    fn emission_set_is_console_ui_only() {
+        assert_eq!(FIRST_FRAME_EMISSION, &["ConsoleUI"]);
+    }
+
+    /// 39 名 → 域内路径（与 fdf_archive 档名对齐）。
+    fn fdf_domain_path(name: &str) -> &'static str {
+        let (archive, _) = crate::hudframes::fdf_archive(name).expect("39/39 命中");
+        HUD_FDF_DOMAIN
+            .iter()
+            .copied()
+            .find(|p| p.ends_with(archive))
+            .unwrap_or_else(|| panic!("档 {archive} 不在域集"))
+    }
+}
