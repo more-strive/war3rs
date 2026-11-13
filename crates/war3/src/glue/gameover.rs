@@ -588,6 +588,194 @@ pub mod frame_vt {
     pub const HIDE: u32 = 0xd0;
 }
 
+// ───────── 刀B 追加段（2026-11-13）：结算段时序模型 ─────────
+//
+// 证据（在库，零新取证）：E-0177 §G1 三 case 逐句——case0（continue）三支
+// 〔未分胜负→离场；已分胜负且 `+0x10==0`→模态回退；`+0x10!=0`→无附加动作〕、
+// case1（quit）两支〔三按钮禁用=共同首步 `FUN_6f392140(0)`；已分胜负→通道
+// 通知 `FUN_6f30e9c0(0)`+`FUN_6f30eda0(this,0)`，未分胜负→直离场〕、
+// case2（leave）=离场体 `FUN_6f391f50` 汇编全录；+ E-0126 事实①③（SS 退场族
+// `FUN_6f2e2790`：重入门 guard `DAT_6fb69028 != 0x11`、`(mode != 7)` 分流、
+// SetScreen 前后件五体、尾写 `0x11` 哨兵）+ E-0177 极性定案
+// （`FUN_6f0ca020(0)` `vt+0xd4` = **显示** CScreenFrame）。
+//
+// 本段只做「结算段」时序结构：GOM 事件 → 步序列 + 相位终局投影，供
+// [`super::ingame`] 相位机消费；判据单一源仍是 [`continue_route`]/
+// [`quit_route`]/[`leave_route`]（本段按其结论组合，不另立口径）。
+// 未证处不臆造：case0 `NoAction` 支与 case1 通道通知后的离场投递
+// （E-0177 未决①——疑网络离场完成回投，接收侧=case2 在档）均显式「保持」。
+
+/// 结算段一步（GOM 三 case 接收侧时序；E-0177 §G1 逐句）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettleStep {
+    /// case1 首步（两支共同）：三按钮（`+0x170/174/178`）各虚调 `vt+0x10c` 禁用
+    /// （`FUN_6f392140(0)`）。
+    DisableButtons,
+    /// case1 已分胜负支：`FUN_6f30e9c0(0)` + 通道通知 `FUN_6f30eda0(this,0)`
+    /// （E-0109 网络离场原语）。
+    ChannelNotify,
+    /// case0 已分胜负且 `exit_flag==0` 支：弹模态栈回正常对局 UI
+    /// （`FUN_6f34f760(0)` 菜单栈弹顶 + `FUN_6f356ac0(弹顶,0)`）。
+    ModalRestore,
+    /// case0 已分胜负且 `exit_flag!=0` 支：档内该处理器无进一步动作（不臆造后续）。
+    NoAction,
+    /// 离场链（case0 未分胜负 / case1 未分胜负 / case2；内序见 [`leave_route`]）。
+    Leave(&'static [ExitStep]),
+}
+
+/// 结算段终局投影（离场分叉判据与 [`leave_route`] 同源：`exit_flag != 0`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettleTerminal {
+    /// 离场链 `exit_flag!=0` 支：`SetScreen(0xc)` → 结算屏（后续经 SS 退场族回主菜单）。
+    ScoreScreen,
+    /// 离场链 `exit_flag==0` 支：SS 退场族直收（跳过结算屏）→ 主菜单。
+    BackToGlue,
+    /// 模态回退：回正常对局 UI（不离场）。
+    RestoreToGame,
+    /// 相位保持：无附加动作（档内汇编到此为止）。
+    HoldNoAction,
+    /// 相位保持：通道通知已发，离场投递方未证（E-0177 未决①；接收侧=case2 在档）。
+    HoldChannelNotify,
+}
+
+/// 一条结算段结论：步序列 + 终局投影。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Settlement {
+    pub steps: &'static [SettleStep],
+    pub terminal: SettleTerminal,
+}
+
+/// [`SettleTerminal::HoldNoAction`] 的保持说明（断言消息/日志直用）。
+pub const HELD_NO_ACTION: &str = "case0 已分胜负且 +0x10!=0：档内该处理器无附加动作（E-0177 §G1）";
+/// [`SettleTerminal::HoldChannelNotify`] 的保持说明。
+pub const HELD_CHANNEL_NOTIFY: &str =
+    "case1 已分胜负：通道通知已发，离场投递方未证（E-0177 未决①）";
+
+const SETTLE_LEAVE_SCORE: [SettleStep; 1] = [SettleStep::Leave(&LEAVE_TO_SCORE)];
+const SETTLE_LEAVE_SS: [SettleStep; 1] = [SettleStep::Leave(&LEAVE_TO_SS)];
+const SETTLE_RESTORE: [SettleStep; 1] = [SettleStep::ModalRestore];
+const SETTLE_NO_ACTION: [SettleStep; 1] = [SettleStep::NoAction];
+const SETTLE_QUIT_NOTIFY: [SettleStep; 2] = [SettleStep::DisableButtons, SettleStep::ChannelNotify];
+const SETTLE_QUIT_LEAVE_SCORE: [SettleStep; 2] = [
+    SettleStep::DisableButtons,
+    SettleStep::Leave(&LEAVE_TO_SCORE),
+];
+const SETTLE_QUIT_LEAVE_SS: [SettleStep; 2] =
+    [SettleStep::DisableButtons, SettleStep::Leave(&LEAVE_TO_SS)];
+
+/// GOM 事件（`*(event+8)`，接收侧消费码全集 [`event::CONSUMED_CODES`]）→
+/// 结算段结论。未知码如实 `None`（不猜）。
+///
+/// 输入：事件码 0/1/2、玩家位图判定 `decided`（`FUN_6f30e8e0 != 0` 即已分
+/// 胜负）、GOM `+0x10` 离场去向旗（入口恒 1）。判据经 [`continue_route`]/
+/// [`quit_route`]/[`leave_route`] 组合——三者任一改判，本表随动（同源）。
+pub fn settle(code: u32, decided: bool, exit_flag: u32) -> Option<Settlement> {
+    match code {
+        event::CONTINUE => Some(match continue_route(decided, exit_flag) {
+            ContinueRoute::Leave => leave_settlement(exit_flag),
+            ContinueRoute::ModalRestore => Settlement {
+                steps: &SETTLE_RESTORE,
+                terminal: SettleTerminal::RestoreToGame,
+            },
+            ContinueRoute::NoAction => Settlement {
+                steps: &SETTLE_NO_ACTION,
+                terminal: SettleTerminal::HoldNoAction,
+            },
+        }),
+        event::QUIT => Some(match quit_route(decided) {
+            QuitRoute::ChannelNotify => Settlement {
+                steps: &SETTLE_QUIT_NOTIFY,
+                terminal: SettleTerminal::HoldChannelNotify,
+            },
+            QuitRoute::Leave => leave_settlement_with_disable(exit_flag),
+        }),
+        event::LEAVE => Some(leave_settlement(exit_flag)),
+        _ => None,
+    }
+}
+
+fn leave_settlement(exit_flag: u32) -> Settlement {
+    if exit_flag != 0 {
+        Settlement {
+            steps: &SETTLE_LEAVE_SCORE,
+            terminal: SettleTerminal::ScoreScreen,
+        }
+    } else {
+        Settlement {
+            steps: &SETTLE_LEAVE_SS,
+            terminal: SettleTerminal::BackToGlue,
+        }
+    }
+}
+
+fn leave_settlement_with_disable(exit_flag: u32) -> Settlement {
+    if exit_flag != 0 {
+        Settlement {
+            steps: &SETTLE_QUIT_LEAVE_SCORE,
+            terminal: SettleTerminal::ScoreScreen,
+        }
+    } else {
+        Settlement {
+            steps: &SETTLE_QUIT_LEAVE_SS,
+            terminal: SettleTerminal::BackToGlue,
+        }
+    }
+}
+
+/// SS 退场族内序骨架步（E-0177 链序引文；VA 未钉处以名登记不臆造）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SsExitStep {
+    /// 音频停（E-0177 引文首位；族内具体停音体 VA 未在 E-0126/E-0177 钉定）。
+    AudioStop,
+    /// 三层精灵重建（`FUN_6f2c2d10`，E-0004/E-0126）。
+    SpriteRebuild,
+    /// SetScreen（`FUN_6f2e6520`；**目标实参档内未录**，不填枚举值）。
+    SetScreen,
+    /// 尾写哨兵 `DAT_6fb69028 = 0x11`（E-0126 事实① 第四写点）。
+    WriteSentinel,
+}
+
+/// 族内序骨架（E-0177 引文「音频停 + 三层精灵重建 + SetScreen +
+/// `DAT_6fb69028=0x11`」——档内明示的四步线性序）。
+pub const SS_ORDER_SKELETON: [SsExitStep; 4] = [
+    SsExitStep::AudioStop,
+    SsExitStep::SpriteRebuild,
+    SsExitStep::SetScreen,
+    SsExitStep::WriteSentinel,
+];
+
+/// SS 退场族（`FUN_6f2e2790`）锚与伴生体（E-0126 事实①③）。
+pub mod ss_exit_family {
+    /// 族体 VA（与 [`super::targets::SS_EXIT_VA`] 同锚）。
+    pub const BODY_VA: u32 = super::targets::SS_EXIT_VA;
+    /// 重入门：`DAT_6fb69028 != 0x11` 才进族（E-0126 事实①）。
+    pub const GUARD_GLOBAL_VA: u32 = 0x6fb6_9028;
+    /// 门值与尾写哨兵同值（空闲/退出哨兵；E-0004 构造期 0x11 初值惯例同值）。
+    pub const GUARD_SENTINEL: u32 = super::NO_SCREEN_SENTINEL;
+    /// 分流读 `(mode != 7)`：7=Campaign（E-0123 mode 值域 {2=MainMenu, 7, 4}）。
+    pub const MODE_CAMPAIGN: u32 = 7;
+    /// SetScreen 消费点（目标实参档内未录——`SsExitStep::SetScreen` 不带值）。
+    pub const SETSCREEN_VA: u32 = crate::glue::setscreen::SETSCREEN_VA;
+    /// 三层精灵重建体。
+    pub const SPRITE_REBUILD_VA: u32 = 0x6f2c_2d10;
+    /// glue 单例复位体（= [`super::targets::GLUE_RESET_VA`]）。
+    pub const GLUE_RESET_VA: u32 = super::targets::GLUE_RESET_VA;
+    /// CScreenFrame 取/建体（= [`super::targets::SCREEN_FRAME_VA`]）；
+    /// `vt+0xd4` 语义 = **显示**（E-0177 极性定案）。
+    pub const SCREEN_FRAME_VA: u32 = super::targets::SCREEN_FRAME_VA;
+    /// 偏好载入体（`FUN_6f023e00`）。
+    pub const PREF_LOAD_VA: u32 = 0x6f02_3e00;
+    /// 偏好应用体（`FUN_6f023310`，实参 `(0xc, 2)`）。
+    pub const PREF_APPLY_VA: u32 = 0x6f02_3310;
+    pub const PREF_APPLY_ARGS: (u32, u32) = (0xc, 2);
+    /// 尾写哨兵值（`DAT_6fb69028 = 0x11`）。
+    pub const SENTINEL_WRITE: u32 = super::NO_SCREEN_SENTINEL;
+
+    /// SetScreen 前后件四体（E-0126 事实③原文「前后件」——相对线性序未钉，
+    /// 并列登记不猜位；三层精灵重建已在骨架步内，不重复列）。
+    pub const COMPANIONS: [u32; 4] = [GLUE_RESET_VA, SCREEN_FRAME_VA, PREF_LOAD_VA, PREF_APPLY_VA];
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

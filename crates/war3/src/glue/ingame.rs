@@ -13,6 +13,11 @@
 //! [`super::gameui`]（宿主判据，`judge` 单一入口不复制口径）/ [`super::gameover`]
 //! （离场与结算屏分叉）。任一次探针采样序列可经 [`Lifecycle::absorb`] 回放进模型。
 //!
+//! 刀B 增补（2026-11-13）：暂停/恢复命令对（E-0213 面② + [`crate::camstate`]
+//! 刀19 编排契约）与 GOM 结算段（E-0177 三 case → 离场链 → 结算屏 / SS 支，
+//! [`super::gameover::settle`]）接入相位机——全链「装载 → 对局 → 暂停/恢复 →
+//! 退出 → 结算 → 回主菜单」可断言静态时序；世界推进（tick 驱动）仍不在模型内。
+//!
 //! **边界（勿越）**：
 //! 1. 不声称世界推进。§13.2 同跑四读数（`TempReplay.w3g` 尺寸 / CGameUI 区段差分 /
 //!    ESC 与方向键 / 51 线程 CPU）全零 ⇒ 本机可验到的最高相位是 [`Phase::WaitWorld`]；
@@ -95,6 +100,10 @@ pub enum Step {
     ConstructUi,
     /// glue 转无屏哨兵，进入对局态。
     EnterNoScreen,
+    /// 刀B：采样观测到暂停旗置起（judge 口径：`+0x25c`/`+0x260` 任一非 0）。
+    PauseObserved,
+    /// 刀B：采样观测到暂停旗清零。
+    ResumeObserved,
 }
 
 /// 显式转移的顺序违例（编程错误，不是采样噪声）。
@@ -122,6 +131,17 @@ pub enum Violation {
     NotEnding,
     /// 回主菜单要求处于结算屏。
     NotScoreScreen,
+    /// 刀B：暂停/恢复命令对只能在对局相位（WaitWorld/Live）发射。
+    PauseNotInGame,
+    /// 刀B：已暂停，不得重复发射暂停命令（命令对状态字节 1/2 配对；
+    /// 切换钮按 `+0x170` 二选一，不连续同向——写方未证沿留，按配对语义建模）。
+    AlreadyPaused,
+    /// 刀B：未暂停，无恢复命令可发。
+    NotPaused,
+    /// 刀B：GOM 事件只能在离场中（Ending）相位接收（end_game 已触发 GOM 模态显）。
+    GomNotEnding,
+    /// 刀B：未知 GOM 事件码（接收侧消费码全集 = [`super::gameover::event::CONSUMED_CODES`]）。
+    UnknownGomCode,
 }
 
 impl Violation {
@@ -139,6 +159,11 @@ impl Violation {
             Violation::NotInGame => "离场只能在已入对局相位",
             Violation::NotEnding => "进结算屏只能在离场中相位",
             Violation::NotScoreScreen => "回主菜单只能在结算屏相位",
+            Violation::PauseNotInGame => "暂停/恢复命令对只能在对局相位（WaitWorld/Live）发射",
+            Violation::AlreadyPaused => "已暂停：命令对状态字节 1/2 配对，不得重复暂停",
+            Violation::NotPaused => "未暂停，无恢复命令可发",
+            Violation::GomNotEnding => "GOM 事件只能在离场中（Ending）相位接收",
+            Violation::UnknownGomCode => "未知 GOM 事件码（接收侧消费码全集 {0,1,2}）",
         }
     }
 }
@@ -236,6 +261,10 @@ pub struct Lifecycle {
     trace: Vec<u32>,
     ui_built_during_loading: bool,
     constructed_at_ms: Option<u32>,
+    /// 刀B：入对局时的相位（WaitWorld/Live）——GOM case0 模态回退的目标。
+    in_game_phase: Option<Phase>,
+    /// 刀B：暂停/恢复命令发射记录（显式 API 路径；采样路径只翻旗不发射）。
+    pause_emits: Vec<PauseEmit>,
 }
 
 impl Lifecycle {
@@ -345,6 +374,7 @@ impl Lifecycle {
             return Err(Violation::NotLoading);
         }
         self.phase = Phase::WaitWorld;
+        self.in_game_phase = Some(Phase::WaitWorld); // 刀B：GOM 模态回退目标
         self.record(screen::NO_SCREEN);
         Ok(())
     }
@@ -360,6 +390,7 @@ impl Lifecycle {
             return Err(Violation::ObjectsNotReady);
         }
         self.phase = Phase::Live;
+        self.in_game_phase = Some(Phase::Live); // 刀B：GOM 模态回退目标
         Ok(())
     }
 
@@ -398,8 +429,11 @@ impl Lifecycle {
     /// 把一次采样吸进模型，返回从这次采样里派生出的推进步。
     ///
     /// 只做**采样可支撑**的推进；跳步不报错但记 [`Step::SkippedLoading`]。
+    /// 刀B：对局相位内暂停旗翻转（judge 口径）派生 [`Step::PauseObserved`]/
+    /// [`Step::ResumeObserved`]——观测步不发射命令（发射=显式 API 专属）。
     pub fn absorb(&mut self, s: &Sample) -> Vec<Step> {
         let mut steps = Vec::new();
+        let was_paused = self.paused;
         self.paused = s.paused;
 
         // 阶段一：屏相位推进（glue 静置 → 装载屏期）。
@@ -448,6 +482,15 @@ impl Lifecycle {
         }
 
         // 离场三相位只由显式 API 推进（采样不带离场信号）。
+        // 刀B：对局相位内的暂停旗翻转观测（非对局相位不判——judge 的 paused
+        // 口径只在 InGame 结论下有意义）。
+        if self.phase.is_in_game() {
+            if !was_paused && self.paused {
+                steps.push(Step::PauseObserved);
+            } else if was_paused && !self.paused {
+                steps.push(Step::ResumeObserved);
+            }
+        }
         steps
     }
 }
@@ -460,6 +503,160 @@ pub fn replay_observed() -> (Lifecycle, Vec<Step>) {
         all.extend(lc.absorb(s));
     }
     (lc, all)
+}
+
+// ───────── 刀B 追加段（2026-11-13）：暂停/恢复 + GOM 结算段接线 ─────────
+//
+// 证据（在库，零新取证）：
+// - **E-0213 面②/面四**：暂停-恢复命令对 `CNetCommandPause/Unpause` 命令码
+//   **0xa0001/0xa0002**（FUN_6f3a53b0 汇编定案）、构造形状 `+8=命令码、
+//   +0x14=状态字节（1=暂停/2=恢复）`、发送核 FUN_6f27df60/FUN_6f3496b0、
+//   四暂停入口写 `CGameUI+0x25c=1`、引擎旗标 `+0x22bc` 翻转形（FUN_6f30eb20）；
+//   刀19 编排契约（[`crate::camstate`]：HostModel 12 站=暂停四+会话带二+
+//   恢复四+中枢+切换钮，发送核/写站全表）；暂停冻结=平移 tick 全链门静态锚
+//   （E-0213 面四）——运行期逐帧行为未证，本段不建 tick 模型。
+// - **E-0167/E-0192**（ESC 三 Panel 状态机）：对局内暂停 UI 入口 =
+//   EscMenuMainPanel case0 `PauseButton` → `FUN_6f3a53b0` 切换钮
+//   （[`crate::glue::cases::ESC_MAIN_CASES`] 首行；`+0x170` 翻转二选一）。
+// - **E-0177/E-0196/E-0126**（结算段）：GOM 三 case → 离场链 →
+//   `SetScreen(0xc)` 结算屏 / SS 退场族 + `0x11` 哨兵 → 主菜单——
+//   步序与终局投影单一源 = [`super::gameover::settle`]。
+//
+// 边界（勿越）：
+// 1. 暂停宿主门极性业务语义（E-0213 未决——`6f30e9a0()` 等活门哪支触发
+//    未定谳）不猜：本段只录命令对发射与可观测旗（judge 的 `+0x25c`/`+0x260`
+//    口径），不声称分支条件；
+// 2. case1 通道通知后的离场投递方未证（E-0177 未决①）——模型停在
+//    [`SettleResult::Held`]，离场只经显式 case2 驱动（接收侧在档）；
+// 3. 世界推进（Live 相位 tick）不在本段——暂停冻结只登记静态锚。
+
+/// 暂停/恢复命令发射记录（E-0213 面② 定案：`+8=命令码`、`+0x14=状态字节`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PauseEmit {
+    /// 命令码（`camstate::CMD_PAUSE`=0xa0001 / `camstate::CMD_UNPAUSE`=0xa0002）。
+    pub cmd: u32,
+    /// 状态字节（1=暂停 / 2=恢复；FUN_6f3a53b0 栈构定案）。
+    pub state_byte: u8,
+    /// 发送核 VA（暂停 `FUN_6f27df60` / 恢复 `FUN_6f3496b0`）。
+    pub send_core_va: u32,
+}
+
+/// 暂停命令发射（canon；常量单一源 = [`crate::camstate`]）。
+pub const PAUSE_EMIT: PauseEmit = PauseEmit {
+    cmd: crate::camstate::CMD_PAUSE,
+    state_byte: crate::camstate::PAUSE_STATE_PAUSE,
+    send_core_va: crate::camstate::pause_vtables::FN_SEND_PAUSE,
+};
+
+/// 恢复命令发射（canon）。
+pub const RESUME_EMIT: PauseEmit = PauseEmit {
+    cmd: crate::camstate::CMD_UNPAUSE,
+    state_byte: crate::camstate::PAUSE_STATE_RESUME,
+    send_core_va: crate::camstate::pause_vtables::FN_SEND_UNPAUSE,
+};
+
+/// GOM 结算段的相位投影结果（步序单一源 = [`super::gameover::settle`]）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SettleResult {
+    /// 离场链 `SetScreen(0xc)` 支：已入结算屏。
+    ScoreScreen,
+    /// 离场链 SS 退场族支（`exit_flag==0`）：已直收回主菜单（不经结算屏）。
+    BackToGlue,
+    /// case0 模态回退：弹模态栈回对局（返回原对局相位）。
+    RestoredToGame(Phase),
+    /// 相位保持：NoAction（档内无附加动作）或通道通知后续未证（E-0177 未决①）。
+    /// 载荷为保持说明（[`super::gameover::HELD_*`]）。
+    Held(&'static str),
+}
+
+impl Lifecycle {
+    /// 刀B：暂停/恢复命令发射记录（显式 API 路径全录，保序）。
+    pub fn pause_emits(&self) -> &[PauseEmit] {
+        &self.pause_emits
+    }
+
+    /// 刀B：入对局时的相位（WaitWorld/Live；GOM case0 模态回退目标）。
+    pub fn in_game_phase(&self) -> Option<Phase> {
+        self.in_game_phase
+    }
+
+    /// 刀B：暂停（发射 `CNetCommandPause` 0xa0001 / 状态字节 1）。
+    ///
+    /// 前置：对局相位（WaitWorld/Live——[`Phase::is_in_game`]）；未暂停。
+    /// 重复暂停拒绝：命令对状态字节 1/2 配对 + 切换钮按 `+0x170` 二选一
+    /// 不连续同向（写方未证沿留——按配对语义建模，见 Violation::AlreadyPaused）。
+    /// 效果面登记（不判分支条件）：四暂停入口支内「发暂停 + `CGameUI+0x25c=1`」、
+    /// 引擎旗标 `+0x22bc` 翻转形（[`crate::camstate::pause_flag_flip`]）。
+    pub fn pause(&mut self) -> Result<PauseEmit, Violation> {
+        if !self.phase.is_in_game() {
+            return Err(Violation::PauseNotInGame);
+        }
+        if self.paused {
+            return Err(Violation::AlreadyPaused);
+        }
+        self.paused = true;
+        self.pause_emits.push(PAUSE_EMIT);
+        Ok(PAUSE_EMIT)
+    }
+
+    /// 刀B：恢复（发射 `CNetCommandUnpause` 0xa0002 / 状态字节 2）。
+    ///
+    /// 前置：已暂停。观测口径与 judge 一致（旗清零即恢复）。
+    pub fn resume(&mut self) -> Result<PauseEmit, Violation> {
+        if !self.paused {
+            return Err(Violation::NotPaused);
+        }
+        self.paused = false;
+        self.pause_emits.push(RESUME_EMIT);
+        Ok(RESUME_EMIT)
+    }
+
+    /// 刀B：GOM 事件驱动的结算段（E-0177 §G1 三 case → 离场链 → 终局）。
+    ///
+    /// 前置：[`Phase::Ending`]（[`Lifecycle::end_game`] 已触发 GOM 模态显）。
+    /// 步序/分叉/终局 = [`super::gameover::settle`]（判据单一源）；
+    /// 相位投影：离场链 `exit_flag!=0` → 结算屏（记 0xc）；`==0` → SS 退场族
+    /// 直收回主菜单（记主菜单屏，不经 0xc）；case0 模态回退 → 回
+    /// [`Lifecycle::in_game_phase`]（GOM 属对局内模态，不经 SetScreen——
+    /// Ending 相位不记屏迹，回退亦不新增迹项）。
+    ///
+    /// 暂停旗随离场链清零（模型簿记：离场链含 glue 复位 `FUN_6f2c0920(0)`，
+    /// 离场后对局旗域不可再读——非引擎时序断言）。
+    pub fn gom_event(
+        &mut self,
+        code: u32,
+        decided: bool,
+        exit_flag: u32,
+    ) -> Result<SettleResult, Violation> {
+        use super::gameover::{self, SettleTerminal};
+        if self.phase != Phase::Ending {
+            return Err(Violation::GomNotEnding);
+        }
+        let s = gameover::settle(code, decided, exit_flag).ok_or(Violation::UnknownGomCode)?;
+        match s.terminal {
+            SettleTerminal::ScoreScreen => {
+                self.phase = Phase::ScoreScreen;
+                self.record(screen::SCORE_SCREEN);
+                self.paused = false;
+                Ok(SettleResult::ScoreScreen)
+            }
+            SettleTerminal::BackToGlue => {
+                self.phase = Phase::BackToGlue;
+                self.record(screen::MAIN_MENU);
+                self.paused = false;
+                Ok(SettleResult::BackToGlue)
+            }
+            SettleTerminal::RestoreToGame => {
+                let back = self.in_game_phase.unwrap_or(Phase::WaitWorld);
+                self.phase = back;
+                Ok(SettleResult::RestoredToGame(back))
+            }
+            SettleTerminal::HoldNoAction => Ok(SettleResult::Held(gameover::HELD_NO_ACTION)),
+            SettleTerminal::HoldChannelNotify => {
+                Ok(SettleResult::Held(gameover::HELD_CHANNEL_NOTIFY))
+            }
+        }
+    }
 }
 
 #[cfg(test)]
