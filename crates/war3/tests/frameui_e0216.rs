@@ -243,9 +243,13 @@ fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
             Some((device, queue))
         }
         Err(e) => {
-            println!(
-                "环境阻塞登记：WARP 软件适配器不可得（request_adapter: {e:?}）；\
-                 p1_menu_chain leg7 挂例同源——模型层锚不受影响"
+            // SKIP_ENV 前缀=可 grep 标记（libtest 捕获输出，绿跑不可见）：
+            // 无适配器环境下本文件全部 WARP 测试空转绿（真路径未执行），
+            // 验收须 --nocapture 或日志 grep 区分（p1_menu_chain/render_direct
+            // 2026-11-13 空转绿暴露潜伏缺陷同因）。
+            eprintln!(
+                "SKIP_ENV: frameui WARP 测试空转绿——适配器不可得（{e:?}）；\
+                 p1_menu_chain leg7 挂例同源，模型层锚不受影响"
             );
             let msg = format!("{e:?}");
             assert!(!msg.is_empty(), "阻塞原因可观察");

@@ -102,7 +102,11 @@ fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
             Some((device, queue))
         }
         Err(e) => {
-            println!("环境阻塞登记：WARP 软件适配器不可得（request_adapter: {e:?}）");
+            // SKIP_ENV 前缀=可 grep 标记：libtest 捕获输出，绿跑不可见——
+            // 无适配器环境下本文件全部 WARP 测试空转绿（真路径未执行），
+            // 验收须 --nocapture 或日志 grep 区分（2026-11-13 本机适配器
+            // 恢复后 direct_output_nontrivial 暴露背景点断言缺陷即此因）。
+            eprintln!("SKIP_ENV: render_direct WARP 测试空转绿——适配器不可得（{e:?}）");
             let msg = format!("{e:?}");
             assert!(!msg.is_empty(), "阻塞原因可观察");
             None
@@ -507,8 +511,13 @@ fn direct_output_nontrivial() {
         .expect("direct");
     queue.submit(Some(encoder.finish()));
     let frame = read_target(&device, &queue, &target);
-    // 背景点=清屏（quad 并集外）。
-    let bg = &frame[((63 * 64 + 63) * 4) as usize..][..4];
+    // 背景点=清屏（quad 并集外）。取 (0,63)（行 63 列 0）：末 quad
+    // [48,48,90,90] 故意半出屏覆盖右下角（含 (63,63)），(0,63) 在全部
+    // quad 的 x/y 覆盖带之外（其余 quad 纵向至多 60）——原断言取 (63,63)
+    // 落在该半出屏 quad 内（实测值 [64,23,23,255]=t1 纹理 seed2 的
+    // texel(2,1)=(2·31+2, 1·17+6)，坐标哈希公式精确吻合），系选点缺陷
+    // 非渲染缺陷（双路径逐位恒等测试同套件内通过佐证）。
+    let bg = &frame[((63 * 64 + 0) * 4) as usize..][..4];
     assert_eq!(bg, &[0, 0, 0, 0], "背景点=清屏色");
     // 覆盖点存在非清屏像素（≥2 色值——纹理色+调制面可观察）。
     let distinct: std::collections::HashSet<[u8; 4]> = frame

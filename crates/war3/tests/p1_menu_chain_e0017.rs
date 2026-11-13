@@ -21,9 +21,9 @@ use war3::fdf::dfa::Dfa;
 use war3::fdf::tree::{Definitions, TreeCompiler};
 use war3::fdf::value::ValueFaces;
 use war3::glue::cases;
+use war3::glue::events;
 use war3::glue::evtrt::{ActionEvent, EventRuntime};
 use war3::glue::screenmgr;
-use war3::glue::events;
 use war3::loader;
 use war3::mpq::{crypt::CryptTable, Archive};
 use war3::pe::PeImage;
@@ -34,10 +34,8 @@ const INSTALL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../testdata/WarcraftIIIFrozenThrone"
 );
-const WAR3_EXE_SHA256: &str =
-    "487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2";
-const GAME_DLL_SHA256: &str =
-    "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+const WAR3_EXE_SHA256: &str = "487622dfee2dcdb994fa71ea590e60bd165b6183164dede8dacc2f8c7ee5e0f2";
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
 
 fn hex(bytes: &[u8]) -> String {
     let mut s = String::with_capacity(bytes.len() * 2);
@@ -175,7 +173,11 @@ fn leg3_main_menu_frame_tree_and_slot55_table() {
     // 子屏递归工厂）为代码建帧非 FDF 名——纯查不命中如实不绑（与 E-0166 ④
     // 「非 FDF 帧」定性一致）；RealmListContainer 临时柄不入字段。
     // 故 FDF 通道字段域=12。
-    assert_eq!(s.field_domain.bound_count(), 12, "E-0166 MM 表 FDF 通道字段域");
+    assert_eq!(
+        s.field_domain.bound_count(),
+        12,
+        "E-0166 MM 表 FDF 通道字段域"
+    );
     // 抽查三元组：按钮名 → 帧指针 → 偏移。
     for (name, off) in [
         ("SinglePlayerButton", 0x224u32),
@@ -246,12 +248,21 @@ fn leg4_options_and_single_player_screens() {
         .build("OptionsMenu", &dfa, &faces)
         .expect("OptionsMenu 定义树");
     let opt_defs = def_node_from_tree(&opt_tree, opt_tree.root());
-    let opt = rt.mgr.build_screen(3, Some(&opt_defs)).expect("Options 构建");
+    let opt = rt
+        .mgr
+        .build_screen(3, Some(&opt_defs))
+        .expect("Options 构建");
     rt.register_screen(3, FrameId(opt)).expect("Options 注册");
     let sr = rt.screens[3].as_ref().expect("Options 运行时");
     // E-0102 Options 注册对：5 Named（Gameplay/Video/Sound/OK/Cancel）+
     // 3 Direct（6/8/0xb 列族）。
-    let named_expected = ["GameplayButton", "VideoButton", "SoundButton", "OKButton", "CancelButton"];
+    let named_expected = [
+        "GameplayButton",
+        "VideoButton",
+        "SoundButton",
+        "OKButton",
+        "CancelButton",
+    ];
     let hits = sr.control_set.len();
     let misses: Vec<String> = rt
         .log
@@ -284,7 +295,11 @@ fn leg4_options_and_single_player_screens() {
             _ => None,
         })
         .collect();
-    assert_eq!(sp_misses, ["CustomCampaignButton"], "基档缺 Local 专属名（E-0166⑥）");
+    assert_eq!(
+        sp_misses,
+        ["CustomCampaignButton"],
+        "基档缺 Local 专属名（E-0166⑥）"
+    );
     // Options 注册⊆case 不变式（E-0102 核心断言）。
     assert!(matches!(
         events::registered_subset_of_cases(3),
@@ -300,7 +315,9 @@ fn leg4_options_and_single_player_screens() {
 #[test]
 fn leg5_event_chain_switch_and_preferences() {
     let (compiler, dfa, faces, mut rt, _defs) = build_menu_chain();
-    let mm_tree = compiler.build("MainMenuFrame", &dfa, &faces).expect("MM 树");
+    let mm_tree = compiler
+        .build("MainMenuFrame", &dfa, &faces)
+        .expect("MM 树");
     let mm = rt
         .mgr
         .build_screen(2, Some(&def_node_from_tree(&mm_tree, mm_tree.root())))
@@ -355,7 +372,15 @@ fn leg5_event_chain_switch_and_preferences() {
         .iter()
         .any(|e| matches!(e, ActionEvent::Dispatched { screen: 3, case: 3 })));
     // 写集落缓存（E-0121④）。
-    for (id, v) in [(0x1a, 1), (0x1b, 80), (0x1c, 1), (0x1d, 70), (0x1e, 0), (5, 30), (9, 1)] {
+    for (id, v) in [
+        (0x1a, 1),
+        (0x1b, 80),
+        (0x1c, 1),
+        (0x1d, 70),
+        (0x1e, 0),
+        (5, 30),
+        (9, 1),
+    ] {
         assert_eq!(rt.prefs.cached_int(id), Some(v), "偏好 {id:#x} 写入");
     }
     // 应用分发形状（E-0127：8 id 逐个 FUN_6f023310 形状事件）。
@@ -391,7 +416,11 @@ fn leg5_event_chain_switch_and_preferences() {
         stored: 1,
         reapplied: true,
     }));
-    assert_eq!(rt.prefs.cached_int(0x1a), Some(1), "存储偏好不被 Cancel 改写");
+    assert_eq!(
+        rt.prefs.cached_int(0x1a),
+        Some(1),
+        "存储偏好不被 Cancel 改写"
+    );
     assert!(rt.log.contains(&ActionEvent::UiRefreshed));
 
     // 退场形状：ExitButton（Named 事件 12=c）→ 退场链登记。
@@ -416,12 +445,16 @@ fn leg6_batch_apply_after_ok() {
         rt.ok_values.insert(id, v);
     }
     rt.dispatch_case(3, 0x03, 0); // OK（写集落缓存）
-    // 批量应用（装载接线 FUN_6f023240 逐项；E-0127 产品面）。
+                                  // 批量应用（装载接线 FUN_6f023240 逐项；E-0127 产品面）。
     let sink = war3::prefs::ApplySink::default();
     let mut sink = sink;
     let outcomes = rt.prefs.apply_batch(&rt.probe, &mut sink);
     assert_eq!(outcomes.len(), war3::prefs::BATCH_APPLY_ORDER.len());
-    assert_eq!(war3::prefs::BATCH_APPLY_ORDER.len(), 16, "E-0127 批量序 16 项");
+    assert_eq!(
+        war3::prefs::BATCH_APPLY_ORDER.len(),
+        16,
+        "E-0127 批量序 16 项"
+    );
     assert!(sink
         .calls
         .iter()
@@ -445,10 +478,9 @@ fn leg7_render_quad_smoke_or_env_block() {
     }));
     match tried {
         Ok(adapter) => {
-            let (device, queue) = pollster::block_on(
-                adapter.request_device(&wgpu::DeviceDescriptor::default()),
-            )
-            .expect("request_device");
+            let (device, queue) =
+                pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+                    .expect("request_device");
             // render 公共 API 冒烟：BlitPipeline 构建 + 离屏渲染（E-0135 面）。
             let pipeline = war3::render::quad::BlitPipeline::new(
                 &device,
@@ -466,7 +498,13 @@ fn leg7_render_quad_smoke_or_env_block() {
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: wgpu::TextureFormat::Rgba8Unorm,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+                // 源纹理被直通管线**采样**（render_to_rgba8 建 bind group）——
+                // 必须 TEXTURE_BINDING；缺位=wgpu 校验「do not contain required
+                // usage flags TEXTURE_BINDING」无条件红（2026-11-13 本机适配器
+                // 恢复后真路径首跑即暴露，此前该腿在无适配器环境空转绿）。
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::COPY_SRC
+                    | wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
             });
             let pixels = pipeline
@@ -476,9 +514,13 @@ fn leg7_render_quad_smoke_or_env_block() {
         }
         Err(e) => {
             // 环境阻塞登记（非静默跳过）：原因如实输出并断言可观察。
-            println!(
-                "P1 render leg 环境阻塞登记：WARP 软件适配器不可得（request_adapter: {e:?}）；\
-                 与本机基线 render_e0135 挂例同源——模型 leg 全绿不受影响"
+            // SKIP_ENV 前缀=可 grep 标记（libtest 捕获输出，绿跑不可见——
+            // 验收须 --nocapture 或日志 grep 才能区分「真跑过」与「空转绿」，
+            // 2026-11-13 本机适配器恢复后真路径暴露两处潜伏缺陷即此因）。
+            eprintln!(
+                "SKIP_ENV: P1 render leg 空转绿——WARP 软件适配器不可得\
+                 （request_adapter: {e:?}）；与本机基线 render_e0135 挂例同源，\
+                 模型 leg 全绿不受影响，render 真路径未执行"
             );
             let msg = format!("{e:?}");
             assert!(
