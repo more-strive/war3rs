@@ -495,6 +495,32 @@ pub fn tooltip_toggle(c: &Control, start: bool) -> Vec<CtrlEvent> {
     }]
 }
 
+// ─────────────────────────
+// 键盘导航追加段（P1 前端实装班续班·线四；既有面零改动，纯组合面）
+// ─────────────────────────
+
+/// Space 激活载荷（E-0108 ④：键 0x40060064 param∈{0x20,0x201} 的 0x20 面
+/// ——CMouseEvent 载荷字面；键盘 keydown→slot3 的上游接线不在库，本面只
+/// 承载槽3 点击分发门槛）。
+pub const SPACE_PAYLOAD: u32 = 0x20;
+
+/// 键盘激活链（press→release→click 既有链**顺序组合**；三原语各自在证：
+/// press=`FUN_6f0bec20` 命中 set+按下获焦 bit1、release=`FUN_6f0bedf0`
+/// 抬起 clear、click=E-0108 ④ 槽3 点击分发键族门→槽59 音→Button 状态写）。
+///
+/// 组合序为运行期闭环面（编排窗核定刀面）：Enter 面 key=0x40090069
+/// （激活族键，E-0108 ④ 在册契约键族）、Space 面 key=0x40060064
+/// param=0x20（[`SPACE_PAYLOAD`]）。**不冒充体级转录**：原版键盘路径中
+/// 域位写序与槽3 分派的逐指令交错未在库（`FUN_6f0bec20` 体只证到命中门
+/// 与模态锁定位阻断门形状——E-0169 ④ bit7=域B 0x80 焦点获取阻断门，
+/// 133 站），模态锁定位门为沿留未决，本组合不建模。
+pub fn key_activate(c: &mut Control, key: u32, param: u32) -> Vec<CtrlEvent> {
+    let mut out = press(c);
+    out.extend(release(c));
+    out.extend(click(c, key, param));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
