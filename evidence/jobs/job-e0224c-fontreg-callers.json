@@ -1,0 +1,14 @@
+{
+ "_comment": "E-0224 c——字体注册带 6f17f870 四调用方归体（0x6f099ac0 帧字体解析带/0x6f0c0b40/0x6f175da0 FRIZQT 回退带/0x6f2e50d0 屏带）+缺字回退 FUN_6f0d9360 兜底面复核（0x6f0d9360 已在库不重投）",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f099ac0", "0x6f0c0b40", "0x6f175da0", "0x6f2e50d0"
+    ]
+   }
+  },
+  { "tool": "procedure_callees", "args": { "procedure": "0x6f099ac0" } }
+ ]
+}

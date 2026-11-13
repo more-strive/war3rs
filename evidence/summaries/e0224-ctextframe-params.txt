@@ -1,0 +1,251 @@
+# E-0224 CTextFrame 渲染参数化面 摘要（线B取证刀·纯转录，确定性生成）
+# identity: Game.dll sha256=e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a
+# jobs: evidence/jobs/job-e0224a-ctextframe-params.json / job-e0224b-fontslot-writers.json / job-e0224c-fontreg-callers.json
+# raw(+): out-20261113044528-e0224a-ctextframe-params-7vev.json sha256=77936047031a637868072495105871c199f4f65fb166f8253645f1492ff3f2b7
+# raw(+): out-20261113045249-e0224b-fontslot-writers-tj2a.json sha256=873858cbcfb3ae7f176e37c2cb3a558993b2bb731de8d980cefb2028539ea875
+# raw(+): out-20261113045502-e0224c-fontreg-callers-52yz.json sha256=d0e998741841936ee4f75dc302c4f2086e4c08a4d42601568c65dd8f8e128d27
+# raw(reuse): out-20261112130353-e217a-glyphtail-73wd.json sha256=b3a8b660b88332c639c0aef1ef4ed66d70a9e2d48b0bbc8a403670fd125b8f71
+# raw(reuse): out-20261112020119-e0168f-measure-90wu.json sha256=d213baf2dd2866f1d8edd60cb64704dd63d373382e02362228e496b0a8c3f21e
+# raw(reuse): out-20261111084825-e0111rd-rendermod-textrender-ghgw.json sha256=3d869d4a5812527a1362d3e6503d5ced48b4c0233016dd964f14b9fa98f8cb52
+# raw(reuse): out-20261111074045-e109c-textset-8r5i.json sha256=a9229e760a3d451912b063a382e3ae13d8f2d0a719c67cde6059d1074db42afa
+# raw(reuse): out-20261111085555-e0111rk-rendermod-fontflags-9994.json sha256=f39ccd3bbc845954b86ba237fdf5441b23b4a2772299ceb66722daecaeadd1d0
+# raw(reuse): out-20261111085006-e0111rf-rendermod-layoutcore-kuum.json sha256=93cb8ffb7cdb0c7d439e6474870f9d046e6cf97310aeac66f34babeeff169853
+# raw(reuse): out-20261111085036-e0111rg-rendermod-engine-vllv.json sha256=b21df16424e1f8b57fe79f638568f0c28bff8b8d188609a53368f9f145b750c9
+# raw(reuse): out-20261111085054-e0111rh-rendermod-loop-i2v8.json sha256=e23749da915248e2ce52f9b8bd8203cc9d5e0a52113a1f3d560ad87242afc002
+# raw(reuse): out-20261111085127-e0111ri-rendermod-charloop-kunx.json sha256=a942454b66ec6cd9f4d12ce342b71c16058c49962f93e016f9a229d6a0e8c05f
+# raw(reuse): out-20261111084939-e0111re-rendermod-fontdraw-rhft.json sha256=9966d976d4af0bd5e52037476a01053a7aa222ccd0c50c79dc190480127b2028
+# raw(reuse): out-20261111014729-e85a-attr-callee1-ugih.json sha256=9620a04b29cd2b57affc90e14c17699087378fb7db00a478e9aa25bcb7234307
+# raw(reuse): out-20261111014738-e85b-attr-callee2-aim1.json sha256=9be5031865ecf420be584cfa35eba857b0b62b9f7fa2b16e9d2d696c3a44f7cc
+# raw(reuse): out-20261110142152-e82b-attr83-pxg4.json sha256=2befdeb1f38fdb1c99223cfdbf71b7fdad779f002edd9abafcb883ececdb4fcc
+# raw(reuse): out-20261112015649-e0168d-followup-jnup.json sha256=2de400149cdd66908cd3f277f6b33778653179b8f9667ab6ff3f19cc3c089585
+# raw(reuse): out-20261111031720-e96b-fontreg-me0l.json sha256=1b1d325925b00598a5c1607913bad089df6ed6ba7bbee626e9fd9f3e8e7843f2
+# raw(reuse): out-20261111094634-e128a-fontglyph-xrefs-pu52.json sha256=26356151c6d43aff7023ac3de7dc201bf4286d24d24da6c64a8c9097fea55306
+# raw(reuse): out-20261112130814-e217b-glyph-prims-3a2n.json sha256=f118f9d8be789cb04ac497b95b40298a0b7ccbc12a6106a7200ee92f11cac957
+# 本摘要逐条均可在上列 raw 的 pseudocode 字面复核；未决不落码。
+
+== 断言（90/90 PASS）==
+[PASS] G1 out-20261113044528-e0224 subject 全部钉 Game.dll e04d1716（3 份）
+[PASS] G2 out-20261113045249-e0224 subject 全部钉 Game.dll e04d1716（6 份）
+[PASS] G3 out-20261113045502-e0224 subject 全部钉 Game.dll e04d1716（2 份）
+[PASS] A1 e0224a 31 体地址集逐一对合
+[PASS] A2 e0224b 14 体地址集逐一对合
+[PASS] A3 e0224c 4 体=6f099ac0/6f0c0b40/6f175da0/6f2e50d0
+[PASS] Q3-1 FUN_6f0d0310 形状：ECX 非零恒等分支 + DAT_6fbbd358 缩放 + 0.5 半元舍入
+[PASS] Q3-2 FUN_6f0d0380 同构 X 轴（DAT_6fbbd354）
+[PASS] Q3-3 FUN_6f0d0430 = 符号 ±1.0 原语
+[PASS] Q3-4 FUN_6f0da630 写站：+0x6c←param_9 / +0x1c←max(+0x18,2.0/scale) / +0x18←param_1|FUN_6f0cf000
+[PASS] Q3-5 FUN_6f0da630 装配其余：+0x70 旗标 / +0x68 对齐 / +0x44 字体 / +0x88 参数12 / GxuFontUtil 0x5bf/0x5c1
+[PASS] Q3-6 FUN_6f0d7e30 首行基线 y=FUN_6f0d0310(+0x1c 取负 XOR 0x80000000)
+[PASS] Q3-7 FUN_6f0d7e30 行进 = FUN_6f0d0310(+0x6c + +0x1c)
+[PASS] Q3-8 FUN_6f0d7e30 对齐消费 +0x68：2→FUN_6f0d0380(-宽) / 1→宽×0.5
+[PASS] Q3-9 FUN_6f0d7e30 断行/发射带：FUN_6f0d6e10(+0x1c,+0x3c,…,+0x70,+0x88)+FUN_6f0da870
+[PASS] Q3-10 FUN_6f0d7e30 尾链：FUN_6f0db0c0/FUN_6f0d9180 + 门 +0x70&1→FUN_6f0d6650 + 引擎位 2 单行即止
+[PASS] Q3-11 FUN_6f0db0c0 总高 = (行-1)×+0x6c + 行×+0x1c → +0x84；+0x74/+0x78 归一锚
+[PASS] Q3-12 FUN_6f0cf000 = (int)CGxFont+0x1b0 / DAT_6fbbd358（引擎位4 FIXEDSIZE 高度源）
+[PASS] Q3-13 FUN_6f0e1200 face 度量：+0x46/+0x48/+0x44 直读 + +0x1b0←+0xa4 + +0x1c4 比例 + OUTLINE +0xa8-2
+[PASS] Q3-14 FUN_6f0da530 创建链：键 sprintf DAT_6f95193c→+0xac / +0x1bc 请求高 / +0x1c0 钳 2.0/scale / +0xa4 钳 ≤0x20 / face FUN_6f0e1bd0→FUN_6f0e1200
+[PASS] Q2-1 CTextFrame 构造：双 vftable +0x00/+0xb4、+0x1f0←Ordinal_401(8B 旗标块)、三色 −1、+0x200=0xff000000、±1/64 影偏、+0x218=0、+0x224=1
+[PASS] Q2-2 池尺寸 0x240 断言（CTextFrame.cpp:0x1bc，FUN_6f0a9560 在库体）
+[PASS] Q2-3 FUN_6f0a93e0 旗标 OR：*(this+0x1f0) 块 {flags,mask} + 脏位组 +0x224/22c/230/23c + delta→FUN_6f0a9e70
+[PASS] Q2-4 FUN_6f0a9e70 PASSWORDFIELD(0x100) delta → '*' 掩码串重建（FUN_6f0a9490(0x100)/FUN_6f0a9440，CTextFrame.cpp:0x2d7）
+[PASS] Q2-5 FUN_6f0a9f70 字符间距写站 = 运行侧 +0x218（float）
+[PASS] Q2-6 FUN_6f09cea0 字号写站 = 运行侧 +0x34（in_ECX[0xd]）+ vt+0x80 通知
+[PASS] Q2-7 三色写站：+0x1f4 正常 / +0x1f8 高亮 / +0x1fc 禁用(+FUN_6f0a93e0(0x80))
+[PASS] Q2-8 高亮/禁用色写站对合
+[PASS] Q2-9 禁用色写站 + 旗标 0x80 注入
+[PASS] Q2-10 影色写站：+0x200 ARGB + +0x210/+0x214 影偏 + FUN_6f0a93e0(4)
+[PASS] Q2-11 影偏写站：+0x208/+0x20c（整数对）
+[PASS] Q2-12 对齐写站：+0x21c（FUN_6f0aa2b0）/ +0x220（FUN_6f0a9fc0）+ +0x224 置脏
+[PASS] Q2-13 对齐写站 +0x220 对合
+[PASS] Q2-14 FUN_6f0a9620 旗标合成：+0x224 缓存门/+0x228 缓存/+0x21c→8|0x10|0x20/+0x220→1|2|4/+0x1f0 解引用位移
+[PASS] Q2-15 FUN_6f17e9c0 引擎位重映射全表（0x100→1/0x200→4/0x400→8/0x800→0x10/0x40→2/0x1000→0x200/0x2000→0x400/0x4000→0x800/0x8000→0x1000）
+[PASS] Q2-16 APPLY FUN_6f092fd0 序：SetText(+0x1e8→解析)→旗标(+0x1ec→FUN_6f0a93e0)→字号(+0x194→FUN_6f09cea0)
+[PASS] Q2-17 APPLY 定义侧掩码 +0x190 位面（0x90 影色/8 影偏/0x20 JustH/0x40 JustV/2|4|0x100 三色）
+[PASS] Q2-18/6f0820e0 定义侧写站 0x6f0820e0 字段域
+[PASS] Q2-18/6f082000 定义侧写站 0x6f082000 字段域
+[PASS] Q2-18/6f081fb0 定义侧写站 0x6f081fb0 字段域
+[PASS] Q2-18/6f082040 定义侧写站 0x6f082040 字段域
+[PASS] Q2-18/6f082140 定义侧写站 0x6f082140 字段域
+[PASS] Q2-18/6f081c30 定义侧写站 0x6f081c30 字段域
+[PASS] Q2-18/6f075cb0 定义侧写站 0x6f075cb0 字段域
+[PASS] Q2-18/6f08e260 定义侧写站 0x6f08e260 字段域
+[PASS] Q2-18/6f08e400 定义侧写站 0x6f08e400 字段域
+[PASS] Q2-19 FUN_6f081c90 token 分派：0x16d FontHeight→FUN_6f082000 / 0x17c CharSpacing→def+0x1f0 float
+[PASS] Q2-20 槽66 FUN_6f0aa2d0 消费：+0x1ec 显示串门/+0x204 旧柄 FUN_6f0a9490(0x100) 密码门/三色选色/+0xac alpha/+0x218 间距入参/FUN_6f17f6e0→+0x204
+[PASS] Q2-21 SetText FUN_6f0aa130 运行侧三写 +0x1e4/+0x1e8/+0x1ec + 脏位 22c/230/224/23c + FUN_6f0bd630(1)
+[PASS] Q2-22 FUN_6f17f870 注册体：键 fmt %s-%d-%f（ord-needle）/FUN_6f17f2d0 查/FUN_6f17eee0 插/FUN_6f0cebd0 建/FUN_6f17fe40 释放/钳 ≤1.0
+[PASS] Q2-23 FUN_6f17f2d0 注册表查找：Ordinal_590 哈希 + Ordinal_508 串比 + 桶步 +0xc
+[PASS] Q2-24 FUN_6f099ac0 = FUN_6f17f870 薄包装
+[PASS] Q2-25 FUN_6f0c0b40（SimpleRender 字体设置）：+0x90 高 × +0x60 缩放→FUN_6f17f870→+0x8c 柄；旧柄 FUN_6f04f1a0 释放
+[PASS] Q2-26 FUN_6f175da0 默认字体表初始化：DAT_6fbe3b74 柄表 × DAT_6f96439c 高度表→FUN_6f17f870
+[PASS] Q2-27 FUN_6f2e50d0 屏带字体：FUN_6f17f870(0x3c23d70a=0.01f)→DAT_6fbe55a0
+[PASS] Q2-28 默认高/宽回退表：FUN_6f175f00→DAT_6fbe3b74[idx] / FUN_6f175f10→DAT_6f96439c+idx*4
+[PASS] Q2-29 槽66 帧高解析 FUN_6f0999d0：+0x34>0 直取 / +0x30→FUN_6f17fb40 / +0x20 父链 / FUN_6f175f10 回退
+[PASS] Q2-30 槽66 帧宽/柄解析 FUN_6f0999b0：+0x30 直取 / +0x20 父链 / FUN_6f175f00 回退
+[PASS] Q2-31 FUN_6f17fb40 = FUN_6f0cf000()+FUN_6f78a2d0(0,v)（字体像素高/全局缩放）
+[PASS] Q1-1 缩放常量：字体 +0x1b0/+0xa4 经 ctx+0x44 读 + fVar22=FUN_6f0d0310/像素高 + fVar3=ctx+0x88 间距
+[PASS] Q1-2 FIXEDCOLOR（引擎位8）门：预填每顶点色 = ctx+0x2c 基色（FUN_6f0deae0 容量+FUN_6f0d6dd0 2^n）
+[PASS] Q1-3 |c 染色：基色 alpha（ctx+0x2f）覆写进局部色（FIXEDCOLOR 门内跳过）
+[PASS] Q1-4 |r 复位：*param_3 ← ctx+0x2c 基色
+[PASS] Q1-5 kerning 对：引擎位0x10 门 → FUN_6f0d7870（NONPROPORTIONAL）/ FUN_6f0d76d0（比例）
+[PASS] Q1-6 x 推进 = (kern + 间距项)×fVar22 + 非斜体半元舍入（FUN_6f0d0430×0.5）
+[PASS] Q1-7 顶点池 12B/顶点 ×4（FUN_6f0d3560）+ 色数组 4B×4 + 页数组（FUN_6f0dea40）
+[PASS] Q1-8 UV 装配：GLYPHBITMAPDATA {+0x48,+0x4c,+0x50,+0x54} 四值→四角（FUN_6f0e0380 索引确保后）
+[PASS] Q1-9 斜体引擎位0x80 门：顶点终化分派（非斜体角偏置 DAT_6fbbd38c/390/394/398）
+[PASS] Q1-10 设备带一次性全局 FUN_6f0e2da0（DAT_6fbbd388 门）
+[PASS] Q1-11 字形缓存槽 FUN_6f0dd110（+0x3c 非空门）+ 页计数 local_28[]
+[PASS] Q1-12 修饰解析 FUN_6f0d8780 双禁用参（& 0x800/& 0x1000）
+[PASS] Q1-13 字形右承载 +0x40×fVar22 加到四角 x
+[PASS] Q1-14 索引化尾 FUN_6f0d9180：count/4 四边形 × 6 索引（DAT_6fb665b4/b8/bc 模板 + i×4）
+[PASS] Q1-15 斜体尾处理 FUN_6f0d6650（引擎位1，E-0128 既档）在库复核
+[PASS] Q1-16 FUN_6f0d76d0 缓存键 (size<<16|char) + +0x1c4 缩放 + ceil + 命中 [6]&2→[7]
+[PASS] Q1-17 FUN_6f0d7870 等宽对表：char1<<16|char2 双桶 {+0x38,+0x40} + 回退 face 步进折半
+[PASS] Q1-18 FUN_6f0ddeb0 缓存探查：+0x24 掩码哨兵 +0xffffffff / 桶 +0x1c / 键 *node 与 node[5]
+[PASS] Q1-19 FUN_6f0e1bb0 = CGxFont+0x24 getter（FT face 柄）
+[PASS] Q4-1 FUN_6f0d8e40 逐码点：FUN_6f0d8780 返 2（行断）立即返回＝硬断优先
+[PASS] Q4-2 空白站：字面空格 0x20 置 bVar3 + iswspace 逐码点 + 首个非空白前站记录（local_18/local_20）
+[PASS] Q4-3 回退裁剪门 param_1 & 0x40（NOWRAP 引擎位 2→0x40 复合域）+ FUN_6f0501a0 前瞻吞尾空白
+[PASS] Q4-4 末站扫尾：Ordinal_506+FUN_6f0d8780 返 2 再进一并吞行断
+[PASS] Q4-5 FUN_6f0d8d80 尾随空白裁剪（iswspace 站计数→裁剪位）
+[PASS] Q4-6 FUN_6f0d6e10 编排：FUN_6f0db5c0 测宽→等宽门→FUN_6f0d8e40 断点→FUN_6f0d8d80 裁→FUN_6f0db920 复测
+[PASS] Q4-7 FUN_6f0db5c0 测宽：分母 CGxFont+0xa4、X 缩放 DAT_6fbbd354 除（斜体 0x80 门免）、CJK DAT_6fbbd35c 分支 +0x34
+[PASS] Q4-8 FUN_6f0db5c0 无宽度即整段（param_1==0→FUN_6f0cf000）/ FIRST 逐字累计超宽即止
+[PASS] X1 xrefs 0x6f17f870 = 恰 4 站 {0x6f099ae7,0x6f0c0bdb,0x6f175dd2,0x6f2e5114}
+[PASS] X2 归体四站：099ae7→6f099ac0 / c0bdb→6f0c0b40 / 175dd2→6f175da0 / 2e5114→6f2e50d0
+[PASS] X3 xrefs 0x6f09cea0 = 11 站（apply 带 0x6f093296 + 消费带 0x6f0aa9d7/0x6f0b0xxx×6/0x6f0b3062/0x6f0b3777/0x6f0b5065）
+[PASS] X4 0x6f051310 全档引用普查 523 站（e0224a raw xref）
+
+== Q1 发射体 FUN_6f0da870 中段定谳 ==
+1. 顶点组织：每字形 4 顶点 ×12B（C3Vector 池 FUN_6f0d3560/Ordinal_405 重分配）+ 每角 4B 色（当前色 dword）+
+   非 FIXEDCOLOR 页旗标数组（FUN_6f0deae0=VCImVector/FUN_6f0dea40=C2Vector，RTTI 串在 raw）。
+2. 页预分配：发射前先全程 FUN_6f0d8780 扫一遍字符串，FUN_6f0dd110() 取缓存槽（node+0x3c 非空才计），
+   按页计数 local_28[page] 后逐页 FUN_6f0d3560/FUN_6f0dea40/(非FIXEDCOLOR)FUN_6f0deae0 容量确保。
+3. 颜色装配：维护当前色 dword（初值 = d7e30 传入 ctx+0x2c 基色）；|c → 新 ARGB，其 alpha 字节恒取基色
+   ctx+0x2f（FIXEDCOLOR 引擎位 8 门内不改）；|r → 复位 ctx+0x2c；每字形把当前色写 4 份进色数组。
+   FIXEDCOLOR（引擎位 8）路径在发射前把基色预填全部页色数组（每节点 +0x30 数组 ←ctx+0x2c）。
+4. UV 装配：每字形 FUN_6f0e0380（索引数组确保）后，从 GLYPHBITMAPDATA 节点读 {+0x50,+0x48,+0x4c,+0x54}
+   四个值，两两成对写入 4 角 UV 槽（+i*8 步进）——即 atlas 子矩形四分量，UV 无逐角独立值。
+5. x 推进：advance×全局缩放 fVar22 = FUN_6f0d0310 出值 / 字体+0x1b0（=像素高，FUN_6f0e1200 写 +0x1b0←+0xa4）；
+   kerning：引擎位 0x10（NONPROPORTIONAL）走 FUN_6f0d7870 对表（char1<<16|char2，双桶 {+0x38,+0x40}，
+   miss 回退 face 步进折半），否则 FUN_6f0d76d0（键 (size<<16)|char，命中 [6]&2→[7]，miss 算后 ceil 入缓存，
+   步进 = 原始宽 + +0x1c4×值，原始宽 CJK(DAT_6fbbd35c) 分支用 node+0x34、否则 node+0x28 取整+钳 node[10]）；
+   字符间距项 = (int)((字体+0xa4 + 舍入项) × ctx+0x88) × 单位（ctx+0x88 = 运行侧 +0x218 字符间距 float，
+   FUN_6f0a9f70 写）；非斜体（引擎位 0x80 门）对 x 推进做 ±0.5 半元舍入（FUN_6f0d0430=符号 ±1.0）。
+   另有字形 +0x40 值 ×fVar22 加到四角 x（右承载修正）。
+6. y 与角偏置：设备带一次性查询 FUN_6f0e2da0（DAT_6fbbd388 门）取四角偏置与 -0.5 基準
+   （DAT_6fbbd38c/390/394/398：设备带 +4==0 时为 -0.5，否则 0.0）；非斜体路径把四角 x/y 终化到
+   绝对坐标（成对写 {+0x24,+0}, {+0x18,+0xc} 两 x 边 与 y 边含 FUN_6f0d0310 出值（行高缩放））；
+   斜体（&0x80）路径跳过角偏置（顶点保留原始几何，尾处理 FUN_6f0d6650 z 切变在引擎位 1 尾段）。
+7. 索引化尾 FUN_6f0d9180：每 run 每页 count>>2 个四边形 ×6 索引，索引模板 DAT_6fb665b4/b8/bc
+   （3 dword 高低半字 + i×4 步进）＝标准两三角 quad 索引形；+0x4c/+0x48 容量确保（2^n 对齐）。
+8. 全局分辨率缩放：DAT_6fbbd358=Y 轴/DAT_6fbbd354=X 轴（FUN_6f0d0310/FUN_6f0d0380 同构体），
+   ctx 存在时恒等（布局已在设备像素）；字体像素高 = FUN_6f0e1200: round(+0x1c0) 钳 ≤0x20，
+   OUTLINE 位（+0x1b8&1）时 +0xa8=+0xa4-2。
+
+== Q2 TEXT 帧→字体参数映射定谳 ==
+双对象模型（本刀新定谳）：FDF 属性处理器写「定义侧记录」（TextFrameHandlers.cpp 域），
+APPLY FUN_6f092fd0（走查器 FUN_6f095a50 派发，E-0111 增补既档）把定义侧字段经运行侧 setter 写进
+CTextFrame 运行对象（CTextFrame.cpp 域，0x240B，池 FUN_6f0a9560）。两侧 +0x1ec/+0x1f0 语义不同源，
+E-0111 事实③「偏移同源互证」应读作结构镜像，非同一对象。
+
+定义侧字段域（属性处理器写站，E-0083 表 type 6）：
+  FontHeight 0x16d → FUN_6f082000: +0x190|=1, +0x194=float
+  FontColor 0x16c/FontHighlightColor 0x16e/FontDisabledColor 0x16f → FUN_6f081fb0/6f082020/6f081fd0:
+      +0x190 位 2/4/0x100，RGBA float 对 +0x198..1a4 / +0x1a8..1b4 / +0x1b8..1c4
+  FontShadowColor 0x173 → FUN_6f082090: +0x1c8..1d4（+0x1d8 对）；FontShadowOffset 0x174 → FUN_6f081e90: +0x1e0,+0x1e4
+  FontCharSpacing 0x17c → FUN_6f081c90: +0x1f0=float（无掩码位）
+  FontFlags 0x17b → FUN_6f081c30: FUN_6f081920（8 名表 0x6f959c98 strtok/strcmp）→ +0x1ec=dword
+  FontJustificationH 0x170 → FUN_6f081d30→FUN_6f082040: +0x190|=0x20, +0x1f4
+  FontJustificationV 0x171 → FUN_6f081de0→FUN_6f082140: +0x190|=0x40, +0x1f8
+  Text 0x1d8 → FUN_6f081f50→FUN_6f0820e0: +0x1e8=intern（断言 TextFrameHandlers.cpp:0x259/0x25a）
+  FrameFont 0x17d（FRAME 型）→ FUN_6f074590→FUN_6f075cb0: FUN_6f051310(名)+def+0x50|=4+def+0x8c=高+def+0x94=OUTLINE 旗
+  Font 0x16b（type 32 SIMPLEMESSAGEFRAME）→ FUN_6f08e260: FUN_6f051310(名)+def+0x14c=高；影色 0x173→FUN_6f08e400: +0x154=ARGB 包
+
+APPLY FUN_6f092fd0 序（ECX=定义侧，param_2=运行侧经隐式 ECX 交 setter）：
+  基座 FUN_6f092c50 → 影色(+0x90 门)→FUN_6f0a9390 → 字距(+0x1f0!=0)→FUN_6f0a9f70
+  → Text(+0x1e8→FUN_6f096ac0 域解析→FUN_6f0aa130 SetText) → FontFlags(+0x1ec→FUN_6f0a93e0)
+  → 影偏(+8 门→FUN_6f0a9fe0) → JustH(+0x20 门→FUN_6f0a9fc0) → JustV(+0x40 门→FUN_6f0aa2b0)
+  → 高亮色(+4 门→FUN_6f0aa280) → 禁用色(+0x100 门→FUN_6f0aa240) → 字号(+1 门→FUN_6f09cea0)
+
+运行侧 CTextFrame 字段域（构造 FUN_6f0a9000 + setter 全集）：
+  +0x00 主 vtable 0x6f95b050；+0xb4 次 vtable（双写）
+  +0x34 字号 float（FUN_6f09cea0：变值才写 + vt+0x80 通知；APPLY 从定义侧 +0x194 来）
+  +0x1e4 长 / +0x1e8 intern / +0x1ec 显示指针（SetText FUN_6f0aa130 三写+脏位 22c/230/224/23c+FUN_6f0bd630(1)）
+  +0x1f0 →8B 旗标块 {flags,mask}（Ordinal_401(8,"CTextFrame.cpp",0x137)；FUN_6f0a93e0 |= 入参|块[1]，delta→FUN_6f0a9e70）
+  +0x1f4/+0x1f8/+0x1fc 三态色（构造 −1；FUN_6f0aa210/6f0aa280/6f0aa240）
+  +0x200 影色（构造 0xff000000；FUN_6f0a9390 同步 +0x210/+0x214 影偏 float 对，构造 ±0.015625=±1/64）
+  +0x204 结果/柄槽（构造 0；槽66 写返回值）；+0x208/+0x20c 影偏整数对（FUN_6f0a9fe0）
+  +0x218 字符间距 float（构造 0；FUN_6f0a9f70——非字体指针）
+  +0x21c JustV / +0x220 JustH（FUN_6f0aa2b0/FUN_6f0a9fc0；+0x224 旗标缓存置脏）
+  +0x224 旗标缓存脏位（构造 1）/ +0x228 缓存值（FUN_6f0a9620：脏则由 +0x21c(→8|0x10|0x20)+0x220(→1|2|4)
+      +块 flags（1→0x40,4→0x100,8→0x200,0x10→0x400,0x20→0x800,0x400→0x1000,0x800→0x2000,0x1000→0x4000,0x2000→0x8000）
+      合成后缓存）
+  槽66 FUN_6f0aa2d0：+0x1ec 门→次面取矩形→选色（+0x1fc/+0x1f8 双路）→+0xac alpha 合并→
+      FUN_6f0a9620 旗标→FUN_6f0999d0/6f0999b0 帧高/柄→FUN_6f17f6e0→+0x204；密码掩码 FUN_6f0a9490(0x100)→FUN_6f0a9440；
+      灰化 FUN_6f0a9700（亮度 = R×0x1c+G×0x97+B×0x4d >>8 灰）
+
+旗标位链（E-0111 既档+本刀全表）：FDF FontFlags → FUN_6f0a9620 复合（对齐 nibble + 旗标×0x40 平移）
+  → FUN_6f17e9c0 引擎位（0x40→2 NOWRAP 单行、0x800→0x10 NONPROPORTIONAL 等宽、0x4000→0x800 禁色、
+  0x8000→0x1000 禁行断、0x100→1/0x200→4/0x400→8；引擎位 4 在 FUN_6f0da630 决定行高源：
+  位 0 → 帧高（槽66 FUN_6f0999d0 链），位 4 → FUN_6f0cf000()=CGxFont+0x1b0/DAT_6fbbd358 面像素高）
+  PASSWORDFIELD(0x100) 不进位链：FUN_6f0a9e70 在旗标 delta 含 0x100 时按 +0x1e4 容量重建 '*' 掩码串。
+
+CGxFont 装载链（E-0096/E-0128/E-0150 既档+本刀补体）：
+  FUN_6f17f870(name;height)：键 sprintf("%s-%d-%f",name,高,缩放≤1.0)→FUN_6f17f2d0 查（Ordinal_590 哈希+Ordinal_508 串比）
+  →miss FUN_6f17eee0 插（节点 {+8 哈希,+0x1c intern 名} stpl）→FUN_6f0cebd0(缩放,旗) 建 CGxFont
+  →FUN_6f0da530：键入 +0xac、+0x1bc 请求高、+0x1c0=max(高,2.0/scale)、+0xa4=min(round(+0x1c0),0x20)、
+    +0x1b8=旗、face=FUN_6f0e1bd0（+0xa0）→FUN_6f0e1200：+0xa8=+0xa4(OUTLINE 位时 −2)、
+    +0x1b0←+0xa4、+0x1b4 哈希、+0x1c4=FT 比例（y_ppem/unitsPerEm 面，+0x46/+0x48/+0x44 直读 FT_Face）
+  注册表 4 写入侧（xref 全量恰 4）：FUN_6f099ac0（薄包装）/FUN_6f0c0b40（SimpleRender：+0x60 缩放×+0x90 高→+0x8c 柄）/
+  FUN_6f175da0（默认字体表 DAT_6fbe3b74 × 高度表 DAT_6f96439c）/FUN_6f2e50d0（屏带 0.01 高→DAT_6fbe55a0）
+
+== Q3 行高/行进定谳 ==
+1. FUN_6f0d0310(x)（Y 轴）/FUN_6f0d0380(x)（X 轴）同构：this(ECX) 非零 → 恒等返回 x；
+   零 → x×DAT_6fbbd358(354) 后 FUN_6f0d0430(±1.0 符号)×0.5 半元舍入取整——即「无上下文时按全局
+   分辨率缩放并取整，有上下文时恒等」的双模原语。布局带（d7e30/d6e10/da870）内 this=ctx 恒非零→恒等。
+2. 行高源：ctx+0x18 = FUN_6f0da630 param_1（＝FUN_6f17f6e0 param_3＝槽66 FUN_6f0999d0 链：
+   帧+0x34 字号>0 直取 → 帧+0x30 字体柄→FUN_6f17fb40=CGxFont+0x1b0/DAT_6fbbd358 → +0x20 父链递归
+   → DAT_6f96439c 默认高表）；引擎位 4（FIXEDSIZE）改取 FUN_6f0cf000()=CGxFont+0x1b0/DAT_6fbbd358。
+   ctx+0x1c（行高）= max(ctx+0x18, 2.0/DAT_6fbbd358)（FUN_6f0da630 写）。
+3. 行进：FUN_6f0d7e30 逐行 y -= FUN_6f0d0310(ctx+0x6c + ctx+0x1c)（恒等→行进 = ctx+0x6c + ctx+0x1c）；
+   ctx+0x6c = FUN_6f0da630 param_9 ＝ FUN_6f17f6e0 → FUN_6f0cece0 第 5 参 ＝ 槽66 路径恒 0（行距 0）。
+   首行基线 y = FUN_6f0d0310(取负 ctx+0x1c) = −行高。
+4. 总高：FUN_6f0db0c0 = (行−1)×ctx+0x6c + 行×ctx+0x1c → ctx+0x84；x/y 归一锚 ctx+0x74/+0x78
+   （FUN_6f0e3ab0 设备尺寸出参，对齐 ctx+0x68: 2→右 +0x3c、1→中 ×0.5）。
+5. 写读带闭合：+0x1c 写=FUN_6f0da630（装配），读=d7e30 首行/行进、d9180 无、db0c0 总高；
+   +0x6c 写=FUN_6f0da630 param_9（槽66 恒 0），读=d7e30 行进、db0c0 总高。
+   E-0217 未决④/P1 线二沿留「line_advance 显式入参」的取证前置自此闭合。
+
+== Q4 断点偏好定谳 ==
+FUN_6f0d6e10 编排：FUN_6f0db5c0 测宽（返回吞字节数）→等宽分支（全串恰容→0 断点）→
+FUN_6f0d8e40(旗, 出参) 断点 + FUN_6f0d8d80 尾随空白裁 + FUN_6f0db920 复测。
+
+FUN_6f0d8e40 规则（无断点表，逐码点扫描）：
+1. 硬断优先：FUN_6f0d8780 返 2（\n\r|n|N）→ 立即以当前位置返回（行断字节不含）。
+2. 软断站：字面空格（code==0x20）置 saw-space；逐码点 iswspace（UTF-8 FUN_6f0501a0 宽字面）；
+   「非空白→空白」迁移站记录（站偏移 local_18，站字节序 local_20）——即最后一个词首站。
+3. 贪心首超后回退：FUN_6f0db5c0 逐字累计宽度先超 param 宽→FUN_6f0d8e40 优先返回最后词首站
+   （回退裁剪门 param_1 & 0x40（复合旗标 NOWRAP 域）置位时不回退=当前站硬切）。
+4. 站后空白吞除：FUN_6f0501a0 前瞻连续 iswspace 一次跳过；串尾站特殊：扫到尾仍空白→整段返回；
+   尾站扫尾 Ordinal_506+FUN_6f0d8780 返 2 时把行断字节并入吞除。
+5. FUN_6f0d8d80：对断点前缀再数尾随空白站（返回裁剪后字节序/长度）。
+6. 测宽 FUN_6f0db5c0：逐码点 FUN_6f0d8780 解析（色/复位/行断跳过不计宽），advance=缓存查
+   （FUN_6f0dd110→GLYPHBITMAPDATA +0x28 取整/CJK +0x34）+ kerning 同 Q1；累计×(像素高比) 后
+   ceil 总宽 ÷ DAT_6fbbd354（斜体 &0x80 免除）出参；param 宽 0 → FUN_6f0cf000() 默认。
+现实现（raster.rs layout_line 贪心首超不回退）与原版差异＝原版有「最后词首站回退+站后空白吞除」，
+与 E-0111 markup_walk「贪心首超」记载的产品化决策相容但需知原版多两级。
+
+== 未决 ==
+a) 槽66→FUN_6f17f6e0→FUN_6f0cece0→FUN_6f0da630 隐式 ECX 链（字体对象进 ctx+0x44）的装载指令
+   未逐指令核取（Ghidra usercall 隐参）；ctx+0x44 读 +0xa4/+0x1b0 为 CGxFont 字段已证，装载点推断级。
+b) 运行侧 +0x30（字体柄）写入方未取证（候选=vt+0x80 通知链/FUN_6f09cea0 通知面）；FUN_6f0999d0
+   「+0x30→FUN_6f17fb40」分支的 ECX 供给未逐指令核。
+c) FUN_6f0a9620 的 slot66 调用实参面（Ghidra 渲染 uVar3 进 ECX 与 +0x224 缓存门字段域矛盾；
+   按 FUN_6f0a9000/FUN_6f0a93e0 字段域判定 this=CTextFrame，uVar3 判 Ghidra usercall 渲染伪影——
+   汇编级核取未做）。
+d) FUN_6f0e1200 中 FUN_6f0d0430 调用返回值在伪码中被丢弃（x87 栈伪影），实际落点字段未定。
+e) FUN_6f7712e0（0x6f7712e0）一处体两用形态（e1200 哈希建 / d7e30 行数查）未开示。
+f) 运行期面（字形缓存命中/顶点池增长/COM 排序）不触及；kerning FUN_6f0d8370/FUN_6f7c1xxx FreeType
+   包装带内部（E-0150 未决②沿）。
+
+# end

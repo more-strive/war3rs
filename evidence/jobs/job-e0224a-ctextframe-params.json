@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0224 a——CTextFrame 渲染参数化面（线B取证刀）：①行高 FUN_6f0d0310+行进带写方 FUN_6f0da530/6f0cf000+逐行执行器首尾 6f0dec10/6f0db0c0/6f0d9180/6f0d0380；②TEXT帧→字体参数映射：TextFrame APPLY 6f092fd0+CTextFrame 构造 6f0a9000/6f0a92b0+旗标/对齐 setter 6f0a93e0/6f0a9fc0+密码路径 6f0a9700+字体注册查找 6f17f2d0/6f17eee0/6f17fe40+face 度量 6f0e1200+注册带 xrefs 6f17f870/6f051310；③发射体 FUN_6f0da870 中段配套：原点 6f0d0430+缩放对 6f0999d0/6f0999b0+缓存探查/装载 6f0ddeb0/6f0e1bb0+逐字形调用 6f0e0380+prologue 6f0d96a0/6f0dd4f0/6f0df830+池扩 6f0deae0/6f0dea40/6f0d6dd0+主管线尾 6f0cee40；④断行配套尾裁 6f0d8d80",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f0d0310", "0x6f0da530", "0x6f0d0430", "0x6f092fd0", "0x6f0a9000", "0x6f0a92b0",
+     "0x6f0a93e0", "0x6f0a9fc0", "0x6f0a9700", "0x6f0999d0", "0x6f0999b0", "0x6f0cf000",
+     "0x6f0d0380", "0x6f17f2d0", "0x6f17eee0", "0x6f17fe40", "0x6f0e1200", "0x6f0ddeb0",
+     "0x6f0e1bb0", "0x6f0e0380", "0x6f0d96a0", "0x6f0dd4f0", "0x6f0df830", "0x6f0deae0",
+     "0x6f0dea40", "0x6f0d6dd0", "0x6f0dec10", "0x6f0db0c0", "0x6f0d9180", "0x6f0d8d80",
+     "0x6f0cee40"
+    ]
+   }
+  },
+  { "tool": "xrefs", "args": { "address": "0x6f17f870" } },
+  { "tool": "xrefs", "args": { "address": "0x6f051310" } }
+ ]
+}

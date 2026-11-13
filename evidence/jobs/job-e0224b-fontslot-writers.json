@@ -1,0 +1,20 @@
+{
+ "_comment": "E-0224 b——CTextFrame +0x218 字体槽写方收口：APPLY 运行侧 setter 族（6f09cea0 字体安装+6f0a9390/6f0a9f70/6f0a9fe0/6f0aa2b0/6f0aa210/6f0aa280/6f0aa240 颜色/间距/影/对齐）+APPLY 基 6f092c50+CGxFont 缓存 init 6f0d73a0+旗标 delta 6f0a9e70+默认高 6f17fb40/6f175f00/6f175f10+6f17f870 四调用方归体",
+ "calls": [
+  {
+   "tool": "batch_decompile",
+   "args": {
+    "addresses": [
+     "0x6f09cea0", "0x6f17fb40", "0x6f175f00", "0x6f175f10", "0x6f0a9e70", "0x6f0d73a0",
+     "0x6f092c50", "0x6f0a9390", "0x6f0a9f70", "0x6f0a9fe0", "0x6f0aa2b0", "0x6f0aa210",
+     "0x6f0aa280", "0x6f0aa240"
+    ]
+   }
+  },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f099ae7" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f0c0bdb" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f175dd2" } },
+  { "tool": "resolve_containing_procedure", "args": { "address": "0x6f2e5114" } },
+  { "tool": "xrefs", "args": { "address": "0x6f09cea0" } }
+ ]
+}
