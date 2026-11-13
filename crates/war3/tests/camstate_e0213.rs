@@ -226,3 +226,307 @@ fn result_truth_table() {
     assert!(!state_tag_alive(STATE_TAG_POOL));
     assert!(state_tag_alive(0x47414c46)); // 任意第三 tag
 }
+
+// ===== 刀19（2026-11-13）：暂停-恢复编排契约模型层 =====
+
+use war3::camstate::{
+    pause_family_hosts, pause_flag_flip, pause_flags, send_gate_proceeds, toggle_branch, WriteBase,
+    AUDIO_PREF_ARG_PAUSE, AUDIO_PREF_ARG_RESUME, HUB, MEDIA_RESUME_FAMILY, MEDIA_STOP_FAMILY,
+    PAUSE_HOSTS, RESUME_HOSTS, SESSION_LEAVE_HOSTS, TOGGLE,
+};
+
+/// 体内 E8 rel32 直调目标集（[va, va+span) 窗）。
+fn body_calls(image: &PeImage<'_>, va: u32, span: u32) -> Vec<u32> {
+    let rva = image.va_to_rva(va).expect("宿主 VA 应在映射内");
+    let bytes = image.read(rva, span as usize).expect("体窗读");
+    let mut out = Vec::new();
+    for i in 0..bytes.len().saturating_sub(5) {
+        if bytes[i] != 0xe8 {
+            continue;
+        }
+        let rel = i32::from_le_bytes(bytes[i + 1..i + 5].try_into().unwrap());
+        out.push((va as i64 + i as i64 + 5 + rel as i64) as u32);
+    }
+    out
+}
+
+/// 体窗内 u32 LE 存在性（disp32/imm32 形态锚；disp8 编码域不适用）。
+fn body_contains_u32(image: &PeImage<'_>, va: u32, span: u32, needle: u32) -> bool {
+    let rva = image.va_to_rva(va).expect("宿主 VA 应在映射内");
+    let bytes = image.read(rva, span as usize).expect("体窗读");
+    bytes.windows(4).any(|w| w == needle.to_le_bytes())
+}
+
+/// 编排站直调全集机械核对：每站体内 E8 目标 ⊇ 伪码直调全集（含发送核）。
+#[test]
+fn pause_hosts_calls_mechanical_agreement() {
+    let (_, image) = load_image();
+    let mut names = Vec::new();
+    for h in pause_family_hosts() {
+        assert!(!names.contains(&h.name), "宿主名重复：{}", h.name);
+        names.push(h.name);
+        let got = body_calls(&image, h.va, h.body_bytes);
+        for c in h.calls {
+            assert!(
+                got.contains(c),
+                "{} ({:#x}) 伪码直调 {:#x} 未命中体内 E8 目标集",
+                h.name,
+                h.va,
+                c
+            );
+        }
+        if h.send_core != 0 {
+            assert!(
+                got.contains(&h.send_core),
+                "{} 发送核 {:#x} 未命中",
+                h.name,
+                h.send_core
+            );
+        }
+    }
+    // 站数=暂停四+会话带二+恢复四+中枢+切换钮=12。
+    assert_eq!(names.len(), 12);
+    // 双核与刀3 vtable 域常量同源。
+    for h in PAUSE_HOSTS.iter().chain(SESSION_LEAVE_HOSTS.iter()) {
+        assert_eq!(
+            h.send_core,
+            war3::camstate::pause_vtables::FN_SEND_PAUSE,
+            "暂停站发送核应=FUN_6f27df60"
+        );
+    }
+    for h in RESUME_HOSTS.iter() {
+        assert_eq!(
+            h.send_core,
+            war3::camstate::pause_vtables::FN_SEND_UNPAUSE,
+            "恢复站发送核应=FUN_6f3496b0"
+        );
+    }
+    assert_eq!(HUB.send_core, 0, "中枢双支无单核");
+    assert_eq!(TOGGLE.send_core, 0, "切换钮双支无单核");
+}
+
+/// 常量写站 disp32/特 imm 在体窗内存在（disp≥0x80 走 disp32 编码；disp8 域不查）。
+#[test]
+fn pause_hosts_write_disp_and_special_imms() {
+    let (_, image) = load_image();
+    let cases: &[(u32, u32, u32, &str)] = &[
+        // (va, span, needle u32, 说明)
+        (
+            PAUSE_HOSTS[0].va,
+            PAUSE_HOSTS[0].body_bytes,
+            0x25c,
+            "EscPauseA CGameUI+0x25c 写",
+        ),
+        (
+            PAUSE_HOSTS[1].va,
+            PAUSE_HOSTS[1].body_bytes,
+            0x25c,
+            "EscPauseB CGameUI+0x25c 写",
+        ),
+        (
+            PAUSE_HOSTS[1].va,
+            PAUSE_HOSTS[1].body_bytes,
+            0x3bc,
+            "EscPauseB +0x3bc 门读",
+        ),
+        (
+            PAUSE_HOSTS[2].va,
+            PAUSE_HOSTS[2].body_bytes,
+            0x25c,
+            "EscPauseC CGameUI+0x25c 写",
+        ),
+        (
+            PAUSE_HOSTS[2].va,
+            PAUSE_HOSTS[2].body_bytes,
+            0xb4,
+            "EscPauseC 帧建宿主域 +0xb4",
+        ),
+        (
+            PAUSE_HOSTS[2].va,
+            PAUSE_HOSTS[2].body_bytes,
+            0x3c4,
+            "EscPauseC DAT_6fbe4238+0x3c4 写",
+        ),
+        (
+            PAUSE_HOSTS[2].va,
+            PAUSE_HOSTS[2].body_bytes,
+            pause_flags::ESC_PANEL_BIND_KEY,
+            "EscPauseC 绑定键 imm",
+        ),
+        (
+            PAUSE_HOSTS[3].va,
+            PAUSE_HOSTS[3].body_bytes,
+            0x25c,
+            "EscPauseD CGameUI+0x25c 写",
+        ),
+        (
+            SESSION_LEAVE_HOSTS[0].va,
+            SESSION_LEAVE_HOSTS[0].body_bytes,
+            0x268,
+            "SessLeavePauseA 逐玩家 +0x268",
+        ),
+        (
+            SESSION_LEAVE_HOSTS[0].va,
+            SESSION_LEAVE_HOSTS[0].body_bytes,
+            0x270,
+            "SessLeavePauseA +0x270 写 2",
+        ),
+        (HUB.va, HUB.body_bytes, 0x254, "HUB +0x254 门读"),
+        (HUB.va, HUB.body_bytes, 0x25c, "HUB 恢复支 +0x25c 双零门"),
+        (HUB.va, HUB.body_bytes, 0x260, "HUB +0x260 双零门"),
+        (HUB.va, HUB.body_bytes, 0x1c0, "HUB minimap +0x1c0 写 0"),
+        (HUB.va, HUB.body_bytes, 0x1c4, "HUB minimap +0x1c4 写 1"),
+        (
+            RESUME_HOSTS[1].va,
+            RESUME_HOSTS[1].body_bytes,
+            0x1c4,
+            "ResumeB +0x1c4 写 1",
+        ),
+        (
+            RESUME_HOSTS[1].va,
+            RESUME_HOSTS[1].body_bytes,
+            0x1ac,
+            "ResumeB 显隐分支 +0x1ac 读",
+        ),
+        (
+            TOGGLE.va,
+            TOGGLE.body_bytes,
+            pause_flags::TOGGLE_STATE as u32,
+            "切换钮 +0x170 翻转域",
+        ),
+        (
+            TOGGLE.va,
+            TOGGLE.body_bytes,
+            pause_flags::TOGGLE_FRAME_PTR as u32,
+            "切换钮 +0x190 帧指针",
+        ),
+        (
+            TOGGLE.va,
+            TOGGLE.body_bytes,
+            pause_flags::TOGGLE_DISABLE_VT as u32,
+            "切换钮 vt+0x10c 禁用槽",
+        ),
+    ];
+    for (va, span, needle, label) in cases {
+        assert!(
+            body_contains_u32(&image, *va, *span, *needle),
+            "{label}（{va:#x} 窗 {span}）内 {needle:#x} 未命中"
+        );
+    }
+}
+
+/// 切换钮支选择真值表（+0x170==0→暂停核；非 0→恢复核）+ 虚调形状。
+#[test]
+fn pause_toggle_truth_table() {
+    assert_eq!(
+        toggle_branch(0),
+        war3::camstate::pause_vtables::FN_SEND_PAUSE
+    );
+    assert_eq!(
+        toggle_branch(1),
+        war3::camstate::pause_vtables::FN_SEND_UNPAUSE
+    );
+    assert_eq!(
+        toggle_branch(0xffff),
+        war3::camstate::pause_vtables::FN_SEND_UNPAUSE
+    );
+    assert_eq!(
+        TOGGLE.vcalls,
+        &[(
+            pause_flags::TOGGLE_FRAME_PTR,
+            pause_flags::TOGGLE_DISABLE_VT
+        )],
+        "尾禁用虚调 [[this+0x190]]+0x10c"
+    );
+}
+
+/// 引擎旗标翻转形真值表（FUN_6f30eb20：`+0x22bc = (+0x22bc==0)`）。
+#[test]
+fn pause_flag_flip_truth_table() {
+    assert_eq!(pause_flag_flip(0), 1);
+    assert_eq!(pause_flag_flip(1), 0);
+    assert_eq!(pause_flag_flip(2), 0);
+    assert_eq!(pause_flag_flip(0xffff_ffff), 0);
+}
+
+/// 媒体停/恢复族级对称 + 偏好应用实参对（档文对称定性=族级，逐名一对一未证）。
+#[test]
+fn pause_media_mirror_families() {
+    // 族互斥非空。
+    assert_eq!(MEDIA_STOP_FAMILY.len(), 2);
+    assert_eq!(MEDIA_RESUME_FAMILY.len(), 2);
+    for s in MEDIA_STOP_FAMILY {
+        assert!(!MEDIA_RESUME_FAMILY.contains(&s));
+    }
+    // 停族 ⊆ 暂停四站直调并集；恢复族 ⊆ 恢复四站直调并集。
+    let mut pause_calls: Vec<u32> = Vec::new();
+    for h in PAUSE_HOSTS.iter() {
+        pause_calls.extend_from_slice(h.calls);
+    }
+    let mut resume_calls: Vec<u32> = Vec::new();
+    for h in RESUME_HOSTS.iter() {
+        resume_calls.extend_from_slice(h.calls);
+    }
+    for s in MEDIA_STOP_FAMILY {
+        assert!(pause_calls.contains(&s), "媒体停 {s:#x} 不在暂停站直调并集");
+    }
+    for r in MEDIA_RESUME_FAMILY {
+        assert!(
+            resume_calls.contains(&r),
+            "媒体恢复 {r:#x} 不在恢复站直调并集"
+        );
+    }
+    // 391920 偏好应用两侧在档（EscPauseB 实参 1 / ResumeB 实参 0——实参在 shape 注记）。
+    assert!(PAUSE_HOSTS[1].calls.contains(&0x6f39_1920));
+    assert!(RESUME_HOSTS[1].calls.contains(&0x6f39_1920));
+    assert_eq!(AUDIO_PREF_ARG_PAUSE, 1);
+    assert_eq!(AUDIO_PREF_ARG_RESUME, 0);
+    // 面板小旗写镜像：EscPauseB 写 1 ↔ ResumeB 清 0。
+    let b_write = PAUSE_HOSTS[1]
+        .writes
+        .iter()
+        .find(|(b, off, _)| *b == WriteBase::This && *off == pause_flags::PANEL_FLAG);
+    let r_write = RESUME_HOSTS[1]
+        .writes
+        .iter()
+        .find(|(b, off, _)| *b == WriteBase::This && *off == pause_flags::PANEL_FLAG);
+    assert_eq!(b_write.map(|(_, _, v)| *v), Some(1));
+    assert_eq!(r_write.map(|(_, _, v)| *v), Some(0));
+}
+
+/// 中枢模型自洽：ctor 对+双发送核+三门函数全在直调集；写站= minimap 双旗。
+#[test]
+fn hub_model_callees() {
+    let core = [
+        0x6f27_ed20,
+        0x6f30_11a0,
+        war3::camstate::pause_vtables::FN_SEND_PAUSE,
+        war3::camstate::pause_vtables::FN_SEND_UNPAUSE,
+        0x6f30_e910,
+        0x6f30_e9a0,
+        0x6f30_e3c0,
+    ];
+    for c in core {
+        assert!(HUB.calls.contains(&c), "中枢伪码直调 {c:#x} 未登记");
+    }
+    assert_eq!(
+        HUB.writes,
+        &[
+            (WriteBase::RetObj, pause_flags::CGAMEUI_MINIMAP_PAUSE, 0),
+            (WriteBase::RetObj, pause_flags::CGAMEUI_MINIMAP_RESUME, 1),
+        ]
+    );
+}
+
+/// 发送门 raw 门形真值表（三条件全真才进追加路径）+ 预算窗同源。
+#[test]
+fn send_gate_raw_shape_truth_table() {
+    assert!(send_gate_proceeds(true, 3, true));
+    assert!(send_gate_proceeds(true, 4, true));
+    assert!(!send_gate_proceeds(false, 9, true), "非本人槽即拒");
+    assert!(!send_gate_proceeds(true, 2, true), "2<x 放行向：x≤2 不进");
+    assert!(!send_gate_proceeds(true, 0, true));
+    assert!(!send_gate_proceeds(true, 3, false), "查询量零不进");
+    // 预算窗与刀3 同源（raw：0x3ff 溢出处理 / 0x400 内落写）。
+    assert_eq!(war3::camstate::SEND_BUDGET_BYTES, 0x3ff);
+}
