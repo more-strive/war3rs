@@ -16,13 +16,20 @@
 use war3::harness::calibration::{check_k2_bundle, expected_event_sequence};
 use war3::harness::parse_bundle_json;
 
-const BASE: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../evidence/harness/captures/k2cal-20261112"
-);
+/// 捕获批次根：默认 = 11-12 受控矩阵 10 份对照（行为与 K2 终裁时一致）；
+/// 他机新批次回灌用 `WAR3_K2_CAPTURES=<批次目录>` 覆盖，口径见
+/// `evidence/harness/remote-pkg/README.md` §6。只换数据来源，不改断言。
+fn base_dir() -> String {
+    std::env::var("WAR3_K2_CAPTURES").unwrap_or_else(|_| {
+        format!(
+            "{}/../../evidence/harness/captures/k2cal-20261112",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    })
+}
 
 fn load_run(name: &str) -> war3::harness::CaptureBundle {
-    let p = format!("{BASE}/{name}/bundle.json");
+    let p = format!("{}/{name}/bundle.json", base_dir());
     let text = std::fs::read_to_string(&p)
         .unwrap_or_else(|e| panic!("受控矩阵捕获存在（{name}；缺失=语料被移动）：{e}"));
     parse_bundle_json(&text).unwrap_or_else(|e| panic!("{name} 过严格 schema 回读：{e}"))
@@ -90,8 +97,11 @@ fn k2_verdict_event_sequences_pairwise_equal() {
 /// 窗口语义自检：登记表覆盖两场景；未知场景必须显式 Fail（不静默放行）。
 #[test]
 fn k2_verdict_unknown_scenario_fails_explicitly() {
-    let text = std::fs::read_to_string(format!("{BASE}/menu-options-return-noesc-r1/bundle.json"))
-        .expect("r1 在库");
+    let text = std::fs::read_to_string(format!(
+        "{}/menu-options-return-noesc-r1/bundle.json",
+        base_dir()
+    ))
+    .expect("r1 在库");
     let mut b = parse_bundle_json(&text).expect("schema");
     b.scenario = "not-a-scenario".into();
     let outcomes = check_k2_bundle(&b);

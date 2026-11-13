@@ -25,3 +25,10 @@ staged_theirs.tmp
 # REA 驱动运行态残留（README：本机活队列不是仓库，不入库）
 evidence/tools/spool/
 evidence/tools/driver.pid
+
+# 他机执行包清单（每次打包按当次二进制重算；入库即陈旧，随包分发不进仓）
+evidence/harness/remote-pkg/manifest.txt
+
+# 进程内探针源码一律外置（6f8e224 纪律；本目录只许留说明）
+evidence/harness/remote-pkg/probes/*
+!evidence/harness/remote-pkg/probes/README.md
