@@ -1,0 +1,877 @@
+//! 2D UI DrawList 直接绘制路径验收（E-0216 呈现环工程面·纯消费刀）。
+//!
+//! 证据（全部既有，零新取证）：docs/evidence/e0216.md 事实①④（槽9 绘制序
+//! =painter 序；合成编排 clear→内容→present）+E-0135（WARP 确定性面/
+//! 纹理上传件，ADR-0002 §3+审定点②逐位口径）+E-0223⑤（flags→采样器分流）
+//! +E-0224 事实③（6 索引模板角序）。消费对象：`render::gpu_ui`
+//! （GpuUiRenderer 直绘路径）与 `render::frameui`（texture_runs 分段/
+//! assemble_quad_geometry/bind_groups_for 抽取面）。
+//!
+//! 等价承诺（验收输入/预期）：
+//! 1. **双路径逐位恒等**：同 DrawList/纹理/目标尺寸下，GpuUiRenderer 直绘
+//!    （Rgba8Unorm 目标+read back）== FramePipeline::render_list_to_rgba8
+//!    ——批量段合并（painter 序保持）与逐 quad 绘制在无混合/无深度下等价。
+//! 2. **clear→Load 叠加**：pass1 Clear 画前半+pass2 Load 画后半 == 单 pass
+//!    Clear 画全部（shell「clear→内容钩子」结构的正确性承载）。
+//! 3. **小批分段**：max_quads_per_batch=2 强制切段 == 缺省段（u16 域上限
+//!    的分段正确性小值验证）。
+//! 4. **Bgra8Unorm 分量交换**：直绘 Bgra8Unorm 目标 buffer 读回 == Rgba8
+//!    Unorm 结果 R/B 交换（非 Rgba 格式适配形状锚）。
+//! 5. **真档主菜单链双路径恒等**（语料在场时）：frameui_e0216 装配先例
+//!    （FrameDef.toc→MainMenuFrame→布局→DrawList 8 quad+真档 BLP）双路径
+//!    逐位全等+双 run 确定性；语料缺失显式 skip-with-reason，WARP 不可得
+//!    显式环境阻塞登记（不静默绿）。
+
+mod common;
+
+use common::sha256;
+use std::path::Path;
+use war3::fdf::cframe::{def_node_from_tree, FrameArena, FrameId};
+use war3::fdf::dfa::Dfa;
+use war3::fdf::layout::LayoutRect;
+use war3::fdf::tree::{Definitions, FrameTree};
+use war3::fdf::value::ValueFaces;
+use war3::mpq::{crypt::CryptTable, Archive};
+use war3::pe::PeImage;
+use war3::render::pollster;
+use war3::render::wgpu;
+use war3::render::{
+    assemble_quad_geometry, texture_runs, upload_rgba8_mips, walk_screen, DrawList, DrawQuad,
+    FramePipeline, GpuUiRenderer, MAX_QUADS_PER_BATCH,
+};
+
+const INSTALL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../testdata/WarcraftIIIFrozenThrone"
+);
+const GAME_DLL_SHA256: &str = "e04d1716603c075eb0c8e1e21cf1093a664adc5249efab396bfa08d7b09d0c3a";
+
+/// 直绘路径清屏色（与离屏路径 render_list_to_rgba8 的 (0,0,0,0) 同值——
+/// 恒等对拍的公共起点）。
+const CLEAR: wgpu::Color = wgpu::Color {
+    r: 0.0,
+    g: 0.0,
+    b: 0.0,
+    a: 0.0,
+};
+
+fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        write_hex_byte(&mut s, *b);
+    }
+    s
+}
+
+fn write_hex_byte(s: &mut String, b: u8) {
+    s.push_str(&format!("{b:02x}"));
+}
+
+/// 语料门：基准目标在场即读+核哈希；缺失显式 skip-with-reason。
+fn read_corpus_or_skip(path: &str, expect_sha: &str) -> Option<Vec<u8>> {
+    let p = Path::new(INSTALL).join(path);
+    if !p.exists() {
+        println!("skip-with-reason：缺基准语料 {path}（真档链锚不适用）");
+        return None;
+    }
+    let data = std::fs::read(&p).expect("读取失败");
+    assert_eq!(hex(&sha256(&data)), expect_sha, "{path} 哈希与登记不符");
+    Some(data)
+}
+
+// ── WARP 层（frameui_e0216 同款门） ──
+
+fn warp_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    match pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::None,
+        force_fallback_adapter: true,
+        compatible_surface: None,
+        apply_limit_buckets: false,
+    })) {
+        Ok(adapter) => {
+            let info = adapter.get_info();
+            assert_eq!(
+                info.device_type,
+                wgpu::DeviceType::Cpu,
+                "无头验收要求软件适配器（ADR-0002 §3），枚举到 {info:?}"
+            );
+            let (device, queue) =
+                pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+                    .expect("request_device");
+            Some((device, queue))
+        }
+        Err(e) => {
+            println!("环境阻塞登记：WARP 软件适配器不可得（request_adapter: {e:?}）");
+            let msg = format!("{e:?}");
+            assert!(!msg.is_empty(), "阻塞原因可观察");
+            None
+        }
+    }
+}
+
+/// 目标纹理（RENDER_ATTACHMENT|COPY_SRC）。
+fn make_target(
+    device: &wgpu::Device,
+    format: wgpu::TextureFormat,
+    w: u32,
+    h: u32,
+) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("render-direct-target"),
+        size: wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    })
+}
+
+/// 目标 read back（Rgba8Unorm/Bgra8Unorm 同走 4B/像素行主序；去 256B 行填充）。
+fn read_target(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture) -> Vec<u8> {
+    let w = tex.size().width;
+    let h = tex.size().height;
+    let bytes_per_row = w * 4;
+    let padded = bytes_per_row.next_multiple_of(256);
+    let readback = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("render-direct-readback"),
+        size: (padded as u64) * h as u64,
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("render-direct-readback-enc"),
+    });
+    encoder.copy_texture_to_buffer(
+        wgpu::TexelCopyTextureInfo {
+            texture: tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        wgpu::TexelCopyBufferInfo {
+            buffer: &readback,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded),
+                rows_per_image: None,
+            },
+        },
+        wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+    );
+    queue.submit(Some(encoder.finish()));
+    let slice = readback.slice(..);
+    slice.map_async(wgpu::MapMode::Read, |_| {});
+    device
+        .poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: None,
+        })
+        .expect("poll");
+    let data = slice.get_mapped_range().expect("map");
+    let mut out = Vec::with_capacity((bytes_per_row * h) as usize);
+    for row in 0..h as usize {
+        let start = row * padded as usize;
+        out.extend_from_slice(&data[start..start + bytes_per_row as usize]);
+    }
+    drop(data);
+    readback.unmap();
+    out
+}
+
+/// 程序纹理（坐标哈希色，非资产——S1 合成向量惯例）。
+fn program_texture(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    w: u32,
+    h: u32,
+    seed: u8,
+) -> wgpu::Texture {
+    let mut payload = Vec::with_capacity((w * h * 4) as usize);
+    for y in 0..h {
+        for x in 0..w {
+            payload.push((x as u8).wrapping_mul(31).wrapping_add(seed));
+            payload.push(
+                (y as u8)
+                    .wrapping_mul(17)
+                    .wrapping_add(seed.wrapping_mul(3)),
+            );
+            payload.push(
+                (x as u8)
+                    .wrapping_add(y as u8)
+                    .wrapping_mul(7)
+                    .wrapping_add(seed),
+            );
+            payload.push(0xFF);
+        }
+    }
+    upload_rgba8_mips(device, queue, w, h, &[(0, payload)])
+}
+
+/// 程序 DrawList（纹理交替+同纹理连续+重叠 painter 序+调制色+部分 UV+
+/// 屏外 quad——直绘路径消费面的确定性覆盖）。
+fn program_draw_list() -> (DrawList, Vec<(u32, u32)>) {
+    let dims = vec![(4, 4), (7, 5), (8, 8)];
+    let quads = vec![
+        // t0 连续两块（段合并面），第二块与第三块重叠（painter 序：后画覆盖）。
+        DrawQuad {
+            dst: [0.0, 0.0, 40.0, 40.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 0,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        },
+        DrawQuad {
+            dst: [10.0, 10.0, 50.0, 50.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 0,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        },
+        // t1 单块（换绑分段面）+非白调制色+部分 UV 采样。
+        DrawQuad {
+            dst: [10.0, 10.0, 44.0, 41.0],
+            uv: [0.25, 0.25, 0.75, 0.75],
+            texture: 1,
+            color: [0.5, 0.75, 1.0, 0.625],
+            frame_alpha: 1.0,
+            z: None,
+        },
+        // t0 回访（纹理交替不合并）。
+        DrawQuad {
+            dst: [30.0, 0.0, 60.0, 30.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 0,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        },
+        // t2 连续三块（段合并+小批切段都会触发）。
+        DrawQuad {
+            dst: [20.0, 20.0, 52.0, 52.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 2,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        },
+        DrawQuad {
+            dst: [24.0, 24.0, 56.0, 56.0],
+            uv: [0.0, 0.0, 0.5, 0.5],
+            texture: 2,
+            color: [0.8; 4],
+            frame_alpha: 1.0,
+            z: None,
+        },
+        DrawQuad {
+            dst: [28.0, 28.0, 60.0, 60.0],
+            uv: [0.5, 0.5, 1.0, 1.0],
+            texture: 2,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        },
+        // t1 屏外半出（NDC 裁剪面）。
+        DrawQuad {
+            dst: [48.0, 48.0, 90.0, 90.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 1,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        },
+    ];
+    (
+        DrawList {
+            quads,
+            textures: vec![
+                "prog://t0".to_owned(),
+                "prog://t1".to_owned(),
+                "prog://t2".to_owned(),
+            ],
+            texture_flags: vec![0x11, 0x11, 0x11],
+        },
+        dims,
+    )
+}
+
+fn program_textures(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    dims: &[(u32, u32)],
+) -> Vec<wgpu::Texture> {
+    dims.iter()
+        .enumerate()
+        .map(|(i, &(w, h))| program_texture(device, queue, w, h, i as u8 + 1))
+        .collect()
+}
+
+// ── 模型层（无 GPU） ──
+
+/// texture_runs 分段：同纹理连续合并/交替不合并/上限切段/painter 序保持。
+#[test]
+fn texture_runs_merge_and_split() {
+    let q = |t: u32| DrawQuad {
+        dst: [0.0; 4],
+        uv: [0.0; 4],
+        texture: t,
+        color: [1.0; 4],
+        frame_alpha: 1.0,
+        z: None,
+    };
+    // 空。
+    let empty = DrawList::default();
+    assert!(texture_runs(&empty, MAX_QUADS_PER_BATCH).is_empty());
+    // 交替不合并。
+    let list = DrawList {
+        quads: vec![q(0), q(0), q(1), q(0), q(2), q(2), q(2), q(1)],
+        textures: vec!["a".into(), "b".into(), "c".into()],
+        texture_flags: vec![0x11; 3],
+    };
+    let runs = texture_runs(&list, MAX_QUADS_PER_BATCH);
+    assert_eq!(
+        runs,
+        vec![
+            war3::render::TextureRun {
+                texture: 0,
+                start: 0,
+                count: 2
+            },
+            war3::render::TextureRun {
+                texture: 1,
+                start: 2,
+                count: 1
+            },
+            war3::render::TextureRun {
+                texture: 0,
+                start: 3,
+                count: 1
+            },
+            war3::render::TextureRun {
+                texture: 2,
+                start: 4,
+                count: 3
+            },
+            war3::render::TextureRun {
+                texture: 1,
+                start: 7,
+                count: 1
+            },
+        ],
+        "同纹理连续段合并、交替处分段；start/count 覆盖全部 quad（序保持）"
+    );
+    let covered: u32 = runs.iter().map(|r| r.count).sum();
+    assert_eq!(covered as usize, list.quads.len());
+    // 上限切段：同纹理 5 连 + max=2 → [2,2,1] 三段。
+    let list5 = DrawList {
+        quads: vec![q(0); 5],
+        textures: vec!["a".into()],
+        texture_flags: vec![0x11],
+    };
+    let runs = texture_runs(&list5, 2);
+    assert_eq!(
+        runs,
+        vec![
+            war3::render::TextureRun {
+                texture: 0,
+                start: 0,
+                count: 2
+            },
+            war3::render::TextureRun {
+                texture: 0,
+                start: 2,
+                count: 2
+            },
+            war3::render::TextureRun {
+                texture: 0,
+                start: 4,
+                count: 1
+            },
+        ]
+    );
+    // max=0 防御取 1。
+    let runs = texture_runs(&list5, 0);
+    assert_eq!(runs.len(), 5);
+}
+
+/// assemble_quad_geometry：4 顶点+6 索引/quad、NDC 换算（顶行在上）、
+/// 顶点色直存。
+#[test]
+fn assemble_geometry_shape() {
+    let list = DrawList {
+        quads: vec![DrawQuad {
+            dst: [0.0, 0.0, 32.0, 16.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 0,
+            color: [0.25, 0.5, 0.75, 1.0],
+            frame_alpha: 1.0,
+            z: None,
+        }],
+        textures: vec!["a".into()],
+        texture_flags: vec![0x11],
+    };
+    let (verts, indices) = assemble_quad_geometry(&list, 64.0, 32.0);
+    assert_eq!(verts.len(), 4 * 8);
+    assert_eq!(indices, vec![0, 1, 2, 0, 2, 3]);
+    // 左上角 (0,0)→NDC(-1,+1)；角2 (32,16)＝半屏半高 → NDC(0,0)（中线）。
+    assert_eq!(verts[0], -1.0);
+    assert_eq!(verts[1], 1.0);
+    assert_eq!(verts[2 * 8 + 0], 0.0); // 第 3 顶点（右下）x=中线
+    assert_eq!(verts[2 * 8 + 1], 0.0); // y=中线
+                                       // 顶点色直存（每顶点 8 float 的尾部 4 个）。
+    assert_eq!(
+        [verts[4], verts[5], verts[6], verts[7]],
+        [0.25, 0.5, 0.75, 1.0]
+    );
+}
+
+// ── WARP 直绘层 ──
+
+/// 双路径逐位恒等（程序 DrawList：直绘==离屏 render_list_to_rgba8）。
+#[test]
+fn direct_equals_offscreen_programmatic() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let offscreen = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 64, 64)
+        .expect("offscreen");
+    // 直绘：Rgba8Unorm 目标 + read back。
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("direct-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &list,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("direct");
+    queue.submit(Some(encoder.finish()));
+    let direct = read_target(&device, &queue, &target);
+    assert_eq!(direct.len(), 64 * 64 * 4);
+    assert_eq!(
+        direct, offscreen,
+        "双路径逐位全等（批量段合并 painter 序保持）"
+    );
+}
+
+/// 直绘结果非平凡（不是清屏/不是单色）——恒等断言的防退化门。
+#[test]
+fn direct_output_nontrivial() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("direct-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &list,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("direct");
+    queue.submit(Some(encoder.finish()));
+    let frame = read_target(&device, &queue, &target);
+    // 背景点=清屏（quad 并集外）。
+    let bg = &frame[((63 * 64 + 63) * 4) as usize..][..4];
+    assert_eq!(bg, &[0, 0, 0, 0], "背景点=清屏色");
+    // 覆盖点存在非清屏像素（≥2 色值——纹理色+调制面可观察）。
+    let distinct: std::collections::HashSet<[u8; 4]> = frame
+        .chunks_exact(4)
+        .map(|c| [c[0], c[1], c[2], c[3]])
+        .collect();
+    assert!(
+        distinct.len() >= 2,
+        "覆盖像素非单色（distinct={}）",
+        distinct.len()
+    );
+}
+
+/// clear→Load 叠加：pass1 Clear 画前半+pass2 Load 画后半 == 单 pass Clear
+/// 画全部（shell「clear→内容」两 pass 结构承载；两次 submit 之间 write_buffer
+/// 的队列序保证 pass1/pass2 各读各的顶点载荷）。
+#[test]
+fn direct_load_pass_stacking() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let split = 4;
+    let first = DrawList {
+        quads: list.quads[..split].to_vec(),
+        textures: list.textures.clone(),
+        texture_flags: list.texture_flags.clone(),
+    };
+    let second = DrawList {
+        quads: list.quads[split..].to_vec(),
+        textures: list.textures.clone(),
+        texture_flags: list.texture_flags.clone(),
+    };
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    // pass1：Clear + 前半。
+    let mut enc1 = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("load-enc1"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut enc1,
+            &view,
+            &first,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("pass1");
+    queue.submit(Some(enc1.finish()));
+    // pass2：Load + 后半（write_buffer 在 submit(enc1) 后入队——时间线正确）。
+    let mut enc2 = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("load-enc2"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut enc2,
+            &view,
+            &second,
+            &textures,
+            None,
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("pass2");
+    queue.submit(Some(enc2.finish()));
+    let stacked = read_target(&device, &queue, &target);
+    // 参照：单 pass Clear 画全部（离屏路径）。
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let single = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 64, 64)
+        .expect("single");
+    assert_eq!(stacked, single, "clear→Load 叠加 == 单 pass 全量");
+}
+
+/// 小批分段：max_quads_per_batch=2 强制切段 == 缺省段（分段 draw 区间正确性）。
+#[test]
+fn direct_small_batches_equivalence() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("small-batch-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &list,
+            &textures,
+            Some(CLEAR),
+            2,
+        )
+        .expect("small batches");
+    queue.submit(Some(encoder.finish()));
+    let small = read_target(&device, &queue, &target);
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let full = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 64, 64)
+        .expect("full");
+    assert_eq!(small, full, "小批分段绘制 == 逐 quad（painter 序保持）");
+}
+
+/// Bgra8Unorm 目标：buffer 读回 == Rgba8Unorm 结果的 R/B 分量交换（格式
+/// 适配形状锚；wgpu 格式内存序 B,G,R,A）。
+#[test]
+fn direct_bgra8_swizzle() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let (list, dims) = program_draw_list();
+    let textures = program_textures(&device, &queue, &dims);
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let rgba_ref = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 64, 64)
+        .expect("rgba ref");
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Bgra8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Bgra8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("bgra-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &list,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("bgra direct");
+    queue.submit(Some(encoder.finish()));
+    let bgra = read_target(&device, &queue, &target);
+    // 格式重排在 WARP 下与 RGBA 逐像素满足 swap(0,2)。
+    let swapped_ok = rgba_ref
+        .chunks_exact(4)
+        .zip(bgra.chunks_exact(4))
+        .all(|(r, b)| r[0] == b[2] && r[1] == b[1] && r[2] == b[0] && r[3] == b[3]);
+    assert!(swapped_ok, "Bgra8 直绘 == Rgba8 参照的 R/B 交换");
+}
+
+/// 空 DrawList：Clear 生效（整帧同色清屏）——与离屏路径空列表行为同形。
+/// 颜色值不精确断言（f32 clear→unorm 的实现级舍入未消费，只断言全帧一致
+/// +B 通道>G 通道>R 通道的序关系可观察）。
+#[test]
+fn direct_empty_list_clears() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 16, 16);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("empty-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &DrawList::default(),
+            &[],
+            Some(wgpu::Color {
+                r: 0.25,
+                g: 0.5,
+                b: 0.75,
+                a: 1.0,
+            }),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("empty");
+    queue.submit(Some(encoder.finish()));
+    let frame = read_target(&device, &queue, &target);
+    let first = &frame[..4];
+    assert!(frame.chunks_exact(4).all(|p| p == first), "空列表=纯清屏帧");
+    assert_eq!(first[3], 255, "alpha=1.0 清屏");
+    assert!(
+        first[2] > first[1] && first[1] > first[0] && first[0] > 0,
+        "通道序 0.25<0.5<0.75 可观察：{first:?}"
+    );
+}
+
+/// 缓冲增长：超初始容量的 DrawList（>256 quad）触发重建并仍逐位恒等。
+#[test]
+fn direct_buffer_growth_large_list() {
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    // 300 quad 同纹理+递进错位（初始容量 256 之上；painter 序可观察）。
+    let mut quads = Vec::new();
+    for i in 0..300u32 {
+        let x = (i % 30) as f32 * 2.0;
+        let y = (i / 30) as f32 * 4.0;
+        quads.push(DrawQuad {
+            dst: [x, y, x + 4.0, y + 4.0],
+            uv: [0.0, 0.0, 1.0, 1.0],
+            texture: 0,
+            color: [1.0; 4],
+            frame_alpha: 1.0,
+            z: None,
+        });
+    }
+    let list = DrawList {
+        quads,
+        textures: vec!["prog://growth".into()],
+        texture_flags: vec![0x11],
+    };
+    let textures = vec![program_texture(&device, &queue, 4, 4, 9)];
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 64, 64);
+    let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("growth-enc"),
+    });
+    renderer
+        .render_list_to_view(
+            &device,
+            &queue,
+            &mut encoder,
+            &view,
+            &list,
+            &textures,
+            Some(CLEAR),
+            MAX_QUADS_PER_BATCH,
+        )
+        .expect("growth");
+    queue.submit(Some(encoder.finish()));
+    let direct = read_target(&device, &queue, &target);
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let offscreen = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 64, 64)
+        .expect("offscreen growth");
+    assert_eq!(direct, offscreen, "缓冲增长后双路径仍逐位全等（300 quad）");
+}
+
+// ── 真档链（语料在场时） ──
+
+/// 真档全链（frameui_e0216 装配先例：FrameDef.toc→MainMenuFrame→arena）。
+fn menu_chain() -> Option<(FrameTree, FrameArena, FrameId)> {
+    let Some(game) = read_corpus_or_skip("Game.dll", GAME_DLL_SHA256) else {
+        return None;
+    };
+    if !Path::new(INSTALL).join("war3.mpq").exists() {
+        println!("skip-with-reason：缺基准语料 war3.mpq（真档链锚不适用）");
+        return None;
+    }
+    let pe = PeImage::parse(&game).expect("Game.dll PE 解析");
+    let dfa = Dfa::from_pe(&pe).expect("DFA");
+    let faces = ValueFaces::from_pe(&pe).expect("ValueFaces");
+    let crypt = CryptTable::new();
+    let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
+    let toc = archive
+        .read_file(&crypt, b"UI\\FrameDef\\FrameDef.toc")
+        .expect("FrameDef.toc");
+    let mut paths: Vec<String> = std::str::from_utf8(&toc)
+        .expect("TOC UTF-8")
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
+    assert_eq!(paths.len(), 63, "E-0010 TOC identity");
+    paths.extend(
+        [
+            "UI\\FrameDef\\Glue\\StandardTemplates.fdf",
+            "UI\\FrameDef\\UI\\EscMenuTemplates.fdf",
+            "UI\\FrameDef\\Glue\\BattleNetTemplates.fdf",
+        ]
+        .map(str::to_owned),
+    );
+    let defs = Definitions::from_archive(&mut archive, &crypt, &paths).expect("语料装载");
+    let compiler = defs.compiler().expect("编译器");
+    let tree = compiler
+        .build("MainMenuFrame", &dfa, &faces)
+        .expect("MainMenuFrame 定义树");
+    let def_root = def_node_from_tree(&tree, tree.root());
+    let mut arena = FrameArena::new();
+    let root = arena.build_from_defs(&def_root);
+    Some((tree, arena, root))
+}
+
+/// 真档主菜单链双路径恒等+双 run 确定性（E-0216 既有像素锚的直绘面复验）。
+#[test]
+fn real_tree_direct_equals_offscreen() {
+    let Some((tree, arena, root)) = menu_chain() else {
+        return;
+    };
+    let Some((device, queue)) = warp_device() else {
+        return;
+    };
+    let host = LayoutRect {
+        c: [0.0, 0.0, 600.0, 800.0],
+    };
+    let list = walk_screen(&arena, &tree, root, host, 800.0, |node| {
+        war3::render::backdrop_background(node).map(str::to_owned)
+    });
+    assert_eq!(
+        list.quads.len(),
+        8,
+        "E-0222 迁移后 8 quad（frameui_e0216 同锚）"
+    );
+    // 真档贴图上传。
+    let mut archive = Archive::open(&Path::new(INSTALL).join("war3.mpq")).expect("war3.mpq");
+    let crypt = CryptTable::new();
+    let mut textures = Vec::new();
+    for path in &list.textures {
+        let raw = archive
+            .read_file(&crypt, path.as_bytes())
+            .unwrap_or_else(|e| panic!("读 {path} 失败: {e}"));
+        let surface = war3::assetflow::decode_blp_bytes(&raw, 0).expect("BLP mip0 解码");
+        let payload = war3::render::rgba8_payload(&surface.pixels, 0).expect("上传载荷");
+        textures.push(upload_rgba8_mips(
+            &device,
+            &queue,
+            surface.width,
+            surface.height,
+            &[(0, payload)],
+        ));
+    }
+    // 离屏参照。
+    let pipeline = FramePipeline::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let offscreen = pipeline
+        .render_list_to_rgba8(&device, &queue, &list, &textures, 800, 600)
+        .expect("offscreen");
+    // 直绘 ×2（双 run 确定性+恒等）。
+    let mut renderer = GpuUiRenderer::new(&device, &queue, wgpu::TextureFormat::Rgba8Unorm);
+    let mut render_direct = || {
+        let target = make_target(&device, wgpu::TextureFormat::Rgba8Unorm, 800, 600);
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("real-direct-enc"),
+        });
+        renderer
+            .render_list_to_view(
+                &device,
+                &queue,
+                &mut encoder,
+                &view,
+                &list,
+                &textures,
+                Some(CLEAR),
+                MAX_QUADS_PER_BATCH,
+            )
+            .expect("direct");
+        queue.submit(Some(encoder.finish()));
+        read_target(&device, &queue, &target)
+    };
+    let a = render_direct();
+    let b = render_direct();
+    assert_eq!(a, b, "直绘双 run 逐位全等（WARP 确定性）");
+    assert_eq!(a, offscreen, "真档链双路径逐位全等（8 quad 主菜单）");
+}

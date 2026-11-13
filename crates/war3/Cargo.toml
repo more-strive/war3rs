@@ -66,6 +66,14 @@ required-features = ["render"]
 name = "frameui_e0216"
 required-features = ["render"]
 
+# E-0216 呈现环直绘消费验收（winit+wgpu 渲染路径优化刀，2026-11-13）：
+# texture_runs 分段纯函数+GpuUiRenderer 直绘路径（WARP）——与离屏
+# render_list_to_rgba8 逐位恒等/clear→Load 叠加/小批分段/Bgra8 分量交换/
+# 真档主菜单链双路径恒等（语料缺失 skip-with-reason）。
+[[test]]
+name = "render_direct_e0216"
+required-features = ["render"]
+
 [[test]]
 name = "harness_consumer_e0107"
 required-features = ["harness"]

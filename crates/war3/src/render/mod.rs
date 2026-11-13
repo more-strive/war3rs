@@ -39,6 +39,7 @@ pub mod adapter;
 pub mod atlas;
 pub mod device;
 pub mod frameui;
+pub mod gpu_ui;
 pub mod params;
 pub mod present;
 pub mod quad;
@@ -47,16 +48,18 @@ pub mod texture;
 
 pub use adapter::select_adapter_index;
 #[cfg(feature = "fontraster")]
-pub use atlas::{AtlasGlyphProvider, ScreenTextEmit, emit_screen_text_quads, frame_rect_px};
+pub use atlas::{emit_screen_text_quads, frame_rect_px, AtlasGlyphProvider, ScreenTextEmit};
 pub use frameui::{
-    backdrop_background, backdrop_border_pieces, edge_file_band, flip_uv_gate, glyph_advance_e0224,
-    glyph_cache_key, glyph_quad_from_slot_e0224, glyph_quad_indices_e0224, glyph_uv_e0224,
-    modulated_white_color, split_file_band, text_markup_quads, text_markup_quads_e0224,
-    text_markup_quads_e0224_sized, walk_screen, BackdropFace, BorderPiece, BorderPieceQuad,
-    DrawList, DrawQuad, FramePipeline, FrameRenderError, GlyphEmitSlot, GlyphProvider, NoGlyphs,
-    GLYPH_QUAD_INDEX_TEMPLATE_E0224, BORDER_PIECE_ORDER, LAYER_BACKDROP_Z, SLOT9_FLIP_U_BIT,
+    assemble_quad_geometry, backdrop_background, backdrop_border_pieces, edge_file_band,
+    flip_uv_gate, glyph_advance_e0224, glyph_cache_key, glyph_quad_from_slot_e0224,
+    glyph_quad_indices_e0224, glyph_uv_e0224, modulated_white_color, split_file_band,
+    text_markup_quads, text_markup_quads_e0224, text_markup_quads_e0224_sized, texture_runs,
+    walk_screen, BackdropFace, BorderPiece, BorderPieceQuad, DrawList, DrawQuad, FramePipeline,
+    FrameRenderError, GlyphEmitSlot, GlyphProvider, NoGlyphs, TextureRun, BORDER_PIECE_ORDER,
+    GLYPH_QUAD_INDEX_TEMPLATE_E0224, LAYER_BACKDROP_Z, MAX_QUADS_PER_BATCH, SLOT9_FLIP_U_BIT,
     SLOT9_FLIP_V_BIT, SLOT9_GUARD_EXTRA_MASK, SLOT9_GUARD_VISIBLE_MASK,
 };
+pub use gpu_ui::GpuUiRenderer;
 pub use params::{
     clamp_surface_extent, derive_present_mode, derive_surface_config, derive_window_plan,
     read_display_truth, DisplayTruth, WindowMode, WindowPlan, PREF_ID_ADAPTER, PREF_ID_COLORDEPTH,

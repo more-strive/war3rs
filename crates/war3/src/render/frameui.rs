@@ -1211,6 +1211,79 @@ fn fs(in: VsOut) -> @location(0) vec4f {
 }
 "#;
 
+/// DrawList → 顶点/索引载荷（CPU 预换算 NDC；像素空间顶行在上）——
+/// [`FramePipeline::render_list_to_rgba8`]（离屏+read back 面）与直接绘制
+/// 路径（[`crate::render::gpu_ui`]）共用的几何装配面。顶点布局=pos+UV+
+/// 顶点色（8 float/顶点），4 顶点+6 索引/quad；索引 u16 ⇒ 单批上限
+/// 16384 quad（[`MAX_QUADS_PER_BATCH`] 承载，超限列表由调用方分段绘制）。
+pub fn assemble_quad_geometry(list: &DrawList, vp_w: f32, vp_h: f32) -> (Vec<f32>, Vec<u16>) {
+    let mut verts: Vec<f32> = Vec::with_capacity(list.quads.len() * 32);
+    let mut indices: Vec<u16> = Vec::with_capacity(list.quads.len() * 6);
+    for quad in &list.quads {
+        debug_assert!(
+            verts.len() / 8 <= u16::MAX as usize - 4,
+            "u16 索引域：单批 >16384 quad 须由 texture_runs 分段"
+        );
+        let base = (verts.len() / 8) as u16;
+        let [x0, y0, x1, y1] = quad.dst;
+        let corners = [
+            (x0, y0, quad.uv[0], quad.uv[1]),
+            (x1, y0, quad.uv[2], quad.uv[1]),
+            (x1, y1, quad.uv[2], quad.uv[3]),
+            (x0, y1, quad.uv[0], quad.uv[3]),
+        ];
+        for (px, py, u, v) in corners {
+            verts.push((px / vp_w) * 2.0 - 1.0); // NDC x
+            verts.push(1.0 - (py / vp_h) * 2.0); // NDC y（顶行在上 → 翻转）
+            verts.push(u);
+            verts.push(v);
+            verts.extend_from_slice(&quad.color);
+        }
+        indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    (verts, indices)
+}
+
+/// 连续同纹理绘制段（直接绘制路径的批量面）。**painter 序保持**：段按
+/// DrawList 序扫描产出，段内/段间顺序均不变——同纹理连续 quad 合并为一次
+/// draw call，与逐 quad 绘制在无混合（S1 先例）/无深度（FramePipeline 面）
+/// 下逐位等价；纹理交替处不合并（bind group 换绑即分段）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextureRun {
+    /// [`DrawList::textures`] 下标。
+    pub texture: u32,
+    /// 段首 quad 下标。
+    pub start: u32,
+    /// 段内 quad 数。
+    pub count: u32,
+}
+
+/// u16 索引域单批 quad 上限（4 顶点/quad ⇒ 65536/4）。
+pub const MAX_QUADS_PER_BATCH: usize = 16384;
+
+/// 扫描 DrawList 产出连续同纹理绘制段（`max_quads_per_batch` 上限切段，
+/// 防御取 `max(1)`）。纯函数。
+pub fn texture_runs(list: &DrawList, max_quads_per_batch: usize) -> Vec<TextureRun> {
+    let max = (max_quads_per_batch.max(1)) as u32;
+    let mut runs: Vec<TextureRun> = Vec::new();
+    for (i, quad) in list.quads.iter().enumerate() {
+        let i = i as u32;
+        match runs.last_mut() {
+            Some(run)
+                if run.texture == quad.texture && run.count < max && run.start + run.count == i =>
+            {
+                run.count += 1;
+            }
+            _ => runs.push(TextureRun {
+                texture: quad.texture,
+                start: i,
+                count: 1,
+            }),
+        }
+    }
+    runs
+}
+
 /// DrawList 光栅化失败原因。
 #[derive(Debug)]
 pub enum FrameRenderError {
@@ -1340,69 +1413,17 @@ impl FramePipeline {
         }
     }
 
-    /// 把 `list` 光栅化到 `width×height` offscreen 目标并 read back RGBA8
-    /// 行主序字节（顶行在前）。`textures` 与 [`DrawList::textures`] 下标对应
-    /// （经 [`upload_rgba8_mips`] 上传）。清屏色透明 (0,0,0,0)。
-    pub fn render_list_to_rgba8(
+    /// 每纹理 bind group（寻址按纹理生产端 flags 分流：平铺位→REPEAT——
+    /// E-0223⑤；flags 表缺席（外部手构列表）＝缺省 0x11=CLAMP_TO_EDGE）。
+    /// [`FramePipeline::render_list_to_rgba8`] 与直接绘制路径
+    /// （[`crate::render::gpu_ui`]）的共用面；纹理下标越界返回
+    /// [`FrameRenderError::TextureMissing`]。
+    pub fn bind_groups_for(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
         list: &DrawList,
         textures: &[wgpu::Texture],
-        width: u32,
-        height: u32,
-    ) -> Result<Vec<u8>, FrameRenderError> {
-        // 顶点/索引（CPU 预换算 NDC；像素空间顶行在上）。
-        let vp_w = width as f32;
-        let vp_h = height as f32;
-        let mut verts: Vec<f32> = Vec::with_capacity(list.quads.len() * 32);
-        let mut indices: Vec<u16> = Vec::with_capacity(list.quads.len() * 6);
-        for quad in &list.quads {
-            let base = (verts.len() / 8) as u16;
-            let [x0, y0, x1, y1] = quad.dst;
-            let corners = [
-                (x0, y0, quad.uv[0], quad.uv[1]),
-                (x1, y0, quad.uv[2], quad.uv[1]),
-                (x1, y1, quad.uv[2], quad.uv[3]),
-                (x0, y1, quad.uv[0], quad.uv[3]),
-            ];
-            for (px, py, u, v) in corners {
-                verts.push((px / vp_w) * 2.0 - 1.0); // NDC x
-                verts.push(1.0 - (py / vp_h) * 2.0); // NDC y（顶行在上 → 翻转）
-                verts.push(u);
-                verts.push(v);
-                verts.extend_from_slice(&quad.color);
-            }
-            indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
-        }
-        let vertex_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("war3-s2-frameui-vb"),
-            size: verts.len().max(1) as u64 * 4,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let index_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("war3-s2-frameui-ib"),
-            size: indices.len().max(1) as u64 * 2,
-            usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        if !verts.is_empty() {
-            let mut bytes = Vec::with_capacity(verts.len() * 4);
-            for f in &verts {
-                bytes.extend_from_slice(&f.to_le_bytes());
-            }
-            queue.write_buffer(&vertex_buffer, 0, &bytes);
-        }
-        if !indices.is_empty() {
-            let mut bytes = Vec::with_capacity(indices.len() * 2);
-            for i in &indices {
-                bytes.extend_from_slice(&i.to_le_bytes());
-            }
-            queue.write_buffer(&index_buffer, 0, &bytes);
-        }
-        // 每纹理 bind group（寻址按生产端 flags 分流：平铺位→REPEAT——
-        // E-0223⑤；flags 表缺席（外部手构列表）＝缺省 0x11=CLAMP_TO_EDGE）。
+    ) -> Result<Vec<wgpu::BindGroup>, FrameRenderError> {
         let mut bind_groups = Vec::with_capacity(textures.len());
         for (i, tex) in textures.iter().enumerate() {
             let flags = list
@@ -1431,6 +1452,101 @@ impl FramePipeline {
                 ],
             }));
         }
+        // 下标越界预检（绘制前统一暴露，与逐 quad 路径同错误面）。
+        if let Some(quad) = list
+            .quads
+            .iter()
+            .find(|q| q.texture as usize >= textures.len())
+        {
+            return Err(FrameRenderError::TextureMissing {
+                index: quad.texture,
+            });
+        }
+        Ok(bind_groups)
+    }
+
+    /// 在**已开的 render pass** 上按纹理段直绘 DrawList（直接绘制路径核心，
+    /// [`crate::render::gpu_ui`] 消费）：绑定管线+调用方持有的顶点/索引
+    /// buffer，按 [`texture_runs`] 段（painter 序保持）逐段换绑+`draw_indexed`。
+    /// `index_count`＝已写入索引数（空列表=0，仅绑定不绘制）；纹理下标越界
+    /// 返回 [`FrameRenderError::TextureMissing`]。
+    // wgpu pass 绘制面参数即 API 形（管线/双 buffer/绑定组/列表/分段上限），
+    // 循 netcmd.rs 先例整函数 allow。
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_runs_into_pass(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        list: &DrawList,
+        bind_groups: &[wgpu::BindGroup],
+        vertex_buffer: &wgpu::Buffer,
+        index_buffer: &wgpu::Buffer,
+        index_count: u32,
+        max_quads_per_batch: usize,
+    ) -> Result<(), FrameRenderError> {
+        pass.set_pipeline(&self.pipeline);
+        pass.set_vertex_buffer(0, vertex_buffer.slice(..));
+        pass.set_index_buffer(index_buffer.slice(..), wgpu::IndexFormat::Uint16);
+        if index_count == 0 {
+            return Ok(());
+        }
+        for run in texture_runs(list, max_quads_per_batch) {
+            let bg = bind_groups
+                .get(run.texture as usize)
+                .ok_or(FrameRenderError::TextureMissing { index: run.texture })?;
+            pass.set_bind_group(0, bg, &[]);
+            let first = run.start * 6;
+            let end = first + run.count * 6;
+            pass.draw_indexed(first..end.min(index_count), 0, 0..1);
+        }
+        Ok(())
+    }
+
+    /// 把 `list` 光栅化到 `width×height` offscreen 目标并 read back RGBA8
+    /// 行主序字节（顶行在前）。`textures` 与 [`DrawList::textures`] 下标对应
+    /// （经 [`upload_rgba8_mips`] 上传）。清屏色透明 (0,0,0,0)。
+    ///
+    /// 这是**离屏+read back 验证面**（WARP 逐位口径，ADR-0002 审定点②）；
+    /// 在窗/任意目标直绘（无 read back）走 [`crate::render::gpu_ui`]。
+    pub fn render_list_to_rgba8(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        list: &DrawList,
+        textures: &[wgpu::Texture],
+        width: u32,
+        height: u32,
+    ) -> Result<Vec<u8>, FrameRenderError> {
+        // 顶点/索引（CPU 预换算 NDC；像素空间顶行在上）。
+        let (verts, indices) = assemble_quad_geometry(list, width as f32, height as f32);
+        let vertex_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("war3-s2-frameui-vb"),
+            size: verts.len().max(1) as u64 * 4,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let index_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("war3-s2-frameui-ib"),
+            size: indices.len().max(1) as u64 * 2,
+            usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        if !verts.is_empty() {
+            let mut bytes = Vec::with_capacity(verts.len() * 4);
+            for f in &verts {
+                bytes.extend_from_slice(&f.to_le_bytes());
+            }
+            queue.write_buffer(&vertex_buffer, 0, &bytes);
+        }
+        if !indices.is_empty() {
+            let mut bytes = Vec::with_capacity(indices.len() * 2);
+            for i in &indices {
+                bytes.extend_from_slice(&i.to_le_bytes());
+            }
+            queue.write_buffer(&index_buffer, 0, &bytes);
+        }
+        // 每纹理 bind group（寻址按生产端 flags 分流——共用面，见
+        // bind_groups_for）。
+        let bind_groups = self.bind_groups_for(device, list, textures)?;
         let format = wgpu::TextureFormat::Rgba8Unorm;
         let target = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("war3-s2-frameui-offscreen"),
